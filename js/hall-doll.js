@@ -259,17 +259,21 @@
   }
 
   // ---------- how it takes the light ----------
-  // Plain Lambert turns the cream yellow where the sun falls and grey-brown
-  // where it does not. The doll keeps the scene's light and shade but answers
-  // it like something soft: cream in the sun, peach in the shade, and a faint
-  // down along its outline. The shade the head throws on the body is painted
-  // here too, by where a point lies on the doll at rest.
+  // The site owner chose how it looks: butter where the sun falls, then peach,
+  // then apricot (#ffecb7, #f1cea4 and #ceab88 in that picture). That is cream
+  // in the hall's own light, so cream gets more than half of it; the rest is a
+  // softer light, which keeps the shade a little brighter than there. A dye has
+  // the soft light alone: the other would turn yellow to mustard. The sun also
+  // shines through a faint down along the outline. The shade the head throws on
+  // the body is painted here too, by where a point lies on the doll at rest.
   const WOOL = `
       diffuseColor.rgb *= texture2D(uKnit, vKnit.xy).r * 2.;
       diffuseColor.rgb *= mix(vec3(1.), vec3(.91, .79, .71), smoothstep(.53, .66, vHigh));
       diffuseColor.rgb *= mix(vec3(.80, .66, .62), vec3(1.), vKnit.z);`;
-  // Dark dyes are shaded cooler than light ones, whose shade would turn to mustard and mauve.
-  const WOOL_SHADE = `mix(vec3(.73, .60, .60), vec3(.95, .77, .63), smoothstep(.22, .80, dot(diffuseColor.rgb, vec3(.30, .60, .10))))`;
+  // A dye keeps its own colour in the shade: the apricot of the light ones would turn dark ones to
+  // mustard and mauve, and blue ones to grey.
+  const WOOL_SHADE = `mix(mix(vec3(.73, .60, .60), vec3(.95, .77, .63), smoothstep(.22, .80, dot(diffuseColor.rgb, vec3(.30, .60, .10)))),
+        vec3(.70, .69, .74), smoothstep(-.05, .22, diffuseColor.b - diffuseColor.r))`;
   function soften(mat, knit) {
     mat.onBeforeCompile = s => {
       if (knit) s.uniforms.uKnit = { value: knit };
@@ -282,8 +286,8 @@
         .replace('#include <opaque_fragment>', `
       { vec3 lit = outgoingLight / max(diffuseColor.rgb, vec3(1e-3)), shade = ${knit ? WOOL_SHADE : 'vec3(.93, .775, .645)'};
         float sun = smoothstep(.36, 1.12, dot(lit, vec3(.34, .48, .18)));
-        outgoingLight = diffuseColor.rgb * mix(shade, vec3(1.03, 1.01, .985), sun);
-        outgoingLight += pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.) * ${knit ? 'vec3(.10, .085, .07)' : 'vec3(.12, .10, .09) * diffuseColor.rgb'}; }
+        outgoingLight = diffuseColor.rgb * mix(mix(shade, vec3(1.03, 1.01, .985), sun), lit, ${knit ? '.6 * (1. - diffuseColor.a)' : '.6'});
+        outgoingLight += (.25 + .75 * sun) * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.) * ${knit ? 'vec3(.10, .085, .07)' : 'vec3(.12, .10, .09) * diffuseColor.rgb'}; }
       #include <opaque_fragment>`);
     };
     mat.customProgramCacheKey = () => (knit ? 'hall-doll-wool' : 'hall-doll-skin');
@@ -299,7 +303,7 @@
   // apron. The older ones share what is above, the oldest highest, so that it
   // fills up in bands, a step with every picture. A wash covers what is under it
   // instead of mixing with it: no pair of colours turns to mud. All in OKLab.
-  const WIDE = 256, HIGH = 128;     // the picture, in texels: round the body, and from the ankles to the neck
+  const WIDE = 256, HIGH = 128;     // the picture, in texels: round the body, and from the ankles to the neck; its alpha is how much dye there is
   const SOFT = 0.012;               // half the softness of an edge, as a part of the height of the picture
   const SOAK = 1.1;                 // seconds a new colour takes
   const FULL = H.MAX_COLORS || 14, MOST = FULL + 10;      // colours a doll can carry; washes at once, the ones that are leaving included
@@ -363,17 +367,19 @@
         mark[i] = long - 0.30 * c * c + (r() - 0.5) * 0.10; tint[i] = tone + (r() - 0.5) * 0.010;
       }
     }
-    // Nothing gloomy on this doll: dark colours are lifted, greys turn cocoa,
-    // and a little of the cream shines through everything.
-    const [l, a, b] = oklab(hex), grey = clamp(1 - Math.hypot(a, b) / 0.05, 0, 1);
-    const lab = [0.5 * (l + 0.46 + Math.hypot(l - 0.46, 0.12)), a + 0.014 * grey, b + 0.028 * grey].map((v, i) => lerp(v, PLAIN[i], 0.10));
+    // Nothing gloomy on this doll. Half of what paintings give is dark or nearly
+    // grey: dark colours are lifted, a dull one is made clearer in its own hue, and
+    // greys turn lilac (beige or cocoa trousers would look like bare legs). A little
+    // of the cream shines through everything.
+    const [l, a, b] = oklab(hex), grey = 1 - smooth(Math.hypot(a, b) / 0.022), A = a + 0.007 * grey, B = b - 0.018 * grey, c = Math.max(1e-4, Math.hypot(A, B)), clear = Math.hypot(1.1 * c, 0.06 - 0.012 * grey) / c;
+    const lab = [0.5 * (l + 0.54 + Math.hypot(l - 0.54, 0.12)), A * clear, B * clear].map((v, i) => lerp(v, PLAIN[i], 0.10));
     // from -> to: how high its edge stands and where it is going; amp: how much
     // that edge wavers, fray: how long its brush marks are; on: not leaving
     return { hex, lab, wave, mark, tint, from: BELOW, to: BELOW, amp0: 0.012, amp: 0.012, fray0: 0.022, fray: 0.022, on: true };
   }
 
   function dyer(THREE) {
-    const px = new Uint8Array(WIDE * HIGH * 4).fill(255), edge = new Float32Array(MOST), map = new THREE.DataTexture(px, WIDE, HIGH, THREE.RGBAFormat);
+    const px = new Uint8Array(WIDE * HIGH * 4), edge = new Float32Array(MOST), map = new THREE.DataTexture(px, WIDE, HIGH, THREE.RGBAFormat);
     map.colorSpace = THREE.SRGBColorSpace; map.wrapS = THREE.RepeatWrapping;
     map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter;
     let washes = [], colors = null, k = 1, drawn = 0;
@@ -408,14 +414,14 @@
       for (let i = 0; i < WIDE; i++) {
         for (let j = 0; j < n; j++) { const w = washes[j]; edge[j] = height(i, lerp(w.from, w.to, e)) + w.wave[i] * lerp(w.amp0, w.amp, e) + w.mark[i] * lerp(w.fray0, w.fray, e); }
         for (let y = 0; y < HIGH; y++) {
-          const v = y / (HIGH - 1), o = y * WIDE + i; let L = PLAIN[0], a = PLAIN[1], b = PLAIN[2], j = n - 1;
+          const v = y / (HIGH - 1), o = y * WIDE + i; let L = PLAIN[0], a = PLAIN[1], b = PLAIN[2], dyed = 0, j = n - 1;
           while (j > 0 && v > edge[j] - SOFT) j--;      // down to the first that hides all below it
           for (; j >= 0 && j < n; j++) {
             const d = v - edge[j]; if (d >= SOFT) continue;
             const w = washes[j], q = d <= -SOFT ? 1 : 1 - smooth((d + SOFT) / (2 * SOFT));
-            L = lerp(L, w.lab[0] + w.tint[i], q); a = lerp(a, w.lab[1], q); b = lerp(b, w.lab[2], q);
+            L = lerp(L, w.lab[0] + w.tint[i], q); a = lerp(a, w.lab[1], q); b = lerp(b, w.lab[2], q); dyed = lerp(dyed, 1, q);
           }
-          toBytes(L + grain[o], a, b, px, o * 4);
+          toBytes(L + grain[o], a, b, px, o * 4); px[o * 4 + 3] = 255 * dyed;
         }
       }
       map.needsUpdate = true;
