@@ -10,11 +10,17 @@
 //     slot 'neck'          origin = the centre of the neck ring (radius RIG.neck.r)
 //     slot 'snack'         origin = the grip; the snack stands up along +y, 0.16-0.24 m
 //                          tall so that it can be made out from the camera
+//     slot 'cat'           origin = the middle of its underside: it is put down on the
+//                          floor, 0.14-0.20 m long, its front toward -z
 //   Models come out of Hall.sculpt: one mesh, one draw call. A second mesh
 //   only where something has to shine or be see-through (lenses, glass).
 //   Geometry and materials are made the first time a key is asked for (a few
 //   milliseconds) and shared from then on (userData.shared, so Hall.dispose
 //   leaves them alone); every call returns meshes of its own.
+//   model.userData.food: the part of a cat's treat that gets less while it is
+//   eaten (the tuna in its tin, the milk, the cream, the salmon on its dish), a
+//   mesh whose origin is the point it shrinks to: scale it from 1 down to 0.
+//   Without it the whole thing is eaten: scale the model.
 //   picture: the thing by itself, for tools/hall-items-sheet.js — without what
 //   only holds it on a doll, the arms of glasses straight. Made anew each time.
 // Hall.items.keys() -> the keys that have a model; the sheet tool compares them
@@ -27,7 +33,7 @@
 (function (H) {
   const TAU = Math.PI * 2, PI = Math.PI, { sin, cos, abs, min, max, round, sqrt, hypot, sign } = Math;
   const { lerp, clamp, smooth, rng } = H.util;
-  const R = H.RIG.head, E = H.RIG.eye, N = H.RIG.neck;
+  const R = H.RIG.head, E = H.RIG.eye, N = H.RIG.neck, B = H.RIG.body;
   // The head is wider than it is deep. Things spun round it use the mean
   // radius and are stretched back into its oval by EX and EZ.
   const RM = sqrt(R.rx * R.rz), EX = R.rx / RM, EZ = R.rz / RM;
@@ -84,9 +90,8 @@
     const a = (i + 1) / n * PI / 2; return i === n - 1 ? [0, h] : [cos(a) ** e, h * sin(a) ** e];
   });
   const ngon = (n, f) => Array.from({ length: n }, (_, i) => f(i / n * TAU, i));
-  const heart = (s, n = 28) => ngon(n, a => [s * 0.066 * 16 * sin(a) ** 3 * 0.95, s * 0.066
-    * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a))]).reverse();
-
+  const heart = (s, n = 28) => ngon(n, a =>
+    [s * 1.0032 * sin(a) ** 3, s * 0.066 * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a))]).reverse();
   const star = (r, inner = 0.5, n = 5, m = 1) => ngon(n * 2 * m, (a, i) => {
     const q = (i / m) % 2, f = lerp(1, inner, q > 1 ? 2 - q : q) * r; return [sin(a) * f, cos(a) * f];
   }).reverse();
@@ -230,10 +235,10 @@
         at = Array.from({ length: n + 1 }, (_, i) => line.getPointAt(i / n)), rr = typeof r === 'function' ? r : () => r;
       const END = [[0, -1], [0.75, -0.66]], skip = o.open ? 2 : 0, rows = closed ? n : n + 4;
       return k.surf(o.seg || 7, rows - skip, (u, v) => {
-        const j = round(v * (rows - skip)) + skip, i = closed ? j : clamp(j - 2, 0, n), rad = rr(i / n), c = closed || (j > 1 && j < rows - 1) ? [1, 0] : j < 2
-          ? END[j] : [END[rows - j][0], -END[rows - j][1]];
-        const a = -u * TAU, x = cos(a) * rad * c[0], y = sin(a) * rad * c[0], p = at[i], t = F.tangents[i], e = F.normals[i], b = F.binormals[i], l = rad
-          * c[1];
+        const j = round(v * (rows - skip)) + skip, i = closed ? j : clamp(j - 2, 0, n), rad = rr(i / n);
+        const c = closed || (j > 1 && j < rows - 1) ? [1, 0] : j < 2 ? END[j] : [END[rows - j][0], -END[rows - j][1]];
+        const p = at[i], t = F.tangents[i], e = F.normals[i], b = F.binormals[i];
+        const a = -u * TAU, x = cos(a) * rad * c[0], y = sin(a) * rad * c[0], l = rad * c[1];
         return [p.x + t.x * l + e.x * x + b.x * y, p.y + t.y * l + e.y * x + b.y * y, p.z + t.z * l + e.z * x + b.z * y];
       }, color, { ...o, loop: true });
     };
@@ -301,8 +306,8 @@
     // A leaf from the origin up along +y, its face toward +z and -z. fold: a
     // crease down the middle; bend: its tip leans toward -z; arc: toward +x.
     k.leaf = (L, W, color, o = {}) => k.surf(o.seg || 12, o.rows || 9, (u, v) => {
-      const a = u * TAU, w = W * sin(PI * v ** (o.belly || 0.72)) ** lerp(0.72, o.tip || 1.3, v), d = (o.thick || W * 0.42)
-        * sqrt(max(0, 1 - (2 * v - 1) ** 4)), c = o.arc || 0, x = cos(a) * w, q = Math.atan(2 * c * v);
+      const a = u * TAU, w = W * sin(PI * v ** (o.belly || 0.72)) ** lerp(0.72, o.tip || 1.3, v), x = cos(a) * w;
+      const d = (o.thick || W * 0.42) * sqrt(max(0, 1 - (2 * v - 1) ** 4)), c = o.arc || 0, q = Math.atan(2 * c * v);
       const z = sin(a) * d * (0.55 + 0.45 * abs(cos(a))) - (o.fold || 0) * abs(x) - (o.bend || 0) * L * v * v;
       return [x * cos(q) + c * L * v * v, L * v * (1 - 0.3 * c * c * v * v) - x * sin(q), z];
     }, color, { loop: true, paint: o.paint, ...o.at });
@@ -312,8 +317,8 @@
     k.flower = (r, n, color, heartColor, o = {}) => {
       const out = petals(n), cup = o.cup || 0, rows = [[0.14, 0.5], [0.6, 1], [0.94, 0.62], [1, 0], ...(o.back ? [[0.14, -0.15]] : [])];
       k.surf(out.length, rows.length - 1, (u, v) => {
-        const [a, far, mid] = out[round(u * out.length) % out.length], [q, h] = rows[round(v * (rows.length - 1))], rad = r * q
-          * lerp(1, far, min(1, q * 1.15));
+        const [a, far, mid] = out[round(u * out.length) % out.length], [q, h] = rows[round(v * (rows.length - 1))];
+        const rad = r * q * lerp(1, far, min(1, q * 1.15));
         return [sin(a) * rad, r * (h * (o.thick || 0.26) * (0.4 + 0.6 * mid) + cup * q * q), -cos(a) * rad];
       }, color, { loop: true, paint: o.paint, flip: true });
       if (heartColor != null) k.ball(0, r * (o.thick || 0.26) * 0.55, 0, r * (o.heart || 0.3), r * 0.24, r * (o.heart || 0.3), heartColor, { seg: 9 });
@@ -321,12 +326,11 @@
     };
     // One full loop of a ribbon bow, from the knot at the origin out to L.
     k.loop = (L, W, D, color, o = {}) => {
-      const TM = 0.6, f = (u, v) => {
+      const TM = 0.6, folds = o.pleat == null ? 0.45 : o.pleat, f = (u, v) => {
         // Half the rows open the loop, the other half close its round end.
         const a = u * TAU, t = v < 0.5 ? v * 2 * TM : TM + (1 - TM) * sin((v - 0.5) * PI), cap = v < 0.5 ? 1 : cos((v - 0.5) * PI);
         const h = W * (v < 0.5 ? 0.3 + 0.7 * sin(v * PI) ** 1.15 : cap ** 0.85), y = sin(a), pleat = max(0, 1 - t / 0.7);
-        const d = D * (0.5 + 0.5 * sin(PI / 2 * min(1, t / 0.5))) * cap ** 0.7
-          * (1 - (o.pleat == null ? 0.45 : o.pleat) * pleat * (0.5 + 0.5 * cos(y * PI * 3)));
+        const d = D * (0.5 + 0.5 * sin(PI / 2 * min(1, t / 0.5))) * cap ** 0.7 * (1 - folds * pleat * (0.5 + 0.5 * cos(y * PI * 3)));
         return [L * t, y * h + (o.lift || 0) * L * t * t, sign(cos(a)) * abs(cos(a)) ** 0.8 * d];
       };
       k.surf(o.seg || 14, o.rows || 8, f, color, { loop: true, paint: o.paint });
@@ -338,8 +342,7 @@
       const { L = 0.2, W = 0.1, D = 0.05, color, knot = tone(color, 0.86), tail = 0, lift = 0.12, tilt = 0, wrap = 0, seg, rows } = o;
       for (const side of [-1, 1]) {
         k.group(0, 0, 0, { ry: side < 0 ? PI + wrap : -wrap, rz: side * tilt }, g => {
-          const f = g.loop(L, W, D, o.weave || null, o.weave ? { lift, seg, rows }
-            : { lift, seg, rows, paint: x => mix(tone(color, 0.74), color, smooth(x / (L * 0.45))) });
+          const f = g.loop(L, W, D, null, { lift, seg, rows, paint: x => mix(tone(color, 0.74), color, smooth(x / (L * 0.45))) });
           if (o.dots) dots(g, f, o.dots);
         });
         if (tail)
@@ -352,8 +355,8 @@
     // The hanging end of a ribbon: from the origin down, wavy, with a notch.
     k.tail = (L, W, color, o = {}) => k.surf(8, 7, (u, v) => {
       const a = u * TAU, t = 1 - v, x = cos(a), w = W * (0.45 + 0.55 * smooth(t * 1.6)) / 2, notch = t > 0.99 ? (1 - abs(x)) * W * 0.55 : 0;
-      return [x * w, -L * t + notch, sin(a) * min(0.012, W * 0.2) * (0.6 + 0.4 * abs(x)) + sin(t * PI * 1.6) * (o.wave == null ? min(0.02, L * 0.12) : o.wave)
-        + (o.out || 0) * t * t];
+      const sway = sin(t * PI * 1.6) * (o.wave == null ? min(0.02, L * 0.12) : o.wave) + (o.out || 0) * t * t;
+      return [x * w, -L * t + notch, sin(a) * min(0.012, W * 0.2) * (0.6 + 0.4 * abs(x)) + sway];
     }, color, { loop: true });
     return hatter(k);
   }
@@ -369,8 +372,8 @@
       const y0 = o.y == null ? 0.17 : o.y, r = o.r || girth(y0) + 0.014, th = o.thick || 0.022, w = o.brim, C0 = o.crown;
       const under = [[r - 0.03, y0 - th * 0.5, 0], [r + w * 0.5, y0 - th * 0.5]], edge = [[r + w, y0 - th * 0.5, th * 0.5], [r + w, y0 + th * 0.5, th * 0.5]],
         over = [[r + w * 0.66, y0 + th * 0.5], [r + w * 0.33, y0 + th * 0.5], [r * C0[0][0] + 0.002, y0 + th * 0.5, 0.02]];
-      const pts = soft([...under, ...edge, ...over, ...C0.map(([q, h, own]) => (own == null ? [r * q, y0 + h] : [r * q, y0 + h, own]))], o.round == null ? 0.03
-        : o.round, o.steps || 2);
+      const up = C0.map(([q, h, own]) => (own == null ? [r * q, y0 + h] : [r * q, y0 + h, own]));
+      const pts = soft([...under, ...edge, ...over, ...up], o.round == null ? 0.03 : o.round, o.steps || 2);
       const warp = (x, y, z, a, i) => {
         const q = clamp((hypot(x / EX, z / EZ) - r) / w, 0, 1.1); if (q > 0 && y < y0 + 0.06 && o.lift) y += o.lift(a, q);
         return o.dent && y > y0 + 0.06 ? o.dent(x, y, z, a) : [x, y, z];
@@ -389,13 +392,12 @@
     // The peak of a cap: a crescent standing out from the front of the head,
     // thin where it runs out at the temples.
     k.visor = (y, half, len, color, o = {}) => {
-      const th = o.thick || 0.026, S = [[0, -1], [0.45, -1], [0.88, -1], [0.97, -0.6], [1, 0], [0.97, 0.6], [0.88, 1], [0.45, 1], [0, 1]], base = girth(y)
-        + (o.up || 0.02);
+      const { thick = 0.026, up = 0.02, rise = 0, curl = 0.05 } = o, base = girth(y) + up;
+      const S = [[0, -1], [0.45, -1], [0.88, -1], [0.97, -0.6], [1, 0], [0.97, 0.6], [0.88, 1], [0.45, 1], [0, 1]];
       return k.surf(22, S.length - 1, (u, v) => {
-        const [q, side] = S[round(v * (S.length - 1))], t = 1 - 2 * u, a = t * half, p = max(0, 1 - abs(t) ** 2.4) ** 0.6, l = len * p * q, dx = sin(a) * 0.35,
-          dz = -1, n = hypot(dx, dz);
-        return [sin(a) * (base - 0.03 * (1 - p)) * EX + dx / n * l, y + (o.rise || 0) * q * p - (o.curl == null ? 0.05 : o.curl) * t * t + side * th / 2
-          * min(1, p * 1.6), -cos(a) * (base - 0.03 * (1 - p)) * EZ + dz / n * l];
+        const [q, side] = S[round(v * (S.length - 1))], t = 1 - 2 * u, a = t * half, p = max(0, 1 - abs(t) ** 2.4) ** 0.6;
+        const rad = base - 0.03 * (1 - p), l = len * p * q, dx = sin(a) * 0.35, n = hypot(dx, 1);
+        return [sin(a) * rad * EX + dx / n * l, y + rise * q * p - curl * t * t + side * thick / 2 * min(1, p * 1.6), -cos(a) * rad * EZ - l / n];
       }, color, { ...o, flip: true });
     };
     // Something fluffy: a ball whose skin is all small tufts; a ring of it.
@@ -403,16 +405,16 @@
       const nu = o.seg || 16, nv = o.rows || 11, amp = o.amp || 0.085, rnd = rng(o.seed || 7),
         h = Array.from({ length: (nu + 1) * (nv + 1) }, () => rnd() * 2 - 1);
       return k.surf(nu, nv, (u, v) => {
-        const a = u * TAU, t = (1 - v) * PI, i = round(u * nu) % nu, j = round(v * nv), q = r
-          * (1 + (j === 0 || j === nv ? 0 : ((i + j) % 2 ? 0.45 : -0.45) + h[j * nu + i] * 0.75) * amp);
+        const a = u * TAU, t = (1 - v) * PI, i = round(u * nu) % nu, j = round(v * nv);
+        const q = r * (1 + (j === 0 || j === nv ? 0 : ((i + j) % 2 ? 0.45 : -0.45) + h[j * nu + i] * 0.75) * amp);
         return [x + sin(a) * sin(t) * q, y + cos(t) * q * (o.squash || 1), z - cos(a) * sin(t) * q];
       }, color, { loop: true, paint: o.paint });
     };
     k.fluffRing = (rad, y, r, color, o = {}) => {
       const nu = o.seg || 40, rnd = rng(5), h = Array.from({ length: nu * 8 }, () => rnd() * 2 - 1);
       return k.surf(nu, 8, (u, v) => {
-        const a = u * TAU, b = -PI / 2 + v * TAU, i = round(u * nu) % nu, j = round(v * 8) % 8, q = r
-          * (1 + ((i + j) % 2 ? 0.05 : -0.05) + h[j * nu + i] * 0.07), d = rad + cos(b) * q;
+        const a = u * TAU, b = -PI / 2 + v * TAU, i = round(u * nu) % nu, j = round(v * 8) % 8;
+        const q = r * (1 + ((i + j) % 2 ? 0.05 : -0.05) + h[j * nu + i] * 0.07), d = rad + cos(b) * q;
         return [sin(a) * d * EX, y + sin(b) * q * (o.tall || 1), -cos(a) * d * EZ];
       }, color, { loop: true });
     };
@@ -487,22 +489,22 @@
       if (!o.picture) cache.set(key, parts);
     }
     const [main, ...more] = parts.map(p => { const m = new THREE.Mesh(p.geometry, p.material); m.renderOrder = p.order; return m; });
-    for (const m of more) main.add(m);
+    parts.slice(1).forEach((p, i) => { main.add(more[i]); if (p.food) { more[i].position.set(...p.food); main.userData.food = more[i]; } });
     return main;
   }
   function carve(THREE, make) {
     const k = kit(THREE); make(k);
     const parts = [{ geometry: k.geometry(), material: material(THREE, k.material), order: 0 }];
     if (k.glass) {
-      const g = k.glass.geometry(), c = g.attributes.color, rgba = new Float32Array(c.count * 4), name = k.glass.material === 'matt' ? 'glass'
-        : k.glass.material;
+      const g = k.glass.geometry(), name = k.glass.material === 'matt' ? 'glass' : k.glass.material;
       if (name === 'glass') {
-        for (let i = 0; i < c.count; i++) {
-          rgba[i * 4] = c.getX(i); rgba[i * 4 + 1] = c.getY(i); rgba[i * 4 + 2] = c.getZ(i); rgba[i * 4 + 3] = k.glass.alpha[i];
-        } g.setAttribute('color', new THREE.BufferAttribute(rgba, 4));
+        const c = g.attributes.color, rgba = new Float32Array(c.count * 4);
+        for (let i = 0; i < c.count; i++) rgba.set([c.getX(i), c.getY(i), c.getZ(i), k.glass.alpha[i]], i * 4);
+        g.setAttribute('color', new THREE.BufferAttribute(rgba, 4));
       }
       parts.push({ geometry: g, material: material(THREE, name), order: name === 'glass' ? 2 : 0 });
     }
+    if (k.food) parts.push({ geometry: k.food.geometry(), material: material(THREE, k.food.material), order: 0, food: k.food.at });
     for (const p of parts) p.geometry.userData.shared = true;
     return parts;
   }
@@ -553,8 +555,9 @@
     });
   };
   // The end of a ribbon lying on the head, from (a0, t0) to (a1, t1).
-  const drape = (k, a0, t0, a1, t1, w, color, up = 0.013) => k.strap([0, 1, 2, 3, 4].map(i => onHead(lerp(a0, a1, i / 4), lerp(t0, t1, i / 4), up)), t => w
-    * (0.55 + 0.45 * smooth(t * 2)), 0.02, color, { along: 14, notch: w * 0.5, out: (x, y, z) => [x / R.rx ** 2, y / R.ry ** 2, z / R.rz ** 2] });
+  const drape = (k, a0, t0, a1, t1, w, color, up = 0.013) =>
+    k.strap([0, 1, 2, 3, 4].map(i => onHead(lerp(a0, a1, i / 4), lerp(t0, t1, i / 4), up)), t => w * (0.55 + 0.45 * smooth(t * 2)), 0.02, color,
+      { along: 14, notch: w * 0.5, out: (x, y, z) => [x / R.rx ** 2, y / R.ry ** 2, z / R.rz ** 2] });
   M.ribbon_red = k => {
     k.group(0, TOP + 0.06, 0.02, { rx: 0.12 }, g => g.bow({ L: 0.27, W: 0.13, D: 0.07, color: C.red, seg: 18, rows: 10 }));
     for (const s of [-1, 1]) drape(k, PI + s * 0.5, 0.1, PI + s * 0.62, 1.05, 0.115, tone(C.red, 0.93));
@@ -617,8 +620,8 @@
     g.group(-0.36, 0.205, 0.03, { rz: 0.3, rx: -0.05 }, q => q.leaf(0.2, 0.034, 0xffe3ae, { thick: 0.014 }));
   });
   M.fedora_black = k => k.group(0, 0, 0, { rx: 0.08, rz: 0.15 }, g => {
-    g.hat({ crown: FELT.map(([a, b, c]) => [a, b * 1.08, c]), brim: 0.17, thick: 0.034, color: C.ink, band: [0.088, C.cream], lift: (a, q) => q * q
-      * (0.004 - 0.03 * cos(a)), dent: crease(0.38, 0.095, 0.36) });
+    g.hat({ crown: FELT.map(([a, b, c]) => [a, b * 1.08, c]), brim: 0.17, thick: 0.034, color: C.ink, band: [0.088, C.cream],
+      lift: (a, q) => q * q * (0.004 - 0.03 * cos(a)), dent: crease(0.38, 0.095, 0.36) });
   });
   M.fedora_cream = k => k.group(0, 0, 0, { rx: 0.13 }, g => {
     g.hat({ crown: FELT, brim: 0.2, thick: 0.03, color: 0xfff0d3, band: [0.074, 0xa36e48], lift: (a, q) => 0.05 * q * q * sin(a) ** 2 - 0.01 * q,
@@ -820,11 +823,12 @@
     const V = 0x8d78d6, r = girth(0.17) + 0.014, bend = (x, y, z) => {
       const t = max(0, (y - 0.26) / 0.5); return [x + 0.17 * t * t, y - 0.1 * t * t * t, z + 0.12 * t * t];
     };
-    g.hat({ y: 0.17, crown: [[1, 0.03], [0.94, 0.1], [0.8, 0.18], [0.71, 0.24], [0.62, 0.3], [0.49, 0.38], [0.38, 0.45], [0.26, 0.53], [0.15, 0.6],
-      [0.06, 0.645], [0, 0.65]], brim: 0.2, thick: 0.034, color: V, seg: 32, band: [0.07, C.yellow, 0.011], lift: (a, q) => q * q
-        * (0.026 * sin(a * 2 + 0.8) - 0.012), dent: (x, y, z) => {
-      const c = 1 + 0.05 * sin((y - 0.2) * 34); return bend(x * c, y, z * c);
-    } });
+    g.hat({
+      y: 0.17, brim: 0.2, thick: 0.034, color: V, seg: 32, band: [0.07, C.yellow, 0.011],
+      crown: [[1, 0.03], [0.94, 0.1], [0.8, 0.18], [0.71, 0.24], [0.62, 0.3], [0.49, 0.38], [0.38, 0.45], [0.26, 0.53], [0.15, 0.6], [0.06, 0.645], [0, 0.65]],
+      lift: (a, q) => q * q * (0.026 * sin(a * 2 + 0.8) - 0.012),
+      dent: (x, y, z) => { const c = 1 + 0.05 * sin((y - 0.2) * 34); return bend(x * c, y, z * c); },
+    });
     for (const [a, h, fr, sz] of [[0.35, 0.36, 0.82, 0.075], [-0.95, 0.47, 0.67, 0.055], [2.75, 0.36, 0.83, 0.08], [-2.3, 0.45, 0.7, 0.062],
       [1.6, 0.44, 0.71, 0.06], [3.5, 0.58, 0.46, 0.045]]) {
       const p = bend(sin(a) * r * fr * EX, h, -cos(a) * r * fr * EZ);
@@ -942,10 +946,10 @@
     const wide = f => t => f * (t < 0.55 ? 0.62 + 0.38 * sin(t / 0.55 * PI / 2) : sqrt(max(0.02, 1 - ((t - 0.55) / 0.45) ** 2.6))), out = () => [0, 0, -1];
     const ears = [[[0.14, 0.3, 0], [0.165, 0.42, 0.005], [0.185, 0.58, 0], [0.19, 0.74, -0.01]],
       [[-0.14, 0.3, 0], [-0.175, 0.44, 0], [-0.205, 0.57, -0.005], [-0.28, 0.625, -0.03], [-0.365, 0.565, -0.045], [-0.4, 0.45, -0.05]]];
+    const thick = f => t => f * (t < 0.8 ? 1 : lerp(1, 0.3, (t - 0.8) / 0.2)), inner = t => wide(0.082)(clamp(t * 1.12, 0, 1)) * min(1, 0.08 + t / 0.14);
     for (const pts of ears) {
-      k.strap(pts, wide(0.155), t => 0.085 * (t < 0.8 ? 1 : lerp(1, 0.3, (t - 0.8) / 0.2)), W, { along: 18, out });
-      k.strap(pts.map(([x, y, z]) => [x, y, z - 0.03]), t => wide(0.082)(clamp(t * 1.12, 0, 1)) * min(1, 0.08 + t / 0.14), t => 0.038
-        * (t < 0.8 ? 1 : lerp(1, 0.3, (t - 0.8) / 0.2)), P, { along: 16, out });
+      k.strap(pts, wide(0.155), thick(0.085), W, { along: 18, out });
+      k.strap(pts.map(([x, y, z]) => [x, y, z - 0.03]), inner, thick(0.038), P, { along: 16, out });
     }
   };
   M.bear_ears = k => {
@@ -1007,6 +1011,8 @@
   const onFace = (x, y, d = 0) => [x, E.y + y, -(R.rz + 0.03 + d) * sqrt(max(0.05, 1 - (x / 0.47) ** 2)) - y * 0.1];
   const pair = pts => [pts, pts.map(([x, y]) => [-x, y]).reverse()];
   // A lens outline round the doll's right eye: w x h, e = 1 round … 0.5 square.
+  // Beyond w = 0.1 the two rims meet over the nose; small ones leave more of
+  // the cheeks to be seen.
   const pw = (v, e) => sign(v) * abs(v) ** e;
   const lens = (w, h, e = 1, more, n = 26) => ngon(n, a => {
     const c = pw(sin(a), e), s = pw(cos(a), e), m = more ? more(c, s) : [0, 0]; return [E.x + w * c + m[0], h * s + m[1]];
@@ -1018,18 +1024,19 @@
     k.rim = (pts, r, color, o = {}) => k.rod(pts.map(([x, y]) => onFace(x, y)), r, color, { closed: true, along: 30, seg: 6, ...o });
     // The glass inside a rim, bulging a little.
     k.pane = (pts, color, o = {}) => {
-      const n = pts.length, rows = o.rows || 3, cx = o.cx == null ? pts.reduce((s, p) => s + p[0], 0) / n : o.cx, cy = o.cy == null
-        ? pts.reduce((s, p) => s + p[1], 0) / n : o.cy;
-      return k.surf(n, rows, (u, v) => {
+      const n = pts.length, mid = i => pts.reduce((sum, p) => sum + p[i], 0) / n, { cx = mid(0), cy = mid(1), bulge = 0.014, d = 0 } = o;
+      return k.surf(n, o.rows || 3, (u, v) => {
         const p = pts[round(u * n) % n], q = 1 - v;
-        return onFace(cx + (p[0] - cx) * q, cy + (p[1] - cy) * q, (o.d || 0) + (o.bulge == null ? 0.014 : o.bulge) * (1 - q * q));
+        return onFace(cx + (p[0] - cx) * q, cy + (p[1] - cy) * q, d + bulge * (1 - q * q));
       }, color, { ...o, loop: true, flip: true });
     };
     // A slanting streak of light on a lens.
-    k.glint = (x, y, len, w, o = {}) => k.surf(2, 5, (u, v) => onFace(x + (v - 0.5) * len * 0.62 + (u - 0.5) * w * sin(PI * lerp(0.06, 0.94, v)) ** 0.6, y
-      + (v - 0.5) * len, o.d == null ? 0.017 : o.d), 0xffffff, o);
-    k.bridge = (x, y, r, color, arch = 0.018) => k.rod([onFace(x, y), onFace(x * 0.5, y + arch * 0.8), onFace(0, y + arch), onFace(-x * 0.5, y + arch * 0.8),
-      onFace(-x, y)], r, color, { along: 10, seg: 6 });
+    k.glint = (x, y, len, w, o = {}) => k.surf(2, 5, (u, v) => {
+      const wide = w * sin(PI * lerp(0.06, 0.94, v)) ** 0.6;
+      return onFace(x + (v - 0.5) * len * 0.62 + (u - 0.5) * wide, y + (v - 0.5) * len, o.d == null ? 0.017 : o.d);
+    }, 0xffffff, o);
+    k.bridge = (x, y, r, color, arch = 0.018) =>
+      k.rod([[x, 0], [x * 0.5, 0.8], [0, 1], [-x * 0.5, 0.8], [-x, 0]].map(([a, b]) => onFace(a, y + arch * b)), r, color, { along: 10, seg: 6 });
     // The arms, from (x, y) on the rim round to behind the ears.
     k.arms = (x, y, r, color) => {
       const T = Math.acos((E.y + y) / R.ry);
@@ -1042,117 +1049,117 @@
   // The common run of a pair of glasses. rim: [radius, colour]; tint: null for
   // clear glass or [colour (or paint), alpha]; streaks: where light plays.
   function glasses(k, pts, o) {
-    optician(k); const [r, col] = o.rim, both = pair(pts), out = pts.reduce((m, p) => (p[0] > m[0] ? p : m)), inn = pts.reduce((m, p) => (p[0] < m[0] ? p : m));
+    optician(k);
+    const [r, col] = o.rim, both = pair(pts), xs = pts.map(p => p[0]);
     for (const p of both) k.rim(p, r, col, o.rimLook);
-    k.bridge(inn[0] + r * 0.4, o.nose == null ? 0.02 : o.nose, r, col, o.arch);
-    k.arms(out[0], o.ear == null ? 0.02 : o.ear, o.armR || max(0.011, r * 0.8), col);
+    k.bridge(min(...xs) + r * 0.4, o.nose == null ? 0.02 : o.nose, r, col, o.arch);
+    k.arms(max(...xs), o.ear == null ? 0.02 : o.ear, o.armR || max(0.011, r * 0.8), col);
     const g = o.solid ? k : (k.glass = optician(kit(k.THREE)));
     for (const p of both)
       g.pane(p, typeof o.tint[0] === 'number' ? o.tint[0] : null,
         { paint: typeof o.tint[0] === 'function' ? o.tint[0] : undefined, alpha: o.tint[1], bulge: o.bulge });
     for (const s of [-1, 1])
-      for (const [x, y, len, w] of o.streaks || [[-0.03, 0.03, 0.07, 0.02], [0.004, 0.035, 0.045, 0.01]])
+      for (const [x, y, len, w] of o.streaks || [[-0.026, 0.026, 0.06, 0.0175], [0.003, 0.03, 0.038, 0.009]])
         g.glint(s * E.x + x, y, len, w, { alpha: o.solid ? 1 : 0.85, d: o.bulge == null ? 0.017 : o.bulge + 0.004 });
   }
-  M.glasses_round = k => glasses(k, lens(0.103, 0.103), { rim: [0.0125, C.cocoa], tint: [0xffffff, 0.14] });
+  M.glasses_round = k => glasses(k, lens(0.087, 0.087), { rim: [0.012, C.cocoa], tint: [0xffffff, 0.14] });
   // Tortoiseshell: amber clouds in dark brown.
   const shell = (x, y, z) => mix(0x6b4433, 0xc98a4b, smooth(0.5 + 0.9 * sin(x * 47 + y * 21) * sin(y * 53 - x * 17 + z * 9)));
   M.glasses_horn = k => {
-    optician(k); const pts = lens(0.108, 0.09, 0.62, (c, s) => [0.008 * s, 0.006 * c]);
-    for (const p of pair(pts)) k.rim(p, 0.0215, null, { paint: shell });
-    k.rod([onFace(0.05, 0.03), onFace(0, 0.045), onFace(-0.05, 0.03)], 0.0195, 0x7a5038, { along: 6, seg: 7 }); k.arms(0.262, 0.035, 0.0185, 0x7a5038);
+    optician(k); const pts = lens(0.093, 0.079, 0.62, (c, s) => [0.007 * s, 0.006 * c]);
+    for (const p of pair(pts)) k.rim(p, 0.019, null, { paint: shell });
+    k.bridge(0.044, 0.026, 0.0165, 0x7a5038, 0.014); k.arms(0.232, 0.032, 0.017, 0x7a5038);
     const g = k.glass = optician(kit(k.THREE)); for (const p of pair(pts)) g.pane(p, 0xffffff, { alpha: 0.14 });
-    for (const s of [-1, 1]) { g.glint(s * E.x - 0.03, 0.022, 0.066, 0.02, { alpha: 0.85 }); g.glint(s * E.x + 0.004, 0.028, 0.044, 0.01, { alpha: 0.85 }); }
+    for (const s of [-1, 1]) { g.glint(s * E.x - 0.024, 0.019, 0.056, 0.0175, { alpha: 0.85 }); g.glint(s * E.x + 0.004, 0.024, 0.036, 0.009, { alpha: 0.85 }); }
   };
   M.glasses_gold = k => {
     k.material = 'gloss';
-    glasses(k, lens(0.104, 0.092, 0.86, (c, s) => [0.007 * c * s, 0]), { rim: [0.0115, C.gold], tint: [0xffffff, 0.13], arch: 0.006, nose: 0.005 });
-    k.bridge(0.075, 0.062, 0.0095, C.gold, 0.012);
+    glasses(k, lens(0.09, 0.08, 0.86, (c, s) => [0.006 * c * s, 0]), { rim: [0.0115, C.gold], tint: [0xffffff, 0.13], arch: 0.006, nose: 0.002 });
+    k.bridge(0.07, 0.054, 0.0095, C.gold, 0.01);
   };
   M.glasses_half = k => {
     optician(k);
-    const y0 = -0.022, pts = soft([[E.x - 0.095, y0, 0.012], ...Array.from({ length: 9 }, (_, i) => {
-      const a = PI * (i + 1) / 10; return [E.x - 0.095 * cos(a), y0 - 0.095 * sin(a)];
-    }), [E.x + 0.095, y0, 0.012], [E.x, y0 + 0.004]], 0.012, 1).slice(1).reverse();
+    const y0 = -0.034, r = 0.084, bow = Array.from({ length: 9 }, (_, i) => PI * (i + 1) / 10).map(a => [E.x - r * cos(a), y0 - r * sin(a)]);
+    const pts = soft([[E.x - r, y0, 0.011], ...bow, [E.x + r, y0, 0.011], [E.x, y0 + 0.004]], 0.011, 1).slice(1).reverse();
     for (const p of pair(pts)) k.rim(p, 0.0125, C.berry, { along: 26 });
-    k.bridge(0.056, y0 - 0.004, 0.0115, C.berry, 0.02); k.arms(0.24, y0, 0.0115, C.berry);
+    k.bridge(0.052, y0 - 0.004, 0.0115, C.berry, 0.02); k.arms(0.214, y0, 0.0115, C.berry);
     // The bead chain that keeps them from getting lost hangs round the back.
     for (let i = 0; i < 25; i++) {
-      const q = i / 24, a = lerp(1.75, TAU - 1.75, q), t = 1.72 + 0.46 * sin(q * PI), p = picture
-        ? [0.25 * cos(q * PI), E.y - 0.07 - 0.17 * sin(q * PI), 0.2 + 0.1 * sin(q * PI)] : onHead(a, t, 0.02 + 0.03 * sin(q * PI));
+      const q = i / 24, low = sin(q * PI), p = picture ? [0.25 * cos(q * PI), E.y - 0.07 - 0.17 * low, 0.2 + 0.1 * low]
+        : onHead(lerp(1.75, TAU - 1.75, q), 1.72 + 0.46 * low, 0.02 + 0.03 * low);
       k.bead(...p, i % 3 ? 0.0115 : 0.018, i % 3 ? C.gold : [C.sky, C.pink][i % 2], { seg: i % 3 ? 5 : 7 });
     }
     const g = k.glass = optician(kit(k.THREE)); for (const p of pair(pts)) g.pane(p, 0xffffff, { alpha: 0.2 });
-    for (const s of [-1, 1]) g.glint(s * E.x - 0.02, y0 - 0.04, 0.05, 0.018, { alpha: 0.85 });
+    for (const s of [-1, 1]) g.glint(s * E.x - 0.016, y0 - 0.036, 0.044, 0.016, { alpha: 0.85 });
   };
   M.glasses_cat = k => {
-    glasses(k, lens(0.108, 0.08, 0.88, (c, s) => [0.028 * max(0, c) * max(0, s), 0.055 * max(0, c) ** 1.6 * (s > 0 ? 1 : 0.4)]),
-      { rim: [0.018, C.rose], tint: [0xffffff, 0.14], nose: 0.015, ear: 0.055, armR: 0.014 });
+    glasses(k, lens(0.092, 0.07, 0.88, (c, s) => [0.026 * max(0, c) * max(0, s), 0.052 * max(0, c) ** 1.6 * (s > 0 ? 1 : 0.4)]),
+      { rim: [0.0165, C.rose], tint: [0xffffff, 0.14], nose: 0.012, ear: 0.05, armR: 0.0135 });
     for (const s of [-1, 1])
-      for (const [x, y, r] of [[0.248, 0.098, 0.014], [0.222, 0.107, 0.0105], [0.262, 0.074, 0.0105]])
+      for (const [x, y, r] of [[0.217, 0.089, 0.0135], [0.193, 0.095, 0.0105], [0.231, 0.067, 0.0105]])
         k.bead(...onFace(s * x, y, 0.018), r, C.butter, { seg: 8 });
   };
   M.shades_black = k => {
     k.material = 'gloss';
-    glasses(k, lens(0.114, 0.088, 0.62, (c, s) => [0.01 * s * abs(c), 0.012 * c]),
-      { solid: true, rim: [0.0185, 0x57464b], armR: 0.0165, nose: 0.035, ear: 0.045, tint: [fade(0x9a7f86, 0x4a3b41, E.y - 0.075, E.y + 0.05)] });
+    glasses(k, lens(0.1, 0.08, 0.62, (c, s) => [0.009 * s * abs(c), 0.011 * c]),
+      { solid: true, rim: [0.017, 0x57464b], armR: 0.0155, nose: 0.03, ear: 0.04, tint: [fade(0x9a7f86, 0x4a3b41, E.y - 0.068, E.y + 0.045)] });
   };
   M.shades_yellow = k => {
-    k.material = 'gloss'; glasses(k, lens(0.1, 0.1), { rim: [0.0115, C.gold], tint: [fade(0xffe27a, 0xffb52e, E.y - 0.08, E.y + 0.08), 0.8] });
+    k.material = 'gloss'; glasses(k, lens(0.09, 0.09), { rim: [0.0115, C.gold], tint: [fade(0xffe27a, 0xffb52e, E.y - 0.072, E.y + 0.072), 0.8] });
   };
-  M.shades_pink = k => glasses(k, lens(0.122, 0.106, 0.6), { rim: [0.0165, C.pink], armR: 0.0145, nose: 0.045, ear: 0.05,
-    tint: [fade(0xffb9c9, 0xf0618a, E.y - 0.07, E.y + 0.08), (x, y) => lerp(0.5, 0.86, smooth((y - E.y + 0.09) / 0.15))] });
+  M.shades_pink = k => glasses(k, lens(0.103, 0.095, 0.62), { rim: [0.0155, C.pink], armR: 0.014, nose: 0.036, ear: 0.044,
+    tint: [fade(0xffb9c9, 0xf0618a, E.y - 0.063, E.y + 0.072), (x, y) => lerp(0.5, 0.86, smooth((y - E.y + 0.08) / 0.135))] });
   M.shades_blue = k => {
-    k.material = 'gloss'; const pts = lens(0.112, 0.1, 0.9, (c, s) => [0.02 * c * max(0, -s) - 0.004 * s, s > 0 ? -0.016 * s * s : -0.012 * s * s]);
-    glasses(k, pts, { rim: [0.0115, 0xe3e9ee], armR: 0.0115, arch: 0.004, nose: 0.01, ear: 0.045,
-      tint: [fade(0x8fd3ff, 0x2f7fe0, E.y - 0.09, E.y + 0.07), (x, y) => lerp(0.62, 0.92, smooth((y - E.y + 0.09) / 0.15))] });
-    k.bridge(0.085, 0.066, 0.0095, 0xe3e9ee, 0.004);
+    k.material = 'gloss'; const pts = lens(0.097, 0.088, 0.9, (c, s) => [0.018 * c * max(0, -s) - 0.004 * s, s > 0 ? -0.013 * s * s : -0.01 * s * s]);
+    glasses(k, pts, { rim: [0.0115, 0xe3e9ee], armR: 0.0115, arch: 0.004, nose: 0.004, ear: 0.038,
+      tint: [fade(0x8fd3ff, 0x2f7fe0, E.y - 0.08, E.y + 0.062), (x, y) => lerp(0.62, 0.92, smooth((y - E.y + 0.08) / 0.135))] });
+    k.bridge(0.08, 0.056, 0.0095, 0xe3e9ee, 0.004);
   };
   // A heart whose tip is round, so that the rim runs round it smoothly.
-  const plump = [[0.036, 0.118, 0.05], [0.122, 0.104, 0.07], [0.124, 0.004, 0.06], [0, -0.128, 0.05]],
-    loving = soft([[0, 0.068], ...plump, ...plump.slice(0, 3).reverse().map(([x, y, r]) => [-x, y, r]), [0, 0.068]], 0.05, 5).slice(1);
+  const plump = [[0.032, 0.105, 0.045], [0.107, 0.092, 0.062], [0.109, 0.004, 0.053], [0, -0.112, 0.044]],
+    loving = soft([[0, 0.061], ...plump, ...plump.slice(0, 3).reverse().map(([x, y, r]) => [-x, y, r]), [0, 0.061]], 0.044, 5).slice(1);
   M.shades_heart = k => glasses(k, loving.map(([x, y]) => [x * cos(0.12) + y * sin(0.12) + E.x, y * cos(0.12) - x * sin(0.12)]),
-    { rim: [0.0165, C.red], rimLook: { along: 48, seg: 7 }, armR: 0.0145, nose: 0.03, ear: 0.04, tint: [fade(0xff9aa2, 0xf2405a, E.y - 0.08, E.y + 0.08), 0.82],
-      streaks: [[-0.05, 0.045, 0.05, 0.018], [-0.026, 0.05, 0.032, 0.009]] });
+    { rim: [0.0155, C.red], rimLook: { along: 48, seg: 7 }, armR: 0.014, nose: 0.026, ear: 0.036, tint: [fade(0xff9aa2, 0xf2405a, E.y - 0.07, E.y + 0.07), 0.82],
+      streaks: [[-0.044, 0.04, 0.045, 0.016], [-0.023, 0.044, 0.028, 0.008]] });
   // One sweeping lens that shimmers from colour to colour as the doll turns.
   M.shades_rainbow = k => {
     optician(k);
-    const half = [[0, 0.076], [0.14, 0.092], [0.262, 0.074], [0.294, 0.012], [0.255, -0.07], [0.17, -0.104], [0.075, -0.088], [0.03, -0.04], [0, -0.022]];
-    const pts = soft([...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y]), half[0]], 0.035, 2).slice(1), W = C.white;
-    k.rim(pts, 0.0165, W, { along: 60 }); k.arms(0.285, 0.02, 0.0165, W);
+    const half = [[0, 0.064], [0.125, 0.08], [0.232, 0.065], [0.262, 0.012], [0.226, -0.058], [0.15, -0.088], [0.068, -0.075], [0.028, -0.034], [0, -0.018]];
+    const pts = soft([...half, ...half.slice(1, -1).reverse().map(([x, y]) => [-x, y]), half[0]], 0.031, 2).slice(1), W = C.white;
+    k.rim(pts, 0.0155, W, { along: 60 }); k.arms(0.254, 0.018, 0.0155, W);
     for (const s of [-1, 1])
-      k.ball(...(picture ? [s * 0.293, E.y + 0.02, -0.1] : onHead(s * 1.28, Math.acos((E.y + 0.02) / R.ry), 0.02)), 0.02, 0.024, 0.024, C.pink, { seg: 10 });
-    const g = k.glass = optician(kit(k.THREE)); g.material = 'rainbow'; g.pane(pts, 0xffffff, { rows: 5, cx: 0, cy: 0.012, bulge: 0.032 });
+      k.ball(...(picture ? [s * 0.262, E.y + 0.018, -0.1] : onHead(s * 1.28, ang(E.y + 0.018), 0.02)), 0.02, 0.024, 0.024, C.pink, { seg: 10 });
+    const g = k.glass = optician(kit(k.THREE)); g.material = 'rainbow'; g.pane(pts, 0xffffff, { rows: 5, cx: 0, cy: 0.01, bulge: 0.03 });
   };
   M.glasses_3d = k => {
-    optician(k); const W = C.white, strip = [-0.3, -0.2, -0.1, 0, 0.1, 0.2, 0.3];
-    k.strap(strip.map(x => onFace(x, 0.0)), 0.19, 0.016, W, { along: 18 });
+    optician(k); const W = C.white;
+    k.strap([-3, -2, -1, 0, 1, 2, 3].map(i => onFace(i * 0.085, 0.004)), 0.156, 0.016, W, { along: 18 });
     for (const [s, c] of [[1, 0xf0605c], [-1, 0x45bfe0]]) {
-      const p = lens(0.092, 0.058, 0.45);
-      k.pane(s > 0 ? p : pair(p)[1], c, { d: 0.019, bulge: 0.003 }); k.glint(s * E.x - 0.035, 0.012, 0.05, 0.018, { d: 0.026 });
+      const p = lens(0.08, 0.05, 0.45);
+      k.pane(s > 0 ? p : pair(p)[1], c, { d: 0.019, bulge: 0.003 }); k.glint(s * E.x - 0.03, 0.01, 0.044, 0.016, { d: 0.026 });
     }
-    const T = Math.acos((E.y + 0.03) / R.ry);
+    const T = ang(E.y + 0.025);
     for (const s of [-1, 1])
-      k.strap(picture ? straight(s, 0.29, 0.03) : [onFace(s * 0.29, 0.03), onHead(s * 1.0, T, 0.02), onHead(s * 1.4, T, 0.014),
+      k.strap(picture ? straight(s, 0.246, 0.025) : [onFace(s * 0.246, 0.025), onHead(s * 1.0, T, 0.02), onHead(s * 1.4, T, 0.014),
         onHead(s * 1.8, T + 0.03, 0.014), onHead(s * 2.12, T + 0.12, 0.014)], 0.05, 0.014,
-          (u, v, i, j) => (j > 7 && j < 10 ? 0xf0605c : j > 10 && j < 13 ? 0x45bfe0 : W), { along: 18 });
+        (u, v, i, j) => (j > 7 && j < 10 ? 0xf0605c : j > 10 && j < 13 ? 0x45bfe0 : W), { along: 18 });
   };
   M.monocle = k => {
-    k.material = 'gloss'; optician(k); const pts = lens(0.108, 0.108);
-    k.rim(pts, 0.0165, C.gold); k.bead(...onFace(E.x + 0.108, -0.02, 0.004), 0.018, C.gold);
+    k.material = 'gloss'; optician(k); const r = 0.093, pts = lens(r, r);
+    k.rim(pts, 0.0155, C.gold); k.bead(...onFace(E.x + r, -0.018, 0.004), 0.0175, C.gold);
     // A chain looped over the ear and pinned at the back.
-    const line = [onFace(E.x + 0.108, -0.03), onHead(0.95, 1.98, 0.02), onHead(1.35, 2.2, 0.03), onHead(1.85, 2.16, 0.026), onHead(2.3, 1.92, 0.022),
+    const line = [onFace(E.x + r, -0.028), onHead(0.95, 1.98, 0.02), onHead(1.35, 2.2, 0.03), onHead(1.85, 2.16, 0.026), onHead(2.3, 1.92, 0.022),
       onHead(2.62, 1.66, 0.02)];
     k.rod(line, t => 0.0062 + 0.0052 * abs(sin(t * 34 * PI / 2)), C.gold, { along: 68, seg: 5 });
     k.group(...line[5], { ry: 0.5 }, g => g.ball(0, 0, 0, 0.032, 0.032, 0.02, C.gold, { seg: 12 }));
     const g = k.glass = optician(kit(k.THREE));
-    g.pane(pts, 0xffffff, { alpha: 0.24 }); g.glint(E.x - 0.03, 0.03, 0.075, 0.022, { alpha: 0.9 }); g.glint(E.x + 0.008, 0.036, 0.048, 0.011, { alpha: 0.9 });
+    g.pane(pts, 0xffffff, { alpha: 0.24 }); g.glint(E.x - 0.026, 0.026, 0.064, 0.019, { alpha: 0.9 }); g.glint(E.x + 0.007, 0.031, 0.041, 0.01, { alpha: 0.9 });
   };
   M.goggles = k => {
-    k.material = 'gloss'; optician(k); const pts = lens(0.112, 0.082, 0.84), A = C.coral, B = C.yellow;
-    for (const p of pair(pts)) { k.rim(p, 0.028, A, { seg: 7 }); k.pane(p, null, { paint: fade(0xbdeaff, 0x5db4ea, E.y - 0.06, E.y + 0.07), bulge: 0.03 }); }
-    for (const s of [-1, 1]) { k.glint(s * E.x - 0.03, 0.018, 0.06, 0.022, { d: 0.034 }); k.glint(s * E.x + 0.006, 0.024, 0.04, 0.011, { d: 0.034 }); }
-    k.rod([onFace(0.045, 0.012), onFace(0, 0.022), onFace(-0.045, 0.012)], 0.013, B, { along: 6, seg: 6 });
+    k.material = 'gloss'; optician(k); const pts = lens(0.096, 0.073, 0.84), A = C.coral, B = C.yellow;
+    for (const p of pair(pts)) { k.rim(p, 0.0235, A, { seg: 7 }); k.pane(p, null, { paint: fade(0xbdeaff, 0x5db4ea, E.y - 0.053, E.y + 0.062), bulge: 0.028 }); }
+    for (const s of [-1, 1]) { k.glint(s * E.x - 0.026, 0.016, 0.054, 0.02, { d: 0.032 }); k.glint(s * E.x + 0.005, 0.021, 0.036, 0.01, { d: 0.032 }); }
+    k.bridge(0.044, 0.008, 0.0125, B, 0.01);
     const T = a => 1.6 - 0.16 * smooth((away(a) - 1) / 1.6);
     k.strap([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => {
       const a = lerp(0.6, TAU - 0.6, i / 12); return onHead(a, T(a), 0.009 + 0.026 * smooth((0.95 - away(a)) / 0.35));
@@ -1162,24 +1169,26 @@
   };
   M.mustache = k => {
     const skin = (x, y, up) => [x, y, -R.rz * sqrt(max(0.05, 1 - (x / R.rx) ** 2 - (y / R.ry) ** 2)) - up],
-      rr = [0.024, 0.034, 0.031, 0.022, 0.015, 0.0095, 0.006];
+      rr = [0.022, 0.031, 0.028, 0.02, 0.0135, 0.009, 0.006];
     for (const s of [-1, 1])
-      k.rod([[0.005, -0.098], [0.042, -0.114], [0.084, -0.133], [0.124, -0.14], [0.158, -0.13], [0.172, -0.109],
-        [0.156, -0.099]].map(([x, y]) => skin(s * x, y, 0.014)), t => {
+      k.rod([[0.005, -0.086], [0.037, -0.1], [0.074, -0.117], [0.109, -0.123], [0.139, -0.114], [0.151, -0.096],
+        [0.137, -0.087]].map(([x, y]) => skin(s * x, y, 0.013)), t => {
         const q = t * 6, i = min(5, Math.floor(q)); return lerp(rr[i], rr[i + 1], q - i);
       }, 0x9a6848, { seg: 10, along: 22 });
-    k.ball(...skin(0, -0.1, 0.018), 0.02, 0.02, 0.018, 0x8d5d40, { seg: 10 });
+    k.ball(...skin(0, -0.088, 0.016), 0.0185, 0.0185, 0.0165, 0x8d5d40, { seg: 10 });
   };
 
   // ---------- round the neck ----------
-  // How far the jumper stands out y above (below: -) the neck ring.
-  const skirt = y => (y > 0 ? N.r - y * 0.7 : N.r + (H.RIG.body.r + 0.013 - N.r) * (1 - max(0, 1 + y / 0.42) ** 1.5));
-  const onBody = (a, y, up = 0.02) => { const r = skirt(y) + up; return [sin(a) * r, y, -cos(a) * r]; };
+  // How far the body stands out y above (below: -) the neck ring. Below its
+  // widest point it draws in again, but what hangs there hangs straight down.
+  const belly = B.cut.reduce((m, p) => (p[1] > m[1] ? p : m))[0] - N.y;
+  const torso = y => (y > 0 ? N.r - y * 0.7 : max(N.r, B.at(N.y + max(y, belly))));
+  const onBody = (a, y, up = 0.02) => { const r = torso(y) + up; return [sin(a) * r, y, -cos(a) * r]; };
   // The band of a tie or a collar, low enough to be seen under the head.
   const band = (k, color, o = {}) => {
     const { y = -0.036, h = 0.052, up = 0.02 } = o;
-    return k.turn(soft([[skirt(y - h / 2) - 0.006, y - h / 2, 0], [skirt(y - h / 2) + up, y - h / 2 + 0.001, 0.01], [skirt(y) + up + 0.003, y],
-      [skirt(y + h / 2) + up, y + h / 2 - 0.001, 0.01], [skirt(y + h / 2) - 0.02, y + h / 2, 0]], 0.01, 1), color,
+    return k.turn(soft([[torso(y - h / 2) - 0.006, y - h / 2, 0], [torso(y - h / 2) + up, y - h / 2 + 0.001, 0.01], [torso(y) + up + 0.003, y],
+      [torso(y + h / 2) + up, y + h / 2 - 0.001, 0.01], [torso(y + h / 2) - 0.02, y + h / 2, 0]], 0.01, 1), color,
         { circle: true, seg: o.seg || 36, paint: o.paint });
   };
   // A piece made round (0, 0, 0) with its back toward +z, laid on the body at
@@ -1196,8 +1205,8 @@
   // Pointed ends, and cream piping round the edge.
   M.bowtie_navy = k => {
     collar(k, C.navy, C.white);
-    const wing = soft([[0, 0], [0, -0.03, 0.004], [0.125, -0.098, 0.026], [0.225, 0, 0.014], [0.125, 0.098, 0.026], [0, 0.03, 0.004], [0, 0]], 0.02, 3).slice(1,
-      -1);
+    const half = [[0, -0.03, 0.004], [0.125, -0.098, 0.026], [0.225, 0, 0.014], [0.125, 0.098, 0.026], [0, 0.03, 0.004]];
+    const wing = soft([[0, 0], ...half, [0, 0]], 0.02, 3).slice(1, -1);
     wear(k, 0, -0.07, 0.038, g => {
       for (const s of [-1, 1]) g.group(0, 0, 0, { ry: s < 0 ? PI + 0.28 : -0.28 }, q => {
         q.puff(wing, 0.062, null, { rows: 8, cx: 0.1, edge: 0.8, paint: x => mix(0x3f4f86, 0x6079b8, smooth(x / 0.13)) });
@@ -1231,18 +1240,20 @@
   M.necktie = k => {
     const A = 0x5f93d6, S = C.butter, W = C.white, hw = y => (y > -0.31 ? lerp(0.03, 0.066, clamp((-0.08 - y) / 0.23, 0, 1)) : 0.066);
     // A white shirt collar, its points in front.
-    k.turn(soft([[skirt(-0.075) - 0.004, -0.078, 0], [skirt(-0.075) + 0.018, -0.076, 0.008], [skirt(-0.03) + 0.024, -0.03], [skirt(0) + 0.018, 0.004, 0.01],
-      [skirt(0) - 0.02, 0.004, 0]], 0.012, 1), W, { circle: true, seg: 36 });
-    for (const s of [-1, 1])
-      k.surf(6, 2, (u, v) => {
-        const q = s > 0 ? u : 1 - u, a = s * lerp(0.05, 0.62, q), y = lerp(lerp(-0.13, -0.075, abs(q * 2 - 0.55) / 1.45), 0.002, v);
-        return onBody(a, y, 0.036 - 0.01 * v);
-      }, W);
+    if (!picture) {
+      k.turn(soft([[torso(-0.075) - 0.004, -0.078, 0], [torso(-0.075) + 0.018, -0.076, 0.008], [torso(-0.03) + 0.024, -0.03], [torso(0) + 0.018, 0.004, 0.01],
+        [torso(0) - 0.02, 0.004, 0]], 0.012, 1), W, { circle: true, seg: 36 });
+      for (const s of [-1, 1])
+        k.surf(6, 2, (u, v) => {
+          const q = s > 0 ? u : 1 - u, a = s * lerp(0.05, 0.62, q), y = lerp(lerp(-0.13, -0.075, abs(q * 2 - 0.55) / 1.45), 0.002, v);
+          return onBody(a, y, 0.036 - 0.01 * v);
+        }, W);
+    }
     // The stripes run along the rows of the sheet, which is why they lean.
     const Z = [[1, 0], [0.86, 0.8], [0, 1], [-0.86, 0.8], [-1, 0], [-0.86, -0.8], [0, -1], [0.86, -0.8]];
     k.surf(8, 19, (u, v) => {
       const [x0, z0] = Z[round(u * 8) % 8], y0 = lerp(-0.4, -0.06, v), x = x0 * hw(y0), y = min(-0.05, max(y0 + x * 0.62, -0.385 + abs(x) * 0.95));
-      return [x, y, -(skirt(y) + 0.032 + z0 * 0.011)];
+      return [x, y, -(torso(y) + 0.032 + z0 * 0.011)];
     }, (u, v, i, j) => (j % 4 === 1 ? S : A), { loop: true, flip: true });
     wear(k, 0, -0.06, 0.044, g => g.puff(soft([[-0.028, -0.034], [0.028, -0.034], [0.044, 0.03], [-0.044, 0.03], [-0.028, -0.034]], 0.014, 2), 0.056, A,
       { edge: 0.7, rows: 6 }));
@@ -1262,7 +1273,7 @@
   const roll = (k, color, o = {}) => {
     const ribs = o.ribs || 24, slant = o.slant == null ? 2 : o.slant, r = 0.062;
     return k.surf(9, ribs * 4, (u, v) => {
-      const a = v * TAU, b = -u * TAU, y = -0.044 - 0.012 * cos(a), q = r * (1 + 0.1 * cos(a * ribs + slant * b)), d = skirt(y) + 0.032 + cos(b) * q;
+      const a = v * TAU, b = -u * TAU, y = -0.044 - 0.012 * cos(a), q = r * (1 + 0.1 * cos(a * ribs + slant * b)), d = torso(y) + 0.032 + cos(b) * q;
       return [sin(a) * d, y + sin(b) * q * 0.94, -cos(a) * d];
     }, slant ? null : (u, v, i, j) => tone(color((j + 2) >> 2), (j + 2) % 4 === 1 || (j + 2) % 4 === 2 ? 1 : 0.94),
       { loop: true, closed: true, tint: slant ? (u, v) => tone(color(0), 0.95 + 0.08 * cos((v * ribs - slant * u) * TAU)) : null });
@@ -1355,7 +1366,7 @@
     }
   };
   M.camera = k => {
-    k.material = 'gloss'; const A = C.mint, W = C.white, y = -0.205, z = -skirt(y) - 0.072;
+    k.material = 'gloss'; const A = C.mint, W = C.white, y = -0.205, z = -torso(y) - 0.072;
     if (!picture)
       for (const s of [-1, 1])
         k.strap([onBody(s * PI, -0.03, 0.022), onBody(s * 2.3, -0.028, 0.022), onBody(s * 1.5, -0.03, 0.024), onBody(s * 0.8, -0.08, 0.03),
@@ -1483,8 +1494,8 @@
     });
     const g = k.glass = kit(k.THREE); g.turn(shape(0), 0xfff2dc, { circle: true, seg: 26, alpha: 0.26 });
     both(ry => g.group(0, 0, 0, { ry: ry + 0.6 }, q => q.surf(2, 5, (u, v) => {
-      const y = lerp(0.068, 0.114, v), a = (u - 0.5) * 0.36 * sin(PI * lerp(0.1, 0.9, v)) ** 0.5, d = y > 0.086 ? lerp(0.0585, 0.05, (y - 0.086) / 0.03)
-        : 0.0585;
+      const y = lerp(0.068, 0.114, v), a = (u - 0.5) * 0.36 * sin(PI * lerp(0.1, 0.9, v)) ** 0.5;
+      const d = y > 0.086 ? lerp(0.0585, 0.05, (y - 0.086) / 0.03) : 0.0585;
       return [sin(a) * d, y, -cos(a) * d];
     }, 0xffffff, { alpha: 0.7 })));
   };
@@ -1520,8 +1531,8 @@
   M.chips = k => {
     k.material = 'gloss'; const A = C.yellow, W = C.white, T = 0xf07a5c;
     const bag = (d, top) => (u, v) => {
-      const a = u * TAU, t = v, hz = lerp(0.003, 0.043, sin(min(1, t * 1.5) * PI / 2)) * (t > 0.75 ? lerp(1, 0.86, (t - 0.75) * 4) : 1) - d, hx = 0.07 + 0.005
-        * cos(t * PI * 2) - d, i = round(u * 36);
+      const a = u * TAU, t = v, i = round(u * 36), hx = 0.07 + 0.005 * cos(t * PI * 2) - d;
+      const hz = lerp(0.003, 0.043, sin(min(1, t * 1.5) * PI / 2)) * (t > 0.75 ? lerp(1, 0.86, (t - 0.75) * 4) : 1) - d;
       return [sin(a) * hx, lerp(-0.066, 0.11, t) + (v === 1 ? top * (i % 2 ? 1 : -1) : 0) + 0.004 * sin(a * 2) * t, -cos(a) * hz * (1 + 0.05 * cos(a * 5) * t)];
     };
     k.surf(36, 12, bag(0, 0.0045), (u, v, i, j) => (j < 1 || j > 10 ? T : j === 1 || j === 10 ? W : A), { loop: true });
@@ -1601,8 +1612,8 @@
         const c = cos(a), s = sin(a); return [c * 0.069 * (1 - 0.16 * s * s * (s > 0 ? 1 : 1.4)), 0.075 + s * (s > 0 ? 0.098 : 0.088)];
       });
       g.puff(body, 0.084, null, { rows: 9, cy: 0.075, edge: 0.8, paint: (x, y) => mix(L, D, smooth((hypot(x / 0.069, (y - 0.075) / 0.095) - 0.5) / 0.55)) });
-      const line = (q, pts, r = 0.0042) => q.rod(pts.map(([x, y]) => [x, y, 0.0415 * sqrt(max(0.02, 1 - (x / 0.069) ** 2 - ((y - 0.075) / 0.098) ** 2))
-        + 0.0005]), r, 0xb87638, { along: 7, seg: 4 });
+      const skin = (x, y) => 0.0415 * sqrt(max(0.02, 1 - (x / 0.069) ** 2 - ((y - 0.075) / 0.098) ** 2)) + 0.0005;
+      const line = (q, pts, r = 0.0042) => q.rod(pts.map(([x, y]) => [x, y, skin(x, y)]), r, 0xb87638, { along: 7, seg: 4 });
       prints(g, 0, q => {
         // Baked in: the eye, the gill, the mouth and three rows of scales.
         q.ball(0.012, 0.132, 0.0315, 0.0135, 0.0135, 0.006, 0xffe3ad, { seg: 10 }); q.ball(0.012, 0.132, 0.0345, 0.0082, 0.0082, 0.005, 0x5d3a26, { seg: 8 });
@@ -1740,5 +1751,184 @@
     }
     k.ball(0, 0.212, 0, 0.0205, 0.0195, 0.0205, 0xf0525c, { seg: 12 });
     k.rod([[0, 0.226, 0], [0.006, 0.245, 0], [0.02, 0.256, 0]], 0.0034, 0x8fab43, { along: 5, seg: 5 });
+  };
+
+  // ---------- for the cat ----------
+  // Laid on the floor, seen from a little above and from any side. k.food is
+  // what gets less while the cat eats, made round the point it shrinks to.
+  const meal = (k, x, y, z) => { const f = k.food = kit(k.THREE); f.at = [x, y, z]; f.material = 'gloss'; return f; };
+  // A pen for the sheet f (as given to surf): it draws in metres round (u, v),
+  // x to the right and y up as seen from outside.
+  const pen = (k, f, u = 0, v = 0) => {
+    const e = 1e-3, V = p => new k.THREE.Vector3(...p), len = (du, dv) => V(f(u + du, v + dv)).distanceTo(V(f(u - du, v - dv))) / (2 * e);
+    const lu = len(e, 0), lv = len(0, e), at = (x, y) => [u - x / lu, v + y / lv];
+    return {
+      dot: (x, y, r, color, up = 0.002) => k.spot(f, ...at(x, y), r, color, up, { seg: r > 0.005 ? 11 : 8, rows: 1 }),
+      line: (pts, r, color) => k.rod(pts.map(p => f(...at(...p))), r, color, { along: max(4, pts.length * 2), seg: 4 }),
+    };
+  };
+  // A paw print, r to either side.
+  const paw = (p, x, y, r, color, turn = 0) => {
+    for (const [a, b, q] of [[0, -0.36, 0.52], [-0.74, 0.18, 0.25], [-0.27, 0.62, 0.27], [0.27, 0.62, 0.27], [0.74, 0.18, 0.25]])
+      p.dot(x + (a * cos(turn) - b * sin(turn)) * r, y + (a * sin(turn) + b * cos(turn)) * r, q * r, color);
+  };
+  // A contented cat's face, w to either side.
+  const kitty = (p, x, y, w, ink = C.cocoa) => {
+    for (const s of [-1, 1]) {
+      p.line([[x + s * w * 0.6, y], [x + s * w * 0.43, y + w * 0.17], [x + s * w * 0.26, y]], w * 0.065, ink);
+      p.dot(x + s * w * 0.7, y - w * 0.27, w * 0.16, 0xff9c8a);
+      p.line([[x, y - w * 0.16], [x + s * w * 0.1, y - w * 0.27], [x + s * w * 0.22, y - w * 0.18]], w * 0.05, ink);
+    }
+    p.dot(x, y - w * 0.11, w * 0.1, 0xf0707c, 0.003);
+  };
+  // A cat's ear standing on the origin, to be seen from the front and from behind.
+  const ear = (k, s, color, inner) => {
+    const at = q => soft([[-0.6 * q, 0], [0.6 * q, 0, 0.1 * q], [0.12 * q, 1.05 * q, 0.3 * q], [-0.12 * q, 1.05 * q, 0.3 * q], [-0.6 * q, 0]], 0.2 * q, 3).slice(1);
+    k.puff(at(s), s * 0.42, color, { rows: 5, cy: s * 0.4 });
+    both(ry => k.group(0, s * 0.14, 0, { ry }, g => g.group(0, 0, s * 0.13, {}, q => q.puff(at(s * 0.6), s * 0.22, inner, { rows: 3, cy: s * 0.25 }))));
+  };
+  // A fish dried the way they are sold, tied by the tail with a red cord.
+  M.cat_fish = k => {
+    const x0 = -0.088, x1 = 0.046, back = 0x8fbfe8, side = 0xe2eef0, gold = 0xffdf9a, fin = 0x6fa3d6;
+    const axis = x => 0.0519 + 1.9 * (x + 0.03) ** 2, along = x => clamp((x - x0) / (x1 - x0), 0, 1);
+    const tall = t => hypot(0.0525 * sin(PI * t ** 0.62) ** 0.66, 0.0125 * smooth(t * 1.6 - 0.6)), slim = t => lerp(0.78, 0.55, t);
+    k.surf(26, 16, (u, v) => {
+      const a = u * TAU, t = v ** 1.5, h = tall(t), x = lerp(x0, x1, t); return [x, axis(x) + sin(a) * h, -cos(a) * h * slim(t)];
+    }, null, { loop: true, flip: true, paint: (x, y) => {
+      const q = (y - axis(x)) / max(0.004, tall(along(x))); return q > 0 ? mix(side, back, smooth(q * 1.8 - 0.1)) : mix(side, gold, smooth(-q * 1.9));
+    } });
+    k.group(x1, axis(x1), 0, { rz: 0.2 }, g => g.puff(soft([[-0.01, 0.01], [-0.01, -0.01, 0.004], [0.014, -0.016, 0.01], [0.05, -0.042, 0.02], [0.036, 0, 0.012],
+      [0.05, 0.042, 0.02], [0.014, 0.016, 0.01], [-0.01, 0.01]], 0.012, 3).slice(1), 0.018, null,
+        { rows: 5, cx: 0.014, paint: x => mix(back, fin, smooth(x / 0.036)) }));
+    k.puff(soft([[-0.052, 0.094], [0.012, 0.086, 0.006], [0.018, 0.106, 0.014], [-0.012, 0.121, 0.018], [-0.052, 0.094]], 0.012, 3).slice(1), 0.014, fin,
+      { rows: 5, cx: -0.014, cy: 0.1 });
+    // Both of its sides: s = 1 the one toward the front.
+    for (const s of [1, -1]) {
+      const f = (u, y) => {
+        const x = s * u, t = along(x), h = tall(t), q = clamp((y - axis(x)) / h, -1, 1); return [x, y, -s * (sqrt(1 - q * q) * h * slim(t) + 0.0004)];
+      }, p = pen(k, f, -0.03 * s, 0.053), at = (x, y) => [(-0.03 - x) * s, y];
+      p.line([at(-0.07, 0.007), at(-0.061, 0.018), at(-0.052, 0.007)], 0.0032, C.cocoa);
+      p.dot(...at(-0.054, -0.0075), 0.0085, 0xff9c8a);
+      p.line([at(-0.078, -0.01), at(-0.0735, -0.0155), at(-0.068, -0.0145)], 0.0024, C.cocoa);
+      p.line([at(-0.036, 0.026), at(-0.029, 0.006), at(-0.036, -0.016)], 0.0026, 0x7cabd8);
+      for (const x of [-0.012, 0.006, 0.023]) { const h = tall(along(x)), y = axis(x) - 0.053; p.line([at(x - 0.004, y + h * 0.72), at(x + 0.002, y + h * 0.4), at(x - 0.004, y + h * 0.08)], 0.0026, fin); }
+      const z = f(-0.016 * s, 0.043)[2]; k.group(-0.02, 0.042, z, { ry: s * 0.4, rz: -2.0 }, g => g.leaf(0.032, 0.0115, fin, { thick: 0.0075, seg: 8, rows: 6 }));
+    }
+    k.group(x1 - 0.002, axis(x1 - 0.002), 0, { rz: 0.16 }, g => {
+      for (const x of [-0.0036, 0.0036]) g.rod(ngon(10, a => [x, cos(a) * 0.0145, sin(a) * 0.0095]), 0.0036, C.red, { closed: true, along: 14, seg: 5 });
+      g.group(0, 0.017, 0, {}, q => q.bow({ L: 0.03, W: 0.0165, D: 0.013, color: C.red, tail: 0.028, tailW: 0.011, spread: 0.75, knotW: 0.2, seg: 10, rows: 6 }));
+    });
+  };
+  // Opened, its lid bent back.
+  M.cat_tuna = k => {
+    k.material = 'gloss'; const r = 0.068, h = 0.06, S = 0xf4dfae, A = 0x86cdf0, W = C.white;
+    k.turn(soft([[0, 0.002], [r - 0.004, 0, 0.004], [r + 0.0035, 0.002, 0.003], [r + 0.0035, 0.009, 0.002], [r, 0.01, 0], [r, h - 0.01, 0], [r + 0.0035, h - 0.009, 0.002],
+      [r + 0.0035, h, 0.003], [r - 0.004, h, 0.003], [r - 0.005, 0.012, 0.004], [0, 0.009]], 0.003, 1), null,
+        { circle: true, seg: 34, paint: (x, y, z) => (y > 0.0095 && y < h - 0.0095 && hypot(x, z) > r - 0.001 ? A : S) });
+    // The label: a white wave, a cat in front, a paw print behind.
+    const wall = (u, y) => [sin(u * TAU) * (r + 0.001), y, -cos(u * TAU) * (r + 0.001)];
+    k.surf(36, 2, (u, v) => wall(u, v ? 0.0165 + 0.003 * sin(u * TAU * 6) + (v > 0.7 ? 0.004 : 0) : 0.0105), (u, v, i, j) => (j ? 0x5fb4e2 : W), { loop: true });
+    k.group(0, 0.0305, -r - 0.001, { ry: PI }, g => {
+      const pts = soft([[0.0255, -0.003, 0.018], [0.0235, 0.0235, 0.005], [0.012, 0.0155, 0.004], [-0.012, 0.0155, 0.004], [-0.0235, 0.0235, 0.005], [-0.0255, -0.003, 0.018],
+        [-0.012, -0.0185, 0.014], [0.012, -0.0185, 0.014], [0.0255, -0.003]], 0.01, 3).slice(1);
+      g.puff(pts, 0.007, 0xffd58a, { rows: 4, bend: x => -x * x * 7 }); kitty(pen(g, (u, v) => [-u, v, 0.0033 - u * u * 7]), 0, 0, 0.021);
+    });
+    paw(pen(k, wall, 0.5, 0.037), 0, 0, 0.0145, W);
+    const L = r - 0.003, curl = (x, y) => 1.9 * (y + L) ** 2;
+    k.group(0, h - 0.018, r + 0.0015, { rx: 0.2 }, g => g.group(0, L, 0, {}, q => {
+      q.puff(ngon(28, a => [cos(a) * L, sin(a) * L]), 0.005, null, { rows: 5, edge: 0.4, bend: curl, paint: (x, y, z) => (z - curl(x, y) > 0 ? A : S) });
+      const inside = (u, v) => [u, v, curl(u, v) - 0.0026];
+      q.rod(ngon(14, a => inside(cos(a) * L * 0.8, sin(a) * L * 0.8)), 0.0018, 0xe3c88f, { closed: true, along: 28, seg: 4 });
+      paw(pen(q, inside), 0, -0.002, 0.034, 0xffab93);
+      q.group(0, 0.028, curl(0, 0.028) + 0.0045, { rx: 0.35 }, w => w.rod(ngon(10, a => [cos(a) * 0.014, sin(a) * 0.018, 0.002]), 0.0034, S, { closed: true, along: 18, seg: 5 }));
+    }));
+    // Flakes of tuna, heaped up: a few thin leaves of it each.
+    const f = meal(k, 0, 0.01, 0), rnd = rng(12), T = [0xffd3b8, 0xf3b094, 0xffe2ce];
+    f.turn([[r - 0.0055, 0.024], [r * 0.72, 0.034], [r * 0.3, 0.04], [0, 0.041]], 0xf0b398, { circle: true, seg: 22 });
+    for (const [n, d, y, lean] of [[1, 0, 0.049, 0.12], [6, 0.034, 0.041, 0.42]])
+      for (let i = 0; i < n; i++) {
+        const a = (i + rnd() * 0.35) / n * TAU, q = 1 + rnd() * 0.18;
+        f.group(sin(a) * d, y, cos(a) * d, { ry: a }, g => g.group(0, 0, 0, { rx: lean, ry: rnd() * PI }, w => {
+          for (let j = 0; j < 3; j++) w.group((rnd() - 0.5) * 0.006, (j - 1) * 0.0068, (rnd() - 0.5) * 0.006, { rx: PI / 2, rz: rnd() * 0.4 }, e => e.puff(ngon(9, (b, m) => {
+            const o = 0.0185 * q * (m % 3 ? 1 : 0.84); return [cos(b) * o * 1.12, sin(b) * o * 0.86];
+          }), 0.0092, T[(j + i) % 3], { rows: 3, edge: 0.6 }));
+        }));
+      }
+  };
+  // A stick of cream, torn open: it lies there with its mouth up.
+  M.cat_cream = k => {
+    k.material = 'gloss'; const A = 0xffdc7a, P = 0xf58f78, W = C.white, V = k.THREE.Vector3, n = 22;
+    const line = new k.THREE.CatmullRomCurve3([[0.095, 0.0206], [0.05, 0.0238], [0, 0.0248], [-0.042, 0.0323], [-0.068, 0.0483], [-0.082, 0.0693]].map(([x, y]) => new V(x, y, 0)));
+    // Half as broad (a) and half as thick (b) as it is there: flat where it is sealed, round where it is full.
+    const a = t => lerp(0.0285, 0.0225, smooth(t * 3)) - 0.006 * smooth(t * 3 - 2), b = t => lerp(0.0014, 0.0205, smooth((t - 0.1) * 3.4)) - 0.007 * smooth(t * 3 - 2);
+    // Its broad side is turned half to the front and half up.
+    const skin = (u, t) => {
+      const c = line.getPointAt(t), d = line.getTangentAt(t), w = u * TAU, x = cos(w) * a(t), y = sin(w) * b(t), p = x * 0.72 - y * 0.69;
+      return [c.x + d.y * p, c.y - d.x * p, c.z + x * 0.69 + y * 0.72];
+    };
+    k.surf(22, n, (u, v) => {
+      const p = skin(u, v); if (v === 0) p[0] += round(u * 22) % 2 ? 0.004 : -0.001; return p;      // the notched edge of the seal
+    }, (u, v, i, j) => (j < 3 || j === n - 1 ? (j === 1 ? tone(P, 1.25) : P) : j === 3 || j === n - 2 ? W : A), { loop: true });
+    k.surf(22, 2, (u, v) => { const p = skin(u, 1), m = line.getPointAt(1), q = [1, 0.86, 0.8][round(v * 2)]; return [m.x + (p[0] - m.x) * q + v * 0.004, m.y + (p[1] - m.y) * q - v * 0.008, p[2] * q]; }, 0xf9c9a4, { loop: true });
+    // Its front: a cat between two paw prints. Behind, only the prints.
+    const front = pen(k, (u, v) => skin(0.75 + v, 0.5 - u), 0, 0), rear = pen(k, (u, v) => skin(0.03 - v, 0.5 + u), 0, 0);
+    kitty(front, 0, -0.001, 0.024);
+    for (const [p, all] of [[front, [-1, 1]], [rear, [-1, 0, 1]]]) for (const i of all) paw(p, i * 0.046, 0, 0.0115, P, i * -0.2);
+    // What has been squeezed out of it, with a curl on top.
+    const f = meal(k, -0.081, 0.0673, 0), pts = Array.from({ length: 19 }, (_, i) => {
+      const q = i / 18, w = q * TAU * 2.3, r = 0.0125 * (1 - q) ** 0.8; return [cos(w) * r - 0.003 * q, 0.004 + q * 0.03, sin(w) * r];
+    });
+    f.rod(pts, t => lerp(0.0098, 0.0036, t ** 1.4), null, { along: 40, seg: 8, paint: (x, y) => mix(0xf9c296, 0xffe2c4, smooth(y / 0.03)) });
+    f.ball(0, 0.003, 0, 0.0165, 0.0115, 0.0165, 0xf9c296, { seg: 14 });
+  };
+  // A little heap of them, shaped like fishes, one leaning against the rest.
+  M.cat_biscuit = k => {
+    const A = 0xf7cd8c, D = 0xd6954e, I = 0x9c6038, d = 0.022;
+    const fish = soft([[-0.057, 0], [-0.038, -0.028, 0.024], [0.0, -0.033, 0.026], [0.03, -0.0165, 0.016], [0.057, -0.028, 0.013], [0.05, 0, 0.008], [0.057, 0.028, 0.013],
+      [0.03, 0.0165, 0.016], [0.0, 0.033, 0.026], [-0.038, 0.028, 0.024], [-0.057, 0]], 0.02, 3).slice(1);
+    const one = (g, sides) => {
+      g.puff(fish, d, null, { rows: 8, edge: 0.6, cx: -0.004, paint: (x, y, z) => mix(A, D, smooth((hypot((x + 0.008) / 0.056, y / 0.034) - 0.55) / 0.55) * (abs(z) < 0.004 ? 1 : 0.8)) });
+      for (const s of sides) g.group(0, 0, 0, { ry: s > 0 ? 0 : PI }, q => {
+        const p = pen(q, (u, v) => [-u, v, d / 2 * (1 - 0.13 * ((u / 0.056) ** 2 + (v / 0.034) ** 2)) - 0.0002]);
+        p.dot(-0.036 * s, 0.0075, 0.0048, I); paw(p, -0.004 * s, 0, 0.0165, I);
+        for (const y of [-0.0085, 0, 0.0085]) p.line([[0.036 * s, y * 0.8], [0.047 * s, y * 1.35]], 0.0017, 0xb97a45);
+      });
+    };
+    k.group(0.015, 0.011, 0.01, { rx: -PI / 2, rz: 0.35 }, g => one(g, [1]));
+    k.group(-0.015, 0.033, 0.014, { rx: -PI / 2 + 0.05, rz: PI - 0.45 }, g => one(g, [1]));
+    k.group(0.005, 0.0355, -0.032, { rx: 0.52, rz: -0.1 }, g => one(g, [-1, 1]));
+  };
+  // A bowl with ears.
+  M.cat_milk = k => {
+    k.material = 'gloss'; const A = 0xffafb6, W = C.white, top = 0.056, y0 = 0.011, y1 = 0.0455;
+    const out = y => 0.079 * sqrt(1 - ((y - 0.028) / (y > 0.028 ? 0.076 : 0.0315)) ** 2), lip = out(top);
+    // Its inside is a cone, so that the milk still fills it as it gets less.
+    k.turn([[0, 0.001], [0.036, 0], ...[0.003, 0.009, 0.018, 0.028, 0.038, 0.047, top].map(y => [out(y), y]), [lip - 0.002, top + 0.003], [lip - 0.0055, top + 0.0035],
+      [lip - 0.009, top + 0.001], [lip - 0.0105, y1 + 0.006], [lip - 0.0105, y1 + 0.006], [0.03, lerp(y0, y1, 0.5)], [0, y0]], null,
+        { circle: true, seg: 36, paint: (x, y, z) => (y > 0.02 && hypot(x, z) < lip - 0.004 ? 0xffd3d2 : y > top ? tone(A, 1.3) : A) });
+    for (const s of [-1, 1]) k.group(s * 0.05, top - 0.006, -0.044, { ry: -s * 0.35, rz: -s * 0.2, rx: 0.1 }, g => ear(g, 0.03, A, 0xffd9d6));
+    const wall = (u, y) => [sin(u * TAU) * (out(y) + 0.0004), y, -cos(u * TAU) * (out(y) + 0.0004)];
+    kitty(pen(k, wall, 0, 0.0365), 0, 0, 0.036); paw(pen(k, wall, 0.5, 0.034), 0, 0, 0.019, W);
+    const f = meal(k, 0, y0, 0), r = 0.0595, h = y1 - y0;
+    f.turn([[r, h], [r - 0.003, h + 0.0012], [r - 0.008, h], [r * 0.4, h], [0, h]], null, { circle: true, seg: 30, paint: (x, y, z) => (hypot(x, z) > r - 0.006 ? 0xf6eee0 : 0xfffdf8) });
+    f.rod(ngon(14, a => [sin(a) * 0.026, h + 0.0002, -cos(a) * 0.026]), 0.0013, 0xf1e7d8, { closed: true, along: 26, seg: 4 });
+  };
+  // On a dish that has ears too, and a face for when it is empty.
+  M.cat_salmon = k => {
+    k.material = 'gloss'; const A = 0x9fe0c9, B = 0xd4f5e6, W = 0xfff2e6, seg = 48;
+    const prick = a => { let q = 0; for (const s of [-1, 1]) q = max(q, 1 - abs(a - (PI + s * TAU * 5 / seg)) / (TAU * 3.2 / seg)); return max(0, q); };
+    k.turn(soft([[0, 0.001], [0.048, 0, 0.004], [0.056, 0.004], [0.076, 0.0125, 0.004], [0.0765, 0.0165, 0.002], [0.073, 0.0168, 0.003], [0.054, 0.0095, 0.008], [0, 0.0085]], 0.006, 2),
+      null, { circle: true, seg, paint: (x, y, z) => (hypot(x, z) < 0.056 && y > 0.008 ? B : A), warp: (x, y, z, a) => {
+        const far = smooth((hypot(x, z) - 0.054) / 0.02), q = prick(a) * far; return [x * (1 + q * 0.38), y + q * 0.011, z * (1 + q * 0.38)];
+      } });
+    kitty(pen(k, (u, v) => [u, 0.0087, v]), 0, 0.004, 0.034);
+    // A thick slice, white lines bending through it.
+    const f = meal(k, 0, 0.0085, -0.004), H2 = 0.041, D2 = 0.066, X = [-0.0585, -0.0585, -0.055], ink = [0, 0]; let x = -0.055;
+    for (let i = 0; i < 7; i++) { x += i === 0 || i === 6 ? 0.0115 : 0.0135; X.push(x); ink.push(0); if (i < 6) { x += 0.0034; X.push(x); ink.push(1); } }
+    X.push(x + 0.0035, x + 0.0035); ink.push(0, 0); const n = X.length - 1;
+    f.surf(26, n, (u, v) => {
+      const j = round(v * n), a = u * TAU, e = j === 0 || j === n ? 0 : j === 1 || j === n - 1 ? 0.84 : 1, z = -pw(cos(a), 0.6) * D2 / 2 * e;
+      const y = H2 / 2 + pw(sin(a), 0.6) * H2 / 2 * e, q = X[j] / 0.06; return [X[j] + 0.012 * (1 - (z / D2 * 2) ** 2) - 0.006, y * (1.04 - 0.16 * q * q), z];
+    }, (u, v, i, j) => (ink[j] ? W : 0xff8f6e), { loop: true, flip: true });
   };
 })(window.Hall);
