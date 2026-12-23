@@ -202,8 +202,8 @@ const T = {
   hallSnackEat: 'Have a snack', hallSnackShare: 'Share a snack', hallSnackEatTitle: 'Which snack would you like?', hallSnackShareTitle: 'What would you like to share with {name}?',
   hallSnackNone: 'You have no snacks. Finish a game to get one', hallSnackSeatFirst: 'Snacks are for sitting down. Find a bench', hallSnackFailed: "The snack couldn't be taken out. Please try again in a moment",
   hallGave: 'You shared a snack with {name} · {item}', hallGot: '{name} shared a snack with you · {item}', hallAskShare: '{name} has come over. Share half of your snack? · {item}',
-  hallCatFeed: 'Feed the cat', hallCatFeedTitle: 'What shall the cat have?', hallCatFed: 'The cat is enjoying it · {item}', hallCatBusy: 'The cat is still eating',
-  hallCatSnacks: 'Cat treats', hallCatSnackHelp: 'Give them to the cat when you are next to it', hallCatSnackFailed: "The treat couldn't be taken out. Please try again in a moment",
+  hallCatFeedTitle: 'What shall the cat have?', hallCatFed: 'The cat is enjoying it · {item}', hallCatBusy: 'The cat is still eating',
+  hallCatSnackFailed: "The treat couldn't be taken out. Please try again in a moment",
   hallHelpCat: 'The cat', hallHelpCatText: 'It wanders from room to room and rests on the floor or a bench. Next to it, you can give it the cat treats you get from games.',
   hallIntroWork: '{n} work', hallIntroWorks: '{n} works',   // js/hall-intro.js
 
@@ -230,7 +230,7 @@ const T = {
   hallClosetColorsNone: 'No colors have soaked in yet', hallClosetColorsCount: 'Colors you have soaked up: {n}', hallClosetColorsHelp: 'Stand in front of a picture for a moment and you soak up its colors.',
   hallClosetClear: 'Wash the colors off', hallClosetClearAsk: 'Wash all the colors off?', hallClosetClearYes: 'Wash them off', hallClosetClearNo: 'Keep them', hallClosetCleared: 'The colors are washed off',
   hallClosetPhoto: 'Profile photo', hallClosetPhotoUse: 'Use this character as my profile photo', hallClosetPhotoTitle: 'New profile photo', hallClosetPhotoAlt: 'My character, as a profile photo',
-  hallClosetPhotoMaking: 'Click! Taking the photo', hallClosetPhotoAsk: 'Use this as your profile photo?', hallClosetPhotoYes: 'Use this photo', hallClosetPhotoNo: 'Dress up more',
+  hallClosetPhotoMaking: 'Click! Taking the photo', hallClosetPhotoAsk: 'Use this as your profile photo?', hallClosetPhotoYes: 'Use this photo', hallClosetPhotoRound: 'This is how your profile shows it', hallClosetPhotoNo: 'Dress up more',
   hallClosetPhotoSaving: 'Changing your profile photo', hallClosetPhotoSaved: 'This is your new profile photo', hallClosetPhotoFailed: "The photo couldn't be taken. Please try again in a moment", hallClosetPhotoSignIn: 'Sign in to use this character as your profile photo',
   hallGameFind: 'Find the Pieces', hallGameColor: 'Color by Number',
   hallPanelHere: 'You are here', hallPanelHereShort: 'Here', hallPanelAlone: 'Looking around on your own', hallPanelTogether: '{n} people here together', hallPanelSignIn: 'Sign up · Sign in',

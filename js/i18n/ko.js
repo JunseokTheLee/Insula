@@ -202,8 +202,8 @@ const T = {
   hallSnackEat: '간식 먹기', hallSnackShare: '간식 나누기', hallSnackEatTitle: '어떤 간식을 먹을까요?', hallSnackShareTitle: '{name}님에게 무엇을 나눠 줄까요?',
   hallSnackNone: '가진 간식이 없어요. 게임을 끝내면 간식을 받을 수 있어요', hallSnackSeatFirst: '간식은 벤치에 앉아서 먹을 수 있어요', hallSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
   hallGave: '{name}님에게 간식을 나눠 줬어요 · {item}', hallGot: '{name}님이 간식을 나눠 줬어요 · {item}', hallAskShare: '{name}님이 곁에 왔어요. 먹던 간식을 반쪽 나눠 줄까요? · {item}',
-  hallCatFeed: '고양이 간식 주기', hallCatFeedTitle: '고양이에게 무엇을 줄까요?', hallCatFed: '고양이가 맛있게 먹어요 · {item}', hallCatBusy: '고양이가 아직 먹고 있어요',
-  hallCatSnacks: '고양이 간식', hallCatSnackHelp: '고양이 곁에 가면 줄 수 있어요', hallCatSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
+  hallCatFeedTitle: '고양이에게 무엇을 줄까요?', hallCatFed: '고양이가 맛있게 먹어요 · {item}', hallCatBusy: '고양이가 아직 먹고 있어요',
+  hallCatSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
   hallHelpCat: '고양이', hallHelpCatText: '이 방 저 방 돌아다니다 바닥이나 벤치에서 쉬어요. 게임에서 받은 고양이 간식을 곁에서 줄 수 있어요.',
   hallIntroWork: '작품 {n}점', hallIntroWorks: '작품 {n}점',   // js/hall-intro.js
 
@@ -230,7 +230,7 @@ const T = {
   hallClosetColorsNone: '아직 스며든 색이 없어요', hallClosetColorsCount: '몸에 스며든 색 {n}가지', hallClosetColorsHelp: '그림 앞에 잠시 서 있으면 그 그림의 색이 몸에 스며들어요.',
   hallClosetClear: '색 비우기', hallClosetClearAsk: '몸에 스며든 색을 모두 비울까요?', hallClosetClearYes: '비우기', hallClosetClearNo: '그대로 둘래요', hallClosetCleared: '몸에 스며든 색을 비웠어요',
   hallClosetPhoto: '프로필 사진', hallClosetPhotoUse: '이 캐릭터를 프로필 사진으로 쓰기', hallClosetPhotoTitle: '새 프로필 사진', hallClosetPhotoAlt: '프로필 사진으로 쓸 내 캐릭터',
-  hallClosetPhotoMaking: '찰칵! 사진을 찍고 있어요', hallClosetPhotoAsk: '이 모습을 프로필 사진으로 쓸까요?', hallClosetPhotoYes: '이 사진으로 쓰기', hallClosetPhotoNo: '더 꾸미기',
+  hallClosetPhotoMaking: '찰칵! 사진을 찍고 있어요', hallClosetPhotoAsk: '이 모습을 프로필 사진으로 쓸까요?', hallClosetPhotoYes: '이 사진으로 쓰기', hallClosetPhotoRound: '프로필에서는 이렇게 보여요', hallClosetPhotoNo: '더 꾸미기',
   hallClosetPhotoSaving: '프로필 사진을 바꾸고 있어요', hallClosetPhotoSaved: '새 프로필 사진이 되었어요', hallClosetPhotoFailed: '사진을 찍지 못했어요. 잠시 뒤 다시 해 주세요', hallClosetPhotoSignIn: '로그인하면 이 캐릭터를 프로필 사진으로 쓸 수 있어요',
   hallGameFind: '조각 찾기', hallGameColor: '숫자 색칠',
   hallPanelHere: '지금 여기', hallPanelHereShort: '여기', hallPanelAlone: '혼자 둘러보고 있어요', hallPanelTogether: '{n}명이 함께 있어요', hallPanelSignIn: '회원가입 · 로그인',
