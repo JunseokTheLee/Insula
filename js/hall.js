@@ -418,6 +418,8 @@
     if (dark > 6) { root.classList.remove('failed'); root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true'); } dark = 0;
     const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat }, dt); world.update(dt); actors.clearView(world.camera); world.render();
   }
+  // Whether a door is before me as the camera sees it, not the one I have just come through.
+  function ahead(d) { const m = actors.me, c = world.camera.position; return Math.abs(H.util.turnTo(H.util.heading(m.x, m.z, d.x, d.z), H.util.heading(c.x, c.z, m.x, m.z))) < 1.4; }
   let aside = false;                // the camera has stepped aside for this stop
   function act(dt) {
     const m = actors.me, art = m.art, open = anyOpen();
@@ -447,7 +449,7 @@
     if (c && offered) offer();
     $('hallFlower').classList.toggle('dim', !art || !flowerState(art.work).can);
     setText($('hallTitleText'), art ? art.work.title : room.title); $('hallTitleBy').hidden = !art; if (art) setText($('hallTitleBy'), art.work.artistName);
-    const door = near && near.k < 2.6 ? near.d : null;
+    const door = near && near.k < 2.6 && ahead(near.d) ? near.d : null;
     setText(hintText, performance.now() < saidUntil ? said : m.seat ? tr(eating ? 'hallHintEating' : snackCount() ? 'hallHintSeatSnack' : 'hallHintSeat') : m.path && bound ? tr('hallHintWalk')
       : fresh ? tr('hallHintSoak') : art ? tr('hallHintArt') : door ? tr('hallHintDoor', { title: door.title }) : tr('hallHintStart'));
     hintLine.style.transform = `scaleX(${fresh ? clamp(soakFor / SOAK_AFTER, 0, 1) : 0})`;
