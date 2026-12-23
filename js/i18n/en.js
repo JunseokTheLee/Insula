@@ -507,7 +507,7 @@ const T = {
   // ── Where the hall meets the rest: a game's item, an artist's flowers (2026-12-24) ──
   itemRewardNew: 'You got a new item',
   itemRewardSnack: 'You got a snack',
-  itemRewardCat: 'You got a treat for the cat',
+  itemRewardCat: 'You got a cat treat',
   itemRewardAlready: 'You already have the item from this board',
   itemRewardWearHint: 'Try it on your character in the exhibition hall.',
   itemRewardSnackHint: 'Sit on a bench in the hall to eat it, or share it with somebody.',

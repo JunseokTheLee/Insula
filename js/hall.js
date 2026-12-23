@@ -86,6 +86,7 @@
       await Promise.race([window.authReady, new Promise(r => setTimeout(r, 4000))]);
       if (H.mock) { await loadScript('/js/hall-mock.js'); await H.startMock(params); }
       const [plan, own] = await Promise.all([H.data.loadRooms(settings), H.data.loadMine()]);
+      if (plan.failed) { fail('hallLoadFailed'); return; }
       rooms = plan.rooms; byId = plan.byId; mine = own;
       if (!rooms.some(r => r.works.length)) { fail('hallEmpty'); return; }
       world = H.world.create({ THREE, canvas: $('hallCanvas'), stage: root, stick: { base: $('hallStick'), knob: $('hallKnob') }, settings, reduced });
@@ -117,7 +118,12 @@
   async function whoAmI() {
     if (!!me.id === mine.signedIn && me.id === actors.selfId) return;
     net.leave(); actors.clear(); mine = await H.data.loadMine(); actors.selfId = me.id; actors.dress(mine.look); totals = null;
-    if (mine.signedIn) { H.data.flowerTotals().then(t => { totals = t; }); if (settings.hallShareEnabled !== false && !moving) net.join(room, myState()); }
+    if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
+    if (rooms.some(r => r.works.some(w => isUserBlocked(w.artistId)))) {        // works of somebody I have blocked: rooms without them
+      const plan = await H.data.loadRooms(settings), stay = plan.byId.get(room.id) || plan.rooms[0];
+      if (stay && stay.works.length) { rooms = plan.rooms; byId = plan.byId; await enter(stay); return; }
+    }
+    if (mine.signedIn && settings.hallShareEnabled !== false && !moving) net.join(room, myState());
     showPeople();
   }
   function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = `${src}?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); }); }
@@ -180,6 +186,10 @@
   function showPeople() { const n = net ? net.count : 1, el = $('hallPeople'); el.hidden = n < 2; el.lastChild.textContent = tr('hallPeople', { n }); }
 
   // ---------- what the visitor does ----------
+  // What asks the server (a flower, a snack) is done one at a time: a second
+  // tap before the answer has come would otherwise take a second snack out.
+  let busy = false;
+  const once = f => async () => { if (busy) return; busy = true; try { await f(); } finally { busy = false; } };
   function wire() {
     world.onTap = hit => {
       sound.unlock(); if (!hit || moving) return;
@@ -195,9 +205,9 @@
     const mute = $('hallSound'), showMute = () => { mute.setAttribute('aria-pressed', String(sound.muted)); mute.setAttribute('aria-label', tr(sound.muted ? 'hallSoundOn' : 'hallSoundOff')); mute.firstElementChild.className = `hi hi-sound${sound.muted ? '-off' : ''}`; };
     mute.onclick = () => { sound.setMuted(!sound.muted); sound.unlock(); showMute(); }; showMute();
     $('hallMenu').onclick = openMenu; $('hallCloset').onclick = openCloset;
-    $('hallFlower').onclick = () => placeFlower(actors.me.art);
-    $('hallSnack').onclick = snack; $('hallFeed').onclick = feedCat;
-    $('hallAskYes').onclick = () => { const p = $('hallAsk').dataset.peer; hideAsk(); if (eating) give(p, eating.key, true); };
+    $('hallFlower').onclick = once(() => placeFlower(actors.me.art));
+    $('hallSnack').onclick = once(snack); $('hallFeed').onclick = once(feedCat);
+    $('hallAskYes').onclick = once(async () => { const p = $('hallAsk').dataset.peer; hideAsk(); if (eating) await give(p, eating.key, true); });
     $('hallAskNo').onclick = hideAsk;
     viewer.onClose = uncover;
     closet.onLook = look => { mine.look = look; actors.dress(look); H.data.saveLook(look); };
@@ -224,7 +234,7 @@
     if (moving) return; cover();
     const work = art.work, elsewhere = work.artistId && room.id !== work.artistId && byId.has(work.artistId);
     viewer.open(work, {
-      flowers: flowerState(work), onFlower: () => placeFlower(art),
+      flowers: flowerState(work), onFlower: once(() => placeFlower(art)),
       onRoom: elsewhere ? () => { viewer.close(); goTo(work.artistId); } : undefined,
       onStep: d => { const next = step(d, art); if (next) openViewer(next); },
     });
@@ -270,7 +280,7 @@
     cover();
     const key = await panels.pickSnack({ items: mine.items, title: seated ? tr('hallSnackEatTitle') : tr('hallSnackShareTitle', { name: near.name }) });
     uncover(); if (!key) return;
-    if (!seated) { give(near.id, key, false); return; }
+    if (!seated) { await give(near.id, key, false); return; }
     if (!actors.me.seat) return;
     const r = await H.data.eatSnack(key); if (!r.ok) { say(tr('hallSnackFailed')); return; }
     took(key, r.left); eating = { key, left: EAT_FOR, shared: false }; asked = new Set(); actors.eat(key); sound.play('eat');
@@ -360,14 +370,14 @@
     const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat }, dt); world.update(dt); actors.clearView(world.camera); world.render();
   }
   function act(dt) {
-    const m = actors.me, art = m.art, busy = anyOpen();
+    const m = actors.me, art = m.art, open = anyOpen();
     // Colours soak in while standing still in front of a picture.
     const fresh = art && !soaked.includes(art.work.id);
     soakFor = fresh && m.still > 0.2 && !m.seat ? soakFor + dt : 0;
     if (soakFor >= SOAK_AFTER) { soakFor = 0; if (!soak(art)) soaked.push(art.work.id); }
     // Doors.
     const near = world.doors.reduce((b, d) => { const k = Math.hypot(d.x - m.x, d.z - m.z); return !b || k < b.k ? { d, k } : b; }, null);
-    if (near) { if (!doorArmed) doorArmed = near.k > DOOR_RANGE + 0.6; else if (near.k < DOOR_RANGE && m.walking && !busy) { goTo(near.d.id); return; } }
+    if (near) { if (!doorArmed) doorArmed = near.k > DOOR_RANGE + 0.6; else if (near.k < DOOR_RANGE && m.walking && !open) { goTo(near.d.id); return; } }
     if (eating) { eating.left -= dt; if (eating.left <= 0 || !m.seat) stopEating(); else company(); }
     if (!$('hallAsk').hidden) { const p = actors.peers.get($('hallAsk').dataset.peer); if (!p || Math.hypot(p.x - m.x, p.z - m.z) > COMPANY_RANGE + 1) hideAsk(); }
     // The controls.
