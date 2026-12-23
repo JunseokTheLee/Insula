@@ -1223,7 +1223,9 @@ html[lang="ko"] * {
 .game-banner{
   /* flex + fit-content: its own line (inline-flex would sit beside the
      link above it), but only as wide as its contents. */
-  display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 12px;
+  /* Left padding matches the 16px corner radius: with the icon gone
+     (2026-12-23) the text is the first thing in the banner. */
+  display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 12px 9px 16px;
   width:fit-content;max-width:100%;
   border:none;border-radius:var(--r-md);
   background:var(--gradient-primary);color:#fff;text-decoration:none;
