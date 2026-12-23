@@ -354,12 +354,13 @@
     const parts = [[1, 0.55], [2, 0.45], [3, 0.30], [5, 0.12]].map(([n, a]) => [n, a * (0.7 + r() * 0.6), r() * TAU]);
     for (let i = 0; i < WIDE; i++) for (const [n, a, p] of parts) wave[i] += a * Math.sin(TAU * n * i / WIDE + p);
     const most = wave.reduce((m, x) => Math.max(m, Math.abs(x)), 0); for (let i = 0; i < WIDE; i++) wave[i] /= most;      // -1..1
-    // brush marks, two to eight texels wide, each with a rounded end and a tone of its own
+    // brush marks, two to eight texels wide, each with a rounded end and a tone of its own (hardly
+    // any: streaks down to the feet would look like pleats)
     for (let i = 0; i < WIDE;) {
-      const wide = 2 + Math.floor(r() * r() * 7), long = r() * r() - 0.3, tone = (r() - 0.5) * 0.045;
+      const wide = 2 + Math.floor(r() * r() * 7), long = r() * r() - 0.3, tone = (r() - 0.5) * 0.016;
       for (let q = 0; q < wide && i < WIDE; q++, i++) {
         const c = (q + 0.5) / wide * 2 - 1;
-        mark[i] = long - 0.30 * c * c + (r() - 0.5) * 0.10; tint[i] = tone + (r() - 0.5) * 0.018;
+        mark[i] = long - 0.30 * c * c + (r() - 0.5) * 0.10; tint[i] = tone + (r() - 0.5) * 0.010;
       }
     }
     // Nothing gloomy on this doll: dark colours are lifted, greys turn cocoa,
@@ -518,9 +519,9 @@
     } },
     flower: { T: 2.1, pose(p, k) {
       const down = hill(p, 0, 0.30, 0.52, 0.86) * k, up = hill(p, 0.74, 0.86, 0.90, 1) * k;
-      P.y -= 0.075 * down; P.tall -= 0.13 * down; P.lean += 0.46 * down; P.bow += 0.16 * down - 0.10 * up; P.hy -= 0.02 * down;
-      P.flx -= 0.03 * down; P.frx += 0.03 * down; P.wag += up;
-      hands(hill(p, 0, 0.14, 0.56, 0.90) * k, lerp(0.075, 0.06, down), lerp(0.42, 0.235, down), lerp(-0.40, -0.47, down));
+      P.y -= 0.026 * down; P.z += 0.045 * down; P.tall -= 0.14 * down; P.lean += 0.44 * down; P.bow += 0.20 * down - 0.10 * up; P.hy -= 0.02 * down;
+      P.flx -= 0.030 * down; P.frx += 0.030 * down; P.flz -= 0.050 * down; P.frz -= 0.050 * down; P.wag += up;      // a squat: the feet stay in sight
+      hands(hill(p, 0, 0.14, 0.56, 0.90) * k, lerp(0.075, 0.06, down), lerp(0.42, 0.165, down), lerp(-0.40, -0.52, down));
       P.posy = p < 0.44 ? hill(p, 0.02, 0.12, 1, 2) * k : 0;      // let go while the hands are down
     } },
     give: { T: 1.25, seated: true, pose(p, k) {
