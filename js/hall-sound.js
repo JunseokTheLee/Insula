@@ -7,10 +7,13 @@
 //                        Starts the music unless muted; safe to call again and again.
 //   sound.muted          remembered in this browser; before a choice, the site option hallSoundDefault
 //   sound.setMuted(on)
-//   sound.play(name)     'step' 'absorb' 'flower' 'sit' 'eat' 'gift' 'greet' 'door' 'pop'
+//   sound.play(name, gain = 1)
+//                        'step' 'absorb' 'flower' 'sit' 'eat' 'gift' 'greet' 'door' 'pop'
+//                        and the cat's: 'meow', 'catEat' (one bite), 'purr' (2.3 s).
+//                        gain 0-1, less for something further away
 //   sound.bite(key, gain = 1, n = 0)
-//                        a bite, sip or lick of that snack (Hall.bites); gain 0-1, less for somebody
-//                        further away; n = how many have gone before. The music plays on.
+//                        a bite, sip or lick of that snack (Hall.bites); n = how many have gone
+//                        before. The music plays on.
 //                        Neither ever throws or waits; silent when muted or not unlocked.
 //   sound.dispose()
 // Hall.sound.render(name, variant = 0) -> [left, right]    a small sound as samples (24000 a second), for tests
@@ -46,7 +49,7 @@
   const BACK = 1.8;                  // the music growing again after mute or another tab
   const REST = 700;                  // ms from silence to switching the audio off
   const MAX_VOICES = 10;             // small sounds at a time
-  const BITES = 0.7;                 // eating goes on for a while: 8-14 dB under the music, and still clearly there
+  const BITES = 1;                   // eating goes on for a while: this leaves it 5-11 dB under the music, and still clearly there
   const RATE = 24000;                // of the small sounds: nothing in them is above 10 kHz, and it halves work and memory
 
   H.sound = { create, render };
@@ -64,9 +67,9 @@
     const wanted = () => unlocked && !muted && !away && !dead && !document.hidden;
     function settle() {
       if (dead) return;
-      if (!ctx || ctx.state !== 'running') cold = true;
+      const runs = !!ctx && ctx.state === 'running'; if (!runs) cold = true;
       if (!wanted()) { listen(false); hush(); return; }
-      if (cold && (!ctx || ctx.state !== 'running')) { playing = false; listen(true); wake(); return; }
+      if (!runs) { playing = false; listen(true); wake(); return; }
       listen(false); if (playing) return;
       playing = true; clearTimeout(resting);
       effects.to(1, 0.2, cold); bed.to(1, loops ? BACK : 0.01, cold); cold = false;
@@ -200,13 +203,13 @@
       clearTimeout(warming); const next = ALL.find(([name, v]) => !made.has(name + v)); if (!next) return;
       warming = setTimeout(() => { if (!playing) return; try { sample(...next); } catch (e) { return; } warm(); }, 150);
     }
-    function play(name) {
-      if (!playing || !SMALL[name]) return;
+    function play(name, gain = 1) {
+      if (!playing || !SMALL[name] || !(gain > 0)) return;
       try {
         const now = ctx.currentTime, kind = SMALL[name]; if (now < (soonest[name] || 0) || voices.size >= MAX_VOICES) return;
         soonest[name] = now + (kind.gap || 0.08);
         const src = ctx.createBufferSource(), g = ctx.createGain(), loose = kind.loose || 0;
-        src.buffer = sample(name, Math.floor(Math.random() * (kind.variants || 1))); src.playbackRate.value = 1 + (Math.random() - 0.5) * loose; g.gain.value = 1 - Math.random() * loose * 3;
+        src.buffer = sample(name, Math.floor(Math.random() * (kind.variants || 1))); src.playbackRate.value = 1 + (Math.random() - 0.5) * loose; g.gain.value = Math.min(1, gain) * (1 - Math.random() * loose * 3);
         src.connect(g); g.connect(effects.node); src.start(); voices.add(src);
         src.onended = () => { voices.delete(src); src.disconnect(); g.disconnect(); };
       } catch (e) { /* a small sound is never worth an error */ }
@@ -269,6 +272,7 @@
   const GLASS = [[1, 1, 1], [2.76, 0.14, 0.45], [5.4, 0.05, 0.2]];
   const WOOD = [[1, 1, 1], [2.43, 0.62, 0.6], [4.3, 0.3, 0.36]];
   const HUM = [[1, 1, 1], [2, 0.3, 0.8], [3, 0.1, 0.6]];
+  const PURR = [[0.5, 0.4, 1.2], [1, 1, 1], [1.93, 0.95, 0.85], [3.1, 0.8, 0.7], [4.7, 0.35, 0.5]];
   const note = n => 349.23 * 2 ** (n / 12);                                                // semitones above F4
   const C5 = note(7), F5 = note(12), G5 = note(14), A5 = note(16), C6 = note(19), D6 = note(21), F6 = note(24), G6 = note(26), A6 = note(28);
 
@@ -278,14 +282,14 @@
     // A felt sole on floorboards. Heard a thousand times, so only just heard.
     step: { seconds: 0.16, room: 0.1, variants: 6, gap: 0.1, loose: 0.08, draw(s, v) {
       const f = 1 + (v - 2.5) * 0.045;
-      s.ring(0, 300 * f, 0.095, 0.020, { of: WOOD, rise: 0.002 }); s.breath(0, 0.022, 500, 2400, 0.035, 0.15);
+      s.ring(0, 300 * f, 0.13, 0.020, { of: WOOD, rise: 0.002 }); s.breath(0, 0.022, 500, 2400, 0.05, 0.15);
     } },
-    // Colours leave the picture one by one, and settle warmly in the cape.
+    // Colours leave the picture one by one; after 1.1 s the cape takes them on.
     absorb: { seconds: 2.7, room: 0.5, variants: 2, gap: 1, draw(s, v) {
       const up = v ? [G5, C6, A5, D6, C6, F6, D6, G6, A6] : [F5, A5, C6, G5, D6, C6, F6, D6, A6];
       up.forEach((f, i) => s.ring(0.03 + i * 0.135 + s.rnd() * 0.05, f, 0.075 + 0.012 * i - 0.0013 * i * i, 0.24, { of: GLASS }));
       s.breath(0, 1.7, 3000, 7500, 0.012, 0.55);
-      [note(0), C5, A5].forEach((f, i) => s.ring(1.28 + i * 0.03, f, [0.11, 0.09, 0.05][i], 0.5, { of: HUM, rise: 0.16 }));
+      [note(0), C5, A5].forEach((f, i) => s.ring(1.14 + i * 0.03, f, [0.11, 0.09, 0.05][i], 0.5, { of: HUM, rise: 0.16 }));
     } },
     // Pushed into the ground, and open.
     flower: { seconds: 1.5, room: 0.4, gap: 0.3, draw(s) {
@@ -294,8 +298,8 @@
     } },
     // The hop takes 0.42 s: cloth, then the landing.
     sit: { seconds: 0.85, room: 0.25, gap: 0.3, draw(s) {
-      s.breath(0, 0.24, 700, 3000, 0.022, 0.5); s.breath(0.35, 0.17, 160, 900, 0.17, 0.12);
-      s.ring(0.35, 233, 0.2, 0.05, { of: HUM, bend: 6, slide: 0.025 }); s.ring(0.355, 420, 0.05, 0.022, { of: WOOD, rise: 0.002 });
+      s.breath(0, 0.24, 700, 3000, 0.022, 0.5); s.breath(0.35, 0.17, 160, 1100, 0.18, 0.12);
+      s.ring(0.35, 233, 0.2, 0.05, { of: HUM, bend: 6, slide: 0.025 }); s.ring(0.355, 420, 0.09, 0.024, { of: WOOD, rise: 0.002 });
     } },
     // A snack comes out of its paper. The bites themselves are Hall.bites'.
     eat: { seconds: 0.95, room: 0.25, gap: 0.3, draw(s) {
@@ -321,7 +325,35 @@
     pop: { seconds: 0.8, room: 0.25, gap: 0.12, draw(s) {
       s.ring(0, C6, 0.24, 0.04, { of: HUM, bend: -12, slide: 0.022 }); s.ring(0.085, F6, 0.1, 0.13, { of: TINE });
     } },
+
+    // The cat. A kitten's "nya-ong": up from a closed mouth, wide open on A, C
+    // or F, and closing again as it falls.
+    meow: { seconds: 0.95, room: 0.3, variants: 3, gap: 0.4, loose: 0.05, draw(s, v) {
+      const [len, loud, tune] = [[0.5, 0.19, [[0, 10], [0.3, 16.6], [0.58, 16], [1, 11]]], [0.42, 0.145, [[0, 14], [0.34, 19.7], [0.6, 19], [1, 14.5]]], [0.58, 0.17, [[0, 6], [0.28, 12.5], [0.6, 12], [1, 6.5]]]][v];
+      s.voice(0, len, loud, tune, [[0, 0, 0.9], [0.1, 0.12, 1], [0.32, 1, 0.65], [0.55, 0.85, 0.48], [0.8, 0.28, 0.08], [1, 0, 0]]);
+      s.breath(len * 0.15, len * 0.7, 1800, 5200, 0.012, 0.35);
+    } },
+    // Two crumbs crack; half the time there is a little "nyam" with them.
+    catEat: { seconds: 0.3, room: 0.15, variants: 4, gap: 0.12, loose: 0.08, draw(s, v) {
+      const f = [1, 1.16, 0.9, 1.07][v], second = [0.075, 0.06, 0.085, 0.068][v];
+      s.ring(0, 860 * f, 0.1, 0.01, { of: WOOD, rise: 0.002 }); s.breath(0, 0.026, 1300, 4600, 0.065, 0.15);
+      s.ring(second, 640 * f, 0.1, 0.012, { of: WOOD, rise: 0.002 }); s.breath(second, 0.034, 1000, 3800, 0.055, 0.15);
+      if (v % 2 === 0) s.voice(0.015, 0.15, 0.075, [[0, 8 + v], [0.4, 12 + v], [1, 7 + v]], [[0, 0, 0.5], [0.45, 0.9, 0.4], [1, 0, 0.2]]);
+    } },
+    // Out, in and out again: each breath is a row of round little beats, 25 a second.
+    purr: { seconds: 2.5, room: 0.2, gap: 2, draw(s) {
+      for (const [from, len, rate, f, loud] of [[0, 0.86, 24.5, 300, 1], [0.9, 0.56, 27.5, 340, 0.7], [1.5, 0.86, 24, 292, 0.9]]) for (let t = 0; t < len; t += (1 + (s.rnd() - 0.5) * 0.08) / rate) {
+        const at = from + t, e = loud * Math.sin(Math.PI * Math.min(1, (t + 0.03) / len)) ** 0.6 * smooth(at / 0.35) * smooth((2.36 - at) / 0.7) * (1 - s.rnd() * 0.25); if (e < 0.02) continue;
+        s.ring(at, f * (1 + (s.rnd() - 0.5) * 0.06), 0.095 * e, 0.012, { of: PURR, rise: 0.01 }); s.breath(at, 0.036, 500, 2200, 0.037 * e, 0.35);
+      }
+    } },
   };
+
+  // The value of a curve [[moment, value, …], …] at moment k, softly from point to point.
+  function along(curve, k, value) {
+    let i = 1; while (i < curve.length - 1 && k > curve[i][0]) i++;
+    const a = curve[i - 1], b = curve[i]; return a[value] + (b[value] - a[value]) * smooth((k - a[0]) / (b[0] - a[0]));
+  }
 
   function render(name, variant = 0) {
     const kind = SMALL[name], n = Math.round(kind.seconds * RATE), dry = new Float32Array(n), rnd = rng(hash(name) + variant * 977);
@@ -350,10 +382,33 @@
         }
         for (let i = 0, p = Math.round(t * RATE); i < many && p < n; i++, p++) dry[p] += v[i] * loud / max;
       },
+      // A small throat: the overtones of a gliding pitch, each as loud as the
+      // hollow of the mouth lets it be.
+      // tune: [[moment 0-1, semitones above F4], …]
+      // mouth: [[moment, 0 closed - 1 wide open, 0 "oh" - 1 "ee"], …]
+      voice(t, len, loud, tune, mouth) {
+        const many = Math.round(len * RATE), v = new Float32Array(many), K = 9, a = new Float32Array(K + 1), da = new Float32Array(K + 1); let turn = rnd() * TAU, w = 0, shaky = 0, max = 1e-9;
+        for (let i = 0; i < many; i++) {
+          if (!(i & 31)) {
+            shaky += (rnd() * 2 - 1 - shaky) * 0.25;             // no throat holds a pitch perfectly still
+            const k = i / many, open = along(mouth, k, 1), f = note(along(tune, k, 1)) * (1 + 0.012 * shaky + 0.008 * k * Math.sin(TAU * 6.5 * i / RATE));
+            const hollows = [[480 + 970 * open, 300], [1150 + 2250 * along(mouth, k, 2), 420], [4200, 700], [6000, 1000]], edge = smooth(i / RATE / 0.03) * smooth((1 - k) / 0.3) * (0.2 + 0.8 * open);
+            w = TAU * f / RATE;
+            for (let h = 1; h <= K; h++) {
+              const g = f * h; let e = edge * h ** -0.85 / (1 + (g / 5500) ** 4); for (const [at, wide] of hollows) e *= at * at / Math.hypot(at * at - g * g, g * wide);
+              da[h] = (e - a[h]) / 32;
+            }
+          }
+          turn += w; const c = 2 * Math.cos(turn); let was = 0, is = Math.sin(turn), sum = 0;
+          for (let h = 1; h <= K; h++) { a[h] += da[h]; sum += a[h] * is; const next = c * is - was; was = is; is = next; }
+          v[i] = sum; max = Math.max(max, Math.abs(sum));
+        }
+        for (let i = 0, p = Math.round(t * RATE); i < many && p < n; i++, p++) dry[p] += v[i] * loud / max;
+      },
     }, variant);
     // The echo of the hall: four delays that feed themselves and lose their
     // brightness, blurred by two more, which differ from ear to ear.
-    const wet = new Float32Array(n), end = Math.round(0.06 * RATE);
+    const wet = new Float32Array(n), end = n * 0.2;
     for (const d of [0.0297, 0.0371, 0.0411, 0.0437]) {
       const size = Math.round(d * RATE), line = new Float32Array(size), back = 10 ** (-3 * d / 0.9); let q = 0, dull = 0;
       for (let i = 0; i < n; i++) { const v = line[q]; dull += (v - dull) * 0.7; line[q] = dry[i] + dull * back; wet[i] += v * 0.25; if (++q === size) q = 0; }
