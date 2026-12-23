@@ -6,6 +6,15 @@
 # version into every HTML page and stage those pages as well, so the deploy
 # that follows busts browser/edge caches (see tools/bump-asset-version.js).
 # Commits that touch no JS/CSS are left alone — HTML is served no-cache anyway.
+#
+# Only on main (2026-12-24): only main is deployed, and a stamp touches the
+# same lines of all pages, so two feature branches that each stamped their own
+# value conflicted in every HTML file. Merge the branches, then run
+# `node tools/bump-asset-version.js` once on main and commit the pages.
+branch=$(git symbolic-ref --quiet --short HEAD)
+if [ -n "$branch" ] && [ "$branch" != "main" ]; then
+  exit 0
+fi
 if git diff --cached --name-only --diff-filter=ACMR | grep -qE '^(js|css)/'; then
   node tools/bump-asset-version.js || exit 1
   git add en/*.html ko/*.html

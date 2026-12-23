@@ -37,6 +37,10 @@
   Cache-Control: no-cache
 /ko/admin
   Cache-Control: no-cache
+/en/hall
+  Cache-Control: no-cache
+/ko/hall
+  Cache-Control: no-cache
 
 # CSS/JS are safe to cache for a year: every page links them with a
 # ?v=<timestamp> query that tools/bump-asset-version.js re-stamps whenever a
@@ -66,6 +70,13 @@
 # js/sky-figures.js, so a replaced picture gets a new ?v= there (or a new
 # file name) and is fetched fresh; an untouched one stays cached.
 /sky/*
+  Cache-Control: public, max-age=604800
+
+# The exhibition hall's own files (/hall/items.webp, /hall/sea.webp, its
+# music). A week, not a year: the scripts name them with a ?v= of their own
+# (js/hall-catalog.js, js/hall-world.js, js/hall-sound.js), so a replaced file
+# gets a new number there and is fetched fresh.
+/hall/*
   Cache-Control: public, max-age=604800
 
 # The service worker has no ?v= to bust it (the browser fetches /sw.js by

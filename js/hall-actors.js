@@ -1,0 +1,271 @@
+// Hall.actors — everybody in the room: where they stand, how they get from
+// place to place, and the little things they do by themselves (2026-12-24).
+// Needs hall-core.js; uses Hall.doll and Hall.items for the bodies.
+//
+// What the others do is worked out HERE, on each screen, not sent: a message
+// says only "I set off this way" or "I sat down there" (js/hall-net.js). The
+// nods in front of a picture, the tiptoes and the greetings cost nothing.
+//
+//   actors.me                      my own actor: { x, z, yaw, vx, vz, seat, eat, art, still, walking }
+//   actors.peers                   Map<id, actor>
+//   actors.dress(look)             my look · actors.place(x, z, yaw)  puts me there at once
+//   actors.walkTo({ x, z, yaw }, then)   along world.route, then turns to yaw and calls then()
+//   actors.sit(seat) · actors.stand()    · actors.freeSeat(x, z, range)
+//   actors.eat(key | null)         a snack in my hand, eaten while seated
+//   actors.gesture(id | null, name)      null = me
+//   actors.nearest(range)          the visitor closest to me: { id, name, d, actor } or null
+//   actors.gift(fromId, toId, key)       the snack flies from hand to hand (null = me)
+//   actors.soak(art, colors)       colours fly out of an artwork into my cape
+//   actors.peer(id, state, isNew) · actors.gone(id) · actors.clear()   from Hall.net
+//   actors.update(dt) · actors.lively    true while something moves quickly
+//   actors.onSit = seat | null => {}     I sat down / got up
+//   actors.selfId                  my user id, to settle who keeps a seat two people took at once
+"use strict";
+(function (H) {
+  const { clamp, turnTo, ease, smooth, forward, heading } = H.util;
+  const SIT_RANGE = 0.95;       // stopping this close to a free seat is sitting down
+  const SIT_REARM = 1.5;        // …but only after having been this far from every seat
+  const GREET_RANGE = 2.0, GREET_AGAIN = 40;     // metres; seconds before the same two greet again
+  const LOST_AFTER = 6;         // seconds a visitor is moved on without news before it stops
+
+  H.actors = { create };
+
+  function create({ THREE, world, sound }) {
+    const scene = world.scene, peers = new Map(), greeted = new Map(), flying = [];
+    let steps = 0;
+
+    // ---------- one actor ----------
+    function actor(id, name) {
+      const doll = H.doll.create({ THREE }); scene.add(doll.root);
+      return {
+        id, name, doll, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, seat: null, eat: null, art: null,
+        still: 0, walking: false, busy: false, idle: 3 + Math.random() * 4,
+        path: null, face: null, then: null, hop: null, tag: null,
+        sx: 0, sz: 0, news: 0,          // visitors: where they said they are, and how long ago
+      };
+    }
+    function pose(a) { a.doll.root.position.set(a.x, 0, a.z); a.doll.root.rotation.y = a.yaw; }
+    function remove(a) { a.doll.dispose(); if (a.tag) H.dispose(a.tag); }
+
+    const me = actor(null, '');
+    const actors = {
+      me, peers, onSit: null, selfId: '',
+      get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || [...peers.values()].some(p => p.walking || p.hop); },
+      dress(look) { me.doll.setLook(look); },
+      place, walkTo, sit, stand, freeSeat, eat, gesture, nearest, gift, soak, peer, gone, clear, update,
+    };
+
+    function place(x, z, yaw) {
+      me.x = x; me.z = z; me.yaw = yaw; me.vx = me.vz = 0; me.seat = null; me.path = null; me.then = null; me.face = null; me.hop = null; me.still = 0;
+      me.art = world.artAt(x, z); armed = false; if (me.eat) eat(null);
+      pose(me);
+    }
+    function walkTo(to, then = null) {
+      if (me.seat) stand();
+      const path = world.route(me.x, me.z, to.x, to.z);
+      me.path = path && path.length ? path : null; me.face = to.yaw == null ? null : to.yaw; me.then = then;
+      if (!me.path) arrive();
+    }
+    function arrive() { const f = me.then; me.path = null; me.then = null; me.vx = me.vz = 0; if (f) f(); }
+
+    // ---------- benches ----------
+    let armed = false;           // may stopping by a bench sit me down?
+    const taken = seat => [...peers.values()].some(p => p.seat && p.seat.id === seat.id);
+    function freeSeat(x, z, range = SIT_RANGE) {
+      let best = null, near = range;
+      for (const s of world.seats) { const d = Math.hypot(s.x - x, s.z - z); if (d < near && !taken(s)) { near = d; best = s; } }
+      return best;
+    }
+    // A small hop between the floor and the seat.
+    function hop(a, to, seat) { a.hop = { t: 0, x: a.x, z: a.z, yaw: a.yaw, to, seat }; a.vx = a.vz = 0; a.walking = false; }
+    function sit(seat) {
+      if (!seat || me.seat || taken(seat)) return false;
+      me.path = null; me.then = null; me.seat = seat; hop(me, { x: seat.x, z: seat.z, yaw: seat.yaw }, seat); sound.play('sit');
+      if (actors.onSit) actors.onSit(seat);
+      return true;
+    }
+    function stand() {
+      if (!me.seat) return;
+      const s = me.seat, f = forward(s.yaw), to = world.settle(s.x + f.x * 0.62, s.z + f.z * 0.62, H.BODY_R);
+      if (me.eat) eat(null);
+      me.seat = null; armed = false; hop(me, { x: to.x, z: to.z, yaw: s.yaw }, null);
+      if (actors.onSit) actors.onSit(null);
+    }
+
+    // ---------- gestures, snacks ----------
+    const find = id => (id == null ? me : peers.get(id));
+    function gesture(id, name) {
+      const a = find(id); if (!a) return Promise.resolve();
+      a.busy = true; return Promise.resolve(a.doll.play(name)).catch(() => {}).then(() => { a.busy = false; });
+    }
+    function setEat(a, key) { if (a.eat === key) return; a.eat = key; a.doll.hold(key); a.doll.eat(!!key); }
+    function eat(key) { setEat(me, key || null); }
+    function nearest(range) {
+      let best = null;
+      for (const p of peers.values()) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d <= range && (!best || d < best.d)) best = { id: p.id, name: p.name, d, actor: p }; }
+      return best;
+    }
+    function gift(fromId, toId, key) {
+      const a = find(fromId), b = find(toId); if (!a || !b) return;
+      turnToward(a, b); turnToward(b, a); gesture(fromId, 'give'); gesture(toId, 'take');
+      const model = H.items.build(THREE, key); if (!model) return;
+      scene.add(model); flying.push({ model, a, b, t: -0.25 }); sound.play('gift');
+    }
+    function turnToward(a, b) { if (!a.seat && !a.walking) a.face = heading(a.x, a.z, b.x, b.z); a.doll.lookAt(b.x, b.z); a.looking = 2.5; }
+
+    // ---------- colours soaking in ----------
+    const soaking = [];
+    let motes = null;
+    function soak(art, colors) {
+      if (!motes) {
+        motes = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.035), new THREE.MeshBasicMaterial(), 72);
+        motes.frustumCulled = false; motes.count = 0; scene.add(motes);
+      }
+      const f = forward(art.yaw), c = new THREE.Color();
+      for (let i = 0; i < 24 && soaking.length < 72; i++) {
+        const u = (Math.random() - 0.5) * art.w * 0.8;
+        soaking.push({ t: -Math.random() * 0.7, x: art.x - f.z * u - f.x * 0.1, y: art.y + (Math.random() - 0.5) * art.h * 0.8, z: art.z + f.x * u - f.z * 0.1, w: Math.random() * 6, color: c.set(colors[i % colors.length]).getHex() });
+      }
+    }
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(), K = new THREE.Color();
+    function updateMotes(dt) {
+      if (!motes) return;
+      let n = 0;
+      for (let i = soaking.length - 1; i >= 0; i--) {
+        const o = soaking[i]; o.t += dt / 1.25; if (o.t >= 1) { soaking.splice(i, 1); continue; } if (o.t <= 0) continue;
+        const k = smooth(o.t);
+        P.set(o.x + (me.x - o.x) * k + Math.sin(o.w + o.t * 5) * 0.12, o.y + (0.45 - o.y) * k + Math.sin(Math.PI * o.t) * 0.25, o.z + (me.z - o.z) * k);
+        S.setScalar(Math.sin(Math.PI * o.t) * 1.5 + 0.05); E.set(0, 0, o.w + o.t * 6);
+        motes.setMatrixAt(n, M.compose(P, Q.setFromEuler(E), S)); motes.setColorAt(n, K.setHex(o.color)); n++;
+      }
+      motes.count = n; motes.instanceMatrix.needsUpdate = true; if (motes.instanceColor) motes.instanceColor.needsUpdate = true;
+    }
+
+    // ---------- the others ----------
+    function peer(id, s, isNew) {
+      let p = peers.get(id);
+      if (!p) { p = actor(id, s.name || ''); peers.set(id, p); isNew = true; p.x = s.x; p.z = s.z; p.yaw = s.yaw; p.tag = nameTag(p.name); scene.add(p.tag); }
+      if (s.look && s.look !== p.look) { p.look = s.look; p.doll.setLook(s.look); }
+      p.sx = s.x; p.sz = s.z; p.vx = s.vx || 0; p.vz = s.vz || 0; p.news = 0;
+      if (!p.vx && !p.vz && s.yaw != null) p.face = s.yaw;
+      const seat = s.seat ? world.seats.find(k => k.id === s.seat) || null : null;
+      if ((seat && seat.id) !== (p.seat && p.seat.id)) {
+        p.seat = seat;
+        if (isNew && seat) { p.x = seat.x; p.z = seat.z; p.yaw = seat.yaw; } else hop(p, seat ? { x: seat.x, z: seat.z, yaw: seat.yaw } : { x: s.x, z: s.z, yaw: s.yaw }, seat);
+        // Two people on one seat: the one whose id sorts first keeps it.
+        if (seat && me.seat && me.seat.id === seat.id && String(id) < String(actors.selfId)) { const other = freeSeat(me.x, me.z, 3); stand(); if (other) setTimeout(() => { if (!me.seat && !me.walking) sit(other); }, 700); }
+      }
+      setEat(p, p.seat ? s.eat || null : null);
+      pose(p);
+    }
+    function gone(id) { const p = peers.get(id); if (!p) return; peers.delete(id); remove(p); }
+    function clear() { for (const id of [...peers.keys()]) gone(id); for (const f of flying.splice(0)) H.dispose(f.model); soaking.length = 0; greeted.clear(); }
+    function nameTag(name) {
+      const c = H.util.canvas(256, 56), g = c.getContext('2d'); g.font = "600 28px 'Pretendard','Noto Sans KR',sans-serif";
+      let text = name; while (text.length > 1 && g.measureText(text).width > 212) text = text.slice(0, -1); if (text !== name) text += '…';
+      const w = g.measureText(text).width + 34; g.fillStyle = 'rgba(39,61,57,.78)'; g.beginPath(); g.roundRect((256 - w) / 2, 6, w, 44, 22); g.fill();
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 29);
+      const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })); s.scale.set(0.96, 0.21, 1); s.renderOrder = 5; return s;
+    }
+
+    // ---------- every frame ----------
+    function update(dt) {
+      steer(dt); moveMe(dt);
+      for (const p of peers.values()) movePeer(p, dt);
+      for (const a of [me, ...peers.values()]) { settleActor(a, dt); }
+      greetings(dt); updateMotes(dt); updateFlying(dt);
+    }
+    // Keys and joystick beat a walk that is under way.
+    function steer(dt) {
+      const w = world.walk(), len = Math.min(1, Math.hypot(w.x, w.z));
+      if (len > 0.08) {
+        if (me.seat) { stand(); return; }
+        if (me.hop) return;
+        me.path = null; me.then = null; me.face = null;
+        const v = (w.run ? H.RUN : H.WALK) * Math.max(0.35, len), k = 1 - Math.exp(-dt * 14);
+        me.vx += (w.x / len * v - me.vx) * k; me.vz += (w.z / len * v - me.vz) * k; me.steered = true;
+      } else if (me.steered) { me.vx = me.vz = 0; me.steered = false; }
+    }
+    function moveMe(dt) {
+      if (me.hop || me.seat) return;
+      if (me.path) {
+        const to = me.path[0], dx = to.x - me.x, dz = to.z - me.z, d = Math.hypot(dx, dz), v = H.WALK * 1.1;
+        if (d <= v * dt + 0.01) { me.x = to.x; me.z = to.z; me.path.shift(); if (!me.path.length) arrive(); return; }
+        me.vx = dx / d * v; me.vz = dz / d * v; me.x += me.vx * dt; me.z += me.vz * dt; return;
+      }
+      if (me.vx || me.vz) {
+        const p = world.settle(me.x + me.vx * dt, me.z + me.vz * dt, H.BODY_R);
+        // Pushed back by a wall: what really happened is the velocity the others should hear of.
+        me.vx = (p.x - me.x) / dt; me.vz = (p.z - me.z) / dt; me.x = p.x; me.z = p.z;
+      }
+    }
+    function movePeer(p, dt) {
+      p.news += dt; if (p.hop || p.seat) return;
+      if (p.news > LOST_AFTER) p.vx = p.vz = 0;
+      const s = world.settle(p.sx + p.vx * dt, p.sz + p.vz * dt, H.BODY_R); p.sx = s.x; p.sz = s.z;
+      if (Math.hypot(p.sx - p.x, p.sz - p.z) > 3) { p.x = p.sx; p.z = p.sz; }
+      else { p.x = ease(p.x, p.sx, 0.45, dt); p.z = ease(p.z, p.sz, 0.45, dt); }
+    }
+    // What everybody has in common: turning, sitting, the feet, idle habits.
+    function settleActor(a, dt) {
+      if (a.hop) {
+        const h = a.hop; h.t += dt / 0.42; const k = smooth(h.t);
+        a.x = h.x + (h.to.x - h.x) * k; a.z = h.z + (h.to.z - h.z) * k; a.yaw = h.yaw + turnTo(h.to.yaw, h.yaw) * k;
+        if (h.t >= 1) { a.hop = null; a.face = h.to.yaw; a.sx = a.x; a.sz = a.z; }
+      }
+      const v = a.hop || a.seat ? 0 : Math.hypot(a.vx, a.vz); a.walking = v > 0.06;
+      a.still = a.walking || a.hop ? 0 : a.still + dt;
+      if (a.walking) { const to = Math.atan2(-a.vx, -a.vz); a.yaw += turnTo(to, a.yaw) * Math.min(1, dt * 12); a.art = null; if (a !== me) a.face = null; }
+      else if (!a.hop && !a.seat) {
+        a.art = world.artAt(a.x, a.z);
+        // Standing before a picture means looking at it.
+        const to = a.face != null ? a.face : a.art && a.still > 0.35 ? heading(a.x, a.z, a.art.x, a.art.z) : null;
+        if (to != null) a.yaw += turnTo(to, a.yaw) * Math.min(1, dt * 7);
+      }
+      if (a.looking > 0 && (a.looking -= dt) <= 0) a.doll.lookAt(null);
+      if (a.walking && a === me) { steps += v * dt; if (steps > 0.62) { steps = 0; sound.play('step'); } }
+      habits(a, dt);
+      a.doll.setMotion({ speed: v, seat: a.seat ? a.seat.y : 0 }); a.doll.update(dt); pose(a);
+      if (a.tag) a.tag.position.set(a.x, (a.seat ? a.seat.y - H.RIG.body.bottom : 0) + a.doll.height() + 0.2, a.z);
+      if (a === me) maybeSit();
+    }
+    // In front of a picture: a few slow nods, or up on the toes for a closer look.
+    function habits(a, dt) {
+      if (!a.art || a.seat || a.busy || a.still < 1) return;
+      if ((a.idle -= dt) > 0) return;
+      a.idle = 4 + Math.random() * 6; gesture(a.id, Math.random() < 0.62 ? 'nod' : 'tiptoe');
+    }
+    function maybeSit() {
+      if (me.seat || me.hop) return;
+      if (!armed) { if (!world.seats.some(s => Math.hypot(s.x - me.x, s.z - me.z) < SIT_REARM)) armed = true; return; }
+      if (me.path || me.still < 0.3) return;
+      const s = freeSeat(me.x, me.z); if (s) sit(s);
+    }
+    // Two who stand close and face each other nod to one another, once.
+    function greetings(dt) {
+      for (const [k, t] of greeted) { if (t - dt <= 0) greeted.delete(k); else greeted.set(k, t - dt); }
+      const all = [me, ...peers.values()];
+      for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+        const a = all[i], b = all[j]; if (a.still < 0.5 || b.still < 0.5 || a.busy || b.busy) continue;
+        const d = Math.hypot(a.x - b.x, a.z - b.z); if (d > GREET_RANGE || d < 0.05) continue;
+        const key = `${a.id}|${b.id}`; if (greeted.has(key)) continue;
+        // Side by side on a bench counts too: there the heads do the turning.
+        const wide = a.seat || b.seat ? 1.75 : 1.05;
+        if (Math.abs(turnTo(heading(a.x, a.z, b.x, b.z), a.yaw)) > wide || Math.abs(turnTo(heading(b.x, b.z, a.x, a.z), b.yaw)) > wide) continue;
+        greeted.set(key, GREET_AGAIN); a.doll.lookAt(b.x, b.z); b.doll.lookAt(a.x, a.z); a.looking = b.looking = 2.6;
+        setTimeout(() => gesture(a.id, 'greet'), 260); setTimeout(() => gesture(b.id, 'greet'), 620);
+        if (a === me) sound.play('greet');
+      }
+    }
+    function updateFlying(dt) {
+      for (let i = flying.length - 1; i >= 0; i--) {
+        const f = flying[i]; f.t += dt / 0.8; const k = smooth(f.t), up = a => (a.seat ? a.seat.y : 0) + 0.5;
+        f.model.visible = f.t > 0;
+        f.model.position.set(f.a.x + (f.b.x - f.a.x) * k, up(f.a) + (up(f.b) - up(f.a)) * k + Math.sin(Math.PI * clamp(f.t, 0, 1)) * 0.45, f.a.z + (f.b.z - f.a.z) * k); f.model.rotation.y += dt * 5;
+        if (f.t >= 1) { H.dispose(f.model); flying.splice(i, 1); }
+      }
+    }
+    return actors;
+  }
+})(window.Hall);

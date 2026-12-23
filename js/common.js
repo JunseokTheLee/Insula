@@ -723,6 +723,32 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   lbStoryLine: '#A9B5E2', lbStoryLineAlpha: 6,
   lbProcessBg: '#A886C1', lbProcessBgAlpha: 6,
   lbProcessLine: '#C3A6D9', lbProcessLineAlpha: 6,
+  // The exhibition hall (/{lang}/hall — js/hall-core.js, supabase_hall.sql,
+  // 2026-12-24).
+  hallEnabled: true,
+  // An artist with this many public artworks gets a room of their own; the
+  // others hang in the main room, which becomes "Main room 2, 3 …" when it
+  // holds more than hallMainRoomMax.
+  hallArtistRoomMin: 3,
+  hallMainRoomMax: 20,
+  // Signed-in visitors see each other live. The two numbers are what keeps
+  // the realtime message count in hand (it grows with the square of the
+  // people in one room): a fuller room opens a second copy of itself, and
+  // nobody sends more often than this.
+  hallShareEnabled: true,
+  hallPeopleMax: 12,
+  hallSendMs: 1000,
+  // How long a flower stands under an artwork. supabase_hall.sql reads the
+  // same key; every flower stays counted for the artist after it is gone.
+  hallFlowerHours: 24,
+  // One random item for every finished game; this many in a hundred are
+  // snacks. Enforced by hall_claim_item in the database.
+  hallItemsEnabled: true,
+  hallSnackChance: 35,
+  hallSoundDefault: true,
+  hallMusicVolume: 60,
+  hallWaveVolume: 25,
+  hallCatEnabled: true,
 });
 // "#RRGGBB" + opacity in percent → "rgba(r,g,b,a)", or null when the colour
 // is not a valid hex (the caller then keeps its CSS default).

@@ -1,0 +1,148 @@
+// Everything a doll can wear, and every snack (2026-12-24). Shared by the
+// exhibition hall (js/hall*.js) and by the games' result screens
+// (js/item-reward.js), so it stands alone: no dependencies, one global.
+//
+// The names sit here in both languages, next to the key, instead of ~190
+// lines in js/i18n — the same choice as before for a long list of names that
+// belongs to one object.
+//
+//   key   what the database stores (hall_item_catalog in supabase_hall.sql
+//         must hold the same keys) and what js/hall-items.js models
+//   slot  'head' | 'face' | 'neck' — one worn per slot — or 'snack'
+//   type  snacks only: 'drink' | 'bite' | 'sweet'
+//
+// ORDER MATTERS: an item's position in this list is its cell in the picture
+// sheet /hall/items.webp (HALL_SHEET.cols per row, left to right, top to
+// bottom), made from the 3D models by tools/hall-items-sheet.js. Add new
+// items at the END and run that tool again.
+"use strict";
+(function () {
+  const list = [
+    // ---- head: sprouts, ribbons, flowers ----
+    ['sprout', 'head', '새싹', 'Sprout'],
+    ['sprout_bloom', 'head', '꽃 핀 새싹', 'Blooming sprout'],
+    ['clover', 'head', '네잎클로버', 'Four-leaf clover'],
+    ['ribbon_red', 'head', '빨간 리본', 'Red ribbon'],
+    ['ribbon_pink', 'head', '분홍 리본', 'Pink ribbon'],
+    ['ribbon_sky', 'head', '하늘색 리본', 'Sky-blue ribbon'],
+    ['ribbon_dot', 'head', '물방울 리본', 'Polka-dot ribbon'],
+    ['hairpin_cherry', 'head', '체리 머리핀', 'Cherry hairpin'],
+    ['flower_crown', 'head', '꽃 화관', 'Flower crown'],
+    // ---- head: hats for every age ----
+    ['fedora_brown', 'head', '갈색 중절모', 'Brown fedora'],
+    ['fedora_black', 'head', '검은 중절모', 'Black fedora'],
+    ['fedora_cream', 'head', '크림색 중절모', 'Cream fedora'],
+    ['bowler', 'head', '둥근 신사 모자', 'Bowler hat'],
+    ['top_hat', 'head', '실크해트', 'Top hat'],
+    ['flat_cap', 'head', '헌팅캡', 'Flat cap'],
+    ['beret_coral', 'head', '산호색 베레모', 'Coral beret'],
+    ['beret_navy', 'head', '남색 베레모', 'Navy beret'],
+    ['brim_white', 'head', '챙 넓은 흰 모자', 'White wide-brim hat'],
+    ['brim_ribbon', 'head', '리본 챙모자', 'Ribboned sun hat'],
+    ['cloche', 'head', '클로슈 모자', 'Cloche hat'],
+    ['straw_hat', 'head', '밀짚모자', 'Straw hat'],
+    ['bucket_hat', 'head', '버킷햇', 'Bucket hat'],
+    ['cap_blue', 'head', '파란 야구 모자', 'Blue cap'],
+    ['cap_kinder', 'head', '노란 유치원 모자', 'Yellow kindergarten hat'],
+    ['beanie_pom', 'head', '방울 털모자', 'Pom-pom beanie'],
+    ['beanie_mint', 'head', '민트색 비니', 'Mint beanie'],
+    ['baby_bonnet', 'head', '아기 보닛', 'Baby bonnet'],
+    ['headscarf', 'head', '꽃무늬 두건', 'Floral headscarf'],
+    ['chef_hat', 'head', '요리사 모자', "Chef's hat"],
+    ['sailor_hat', 'head', '세일러 모자', 'Sailor hat'],
+    ['wizard_hat', 'head', '마법사 모자', 'Wizard hat'],
+    ['party_hat', 'head', '고깔모자', 'Party hat'],
+    ['crown', 'head', '작은 왕관', 'Little crown'],
+    ['gat', 'head', '갓', 'Gat, a Korean horsehair hat'],
+    ['jobawi', 'head', '조바위', 'Jobawi, a Korean winter bonnet'],
+    ['grad_cap', 'head', '학사모', 'Graduation cap'],
+    ['santa_hat', 'head', '산타 모자', 'Santa hat'],
+    // ---- head: animals and the rest ----
+    ['cat_ears', 'head', '고양이 귀', 'Cat ears'],
+    ['bunny_ears', 'head', '토끼 귀', 'Bunny ears'],
+    ['bear_ears', 'head', '곰 귀', 'Bear ears'],
+    ['mushroom_hat', 'head', '버섯 모자', 'Mushroom hat'],
+    ['frog_hat', 'head', '개구리 모자', 'Frog hat'],
+    ['headphones', 'head', '헤드폰', 'Headphones'],
+    ['earmuffs', 'head', '귀마개', 'Earmuffs'],
+    // ---- face ----
+    ['glasses_round', 'face', '동그란 안경', 'Round glasses'],
+    ['glasses_horn', 'face', '뿔테 안경', 'Horn-rimmed glasses'],
+    ['glasses_gold', 'face', '금테 안경', 'Gold-rimmed glasses'],
+    ['glasses_half', 'face', '반달 돋보기', 'Half-moon readers'],
+    ['glasses_cat', 'face', '캣아이 안경', 'Cat-eye glasses'],
+    ['shades_black', 'face', '검은 선글라스', 'Black sunglasses'],
+    ['shades_yellow', 'face', '노란 선글라스', 'Yellow sunglasses'],
+    ['shades_rainbow', 'face', '무지갯빛 선글라스', 'Rainbow sunglasses'],
+    ['shades_pink', 'face', '분홍 선글라스', 'Pink sunglasses'],
+    ['shades_blue', 'face', '파란 선글라스', 'Blue sunglasses'],
+    ['shades_heart', 'face', '하트 선글라스', 'Heart sunglasses'],
+    ['glasses_3d', 'face', '3D 안경', '3-D glasses'],
+    ['monocle', 'face', '외알 안경', 'Monocle'],
+    ['goggles', 'face', '물안경', 'Swim goggles'],
+    ['mustache', 'face', '콧수염', 'Moustache'],
+    // ---- neck ----
+    ['bowtie_red', 'neck', '빨간 나비넥타이', 'Red bow tie'],
+    ['bowtie_navy', 'neck', '남색 나비넥타이', 'Navy bow tie'],
+    ['bowtie_dot', 'neck', '물방울 나비넥타이', 'Polka-dot bow tie'],
+    ['bowtie_check', 'neck', '체크 나비넥타이', 'Checked bow tie'],
+    ['bowtie_mint', 'neck', '민트색 나비넥타이', 'Mint bow tie'],
+    ['necktie', 'neck', '줄무늬 넥타이', 'Striped necktie'],
+    ['neck_ribbon', 'neck', '리본 타이', 'Ribbon tie'],
+    ['scarf_red', 'neck', '빨간 목도리', 'Red scarf'],
+    ['scarf_stripe', 'neck', '줄무늬 목도리', 'Striped scarf'],
+    ['bandana', 'neck', '손수건 스카프', 'Bandana'],
+    ['lace_collar', 'neck', '레이스 칼라', 'Lace collar'],
+    ['pearls', 'neck', '진주 목걸이', 'Pearl necklace'],
+    ['bell_collar', 'neck', '방울 목걸이', 'Bell collar'],
+    ['flower_lei', 'neck', '꽃목걸이', 'Flower garland'],
+    ['camera', 'neck', '목에 건 카메라', 'Camera on a strap'],
+    // ---- snacks ----
+    ['juice_orange', 'snack', '오렌지 주스', 'Orange juice', 'drink'],
+    ['milk_banana', 'snack', '바나나 우유', 'Banana milk', 'drink'],
+    ['milk_strawberry', 'snack', '딸기 우유', 'Strawberry milk', 'drink'],
+    ['cocoa', 'snack', '따뜻한 코코아', 'Hot cocoa', 'drink'],
+    ['soda', 'snack', '레몬 소다', 'Lemon soda', 'drink'],
+    ['barley_tea', 'snack', '보리차', 'Barley tea', 'drink'],
+    ['cookie', 'snack', '초코칩 쿠키', 'Chocolate-chip cookie', 'bite'],
+    ['chips', 'snack', '감자칩', 'Potato chips', 'bite'],
+    ['popcorn', 'snack', '팝콘', 'Popcorn', 'bite'],
+    ['pretzel', 'snack', '프레첼', 'Pretzel', 'bite'],
+    ['donut', 'snack', '도넛', 'Doughnut', 'bite'],
+    ['bungeoppang', 'snack', '붕어빵', 'Bungeoppang, a fish-shaped bun', 'bite'],
+    ['tangerine', 'snack', '귤', 'Tangerine', 'bite'],
+    ['macaron', 'snack', '마카롱', 'Macaron', 'sweet'],
+    ['lollipop', 'snack', '막대사탕', 'Lollipop', 'sweet'],
+    ['candy', 'snack', '알사탕', 'Candy', 'sweet'],
+    ['cotton_candy', 'snack', '솜사탕', 'Cotton candy', 'sweet'],
+    ['jelly', 'snack', '곰 젤리', 'Gummy bear', 'sweet'],
+    ['chocolate', 'snack', '초콜릿', 'Chocolate', 'sweet'],
+    ['ice_cream', 'snack', '아이스크림', 'Ice cream', 'sweet'],
+  ];
+  const items = list.map(([key, slot, ko, en, type], index) => Object.freeze({ key, slot, ko, en, type: type || null, index }));
+  const byKey = new Map(items.map(i => [i.key, i]));
+
+  window.HALL_ITEMS = Object.freeze(items);
+  // The picture sheet. Its ?v= is part of the address: raise it when the
+  // sheet is made again (/hall/* is cached for a week).
+  window.HALL_SHEET = Object.freeze({ url: '/hall/items.webp?v=1', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
+  window.hallItem = key => byKey.get(key) || null;
+  window.hallItemName = key => {
+    const i = byKey.get(key);
+    return i ? (window.CURRENT_LANG === 'ko' ? i.ko : i.en) : '';
+  };
+  // A <span> showing one item's picture, `size` CSS pixels square. Decorative:
+  // the caller writes the name beside it or labels the button.
+  window.hallItemPic = (key, size = 64) => {
+    const el = document.createElement('span');
+    el.className = 'hall-item-pic'; el.setAttribute('aria-hidden', 'true');
+    const i = byKey.get(key), S = window.HALL_SHEET;
+    el.style.cssText = `display:inline-block;flex:none;width:${size}px;height:${size}px;`;
+    if (i) {
+      el.style.backgroundImage = `url("${S.url}")`;
+      el.style.backgroundSize = `${S.cols * size}px ${S.rows * size}px`;
+      el.style.backgroundPosition = `${-(i.index % S.cols) * size}px ${-Math.floor(i.index / S.cols) * size}px`;
+    }
+    return el;
+  };
+})();

@@ -1,0 +1,250 @@
+// The exhibition hall (/{lang}/hall, 2026-12-24): what every hall file shares —
+// the namespace, the measurements they agree on, and small helpers. Loaded
+// first; no dependencies.
+//
+// WHAT THE HALL IS. One full-screen 3D page. Every visitor is a small doll
+// that walks round a sunlit room, stands in front of artworks (whose colours
+// soak into its cape), sits on benches, eats and shares snacks, greets the
+// others and leaves flowers. Artists with `hallArtistRoomMin` public works or
+// more (3) have a room of their own; everybody else hangs in the main room.
+// Signed-in visitors see each other live. Items for the doll come from the
+// two games (js/item-reward.js).
+//
+// HOW IT IS BUILT. Classic scripts, one job each, every one of them adding a
+// single property to window.Hall and calling the others only through the
+// functions listed here. No ES imports between them: /js/* is cached for a
+// year and only the ?v= in the page's <script> tags busts it.
+//
+//   Hall.data     hall-data.js     artworks -> rooms, my character, my items, flowers (Supabase)
+//   Hall.net      hall-net.js      who else is in the room, live (Supabase Realtime)
+//   Hall.world    hall-world.js    room, light, frames, doors, benches; camera, walking input, collisions
+//   Hall.doll     hall-doll.js     the character and everything its body does
+//   Hall.items    hall-items.js    3D models of the wearables and snacks in hall-catalog.js
+//   Hall.cat      hall-cat.js      the cat that sleeps in a corner and sometimes strolls
+//   Hall.flowers  hall-flowers.js  flowers standing under the artworks
+//   Hall.viewer   hall-viewer.js   an artwork filling the screen, the artist's words below
+//   Hall.closet   hall-closet.js   dressing the doll; its portrait as profile picture
+//   Hall.panels   hall-panels.js   menu, list of rooms, snack picker
+//   Hall.sound    hall-sound.js    music, the sea, small sounds
+//   Hall.actors   hall-actors.js   where everybody stands and what they are doing
+//   (nothing)     hall.js          boots the page and joins all of the above
+//
+// COORDINATES. three.js: metres, y up, floor at y = 0. A heading (`yaw`) is a
+// rotation about y with yaw 0 looking along -z, like three.js cameras:
+//   forward = (-sin yaw, -cos yaw) in (x, z).    Hall.util.forward(yaw)
+// A doll, a cat and a snack all FACE -z in their own space.
+"use strict";
+window.Hall = window.Hall || {};
+
+(function (H) {
+  // ---------- the doll's proportions ----------
+  // Agreed by hall-doll.js (which builds the body) and hall-items.js (which
+  // builds what goes on it). Models must read these numbers, not repeat them.
+  //   head   an ellipsoid; hats and glasses are built round ITS centre
+  //   neck   a ring; bow ties and scarves are built round its centre
+  //   hand   where a snack is held; built round the grip, standing up along +y
+  H.RIG = Object.freeze({
+    head: Object.freeze({ y: 0.90, rx: 0.41, ry: 0.355, rz: 0.372 }),
+    eye: Object.freeze({ x: 0.145, y: -0.035, z: -0.345 }),      // relative to the head's centre
+    neck: Object.freeze({ y: 0.60, r: 0.225 }),
+    body: Object.freeze({ bottom: 0.12, top: 0.72, r: 0.34 }),
+    height: 1.26,
+  });
+  // Bench seats: the height of the wood above the floor.
+  H.SEAT_Y = 0.42;
+  // How the doll moves about.
+  H.WALK = 2.4;      // m/s
+  H.RUN = 3.8;       // m/s, joystick pushed right out / Shift
+  H.BODY_R = 0.34;   // keeps this far from walls and furniture
+
+  // The light every hall scene is lit with, so a model looks the same in the
+  // hall, in a test page and in the profile portrait. NoToneMapping, sRGB
+  // output, matt materials (MeshLambertMaterial unless something must shine).
+  H.LIGHT = Object.freeze({
+    sky: 0xfff7ec, ground: 0xffd8bb, hemi: 1.85,
+    sun: 0xffe2b2, sunPower: 2.22, sunAt: Object.freeze([-6, 7, 3]),
+    background: 0xffebcb,
+  });
+  H.addLight = function (THREE, scene) {
+    const L = H.LIGHT;
+    scene.add(new THREE.HemisphereLight(L.sky, L.ground, L.hemi));
+    const sun = new THREE.DirectionalLight(L.sun, L.sunPower);
+    sun.position.set(...L.sunAt);
+    scene.add(sun);
+    return sun;
+  };
+
+  // three.js: the same pinned jsDelivr bundle as the portfolio hall
+  // (js/gallery3d.js). One promise for the page.
+  let threePromise = null;
+  H.loadThree = function () {
+    if (!threePromise) {
+      threePromise = import('https://cdn.jsdelivr.net/npm/three@0.187.0/+esm')
+        .catch(e => { threePromise = null; throw e; });
+    }
+    return threePromise;
+  };
+
+  // ---------- helpers ----------
+  const TAU = Math.PI * 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  // The signed shortest turn that takes `from` to `to`.
+  function turnTo(to, from) {
+    let d = (to - from) % TAU;
+    if (d > Math.PI) d -= TAU;
+    if (d < -Math.PI) d += TAU;
+    return d;
+  }
+  // Moves `v` toward `to`, covering most of the way in `t` seconds whatever
+  // the frame rate.
+  const ease = (v, to, t, dt) => to + (v - to) * Math.exp(-dt * 3 / Math.max(1e-4, t));
+  const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const forward = yaw => ({ x: -Math.sin(yaw), z: -Math.cos(yaw) });
+  // The heading that looks from (ax, az) toward (bx, bz).
+  const heading = (ax, az, bx, bz) => Math.atan2(-(bx - ax), -(bz - az));
+  // A small seeded generator (mulberry32): the same seed gives everybody the
+  // same "random" floor, flowers and cat.
+  function rng(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s + 0x6D2B79F5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hash(text) {
+    let h = 2166136261;
+    for (const ch of String(text)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function canvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+  H.util = { TAU, clamp, lerp, turnTo, ease, smooth, forward, heading, rng, hash, canvas };
+
+  // ---------- modelling ----------
+  // Collects coloured primitives and turns them into ONE mesh — one draw call
+  // for a whole hat, however many parts it has. Twenty dolls with three items
+  // each are only affordable that way, so everything in the hall that is made
+  // of shapes should come out of here.
+  //
+  //   const s = Hall.sculpt(THREE);
+  //   s.ball(0, .1, 0, .4, .2, .4, 0xf49877, { rz: -.17 });     // x,y,z, radii, colour, turn
+  //   s.lathe([[.3, 0], [.1, .4]], 0xffffff);
+  //   head.add(s.mesh());                                       // or s.geometry()
+  //
+  // Options everywhere: rx, ry, rz (radians, applied XYZ), seg (roundness),
+  // paint: (x, y, z) => colour — a colour per vertex, in the part's own space
+  // before it is placed, for gradients and patterns.
+  H.sculpt = function (THREE) {
+    const pos = [], nor = [], col = [], index = [];
+    const m = new THREE.Matrix4(), nm = new THREE.Matrix3(), e = new THREE.Euler(), q = new THREE.Quaternion();
+    const p = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color();
+    // Any three.js geometry, placed, turned, scaled and coloured.
+    function add(geo, color, x = 0, y = 0, z = 0, o = {}) {
+      e.set(o.rx || 0, o.ry || 0, o.rz || 0);
+      sc.set(...(o.scale || [1, 1, 1]));
+      m.compose(p.set(x, y, z), q.setFromEuler(e), sc);
+      nm.getNormalMatrix(m);
+      const gp = geo.attributes.position, gn = geo.attributes.normal, base = pos.length / 3;
+      if (color != null) c.set(color);
+      for (let i = 0; i < gp.count; i++) {
+        v.fromBufferAttribute(gp, i);
+        if (o.paint) c.set(o.paint(v.x, v.y, v.z));
+        v.applyMatrix4(m); pos.push(v.x, v.y, v.z);
+        n.fromBufferAttribute(gn, i).applyMatrix3(nm).normalize(); nor.push(n.x, n.y, n.z);
+        col.push(c.r, c.g, c.b);
+      }
+      if (geo.index) for (let i = 0; i < geo.index.count; i++) index.push(base + geo.index.getX(i));
+      else for (let i = 0; i < gp.count; i++) index.push(base + i);
+      geo.dispose();
+      return api;
+    }
+    const api = {
+      add,
+      get empty() { return !index.length; },
+      ball: (x, y, z, rx, ry, rz, color, o = {}) =>
+        add(new THREE.SphereGeometry(1, o.seg || 20, Math.max(8, Math.round((o.seg || 20) * 0.7))), color, x, y, z, { ...o, scale: [rx, ry, rz] }),
+      box: (x, y, z, w, h, d, color, o) => add(new THREE.BoxGeometry(w, h, d), color, x, y, z, o),
+      cyl: (x, y, z, rTop, rBottom, h, color, o = {}) =>
+        add(new THREE.CylinderGeometry(rTop, rBottom, h, o.seg || 24, 1, !!o.open), color, x, y, z, o),
+      cone: (x, y, z, r, h, color, o = {}) => add(new THREE.ConeGeometry(r, h, o.seg || 24), color, x, y, z, o),
+      // A ring lying flat (its axis is y) unless turned.
+      ring: (x, y, z, R, r, color, o = {}) => {
+        const g = new THREE.TorusGeometry(R, r, o.tube || 10, o.seg || 28, o.arc || TAU); g.rotateX(-Math.PI / 2);
+        return add(g, color, x, y, z, o);
+      },
+      // points: [[radius, y], …] bottom to top, spun round y.
+      lathe: (points, color, x = 0, y = 0, z = 0, o = {}) =>
+        add(new THREE.LatheGeometry(points.map(k => new THREE.Vector2(k[0], k[1])), o.seg || 28), color, x, y, z, o),
+      // points: [[x, y, z], …] a rounded rod along them.
+      tube: (points, r, color, o = {}) =>
+        add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map(k => new THREE.Vector3(...k)), !!o.closed), o.along || Math.max(8, points.length * 6), r, o.seg || 8, !!o.closed), color, 0, 0, 0, o),
+      capsule: (x, y, z, r, len, color, o = {}) => add(new THREE.CapsuleGeometry(r, len, 6, o.seg || 14), color, x, y, z, o),
+      geometry() {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        g.setIndex(index);
+        return g;
+      },
+      // opts.material replaces the shared matt one; opts.double draws both
+      // sides (open lathes, thin petals).
+      mesh(opts = {}) {
+        return new THREE.Mesh(api.geometry(), opts.material || H.matt(THREE, !!opts.double));
+      },
+    };
+    return api;
+  };
+  // The one matt, vertex-coloured material everything shares. Never dispose it
+  // with a model — see Hall.dispose.
+  const mattCache = new Map();
+  H.matt = function (THREE, double) {
+    const key = double ? 'd' : 's';
+    if (!mattCache.has(key)) {
+      const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: double ? THREE.DoubleSide : THREE.FrontSide });
+      mat.userData.shared = true;
+      mattCache.set(key, mat);
+    }
+    return mattCache.get(key);
+  };
+  // The soft round shadow under dolls, benches, flowers, the cat: a flat disc
+  // just above the floor, never a shadow map. add() it at y 0.
+  let blobTex = null;
+  H.blob = function (THREE, w, d, strength = 1) {
+    if (!blobTex) {
+      const c = canvas(128, 128), g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 1, 64, 64, 64);
+      r.addColorStop(0, 'rgba(72,35,8,.62)'); r.addColorStop(1, 'rgba(72,35,8,0)');
+      g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+      blobTex = new THREE.CanvasTexture(c); blobTex.colorSpace = THREE.SRGBColorSpace;
+      blobTex.userData = { shared: true };
+    }
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d),
+      new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: strength }));
+    mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.012; mesh.renderOrder = 1;
+    return mesh;
+  };
+  // Frees a model's geometries, materials and textures, leaving the shared ones.
+  H.dispose = function (object) {
+    if (!object) return;
+    if (object.parent) object.parent.remove(object);
+    object.traverse(o => {
+      if (o.geometry && !(o.geometry.userData && o.geometry.userData.shared)) o.geometry.dispose();
+      const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
+      for (const k of mats) {
+        if (k.userData && k.userData.shared) continue;
+        if (k.map && !(k.map.userData && k.map.userData.shared)) k.map.dispose();
+        k.dispose();
+      }
+    });
+  };
+
+  // ---------- development only ----------
+  // On a local server, ?mock pretends a signed-in visitor with every item, a
+  // few snacks and company in the room (js/hall-mock.js), because sign-in and
+  // the hall's tables are not available there. Never on the real site.
+  H.isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  H.mock = H.isLocal && new URLSearchParams(location.search).has('mock');
+})(window.Hall);

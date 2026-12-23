@@ -190,6 +190,36 @@ const T = {
   pfDirEmpty: '아직 공개된 포트폴리오가 없습니다 — 첫 번째로 만들어 보세요.',
   pfDirEmptyMine: '아직 포트폴리오가 없습니다 — 프로필에서 만들어 보세요.',
   createLabel: '만들기',
+
+  // ── 전시장 (/ko/hall — js/hall*.js, 2026-12-24) ──
+  // 공통 (js/hall.js, js/hall-data.js)
+  hallTitle: '전시장', hallMainRoom: '메인 룸', hallMainRoomN: '메인 룸 {n}', hallArtistRoom: '{name}의 방',
+  hallUntitled: '제목 없는 작품', hallClose: '닫기', hallMenu: '메뉴', hallHelp: '둘러보는 방법', hallClosetTitle: '내 캐릭터 꾸미기',
+  hallPeople: '{n}명', hallSoundOn: '소리 켜기', hallSoundOff: '소리 끄기',
+  hallUnsupported: '이 기기에서는 3D 전시장을 열 수 없어요.', hallClosed: '지금은 전시장을 쉬고 있어요.', hallLoadFailed: '전시장을 불러오지 못했어요. 잠시 뒤 다시 들어와 주세요.', hallEmpty: '아직 전시할 작품이 없어요.',
+  hallHintStart: '그림이나 바닥을 눌러 걸어가세요. 화면을 끌면 둘러볼 수 있어요',
+  hallHintWalk: '작품으로 걸어가는 중', hallHintSoak: '잠시 머물러 색을 담아 보세요', hallHintArt: '그림을 누르면 크게 볼 수 있어요',
+  hallHintDoor: '{title} — 문으로 걸어 들어가세요', hallHintSeat: '벤치에서 쉬는 중이에요. 움직이면 일어나요', hallHintSeatSnack: '쉬는 동안 간식을 꺼내 먹을 수 있어요', hallHintEating: '간식을 먹는 중이에요',
+  hallSoaked: '옷에 그림의 색이 스며들었어요',
+  hallNeedSignIn: '로그인하면 꽃을 놓고, 간식을 나누고, 다른 관람객을 만날 수 있어요',
+  hallFlowerPlaced: '작품 앞에 꽃 한 송이를 놓았어요', hallFlowerAlready: '이미 꽃을 놓은 작품이에요', hallFlowerOwn: '내 작품에는 꽃을 놓을 수 없어요',
+  hallFlowerNear: '작품 앞으로 가면 꽃을 놓을 수 있어요', hallFlowerFailed: '꽃을 놓지 못했어요. 잠시 뒤 다시 해 주세요',
+  hallSnackEat: '간식 먹기', hallSnackShare: '간식 나누기', hallSnackEatTitle: '어떤 간식을 먹을까요?', hallSnackShareTitle: '{name}님에게 무엇을 나눠 줄까요?',
+  hallSnackNone: '가진 간식이 없어요. 게임을 끝내면 간식을 받을 수 있어요', hallSnackSeatFirst: '간식은 벤치에 앉아서 먹을 수 있어요', hallSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
+  hallGave: '{name}님에게 간식을 나눠 줬어요 · {item}', hallGot: '{name}님이 간식을 나눠 줬어요 · {item}', hallAskShare: '{name}님이 곁에 왔어요. 먹던 간식을 반쪽 나눠 줄까요? · {item}',
+
+  // 실시간·꽃·알림 문구는 아래 두 줄 사이에
+  // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
+  // [/hall: live]
+
+  // 그림 크게 보기 문구는 아래 두 줄 사이에
+  // [hall: large view — js/hall-viewer.js]
+  // [/hall: large view]
+
+  // 꾸미기·메뉴·간식 고르기 문구는 아래 두 줄 사이에
+  // [hall: wardrobe, menu, snack picker — js/hall-closet.js, js/hall-panels.js]
+  // [/hall: wardrobe]
+
   selectDisabilitiesPlaceholder: '장애 유형 선택…',
   cancelLabel: '취소',
   reportBtnLabel: '신고',

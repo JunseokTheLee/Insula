@@ -1,0 +1,11 @@
+/* The hall's panels (2026-12-24): the large view of an artwork (.hallv,
+   js/hall-viewer.js), the wardrobe (.hallc, js/hall-closet.js), the menu, the
+   list of rooms and the snack picker (.hallp, js/hall-panels.js). Colours are
+   the --h-* variables of css/hall.css. The skeleton's stand-ins. */
+.hallv,.hallc,.hallp{position:absolute;z-index:2;box-sizing:border-box;background:var(--h-cream);color:var(--h-ink);overflow:auto;overscroll-behavior:contain;}
+.hallv{inset:0;padding:64px 16px 24px;text-align:center;}
+.hallv-x{position:absolute;top:14px;right:14px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;cursor:pointer;}
+.hallv-pic{max-width:100%;max-height:62vh;}
+.hallv-words{max-width:760px;margin:16px auto 0;text-align:left;}
+.hallc,.hallp{left:0;right:0;bottom:0;max-height:52vh;padding:16px;border-radius:24px 24px 0 0;}
+.hallc button,.hallp button{display:inline-flex;align-items:center;gap:6px;margin:4px;padding:8px 12px;border:1px solid var(--border-strong);border-radius:12px;background:#fff;cursor:pointer;}

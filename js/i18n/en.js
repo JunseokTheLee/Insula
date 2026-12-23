@@ -190,6 +190,36 @@ const T = {
   pfDirEmpty: 'No public portfolios yet — be the first to make one.',
   pfDirEmptyMine: "You don't have a portfolio yet — create one from your profile.",
   createLabel: 'Create',
+
+  // ── Exhibition hall (/en/hall — js/hall*.js, 2026-12-24) ──
+  // Shared (js/hall.js, js/hall-data.js)
+  hallTitle: 'Exhibition Hall', hallMainRoom: 'Main Room', hallMainRoomN: 'Main Room {n}', hallArtistRoom: "{name}'s Room",
+  hallUntitled: 'Untitled artwork', hallClose: 'Close', hallMenu: 'Menu', hallHelp: 'How to look around', hallClosetTitle: 'Dress my character',
+  hallPeople: '{n} here', hallSoundOn: 'Turn sound on', hallSoundOff: 'Turn sound off',
+  hallUnsupported: "This device can't open the 3D hall.", hallClosed: 'The hall is closed for now.', hallLoadFailed: "The hall didn't load. Please come back in a moment.", hallEmpty: 'There are no artworks to show yet.',
+  hallHintStart: 'Tap a picture or the floor to walk there. Drag to look around',
+  hallHintWalk: 'Walking over to the artwork', hallHintSoak: 'Stay a moment to take on its colors', hallHintArt: 'Tap the picture to see it large',
+  hallHintDoor: '{title} — walk in through the door', hallHintSeat: 'Resting on the bench. Move to get up', hallHintSeatSnack: 'While you rest, you can have a snack', hallHintEating: 'Enjoying a snack',
+  hallSoaked: "The picture's colors have soaked into your clothes",
+  hallNeedSignIn: 'Sign in to leave flowers, share snacks and meet other visitors',
+  hallFlowerPlaced: 'You left a flower in front of the artwork', hallFlowerAlready: "You've already left a flower here", hallFlowerOwn: "You can't leave a flower for your own artwork",
+  hallFlowerNear: 'Walk up to an artwork to leave a flower', hallFlowerFailed: "The flower couldn't be placed. Please try again in a moment",
+  hallSnackEat: 'Have a snack', hallSnackShare: 'Share a snack', hallSnackEatTitle: 'Which snack would you like?', hallSnackShareTitle: 'What would you like to share with {name}?',
+  hallSnackNone: 'You have no snacks. Finish a game to get one', hallSnackSeatFirst: 'Snacks are for sitting down. Find a bench', hallSnackFailed: "The snack couldn't be taken out. Please try again in a moment",
+  hallGave: 'You shared a snack with {name} · {item}', hallGot: '{name} shared a snack with you · {item}', hallAskShare: '{name} has come over. Share half of your snack? · {item}',
+
+  // Live visitors, flowers and notifications: between the next two lines
+  // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
+  // [/hall: live]
+
+  // The large view: between the next two lines
+  // [hall: large view — js/hall-viewer.js]
+  // [/hall: large view]
+
+  // Wardrobe, menu and snack picker: between the next two lines
+  // [hall: wardrobe, menu, snack picker — js/hall-closet.js, js/hall-panels.js]
+  // [/hall: wardrobe]
+
   selectDisabilitiesPlaceholder: 'Select disabilities…',
   cancelLabel: 'Cancel',
   reportBtnLabel: 'Report',

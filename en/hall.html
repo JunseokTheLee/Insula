@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="icon" href="/logo.ico" type="image/x-icon">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#FFEBCB">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Weavo">
+<meta charset="UTF-8">
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-NLXNX3C6KW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-NLXNX3C6KW');
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Exhibition Hall | Weavo</title>
+<meta name="description" content="Walk through a 3D hall of artworks by Weavo artists with a character of your own. Take on the colors of the pictures and leave flowers in front of the ones you love.">
+<link rel="canonical" href="https://weavo.art/en/hall">
+<link rel="alternate" hreflang="en" href="https://weavo.art/en/hall">
+<link rel="alternate" hreflang="ko" href="https://weavo.art/ko/hall">
+<link rel="alternate" hreflang="x-default" href="https://weavo.art/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Weavo">
+<meta property="og:title" content="Exhibition Hall | Weavo">
+<meta property="og:description" content="Walk through a 3D hall of artworks by Weavo artists with a character of your own. Take on the colors of the pictures and leave flowers in front of the ones you love.">
+<meta property="og:url" content="https://weavo.art/en/hall">
+<meta property="og:image" content="https://weavo.art/og-image-en.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Weavo — Collaborative Art Mosaic Community">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Exhibition Hall | Weavo">
+<meta name="twitter:description" content="Walk through a 3D hall of artworks by Weavo artists with a character of your own. Take on the colors of the pictures and leave flowers in front of the ones you love.">
+<meta name="twitter:image" content="https://weavo.art/og-image-en.png">
+<meta name="twitter:image:alt" content="Weavo — Collaborative Art Mosaic Community">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Weavo","url":"https://weavo.art/en/","logo":"https://weavo.art/logo.png"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Weavo","item":"https://weavo.art/en/"},{"@type":"ListItem","position":2,"name":"Exhibition hall","item":"https://weavo.art/en/hall"}]}</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="/css/hall.css?v=20261224-002447">
+<link rel="stylesheet" href="/css/hall-panels.css?v=20261224-002447">
+<link rel="stylesheet" href="/css/base.css?v=20261224-002447">
+</head>
+<body class="hall-page">
+
+<main class="hall" id="hall">
+  <canvas class="hall-canvas" id="hallCanvas" tabindex="0" role="img" aria-label="3D exhibition hall. Walk with the arrow keys; the buttons beside the artwork title go to the next artwork."></canvas>
+
+  <div class="hall-top">
+    <a class="hall-chip hall-brand" href="/en/" aria-label="Weavo home">Weavo</a>
+    <div class="hall-chip hall-where"><span id="hallRoomName"></span><span class="hall-people" id="hallPeople" hidden><span class="ui-ico ui-ico-people" aria-hidden="true"></span><span></span></span></div>
+    <button type="button" class="hall-round" id="hallHome" aria-label="To the main room" hidden><span class="ui-ico ui-ico-door" aria-hidden="true"></span></button>
+    <span class="hall-gap"></span>
+    <button type="button" class="hall-round" id="hallCloset" aria-label="Dress my character"><span class="ui-ico ui-ico-hanger" aria-hidden="true"></span></button>
+    <button type="button" class="hall-round" id="hallSound" aria-label="Turn sound off"><span class="ui-ico ui-ico-sound" aria-hidden="true"></span></button>
+    <button type="button" class="hall-round" id="hallMenu" aria-label="Menu"><span class="ui-ico ui-ico-menu" aria-hidden="true"></span></button>
+  </div>
+
+  <div class="hall-now">
+    <button type="button" class="hall-round" id="hallPrev" aria-label="Previous artwork">&lsaquo;</button>
+    <button type="button" class="hall-chip hall-title" id="hallTitle"><span id="hallTitleText"></span><small id="hallTitleBy" hidden></small></button>
+    <button type="button" class="hall-round" id="hallNext" aria-label="Next artwork">&rsaquo;</button>
+  </div>
+
+  <div class="hall-stick" id="hallStick" role="img" aria-label="Walk"><div class="hall-knob" id="hallKnob"></div></div>
+  <div class="hall-hint" role="status"><span id="hallHintText"></span><i id="hallHintLine" aria-hidden="true"></i></div>
+  <div class="hall-acts">
+    <button type="button" class="hall-act" id="hallSnack" hidden><span class="ui-ico ui-ico-cookie" aria-hidden="true"></span><span>Have a snack</span></button>
+    <button type="button" class="hall-act hall-flower" id="hallFlower" aria-label="Leave a flower in front of this artwork"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 27c-.6 6-.4 11 .8 17" fill="none" stroke="#5f8f5a" stroke-width="2.6" stroke-linecap="round"/><path d="M25 38c3.5-4.5 8-5.5 11.5-4.5-1.5 4-6 6.5-11.5 4.5z" fill="#7fb173"/><g fill="#fff" stroke="#e8d6b4" stroke-width=".8"><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(0 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(45 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(90 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(135 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(180 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(225 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(270 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(315 24 18)"/></g><circle cx="24" cy="18" r="5.2" fill="#ffc65c" stroke="#eba93a" stroke-width=".8"/></svg></button>
+  </div>
+
+  <div class="hall-ask" id="hallAsk" role="group" aria-labelledby="hallAskText" hidden>
+    <p id="hallAskText"></p>
+    <div><button type="button" id="hallAskNo">Not now</button><button type="button" class="primary" id="hallAskYes">Share</button></div>
+  </div>
+
+  <div class="hall-panels" id="hallPanels"></div>
+
+  <div class="hall-loading" id="hallLoading">
+    <div>
+      <h1>Weavo Exhibition Hall</h1>
+      <p>Take a slow walk and let the pictures color your clothes.</p>
+      <p class="hall-loading-note" id="hallLoadingText" role="status">Opening the doors</p>
+      <div class="hall-bar" aria-hidden="true"><i></i></div>
+      <a href="/en/artworks">See the artworks as a list</a>
+      <noscript><p>Please turn on JavaScript to visit the hall.</p></noscript>
+    </div>
+  </div>
+</main>
+
+<!-- The account strip js/auth.js fills in: hidden here, the hall has a menu instead -->
+<div id="identity" hidden>
+  <img id="myAvatar" alt="">
+  <span id="myName" class="guest"></span>
+  <button type="button" id="loginBtn"></button>
+  <button type="button" id="logoutBtn" style="display:none"></button>
+</div>
+
+
+<!-- Edit profile modal -->
+<div id="edit-profile-modal" class="modal-overlay">
+  <div id="edit-profile-dialog" class="modal-panel">
+    <div style="display:flex;justify-content:flex-end;margin:0 0 8px;">
+      <div class="lang-toggle">
+        <button type="button" class="lang-btn" data-lang="en">EN</button>
+        <button type="button" class="lang-btn" data-lang="ko">한</button>
+      </div>
+    </div>
+    <h3 id="ep-dialog-title">Edit Profile</h3>
+    <p id="ep-required-note" style="display:none;font-size:12px;color:var(--muted);margin-top:-8px;">Set a username to finish creating your account.</p>
+    <div class="field" style="align-items:center;">
+      <label style="text-align:center;">Profile Picture <span class="field-hint">(optional)</span></label>
+      <div class="img-upload-area avatar-picker" id="ep-avatar-picker">
+        <div class="img-placeholder"><span class="up-icon ui-ico ui-ico-person" aria-hidden="true"></span><span>Upload</span></div>
+        <img class="img-preview" alt="">
+        <button type="button" class="img-remove" aria-label="Remove profile picture">✕</button>
+        <input type="file" class="img-input" accept="image/*">
+      </div>
+    </div>
+    <div class="field">
+      <label for="ep-username">Username<span class="field-hint" id="ep-username-hint"></span></label>
+      <input type="text" id="ep-username" placeholder="yourname" maxlength="30">
+    </div>
+    <div class="field">
+      <label for="ep-country">Country</label>
+      <select id="ep-country">
+        <option value="">Select your country&hellip;</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="ep-bio">Bio <span class="field-hint">(optional)</span></label>
+      <textarea id="ep-bio" placeholder="Tell people a bit about yourself…" maxlength="300"></textarea>
+    </div>
+    <div class="field">
+      <label id="ep-disabilities-label">Disabilities <span class="field-hint">(optional)</span></label>
+      <div class="ep-disabilities-wrap">
+        <button type="button" id="ep-disabilities-btn" class="ep-disabilities-btn" aria-haspopup="true" aria-expanded="false">
+          <span class="ep-disabilities-summary"></span><span class="ep-disabilities-caret" aria-hidden="true">&#9662;</span>
+        </button>
+        <div class="ep-disabilities-menu" id="ep-disabilities-menu"></div>
+      </div>
+    </div>
+    <div id="ep-links-fields"></div>
+    <div class="field-error" id="ep-error"></div>
+    <div class="modal-actions">
+      <button id="ep-cancel" class="btn-cancel">Cancel</button>
+      <button id="ep-submit" class="btn-primary">Save</button>
+    </div>
+    <div class="ep-danger-zone" id="ep-danger-zone">
+      <button type="button" id="ep-delete-account" class="link-danger">Delete account</button>
+    </div>
+  </div>
+</div>
+
+<!-- Auth modal -->
+<div id="auth-modal" class="modal-overlay">
+  <div id="auth-dialog" class="modal-panel">
+    <h3>Sign up or sign in to Weavo</h3>
+    <p>Use your Google or Apple account. The first time, you are signed up automatically; after that, the same button signs you in.</p>
+    <button id="google-signin-btn" class="oauth-signin-btn">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844a4.14 4.14 0 01-1.796 2.716v2.259h2.908C16.658 14.013 17.64 11.705 17.64 9.2z"/>
+        <path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z"/>
+        <path fill="#FBBC05" d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z"/>
+        <path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z"/>
+      </svg>
+      <span>Continue with Google</span>
+    </button>
+    <button id="apple-signin-btn" class="oauth-signin-btn">
+      <svg width="18" height="18" viewBox="0 0 170 170" aria-hidden="true">
+        <path fill="currentColor" d="M150.37 130.25c-2.45 5.66-5.35 10.87-8.71 15.66-4.58 6.53-8.33 11.05-11.22 13.56-4.48 4.12-9.28 6.23-14.42 6.35-3.69 0-8.14-1.05-13.32-3.18-5.197-2.12-9.973-3.17-14.34-3.17-4.58 0-9.492 1.05-14.746 3.17-5.262 2.13-9.501 3.24-12.742 3.35-4.929.21-9.842-1.96-14.746-6.52-3.13-2.73-7.045-7.41-11.735-14.04-5.032-7.08-9.169-15.29-12.41-24.65-3.471-10.11-5.211-19.9-5.211-29.378 0-10.857 2.346-20.221 7.045-28.068 3.693-6.303 8.606-11.275 14.755-14.925s12.793-5.51 19.948-5.629c3.915 0 9.049 1.211 15.429 3.591 6.362 2.388 10.447 3.599 12.238 3.599 1.339 0 5.877-1.416 13.57-4.239 7.275-2.618 13.415-3.702 18.445-3.275 13.63 1.1 23.87 6.473 30.68 16.153-12.19 7.386-18.22 17.731-18.1 31.002.11 10.336 3.86 18.939 11.23 25.769 3.34 3.17 7.07 5.62 11.22 7.36-.9 2.61-1.85 5.11-2.86 7.51zM119.11 7.24c0 8.102-2.96 15.667-8.86 22.669-7.12 8.324-15.732 13.134-25.071 12.375a25.222 25.222 0 01-.188-3.070c0-7.778 3.385-16.102 9.399-22.908 3.002-3.446 6.82-6.311 11.45-8.597 4.62-2.252 8.99-3.498 13.1-3.71.12 1.083.17 2.166.17 3.24z"/>
+      </svg>
+      <span>Continue with Apple</span>
+    </button>
+    <button id="auth-close">Maybe later</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="/js/supabase-client.js?v=20261224-002447"></script>
+<script src="/js/i18n/en.js?v=20261224-002447"></script>
+<script src="/js/color-engine.js?v=20261224-002447"></script>
+<script src="/js/common.js?v=20261224-002447"></script>
+<script src="/js/auth.js?v=20261224-002447"></script>
+<script src="/js/notifications.js?v=20261224-002447"></script>
+<script src="/js/push.js?v=20261224-002447"></script>
+<script src="/js/hall-core.js?v=20261224-002447"></script>
+<script src="/js/hall-catalog.js?v=20261224-002447"></script>
+<script src="/js/hall-data.js?v=20261224-002447"></script>
+<script src="/js/hall-net.js?v=20261224-002447"></script>
+<script src="/js/hall-items.js?v=20261224-002447"></script>
+<script src="/js/hall-doll.js?v=20261224-002447"></script>
+<script src="/js/hall-cat.js?v=20261224-002447"></script>
+<script src="/js/hall-flowers.js?v=20261224-002447"></script>
+<script src="/js/hall-world.js?v=20261224-002447"></script>
+<script src="/js/hall-viewer.js?v=20261224-002447"></script>
+<script src="/js/hall-closet.js?v=20261224-002447"></script>
+<script src="/js/hall-panels.js?v=20261224-002447"></script>
+<script src="/js/hall-sound.js?v=20261224-002447"></script>
+<script src="/js/hall-actors.js?v=20261224-002447"></script>
+<script src="/js/hall.js?v=20261224-002447"></script>
+
+</body>
+</html>
