@@ -49,7 +49,7 @@
 //                                the right 400 px of a wide one: the doll stands in the middle of what
 //                                is left, whole, and dragging turns the camera round it a little
 //   world.enabled = true|false   false: ignore input (a panel is open)
-//   world.picture(work)          the loaded <img> of a work, or null (for picking colours)
+//   world.picture(work)          the loaded picture of a work, an <img> or a <canvas>, or null (for picking colours)
 //   world.busy                   true while the room still moves by itself (camera glide, picture fading in)
 //   world.update(dt), world.render(), world.resize(), world.dispose()
 //
@@ -996,10 +996,14 @@
     const SIT = { turn: 2.5, near: 0.78, pitch: 0.075 };           // turned this far from the way the seat faces
     const PITCH = [-0.17, 1.22], NEAR = 2, OVER = 0.7;             // OVER: how steeply the whole room is looked down on
     // The page's buttons above and its line of advice below leave the middle of the screen: on a short one the camera
-    // stands further off, so that the picture and the doll, feet and all, fit between them.
+    // stands further off, so that the picture and the doll, feet and all, fit between them. In a window up to 960px wide
+    // the page's title has a second row to itself (css/hall.css), down to 116px: the picture's top stays below that too.
     let high = 800;                                                // the stage's height, in css pixels
-    const base = () => (camera.aspect < 1 ? { dist: Math.min(6, Math.max(2.35 / camera.aspect, 3.45 / Math.max(0.1, 1 - 330 / high) - 1.2)), y: 1.34 - Math.max(0, 780 - high) * 0.0013, sit: 0.62, pitch: 0.085, fov: 60 }
-      : { dist: 4.5 + 0.6 * clamp((560 - high) / 170, 0, 1), y: 1.48 + 0.16 * clamp((800 - high) / 200, 0, 1), sit: 0.9, pitch: 0.122, fov: 52 });
+    const base = () => {
+      const two = high > 480 && high * camera.aspect <= 960, below = (a, b) => (two ? a / Math.max(0.1, 1 - 244 / high) - b : 0);
+      return camera.aspect < 1 ? { dist: Math.min(6, Math.max(2.35 / camera.aspect, 3.45 / Math.max(0.1, 1 - 330 / high) - 1.2, below(4.48, 1.62))), y: 1.34 - Math.max(0, 780 - high) * 0.0013, sit: 0.62, pitch: 0.085, fov: 60 }
+        : { dist: Math.min(6, Math.max(4.5 + 0.6 * clamp((560 - high) / 170, 0, 1), below(4.77, 1.56))), y: 1.48 + 0.16 * (two ? 1 : clamp((800 - high) / 200, 0, 1)), sit: 0.9, pitch: 0.122, fov: 52 };
+    };
     const moving = () => held.size > 0 || rig.goal != null || Math.abs(rig.vy) + Math.abs(rig.vp) + Math.abs(rig.vk) + Math.abs(rig.align) > 0.004 || Math.abs(rig.want - rig.dist) > 0.01 || (rig.close ? rig.k < 0.999 : rig.k > 0.001);
     // From how far away the whole room fits the screen.
     function reach() {
