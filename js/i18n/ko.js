@@ -81,6 +81,12 @@ const T = {
   usernameChecking: '확인하는 중…', usernameAvailable: '✓ 사용할 수 있는 이름입니다', usernameTakenShort: '✕ 이미 다른 분이 쓰는 이름입니다',
   usernameTooShort: '✕ 2~30자로 입력해 주세요', usernameInvalidChars: "✕ '/' 와 '\\' 기호는 넣을 수 없습니다", usernameReserved: '✕ 이 이름은 사용할 수 없습니다',
   welcomeToast: '환영합니다!', profileSavedToast: '프로필이 저장되었습니다',
+  // 프로필 사진을 내 캐릭터·내 작품에서 고르기 (js/auth.js, js/profile-photo.js)
+  epPhotoLabel: '프로필 사진 고르기', epPhotoCharacter: '내 캐릭터', epPhotoArtwork: '내 작품',
+  epPhotoMaking: '캐릭터 사진을 찍고 있어요…', epPhotoNote: '전시장에서 색과 아이템을 모으면 사진이 달라져요.', epPhotoHall: '전시장 가기',
+  epPhotoPick: '사진으로 쓸 작품을 골라 주세요.', epPhotoNone: '아직 올린 작품이 없어요. 작품을 올리면 여기에서 고를 수 있어요.',
+  epPhotoChosen: '저장을 누르면 이 사진으로 바뀌어요.', epPhotoPrivate: '비공개 작품이지만 프로필 사진은 누구나 볼 수 있어요.', epPhotoUndo: '원래 사진으로',
+  epPhotoFailed: '사진을 만들지 못했어요. 잠시 뒤 다시 해 주세요.', epPhotoListFailed: '작품을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.', epPhotoNo3d: '이 기기에서는 캐릭터 사진을 만들 수 없어요.',
   deleteAccountTitle: '계정을 삭제할까요?', deleteAccountConfirmLabel: '계정 삭제하기',
   deleteAccountMessage: '계정, 프로필, 작품, 댓글, 전시, 팔로우 정보가 모두 영구적으로 삭제됩니다. 되돌릴 수 없습니다. 확인하려면 아래에 사용자 이름 {username}을(를) 입력하세요.',
   couldNotDeleteAccount: '계정을 삭제할 수 없습니다. 다시 시도해주세요.', accountDeleted: '계정이 삭제되었습니다.',

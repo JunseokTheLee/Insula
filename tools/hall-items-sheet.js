@@ -44,12 +44,12 @@ const WHITE = [255, 254, 250], SHADOW = [122, 80, 38], SHADE = 0.3, DROP = 1.6, 
 const LIMIT = 400 * 1024, BUDGET = 4000;
 
 function fail(msg) { console.error('hall-items-sheet: ' + msg); process.exit(1); }
-const args = process.argv.slice(2), opt = { check: false, proof: null, quality: 88 };
+const args = process.argv.slice(2), opt = { check: false, proof: null, quality: 86 };
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--check') opt.check = true;
   else if (args[i] === '--proof' && args[i + 1]) opt.proof = args[++i];
   else if (args[i] === '--quality' && Number(args[i + 1])) opt.quality = Number(args[++i]);
-  else fail('usage: node tools/hall-items-sheet.js [--check] [--proof proof.png] [--quality 88]');
+  else fail('usage: node tools/hall-items-sheet.js [--check] [--proof proof.png] [--quality 86]');
 }
 
 function findChrome() {

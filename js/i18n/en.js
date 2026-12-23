@@ -81,6 +81,12 @@ const T = {
   usernameChecking: 'Checking…', usernameAvailable: '✓ This name is available', usernameTakenShort: '✕ Someone already uses this name',
   usernameTooShort: '✕ Use 2–30 characters', usernameInvalidChars: "✕ The / and \\ characters aren't allowed", usernameReserved: "✕ This name can't be used",
   welcomeToast: 'Welcome!', profileSavedToast: 'Profile saved',
+  // A profile photo from my character or my artworks (js/auth.js, js/profile-photo.js)
+  epPhotoLabel: 'Choose a profile photo', epPhotoCharacter: 'My character', epPhotoArtwork: 'My artworks',
+  epPhotoMaking: 'Taking a photo of your character…', epPhotoNote: 'Collect colors and items in the exhibition hall and the photo changes with you.', epPhotoHall: 'Visit the hall',
+  epPhotoPick: 'Choose the artwork to use as your photo.', epPhotoNone: "You haven't uploaded any artworks yet. Once you do, you can choose one here.",
+  epPhotoChosen: 'Press Save to use this photo.', epPhotoPrivate: 'This artwork is private, but anyone can see a profile photo.', epPhotoUndo: 'Back to the old photo',
+  epPhotoFailed: "The photo couldn't be made. Please try again in a moment.", epPhotoListFailed: "Your artworks couldn't be loaded. Please try again in a moment.", epPhotoNo3d: "This device can't take a photo of the character.",
   deleteAccountTitle: 'Delete your account?', deleteAccountConfirmLabel: 'Delete my account',
   deleteAccountMessage: "This permanently deletes your account, profile, artwork, comments, exhibitions, and follows. This can't be undone. Type your username, {username}, below to confirm.",
   couldNotDeleteAccount: 'Could not delete account. Try again.', accountDeleted: 'Your account has been deleted.',
