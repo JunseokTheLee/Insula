@@ -28,7 +28,9 @@
 //                           message instead of three or four, and ends exactly where it should.
 //                           name is not used: the others read mine from my profile
 //   net.act(act)            something that happens once, for everybody in the room to see:
-//                           { type: 'flower', work } · { type: 'gift', to, key, half }
+//                           { type: 'flower', work } · { type: 'gift', to, key, half } ·
+//                           { type: 'cat', key, x, z, at }  I gave the cat a treat; x, z: where I
+//                           stood, at: Date.now() of it
 //   net.count               people in the room, me included (1 when alone or not connected)
 //   net.online              true while connected
 //   net.dispose()
@@ -37,7 +39,8 @@
 //                               way they turned then is for the doll to work out (the picture
 //                               before it, js/hall-actors.js)
 //   on.gone(id)                 somebody left
-//   on.act(id, act)
+//   on.act(id, act)             as given to net.act. A cat's `at` is by MY clock and never in the
+//                               future or long gone: when the two clocks disagree, it is now
 //   on.status(online, count)    either of the two changed
 // People I have blocked never reach `on`.
 //
@@ -303,8 +306,11 @@
     function hearAct(p, m, t) {
       p.acts = Math.max(0, p.acts - (t - (p.actAt || 0)) / 5000) + 1; p.actAt = t; if (p.acts > 8) return;
       if (m.t === 'flower' && Number.isSafeInteger(m.w)) call(on.act, p.id, { type: 'flower', work: m.w });
-      const item = m.t === 'gift' && typeof m.g === 'string' ? window.hallItem(m.g) : null, to = seen.get(m.to);
-      if (item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'gift', to: m.to, key: item.key, half: !!m.h });
+      const item = typeof m.g === 'string' ? window.hallItem(m.g) : null, to = seen.get(m.to);
+      if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'gift', to: m.to, key: item.key, half: !!m.h });
+      if (m.t === 'cat' && item && item.slot === 'cat' && within(m.x, 200) && within(m.z, 200)) {
+        const at = Date.now(); call(on.act, p.id, { type: 'cat', key: item.key, x: m.x, z: m.z, at: m.at > at - 10000 && m.at <= at ? Number(m.at) : at });
+      }
     }
 
     // ---------- speaking ----------
@@ -374,6 +380,7 @@
       if (!key || !seen.size || coins(now()) < -DEBT) return;
       if (a.type === 'flower') send('a', { i: self, k: key, t: 'flower', w: Number(a.work) });
       else if (a.type === 'gift') send('a', { i: self, k: key, t: 'gift', to: a.to, g: a.key, h: a.half ? 1 : 0 });
+      else if (a.type === 'cat') send('a', { i: self, k: key, t: 'cat', g: a.key, x: r2(a.x), z: r2(a.z), at: a.at });
     }
     // For what happens while the page does not call update(): a picture covers
     // the hall, or the tab is hidden. Whoever was walking has stopped.

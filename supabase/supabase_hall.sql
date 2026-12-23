@@ -22,8 +22,8 @@
 --
 -- The exhibition hall (/{lang}/hall — js/hall-data.js, js/hall-net.js,
 -- 2026-12-24): what a visitor's character wears and owns, one item for every
--- finished game, snacks that are eaten and shared, flowers under artworks,
--- and who may join the live channel of a room.
+-- finished game, snacks that are eaten and shared, treats for the cat, flowers
+-- under artworks, and who may join the live channel of a room.
 --
 -- HOW IT IS CLOSED OFF. The browser gets no privileges on any table here, not
 -- even select: everything goes through the functions in §4–§7, which are
@@ -48,12 +48,17 @@
 
 -- ── 1. What there is to own ─────────────────────────────────────────────
 -- The keys and slots of js/hall-catalog.js; names and pictures live there.
--- 'sprout' is what everybody starts with: nobody is given it, and nobody has
--- a row for it.
+-- 'head', 'face' and 'neck' are worn, a 'snack' is for the visitors, 'cat' is
+-- what only the hall's cat eats. 'sprout' is what everybody starts with:
+-- nobody is given it, and nobody has a row for it.
 create table if not exists public.hall_item_catalog (
   key   text primary key,
-  slot  text not null check (slot in ('head', 'face', 'neck', 'snack'))
+  slot  text not null
 );
+-- (Apart from the table, so that running the file again also changes it.)
+alter table public.hall_item_catalog drop constraint if exists hall_item_catalog_slot_check;
+alter table public.hall_item_catalog add constraint hall_item_catalog_slot_check
+  check (slot in ('head', 'face', 'neck', 'snack', 'cat'));
 alter table public.hall_item_catalog enable row level security;
 revoke all on public.hall_item_catalog from anon, authenticated;
 
@@ -81,7 +86,9 @@ insert into public.hall_item_catalog (key, slot) values
   ('soda', 'snack'), ('barley_tea', 'snack'), ('cookie', 'snack'), ('chips', 'snack'), ('popcorn', 'snack'),
   ('pretzel', 'snack'), ('donut', 'snack'), ('bungeoppang', 'snack'), ('tangerine', 'snack'),
   ('macaron', 'snack'), ('lollipop', 'snack'), ('candy', 'snack'), ('cotton_candy', 'snack'),
-  ('jelly', 'snack'), ('chocolate', 'snack'), ('ice_cream', 'snack')
+  ('jelly', 'snack'), ('chocolate', 'snack'), ('ice_cream', 'snack'),
+  ('cat_fish', 'cat'), ('cat_tuna', 'cat'), ('cat_cream', 'cat'), ('cat_biscuit', 'cat'), ('cat_milk', 'cat'),
+  ('cat_salmon', 'cat')
 on conflict (key) do update set slot = excluded.slot;
 
 -- ── 2. What a visitor has ───────────────────────────────────────────────
@@ -103,8 +110,8 @@ alter table public.hall_characters add constraint hall_characters_colors_check c
 alter table public.hall_characters enable row level security;
 revoke all on public.hall_characters from anon, authenticated;
 
--- Wearables are owned once; snacks are counted. A snack eaten up keeps its
--- row with qty 0.
+-- Wearables are owned once; snacks and the cat's treats are counted. What is
+-- eaten up keeps its row with qty 0.
 create table if not exists public.hall_items_owned (
   user_id   uuid not null references auth.users(id) on delete cascade,
   item_key  text not null references public.hall_item_catalog(key),
@@ -236,7 +243,7 @@ revoke execute on function public.hall_blocked(uuid, uuid) from public, anon, au
 -- ── 4. My character ─────────────────────────────────────────────────────
 -- hall_me() → { look: { colors, head, face, neck }, saved_at, items: [{ key, qty }], flowers }
 --   saved_at  when the look was last saved; null = this account has none yet
---   items     only what is there to wear or eat (qty > 0), oldest first
+--   items     only what is there to wear, eat or feed the cat (qty > 0), oldest first
 --   flowers   how many flowers all my artworks have ever been given
 create or replace function public.hall_me()
 returns jsonb
@@ -339,15 +346,16 @@ grant execute on function public.hall_save_character(text[], text, text, text) t
 -- ── 5. One item for every finished game ─────────────────────────────────
 -- hall_claim_item('find',  p_session => <game_sessions.id>)
 -- hall_claim_item('color', p_artwork => <artwork id>, p_level => 1 | 2 | 3)
---   → { ok, key, qty, kind: 'wear' | 'snack', already, reason }
+--   → { ok, key, qty, kind: 'wear' | 'snack' | 'cat', already, reason }
 --   qty      how many of it the visitor has now
 --   already  this finish had been paid out before: the same item again,
 --            nothing added (the result screen was reloaded, a reply got lost)
 --   reason   when not ok: 'off' (hallItemsEnabled) | 'none' (no such finished
 --            game of mine) | 'error' (unknown game)
--- hallSnackChance in a hundred are snacks; the rest are wearables the visitor
--- does not have yet, each equally likely, and snacks again once the wardrobe
--- is complete.
+-- In a hundred, hallCatSnackChance are treats for the cat (none while
+-- hallCatEnabled is off) and hallSnackChance are snacks. The rest are wearables
+-- the visitor does not have yet, each equally likely; once the wardrobe is
+-- complete that rest goes to snacks and treats too, in the same proportion.
 create or replace function public.hall_claim_item(
   p_game text, p_session uuid default null, p_artwork bigint default null, p_level integer default null
 )
@@ -363,6 +371,9 @@ declare
   v_slot    text;
   v_qty     integer;
   v_already boolean;
+  v_cat     numeric;
+  v_snack   numeric;
+  v_roll    numeric;
 begin
   if v_uid is null then
     raise exception 'sign-in required';
@@ -399,18 +410,29 @@ begin
 
   v_already := v_key is not null;
   if not v_already then
-    if random() * 100 >= public.hall_number('hallSnackChance', 35, 0, 100) then
+    -- One roll: the first stretch of it is the cat's, the next one is for
+    -- snacks, and what is left for something to wear (v_slot null).
+    v_cat   := case when public.hall_on('hallCatEnabled') then public.hall_number('hallCatSnackChance', 15, 0, 100) else 0 end;
+    v_snack := public.hall_number('hallSnackChance', 35, 0, 100);
+    v_roll  := random() * 100;
+    v_slot  := case when v_roll < v_cat then 'cat' when v_roll < v_cat + v_snack then 'snack' end;
+    if v_slot is null then
       select c.key into v_key
       from public.hall_item_catalog c
-      where c.slot <> 'snack' and c.key <> 'sprout'
+      where c.slot in ('head', 'face', 'neck') and c.key <> 'sprout'
         and not exists (select 1 from public.hall_items_owned o where o.user_id = v_uid and o.item_key = c.key)
       order by random()
       limit 1;
     end if;
     if v_key is null then
+      -- Nothing left to wear: one of the two kinds of food after all. (With
+      -- both chances at 0 that is a snack: a finished game never goes empty.)
+      if v_slot is null then
+        v_slot := case when random() * (v_cat + v_snack) < v_cat then 'cat' else 'snack' end;
+      end if;
       select c.key into v_key
       from public.hall_item_catalog c
-      where c.slot = 'snack'
+      where c.slot = v_slot
       order by random()
       limit 1;
     end if;
@@ -436,7 +458,7 @@ begin
     'ok',      true,
     'key',     v_key,
     'qty',     v_qty,
-    'kind',    case when v_slot = 'snack' then 'snack' else 'wear' end,
+    'kind',    case when v_slot in ('snack', 'cat') then v_slot else 'wear' end,
     'already', v_already,
     'reason',  null::text
   );
@@ -445,7 +467,10 @@ $fn$;
 revoke execute on function public.hall_claim_item(text, uuid, bigint, integer) from public, anon;
 grant execute on function public.hall_claim_item(text, uuid, bigint, integer) to authenticated;
 
--- ── 6. Snacks ───────────────────────────────────────────────────────────
+-- ── 6. Snacks, and treats for the cat ───────────────────────────────────
+-- Snacks are for the visitors and treats for the cat: no function below
+-- takes the other kind ('none').
+--
 -- hall_eat_snack(key) → { ok, left, reason }   reason: 'none' | 'off'
 -- One fewer, and "open" from now on: for a minute it can be shared.
 create or replace function public.hall_eat_snack(p_key text)
@@ -572,6 +597,41 @@ end;
 $fn$;
 revoke execute on function public.hall_give_snack(uuid, text, boolean) from public, anon;
 grant execute on function public.hall_give_snack(uuid, text, boolean) to authenticated;
+
+-- hall_feed_cat(key) → { ok, left, reason }   reason: 'none' | 'off'
+-- One treat fewer. That is all there is to know here: what the cat does about
+-- it is shown by the browsers in the room.
+create or replace function public.hall_feed_cat(p_key text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+declare
+  v_uid  uuid := auth.uid();
+  v_left integer;
+begin
+  if v_uid is null then
+    raise exception 'sign-in required';
+  end if;
+  if not public.hall_on('hallEnabled') or not public.hall_on('hallCatEnabled') then
+    return jsonb_build_object('ok', false, 'left', 0, 'reason', 'off');
+  end if;
+  perform pg_advisory_xact_lock(hashtext('hall'), hashtext(v_uid::text));
+
+  update public.hall_items_owned o
+     set qty = o.qty - 1
+   where o.user_id = v_uid and o.item_key = p_key and o.qty > 0
+     and exists (select 1 from public.hall_item_catalog c where c.key = o.item_key and c.slot = 'cat')
+  returning o.qty into v_left;
+  if v_left is null then
+    return jsonb_build_object('ok', false, 'left', 0, 'reason', 'none');
+  end if;
+  return jsonb_build_object('ok', true, 'left', v_left, 'reason', null::text);
+end;
+$fn$;
+revoke execute on function public.hall_feed_cat(text) from public, anon;
+grant execute on function public.hall_feed_cat(text) to authenticated;
 
 -- ── 7. Flowers ──────────────────────────────────────────────────────────
 -- hall_place_flower(artwork) → { ok, live, until, reason }
@@ -753,7 +813,7 @@ create policy "Members are heard in a hall room"
 
 -- ── 10. Did it all arrive? ──────────────────────────────────────────────
 -- The editor shows the answer of the last statement. Expected:
---   items 94 (or what js/hall-catalog.js has by now) · policies 2 · flower_notifications true
+--   items 100 (or what js/hall-catalog.js has by now) · policies 2 · flower_notifications true
 select
   (select count(*) from public.hall_item_catalog) as items,
   (select count(*) from pg_policies

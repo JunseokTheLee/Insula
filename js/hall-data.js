@@ -26,6 +26,7 @@
 //                                   Call as often as you like; writes are gathered.
 //   Hall.data.eatSnack(key)         { ok, left, reason }
 //   Hall.data.giveSnack(toId, key, half)   { ok, left, reason }   half: a share of the one being eaten
+//   Hall.data.feedCat(key)          { ok, left, reason }   one of my treats for the cat (slot 'cat')
 //   Hall.data.loadFlowers(workIds)  Map<workId, { live, mine, until }>   only works that have one
 //   Hall.data.placeFlower(workId)   { ok, live, until, reason }
 //   Hall.data.flowerTotals()        Map<workId, n>: every flower ever given to each of MY works, those
@@ -48,7 +49,7 @@
   const EMPTY_LOOK = { colors: [], head: 'sprout', face: null, neck: null };
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, saveLook, eatSnack, giveSnack, loadFlowers, placeFlower, flowerTotals, cleanLook };
+  H.data = { loadRooms, loadArtist, loadStory, loadMine, saveLook, eatSnack, giveSnack, feedCat, loadFlowers, placeFlower, flowerTotals, cleanLook };
 
   // ---------- rooms ----------
   async function loadRooms(settings) {
@@ -218,6 +219,7 @@
 
   function eatSnack(key) { return act('hall_eat_snack', { p_key: key }, { left: 0 }); }
   function giveSnack(toId, key, half) { return act('hall_give_snack', { p_to: toId, p_key: key, p_half: !!half }, { left: 0 }); }
+  function feedCat(key) { return act('hall_feed_cat', { p_key: key }, { left: 0 }); }
 
   // ---------- flowers ----------
   const date = v => (v ? new Date(v) : null);
