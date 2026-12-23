@@ -227,7 +227,7 @@ const T = {
   hallClosetCount: '아이템 {total}개 가운데 {n}개를 모았어요', hallClosetPick: '{kind} 고르기', hallClosetTakeOff: '{item} 벗기', hallClosetPutOn: '{item} — 했어요', hallClosetTookOff: '{item} — 벗었어요',
   hallClosetNone: '아직 가진 것이 없어요', hallClosetAll: '모두 모았어요!', hallClosetMissing: '아직 없는 아이템 {n}개', hallClosetEarn: '게임을 하면 받을 수 있어요', hallClosetLocked: '{item} — 아직 없는 아이템이에요',
   hallClosetSignIn: '로그인하면 게임에서 받은 아이템으로 꾸밀 수 있어요', hallClosetNotReady: '내 아이템을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요',
-  hallClosetColorsNone: '아직 스며든 색이 없어요', hallClosetColorsCount: '몸에 스며든 색 {n}가지', hallClosetColorsHelp: '그림 앞에 잠시 서 있으면 그 그림의 색이 몸에 스며들어요.',
+  hallClosetColorsNone: '아직 스며든 색이 없어요', hallClosetColorsCount: '몸에 스며든 색 {n}가지', hallClosetColorsHelp: '그림 앞에 잠시 서 있으면 그 그림의 색이 몸에 스며들어요. 먼저 본 색이 위, 새로 본 색이 아래에 쌓여요.',
   hallClosetClear: '색 비우기', hallClosetClearAsk: '몸에 스며든 색을 모두 비울까요?', hallClosetClearYes: '비우기', hallClosetClearNo: '그대로 둘래요', hallClosetCleared: '몸에 스며든 색을 비웠어요',
   hallClosetPhoto: '프로필 사진', hallClosetPhotoUse: '이 캐릭터를 프로필 사진으로 쓰기', hallClosetPhotoTitle: '새 프로필 사진', hallClosetPhotoAlt: '프로필 사진으로 쓸 내 캐릭터',
   hallClosetPhotoMaking: '찰칵! 사진을 찍고 있어요', hallClosetPhotoAsk: '이 모습을 프로필 사진으로 쓸까요?', hallClosetPhotoYes: '이 사진으로 쓰기', hallClosetPhotoRound: '프로필에서는 이렇게 보여요', hallClosetPhotoNo: '더 꾸미기',

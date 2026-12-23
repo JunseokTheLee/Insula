@@ -65,7 +65,9 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 }
 .h-btn{min-height:48px;padding:1px 22px 0;}
 .h-btn .hi{font-size:24px;margin-left:-5px;}
-.h-btn.main{--face:var(--h-butter);--lip:var(--h-butter-lip);}
+/* base.css is loaded last and has a .main of its own (the site's layout),
+   which takes a button's height away. */
+.h-btn.main{--face:var(--h-butter);--lip:var(--h-butter-lip);min-height:48px;animation:none;}
 .h-btn.soft{--face:var(--h-oat);box-shadow:none;}
 .h-btn.small{min-height:38px;padding:1px 16px 0;font-size:15px;}
 .h-btn.small .hi{font-size:19px;}

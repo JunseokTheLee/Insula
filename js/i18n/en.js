@@ -227,7 +227,7 @@ const T = {
   hallClosetCount: '{n} of {total} items collected', hallClosetPick: 'Choose: {kind}', hallClosetTakeOff: 'Take off: {item}', hallClosetPutOn: '{item} — on', hallClosetTookOff: '{item} — off',
   hallClosetNone: 'Nothing here yet', hallClosetAll: 'You have them all!', hallClosetMissing: 'Not yours yet: {n}', hallClosetEarn: 'Play a game to get items', hallClosetLocked: "{item} — you don't have it yet",
   hallClosetSignIn: 'Sign in to dress up with the items you get from games', hallClosetNotReady: "Your items couldn't be loaded. Please open this again in a moment",
-  hallClosetColorsNone: 'No colors have soaked in yet', hallClosetColorsCount: 'Colors you have soaked up: {n}', hallClosetColorsHelp: 'Stand in front of a picture for a moment and you soak up its colors.',
+  hallClosetColorsNone: 'No colors have soaked in yet', hallClosetColorsCount: 'Colors you have soaked up: {n}', hallClosetColorsHelp: 'Stand in front of a picture for a moment and you soak up its colors. The first ones stay on top, and new ones settle at the bottom.',
   hallClosetClear: 'Wash the colors off', hallClosetClearAsk: 'Wash all the colors off?', hallClosetClearYes: 'Wash them off', hallClosetClearNo: 'Keep them', hallClosetCleared: 'The colors are washed off',
   hallClosetPhoto: 'Profile photo', hallClosetPhotoUse: 'Use this character as my profile photo', hallClosetPhotoTitle: 'New profile photo', hallClosetPhotoAlt: 'My character, as a profile photo',
   hallClosetPhotoMaking: 'Click! Taking the photo', hallClosetPhotoAsk: 'Use this as your profile photo?', hallClosetPhotoYes: 'Use this photo', hallClosetPhotoRound: 'This is how your profile shows it', hallClosetPhotoNo: 'Dress up more',
