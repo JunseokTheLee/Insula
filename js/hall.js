@@ -110,6 +110,7 @@
     if (params.has('closet')) openCloset();
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
     document.addEventListener('weavo:authchange', whoAmI);
+    whoAmI();                    // the news may have come while the room was being built
   }
   // Signed in or out while inside (the sign-in check came late, or another
   // tab did it): my look, my things and my place among the others follow.
