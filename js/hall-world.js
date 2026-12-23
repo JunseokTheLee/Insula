@@ -122,29 +122,28 @@
     if (n > 20) {
       for (let rows = 1; rows <= 6; rows++) for (let cols = 1; cols <= 3; cols++) for (let q = 2; q <= 4; q++) {
         const face = q * CELL.art + 0.5, hold = rows * cols * 2 * q - (artist ? 1 : 0);
-        if (hold <= n - 6) isles.push({ rows, cols, q, hold, face, w: cols * face + (cols - 1) * 2.7 + 7, d: 10 + rows * WALL.t + (rows - 1) * 5.4 });
+        if (hold <= n - 6 && hold >= n * 0.25) isles.push({ rows, cols, q, hold, face, w: cols * face + (cols - 1) * 2.7 + 7, d: 10 + rows * WALL.t + (rows - 1) * 5.4 });
       }
     }
-    const round = v => Math.ceil(v * 2 - 0.01) / 2;
+    const round = v => Math.ceil(v * 2 - 0.01) / 2, A = CELL.art, edge = 2 * WALL.edge;
+    const bare = (len, L, things) => (things ? 1.2 * (L - edge - len) * (L - edge - len) / (things + 1) : 60);
     let best = null;
     for (const isle of isles) {
-      const out = n - isle.hold, intro = artist && !isle.rows;
+      const out = n - isle.hold, intro = artist && !isle.rows ? 1 : 0;
       for (const win of WINDOWS[artist ? 'artist' : 'main']) for (const ds of artist ? [[0, 0, k, 0]] : doorSplits(k)) {
-        for (let f = intro && out ? 1 : 0; f <= Math.min(9, out); f++) for (let r = 0; r <= Math.min(9, out - f); r++) for (let l = Math.max(0, r - 1); l <= Math.min(r + 1, out - f - r); l++) {
-          const P = [f, r, out - f - r - l, l]; if (P[2] > 9) continue;
-          const len = P.map((p, i) => p * CELL.art + win[i] * CELL.window + ds[i] * CELL.door);
-          if (intro) len[0] += CELL.intro;
-          if (artist && k) len[2] = CELL.door + 2 * Math.max(...besideDoor(P[2], win[2]).map(lengthOf));
-          const W = Math.max(9, isle.w, round(Math.max(len[0], len[2]) + 2 * WALL.edge)), D = Math.max(8, isle.d, round(Math.max(len[1], len[3]) + 2 * WALL.edge));
-          const area = W * D, windows = win[0] + win[1] + win[2] + win[3];
-          let cost = area + 3 * Math.abs(W - 1.12 * D) + (isle.rows ? 40 : 0) + Math.max(0, Math.max(W, D) - 20) * 25;
-          for (let i = 0; i < 4; i++) {
-            const things = P[i] + win[i] + ds[i] + (i === 0 && intro ? 1 : 0), bare = (i % 2 ? D : W) - 2 * WALL.edge - len[i];
-            cost += things ? 1.2 * bare * bare / (things + 1) : 60;
+        // What hangs on each wall besides pictures, and about how many of those bring the walls to a pleasant shape.
+        const e = [0, 1, 2, 3].map(i => win[i] * CELL.window + ds[i] * CELL.door + (i ? 0 : intro * CELL.intro)), windows = win[0] + win[1] + win[2] + win[3];
+        const half = (out * A + e[0] + e[1] + e[2] + e[3]) / 2, f0 = (half * 0.53 - e[0]) / A, r0 = (half * 0.47 - e[1]) / A;
+        const fixed = (isle.rows ? 40 : 0) + (win[0] ? 0 : 8) + Math.abs(ds[1] - ds[3]) * 4 + ds[2] * 3 + ds[0] * 6 + (artist ? 0 : win[2] * 24);
+        for (let f = Math.max(intro && out ? 1 : 0, Math.floor(f0 - 1)); f <= Math.min(9, out, Math.max(1, Math.ceil(f0 + 1.5))); f++) {
+          for (let r = Math.max(0, Math.floor(r0 - 1)); r <= Math.min(9, out - f, Math.max(1, Math.ceil(r0 + 1.5))); r++) for (let l = Math.max(0, r - 1); l <= Math.min(r + 1, out - f - r); l++) {
+            const m = out - f - r - l; if (m > 9) continue;
+            const F = f * A + e[0], R = r * A + e[1], L = l * A + e[3], N = artist && k ? CELL.door + 2 * Math.max(...besideDoor(m, win[2]).map(lengthOf)) : m * A + e[2];
+            const W = Math.max(9, isle.w, round(Math.max(F, N) + edge)), D = Math.max(8, isle.d, round(Math.max(R, L) + edge)), area = W * D;
+            const cost = fixed + area + 3 * Math.abs(W - 1.12 * D) + Math.max(0, Math.max(W, D) - 20) * 25 + Math.abs(r - l) * 5 + m * 3 + Math.abs(windows - (area > 115 ? 3 : 2)) * 14
+              + bare(F, W, f + win[0] + ds[0] + intro) + bare(R, D, r + win[1] + ds[1]) + bare(N, W, m + win[2] + ds[2]) + bare(L, D, l + win[3] + ds[3]);
+            if (!best || cost < best.cost) best = { cost, W, D, P: [f, r, m, l], win, ds, isle, intro };
           }
-          cost += Math.abs(r - l) * 5 + P[2] * 3 + Math.abs(windows - (area > 115 ? 3 : 2)) * 14 + (win[0] ? 0 : 8);
-          cost += Math.abs(ds[1] - ds[3]) * 4 + ds[2] * 3 + ds[0] * 6 + (artist ? 0 : win[2] * 24);
-          if (!best || cost < best.cost) best = { cost, W, D, P, win, ds, isle, intro };
         }
       }
     }
@@ -204,25 +203,6 @@
       benches.push({ kind: 'bench', id, x, z, yaw, w, d: 0.5, seats: Array.from({ length: n }, (_, k) => { const u = (k - (n - 1) / 2) * SEAT_GAP; return { id: id + k, x: x - f.z * u, z: z + f.x * u, yaw, y: H.SEAT_Y }; }) });
       blocks.push({ x, z, w: side ? 0.5 : w, d: side ? w : 0.5 });
     };
-    const inner = Math.min(W, D) / 2;
-    if (p.islands.length) {
-      // Between the free walls, where no picture is: opposite the gap between two of them.
-      for (const k of p.islands) for (const s of [1, -1]) {
-        if (s < 0 && k.row < p.islands[p.islands.length - 1].row) continue;
-        bench(`i${p.islands.indexOf(k)}${s > 0 ? 'n' : 'f'}`, k.x + (k.faces[0].items.length % 2 ? CELL.art / 2 : 0), k.z + s * (WALL.t / 2 + 2.72), s > 0 ? 0 : Math.PI, 2);
-      }
-    } else if (inner >= 5.4) {
-      // A round bench with a bed of flowers in it: whichever way one sits, there are pictures ahead.
-      const R = inner >= 6.4 ? 1.22 : 1.02, n = inner >= 6.4 ? 8 : 6;
-      benches.push({ kind: 'ring', id: 'c', x: 0, z: 0, r: R, seats: Array.from({ length: n }, (_, k) => { const yaw = turnTo(k * TAU / n, 0), f = forward(yaw); return { id: 'c' + k, x: f.x * R, z: f.z * R, yaw, y: H.SEAT_Y }; }) });
-      blocks.push({ x: 0, z: 0, r: R + 0.27 }); rugs.push({ x: 0, z: 0, r: R + 0.95 });
-      if (W >= 14) for (const s of [-1, 1]) bench(s < 0 ? 'l' : 'r', s * (W / 2 - 3.8), 0, -s * Math.PI / 2, 3);
-    } else { bench('c', 0, 0, 0, W >= 9.5 ? 3 : 2); rugs.push({ x: 0, z: 0, r: 1.75 }); }
-    // One bench under each window, its back to the sea, looking across the room. Not on the entrance side, where it
-    // would stand between the camera and whoever has just come in.
-    p.windows.forEach((it, i) => { if (it.wall === p.walls[2]) return; const at = on(it.wall, it.u, 0.72); bench('w' + i, at.x, at.z, turnTo(it.wall.yaw + Math.PI, 0), 2); });
-    for (const k of p.islands) blocks.push({ x: k.x, z: k.z, w: k.w, d: k.d, wall: true });
-
     // The four corners: one for the cat, a plant in each of the others.
     const corners = p.walls.map((w, i) => {
       const prev = p.walls[(i + 3) % 4], first = w.items.length ? w.items[0] : null, last = prev.items.length ? prev.items[prev.items.length - 1] : null;
@@ -233,11 +213,32 @@
     const nook = corners.slice().sort((a, b) => forCat(a) - forCat(b) || a.i - b.i)[0], bed = nook.at(0.68);
     p.catHome = { x: bed.x, z: bed.z, yaw: H.util.heading(bed.x, bed.z, bed.x * 0.4, bed.z * 0.4 + (bed.z < 0 ? 1 : 0)) };
     blocks.push({ x: bed.x, z: bed.z, r: 0.34 });
+
+    const inner = Math.min(W, D) / 2;
+    if (p.islands.length) {
+      // At the outer ends of the free walls, out of everybody's way, facing the pictures at the side.
+      for (const s of [-1, 1]) for (const k of p.islands) if (!p.islands.some(o => o.row === k.row && (o.x - k.x) * s > 0.1)) bench((s < 0 ? 'l' : 'r') + k.row, k.x + s * (k.w / 2 + 0.33), k.z, -s * Math.PI / 2, 2);
+    } else if (inner >= 5.4) {
+      // A round bench with a bed of flowers in it: whichever way one sits, there are pictures ahead.
+      const R = inner >= 6.4 ? 1.22 : 1.02, n = inner >= 6.4 ? 8 : 6;
+      benches.push({ kind: 'ring', id: 'c', x: 0, z: 0, r: R, seats: Array.from({ length: n }, (_, k) => { const yaw = turnTo(k * TAU / n, 0), f = forward(yaw); return { id: 'c' + k, x: f.x * R, z: f.z * R, yaw, y: H.SEAT_Y }; }) });
+      blocks.push({ x: 0, z: 0, r: R + 0.27 }); rugs.push({ x: 0, z: 0, r: R + 0.95 });
+      if (W >= 14) for (const s of [-1, 1]) bench(s < 0 ? 'l' : 'r', s * (W / 2 - 3.8), 0, -s * Math.PI / 2, 3);
+    } else { bench('c', 0, 0, 0, W >= 9.5 ? 3 : 2); rugs.push({ x: 0, z: 0, r: 1.75 }); }
+    // One bench under each window, its back to the sea, looking across the room. Not on the entrance side, where it
+    // would stand between the camera and whoever has just come in.
+    p.windows.forEach((it, i) => { const at = on(it.wall, it.u, 0.72); if (it.wall === p.walls[2] || Math.hypot(at.x - bed.x, at.z - bed.z) < 1.35) return; bench('w' + i, at.x, at.z, turnTo(it.wall.yaw + Math.PI, 0), 2); });
+    for (const k of p.islands) blocks.push({ x: k.x, z: k.z, w: k.w, d: k.d, wall: true });
+
+    // Plants in the other corners, only where there is room for them; two doors side by side share the pot between them.
     const kinds = ['orange', 'sprout', 'daisy', 'bush'], from = Math.floor(r() * 4);
-    corners.filter(c => c !== nook).forEach((c, i) => { const at = c.at(0.5); pots.push({ kind: kinds[(from + i) % 4], x: at.x, z: at.z, r: 0.27, seed: Math.floor(r() * 1e9) }); });
-    // Two small pots by every door, in the gap before the next picture.
-    for (const it of p.doors) for (const s of [-1, 1]) { const at = on(it.wall, it.u + s * 1.12, 0.26); pots.push({ kind: 'small', x: at.x, z: at.z, r: 0.14, seed: Math.floor(r() * 1e9), tint: it.tint }); }
-    for (const k of pots) blocks.push({ x: k.x, z: k.z, r: k.r });
+    const pot = (kind, at, q, tint) => {
+      const seed = Math.floor(r() * 1e9), gap = b => (b.r ? Math.hypot(at.x - b.x, at.z - b.z) - b.r : Math.hypot(Math.max(0, Math.abs(at.x - b.x) - b.w / 2), Math.max(0, Math.abs(at.z - b.z) - b.d / 2))) - q;
+      if (blocks.every(b => gap(b) > 0.04)) { pots.push({ kind, x: at.x, z: at.z, r: q, seed, tint }); blocks.push({ x: at.x, z: at.z, r: q }); }
+    };
+    corners.filter(c => c !== nook).forEach((c, i) => pot(kinds[(from + i) % 4], c.at(0.45), 0.25));
+    // Two small ones by every door, in the gap before the next picture.
+    for (const it of p.doors) for (const s of [-1, 1]) pot('small', on(it.wall, it.u + s * 1.12, 0.26), 0.14, it.tint);
     return Object.assign(p, { benches, blocks, pots, rugs, seats: benches.flatMap(b => b.seats) });
   }
 
@@ -813,7 +814,9 @@
       for (const a of world.arts) {
         const dx = x - a.x, dz = z - a.z, f = forward(a.yaw), out = -(dx * f.x + dz * f.z), side = Math.abs(dz * f.x - dx * f.z);
         if (out < 0.2 || out > 3 || side > 1.55) continue;
-        const s = side + Math.abs(out - STAND.out) * 0.4; if (s < score) { score = s; best = a; }
+        // In a corner two pictures are as near: the one whose place this is, or the one a body looks at.
+        const s = Math.hypot(x - a.stand.x, z - a.stand.z) - (rig.me && Math.hypot(x - rig.me.x, z - rig.me.z) < 0.05 ? Math.cos(rig.me.yaw - a.yaw) * 0.6 : 0);
+        if (s < score) { score = s; best = a; }
       }
       return best;
     }
@@ -826,10 +829,11 @@
       return { x: art.x - f.x * out - f.z * u, z: art.z - f.z * out + f.x * u, yaw: turnTo(art.yaw + Math.PI + (r() - 0.5) * 1.3, 0), s: 1.1 - row * 0.09 + (r() - 0.5) * 0.12 };
     }
     // Pushes a round body out of whatever it stands in; along a wall or round a corner it slides.
+    const within = (b, x, z, r) => (b.r ? Math.hypot(x - b.x, z - b.z) < b.r + r - 0.004 : Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2)) < r - 0.004);
     function settle(x, z, r = H.BODY_R) {
       if (!p) return { x, z };
-      const mx = p.W / 2 - r - KEEP, mz = p.D / 2 - r - KEEP;
-      for (let turn = 0; turn < 4; turn++) {
+      const mx = Math.max(0, p.W / 2 - r - KEEP), mz = Math.max(0, p.D / 2 - r - KEEP);
+      for (let turn = 0; turn < 6; turn++) {
         let pushed = false; x = clamp(x, -mx, mx); z = clamp(z, -mz, mz);
         for (const b of p.blocks) {
           if (b.r) {
@@ -842,9 +846,16 @@
           else if (hw + r - Math.abs(dx) < hd + r - Math.abs(dz)) x = b.x + (dx < 0 ? -1 : 1) * (hw + r); else z = b.z + (dz < 0 ? -1 : 1) * (hd + r);
           pushed = true;
         }
-        if (!pushed) break;
+        if (!pushed) return { x, z };
       }
-      return { x: clamp(x, -mx, mx), z: clamp(z, -mz, mz) };
+      x = clamp(x, -mx, mx); z = clamp(z, -mz, mz);
+      if (!p.blocks.some(b => within(b, x, z, r))) return { x, z };
+      // A pocket too narrow for a body, such as the corner behind the cat's bed: the nearest place where there is room.
+      for (let q = 0.06; q < 3; q += 0.06) for (let i = 0; i < 24; i++) {
+        const a = i * TAU / 24, nx = clamp(x + Math.cos(a) * q, -mx, mx), nz = clamp(z + Math.sin(a) * q, -mz, mz);
+        if (!p.blocks.some(b => within(b, nx, nz, r))) return { x: nx, z: nz };
+      }
+      return { x, z };
     }
 
     // ---- finding a way ----
@@ -910,7 +921,7 @@
     // ==================== the camera ====================
     // It turns round a point just above my doll. `want` is the distance asked for, `goal` and `tilt` the angles it is
     // gliding to (`told`: because the page asked for it), `face` the way the seat faces that I am on or have just left.
-    const rig = { x: 0, z: 0, yaw: 0, pitch: 0.12, dist: 4.5, want: 4.5, max: 14, goal: null, tilt: 0, glide: 0, told: false, rising: false, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, face: 0, dwell: 0, before: null, close: null, k: 0, cy: 0, cp: 0, fresh: false, greet: false };
+    const rig = { x: 0, z: 0, yaw: 0, pitch: 0.12, dist: 4.5, want: 4.5, max: 14, goal: null, tilt: 0, glide: 0, told: false, rising: false, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, face: 0, dwell: 0, before: null, close: null, k: 0, cy: 0, cp: 0, fresh: false, greet: false, me: null };
     const SIT = { turn: 2.5, near: 0.78, pitch: 0.075 };           // turned this far from the way the seat faces
     const PITCH = [-0.17, 1.22], NEAR = 2, OVER = 0.7;             // OVER: how steeply the whole room is looked down on
     const base = () => (camera.aspect < 1 ? { dist: Math.min(6, 2.35 / camera.aspect), y: 1.6, sit: 0.62, pitch: 0.085, fov: 60 } : { dist: 4.5, y: 1.48, sit: 0.9, pitch: 0.122, fov: 52 });
@@ -944,6 +955,7 @@
     function closeUp(target) { if (target && !rig.close) { rig.cy = rig.cp = 0; } rig.close = target || null; rig.vy = rig.vp = 0; }
 
     function follow(me, dt) {
+      rig.me = me;
       // Every step would shake the picture: the camera trails the doll a little.
       const jump = rig.fresh || Math.hypot(me.x - rig.x, me.z - rig.z) > 5;
       rig.x = jump ? me.x : ease(rig.x, me.x, 0.3, dt); rig.z = jump ? me.z : ease(rig.z, me.z, 0.3, dt);
