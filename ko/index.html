@@ -44,8 +44,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<link rel="stylesheet" href="/css/base.css?v=20261224-002447">
-<link rel="stylesheet" href="/css/home.css?v=20261224-002447">
+<link rel="stylesheet" href="/css/base.css?v=20261224-004810">
+<link rel="stylesheet" href="/css/home.css?v=20261224-004810">
 </head>
 <body>
 
@@ -81,6 +81,17 @@
             <h1>서로 다른 우리가,<br>하나의 그림을 만듭니다.</h1>
             <p class="hero-lead">서로 다른 삶과 이야기를 담은 작품들이 하나둘 모여 하나의 조각이 됩니다. 나이와 국적, 장애의 경계를 넘어, 각자의 작품으로 하나의 그림을 함께 완성합니다.</p>
           </div>
+
+          <!-- The way into the exhibition hall: the main thing to do here
+               (2026-12-24). The picture is a view of the real hall. -->
+          <a class="hall-entry" href="/ko/hall" data-hall-link>
+            <span class="hall-entry-text">
+              <b>내 캐릭터로 걸어 다니는 전시장</b>
+              <span>그림의 색이 옷에 스며들어요. 지금 와 있는 사람들과 함께 작품을 둘러보세요.</span>
+              <span class="hall-entry-go">전시장 입장 <span aria-hidden="true">&rarr;</span></span>
+            </span>
+            <img class="hall-entry-pic" src="/hall/entry.webp?v=1" width="960" height="540" alt="" decoding="async">
+          </a>
 
           <!-- Phone: one white card (partner line, mosaic, progress). Desktop:
                display:contents, so grid areas place the mosaic on the right. -->
@@ -145,7 +156,7 @@
                 <span class="game-banner-text"><b>조각 찾기 게임</b><span>이 모자이크에서 작품의 조각을 찾아보세요</span></span>
                 <span class="game-banner-go" aria-hidden="true">&rarr;</span>
               </a>
-              <a class="game-banner game-banner-color" href="/ko/coloring" data-coloring-link>
+              <a class="game-banner" href="/ko/coloring" data-coloring-link>
                 <span class="game-banner-text"><b>숫자 색칠 게임</b><span>작가의 작품을 번호대로 색칠해 보세요</span></span>
                 <span class="game-banner-go" aria-hidden="true">&rarr;</span>
               </a>
@@ -366,16 +377,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-002447"></script>
-<script src="/js/i18n/ko.js?v=20261224-002447"></script>
-<script src="/js/common.js?v=20261224-002447"></script>
-<script src="/js/color-engine.js?v=20261224-002447"></script>
-<script src="/js/matching.js?v=20261224-002447"></script>
-<script src="/js/auth.js?v=20261224-002447"></script>
-<script src="/js/notifications.js?v=20261224-002447"></script>
-<script src="/js/push.js?v=20261224-002447"></script>
-<script src="/js/project-preview.js?v=20261224-002447"></script>
-<script src="/js/lightbox.js?v=20261224-002447"></script>
-<script src="/js/landing.js?v=20261224-002447"></script>
+<script src="/js/supabase-client.js?v=20261224-004810"></script>
+<script src="/js/i18n/ko.js?v=20261224-004810"></script>
+<script src="/js/common.js?v=20261224-004810"></script>
+<script src="/js/color-engine.js?v=20261224-004810"></script>
+<script src="/js/matching.js?v=20261224-004810"></script>
+<script src="/js/auth.js?v=20261224-004810"></script>
+<script src="/js/notifications.js?v=20261224-004810"></script>
+<script src="/js/push.js?v=20261224-004810"></script>
+<script src="/js/project-preview.js?v=20261224-004810"></script>
+<script src="/js/lightbox.js?v=20261224-004810"></script>
+<script src="/js/landing.js?v=20261224-004810"></script>
 </body>
 </html>

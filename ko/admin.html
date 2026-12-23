@@ -21,8 +21,8 @@
 <meta name="robots" content="noindex,nofollow">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/base.css?v=20261224-002447">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-002447">
+<link rel="stylesheet" href="/css/base.css?v=20261224-004810">
+<link rel="stylesheet" href="/css/admin.css?v=20261224-004810">
 </head>
 
 <body>
@@ -485,6 +485,58 @@
             </div>
 
             <div class="admin-option-card">
+              <h3>전시장</h3>
+              <p class="admin-help">홈의 "전시장 입장" 으로 들어가는 3D 전시장(<code>/ko/hall</code>)입니다. 캐릭터·아이템·꽃·실시간 위치 공유는 Supabase SQL 에디터에서 <code>supabase_hall.sql</code> 을 실행한 뒤부터 동작합니다.</p>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallEnabled" disabled> <strong>전시장 사용</strong> — 끄면 <code>/ko/hall</code> 에 안내문만 보이고 홈·게임·소개 페이지의 입구가 숨겨지며, 서버도 꽃 놓기·간식·아이템 지급을 거부합니다.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallFlowerHours">꽃이 <strong>피어 있는 시간</strong>: 작품 앞에 놓은 꽃이 이 시간(1~168시간)이 지나면 사라집니다. 작가 본인에게 보이는 누적 개수는 꽃이 사라진 뒤에도 계속 셉니다. <em>(기본: 24시간)</em></label>
+                <div class="admin-range"><input id="adminHallFlowerHours" type="range" min="1" max="168" step="1" data-setting="hallFlowerHours" disabled><output for="adminHallFlowerHours" data-setting-output="hallFlowerHours">24</output></div>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallItemsEnabled" disabled> <strong>게임을 끝낼 때마다 아이템 지급</strong> — 조각 찾기나 숫자 색칠을 하나 끝내면 캐릭터 아이템이나 간식을 무작위로 하나 줍니다. 같은 판으로 두 번 받을 수 없습니다.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallSnackChance">간식이 나올 <strong>확률(%)</strong>: 나머지는 아직 갖지 않은 모자·안경·리본 등에서 나옵니다. 착용 아이템을 모두 모은 사람에게는 늘 간식이 나옵니다. <em>(기본: 35%)</em></label>
+                <div class="admin-range"><input id="adminHallSnackChance" type="range" min="0" max="100" step="5" data-setting="hallSnackChance" disabled><output for="adminHallSnackChance" data-setting-output="hallSnackChance">35</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallRoomMin">작가의 방이 생기는 <strong>작품 수</strong>: 공개 작품을 이만큼 올린 작가에게는 개인 룸이 자동으로 생기고, 그보다 적으면 메인 룸에 걸립니다. <em>(기본: 3점)</em></label>
+                <div class="admin-range"><input id="adminHallRoomMin" type="range" min="1" max="10" step="1" data-setting="hallArtistRoomMin" disabled><output for="adminHallRoomMin" data-setting-output="hallArtistRoomMin">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallMainMax">메인 룸 하나에 거는 <strong>최대 작품 수</strong>: 넘으면 메인 룸 2, 3 … 이 이어서 생깁니다. 많을수록 휴대폰에서 무거워집니다. <em>(기본: 20점)</em></label>
+                <div class="admin-range"><input id="adminHallMainMax" type="range" min="8" max="40" step="1" data-setting="hallMainRoomMax" disabled><output for="adminHallMainMax" data-setting-output="hallMainRoomMax">20</output></div>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallShareEnabled" disabled> <strong>실시간 위치 공유</strong> — 로그인한 사람들이 서로의 캐릭터를 봅니다. 끄면 모두 혼자 둘러봅니다.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallPeopleMax">한 방에서 <strong>서로 보이는 사람 수</strong>: 넘으면 같은 방이 하나 더 열립니다. 실시간 메시지 수는 이 숫자의 제곱에 가깝게 늘어납니다(Supabase 한도: 월 500만 건). <em>(기본: 12명)</em></label>
+                <div class="admin-range"><input id="adminHallPeopleMax" type="range" min="2" max="20" step="1" data-setting="hallPeopleMax" disabled><output for="adminHallPeopleMax" data-setting-output="hallPeopleMax">12</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallSendMs">움직임을 알리는 <strong>최소 간격(밀리초)</strong>: 작을수록 남의 움직임이 정확하고 메시지가 늘어납니다. <em>(기본: 1000)</em></label>
+                <div class="admin-range"><input id="adminHallSendMs" type="range" min="500" max="3000" step="100" data-setting="hallSendMs" disabled><output for="adminHallSendMs" data-setting-output="hallSendMs">1000</output></div>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallCatEnabled" disabled> <strong>고양이</strong> — 방 한쪽에서 웅크려 자다가 가끔 돌아다닙니다.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallSoundDefault" disabled> <strong>배경음악 기본 켜기</strong> — 방문자는 전시장 화면에서 언제든 끌 수 있습니다. 브라우저 규칙 때문에 첫 터치·클릭 뒤부터 들립니다.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallMusic">배경음악 <strong>음량</strong> <em>(기본: 60)</em></label>
+                <div class="admin-range"><input id="adminHallMusic" type="range" min="0" max="100" step="5" data-setting="hallMusicVolume" disabled><output for="adminHallMusic" data-setting-output="hallMusicVolume">60</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallWave">파도 소리 <strong>음량</strong> <em>(기본: 25)</em></label>
+                <div class="admin-range"><input id="adminHallWave" type="range" min="0" max="100" step="5" data-setting="hallWaveVolume" disabled><output for="adminHallWave" data-setting-output="hallWaveVolume">25</output></div>
+              </div>
+            </div>
+
+            <div class="admin-option-card">
               <h3>조각 찾기 게임</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="gameEnabled" disabled> <strong>게임 사용</strong> — 끄면 <code>/ko/game</code> 에 들어와도 안내문만 보이고, 서버도 게임 시작을 거부합니다.</label>
@@ -519,13 +571,6 @@
               </div>
             </div>
 
-            <div class="admin-option-card">
-              <h3>별자리</h3>
-              <p class="admin-help">게임에서 작품을 하나 완성할 때마다 별이 하나 켜지고, 별 6개가 별자리 하나가 됩니다. 별은 DB 트리거가 기록하므로 이 옵션을 꺼도 이미 받은 별은 사라지지 않습니다.</p>
-              <div class="admin-setting">
-                <label><input type="checkbox" data-setting="starsEnabled" disabled> <strong>별자리 사용</strong> — 끄면 <code>/ko/stars</code> 에 안내문만 보이고 게임 메뉴·결과 화면의 입구가 숨겨집니다.</label>
-              </div>
-            </div>
             <div class="admin-option-card">
               <h3>숫자 색칠 게임</h3>
               <div class="admin-setting">
@@ -911,16 +956,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-002447"></script>
-<script src="/js/i18n/ko.js?v=20261224-002447"></script>
-<script src="/js/common.js?v=20261224-002447"></script>
-<script src="/js/auth.js?v=20261224-002447"></script>
-<script src="/js/notifications.js?v=20261224-002447"></script>
-<script src="/js/push.js?v=20261224-002447"></script>
-<script src="/js/color-engine.js?v=20261224-002447"></script>
-<script src="/js/pixel-board.js?v=20261224-002447"></script>
-<script src="/js/matching.js?v=20261224-002447"></script>
-<script src="/js/admin.js?v=20261224-002447"></script>
+<script src="/js/supabase-client.js?v=20261224-004810"></script>
+<script src="/js/i18n/ko.js?v=20261224-004810"></script>
+<script src="/js/common.js?v=20261224-004810"></script>
+<script src="/js/auth.js?v=20261224-004810"></script>
+<script src="/js/notifications.js?v=20261224-004810"></script>
+<script src="/js/push.js?v=20261224-004810"></script>
+<script src="/js/color-engine.js?v=20261224-004810"></script>
+<script src="/js/pixel-board.js?v=20261224-004810"></script>
+<script src="/js/matching.js?v=20261224-004810"></script>
+<script src="/js/admin.js?v=20261224-004810"></script>
 
 </body>
 </html>

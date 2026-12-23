@@ -108,59 +108,20 @@ async function renderProfileMedalWorks(userId) {
   box.style.display = '';
 }
 
-// Artworks this person finished in the colour-by-number game, newest first
-// (supabase_pixel_game.sql pixel_user_completions). Hidden while that SQL
-// is not applied or nothing is finished yet.
-// The completed constellations (supabase_stars.sql + js/constellations.js)
-// as small tarot cards (js/tarot.js). Hidden when this person has none, or
-// hides their sky, or the SQL file is not applied yet.
-async function renderProfileStars(userId) {
-  const box = document.getElementById('profileStars');
-  const track = document.getElementById('profileStarsTrack');
-  if (!box || !track || !userId || typeof groupIntoConstellations !== 'function') return;
-  box.style.display = 'none';
-  let rows = null;
-  try {
-    const s = await getSiteSettings().catch(() => ({}));
-    if (s.starsEnabled === false) return;
-    const { data, error } = await sb.rpc('user_star_list', { p_user_id: userId, p_limit: 400 });
-    if (error) {
-      if (error.code !== 'PGRST202' && error.code !== '42883') console.error('load stars error:', error);
-      return;
-    }
-    rows = data || [];
-  } catch (e) { console.error('load stars error:', e); return; }
-  if (!rows.length) return;
-
-  const groups = groupIntoConstellations(rows).filter(g => g.full);
-  if (!groups.length) return;
-  track.innerHTML = '';
-  // Every finished constellation, newest first — the meta line below counts
-  // them all. Each is a small tarot card (js/tarot.js, 2026-10-07): a plain
-  // click opens the full card, ‹ › step through the rest of this strip; the
-  // link itself still goes to the sky page (new tab, crawlers). Without
-  // tarot.js (an old cached page) it falls back to the old line drawing.
-  const href = `/${CURRENT_LANG}/stars` + (me.id === userId ? '' : `?user=${encodeURIComponent(userId)}`);
-  const shown = groups.slice().reverse();
-  const order = shown.map(g => g.index);
-  for (const g of shown) {
-    if (typeof tarotMiniEl === 'function') { track.appendChild(tarotMiniEl(g.index, href, order)); continue; }
-    const shape = constellationShape(g.index);
-    const a = document.createElement('a');
-    a.className = 'pstar-item';
-    a.href = href;
-    const nm = document.createElement('span');
-    nm.className = 'pstar-name';
-    nm.textContent = constellationName(g.index);
-    a.style.setProperty('--acc', shape.accent);
-    a.appendChild(nm);
-    track.appendChild(a);
-  }
-  const meta = document.getElementById('profileStarsMeta');
-  if (meta) meta.textContent = [tr('starsCount', { n: rows.length }), tr('starsConstellationCount', { n: groups.length })].join(' · ');
-  const all = document.getElementById('profileStarsAll');
-  if (all) all.href = `/${CURRENT_LANG}/stars` + (me.id === userId ? '' : `?user=${encodeURIComponent(userId)}`);
-  box.style.display = '';
+// Flowers laid in front of one's own artworks in the exhibition hall, all of
+// them ever (supabase_hall.sql) — on one's own profile only, and nothing
+// while there are none.
+async function renderProfileFlowers(isOwner) {
+  const el = document.getElementById('profileFlowers');
+  if (!el) return;
+  el.style.display = 'none';
+  if (!isOwner || typeof fetchMyFlowerTotals !== 'function') return;
+  const totals = await fetchMyFlowerTotals();
+  const n = totals ? [...totals.values()].reduce((a, b) => a + b, 0) : 0;
+  if (!n || profileUserId !== me.id) return;
+  el.querySelector('span:last-child').textContent = tr('flowersReceived', { n });
+  el.title = tr('flowersReceivedNote');
+  el.style.display = '';
 }
 // The long side's cell count of a colouring level — the same options the
 // colouring page reads (pixelBoardOptions in js/pixel-board.js, which this
@@ -189,6 +150,9 @@ function paintColoredBoard(canvas, src, grid) {
   };
   img.src = src;
 }
+// Artworks this person finished in the colour-by-number game, newest first
+// (supabase_pixel_game.sql pixel_user_completions). Hidden while that SQL
+// is not applied or nothing is finished yet.
 async function renderProfileColoredWorks(userId) {
   const box = document.getElementById('profileColoredWorks');
   const track = document.getElementById('profileColoredWorksTrack');
@@ -931,7 +895,7 @@ async function loadProfileView(userId) {
   renderProfileMedals(userId);
   renderProfileMedalWorks(userId);
   renderProfileColoredWorks(userId);
-  renderProfileStars(userId);
+  renderProfileFlowers(!!isOwner);
 
   renderProfileGraphFor(userId, true);
 
@@ -951,7 +915,7 @@ async function loadProfileView(userId) {
 
 // ---------- artist or member (supabase_member_type.sql) ----------
 // A member's profile has no artworks, portfolios or campaigns to show, so
-// those three sections are left out (likes, stars, network and the rest
+// those three sections are left out (likes, network and the rest
 // stay). Someone with artworks is always shown as an artist, whatever the
 // flag says, and an unknown type (SQL not applied) shows everything as
 // before. On one's own member profile the upload button becomes "become an
@@ -1062,7 +1026,7 @@ document.getElementById('ua-submit').onclick = async () => {
   const errorEl = document.getElementById('ua-error');
   if (!file) { errorEl.textContent = tr('addImageFirst'); return; }
   // A title is required (2026-10-01): it names the artwork everywhere it is
-  // shown — lightbox, star cards, notifications, push titles.
+  // shown — lightbox, exhibition hall, notifications, push titles.
   const titleEl = document.getElementById('ua-title');
   if (!titleEl.value.trim()) { errorEl.textContent = tr('titleRequired'); titleEl.focus(); return; }
   // The portfolio-link field was taken off the form (2026-10-01); the

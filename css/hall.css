@@ -4,7 +4,7 @@
    buttons, not the site's white. Panels (large view, wardrobe, menu) are in
    css/hall-panels.css.
 
-   Android lessons (css/tarot.css): everything over the canvas keeps a layer
+   Android lessons (CLAUDE.md §7): everything over the canvas keeps a layer
    of its own from the start and is shown or hidden by opacity; no
    backdrop-filter anywhere. */
 body.hall-page{margin:0;overflow:hidden;background:#ffebcb;}

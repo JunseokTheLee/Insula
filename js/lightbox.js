@@ -500,7 +500,7 @@ lbEditModal.querySelector('#lb-edit-save').onclick = async () => {
         if (wantPublic && typeof runPoolMatching === 'function') runPoolMatching().catch(err => console.error('pool matching after publish error:', err));
         renderLightboxColoring(sub);
         renderLightboxPieceUsage(sub).then(u => renderLightboxPlay(sub, u));
-        renderLightboxStarCount(sub);
+        renderLightboxFlowers(sub);
       }
     }
   }
@@ -788,28 +788,25 @@ async function renderLightboxMedals(sub) {
   }
   el.style.display = '';
 }
-// The artist's side of the games (2026-09-21): how many people carry this
-// artwork as a star in their sky. Names nobody, counts hidden skies too —
-// it is about the artwork. Silent when the SQL file is not applied yet.
-async function renderLightboxStarCount(sub) {
-  let el = document.getElementById('artworkStarCount');
+// Flowers this artwork was given in the exhibition hall (supabase_hall.sql):
+// every one ever laid, gone or not — for its artist only.
+async function renderLightboxFlowers(sub) {
+  let el = document.getElementById('artworkFlowers');
   if (!el) {
-    el = document.createElement('div'); el.id = 'artworkStarCount'; el.className = 'artwork-stars';
+    el = document.createElement('div'); el.id = 'artworkFlowers'; el.className = 'artwork-flowers';
     const anchor = document.getElementById('artworkPieceUsage') || document.getElementById('lightbox-cap-meta');
     if (!anchor) return;
     anchor.insertAdjacentElement('afterend', el);
   }
   el.style.display = 'none'; el.textContent = '';
-  if (sub.parent_id) return;
-  try {
-    const { data, error } = await sb.rpc('artwork_star_counts', { p_ids: [sub.id] });
-    if (error || !data || !data.length) return;
-    if (lbCurrentSub !== sub) return;
-    const n = data[0].players || 0;
-    if (!n) return;
-    el.textContent = tr(n === 1 ? 'starsArtworkShiningOne' : 'starsArtworkShining', { n });
-    el.style.display = '';
-  } catch (e) { /* the sky is a bonus; never break the lightbox for it */ }
+  if (!me.id || sub.author_id !== me.id || typeof fetchMyFlowerTotals !== 'function') return;
+  const totals = await fetchMyFlowerTotals();
+  const n = (totals && totals.get(Number(sub.parent_id != null ? sub.parent_id : sub.id))) || 0;
+  if (!n || lbCurrentSub !== sub) return;
+  const ico = document.createElement('span'); ico.className = 'ui-ico ui-ico-flower'; ico.setAttribute('aria-hidden', 'true');
+  el.append(ico, tr('flowersReceived', { n }));
+  el.title = tr('flowersReceivedNote');
+  el.style.display = '';
 }
 async function renderLightboxPieceUsage(sub) {
   let el = document.getElementById('artworkPieceUsage');
@@ -1085,7 +1082,7 @@ function populateLightboxContent(sub) {
   applyArtDetailsToCaption(sub);
   renderLightboxProcess(sub);
   renderLightboxPieceUsage(sub).then(u => renderLightboxPlay(sub, u));
-  renderLightboxStarCount(sub);
+  renderLightboxFlowers(sub);
   renderLightboxMedals(sub);
   renderLightboxColoring(sub);
   renderLightboxArtistCard(sub);

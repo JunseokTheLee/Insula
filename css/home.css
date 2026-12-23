@@ -83,13 +83,27 @@
   background:#fff;}
 .hero-inner{max-width:var(--frame);margin:0 auto;display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.9fr);
-  grid-template-rows:auto auto 1fr auto auto;
-  grid-template-areas:"copy copy art" "cta cta art" "pbody pbody art" "prog prog mine" "strip strip strip";
+  grid-template-rows:auto auto auto 1fr auto auto;
+  grid-template-areas:"copy copy art" "hall hall art" "cta cta art" "pbody pbody art" "prog prog mine" "strip strip strip";
   column-gap:40px;row-gap:0;align-items:start;}
 .hero-card{display:contents;}
 .hero-copy{grid-area:copy;}
 .hero h1{font-family:'Pretendard',sans-serif;font-weight:800;font-size:clamp(34px,4vw,56px);letter-spacing:-.03em;line-height:1.18;margin:0 0 18px;color:var(--hero-ink);word-break:keep-all;}
 .hero-lead{font-family:'Pretendard',sans-serif;color:var(--gray-700);font-size:16px;line-height:1.75;margin:0 0 26px;max-width:480px;word-break:keep-all;}
+/* The way into the exhibition hall (2026-12-24): the main thing to do on
+   Weavo, so it comes right after the words, before the campaign's own
+   buttons — a line, the button and a view of the hall, one link. */
+.hall-entry{grid-area:hall;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,47%);overflow:hidden;
+  margin:0 0 26px;border-radius:var(--r-lg);background:var(--primary-soft);color:var(--hero-ink);text-decoration:none;}
+.hall-entry-text{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:22px 18px 22px 24px;
+  font-family:'Pretendard',sans-serif;word-break:keep-all;}
+.hall-entry-text b{font-size:19px;font-weight:800;line-height:1.35;letter-spacing:-.01em;}
+.hall-entry-text>span{font-size:13.5px;line-height:1.6;color:var(--gray-700);}
+.hall-entry-text>.hall-entry-go{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:0 22px;border-radius:var(--r-full);
+  background:var(--primary);color:#fff;font-size:15px;font-weight:700;line-height:1.2;transition:background .12s linear;}
+.hall-entry:hover .hall-entry-go{background:var(--primary-dark);}
+.hall-entry:focus-visible{outline:2px solid var(--primary);outline-offset:3px;}
+.hall-entry-pic{display:block;width:100%;height:100%;min-height:190px;object-fit:cover;}
 .hero-cta{grid-area:cta;margin:0 0 34px;}
 /* Solid brand green with no glow (2026-12-23) — a blue-to-violet gradient
    over a coloured glow is the stock look of generated landing pages. */
@@ -104,7 +118,7 @@
 .hero-partner-desc strong{color:var(--hero-ink);font-weight:800;}
 .hero-partner-link{font-family:'Pretendard',sans-serif;font-size:14px;font-weight:600;color:var(--primary);text-decoration:none;}
 .hero-partner-link:hover{text-decoration:underline;}
-.hero-art{grid-area:art;align-self:stretch;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;min-height:0;}
+.hero-art{grid-area:art;align-self:start;display:flex;flex-direction:column;align-items:stretch;min-height:0;}
 .hero-art-main{display:flex;align-items:center;justify-content:center;gap:18px;min-height:0;}
 /* The mosaic is a link to its campaign. width/height auto + max-* keeps the
    campaign's own aspect ratio (a 58×86 grid is a tall portrait) — never
@@ -267,6 +281,11 @@
   .hero-copy{margin-bottom:4px;}
   .hero h1{font-size:clamp(30px,8.5vw,40px);margin-bottom:12px;}
   .hero-lead{font-size:15px;margin:0;}
+  /* Phone: the view on top, the words and a full-width button under it. */
+  .hall-entry{display:flex;flex-direction:column-reverse;margin:4px 0 0;border-radius:20px;}
+  .hall-entry-pic{height:auto;min-height:0;aspect-ratio:16/9;}
+  .hall-entry-text{align-items:stretch;padding:16px 18px 18px;}
+  .hall-entry-text>.hall-entry-go{justify-content:center;min-height:50px;font-size:16px;}
   .hero-art{display:block;}
   .hero-art-main{display:block;}
   .hero-preview{display:block;margin:0 auto;border-radius:14px;box-shadow:none;} /* block + max-width:80% would sit left; centre it (2026-09-10) */

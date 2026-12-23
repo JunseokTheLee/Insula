@@ -926,12 +926,13 @@
     $('gameResultTime').textContent = fmtSec(localMs);   // includes its own unit
     $('gameResultArtwork').textContent = target.art_title || tr('untitledArtwork');
     $('gameResultNote').textContent = '';
-    $('starAward').hidden = true;
+    $('itemReward').hidden = true;
     $('gameResultRetry').hidden = true;
     $('gameConfetti').innerHTML = '';
 
     if (!me.id) {
       $('gameResultNote').textContent = tr('gameAnonNoRecord');
+      reward(null);
       return;
     }
     if (!sessionId) {
@@ -969,7 +970,7 @@
       if (ranked) bits.push(tr('gameRankOf', { rank: data.rank, players: data.players }));
       note.textContent = bits.join(' · ');
       $('gameResultRetry').hidden = true;
-      showStarAward(!!data.first_record);
+      reward({ game: 'find', session: sessionId });
       // The list behind us is now stale for this artwork.
       await refreshStats();
     } catch (e) {
@@ -979,26 +980,15 @@
     }
   }
 
+  // The item this finish gives (js/item-reward.js; absent while an old page is cached).
+  function reward(claim) { if (typeof showItemReward === 'function') showItemReward($('itemReward'), claim); }
+
   async function refreshStats() {
     statsByArtwork = await loadStats(project.id);
   }
 
   // Canvas confetti — no library, and it does nothing when the visitor asked
   // for reduced motion.
-  // The star this finish lit, and how close the next constellation is
-  // (js/constellations.js). One small read, and only when signed in.
-  async function showStarAward(isNew) {
-    const box = $('starAward');
-    if (!box || typeof starAwardLines !== 'function') return;
-    const total = await fetchStarCount();
-    const lines = starAwardLines(total, isNew);
-    if (!lines.length) { box.hidden = true; return; }
-    $('starAwardText').textContent = lines.join(' · ');
-    box.hidden = false;
-    // The star that completed a constellation gets the full celebration
-    // (js/star-celebrate.js; absent while a stale page is cached).
-    if (typeof celebrateNewConstellation === 'function') celebrateNewConstellation(total, isNew);
-  }
   function confetti() {
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const host = $('gameConfetti');

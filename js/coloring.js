@@ -965,28 +965,15 @@
     else if (result && result.completions) bits2.push(tr('cgFinishedCount', { n: result.completions }));
     if (!me.id) bits2.push(tr('cgLocalOnly'));
     $('cgResultNote').textContent = bits2.join(' · ');
-    // The star this finish lit (js/constellations.js). first_completion is
-    // the server saying "first time this player finished this artwork",
-    // which is exactly when the trigger awards a star.
-    showStarAward(!!(result && result.first_completion));
+    // Only a finish the server has on record gives an item; a board kept in
+    // this browser alone (no stored board, or the save failed) gives none.
+    $('itemReward').hidden = true;
+    if ((!me.id || (result && result.completed)) && typeof showItemReward === 'function') showItemReward($('itemReward'), me.id ? { game: 'color', artwork: art.id, level: board.level } : null);
     confetti();
     renderNext();
     refreshCard(art.id);
     renderMine();
     window.scrollTo(0, 0);
-  }
-  async function showStarAward(isNew) {
-    const box = $('starAward');
-    if (!box || typeof starAwardLines !== 'function') return;
-    box.hidden = true;
-    const total = await fetchStarCount();
-    const lines = starAwardLines(total, isNew);
-    if (!lines.length) return;
-    $('starAwardText').textContent = lines.join(' · ');
-    box.hidden = false;
-    // The star that completed a constellation gets the full celebration
-    // (js/star-celebrate.js; absent while a stale page is cached).
-    if (typeof celebrateNewConstellation === 'function') celebrateNewConstellation(total, isNew);
   }
   function fmtDur(ms) {
     const total = Math.max(0, ms) / 1000;
