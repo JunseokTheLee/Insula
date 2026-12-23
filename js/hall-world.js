@@ -622,7 +622,7 @@
 
     // ---- benches, flower beds, pots ----
     function buildFurniture() {
-      const { lit, plain, mesh } = pair(), shades = [];
+      const { lit, plain, mesh } = pair(), shades = []; pads = 0;
       const shade = (x, z, w, d) => shades.push([x, z, w, d]);
       for (const b of p.benches) {
         if (b.kind === 'ring') { ringBench(lit, b); shade(b.x, b.z, b.r * 3.3, b.r * 3.3); continue; }
@@ -1000,7 +1000,7 @@
     // the page's title has a second row to itself (css/hall.css), down to 116px: the picture's top stays below that too.
     let high = 800;                                                // the stage's height, in css pixels
     const base = () => {
-      const two = high > 480 && high * camera.aspect <= 960, below = (a, b) => (two ? a / Math.max(0.1, 1 - 244 / high) - b : 0);
+      const two = high > 480 && high * camera.aspect < 960.5, below = (a, b) => (two ? a / Math.max(0.1, 1 - 244 / high) - b : 0);
       return camera.aspect < 1 ? { dist: Math.min(6, Math.max(2.35 / camera.aspect, 3.45 / Math.max(0.1, 1 - 330 / high) - 1.2, below(4.48, 1.62))), y: 1.34 - Math.max(0, 780 - high) * 0.0013, sit: 0.62, pitch: 0.085, fov: 60 }
         : { dist: Math.min(6, Math.max(4.5 + 0.6 * clamp((560 - high) / 170, 0, 1), below(4.77, 1.56))), y: 1.48 + 0.16 * (two ? 1 : clamp((800 - high) / 200, 0, 1)), sit: 0.9, pitch: 0.122, fov: 52 };
     };
