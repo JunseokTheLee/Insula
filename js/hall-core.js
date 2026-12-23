@@ -29,6 +29,7 @@
 //   Hall.panels   hall-panels.js   menu, list of rooms, snack picker
 //   Hall.sound    hall-sound.js    music, the sea, small sounds
 //   Hall.bites    hall-bites.js    what eating each snack sounds like (used by hall-sound.js)
+//   Hall.sparks   hall-sparks.js   the clover or heart that lights up between two who are close
 //   Hall.actors   hall-actors.js   where everybody stands and what they are doing
 //   (nothing)     hall.js          boots the page and joins all of the above
 //
@@ -65,6 +66,9 @@ window.Hall = window.Hall || {};
     body: Object.freeze({ bottom: 0.12, top: 0.70, r: 0.292, cut: Object.freeze(EGG.map(Object.freeze)), at: bodyAt }),
     height: 1.26,
   });
+  // Colours pile up in the body from the feet, two for every picture looked
+  // at: this many fit, oldest on top. (hall_save_character allows as many.)
+  H.MAX_COLORS = 14;
   // Bench seats: the height of the wood above the floor.
   H.SEAT_Y = 0.42;
   // How the doll moves about.

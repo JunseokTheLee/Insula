@@ -1,7 +1,7 @@
 // The item a finished game gives (2026-12-24): one card under the result of
 // both games (js/game.js, js/coloring.js) with the item's picture, its name
-// and the way to the exhibition hall, where the visitor's character wears it
-// or eats it. Styles are .item-reward in css/base.css.
+// and the way to the exhibition hall, where the visitor's character wears it,
+// eats it, or offers it to the cat. Styles are .item-reward in css/base.css.
 //
 // The server draws the item and decides whether there is one at all
 // (hall_claim_item, supabase_hall.sql): one per finished round, so asking
@@ -51,17 +51,17 @@ async function showItemReward(box, claim) {
   } catch (e) { console.error('claim item threw:', e); return; }
   if (!mine() || !r || !r.ok || !hallItem(r.key)) return;
 
-  const snack = r.kind === 'snack';
-  const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = hallItem(r.key).slot; pic.append(hallItemPic(r.key, innerWidth <= 640 ? 88 : 108));
+  const slot = hallItem(r.key).slot, wear = slot !== 'snack' && slot !== 'cat';
+  const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = slot; pic.append(hallItemPic(r.key, innerWidth <= 640 ? 88 : 108));
   const body = document.createElement('div');
   const line = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; body.append(p); };
-  line('item-reward-kicker', tr(r.already ? 'itemRewardAlready' : snack ? 'itemRewardSnack' : 'itemRewardNew'));
+  line('item-reward-kicker', tr(r.already ? 'itemRewardAlready' : { snack: 'itemRewardSnack', cat: 'itemRewardCat' }[slot] || 'itemRewardNew'));
   line('item-reward-name', hallItemName(r.key));
-  line('item-reward-hint', tr(snack ? 'itemRewardSnackHint' : 'itemRewardWearHint'));
+  line('item-reward-hint', tr({ snack: 'itemRewardSnackHint', cat: 'itemRewardCatHint' }[slot] || 'itemRewardWearHint'));
   const go = document.createElement('a'); go.className = 'item-reward-link';
   // ?closet opens the wardrobe on arrival (js/hall.js).
-  go.href = `/${CURRENT_LANG}/hall${snack ? '' : '?closet'}`;
-  go.append(tr(snack ? 'itemRewardVisit' : 'itemRewardWear') + ' ');
+  go.href = `/${CURRENT_LANG}/hall${wear ? '?closet' : ''}`;
+  go.append(tr(wear ? 'itemRewardWear' : 'itemRewardVisit') + ' ');
   const arrow = document.createElement('span'); arrow.setAttribute('aria-hidden', 'true'); arrow.textContent = '→';
   go.append(arrow); body.append(go);
   box.append(pic, body); box.hidden = false;

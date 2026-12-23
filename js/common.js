@@ -739,9 +739,11 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // same key; every flower stays counted for the artist after it is gone.
   hallFlowerHours: 24,
   // One random item for every finished game; this many in a hundred are
-  // snacks. Enforced by hall_claim_item in the database.
+  // snacks, and this many treats for the hall's cat (none while it is
+  // switched off). Enforced by hall_claim_item in the database.
   hallItemsEnabled: true,
   hallSnackChance: 35,
+  hallCatSnackChance: 15,
   hallSoundDefault: true,
   hallMusicVolume: 60,
   hallWaveVolume: 25,

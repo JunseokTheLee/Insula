@@ -1,4 +1,4 @@
-// Everything a doll can wear, and every snack (2026-12-24). Shared by the
+// Everything a doll can wear, every snack, and the cat's treats (2026-12-24). Shared by the
 // exhibition hall (js/hall*.js) and by the games' result screens
 // (js/item-reward.js), so it stands alone: no dependencies, one global.
 //
@@ -8,7 +8,8 @@
 //
 //   key   what the database stores (hall_item_catalog in supabase_hall.sql
 //         must hold the same keys) and what js/hall-items.js models
-//   slot  'head' | 'face' | 'neck' — one worn per slot — or 'snack'
+//   slot  'head' | 'face' | 'neck' — one worn per slot — or 'snack', which the
+//         doll eats, or 'cat', which only the hall's cat does
 //   type  snacks only: 'drink' | 'bite' | 'sweet'
 //
 // ORDER MATTERS: an item's position in this list is its cell in the picture
@@ -118,6 +119,13 @@
     ['jelly', 'snack', '곰 젤리', 'Gummy bear', 'sweet'],
     ['chocolate', 'snack', '초콜릿', 'Chocolate', 'sweet'],
     ['ice_cream', 'snack', '아이스크림', 'Ice cream', 'sweet'],
+    // ---- for the cat ----
+    ['cat_fish', 'cat', '말린 생선', 'Dried fish'],
+    ['cat_tuna', 'cat', '참치 캔', 'Tin of tuna'],
+    ['cat_cream', 'cat', '짜 먹는 고양이 간식', 'Creamy cat treat'],
+    ['cat_biscuit', 'cat', '고양이 비스킷', 'Cat biscuit'],
+    ['cat_milk', 'cat', '고양이 우유', 'Cat milk'],
+    ['cat_salmon', 'cat', '연어 한 조각', 'Piece of salmon'],
   ];
   const items = list.map(([key, slot, ko, en, type], index) => Object.freeze({ key, slot, ko, en, type: type || null, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
