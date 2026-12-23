@@ -204,7 +204,7 @@ const T = {
   hallGave: '{name}님에게 간식을 나눠 줬어요 · {item}', hallGot: '{name}님이 간식을 나눠 줬어요 · {item}', hallAskShare: '{name}님이 곁에 왔어요. 먹던 간식을 반쪽 나눠 줄까요? · {item}',
   hallCatFeed: '고양이 간식 주기', hallCatFeedTitle: '고양이에게 무엇을 줄까요?', hallCatFed: '고양이가 맛있게 먹어요 · {item}', hallCatBusy: '고양이가 아직 먹고 있어요',
   hallCatSnacks: '고양이 간식', hallCatSnackHelp: '고양이 곁에 가면 줄 수 있어요', hallCatSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
-  hallHelpCat: '고양이', hallHelpCatText: '구석에서 쉬다가 가끔 산책을 나와요. 게임에서 받은 고양이 간식을 곁에서 줄 수 있어요.',
+  hallHelpCat: '고양이', hallHelpCatText: '이 방 저 방 돌아다니다 바닥이나 벤치에서 쉬어요. 게임에서 받은 고양이 간식을 곁에서 줄 수 있어요.',
   hallIntroWork: '작품 {n}점', hallIntroWorks: '작품 {n}점',   // js/hall-intro.js
 
   // 실시간·꽃·알림 문구는 아래 두 줄 사이에

@@ -204,7 +204,7 @@ const T = {
   hallGave: 'You shared a snack with {name} · {item}', hallGot: '{name} shared a snack with you · {item}', hallAskShare: '{name} has come over. Share half of your snack? · {item}',
   hallCatFeed: 'Feed the cat', hallCatFeedTitle: 'What shall the cat have?', hallCatFed: 'The cat is enjoying it · {item}', hallCatBusy: 'The cat is still eating',
   hallCatSnacks: 'Cat treats', hallCatSnackHelp: 'Give them to the cat when you are next to it', hallCatSnackFailed: "The treat couldn't be taken out. Please try again in a moment",
-  hallHelpCat: 'The cat', hallHelpCatText: 'It rests in a corner and takes a stroll now and then. Next to it, you can give it the cat treats you get from games.',
+  hallHelpCat: 'The cat', hallHelpCatText: 'It wanders from room to room and rests on the floor or a bench. Next to it, you can give it the cat treats you get from games.',
   hallIntroWork: '{n} work', hallIntroWorks: '{n} works',   // js/hall-intro.js
 
   // Live visitors, flowers and notifications: between the next two lines

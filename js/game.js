@@ -926,7 +926,7 @@
     $('gameResultTime').textContent = fmtSec(localMs);   // includes its own unit
     $('gameResultArtwork').textContent = target.art_title || tr('untitledArtwork');
     $('gameResultNote').textContent = '';
-    $('itemReward').hidden = true;
+    if ($('itemReward')) $('itemReward').hidden = true;
     $('gameResultRetry').hidden = true;
     $('gameConfetti').innerHTML = '';
 
