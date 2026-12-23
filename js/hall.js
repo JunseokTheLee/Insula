@@ -157,8 +157,13 @@
     try { await world.openRoom(next, { rooms, from, at }); } catch (e) { console.error('hall room error:', e); fail('hallLoadFailed'); return; }
     if (room !== next) return;
     // Everybody comes in by the same door: a step to one side or the other, so
-    // that those who stop there do not stand inside one another.
-    const s = world.spawn, a = Math.random() * H.util.TAU, r = at ? 0 : Math.random() * 0.7, p = world.settle(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, H.BODY_R);
+    // that those who stop there do not stand inside one another. Not before a
+    // picture, though: the doll would turn its back to the room at once.
+    const s = world.spawn; let p = s;
+    for (let i = 0; i < 12 && !at; i++) {
+      const a = Math.random() * H.util.TAU, r = Math.random() * 0.7; p = world.settle(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, H.BODY_R);
+      if (!world.artAt(p.x, p.z)) break;
+    }
     actors.place(p.x, p.z, s.yaw); doorArmed = false; soakFor = 0; bound = null;
     if (cats) cats.enter(next);
     $('hallRoomName').textContent = next.title; $('hallHome').hidden = next.id === 'main';
@@ -205,7 +210,11 @@
       }
     }
   }
-  function showPeople() { const n = net ? net.count : 1, el = $('hallPeople'); el.hidden = n < 2; el.lastChild.textContent = tr('hallPeople', { n }); }
+  // The word beside the number is apart from it: a narrow phone shows the number only (css/hall.css).
+  function showPeople() {
+    const n = net ? net.count : 1, el = $('hallPeople'), [before, after] = tr('hallPeople', { n: '|' }).split('|'), word = document.createElement('i');
+    el.hidden = n < 2; word.textContent = after || ''; el.lastElementChild.replaceChildren(before + n, word);
+  }
 
   // ---------- what the visitor does ----------
   // What asks the server (a flower, a snack) is done one at a time: a second

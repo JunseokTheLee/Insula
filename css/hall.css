@@ -133,7 +133,7 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 }
 .hall-where > :first-child{overflow:hidden;text-overflow:ellipsis;}
 .hall-people{display:inline-flex;align-items:center;gap:5px;padding-left:10px;border-left:2px dashed var(--h-stitch);font-variant-numeric:tabular-nums;}
-.hall-people .hi{font-size:23px;}
+.hall-people .hi{font-size:23px;} .hall-people i{font-style:normal;}
 .hall-gap{flex:1;pointer-events:none;}
 
 /* ---- what I am standing in front of ---- */
@@ -156,6 +156,12 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
   .hall:has(#hallHome:not([hidden])) .hall-now{left:calc(50% + 28px);max-width:calc(100vw - 86px);}
   .hall-title{font-size:16px;padding-inline:16px;}
 }
+/* Many Android phones are 360 wide: the number of people without the word. */
+@media (max-width:400px){
+  .hall-top{gap:6px;} .hall-brand{padding-inline:13px;font-size:20px;} .hall-where{padding-inline:12px;}
+  .hall-people i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+}
+@media (max-width:350px){ .hall-where{display:none;} }
 
 /* ---- walking and doing ---- */
 /* The joystick's knob is a doll's face. */
@@ -183,15 +189,16 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 .hall-flower.dim{--face:var(--h-milk);--lip:var(--h-lip);}
 .hall-flower.dim .hi{opacity:.6;}
 
+/* As wide as its words: left:50% alone would leave it half the screen. */
 .hall-hint{
-  position:absolute;left:50%;bottom:calc(var(--h-bottom) + 4px);transform:translate3d(-50%,0,0);max-width:min(60vw,560px);
+  position:absolute;left:50%;bottom:calc(var(--h-bottom) + 4px);transform:translate3d(-50%,0,0);width:max-content;max-width:min(60vw,560px);text-wrap:balance;
   padding:11px 24px 10px;box-sizing:border-box;border-radius:24px;background:var(--h-milk);box-shadow:0 4px 0 var(--h-lip),0 8px 18px var(--h-fall);
   --font:var(--h-cute);font-size:16px;line-height:1.35;text-align:center;pointer-events:none;word-break:keep-all;overflow-wrap:anywhere;
 }
 /* Fills up while a picture's colours soak in. */
 .hall-hint i{position:absolute;left:24px;right:24px;bottom:4px;height:4px;border-radius:4px;background:var(--h-coral);transform:scaleX(0);transform-origin:left;}
 @media (max-width:760px){
-  .hall-hint{bottom:calc(var(--h-bottom) + 128px);max-width:calc(100vw - 28px);font-size:15px;padding:10px 20px 9px;}
+  .hall-hint{bottom:calc(var(--h-bottom) + 128px);max-width:min(calc(100vw - 28px),300px);font-size:15px;padding:10px 20px 9px;}
   .hall:has(.hall-snack:not([hidden])) .hall-hint{bottom:calc(var(--h-bottom) + 164px);}
   .hall:has(.hall-snack:not([hidden]) ~ .hall-snack:not([hidden])) .hall-hint{bottom:calc(var(--h-bottom) + 232px);}
 }
