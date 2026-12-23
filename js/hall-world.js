@@ -107,18 +107,28 @@
     a.forEach((k, i) => { out.push(k); if (i < b.length) out.push(b[i]); });
     return out;
   }
-  // An artist's room has its one door in the middle of the near wall; what else hangs there is shared out to its two sides.
+  // An artist's room has its one door in the middle of the near wall (with free-standing walls ASIDE to the right, before
+  // the words about the artist: from there the words and the window at the end of the passage beside them are both in
+  // sight, even on a telephone); what else hangs there is shared out to its two sides.
+  const ASIDE = 2.2;
   function besideDoor(p, windows) {
     const left = Array(Math.ceil(p / 2)).fill('art'), right = Array(Math.floor(p / 2)).fill('art');
     if (windows) right.unshift('window'); if (windows > 1) left.push('window');
     return [left, right];
   }
   const lengthOf = kinds => kinds.reduce((n, k) => n + CELL[k], 0);
-  // How many windows each wall gets: far, right, near, left. Two or three to a room, well apart.
+  // How many windows each wall gets: far, right, near, left. Two or three to a room, well apart, and always one on the
+  // far wall: whoever comes in has the sea before their eyes at once, on a narrow telephone too.
   const WINDOWS = {
-    artist: [[1, 0, 1, 0], [1, 0, 2, 0], [1, 1, 0, 1], [1, 0, 0, 1], [1, 0, 1, 1], [1, 1, 1, 0], [0, 1, 0, 1]],
-    main: [[1, 1, 0, 1], [1, 0, 0, 1], [1, 1, 0, 0], [0, 1, 0, 1], [1, 0, 1, 0]],
+    artist: [[1, 0, 1, 0], [1, 0, 2, 0], [1, 1, 0, 1], [1, 0, 0, 1], [1, 0, 1, 1], [1, 1, 1, 0]],
+    main: [[1, 1, 0, 1], [1, 0, 0, 1], [1, 1, 0, 0], [1, 0, 1, 0]],
   };
+  // What hangs left and right of that window. In an artist's room it is first in the row, next to the words about them;
+  // elsewhere it is in the middle, and among free-standing walls exactly at the end of the passage between those.
+  function besideFar(p, doors, intro) {
+    if (intro) return [[], ['intro', ...Array(p).fill('art')]];
+    const all = weave(p, Array(doors).fill('door')), half = Math.ceil(all.length / 2); return [all.slice(0, half), all.slice(half)];
+  }
   function doorSplits(k) {
     const out = [];
     for (let f = 0; f <= Math.min(2, k); f++) for (let r = 0; r <= Math.min(3, k - f); r++) for (let l = Math.max(0, r - 1); l <= Math.min(r, k - f - r); l++) if (k - f - r - l <= 3) out.push([f, r, k - f - r - l, l]);
@@ -130,7 +140,9 @@
     const n = Math.min(MOST, room.works.length), artist = room.kind === 'artist', doors = doorsOf(room, rooms), k = doors.length;
     const isles = [{ rows: 0, cols: 0, q: 0, hold: 0, w: 0, d: 0 }];
     if (n > 20) {
-      for (let rows = 1; rows <= 6; rows++) for (let cols = 1; cols <= 3; cols++) for (let q = 2; q <= 4; q++) {
+      // Always two abreast: from the entrance one looks down the passage between them, to the window at its end.
+      const cols = 2;
+      for (let rows = 1; rows <= 6; rows++) for (let q = 2; q <= 4; q++) {
         const face = q * CELL.art + 0.5, hold = rows * cols * 2 * q - (artist ? 1 : 0);
         if (hold <= n - 6 && hold >= n * 0.25) isles.push({ rows, cols, q, hold, face, w: cols * face + (cols - 1) * 2.7 + 7, d: 10 + rows * WALL.t + (rows - 1) * 5.4 });
       }
@@ -144,11 +156,11 @@
         // What hangs on each wall besides pictures, and about how many of those bring the walls to a pleasant shape.
         const e = [0, 1, 2, 3].map(i => win[i] * CELL.window + ds[i] * CELL.door + (i ? 0 : intro * CELL.intro)), windows = win[0] + win[1] + win[2] + win[3];
         const half = (out * A + e[0] + e[1] + e[2] + e[3]) / 2, f0 = (half * 0.53 - e[0]) / A, r0 = (half * 0.47 - e[1]) / A;
-        const fixed = (isle.rows ? 40 : 0) + (win[0] ? 0 : 8) + Math.abs(ds[1] - ds[3]) * 4 + ds[2] * 3 + ds[0] * 6 + (artist ? 0 : win[2] * 24);
+        const fixed = (isle.rows ? 40 : 0) + Math.abs(ds[1] - ds[3]) * 4 + ds[2] * 3 + ds[0] * 6 + (artist ? 0 : win[2] * 24);
         for (let f = Math.max(intro && out ? 1 : 0, Math.floor(f0 - 1)); f <= Math.min(9, out, Math.max(1, Math.ceil(f0 + 1.5))); f++) {
           for (let r = Math.max(0, Math.floor(r0 - 1)); r <= Math.min(9, out - f, Math.max(1, Math.ceil(r0 + 1.5))); r++) for (let l = Math.max(0, r - 1); l <= Math.min(r + 1, out - f - r); l++) {
             const m = out - f - r - l; if (m > 9) continue;
-            const F = f * A + e[0], R = r * A + e[1], L = l * A + e[3], N = artist && k ? CELL.door + 2 * Math.max(...besideDoor(m, win[2]).map(lengthOf)) : m * A + e[2];
+            const F = isle.rows ? CELL.window + 2 * Math.max(...besideFar(f, ds[0], 0).map(lengthOf)) : f * A + e[0], R = r * A + e[1], L = l * A + e[3], N = artist && k ? CELL.door + 2 * Math.max(...besideDoor(m, win[2]).map((t, i) => lengthOf(t) + (isle.rows ? (i ? -ASIDE : ASIDE) : 0))) : m * A + e[2];
             const W = Math.max(9, isle.w, round(Math.max(F, N) + edge)), D = Math.max(8, isle.d, round(Math.max(R, L) + edge)), area = W * D;
             const cost = fixed + area + 3 * Math.abs(W - 1.12 * D) + Math.max(0, Math.max(W, D) - 20) * 25 + Math.abs(r - l) * 5 + m * 3 + Math.abs(windows - (area > 115 ? 3 : 2)) * 14
               + bare(F, W, f + win[0] + ds[0] + intro) + bare(R, D, r + win[1] + ds[1]) + bare(N, W, m + win[2] + ds[2]) + bare(L, D, l + win[3] + ds[3]);
@@ -178,21 +190,25 @@
     const walls = [face(0, -D / 2, 0, W, WALL.h), face(W / 2, 0, -q, D, WALL.h), face(0, D / 2, Math.PI, W, WALL.h), face(-W / 2, 0, q, D, WALL.h)];
     walls.forEach((w, i) => {
       const a = -w.L / 2 + WALL.edge, z = -a;
-      if (i === 2 && room.kind === 'artist' && b.ds[2]) {
-        const [left, right] = besideDoor(b.P[2], b.win[2]), half = CELL.door / 2;
-        spread(w, left, a, -half); w.items.push({ kind: 'door', u: 0, wall: w }); spread(w, right, half, z);
-      } else spread(w, [...(i === 0 && b.intro ? ['intro'] : []), ...weave(b.P[i], mixed(b.win[i], b.ds[i]))], a, z);
+      if (i === 0) {
+        const [left, right] = besideFar(b.P[0], b.ds[0], b.intro), half = CELL.window / 2;
+        if (isle.rows) { spread(w, left, a, -half); w.items.push({ kind: 'window', u: 0, wall: w }); spread(w, right, half, z); } else spread(w, [...left, 'window', ...right], a, z);
+      } else if (i === 2 && room.kind === 'artist' && b.ds[2]) {
+        const [left, right] = besideDoor(b.P[2], b.win[2]), half = CELL.door / 2, u = isle.rows ? -ASIDE : 0;        // this wall's left is the room's right
+        spread(w, left, a, u - half); w.items.push({ kind: 'door', u, wall: w }); spread(w, right, u + half, z);
+      } else spread(w, weave(b.P[i], mixed(b.win[i], b.ds[i])), a, z);
     });
     const islands = [];
     for (let row = 0; row < isle.rows; row++) for (let col = 0; col < isle.cols; col++) {
       const x = (col - (isle.cols - 1) / 2) * (isle.face + 2.7), z = ((isle.rows - 1) / 2 - row) * (5.4 + WALL.t);      // row 0 is the nearest
       const near = face(x, z + WALL.t / 2, 0, isle.face, WALL.h - 0.45), far = face(x, z - WALL.t / 2, Math.PI, isle.face, WALL.h - 0.45), end = isle.face / 2 - 0.25;
-      const first = room.kind === 'artist' && !row && !col;
+      const first = room.kind === 'artist' && !row && col === 1;        // the words: right of the passage, so that the sea shows beside them
       spread(near, first ? ['intro', ...Array(isle.q - 1).fill('art')] : Array(isle.q).fill('art'), -end, end); spread(far, Array(isle.q).fill('art'), -end, end);
       islands.push({ x, z, w: isle.face, d: WALL.t, row, faces: [near, far] });
     }
     // The newest works are the first ones seen: with walls in the middle, those on the side turned to the entrance.
-    const order = [...islands.filter(k => !k.row).map(k => k.faces[0]), ...walls];
+    const front = islands.filter(k => !k.row); if (room.kind === 'artist') front.reverse();      // beginning beside the words
+    const order = [...front.map(k => k.faces[0]), ...walls];
     for (let row = 0; row < isle.rows; row++) { const line = islands.filter(k => k.row === row); if (row) order.push(...line.map(k => k.faces[0])); order.push(...line.reverse().map(k => k.faces[1])); }
     const p = { W, D, room, walls, islands, faces: [...walls, ...islands.flatMap(k => k.faces)], arts: [], doors: [], windows: [], intro: null };
     const works = room.works.slice(), behind = doors.slice();
@@ -410,12 +426,17 @@
       trash = []; root = null; p = null; byWork.clear(); ways = null;
       world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.room = null;
     }
+    const farWindow = () => p.windows.find(it => it.wall === p.walls[0]);
     // Into an artist's room one comes looking at whose room it is: at the edge between the words on the wall and the
-    // first picture, or, on a narrow screen, as far toward it as leaves the whole of the words in sight.
+    // first picture; on a narrow screen further left, until the window beside the words is in sight as well. The words
+    // themselves always are, the whole of them.
     function greeting(x, z) {
-      const w = p.intro.wall, a = on(w, p.intro.u - CELL.intro / 2, 0), q = on(w, p.intro.u + CELL.intro * 0.6, 0), b = base(), half = Math.atan(Math.tan(b.fov * Math.PI / 360) * camera.aspect) * 0.9;
-      let yaw = H.util.heading(x, z, q.x, q.z);
-      for (let i = 0; i < 80; i++) { const f = forward(yaw); if (turnTo(H.util.heading(x - f.x * b.dist, z - f.z * b.dist, a.x, a.z), yaw) <= half) break; yaw += 0.01; }
+      const w = p.intro.wall, u = p.intro.u, sea = farWindow(), left = sea ? on(sea.wall, sea.u - 0.68, 0) : on(w, u - CELL.intro / 2, 0), right = on(w, u + 1.32, 0), q = on(w, u + CELL.intro * 0.6, 0);
+      const b = base(), half = Math.atan(Math.tan(b.fov * Math.PI / 360) * camera.aspect) * 0.94;
+      const off = (k, yaw) => { const f = forward(yaw); return turnTo(H.util.heading(x - f.x * b.dist, z - f.z * b.dist, k.x, k.z), yaw); };       // how far to the left on the screen
+      let yaw = p.islands.length ? -0.1 : H.util.heading(x, z, q.x, q.z);     // among free-standing walls: nearly straight down the passage
+      for (let i = 0; i < 300 && off(right, yaw) < -half; i++) yaw -= 0.01;
+      for (let i = 0; i < 150 && off(left, yaw) > half && off(right, yaw + 0.01) > -half; i++) yaw += 0.01;
       return turnTo(yaw, 0);
     }
     // Where the visitor stands at first.
@@ -427,11 +448,12 @@
         if (p.intro) world.spawn.yaw = greeting(s.x, s.z);
       }
       else {
-        // Near the entrance side, looking down the room: not in front of a picture there (one would be turned round to
-        // it at once), nor within reach of a seat, nor on the cat.
+        // Near the entrance side, looking down the room to the window: not in front of a picture there (one would be turned
+        // round to it at once), nor within reach of a seat, nor on the cat.
         const free = (x, z) => !artAt(x, z) && p.seats.every(q => Math.hypot(q.x - x, q.z - z) > 1.6) && p.catSpots.every(q => Math.hypot(q.x - x, q.z - z) > 1.2) && Math.hypot(settle(x, z).x - x, settle(x, z).z - z) < 0.01;
-        let best = null; for (const back of [3.3, 2.7, 2.2, 3.9]) for (const x of [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) if (!best && free(x, p.D / 2 - back)) best = { x, z: p.D / 2 - back };
-        world.spawn = { ...(best || settle(0, p.D / 2 - 2.1)), yaw: 0 };
+        const sea = farWindow(), line = sea ? sea.u : 0;
+        let best = null; for (const back of [3.3, 2.7, 2.2, 3.9]) for (const x of [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) if (!best && free(line + x, p.D / 2 - back)) best = { x: line + x, z: p.D / 2 - back };
+        world.spawn = { ...(best || settle(line, p.D / 2 - 2.1)), yaw: 0 };
       }
       Object.assign(rig, { x: world.spawn.x, z: world.spawn.z, yaw: world.spawn.yaw, pitch: base().pitch, want: base().dist, dist: base().dist, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, dwell: 0, fresh: false, greet: !art && !!p.intro }); halt();
       reach();
@@ -452,7 +474,7 @@
     }
 
     // Plaster: one picture for all walls, a strip each. Soft shade in the corners and along the floor, brightness round the windows.
-    const TONES = ['#edcaa2', '#f3d4ab', '#eecca5', '#eac79e'];
+    const TONES = ['#f0cfa8', '#f4d6ae', '#f0d0aa', '#eecda5'];         // far, right, near, left: apart enough to tell the corners
     function paintWalls() {
       const long = Math.max(...p.faces.map(w => w.L)), ppm = Math.min(40, 1016 / long), CW = 1024; let x = 0, y = 0, row = 0;
       for (const w of p.faces) { const a = Math.ceil(w.L * ppm) + 4, b = Math.ceil(w.h * ppm) + 4; if (x + a > CW) { x = 0; y += row; row = 0; } w.px = { x: x + 2, y: y + 2 }; x += a; row = Math.max(row, b); }
