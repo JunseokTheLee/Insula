@@ -1,12 +1,14 @@
-// Hall.panels — the hall's menu, its list of rooms and the snack picker
-// (2026-12-24). Needs i18n, common.js, auth.js, hall-core.js,
-// hall-catalog.js. Styles: css/hall-panels.css.
+// Hall.panels — the hall's menu with its list of rooms, the word on how to
+// get around, and the snack picker (2026-12-24). Needs i18n, common.js,
+// auth.js, hall-core.js, hall-catalog.js, hall-viewer.js (Hall.ui).
+// Styles: css/hall-panels.css (.hallp).
 //
 // Hall.panels.create({ mount, sound }) -> panels     one panel is open at a time
 //   panels.menu({ rooms, current, count, signedIn, flowers, onRoom(id), onCloset(), onSignIn(), onHelp() })
 //        rooms: [Room]; current: id of the room we are in; count: people in it;
 //        flowers: how many my artworks have been given in all (null: not an artist, or signed out)
-//   panels.help()                       how to walk, look, sit, share, take on colours
+//   panels.help()                       how to walk, look, sit, share, take on colours: for fingers
+//                                       on a touch screen, for the keyboard and mouse elsewhere
 //   panels.pickSnack({ items, title }) => Promise<key | null>    items: Map<key, qty>; the snacks I
 //                                       have, with their numbers; null when dismissed. Answers at once
 //                                       when there is only one kind.
@@ -14,32 +16,135 @@
 //   panels.onClose = () => {}   whenever a panel goes away; when it goes because something was
 //                               chosen, before that choice's own callback runs
 //
-// THIS IS THE SKELETON'S STAND-IN: plain lists.
+// All three are the same cloud-edged sheet: at the bottom of an upright
+// screen, in the middle of a wide one. The rooms hang in it as door plates,
+// each with its artist's photo.
 "use strict";
 (function (H) {
+  const { make, icon, button, face, item, still } = H.ui;
   H.panels = { create };
 
-  function create({ mount }) {
-    let el = null, settle = null;
-    const panels = { onClose: null, get isOpen() { return !!el; }, menu, help, pickSnack, close };
-    function sheet(title) {
-      close(true);
-      el = document.createElement('div'); el.className = 'hallp'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', title);
-      const h = document.createElement('h2'); h.textContent = title; el.append(h, button(tr('hallClose'), () => close())); mount.append(el); return el;
+  const FADE = 220;                                       // as in css/hall-panels.css (.hallp)
+  const PLATES = ['butter', 'pink', 'mint', 'blue', 'lilac'];
+
+  function create({ mount, sound }) {
+    const t = key => escapeHtml(tr(key));
+    const el = make('section', 'hallp'); el.hidden = true; el.tabIndex = -1;
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'hallpTitle');
+    el.innerHTML = `
+      <div class="h-sheet hallp-sheet">
+        <header class="hallp-head"><h2 id="hallpTitle"></h2><button type="button" class="h-round hallp-x" aria-label="${t('hallClose')}"><span class="hi hi-close" aria-hidden="true"></span></button></header>
+        <div class="hallp-body"></div>
+      </div>`;
+    mount.append(el);
+    const sheet = el.querySelector('.hallp-sheet'), title = el.querySelector('#hallpTitle'), body = el.querySelector('.hallp-body');
+    let shown = false, answer = null, hideTimer = 0, settings = {};
+    getSiteSettings().then(s => { settings = s; });
+
+    const panels = { onClose: null, get isOpen() { return shown; }, menu, help, pickSnack, close };
+
+    // ---------- opening and closing ----------
+    function show(kind, name, ...content) {
+      if (shown) { const tell = leave(); if (tell) tell(null); }       // one panel at a time
+      shown = true; clearTimeout(hideTimer);
+      title.textContent = name; body.textContent = ''; body.append(...content); el.dataset.kind = kind;
+      el.hidden = false; body.scrollTop = 0; void el.offsetWidth; el.classList.add('on');       // a hidden box keeps its old scroll position
+      H.ui.dialog(el, { onEscape: close });
     }
-    function button(text, go) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = go; return b; }
-    function menu({ rooms, onRoom, onCloset, onHelp }) {
-      const s = sheet(tr('hallMenu')); s.append(button(tr('hallClosetTitle'), () => { close(); onCloset(); }), button(tr('hallHelp'), () => { close(); onHelp(); }));
-      for (const r of rooms) s.append(button(`${r.title} (${r.works.length})`, () => { close(); onRoom(r.id); }));
+    function leave() {
+      shown = false; el.classList.remove('on'); H.ui.endDialog(el);
+      hideTimer = setTimeout(() => { el.hidden = true; body.textContent = ''; }, still() ? 0 : FADE);
+      const tell = answer; answer = null; return tell;
     }
-    function help() { sheet(tr('hallHelp')); }
-    function pickSnack({ items, title }) {
+    function close(value = null) {
+      if (!shown) return;
+      const tell = leave();
+      if (panels.onClose) panels.onClose();
+      if (tell) tell(value);
+    }
+    el.querySelector('.hallp-x').onclick = () => close();
+    // A press beside the sheet closes it — begun and ended there, so that a
+    // scroll that slips off the sheet does not.
+    let pressed = false;
+    el.addEventListener('pointerdown', e => { pressed = e.target === el; });
+    el.addEventListener('click', e => { if (pressed && e.target === el) close(); });
+    const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
+
+    // ---------- the menu ----------
+    function menu({ rooms, current, count = 1, signedIn, flowers, onRoom, onCloset, onSignIn, onHelp }) {
+      const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
+
+      const place = make('div', 'h-card hallp-here'), words = make('div');
+      words.append(make('small', '', tr('hallPanelHere')), make('strong', '', here.title));
+      const people = make('span', 'hallp-people'); people.append(icon('people'), make('span', '', count > 1 ? tr('hallPanelTogether', { n: count }) : tr('hallPanelAlone'))); words.append(people);
+      place.append(portraitOf(here), words); side.append(place);
+
+      if (!signedIn) {
+        const box = make('div', 'hallp-join'); box.append(make('p', 'h-text', tr('hallNeedSignIn')), button({ cls: 'h-btn main', icon: 'login', text: tr('hallPanelSignIn') }, chosen(onSignIn)));
+        side.append(box);
+      }
+      if (typeof flowers === 'number') {
+        const f = make('div', 'hallp-flowers'); f.append(icon('flower'), make('span', '', tr('hallPanelFlowers')), make('strong', '', tr('hallPanelFlowersN', { n: flowers.toLocaleString() }))); side.append(f);
+      }
+      const doing = make('div', 'hallp-doing');
+      doing.append(button({ cls: 'h-btn hallp-dress', icon: 'hanger', text: tr('hallClosetTitle') }, chosen(onCloset)), button({ cls: 'h-btn hallp-how', icon: 'help', text: tr('hallHelp') }, chosen(onHelp)));
+      side.append(doing);
+
+      const h = make('h3', '', tr('hallPanelRooms')); h.append(make('span', 'h-badge', String(rooms.length)));
+      const plates = make('div', 'hallp-rooms'); let n = 0;
+      for (const r of rooms) plates.append(plate(r, r.id === here.id, r.kind === 'artist' ? PLATES[n++ % PLATES.length] : 'milk', chosen(() => onRoom(r.id))));
+      main.append(h, plates);
+
+      const away = make('nav', 'hallp-away'); away.setAttribute('aria-label', 'Weavo');
+      away.append(link(`/${CURRENT_LANG}/`, 'home', 'hallPanelHome'), link(`/${CURRENT_LANG}/artworks`, 'gallery', 'hallPanelArtworks'));
+      show('menu', tr('hallMenu'), side, main, away);
+    }
+    const portraitOf = r => { if (r.artist) return face(r.artist.name, r.artist.avatar); const s = make('span', 'hallu-face hallp-hall'); s.append(icon('gallery')); return s; };
+    // A room's door plate. What is written on it is the artist's name; what is
+    // read out is the whole of it.
+    function plate(r, current, colour, go) {
+      const works = tr('hallPanelWorks', { n: r.works.length }), b = make('button', `hallp-plate ${colour}`); b.type = 'button';
+      b.append(portraitOf(r), make('span', 'hallp-name', r.artist ? r.artist.name : r.title), make('small', '', works));
+      b.setAttribute('aria-label', [r.title, works].join(', '));
+      if (current) { b.setAttribute('aria-current', 'true'); b.append(make('span', 'h-badge', tr('hallPanelHereShort'))); }
+      b.onclick = go; return b;
+    }
+    function link(href, picture, name) { const a = make('a', 'h-btn soft'); a.href = href; a.append(icon(picture), make('span', '', tr(name))); return a; }
+
+    // ---------- how to get around ----------
+    function help() {
+      const keys = matchMedia('(hover: hover) and (pointer: fine)').matches, way = key => tr(key + (keys ? 'Keys' : 'Touch'));
+      const list = make('ul', 'hallp-help');
+      const say = (picture, colour, name, text) => {
+        const li = make('li'), pic = make('span', `hallp-pic ${colour}`), words = make('div'), p = make('p', 'h-text'); pic.append(icon(picture));
+        // [W] in a sentence is a key on the keyboard
+        for (const bit of text.split(/(\[[^\]]+\])/)) if (bit) p.append(/^\[.+\]$/.test(bit) ? make('kbd', '', bit.slice(1, -1)) : bit);
+        words.append(make('h3', '', tr(name)), p); li.append(pic, words); list.append(li);
+      };
+      say('walk', 'butter', 'hallHelpWalk', way('hallHelpWalk'));
+      say('look', 'blue', 'hallHelpLook', way('hallHelpLook'));
+      say('picture', 'pink', 'hallHelpPicture', tr('hallHelpPictureText'));
+      say('drop', 'lilac', 'hallHelpColor', tr('hallHelpColorText'));
+      say('sit', 'mint', 'hallHelpSit', tr('hallHelpSitText'));
+      if (settings.hallShareEnabled !== false) say('gift', 'butter', 'hallHelpShare', tr('hallHelpShareText'));
+      say('flower', 'pink', 'hallHelpFlower', tr('hallHelpFlowerText'));
+      say('door', 'blue', 'hallHelpDoor', tr('hallHelpDoorText'));
+      show('help', tr('hallHelp'), list, button({ cls: 'h-btn main hallp-done', icon: 'check', text: tr('hallHelpDone') }, () => close()));
+    }
+
+    // ---------- a snack ----------
+    function pickSnack({ items, title: question }) {
       const mine = window.HALL_ITEMS.filter(i => i.slot === 'snack' && items.get(i.key) > 0);
       if (mine.length < 2) return Promise.resolve(mine.length ? mine[0].key : null);
-      const s = sheet(title); for (const i of mine) s.append(button(`${window.hallItemName(i.key)} × ${items.get(i.key)}`, () => { const go = settle; settle = null; close(); go(i.key); }));
-      return new Promise(r => { settle = r; });
+      const grid = make('div', 'hallc-grid');
+      for (const i of mine) {
+        const n = items.get(i.key), name = window.hallItemName(i.key), b = button({ cls: 'h-tile', text: name, label: tr('hallPanelSnack', { name, n }) }, () => { sound.play('pop'); close(i.key); });
+        b.dataset.slot = 'snack'; b.prepend(item(i.key, 66)); b.append(make('span', 'h-badge', `×${n}`)); grid.append(b);
+      }
+      show('snack', question, grid); H.ui.sheet(el);
+      return new Promise(r => { answer = r; });
     }
-    function close(quiet) { if (!el) return; el.remove(); el = null; if (settle) { settle(null); settle = null; } if (!quiet && panels.onClose) panels.onClose(); }
+
     return panels;
   }
 })(window.Hall);
