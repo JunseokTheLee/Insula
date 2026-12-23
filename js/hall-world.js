@@ -30,7 +30,6 @@
 //                   nothing beyond the door may be drawn at that time, it would float in the air
 //   world.catSpots  [{ x, z, yaw }] 6 to 12 places on the floor to lie down for a while, the quietest first, away from
 //                   where people stand, come in and sit down; yaw looks into the room. route() ends right on them
-//   world.catHome   the first of them, for a hall-cat.js that has a home
 //   world.catWalk   [{ x, z }, …] 6+ free floor points
 //   world.artAt(x, z)            the art somebody standing there is looking at, or null
 //   world.flowerSpot(art, i)     { x, z, yaw, s } place, turn and size of the i-th flower under an artwork
@@ -319,7 +318,7 @@
 
     const world = {
       scene, camera, renderer, room: null, spawn: { x: 0, z: 0, yaw: 0 }, arts: [], seats: [], doors: [],
-      catHome: { x: 0, z: 0, yaw: 0 }, catSpots: [], catWalk: [], onTap: null,
+      catSpots: [], catWalk: [], onTap: null,
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0; },
       openRoom, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, closeUp, update, render, resize, dispose,
@@ -405,7 +404,7 @@
         await Promise.race([windowsComing, wait(1500)]); if (turn !== opening) return;
       }
       p = next; build();
-      world.room = room; world.seats = p.seats; world.catSpots = p.catSpots; world.catHome = p.catSpots[0];
+      world.room = room; world.seats = p.seats; world.catSpots = p.catSpots;
       world.arts = p.arts.map(it => it.art); world.doors = p.doors.map(it => it.door);
       ways = graph(); world.catWalk = strolls(); place(from, at);
       const sizes = hangPictures(); lettering(); introduce();
