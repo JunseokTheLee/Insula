@@ -357,8 +357,7 @@
    card is a button (the find-the-piece half lives on this page), the other
    a link to /coloring. Same card either way. */
 .game-choose{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:18px 0 28px;max-width:1140px;}
-/* The sky card is not a game — a night tint sets it apart from the two. */
-.game-choice-stars .game-choice-icon{color:#E8B84B;}
+/* The sky card is not a game — a gold hover border sets it apart from the two. */
 .game-choice-stars:hover{border-color:#E8B84B;}
 .game-choice{
   appearance:none;cursor:pointer;text-align:left;text-decoration:none;
@@ -369,11 +368,6 @@
 }
 .game-choice:hover{border-color:var(--border-strong);box-shadow:var(--shadow-md);transform:translateY(-1px);}
 .game-choice:focus-visible{outline:2px solid var(--primary);outline-offset:2px;}
-.game-choice-icon{
-  display:flex;align-items:center;justify-content:center;width:46px;height:46px;border-radius:14px;
-  background:var(--primary-soft);font-size:22px;line-height:1;margin-bottom:4px;
-}
-.game-choice-color .game-choice-icon{background:#E8ECFF;}
 .game-choice-title{font-size:18px;font-weight:800;letter-spacing:-.01em;}
 .game-choice-desc{font-size:13.5px;color:var(--muted);line-height:1.5;}
 .game-choice-status{margin-top:6px;font-size:12.5px;font-weight:700;color:var(--primary);min-height:18px;}
