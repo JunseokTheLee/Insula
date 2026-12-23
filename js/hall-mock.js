@@ -15,10 +15,11 @@
 
     // ---- what I own, in memory ----
     const items = new Map([['sprout', 1]]), flowers = new Map(); let open = null;
-    if (!poor) { for (const i of window.HALL_ITEMS) if (i.slot !== 'snack') items.set(i.key, 1); for (const k of ['cookie', 'lollipop', 'milk_banana', 'donut']) items.set(k, 3); }
+    if (!poor) { for (const i of window.HALL_ITEMS) if (i.slot !== 'snack' && i.slot !== 'cat') items.set(i.key, 1); for (const k of ['cookie', 'lollipop', 'milk_banana', 'donut', 'cat_fish', 'cat_tuna', 'cat_cream']) items.set(k, 3); }
     const ok = o => new Promise(r => setTimeout(() => r({ ok: true, ...o }), 120)), no = reason => Promise.resolve({ ok: false, reason });
     const loadMine = H.data.loadMine;
     H.data.loadMine = async () => ({ ...(await loadMine()), signedIn: true, ready: true, items: new Map(items), flowers: 12 });
+    H.data.feedCat = async key => { const n = items.get(key) || 0; if (!n) return { ok: false, left: 0, reason: 'none' }; items.set(key, n - 1); return { ok: true, left: n - 1, reason: null }; };
     H.data.eatSnack = key => { const n = items.get(key) || 0; if (!n) return no('none'); items.set(key, n - 1); open = key; return ok({ left: n - 1 }); };
     H.data.giveSnack = (to, key, half) => { const n = items.get(key) || 0; if (half) { if (open !== key) return no('none'); open = null; return ok({ left: n }); } if (!n) return no('none'); items.set(key, n - 1); return ok({ left: n - 1 }); };
     H.data.loadFlowers = async ids => new Map(ids.map(k => [k, flowers.get(k) || { live: (k * 7) % 5, mine: false, until: null }]));
@@ -28,7 +29,7 @@
     // ---- company ----
     H.net.create = ({ on }) => {
       const channel = window.BroadcastChannel ? new BroadcastChannel('weavo-hall-mock') : null, seen = new Map();
-      let room = null, sent = '', state = null, walkers = [], timer = 0;
+      let room = null, sent = '', sentAt = 0, state = null, walkers = [], timer = 0;
       const net = {
         online: true, get count() { return 1 + seen.size + walkers.length; },
         join(r, s) {
@@ -37,7 +38,7 @@
           timer = setInterval(() => walkers.forEach(w => w.think()), 400); post({ hello: true, ...s });
         },
         leave() { if (room) post({ bye: true }); room = null; clearInterval(timer); walkers = []; seen.clear(); },
-        update(s) { state = s; const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2)]); if (k !== sent) { sent = k; post(s); } },
+        update(s) { state = s; const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2)]); const now = Date.now(); if (k !== sent || ((s.vx || s.vz) && now - sentAt > 2500)) { sent = k; sentAt = now; post(s); } },
         act(a) { post({ act: a }); if (a.type === 'gift') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
         dispose() { net.leave(); if (channel) channel.close(); },
       };

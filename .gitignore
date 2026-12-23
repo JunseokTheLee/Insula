@@ -2,6 +2,6 @@
 .wrangler
 .claude/launch.json
 
-# Source artwork for the sky page: only the processed /sky/*.webp files are published
+# Source artwork of the removed constellation page (2026-12-24): kept on disk, never committed
 sky/src/
 sky/*.png

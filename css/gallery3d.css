@@ -2,7 +2,7 @@
    Loaded by js/portfolio.js only when the hall opens, with
    portfolio.js's own ?v=. Over the portfolio page (z-index 180); an
    artwork opens large inside it (.g3d-viewer), not in the page's lightbox.
-   Android lessons (css/tarot.css): every control sits on a layer of its own
+   Android lessons (CLAUDE.md §7): every control sits on a layer of its own
    from the start (translateZ) and is shown or hidden by opacity while the
    hall is walked, so nothing is re-layered — and redrawn a frame late. No
    backdrop-filter anywhere: a blurred control repaints whenever the scene

@@ -4,7 +4,7 @@
 //
 // WHAT THE HALL IS. One full-screen 3D page. Every visitor is a small doll
 // that walks round a sunlit room, stands in front of artworks (whose colours
-// soak into its cape), sits on benches, eats and shares snacks, greets the
+// soak into its body), sits on benches, eats and shares snacks, greets the
 // others and leaves flowers. Artists with `hallArtistRoomMin` public works or
 // more (3) have a room of their own; everybody else hangs in the main room.
 // Signed-in visitors see each other live. Items for the doll come from the
@@ -19,13 +19,17 @@
 //   Hall.net      hall-net.js      who else is in the room, live (Supabase Realtime)
 //   Hall.world    hall-world.js    room, light, frames, doors, benches; camera, walking input, collisions
 //   Hall.doll     hall-doll.js     the character and everything its body does
-//   Hall.items    hall-items.js    3D models of the wearables and snacks in hall-catalog.js
-//   Hall.cat      hall-cat.js      the cat that sleeps in a corner and sometimes strolls
+//   Hall.items    hall-items.js    3D models of the wearables, snacks and cat treats in hall-catalog.js
+//   Hall.cats     hall-cat.js      a few cats that wander from room to room, rest, nap and eat treats
 //   Hall.flowers  hall-flowers.js  flowers standing under the artworks
+//   Hall.window   hall-window.js   the arched windows and the moving sea outside (used by hall-world.js)
+//   Hall.intro    hall-intro.js    whose room it is, lettered on the wall (used by hall-world.js)
 //   Hall.viewer   hall-viewer.js   an artwork filling the screen, the artist's words below
 //   Hall.closet   hall-closet.js   dressing the doll; its portrait as profile picture
 //   Hall.panels   hall-panels.js   menu, list of rooms, snack picker
 //   Hall.sound    hall-sound.js    music, the sea, small sounds
+//   Hall.bites    hall-bites.js    what eating each snack sounds like (used by hall-sound.js)
+//   Hall.sparks   hall-sparks.js   the clover or heart that lights up between two who are close
 //   Hall.actors   hall-actors.js   where everybody stands and what they are doing
 //   (nothing)     hall.js          boots the page and joins all of the above
 //
@@ -41,15 +45,30 @@ window.Hall = window.Hall || {};
   // Agreed by hall-doll.js (which builds the body) and hall-items.js (which
   // builds what goes on it). Models must read these numbers, not repeat them.
   //   head   an ellipsoid; hats and glasses are built round ITS centre
+  //   eye    two small dark ovals, with a small coral oval below and outside
+  //          each. That is the whole face, and everybody has the same one:
+  //          people are told apart by the colours of the body and by what
+  //          they wear (the site owner's decision, 2026-12-24).
   //   neck   a ring; bow ties and scarves are built round its centre
+  //   body   a plump egg on two short legs, neither a girl's nor a boy's and
+  //          never a skirt: body.at(y) is how far it reaches out at height y
   //   hand   where a snack is held; built round the grip, standing up along +y
+  const EGG = [[0.125, 0], [0.128, 0.100], [0.140, 0.165], [0.165, 0.215], [0.205, 0.255], [0.260, 0.283], [0.320, 0.292], [0.380, 0.287],
+    [0.440, 0.272], [0.500, 0.250], [0.560, 0.224], [0.600, 0.204], [0.640, 0.173], [0.680, 0.122], [0.700, 0]];
+  const bodyAt = y => {
+    const i = EGG.findIndex(p => p[0] >= y); if (i <= 0) return i ? 0 : EGG[0][1];
+    const [y0, r0] = EGG[i - 1], [y1, r1] = EGG[i]; return r0 + (r1 - r0) * (y - y0) / (y1 - y0);
+  };
   H.RIG = Object.freeze({
     head: Object.freeze({ y: 0.90, rx: 0.41, ry: 0.355, rz: 0.372 }),
-    eye: Object.freeze({ x: 0.145, y: -0.035, z: -0.345 }),      // relative to the head's centre
+    eye: Object.freeze({ x: 0.13, y: -0.02, z: -0.348 }),      // relative to the head's centre
     neck: Object.freeze({ y: 0.60, r: 0.225 }),
-    body: Object.freeze({ bottom: 0.12, top: 0.72, r: 0.34 }),
+    body: Object.freeze({ bottom: 0.12, top: 0.70, r: 0.292, cut: Object.freeze(EGG.map(Object.freeze)), at: bodyAt }),
     height: 1.26,
   });
+  // Colours pile up in the body from the feet, two for every picture looked
+  // at: this many fit, oldest on top. (hall_save_character allows as many.)
+  H.MAX_COLORS = 14;
   // Bench seats: the height of the wood above the floor.
   H.SEAT_Y = 0.42;
   // How the doll moves about.
@@ -72,6 +91,15 @@ window.Hall = window.Hall || {};
     sun.position.set(...L.sunAt);
     scene.add(sun);
     return sun;
+  };
+
+  // The hall's round lettering (Jua, asked for in hall.html). It arrives in
+  // small slices by character and has one weight only, 400. Text on a canvas
+  // is drawn once, so wait for the slices it needs — but never for long.
+  H.FONT = "'Jua','Pretendard','Noto Sans KR',sans-serif";
+  H.fontReady = function (text) {
+    const slices = document.fonts ? document.fonts.load('20px Jua', String(text || 'Weavo')).catch(() => {}) : null;
+    return Promise.race([slices, new Promise(r => setTimeout(r, 2500))]);
   };
 
   // three.js: the same pinned jsDelivr bundle as the portfolio hall

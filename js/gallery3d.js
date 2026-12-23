@@ -29,7 +29,7 @@
 // N to try a full hall, and turns on window.__g3d for automated checks (with
 // quality adaptation off, so test pictures show the real thing).
 //
-// Android lessons (css/tarot.css, 2026-10-10/11): the hall is one canvas,
+// Android lessons (CLAUDE.md §7, 2026-10-10/11): the hall is one canvas,
 // i.e. one GPU layer, under a few controls that keep layers of their own and
 // are shown or hidden by opacity while the hall is walked; it draws only
 // while something moves; and a device that turns out too slow drops the

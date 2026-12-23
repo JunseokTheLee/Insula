@@ -1,15 +1,24 @@
-// Hall.doll — the character: a small round doll in a cape that takes on the
-// colours of the artworks it has stood before (2026-12-24). Needs
-// hall-core.js; asks Hall.items for what it wears and holds.
+// Hall.doll — the character: a small round plush doll whose knitted body takes
+// on the colours of the artworks it has stood before (2026-12-24). Needs
+// hall-core.js; asks hall-catalog.js and Hall.items for what it wears and holds.
+//
+// ONE DOLL FOR EVERYBODY (the site owner's decision). Nobody can tell whether
+// it is a girl or a boy, and it does not matter: a round body on two short
+// legs, never a skirt, and one and the same face — two small dark eyes, two
+// coral cheeks, no mouth, no lashes, no other expression than a blink. People
+// are told apart by the colours of the wool and by what they wear; what the
+// doll feels, it says with its body.
 //
 // Hall.doll.create({ THREE }) -> doll
 //   doll.root        THREE.Group; feet at its origin, face toward -z. The caller owns
 //                    root.position and root.rotation.y; the doll only animates what is inside.
 //   doll.setLook({ colors, head, face, neck })
-//                    colors: ['#rrggbb', …] oldest first (0-7 of them; none = the bare cream cape);
-//                    head/face/neck: item keys (hall-catalog.js) or null
+//                    colors: ['#rrggbb', …] oldest first (0-7 of them; none = plain cream wool);
+//                    head/face/neck: item keys (hall-catalog.js) or null. The first look is simply
+//                    there; later colours soak in from the ankles within about a second.
 //   doll.setMotion({ speed, seat })   every frame before update(). speed in m/s (0 = standing);
 //                    seat: height of the bench it sits on, or 0. Sitting, it swings its feet.
+//                    The hop on and off the bench is the doll's own (0.42 s, like Hall.actors').
 //   doll.play(name)  a one-off gesture -> Promise, resolved when it is over (or was cut short):
 //                    'greet'  a small friendly bow of the head, about 1 s
 //                    'nod'    two or three slow nods, taking a picture in
@@ -17,76 +26,799 @@
 //                    'absorb' a happy little shiver as a new colour soaks in
 //                    'flower' crouches and sets a flower down
 //                    'give'   holds something out · 'take' receives it
-//                    A gesture that cannot be done sitting is skipped while seated.
-//   doll.hold(key)   a snack in its hand, or null · doll.eat(on)  bites or sips it, over and over
+//                    One gesture at a time: a new one takes over from the old. Setting off cuts all of
+//                    them short but 'absorb'. A gesture that cannot be done sitting ('tiptoe',
+//                    'flower') is skipped while seated, one that needs a standstill while walking.
+//   doll.hold(key)   a snack in its hands, or null · doll.eat(on)  eats it, over and over: a drink is
+//                    sipped, a sweet licked, anything else bitten and chewed
+//   doll.onBite = n => {}   called at the very moment the snack touches the place where the mouth
+//                    would be (a sip, a lick, a bite), n = 0, 1, 2… counted anew for every snack and
+//                    every eat(true). For the little sound of eating.
 //   doll.lookAt(x, z)   turns the head (at most ~55°) toward a world point; doll.lookAt(null) back
 //   doll.update(dt)
-//   doll.height()    metres from the floor to the top of whatever is on its head (for the name tag)
+//   doll.height()    metres from the floor to the top of whatever is on its head, standing (for the
+//                    name tag; on a bench the caller adds how much higher it sits)
 //   doll.dispose()
 // Hall.doll.portrait({ THREE, renderer, look, size }) -> Promise<Blob>
-//                    a square JPEG of the doll's face and shoulders, for the profile picture
+//                    a square JPEG of the doll's face and shoulders, for the profile picture. Rejects
+//                    when nothing could be drawn (the graphics context is gone).
 //
-// THIS IS THE SKELETON'S STAND-IN: the shapes of the reference design, no
-// gestures. The real, cuter doll replaces it.
+// HOW IT IS MADE. Two skinned meshes on one small skeleton — what is cream
+// (head, arms, feet) and what is knitted (body, legs) — and the soft shadow:
+// three draw calls, whatever moves. The body is turned from RIG.body.cut, the
+// curve the neck pieces of hall-items.js are fitted to. Geometry, the cream
+// material and the knitting pattern are made once and shared by all dolls; a
+// doll of its own has only its bones and a tiny picture of its dye.
 "use strict";
 (function (H) {
-  const { RIG } = H, CREAM = 0xffefd7;
+  const { RIG } = H, { TAU, clamp, lerp, ease, smooth, turnTo, heading, rng, hash } = H.util;
+  const HD = RIG.head, HY = HD.y, EYE = RIG.eye;
+  // Somebody who asked their device for less motion gets a calmer doll.
+  const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  H.doll = { create, portrait };
+  H.doll = { create: o => make(o).doll, portrait };
 
-  function create({ THREE }) {
-    const root = new THREE.Group(), body = new THREE.Group(), head = new THREE.Group(), hand = new THREE.Group();
-    root.add(H.blob(THREE, 1.18, 0.72), body); body.add(head, hand);
-    head.position.y = RIG.head.y; hand.position.set(-0.27, 0.42, -0.2);
-    const cloth = H.util.canvas(256, 256), map = new THREE.CanvasTexture(cloth); map.colorSpace = THREE.SRGBColorSpace;
-    const cape = new THREE.Mesh(new THREE.LatheGeometry([[.03, .12], [.306, .12], [.34, .15], [.33, .21], [.21, .63], [.12, .72]].map(v => new THREE.Vector2(...v)), 48),
-      new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }));
-    body.add(cape);
-    const s = H.sculpt(THREE), R = RIG.head, E = RIG.eye;
-    s.ball(0, 0, 0, R.rx, R.ry, R.rz, CREAM, { seg: 28 });
-    for (const k of [-1, 1]) { s.ball(k * E.x, E.y, E.z, .028, .042, .024, 0x423226); s.ball(k * .22, -.085, -.305, .046, .024, .022, 0xffac92); }
-    head.add(s.mesh());
-    const a = H.sculpt(THREE); for (const k of [-1, 1]) a.ball(k * .27, .46, 0, .084, .165, .095, CREAM, { rz: k * .45 }); body.add(a.mesh());
-    const feet = [-1, 1].map(k => { const f = H.sculpt(THREE); f.ball(0, 0, 0, .104, .105, .138, 0xffdfc0); const m = f.mesh(); m.position.set(k * .135, .109, 0); body.add(m); return m; });
-    const worn = {}, motion = { speed: 0, seat: 0 };
-    let held = null, t = Math.random() * 9, step = 0;
+  // ---------- the skeleton ----------
+  // Where each bone sits in the doll at rest, and what it hangs on. `rig` is
+  // everything but the shadow. The feet hang on it directly, so they stay on
+  // the floor while the body sways above them.
+  const HIP = 0.13, NECK = 0.585;
+  const CHEEK = { x: 0.20, y: -0.073, z: -0.311 };      // like RIG.eye, from the head's centre
+  const BONES = {
+    body: ['rig', 0, HIP, 0], trunk: ['body', 0, HIP, 0], head: ['body', 0, NECK, 0],
+    // the face
+    eyeL: ['head', -EYE.x, HY + EYE.y, EYE.z], eyeR: ['head', EYE.x, HY + EYE.y, EYE.z],
+    cheekL: ['head', -CHEEK.x, HY + CHEEK.y, CHEEK.z], cheekR: ['head', CHEEK.x, HY + CHEEK.y, CHEEK.z],
+    // arms and legs
+    armL: ['body', -0.222, 0.559, 0], armR: ['body', 0.222, 0.559, 0],
+    handL: ['body', -0.316, 0.366, 0], handR: ['body', 0.316, 0.366, 0],
+    legL: ['body', -0.118, 0.215, 0], legR: ['body', 0.118, 0.215, 0],
+    footL: ['rig', -0.122, 0.070, 0], footR: ['rig', 0.122, 0.070, 0],
+    // the tail, and the daisy it sets down
+    tail: ['body', 0, 0.255, 0.275], posy: ['body', 0, 0.40, -0.40],
+  };
+  const NAMES = Object.keys(BONES), INDEX = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 
-    const doll = {
-      root, setLook, hold, lookAt() {}, eat() {}, dispose: () => H.dispose(root),
-      setMotion(m) { Object.assign(motion, m); }, play: () => Promise.resolve(), height: () => 1.55,
-      update(dt) {
-        t += dt; const v = motion.speed; if (v > .05) step += v * dt * 11;
-        body.position.y = motion.seat ? motion.seat - RIG.body.bottom : v > .05 ? Math.abs(Math.sin(step)) * .034 : Math.sin(t * 2) * .009;
-        feet.forEach((f, i) => { f.position.z = motion.seat ? -.26 + Math.sin(t * 3 + i * 1.8) * .05 : v > .05 ? Math.sin(step + i * Math.PI) * .106 : 0; });
+  // ---------- modelling ----------
+  // A closed surface from a function: at(u, v) -> [x, y, z], u once round
+  // (0 = the front), v from the bottom to the top. Normals come from the
+  // function itself, so there is no seam and no facet in the shading.
+  function surface(THREE, at, nu, nv) {
+    const pos = [], nor = [], uv = [], index = [], e = 2e-3;
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+      const u = i / nu, v = j / nv, w = clamp(v, 4e-3, 1 - 4e-3);
+      const a = at(u + e, w), b = at(u - e, w), c = at(u, Math.min(1, w + e)), d = at(u, Math.max(0, w - e));
+      const ax = a[0] - b[0], ay = a[1] - b[1], az = a[2] - b[2], cx = c[0] - d[0], cy = c[1] - d[1], cz = c[2] - d[2];
+      const nx = az * cy - ay * cz, ny = ax * cz - az * cx, nz = ay * cx - ax * cy, l = Math.hypot(nx, ny, nz) || 1;
+      pos.push(...at(u, v)); nor.push(nx / l, ny / l, nz / l); uv.push(u, v);
+    }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
+      const a = j * (nu + 1) + i, c = a + nu + 1; index.push(a, c, a + 1, a + 1, c, c + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(index);
+    return g;
+  }
+  // The unit ball, for surface().
+  function ball(u, v) { const t = Math.PI * v, s = Math.sin(t); return [s * Math.sin(TAU * u), -Math.cos(t), -s * Math.cos(TAU * u)]; }
+  // A smooth line through [[radius, y], …], walked at an even pace.
+  function profile(points) {
+    const n = points.length - 1, N = 160, P = j => points[clamp(j, 0, n)], length = [0];
+    const at = v => {
+      const k = clamp(v, 0, 1) * n, i = Math.min(n - 1, Math.floor(k)), t = k - i;
+      return [0, 1].map(q => {
+        const a = P(i - 1)[q], b = P(i)[q], c = P(i + 1)[q], d = P(i + 2)[q];
+        return 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+      });
+    };
+    for (let i = 1, p = at(0); i <= N; i++) { const q = at(i / N); length.push(length[i - 1] + Math.hypot(q[0] - p[0], q[1] - p[1])); p = q; }
+    const known = new Map();      // a surface asks for the same height all the way round
+    return v => {
+      let p = known.get(v); if (p) return p;
+      const want = clamp(v, 0, 1) * length[N]; let i = 1; while (i < N && length[i] < want) i++;
+      known.set(v, p = at((i - 1 + (want - length[i - 1]) / (length[i] - length[i - 1] || 1)) / N)); return p;
+    };
+  }
+  // A ball of wool: round, with `n` tufts about it.
+  function pompom(THREE, r, n) {
+    return surface(THREE, (u, v) => {
+      const tuft = Math.sin(TAU * u * n + 5 * Math.sin(v * 9)) * Math.sin(Math.PI * v * (n - 1)) * Math.sin(Math.PI * v);
+      return ball(u, v).map(q => q * r * (1 + 0.075 * tuft));
+    }, n * 4, n * 2);
+  }
+  // Joins parts into one skinned geometry. bones: a name, or (x, y, z) =>
+  // [name, weight, …] for parts that bend. extra: (i, x, y, z) => the values
+  // of the attributes named in `more`.
+  function joiner(THREE, more) {
+    const pos = [], nor = [], si = [], sw = [], index = [], add = Object.fromEntries(Object.keys(more).map(k => [k, []]));
+    return {
+      part(geo, bones, extra) {
+        const p = geo.attributes.position, n = geo.attributes.normal, base = pos.length / 3;
+        for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i), y = p.getY(i), z = p.getZ(i), w = typeof bones === 'string' ? [bones, 1] : bones(x, y, z);
+          pos.push(x, y, z); nor.push(n.getX(i), n.getY(i), n.getZ(i));
+          let sum = 0; for (let k = 1; k < w.length; k += 2) sum += w[k];
+          for (let k = 0; k < 4; k++) { const has = k * 2 < w.length; si.push(has ? INDEX[w[k * 2]] : 0); sw.push(has ? w[k * 2 + 1] / sum : 0); }
+          const e = extra(i, x, y, z); for (const k in e) add[k].push(...e[k]);
+        }
+        for (let i = 0; i < geo.index.count; i++) index.push(base + geo.index.getX(i));
+        geo.dispose();
+      },
+      geometry() {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(si, 4));
+        g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+        for (const k in add) g.setAttribute(k, new THREE.Float32BufferAttribute(add[k], more[k]));
+        g.setIndex(index); g.userData.shared = true;
+        return g;
       },
     };
-    function wear(slot, key, parent, y) {
-      if (worn[slot] && worn[slot].key === key) return;
-      if (worn[slot]) { H.dispose(worn[slot].model); worn[slot] = null; }
-      const model = key && H.items ? H.items.build(THREE, key) : null;
-      if (model) { model.position.y = y; parent.add(model); worn[slot] = { key, model }; }
+  }
+
+  // ---------- what is cream: head, arms, feet, tail ----------
+  const CREAM = 0xffefd7, INK = 0x423226, CORAL = 0xffac92, FOOT = 0xffe8cd, PAD = 0xffc4a8, WHITE = 0xfffaf0;
+
+  function creamGeometry(THREE) {
+    const J = joiner(THREE, { color: 3 });
+    // One part: whatever build(sculpt) makes, hung on those bones.
+    function part(bones, build) {
+      const s = H.sculpt(THREE); build(s);
+      const g = s.geometry(), c = g.attributes.color; J.part(g, bones, i => ({ color: [c.getX(i), c.getY(i), c.getZ(i)] }));
     }
-    function setLook({ colors = [], head: h = null, face = null, neck = null }) {
-      const g = cloth.getContext('2d'), rand = H.util.rng(7);
-      g.fillStyle = '#fff8e7'; g.fillRect(0, 0, 256, 256);
-      colors.forEach((c, j) => { g.fillStyle = c; for (let k = 0; k < 256; k++) { const q = k * Math.PI / 128; g.fillRect(k, 61 + j * 77 / colors.length + Math.sin(q * 3 + j) * 10 + Math.cos(q + j) * 8 + rand() * 8, 1, 200); } });
+    // The one face. Its parts have bones of their own to blink and to chew.
+    part('head', s => s.ball(0, HY, 0, HD.rx, HD.ry, HD.rz, CREAM, { seg: 48 }));
+    for (const [q, side] of [[-1, 'L'], [1, 'R']]) {
+      part('eye' + side, s => s.ball(q * EYE.x, HY + EYE.y, EYE.z, 0.025, 0.038, 0.024, INK, { seg: 18 }));
+      part('cheek' + side, s => s.ball(q * CHEEK.x, HY + CHEEK.y, CHEEK.z, 0.044, 0.022, 0.022, CORAL, { seg: 18 }));
+      // an arm: one long egg from the shoulder to the hand
+      const from = BONES['arm' + side], to = BONES['hand' + side], dx = to[1] - from[1], dy = to[2] - from[2], long = dx * dx + dy * dy;
+      part((x, y) => {
+        const f = clamp(((x - from[1]) * dx + (y - from[2]) * dy) / long, 0, 1);
+        return ['arm' + side, 1 - f, 'hand' + side, f];
+      }, s => s.ball(q * 0.27, 0.46, 0, 0.084, 0.165, 0.095, CREAM, { seg: 22, rz: q * 0.45 }));
+      part('foot' + side, s => {
+        s.add(surface(THREE, (u, v) => { const p = ball(u, v); return [p[0] * 0.092 * (1 + 0.08 * smooth(-p[2])), p[1] * (p[1] > 0 ? 0.060 : 0.046), p[2] * 0.122]; }, 22, 16), FOOT, q * 0.124, 0.046, -0.034, { ry: -q * 0.14 });
+        s.ball(q * 0.126, 0.0075, -0.044, 0.048, 0.008, 0.066, PAD, { seg: 12, ry: -q * 0.14 });
+      });
+    }
+    part('tail', s => s.add(pompom(THREE, 0.058, 6), WHITE, 0, 0.262, 0.312));
+    // The daisy it sets down (js/hall-flowers.js makes the one that stays).
+    part('posy', s => {
+      s.cyl(0, 0.44, -0.44, 0.011, 0.011, 0.20, 0x86b159, { seg: 8 });
+      for (let i = 0; i < 7; i++) { const a = i * TAU / 7; s.ball(0.048 * Math.sin(a), 0.56 + 0.048 * Math.cos(a), -0.44, 0.026, 0.047, 0.016, 0xfff6df, { rz: -a, seg: 6 }); }
+      s.ball(0, 0.56, -0.455, 0.032, 0.032, 0.018, 0xffb933, { seg: 10 });
+    });
+    return J.geometry();
+  }
+
+  // ---------- what is knitted: body and legs ----------
+  // Two maps lie on it: `uv` finds the dye, round the body and by height above
+  // the ankles, so that the colours run on from the body down the legs; `knit`
+  // counts stitches and rows, and how dark it is in the folds where they meet.
+  const ANKLE = 0.050, COLLAR = 0.66, STITCH = 0.050, ROW = 0.0345;      // a stitch is this wide and this high, in metres
+  function woolGeometry(THREE) {
+    const J = joiner(THREE, { uv: 2, knit: 3 });
+    // something turned: points [[radius, y], …] about x, so many stitches round
+    function turned(points, x, nu, nv, bones, fold) {
+      const cut = profile(points), wide = Math.max(...points.map(p => p[0])), high = points.reduce((n, p, i) => n + (i ? Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) : 0), 0);
+      const g = surface(THREE, (u, v) => { const [r, y] = cut(v), a = TAU * u; return [x + Math.sin(a) * r, y, -Math.cos(a) * r]; }, nu, nv), at = g.attributes.uv;
+      const stitches = Math.round(TAU * wide / STITCH), rows = Math.round(high / ROW);
+      J.part(g, bones, (i, px, py, pz) => ({
+        uv: [x ? (Math.atan2(px, -pz) / TAU + 1) % 1 : at.getX(i), clamp((py - ANKLE) / (COLLAR - ANKLE), 0.004, 0.996)],
+        knit: [at.getX(i) * stitches, at.getY(i) * rows, fold(px, py, pz)],
+      }));
+    }
+    const legs = [[0, 0.046], [0.056, 0.048], [0.084, 0.062], [0.092, 0.090], [0.090, 0.125], [0.092, 0.160], [0.086, 0.205], [0.055, 0.240], [0, 0.250]], X = BONES.footR[1];
+    turned(RIG.body.cut.map(([y, r]) => [r, y]), 0, 60, 28, 'trunk',
+      (x, y, z) => 1 - 0.34 * smooth((0.225 - y) / 0.06) * Math.exp(-(Math.max(0, Math.hypot(Math.abs(x) - X, z) - 0.080) ** 2) / 0.0012));
+    for (const [q, side] of [[-1, 'L'], [1, 'R']]) {
+      turned(legs, q * X, 20, 12, (x, y) => { const k = smooth((0.20 - y) / 0.11); return ['leg' + side, 1 - k, 'foot' + side, k]; },
+        (x, y) => 1 - 0.34 * smooth((y - 0.095) / 0.06));
+    }
+    return J.geometry();
+  }
+
+  // One stitch of the knitting, a tile that repeats: two strands leaning
+  // together in a V, each lying on the row below. Average brightness is
+  // exactly half, so the wool keeps its colour from afar.
+  function knitTexture(THREE) {
+    const N = 64, DEEP = 0.42, high = new Float32Array(N * N), tone = new Float32Array(N * N), px = new Uint8Array(N * N * 4);
+    const strand = (x, y, side) => {
+      const c = Math.cos(0.44), s = Math.sin(0.44) * side, d = ((c * y - s * x) / 0.74) ** 2 + ((c * x + s * y) / 0.235) ** 2;
+      return d < 1 ? Math.sqrt(1 - d) : 0;
+    };
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = (i + 0.5) / N, y = (j + 0.5) / N; let k = 0;
+      for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) k = Math.max(k, strand(x - 0.27 - a, y - 0.5 - b, 1), strand(x - 0.73 - a, y - 0.5 - b, -1));
+      high[j * N + i] = k;
+    }
+    let sum = 0;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const k = high[j * N + i], under = high[((j + N - 2) % N) * N + i];
+      sum += tone[j * N + i] = 1 - DEEP * (0.38 - 0.38 * Math.pow(k, 0.8) + (k - under) * 0.10);
+    }
+    for (let i = 0; i < N * N; i++) { px.fill(clamp(Math.round(tone[i] / sum * N * N * 127.5), 0, 255), i * 4, i * 4 + 3); px[i * 4 + 3] = 255; }
+    const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4;
+    t.userData = { shared: true }; t.needsUpdate = true;
+    return t;
+  }
+
+  // ---------- how it takes the light ----------
+  // Plain Lambert turns the cream yellow where the sun falls and grey-brown
+  // where it does not. The doll keeps the scene's light and shade but answers
+  // it like something soft: cream in the sun, peach in the shade, and a faint
+  // down along its outline. The shade the head throws on the body is painted
+  // here too, by where a point lies on the doll at rest.
+  const WOOL = `
+      diffuseColor.rgb *= texture2D(uKnit, vKnit.xy).r * 2.;
+      diffuseColor.rgb *= mix(vec3(1.), vec3(.91, .79, .71), smoothstep(.53, .66, vHigh));
+      diffuseColor.rgb *= mix(vec3(.80, .66, .62), vec3(1.), vKnit.z);`;
+  // Dark dyes are shaded cooler than light ones, whose shade would turn to mustard and mauve.
+  const WOOL_SHADE = `mix(vec3(.73, .60, .60), vec3(.95, .77, .63), smoothstep(.22, .80, dot(diffuseColor.rgb, vec3(.30, .60, .10))))`;
+  function soften(mat, knit) {
+    mat.onBeforeCompile = s => {
+      if (knit) s.uniforms.uKnit = { value: knit };
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', `#include <common>${knit ? '\nattribute vec3 knit; varying vec3 vKnit; varying float vHigh;' : ''}`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>${knit ? '\nvKnit = knit; vHigh = position.y;' : ''}`);
+      s.fragmentShader = s.fragmentShader
+        .replace('#include <common>', `#include <common>${knit ? '\nvarying vec3 vKnit; varying float vHigh; uniform sampler2D uKnit;' : ''}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>${knit ? WOOL : ''}`)
+        .replace('#include <opaque_fragment>', `
+      { vec3 lit = outgoingLight / max(diffuseColor.rgb, vec3(1e-3)), shade = ${knit ? WOOL_SHADE : 'vec3(.93, .775, .645)'};
+        float sun = smoothstep(.36, 1.12, dot(lit, vec3(.34, .48, .18)));
+        outgoingLight = diffuseColor.rgb * mix(shade, vec3(1.03, 1.01, .985), sun);
+        outgoingLight += pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.) * ${knit ? 'vec3(.10, .085, .07)' : 'vec3(.12, .10, .09) * diffuseColor.rgb'}; }
+      #include <opaque_fragment>`);
+    };
+    mat.customProgramCacheKey = () => (knit ? 'hall-doll-wool' : 'hall-doll-skin');
+    return mat;
+  }
+
+  // ---------- the dye ----------
+  // The wool is dipped: every colour is a wash from the ankles up to a wavering
+  // line, frayed into brush marks. The oldest reaches highest, the newest lies
+  // over the others at the legs. A wash covers what is under it instead of
+  // mixing with it, so that no pair of colours turns to mud. All in OKLab.
+  const WIDE = 256, HIGH = 112;     // the picture, in texels: round the body, and from the ankles to the collar
+  const SOFT = 0.017;               // half the softness of an edge; this and the next as parts of that height
+  const FRAY = 0.072;               // how long the brush marks are
+  const LEGS = 0.17;                // the legs' part of the height: always the newest colour
+  const SOAK = 1.1;                 // seconds a new colour takes
+  const MOST = 14;                  // washes at once, the ones that are leaving included
+  const COVER = [0, 0.58, 0.69, 0.78, 0.85, 0.90, 0.94, 0.975];     // how far up n colours reach
+
+  // Linear light (0..4095) to an sRGB byte.
+  const BYTE = Uint8Array.from({ length: 4096 }, (_, i) => {
+    const v = (i + 0.5) / 4096;
+    return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055));
+  });
+  const byte = v => BYTE[v <= 0 ? 0 : v >= 1 ? 4095 : (v * 4095) | 0];
+  function oklab(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const [r, g, b] = [n >> 16 & 255, n >> 8 & 255, n & 255].map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return [
+      0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+  }
+  // OKLab to three sRGB bytes at out[o].
+  function toBytes(L, a, b, out, o) {
+    let l = L + 0.3963377774 * a + 0.2158037573 * b, m = L - 0.1055613458 * a - 0.0638541728 * b, s = L - 0.0894841775 * a - 1.291485548 * b;
+    l = l * l * l; m = m * m * m; s = s * s * s;
+    out[o] = byte(4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s);
+    out[o + 1] = byte(-1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s);
+    out[o + 2] = byte(-0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s);
+  }
+  // Looks come from other people's screens too: take only what makes sense.
+  function colorsOf(look) {
+    const list = look && Array.isArray(look.colors) ? look.colors : [];
+    return list.filter(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)).slice(-7).map(c => c.toLowerCase());
+  }
+
+  const PLAIN = oklab('#fff4e2');      // undyed wool
+  // One colour as it lies on the wool. Its edge belongs to the colour, not to
+  // its place in the list, so an old wash keeps its shape while it moves up.
+  function wash(hex) {
+    const r = rng(hash(hex) + 11), wave = new Float32Array(WIDE), mark = new Float32Array(WIDE), tint = new Float32Array(WIDE);
+    const parts = [[1, 0.55], [2, 0.45], [3, 0.30], [5, 0.12]].map(([n, a]) => [n, a * (0.7 + r() * 0.6), r() * TAU]);
+    for (let i = 0; i < WIDE; i++) for (const [n, a, p] of parts) wave[i] += a * Math.sin(TAU * n * i / WIDE + p);
+    // brush marks, two to eight texels wide, each with a rounded end and a tone of its own
+    for (let i = 0; i < WIDE;) {
+      const wide = 2 + Math.floor(r() * r() * 7), long = r() * r() - 0.3, tone = (r() - 0.5) * 0.045;
+      for (let q = 0; q < wide && i < WIDE; q++, i++) {
+        const c = (q + 0.5) / wide * 2 - 1;
+        mark[i] = long - 0.30 * c * c + (r() - 0.5) * 0.10; tint[i] = tone + (r() - 0.5) * 0.018;
+      }
+    }
+    // Nothing gloomy on this doll: dark colours are lifted, greys turn cocoa,
+    // and a little of the cream shines through everything.
+    const [l, a, b] = oklab(hex), grey = clamp(1 - Math.hypot(a, b) / 0.05, 0, 1);
+    const lab = [0.5 * (l + 0.46 + Math.hypot(l - 0.46, 0.12)), a + 0.014 * grey, b + 0.028 * grey].map((v, i) => lerp(v, PLAIN[i], 0.10));
+    // from -> to: how high its edge stands and where it is going; amp: how much that edge wavers
+    return { hex, lab, wave, mark, tint, from: -0.10, to: 0, amp0: 0.02, amp: 0.02, on: true };
+  }
+
+  function dyer(THREE) {
+    const px = new Uint8Array(WIDE * HIGH * 4).fill(255), edge = new Float32Array(MOST), map = new THREE.DataTexture(px, WIDE, HIGH, THREE.RGBAFormat);
+    map.colorSpace = THREE.SRGBColorSpace; map.wrapS = THREE.RepeatWrapping;
+    map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter;
+    let washes = [], colors = null, k = 1, drawn = 0;
+    // Wool drinks quickly at first, then slower and slower.
+    const soaked = () => 1 - (1 - k) ** 2.4;
+
+    // New colours rise from the ankles and push the old ones up; one that goes
+    // sinks under them (or, when none are left, out at the feet).
+    function set(next, now) {
+      if (colors && colors.length === next.length && colors.every((c, i) => c === next[i])) return;
+      const e = soaked(), n = next.length, reach = j => (j < n ? LEGS + (COVER[n] - LEGS) * (1 - j / n) ** 0.86 : 0);
+      const old = washes.map(w => ({ ...w, from: lerp(w.from, w.to, e), amp0: lerp(w.amp0, w.amp, e) })), going = [], kept = [];
+      const sink = w => going.push(Object.assign(w, { to: n ? Math.min(w.from, COVER[n] - 0.28) : -0.14, amp: 0.02, on: false }));
+      let i = 0;
+      next.forEach((hex, j) => {
+        const hit = old.findIndex((w, q) => q >= i && w.on && w.hex === hex);
+        if (hit >= 0) { while (i < hit) sink(old[i++]); i++; }
+        kept.push(Object.assign(hit < 0 ? wash(hex) : old[hit], { to: reach(j), amp: Math.min(0.095, (reach(j) - reach(j + 1)) * 0.55) }));
+      });
+      while (i < old.length) sink(old[i++]);
+      washes = [...going.slice(n - MOST), ...kept]; colors = next; k = now ? 1 : 0; drawn = 0;
+      if (now) paint();
+    }
+    function paint() {
+      const e = soaked(), n = washes.length, grain = kit.grain;
+      for (let i = 0; i < WIDE; i++) {
+        for (let j = 0; j < n; j++) { const w = washes[j]; edge[j] = lerp(w.from, w.to, e) + w.wave[i] * lerp(w.amp0, w.amp, e) + w.mark[i] * FRAY; }
+        for (let y = 0; y < HIGH; y++) {
+          const v = y / (HIGH - 1), o = y * WIDE + i; let L = PLAIN[0], a = PLAIN[1], b = PLAIN[2];
+          for (let j = 0; j < n; j++) {
+            const d = v - edge[j]; if (d >= SOFT) continue;
+            const w = washes[j], q = d <= -SOFT ? 1 : 1 - smooth((d + SOFT) / (2 * SOFT));
+            L = lerp(L, w.lab[0] + w.tint[i], q); a = lerp(a, w.lab[1], q); b = lerp(b, w.lab[2], q);
+          }
+          toBytes(L + grain[o], a, b, px, o * 4);
+        }
+      }
       map.needsUpdate = true;
-      wear('head', h, head, 0); wear('face', face, head, 0); wear('neck', neck, body, RIG.neck.y);
+      if (k >= 1) washes = washes.filter(w => w.on);
     }
-    function hold(key) { if (held) { H.dispose(held); held = null; } if (key && H.items) { held = H.items.build(THREE, key); if (held) hand.add(held); } }
-    setLook({});
-    return doll;
+    return {
+      map,
+      set: (next, now) => set(next, now || CALM),
+      update(dt) {
+        if (k >= 1) return;
+        k = Math.min(1, k + dt / SOAK); drawn += dt;
+        if (drawn >= 0.03 || k >= 1) { drawn = 0; paint(); }      // thirty times a second is plenty
+      },
+    };
+  }
+
+  // ---------- shared by all dolls ----------
+  // Made with the first of them, kept for the life of the page.
+  let kit = null;
+  function common(THREE) {
+    if (kit) return kit;
+    const at = n => new THREE.Vector3(...BONES[n].slice(1)), r = rng(5);
+    const skin = soften(new THREE.MeshLambertMaterial({ vertexColors: true }), null), shadow = H.blob(THREE, 1.04, 0.72);
+    skin.userData.shared = shadow.geometry.userData.shared = shadow.material.userData.shared = true;
+    kit = {
+      cream: creamGeometry(THREE), wool: woolGeometry(THREE), knit: knitTexture(THREE), skin, shadow,
+      // the unevenness of the wool, as a little more or less light
+      grain: Float32Array.from({ length: WIDE * HIGH }, (_, i) => {
+        const u = (i % WIDE) / WIDE, v = Math.floor(i / WIDE) / HIGH;
+        return (r() - 0.5) * 0.016 + 0.016 * Math.sin(TAU * 2 * u + v * 9) * Math.sin(TAU * 3 * u - v * 7);
+      }),
+      still: new THREE.Matrix4(), inverse: NAMES.map(n => new THREE.Matrix4().makeTranslation(at(n).negate())),
+      // which way arms and legs point at rest
+      rest: Object.fromEntries([['armL', 'handL'], ['armR', 'handR'], ['legL', 'footL'], ['legR', 'footR']].map(([a, b]) => [a, at(b).sub(at(a)).normalize()])),
+      // big enough for anything it does, on a bench too
+      reach: new THREE.Sphere(new THREE.Vector3(0, 0.85, 0), 1.35),
+    };
+    return kit;
+  }
+
+  // ---------- poses ----------
+  // One pose for the whole page: every doll writes its own into it, frame by
+  // frame, starting from REST. Places are in the doll's space, angles in
+  // radians; bow, lean and toe are positive forward (and toe up).
+  const REST = {
+    // the body: where it is, how it leans, turns and tips over, how far it stretches
+    x: 0, y: 0, z: 0, lean: 0, turn: 0, roll: 0, tall: 1,
+    // the head: down, sideways, cocked, and where it is carried
+    bow: 0, look: 0, tilt: 0, hx: 0, hy: 0, hz: 0,
+    // hands; feet and the angle of their toes
+    lx: BONES.handL[1], ly: BONES.handL[2], lz: BONES.handL[3], rx: BONES.handR[1], ry: BONES.handR[2], rz: BONES.handR[3],
+    flx: BONES.footL[1], fly: BONES.footL[2], flz: BONES.footL[3], fla: 0, frx: BONES.footR[1], fry: BONES.footR[2], frz: BONES.footR[3], fra: 0,
+    // the face: a blink, and the cheeks moving as it chews
+    shut: 0, chewL: 0, chewR: 0,
+    // the tail wagging, the daisy in its hands
+    wag: 0, posy: 0,
+    // a snack: how firmly it is held, where before the chest, how tipped, how near the mouth; a hand on the cheek (-1 left, 1 right)
+    keep: 0, gy: 0.405, gz: -0.400, ga: 0, near: 0, pat: 0,
+  };
+  const P = { ...REST }, WAS = { ...REST };
+  // Up between a and b, there until c, down again by d.
+  const hill = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
+  // Hands and feet, k of the way toward a place.
+  function left(k, x, y, z) { P.lx = lerp(P.lx, x, k); P.ly = lerp(P.ly, y, k); P.lz = lerp(P.lz, z, k); }
+  function right(k, x, y, z) { P.rx = lerp(P.rx, x, k); P.ry = lerp(P.ry, y, k); P.rz = lerp(P.rz, z, k); }
+  function hands(k, x, y, z) { left(k, -x, y, z); right(k, x, y, z); }
+
+  // Every gesture: how long it takes, where it may happen, and what it adds to
+  // the pose at p = 0..1 (s = the same in seconds). k fades it out when it is
+  // cut short. Each starts and ends at nothing. (No prototype: the names come
+  // over the network too, and 'constructor' is not a gesture.)
+  const GESTURES = {
+    __proto__: null,
+    greet: { T: 1.15, seated: true, pose(p, k) {
+      const up = hill(p, 0, 0.09, 0.10, 0.26) * k, bow = hill(p, 0.10, 0.38, 0.50, 0.90) * k;
+      P.bow += 0.52 * bow - 0.12 * up; P.hy += 0.012 * up - 0.050 * bow; P.lean += 0.11 * bow; P.wag += bow;
+      P.shut = Math.max(P.shut, 1.5 * hill(p, 0.34, 0.40, 0.44, 0.52) * k);      // a blink at the bottom of it
+      hands(0.35 * bow, 0.36, 0.38, 0.07);
+    } },
+    nod: { T: 3.1, seated: true, vary: g => { g.n = Math.random() < 0.5 ? 2 : 3; g.T = 0.3 + g.n * 0.98; }, pose(p, k, s, g) {
+      const q = s / 0.98, down = q < g.n ? Math.sin(Math.PI * (q % 1)) ** 2 * k : 0;
+      P.bow += 0.50 * down; P.hy -= 0.056 * down; P.lean += 0.055 * down;      // enough to be seen from behind
+      P.tilt += 0.07 * g.side * hill(p, 0, 0.2, 0.8, 1) * k;
+    } },
+    tiptoe: { T: 3.3, pose(p, k, s, g) {
+      const up = hill(p, 0.02, 0.17, 0.80, 0.94) * k, land = hill(p, 0.90, 0.95, 0.95, 1) * k;
+      const peep = Math.sin((p - 0.17) / 0.63 * TAU * 1.25) * hill(p, 0.17, 0.3, 0.68, 0.8) * k * g.side;      // to this side and to that
+      P.y += 0.098 * up - 0.018 * land; P.tall += 0.035 * up - 0.05 * land; P.lean += 0.20 * up;
+      P.roll += (0.035 * Math.sin(s * 8.5) - 0.05 * peep) * up;      // not quite steady
+      P.hz -= 0.045 * up; P.hy += 0.022 * up; P.bow -= 0.13 * up; P.look += 0.30 * peep; P.tilt -= 0.12 * peep;
+      P.fly += 0.045 * up; P.flz -= 0.035 * up; P.fla -= 0.72 * up; P.fry += 0.045 * up; P.frz -= 0.035 * up; P.fra -= 0.72 * up;
+      hands(0.95 * up, 0.365, 0.42, 0.130);
+    } },
+    absorb: { T: 1.45, seated: true, walking: true, pose(p, k, s) {
+      const on = hill(p, 0, 0.14, 0.66, 0.96) * k, dip = hill(p, 0.52, 0.60, 0.60, 0.68) * k;
+      const jump = Math.sin(Math.PI * clamp((p - 0.62) / 0.26, 0, 1)) * k * (CALM ? 0.3 : 1);
+      const shake = CALM ? 0 : Math.sin(s * 50) * hill(p, 0.04, 0.12, 0.40, 0.66) * k;
+      P.roll += 0.050 * shake; P.turn += 0.05 * shake; P.tilt -= 0.05 * shake; P.bow -= 0.10 * on; P.hy += 0.014 * on; P.wag += 1.6 * on;
+      P.tall += 0.045 * on - 0.05 * dip; P.y += 0.070 * jump; P.fly += 0.045 * jump; P.fry += 0.045 * jump;
+      hands(0.85 * on, 0.36, 0.52 + 0.05 * jump, -0.13);
+    } },
+    flower: { T: 2.1, pose(p, k) {
+      const down = hill(p, 0, 0.30, 0.52, 0.86) * k, up = hill(p, 0.74, 0.86, 0.90, 1) * k;
+      P.y -= 0.075 * down; P.tall -= 0.13 * down; P.lean += 0.46 * down; P.bow += 0.16 * down - 0.10 * up; P.hy -= 0.02 * down;
+      P.flx -= 0.03 * down; P.frx += 0.03 * down; P.wag += up;
+      hands(hill(p, 0, 0.14, 0.56, 0.90) * k, lerp(0.075, 0.06, down), lerp(0.42, 0.235, down), lerp(-0.40, -0.47, down));
+      P.posy = p < 0.44 ? hill(p, 0.02, 0.12, 1, 2) * k : 0;      // let go while the hands are down
+    } },
+    give: { T: 1.25, seated: true, pose(p, k) {
+      const out = hill(p, 0, 0.16, 0.50, 0.92) * k;
+      hands(out, 0.085, 0.545, -0.575); P.gy = lerp(P.gy, 0.533, out); P.gz = lerp(P.gz, -0.595, out); P.near *= 1 - out; P.pat *= 1 - out;      // whatever it holds is held out
+      P.lean += 0.16 * out; P.bow += 0.08 * out; P.wag += out;
+    } },
+    take: { T: 1.8, seated: true, pose(p, k) {
+      const out = hill(p, 0.02, 0.20, 0.54, 0.70) * k, hug = hill(p, 0.54, 0.70, 0.84, 1) * k;
+      hands(Math.min(1, out + hug), lerp(0.125, 0.085, hug), lerp(0.51, 0.43, hug), lerp(-0.565, -0.385, hug));
+      P.lean += 0.14 * out; P.bow -= 0.05 * out; P.tilt += 0.16 * hug; P.tall += 0.03 * hug; P.wag += 1.4 * hug;
+    } },
+  };
+
+  // How a snack is eaten, by its type (hall-catalog.js): one round lasts T
+  // seconds, `touch` are the moments it meets the place where the mouth would
+  // be (doll.onBite is called then), `reach` how far up the snack that happens
+  // (`straw`: also how far to the side), and pose(e) the pose e seconds into the
+  // round. Chewing is told by small movements of the head and the cheeks.
+  const MEALS = {
+    // two sips with the head back, then a contented sigh
+    drink: { T: 4.0, touch: [0.62, 1.36], reach: 1, straw: true, pose(e) {
+      const sip = hill(e, 0.46, 0.66, 0.90, 1.16) + hill(e, 1.20, 1.40, 1.62, 1.86), sigh = hill(e, 2.16, 2.3, 2.62, 2.86);
+      P.near = hill(e, 0.12, 0.56, 1.72, 2.2); P.ga += 0.24 * P.near + 0.36 * sip; P.bow -= 0.13 * sip; P.chewL += 0.6 * sip; P.chewR += 0.6 * sip;
+      P.tall += 0.026 * sigh; P.hy += 0.010 * sigh; P.tilt += 0.10 * hill(e, 2.3, 2.6, 3.1, 3.5); P.wag += sigh;
+    } },
+    // a snap, then chewing
+    bite: { T: 3.1, touch: [0.50], reach: 0.9, pose(e) {
+      const chew = hill(e, 0.72, 0.88, 2.42, 2.74), c = Math.sin(e * 14.5) * chew;
+      P.near = hill(e, 0.10, 0.46, 0.62, 1.02); P.bow += 0.15 * hill(e, 0.34, 0.50, 0.56, 0.86) + 0.032 * c; P.hy += 0.005 * c; P.tall += 0.010 * c; P.roll += 0.03 * Math.sin(e * 3.6) * chew;
+      P.chewL += chew * 0.5 + 0.5 * c; P.chewR += chew * 0.5 - 0.5 * c;
+    } },
+    // two licks, then a hand to the cheek: so sweet
+    sweet: { T: 3.6, touch: [0.56, 1.16], reach: 0.74, pose(e, side) {
+      const lick = hill(e, 0.42, 0.56, 0.60, 0.92) + hill(e, 1.02, 1.16, 1.20, 1.52), yum = hill(e, 1.76, 2.08, 2.96, 3.36);
+      P.near = hill(e, 0.12, 0.50, 1.44, 1.86); P.bow += 0.10 * hill(e, 0.3, 0.5, 1.3, 1.6) - 0.15 * lick; P.tilt += 0.17 * side * yum; P.tall += 0.018 * yum; P.wag += yum; P.pat = side * yum;
+      P.chewL += 0.6 * lick; P.chewR += 0.6 * lick;
+    } },
+  };
+
+  // ---------- one doll ----------
+  // Something that follows late and swings past: s = [place, speed]. In small
+  // steps, or it would run away on a slow phone.
+  function spring(s, to, stiff, damp, dt) {
+    for (let n = Math.ceil(dt / 0.02), h = dt / n; n > 0; n--) { s[1] += ((to - s[0]) * stiff - s[1] * damp) * h; s[0] += s[1] * h; }
+    return s[0];
+  }
+
+  function make({ THREE, posing = false }) {
+    const K = common(THREE), dye = dyer(THREE), root = new THREE.Group(), rig = new THREE.Group(), bone = {};
+    for (const n of NAMES) {
+      const [on, x, y, z] = BONES[n], over = BONES[on] || [null, 0, 0, 0], b = bone[n] = new THREE.Bone();
+      b.position.set(x - over[1], y - over[2], z - over[3]); (bone[on] || rig).add(b);
+    }
+    const skeleton = new THREE.Skeleton(NAMES.map(n => bone[n]), K.inverse), wool = soften(new THREE.MeshLambertMaterial({ map: dye.map }), K.knit);
+    function skinned(geometry, material) {
+      const o = new THREE.SkinnedMesh(geometry, material); o.bind(skeleton, K.still); o.boundingSphere = K.reach;
+      return o;
+    }
+    const shadow = K.shadow.clone();
+    root.add(shadow, rig, skinned(K.cream, K.skin), skinned(K.wool, wool));
+    // Where things are put on: hats and glasses round the head's centre, neck
+    // pieces round the ring, a snack at the grip between the hands.
+    const onHead = new THREE.Group(), onNeck = new THREE.Group(), grip = new THREE.Group();
+    onHead.position.y = HY - NECK; onNeck.position.y = RIG.neck.y - HIP; bone.head.add(onHead); bone.body.add(onNeck, grip);
+
+    const motion = { speed: 0, seat: 0 }, worn = { head: null, face: null, neck: null }, acts = [];
+    let dressed = false, gone = false, top = 0, target = null;
+    // moving about: how much it walks, runs and sits (0..1), the stride, the landing after a hop, the head's turn
+    let t = Math.random() * 60, walk = 0, run = 0, stride = 0, sit = 0, seatY = H.SEAT_Y, land = 0, turning = 0, look = 0, fresh = true;
+    // by itself: when it blinks next, and when it cocks its head or glances aside
+    let blinkIn = 1 + Math.random() * 4, blink = 0, restless = 3 + Math.random() * 6, tiltTo = 0, tilt = 0, glanceTo = 0, glance = 0;
+    // the snack: which it should have, the one in its hands, half its width and where the mouth meets it; whether it eats, and how far it has got
+    const tip = new THREE.Vector3();
+    let wanted = null, held = null, wide = 0.07, meal = MEALS.bite, eating = false, course = false, eatT = 0, bites = 0, keep = 0, hungry = 0;
+    // the tail follows the body a moment late
+    const loose = { roll: [0, 0], y: [0, 0], turn: [0, 0] };
+    let yaw = 0, wagT = 0;
+
+    const doll = {
+      root, onBite: null, setLook: look => setLook(look), play, hold, lookAt, update,
+      setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; },
+      eat(on) { eating = !!on; if (!on) course = false; },
+      height: () => top,
+      dispose() {
+        if (gone) return; gone = true;
+        while (acts.length) acts.pop().done();
+        for (const slot in worn) wear(slot, null);
+        if (held) H.dispose(held.model);
+        H.dispose(root); skeleton.dispose();
+      },
+    };
+
+    // ---- what it wears and holds ----
+    const itemOf = key => (key && H.items && window.hallItem ? window.hallItem(key) : null);
+    function wear(slot, key, parent) {
+      const item = itemOf(key); if (!item || item.slot !== slot) key = null;
+      if ((worn[slot] ? worn[slot].key : null) === key) return;
+      if (worn[slot]) { H.dispose(worn[slot].model); worn[slot] = null; }
+      const model = key ? H.items.build(THREE, key) : null; if (!model) return;
+      worn[slot] = { key, model, box: new THREE.Box3().setFromObject(model) }; parent.add(model);
+    }
+    function setLook(l, bare) {
+      l = l || {}; dye.set(colorsOf(l), !dressed); dressed = !bare;
+      wear('head', l.head, onHead); wear('face', l.face, onHead); wear('neck', l.neck, onNeck);
+      top = HY + Math.max(HD.ry, worn.head ? worn.head.box.max.y : 0);
+    }
+    // Only a wish: snack() puts the old one away first, then takes the new one out.
+    function hold(key) { const item = itemOf(key); wanted = item && item.slot === 'snack' ? key : null; }
+    function change() {
+      if (held) { H.dispose(held.model); held = null; }
+      const model = wanted ? H.items.build(THREE, wanted) : null; if (!model) { wanted = null; return; }
+      const box = new THREE.Box3().setFromObject(model); held = { key: wanted, model };
+      meal = MEALS[itemOf(wanted).type] || MEALS.bite; wide = clamp(box.max.x * 0.7, 0.052, 0.095);
+      // It meets the mouth `reach` of the way up, on the side toward the face: the end of a straw, the rim of a cup.
+      let n = 0, x = 0, z = -1; const y = box.max.y * meal.reach;
+      model.traverse(o => {
+        const p = o.isMesh ? o.geometry.attributes.position : null;
+        for (let i = 0; p && i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); if (Math.abs(v.y - y) < 0.015) { n++; x += v.x; z = Math.max(z, v.z); } }
+      });
+      tip.set(n && meal.straw ? x / n : 0, y, n ? z : 0); grip.add(model);
+    }
+    function lookAt(x, z) { target = x == null || z == null ? null : { x, z }; }
+
+    // ---- gestures ----
+    const may = G => (!motion.seat || G.seated) && (motion.speed <= 0.05 || G.walking);
+    function play(name) {
+      const G = GESTURES[name]; if (gone || !G || !may(G)) return Promise.resolve();
+      acts.forEach(cut);
+      return new Promise(done => {
+        const g = { G, t: 0, T: G.T, fade: 1, cut: false, side: Math.random() < 0.5 ? -1 : 1, done };
+        if (G.vary) G.vary(g);
+        acts.push(g);
+      });
+    }
+    function cut(g) { if (!g.cut) { g.cut = true; g.done(); } }
+    function gestures(dt) {
+      for (let i = acts.length - 1; i >= 0; i--) {
+        const g = acts[i]; if (!may(g.G)) cut(g);
+        g.t += dt; if (g.cut) g.fade -= dt / 0.22;
+        if (g.t >= g.T || g.fade <= 0) { acts.splice(i, 1); cut(g); } else g.G.pose(g.t / g.T, smooth(g.fade), g.t, g);
+      }
+    }
+
+    // ---- by itself ----
+    // Breathing, swaying a little, blinking; now and then it cocks its head or
+    // glances to one side.
+    function idle(dt) {
+      const still = 1 - walk, calm = still * (CALM ? 0.4 : 1), breath = Math.sin(t * 1.9);
+      P.tall += 0.011 * breath * still; P.hy += 0.007 * breath * still; P.ly += 0.006 * breath; P.ry += 0.006 * breath;
+      if ((restless -= dt) <= 0) {
+        const side = Math.random() < 0.5 ? -1 : 1, back = tiltTo || glanceTo, cock = Math.random() < 0.6;
+        tiltTo = back ? 0 : side * (cock ? 0.20 : -0.06); glanceTo = back || cock ? 0 : side * 0.42;
+        restless = back ? 3.5 + Math.random() * 7 : 1.1 + Math.random() * 1.5;
+      }
+      const free = target || acts.length ? 0 : 1;
+      tilt = ease(tilt, tiltTo * free, 0.5, dt); glance = ease(glance, glanceTo * free, 0.5, dt);
+      P.roll += 0.018 * Math.sin(t * 0.8) * calm; P.tilt += (tilt - 0.02 * Math.sin(t * 0.8 - 0.6)) * calm; P.look += glance * calm;
+      if ((blinkIn -= dt) <= 0) { blink = 0.16; blinkIn = Math.random() < 0.18 ? 0.28 : 1.8 + Math.random() * 4.2; }      // sometimes twice
+      if (blink > 0) { blink -= dt; P.shut = 1.5 * Math.sin(Math.PI * clamp(blink / 0.16, 0, 1)); }
+    }
+    // For the portrait: standing at ease, the head a little to one side.
+    function atEase() { P.tilt = 0.05; hands(1, 0.345, 0.385, -0.045); }
+
+    // Waddling: the feet take turns, the body tips over the one that stands
+    // and the arms go the other way. Running, the arms fly up like a toddler's.
+    function stepping(dt) {
+      stride += (0.95 + 0.82 * motion.speed) * TAU * dt * (motion.speed > 0.05 ? 1 : walk);
+      const k = walk, s = Math.sin(stride), c = Math.cos(stride), twice = stride * 2;
+      P.x += 0.016 * c * k; P.y += lerp(0.030, 0.050, run) * (0.5 - 0.5 * Math.cos(twice + 0.5)) * k;
+      P.roll -= lerp(0.125, 0.095, run) * c * k; P.turn -= 0.13 * s * k; P.lean += lerp(0.055, 0.20, run) * k;
+      P.tilt += 0.075 * Math.cos(stride - 0.7) * k; P.look += 0.09 * s * k; P.bow += (0.030 * Math.cos(twice) - lerp(0.018, 0.09, run)) * k;
+      P.tall += 0.020 * Math.sin(twice - 0.9) * k;      // soft: it gives a little with every step
+      const far = lerp(0.135, 0.165, run) * k, lift = lerp(0.062, 0.085, run) * k;
+      for (let q = -1; q <= 1; q += 2) {
+        const a = q * s, up = Math.max(0, -q * c), toe = (0.30 * Math.max(0, -a) * up - 0.62 * Math.max(0, a) * (0.35 + 0.65 * up)) * k;
+        if (q < 0) { P.flz += far * a; P.fly += lift * up; P.fla += toe; } else { P.frz += far * a; P.fry += lift * up; P.fra += toe; }
+        const swing = -0.02 - q * lerp(0.115, 0.07, run) * s, high = lerp(0.372, 0.515, run) + lerp(0.018, 0.045, run) * Math.sin(twice + q);
+        (q < 0 ? left : right)(k, q * lerp(0.352, 0.415, run), high, swing);
+      }
+    }
+    // On the bench: legs straight out like any doll's, feet swinging.
+    function sitting(k) {
+      const swing = smooth(0.5 + Math.sin(t * 0.37) * 1.4) * (CALM ? 0.35 : 1), w = t * 4.1;
+      P.lean -= 0.05 * k; P.roll += 0.012 * Math.sin(w) * swing * k; hands(k, 0.285, 0.330, -0.175);
+      for (let q = -1; q <= 1; q += 2) {
+        const up = Math.sin(w + q * 1.57) * swing, x = q * (0.142 + 0.012 * swing), y = 0.200 + 0.026 * up, z = -0.375, toe = 1.16 + 0.36 * up;
+        if (q < 0) { P.flx = lerp(P.flx, x, k); P.fly = lerp(P.fly, y, k); P.flz = lerp(P.flz, z, k); P.fla = lerp(P.fla, toe, k); }
+        else { P.frx = lerp(P.frx, x, k); P.fry = lerp(P.fry, y, k); P.frz = lerp(P.frz, z, k); P.fra = lerp(P.fra, toe, k); }
+      }
+    }
+    // Holding a snack before the chest, and taking it to the mouth over and over.
+    function snack(dt) {
+      if ((held && held.key) !== wanted) { course = false; if (!keep) change(); }
+      const has = !!held && held.key === wanted;
+      // a meal starts from the beginning; one that was broken off comes to rest first
+      if (has && eating && !course && !hungry) { course = true; eatT = bites = 0; }
+      keep = clamp(keep + (has ? dt : -dt) / 0.3, 0, 1); hungry = clamp(hungry + (course ? dt : -dt) / 0.35, 0, 1);
+      if (hungry) { const k = smooth(hungry); Object.assign(WAS, P); mouthful(dt); for (const q in P) P[q] = lerp(WAS[q], P[q], k); }
+      P.keep = smooth(keep);
+    }
+    function mouthful(dt) {
+      eatT += dt;
+      const round = Math.floor(eatT / meal.T), e = eatT - round * meal.T; meal.pose(e, round % 2 ? -1 : 1);
+      let n = round * meal.touch.length; while (n < (round + 1) * meal.touch.length && e >= meal.touch[n % meal.touch.length]) n++;      // touches so far
+      while (course && bites < n) { const i = bites++; if (doll.onBite) doll.onBite(i); }
+    }
+
+    // ---- every frame ----
+    function update(dt) {
+      dt = clamp(dt || 0, 0, 0.1); t += dt; Object.assign(P, REST);
+      walk = ease(walk, motion.speed > 0.05 && !motion.seat ? 1 : 0, 0.24, dt); if (walk < 0.004) walk = 0;
+      run = ease(run, smooth((motion.speed - 2.8) / 0.8), 0.35, dt);
+      if (fresh && dt) { fresh = false; if (motion.seat) sit = 1; }      // it was sitting there when we came in
+      const before = sit; sit = clamp(sit + (motion.seat ? dt : -dt) / 0.42, 0, 1); if (motion.seat) seatY = motion.seat;
+      land = sit !== before && (sit === 0 || sit === 1) ? 1 : Math.max(0, land - dt / 0.3);      // the hop is over: a soft landing
+
+      if (posing) atEase(); else idle(dt);
+      if (walk) stepping(dt);
+      if (sit) sitting(smooth(sit));
+      if (wanted || held) snack(dt);
+      gestures(dt);
+      const hop = sit < 1 ? Math.sin(Math.PI * sit) : 0;
+      P.tall += 0.05 * hop - 0.10 * Math.sin(Math.PI * land) * land; P.fly += 0.03 * hop; P.fry += 0.03 * hop; hands(0.7 * hop, 0.42, 0.50, -0.02);
+      const to = target ? clamp(turnTo(heading(root.position.x, root.position.z, target.x, target.z), root.rotation.y), -0.96, 0.96) : 0;
+      turning = ease(turning, to, 0.25, dt); look = ease(look, turning, 0.25, dt); P.look += look; P.tilt -= look * 0.10; P.turn += look * 0.14;
+
+      body(hop); face(); if (held) carry(); limbs(); trailing(dt); dye.update(dt);
+    }
+
+    const v = new THREE.Vector3(), into = new THREE.Matrix4();
+    let rise = 0;      // how much higher than at rest the shoulders are
+    function body(hop) {
+      const slim = 1 / Math.sqrt(P.tall), down = smooth(sit); rise = (P.tall - 1) * (BONES.armL[2] - HIP);
+      rig.position.y = (seatY - RIG.body.bottom) * down + 0.15 * hop;
+      bone.body.position.set(P.x, HIP + P.y, P.z); bone.body.rotation.set(-P.lean, P.turn, P.roll, 'YXZ');
+      bone.trunk.scale.set(slim, P.tall, slim); onNeck.position.y = (RIG.neck.y - HIP) * P.tall;
+      bone.head.position.set(P.hx, (NECK - HIP) * P.tall + P.hy, P.hz); bone.head.rotation.set(-P.bow, P.look, P.tilt, 'YXZ');
+      // the shadow: on the floor, or on the bench, where there is less room for it
+      const s = 1 - 0.35 * hop - 1.6 * Math.max(0, P.y - 0.04);
+      shadow.scale.set(s * (1 - 0.28 * down), s * (1 - 0.42 * down), 1); shadow.position.y = K.shadow.position.y + (sit > 0.5 ? seatY : 0);
+    }
+    function face() {
+      const eye = clamp(1 - P.shut, 0.08, 1), wide = 1 + 0.12 * (1 - eye), { cheekL, cheekR } = bone;
+      bone.eyeL.scale.set(wide, eye, 1); bone.eyeR.scale.set(wide, eye, 1);
+      cheekL.scale.setScalar(1 + 0.10 * P.chewL); cheekL.position.y = BONES.cheekL[2] - NECK + 0.007 * P.chewL;
+      cheekR.scale.setScalar(1 + 0.10 * P.chewR); cheekR.position.y = BONES.cheekR[2] - NECK + 0.007 * P.chewR;
+    }
+    // The snack stands before the chest or meets the mouth, wherever the head is
+    // turned, and the hands go along; one may lie on a cheek instead.
+    const ofHead = (x, y, z) => v.set(x, y - NECK, z).applyEuler(bone.head.rotation).add(bone.head.position);      // a point of the head, from the body
+    const from = new THREE.Vector3();
+    function carry() {
+      const k = P.keep, at = grip.position, r = grip.rotation, up = HIP - rise;
+      r.set(P.ga, P.look * P.near, 0, 'YXZ'); grip.scale.setScalar(Math.max(0.01, k)); at.set(0, P.gy - up, P.gz);
+      if (P.near) at.lerp(ofHead(0, HY - 0.092, -0.364).sub(from.copy(tip).applyEuler(r)), P.near);
+      const x = wide * Math.cos(r.y), z = wide * Math.sin(r.y);
+      left(k, at.x - x, at.y + up + 0.012, at.z + z + 0.02); right(k, at.x + x, at.y + up + 0.012, at.z - z + 0.02);
+      if (P.pat < 0) { ofHead(-0.285, HY - 0.225, -0.265); left(-P.pat * k, v.x, v.y + up, v.z); }
+      if (P.pat > 0) { ofHead(0.285, HY - 0.225, -0.265); right(P.pat * k, v.x, v.y + up, v.z); }
+    }
+    // Limbs are rubber: the near bone only points at the hand or foot, and the
+    // skin between the two stretches.
+    function aim(limb, end) { bone[limb].quaternion.setFromUnitVectors(K.rest[limb], v.copy(end).sub(bone[limb].position).normalize()); }
+    // Reaching forward, the shoulder comes along and goes in, or its round end would stand out behind.
+    function shoulder(arm, q, z) { const k = smooth(-z / 0.32); arm.position.set(q * (BONES.armR[1] - 0.045 * k), BONES.armR[2] - HIP + rise, -0.045 * k); }
+    function limbs() {
+      const { armL, armR, handL, handR, footL, footR, posy } = bone;
+      handL.position.set(P.lx, P.ly - HIP + rise, P.lz); shoulder(armL, -1, P.lz); aim('armL', handL.position); handL.quaternion.copy(armL.quaternion);
+      handR.position.set(P.rx, P.ry - HIP + rise, P.rz); shoulder(armR, 1, P.rz); aim('armR', handR.position); handR.quaternion.copy(armR.quaternion);
+      footL.position.set(P.flx, P.fly, P.flz); footL.rotation.x = P.fla; footR.position.set(P.frx, P.fry, P.frz); footR.rotation.x = P.fra;
+      bone.body.updateMatrix(); into.copy(bone.body.matrix).invert();      // the feet stand in the rig, the legs hang on the body
+      aim('legL', v.copy(footL.position).applyMatrix4(into)); aim('legR', v.copy(footR.position).applyMatrix4(into));
+      posy.position.set((P.lx + P.rx) / 2, P.ly - HIP + rise + 0.02, (P.lz + P.rz) / 2); posy.rotation.x = 0.35 * P.posy; posy.scale.setScalar(P.posy);
+    }
+    // The tail: wags when it is glad, and trails behind.
+    function trailing(dt) {
+      const { tail } = bone, spin = dt > 0 ? clamp(turnTo(root.rotation.y, yaw) / dt, -9, 9) : 0; yaw = root.rotation.y; wagT += dt * (4 + 14 * Math.min(1, P.wag));
+      const roll = spring(loose.roll, P.roll, 150, 9, dt) - P.roll, y = spring(loose.y, P.y + P.hy, 260, 11, dt) - P.y - P.hy, turn = spring(loose.turn, spin * 0.035, 90, 8, dt);
+      tail.position.x = Math.sin(wagT) * 0.020 * Math.min(1.4, P.wag) - clamp(turn * 0.05, -0.03, 0.03); tail.rotation.set(clamp(y * 4, -0.5, 0.5), 0, clamp(roll * 3, -0.5, 0.5));
+    }
+
+    setLook({}, true); update(0);
+    // for the portrait: how high and how wide it is with what it wears
+    const breadth = () => Math.max(HD.rx, ...['head', 'face'].map(q => (worn[q] ? Math.max(worn[q].box.max.x, -worn[q].box.min.x) : 0)));
+    return { doll, top: () => top, breadth };
+  }
+
+  // ---------- the portrait ----------
+  // Behind it: a pastel that goes with the wool. The head is cream, so
+  // yellows and oranges, and no colour at all, are answered with a pale sky.
+  function backdrop(THREE, colors) {
+    const [, a, b] = colors.map(oklab).reduce((x, y) => (Math.hypot(y[1], y[2]) >= Math.hypot(x[1], x[2]) ? y : x), [0, 0, 0]);
+    let hue = Math.atan2(b, a), vivid = Math.min(0.075, Math.hypot(a, b) * 0.62);
+    if (vivid < 0.02 || (hue > 0.62 && hue < 2.0)) { hue = -2.3; vivid = 0.05; }
+    const pastel = (light, k) => { const c = [0, 0, 0]; toBytes(light, vivid * k * Math.cos(hue), vivid * k * Math.sin(hue), c, 0); return `rgb(${c})`; };
+    const c = H.util.canvas(256, 256), g = c.getContext('2d'), glow = g.createRadialGradient(128, 118, 20, 128, 128, 182);
+    glow.addColorStop(0, pastel(0.955, 0.45)); glow.addColorStop(0.55, pastel(0.90, 0.85)); glow.addColorStop(1, pastel(0.845, 1.1));
+    g.fillStyle = glow; g.fillRect(0, 0, 256, 256);
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, depthTest: false, depthWrite: false })); mesh.renderOrder = -10;
+    return mesh;
   }
 
   async function portrait({ THREE, renderer, look, size = 512 }) {
-    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, .1, 20); scene.background = new THREE.Color(H.LIGHT.background); H.addLight(THREE, scene);
-    const d = create({ THREE }); d.setLook(look); d.root.rotation.y = Math.PI; scene.add(d.root);
-    cam.position.set(0, 1.0, 3); cam.lookAt(0, .92, 0);
-    const target = new THREE.WebGLRenderTarget(size, size, { colorSpace: THREE.SRGBColorSpace }); renderer.setRenderTarget(target); renderer.render(scene, cam);
-    const px = new Uint8Array(size * size * 4); renderer.readRenderTargetPixels(target, 0, 0, size, size, px); renderer.setRenderTarget(null);
-    const c = H.util.canvas(size, size), g = c.getContext('2d'), im = g.createImageData(size, size);
-    for (let y = 0; y < size; y++) im.data.set(px.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), y * size * 4);
-    g.putImageData(im, 0, 0); target.dispose(); d.dispose();
-    return new Promise(r => c.toBlob(r, 'image/jpeg', .9));
+    // Drawn twice as big on the hall's own renderer, which gets everything back
+    // as it was. The target is marked the way three.js marks a headset's: then
+    // the very shaders of the canvas are used, encoding and blending included,
+    // and the colours come out the same as in the hall.
+    const N = size * 2, px = new Uint8Array(N * N * 4), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, 1, 0.1, 30);
+    const target = new THREE.WebGLRenderTarget(N, N, { samples: 4, colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' }); target.isXRRenderTarget = true;
+    const { doll, top, breadth } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(look)), before = renderer.getRenderTarget(), auto = renderer.autoClear;
+    try {
+      doll.setLook(look); doll.update(0); doll.root.rotation.y = Math.PI - 0.10;      // its face to the camera
+      // From the chest to the top of whatever it wears; a wide brim may lose its edge.
+      const low = 0.36, half = Math.max(0.535, (top() + 0.05 - low) / 2, breadth() * 0.92), far = half / Math.tan(cam.fov * Math.PI / 360);
+      cam.position.set(0, low + half + 0.12, far); cam.lookAt(0, low + half, 0);
+      back.position.z = -far - 4; back.scale.setScalar(2.02 * half * (far + 4) / far); cam.add(back);
+      H.addLight(THREE, scene); scene.add(doll.root, cam);
+      renderer.autoClear = true; renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.readRenderTargetPixels(target, 0, 0, N, N, px);
+    } finally {
+      renderer.setRenderTarget(before); renderer.autoClear = auto; target.dispose(); H.dispose(back); doll.dispose();
+    }
+    if (px[3] !== 255) throw new Error('Hall.doll: the portrait could not be drawn');      // the backdrop is opaque: nothing came back
+    const big = H.util.canvas(N, N), small = H.util.canvas(size, size), g = small.getContext('2d');
+    big.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer), N, N), 0, 0);
+    g.imageSmoothingQuality = 'high'; g.translate(0, size); g.scale(1, -1); g.drawImage(big, 0, 0, size, size);      // WebGL counts rows from the bottom
+    return new Promise((done, fail) => small.toBlob(b => (b ? done(b) : fail(new Error('Hall.doll: the portrait could not be encoded'))), 'image/jpeg', 0.9));
   }
 })(window.Hall);

@@ -131,6 +131,8 @@
       // preview carries the recipient's new rank, written by finish_game.
       case 'medal_changed': return tr('notifMedalChanged', { rank: row.preview || '' });
       case 'pixel_complete': return tr('notifColoredYourArtwork');
+      // In the exhibition hall, in front of the artwork (hall_place_flower).
+      case 'flower': return tr('notifFlower');
       default: return '';
     }
   }

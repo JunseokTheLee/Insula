@@ -677,9 +677,6 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // Colouring input: true = swipe paints (a press on a cell of the chosen
   // number starts a stroke); false = tap paints, one finger moves.
   pixelDragDefault: true,
-  // Constellations (supabase_stars.sql). The whale that used to sit under
-  // them was removed on 2026-09-24, and starsShowWhale with it.
-  starsEnabled: true,
   // A drag stroke reaching an unpainted cell of another number: 'stop' ends
   // the stroke there, 'mark' leaves the wrong mark and goes on, 'pass'
   // skips it silently.
@@ -742,9 +739,11 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // same key; every flower stays counted for the artist after it is gone.
   hallFlowerHours: 24,
   // One random item for every finished game; this many in a hundred are
-  // snacks. Enforced by hall_claim_item in the database.
+  // snacks, and this many treats for the hall's cat (none while it is
+  // switched off). Enforced by hall_claim_item in the database.
   hallItemsEnabled: true,
   hallSnackChance: 35,
+  hallCatSnackChance: 15,
   hallSoundDefault: true,
   hallMusicVolume: 60,
   hallWaveVolume: 25,
@@ -815,21 +814,42 @@ function refreshSiteSettings() {
   return getSiteSettings();
 }
 
+// ---------- flowers from the exhibition hall ----------
+// How many flowers each of MY artworks has been given, ever (supabase_hall.sql
+// hall_flower_totals): Map(artwork id → count). The number is the artist's
+// alone — the database answers for the caller's own artworks and nobody
+// else's. null when signed out, while the hall is off, or before that SQL
+// file has been run. One request per page and account.
+let myFlowerTotals = null;
+function fetchMyFlowerTotals() {
+  if (!me.id) return Promise.resolve(null);
+  if (!myFlowerTotals || myFlowerTotals.id !== me.id) myFlowerTotals = { id: me.id, map: (async () => {
+    try {
+      if ((await getSiteSettings()).hallEnabled === false) return null;
+      const { data, error } = await sb.rpc('hall_flower_totals');
+      if (error) { if (!isSchemaMismatchError(error)) console.error('load flower totals error:', error); return null; }
+      return new Map((data || []).map(r => [Number(r.artwork_id), Number(r.total) || 0]));
+    } catch (e) { console.error('load flower totals threw:', e); return null; }
+  })() };
+  return myFlowerTotals.map;
+}
+
 // ---------- game entry points ----------
 // The nav link and the home/campaign banners are static markup on every
 // page, so they would still be there after an admin turns the game off.
 // One settings read (already cached per page) hides them all. Hiding is the
 // right default: a link that leads to "not available" is worse than no link.
 // data-game-link="find" marks a find-the-piece entry (home banner, campaign
-// CTA), data-coloring-link a colour-by-number one; the bare data-game-link
-// on the nav "Game" item stays as long as either game is on.
+// CTA), data-coloring-link a colour-by-number one, data-hall-link the
+// exhibition hall's; the bare data-game-link on the nav "Game" item stays as
+// long as either game is on.
 (function hideGameLinksWhenOff() {
-  const links = document.querySelectorAll('[data-game-link],[data-coloring-link],[data-stars-link]');
+  const links = document.querySelectorAll('[data-game-link],[data-coloring-link],[data-hall-link]');
   if (!links.length) return;
   getSiteSettings().then(s => {
     const findOff = s.gameEnabled === false, colorOff = s.pixelGameEnabled === false;
     for (const el of links) {
-      const hide = el.hasAttribute('data-stars-link') ? s.starsEnabled === false
+      const hide = el.hasAttribute('data-hall-link') ? s.hallEnabled === false
         : el.hasAttribute('data-coloring-link') ? colorOff
         : el.getAttribute('data-game-link') === 'find' ? findOff
         : (findOff && colorOff);

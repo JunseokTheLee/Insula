@@ -1,6 +1,7 @@
 // Hall.actors — everybody in the room: where they stand, how they get from
 // place to place, and the little things they do by themselves (2026-12-24).
-// Needs hall-core.js; uses Hall.doll and Hall.items for the bodies.
+// Needs hall-core.js; uses Hall.doll and Hall.items for the bodies, and
+// Hall.sparks for the light between two who are close.
 //
 // What the others do is worked out HERE, on each screen, not sent: a message
 // says only "I set off this way" or "I sat down there" (js/hall-net.js). The
@@ -8,16 +9,24 @@
 //
 //   actors.me                      my own actor: { x, z, yaw, vx, vz, seat, eat, art, still, walking }
 //   actors.peers                   Map<id, actor>
+//   actors.people                  everybody, me included, as of this frame: [{ id, x, z, up, seat }]
+//                                  up: metres a bench lifts them; seat: its id, or null
+//   actors.reserved = seatId => bool     seats nobody may take just now (a cat lies there)
 //   actors.dress(look)             my look · actors.place(x, z, yaw)  puts me there at once
 //   actors.walkTo({ x, z, yaw }, then)   along world.route, then turns to yaw and calls then()
+//   actors.spotFor(art)            where to stand before an artwork: its middle, or beside whoever is
+//                                  there; null when there is no room left
 //   actors.sit(seat) · actors.stand()    · actors.freeSeat(x, z, range)
 //   actors.eat(key | null)         a snack in my hand, eaten while seated
 //   actors.gesture(id | null, name)      null = me
 //   actors.nearest(range)          the visitor closest to me: { id, name, d, actor } or null
 //   actors.gift(fromId, toId, key)       the snack flies from hand to hand (null = me)
-//   actors.soak(art, colors)       colours fly out of an artwork into my cape
+//   actors.treat(id, key, to, late)      a cat's treat flies from a hand to { x, y, z } before it, 0.8 s
+//                                  in all; late: ms of them that have already passed
+//   actors.soak(art, colors)       colours fly out of an artwork into my body
 //   actors.peer(id, state, isNew) · actors.gone(id) · actors.clear()   from Hall.net
 //   actors.update(dt) · actors.lively    true while something moves quickly
+//   actors.clearView(camera)       leaves out whoever stands right before the lens
 //   actors.onSit = seat | null => {}     I sat down / got up
 //   actors.selfId                  my user id, to settle who keeps a seat two people took at once
 "use strict";
@@ -25,34 +34,44 @@
   const { clamp, turnTo, ease, smooth, forward, heading } = H.util;
   const SIT_RANGE = 0.95;       // stopping this close to a free seat is sitting down
   const SIT_REARM = 1.5;        // …but only after having been this far from every seat
-  const GREET_RANGE = 2.0, GREET_AGAIN = 40;     // metres; seconds before the same two greet again
+  const GREET_RANGE = 2.0, MEET_RANGE = 3.0;     // metres: two who stand; one or both of them walking up
+  const GREET_AGAIN = 40;       // seconds before the same two greet again
   const LOST_AFTER = 6;         // seconds a visitor is moved on without news before it stops
+  const HEAR_RANGE = 6;         // metres from which somebody else's eating can still be heard
+  const TOO_CLOSE = 0.5;        // two who stand still this near are standing inside one another
 
   H.actors = { create };
 
   function create({ THREE, world, sound }) {
-    const scene = world.scene, peers = new Map(), greeted = new Map(), flying = [];
+    const scene = world.scene, peers = new Map(), greeted = new Map(), flying = [], sparks = H.sparks.create({ THREE });
     let steps = 0;
+    scene.add(sparks.root);
 
     // ---------- one actor ----------
     function actor(id, name) {
       const doll = H.doll.create({ THREE }); scene.add(doll.root);
-      return {
+      const a = {
         id, name, doll, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, seat: null, eat: null, art: null,
         still: 0, walking: false, busy: false, idle: 3 + Math.random() * 4,
         path: null, face: null, then: null, hop: null, tag: null,
         sx: 0, sz: 0, news: 0,          // visitors: where they said they are, and how long ago
       };
+      // Every bite can be heard: mine clearly, somebody else's only from nearby.
+      doll.onBite = n => {
+        const near = a === me ? 1 : clamp(1 - Math.hypot(a.x - me.x, a.z - me.z) / HEAR_RANGE, 0, 1) * 0.6;
+        if (a.eat && near > 0.02 && sound.bite) sound.bite(a.eat, near, n);
+      };
+      return a;
     }
     function pose(a) { a.doll.root.position.set(a.x, 0, a.z); a.doll.root.rotation.y = a.yaw; }
     function remove(a) { a.doll.dispose(); if (a.tag) H.dispose(a.tag); }
 
     const me = actor(null, '');
     const actors = {
-      me, peers, onSit: null, selfId: '',
-      get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || [...peers.values()].some(p => p.walking || p.hop); },
+      me, peers, people: [], reserved: null, onSit: null, selfId: '',
+      get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [...peers.values()].some(p => p.walking || p.hop); },
       dress(look) { me.doll.setLook(look); },
-      place, walkTo, sit, stand, freeSeat, eat, gesture, nearest, gift, soak, peer, gone, clear, update,
+      place, walkTo, spotFor, sit, stand, freeSeat, eat, gesture, nearest, gift, treat, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
@@ -66,11 +85,37 @@
       me.path = path && path.length ? path : null; me.face = to.yaw == null ? null : to.yaw; me.then = then;
       if (!me.path) arrive();
     }
+    // Several people before one picture stand in a row, not inside one another.
+    function spotFor(art) {
+      const s = art.stand, f = forward(s.yaw);
+      for (const side of [0, 0.8, -0.8, 1.6, -1.6]) {
+        const x = s.x - f.z * side, z = s.z + f.x * side, p = world.settle(x, z, H.BODY_R);
+        if (Math.hypot(p.x - x, p.z - z) > 0.1 || (side && world.artAt(x, z) !== art)) continue;
+        if (![...peers.values()].some(o => !o.walking && Math.hypot(o.x - x, o.z - z) < 0.6)) return { x, z, yaw: side ? heading(x, z, art.x, art.z) : s.yaw };
+      }
+      return null;
+    }
+    // Two who set off for the same spot at the same moment both get there. The
+    // one whose id sorts later then steps aside — only one, or both would.
+    function makeRoom() {
+      if (me.seat || me.hop || me.path || me.walking || me.busy || me.still < 0.7) return;
+      for (const p of peers.values()) {
+        if (p.seat || p.hop || p.walking || p.still < 0.7 || String(p.id) > String(actors.selfId)) continue;
+        const d = Math.hypot(me.x - p.x, me.z - p.z); if (d >= TOO_CLOSE) continue;
+        let to = me.art ? spotFor(me.art) : null;
+        if (!to) {
+          const a = d > 0.05 ? Math.atan2(me.z - p.z, me.x - p.x) : H.util.hash(actors.selfId) % 7;
+          to = world.settle(p.x + Math.cos(a) * 0.75, p.z + Math.sin(a) * 0.75, H.BODY_R); to.yaw = me.yaw;
+        }
+        if (Math.hypot(to.x - me.x, to.z - me.z) > 0.25) walkTo(to); else me.still = 0;     // no room at all: try again shortly
+        return;
+      }
+    }
     function arrive() { const f = me.then; me.path = null; me.then = null; me.vx = me.vz = 0; if (f) f(); }
 
     // ---------- benches ----------
     let armed = false;           // may stopping by a bench sit me down?
-    const taken = seat => [...peers.values()].some(p => p.seat && p.seat.id === seat.id);
+    const taken = seat => !!(actors.reserved && actors.reserved(seat.id)) || [...peers.values()].some(p => p.seat && p.seat.id === seat.id);
     function freeSeat(x, z, range = SIT_RANGE) {
       let best = null, near = range;
       for (const s of world.seats) { const d = Math.hypot(s.x - x, s.z - z); if (d < near && !taken(s)) { near = d; best = s; } }
@@ -111,7 +156,14 @@
       const model = H.items.build(THREE, key); if (!model) return;
       scene.add(model); flying.push({ model, a, b, t: -0.25 }); sound.play('gift');
     }
-    function turnToward(a, b) { if (!a.seat && !a.walking) a.face = heading(a.x, a.z, b.x, b.z); a.doll.lookAt(b.x, b.z); a.looking = 2.5; }
+    function treat(id, key, to, late = 0) {
+      const a = find(id); if (!a) return;
+      turnToward(a, to); gesture(id, 'give');
+      const model = late < 800 && H.items.build(THREE, key); if (!model) return;
+      scene.add(model); flying.push({ model, a, b: { x: to.x, y: to.y || 0, z: to.z }, t: -0.25 + Math.max(0, late) / 640, time: 0.64 }); sound.play('gift');
+    }
+    function watch(a, b, seconds) { a.watch = b; a.looking = seconds; a.doll.lookAt(b.x, b.z); }
+    function turnToward(a, b) { if (!a.seat && !a.walking) a.face = heading(a.x, a.z, b.x, b.z); watch(a, b, 2.5); }
 
     // ---------- colours soaking in ----------
     const soaking = [];
@@ -144,14 +196,15 @@
     // ---------- the others ----------
     function peer(id, s, isNew) {
       let p = peers.get(id);
-      if (!p) { p = actor(id, s.name || ''); peers.set(id, p); isNew = true; p.x = s.x; p.z = s.z; p.yaw = s.yaw; p.tag = nameTag(p.name); scene.add(p.tag); }
+      if (!p) { p = actor(id, s.name || ''); peers.set(id, p); isNew = true; p.x = s.x; p.z = s.z; p.yaw = s.yaw || 0; p.tag = nameTag(p.name); scene.add(p.tag); }
       if (s.look && s.look !== p.look) { p.look = s.look; p.doll.setLook(s.look); }
       p.sx = s.x; p.sz = s.z; p.vx = s.vx || 0; p.vz = s.vz || 0; p.news = 0;
+      // (yaw null: it has just stopped and is still turning; the picture before it will settle which way)
       if (!p.vx && !p.vz && s.yaw != null) p.face = s.yaw;
       const seat = s.seat ? world.seats.find(k => k.id === s.seat) || null : null;
       if ((seat && seat.id) !== (p.seat && p.seat.id)) {
         p.seat = seat;
-        if (isNew && seat) { p.x = seat.x; p.z = seat.z; p.yaw = seat.yaw; } else hop(p, seat ? { x: seat.x, z: seat.z, yaw: seat.yaw } : { x: s.x, z: s.z, yaw: s.yaw }, seat);
+        if (isNew && seat) { p.x = seat.x; p.z = seat.z; p.yaw = seat.yaw; } else hop(p, seat ? { x: seat.x, z: seat.z, yaw: seat.yaw } : { x: s.x, z: s.z, yaw: s.yaw == null ? p.yaw : s.yaw }, seat);
         // Two people on one seat: the one whose id sorts first keeps it.
         if (seat && me.seat && me.seat.id === seat.id && String(id) < String(actors.selfId)) { const other = freeSeat(me.x, me.z, 3); stand(); if (other) setTimeout(() => { if (!me.seat && !me.walking) sit(other); }, 700); }
       }
@@ -159,14 +212,20 @@
       pose(p);
     }
     function gone(id) { const p = peers.get(id); if (!p) return; peers.delete(id); remove(p); }
-    function clear() { for (const id of [...peers.keys()]) gone(id); for (const f of flying.splice(0)) H.dispose(f.model); soaking.length = 0; greeted.clear(); }
+    function clear() { for (const id of [...peers.keys()]) gone(id); for (const f of flying.splice(0)) H.dispose(f.model); soaking.length = 0; greeted.clear(); sparks.clear(); }
+    // A small milk-white pill with the name, as plump as the buttons. Drawn
+    // again once the round lettering for this name has arrived.
     function nameTag(name) {
-      const c = H.util.canvas(256, 56), g = c.getContext('2d'); g.font = "600 28px 'Pretendard','Noto Sans KR',sans-serif";
-      let text = name; while (text.length > 1 && g.measureText(text).width > 212) text = text.slice(0, -1); if (text !== name) text += '…';
-      const w = g.measureText(text).width + 34; g.fillStyle = 'rgba(39,61,57,.78)'; g.beginPath(); g.roundRect((256 - w) / 2, 6, w, 44, 22); g.fill();
-      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 29);
-      const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })); s.scale.set(0.96, 0.21, 1); s.renderOrder = 5; return s;
+      const c = H.util.canvas(320, 80), g = c.getContext('2d'), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+      const pill = (y, w, color) => { g.fillStyle = color; g.beginPath(); g.roundRect((320 - w) / 2, y, w, 58, 29); g.fill(); };
+      const draw = () => {
+        g.clearRect(0, 0, 320, 80); g.font = `36px ${H.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        let text = name; while (text.length > 1 && g.measureText(text).width > 250) text = text.slice(0, -1); if (text !== name) text += '…';
+        const w = Math.min(312, g.measureText(text).width + 48); pill(12, w, '#e8cfa8'); pill(6, w, '#fffdf7'); g.fillStyle = '#5a3f30'; g.fillText(text, 160, 37);
+        map.needsUpdate = true;
+      };
+      draw(); H.fontReady(name).then(draw);
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })); s.scale.set(0.96, 0.24, 1); s.renderOrder = 5; return s;
     }
 
     // ---------- every frame ----------
@@ -174,7 +233,19 @@
       steer(dt); moveMe(dt);
       for (const p of peers.values()) movePeer(p, dt);
       for (const a of [me, ...peers.values()]) { settleActor(a, dt); }
-      greetings(dt); updateMotes(dt); updateFlying(dt);
+      makeRoom(); greetings(dt); updateMotes(dt); updateFlying(dt);
+      actors.people = [me, ...peers.values()].map(a => ({ id: a === me ? actors.selfId : a.id, x: a.x, z: a.z, up: a.seat ? a.seat.y - H.RIG.body.bottom : 0, seat: a.seat ? a.seat.id : null }));
+      sparks.update(dt, actors.people, world.camera);
+    }
+    // The camera stands well behind my doll, so somebody may well stand between
+    // the two, and a hat that near would cover the whole picture. They are left
+    // out while they do; two distances, or one on the line would flicker.
+    function clearView(camera) {
+      const c = camera.position, mine = Math.hypot(me.x - c.x, me.z - c.z);
+      for (const p of peers.values()) {
+        const d = Math.hypot(p.x - c.x, p.z - c.z); p.hidden = d < (p.hidden ? 2.3 : 2) && d < mine - 0.4;
+        p.doll.root.visible = p.tag.visible = !p.hidden;
+      }
     }
     // Keys and joystick beat a walk that is under way.
     function steer(dt) {
@@ -212,7 +283,8 @@
       if (a.hop) {
         const h = a.hop; h.t += dt / 0.42; const k = smooth(h.t);
         a.x = h.x + (h.to.x - h.x) * k; a.z = h.z + (h.to.z - h.z) * k; a.yaw = h.yaw + turnTo(h.to.yaw, h.yaw) * k;
-        if (h.t >= 1) { a.hop = null; a.face = h.to.yaw; a.sx = a.x; a.sz = a.z; }
+        // (getting up to go somewhere: that walk has already said which way to face at its end)
+        if (h.t >= 1) { a.hop = null; if (!a.path) a.face = h.to.yaw; a.sx = a.x; a.sz = a.z; }
       }
       const v = a.hop || a.seat ? 0 : Math.hypot(a.vx, a.vz); a.walking = v > 0.06;
       a.still = a.walking || a.hop ? 0 : a.still + dt;
@@ -223,7 +295,7 @@
         const to = a.face != null ? a.face : a.art && a.still > 0.35 ? heading(a.x, a.z, a.art.x, a.art.z) : null;
         if (to != null) a.yaw += turnTo(to, a.yaw) * Math.min(1, dt * 7);
       }
-      if (a.looking > 0 && (a.looking -= dt) <= 0) a.doll.lookAt(null);
+      if (a.looking > 0) { if ((a.looking -= dt) <= 0) { a.doll.lookAt(null); a.watch = null; } else if (a.watch) a.doll.lookAt(a.watch.x, a.watch.z); }
       if (a.walking && a === me) { steps += v * dt; if (steps > 0.62) { steps = 0; sound.play('step'); } }
       habits(a, dt);
       a.doll.setMotion({ speed: v, seat: a.seat ? a.seat.y : 0 }); a.doll.update(dt); pose(a);
@@ -242,25 +314,27 @@
       if (me.path || me.still < 0.3) return;
       const s = freeSeat(me.x, me.z); if (s) sit(s);
     }
-    // Two who stand close and face each other nod to one another, once.
+    // Two who come face to face nod to one another, once: standing together,
+    // or running into one another on the way, when it starts a little earlier
+    // and at once, or they would nod behind each other's back.
     function greetings(dt) {
       for (const [k, t] of greeted) { if (t - dt <= 0) greeted.delete(k); else greeted.set(k, t - dt); }
       const all = [me, ...peers.values()];
       for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-        const a = all[i], b = all[j]; if (a.still < 0.5 || b.still < 0.5 || a.busy || b.busy) continue;
-        const d = Math.hypot(a.x - b.x, a.z - b.z); if (d > GREET_RANGE || d < 0.05) continue;
+        const a = all[i], b = all[j], moving = a.walking || b.walking; if (a.busy || b.busy || a.hop || b.hop || (!moving && (a.still < 0.5 || b.still < 0.5))) continue;
+        const d = Math.hypot(a.x - b.x, a.z - b.z); if (d > (moving ? MEET_RANGE : GREET_RANGE) || d < 0.05) continue;
         const key = `${a.id}|${b.id}`; if (greeted.has(key)) continue;
         // Side by side on a bench counts too: there the heads do the turning.
-        const wide = a.seat || b.seat ? 1.75 : 1.05;
+        const wide = a.seat || b.seat ? 1.75 : moving ? 0.75 : 1.05;
         if (Math.abs(turnTo(heading(a.x, a.z, b.x, b.z), a.yaw)) > wide || Math.abs(turnTo(heading(b.x, b.z, a.x, a.z), b.yaw)) > wide) continue;
-        greeted.set(key, GREET_AGAIN); a.doll.lookAt(b.x, b.z); b.doll.lookAt(a.x, a.z); a.looking = b.looking = 2.6;
-        setTimeout(() => gesture(a.id, 'greet'), 260); setTimeout(() => gesture(b.id, 'greet'), 620);
+        greeted.set(key, GREET_AGAIN); watch(a, b, moving ? 1.6 : 2.6); watch(b, a, moving ? 1.6 : 2.6);
+        setTimeout(() => gesture(a.id, 'greet'), moving ? 0 : 260); setTimeout(() => gesture(b.id, 'greet'), moving ? 140 : 620);
         if (a === me) sound.play('greet');
       }
     }
     function updateFlying(dt) {
       for (let i = flying.length - 1; i >= 0; i--) {
-        const f = flying[i]; f.t += dt / 0.8; const k = smooth(f.t), up = a => (a.seat ? a.seat.y : 0) + 0.5;
+        const f = flying[i]; f.t += dt / (f.time || 0.8); const k = smooth(f.t), up = a => (a.y != null ? a.y : (a.seat ? a.seat.y : 0) + 0.5);
         f.model.visible = f.t > 0;
         f.model.position.set(f.a.x + (f.b.x - f.a.x) * k, up(f.a) + (up(f.b) - up(f.a)) * k + Math.sin(Math.PI * clamp(f.t, 0, 1)) * 0.45, f.a.z + (f.b.z - f.a.z) * k); f.model.rotation.y += dt * 5;
         if (f.t >= 1) { H.dispose(f.model); flying.splice(i, 1); }

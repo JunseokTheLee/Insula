@@ -62,15 +62,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://weavo.art/"/>
   </url>
   <url>
-    <loc>https://weavo.art/en/stars</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://weavo.art/en/stars"/>
-    <xhtml:link rel="alternate" hreflang="ko" href="https://weavo.art/ko/stars"/>
+    <loc>https://weavo.art/en/hall</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://weavo.art/en/hall"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://weavo.art/ko/hall"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://weavo.art/"/>
   </url>
   <url>
-    <loc>https://weavo.art/ko/stars</loc>
-    <xhtml:link rel="alternate" hreflang="en" href="https://weavo.art/en/stars"/>
-    <xhtml:link rel="alternate" hreflang="ko" href="https://weavo.art/ko/stars"/>
+    <loc>https://weavo.art/ko/hall</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://weavo.art/en/hall"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://weavo.art/ko/hall"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://weavo.art/"/>
   </url>
   <url>

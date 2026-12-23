@@ -86,8 +86,6 @@ html,body{overscroll-behavior:none;}
 #aa-list,
 .mfs-panel,
 .game-target{overscroll-behavior-y:contain;}
-/* (The sky page's panorama is no scroller since 2026-09-26 — it has no end
-   and moves by transform, css/stars.css — so it needs no entry here.) */
 
 /* A dialog used to leave the page behind it scrolling: a drag that missed
    the panel moved the page under it, and reaching the top triggered the
@@ -1176,8 +1174,8 @@ html[lang="ko"] * {
 @media (max-width:640px){ .feature-col{padding:22px 18px;} }
 /* ---------- About page feature cards (2026-10-02) ----------
    One card per main feature, each with its own accent (--af, set inline)
-   on the left edge and on its number/tag. The games card holds three
-   sub-cards; the constellation one is a small night sky. */
+   on the left edge and on its number/tag. The games card holds one
+   sub-card per game. */
 .legal-body .about-lead{font-size:15px;line-height:1.75;color:var(--text);}
 .about-features{display:grid;gap:16px;margin:6px 0 30px;}
 .about-feature{position:relative;padding:24px 26px 22px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);overflow:hidden;}
@@ -1198,43 +1196,16 @@ html[lang="ko"] * {
 .legal-body .about-sub-points{font-size:12.5px;line-height:1.55;margin:0 0 10px;padding-left:16px;}
 .legal-body .about-sub-points li{margin-bottom:3px;}
 .legal-body .about-sub-link{margin-top:auto;font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;text-decoration:none;color:var(--af,var(--primary));}
-.about-sub-card.about-sky{grid-column:1/-1;border:none;color:#E8ECFF;
-  background:radial-gradient(1px 1px at 12% 22%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 78% 18%,#fff 50%,transparent 51%),
-    radial-gradient(1.5px 1.5px at 62% 70%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 30% 80%,#cfd8ff 50%,transparent 51%),
-    radial-gradient(1px 1px at 90% 60%,#fff 50%,transparent 51%),linear-gradient(135deg,#101833,#221a44);}
-.about-sky h4{color:#fff;}
-.legal-body .about-sky p,.legal-body .about-sky .about-sub-points{color:rgba(232,236,255,.8);}
-.legal-body .about-sky .about-sub-link{color:#C9B8FF;}
-/* Aries (the first constellation) beside the text — the same picture and
-   star coordinates as the stars page, drawn as an inline SVG. Only the
-   stars twinkle (opacity), and not under reduced motion. */
-.about-sub-card.about-sky{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:18px;align-items:center;padding:20px 20px 18px;}
-.about-sky-text{display:flex;flex-direction:column;min-width:0;}
-.about-sky-fig{margin:0;text-align:center;}
-.about-sky-svg{display:block;width:100%;height:auto;overflow:visible;}
-.about-sky-art{opacity:.85;}
-.about-sky-lines line{stroke:#FFD98E;stroke-width:.7;stroke-opacity:.75;stroke-linecap:round;}
-.about-sky-stars path{fill:#FFF6DC;}
-.about-sky-star{animation:about-sky-tw 3.2s ease-in-out infinite;animation-delay:var(--d,0s);}
-@keyframes about-sky-tw{0%,100%{opacity:1}50%{opacity:.45}}
-.about-sky-fig figcaption{display:flex;flex-direction:column;gap:2px;margin-top:4px;font-family:'Pretendard',sans-serif;}
-.about-sky-fig figcaption strong{font-size:15px;color:#FFD98E;letter-spacing:.02em;}
-.about-sky-fig figcaption span{font-size:11.5px;color:rgba(232,236,255,.6);}
-.about-sky-fig figcaption em{font-style:normal;font-size:12.5px;color:rgba(232,236,255,.85);}
-@media (prefers-reduced-motion:reduce){.about-sky-star{animation:none;}}
-@media (max-width:640px){
-  .about-sub-card.about-sky{grid-template-columns:1fr;}
-  .about-sky-fig{order:-1;max-width:180px;margin:0 auto;}
-}
 @media (max-width:640px){
   .about-feature{padding:20px 18px 18px;}
   .about-sub{grid-template-columns:1fr;}
 }
 
-/* ---------- entry banners (home hero, campaign header) ----------
-   Lives here, not in game.css, because these appear on the HOME and CAMPAIGN
-   pages — which never load game.css. Both are hidden by common.js when the
-   game site option is off. */
+/* ---------- game banners (home hero) ----------
+   Lives here, not in game.css, because the home page never loads that. Both
+   are the quiet kind — pale brand green with green text: the two games are
+   the side dish, the exhibition hall above them (.hall-entry, home.css) is
+   the main one (2026-12-24). Hidden by common.js when a game is off. */
 .game-banner{
   /* flex + fit-content: its own line (inline-flex would sit beside the
      link above it), but only as wide as its contents. */
@@ -1243,11 +1214,12 @@ html[lang="ko"] * {
   display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 12px 9px 16px;
   width:fit-content;max-width:100%;
   border:none;border-radius:var(--r-md);
-  background:var(--primary);color:#fff;text-decoration:none;
-  box-shadow:0 3px 12px rgba(15,36,23,.15);
-  transition:transform .14s ease-out,box-shadow .14s ease-out,filter .14s linear;
+  /* The 1px edge is an inset shadow, not an outline: older iOS Safari draws
+     outlines square on a rounded box, and focus-visible owns the outline. */
+  background:var(--primary-soft);box-shadow:inset 0 0 0 1px var(--green-200);text-decoration:none;
+  transition:transform .14s ease-out,box-shadow .14s ease-out;
 }
-.game-banner:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(15,36,23,.2);filter:brightness(1.06);}
+.game-banner:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px var(--primary);}
 .game-banner:active{transform:translateY(0);}
 /* Two banners side by side on the home hero (find the piece, colour by
    number); they wrap to one column when the space runs out. */
@@ -1255,22 +1227,12 @@ html[lang="ko"] * {
 /* Equal widths: both grow from the same basis, so they match on one row and
    each fills the line when they wrap (2026-09-21, user request). */
 .game-banners .game-banner{margin-top:0;flex:1 1 220px;width:auto;max-width:none;}
-/* The second banner is the quiet one: pale brand green with green text,
-   beside the solid green first (2026-12-23 — it was a blue gradient, a
-   second accent colour the site uses nowhere else). */
-/* The 1px edge is an inset shadow, not an outline: older iOS Safari draws
-   outlines square on a rounded box, and focus-visible owns the outline. */
-.game-banner-color{background:var(--primary-soft);box-shadow:inset 0 0 0 1px var(--green-200);}
-.game-banner-color:hover{box-shadow:inset 0 0 0 1px var(--primary);filter:none;}
-.game-banner-color .game-banner-text b{color:var(--primary);}
-.game-banner-color .game-banner-text span{color:var(--gray-700);}
-.game-banner-color .game-banner-go{color:var(--primary);background:var(--green-200);}
 .game-banner-text{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px;}
-.game-banner-text b{font-family:'Pretendard',sans-serif;font-size:13.5px;font-weight:700;color:#fff;}
-.game-banner-text span{font-family:'Pretendard',sans-serif;font-size:11.5px;color:rgba(255,255,255,.8);}
+.game-banner-text b{font-family:'Pretendard',sans-serif;font-size:13.5px;font-weight:700;color:var(--primary);}
+.game-banner-text span{font-family:'Pretendard',sans-serif;font-size:11.5px;color:var(--gray-700);}
 .game-banner-go{
-  font-size:13px;color:#fff;flex-shrink:0;
-  width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.18);
+  font-size:13px;color:var(--primary);flex-shrink:0;
+  width:22px;height:22px;border-radius:50%;background:var(--green-200);
   display:flex;align-items:center;justify-content:center;
   transition:transform .14s ease-out;
 }
@@ -1282,75 +1244,78 @@ html[lang="ko"] * {
 }
 .game-cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px;}
 
-/* The star a finished game awards — one strip on both result screens
-   (2026-09-21). Hidden until the record is saved, so it never promises a
-   star to a signed-out player. */
-.star-award{
-  display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
-  margin:10px auto 0;padding:10px 18px;border-radius:var(--r-full);
-  background:linear-gradient(135deg,rgba(255,217,142,.18),rgba(158,199,255,.18));
-  border:1px solid rgba(255,217,142,.45);
-  font-family:'Pretendard',sans-serif;font-size:13.5px;font-weight:600;color:var(--text);
+/* The way into the exhibition hall (2026-12-24): the main thing to do on
+   Weavo, so it stands first on the home page and over the two games — a line,
+   the button and a view of the hall, one link, in the hall's own colours
+   (css/hall.css). */
+.hall-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,50%);
+  border-radius:30px;background:#fff6e3;color:#5a3f30;text-decoration:none;box-shadow:0 5px 0 #e8cfa8,0 16px 32px rgba(122,80,38,.13);}
+.hall-entry-text{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:22px 18px 22px 24px;
+  font-family:'Pretendard',sans-serif;word-break:keep-all;}
+/* The hall's own round lettering, sent by Google Fonts with exactly the
+   letters of these two lines and nothing else (&text= in index.html and
+   game.html: change the words, change it too). !important because of html[lang="ko"] *. */
+html[lang] .hall-entry b,html[lang] .hall-entry-go,html[lang] .hall-entry-go *{font-family:'Jua','Pretendard',sans-serif!important;font-weight:400;}
+.hall-entry-text b{font-size:24px;line-height:1.3;}
+.hall-entry-text>span{font-size:13.5px;line-height:1.6;color:#86664f;}
+.hall-entry-text>.hall-entry-go{display:inline-flex;align-items:center;gap:9px;min-height:50px;margin-top:12px;padding:1px 26px 0;border-radius:var(--r-full);
+  background:#ffd97a;color:#5a3f30;font-size:19px;line-height:1.2;box-shadow:0 4px 0 #e9b548;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s cubic-bezier(.34,1.56,.64,1);}
+.hall-entry:hover .hall-entry-go{transform:translateY(-1px);box-shadow:0 5px 0 #e9b548;}
+.hall-entry:active .hall-entry-go{transform:translateY(3px);box-shadow:0 1px 0 #e9b548;}
+.hall-entry:focus-visible{outline:3px solid #ff9b82;outline-offset:4px;}
+.hall-entry-pic{display:block;width:100%;height:100%;min-height:210px;object-fit:cover;border-radius:0 30px 30px 0;}
+@media (max-width:640px){
+  /* Phone: the view on top, the words and a full-width button under it. */
+  .hall-entry{display:flex;flex-direction:column-reverse;border-radius:26px;}
+  .hall-entry-pic{height:auto;min-height:0;aspect-ratio:16/9;border-radius:26px 26px 0 0;}
+  .hall-entry-text{align-items:stretch;padding:16px 18px 18px;}
+  .hall-entry-text b{font-size:22px;}
+  .hall-entry-text>.hall-entry-go{justify-content:center;min-height:54px;font-size:20px;}
 }
-.star-award[hidden]{display:none;}
-
-/* A game finish that completes a constellation (js/star-celebrate.js,
-   2026-09-27): full-screen over the result screen. Stars light one by one,
-   lines draw, then the painting and the name come up together (--sc-reveal).
-   Only transforms and opacity animate — no filters (css/stars.css explains
-   why). .sc-still (reduced motion) shows the finished figure at once. */
-.sc-overlay{
-  position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;
-  padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));
-  background:radial-gradient(ellipse at 50% 42%,#1a2140 0%,#0b1020 55%,#05070f 100%);
-  opacity:0;transition:opacity .3s ease-out;overscroll-behavior:contain;
+/* What a finished game gives (js/item-reward.js, 2026-12-24): one card on
+   both result screens — the item, its name, and the way to the exhibition
+   hall where it is worn or eaten. Hidden until the server has answered, so
+   it never promises something that was not given. It is a present from the
+   hall, so it looks like the hall (css/hall.css): cream and cocoa, plump
+   buttons, round lettering — which js/item-reward.js asks for with the card. */
+.item-reward{
+  position:relative;display:flex;align-items:center;gap:22px;box-sizing:border-box;text-align:left;
+  width:fit-content;max-width:min(500px,100%);margin:26px auto 14px;padding:20px 28px 22px 20px;
+  border-radius:30px;background:#fff6e3;color:#5a3f30;box-shadow:0 5px 0 #e8cfa8,0 16px 32px rgba(122,80,38,.16);
 }
-.sc-overlay.open{opacity:1;}
-.sc-sparks{position:absolute;inset:0;width:100%;height:100%;}
-.sc-card{
-  position:relative;width:min(420px,100%);max-height:100%;overflow-y:auto;text-align:center;color:#F4F1E8;
-  font-family:'Pretendard',sans-serif;transform:scale(.94);transition:transform .45s cubic-bezier(.2,.9,.3,1.2);
+.item-reward[hidden]{display:none;}
+html[lang] .item-reward *{font-family:'Jua','Pretendard','Noto Sans KR',sans-serif!important;font-weight:400;}
+html[lang] .item-reward .item-reward-hint{font-family:'Pretendard','Noto Sans KR','Segoe UI',sans-serif!important;}
+/* The picture stands on its kind's colour, confetti around it. */
+.item-reward-pic{position:relative;flex:none;display:grid;place-items:center;width:128px;height:128px;border-radius:26px;background:#ffe9ae;box-shadow:0 4px 0 #edc668;}
+.item-reward-pic[data-slot="face"]{background:#cde9f3;box-shadow:0 4px 0 #9bcde0;}
+.item-reward-pic[data-slot="neck"]{background:#ffd6d3;box-shadow:0 4px 0 #f0b0ac;}
+.item-reward-pic[data-slot="snack"]{background:#cfecd2;box-shadow:0 4px 0 #a0d0a8;}
+.item-reward-pic[data-slot="cat"]{background:#e4d9f6;box-shadow:0 4px 0 #bfade1;}
+.item-reward-pic::before{
+  content:'';position:absolute;inset:-24px;pointer-events:none;animation:item-reward-confetti .7s cubic-bezier(.34,1.56,.64,1) both;
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 176 176'><g fill='%23ff9b82'><circle cx='16' cy='52' r='5'/><rect x='128' y='5' width='7' height='13' rx='3.500' transform='rotate(28 131 11)'/></g><g fill='%23ffd97a'><circle cx='46' cy='11' r='5.500'/><circle cx='163' cy='112' r='4.500'/></g><g fill='%23a0d0a8'><rect x='90' y='3' width='7' height='12' rx='3.500' transform='rotate(-20 93 9)'/><circle cx='11' cy='118' r='4.500'/></g><g fill='%239bcde0'><circle cx='160' cy='44' r='5'/></g><g fill='%23bfade1'><rect x='6' y='82' width='12' height='7' rx='3.500' transform='rotate(-24 12 85)'/><circle cx='165' cy='78' r='4'/></g></svg>") center/contain no-repeat;
 }
-.sc-overlay.open .sc-card{transform:scale(1);}
-.sc-kicker{font-size:14px;font-weight:800;letter-spacing:.14em;color:#FFD98E;text-transform:uppercase;
-  animation:sc-rise .6s ease-out .15s both;}
-.sc-figure{position:relative;width:min(300px,72vw);aspect-ratio:1;margin:14px auto 6px;}
-.sc-figure svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
-.sc-bloom{position:absolute;inset:-18%;border-radius:50%;
-  background:radial-gradient(circle,var(--sc-accent) 0%,transparent 62%);
-  opacity:0;transform:scale(.3);animation:sc-bloom 1.6s ease-out .35s forwards;}
-.sc-animal{position:absolute;opacity:.03;transform:scale(.96);
-  animation:sc-animal 1.4s ease-out var(--sc-reveal) forwards;}
-.sc-link{stroke:var(--sc-accent);stroke-width:.9;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:.85;
-  animation:sc-draw .5s ease-out forwards;}
-.sc-star{opacity:0;transform:scale(0);animation:sc-pop .55s cubic-bezier(.2,.9,.3,1.5) forwards;}
-.sc-star-halo{fill:var(--sc-accent);opacity:.28;}
-.sc-star-core{fill:#FFFFFF;}
-.sc-late{opacity:0;animation:sc-rise .7s ease-out var(--sc-reveal) both;}
-.sc-name{font-size:30px;font-weight:800;margin:6px 0 4px;color:#FFFFFF;}
-.sc-line{font-size:15px;margin:0 0 6px;color:rgba(244,241,232,.85);}
-.sc-meta{font-size:12.5px;margin:0 0 18px;color:rgba(244,241,232,.6);}
-.sc-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
-.sc-btn{min-height:44px;padding:0 20px;border-radius:var(--r-full);border:1px solid rgba(244,241,232,.35);
-  background:transparent;color:#F4F1E8;font:inherit;font-size:14px;font-weight:700;cursor:pointer;
-  display:inline-flex;align-items:center;text-decoration:none;}
-.sc-btn:hover{border-color:#F4F1E8;}
-.sc-btn-primary{background:#FFD98E;border-color:#FFD98E;color:#1a1408;}
-.sc-btn-primary:hover{background:#FFE7B5;border-color:#FFE7B5;}
-@keyframes sc-rise{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
-@keyframes sc-bloom{0%{opacity:0;transform:scale(.3);}45%{opacity:.55;}100%{opacity:.22;transform:scale(1);}}
-@keyframes sc-animal{from{opacity:.03;transform:scale(.96);}to{opacity:1;transform:scale(1);}}
-@keyframes sc-draw{to{stroke-dashoffset:0;}}
-@keyframes sc-pop{0%{opacity:0;transform:scale(0);}60%{opacity:1;transform:scale(1.6);}100%{opacity:1;transform:scale(1);}}
-.sc-still .sc-card,.sc-still .sc-kicker,.sc-still .sc-bloom,.sc-still .sc-animal,.sc-still .sc-link,
-.sc-still .sc-star,.sc-still .sc-late{animation:none;transition:none;opacity:1;transform:none;stroke-dashoffset:0;}
-.sc-still .sc-bloom{opacity:.22;}
-@media (prefers-reduced-motion:reduce){.sc-overlay{transition:none;}}
-/* "Shining in N skies" under an artwork — the artist's half of the games. */
-.artwork-stars{font-family:'Pretendard',sans-serif;font-size:12.5px;font-weight:600;color:#B07B1E;margin-top:6px;}
-.star-award-mark{color:#E8B84B;font-size:16px;line-height:1;}
-.star-award-link{color:var(--primary);text-decoration:none;font-weight:700;}
-.star-award-link:hover{text-decoration:underline;}
+.item-reward-pic>*{animation:item-reward-in .55s cubic-bezier(.34,1.56,.64,1) both;}
+.item-reward-kicker{display:inline-block;margin:0 0 6px;padding:4px 13px 2px;border-radius:999px;background:#ffb7a4;font-size:14.500px;line-height:1.4;transform:rotate(-1.500deg);}
+.item-reward-name{margin:0 0 4px;font-size:25px;line-height:1.25;word-break:keep-all;}
+.item-reward-hint{margin:0;font-size:13.500px;line-height:1.55;color:#86664f;word-break:keep-all;}
+.item-reward-link{
+  display:inline-flex;align-items:center;gap:8px;min-height:46px;margin-top:13px;padding:1px 22px 0;box-sizing:border-box;
+  border:0;border-radius:999px;background:#ffd97a;color:#5a3f30;font-size:17px;line-height:1.2;cursor:pointer;text-decoration:none;
+  box-shadow:0 4px 0 #e9b548;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s cubic-bezier(.34,1.56,.64,1);
+}
+.item-reward-link:active{transform:translateY(3px);box-shadow:0 1px 0 #e9b548;}
+.item-reward-link:focus-visible{outline:3px solid #ff9b82;outline-offset:3px;}
+@keyframes item-reward-in{from{transform:scale(.3) rotate(-14deg);opacity:0;}to{transform:none;opacity:1;}}
+@keyframes item-reward-confetti{from{transform:scale(.62);opacity:0;}to{transform:none;opacity:1;}}
+@media (max-width:640px){
+  .item-reward{gap:18px;padding:18px 18px 20px;} .item-reward-pic{width:104px;height:104px;} .item-reward-pic::before{inset:-19px;}
+  .item-reward-name{font-size:22px;}
+}
+@media (prefers-reduced-motion:reduce){.item-reward-pic>*,.item-reward-pic::before{animation:none;}}
+/* Flowers an artwork was given in the hall — shown to its artist only. */
+.artwork-flowers{display:flex;align-items:center;gap:6px;margin-top:6px;font-family:'Pretendard',sans-serif;font-size:12.5px;font-weight:600;color:var(--primary);}
 @media (max-width:640px){
   /* Phone: the column is already narrow, so let it fill. */
   .game-banner{width:auto;display:flex;}
