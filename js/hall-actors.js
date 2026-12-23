@@ -219,7 +219,8 @@
     // again once the round lettering for this name has arrived.
     function nameTag(name) {
       const c = H.util.canvas(320, 80), g = c.getContext('2d'), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
-      const pill = (y, w, color) => { g.fillStyle = color; g.beginPath(); g.roundRect((320 - w) / 2, y, w, 58, 29); g.fill(); };
+      // Two half circles and the straight lines between them: Safari 15 has no roundRect.
+      const pill = (y, w, color) => { const x = (w - 58) / 2; g.fillStyle = color; g.beginPath(); g.arc(160 - x, y + 29, 29, Math.PI / 2, Math.PI * 1.5); g.arc(160 + x, y + 29, 29, -Math.PI / 2, Math.PI / 2); g.fill(); };
       const draw = () => {
         g.clearRect(0, 0, 320, 80); g.font = `36px ${H.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
         let text = name; while (text.length > 1 && g.measureText(text).width > 250) text = text.slice(0, -1); if (text !== name) text += '…';
