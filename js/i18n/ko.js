@@ -196,6 +196,7 @@ const T = {
   hallSnackEat: '간식 먹기', hallSnackShare: '간식 나누기', hallSnackEatTitle: '어떤 간식을 먹을까요?', hallSnackShareTitle: '{name}님에게 무엇을 나눠 줄까요?',
   hallSnackNone: '가진 간식이 없어요. 게임을 끝내면 간식을 받을 수 있어요', hallSnackSeatFirst: '간식은 벤치에 앉아서 먹을 수 있어요', hallSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
   hallGave: '{name}님에게 간식을 나눠 줬어요 · {item}', hallGot: '{name}님이 간식을 나눠 줬어요 · {item}', hallAskShare: '{name}님이 곁에 왔어요. 먹던 간식을 반쪽 나눠 줄까요? · {item}',
+  hallIntroWork: '작품 {n}점', hallIntroWorks: '작품 {n}점',   // js/hall-intro.js
 
   // 실시간·꽃·알림 문구는 아래 두 줄 사이에
   // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
