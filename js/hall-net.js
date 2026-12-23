@@ -55,7 +55,7 @@
 //              come in: said by ONE of those who were here already
 //   'a'        an act
 // Without the SQL, or with sharing switched off, the server refuses and the
-// visitor is simply alone.
+// visitor is simply alone (and asks again after five minutes).
 //
 // WHAT CANNOT BE TRUSTED. Members talk to each other directly, so whatever
 // arrives was written by somebody's browser and may be a lie, even about who
@@ -73,6 +73,8 @@
   const GUESS = 6000;          // = LOST_AFTER in js/hall-actors.js
   const GET_UP = 450;          // ms: the hop off a bench there takes a little less
   const AWAY = 60000;          // ms in a hidden tab before I leave
+  const SHUT = 300000;         // ms before I ask again where I was not let in
+  const LATE = 5;              // messages: what is further behind than that was not merely overtaken
   const COPIES = 12;           // of one room, before a visitor is left alone in it
   const MEMBER = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -108,7 +110,7 @@
   function unpack(s, l, old) {
     if (!Array.isArray(s) || !within(s[0], 200) || !within(s[1], 200) || !within(s[2], 100) || !within(s[3], 6) || !within(s[4], 6)) return null;
     if (!Array.isArray(l) || typeof l[0] !== 'string') return null;
-    const worn = l.slice(0, 4).map(String).join(), snack = typeof s[6] === 'string' ? window.hallItem(s[6]) : null, way = Array.isArray(s[8]) ? s[8] : [], path = [];
+    const worn = l.slice(0, 4).map(v => (typeof v === 'string' ? v : '')).join(), snack = typeof s[6] === 'string' ? window.hallItem(s[6]) : null, way = Array.isArray(s[8]) ? s[8] : [], path = [];
     if (worn.length > 200 || way.length > 2 * BENDS || !way.every(v => within(v, 200))) return null;
     for (let i = 0; i + 1 < way.length; i += 2) path.push({ x: way[i], z: way[i + 1] });
     return {
@@ -116,6 +118,14 @@
       seat: typeof s[5] === 'string' && /^[\w-]{1,16}$/.test(s[5]) ? s[5] : null, eat: snack && snack.slot === 'snack' ? snack.key : null,
       look: old && old.worn === worn ? old.look : H.data.cleanLook({ colors: (l[0].match(/.{6}/g) || []).map(c => '#' + c), head: l[1], face: l[2], neck: l[3] }),
     };
+  }
+
+  // Is this one too many? `burst` in a row are fine, then one every `ms`. What
+  // is turned away does not count, so it is over as soon as the flood is.
+  function tooMany(b, t, burst, ms) {
+    b.n = Math.max(0, (b.n || 0) - (t - (b.t || t)) / ms); b.t = t;
+    if (b.n > burst - 1) return true;
+    b.n++; return false;
   }
 
   // Over a doll's head stands the name its owner has on this site, not a text
@@ -143,13 +153,13 @@
 
     let room = null, cur = null, curAt = 0, stillAt = 0;      // where the page has me, what it said last and when
     let ch = null, turn = 0, copy = 1, self = '';             // the connection
-    let tries = 0, again = 0, away = 0, refused = false;
+    let tries = 0, again = 0, away = 0, shut = 0;             // shut: not let in; no use asking before then
     let looking = false, settled = false;                     // subscribed but not seen anybody yet; know where everybody is
     let key = null, entries = 0, cameAt = 0, cameOn = 0;      // my entry in Presence, once made
-    const seen = new Map();     // id -> { id, name, shown, k, q, state, at, fresh, load, loadAt, acts }
+    const seen = new Map();     // id -> { id, name, shown, k, q, state, at, fresh, said, did }
     const early = new Map();    // id -> something said by somebody whose entry is still on its way
     const owed = new Set();     // who came in and has not been told where everybody is
-    const tracks = [], timers = {};
+    const tracks = [], timers = {}, recaps = {};
     let told = null, q = 0, next = 0, upAt = 0;               // what the others know of me
     let look = {}, clean = null, worn = '', wornAt = 0;       // my clothes as they are sent
     let crowd = 1, purse = PURSE, pot = 0, countedAt = now(); // what may still be said
@@ -169,7 +179,8 @@
     function dispose() { leave(); clearTimeout(away); document.removeEventListener('visibilitychange', onVisible); }
 
     async function connect() {
-      hangUp(); self = me.id; if (!room || refused || !self) return;
+      hangUp(); clearTimeout(again); self = me.id; if (!room || !self) return;
+      if (now() < shut) { again = setTimeout(knock, shut - now()); return; }
       const it = turn;           // what an earlier connection still calls back is not for us
       try { await sb.realtime.setAuth(); } catch (e) { /* then the server will say so */ }
       if (it !== turn) return;
@@ -185,11 +196,14 @@
       forget(); status(false);
     }
     function forget() { for (const p of [...seen.values()]) if (p.shown) call(on.gone, p.id); seen.clear(); early.clear(); owed.clear(); crowd = 1; }
+    function knock() { if (!document.hidden) connect(); }
     function retry() {
       hangUp(); clearTimeout(again);
-      again = setTimeout(() => { if (!document.hidden) connect(); }, Math.min(60000, 5000 * 2 ** tries++) * (0.8 + Math.random() * 0.4));
+      again = setTimeout(knock, Math.min(60000, 5000 * 2 ** tries++) * (0.8 + Math.random() * 0.4));
     }
-    // A tab nobody looks at leaves after a minute, and comes back with its visitor.
+    // A tab nobody looks at leaves after a minute, and comes back with its
+    // visitor. (A phone may put the whole page to sleep before that. Then it is
+    // the server that hangs up, and the library dials again on waking: news().)
     function onVisible() {
       clearTimeout(away);
       if (document.hidden) away = setTimeout(() => { if (document.hidden) hangUp(); }, AWAY);
@@ -206,7 +220,9 @@
       }
       const cause = (err && err.cause) || {}, why = String(cause.reason || (err && err.message) || '');
       if (/unauthori[sz]ed|permission/i.test(why)) {
-        refused = true; hangUp(); console.warn('hall: visitors cannot see each other (supabase_hall.sql not applied, or sharing switched off):', why);
+        // Or it was only that my sign-in had just run out: so not for good.
+        if (!shut) console.warn('hall: visitors cannot see each other (supabase_hall.sql not applied, or sharing switched off):', why);
+        shut = now() + SHUT; connect();
       } else if (state === 'CHANNEL_ERROR' && !(cause.reason && typeof cause.code !== 'number')) {
         // The line is down. The library dials again and comes back in by
         // itself; for a moment nobody needs to notice.
@@ -244,13 +260,7 @@
       // Several came through the door at once: the last ones go on.
       else if (key && t - cameAt < 4000 && [...here].filter(([id, m]) => m.at < cameOn || (m.at === cameOn && id < self)).length >= most) { nextCopy(); return; }
 
-      for (const [id, m] of here) {
-        const p = seen.get(id) || { id, name: undefined, shown: false, load: 0, loadAt: t, acts: 0 };
-        if (p.k === m.k) continue;
-        Object.assign(p, { k: m.k, q: Number.isSafeInteger(m.q) ? m.q : 0, state: unpack(m.s, m.l, p.state), at: t, fresh: settled }); seen.set(id, p);
-        const e = early.get(id); if (e && e.m.k === m.k) { early.delete(id); take(e.m); }
-        if (settled) { owed.add(id); show(p); }
-      }
+      for (const [id, m] of here) call(meet, id, m, t);
       for (const p of [...seen.values()]) if (!here.has(p.id)) { seen.delete(p.id); owed.delete(p.id); if (p.shown) call(on.gone, p.id); }
       if (!settled && !seen.size) settle();
       status(true);
@@ -262,8 +272,15 @@
         if (rank < 3) after('recap', 250 + rank * 900, recap); else owed.clear();
       }
     }
+    function meet(id, m, t) {
+      const p = seen.get(id) || { id, name: undefined, shown: false, said: {}, did: {} };
+      if (p.k === m.k) return;
+      Object.assign(p, { k: m.k, q: Number.isSafeInteger(m.q) ? m.q : 0, state: unpack(m.s, m.l, p.state), at: t, fresh: settled }); seen.set(id, p);
+      const e = early.get(id); if (e && e.m.k === m.k) { early.delete(id); take(e.m); }
+      if (settled) { owed.add(id); show(p); }
+    }
     // I know where everybody is, or shall not learn it any more.
-    function settle() { cancel('settle'); settled = true; for (const p of seen.values()) { p.fresh = true; show(p); } }
+    function settle() { cancel('settle'); settled = true; for (const p of seen.values()) { p.fresh = true; call(show, p); } }
     function status(online) {
       const count = online ? 1 + [...seen.values()].filter(p => p.name !== '' && !isUserBlocked(p.id)).length : 1;
       if (online === net.online && count === net.count) return;
@@ -285,32 +302,35 @@
       if (!m || typeof m !== 'object') return;
       pot--;
       if (event === 'w') {
-        if (!Array.isArray(m.p)) return;
-        for (const e of m.p.slice(0, 60)) if (e && typeof e === 'object') { take(e, true); owed.delete(e.i); }
+        if (!Array.isArray(m.p) || tooMany(recaps, now(), 6, 1000)) return;
+        for (const e of m.p.slice(0, 60)) if (e && typeof e === 'object') { call(take, e, true); owed.delete(e.i); }
         if (!owed.size) cancel('recap');
         if (key && !settled) settle();
         return;
       }
       // Nobody has more to say than a few things a second.
       const p = seen.get(m.i), t = now();
-      if (p) { p.load = Math.max(0, p.load - (t - p.loadAt) / 250) + 1; p.loadAt = t; if (p.load > 12) return; }
+      if (p && tooMany(p.said, t, 12, 250)) return;
       if (event === 's') take(m); else if (event === 'a' && p && p.shown && p.k === m.k) hearAct(p, m, t);
     }
     // recap: somebody else's word for it, which counts only for what I missed.
     function take(m, recap) {
       const p = seen.get(m.i), t = now();
-      if (!p || p.k !== m.k) { if (!recap && m.i !== self && MEMBER.test(m.i) && early.size < 60) early.set(m.i, { m, t }); return; }
-      if (!Number.isSafeInteger(m.q) || m.q < p.q || (m.q === p.q && p.fresh)) return;
+      if (!p || p.k !== m.k) { if (!recap && m.i !== self && typeof m.i === 'string' && MEMBER.test(m.i) && early.size < 60) early.set(m.i, { m, t }); return; }
+      // Overtaken on the way: old news. But somebody who seems far behind what
+      // I have heard of them is not: that number was a lie, told to silence them.
+      const late = p.q - m.q;
+      if (!Number.isSafeInteger(m.q) || (late > 0 && (recap || late <= LATE)) || (late === 0 && p.fresh)) return;
       const state = unpack(m.s, m.l, p.state); if (!state) return;
       p.q = m.q; p.state = state; p.at = t; p.fresh = true; show(p);
     }
     function hearAct(p, m, t) {
-      p.acts = Math.max(0, p.acts - (t - (p.actAt || 0)) / 5000) + 1; p.actAt = t; if (p.acts > 8) return;
+      if (tooMany(p.did, t, 8, 5000)) return;
       if (m.t === 'flower' && Number.isSafeInteger(m.w)) call(on.act, p.id, { type: 'flower', work: m.w });
       const item = typeof m.g === 'string' ? window.hallItem(m.g) : null, to = seen.get(m.to);
       if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'gift', to: m.to, key: item.key, half: !!m.h });
       if (m.t === 'cat' && item && item.slot === 'cat' && Number.isInteger(m.c) && m.c >= 0 && m.c < CATS && within(m.x, 200) && within(m.z, 200)) {
-        const at = Date.now(); call(on.act, p.id, { type: 'cat', cat: m.c, key: item.key, x: m.x, z: m.z, at: m.at > at - 10000 && m.at <= at ? Number(m.at) : at });
+        const at = Date.now(); call(on.act, p.id, { type: 'cat', cat: m.c, key: item.key, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
       }
     }
 
@@ -377,8 +397,10 @@
       // for the next thing there is to say anyway.
       else if (worn !== told.worn && t - wornAt > (left > 32 ? 1500 : 20000) && left >= 3) say(t);
     }
+    // Not held back when the purse is empty: the database has already said how
+    // many of these there may be.
     function act(a) {
-      if (!key || !seen.size || coins(now()) < -DEBT) return;
+      if (!key || !seen.size) return;
       if (a.type === 'flower') send('a', { i: self, k: key, t: 'flower', w: Number(a.work) });
       else if (a.type === 'gift') send('a', { i: self, k: key, t: 'gift', to: a.to, g: a.key, h: a.half ? 1 : 0 });
       else if (a.type === 'cat') send('a', { i: self, k: key, t: 'cat', c: a.cat, g: a.key, x: r2(a.x), z: r2(a.z), at: a.at });
