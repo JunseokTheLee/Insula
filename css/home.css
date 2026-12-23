@@ -132,7 +132,7 @@
 .hero-campaign.in{animation:heroCampaignIn .35s ease-out;}
 @keyframes heroCampaignIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .hero-campaign-tag{display:flex;align-items:center;gap:7px;font-family:'Pretendard',sans-serif;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--hero-blue);margin-bottom:6px;}
-.hero-campaign-dot{width:7px;height:7px;border-radius:50%;background:#3DD68C;box-shadow:0 0 0 3px rgba(61,214,140,.18);} /* still since 2026-12-23 — one moving thing (the heart) is enough */
+.hero-campaign-dot{width:7px;height:7px;border-radius:50%;background:#3DD68C;box-shadow:0 0 0 3px rgba(61,214,140,.18);} /* still since 2026-12-23 — the heart and the sprout are the hero's only motion */
 .hero-campaign-count{margin-left:4px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
 .hero-campaign-title{display:block;font-family:'Pretendard',sans-serif;font-size:clamp(20px,1.7vw,26px);font-weight:800;letter-spacing:-.02em;line-height:1.25;color:var(--hero-ink);text-decoration:none;word-break:keep-all;}
 .hero-campaign-title:hover{color:var(--hero-blue);}
@@ -162,8 +162,35 @@
    "sprout", ISC) — a contribution that grows. */
 .hero-mine-icon{flex:0 0 44px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;overflow:visible;}
 .hero-sprout{display:block;width:32px;height:32px;overflow:visible;fill:none;stroke:var(--primary);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;}
-/* The sprout grew and swayed on a 22.8 s loop until 2026-12-23; it stands
-   still now, leaving the heart as the hero's only moving thing. */
+/* The plant (stem + leaves — not the soil line) grows up out of the soil,
+   sways in a light breeze five times, sinks back into the soil and starts
+   over — one 22.8 s loop: 0–2 s grow (scale .35 → 1, ease-in-out like the
+   rest so the growth visibly fills the whole 2 s — a strong ease-out looked
+   finished after half a second), then 5 × 4 s sways of ±6° (+6° at 1 s,
+   −6° at 3 s, back to 0° at 4 s of each sway), then a 0.8 s sink (scale
+   1 → .35, ease-in so it drops rather than shrinks). The sink ends on the
+   same tiny sprout the loop starts from, so the loop point (100% → 0%) is
+   seamless — before 2026-09-10 it was a hard cut from full plant to sprout.
+   It is a single keyframe set because CSS cannot restart a finished
+   animation. Both pivot on the base of the stem: the markup nests the plant
+   between translate(10 20) / translate(-10 -20) groups, so the animated
+   group's own origin *is* the stem base and no transform-origin /
+   transform-box is needed (their reference boxes for SVG content, offset by
+   this viewBox's -2,-2 origin, are easy to get subtly wrong). Percentages
+   are seconds/22.8; every keyframe lists scale() then rotate() so the two
+   interpolate. */
+.hero-sprout-plant{animation:heroSproutCycle 22.8s ease-in-out infinite;}
+@keyframes heroSproutCycle{
+  0%{transform:scale(.35) rotate(0deg);}
+  8.7719%{transform:scale(1) rotate(0deg);} /* 2 s: fully grown */
+  13.1579%{transform:scale(1) rotate(6deg);} 21.9298%{transform:scale(1) rotate(-6deg);} 26.3158%{transform:scale(1) rotate(0deg);} /* sway 1: 3 s / 5 s / 6 s */
+  30.7018%{transform:scale(1) rotate(6deg);} 39.4737%{transform:scale(1) rotate(-6deg);} 43.8596%{transform:scale(1) rotate(0deg);} /* sway 2: 7 s / 9 s / 10 s */
+  48.2456%{transform:scale(1) rotate(6deg);} 57.0175%{transform:scale(1) rotate(-6deg);} 61.4035%{transform:scale(1) rotate(0deg);} /* sway 3: 11 s / 13 s / 14 s */
+  65.7895%{transform:scale(1) rotate(6deg);} 74.5614%{transform:scale(1) rotate(-6deg);} 78.9474%{transform:scale(1) rotate(0deg);} /* sway 4: 15 s / 17 s / 18 s */
+  83.3333%{transform:scale(1) rotate(6deg);} 92.1053%{transform:scale(1) rotate(-6deg);} 96.4912%{transform:scale(1) rotate(0deg);animation-timing-function:ease-in;} /* sway 5: 19 s / 21 s / 22 s — then the sink */
+  100%{transform:scale(.35) rotate(0deg);} /* 22.8 s: sunk into the soil — same as 0% */
+}
+@media (prefers-reduced-motion:reduce){.hero-sprout-plant{animation:none;}}
 .hero-mine > div{min-width:0;}
 .hero-mine-k{font-family:'Pretendard',sans-serif;font-size:12px;font-weight:600;color:var(--muted);}
 .hero-mine-v{font-family:'Pretendard',sans-serif;font-size:22px;font-weight:800;color:var(--hero-ink);letter-spacing:-.01em;margin-top:2px;}
