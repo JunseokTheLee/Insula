@@ -58,11 +58,11 @@
   // warm. In this order the first main rooms have different cats, the very first the cheese one.
   const INK = 0x3f2c22;
   const COATS = [
-    { kind: 'calico', fur: 0xfff5e6, mark: 0xf0a354, mark2: 0x8f6a54, light: 0xfff8ee, bed: 0xa6d3e8 },
-    { kind: 'points', fur: 0xfaead0, mark: 0xb78c69, light: 0xfff7ea, bed: 0xcbb8ec },                     // siamese
-    { kind: 'tabby', fur: 0xf6b469, mark: 0xe08c3f, light: 0xfff3df, bed: 0x9ed6b4 },                      // cheese
-    { kind: 'tabby', fur: 0xd6cbc0, mark: 0xa8988a, light: 0xfffaf2, bed: 0xffab98 },                      // silver
-    { kind: 'socks', fur: 0x936c56, mark: 0x7d5a47, light: 0xfff6ea, bed: 0xffd278 },                      // chocolate, with white socks
+    { kind: 'calico', fur: 0xfff0d8, mark: 0xf3a24f, mark2: 0x9c6845, light: 0xfff3e0, bed: 0xb5def0 },
+    { kind: 'points', fur: 0xfcecd0, mark: 0xb9855a, light: 0xfff3e0, bed: 0xd9c8f5 },                     // siamese
+    { kind: 'tabby', fur: 0xf6b469, mark: 0xe08c3f, light: 0xfff0d8, bed: 0xb9e4c2 },                      // cheese
+    { kind: 'tabby', fur: 0xffe0b0, mark: 0xdf9c58, light: 0xfff5e4, bed: 0xffa48f },                      // cream
+    { kind: 'socks', fur: 0xb5794c, mark: 0x9a613a, light: 0xfff0d8, bed: 0xffdc85 },                      // caramel, with white socks
   ];
 
   // ---------- modelling ----------
@@ -96,8 +96,21 @@
   // last cat, its shader would have to be compiled again for the next. It is not
   // H.matt, which would change its program at every draw between skinned meshes
   // and plain ones.
+  // It answers the light as the doll does: its own colour in the sun, caramel
+  // instead of grey in the shade, and a faint down along its outline.
   let coated = null;
-  function fluff(THREE) { if (!coated) { coated = new THREE.MeshLambertMaterial({ vertexColors: true }); coated.userData.shared = true; } return coated; }
+  function fluff(THREE) {
+    if (coated) return coated;
+    coated = new THREE.MeshLambertMaterial({ vertexColors: true }); coated.userData.shared = true;
+    coated.onBeforeCompile = shader => {
+      shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+        { vec3 lit = outgoingLight / max(diffuseColor.rgb, vec3(1e-3));
+          outgoingLight = diffuseColor.rgb * mix(vec3(0.80, 0.62, 0.47), vec3(1.03, 1.01, 0.97), smoothstep(0.36, 1.12, dot(lit, vec3(0.34, 0.48, 0.18))));
+          outgoingLight += pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * vec3(0.10, 0.075, 0.055); }
+        #include <opaque_fragment>`);
+    };
+    return coated;
+  }
 
   function model(THREE, coat) {
     const { kind, fur, mark, mark2, light } = coat, tabby = kind === 'tabby', stripes = z => between(Math.sin(z * 98), 0.05, 0.5);
@@ -229,17 +242,21 @@
 
   // The cushion: a flower with eight plump petals, dented where the cat lies.
   function cushion(THREE, color) {
-    const dark = mix(color, 0xb06a3c, 0.30), pale = mix(color, 0xffffff, 0.45), s = H.sculpt(THREE);
+    const deep = [16, 8, 0].reduce((v, k) => v | Math.round(((color >> k) & 255) ** 2 / 255) << k, 0);      // the same colour twice over: a fuller one, not a brown one
+    const dark = mix(color, deep, 0.75), s = H.sculpt(THREE);
     const petal = (x, z) => Math.pow(Math.abs(Math.sin(4 * Math.atan2(z, x))), 0.62), rim = r => between(r, 0.30, 0.85);
-    s.add(soft(THREE, 96, 18, (x, y, z) => {
+    const cloth = soft(THREE, 96, 18, (x, y, z) => {
       const r = Math.hypot(x, z), l = r > 2e-3 ? petal(x, z) * rim(r) : 0, k = (BED_R - 0.032 + 0.032 * l) * Math.sqrt(1 + y * y);
       return [x * k, 0.036 + y * (0.034 + 0.018 * l) - (y > 0 ? 0.012 * (1 - rim(r)) : 0), z * k];
-    }), null, 0, 0, 0, { paint: (x, y, z) => {
+    }), n = cloth.attributes.position.count;
+    s.add(cloth, null, 0, 0, 0, { paint: (x, y, z) => {
       const r = Math.hypot(x, z) / BED_R; if (y < 0.012) return dark;
       return mix(mix(dark, color, clamp(0.25 + petal(x, z) * 0.95 + 1 - rim(r), 0, 1)), dark, 0.30 * between(-r, -0.60, -0.15));
     } });
-    s.ring(0, 0.062, 0, 0.188, 0.0045, pale, { seg: 40, tube: 5 });
-    return s.mesh();
+    s.ring(0, 0.062, 0, 0.188, 0.0045, 0xfffaf0, { seg: 40, tube: 5 });                                     // a cream piping
+    // The hall's light is warm and would turn mint, lilac and blue grey: the cloth gets the blue it swallows on top.
+    const bed = s.mesh(), c = bed.geometry.attributes.color; for (let i = 0; i < n; i++) c.setXYZ(i, c.getX(i), c.getY(i) * 1.12, c.getZ(i) * 1.40);
+    return bed;
   }
 
   // ---------- poses ----------
