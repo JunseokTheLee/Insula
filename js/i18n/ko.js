@@ -230,7 +230,7 @@ const T = {
   hallHelpLook: '둘러보기', hallHelpLookTouch: '화면을 끌면 고개를 돌려 볼 수 있어요.', hallHelpLookKeys: '화면을 끌거나 [←] [→] 로 돌아보고, 휠을 굴려 가까이 보거나 멀리 봐요.',
   hallHelpPicture: '그림 크게 보기', hallHelpPictureText: '그림을 누르면 그 앞으로 걸어가요. 한 번 더 누르면 그림이 커지고, 아래에서 작가의 이야기를 읽을 수 있어요.',
   hallHelpColor: '색 담기', hallHelpColorText: '그림 앞에 잠시 서 있으면 그림의 색이 옷에 스며들어요.',
-  hallHelpSit: '앉아서 쉬기', hallHelpSitText: '벤치를 누르면 앉아요. 간식은 앉아 있을 때만 꺼내 먹을 수 있어요.',
+  hallHelpSit: '앉아서 쉬기', hallHelpSitText: '벤치에 다가가 멈추면 앉아요. 간식은 앉아 있을 때만 꺼내 먹을 수 있어요.',
   hallHelpShare: '간식 나누기', hallHelpShareText: '옆에 다른 관람객이 있으면 간식을 나눠 줄 수 있어요. 간식은 게임을 끝내면 받아요.',
   hallHelpFlower: '꽃 놓기', hallHelpFlowerText: '마음에 드는 작품 앞에서 꽃 단추를 누르면 꽃 한 송이를 놓아요.',
   hallHelpDoor: '작가의 방', hallHelpDoorText: '문으로 걸어 들어가면 그 작가의 방이에요. 메뉴에서 골라 갈 수도 있어요.',

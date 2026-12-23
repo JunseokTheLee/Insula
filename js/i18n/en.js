@@ -230,7 +230,7 @@ const T = {
   hallHelpLook: 'Look around', hallHelpLookTouch: 'Drag the screen to turn your view.', hallHelpLookKeys: 'Drag, or press [←] [→], to turn. Roll the wheel to come closer or step back.',
   hallHelpPicture: 'See a picture large', hallHelpPictureText: "Tap a picture to walk up to it. Tap once more to see it large, with the artist's words below.",
   hallHelpColor: 'Take on colors', hallHelpColorText: 'Stand in front of a picture for a moment and its colors soak into your clothes.',
-  hallHelpSit: 'Sit down', hallHelpSitText: 'Tap a bench to sit. Snacks can only be eaten sitting down.',
+  hallHelpSit: 'Sit down', hallHelpSitText: 'Walk up to a bench and stop to sit down. Snacks can only be eaten sitting down.',
   hallHelpShare: 'Share a snack', hallHelpShareText: 'When somebody is next to you, you can share a snack with them. You get snacks by finishing games.',
   hallHelpFlower: 'Leave a flower', hallHelpFlowerText: 'In front of an artwork you like, press the flower button to leave one.',
   hallHelpDoor: "Artists' rooms", hallHelpDoorText: "Walk through a door into that artist's room, or pick one from the menu.",
