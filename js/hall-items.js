@@ -13,16 +13,18 @@
 //     slot 'cat'           origin = the middle of its underside: it is put down on the
 //                          floor, 0.14-0.20 m long, its front toward -z
 //   Models come out of Hall.sculpt: one mesh, one draw call. A second mesh
-//   only where something has to shine or be see-through (lenses, glass).
+//   only where something shines, is see-through (lenses, glass) or gets eaten.
 //   Geometry and materials are made the first time a key is asked for (a few
 //   milliseconds) and shared from then on (userData.shared, so Hall.dispose
-//   leaves them alone); every call returns meshes of its own.
+//   leaves them alone); every call returns meshes of its own, for next to
+//   nothing: build again rather than clone().
 //   model.userData.food: the part of a cat's treat that gets less while it is
-//   eaten (the tuna in its tin, the milk, the cream, the salmon on its dish), a
+//   eaten (the tuna in its tin, the milk, the cream, what lies on a dish), a
 //   mesh whose origin is the point it shrinks to: scale it from 1 down to 0.
-//   Without it the whole thing is eaten: scale the model.
+//   Without it (the dried fish) the whole thing is eaten: scale the model.
 //   picture: the thing by itself, for tools/hall-items-sheet.js — without what
-//   only holds it on a doll, the arms of glasses straight. Made anew each time.
+//   only holds it on a doll, the arms of glasses straight. Made anew each time,
+//   and the caller's to dispose of.
 // Hall.items.keys() -> the keys that have a model; the sheet tool compares them
 //   with the catalog.
 //
@@ -486,7 +488,7 @@
     if (!parts) {
       picture = !!o.picture;
       try { parts = carve(THREE, make); } finally { picture = false; }
-      if (!o.picture) cache.set(key, parts);
+      if (!o.picture) { for (const p of parts) p.geometry.userData.shared = true; cache.set(key, parts); }
     }
     const [main, ...more] = parts.map(p => { const m = new THREE.Mesh(p.geometry, p.material); m.renderOrder = p.order; return m; });
     parts.slice(1).forEach((p, i) => { main.add(more[i]); if (p.food) { more[i].position.set(...p.food); main.userData.food = more[i]; } });
@@ -505,7 +507,6 @@
       parts.push({ geometry: g, material: material(THREE, name), order: name === 'glass' ? 2 : 0 });
     }
     if (k.food) parts.push({ geometry: k.food.geometry(), material: material(THREE, k.food.material), order: 0, food: k.food.at });
-    for (const p of parts) p.geometry.userData.shared = true;
     return parts;
   }
 
@@ -1337,7 +1338,7 @@
     k.material = 'gloss'; const n = 25;
     for (let i = 0; i < n; i++) {
       const a = i / n * TAU, front = max(0, cos(a)) ** 3, r = 0.0295 + 0.0125 * front;
-      k.ball(...onBody(a, -0.036 - 0.055 * front, 0.026), r, r, r, i % 2 ? 0xfff6ee : 0xf6dfe2, { seg: 9 });
+      k.ball(...onBody(a, -0.036 - 0.055 * front, 0.026), r, r, r, i % 2 ? 0xfff3ea : 0xf5d5da, { seg: 9 });
     }
     wear(k, PI, -0.04, 0.036, g => g.puff(heart(0.052, 16), 0.038, C.gold, { rows: 4 }));
   };
@@ -1787,6 +1788,10 @@
     k.puff(at(s), s * 0.42, color, { rows: 5, cy: s * 0.4 });
     both(ry => k.group(0, s * 0.14, 0, { ry }, g => g.group(0, 0, s * 0.13, {}, q => q.puff(at(s * 0.6), s * 0.22, inner, { rows: 3, cy: s * 0.25 }))));
   };
+  // A shallow dish; what is on it lies at y = DISH.
+  const DISH = 0.0085, dish = (k, rim, well, o = {}) => k.turn(soft([[0, 0.001], [0.048, 0, 0.004], [0.056, 0.004], [0.076, 0.0125, 0.004], [0.0765, 0.0165, 0.002],
+    [0.073, 0.0168, 0.003], [0.054, 0.0095, 0.008], [0, DISH]], 0.006, 2), null, { circle: true, seg: 28, paint: (x, y, z) => (hypot(x, z) < 0.056 && y > 0.008 ? well : rim), ...o });
+  const onDish = (u, v) => [u, DISH + 0.0002, v];
   // A fish dried the way they are sold, tied by the tail with a red cord.
   M.cat_fish = k => {
     const x0 = -0.088, x1 = 0.046, back = 0x8fbfe8, side = 0xe2eef0, gold = 0xffdf9a, fin = 0x6fa3d6;
@@ -1836,7 +1841,7 @@
     paw(pen(k, wall, 0.5, 0.037), 0, 0, 0.0145, W);
     const L = r - 0.003, curl = (x, y) => 1.9 * (y + L) ** 2;
     k.group(0, h - 0.018, r + 0.0015, { rx: 0.2 }, g => g.group(0, L, 0, {}, q => {
-      q.puff(ngon(28, a => [cos(a) * L, sin(a) * L]), 0.005, null, { rows: 5, edge: 0.4, bend: curl, paint: (x, y, z) => (z - curl(x, y) > 0 ? A : S) });
+      q.puff(ngon(28, a => [cos(a) * L, sin(a) * L]), 0.005, null, { rows: 5, edge: 0.4, bend: curl, paint: (x, y, z) => (z - curl(x, y) > 0.002 ? A : S) });
       const inside = (u, v) => [u, v, curl(u, v) - 0.0026];
       q.rod(ngon(14, a => inside(cos(a) * L * 0.8, sin(a) * L * 0.8)), 0.0018, 0xe3c88f, { closed: true, along: 28, seg: 4 });
       paw(pen(q, inside), 0, -0.002, 0.034, 0xffab93);
@@ -1882,21 +1887,23 @@
     f.ball(0, 0.003, 0, 0.0165, 0.0115, 0.0165, 0xf9c296, { seg: 14 });
   };
   // A little heap of them, shaped like fishes, one leaning against the rest.
+  // The dish keeps them apart from the wooden floor.
   M.cat_biscuit = k => {
-    const A = 0xf7cd8c, D = 0xd6954e, I = 0x9c6038, d = 0.022;
+    const A = 0xf7cd8c, D = 0xd6954e, I = 0x9c6038, d = 0.022, P = 0xc3adf0;
+    dish(k, P, 0xe9e0ff); paw(pen(k, onDish), 0, 0, 0.034, P); const f = meal(k, 0, DISH, 0); f.material = 'matt';
     const fish = soft([[-0.057, 0], [-0.038, -0.028, 0.024], [0.0, -0.033, 0.026], [0.03, -0.0165, 0.016], [0.057, -0.028, 0.013], [0.05, 0, 0.008], [0.057, 0.028, 0.013],
       [0.03, 0.0165, 0.016], [0.0, 0.033, 0.026], [-0.038, 0.028, 0.024], [-0.057, 0]], 0.02, 3).slice(1);
     const one = (g, sides) => {
-      g.puff(fish, d, null, { rows: 8, edge: 0.6, cx: -0.004, paint: (x, y, z) => mix(A, D, smooth((hypot((x + 0.008) / 0.056, y / 0.034) - 0.55) / 0.55) * (abs(z) < 0.004 ? 1 : 0.8)) });
+      g.puff(fish, d, null, { rows: 6, edge: 0.6, cx: -0.004, paint: (x, y, z) => mix(A, D, smooth((hypot((x + 0.008) / 0.056, y / 0.034) - 0.55) / 0.55) * (abs(z) < 0.004 ? 1 : 0.8)) });
       for (const s of sides) g.group(0, 0, 0, { ry: s > 0 ? 0 : PI }, q => {
         const p = pen(q, (u, v) => [-u, v, d / 2 * (1 - 0.13 * ((u / 0.056) ** 2 + (v / 0.034) ** 2)) - 0.0002]);
         p.dot(-0.036 * s, 0.0075, 0.0048, I); paw(p, -0.004 * s, 0, 0.0165, I);
         for (const y of [-0.0085, 0, 0.0085]) p.line([[0.036 * s, y * 0.8], [0.047 * s, y * 1.35]], 0.0017, 0xb97a45);
       });
     };
-    k.group(0.015, 0.011, 0.01, { rx: -PI / 2, rz: 0.35 }, g => one(g, [1]));
-    k.group(-0.015, 0.033, 0.014, { rx: -PI / 2 + 0.05, rz: PI - 0.45 }, g => one(g, [1]));
-    k.group(0.005, 0.0355, -0.032, { rx: 0.52, rz: -0.1 }, g => one(g, [-1, 1]));
+    f.group(0.015, 0.011, 0.01, { rx: -PI / 2, rz: 0.35 }, g => one(g, [1]));
+    f.group(-0.015, 0.033, 0.014, { rx: -PI / 2 + 0.05, rz: PI - 0.45 }, g => one(g, [1]));
+    f.group(0.005, 0.0355, -0.032, { rx: 0.52, rz: -0.1 }, g => one(g, [-1, 1]));
   };
   // A bowl with ears.
   M.cat_milk = k => {
@@ -1906,7 +1913,7 @@
     k.turn([[0, 0.001], [0.036, 0], ...[0.003, 0.009, 0.018, 0.028, 0.038, 0.047, top].map(y => [out(y), y]), [lip - 0.002, top + 0.003], [lip - 0.0055, top + 0.0035],
       [lip - 0.009, top + 0.001], [lip - 0.0105, y1 + 0.006], [lip - 0.0105, y1 + 0.006], [0.03, lerp(y0, y1, 0.5)], [0, y0]], null,
         { circle: true, seg: 36, paint: (x, y, z) => (y > 0.02 && hypot(x, z) < lip - 0.004 ? 0xffd3d2 : y > top ? tone(A, 1.3) : A) });
-    for (const s of [-1, 1]) k.group(s * 0.05, top - 0.006, -0.044, { ry: -s * 0.35, rz: -s * 0.2, rx: 0.1 }, g => ear(g, 0.03, A, 0xffd9d6));
+    for (const s of [-1, 1]) k.group(s * 0.049, top - 0.007, -0.045, { ry: -s * 0.35, rz: -s * 0.2, rx: 0.1 }, g => ear(g, 0.037, A, 0xf2808f));
     const wall = (u, y) => [sin(u * TAU) * (out(y) + 0.0004), y, -cos(u * TAU) * (out(y) + 0.0004)];
     kitty(pen(k, wall, 0, 0.0365), 0, 0, 0.036); paw(pen(k, wall, 0.5, 0.034), 0, 0, 0.019, W);
     const f = meal(k, 0, y0, 0), r = 0.0595, h = y1 - y0;
@@ -1917,13 +1924,12 @@
   M.cat_salmon = k => {
     k.material = 'gloss'; const A = 0x9fe0c9, B = 0xd4f5e6, W = 0xfff2e6, seg = 48;
     const prick = a => { let q = 0; for (const s of [-1, 1]) q = max(q, 1 - abs(a - (PI + s * TAU * 5 / seg)) / (TAU * 3.2 / seg)); return max(0, q); };
-    k.turn(soft([[0, 0.001], [0.048, 0, 0.004], [0.056, 0.004], [0.076, 0.0125, 0.004], [0.0765, 0.0165, 0.002], [0.073, 0.0168, 0.003], [0.054, 0.0095, 0.008], [0, 0.0085]], 0.006, 2),
-      null, { circle: true, seg, paint: (x, y, z) => (hypot(x, z) < 0.056 && y > 0.008 ? B : A), warp: (x, y, z, a) => {
-        const far = smooth((hypot(x, z) - 0.054) / 0.02), q = prick(a) * far; return [x * (1 + q * 0.38), y + q * 0.011, z * (1 + q * 0.38)];
-      } });
-    kitty(pen(k, (u, v) => [u, 0.0087, v]), 0, 0.004, 0.034);
+    dish(k, A, B, { seg, warp: (x, y, z, a) => {
+      const far = smooth((hypot(x, z) - 0.054) / 0.02), q = prick(a) * far; return [x * (1 + q * 0.38), y + q * 0.011, z * (1 + q * 0.38)];
+    } });
+    kitty(pen(k, onDish), 0, 0.004, 0.034);
     // A thick slice, white lines bending through it.
-    const f = meal(k, 0, 0.0085, -0.004), H2 = 0.041, D2 = 0.066, X = [-0.0585, -0.0585, -0.055], ink = [0, 0]; let x = -0.055;
+    const f = meal(k, 0, DISH, -0.004), H2 = 0.041, D2 = 0.066, X = [-0.0585, -0.0585, -0.055], ink = [0, 0]; let x = -0.055;
     for (let i = 0; i < 7; i++) { x += i === 0 || i === 6 ? 0.0115 : 0.0135; X.push(x); ink.push(0); if (i < 6) { x += 0.0034; X.push(x); ink.push(1); } }
     X.push(x + 0.0035, x + 0.0035); ink.push(0, 0); const n = X.length - 1;
     f.surf(26, n, (u, v) => {
