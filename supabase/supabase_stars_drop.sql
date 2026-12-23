@@ -12,9 +12,11 @@
 -- game_best_records, pixel_progress), medals, profiles and artworks. The
 -- stars were only a second copy the triggers wrote beside them.
 --
--- Independent of every other file: supabase_hall.sql may run before or after
--- it. Until it is run nothing breaks either — the triggers go on writing
--- stars that no page reads.
+-- Run it AFTER the site without the page is live: the pages from before that
+-- deployment still read the table and the column. Otherwise independent of
+-- every other file: supabase_hall.sql may run before or after it. Until it is
+-- run nothing breaks either — the triggers go on writing stars that no page
+-- reads.
 --
 -- supabase_stars.sql was deleted from the repository together with this (it
 -- is in git history up to commit f6f3711). Do not run it again: it would
