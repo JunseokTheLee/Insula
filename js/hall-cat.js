@@ -5,11 +5,11 @@
 // and rests somewhere else. It looks up at whoever comes close, or gets up for
 // them, and it comes for a treat. Needs hall-core.js, hall-items.js, hall-world.js.
 //
-// Hall.cats.create({ THREE, rooms, world, unseen }) -> cats        one for the page
-//   rooms   every room of the hall (hall-data.js)
+// Hall.cats.create({ THREE, rooms, world }) -> cats        one for the page
+//   rooms   every room there is ({ id, kind, works }: `all` of hall-data.js), also those this visitor is
+//           not shown. The cats go there all the same: without them somebody who has blocked an artist
+//           would see the cats elsewhere than the others
 //   world   Hall.world, for the doors, benches, quiet corners and ways of the room that stands
-//   unseen  (optional) ids of artists' rooms this visitor is not shown. The cats go there all the
-//           same; without them somebody who has blocked an artist sees the cats elsewhere than the others
 //   cats.root                      THREE.Group in world space: into the scene, once
 //   cats.enter(room | null)        I am in this room now (after world.openRoom); null: in none
 //   cats.update(dt, now, people)   now = Date.now(); people: [{ id, x, z, seat, up }] everybody in the room, me
@@ -401,8 +401,8 @@
   // ---------- which room when ----------
   // All cats go the same round through the whole hall, each at another place of it: through the doors there are, into
   // every artist's room equally often, in an order that looks like none.
-  function tour(rooms, unseen) {
-    const mains = rooms.filter(r => r.kind === 'main').map(r => r.id), next = new Map([...rooms.map(r => r.id), ...unseen].map(id => [id, new Set()])), main = mains[0] ?? rooms[0].id;
+  function tour(rooms) {
+    const mains = rooms.filter(r => r.kind === 'main').map(r => r.id), next = new Map(rooms.map(r => [r.id, new Set()])), main = mains[0] ?? rooms[0].id;
     const link = (a, b) => { if (a !== b && next.has(a) && next.has(b)) { next.get(a).add(b); next.get(b).add(a); } };
     for (const r of rooms) if (r.kind === 'main') { let doors = []; try { doors = H.world.plan(r, rooms).doors; } catch (e) { console.error('hall cat plan error:', e); } for (const it of doors) link(r.id, it.room.id); }
     for (const [id, to] of next) if (!to.size) link(main, id);               // only the menu leads there
@@ -466,9 +466,9 @@
   }
 
   // ==================== the cats ====================
-  function create({ THREE, rooms, world, unseen = [] }) {
-    const N = Math.max(1, Math.floor((rooms.filter(r => r.kind === 'artist').length + unseen.length) / ROOMS_EACH));
-    const round = tour(rooms, unseen), T = round.length, first = spread(round, N);
+  function create({ THREE, rooms, world }) {
+    const N = Math.max(1, Math.floor(rooms.filter(r => r.kind === 'artist').length / ROOMS_EACH));
+    const round = tour(rooms), T = round.length, first = spread(round, N);
     const stayAt = (id, t) => Math.floor(t / STAY + ahead(id)), stayFrom = (id, k) => (k - ahead(id)) * STAY, roomAt = (id, k) => round[(((k + first[id]) % T) + T) % T];
     const root = new THREE.Group();
     const all = Array.from({ length: N }, (_, id) => ({

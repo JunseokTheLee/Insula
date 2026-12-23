@@ -74,10 +74,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-025157">
-<link rel="stylesheet" href="/css/hall.css?v=20261224-025157">
-<link rel="stylesheet" href="/css/hall-panels.css?v=20261224-025157">
-<link rel="stylesheet" href="/css/base.css?v=20261224-025157">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-035223">
+<link rel="stylesheet" href="/css/hall.css?v=20261224-035223">
+<link rel="stylesheet" href="/css/hall-panels.css?v=20261224-035223">
+<link rel="stylesheet" href="/css/base.css?v=20261224-035223">
 </head>
 
 <body class="hall-page">
@@ -86,19 +86,21 @@
   <canvas class="hall-canvas" id="hallCanvas" tabindex="0" role="img" aria-label="3D 전시장. 화살표 키로 걷고, 작품 이름의 양옆 단추로 다음 작품에 갈 수 있어요."></canvas>
 
   <div class="hall-top">
-    <a class="h-btn hall-brand" href="/ko/" aria-label="Weavo 홈으로">Weavo</a>
-    <div class="hall-where"><span id="hallRoomName"></span><span class="hall-people" id="hallPeople" hidden><span class="hi hi-people" aria-hidden="true"></span><span></span></span></div>
-    <button type="button" class="h-round" id="hallHome" aria-label="메인 룸으로" hidden><span class="hi hi-door" aria-hidden="true"></span></button>
-    <span class="hall-gap"></span>
-    <button type="button" class="h-round" id="hallCloset" aria-label="내 캐릭터 꾸미기"><span class="hi hi-hanger" aria-hidden="true"></span></button>
-    <button type="button" class="h-round" id="hallSound" aria-label="소리 끄기"><span class="hi hi-sound" aria-hidden="true"></span></button>
-    <button type="button" class="h-round" id="hallMenu" aria-label="메뉴"><span class="hi hi-menu" aria-hidden="true"></span></button>
-  </div>
-
-  <div class="hall-now">
-    <button type="button" class="h-round" id="hallPrev" aria-label="이전 작품"><span class="hi hi-prev" aria-hidden="true"></span></button>
-    <button type="button" class="h-btn hall-title" id="hallTitle"><span id="hallTitleText"></span><small id="hallTitleBy" hidden></small></button>
-    <button type="button" class="h-round" id="hallNext" aria-label="다음 작품"><span class="hi hi-next" aria-hidden="true"></span></button>
+    <div class="hall-side">
+      <a class="h-btn hall-brand" href="/ko/" aria-label="Weavo 홈으로">Weavo</a>
+      <div class="hall-where"><span id="hallRoomName"></span><span class="hall-people" id="hallPeople" hidden><span class="hi hi-people" aria-hidden="true"></span><span></span></span></div>
+      <button type="button" class="h-round" id="hallHome" aria-label="메인 룸으로" hidden><span class="hi hi-door" aria-hidden="true"></span></button>
+    </div>
+    <div class="hall-now">
+      <button type="button" class="h-round" id="hallPrev" aria-label="이전 작품"><span class="hi hi-prev" aria-hidden="true"></span></button>
+      <button type="button" class="h-btn hall-title" id="hallTitle"><span id="hallTitleText"></span><small id="hallTitleBy" hidden></small></button>
+      <button type="button" class="h-round" id="hallNext" aria-label="다음 작품"><span class="hi hi-next" aria-hidden="true"></span></button>
+    </div>
+    <div class="hall-side">
+      <button type="button" class="h-round" id="hallCloset" aria-label="내 캐릭터 꾸미기"><span class="hi hi-hanger" aria-hidden="true"></span></button>
+      <button type="button" class="h-round" id="hallSound" aria-label="소리 끄기"><span class="hi hi-sound" aria-hidden="true"></span></button>
+      <button type="button" class="h-round" id="hallMenu" aria-label="메뉴"><span class="hi hi-menu" aria-hidden="true"></span></button>
+    </div>
   </div>
 
   <div class="hall-stick" id="hallStick" role="img" aria-label="걷기"><div class="hall-knob" id="hallKnob"></div></div>
@@ -346,32 +348,32 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-025157"></script>
-<script src="/js/i18n/ko.js?v=20261224-025157"></script>
-<script src="/js/color-engine.js?v=20261224-025157"></script>
-<script src="/js/common.js?v=20261224-025157"></script>
-<script src="/js/auth.js?v=20261224-025157"></script>
-<script src="/js/notifications.js?v=20261224-025157"></script>
-<script src="/js/push.js?v=20261224-025157"></script>
-<script src="/js/hall-core.js?v=20261224-025157"></script>
-<script src="/js/hall-catalog.js?v=20261224-025157"></script>
-<script src="/js/hall-data.js?v=20261224-025157"></script>
-<script src="/js/hall-net.js?v=20261224-025157"></script>
-<script src="/js/hall-items.js?v=20261224-025157"></script>
-<script src="/js/hall-doll.js?v=20261224-025157"></script>
-<script src="/js/hall-cat.js?v=20261224-025157"></script>
-<script src="/js/hall-flowers.js?v=20261224-025157"></script>
-<script src="/js/hall-window.js?v=20261224-025157"></script>
-<script src="/js/hall-intro.js?v=20261224-025157"></script>
-<script src="/js/hall-world.js?v=20261224-025157"></script>
-<script src="/js/hall-viewer.js?v=20261224-025157"></script>
-<script src="/js/hall-closet.js?v=20261224-025157"></script>
-<script src="/js/hall-panels.js?v=20261224-025157"></script>
-<script src="/js/hall-bites.js?v=20261224-025157"></script>
-<script src="/js/hall-sound.js?v=20261224-025157"></script>
-<script src="/js/hall-sparks.js?v=20261224-025157"></script>
-<script src="/js/hall-actors.js?v=20261224-025157"></script>
-<script src="/js/hall.js?v=20261224-025157"></script>
+<script src="/js/supabase-client.js?v=20261224-035223"></script>
+<script src="/js/i18n/ko.js?v=20261224-035223"></script>
+<script src="/js/color-engine.js?v=20261224-035223"></script>
+<script src="/js/common.js?v=20261224-035223"></script>
+<script src="/js/auth.js?v=20261224-035223"></script>
+<script src="/js/notifications.js?v=20261224-035223"></script>
+<script src="/js/push.js?v=20261224-035223"></script>
+<script src="/js/hall-core.js?v=20261224-035223"></script>
+<script src="/js/hall-catalog.js?v=20261224-035223"></script>
+<script src="/js/hall-data.js?v=20261224-035223"></script>
+<script src="/js/hall-net.js?v=20261224-035223"></script>
+<script src="/js/hall-items.js?v=20261224-035223"></script>
+<script src="/js/hall-doll.js?v=20261224-035223"></script>
+<script src="/js/hall-cat.js?v=20261224-035223"></script>
+<script src="/js/hall-flowers.js?v=20261224-035223"></script>
+<script src="/js/hall-window.js?v=20261224-035223"></script>
+<script src="/js/hall-intro.js?v=20261224-035223"></script>
+<script src="/js/hall-world.js?v=20261224-035223"></script>
+<script src="/js/hall-viewer.js?v=20261224-035223"></script>
+<script src="/js/hall-closet.js?v=20261224-035223"></script>
+<script src="/js/hall-panels.js?v=20261224-035223"></script>
+<script src="/js/hall-bites.js?v=20261224-035223"></script>
+<script src="/js/hall-sound.js?v=20261224-035223"></script>
+<script src="/js/hall-sparks.js?v=20261224-035223"></script>
+<script src="/js/hall-actors.js?v=20261224-035223"></script>
+<script src="/js/hall.js?v=20261224-035223"></script>
 
 </body>
 </html>

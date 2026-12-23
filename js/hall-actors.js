@@ -14,6 +14,7 @@
 //   actors.reserved = seatId => bool     seats nobody may take just now (a cat lies there)
 //   actors.dress(look)             my look · actors.place(x, z, yaw)  puts me there at once
 //   actors.walkTo({ x, z, yaw }, then)   along world.route, then turns to yaw and calls then()
+//   actors.stop()                  stops on the way there, and calls nothing
 //   actors.spotFor(art)            where to stand before an artwork: its middle, or beside whoever is
 //                                  there; null when there is no room left
 //   actors.sit(seat) · actors.stand()    · actors.freeSeat(x, z, range)
@@ -71,7 +72,7 @@
       me, peers, people: [], reserved: null, before: 0, onSit: null, selfId: '',
       get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [...peers.values()].some(p => p.walking || p.hop); },
       dress(look) { me.doll.setLook(look); },
-      place, walkTo, spotFor, sit, stand, freeSeat, eat, gesture, nearest, gift, treat, soak, peer, gone, clear, update, clearView,
+      place, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, gift, treat, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
@@ -86,6 +87,7 @@
       me.path = path && path.length ? path : null; me.face = to.yaw == null ? null : to.yaw; me.then = then;
       if (!me.path) arrive();
     }
+    function stop() { me.path = null; me.then = null; me.face = null; me.vx = me.vz = 0; }
     // Several people before one picture stand in a row, not inside one another —
     // nor so near a bench that they would sit down on it instead of looking.
     function spotFor(art) {
@@ -243,14 +245,15 @@
     // The camera stands well behind my doll, so somebody may well stand between
     // the two, and a hat that near would cover the whole picture. They are left
     // out while they do; two distances, or one on the line would flicker.
-    // Somebody who is left standing there hides me (actors.before).
+    // Somebody who is left standing there hides me (actors.before) — unless the
+    // camera looks at me over their head, or at the whole room from afar.
     function clearView(camera) {
       const c = camera.position, mx = me.x - c.x, mz = me.z - c.z, mine = Math.hypot(mx, mz) || 1; actors.before = 0;
       for (const p of peers.values()) {
         const px = p.x - c.x, pz = p.z - c.z, d = Math.hypot(px, pz); p.hidden = d < (p.hidden ? 2.3 : 2) && d < mine - 0.4;
         p.doll.root.visible = p.tag.visible = !p.hidden;
         const right = (pz * mx - px * mz) / mine;                  // how far beside the line from the camera to me
-        if (!p.hidden && !p.walking && d < mine - 0.5 && Math.abs(right) < 0.45) actors.before = right || 0.01;
+        if (!p.hidden && !p.walking && mine < 8 && d < mine - 0.5 && Math.abs(right) < 0.45 && c.y - (c.y - 0.5) * d / mine < 1.3) actors.before = right || 0.01;
       }
     }
     // Keys and joystick beat a walk that is under way.

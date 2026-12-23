@@ -175,7 +175,8 @@
       leave(); room = to; cur = state; curAt = now(); stillAt = curAt - 1000; copy = 1; tries = pot = 0;
       if (!document.hidden) connect();
     }
-    function leave() { room = null; clearTimeout(again); hangUp(); }
+    // (Signed out, or somebody else by now: what kept us out may be over.)
+    function leave() { if (me.id !== self) shut = 0; room = null; clearTimeout(again); hangUp(); }
     function dispose() { leave(); clearTimeout(away); document.removeEventListener('visibilitychange', onVisible); }
 
     async function connect() {

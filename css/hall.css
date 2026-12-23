@@ -120,48 +120,53 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 .h-stitch{height:0;margin:14px 0;border:0;border-top:2px dashed var(--h-stitch);}
 
 /* ================= over the hall ================= */
-/* ---- top row ---- */
+/* ---- top row ----
+   Three parts share its width: where I am, what I am standing in front of, my
+   own buttons. The title is in the middle of the screen as long as both sides
+   leave it room; before one part would lie on another, the title moves over,
+   and then it is cut short. */
 .hall-top{
   position:absolute;top:var(--h-top);left:var(--h-edge);right:var(--h-edge-r);
   display:flex;align-items:center;gap:9px;pointer-events:none;transform:translateZ(0);
 }
-.hall-top > *{pointer-events:auto;}
-.hall-brand{min-height:46px;padding:1px 18px 0;font-size:22px;}
+.hall-side{flex:1 1 0;display:flex;align-items:center;gap:9px;} .hall-side:last-child{justify-content:flex-end;}
+.hall-side > *,.hall-now > *{pointer-events:auto;}
+.hall-brand{flex:none;min-height:46px;padding:1px 18px 0;font-size:22px;}
 .hall-where{
   display:inline-flex;align-items:center;gap:9px;min-width:0;min-height:46px;padding:1px 18px 0;box-sizing:border-box;border-radius:999px;
   background:var(--h-milk);box-shadow:0 4px 0 var(--h-lip),0 8px 18px var(--h-fall);--font:var(--h-cute);font-size:17px;white-space:nowrap;
 }
-.hall-where > :first-child{overflow:hidden;text-overflow:ellipsis;}
+.hall-where > :first-child{max-width:250px;overflow:hidden;text-overflow:ellipsis;}
 .hall-people{display:inline-flex;align-items:center;gap:5px;padding-left:10px;border-left:2px dashed var(--h-stitch);font-variant-numeric:tabular-nums;}
 .hall-people .hi{font-size:23px;} .hall-people i{font-style:normal;}
-.hall-gap{flex:1;pointer-events:none;}
-
-/* ---- what I am standing in front of ---- */
-.hall-now{
-  position:absolute;top:var(--h-top);left:50%;transform:translate3d(-50%,0,0);
-  display:flex;align-items:center;gap:9px;max-width:min(44vw,520px);
-}
+.hall-now{display:flex;align-items:center;gap:9px;min-width:0;max-width:min(44vw,520px);transform:translateZ(0);}
 .hall-title{min-width:0;min-height:46px;padding:3px 20px 1px;flex-direction:column;gap:0;line-height:1.2;}
 .hall-title > span,.hall-title > small{max-width:100%;overflow:hidden;text-overflow:ellipsis;}
 .hall-title > small{font-size:13px;color:var(--h-ink-2);}
-@media (max-width:960px){
-  .hall-now{top:calc(var(--h-top) + 58px);max-width:calc(100vw - 28px);}
+/* A narrower window: a second row for the title alone. */
+@media (max-width:960px) and (min-height:481px){
+  .hall-side:first-child{flex:1 1 auto;min-width:0;} .hall-side:last-child{flex:none;}
+  .hall-now{position:absolute;top:58px;left:50%;transform:translate3d(-50%,0,0);max-width:100%;}
 }
-/* A phone has no room for the room's name beside the buttons: the title in the
-   second row shows it instead, with the way back to the main room at its left. */
-@media (max-width:640px){
-  #hallRoomName,.hall-where:has(#hallPeople[hidden]){display:none;}
+/* No room for the room's name beside the buttons: the title shows it instead.
+   (:has() by itself: a browser that does not know it drops the whole rule.) */
+@media (max-width:640px),(max-height:480px),(min-width:961px) and (max-width:1100px){
+  #hallRoomName{display:none;}
+  .hall-where:has(#hallPeople[hidden]){display:none;}
   .hall-where{padding-inline:14px;} .hall-people{padding-left:0;border-left:0;}
-  #hallHome{position:absolute;top:58px;left:0;}
-  .hall:has(#hallHome:not([hidden])) .hall-now{left:calc(50% + 28px);max-width:calc(100vw - 86px);}
+}
+/* On a phone the way back to the main room goes below them, to the left: held
+   upright it is beside the title there, held sideways the title stays above. */
+@media (max-width:640px),(max-height:480px){ #hallHome{position:absolute;top:58px;left:0;} }
+@media (max-width:640px) and (min-height:481px){
+  .hall:has(#hallHome:not([hidden])) .hall-now{left:calc(50% + 28px);max-width:calc(100% - 58px);}
   .hall-title{font-size:16px;padding-inline:16px;}
 }
-/* Many Android phones are 360 wide: the number of people without the word. */
-@media (max-width:400px){
-  .hall-top{gap:6px;} .hall-brand{padding-inline:13px;font-size:20px;} .hall-where{padding-inline:12px;}
-  .hall-people i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
-}
-@media (max-width:350px){ .hall-where{display:none;} }
+/* Many Android phones are 360 wide: the number of people without the word; on
+   the smallest ones not even that. */
+@media (max-width:400px){ .hall-top,.hall-side{gap:6px;} .hall-brand{padding-inline:13px;font-size:20px;} .hall-where{padding-inline:12px;} }
+@media (max-width:400px),(max-width:700px) and (max-height:480px){ .hall-people i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);} }
+@media (max-width:350px),(max-width:600px) and (max-height:480px){ .hall-where{display:none;} }
 
 /* ---- walking and doing ---- */
 /* The joystick's knob is a doll's face. */
@@ -197,7 +202,7 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 }
 /* Fills up while a picture's colours soak in. */
 .hall-hint i{position:absolute;left:24px;right:24px;bottom:4px;height:4px;border-radius:4px;background:var(--h-coral);transform:scaleX(0);transform-origin:left;}
-@media (max-width:760px){
+@media (max-width:760px) and (min-height:481px){
   .hall-hint{bottom:calc(var(--h-bottom) + 128px);max-width:min(calc(100vw - 28px),300px);font-size:15px;padding:10px 20px 9px;}
   .hall:has(.hall-snack:not([hidden])) .hall-hint{bottom:calc(var(--h-bottom) + 164px);}
   .hall:has(.hall-snack:not([hidden]) ~ .hall-snack:not([hidden])) .hall-hint{bottom:calc(var(--h-bottom) + 232px);}
@@ -217,9 +222,9 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 @keyframes hallPop{from{transform:translate3d(-50%,18px,0) scale(.86);opacity:0;}to{transform:translate3d(-50%,0,0);opacity:1;}}
 
 /* Dressing up: the doll has the screen, only the wardrobe is over it. */
-.hall-now,.hall-acts,.hall-stick,.hall-hint{transition:opacity .2s linear;}
-.hall.dressing :is(.hall-now,.hall-acts,.hall-stick,.hall-hint){opacity:0;pointer-events:none;}
-.hall.dressing :is(.hall-now,.hall-acts,.hall-stick) *{pointer-events:none;}
+.hall-acts,.hall-stick,.hall-hint{transition:opacity .2s linear;}
+.hall.dressing :is(.hall-acts,.hall-stick,.hall-hint){opacity:0;pointer-events:none;}
+.hall.dressing :is(.hall-acts,.hall-stick) *{pointer-events:none;}
 
 /* ---- between rooms, and before the first ---- */
 .hall::after{content:'';position:absolute;inset:0;background:var(--h-sky);opacity:0;pointer-events:none;transition:opacity .24s linear;will-change:opacity;}
@@ -249,7 +254,7 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 @media (max-height:480px){
   .hall-stick{width:90px;height:90px;} .hall-knob{width:44px;height:44px;}
   .hall-flower{width:62px;height:62px;font-size:41px;} .hall-snack{min-height:46px;font-size:16px;}
-  .hall-now{top:var(--h-top);max-width:36vw;} .hall-hint{bottom:var(--h-bottom);max-width:44vw;font-size:13.5px;padding:8px 18px 7px;}
+  .hall-title{font-size:16px;padding-inline:14px;} .hall-hint{bottom:var(--h-bottom);max-width:44vw;font-size:13.5px;padding:8px 18px 7px;}
   .hall-ask{bottom:var(--h-bottom);} .hall-loading p,.hall-loading a{font-size:14px;margin-top:4px;} .hall-peek{width:180px;}
 }
 @media (prefers-reduced-motion:reduce){

@@ -14,10 +14,11 @@
 // Every function resolves; none rejects. What needs an account, or tables that
 // are not there yet, says so in its answer.
 //
-//   Hall.data.loadRooms(settings)   { rooms: [Room], byId: Map, unseen, failed }   main rooms first,
-//                                   then artist rooms, the one with the newest work first. unseen: ids
-//                                   of the rooms left out because I have blocked their artist. failed:
-//                                   the artworks could not be read (as opposed to: there are none)
+//   Hall.data.loadRooms(settings)   { rooms: [Room], byId: Map, all, failed }   main rooms first,
+//                                   then artist rooms, the one with the newest work first. all: the same
+//                                   for everybody, { id, kind, works } of every room, also of what I am
+//                                   not shown because I have blocked the artist. failed: the artworks
+//                                   could not be read (as opposed to: there are none)
 //   Hall.data.loadArtist(id)        { id, name, avatar, bio, countryId, disabilities } | null   (cached)
 //   Hall.data.loadStory(workId)     { story, process, link } the artist's own words | null       (cached)
 //   Hall.data.loadMine()            { signedIn, ready, look, items: Map<key, qty>, flowers }
@@ -57,7 +58,7 @@
     const cols = 'id,author_id,author_name,art_title,art_material,art_completed_date,image_url,thumb_url,created_at';
     const { data, error } = await fetchAllRows(() => sb.from('mosaic_submissions').select(cols).is('parent_id', null).eq('is_public', true))
       .catch(e => ({ data: null, error: e }));
-    if (error) { console.error('hall artworks error:', error); return { rooms: [], byId: new Map(), unseen: [], failed: true }; }
+    if (error) { console.error('hall artworks error:', error); return { rooms: [], byId: new Map(), all: [], failed: true }; }
     const rows = data.filter(r => r.image_url).sort((a, b) => (a.created_at === b.created_at ? b.id - a.id : a.created_at < b.created_at ? 1 : -1));
     const people = await loadPeople([...new Set(rows.map(r => r.author_id).filter(Boolean))]);
     const byArtist = new Map();
@@ -85,9 +86,10 @@
     }
     // Artists I have blocked are taken out only now: which room a work hangs
     // in is the same for everybody, whoever they have blocked.
-    const seen = works => works.filter(w => !isUserBlocked(w.artistId));
+    const seen = works => works.filter(w => !isUserBlocked(w.artistId)), mainId = i => (i ? `main-${i + 1}` : 'main');
+    const all = [...mains.map((works, i) => ({ id: mainId(i), kind: 'main', works })), ...own.map(([id, works]) => ({ id, kind: 'artist', works }))];
     const rooms = mains.map((works, i) => ({
-      id: i ? `main-${i + 1}` : 'main', kind: 'main', n: i + 1,
+      id: mainId(i), kind: 'main', n: i + 1,
       title: i ? tr('hallMainRoomN', { n: i + 1 }) : tr('hallMainRoom'), artist: null, works: seen(works),
     })).filter((r, i) => !i || r.works.length);
     for (const [id, works] of own) {
@@ -95,7 +97,7 @@
       const who = people.get(id), name = works[0].artistName;
       rooms.push({ id, kind: 'artist', n: 0, title: tr('hallArtistRoom', { name }), artist: { id, name, avatar: (who && who.avatar_url) || '' }, works });
     }
-    return { rooms, byId: new Map(rooms.map(r => [r.id, r])), unseen: own.map(([id]) => id).filter(id => isUserBlocked(id)), failed: false };
+    return { rooms, byId: new Map(rooms.map(r => [r.id, r])), all, failed: false };
   }
   async function loadPeople(ids) {
     const map = new Map(), parts = [];

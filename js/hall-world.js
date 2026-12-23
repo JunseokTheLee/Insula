@@ -42,7 +42,9 @@
 //   world.walk()                 { x, z, run } the direction being steered, in world space, length 0..1
 //   world.follow({ x, z, yaw, moving, seated }, dt)   keeps the camera on my doll; dragging turns the
 //                                camera all the way round it
-//   world.turnTo(yaw)            glides the camera round until it looks along yaw
+//   world.turnTo(yaw, only)      glides the camera round until it looks along yaw. only: round, and nothing
+//                                else — it stays as far off and as steep as the visitor has put it
+//   world.hand                   seconds since the visitor has turned the camera by hand, or by keys
 //   world.closeUp(target|null)   target { x, z, yaw }: in front of the doll's face, for the wardrobe. Says
 //                                which way the doll should look for it, so that nothing stands between.
 //                                The wardrobe's sheet covers the lower 52 % of an upright screen, or
@@ -322,6 +324,7 @@
       catSpots: [], catWalk: [], onTap: null,
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0; },
+      get hand() { return rig.hand; },
       openRoom, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, closeUp, update, render, resize, dispose,
       picture(work) { const a = byWork.get(work.id); return (a && (a.sharp || a.img)) || null; },
     };
@@ -450,9 +453,19 @@
       else {
         // Near the entrance side, looking down the room to the window: not in front of a picture there (one would be turned
         // round to it at once), nor within reach of a seat, nor on the cat.
-        const free = (x, z) => !artAt(x, z) && p.seats.every(q => Math.hypot(q.x - x, q.z - z) > 1.6) && p.catSpots.every(q => Math.hypot(q.x - x, q.z - z) > 1.2) && Math.hypot(settle(x, z).x - x, settle(x, z).z - z) < 0.01;
+        const clear = (x, z) => !artAt(x, z) && Math.hypot(settle(x, z).x - x, settle(x, z).z - z) < 0.01;
+        const free = (x, z) => clear(x, z) && p.seats.every(q => Math.hypot(q.x - x, q.z - z) > 1.6) && p.catSpots.every(q => Math.hypot(q.x - x, q.z - z) > 1.2);
         const sea = farWindow(), line = sea ? sea.u : 0;
         let best = null; for (const back of [3.3, 2.7, 2.2, 3.9]) for (const x of [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) if (!best && free(line + x, p.D / 2 - back)) best = { x: line + x, z: p.D / 2 - back };
+        // A small room can be too full for all of that: then the nearest place that is at least not in front of a
+        // picture, nor right by a seat if it can be helped.
+        if (!best) {
+          let least = Infinity;
+          for (let x = 0.6 - p.W / 2; x < p.W / 2; x += 0.3) for (let z = 0.6 - p.D / 2; z < p.D / 2; z += 0.3) {
+            const far = Math.hypot(x - line, z - p.D / 2 + 2.7) + (p.seats.some(q => Math.hypot(q.x - x, q.z - z) < 1.1) ? 4 : 0);
+            if (far < least && clear(x, z)) { least = far; best = { x, z }; }
+          }
+        }
         world.spawn = { ...(best || settle(line, p.D / 2 - 2.1)), yaw: 0 };
       }
       Object.assign(rig, { x: world.spawn.x, z: world.spawn.z, yaw: world.spawn.yaw, pitch: base().pitch, want: base().dist, dist: base().dist, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, dwell: 0, fresh: false, greet: !art && !!p.intro }); halt();
@@ -1036,12 +1049,12 @@
       let d = 9; for (; d < 70; d += 0.5) { let ok = true; for (let i = 0; i < 24 && ok; i++) { const x = Math.cos(i * TAU / 24) * R, z = Math.sin(i * TAU / 24) * R; ok = seen(d, x, z < 0 ? WALL.h : 0, z); } if (ok) break; }
       rig.max = d; rig.want = Math.min(rig.want, rig.max);
     }
-    function glide(yaw, pitch) {
-      const b = base(); halt(); rig.vy = rig.vp = 0; rig.hand = 9; rig.want = clamp(rig.want, b.dist * 0.72, b.dist * 1.15);
+    function glide(yaw, pitch, only) {
+      const b = base(); halt(); rig.vy = rig.vp = 0; rig.hand = 9; if (!only) rig.want = clamp(rig.want, b.dist * 0.72, b.dist * 1.15);
       if (reduced) { rig.yaw = yaw; rig.pitch = pitch; } else { rig.goal = yaw; rig.tilt = pitch; rig.glide = 0; }
     }
     function halt() { rig.goal = null; rig.told = rig.rising = false; }
-    function lookAlong(yaw) { glide(yaw, base().pitch); rig.told = rig.goal != null; }
+    function lookAlong(yaw, only) { glide(yaw, only ? rig.pitch : base().pitch, only); rig.told = rig.goal != null; }
     // Sitting, one is seen from the front and a little to the side: the face, the snack in the hand, the dangling feet.
     // From the side where no plant is in the way and that is the shorter turn.
     function facing(seat) {
