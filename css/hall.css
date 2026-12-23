@@ -198,7 +198,7 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 }
 .hall-ask[hidden]{display:none;}
 .hall-ask > :first-child{margin:-52px auto 2px;} .hall-ask .hi{font-size:56px;}
-.hall-ask p{margin:0 0 14px;--font:var(--h-cute);font-size:18px;line-height:1.4;word-break:keep-all;}
+.hall-ask p{margin:0 0 14px;--font:var(--h-cute);font-size:18px;line-height:1.4;word-break:keep-all;text-wrap:balance;}
 .hall-ask > div{display:flex;gap:10px;}
 .hall-ask .h-btn{flex:1;padding-inline:10px;}
 @media (max-width:760px){ .hall-ask{bottom:calc(var(--h-bottom) + 128px);} }

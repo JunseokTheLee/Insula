@@ -1244,6 +1244,34 @@ html[lang="ko"] * {
 }
 .game-cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px;}
 
+/* The way into the exhibition hall (2026-12-24): the main thing to do on
+   Weavo, so it stands first on the home page and over the two games — a line,
+   the button and a view of the hall, one link, in the hall's own colours
+   (css/hall.css). */
+.hall-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,50%);
+  border-radius:30px;background:#fff6e3;color:#5a3f30;text-decoration:none;box-shadow:0 5px 0 #e8cfa8,0 16px 32px rgba(122,80,38,.13);}
+.hall-entry-text{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:22px 18px 22px 24px;
+  font-family:'Pretendard',sans-serif;word-break:keep-all;}
+/* The hall's own round lettering, sent by Google Fonts with exactly the
+   letters of these two lines and nothing else (&text= in index.html and
+   game.html: change the words, change it too). !important because of html[lang="ko"] *. */
+html[lang] .hall-entry b,html[lang] .hall-entry-go,html[lang] .hall-entry-go *{font-family:'Jua','Pretendard',sans-serif!important;font-weight:400;}
+.hall-entry-text b{font-size:24px;line-height:1.3;}
+.hall-entry-text>span{font-size:13.5px;line-height:1.6;color:#86664f;}
+.hall-entry-text>.hall-entry-go{display:inline-flex;align-items:center;gap:9px;min-height:50px;margin-top:12px;padding:1px 26px 0;border-radius:var(--r-full);
+  background:#ffd97a;color:#5a3f30;font-size:19px;line-height:1.2;box-shadow:0 4px 0 #e9b548;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s cubic-bezier(.34,1.56,.64,1);}
+.hall-entry:hover .hall-entry-go{transform:translateY(-1px);box-shadow:0 5px 0 #e9b548;}
+.hall-entry:active .hall-entry-go{transform:translateY(3px);box-shadow:0 1px 0 #e9b548;}
+.hall-entry:focus-visible{outline:3px solid #ff9b82;outline-offset:4px;}
+.hall-entry-pic{display:block;width:100%;height:100%;min-height:210px;object-fit:cover;border-radius:0 30px 30px 0;}
+@media (max-width:640px){
+  /* Phone: the view on top, the words and a full-width button under it. */
+  .hall-entry{display:flex;flex-direction:column-reverse;border-radius:26px;}
+  .hall-entry-pic{height:auto;min-height:0;aspect-ratio:16/9;border-radius:26px 26px 0 0;}
+  .hall-entry-text{align-items:stretch;padding:16px 18px 18px;}
+  .hall-entry-text b{font-size:22px;}
+  .hall-entry-text>.hall-entry-go{justify-content:center;min-height:54px;font-size:20px;}
+}
 /* What a finished game gives (js/item-reward.js, 2026-12-24): one card on
    both result screens — the item, its name, and the way to the exhibition
    hall where it is worn or eaten. Hidden until the server has answered, so
