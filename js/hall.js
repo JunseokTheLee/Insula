@@ -276,7 +276,7 @@
   }
   function openCloset() {
     if (moving) return; actors.stand(); cover(); root.classList.add('dressing');
-    world.closeUp({ x: actors.me.x, z: actors.me.z, yaw: actors.me.yaw });
+    const m = actors.me, yaw = world.closeUp({ x: m.x, z: m.z, yaw: m.yaw }); if (yaw != null && !m.hop) m.face = yaw;      // it turns to where nothing hides it
     closet.open(wardrobe());
   }
   function openMenu() {

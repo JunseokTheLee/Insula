@@ -43,7 +43,8 @@
 //   world.follow({ x, z, yaw, moving, seated }, dt)   keeps the camera on my doll; dragging turns the
 //                                camera all the way round it
 //   world.turnTo(yaw)            glides the camera round until it looks along yaw
-//   world.closeUp(target|null)   target { x, z, yaw }: in front of the doll's face, for the wardrobe.
+//   world.closeUp(target|null)   target { x, z, yaw }: in front of the doll's face, for the wardrobe. Says
+//                                which way the doll should look for it, so that nothing stands between.
 //                                The wardrobe's sheet covers the lower 52 % of an upright screen, or
 //                                the right 400 px of a wide one: the doll stands in the middle of what
 //                                is left, whole, and dragging turns the camera round it a little
@@ -1052,7 +1053,23 @@
       }
       return best;
     }
-    function closeUp(target) { if (target && !rig.close) { rig.cy = rig.cp = 0; } rig.close = target || null; rig.vy = rig.vp = 0; }
+    // How far off the wardrobe's camera stands: the whole doll in the part of the screen the sheet leaves free.
+    const freeRoom = (w0, h0) => (w0 <= h0 ? h0 * 0.48 - 56 : h0 - 70);
+    function closeDist() {
+      const w0 = stage.clientWidth, h0 = stage.clientHeight, v = Math.tan(camera.fov * Math.PI / 360);
+      return Math.max(1.95 / 2 / v * h0 / Math.max(120, freeRoom(w0, h0)), 1.5 / 2 / (v * camera.aspect) * w0 / Math.max(160, w0 <= h0 ? w0 : w0 - 400));
+    }
+    // The way the doll should look for it: as it does now, or the least turn away from that with neither the flowers
+    // in the middle nor a large plant between it and the camera.
+    function openView(t) {
+      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small')];
+      for (let i = 0; i <= 24; i++) {
+        const yaw = turnTo(t.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 24, 0), f = forward(yaw), c = { x: t.x + f.x * d, z: t.z + f.z * d };
+        if (high.every(k => clears(c, t, k, Math.min(0.3, Math.hypot(t.x - k.x, t.z - k.z) - k.r - 0.02)))) return yaw;      // it may be standing right beside one
+      }
+      return t.yaw;
+    }
+    function closeUp(target) { if (target && !rig.close) { rig.cy = rig.cp = 0; } rig.close = target || null; rig.vy = rig.vp = 0; return target && p ? openView(target) : null; }
 
     function follow(me, dt) {
       rig.me = me;
@@ -1088,9 +1105,8 @@
       let y = lerp(lerp(lerp(b.y, b.sit, seat), lerp(0.85, b.sit, seat), smooth((pitch - 0.16) / 0.85)), 0.7, wide), ox = 0, oy = 0;
       if (rig.k > 0) {
         // Before the doll's face, for the wardrobe: the whole doll in the part of the screen the sheet leaves free.
-        const q = smooth(rig.k), w0 = stage.clientWidth, h0 = stage.clientHeight, upright = w0 <= h0, room = upright ? h0 * 0.48 - 56 : h0 - 70, tall = 1.95 / 2 / Math.tan(camera.fov * Math.PI / 360) * h0 / Math.max(120, room);
-        const wideEnough = 1.5 / 2 / (Math.tan(camera.fov * Math.PI / 360) * camera.aspect) * w0 / Math.max(160, upright ? w0 : w0 - 400);
-        yaw += turnTo(me.yaw + Math.PI + rig.cy, yaw) * q; pitch = lerp(pitch, 0.07 + rig.cp, q); dist = lerp(dist, Math.max(tall, wideEnough), q); x = lerp(x, me.x, q); z = lerp(z, me.z, q); y = lerp(y, 0.74, q);
+        const q = smooth(rig.k), w0 = stage.clientWidth, h0 = stage.clientHeight, upright = w0 <= h0, room = freeRoom(w0, h0);
+        yaw += turnTo(me.yaw + Math.PI + rig.cy, yaw) * q; pitch = lerp(pitch, 0.07 + rig.cp, q); dist = lerp(dist, closeDist(), q); x = lerp(x, me.x, q); z = lerp(z, me.z, q); y = lerp(y, 0.74, q);
         ox = upright ? 0 : 200 * q; oy = upright ? (h0 / 2 - (56 + room / 2)) * q : -8 * q;
       }
       const f = forward(yaw), c = Math.cos(pitch);
