@@ -44,7 +44,7 @@
   const LOOK_KEY = 'weavo.hall.look';           // a guest's clothes
   const UNSAVED_KEY = 'weavo.hall.unsaved';     // { id, look, at }: on their way to an account
   const SAVE_EVERY = 8000;                      // at most one write in this many ms
-  const MAX_COLORS = 7;                         // as in hall_save_character
+  const MAX_COLORS = H.MAX_COLORS || 14;        // no more than hall_save_character takes
   const EMPTY_LOOK = { colors: [], head: 'sprout', face: null, neck: null };
   const artists = new Map(), stories = new Map();
 

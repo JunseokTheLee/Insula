@@ -210,6 +210,7 @@ const T = {
 
   // 실시간·꽃·알림 문구는 아래 두 줄 사이에
   // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
+  notifFlower: '님이 회원님의 작품 앞에 꽃을 놓았어요',
   // [/hall: live]
 
   // 그림 크게 보기 문구는 아래 두 줄 사이에

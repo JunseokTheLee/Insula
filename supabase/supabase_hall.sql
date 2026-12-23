@@ -85,17 +85,21 @@ insert into public.hall_item_catalog (key, slot) values
 on conflict (key) do update set slot = excluded.slot;
 
 -- ── 2. What a visitor has ───────────────────────────────────────────────
--- What the character wears. The cape keeps the last colours it soaked up,
--- the newest last. No row = never dressed: hall_me says so (saved_at null)
--- and the browser may then bring along what a guest wore before signing in.
+-- What the character wears. The cape keeps the last fourteen colours it
+-- soaked up, the newest last. No row = never dressed: hall_me says so
+-- (saved_at null) and the browser may then bring along what a guest wore
+-- before signing in.
 create table if not exists public.hall_characters (
   user_id     uuid primary key references auth.users(id) on delete cascade,
-  colors      text[] not null default '{}' check (cardinality(colors) <= 7),
+  colors      text[] not null default '{}',
   head        text references public.hall_item_catalog(key),
   face        text references public.hall_item_catalog(key),
   neck        text references public.hall_item_catalog(key),
   updated_at  timestamptz not null default now()
 );
+-- (Apart from the table, so that running the file again also changes it.)
+alter table public.hall_characters drop constraint if exists hall_characters_colors_check;
+alter table public.hall_characters add constraint hall_characters_colors_check check (cardinality(colors) <= 14);
 alter table public.hall_characters enable row level security;
 revoke all on public.hall_characters from anon, authenticated;
 
@@ -283,7 +287,7 @@ grant execute on function public.hall_me() to authenticated;
 
 -- hall_save_character(…) → { ok, reason }   reason: 'colors' | 'item'
 -- Refused as a whole when a colour is not #rrggbb, when there are more than
--- seven, or when something is worn that the visitor does not own or that
+-- fourteen, or when something is worn that the visitor does not own or that
 -- belongs in another slot. Null in a slot = nothing worn there.
 create or replace function public.hall_save_character(p_colors text[], p_head text, p_face text, p_neck text)
 returns jsonb
@@ -299,7 +303,7 @@ begin
     raise exception 'sign-in required';
   end if;
 
-  if cardinality(v_colors) > 7
+  if cardinality(v_colors) > 14
      or exists (select 1 from unnest(v_colors) as t(c) where t.c is null or t.c !~ '^#[0-9a-fA-F]{6}$') then
     return jsonb_build_object('ok', false, 'reason', 'colors');
   end if;
