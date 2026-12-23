@@ -167,7 +167,7 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 }
 .hall-knob{
   width:54px;height:54px;border-radius:50%;pointer-events:none;will-change:transform;
-  background:#ffeecb url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 54'><g fill='%235a3f30'><ellipse cx='18.500' cy='27' rx='2.500' ry='3.300'/><ellipse cx='35.500' cy='27' rx='2.500' ry='3.300'/></g><path d='M24.500 32.500q2.500 2.600 5 0' fill='none' stroke='%235a3f30' stroke-width='1.900' stroke-linecap='round'/><g fill='%23ffb5a0'><ellipse cx='12.500' cy='33' rx='4' ry='2.700'/><ellipse cx='41.500' cy='33' rx='4' ry='2.700'/></g></svg>") center/contain no-repeat;
+  background:#ffeecb url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 54'><g fill='%23423226'><ellipse cx='17.700' cy='30.500' rx='1.900' ry='2.900'/><ellipse cx='36.300' cy='30.500' rx='1.900' ry='2.900'/></g><g fill='%23f7a281'><ellipse cx='12' cy='34.800' rx='3.100' ry='1.800'/><ellipse cx='42' cy='34.800' rx='3.100' ry='1.800'/></g></svg>") center/contain no-repeat;
   box-shadow:0 4px 0 #e8c994,0 7px 12px rgba(122,80,38,.22);
 }
 @media (hover:hover) and (pointer:fine){ .hall-stick{opacity:.6;} .hall-stick:hover{opacity:1;} }

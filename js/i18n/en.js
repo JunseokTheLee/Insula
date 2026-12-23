@@ -189,17 +189,21 @@ const T = {
   hallHintStart: 'Tap a picture or the floor to walk there. Drag to look around',
   hallHintWalk: 'Walking over to the artwork', hallHintSoak: 'Stay a moment to take on its colors', hallHintArt: 'Tap the picture to see it large',
   hallHintDoor: '{title} — walk in through the door', hallHintSeat: 'Resting on the bench. Move to get up', hallHintSeatSnack: 'While you rest, you can have a snack', hallHintEating: 'Enjoying a snack',
-  hallSoaked: "The picture's colors have soaked into your clothes",
+  hallSoaked: "The picture's colors have soaked into you",
   hallNeedSignIn: 'Sign in to leave flowers, share snacks and meet other visitors',
   hallFlowerPlaced: 'You left a flower in front of the artwork', hallFlowerAlready: "You've already left a flower here", hallFlowerOwn: "You can't leave a flower for your own artwork",
   hallFlowerNear: 'Walk up to an artwork to leave a flower', hallFlowerFailed: "The flower couldn't be placed. Please try again in a moment",
   hallSnackEat: 'Have a snack', hallSnackShare: 'Share a snack', hallSnackEatTitle: 'Which snack would you like?', hallSnackShareTitle: 'What would you like to share with {name}?',
   hallSnackNone: 'You have no snacks. Finish a game to get one', hallSnackSeatFirst: 'Snacks are for sitting down. Find a bench', hallSnackFailed: "The snack couldn't be taken out. Please try again in a moment",
   hallGave: 'You shared a snack with {name} · {item}', hallGot: '{name} shared a snack with you · {item}', hallAskShare: '{name} has come over. Share half of your snack? · {item}',
+  hallCatFeed: 'Feed the cat', hallCatFeedTitle: 'What shall the cat have?', hallCatFed: 'The cat is enjoying it · {item}', hallCatBusy: 'The cat is still eating',
+  hallCatSnacks: 'Cat treats', hallCatSnackHelp: 'Give them to the cat when you are next to it', hallCatSnackFailed: "The treat couldn't be taken out. Please try again in a moment",
+  hallHelpCat: 'The cat', hallHelpCatText: 'It rests in a corner and takes a stroll now and then. Next to it, you can give it the cat treats you get from games.',
   hallIntroWork: '{n} work', hallIntroWorks: '{n} works',   // js/hall-intro.js
 
   // Live visitors, flowers and notifications: between the next two lines
   // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
+  notifFlower: 'left a flower in front of your artwork',
   // [/hall: live]
 
   // The large view: between the next two lines
@@ -217,8 +221,8 @@ const T = {
   hallClosetCount: '{n} of {total} items collected', hallClosetPick: 'Choose: {kind}', hallClosetTakeOff: 'Take off: {item}', hallClosetPutOn: '{item} — on', hallClosetTookOff: '{item} — off',
   hallClosetNone: 'Nothing here yet', hallClosetAll: 'You have them all!', hallClosetMissing: 'Not yours yet: {n}', hallClosetEarn: 'Play a game to get items', hallClosetLocked: "{item} — you don't have it yet",
   hallClosetSignIn: 'Sign in to dress up with the items you get from games', hallClosetNotReady: "Your items couldn't be loaded. Please open this again in a moment",
-  hallClosetColorsNone: 'No colors have soaked in yet', hallClosetColorsCount: 'Colors in your clothes: {n}', hallClosetColorsHelp: 'Stand in front of a picture for a moment and its colors soak into your clothes.',
-  hallClosetClear: 'Wash the colors out', hallClosetClearAsk: 'Wash all the colors out of your clothes?', hallClosetClearYes: 'Wash them out', hallClosetClearNo: 'Keep them', hallClosetCleared: 'The colors are washed out',
+  hallClosetColorsNone: 'No colors have soaked in yet', hallClosetColorsCount: 'Colors you have soaked up: {n}', hallClosetColorsHelp: 'Stand in front of a picture for a moment and you soak up its colors.',
+  hallClosetClear: 'Wash the colors off', hallClosetClearAsk: 'Wash all the colors off?', hallClosetClearYes: 'Wash them off', hallClosetClearNo: 'Keep them', hallClosetCleared: 'The colors are washed off',
   hallClosetPhoto: 'Profile photo', hallClosetPhotoUse: 'Use this character as my profile photo', hallClosetPhotoTitle: 'New profile photo', hallClosetPhotoAlt: 'My character, as a profile photo',
   hallClosetPhotoMaking: 'Click! Taking the photo', hallClosetPhotoAsk: 'Use this as your profile photo?', hallClosetPhotoYes: 'Use this photo', hallClosetPhotoNo: 'Dress up more',
   hallClosetPhotoSaving: 'Changing your profile photo', hallClosetPhotoSaved: 'This is your new profile photo', hallClosetPhotoFailed: "The photo couldn't be taken. Please try again in a moment", hallClosetPhotoSignIn: 'Sign in to use this character as your profile photo',
@@ -229,7 +233,7 @@ const T = {
   hallHelpWalk: 'Walk', hallHelpWalkTouch: 'Push the little face at the bottom left. Tap the floor to walk there.', hallHelpWalkKeys: 'Walk with [W] [A] [S] [D], or click the floor to go there. Hold [Shift] to hurry.',
   hallHelpLook: 'Look around', hallHelpLookTouch: 'Drag the screen to turn your view.', hallHelpLookKeys: 'Drag, or press [←] [→], to turn. Roll the wheel to come closer or step back.',
   hallHelpPicture: 'See a picture large', hallHelpPictureText: "Tap a picture to walk up to it. Tap once more to see it large, with the artist's words below.",
-  hallHelpColor: 'Take on colors', hallHelpColorText: 'Stand in front of a picture for a moment and its colors soak into your clothes.',
+  hallHelpColor: 'Take on colors', hallHelpColorText: 'Stand in front of a picture for a moment and you soak up its colors.',
   hallHelpSit: 'Sit down', hallHelpSitText: 'Walk up to a bench and stop to sit down. Snacks can only be eaten sitting down.',
   hallHelpShare: 'Share a snack', hallHelpShareText: 'When somebody is next to you, you can share a snack with them. You get snacks by finishing games.',
   hallHelpFlower: 'Leave a flower', hallHelpFlowerText: 'In front of an artwork you like, press the flower button to leave one.',
@@ -503,9 +507,11 @@ const T = {
   // ── Where the hall meets the rest: a game's item, an artist's flowers (2026-12-24) ──
   itemRewardNew: 'You got a new item',
   itemRewardSnack: 'You got a snack',
+  itemRewardCat: 'You got a treat for the cat',
   itemRewardAlready: 'You already have the item from this board',
   itemRewardWearHint: 'Try it on your character in the exhibition hall.',
   itemRewardSnackHint: 'Sit on a bench in the hall to eat it, or share it with somebody.',
+  itemRewardCatHint: 'Walk up to the cat in the hall and offer it.',
   itemRewardWear: 'Try it on',
   itemRewardVisit: 'Visit the hall',
   itemRewardSignIn: 'Sign in and every game you finish gives your hall character something to wear or eat.',

@@ -14,7 +14,7 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const SOAK_AFTER = 1.4;           // seconds in front of a picture before its colours soak in
-  const MAX_COLORS = 6;             // the cape keeps this many, the newest last
+  const PER_PICTURE = 2;            // colours a picture gives; the body keeps H.MAX_COLORS, the newest last
   const EAT_FOR = 16;               // seconds a snack lasts
   const SHARE_RANGE = 1.9;          // "the person beside me"
   const COMPANY_RANGE = 2.3;        // somebody coming up to the bench I eat on
@@ -26,7 +26,7 @@
   let flowerInfo = new Map(), totals = null;
   let moving = true;                // between rooms: nothing may start
   let doorArmed = false;
-  const soaked = [];                // ids of the works whose colours the cape shows
+  const soaked = [];                // ids of the works whose colours the body shows
   let soakFor = 0, eating = null, asked = new Set();
 
   // ---------- going back ----------
@@ -285,8 +285,9 @@
   function hideAsk() { $('hallAsk').hidden = true; }
 
   // ---------- colours ----------
-  // Two or three colours that say what a picture looks like: the biggest
-  // groups of similar pixels, vivid ones counting for more than grey ones.
+  // Up to three colours that say what a picture looks like, the most telling
+  // first: the biggest groups of similar pixels, vivid ones counting for more
+  // than grey ones. All of them fly out of it; the body keeps the first two.
   function colorsOf(img) {
     try {
       const n = 40, c = H.util.canvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, n, n);
@@ -308,10 +309,10 @@
   }
   function soak(art) {
     const img = world.picture(art.work), colors = img ? colorsOf(img) : []; if (!colors.length) return false;
-    soaked.push(art.work.id); if (soaked.length > 3) soaked.shift();
+    soaked.push(art.work.id); if (soaked.length > H.MAX_COLORS / PER_PICTURE) soaked.shift();
     actors.soak(art, colors); sound.play('absorb');
     setTimeout(() => {
-      mine.look = { ...mine.look, colors: [...mine.look.colors, ...colors.slice(0, mine.look.colors.length ? 2 : 3)].slice(-MAX_COLORS) };
+      mine.look = { ...mine.look, colors: [...mine.look.colors, ...colors.slice(0, PER_PICTURE)].slice(-H.MAX_COLORS) };
       actors.dress(mine.look); actors.gesture(null, 'absorb'); H.data.saveLook(mine.look); say(tr('hallSoaked'));
     }, reduced ? 0 : 1100);
     return true;

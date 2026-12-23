@@ -87,6 +87,12 @@ const TEXT: Record<string, Record<string, NotifText>> = {
       title: withArtwork("색칠 완성"),
       body: (a) => `${a}님이 내 작품을 숫자 색칠로 완성했습니다`,
     },
+    // Someone left a flower in front of the recipient's artwork in the
+    // exhibition hall (hall_place_flower).
+    flower: {
+      title: withArtwork("꽃"),
+      body: (a) => `${a}님이 회원님의 작품 앞에 꽃을 놓았어요`,
+    },
   },
   en: {
     submission_like: {
@@ -112,6 +118,10 @@ const TEXT: Record<string, Record<string, NotifText>> = {
     pixel_complete: {
       title: withArtwork("Colored"),
       body: (a) => `${a} finished coloring your artwork`,
+    },
+    flower: {
+      title: withArtwork("Flower"),
+      body: (a) => `${a} left a flower in front of your artwork`,
     },
   },
 };

@@ -1,6 +1,13 @@
-// Hall.doll — the character: a small round doll in a knitted cape that takes
+// Hall.doll — the character: a small round plush doll whose knitted body takes
 // on the colours of the artworks it has stood before (2026-12-24). Needs
-// hall-core.js; asks Hall.items for what it wears and holds.
+// hall-core.js; asks hall-catalog.js and Hall.items for what it wears and holds.
+//
+// ONE DOLL FOR EVERYBODY (the site owner's decision). Nobody can tell whether
+// it is a girl or a boy, and it does not matter: a round body on two short
+// legs, never a skirt, and one and the same face — two small dark eyes, two
+// coral cheeks, no mouth, no lashes, no other expression than a blink. People
+// are told apart by the colours of the wool and by what they wear; what the
+// doll feels, it says with its body.
 //
 // Hall.doll.create({ THREE }) -> doll
 //   doll.root        THREE.Group; feet at its origin, face toward -z. The caller owns
@@ -8,7 +15,7 @@
 //   doll.setLook({ colors, head, face, neck })
 //                    colors: ['#rrggbb', …] oldest first (0-7 of them; none = plain cream wool);
 //                    head/face/neck: item keys (hall-catalog.js) or null. The first look is simply
-//                    there; later colours soak in from the hem within about a second.
+//                    there; later colours soak in from the ankles within about a second.
 //   doll.setMotion({ speed, seat })   every frame before update(). speed in m/s (0 = standing);
 //                    seat: height of the bench it sits on, or 0. Sitting, it swings its feet.
 //                    The hop on and off the bench is the doll's own (0.42 s, like Hall.actors').
@@ -24,9 +31,9 @@
 //                    'flower') is skipped while seated, one that needs a standstill while walking.
 //   doll.hold(key)   a snack in its hands, or null · doll.eat(on)  eats it, over and over: a drink is
 //                    sipped, a sweet licked, anything else bitten and chewed
-//   doll.onBite = n => {}   called at the very moment the snack touches the mouth (a sip, a lick, a
-//                    bite), n = 0, 1, 2… counted anew for every snack and every eat(true). For the
-//                    little sound of eating.
+//   doll.onBite = n => {}   called at the very moment the snack touches the place where the mouth
+//                    would be (a sip, a lick, a bite), n = 0, 1, 2… counted anew for every snack and
+//                    every eat(true). For the little sound of eating.
 //   doll.lookAt(x, z)   turns the head (at most ~55°) toward a world point; doll.lookAt(null) back
 //   doll.update(dt)
 //   doll.height()    metres from the floor to the top of whatever is on its head, standing (for the
@@ -36,10 +43,12 @@
 //                    a square JPEG of the doll's face and shoulders, for the profile picture. Rejects
 //                    when nothing could be drawn (the graphics context is gone).
 //
-// HOW IT IS MADE. Two skinned meshes on one small skeleton — the doll and its
-// cape — and the soft shadow: three draw calls, whatever moves. Geometry, the
-// doll's material and the knitting pattern are made once and shared by all
-// dolls; a doll of its own has only its bones and a tiny picture of its dye.
+// HOW IT IS MADE. Two skinned meshes on one small skeleton — what is cream
+// (head, arms, feet) and what is knitted (body, legs) — and the soft shadow:
+// three draw calls, whatever moves. The body is turned from RIG.body.cut, the
+// curve the neck pieces of hall-items.js are fitted to. Geometry, the cream
+// material and the knitting pattern are made once and shared by all dolls; a
+// doll of its own has only its bones and a tiny picture of its dye.
 "use strict";
 (function (H) {
   const { RIG } = H, { TAU, clamp, lerp, ease, smooth, turnTo, heading, rng, hash } = H.util;
@@ -54,20 +63,19 @@
   // everything but the shadow. The feet hang on it directly, so they stay on
   // the floor while the body sways above them.
   const HIP = 0.13, NECK = 0.585;
+  const CHEEK = { x: 0.20, y: -0.073, z: -0.311 };      // like RIG.eye, from the head's centre
   const BONES = {
     body: ['rig', 0, HIP, 0], trunk: ['body', 0, HIP, 0], head: ['body', 0, NECK, 0],
     // the face
     eyeL: ['head', -EYE.x, HY + EYE.y, EYE.z], eyeR: ['head', EYE.x, HY + EYE.y, EYE.z],
-    arcs: ['head', 0, HY + EYE.y, EYE.z], smile: ['head', 0, HY - 0.087, -0.360], mouth: ['head', 0, HY - 0.094, -0.356],
-    cheekL: ['head', -0.24, HY - 0.13, -0.24], cheekR: ['head', 0.24, HY - 0.13, -0.24], curl: ['head', 0, HY + 0.345, 0],
+    cheekL: ['head', -CHEEK.x, HY + CHEEK.y, CHEEK.z], cheekR: ['head', CHEEK.x, HY + CHEEK.y, CHEEK.z],
     // arms and legs
-    armL: ['body', -0.205, 0.545, -0.005], armR: ['body', 0.205, 0.545, -0.005],
-    handL: ['body', -0.372, 0.340, -0.030], handR: ['body', 0.372, 0.340, -0.030],
-    legL: ['body', -0.115, 0.215, -0.010], legR: ['body', 0.115, 0.215, -0.010],
-    footL: ['rig', -0.125, 0.075, -0.015], footR: ['rig', 0.125, 0.075, -0.015],
-    // what hangs loose
-    hem: ['trunk', 0, 0.30, 0], lap: ['trunk', 0, 0.28, -0.26], bow: ['trunk', 0, 0.556, -0.235],
-    tail: ['body', 0, 0.255, 0.325], posy: ['body', 0, 0.40, -0.40],
+    armL: ['body', -0.222, 0.559, 0], armR: ['body', 0.222, 0.559, 0],
+    handL: ['body', -0.316, 0.366, 0], handR: ['body', 0.316, 0.366, 0],
+    legL: ['body', -0.118, 0.215, 0], legR: ['body', 0.118, 0.215, 0],
+    footL: ['rig', -0.122, 0.070, 0], footR: ['rig', 0.122, 0.070, 0],
+    // the tail, and the daisy it sets down
+    tail: ['body', 0, 0.255, 0.275], posy: ['body', 0, 0.40, -0.40],
   };
   const NAMES = Object.keys(BONES), INDEX = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 
@@ -107,20 +115,12 @@
       });
     };
     for (let i = 1, p = at(0); i <= N; i++) { const q = at(i / N); length.push(length[i - 1] + Math.hypot(q[0] - p[0], q[1] - p[1])); p = q; }
+    const known = new Map();      // a surface asks for the same height all the way round
     return v => {
+      let p = known.get(v); if (p) return p;
       const want = clamp(v, 0, 1) * length[N]; let i = 1; while (i < N && length[i] < want) i++;
-      return at((i - 1 + (want - length[i - 1]) / (length[i] - length[i - 1] || 1)) / N);
+      known.set(v, p = at((i - 1 + (want - length[i - 1]) / (length[i] - length[i - 1] || 1)) / N)); return p;
     };
-  }
-  // A rod along points, thick(t) wide at t = 0..1 of its length.
-  function taper(THREE, points, thick, along, seg) {
-    const line = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
-    const g = new THREE.TubeGeometry(line, along, 1, seg), p = g.attributes.position;
-    for (let i = 0, k = 0; i <= along; i++) {
-      const o = line.getPointAt(i / along), w = thick(i / along);
-      for (let j = 0; j <= seg; j++, k++) p.setXYZ(k, lerp(o.x, p.getX(k), w), lerp(o.y, p.getY(k), w), lerp(o.z, p.getZ(k), w));
-    }
-    return g;
   }
   // A ball of wool: round, with `n` tufts about it.
   function pompom(THREE, r, n) {
@@ -128,13 +128,6 @@
       const tuft = Math.sin(TAU * u * n + 5 * Math.sin(v * 9)) * Math.sin(Math.PI * v * (n - 1)) * Math.sin(Math.PI * v);
       return ball(u, v).map(q => q * r * (1 + 0.075 * tuft));
     }, n * 4, n * 2);
-  }
-  // The head's surface under a point of the face, and the turn that lays
-  // something flat on it there.
-  function onFace(x, y) {
-    const z = -HD.rz * Math.sqrt(Math.max(0, 1 - (x / HD.rx) ** 2 - (y / HD.ry) ** 2));
-    const nx = x / HD.rx ** 2, ny = y / HD.ry ** 2, nz = z / HD.rz ** 2;
-    return { z, ry: -Math.atan2(nx, -nz), rx: Math.asin(ny / Math.hypot(nx, ny, nz)) };
   }
   // Joins parts into one skinned geometry. bones: a name, or (x, y, z) =>
   // [name, weight, …] for parts that bend. extra: (i, x, y, z) => the values
@@ -167,88 +160,33 @@
     };
   }
 
-  // ---------- the doll ----------
-  const SKIN = 0xfff1d9, CHIN = 0xf9dbbb, FOOT = 0xffe3c6, SOLE = 0xffa295, WHITE = 0xfffaf0, CARAMEL = 0xdba676, HAIR = 0xc98f62;
-  const INK = 0x3a2620, WARM = 0x8a5238, LINE = 0x8b4a3c;      // eyes, their warm lower edge, the mouth
-  // An arm from the shoulder down: [radius, distance].
-  const ARM = profile([[0, -0.045], [0.040, -0.034], [0.062, 0.004], [0.068, 0.070], [0.070, 0.150], [0.075, 0.225], [0.072, 0.275], [0.046, 0.318], [0, 0.330]]);
+  // ---------- what is cream: head, arms, feet, tail ----------
+  const CREAM = 0xffefd7, INK = 0x423226, CORAL = 0xffac92, FOOT = 0xffe8cd, PAD = 0xffc4a8, WHITE = 0xfffaf0;
 
-  function dollGeometry(THREE) {
+  function creamGeometry(THREE) {
     const J = joiner(THREE, { color: 3 });
     // One part: whatever build(sculpt) makes, hung on those bones.
     function part(bones, build) {
       const s = H.sculpt(THREE); build(s);
       const g = s.geometry(), c = g.attributes.color; J.part(g, bones, i => ({ color: [c.getX(i), c.getY(i), c.getZ(i)] }));
     }
-    const both = f => { f(-1, 'L'); f(1, 'R'); };
-    const color = (a, b) => { const from = new THREE.Color(a), to = new THREE.Color(b); return k => from.clone().lerp(to, k); };
-
-    // The head: RIG's ellipsoid, a little fuller low in the cheeks, where no
-    // hat reaches, and a little shaded under the chin. The cheeks have bones
-    // of their own for chewing.
-    const cream = color(SKIN, CHIN);
-    part((x, y, z) => {
-      const c = 0.85 * Math.exp(-((Math.abs(x) - 0.25) ** 2 + (y - HY + 0.13) ** 2 + (z + 0.24) ** 2) / 0.016);
-      return ['head', 1 - c, x < 0 ? 'cheekL' : 'cheekR', c];
-    }, s => s.add(surface(THREE, (u, v) => {
-      const p = ball(u, v); let k = 1;
-      for (const q of [-1, 1]) k += 0.040 * Math.exp(-((p[0] - q * 0.6) ** 2 + (p[1] + 0.4) ** 2 + (p[2] + 0.64) ** 2) / 0.2);
-      return [p[0] * HD.rx * k, p[1] * HD.ry * k, p[2] * HD.rz * k];
-    }, 52, 36), 0, 0, HY, 0, { paint: (x, y) => cream(smooth((-y - 0.19) / 0.15)) }));
-
-    // Eyes: tall dark ovals that warm toward the bottom, with two lights in
-    // each. A colour above 1 stays white in any shade.
-    const iris = color(INK, WARM), light = k => () => new THREE.Color(k, k, k * 0.98);
-    both((q, side) => part('eye' + side, s => {
-      const x = q * EYE.x, l = onFace(x, EYE.y), rx = 0.045, ry = 0.059;
-      s.ball(x, HY + EYE.y, l.z + 0.002, rx, ry, 0.014, 0, { seg: 22, rx: l.rx, ry: l.ry, paint: (a, b) => iris(0.55 * smooth((-b - 0.15) / 0.9)) });
-      const spot = (dx, dy, r, k) => s.ball(x + dx, HY + EYE.y + dy, onFace(x + dx, EYE.y + dy).z - 0.011, r, r * 1.08, 0.006, 0, { seg: 10, ry: l.ry, paint: light(k) });
-      spot(rx * 0.30, ry * 0.36, 0.0165, 2); spot(-rx * 0.36, -ry * 0.44, 0.0082, 1.7);
-    }));
-    // The other expressions wait inside the head, scaled away to nothing:
-    // closed eyes (^ ^, or upside down) and an open mouth.
-    const arc = (s, cx, cy, w, h, r, ink) => s.tube(Array.from({ length: 9 }, (_, i) => {
-      const t = i / 4 - 1, x = cx + t * w, y = cy - (1 - t * t) * h; return [x, HY + y, onFace(x, y).z - 0.0015];
-    }), r, ink, { along: 16, seg: 7 });
-    part('arcs', s => both(q => arc(s, q * EYE.x, EYE.y - 0.018, 0.043, -0.037, 0.0082, INK)));
-    part('smile', s => arc(s, 0, -0.078, 0.028, 0.018, 0.0054, LINE));
-    part('mouth', s => { s.ball(0, HY - 0.094, -0.354, 0.028, 0.026, 0.012, 0xa8423c, { seg: 14 }); s.ball(0, HY - 0.104, -0.362, 0.018, 0.012, 0.007, 0xff9c92, { seg: 10 }); });
-    part('curl', s => s.add(taper(THREE, [
-      [0, 0.325, 0], [0.002, 0.372, -0.008], [0.018, 0.414, -0.016], [0.050, 0.428, -0.020], [0.074, 0.408, -0.020], [0.068, 0.384, -0.018], [0.047, 0.386, -0.018],
-    ].map(p => [p[0], HY + p[1], p[2]]), t => 0.0175 * Math.sqrt(1 - t ** 3) * (1 - 0.35 * t) + 0.0012, 30, 9), HAIR));
-
-    // The bottom, seen when it sits or stretches, and the tail on it.
-    part('trunk', s => s.lathe([[0, 0.105], [0.12, 0.108], [0.21, 0.135], [0.262, 0.185], [0.27, 0.24]], SKIN, 0, 0, 0, { seg: 30 }));
-    part('tail', s => s.add(pompom(THREE, 0.074, 7), WHITE, 0, 0.270, 0.352));
-    both((q, side) => {
-      // arms: one soft piece from the shoulder to the mitten, and a thumb
-      const from = new THREE.Vector3(...BONES['arm' + side].slice(1)), to = new THREE.Vector3(...BONES['hand' + side].slice(1));
-      const down = to.clone().sub(from), long = down.length(); down.divideScalar(long);
-      const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), down);
-      part((x, y, z) => {
-        const f = smooth((((x - from.x) * down.x + (y - from.y) * down.y + (z - from.z) * down.z) / long - 0.12) / 0.62);
+    // The one face. Its parts have bones of their own to blink and to chew.
+    part('head', s => s.ball(0, HY, 0, HD.rx, HD.ry, HD.rz, CREAM, { seg: 48 }));
+    for (const [q, side] of [[-1, 'L'], [1, 'R']]) {
+      part('eye' + side, s => s.ball(q * EYE.x, HY + EYE.y, EYE.z, 0.025, 0.038, 0.024, INK, { seg: 18 }));
+      part('cheek' + side, s => s.ball(q * CHEEK.x, HY + CHEEK.y, CHEEK.z, 0.044, 0.022, 0.022, CORAL, { seg: 18 }));
+      // an arm: one long egg from the shoulder to the hand
+      const from = BONES['arm' + side], to = BONES['hand' + side], dx = to[1] - from[1], dy = to[2] - from[2], long = dx * dx + dy * dy;
+      part((x, y) => {
+        const f = clamp(((x - from[1]) * dx + (y - from[2]) * dy) / long, 0, 1);
         return ['arm' + side, 1 - f, 'hand' + side, f];
-      }, s => {
-        s.add(surface(THREE, (u, v) => { const [r, d] = ARM(1 - v), a = TAU * u; return [Math.sin(a) * r, -d, -Math.cos(a) * r * 0.96]; }, 20, 18)
-          .applyMatrix4(new THREE.Matrix4().compose(from, turn, new THREE.Vector3(1, 1, 1))), SKIN);
-        s.ball(to.x - q * 0.030, to.y + 0.016, to.z - 0.058, 0.023, 0.036, 0.024, SKIN, { seg: 9, rz: q * 0.5 });
-      });
-      // legs: short and stout, soft from the hip to the ankle
-      part((x, y) => { const k = smooth((0.20 - y) / 0.11); return ['leg' + side, 1 - k, 'foot' + side, k]; },
-        s => s.lathe([[0.070, 0.055], [0.074, 0.10], [0.078, 0.15], [0.084, 0.20], [0.070, 0.25], [0, 0.275]], SKIN, q * 0.120, 0, -0.012, { seg: 18 }));
+      }, s => s.ball(q * 0.27, 0.46, 0, 0.084, 0.165, 0.095, CREAM, { seg: 22, rz: q * 0.45 }));
       part('foot' + side, s => {
-        s.add(surface(THREE, (u, v) => { const p = ball(u, v); return [p[0] * 0.090 * (1 + 0.10 * smooth(-p[2])), p[1] * (p[1] > 0 ? 0.086 : 0.062), p[2] * 0.128]; }, 22, 16), FOOT, q * 0.125, 0.071, -0.045, { ry: -q * 0.16 });
-        s.ball(q * 0.127, 0.0135, -0.056, 0.050, 0.009, 0.070, SOLE, { seg: 12, ry: -q * 0.16 });
+        s.add(surface(THREE, (u, v) => { const p = ball(u, v); return [p[0] * 0.092 * (1 + 0.08 * smooth(-p[2])), p[1] * (p[1] > 0 ? 0.060 : 0.046), p[2] * 0.122]; }, 22, 16), FOOT, q * 0.124, 0.046, -0.034, { ry: -q * 0.14 });
+        s.ball(q * 0.126, 0.0075, -0.044, 0.048, 0.008, 0.066, PAD, { seg: 12, ry: -q * 0.14 });
       });
-    });
-    // The strings that tie the cape, with a pom-pom each.
-    part('bow', s => {
-      both(q => {
-        s.tube([[q * 0.010, 0.552, -0.244], [q * 0.046, 0.515, -0.283], [q * 0.055, 0.455, -0.303]], 0.0078, CARAMEL, { along: 12, seg: 6 });
-        s.add(pompom(THREE, 0.037, 5), WHITE, q * 0.057, 0.428, -0.318);
-      });
-      s.ball(0, 0.550, -0.252, 0.017, 0.015, 0.013, CARAMEL, { seg: 10 });
-    });
+    }
+    part('tail', s => s.add(pompom(THREE, 0.058, 6), WHITE, 0, 0.262, 0.312));
     // The daisy it sets down (js/hall-flowers.js makes the one that stays).
     part('posy', s => {
       s.cyl(0, 0.44, -0.44, 0.011, 0.011, 0.20, 0x86b159, { seg: 8 });
@@ -258,23 +196,30 @@
     return J.geometry();
   }
 
-  // ---------- the cape ----------
-  // Two maps lie on it: `uv` finds the dye (round the body, and by height
-  // above the hem), `knit` counts stitches and rows.
-  const HEM = 0.135, TOP = 0.655, STITCHES = 44, ROWS = 24;
-  const FOLDS = 8;       // an arch over either foot
-  function capeGeometry(THREE) {
-    const J = joiner(THREE, { uv: 2, knit: 2 });
-    const cut = profile([[0.270, 0.185], [0.296, 0.150], [0.324, 0.136], [0.347, 0.147], [0.353, 0.176], [0.345, 0.232], [0.322, 0.322], [0.292, 0.418], [0.256, 0.510], [0.220, 0.590], [0.178, 0.645], [0.110, 0.690], [0, 0.705]]);
-    const g = surface(THREE, (u, v) => {
-      const [r, y] = cut(v), a = TAU * u, fold = Math.cos(a * FOLDS), w = 1 + 0.026 * fold * smooth((0.42 - y) / 0.26);
-      return [Math.sin(a) * r * w, y - 0.010 * fold * smooth((0.26 - y) / 0.10), -Math.cos(a) * r * w];
-    }, 72, 26), p = g.attributes.uv;
-    // The hem swings by itself; the front of it lies on the knees when it sits.
-    J.part(g, (x, y, z) => {
-      const low = smooth((0.44 - y) / 0.26), lap = low * smooth((-z - 0.02) / 0.22), hem = 0.75 * low * (1 - lap);
-      return ['trunk', Math.max(0, 1 - lap - hem), 'hem', hem, 'lap', lap];
-    }, (i, x, y) => ({ uv: [p.getX(i), clamp((y - HEM) / (TOP - HEM), 0.004, 0.996)], knit: [p.getX(i) * STITCHES, p.getY(i) * ROWS] }));
+  // ---------- what is knitted: body and legs ----------
+  // Two maps lie on it: `uv` finds the dye, round the body and by height above
+  // the ankles, so that the colours run on from the body down the legs; `knit`
+  // counts stitches and rows, and how dark it is in the folds where they meet.
+  const ANKLE = 0.050, COLLAR = 0.66, STITCH = 0.050, ROW = 0.0345;      // a stitch is this wide and this high, in metres
+  function woolGeometry(THREE) {
+    const J = joiner(THREE, { uv: 2, knit: 3 });
+    // something turned: points [[radius, y], …] about x, so many stitches round
+    function turned(points, x, nu, nv, bones, fold) {
+      const cut = profile(points), wide = Math.max(...points.map(p => p[0])), high = points.reduce((n, p, i) => n + (i ? Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) : 0), 0);
+      const g = surface(THREE, (u, v) => { const [r, y] = cut(v), a = TAU * u; return [x + Math.sin(a) * r, y, -Math.cos(a) * r]; }, nu, nv), at = g.attributes.uv;
+      const stitches = Math.round(TAU * wide / STITCH), rows = Math.round(high / ROW);
+      J.part(g, bones, (i, px, py, pz) => ({
+        uv: [x ? (Math.atan2(px, -pz) / TAU + 1) % 1 : at.getX(i), clamp((py - ANKLE) / (COLLAR - ANKLE), 0.004, 0.996)],
+        knit: [at.getX(i) * stitches, at.getY(i) * rows, fold(px, py, pz)],
+      }));
+    }
+    const legs = [[0, 0.046], [0.056, 0.048], [0.084, 0.062], [0.092, 0.090], [0.090, 0.125], [0.092, 0.160], [0.086, 0.205], [0.055, 0.240], [0, 0.250]], X = BONES.footR[1];
+    turned(RIG.body.cut.map(([y, r]) => [r, y]), 0, 60, 28, 'trunk',
+      (x, y, z) => 1 - 0.34 * smooth((0.225 - y) / 0.06) * Math.exp(-(Math.max(0, Math.hypot(Math.abs(x) - X, z) - 0.080) ** 2) / 0.0012));
+    for (const [q, side] of [[-1, 'L'], [1, 'R']]) {
+      turned(legs, q * X, 20, 12, (x, y) => { const k = smooth((0.20 - y) / 0.11); return ['leg' + side, 1 - k, 'foot' + side, k]; },
+        (x, y) => 1 - 0.34 * smooth((y - 0.095) / 0.06));
+    }
     return J.geometry();
   }
 
@@ -308,31 +253,28 @@
   // Plain Lambert turns the cream yellow where the sun falls and grey-brown
   // where it does not. The doll keeps the scene's light and shade but answers
   // it like something soft: cream in the sun, peach in the shade, and a faint
-  // down along its outline. The blush and the shade the head throws on the
-  // cape are painted here too, by where a point lies on the doll at rest.
-  const BLUSH = `
-      { vec2 c = (vec2(abs(vRest.x), vRest.y) - vec2(.238, ${(HY - 0.102).toFixed(3)})) / vec2(.062, .042);
-        float pink = exp(-dot(c, c)) * step(vRest.z, -.12) * step(.6, diffuseColor.r) * step(diffuseColor.r, 1.01);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1., .335, .285), pink * .62); }`;
+  // down along its outline. The shade the head throws on the body is painted
+  // here too, by where a point lies on the doll at rest.
   const WOOL = `
-      diffuseColor.rgb *= texture2D(uKnit, vKnit).r * 2.;
-      diffuseColor.rgb *= mix(vec3(1.), vec3(.91, .79, .71), smoothstep(.53, .66, vRest.y));`;
+      diffuseColor.rgb *= texture2D(uKnit, vKnit.xy).r * 2.;
+      diffuseColor.rgb *= mix(vec3(1.), vec3(.91, .79, .71), smoothstep(.53, .66, vHigh));
+      diffuseColor.rgb *= mix(vec3(.80, .66, .62), vec3(1.), vKnit.z);`;
   // Dark dyes are shaded cooler than light ones, whose shade would turn to mustard and mauve.
   const WOOL_SHADE = `mix(vec3(.73, .60, .60), vec3(.95, .77, .63), smoothstep(.22, .80, dot(diffuseColor.rgb, vec3(.30, .60, .10))))`;
   function soften(mat, knit) {
     mat.onBeforeCompile = s => {
       if (knit) s.uniforms.uKnit = { value: knit };
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vRest;${knit ? '\nattribute vec2 knit; varying vec2 vKnit;' : ''}`)
-        .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRest = position;${knit ? ' vKnit = knit;' : ''}`);
+        .replace('#include <common>', `#include <common>${knit ? '\nattribute vec3 knit; varying vec3 vKnit; varying float vHigh;' : ''}`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>${knit ? '\nvKnit = knit; vHigh = position.y;' : ''}`);
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vRest;${knit ? '\nvarying vec2 vKnit; uniform sampler2D uKnit;' : ''}`)
-        .replace('#include <color_fragment>', `#include <color_fragment>${knit ? WOOL : BLUSH}`)
+        .replace('#include <common>', `#include <common>${knit ? '\nvarying vec3 vKnit; varying float vHigh; uniform sampler2D uKnit;' : ''}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>${knit ? WOOL : ''}`)
         .replace('#include <opaque_fragment>', `
       { vec3 lit = outgoingLight / max(diffuseColor.rgb, vec3(1e-3)), shade = ${knit ? WOOL_SHADE : 'vec3(.93, .775, .645)'};
         float sun = smoothstep(.36, 1.12, dot(lit, vec3(.34, .48, .18)));
         outgoingLight = diffuseColor.rgb * mix(shade, vec3(1.03, 1.01, .985), sun);
-        outgoingLight += pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.) * ${knit ? 'vec3(.10, .085, .07)' : 'vec3(.12, .09, .07)'}; }
+        outgoingLight += pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.) * ${knit ? 'vec3(.10, .085, .07)' : 'vec3(.12, .10, .09) * diffuseColor.rgb'}; }
       #include <opaque_fragment>`);
     };
     mat.customProgramCacheKey = () => (knit ? 'hall-doll-wool' : 'hall-doll-skin');
@@ -340,16 +282,17 @@
   }
 
   // ---------- the dye ----------
-  // The wool is dipped: every colour is a wash from the hem up to a wavering
+  // The wool is dipped: every colour is a wash from the ankles up to a wavering
   // line, frayed into brush marks. The oldest reaches highest, the newest lies
-  // over the others at the hem. A wash covers what is under it instead of
+  // over the others at the legs. A wash covers what is under it instead of
   // mixing with it, so that no pair of colours turns to mud. All in OKLab.
-  const WIDE = 256, HIGH = 96;      // the picture, in texels: round the body, and from the hem to the neck
-  const SOFT = 0.020;               // half the softness of an edge; this and the next in cape heights
-  const FRAY = 0.085;               // how long the brush marks are
+  const WIDE = 256, HIGH = 112;     // the picture, in texels: round the body, and from the ankles to the collar
+  const SOFT = 0.017;               // half the softness of an edge; this and the next as parts of that height
+  const FRAY = 0.072;               // how long the brush marks are
+  const LEGS = 0.17;                // the legs' part of the height: always the newest colour
   const SOAK = 1.1;                 // seconds a new colour takes
   const MOST = 14;                  // washes at once, the ones that are leaving included
-  const COVER = [0, 0.52, 0.65, 0.75, 0.83, 0.89, 0.94, 0.98];      // how far up n colours reach
+  const COVER = [0, 0.58, 0.69, 0.78, 0.85, 0.90, 0.94, 0.975];     // how far up n colours reach
 
   // Linear light (0..4095) to an sRGB byte.
   const BYTE = Uint8Array.from({ length: 4096 }, (_, i) => {
@@ -383,7 +326,7 @@
     return list.filter(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)).slice(-7).map(c => c.toLowerCase());
   }
 
-  const CREAM = oklab('#fff4e2');
+  const PLAIN = oklab('#fff4e2');      // undyed wool
   // One colour as it lies on the wool. Its edge belongs to the colour, not to
   // its place in the list, so an old wash keeps its shape while it moves up.
   function wash(hex) {
@@ -401,7 +344,7 @@
     // Nothing gloomy on this doll: dark colours are lifted, greys turn cocoa,
     // and a little of the cream shines through everything.
     const [l, a, b] = oklab(hex), grey = clamp(1 - Math.hypot(a, b) / 0.05, 0, 1);
-    const lab = [0.5 * (l + 0.46 + Math.hypot(l - 0.46, 0.12)), a + 0.014 * grey, b + 0.028 * grey].map((v, i) => lerp(v, CREAM[i], 0.10));
+    const lab = [0.5 * (l + 0.46 + Math.hypot(l - 0.46, 0.12)), a + 0.014 * grey, b + 0.028 * grey].map((v, i) => lerp(v, PLAIN[i], 0.10));
     // from -> to: how high its edge stands and where it is going; amp: how much that edge wavers
     return { hex, lab, wave, mark, tint, from: -0.10, to: 0, amp0: 0.02, amp: 0.02, on: true };
   }
@@ -414,11 +357,11 @@
     // Wool drinks quickly at first, then slower and slower.
     const soaked = () => 1 - (1 - k) ** 2.4;
 
-    // New colours rise from the hem and push the old ones up; one that goes
-    // sinks under them (or, when none are left, out at the hem).
+    // New colours rise from the ankles and push the old ones up; one that goes
+    // sinks under them (or, when none are left, out at the feet).
     function set(next, now) {
       if (colors && colors.length === next.length && colors.every((c, i) => c === next[i])) return;
-      const e = soaked(), n = next.length, reach = j => (j < n ? COVER[n] * (1 - j / n) ** 0.86 : 0);
+      const e = soaked(), n = next.length, reach = j => (j < n ? LEGS + (COVER[n] - LEGS) * (1 - j / n) ** 0.86 : 0);
       const old = washes.map(w => ({ ...w, from: lerp(w.from, w.to, e), amp0: lerp(w.amp0, w.amp, e) })), going = [], kept = [];
       const sink = w => going.push(Object.assign(w, { to: n ? Math.min(w.from, COVER[n] - 0.28) : -0.14, amp: 0.02, on: false }));
       let i = 0;
@@ -436,7 +379,7 @@
       for (let i = 0; i < WIDE; i++) {
         for (let j = 0; j < n; j++) { const w = washes[j]; edge[j] = lerp(w.from, w.to, e) + w.wave[i] * lerp(w.amp0, w.amp, e) + w.mark[i] * FRAY; }
         for (let y = 0; y < HIGH; y++) {
-          const v = y / (HIGH - 1), o = y * WIDE + i; let L = CREAM[0], a = CREAM[1], b = CREAM[2];
+          const v = y / (HIGH - 1), o = y * WIDE + i; let L = PLAIN[0], a = PLAIN[1], b = PLAIN[2];
           for (let j = 0; j < n; j++) {
             const d = v - edge[j]; if (d >= SOFT) continue;
             const w = washes[j], q = d <= -SOFT ? 1 : 1 - smooth((d + SOFT) / (2 * SOFT));
@@ -465,10 +408,10 @@
   function common(THREE) {
     if (kit) return kit;
     const at = n => new THREE.Vector3(...BONES[n].slice(1)), r = rng(5);
-    const skin = soften(new THREE.MeshLambertMaterial({ vertexColors: true }), null), shadow = H.blob(THREE, 1.12, 0.74);
+    const skin = soften(new THREE.MeshLambertMaterial({ vertexColors: true }), null), shadow = H.blob(THREE, 1.04, 0.72);
     skin.userData.shared = shadow.geometry.userData.shared = shadow.material.userData.shared = true;
     kit = {
-      doll: dollGeometry(THREE), cape: capeGeometry(THREE), knit: knitTexture(THREE), skin, shadow,
+      cream: creamGeometry(THREE), wool: woolGeometry(THREE), knit: knitTexture(THREE), skin, shadow,
       // the unevenness of the wool, as a little more or less light
       grain: Float32Array.from({ length: WIDE * HIGH }, (_, i) => {
         const u = (i % WIDE) / WIDE, v = Math.floor(i / WIDE) / HIGH;
@@ -495,15 +438,14 @@
     // hands; feet and the angle of their toes
     lx: BONES.handL[1], ly: BONES.handL[2], lz: BONES.handL[3], rx: BONES.handR[1], ry: BONES.handR[2], rz: BONES.handR[3],
     flx: BONES.footL[1], fly: BONES.footL[2], flz: BONES.footL[3], fla: 0, frx: BONES.footR[1], fry: BONES.footR[2], frz: BONES.footR[3], fra: 0,
-    // the face: eyes closed happily (^ ^) or to savour something, a blink, the mouth open, full cheeks
-    joy: 0, calm: 0, shut: 0, open: 0, puffL: 0, puffR: 0,
-    // the tail wagging, the cape over the knees, the daisy in its hands
-    wag: 0, lap: 0, posy: 0,
-    // a snack: how firmly it is held, where before the chest, how tipped, how near the lips; a hand on the cheek (-1 left, 1 right)
-    keep: 0, gy: 0.405, gz: -0.425, ga: 0, near: 0, pat: 0,
+    // the face: a blink, and the cheeks moving as it chews
+    shut: 0, chewL: 0, chewR: 0,
+    // the tail wagging, the daisy in its hands
+    wag: 0, posy: 0,
+    // a snack: how firmly it is held, where before the chest, how tipped, how near the mouth; a hand on the cheek (-1 left, 1 right)
+    keep: 0, gy: 0.405, gz: -0.400, ga: 0, near: 0, pat: 0,
   };
   const P = { ...REST }, WAS = { ...REST };
-  const atLeast = (key, v) => { if (P[key] < v) P[key] = v; };
   // Up between a and b, there until c, down again by d.
   const hill = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
   // Hands and feet, k of the way toward a place.
@@ -520,13 +462,13 @@
     greet: { T: 1.15, seated: true, pose(p, k) {
       const up = hill(p, 0, 0.09, 0.10, 0.26) * k, bow = hill(p, 0.10, 0.38, 0.50, 0.90) * k;
       P.bow += 0.52 * bow - 0.12 * up; P.hy += 0.012 * up - 0.050 * bow; P.lean += 0.11 * bow; P.wag += bow;
-      atLeast('joy', hill(p, 0.12, 0.24, 0.78, 0.92) * k);
-      hands(0.35 * bow, 0.40, 0.36, 0.06);
+      P.shut = Math.max(P.shut, 1.5 * hill(p, 0.34, 0.40, 0.44, 0.52) * k);      // a blink at the bottom of it
+      hands(0.35 * bow, 0.36, 0.38, 0.07);
     } },
     nod: { T: 3.1, seated: true, vary: g => { g.n = Math.random() < 0.5 ? 2 : 3; g.T = 0.3 + g.n * 0.98; }, pose(p, k, s, g) {
       const q = s / 0.98, down = q < g.n ? Math.sin(Math.PI * (q % 1)) ** 2 * k : 0;
-      P.bow += 0.44 * down; P.hy -= 0.042 * down; P.lean += 0.045 * down; P.tilt += 0.07 * g.side * hill(p, 0, 0.2, 0.8, 1) * k;
-      atLeast('calm', 1.4 * down);
+      P.bow += 0.50 * down; P.hy -= 0.056 * down; P.lean += 0.055 * down;      // enough to be seen from behind
+      P.tilt += 0.07 * g.side * hill(p, 0, 0.2, 0.8, 1) * k;
     } },
     tiptoe: { T: 3.3, pose(p, k, s, g) {
       const up = hill(p, 0.02, 0.17, 0.80, 0.94) * k, land = hill(p, 0.90, 0.95, 0.95, 1) * k;
@@ -535,7 +477,7 @@
       P.roll += (0.035 * Math.sin(s * 8.5) - 0.05 * peep) * up;      // not quite steady
       P.hz -= 0.045 * up; P.hy += 0.022 * up; P.bow -= 0.13 * up; P.look += 0.30 * peep; P.tilt -= 0.12 * peep;
       P.fly += 0.045 * up; P.flz -= 0.035 * up; P.fla -= 0.72 * up; P.fry += 0.045 * up; P.frz -= 0.035 * up; P.fra -= 0.72 * up;
-      hands(0.95 * up, 0.385, 0.40, 0.150);
+      hands(0.95 * up, 0.365, 0.42, 0.130);
     } },
     absorb: { T: 1.45, seated: true, walking: true, pose(p, k, s) {
       const on = hill(p, 0, 0.14, 0.66, 0.96) * k, dip = hill(p, 0.52, 0.60, 0.60, 0.68) * k;
@@ -543,8 +485,7 @@
       const shake = CALM ? 0 : Math.sin(s * 50) * hill(p, 0.04, 0.12, 0.40, 0.66) * k;
       P.roll += 0.050 * shake; P.turn += 0.05 * shake; P.tilt -= 0.05 * shake; P.bow -= 0.10 * on; P.hy += 0.014 * on; P.wag += 1.6 * on;
       P.tall += 0.045 * on - 0.05 * dip; P.y += 0.070 * jump; P.fly += 0.045 * jump; P.fry += 0.045 * jump;
-      atLeast('joy', hill(p, 0.02, 0.1, 0.86, 0.98) * k);
-      hands(0.85 * on, 0.36, 0.50 + 0.05 * jump, -0.15);
+      hands(0.85 * on, 0.36, 0.52 + 0.05 * jump, -0.13);
     } },
     flower: { T: 2.1, pose(p, k) {
       const down = hill(p, 0, 0.30, 0.52, 0.86) * k, up = hill(p, 0.74, 0.86, 0.90, 1) * k;
@@ -552,46 +493,42 @@
       P.flx -= 0.03 * down; P.frx += 0.03 * down; P.wag += up;
       hands(hill(p, 0, 0.14, 0.56, 0.90) * k, lerp(0.075, 0.06, down), lerp(0.42, 0.235, down), lerp(-0.40, -0.47, down));
       P.posy = p < 0.44 ? hill(p, 0.02, 0.12, 1, 2) * k : 0;      // let go while the hands are down
-      atLeast('joy', hill(p, 0.58, 0.68, 0.92, 1) * k);
     } },
     give: { T: 1.25, seated: true, pose(p, k) {
       const out = hill(p, 0, 0.16, 0.50, 0.92) * k;
       hands(out, 0.085, 0.545, -0.575); P.gy = lerp(P.gy, 0.533, out); P.gz = lerp(P.gz, -0.595, out); P.near *= 1 - out; P.pat *= 1 - out;      // whatever it holds is held out
       P.lean += 0.16 * out; P.bow += 0.08 * out; P.wag += out;
-      atLeast('joy', hill(p, 0.2, 0.34, 0.80, 0.95) * k);
     } },
     take: { T: 1.8, seated: true, pose(p, k) {
       const out = hill(p, 0.02, 0.20, 0.54, 0.70) * k, hug = hill(p, 0.54, 0.70, 0.84, 1) * k;
       hands(Math.min(1, out + hug), lerp(0.125, 0.085, hug), lerp(0.51, 0.43, hug), lerp(-0.565, -0.385, hug));
       P.lean += 0.14 * out; P.bow -= 0.05 * out; P.tilt += 0.16 * hug; P.tall += 0.03 * hug; P.wag += 1.4 * hug;
-      atLeast('open', 0.55 * out); atLeast('joy', hug);
     } },
   };
 
   // How a snack is eaten, by its type (hall-catalog.js): one round lasts T
-  // seconds, `touch` are the moments it meets the lips (doll.onBite is called
-  // then), `reach` how far up the snack they take it (`straw`: also how far to
-  // the side), and pose(e) the pose e seconds into the round.
+  // seconds, `touch` are the moments it meets the place where the mouth would
+  // be (doll.onBite is called then), `reach` how far up the snack that happens
+  // (`straw`: also how far to the side), and pose(e) the pose e seconds into the
+  // round. Chewing is told by small movements of the head and the cheeks.
   const MEALS = {
     // two sips with the head back, then a contented sigh
     drink: { T: 4.0, touch: [0.62, 1.36], reach: 1, straw: true, pose(e) {
       const sip = hill(e, 0.46, 0.66, 0.90, 1.16) + hill(e, 1.20, 1.40, 1.62, 1.86), sigh = hill(e, 2.16, 2.3, 2.62, 2.86);
-      P.near = hill(e, 0.12, 0.56, 1.72, 2.2); P.ga += 0.24 * P.near + 0.36 * sip; P.bow -= 0.13 * sip; P.puffL += 0.10 * sip; P.puffR += 0.10 * sip;
-      P.tall += 0.022 * sigh; P.tilt += 0.10 * hill(e, 2.3, 2.6, 3.1, 3.5);
-      atLeast('calm', hill(e, 0.46, 0.6, 1.72, 1.9)); atLeast('open', 0.45 * sigh); atLeast('joy', hill(e, 2.1, 2.26, 3.2, 3.42));
+      P.near = hill(e, 0.12, 0.56, 1.72, 2.2); P.ga += 0.24 * P.near + 0.36 * sip; P.bow -= 0.13 * sip; P.chewL += 0.6 * sip; P.chewR += 0.6 * sip;
+      P.tall += 0.026 * sigh; P.hy += 0.010 * sigh; P.tilt += 0.10 * hill(e, 2.3, 2.6, 3.1, 3.5); P.wag += sigh;
     } },
-    // a snap, then chewing with full cheeks
+    // a snap, then chewing
     bite: { T: 3.1, touch: [0.50], reach: 0.9, pose(e) {
       const chew = hill(e, 0.72, 0.88, 2.42, 2.74), c = Math.sin(e * 14.5) * chew;
       P.near = hill(e, 0.10, 0.46, 0.62, 1.02); P.bow += 0.15 * hill(e, 0.34, 0.50, 0.56, 0.86) + 0.032 * c; P.hy += 0.005 * c; P.tall += 0.010 * c; P.roll += 0.03 * Math.sin(e * 3.6) * chew;
-      P.puffL += 0.24 * chew + 0.10 * c; P.puffR += 0.24 * chew - 0.10 * c;
-      atLeast('open', hill(e, 0.18, 0.40, 0.45, 0.53)); atLeast('open', 0.15 * chew + 0.13 * c); atLeast('joy', hill(e, 1.2, 1.38, 2.2, 2.4));
+      P.chewL += chew * 0.5 + 0.5 * c; P.chewR += chew * 0.5 - 0.5 * c;
     } },
     // two licks, then a hand to the cheek: so sweet
     sweet: { T: 3.6, touch: [0.56, 1.16], reach: 0.74, pose(e, side) {
       const lick = hill(e, 0.42, 0.56, 0.60, 0.92) + hill(e, 1.02, 1.16, 1.20, 1.52), yum = hill(e, 1.76, 2.08, 2.96, 3.36);
       P.near = hill(e, 0.12, 0.50, 1.44, 1.86); P.bow += 0.10 * hill(e, 0.3, 0.5, 1.3, 1.6) - 0.15 * lick; P.tilt += 0.17 * side * yum; P.tall += 0.018 * yum; P.wag += yum; P.pat = side * yum;
-      atLeast('open', 0.62 * lick); atLeast('calm', hill(e, 0.42, 0.54, 1.42, 1.56)); atLeast('joy', hill(e, 1.72, 1.9, 3.0, 3.2));
+      P.chewL += 0.6 * lick; P.chewR += 0.6 * lick;
     } },
   };
 
@@ -615,7 +552,7 @@
       return o;
     }
     const shadow = K.shadow.clone();
-    root.add(shadow, rig, skinned(K.doll, K.skin), skinned(K.cape, wool));
+    root.add(shadow, rig, skinned(K.cream, K.skin), skinned(K.wool, wool));
     // Where things are put on: hats and glasses round the head's centre, neck
     // pieces round the ring, a snack at the grip between the hands.
     const onHead = new THREE.Group(), onNeck = new THREE.Group(), grip = new THREE.Group();
@@ -627,11 +564,11 @@
     let t = Math.random() * 60, walk = 0, run = 0, stride = 0, sit = 0, seatY = H.SEAT_Y, land = 0, turning = 0, look = 0, fresh = true;
     // by itself: when it blinks next, and when it cocks its head or glances aside
     let blinkIn = 1 + Math.random() * 4, blink = 0, restless = 3 + Math.random() * 6, tiltTo = 0, tilt = 0, glanceTo = 0, glance = 0;
-    // the snack: which it should have, the one in its hands, half its width and where the lips meet it; whether it eats, and how far it has got
+    // the snack: which it should have, the one in its hands, half its width and where the mouth meets it; whether it eats, and how far it has got
     const tip = new THREE.Vector3();
     let wanted = null, held = null, wide = 0.07, meal = MEALS.bite, eating = false, course = false, eatT = 0, bites = 0, keep = 0, hungry = 0;
-    // what hangs loose follows the body a moment late
-    const loose = { roll: [0, 0], lean: [0, 0], y: [0, 0], turn: [0, 0] };
+    // the tail follows the body a moment late
+    const loose = { roll: [0, 0], y: [0, 0], turn: [0, 0] };
     let yaw = 0, wagT = 0;
 
     const doll = {
@@ -660,7 +597,7 @@
     function setLook(l, bare) {
       l = l || {}; dye.set(colorsOf(l), !dressed); dressed = !bare;
       wear('head', l.head, onHead); wear('face', l.face, onHead); wear('neck', l.neck, onNeck);
-      top = HY + (worn.head ? Math.max(HD.ry, worn.head.box.max.y) : HD.ry + 0.085);      // the curl
+      top = HY + Math.max(HD.ry, worn.head ? worn.head.box.max.y : 0);
     }
     // Only a wish: snack() puts the old one away first, then takes the new one out.
     function hold(key) { const item = itemOf(key); wanted = item && item.slot === 'snack' ? key : null; }
@@ -669,7 +606,7 @@
       const model = wanted ? H.items.build(THREE, wanted) : null; if (!model) { wanted = null; return; }
       const box = new THREE.Box3().setFromObject(model); held = { key: wanted, model };
       meal = MEALS[itemOf(wanted).type] || MEALS.bite; wide = clamp(box.max.x * 0.7, 0.052, 0.095);
-      // The lips take it `reach` of the way up, on the side toward the face: the end of a straw, the rim of a cup.
+      // It meets the mouth `reach` of the way up, on the side toward the face: the end of a straw, the rim of a cup.
       let n = 0, x = 0, z = -1; const y = box.max.y * meal.reach;
       model.traverse(o => {
         const p = o.isMesh ? o.geometry.attributes.position : null;
@@ -716,8 +653,8 @@
       if ((blinkIn -= dt) <= 0) { blink = 0.16; blinkIn = Math.random() < 0.18 ? 0.28 : 1.8 + Math.random() * 4.2; }      // sometimes twice
       if (blink > 0) { blink -= dt; P.shut = 1.5 * Math.sin(Math.PI * clamp(blink / 0.16, 0, 1)); }
     }
-    // For the portrait: head a little to one side, mittens under the chin.
-    function smiling() { P.tilt = 0.085; P.turn = 0.03; P.roll = -0.015; hands(1, 0.205, 0.648, -0.300); }
+    // For the portrait: standing at ease, the head a little to one side.
+    function atEase() { P.tilt = 0.05; hands(1, 0.345, 0.385, -0.045); }
 
     // Waddling: the feet take turns, the body tips over the one that stands
     // and the arms go the other way. Running, the arms fly up like a toddler's.
@@ -727,25 +664,26 @@
       P.x += 0.016 * c * k; P.y += lerp(0.030, 0.050, run) * (0.5 - 0.5 * Math.cos(twice + 0.5)) * k;
       P.roll -= lerp(0.125, 0.095, run) * c * k; P.turn -= 0.13 * s * k; P.lean += lerp(0.055, 0.20, run) * k;
       P.tilt += 0.075 * Math.cos(stride - 0.7) * k; P.look += 0.09 * s * k; P.bow += (0.030 * Math.cos(twice) - lerp(0.018, 0.09, run)) * k;
+      P.tall += 0.020 * Math.sin(twice - 0.9) * k;      // soft: it gives a little with every step
       const far = lerp(0.135, 0.165, run) * k, lift = lerp(0.062, 0.085, run) * k;
       for (let q = -1; q <= 1; q += 2) {
         const a = q * s, up = Math.max(0, -q * c), toe = (0.30 * Math.max(0, -a) * up - 0.62 * Math.max(0, a) * (0.35 + 0.65 * up)) * k;
         if (q < 0) { P.flz += far * a; P.fly += lift * up; P.fla += toe; } else { P.frz += far * a; P.fry += lift * up; P.fra += toe; }
-        const swing = -0.02 - q * lerp(0.115, 0.07, run) * s, high = lerp(0.352, 0.505, run) + lerp(0.018, 0.045, run) * Math.sin(twice + q);
-        (q < 0 ? left : right)(k, q * lerp(0.392, 0.440, run), high, swing);
+        const swing = -0.02 - q * lerp(0.115, 0.07, run) * s, high = lerp(0.372, 0.515, run) + lerp(0.018, 0.045, run) * Math.sin(twice + q);
+        (q < 0 ? left : right)(k, q * lerp(0.352, 0.415, run), high, swing);
       }
     }
     // On the bench: legs straight out like any doll's, feet swinging.
     function sitting(k) {
       const swing = smooth(0.5 + Math.sin(t * 0.37) * 1.4) * (CALM ? 0.35 : 1), w = t * 4.1;
-      P.lap = k; P.lean -= 0.05 * k; P.roll += 0.012 * Math.sin(w) * swing * k; hands(k, 0.262, 0.325, -0.225);
+      P.lean -= 0.05 * k; P.roll += 0.012 * Math.sin(w) * swing * k; hands(k, 0.285, 0.330, -0.175);
       for (let q = -1; q <= 1; q += 2) {
-        const up = Math.sin(w + q * 1.57) * swing, x = q * (0.150 + 0.012 * swing), y = 0.180 + 0.030 * up, z = -0.440, toe = 1.18 + 0.34 * up;
+        const up = Math.sin(w + q * 1.57) * swing, x = q * (0.142 + 0.012 * swing), y = 0.200 + 0.026 * up, z = -0.375, toe = 1.16 + 0.36 * up;
         if (q < 0) { P.flx = lerp(P.flx, x, k); P.fly = lerp(P.fly, y, k); P.flz = lerp(P.flz, z, k); P.fla = lerp(P.fla, toe, k); }
         else { P.frx = lerp(P.frx, x, k); P.fry = lerp(P.fry, y, k); P.frz = lerp(P.frz, z, k); P.fra = lerp(P.fra, toe, k); }
       }
     }
-    // Holding a snack before the chest, and taking it to the lips over and over.
+    // Holding a snack before the chest, and taking it to the mouth over and over.
     function snack(dt) {
       if ((held && held.key) !== wanted) { course = false; if (!keep) change(); }
       const has = !!held && held.key === wanted;
@@ -771,7 +709,7 @@
       const before = sit; sit = clamp(sit + (motion.seat ? dt : -dt) / 0.42, 0, 1); if (motion.seat) seatY = motion.seat;
       land = sit !== before && (sit === 0 || sit === 1) ? 1 : Math.max(0, land - dt / 0.3);      // the hop is over: a soft landing
 
-      if (posing) smiling(); else idle(dt);
+      if (posing) atEase(); else idle(dt);
       if (walk) stepping(dt);
       if (sit) sitting(smooth(sit));
       if (wanted || held) snack(dt);
@@ -797,23 +735,19 @@
       shadow.scale.set(s * (1 - 0.28 * down), s * (1 - 0.42 * down), 1); shadow.position.y = K.shadow.position.y + (sit > 0.5 ? seatY : 0);
     }
     function face() {
-      // open eyes, or the same two arcs for a laugh (^ ^) and, upside down, for savouring something
-      const glad = P.joy >= P.calm, arcs = smooth((Math.max(P.joy, P.calm) - 0.35) / 0.3), laugh = glad ? arcs : 0;
-      const seen = arcs > 0.99 ? 0 : 1, eye = Math.max(0.02, (1 - arcs) * clamp(1 - P.shut, 0.10, 1)) * seen, wide = (1 + 0.12 * (1 - eye) * (1 - arcs)) * seen;
-      bone.eyeL.scale.set(wide, eye, seen); bone.eyeR.scale.set(wide, eye, seen);
-      bone.arcs.scale.set(arcs < 0.01 ? 0 : 1, arcs, arcs < 0.01 ? 0 : 1); bone.arcs.rotation.z = glad ? 0 : Math.PI;
-      const open = P.open > 0.12 ? Math.min(1, P.open) : 0, there = open ? 1 : 0;
-      bone.mouth.scale.set((0.55 + 0.45 * open) * there, (0.25 + 0.75 * open) * there, there); bone.smile.scale.setScalar(open ? 0 : 1 + 0.28 * laugh);
-      bone.cheekL.scale.setScalar(1 + P.puffL + 0.05 * laugh); bone.cheekR.scale.setScalar(1 + P.puffR + 0.05 * laugh);
+      const eye = clamp(1 - P.shut, 0.08, 1), wide = 1 + 0.12 * (1 - eye), { cheekL, cheekR } = bone;
+      bone.eyeL.scale.set(wide, eye, 1); bone.eyeR.scale.set(wide, eye, 1);
+      cheekL.scale.setScalar(1 + 0.10 * P.chewL); cheekL.position.y = BONES.cheekL[2] - NECK + 0.007 * P.chewL;
+      cheekR.scale.setScalar(1 + 0.10 * P.chewR); cheekR.position.y = BONES.cheekR[2] - NECK + 0.007 * P.chewR;
     }
-    // The snack stands before the chest or meets the lips, wherever the head is
+    // The snack stands before the chest or meets the mouth, wherever the head is
     // turned, and the hands go along; one may lie on a cheek instead.
     const ofHead = (x, y, z) => v.set(x, y - NECK, z).applyEuler(bone.head.rotation).add(bone.head.position);      // a point of the head, from the body
     const from = new THREE.Vector3();
     function carry() {
       const k = P.keep, at = grip.position, r = grip.rotation, up = HIP - rise;
       r.set(P.ga, P.look * P.near, 0, 'YXZ'); grip.scale.setScalar(Math.max(0.01, k)); at.set(0, P.gy - up, P.gz);
-      if (P.near) at.lerp(ofHead(0, HY - 0.094, -0.366).sub(from.copy(tip).applyEuler(r)), P.near);
+      if (P.near) at.lerp(ofHead(0, HY - 0.092, -0.364).sub(from.copy(tip).applyEuler(r)), P.near);
       const x = wide * Math.cos(r.y), z = wide * Math.sin(r.y);
       left(k, at.x - x, at.y + up + 0.012, at.z + z + 0.02); right(k, at.x + x, at.y + up + 0.012, at.z - z + 0.02);
       if (P.pat < 0) { ofHead(-0.285, HY - 0.225, -0.265); left(-P.pat * k, v.x, v.y + up, v.z); }
@@ -822,25 +756,21 @@
     // Limbs are rubber: the near bone only points at the hand or foot, and the
     // skin between the two stretches.
     function aim(limb, end) { bone[limb].quaternion.setFromUnitVectors(K.rest[limb], v.copy(end).sub(bone[limb].position).normalize()); }
+    // Reaching forward, the shoulder comes along and goes in, or its round end would stand out behind.
+    function shoulder(arm, q, z) { const k = smooth(-z / 0.32); arm.position.set(q * (BONES.armR[1] - 0.045 * k), BONES.armR[2] - HIP + rise, -0.045 * k); }
     function limbs() {
       const { armL, armR, handL, handR, footL, footR, posy } = bone;
-      armL.position.y = armR.position.y = BONES.armL[2] - HIP + rise;
-      handL.position.set(P.lx, P.ly - HIP + rise, P.lz); aim('armL', handL.position); handL.quaternion.copy(armL.quaternion);
-      handR.position.set(P.rx, P.ry - HIP + rise, P.rz); aim('armR', handR.position); handR.quaternion.copy(armR.quaternion);
+      handL.position.set(P.lx, P.ly - HIP + rise, P.lz); shoulder(armL, -1, P.lz); aim('armL', handL.position); handL.quaternion.copy(armL.quaternion);
+      handR.position.set(P.rx, P.ry - HIP + rise, P.rz); shoulder(armR, 1, P.rz); aim('armR', handR.position); handR.quaternion.copy(armR.quaternion);
       footL.position.set(P.flx, P.fly, P.flz); footL.rotation.x = P.fla; footR.position.set(P.frx, P.fry, P.frz); footR.rotation.x = P.fra;
       bone.body.updateMatrix(); into.copy(bone.body.matrix).invert();      // the feet stand in the rig, the legs hang on the body
       aim('legL', v.copy(footL.position).applyMatrix4(into)); aim('legR', v.copy(footR.position).applyMatrix4(into));
       posy.position.set((P.lx + P.rx) / 2, P.ly - HIP + rise + 0.02, (P.lz + P.rz) / 2); posy.rotation.x = 0.35 * P.posy; posy.scale.setScalar(P.posy);
     }
-    // What trails behind the body: the hem, the strings, the curl, the tail.
+    // The tail: wags when it is glad, and trails behind.
     function trailing(dt) {
-      const { hem, lap, bow, curl, tail } = bone, spin = dt > 0 ? clamp(turnTo(root.rotation.y, yaw) / dt, -9, 9) : 0; yaw = root.rotation.y; wagT += dt * (4 + 14 * Math.min(1, P.wag));
-      const roll = spring(loose.roll, P.roll, 150, 9, dt) - P.roll, lean = spring(loose.lean, P.lean + motion.speed * 0.02, 120, 9, dt) - P.lean;
-      const y = spring(loose.y, P.y + P.hy, 260, 11, dt) - P.y - P.hy, turn = spring(loose.turn, spin * 0.035, 90, 8, dt);
-      hem.rotation.set(clamp(-lean * 1.4, -0.3, 0.3), clamp(-turn * 0.8, -0.3, 0.3), clamp(roll * 1.5, -0.3, 0.3)); hem.position.x = clamp(-roll * 0.12, -0.03, 0.03);
-      lap.position.set(0, BONES.lap[2] - BONES.trunk[2] + 0.075 * P.lap, BONES.lap[3] - 0.020 * P.lap); lap.rotation.x = 0.35 * P.lap;
-      bow.scale.setScalar(worn.neck ? 0 : 1); bow.rotation.set(clamp(-lean * 3.2 - y * 2, -0.25, 0.7), 0, clamp(roll * 4 - turn, -0.6, 0.6));
-      curl.scale.setScalar(worn.head ? 0 : 1); curl.rotation.set(clamp(-lean * 3 + y * 2, -0.7, 0.7), 0, clamp(roll * 5 - turn * 1.4, -0.7, 0.7));
+      const { tail } = bone, spin = dt > 0 ? clamp(turnTo(root.rotation.y, yaw) / dt, -9, 9) : 0; yaw = root.rotation.y; wagT += dt * (4 + 14 * Math.min(1, P.wag));
+      const roll = spring(loose.roll, P.roll, 150, 9, dt) - P.roll, y = spring(loose.y, P.y + P.hy, 260, 11, dt) - P.y - P.hy, turn = spring(loose.turn, spin * 0.035, 90, 8, dt);
       tail.position.x = Math.sin(wagT) * 0.020 * Math.min(1.4, P.wag) - clamp(turn * 0.05, -0.03, 0.03); tail.rotation.set(clamp(y * 4, -0.5, 0.5), 0, clamp(roll * 3, -0.5, 0.5));
     }
 
@@ -851,7 +781,7 @@
   }
 
   // ---------- the portrait ----------
-  // Behind the head: a pastel that goes with the cape. The head is cream, so
+  // Behind it: a pastel that goes with the wool. The head is cream, so
   // yellows and oranges, and no colour at all, are answered with a pale sky.
   function backdrop(THREE, colors) {
     const [, a, b] = colors.map(oklab).reduce((x, y) => (Math.hypot(y[1], y[2]) >= Math.hypot(x[1], x[2]) ? y : x), [0, 0, 0]);

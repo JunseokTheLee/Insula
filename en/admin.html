@@ -20,8 +20,8 @@
 <title>Admin | Weavo</title>
 <meta name="robots" content="noindex,nofollow">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/base.css?v=20261224-013116">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-013116">
+<link rel="stylesheet" href="/css/base.css?v=20261224-014355">
+<link rel="stylesheet" href="/css/admin.css?v=20261224-014355">
 </head>
 <body>
 
@@ -490,11 +490,15 @@
                 <div class="admin-range"><input id="adminHallFlowerHours" type="range" min="1" max="168" step="1" data-setting="hallFlowerHours" disabled><output for="adminHallFlowerHours" data-setting-output="hallFlowerHours">24</output></div>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallItemsEnabled" disabled> <strong>An item for every finished game</strong> &mdash; finishing Find the Piece or Color by Number gives one random thing to wear, or a snack. The same round never gives twice.</label>
+                <label><input type="checkbox" data-setting="hallItemsEnabled" disabled> <strong>An item for every finished game</strong> &mdash; finishing Find the Piece or Color by Number gives one random thing to wear, a snack, or a treat for the cat. The same round never gives twice.</label>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallSnackChance">Chance of a <strong>snack</strong> (%): otherwise it is a hat, glasses, a ribbon &hellip; the player does not have yet. Somebody who has them all always gets a snack. <em>(default: 35%)</em></label>
                 <div class="admin-range"><input id="adminHallSnackChance" type="range" min="0" max="100" step="5" data-setting="hallSnackChance" disabled><output for="adminHallSnackChance" data-setting-output="hallSnackChance">35</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallCatSnack">Chance of a <strong>cat treat</strong> (%): something only the hall's cat eats. None are given while &ldquo;The cat&rdquo; below is off. <em>(default: 15%)</em></label>
+                <div class="admin-range"><input id="adminHallCatSnack" type="range" min="0" max="100" step="5" data-setting="hallCatSnackChance" disabled><output for="adminHallCatSnack" data-setting-output="hallCatSnackChance">15</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallRoomMin">Artworks for a <strong>room of one's own</strong>: an artist with this many public artworks gets a room automatically; the others hang in the main room. <em>(default: 3)</em></label>
@@ -516,7 +520,7 @@
                 <div class="admin-range"><input id="adminHallSendMs" type="range" min="500" max="3000" step="100" data-setting="hallSendMs" disabled><output for="adminHallSendMs" data-setting-output="hallSendMs">1000</output></div>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallCatEnabled" disabled> <strong>The cat</strong> &mdash; asleep in a corner of each room, up for a stroll now and then.</label>
+                <label><input type="checkbox" data-setting="hallCatEnabled" disabled> <strong>The cat</strong> &mdash; resting in a corner of each room, up for a stroll now and then. Visitors next to it can give it the cat treats they got from games.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallSoundDefault" disabled> <strong>Music on by default</strong> &mdash; visitors can mute it in the hall at any time. Browsers only allow sound after the first tap or click.</label>
@@ -852,15 +856,15 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-013116"></script>
-<script src="/js/i18n/en.js?v=20261224-013116"></script>
-<script src="/js/common.js?v=20261224-013116"></script>
-<script src="/js/auth.js?v=20261224-013116"></script>
-<script src="/js/notifications.js?v=20261224-013116"></script>
-<script src="/js/push.js?v=20261224-013116"></script>
-<script src="/js/color-engine.js?v=20261224-013116"></script>
-<script src="/js/pixel-board.js?v=20261224-013116"></script>
-<script src="/js/matching.js?v=20261224-013116"></script>
-<script src="/js/admin.js?v=20261224-013116"></script>
+<script src="/js/supabase-client.js?v=20261224-014355"></script>
+<script src="/js/i18n/en.js?v=20261224-014355"></script>
+<script src="/js/common.js?v=20261224-014355"></script>
+<script src="/js/auth.js?v=20261224-014355"></script>
+<script src="/js/notifications.js?v=20261224-014355"></script>
+<script src="/js/push.js?v=20261224-014355"></script>
+<script src="/js/color-engine.js?v=20261224-014355"></script>
+<script src="/js/pixel-board.js?v=20261224-014355"></script>
+<script src="/js/matching.js?v=20261224-014355"></script>
+<script src="/js/admin.js?v=20261224-014355"></script>
 </body>
 </html>

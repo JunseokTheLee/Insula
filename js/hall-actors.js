@@ -1,6 +1,7 @@
 // Hall.actors — everybody in the room: where they stand, how they get from
 // place to place, and the little things they do by themselves (2026-12-24).
-// Needs hall-core.js; uses Hall.doll and Hall.items for the bodies.
+// Needs hall-core.js; uses Hall.doll and Hall.items for the bodies, and
+// Hall.sparks for the light between two who are close.
 //
 // What the others do is worked out HERE, on each screen, not sent: a message
 // says only "I set off this way" or "I sat down there" (js/hall-net.js). The
@@ -17,7 +18,7 @@
 //   actors.gesture(id | null, name)      null = me
 //   actors.nearest(range)          the visitor closest to me: { id, name, d, actor } or null
 //   actors.gift(fromId, toId, key)       the snack flies from hand to hand (null = me)
-//   actors.soak(art, colors)       colours fly out of an artwork into my cape
+//   actors.soak(art, colors)       colours fly out of an artwork into my body
 //   actors.peer(id, state, isNew) · actors.gone(id) · actors.clear()   from Hall.net
 //   actors.update(dt) · actors.lively    true while something moves quickly
 //   actors.clearView(camera)       leaves out whoever stands right before the lens
@@ -28,7 +29,8 @@
   const { clamp, turnTo, ease, smooth, forward, heading } = H.util;
   const SIT_RANGE = 0.95;       // stopping this close to a free seat is sitting down
   const SIT_REARM = 1.5;        // …but only after having been this far from every seat
-  const GREET_RANGE = 2.0, GREET_AGAIN = 40;     // metres; seconds before the same two greet again
+  const GREET_RANGE = 2.0, MEET_RANGE = 3.0;     // metres: two who stand; one or both of them walking up
+  const GREET_AGAIN = 40;       // seconds before the same two greet again
   const LOST_AFTER = 6;         // seconds a visitor is moved on without news before it stops
   const HEAR_RANGE = 6;         // metres from which somebody else's eating can still be heard
   const TOO_CLOSE = 0.5;        // two who stand still this near are standing inside one another
@@ -36,8 +38,9 @@
   H.actors = { create };
 
   function create({ THREE, world, sound }) {
-    const scene = world.scene, peers = new Map(), greeted = new Map(), flying = [];
+    const scene = world.scene, peers = new Map(), greeted = new Map(), flying = [], sparks = H.sparks.create({ THREE });
     let steps = 0;
+    scene.add(sparks.root);
 
     // ---------- one actor ----------
     function actor(id, name) {
@@ -61,7 +64,7 @@
     const me = actor(null, '');
     const actors = {
       me, peers, onSit: null, selfId: '',
-      get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || [...peers.values()].some(p => p.walking || p.hop); },
+      get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [...peers.values()].some(p => p.walking || p.hop); },
       dress(look) { me.doll.setLook(look); },
       place, walkTo, spotFor, sit, stand, freeSeat, eat, gesture, nearest, gift, soak, peer, gone, clear, update, clearView,
     };
@@ -148,7 +151,8 @@
       const model = H.items.build(THREE, key); if (!model) return;
       scene.add(model); flying.push({ model, a, b, t: -0.25 }); sound.play('gift');
     }
-    function turnToward(a, b) { if (!a.seat && !a.walking) a.face = heading(a.x, a.z, b.x, b.z); a.doll.lookAt(b.x, b.z); a.looking = 2.5; }
+    function watch(a, b, seconds) { a.watch = b; a.looking = seconds; a.doll.lookAt(b.x, b.z); }
+    function turnToward(a, b) { if (!a.seat && !a.walking) a.face = heading(a.x, a.z, b.x, b.z); watch(a, b, 2.5); }
 
     // ---------- colours soaking in ----------
     const soaking = [];
@@ -197,7 +201,7 @@
       pose(p);
     }
     function gone(id) { const p = peers.get(id); if (!p) return; peers.delete(id); remove(p); }
-    function clear() { for (const id of [...peers.keys()]) gone(id); for (const f of flying.splice(0)) H.dispose(f.model); soaking.length = 0; greeted.clear(); }
+    function clear() { for (const id of [...peers.keys()]) gone(id); for (const f of flying.splice(0)) H.dispose(f.model); soaking.length = 0; greeted.clear(); sparks.clear(); }
     // A small milk-white pill with the name, as plump as the buttons. Drawn
     // again once the round lettering for this name has arrived.
     function nameTag(name) {
@@ -219,6 +223,7 @@
       for (const p of peers.values()) movePeer(p, dt);
       for (const a of [me, ...peers.values()]) { settleActor(a, dt); }
       makeRoom(); greetings(dt); updateMotes(dt); updateFlying(dt);
+      sparks.update(dt, [me, ...peers.values()].map(a => ({ id: a === me ? actors.selfId : a.id, x: a.x, z: a.z, up: a.seat ? a.seat.y - H.RIG.body.bottom : 0 })), world.camera);
     }
     // The camera stands well behind my doll, so somebody may well stand between
     // the two, and a hat that near would cover the whole picture. They are left
@@ -278,7 +283,7 @@
         const to = a.face != null ? a.face : a.art && a.still > 0.35 ? heading(a.x, a.z, a.art.x, a.art.z) : null;
         if (to != null) a.yaw += turnTo(to, a.yaw) * Math.min(1, dt * 7);
       }
-      if (a.looking > 0 && (a.looking -= dt) <= 0) a.doll.lookAt(null);
+      if (a.looking > 0) { if ((a.looking -= dt) <= 0) { a.doll.lookAt(null); a.watch = null; } else if (a.watch) a.doll.lookAt(a.watch.x, a.watch.z); }
       if (a.walking && a === me) { steps += v * dt; if (steps > 0.62) { steps = 0; sound.play('step'); } }
       habits(a, dt);
       a.doll.setMotion({ speed: v, seat: a.seat ? a.seat.y : 0 }); a.doll.update(dt); pose(a);
@@ -297,19 +302,21 @@
       if (me.path || me.still < 0.3) return;
       const s = freeSeat(me.x, me.z); if (s) sit(s);
     }
-    // Two who stand close and face each other nod to one another, once.
+    // Two who come face to face nod to one another, once: standing together,
+    // or running into one another on the way, when it starts a little earlier
+    // and at once, or they would nod behind each other's back.
     function greetings(dt) {
       for (const [k, t] of greeted) { if (t - dt <= 0) greeted.delete(k); else greeted.set(k, t - dt); }
       const all = [me, ...peers.values()];
       for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-        const a = all[i], b = all[j]; if (a.still < 0.5 || b.still < 0.5 || a.busy || b.busy) continue;
-        const d = Math.hypot(a.x - b.x, a.z - b.z); if (d > GREET_RANGE || d < 0.05) continue;
+        const a = all[i], b = all[j], moving = a.walking || b.walking; if (a.busy || b.busy || a.hop || b.hop || (!moving && (a.still < 0.5 || b.still < 0.5))) continue;
+        const d = Math.hypot(a.x - b.x, a.z - b.z); if (d > (moving ? MEET_RANGE : GREET_RANGE) || d < 0.05) continue;
         const key = `${a.id}|${b.id}`; if (greeted.has(key)) continue;
         // Side by side on a bench counts too: there the heads do the turning.
-        const wide = a.seat || b.seat ? 1.75 : 1.05;
+        const wide = a.seat || b.seat ? 1.75 : moving ? 0.75 : 1.05;
         if (Math.abs(turnTo(heading(a.x, a.z, b.x, b.z), a.yaw)) > wide || Math.abs(turnTo(heading(b.x, b.z, a.x, a.z), b.yaw)) > wide) continue;
-        greeted.set(key, GREET_AGAIN); a.doll.lookAt(b.x, b.z); b.doll.lookAt(a.x, a.z); a.looking = b.looking = 2.6;
-        setTimeout(() => gesture(a.id, 'greet'), 260); setTimeout(() => gesture(b.id, 'greet'), 620);
+        greeted.set(key, GREET_AGAIN); watch(a, b, moving ? 1.6 : 2.6); watch(b, a, moving ? 1.6 : 2.6);
+        setTimeout(() => gesture(a.id, 'greet'), moving ? 0 : 260); setTimeout(() => gesture(b.id, 'greet'), moving ? 140 : 620);
         if (a === me) sound.play('greet');
       }
     }
