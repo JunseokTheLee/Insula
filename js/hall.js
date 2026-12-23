@@ -22,7 +22,7 @@
   const CAT_RANGE = 1.5, CAT_HEARD = 6;          // near enough to feed it; its miaow and purr carry this far
 
   let THREE, settings, world, actors, flowers, cats, sound, net, viewer, closet, panels;
-  let rooms = [], byId = new Map(), room = null;
+  let rooms = [], byId = new Map(), unseen = [], room = null;      // unseen: rooms of artists I have blocked
   let mine = { signedIn: false, ready: false, look: { colors: [], head: 'sprout', face: null, neck: null }, items: new Map(), flowers: 0 };
   let flowerInfo = new Map(), totals = null;
   let moving = true;                // between rooms: nothing may start
@@ -98,7 +98,7 @@
       if (H.mock) { await loadScript('/js/hall-mock.js'); await H.startMock(params); }
       const [plan, own] = await Promise.all([H.data.loadRooms(settings), H.data.loadMine()]);
       if (plan.failed) { fail('hallLoadFailed'); return; }
-      rooms = plan.rooms; byId = plan.byId; mine = own;
+      ({ rooms, byId, unseen } = plan); mine = own;
       if (!rooms.some(r => r.works.length)) { fail('hallEmpty'); return; }
       world = H.world.create({ THREE, canvas: $('hallCanvas'), stage: root, stick: { base: $('hallStick'), knob: $('hallKnob') }, settings, reduced });
     } catch (e) { console.error('hall boot error:', e); fail('hallLoadFailed'); return; }
@@ -132,7 +132,7 @@
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
     if (rooms.some(r => r.works.some(w => isUserBlocked(w.artistId)))) {        // works of somebody I have blocked: rooms without them
       const plan = await H.data.loadRooms(settings), stay = plan.byId.get(room.id) || plan.rooms[0];
-      if (stay && stay.works.length) { rooms = plan.rooms; byId = plan.byId; bringCats(); await enter(stay); return; }
+      if (stay && stay.works.length) { ({ rooms, byId, unseen } = plan); bringCats(); await enter(stay); return; }
     }
     if (mine.signedIn && settings.hallShareEnabled !== false && !moving) net.join(room, myState());
     showPeople();
@@ -142,7 +142,7 @@
   function bringCats() {
     if (cats) { world.scene.remove(cats.root); cats.dispose(); cats = null; }
     if (settings.hallCatEnabled === false || !H.cats) return;
-    cats = H.cats.create({ THREE, rooms, world }); world.scene.add(cats.root); actors.reserved = id => cats.sitsOn(id);
+    cats = H.cats.create({ THREE, rooms, world, unseen }); world.scene.add(cats.root); actors.reserved = id => cats.sitsOn(id);
     cats.onSound = (name, c) => sound.play(name, clamp(1.15 - Math.hypot(c.x - actors.me.x, c.z - actors.me.z) / CAT_HEARD, 0, 1));
   }
   function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = `${src}?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); }); }
@@ -346,7 +346,13 @@
   // then waits until there is a cat beside me again that is not eating (act).
   function offer() {
     const c = catNear(), m = actors.me, at = Date.now(), key = offered, spot = c && !c.eating ? cats.feed({ cat: c.id, key, x: m.x, z: m.z, at }) : null; if (!spot) return;
-    offered = null; actors.treat(null, key, spot); net.act({ type: 'cat', cat: c.id, key, x: m.x, z: m.z, at }); say(tr('hallCatFed', { item: window.hallItemName(key) }), 4);
+    offered = null; actors.treat(null, key, spot); net.act({ type: 'cat', cat: c.id, key, x: m.x, z: m.z, at }); say(tr('hallCatFed', { item: window.hallItemName(key) }), 4); seeCat(spot);
+  }
+  // What is right in front of me my own doll hides from the camera behind it:
+  // the camera goes round to where both are to be seen.
+  function seeCat(k) {
+    const m = actors.me, c = world.camera.position, look = Math.atan2(c.x - m.x, c.z - m.z), to = H.util.heading(m.x, m.z, k.x, k.z), off = H.util.turnTo(to, look);
+    if (Math.abs(off) < 0.8) world.turnTo(to - (off < 0 ? -1 : 1) * 0.95);
   }
   // Eating on the bench when somebody comes up: offer to share.
   function company() {
@@ -425,14 +431,19 @@
     if (eating) { eating.left -= dt; if (eating.left <= 0 || !m.seat) stopEating(); else company(); }
     if (!$('hallAsk').hidden) { const p = actors.peers.get($('hallAsk').dataset.peer); if (!p || Math.hypot(p.x - m.x, p.z - m.z) > COMPANY_RANGE + 1) hideAsk(); }
     // Standing behind somebody, as the camera sees it: it goes round a little,
-    // once, or I could not see my own doll.
+    // once, or I could not see my own doll. Nor the cat I have walked up to,
+    // unless it lies below a picture, which then comes first.
+    const c = catNear();
     if (m.walking || m.hop || m.seat) aside = false;
-    else if (!aside && m.still > 0.8 && actors.before && !open) { const c = world.camera.position; aside = true; world.turnTo(Math.atan2(c.x - m.x, c.z - m.z) - Math.sign(actors.before) * 0.7); }
+    else if (!aside && m.still > 0.8 && !open) {
+      if (actors.before) { const e = world.camera.position; aside = true; world.turnTo(Math.atan2(e.x - m.x, e.z - m.z) - Math.sign(actors.before) * 0.7); }
+      else if (c && !art && m.still < 2) { aside = true; seeCat(c); }
+    }
     // The controls.
     const beside = m.seat ? null : actors.nearest(SHARE_RANGE), sn = $('hallSnack');
     sn.hidden = !(m.seat && !eating && snackCount()) && !(beside && snackCount());
     if (!sn.hidden) { const t = tr(m.seat ? 'hallSnackEat' : 'hallSnackShare'); setText(sn.lastElementChild, t); }
-    const c = catNear(); $('hallFeed').hidden = !c || c.eating || !!offered || !countOf('cat');
+    $('hallFeed').hidden = !c || c.eating || !!offered || !countOf('cat');
     if (c && offered) offer();
     $('hallFlower').classList.toggle('dim', !art || !flowerState(art.work).can);
     setText($('hallTitleText'), art ? art.work.title : room.title); $('hallTitleBy').hidden = !art; if (art) setText($('hallTitleBy'), art.work.artistName);
