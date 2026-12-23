@@ -1780,7 +1780,9 @@ function setupPicker(containerId) {
     el._file = file;
     el._removed = false;
     const reader = new FileReader();
-    reader.onload = ev => show(ev.target.result);
+    // Only while it is still the chosen one: a file that takes a moment to read
+    // must not come up over a newer choice, or in a dialog opened anew.
+    reader.onload = ev => { if (el._file === file) show(ev.target.result); };
     reader.readAsDataURL(file);
   }
   function reset(removed) {
@@ -1804,6 +1806,10 @@ function setupPicker(containerId) {
     getFile: () => el._file,
     wasRemoved: () => !!el._removed,
     getPreviewEl: () => preview,
+    // Puts in a picture the page made itself (js/profile-photo.js), as if it
+    // had been picked from the device. The input forgets its own file, or
+    // picking that same one again afterwards would not count as a change.
+    setFile: file => { input.value = ''; loadFile(file); },
     // Shows a pre-existing (already-uploaded) image without marking it as a pending file to upload.
     setExisting: url => { el._file = null; el._removed = false; url ? show(url) : reset(false); },
     reset: () => reset(false)

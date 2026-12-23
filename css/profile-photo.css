@@ -1,0 +1,34 @@
+/* What opens under "My character" and "My artworks" in the profile dialog
+   (js/profile-photo.js; fetched with it, when one of them is first pressed).
+   The two buttons themselves are in base.css. Colours only through the shared
+   variables: the portfolio pages turn them dark. */
+.ep-photo-line{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 8px;}
+.ep-photo-say{font-family:'Pretendard',sans-serif;font-size:13px;line-height:1.5;color:var(--text);word-break:keep-all;}
+.ep-photo-say:not(:empty){margin-top:10px;}
+.ep-photo-undo{
+  padding:6px 4px;border:none;background:none;color:var(--text);cursor:pointer;
+  font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;line-height:1.5;
+  text-decoration:underline;text-underline-offset:3px;
+}
+.ep-photo-note{margin:2px 0 0;font-family:'Pretendard',sans-serif;font-size:12.5px;line-height:1.6;color:var(--muted);word-break:keep-all;}
+.ep-photo-note a{display:inline-block;padding:2px 0;color:var(--text);font-weight:600;text-decoration:underline;text-underline-offset:3px;}
+
+/* Three and a half rows: the half one says that there is more. */
+.ep-arts-box{max-height:min(292px,48vh);margin-top:8px;overflow-x:hidden;overflow-y:auto;scroll-padding:12px;scrollbar-width:thin;}
+.ep-arts{display:grid;grid-template-columns:repeat(auto-fit,72px);justify-content:center;gap:10px;padding:6px;}
+.ep-art{position:relative;display:block;width:72px;height:72px;}
+.ep-art img{display:block;width:100%;height:100%;object-fit:cover;border-radius:var(--r-xs);background:var(--gray-100);}
+.ep-art input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
+.ep-art input:hover + img{opacity:.86;}
+.ep-art input:checked + img{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--text);opacity:1;}
+.ep-art input:focus-visible + img{outline:2px solid var(--text);outline-offset:4px;}
+.ep-art-tick{
+  position:absolute;right:4px;bottom:4px;display:none;align-items:center;justify-content:center;width:20px;height:20px;
+  border-radius:50%;background:var(--text);color:var(--bg);font-size:12px;font-weight:700;line-height:1;
+}
+.ep-art input:checked ~ .ep-art-tick{display:flex;}
+.ep-art-private{
+  position:absolute;left:4px;top:4px;max-width:calc(100% - 8px);padding:2px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  border-radius:var(--r-full);background:rgba(15,20,17,.76);color:#fff;
+  font-family:'Pretendard',sans-serif;font-size:10px;font-weight:700;line-height:1.3;
+}
