@@ -775,12 +775,12 @@
       let left = all.length, done; const known = new Promise(r => { done = r; }); if (!left) done();
       const next = async () => {
         const it = queue.shift(); if (!it || turn !== opening) return;
-        const work = it.work || it.room.works[0];
-        for (let tries = 0; tries < 2 && turn === opening; tries++) {
+        const work = it.work || it.room.works[0], urls = [work.thumb, work.thumb, work.image].filter(Boolean);     // an older work may have no thumbnail
+        for (let tries = 0; tries < urls.length && turn === opening; tries++) {
           try {
-            const full = await loadImage(tries && work.image || work.thumb); if (turn !== opening) return;
+            const full = await loadImage(urls[tries]); if (turn !== opening) return;
             const ratio = clamp(full.naturalWidth / Math.max(1, full.naturalHeight), 0.2, 5), img = shrink(full, 1024); ratios.set(work.id, ratio); it.ratio = ratio; it.img = img; uploads.push({ it, img, key: 'a' }); break;
-          } catch (e) { if (!tries) await wait(700); }        // then the original: an older work may have no thumbnail
+          } catch (e) { if (!tries) await wait(900); }
         }
         if (!--left) done(); next();
       };
@@ -793,7 +793,7 @@
     }
     function show(it, img, key) {
       const t = new THREE.Texture(img); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; t.needsUpdate = true; renderer.initTexture(t);
-      it.pic.material.uniforms[key].value = t;
+      const u = it.pic.material.uniforms[key]; if (u.value) u.value.dispose(); u.value = t;
     }
     const FADE = 0.45;
     // One picture a frame goes to the graphics card, so that none of them makes the walk stutter.
@@ -857,17 +857,19 @@
       g.fillText(text, x, y);
     }
     const SANS = "'Pretendard','Noto Sans KR',sans-serif";
+    // ctx.roundRect is missing in browsers that can show the hall otherwise (Safari 15).
+    function card(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); for (const [a, b, c, d] of [[x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y], [x, y, x + w, y]]) g.arcTo(a, b, c, d, r); g.closePath(); }
     function drawPlate(g, k) {
       const s = k.w / 256, w = 256, h = k.h / s, work = k.it.work; g.save(); g.translate(k.x, k.y); g.scale(s, s);
-      g.shadowColor = 'rgba(96,48,12,.35)'; g.shadowBlur = 7 * s; g.shadowOffsetY = 3 * s; g.fillStyle = '#fffcef'; g.beginPath(); g.roundRect(8, 6, w - 16, h - 18, 13); g.fill(); g.shadowColor = 'transparent';
+      g.shadowColor = 'rgba(96,48,12,.35)'; g.shadowBlur = 7 * s; g.shadowOffsetY = 3 * s; g.fillStyle = '#fffcef'; card(g, 8, 6, w - 16, h - 18, 13); g.fill(); g.shadowColor = 'transparent';
       g.textBaseline = 'middle'; g.fillStyle = '#5a3f30'; write(g, String(work.title || ''), 24, h * 0.37, w - 48, 31, 20, H.FONT || SANS);
       g.fillStyle = '#86664f'; write(g, [work.artistName, work.year].filter(Boolean).join(' · '), 24, h * 0.66, w - 48, 19, 14, SANS, 500); g.restore();
     }
     function drawSign(g, k) {
       const { w, h } = k, t = tintOf(k.it.tint); g.save(); g.translate(k.x, k.y);
-      g.shadowColor = 'rgba(96,48,12,.32)'; g.shadowBlur = 10; g.shadowOffsetY = 5; g.fillStyle = t[2]; g.beginPath(); g.roundRect(18, 20, w - 36, h - 38, 44); g.fill(); g.shadowColor = 'transparent';
-      g.fillStyle = '#fffdf7'; g.beginPath(); g.roundRect(18, 12, w - 36, h - 38, 44); g.fill();
-      g.strokeStyle = t[1]; g.lineWidth = 4; g.setLineDash([11, 9]); g.beginPath(); g.roundRect(28, 22, w - 56, h - 58, 34); g.stroke(); g.setLineDash([]);
+      g.shadowColor = 'rgba(96,48,12,.32)'; g.shadowBlur = 10; g.shadowOffsetY = 5; g.fillStyle = t[2]; card(g, 18, 20, w - 36, h - 38, 44); g.fill(); g.shadowColor = 'transparent';
+      g.fillStyle = '#fffdf7'; card(g, 18, 12, w - 36, h - 38, 44); g.fill();
+      g.strokeStyle = t[1]; g.lineWidth = 4; g.setLineDash([11, 9]); card(g, 28, 22, w - 56, h - 58, 34); g.stroke(); g.setLineDash([]);
       g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#5a3f30'; write(g, nameOf(k.it.room), w / 2, h * 0.455, w - 110, 58, 30, H.FONT || SANS); g.restore();
     }
 
