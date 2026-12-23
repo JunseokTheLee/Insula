@@ -198,7 +198,7 @@
     root.addEventListener('keydown', e => { if (e.key === 'Escape' && !anyOpen() && !$('hallAsk').hidden) hideAsk(); });
   }
   let bound = null;                 // the artwork I am on my way to
-  function walkToArt(art) { bound = art; world.turnTo(art.stand.yaw); actors.walkTo(actors.spotFor(art), () => { bound = null; }); }
+  function walkToArt(art) { bound = art; world.turnTo(art.stand.yaw); actors.walkTo(actors.spotFor(art) || art.stand, () => { bound = null; }); }
   // The next artwork along the walls, counted from `from`: the one shown
   // large, the one I am walking to, the one before me, or the nearest.
   function step(d, from) {

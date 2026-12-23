@@ -10,7 +10,8 @@
 //   actors.peers                   Map<id, actor>
 //   actors.dress(look)             my look · actors.place(x, z, yaw)  puts me there at once
 //   actors.walkTo({ x, z, yaw }, then)   along world.route, then turns to yaw and calls then()
-//   actors.spotFor(art)            where to stand before an artwork: its middle, or beside whoever is there
+//   actors.spotFor(art)            where to stand before an artwork: its middle, or beside whoever is
+//                                  there; null when there is no room left
 //   actors.sit(seat) · actors.stand()    · actors.freeSeat(x, z, range)
 //   actors.eat(key | null)         a snack in my hand, eaten while seated
 //   actors.gesture(id | null, name)      null = me
@@ -29,6 +30,7 @@
   const GREET_RANGE = 2.0, GREET_AGAIN = 40;     // metres; seconds before the same two greet again
   const LOST_AFTER = 6;         // seconds a visitor is moved on without news before it stops
   const HEAR_RANGE = 6;         // metres from which somebody else's eating can still be heard
+  const TOO_CLOSE = 0.5;        // two who stand still this near are standing inside one another
 
   H.actors = { create };
 
@@ -82,7 +84,23 @@
         if (Math.hypot(p.x - x, p.z - z) > 0.1 || (side && world.artAt(x, z) !== art)) continue;
         if (![...peers.values()].some(o => !o.walking && Math.hypot(o.x - x, o.z - z) < 0.6)) return { x, z, yaw: side ? heading(x, z, art.x, art.z) : s.yaw };
       }
-      return s;
+      return null;
+    }
+    // Two who set off for the same spot at the same moment both get there. The
+    // one whose id sorts later then steps aside — only one, or both would.
+    function makeRoom() {
+      if (me.seat || me.hop || me.path || me.walking || me.busy || me.still < 0.7) return;
+      for (const p of peers.values()) {
+        if (p.seat || p.hop || p.walking || p.still < 0.7 || String(p.id) > String(actors.selfId)) continue;
+        const d = Math.hypot(me.x - p.x, me.z - p.z); if (d >= TOO_CLOSE) continue;
+        let to = me.art ? spotFor(me.art) : null;
+        if (!to) {
+          const a = d > 0.05 ? Math.atan2(me.z - p.z, me.x - p.x) : H.util.hash(actors.selfId) % 7;
+          to = world.settle(p.x + Math.cos(a) * 0.75, p.z + Math.sin(a) * 0.75, H.BODY_R); to.yaw = me.yaw;
+        }
+        if (Math.hypot(to.x - me.x, to.z - me.z) > 0.25) walkTo(to); else me.still = 0;     // no room at all: try again shortly
+        return;
+      }
     }
     function arrive() { const f = me.then; me.path = null; me.then = null; me.vx = me.vz = 0; if (f) f(); }
 
@@ -198,7 +216,7 @@
       steer(dt); moveMe(dt);
       for (const p of peers.values()) movePeer(p, dt);
       for (const a of [me, ...peers.values()]) { settleActor(a, dt); }
-      greetings(dt); updateMotes(dt); updateFlying(dt);
+      makeRoom(); greetings(dt); updateMotes(dt); updateFlying(dt);
     }
     // Keys and joystick beat a walk that is under way.
     function steer(dt) {
