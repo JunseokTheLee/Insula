@@ -28,7 +28,7 @@
     // ---- company ----
     H.net.create = ({ on }) => {
       const channel = window.BroadcastChannel ? new BroadcastChannel('weavo-hall-mock') : null, seen = new Map();
-      let room = null, sent = '', state = null, walkers = [], timer = 0;
+      let room = null, sent = '', sentAt = 0, state = null, walkers = [], timer = 0;
       const net = {
         online: true, get count() { return 1 + seen.size + walkers.length; },
         join(r, s) {
@@ -37,7 +37,7 @@
           timer = setInterval(() => walkers.forEach(w => w.think()), 400); post({ hello: true, ...s });
         },
         leave() { if (room) post({ bye: true }); room = null; clearInterval(timer); walkers = []; seen.clear(); },
-        update(s) { state = s; const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2)]); if (k !== sent) { sent = k; post(s); } },
+        update(s) { state = s; const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2)]); const now = Date.now(); if (k !== sent || ((s.vx || s.vz) && now - sentAt > 2500)) { sent = k; sentAt = now; post(s); } },
         act(a) { post({ act: a }); if (a.type === 'gift') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
         dispose() { net.leave(); if (channel) channel.close(); },
       };

@@ -198,7 +198,7 @@
     root.addEventListener('keydown', e => { if (e.key === 'Escape' && !anyOpen() && !$('hallAsk').hidden) hideAsk(); });
   }
   let bound = null;                 // the artwork I am on my way to
-  function walkToArt(art) { bound = art; world.turnTo(art.stand.yaw); actors.walkTo(actors.spotFor(art), () => { bound = null; }); }
+  function walkToArt(art) { bound = art; world.turnTo(art.stand.yaw); actors.walkTo(actors.spotFor(art) || art.stand, () => { bound = null; }); }
   // The next artwork along the walls, counted from `from`: the one shown
   // large, the one I am walking to, the one before me, or the nearest.
   function step(d, from) {
@@ -331,7 +331,7 @@
     const dt = Math.min(hidden ? 0.12 : 0.05, (now - last) / 1000 || 0.016); last = now;
     if (!moving) { actors.update(dt); if (cat) cat.update(dt, Date.now()); flowers.update(dt, Date.now()); act(dt); if (mine.signedIn) net.update(myState()); }
     if (hidden) return;
-    const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat }, dt); world.update(dt); world.render();
+    const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat }, dt); world.update(dt); actors.clearView(world.camera); world.render();
   }
   function act(dt) {
     const m = actors.me, art = m.art, busy = anyOpen();
