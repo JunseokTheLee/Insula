@@ -77,7 +77,7 @@
   // Things to wear or eat are the cells of one picture sheet. Should that not
   // load, the icon of their kind stands in: ui.sheet marks the panel, the
   // style sheet swaps them. The outline is the same cell used as a mask.
-  const KIND = { head: 'hat', face: 'glasses', neck: 'bow', drink: 'drink', bite: 'cookie', sweet: 'candy' };
+  const KIND = { head: 'hat', face: 'glasses', neck: 'bow', drink: 'drink', bite: 'cookie', sweet: 'candy', cat: 'cat' };
   function item(key, size, pale) {
     const i = window.hallItem(key), box = make('span', `hallu-item${pale ? ' pale' : ''}`), cell = window.hallItemPic(key, size);
     box.setAttribute('aria-hidden', 'true'); box.style.setProperty('--size', `${size}px`);
@@ -127,12 +127,12 @@
     cameFrom = null;
   }
   addEventListener('keydown', e => {
-    const top = stack[stack.length - 1];
+    const top = stack[stack.length - 1], held = e.repeat && (e.key === 'Enter' || e.key === ' ') && (top || performance.now() < calmUntil);
+    // The sign-in window can open over a dialog: the keys are its own then.
+    if (!(top || held) || document.querySelector('.modal-overlay.open')) return;
     // The key that opened or closed something is often still down: its repeats
     // must not press whatever has the focus now.
-    if (e.repeat && (e.key === 'Enter' || e.key === ' ') && (top || performance.now() < calmUntil)) { e.preventDefault(); e.stopPropagation(); return; }
-    // The sign-in window can open over a dialog: the keys are its own then.
-    if (!top || document.querySelector('.modal-overlay.open')) return;
+    if (held) { e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!e.repeat && top.onEscape) top.onEscape(); return; }
     if (e.key === 'Tab') {
       const stops = [...top.el.querySelectorAll(STOPS)].filter(usable), i = stops.indexOf(document.activeElement);
@@ -420,8 +420,12 @@
     }
 
     // ---------- the sheet of words ----------
+    // While it lies over the picture, the picture's own buttons step aside.
+    const aside = [zoomBtn, $('.hallv-prev'), $('.hallv-next')];
     function onScroll() {
       const now = scroller.scrollTop > 40; if (reading === now) return; reading = now;
+      if (now && aside.includes(document.activeElement)) el.focus({ preventScroll: true });
+      for (const b of aside) b.inert = now;
       el.classList.toggle('reading', now); more.firstElementChild.textContent = tr(now ? 'hallViewBack' : 'hallViewRead');
       more.lastElementChild.className = `hi hi-${now ? 'up' : 'down'}`;
     }
@@ -501,11 +505,11 @@
     // or it is zoomed, the paper only brings it back whole.
     function tapped(p, mouse) {
       const mine = v, on = onPicture(p), now = performance.now(), prev = lastTap;
-      const aside = () => { if (v !== mine) return; if (reading) scrollWords(0); else if (zoomed()) zoomAt(p.x, p.y, 1, 'snap'); else close(); };
+      const beside = () => { if (v !== mine) return; if (reading) scrollWords(0); else if (zoomed()) zoomAt(p.x, p.y, 1, 'snap'); else close(); };
       clearTimeout(tapTimer); lastTap = null;
-      if (mouse) { if (on && !reading) toggleZoom(p.x, p.y); else aside(); return; }
+      if (mouse) { if (on && !reading) toggleZoom(p.x, p.y); else beside(); return; }
       if (prev && now - prev.t < 320 && Math.hypot(p.x - prev.x, p.y - prev.y) < 40 && !reading) { if (prev.on || on || zoomed()) toggleZoom(p.x, p.y); return; }
-      lastTap = { t: now, x: p.x, y: p.y, on }; if (!on || reading) tapTimer = setTimeout(() => { lastTap = null; aside(); }, 300);
+      lastTap = { t: now, x: p.x, y: p.y, on }; if (!on || reading) tapTimer = setTimeout(() => { lastTap = null; beside(); }, 300);
     }
     // One finger scrolls to the words (touch-action: pan-y); two never do, nor
     // the one that stays down after a pinch.
@@ -529,7 +533,7 @@
     function onKey(e) {
       const k = e.key, pressing = document.activeElement && document.activeElement.closest && document.activeElement.closest('button,a');
       if (!v) return false;
-      if (/^[-+=_0]$/.test(k)) { if (v.fw) { if (!zoomed()) scroller.scrollTop = 0; zoomAt(...middle(), k === '0' ? 1 : /[+=]/.test(k) ? v.s * 1.5 : v.s / 1.5, 'snap'); } return true; }
+      if (/^[-+=_0]$/.test(k)) { if (v.fw) { if (!zoomed()) { scroller.scrollTop = 0; onScroll(); } zoomAt(...middle(), k === '0' ? 1 : /[+=]/.test(k) ? v.s * 1.5 : v.s / 1.5, 'snap'); } return true; }
       if (zoomed() && /^Arrow/.test(k)) {
         v.x += { ArrowLeft: 1, ArrowRight: -1 }[k] * v.box.W * 0.18 || 0; v.y += { ArrowUp: 1, ArrowDown: -1 }[k] * v.box.H * 0.18 || 0;
         place('snap'); return true;

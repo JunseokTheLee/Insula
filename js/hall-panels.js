@@ -9,12 +9,14 @@
 //        flowers: how many my artworks have been given in all (null: not an artist, or signed out)
 //   panels.help()                       how to walk, look, sit, share, take on colours: for fingers
 //                                       on a touch screen, for the keyboard and mouse elsewhere
-//   panels.pickSnack({ items, title }) => Promise<key | null>    items: Map<key, qty>; the snacks I
-//                                       have, with their numbers; null when dismissed. Answers at once
-//                                       when there is only one kind.
+//   panels.pickSnack({ items, title, slot }) => Promise<key | null>    items: Map<key, qty>; the
+//                                       snacks I have, with their numbers (slot 'cat': the treats for
+//                                       the cat instead); null when dismissed. Answers at once when
+//                                       there is only one kind.
 //   panels.close() · panels.isOpen
-//   panels.onClose = () => {}   whenever a panel goes away; when it goes because something was
-//                               chosen, before that choice's own callback runs
+//   panels.onClose = () => {}   whenever a panel goes away (not when another one takes its place);
+//                               when it goes because something was chosen, before that choice's own
+//                               callback runs
 //
 // All three are the same cloud-edged sheet: at the bottom of an upright
 // screen, in the middle of a wide one. The rooms hang in it as door plates,
@@ -128,18 +130,19 @@
       say('sit', 'mint', 'hallHelpSit', tr('hallHelpSitText'));
       if (settings.hallShareEnabled !== false) say('gift', 'butter', 'hallHelpShare', tr('hallHelpShareText'));
       say('flower', 'pink', 'hallHelpFlower', tr('hallHelpFlowerText'));
+      if (settings.hallCatEnabled !== false) say('cat', 'lilac', 'hallHelpCat', tr('hallHelpCatText'));
       say('door', 'blue', 'hallHelpDoor', tr('hallHelpDoorText'));
       show('help', tr('hallHelp'), list, button({ cls: 'h-btn main hallp-done', icon: 'check', text: tr('hallHelpDone') }, () => close()));
     }
 
     // ---------- a snack ----------
-    function pickSnack({ items, title: question }) {
-      const mine = window.HALL_ITEMS.filter(i => i.slot === 'snack' && items.get(i.key) > 0);
+    function pickSnack({ items, title: question, slot = 'snack' }) {
+      const mine = window.HALL_ITEMS.filter(i => i.slot === slot && items.get(i.key) > 0);
       if (mine.length < 2) return Promise.resolve(mine.length ? mine[0].key : null);
       const grid = make('div', 'hallc-grid');
       for (const i of mine) {
         const n = items.get(i.key), name = window.hallItemName(i.key), b = button({ cls: 'h-tile', text: name, label: tr('hallPanelSnack', { name, n }) }, () => { sound.play('pop'); close(i.key); });
-        b.dataset.slot = 'snack'; b.prepend(item(i.key, 66)); b.append(make('span', 'h-badge', `×${n}`)); grid.append(b);
+        b.dataset.slot = slot; b.prepend(item(i.key, 66)); b.append(make('span', 'h-badge', `×${n}`)); grid.append(b);
       }
       show('snack', question, grid); H.ui.sheet(el);
       return new Promise(r => { answer = r; });

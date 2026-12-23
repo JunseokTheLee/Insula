@@ -12,20 +12,21 @@
 //                                saves it and tells the others. The hall's camera stands in front of
 //                                the doll while the closet is open (world.closeUp), so the closet
 //                                itself draws no doll: it is a sheet over the lower 52 % of an upright
-//                                screen, or the right 400 px of a wide one (width > height). The world
-//                                puts the doll in the middle of what is left.
+//                                screen, or the right 400 px of a wide one (width > height; more by the
+//                                strip beside a notch). The world puts the doll in the middle of what
+//                                is left.
 //   closet.onClose = () => {}
 //
 // A page of a sticker book: on top the three things worn now, under them one
-// coloured tab per place on the body and one for the paint in its clothes,
+// coloured tab per place to dress and one for the colours it has soaked up,
 // then big pictures to choose from. A tap puts something on, another takes it
 // off. What is not mine yet follows as pale outlines, after a word on how to
 // get it: play one of the two games.
-// The portrait is shown first, as a snapshot, and becomes the profile picture
-// only when that is confirmed.
+// The portrait is shown first — the whole of it as a snapshot, and round as a
+// profile shows it — and becomes the profile picture only when confirmed.
 "use strict";
 (function (H) {
-  const { make, icon, button, item, still } = H.ui;
+  const { make, icon, button, item, still } = H.ui, { lerp } = H.util;
   H.closet = { create };
 
   // slot, its icon, its name
@@ -61,13 +62,20 @@
     let snap = null;                // the portrait being looked at: { blob, url, saving }
     getSiteSettings().then(s => { settings = s; });
 
-    const closet = { onLook: null, onClose: null, get isOpen() { return !!my; }, open, close, setLook(look) { if (my) { my.look = { ...look }; if (!snap) draw(); } } };
+    const closet = {
+      onLook: null, onClose: null, get isOpen() { return !!my; }, open, close,
+      setLook(look) {
+        if (!my) return; my.look = { ...look }; for (const [slot] of WEAR) drawPocket(slot);
+        if (tab !== 'color') { press(); return; }
+        const held = body.contains(document.activeElement); drawBody(); if (held) tabs.color.focus({ preventScroll: true });
+      },
+    };
 
     // ---------- opening and closing ----------
     function open({ look, items, signedIn, ready }) {
       const fresh = !my; my = { look: { ...look }, items, signedIn, ready }; H.ui.sheet(el);
       clearTimeout(hideTimer); dropPhoto(); showPhoto(false); draw(); el.hidden = false; scroller.scrollTop = 0;       // a hidden box keeps its old scroll position
-      if (!fresh) return;
+      if (!fresh) { if (document.activeElement === document.body) el.focus({ preventScroll: true }); return; }       // told late who I am: the tile that had the focus is gone
       live.textContent = ''; void el.offsetWidth; el.classList.add('on');
       H.ui.dialog(el, { onEscape: () => (snap ? leavePhoto() : close()) });
     }
@@ -96,7 +104,7 @@
       b.setAttribute('aria-label', key ? tr('hallClosetTakeOff', { item: window.hallItemName(key) }) : tr('hallClosetPick', { kind: tr(b.dataset.name) }));
     }
     function draw() {
-      const all = window.HALL_ITEMS.filter(i => i.slot !== 'snack'), have = all.filter(i => my.items.get(i.key) > 0).length;
+      const all = window.HALL_ITEMS.filter(i => pockets[i.slot]), have = all.filter(i => my.items.get(i.key) > 0).length;
       count.hidden = my.signedIn && !my.ready;
       count.children[1].textContent = have; count.children[2].textContent = `/${all.length}`; count.setAttribute('aria-label', tr('hallClosetCount', { n: have, total: all.length }));
       for (const [slot] of WEAR) drawPocket(slot);
@@ -134,9 +142,9 @@
       return d;
     }
     function hop(n) { n.classList.remove('hop'); void n.offsetWidth; n.classList.add('hop'); }
+    function press() { for (const b of body.querySelectorAll('button.h-tile')) b.setAttribute('aria-pressed', String(b.dataset.key === my.look[b.dataset.slot])); }
     function wear(slot, key) {
-      const on = my.look[slot] === key ? null : key; my.look = { ...my.look, [slot]: on };
-      for (const b of body.querySelectorAll('button.h-tile')) if (b.dataset.slot === slot) b.setAttribute('aria-pressed', String(b.dataset.key === on));
+      const on = my.look[slot] === key ? null : key; my.look = { ...my.look, [slot]: on }; press();
       const chosen = on && body.querySelector(`button.h-tile[data-key="${key}"]`); if (chosen) hop(chosen);
       drawPocket(slot); hop(pockets[slot]);
       live.textContent = on ? tr('hallClosetPutOn', { item: window.hallItemName(key) }) : tr('hallClosetTookOff', { item: window.hallItemName(key) });
@@ -159,29 +167,39 @@
     function row(...inside) { const r = make('div', 'hallc-row'); r.append(...inside); return r; }
     function link(href, picture, name) { const a = make('a', 'h-btn small'); a.href = href; a.append(icon(picture), make('span', '', tr(name))); return a; }
 
-    // ---------- the paint in its clothes ----------
-    function drop(color, i) {
-      const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 48 56'); svg.style.setProperty('--i', i);
-      for (const [d, set] of [['M24 5C24 5 7 23 7 35a17 17 0 0 0 34 0C41 23 24 5 24 5Z', { fill: color, stroke: '#5a3f30', 'stroke-width': 3.2, 'stroke-linejoin': 'round' }], ['M15 35a9.5 9.5 0 0 0 6 8.5', { fill: 'none', stroke: '#fffdf7', 'stroke-width': 3.6, 'stroke-linecap': 'round' }]]) {
-        const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); for (const k in set) p.setAttribute(k, set[k]); svg.append(p);
-      }
+    // ---------- the colours it has soaked up ----------
+    // All of them in one drop, in layers as on its body: what it saw first on
+    // top, the newest at the bottom. The tip is narrow, so a layer gets its
+    // share of the drop, not of its height: TENTHS are the heights that cut
+    // the drop into ten equal parts.
+    const DROP = 'M24 5C24 5 7 23 7 35a17 17 0 0 0 34 0C41 23 24 5 24 5Z', TENTHS = [5, 16.4, 21.5, 25.6, 29.1, 32.4, 35.6, 38.8, 42.2, 46, 52];
+    function layered(colors) {
+      const draw = (tag, set, into) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in set) n.setAttribute(k, set[k]); if (into) into.append(n); return n; };
+      const svg = draw('svg', { class: 'hallc-drop', viewBox: '4 2 40 53', 'aria-hidden': 'true' }), line = { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
+      draw('path', { d: DROP }, draw('clipPath', { id: 'hallcDrop' }, svg));
+      const paint = draw('g', { 'clip-path': 'url(#hallcDrop)' }, svg); draw('path', { d: 'M0 0H48V56H0Z', fill: colors[0] || '#fffdf7' }, paint);
+      colors.forEach((fill, i) => {
+        const q = i / colors.length * 10, k = Math.floor(q); if (i) draw('path', { d: `M0 ${lerp(TENTHS[k], TENTHS[k + 1], q - k).toFixed(2)}q4-1.7 8 0t8 0 8 0 8 0 8 0 8 0V56H0Z`, fill }, paint);
+      });
+      draw('path', { ...line, d: DROP, stroke: '#5a3f30', 'stroke-width': 2.2, ...(colors.length ? {} : { 'stroke-dasharray': '3.4 3.6' }) }, svg);
+      draw('path', { ...line, d: 'M13.5 36a10.5 10.5 0 0 0 5.5 8.5', stroke: '#fffdf7', 'stroke-width': 2.4 }, svg);
       return svg;
     }
     function drawColors() {
-      const colors = (my.look.colors || []).filter(c => HEX.test(c)), box = make('div', 'hallc-paint'); body.append(box);
-      if (colors.length) { const d = make('div', 'hallc-drops'); d.setAttribute('role', 'img'); d.setAttribute('aria-label', tr('hallClosetColorsCount', { n: colors.length })); d.append(...colors.map(drop)); box.append(d); }
-      else box.append(make('p', 'hallc-none', tr('hallClosetColorsNone')));
-      box.append(make('p', 'h-text', tr('hallClosetColorsHelp')));
-      if (!colors.length) return;
-      const foot = row(button({ cls: 'h-btn small', icon: 'drop', text: tr('hallClosetClear') }, ask)); box.append(foot);
-      // Asked again on the spot. "Keep them" comes to lie under the finger, so
-      // a double tap clears nothing.
+      const colors = (my.look.colors || []).filter(c => HEX.test(c)), n = colors.length, box = make('div', 'hallc-paint'), words = make('div'); body.append(box); box.append(layered(colors), words);
+      const say = () => {
+        words.textContent = ''; words.append(make('strong', '', n ? tr('hallClosetColorsCount', { n }) : tr('hallClosetColorsNone')), make('p', 'h-text', tr('hallClosetColorsHelp')));
+        if (n) words.append(button({ cls: 'h-btn small', icon: 'drop', text: tr('hallClosetClear') }, ask));
+      };
+      // Asked again on the spot; the second tap of a double tap is no answer.
       function ask() {
-        foot.textContent = ''; foot.classList.add('asking');
-        const keep = button({ cls: 'h-btn small', text: tr('hallClosetClearNo') }, () => { drawBody(); body.querySelector('.hallc-row button').focus({ preventScroll: true }); });
-        foot.append(make('p', '', tr('hallClosetClearAsk')), keep, button({ cls: 'h-btn small hallc-coral', text: tr('hallClosetClearYes') }, clear)); keep.focus({ preventScroll: true });
+        const since = performance.now(), keep = button({ cls: 'h-btn small', text: tr('hallClosetClearNo') }, () => { say(); words.lastElementChild.focus({ preventScroll: true }); });
+        words.textContent = '';
+        words.append(make('strong', '', tr('hallClosetClearAsk')), row(keep, button({ cls: 'h-btn small hallc-coral', text: tr('hallClosetClearYes') }, () => { if (performance.now() - since > 400) clear(); })));
+        keep.focus({ preventScroll: true });
       }
       function clear() { my.look = { ...my.look, colors: [] }; drawBody(); tabs.color.focus({ preventScroll: true }); live.textContent = tr('hallClosetCleared'); sound.play('pop'); changed(); }
+      say();
     }
 
     // ---------- the portrait ----------
@@ -193,20 +211,24 @@
     function leavePhoto() { if (snap && snap.saving) return; dropPhoto(); showPhoto(false); nowRow.querySelector('.hallc-shoot').focus({ preventScroll: true }); }
     async function shoot() {
       if (!my.signedIn) { toast(tr('hallClosetPhotoSignIn')); openAuthModal(); return; }
-      const mine = snap = { blob: null, url: '', saving: false };
+      const mine = snap = { blob: null, url: '', saving: false }, gone = () => snap !== mine || !my;
       showPhoto(true);
-      const card = make('div', 'hallc-polaroid'), pane = make('div', 'hallc-pane'); pane.append(icon('camera')); card.append(pane, make('span', 'hallc-caption', me.username || me.name || tr('anonymous')));
+      const card = make('div', 'hallc-polaroid'), pane = make('div', 'hallc-pane'); pane.append(icon('camera')); card.append(pane, make('span', 'hallc-caption', new Date().toLocaleDateString(CURRENT_LANG)));
+      const asMe = make('div', 'hallc-asme'), round = make('span', 'hallc-round'), note = tr('hallClosetPhotoRound');
+      if (note !== 'hallClosetPhotoRound') asMe.append(make('p', '', note));       // an older language file without these words
+      asMe.append(round, make('strong', '', me.username || me.name || tr('anonymous')));
       const words = make('p', 'hallc-ask', tr('hallClosetPhotoMaking')); words.setAttribute('role', 'status');
       const yes = button({ cls: 'h-btn main', icon: 'heart', text: tr('hallClosetPhotoYes') }, () => save(mine, yes, words)), no = button({ cls: 'h-btn', text: tr('hallClosetPhotoNo') }, leavePhoto);
-      yes.disabled = true; photo.append(card, words, row(yes, no)); el.focus({ preventScroll: true });
+      yes.disabled = true; photo.append(card, asMe, words, row(yes, no)); el.focus({ preventScroll: true });
       try {
-        const blob = await portrait(my.look, PHOTO); if (!blob) throw new Error('no picture'); if (snap !== mine) return;
+        const blob = await portrait(my.look, PHOTO); if (!blob) throw new Error('no picture'); if (gone()) return;
         mine.blob = blob; mine.url = URL.createObjectURL(blob);
-        const im = new Image(); im.alt = tr('hallClosetPhotoAlt'); im.src = mine.url; await im.decode(); if (snap !== mine) return;
-        pane.textContent = ''; pane.append(im); card.classList.add('taken'); sound.play('pop');
+        const im = new Image(), small = new Image(); im.alt = tr('hallClosetPhotoAlt'); small.alt = ''; im.src = small.src = mine.url;
+        await Promise.all([im.decode(), small.decode()]); if (gone()) return;
+        pane.textContent = ''; pane.append(im); round.append(small); card.classList.add('taken'); sound.play('pop');
         words.textContent = tr('hallClosetPhotoAsk'); yes.disabled = false; yes.focus({ preventScroll: true });
       } catch (e) {
-        console.error('hall portrait error:', e); if (snap !== mine) return;
+        console.error('hall portrait error:', e); if (gone()) return;
         toast(tr('hallClosetPhotoFailed')); leavePhoto();
       }
     }
@@ -216,7 +238,7 @@
       let ok = false; try { ok = await saveAsMine(mine.blob); } catch (e) { console.error('hall portrait save error:', e); toast(tr('couldNotSaveTryAgain')); }
       mine.saving = false; el.classList.remove('saving'); yes.removeAttribute('aria-busy');
       if (ok) toast(tr('hallClosetPhotoSaved'));
-      if (snap !== mine) return;                      // closed meanwhile
+      if (snap !== mine || !my) return;               // closed meanwhile
       if (ok) leavePhoto(); else words.textContent = tr('hallClosetPhotoAsk');
     }
     // As the profile dialog does it (js/auth.js): the same folder, the same
@@ -225,7 +247,7 @@
       if (H.mock) { await new Promise(r => setTimeout(r, 700)); return true; }
       const id = me.id, url = await uploadImage(new File([blob], 'character.jpg', { type: 'image/jpeg' })); if (!url) return false;
       let { data, error } = await sb.from('profiles').update({ avatar_url: url }).eq('id', id).select('id');
-      if (!error && !(data && data.length)) ({ error } = await sb.from('profiles').upsert({ id, avatar_url: url }));       // no row yet
+      if (!error && !(data && data.length)) ({ error } = await sb.from('profiles').insert({ id, avatar_url: url }));       // no row yet
       if (error) { console.error('hall portrait save error:', error); toast(tr('couldNotSaveTryAgain')); return false; }
       if (me.id !== id) return true;                  // signed out, or somebody else, meanwhile
       me.avatar = url; updateIdentityUI(); if (typeof window.onProfileSaved === 'function') window.onProfileSaved();
