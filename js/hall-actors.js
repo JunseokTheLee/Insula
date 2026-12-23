@@ -9,6 +9,9 @@
 //
 //   actors.me                      my own actor: { x, z, yaw, vx, vz, seat, eat, art, still, walking }
 //   actors.peers                   Map<id, actor>
+//   actors.people                  everybody, me included, as of this frame: [{ id, x, z, up, seat }]
+//                                  up: metres a bench lifts them; seat: its id, or null
+//   actors.reserved = seatId => bool     seats nobody may take just now (a cat lies there)
 //   actors.dress(look)             my look · actors.place(x, z, yaw)  puts me there at once
 //   actors.walkTo({ x, z, yaw }, then)   along world.route, then turns to yaw and calls then()
 //   actors.spotFor(art)            where to stand before an artwork: its middle, or beside whoever is
@@ -18,6 +21,8 @@
 //   actors.gesture(id | null, name)      null = me
 //   actors.nearest(range)          the visitor closest to me: { id, name, d, actor } or null
 //   actors.gift(fromId, toId, key)       the snack flies from hand to hand (null = me)
+//   actors.treat(id, key, to, late)      a cat's treat flies from a hand to { x, y, z } before it, 0.8 s
+//                                  in all; late: ms of them that have already passed
 //   actors.soak(art, colors)       colours fly out of an artwork into my body
 //   actors.peer(id, state, isNew) · actors.gone(id) · actors.clear()   from Hall.net
 //   actors.update(dt) · actors.lively    true while something moves quickly
@@ -63,10 +68,10 @@
 
     const me = actor(null, '');
     const actors = {
-      me, peers, onSit: null, selfId: '',
+      me, peers, people: [], reserved: null, onSit: null, selfId: '',
       get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [...peers.values()].some(p => p.walking || p.hop); },
       dress(look) { me.doll.setLook(look); },
-      place, walkTo, spotFor, sit, stand, freeSeat, eat, gesture, nearest, gift, soak, peer, gone, clear, update, clearView,
+      place, walkTo, spotFor, sit, stand, freeSeat, eat, gesture, nearest, gift, treat, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
@@ -110,7 +115,7 @@
 
     // ---------- benches ----------
     let armed = false;           // may stopping by a bench sit me down?
-    const taken = seat => [...peers.values()].some(p => p.seat && p.seat.id === seat.id);
+    const taken = seat => !!(actors.reserved && actors.reserved(seat.id)) || [...peers.values()].some(p => p.seat && p.seat.id === seat.id);
     function freeSeat(x, z, range = SIT_RANGE) {
       let best = null, near = range;
       for (const s of world.seats) { const d = Math.hypot(s.x - x, s.z - z); if (d < near && !taken(s)) { near = d; best = s; } }
@@ -150,6 +155,12 @@
       turnToward(a, b); turnToward(b, a); gesture(fromId, 'give'); gesture(toId, 'take');
       const model = H.items.build(THREE, key); if (!model) return;
       scene.add(model); flying.push({ model, a, b, t: -0.25 }); sound.play('gift');
+    }
+    function treat(id, key, to, late = 0) {
+      const a = find(id); if (!a) return;
+      turnToward(a, to); gesture(id, 'give');
+      const model = late < 800 && H.items.build(THREE, key); if (!model) return;
+      scene.add(model); flying.push({ model, a, b: { x: to.x, y: to.y || 0, z: to.z }, t: -0.25 + Math.max(0, late) / 640, time: 0.64 }); sound.play('gift');
     }
     function watch(a, b, seconds) { a.watch = b; a.looking = seconds; a.doll.lookAt(b.x, b.z); }
     function turnToward(a, b) { if (!a.seat && !a.walking) a.face = heading(a.x, a.z, b.x, b.z); watch(a, b, 2.5); }
@@ -223,7 +234,8 @@
       for (const p of peers.values()) movePeer(p, dt);
       for (const a of [me, ...peers.values()]) { settleActor(a, dt); }
       makeRoom(); greetings(dt); updateMotes(dt); updateFlying(dt);
-      sparks.update(dt, [me, ...peers.values()].map(a => ({ id: a === me ? actors.selfId : a.id, x: a.x, z: a.z, up: a.seat ? a.seat.y - H.RIG.body.bottom : 0 })), world.camera);
+      actors.people = [me, ...peers.values()].map(a => ({ id: a === me ? actors.selfId : a.id, x: a.x, z: a.z, up: a.seat ? a.seat.y - H.RIG.body.bottom : 0, seat: a.seat ? a.seat.id : null }));
+      sparks.update(dt, actors.people, world.camera);
     }
     // The camera stands well behind my doll, so somebody may well stand between
     // the two, and a hat that near would cover the whole picture. They are left
@@ -322,7 +334,7 @@
     }
     function updateFlying(dt) {
       for (let i = flying.length - 1; i >= 0; i--) {
-        const f = flying[i]; f.t += dt / 0.8; const k = smooth(f.t), up = a => (a.seat ? a.seat.y : 0) + 0.5;
+        const f = flying[i]; f.t += dt / (f.time || 0.8); const k = smooth(f.t), up = a => (a.y != null ? a.y : (a.seat ? a.seat.y : 0) + 0.5);
         f.model.visible = f.t > 0;
         f.model.position.set(f.a.x + (f.b.x - f.a.x) * k, up(f.a) + (up(f.b) - up(f.a)) * k + Math.sin(Math.PI * clamp(f.t, 0, 1)) * 0.45, f.a.z + (f.b.z - f.a.z) * k); f.model.rotation.y += dt * 5;
         if (f.t >= 1) { H.dispose(f.model); flying.splice(i, 1); }

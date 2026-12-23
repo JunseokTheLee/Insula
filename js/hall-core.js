@@ -19,8 +19,8 @@
 //   Hall.net      hall-net.js      who else is in the room, live (Supabase Realtime)
 //   Hall.world    hall-world.js    room, light, frames, doors, benches; camera, walking input, collisions
 //   Hall.doll     hall-doll.js     the character and everything its body does
-//   Hall.items    hall-items.js    3D models of the wearables and snacks in hall-catalog.js
-//   Hall.cat      hall-cat.js      the cat that sleeps in a corner and sometimes strolls
+//   Hall.items    hall-items.js    3D models of the wearables, snacks and cat treats in hall-catalog.js
+//   Hall.cats     hall-cat.js      a few cats that wander from room to room, rest, nap and eat treats
 //   Hall.flowers  hall-flowers.js  flowers standing under the artworks
 //   Hall.window   hall-window.js   the arched windows and the moving sea outside (used by hall-world.js)
 //   Hall.intro    hall-intro.js    whose room it is, lettered on the wall (used by hall-world.js)
