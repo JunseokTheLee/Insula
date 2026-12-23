@@ -6,13 +6,11 @@
   --green-50:rgba(26,60,43,.06); --green-200:rgba(26,60,43,.2);
   --green-600:#1A3C2B; --green-900:#0F2417;
   --mint:#9EFFBF;
-  --gradient-primary: linear-gradient(135deg, var(--green-600), var(--green-900));
 
   --gray-0:#FFFFFF; --gray-50:#FAFAFA; --gray-100:#F2F3F1; --gray-200:#E4E7E2;
   --gray-300:#D3D7D0; --gray-500:#74796F; --gray-700:#454A41; --gray-900:#1E211C;
 
   --pastel-cream:#FDF6EC; --pastel-pink:#FBE8EE; --pastel-lavender:#EFE9FB;
-  --gradient-hero: linear-gradient(135deg, var(--pastel-cream), var(--pastel-pink) 55%, var(--pastel-lavender));
 
   --bg:var(--gray-0); --surface:var(--gray-50); --text:var(--gray-900);
   --muted:var(--gray-500); --border:var(--gray-200); --border-strong:var(--gray-300);
@@ -284,7 +282,7 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
   transition:background .12s linear,opacity .12s linear;
 }
 .id-btn:active{opacity:.8;}
-#loginBtn{background:var(--gradient-primary);color:#fff;box-shadow:var(--shadow-sm);}
+#loginBtn{background:var(--primary);color:#fff;box-shadow:var(--shadow-sm);}
 #loginBtn:hover{opacity:.92;}
 #logoutBtn{background:var(--bg);color:var(--text);border:1px solid var(--border-strong);}
 #logoutBtn:hover{background:var(--surface);}
@@ -459,7 +457,7 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
 .modal-actions button:active{opacity:.85;}
 .btn-cancel{background:transparent;color:var(--text);border:1px solid var(--border-strong);}
 .btn-cancel:hover{background:rgba(33,30,48,.06);}
-.btn-primary{background:var(--gradient-primary);color:#fff;font-weight:600;}
+.btn-primary{background:var(--primary);color:#fff;font-weight:600;}
 .btn-primary:hover{opacity:.92;box-shadow:none;}
 .btn-primary:disabled{background:var(--border-strong);color:var(--muted);cursor:not-allowed;box-shadow:none;opacity:1;}
 .ep-danger-zone{margin-top:18px;padding-top:14px;border-top:1px solid var(--border-strong);text-align:center;}
@@ -1228,7 +1226,7 @@ html[lang="ko"] * {
   display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 12px 9px 16px;
   width:fit-content;max-width:100%;
   border:none;border-radius:var(--r-md);
-  background:var(--gradient-primary);color:#fff;text-decoration:none;
+  background:var(--primary);color:#fff;text-decoration:none;
   box-shadow:0 3px 12px rgba(15,36,23,.15);
   transition:transform .14s ease-out,box-shadow .14s ease-out,filter .14s linear;
 }
@@ -1240,8 +1238,16 @@ html[lang="ko"] * {
 /* Equal widths: both grow from the same basis, so they match on one row and
    each fills the line when they wrap (2026-09-21, user request). */
 .game-banners .game-banner{margin-top:0;flex:1 1 220px;width:auto;max-width:none;}
-.game-banner-color{background:linear-gradient(135deg,#2E5AAC,#1B3A73);box-shadow:0 3px 12px rgba(27,58,115,.18);}
-.game-banner-color:hover{box-shadow:0 6px 18px rgba(27,58,115,.24);}
+/* The second banner is the quiet one: pale brand green with green text,
+   beside the solid green first (2026-12-23 — it was a blue gradient, a
+   second accent colour the site uses nowhere else). */
+/* The 1px edge is an inset shadow, not an outline: older iOS Safari draws
+   outlines square on a rounded box, and focus-visible owns the outline. */
+.game-banner-color{background:var(--primary-soft);box-shadow:inset 0 0 0 1px var(--green-200);}
+.game-banner-color:hover{box-shadow:inset 0 0 0 1px var(--primary);filter:none;}
+.game-banner-color .game-banner-text b{color:var(--primary);}
+.game-banner-color .game-banner-text span{color:var(--gray-700);}
+.game-banner-color .game-banner-go{color:var(--primary);background:var(--green-200);}
 .game-banner-text{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px;}
 .game-banner-text b{font-family:'Pretendard',sans-serif;font-size:13.5px;font-weight:700;color:#fff;}
 .game-banner-text span{font-family:'Pretendard',sans-serif;font-size:11.5px;color:rgba(255,255,255,.8);}

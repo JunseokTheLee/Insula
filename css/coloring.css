@@ -46,7 +46,7 @@
   font-family:'Pretendard',sans-serif;font-size:12.5px;font-weight:600;
   padding:7px 13px;border-radius:var(--r-full);color:var(--muted);white-space:nowrap;
 }
-.cg-filter button.active{background:var(--gradient-primary);color:#fff;}
+.cg-filter button.active{background:var(--primary);color:#fff;}
 .cg-count{font-family:'Pretendard',sans-serif;font-size:13px;color:var(--muted);}
 
 .cg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px;}
@@ -74,7 +74,7 @@
 .cg-card-author{font-family:'Pretendard',sans-serif;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .cg-card-meta{font-family:'Pretendard',sans-serif;font-size:12px;color:var(--muted);margin-top:2px;}
 .cg-card-bar{height:5px;border-radius:3px;background:var(--gray-200);overflow:hidden;margin-top:6px;}
-.cg-card-bar i{display:block;height:100%;background:var(--gradient-primary);width:0;}
+.cg-card-bar i{display:block;height:100%;background:var(--primary);width:0;}
 .cg-card-play{margin-top:auto;padding-top:8px;}
 .cg-card-play .admin-btn{width:100%;}
 .cg-more{display:flex;justify-content:center;margin:18px 0;}
@@ -131,7 +131,7 @@
 .cg-side-by{font-family:'Pretendard',sans-serif;font-size:12.5px;color:var(--muted);}
 .cg-side-by a{color:inherit;}
 .cg-progress{height:8px;border-radius:4px;background:var(--gray-200);overflow:hidden;}
-.cg-progress i{display:block;height:100%;background:var(--gradient-primary);width:0;transition:width .2s ease-out;}
+.cg-progress i{display:block;height:100%;background:var(--primary);width:0;transition:width .2s ease-out;}
 .cg-progress-text{font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
 
 /* The palette: number and colour together, remaining count under each. */
@@ -209,7 +209,7 @@
 }
 .coloring-page .admin-btn:hover{background:var(--surface);}
 .coloring-page .admin-btn.primary,
-.coloring-page .btn-primary{background:var(--gradient-primary);color:#fff;border-color:transparent;}
+.coloring-page .btn-primary{background:var(--primary);color:#fff;border-color:transparent;}
 .coloring-page .admin-btn.primary:hover,
 .coloring-page .btn-primary:hover{opacity:.92;}
 .coloring-page .admin-btn:disabled{opacity:.5;cursor:default;}

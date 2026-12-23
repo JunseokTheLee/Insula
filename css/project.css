@@ -51,7 +51,7 @@ body[data-mobile-fs] .project-intro.no-desc{padding-right:14px;}
   font-size:12px;font-weight:600;padding:8px 16px;border-radius:var(--r-full);color:var(--muted);
   transition:background .12s linear,color .12s linear;
 }
-.pv-tab.active{background:var(--gradient-primary);color:#fff;box-shadow:none;}
+.pv-tab.active{background:var(--primary);color:#fff;box-shadow:none;}
 
 .weavo-grid-wrap{
   margin:0 max(var(--gutter), calc((100% - var(--frame)) / 2)) 32px;border-radius:var(--r-lg);overflow:hidden;background:var(--primary-dark);animation:fadeIn .3s ease-out;

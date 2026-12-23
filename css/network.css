@@ -37,7 +37,7 @@
   transition:background .12s linear,color .12s linear;
 }
 .nv-tab:hover:not(.active){color:var(--text);}
-.nv-tab.active{background:var(--gradient-primary);color:#fff;}
+.nv-tab.active{background:var(--primary);color:#fff;}
 @media (max-width:640px){
   /* Same breakpoint base.css uses for body[data-mobile-fs] — only there is
      this row floated over the canvas, so only there does it need the same

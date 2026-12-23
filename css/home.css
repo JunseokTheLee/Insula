@@ -1,6 +1,3 @@
-/* Handwritten tagline on the landing hero ("Different People / Brighter
-   Tomorrows"). Same Google Fonts origin the site already uses. */
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap');
 /* ============ HOME: hero / stats / carousel / projects grid ============ */
 .main-scroll.home-scroll{scroll-snap-type:y proximity;scroll-behavior:smooth;}
 .snap-panel{min-height:100%;scroll-snap-align:start;display:flex;flex-direction:column;}
@@ -74,17 +71,16 @@
    progress] → donation card → partner text → CTA. On desktop the card
    dissolves (display:contents) and grid areas rearrange the same elements:
    text column on the left; the mosaic (natural aspect ratio, a link to the
-   campaign) with the handwritten tagline beside it and the campaign
+   campaign) with the tagline beside it and the campaign
    switcher under it on the right; and the progress + donation pair as one
    two-part card at the bottom-left, level with the mosaic's bottom edge. */
 .hero{flex-shrink:0;padding:5vh 32px 40px;animation:fadeIn .4s ease-out;
-  --hero-blue:#5B7CFF;--hero-ink:#1A1F36;
-  /* White, plus a few faint watercolor-like washes (the mockup's brush strokes). */
-  background:
-    radial-gradient(55% 45% at 90% 10%,rgba(122,152,255,.16),transparent 70%),
-    radial-gradient(40% 38% at 72% 92%,rgba(255,186,150,.18),transparent 70%),
-    radial-gradient(34% 34% at 6% 88%,rgba(255,170,205,.14),transparent 70%),
-    #fff;}
+  /* The hero uses the site's own ink and brand green (2026-12-23): it had a
+     navy ink, a blue accent and three blue/peach/pink washes of its own —
+     soft colour blobs on white are the stock backdrop of generated landing
+     pages. Plain white now. */
+  --hero-ink:var(--text);
+  background:#fff;}
 .hero-inner{max-width:var(--frame);margin:0 auto;display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.9fr);
   grid-template-rows:auto auto 1fr auto auto;
@@ -106,7 +102,7 @@
 .hero-partner-body{grid-area:pbody;margin:0 0 26px;}
 .hero-partner-desc{font-family:'Pretendard',sans-serif;font-size:14px;line-height:1.7;color:var(--gray-700);margin:8px 0 10px;max-width:480px;word-break:keep-all;}
 .hero-partner-desc strong{color:var(--hero-ink);font-weight:800;}
-.hero-partner-link{font-family:'Pretendard',sans-serif;font-size:14px;font-weight:600;color:var(--hero-blue);text-decoration:none;}
+.hero-partner-link{font-family:'Pretendard',sans-serif;font-size:14px;font-weight:600;color:var(--primary);text-decoration:none;}
 .hero-partner-link:hover{text-decoration:underline;}
 .hero-art{grid-area:art;align-self:stretch;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;min-height:0;}
 .hero-art-main{display:flex;align-items:center;justify-content:center;gap:18px;min-height:0;}
@@ -117,25 +113,22 @@
 .hero-preview:hover{transform:translateY(-2px);box-shadow:0 22px 56px rgba(15,36,23,.18);}
 .hero-preview canvas{display:block;width:auto;height:auto;max-width:100%;max-height:min(53vh,590px);} /* ~80% of the earlier size */
 .hero-preview-empty{color:var(--muted);font-family:'Pretendard',sans-serif;font-size:13px;text-align:center;padding:40px 24px;}
-/* !important: base.css forces Pretendard on every element of the Korean
-   page (html[lang="ko"] * { … !important }); this rule is more specific so
-   it wins for the handwritten tagline only. */
-.hero-art .hero-tagline{flex:0 0 auto;display:flex;flex-direction:column;font-family:'Caveat','Segoe Script','Brush Script MT',cursive !important;font-weight:600;font-size:32px;line-height:1.05;color:#3A4A86;transform:rotate(-9deg);opacity:.9;user-select:none;}
-.hero-tagline span:nth-child(even){padding-left:22px;}
-/* The same base.css rule hits the <span>s directly, so they need it too. */
-.hero-art .hero-tagline span{font-family:'Caveat','Segoe Script','Brush Script MT',cursive !important;}
+/* The tagline in the body face, upright and left-aligned (2026-12-23) — it
+   was a tilted script (Caveat) with staggered lines, a decorative accent
+   that read as template rather than as the site's own voice. */
+.hero-art .hero-tagline{flex:0 0 auto;display:flex;flex-direction:column;font-family:'Pretendard',sans-serif;font-weight:700;font-size:22px;line-height:1.3;letter-spacing:-.01em;color:var(--gray-500);user-select:none;}
 .hero-art-foot{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-top:20px;flex-shrink:0;}
 .hero-art-side{display:flex;flex-direction:column;align-items:flex-end;gap:12px;margin-left:auto;flex-shrink:0;}
 /* The campaign on screen, under its mosaic (2026-10-03): a small "live"
    label, the title as a link, two lines of description. */
-.hero-campaign{flex:1 1 auto;min-width:0;max-width:560px;padding-left:16px;border-left:3px solid var(--hero-blue);}
+.hero-campaign{flex:1 1 auto;min-width:0;max-width:560px;padding-left:16px;border-left:3px solid var(--primary);}
 .hero-campaign.in{animation:heroCampaignIn .35s ease-out;}
 @keyframes heroCampaignIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.hero-campaign-tag{display:flex;align-items:center;gap:7px;font-family:'Pretendard',sans-serif;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--hero-blue);margin-bottom:6px;}
+.hero-campaign-tag{display:flex;align-items:center;gap:7px;font-family:'Pretendard',sans-serif;font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--primary);margin-bottom:6px;}
 .hero-campaign-dot{width:7px;height:7px;border-radius:50%;background:#3DD68C;box-shadow:0 0 0 3px rgba(61,214,140,.18);} /* still since 2026-12-23 — the heart and the sprout are the hero's only motion */
 .hero-campaign-count{margin-left:4px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
 .hero-campaign-title{display:block;font-family:'Pretendard',sans-serif;font-size:clamp(20px,1.7vw,26px);font-weight:800;letter-spacing:-.02em;line-height:1.25;color:var(--hero-ink);text-decoration:none;word-break:keep-all;}
-.hero-campaign-title:hover{color:var(--hero-blue);}
+.hero-campaign-title:hover{color:var(--primary);}
 .hero-campaign-desc{font-family:'Pretendard',sans-serif;font-size:14px;line-height:1.65;color:var(--gray-700);margin:6px 0 0;word-break:keep-all;white-space:pre-line;} /* the whole description (≤300 chars) — 2026-10-03 */
 @media (prefers-reduced-motion:reduce){.hero-campaign.in{animation:none;}}
 /* How many pieces the signed-in visitor has in this campaign: the second
@@ -212,7 +205,6 @@
 .hero-pieces-count b{font-size:28px;color:var(--hero-ink);font-weight:800;letter-spacing:-.02em;}
 .hero-pieces-pct{font-family:'Pretendard',sans-serif;font-size:18px;font-weight:800;color:var(--hero-ink);}
 .hero-bar{height:8px;margin-top:10px;background:var(--gray-200);}
-.hero-bar .progress-fill{background:var(--hero-blue);}
 .hero-pieces-sub{display:flex;gap:8px;flex-wrap:wrap;font-family:'Pretendard',sans-serif;font-size:12.5px;color:var(--muted);margin-top:10px;}
 .hero-pieces-sub b{color:var(--gray-700);font-weight:700;}
 /* Heart outline: the Feather icons "heart" path (MIT), symmetric — the
@@ -229,7 +221,7 @@
 @media (prefers-reduced-motion:reduce){.hero-heart-wrap{animation:none;}}
 .cta{
   display:inline-flex;align-items:center;gap:8px;
-  background:var(--gradient-primary);color:#fff;border:none;padding:13px 26px;
+  background:var(--primary);color:#fff;border:none;padding:13px 26px;
   border-radius:var(--r-full);font-family:'Pretendard',sans-serif;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;
   box-shadow:var(--shadow-sm);transition:opacity .12s linear;
 }
@@ -375,7 +367,7 @@
 .car-dot.active{background:var(--primary);border-color:var(--primary);transform:scale(1.4);}
 
 .progress-bar{height:6px;border-radius:var(--r-full);background:var(--gray-200);overflow:hidden;margin-top:6px;}
-.progress-fill{height:100%;background:var(--gradient-primary);width:0%;border-radius:var(--r-full);transition:width .5s ease-out;}
+.progress-fill{height:100%;background:var(--primary);width:0%;border-radius:var(--r-full);transition:width .5s ease-out;}
 
 @media (max-width:640px){
   /* Phones: the card is no longer a fixed-height box that the mosaic

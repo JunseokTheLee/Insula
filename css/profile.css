@@ -229,7 +229,7 @@
 .pmw-play{
   display:block;margin-top:auto;padding:8px 10px;border-radius:var(--r-full);
   font-family:'Pretendard',sans-serif;font-size:12.5px;font-weight:700;text-align:center;
-  background:var(--gradient-primary);color:#fff;text-decoration:none;
+  background:var(--primary);color:#fff;text-decoration:none;
 }
 .pmw-play:hover{opacity:.92;}
 @media (max-width:640px){
