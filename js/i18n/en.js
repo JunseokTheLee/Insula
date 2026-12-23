@@ -204,10 +204,36 @@ const T = {
 
   // The large view: between the next two lines
   // [hall: large view — js/hall-viewer.js]
+  hallViewRead: 'Read about it', hallViewBack: 'Back to the picture', hallViewZoomIn: 'Zoom in on the picture', hallViewZoomOut: 'Show the whole picture',
+  hallViewLoading: 'Fetching the picture', hallViewFailed: "The picture didn't load",
+  hallViewYear: '{year}', hallViewRoom: 'Visit room', hallViewRoomOf: 'Visit room of {name}', hallViewLink: "The artist's link", hallViewPage: 'Like it or leave a comment',
+  hallViewFlowers: 'Flowers here now: {n}', hallViewFlowersFirst: 'Be the first to leave a flower', hallViewFlowersNone: 'No flowers here right now', hallViewFlowersTotal: 'Flowers received so far: {n}',
+  hallViewFlowerPut: 'Leave a flower', hallViewFlowerMine: 'Flower left',
   // [/hall: large view]
 
   // Wardrobe, menu and snack picker: between the next two lines
   // [hall: wardrobe, menu, snack picker — js/hall-closet.js, js/hall-panels.js]
+  hallClosetHead: 'Head', hallClosetFace: 'Face', hallClosetNeck: 'Neck', hallClosetColors: 'Paint', hallClosetKinds: 'Where to dress', hallClosetWorn: 'Worn now',
+  hallClosetCount: '{n} of {total} items collected', hallClosetPick: 'Choose: {kind}', hallClosetTakeOff: 'Take off: {item}', hallClosetPutOn: '{item} — on', hallClosetTookOff: '{item} — off',
+  hallClosetNone: 'Nothing here yet', hallClosetAll: 'You have them all!', hallClosetMissing: 'Not yours yet: {n}', hallClosetEarn: 'Play a game to get items', hallClosetLocked: "{item} — you don't have it yet",
+  hallClosetSignIn: 'Sign in to dress up with the items you get from games', hallClosetNotReady: "Your items couldn't be loaded. Please open this again in a moment",
+  hallClosetColorsNone: 'No colors have soaked in yet', hallClosetColorsCount: 'Colors in your clothes: {n}', hallClosetColorsHelp: 'Stand in front of a picture for a moment and its colors soak into your clothes.',
+  hallClosetClear: 'Wash the colors out', hallClosetClearAsk: 'Wash all the colors out of your clothes?', hallClosetClearYes: 'Wash them out', hallClosetClearNo: 'Keep them', hallClosetCleared: 'The colors are washed out',
+  hallClosetPhoto: 'Profile photo', hallClosetPhotoUse: 'Use this character as my profile photo', hallClosetPhotoTitle: 'New profile photo', hallClosetPhotoAlt: 'My character, as a profile photo',
+  hallClosetPhotoMaking: 'Click! Taking the photo', hallClosetPhotoAsk: 'Use this as your profile photo?', hallClosetPhotoYes: 'Use this photo', hallClosetPhotoNo: 'Dress up more',
+  hallClosetPhotoSaving: 'Changing your profile photo', hallClosetPhotoSaved: 'This is your new profile photo', hallClosetPhotoFailed: "The photo couldn't be taken. Please try again in a moment", hallClosetPhotoSignIn: 'Sign in to use this character as your profile photo',
+  hallGameFind: 'Find the Pieces', hallGameColor: 'Color by Number',
+  hallPanelHere: 'You are here', hallPanelHereShort: 'Here', hallPanelAlone: 'Looking around on your own', hallPanelTogether: '{n} people here together', hallPanelSignIn: 'Sign up · Sign in',
+  hallPanelFlowers: 'Flowers received so far', hallPanelFlowersN: '{n}', hallPanelRooms: 'Rooms', hallPanelWorks: 'Artworks: {n}', hallPanelHome: 'Weavo home', hallPanelArtworks: 'Browse artworks', hallPanelSnack: '{name}, you have {n}',
+  hallHelpDone: 'Got it',
+  hallHelpWalk: 'Walk', hallHelpWalkTouch: 'Push the little face at the bottom left. Tap the floor to walk there.', hallHelpWalkKeys: 'Walk with [W] [A] [S] [D], or click the floor to go there. Hold [Shift] to hurry.',
+  hallHelpLook: 'Look around', hallHelpLookTouch: 'Drag the screen to turn your view.', hallHelpLookKeys: 'Drag, or press [←] [→], to turn. Roll the wheel to come closer or step back.',
+  hallHelpPicture: 'See a picture large', hallHelpPictureText: "Tap a picture to walk up to it. Tap once more to see it large, with the artist's words below.",
+  hallHelpColor: 'Take on colors', hallHelpColorText: 'Stand in front of a picture for a moment and its colors soak into your clothes.',
+  hallHelpSit: 'Sit down', hallHelpSitText: 'Tap a bench to sit. Snacks can only be eaten sitting down.',
+  hallHelpShare: 'Share a snack', hallHelpShareText: 'When somebody is next to you, you can share a snack with them. You get snacks by finishing games.',
+  hallHelpFlower: 'Leave a flower', hallHelpFlowerText: 'In front of an artwork you like, press the flower button to leave one.',
+  hallHelpDoor: "Artists' rooms", hallHelpDoorText: "Walk through a door into that artist's room, or pick one from the menu.",
   // [/hall: wardrobe]
 
   selectDisabilitiesPlaceholder: 'Select disabilities…',
