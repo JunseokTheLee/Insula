@@ -4,8 +4,9 @@
 //
 // ONE DOLL FOR EVERYBODY (the site owner's decision). Nobody can tell whether
 // it is a girl or a boy, and it does not matter: a round body on two short
-// legs, never a skirt, and one and the same face — two small dark eyes, two
-// coral cheeks, no mouth, no lashes, no other expression than a blink. People
+// legs, never a skirt — nor anything that looks like one, standing, walking or
+// on a bench — and one and the same face: two small dark eyes, two coral
+// cheeks, no mouth, no lashes, no other expression than a blink. People
 // are told apart by the colours of the wool and by what they wear; what the
 // doll feels, it says with its body.
 //
@@ -13,9 +14,12 @@
 //   doll.root        THREE.Group; feet at its origin, face toward -z. The caller owns
 //                    root.position and root.rotation.y; the doll only animates what is inside.
 //   doll.setLook({ colors, head, face, neck })
-//                    colors: ['#rrggbb', …] oldest first (0-7 of them; none = plain cream wool);
-//                    head/face/neck: item keys (hall-catalog.js) or null. The first look is simply
-//                    there; later colours soak in from the ankles within about a second.
+//                    colors: ['#rrggbb', …] oldest first, at most H.MAX_COLORS (none = plain cream
+//                    wool); head/face/neck: item keys (hall-catalog.js) or null. The newest colour is
+//                    the doll's trousers, the older ones lie above it in bands. The first look is simply
+//                    there. Colours added at the end of the list later rise from the feet within about a
+//                    second and push the others up, so that they pile up; when the doll is full, the
+//                    oldest leave at the neck.
 //   doll.setMotion({ speed, seat })   every frame before update(). speed in m/s (0 = standing);
 //                    seat: height of the bench it sits on, or 0. Sitting, it swings its feet.
 //                    The hop on and off the bench is the doll's own (0.42 s, like Hall.actors').
@@ -40,8 +44,10 @@
 //                    name tag; on a bench the caller adds how much higher it sits)
 //   doll.dispose()
 // Hall.doll.portrait({ THREE, renderer, look, size }) -> Promise<Blob>
-//                    a square JPEG of the doll's face and shoulders, for the profile picture. Rejects
-//                    when nothing could be drawn (the graphics context is gone).
+//                    a square JPEG of the whole doll, from its feet to the tip of its hat, for the
+//                    profile picture: it fits into the circle such pictures are cut to. Works with any
+//                    WebGLRenderer, in the hall or elsewhere, and leaves it as it was. Rejects when
+//                    nothing could be drawn (the graphics context is gone).
 //
 // HOW IT IS MADE. Two skinned meshes on one small skeleton — what is cream
 // (head, arms, feet) and what is knitted (body, legs) — and the soft shadow:
@@ -200,14 +206,17 @@
   // Two maps lie on it: `uv` finds the dye, round the body and by height above
   // the ankles, so that the colours run on from the body down the legs; `knit`
   // counts stitches and rows, and how dark it is in the folds where they meet.
-  const ANKLE = 0.050, COLLAR = 0.66, STITCH = 0.050, ROW = 0.0345;      // a stitch is this wide and this high, in metres
+  const ANKLE = 0.050, COLLAR = 0.615, STITCH = 0.050, ROW = 0.0345;      // a stitch is this wide and this high, in metres
   function woolGeometry(THREE) {
     const J = joiner(THREE, { uv: 2, knit: 3 });
     // something turned: points [[radius, y], …] about x, so many stitches round
     function turned(points, x, nu, nv, bones, fold) {
       const cut = profile(points), wide = Math.max(...points.map(p => p[0])), high = points.reduce((n, p, i) => n + (i ? Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) : 0), 0);
       const g = surface(THREE, (u, v) => { const [r, y] = cut(v), a = TAU * u; return [x + Math.sin(a) * r, y, -Math.cos(a) * r]; }, nu, nv), at = g.attributes.uv;
-      const stitches = Math.round(TAU * wide / STITCH), rows = Math.round(high / ROW);
+      const stitches = Math.round(TAU * wide / STITCH), rows = Math.round(high / ROW), p = g.attributes.position, n = g.attributes.normal, w = new THREE.Vector3();
+      // The underside takes the light as if it went straight on into the legs. Shaded like what
+      // it is, an edge hanging over them, it would look like the hem of a dress.
+      if (!x) for (let i = 0; i < p.count; i++) { w.fromBufferAttribute(n, i); w.y *= 1 - 0.88 * smooth((0.27 - p.getY(i)) / 0.10); w.normalize(); n.setXYZ(i, w.x, w.y, w.z); }
       J.part(g, bones, (i, px, py, pz) => ({
         uv: [x ? (Math.atan2(px, -pz) / TAU + 1) % 1 : at.getX(i), clamp((py - ANKLE) / (COLLAR - ANKLE), 0.004, 0.996)],
         knit: [at.getX(i) * stitches, at.getY(i) * rows, fold(px, py, pz)],
@@ -215,10 +224,10 @@
     }
     const legs = [[0, 0.046], [0.056, 0.048], [0.084, 0.062], [0.092, 0.090], [0.090, 0.125], [0.092, 0.160], [0.086, 0.205], [0.055, 0.240], [0, 0.250]], X = BONES.footR[1];
     turned(RIG.body.cut.map(([y, r]) => [r, y]), 0, 60, 28, 'trunk',
-      (x, y, z) => 1 - 0.34 * smooth((0.225 - y) / 0.06) * Math.exp(-(Math.max(0, Math.hypot(Math.abs(x) - X, z) - 0.080) ** 2) / 0.0012));
+      (x, y, z) => 1 - 0.20 * smooth((0.200 - y) / 0.05) * Math.exp(-(Math.max(0, Math.hypot(Math.abs(x) - X, z) - 0.080) ** 2) / 0.0004));
     for (const [q, side] of [[-1, 'L'], [1, 'R']]) {
       turned(legs, q * X, 20, 12, (x, y) => { const k = smooth((0.20 - y) / 0.11); return ['leg' + side, 1 - k, 'foot' + side, k]; },
-        (x, y) => 1 - 0.34 * smooth((y - 0.095) / 0.06));
+        (x, y) => 1 - 0.20 * smooth((y - 0.150) / 0.05));
     }
     return J.geometry();
   }
@@ -282,17 +291,28 @@
   }
 
   // ---------- the dye ----------
-  // The wool is dipped: every colour is a wash from the ankles up to a wavering
-  // line, frayed into brush marks. The oldest reaches highest, the newest lies
-  // over the others at the legs. A wash covers what is under it instead of
-  // mixing with it, so that no pair of colours turns to mud. All in OKLab.
-  const WIDE = 256, HIGH = 112;     // the picture, in texels: round the body, and from the ankles to the collar
-  const SOFT = 0.017;               // half the softness of an edge; this and the next as parts of that height
-  const FRAY = 0.072;               // how long the brush marks are
-  const LEGS = 0.17;                // the legs' part of the height: always the newest colour
+  // The wool is dipped, and every artwork adds its colours at the feet: a colour
+  // is a wash from the ankles up to a line, frayed into brush marks. The newest
+  // lies over the others and always covers both legs, the seat and the front
+  // between the legs, up to an almost level waist: whatever the doll does, it
+  // wears trousers, and no other colour comes down between its legs like an
+  // apron. The older ones share what is above, the oldest highest, so that it
+  // fills up in bands, a step with every picture. A wash covers what is under it
+  // instead of mixing with it: no pair of colours turns to mud. All in OKLab.
+  const WIDE = 256, HIGH = 128;     // the picture, in texels: round the body, and from the ankles to the neck
+  const SOFT = 0.012;               // half the softness of an edge, as a part of the height of the picture
   const SOAK = 1.1;                 // seconds a new colour takes
-  const MOST = 14;                  // washes at once, the ones that are leaving included
-  const COVER = [0, 0.58, 0.69, 0.78, 0.85, 0.90, 0.94, 0.975];     // how far up n colours reach
+  const FULL = H.MAX_COLORS || 14, MOST = FULL + 10;      // colours a doll can carry; washes at once, the ones that are leaving included
+  // The waist, all the way round: just above the lap when it sits, a little higher in front.
+  const round = f => Float32Array.from({ length: WIDE }, (_, i) => f(TAU * (i + 0.5) / WIDE)), BELOW = -1.15, NECKLINE = 0.98;
+  const WAIST = round(a => 0.445 + 0.045 * Math.max(0, Math.cos(a)) ** 2);
+  // The line the older colours follow. On top of it every edge has a small waver
+  // of its own: small, so that no colour is lost between its neighbours.
+  const SWELL = round(a => 0.014 * Math.sin(a + 1.2) + 0.013 * Math.sin(2 * a + 4.4) + 0.006 * Math.sin(5 * a));
+  // An edge's place: -1 at the ankles, 0 at the waist, 1 at the neck.
+  const height = (i, at) => (at < 0 ? WAIST[i] * (1 + at) : WAIST[i] + (NECKLINE - WAIST[i]) * at + SWELL[i] * smooth(at / 0.4));
+  // How high n colours above the trousers reach: a clear step with every picture, and to the neck when full.
+  const cover = n => (Math.min(n, FULL - 1) / (FULL - 1)) ** 0.7;
 
   // Linear light (0..4095) to an sRGB byte.
   const BYTE = Uint8Array.from({ length: 4096 }, (_, i) => {
@@ -323,7 +343,7 @@
   // Looks come from other people's screens too: take only what makes sense.
   function colorsOf(look) {
     const list = look && Array.isArray(look.colors) ? look.colors : [];
-    return list.filter(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)).slice(-7).map(c => c.toLowerCase());
+    return list.filter(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)).slice(-FULL).map(c => c.toLowerCase());
   }
 
   const PLAIN = oklab('#fff4e2');      // undyed wool
@@ -333,6 +353,7 @@
     const r = rng(hash(hex) + 11), wave = new Float32Array(WIDE), mark = new Float32Array(WIDE), tint = new Float32Array(WIDE);
     const parts = [[1, 0.55], [2, 0.45], [3, 0.30], [5, 0.12]].map(([n, a]) => [n, a * (0.7 + r() * 0.6), r() * TAU]);
     for (let i = 0; i < WIDE; i++) for (const [n, a, p] of parts) wave[i] += a * Math.sin(TAU * n * i / WIDE + p);
+    const most = wave.reduce((m, x) => Math.max(m, Math.abs(x)), 0); for (let i = 0; i < WIDE; i++) wave[i] /= most;      // -1..1
     // brush marks, two to eight texels wide, each with a rounded end and a tone of its own
     for (let i = 0; i < WIDE;) {
       const wide = 2 + Math.floor(r() * r() * 7), long = r() * r() - 0.3, tone = (r() - 0.5) * 0.045;
@@ -345,8 +366,9 @@
     // and a little of the cream shines through everything.
     const [l, a, b] = oklab(hex), grey = clamp(1 - Math.hypot(a, b) / 0.05, 0, 1);
     const lab = [0.5 * (l + 0.46 + Math.hypot(l - 0.46, 0.12)), a + 0.014 * grey, b + 0.028 * grey].map((v, i) => lerp(v, PLAIN[i], 0.10));
-    // from -> to: how high its edge stands and where it is going; amp: how much that edge wavers
-    return { hex, lab, wave, mark, tint, from: -0.10, to: 0, amp0: 0.02, amp: 0.02, on: true };
+    // from -> to: how high its edge stands and where it is going; amp: how much
+    // that edge wavers, fray: how long its brush marks are; on: not leaving
+    return { hex, lab, wave, mark, tint, from: BELOW, to: BELOW, amp0: 0.012, amp: 0.012, fray0: 0.022, fray: 0.022, on: true };
   }
 
   function dyer(THREE) {
@@ -357,30 +379,37 @@
     // Wool drinks quickly at first, then slower and slower.
     const soaked = () => 1 - (1 - k) ** 2.4;
 
-    // New colours rise from the ankles and push the old ones up; one that goes
-    // sinks under them (or, when none are left, out at the feet).
+    // New colours rise from the feet and push the old ones up. When the doll is
+    // full the oldest are pushed out at the neck; a colour that is taken away
+    // otherwise is squeezed out by the one below it, or runs out at the feet.
     function set(next, now) {
       if (colors && colors.length === next.length && colors.every((c, i) => c === next[i])) return;
-      const e = soaked(), n = next.length, reach = j => (j < n ? LEGS + (COVER[n] - LEGS) * (1 - j / n) ** 0.86 : 0);
-      const old = washes.map(w => ({ ...w, from: lerp(w.from, w.to, e), amp0: lerp(w.amp0, w.amp, e) })), going = [], kept = [];
-      const sink = w => going.push(Object.assign(w, { to: n ? Math.min(w.from, COVER[n] - 0.28) : -0.14, amp: 0.02, on: false }));
-      let i = 0;
+      const e = soaked(), n = next.length, band = n > 1 ? cover(n - 1) / (n - 1) : 0, reach = j => (n - 1 - j) * band;
+      const old = washes.map(w => ({ ...w, from: lerp(w.from, w.to, e), amp0: lerp(w.amp0, w.amp, e), fray0: lerp(w.fray0, w.fray, e) }));
+      // Which of the old colours stay: the lists are compared from the oldest on.
+      const hits = []; let from = 0;
+      for (const hex of next) { const hit = old.findIndex((w, q) => q >= from && w.on && w.hex === hex); hits.push(hit); if (hit >= 0) from = hit + 1; }
+      const first = hits.find(hit => hit >= 0), pushed = n >= FULL && hits[n - 1] === -1 && first > 0;
+      // In the order they lie on each other, each going one under the next that stays.
+      const all = []; let i = 0;
+      const leave = (until, j) => { for (; i < until; i++) all.push(Object.assign(old[i], { to: pushed && i < first ? reach(i - first) : j < n ? reach(j) - 0.2 : BELOW, amp: 0.01, fray: 0.01, on: false })); };
       next.forEach((hex, j) => {
-        const hit = old.findIndex((w, q) => q >= i && w.on && w.hex === hex);
-        if (hit >= 0) { while (i < hit) sink(old[i++]); i++; }
-        kept.push(Object.assign(hit < 0 ? wash(hex) : old[hit], { to: reach(j), amp: Math.min(0.095, (reach(j) - reach(j + 1)) * 0.55) }));
+        const hit = hits[j]; leave(hit >= 0 ? hit : hits.slice(j).some(h => h >= 0) ? i : old.length, j);
+        all.push(Object.assign(hit < 0 ? wash(hex) : old[i++], j < n - 1 ? { to: reach(j), amp: Math.min(0.045, band * 0.10), fray: Math.min(0.060, band * 0.23) } : { to: 0, amp: 0.010, fray: 0.022 }));
       });
-      while (i < old.length) sink(old[i++]);
-      washes = [...going.slice(n - MOST), ...kept]; colors = next; k = now ? 1 : 0; drawn = 0;
+      leave(old.length, n);
+      while (all.length > MOST) all.splice(all.findIndex(w => !w.on), 1);
+      washes = all; colors = next; k = now ? 1 : 0; drawn = 0;
       if (now) paint();
     }
     function paint() {
       const e = soaked(), n = washes.length, grain = kit.grain;
       for (let i = 0; i < WIDE; i++) {
-        for (let j = 0; j < n; j++) { const w = washes[j]; edge[j] = lerp(w.from, w.to, e) + w.wave[i] * lerp(w.amp0, w.amp, e) + w.mark[i] * FRAY; }
+        for (let j = 0; j < n; j++) { const w = washes[j]; edge[j] = height(i, lerp(w.from, w.to, e)) + w.wave[i] * lerp(w.amp0, w.amp, e) + w.mark[i] * lerp(w.fray0, w.fray, e); }
         for (let y = 0; y < HIGH; y++) {
-          const v = y / (HIGH - 1), o = y * WIDE + i; let L = PLAIN[0], a = PLAIN[1], b = PLAIN[2];
-          for (let j = 0; j < n; j++) {
+          const v = y / (HIGH - 1), o = y * WIDE + i; let L = PLAIN[0], a = PLAIN[1], b = PLAIN[2], j = n - 1;
+          while (j > 0 && v > edge[j] - SOFT) j--;      // down to the first that hides all below it
+          for (; j >= 0 && j < n; j++) {
             const d = v - edge[j]; if (d >= SOFT) continue;
             const w = washes[j], q = d <= -SOFT ? 1 : 1 - smooth((d + SOFT) / (2 * SOFT));
             L = lerp(L, w.lab[0] + w.tint[i], q); a = lerp(a, w.lab[1], q); b = lerp(b, w.lab[2], q);
@@ -653,8 +682,8 @@
       if ((blinkIn -= dt) <= 0) { blink = 0.16; blinkIn = Math.random() < 0.18 ? 0.28 : 1.8 + Math.random() * 4.2; }      // sometimes twice
       if (blink > 0) { blink -= dt; P.shut = 1.5 * Math.sin(Math.PI * clamp(blink / 0.16, 0, 1)); }
     }
-    // For the portrait: standing at ease, the head a little to one side.
-    function atEase() { P.tilt = 0.05; hands(1, 0.345, 0.385, -0.045); }
+    // For the portrait: standing at ease, the arms a little out of the way of its colours.
+    function atEase() { P.tilt = 0.05; hands(1, 0.350, 0.392, -0.030); }
 
     // Waddling: the feet take turns, the body tips over the one that stands
     // and the arms go the other way. Running, the arms fly up like a toddler's.
@@ -775,9 +804,7 @@
     }
 
     setLook({}, true); update(0);
-    // for the portrait: how high and how wide it is with what it wears
-    const breadth = () => Math.max(HD.rx, ...['head', 'face'].map(q => (worn[q] ? Math.max(worn[q].box.max.x, -worn[q].box.min.x) : 0)));
-    return { doll, top: () => top, breadth };
+    return { doll, shadow };
   }
 
   // ---------- the portrait ----------
@@ -796,21 +823,38 @@
     return mesh;
   }
 
+  // The smallest circle round flat points [x, y, x, y, …], near enough: its
+  // centre keeps stepping toward the farthest of them, less and less.
+  function around(p) {
+    let x = 0, y = 0, far = 0;
+    for (let step = 1; step <= 90; step++) {
+      let most = -1, at = 0;
+      for (let i = 0; i < p.length; i += 2) { const d = (p[i] - x) ** 2 + (p[i + 1] - y) ** 2; if (d > most) { most = d; at = i; } }
+      far = Math.sqrt(most); if (step === 90) break;
+      x += (p[at] - x) / (step + 1); y += (p[at + 1] - y) / (step + 1);
+    }
+    return [x, y, far];
+  }
+
   async function portrait({ THREE, renderer, look, size = 512 }) {
     // Drawn twice as big on the hall's own renderer, which gets everything back
     // as it was. The target is marked the way three.js marks a headset's: then
     // the very shaders of the canvas are used, encoding and blending included,
     // and the colours come out the same as in the hall.
-    const N = size * 2, px = new Uint8Array(N * N * 4), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, 1, 0.1, 30);
+    const N = size * 2, px = new Uint8Array(N * N * 4), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 12);
     const target = new THREE.WebGLRenderTarget(N, N, { samples: 4, colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' }); target.isXRRenderTarget = true;
-    const { doll, top, breadth } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(look)), before = renderer.getRenderTarget(), auto = renderer.autoClear;
+    const { doll, shadow } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(look)), before = renderer.getRenderTarget(), auto = renderer.autoClear;
     try {
-      doll.setLook(look); doll.update(0); doll.root.rotation.y = Math.PI - 0.10;      // its face to the camera
-      // From the chest to the top of whatever it wears; a wide brim may lose its edge.
-      const low = 0.36, half = Math.max(0.535, (top() + 0.05 - low) / 2, breadth() * 0.92), far = half / Math.tan(cam.fov * Math.PI / 360);
-      cam.position.set(0, low + half + 0.12, far); cam.lookAt(0, low + half, 0);
-      back.position.z = -far - 4; back.scale.setScalar(2.02 * half * (far + 4) / far); cam.add(back);
-      H.addLight(THREE, scene); scene.add(doll.root, cam);
+      doll.setLook(look); doll.update(0); doll.root.rotation.y = Math.PI - 0.12;      // its face to the camera
+      shadow.material = shadow.material.clone(); shadow.material.userData = {}; shadow.material.opacity = 0.5;
+      cam.position.set(0, 1.35, 5); cam.lookAt(0, 0.6, 0); cam.add(back);      // a little from above, from so far away that lines stay parallel
+      H.addLight(THREE, scene); scene.add(doll.root, cam); scene.updateMatrixWorld(true);
+      // Everything it consists of and wears, as the camera sees it, goes into one circle.
+      const seen = [], p = new THREE.Vector3();
+      doll.root.traverse(o => { if (o.isMesh && o !== shadow) for (let i = 0; i < o.geometry.attributes.position.count; i += o.isSkinnedMesh ? 3 : 1) { o.getVertexPosition(i, p).applyMatrix4(o.matrixWorld).applyMatrix4(cam.matrixWorldInverse); seen.push(p.x, p.y); } });
+      const [x, y, far] = around(seen), half = far * 1.05;
+      cam.left = x - half; cam.right = x + half; cam.top = y + half; cam.bottom = y - half; cam.updateProjectionMatrix();
+      back.position.set(x, y, -10); back.scale.setScalar(2.02 * half);
       renderer.autoClear = true; renderer.setRenderTarget(target); renderer.render(scene, cam); renderer.readRenderTargetPixels(target, 0, 0, N, N, px);
     } finally {
       renderer.setRenderTarget(before); renderer.autoClear = auto; target.dispose(); H.dispose(back); doll.dispose();
