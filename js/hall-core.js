@@ -20,13 +20,13 @@
 //   Hall.world    hall-world.js    room, light, frames, doors, benches; camera, walking input, collisions
 //   Hall.doll     hall-doll.js     the character and everything its body does
 //   Hall.items    hall-items.js    3D models of the wearables, snacks and cat treats in hall-catalog.js
-//   Hall.cats     hall-cat.js      a few cats that wander from room to room, rest, nap and eat treats
+//   Hall.cats     hall-cat.js      a few cats that wander from room to room, rest, nap, eat treats and are stroked
 //   Hall.flowers  hall-flowers.js  flowers standing under the artworks
 //   Hall.window   hall-window.js   the arched windows and the moving sea outside (used by hall-world.js)
 //   Hall.intro    hall-intro.js    whose room it is, lettered on the wall (used by hall-world.js)
 //   Hall.viewer   hall-viewer.js   an artwork filling the screen, the artist's words below
 //   Hall.closet   hall-closet.js   dressing the doll; its portrait as profile picture
-//   Hall.panels   hall-panels.js   menu, list of rooms, snack picker
+//   Hall.panels   hall-panels.js   menu, list of rooms, my snacks and the cat's treats
 //   Hall.sound    hall-sound.js    music, the sea, small sounds
 //   Hall.bites    hall-bites.js    what eating each snack sounds like (used by hall-sound.js)
 //   Hall.sparks   hall-sparks.js   the clover or heart that lights up between two who are close

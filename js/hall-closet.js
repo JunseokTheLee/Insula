@@ -157,15 +157,10 @@
       if (my.signedIn && !my.ready) { words.append(make('strong', '', tr('hallClosetNotReady'))); return box; }
       words.append(make('strong', '', tr('hallClosetMissing', { n })));
       if (!my.signedIn) { words.append(make('span', 'h-text', tr('hallClosetSignIn'))); box.append(row(button({ cls: 'h-btn small main', icon: 'login', text: tr('hallPanelSignIn') }, () => openAuthModal()))); return box; }
-      if (settings.hallItemsEnabled === false) return box;       // the games give nothing at the moment
-      const games = [];
-      if (settings.gameEnabled !== false) games.push(link(`/${CURRENT_LANG}/game?g=find`, 'puzzle', 'hallGameFind'));
-      if (settings.pixelGameEnabled !== false) games.push(link(`/${CURRENT_LANG}/coloring`, 'palette', 'hallGameColor'));
-      if (games.length) { words.append(make('span', 'h-text', tr('hallClosetEarn'))); box.append(row(...games)); }
+      const games = H.ui.games(settings); if (games) { words.append(make('span', 'h-text', tr('hallClosetEarn'))); box.append(games); }
       return box;
     }
     function row(...inside) { const r = make('div', 'hallc-row'); r.append(...inside); return r; }
-    function link(href, picture, name) { const a = make('a', 'h-btn small'); a.href = href; a.append(icon(picture), make('span', '', tr(name))); return a; }
 
     // ---------- the colours it has soaked up ----------
     // All of them in one drop, in layers as on its body: what it saw first on

@@ -311,6 +311,8 @@ a.hallv-artist:hover{text-decoration:underline;text-decoration-color:var(--h-cor
 .hallp-doing{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(max(150px,14ch),100%),1fr));gap:12px;}
 .hallp-doing .h-btn{min-height:54px;padding:6px 14px 5px;white-space:normal;word-break:keep-all;text-align:left;font-size:16px;}
 .hallp-doing .hi{flex:none;font-size:30px;margin-left:-2px;}
+.hallp-bag{gap:9px;} .hallp-bag[data-slot="snack"]{--face:var(--h-mint);--lip:var(--h-mint-lip);} .hallp-bag[data-slot="cat"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+.hallp-bag .hallu-item{margin:-4px -2px -4px -5px;} .hallp-bag .h-badge{flex:none;margin-left:auto;background:var(--h-milk);}
 .hallp-dress{--face:#ffd9c9;--lip:#f0ac94;} .hallp-how{--face:var(--h-blue);--lip:var(--h-blue-lip);}
 
 .hallp-main{margin-top:20px;}
@@ -344,6 +346,8 @@ a.hallv-artist:hover{text-decoration:underline;text-decoration-color:var(--h-cor
 .hallp-done{display:flex;margin:18px auto 6px;}
 
 .hallp .hallc-grid{padding:12px 6px 10px;}
+.hallp-note{margin:0 2px 4px!important;font-size:15px;line-height:1.5;color:var(--h-ink-2);word-break:keep-all;text-wrap:pretty;}
+.hallp .hallc-none{padding:14px 4px 18px;} .hallp .hallc-get{margin-top:12px;} .hallp .hallc-get .h-btn{flex:1 1 auto;}
 .hallp .h-tile[data-slot="cat"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
 .hallp .hallc-grid .h-tile{padding-block:12px 11px;}
 .hallp .hallc-grid .h-badge{position:absolute;top:-8px;right:-5px;}

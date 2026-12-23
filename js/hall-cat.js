@@ -3,7 +3,8 @@
 // room, out again and into the next. Wherever it is, it sits or sleeps for half
 // a minute to a minute, on the floor or up on a bench, strolls through the room
 // and rests somewhere else. It looks up at whoever comes close, or gets up for
-// them, and it comes for a treat. Needs hall-core.js, hall-items.js, hall-world.js.
+// them, comes for a treat and likes to be stroked. Needs hall-core.js,
+// hall-items.js, hall-world.js.
 //
 // Hall.cats.create({ THREE, rooms, world }) -> cats        one for the page
 //   rooms   every room there is ({ id, kind, works }: `all` of hall-data.js), also those this visitor is
@@ -14,23 +15,30 @@
 //   cats.enter(room | null)        I am in this room now (after world.openRoom); null: in none
 //   cats.update(dt, now, people)   now = Date.now(); people: [{ id, x, z, seat, up }] everybody in the room, me
 //                                  too; seat: the id of the seat they sit on, or null; up: metres it lifts them
-//   cats.here                      the cats in my room: [{ id, x, y, z, eating, state }], id 0, 1, 2 …
+//   cats.here                      the cats in my room: [{ id, x, y, z, eating, stroked, state }], id 0, 1, 2 …
 //                                  state 'sleep' | 'sit' | 'stand' | 'walk' | 'stretch' | 'hop' | 'eat'
 //   cats.nearest(x, z)             { cat, d } or null
 //   cats.feed({ cat, key, x, z, at })   a treat thrown at `at` (Date.now()) by somebody at x, z -> { x, y, z },
 //                                  the place before the cat's nose where it lands 0.8 s later and is drawn
 //                                  HERE from then on; or null: that cat is eating, or not near them
+//   cats.pet({ cat, x, z, at, who })    who, one of people, puts a hand on it at `at`, standing at x, z -> { x, y, z,
+//                                  from, to, cat, hand, stop }: where it is stroked, from when to when (Date.now()),
+//                                  the cat as in cats.here, hand() = where the palm belongs at this moment ({ x, y,
+//                                  z }, or null when it is over or the cat gone), and stop() for when it is taken
+//                                  away early. One that rests stays as it is; one that is up and about comes to
+//                                  them. Or null: that cat is eating, or not near them
 //   cats.sitsOn(seatId)            a cat is on that seat or about to jump up: no place for a person
-//   cats.onSound = (name, cat) => {}    'meow' it has seen the treat · 'catEat' a bite · 'purr' after the last
+//   cats.onSound = (name, cat) => {}    'meow' it has seen the treat, or comes to be stroked · 'catEat' a bite ·
+//                                  'purr' after the last, and under a hand
 //   cats.dispose()
 //
 // EVERYBODY SEES THE SAME CATS WITHOUT A MESSAGE. Which room a cat is in follows
 // from the clock (tour, roomAt), and what it does there for its STAY seconds from
 // the clock, its number and the room (stay): that plan is worked out once, when it
 // comes in, and after that only looked up. What people do changes it for a moment —
-// a treat, somebody coming close, somebody on its seat — in the same way on every
-// screen, and then the cat walks back to where the plan has it (rejoin). It never
-// jumps from one place to another.
+// a treat, a hand, somebody coming close, somebody on its seat — in the same way on
+// every screen, and then the cat walks back to where the plan has it (rejoin). It
+// never jumps from one place to another.
 //
 // HOW IT IS BUILT. One skinned mesh, modelled standing at the origin and tied to
 // 29 bones. What a cat does is a script: steps, each with the place and moment it
@@ -55,6 +63,8 @@
   const FLIGHT = 0.8;                     // s a treat is in the air (js/hall-actors.js)
   const BITES = 8, BITE = 0.55;           // of a treat; s each
   const EAT = 0.35;                       // m from the middle of the cat to the treat it is eating
+  const PET = 6, STROKE = 1.5;            // s: how long it is stroked; once down its back and to its head again
+  const KNEE = 0.52, HAND = 1.8;          // m: where it stands before whoever strokes it; how far it comes for that
 
   // ---------- the body: measurements ----------
   const SPINE = 7, MID = 3, TAIL = 8;     // bones; the spine's middle one
@@ -472,10 +482,10 @@
     const stayAt = (id, t) => Math.floor(t / STAY + ahead(id)), stayFrom = (id, k) => (k - ahead(id)) * STAY, roomAt = (id, k) => round[(((k + first[id]) % T) + T) % T];
     const root = new THREE.Group();
     const all = Array.from({ length: N }, (_, id) => ({
-      id, out: { id, x: 0, y: 0, z: 0, eating: false, state: 'sit' },                             // out: what the page is given
+      id, out: { id, x: 0, y: 0, z: 0, eating: false, stroked: false, state: 'sit' },             // out: what the page is given
       body: null, at: { x: 0, y: 0, z: 0, yaw: 0 }, script: null,                                 // where it was drawn last, and what it was doing
       row: new Float64Array(ROW), past: new Float64Array(ROW), gap: new Float64Array(ROW), changed: -9,      // all of it, in the last frame and the one before (draw)
-      detour: null, meal: null, look: null, met: new Map(), gaze: { on: false, yaw: 0, pitch: 0, vy: 0, vp: 0 },
+      detour: null, meal: null, hands: [], look: null, met: new Map(), gaze: { on: false, yaw: 0, pitch: 0, vy: 0, vp: 0 },
     }));
 
     // ---------- a pose put into the bones ----------
@@ -528,7 +538,7 @@
     // Each act puts the cat's place into `spot` and its body into `pose`, which begin as the place where the step
     // begins and a cat standing there. Every step ends where the next one starts. t: seconds into the step.
     const pose = clone(POSES.stand), spot = { x: 0, y: 0, z: 0, yaw: 0, floor: 0 };              // floor: the height of what is under it
-    let seed = 0;                                                             // whose dice are thrown
+    let seed = 0, calm = 0;                                                   // whose dice are thrown; how much a hand is on it
     const blink = abs => { const k = abs % 3.7; return k < 0.2 ? Math.abs(k / 0.1 - 1) : 1; };
     const hump = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));      // rises from a to b, falls from c to d
 
@@ -585,7 +595,7 @@
     }
 
     const act = {
-      still(s, t, abs) { const k = smooth(Math.min(t, s.dur - t) / 0.5); wander(s.seed || 1, t + LOOKS, k); pose.eye = blink(abs); more.flick = 0.05 * Math.sin(t * 2.1) * k; return 'stand'; },
+      still(s, t, abs) { const k = smooth(Math.min(t, s.dur - t) / 0.5); wander(s.seed || 1, t + LOOKS, k * (1 - calm)); pose.eye = blink(abs); more.flick = 0.05 * Math.sin(t * 2.1) * k; return 'stand'; },
       turn(s, t, abs) {
         const u = clamp(t / s.dur, 0, 1), k = smooth(u), dir = Math.sign(s.by), on = Math.sin(PI * u) ** 2;
         spot.yaw = s.yaw + s.by * k; spot.x += s.dx * k; spot.z += s.dz * k; pose.bend += dir * Math.min(0.9, Math.abs(s.by) * 0.6) * on; pose.hyaw += dir * 0.25 * on; pose.eye = blink(abs);
@@ -615,11 +625,11 @@
           if (a.kind === 'nod') { pose.eye *= 1 - hump(t, a.from, a.from + 0.8, a.to - 0.9, a.to); pose.hpitch -= 0.05 * smooth(w / 0.8); keen *= 1 - 0.7 * smooth(w / 0.5); }
           else if (a.kind === 'loaf') { const q = smooth(w / 1.3); blend(pose, POSES.loaf, q, 0); stepTo(pose, POSES.loaf, w / 1.3); keen *= 1 - 0.75 * q; pose.eye *= 1 - smooth((w - 2.2) / 1.2); }
           else {
-            const l = smooth(w / 0.7), lap = Math.sin((t - a.from) * TAU * 1.35) * l;
+            const l = smooth(w / 0.7) * (1 - calm), lap = Math.sin((t - a.from) * TAU * 1.35) * l;
             blend(pose, POSES.lick, l); pose.hpitch -= 0.11 * lap; pose.hy += 0.006 * lap; pose.f[5] += 0.010 * lap; pose.mouth = 0.34 * Math.max(0, -lap); keen *= 1 - l;
           }
         }
-        wander(s.seed, t, keen); twitch(abs, 1, k); return 'sit';
+        wander(s.seed, t, keen * (1 - calm)); twitch(abs, 1, k); return 'sit';
       },
       // Round and round on the place where it will lie, on a small circle.
       round(s, t, abs) {
@@ -698,7 +708,7 @@
     let through = null;
     function beyond(x, z) { let most = -9; for (const k of doors) { const b = (x - k.x) * k.fx + (z - k.z) * k.fz; if (b > most) { most = b; through = k; } } return most; }
     function enter(next) {
-      for (const c of all) { if (c.meal) clear(c); c.detour = c.look = c.script = null; c.met.clear(); c.out.eating = false; if (c.body) c.body.group.visible = false; }
+      for (const c of all) { if (c.meal) clear(c); c.detour = c.look = c.script = null; c.hands = []; c.met.clear(); c.out.eating = false; if (c.body) c.body.group.visible = false; }
       if (hearts) hearts.visible = false; plans.clear(); ways.clear(); cats.here.length = 0; spots = []; benches = []; strolls = []; doors = []; last = -1; room = next || null; if (!room) return;
       doors = world.doors.map(d => {
         const f = forward(d.yaw), at = (out, side) => ({ x: d.x + f.x * out - f.z * side, z: d.z + f.z * out + f.x * side });
@@ -904,7 +914,7 @@
       const by = l.bench || !far(l.p, who, 0.25) ? 0 : turnTo(heading(l.p.x, l.p.z, who.x, who.z), l.p.yaw), turn = Math.abs(by) > 0.9 ? by - Math.sign(by) * 0.4 : 0; l.add('thank', 3.2, { by: turn }); l.p.yaw += turn; l.watch(null); m.over = l.end;
       m.yaw = l.bench ? l.bench.yaw : heading(m.x, m.z, who.x, who.z);
       m.cues = [[t + 0.3, 'meow'], ...Array.from({ length: BITES }, (_, i) => [m.bites + (i + 0.25) * BITE, 'catEat']), [m.thanks + 0.7, 'purr']];
-      rejoin(c, l); detour(c, l, sc); if (c.meal) clear(c);
+      rejoin(c, l); detour(c, l, sc); if (c.meal) clear(c); for (const h of c.hands) h.to = Math.min(h.to, t + 0.4);
       m.model = serve(key, m); c.meal = m; c.look = null; c.out.eating = true; return { x: m.x, y: m.y, z: m.z };
     }
     // The treat itself: a model of js/hall-items.js, or a little ball if there is none.
@@ -925,8 +935,71 @@
       g.rotation.y = m.yaw - 1.2 * (1 - smooth((t - m.land) / 0.35 / 2 + 0.5)) * 2;                 // out of the spin it has flown in with
     }
 
+    // ---------- a hand on its fur ----------
+    const RESTS = new Set(['sit', 'curl', 'sleep', 'wake']);
+    function pet({ cat: id, x, z, at, who: by } = {}) {
+      const c = all[id], t = Math.max(at / 1000, last); if (!room || !c || ![x, z, t].every(Number.isFinite) || (c.meal && t < c.meal.over)) return null;
+      const sc = active(c, t); if (!sc) return null;
+      const p = crowd.find(o => o.id === by), who = { id: by, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, up: (p && p.up) || 0 };
+      const first = c.hands.find(o => o.who.id !== by && o.to > t + 0.5);                 // whose hand it has got already
+      let place = probe(sc, t); const l = sc.steps, h = { who, from: t + 0.35, to: 0, down: 1, cues: [], on: 0 }; if (far(place, who, HAND)) return null;
+      let end = 0; for (let i = l.indexOf(place.step); i < l.length && RESTS.has(l[i].kind); i++) end = l[i].from + l[i].dur;
+      if (end > t + PET + 1.8) {
+        // It stays as it is and only looks up. Whoever sits before it reaches its head but not its back.
+        const rel = Math.abs(turnTo(heading(place.x, place.z, who.x, who.z), place.yaw)); if (place.step.kind === 'sit') h.down = 0.25 + 0.75 * smooth((rel - 0.6) / 0.9);
+        c.look = { who, from: t, to: t + 1.8, keen: 0.8 };
+      } else if (first && first.from > t) {
+        // It is on its way to somebody else's hand, and goes there. Whoever stands near enough joins in when it has arrived.
+        place = probe(sc, first.from); if (far(place, who, 1.2)) return null; h.from = first.from;
+      } else {
+        // It comes to them — unless somebody else's hand is on it — and stands at their knee, its side to them and its tail up.
+        const d = interrupt(c, sc, t, who); if (beyond(d.p.x, d.p.z) > -0.45 || far(d.p, who, HAND)) return null;
+        if (!first) {
+          const to = d.bench ? null : knee(d.p, who), gap = to ? Math.hypot(to.x - d.p.x, to.z - d.p.z) : 0; if (!to && far(d.p, who, 1.1)) return null;
+          if (gap > 0.35) d.go(straight(d.p, to) ? trace([d.p, to]) : way(d.p, to), TROT);
+          const near = gap > 0.05 && gap <= 0.35 ? to : undefined, at = near || d.p, yaw = heading(at.x, at.z, who.x, who.z);
+          d.turn([yaw + 1.15, yaw - 1.15].sort((a, b) => Math.abs(turnTo(a, d.p.yaw)) - Math.abs(turnTo(b, d.p.yaw)))[0], 1.4, near);
+        }
+        h.from = d.end; place = { ...d.p }; d.add('glad', PET + 0.6); d.watch(null); rejoin(c, d); detour(c, d, sc); c.look = null; h.cues.push([t + 0.3, 'meow']);
+      }
+      h.to = h.from + PET; h.cues.push([h.from + 0.6, 'purr'], [h.from + 3.3, 'purr']); for (const o of c.hands) if (o.who.id === by) o.to = Math.min(o.to, t); c.hands = [...c.hands.slice(-5), h];
+      return { x: place.x, y: place.y, z: place.z, from: h.from * 1000, to: h.to * 1000, cat: c.out, hand: () => palm(c, h), stop() { h.to = Math.min(h.to, last + 0.4); } };
+    }
+    // Where it stands before whoever strokes it: on the side it comes from, or as near to that as there is room.
+    function knee(from, who) {
+      const yaw = heading(from.x, from.z, who.x, who.z);
+      return [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9].map(by => { const f = forward(yaw + by); return { x: who.x - f.x * KNEE, z: who.z - f.z * KNEE }; }).find(q => free(q.x, q.z, 0.13) && beyond(q.x, q.z) < -0.2);
+    }
+    // Whether nothing stands between the two places.
+    const straight = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.15); for (let i = 1; i < n; i++) if (!free(lerp(a.x, b.x, i / n), lerp(a.z, b.z, i / n), 0.13)) return false; return true; };
+    // How far down its back that hand is, 0..1, and how high above the fur: it goes back to the head through the air.
+    function passing(h, t) { const u = (((t - h.from) / STROKE) % 1 + 1) % 1; return u < 0.64 ? { at: smooth(u / 0.64), up: 0 } : { at: 1 - smooth((u - 0.64) / 0.36), up: Math.sin(PI * (u - 0.64) / 0.36) }; }
+    // Crown, back of the head, shoulders, middle of the back: a bone, and the fur above it in that bone's own space.
+    const FUR = [[HEAD, 0, 0.128, -0.020], [HEAD, 0, 0.105, 0.070], [CHEST, 0, 0.104, 0], [MID, 0, 0.104, 0], [MID - 1, 0, 0.104, 0]], W = new THREE.Vector3(), W2 = new THREE.Vector3();
+    function palm(c, h) {
+      if (!c.body || !c.body.group.visible || last > h.to + 0.05) return null;
+      const n = passing(h, last), s = n.at * h.down * (FUR.length - 1), i = Math.min(FUR.length - 2, Math.floor(s)), on = (q, o) => o.set(q[1], q[2], q[3]).applyMatrix4(c.body.bones[q[0]].matrix);
+      on(FUR[i], W).lerp(on(FUR[i + 1], W2), s - i); const { x, y, z, yaw } = c.at, cs = Math.cos(yaw), sn = Math.sin(yaw);
+      return { x: x + W.x * cs + W.z * sn, y: y + W.y + 0.030 + 0.07 * n.up, z: z - W.x * sn + W.z * cs };
+    }
+    // The hand on this cat just now, the one that is there the most.
+    function held(c, t) {
+      let most = null;
+      for (const h of c.hands) {
+        const p = crowd.find(o => o.id === h.who.id); if (t > h.from && (!p || far(p, c.at, 1.4))) h.to = Math.min(h.to, t + 0.5);        // they have walked off
+        h.on = smooth(Math.min(t - h.from + 0.1, h.to - t) / 0.6); if (h.on > 0 && (!most || h.on > most.on)) most = h;
+      }
+      return most;
+    }
+    // Eyes shut, chin up, its head pushed into the hand as it comes and its ears flat under it; the tail's tip curls.
+    function enjoy(h, t) {
+      const n = passing(h, t), rel = clamp(turnTo(heading(spot.x, spot.z, h.who.x, h.who.z), spot.yaw + pose.twist + pose.bend / 2), -1, 1), head = calm * (1 - n.up) * (1 - smooth(n.at * h.down / 0.45)), back = calm * (1 - n.up) * smooth((n.at * h.down - 0.3) / 0.3);
+      pose.eye *= 1 - smooth(calm * 1.5 - 0.35); pose.mouth *= 1 - calm; pose.hpitch += 0.15 * calm - 0.05 * head; pose.hy += 0.012 * calm - 0.010 * head; pose.hyaw += 0.20 * rel * calm; pose.hroll += (0.12 * rel + 0.07 * Math.sin(t * 2.1)) * calm;
+      pose.ears += 0.55 * head; pose.y += 0.005 * back; more.flick += 0.09 * Math.sin(t * 3.3) * calm;
+    }
+
     // ---------- hearts ----------
-    // Three of them rise from a cat that has eaten up.
+    // Three of them rise from a cat that has eaten up, one after the other from one that is stroked.
     const O = new THREE.Object3D(), HEARTS = 3, MOST = 12, LIVES = 1.7;
     function heart() {
       const s = H.sculpt(THREE);
@@ -935,8 +1008,9 @@
     }
     function drawHearts(t) {
       let n = 0;
-      for (const c of all) for (let i = 0; i < HEARTS && c.meal; i++) {
-        const age = t - c.meal.thanks - 0.5 - i * 0.42, u = age / LIVES; if (u <= 0 || u >= 1 || n >= MOST) continue;
+      for (const c of all) { for (let i = 0; i < HEARTS && c.meal; i++) rising(c, t - c.meal.thanks - 0.5 - i * 0.42, i); for (const h of c.hands) for (let i = 0; i < 4; i++) if (h.from + 1.1 + i * 1.45 < h.to) rising(c, t - h.from - 1.1 - i * 1.45, i % HEARTS); }
+      function rising(c, age, i) {
+        const u = age / LIVES; if (u <= 0 || u >= 1 || n >= MOST) return;
         const f = forward(c.at.yaw), side = (i - 1) * 0.09 + Math.sin(i * 2.4 + age * 2.2) * 0.03; hearts = hearts || heart();
         O.position.set(c.at.x + f.x * 0.16 - f.z * side, c.at.y + 0.50 + 0.34 * (1 - (1 - u) * (1 - u)), c.at.z + f.z * 0.16 + f.x * side);
         O.rotation.set(0, Math.atan2(world.camera.position.x - O.position.x, world.camera.position.z - O.position.z), 0.16 * Math.sin(age * 3 + i));
@@ -963,18 +1037,20 @@
       let sc = active(c, t); if (!sc) { c.script = null; if (c.body) c.body.group.visible = false; return; }
       const fresh = !c.script || t < last || t - last > 0.7; seed = 977 * (c.id + 1);              // nobody has seen what it did before
       if (!fresh && sc === c.script && !c.meal && !(c.detour && c.detour.from > t)) {
-        const s = stepAt(sc, t), sitter = s.seat != null && crowd.find(p => p.seat === s.seat), who = comer(c, t);
+        const s = stepAt(sc, t), sitter = s.seat != null && crowd.find(p => p.seat === s.seat), who = c.hands.some(h => t < h.to) ? null : comer(c, t);
         if (sitter) makeWay(c, sc, s, sitter, t); else if (who) react(c, sc, s, who, t);
         sc = active(c, t) || sc;
       }
-      const s = stepAt(sc, t), into = clamp(t - s.from, 0, s.dur), abs = t + c.id * 1.7; start(s); c.out.state = act[s.kind](s, into, abs);
+      const s = stepAt(sc, t), into = clamp(t - s.from, 0, s.dur), abs = t + c.id * 1.7, hand = c.hands.length ? held(c, t) : null; calm = hand ? hand.on : 0; start(s); c.out.state = act[s.kind](s, into, abs); calm = hand ? hand.on : 0;
       // whom or what it looks at
       let eyes = s.eyes, on = lerp(s.seen, s.on, smooth((t - s.since) / 0.35));
       if (c.look) {
         const l = c.look, k = l.keen * hump(t, l.from, l.from + 0.5, l.to - 0.9, l.to), lies = s.kind === 'sleep' || s.kind === 'wake' ? 1 : s.kind === 'curl' ? smooth(into - 1) : 0;
         if (t > l.to || t < l.from) c.look = null; else { if (k > on) eyes = l.who; on += (1 - on) * k; if (lies) blend(pose, ROUSED[s.side], k * lies); pose.eye = Math.max(pose.eye, smooth((k - 0.35) / 0.4) * blink(abs)); }
       }
-      if (eyes && on > 0) { const p = (eyes.id != null && crowd.find(o => o.id === eyes.id)) || eyes; regard(c, p.x, p.y != null ? p.y + 0.05 : 0.92 + (p.up || 0), p.z, on, dt); } else c.gaze.on = false;
+      if (calm && (s.kind === 'sleep' || s.kind === 'wake')) blend(pose, ROUSED[s.side], 0.5 * calm);
+      if (eyes && on > 0) { const p = (eyes.id != null && crowd.find(o => o.id === eyes.id)) || eyes; regard(c, p.x, p.y != null ? p.y + 0.05 : 0.92 + (p.up || 0), p.z, on * (1 - 0.55 * calm), dt); } else c.gaze.on = false;
+      if (calm) enjoy(hand, t); calm = 0;
       // Out of what it was doing into what it does now: the gap between where it would be by now, going by how it moved
       // last, and where the new script has it closes within half a second.
       if (sc !== c.script) {
@@ -985,7 +1061,7 @@
       const old = c.past; c.past = c.row; c.row = old; read(old); if (fresh) c.past.set(old);
       c.at.x = spot.x; c.at.y = spot.y; c.at.z = spot.z; c.at.yaw = spot.yaw;
 
-      const b = c.body || body(c), o = c.out, gone = beyond(spot.x, spot.z); o.x = spot.x; o.y = spot.y; o.z = spot.z; o.eating = !!c.meal && t < c.meal.over; if (gone < 0) cats.here.push(o);
+      const b = c.body || body(c), o = c.out, gone = beyond(spot.x, spot.z); o.x = spot.x; o.y = spot.y; o.z = spot.z; o.eating = !!c.meal && t < c.meal.over; o.stroked = c.hands.some(h => t < h.to); if (gone < 0) cats.here.push(o);
       // Behind a wall that is left out just now there is no floor to walk on.
       const size = gone <= 0 ? 1 : smooth(through.door.shown === false ? 1 - gone / 0.25 : Math.min(t - sc.from, sc.end - t) / 0.3); b.group.visible = size > 0.01; if (!b.group.visible) return;
       b.group.position.set(spot.x, spot.y, spot.z); b.group.rotation.y = spot.yaw; b.group.scale.setScalar(size); bones = b.bones; apply(pose);
@@ -996,14 +1072,18 @@
       const t = now / 1000; crowd = people || []; cats.here.length = 0; if (!room) return;
       if (plans.size > 40) for (const [key, sc] of plans) if (!sc || sc.end < t - STAY || sc.from > t + 2 * STAY) plans.delete(key);
       rate = took > 0.001 ? clamp((t - last) / took, 0, 2) : 0;
-      for (const c of all) { draw(c, t, dt || 0.016); if (c.meal) drawMeal(c, t); }
+      for (const c of all) {
+        draw(c, t, dt || 0.016); if (c.meal) drawMeal(c, t); if (!c.hands.length) continue;
+        for (const h of c.hands) while (h.cues.length && t >= h.cues[0][0]) { const [when, name] = h.cues.shift(); if (t - when < 0.6 && when < h.to && cats.onSound) cats.onSound(name, c.out); }
+        if (c.hands.some(h => t > h.to + LIVES + 1)) c.hands = c.hands.filter(h => t <= h.to + LIVES + 1);
+      }
       drawHearts(t); took = t - last; last = t;
     }
     function nearest(x, z) { let cat = null, d = Infinity; for (const c of cats.here) { const e = Math.hypot(c.x - x, c.z - z); if (e < d) { d = e; cat = c; } } return cat ? { cat, d } : null; }
     // From a moment before it jumps up until it is down again.
     function sitsOn(id) { if (room && last >= 0) for (const c of all) for (const t of [last, last + 4]) { const sc = active(c, t); if (sc && stepAt(sc, t).seat === id) return true; } return false; }
     const cats = {
-      root, here: [], onSound: null, enter, update, nearest, feed, sitsOn,
+      root, here: [], onSound: null, enter, update, nearest, feed, pet, sitsOn,
       dispose() { enter(null); for (const c of all) if (c.body) { c.body.mesh.skeleton.dispose(); H.dispose(c.body.group); c.body = null; } if (hearts) { hearts.dispose(); hearts = null; } H.dispose(root); },
     };
     return cats;

@@ -23,13 +23,16 @@
 //   doll.setMotion({ speed, seat })   every frame before update(). speed in m/s (0 = standing);
 //                    seat: height of the bench it sits on, or 0. Sitting, it swings its feet.
 //                    The hop on and off the bench is the doll's own (0.42 s, like Hall.actors').
-//   doll.play(name)  a one-off gesture -> Promise, resolved when it is over (or was cut short):
+//   doll.play(name, how)  a one-off gesture -> Promise, resolved when it is over (or was cut short):
 //                    'greet'  a small friendly bow of the head, about 1 s
 //                    'nod'    two or three slow nods, taking a picture in
 //                    'tiptoe' up on its toes, leaning in to see better, held a moment
 //                    'absorb' a happy little shiver as a new colour soaks in
 //                    'flower' crouches and sets a flower down
 //                    'give'   holds something out · 'take' receives it
+//                    'pet'    strokes a cat: play('pet', { hand, seconds }). hand() is where the palm belongs
+//                             at this moment, { x, y, z } in the world, or null when there is nothing there
+//                             any more; the body bends or leans over as far as that takes
 //                    One gesture at a time: a new one takes over from the old. Setting off cuts all of
 //                    them short but 'absorb'. A gesture that cannot be done sitting ('tiptoe',
 //                    'flower') is skipped while seated, one that needs a standstill while walking.
@@ -540,6 +543,18 @@
       hands(Math.min(1, out + hug), lerp(0.125, 0.085, hug), lerp(0.51, 0.43, hug), lerp(-0.565, -0.385, hug));
       P.lean += 0.14 * out; P.bow -= 0.05 * out; P.tilt += 0.16 * hug; P.tall += 0.03 * hug; P.wag += 1.4 * hug;
     } },
+    // g.x, g.y, g.z: the place for the palm, from the doll's feet (aimed); g.arm: which hand, -1 left, 1 right;
+    // g.sits: 1 on a bench. The palm itself is put there last of all (reach), g.on of the way.
+    pet: { T: 5, seated: true, vary: (g, how) => { g.hand = how.hand; g.T = how.seconds; }, pose(p, k, s, g) {
+      const on = g.on = Math.min(smooth(s / 0.55), smooth((g.T - s) / 0.55)) * k, stands = on * (1 - g.sits), sits = on * g.sits, q = g.arm;
+      const low = clamp((0.52 - g.y) / 0.30, 0, 1), far = clamp((Math.hypot(g.x, g.z) - 0.40) / 0.25, 0, 1);
+      // On its feet it bends over, the lower the cat lies the more; the other arm keeps the balance.
+      P.lean += (0.07 + 0.25 * low + 0.14 * far) * stands; P.tall -= 0.11 * low * stands; P.y -= 0.020 * low * stands; P.flx -= 0.024 * low * stands; P.frx += 0.024 * low * stands;
+      (q < 0 ? right : left)(0.6 * stands, -q * 0.345, 0.385, 0.045);
+      // On a bench it moves up a little and leans over to that side.
+      P.x += 0.10 * q * sits; P.flx += 0.10 * q * sits; P.frx += 0.10 * q * sits; P.turn -= 0.42 * q * sits; P.roll -= 0.16 * q * sits; P.lean += 0.10 * sits;
+      P.bow += (0.08 + 0.18 * low) * on; P.tilt += 0.07 * Math.sin(s * 1.9) * on; P.wag += 0.9 * on;
+    } },
   };
 
   // How a snack is eaten, by its type (hall-catalog.js): one round lasts T
@@ -654,19 +669,24 @@
 
     // ---- gestures ----
     const may = G => (!motion.seat || G.seated) && (motion.speed <= 0.05 || G.walking);
-    function play(name) {
+    function play(name, how) {
       const G = GESTURES[name]; if (gone || !G || !may(G)) return Promise.resolve();
-      acts.forEach(cut);
       return new Promise(done => {
-        const g = { G, t: 0, T: G.T, fade: 1, cut: false, side: Math.random() < 0.5 ? -1 : 1, done };
-        if (G.vary) G.vary(g);
-        acts.push(g);
+        const g = { G, t: 0, T: G.T, fade: 1, cut: false, side: Math.random() < 0.5 ? -1 : 1, hand: null, arm: 0, on: 0, done };
+        if (G.vary) G.vary(g, how);
+        acts.forEach(cut); acts.push(g);
       });
     }
     function cut(g) { if (!g.cut) { g.cut = true; g.done(); } }
+    // Where a hand is wanted, seen from the doll: x to its right, y above the floor (or as high above the bench), z behind it.
+    function aimed(g) {
+      const h = g.hand(); if (!h) return false;
+      const a = root.rotation.y, dx = h.x - root.position.x, dz = h.z - root.position.z;
+      g.x = dx * Math.cos(a) - dz * Math.sin(a); g.y = h.y - rig.position.y; g.z = dx * Math.sin(a) + dz * Math.cos(a); g.sits = smooth(sit); g.arm = g.arm || (g.x < -0.03 ? -1 : 1); return true;
+    }
     function gestures(dt) {
       for (let i = acts.length - 1; i >= 0; i--) {
-        const g = acts[i]; if (!may(g.G)) cut(g);
+        const g = acts[i]; if (!may(g.G)) cut(g); if (g.hand && !aimed(g)) { cut(g); if (!g.arm) g.fade = 0; }
         g.t += dt; if (g.cut) g.fade -= dt / 0.22;
         if (g.t >= g.T || g.fade <= 0) { acts.splice(i, 1); cut(g); } else g.G.pose(g.t / g.T, smooth(g.fade), g.t, g);
       }
@@ -755,7 +775,7 @@
       const to = target ? clamp(turnTo(heading(root.position.x, root.position.z, target.x, target.z), root.rotation.y), -0.96, 0.96) : 0;
       turning = ease(turning, to, 0.25, dt); look = ease(look, turning, 0.25, dt); P.look += look; P.tilt -= look * 0.10; P.turn += look * 0.14;
 
-      body(hop); face(); if (held) carry(); limbs(); trailing(dt); dye.update(dt);
+      body(hop); face(); if (held) carry(); for (const g of acts) if (g.on) reach(g); limbs(); trailing(dt); dye.update(dt);
     }
 
     const v = new THREE.Vector3(), into = new THREE.Matrix4();
@@ -788,6 +808,12 @@
       left(k, at.x - x, at.y + up + 0.012, at.z + z + 0.02); right(k, at.x + x, at.y + up + 0.012, at.z - z + 0.02);
       if (P.pat < 0) { ofHead(-0.285, HY - 0.225, -0.265); left(-P.pat * k, v.x, v.y + up, v.z); }
       if (P.pat > 0) { ofHead(0.285, HY - 0.225, -0.265); right(P.pat * k, v.x, v.y + up, v.z); }
+    }
+    // A hand goes to its place in the room, whatever the body does meanwhile, as far as an arm will stretch.
+    function reach(g) {
+      bone.body.updateMatrix(); v.set(g.x, g.y, g.z).applyMatrix4(into.copy(bone.body.matrix).invert());
+      const x = g.arm * BONES.armR[1], y = BONES.armR[2] - HIP + rise, k = Math.min(1, 0.62 / Math.hypot(v.x - x, v.y - y, v.z));
+      (g.arm < 0 ? left : right)(g.on, x + (v.x - x) * k, y + (v.y - y) * k + HIP - rise, v.z * k);
     }
     // Limbs are rubber: the near bone only points at the hand or foot, and the
     // skin between the two stretches.

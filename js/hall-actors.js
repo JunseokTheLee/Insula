@@ -24,6 +24,8 @@
 //   actors.gift(fromId, toId, key)       the snack flies from hand to hand (null = me)
 //   actors.treat(id, key, to, late)      a cat's treat flies from a hand to { x, y, z } before it, 0.8 s
 //                                  in all; late: ms of them that have already passed
+//   actors.pet(id, spot)           strokes a cat; spot from Hall.cats.pet. Waits until the cat is there and
+//                                  whoever it is stands or sits by it; walking off ends it
 //   actors.soak(art, colors)       colours fly out of an artwork into my body
 //   actors.peer(id, state, isNew) · actors.gone(id) · actors.clear()   from Hall.net
 //   actors.update(dt) · actors.lively    true while something moves quickly
@@ -54,8 +56,8 @@
       const doll = H.doll.create({ THREE }); scene.add(doll.root);
       const a = {
         id, name, doll, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, seat: null, eat: null, art: null,
-        still: 0, walking: false, busy: false, idle: 3 + Math.random() * 4,
-        path: null, face: null, then: null, hop: null, tag: null,
+        still: 0, walking: false, busy: null, idle: 3 + Math.random() * 4,      // busy: what with, or null
+        path: null, face: null, then: null, hop: null, tag: null, petting: null,
         sx: 0, sz: 0, news: 0,          // visitors: where they said they are, and how long ago
       };
       // Every bite can be heard: mine clearly, somebody else's only from nearby.
@@ -71,14 +73,14 @@
     const me = actor(null, '');
     const actors = {
       me, peers, people: [], reserved: null, before: 0, onSit: null, selfId: '',
-      get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [...peers.values()].some(p => p.walking || p.hop); },
+      get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.petting); },
       dress(look) { me.doll.setLook(look); },
-      place, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, gift, treat, soak, peer, gone, clear, update, clearView,
+      place, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, gift, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
       me.x = x; me.z = z; me.yaw = yaw; me.vx = me.vz = 0; me.seat = null; me.path = null; me.then = null; me.face = null; me.hop = null; me.still = 0;
-      me.art = world.artAt(x, z); armed = false; if (me.eat) eat(null);
+      me.art = world.artAt(x, z); armed = false; if (me.eat) eat(null); if (me.petting) calmDown(me);
       pose(me);
     }
     function walkTo(to, then = null) {
@@ -88,7 +90,7 @@
       me.path = path && path.length ? path : null; me.face = to.yaw == null ? null : to.yaw; me.then = then;
       if (!me.path) arrive();
     }
-    function stop() { me.path = null; me.then = null; me.face = null; me.vx = me.vz = 0; }
+    function stop() { me.path = null; me.then = null; me.face = null; me.vx = me.vz = 0; if (me.petting) calmDown(me); }
     // Several people before one picture stand in a row, not inside one another —
     // nor so near a bench that they would sit down on it instead of looking.
     function spotFor(art) {
@@ -158,12 +160,12 @@
 
     // ---------- gestures, snacks ----------
     const find = id => (id == null ? me : peers.get(id));
-    function gesture(id, name) {
+    function gesture(id, name, how) {
       const a = find(id); if (!a) return Promise.resolve();
-      a.busy = true; return Promise.resolve(a.doll.play(name)).catch(() => {}).then(() => { a.busy = false; });
+      const now = a.busy = { name }; return Promise.resolve(a.doll.play(name, how)).catch(() => {}).then(() => { if (a.busy === now) a.busy = null; });      // (another may have taken over)
     }
     function setEat(a, key) { if (a.eat === key) return; a.eat = key; a.doll.hold(key); a.doll.eat(!!key); }
-    function eat(key) { setEat(me, key || null); }
+    function eat(key) { if (key && me.petting) calmDown(me); setEat(me, key || null); }
     function nearest(range, suits) {
       let best = null;
       for (const p of peers.values()) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d <= range && (!best || d < best.d) && (!suits || suits(p))) best = { id: p.id, name: p.name, d, actor: p }; }
@@ -180,6 +182,23 @@
       turnToward(a, to); gesture(id, 'give');
       const model = late < 800 && H.items.build(THREE, key); if (!model) return;
       scene.add(model); flying.push({ model, a, b: { x: to.x, y: to.y || 0, z: to.z }, t: -0.25 + Math.max(0, late) / 640, time: 0.64 }); sound.play('gift');
+    }
+    // Busy from the start: nobody sits down, greets or steps aside while the cat is still on its way to them.
+    function pet(id, spot) {
+      const a = find(id); if (!a) return;
+      a.petting = a.busy = { ...spot, on: false }; if (!a.seat) a.face = heading(a.x, a.z, spot.x, spot.z); watch(a, spot.cat, (spot.to - Date.now()) / 1000 + 0.3);
+    }
+    function caress(a) {
+      const s = a.petting, left = s.to - Date.now(); if (s.on) return;
+      // Too late by now, or they have walked off. (Somebody else may still be on the way there, as far as I can see.)
+      if (left < 900 || (a.walking && (a === me || s.stood))) { calmDown(a); return; }
+      s.stood = s.stood || !a.walking; if (Date.now() < s.from - 300 || a.walking || a.hop || Math.hypot(a.x - s.x, a.z - s.z) > 1.3) return;
+      s.on = true; if (!a.seat) a.face = heading(a.x, a.z, s.x, s.z); gesture(a.id, 'pet', { hand: s.hand, seconds: left / 1000 }).then(() => calmDown(a, s));
+    }
+    // The hand comes off, and the head turns back from the cat.
+    function calmDown(a, s = a.petting) {
+      s.stop(); if (a.busy === s) a.busy = null; if (a.petting !== s) return;
+      a.petting = null; if (a.watch === s.cat) { a.watch = null; a.looking = 0; a.doll.lookAt(null); }
     }
     function watch(a, b, seconds) { a.watch = b; a.looking = seconds; a.doll.lookAt(b.x, b.z); }
     function turnToward(a, b) { if (!a.seat && !a.walking) a.face = heading(a.x, a.z, b.x, b.z); watch(a, b, 2.5); }
@@ -321,8 +340,9 @@
       }
       if (a.looking > 0) { if ((a.looking -= dt) <= 0) { a.doll.lookAt(null); a.watch = null; } else if (a.watch) a.doll.lookAt(a.watch.x, a.watch.z); }
       if (a.walking && a === me) { steps += v * dt; if (steps > 0.62) { steps = 0; sound.play('step'); } }
-      habits(a, dt);
-      a.doll.setMotion({ speed: v, seat: a.seat ? a.seat.y : 0 }); a.doll.update(dt); pose(a);
+      // (the doll hears first that it stands still: walking, it strokes nothing)
+      a.doll.setMotion({ speed: v, seat: a.seat ? a.seat.y : 0 }); if (a.petting) caress(a); habits(a, dt);
+      a.doll.update(dt); pose(a);
       if (a.tag) a.tag.position.set(a.x, (a.seat ? a.seat.y - H.RIG.body.bottom : 0) + a.doll.height() + 0.2, a.z);
       if (a === me) maybeSit();
     }
@@ -335,7 +355,7 @@
     function maybeSit() {
       if (me.seat || me.hop) return;
       if (!armed) { if (!world.seats.some(s => Math.hypot(s.x - me.x, s.z - me.z) < SIT_REARM)) armed = true; return; }
-      if (me.path || me.still < 0.3) return;
+      if (me.path || me.busy || me.still < 0.3) return;
       const s = freeSeat(me.x, me.z); if (s) sit(s);
     }
     // Two who come face to face nod to one another, once: standing together,
@@ -345,14 +365,14 @@
       for (const [k, t] of greeted) { if (t - dt <= 0) greeted.delete(k); else greeted.set(k, t - dt); }
       const all = [me, ...peers.values()];
       for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
-        const a = all[i], b = all[j], moving = a.walking || b.walking; if (a.busy || b.busy || a.hop || b.hop || (!moving && (a.still < 0.5 || b.still < 0.5))) continue;
+        const a = all[i], b = all[j], moving = a.walking || b.walking; if (a.busy || b.busy || a.petting || b.petting || a.hop || b.hop || (!moving && (a.still < 0.5 || b.still < 0.5))) continue;
         const d = Math.hypot(a.x - b.x, a.z - b.z); if (d > (moving ? MEET_RANGE : GREET_RANGE) || d < 0.05) continue;
         const key = `${a.id}|${b.id}`; if (greeted.has(key)) continue;
         // Side by side on a bench counts too: there the heads do the turning.
         const wide = a.seat || b.seat ? 1.75 : moving ? 0.75 : 1.05;
         if (Math.abs(turnTo(heading(a.x, a.z, b.x, b.z), a.yaw)) > wide || Math.abs(turnTo(heading(b.x, b.z, a.x, a.z), b.yaw)) > wide) continue;
         greeted.set(key, GREET_AGAIN); watch(a, b, moving ? 1.6 : 2.6); watch(b, a, moving ? 1.6 : 2.6);
-        setTimeout(() => gesture(a.id, 'greet'), moving ? 0 : 260); setTimeout(() => gesture(b.id, 'greet'), moving ? 140 : 620);
+        for (const [o, ms] of [[a, moving ? 0 : 260], [b, moving ? 140 : 620]]) setTimeout(() => { if (!o.petting) gesture(o.id, 'greet'); }, ms);
         if (a === me) sound.play('greet');
       }
     }

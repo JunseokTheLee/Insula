@@ -32,6 +32,7 @@
 //   ui.item(key, size, pale)             the picture of a thing to wear or eat (hall-catalog.js); pale:
 //                                        only its outline, for what is not mine yet
 //   ui.sheet(el)                         call when a panel with ui.item pictures opens
+//   ui.games(settings)                   links to the games that give things, in a row; null while none does
 //   ui.dialog(el, { onEscape, onKey })   el is on screen now: keeps the focus inside it, answers
 //                                        Escape, puts the rest of the hall out of reach
 //   ui.endDialog(el)                     and gives the focus back to where it was
@@ -93,6 +94,14 @@
     if (!sheetLoads) sheetLoads = new Promise(r => { const im = new Image(); im.onload = () => r(true); im.onerror = () => { sheetLoads = null; r(false); }; im.src = window.HALL_SHEET.url; });
     sheetLoads.then(ok => el.classList.toggle('nosheet', !ok));
   }
+  function games(settings) {
+    if (settings.hallItemsEnabled === false) return null;
+    const row = make('div', 'hallc-row');
+    const link = (href, picture, name) => { const a = make('a', 'h-btn small'); a.href = `/${CURRENT_LANG}/${href}`; a.append(icon(picture), make('span', '', tr(name))); row.append(a); };
+    if (settings.gameEnabled !== false) link('game?g=find', 'puzzle', 'hallGameFind');
+    if (settings.pixelGameEnabled !== false) link('coloring', 'palette', 'hallGameColor');
+    return row.firstChild ? row : null;
+  }
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const still = () => motion.matches;
 
@@ -150,7 +159,7 @@
     if (top && e.detail && performance.now() - top.since < 300 && top.el.contains(e.target)) { e.preventDefault(); e.stopPropagation(); }
   }, true);
 
-  H.ui = { make, icon, button, face, item, sheet, dialog, endDialog, still };
+  H.ui = { make, icon, button, face, item, sheet, games, dialog, endDialog, still };
 
   // ---------- the large view ----------
   H.viewer = { create };

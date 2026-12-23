@@ -184,14 +184,33 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
   box-shadow:0 4px 0 #e8c994,0 7px 12px rgba(122,80,38,.22);
 }
 @media (hover:hover) and (pointer:fine){ .hall-stick{opacity:.6;} .hall-stick:hover{opacity:1;} }
-/* What can be done right here comes and goes above the flower: beside it there
-   is no room on a phone, with the joystick at the other end of the row. */
-.hall-acts{
-  position:absolute;right:var(--h-edge-r);bottom:var(--h-bottom);display:flex;flex-direction:column;align-items:flex-end;gap:14px;transform:translateZ(0);
+.hall-acts{position:absolute;right:var(--h-edge-r);bottom:var(--h-bottom);transform:translateZ(0);}
+/* What can be done right here — have a snack, share one, stroke the cat, feed
+   it — comes up below my doll, in the middle, where the eyes are: in a corner
+   it went unseen. Big stickers with the thing itself on them, up to three side
+   by side on a phone 360 wide. --over: how much is to be kept clear above them
+   for the line of advice (js/hall.js reads it, for the camera). */
+.hall-can{
+  --over:46px;
+  position:absolute;left:var(--h-edge);right:var(--h-edge-r);bottom:calc(var(--h-bottom) + 6px);display:flex;justify-content:center;align-items:stretch;gap:16px;
+  pointer-events:none;transform:translateZ(0);
 }
-.hall-snack{--face:var(--h-mint);--lip:var(--h-mint-lip);min-height:54px;padding-inline:24px;font-size:18px;}
-.hall-snack .hi{font-size:28px;}
-.hall-feed{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+.hall-can .h-btn{
+  pointer-events:auto;flex:0 1 122px;flex-direction:column;gap:5px;min-width:0;min-height:118px;padding:12px 8px 11px;border-radius:32px;
+  white-space:normal;word-break:keep-all;text-wrap:balance;font-size:18px;line-height:1.15;will-change:transform;
+  box-shadow:0 0 0 4px var(--h-milk),0 7px 0 4px var(--lip),0 16px 26px 2px rgba(122,80,38,.26);
+  animation:hallUp .46s var(--h-spring) backwards;
+}
+.hall-can .h-btn[data-slot="snack"]{--face:var(--h-mint);--lip:var(--h-mint-lip);}
+.hall-can .h-btn[data-slot="pet"]{--face:#ffe39a;--lip:var(--h-butter-lip);}
+.hall-can .h-btn[data-slot="cat"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+/* The picture hops three times and then keeps still. */
+.hall-can .h-btn > :first-child{margin:0;will-change:transform;transform-origin:50% 100%;animation:hallHop 1.5s cubic-bezier(.3,0,.4,1) .5s 3;}
+.hall-can .hi{font-size:58px;}
+.hall-can .h-badge{position:absolute;top:-9px;right:-7px;min-width:30px;height:27px;font-size:15px;}
+@media (hover:hover){ .hall-can .h-btn:hover{transform:translateY(-2px);box-shadow:0 0 0 4px var(--h-milk),0 9px 0 4px var(--lip),0 18px 28px 2px rgba(122,80,38,.26);} }
+.hall-can .h-btn:active{transform:translateY(5px);box-shadow:0 0 0 4px var(--h-milk),0 2px 0 4px var(--lip),0 8px 14px rgba(122,80,38,.26);}
+@keyframes hallUp{from{transform:translateY(26px) scale(.7);opacity:0;}60%{opacity:1;}}
 .hall-flower{--face:var(--h-pink);--lip:var(--h-pink-lip);width:78px;height:78px;font-size:52px;}
 .hall-flower.dim{--face:var(--h-milk);--lip:var(--h-lip);}
 .hall-flower.dim .hi{opacity:.6;}
@@ -204,10 +223,33 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 }
 /* Fills up while a picture's colours soak in. */
 .hall-hint i{position:absolute;left:24px;right:24px;bottom:4px;height:4px;border-radius:4px;background:var(--h-coral);transform:scaleX(0);transform-origin:left;}
+/* While there are buttons in its place it only shows what is news, above them:
+   what it says all the time is on the buttons. It fades before it moves. */
+.hall.can .hall-hint{bottom:calc(var(--h-bottom) + 150px);}
+.hall.can .hall-hint.quiet{opacity:0;transition:all 0s .2s,opacity .2s linear;}
 @media (max-width:760px) and (min-height:481px){
   .hall-hint{bottom:calc(var(--h-bottom) + 128px);max-width:min(calc(100vw - 28px),300px);font-size:15px;padding:10px 20px 9px;}
-  .hall:has(.hall-snack:not([hidden])) .hall-hint{bottom:calc(var(--h-bottom) + 164px);}
-  .hall:has(.hall-snack:not([hidden]) ~ .hall-snack:not([hidden])) .hall-hint{bottom:calc(var(--h-bottom) + 232px);}
+  .hall-can{bottom:calc(var(--h-bottom) + 132px);gap:14px;} .hall-can .h-btn{flex-basis:106px;min-height:108px;font-size:17px;}
+  .hall.can .hall-hint{bottom:calc(var(--h-bottom) + 264px);}
+}
+/* On a phone it would lie over the doll there: between the joystick and the
+   flower there is room for it. */
+@media (min-width:350px) and (max-width:760px) and (min-height:481px){
+  .hall-can{--over:0px;}
+  .hall.can .hall-hint{left:calc(50% + 17px);bottom:calc(var(--h-bottom) + 56px);transform:translate3d(-50%,50%,0);max-width:calc(100vw - 230px);padding:9px 14px 8px;font-size:14.5px;text-wrap:wrap;}
+  .hall.can .hall-hint i{left:14px;right:14px;}
+}
+/* Many phones are 360 wide: there it takes smaller words. */
+@media (min-width:350px) and (max-width:380px) and (min-height:481px){ .hall.can .hall-hint{padding:8px 9px 9px;font-size:13.5px;line-height:1.28;} }
+/* On a small phone they would hide the cat they are about. */
+@media (min-height:481px) and (max-height:640px){
+  .hall-can .h-btn{min-height:88px;gap:2px;padding:8px 6px 7px;border-radius:26px;font-size:16px;} .hall-can .hi{font-size:44px;}
+}
+/* Low, but not narrow: there is room for them between the joystick and the flower, and for the line right above them. */
+@media (min-width:481px) and (min-height:481px) and (max-height:640px){ .hall.can .hall-hint{bottom:calc(var(--h-bottom) + 124px);} }
+@media (min-width:481px) and (max-width:760px) and (min-height:481px) and (max-height:640px){
+  .hall-can{--over:46px;left:calc(var(--h-edge) + 118px);right:calc(var(--h-edge-r) + 84px);bottom:calc(var(--h-bottom) + 6px);}
+  .hall.can .hall-hint{left:50%;transform:translate3d(-50%,0,0);max-width:300px;}
 }
 
 /* Somebody has come up to the bench I am eating on. */
@@ -224,9 +266,9 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 @keyframes hallPop{from{transform:translate3d(-50%,18px,0) scale(.86);opacity:0;}to{transform:translate3d(-50%,0,0);opacity:1;}}
 
 /* Dressing up: the doll has the screen, only the wardrobe is over it. */
-.hall-acts,.hall-stick,.hall-hint{transition:opacity .2s linear;}
-.hall.dressing :is(.hall-acts,.hall-stick,.hall-hint){opacity:0;pointer-events:none;}
-.hall.dressing :is(.hall-acts,.hall-stick) *{pointer-events:none;}
+.hall-acts,.hall-can,.hall-stick,.hall-hint{transition:opacity .2s linear;}
+.hall.dressing :is(.hall-acts,.hall-can,.hall-stick,.hall-hint){opacity:0;pointer-events:none;}
+.hall.dressing :is(.hall-acts,.hall-can,.hall-stick) *{pointer-events:none;}
 
 /* ---- between rooms, and before the first ---- */
 .hall::after{content:'';position:absolute;inset:0;background:var(--h-sky);opacity:0;pointer-events:none;transition:opacity .24s linear;will-change:opacity;}
@@ -255,10 +297,18 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 /* A short, wide phone screen: everything a size smaller. */
 @media (max-height:480px){
   .hall-stick{width:90px;height:90px;} .hall-knob{width:44px;height:44px;}
-  .hall-flower{width:62px;height:62px;font-size:41px;} .hall-snack{min-height:46px;font-size:16px;}
+  .hall-flower{width:62px;height:62px;font-size:41px;}
+  .hall-can{bottom:calc(var(--h-bottom) + 4px);left:calc(var(--h-edge) + 98px);right:calc(var(--h-edge-r) + 70px);gap:14px;}
+  .hall-can .h-btn{flex:0 1 auto;flex-direction:row;gap:7px;min-height:52px;padding:3px 16px 2px 9px;font-size:16px;text-align:left;}
+  .hall-can .hi{font-size:36px;} .hall.can .hall-hint{bottom:calc(var(--h-bottom) + 76px);}
   .hall-title{font-size:16px;padding-inline:14px;} .hall-hint{bottom:var(--h-bottom);max-width:44vw;font-size:13.5px;padding:8px 18px 7px;}
   .hall-ask{bottom:var(--h-bottom);} .hall-loading p,.hall-loading a{font-size:14px;margin-top:4px;} .hall-peek{width:180px;}
 }
+/* The narrowest of them: three in a row have no room for words beside the picture. */
+@media (max-width:599px) and (max-height:480px){
+  .hall-can{gap:12px;} .hall-can .h-btn{flex:0 1 92px;flex-direction:column;gap:0;padding:4px 5px 3px;border-radius:20px;font-size:13.5px;line-height:1.1;text-align:center;}
+  .hall-can .hi{font-size:30px;}
+}
 @media (prefers-reduced-motion:reduce){
-  .hall *,.hall::after{transition:none!important;} .hall-ask,.hall-peek .p,.hall-wave{animation:none;} .hall-bar i{animation:none;width:100%;opacity:.5;}
+  .hall *,.hall::after{transition:none!important;} .hall-ask,.hall-can *,.hall-peek .p,.hall-wave{animation:none!important;} .hall-bar i{animation:none;width:100%;opacity:.5;}
 }

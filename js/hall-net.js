@@ -30,7 +30,9 @@
 //   net.act(act)            something that happens once, for everybody in the room to see:
 //                           { type: 'flower', work } · { type: 'gift', to, key, half } ·
 //                           { type: 'cat', cat, key, x, z, at }  I gave a cat a treat; cat: which
-//                           one (0 … 63), x, z: where I stood, at: Date.now() of it
+//                           one (0 … 63), x, z: where I stood, at: Date.now() of it ·
+//                           { type: 'pet', cat, x, z, at }  I stroke it (not told when I have nearly
+//                           used up my messages: nothing else holds these back)
 //   net.count               people in the room, me included (1 when alone or not connected)
 //   net.online              true while connected
 //   net.dispose()
@@ -330,8 +332,8 @@
       if (m.t === 'flower' && Number.isSafeInteger(m.w)) call(on.act, p.id, { type: 'flower', work: m.w });
       const item = typeof m.g === 'string' ? window.hallItem(m.g) : null, to = seen.get(m.to);
       if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'gift', to: m.to, key: item.key, half: !!m.h });
-      if (m.t === 'cat' && item && item.slot === 'cat' && Number.isInteger(m.c) && m.c >= 0 && m.c < CATS && within(m.x, 200) && within(m.z, 200)) {
-        const at = Date.now(); call(on.act, p.id, { type: 'cat', cat: m.c, key: item.key, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
+      if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && Number.isInteger(m.c) && m.c >= 0 && m.c < CATS && within(m.x, 200) && within(m.z, 200)) {
+        const at = Date.now(); call(on.act, p.id, { type: m.t, cat: m.c, key: m.t === 'cat' ? item.key : undefined, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
       }
     }
 
@@ -399,12 +401,13 @@
       else if (worn !== told.worn && t - wornAt > (left > 32 ? 1500 : 20000) && left >= 3) say(t);
     }
     // Not held back when the purse is empty: the database has already said how
-    // many of these there may be.
+    // many of these there may be. All but stroking a cat, which it knows nothing of.
     function act(a) {
       if (!key || !seen.size) return;
       if (a.type === 'flower') send('a', { i: self, k: key, t: 'flower', w: Number(a.work) });
       else if (a.type === 'gift') send('a', { i: self, k: key, t: 'gift', to: a.to, g: a.key, h: a.half ? 1 : 0 });
       else if (a.type === 'cat') send('a', { i: self, k: key, t: 'cat', c: a.cat, g: a.key, x: r2(a.x), z: r2(a.z), at: a.at });
+      else if (a.type === 'pet' && coins(now()) >= 3) send('a', { i: self, k: key, t: 'pet', c: a.cat, x: r2(a.x), z: r2(a.z), at: a.at });
     }
     // For what happens while the page does not call update(): a picture covers
     // the hall, or the tab is hidden. Whoever was walking has stopped.

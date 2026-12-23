@@ -1322,12 +1322,12 @@ html[lang] .item-reward .item-reward-hint{font-family:'Pretendard','Noto Sans KR
   background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 176 176'><g fill='%23ff9b82'><circle cx='16' cy='52' r='5'/><rect x='128' y='5' width='7' height='13' rx='3.500' transform='rotate(28 131 11)'/></g><g fill='%23ffd97a'><circle cx='46' cy='11' r='5.500'/><circle cx='163' cy='112' r='4.500'/></g><g fill='%23a0d0a8'><rect x='90' y='3' width='7' height='12' rx='3.500' transform='rotate(-20 93 9)'/><circle cx='11' cy='118' r='4.500'/></g><g fill='%239bcde0'><circle cx='160' cy='44' r='5'/></g><g fill='%23bfade1'><rect x='6' y='82' width='12' height='7' rx='3.500' transform='rotate(-24 12 85)'/><circle cx='165' cy='78' r='4'/></g></svg>") center/contain no-repeat;
 }
 .item-reward-pic>*{animation:item-reward-in .55s cubic-bezier(.34,1.56,.64,1) both;}
-.item-reward-kicker{display:inline-block;margin:0 0 6px;padding:4px 13px 2px;border-radius:999px;background:#ffb7a4;font-size:14.500px;line-height:1.4;transform:rotate(-1.500deg);}
+.item-reward-kicker{display:inline-block;margin:0 0 6px;padding:4px 13px 2px;border-radius:999px;background:#ffb7a4;font-size:14.500px;line-height:1.4;transform:rotate(-1.500deg);word-break:keep-all;}
 .item-reward-name{margin:0 0 4px;font-size:25px;line-height:1.25;word-break:keep-all;}
 .item-reward-hint{margin:0;font-size:13.500px;line-height:1.55;color:#86664f;word-break:keep-all;}
 .item-reward-link{
   display:inline-flex;align-items:center;gap:8px;min-height:46px;margin-top:13px;padding:1px 22px 0;box-sizing:border-box;
-  border:0;border-radius:999px;background:#ffd97a;color:#5a3f30;font-size:17px;line-height:1.2;cursor:pointer;text-decoration:none;
+  border:0;border-radius:999px;background:#ffd97a;color:#5a3f30;font-size:17px;line-height:1.2;white-space:nowrap;cursor:pointer;text-decoration:none;
   box-shadow:0 4px 0 #e9b548;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s cubic-bezier(.34,1.56,.64,1);
 }
 .item-reward-link:active{transform:translateY(3px);box-shadow:0 1px 0 #e9b548;}
@@ -1337,6 +1337,10 @@ html[lang] .item-reward .item-reward-hint{font-family:'Pretendard','Noto Sans KR
 @media (max-width:640px){
   .item-reward{gap:18px;padding:18px 18px 20px;} .item-reward-pic{width:104px;height:104px;} .item-reward-pic::before{inset:-19px;}
   .item-reward-name{font-size:22px;}
+}
+/* A narrow phone: beside the picture the button's words would break apart. */
+@media (max-width:380px){
+  .item-reward{flex-direction:column;gap:14px;text-align:center;}
 }
 @media (prefers-reduced-motion:reduce){.item-reward-pic>*,.item-reward-pic::before{animation:none;}}
 /* Flowers an artwork was given in the hall — shown to its artist only. */

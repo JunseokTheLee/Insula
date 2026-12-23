@@ -41,10 +41,16 @@
 //   world.cats = []              the cats in the room, { x, y, z } each: what a tap may hit besides
 //   world.onTap = (hit, event) => {}   a tap or click on the scene that was not a drag
 //   world.walk()                 { x, z, run } the direction being steered, in world space, length 0..1
-//   world.follow({ x, z, yaw, moving, seated }, dt)   keeps the camera on my doll; dragging turns the
-//                                camera all the way round it
+//   world.follow({ x, z, yaw, moving, seated, petting, keep }, dt)   keeps the camera on my doll; dragging
+//                                turns the camera all the way round it. petting: { x, z } the cat I am stroking
+//                                or null; the camera comes up to the two of them meanwhile. keep: { x, y, z, top }
+//                                a cat that is to be seen above the page's buttons, whose upper edge is top
+//                                css pixels down, or null
 //   world.turnTo(yaw, only)      glides the camera round until it looks along yaw. only: round, and nothing
 //                                else — it stays as far off and as steep as the visitor has put it
+//   world.across(a, b, front, others)   glides round to where a and b are next to one another on the screen; front:
+//                                the way a sits, to be seen from before, or null; others: [{ x, z }] who may
+//                                stand in the way
 //   world.hand                   seconds since the visitor has turned the camera by hand, or by keys
 //   world.closeUp(target|null)   target { x, z, yaw }: in front of the doll's face, for the wardrobe. Says
 //                                which way the doll should look for it, so that nothing stands between.
@@ -326,7 +332,7 @@
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0; },
       get hand() { return rig.hand; },
-      openRoom, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, closeUp, update, render, resize, dispose,
+      openRoom, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
       picture(work) { const a = byWork.get(work.id); return (a && (a.sharp || a.img)) || null; },
     };
 
@@ -343,6 +349,8 @@
       for (let i = 0; i < 24; i++) c.fill(side[i >> 2], i * 3, i * 3 + 3);
       block.setAttribute('color', new THREE.BufferAttribute(c, 3));
     }
+    const grain = keepAll(texture(paintGrain())); grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
+    const frameMat = keepAll(frameMaterial(grain));
     function texture(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; }
 
     // Pale oak, 31 cm boards; the tile is four boards long and sixteen wide.
@@ -357,6 +365,56 @@
         }
       }
       return c;
+    }
+    // Oak the colour of honey for the picture frames: four rails, one above the other, whose ends meet without a seam.
+    // The year rings go from light to dark and start afresh with a hard edge; in two of the rails they close to arches.
+    function paintGrain() {
+      const W = 512, R = 64, c = H.util.canvas(W, R * 4), g = c.getContext('2d'), px = g.createImageData(W, R * 4), d = px.data;
+      const PALE = [246, 207, 146], WARM = [226, 172, 104], DARK = [186, 124, 64], q = rng(29);
+      for (let k = 0; k < 4; k++) {
+        const waves = [1, 2, 3, 5].map(n => [n, (q() - 0.5) * 0.30 / Math.sqrt(n), q() * TAU]), heart = 0.25 + q() * 0.5, at = q() * TAU, fibre = Array.from({ length: R }, () => (q() - 0.5) * 0.16);
+        for (let x = 0; x < W; x++) {
+          const a = TAU * x / W; let bend = 0; for (const [n, size, from] of waves) bend += size * Math.sin(n * a + from);
+          for (let y = 0; y < R; y++) {
+            const v = y / R - heart + bend, s = k % 2 ? 4.6 * Math.sqrt(v * v + 0.34 * Math.sin((a + at) / 2) ** 2) : 4.2 * (v + 1.5), ring = s - Math.floor(s);
+            const late = ring ** 2.2 * (ring > 0.93 ? (1 - ring) / 0.07 : 1), tone = clamp(late * 0.95 + fibre[y] * (0.6 + 0.4 * Math.sin(3 * a + y)) + 0.10 * Math.sin(2 * a + k), 0, 1), i = ((k * R + y) * W + x) * 4;
+            for (let j = 0; j < 3; j++) d[i + j] = tone < 0.45 ? lerp(PALE[j], WARM[j], tone / 0.45) : lerp(WARM[j], DARK[j], (tone - 0.45) / 0.55);
+            d[i + 3] = 255;
+          }
+        }
+      }
+      g.putImageData(px, 0, 0);
+      return c;
+    }
+    // A frame's five boxes in one call: a dark board behind, the wooden rim, a darker lip, white card, and the plate the
+    // picture fades in on. The first three are wood. Its grain runs along the rails, which meet in a mitre; which rail a
+    // point belongs to follows from how far it is from the edges, so that a frame may change its size.
+    function frameMaterial(map) {
+      return new THREE.ShaderMaterial({
+        uniforms: { map: { value: map } }, vertexColors: true,
+        vertexShader: `varying vec3 tint, p, side; varying vec2 most; varying float own;
+          void main() {
+            int part = gl_InstanceID % 5; vec3 size = vec3(instanceMatrix[0].x, instanceMatrix[1].y, instanceMatrix[2].z);
+            own = part < 3 ? float(gl_InstanceID / 5) + 1.0 : 0.0; tint = (own > 0.0 ? pow(color, vec3(1.0, 1.16, 1.5)) : color) * instanceColor;     // wood is warm in the shade
+            p = position * size; most = size.xy * 0.5; side = normal;
+            gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+          }`,
+        fragmentShader: `uniform sampler2D map; varying vec3 tint, p, side; varying vec2 most; varying float own;
+          void main() {
+            vec3 c = tint;
+            if (own > 0.5) {
+              float n = floor(own + 0.5); vec2 in2 = most - abs(p.xy); bool upright = in2.x < in2.y; float across = min(in2.x, in2.y), along = upright ? p.y : p.x, rail = upright ? step(0.0, p.x) : 2.0 + step(0.0, p.y);
+              if (abs(side.x) > 0.5) { across = p.z; along = p.y; } else if (abs(side.y) > 0.5) { across = p.z; along = p.x; }
+              c *= texture2D(map, vec2(along / 1.15 + n * 0.37 + rail * 0.61, (clamp(across / WIDE, 0.0, 1.0) * 0.94 + 0.03 + mod(rail + n, 4.0)) / 4.0)).rgb;
+              if (side.z > 0.5) {
+                c *= mix(0.62, 1.0, smoothstep(0.0, 0.004, abs(in2.x - in2.y)));                                  // the joint
+                c *= 1.0 + 0.16 * (1.0 - smoothstep(0.0, 0.010, across)) - 0.14 * smoothstep(WIDE * 0.72, WIDE, across);      // rounded: light on the outer edge, shade toward the picture
+              }
+            }
+            gl_FragColor = vec4(c, 1.0);
+            #include <colorspace_fragment>
+          }`.replaceAll('WIDE', PIC.rim.toFixed(4)),
+      });
     }
     function paintSoft() {
       const c = H.util.canvas(128, 128), g = c.getContext('2d');
@@ -469,12 +527,12 @@
         }
         world.spawn = { ...(best || settle(line, p.D / 2 - 2.1)), yaw: 0 };
       }
-      Object.assign(rig, { x: world.spawn.x, z: world.spawn.z, yaw: world.spawn.yaw, pitch: base().pitch, want: base().dist, dist: base().dist, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, dwell: 0, fresh: false, greet: !art && !!p.intro }); halt();
+      Object.assign(rig, { x: world.spawn.x, z: world.spawn.z, yaw: world.spawn.yaw, pitch: base().pitch, want: base().dist, dist: base().dist, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, pet: 0, cat: null, up: 0, dwell: 0, fresh: false, greet: !art && !!p.intro }); halt();
       reach();
     }
 
     // ==================== building ====================
-    const WOOD = { front: 0xcd8645, back: 0x8d5527, lip: 0xa86a30, mat: 0xfffaf0, plate: 0xecd8b6 };
+    const WOOD = { front: 0xf7eddf, back: 0xcfa584, lip: 0xdcbfa2, mat: 0xfffaf0, plate: 0xecd8b6 };      // the first three lie over the grain
     const TINTS = [['#ffb9a4', '#ff9b82', '#e57a60'], ['#ffe6a3', '#ffd97a', '#e9b548'], ['#dff3e1', '#b9e2bf', '#8fc79a'], ['#dcf1f8', '#b3dcea', '#86bfd6'], ['#ece4fa', '#d2c1ee', '#b19bdb'], ['#ffe4e2', '#ffc4c0', '#ef9f9a']];
     const tintOf = i => TINTS[i % TINTS.length];
 
@@ -538,11 +596,10 @@
       for (const it of doors) buildDoor(it, g, lit, plain);
       const m = mesh(); if (m) g.add(m);
 
-      // Frames: a dark board behind, the wooden rim, a darker lip, white card, and the plate the picture fades in on.
-      // A door shows one picture of the room behind it.
+      // Frames (frameMaterial). A door shows one picture of the room behind it.
       const hung = [...arts, ...doors.filter(it => it.room.works.length)];
       if (hung.length) {
-        const boxes = own(new THREE.InstancedMesh(block, flat, hung.length * 5)), soft = own(new THREE.InstancedMesh(quad, softMat, hung.length)); boxes.frustumCulled = soft.frustumCulled = false; soft.renderOrder = 1;
+        const boxes = own(new THREE.InstancedMesh(block, frameMat, hung.length * 5)), soft = own(new THREE.InstancedMesh(quad, softMat, hung.length)); boxes.frustumCulled = soft.frustumCulled = false; soft.renderOrder = 1;
         hung.forEach((it, i) => { it.slot = i; [WOOD.back, WOOD.front, WOOD.lip, WOOD.mat, WOOD.plate].forEach((k, j) => boxes.setColorAt(i * 5 + j, new THREE.Color(k))); });
         g.add(soft, boxes); w.boxes = boxes; w.soft = soft;
         for (const it of hung) {
@@ -1028,8 +1085,9 @@
     // ==================== the camera ====================
     // It turns round a point just above my doll. `want` is the distance asked for, `goal` and `tilt` the angles it is
     // gliding to (`told`: because the page asked for it), `face` the way the seat faces that I am on or have just left.
-    const rig = { x: 0, z: 0, yaw: 0, pitch: 0.12, dist: 4.5, want: 4.5, max: 14, goal: null, tilt: 0, glide: 0, told: false, rising: false, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, face: 0, dwell: 0, before: null, close: null, k: 0, cy: 0, cp: 0, fresh: false, greet: false, me: null };
+    const rig = { x: 0, z: 0, yaw: 0, pitch: 0.12, dist: 4.5, want: 4.5, max: 14, goal: null, tilt: 0, glide: 0, pace: 4.4, told: false, rising: false, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, face: 0, pet: 0, cat: null, up: 0, rises: false, dwell: 0, before: null, close: null, k: 0, cy: 0, cp: 0, fresh: false, greet: false, me: null };
     const SIT = { turn: 2.5, near: 0.78, pitch: 0.075 };           // turned this far from the way the seat faces
+    const PETTING = { near: 0.74, y: 0.80 };                       // stroking a cat: this much nearer, and looking this low
     const PITCH = [-0.17, 1.22], NEAR = 2, OVER = 0.7;             // OVER: how steeply the whole room is looked down on
     // The page's buttons above and its line of advice below leave the middle of the screen: on a short one the camera
     // stands further off, so that the picture and the doll, feet and all, fit between them. In a window up to 960px wide
@@ -1040,7 +1098,7 @@
       return camera.aspect < 1 ? { dist: Math.min(6, Math.max(2.35 / camera.aspect, 3.45 / Math.max(0.1, 1 - 330 / high) - 1.2, below(4.48, 1.62))), y: 1.34 - Math.max(0, 780 - high) * 0.0013, sit: 0.62, pitch: 0.085, fov: 60 }
         : { dist: Math.min(6, Math.max(4.5 + 0.6 * clamp((560 - high) / 170, 0, 1), below(4.77, 1.56))), y: 1.48 + 0.16 * (two ? 1 : clamp((800 - high) / 200, 0, 1)), sit: 0.9, pitch: 0.122, fov: 52 };
     };
-    const moving = () => held.size > 0 || rig.goal != null || Math.abs(rig.vy) + Math.abs(rig.vp) + Math.abs(rig.vk) + Math.abs(rig.align) > 0.004 || Math.abs(rig.want - rig.dist) > 0.01 || (rig.close ? rig.k < 0.999 : rig.k > 0.001);
+    const moving = () => held.size > 0 || rig.goal != null || Math.abs(rig.vy) + Math.abs(rig.vp) + Math.abs(rig.vk) + Math.abs(rig.align) > 0.004 || Math.abs(rig.want - rig.dist) > 0.01 || (rig.pet > 0.004 && rig.pet < 0.996) || rig.rises || (rig.close ? rig.k < 0.999 : rig.k > 0.001);
     // From how far away the whole room fits the screen.
     function reach() {
       if (!p) return;
@@ -1050,22 +1108,32 @@
       let d = 9; for (; d < 70; d += 0.5) { let ok = true; for (let i = 0; i < 24 && ok; i++) { const x = Math.cos(i * TAU / 24) * R, z = Math.sin(i * TAU / 24) * R; ok = seen(d, x, z < 0 ? WALL.h : 0, z); } if (ok) break; }
       rig.max = d; rig.want = Math.min(rig.want, rig.max);
     }
-    function glide(yaw, pitch, only) {
-      const b = base(); halt(); rig.vy = rig.vp = 0; rig.hand = 9; if (!only) rig.want = clamp(rig.want, b.dist * 0.72, b.dist * 1.15);
+    function glide(yaw, pitch, only, pace = 4.4) {
+      const b = base(); halt(); rig.vy = rig.vp = 0; rig.hand = 9; rig.pace = pace; if (!only) rig.want = clamp(rig.want, b.dist * 0.72, b.dist * 1.15);
       if (reduced) { rig.yaw = yaw; rig.pitch = pitch; } else { rig.goal = yaw; rig.tilt = pitch; rig.glide = 0; }
     }
     function halt() { rig.goal = null; rig.told = rig.rising = false; }
     function lookAlong(yaw, only) { glide(yaw, only ? rig.pitch : base().pitch, only); rig.told = rig.goal != null; }
-    // Sitting, one is seen from the front and a little to the side: the face, the snack in the hand, the dangling feet.
-    // From the side where no plant is in the way and that is the shorter turn.
-    function facing(seat) {
-      const d = base().dist * SIT.near; let best = 0, least = Infinity;
-      for (const side of [1, -1]) {
-        const yaw = turnTo(seat.yaw + side * SIT.turn, 0), f = forward(yaw), c = { x: seat.x - f.x * d, z: seat.z - f.z * d };
-        const out = Math.max(0, Math.abs(c.x) + 0.3 - p.W / 2) + Math.max(0, Math.abs(c.z) + 0.3 - p.D / 2), hidden = p.pots.some(k => k.kind !== 'small' && !clears(c, seat, k, 0.35)) || p.benches.some(k => k.kind === 'ring' && !k.seats.includes(seat) && !clears(c, seat, k, 0.1));
-        const cost = (hidden ? 10 : 0) + out * 3 + Math.abs(turnTo(yaw, rig.yaw)) * 0.5; if (cost < least) { least = cost; best = yaw; }
+    // Which of these ways of looking at somebody is the best, from d away: one with no plant between, that does not need
+    // the camera outside the room (`shy` of that, per metre), and that is the shortest turn. seat: the one they sit on,
+    // if any; also: what else speaks against the i-th of them.
+    function choose(at, d, yaws, seat, shy = 3, also = () => 0) {
+      let best = rig.yaw, least = Infinity;
+      for (let i = 0; i < yaws.length; i++) {
+        const yaw = turnTo(yaws[i], 0), f = forward(yaw), c = { x: at.x - f.x * d, z: at.z - f.z * d };
+        const out = Math.max(0, Math.abs(c.x) + 0.3 - p.W / 2) + Math.max(0, Math.abs(c.z) + 0.3 - p.D / 2), hidden = p.pots.some(k => k.kind !== 'small' && !clears(c, at, k, 0.35)) || p.benches.some(k => k.kind === 'ring' && !k.seats.includes(seat) && !clears(c, at, k, 0.1));
+        const cost = (hidden ? 10 : 0) + out * shy + Math.abs(turnTo(yaw, rig.yaw)) * 0.5 + also(yaw, i, c); if (cost < least) { least = cost; best = yaw; }
       }
       return best;
+    }
+    // Sitting, one is seen from the front and a little to the side: the face, the snack in the hand, the dangling feet.
+    const facing = seat => choose(seat, base().dist * SIT.near, [seat.yaw + SIT.turn, seat.yaw - SIT.turn], seat);
+    // A doll and the cat it strokes: past the cat at the doll's face, or at least from the side — from behind, its back
+    // would hide it all.
+    function across(a, b, front = null, others = []) {
+      if (!p || rig.dist > 6.6 || rig.close) return; const to = H.util.heading(a.x, a.z, b.x, b.z);
+      const against = (yaw, i, c) => (i >> 1) * 0.35 + (front != null && Math.cos(yaw - front) > -0.3 ? 5 : 0) + (others.some(o => !clears(c, b, { x: o.x, z: o.z, r: 0.3 }, 0)) ? 3 : 0);
+      glide(choose(a, rig.dist * PETTING.near, [2.35, -2.35, 1.95, -1.95, 1.55, -1.55].map(off => to + off), a.seat || null, 1.5, against), rig.pitch, true, 2.8); rig.told = rig.goal != null;
     }
     // How far off the wardrobe's camera stands: the whole doll in the part of the screen the sheet leaves free.
     const freeRoom = (w0, h0) => (w0 <= h0 ? h0 * 0.48 - 56 : h0 - 70);
@@ -1085,6 +1153,7 @@
     }
     function closeUp(target) { if (target && !rig.close) { rig.cy = rig.cp = 0; } rig.close = target || null; rig.vy = rig.vp = 0; return target && p ? openView(target) : null; }
 
+    const spot = new THREE.Vector3();
     function follow(me, dt) {
       rig.me = me;
       // Every step would shake the picture: the camera trails the doll a little.
@@ -1106,17 +1175,19 @@
       if (me.seated && !rig.sat && p) { const q = p.seats.find(k => Math.hypot(k.x - me.x, k.z - me.z) < 0.08); if (q) { rig.sat = true; rig.face = q.yaw; if (!held0) glide(facing(q), SIT.pitch); } }
       else if (!me.seated && rig.sat) { rig.sat = false; if (!rig.told) { glide(rig.face, b.pitch); rig.rising = rig.goal != null; } }
       if (rig.goal != null) {
-        rig.glide += dt; const d = turnTo(rig.goal, rig.yaw), go = 1 - Math.exp(-dt * 4.4 * smooth(rig.glide / 0.4)); rig.yaw += d * go; rig.pitch += (rig.tilt - rig.pitch) * go;
+        rig.glide += dt; const d = turnTo(rig.goal, rig.yaw), go = 1 - Math.exp(-dt * rig.pace * smooth(rig.glide / 0.4)); rig.yaw += d * go; rig.pitch += (rig.tilt - rig.pitch) * go;
         if (Math.abs(d) < 0.004 && Math.abs(rig.tilt - rig.pitch) < 0.004) halt();
       }
       rig.pitch = clamp(rig.pitch, ...PITCH); rig.cy = clamp(rig.cy, -1.25, 1.25); rig.cp = clamp(rig.cp, -0.12, 0.5);
       rig.dist = reduced ? rig.want : ease(rig.dist, rig.want, 0.4, dt); if (Math.abs(rig.dist - rig.want) < 0.004) rig.dist = rig.want;
       rig.seat = reduced ? +rig.sat : ease(rig.seat, rig.sat ? 1 : 0, 0.9, dt); rig.k = reduced ? (rig.close ? 1 : 0) : clamp(rig.k + (rig.close ? dt : -dt) / 0.7, 0, 1);
+      if (me.petting) rig.cat = { x: me.petting.x, z: me.petting.z }; rig.pet = reduced ? +!!me.petting : ease(rig.pet, me.petting ? 1 : 0, 0.7, dt); if (rig.pet < 0.004) rig.pet = 0; else if (rig.pet > 0.996) rig.pet = 1;
 
       // Drawing back shows more and more of the room, from higher up, until it is all there.
       const wide = smooth((rig.dist - 6.6) / Math.max(1, rig.max - 6.6)), seat = rig.seat;
       let yaw = rig.yaw, pitch = lerp(rig.pitch, Math.max(rig.pitch, OVER), wide), dist = rig.dist * lerp(1, SIT.near, seat), x = lerp(rig.x, 0, wide), z = lerp(rig.z, 0, wide);
       let y = lerp(lerp(lerp(b.y, b.sit, seat), lerp(0.85, b.sit, seat), smooth((pitch - 0.16) / 0.85)), 0.7, wide), ox = 0, oy = 0;
+      if (rig.pet && rig.cat) { const q = rig.pet * (1 - wide); dist *= lerp(1, PETTING.near, q); y = lerp(y, Math.min(y, PETTING.y), q); x += (rig.cat.x - x) * 0.4 * q; z += (rig.cat.z - z) * 0.4 * q; }
       if (rig.k > 0) {
         // Before the doll's face, for the wardrobe: the whole doll in the part of the screen the sheet leaves free.
         const q = smooth(rig.k), w0 = stage.clientWidth, h0 = stage.clientHeight, upright = w0 <= h0, room = freeRoom(w0, h0);
@@ -1125,9 +1196,16 @@
       }
       const f = forward(yaw), c = Math.cos(pitch);
       camera.position.set(x - f.x * dist * c, Math.max(0.3, y + dist * Math.sin(pitch)), z - f.z * dist * c); camera.lookAt(x, y, z);
+      const up = me.keep && !rig.close && wide < 0.5 ? covered(me.keep, f) : 0;
+      rig.up = reduced ? up : ease(rig.up, up, 0.45, dt); rig.rises = Math.abs(rig.up - up) > 0.5; if (!rig.rises) rig.up = up; oy += rig.up * (1 - smooth(rig.k));
       if (ox || oy) camera.setViewOffset(stage.clientWidth, stage.clientHeight, ox, oy, stage.clientWidth, stage.clientHeight); else if (camera.view) camera.clearViewOffset();
       const s = H.LIGHT.sunAt; sun.position.set(-f.z * s[0] - f.x * s[2], s[1], f.x * s[0] - f.z * s[2]);
       if (p) { openSides(x, z, dt); sharpen(me, dt); }
+    }
+    // How many css pixels the picture has to move up for this cat to stand clear of what is below `top`.
+    function covered({ x, y, z, top }, f) {
+      camera.updateMatrixWorld(); const at = spot.set(x - f.x * 0.2, y, z - f.z * 0.2).applyMatrix4(camera.matrixWorldInverse), h = stage.clientHeight; if (at.z > -0.3) return 0;
+      return clamp((1 + at.y / at.z / Math.tan(camera.fov * Math.PI / 360)) / 2 * h + 6 - top, 0, h * 0.16);
     }
     // Leaves out the walls the camera is behind, and the free walls between it and the doll.
     function openSides(x, z, dt) {

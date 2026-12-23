@@ -20,7 +20,7 @@
   const COMPANY_RANGE = 2.3;        // somebody coming up to the bench I eat on
   const DOOR_RANGE = 0.95;
   const CAT_RANGE = 1.5, CAT_HEARD = 6;          // near enough to feed it; its miaow and purr carry this far
-  const CAT_STOP = 0.85;            // a tap on it brings me this near
+  const CAT_STOP = 0.85, PET_STOP = 0.62;        // how near I go to it with a treat, and to stroke it
 
   let THREE, settings, world, actors, flowers, cats, sound, net, viewer, closet, panels;
   let rooms = [], byId = new Map(), all = [], room = null;      // all: with those of artists I have blocked
@@ -28,8 +28,10 @@
   let flowerInfo = new Map(), totals = null;
   let moving = true;                // between rooms: nothing may start
   let doorArmed = false;
-  const soaked = [];                // ids of the works whose colours the body shows
-  let soakFor = 0, eating = null, asked = new Set();
+  let given = null, soakFor = 0;    // the picture before me that has given its colours: once for every time I come to it
+  let eating = null, asked = new Set();
+  let craving = null;               // a snack from the menu, to be eaten as soon as I sit: { key, tries }
+  let wish = null;                  // what I am on my way to a cat for: { id, key (a treat, or null: to stroke it), tries }
 
   // ---------- going back ----------
   // An artist's room and whatever is open over the hall are screens of their
@@ -165,7 +167,7 @@
     const s = world.spawn, spots = [s];
     for (let i = 0; i < 12 && !at; i++) { const a = Math.random() * H.util.TAU, r = Math.random() * 0.7; spots.unshift(world.settle(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, H.BODY_R)); }
     const p = spots.find(q => !world.artAt(q.x, q.z)) || spots[0];
-    actors.place(p.x, p.z, s.yaw); doorArmed = false; soakFor = 0; bound = faced = null;
+    actors.place(p.x, p.z, s.yaw); doorArmed = false; soakFor = 0; bound = faced = craving = wish = null;
     if (cats) cats.enter(next);
     $('hallRoomName').textContent = next.title; hide($('hallHome'), next.id === 'main');
     document.title = `${next.title} | ${tr('hallTitle')} | Weavo`;
@@ -202,6 +204,8 @@
       actors.gesture(id, 'flower'); flowers.plant(a.work.id, i => world.flowerSpot(a, i)); bump(a.work.id, false);
     } else if (act.type === 'cat') {
       const spot = cats && cats.feed(act); if (spot) actors.treat(id, act.key, spot, Date.now() - act.at);
+    } else if (act.type === 'pet') {
+      const spot = cats && cats.pet({ ...act, who: id }); if (spot) actors.pet(id, spot);
     } else if (act.type === 'gift' && window.hallItem(act.key)) {
       const forMe = act.to === me.id; actors.gift(id, forMe ? null : act.to, act.key);
       if (forMe) {
@@ -226,7 +230,7 @@
     world.onTap = hit => {
       sound.unlock(); if (!hit || moving) return;
       if (hit.kind === 'art') { if (actors.me.art === hit.art && !actors.me.walking) openViewer(hit.art); else walkToArt(hit.art); }
-      else if (hit.kind === 'cat') toCat(hit.cat);
+      else if (hit.kind === 'cat') { const p = actors.me.petting; if (hit.cat.eating || eating) toCat(hit.cat); else if (!p || p.cat !== hit.cat) visit(hit.cat); }      // (my hand is on it already)
       else if (hit.kind === 'seat') toSeat(actors.freeSeat(hit.seat.x, hit.seat.z, 2.2));
       else if (hit.kind === 'door') { const d = hit.door, f = forward(d.yaw); walk({ x: d.x - f.x * 0.7, z: d.z - f.z * 0.7, yaw: d.yaw }, () => { if (!anyOpen()) goTo(d.id); }); world.turnTo(d.yaw); }      // (the menu may have been opened on the way: not from under it)
       else walk({ x: hit.x, z: hit.z });
@@ -241,7 +245,9 @@
     mute.onclick = () => { sound.setMuted(!sound.muted); sound.unlock(); showMute(); }; showMute();
     $('hallMenu').onclick = openMenu; $('hallCloset').onclick = openCloset;
     $('hallFlower').onclick = once(() => placeFlower(actors.me.art));
-    $('hallSnack').onclick = once(snack); $('hallFeed').onclick = once(feedCat);
+    // The buttons in the middle make room for one another: a press meant for the one that stood there a moment ago does not count.
+    const sure = go => e => { if (!e.detail || performance.now() - shifted > 320) go(); };
+    can.snack.onclick = sure(once(snack)); can.pet.onclick = sure(() => { if (cat) visit(cat); }); can.feed.onclick = sure(once(() => feedCat()));
     $('hallAskYes').onclick = once(async () => { const p = $('hallAsk').dataset.peer; hideAsk(); if (eating) await give(p, eating.key, true); });
     $('hallAskNo').onclick = hideAsk;
     viewer.onClose = uncover;
@@ -251,17 +257,21 @@
     addEventListener('keydown', e => { if (e.key === 'Escape' && !anyOpen() && !$('hallAsk').hidden) hideAsk(); });
   }
   let bound = null;                 // the artwork I am on my way to
-  function walk(to, then) { bound = null; actors.walkTo(to, then); }
+  function walk(to, then) { bound = craving = wish = null; actors.walkTo(to, then); }
   function toSeat(s) { if (s) walk({ x: s.x + forward(s.yaw).x * 0.6, z: s.z + forward(s.yaw).z * 0.6, yaw: s.yaw }, () => actors.sit(s)); }
-  // Up to a cat, never through it: I stop before it, on my side — or only turn to it when I am there already.
-  // One that lies on a bench gets me beside it.
-  function toCat(c) {
-    const s = c.y > 0.2 ? actors.freeSeat(c.x, c.z, 1.6) : null; if (s) { toSeat(s); return; }
-    const m = actors.me, a = Math.atan2(m.x - c.x, m.z - c.z), d = clamp(Math.hypot(m.x - c.x, m.z - c.z), 0.6, CAT_STOP);
-    const p = world.settle(c.x + Math.sin(a) * d, c.z + Math.cos(a) * d, H.BODY_R);
-    walk({ x: p.x, z: p.z, yaw: H.util.heading(p.x, p.z, c.x, c.z) });
+  // Up to a cat, never through it: I stop `near` metres before it, on my side if there is room for me there, or only
+  // turn to it when I am there already. One that lies on a bench gets me beside it.
+  const beCat = c => !!actors.me.seat && c.y > 0.2 && Math.hypot(c.x - actors.me.x, c.z - actors.me.z) < 1.05;       // I sit next to it
+  function toCat(c, near = CAT_STOP) {
+    if (beCat(c)) return; const s = c.y > 0.2 ? actors.freeSeat(c.x, c.z, 1.1) : null; if (s) { toSeat(s); return; }
+    const m = actors.me, a = Math.atan2(m.x - c.x, m.z - c.z), d = clamp(Math.hypot(m.x - c.x, m.z - c.z), 0.6, near), others = [...actors.peers.values()]; let to = null, least = Infinity;
+    for (const by of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) {
+      const p = world.settle(c.x + Math.sin(a + by) * d, c.z + Math.cos(a + by) * d, H.BODY_R), off = Math.abs(Math.hypot(p.x - c.x, p.z - c.z) - d) + Math.abs(by) * 0.04 + others.reduce((n, o) => n + Math.max(0, 0.95 - Math.hypot(o.x - p.x, o.z - p.z)), 0);
+      if (off < least) { least = off; to = p; }
+    }
+    walk({ x: to.x, z: to.z, yaw: H.util.heading(to.x, to.z, c.x, c.z) });
   }
-  function walkToArt(art) { bound = art; world.turnTo(art.stand.yaw); actors.walkTo(actors.spotFor(art) || art.stand, () => { bound = null; }); }
+  function walkToArt(art) { bound = art; craving = wish = null; world.turnTo(art.stand.yaw); actors.walkTo(actors.spotFor(art) || art.stand, () => { bound = null; }); }
   // The next artwork along the walls, counted from `from`: the one shown
   // large, the one I am walking to, the one before me, or the nearest.
   function step(d, from) {
@@ -287,14 +297,20 @@
   }
   let faced = null;                 // the way my doll looked before the wardrobe turned it round
   function openCloset() {
-    if (moving) return; bound = null; actors.stop(); actors.stand(); cover(); root.classList.add('dressing');
+    if (moving) return; bound = craving = wish = null; actors.stop(); actors.stand(); cover(); root.classList.add('dressing');
     const m = actors.me, yaw = world.closeUp({ x: m.x, z: m.z, yaw: m.yaw }); if (yaw != null && !m.hop) { faced = m.yaw; m.face = yaw; }      // it turns to where nothing hides it
     closet.open(wardrobe());
   }
   function openMenu() {
     if (moving) return; cover();
-    panels.menu({ rooms, current: room.id, count: net.count, signedIn: mine.signedIn, flowers: mine.signedIn && me.memberType === 'artist' ? mine.flowers : null,
-      onRoom: goTo, onCloset: openCloset, onSignIn: openAuthModal, onHelp: () => { cover(); panels.help(); } });
+    panels.menu({ rooms, current: room.id, count: net.count, signedIn: mine.signedIn, flowers: mine.signedIn && me.memberType === 'artist' ? mine.flowers : null, items: mine.items, ready: mine.ready,
+      onRoom: goTo, onCloset: openCloset, onBag: openBag, onSignIn: openAuthModal, onHelp: () => { cover(); panels.help(); } });
+  }
+  // My snacks, or the cat's treats: the one I pick is eaten, or taken to the cat.
+  async function openBag(slot) {
+    cover(); const key = await panels.bag({ slot, items: mine.items, ready: mine.ready }); uncover(); if (!key || moving) return;
+    if (slot !== 'cat') { haveSnack(key); return; }
+    const n = cats && cats.nearest(actors.me.x, actors.me.z); if (n) visit(n.cat, key); else say(tr('hallCatNone'), 5);
   }
 
   // ---------- flowers ----------
@@ -314,26 +330,36 @@
   }
 
   // ---------- snacks ----------
-  const countOf = slot => window.HALL_ITEMS.reduce((n, i) => n + (i.slot === slot ? mine.items.get(i.key) || 0 : 0), 0), snackCount = () => countOf('snack');
+  // How many of a kind I have, and the first of them.
+  function stock(slot) { let n = 0, key = null; for (const i of window.HALL_ITEMS) if (i.slot === slot) { const own = mine.items.get(i.key) || 0; if (own > 0) { n += own; key = key || i.key; } } return { n, key }; }
   function took(key, left) { mine.items.set(key, Math.max(0, left)); }
   // One button, two uses: on a bench it takes a snack out to eat; on foot,
   // with somebody beside me, it shares one.
   async function snack() {
     if (!mine.signedIn) { askSignIn(); return; }
-    if (!snackCount()) { say(tr('hallSnackNone'), 4); return; }
-    const seated = !!actors.me.seat, near = seated ? null : actors.nearest(SHARE_RANGE);
+    if (!stock('snack').n) { say(tr('hallSnackNone'), 4); return; }
+    const seated = !!actors.me.seat, near = seated ? null : beside;
     if (!seated && !near) { say(tr('hallSnackSeatFirst'), 4); return; }
     if (seated && eating) return;
     cover();
     const key = await panels.pickSnack({ items: mine.items, title: seated ? tr('hallSnackEatTitle') : tr('hallSnackShareTitle', { name: near.name }) });
     uncover(); if (!key) return;
-    if (!seated) { await give(near.id, key, false); return; }
-    if (!actors.me.seat) return;
+    if (seated) await eat(key); else await give(near.id, key, false);
+  }
+  async function eat(key) {
+    if (!actors.me.seat || eating) return;
     // Out it comes, and back in if the answer is no: somebody who stands up
     // before the answer would otherwise lose a snack without having seen it.
     eating = { key, left: EAT_FOR, shared: false }; asked = new Set(); actors.eat(key); sound.play('eat');
     const r = await H.data.eatSnack(key);
     if (r.ok) took(key, r.left); else { stopEating(); say(tr('hallSnackFailed')); }
+  }
+  // Picked from the menu: on a bench it is eaten at once, else I sit down on the nearest one first.
+  function haveSnack(key, tries = 2) {
+    const m = actors.me; if (eating) { say(tr('hallSnackOne'), 4); return; }
+    if (m.seat) { if (busy) craving = { key, tries }; else once(() => eat(key))(); return; }      // (as soon as the server has answered)
+    const s = actors.freeSeat(m.x, m.z, 99); if (!s || !tries) { say(tr('hallSnackNoSeat'), 4); return; }
+    toSeat(s); craving = { key, tries: tries - 1 }; say(tr('hallSnackToSeat', { item: window.hallItemName(key) }), 4);
   }
   function stopEating() { eating = null; actors.eat(null); hideAsk(); }
   async function give(toId, key, half) {
@@ -344,13 +370,33 @@
     say(tr('hallGave', { name: p.name, item: window.hallItemName(key) }), 4);
   }
   // ---------- the cats ----------
-  const catNear = () => { const n = cats && cats.nearest(actors.me.x, actors.me.z); return n && n.d < CAT_RANGE ? n.cat : null; };
+  // The cat beside me. One whose buttons are up counts until it has really gone, or they would flicker.
+  function catNear() {
+    const m = actors.me; if (cat && cats && cats.here.includes(cat) && Math.hypot(cat.x - m.x, cat.z - m.z) < CAT_RANGE + 0.3) return cat;
+    const n = cats && cats.nearest(m.x, m.z); return n && n.d < CAT_RANGE ? n.cat : null;
+  }
+  // To it, and there I stroke it or give it what I have brought. If it has walked on meanwhile I go after it.
+  function visit(c, key = null) { toCat(c, key ? CAT_STOP : PET_STOP); wish = { id: c.id, key, tries: 3 }; }
+  function seek() {
+    const m = actors.me, w = wish, c = cats && cats.here.find(k => k.id === w.id); if (m.path || m.hop || m.walking || (w.key && busy)) return;
+    if (c && (c.state === 'hop' || (c.stroked && c.state === 'walk'))) return;                  // in the air, or on its way to somebody else's hand: in a moment
+    // One that is up and about comes to my hand; to one that rests, is up on a bench or has got somebody else, I go all the way.
+    const calm = c && (c.stroked || c.y > 0.2 || c.state === 'sit' || c.state === 'sleep'), near = !!c && (beCat(c) || (!m.seat && Math.hypot(c.x - m.x, c.z - m.z) < (w.key || !calm ? CAT_RANGE : PET_STOP + 0.3)));
+    if (near) { wish = null; if (w.key) once(() => feedCat(w.key))(); else stroke(c); }
+    else if (c && w.tries > 0) { toCat(c, w.key ? CAT_STOP : PET_STOP); wish = { ...w, tries: w.tries - 1 }; }
+    else { wish = null; say(tr('hallCatAway'), 4); }
+  }
+  function stroke(c) {
+    const m = actors.me, act = { cat: c.id, x: m.x, z: m.z, at: Date.now() }, spot = cats.pet({ ...act, who: actors.selfId }); if (!spot) { say(tr(c.eating ? 'hallCatBusy' : 'hallCatAway')); return; }
+    actors.pet(null, spot); net.act({ type: 'pet', ...act }); saidUntil = 0; world.across(m, spot, m.seat ? m.seat.yaw : null, [...actors.peers.values()]);
+  }
   let offered = null;               // a treat I have taken out and no cat has had yet
-  async function feedCat() {
+  async function feedCat(key = null) {
     const c = catNear(); if (!c || offered) return; if (c.eating) { say(tr('hallCatBusy')); return; }
-    const own = window.HALL_ITEMS.filter(i => i.slot === 'cat' && mine.items.get(i.key) > 0); if (!own.length) return;
-    let key = own[0].key;
-    if (own.length > 1) { cover(); key = await panels.pickSnack({ items: mine.items, title: tr('hallCatFeedTitle'), slot: 'cat' }); uncover(); if (!key) return; }
+    if (!key) {
+      const own = window.HALL_ITEMS.filter(i => i.slot === 'cat' && mine.items.get(i.key) > 0); if (!own.length) return; key = own[0].key;
+      if (own.length > 1) { cover(); key = await panels.pickSnack({ items: mine.items, title: tr('hallCatFeedTitle'), slot: 'cat' }); uncover(); if (!key) return; }
+    }
     const r = await H.data.feedCat(key); if (!r.ok) { say(tr('hallCatSnackFailed')); return; }
     took(key, r.left); offered = key; offer();
   }
@@ -403,15 +449,13 @@
     return '#' + c.map(v => clamp(Math.round(l > 0.02 ? v * k : 70), 0, 255).toString(16).padStart(2, '0')).join('');
   }
   function soak(art) {
-    const img = world.picture(art.work), colors = img ? colorsOf(img) : []; if (!colors.length) return false;
-    soaked.push(art.work.id); if (soaked.length > H.MAX_COLORS / PER_PICTURE) soaked.shift();
+    const colors = colorsOf(world.picture(art.work)); if (!colors.length) return;
     actors.soak(art, colors); sound.play('absorb');
     setTimeout(() => {
       mine.look = { ...mine.look, colors: [...mine.look.colors, ...colors.slice(0, PER_PICTURE)].slice(-H.MAX_COLORS) };
-      actors.dress(mine.look); actors.gesture(null, 'absorb'); H.data.saveLook(mine.look); say(tr('hallSoaked'));
+      actors.dress(mine.look); if (!actors.me.petting) actors.gesture(null, 'absorb'); H.data.saveLook(mine.look); say(tr('hallSoaked'));
       if (closet.isOpen) closet.setLook(mine.look);
     }, reduced ? 0 : 1100);
-    return true;
   }
 
   // ---------- every frame ----------
@@ -432,20 +476,23 @@
     // draws everything anew once they are back; if that never happens, say so.
     if (world.renderer.getContext().isContextLost()) { if ((dark += dt) > 6 && dark - dt <= 6) fail('hallLoadFailed'); return; }
     if (dark > 6) { root.classList.remove('failed'); root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true'); } dark = 0;
-    const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat }, dt); world.update(dt); actors.clearView(world.camera); world.render();
+    const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, keep: cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : null }, dt); world.update(dt); actors.clearView(world.camera); world.render();
   }
   // Whether a door is before me as the camera sees it, not the one I have just come through.
   function ahead(d) { const m = actors.me, c = world.camera.position; return Math.abs(H.util.turnTo(H.util.heading(m.x, m.z, d.x, d.z), H.util.heading(c.x, c.z, m.x, m.z))) < 1.4; }
   let aside = false, met = false;   // at this stop the camera has stepped aside for somebody, or for a cat
   function act(dt) {
     const m = actors.me, art = m.art, open = anyOpen();
-    // Colours soak in while standing still in front of a picture.
-    const fresh = art && !soaked.includes(art.work.id);
-    soakFor = fresh && m.still > 0.2 && !m.seat ? soakFor + dt : 0;
-    if (soakFor >= SOAK_AFTER) { soakFor = 0; if (!soak(art)) soaked.push(art.work.id); }
-    // Doors.
+    // Colours soak in while standing still in front of a picture (once it has
+    // loaded) — and do so again whenever I come back to it. A step to the side
+    // is not coming back.
+    if (given && world.artAt(m.x, m.z) !== given) given = null;
+    const fresh = art && art !== given && !m.seat && !!world.picture(art.work);
+    soakFor = fresh && m.still > 0.2 && !m.petting ? soakFor + dt : 0;
+    if (soakFor >= SOAK_AFTER) { soakFor = 0; given = art; soak(art); }
+    // Doors. Going up to a cat that is just by one is not going out.
     const near = world.doors.reduce((b, d) => { const k = Math.hypot(d.x - m.x, d.z - m.z); return !b || k < b.k ? { d, k } : b; }, null);
-    if (near) { if (!doorArmed) doorArmed = near.k > DOOR_RANGE + 0.6; else if (near.k < DOOR_RANGE && m.walking && !open) { goTo(near.d.id); return; } }
+    if (near) { if (!doorArmed) doorArmed = near.k > DOOR_RANGE + 0.6; else if (near.k < DOOR_RANGE && m.walking && !open) { if (wish) doorArmed = false; else { goTo(near.d.id); return; } } }
     if (eating) { eating.left -= dt; if (eating.left <= 0 || !m.seat) stopEating(); else company(); }
     if (!$('hallAsk').hidden) { const p = actors.peers.get($('hallAsk').dataset.peer); if (!p || Math.hypot(p.x - m.x, p.z - m.z) > COMPANY_RANGE + 1) hideAsk(); }
     // Standing behind somebody, as the camera sees it: it goes round a little,
@@ -455,22 +502,48 @@
     const c = catNear();
     if (m.walking || m.hop || m.seat) aside = met = false;
     else if (world.hand < 0.1) aside = met = true;
-    else if (m.still > 0.8 && !open) {
+    else if (m.still > 0.8 && !open && !m.petting) {
       if (!aside && actors.before) { const e = world.camera.position; aside = true; world.turnTo(Math.atan2(e.x - m.x, e.z - m.z) - Math.sign(actors.before) * 0.7, true); }
       else if (!met && c && !art && m.still < 2) { met = true; seeCat(c); }
     }
-    // The controls.
-    const beside = m.seat ? null : actors.nearest(SHARE_RANGE), sn = $('hallSnack');
-    hide(sn, !(m.seat && !eating && snackCount()) && !(beside && snackCount()));
-    if (!sn.hidden) { const t = tr(m.seat ? 'hallSnackEat' : 'hallSnackShare'); setText(sn.lastElementChild, t); }
-    hide($('hallFeed'), !c || c.eating || !!offered || !countOf('cat'));
     if (c && offered) offer();
+    // On my way to a bench with a snack, or to a cat. Steering myself is changing my mind.
+    if (Math.hypot(world.walk().x, world.walk().z) > 0.08) craving = wish = null;
+    if (craving && !m.path && !m.hop && !m.walking && !busy) { const { key, tries } = craving; craving = null; haveSnack(key, tries); }
+    if (wish) seek();
+    // The controls.
+    const some = offers(m), news = fresh || performance.now() < saidUntil;
     $('hallFlower').classList.toggle('dim', !art || !flowerState(art.work).can);
     setText($('hallTitleText'), art ? art.work.title : room.title); $('hallTitleBy').hidden = !art; if (art) setText($('hallTitleBy'), art.work.artistName);
     const door = near && near.k < 2.6 && ahead(near.d) ? near.d : null;
-    setText(hintText, performance.now() < saidUntil ? said : m.seat ? tr(eating ? 'hallHintEating' : snackCount() ? 'hallHintSeatSnack' : 'hallHintSeat') : m.path && bound ? tr('hallHintWalk')
+    setText(hintText, performance.now() < saidUntil ? said : m.petting ? tr('hallCatPetted') : m.seat ? tr(eating ? 'hallHintEating' : stock('snack').n ? 'hallHintSeatSnack' : 'hallHintSeat') : m.path && bound ? tr('hallHintWalk')
       : fresh ? tr('hallHintSoak') : art ? tr('hallHintArt') : door ? tr('hallHintDoor', { title: door.title }) : tr('hallHintStart'));
-    hintLine.style.transform = `scaleX(${fresh ? clamp(soakFor / SOAK_AFTER, 0, 1) : 0})`;
+    hintLine.style.transform = `scaleX(${fresh ? clamp(soakFor / SOAK_AFTER, 0, 1) : 0})`; hintText.parentElement.classList.toggle('quiet', some && !news);
+  }
+  // What can be done right here, on big buttons below my doll: have a snack on
+  // this bench or share one with somebody beside me, stroke the cat, feed it.
+  // They come up when I have come to a stop, not for everybody I pass, and stay
+  // up until whoever it is has really gone, or they would flicker.
+  const can = { snack: $('hallSnack'), pet: $('hallPet'), feed: $('hallFeed') };
+  let beside = null, cat = null, shown3 = '', shifted = 0, above = 0;      // above: where the buttons begin, and what is said over them, from the top
+  function offers(m) {
+    const near = (o, r) => !!o && Math.hypot(o.x - m.x, o.z - m.z) < r, rest = !m.hop && (!!m.seat || m.still > 0.25) && !craving && !wish && !m.petting && $('hallAsk').hidden;
+    const p = beside && actors.peers.get(beside.id); beside = !rest || m.seat ? null : near(p, SHARE_RANGE + 0.4) ? beside : actors.nearest(SHARE_RANGE, a => !a.walking && !a.hop);
+    cat = rest ? catNear() : null;
+    const snacks = rest && ((m.seat && !eating) || beside) ? stock('snack') : { n: 0 }, treats = cat && !cat.eating && !offered ? stock('cat') : { n: 0 };
+    offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !cat || cat.eating || !!eating);
+    if (snacks.n) setText(can.snack.children[1], tr(m.seat ? 'hallSnackEat' : 'hallSnackShare'));
+    const some = !can.snack.hidden || !can.pet.hidden || !can.feed.hidden, now = [can.snack.hidden, can.pet.hidden, can.feed.hidden, innerWidth, innerHeight].join();
+    if (now !== shown3) { shown3 = now; shifted = performance.now(); root.classList.toggle('can', some); const row = can.pet.parentElement; above = row.getBoundingClientRect().top - (parseFloat(getComputedStyle(row).getPropertyValue('--over')) || 0); }
+    return some;
+  }
+  // With the thing itself on it, and how many of them I have.
+  function offer3(b, { n, key }) {
+    if (n) {
+      const size = innerHeight <= 480 ? (innerWidth < 600 ? 30 : 38) : innerHeight <= 640 ? 46 : 60, face = key + size; if (b.dataset.face !== face) { b.dataset.face = face; b.firstElementChild.replaceWith(H.ui.item(key, size)); H.ui.sheet(b); }
+      setText(b.lastElementChild, `×${n}`);
+    }
+    hide(b, !n);
   }
 
   boot().catch(e => { console.error('hall boot error:', e); fail('hallLoadFailed'); });

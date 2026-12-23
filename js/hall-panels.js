@@ -1,12 +1,17 @@
-// Hall.panels — the hall's menu with its list of rooms, the word on how to
-// get around, and the snack picker (2026-12-24). Needs i18n, common.js,
-// auth.js, hall-core.js, hall-catalog.js, hall-viewer.js (Hall.ui).
-// Styles: css/hall-panels.css (.hallp).
+// Hall.panels — the hall's menu with its list of rooms, the bags with my
+// snacks and the cat's treats, the word on how to get around, and the snack
+// picker (2026-12-24). Needs i18n, common.js, auth.js, hall-core.js,
+// hall-catalog.js, hall-viewer.js (Hall.ui). Styles: css/hall-panels.css (.hallp).
 //
 // Hall.panels.create({ mount, sound }) -> panels     one panel is open at a time
-//   panels.menu({ rooms, current, count, signedIn, flowers, onRoom(id), onCloset(), onSignIn(), onHelp() })
+//   panels.menu({ rooms, current, count, signedIn, flowers, items, ready,
+//                 onRoom(id), onCloset(), onBag(slot), onSignIn(), onHelp() })
 //        rooms: [Room]; current: id of the room we are in; count: people in it;
-//        flowers: how many my artworks have been given in all (null: not an artist, or signed out)
+//        flowers: how many my artworks have been given in all (null: not an artist, or signed out);
+//        items: Map<key, qty> of what I have; ready: it could be read
+//   panels.bag({ slot, items, ready }) => Promise<key | null>    what I have of one kind, 'snack' or
+//                                       'cat', to pick one from, and how to come by more; null when
+//                                       dismissed
 //   panels.help()                       how to walk, look, sit, share, take on colours: for fingers
 //                                       on a touch screen, for the keyboard and mouse elsewhere
 //   panels.pickSnack({ items, title, slot }) => Promise<key | null>    items: Map<key, qty>; the
@@ -27,7 +32,7 @@
   H.panels = { create };
 
   const FADE = 220;                                       // as in css/hall-panels.css (.hallp)
-  const PLATES = ['butter', 'pink', 'mint', 'blue', 'lilac'];
+  const PLATES = ['butter', 'pink', 'mint', 'blue', 'lilac'], BAGS = ['snack', 'cat'];
 
   function create({ mount, sound }) {
     const t = key => escapeHtml(tr(key));
@@ -43,7 +48,7 @@
     let shown = false, answer = null, hideTimer = 0, settings = {};
     getSiteSettings().then(s => { settings = s; });
 
-    const panels = { onClose: null, get isOpen() { return shown; }, menu, help, pickSnack, close };
+    const panels = { onClose: null, get isOpen() { return shown; }, menu, bag, help, pickSnack, close };
 
     // ---------- opening and closing ----------
     function show(kind, name, ...content) {
@@ -73,7 +78,7 @@
     const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
 
     // ---------- the menu ----------
-    function menu({ rooms, current, count = 1, signedIn, flowers, onRoom, onCloset, onSignIn, onHelp }) {
+    function menu({ rooms, current, count = 1, signedIn, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp }) {
       const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
 
       const place = make('div', 'h-card hallp-here'), words = make('div');
@@ -89,8 +94,9 @@
         const f = make('div', 'hallp-flowers'); f.append(icon('flower'), make('span', '', tr('hallPanelFlowers')), make('strong', '', tr('hallPanelFlowersN', { n: flowers.toLocaleString() }))); side.append(f);
       }
       const doing = make('div', 'hallp-doing');
+      if (signedIn) for (const slot of BAGS) if (slot !== 'cat' || settings.hallCatEnabled !== false) doing.append(bagOf(slot, ready ? items : null, chosen(() => onBag(slot))));
       doing.append(button({ cls: 'h-btn hallp-dress', icon: 'hanger', text: tr('hallClosetTitle') }, chosen(onCloset)), button({ cls: 'h-btn hallp-how', icon: 'help', text: tr('hallHelp') }, chosen(onHelp)));
-      side.append(doing);
+      side.append(doing); H.ui.sheet(el);
 
       const h = make('h3', '', tr('hallPanelRooms')); h.append(make('span', 'h-badge', String(rooms.length)));
       const plates = make('div', 'hallp-rooms'); let n = 0;
@@ -100,6 +106,13 @@
       const away = make('nav', 'hallp-away'); away.setAttribute('aria-label', 'Weavo');
       away.append(link(`/${CURRENT_LANG}/`, 'home', 'hallPanelHome'), link(`/${CURRENT_LANG}/artworks`, 'gallery', 'hallPanelArtworks'));
       show('menu', tr('hallMenu'), side, main, away);
+    }
+    // The button of a bag: the first thing in it, what it is, how many there are. items null: nobody knows.
+    function bagOf(slot, items, go) {
+      const mine = items ? owned(slot, items) : [], n = mine.reduce((sum, i) => sum + items.get(i.key), 0), name = tr(slot === 'cat' ? 'hallBagCat' : 'hallBagSnack');
+      const b = button({ cls: 'h-btn hallp-bag', text: name, label: items ? tr('hallPanelSnack', { name, n }) : name }, go);
+      b.dataset.slot = slot; b.prepend(mine.length ? item(mine[0].key, 40) : icon(slot === 'cat' ? 'cat' : 'cookie')); if (items) b.append(make('span', 'h-badge', `×${n}`));
+      return b;
     }
     const portraitOf = r => { if (r.artist) return face(r.artist.name, r.artist.avatar); const s = make('span', 'hallu-face hallp-hall'); s.append(icon('gallery')); return s; };
     // A room's door plate. What is written on it is the artist's name; what is
@@ -135,17 +148,28 @@
       show('help', tr('hallHelp'), list, button({ cls: 'h-btn main hallp-done', icon: 'check', text: tr('hallHelpDone') }, () => close()));
     }
 
-    // ---------- a snack ----------
-    function pickSnack({ items, title: question, slot = 'snack' }) {
-      const mine = window.HALL_ITEMS.filter(i => i.slot === slot && items.get(i.key) > 0);
-      if (mine.length < 2) return Promise.resolve(mine.length ? mine[0].key : null);
+    // ---------- snacks, and the cat's treats ----------
+    const owned = (slot, items) => window.HALL_ITEMS.filter(i => i.slot === slot && items.get(i.key) > 0);
+    function tiles(slot, mine, items) {
       const grid = make('div', 'hallc-grid');
       for (const i of mine) {
         const n = items.get(i.key), name = window.hallItemName(i.key), b = button({ cls: 'h-tile', text: name, label: tr('hallPanelSnack', { name, n }) }, () => { sound.play('pop'); close(i.key); });
         b.dataset.slot = slot; b.prepend(item(i.key, 66)); b.append(make('span', 'h-badge', `×${n}`)); grid.append(b);
       }
-      show('snack', question, grid); H.ui.sheet(el);
-      return new Promise(r => { answer = r; });
+      return grid;
+    }
+    const asked = () => { H.ui.sheet(el); return new Promise(r => { answer = r; }); };
+    function pickSnack({ items, title: question, slot = 'snack' }) {
+      const mine = owned(slot, items); if (mine.length < 2) return Promise.resolve(mine.length ? mine[0].key : null);
+      show('snack', question, tiles(slot, mine, items)); return asked();
+    }
+    // The same tiles, looked at for their own sake: with a word on what a press does, and on where such things come from.
+    function bag({ slot, items, ready = true }) {
+      const cat = slot === 'cat', mine = ready ? owned(slot, items) : [], games = ready ? H.ui.games(settings) : null, parts = [];
+      if (mine.length) parts.push(make('p', 'h-text hallp-note', tr(cat ? 'hallBagCatText' : 'hallBagSnackText')), tiles(slot, mine, items));
+      else parts.push(make('p', 'hallc-none', tr(ready ? 'hallClosetNone' : 'hallClosetNotReady')));
+      if (games) { const box = make('div', 'hallc-get'), words = make('div'); words.append(make('strong', '', tr(mine.length ? 'hallBagMore' : 'hallBagEarn')), make('span', 'h-text', tr('hallBagHow'))); box.append(icon('gift'), words, games); parts.push(box); }
+      show('snack', tr(cat ? 'hallBagCat' : 'hallBagSnack'), ...parts); return asked();
     }
 
     return panels;
