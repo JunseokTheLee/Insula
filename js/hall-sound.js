@@ -1,5 +1,6 @@
 // Hall.sound — the hall's background music with the sea very softly behind it,
-// and the small sounds things make (2026-12-24). Needs hall-core.js.
+// and the small sounds things make (2026-12-24). Needs hall-core.js; the
+// sounds of eating come from hall-bites.js.
 //
 // Hall.sound.create({ settings }) -> sound
 //   sound.unlock()       call from a tap, click or key press: browsers allow no sound before one.
@@ -7,23 +8,364 @@
 //   sound.muted          remembered in this browser; before a choice, the site option hallSoundDefault
 //   sound.setMuted(on)
 //   sound.play(name)     'step' 'absorb' 'flower' 'sit' 'eat' 'gift' 'greet' 'door' 'pop'
-//                        Never throws and never waits; silent when muted or not unlocked.
+//   sound.bite(key, gain = 1, n = 0)
+//                        a bite, sip or lick of that snack (Hall.bites); gain 0-1, less for somebody
+//                        further away; n = how many have gone before. The music plays on.
+//                        Neither ever throws or waits; silent when muted or not unlocked.
 //   sound.dispose()
-// Volumes: site options hallMusicVolume and hallWaveVolume (0-100). The page
-// going to the background pauses everything; coming back resumes it.
+// Hall.sound.render(name, variant = 0) -> [left, right]    a small sound as samples (24000 a second), for tests
 //
-// THIS IS THE SKELETON'S STAND-IN: silent.
+// Volumes: site options hallMusicVolume and hallWaveVolume (0-100; at 0 the
+// files are not even fetched). The page going to the background pauses
+// everything and coming back resumes it where it was.
+//
+// THE MUSIC is our own: ONE piece of three minutes that goes round, cut into
+// hall/music-part01…24.m4a, and a minute of waves in hall/waves-part01…09.m4a,
+// 7.5 seconds a file. All of them are needed. tools/hall-music.js composes and
+// records them; after making new ones raise FILES_V below, or visitors keep
+// the old ones for a week.
+//
+// WHY IN PARTS. The next one is fetched while the last one sounds and joined to
+// it on the audio clock. A looping <audio> leaves a gap on iOS and Android and
+// ignores its volume on iOS; the whole piece decoded would take 70 MB, two
+// parts of each loop take 12; and nobody downloads more than they stay to hear
+// (19 KB a second, 2.8 MB once everything has been heard).
 "use strict";
 (function (H) {
+  const { TAU, clamp, smooth, rng, hash } = H.util;
   const KEY = 'weavo.hall.muted';
-  H.sound = { create };
 
-  function create({ settings }) {
+  const FILES_V = 1;
+  const PIECE = 7.5, LEAD = 0.28;    // seconds: what a file is for, and what it has before that (tools/hall-music.js)
+  const LOOPS = [                    // name, files, site option, its default, seconds the very first note takes to grow
+    ['music', 24, 'hallMusicVolume', 60, 5],
+    ['waves', 9, 'hallWaveVolume', 25, 3],
+  ];
+  const BLEND = 0.04;                // seconds two parts overlap
+  const FADE = 1.5;                  // a part whose successor is late fades out by itself over its last seconds
+  const BACK = 1.8;                  // the music growing again after mute or another tab
+  const REST = 700;                  // ms from silence to switching the audio off
+  const MAX_VOICES = 10;             // small sounds at a time
+  const BITES = 0.7;                 // eating goes on for a while: 8-14 dB under the music, and still clearly there
+  const RATE = 24000;                // of the small sounds: nothing in them is above 10 kHz, and it halves work and memory
+
+  H.sound = { create, render };
+
+  function create({ settings = {} } = {}) {
     let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
+    let muted = saved == null ? settings.hallSoundDefault === false : saved === '1';
+    let unlocked = false, away = false, dead = false;
+    let ctx = null, bed = null, effects = null;       // music and sea · everything small
+    let playing = false, cold = true;                 // the context runs, and is meant to · it has stood still since
+    let loops = null, bites = null, resting = 0, warming = 0, checking = 0, restarted = false;
+
+    // ---------- on and off ----------
+    // Whatever changes what should be heard ends here.
+    const wanted = () => unlocked && !muted && !away && !dead && !document.hidden;
+    function settle() {
+      if (dead) return;
+      if (!ctx || ctx.state !== 'running') cold = true;
+      if (!wanted()) { listen(false); hush(); return; }
+      if (cold && (!ctx || ctx.state !== 'running')) { playing = false; listen(true); wake(); return; }
+      listen(false); if (playing) return;
+      playing = true; clearTimeout(resting);
+      effects.to(1, 0.2, cold); bed.to(1, loops ? BACK : 0.01, cold); cold = false;
+      if (!loops) loops = LOOPS.map(([name, files, option, normal, grow]) => loop(name, files, volume(settings[option], normal), grow)).filter(Boolean);
+      for (const l of loops) l.go();
+      warm(); check();
+    }
+    function volume(v, normal) { v = v == null || v === '' ? NaN : Number(v); return clamp(Number.isFinite(v) ? v : normal, 0, 100) / 100; }
+
+    // Fades out, and a moment later stops the audio hardware as well: a running
+    // context costs battery even when it is silent.
+    function hush() {
+      clearTimeout(warming); clearTimeout(checking); if (loops) for (const l of loops) l.rest();
+      if (playing) {
+        playing = false; bed.to(0, 0.3); effects.to(0, 0.1);
+        for (const src of voices) src.stop(ctx.currentTime + 0.15);      // or the rest of it would be heard on coming back
+      }
+      clearTimeout(resting); if (ctx) resting = setTimeout(() => { if (!wanted()) pause(); }, REST);
+    }
+    function pause() { if (ctx && ctx.state === 'running') quietly(ctx.suspend()); }
+
+    // Browsers start sound only during a tap, click or key press, and a finger
+    // counts when it is lifted, not when it lands. Until the context runs every
+    // such event tries again — also when iOS has taken the sound away for a
+    // phone call and does not give it back by itself.
+    const GESTURES = ['pointerup', 'touchend', 'click', 'keydown'];
+    let listening = false;
+    function listen(on) {
+      if (on === listening) return; listening = on;
+      for (const type of GESTURES) (on ? addEventListener : removeEventListener)(type, wake, { capture: true, passive: true });
+    }
+    function wake() {
+      if (!wanted()) return;
+      // Asking earlier than allowed only earns a warning in the console.
+      const u = navigator.userActivation; if (u && !u.hasBeenActive) return;
+      if (!ctx && !build()) return;
+      if (ctx.state === 'running') { settle(); return; }
+      quietly(ctx.resume());
+      try { const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, ctx.sampleRate); s.connect(ctx.destination); s.start(0); } catch (e) { /* older iOS wants a sound to start on, others do not mind */ }
+    }
+    function quietly(promise) { if (promise && promise.catch) promise.catch(() => {}); }
+
+    // iOS can come back saying it runs while its clock stands still. Stopping
+    // it makes it start properly, and settle() does the starting: once, so that
+    // a clock that never moves is not poked for ever.
+    function check() {
+      const at = ctx.currentTime; clearTimeout(checking);
+      checking = setTimeout(() => { if (playing && !restarted && ctx.currentTime === at) { restarted = true; pause(); } }, 2500);
+    }
+
+    function build() {
+      // iPhones silence a page with the ring/silent switch unless it says it is
+      // playing something, before the context is made (as js/game.js does).
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* newer Safari only */ }
+      try {
+        ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'balanced' });
+        const out = soften(ctx); bed = fader(ctx, out); effects = fader(ctx, out);
+      } catch (e) { dead = true; listen(false); return false; }       // no Web Audio here: a silent hall
+      ctx.onstatechange = settle;
+      return true;
+    }
+
+    const onVisible = () => { restarted = false; settle(); };
+    const onLeave = () => { away = true; settle(); pause(); }, onReturn = () => { away = false; onVisible(); };
+    document.addEventListener('visibilitychange', onVisible); addEventListener('pagehide', onLeave); addEventListener('pageshow', onReturn);
+
+    // ---------- the two loops ----------
+    function loop(name, files, level, grow) {
+      if (!level) return null;
+      const gain = ctx.createGain(); gain.gain.value = level; gain.connect(bed.node);
+      const live = new Set(); let last = null, next = 0, timer = 0, job = null, fails = 0;
+      return {
+        go() { if (!timer && !job) plan(); },
+        rest() { clearTimeout(timer); timer = 0; fails = 0; if (job) { job.abort(); job = null; } },
+        stop() { this.rest(); for (const p of live) try { p.src.onended = null; p.src.stop(); } catch (e) { /* had not started */ } live.clear(); last = null; },
+      };
+      // The next part is fetched once the last one has begun, never sooner:
+      // two of them are all that is ever in memory.
+      function plan() {
+        timer = 0; const wait = last ? last.from - ctx.currentTime + 0.3 : 0;
+        if (wait > 0) timer = setTimeout(plan, wait * 1000 + 20); else load();
+      }
+      async function load() {
+        const mine = job = new AbortController();
+        try {
+          const res = await fetch(`/hall/${name}-part${String(next + 1).padStart(2, '0')}.m4a?v=${FILES_V}`, { signal: mine.signal });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const buffer = await decode(await res.arrayBuffer());
+          if (job !== mine) return;                    // hushed meanwhile; the browser has kept the file
+          job = null; fails = 0; next = (next + 1) % files; place(buffer); plan();
+        } catch (e) {
+          // Offline, or the files are not there: the hall is quiet, and asks
+          // again ever more rarely, then not until it is switched on anew.
+          if (job !== mine) return;
+          job = null; if (++fails < 7) timer = setTimeout(plan, 2000 * 2 ** (fails - 1));
+        }
+      }
+      // Sets a part down on the clock: exactly where the last one ends if it
+      // came in time, else swelling up as soon as it can.
+      function place(buffer) {
+        const now = ctx.currentTime, h = BLEND / 2, joins = !!last && now < last.to - FADE - 0.05;
+        const from = last && now < last.to - 0.1 ? last.to : Math.ceil((now + 0.1) * ctx.sampleRate) / ctx.sampleRate, to = from + PIECE;
+        const src = ctx.createBufferSource(), env = ctx.createGain(), g = env.gain;
+        if (joins) { const e = last.gain; e.cancelScheduledValues(last.to - FADE - 0.01); e.setValueAtTime(1, last.to - h); e.linearRampToValueAtTime(0, last.to + h); }
+        g.setValueAtTime(0, from - h);
+        if (joins) g.linearRampToValueAtTime(1, from + h);
+        else { const s = last ? FADE : grow; for (const k of [0.25, 0.5, 0.75, 1]) g.linearRampToValueAtTime(k * k, from + s * k); }
+        g.setValueAtTime(1, to - FADE); g.linearRampToValueAtTime(0, to);              // taken back when the next one joins
+        src.buffer = buffer; src.connect(env); env.connect(gain); src.start(from - h, LEAD - h, PIECE + BLEND);
+        const part = last = { src, gain: g, from, to }; live.add(part);
+        src.onended = () => { live.delete(part); src.disconnect(); env.disconnect(); };
+      }
+    }
+    // Older Safari answers through the callbacks, everybody else also with a promise.
+    function decode(data) { return new Promise((ok, no) => { const p = ctx.decodeAudioData(data, ok, no); if (p && p.catch) p.catch(no); }); }
+
+    // ---------- the small sounds ----------
+    const made = new Map(), voices = new Set(), soonest = {};
+    function sample(name, v) {
+      const key = name + v;
+      if (!made.has(key)) {
+        const ears = render(name, v), b = ctx.createBuffer(2, ears[0].length, RATE);
+        ears.forEach((e, i) => b.getChannelData(i).set(e)); made.set(key, b);
+      }
+      return made.get(key);
+    }
+    // Made ready one by one while nothing else happens, so that the first step
+    // or flower does not cost a frame.
+    const ALL = Object.keys(SMALL).flatMap(name => Array.from({ length: SMALL[name].variants || 1 }, (_, v) => [name, v]));
+    function warm() {
+      clearTimeout(warming); const next = ALL.find(([name, v]) => !made.has(name + v)); if (!next) return;
+      warming = setTimeout(() => { if (!playing) return; try { sample(...next); } catch (e) { return; } warm(); }, 150);
+    }
+    function play(name) {
+      if (!playing || !SMALL[name]) return;
+      try {
+        const now = ctx.currentTime, kind = SMALL[name]; if (now < (soonest[name] || 0) || voices.size >= MAX_VOICES) return;
+        soonest[name] = now + (kind.gap || 0.08);
+        const src = ctx.createBufferSource(), g = ctx.createGain(), loose = kind.loose || 0;
+        src.buffer = sample(name, Math.floor(Math.random() * (kind.variants || 1))); src.playbackRate.value = 1 + (Math.random() - 0.5) * loose; g.gain.value = 1 - Math.random() * loose * 3;
+        src.connect(g); g.connect(effects.node); src.start(); voices.add(src);
+        src.onended = () => { voices.delete(src); src.disconnect(); g.disconnect(); };
+      } catch (e) { /* a small sound is never worth an error */ }
+    }
+    function bite(key, gain = 1, n = 0) {
+      if (!playing || !H.bites) return;
+      try {
+        if (!bites) {
+          bites = { play() {} };                       // stays if the next line fails: that is not tried at every bite
+          const out = ctx.createGain(); out.gain.value = BITES; out.connect(effects.node); bites = H.bites.create(ctx, out) || bites;
+        }
+        bites.play(key, { gain, n });
+      } catch (e) { /* nor is a bite */ }
+    }
+
     return {
-      muted: saved == null ? settings.hallSoundDefault === false : saved === '1',
-      unlock() {}, play() {}, dispose() {},
-      setMuted(on) { this.muted = !!on; try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) { /* private mode */ } },
+      get muted() { return muted; },
+      unlock() { if (playing || dead) return; unlocked = true; settle(); },
+      setMuted(on) { muted = !!on; try { localStorage.setItem(KEY, muted ? '1' : '0'); } catch (e) { /* private mode */ } settle(); },
+      play, bite,
+      dispose() {
+        dead = true; playing = false; listen(false); clearTimeout(resting); clearTimeout(warming); clearTimeout(checking);
+        document.removeEventListener('visibilitychange', onVisible); removeEventListener('pagehide', onLeave); removeEventListener('pageshow', onReturn);
+        if (loops) for (const l of loops) l.stop();
+        for (const src of voices) try { src.onended = null; src.stop(); } catch (e) { /* over already */ }
+        voices.clear(); made.clear(); loops = bites = null;
+        if (ctx) { ctx.onstatechange = null; quietly(ctx.close()); ctx = null; }
+      },
     };
+  }
+
+  // A volume that glides, from silence if `anew`, else from where it stands —
+  // which is worked out here: older Safari does not say while it is moving.
+  function fader(ctx, out) {
+    const node = ctx.createGain(); let a = 0, b = 0, t0 = 0, t1 = 0; node.gain.value = 0; node.connect(out);
+    return { node, to(v, seconds, anew) {
+      const t = ctx.currentTime, at = anew ? 0 : t >= t1 ? b : a + (b - a) * (t - t0) / (t1 - t0), g = node.gain;
+      g.cancelScheduledValues(t); g.setValueAtTime(at, t); g.linearRampToValueAtTime(v, t + seconds);
+      a = at; b = v; t0 = t; t1 = t + seconds;
+    } };
+  }
+
+  // The last thing before the loudspeaker: untouched up to 0.7, bent ever more
+  // softly above, never over 1 — however many sounds fall together (from
+  // js/coloring.js, without its oversampling: here the bend is the exception).
+  function soften(ctx) {
+    const RANGE = 4, N = 4096, curve = new Float32Array(N), pre = ctx.createGain(), shaper = ctx.createWaveShaper();
+    for (let i = 0; i < N; i++) { const x = (i / (N - 1) * 2 - 1) * RANGE, u = Math.abs(x); curve[i] = Math.sign(x) * (u <= 0.7 ? u : 0.7 + 0.28 * Math.tanh((u - 0.7) / 0.28)); }
+    pre.gain.value = 1 / RANGE; shaper.curve = curve; pre.connect(shaper); shaper.connect(ctx.destination);
+    return pre;
+  }
+
+  // ---------- how the small sounds are made ----------
+  // From nothing but sines and noise, as samples. Their notes are F, G, A, C
+  // and D: at home in every chord of the music. Where a sound goes with a
+  // movement its moments are those of hall-actors.js.
+  //
+  // What rings: [times the pitch, loudness, how long compared with the first]
+  const TINE = [[1, 1, 1], [2, 0.16, 0.6], [3.01, 0.07, 0.4], [5.42, 0.07, 0.09]];        // the music's music box, rounder
+  const GLASS = [[1, 1, 1], [2.76, 0.14, 0.45], [5.4, 0.05, 0.2]];
+  const WOOD = [[1, 1, 1], [2.43, 0.62, 0.6], [4.3, 0.3, 0.36]];
+  const HUM = [[1, 1, 1], [2, 0.3, 0.8], [3, 0.1, 0.6]];
+  const note = n => 349.23 * 2 ** (n / 12);                                                // semitones above F4
+  const C5 = note(7), F5 = note(12), G5 = note(14), A5 = note(16), C6 = note(19), D6 = note(21), F6 = note(24), G6 = note(26), A6 = note(28);
+
+  // seconds · room: how much of the hall's echo · variants to choose from ·
+  // gap: not again within · loose: how much pitch and loudness wander.
+  const SMALL = {
+    // A felt sole on floorboards. Heard a thousand times, so only just heard.
+    step: { seconds: 0.16, room: 0.1, variants: 6, gap: 0.1, loose: 0.08, draw(s, v) {
+      const f = 1 + (v - 2.5) * 0.045;
+      s.ring(0, 300 * f, 0.095, 0.020, { of: WOOD, rise: 0.002 }); s.breath(0, 0.022, 500, 2400, 0.035, 0.15);
+    } },
+    // Colours leave the picture one by one, and settle warmly in the cape.
+    absorb: { seconds: 2.7, room: 0.5, variants: 2, gap: 1, draw(s, v) {
+      const up = v ? [G5, C6, A5, D6, C6, F6, D6, G6, A6] : [F5, A5, C6, G5, D6, C6, F6, D6, A6];
+      up.forEach((f, i) => s.ring(0.03 + i * 0.135 + s.rnd() * 0.05, f, 0.075 + 0.012 * i - 0.0013 * i * i, 0.24, { of: GLASS }));
+      s.breath(0, 1.7, 3000, 7500, 0.012, 0.55);
+      [note(0), C5, A5].forEach((f, i) => s.ring(1.28 + i * 0.03, f, [0.11, 0.09, 0.05][i], 0.5, { of: HUM, rise: 0.16 }));
+    } },
+    // Pushed into the ground, and open.
+    flower: { seconds: 1.5, room: 0.4, gap: 0.3, draw(s) {
+      s.ring(0, F5, 0.2, 0.045, { of: HUM, bend: -10, slide: 0.03 }); s.breath(0, 0.05, 300, 1600, 0.05, 0.2);
+      s.ring(0.13, A5, 0.16, 0.26, { of: TINE }); s.ring(0.25, C6, 0.16, 0.3, { of: TINE }); s.ring(0.37, F6, 0.11, 0.34, { of: TINE });
+    } },
+    // The hop takes 0.42 s: cloth, then the landing.
+    sit: { seconds: 0.85, room: 0.25, gap: 0.3, draw(s) {
+      s.breath(0, 0.24, 700, 3000, 0.022, 0.5); s.breath(0.35, 0.17, 160, 900, 0.17, 0.12);
+      s.ring(0.35, 233, 0.2, 0.05, { of: HUM, bend: 6, slide: 0.025 }); s.ring(0.355, 420, 0.05, 0.022, { of: WOOD, rise: 0.002 });
+    } },
+    // A snack comes out of its paper. The bites themselves are Hall.bites'.
+    eat: { seconds: 0.95, room: 0.25, gap: 0.3, draw(s) {
+      [[0, 0.05], [0.07, 0.035], [0.12, 0.07], [0.21, 0.04]].forEach(([t, len], i) => s.breath(t, len, 1900 + i * 250, 6500, 0.055 - i * 0.006, 0.3));
+      s.ring(0.17, C5, 0.17, 0.1, { of: TINE }); s.ring(0.29, F5, 0.19, 0.2, { of: TINE });
+    } },
+    // It sets off after 0.2 s and is caught after 1.
+    gift: { seconds: 2.1, room: 0.4, gap: 0.3, draw(s) {
+      s.breath(0.1, 0.9, 700, 3000, 0.02, 0.6);
+      [C5, F5, A5, C6].forEach((f, i) => s.ring(0.2 + i * 0.18, f, 0.13, 0.22, { of: TINE }));
+      [F5, C6, F6].forEach((f, i) => s.ring(1 + i * 0.025, f, [0.12, 0.13, 0.08][i], 0.38, { of: TINE }));
+    } },
+    // One nods after 0.26 s, the other after 0.62: a hum for each.
+    greet: { seconds: 1.3, room: 0.3, gap: 0.5, draw(s) {
+      s.ring(0.22, G5, 0.16, 0.085, { of: HUM, rise: 0.03, bend: -2, slide: 0.03 }); s.ring(0.56, C6, 0.16, 0.13, { of: HUM, rise: 0.03, bend: -3, slide: 0.03 });
+    } },
+    // A latch, a breath of air, the next room.
+    door: { seconds: 1.9, room: 0.5, gap: 0.5, draw(s) {
+      s.ring(0, 250, 0.16, 0.026, { of: WOOD, rise: 0.002 }); s.ring(0.085, 330, 0.1, 0.022, { of: WOOD, rise: 0.002 }); s.breath(0.05, 0.85, 250, 1500, 0.045, 0.35);
+      s.ring(0.16, C5, 0.13, 0.34, { of: TINE, rise: 0.008 }); s.ring(0.32, F5, 0.15, 0.4, { of: TINE, rise: 0.008 }); s.ring(0.48, A5, 0.1, 0.42, { of: TINE, rise: 0.008 });
+    } },
+    // Something asks for attention, politely.
+    pop: { seconds: 0.8, room: 0.25, gap: 0.12, draw(s) {
+      s.ring(0, C6, 0.24, 0.04, { of: HUM, bend: -12, slide: 0.022 }); s.ring(0.085, F6, 0.1, 0.13, { of: TINE });
+    } },
+  };
+
+  function render(name, variant = 0) {
+    const kind = SMALL[name], n = Math.round(kind.seconds * RATE), dry = new Float32Array(n), rnd = rng(hash(name) + variant * 977);
+    kind.draw({
+      rnd,
+      // Something struck at `t` that dies away (to a third in `fall` seconds).
+      // bend: it starts so many semitones off and slides to its pitch.
+      ring(t, f, loud, fall, { of, rise = 0.004, bend = 0, slide = 0.03 }) {
+        const start = Math.round(t * RATE), up = rise * RATE, bent = bend ? slide * 9 * RATE : 0;
+        for (const [ratio, level, span] of of) {
+          const w = TAU * f * ratio / RATE, die = Math.exp(-1 / (fall * span * RATE)); if (w > 2.6) continue;
+          let e = loud * level, x = 1, y = 0, c = Math.cos(w), s = Math.sin(w); const least = e * 0.0008;
+          for (let i = 0, p = start; p < n && (i < up || e > least); i++, p++) {
+            if (i < bent && !(i & 7)) { const k = w * 2 ** (bend / 12 * Math.exp(-i / RATE / slide)); c = Math.cos(k); s = Math.sin(k); }
+            if (i < up) dry[p] += smooth(i / up) * e * y; else { dry[p] += e * y; e *= die; }
+            const u = x * c - y * s; y = x * s + y * c; x = u;
+          }
+        }
+      },
+      // Noise between two frequencies, loudest at `top` of its length.
+      breath(t, len, low, high, loud, top) {
+        const many = Math.round(len * RATE), v = new Float32Array(many), kh = 1 - Math.exp(-TAU * high / RATE), kl = 1 - Math.exp(-TAU * low / RATE); let a = 0, b = 0, d = 0, e = 0, max = 1e-9;
+        for (let i = 0; i < many; i++) {
+          a += (rnd() * 2 - 1 - a) * kh; b += (a - b) * kh; d += (b - d) * kl; e += (b - d - e) * kl;
+          const k = i / many, u = k < top ? k / top : (1 - k) / (1 - top); v[i] = (b - d - e) * u * u * (3 - 2 * u); max = Math.max(max, Math.abs(v[i]));
+        }
+        for (let i = 0, p = Math.round(t * RATE); i < many && p < n; i++, p++) dry[p] += v[i] * loud / max;
+      },
+    }, variant);
+    // The echo of the hall: four delays that feed themselves and lose their
+    // brightness, blurred by two more, which differ from ear to ear.
+    const wet = new Float32Array(n), end = Math.round(0.06 * RATE);
+    for (const d of [0.0297, 0.0371, 0.0411, 0.0437]) {
+      const size = Math.round(d * RATE), line = new Float32Array(size), back = 10 ** (-3 * d / 0.9); let q = 0, dull = 0;
+      for (let i = 0; i < n; i++) { const v = line[q]; dull += (v - dull) * 0.7; line[q] = dry[i] + dull * back; wet[i] += v * 0.25; if (++q === size) q = 0; }
+    }
+    return [0, 1].map(ear => {
+      const out = Float32Array.from(wet);
+      for (const d of [0.0067 + ear * 0.0016, 0.0023 + ear * 0.0007]) {
+        const size = Math.round(d * RATE), line = new Float32Array(size); let q = 0;
+        for (let i = 0; i < n; i++) { const v = line[q], u = out[i] + v * 0.6; line[q] = u; out[i] = v - u * 0.6; if (++q === size) q = 0; }
+      }
+      for (let i = 0; i < n; i++) out[i] = (dry[i] + out[i] * kind.room) * Math.min(1, (n - 1 - i) / end);
+      return out;
+    });
   }
 })(window.Hall);
