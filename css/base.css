@@ -1291,6 +1291,7 @@ html[lang] .item-reward .item-reward-hint{font-family:'Pretendard','Noto Sans KR
 .item-reward-pic[data-slot="face"]{background:#cde9f3;box-shadow:0 4px 0 #9bcde0;}
 .item-reward-pic[data-slot="neck"]{background:#ffd6d3;box-shadow:0 4px 0 #f0b0ac;}
 .item-reward-pic[data-slot="snack"]{background:#cfecd2;box-shadow:0 4px 0 #a0d0a8;}
+.item-reward-pic[data-slot="cat"]{background:#e4d9f6;box-shadow:0 4px 0 #bfade1;}
 .item-reward-pic::before{
   content:'';position:absolute;inset:-24px;pointer-events:none;animation:item-reward-confetti .7s cubic-bezier(.34,1.56,.64,1) both;
   background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 176 176'><g fill='%23ff9b82'><circle cx='16' cy='52' r='5'/><rect x='128' y='5' width='7' height='13' rx='3.500' transform='rotate(28 131 11)'/></g><g fill='%23ffd97a'><circle cx='46' cy='11' r='5.500'/><circle cx='163' cy='112' r='4.500'/></g><g fill='%23a0d0a8'><rect x='90' y='3' width='7' height='12' rx='3.500' transform='rotate(-20 93 9)'/><circle cx='11' cy='118' r='4.500'/></g><g fill='%239bcde0'><circle cx='160' cy='44' r='5'/></g><g fill='%23bfade1'><rect x='6' y='82' width='12' height='7' rx='3.500' transform='rotate(-24 12 85)'/><circle cx='165' cy='78' r='4'/></g></svg>") center/contain no-repeat;

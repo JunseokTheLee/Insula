@@ -167,15 +167,18 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 }
 .hall-knob{
   width:54px;height:54px;border-radius:50%;pointer-events:none;will-change:transform;
-  background:#ffeecb url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 54'><g fill='%235a3f30'><ellipse cx='18.500' cy='27' rx='2.500' ry='3.300'/><ellipse cx='35.500' cy='27' rx='2.500' ry='3.300'/></g><path d='M24.500 32.500q2.500 2.600 5 0' fill='none' stroke='%235a3f30' stroke-width='1.900' stroke-linecap='round'/><g fill='%23ffb5a0'><ellipse cx='12.500' cy='33' rx='4' ry='2.700'/><ellipse cx='41.500' cy='33' rx='4' ry='2.700'/></g></svg>") center/contain no-repeat;
+  background:#ffeecb url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 54'><g fill='%23423226'><ellipse cx='17.700' cy='30.500' rx='1.900' ry='2.900'/><ellipse cx='36.300' cy='30.500' rx='1.900' ry='2.900'/></g><g fill='%23f7a281'><ellipse cx='12' cy='34.800' rx='3.100' ry='1.800'/><ellipse cx='42' cy='34.800' rx='3.100' ry='1.800'/></g></svg>") center/contain no-repeat;
   box-shadow:0 4px 0 #e8c994,0 7px 12px rgba(122,80,38,.22);
 }
 @media (hover:hover) and (pointer:fine){ .hall-stick{opacity:.6;} .hall-stick:hover{opacity:1;} }
+/* What can be done right here comes and goes above the flower: beside it there
+   is no room on a phone, with the joystick at the other end of the row. */
 .hall-acts{
-  position:absolute;right:var(--h-edge-r);bottom:var(--h-bottom);display:flex;align-items:center;gap:12px;transform:translateZ(0);
+  position:absolute;right:var(--h-edge-r);bottom:var(--h-bottom);display:flex;flex-direction:column;align-items:flex-end;gap:14px;transform:translateZ(0);
 }
 .hall-snack{--face:var(--h-mint);--lip:var(--h-mint-lip);min-height:54px;padding-inline:24px;font-size:18px;}
 .hall-snack .hi{font-size:28px;}
+.hall-feed{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
 .hall-flower{--face:var(--h-pink);--lip:var(--h-pink-lip);width:78px;height:78px;font-size:52px;}
 .hall-flower.dim{--face:var(--h-milk);--lip:var(--h-lip);}
 .hall-flower.dim .hi{opacity:.6;}
@@ -189,6 +192,8 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
 .hall-hint i{position:absolute;left:24px;right:24px;bottom:4px;height:4px;border-radius:4px;background:var(--h-coral);transform:scaleX(0);transform-origin:left;}
 @media (max-width:760px){
   .hall-hint{bottom:calc(var(--h-bottom) + 128px);max-width:calc(100vw - 28px);font-size:15px;padding:10px 20px 9px;}
+  .hall:has(.hall-snack:not([hidden])) .hall-hint{bottom:calc(var(--h-bottom) + 164px);}
+  .hall:has(.hall-snack:not([hidden]) ~ .hall-snack:not([hidden])) .hall-hint{bottom:calc(var(--h-bottom) + 232px);}
 }
 
 /* Somebody has come up to the bench I am eating on. */

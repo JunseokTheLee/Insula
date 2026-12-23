@@ -30,7 +30,8 @@
 
   const MOST = 40;                        // under one artwork
   const GROW = 1.1;                       // s from the first tip to an open flower
-  const STEM = 0x86b159, LEAF = 0x9cc263, TIP = 0xbdd87f, YOLK = 0xffb933;
+  // The greens, the golden middle and the cream of the daisy are those of the user's own design.
+  const STEM = 0x568449, LEAF = 0x87a144, TIP = 0xaec45c, YOLK = 0xffb416, CREAM = 0xfff6df;
 
   // ---------- modelling ----------
   function mix(a, b, t) {
@@ -44,16 +45,21 @@
   // A plump petal or leaf of 2n triangles: its base at the origin, its tip at
   // (0, l, 0), its upper side toward -z. wide: where along it it is widest;
   // notch: how deep the tip is cut in; bend: how far the tip curls toward +z;
-  // belly: how far its middle bulges toward +z.
-  function petal(THREE, w, l, d, { n = 10, wide = 0.62, notch = 0, bend = 0, belly = 0 } = {}) {
+  // belly: how far its middle bulges toward +z. egg: round as an egg instead,
+  // ends and upper side, for another 2n triangles.
+  function petal(THREE, w, l, d, { n = 10, wide = 0.62, notch = 0, bend = 0, belly = 0, egg = false } = {}) {
     const pos = [], nor = [], index = [], a = Math.log(0.5) / Math.log(wide), mid = 0.56;
     const z = t => bend * t * t + belly * Math.sin(PI * t), k = (2 * bend * mid + belly * PI * Math.cos(PI * mid)) / l, m = Math.hypot(1, k);
     pos.push(0, mid * l, z(mid) - d, 0, mid * l, z(mid) + d); nor.push(0, k / m, -1 / m, 0, -k / m, 1 / m);
     for (let i = 0; i < n; i++) {
       const u = TAU * i / n, t = (1 - Math.cos(u)) / 2, side = Math.sin(u) < 0 ? -1 : 1;
-      const x = side * w / 2 * Math.pow(Math.max(0, Math.sin(PI * Math.pow(t, a))), 0.75), y = t * l - notch * Math.exp(-(((u - PI) / 0.4) ** 2));
+      const x = side * w / 2 * Math.pow(Math.max(0, Math.sin(PI * Math.pow(t, a))), egg ? 0.5 : 0.75), y = t * l - notch * Math.exp(-(((u - PI) / 0.4) ** 2));
       const nx = x / (w * w), ny = (y - mid * l) / (l * l), q = Math.hypot(nx, ny) || 1;
-      pos.push(x, y, z(t)); nor.push(nx / q, ny / q, 0); index.push(0, 2 + (i + 1) % n, 2 + i, 1, 2 + i, 2 + (i + 1) % n);
+      pos.push(x, y, z(t)); nor.push(nx / q, ny / q, 0); index.push(...(egg ? [] : [0, 2 + (i + 1) % n, 2 + i]), 1, 2 + i, 2 + (i + 1) % n);
+    }
+    if (egg) for (let i = 0; i < n; i++) {                                 // a ring half way up
+      const x = pos[6 + i * 3] * 0.68, y = (pos[7 + i * 3] - mid * l) * 0.68, j = (i + 1) % n, o = 2 + n, v = [x / (w * w / 4), y / (l * l / 4), -0.73 / d], q = Math.hypot(...v);
+      pos.push(x, mid * l + y, -0.73 * d); nor.push(...v.map(c => c / q)); index.push(0, o + j, o + i, o + i, o + j, 2 + j, o + i, 2 + j, 2 + i);
     }
     return shape(THREE, pos, nor, index);
   }
@@ -96,14 +102,15 @@
     make(THREE, {
       M, part,
       // A stem from the floor to (x, h, z), swinging out to the side on the way.
-      stem(x, h, z, r, sides = 5, swing = 0.02) {
+      stem(x, h, z, r, sides = 6, swing = 0.02) {
         const line = [[0, -0.004, 0], [x * 0.35 + swing, h * 0.5, z * 0.35], [x, h, z]].map(v => new THREE.Vector3(...v));
-        part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), 4, r, sides), (a, b) => mix(STEM, TIP, b / h * 0.5), M.at(0, 0, 0));
+        part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(line), sides, r, sides), (a, b) => mix(STEM, LEAF, b / h * 0.6), M.at(0, 0, 0));
       },
-      // A leaf growing at height y toward the heading `turn`, `up` radians steep.
-      leaf(y, turn, up, w, l, bend = l * 0.28) {
+      // A leaf growing at height y toward the heading `turn`, `up` radians steep; fat: plump as an egg.
+      leaf(y, turn, up, w, l, bend = l * 0.28, fat = 0) {
         const place = rise => M.by(M.at(0, y, 0), M.y(turn), M.x(rise - PI / 2));
-        part(petal(THREE, w, l, 0.006, { wide: 0.42, bend }), (a, b) => mix(LEAF, TIP, b / l), place(up), place(PI / 2 - 0.05), [0, y, 0]);
+        const geo = fat ? new THREE.SphereGeometry(1, 9, 7).scale(w / 2, l / 2, fat).translate(0, l / 2, 0) : petal(THREE, w, l, 0.012, { wide: 0.45, bend });
+        part(geo, (a, b) => mix(LEAF, TIP, b / l * 0.7), place(up), place(PI / 2 - 0.05), [0, y, 0]);
       },
       // `n` petals round a middle at `head`, in a flower that looks up from the horizontal by `tilt`:
       // `r` from its middle, leaning forward by `cup` when open and by `bud` when shut.
@@ -112,9 +119,9 @@
         for (let i = 0; i < n; i++) part(make(), look, place(i, cup), place(i, bud), head, 1, round);
       },
       // The dome in the middle; it hides in the bud until the petals open.
-      heart(head, tilt, r, d, color, out) {
+      heart(head, tilt, r, d, color, out, sides = 10) {
         const at = M.by(M.at(...head), M.x(tilt), M.at(0, 0, out));
-        part(new THREE.SphereGeometry(1, 8, 3, 0, TAU, 0, PI * 0.55).rotateX(-PI / 2).scale(r, r, d), color, at, M.by(at, M.size(0.3, 0.3, 0.6)), head);
+        part(new THREE.SphereGeometry(1, sides, 4, 0, TAU, 0, PI * 0.55).rotateX(-PI / 2).scale(r, r, d), color, at, M.by(at, M.size(0.3, 0.3, 0.6)), head);
       },
       // What holds the petals from behind.
       calyx(head, tilt, r, d) {
@@ -137,10 +144,10 @@
   // colour; what is warmer near the middle stays so.
   const KINDS = {
     daisy(THREE, f) {
-      const head = [0, 0.350, 0], tilt = 0.46;
-      f.stem(...head, 0.0105); f.leaf(0.12, 1.2, 0.70, 0.060, 0.135); f.leaf(0.06, -1.5, 0.6, 0.055, 0.115);
-      f.petals(head, tilt, 8, () => petal(THREE, 0.082, 0.110, 0.018, { n: 12 }), (x, y) => mix(0xf6dfb8, 0xffffff, y / 0.055), { r: 0.025, cup: 0.10 });
-      f.heart(head, tilt, 0.052, 0.033, YOLK, -0.005); f.calyx(head, tilt, 0.043, 0.032);
+      const head = [0, 0.355, 0], tilt = 0.40;
+      f.stem(...head, 0.0115); f.leaf(0.085, 1.45, 0.55, 0.062, 0.155, 0, 0.027);
+      f.petals(head, tilt, 7, () => petal(THREE, 0.088, 0.138, 0.028, { n: 14, wide: 0.54, egg: true }), (x, y) => mix(0xfbe3bd, 0xffffff, y / 0.05), { r: 0.018, cup: 0.10 });
+      f.heart(head, tilt, 0.053, 0.036, YOLK, -0.008, 14); f.calyx(head, tilt, 0.036, 0.030);
     },
     tulip(THREE, f) {
       const head = [0, 0.300, 0], up = PI / 2 - 0.10, paint = (x, y) => mix(0xffe9a8, mix(0xf3d6c8, 0xffffff, Math.abs(x) / 0.032), (y - 0.007) / 0.042);
@@ -167,10 +174,10 @@
     hydrangea(THREE, f) {
       const head = [0, 0.315, 0], R = 0.112, N = 16, ball = f.M.at(...head);
       f.stem(...head, 0.012); f.leaf(0.17, 0.7, 0.35, 0.105, 0.175); f.leaf(0.14, -2.2, 0.35, 0.105, 0.170); f.leaf(0.12, -0.8, 0.30, 0.100, 0.155);
-      f.part(new THREE.SphereGeometry(R * 0.96, 12, 8), (x, y) => mix(0xd2d0d8, 0xecebf2, y / R + 0.4), ball, f.M.by(ball, f.M.size(0.6)), head, 1);
+      f.part(new THREE.SphereGeometry(R * 0.96, 12, 8), (x, y) => mix(0xdfc9bf, 0xf4e6dc, y / R + 0.4), ball, f.M.by(ball, f.M.size(0.6)), head, 1);
       for (let i = 0; i < N; i++) {
         const y = 1 - 1.55 * (i + 0.5) / N, light = (i % 3) / 2, at = out => f.M.by(ball, f.M.y(i * 2.39996), f.M.x(Math.asin(y)), f.M.at(0, 0, -R * out), f.M.z(i * 0.7));
-        f.part(floret(THREE, 4, 0.054, 0.024), (a, b) => mix(0xffe9b0, mix(0xe9e7ee, 0xffffff, light), Math.hypot(a, b) / 0.032), at(0.87), f.M.by(at(0.3), f.M.size(0.4)), head, 1, 0.45);
+        f.part(floret(THREE, 4, 0.054, 0.024), (a, b) => mix(0xffe9b0, mix(0xf3e6de, 0xffffff, light), Math.hypot(a, b) / 0.032), at(0.87), f.M.by(at(0.3), f.M.size(0.4)), head, 1, 0.45);
       }
     },
     // Five little flowers on stems of their own; two of them are always white.
@@ -179,7 +186,7 @@
       [[0.000, 0.420, 0.015, 0.070], [-0.092, 0.360, -0.010, 0.064], [0.088, 0.335, -0.015, 0.066], [-0.030, 0.275, -0.075, 0.061], [0.062, 0.235, -0.065, 0.055]].forEach(([x, h, z, r], i) => {
         const head = [x, h, z], white = i === 1 || i === 4; f.stem(x, h, z, 0.0065, 4, 0);
         const at = f.M.by(f.M.at(...head), f.M.y(-x * 5), f.M.x(0.50 + (i % 3) * 0.14)), shut = f.M.by(f.M.at(...head), f.M.x(1.4), f.M.size(0.3, 0.3, 1.6));
-        f.part(floret(THREE, 5, r, 0.017, true), white ? 0xfffaf0 : (a, b) => mix(0xfff0c0, 0xffffff, Math.hypot(a, b) / 0.036), at, shut, head, white ? 0 : 1);
+        f.part(floret(THREE, 5, r, 0.017, true), white ? CREAM : (a, b) => mix(0xfff0c0, 0xffffff, Math.hypot(a, b) / 0.036), at, shut, head, white ? 0 : 1);
         f.part(new THREE.ConeGeometry(0.021, 0.017, 6, 1, true).rotateX(-PI / 2), YOLK, f.M.by(at, f.M.at(0, 0, -0.018)), shut, head);
       });
     },
@@ -190,18 +197,18 @@
   // one of these sets, a flower it is known for and a second one, with daisies
   // and wild flowers between them.
   const THEMES = [
-    { daisy: [0xffffff, 0xfff0a8], tulip: [0xffcf4d, 0xff9478], cosmos: [0xffa9c0, 0xfff7ee], rose: [0xffa37f, 0xffdc9e], hydrangea: [0xffb5c8, 0xfff0dc], wild: [0xffd23f, 0xffa06b] },
-    { daisy: [0xffffff, 0xd6ecff], tulip: [0xfff1dc, 0xffd564], cosmos: [0xc9a4ff, 0xfff7ee], rose: [0xfff0dc, 0xffb3a6], hydrangea: [0x7fc9ff, 0xc2b0ff], wild: [0x7ab4ff, 0xffd95a] },
-    { daisy: [0xffffff, 0xffd3c4], tulip: [0xff7f6b, 0xffb45a], cosmos: [0xff8db2, 0xffcbd6], rose: [0xff7a80, 0xffab8a], hydrangea: [0xff9fba, 0xffc4a8], wild: [0xff9c80, 0xffd95a] },
-    { daisy: [0xffffff, 0xf0dcff], tulip: [0xd8a4ff, 0xffa9c0], cosmos: [0xff9fc4, 0xdcb4ff], rose: [0xffa0b4, 0xf3d3ff], hydrangea: [0xdcb2ff, 0x8fd2ff], wild: [0xcc98ff, 0xffdf6e] },
+    { daisy: [CREAM, 0xffe38f], tulip: [0xffcb42, 0xff8f6e], cosmos: [0xffa0b8, CREAM], rose: [0xff9c78, 0xffd793], hydrangea: [0xffaec0, 0xffefcc], wild: [0xffcf36, 0xff9c62] },
+    { daisy: [CREAM, 0xffe9ad], tulip: [0xffefcf, 0xffd257], cosmos: [0xcaa6ff, CREAM], rose: [0xffeccb, 0xffae9d], hydrangea: [0x92d2ff, 0xc9b4ff], wild: [0x86c0ff, 0xffd650] },
+    { daisy: [CREAM, 0xffcdb4], tulip: [0xff7c66, 0xffb352], cosmos: [0xff8aae, 0xffc8d2], rose: [0xff777b, 0xffa684], hydrangea: [0xff9ab4, 0xffc3a2], wild: [0xff9478, 0xffd650] },
+    { daisy: [CREAM, 0xffd0d6], tulip: [0xd9a6ff, 0xffa6bc], cosmos: [0xff9cc0, 0xdcb6ff], rose: [0xff9eb0, 0xffd3de], hydrangea: [0xdcb4ff, 0x9ad8ff], wild: [0xcd9aff, 0xffdc62] },
   ];
-  const SHOWY = ['tulip', 'cosmos', 'rose', 'hydrangea'], ORDER = [0, 2, 1, 0, 3, 2, 0, 1];        // the first, daisy, the second, the first, wild, …
+  const SHOWY = ['tulip', 'cosmos', 'rose', 'hydrangea'], ORDER = [2, 0, 1, 0, 3, 2, 0, 1];        // a daisy, the first, the second, the first, wild, …
   // What the flower with the number n under an artwork is like.
   function looks(id, n) {
     const bed = rng(hash(`bed ${id}`)), theme = THEMES[Math.floor(bed() * THEMES.length)];
     const one = Math.floor(bed() * SHOWY.length), two = (one + 1 + Math.floor(bed() * (SHOWY.length - 1))) % SHOWY.length;
     const r = rng(hash(`${id} flower ${n}`)), kind = [SHOWY[one], SHOWY[two], 'daisy', 'wild'][ORDER[n % ORDER.length]];
-    return { kind, color: theme[kind][r() < 0.62 ? 0 : 1], size: 0.92 + r() * 0.14, turn: (r() - 0.5) * 0.4, lean: (r() - 0.5) * 0.22, nod: (r() - 0.5) * 0.18, phase: r() * 1.4, late: r() };
+    return { kind, color: theme[kind][r() < 0.62 || !n ? 0 : 1], size: 0.92 + r() * 0.14, turn: (r() - 0.5) * 0.4, lean: (r() - 0.5) * 0.22, nod: (r() - 0.5) * 0.18, phase: r() * 1.4, late: r() };
   }
 
   // ---------- shaders ----------
@@ -236,8 +243,9 @@
         .replace('#include <common>', `#include <common>\n attribute vec3 bud; attribute vec3 from; attribute vec3 tint; attribute float dyed; uniform vec2 uWind;\n${LIVING}`)
         .replace('#include <color_vertex>', '#include <color_vertex>\n vColor.rgb *= mix(vec3(1.0), tint, dyed);')
         .replace('#include <begin_vertex>', GROWN);
-      // Petals let the light through: a little brighter than cloth and wood in the same sun.
-      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * 0.14;');
+      // Petals let the warm light through: their shaded side is golden, never grey. And full sun makes a colour bright, not white.
+      shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vec3(0.22, 0.15, 0.09);')
+        .replace('#include <opaque_fragment>', 'outgoingLight /= 1.0 + 0.5 * max(0.0, max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)) - 1.0);\n#include <opaque_fragment>');
     };
     const shade = H.blob(THREE, 1, 1, 0.42);
     shade.geometry.rotateX(-PI / 2).translate(0, shade.position.y, 0);
@@ -315,13 +323,15 @@
 
     // ---------- planting ----------
     const P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), S = new THREE.Vector3(), M = new THREE.Matrix4(), C = new THREE.Color();
+    // The hall's light is warm and turns blue and lilac grey: those get more blue than any paint has.
+    function dye(color) { C.set(color); const cold = clamp((C.b - C.r) * 1.5, 0, 1); C.g *= 1 + 0.15 * cold; C.b *= 1 + 0.6 * cold; return C; }
     function bedOf(id) { id = String(id); let b = beds.get(id); if (!b) beds.set(id, b = { id, total: 0, standing: 0, places: new Array(MOST).fill(null) }); return b; }
     // The flower with the number n stands in the place n % MOST. It comes up some time within the next `within` seconds.
     function put(bed, n, spot, within) {
       const place = n % MOST, { x, z, yaw = 0, s: size = 1 } = spot(place), look = looks(bed.id, n), s = size * look.size, born = calm ? -9 : clock + look.late * within;
       if (bed.places[place]) take(bed, place);
       const one = { kind: look.kind, n, i: 0, shade: { i: 0 } }; bed.places[place] = one; bed.standing++;
-      M.compose(P.set(x, 0, z), Q.setFromEuler(E.set(look.nod, yaw + look.turn, look.lean)), S.setScalar(s)); kinds[look.kind].add(one, M, born, x * 1.1 + z * 0.8 + look.phase, C.set(look.color));
+      M.compose(P.set(x, 0, z), Q.setFromEuler(E.set(look.nod, yaw + look.turn, look.lean)), S.setScalar(s)); kinds[look.kind].add(one, M, born, x * 1.1 + z * 0.8 + look.phase, dye(look.color));
       M.compose(P, Q.identity(), S.set(0.46 * s, 1, 0.36 * s)); shades.add(one.shade, M, born, 0, C);
       return { x, z, s };
     }

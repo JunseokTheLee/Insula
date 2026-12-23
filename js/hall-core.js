@@ -19,8 +19,8 @@
 //   Hall.net      hall-net.js      who else is in the room, live (Supabase Realtime)
 //   Hall.world    hall-world.js    room, light, frames, doors, benches; camera, walking input, collisions
 //   Hall.doll     hall-doll.js     the character and everything its body does
-//   Hall.items    hall-items.js    3D models of the wearables and snacks in hall-catalog.js
-//   Hall.cat      hall-cat.js      the cat that sleeps in a corner and sometimes strolls
+//   Hall.items    hall-items.js    3D models of the wearables, snacks and cat treats in hall-catalog.js
+//   Hall.cats     hall-cat.js      a few cats that wander from room to room, rest, nap and eat treats
 //   Hall.flowers  hall-flowers.js  flowers standing under the artworks
 //   Hall.window   hall-window.js   the arched windows and the moving sea outside (used by hall-world.js)
 //   Hall.intro    hall-intro.js    whose room it is, lettered on the wall (used by hall-world.js)
@@ -29,6 +29,7 @@
 //   Hall.panels   hall-panels.js   menu, list of rooms, snack picker
 //   Hall.sound    hall-sound.js    music, the sea, small sounds
 //   Hall.bites    hall-bites.js    what eating each snack sounds like (used by hall-sound.js)
+//   Hall.sparks   hall-sparks.js   the clover or heart that lights up between two who are close
 //   Hall.actors   hall-actors.js   where everybody stands and what they are doing
 //   (nothing)     hall.js          boots the page and joins all of the above
 //
@@ -65,6 +66,9 @@ window.Hall = window.Hall || {};
     body: Object.freeze({ bottom: 0.12, top: 0.70, r: 0.292, cut: Object.freeze(EGG.map(Object.freeze)), at: bodyAt }),
     height: 1.26,
   });
+  // Colours pile up in the body from the feet, two for every picture looked
+  // at: this many fit, oldest on top. (hall_save_character allows as many.)
+  H.MAX_COLORS = 14;
   // Bench seats: the height of the wood above the floor.
   H.SEAT_Y = 0.42;
   // How the doll moves about.

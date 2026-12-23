@@ -31,24 +31,26 @@
 // Where each kind of item is looked at from: [yaw, pitch, roll] in degrees.
 // yaw 180 = into the doll's face, 0 = from behind it, 90 = from its right;
 // pitch = from above. OWN names the items with a better side.
-const VIEW = { head: [152, 12, 0], face: [156, 7, 0], neck: [158, 16, 0], snack: [158, 14, 0] };
+const VIEW = { head: [152, 14, 0], face: [162, 16, 0], neck: [168, 8, -7], snack: [158, 14, 0], cat: [160, 26, 0] };
 const OWN = {
-  sprout: [180, 8, 0], sprout_bloom: [16, 6, 0], clover: [170, 6, 0],
-  ribbon_red: [18, 16, 0], ribbon_pink: [62, 12, 0], ribbon_sky: [18, 14, 0], ribbon_dot: [166, 6, 0],
-  hairpin_cherry: [140, 10, 0], flower_crown: [165, 24, 0],
-  fedora_brown: [28, 14, 0], bowler: [30, 14, 0], brim_ribbon: [26, 18, 0], cloche: [120, 6, 0],
-  straw_hat: [28, 20, 0], bucket_hat: [30, 16, 0], cap_kinder: [22, 16, 0], beanie_mint: [30, 10, 0],
-  baby_bonnet: [128, 8, 0], headscarf: [24, 8, 0], sailor_hat: [160, 18, 0], grad_cap: [32, 22, 0],
-  gat: [160, 16, 0], jobawi: [140, 10, 0], headphones: [140, 10, 0], earmuffs: [148, 10, 0],
-  mustache: [166, 2, 0], monocle: [146, 6, 0],
-  scarf_stripe: [22, 14, 0], bandana: [168, 10, 0], necktie: [166, 8, 0], neck_ribbon: [168, 8, 0], camera: [160, 10, 0],
-  chips: [164, 8, 0], pretzel: [172, 4, 0], donut: [150, 10, 0], cookie: [160, 8, 0], bungeoppang: [164, 6, 0],
-  lollipop: [168, 4, 14], candy: [164, 8, 0], chocolate: [156, 10, 0], jelly: [162, 8, 0], tangerine: [164, 12, 0],
+  sprout: [180, 8, 0], sprout_bloom: [16, 6, 0], clover: [172, 6, 0], ribbon_red: [18, 16, 0], ribbon_pink: [168, 8, -6], ribbon_sky: [18, 14, 0], ribbon_dot: [168, 6, -6],
+  hairpin_cherry: [140, 10, 0], flower_crown: [165, 26, 0], fedora_brown: [28, 16, 0], fedora_black: [340, 18, 0], fedora_cream: [30, 16, -5], bowler: [30, 16, 0], beret_navy: [160, 20, 0],
+  brim_white: [22, 20, 0], brim_ribbon: [26, 20, 0], cloche: [120, 8, 0], straw_hat: [28, 22, 0], bucket_hat: [30, 18, 0], cap_kinder: [22, 18, 0], beanie_mint: [30, 12, 0],
+  baby_bonnet: [128, 8, 0], headscarf: [24, 8, 0], chef_hat: [340, 16, 0], sailor_hat: [28, 20, 0], party_hat: [150, 10, 0], gat: [160, 18, 0], jobawi: [140, 10, 0], grad_cap: [32, 22, 0],
+  cat_ears: [162, 10, 0], bunny_ears: [162, 10, 0], bear_ears: [162, 10, 0], frog_hat: [164, 10, 0], headphones: [140, 10, 0], earmuffs: [148, 10, 0],
+  glasses_half: [160, 24, 0], mustache: [168, 2, 0], monocle: [146, 6, 0],
+  necktie: [158, 8, 10], neck_ribbon: [170, 10, 0], scarf_red: [158, 18, 0], scarf_stripe: [22, 16, 0], bandana: [168, 22, 0], lace_collar: [165, 26, 0], pearls: [162, 24, 0],
+  bell_collar: [174, 18, 0], flower_lei: [162, 24, 0], camera: [158, 12, -8],
+  juice_orange: [158, 12, 6], milk_banana: [158, 12, -5], milk_strawberry: [150, 14, 4], cocoa: [158, 16, 0], soda: [160, 10, 8], barley_tea: [160, 8, 10],
+  cookie: [160, 8, 0], chips: [164, 8, -5], popcorn: [160, 14, 4], pretzel: [172, 4, 0], donut: [150, 10, 0], bungeoppang: [164, 6, 20], tangerine: [164, 12, 0], macaron: [160, 12, -5],
+  lollipop: [168, 4, 14], candy: [164, 8, 0], cotton_candy: [160, 8, 8], jelly: [162, 8, -4], chocolate: [156, 10, 8], ice_cream: [160, 8, 12],
+  cat_fish: [196, 14, -14], cat_tuna: [172, 22, 0], cat_cream: [172, 18, -20], cat_biscuit: [160, 36, 0], cat_milk: [172, 24, 0], cat_salmon: [165, 40, 0],
 };
 
 const Q = new URLSearchParams(location.search);
 const SIZE = Number(Q.get('size')) || 512;      // pixels per picture
 const FILL = Number(Q.get('fill')) || 0.8125;   // how much of it the item takes up
+const AWAY = Number(Q.get('away')) || 3;        // how far off the camera stands, in item sizes
 
 (async () => {
   const THREE = await Hall.loadThree(), rad = Math.PI / 180;
@@ -63,7 +65,7 @@ const FILL = Number(Q.get('fill')) || 0.8125;   // how much of it the item takes
 
   for (const item of HALL_ITEMS) {
     if (only && !only.includes(item.key)) continue;
-    const model = modelled.has(item.key) ? Hall.items.build(THREE, item.key) : null;
+    const model = modelled.has(item.key) ? Hall.items.build(THREE, item.key, { picture: true }) : null;
     if (!model) { out.missing.push(item.key); continue; }
     const [yaw, pitch, roll] = view || OWN[item.key] || VIEW[item.slot];
     // The item is turned, not the camera, so that the sun always comes from
@@ -71,22 +73,28 @@ const FILL = Number(Q.get('fill')) || 0.8125;   // how much of it the item takes
     const scene = new THREE.Scene(), hang = new THREE.Group(), turn = new THREE.Group();
     Hall.addLight(THREE, scene); scene.add(hang); hang.add(turn); turn.add(model);
     turn.rotation.y = -yaw * rad; hang.rotation.set(pitch * rad, 0, -(roll || 0) * rad); scene.updateMatrixWorld(true);
-    const box = new THREE.Box3(), p = new THREE.Vector3(); let triangles = 0, calls = 0;
+    const box = new THREE.Box3().setFromObject(model, true), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3());
+    const far = AWAY * Math.max(size.x, size.y);
+    // What the camera sees of it: a frame round every point of the model.
+    const seen = new THREE.Box2(), p = new THREE.Vector3(), q = new THREE.Vector2(); let triangles = 0, calls = 0;
     model.traverse(m => {
       if (!m.isMesh) return;
       const at = m.geometry.attributes.position; calls++; triangles += m.geometry.index.count / 3;
-      for (let i = 0; i < at.count; i++) box.expandByPoint(p.fromBufferAttribute(at, i).applyMatrix4(m.matrixWorld));
+      for (let i = 0; i < at.count; i++) {
+        p.fromBufferAttribute(at, i).applyMatrix4(m.matrixWorld).sub(mid); seen.expandByPoint(q.set(p.x, p.y).divideScalar(far - p.z));
+      }
       // Nobody is inside a hat here: its far wall has to be seen from within.
       if (m.material.side !== THREE.DoubleSide && !m.material.transparent) { m.material.side = THREE.DoubleSide; m.material.needsUpdate = true; }
     });
-    const mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), half = Math.max(size.x, size.y) / 2 / FILL;
-    const eye = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 20);
-    eye.position.set(mid.x, mid.y, mid.z + 8); eye.updateProjectionMatrix();
+    const c = seen.getCenter(new THREE.Vector2()), wide = seen.getSize(q), half = Math.max(wide.x, wide.y) / 2 / FILL, near = far * 0.1;
+    const eye = new THREE.Camera(); eye.position.set(mid.x, mid.y, mid.z + far);
+    eye.projectionMatrix.makePerspective((c.x - half) * near, (c.x + half) * near, (c.y + half) * near, (c.y - half) * near, near, far * 4);
+    eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
     renderer.clear(); renderer.render(scene, eye);
     const url = canvas.toDataURL('image/png');
     out.items.push({ key: item.key, index: item.index, triangles, calls, url });
-    const f = document.createElement('figure'), img = new Image(), c = document.createElement('figcaption');
-    img.src = url; c.textContent = item.key; f.append(img, c); document.getElementById('seen').append(f);
+    const f = document.createElement('figure'), img = new Image(), name = document.createElement('figcaption');
+    img.src = url; name.textContent = item.key; f.append(img, name); document.getElementById('seen').append(f);
   }
   document.getElementById('out').textContent = JSON.stringify(out);
 })().catch(e => { document.getElementById('out').textContent = JSON.stringify({ error: String(e && e.stack || e) }); });

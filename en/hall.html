@@ -44,10 +44,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-013116">
-<link rel="stylesheet" href="/css/hall.css?v=20261224-013116">
-<link rel="stylesheet" href="/css/hall-panels.css?v=20261224-013116">
-<link rel="stylesheet" href="/css/base.css?v=20261224-013116">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-015708">
+<link rel="stylesheet" href="/css/hall.css?v=20261224-015708">
+<link rel="stylesheet" href="/css/hall-panels.css?v=20261224-015708">
+<link rel="stylesheet" href="/css/base.css?v=20261224-015708">
 </head>
 <body class="hall-page">
 
@@ -73,6 +73,7 @@
   <div class="hall-stick" id="hallStick" role="img" aria-label="Walk"><div class="hall-knob" id="hallKnob"></div></div>
   <div class="hall-hint" role="status"><span id="hallHintText"></span><i id="hallHintLine" aria-hidden="true"></i></div>
   <div class="hall-acts">
+    <button type="button" class="h-btn hall-snack hall-feed" id="hallFeed" hidden><span class="hi hi-cat" aria-hidden="true"></span><span>Feed the cat</span></button>
     <button type="button" class="h-btn hall-snack" id="hallSnack" hidden><span class="hi hi-cookie" aria-hidden="true"></span><span>Have a snack</span></button>
     <button type="button" class="h-round hall-flower" id="hallFlower" aria-label="Leave a flower in front of this artwork"><span class="hi hi-flower" aria-hidden="true"></span></button>
   </div>
@@ -93,9 +94,13 @@
           <g id="hallFace">
             <path d="M-34 1C-34-21-19-33 0-33S34-21 34 1C34 17 21 27 0 27S-34 17-34 1Z" fill="#fffaf0"/>
             <path d="M-34 3C-33 18-20 27 0 27S33 18 34 3C31 13 19 20 0 20S-31 13-34 3Z" fill="#f5dfb9"/>
-            <ellipse cx="-11.5" cy="2" rx="3.100" ry="4.200"/><ellipse cx="11.5" cy="2" rx="3.100" ry="4.200"/>
-            <path d="M-3.400 9q3.400 3.400 6.800 0" fill="none" stroke="#5a3f30" stroke-width="2.200" stroke-linecap="round"/>
-            <ellipse cx="-20.500" cy="10" rx="5.600" ry="3.500" fill="#ffbba4"/><ellipse cx="20.500" cy="10" rx="5.600" ry="3.500" fill="#ffbba4"/>
+            <ellipse cx="-11.800" cy="5" rx="2.200" ry="3.400" fill="#423226"/><ellipse cx="11.800" cy="5" rx="2.200" ry="3.400" fill="#423226"/>
+            <ellipse cx="-19" cy="9.800" rx="3.700" ry="2.100" fill="#f7a281"/><ellipse cx="19" cy="9.800" rx="3.700" ry="2.100" fill="#f7a281"/>
+          </g>
+          <g id="hallBody">
+            <ellipse cx="-19" cy="31" rx="5.200" ry="9.500" transform="rotate(26 -19 31)" fill="#ffefd4"/><ellipse cx="19" cy="31" rx="5.200" ry="9.500" transform="rotate(-26 19 31)" fill="#ffefd4"/>
+            <path d="M0 14c12.500 0 18.500 9.500 18.500 19.500C18.500 43 11 47.500 0 47.500S-18.500 43-18.500 33.500C-18.500 23.500-12.500 14 0 14z"/>
+            <ellipse cx="-8" cy="48" rx="7" ry="4.600" fill="#fff4de"/><ellipse cx="8" cy="48" rx="7" ry="4.600" fill="#fff4de"/>
           </g>
         </defs>
         <path d="M44 146V96a106 96 0 0 1 212 0v50z" fill="#ffdcac"/>
@@ -109,16 +114,16 @@
         <path d="M36 141h228a6 6 0 0 1 6 6v5H30v-5a6 6 0 0 1 6-6z" fill="#edac67"/><path d="M30 152h240v3a5 5 0 0 1-5 5H35a5 5 0 0 1-5-5z" fill="#ce9056"/>
         <g fill="#f3d3a0"><ellipse cx="66" cy="199" rx="30" ry="6"/><ellipse cx="150" cy="199" rx="30" ry="6"/><ellipse cx="234" cy="199" rx="30" ry="6"/></g>
         <g fill="#5a3f30">
-          <g class="p p1"><path d="M44 198c0-22 5-34 22-34s22 12 22 34q-22 6-44 0z" fill="#b9dfbe"/><use href="#hallFace" x="66" y="148"/>
+          <g class="p p1"><use href="#hallBody" x="66" y="148" fill="#b9dfbe"/><use href="#hallFace" x="66" y="148"/>
             <path d="M66 115c0-6 .6-9 1.600-12" fill="none" stroke="#8fab43" stroke-width="3.600" stroke-linecap="round"/><path d="M67 105C59 105 53 101 52 93c8-1 14 3 15 12z" fill="#a9c45a"/><path d="M68 103c0-8 5-13 14-13 1 8-5 14-14 13z" fill="#8fab43"/></g>
-          <g class="p p2"><path d="M128 198c0-22 5-34 22-34s22 12 22 34q-22 6-44 0z" fill="#ffd97a"/><use href="#hallFace" x="150" y="148"/>
+          <g class="p p2"><use href="#hallBody" x="150" y="148" fill="#ffd97a"/><use href="#hallFace" x="150" y="148"/>
             <path d="M115 125C113 111 129 102 149 102c22 0 40 9 36 22-3 9-68 11-70 1z" fill="#f58f64"/><path d="M147 103c0-4 1-6 4-8" fill="none" stroke="#d9744c" stroke-width="4" stroke-linecap="round"/></g>
-          <g class="p p3"><path d="M212 198c0-22 5-34 22-34s22 12 22 34q-22 6-44 0z" fill="#d9caf0"/><use href="#hallFace" x="234" y="148"/>
+          <g class="p p3"><use href="#hallBody" x="234" y="148" fill="#d9caf0"/><use href="#hallFace" x="234" y="148"/>
             <path d="M250 116c-9-10-22-11-23-3s10 11 23 5c4 11 15 17 20 11s-5-14-17-14c3-9-1-9-3 1z" fill="#ff9b9b"/><circle cx="250.500" cy="117" r="4.200" fill="#f27f82"/></g>
         </g>
       </svg>
       <h1>Weavo Exhibition Hall</h1>
-      <p>Take a slow walk and let the pictures color your clothes.</p>
+      <p>Take a slow walk and let the pictures color you in.</p>
       <p class="hall-loading-note" id="hallLoadingText" role="status">Opening the doors</p>
       <div class="hall-bar" aria-hidden="true"><i></i></div>
       <a href="/en/artworks">See the artworks as a list</a>
@@ -232,31 +237,32 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-013116"></script>
-<script src="/js/i18n/en.js?v=20261224-013116"></script>
-<script src="/js/color-engine.js?v=20261224-013116"></script>
-<script src="/js/common.js?v=20261224-013116"></script>
-<script src="/js/auth.js?v=20261224-013116"></script>
-<script src="/js/notifications.js?v=20261224-013116"></script>
-<script src="/js/push.js?v=20261224-013116"></script>
-<script src="/js/hall-core.js?v=20261224-013116"></script>
-<script src="/js/hall-catalog.js?v=20261224-013116"></script>
-<script src="/js/hall-data.js?v=20261224-013116"></script>
-<script src="/js/hall-net.js?v=20261224-013116"></script>
-<script src="/js/hall-items.js?v=20261224-013116"></script>
-<script src="/js/hall-doll.js?v=20261224-013116"></script>
-<script src="/js/hall-cat.js?v=20261224-013116"></script>
-<script src="/js/hall-flowers.js?v=20261224-013116"></script>
-<script src="/js/hall-window.js?v=20261224-013116"></script>
-<script src="/js/hall-intro.js?v=20261224-013116"></script>
-<script src="/js/hall-world.js?v=20261224-013116"></script>
-<script src="/js/hall-viewer.js?v=20261224-013116"></script>
-<script src="/js/hall-closet.js?v=20261224-013116"></script>
-<script src="/js/hall-panels.js?v=20261224-013116"></script>
-<script src="/js/hall-bites.js?v=20261224-013116"></script>
-<script src="/js/hall-sound.js?v=20261224-013116"></script>
-<script src="/js/hall-actors.js?v=20261224-013116"></script>
-<script src="/js/hall.js?v=20261224-013116"></script>
+<script src="/js/supabase-client.js?v=20261224-015708"></script>
+<script src="/js/i18n/en.js?v=20261224-015708"></script>
+<script src="/js/color-engine.js?v=20261224-015708"></script>
+<script src="/js/common.js?v=20261224-015708"></script>
+<script src="/js/auth.js?v=20261224-015708"></script>
+<script src="/js/notifications.js?v=20261224-015708"></script>
+<script src="/js/push.js?v=20261224-015708"></script>
+<script src="/js/hall-core.js?v=20261224-015708"></script>
+<script src="/js/hall-catalog.js?v=20261224-015708"></script>
+<script src="/js/hall-data.js?v=20261224-015708"></script>
+<script src="/js/hall-net.js?v=20261224-015708"></script>
+<script src="/js/hall-items.js?v=20261224-015708"></script>
+<script src="/js/hall-doll.js?v=20261224-015708"></script>
+<script src="/js/hall-cat.js?v=20261224-015708"></script>
+<script src="/js/hall-flowers.js?v=20261224-015708"></script>
+<script src="/js/hall-window.js?v=20261224-015708"></script>
+<script src="/js/hall-intro.js?v=20261224-015708"></script>
+<script src="/js/hall-world.js?v=20261224-015708"></script>
+<script src="/js/hall-viewer.js?v=20261224-015708"></script>
+<script src="/js/hall-closet.js?v=20261224-015708"></script>
+<script src="/js/hall-panels.js?v=20261224-015708"></script>
+<script src="/js/hall-bites.js?v=20261224-015708"></script>
+<script src="/js/hall-sound.js?v=20261224-015708"></script>
+<script src="/js/hall-sparks.js?v=20261224-015708"></script>
+<script src="/js/hall-actors.js?v=20261224-015708"></script>
+<script src="/js/hall.js?v=20261224-015708"></script>
 
 </body>
 </html>

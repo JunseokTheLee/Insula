@@ -189,17 +189,21 @@ const T = {
   hallHintStart: '그림이나 바닥을 눌러 걸어가세요. 화면을 끌면 둘러볼 수 있어요',
   hallHintWalk: '작품으로 걸어가는 중', hallHintSoak: '잠시 머물러 색을 담아 보세요', hallHintArt: '그림을 누르면 크게 볼 수 있어요',
   hallHintDoor: '{title} — 문으로 걸어 들어가세요', hallHintSeat: '벤치에서 쉬는 중이에요. 움직이면 일어나요', hallHintSeatSnack: '쉬는 동안 간식을 꺼내 먹을 수 있어요', hallHintEating: '간식을 먹는 중이에요',
-  hallSoaked: '옷에 그림의 색이 스며들었어요',
+  hallSoaked: '몸에 그림의 색이 스며들었어요',
   hallNeedSignIn: '로그인하면 꽃을 놓고, 간식을 나누고, 다른 관람객을 만날 수 있어요',
   hallFlowerPlaced: '작품 앞에 꽃 한 송이를 놓았어요', hallFlowerAlready: '이미 꽃을 놓은 작품이에요', hallFlowerOwn: '내 작품에는 꽃을 놓을 수 없어요',
   hallFlowerNear: '작품 앞으로 가면 꽃을 놓을 수 있어요', hallFlowerFailed: '꽃을 놓지 못했어요. 잠시 뒤 다시 해 주세요',
   hallSnackEat: '간식 먹기', hallSnackShare: '간식 나누기', hallSnackEatTitle: '어떤 간식을 먹을까요?', hallSnackShareTitle: '{name}님에게 무엇을 나눠 줄까요?',
   hallSnackNone: '가진 간식이 없어요. 게임을 끝내면 간식을 받을 수 있어요', hallSnackSeatFirst: '간식은 벤치에 앉아서 먹을 수 있어요', hallSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
   hallGave: '{name}님에게 간식을 나눠 줬어요 · {item}', hallGot: '{name}님이 간식을 나눠 줬어요 · {item}', hallAskShare: '{name}님이 곁에 왔어요. 먹던 간식을 반쪽 나눠 줄까요? · {item}',
+  hallCatFeed: '고양이 간식 주기', hallCatFeedTitle: '고양이에게 무엇을 줄까요?', hallCatFed: '고양이가 맛있게 먹어요 · {item}', hallCatBusy: '고양이가 아직 먹고 있어요',
+  hallCatSnacks: '고양이 간식', hallCatSnackHelp: '고양이 곁에 가면 줄 수 있어요', hallCatSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
+  hallHelpCat: '고양이', hallHelpCatText: '구석에서 쉬다가 가끔 산책을 나와요. 게임에서 받은 고양이 간식을 곁에서 줄 수 있어요.',
   hallIntroWork: '작품 {n}점', hallIntroWorks: '작품 {n}점',   // js/hall-intro.js
 
   // 실시간·꽃·알림 문구는 아래 두 줄 사이에
   // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
+  notifFlower: '님이 회원님의 작품 앞에 꽃을 놓았어요',
   // [/hall: live]
 
   // 그림 크게 보기 문구는 아래 두 줄 사이에
@@ -213,12 +217,12 @@ const T = {
 
   // 꾸미기·메뉴·간식 고르기 문구는 아래 두 줄 사이에
   // [hall: wardrobe, menu, snack picker — js/hall-closet.js, js/hall-panels.js]
-  hallClosetHead: '머리', hallClosetFace: '얼굴', hallClosetNeck: '목', hallClosetColors: '옷 색', hallClosetKinds: '꾸밀 곳', hallClosetWorn: '지금 입은 것',
-  hallClosetCount: '아이템 {total}개 가운데 {n}개를 모았어요', hallClosetPick: '{kind} 고르기', hallClosetTakeOff: '{item} 벗기', hallClosetPutOn: '{item} — 입었어요', hallClosetTookOff: '{item} — 벗었어요',
+  hallClosetHead: '머리', hallClosetFace: '얼굴', hallClosetNeck: '목', hallClosetColors: '몸 색', hallClosetKinds: '꾸밀 곳', hallClosetWorn: '지금 꾸민 것',
+  hallClosetCount: '아이템 {total}개 가운데 {n}개를 모았어요', hallClosetPick: '{kind} 고르기', hallClosetTakeOff: '{item} 벗기', hallClosetPutOn: '{item} — 했어요', hallClosetTookOff: '{item} — 벗었어요',
   hallClosetNone: '아직 가진 것이 없어요', hallClosetAll: '모두 모았어요!', hallClosetMissing: '아직 없는 아이템 {n}개', hallClosetEarn: '게임을 하면 받을 수 있어요', hallClosetLocked: '{item} — 아직 없는 아이템이에요',
   hallClosetSignIn: '로그인하면 게임에서 받은 아이템으로 꾸밀 수 있어요', hallClosetNotReady: '내 아이템을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요',
-  hallClosetColorsNone: '아직 스며든 색이 없어요', hallClosetColorsCount: '옷에 스며든 색 {n}가지', hallClosetColorsHelp: '그림 앞에 잠시 서 있으면 그 그림의 색이 옷에 스며들어요.',
-  hallClosetClear: '색 비우기', hallClosetClearAsk: '옷에 스며든 색을 모두 비울까요?', hallClosetClearYes: '비우기', hallClosetClearNo: '그대로 둘래요', hallClosetCleared: '옷에 스며든 색을 비웠어요',
+  hallClosetColorsNone: '아직 스며든 색이 없어요', hallClosetColorsCount: '몸에 스며든 색 {n}가지', hallClosetColorsHelp: '그림 앞에 잠시 서 있으면 그 그림의 색이 몸에 스며들어요.',
+  hallClosetClear: '색 비우기', hallClosetClearAsk: '몸에 스며든 색을 모두 비울까요?', hallClosetClearYes: '비우기', hallClosetClearNo: '그대로 둘래요', hallClosetCleared: '몸에 스며든 색을 비웠어요',
   hallClosetPhoto: '프로필 사진', hallClosetPhotoUse: '이 캐릭터를 프로필 사진으로 쓰기', hallClosetPhotoTitle: '새 프로필 사진', hallClosetPhotoAlt: '프로필 사진으로 쓸 내 캐릭터',
   hallClosetPhotoMaking: '찰칵! 사진을 찍고 있어요', hallClosetPhotoAsk: '이 모습을 프로필 사진으로 쓸까요?', hallClosetPhotoYes: '이 사진으로 쓰기', hallClosetPhotoNo: '더 꾸미기',
   hallClosetPhotoSaving: '프로필 사진을 바꾸고 있어요', hallClosetPhotoSaved: '새 프로필 사진이 되었어요', hallClosetPhotoFailed: '사진을 찍지 못했어요. 잠시 뒤 다시 해 주세요', hallClosetPhotoSignIn: '로그인하면 이 캐릭터를 프로필 사진으로 쓸 수 있어요',
@@ -229,7 +233,7 @@ const T = {
   hallHelpWalk: '걷기', hallHelpWalkTouch: '왼쪽 아래 동그란 얼굴을 밀면 걸어요. 바닥을 누르면 그곳까지 걸어가요.', hallHelpWalkKeys: '[W] [A] [S] [D] 로 걷고, 바닥을 누르면 그곳까지 걸어가요. [Shift] 를 함께 누르면 빨라져요.',
   hallHelpLook: '둘러보기', hallHelpLookTouch: '화면을 끌면 고개를 돌려 볼 수 있어요.', hallHelpLookKeys: '화면을 끌거나 [←] [→] 로 돌아보고, 휠을 굴려 가까이 보거나 멀리 봐요.',
   hallHelpPicture: '그림 크게 보기', hallHelpPictureText: '그림을 누르면 그 앞으로 걸어가요. 한 번 더 누르면 그림이 커지고, 아래에서 작가의 이야기를 읽을 수 있어요.',
-  hallHelpColor: '색 담기', hallHelpColorText: '그림 앞에 잠시 서 있으면 그림의 색이 옷에 스며들어요.',
+  hallHelpColor: '색 담기', hallHelpColorText: '그림 앞에 잠시 서 있으면 그림의 색이 몸에 스며들어요.',
   hallHelpSit: '앉아서 쉬기', hallHelpSitText: '벤치에 다가가 멈추면 앉아요. 간식은 앉아 있을 때만 꺼내 먹을 수 있어요.',
   hallHelpShare: '간식 나누기', hallHelpShareText: '옆에 다른 관람객이 있으면 간식을 나눠 줄 수 있어요. 간식은 게임을 끝내면 받아요.',
   hallHelpFlower: '꽃 놓기', hallHelpFlowerText: '마음에 드는 작품 앞에서 꽃 단추를 누르면 꽃 한 송이를 놓아요.',
@@ -503,9 +507,11 @@ const T = {
   // ── 전시장과 이어지는 곳: 게임 결과의 아이템, 작가가 받은 꽃 (2026-12-24) ──
   itemRewardNew: '새 아이템을 받았어요',
   itemRewardSnack: '간식을 받았어요',
+  itemRewardCat: '고양이 간식을 받았어요',
   itemRewardAlready: '이 판의 아이템은 이미 받았어요',
   itemRewardWearHint: '전시장에서 내 캐릭터를 꾸며 보세요.',
   itemRewardSnackHint: '전시장 벤치에 앉아 먹거나, 옆 사람과 나눠 보세요.',
+  itemRewardCatHint: '전시장에서 고양이 곁에 다가가 건네 보세요.',
   itemRewardWear: '꾸미러 가기',
   itemRewardVisit: '전시장 가기',
   itemRewardSignIn: '로그인하면 게임을 끝낼 때마다 전시장 캐릭터가 쓸 아이템을 하나씩 받아요.',

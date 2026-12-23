@@ -1,5 +1,6 @@
-// Makes hall/items.webp: one sticker for every wearable and snack of the
-// exhibition hall, for the closet, the reward cards and the menus.
+// Makes hall/items.webp: one sticker for every item of the exhibition hall
+// (what the dolls wear and eat, and the cat's treats), for the closet, the
+// reward cards and the menus.
 //
 //   node tools/hall-items-sheet.js                      → hall/items.webp
 //   node tools/hall-items-sheet.js --check              only say what is missing
@@ -14,7 +15,8 @@
 //
 // What it does:
 //   1. a headless Chrome opens tools/hall-items-sheet.html, which draws every
-//      item alone, four times as large as its cell and on nothing;
+//      item alone (Hall.items.build with `picture`), four times as large as its
+//      cell and on nothing;
 //   2. each picture gets the white edge of a sticker, small gaps closed and
 //      corners rounded, and a faint brown shadow;
 //   3. they are put together in the order of the catalog, HALL_SHEET.cols to a
@@ -70,11 +72,14 @@ function draw(size) {
       '--virtual-time-budget=600000', '--dump-dom', pathToFileURL(path.join(__dirname, 'hall-items-sheet.html')).href + '?size=' + size,
     ], { encoding: 'utf8', maxBuffer: 1 << 29, stdio: ['ignore', 'pipe', 'ignore'] });
     const m = html.match(/<pre id="out">([\s\S]*?)<\/pre>/), text = m && m[1].replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-    if (!text) fail('the page drew nothing (is there an internet connection for three.js?)');
+    if (!text) throw 'the page drew nothing (is there an internet connection for three.js?)';
     const out = JSON.parse(text);
-    if (out.error) fail('the page failed: ' + out.error);
+    if (out.error) throw 'the page failed: ' + out.error;
     return out;
-  } finally { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); }
+  } finally {
+    // Windows may still hold a file of the closed Chrome: that is no reason to lose the pictures.
+    try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5 }); } catch (e) { /* left in the temp folder */ }
+  }
 }
 
 // Distance from every pixel to the nearest one where on(i) holds
@@ -117,22 +122,26 @@ function outline(n, alpha) {
 }
 
 function blurred(n, src, sigma) {
-  const r = Math.ceil(sigma * 3), g = Array.from({ length: r * 2 + 1 }, (_, i) => Math.exp(-((i - r) ** 2) / (2 * sigma * sigma))), sum = g.reduce((a, b) => a + b), out = [src, new Float32Array(n * n), new Float32Array(n * n)];
-  for (const [from, to, step] of [[0, 1, 1], [1, 2, n]]) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const q = step === 1 ? x : y; let a = 0;
-    for (let k = Math.max(-r, -q); k <= Math.min(r, n - 1 - q); k++) a += out[from][y * n + x + k * step] * g[k + r];
-    out[to][y * n + x] = a / sum;
+  const r = Math.ceil(sigma * 3), g = Array.from({ length: r * 2 + 1 }, (_, i) => Math.exp(-((i - r) ** 2) / (2 * sigma * sigma)));
+  const sum = g.reduce((a, b) => a + b), out = [src, new Float32Array(n * n), new Float32Array(n * n)];
+  for (const [from, to, step] of [[0, 1, 1], [1, 2, n]]) {
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const q = step === 1 ? x : y; let a = 0;
+      for (let k = Math.max(-r, -q); k <= Math.min(r, n - 1 - q); k++) a += out[from][y * n + x + k * step] * g[k + r];
+      out[to][y * n + x] = a / sum;
+    }
   }
   return out[2];
 }
 
 // One picture → its finished cell: premultiplied colour and alpha, 0..1.
 async function sticker(url, cell) {
-  const n = cell * K, { data } = await sharp(Buffer.from(url.split(',')[1], 'base64')).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const n = cell * K, data = await sharp(Buffer.from(url.split(',')[1], 'base64')).ensureAlpha().raw().toBuffer();
   const alpha = new Uint8Array(n * n); for (let i = 0; i < alpha.length; i++) alpha[i] = data[i * 4 + 3];
   const cover = outline(n, alpha), shade = blurred(n, cover, BLUR * K), out = new Float32Array(cell * cell * 4), drop = Math.round(DROP * K);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const i = y * n + x, s = (y >= drop ? shade[i - drop * n] : 0) * SHADE, w = cover[i], a = alpha[i] / 255, o = (Math.floor(y / K) * cell + Math.floor(x / K)) * 4;
+    const i = y * n + x, o = (Math.floor(y / K) * cell + Math.floor(x / K)) * 4;
+    const s = (y >= drop ? shade[i - drop * n] : 0) * SHADE, w = cover[i], a = alpha[i] / 255;
     for (let c = 0; c < 3; c++) out[o + c] += ((SHADOW[c] * s * (1 - w) + WHITE[c] * w) * (1 - a) + data[i * 4 + c] * a) / 255 / (K * K);
     out[o + 3] += ((s * (1 - w) + w) * (1 - a) + a) / (K * K);
   }
@@ -145,8 +154,8 @@ async function sticker(url, cell) {
   const { cols, rows, cell } = window.HALL_SHEET, total = window.HALL_ITEMS.length, W = cols * cell, H = rows * cell;
   const page = draw(opt.check ? 32 : cell * K);
 
-  const heavy = page.items.filter(i => i.triangles > BUDGET), sum = page.items.reduce((s, i) => s + i.triangles, 0);
-  console.log(`${page.items.length} of ${total} items have a model; ${Math.round(sum / Math.max(1, page.items.length))} triangles each on average, ${Math.max(...page.items.map(i => i.triangles))} at most`);
+  const heavy = page.items.filter(i => i.triangles > BUDGET), counts = page.items.map(i => i.triangles), sum = counts.reduce((a, b) => a + b, 0);
+  console.log(`${counts.length} of ${total} items have a model; ${Math.round(sum / Math.max(1, counts.length))} triangles each on average, ${Math.max(...counts)} at most`);
   if (page.missing.length) console.error('NO MODEL (js/hall-items.js): ' + page.missing.join(', '));
   if (page.unlisted.length) console.error('modelled but not in js/hall-catalog.js: ' + page.unlisted.join(', '));
   if (heavy.length) console.error(`over ${BUDGET} triangles: ` + heavy.map(i => `${i.key} ${i.triangles}`).join(', '));
@@ -169,12 +178,15 @@ async function sticker(url, cell) {
   if (webp.length > LIMIT) console.error(`larger than ${LIMIT / 1024} KB: try --quality ${opt.quality - 6}`);
 
   if (opt.proof) {
-    // What the closet lays them on: butter, blue, pink, mint; then the panels' cream, and white.
-    const grounds = ['#ffd97a', '#cde9f3', '#ffd6d3', '#cfecd2', '#fff8ea', '#ffffff'], tiles = [];
-    for (const it of window.HALL_ITEMS) tiles.push({ input: { create: { width: cell - 4, height: cell - 4, channels: 4, background: grounds[{ head: 0, face: 1, neck: 2, snack: 3 }[it.slot]] } }, left: it.index % cols * cell + 2, top: Math.floor(it.index / cols) * cell + 2 });
-    const part = (bg, over) => sharp({ create: { width: W, height: H, channels: 4, background: bg } }).composite([...over, { input: webp }]).png().toBuffer();
-    const [a, b, c] = [await part('#fff6e3', tiles), await part(grounds[4], []), await part(grounds[5], [])];
-    await sharp({ create: { width: W * 3, height: H, channels: 4, background: '#ffffff' } }).composite([a, b, c].map((input, i) => ({ input, left: W * i, top: 0 }))).png().toFile(path.resolve(opt.proof));
+    // What the closet lays them on: butter, blue, pink, mint (lilac for the cat's); then the panels' cream, and white.
+    const ground = { head: '#ffd97a', face: '#cde9f3', neck: '#ffd6d3', snack: '#cfecd2', cat: '#e4dbf5' };
+    const flat = (width, height, background) => ({ create: { width, height, channels: 4, background } });
+    const tiles = window.HALL_ITEMS.map(it =>
+      ({ input: flat(cell - 4, cell - 4, ground[it.slot]), left: it.index % cols * cell + 2, top: Math.floor(it.index / cols) * cell + 2 }));
+    const parts = [];
+    for (const [bg, under] of [['#fff6e3', tiles], ['#fff8ea', []], ['#ffffff', []]])
+      parts.push({ input: await sharp(flat(W, H, bg)).composite([...under, { input: webp }]).png().toBuffer(), left: W * parts.length, top: 0 });
+    await sharp(flat(W * 3, H, '#ffffff')).composite(parts).png().toFile(path.resolve(opt.proof));
     console.log('proof: ' + opt.proof);
   }
   if (page.missing.length) process.exit(1);
