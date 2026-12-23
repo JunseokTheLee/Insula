@@ -1,11 +1,329 @@
-/* The hall's panels (2026-12-24): the large view of an artwork (.hallv,
-   js/hall-viewer.js), the wardrobe (.hallc, js/hall-closet.js), the menu, the
-   list of rooms and the snack picker (.hallp, js/hall-panels.js). Colours are
-   the --h-* variables of css/hall.css. The skeleton's stand-ins. */
-.hallv,.hallc,.hallp{position:absolute;z-index:2;box-sizing:border-box;background:var(--h-cream);color:var(--h-ink);overflow:auto;overscroll-behavior:contain;}
-.hallv{inset:0;padding:64px 16px 24px;text-align:center;}
-.hallv-x{position:absolute;top:14px;right:14px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;cursor:pointer;}
-.hallv-pic{max-width:100%;max-height:62vh;}
-.hallv-words{max-width:760px;margin:16px auto 0;text-align:left;}
-.hallc,.hallp{left:0;right:0;bottom:0;max-height:52vh;padding:16px;border-radius:24px 24px 0 0;}
-.hallc button,.hallp button{display:inline-flex;align-items:center;gap:6px;margin:4px;padding:8px 12px;border:1px solid var(--border-strong);border-radius:12px;background:#fff;cursor:pointer;}
+/* The hall's three panels (2026-12-24): the large view of an artwork (.hallv,
+   js/hall-viewer.js), the wardrobe (.hallc, js/hall-closet.js) and the menu,
+   the word on how to get around and the snack picker (.hallp,
+   js/hall-panels.js). Colours, buttons, tiles and sheets are css/hall.css:
+   here they are only put in their places. */
+
+/* ================= shared ================= */
+/* Four signs css/hall-icons.css has no use for elsewhere, by the same pen. */
+.hi-down{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='12.6' d='M11 18.5Q18.5 29.5 24 31.5Q30 29.5 37 18'/%3E%3Cpath stroke='%23ff9b82' stroke-width='6.6' d='M11 18.5Q18.5 29.5 24 31.5Q30 29.5 37 18'/%3E%3C/g%3E%3C/svg%3E");}
+.hi-up{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='12.6' d='M11 29.5Q18.5 18.5 24 16.5Q30 18.5 37 30'/%3E%3Cpath stroke='%23ff9b82' stroke-width='6.6' d='M11 29.5Q18.5 18.5 24 16.5Q30 18.5 37 30'/%3E%3C/g%3E%3C/svg%3E");}
+.hi-zoom{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='11.6' d='M32.5 32.5L40 40'/%3E%3Cpath stroke='%23ffd97a' stroke-width='5.6' d='M33 33L40 40'/%3E%3Ccircle cx='20.500' cy='20.500' r='14.500' fill='%23cde9f3'/%3E%3Cpath stroke='%23fffdf7' stroke-width='2.8' d='M11.5 17.5Q13.5 12.5 17.500 11.300'/%3E%3Cpath stroke='%23ff7f6b' stroke-width='4.4' d='M20.500 14.800V26.200M14.800 20.500H26.200'/%3E%3C/g%3E%3C/svg%3E");}
+.hi-zoom-out{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='11.6' d='M32.5 32.5L40 40'/%3E%3Cpath stroke='%23ffd97a' stroke-width='5.6' d='M33 33L40 40'/%3E%3Ccircle cx='20.500' cy='20.500' r='14.500' fill='%23cde9f3'/%3E%3Cpath stroke='%23fffdf7' stroke-width='2.8' d='M11.5 17.5Q13.5 12.5 17.500 11.300'/%3E%3Cpath stroke='%23ff7f6b' stroke-width='4.4' d='M14.800 20.500H26.200'/%3E%3C/g%3E%3C/svg%3E");}
+
+.hallv,.hallc,.hallp{position:absolute;z-index:2;box-sizing:border-box;outline:none;color:var(--h-ink);}
+/* base.css comes last and has a .main of its own (the site's layout). */
+:is(.hallv,.hallc,.hallp) .h-btn.main{flex:0 1 auto;min-height:48px;animation:none;}
+:is(.hallv,.hallc,.hallp) .h-btn.main.small{min-height:38px;}
+:is(.hallv,.hallc,.hallp) :is(h2,h3,p,ul){margin:0;}
+.hallu-sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+/* A small button looks small and is as easy to hit as a big one. */
+:is(.hallv,.hallc,.hallp) .h-btn.small::after{content:'';position:absolute;inset:-4px -2px;border-radius:999px;}
+/* On a touch screen a press sinks at once: a glide would lift the button onto
+   a layer of its own for a moment, and everything drawn after it with it. */
+@media (hover:none){ :is(.hallv,.hallc,.hallp) :is(.h-btn,.h-round,.h-tab,.h-tile,.hallp-plate){transition:none;} }
+
+.hallu-face{
+  --font:var(--h-cute);
+  position:relative;display:grid;place-items:center;flex:none;box-sizing:border-box;width:46px;height:46px;overflow:hidden;
+  border:3px solid var(--h-milk);border-radius:50%;background:#ffe3a3;color:var(--h-ink);box-shadow:0 3px 0 var(--h-lip);font-size:20px;line-height:1;
+}
+.hallu-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+
+.hallu-item{position:relative;display:grid;place-items:center;flex:none;width:var(--size);height:var(--size);}
+.hallu-item > .hi{display:none;font-size:calc(var(--size) * .72);}
+.nosheet .hallu-item > :first-child{display:none!important;}       /* hallItemPic sets its display inline */
+.nosheet .hallu-item > .hi{display:block;}
+.hallu-item.pale > :first-child{background-color:#dfc59b;}
+.nosheet .hallu-item.pale > .hi{opacity:.32;}
+
+/* ================= an artwork, large ================= */
+/* --peek: how much of the words shows under the picture before they are asked
+   for. The padding of .hallv-window is the room round the picture: the script
+   reads it. */
+.hallv{
+  --peek:clamp(150px,24%,196px);
+  inset:0;overflow:hidden;opacity:0;pointer-events:none;touch-action:none;will-change:opacity;transition:opacity .22s linear;
+  background:#fdf3df radial-gradient(circle,#f5e3c3 1.4px,transparent 1.6px) 0 0/22px 22px;
+}
+.hallv.on{opacity:1;pointer-events:auto;}
+.hallv-slide{position:absolute;inset:0;pointer-events:none;will-change:transform,opacity;}
+.hallv-pic{position:absolute;left:0;top:0;transform-origin:0 0;opacity:0;}
+.hallv-pic.in{opacity:1;}
+.hallv-pic.snap{transition:transform .26s cubic-bezier(.2,.8,.3,1);}
+.hallv-pic img{position:absolute;inset:0;width:100%;height:100%;border-radius:2px;-webkit-user-drag:none;}
+.hallv-pic img:not([src]){visibility:hidden;}
+.hallv-hi{opacity:0;will-change:opacity;}
+.hallv-hi.in{opacity:1;}
+/* The mount: a leaf of milk paper, held by a strip of tape above the picture. */
+.hallv-mat{position:absolute;inset:-9px;border-radius:7px;background:var(--h-milk);box-shadow:0 3px 0 #ead5b0,0 14px 30px rgba(122,80,38,.2);}
+.hallv-mat::before{
+  content:'';position:absolute;left:50%;top:-14px;width:86px;height:21px;margin-left:-43px;transform:rotate(-2.5deg);
+  background:rgba(255,203,190,.92);clip-path:polygon(0 0,3% 16%,0 33%,3% 50%,0 66%,3% 83%,0 100%,100% 100%,97% 83%,100% 66%,97% 50%,100% 33%,97% 16%,100% 0);
+}
+
+.hallv-x,.hallv-zoom{position:absolute;z-index:2;top:var(--h-top);right:var(--h-edge-r);will-change:transform;}
+.hallv-zoom{right:calc(var(--h-edge-r) + 56px);}
+.hallv.reading .hallv-zoom{opacity:0;visibility:hidden;}
+
+.hallv-scroll{position:absolute;inset:0;z-index:1;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e2c79b transparent;}
+.hallv.zoomed .hallv-scroll{opacity:0;}
+.hallv-window{
+  position:relative;box-sizing:border-box;height:calc(100% - var(--peek));touch-action:pan-y;
+  padding:calc(var(--h-top) + 66px) max(24px,env(safe-area-inset-right,0px)) 42px max(24px,env(safe-area-inset-left,0px));
+}
+.hallv-prev,.hallv-next{position:absolute;top:var(--h-top);left:var(--h-edge);will-change:transform;}
+.hallv-next{left:calc(var(--h-edge) + 56px);}
+.hallv.over{cursor:zoom-in;} .hallv.over.reading{cursor:default;}
+.hallv.zoomed{cursor:grab;} .hallv.dragging{cursor:grabbing;}
+
+.hallv-note{
+  --font:var(--h-cute);
+  position:absolute;left:0;right:0;top:36%;width:max-content;max-width:calc(100% - 64px);margin:0 auto!important;padding:13px 24px 12px;box-sizing:border-box;border-radius:24px;
+  background:var(--h-milk);box-shadow:0 4px 0 var(--h-lip);font-size:17px;line-height:1.3;text-align:center;word-break:keep-all;
+}
+.hallv-dots{display:none;justify-content:center;gap:7px;height:16px;margin-bottom:6px;}
+.hallv-note.busy .hallv-dots{display:flex;}
+.hallv-dots b{width:10px;height:10px;border-radius:50%;background:var(--h-coral);animation:halluDot .9s ease-in-out infinite;}
+.hallv-dots b:nth-child(2){background:var(--h-butter);animation-delay:.12s;} .hallv-dots b:nth-child(3){background:var(--h-mint-lip);animation-delay:.24s;}
+@keyframes halluDot{0%,60%,100%{transform:none;}30%{transform:translateY(-6px);}}
+
+/* ---- the sheet of words ---- */
+.hallv-words{position:relative;min-height:var(--peek);background:var(--h-milk);box-shadow:0 -10px 30px rgba(122,80,38,.12);touch-action:pan-y;will-change:transform;cursor:default;}
+.hallv-words::before{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 14' preserveAspectRatio='none'><path d='M0 14C0 5.500 7.500.5 18 .5S36 5.500 36 14z' fill='%23fffdf7'/></svg>");}
+.hallv-more{position:absolute;left:0;right:0;top:-33px;z-index:1;width:max-content;margin:0 auto;--face:var(--h-butter);--lip:var(--h-butter-lip);}
+.hallv .hallv-more .hi{margin:0 -4px 0 -2px;}
+.hallv-inner{box-sizing:border-box;max-width:1080px;margin:0 auto;padding:24px max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));}
+.hallv-head{display:grid;grid-template-columns:minmax(0,1fr);gap:11px;}
+.hallv-title{font-size:23px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;}
+.hallv-who{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:0 10px;min-width:0;}
+.hallv-who > .hallu-face{grid-row:1/3;}
+.hallv-artist{--font:var(--h-cute);grid-area:1/2/3/3;justify-self:start;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:3px 0;font-size:17px;line-height:1.25;overflow-wrap:anywhere;text-decoration:none;}
+.hallv-kinds{grid-area:3/1/4/-1;margin-top:9px;}
+.hallv-who.one .hallv-artist{grid-row:1/2;} .hallv-who.one .hallv-kinds{grid-area:2/2/3/3;margin-top:0;}
+a.hallv-artist:hover{text-decoration:underline;text-decoration-color:var(--h-coral);text-decoration-thickness:2px;text-underline-offset:4px;}
+.hallv-room{--face:var(--h-blue);--lip:var(--h-blue-lip);grid-area:1/3/3/4;}
+.hallv-kinds,.hallv-facts{display:flex;flex-wrap:wrap;gap:6px;}
+.hallv-facts[hidden]{display:none;}
+.hallv-chip{padding:4px 11px;border-radius:999px;background:var(--h-oat);font-size:14px;line-height:1.35;overflow-wrap:anywhere;}
+.hallv-kinds .hallv-chip{background:#e9f4df;color:#57682c;font-size:13px;padding:3px 10px;}
+.hallv-flowers{display:flex;align-items:center;gap:8px;min-height:52px;}
+.hallv-garden{display:flex;flex:none;padding-left:5px;}
+.hallv-garden .hi{font-size:28px;margin-left:-9px;transform:rotate(var(--tilt));transform-origin:50% 90%;}
+@media (max-width:479px){ .hallv-garden .hi:nth-child(n+5){display:none;} .hallv .hallv-put{padding-inline:17px;} }
+.hallv-count{--font:var(--h-cute);flex:1;min-width:0;font-size:16px;line-height:1.3;word-break:keep-all;}
+.hallv-count > *{display:block;} .hallv-count small{font-size:14px;color:var(--h-ink-2);}
+.hallv-put{--face:var(--h-pink);--lip:var(--h-pink-lip);flex:none;}
+.hallv-put.done{--face:var(--h-mint);--lip:var(--h-mint-lip);cursor:default;transform:none;}
+.hallv-put.busy{opacity:.6;}
+
+.hallv-story,.hallv-side{display:grid;gap:14px;align-content:start;margin-top:16px;}
+.hallv-story[hidden]{display:none;}
+.hallv-part{min-width:0;padding:18px 20px 20px;border-radius:24px;background:#fdf1d9;}
+.hallv-part h3{display:flex;align-items:center;gap:8px;margin-bottom:12px;padding-bottom:11px;border-bottom:2px dashed rgba(134,102,79,.24);font-size:18px;line-height:1.25;}
+.hallv-part h3 .hi{font-size:26px;}
+.hallv-story .hallv-part + .hallv-part{background:#f3edfb;}
+.hallv-side .hallv-part{background:#eaf5e9;}
+.hallv-side .hallv-part + .hallv-part{background:#fdeeea;}
+.hallv-text,.hallv-link{font-size:16px;line-height:1.75;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;}
+.hallv-text{white-space:pre-line;}
+.hallv-link{display:inline-block;padding:2px 0;color:var(--h-ink);text-underline-offset:4px;text-decoration-color:var(--h-coral);text-decoration-thickness:2px;}
+.hallv-page{justify-self:center;margin-top:4px;max-width:100%;white-space:normal;text-align:center;}
+
+/* Wide enough for two columns, and for the buttons to stand beside the
+   picture instead of above it. */
+@media (min-width:760px){
+  .hallv{--peek:clamp(140px,20%,172px);}
+  .hallv-window{padding:36px max(86px,calc(env(safe-area-inset-right,0px) + 72px)) 46px max(86px,calc(env(safe-area-inset-left,0px) + 72px));}
+  .hallv-zoom{right:var(--h-edge-r);top:calc(var(--h-top) + 58px);}
+  .hallv-prev,.hallv-next{top:calc(50% - 23px);left:max(20px,env(safe-area-inset-left,0px));}
+  .hallv-next{left:auto;right:max(20px,env(safe-area-inset-right,0px));}
+  .hallv-inner{padding-inline:32px;padding-bottom:44px;}
+  .hallv-head{grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:10px 40px;align-items:center;grid-template-areas:"title who" "facts flowers";}
+  .hallv-title{grid-area:title;font-size:28px;} .hallv-who{grid-area:who;max-width:460px;justify-self:end;} .hallv-flowers{grid-area:flowers;justify-self:end;} .hallv-facts{grid-area:facts;align-self:center;}
+  .hallv-count{flex:none;max-width:260px;}
+  .hallv-inner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,344px);gap:0 18px;} .hallv-head{grid-column:1/-1;}
+  .hallv.wordless .hallv-side{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));} .hallv.wordless .hallv-page{grid-column:1/-1;}
+  .hallv-part{padding:22px 26px 24px;}
+}
+/* Beside a long story the artist's own card stays in sight. */
+@media (min-width:760px) and (min-height:560px){ .hallv-side{position:sticky;top:64px;} }
+/* A phone held sideways: one line of the words, everything else picture. */
+@media (max-height:480px) and (min-width:560px){
+  .hallv{--peek:84px;}
+  .hallv-window{padding:24px max(78px,calc(env(safe-area-inset-right,0px) + 66px)) 30px max(78px,calc(env(safe-area-inset-left,0px) + 66px));}
+  .hallv-zoom{top:var(--h-top);right:auto;left:var(--h-edge);}
+  .hallv-prev,.hallv-next{top:calc(50% - 16px);left:var(--h-edge);}
+  .hallv-next{left:auto;right:var(--h-edge-r);}
+  .hallv-inner{padding-top:20px;padding-inline:24px;} .hallv-title{font-size:20px;}
+  .hallv-head{grid-template-columns:minmax(0,1fr) minmax(0,auto);grid-template-areas:"title who" "facts flowers";gap:8px 24px;}
+}
+
+/* ================= the wardrobe ================= */
+.hallc{
+  left:0;right:0;bottom:0;height:52%;display:flex;flex-direction:column;pointer-events:none;
+  transform:translate3d(0,104%,0);will-change:transform;transition:transform .28s cubic-bezier(.2,.9,.3,1);
+}
+.hallc.on{transform:translate3d(0,0,0);pointer-events:auto;}
+/* The top row steps aside: my name tag of buttons is not for now. */
+.hall-top{transition:opacity .2s linear;}
+.hall.dressing .hall-top{opacity:0;pointer-events:none;}
+.hall.dressing .hall-top *{pointer-events:none;}
+
+.hallc-head{display:flex;align-items:center;gap:10px;flex:none;padding:9px max(14px,env(safe-area-inset-right,0px)) 7px max(18px,env(safe-area-inset-left,0px));}
+.hallc-head h2{flex:0 1 auto;min-width:0;font-size:21px;line-height:1.2;word-break:keep-all;}
+.hallc-head .hallc-x{margin-left:auto;}
+.hallc-count{
+  --font:var(--h-cute);
+  display:inline-flex;align-items:center;flex:none;min-height:28px;padding:1px 11px 0 7px;box-sizing:border-box;border-radius:999px;background:var(--h-butter);font-size:16px;line-height:1;font-variant-numeric:tabular-nums;
+}
+.hallc-count .hi{font-size:19px;margin-right:4px;} .hallc-count b{font-weight:400;} .hallc-count small{font-size:13px;color:var(--h-ink-2);}
+
+.hallc-scroll{
+  flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e2c79b transparent;will-change:transform;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+}
+/* What it wears now: three pockets, a stitch round each. */
+.hallc-now{display:flex;align-items:center;gap:10px;padding:4px 2px 6px;}
+.hallc-pocket{flex:none;justify-content:center;width:58px;height:58px;padding:0;border-radius:19px;}
+.hallc-pocket::before{content:'';position:absolute;inset:4px;border:2px dashed rgba(90,63,48,.26);border-radius:15px;}
+.hallc-pocket > .hi{font-size:27px;opacity:.42;}
+.hallc-pocket.empty{box-shadow:none;}
+.hallc-shoot{flex:1;min-width:0;--face:#ffd9c9;--lip:#f0ac94;padding-inline:12px;}
+
+.hallc-tabs{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:8px;padding:7px 2px 11px;background:var(--h-cream);}
+.hallc-tabs .h-tab{flex:1 1 auto;gap:5px;padding-inline:9px;}
+.hallc-tabs .h-tab .hi{margin-left:-3px;}
+.hallc-tabs .h-tab[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--h-coral),0 1px 0 var(--h-coral-lip);}
+
+.hallc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(70px,30%),1fr));gap:13px 10px;padding:9px 6px 8px 2px;}
+@media (min-width:640px) and (orientation:portrait){ .hallc-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));} }
+.hallc-grid .h-tile{padding:7px 4px 9px;justify-content:flex-start;}
+.hallc-grid .h-tile > :last-child{max-width:100%;overflow-wrap:anywhere;}
+.hallc-grid .h-tile[aria-pressed="true"]{--face:#fff1d2;}
+/* The picture jumps, not the tile: inside its own box nothing else has to be
+   drawn again. */
+.hallu-item{top:0;}
+.hop .hallu-item{animation:halluHop .46s ease-out;}
+@keyframes halluHop{0%{top:0;}28%{top:-10px;}52%{top:0;}70%{top:-4px;}100%{top:0;}}
+.h-tile.locked{cursor:default;} .h-tile.locked:active,.h-tile.locked:hover{transform:none;box-shadow:none;}
+.h-tile.locked > .hi-lock{position:absolute;top:5px;right:5px;font-size:20px;}
+.h-tile.locked{font-size:13px;}
+
+.hallc-none{--font:var(--h-cute);padding:14px 4px 6px;font-size:16px;line-height:1.4;text-align:center;color:var(--h-ink-2);word-break:keep-all;}
+.hallc-get{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 2px 6px;padding:14px 16px 16px;border-radius:22px;background:var(--h-milk);}
+.hallc-get > .hi{font-size:40px;}
+.hallc-get > div:nth-child(2){flex:1;min-width:150px;line-height:1.4;}
+.hallc-get strong{--font:var(--h-cute);display:block;font-size:17px;font-weight:400;word-break:keep-all;} .hallc-get span.h-text{font-size:15px;color:var(--h-ink-2);word-break:keep-all;}
+.hallc-row{display:flex;flex-wrap:wrap;gap:12px 10px;}
+.hallc-get .hallc-row{flex:1 1 100%;} .hallc .hallc-get .h-btn{flex:1 1 auto;}
+.hallc-get a:first-child{--face:var(--h-mint);--lip:var(--h-mint-lip);} .hallc-get a + a{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+
+.hallc-paint{display:grid;justify-items:center;gap:12px;padding:12px 4px 8px;text-align:center;}
+.hallc-paint .h-text{max-width:30em;font-size:15px;line-height:1.6;color:var(--h-ink-2);word-break:keep-all;text-wrap:balance;}
+.hallc-paint .hallc-none{padding-bottom:0;}
+.hallc-drops{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 6px;}
+.hallc-drops svg{width:44px;height:auto;transform:rotate(calc((var(--i) - 2.5) * 4deg)) translateY(calc((var(--i) - 2.5) * (var(--i) - 2.5) * 1.2px));}
+.hallc-paint .hallc-row{justify-content:center;}
+.hallc-paint .asking > p{flex:1 1 100%;--font:var(--h-cute);font-size:17px;line-height:1.35;word-break:keep-all;}
+.hallc-coral{--face:var(--h-coral);--lip:var(--h-coral-lip);}
+
+/* The snapshot. */
+.hallc-photo{flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;gap:10px 26px;padding:12px 18px calc(16px + env(safe-area-inset-bottom,0px));}
+.hallc-photo[hidden]{display:none;}
+.hallc-polaroid{position:relative;flex:none;box-sizing:border-box;width:172px;padding:13px 13px 9px;border-radius:8px;background:#fffefb;box-shadow:0 3px 0 #ead5b0,0 12px 26px rgba(122,80,38,.22);transform:rotate(-3deg);text-align:center;}
+.hallc-polaroid::before{content:'';position:absolute;left:50%;top:-11px;width:66px;height:20px;margin-left:-33px;transform:rotate(4deg);background:rgba(255,217,122,.92);}
+.hallc-pane{display:grid;place-items:center;width:146px;height:146px;border-radius:50%;overflow:hidden;background:#ffe9c4;}
+.hallc-pane .hi{font-size:60px;opacity:.5;} .hallc-pane img{display:block;width:100%;height:100%;object-fit:cover;}
+.hallc-caption{--font:var(--h-cute);display:block;margin-top:7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:1.3;}
+.hallc-ask{--font:var(--h-cute);flex:1 1 100%;font-size:18px;line-height:1.35;text-align:center;word-break:keep-all;}
+.hallc-photo .hallc-row{flex:1 1 100%;justify-content:center;} .hallc .hallc-photo .h-btn.main{flex:0 1 230px;}
+.hallc.saving .hallc-photo .h-btn{opacity:.55;pointer-events:none;}
+
+/* Beside the doll instead of under it: the scallops go to the left edge. */
+@media (orientation:landscape){
+  .hallc{left:auto;top:0;width:min(400px,100%);height:auto;transform:translate3d(108%,0,0);}
+  .hallc::before{left:-13px;right:auto;top:0;bottom:0;width:14px;height:auto;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 36' preserveAspectRatio='none'><path d='M14 0C5.500 0 .5 7.500.5 18S5.500 36 14 36z' fill='%23fff6e3'/></svg>") 0 50%/14px 36px repeat-y;}
+  .hallc-head{padding-top:max(12px,env(safe-area-inset-top,0px));}
+}
+@media (max-height:480px){ .hallc-photo{gap:8px 20px;padding-block:14px 12px;} .hallc-polaroid{width:146px;padding:10px 10px 6px;} .hallc-pane{width:126px;height:126px;} .hallc-caption{margin-top:4px;font-size:14px;} .hallc-ask{font-size:16px;} }
+@media (orientation:landscape) and (min-height:560px){
+  .hallc-now{padding-block:10px 12px;} .hallc-pocket{width:70px;height:70px;} .hallc-pocket .hallu-item{transform:scale(1.2);}
+  .hallc-polaroid{width:236px;padding:16px 16px 12px;} .hallc-pane{width:204px;height:204px;}
+}
+
+/* ================= menu, how to get around, snacks ================= */
+/* A honey veil, not a dark one: the hall stays sunny behind the sheet. */
+.hallp{inset:0;background:rgba(255,219,163,.62);opacity:0;pointer-events:none;will-change:opacity;transition:opacity .22s linear;}
+.hallp.on{opacity:1;pointer-events:auto;}
+.hallp-sheet{
+  position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;max-height:min(88%,calc(100% - 44px));
+  transform:translate3d(0,40px,0);will-change:transform;transition:transform .3s cubic-bezier(.2,.9,.3,1);
+}
+.hallp.on .hallp-sheet{transform:translate3d(0,0,0);}
+.hallp-head{display:flex;align-items:center;gap:10px;flex:none;padding:10px 14px 8px 20px;}
+.hallp-head h2{flex:1;min-width:0;font-size:23px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;}
+.hallp-body{flex:1 1 auto;min-height:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e2c79b transparent;padding:4px 16px calc(20px + env(safe-area-inset-bottom,0px));}
+
+.hallp-side,.hallp-main{min-width:0;}
+.hallp-side{display:grid;gap:14px;align-content:start;}
+.hallp-here{display:flex;align-items:center;gap:13px;padding:13px 16px 12px;border-radius:24px;box-shadow:0 4px 0 var(--h-lip);}
+.hallp-here .hallu-face{width:56px;height:56px;font-size:24px;border-color:#ffe3a3;box-shadow:none;}
+.hallp-here > div{min-width:0;} .hallp-here small{display:block;font-size:13px;line-height:1.3;color:var(--h-ink-2);}
+.hallp-here strong{--font:var(--h-cute);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:19px;font-weight:400;line-height:1.25;overflow-wrap:anywhere;}
+.hallp-people{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:14px;line-height:1.3;color:var(--h-ink-2);} .hallp-people .hi{font-size:20px;}
+.hallp-hall{background:var(--h-mint);} .hallp-hall .hi{font-size:.72em;} .hallu-face.hallp-hall{font-size:36px;} .hallp-here .hallp-hall{font-size:44px;border-color:var(--h-mint);}
+.hallp-join{display:grid;gap:11px;justify-items:stretch;padding:15px 16px 17px;border-radius:24px;background:#ffeccd;text-align:center;}
+.hallp-join p{font-size:15px;line-height:1.5;word-break:keep-all;}
+.hallp-flowers{--font:var(--h-cute);display:flex;align-items:center;gap:9px;padding:9px 18px 8px 14px;border-radius:22px;background:var(--h-pink);font-size:16px;line-height:1.3;}
+.hallp-flowers .hi{font-size:32px;} .hallp-flowers strong{margin-left:auto;font-size:20px;font-weight:400;white-space:nowrap;}
+.hallp-doing{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;}
+.hallp-doing .h-btn{min-height:54px;padding:6px 14px 5px;white-space:normal;word-break:keep-all;text-align:left;font-size:16px;}
+.hallp-doing .hi{flex:none;font-size:30px;margin-left:-2px;}
+.hallp-dress{--face:#ffd9c9;--lip:#f0ac94;} .hallp-how{--face:var(--h-blue);--lip:var(--h-blue-lip);}
+
+.hallp-main{margin-top:20px;}
+.hallp-main h3{display:flex;align-items:center;gap:8px;font-size:19px;line-height:1.3;} .hallp-main h3 .h-badge{background:var(--h-butter);}
+.hallp-rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(152px,100%),1fr));gap:20px 12px;padding:16px 0 8px;}
+/* A door plate, hanging from its peg. */
+.hallp-plate{
+  --face:var(--h-milk);--lip:var(--h-lip);
+  position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;gap:0 9px;box-sizing:border-box;min-height:70px;margin:0;padding:11px 12px 10px 11px;
+  border:0;border-radius:18px;background:var(--face);box-shadow:0 4px 0 var(--lip);text-align:left;cursor:pointer;transition:transform .2s var(--h-spring),box-shadow .2s var(--h-spring);
+}
+.hallp-plate::before{content:'';position:absolute;left:50%;top:-11px;width:46px;height:12px;margin-left:-23px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 12'><path d='M3 12L23 3.500 43 12' fill='none' stroke='%23c79a6b' stroke-width='2.4' stroke-linecap='round'/><circle cx='23' cy='4' r='3.6' fill='%23a5744c'/></svg>") center/contain no-repeat;}
+.hallp-plate.butter{--face:#ffe9ae;--lip:#edc668;} .hallp-plate.pink{--face:var(--h-pink);--lip:var(--h-pink-lip);} .hallp-plate.mint{--face:var(--h-mint);--lip:var(--h-mint-lip);}
+.hallp-plate.blue{--face:var(--h-blue);--lip:var(--h-blue-lip);} .hallp-plate.lilac{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+.hallp-plate .hallu-face{grid-row:1/3;box-shadow:none;}
+.hallp-name{--font:var(--h-cute);align-self:end;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:16px;line-height:1.2;overflow-wrap:anywhere;}
+.hallp-plate small{align-self:start;margin-top:2px;font-size:13px;line-height:1.3;color:#76573f;}
+.hallp-plate .h-badge{position:absolute;top:-9px;right:-4px;}
+.hallp-plate[aria-current]{box-shadow:inset 0 0 0 3px var(--h-coral),0 4px 0 var(--h-coral-lip);}
+@media (hover:hover){ .hallp-plate:hover{transform:translateY(-2px);} }
+.hallp-plate:active{transform:translateY(3px);}
+.hallp-away{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:16px;border-top:2px dashed var(--h-stitch);}
+.hallp-away .h-btn{flex:1 1 auto;}
+
+.hallp-help{display:grid;gap:12px;padding:0;list-style:none;}
+.hallp-help li{display:flex;align-items:flex-start;gap:13px;padding:13px 16px 14px 13px;border-radius:22px;background:var(--h-milk);}
+.hallp-pic{display:grid;place-items:center;flex:none;width:54px;height:54px;border-radius:50%;background:var(--h-butter);font-size:34px;}
+.hallp-pic.butter{background:#ffe9ae;} .hallp-pic.pink{background:var(--h-pink);} .hallp-pic.mint{background:var(--h-mint);} .hallp-pic.blue{background:var(--h-blue);} .hallp-pic.lilac{background:var(--h-lilac);}
+.hallp-help div{min-width:0;} .hallp-help h3{font-size:17px;line-height:1.3;} .hallp-help p{margin-top:3px;font-size:15px;line-height:1.55;color:var(--h-ink-2);word-break:keep-all;overflow-wrap:anywhere;}
+.hallp-help kbd{--font:var(--h-cute);display:inline-block;min-width:22px;padding:1px 6px 0;box-sizing:border-box;border-radius:7px;background:var(--h-oat);box-shadow:0 2px 0 var(--h-lip);color:var(--h-ink);font-size:14px;line-height:1.35;text-align:center;}
+.hallp-done{display:flex;margin:18px auto 6px;}
+
+.hallp .hallc-grid{padding:12px 6px 10px;}
+.hallp .hallc-grid .h-tile{padding-block:12px 11px;}
+.hallp .hallc-grid .h-badge{position:absolute;top:-8px;right:-5px;}
+
+/* In the middle of a wide screen, as a card with two columns. */
+@media (min-width:700px){
+  .hallp-sheet{inset:0;margin:auto;width:min(780px,calc(100% - 48px));height:fit-content;max-height:min(720px,calc(100% - 52px));border-radius:0 0 30px 30px;}
+  .hallp-head{padding:14px 18px 8px 26px;} .hallp-body{padding:6px 24px 24px;border-radius:0 0 30px 30px;}
+  .hallp[data-kind="menu"] .hallp-body{display:grid;grid-template-columns:262px minmax(0,1fr);gap:0 26px;align-content:start;} .hallp-main{margin-top:0;} .hallp-away{grid-column:1/-1;}
+  .hallp[data-kind="menu"] .hallp-doing{grid-template-columns:1fr;}
+  .hallp-help{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .hallp[data-kind="snack"] .hallp-sheet{width:min(560px,calc(100% - 48px));} .hallp .hallc-grid{grid-template-columns:repeat(5,minmax(0,1fr));}
+}
+
+@media (prefers-reduced-motion:reduce){ .hallv-dots b,.hop .hallu-item{animation:none;} }

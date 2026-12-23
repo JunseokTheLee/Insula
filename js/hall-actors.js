@@ -266,7 +266,8 @@
       if (a.hop) {
         const h = a.hop; h.t += dt / 0.42; const k = smooth(h.t);
         a.x = h.x + (h.to.x - h.x) * k; a.z = h.z + (h.to.z - h.z) * k; a.yaw = h.yaw + turnTo(h.to.yaw, h.yaw) * k;
-        if (h.t >= 1) { a.hop = null; a.face = h.to.yaw; a.sx = a.x; a.sz = a.z; }
+        // (getting up to go somewhere: that walk has already said which way to face at its end)
+        if (h.t >= 1) { a.hop = null; if (!a.path) a.face = h.to.yaw; a.sx = a.x; a.sz = a.z; }
       }
       const v = a.hop || a.seat ? 0 : Math.hypot(a.vx, a.vz); a.walking = v > 0.06;
       a.still = a.walking || a.hop ? 0 : a.still + dt;

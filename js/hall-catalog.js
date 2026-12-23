@@ -32,7 +32,7 @@
     ['fedora_brown', 'head', '갈색 중절모', 'Brown fedora'],
     ['fedora_black', 'head', '검은 중절모', 'Black fedora'],
     ['fedora_cream', 'head', '크림색 중절모', 'Cream fedora'],
-    ['bowler', 'head', '둥근 신사 모자', 'Bowler hat'],
+    ['bowler', 'head', '둥근 중산모', 'Bowler hat'],
     ['top_hat', 'head', '실크해트', 'Top hat'],
     ['flat_cap', 'head', '헌팅캡', 'Flat cap'],
     ['beret_coral', 'head', '산호색 베레모', 'Coral beret'],
