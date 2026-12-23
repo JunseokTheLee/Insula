@@ -252,6 +252,10 @@
 
     let p = null, root = null, trash = [], opening = 0;                 // the room that stands, and what to free with it
     const own = x => { trash.push(x); return x; };
+    // A shader goes with the last material that uses it, and would be compiled anew in every room: the first material of
+    // each kind is kept for good.
+    const kept = new Map();
+    const ownMat = (kind, m) => { if (kept.has(kind)) return own(m); kept.set(kind, keepAll(m)); return m; };
     let windows = null, windowsComing = null;
 
     const world = {
@@ -357,6 +361,7 @@
       for (const it of p.windows) if (it.pane) { it.pane.parent.remove(it.pane); panes.push(it.pane); it.pane = null; }
       if (p.words) { p.words.group.removeFromParent(); p.words.dispose(); }
       dropPictures(); scene.remove(root); for (const x of trash) x.dispose();
+      for (const m of kept.values()) if (m.map) m.map = m.lightMap = null;
       trash = []; root = null; p = null; byWork.clear(); ways = null;
       world.arts = []; world.seats = []; world.doors = []; world.catWalk = []; world.room = null;
     }
@@ -406,7 +411,7 @@
     function paintWalls() {
       const long = Math.max(...p.faces.map(w => w.L)), ppm = Math.min(40, 1016 / long), CW = 1024; let x = 0, y = 0, row = 0;
       for (const w of p.faces) { const a = Math.ceil(w.L * ppm) + 4, b = Math.ceil(w.h * ppm) + 4; if (x + a > CW) { x = 0; y += row; row = 0; } w.px = { x: x + 2, y: y + 2 }; x += a; row = Math.max(row, b); }
-      const c = H.util.canvas(CW, y + row), g = c.getContext('2d'), r = rng(5);
+      const c = H.util.canvas(CW, y + row), g = c.getContext('2d', { willReadFrequently: true }), r = rng(5);
       p.faces.forEach((w, i) => {
         const a = w.L * ppm, b = w.h * ppm; g.save(); g.translate(w.px.x, w.px.y); g.beginPath(); g.rect(-2, -2, a + 4, b + 4); g.clip();
         g.fillStyle = TONES[i < 4 ? i : w.yaw ? 2 : 0]; g.fillRect(-2, -2, a + 4, b + 4);
@@ -423,7 +428,7 @@
       const px = g.getImageData(0, 0, CW, c.height), d = px.data;
       for (let i = 0; i < d.length; i += 4) { const k = (r() - 0.5) * 3.4; d[i] += k; d[i + 1] += k; d[i + 2] += k; }
       g.putImageData(px, 0, 0);
-      const map = own(texture(c)), mat = own(new THREE.MeshBasicMaterial({ map }));
+      const map = own(texture(c)), mat = ownMat('wall', new THREE.MeshBasicMaterial({ map }));
       return { mat, uv: (w, u, y2) => [(w.px.x + (u + w.L / 2) * ppm) / CW, 1 - (w.px.y + (w.h - y2) * ppm) / c.height] };
     }
 
@@ -460,7 +465,7 @@
         hung.forEach((it, i) => { it.slot = i; [WOOD.back, WOOD.front, WOOD.lip, WOOD.mat, WOOD.plate].forEach((k, j) => boxes.setColorAt(i * 5 + j, new THREE.Color(k))); });
         g.add(soft, boxes); w.boxes = boxes; w.soft = soft;
         for (const it of hung) {
-          const pic = new THREE.Mesh(quad, own(pictureMaterial())); g.add(pic); it.pic = pic; it.ratio = ratios.get((it.work || it.room.works[0]).id) || 0.8; it.now = null;
+          const pic = new THREE.Mesh(quad, ownMat('picture', pictureMaterial())); g.add(pic); it.pic = pic; it.ratio = ratios.get((it.work || it.room.works[0]).id) || 0.8; it.now = null;
           if (it.work) { const f = on(w, it.u, 0.14), st = on(w, it.u - STAND.left, STAND.out); it.art = { work: it.work, x: f.x, y: PIC.y, z: f.z, yaw: w.yaw, w: 2, h: 2.5, stand: { x: st.x, z: st.z, yaw: w.yaw } }; byWork.set(it.work.id, it); }
           frame(it);
         }
@@ -501,7 +506,7 @@
       const xyz = geo.attributes.position, uv = geo.attributes.uv; geo.setAttribute('uv1', uv.clone());
       for (let i = 0; i < uv.count; i++) uv.setXY(i, xyz.getX(i) / 12.4, -xyz.getZ(i) / 4.96);
       const light = own(texture(paintLight())); light.channel = 1;
-      const floor = new THREE.Mesh(geo, own(new THREE.MeshBasicMaterial({ map: planks, lightMap: light, lightMapIntensity: Math.PI * FLOOR.gain })));
+      const floor = new THREE.Mesh(geo, ownMat('floor', new THREE.MeshBasicMaterial({ map: planks, lightMap: light, lightMapIntensity: Math.PI * FLOOR.gain })));
       const { lit, plain, mesh } = pair();
       lit.box(0, -0.17, 0, W + 2 * WALL.t, 0.33, D + 2 * WALL.t, 0xe6c08a);
       root.add(floor, mesh());
@@ -589,17 +594,19 @@
       const soft = new THREE.Mesh(geo, shadowMat); soft.renderOrder = 1; root.add(soft);
     }
     // A board with round corners and softly broken edges, lying on y = 0; its long side runs along x.
+    const slabs = new Map();
     function slab(w, d, h, r, soft) {
+      const key = [w, d, h, r, soft].join(); if (slabs.has(key)) return slabs.get(key);
       const a = w / 2 - soft, b = d / 2 - soft, q = Math.min(r, a, b), s = new THREE.Shape();
       s.moveTo(-a + q, -b); s.lineTo(a - q, -b); s.absarc(a - q, -b + q, q, -Math.PI / 2, 0, false); s.lineTo(a, b - q); s.absarc(a - q, b - q, q, 0, Math.PI / 2, false);
       s.lineTo(-a + q, b); s.absarc(-a + q, b - q, q, Math.PI / 2, Math.PI, false); s.lineTo(-a, -b + q); s.absarc(-a + q, -b + q, q, Math.PI, Math.PI * 1.5, false);
-      const g = new THREE.ExtrudeGeometry(s, { depth: h - 2 * soft, bevelThickness: soft, bevelSize: soft, bevelSegments: soft > 0.02 ? 3 : 1, curveSegments: 4 }); g.rotateX(-Math.PI / 2); g.translate(0, soft, 0); return g;
+      const g = new THREE.ExtrudeGeometry(s, { depth: h - 2 * soft, bevelThickness: soft, bevelSize: soft, bevelSegments: soft > 0.02 ? 3 : 1, curveSegments: 4 }); g.rotateX(-Math.PI / 2); g.translate(0, soft, 0); slabs.set(key, g); return g;
     }
     // A marshmallow of a cushion on every place to sit.
     const PADS = [0xffd97a, 0xffc9c2, 0xc4e6c9, 0xbfe1ee, 0xdccff2]; let pads = 0;
     function cushion(s, seat) { s.add(slab(0.56, 0.4, 0.062, 0.15, 0.03), PADS[pads++ % PADS.length], seat.x, H.SEAT_Y - 0.024, seat.z, { ry: seat.yaw }); }
     // A small round thing of 32 triangles: petals, blossoms, leaves.
-    const bead = (s, x, y, z, a, b, c, color, o) => s.add(new THREE.OctahedronGeometry(1, 1), color, x, y, z, { ...o, scale: [a, b, c] });
+    const BEAD = new THREE.OctahedronGeometry(1, 1), bead = (s, x, y, z, a, b, c, color, o) => s.add(BEAD, color, x, y, z, { ...o, scale: [a, b, c] });
     function ringBench(s, b) {
       const a = b.r - 0.25, z = b.r + 0.25, y = H.SEAT_Y;
       s.lathe([[a, y - 0.1], [z - 0.03, y - 0.1], [z, y - 0.075], [z, y - 0.02], [z - 0.03, y], [z - 0.06, y], [a, y]], 0xb9683a, b.x, 0, b.z, { seg: 56 });
@@ -766,7 +773,7 @@
     const PLATE = { w: 0.66, h: 0.29 }, SIGN = { w: 1.86, h: 0.5, y: 3.02 };
     function lettering() {
       const small = p.arts.length > 40, pw = small ? 200 : 256, ph = Math.round(pw * PLATE.h / PLATE.w), sw = 512, sh = Math.round(sw * SIGN.h / SIGN.w), per = Math.floor(1024 / pw), signs = Math.ceil(p.doors.length / 2) * sh;
-      const c = H.util.canvas(1024, Math.max(4, signs + Math.ceil(p.arts.length / per) * ph)), g = c.getContext('2d'), map = own(texture(c)), mat = own(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+      const c = H.util.canvas(1024, Math.max(4, signs + Math.ceil(p.arts.length / per) * ph)), g = c.getContext('2d'), map = own(texture(c)), mat = ownMat('label', new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
       const cells = [...p.doors.map((it, i) => ({ it, x: (i % 2) * sw, y: Math.floor(i / 2) * sh, w: sw, h: sh })), ...p.arts.map((it, i) => ({ it, x: (i % per) * pw, y: signs + Math.floor(i / per) * ph, w: pw, h: ph }))];
       for (const w of p.faces) {
         const mine = cells.filter(k => k.it.wall === w); if (!mine.length) continue;
@@ -788,9 +795,12 @@
     }
     // Writes `text` as large as it fits, then shortens it.
     function write(g, text, x, y, width, size, least, font, weight = 400) {
-      let px = size; const set = () => { g.font = `${weight} ${px}px ${font}`; return g.measureText(text).width; };
-      while (set() > width && px > least) px -= 1;
-      if (set() > width) { while (text.length > 1 && g.measureText(text + '…').width > width) text = text.slice(0, -1); text = text.trimEnd() + '…'; }
+      const wide = px => { g.font = `${weight} ${px}px ${font}`; return g.measureText(text).width; };
+      let now = wide(size); if (now > width) now = wide(Math.max(least, Math.floor(size * width / now)));
+      if (now > width + 1) {
+        const all = [...text], cut = n => all.slice(0, n).join('').trimEnd() + '…'; let n = Math.min(all.length, Math.ceil(all.length * width / now) + 1);
+        while (n > 1 && g.measureText(cut(n)).width > width) n--; text = cut(n);
+      }
       g.fillText(text, x, y);
     }
     const SANS = "'Pretendard','Noto Sans KR',sans-serif";
@@ -815,16 +825,22 @@
         const dx = x - a.x, dz = z - a.z, f = forward(a.yaw), out = -(dx * f.x + dz * f.z), side = Math.abs(dz * f.x - dx * f.z);
         if (out < 0.2 || out > 3 || side > 1.55) continue;
         // In a corner two pictures are as near: the one whose place this is, or the one a body looks at.
-        const s = Math.hypot(x - a.stand.x, z - a.stand.z) - (rig.me && Math.hypot(x - rig.me.x, z - rig.me.z) < 0.05 ? Math.cos(rig.me.yaw - a.yaw) * 0.6 : 0);
+        const s = Math.hypot(x - a.stand.x, z - a.stand.z) - (rig.me && Math.hypot(x - rig.me.x, z - rig.me.z) < 0.3 ? Math.cos(rig.me.yaw - a.yaw) * 0.6 : 0);
         if (s < score) { score = s; best = a; }
       }
       return best;
     }
-    // Forty places in three rows under a picture, dealt out so that the first few are already far apart. The same for
-    // everybody: they hang on the work and the number alone, not on the picture's size.
-    const ROW = 14, SPOTS = ROW * 3;
+    // Forty places in three rows under a picture, dealt out so that each new flower stands as far as it can from those
+    // already there. The same for everybody: they hang on the work and the number alone, not on the picture's size.
+    const ROW = 14, SPOTS = ROW * 3, dealt = new Map();
+    function deal(first) {
+      if (dealt.has(first)) return dealt.get(first);
+      const at = k => [(Math.floor(k / ROW) === 1 ? 0.5 : 0) + k % ROW, Math.floor(k / ROW) * 1.15], order = [first], gap = Array(SPOTS).fill(Infinity);
+      while (order.length < SPOTS) { const [x, y] = at(order[order.length - 1]); let next = 0; for (let k = 0; k < SPOTS; k++) { const [u, v] = at(k); gap[k] = Math.min(gap[k], Math.hypot(u - x, v - y)); if (gap[k] > gap[next] + 1e-6) next = k; } order.push(next); }
+      dealt.set(first, order); return order;
+    }
     function flowerSpot(art, i) {
-      const seed = hash(art.work.id), k = (i * 25 + seed) % SPOTS, row = [1, 0, 2][k % 3], col = Math.floor(k / 3), r = rng(seed + i * 7919);
+      const seed = hash(art.work.id), k = deal(seed % SPOTS)[i % SPOTS], row = Math.floor(k / ROW), col = k % ROW, r = rng(seed + i * 7919);
       const u = ((col + (row === 1 ? 0.5 : 0) + 0.25) / ROW - 0.5) * 2.36 + (r() - 0.5) * 0.024, d = 0.37 + row * 0.19 + (r() - 0.5) * 0.05, f = forward(art.yaw), out = d - 0.14;
       return { x: art.x - f.x * out - f.z * u, z: art.z - f.z * out + f.x * u, yaw: turnTo(art.yaw + Math.PI + (r() - 0.5) * 1.3, 0), s: 1.1 - row * 0.09 + (r() - 0.5) * 0.12 };
     }
@@ -924,7 +940,11 @@
     const rig = { x: 0, z: 0, yaw: 0, pitch: 0.12, dist: 4.5, want: 4.5, max: 14, goal: null, tilt: 0, glide: 0, told: false, rising: false, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, face: 0, dwell: 0, before: null, close: null, k: 0, cy: 0, cp: 0, fresh: false, greet: false, me: null };
     const SIT = { turn: 2.5, near: 0.78, pitch: 0.075 };           // turned this far from the way the seat faces
     const PITCH = [-0.17, 1.22], NEAR = 2, OVER = 0.7;             // OVER: how steeply the whole room is looked down on
-    const base = () => (camera.aspect < 1 ? { dist: Math.min(6, 2.35 / camera.aspect), y: 1.6, sit: 0.62, pitch: 0.085, fov: 60 } : { dist: 4.5, y: 1.48, sit: 0.9, pitch: 0.122, fov: 52 });
+    // The page's buttons above and its line of advice below leave the middle of the screen: on a short one the camera
+    // stands further off, so that the picture and the doll, feet and all, fit between them.
+    let high = 800;                                                // the stage's height, in css pixels
+    const base = () => (camera.aspect < 1 ? { dist: Math.min(6, Math.max(2.35 / camera.aspect, 3.45 / Math.max(0.1, 1 - 330 / high) - 1.2)), y: 1.34 - Math.max(0, 780 - high) * 0.0013, sit: 0.62, pitch: 0.085, fov: 60 }
+      : { dist: 4.5 + 0.6 * clamp((560 - high) / 170, 0, 1), y: 1.48 + 0.16 * clamp((800 - high) / 200, 0, 1), sit: 0.9, pitch: 0.122, fov: 52 });
     const moving = () => held.size > 0 || rig.goal != null || Math.abs(rig.vy) + Math.abs(rig.vp) + Math.abs(rig.vk) + Math.abs(rig.align) > 0.004 || Math.abs(rig.want - rig.dist) > 0.01 || (rig.close ? rig.k < 0.999 : rig.k > 0.001);
     // From how far away the whole room fits the screen.
     function reach() {
@@ -1128,13 +1148,13 @@
     function resize() {
       const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight), was = base().dist;
       renderer.setPixelRatio(Math.min(TIERS[tier], devicePixelRatio || 1, tier > 2 ? 9 : Math.max(1, Math.sqrt(3.6e6 / (w * h))))); renderer.setSize(w, h, false);
-      camera.aspect = w / h; camera.fov = base().fov; camera.updateProjectionMatrix();
+      high = h; camera.aspect = w / h; camera.fov = base().fov; camera.updateProjectionMatrix();
       const k = base().dist / was; if (k !== 1) { rig.want *= k; rig.dist *= k; } reach();
       if (p) renderer.render(scene, camera);         // the canvas was wiped by its new size
     }
     function dispose() {
       opening++; for (const [el, type, fn, o] of listeners) el.removeEventListener(type, fn, o);
-      close(); if (windows) windows.dispose(); for (const x of [flat, quad, shadowMat, planks, softMat.map, softMat, block]) x.dispose(); renderer.dispose();
+      close(); if (windows) windows.dispose(); for (const x of [flat, quad, shadowMat, planks, softMat.map, softMat, block, ...kept.values()]) x.dispose(); renderer.dispose();
     }
 
     resize();
