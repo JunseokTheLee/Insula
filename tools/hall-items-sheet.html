@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  Draws the pictures for hall/items.webp: every item of js/hall-catalog.js on
+  its own, in the hall's light, large and on nothing. tools/hall-items-sheet.js
+  opens this page in a headless Chrome, takes the pictures out of <pre id=out>
+  and makes stickers of them; run that, not this.
+
+  Opened by hand (as a file) it shows the pictures too, which is the quick way
+  to try another angle: ?only=scarf_red,donut&view=20,12
+-->
+<head>
+<meta charset="UTF-8">
+<title>Hall items</title>
+<style>
+  body { margin: 16px; font: 13px sans-serif; background: #fff8ea; color: #5a3f30; }
+  #seen { display: flex; flex-wrap: wrap; gap: 8px; }
+  #seen figure { margin: 0; width: 160px; text-align: center; }
+  #seen img { width: 160px; height: 160px; background: #ffd97a; border-radius: 20px; }
+  #out { display: none; }
+</style>
+<script src="../js/hall-core.js"></script>
+<script src="../js/hall-catalog.js"></script>
+<script src="../js/hall-items.js"></script>
+</head>
+<body>
+<div id="seen"></div>
+<pre id="out"></pre>
+<script>
+"use strict";
+// Where each kind of item is looked at from: [yaw, pitch, roll] in degrees.
+// yaw 180 = into the doll's face, 0 = from behind it, 90 = from its right;
+// pitch = from above. OWN names the items with a better side.
+const VIEW = { head: [152, 12, 0], face: [156, 7, 0], neck: [158, 16, 0], snack: [158, 14, 0] };
+const OWN = {
+  sprout: [180, 8, 0], sprout_bloom: [16, 6, 0], clover: [170, 6, 0],
+  ribbon_red: [18, 16, 0], ribbon_pink: [62, 12, 0], ribbon_sky: [18, 14, 0], ribbon_dot: [166, 6, 0],
+  hairpin_cherry: [140, 10, 0], flower_crown: [165, 24, 0],
+  fedora_brown: [28, 14, 0], bowler: [30, 14, 0], brim_ribbon: [26, 18, 0], cloche: [120, 6, 0],
+  straw_hat: [28, 20, 0], bucket_hat: [30, 16, 0], cap_kinder: [22, 16, 0], beanie_mint: [30, 10, 0],
+  baby_bonnet: [128, 8, 0], headscarf: [24, 8, 0], sailor_hat: [160, 18, 0], grad_cap: [32, 22, 0],
+  gat: [160, 16, 0], jobawi: [140, 10, 0], headphones: [140, 10, 0], earmuffs: [148, 10, 0],
+  mustache: [166, 2, 0], monocle: [146, 6, 0],
+  scarf_stripe: [22, 14, 0], bandana: [168, 10, 0], necktie: [166, 8, 0], neck_ribbon: [168, 8, 0], camera: [160, 10, 0],
+  chips: [164, 8, 0], pretzel: [172, 4, 0], donut: [150, 10, 0], cookie: [160, 8, 0], bungeoppang: [164, 6, 0],
+  lollipop: [168, 4, 14], candy: [164, 8, 0], chocolate: [156, 10, 0], jelly: [162, 8, 0], tangerine: [164, 12, 0],
+};
+
+const Q = new URLSearchParams(location.search);
+const SIZE = Number(Q.get('size')) || 512;      // pixels per picture
+const FILL = Number(Q.get('fill')) || 0.8125;   // how much of it the item takes up
+
+(async () => {
+  const THREE = await Hall.loadThree(), rad = Math.PI / 180;
+  const only = Q.get('only') ? Q.get('only').split(',') : null, view = Q.get('view') ? Q.get('view').split(',').map(Number) : null;
+  const canvas = document.createElement('canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(SIZE, SIZE, false); renderer.setClearColor(0, 0);
+
+  const out = { items: [], missing: [], unlisted: [] };
+  const modelled = new Set(Hall.items.keys());
+  for (const key of modelled) if (!hallItem(key)) out.unlisted.push(key);
+
+  for (const item of HALL_ITEMS) {
+    if (only && !only.includes(item.key)) continue;
+    const model = modelled.has(item.key) ? Hall.items.build(THREE, item.key) : null;
+    if (!model) { out.missing.push(item.key); continue; }
+    const [yaw, pitch, roll] = view || OWN[item.key] || VIEW[item.slot];
+    // The item is turned, not the camera, so that the sun always comes from
+    // the same side of the picture.
+    const scene = new THREE.Scene(), hang = new THREE.Group(), turn = new THREE.Group();
+    Hall.addLight(THREE, scene); scene.add(hang); hang.add(turn); turn.add(model);
+    turn.rotation.y = -yaw * rad; hang.rotation.set(pitch * rad, 0, -(roll || 0) * rad); scene.updateMatrixWorld(true);
+    const box = new THREE.Box3(), p = new THREE.Vector3(); let triangles = 0, calls = 0;
+    model.traverse(m => {
+      if (!m.isMesh) return;
+      const at = m.geometry.attributes.position; calls++; triangles += m.geometry.index.count / 3;
+      for (let i = 0; i < at.count; i++) box.expandByPoint(p.fromBufferAttribute(at, i).applyMatrix4(m.matrixWorld));
+      // Nobody is inside a hat here: its far wall has to be seen from within.
+      if (m.material.side !== THREE.DoubleSide && !m.material.transparent) { m.material.side = THREE.DoubleSide; m.material.needsUpdate = true; }
+    });
+    const mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), half = Math.max(size.x, size.y) / 2 / FILL;
+    const eye = new THREE.OrthographicCamera(-half, half, half, -half, 0.01, 20);
+    eye.position.set(mid.x, mid.y, mid.z + 8); eye.updateProjectionMatrix();
+    renderer.clear(); renderer.render(scene, eye);
+    const url = canvas.toDataURL('image/png');
+    out.items.push({ key: item.key, index: item.index, triangles, calls, url });
+    const f = document.createElement('figure'), img = new Image(), c = document.createElement('figcaption');
+    img.src = url; c.textContent = item.key; f.append(img, c); document.getElementById('seen').append(f);
+  }
+  document.getElementById('out').textContent = JSON.stringify(out);
+})().catch(e => { document.getElementById('out').textContent = JSON.stringify({ error: String(e && e.stack || e) }); });
+</script>
+</body>
+</html>
