@@ -402,7 +402,9 @@ function openEditProfileModal(profile, forced) {
   closeEpDisabilitiesMenu();
   renderBlockedUsersSection(forced);
   document.getElementById('ep-country').value = profile.country_id ? String(profile.country_id) : '';
-  epAvatarPicker.setExisting(cdnUrl(profile.avatar_url || me.avatar || ''));
+  epPhotoBefore = cdnUrl(profile.avatar_url || me.avatar || '');
+  epAvatarPicker.setExisting(epPhotoBefore);
+  resetEpPhotoRow();
   document.getElementById('ep-username').value = profile.username || '';
   document.getElementById('ep-bio').value = profile.bio || '';
   for (const { key } of LINK_PLATFORMS) {
@@ -459,7 +461,103 @@ function closeEditProfileModal() {
   try { sessionStorage.removeItem(EP_DRAFT_KEY); } catch (e) { /* private mode */ }
   if (profileEditRequired) return;
   document.getElementById('edit-profile-modal').classList.remove('open');
+  stopEpPhoto();
 }
+// ---------- profile photo from inside the site (js/profile-photo.js, 2026-12-24) ----------
+// Two buttons under the photo box: the person's own character from the
+// exhibition hall, and their own artworks. Built here like the member-type
+// row below rather than in the 36 page copies of the dialog. What they do is
+// in js/profile-photo.js, fetched with its stylesheet when one of them is
+// first pressed: most openings of this dialog never need it.
+const LATE_ASSET_QS = (() => { try { return new URL(document.currentScript.src).search; } catch (e) { return ''; } })();
+const lateAssets = new Map();
+// A script or stylesheet of the site fetched after the page itself, once. It
+// carries this file's own ?v=, so a release swaps it together with the page
+// (the bump tool rewrites only the tags in the HTML). Scripts asked for
+// together run in that order; one that failed, or has not come after 20 s, may
+// be asked for again.
+function loadLateAsset(path) {
+  if (!lateAssets.has(path)) {
+    lateAssets.set(path, new Promise((resolve, reject) => {
+      const css = path.endsWith('.css'), el = document.createElement(css ? 'link' : 'script');
+      const fail = () => { clearTimeout(timer); el.remove(); lateAssets.delete(path); reject(new Error(`could not load ${path}`)); };
+      const timer = setTimeout(fail, 20000);
+      if (css) { el.rel = 'stylesheet'; el.href = path + LATE_ASSET_QS; }
+      else { el.async = false; el.src = path + LATE_ASSET_QS; }
+      el.onload = () => { clearTimeout(timer); resolve(); };
+      el.onerror = fail;
+      document.head.append(el);
+    }));
+  }
+  return lateAssets.get(path);
+}
+let epPhotoBefore = '';   // the photo the dialog opened with ('' for none)
+let epPhotoPress = 0;     // the last press; an older one still waiting for the file above is dropped
+// A photo on its way into the box: of which kind, and a promise of whether it
+// came. Save waits for it.
+let epPhotoJob = null;
+function trackEpPhoto(kind, came) {
+  const job = epPhotoJob = { kind, came };
+  came.finally(() => { if (epPhotoJob === job) epPhotoJob = null; });
+}
+function ensureEpPhotoRow() {
+  let box = document.getElementById('ep-photo');
+  if (box) return box;
+  box = document.createElement('div');
+  box.className = 'ep-photo';
+  box.id = 'ep-photo';
+  const button = (kind, icon, label) => `<button type="button" class="ep-photo-btn" data-photo="${kind}" aria-pressed="false"><span class="ui-ico ui-ico-${icon}" aria-hidden="true"></span><span>${escapeHtml(label)}</span></button>`;
+  box.innerHTML = `<div class="ep-photo-row" role="group" aria-label="${escapeHtml(tr('epPhotoLabel'))}">
+      ${button('character', 'doll', tr('epPhotoCharacter'))}
+      ${button('artwork', 'image', tr('epPhotoArtwork'))}
+    </div>
+    <div class="ep-photo-line"><p class="ep-photo-say" role="status"></p></div>`;
+  box.querySelectorAll('.ep-photo-btn').forEach(btn => {
+    const kind = btn.dataset.photo;
+    let last = -500;
+    btn.onclick = e => {
+      const twice = e.timeStamp - last < 500;   // a double click counts once
+      last = e.timeStamp;
+      if (twice || document.getElementById('ep-submit').disabled) return;   // (disabled: being saved)
+      const came = pressEpPhoto(btn);
+      if (kind === 'character') trackEpPhoto(kind, came);
+      // "My artworks" only opens or folds the list. A photo being made from one
+      // of them goes on; one of the character has been given up for it.
+      else if (epPhotoJob && epPhotoJob.kind === 'character') epPhotoJob = null;
+    };
+  });
+  document.getElementById('ep-avatar-picker').after(box);
+  return box;
+}
+// Which button is working, until the file is here and keeps them itself.
+function markEpPhotoBusy(btn) {
+  document.querySelectorAll('.ep-photo-btn').forEach(b => b.setAttribute('aria-busy', String(b === btn)));
+}
+async function pressEpPhoto(btn) {
+  const press = ++epPhotoPress;
+  markEpPhotoBusy(btn);
+  try {
+    await Promise.all([loadLateAsset('/css/profile-photo.css'), loadLateAsset('/js/profile-photo.js')]);
+    // Closed, or pressed again, while they were on their way: nothing to do.
+    if (press !== epPhotoPress) return false;
+    return await ProfilePhoto.press(btn.dataset.photo);
+  } catch (e) {
+    console.error('profile photo error:', e);
+    if (press === epPhotoPress) { markEpPhotoBusy(null); toast(tr('epPhotoFailed')); }
+    return false;
+  }
+}
+function resetEpPhotoRow() {
+  const box = ensureEpPhotoRow();
+  if (window.ProfilePhoto) ProfilePhoto.reset(); else markEpPhotoBusy(null);
+  // No hall, no character (site option).
+  getSiteSettings().then(s => { box.querySelector('[data-photo="character"]').hidden = s.hallEnabled === false; });
+}
+function stopEpPhoto() {
+  epPhotoPress++;
+  if (window.ProfilePhoto) ProfilePhoto.stop();
+}
+
 // ---------- member type: artist or member (supabase_member_type.sql) ----------
 // Chosen on the sign-up form (default: member) and changeable in profile
 // edit. The row is built here rather than in the 36 page copies of the
@@ -624,6 +722,9 @@ document.getElementById('ep-submit').onclick = async () => {
   errorEl.textContent = '';
   const btn = document.getElementById('ep-submit');
   btn.disabled = true;
+  // A photo asked for a moment ago may still be on its way (js/profile-photo.js).
+  // One that fails has said so by itself; nothing is saved without it.
+  if (epPhotoJob && !(await epPhotoJob.came)) { btn.disabled = false; return; }
   const avatarFile = epAvatarPicker.getFile();
   let avatarUrl; // undefined = leave unchanged; null = removed; string = new upload
   if (avatarFile) {
