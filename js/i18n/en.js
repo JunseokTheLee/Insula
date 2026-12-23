@@ -196,6 +196,7 @@ const T = {
   hallSnackEat: 'Have a snack', hallSnackShare: 'Share a snack', hallSnackEatTitle: 'Which snack would you like?', hallSnackShareTitle: 'What would you like to share with {name}?',
   hallSnackNone: 'You have no snacks. Finish a game to get one', hallSnackSeatFirst: 'Snacks are for sitting down. Find a bench', hallSnackFailed: "The snack couldn't be taken out. Please try again in a moment",
   hallGave: 'You shared a snack with {name} · {item}', hallGot: '{name} shared a snack with you · {item}', hallAskShare: '{name} has come over. Share half of your snack? · {item}',
+  hallIntroWork: '{n} work', hallIntroWorks: '{n} works',   // js/hall-intro.js
 
   // Live visitors, flowers and notifications: between the next two lines
   // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
