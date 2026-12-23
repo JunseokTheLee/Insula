@@ -197,7 +197,7 @@ html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
   animation:hallPop .34s var(--h-spring);
 }
 .hall-ask[hidden]{display:none;}
-.hall-ask .hi{display:block;margin:-46px auto 4px;font-size:52px;}
+.hall-ask > :first-child{margin:-52px auto 2px;} .hall-ask .hi{font-size:56px;}
 .hall-ask p{margin:0 0 14px;--font:var(--h-cute);font-size:18px;line-height:1.4;word-break:keep-all;}
 .hall-ask > div{display:flex;gap:10px;}
 .hall-ask .h-btn{flex:1;padding-inline:10px;}

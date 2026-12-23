@@ -10,6 +10,7 @@
 //   actors.peers                   Map<id, actor>
 //   actors.dress(look)             my look · actors.place(x, z, yaw)  puts me there at once
 //   actors.walkTo({ x, z, yaw }, then)   along world.route, then turns to yaw and calls then()
+//   actors.spotFor(art)            where to stand before an artwork: its middle, or beside whoever is there
 //   actors.sit(seat) · actors.stand()    · actors.freeSeat(x, z, range)
 //   actors.eat(key | null)         a snack in my hand, eaten while seated
 //   actors.gesture(id | null, name)      null = me
@@ -59,7 +60,7 @@
       me, peers, onSit: null, selfId: '',
       get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || [...peers.values()].some(p => p.walking || p.hop); },
       dress(look) { me.doll.setLook(look); },
-      place, walkTo, sit, stand, freeSeat, eat, gesture, nearest, gift, soak, peer, gone, clear, update,
+      place, walkTo, spotFor, sit, stand, freeSeat, eat, gesture, nearest, gift, soak, peer, gone, clear, update,
     };
 
     function place(x, z, yaw) {
@@ -72,6 +73,16 @@
       const path = world.route(me.x, me.z, to.x, to.z);
       me.path = path && path.length ? path : null; me.face = to.yaw == null ? null : to.yaw; me.then = then;
       if (!me.path) arrive();
+    }
+    // Several people before one picture stand in a row, not inside one another.
+    function spotFor(art) {
+      const s = art.stand, f = forward(s.yaw);
+      for (const side of [0, 0.8, -0.8, 1.6, -1.6]) {
+        const x = s.x - f.z * side, z = s.z + f.x * side, p = world.settle(x, z, H.BODY_R);
+        if (Math.hypot(p.x - x, p.z - z) > 0.1 || (side && world.artAt(x, z) !== art)) continue;
+        if (![...peers.values()].some(o => !o.walking && Math.hypot(o.x - x, o.z - z) < 0.6)) return { x, z, yaw: side ? heading(x, z, art.x, art.z) : s.yaw };
+      }
+      return s;
     }
     function arrive() { const f = me.then; me.path = null; me.then = null; me.vx = me.vz = 0; if (f) f(); }
 
@@ -167,13 +178,19 @@
     }
     function gone(id) { const p = peers.get(id); if (!p) return; peers.delete(id); remove(p); }
     function clear() { for (const id of [...peers.keys()]) gone(id); for (const f of flying.splice(0)) H.dispose(f.model); soaking.length = 0; greeted.clear(); }
+    // A small milk-white pill with the name, as plump as the buttons. Drawn
+    // again once the round lettering for this name has arrived.
     function nameTag(name) {
-      const c = H.util.canvas(256, 56), g = c.getContext('2d'); g.font = "600 28px 'Pretendard','Noto Sans KR',sans-serif";
-      let text = name; while (text.length > 1 && g.measureText(text).width > 212) text = text.slice(0, -1); if (text !== name) text += '…';
-      const w = g.measureText(text).width + 34; g.fillStyle = 'rgba(39,61,57,.78)'; g.beginPath(); g.roundRect((256 - w) / 2, 6, w, 44, 22); g.fill();
-      g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 128, 29);
-      const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })); s.scale.set(0.96, 0.21, 1); s.renderOrder = 5; return s;
+      const c = H.util.canvas(320, 80), g = c.getContext('2d'), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+      const pill = (y, w, color) => { g.fillStyle = color; g.beginPath(); g.roundRect((320 - w) / 2, y, w, 58, 29); g.fill(); };
+      const draw = () => {
+        g.clearRect(0, 0, 320, 80); g.font = `36px ${H.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        let text = name; while (text.length > 1 && g.measureText(text).width > 250) text = text.slice(0, -1); if (text !== name) text += '…';
+        const w = Math.min(312, g.measureText(text).width + 48); pill(12, w, '#e8cfa8'); pill(6, w, '#fffdf7'); g.fillStyle = '#5a3f30'; g.fillText(text, 160, 37);
+        map.needsUpdate = true;
+      };
+      draw(); H.fontReady(name).then(draw);
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })); s.scale.set(0.96, 0.24, 1); s.renderOrder = 5; return s;
     }
 
     // ---------- every frame ----------
