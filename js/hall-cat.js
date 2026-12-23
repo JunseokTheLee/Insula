@@ -119,7 +119,8 @@
     }), (x, y, z) => {
       const up = y / RY, front = -z / LEN; let c = fur;
       if (tabby) {
-        c = mix(c, mark, stripes(z + Math.abs(x) * 0.09 + (x > 0 ? 0.017 : 0)) * between(up, -0.25, 0.15));
+        // None at the very end: under the tail it would shrink to a spot.
+        c = mix(c, mark, stripes(z + Math.abs(x) * 0.09 + (x > 0 ? 0.017 : 0)) * between(up, -0.25, 0.15) * between(-z, -0.170, -0.160));
         c = mix(c, mark, between(-Math.abs(x), -0.020, -0.012) * between(up, 0.5, 0.8));
       } else if (kind === 'calico') {
         c = mix(c, mark, between(-Math.hypot(z - 0.080, x + 0.055, (y - 0.050) * 1.1), -0.090, -0.070));
@@ -380,12 +381,18 @@
     // How it lies after the stroll of a slot: bent to which side, facing where.
     // The next slot begins with it, so it has a dice of its own.
     function lying(slot) { const r = rng(hash(`${seed}/${slot}`)); return { side: r() < 0.5 ? -1 : 1, yaw: home.yaw + (r() - 0.5) * 0.5 }; }
-    // From a to b round the furniture, or as near as the route gets; `exact`: to b itself.
-    function way(a, b, exact) {
-      let p = null; try { p = route ? route(a.x, a.z, b.x, b.z) : [b]; } catch (e) { console.error('hall cat route error:', e); }
+    // The floor in front of the cushion, on the side the room is. Ways begin and end
+    // here: the cushion itself counts as furniture, and in a corner a route that
+    // starts on it may be pushed against the wall and never get out.
+    const mean = k => walk.reduce((sum, q) => sum + q[k], 0) / (walk.length || 1), px = mean('x') - home.x, pz = mean('z') - home.z, pl = Math.hypot(px, pz) || 1;
+    const porch = { x: home.x + px / pl * 0.85, z: home.z + pz / pl * 0.85 };
+    // From a to b round the furniture, or as near as the route gets.
+    function way(a, b) {
+      const from = a === home ? porch : a, to = b === home ? porch : b; let p = null;
+      try { p = route ? route(from.x, from.z, to.x, to.z) : [to]; } catch (e) { console.error('hall cat route error:', e); }
       if (!p || !p.length) return null;
-      const end = exact ? b : p[p.length - 1];
-      return trace([a, ...p.filter(q => far(q, a, 0.3) && far(q, end, 0.3)), end]);
+      const end = p[p.length - 1], between = p.filter(q => far(q, from, 0.3) && far(q, end, 0.3));
+      return trace([a, from, ...between, end, b === home ? home : end]);
     }
     function plan(slot) {
       const r = rng(hash(`${seed}:${slot}`)), before = lying(slot - 1), after = lying(slot), steps = [];
@@ -405,7 +412,7 @@
         if (!far(point, at, 1.2)) continue;
         const what = r(), lasts = what < 0.45 ? 5.5 + r() * 3 : what < 0.75 ? 7.5 : 9;
         const looks = Array.from({ length: 9 }, (_, i) => (i ? [(r() - 0.5) * 1.9, r() * 0.42 - 0.08] : [0, 0]));
-        const out = way(at, point), again = out && way(out.end, home, true); if (!again) continue;
+        const out = way(at, point), again = out && way(out.end, home); if (!again) continue;
         const TURNING = 0.3 + PI / TURN;
         if (t - start + TURNING + timeFor(out) + lasts + TURNING + timeFor(again) + ENDING > STROLL_MAX) continue;      // too far for this stroll
         go(out); back = again; rests++;
