@@ -93,17 +93,22 @@
 /* The way into the exhibition hall (2026-12-24): the main thing to do on
    Weavo, so it comes right after the words, before the campaign's own
    buttons — a line, the button and a view of the hall, one link. */
-.hall-entry{grid-area:hall;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,47%);overflow:hidden;
-  margin:0 0 26px;border-radius:var(--r-lg);background:var(--primary-soft);color:var(--hero-ink);text-decoration:none;}
+.hall-entry{grid-area:hall;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,50%);
+  margin:0 0 34px;border-radius:30px;background:#fff6e3;color:#5a3f30;text-decoration:none;box-shadow:0 5px 0 #e8cfa8,0 16px 32px rgba(122,80,38,.13);}
 .hall-entry-text{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:22px 18px 22px 24px;
   font-family:'Pretendard',sans-serif;word-break:keep-all;}
-.hall-entry-text b{font-size:19px;font-weight:800;line-height:1.35;letter-spacing:-.01em;}
-.hall-entry-text>span{font-size:13.5px;line-height:1.6;color:var(--gray-700);}
-.hall-entry-text>.hall-entry-go{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:8px;padding:0 22px;border-radius:var(--r-full);
-  background:var(--primary);color:#fff;font-size:15px;font-weight:700;line-height:1.2;transition:background .12s linear;}
-.hall-entry:hover .hall-entry-go{background:var(--primary-dark);}
-.hall-entry:focus-visible{outline:2px solid var(--primary);outline-offset:3px;}
-.hall-entry-pic{display:block;width:100%;height:100%;min-height:190px;object-fit:cover;}
+/* The hall's own round lettering, sent by Google Fonts with exactly the
+   letters of these two lines and nothing else (&text= in index.html: change
+   the words, change it too). !important because of html[lang="ko"] *. */
+html[lang] .hall-entry b,html[lang] .hall-entry-go,html[lang] .hall-entry-go *{font-family:'Jua','Pretendard',sans-serif!important;font-weight:400;}
+.hall-entry-text b{font-size:24px;line-height:1.3;}
+.hall-entry-text>span{font-size:13.5px;line-height:1.6;color:#86664f;}
+.hall-entry-text>.hall-entry-go{display:inline-flex;align-items:center;gap:9px;min-height:50px;margin-top:12px;padding:1px 26px 0;border-radius:var(--r-full);
+  background:#ffd97a;color:#5a3f30;font-size:19px;line-height:1.2;box-shadow:0 4px 0 #e9b548;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s cubic-bezier(.34,1.56,.64,1);}
+.hall-entry:hover .hall-entry-go{transform:translateY(-1px);box-shadow:0 5px 0 #e9b548;}
+.hall-entry:active .hall-entry-go{transform:translateY(3px);box-shadow:0 1px 0 #e9b548;}
+.hall-entry:focus-visible{outline:3px solid #ff9b82;outline-offset:4px;}
+.hall-entry-pic{display:block;width:100%;height:100%;min-height:210px;object-fit:cover;border-radius:0 30px 30px 0;}
 .hero-cta{grid-area:cta;margin:0 0 34px;}
 /* Solid brand green with no glow (2026-12-23) — a blue-to-violet gradient
    over a coloured glow is the stock look of generated landing pages. */
@@ -282,10 +287,11 @@
   .hero h1{font-size:clamp(30px,8.5vw,40px);margin-bottom:12px;}
   .hero-lead{font-size:15px;margin:0;}
   /* Phone: the view on top, the words and a full-width button under it. */
-  .hall-entry{display:flex;flex-direction:column-reverse;margin:4px 0 0;border-radius:20px;}
-  .hall-entry-pic{height:auto;min-height:0;aspect-ratio:16/9;}
+  .hall-entry{display:flex;flex-direction:column-reverse;margin:4px 0 8px;border-radius:26px;}
+  .hall-entry-pic{height:auto;min-height:0;aspect-ratio:16/9;border-radius:26px 26px 0 0;}
   .hall-entry-text{align-items:stretch;padding:16px 18px 18px;}
-  .hall-entry-text>.hall-entry-go{justify-content:center;min-height:50px;font-size:16px;}
+  .hall-entry-text b{font-size:22px;}
+  .hall-entry-text>.hall-entry-go{justify-content:center;min-height:54px;font-size:20px;}
   .hero-art{display:block;}
   .hero-art-main{display:block;}
   .hero-preview{display:block;margin:0 auto;border-radius:14px;box-shadow:none;} /* block + max-width:80% would sit left; centre it (2026-09-10) */

@@ -9,11 +9,21 @@
 //
 // Needs common.js, auth.js, the i18n file and js/hall-catalog.js loaded first.
 
+// The hall's round lettering, asked for by the first card (the hall needs the
+// same files a moment later).
+function itemRewardLettering() {
+  if (document.getElementById('juaFont')) return;
+  const l = document.createElement('link'); l.id = 'juaFont'; l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Jua&display=swap';
+  document.head.append(l);
+}
+
 // box    the empty .item-reward element of the result screen
 // claim  { game: 'find', session } | { game: 'color', artwork, level },
 //        or null for a visitor who is not signed in
 async function showItemReward(box, claim) {
   if (!box) return;
+  itemRewardLettering();
   // A new result may come up while an older answer is still on its way.
   const turn = box.dataset.turn = String((Number(box.dataset.turn) || 0) + 1);
   const mine = () => box.dataset.turn === turn;
@@ -42,7 +52,7 @@ async function showItemReward(box, claim) {
   if (!mine() || !r || !r.ok || !hallItem(r.key)) return;
 
   const snack = r.kind === 'snack';
-  const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.append(hallItemPic(r.key, 96));
+  const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = hallItem(r.key).slot; pic.append(hallItemPic(r.key, innerWidth <= 640 ? 88 : 108));
   const body = document.createElement('div');
   const line = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; body.append(p); };
   line('item-reward-kicker', tr(r.already ? 'itemRewardAlready' : snack ? 'itemRewardSnack' : 'itemRewardNew'));
