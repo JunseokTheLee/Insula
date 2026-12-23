@@ -20,6 +20,7 @@
 //   actors.soak(art, colors)       colours fly out of an artwork into my cape
 //   actors.peer(id, state, isNew) · actors.gone(id) · actors.clear()   from Hall.net
 //   actors.update(dt) · actors.lively    true while something moves quickly
+//   actors.clearView(camera)       leaves out whoever stands right before the lens
 //   actors.onSit = seat | null => {}     I sat down / got up
 //   actors.selfId                  my user id, to settle who keeps a seat two people took at once
 "use strict";
@@ -62,7 +63,7 @@
       me, peers, onSit: null, selfId: '',
       get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || [...peers.values()].some(p => p.walking || p.hop); },
       dress(look) { me.doll.setLook(look); },
-      place, walkTo, spotFor, sit, stand, freeSeat, eat, gesture, nearest, gift, soak, peer, gone, clear, update,
+      place, walkTo, spotFor, sit, stand, freeSeat, eat, gesture, nearest, gift, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
@@ -180,14 +181,15 @@
     // ---------- the others ----------
     function peer(id, s, isNew) {
       let p = peers.get(id);
-      if (!p) { p = actor(id, s.name || ''); peers.set(id, p); isNew = true; p.x = s.x; p.z = s.z; p.yaw = s.yaw; p.tag = nameTag(p.name); scene.add(p.tag); }
+      if (!p) { p = actor(id, s.name || ''); peers.set(id, p); isNew = true; p.x = s.x; p.z = s.z; p.yaw = s.yaw || 0; p.tag = nameTag(p.name); scene.add(p.tag); }
       if (s.look && s.look !== p.look) { p.look = s.look; p.doll.setLook(s.look); }
       p.sx = s.x; p.sz = s.z; p.vx = s.vx || 0; p.vz = s.vz || 0; p.news = 0;
+      // (yaw null: it has just stopped and is still turning; the picture before it will settle which way)
       if (!p.vx && !p.vz && s.yaw != null) p.face = s.yaw;
       const seat = s.seat ? world.seats.find(k => k.id === s.seat) || null : null;
       if ((seat && seat.id) !== (p.seat && p.seat.id)) {
         p.seat = seat;
-        if (isNew && seat) { p.x = seat.x; p.z = seat.z; p.yaw = seat.yaw; } else hop(p, seat ? { x: seat.x, z: seat.z, yaw: seat.yaw } : { x: s.x, z: s.z, yaw: s.yaw }, seat);
+        if (isNew && seat) { p.x = seat.x; p.z = seat.z; p.yaw = seat.yaw; } else hop(p, seat ? { x: seat.x, z: seat.z, yaw: seat.yaw } : { x: s.x, z: s.z, yaw: s.yaw == null ? p.yaw : s.yaw }, seat);
         // Two people on one seat: the one whose id sorts first keeps it.
         if (seat && me.seat && me.seat.id === seat.id && String(id) < String(actors.selfId)) { const other = freeSeat(me.x, me.z, 3); stand(); if (other) setTimeout(() => { if (!me.seat && !me.walking) sit(other); }, 700); }
       }
@@ -217,6 +219,16 @@
       for (const p of peers.values()) movePeer(p, dt);
       for (const a of [me, ...peers.values()]) { settleActor(a, dt); }
       makeRoom(); greetings(dt); updateMotes(dt); updateFlying(dt);
+    }
+    // The camera stands well behind my doll, so somebody may well stand between
+    // the two, and a hat that near would cover the whole picture. They are left
+    // out while they do; two distances, or one on the line would flicker.
+    function clearView(camera) {
+      const c = camera.position, mine = Math.hypot(me.x - c.x, me.z - c.z);
+      for (const p of peers.values()) {
+        const d = Math.hypot(p.x - c.x, p.z - c.z); p.hidden = d < (p.hidden ? 2.3 : 2) && d < mine - 0.4;
+        p.doll.root.visible = p.tag.visible = !p.hidden;
+      }
     }
     // Keys and joystick beat a walk that is under way.
     function steer(dt) {

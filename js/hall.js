@@ -331,7 +331,7 @@
     const dt = Math.min(hidden ? 0.12 : 0.05, (now - last) / 1000 || 0.016); last = now;
     if (!moving) { actors.update(dt); if (cat) cat.update(dt, Date.now()); flowers.update(dt, Date.now()); act(dt); if (mine.signedIn) net.update(myState()); }
     if (hidden) return;
-    const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat }, dt); world.update(dt); world.render();
+    const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat }, dt); world.update(dt); actors.clearView(world.camera); world.render();
   }
   function act(dt) {
     const m = actors.me, art = m.art, busy = anyOpen();
