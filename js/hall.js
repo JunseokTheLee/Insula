@@ -178,7 +178,7 @@
     $('hallPrev').onclick = () => step(-1); $('hallNext').onclick = () => step(1);
     $('hallTitle').onclick = () => { const a = actors.me.art; if (a) openViewer(a); else step(1); };
     $('hallHome').onclick = () => goTo('main');
-    const mute = $('hallSound'), showMute = () => { mute.setAttribute('aria-pressed', String(sound.muted)); mute.setAttribute('aria-label', tr(sound.muted ? 'hallSoundOn' : 'hallSoundOff')); mute.firstElementChild.className = `ui-ico ui-ico-sound${sound.muted ? '-off' : ''}`; };
+    const mute = $('hallSound'), showMute = () => { mute.setAttribute('aria-pressed', String(sound.muted)); mute.setAttribute('aria-label', tr(sound.muted ? 'hallSoundOn' : 'hallSoundOff')); mute.firstElementChild.className = `hi hi-sound${sound.muted ? '-off' : ''}`; };
     mute.onclick = () => { sound.setMuted(!sound.muted); sound.unlock(); showMute(); }; showMute();
     $('hallMenu').onclick = openMenu; $('hallCloset').onclick = openCloset;
     $('hallFlower').onclick = () => placeFlower(actors.me.art);
