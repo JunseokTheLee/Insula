@@ -12,8 +12,8 @@
 //           same; without them somebody who has blocked an artist sees the cats elsewhere than the others
 //   cats.root                      THREE.Group in world space: into the scene, once
 //   cats.enter(room | null)        I am in this room now (after world.openRoom); null: in none
-//   cats.update(dt, now, people)   now = Date.now(); people: [{ id, x, z, seat }] everybody in the
-//                                  room, me too; seat: the id of the seat they sit on, or null
+//   cats.update(dt, now, people)   now = Date.now(); people: [{ id, x, z, seat, up }] everybody in the room, me
+//                                  too; seat: the id of the seat they sit on, or null; up: metres it lifts them
 //   cats.here                      the cats in my room: [{ id, x, y, z, eating, state }], id 0, 1, 2 …
 //                                  state 'sleep' | 'sit' | 'stand' | 'walk' | 'stretch' | 'hop' | 'eat'
 //   cats.nearest(x, z)             { cat, d } or null
@@ -48,7 +48,7 @@
   const STAY = 220, AWAY = 0.8;           // s in a room; the last of them it is between two rooms
   const REST = [30, 60], BENCH = 0.4;     // s in one place; how often that is a bench
   const SPEED = 0.52, TROT = 0.78, RAMP = 0.55;      // m/s strolling, and when it has somewhere to be; seconds to get going and to stop
-  const TURN = 1.9;                       // rad/s, turning on the spot
+  const TURN = 1.9, TURN_R = 0.12;        // rad/s, turning on the spot; m from its middle to a foot
   const BREATH = 4;                       // s
   const NEAR = 1.4, FAR = 2.1, AGAIN = 45;           // m: somebody has come close, has left again; s until it reacts to the same one again
   const REACH = 4;                        // m: a treat thrown from further off is none
@@ -279,7 +279,7 @@
     // The tail lies round the paws.
     sit: { mx: 0, y: 0.150, mz: 0.045, twist: 0, pitch: 1.0, arch: 0.7, bend: 0, long: 1, fat: 1, tall: 1, pear: 0.20,
       hx: 0, hy: 0.112, hz: -0.055, hyaw: 0, hpitch: 0, hroll: 0, f: [-0.036, 0, -0.080, 0, 0.036, 0, -0.080, 0, -0.098, 0, -0.035, 0, 0.098, 0, -0.035, 0],
-      tyaw: 0.9, tpitch: -0.7, tcy: 0.32, tcp: 0.11, tip: 0, ears: 0, eye: 1, mouth: 0 },
+      tyaw: 1.35, tpitch: -0.7, tcy: 0.33, tcp: 0.11, tip: 0, ears: 0, eye: 1, mouth: 0 },
     // Paws out in front, chest down, bottom up.
     stretch: { mx: 0, y: 0.140, mz: 0.020, twist: 0, pitch: -0.40, arch: -0.8, bend: 0, long: 1, fat: 0.97, tall: 0.95, pear: 0,
       hx: 0, hy: 0.100, hz: -0.085, hyaw: 0, hpitch: 0.30, hroll: 0, f: [-0.050, 0, -0.265, 0, 0.050, 0, -0.265, 0, -0.066, 0, 0.112, 0, 0.066, 0, 0.112, 0],
@@ -301,7 +301,8 @@
   POSES.eat = { ...POSES.stand, y: 0.146, mz: 0.012, pitch: -0.30, arch: -0.15, hy: 0.040, hz: -0.108, hpitch: -0.36, tpitch: 0.30, tcp: 0.14, tip: -0.10, ears: 0.15 };
   // Pleased with somebody: the tail straight up, with a hook at its end.
   POSES.glad = { ...POSES.stand, pitch: 0.10, hy: 0.116, tpitch: 1.25, tcp: 0.03, tip: -0.09 };
-  const FIELDS = Object.keys(POSES.stand).filter(k => k !== 'f');
+  const FIELDS = Object.keys(POSES.stand).filter(k => k !== 'f'), PLACE = ['x', 'y', 'z', 'yaw'], TOP = ['breath', 'earL', 'earR', 'flick'];
+  const ROW = FIELDS.length + 24, YAW = FIELDS.length + 19;                // everything that is drawn of a cat as one row of numbers: pose, feet, PLACE, TOP
   const clone = p => ({ ...p, f: p.f.slice() });
   // Copied, not blended all the way: a rounding error must not travel from frame to frame.
   function become(out, to) { for (const n of FIELDS) out[n] = to[n]; for (let i = 0; i < 16; i++) out.f[i] = to.f[i]; }
@@ -353,6 +354,8 @@
   function along(path, a, s) { const k = clamp(s / path.step, 0, path.n), i = Math.min(path.n - 1, Math.floor(k)); return a[i] + (a[i + 1] - a[i]) * (k - i); }
   // Setting off gently, walking, stopping gently.
   const pace = (len, v) => Math.min(v, len / RAMP), timeFor = (len, v) => len / pace(len, v) + RAMP;
+  // How far it has come t seconds into this step.
+  function covered(s, t) { const len = s.path.len, v = pace(len, s.v), left = s.dur - t; return t < RAMP ? v * t * t / (2 * RAMP) : left < RAMP ? len - v * left * left / (2 * RAMP) : v * (t - RAMP / 2); }
 
   // ---------- scripts ----------
   // What a cat does from the moment t on, step after step; each begins where the one before has brought it. `p` is
@@ -360,22 +363,31 @@
   // on or is getting on to, and `rest`, the rest they belong to. `bench`: the one it is up on by now.
   function script(t, place) {
     const p = { x: place.x, y: place.y || 0, z: place.z, yaw: place.yaw || 0 };
-    let eyes = null, seen = 0, on = 0;                                      // whom its head follows, and how much
+    let eyes = null, seen = 0, on = 0, since = 0;                           // whom its head follows; how much until `since` and from then on
     const sc = {
       steps: [], from: t, p, seat: null, rest: null, bench: null, before: null, get end() { return t; },
       add(kind, dur, o) {
-        dur = Math.max(0, dur); sc.steps.push({ kind, from: t, dur, x: p.x, y: p.y, z: p.z, yaw: p.yaw, seat: sc.seat, rest: sc.rest, eyes: seen || on ? eyes : null, seen, on, ...o });
-        t += dur; seen = on; return sc;
+        dur = Math.max(0, dur); sc.steps.push({ kind, from: t, dur, x: p.x, y: p.y, z: p.z, yaw: p.yaw, seat: sc.seat, rest: sc.rest, eyes: seen || on ? eyes : null, seen, on, since, ...o });
+        t += dur; return sc;
       },
-      watch(who) { if (who) eyes = who; on = who ? 1 : 0; return sc; },
-      turn(yaw, quick = 1) { const by = turnTo(yaw, p.yaw); if (Math.abs(by) > 0.002) { sc.add('turn', (0.3 + Math.abs(by) / TURN) / quick, { by }); p.yaw += by; } return sc; },
+      watch(who) { seen = lerp(seen, on, smooth((t - since) / 0.35)); since = t; if (who) eyes = who; on = who ? 1 : 0; return sc; },
+      // `to`: where it stands afterwards, a step or two from here.
+      turn(yaw, quick = 1, to = p) {
+        const by = turnTo(yaw, p.yaw), dx = to.x - p.x, dz = to.z - p.z, len = Math.hypot(dx, dz);
+        if (Math.abs(by) > 0.002 || len > 0.005) { sc.add('turn', Math.max((0.3 + Math.abs(by) / TURN) / quick, len ? 0.3 + len / 0.45 : 0), { by, dx, dz, way: Math.abs(by) * TURN_R + len }); p.yaw += by; p.x += dx; p.z += dz; } return sc;
+      },
       go(path, v = SPEED) {
-        if (!path) return sc;
+        if (Array.isArray(path)) { for (const p of path) sc.go(p, v); return sc; } if (!path) return sc;
         sc.turn(path.yaw[0], v > SPEED ? 1.5 : 1); const off = p.yaw - path.yaw[0];           // whole turns made so far
         sc.add('walk', timeFor(path.len, v), { path, v, off }); p.x = path.end.x; p.z = path.end.z; p.yaw = path.yaw[path.n] + off; return sc;
       },
+      // Stops on the way, t seconds into the walking step w.
+      halt(w, t) {
+        const dur = clamp(w.dur - t, 0.01, 0.4), d = covered(w, t), slow = Math.max(0, covered(w, t + 0.01) - d) * 100, a = w.path, to = d + slow * dur / 2;
+        sc.add('halt', dur, { path: a, off: w.off, d, slow, size: clamp(Math.min(t, w.dur - t) / RAMP * 1.3, 0, 1) }); p.x = along(a, a.x, to); p.z = along(a, a.z, to); p.yaw = along(a, a.yaw, to) + w.off; return sc;
+      },
       // A leap to a place at another height. The first part of it is a crouch.
-      hop(to, y) { const up = y > p.y; sc.add('hop', up ? 1.4 : 1.05, { tx: to.x, ty: y, tz: to.z, ready: up ? 0.66 : 0.36 }); p.x = to.x; p.y = y; p.z = to.z; return sc; },
+      hop(to, y) { const up = y > p.y; sc.add('hop', up ? 1.6 : 1.25, { tx: to.x, ty: y, tz: to.z, ready: up ? 0.66 : 0.36 }); p.x = to.x; p.y = y; p.z = to.z; return sc; },
     };
     return sc;
   }
@@ -422,10 +434,10 @@
   const ahead = i => (i * 0.16) % 1;
   // The place of the round each cat begins at: spread evenly, then shifted until two of them share a room as seldom as can be.
   function spread(round, n) {
-    const T = round.length, names = [...new Set(round)], r = round.map(id => names.indexOf(id)), at = [];
+    const T = round.length, names = [...new Set(round)], r = round.map(id => names.indexOf(id)), at = [], most = Math.min(24, T - 1, Math.floor(2e7 / (n * n * T)));
     for (let i = 0; i < n; i++) {
       const mid = Math.round(i * T / n); let best = mid % T, least = Infinity;
-      for (let d = 0; d <= Math.min(24, T - 1); d++) {
+      for (let d = 0; d <= most; d++) {
         const p = (mid + (d % 2 ? -1 : 1) * ((d + 1) >> 1) + T * 2) % T; let cost = d * 0.01;
         // Each stay of cat i falls into two of cat j's.
         for (let j = 0; j < i; j++) {
@@ -461,9 +473,9 @@
     const root = new THREE.Group();
     const all = Array.from({ length: N }, (_, id) => ({
       id, out: { id, x: 0, y: 0, z: 0, eating: false, state: 'sit' },                             // out: what the page is given
-      body: null, pose: clone(POSES.stand), at: { x: 0, y: 0, z: 0, yaw: 0 }, script: null,      // as it was drawn last, and what it was doing
-      held: clone(POSES.stand), was: { x: 0, y: 0, z: 0, yaw: 0 }, faded: -9,                     // what it is on its way from, since when
-      detour: null, meal: null, look: null, met: new Map(), gaze: { yaw: 0, pitch: 0, on: false },
+      body: null, at: { x: 0, y: 0, z: 0, yaw: 0 }, script: null,                                 // where it was drawn last, and what it was doing
+      row: new Float64Array(ROW), past: new Float64Array(ROW), gap: new Float64Array(ROW), changed: -9,      // all of it, in the last frame and the one before (draw)
+      detour: null, meal: null, look: null, met: new Map(), gaze: { on: false, yaw: 0, pitch: 0, vy: 0, vp: 0 },
     }));
 
     // ---------- a pose put into the bones ----------
@@ -492,8 +504,8 @@
       bone(HEAD, c.x + p.hx * cs + p.hz * sn, c.y + p.hy, c.z - p.hx * sn + p.hz * cs, p.hpitch, c.yaw + p.hyaw, p.hroll, 1, 1, 1);
       onHead(EARS, -EAR[0], EAR[1], EAR[2], p.ears * 0.9 + more.earL * 0.5, p.ears * 0.55 + more.earL, 1, 1, 1);
       onHead(EARS + 1, EAR[0], EAR[1], EAR[2], p.ears * 0.9 + more.earR * 0.5, -p.ears * 0.55 - more.earR, 1, 1, 1);
-      const open = p.eye > 0.12, o = open ? 1 : 0, l = open ? 0 : 1;
-      onHead(EYES, 0, EYE[1], EYE[2], 0, 0, o, o * p.eye, o); onHead(LIDS, 0, EYE[1], EYE[2], 0, 0, l, l, l); onHead(MOUTH, 0, JAW[1], JAW[2], 0, 0, p.mouth, p.mouth, p.mouth);
+      const eye = clamp(p.eye, 0, 1), open = eye > 0.12, o = open ? 1 : 0, l = open ? 0 : 1, yawn = clamp(p.mouth, 0, 1.2);
+      onHead(EYES, 0, EYE[1], EYE[2], 0, 0, o, o * eye, o); onHead(LIDS, 0, EYE[1], EYE[2], 0, 0, l, l, l); onHead(MOUTH, 0, JAW[1], JAW[2], 0, 0, yawn, yawn, yawn);
       // legs reach from their joint to wherever the foot is
       for (let i = 0; i < 4; i++) {
         const b = spine[i > 1 ? HIP : CHEST], j = JOINT[i], cy = Math.cos(b.yaw), sy = Math.sin(b.yaw), cp = Math.cos(b.pitch), sp = Math.sin(b.pitch), z = j[1] * sp + j[2] * cp;
@@ -525,7 +537,7 @@
     // foot TURN_R from the middle has come). Each foot stands still on the floor
     // for 64 % of its round, `reach` in front of its place to `reach` behind it,
     // and they go in this order: hind left, front left, hind right, front right.
-    const PHASE = [0.75, 0.25, 0, 0.5], STANDS = 0.64, STRIDE = 0.096, TURN_R = 0.12, TURN_REACH = 0.045;
+    const PHASE = [0.75, 0.25, 0, 0.5], STANDS = 0.64, STRIDE = 0.096, TURN_REACH = 0.045;
     function stepping(dist, size, reach, ahead, spin) {
       const phase = dist * STANDS / (2 * reach), f = pose.f;
       for (let i = 0; i < 4; i++) {
@@ -536,6 +548,13 @@
       }
       const a = TAU * phase, sway = size * Math.sin(a), bob = size * Math.cos(2 * a);
       pose.y += 0.0035 * bob; pose.hy -= 0.0025 * bob; pose.twist += 0.045 * sway; pose.hyaw -= 0.045 * sway; pose.tyaw += 0.16 * size * Math.sin(a + 0.8);
+    }
+    // Walking, d metres along the path of step s. size: how big its steps are, and how much it leans into the bends.
+    function stride(s, d, size) {
+      const p = s.path, keen = smooth(size), yaw = along(p, p.yaw, d), ahead = along(p, p.yaw, d + 0.11), behind = along(p, p.yaw, d - 0.11), small = clamp(p.len / 0.5, 0.45, 1);
+      spot.x = along(p, p.x, d); spot.z = along(p, p.z, d); spot.yaw = yaw + s.off;
+      pose.bend += clamp(ahead - behind, -1, 1) * keen; pose.hyaw += clamp((along(p, p.yaw, d + 0.35) - yaw) * 0.45, -0.5, 0.5) * keen; pose.hy -= 0.008 * size;
+      stepping(d, size * small, STRIDE * small, 1, clamp((ahead - behind) / 0.22, -4, 4));
     }
     // Every nine seconds an ear, the tail's tip, the head or nothing at all twitches.
     function twitch(abs, side, depth) {
@@ -568,18 +587,13 @@
     const act = {
       still(s, t, abs) { const k = smooth(Math.min(t, s.dur - t) / 0.5); wander(s.seed || 1, t + LOOKS, k); pose.eye = blink(abs); more.flick = 0.05 * Math.sin(t * 2.1) * k; return 'stand'; },
       turn(s, t, abs) {
-        const u = clamp(t / s.dur, 0, 1), k = smooth(u), dir = Math.sign(s.by), on = Math.sin(PI * u);
-        spot.yaw = s.yaw + s.by * k; pose.bend += dir * Math.min(0.9, Math.abs(s.by) * 0.6) * on; pose.hyaw += dir * 0.25 * on; pose.eye = blink(abs);
-        stepping(Math.abs(s.by) * k * TURN_R, Math.min(1, Math.min(u, 1 - u) * 5), TURN_REACH, 0, dir / TURN_R); return 'walk';
+        const u = clamp(t / s.dur, 0, 1), k = smooth(u), dir = Math.sign(s.by), on = Math.sin(PI * u) ** 2;
+        spot.yaw = s.yaw + s.by * k; spot.x += s.dx * k; spot.z += s.dz * k; pose.bend += dir * Math.min(0.9, Math.abs(s.by) * 0.6) * on; pose.hyaw += dir * 0.25 * on; pose.eye = blink(abs);
+        stepping(s.way * k, Math.min(1, Math.min(u, 1 - u) * 5), clamp(0.17 * s.way / s.dur, TURN_REACH, 0.095), -(s.dx * Math.sin(spot.yaw) + s.dz * Math.cos(spot.yaw)) / s.way, s.by / s.way); return 'walk';
       },
-      walk(s, t, abs) {
-        const p = s.path, v = pace(p.len, s.v), left = s.dur - t, size = clamp(Math.min(t, left) / RAMP * 1.3, 0, 1);
-        const d = t < RAMP ? v * t * t / (2 * RAMP) : left < RAMP ? p.len - v * left * left / (2 * RAMP) : v * (t - RAMP / 2);
-        const yaw = along(p, p.yaw, d), ahead = along(p, p.yaw, d + 0.11), behind = along(p, p.yaw, d - 0.11);
-        spot.x = along(p, p.x, d); spot.z = along(p, p.z, d); spot.yaw = yaw + s.off;
-        pose.bend += clamp(ahead - behind, -1, 1); pose.hyaw += clamp((along(p, p.yaw, d + 0.35) - yaw) * 0.45, -0.5, 0.5); pose.hy -= 0.008 * size; pose.eye = blink(abs);
-        stepping(d, size * clamp(p.len / 0.5, 0.45, 1), STRIDE * clamp(p.len / 0.5, 0.45, 1), 1, clamp((ahead - behind) / 0.22, -4, 4)); return 'walk';
-      },
+      walk(s, t, abs) { stride(s, covered(s, t), clamp(Math.min(t, s.dur - t) / RAMP * 1.3, 0, 1)); pose.eye = blink(abs); return 'walk'; },
+      // Comes to a stop on the way.
+      halt(s, t, abs) { const u = clamp(t / s.dur, 0, 1), k = 1 - smooth(u); stride(s, s.d + s.slow * s.dur * (u - u * u / 2), s.size * k); pose.eye = blink(abs); return 'walk'; },
       // On to a bench or down from it: low first, then through the air like something thrown.
       hop(s, t, abs) {
         const up = s.ty > s.y, air = up ? 0.54 : 0.48, go = s.ready, end = go + air, u = clamp((t - go) / air, 0, 1), y0 = s.y, y1 = s.ty, top = Math.max(y0, y1) + (up ? 0.17 : 0.10);
@@ -610,10 +624,10 @@
       // Round and round on the place where it will lie, on a small circle.
       round(s, t, abs) {
         const u = clamp(t / s.dur, 0, 1), dir = Math.sign(s.by), k = (u < 0.12 ? u * u / 0.24 : u > 0.88 ? 0.88 - (1 - u) * (1 - u) / 0.24 : u - 0.06) / 0.88, on = smooth(Math.min(u, 1 - u) * 6);
-        const yaw = s.yaw + s.by * k, off = 0.07 * on * dir; spot.yaw = yaw; spot.x += Math.cos(yaw) * off; spot.z -= Math.sin(yaw) * off;
+        const wide = s.y > 0.05 ? 0.03 : 0.07, yaw = s.yaw + s.by * k, off = wide * on * dir; spot.yaw = yaw; spot.x += Math.cos(yaw) * off; spot.z -= Math.sin(yaw) * off;
         pose.bend += dir * 1.25 * on; pose.hyaw += dir * 0.35 * on; pose.hpitch -= 0.22 * on; pose.hy -= 0.02 * on; pose.y -= 0.014 * smooth((u - 0.5) * 2);
         pose.tpitch -= 0.2 * on; pose.tcy -= dir * 0.10 * on; pose.eye = blink(abs);
-        stepping(Math.abs(s.by) * k * TURN_R, on, TURN_REACH, 0.07 / TURN_R, dir / TURN_R); return 'walk';
+        stepping(Math.abs(s.by) * k * TURN_R, on, TURN_REACH, wide / TURN_R, dir / TURN_R); return 'walk';
       },
       curl(s, t, abs) {
         const low = smooth((t - 1.0) / 1.1); pose.y -= 0.014 * (1 - smooth(t / 0.8));
@@ -626,7 +640,7 @@
         pose.eye = 0.6 * smooth((t - 0.5) / 0.6) * blink(abs); yawn(hump(t, 1.4, 2.1, 2.7, 3.4)); return 'sleep';
       },
       // Somebody has woken it: the head comes up at once.
-      rouse(s, t) { become(pose, CURLED[s.side]); blend(pose, ROUSED[s.side], smooth(t / 0.55)); pose.eye = 0.6 * smooth((t - 0.1) / 0.35); return 'sleep'; },
+      rouse(s, t, abs) { become(pose, CURLED[s.side]); blend(pose, ROUSED[s.side], smooth(t / 0.55)); pose.eye = 0.6 * smooth((t - 0.1) / 0.35) * blink(abs); return 'sleep'; },
       rise(s, t, abs) {
         const u = clamp(t / s.dur, 0, 1), k = smooth(u); blend(pose, ROUSED[s.side], 1 - k); trail(ROUSED[s.side], POSES.stand, smooth((u - 0.55) / 0.45));
         pose.eye = lerp(0.6, 1, k) * blink(abs); pose.y += 0.012 * Math.sin(PI * u); return 'stand';
@@ -643,46 +657,54 @@
         const k = smooth(Math.min(t / 0.6, (s.dur - t) / 0.6)), n = s.dur * 0.42; blend(pose, POSES.glad, k); more.flick = 0.06 * Math.sin(t * 5.2) * k; pose.tyaw += 0.10 * Math.sin(t * 2.6) * k;
         pose.eye = blink(abs) * (1 - hump(t, n, n + 0.5, n + 1.1, n + 1.7)); return 'stand';
       },
-      sniff(s, t, abs) { const k = smooth(t / 0.45), s9 = Math.sin(t * 21) * k; blend(pose, POSES.eat, k, 0); pose.hpitch += 0.20 * k + 0.05 * s9; pose.hy += 0.030 * k; pose.hz -= 0.006 * s9; pose.eye = blink(abs); return 'eat'; },
+      sniff(s, t, abs) { const k = smooth(t / 0.45), nose = Math.sin(t * 21) * k * smooth((s.dur - t) / 0.2); blend(pose, POSES.eat, k, 0); pose.hpitch += 0.20 * k + 0.05 * nose; pose.hy += 0.030 * k; pose.hz -= 0.006 * nose; pose.eye = blink(abs); return 'eat'; },
       // A bite every BITE seconds; in between it lifts its head a little and chews.
-      eat(s, t) {
-        const n = t / BITE, k = n - Math.floor(n), on = smooth(t / 0.25), dip = Math.sin(PI * clamp(k / 0.45, 0, 1)) * on, chew = k > 0.45 ? Math.abs(Math.sin((k - 0.45) * PI * 5.4)) : 0;
+      eat(s, t, abs) {
+        const n = t / BITE, k = n - Math.floor(n), on = smooth(t / 0.25), out = smooth((s.dur - t) / 0.4), dip = Math.sin(PI * clamp(k / 0.45, 0, 1)) * on, chew = k > 0.45 ? Math.abs(Math.sin((k - 0.45) * PI * 5.4)) : 0;
         become(pose, POSES.eat); for (let i = 0; i < 16; i++) pose.f[i] = POSES.stand.f[i];
-        pose.hpitch += lerp(0.20, 0.06, on) - 0.20 * dip + 0.05 * chew; pose.hy += lerp(0.030, 0.016, on) - 0.030 * dip; pose.mouth = 0.30 * dip + 0.10 * chew; pose.hroll = 0.09 * Math.sin(t * 2.3) * on;
-        pose.eye = 0; more.earL = more.earR = 0.06 * chew; more.flick = 0.07 * Math.sin(t * 3.1); pose.tyaw += 0.16 * Math.sin(t * 1.5) * smooth((s.dur - t) / 0.4); return 'eat';
+        pose.hpitch += lerp(0.20, 0.06, on) - 0.20 * dip + 0.05 * chew; pose.hy += lerp(0.030, 0.016, on) - 0.030 * dip; pose.mouth = 0.30 * dip + 0.10 * chew; pose.hroll = 0.09 * Math.sin(t * 2.3) * on * out;
+        pose.eye = blink(abs) * (1 - smooth(t / 0.16)); more.earL = more.earR = 0.06 * chew; more.flick = 0.07 * Math.sin(t * 3.1) * out; pose.tyaw += 0.16 * Math.sin(t * 1.5) * out; return 'eat';
       },
       // It licks its lips, looks up at whoever it was and closes its eyes slowly.
       thank(s, t, abs) {
-        const k = 1 - smooth(t / 0.55); act.glad(s, t, abs); blend(pose, POSES.eat, k, 0); pose.hy += 0.016 * k; pose.eye = t < 0.3 ? 0 : pose.eye;
-        pose.mouth = 0.26 * hump(t, 0.35, 0.5, 1.0, 1.2) * (0.5 + 0.5 * Math.sin(t * 19)); return 'eat';
+        const k = 1 - smooth(t / 0.55); act.glad(s, t, abs); blend(pose, POSES.eat, k, 0); pose.hy += 0.016 * k; pose.hpitch += 0.06 * k; pose.eye *= smooth((t - 0.25) / 0.2);
+        pose.mouth = 0.26 * hump(t, 0.35, 0.5, 1.0, 1.2) * (0.5 + 0.5 * Math.sin(t * 19));
+        if (s.by) { const u = clamp((t - 0.15) / 1.2, 0, 1), q = smooth(u); spot.yaw = s.yaw + s.by * q; stepping(Math.abs(s.by) * q * TURN_R, Math.min(1, Math.min(u, 1 - u) * 5), TURN_REACH, 0, Math.sign(s.by) / TURN_R); }
+        return 'eat';
       },
     };
     // Turns the head toward a point, w of the way there.
     function regard(c, x, y, z, w, dt) {
-      const g = c.gaze, d = Math.hypot(x - spot.x, z - spot.z), body = spot.yaw + pose.twist + pose.bend / 2;
-      const yaw = d < 0.05 ? 0 : clamp(turnTo(heading(spot.x, spot.z, x, z), body), -1.2, 1.2), pitch = clamp(Math.atan2(y - spot.y - pose.y - 0.15, Math.max(0.25, d)), -0.75, 0.62);
-      // Never from one side to the other in one frame.
-      const k = g.on ? 1 - Math.exp(-dt * 9) : 1; g.yaw += (yaw - g.yaw) * k; g.pitch += (pitch - g.pitch) * k; g.on = true;
-      pose.hyaw += (g.yaw - pose.hyaw) * w; pose.hpitch += (g.pitch - pose.hpitch) * w; pose.hroll *= 1 - 0.7 * w;
+      const g = c.gaze, d = Math.hypot(x - spot.x, z - spot.z), body = spot.yaw + pose.twist + pose.bend / 2, now = turnTo(g.yaw, body);
+      let yaw = d < 0.05 ? 0 : turnTo(heading(spot.x, spot.z, x, z), body); if (g.on && Math.abs(yaw) > 2.2 && yaw * now < 0) yaw = -yaw;             // right behind it: it does not swing round to the other side
+      yaw = clamp(yaw, -1.2, 1.2); const pitch = clamp(Math.atan2(y - spot.y - pose.y - 0.15, Math.max(0.25, d)), -0.75, 0.62);
+      // The head swings there like something on a spring; g.yaw is where it points in the room, whatever the body does meanwhile.
+      if (g.on) { dt = Math.min(dt, 0.05); g.vy += (turnTo(body + yaw, g.yaw) * 110 - g.vy * 21) * dt; g.vp += ((pitch - g.pitch) * 110 - g.vp * 21) * dt; g.yaw += g.vy * dt; g.pitch += g.vp * dt; }
+      else { g.on = true; g.yaw = body + yaw; g.pitch = pitch; g.vy = g.vp = 0; }
+      const by = turnTo(g.yaw, body), over = Math.abs(by) - 0.95, neck = over > 0 ? Math.sign(by) * (0.95 + 0.35 * Math.tanh(over / 0.35)) : by;      // as far as the neck goes
+      pose.hyaw += (neck - pose.hyaw) * w; pose.hpitch += (g.pitch - pose.hpitch) * w; pose.hroll *= 1 - 0.7 * w;
     }
+    // The pose as a row of numbers, and a row added to it.
+    function read(row) { let i = 0; for (const n of FIELDS) row[i++] = pose[n]; for (let j = 0; j < 16; j++) row[i++] = pose.f[j]; for (const n of PLACE) row[i++] = spot[n]; for (const n of TOP) row[i++] = more[n]; }
+    function add(row, k) { let i = 0; for (const n of FIELDS) pose[n] += row[i++] * k; for (let j = 0; j < 16; j++) pose.f[j] += row[i++] * k; for (const n of PLACE) spot[n] += row[i++] * k; for (const n of TOP) more[n] += row[i++] * k; }
     function start(s) { become(pose, POSES.stand); more.breath = more.earL = more.earR = more.flick = 0; spot.x = s.x; spot.y = spot.floor = s.y; spot.z = s.z; spot.yaw = s.yaw; }
     // Where a cat that follows this script is at the moment t, and in which step of it.
     function probe(sc, t) { const step = stepAt(sc, t); start(step); act[step.kind](step, clamp(t - step.from, 0, step.dur), t); return { x: spot.x, y: spot.y, z: spot.z, yaw: spot.yaw, step }; }
 
     // ==================== the room I am in ====================
-    let room = null, spots = [], benches = [], strolls = [], doors = [], plans = new Map(), ways = new Map(), last = -1, crowd = [];
+    let room = null, spots = [], benches = [], strolls = [], doors = [], plans = new Map(), ways = new Map(), last = -1, crowd = [], hearts = null, took = 0, rate = 0;                    // last: when it was drawn; took: s the last frame lasted; rate: this one compared with it
     const free = (x, z, r) => { const s = world.settle(x, z, r); return Math.hypot(s.x - x, s.z - z) < 0.02; };
     // How far through a door somebody at x, z has gone, in metres; below 0: they are in the room. `through`: that door.
     let through = null;
     function beyond(x, z) { let most = -9; for (const k of doors) { const b = (x - k.x) * k.fx + (z - k.z) * k.fz; if (b > most) { most = b; through = k; } } return most; }
     function enter(next) {
       for (const c of all) { if (c.meal) clear(c); c.detour = c.look = c.script = null; c.met.clear(); c.out.eating = false; if (c.body) c.body.group.visible = false; }
-      plans.clear(); ways.clear(); cats.here.length = 0; spots = []; benches = []; strolls = []; doors = []; last = -1; room = next || null; if (!room) return;
+      if (hearts) hearts.visible = false; plans.clear(); ways.clear(); cats.here.length = 0; spots = []; benches = []; strolls = []; doors = []; last = -1; room = next || null; if (!room) return;
       doors = world.doors.map(d => {
         const f = forward(d.yaw), at = (out, side) => ({ x: d.x + f.x * out - f.z * side, z: d.z + f.z * out + f.x * side });
         return { key: 'd' + d.id, id: d.id, x: d.x, z: d.z, fx: f.x, fz: f.z, in: d.in || at(0.96, 0), aside: d.aside || at(0.56, 1.08), door: d };
       });
-      strolls = (world.catWalk || []).map((q, i) => ({ key: 'w' + i, x: q.x, z: q.z, yaw: 0, seat: null }));
+      strolls = (world.catWalk || []).map((q, i) => ({ key: 'w' + i, x: q.x, z: q.z, yaw: i * 2.4, seat: null }));
       spots = world.catSpots && world.catSpots.length ? world.catSpots.map((q, i) => ({ key: 's' + i, x: q.x, z: q.z, yaw: q.yaw, seat: null })) : strolls;
       // On to a bench it jumps from the floor in front of the seat: that is what x and z are.
       benches = (world.seats || []).map(s => { const f = forward(s.yaw); return { key: 'b' + s.id, x: s.x + f.x * 0.62, z: s.z + f.z * 0.62, yaw: s.yaw, seat: s, top: s.top || s.y }; }).filter(q => free(q.x, q.z, H.BODY_R - 0.03));
@@ -694,7 +716,9 @@
       for (const [p, q] of via ? [[a, via], [via, b]] : [[a, b]]) { let r = null; try { r = world.route(p.x, p.z, q.x, q.z); } catch (e) { console.error('hall cat route error:', e); } line.push(...(r && r.length ? r : [{ x: q.x, z: q.z }])); }
       if (b.in) line.push(b.in, b.aside);
       // A corner a hand's breadth after it has set off or before it stops would only make it fidget.
-      const end = line.length - 1, path = trace(line.filter((q, i) => !(i === 1 && end > 1 && !far(q, line[0], 0.25)) && !(i === end - 1 && i > 1 && !far(q, line[end], 0.25))));
+      const end = line.length - 1, l = line.filter((q, i) => !(i === 1 && end > 1 && !far(q, line[0], 0.25)) && !(i === end - 1 && i > 1 && !far(q, line[end], 0.25)));
+      // Where it goes back nearly the way it has come, it stops and turns round: there one path ends and the next begins.
+      const path = []; for (let i = 1, from = 0; i < l.length; i++) if (i === l.length - 1 || Math.abs(turnTo(heading(l[i].x, l[i].z, l[i + 1].x, l[i + 1].z), heading(l[i - 1].x, l[i - 1].z, l[i].x, l[i].z))) > 2) { path.push(trace(l.slice(from, i + 1))); from = i; }
       if (key) { if (ways.size > 160) ways.clear(); ways.set(key, path); }
       return path;
     }
@@ -707,7 +731,8 @@
       const q = hash(`${id}|${n}`); if (other === room.id || !doors.length) return spots[q % spots.length];
       return doors.find(k => k.id === other) || doors[q % doors.length];
     }
-    function onto(sc, q) { sc.turn(q.yaw + PI); sc.seat = q.seat.id; sc.hop(q.seat, q.top); sc.bench = q; }
+    // It takes aim first. The seat counts as its own from then on; if somebody sits there, it does not jump (makeWay).
+    function onto(sc, q) { sc.seat = q.seat.id; sc.turn(q.yaw + PI); sc.watch({ x: q.seat.x, y: q.top, z: q.seat.z }); sc.add('still', 0.7); sc.watch(null); sc.hop(q.seat, q.top); sc.bench = q; }
     function off(sc) { const q = sc.bench; sc.turn(q.yaw); sc.hop(q, 0); sc.seat = sc.bench = null; }
     // Resting at q for how.dur seconds. What it leaves in sc.rests: when (`to`) and where the cat stands again
     // afterwards, and when it is back on the floor (`down`) if that was a bench.
@@ -724,34 +749,38 @@
       m.to = sc.end; m.x = sc.p.x; m.y = sc.p.y; m.z = sc.p.z; m.yaw = sc.p.yaw; if (q.seat) off(sc);
       m.down = sc.end; sc.rest = null;
     }
+    // Two places too near each other for two cats: a metre from one to the other, and room to jump down beside somebody asleep.
+    const crowds = (a, b) => { const p = a.seat || a, q = b.seat || b; return !far(p, q, 1) || !far(a, q, 0.7) || !far(p, b, 0.7); };
+    // Whether the cat of plan a walks over the one of plan b while that one rests on the floor.
+    const over = (a, b) => a.steps.some(s => s.path && b.rests.some(m => !m.q.seat && s.from < m.to && m.from < s.from + s.dur && s.path.x.some((x, i) => Math.hypot(x - m.x, s.path.z[i] - m.z) < 0.36)));
     // What cat `id` does in its k-th stay, which must be one in this room.
     function stay(id, k) {
       const key = id + '/' + k; if (plans.has(key)) return plans.get(key);
-      if (plans.size > 30) plans.clear();
       plans.set(key, null); if (!spots.length) return null;
-      const from = stayFrom(id, k), r = rng(hash(`${id}/${k}/${room.id}`)), taken = [];
-      // Two in one room rest apart: the one with the higher number makes way.
-      for (let j = 0; j < id; j++) for (const n of [stayAt(j, from + 1), stayAt(j, from + STAY - 1)]) { const o = roomAt(j, n) === room.id && stay(j, n); if (o) taken.push(...o.rests.map(m => m.q)); }
-      const open = list => list.filter(q => taken.every(o => far(o, q, 1))), floor = open(spots), high = open(benches);
+      const from = stayFrom(id, k), r = rng(hash(`${id}/${k}/${room.id}`)), others = new Set();
+      // Two in one room keep out of each other's way: the one with the higher number does, knowing the plans of the others.
+      for (let j = 0; j < id; j++) for (const n of [stayAt(j, from + 1), stayAt(j, from + STAY - 1)]) { const o = roomAt(j, n) === room.id && stay(j, n); if (o) others.add(o); }
+      const theirs = [...others].flatMap(o => o.rests), taken = (q, a, b) => theirs.some(m => a < m.down + 3 && m.from < b + 3 && crowds(m.q, q));
+      const faults = sc => 100 * sc.rests.filter(m => taken(m.q, m.from, m.down)).length + 0.1 * [...others].filter(o => over(sc, o) || over(o, sc)).length;
       const a = gate(id, k, roomAt(id, k - 1)), z = gate(id, k + 1, roomAt(id, k + 1)), begin = a.in ? { ...a.aside, yaw: heading(a.aside.x, a.aside.z, a.in.x, a.in.z) } : a;
-      // One of the places of a list that are not in `but`; in a hurry one of the nearest.
-      const pick = (list, but, near) => {
-        let l = list.filter(q => but.every(o => o !== q && far(o, q, 1.2))); if (near) l = l.sort((p, q) => Math.hypot(p.x - near.x, p.z - near.z) - Math.hypot(q.x - near.x, q.z - near.z)).slice(0, 4);
+      // One of the places of a list that are not in `but`, nor somebody else's then; in a hurry one of the nearest.
+      const pick = (list, but, near, then) => {
+        let l = list.filter(q => but.every(o => o !== q && far(o, q, 1.2)) && !taken(q, then - 8, then + 60)); if (near) l = l.sort((p, q) => Math.hypot(p.x - near.x, p.z - near.z) - Math.hypot(q.x - near.x, q.z - near.z)).slice(0, 4);
         return l.length ? l[Math.floor(r() * l.length)] : null;
       };
       const total = STAY - (z.in ? AWAY : 0), some = 3 + Math.floor(r() * 2), wrong = (sum, n) => Math.max(0, sum - REST[1] * n, REST[0] * n - sum);
       let best = null, least = Infinity, built = 0, detours = 1.08;
-      for (let go = 0; go < 150 && least > 0 && built < 9; go++) {
+      for (let go = 0; go < 150 && least > 0 && built < 12; go++) {
         // Three or four rests; if that will not do, any number, and then short ways.
         const n = go < 8 ? some : go < 16 ? 7 - some : 1 + go % 5, list = [], legs = []; let sleeps = r() < 0.5, at = a, walks = 0;
         for (let i = 0; i <= n; i++) {
-          let q = z; const near = go > 30 ? at : null;
+          let q = z; const near = go > 30 ? at : null, then = from + walks + i * 45;
           if (i < n) {
-            const but = [...list.map(e => e.q), at]; q = (r() < BENCH ? pick(high, but, near) : null) || pick(floor, but, near) || pick(high, but, near) || pick(spots, [at], near) || spots[0];
-            list.push({ q, sleeps, off: (r() - 0.5) * 0.6, side: r() < 0.5 ? -1 : 1, stretch: r() < 0.7, seed: hash(`${key}.${go}.${i}`), dur: 45 }); walks += (q.seat ? 7 : 1) + (sleeps ? 6 : 0); if (r() < 0.7) sleeps = !sleeps;
+            const but = [...list.map(e => e.q), at], one = (l, but) => pick(l, but, near, then); q = (r() < BENCH ? one(benches, but) : null) || one(spots, but) || one(benches, but) || one(spots, [at]) || one(strolls, [at]) || spots[Math.floor(r() * spots.length)];
+            list.push({ q, sleeps, off: (r() - 0.5) * 0.6, side: r() < 0.5 ? -1 : 1, stretch: r() < 0.7, seed: hash(`${key}.${go}.${i}`), dur: 45 }); walks += (q.seat ? 8 : 1) + (sleeps ? 6 : 0); if (r() < 0.7) sleeps = !sleeps;
           }
           // From one place to the next it strolls: straight there or past some other place, where it may stop and look about.
-          const via = go < 30 && r() < 0.55 ? pick(strolls, [at, q]) : null, stop = via && r() < 0.5 ? 1.8 + r() * 1.8 : 0; legs.push([at, q, via, stop]);
+          const via = go < 30 && r() < 0.55 ? pick(strolls, [at, q], null, then) : null, stop = via && r() < 0.5 ? 1.8 + r() * 1.8 : 0; legs.push([at, q, via, stop]);
           const long = (p, o) => Math.hypot(p.x - o.x, p.z - o.z) * detours; walks += (via ? long(at, via) + long(via, q) : long(at, q)) / SPEED + 1.8 + (stop ? stop + 2 : 0) + (at.in ? 3 : 0) + (q.in ? 3 : 0); at = q;
         }
         // Finding the ways takes long: only for what looks as if there were time for it.
@@ -762,8 +791,8 @@
           Object.assign(sc, { rests: [], gate: z, k }); list.forEach((e, i) => { walk(ways[i]); rest(sc, e.q, e); }); walk(ways[n]); if (!z.in) sc.turn(z.yaw); return sc;
         };
         // The time that is not spent walking is shared out between the rests.
-        const sum = total - (build().end - from - 45 * n), miss = wrong(sum, n); detours *= clamp((total - sum) / walks, 0.8, 1.4);
-        if (miss < least) { least = miss; share(n, sum, REST[0], REST[1], r).forEach((dur, i) => { list[i].dur = Math.max(8, dur); }); best = build(); }
+        const sum = total - (build().end - from - 45 * n); detours *= clamp((total - sum) / walks, 0.8, 1.4); share(n, sum, REST[0], REST[1], r).forEach((dur, i) => { list[i].dur = Math.max(8, dur); });
+        const sc = build(), miss = wrong(sum, n) + faults(sc); if (miss < least) { least = miss; best = sc; }
       }
       plans.set(key, best); return best;
     }
@@ -780,8 +809,14 @@
     // The stay it belongs to. One that has outlasted its stay still goes out by that stay's door; without doors the next stay has simply begun.
     function homeOf(c, sc, t) { const home = sc.home || sc; return home.gate.in ? home : stay(c.id, stayAt(c.id, t)) || home; }
     const someone = p => ({ id: p.id, x: p.x, z: p.z, up: p.up || 0 });
-    function getUp(sc, was) {
-      if (['sleep', 'curl', 'wake', 'rouse'].includes(was.kind)) { sc.add('rouse', 0.75, { side: was.side }); sc.add('rise', 1.05, { side: was.side }); } else if (was.kind === 'sit') sc.add('up', 0.75);
+    // A new script for a cat that is called away at the moment t from what script sc has it do; eyes: whoever calls. In
+    // the air it cannot turn round, walking it comes to a stop first, and from resting it gets up.
+    function interrupt(c, sc, t, eyes) {
+      const s = stepAt(sc, t), from = s.kind === 'hop' && t > s.from + s.ready - 0.1 ? s.from + s.dur : t, l = script(from, probe(sc, from));
+      l.home = homeOf(c, sc, t); l.watch(eyes); if (l.p.y > 0.05) { l.seat = s.seat; l.bench = benches.find(q => q.seat.id === s.seat) || null; }
+      if (s.kind === 'walk') l.halt(s, t - s.from); else if (s.kind === 'sit') l.add('up', 0.75);
+      else if (['sleep', 'curl', 'wake', 'rouse'].includes(s.kind)) { l.add('rouse', 0.75, { side: s.side }); l.add('rise', 1.05, { side: s.side }); }
+      return l;
     }
     // Sits until there is just time for `after`, which then ends on the dot.
     function sitUntil(sc, end, after) {
@@ -813,56 +848,70 @@
     function react(c, sc, s, who, t) {
       const m = s.rest, resting = m && (s.kind === 'sit' || s.kind === 'sleep'), home = homeOf(c, sc, t), roll = hash(`${c.id}.${home.k}.${m ? m.n : 0}.${who.id}`) % 100;
       if (!resting || roll < 45 || m.to - t < 17 || t - s.from < 1.2) { c.look = { who: someone(who), from: t, to: t + (resting ? 5 : 2.4), keen: resting ? 1 : 0.7 }; return; }
-      const d = script(t, probe(sc, t)), yaw = heading(d.p.x, d.p.z, who.x, who.z); d.home = home; d.rest = m; if (m.q.seat && d.p.y > 0) { d.bench = m.q; d.seat = m.q.seat.id; }
-      d.watch(someone(who)); getUp(d, s); if (Math.abs(turnTo(yaw, d.p.yaw)) > 0.5) d.turn(yaw, 1.2);
-      if (roll > 74 && !m.q.seat) d.add('stretch', 3.2); d.add('glad', 3.6); d.watch(null); d.rest = null;
+      const d = interrupt(c, sc, t, someone(who)), yaw = heading(d.p.x, d.p.z, who.x, who.z); if (Math.abs(turnTo(yaw, d.p.yaw)) > 0.5) d.turn(yaw, 1.2);
+      if (roll > 74 && !d.bench) d.add('stretch', 3.2); d.add('glad', 3.6); d.watch(null);
       rejoin(c, d); detour(c, d, sc);
     }
     // Somebody sits on the seat it was about to jump on or is lying on: it rests on the floor beside them instead.
     function makeWay(c, sc, s, who, t) {
-      const m = s.rest; if (!m || !m.q.seat || (s.kind === 'hop' && s.ty < s.y)) return;
-      const from = s.kind === 'hop' ? s.from + s.dur : t, d = script(from, probe(sc, from)), q = m.q, f = forward(q.yaw); d.home = homeOf(c, sc, t); d.rest = m;
-      d.watch(someone(who)); if (d.p.y > 0.05) { d.bench = q; if (s.kind !== 'hop') getUp(d, s); off(d); }
-      const by = [[-0.62, 0.12], [0.62, 0.12], [-0.45, 0.5], [0.45, 0.5], [0, 0.6]].map(([u, out]) => ({ x: q.x - f.z * u + f.x * out, z: q.z + f.x * u + f.z * out })).find(o => free(o.x, o.z, 0.26) && crowd.every(p => Math.hypot(p.x - o.x, p.z - o.z) > 0.5));
+      const m = s.rest; if (!m || !m.q.seat || (s.kind === 'hop' && s.ty < s.y)) return;             // on its way down already
+      const q = m.q, f = forward(q.yaw), d = interrupt(c, sc, t, someone(who)); d.rest = m; if (d.bench) off(d);
+      const near = crowd.slice(); for (const o of all) { const on = o !== c && active(o, t); if (on) near.push(probe(on, t)); }
+      const by = [[-0.62, 0.12], [0.62, 0.12], [-0.45, 0.5], [0.45, 0.5], [0, 0.6]].map(([u, out]) => ({ x: q.x - f.z * u + f.x * out, z: q.z + f.x * u + f.z * out })).find(o => free(o.x, o.z, 0.26) && near.every(p => far(p, o, 0.5)));
       const back = o => { if (by) o.go(trace([o.p, q])); o.turn(q.yaw); };
       if (by && m.down - d.end > 14) { d.go(trace([d.p, by])); d.turn(heading(by.x, by.z, who.x, who.z)); } else if (!far(d.p, q, 0.05)) d.turn(q.yaw + PI);
       d.watch(null); sitUntil(d, m.down, back); d.rest = null; detour(c, d, sc);
     }
 
     // ---------- a treat ----------
-    function feed({ cat: id, key, x, z, at } = {}) {
-      const c = all[id], t = at / 1000; if (!room || !c || ![x, z, t].every(Number.isFinite) || (c.meal && t < c.meal.over)) return null;
-      const sc = active(c, t); if (!sc) return null;
-      // In the air it cannot turn round, and when it walks it takes a moment to stop.
-      const s = stepAt(sc, t), end = s.from + s.dur, from = s.kind === 'hop' ? end : s.kind === 'walk' ? Math.min(t + 0.4, end) : t, me = probe(sc, from), who = world.settle(x, z, H.BODY_R), d = Math.hypot(who.x - me.x, who.z - me.z);
-      if (d > REACH || beyond(me.x, me.z) > -0.45) return null;
-      const m = { x: 0, y: me.y > 0.05 ? me.y : 0, z: 0 }, q = me.y > 0.05 && s.rest ? s.rest.q : null, eyes = { id: null, x: who.x, z: who.z, up: 0 };
-      for (const p of crowd) if (Math.hypot(p.x - x, p.z - z) < 0.6) eyes.id = p.id;
-      if (q) {
-        // On a bench it lands between this seat and the next one, on the giver's side if there is a seat.
-        const f = forward(q.yaw), beside = k => ({ x: q.seat.x - f.z * k, z: q.seat.z + f.x * k }), near = k => { const o = beside(k * 0.38); return Math.hypot(o.x - who.x, o.z - who.z); };
-        const side = [1, -1].filter(k => world.seats.some(o => o !== q.seat && !far(o, beside(k * 0.76), 0.35))).sort((a, b) => near(a) - near(b))[0] || 1; Object.assign(m, beside(side * 0.38)); m.y = q.seat.y;
-      } else {
-        // On the floor it lands before its nose, toward the giver but not at their feet: the first such place that is free.
-        const dir = d > 0.1 ? heading(me.x, me.z, who.x, who.z) : me.yaw, reach = clamp(d - 0.45, EAT, 0.75), list = []; let to = null;
-        for (const far of [reach, EAT]) for (let i = 0; i < 12; i++) { const f = forward(dir + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * PI / 6); list.push({ x: me.x + f.x * far, z: me.z + f.z * far }); }
-        to = list.find(o => free(o.x, o.z, 0.13) && Math.hypot(o.x - who.x, o.z - who.z) > 0.40 && beyond(o.x, o.z) < -0.2) || world.settle(list[0].x, list[0].z, 0.13); m.x = to.x; m.z = to.z;
+    // Where it lands: before the nose of a cat standing at `me`, d metres from the giver.
+    function landing(me, bench, who, d) {
+      if (bench) {
+        // On the wood beside the cushion, to the giver's side: between two cushions or just before the end of the bench.
+        const o = bench.seat, f = forward(bench.yaw), side = (who.x - o.x) * -f.z + (who.z - o.z) * f.x < -0.05 ? -0.365 : 0.365;
+        return { x: o.x - f.z * side + f.x * 0.03, y: o.y, z: o.z + f.x * side + f.z * 0.03 };
       }
-      const l = script(from, me), land = t + FLIGHT, gap = Math.hypot(m.x - me.x, m.z - me.z), yaw = gap > 0.02 ? heading(me.x, me.z, m.x, m.z) : me.yaw, f = forward(yaw); l.home = homeOf(c, sc, t); if (q) { l.bench = q; l.seat = q.seat.id; }
-      l.watch(eyes); getUp(l, s); if (l.end < land + 0.12) l.add('still', land + 0.12 - l.end);
-      l.watch({ x: m.x, y: m.y, z: m.z }); l.turn(yaw, 1.5); if (gap > EAT + 0.03) l.go(trace([l.p, { x: m.x - f.x * EAT, z: m.z - f.z * EAT }]), 0.45);
-      l.watch(null); l.add('sniff', 0.9); m.bites = l.end; l.add('eat', BITES * BITE); l.watch(eyes); m.thanks = l.end; l.add('thank', 3.2); l.watch(null); m.over = l.end;
-      rejoin(c, l); detour(c, l, sc);
-      if (c.meal) clear(c);
+      // On the floor toward the giver, but not at their feet: the first such place with nothing in the way.
+      const dir = d > 0.1 ? heading(me.x, me.z, who.x, who.z) : me.yaw, list = [];
+      for (const r of [clamp(d - 0.45, EAT, 0.75), EAT]) for (let i = 0; i < 12; i++) { const f = forward(dir + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * PI / 6); list.push({ x: me.x + f.x * r, z: me.z + f.z * r }); }
+      const ok = o => Math.hypot(o.x - who.x, o.z - who.z) > 0.34 && beyond(o.x, o.z) < -0.2 && [0.4, 0.7, 1].every(k => free(lerp(me.x, o.x, k), lerp(me.z, o.z, k), 0.13));
+      const f = forward(me.yaw), to = list.find(ok) || world.settle(me.x + f.x * EAT, me.z + f.z * EAT, 0.13); return { x: to.x, y: 0, z: to.z };
+    }
+    function feed({ cat: id, key, x, z, at } = {}) {
+      // Heard of late (at < now), it may find my cat a little behind theirs, still giving thanks for the last one.
+      const c = all[id], t = at / 1000; if (!room || !c || ![x, z, t].every(Number.isFinite) || (c.meal && t < (t < last ? c.meal.thanks : c.meal.over))) return null;
+      let sc = active(c, t); if (!sc) return null;
+      const who = world.settle(Math.round(x * 100) / 100, Math.round(z * 100) / 100, H.BODY_R), eyes = { id: null, x: who.x, z: who.z, up: 0 };      // rounded as the message to the others is
+      for (const p of crowd) if (Math.hypot(p.x - x, p.z - z) < 0.6) eyes.id = p.id;
+      let l = interrupt(c, sc, t, eyes); const d = Math.hypot(who.x - l.p.x, who.z - l.p.z); if (d > REACH || beyond(l.p.x, l.p.z) > -0.45) return null;
+      const m = landing(l.p, l.bench, who, d); m.land = t + FLIGHT;
+      // It waits for the treat to land, then goes up to it.
+      function approach(l) {
+        const gap = Math.hypot(m.x - l.p.x, m.z - l.p.z), yaw = gap > 0.02 ? heading(l.p.x, l.p.z, m.x, m.z) : l.p.yaw, f = forward(yaw), to = { x: m.x - f.x * EAT, z: m.z - f.z * EAT };
+        if (l.end < m.land + 0.12) l.add('still', m.land + 0.12 - l.end);
+        l.watch({ x: m.x, y: m.y, z: m.z }); if (Math.abs(gap - EAT) < 0.35) l.turn(yaw, 1.5, to); else { l.go(gap > 1 ? way(l.p, to) : trace([l.p, to]), gap > 1 ? TROT : 0.45); l.turn(heading(l.p.x, l.p.z, m.x, m.z), 1.5); }
+        l.watch(null); return l.end;
+      }
+      const bites = approach(l) + 0.9;
+      // The news may have come late: then it sets out from where it is by now, and catches up with the others' clock if
+      // it can. If it has jumped up or down since, the treat goes there, too.
+      if (last > l.from) {
+        const on = active(c, last), now = on && interrupt(c, on, last, eyes); if (!now) return null;
+        if (now.bench !== l.bench) Object.assign(m, landing(now.p, now.bench, who, Math.hypot(who.x - now.p.x, who.z - now.p.z)));
+        approach(now); l = now; sc = on;
+      }
+      l.add('sniff', Math.max(0.5, bites - l.end)); m.bites = l.end; l.add('eat', BITES * BITE); l.watch(eyes); m.thanks = l.end;
+      const by = l.bench || !far(l.p, who, 0.25) ? 0 : turnTo(heading(l.p.x, l.p.z, who.x, who.z), l.p.yaw), turn = Math.abs(by) > 0.9 ? by - Math.sign(by) * 0.4 : 0; l.add('thank', 3.2, { by: turn }); l.p.yaw += turn; l.watch(null); m.over = l.end;
+      m.yaw = l.bench ? l.bench.yaw : heading(m.x, m.z, who.x, who.z);
       m.cues = [[t + 0.3, 'meow'], ...Array.from({ length: BITES }, (_, i) => [m.bites + (i + 0.25) * BITE, 'catEat']), [m.thanks + 0.7, 'purr']];
-      m.land = land; m.model = serve(key, m, heading(m.x, m.z, who.x, who.z)); c.meal = m; c.look = null; c.out.eating = true;
-      return { x: m.x, y: m.y, z: m.z };
+      rejoin(c, l); detour(c, l, sc); if (c.meal) clear(c);
+      m.model = serve(key, m); c.meal = m; c.look = null; c.out.eating = true; return { x: m.x, y: m.y, z: m.z };
     }
     // The treat itself: a model of js/hall-items.js, or a little ball if there is none.
-    function serve(key, at, yaw) {
+    function serve(key, at) {
       let m = null; try { m = H.items && H.items.build ? H.items.build(THREE, key) : null; } catch (e) { console.error('hall cat treat error:', e); }
       if (!m) { const s = H.sculpt(THREE); s.ball(0, 0.035, 0, 0.045, 0.035, 0.045, 0xf0a55c); m = s.mesh(); }
-      const g = new THREE.Group(); g.add(m); g.visible = false; g.userData.food = m.userData.food || null; g.position.set(at.x, at.y, at.z); g.rotation.y = yaw; root.add(g); return g;
+      const g = new THREE.Group(); g.add(m); g.visible = false; g.userData.food = m.userData.food || null; g.position.set(at.x, at.y, at.z); root.add(g); return g;
     }
     function clear(c) { H.dispose(c.meal.model); c.meal = null; }
     function drawMeal(c, t) {
@@ -873,11 +922,11 @@
       const bite = clamp((t - m.bites) / BITE - 0.2, 0, BITES), n = Math.floor(bite), left = 1 - (n + smooth((bite - n) / 0.25)) / BITES, size = Math.sqrt(clamp(left, 0, 1)), land = 1 + 0.16 * Math.sin(PI * clamp((t - m.land) / 0.22, 0, 1));
       if (food) { food.visible = left > 0.01; food.scale.setScalar(Math.max(0.001, size)); }
       const all = land * (food ? 1 - smooth((t - m.over + 0.6) / 0.5) : size); g.visible = t >= m.land && all > 0.02; g.scale.setScalar(Math.max(0.001, all));
+      g.rotation.y = m.yaw - 1.2 * (1 - smooth((t - m.land) / 0.35 / 2 + 0.5)) * 2;                 // out of the spin it has flown in with
     }
 
     // ---------- hearts ----------
     // Three of them rise from a cat that has eaten up.
-    let hearts = null;
     const O = new THREE.Object3D(), HEARTS = 3, MOST = 12, LIVES = 1.7;
     function heart() {
       const s = H.sculpt(THREE);
@@ -888,10 +937,10 @@
       let n = 0;
       for (const c of all) for (let i = 0; i < HEARTS && c.meal; i++) {
         const age = t - c.meal.thanks - 0.5 - i * 0.42, u = age / LIVES; if (u <= 0 || u >= 1 || n >= MOST) continue;
-        const f = forward(c.at.yaw), side = (i - 1) * 0.06 + Math.sin(i * 2.4 + age * 2.2) * 0.03; hearts = hearts || heart();
-        O.position.set(c.at.x + f.x * 0.16 - f.z * side, c.at.y + 0.46 + 0.30 * (1 - (1 - u) * (1 - u)), c.at.z + f.z * 0.16 + f.x * side);
+        const f = forward(c.at.yaw), side = (i - 1) * 0.09 + Math.sin(i * 2.4 + age * 2.2) * 0.03; hearts = hearts || heart();
+        O.position.set(c.at.x + f.x * 0.16 - f.z * side, c.at.y + 0.50 + 0.34 * (1 - (1 - u) * (1 - u)), c.at.z + f.z * 0.16 + f.x * side);
         O.rotation.set(0, Math.atan2(world.camera.position.x - O.position.x, world.camera.position.z - O.position.z), 0.16 * Math.sin(age * 3 + i));
-        O.scale.setScalar(Math.max(1e-4, 0.032 * (1 + 0.25 * (i % 2)) * smooth(age / 0.22) * (1 - smooth((u - 0.68) / 0.32)))); O.updateMatrix(); hearts.setMatrixAt(n++, O.matrix);
+        O.scale.setScalar(Math.max(1e-4, 0.050 * (1 + 0.25 * (i % 2)) * smooth(age / 0.22) * (1 - smooth((u - 0.68) / 0.32)))); O.updateMatrix(); hearts.setMatrixAt(n++, O.matrix);
       }
       if (hearts) { hearts.visible = n > 0; hearts.count = n; if (n) hearts.instanceMatrix.needsUpdate = true; }
     }
@@ -920,29 +969,35 @@
       }
       const s = stepAt(sc, t), into = clamp(t - s.from, 0, s.dur), abs = t + c.id * 1.7; start(s); c.out.state = act[s.kind](s, into, abs);
       // whom or what it looks at
-      let eyes = s.eyes, on = lerp(s.seen, s.on, smooth(into / 0.35));
+      let eyes = s.eyes, on = lerp(s.seen, s.on, smooth((t - s.since) / 0.35));
       if (c.look) {
-        const l = c.look, k = l.keen * hump(t, l.from, l.from + 0.5, l.to - 0.9, l.to); if (t > l.to || t < l.from) c.look = null;
-        else if (k > on) { eyes = l.who; on = k; if (s.kind === 'sleep') { blend(pose, ROUSED[s.side], k); pose.eye = 0.9 * smooth((k - 0.35) / 0.4) * blink(abs); } }
+        const l = c.look, k = l.keen * hump(t, l.from, l.from + 0.5, l.to - 0.9, l.to), lies = s.kind === 'sleep' || s.kind === 'wake' ? 1 : s.kind === 'curl' ? smooth(into - 1) : 0;
+        if (t > l.to || t < l.from) c.look = null; else { if (k > on) eyes = l.who; on += (1 - on) * k; if (lies) blend(pose, ROUSED[s.side], k * lies); pose.eye = Math.max(pose.eye, smooth((k - 0.35) / 0.4) * blink(abs)); }
       }
       if (eyes && on > 0) { const p = (eyes.id != null && crowd.find(o => o.id === eyes.id)) || eyes; regard(c, p.x, p.y != null ? p.y + 0.05 : 0.92 + (p.up || 0), p.z, on, dt); } else c.gaze.on = false;
-      // Out of what it was doing a moment ago into what it does now.
-      if (sc !== c.script) { if (fresh || far(c.at, spot, 0.8)) c.faded = -9; else { c.faded = t; become(c.held, c.pose); Object.assign(c.was, c.at); } c.script = sc; }
-      const f = smooth((t - c.faded) / 0.45);
-      if (f < 1) { blend(pose, c.held, 1 - f); spot.x = lerp(c.was.x, spot.x, f); spot.y = lerp(c.was.y, spot.y, f); spot.z = lerp(c.was.z, spot.z, f); spot.yaw = c.was.yaw + turnTo(spot.yaw, c.was.yaw) * f; }
-      become(c.pose, pose); c.at.x = spot.x; c.at.y = spot.y; c.at.z = spot.z; c.at.yaw = spot.yaw;
+      // Out of what it was doing into what it does now: the gap between where it would be by now, going by how it moved
+      // last, and where the new script has it closes within half a second.
+      if (sc !== c.script) {
+        c.script = sc; c.changed = fresh || far(c.at, spot, 0.8) ? -9 : t;
+        if (c.changed === t) { const { row, past, gap } = c; read(gap); for (let i = 0; i < ROW; i++) gap[i] = row[i] + (i === YAW ? turnTo(row[i], past[i]) : row[i] - past[i]) * rate - gap[i]; gap[YAW] = turnTo(gap[YAW], 0); }
+      }
+      const left = 1 - smooth((t - c.changed) / 0.45); if (left > 0) add(c.gap, left);
+      const old = c.past; c.past = c.row; c.row = old; read(old); if (fresh) c.past.set(old);
+      c.at.x = spot.x; c.at.y = spot.y; c.at.z = spot.z; c.at.yaw = spot.yaw;
 
       const b = c.body || body(c), o = c.out, gone = beyond(spot.x, spot.z); o.x = spot.x; o.y = spot.y; o.z = spot.z; o.eating = !!c.meal && t < c.meal.over; if (gone < 0) cats.here.push(o);
       // Behind a wall that is left out just now there is no floor to walk on.
-      const size = gone > 0 && through.door.shown === false ? clamp(1 - gone / 0.25, 0, 1) : 1; b.group.visible = size > 0.01; if (!b.group.visible) return;
+      const size = gone <= 0 ? 1 : smooth(through.door.shown === false ? 1 - gone / 0.25 : Math.min(t - sc.from, sc.end - t) / 0.3); b.group.visible = size > 0.01; if (!b.group.visible) return;
       b.group.position.set(spot.x, spot.y, spot.z); b.group.rotation.y = spot.yaw; b.group.scale.setScalar(size); bones = b.bones; apply(pose);
       const curl = clamp(Math.abs(pose.bend) / 3, 0, 1), upright = clamp(pose.pitch, 0, 1), high = clamp((spot.y - spot.floor) / 0.5, 0, 1), wide = 1 + 0.3 * high;
       b.shade.position.set(0, spot.floor - spot.y + 0.012, 0.02 * (1 - curl)); b.shade.scale.set(lerp(1, 1.18, curl) * wide, lerp(lerp(1, 0.74, upright), 0.84, curl) * wide, 1); b.shade.material.opacity = 0.8 * (1 - 0.6 * high);
     }
     function update(dt, now, people) {
       const t = now / 1000; crowd = people || []; cats.here.length = 0; if (!room) return;
+      if (plans.size > 40) for (const [key, sc] of plans) if (!sc || sc.end < t - STAY || sc.from > t + 2 * STAY) plans.delete(key);
+      rate = took > 0.001 ? clamp((t - last) / took, 0, 2) : 0;
       for (const c of all) { draw(c, t, dt || 0.016); if (c.meal) drawMeal(c, t); }
-      drawHearts(t); last = t;
+      drawHearts(t); took = t - last; last = t;
     }
     function nearest(x, z) { let cat = null, d = Infinity; for (const c of cats.here) { const e = Math.hypot(c.x - x, c.z - z); if (e < d) { d = e; cat = c; } } return cat ? { cat, d } : null; }
     // From a moment before it jumps up until it is down again.
