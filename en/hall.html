@@ -42,9 +42,12 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Weavo","url":"https://weavo.art/en/","logo":"https://weavo.art/logo.png"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Weavo","item":"https://weavo.art/en/"},{"@type":"ListItem","position":2,"name":"Exhibition hall","item":"https://weavo.art/en/hall"}]}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/hall.css?v=20261224-002447">
-<link rel="stylesheet" href="/css/hall-panels.css?v=20261224-002447">
-<link rel="stylesheet" href="/css/base.css?v=20261224-002447">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-013116">
+<link rel="stylesheet" href="/css/hall.css?v=20261224-013116">
+<link rel="stylesheet" href="/css/hall-panels.css?v=20261224-013116">
+<link rel="stylesheet" href="/css/base.css?v=20261224-013116">
 </head>
 <body class="hall-page">
 
@@ -52,37 +55,68 @@
   <canvas class="hall-canvas" id="hallCanvas" tabindex="0" role="img" aria-label="3D exhibition hall. Walk with the arrow keys; the buttons beside the artwork title go to the next artwork."></canvas>
 
   <div class="hall-top">
-    <a class="hall-chip hall-brand" href="/en/" aria-label="Weavo home">Weavo</a>
-    <div class="hall-chip hall-where"><span id="hallRoomName"></span><span class="hall-people" id="hallPeople" hidden><span class="ui-ico ui-ico-people" aria-hidden="true"></span><span></span></span></div>
-    <button type="button" class="hall-round" id="hallHome" aria-label="To the main room" hidden><span class="ui-ico ui-ico-door" aria-hidden="true"></span></button>
+    <a class="h-btn hall-brand" href="/en/" aria-label="Weavo home">Weavo</a>
+    <div class="hall-where"><span id="hallRoomName"></span><span class="hall-people" id="hallPeople" hidden><span class="hi hi-people" aria-hidden="true"></span><span></span></span></div>
+    <button type="button" class="h-round" id="hallHome" aria-label="To the main room" hidden><span class="hi hi-door" aria-hidden="true"></span></button>
     <span class="hall-gap"></span>
-    <button type="button" class="hall-round" id="hallCloset" aria-label="Dress my character"><span class="ui-ico ui-ico-hanger" aria-hidden="true"></span></button>
-    <button type="button" class="hall-round" id="hallSound" aria-label="Turn sound off"><span class="ui-ico ui-ico-sound" aria-hidden="true"></span></button>
-    <button type="button" class="hall-round" id="hallMenu" aria-label="Menu"><span class="ui-ico ui-ico-menu" aria-hidden="true"></span></button>
+    <button type="button" class="h-round" id="hallCloset" aria-label="Dress my character"><span class="hi hi-hanger" aria-hidden="true"></span></button>
+    <button type="button" class="h-round" id="hallSound" aria-label="Turn sound off"><span class="hi hi-sound" aria-hidden="true"></span></button>
+    <button type="button" class="h-round" id="hallMenu" aria-label="Menu"><span class="hi hi-menu" aria-hidden="true"></span></button>
   </div>
 
   <div class="hall-now">
-    <button type="button" class="hall-round" id="hallPrev" aria-label="Previous artwork">&lsaquo;</button>
-    <button type="button" class="hall-chip hall-title" id="hallTitle"><span id="hallTitleText"></span><small id="hallTitleBy" hidden></small></button>
-    <button type="button" class="hall-round" id="hallNext" aria-label="Next artwork">&rsaquo;</button>
+    <button type="button" class="h-round" id="hallPrev" aria-label="Previous artwork"><span class="hi hi-prev" aria-hidden="true"></span></button>
+    <button type="button" class="h-btn hall-title" id="hallTitle"><span id="hallTitleText"></span><small id="hallTitleBy" hidden></small></button>
+    <button type="button" class="h-round" id="hallNext" aria-label="Next artwork"><span class="hi hi-next" aria-hidden="true"></span></button>
   </div>
 
   <div class="hall-stick" id="hallStick" role="img" aria-label="Walk"><div class="hall-knob" id="hallKnob"></div></div>
   <div class="hall-hint" role="status"><span id="hallHintText"></span><i id="hallHintLine" aria-hidden="true"></i></div>
   <div class="hall-acts">
-    <button type="button" class="hall-act" id="hallSnack" hidden><span class="ui-ico ui-ico-cookie" aria-hidden="true"></span><span>Have a snack</span></button>
-    <button type="button" class="hall-act hall-flower" id="hallFlower" aria-label="Leave a flower in front of this artwork"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 27c-.6 6-.4 11 .8 17" fill="none" stroke="#5f8f5a" stroke-width="2.6" stroke-linecap="round"/><path d="M25 38c3.5-4.5 8-5.5 11.5-4.5-1.5 4-6 6.5-11.5 4.5z" fill="#7fb173"/><g fill="#fff" stroke="#e8d6b4" stroke-width=".8"><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(0 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(45 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(90 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(135 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(180 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(225 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(270 24 18)"/><ellipse cx="24" cy="9.5" rx="4.3" ry="7.6" transform="rotate(315 24 18)"/></g><circle cx="24" cy="18" r="5.2" fill="#ffc65c" stroke="#eba93a" stroke-width=".8"/></svg></button>
+    <button type="button" class="h-btn hall-snack" id="hallSnack" hidden><span class="hi hi-cookie" aria-hidden="true"></span><span>Have a snack</span></button>
+    <button type="button" class="h-round hall-flower" id="hallFlower" aria-label="Leave a flower in front of this artwork"><span class="hi hi-flower" aria-hidden="true"></span></button>
   </div>
 
-  <div class="hall-ask" id="hallAsk" role="group" aria-labelledby="hallAskText" hidden>
+  <div class="hall-ask h-card" id="hallAsk" role="group" aria-labelledby="hallAskText" hidden>
+    <span class="hi hi-cookie" aria-hidden="true"></span>
     <p id="hallAskText"></p>
-    <div><button type="button" id="hallAskNo">Not now</button><button type="button" class="primary" id="hallAskYes">Share</button></div>
+    <div><button type="button" class="h-btn soft" id="hallAskNo">Not now</button><button type="button" class="h-btn main" id="hallAskYes">Share</button></div>
   </div>
 
   <div class="hall-panels" id="hallPanels"></div>
 
   <div class="hall-loading" id="hallLoading">
     <div>
+      <svg class="hall-peek" viewBox="0 0 300 206" aria-hidden="true">
+        <defs>
+          <clipPath id="hallArch"><path d="M54 142V96a96 88 0 0 1 192 0v46z"/></clipPath>
+          <g id="hallFace">
+            <path d="M-34 1C-34-21-19-33 0-33S34-21 34 1C34 17 21 27 0 27S-34 17-34 1Z" fill="#fffaf0"/>
+            <path d="M-34 3C-33 18-20 27 0 27S33 18 34 3C31 13 19 20 0 20S-31 13-34 3Z" fill="#f5dfb9"/>
+            <ellipse cx="-11.5" cy="2" rx="3.100" ry="4.200"/><ellipse cx="11.5" cy="2" rx="3.100" ry="4.200"/>
+            <path d="M-3.400 9q3.400 3.400 6.800 0" fill="none" stroke="#5a3f30" stroke-width="2.200" stroke-linecap="round"/>
+            <ellipse cx="-20.500" cy="10" rx="5.600" ry="3.500" fill="#ffbba4"/><ellipse cx="20.500" cy="10" rx="5.600" ry="3.500" fill="#ffbba4"/>
+          </g>
+        </defs>
+        <path d="M44 146V96a106 96 0 0 1 212 0v50z" fill="#ffdcac"/>
+        <g clip-path="url(#hallArch)">
+          <path d="M54 0h192v150H54z" fill="#d6eff6"/>
+          <g fill="#fffdf7"><ellipse cx="98" cy="58" rx="22" ry="8"/><ellipse cx="108" cy="52" rx="13" ry="9"/><ellipse cx="196" cy="42" rx="18" ry="6.500"/><ellipse cx="188" cy="37" rx="10" ry="7"/></g>
+          <path d="M142 100c8-22 24-30 40-29 20 1 32 13 42 29z" fill="#a8c98d"/>
+          <path d="M54 98h192v52H54z" fill="#93d3df"/>
+          <g class="hall-wave" fill="none" stroke="#fffdf7" stroke-width="2.600" stroke-linecap="round" opacity=".8"><path d="M62 109q5-4 10 0t10 0"/><path d="M122 107q5-4 10 0t10 0"/><path d="M200 111q5-4 10 0t10 0"/></g>
+        </g>
+        <path d="M36 141h228a6 6 0 0 1 6 6v5H30v-5a6 6 0 0 1 6-6z" fill="#edac67"/><path d="M30 152h240v3a5 5 0 0 1-5 5H35a5 5 0 0 1-5-5z" fill="#ce9056"/>
+        <g fill="#f3d3a0"><ellipse cx="66" cy="199" rx="30" ry="6"/><ellipse cx="150" cy="199" rx="30" ry="6"/><ellipse cx="234" cy="199" rx="30" ry="6"/></g>
+        <g fill="#5a3f30">
+          <g class="p p1"><path d="M44 198c0-22 5-34 22-34s22 12 22 34q-22 6-44 0z" fill="#b9dfbe"/><use href="#hallFace" x="66" y="148"/>
+            <path d="M66 115c0-6 .6-9 1.600-12" fill="none" stroke="#8fab43" stroke-width="3.600" stroke-linecap="round"/><path d="M67 105C59 105 53 101 52 93c8-1 14 3 15 12z" fill="#a9c45a"/><path d="M68 103c0-8 5-13 14-13 1 8-5 14-14 13z" fill="#8fab43"/></g>
+          <g class="p p2"><path d="M128 198c0-22 5-34 22-34s22 12 22 34q-22 6-44 0z" fill="#ffd97a"/><use href="#hallFace" x="150" y="148"/>
+            <path d="M115 125C113 111 129 102 149 102c22 0 40 9 36 22-3 9-68 11-70 1z" fill="#f58f64"/><path d="M147 103c0-4 1-6 4-8" fill="none" stroke="#d9744c" stroke-width="4" stroke-linecap="round"/></g>
+          <g class="p p3"><path d="M212 198c0-22 5-34 22-34s22 12 22 34q-22 6-44 0z" fill="#d9caf0"/><use href="#hallFace" x="234" y="148"/>
+            <path d="M250 116c-9-10-22-11-23-3s10 11 23 5c4 11 15 17 20 11s-5-14-17-14c3-9-1-9-3 1z" fill="#ff9b9b"/><circle cx="250.500" cy="117" r="4.200" fill="#f27f82"/></g>
+        </g>
+      </svg>
       <h1>Weavo Exhibition Hall</h1>
       <p>Take a slow walk and let the pictures color your clothes.</p>
       <p class="hall-loading-note" id="hallLoadingText" role="status">Opening the doors</p>
@@ -181,30 +215,48 @@
   </div>
 </div>
 
+<!-- Are-you-sure dialog -->
+<div id="confirm-modal" class="modal-overlay">
+  <div id="confirm-dialog" class="modal-panel">
+    <h3 id="confirm-title">Are you sure?</h3>
+    <p id="confirm-message" style="font-size:13px;color:var(--muted);line-height:1.55;margin:0 0 4px;"></p>
+    <div class="field" id="confirm-input-wrap" style="display:none;margin:2px 0 0;">
+      <input type="text" id="confirm-input" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="modal-actions">
+      <button id="confirm-cancel" class="btn-cancel">Cancel</button>
+      <button id="confirm-ok" class="btn-primary">Continue</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-002447"></script>
-<script src="/js/i18n/en.js?v=20261224-002447"></script>
-<script src="/js/color-engine.js?v=20261224-002447"></script>
-<script src="/js/common.js?v=20261224-002447"></script>
-<script src="/js/auth.js?v=20261224-002447"></script>
-<script src="/js/notifications.js?v=20261224-002447"></script>
-<script src="/js/push.js?v=20261224-002447"></script>
-<script src="/js/hall-core.js?v=20261224-002447"></script>
-<script src="/js/hall-catalog.js?v=20261224-002447"></script>
-<script src="/js/hall-data.js?v=20261224-002447"></script>
-<script src="/js/hall-net.js?v=20261224-002447"></script>
-<script src="/js/hall-items.js?v=20261224-002447"></script>
-<script src="/js/hall-doll.js?v=20261224-002447"></script>
-<script src="/js/hall-cat.js?v=20261224-002447"></script>
-<script src="/js/hall-flowers.js?v=20261224-002447"></script>
-<script src="/js/hall-world.js?v=20261224-002447"></script>
-<script src="/js/hall-viewer.js?v=20261224-002447"></script>
-<script src="/js/hall-closet.js?v=20261224-002447"></script>
-<script src="/js/hall-panels.js?v=20261224-002447"></script>
-<script src="/js/hall-sound.js?v=20261224-002447"></script>
-<script src="/js/hall-actors.js?v=20261224-002447"></script>
-<script src="/js/hall.js?v=20261224-002447"></script>
+<script src="/js/supabase-client.js?v=20261224-013116"></script>
+<script src="/js/i18n/en.js?v=20261224-013116"></script>
+<script src="/js/color-engine.js?v=20261224-013116"></script>
+<script src="/js/common.js?v=20261224-013116"></script>
+<script src="/js/auth.js?v=20261224-013116"></script>
+<script src="/js/notifications.js?v=20261224-013116"></script>
+<script src="/js/push.js?v=20261224-013116"></script>
+<script src="/js/hall-core.js?v=20261224-013116"></script>
+<script src="/js/hall-catalog.js?v=20261224-013116"></script>
+<script src="/js/hall-data.js?v=20261224-013116"></script>
+<script src="/js/hall-net.js?v=20261224-013116"></script>
+<script src="/js/hall-items.js?v=20261224-013116"></script>
+<script src="/js/hall-doll.js?v=20261224-013116"></script>
+<script src="/js/hall-cat.js?v=20261224-013116"></script>
+<script src="/js/hall-flowers.js?v=20261224-013116"></script>
+<script src="/js/hall-window.js?v=20261224-013116"></script>
+<script src="/js/hall-intro.js?v=20261224-013116"></script>
+<script src="/js/hall-world.js?v=20261224-013116"></script>
+<script src="/js/hall-viewer.js?v=20261224-013116"></script>
+<script src="/js/hall-closet.js?v=20261224-013116"></script>
+<script src="/js/hall-panels.js?v=20261224-013116"></script>
+<script src="/js/hall-bites.js?v=20261224-013116"></script>
+<script src="/js/hall-sound.js?v=20261224-013116"></script>
+<script src="/js/hall-actors.js?v=20261224-013116"></script>
+<script src="/js/hall.js?v=20261224-013116"></script>
 
 </body>
 </html>

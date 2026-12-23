@@ -46,6 +46,8 @@
 }
 .profile-follow-count-btn strong{color:var(--text);font-weight:700;}
 .profile-follow-count-btn:hover strong{color:var(--primary);}
+/* Flowers received in the exhibition hall — on one's own profile only. */
+.profile-flowers{display:flex;align-items:center;gap:6px;margin-top:8px;font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;color:var(--primary);}
 #follow-list-dialog{width:380px;max-width:calc(100vw - 40px);padding:26px;max-height:70vh;display:flex;flex-direction:column;}
 #follow-list-content{overflow-y:auto;margin:4px -6px 0;}
 #new-collection-dialog,#edit-collection-dialog{width:380px;max-width:calc(100vw - 40px);padding:26px;}
@@ -263,17 +265,6 @@
   font-family:'Pretendard',sans-serif;font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:var(--r-full);
   background:rgba(15,20,17,.75);color:#fff;
 }
-
-/* Constellations strip (2026-09-21): the newest completed constellations,
-   drawn small. A sky with none yet hides the whole section. */
-.pstar-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
-.pstar-track{display:flex;gap:10px;flex-wrap:wrap;}
-.pstar-item{width:92px;text-align:center;text-decoration:none;color:inherit;}
-.pstar-item svg{display:block;width:92px;height:92px;border:1px solid var(--border);border-radius:var(--r-md);background:#0b1020;}
-.pstar-name{display:block;font-family:'Pretendard',sans-serif;font-size:11.5px;font-weight:600;color:var(--muted);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.pstar-all{font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;color:var(--primary);text-decoration:none;}
-.pstar-all:hover{text-decoration:underline;}
-.pstar-meta{font-family:'Pretendard',sans-serif;font-size:12.5px;color:var(--muted);margin-top:8px;}
 
 /* Artist / member label next to the name (profile-view.js, 2026-10-07). */
 .profile-type-badge{display:inline-block;vertical-align:middle;margin:0 0 6px;padding:3px 10px;border-radius:999px;font-family:'Pretendard',sans-serif;font-size:12px;font-weight:700;color:var(--muted);background:var(--surface);border:1px solid var(--border);}

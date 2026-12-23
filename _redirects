@@ -42,3 +42,10 @@
 /en/collections/*        /en/portfolios/:splat   301
 /ko/collections/*        /ko/portfolios/:splat   301
 /sitemap-collections.xml /sitemap-portfolios.xml 301
+
+# 2026-12-24: the constellation page was removed; the exhibition hall took its
+# place as what the games feed into.
+/en/stars                /en/hall                301
+/ko/stars                /ko/hall                301
+/en/stars.html           /en/hall                301
+/ko/stars.html           /ko/hall                301

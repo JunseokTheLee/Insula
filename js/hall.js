@@ -3,7 +3,8 @@
 // at the top of its own file; the overview is in js/hall-core.js. Loaded last.
 //
 // Addresses: ?room=<artist id | main-2> opens that room, ?artwork=<id> starts
-// in front of that artwork (in whichever room it hangs).
+// in front of that artwork (in whichever room it hangs), ?closet opens the
+// wardrobe on arrival (where a game's reward sends its winner).
 "use strict";
 (function (H) {
   const { clamp, forward } = H.util;
@@ -54,7 +55,7 @@
     screens.pop(); ownPops++; try { history.back(); } catch (e) { ownPops--; }
   }
   function roomUrl(id) {
-    const q = new URLSearchParams(location.search); q.delete('artwork'); q.delete('room'); if (id && id !== 'main') q.set('room', id);
+    const q = new URLSearchParams(location.search); for (const k of ['artwork', 'room', 'closet']) q.delete(k); if (id && id !== 'main') q.set('room', id);
     return location.pathname + (String(q) ? '?' + q : '');
   }
   function syncUrl() { const u = roomUrl(room && room.id); if (location.pathname + location.search !== u) try { history.replaceState(history.state, '', u); } catch (e) { /* address stays */ } }
@@ -101,6 +102,7 @@
     root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true');
     if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cat() { return cat; }, rooms };
     requestAnimationFrame(frame);
+    if (params.has('closet')) openCloset();
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
     document.addEventListener('weavo:authchange', whoAmI);
   }
@@ -123,7 +125,10 @@
     net.leave(); actors.clear(); flowers.clear(); if (eating) stopEating(); if (cat) { cat.dispose(); cat = null; }
     try { await world.openRoom(next, { rooms, from, at }); } catch (e) { console.error('hall room error:', e); fail('hallLoadFailed'); return; }
     if (room !== next) return;
-    const s = world.spawn; actors.place(s.x, s.z, s.yaw); doorArmed = false; soakFor = 0;
+    // Everybody comes in by the same door: a step to one side or the other, so
+    // that those who stop there do not stand inside one another.
+    const s = world.spawn, a = Math.random() * H.util.TAU, r = at ? 0 : Math.random() * 0.7, p = world.settle(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, H.BODY_R);
+    actors.place(p.x, p.z, s.yaw); doorArmed = false; soakFor = 0; bound = null;
     if (settings.hallCatEnabled !== false) { cat = H.cat.create({ THREE, seed: H.util.hash(next.id), home: world.catHome, walk: world.catWalk, route: world.route }); world.scene.add(cat.root); }
     $('hallRoomName').textContent = next.title; $('hallHome').hidden = next.id === 'main';
     document.title = `${next.title} | ${tr('hallTitle')} | Weavo`;
@@ -148,7 +153,8 @@
   }
 
   // ---------- the others ----------
-  function myState() { const m = actors.me; return { name: me.username || me.name || '', look: mine.look, x: m.x, z: m.z, yaw: m.yaw, vx: m.vx, vz: m.vz, seat: m.seat ? m.seat.id : null, eat: m.eat }; }
+  // Only the username: me.name is the sign-in account's real name, which nobody here agreed to show.
+  function myState() { const m = actors.me; return { name: me.username || '', look: mine.look, x: m.x, z: m.z, yaw: m.yaw, vx: m.vx, vz: m.vz, seat: m.seat ? m.seat.id : null, eat: m.eat }; }
   function onPeer(id, state, isNew) { actors.peer(id, state, isNew); }
   function onAct(id, act) {
     if (act.type === 'flower') {
@@ -178,7 +184,7 @@
     $('hallPrev').onclick = () => step(-1); $('hallNext').onclick = () => step(1);
     $('hallTitle').onclick = () => { const a = actors.me.art; if (a) openViewer(a); else step(1); };
     $('hallHome').onclick = () => goTo('main');
-    const mute = $('hallSound'), showMute = () => { mute.setAttribute('aria-pressed', String(sound.muted)); mute.setAttribute('aria-label', tr(sound.muted ? 'hallSoundOn' : 'hallSoundOff')); mute.firstElementChild.className = `ui-ico ui-ico-sound${sound.muted ? '-off' : ''}`; };
+    const mute = $('hallSound'), showMute = () => { mute.setAttribute('aria-pressed', String(sound.muted)); mute.setAttribute('aria-label', tr(sound.muted ? 'hallSoundOn' : 'hallSoundOff')); mute.firstElementChild.className = `hi hi-sound${sound.muted ? '-off' : ''}`; };
     mute.onclick = () => { sound.setMuted(!sound.muted); sound.unlock(); showMute(); }; showMute();
     $('hallMenu').onclick = openMenu; $('hallCloset').onclick = openCloset;
     $('hallFlower').onclick = () => placeFlower(actors.me.art);
@@ -191,11 +197,14 @@
     panels.onClose = uncover;
     root.addEventListener('keydown', e => { if (e.key === 'Escape' && !anyOpen() && !$('hallAsk').hidden) hideAsk(); });
   }
-  function walkToArt(art) { world.turnTo(art.stand.yaw); actors.walkTo(art.stand); }
-  function step(d) {
-    const list = world.arts; if (!list.length || moving) return null;
-    let i = list.indexOf(actors.me.art);
-    if (i < 0) { const m = actors.me; i = list.reduce((b, a, k) => (Math.hypot(a.stand.x - m.x, a.stand.z - m.z) < Math.hypot(list[b].stand.x - m.x, list[b].stand.z - m.z) ? k : b), 0) - (d > 0 ? 1 : 0); }
+  let bound = null;                 // the artwork I am on my way to
+  function walkToArt(art) { bound = art; world.turnTo(art.stand.yaw); actors.walkTo(actors.spotFor(art) || art.stand, () => { bound = null; }); }
+  // The next artwork along the walls, counted from `from`: the one shown
+  // large, the one I am walking to, the one before me, or the nearest.
+  function step(d, from) {
+    const list = world.arts, m = actors.me; if (!list.length || moving) return null;
+    let i = list.indexOf(from || (m.path && bound) || m.art);
+    if (i < 0) i = list.reduce((b, a, k) => (Math.hypot(a.stand.x - m.x, a.stand.z - m.z) < Math.hypot(list[b].stand.x - m.x, list[b].stand.z - m.z) ? k : b), 0) - (d > 0 ? 1 : 0);
     const art = list[(i + d + list.length) % list.length]; walkToArt(art); return art;
   }
 
@@ -209,7 +218,7 @@
     viewer.open(work, {
       flowers: flowerState(work), onFlower: () => placeFlower(art),
       onRoom: elsewhere ? () => { viewer.close(); goTo(work.artistId); } : undefined,
-      onStep: d => { const next = step(d); if (next) openViewer(next); },
+      onStep: d => { const next = step(d, art); if (next) openViewer(next); },
     });
   }
   function openCloset() {
@@ -270,7 +279,7 @@
   function company() {
     if (!eating || eating.shared || !$('hallAsk').hidden) return;
     const p = actors.nearest(COMPANY_RANGE); if (!p || asked.has(p.id) || p.actor.walking) return;
-    asked.add(p.id); $('hallAskText').textContent = tr('hallAskShare', { name: p.name, item: window.hallItemName(eating.key) });
+    asked.add(p.id); $('hallAsk').firstElementChild.replaceWith(window.hallItemPic(eating.key, 76)); $('hallAskText').textContent = tr('hallAskShare', { name: p.name, item: window.hallItemName(eating.key) });
     $('hallAsk').dataset.peer = p.id; $('hallAsk').hidden = false; sound.play('pop');
   }
   function hideAsk() { $('hallAsk').hidden = true; }
@@ -309,18 +318,20 @@
   }
 
   // ---------- every frame ----------
-  let last = 0, drawn = 0;
+  let last = 0;
   function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     // Quiet moments (breathing, a flower swaying) are drawn at half pace: the
-    // hall may stay open for an hour, on a battery.
+    // hall may stay open for an hour, on a battery. Behind a picture that
+    // fills the screen nothing is drawn at all, but life goes on, ten times a
+    // second: I still reach the artwork I was sent to, the others still walk.
+    const hidden = viewer.isOpen && viewer.covers;
     const lively = actors.lively || world.busy || closet.isOpen || Math.hypot(world.walk().x, world.walk().z) > 0.05;
-    if (!lively && now - drawn < 30) return;
-    if (viewer.isOpen && viewer.covers) { last = now; return; }      // the picture hides the hall
-    last = now; drawn = now;
+    if (now - last < (hidden ? 95 : lively ? 0 : 30)) return;
+    const dt = Math.min(hidden ? 0.12 : 0.05, (now - last) / 1000 || 0.016); last = now;
     if (!moving) { actors.update(dt); if (cat) cat.update(dt, Date.now()); flowers.update(dt, Date.now()); act(dt); if (mine.signedIn) net.update(myState()); }
-    const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat }, dt); world.update(dt); world.render();
+    if (hidden) return;
+    const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat }, dt); world.update(dt); actors.clearView(world.camera); world.render();
   }
   function act(dt) {
     const m = actors.me, art = m.art, busy = anyOpen();

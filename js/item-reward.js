@@ -1,0 +1,68 @@
+// The item a finished game gives (2026-12-24): one card under the result of
+// both games (js/game.js, js/coloring.js) with the item's picture, its name
+// and the way to the exhibition hall, where the visitor's character wears it
+// or eats it. Styles are .item-reward in css/base.css.
+//
+// The server draws the item and decides whether there is one at all
+// (hall_claim_item, supabase_hall.sql): one per finished round, so asking
+// again for the same round returns the same item, marked `already`.
+//
+// Needs common.js, auth.js, the i18n file and js/hall-catalog.js loaded first.
+
+// The hall's round lettering, asked for by the first card (the hall needs the
+// same files a moment later).
+function itemRewardLettering() {
+  if (document.getElementById('juaFont')) return;
+  const l = document.createElement('link'); l.id = 'juaFont'; l.rel = 'stylesheet';
+  l.href = 'https://fonts.googleapis.com/css2?family=Jua&display=swap';
+  document.head.append(l);
+}
+
+// box    the empty .item-reward element of the result screen
+// claim  { game: 'find', session } | { game: 'color', artwork, level },
+//        or null for a visitor who is not signed in
+async function showItemReward(box, claim) {
+  if (!box) return;
+  itemRewardLettering();
+  // A new result may come up while an older answer is still on its way.
+  const turn = box.dataset.turn = String((Number(box.dataset.turn) || 0) + 1);
+  const mine = () => box.dataset.turn === turn;
+  box.hidden = true; box.textContent = '';
+  let s;
+  try { s = await getSiteSettings(); } catch (e) { return; }
+  if (!mine() || s.hallEnabled === false || s.hallItemsEnabled === false) return;
+
+  if (!claim) {
+    const text = document.createElement('p'); text.className = 'item-reward-hint'; text.textContent = tr('itemRewardSignIn');
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'item-reward-link'; go.textContent = tr('signIn');
+    go.onclick = () => openAuthModal();
+    const body = document.createElement('div'); body.append(text, go);
+    box.append(body); box.hidden = false;
+    return;
+  }
+
+  let r = null;
+  try {
+    const { data, error } = await sb.rpc('hall_claim_item', {
+      p_game: claim.game, p_session: claim.session || null, p_artwork: claim.artwork || null, p_level: claim.level || null,
+    });
+    if (error) { if (!isSchemaMismatchError(error)) console.error('claim item error:', error); return; }
+    r = data;
+  } catch (e) { console.error('claim item threw:', e); return; }
+  if (!mine() || !r || !r.ok || !hallItem(r.key)) return;
+
+  const snack = r.kind === 'snack';
+  const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = hallItem(r.key).slot; pic.append(hallItemPic(r.key, innerWidth <= 640 ? 88 : 108));
+  const body = document.createElement('div');
+  const line = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; body.append(p); };
+  line('item-reward-kicker', tr(r.already ? 'itemRewardAlready' : snack ? 'itemRewardSnack' : 'itemRewardNew'));
+  line('item-reward-name', hallItemName(r.key));
+  line('item-reward-hint', tr(snack ? 'itemRewardSnackHint' : 'itemRewardWearHint'));
+  const go = document.createElement('a'); go.className = 'item-reward-link';
+  // ?closet opens the wardrobe on arrival (js/hall.js).
+  go.href = `/${CURRENT_LANG}/hall${snack ? '' : '?closet'}`;
+  go.append(tr(snack ? 'itemRewardVisit' : 'itemRewardWear') + ' ');
+  const arrow = document.createElement('span'); arrow.setAttribute('aria-hidden', 'true'); arrow.textContent = '→';
+  go.append(arrow); body.append(go);
+  box.append(pic, body); box.hidden = false;
+}

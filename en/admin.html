@@ -20,8 +20,8 @@
 <title>Admin | Weavo</title>
 <meta name="robots" content="noindex,nofollow">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/base.css?v=20261224-002447">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-002447">
+<link rel="stylesheet" href="/css/base.css?v=20261224-013116">
+<link rel="stylesheet" href="/css/admin.css?v=20261224-013116">
 </head>
 <body>
 
@@ -480,6 +480,58 @@
             </div>
 
             <div class="admin-option-card">
+              <h3>Exhibition hall</h3>
+              <p class="admin-help">The 3D hall behind "Enter the exhibition hall" on the home page (<code>/en/hall</code>). Characters, items, flowers and live positions work once <code>supabase_hall.sql</code> has been run in the Supabase SQL editor.</p>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallEnabled" disabled> <strong>Hall on</strong> &mdash; off shows a notice at <code>/en/hall</code>, hides its entries on the home, games and about pages, and makes the server refuse flowers, snacks and items.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallFlowerHours">How long a <strong>flower stands</strong>, in hours (1&ndash;168): after that it is gone from in front of the artwork. The total its artist sees keeps counting it. <em>(default: 24 hours)</em></label>
+                <div class="admin-range"><input id="adminHallFlowerHours" type="range" min="1" max="168" step="1" data-setting="hallFlowerHours" disabled><output for="adminHallFlowerHours" data-setting-output="hallFlowerHours">24</output></div>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallItemsEnabled" disabled> <strong>An item for every finished game</strong> &mdash; finishing Find the Piece or Color by Number gives one random thing to wear, or a snack. The same round never gives twice.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallSnackChance">Chance of a <strong>snack</strong> (%): otherwise it is a hat, glasses, a ribbon &hellip; the player does not have yet. Somebody who has them all always gets a snack. <em>(default: 35%)</em></label>
+                <div class="admin-range"><input id="adminHallSnackChance" type="range" min="0" max="100" step="5" data-setting="hallSnackChance" disabled><output for="adminHallSnackChance" data-setting-output="hallSnackChance">35</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallRoomMin">Artworks for a <strong>room of one's own</strong>: an artist with this many public artworks gets a room automatically; the others hang in the main room. <em>(default: 3)</em></label>
+                <div class="admin-range"><input id="adminHallRoomMin" type="range" min="1" max="10" step="1" data-setting="hallArtistRoomMin" disabled><output for="adminHallRoomMin" data-setting-output="hallArtistRoomMin">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallMainMax">Most artworks in <strong>one main room</strong>: beyond that, Main room 2, 3 &hellip; open. More is heavier on phones. <em>(default: 20)</em></label>
+                <div class="admin-range"><input id="adminHallMainMax" type="range" min="8" max="40" step="1" data-setting="hallMainRoomMax" disabled><output for="adminHallMainMax" data-setting-output="hallMainRoomMax">20</output></div>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallShareEnabled" disabled> <strong>Live positions</strong> &mdash; signed-in visitors see each other's characters. Off, everybody walks alone.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallPeopleMax">People who <strong>see each other</strong> in one room: beyond that the same room opens once more. Realtime messages grow almost with the square of this number (Supabase limit: 5 million a month). <em>(default: 12)</em></label>
+                <div class="admin-range"><input id="adminHallPeopleMax" type="range" min="2" max="20" step="1" data-setting="hallPeopleMax" disabled><output for="adminHallPeopleMax" data-setting-output="hallPeopleMax">12</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallSendMs">Shortest time between two <strong>movement messages</strong>, in milliseconds: smaller is more exact and sends more. <em>(default: 1000)</em></label>
+                <div class="admin-range"><input id="adminHallSendMs" type="range" min="500" max="3000" step="100" data-setting="hallSendMs" disabled><output for="adminHallSendMs" data-setting-output="hallSendMs">1000</output></div>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallCatEnabled" disabled> <strong>The cat</strong> &mdash; asleep in a corner of each room, up for a stroll now and then.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallSoundDefault" disabled> <strong>Music on by default</strong> &mdash; visitors can mute it in the hall at any time. Browsers only allow sound after the first tap or click.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallMusic">Music <strong>volume</strong> <em>(default: 60)</em></label>
+                <div class="admin-range"><input id="adminHallMusic" type="range" min="0" max="100" step="5" data-setting="hallMusicVolume" disabled><output for="adminHallMusic" data-setting-output="hallMusicVolume">60</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallWave">Sound of the sea, <strong>volume</strong> <em>(default: 25)</em></label>
+                <div class="admin-range"><input id="adminHallWave" type="range" min="0" max="100" step="5" data-setting="hallWaveVolume" disabled><output for="adminHallWave" data-setting-output="hallWaveVolume">25</output></div>
+              </div>
+            </div>
+
+            <div class="admin-option-card">
               <h3>Find the Piece game</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="gameEnabled" disabled> <strong>Game enabled</strong> — when off, <code>/en/game</code> shows a notice only, and the server refuses to start a game.</label>
@@ -514,13 +566,6 @@
               </div>
             </div>
 
-            <div class="admin-option-card">
-              <h3>Constellations</h3>
-              <p class="admin-help">Finishing an artwork in either game lights one star, and six stars make a constellation. Stars are written by database triggers, so turning this off hides the page without taking anybody&rsquo;s stars away.</p>
-              <div class="admin-setting">
-                <label><input type="checkbox" data-setting="starsEnabled" disabled> <strong>Constellations on</strong> &mdash; off shows a notice at <code>/en/stars</code> and hides the entry points in the game menu and result screens.</label>
-              </div>
-            </div>
             <div class="admin-option-card">
               <h3>Color by Number game</h3>
               <div class="admin-setting">
@@ -807,15 +852,15 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-002447"></script>
-<script src="/js/i18n/en.js?v=20261224-002447"></script>
-<script src="/js/common.js?v=20261224-002447"></script>
-<script src="/js/auth.js?v=20261224-002447"></script>
-<script src="/js/notifications.js?v=20261224-002447"></script>
-<script src="/js/push.js?v=20261224-002447"></script>
-<script src="/js/color-engine.js?v=20261224-002447"></script>
-<script src="/js/pixel-board.js?v=20261224-002447"></script>
-<script src="/js/matching.js?v=20261224-002447"></script>
-<script src="/js/admin.js?v=20261224-002447"></script>
+<script src="/js/supabase-client.js?v=20261224-013116"></script>
+<script src="/js/i18n/en.js?v=20261224-013116"></script>
+<script src="/js/common.js?v=20261224-013116"></script>
+<script src="/js/auth.js?v=20261224-013116"></script>
+<script src="/js/notifications.js?v=20261224-013116"></script>
+<script src="/js/push.js?v=20261224-013116"></script>
+<script src="/js/color-engine.js?v=20261224-013116"></script>
+<script src="/js/pixel-board.js?v=20261224-013116"></script>
+<script src="/js/matching.js?v=20261224-013116"></script>
+<script src="/js/admin.js?v=20261224-013116"></script>
 </body>
 </html>
