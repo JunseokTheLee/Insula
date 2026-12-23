@@ -22,10 +22,13 @@
 //   Hall.items    hall-items.js    3D models of the wearables and snacks in hall-catalog.js
 //   Hall.cat      hall-cat.js      the cat that sleeps in a corner and sometimes strolls
 //   Hall.flowers  hall-flowers.js  flowers standing under the artworks
+//   Hall.window   hall-window.js   the arched windows and the moving sea outside (used by hall-world.js)
+//   Hall.intro    hall-intro.js    whose room it is, lettered on the wall (used by hall-world.js)
 //   Hall.viewer   hall-viewer.js   an artwork filling the screen, the artist's words below
 //   Hall.closet   hall-closet.js   dressing the doll; its portrait as profile picture
 //   Hall.panels   hall-panels.js   menu, list of rooms, snack picker
 //   Hall.sound    hall-sound.js    music, the sea, small sounds
+//   Hall.bites    hall-bites.js    what eating each snack sounds like (used by hall-sound.js)
 //   Hall.actors   hall-actors.js   where everybody stands and what they are doing
 //   (nothing)     hall.js          boots the page and joins all of the above
 //
@@ -72,6 +75,15 @@ window.Hall = window.Hall || {};
     sun.position.set(...L.sunAt);
     scene.add(sun);
     return sun;
+  };
+
+  // The hall's round lettering (Jua, asked for in hall.html). It arrives in
+  // small slices by character and has one weight only, 400. Text on a canvas
+  // is drawn once, so wait for the slices it needs — but never for long.
+  H.FONT = "'Jua','Pretendard','Noto Sans KR',sans-serif";
+  H.fontReady = function (text) {
+    const slices = document.fonts ? document.fonts.load('20px Jua', String(text || 'Weavo')).catch(() => {}) : null;
+    return Promise.race([slices, new Promise(r => setTimeout(r, 2500))]);
   };
 
   // three.js: the same pinned jsDelivr bundle as the portfolio hall

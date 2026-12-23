@@ -1,0 +1,13 @@
+/* The hall's own icons (2026-12-24): small stickers in the hall's colours — a
+   cocoa outline and pastel fills — instead of the site's thin line icons.
+     <span class="hi hi-flower" aria-hidden="true"></span>
+   They are as big as the text they stand in (1em); set font-size to size one.
+   Each is one SVG in a custom property, so nothing extra is downloaded:
+     .hi-flower{--hi:url("data:image/svg+xml,…");}      ('#' written as %23)
+   Names: close prev next back check plus lock heart sparkle menu hanger sound
+   sound-off door home people help camera flower cookie drink candy hat glasses
+   bow drop palette picture gallery walk sit look tap gift puzzle pencil login
+
+   THIS IS THE SKELETON'S STAND-IN: every icon is the same dot. The real set
+   (weavo_sub11) replaces it. */
+.hi{display:inline-block;flex:none;width:1em;height:1em;vertical-align:-.14em;background:var(--hi,radial-gradient(circle,#ff9b82 0 34%,transparent 36%)) center/contain no-repeat;}

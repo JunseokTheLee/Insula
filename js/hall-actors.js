@@ -27,6 +27,7 @@
   const SIT_REARM = 1.5;        // …but only after having been this far from every seat
   const GREET_RANGE = 2.0, GREET_AGAIN = 40;     // metres; seconds before the same two greet again
   const LOST_AFTER = 6;         // seconds a visitor is moved on without news before it stops
+  const HEAR_RANGE = 6;         // metres from which somebody else's eating can still be heard
 
   H.actors = { create };
 
@@ -37,12 +38,18 @@
     // ---------- one actor ----------
     function actor(id, name) {
       const doll = H.doll.create({ THREE }); scene.add(doll.root);
-      return {
+      const a = {
         id, name, doll, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, seat: null, eat: null, art: null,
         still: 0, walking: false, busy: false, idle: 3 + Math.random() * 4,
         path: null, face: null, then: null, hop: null, tag: null,
         sx: 0, sz: 0, news: 0,          // visitors: where they said they are, and how long ago
       };
+      // Every bite can be heard: mine clearly, somebody else's only from nearby.
+      doll.onBite = n => {
+        const near = a === me ? 1 : clamp(1 - Math.hypot(a.x - me.x, a.z - me.z) / HEAR_RANGE, 0, 1) * 0.6;
+        if (a.eat && near > 0.02 && sound.bite) sound.bite(a.eat, near, n);
+      };
+      return a;
     }
     function pose(a) { a.doll.root.position.set(a.x, 0, a.z); a.doll.root.rotation.y = a.yaw; }
     function remove(a) { a.doll.dispose(); if (a.tag) H.dispose(a.tag); }
