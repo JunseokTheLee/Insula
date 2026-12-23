@@ -20,8 +20,8 @@
 <title>Admin | Weavo</title>
 <meta name="robots" content="noindex,nofollow">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/base.css?v=20261223-222749">
-<link rel="stylesheet" href="/css/admin.css?v=20261223-222749">
+<link rel="stylesheet" href="/css/base.css?v=20261223-225156">
+<link rel="stylesheet" href="/css/admin.css?v=20261223-225156">
 </head>
 <body>
 
@@ -533,7 +533,7 @@
                 <label><input type="checkbox" data-setting="pixelNotifyArtist" disabled> <strong>Notify the artist</strong> when someone finishes their artwork (once per person and artwork; never for their own).</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="pixelDragDefault" disabled> <strong>Swipe to paint by default</strong> — a press on a cell of the chosen number paints and keeps painting as the finger moves; two fingers (or a press on any other cell) move the board. Off = tap paints, one finger moves. Players can switch either way with the ✋ button; this only sets the start.</label>
+                <label><input type="checkbox" data-setting="pixelDragDefault" disabled> <strong>Swipe to paint by default</strong> — a press on a cell of the chosen number paints and keeps painting as the finger moves; two fingers (or a press on any other cell) move the board. Off = tap paints, one finger moves. Players can switch either way with the Move mode button; this only sets the start.</label>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminPixelWrongMode"><strong>When a swipe reaches a cell of another number</strong> — what happens as a stroke crosses the middle of an unpainted cell of a different number (grazing a corner is forgiven). "End" stops the stroke there with a short sound and a red flash — it keeps players from scribbling over the whole board without looking for the numbers. <em>(default: end the stroke)</em></label>
@@ -703,7 +703,7 @@
     <div class="field" style="align-items:center;">
       <label style="text-align:center;">Profile Picture <span class="field-hint">(optional)</span></label>
       <div class="img-upload-area avatar-picker" id="ep-avatar-picker">
-        <div class="img-placeholder"><span class="up-icon">🙂</span><span>Upload</span></div>
+        <div class="img-placeholder"><span class="up-icon ui-ico ui-ico-person" aria-hidden="true"></span><span>Upload</span></div>
         <img class="img-preview" alt="">
         <button type="button" class="img-remove" aria-label="Remove profile picture">✕</button>
         <input type="file" class="img-input" accept="image/*">
@@ -747,7 +747,6 @@
 <!-- Auth modal -->
 <div id="auth-modal" class="modal-overlay">
   <div id="auth-dialog" class="modal-panel">
-    <div class="auth-icon">🖼️</div>
     <h3>Sign up or sign in to Weavo</h3>
     <p>Use your Google or Apple account. The first time, you are signed up automatically; after that, the same button signs you in.</p>
     <button id="google-signin-btn" class="oauth-signin-btn">
@@ -808,15 +807,15 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261223-222749"></script>
-<script src="/js/i18n/en.js?v=20261223-222749"></script>
-<script src="/js/common.js?v=20261223-222749"></script>
-<script src="/js/auth.js?v=20261223-222749"></script>
-<script src="/js/notifications.js?v=20261223-222749"></script>
-<script src="/js/push.js?v=20261223-222749"></script>
-<script src="/js/color-engine.js?v=20261223-222749"></script>
-<script src="/js/pixel-board.js?v=20261223-222749"></script>
-<script src="/js/matching.js?v=20261223-222749"></script>
-<script src="/js/admin.js?v=20261223-222749"></script>
+<script src="/js/supabase-client.js?v=20261223-225156"></script>
+<script src="/js/i18n/en.js?v=20261223-225156"></script>
+<script src="/js/common.js?v=20261223-225156"></script>
+<script src="/js/auth.js?v=20261223-225156"></script>
+<script src="/js/notifications.js?v=20261223-225156"></script>
+<script src="/js/push.js?v=20261223-225156"></script>
+<script src="/js/color-engine.js?v=20261223-225156"></script>
+<script src="/js/pixel-board.js?v=20261223-225156"></script>
+<script src="/js/matching.js?v=20261223-225156"></script>
+<script src="/js/admin.js?v=20261223-225156"></script>
 </body>
 </html>

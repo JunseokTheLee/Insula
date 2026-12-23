@@ -204,13 +204,11 @@
    up cell by cell and shown whole, like the colouring page's cards. */
 .pmw-thumb.pmw-pix{object-fit:contain;image-rendering:pixelated;background:var(--gray-50);}
 .pmw-thumb-link:hover .pmw-thumb{transform:translateY(-2px);box-shadow:var(--shadow-md);}
-/* The medal sits on the picture, so it needs its own dark disc — a bare
-   emoji vanishes on a bright artwork (same reason the lightbox zoom bar
-   got a pill). */
+/* The medal disc (.medal in base.css) sits on the picture, so a white ring
+   keeps it apart from a busy or same-coloured artwork. */
 .pmw-medal{
-  position:absolute;top:6px;left:6px;width:26px;height:26px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;
-  background:rgba(15,20,17,.72);
+  position:absolute;top:6px;left:6px;width:22px;height:22px;font-size:12px;
+  box-shadow:0 0 0 2px rgba(255,255,255,.9),0 1px 4px rgba(0,0,0,.3);
 }
 .pmw-title{
   font-family:'Pretendard',sans-serif;font-size:12.5px;line-height:1.35;color:var(--text);

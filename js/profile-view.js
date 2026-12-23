@@ -72,9 +72,10 @@ async function renderProfileMedalWorks(userId) {
     img.src = cdnUrl(w.thumb_url || w.image_url);
     img.alt = w.art_title ? tr('artworkThumbAlt', { title: w.art_title, name }) : tr('artworkImgAltFallback', { name });
     const medal = document.createElement('span');
-    medal.className = 'pmw-medal';
     const rank = Number(w.rank) || 1;
-    medal.textContent = ['\u{1F947}', '\u{1F948}', '\u{1F949}'][rank - 1] || '';
+    // The place in a medal-coloured disc (.medal, base.css).
+    medal.className = 'pmw-medal' + (rank <= 3 ? ' medal medal-' + rank : '');
+    medal.textContent = rank <= 3 ? String(rank) : '';
     medal.title = tr(['gameGold', 'gameSilver', 'gameBronze'][rank - 1] || 'gameGold');
     link.append(img, medal);
     if (typeof bindArtworkLightbox === 'function') bindArtworkLightbox(link, w.artwork_id);
@@ -90,7 +91,7 @@ async function renderProfileMedalWorks(userId) {
     // sits on the picture; this line is the one that reads at a glance.
     const medalLine = document.createElement('div');
     medalLine.className = 'pmw-rank pmw-rank-' + rank;
-    medalLine.textContent = medal.textContent + ' ' + tr(['medalGold', 'medalSilver', 'medalBronze'][rank - 1] || 'medalGold');
+    medalLine.textContent = tr(['medalGold', 'medalSilver', 'medalBronze'][rank - 1] || 'medalGold');
 
     // A link, not a button: middle-click and Ctrl-click open the game in a
     // new tab, and the game page decides on its own whether that artwork is

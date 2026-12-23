@@ -91,7 +91,7 @@
    width away from the name it belongs to. */
 .game-card-board{margin-top:7px;display:flex;flex-direction:column;gap:2px;max-width:280px;}
 .gl-medal{display:flex;align-items:center;gap:7px;font-family:'Pretendard',sans-serif;font-size:12.5px;}
-.gl-m{width:16px;text-align:center;}
+.gl-m{width:18px;text-align:center;}
 .gl-n{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0;}
 .gl-t{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600;color:var(--text);}
 .game-card-mine{

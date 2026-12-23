@@ -42,9 +42,9 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<link rel="stylesheet" href="/css/base.css?v=20261223-222749">
-<link rel="stylesheet" href="/css/profile.css?v=20261223-222749">
-<link rel="stylesheet" href="/css/tarot.css?v=20261223-222749">
+<link rel="stylesheet" href="/css/base.css?v=20261223-225156">
+<link rel="stylesheet" href="/css/profile.css?v=20261223-225156">
+<link rel="stylesheet" href="/css/tarot.css?v=20261223-225156">
 </head>
 <body>
 
@@ -87,9 +87,9 @@
             <button type="button" class="profile-follow-count-btn" id="profileFollowersCount"><strong id="profileFollowersN">0</strong> Followers</button>
           </div>
           <div class="profile-medals" id="profileMedals" style="display:none;">
-            <span class="pm-item"><span class="pm-ico" aria-hidden="true">🥇</span><strong id="profileGold">0</strong><span class="pm-l">gold</span></span>
-            <span class="pm-item"><span class="pm-ico" aria-hidden="true">🥈</span><strong id="profileSilver">0</strong><span class="pm-l">silver</span></span>
-            <span class="pm-item"><span class="pm-ico" aria-hidden="true">🥉</span><strong id="profileBronze">0</strong><span class="pm-l">bronze</span></span>
+            <span class="pm-item"><span class="pm-ico medal medal-dot medal-1" aria-hidden="true"></span><strong id="profileGold">0</strong><span class="pm-l">gold</span></span>
+            <span class="pm-item"><span class="pm-ico medal medal-dot medal-2" aria-hidden="true"></span><strong id="profileSilver">0</strong><span class="pm-l">silver</span></span>
+            <span class="pm-item"><span class="pm-ico medal medal-dot medal-3" aria-hidden="true"></span><strong id="profileBronze">0</strong><span class="pm-l">bronze</span></span>
           </div>
           <div class="profile-links" id="profileLinksList"></div>
         </div>
@@ -220,7 +220,7 @@
     <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">Your piece will automatically be placed into whichever open campaign cell its average color matches best — it can only ever be part of one campaign at a time.</p>
     <div class="field">
       <div class="img-upload-area" id="art-picker">
-        <div class="img-placeholder"><span class="up-icon">🖼</span><span>Click or drag your artwork here</span></div>
+        <div class="img-placeholder"><span class="up-icon ui-ico ui-ico-image" aria-hidden="true"></span><span>Click or drag your artwork here</span></div>
         <img class="img-preview" alt="">
         <button type="button" class="img-remove" aria-label="Remove image">✕</button>
         <input type="file" class="img-input" accept="image/*">
@@ -333,7 +333,7 @@
     <div class="field" style="align-items:center;">
       <label style="text-align:center;">Profile Picture <span class="field-hint">(optional)</span></label>
       <div class="img-upload-area avatar-picker" id="ep-avatar-picker">
-        <div class="img-placeholder"><span class="up-icon">🙂</span><span>Upload</span></div>
+        <div class="img-placeholder"><span class="up-icon ui-ico ui-ico-person" aria-hidden="true"></span><span>Upload</span></div>
         <img class="img-preview" alt="">
         <button type="button" class="img-remove" aria-label="Remove profile picture">✕</button>
         <input type="file" class="img-input" accept="image/*">
@@ -381,7 +381,6 @@
 <!-- Auth modal -->
 <div id="auth-modal" class="modal-overlay">
   <div id="auth-dialog" class="modal-panel">
-    <div class="auth-icon">🖼️</div>
     <h3>Sign up or sign in to Weavo</h3>
     <p>Use your Google or Apple account. The first time, you are signed up automatically; after that, the same button signs you in.</p>
     <button id="google-signin-btn" class="oauth-signin-btn">
@@ -429,21 +428,21 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261223-222749"></script>
-<script src="/js/i18n/en.js?v=20261223-222749"></script>
-<script src="/js/common.js?v=20261223-222749"></script>
-<script src="/js/color-engine.js?v=20261223-222749"></script>
-<script src="/js/pixel-board.js?v=20261223-222749"></script>
-<script src="/js/project-preview.js?v=20261223-222749"></script>
-<script src="/js/matching.js?v=20261223-222749"></script>
-<script src="/js/auth.js?v=20261223-222749"></script>
-<script src="/js/notifications.js?v=20261223-222749"></script>
-<script src="/js/push.js?v=20261223-222749"></script>
-<script src="/js/lightbox.js?v=20261223-222749"></script>
-<script src="/js/graph-common.js?v=20261223-222749"></script>
-<script src="/js/constellations.js?v=20261223-222749"></script>
-<script src="/js/sky-figures.js?v=20261223-222749"></script>
-<script src="/js/tarot.js?v=20261223-222749"></script>
-<script src="/js/profile-view.js?v=20261223-222749"></script>
+<script src="/js/supabase-client.js?v=20261223-225156"></script>
+<script src="/js/i18n/en.js?v=20261223-225156"></script>
+<script src="/js/common.js?v=20261223-225156"></script>
+<script src="/js/color-engine.js?v=20261223-225156"></script>
+<script src="/js/pixel-board.js?v=20261223-225156"></script>
+<script src="/js/project-preview.js?v=20261223-225156"></script>
+<script src="/js/matching.js?v=20261223-225156"></script>
+<script src="/js/auth.js?v=20261223-225156"></script>
+<script src="/js/notifications.js?v=20261223-225156"></script>
+<script src="/js/push.js?v=20261223-225156"></script>
+<script src="/js/lightbox.js?v=20261223-225156"></script>
+<script src="/js/graph-common.js?v=20261223-225156"></script>
+<script src="/js/constellations.js?v=20261223-225156"></script>
+<script src="/js/sky-figures.js?v=20261223-225156"></script>
+<script src="/js/tarot.js?v=20261223-225156"></script>
+<script src="/js/profile-view.js?v=20261223-225156"></script>
 </body>
 </html>

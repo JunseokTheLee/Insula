@@ -42,8 +42,8 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<link rel="stylesheet" href="/css/base.css?v=20261223-222749">
-<link rel="stylesheet" href="/css/portfolio.css?v=20261223-222749">
+<link rel="stylesheet" href="/css/base.css?v=20261223-225156">
+<link rel="stylesheet" href="/css/portfolio.css?v=20261223-225156">
 </head>
 <body class="pf-dark pf-view">
 <div class="app">
@@ -74,10 +74,10 @@
       <a class="pf-home" id="pfHomeBtn" href="/ko/" aria-label="Weavo 홈">Weavo</a>
       <a class="back" id="pfBackBtn" href="/ko/portfolios">&larr; 포트폴리오</a>
       <div class="pf-owner-tools" id="pfOwnerTools" hidden>
-        <button type="button" class="pf-btn" id="pfEditBtn"><span class="ico" aria-hidden="true">✎</span><span class="txt">수정</span></button>
-        <button type="button" class="pf-btn" id="pfAddBtn"><span class="ico" aria-hidden="true">＋</span><span class="txt">작품 추가</span></button>
-        <button type="button" class="pf-btn" id="pfArrangeBtn"><span class="ico" aria-hidden="true">⇅</span><span class="txt">정렬</span></button>
-        <button type="button" class="pf-btn danger" id="pfDeleteBtn"><span class="ico" aria-hidden="true">🗑</span><span class="txt">삭제</span></button>
+        <button type="button" class="pf-btn" id="pfEditBtn"><span class="ico ui-ico ui-ico-pencil" aria-hidden="true"></span><span class="txt">수정</span></button>
+        <button type="button" class="pf-btn" id="pfAddBtn"><span class="ico ui-ico ui-ico-plus" aria-hidden="true"></span><span class="txt">작품 추가</span></button>
+        <button type="button" class="pf-btn" id="pfArrangeBtn"><span class="ico ui-ico ui-ico-sort" aria-hidden="true"></span><span class="txt">정렬</span></button>
+        <button type="button" class="pf-btn danger" id="pfDeleteBtn"><span class="ico ui-ico ui-ico-trash" aria-hidden="true"></span><span class="txt">삭제</span></button>
       </div>
     </div>
     <header class="pf-hero" id="pfHero">
@@ -90,8 +90,8 @@
           <div class="pf-artist" id="pfArtist"></div>
           <div class="pf-actions">
             <button type="button" class="pf-btn primary" id="pfHallBtn" disabled><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2.9 20.2 7.4v9.2L12 21.1l-8.2-4.5V7.4z M3.8 7.4 12 11.9l8.2-4.5 M12 11.9v9.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span>3D 전시장</span></button>
-            <button type="button" class="pf-btn" id="pfShareBtn"><span class="ico" aria-hidden="true">🔗</span><span>링크 복사</span></button>
-            <button type="button" class="pf-btn" id="pfSlideshowBtn" disabled><span class="ico" aria-hidden="true">▶</span><span>슬라이드쇼</span></button>
+            <button type="button" class="pf-btn" id="pfShareBtn"><span class="ico ui-ico ui-ico-link" aria-hidden="true"></span><span>링크 복사</span></button>
+            <button type="button" class="pf-btn" id="pfSlideshowBtn" disabled><span class="ico ui-ico ui-ico-play" aria-hidden="true"></span><span>슬라이드쇼</span></button>
           </div>
         </div>
         <div class="pf-cover" id="pfCover"></div>
@@ -263,7 +263,7 @@
     <div class="field" style="align-items:center;">
       <label style="text-align:center;">프로필 사진 <span class="field-hint">(선택)</span></label>
       <div class="img-upload-area avatar-picker" id="ep-avatar-picker">
-        <div class="img-placeholder"><span class="up-icon">🙂</span><span>업로드</span></div>
+        <div class="img-placeholder"><span class="up-icon ui-ico ui-ico-person" aria-hidden="true"></span><span>업로드</span></div>
         <img class="img-preview" alt="">
         <button type="button" class="img-remove" aria-label="프로필 사진 제거">✕</button>
         <input type="file" class="img-input" accept="image/*">
@@ -307,7 +307,6 @@
 <!-- Auth modal -->
 <div id="auth-modal" class="modal-overlay">
   <div id="auth-dialog" class="modal-panel">
-    <div class="auth-icon">🖼️</div>
     <h3>Weavo 회원가입 · 로그인</h3>
     <p>Google 또는 Apple 계정으로 바로 가입할 수 있어요. 처음이면 자동으로 회원가입되고, 이미 가입했다면 로그인됩니다.</p>
     <button id="google-signin-btn" class="oauth-signin-btn">
@@ -345,14 +344,14 @@
 </div>
 
 <div id="toast"></div>
-<script src="/js/supabase-client.js?v=20261223-222749"></script>
-<script src="/js/i18n/ko.js?v=20261223-222749"></script>
-<script src="/js/color-engine.js?v=20261223-222749"></script>
-<script src="/js/common.js?v=20261223-222749"></script>
-<script src="/js/auth.js?v=20261223-222749"></script>
-<script src="/js/notifications.js?v=20261223-222749"></script>
-<script src="/js/push.js?v=20261223-222749"></script>
-<script src="/js/lightbox.js?v=20261223-222749"></script>
-<script src="/js/portfolio.js?v=20261223-222749"></script>
+<script src="/js/supabase-client.js?v=20261223-225156"></script>
+<script src="/js/i18n/ko.js?v=20261223-225156"></script>
+<script src="/js/color-engine.js?v=20261223-225156"></script>
+<script src="/js/common.js?v=20261223-225156"></script>
+<script src="/js/auth.js?v=20261223-225156"></script>
+<script src="/js/notifications.js?v=20261223-225156"></script>
+<script src="/js/push.js?v=20261223-225156"></script>
+<script src="/js/lightbox.js?v=20261223-225156"></script>
+<script src="/js/portfolio.js?v=20261223-225156"></script>
 </body>
 </html>

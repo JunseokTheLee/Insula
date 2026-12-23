@@ -199,7 +199,7 @@
   }
   function applyToggles() {
     for (const b of root.querySelectorAll('[data-mute]')) {
-      b.textContent = prefs.muted ? '🔇' : '🔊';
+      b.innerHTML = '<span class="ui-ico ui-ico-' + (prefs.muted ? 'sound-off' : 'sound') + '" aria-hidden="true"></span>';
       b.setAttribute('aria-pressed', String(prefs.muted));
       b.setAttribute('aria-label', prefs.muted ? tr('gameSoundOff') : tr('gameSoundOn'));
     }
@@ -433,14 +433,14 @@
     const orig = document.createElement('button');
     orig.type = 'button';
     orig.className = 'admin-btn cg-icon-btn';
-    orig.textContent = '🖼';
+    orig.innerHTML = '<span class="ui-ico ui-ico-image" aria-hidden="true"></span>';
     orig.title = tr('cgViewOriginal'); orig.setAttribute('aria-label', tr('cgViewOriginal'));
     orig.onclick = () => { if (typeof openArtworkById === 'function') openArtworkById(a.id); else location.href = artworkUrl(a.id); };
     actions.append(btn, orig);
     body.appendChild(actions);
     card.append(link, body);
     // Small controls in the picture's top-left corner (the badge holds the
-    // top-right): ✕ drops an attempt under way, 📤 shares the finished
+    // top-right): ✕ drops an attempt under way, the share icon shares the finished
     // picture. The action row below has no room for a third button.
     if (done || going) {
       const corners = document.createElement('div');
@@ -454,7 +454,7 @@
       }
       if (done) {
         const sh = document.createElement('button');
-        sh.type = 'button'; sh.className = 'cg-card-corner'; sh.textContent = '📤';
+        sh.type = 'button'; sh.className = 'cg-card-corner'; sh.innerHTML = '<span class="ui-ico ui-ico-share" aria-hidden="true"></span>';
         sh.title = tr('cgSharePicture'); sh.setAttribute('aria-label', tr('cgSharePicture'));
         sh.onclick = () => shareFromCard(a, sh);
         corners.appendChild(sh);
@@ -1409,7 +1409,7 @@
   $('cgZoomOut').onclick = () => zoomBy(1 / 1.4);
   $('cgZoomReset').onclick = fitAll;
   // Hold to peek: the original picture lies over the cells only while the
-  // 👁 button or the side thumbnail is held down (pointer, or Space/Enter
+  // eye button or the side thumbnail is held down (pointer, or Space/Enter
   // on the button) — a glance without leaving the board.
   function setPeek(on) {
     const p = $('cgPeek');

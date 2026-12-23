@@ -72,9 +72,9 @@
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/game.css?v=20261223-222749">
-<link rel="stylesheet" href="/css/tarot.css?v=20261223-222749">
-<link rel="stylesheet" href="/css/base.css?v=20261223-222749">
+<link rel="stylesheet" href="/css/game.css?v=20261223-225156">
+<link rel="stylesheet" href="/css/tarot.css?v=20261223-225156">
+<link rel="stylesheet" href="/css/base.css?v=20261223-225156">
 </head>
 
 <body>
@@ -160,8 +160,8 @@
           <button type="button" id="gameQuit" aria-label="게임 종료">&larr;</button>
           <span class="game-hud-stat"><span data-progress>0 / 0</span> · <span data-progress-pct>0%</span></span>
           <button type="button" class="game-timer" id="gameTimer" aria-label="경과 시간 (눌러서 숨기기)">00:00.00</button>
-          <button type="button" data-hint aria-label="대략 위치 힌트">&#128269;</button>
-          <button type="button" data-mute aria-label="소리 끄기" aria-pressed="false">&#128266;</button>
+          <button type="button" data-hint aria-label="대략 위치 힌트"><span class="ui-ico ui-ico-search" aria-hidden="true"></span></button>
+          <button type="button" data-mute aria-label="소리 끄기" aria-pressed="false"><span class="ui-ico ui-ico-sound" aria-hidden="true"></span></button>
         </div>
 
         <div class="game-play">
@@ -199,8 +199,8 @@
             <div class="game-progress"><i id="gameProgressBar"></i></div>
             <div class="game-stats">
               <button type="button" class="game-timer" id="gameTimerSide" aria-label="경과 시간">00:00.00</button>
-              <button type="button" class="admin-btn" data-hint aria-label="대략 위치 힌트">&#128269; 힌트</button>
-              <button type="button" class="admin-btn" data-mute aria-label="소리 끄기" aria-pressed="false">&#128266;</button>
+              <button type="button" class="admin-btn" data-hint aria-label="대략 위치 힌트"><span class="ui-ico ui-ico-search" aria-hidden="true"></span> 힌트</button>
+              <button type="button" class="admin-btn" data-mute aria-label="소리 끄기" aria-pressed="false"><span class="ui-ico ui-ico-sound" aria-hidden="true"></span></button>
             </div>
             </div>
           </aside>
@@ -282,7 +282,7 @@
 
       <div class="img-upload-area avatar-picker" id="ep-avatar-picker">
         <div class="img-placeholder">
-          <span class="up-icon">🙂</span>
+          <span class="up-icon ui-ico ui-ico-person" aria-hidden="true"></span>
           <span>업로드</span>
         </div>
 
@@ -369,7 +369,6 @@
 <div id="auth-modal" class="modal-overlay">
   <div id="auth-dialog" class="modal-panel">
 
-    <div class="auth-icon">🖼️</div>
 
     <h3>Weavo 회원가입 · 로그인</h3>
 
@@ -503,19 +502,19 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261223-222749"></script>
-<script src="/js/i18n/ko.js?v=20261223-222749"></script>
-<script src="/js/color-engine.js?v=20261223-222749"></script>
-<script src="/js/common.js?v=20261223-222749"></script>
-<script src="/js/auth.js?v=20261223-222749"></script>
-<script src="/js/notifications.js?v=20261223-222749"></script>
-<script src="/js/push.js?v=20261223-222749"></script>
-<script src="/js/lightbox.js?v=20261223-222749"></script>
-<script src="/js/constellations.js?v=20261223-222749"></script>
-<script src="/js/sky-figures.js?v=20261223-222749"></script>
-<script src="/js/star-celebrate.js?v=20261223-222749"></script>
-<script src="/js/tarot.js?v=20261223-222749"></script>
-<script src="/js/game.js?v=20261223-222749"></script>
+<script src="/js/supabase-client.js?v=20261223-225156"></script>
+<script src="/js/i18n/ko.js?v=20261223-225156"></script>
+<script src="/js/color-engine.js?v=20261223-225156"></script>
+<script src="/js/common.js?v=20261223-225156"></script>
+<script src="/js/auth.js?v=20261223-225156"></script>
+<script src="/js/notifications.js?v=20261223-225156"></script>
+<script src="/js/push.js?v=20261223-225156"></script>
+<script src="/js/lightbox.js?v=20261223-225156"></script>
+<script src="/js/constellations.js?v=20261223-225156"></script>
+<script src="/js/sky-figures.js?v=20261223-225156"></script>
+<script src="/js/star-celebrate.js?v=20261223-225156"></script>
+<script src="/js/tarot.js?v=20261223-225156"></script>
+<script src="/js/game.js?v=20261223-225156"></script>
 
 </body>
 </html>

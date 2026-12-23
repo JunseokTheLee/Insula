@@ -667,7 +667,6 @@ function renderLightboxPieceNote(sub) {
 //
 // Additive: no SQL applied, no records, or a request that fails leaves the
 // block hidden and the rest of the lightbox untouched.
-const LB_MEDAL_ICONS = ['\u{1F947}', '\u{1F948}', '\u{1F949}'];
 // Same shape the game screen uses, so a time reads the same everywhere.
 function lbFmtMs(ms) {
   const total = Math.max(0, Number(ms) || 0) / 1000;
@@ -775,7 +774,8 @@ async function renderLightboxMedals(sub) {
     row.className = 'lb-medal-row';
     const ico = document.createElement('span');
     ico.className = 'lb-medal-ico';
-    ico.textContent = LB_MEDAL_ICONS[rank - 1] || '';
+    // The place in a medal-coloured disc (.medal, base.css).
+    if (rank >= 1 && rank <= 3) { ico.className += ' medal medal-' + rank; ico.textContent = String(rank); }
     const name = document.createElement('a');
     name.className = 'lb-medal-name';
     name.href = profileUrl(r.username || r.user_id);

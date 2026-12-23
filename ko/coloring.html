@@ -72,9 +72,9 @@
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/coloring.css?v=20261223-222749">
-<link rel="stylesheet" href="/css/tarot.css?v=20261223-222749">
-<link rel="stylesheet" href="/css/base.css?v=20261223-222749">
+<link rel="stylesheet" href="/css/coloring.css?v=20261223-225156">
+<link rel="stylesheet" href="/css/tarot.css?v=20261223-225156">
+<link rel="stylesheet" href="/css/base.css?v=20261223-225156">
 </head>
 
 <body>
@@ -116,7 +116,7 @@
             <h1>숫자 색칠</h1>
             <p class="cg-lead">작품을 고르고 번호에 맞는 색으로 칸을 채우면 작가의 그림이 나타납니다. 시간 제한도 순위도 없고, 진행 상황은 그때그때 저장됩니다.</p>
           </div>
-          <a class="cg-switch" href="/ko/game?g=find" data-game-link="find">&#128269; 조각 찾기 &rarr;</a>
+          <a class="cg-switch" href="/ko/game?g=find" data-game-link="find">조각 찾기 &rarr;</a>
         </div>
         <div class="cg-top" id="cgTop">
         <section class="cg-today" id="cgToday" hidden>
@@ -156,10 +156,10 @@
           <button type="button" data-quit aria-label="목록으로">&larr;</button>
           <span class="cg-hud-title" data-art-title></span>
           <span class="cg-hud-pct" data-cg-pct>0%</span>
-          <button type="button" data-hint aria-label="다음 칸 보기">&#128269;</button>
+          <button type="button" data-hint aria-label="다음 칸 보기"><span class="ui-ico ui-ico-search" aria-hidden="true"></span></button>
           <button type="button" data-numbers aria-label="숫자 항상 보기" aria-pressed="false">#</button>
-          <button type="button" data-pan aria-label="이동 모드 (탭으로만 칠하기)" aria-pressed="false">&#9995;</button>
-          <button type="button" data-mute aria-label="소리 끄기" aria-pressed="false">&#128266;</button>
+          <button type="button" data-pan aria-label="이동 모드 (탭으로만 칠하기)" aria-pressed="false"><span class="ui-ico ui-ico-move" aria-hidden="true"></span></button>
+          <button type="button" data-mute aria-label="소리 끄기" aria-pressed="false"><span class="ui-ico ui-ico-sound" aria-hidden="true"></span></button>
         </div>
         <div class="cg-play">
           <div class="cg-stage" id="cgStage">
@@ -175,7 +175,7 @@
               <span class="zoom-level" id="cgZoomLevel">100%</span>
               <button type="button" class="zoom-btn" id="cgZoomIn" aria-label="확대">+</button>
               <button type="button" class="zoom-btn" id="cgZoomReset" aria-label="화면에 맞춤">&#8634;</button>
-              <button type="button" class="zoom-btn cg-peek-btn" id="cgPeekBtn" aria-label="누르고 있는 동안 원본 보기" title="누르고 있는 동안 원본 보기" aria-pressed="false">&#128065;</button>
+              <button type="button" class="zoom-btn cg-peek-btn" id="cgPeekBtn" aria-label="누르고 있는 동안 원본 보기" title="누르고 있는 동안 원본 보기" aria-pressed="false"><span class="ui-ico ui-ico-eye" aria-hidden="true"></span></button>
             </div>
           </div>
           <aside class="cg-side">
@@ -191,10 +191,10 @@
             <div class="cg-progress-text" data-cg-text>0 / 0</div>
             <div class="cg-palette" id="cgPalette" role="group" aria-label="색"></div>
             <div class="cg-side-actions">
-              <button type="button" class="admin-btn" data-hint>&#128269; 다음 칸</button>
+              <button type="button" class="admin-btn" data-hint><span class="ui-ico ui-ico-search" aria-hidden="true"></span> 다음 칸</button>
               <button type="button" class="admin-btn" data-numbers aria-pressed="false"># 숫자</button>
-              <button type="button" class="admin-btn" data-pan aria-pressed="false">&#9995; 이동 모드</button>
-              <button type="button" class="admin-btn" data-mute aria-pressed="false" aria-label="소리 끄기">&#128266;</button>
+              <button type="button" class="admin-btn" data-pan aria-pressed="false"><span class="ui-ico ui-ico-move" aria-hidden="true"></span> 이동 모드</button>
+              <button type="button" class="admin-btn" data-mute aria-pressed="false" aria-label="소리 끄기"><span class="ui-ico ui-ico-sound" aria-hidden="true"></span></button>
               <button type="button" class="admin-btn" data-quit>&larr; 목록</button>
             </div>
           </aside>
@@ -271,7 +271,7 @@
 
       <div class="img-upload-area avatar-picker" id="ep-avatar-picker">
         <div class="img-placeholder">
-          <span class="up-icon">🙂</span>
+          <span class="up-icon ui-ico ui-ico-person" aria-hidden="true"></span>
           <span>업로드</span>
         </div>
 
@@ -358,7 +358,6 @@
 <div id="auth-modal" class="modal-overlay">
   <div id="auth-dialog" class="modal-panel">
 
-    <div class="auth-icon">🖼️</div>
 
     <h3>Weavo 회원가입 · 로그인</h3>
 
@@ -492,20 +491,20 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261223-222749"></script>
-<script src="/js/i18n/ko.js?v=20261223-222749"></script>
-<script src="/js/color-engine.js?v=20261223-222749"></script>
-<script src="/js/common.js?v=20261223-222749"></script>
-<script src="/js/auth.js?v=20261223-222749"></script>
-<script src="/js/notifications.js?v=20261223-222749"></script>
-<script src="/js/push.js?v=20261223-222749"></script>
-<script src="/js/lightbox.js?v=20261223-222749"></script>
-<script src="/js/pixel-board.js?v=20261223-222749"></script>
-<script src="/js/constellations.js?v=20261223-222749"></script>
-<script src="/js/sky-figures.js?v=20261223-222749"></script>
-<script src="/js/star-celebrate.js?v=20261223-222749"></script>
-<script src="/js/tarot.js?v=20261223-222749"></script>
-<script src="/js/coloring.js?v=20261223-222749"></script>
+<script src="/js/supabase-client.js?v=20261223-225156"></script>
+<script src="/js/i18n/ko.js?v=20261223-225156"></script>
+<script src="/js/color-engine.js?v=20261223-225156"></script>
+<script src="/js/common.js?v=20261223-225156"></script>
+<script src="/js/auth.js?v=20261223-225156"></script>
+<script src="/js/notifications.js?v=20261223-225156"></script>
+<script src="/js/push.js?v=20261223-225156"></script>
+<script src="/js/lightbox.js?v=20261223-225156"></script>
+<script src="/js/pixel-board.js?v=20261223-225156"></script>
+<script src="/js/constellations.js?v=20261223-225156"></script>
+<script src="/js/sky-figures.js?v=20261223-225156"></script>
+<script src="/js/star-celebrate.js?v=20261223-225156"></script>
+<script src="/js/tarot.js?v=20261223-225156"></script>
+<script src="/js/coloring.js?v=20261223-225156"></script>
 
 </body>
 </html>

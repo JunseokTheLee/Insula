@@ -326,7 +326,7 @@
 
 /* ---------- corner controls on a card (2026-09-21) ----------
    Top-left of the picture (the progress badge holds the top-right): ✕ drops
-   an attempt under way, 📤 shares the finished picture. The action row
+   an attempt under way, the share icon shares the finished picture. The action row
    below cannot take a third button on a 168px card. */
 .cg-card{position:relative;}
 .cg-card-corners{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:2;}
@@ -346,7 +346,7 @@
 /* ---------- hold-to-peek (2026-09-21) ----------
    The original picture laid over the cells: same pixel size as the canvases
    (set in buildStage) and the same transform (applyTransform), shown only
-   while the 👁 toolbar button or the side thumbnail is held down. It sits
+   while the eye toolbar button or the side thumbnail is held down. It sits
    above the number layer and below the cursor layer by DOM order. */
 .cg-peek{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;object-fit:fill;}
 .cg-peek[hidden]{display:none;}

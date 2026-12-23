@@ -168,7 +168,7 @@
   function setMuted(on) {
     muted = on;
     for (const b of root.querySelectorAll('[data-mute]')) {
-      b.textContent = on ? '🔇' : '🔊';
+      b.innerHTML = '<span class="ui-ico ui-ico-' + (on ? 'sound-off' : 'sound') + '" aria-hidden="true"></span>';
       b.setAttribute('aria-label', on ? tr('gameSoundOff') : tr('gameSoundOn'));
       b.setAttribute('aria-pressed', String(on));
     }
@@ -237,16 +237,33 @@
   // `medals` false = the artwork has too few recorders for its top three to
   // be medals (supabase_game_medal_rules.sql); the times still show, numbered.
   function medalRow(entry, i, medals) {
-    const medal = medals === false ? `${i + 1}.` : (['🥇', '🥈', '🥉'][i] || '');
     const row = document.createElement('div');
     row.className = 'gl-medal';
-    const m = document.createElement('span'); m.className = 'gl-m'; m.textContent = medal;
+    const m = document.createElement('span'); m.className = 'gl-m';
+    // Plain "1." until the top three count as medals, then a coloured disc.
+    if (medals === false) m.textContent = `${i + 1}.`;
+    else if (i < 3) { m.className = `gl-m medal medal-${i + 1}`; m.textContent = String(i + 1); }
     const n = document.createElement('span'); n.className = 'gl-n';
     n.textContent = entry.name || tr('anonymous');
     const t = document.createElement('span'); t.className = 'gl-t';
     t.textContent = fmtSec(entry.ms);
     row.append(m, n, t);
     return row;
+  }
+  // A medal count: the medal's colour as a bare disc, then the number. The
+  // disc says nothing to a screen reader, so the medal's name goes in words.
+  function medalCountEl(place, count, key) {
+    const m = document.createElement('span');
+    m.className = 'gh-medal';
+    m.title = tr(key);
+    const dot = document.createElement('span');
+    dot.className = `medal medal-dot medal-${place}`;
+    dot.setAttribute('aria-hidden', 'true');
+    const sr = document.createElement('span');
+    sr.className = 'sr-only';
+    sr.textContent = tr(key) + ' ';
+    m.append(dot, sr, ' ' + (Number(count) || 0));
+    return m;
   }
 
   function cardFor(a) {
@@ -361,7 +378,12 @@
       li.className = 'game-hall-row';
       const rank = document.createElement('span');
       rank.className = 'gh-rank';
-      rank.textContent = ['🥇', '🥈', '🥉'][i] || (i + 1);
+      if (i < 3) {
+        const d = document.createElement('span');
+        d.className = `medal medal-${i + 1}`;
+        d.textContent = String(i + 1);
+        rank.appendChild(d);
+      } else rank.textContent = String(i + 1);
       const name = p.username || tr('anonymous');
       const who = document.createElement('div');
       who.className = 'gh-who';
@@ -373,12 +395,8 @@
       who.appendChild(link);
       const medals = document.createElement('span');
       medals.className = 'gh-medals';
-      for (const [icon, n, key] of [['🥇', p.gold, 'gameGold'], ['🥈', p.silver, 'gameSilver'], ['🥉', p.bronze, 'gameBronze']]) {
-        const m = document.createElement('span');
-        m.className = 'gh-medal';
-        m.title = tr(key);
-        m.textContent = icon + ' ' + (Number(n) || 0);
-        medals.appendChild(m);
+      for (const [place, n, key] of [[1, p.gold, 'gameGold'], [2, p.silver, 'gameSilver'], [3, p.bronze, 'gameBronze']]) {
+        medals.appendChild(medalCountEl(place, n, key));
       }
       li.append(rank, who, medals);
       list.appendChild(li);
@@ -417,11 +435,8 @@
     who.textContent = tr('gameHallMe', { rank: s.rank, players: s.players });
     const medals = document.createElement('span');
     medals.className = 'gh-medals';
-    for (const [icon, n] of [['\u{1F947}', s.gold], ['\u{1F948}', s.silver], ['\u{1F949}', s.bronze]]) {
-      const m = document.createElement('span');
-      m.className = 'gh-medal';
-      m.textContent = icon + ' ' + (Number(n) || 0);
-      medals.appendChild(m);
+    for (const [place, n, key] of [[1, s.gold, 'gameGold'], [2, s.silver, 'gameSilver'], [3, s.bronze, 'gameBronze']]) {
+      medals.appendChild(medalCountEl(place, n, key));
     }
     el.append(who, medals);
     el.hidden = false;
