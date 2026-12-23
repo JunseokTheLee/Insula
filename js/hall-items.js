@@ -48,9 +48,9 @@
   const C = {
     leaf: 0x8fab43, leafDeep: 0x6f9a45, stem: 0x7d9a40,
     red: 0xe25a4e, rose: 0xe26a80, coral: 0xf59a78, pink: 0xffa5b2, blush: 0xffc9ca, berry: 0xc9536c,
-    sky: 0x93d0f2, blue: 0x5a9ce0, navy: 0x5468a3, mint: 0xa4e2cc, violet: 0xa98be0, lilac: 0xcfb8f0,
-    yellow: 0xffcf4d, butter: 0xffdc85, gold: 0xf3b83e, cocoa: 0x74503f,
-    ink: 0x5e4c52, cream: 0xfff0d2, white: 0xfffaf1,
+    sky: 0x86d0fb, blue: 0x5a9ce0, navy: 0x5468a3, mint: 0xa4e2cc, violet: 0xa98be0, lilac: 0xcfb8f0,
+    yellow: 0xffcf4d, butter: 0xffdc85, daisy: 0xffb930, gold: 0xf3b83e, cocoa: 0x74503f,
+    ink: 0x5e4840, cream: 0xfff0d2, white: 0xfffaf1,
   };
   // Colours are mixed as plain sRGB numbers: quick, and what the eye expects.
   const ch = (c, i) => (c >> i) & 255;
@@ -592,7 +592,7 @@
     });
   };
   M.flower_crown = k => {
-    const n = 8, y = 0.19, r = girth(y) + 0.02, cols = [[0xfff2ea, C.yellow], [C.pink, 0xfff1c9], [0xffcf5e, 0xd9793a], [0xc9a9e6, C.yellow]];
+    const n = 8, y = 0.19, r = girth(y) + 0.02, cols = [[0xfff2ea, C.daisy], [C.pink, 0xfff1c9], [0xffcf5e, 0xd9793a], [0xc9a9e6, C.yellow]];
     k.rod(ngon(14, a => [sin(a) * r * EX, y - 0.012 + sin(a * 3) * 0.008, -cos(a) * r * EZ]), 0.022, C.leafDeep, { closed: true, along: 36, seg: 5 });
     for (let i = 0; i < n; i++) {
       const a = (i + 0.5) / n * TAU, big = i % 3 === 0, p = [sin(a) * r * EX, y, -cos(a) * r * EZ], nrm = [sin(a), 0.75, -cos(a)], c = cols[i % 4];
@@ -631,13 +631,13 @@
   });
   M.bowler = k => k.group(0, 0, 0, { rx: 0.07, rz: -0.07 }, g => {
     g.hat({ y: 0.175, crown: [[0.97, 0.03], [0.985, 0.08], ...dome(0.32, 7, 0.8).map(([a, b]) => [a * 0.985, max(0.1, b)])], brim: 0.108, thick: 0.04,
-      color: 0x7b616c, band: [0.066, C.berry], lift: (a, q) => q * q * (0.032 + 0.036 * sin(a) ** 2), round: 0.02 });
-    g.pin(2.45, 0.352, 0.225, -0.1, q => q.group(0, 0, 0, { rx: PI / 2 }, t => t.flower(0.062, 6, C.cream, C.yellow, { thick: 0.22, heart: 0.38 })));
+      color: 0x885f6a, band: [0.066, C.berry], lift: (a, q) => q * q * (0.032 + 0.036 * sin(a) ** 2), round: 0.02 });
+    g.pin(2.45, 0.352, 0.225, -0.1, q => q.group(0, 0, 0, { rx: PI / 2 }, t => t.flower(0.062, 6, C.cream, C.daisy, { thick: 0.22, heart: 0.38 })));
   });
   M.top_hat = k => {
     k.material = 'gloss';
     k.group(0, 0, 0, { rx: 0.09, rz: -0.13 }, g => {
-      g.hat({ y: 0.21, crown: [[0.93, 0.02], [0.9, 0.16], [0.98, 0.36, 0.03], [0.5, 0.367], [0, 0.367]], brim: 0.11, color: 0x625068,
+      g.hat({ y: 0.21, crown: [[0.93, 0.02], [0.9, 0.16], [0.98, 0.36, 0.03], [0.5, 0.367], [0, 0.367]], brim: 0.11, color: 0x735069,
         band: [0.09, C.red, 0.011], lift: (a, q) => q * q * (0.016 + 0.045 * sin(a) ** 2), thick: 0.034 });
     });
   };
@@ -659,7 +659,7 @@
     [r, 0.232, 0.07], [r * 0.97, 0.232 + h * 0.5, 0.08], [r * 0.6, 0.232 + h * 0.96], [r * 0.3, 0.232 + h * 1.04], [0, 0.232 + h]], 0.04, 3), color,
       { seg: 36, paint: fade(tone(color, 0.84), color, 0.17, 0.3), ...o });
   M.beret_coral = k => k.group(0, 0, 0, { rz: -0.15, rx: 0.05 }, g => {
-    beret(g, 0.455, 0.165, 0xf5946f, { warp: (x, y, z) => [x + 0.015, y - 0.03 * smooth((x - 0.1) / 0.35) * smooth((y - 0.2) / 0.04), z] });
+    beret(g, 0.455, 0.165, 0xfb9566, { warp: (x, y, z) => [x + 0.015, y - 0.03 * smooth((x - 0.1) / 0.35) * smooth((y - 0.2) / 0.04), z] });
     g.rod([[0.0, 0.38, 0], [0.004, 0.43, 0], [0.018, 0.455, 0]], 0.024, 0xb85a3c, { seg: 8 });
   });
   M.beret_navy = k => k.group(0, 0, 0, { rz: 0.17, rx: 0.04 }, g => {
@@ -709,7 +709,7 @@
     // Stitching shows as thin darker rounds.
     g.turn(pts, (u, v, i, j) => ([6, 8, 11].includes(j) ? D : A), { seg: 36 });
     for (const [a, h] of [[2.5, 0.29], [-0.5, 0.29]])
-      g.pin(a, girth(0.185) - 0.006, h, -0.24, q => q.group(0, 0, 0, { rx: PI / 2 }, t => t.flower(0.098, 7, C.cream, C.yellow, { thick: 0.2, heart: 0.38 })));
+      g.pin(a, girth(0.185) - 0.006, h, -0.24, q => q.group(0, 0, 0, { rx: PI / 2 }, t => t.flower(0.098, 7, C.cream, C.daisy, { thick: 0.2, heart: 0.38 })));
   });
   M.cap_blue = k => k.group(0, 0, 0, { rx: 0.05 }, g => {
     const A = C.blue, B = tone(C.blue, 0.86), seg = 48;
@@ -775,7 +775,7 @@
     k.group(0.235, -0.285, -0.13, { ry: -0.9, rz: 0.1 }, g => g.bow({ L: 0.085, W: 0.042, D: 0.024, color: C.rose, tail: 0.08, spread: 0.4, tailW: 0.034 }));
   };
   M.headscarf = k => {
-    const A = 0xf0745f, F = [[C.white, C.yellow], [C.butter, C.white]], T = a => ang(lerp(0.15, -0.16, smooth((away(a) - 0.5) / 2.1)));
+    const A = 0xf0745f, F = [[C.white, C.daisy], [C.butter, C.white]], T = a => ang(lerp(0.15, -0.16, smooth((away(a) - 0.5) / 2.1)));
     const up = (a, w) => 0.024 + 0.022 * sin(w * PI * 0.5), f = (u, v) => onHead(u * TAU, T(u * TAU) * (1 - v), up(0, v));
     k.hood(T, up, A, { seg: 36, rows: 9 });
     let n = 0;
@@ -867,13 +867,13 @@
     });
   };
   M.gat = k => {
-    const g = k.glass = kit(k.THREE), y = 0.272, r = 0.262, B = 0x4d403d;
+    const g = k.glass = kit(k.THREE), y = 0.272, r = 0.262, B = 0x5a4032;
     // Horsehair is see-through: brim and crown are the second, glassy mesh.
     const lift = (x, yy, z) => { const q = clamp((hypot(x / EX, z / EZ) - r) / 0.36, 0, 1); return [x, yy - 0.03 * q * q, z]; };
     k.group(0, 0, 0, { rx: 0.05 }, m => {
       for (const [rad, yy, t] of [[r + 0.345, y - 0.028, 0.011], [r + 0.004, y + 0.006, 0.013], [r * 0.85, y + 0.29, 0.011]])
-        m.rod(ngon(14, a => [sin(a) * rad * EX, yy, -cos(a) * rad * EZ]), t, 0x43373a, { closed: true, along: rad > 0.5 ? 44 : 30, seg: 4 });
-      m.belt(h => girth(0.09 + h) + 0.004, 0.09, 0.105, 0x57484a, 0.01, 32);
+        m.rod(ngon(14, a => [sin(a) * rad * EX, yy, -cos(a) * rad * EZ]), t, 0x4d392f, { closed: true, along: rad > 0.5 ? 44 : 30, seg: 4 });
+      m.belt(h => girth(0.09 + h) + 0.004, 0.09, 0.105, 0x654b3e, 0.01, 32);
       m.ball(0, 0.145, -0.372, 0.034, 0.026, 0.014, 0xf0a04b, { seg: 12 });
     });
     g.group(0, 0, 0, { rx: 0.05 }, m => {
@@ -1103,7 +1103,7 @@
   M.shades_black = k => {
     k.material = 'gloss';
     glasses(k, lens(0.1, 0.08, 0.62, (c, s) => [0.009 * s * abs(c), 0.011 * c]),
-      { solid: true, rim: [0.017, 0x57464b], armR: 0.0155, nose: 0.03, ear: 0.04, tint: [fade(0x9a7f86, 0x4a3b41, E.y - 0.068, E.y + 0.045)] });
+      { solid: true, rim: [0.017, 0x5a443b], armR: 0.0155, nose: 0.03, ear: 0.04, tint: [fade(0xa8866f, 0x4f3b33, E.y - 0.068, E.y + 0.045)] });
   };
   M.shades_yellow = k => {
     k.material = 'gloss'; glasses(k, lens(0.09, 0.09), { rim: [0.0115, C.gold], tint: [fade(0xffe27a, 0xffb52e, E.y - 0.072, E.y + 0.072), 0.8] });
@@ -1112,9 +1112,9 @@
     tint: [fade(0xffb9c9, 0xf0618a, E.y - 0.063, E.y + 0.072), (x, y) => lerp(0.5, 0.86, smooth((y - E.y + 0.08) / 0.135))] });
   M.shades_blue = k => {
     k.material = 'gloss'; const pts = lens(0.097, 0.088, 0.9, (c, s) => [0.018 * c * max(0, -s) - 0.004 * s, s > 0 ? -0.013 * s * s : -0.01 * s * s]);
-    glasses(k, pts, { rim: [0.0115, 0xe3e9ee], armR: 0.0115, arch: 0.004, nose: 0.004, ear: 0.038,
+    glasses(k, pts, { rim: [0.0115, C.sky], armR: 0.0115, arch: 0.004, nose: 0.004, ear: 0.038,
       tint: [fade(0x8fd3ff, 0x2f7fe0, E.y - 0.08, E.y + 0.062), (x, y) => lerp(0.62, 0.92, smooth((y - E.y + 0.08) / 0.135))] });
-    k.bridge(0.08, 0.056, 0.0095, 0xe3e9ee, 0.004);
+    k.bridge(0.08, 0.056, 0.0095, C.sky, 0.004);
   };
   // A heart whose tip is round, so that the rim runs round it smoothly.
   const plump = [[0.032, 0.105, 0.045], [0.107, 0.092, 0.062], [0.109, 0.004, 0.053], [0, -0.112, 0.044]],
@@ -1359,7 +1359,7 @@
     });
   };
   M.flower_lei = k => {
-    const n = 11, cols = [[C.coral, C.butter], [C.yellow, 0xf08a5a], [C.pink, C.white], [C.white, C.yellow], [C.lilac, C.butter]];
+    const n = 11, cols = [[C.coral, C.butter], [C.yellow, 0xf08a5a], [C.pink, C.white], [C.white, C.daisy], [C.lilac, C.butter]];
     k.rod(ngon(12, a => onBody(a, -0.056, 0.02)), 0.026, C.leaf, { closed: true, along: 26, seg: 5 });
     for (let i = 0; i < n; i++) {
       const a = i / n * TAU, c = cols[i % 5], p = onBody(a, -0.058 - 0.012 * (i % 2), 0.05);
@@ -1464,7 +1464,7 @@
     k.rod([[0.03, 0.07, 0.04], [0.05, 0.13, 0.054], [0.062, 0.168, 0.062]], 0.0095, 0xb9764a, { along: 6, seg: 7 });
   };
   M.soda = k => {
-    k.material = 'gloss'; const S = 0xe8ecef, Y = 0xffd648, r = 0.062;
+    k.material = 'gloss'; const S = 0xf4ede2, Y = 0xffd648, r = 0.062;
     k.turn(soft([[0, -0.062], [0.048, -0.064, 0.004], [r, -0.046, 0.006], [r, 0.122, 0.006], [0.052, 0.14, 0.004], [0.053, 0.147, 0.002], [0.047, 0.147, 0.002],
       [0.046, 0.139, 0], [0, 0.139]], 0.004, 2), null, { circle: true, seg: 28, paint: (x, y) => (y < -0.05 || y > 0.124 ? S : Y) });
     // A white wave round the foot of the can.
@@ -1475,7 +1475,7 @@
       g.group(0, 0.058, 0, {}, q => citrus(q, 0.041, 0.014, 0xf6bd2a, 0xffe579));
       g.group(0.02, 0.094, 0.004, { ry: 0.45, rz: -0.8 }, q => q.leaf(0.036, 0.014, 0x7fb45a, { thick: 0.01, seg: 8, rows: 6 }));
     });
-    k.group(0, 0.142, 0, { rx: -PI / 2 }, g => g.puff(ngon(12, a => [cos(a) * 0.014, 0.012 + sin(a) * 0.021]), 0.006, 0xc9d1d8, { rows: 4, cy: 0.012 }));
+    k.group(0, 0.142, 0, { rx: -PI / 2 }, g => g.puff(ngon(12, a => [cos(a) * 0.014, 0.012 + sin(a) * 0.021]), 0.006, 0xdccfbe, { rows: 4, cy: 0.012 }));
     straw(k, [[0.0, 0.12, -0.026], [0.012, 0.176, -0.03], [0.016, 0.203, -0.03], [0.032, 0.222, -0.03], [0.058, 0.228, -0.03]], C.white, C.rose);
   };
   M.barley_tea = k => {

@@ -13,10 +13,11 @@
 .ep-photo-note{margin:2px 0 0;font-family:'Pretendard',sans-serif;font-size:12.5px;line-height:1.6;color:var(--muted);word-break:keep-all;}
 .ep-photo-note a{display:inline-block;padding:2px 0;color:var(--text);font-weight:600;text-decoration:underline;text-underline-offset:3px;}
 
-/* Three and a half rows: the half one says that there is more. */
-.ep-arts-box{max-height:min(292px,48vh);margin-top:8px;overflow-x:hidden;overflow-y:auto;scroll-padding:12px;scrollbar-width:thin;}
-.ep-arts{display:grid;grid-template-columns:repeat(auto-fit,72px);justify-content:center;gap:10px;padding:6px;}
-.ep-art{position:relative;display:block;width:72px;height:72px;}
+/* Three and a half rows: the half one says that there is more. Three pictures
+   side by side on a phone 360px wide. */
+.ep-arts-box{max-height:min(275px,48vh);margin-top:8px;overflow-x:hidden;overflow-y:auto;scroll-padding:12px;scrollbar-width:thin;}
+.ep-arts{display:grid;grid-template-columns:repeat(auto-fit,70px);justify-content:center;gap:8px;padding:6px;}
+.ep-art{position:relative;display:block;width:70px;height:70px;}
 .ep-art img{display:block;width:100%;height:100%;object-fit:cover;border-radius:var(--r-xs);background:var(--gray-100);}
 .ep-art input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
 .ep-art input:hover + img{opacity:.86;}

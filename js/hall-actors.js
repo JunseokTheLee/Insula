@@ -68,7 +68,7 @@
 
     const me = actor(null, '');
     const actors = {
-      me, peers, people: [], reserved: null, onSit: null, selfId: '',
+      me, peers, people: [], reserved: null, before: 0, onSit: null, selfId: '',
       get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [...peers.values()].some(p => p.walking || p.hop); },
       dress(look) { me.doll.setLook(look); },
       place, walkTo, spotFor, sit, stand, freeSeat, eat, gesture, nearest, gift, treat, soak, peer, gone, clear, update, clearView,
@@ -81,16 +81,18 @@
     }
     function walkTo(to, then = null) {
       if (me.seat) stand();
-      const path = world.route(me.x, me.z, to.x, to.z);
+      // (off a bench: from where that hop lands, not from the middle of the bench)
+      const from = me.hop ? me.hop.to : me, path = world.route(from.x, from.z, to.x, to.z);
       me.path = path && path.length ? path : null; me.face = to.yaw == null ? null : to.yaw; me.then = then;
       if (!me.path) arrive();
     }
-    // Several people before one picture stand in a row, not inside one another.
+    // Several people before one picture stand in a row, not inside one another —
+    // nor so near a bench that they would sit down on it instead of looking.
     function spotFor(art) {
       const s = art.stand, f = forward(s.yaw);
       for (const side of [0, 0.8, -0.8, 1.6, -1.6]) {
         const x = s.x - f.z * side, z = s.z + f.x * side, p = world.settle(x, z, H.BODY_R);
-        if (Math.hypot(p.x - x, p.z - z) > 0.1 || (side && world.artAt(x, z) !== art)) continue;
+        if (Math.hypot(p.x - x, p.z - z) > 0.1 || (side && (world.artAt(x, z) !== art || world.seats.some(k => Math.hypot(k.x - x, k.z - z) < SIT_RANGE + 0.05)))) continue;
         if (![...peers.values()].some(o => !o.walking && Math.hypot(o.x - x, o.z - z) < 0.6)) return { x, z, yaw: side ? heading(x, z, art.x, art.z) : s.yaw };
       }
       return null;
@@ -145,9 +147,9 @@
     }
     function setEat(a, key) { if (a.eat === key) return; a.eat = key; a.doll.hold(key); a.doll.eat(!!key); }
     function eat(key) { setEat(me, key || null); }
-    function nearest(range) {
+    function nearest(range, suits) {
       let best = null;
-      for (const p of peers.values()) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d <= range && (!best || d < best.d)) best = { id: p.id, name: p.name, d, actor: p }; }
+      for (const p of peers.values()) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d <= range && (!best || d < best.d) && (!suits || suits(p))) best = { id: p.id, name: p.name, d, actor: p }; }
       return best;
     }
     function gift(fromId, toId, key) {
@@ -181,7 +183,7 @@
     }
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(), K = new THREE.Color();
     function updateMotes(dt) {
-      if (!motes) return;
+      if (!motes || (!soaking.length && !motes.count)) return;
       let n = 0;
       for (let i = soaking.length - 1; i >= 0; i--) {
         const o = soaking[i]; o.t += dt / 1.25; if (o.t >= 1) { soaking.splice(i, 1); continue; } if (o.t <= 0) continue;
@@ -206,7 +208,7 @@
         p.seat = seat;
         if (isNew && seat) { p.x = seat.x; p.z = seat.z; p.yaw = seat.yaw; } else hop(p, seat ? { x: seat.x, z: seat.z, yaw: seat.yaw } : { x: s.x, z: s.z, yaw: s.yaw == null ? p.yaw : s.yaw }, seat);
         // Two people on one seat: the one whose id sorts first keeps it.
-        if (seat && me.seat && me.seat.id === seat.id && String(id) < String(actors.selfId)) { const other = freeSeat(me.x, me.z, 3); stand(); if (other) setTimeout(() => { if (!me.seat && !me.walking) sit(other); }, 700); }
+        if (seat && me.seat && me.seat.id === seat.id && String(id) < String(actors.selfId)) { const other = freeSeat(me.x, me.z, 3); stand(); if (other) setTimeout(() => { if (!me.seat && !me.walking && world.seats.includes(other)) sit(other); }, 700); }
       }
       setEat(p, p.seat ? s.eat || null : null);
       pose(p);
@@ -217,7 +219,8 @@
     // again once the round lettering for this name has arrived.
     function nameTag(name) {
       const c = H.util.canvas(320, 80), g = c.getContext('2d'), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
-      const pill = (y, w, color) => { g.fillStyle = color; g.beginPath(); g.roundRect((320 - w) / 2, y, w, 58, 29); g.fill(); };
+      // Two half circles and the straight lines between them: Safari 15 has no roundRect.
+      const pill = (y, w, color) => { const x = (w - 58) / 2; g.fillStyle = color; g.beginPath(); g.arc(160 - x, y + 29, 29, Math.PI / 2, Math.PI * 1.5); g.arc(160 + x, y + 29, 29, -Math.PI / 2, Math.PI / 2); g.fill(); };
       const draw = () => {
         g.clearRect(0, 0, 320, 80); g.font = `36px ${H.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
         let text = name; while (text.length > 1 && g.measureText(text).width > 250) text = text.slice(0, -1); if (text !== name) text += '…';
@@ -240,11 +243,14 @@
     // The camera stands well behind my doll, so somebody may well stand between
     // the two, and a hat that near would cover the whole picture. They are left
     // out while they do; two distances, or one on the line would flicker.
+    // Somebody who is left standing there hides me (actors.before).
     function clearView(camera) {
-      const c = camera.position, mine = Math.hypot(me.x - c.x, me.z - c.z);
+      const c = camera.position, mx = me.x - c.x, mz = me.z - c.z, mine = Math.hypot(mx, mz) || 1; actors.before = 0;
       for (const p of peers.values()) {
-        const d = Math.hypot(p.x - c.x, p.z - c.z); p.hidden = d < (p.hidden ? 2.3 : 2) && d < mine - 0.4;
+        const px = p.x - c.x, pz = p.z - c.z, d = Math.hypot(px, pz); p.hidden = d < (p.hidden ? 2.3 : 2) && d < mine - 0.4;
         p.doll.root.visible = p.tag.visible = !p.hidden;
+        const right = (pz * mx - px * mz) / mine;                  // how far beside the line from the camera to me
+        if (!p.hidden && !p.walking && d < mine - 0.5 && Math.abs(right) < 0.45) actors.before = right || 0.01;
       }
     }
     // Keys and joystick beat a walk that is under way.

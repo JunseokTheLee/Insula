@@ -967,7 +967,7 @@
     $('cgResultNote').textContent = bits2.join(' · ');
     // Only a finish the server has on record gives an item; a board kept in
     // this browser alone (no stored board, or the save failed) gives none.
-    $('itemReward').hidden = true;
+    if ($('itemReward')) $('itemReward').hidden = true;
     if ((!me.id || (result && result.completed)) && typeof showItemReward === 'function') showItemReward($('itemReward'), me.id ? { game: 'color', artwork: art.id, level: board.level } : null);
     confetti();
     renderNext();

@@ -128,18 +128,19 @@
   // ---------- asking the database ----------
   // One of the functions of supabase_hall.sql: { data }, { off: true } when it
   // does not exist (and then it is not asked again), or {} when it failed.
-  const missing = new Set();
+  const missing = new Set(), PATIENCE = 12000;     // ms; the button that asked waits for the answer, so there must be one
   async function ask(fn, args) {
     if (H.mock || missing.has(fn)) return { off: true };        // ?mock on a local server never reaches the real tables
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
     try {
-      const { data, error } = await sb.rpc(fn, args);
+      const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
       if (isSchemaMismatchError(error)) {
         if (!missing.size) console.warn('hall: supabase_hall.sql has not been applied, accounts stay out of it');
         missing.add(fn); return { off: true };
       }
       console.error(`${fn} error:`, error);
-    } catch (e) { console.error(`${fn} error:`, e); }
+    } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
     return {};
   }
   // …for something that needs an account and may be refused. `empty` fills in

@@ -564,7 +564,13 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
 .ep-photo-btn[aria-pressed="true"]{border-color:var(--text);background:var(--primary-soft);}
 .ep-photo-btn[aria-busy="true"]{opacity:.6;cursor:progress;}
 .ep-photo-say{margin:0;}
-@media (max-width:400px){ .ep-photo-btn{padding-inline:10px;} }   /* both in one row, in English too */
+/* A phone leaves the dialog 240px or so: side by side there in English too,
+   and with large system fonts one below the other, each the whole width. */
+@media (max-width:400px){
+  .ep-photo-row{gap:6px;}
+  .ep-photo-btn{flex:1 1 auto;gap:4px;padding-inline:7px;font-size:12.5px;}
+  .ep-photo-btn .ui-ico{font-size:16px;}
+}
 
 /* ---------- mini avatar (used anywhere a user's name/avatar links to their profile) ---------- */
 .mini-avatar{

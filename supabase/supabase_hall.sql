@@ -1,8 +1,7 @@
 -- Run this once in the Supabase SQL editor (Project → SQL Editor → New query).
 -- Idempotent: run the whole file again whenever js/hall-catalog.js has gained
--- items, or after one of the files named under "RE-RUN" below. The editor
--- warns about "destructive operations" because of the drop … if exists lines;
--- nothing is lost by them.
+-- items. The editor warns about "destructive operations" because of the
+-- drop … if exists lines; nothing is lost by them.
 --
 -- Run AFTER:
 --   supabase_mosaic_pieces.sql, supabase_portfolios.sql    parent_id, is_public
@@ -12,13 +11,17 @@
 --   supabase_pixel_game.sql, supabase_pixel_levels.sql     pixel_progress with a level
 --   supabase_notifications.sql, supabase_admin_broadcast.sql
 --
--- RE-RUN: notifications_type_check is re-created by supabase_game.sql,
--- supabase_admin_broadcast.sql, supabase_pixel_game.sql AND by §8 here, and
--- whichever file ran LAST wins. The list here is the superset. If one of the
--- other three is ever run again, run this file after it — otherwise placing
--- a flower fails for everybody (the notification is refused, and the flower
--- with it). claim_push needs no new version: the one in
--- supabase_admin_broadcast.sql hands over the artwork's title for every type.
+-- ONE LIST IN FOUR FILES. notifications_type_check is re-created by
+-- supabase_game.sql, supabase_admin_broadcast.sql, supabase_pixel_game.sql
+-- AND by §8 here, and whichever file ran LAST wins. Since 2026-12-24 all four
+-- carry the same list, so any of them can be run again at any time; a new
+-- type goes into all four. (A copy from before that day lacks 'flower'. Once
+-- there is a flower notification such a copy stops with error 23514 and
+-- changes nothing. Before the first one it goes through, and from then on
+-- placing a flower fails for everybody — the notification is refused, and the
+-- flower with it — until this file is run again.) claim_push needs no new
+-- version: the one in supabase_admin_broadcast.sql hands over the artwork's
+-- title for every type.
 --
 -- The exhibition hall (/{lang}/hall — js/hall-data.js, js/hall-net.js,
 -- 2026-12-24): what a visitor's character wears and owns, one item for every
@@ -35,7 +38,7 @@
 -- "I finished" is the browser's word (see the headers of supabase_game.sql
 -- and supabase_pixel_game.sql). A forged finish earns a hat for a doll —
 -- nothing here is ranked, sold or paid for. What the server does guarantee
--- is ONE item per finish it has on record.
+-- is ONE item per finish it has on record, and no more than a hundred a day.
 --
 -- ONE AT A TIME. Every function that hands out or takes away first locks the
 -- visitor (pg_advisory_xact_lock). Two clicks, two tabs or a script cannot
@@ -350,8 +353,9 @@ grant execute on function public.hall_save_character(text[], text, text, text) t
 --   qty      how many of it the visitor has now
 --   already  this finish had been paid out before: the same item again,
 --            nothing added (the result screen was reloaded, a reply got lost)
---   reason   when not ok: 'off' (hallItemsEnabled) | 'none' (no such finished
---            game of mine) | 'error' (unknown game)
+--   reason   when not ok: 'off' (hallEnabled or hallItemsEnabled) | 'none' (no
+--            such finished game of mine, or a hundred items within a day) |
+--            'error' (unknown game)
 -- In a hundred, hallCatSnackChance are treats for the cat (none while
 -- hallCatEnabled is off) and hallSnackChance are snacks. The rest are wearables
 -- the visitor does not have yet, each equally likely; once the wardrobe is
@@ -378,7 +382,7 @@ begin
   if v_uid is null then
     raise exception 'sign-in required';
   end if;
-  if not public.hall_on('hallItemsEnabled') then
+  if not (public.hall_on('hallEnabled') and public.hall_on('hallItemsEnabled')) then
     return jsonb_build_object('ok', false, 'already', false, 'reason', 'off');
   end if;
   perform pg_advisory_xact_lock(hashtext('hall'), hashtext(v_uid::text));
@@ -410,6 +414,14 @@ begin
 
   v_already := v_key is not null;
   if not v_already then
+    -- Nobody finishes a hundred games in a day by playing. But an artist can
+    -- have a board of sixteen cells made of their own artwork over and over,
+    -- and each new board is a new one to finish.
+    if (select count(*) from public.hall_item_claims c
+        where c.user_id = v_uid and c.created_at > now() - interval '24 hours') >= 100 then
+      return jsonb_build_object('ok', false, 'already', false, 'reason', 'none');
+    end if;
+
     -- One roll: the first stretch of it is the cat's, the next one is for
     -- snacks, and what is left for something to wear (v_slot null).
     v_cat   := case when public.hall_on('hallCatEnabled') then public.hall_number('hallCatSnackChance', 15, 0, 100) else 0 end;
@@ -517,8 +529,8 @@ grant execute on function public.hall_eat_snack(text) to authenticated;
 --   left    how many of it I have now
 --   reason  'own' (to myself) | 'none' (I have none / none open to share) |
 --           'off' | 'error': nobody there, one of us blocked the other, or
---           too many in one minute. Deliberately not told apart: nobody
---           should learn from this that they have been blocked.
+--           too many in one minute. One word for all three, so that the page
+--           has nothing to say about anybody having been blocked.
 -- Snacks do not multiply: a whole one moves, a shared one was paid for by
 -- the one that was opened.
 create or replace function public.hall_give_snack(p_to uuid, p_key text, p_half boolean default false)
@@ -783,20 +795,23 @@ alter table public.notifications add constraint notifications_type_check
 -- ── 9. Who may join a room's live channel ───────────────────────────────
 -- The channels ('hall:<room>:<copy>', js/hall-net.js) are PRIVATE: Realtime
 -- asks these two policies when somebody joins, select for hearing the others
--- and insert for being heard. Signed-in members only, and only while the
--- admin option hallShareEnabled is on. The other channels of the site (the
--- notification bell) are public ones and never ask; "Allow public access" in
--- Realtime Settings therefore stays ON.
+-- and insert for being heard. Signed-in members only, only while the admin
+-- option hallShareEnabled is on, and only under a name a room can have: main,
+-- main-2, … or an artist's id (js/hall-data.js). The other channels of the
+-- site (the notification bell) are public ones and never ask; "Allow public
+-- access" in Realtime Settings therefore stays ON.
 --
 -- realtime.messages belongs to Supabase: policies may be added to it, nothing
 -- else ("enable row level security" fails, and is on already). Nothing is
--- stored there by the hall — broadcasts from browsers only pass through.
+-- stored there by the hall — broadcasts from browsers only pass through. Keep
+-- the list of extensions as it is: with 'persistence' allowed too, any member
+-- could have the server write every message into the database.
 drop policy if exists "Members hear the others in a hall room" on realtime.messages;
 create policy "Members hear the others in a hall room"
   on realtime.messages for select
   to authenticated
   using (
-    (select realtime.topic()) like 'hall:%'
+    (select realtime.topic()) ~ '^hall:(main(-[0-9]+)?|[0-9a-f-]{36}):[0-9]{1,2}$'
     and realtime.messages.extension in ('broadcast', 'presence')
     and coalesce((select (s.settings ->> 'hallShareEnabled')::boolean from public.site_settings s where s.id = true), true)
   );
@@ -806,7 +821,7 @@ create policy "Members are heard in a hall room"
   on realtime.messages for insert
   to authenticated
   with check (
-    (select realtime.topic()) like 'hall:%'
+    (select realtime.topic()) ~ '^hall:(main(-[0-9]+)?|[0-9a-f-]{36}):[0-9]{1,2}$'
     and realtime.messages.extension in ('broadcast', 'presence')
     and coalesce((select (s.settings ->> 'hallShareEnabled')::boolean from public.site_settings s where s.id = true), true)
   );
