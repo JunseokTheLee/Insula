@@ -37,7 +37,8 @@
 //   world.route(ax, az, bx, bz)  [{ x, z }, …] a walkable path ending at b (or as near as it gets).
 //                                It keeps clear of doors it is not meant for
 //   world.pick(clientX, clientY) { kind: 'art', art } | { kind: 'seat', seat } | { kind: 'door', door }
-//                                | { kind: 'floor', x, z } | null
+//                                | { kind: 'floor', x, z } | { kind: 'cat', cat } | null
+//   world.cats = []              the cats in the room, { x, y, z } each: what a tap may hit besides
 //   world.onTap = (hit, event) => {}   a tap or click on the scene that was not a drag
 //   world.walk()                 { x, z, run } the direction being steered, in world space, length 0..1
 //   world.follow({ x, z, yaw, moving, seated }, dt)   keeps the camera on my doll; dragging turns the
@@ -321,7 +322,7 @@
 
     const world = {
       scene, camera, renderer, room: null, spawn: { x: 0, z: 0, yaw: 0 }, arts: [], seats: [], doors: [],
-      catSpots: [], catWalk: [], onTap: null,
+      catSpots: [], catWalk: [], cats: [], onTap: null,
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0; },
       get hand() { return rig.hand; },
@@ -1166,6 +1167,11 @@
         take(t, { kind: 'seat', seat: k.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) });
       }
       for (const k of p.pots) { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.kind === 'small' ? 0.5 : 1.15, k.z + k.r); if (t >= 0) take(t, null); }
+      // A cat is a ball about its middle. Without this a tap on one would mean the floor or the wall behind it.
+      for (const c of world.cats) {
+        const x = c.x - o.x, y = c.y + 0.17 - o.y, z = c.z - o.z, along = x * v.x + y * v.y + z * v.z, in2 = 0.28 * 0.28 - (x * x + y * y + z * z - along * along);
+        if (in2 >= 0) take(along - Math.sqrt(in2), { kind: 'cat', cat: c });
+      }
       if (v.y < -1e-4) { const t = -o.y / v.y, x = o.x + v.x * t, z = o.z + v.z * t; if (Math.abs(x) < p.W / 2 && Math.abs(z) < p.D / 2) take(t, { kind: 'floor', x, z }); }
       return hit;
     }

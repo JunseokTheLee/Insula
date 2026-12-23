@@ -40,6 +40,7 @@
   const LOST_AFTER = 6;         // seconds a visitor is moved on without news before it stops
   const HEAR_RANGE = 6;         // metres from which somebody else's eating can still be heard
   const TOO_CLOSE = 0.5;        // two who stand still this near are standing inside one another
+  const ON_CAT = 0.45, BY_CAT = 0.75;            // this near I stand in a cat; where I step to
 
   H.actors = { create };
 
@@ -103,6 +104,7 @@
     // one whose id sorts later then steps aside — only one, or both would.
     function makeRoom() {
       if (me.seat || me.hop || me.path || me.walking || me.busy || me.still < 0.7) return;
+      const off = offCat(); if (off) { me.still = 0; walkTo(off); return; }
       for (const p of peers.values()) {
         if (p.seat || p.hop || p.walking || p.still < 0.7 || String(p.id) > String(actors.selfId)) continue;
         const d = Math.hypot(me.x - p.x, me.z - p.z); if (d >= TOO_CLOSE) continue;
@@ -114,6 +116,19 @@
         if (Math.hypot(to.x - me.x, to.z - me.z) > 0.25) walkTo(to); else me.still = 0;     // no room at all: try again shortly
         return;
       }
+    }
+    // Steered onto a cat on the floor, or one has settled down where I stand: a
+    // step to the side, away from it if there is room and nobody stands there.
+    // I look at the cat then, or go on looking at my picture. One that only
+    // walks by is left to pass, and one that eats is not walked away from.
+    function offCat() {
+      const c = (world.cats || []).find(k => k.y < 0.1 && !['walk', 'hop', 'eat'].includes(k.state) && Math.hypot(k.x - me.x, k.z - me.z) < ON_CAT); if (!c) return null;
+      const a = Math.atan2(me.x - c.x, me.z - c.z);
+      for (const by of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, Math.PI]) {
+        const p = world.settle(c.x + Math.sin(a + by) * BY_CAT, c.z + Math.cos(a + by) * BY_CAT, H.BODY_R);
+        if (Math.hypot(p.x - c.x, p.z - c.z) > 0.6 && ![...peers.values()].some(o => Math.hypot(o.x - p.x, o.z - p.z) < 0.6)) return { x: p.x, z: p.z, yaw: me.art ? me.yaw : heading(p.x, p.z, c.x, c.z) };
+      }
+      return null;
     }
     function arrive() { const f = me.then; me.path = null; me.then = null; me.vx = me.vz = 0; if (f) f(); }
 

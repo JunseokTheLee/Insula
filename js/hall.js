@@ -20,6 +20,7 @@
   const COMPANY_RANGE = 2.3;        // somebody coming up to the bench I eat on
   const DOOR_RANGE = 0.95;
   const CAT_RANGE = 1.5, CAT_HEARD = 6;          // near enough to feed it; its miaow and purr carry this far
+  const CAT_STOP = 0.85;            // a tap on it brings me this near
 
   let THREE, settings, world, actors, flowers, cats, sound, net, viewer, closet, panels;
   let rooms = [], byId = new Map(), all = [], room = null;      // all: with those of artists I have blocked
@@ -142,9 +143,9 @@
   const wardrobe = () => ({ look: mine.look, items: mine.items, signedIn: mine.signedIn, ready: mine.ready });
   // The cats walk from room to room, so they are told of every one there is.
   function bringCats() {
-    if (cats) { world.scene.remove(cats.root); cats.dispose(); cats = null; }
+    if (cats) { world.scene.remove(cats.root); cats.dispose(); cats = null; world.cats = []; }
     if (settings.hallCatEnabled === false || !H.cats) return;
-    cats = H.cats.create({ THREE, rooms: all, world }); world.scene.add(cats.root); actors.reserved = id => cats.sitsOn(id);
+    cats = H.cats.create({ THREE, rooms: all, world }); world.scene.add(cats.root); world.cats = cats.here; actors.reserved = id => cats.sitsOn(id);
     cats.onSound = (name, c) => sound.play(name, clamp(1.15 - Math.hypot(c.x - actors.me.x, c.z - actors.me.z) / CAT_HEARD, 0, 1));
   }
   function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = `${src}?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); }); }
@@ -225,7 +226,8 @@
     world.onTap = hit => {
       sound.unlock(); if (!hit || moving) return;
       if (hit.kind === 'art') { if (actors.me.art === hit.art && !actors.me.walking) openViewer(hit.art); else walkToArt(hit.art); }
-      else if (hit.kind === 'seat') { const s = actors.freeSeat(hit.seat.x, hit.seat.z, 2.2); if (s) walk({ x: s.x + forward(s.yaw).x * 0.6, z: s.z + forward(s.yaw).z * 0.6, yaw: s.yaw }, () => actors.sit(s)); }
+      else if (hit.kind === 'cat') toCat(hit.cat);
+      else if (hit.kind === 'seat') toSeat(actors.freeSeat(hit.seat.x, hit.seat.z, 2.2));
       else if (hit.kind === 'door') { const d = hit.door, f = forward(d.yaw); walk({ x: d.x - f.x * 0.7, z: d.z - f.z * 0.7, yaw: d.yaw }, () => { if (!anyOpen()) goTo(d.id); }); world.turnTo(d.yaw); }      // (the menu may have been opened on the way: not from under it)
       else walk({ x: hit.x, z: hit.z });
     };
@@ -250,6 +252,15 @@
   }
   let bound = null;                 // the artwork I am on my way to
   function walk(to, then) { bound = null; actors.walkTo(to, then); }
+  function toSeat(s) { if (s) walk({ x: s.x + forward(s.yaw).x * 0.6, z: s.z + forward(s.yaw).z * 0.6, yaw: s.yaw }, () => actors.sit(s)); }
+  // Up to a cat, never through it: I stop before it, on my side — or only turn to it when I am there already.
+  // One that lies on a bench gets me beside it.
+  function toCat(c) {
+    const s = c.y > 0.2 ? actors.freeSeat(c.x, c.z, 1.6) : null; if (s) { toSeat(s); return; }
+    const m = actors.me, a = Math.atan2(m.x - c.x, m.z - c.z), d = clamp(Math.hypot(m.x - c.x, m.z - c.z), 0.6, CAT_STOP);
+    const p = world.settle(c.x + Math.sin(a) * d, c.z + Math.cos(a) * d, H.BODY_R);
+    walk({ x: p.x, z: p.z, yaw: H.util.heading(p.x, p.z, c.x, c.z) });
+  }
   function walkToArt(art) { bound = art; world.turnTo(art.stand.yaw); actors.walkTo(actors.spotFor(art) || art.stand, () => { bound = null; }); }
   // The next artwork along the walls, counted from `from`: the one shown
   // large, the one I am walking to, the one before me, or the nearest.
@@ -369,8 +380,9 @@
 
   // ---------- colours ----------
   // Up to three colours that say what a picture looks like, the most telling
-  // first: the biggest groups of similar pixels, vivid ones counting for more
-  // than grey ones. All of them fly out of it; the body keeps the first two.
+  // first: the biggest groups of similar pixels, vivid ones counting for much
+  // more than grey ones (an owl gives its gold, not two greys). All of them
+  // fly out of it; the body keeps the first two.
   function colorsOf(img) {
     try {
       const n = 40, c = H.util.canvas(n, n), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, n, n);
@@ -378,7 +390,7 @@
       for (let i = 0; i < px.length; i += 4) {
         const r = px[i], gg = px[i + 1], b = px[i + 2], max = Math.max(r, gg, b), min = Math.min(r, gg, b), sat = max ? (max - min) / max : 0;
         const key = `${r >> 5}|${gg >> 5}|${b >> 5}`, o = bins.get(key) || { r: 0, g: 0, b: 0, n: 0, w: 0 };
-        o.r += r; o.g += gg; o.b += b; o.n++; o.w += 0.25 + sat * (0.4 + 0.6 * max / 255); bins.set(key, o);
+        o.r += r; o.g += gg; o.b += b; o.n++; o.w += 0.12 + sat * (0.4 + 0.6 * max / 255); bins.set(key, o);
       }
       const all = [...bins.values()].map(o => ({ c: [o.r / o.n, o.g / o.n, o.b / o.n], w: o.w })).sort((a, b) => b.w - a.w), out = [];
       for (const o of all) { if (out.every(k => Math.hypot(k[0] - o.c[0], k[1] - o.c[1], k[2] - o.c[2]) > 75)) out.push(o.c); if (out.length === 3) break; }
