@@ -77,80 +77,89 @@
 
   <main class="main main-scroll">
     <div class="backnav">
-      <a class="back" id="profileBackBtn" href="/ko/campaigns">&larr; 뒤로</a>
+      <a class="h-btn small" id="profileBackBtn" href="/ko/campaigns"><span class="hi hi-back" aria-hidden="true"></span>뒤로</a>
     </div>
-    <div class="profile-head">
-      <div class="profile-head-top">
-        <div id="profileAvatarWrap"></div>
-        <div class="profile-head-info">
-          <h1 id="profileName">불러오는 중…</h1>
-          <div class="profile-meta" id="profileMeta"></div>
+    <div class="profile-body">
+    <div class="profile-head h-card">
+      <div id="profileAvatarWrap"></div>
+      <div class="profile-head-info">
+        <div class="profile-name-row"><h1 id="profileName">불러오는 중…</h1></div>
+        <div class="profile-meta" id="profileMeta"></div>
+        <p id="profileBio" style="display:none;"></p>
+        <div class="profile-tags">
+          <div class="profile-disability-tags" id="profileDisabilityTags"></div>
+          <div class="profile-links" id="profileLinksList"></div>
+        </div>
+        <div class="profile-facts">
           <div class="profile-follow-counts" id="profileFollowCounts" style="display:none;">
             <button type="button" class="profile-follow-count-btn" id="profileFollowingCount"><strong id="profileFollowingN">0</strong> 팔로잉</button>
             <button type="button" class="profile-follow-count-btn" id="profileFollowersCount"><strong id="profileFollowersN">0</strong> 팔로워</button>
           </div>
-          <div class="profile-flowers" id="profileFlowers" style="display:none;"><span class="ui-ico ui-ico-flower" aria-hidden="true"></span><span></span></div>
           <div class="profile-medals" id="profileMedals" style="display:none;">
-            <span class="pm-item"><span class="pm-ico medal medal-dot medal-1" aria-hidden="true"></span><strong id="profileGold">0</strong><span class="pm-l">금</span></span>
-            <span class="pm-item"><span class="pm-ico medal medal-dot medal-2" aria-hidden="true"></span><strong id="profileSilver">0</strong><span class="pm-l">은</span></span>
-            <span class="pm-item"><span class="pm-ico medal medal-dot medal-3" aria-hidden="true"></span><strong id="profileBronze">0</strong><span class="pm-l">동</span></span>
+            <span class="hi hi-trophy" aria-hidden="true"></span>
+            <span class="pm-item"><span class="medal medal-dot medal-1" aria-hidden="true"></span><strong id="profileGold">0</strong><span class="pm-l">금</span></span>
+            <span class="pm-item"><span class="medal medal-dot medal-2" aria-hidden="true"></span><strong id="profileSilver">0</strong><span class="pm-l">은</span></span>
+            <span class="pm-item"><span class="medal medal-dot medal-3" aria-hidden="true"></span><strong id="profileBronze">0</strong><span class="pm-l">동</span></span>
           </div>
-          <div class="profile-links" id="profileLinksList"></div>
-        </div>
-        <div class="profile-head-actions">
-          <button type="button" id="profileFollowBtn" style="display:none;">팔로우</button>
-          <button type="button" id="profileUploadBtn" style="display:none;">작품 업로드</button>
-          <button type="button" id="profileEditBtn" style="display:none;">프로필 수정</button>
-          <button type="button" id="profileReportBtn" style="display:none;">신고</button>
-          <button type="button" id="profileBlockBtn" style="display:none;">차단</button>
+          <div class="profile-flowers" id="profileFlowers" style="display:none;"><span class="hi hi-flower" aria-hidden="true"></span><span></span></div>
         </div>
       </div>
-      <p id="profileBio" style="display:none;"></p>
-      <div class="profile-disability-tags" id="profileDisabilityTags"></div>
+      <div class="profile-head-actions">
+        <button type="button" class="h-btn main play-ico hi-people" id="profileFollowBtn" style="display:none;">팔로우</button>
+        <button type="button" class="h-btn main play-ico hi-picture" id="profileUploadBtn" style="display:none;">작품 업로드</button>
+        <button type="button" class="h-btn soft play-ico hi-pencil" id="profileEditBtn" style="display:none;">프로필 수정</button>
+        <button type="button" class="h-btn soft small" id="profileReportBtn" style="display:none;">신고</button>
+        <button type="button" class="h-btn soft small" id="profileBlockBtn" style="display:none;">차단</button>
+      </div>
     </div>
     <div class="profile-section">
-      <h2 class="section-label">작품</h2>
+      <h2 class="section-label play-kicker"><span class="hi hi-picture" aria-hidden="true"></span>작품</h2>
       <div class="profile-art-grid" id="profileSubmittedGrid"></div>
-      <div class="empty-note" id="profileSubmittedEmpty" style="display:none;">아직 게시한 작품이 없습니다.</div>
+      <div class="empty-note hi-picture" id="profileSubmittedEmpty" style="display:none;">아직 게시한 작품이 없습니다.</div>
     </div>
+    <div class="profile-pair">
     <div class="profile-section">
       <div class="profile-section-head">
-        <h2 class="section-label">포트폴리오</h2>
-        <button type="button" class="section-new-btn" id="newCollectionBtn" style="display:none;">+ 포트폴리오 만들기</button>
+        <h2 class="section-label play-kicker"><span class="hi hi-gallery" aria-hidden="true"></span>포트폴리오</h2>
+        <button type="button" class="h-btn small lilac" id="newCollectionBtn" style="display:none;"><span class="hi hi-plus" aria-hidden="true"></span>포트폴리오 만들기</button>
       </div>
       <div class="profile-collections-grid" id="profileCollectionsGrid"></div>
-      <div class="empty-note" id="profileCollectionsEmpty" style="display:none;">아직 포트폴리오가 없습니다 — 내 작품을 내 순서로 담은 한 페이지를 만들어 보세요.</div>
+      <div class="empty-note hi-gallery" id="profileCollectionsEmpty" style="display:none;">아직 포트폴리오가 없습니다 — 내 작품을 내 순서로 담은 한 페이지를 만들어 보세요.</div>
     </div>
     <div class="profile-section mfs-panel">
-      <h2 class="section-label">참여한 캠페인</h2>
+      <h2 class="section-label play-kicker"><span class="hi hi-puzzle" aria-hidden="true"></span>참여한 캠페인</h2>
       <div class="profile-projects-grid" id="profileProjectsGrid"></div>
-      <div class="empty-note" id="profileProjectsEmpty" style="display:none;">아직 참여한 캠페인이 없습니다.</div>
+      <div class="empty-note hi-puzzle" id="profileProjectsEmpty" style="display:none;">아직 참여한 캠페인이 없습니다.</div>
     </div>
+    </div>
+    <div class="profile-pair">
     <div class="profile-section pmw-section" id="profileMedalWorks" style="display:none;">
-      <h2 class="section-label">메달을 딴 작품</h2>
+      <h2 class="section-label play-kicker"><span class="hi hi-trophy" aria-hidden="true"></span>메달을 딴 작품</h2>
       <div class="pmw-track" id="profileMedalWorksTrack"></div>
     </div>
     <div class="profile-section pmw-section" id="profileColoredWorks" style="display:none;">
-      <h2 class="section-label">색칠한 작품</h2>
+      <h2 class="section-label play-kicker"><span class="hi hi-palette" aria-hidden="true"></span>색칠한 작품</h2>
       <div class="pmw-track" id="profileColoredWorksTrack"></div>
     </div>
+    </div>
     <div class="profile-section">
-      <h2 class="section-label">좋아요한 작품</h2>
+      <h2 class="section-label play-kicker"><span class="hi hi-heart" aria-hidden="true"></span>좋아요한 작품</h2>
       <div class="profile-art-grid" id="profileLikedGrid"></div>
-      <div class="empty-note" id="profileLikedEmpty" style="display:none;">아직 좋아요한 작품이 없습니다.</div>
+      <div class="empty-note hi-heart" id="profileLikedEmpty" style="display:none;">아직 좋아요한 작품이 없습니다.</div>
     </div>
     <div class="profile-section mfs-panel">
-      <h2 class="section-label">네트워크</h2>
+      <h2 class="section-label play-kicker"><span class="hi hi-people" aria-hidden="true"></span>네트워크</h2>
       <div class="profile-graph-desc">팔로우는 사람과 사람을 직접 연결합니다 — 화살표는 팔로우한 사람에서 팔로우 받는 사람 쪽을 가리키며, 양쪽 화살표는 서로 팔로우한 경우입니다. 드래그로 배치를 바꾸고, 스크롤로 확대/축소하고, 노드를 클릭해 둘러보세요.</div>
       <div class="profile-graph-panel" id="profileGraphPanel">
         <div class="profile-graph-crumb" id="profileGraphCrumb">
-          <button type="button" id="profileGraphBack">&larr; 뒤로</button>
+          <button type="button" id="profileGraphBack"><span class="hi hi-back" aria-hidden="true"></span>뒤로</button>
           <span id="profileGraphCrumbLabel"></span>
           <a href="#" id="profileGraphCrumbVisit">프로필 보기 &rarr;</a>
         </div>
         <svg id="profileGraphSvg"></svg>
-        <div class="profile-graph-empty" id="profileGraphEmpty">아직 팔로우한 사람이 없어 표시할 네트워크가 없습니다.</div>
+        <div class="profile-graph-empty hi-people" id="profileGraphEmpty">아직 팔로우한 사람이 없어 표시할 네트워크가 없습니다.</div>
       </div>
+    </div>
     </div>
   </main>
   <footer id="legal-footer">
@@ -166,7 +175,7 @@
 <div id="new-collection-modal" class="modal-overlay">
   <div id="new-collection-dialog" class="modal-panel">
     <h3>새 포트폴리오</h3>
-    <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">내 작품만으로 꾸미는 한 페이지 — 내가 고른 작품을 내가 정한 순서로. 작품은 다음 화면에서 담습니다.</p>
+    <p class="dialog-lead">내 작품만으로 꾸미는 한 페이지 — 내가 고른 작품을 내가 정한 순서로. 작품은 다음 화면에서 담습니다.</p>
     <div class="field">
       <label for="nc-title">제목</label>
       <input type="text" id="nc-title" placeholder="예: 2026 선별작" maxlength="80">
@@ -204,8 +213,8 @@
   <div id="add-to-collection-dialog" class="modal-panel">
     <h3>포트폴리오에 담기</h3>
     <div id="atc-list"></div>
-    <div class="empty-note" id="atc-empty" style="display:none;padding:16px;">아직 포트폴리오가 없습니다.</div>
-    <button type="button" id="atc-new" class="section-new-btn" style="margin-top:4px;">+ 새 포트폴리오</button>
+    <div class="empty-note" id="atc-empty" style="display:none;">아직 포트폴리오가 없습니다.</div>
+    <button type="button" id="atc-new" class="h-btn small lilac"><span class="hi hi-plus" aria-hidden="true"></span>새 포트폴리오</button>
     <div class="modal-actions">
       <button id="atc-done" class="btn-primary">완료</button>
     </div>
@@ -215,10 +224,10 @@
 <div id="upload-art-modal" class="modal-overlay">
   <div id="upload-art-dialog" class="modal-panel">
     <h3>작품 추가</h3>
-    <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">작품의 평균 색상과 가장 잘 맞는 캠페인의 빈 칸에 자동으로 배치됩니다 — 한 번에 하나의 캠페인에만 포함될 수 있어요.</p>
+    <p class="dialog-lead">작품의 평균 색상과 가장 잘 맞는 캠페인의 빈 칸에 자동으로 배치됩니다 — 한 번에 하나의 캠페인에만 포함될 수 있어요.</p>
     <div class="field">
       <div class="img-upload-area" id="art-picker">
-        <div class="img-placeholder"><span class="up-icon ui-ico ui-ico-image" aria-hidden="true"></span><span>클릭하거나 작품을 끌어다 놓으세요</span></div>
+        <div class="img-placeholder"><span class="up-icon hi hi-picture" aria-hidden="true"></span><span>클릭하거나 작품을 끌어다 놓으세요</span></div>
         <img class="img-preview" alt="">
         <button type="button" class="img-remove" aria-label="이미지 제거">✕</button>
         <input type="file" class="img-input" accept="image/*">
@@ -228,12 +237,12 @@
       <label for="ua-title">제목 <span class="field-required">(필수)</span></label>
       <input type="text" id="ua-title" placeholder="작품 제목을 입력하세요" maxlength="80" required aria-required="true">
     </div>
-    <div style="display:flex;gap:10px;">
-      <div class="field" style="flex:1;">
+    <div class="ua-two">
+      <div class="field">
         <label for="ua-material">재료 <span class="field-hint">(선택)</span></label>
         <input type="text" id="ua-material" placeholder="예: 캔버스에 유화" maxlength="100">
       </div>
-      <div class="field" style="flex:1;">
+      <div class="field">
         <label for="ua-completed">작업연도 <span class="field-hint">(선택)</span></label>
         <input type="number" inputmode="numeric" id="ua-completed" placeholder="예: 2020" min="1900" max="">
       </div>
@@ -420,7 +429,7 @@
   <div id="follow-list-dialog" class="modal-panel">
     <h3 id="follow-list-title">팔로잉</h3>
     <div id="follow-list-content"></div>
-    <div class="empty-note" id="follow-list-empty" style="display:none;">아직 아무도 없습니다.</div>
+    <div class="empty-note hi-people" id="follow-list-empty" style="display:none;">아직 아무도 없습니다.</div>
   </div>
 </div>
 

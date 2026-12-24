@@ -1,35 +1,34 @@
 /* What opens under "My character" and "My artworks" in the profile dialog
    (js/profile-photo.js; fetched with it, when one of them is first pressed).
-   The two buttons themselves are in base.css. Colours only through the shared
-   variables: the portfolio pages turn them dark. */
-.ep-photo-line{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 8px;}
-.ep-photo-say{font-family:'Pretendard',sans-serif;font-size:13px;line-height:1.5;color:var(--text);word-break:keep-all;}
-.ep-photo-say:not(:empty){margin-top:10px;}
+   The two buttons themselves are in base.css. */
+.ep-photo-line{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 10px;}
+.ep-photo-say{font-size:14.5px;line-height:1.5;color:var(--h-ink);word-break:keep-all;}
+.ep-photo-say:not(:empty){margin-top:12px;}
 .ep-photo-undo{
-  padding:6px 4px;border:none;background:none;color:var(--text);cursor:pointer;
-  font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;line-height:1.5;
-  text-decoration:underline;text-underline-offset:3px;
+  min-height:38px;margin-top:10px;padding:1px 15px 0;border:0;border-radius:999px;background:var(--h-oat);color:var(--h-ink);cursor:pointer;
+  --font:var(--h-cute);font-size:15px;line-height:1.2;
 }
-.ep-photo-note{margin:2px 0 0;font-family:'Pretendard',sans-serif;font-size:12.5px;line-height:1.6;color:var(--muted);word-break:keep-all;}
-.ep-photo-note a{display:inline-block;padding:2px 0;color:var(--text);font-weight:600;text-decoration:underline;text-underline-offset:3px;}
+.ep-photo-undo:active{transform:scale(.97);}
+.ep-photo-note{margin:6px 0 0;font-size:13.5px;line-height:1.65;color:var(--h-ink-2);word-break:keep-all;}
+.ep-photo-note a{display:inline-block;padding:3px 0;color:var(--h-ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--h-coral);text-decoration-thickness:2px;text-underline-offset:4px;}
 
-/* Three and a half rows: the half one says that there is more. Three pictures
-   side by side on a phone 360px wide. */
-.ep-arts-box{max-height:min(275px,48vh);margin-top:8px;overflow-x:hidden;overflow-y:auto;scroll-padding:12px;scrollbar-width:thin;}
-.ep-arts{display:grid;grid-template-columns:repeat(auto-fit,70px);justify-content:center;gap:8px;padding:6px;}
-.ep-art{position:relative;display:block;width:70px;height:70px;}
-.ep-art img{display:block;width:100%;height:100%;object-fit:cover;border-radius:var(--r-xs);background:var(--gray-100);}
+/* The pictures, on a tray of milk. Three and a half rows: the half one says
+   that there is more. Three pictures side by side on a phone 360px wide. */
+.ep-arts-box{max-height:min(300px,48vh);margin-top:10px;overflow-x:hidden;overflow-y:auto;scroll-padding:14px;border-radius:22px;background:var(--h-milk);box-shadow:inset 0 0 0 2px var(--h-stitch);scrollbar-width:thin;scrollbar-color:#dcbf90 transparent;}
+.ep-arts{display:grid;grid-template-columns:repeat(auto-fit,74px);justify-content:center;gap:11px;padding:13px 8px;}
+.ep-art{position:relative;display:block;width:74px;height:74px;}
+.ep-art img{display:block;width:100%;height:100%;object-fit:cover;border-radius:14px;background:var(--h-stage);}
 .ep-art input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;}
-.ep-art input:hover + img{opacity:.86;}
-.ep-art input:checked + img{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--text);opacity:1;}
-.ep-art input:focus-visible + img{outline:2px solid var(--text);outline-offset:4px;}
+/* Chosen: a coral ring and a tick, as on the tiles of the wardrobe. */
+.ep-art input:checked + img{box-shadow:0 0 0 2px var(--h-milk),0 0 0 5px var(--h-coral);}
+.ep-art input:focus-visible + img{outline:3px solid var(--h-ring);outline-offset:4px;}
+@media (hover:hover){ .ep-art input:hover:not(:checked) + img{box-shadow:0 0 0 2px var(--h-milk),0 0 0 4px var(--h-stitch);} }
 .ep-art-tick{
-  position:absolute;right:4px;bottom:4px;display:none;align-items:center;justify-content:center;width:20px;height:20px;
-  border-radius:50%;background:var(--text);color:var(--bg);font-size:12px;font-weight:700;line-height:1;
+  position:absolute;right:-6px;bottom:-6px;display:none;align-items:center;justify-content:center;width:26px;height:26px;box-sizing:border-box;border:2.5px solid var(--h-milk);
+  border-radius:50%;background:var(--h-coral);color:var(--h-ink);font-size:13px;font-weight:700;line-height:1;
 }
 .ep-art input:checked ~ .ep-art-tick{display:flex;}
 .ep-art-private{
-  position:absolute;left:4px;top:4px;max-width:calc(100% - 8px);padding:2px 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  border-radius:var(--r-full);background:rgba(15,20,17,.76);color:#fff;
-  font-family:'Pretendard',sans-serif;font-size:10px;font-weight:700;line-height:1.3;
+  position:absolute;left:5px;top:5px;max-width:calc(100% - 10px);box-sizing:border-box;padding:2px 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  border-radius:999px;background:var(--h-lilac);color:var(--h-ink);font-size:11px;font-weight:600;line-height:1.35;
 }
