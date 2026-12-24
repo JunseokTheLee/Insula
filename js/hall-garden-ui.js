@@ -18,15 +18,16 @@
 //                  ready to plant or water: another press puts it away. colors (optional): what is in it, oldest first. While it fills it is a small quiet button; full, a sticker
 //                  that nods now and then. The first time ever a bubble says what it is for: at a quiet
 //                  moment, once per browser. Can be called as often as one likes.
-//   ui.find(on)    the button "my plants". Up, it means: we are in the garden (the hall's own flower
+//   ui.find(on, tour)   the button "my plants"; tour: { n, of } the n-th of them is the one I am being led to: the
+//                  button then says "next" and which one this is. Up, it means: we are in the garden (the hall's own flower
 //                  button makes room; so does `where: 'garden'`)
 //   ui.card({ plant, works, failed, worn } | null)     plant: Plant. works: [Work or id], newest first; null: still
 //                  being read. failed: they could not be. worn: the flower on my head (Look.flower), or whether
 //                  it is this one. For the plant that is up already it only changes what is on the card. null
 //                  closes it, so does ui.close()
-//   ui.pointer({ x, y, angle } | null)     toward a plant of mine that is off the screen. x, y: CSS pixels in root,
-//                  kept away from the edges and the buttons here; angle: radians on the screen, 0 to the
-//                  right, clockwise. Every frame if need be: only a transform is written
+//   ui.pointer({ x, y } | null)     the sprout over a plant of mine. x, y: where the plant is, in CSS pixels in root, on
+//                  the screen or not: the sprout stands above it and points down at it, or stays at the edge, clear
+//                  of the buttons, and points that way. Every frame if need be: only transforms are written
 //   ui.isOpen · ui.onClose = () => {}      the card; once, however it was closed. Not when an artwork is seen large over it
 //
 // Hall.gardenUi.words — sentences more than one file needs, in the page's language:
@@ -136,7 +137,7 @@
     // is shown by opacity (class "on").
     const say = make('p', 'hallg-say'); say.setAttribute('role', 'status');
     const can = button({ cls: 'hallg-sticker hallg-can', text: '' }, () => { hush(true); pop(); if (onCan) onCan(); }), can1 = pot(), can2 = can.lastElementChild; can.prepend(can1);
-    const find = button({ cls: 'hallg-sticker hallg-find', icon: 'sprout', text: tr('gardenFind') }, () => { pop(); if (onFind) onFind(); });
+    const find = button({ cls: 'hallg-sticker hallg-find', icon: 'sprout', text: tr('gardenFind') }, () => { pop(); if (onFind) onFind(); }), findText = find.lastElementChild;
     const arrow = make('div', 'hallg-arrow'), tip = make('span', 'hallg-tip'); arrow.setAttribute('aria-hidden', 'true'); arrow.append(tip, icon('sprout'));
     for (const el of [arrow, find, can, say]) put(el);
     const show = (el, on) => {
@@ -182,13 +183,22 @@
     function hush(read) { if (read && say.classList.contains('on')) remember(); clearInterval(watching); watching = 0; bubble(false); }
 
     // ---------- where my plant is ----------
+    // Which of my plants the button has led me to.
+    let toured = '';
+    function setTour(t) {
+      const now = t && t.of > 1 ? `${t.n}/${t.of}` : ''; if (now === toured) return; toured = now;
+      find.classList.toggle('next', !!now); findText.textContent = tr(now ? 'gardenNext' : 'gardenFind');
+      if (now) { const n = make('b', 'hallg-of'); n.textContent = now; findText.append(n); find.setAttribute('aria-label', tr('gardenNextLabel', t)); } else find.removeAttribute('aria-label');
+    }
+
     // The room it may move in: below the top rows, above the buttons.
-    let area = null; addEventListener('resize', () => { area = null; });
+    const ABOVE = 48; let area = null; addEventListener('resize', () => { area = null; });
     function pointer(at) {
       show(arrow, !!at); if (!at) return;
       if (!area) { const w = root.clientWidth, h = root.clientHeight; area = h <= 480 ? { l: 46, r: w - 154, t: 96, b: h - 120 } : { l: 46, r: w - 46, t: 152, b: h - (w <= 760 ? 178 : 252) }; }
-      arrow.style.transform = `translate3d(${clamp(at.x, area.l, Math.max(area.l, area.r)).toFixed(1)}px,${clamp(at.y, area.t, Math.max(area.t, area.b)).toFixed(1)}px,0)`;
-      tip.style.transform = `rotate(${(Number(at.angle) || 0).toFixed(3)}rad)`;
+      // Straight above it if that is on the free part of the screen, else where the way there from the middle meets its edge.
+      const cx = (area.l + area.r) / 2, cy = (area.t + area.b) / 2, dx = at.x - cx, dy = at.y - ABOVE - cy, k = Math.max(1, Math.abs(dx) / Math.max(1, area.r - cx), Math.abs(dy) / Math.max(1, area.b - cy)), x = cx + dx / k, y = cy + dy / k;
+      arrow.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; tip.style.transform = `rotate(${Math.atan2(at.y - y, at.x - x).toFixed(3)}rad)`;
     }
 
     // ---------- the card of a plant ----------
@@ -200,7 +210,7 @@
     head.append(badge, title, button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => close())); sheet.append(head, body); el.append(sheet);
     (mount || root.querySelector('.hall-panels') || root).append(el);
     let open = null, hideTimer = 0, left = null;                 // open: the plant that is up; left: the artwork whose large view is over the card
-    const ui = { can: setCan, find: on => { finding = !!on; show(find, finding); inGarden(); }, card, pointer, close, get isOpen() { return !!open; }, onClose: null };
+    const ui = { can: setCan, find: (on, tour = null) => { finding = !!on; setTour(finding ? tour : null); show(find, finding); inGarden(); }, card, pointer, close, get isOpen() { return !!open; }, onClose: null };
 
     function card(data) {
       if (!data || !data.plant) { close(); return; }

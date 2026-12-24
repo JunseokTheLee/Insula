@@ -288,7 +288,7 @@ const T = {
   gardenSprout: 'Sprout', gardenYoungFlower: 'Young Flower', gardenYoungBush: 'Young Bush', gardenYoungTree: 'Young Tree',
   gardenCanPaintLabel: 'Paint collected: {have} of {need}', gardenCanGo: 'To the garden', gardenCanGoLabel: 'Your paint is full. Go to Our Garden', gardenCanWater: 'Water', gardenCanWaterLabel: 'Your paint is full. Take the watering can to plant or water', gardenCanDown: 'Put away', gardenCanDownLabel: 'Put the watering can away',
   gardenFull: 'Your colors are ready. Shall we grow something together?',
-  gardenFind: 'My Plants', gardenFound: 'There! Plants of yours in this garden: {n}', gardenNoneYet: 'You have no plants yet. Once your paint is full, you can plant on any free spot',
+  gardenFind: 'My Plants', gardenNext: 'Next One', gardenNextLabel: 'To my next plant. This is number {n} of {of}', gardenWalk: 'On the way to your plant', gardenWalkNth: 'On the way to your plant · {n}/{of}', gardenHere: 'Here it is! Press it to see its art', gardenNoneYet: 'You have no plants yet. Once your paint is full, you can plant on any free spot',
   gardenRoom: 'We grow it together',
   gardenSoaked: "The picture's colors are on you now · {n}/{need}", gardenGather: 'New pictures to meet until your paint is full: {n}', gardenMore: 'Not quite enough paint yet. New pictures to meet back in the hall: {n}',
   gardenChoose: "Tap the spot where you'd like to plant, or a plant of yours to water", gardenLater: 'The watering can is put away. Pick it up whenever you like', gardenFirstFlower: 'Your first plant is a flower. Please choose a free spot in the flower bed',

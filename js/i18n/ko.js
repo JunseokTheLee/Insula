@@ -289,7 +289,7 @@ const T = {
   gardenSprout: '새싹', gardenYoungFlower: '어린 꽃', gardenYoungBush: '어린 꽃덤불', gardenYoungTree: '어린 나무',
   gardenCanPaintLabel: '모은 물감 {need} 가운데 {have}', gardenCanGo: '정원으로', gardenCanGoLabel: '물감이 가득 찼어요. 우리의 정원으로 가기', gardenCanWater: '물 주기', gardenCanWaterLabel: '물감이 가득 찼어요. 물뿌리개를 들고 심거나 물 주기', gardenCanDown: '내려놓기', gardenCanDownLabel: '물뿌리개 내려놓기',
   gardenFull: '그림의 색이 가득 모였어요. 정원에 작은 생명을 피워볼까요?',
-  gardenFind: '내 식물 찾기', gardenFound: '저기 있어요! 이 정원에 내 식물이 {n}개 있어요', gardenNoneYet: '아직 심은 식물이 없어요. 물감이 가득 차면 빈 땅에 심을 수 있어요',
+  gardenFind: '내 식물 찾기', gardenNext: '다음 식물', gardenNextLabel: '다음 내 식물 찾기. 지금 {of}개 중 {n}번째', gardenWalk: '내 식물에게 가고 있어요', gardenWalkNth: '내 식물에게 가고 있어요 · {n}/{of}', gardenHere: '여기 있어요! 누르면 담긴 그림이 보여요', gardenNoneYet: '아직 심은 식물이 없어요. 물감이 가득 차면 빈 땅에 심을 수 있어요',
   gardenRoom: '함께 가꾸는 곳',
   gardenSoaked: '그림의 색이 몸에 물들었어요 · {n}/{need}', gardenGather: '서로 다른 그림 {n}점을 더 보면 물감이 가득 차요', gardenMore: '물감이 조금 모자라요. 전시장에서 새 그림 {n}점을 더 만나고 와요',
   gardenChoose: '심고 싶은 자리나, 물을 줄 내 식물을 눌러 주세요', gardenLater: '물뿌리개를 내려놓았어요. 언제든 다시 들 수 있어요', gardenFirstFlower: '첫 식물은 꽃이에요. 꽃 화단의 빈자리를 골라 주세요',

@@ -27,7 +27,8 @@
 .hallg-sticker > span:last-child{max-width:100%;}
 .hallg-in .hallg-can{bottom:calc(var(--h-bottom) + 2px);}
 .hallg-find{--face:var(--h-mint);--lip:var(--h-mint-lip);}
-.hallg-find .hi{font-size:36px;}
+.hallg-find .hi{font-size:36px;} .hallg-find.next .hi{font-size:29px;}
+.hallg-of{display:block;margin-top:1px;font-weight:400;color:var(--h-ink-2);}
 
 /* Filling: small and quiet. Full: a sticker one wants to press. */
 .hallg-can:not(.full){width:62px;min-height:62px;margin:0 8px;padding:4px 3px 5px;gap:0;border-radius:50%;font-size:calc(14px * var(--tx));box-shadow:0 4px 0 var(--lip),0 8px 16px var(--h-fall);}
@@ -81,7 +82,7 @@
 /* A short, wide phone screen. */
 @media (max-height:480px){
   .hall{--corner:62px;}
-  .hallg-sticker{width:76px;min-height:66px;padding:5px 4px 4px;border-radius:23px;font-size:calc(13.5px * var(--tx));} .hallg-find .hi{font-size:28px;} .hallg-can.full .hallg-pot{font-size:39px;}
+  .hallg-sticker{width:76px;min-height:66px;padding:5px 4px 4px;border-radius:23px;font-size:calc(13.5px * var(--tx));} .hallg-find .hi{font-size:28px;} .hallg-find.next .hi{font-size:22px;} .hallg-can.full .hallg-pot{font-size:39px;}
   .hallg-can:not(.full){width:54px;min-height:54px;margin:0 4px;font-size:calc(13px * var(--tx));} .hallg-pot{font-size:28px;}
   .hallg-in .hallg-find{bottom:calc(var(--h-bottom) + 84px);}
   .hall.hallg-in .hall-can{right:calc(var(--h-edge-r) + 92px);}       /* the can is wider than the flower button */

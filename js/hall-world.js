@@ -62,6 +62,7 @@
 //                                the way a sits, to be seen from before, or null; others: [{ x, z }] who may
 //                                stand in the way; both: two dolls face to face, seen from the side
 //   world.hand                   seconds since the visitor has turned the camera by hand, or by keys
+//   world.far                    how far off the visitor wants the camera, metres; changes when they zoom
 //   world.closeUp(target|null)   target { x, z, yaw }: in front of the doll's face, for the wardrobe. Says
 //                                which way the doll should look for it, so that nothing stands between.
 //                                The wardrobe's sheet covers the lower 52 % of an upright screen, or
@@ -350,7 +351,7 @@
       catSpots: [], catWalk: [], cats: [], plants: null, onTap: null,
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0 || !!(p && p.land && p.land.busy); },
-      get hand() { return rig.hand; },
+      get hand() { return rig.hand; }, get far() { return rig.want; },
       openRoom, setPlants, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
       picture(work) { const a = byWork.get(work.id); return (a && (a.sharp || a.img)) || null; },
     };
