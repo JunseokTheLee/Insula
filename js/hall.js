@@ -309,11 +309,11 @@
       const spot = cats && cats.pet({ ...act, who: id }); if (spot) actors.pet(id, spot);
     } else if (act.type === 'share') {
       const forMe = act.to === me.id, m = actors.me, p = actors.peers.get(id);
-      if (!forMe) { actors.share(id, act.to); return; }
+      if (!forMe) { actors.share(id, act.to, act.key); return; }
       // Mine is a share of theirs: nothing comes into my bag, I eat it here and
       // now — unless I am on my way somewhere, or have my hands full.
       if (moving || eating || !p || m.walking || m.hop || m.path || m.petting || craving || wish || Math.hypot(p.x - m.x, p.z - m.z) > COMPANY_RANGE + 1) return;
-      actors.share(id, null); begin(act.key, true); say(tr('hallGot', { item: window.hallItemName(act.key) }), 5);
+      begin(act.key, true); together(id); actors.share(id, null, act.key); say(tr('hallGot', { item: window.hallItemName(act.key) }), 5);
     }
   }
   // The word beside the number is apart from it: a narrow phone shows the number only (css/hall.css).
@@ -471,6 +471,13 @@
   }
   // By oneself that is done on a bench; a snack that is shared may also be eaten standing, side by side.
   function begin(key, shared = false) { eating = { key, left: H.MEAL, shared, seat: actors.me.seat }; asked = new Set(); actors.eat(key); sound.play('eat'); }
+  // The camera goes round to our side, or I would only see my own back. Not out of the hand of whoever is turning it.
+  function together(id) {
+    const m = actors.me, p = actors.peers.get(id); if (!eating || !p) return; eating.along = id;
+    if (world.hand > 1.5) world.across(m, p, m.seat ? m.seat.yaw : null, [...actors.peers.values()].filter(o => o !== p), true);
+  }
+  // Whom I am eating with, while they are still beside me.
+  function mate() { const m = actors.me, p = !moving && eating && eating.along && actors.peers.get(eating.along); return p && Math.hypot(p.x - m.x, p.z - m.z) < COMPANY_RANGE + 1.3 ? p : null; }
   // Picked from the menu: on a bench it is eaten at once, else I sit down on the nearest one first.
   function haveSnack(key, tries = 2) {
     const m = actors.me; if (eating) { say(tr('hallSnackOne'), 4); return; }
@@ -491,7 +498,7 @@
       begin(key, true);
     }
     if (!actors.peers.has(toId)) return;
-    actors.share(null, toId); net.act({ type: 'share', to: toId, key, half }); say(tr('hallGave', { item: window.hallItemName(key) }), 4);
+    together(toId); actors.share(null, toId, key); net.act({ type: 'share', to: toId, key, half }); say(tr('hallGave', { item: window.hallItemName(key) }), 4);
   }
   // ---------- the cats ----------
   // The cat beside me. One whose buttons are up counts until it has really gone, or they would flicker.
@@ -607,7 +614,7 @@
     // draws everything anew once they are back; if that never happens, say so.
     if (world.renderer.getContext().isContextLost()) { if ((dark += dt) > 6 && dark - dt <= 6) fail('hallLoadFailed'); return; }
     if (dark > 6) { root.classList.remove('failed'); root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true'); } dark = 0;
-    const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, keep: cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : null }, dt); world.update(dt); actors.clearView(world.camera); world.render();
+    const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, along: mate(), keep: cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : null }, dt); world.update(dt); actors.clearView(world.camera); world.render();
   }
   // Whether a door is before me as the camera sees it, not the one I have just come through.
   function ahead(d) { const m = actors.me, c = world.camera.position; return Math.abs(H.util.turnTo(H.util.heading(m.x, m.z, d.x, d.z), H.util.heading(c.x, c.z, m.x, m.z))) < 1.4; }
@@ -651,7 +658,7 @@
     $('hallFlower').classList.toggle('dim', !art || !flowerState(art.work).can);
     setText($('hallTitleText'), art ? art.work.title : room.title); $('hallTitleBy').hidden = !art; if (art) setText($('hallTitleBy'), art.work.artistName);
     const door = near && near.k < 2.6 && ahead(near.d) ? near.d : null;
-    setText(hintText, performance.now() < saidUntil ? said : m.petting ? tr('hallCatPetted') : eating ? tr('hallHintEating') : m.seat ? tr(stock('snack').n ? 'hallHintSeatSnack' : 'hallHintSeat') : m.path && bound ? tr('hallHintWalk')
+    setText(hintText, performance.now() < saidUntil ? said : m.petting ? tr('hallCatPetted') : eating ? tr(settings.hallTreatSeconds > 0 ? 'hallHintEatingTreat' : 'hallHintEating') : m.seat ? tr(stock('snack').n ? 'hallHintSeatSnack' : 'hallHintSeat') : m.path && bound ? tr('hallHintWalk')
       : fresh ? tr('hallHintSoak') : art ? tr('hallHintArt') : door ? tr('hallHintDoor', { title: door.title }) : tr('hallHintStart'));
     hintLine.style.transform = `scaleX(${fresh ? clamp(soakFor / SOAK_AFTER, 0, 1) : 0})`; hintText.parentElement.classList.toggle('quiet', some && !news);
   }

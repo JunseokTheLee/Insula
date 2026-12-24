@@ -41,16 +41,17 @@
 //   world.cats = []              the cats in the room, { x, y, z } each: what a tap may hit besides
 //   world.onTap = (hit, event) => {}   a tap or click on the scene that was not a drag
 //   world.walk()                 { x, z, run } the direction being steered, in world space, length 0..1
-//   world.follow({ x, z, yaw, moving, seated, petting, keep }, dt)   keeps the camera on my doll; dragging
+//   world.follow({ x, z, yaw, moving, seated, petting, along, keep }, dt)   keeps the camera on my doll; dragging
 //                                turns the camera all the way round it. petting: { x, z } the cat I am stroking
-//                                or null; the camera comes up to the two of them meanwhile. keep: { x, y, z, top }
+//                                or null; the camera comes up to the two of them meanwhile. along: the same for
+//                                somebody I am eating with. keep: { x, y, z, top }
 //                                a cat that is to be seen above the page's buttons, whose upper edge is top
 //                                css pixels down, or null
 //   world.turnTo(yaw, only)      glides the camera round until it looks along yaw. only: round, and nothing
 //                                else — it stays as far off and as steep as the visitor has put it
-//   world.across(a, b, front, others)   glides round to where a and b are next to one another on the screen; front:
+//   world.across(a, b, front, others, both)   glides round to where a and b are next to one another on the screen; front:
 //                                the way a sits, to be seen from before, or null; others: [{ x, z }] who may
-//                                stand in the way
+//                                stand in the way; both: two dolls face to face, seen from the side
 //   world.hand                   seconds since the visitor has turned the camera by hand, or by keys
 //   world.closeUp(target|null)   target { x, z, yaw }: in front of the doll's face, for the wardrobe. Says
 //                                which way the doll should look for it, so that nothing stands between.
@@ -527,7 +528,7 @@
         }
         world.spawn = { ...(best || settle(line, p.D / 2 - 2.1)), yaw: 0 };
       }
-      Object.assign(rig, { x: world.spawn.x, z: world.spawn.z, yaw: world.spawn.yaw, pitch: base().pitch, want: base().dist, dist: base().dist, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, pet: 0, cat: null, up: 0, dwell: 0, fresh: false, greet: !art && !!p.intro }); halt();
+      Object.assign(rig, { x: world.spawn.x, z: world.spawn.z, yaw: world.spawn.yaw, pitch: base().pitch, want: base().dist, dist: base().dist, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, pet: 0, cat: null, duo: 0, mate: null, up: 0, dwell: 0, fresh: false, greet: !art && !!p.intro }); halt();
       reach();
     }
 
@@ -1085,9 +1086,10 @@
     // ==================== the camera ====================
     // It turns round a point just above my doll. `want` is the distance asked for, `goal` and `tilt` the angles it is
     // gliding to (`told`: because the page asked for it), `face` the way the seat faces that I am on or have just left.
-    const rig = { x: 0, z: 0, yaw: 0, pitch: 0.12, dist: 4.5, want: 4.5, max: 14, goal: null, tilt: 0, glide: 0, pace: 4.4, told: false, rising: false, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, face: 0, pet: 0, cat: null, up: 0, rises: false, dwell: 0, before: null, close: null, k: 0, cy: 0, cp: 0, fresh: false, greet: false, me: null };
+    const rig = { x: 0, z: 0, yaw: 0, pitch: 0.12, dist: 4.5, want: 4.5, max: 14, goal: null, tilt: 0, glide: 0, pace: 4.4, told: false, rising: false, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, face: 0, pet: 0, cat: null, up: 0, rises: false, dwell: 0, duo: 0, mate: null, before: null, close: null, k: 0, cy: 0, cp: 0, fresh: false, greet: false, me: null };
     const SIT = { turn: 2.5, near: 0.78, pitch: 0.075 };           // turned this far from the way the seat faces
     const PETTING = { near: 0.74, y: 0.80 };                       // stroking a cat: this much nearer, and looking this low
+    const TABLE = { y: 0.80, room: 0.66 };                         // eating with somebody: looking this low, metres of air beyond either
     const PITCH = [-0.17, 1.22], NEAR = 2, OVER = 0.7;             // OVER: how steeply the whole room is looked down on
     // The page's buttons above and its line of advice below leave the middle of the screen: on a short one the camera
     // stands further off, so that the picture and the doll, feet and all, fit between them. In a window up to 960px wide
@@ -1098,7 +1100,7 @@
       return camera.aspect < 1 ? { dist: Math.min(6, Math.max(2.35 / camera.aspect, 3.45 / Math.max(0.1, 1 - 330 / high) - 1.2, below(4.48, 1.62))), y: 1.34 - Math.max(0, 780 - high) * 0.0013, sit: 0.62, pitch: 0.085, fov: 60 }
         : { dist: Math.min(6, Math.max(4.5 + 0.6 * clamp((560 - high) / 170, 0, 1), below(4.77, 1.56))), y: 1.48 + 0.16 * (two ? 1 : clamp((800 - high) / 200, 0, 1)), sit: 0.9, pitch: 0.122, fov: 52 };
     };
-    const moving = () => held.size > 0 || rig.goal != null || Math.abs(rig.vy) + Math.abs(rig.vp) + Math.abs(rig.vk) + Math.abs(rig.align) > 0.004 || Math.abs(rig.want - rig.dist) > 0.01 || (rig.pet > 0.004 && rig.pet < 0.996) || rig.rises || (rig.close ? rig.k < 0.999 : rig.k > 0.001);
+    const moving = () => held.size > 0 || rig.goal != null || Math.abs(rig.vy) + Math.abs(rig.vp) + Math.abs(rig.vk) + Math.abs(rig.align) > 0.004 || Math.abs(rig.want - rig.dist) > 0.01 || (rig.pet > 0.004 && rig.pet < 0.996) || (rig.duo > 0.004 && rig.duo < 0.996) || rig.rises || (rig.close ? rig.k < 0.999 : rig.k > 0.001);
     // From how far away the whole room fits the screen.
     function reach() {
       if (!p) return;
@@ -1130,10 +1132,10 @@
     const facing = seat => choose(seat, base().dist * SIT.near, [seat.yaw + SIT.turn, seat.yaw - SIT.turn], seat);
     // A doll and the cat it strokes: past the cat at the doll's face, or at least from the side — from behind, its back
     // would hide it all.
-    function across(a, b, front = null, others = []) {
+    function across(a, b, front = null, others = [], both = false) {
       if (!p || rig.dist > 6.6 || rig.close) return; const to = H.util.heading(a.x, a.z, b.x, b.z);
-      const against = (yaw, i, c) => (i >> 1) * 0.35 + (front != null && Math.cos(yaw - front) > -0.3 ? 5 : 0) + (others.some(o => !clears(c, b, { x: o.x, z: o.z, r: 0.3 }, 0)) ? 3 : 0);
-      glide(choose(a, rig.dist * PETTING.near, [2.35, -2.35, 1.95, -1.95, 1.55, -1.55].map(off => to + off), a.seat || null, 1.5, against), rig.pitch, true, 2.8); rig.told = rig.goal != null;
+      const against = (yaw, i, c) => (i >> 1) * 0.35 + (front != null && Math.cos(yaw - front) > (both ? 0.25 : -0.3) ? 5 : 0) + (others.some(o => !clears(c, b, { x: o.x, z: o.z, r: 0.3 }, 0)) ? 3 : 0);
+      glide(choose(a, rig.dist * PETTING.near, (both ? [1.57, -1.57, 1.85, -1.85, 1.3, -1.3] : [2.35, -2.35, 1.95, -1.95, 1.55, -1.55]).map(off => to + off), a.seat || null, 1.5, against), rig.pitch, true, 2.8); rig.told = rig.goal != null;
     }
     // How far off the wardrobe's camera stands: the whole doll in the part of the screen the sheet leaves free.
     const freeRoom = (w0, h0) => (w0 <= h0 ? h0 * 0.48 - 56 : h0 - 70);
@@ -1182,12 +1184,18 @@
       rig.dist = reduced ? rig.want : ease(rig.dist, rig.want, 0.4, dt); if (Math.abs(rig.dist - rig.want) < 0.004) rig.dist = rig.want;
       rig.seat = reduced ? +rig.sat : ease(rig.seat, rig.sat ? 1 : 0, 0.9, dt); rig.k = reduced ? (rig.close ? 1 : 0) : clamp(rig.k + (rig.close ? dt : -dt) / 0.7, 0, 1);
       if (me.petting) rig.cat = { x: me.petting.x, z: me.petting.z }; rig.pet = reduced ? +!!me.petting : ease(rig.pet, me.petting ? 1 : 0, 0.7, dt); if (rig.pet < 0.004) rig.pet = 0; else if (rig.pet > 0.996) rig.pet = 1;
+      if (me.along) rig.mate = { x: me.along.x, z: me.along.z }; rig.duo = reduced ? +!!me.along : ease(rig.duo, me.along ? 1 : 0, 0.7, dt); if (rig.duo < 0.004) rig.duo = 0; else if (rig.duo > 0.996) rig.duo = 1;
 
       // Drawing back shows more and more of the room, from higher up, until it is all there.
       const wide = smooth((rig.dist - 6.6) / Math.max(1, rig.max - 6.6)), seat = rig.seat;
       let yaw = rig.yaw, pitch = lerp(rig.pitch, Math.max(rig.pitch, OVER), wide), dist = rig.dist * lerp(1, SIT.near, seat), x = lerp(rig.x, 0, wide), z = lerp(rig.z, 0, wide);
       let y = lerp(lerp(lerp(b.y, b.sit, seat), lerp(0.85, b.sit, seat), smooth((pitch - 0.16) / 0.85)), 0.7, wide), ox = 0, oy = 0;
       if (rig.pet && rig.cat) { const q = rig.pet * (1 - wide); dist *= lerp(1, PETTING.near, q); y = lerp(y, Math.min(y, PETTING.y), q); x += (rig.cat.x - x) * 0.4 * q; z += (rig.cat.z - z) * 0.4 * q; }
+      if (rig.duo && rig.mate) {
+        // Both of us, from head to foot and side by side, as large as the screen allows.
+        const q = rig.duo * (1 - wide), gap = Math.hypot(rig.mate.x - x, rig.mate.z - z), v = Math.tan(camera.fov * Math.PI / 360);
+        dist = lerp(dist, clamp(Math.max((gap / 2 + TABLE.room) / (v * camera.aspect), 1.5 / v * (high > 480 ? 0.95 : 1.1)), 2.6, 6.2), q); y = lerp(y, TABLE.y, q); x += (rig.mate.x - x) * 0.5 * q; z += (rig.mate.z - z) * 0.5 * q;
+      }
       if (rig.k > 0) {
         // Before the doll's face, for the wardrobe: the whole doll in the part of the screen the sheet leaves free.
         const q = smooth(rig.k), w0 = stage.clientWidth, h0 = stage.clientHeight, upright = w0 <= h0, room = freeRoom(w0, h0);

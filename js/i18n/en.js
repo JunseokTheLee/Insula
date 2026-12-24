@@ -201,7 +201,7 @@ const T = {
   hallUnsupported: "This device can't open the 3D hall.", hallClosed: 'The hall is closed for now.', hallLoadFailed: "The hall didn't load. Please come back in a moment.", hallEmpty: 'There are no artworks to show yet.',
   hallHintStart: 'Tap a picture or the floor to walk there. Drag to look around',
   hallHintWalk: 'Walking over to the artwork', hallHintSoak: 'Stay a moment to take on its colors', hallHintArt: 'Tap the picture to see it large',
-  hallHintDoor: '{title} — walk in through the door', hallHintSeat: 'Resting on the bench. Move to get up', hallHintSeatSnack: 'While you rest, you can have a snack', hallHintEating: 'Enjoying a snack',
+  hallHintDoor: '{title} — walk in through the door', hallHintSeat: 'Resting on the bench. Move to get up', hallHintSeatSnack: 'While you rest, you can have a snack', hallHintEating: 'Enjoying a snack', hallHintEatingTreat: 'Enjoying a snack. Something fun happens when you finish',
   hallSoaked: "The picture's colors have soaked into you",
   hallNeedSignIn: 'Sign in to leave flowers, eat snacks together and meet other visitors',
   hallFlowerPlaced: 'You left a flower in front of the artwork', hallFlowerAlready: "You've already left a flower here", hallFlowerOwn: "You can't leave a flower for your own artwork",

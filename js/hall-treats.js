@@ -32,8 +32,8 @@
 "use strict";
 (function (H) {
   const { TAU, clamp, smooth } = H.util;
-  const MOST = 80;             // of one shape at once
-  const STEP = 0.36;           // metres between two prints
+  const MOST = 120;            // of one shape at once
+  const STEP = 0.36, SNOW_STEP = 0.46;       // metres between two prints; snowflakes are larger
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Two colours of every snack, the main one first. A NEW SNACK needs a line
@@ -70,13 +70,6 @@
       const lobes = grow => { g.beginPath(); for (const [x, y, r] of [[0.33, 0.36, 0.20], [0.66, 0.34, 0.19], [0.70, 0.65, 0.20], [0.36, 0.68, 0.19], [0.50, 0.50, 0.20]]) { g.moveTo(x * N + r * N + grow, y * N); g.arc(x * N, y * N, r * N + grow, 0, TAU); } g.fill(); };
       g.fillStyle = 'rgb(206,142,58)'; lobes(4.5); g.fillStyle = 'rgb(255,240,200)'; lobes(0);
       g.fillStyle = 'rgb(255,200,84)'; g.beginPath(); g.ellipse(m, m * 1.04, 17, 14, 0.4, 0, TAU); g.fill();
-    } else if (kind === 'flake') {     // six arms; white would be lost on the boards
-      g.translate(m, m); g.lineCap = 'round';
-      for (const [color, w] of [['rgb(120,186,222)', 11], ['rgb(222,243,252)', 5]]) {
-        g.strokeStyle = color; g.lineWidth = w; g.beginPath();
-        for (let i = 0; i < 6; i++) { g.save(); g.rotate(i * TAU / 6); g.moveTo(0, 0); g.lineTo(0, -39); g.moveTo(-10, -34); g.lineTo(0, -24); g.lineTo(10, -34); g.restore(); }
-        g.stroke();
-      }
     } else {
       const lobes = grow => { g.beginPath(); for (const [x, y, r] of [[0.30, 0.58, 0.19], [0.50, 0.40, 0.23], [0.71, 0.56, 0.19], [0.50, 0.63, 0.20]]) { g.moveTo(x * N + r * N + grow, y * N); g.arc(x * N, y * N, r * N + grow, 0, TAU); } g.fill(); };
       g.fillStyle = 'rgba(226,200,172,.95)'; lobes(3.5); g.fillStyle = '#fff'; lobes(0);
@@ -95,6 +88,24 @@
     s.bezierCurveTo(-0.16, -0.28, -0.5, -0.10, -0.5, 0.18); s.bezierCurveTo(-0.5, 0.48, -0.12, 0.52, 0, 0.24);
     s.bezierCurveTo(0.12, 0.52, 0.5, 0.48, 0.5, 0.18); s.bezierCurveTo(0.5, -0.10, 0.16, -0.28, 0, -0.46);
     return new THREE.ShapeGeometry(s, 6);
+  }
+
+  // A snowflake: six plump arms, white with a deep blue edge. The floor is a
+  // bright cream and phones are looked at in daylight: anything paler is lost.
+  // Shapes, not a picture: a small picture blurs away on the floor, seen aslant.
+  function flake(THREE) {
+    const at = [], colors = [], edge = new THREE.Color('#2f8fd0'), white = new THREE.Color('#eefaff');
+    const bar = (x0, y0, x1, y1, w, color) => {                 // a line with round ends
+      const a = Math.atan2(y1 - y0, x1 - x0), rim = [];
+      for (let i = 0; i <= 5; i++) { const q = a + Math.PI / 2 + i / 5 * Math.PI; rim.push([x0 + Math.cos(q) * w, y0 + Math.sin(q) * w]); }
+      for (let i = 0; i <= 5; i++) { const q = a - Math.PI / 2 + i / 5 * Math.PI; rim.push([x1 + Math.cos(q) * w, y1 + Math.sin(q) * w]); }
+      for (let i = 1; i < rim.length - 1; i++) for (const [x, y] of [rim[0], rim[i], rim[i + 1]]) { at.push(x, y, 0); colors.push(color.r, color.g, color.b); }
+    };
+    for (const [w, color] of [[0.078, edge], [0.036, white]]) for (let i = 0; i < 6; i++) {
+      const c = Math.cos(i * TAU / 6), s = Math.sin(i * TAU / 6), line = (x0, y0, x1, y1) => bar(x0 * c - y0 * s, x0 * s + y0 * c, x1 * c - y1 * s, x1 * s + y1 * c, w, color);
+      line(0, 0, 0, 0.42); line(0, 0.25, 0.12, 0.36); line(0, 0.25, -0.12, 0.36);
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); return g;
   }
 
   // The cookie that comes along: round as a wheel, with the doll's own eyes and
@@ -120,9 +131,9 @@
 
     function meshOf(shape) {
       if (meshes[shape]) return meshes[shape];
-      const flat = shape === 'star' || shape === 'heart', geo = shape === 'star' ? star(THREE) : shape === 'heart' ? heart(THREE) : new THREE.PlaneGeometry(1, 1);
-      const mat = new THREE.MeshBasicMaterial(flat ? { side: THREE.DoubleSide } : { map: picture(THREE, shape), transparent: true, depthWrite: false });
-      const m = meshes[shape] = new THREE.InstancedMesh(geo, mat, MOST); m.frustumCulled = false; m.renderOrder = flat ? 0 : 5; m.count = 0; m.setColorAt(0, K.set(0xffffff)); root.add(m);
+      const snow = shape === 'flake', flat = snow || shape === 'star' || shape === 'heart', geo = snow ? flake(THREE) : shape === 'star' ? star(THREE) : shape === 'heart' ? heart(THREE) : new THREE.PlaneGeometry(1, 1);
+      const mat = new THREE.MeshBasicMaterial(snow ? { side: THREE.DoubleSide, vertexColors: true, transparent: true, depthWrite: false } : flat ? { side: THREE.DoubleSide } : { map: picture(THREE, shape), transparent: true, depthWrite: false });
+      const m = meshes[shape] = new THREE.InstancedMesh(geo, mat, MOST); m.frustumCulled = false; m.renderOrder = flat && !snow ? 0 : 5; m.count = 0; m.setColorAt(0, K.set(0xffffff)); root.add(m);
       return m;
     }
     // vx, vy, vz: metres a second; spin: how it lies or turns; floor: a print
@@ -191,8 +202,8 @@
         }
       } else if (e.kind === 'snow') {
         e.walked = moved < 1 ? e.walked + moved : 0;
-        if (p.walking && !p.up && e.walked >= STEP) { e.walked = 0; e.foot = -e.foot; const s = e.foot * 0.13; add('flake', { x: p.x + Math.cos(p.yaw) * s, z: p.z - Math.sin(p.yaw) * s, y: 0.0135, life: e.pair ? 6 : 4.5, size: between(0.26, 0.32), color: '#ffffff', spin: Math.random() * TAU, floor: true }); }
-        while (e.wait <= 0) { e.wait += between(0.4, 0.7); add('flake', { ...round(between(0.44, 0.66)), y: p.up + between(0.9, 1.4), vy: -between(0.18, 0.28), sway: 0.09, life: between(2.4, 3.2), size: between(0.09, 0.14), color: '#ffffff', spin: Math.random() * TAU }); }
+        if (p.walking && !p.up && e.walked >= SNOW_STEP) { e.walked = 0; e.foot = -e.foot; const s = e.foot * 0.15; add('flake', { x: p.x + Math.cos(p.yaw) * s, z: p.z - Math.sin(p.yaw) * s, y: 0.0135, life: e.pair ? 8 : 6, size: between(0.36, 0.42), color: '#ffffff', spin: Math.random() * TAU, floor: true }); }
+        while (e.wait <= 0) { e.wait += between(0.22, 0.38); add('flake', { ...round(between(0.46, 0.80)), y: p.up + between(1.15, 1.75), vy: -between(0.28, 0.42), sway: 0.09, life: between(2.8, 3.6), size: between(0.13, 0.19), color: '#ffffff', spin: Math.random() * TAU }); }
       } else if (e.kind === 'popcorn') {
         while (e.wait <= 0) { e.wait += between(0.5, 1.1); for (let i = Math.random() < 0.35 ? 2 : 1; i--;) { const a = Math.random() * TAU, v = between(0.35, 0.75); add('corn', { ...round(0.16, a), y: p.up + 1.24, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: between(1.5, 2.1), fall: 4.4, floorAt: 0.05, life: between(2, 2.6), size: between(0.15, 0.20), color: '#ffffff', spin: a, turn: between(-7, 7) }); } }
       } else if (e.kind === 'hiccup') {
