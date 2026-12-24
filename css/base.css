@@ -1258,68 +1258,47 @@ html[lang="ko"] * {
 }
 
 /* ---------- game banners (home hero) ----------
-   Lives here, not in game.css, because the home page never loads that. Both
-   are the quiet kind — pale brand green with green text: the two games are
-   the side dish, the exhibition hall above them (.hall-entry, home.css) is
-   the main one (2026-12-24). Hidden by common.js when a game is off. */
+   Lives here, not in game.css, because the home page never loads that. The
+   small sisters of the two felt patches on /game (.game-choice): find the
+   piece is mint, colour by number is lilac, a doll standing out of each. The
+   hall above them (.hall-entry) is the main one. Hidden by common.js when a
+   game is off: the other one then has the row to itself. */
+.game-banners{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:34px 18px;padding-top:24px;}
+.game-banners:not(:has(> .game-banner:not([style*="none"]))){display:none;}
 .game-banner{
-  /* flex + fit-content: its own line (inline-flex would sit beside the
-     link above it), but only as wide as its contents. */
-  /* Left padding matches the 16px corner radius: with the icon gone
-     (2026-12-23) the text is the first thing in the banner. */
-  display:flex;align-items:center;gap:10px;margin-top:12px;padding:9px 12px 9px 16px;
-  width:fit-content;max-width:100%;
-  border:none;border-radius:var(--r-md);
-  /* The 1px edge is an inset shadow, not an outline: older iOS Safari draws
-     outlines square on a rounded box, and focus-visible owns the outline. */
-  background:var(--primary-soft);box-shadow:inset 0 0 0 1px var(--primary-line);text-decoration:none;
-  transition:transform .14s ease-out,box-shadow .14s ease-out;
+  --face:var(--h-mint);--lip:var(--h-mint-lip);
+  position:relative;display:flex;align-items:center;gap:8px;box-sizing:border-box;min-width:0;padding:16px 18px 17px 10px;border-radius:28px;
+  background:var(--face);color:var(--h-ink);text-decoration:none;
+  box-shadow:0 5px 0 var(--lip),0 14px 28px rgba(122,80,38,.13);transition:transform .2s var(--h-spring),box-shadow .2s var(--h-spring);
 }
-.game-banner:hover{transform:translateY(-1px);box-shadow:inset 0 0 0 1px var(--primary);}
-.game-banner:active{transform:translateY(0);}
-/* Two banners side by side on the home hero (find the piece, colour by
-   number); they wrap to one column when the space runs out. */
-.game-banners{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;}
-/* Equal widths: both grow from the same basis, so they match on one row and
-   each fills the line when they wrap (2026-09-21, user request). */
-.game-banners .game-banner{margin-top:0;flex:1 1 220px;width:auto;max-width:none;}
-.game-banner-text{display:flex;flex-direction:column;min-width:0;flex:1;gap:1px;}
-.game-banner-text b{font-family:'Pretendard',sans-serif;font-size:13.5px;font-weight:700;color:var(--primary);}
-.game-banner-text span{font-family:'Pretendard',sans-serif;font-size:11.5px;color:var(--gray-700);}
-.game-banner-go{
-  font-size:13px;color:var(--primary);flex-shrink:0;
-  width:22px;height:22px;border-radius:50%;background:var(--primary-line);
-  display:flex;align-items:center;justify-content:center;
-  transition:transform .14s ease-out;
-}
-.game-banner:hover .game-banner-go{transform:translateX(3px);}
-@media (prefers-reduced-motion: reduce){
-  .game-banner,.game-banner-go{transition:none;}
-  .game-banner:hover{transform:none;}
-  .game-banner:hover .game-banner-go{transform:none;}
-}
+.game-banner.lilac{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+.game-banner::before{content:'';position:absolute;inset:7px;border:2px dashed rgba(255,253,247,.95);border-radius:22px;pointer-events:none;}
+.game-banner > *{position:relative;}
+.game-banner .play-doll{flex:none;align-self:flex-end;width:122px;margin:-42px 0 -7px;}
+.game-banner-text{display:grid;gap:4px;min-width:0;}
+.game-banner-text b{--font:var(--h-cute);font-weight:400;font-size:20px;line-height:1.25;word-break:keep-all;}
+.game-banner-text span{font-size:13.5px;line-height:1.5;word-break:keep-all;text-wrap:balance;}
+@media (hover:hover){ .game-banner:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--lip),0 18px 32px rgba(122,80,38,.15);} }
+.game-banner:active{transform:translateY(3px);box-shadow:0 2px 0 var(--lip),0 6px 14px rgba(122,80,38,.13);}
+@media (hover:none){ .game-banner{transition:none;} }
+@media (prefers-reduced-motion:reduce){ .game-banner{transition:none;} }
 .game-cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px;}
 
 /* The way into the exhibition hall (2026-12-24): the main thing to do on
    Weavo, so it stands first on the home page and over the two games — a line,
-   the button and a view of the hall, one link, in the hall's own colours
-   (css/hall.css). */
+   the button and a view of the hall, one link. */
 .hall-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,50%);
-  border-radius:30px;background:#fff6e3;color:#5a3f30;text-decoration:none;box-shadow:0 5px 0 #e8cfa8,0 16px 32px rgba(122,80,38,.13);}
-.hall-entry-text{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:22px 18px 22px 24px;
-  font-family:'Pretendard',sans-serif;word-break:keep-all;}
-/* The hall's own round lettering, sent by Google Fonts with exactly the
-   letters of these two lines and nothing else (&text= in index.html and
-   game.html: change the words, change it too). !important because of html[lang="ko"] *. */
-html[lang] .hall-entry b,html[lang] .hall-entry-go,html[lang] .hall-entry-go *{font-family:'Jua','Pretendard',sans-serif!important;font-weight:400;}
-.hall-entry-text b{font-size:24px;line-height:1.3;}
-.hall-entry-text>span{font-size:13.5px;line-height:1.6;color:#86664f;}
-.hall-entry-text>.hall-entry-go{display:inline-flex;align-items:center;gap:9px;min-height:50px;margin-top:12px;padding:1px 26px 0;border-radius:var(--r-full);
-  background:#ffd97a;color:#5a3f30;font-size:19px;line-height:1.2;box-shadow:0 4px 0 #e9b548;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s cubic-bezier(.34,1.56,.64,1);}
-.hall-entry:hover .hall-entry-go{transform:translateY(-1px);box-shadow:0 5px 0 #e9b548;}
-.hall-entry:active .hall-entry-go{transform:translateY(3px);box-shadow:0 1px 0 #e9b548;}
-.hall-entry:focus-visible{outline:3px solid #ff9b82;outline-offset:4px;}
+  border-radius:30px;background:var(--h-milk);color:var(--h-ink);text-decoration:none;box-shadow:0 5px 0 var(--h-lip),0 16px 32px rgba(122,80,38,.13);}
+.hall-entry-text{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px;padding:22px 18px 22px 24px;word-break:keep-all;}
+.hall-entry-text b{--font:var(--h-cute);font-weight:400;font-size:24px;line-height:1.3;text-wrap:balance;}
+.hall-entry-text>span{font-size:14px;line-height:1.6;color:var(--h-ink-2);}
+.hall-entry-text>.hall-entry-go{--font:var(--h-cute);display:inline-flex;align-items:center;gap:9px;min-height:50px;margin-top:12px;padding:1px 26px 0;border-radius:var(--r-full);
+  background:var(--h-butter);color:var(--h-ink);font-size:19px;line-height:1.2;white-space:nowrap;box-shadow:0 4px 0 var(--h-butter-lip);transition:transform .18s var(--h-spring),box-shadow .18s var(--h-spring);}
+@media (hover:hover){ .hall-entry:hover .hall-entry-go{transform:translateY(-1px);box-shadow:0 5px 0 var(--h-butter-lip);} }
+.hall-entry:active .hall-entry-go{transform:translateY(3px);box-shadow:0 1px 0 var(--h-butter-lip);}
+:is(.hall-entry,.game-banner):focus-visible{outline:3px solid var(--h-ring);outline-offset:4px;}
 .hall-entry-pic{display:block;width:100%;height:100%;min-height:210px;object-fit:cover;border-radius:0 30px 30px 0;}
+@media (hover:none){ .hall-entry-text>.hall-entry-go{transition:none;} }
 @media (max-width:640px){
   /* Phone: the view on top, the words and a full-width button under it. */
   .hall-entry{display:flex;flex-direction:column-reverse;border-radius:26px;}
@@ -1376,10 +1355,6 @@ html[lang] .item-reward .item-reward-hint{font-family:'Pretendard','Noto Sans KR
 @media (prefers-reduced-motion:reduce){.item-reward-pic>*,.item-reward-pic::before{animation:none;}}
 /* Flowers an artwork was given in the hall — shown to its artist only. */
 .artwork-flowers{display:flex;align-items:center;gap:6px;margin-top:6px;font-family:'Pretendard',sans-serif;font-size:12.5px;font-weight:600;color:var(--primary);}
-@media (max-width:640px){
-  /* Phone: the column is already narrow, so let it fill. */
-  .game-banner{width:auto;display:flex;}
-}
 
 /* Medal holders, bottom-right corner of the picture. It floats over the
    artwork, so it carries its own dark pill (a bare list vanishes on a

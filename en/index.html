@@ -97,105 +97,98 @@
             <img class="hall-entry-pic" src="/hall/entry.webp?v=1" width="960" height="540" alt="" decoding="async">
           </a>
 
-          <!-- Phone: one white card (partner line, mosaic, progress). Desktop:
-               display:contents, so grid areas place the mosaic on the right. -->
-          <div class="hero-card">
+          <!-- The campaign on screen, one card: its mosaic on a leaf of paper,
+               its name and words, how far it has come. -->
+          <div class="hero-card h-card">
             <div class="hero-art">
               <div class="hero-art-main">
-                <a class="hero-preview" id="heroPreview" href="/en/campaigns" aria-label="Open the campaign">
-                  <canvas id="heroPreviewCanvas"></canvas>
+                <a class="hero-preview play-mount" id="heroPreview" href="/en/campaigns" aria-label="Open the campaign">
+                  <canvas id="heroPreviewCanvas" width="480" height="480"></canvas>
                   <div class="hero-preview-empty" id="heroPreviewEmpty" style="display:none;">No campaigns yet — be the first to start one.</div>
                 </a>
-                <div class="hero-tagline" aria-hidden="true"><span>Different</span><span>People</span><span>Brighter</span><span>Tomorrows</span></div>
+                <div class="hero-side">
+                  <div class="hero-tagline" aria-hidden="true"><span>Different</span><span>People</span><span>Brighter</span><span>Tomorrows</span></div>
+                  <div class="hero-art-caption"><b><span id="heroTotalCaption">0</span> stories made together</b><span>Add a piece today.</span></div>
+                </div>
               </div>
               <div class="hero-art-foot">
-                <!-- The campaign on screen: name and description (landing.js renderHeroCampaign). -->
+                <!-- Name and description (landing.js renderHeroCampaign). -->
                 <div class="hero-campaign" id="heroCampaign" hidden>
-                  <div class="hero-campaign-tag"><span class="hero-campaign-dot" aria-hidden="true"></span>Live campaign<span class="hero-campaign-count" id="heroCampaignCount"></span></div>
+                  <div class="hero-campaign-tag play-chip"><span class="hi hi-sparkle" aria-hidden="true"></span>Live campaign<span class="hero-campaign-count" id="heroCampaignCount"></span></div>
                   <a class="hero-campaign-title" id="heroCampaignTitle" href="/en/campaigns"></a>
                   <p class="hero-campaign-desc" id="heroCampaignDesc"></p>
                 </div>
-                <div class="hero-art-side">
                 <div class="hero-art-nav" id="heroArtNav">
-                  <button type="button" class="hero-arrow" id="heroPrev" aria-label="Previous campaign">&lsaquo;</button>
-                  <button type="button" class="hero-arrow dark" id="heroNext" aria-label="Next campaign">&rsaquo;</button>
-                </div>
-                <div class="hero-art-caption"><b><span id="heroTotalCaption">0</span> stories made together</b><span>Add a piece today.</span></div>
+                  <button type="button" class="h-round" id="heroPrev" aria-label="Previous campaign"><span class="hi hi-prev" aria-hidden="true"></span></button>
+                  <button type="button" class="h-round" id="heroNext" aria-label="Next campaign"><span class="hi hi-next" aria-hidden="true"></span></button>
                 </div>
               </div>
             </div>
             <div class="hero-progress" id="heroProgress">
-              <span class="hero-heart-wrap" aria-hidden="true"><svg class="hero-heart" viewBox="-2 -2 28 28" width="34" height="34"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg></span>
+              <span class="hero-heart-wrap" aria-hidden="true"><svg class="hero-heart" viewBox="-2 -2 28 28" width="44" height="44"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/><path class="hero-shine" d="M5.1 8.7c0-1.5.9-2.5 2.2-2.7"/></svg></span>
               <div class="hero-progress-body">
                 <div class="hero-pieces">
                   <div class="hero-pieces-count"><b id="heroPieces">0</b> <span class="hero-pieces-total">/ <span id="heroPiecesTotal">0</span> pieces</span></div>
                   <div class="hero-pieces-pct" id="heroPercent">0%</div>
                 </div>
-                <div class="progress-bar hero-bar"><div class="progress-fill" id="heroProgressFill"></div></div>
+                <div class="play-bar hero-bar"><i id="heroProgressFill"></i></div>
                 <div class="hero-pieces-sub"><span>Pieces added <b id="heroAdded">0</b></span><span aria-hidden="true">·</span><span>Artworks still needed <b id="heroRemaining">0</b></span></div>
               </div>
-            </div>
-            <!-- Artworks whose pieces are in the campaign on screen; scrolls
-                 sideways when there are many (landing.js renderHeroStrip). -->
-            <div class="hero-strip" id="heroStrip" style="display:none;">
-              <div class="hero-strip-head"><b id="heroStripCount">0</b> artworks in this mosaic</div>
-              <div class="hero-strip-track" id="heroStripTrack"></div>
-            </div>
-          </div>
-
-          <div class="hero-mine" id="heroMine" style="display:none;">
-            <span class="hero-mine-icon" aria-hidden="true"><svg class="hero-sprout" viewBox="-2 -2 28 28" width="32" height="32"><path d="M7 20h10"/><g transform="translate(10 20)"><g class="hero-sprout-plant"><g transform="translate(-10 -20)"><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></g></g></g></svg></span>
-            <div>
-              <div class="hero-mine-k">My contribution</div>
-              <div class="hero-mine-v" id="heroMineValue">0 pieces</div>
-              <div class="hero-mine-s"><b id="heroMinePercent">0%</b> of this campaign</div>
-            </div>
-          </div>
-
-          <div class="hero-partner-body">
-            <p class="hero-partner-desc">When all <span id="heroTotalInline">0</span> pieces are filled, they come together to complete a picture made from artworks from around the world.</p>
-            <a class="hero-partner-link" id="heroCampaignLink" href="/en/campaigns">See the campaign <span aria-hidden="true">&rarr;</span></a>
-            <div class="game-banners">
-              <a class="game-banner" href="/en/game?g=find" data-game-link="find">
-                <span class="game-banner-text"><b>Find the Piece</b><span>Hunt an artwork's pieces inside this mosaic</span></span>
-                <span class="game-banner-go" aria-hidden="true">&rarr;</span>
-              </a>
-              <a class="game-banner" href="/en/coloring" data-coloring-link>
-                <span class="game-banner-text"><b>Color by Number</b><span>Color an artist's work, number by number</span></span>
-                <span class="game-banner-go" aria-hidden="true">&rarr;</span>
-              </a>
             </div>
           </div>
 
           <div class="hero-cta">
-            <button type="button" class="cta-blue" id="heroUploadBtn">Join with your artwork <span aria-hidden="true">&rarr;</span></button>
+            <p class="hero-partner-desc">When all <span id="heroTotalInline">0</span> pieces are filled, they come together to complete a picture made from artworks from around the world.</p>
+            <button type="button" class="h-btn coral" id="heroUploadBtn"><span class="hi hi-picture" aria-hidden="true"></span>Join with your artwork</button>
+            <a class="h-btn" id="heroCampaignLink" href="/en/campaigns">See the campaign</a>
+          </div>
+
+          <div class="game-banners">
+            <a class="game-banner" href="/en/game?g=find" data-game-link="find">
+              <img class="play-doll" src="/hall/play-find.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+              <span class="game-banner-text"><b>Find the Piece</b><span>Hunt an artwork's pieces inside this mosaic</span></span>
+            </a>
+            <a class="game-banner lilac" href="/en/coloring" data-coloring-link>
+              <img class="play-doll" src="/hall/play-color.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+              <span class="game-banner-text"><b>Color by Number</b><span>Color an artist's work, number by number</span></span>
+            </a>
+          </div>
+
+          <div class="hero-below">
+            <div class="hero-mine h-card" id="heroMine" style="display:none;">
+              <span class="hero-mine-icon" aria-hidden="true"><svg class="hero-sprout" viewBox="-2 -2 28 28" width="52" height="52"><path d="M7 20h10"/><g transform="translate(10 20)"><g class="hero-sprout-plant"><g transform="translate(-10 -20)"><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path class="hero-leaf" d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path class="hero-leaf" d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></g></g></g></svg></span>
+              <div>
+                <div class="hero-mine-k">My contribution</div>
+                <div class="hero-mine-v" id="heroMineValue">0 pieces</div>
+                <div class="hero-mine-s"><b id="heroMinePercent">0%</b> of this campaign</div>
+              </div>
+            </div>
+            <!-- Artworks whose pieces are in the campaign on screen; scrolls
+                 sideways when there are many (landing.js renderHeroStrip). -->
+            <div class="hero-strip h-card" id="heroStrip" style="display:none;">
+              <div class="hero-strip-head play-kicker"><span class="hi hi-gallery" aria-hidden="true"></span><span><b class="play-chip" id="heroStripCount">0</b> artworks in this mosaic</span></div>
+              <div class="hero-strip-track" id="heroStripTrack"></div>
+            </div>
           </div>
         </div>
       </div>
 
       <div class="stats-bar" id="statsBar">
-        <div class="stats-bar-inner">
-          <div class="stat-tile"><div><div class="stat-value" id="statArtists">0</div><div class="stat-label">Artists</div></div></div>
-          <div class="stat-tile"><div><div class="stat-value" id="statArtworks">0</div><div class="stat-label">Artworks Submitted</div></div></div>
-          <div class="stat-tile"><div><div class="stat-value" id="statProjects">0</div><div class="stat-label">Active Campaigns</div></div></div>
-          <div class="stat-tile"><div><div class="stat-value" id="statFill">0%</div><div class="stat-label">Cells Filled</div></div></div>
+        <div class="stats-bar-inner h-card">
+          <div class="stat-tile"><span class="hi hi-people" aria-hidden="true"></span><div><div class="stat-value" id="statArtists">0</div><div class="stat-label">Artists</div></div></div>
+          <div class="stat-tile"><span class="hi hi-picture" aria-hidden="true"></span><div><div class="stat-value" id="statArtworks">0</div><div class="stat-label">Artworks Submitted</div></div></div>
+          <div class="stat-tile"><span class="hi hi-flower" aria-hidden="true"></span><div><div class="stat-value" id="statProjects">0</div><div class="stat-label">Active Campaigns</div></div></div>
+          <div class="stat-tile"><span class="hi hi-puzzle" aria-hidden="true"></span><div><div class="stat-value" id="statFill">0%</div><div class="stat-label">Cells Filled</div></div></div>
         </div>
       </div>
 
     </section>
 
     <section class="recent-activity" id="recentActivityPanel">
-      <div class="recent-activity-inner">
-        <div class="recent-list-col">
-          <div class="recent-list-header">
-            <h2 class="section-label">Latest Artworks</h2>
-          </div>
-          <div class="recent-list" id="recentArtworksList"></div>
-          <div class="empty-note" id="recentArtworksEmpty" style="display:none;">No artworks yet — be the first to submit one.</div>
-        </div>
-      </div>
+      <h2 class="play-kicker"><span class="hi hi-pencil" aria-hidden="true"></span>Latest Artworks</h2>
+      <div class="recent-list" id="recentArtworksList"></div>
+      <div class="empty-note" id="recentArtworksEmpty" style="display:none;">No artworks yet — be the first to submit one.</div>
     </section>
-
 
   </main>
   <footer id="legal-footer">
