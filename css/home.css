@@ -4,11 +4,11 @@
 
 /* ---------- landing: hero ----------
    Milk cards on the cream of the page, in the hall's own pieces (css/kit.css)
-   since 2026-12-24. The DOM is in PHONE order: words → the hall → the campaign
-   card → join → the mini games → my pieces and the artworks behind the mosaic.
-   On a wide screen the campaign card stands at the right of the first four
-   and the last one lies under both; in between (a tablet) everything is one
-   column and the campaign card itself has two. */
+   since 2026-12-24. The order is the same everywhere (2026-12-25): words → the
+   hall → the mini games → the campaign card → join → my pieces and the artworks
+   behind the mosaic. On a wide screen the words stand at the left of the hall
+   and the games, and from a tablet on the campaign card has two columns: the
+   mosaic, and its words. */
 .hero{flex-shrink:0;padding:34px var(--gutter) 0;animation:fadeIn .4s ease-out;}
 .hero-inner{max-width:var(--frame);margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:28px;color:var(--h-ink);}
 .hero h1{margin:0 0 14px;font-size:clamp(33px,1.9vw + 26px,58px);line-height:1.2;color:var(--h-ink);word-break:keep-all;}
@@ -133,32 +133,33 @@
 .stat-label{margin-top:3px;font-size:13.5px;line-height:1.35;color:var(--h-ink-2);word-break:keep-all;}
 
 @media (min-width:1101px){
-  .hero-inner{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);grid-template-areas:"copy card" "hall card" "cta card" "games card" "below below";gap:26px 40px;}
-  .hero-copy{grid-area:copy;} .hero .hall-entry{grid-area:hall;} .hero-card{grid-area:card;} .hero-cta{grid-area:cta;} .mini-entry{grid-area:games;} .hero-below{grid-area:below;}
-  /* The words beside it may be the longer: the card grows with them, its figures at the foot. */
-  .hero-card{display:flex;flex-direction:column;} .hero-progress{margin-top:auto;} .hero-art{padding-bottom:20px;}
-  .mini-entry{align-self:end;}
+  .hero-inner{grid-template-columns:minmax(0,1fr) minmax(0,1.06fr);grid-template-areas:"copy hall" "copy games" "card card" "cta cta" "below below";gap:0 44px;}
+  .hero-copy{grid-area:copy;align-self:center;} .hero .hall-entry{grid-area:hall;} .mini-entry{grid-area:games;margin-top:50px;} .hero-card{grid-area:card;margin-top:38px;} .hero-cta{grid-area:cta;margin-top:30px;} .hero-below{grid-area:below;margin-top:34px;}
+  /* What a finished mosaic will be, and the two buttons, on one line. */
+  .hero-partner-desc{flex:1 1 0;margin:0 16px 0 0;}
   /* The view is cut at the sides here: keep the doll at its right whole. */
   .hero .hall-entry-pic{object-position:100% 50%;}
 }
-/* Too narrow for the games under the words: they take the whole width. */
+/* Too narrow for the games beside the words: they take the whole width. */
 @media (min-width:1101px) and (max-width:1260px){
-  .hero-inner{grid-template-areas:"copy card" "hall card" "cta card" "games games" "below below";}
+  .hero-inner{grid-template-areas:"copy hall" "games games" "card card" "cta cta" "below below";}
 }
 @media (min-width:1261px) and (max-width:1400px){ /* English runs longer */
-  .hero-inner:lang(en){grid-template-areas:"copy card" "hall card" "cta card" "games games" "below below";}
+  .hero-inner:lang(en){grid-template-areas:"copy hall" "games games" "card card" "cta cta" "below below";}
 }
 @media (max-width:1100px){
   .hero-side,.hero-pieces-sub > [aria-hidden]{display:none;}
   .hero-pieces-sub{column-gap:14px;}
 }
-/* A tablet: the mosaic at the left of the card, its words at the right. */
-@media (min-width:641px) and (max-width:1100px){
+/* From a tablet on: the mosaic at the left of the card, its words at the right. */
+@media (min-width:641px){
   .hero-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;gap:0 28px;}
   .hero-art{display:contents;}
   .hero-art-main{grid-row:1/span 2;}
   .hero-art-foot{margin-top:0;}
   .hero-progress{align-self:end;gap:12px;}
+}
+@media (min-width:641px) and (max-width:1100px){
   .hero-pieces-count b{font-size:27px;} .hero-pieces-count{font-size:16px;} .hero-pieces-pct{font-size:20px;}
 }
 @media (max-width:640px){

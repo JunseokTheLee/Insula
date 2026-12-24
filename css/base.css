@@ -1370,10 +1370,11 @@ html[lang="ko"] * {
 @media (hover:none){ .mini-entry{transition:none;} }
 @media (prefers-reduced-motion:reduce){ .mini-entry{transition:none;} }
 @media (max-width:640px){
-  .mini-entry{grid-template-columns:auto minmax(0,1fr);padding:16px 18px 20px 8px;} .mini-entry .play-doll{width:104px;margin:-34px 0 0;align-self:center;}
+  .mini-entry{grid-template-columns:auto minmax(0,1fr);margin-top:6px;padding:16px 18px 20px 8px;} .mini-entry .play-doll{width:104px;margin:-34px 0 0;align-self:center;}
   .mini-entry-text b{font-size:21px;} .mini-entry-text>.mini-entry-icons{gap:3px;font-size:32px;}
   .mini-entry-go{grid-column:1/-1;justify-content:center;margin:8px 0 0 10px;}
 }
+@media (max-width:360px){ .mini-entry .play-doll{width:92px;} .mini-entry-text>.mini-entry-icons{font-size:29px;} }
 
 /* The way into the exhibition hall (2026-12-24): the main thing to do on
    Weavo, so it stands first on the home page and over the mini games — a line,

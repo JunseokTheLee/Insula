@@ -46,10 +46,10 @@
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-003634">
-<link rel="stylesheet" href="/css/kit.css?v=20261225-003634">
-<link rel="stylesheet" href="/css/base.css?v=20261225-003634">
-<link rel="stylesheet" href="/css/home.css?v=20261225-003634">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-005450">
+<link rel="stylesheet" href="/css/kit.css?v=20261225-005450">
+<link rel="stylesheet" href="/css/base.css?v=20261225-005450">
+<link rel="stylesheet" href="/css/home.css?v=20261225-005450">
 </head>
 <body>
 
@@ -97,6 +97,17 @@
             <img class="hall-entry-pic" src="/hall/entry.webp?v=1" width="960" height="540" alt="" decoding="async">
           </a>
 
+          <!-- Right under the hall: the mini games. -->
+          <a class="mini-entry" href="/ko/game" data-game-link>
+            <img class="play-doll" src="/hall/play-cheer.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+            <span class="mini-entry-text">
+              <b>1분 미니 게임 다섯 가지</b>
+              <span>작가들의 그림으로 벽돌도 깨고, 방울도 터뜨려요</span>
+              <span class="mini-entry-icons" aria-hidden="true"><span class="hi hi-g-match"></span><span class="hi hi-g-swap"></span><span class="hi hi-g-bubble"></span><span class="hi hi-g-brick"></span><span class="hi hi-g-land"></span></span>
+            </span>
+            <span class="mini-entry-go">게임하러 가기</span>
+          </a>
+
           <!-- The campaign on screen, one card: its mosaic on a leaf of paper,
                its name and words, how far it has come. -->
           <div class="hero-card h-card">
@@ -142,16 +153,6 @@
             <button type="button" class="h-btn coral" id="heroUploadBtn"><span class="hi hi-picture" aria-hidden="true"></span>지금 작품으로 참여하기</button>
             <a class="h-btn" id="heroCampaignLink" href="/ko/campaigns">캠페인 자세히 보기</a>
           </div>
-
-          <a class="mini-entry" href="/ko/game" data-game-link>
-            <img class="play-doll" src="/hall/play-cheer.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
-            <span class="mini-entry-text">
-              <b>1분 미니 게임 다섯 가지</b>
-              <span>작가들의 그림으로 벽돌도 깨고, 방울도 터뜨려요</span>
-              <span class="mini-entry-icons" aria-hidden="true"><span class="hi hi-g-match"></span><span class="hi hi-g-swap"></span><span class="hi hi-g-bubble"></span><span class="hi hi-g-brick"></span><span class="hi hi-g-land"></span></span>
-            </span>
-            <span class="mini-entry-go">게임하러 가기</span>
-          </a>
 
           <div class="hero-below">
             <div class="hero-mine h-card" id="heroMine" style="display:none;">
@@ -373,16 +374,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261225-003634"></script>
-<script src="/js/i18n/ko.js?v=20261225-003634"></script>
-<script src="/js/common.js?v=20261225-003634"></script>
-<script src="/js/color-engine.js?v=20261225-003634"></script>
-<script src="/js/matching.js?v=20261225-003634"></script>
-<script src="/js/auth.js?v=20261225-003634"></script>
-<script src="/js/notifications.js?v=20261225-003634"></script>
-<script src="/js/push.js?v=20261225-003634"></script>
-<script src="/js/project-preview.js?v=20261225-003634"></script>
-<script src="/js/lightbox.js?v=20261225-003634"></script>
-<script src="/js/landing.js?v=20261225-003634"></script>
+<script src="/js/supabase-client.js?v=20261225-005450"></script>
+<script src="/js/i18n/ko.js?v=20261225-005450"></script>
+<script src="/js/common.js?v=20261225-005450"></script>
+<script src="/js/color-engine.js?v=20261225-005450"></script>
+<script src="/js/matching.js?v=20261225-005450"></script>
+<script src="/js/auth.js?v=20261225-005450"></script>
+<script src="/js/notifications.js?v=20261225-005450"></script>
+<script src="/js/push.js?v=20261225-005450"></script>
+<script src="/js/project-preview.js?v=20261225-005450"></script>
+<script src="/js/lightbox.js?v=20261225-005450"></script>
+<script src="/js/landing.js?v=20261225-005450"></script>
 </body>
 </html>
