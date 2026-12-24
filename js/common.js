@@ -744,6 +744,16 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   hallItemsEnabled: true,
   hallSnackChance: 35,
   hallCatSnackChance: 15,
+  // Asking a guest to sign in (js/hall-join.js): so many different artworks
+  // may be seen large, the next one asks first (0: the very first does).
+  // Inside the Weavo app nothing is held back, whatever these two say; there
+  // the card asks once (App Store guideline 5.1.1(v)).
+  hallGuestLimit: true,
+  hallGuestViews: 3,
+  // The welcome present, once per account. Off here because it is promised to
+  // guests, and only supabase_hall_welcome.sql can keep the promise: running
+  // that file switches it on.
+  hallWelcomeGift: false,
   hallSoundDefault: true,
   hallMusicVolume: 60,
   hallWaveVolume: 25,

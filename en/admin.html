@@ -20,8 +20,8 @@
 <title>Admin | Weavo</title>
 <meta name="robots" content="noindex,nofollow">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/base.css?v=20261224-075137">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-075137">
+<link rel="stylesheet" href="/css/base.css?v=20261224-093519">
+<link rel="stylesheet" href="/css/admin.css?v=20261224-093519">
 </head>
 <body>
 
@@ -485,6 +485,16 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallEnabled" disabled> <strong>Hall on</strong> &mdash; off shows a notice at <code>/en/hall</code>, hides its entries on the home, games and about pages, and makes the server refuse flowers, snacks and items.</label>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallGuestLimit" disabled> <strong>Limit how many pictures guests see large</strong> &mdash; after the number below, the next picture asks them to sign in first. Off lets everybody see every picture large without signing in. Inside the iPhone and Android apps nothing is held back; there the card only asks, once (app review rules).</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallGuestViews">Pictures a guest may <strong>see large</strong> without signing in: at 0 the very first one asks. A picture seen before does not count again. <em>(default: 3)</em></label>
+                <div class="admin-range"><input id="adminHallGuestViews" type="range" min="0" max="20" step="1" data-setting="hallGuestViews" disabled><output for="adminHallGuestViews" data-setting-output="hallGuestViews">3</output></div>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallWelcomeGift" disabled> <strong>Welcome present</strong> &mdash; 3 snacks and 1 item to wear, once per account, for a member's first visit to the hall. Running <code>supabase_hall_welcome.sql</code> switches this on. Switched on here before that, it is promised but never arrives.</label>
+              </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallFlowerHours">How long a <strong>flower stands</strong>, in hours (1&ndash;168): after that it is gone from in front of the artwork. The total its artist sees keeps counting it. <em>(default: 24 hours)</em></label>
                 <div class="admin-range"><input id="adminHallFlowerHours" type="range" min="1" max="168" step="1" data-setting="hallFlowerHours" disabled><output for="adminHallFlowerHours" data-setting-output="hallFlowerHours">24</output></div>
@@ -856,15 +866,15 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-075137"></script>
-<script src="/js/i18n/en.js?v=20261224-075137"></script>
-<script src="/js/common.js?v=20261224-075137"></script>
-<script src="/js/auth.js?v=20261224-075137"></script>
-<script src="/js/notifications.js?v=20261224-075137"></script>
-<script src="/js/push.js?v=20261224-075137"></script>
-<script src="/js/color-engine.js?v=20261224-075137"></script>
-<script src="/js/pixel-board.js?v=20261224-075137"></script>
-<script src="/js/matching.js?v=20261224-075137"></script>
-<script src="/js/admin.js?v=20261224-075137"></script>
+<script src="/js/supabase-client.js?v=20261224-093519"></script>
+<script src="/js/i18n/en.js?v=20261224-093519"></script>
+<script src="/js/common.js?v=20261224-093519"></script>
+<script src="/js/auth.js?v=20261224-093519"></script>
+<script src="/js/notifications.js?v=20261224-093519"></script>
+<script src="/js/push.js?v=20261224-093519"></script>
+<script src="/js/color-engine.js?v=20261224-093519"></script>
+<script src="/js/pixel-board.js?v=20261224-093519"></script>
+<script src="/js/matching.js?v=20261224-093519"></script>
+<script src="/js/admin.js?v=20261224-093519"></script>
 </body>
 </html>

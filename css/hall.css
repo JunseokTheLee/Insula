@@ -19,22 +19,28 @@
    backdrop-filter, no filter. */
 
 /* The site's own dialogs (sign in, are you sure, edit profile) open over the
-   hall too: the same dialogs in the hall's colours. */
-body.hall-page{
-  margin:0;overflow:hidden;background:#ffebcb;
+   hall too: the same dialogs in the hall's colours. body.hall-tones is the
+   same for an ordinary page, its bar and footer included — the two games. */
+body.hall-page{margin:0;overflow:hidden;}
+body:is(.hall-page,.hall-tones){
+  background:#ffebcb;
   --bg:#fffdf7;--surface:#fff6e3;--text:#5a3f30;--muted:#86664f;--border:#f2e2c6;--border-strong:#e6d0ab;
   --primary:#7a5136;--primary-dark:#5a3f30;--primary-soft:rgba(122,81,54,.09);--green-50:rgba(122,81,54,.07);--green-200:rgba(122,81,54,.22);
   --shadow-lg:0 6px 0 #e8cfa8,0 22px 48px rgba(122,80,38,.24);
 }
-body.hall-page .modal-overlay{background:rgba(102,66,33,.4);}
+body:is(.hall-page,.hall-tones) .modal-overlay{background:rgba(102,66,33,.4);}
 
-.hall{
+/* .hall-look: colours, lettering and the shared pieces below, for a part of
+   another page (the two games). */
+.hall,.hall-look{
   --h-ink:#5a3f30; --h-ink-2:#86664f; --h-milk:#fffdf7; --h-cream:#fff6e3; --h-oat:#f8e8cc; --h-lip:#e8cfa8; --h-stitch:#efd9b4;
   --h-butter:#ffd97a; --h-butter-lip:#e9b548; --h-coral:#ff9b82; --h-coral-lip:#e57a60; --h-pink:#ffd6d3; --h-pink-lip:#f0b0ac;
   --h-mint:#cfecd2; --h-mint-lip:#a0d0a8; --h-blue:#cde9f3; --h-blue-lip:#9bcde0; --h-lilac:#e4d9f6; --h-lilac-lip:#bfade1;
   --h-leaf:#8fab43; --h-sky:#ffebcb; --h-fall:rgba(122,80,38,.16);
   --h-cute:'Jua','Pretendard','Noto Sans KR',sans-serif; --h-plain:'Pretendard','Noto Sans KR','Segoe UI',sans-serif; --font:var(--h-plain);
   --h-spring:cubic-bezier(.34,1.56,.64,1);
+}
+.hall{
   --h-edge:max(14px,env(safe-area-inset-left,0px)); --h-edge-r:max(14px,env(safe-area-inset-right,0px));
   --h-top:max(12px,env(safe-area-inset-top,0px)); --h-bottom:max(20px,env(safe-area-inset-bottom,0px));
   position:fixed;inset:0;z-index:100;overflow:hidden;background:var(--h-sky);color:var(--h-ink);outline:none;
@@ -43,16 +49,16 @@ body.hall-page .modal-overlay{background:rgba(102,66,33,.4);}
 .hall-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:grab;}
 .hall-canvas:active{cursor:grabbing;}
 /* :where — as weak as an element selector, so any class below wins. */
-:where(.hall) button,:where(.hall) a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;}
+:where(.hall,.hall-look) button,:where(.hall,.hall-look) a{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent;}
 /* Lettering. The Korean pages force one typeface on every element
    (html[lang="ko"] * in base.css), so a font-family written here would do
    nothing: set --font instead, it holds for everything inside. The round one
    for headings, buttons, names and numbers; the plain one for whatever is
    meant to be read at length. */
-html[lang] .hall,html[lang] .hall *{font-family:var(--font)!important;}
-.hall :is(h1,h2,h3,.h-cute,.h-btn,.h-round,.h-tab,.h-tile,.h-badge){--font:var(--h-cute);font-weight:400;}
-.hall .h-text{--font:var(--h-plain);}
-.hall :is(button,a):focus-visible{outline:3px solid var(--h-coral);outline-offset:3px;}
+html[lang] :is(.hall,.hall-look),html[lang] :is(.hall,.hall-look) *{font-family:var(--font)!important;}
+:is(.hall,.hall-look) :is(h1,h2,h3,.h-cute,.h-btn,.h-round,.h-tab,.h-tile,.h-badge){--font:var(--h-cute);font-weight:400;}
+:is(.hall,.hall-look) .h-text{--font:var(--h-plain);}
+:is(.hall,.hall-look) :is(button,a):focus-visible{outline:3px solid var(--h-coral);outline-offset:3px;}
 
 /* ================= the shared pieces ================= */
 .h-btn,.h-round,.h-tab{

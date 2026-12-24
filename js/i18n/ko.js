@@ -11,7 +11,7 @@ const T = {
   notifCommentedOnArtwork: '님이 회원님의 작품에 댓글을 남겼습니다', notifRepliedToComment: '님이 회원님의 댓글에 답글을 남겼습니다',
   notifMedalChanged: '님이 기록을 경신해 내 순위가 {rank}위로 바뀌었습니다',
   notifFollowedYou: '님이 회원님을 팔로우하기 시작했습니다',
-  guest: '게스트', signUp: '회원가입', signIn: '로그인', myProfile: '내 프로필',
+  guest: '게스트', signUp: '회원가입', signIn: '로그인', myProfile: '내 프로필', signInReturning: '하던 곳으로 돌아가고 있어요',
   loading: '불러오는 중…', anonymous: '익명', optionalHint: '(선택)', requiredHint: '(필수)',
   moreLabel: '더보기', deleteLabel: '삭제', replyLabel: '답글',
   writeAReplyPlaceholder: '답글을 입력하세요…',
@@ -249,6 +249,24 @@ const T = {
   hallHelpFlower: '꽃 놓기', hallHelpFlowerText: '마음에 드는 작품 앞에서 꽃 단추를 누르면 꽃 한 송이를 놓아요.',
   hallHelpDoor: '작가의 방', hallHelpDoorText: '문으로 걸어 들어가면 그 작가의 방이에요. 메뉴에서 골라 갈 수도 있어요.',
   // [/hall: wardrobe]
+
+  // [hall: asking a guest to sign in — js/hall-join.js, js/hall-panels.js]
+  // The numbers in hallGiftOffer are those of hall_welcome() in supabase_hall_welcome.sql.
+  hallJoin: '로그인', hallJoinLater: '조금 더 둘러볼게요', hallLocked: '로그인하면 열려요',
+  hallJoinBoth: '처음이면 바로 가입되고, 이미 회원이면 로그인돼요', hallJoinGoing: '로그인 화면으로 가고 있어요',
+  hallJoinHello: '로그인하고 함께 둘러볼까요?',
+  hallJoinFlower: '이 그림에 꽃을 놓을까요?', hallJoinFlowerText: '로그인하고 돌아오면 이 자리에 바로 꽃이 놓이고, 작가에게도 알려 줘요.',
+  hallJoinView: '그림 {n}점을 크게 봤어요', hallJoinViewText: '로그인하면 모든 그림을 크게 보고 작가의 이야기도 읽을 수 있어요. 전시장은 지금처럼 계속 돌아다닐 수 있어요.',
+  hallJoinViewFirst: '이 그림을 크게 볼까요?',
+  hallJoinViewFree: '마음에 드는 그림을 만났나요?', hallJoinViewFreeText: '로그인하면 그림 앞에 꽃을 놓고, 몸에 담은 색도 간직할 수 있어요. 그림은 로그인하지 않아도 계속 크게 볼 수 있어요.',
+  hallJoinLook: '이 옷을 간직할까요?', hallJoinLookText: '지금까지 모은 색은 이 기기에만 남아 있어요. 로그인하면 그대로 저장되고, 프로필 사진으로도 쓸 수 있어요.',
+  hallJoinSnack: '간식을 모아 볼까요?', hallJoinSnackText: '로그인하고 게임을 끝낼 때마다 간식이나 꾸미기 아이템을 하나씩 받아요. 간식은 벤치에 앉아서 먹고, 곁에 있는 사람과 나눌 수도 있어요.',
+  hallJoinCat: '고양이에게 간식을 줄까요?', hallJoinCatText: '로그인하고 게임을 끝내면 고양이 간식도 받을 수 있어요. 고양이 곁에서 주면 맛있게 먹어요.',
+  hallJoinItems: '캐릭터를 더 꾸며 볼까요?', hallJoinPhoto: '이 모습을 프로필 사진으로 쓸까요?',
+  hallGiftOffer: '지금 가입하면 간식 3개와 꾸미기 아이템 1개를 선물로 드려요',
+  hallGiftTitle: '환영 선물이 도착했어요!', hallGiftText: '간식은 메뉴의 내 간식에, 꾸미기 아이템은 내 캐릭터 꾸미기에 넣어 두었어요.', hallGiftOk: '고마워요!',
+  hallBack: '{name}님, 어서 오세요!', hallLookKept: '지금까지 모은 색을 저장했어요',
+  // [/hall: asking a guest]
 
   selectDisabilitiesPlaceholder: '장애 유형 선택…',
   cancelLabel: '취소',

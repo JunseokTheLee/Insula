@@ -27,6 +27,7 @@
 //   Hall.viewer   hall-viewer.js   an artwork filling the screen, the artist's words below
 //   Hall.closet   hall-closet.js   dressing the doll; its portrait as profile picture
 //   Hall.panels   hall-panels.js   menu, list of rooms, my snacks and the cat's treats
+//   Hall.join     hall-join.js     the cards that ask a guest to sign in, and the welcome present
 //   Hall.sound    hall-sound.js    music, the sea, small sounds
 //   Hall.bites    hall-bites.js    what eating each snack sounds like (used by hall-sound.js)
 //   Hall.sparks   hall-sparks.js   the clover or heart that lights up between two who are close

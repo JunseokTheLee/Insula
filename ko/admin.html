@@ -21,8 +21,8 @@
 <meta name="robots" content="noindex,nofollow">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/base.css?v=20261224-075137">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-075137">
+<link rel="stylesheet" href="/css/base.css?v=20261224-093519">
+<link rel="stylesheet" href="/css/admin.css?v=20261224-093519">
 </head>
 
 <body>
@@ -489,6 +489,16 @@
               <p class="admin-help">홈의 "전시장 입장" 으로 들어가는 3D 전시장(<code>/ko/hall</code>)입니다. 캐릭터·아이템·꽃·실시간 위치 공유는 Supabase SQL 에디터에서 <code>supabase_hall.sql</code> 을 실행한 뒤부터 동작합니다.</p>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallEnabled" disabled> <strong>전시장 사용</strong> — 끄면 <code>/ko/hall</code> 에 안내문만 보이고 홈·게임·소개 페이지의 입구가 숨겨지며, 서버도 꽃 놓기·간식·아이템 지급을 거부합니다.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallGuestLimit" disabled> <strong>로그인 없이 크게 볼 수 있는 그림 수 제한</strong> — 아래 수만큼 크게 본 다음 그림부터 로그인을 권하는 카드가 나옵니다. 끄면 로그인하지 않아도 모든 그림을 크게 볼 수 있습니다. 아이폰·안드로이드 앱 안에서는 막지 않고 한 번 권하기만 합니다(앱 심사 규정 때문입니다).</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallGuestViews">로그인 없이 <strong>크게 볼 수 있는 그림 수</strong>: 0 이면 첫 그림부터 로그인이 필요합니다. 한 번 크게 본 그림은 다시 봐도 세지 않습니다. <em>(기본: 3점)</em></label>
+                <div class="admin-range"><input id="adminHallGuestViews" type="range" min="0" max="20" step="1" data-setting="hallGuestViews" disabled><output for="adminHallGuestViews" data-setting-output="hallGuestViews">3</output></div>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallWelcomeGift" disabled> <strong>가입 선물</strong> — 전시장에 처음 로그인한 회원에게 간식 3개와 꾸미기 아이템 1개를 계정마다 한 번 줍니다. <code>supabase_hall_welcome.sql</code> 을 실행하면 저절로 켜집니다. 실행하기 전에 여기서 켜면 안내만 나가고 선물은 가지 않습니다.</label>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallFlowerHours">꽃이 <strong>피어 있는 시간</strong>: 작품 앞에 놓은 꽃이 이 시간(1~168시간)이 지나면 사라집니다. 작가 본인에게 보이는 누적 개수는 꽃이 사라진 뒤에도 계속 셉니다. <em>(기본: 24시간)</em></label>
@@ -960,16 +970,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-075137"></script>
-<script src="/js/i18n/ko.js?v=20261224-075137"></script>
-<script src="/js/common.js?v=20261224-075137"></script>
-<script src="/js/auth.js?v=20261224-075137"></script>
-<script src="/js/notifications.js?v=20261224-075137"></script>
-<script src="/js/push.js?v=20261224-075137"></script>
-<script src="/js/color-engine.js?v=20261224-075137"></script>
-<script src="/js/pixel-board.js?v=20261224-075137"></script>
-<script src="/js/matching.js?v=20261224-075137"></script>
-<script src="/js/admin.js?v=20261224-075137"></script>
+<script src="/js/supabase-client.js?v=20261224-093519"></script>
+<script src="/js/i18n/ko.js?v=20261224-093519"></script>
+<script src="/js/common.js?v=20261224-093519"></script>
+<script src="/js/auth.js?v=20261224-093519"></script>
+<script src="/js/notifications.js?v=20261224-093519"></script>
+<script src="/js/push.js?v=20261224-093519"></script>
+<script src="/js/color-engine.js?v=20261224-093519"></script>
+<script src="/js/pixel-board.js?v=20261224-093519"></script>
+<script src="/js/matching.js?v=20261224-093519"></script>
+<script src="/js/admin.js?v=20261224-093519"></script>
 
 </body>
 </html>
