@@ -601,6 +601,8 @@ async function queryWithOptional(build, optionals) {
 //                                              using any of the three below; never rejects
 //   nameOf(userId, fallback)                   the English name of that member, or fallback
 //   authorName(row)                            the same for a row with author_id and author_name
+//   nameOfUsername(username)                   the same where only the username is known (it is
+//                                              unique): the best times of Find the Piece
 //   englishNameFilter(text)                    ',author_id.in.(…)' to add to a PostgREST or()
 //                                              filter, so that a search finds artists by their
 //                                              English name too; '' when nobody matches
@@ -640,26 +642,31 @@ async function selectProfiles(cols, build, { bio = false } = {}) {
 // The artists' names on cards and comments are copies of the username,
 // stored with each row. On the English pages they are swapped for the
 // English ones by author_id: one short list for the whole site, read once.
-let englishNames = new Map(), englishNamesPromise = null;
+let englishNames = new Map(), englishByUsername = new Map(), englishNamesPromise = null;
+function takeEnglishNames(list) {           // [[id, English name, username], …]
+  englishNames = new Map(list.map(([id, name]) => [id, name]));
+  englishByUsername = new Map(list.map(([, name, username]) => [username, name]));
+}
 function loadEnglishNames() {
   if (!ENGLISH_PAGE) return Promise.resolve();
   if (!englishNamesPromise) englishNamesPromise = (async () => {
     const cached = readEnglishCache();
-    if (cached) { englishNames = new Map(cached.names || []); return; }
+    if (cached) { takeEnglishNames(cached.names || []); return; }
     if (englishOff) return;
     try {
-      const { data, error } = await fetchAllRows(() => sb.from('profiles').select('id,name_en').not('name_en', 'is', null));
+      const { data, error } = await fetchAllRows(() => sb.from('profiles').select('id,name_en,username').not('name_en', 'is', null));
       if (error) {
         if (!noEnglishColumns(error)) { console.error('load english names error:', error); englishNamesPromise = null; }
         return;
       }
-      const names = data.map(p => [p.id, p.name_en]);
-      englishNames = new Map(names); writeEnglishCache({ names });
+      const names = data.map(p => [p.id, p.name_en, p.username]);
+      takeEnglishNames(names); writeEnglishCache({ names });
     } catch (e) { console.error('load english names threw:', e); englishNamesPromise = null; }
   })();
   return englishNamesPromise;
 }
 function nameOf(userId, fallback) { return (ENGLISH_PAGE && englishNames.get(userId)) || fallback || ''; }
+function nameOfUsername(username) { return (ENGLISH_PAGE && englishByUsername.get(username)) || username || ''; }
 function authorName(row) { return row ? nameOf(row.author_id, row.author_name) : ''; }
 function englishNameFilter(text) {
   const q = String(text || '').trim().toLowerCase();
@@ -668,7 +675,7 @@ function englishNameFilter(text) {
   return ids.length ? `,author_id.in.(${ids.join(',')})` : '';
 }
 function dropEnglishNames() {
-  englishNames = new Map(); englishNamesPromise = null;
+  takeEnglishNames([]); englishNamesPromise = null;
   try { sessionStorage.removeItem(ENGLISH_CACHE_KEY); } catch (e) { /* nothing kept */ }
 }
 

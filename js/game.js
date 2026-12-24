@@ -253,8 +253,8 @@
     if (medals === false) m.textContent = `${i + 1}.`;
     else if (i < 3) { m.className = `gl-m medal medal-${i + 1}`; m.textContent = String(i + 1); }
     const n = document.createElement('span'); n.className = 'gl-n';
-    // The username on both pages: game_artwork_stats gives no player id.
-    n.textContent = entry.name || tr('anonymous');
+    // game_artwork_stats gives the username and no player id.
+    n.textContent = (typeof nameOfUsername === 'function' ? nameOfUsername(entry.name) : entry.name) || tr('anonymous');
     const t = document.createElement('span'); t.className = 'gl-t';
     t.textContent = fmtSec(entry.ms);
     row.append(m, n, t);
