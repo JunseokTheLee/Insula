@@ -1017,25 +1017,53 @@
       ctx.fillRect((i % b.w) * px, Math.floor(i / b.w) * px, px, px);
     }
   }
-  // A card to share: the finished board with the artist's credit under it.
-  function shareCardBlob(a, b) {
-    const px = 16, pad = 40, cap = 96;
+  // A card to share, as the site itself looks: the finished board as a paper
+  // print taped on cream, the title and the artist's credit under it. Every
+  // level comes out about the same size; the squares differ, not the card.
+  async function shareCardBlob(a, b) {
+    const px = Math.max(16, Math.floor(1024 / Math.max(b.w, b.h)));
+    const mat = 20, side = 76, top = 84, under = 178;
     const bw = b.w * px, bh = b.h * px;
+    const title = a.art_title || tr('untitledArtwork');
+    const credit = tr('cgShareCaption', { name: a.author_name || tr('anonymous') });
+    // Jua comes in slices, fetched for the letters asked for. The page shows
+    // these words already, so they are nearly always here; never wait long —
+    // the share sheet has to open while the tap still counts.
+    if (document.fonts && document.fonts.load) {
+      await Promise.race([
+        document.fonts.load("400 46px 'Jua'", title + credit + '…').catch(() => {}),
+        new Promise(resolve => setTimeout(resolve, 1200)),
+      ]);
+    }
     const cv = document.createElement('canvas');
-    cv.width = bw + pad * 2; cv.height = bh + pad * 2 + cap;
-    const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#F7F7F5'; ctx.fillRect(0, 0, cv.width, cv.height);
+    cv.width = Math.max(760, bw + side * 2); cv.height = top + bh + under;
+    const ctx = cv.getContext('2d'), mid = cv.width / 2, x = Math.round(mid - bw / 2);
+    ctx.fillStyle = '#fff6e3'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = '#e6cfa6'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.setLineDash([13, 10]);
+    ctx.strokeRect(24, 24, cv.width - 48, cv.height - 48); ctx.setLineDash([]);
+    ctx.save();
+    ctx.shadowColor = 'rgba(122,80,38,.24)'; ctx.shadowBlur = 34; ctx.shadowOffsetY = 14;
+    ctx.fillStyle = '#fffefb'; ctx.fillRect(x - mat, top - mat, bw + mat * 2, bh + mat * 2);
+    ctx.restore();
     const tmp = document.createElement('canvas');
     drawFinishedBoard(tmp, px, b);
-    ctx.drawImage(tmp, pad, pad);
-    ctx.fillStyle = '#1A3C2B';
-    ctx.font = 'bold 30px Pretendard, sans-serif';
-    ctx.textBaseline = 'top';
-    ctx.fillText((a.art_title || tr('untitledArtwork')).slice(0, 48), pad, pad + bh + 22);
-    ctx.fillStyle = '#5b6475';
-    ctx.font = '22px Pretendard, sans-serif';
-    ctx.fillText(tr('cgShareCaption', { name: a.author_name || tr('anonymous') }), pad, pad + bh + 60);
+    ctx.drawImage(tmp, x, top);
+    ctx.save();
+    ctx.translate(mid, top - mat); ctx.rotate(-1.6 * Math.PI / 180);
+    ctx.fillStyle = '#ffcbbe'; ctx.fillRect(-66, -18, 132, 36);
+    ctx.restore();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#5a3f30'; fitLine(ctx, title, mid, top + bh + 74, cv.width - 120, 46, 30);
+    ctx.fillStyle = '#86664f'; fitLine(ctx, credit, mid, top + bh + 124, cv.width - 120, 26, 20);
     return new Promise(resolve => cv.toBlob(resolve, 'image/png'));
+  }
+  // One line of the round lettering: smaller first, cut short only then.
+  function fitLine(ctx, text, x, y, maxW, size, least) {
+    const set = px => { ctx.font = `400 ${px}px 'Jua','Pretendard','Noto Sans KR',sans-serif`; };
+    let px = size, chars = [...text];
+    for (set(px); px > least && ctx.measureText(text).width > maxW; set(px)) px -= 2;
+    while (chars.length > 1 && ctx.measureText(text).width > maxW) { chars.pop(); text = chars.join('').trimEnd() + '…'; }
+    ctx.fillText(text, x, y);
   }
   // Shares one finished board as a picture: from the result screen (the
   // board just coloured) or from a finished card in the list (the board of
