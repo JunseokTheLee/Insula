@@ -555,7 +555,7 @@ const T = {
   miniSwapHint: '조각을 점선 자리로 옮겨 보세요', miniSwapAll: '와, 그림이 다 맞았어요!',
   miniSwapCell: '{n}번 자리, {k}번 조각', miniSwapCellPicked: '{n}번 자리, {k}번 조각, 골랐음', miniSwapTold: '{k}번 조각을 {n}번 자리로 옮겼어요. 붙은 곳 {j}군데',
   // 전시장 정원의 놀이판 (js/hall-garden-pads.js)
-  padPlay: '{name} 하기', padLead: '놀이판에 올라서면 게임을 할 수 있어요', padHands: '물을 주거나 물뿌리개를 내려놓으면 놀 수 있어요',
+  padPlay: '{name} 시작', padLead: '놀이판에 올라서면 게임을 할 수 있어요', padHands: '물을 주거나 물뿌리개를 내려놓으면 놀 수 있어요',
   padFailed: '게임을 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요',
   flowersReceived: '전시장에서 받은 꽃 {n}송이',
   flowersReceivedNote: '내 작품 앞에 지금까지 놓인 꽃입니다. 작가 본인에게만 보여요.',

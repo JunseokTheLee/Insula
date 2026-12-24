@@ -32,7 +32,7 @@
 .mini-foot{position:relative;align-self:stretch;}
 
 .mini-end{
-  flex:1;min-height:0;margin:0 -14px;padding:6px 14px calc(26px + env(safe-area-inset-bottom,0px));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;text-align:center;
+  flex:1;min-height:0;margin:0 -14px;padding:9px 14px calc(26px + env(safe-area-inset-bottom,0px));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;text-align:center;
   display:flex;flex-direction:column;align-items:center;
 }
 .mini-end::before,.mini-end::after{content:'';flex:1 0 0;}      /* in the middle while there is room, from the top when there is not */
@@ -53,8 +53,8 @@
 .mini-rain{position:absolute;inset:0;overflow:hidden;pointer-events:none;} .mini-rain .hi{position:absolute;top:0;}
 /* A phone on its side: the picture beside the words. */
 @media (max-height:480px) and (min-width:620px){
-  .mini-end{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;gap:4px 18px;} .mini-end::before,.mini-end::after{display:none;}
-  .mini-in{max-width:720px;} .mini-card{grid-column:2;grid-row:1/span 2;} .mini-end h2 .play-doll{width:64px;}
+  .mini-end{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:safe center;gap:4px 18px;} .mini-end::before,.mini-end::after{display:none;}
+  .mini-in{max-width:720px;} .mini-whole{justify-self:center;align-self:start;} .mini-card{grid-column:2;grid-row:1/span 2;} .mini-end h2 .play-doll{width:64px;}
 }
 
 /* ---- match ---- */
