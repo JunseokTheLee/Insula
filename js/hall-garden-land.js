@@ -1,3 +1,608 @@
-// Hall.gardenLand — ground, paths, walls, the sea, the gate (the garden, 2026-12-24). What it has to offer:
-// js/hall-garden-plan.js, "THE FUNCTIONS".
+// Hall.gardenLand — the ground of "Our Garden" and everything on it that is not
+// a plant (2026-12-24): grass, paths, Jeju's walls of black stone, the sea and
+// the sky, the hall's white front with its arches, benches, and the gate in the
+// main room through which one sees the garden. Needs hall-core.js and
+// hall-garden-plan.js (what the garden is and where things are). Used by
+// hall-world.js only.
+//
+// Hall.gardenLand.plan(room, rooms) -> the ground plan, plain numbers, in the shape
+//      hall-world.js gives a room (W, D, walls, doors, benches, blocks, seats, catSpots,
+//      catWalk …), so that walking, finding a way and sitting work out here as they do
+//      indoors. The gates are doors in short walls.
+// Hall.gardenLand.grown(plants, gap, benches) -> { blocks, trees, benches, signs }
+//      what the plants of a zone add to it: pure, the same list gives everybody the same
+//      benches. gap: metres between two of them; benches: those that stand there anyway
+// Hall.gardenLand.build({ THREE, p, root, tools, reduced }) -> land
+//      p: the plan above; root: the room's group; tools: hall-world.js's own ways of making
+//      things; what is made with tools.own is freed with the room
+//   land.ready               the sky's pictures have come, or will not
+//   land.within(x, z, f, d)  how far back from (x, z), against f, the camera may stand if it
+//                            would like to be d away
+//   land.open(eye)           leaves out the side of the wall the camera at `eye` stands behind
+//   land.furnish(grown)      puts up the benches and signs of grown()
+//   land.showPlots(on, { taken, flowerOnly })    the free places to plant: soil in a
+//                            stitched ring, and a twinkle over it
+//   land.busy, land.update(dt), land.dispose()
+// Hall.gardenLand.glimpse(tools, item, lit, plain)   the garden as seen through its gate in
+//      the main room; item: the gate in that wall
+// Hall.gardenLand.GATE       that gate's size: w, spring (where the arch begins), sign (its
+//      height), deep, reach (how near one is taken through), berth (how wide others pass)
+//
+// HOW IT IS DRAWN. One sheet of ground, painted by its shader from a small chart (how
+// far each spot is from a path or a bed) and one tile of brushwork, so that edges stay
+// clean however near the camera comes. Stones, tufts, little flowers and leaves are
+// instanced; the rest is one mesh of baked colours. Nothing casts a shadow or is lit
+// while drawing; what moves (grass, water) moves in the shader.
 "use strict";
+(function (H) {
+  const G = H.gardenPlan; if (!G) return;
+  const { TAU, clamp, lerp, smooth, forward, turnTo, heading, rng, canvas } = H.util;
+  const { W, D } = G, PI = Math.PI;
+  const GATE = Object.freeze({ w: 2.2, spring: 1.85, sign: 3.52, deep: 2.6, reach: 1.25, berth: 1.32 }), SIDE = Object.freeze({ ...GATE, w: 1.9, spring: 1.6, sign: 2.98 });
+  const FRONT = { L: 15.4, h: 4.3, deep: 3.4, arch: 4.7 };      // the hall's front; arch: how far to each side its other two are
+  const VERGE = 5.5;                                           // metres of even ground beyond the stone walls: the camera may stand there
+  const PAD = 0.038, GAP = 0.76;                                // cushions and places of a bench, as in hall-world.js
+  H.gardenLand = { plan, grown, build, glimpse, GATE };
+
+  // ==================== the plan ====================
+  const on = (w, u, d) => ({ x: w.x + w.r.x * u - w.f.x * d, z: w.z + w.r.z * u - w.f.z * d });
+  const face = (x, z, yaw, L, h) => { const f = forward(yaw); return { x, z, yaw, L, h, f, r: { x: -f.z, z: f.x }, items: [] }; };
+  // Benches stand square to the garden, like those indoors. dir: which way one looks from it: 0 the sea, 1 right, 2 the hall, 3 left.
+  const YAW = [0, -PI / 2, PI, PI / 2];
+  function bench(id, x, z, dir, n) {
+    const yaw = YAW[dir], f = forward(yaw), side = dir % 2 === 1, w = n * GAP + 0.1;
+    return { kind: 'bench', id, x, z, yaw, w, d: 0.5, block: { x, z, w: side ? 0.5 : w, d: side ? w : 0.5 },
+      seats: Array.from({ length: n }, (_, k) => { const u = (k - (n - 1) / 2) * GAP; return { id: id + k, x: x - f.z * u, z: z + f.x * u, yaw, y: H.SEAT_Y, top: H.SEAT_Y + PAD }; }) };
+  }
+  // Those that are there from the first day: before the sea, by the round place in the middle, and beside the way in.
+  const BENCHES = [['s', 0, -14.95, 2, 3], ['c', 3.3, 0, 3, 3], ['h', 1.6, 11.45, 3, 2]];
+  // Below a grown big tree, by its plot's number: the bench's middle and the way it looks, the sign beside it.
+  const SHADE = { 1: { x: -4.33, z: 0.7, dir: 1, sign: [-4.42, 2.32] }, 2: { x: 13.2, z: -10.02, dir: 2, sign: [11.55, -10.12] }, 3: { x: -13.4, z: 9.72, dir: 0, sign: [-11.75, 9.82] } };
+  // What else stands about: [kind, x, z, radius].
+  const THINGS = [['bed', 0, 0, 0.92], ['guard', -1.95, 14.55, 0.36], ['guard', 1.95, 14.55, 0.36],
+    ['tub', -3.05, 15.4, 0.34], ['tub', 3.05, 15.4, 0.34], ['tub', -6.75, 15.4, 0.34], ['tub', 6.75, 15.4, 0.34],
+    ['rock', -16.7, -13.9, 0.62], ['rock', -15.7, -14.7, 0.42], ['rock', 16.75, 14.1, 0.6], ['rock', 15.85, 14.95, 0.38], ['rock', 6.2, -14.75, 0.5],
+    ['rock', -8.4, -14.7, 0.55], ['rock', -9.35, -14.95, 0.36], ['rock', 16.9, -5.4, 0.45], ['rock', -16.9, -8.4, 0.5]];
+
+  const TALL = { bed: 0.45, guard: 1.17, tub: 0.95 };
+
+  function plan(room, rooms = []) {
+    const n = G.zoneOf(room.id) || 1, zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), main = rooms.find(r => r.kind === 'main'), doors = [];
+    const wall = (name, yaw, L, h, to, size, tint) => {
+      const at = G.GATES[name], w = face(at.x, at.z, yaw, L, h); w.gate = name;
+      if (to) { const it = { kind: 'gate', u: 0, wall: w, room: to, tint, ...size }; w.items.push(it); doors.push(it); }
+      return w;
+    };
+    const walls = [wall('hall', PI, FRONT.L, FRONT.h, main, GATE, 1), wall('next', -PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, n > 1 ? zone(n - 1) : null, SIDE, 4)];
+    const benches = BENCHES.map(b => bench(...b)), pots = THINGS.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r }));
+    const p = { W, D, room, walls, islands: [], faces: walls, arts: [], doors, windows: [], intro: null, benches, rugs: [], pots, seats: benches.flatMap(b => b.seats) };
+    p.blocks = [...benches.map(b => b.block), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r }))];
+    return Object.assign(p, places());
+  }
+
+  // ---- how far a spot is from things ----
+  const LINES = G.PATHS.map(l => G.curve(l));
+  function toLine(x, z, a, b) { const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz, t = l ? clamp(((x - a.x) * dx + (z - a.z) * dz) / l, 0, 1) : 0; return Math.hypot(a.x + dx * t - x, a.z + dz * t - z); }
+  // Metres from the nearest path's edge, and from the nearest bed's; below 0 on it.
+  function offPath(x, z) { let d = 99; for (const l of LINES) for (let i = 1; i < l.length; i++) d = Math.min(d, toLine(x, z, l[i - 1], l[i]) - G.WIDE / 2); for (const r of G.ROUNDS) d = Math.min(d, Math.hypot(x - r.x, z - r.z) - r.r); return d; }
+  function offBed(x, z) { let d = 99; for (const b of G.BEDS) d = Math.min(d, (Math.hypot((x - b.x) / G.BED.rx, (z - b.z) / G.BED.rz) - 1) * G.BED.rz); return d; }
+  const gapTo = (b, x, z) => (b.r ? Math.hypot(x - b.x, z - b.z) - b.r : Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2)));
+
+  // Where a cat lies down and where it strolls. Worked out once, for a garden in which everything that can grow has
+  // grown: the same for everybody whatever is planted, and never in the middle of somebody's flowers.
+  let known = null;
+  function places() {
+    if (!known) {
+      const fixed = [...BENCHES.map(b => bench(...b)), ...Object.entries(SHADE).map(([n, s]) => bench('t' + n, s.x, s.z, s.dir, 3))];
+      const stuff = [...fixed.map(b => b.block), ...THINGS.map(([, x, z, r]) => ({ x, z, r })), ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 }))];
+      const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }), gates = Object.values(G.GATES);
+      const free = (x, z, r) => Math.abs(x) < W / 2 - r - 0.2 && Math.abs(z) < D / 2 - r - 0.2 && stuff.every(b => gapTo(b, x, z) > r + 0.02) && G.PLOTS.every(q => Math.hypot(q.x - x, q.z - z) > Math.max(G.ROOM[q.size].block, 0.25) + r);
+      const seen = [];
+      for (let x = -17; x <= 17; x += 0.5) for (let z = -15; z <= 15; z += 0.5) {
+        const off = offPath(x, z);
+        if (off < 0.45 || offBed(x, z) < 0.3 || !free(x, z, H.BODY_R + 0.04) || feet.some(q => Math.hypot(q.x - x, q.z - z) < 0.75) || gates.some(q => Math.hypot(q.x - x, q.z - z) < 2.6)) continue;
+        // Best beside something: a bench, a rock, the edge of a bed, the foot of the wall — but where it is seen from a path.
+        const by = Math.min(...stuff.map(b => gapTo(b, x, z))), wall = Math.min(W / 2 - Math.abs(x), D / 2 - Math.abs(z));
+        seen.push({ x, z, good: (by < 0.75 ? 2 : 0) + (offBed(x, z) < 0.7 ? 1.4 : 0) + (wall < 1.2 ? 0.8 : 0) - Math.max(0, off - 1.8) * 0.7 });
+      }
+      const spots = [];
+      while (spots.length < 12) {
+        let best = null, most = -99;
+        for (const c of seen) { const d = Math.min(9, ...spots.map(q => Math.hypot(q.x - c.x, q.z - c.z))); if (d < 3) continue; const score = c.good + Math.min(7, d) * 0.45; if (score > most) { most = score; best = c; } }
+        if (!best) break; spots.push({ x: best.x, z: best.z, yaw: heading(best.x, best.z, best.x * 0.3, best.z * 0.3) });
+      }
+      // It strolls along the paths, a little to one side of their middle.
+      const walk = [];
+      for (const l of LINES) for (let i = 3; i < l.length - 2; i += 6) {
+        const a = l[i], b = l[i + 1], d = Math.hypot(b.x - a.x, b.z - a.z) || 1, s = (walk.length % 2 ? 1 : -1) * 0.4, x = a.x - (b.z - a.z) / d * s, z = a.z + (b.x - a.x) / d * s;
+        if (free(x, z, 0.5) && walk.every(q => Math.hypot(q.x - x, q.z - z) > 1.6)) walk.push({ x, z });
+      }
+      known = { spots, walk };
+    }
+    return { catSpots: known.spots.map(q => ({ ...q })), catWalk: known.walk.map(q => ({ ...q })) };
+  }
+
+  // ---- what grows ----
+  // A seedling and what little comes after it can be stepped over; after that the trunk is as wide as the plant is old.
+  function grown(plants, gap = 6, standing = []) {
+    const out = { blocks: [], trees: [], benches: [], signs: [] }, taken = standing.slice(), had = new Set();
+    for (const plant of (plants || []).slice().sort((a, b) => a.plot - b.plot)) {
+      const q = G.plot(plant.plot); if (!q || had.has(q.n)) continue; had.add(q.n);
+      const room = G.ROOM[q.size], k = plant.max > 1 ? clamp((plant.stage - 1) / (plant.max - 1), 0, 1) : 1;
+      if (!room.block || !(k >= 0.5)) continue;
+      const r = room.block * (0.4 + 0.6 * k); out.blocks.push({ x: q.x, z: q.z, r });
+      if (q.size !== 'bush') out.trees.push({ id: plant.id, x: q.x, z: q.z, r, crown: room.crown * k });
+      const s = SHADE[q.n]; if (q.size !== 'big' || k < 1 || !s) continue;
+      out.signs.push({ x: s.sign[0], z: s.sign[1], yaw: YAW[s.dir], plant }); out.blocks.push({ x: s.sign[0], z: s.sign[1], r: 0.16 });
+      if (taken.some(b => Math.hypot(b.x - s.x, b.z - s.z) < gap)) continue;
+      const b = bench('t' + q.n + '-', s.x, s.z, s.dir, 3); b.seed = plant.seed; b.seats.forEach((k1, i) => { k1.id = 't' + q.n + i; });
+      out.benches.push(b); out.blocks.push(b.block); taken.push(b);
+    }
+    return out;
+  }
+
+  // ==================== shapes shared by the garden and its gate ====================
+  // Nothing here is lit by lamps, so the ground's colours are written down once, for the shader and for what grows on it.
+  const GREEN = [[0x79, 0xb8, 0x4e], [0x9a, 0xce, 0x62], [0xc6, 0xe4, 0x7e]];      // shade, plain, sun
+  const grass = t => { const [a, b, i] = t < 0.5 ? [0, 1, t * 2] : [1, 2, t * 2 - 1]; return GREEN[a].map((v, k) => lerp(v, GREEN[b][k], clamp(i, 0, 1)) / 255); };
+  const BLOOMS = [0xff9ec4, 0xff86b3, 0xffb8d2, 0xfff4ea], LEAVES = [0x86b94c, 0x9ccb5c, 0x74a844, 0xb3d96e];
+  function shape(THREE, pts, index) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.setIndex(index); g.computeVertexNormals(); return g; }
+  // A leaf of six triangles, folded a little along its middle, and a flower of five round petals. Both look toward +z.
+  const leaf = THREE => shape(THREE, [0, 0.48, -0.05, 0, 0, 0, 0.33, 0.2, 0.08, 0.36, 0.62, 0.09, 0, 1, 0.03, -0.36, 0.62, 0.09, -0.33, 0.2, 0.08], [0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 1]);
+  function bloom(THREE, petals = 5) {
+    const pts = [0, 0, 0], index = [];
+    for (let i = 0; i < petals; i++) { const t = i * TAU / petals, w = PI / petals, k = 1 + i * 4; for (const [a, r, z] of [[t - w, 0.62, 0.12], [t - w * 0.55, 0.97, 0.22], [t + w * 0.55, 0.97, 0.22], [t + w, 0.62, 0.12]]) pts.push(Math.cos(a) * r, Math.sin(a) * r, z); index.push(0, k, k + 1, 0, k + 1, k + 2, 0, k + 2, k + 3); }
+    return shape(THREE, pts, index);
+  }
+  // Without the triangles below `low`, of something that lies on the ground. geo: not indexed.
+  function lying(THREE, geo, low) {
+    const y = geo.attributes.position, keep = [], g = new THREE.BufferGeometry(); for (let i = 0; i < y.count; i += 3) if (y.getY(i) + y.getY(i + 1) + y.getY(i + 2) > low * 3) keep.push(i, i + 1, i + 2);
+    for (const [name, a] of Object.entries(geo.attributes)) { const n = a.itemSize, out = new Float32Array(keep.length * n); keep.forEach((k, i) => { for (let j = 0; j < n; j++) out[i * n + j] = a.array[k * n + j]; }); g.setAttribute(name, new THREE.BufferAttribute(out, n)); }
+    return g;
+  }
+  // Leaves and flowers along a line on a wall. s: a sculptor; at(t): { x, y, z } for t 0…1; thick: how far they spread.
+  // side: ±1 on a wall that looks toward ±x; there they spread along z.
+  function vine(THREE, s, at, { n, blooms, thick, seed, size = 1, side = 0 }) {
+    const put = (g, c, x, y, out, q, k, o) => s.add(g, c, side ? q.x + side * out : q.x + x, q.y + y, side ? q.z + x : q.z + out, side ? { ...o, rx: 0, ry: side * PI / 2 + (o.rx || 0), scale: Array(3).fill(k) } : { ...o, scale: Array(3).fill(k) });
+    const r = rng(seed), L = leaf(THREE), F = bloom(THREE);
+    for (let i = 0; i < n; i++) { const q = at(r()), a = r() * TAU, k = Math.sqrt(r()) * thick; put(L, LEAVES[Math.floor(r() * 4)], Math.cos(a) * k, Math.sin(a) * k, 0.02 + r() * 0.08, q, (0.13 + r() * 0.08) * size, { rz: r() * TAU, rx: (r() - 0.5) * 0.7 }); }
+    for (let i = 0; i < blooms; i++) {
+      const q = at((i + r()) / blooms), a = r() * TAU, k = Math.sqrt(r()) * thick * 0.9, c = BLOOMS[Math.floor(r() * 4)]; let first = true;
+      put(F, null, Math.cos(a) * k, Math.sin(a) * k, 0.1 + r() * 0.05, q, (0.085 + r() * 0.045) * size, { rz: r() * TAU, rx: (r() - 0.5) * 0.6, ry: (r() - 0.5) * 0.6, paint: () => { const k1 = first ? 0xffe27a : c; first = false; return k1; } });
+    }
+  }
+  // The line of an arch with its two posts, as a function of 0…1.
+  function archLine(u, a, spring, z) {
+    const bow = PI * a, all = spring * 2 + bow;
+    return t => { const d = t * all; if (d < spring) return { x: u - a, y: d, z }; if (d > spring + bow) return { x: u + a, y: all - d, z }; const b = (d - spring) / bow * PI; return { x: u - Math.cos(b) * a, y: spring + Math.sin(b) * a, z }; };
+  }
+  // A moulding round an arched opening; gives back its inner line.
+  function rim(T, s, u, a, spring, w, deep, colors) {
+    const { arch, ribbon } = T, out = arch(a + w, spring, deep), inn = arch(a, spring, deep), foot = arch(a + w, spring, 0);
+    s.add(ribbon(out, inn), colors[0], u); s.add(ribbon(foot, out), colors[1], u); return inn;
+  }
+  // What the page is told of a gate. A wall is not drawn from behind: nothing beyond the gate may be then, either.
+  function door(it, inn, aside) { const w = it.wall, f = on(w, it.u, 0); return { id: it.room.id, x: f.x, z: f.z, yaw: turnTo(w.yaw, 0), title: it.room.title, in: inn, aside, reach: it.reach, berth: it.berth, get shown() { return !!w.group && w.group.visible; } }; }
+
+  // ---- the gate in the main room ----
+  // Behind the opening a little box of garden: grass, a winding path, the sea and an island. Like the rooms behind the
+  // other doors it goes on round the corner, where a cat that has walked out is no longer seen.
+  function glimpse(T, it, lit, plain) {
+    const { THREE } = T, u = it.u, a = it.w / 2, wall = it.wall, sp = it.spring, z0 = -T.thick, z1 = z0 - it.deep, x0 = u - 2.05, x1 = u + 1.3, wide = x1 - x0, cx = (x0 + x1) / 2, h = 3.9, r = rng(77);
+    const inn = rim(T, lit, u, a, sp, 0.17, 0.08, [0xfff3dc, 0xf0d2a4]); lit.add(T.ribbon(inn, T.arch(a, sp, z0)), 0xfbe6c4, u);
+    const A = new THREE.Color(), B = new THREE.Color(), blend = (c0, c1, k) => A.set(c0).lerp(B.set(c1), clamp(k, 0, 1));
+    plain.add(new THREE.PlaneGeometry(wide, h - 1.2, 1, 6), null, cx, (h + 1.2) / 2, z1, { paint: (x, y) => blend('#d9f3fb', '#6fc0f3', y / 2.7 + 0.42) });
+    const sea = (x, y) => blend('#7fe0dc', '#3aa6dc', y / 0.5 + 0.5); plain.add(new THREE.PlaneGeometry(wide, 0.5, 1, 3), null, cx, 1.0, z1 + 0.05, { paint: sea });
+    for (const [x, k] of [[x0, 1], [x1, -1]]) { plain.add(new THREE.PlaneGeometry(it.deep, h, 1, 6), null, x, h / 2, (z0 + z1) / 2, { ry: k * PI / 2, paint: (q, y) => blend('#d9f3fb', '#6fc0f3', y / 2.7 + 0.2) }); plain.add(new THREE.PlaneGeometry(it.deep, 0.5, 1, 3), null, x + k * 0.02, 1.0, (z0 + z1) / 2, { ry: k * PI / 2, paint: sea }); }
+    plain.add(new THREE.PlaneGeometry(wide, it.deep), 0x77c4f4, cx, h, (z0 + z1) / 2, { rx: PI / 2 });
+    // An island on the horizon, clouds, a hedge at the bottom of the garden and a tangerine tree by it.
+    for (const [x, w, y] of [[0.36, 0.5, 0.17], [0.05, 0.34, 0.09]]) lit.ball(u + x, 1.25, z1 + 0.02, w, y, 0.015, 0x7fb79a, { seg: 14 });
+    for (const [x, y, k] of [[-0.62, 2.55, 1], [-0.25, 2.45, 0.8], [-0.95, 2.44, 0.7], [0.72, 2.95, 0.8], [0.98, 2.88, 0.6]]) plain.ball(u + x, y, z1 + 0.06, 0.27 * k, 0.13 * k, 0.03, 0xffffff, { seg: 12 });
+    for (let i = 0; i < 9; i++) { const q = 0.32 + r() * 0.14; lit.ball(x0 + (i + 0.5) / 9 * wide, 0.34 + r() * 0.14, z1 + 0.3 + (i % 2) * 0.14, q, q * 0.92, 0.26, [0x8cc152, 0x9ccb5c, 0x82b94c][i % 3], { seg: 14 }); }
+    lit.cyl(u - 0.86, 0.55, z1 + 0.85, 0.05, 0.07, 1.1, 0x9a6a3e, { seg: 8 });
+    for (const [x, y, z, q] of [[0, 1.42, 0, 0.42], [0.27, 1.22, 0.1, 0.28], [-0.28, 1.25, 0.05, 0.28]]) lit.ball(u - 0.86 + x, y, z1 + 0.85 + z, q, q * 0.92, q, y > 1.4 ? 0x9ccb5c : 0x84b84c, { seg: 14 });
+    for (const [x, y, z] of [[-0.3, 1.3, 0.3], [0.05, 1.18, 0.4], [0.33, 1.33, 0.34], [-0.1, 1.52, 0.4], [0.2, 1.62, 0.33], [-0.32, 1.58, 0.25], [0.44, 1.12, 0.22]]) lit.ball(u - 0.86 + x, y, z1 + 0.85 + z, 0.062, 0.058, 0.062, 0xff9a3c, { seg: 8 });
+    // Grass with a path that winds away from the threshold.
+    plain.add(new THREE.PlaneGeometry(wide, it.deep + T.thick, 6, 6), null, cx, 0.002, z1 / 2, { rx: -PI / 2, paint: (x, y) => blend('#a9d86c', '#c9e986', 0.5 + 0.5 * Math.sin(x * 2.1 + y * 1.7)) });
+    const left = [], right = [], at = k => u + Math.sin(k * 3.4) * 0.42 * k, half = k => lerp(0.82, 0.34, k), deep = k => lerp(0, z1 + 0.42, k);
+    for (let i = 0; i <= 14; i++) { const k = i / 14; left.push([at(k) - half(k), 0.006, deep(k)]); right.push([at(k) + half(k), 0.006, deep(k)]); }
+    plain.add(T.ribbon(right, left), 0xf6deb2);
+    for (let i = 0; i < 16; i++) {
+      const k = 0.12 + r() * 0.8, w = half(k) + 0.1 + r() * 0.3, x = at(k) + (i % 2 ? w : -w), z = deep(k), y = 0.12 + r() * 0.1, turn = r() * 6; if (x < x0 + 0.15 || x > x1 - 0.15) continue;
+      lit.cyl(x, y / 2, z, 0.008, 0.01, y, 0x7fae48, { seg: 4 }); if (i % 3) T.daisy(lit, x, y, z, 0.07, turn); else lit.ball(x, y + 0.02, z, 0.05, 0.06, 0.05, [0xff9ec4, 0xffd24d, 0xc9a7ee][i % 9 / 3], { seg: 8 });
+    }
+    // Its outsides, seen when the room is looked at from above.
+    const zm = (z0 + z1) / 2 - 0.04, dp = it.deep + 0.08;
+    for (const [x, k] of [[x0 - 0.06, -1], [x1 + 0.06, 1]]) plain.add(new THREE.PlaneGeometry(dp, h + 0.3), 0xf3d6ab, x, h / 2 - 0.13, zm, { ry: k * PI / 2 });
+    plain.add(new THREE.PlaneGeometry(wide + 0.12, h + 0.3), 0xeecb9a, cx, h / 2 - 0.13, z1 - 0.08, { ry: PI }); plain.add(new THREE.PlaneGeometry(wide + 0.12, dp), 0xfff0d2, cx, h + 0.03, zm, { rx: -PI / 2 });
+    vine(THREE, lit, archLine(u, a + 0.2, sp, 0.09), { n: 150, blooms: 46, thick: 0.17, seed: 5 });
+    it.door = door(it, on(wall, u, z0 - 0.6), on(wall, x0 + 0.32, z0 - 0.2));
+  }
+
+  // ==================== the garden itself ====================
+  const here = document.currentScript && document.currentScript.src || location.origin + '/js/';
+  const FILES = ['sea.webp', 'sea-front.webp'].map(f => new URL('../hall/' + f + '?v=1', here).href);        // the pictures of the hall's windows (js/hall-window.js)
+  const CHART = { x: 27, z: 25, per: 10, far: 1.2 };             // half its width and depth in metres, points to the metre, the greatest distance it knows
+
+  // How sunny a spot of grass is, 0…1: broad soft patches.
+  const LATTICE = (() => { const r = rng(20); return Array.from({ length: 64 * 64 }, r); })();
+  function noise(x, z) { const i = Math.floor(x), j = Math.floor(z), u = smooth(x - i), v = smooth(z - j), at = (a, b) => LATTICE[(a & 63) + (b & 63) * 64]; return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v); }
+  const sunny = (x, z) => clamp(0.5 + (noise(x * 0.32 + z * 0.12 + 9, z * 0.34 + 5) - 0.5) * 1.15 + (noise(x * 0.95 + 31, z * 0.95 + 17) - 0.5) * 0.4, 0, 1);
+  // Beyond the walls: even for a few metres, then low hills to the sides and behind the hall, and down to the sea in front.
+  function height(x, z) {
+    const o = Math.hypot(Math.max(0, Math.abs(x) - W / 2 - 6.5), Math.max(0, z - D / 2 - 6.5)), up = smooth(o / 15) * (2.7 + 1.1 * Math.sin(x * 0.13 + 1) * Math.cos(z * 0.11)) * smooth((z + 25) / 16);
+    return up - 6 * smooth((-z - D / 2 - 4.5) / 7);
+  }
+
+  function build({ THREE, p, root, tools: T, reduced }) {
+    const { own, ownMat, pair } = T, made = [], time = { value: 0 }, r = rng(4242);
+    const add = (mesh, group = root) => { group.add(mesh); return mesh; };
+    const shader = (kind, options) => { const m = ownMat(kind, new THREE.ShaderMaterial(options)); made.push(m); return m; };
+    let gone = false;
+
+    // ---------- the ground ----------
+    // The chart: r how far inside a path, g how far inside a bed, b how sunny, a how much light reaches it.
+    function chart() {
+      const { x: X, z: Z, per, far } = CHART, w = X * 2 * per, h = Z * 2 * per, path = new Float32Array(w * h).fill(-far), bed = new Float32Array(w * h).fill(-far), light = new Float32Array(w * h).fill(1), data = new Uint8Array(w * h * 4);
+      const each = (x0, z0, x1, z1, f) => { const a = clamp(Math.floor((x0 + X) * per), 0, w), b = clamp(Math.ceil((x1 + X) * per), 0, w), c = clamp(Math.floor((z0 + Z) * per), 0, h), d = clamp(Math.ceil((z1 + Z) * per), 0, h); for (let j = c; j < d; j++) for (let i = a; i < b; i++) f(j * w + i, (i + 0.5) / per - X, (j + 0.5) / per - Z); };
+      const half = G.WIDE / 2, m = half + far;
+      LINES.forEach((l, k) => {
+        const line = k === 0 ? [{ x: 0, z: 21 }, ...l] : k === 4 ? [...l, { x: 21, z: 0 }] : k === 5 ? [...l, { x: -21, z: 1 }] : l;      // out of a gate a path runs on a little
+        for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i]; each(Math.min(a.x, b.x) - m, Math.min(a.z, b.z) - m, Math.max(a.x, b.x) + m, Math.max(a.z, b.z) + m, (n, x, z) => { const d = half - toLine(x, z, a, b); if (d > path[n]) path[n] = d; }); }
+      });
+      for (const q of G.ROUNDS) each(q.x - q.r - far, q.z - q.r - far, q.x + q.r + far, q.z + q.r + far, (n, x, z) => { path[n] = Math.max(path[n], q.r - Math.hypot(x - q.x, z - q.z)); });
+      for (const b of G.BEDS) each(b.x - 3.4, b.z - 3.3, b.x + 3.4, b.z + 3.3, (n, x, z) => { bed[n] = Math.max(bed[n], (1 - Math.hypot((x - b.x) / G.BED.rx, (z - b.z) / G.BED.rz)) * G.BED.rz); });
+      // Soft shade at the foot of the walls, of benches and of what stands about.
+      const dim = (x, z, w2, d2, reach, strength) => each(x - w2 - reach, z - d2 - reach, x + w2 + reach, z + d2 + reach, (n, a, b) => { const g = Math.hypot(Math.max(0, Math.abs(a - x) - w2), Math.max(0, Math.abs(b - z) - d2)); light[n] = Math.min(light[n], 1 - strength * (1 - smooth(g / reach))); });
+      for (const s of [-1, 1]) { dim(0, s * (D / 2 + 0.15), W / 2 + 0.5, 0.2, 0.75, 0.32); dim(s * (W / 2 + 0.15), 0, 0.2, D / 2 + 0.5, 0.75, 0.32); }
+      for (const b of p.blocks) dim(b.x, b.z, b.r ? b.r * 0.7 : b.w / 2, b.r ? b.r * 0.7 : b.d / 2, 0.45, 0.34);
+      for (let n = 0, j = 0; j < h; j++) for (let i = 0; i < w; i++, n++) { data[n * 4] = (clamp(path[n] / far, -1, 1) * 0.5 + 0.5) * 255; data[n * 4 + 1] = (clamp(bed[n] / far, -1, 1) * 0.5 + 0.5) * 255; data[n * 4 + 2] = sunny((i + 0.5) / per - X, (j + 0.5) / per - Z) * 255; data[n * 4 + 3] = light[n] * 255; }
+      const t = own(new THREE.DataTexture(data, w, h)); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+    }
+    // Brushwork that repeats: r blades of grass, g grains and pebbles, b soft clouds.
+    function brush() {
+      const N = 512, c = canvas(N, N), g = c.getContext('2d', { willReadFrequently: true }), q = rng(8);
+      const wrap = (x, y, m, f) => { for (const a of [-N, 0, N]) for (const b of [-N, 0, N]) if (x + a > -m && x + a < N + m && y + b > -m && y + b < N + m) { g.save(); g.translate(x + a, y + b); f(); g.restore(); } };
+      const spot = (rx, ry, turn, fill, x = 0, y = 0) => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, TAU); g.fill(); };
+      g.fillStyle = 'rgb(118,128,0)'; g.fillRect(0, 0, N, N); g.lineCap = 'round';
+      for (let i = 0; i < 1700; i++) { const len = 9 + q() * 15, lean = (q() - 0.5) * 10, v = Math.round(84 + q() * 112), w = 1.6 + q() * 1.6; wrap(q() * N, q() * N, 28, () => { g.strokeStyle = `rgba(${v},128,0,.75)`; g.lineWidth = w; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(lean * 0.2, -len * 0.6, lean, -len); g.stroke(); }); }
+      const blades = g.getImageData(0, 0, N, N), d = blades.data; g.fillStyle = 'rgb(128,128,128)'; g.fillRect(0, 0, N, N);
+      for (let i = 0; i < 900; i++) { const s = 1 + q() * 2.4, v = Math.round(70 + q() * 130), turn = q() * 3; wrap(q() * N, q() * N, 8, () => spot(s * 1.3, s, turn, `rgba(${v},${v},${v},.6)`)); }
+      for (let i = 0; i < 60; i++) { const s = 4 + q() * 7; wrap(q() * N, q() * N, 18, () => { spot(s * 1.25, s, 0, 'rgba(70,70,70,.5)', 0.8, 1.6); spot(s * 1.2, s * 0.92, 0, 'rgba(224,224,224,.9)'); }); }
+      const grains = g.getImageData(0, 0, N, N).data, at = n => (x, y) => LATTICE[((x + n) % n) + ((y + n) % n) * 64], big = at(8), small = at(32);
+      const soft = (x, y, s, f) => { const i = Math.floor(x / s), j = Math.floor(y / s), u = smooth(x / s - i), v = smooth(y / s - j); return lerp(lerp(f(i, j), f(i + 1, j), u), lerp(f(i, j + 1), f(i + 1, j + 1), u), v); };
+      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; d[i + 1] = grains[i]; d[i + 2] = 255 * (0.62 * soft(x, y, N / 8, big) + 0.38 * soft(x, y, N / 32, small)); }
+      g.putImageData(blades, 0, 0);
+      const t = own(T.texture(c)); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+    }
+    const rgb = k => `rgb(${k.map(v => v.toFixed(1)).join()})`, SPAN = (CHART.far * 2).toFixed(1);
+    const ground = shader('garden ground', {
+      uniforms: { chart: { value: chart() }, brush: { value: brush() } },
+      vertexShader: `varying vec3 at; varying float lit;
+        void main() { at = position; lit = clamp(dot(normal, normalize(vec3(-.45, 1., .3))), 0., 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+      fragmentShader: `uniform sampler2D chart, brush; varying vec3 at; varying float lit;
+        vec3 rgb(float r, float g, float b) { return vec3(r, g, b) / 255.; }
+        void main() {
+          vec2 p = at.xz; vec4 c = texture2D(chart, vec2(p.x / ${(CHART.x * 2).toFixed(1)}, p.y / ${(CHART.z * 2).toFixed(1)}) + .5);
+          vec3 near = texture2D(brush, p * .36).rgb, wide = texture2D(brush, mat2(.8, .6, -.6, .8) * p * .071).rgb; float away = length(at - cameraPosition), fine = smoothstep(26., 6., away);
+          float path = (c.r - .5) * ${SPAN}, bed = (c.g - .5) * ${SPAN}, edge = max(fwidth(path), .012), rim = max(fwidth(bed), .012);
+          float sun = clamp(mix(c.b, .5, smoothstep(21., 26., max(abs(p.x), abs(p.y) + 2.))) + (wide.b - .5) * .55, 0., 1.);      // beyond the chart: none of its last points drawn out
+          vec3 col = sun < .5 ? mix(${rgb(GREEN[0])}, ${rgb(GREEN[1])}, sun * 2.) : mix(${rgb(GREEN[1])}, ${rgb(GREEN[2])}, sun * 2. - 1.);
+          col *= 1. + (near.r - .46) * mix(.16, .46, fine);
+          // Earth: soft, a little darker toward its edge, with crumbs.
+          bed += (near.b - .5) * .3; vec3 soil = mix(rgb(168., 118., 78.), rgb(196., 146., 100.), near.b) * (1. + (near.g - .5) * .5) * mix(.86, 1., smoothstep(.0, .35, bed));
+          col = mix(col, col * .84, smoothstep(-.16, .0, bed)); col = mix(col, soil, smoothstep(-rim, rim, bed));
+          // The path: cream sand with pebbles, blades of grass leaning over its edge.
+          path += (near.b - .5) * .26 + (near.r - .46) * .16 * fine; vec3 sand = mix(rgb(238., 211., 164.), rgb(250., 231., 192.), smoothstep(.3, .75, wide.b * .6 + near.b * .4)) * (1. + (near.g - .5) * mix(.08, .26, fine));
+          sand *= mix(.88, 1., smoothstep(.0, .24, path)); col = mix(col, col * .88, smoothstep(-.12, .0, path)); col = mix(col, sand, smoothstep(-edge, edge, path));
+          col *= mix(vec3(.62, .66, .74), vec3(1.), c.a) * mix(.72, 1.03, smoothstep(.55, .92, lit));
+          col = mix(col, rgb(206., 236., 226.), .42 * smoothstep(34., 95., away));
+          // Down at the sea: sand, and the edge of the water.
+          float low = -at.y + (near.b - .5) * 1.1; col = mix(col, sand, smoothstep(1.7, 2.3, low)); col = mix(col, rgb(120., 214., 218.), smoothstep(4.6, 5.3, low)); col = mix(col, vec3(1.), .8 * smoothstep(4.2, 4.6, low) * smoothstep(5.1, 4.8, low));
+          gl_FragColor = sRGBTransferEOTF(vec4(clamp(col, 0., 1.), 1.));
+          #include <colorspace_fragment>
+        }`,
+    });
+    {
+      const X = [-64, -54, -46, -40, -35, -31, -28, -26, -24, -21, -10, 0, 10, 21, 24, 26, 28, 31, 35, 40, 46, 54, 64], Z = [-28.5, -27.5, -26, -24.5, -23, -21.8, -20.6, -19.5, -10, 0, 10, 20, 22, 24, 26, 28, 31, 35, 40, 47, 56], pos = [], nor = [], index = [], v = new THREE.Vector3();
+      Z.forEach((z, j) => X.forEach((x, i) => {
+        pos.push(x, height(x, z), z); v.set(height(x - 0.5, z) - height(x + 0.5, z), 1, height(x, z - 0.5) - height(x, z + 0.5)).normalize(); nor.push(v.x, v.y, v.z);
+        if (i && j) { const b = j * X.length + i, a = b - X.length; index.push(a - 1, b - 1, a, a, b - 1, b); }
+      }));
+      const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(index); add(new THREE.Mesh(g, ground));
+    }
+
+    // ---------- the sky, the sea, the island ----------
+    // The picture of sea and sky (js/hall-window.js) stands once round the horizon, four times over; the strip of land in
+    // front, straight ahead. Degrees, not metres: however far one walks, the sea stays far away.
+    const blank = () => { const t = own(new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1)); t.needsUpdate = true; return t; };
+    const sky = shader('garden sky', {
+      uniforms: { sea: { value: blank() }, land: { value: blank() }, here: { value: 0 }, coast: { value: 0 }, time }, side: THREE.BackSide, depthWrite: false,
+      vertexShader: 'varying vec3 way; void main() { way = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = vec4(p.xy, p.w * .99999, p.w); }',
+      fragmentShader: `uniform sampler2D sea, land; uniform float here, coast, time; varying vec3 way;
+        void main() {
+          vec3 d = normalize(way); float az = degrees(atan(d.x, -d.z)), up = degrees(asin(clamp(d.y, -1., 1.))), down = max(-up, 0.), row = 7. * log(down * .06 + .12);
+          vec3 high = vec3(.27, .60, .93), low = vec3(.71, .89, .98), deep = vec3(.16, .55, .80), shoal = vec3(.36, .82, .84);
+          vec3 col = up > 0. ? mix(low, high, smoothstep(0., 46., up)) : mix(deep, shoal, smoothstep(0., 24., down));
+          vec2 q = vec2((az + 24.) / 90. + (up > 0. ? time * .00035 : sin(row * 1.7 + time * .6 + az * .35) * .0009 * (1. + down * .2)), up > 0. ? 760. - up * 17.07 : 760. + min(down * 17.07 + sin(az * .8 + row * 1.3 - time * .8) * .35 * min(down, 6.), 440.));
+          vec3 pic = texture2D(sea, vec2(q.x, 1. - clamp(q.y, 1., 1207.) / 1208.)).rgb; if (up < 0.) pic *= 1. + .07 * sin(row * 2.4 + time * .8 + 1.6 * sin(az * .3 + time * .23));
+          col = mix(col, pic, here * (up > 0. ? 1. - smoothstep(34., 43., up) : 1. - smoothstep(15., 25., down)));
+          col = mix(col, vec3(.86, .95, .98), .5 * exp(-abs(up) * (up > 0. ? .16 : .9)));
+          vec2 l = vec2((az + 21.) / 44., up / 4.6); float inside = step(0., l.x) * step(l.x, 1.) * step(l.y, 1.);
+          vec4 hill = texture2D(land, vec2(l.x, clamp(abs(l.y) * (up > 0. ? 1. : 3.), 0., 1.))) * coast * inside * (up > 0. ? 1. : .25 * exp(-down * .9));      // below the line: its reflection
+          col = col * (1. - hill.a) + hill.rgb; col = mix(col, vec3(1., .97, .88), .06);
+          gl_FragColor = sRGBTransferEOTF(vec4(clamp(col, 0., 1.), 1.));
+          #include <colorspace_fragment>
+        }`,
+    });
+    const dome = add(new THREE.Mesh(own(new THREE.SphereGeometry(100, 24, 16)), sky)); dome.frustumCulled = false; dome.renderOrder = 9;       // last: only where nothing else is
+    const picture = src => new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => no(new Error('Could not load ' + src)); i.src = src; });
+    // Without mipmaps: where the picture meets itself behind the visitor there would be a line.
+    const hang = (img, h) => { const c = canvas(1536, h); c.getContext('2d').drawImage(img, 0, 0); const t = own(new THREE.CanvasTexture(c)); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
+    const U = sky.uniforms, put = (file, h, name, flag) => picture(file).then(i => { if (gone) return; U[name].value = hang(i, h); U[flag].value = 1; }).catch(e => console.warn('hall garden picture:', e.message));
+    const ready = Promise.all([put(FILES[0], 1208, 'sea', 'here'), put(FILES[1], 160, 'land', 'coast')]);
+
+    // ---------- many small things ----------
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
+    // list: [{ x, y, z, rx, ry, rz, s: [x, y, z], c }]; c: a hex colour, or [r, g, b] from 0 to 1.
+    function many(geo, mat, list) {
+      const m = own(new THREE.InstancedMesh(geo, mat, list.length));
+      list.forEach((k, i) => { M.compose(P.set(k.x, k.y || 0, k.z), Q.setFromEuler(E.set(k.rx || 0, k.ry || 0, k.rz || 0)), S.set(...k.s)); m.setMatrixAt(i, M); m.setColorAt(i, Array.isArray(k.c) ? C.setRGB(...k.c, THREE.SRGBColorSpace) : C.set(k.c)); });
+      m.computeBoundingSphere(); return add(m);
+    }
+    // Light worked out beforehand, into the colours: bright on top, in warm shade below.
+    function shaded(geo, top, low) { const n = geo.attributes.normal, c = new Float32Array(n.count * 3); for (let i = 0; i < n.count; i++) { const k = lerp(low, top, clamp(n.getY(i) * 0.5 + 0.5 + (n.getZ(i) - n.getX(i)) * 0.06, 0, 1)); c.set([k, k * lerp(0.95, 1, k), k * lerp(0.9, 1, k)], i * 3); } geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return geo; }
+    function print(size, paint) { const c = canvas(size, size); paint(c.getContext('2d'), size, rng(size + 3)); const t = own(T.texture(c)); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+    const blot = (g, x, y, a, b, fill) => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, TAU); g.fill(); };
+
+    // The four edges: toward the sea, right, the hall, left. The one the camera has gone over is left out, like the walls
+    // of a room; so is what grows behind it (hedge: its first and last in the list of leafy things).
+    const edges = [[0, -1, D / 2], [1, 0, W / 2], [0, 1, D / 2], [-1, 0, W / 2]].map(([x, z, far]) => ({ x, z, far, wall: null, hedge: null, open: false })); let leafy = null, rest = null;
+    function open(c) {
+      let moved = false;
+      for (const e of edges) { const yes = c.x * e.x + c.z * e.z > e.far + (e.open ? -0.1 : 0) && c.y < 7; if (yes === e.open) continue; moved = true; e.open = yes; e.wall.visible = !yes; if (yes) leafy.instanceMatrix.array.fill(0, e.hedge[0] * 16, e.hedge[1] * 16); else leafy.instanceMatrix.array.set(rest.subarray(e.hedge[0] * 16, e.hedge[1] * 16), e.hedge[0] * 16); }
+      if (moved) leafy.instanceMatrix.needsUpdate = true;
+    }
+
+    // ---- walls of round black stone, as they stand between Jeju's fields ----
+    {
+      const geo = own(lying(THREE, new THREE.IcosahedronGeometry(1, 1), -0.5)), xyz = geo.attributes.position, v = new THREE.Vector3(), square = a => Math.sign(a) * Math.abs(a) ** 0.78;
+      for (let i = 0; i < xyz.count; i++) { v.fromBufferAttribute(xyz, i); const k = 0.94 * (1 + 0.07 * Math.sin(v.x * 3.7 + 1) * Math.sin(v.y * 4.1 + 2) + 0.05 * Math.sin(v.z * 5.3 + v.x * 2)); xyz.setXYZ(i, square(v.x) * k, square(v.y) * k, square(v.z) * k); }
+      shaded(geo, 1.3, 0.5);
+      const map = print(128, (g, n, q) => { g.fillStyle = '#f0ebe4'; g.fillRect(0, 0, n, n); for (let i = 0; i < 46; i++) { const x = q() * n, y = q() * n, s = 7 + q() * 12, light = i % 2 ? 'rgba(255,252,244,.3)' : 'rgba(150,140,134,.16)'; for (const a of [-n, 0, n]) blot(g, x + a, y, s, s * 0.7, light); } for (let i = 0; i < 120; i++) { const x = q() * n, y = q() * n, s = 0.7 + q() * q() * 2.4, dark = `rgba(104,92,88,${0.28 + q() * 0.26})`; for (const a of [-n, 0, n]) { blot(g, x + a + 0.6, y + 0.8, s, s * 0.85, 'rgba(255,255,255,.55)'); blot(g, x + a, y, s, s * 0.8, dark); } } });
+      const mat = ownMat('garden stone', new THREE.MeshBasicMaterial({ map, vertexColors: true })), TONE = [0x978f8b, 0xa69d96, 0x8a8380, 0xb0a69c, 0x93968f, 0x9ea583];      // the last with a little moss
+      // Two rows from a to b, along x or z, at `at` on the other axis.
+      const line = (a, b, along, at) => {
+        const out = [], x = along === 'x';
+        for (const row of [0, 1]) for (let u = a + (row ? 0.25 : 0.05); u < b - (row ? 0.25 : 0.05);) {
+          const w = Math.min(0.76 + r() * 0.48, Math.max(0.4, b - u)), h = row ? 0.4 + r() * 0.13 : 0.5, y = row ? 0.6 + r() * 0.03 : 0.2, c = u + w * 0.46, d = at + (r() - 0.5) * 0.07, lift = (r() - 0.5) * 0.16; u += w * 0.93;
+          if (row && r() < 0.05) continue;
+          out.push({ x: x ? c : d, y, z: x ? d : c, rx: x ? 0 : lift, ry: (x ? 0 : PI / 2) + (r() - 0.5) * 0.3, rz: x ? lift : 0, s: [w * 0.56, h * 0.56, 0.27 + r() * 0.05], c: TONE[Math.floor(r() * 6)] });
+        }
+        return out;
+      };
+      const X = W / 2 + 0.24, Z = D / 2 + 0.24, gap = 1.12, F = FRONT.L / 2, z1 = G.GATES.back.z, z2 = G.GATES.next.z;
+      const rocks = p.pots.filter(k => k.kind === 'rock').map((k, i) => ({ x: k.x, y: k.r * 0.5, z: k.z, ry: i * 1.3, rz: 0.12, s: [k.r * 1.1, k.r * 0.95, k.r * 0.95], c: TONE[i % 5] }));
+      // One mesh a side: from most places two of them are not on the screen.
+      edges[0].wall = many(geo, mat, line(-X, X, 'x', -Z)); edges[1].wall = many(geo, mat, [...line(-Z, z2 - gap, 'z', X), ...line(z2 + gap, Z, 'z', X)]);
+      edges[2].wall = many(geo, mat, [...line(-X, -F - 0.1, 'x', Z), ...line(F + 0.1, X, 'x', Z)]); many(geo, mat, rocks); edges[3].wall = many(geo, mat, [...line(-Z, z1 - gap, 'z', -X), ...line(z1 + gap, Z, 'z', -X)]);
+    }
+
+    // ---- leafy things: hedges outside, trees on the hills, tubs of hydrangea ----
+    {
+      const map = print(256, (g, n, q) => {
+        g.fillStyle = '#c9cfbd'; g.fillRect(0, 0, n, n);
+        for (let i = 0; i < 520; i++) { const x = q() * n, y = q() * n, s = 9 + q() * 7, a = q() * TAU, v = Math.round(178 + q() * 60 * (i / 520 + 0.28)); for (const o of [-n, 0, n]) for (const u of [-n, 0, n]) { if (x + o < -20 || x + o > n + 20 || y + u < -20 || y + u > n + 20) continue; g.save(); g.translate(x + o, y + u); g.rotate(a); blot(g, 1.5, 2.5, s, s * 0.55, 'rgba(110,128,92,.35)'); blot(g, 0, 0, s, s * 0.52, `rgb(${v},${v},${Math.round(v * 0.94)})`); g.restore(); } }
+      });
+      map.repeat.set(2, 1);
+      const mat = ownMat('garden leaves', new THREE.MeshBasicMaterial({ map, vertexColors: true })), list = [], puff = (x, y, z, q, c, k = 0.9) => list.push({ x, y, z, ry: r() * TAU, s: [q, q * k, q], c }), GREENS = [0x9bcf63, 0x86bd52, 0xb2dc74, 0x78b04c];
+      // Low growth just beyond the walls, leaving the sea free.
+      const outside = (x, z) => { const q = 0.5 + r() * 0.42; puff(x, q * 0.35, z, q, GREENS[Math.floor(r() * 4)], 0.85); };
+      const behind = (i, f) => { const from = list.length; f(); edges[i].hedge = [from, list.length]; };
+      for (const s of [-1, 1]) behind(s > 0 ? 1 : 3, () => { for (let z = -13; z < 15; z += 1.7 + r() * 1.5) if (Math.abs(z - (s > 0 ? G.GATES.next.z : G.GATES.back.z)) > 2) outside(s * (W / 2 + 0.95 + r() * 0.5), z); });
+      behind(2, () => { for (const s of [-1, 1]) for (let x = FRONT.L / 2 + 0.9; x < W / 2; x += 1.5 + r()) outside(s * x, D / 2 + 1 + r() * 0.4); });
+      behind(0, () => { for (const s of [-1, 1]) { outside(s * (W / 2 - 1.5), -D / 2 - 1); outside(s * (W / 2 - 3.6), -D / 2 - 0.9); } });
+      // Trees a good way off, so that no camera ever gets into one.
+      const { lit, mesh } = pair(), TREES = [[-26.5, -9.5, 1.1], [-28, 4.8, 1.35], [-25.8, 13.6, 1], [27, -8, 1.2], [26, 6.8, 1.05], [28.6, 14.5, 1.4], [-18, 25.5, 1.25], [-10.8, 27, 1], [11.5, 26.5, 1.3], [19.5, 24.8, 1.05]];
+      TREES.forEach(([x, z, k], i) => {
+        const y = height(x, z); lit.cyl(x, y + 0.9 * k, z, 0.14 * k, 0.22 * k, 2 * k, 0x9a6c42, { seg: 7 });
+        for (const [a, b, c, q] of [[0, 2.7, 0, 1.25], [0.85, 2.15, 0.25, 0.85], [-0.8, 2.2, -0.2, 0.9]]) puff(x + a * k, y + b * k, z + c * k, q * k, i % 3 ? GREENS[i % 4] : 0x86bd52);
+        if (i % 2 === 0) for (let j = 0; j < 9; j++) { const t = j * 2.4 + i, q = 1.22 * k, up = -0.35 + (j % 4) * 0.25, h = Math.sqrt(1 - up * up); lit.add(T.BEAD, 0xff9d3a, x + Math.cos(t) * q * h, y + 2.65 * k + up * q * 0.9, z + Math.sin(t) * q * h, { scale: Array(3).fill(0.14 * k) }); }
+      });
+      const HYDRA = [0xc9b6f2, 0xa9c4f6, 0xf6b9d6];
+      p.pots.forEach((k, i) => { if (k.kind === 'tub') for (let j = 0; j < 4; j++) { const t = j * 2.4 + i; puff(k.x + (j ? Math.cos(t) * 0.18 : 0), 0.62 + (j ? 0 : 0.16), k.z + (j ? Math.sin(t) * 0.18 : 0), j ? 0.19 : 0.21, HYDRA[(i + j) % 3], 0.92); } });
+      puff(0, 0.2, 0, 0.8, 0x8fc658, 0.42);                    // the flower bed in the middle
+      leafy = many(own(shaded(new THREE.SphereGeometry(1, 10, 6), 1.2, 0.62)), mat, list); rest = leafy.instanceMatrix.array.slice(); add(mesh());
+    }
+
+    // ---- grass and small wild flowers, nodding ----
+    const sway = shader('garden sway', {
+      uniforms: { time }, side: THREE.DoubleSide, vertexColors: true,
+      vertexShader: `attribute float own; varying vec3 col; uniform float time;
+        void main() {
+          vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); float free = w.y - instanceMatrix[3].y;
+          w.x += (sin(time * 1.5 + w.x * .8 + w.z * .5) * .13 + sin(time * 2.7 + w.z * 1.7) * .05) * free; w.z += sin(time * 1.2 + w.x * .6) * .06 * free;
+          col = mix(color, color * instanceColor, own); gl_Position = projectionMatrix * viewMatrix * w;
+        }`,
+      fragmentShader: `varying vec3 col; void main() { gl_FragColor = vec4(col, 1.);
+        #include <colorspace_fragment>
+        }`,
+    });
+    // tris: [three points, their colours, own]; own 1: grey, to be tinted by the instance's colour.
+    function strand(tris) {
+      const pos = [], col = [], mine = [];
+      for (const [pts, colors, o] of tris) pts.forEach((q, i) => { pos.push(...q); if (o) C.setScalar(colors[i]); else C.set(colors[i]); col.push(C.r, C.g, C.b); mine.push(o); });
+      const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('own', new THREE.Float32BufferAttribute(mine, 1)); return g;
+    }
+    const clear = (x, z, m) => offPath(x, z) > m && offBed(x, z) > m && p.blocks.every(b => gapTo(b, x, z) > 0.02);
+    {
+      const blades = [], list = [];
+      for (let i = 0; i < 5; i++) { const a = i * 2.4, w = 0.13, lean = 0.32 + (i % 3) * 0.16, x = Math.cos(a) * 0.16, z = Math.sin(a) * 0.16, px = -Math.sin(a) * w, pz = Math.cos(a) * w; blades.push([[[x - px, -0.05, z - pz], [x + px, -0.05, z + pz], [x + Math.cos(a) * lean, 0.8 + (i % 2) * 0.35, z + Math.sin(a) * lean]], [0.8, 0.8, 1.32], 1]); }
+      const tuft = (x, z, k) => { const q = (0.1 + r() * 0.075) * k; list.push({ x, z, ry: r() * TAU, s: [q, q * (0.85 + r() * 0.4), q], c: grass(clamp(sunny(x, z) + (r() - 0.45) * 0.3, 0, 1)) }); };
+      // Most of it grows along the paths and beds and at the foot of the walls, where a hard edge would show.
+      for (const l of LINES) for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.round(d * 5.5); for (let j = 0; j < n; j++) { const t = r(), s = (j % 2 ? 1 : -1) * (G.WIDE / 2 + 0.02 + r() * r() * 0.5), x = lerp(a.x, b.x, t) - (b.z - a.z) / d * s, z = lerp(a.z, b.z, t) + (b.x - a.x) / d * s; if (clear(x, z, -0.02)) tuft(x, z, 1.05); } }
+      for (const b of G.BEDS) for (let j = 0; j < 34; j++) { const t = r() * TAU, k = 1.03 + r() * 0.12, x = b.x + Math.cos(t) * G.BED.rx * k, z = b.z + Math.sin(t) * G.BED.rz * k; if (offPath(x, z) > 0) tuft(x, z, 1.05); }
+      for (let j = 0; j < 190; j++) { const s = r() < 0.5 ? -1 : 1, e = r() * 0.4 + 0.05, side = r() < 0.5, x = side ? s * (W / 2 - e) : (r() - 0.5) * W, z = side ? (r() - 0.5) * D : s * (D / 2 - e); if (clear(x, z, 0.1)) tuft(x, z, 1.35); }
+      for (let j = 0; j < 1500 && list.length < 1000; j++) { const x = (r() - 0.5) * (W - 0.6), z = (r() - 0.5) * (D - 0.6); if (noise(x * 0.7 + 3, z * 0.7) + r() * 0.5 > 0.62 && clear(x, z, 0.05)) tuft(x, z, 1); }
+      many(strand(blades), sway, list);
+
+      // A daisy of six petals on its stalk; the petals take the colour of each, the middle stays yellow.
+      const f = [[[[-0.05, 0, 0], [0.05, 0, 0], [0, 1, 0]], [0x86b84e, 0x86b84e, 0x9ccb5c], 0]];
+      for (let i = 0; i < 6; i++) { const t = i * TAU / 6, at = (a, q, y) => [Math.cos(a) * q, y, Math.sin(a) * q]; f.push([[at(t, 0.05, 1), at(t - 0.42, 0.42, 1.07), at(t, 0.56, 1.1)], [0.9, 0.97, 1], 1], [[at(t, 0.05, 1), at(t, 0.56, 1.1), at(t + 0.42, 0.42, 1.07)], [0.9, 1, 0.97], 1]); }
+      for (let i = 0; i < 5; i++) { const a = i * TAU / 5, b = a + TAU / 5; f.push([[[0, 1.17, 0], [Math.cos(b) * 0.17, 1.1, Math.sin(b) * 0.17], [Math.cos(a) * 0.17, 1.1, Math.sin(a) * 0.17]], [0xffd23f, 0xffbd2e, 0xffbd2e], 0]); }
+      const wild = [], TINT = [0xffffff, 0xffffff, 0xfff6e0, 0xffc4dc, 0xffe07a, 0xd9c6f7];
+      for (let j = 0; j < 46; j++) { const x0 = (r() - 0.5) * (W - 2), z0 = (r() - 0.5) * (D - 2), c = TINT[Math.floor(r() * 6)]; for (let i = 0; i < 4; i++) { const x = x0 + (r() - 0.5) * 1.1, z = z0 + (r() - 0.5) * 1.1, q = 0.13 + r() * 0.05; if (Math.abs(x) < W / 2 - 0.3 && Math.abs(z) < D / 2 - 0.3 && clear(x, z, 0.12)) wild.push({ x, z, ry: r() * 6, rx: (r() - 0.5) * 0.5, rz: (r() - 0.5) * 0.5, s: [q, q, q], c }); } }
+      // The bed in the middle: Jeju's yellow rape flowers.
+      for (let j = 0; j < 58; j++) { const t = j * 2.39996, q = Math.sqrt((j + 0.5) / 58) * 0.72, y = 0.12 + 0.36 * Math.sqrt(1 - (q / 0.8) ** 2); wild.push({ x: Math.cos(t) * q, y, z: Math.sin(t) * q, ry: j, rx: Math.sin(t) * 0.5, rz: -Math.cos(t) * 0.5, s: [0.17, 0.15 + r() * 0.07, 0.17], c: j % 9 === 4 ? 0xffffff : j % 2 ? 0xffd93b : 0xffc82e }); }
+      many(strand(f), sway, wild);
+    }
+
+    // ---------- what is built ----------
+    const shades = [], stone = pair(), { lit } = stone;
+    function benchOf(s, b) {
+      const f = forward(b.yaw), side = Math.abs(f.x) > 0.5, put = (u, y, d, w, h, dep, c) => s.box(b.x - f.z * u + f.x * d, y, b.z + f.x * u + f.z * d, w, h, dep, c, { ry: b.yaw });
+      for (const d of [-0.17, 0, 0.17]) s.add(T.slab(b.w, 0.155, 0.07, 0.05, 0.016), 0xd39a5f, b.x + f.x * d, H.SEAT_Y - 0.07, b.z + f.z * d, { ry: b.yaw });
+      for (const y of [0.62, 0.8]) put(0, y, -0.33, b.w, 0.13, 0.05, 0xd9a269);
+      for (const u of [-1, 1]) { const k = u * (b.w / 2 - 0.16); put(k, 0.44, -0.29, 0.08, 0.88, 0.06, 0xa9713f); put(k, 0.17, 0.19, 0.08, 0.35, 0.07, 0xa9713f); put(k, 0.31, -0.05, 0.07, 0.06, 0.46, 0xa9713f); }
+      for (const q of b.seats) T.cushion(s, q);
+      shades.push([b.x, b.z, (side ? 0.62 : b.w) * 1.5 + 0.2, (side ? b.w : 0.62) * 1.5 + 0.2]);
+    }
+    for (const b of p.benches) benchOf(lit, b);
+    // Two of Jeju's stone grandfathers greet at the hall's door, small and round. Rough stone, so they are shaped together
+    // first and then placed with the colours they have.
+    function guard(x, z, turn) {
+      const s = H.sculpt(THREE), C1 = 0xaaa29b, C2 = 0x958d87, C3 = 0xb8b0a8;
+      s.lathe([[0, 0], [0.3, 0], [0.33, 0.06], [0.32, 0.3], [0.25, 0.52], [0.2, 0.58]], C1, 0, 0, 0, { seg: 16 }); s.ball(0, 0.75, 0, 0.27, 0.26, 0.25, C1, { seg: 14 });
+      s.lathe([[0.33, 0.86], [0.345, 0.9], [0.31, 0.94], [0.25, 0.96], [0.22, 1.08], [0.13, 1.15], [0, 1.17]], C2, 0, 0, 0, { seg: 16 });
+      const dot = (u, y, d, a, b, c, color, rz = 0) => s.add(T.BEAD, color, u, y, d, { rz, scale: [a, b, c] });
+      for (const k of [-1, 1]) { dot(k * 0.1, 0.78, 0.215, 0.064, 0.064, 0.052, C3); dot(k * 0.1, 0.78, 0.264, 0.031, 0.033, 0.014, 0x5e5856); dot(k * 0.175, 0.7, 0.19, 0.047, 0.031, 0.032, 0xf0a593); }
+      dot(0, 0.71, 0.25, 0.05, 0.064, 0.052, C3); dot(-0.12, 0.42, 0.24, 0.135, 0.062, 0.085, C3, -0.25); dot(0.12, 0.28, 0.27, 0.135, 0.062, 0.085, C3, 0.25);
+      const g = s.geometry(), col = g.attributes.color; let i = 0; lit.add(g, null, x, 0, z, { ry: turn, paint: () => C.fromBufferAttribute(col, i++) });
+    }
+    for (const k of p.pots) {
+      if (k.kind === 'guard') guard(k.x, k.z, PI + Math.sign(k.x) * 0.25);
+      else if (k.kind === 'tub') { lit.lathe([[0.2, 0], [0.23, 0.02], [0.3, 0.38], [0.33, 0.4], [0.33, 0.46], [0.28, 0.46], [0.27, 0.42]], 0xf3dcc0, k.x, 0, k.z, { seg: 14 }); lit.lathe([[0.275, 0.43], [0.001, 0.45]], 0x9c7a4f, k.x, 0, k.z, { seg: 12 }); }
+      else if (k.kind === 'bed') { for (let i = 0; i < 15; i++) { const t = i * TAU / 15; lit.add(T.BEAD, [0xa39a92, 0x8f8884, 0xb0a79d][i % 3], k.x + Math.cos(t) * 0.82, 0.09, k.z + Math.sin(t) * 0.82, { ry: -t, scale: [0.12, 0.14, 0.185] }); } }
+      shades.push([k.x, k.z, k.r * 3.2, k.r * 3.2]);
+    }
+    // A row of small stones round every bed, with gaps to step through.
+    const PEBBLE = lying(THREE, T.BEAD, -0.35);
+    for (const b of G.BEDS) for (let i = 0; i < 21; i++) { const t = (i + r() * 0.4) * TAU / 21; if (r() < 0.2) continue; const q = 0.085 + r() * 0.055; lit.add(PEBBLE, [0xcdbfae, 0xb5a99d, 0xdccdb8][i % 3], b.x + Math.cos(t) * G.BED.rx * 1.02, q * 0.35, b.z + Math.sin(t) * G.BED.rz * 1.02, { ry: r() * 3, scale: [q * 1.25, q * 0.8, q] }); }
+    // A side way that leads nowhere yet: a low white gate, shut.
+    function shut(s) {
+      for (const k of [-1, 1]) { s.box(k * 1.02, 0.5, 0, 0.15, 1, 0.15, 0xf6e6cd); s.ball(k * 1.02, 1.05, 0, 0.1, 0.1, 0.1, 0xffd9a0, { seg: 10 }); }
+      for (let i = 0; i < 7; i++) { const h = 0.62 + 0.14 * Math.cos((i - 3) / 3 * 1.4); s.box((i - 3) * 0.265, 0.09 + h / 2, 0, 0.14, h, 0.05, 0xfff6e4); }
+      for (const y of [0.28, 0.58]) s.box(0, y, -0.05, 1.95, 0.09, 0.05, 0xf3dcb8);
+    }
+    add(stone.mesh());
+    {
+      const pos = [], uv = [], index = [];
+      shades.forEach(([x, z, w, d], i) => { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(x + a * w / 2, 0.0115, z + b * d / 2); uv.push((a + 1) / 2, (1 - b) / 2); } index.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2); });
+      const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); add(new THREE.Mesh(g, T.shadowMat)).renderOrder = 1;
+    }
+
+    // ---- the gates: the hall's front, and the arches of flowers on either side ----
+    for (const w of p.walls) {
+      const g = new THREE.Group(); g.position.set(w.x, 0, w.z); g.rotation.y = w.yaw; root.add(g); w.group = g; const it = w.items[0], out = pair();
+      if (w.gate === 'hall') front(w, it, out);
+      else if (!it) shut(out.lit);
+      else {
+        const a = it.w / 2 + 0.1, line = archLine(0, a, it.spring, 0);
+        for (const d of [0.16, -0.16]) out.lit.tube(Array.from({ length: 24 }, (_, i) => { const q = line(i / 23); return [q.x, q.y, d]; }), 0.05, 0xf6e6cd, { along: 40, seg: 6 });
+        for (let i = 1; i < 12; i++) { const q = line(i / 12); out.lit.box(q.x, q.y, 0, 0.05, 0.05, 0.36, 0xead2ac); }
+        vine(THREE, out.lit, archLine(0, a, it.spring, 0.17), { n: 145, blooms: 48, thick: 0.17, seed: w.x > 0 ? 31 : 32 }); it.door = door(it, on(w, 0, -0.96), on(w, 1.75, -0.75));
+      }
+      const m = out.mesh(); if (m) add(m, g);
+    }
+    function front(w, it, { lit, plain }) {
+      const { L, h, deep, arch: far } = FRONT, half = L / 2, z0 = -T.thick, z1 = -deep, gates = [[-far, 1.35, 1.7], [0, GATE.w / 2, GATE.spring], [far, 1.35, 1.7]];
+      const s = new THREE.Shape(); s.moveTo(-half, 0); for (const [u, a, sp] of gates) { s.lineTo(u - a, 0); s.lineTo(u - a, sp); s.absarc(u, sp, a, PI, 0, true); s.lineTo(u + a, 0); } s.lineTo(half, 0); s.lineTo(half, h); s.lineTo(-half, h); s.closePath();
+      plain.add(new THREE.ShapeGeometry(s, 20), 0xfff1da);
+      for (const [u, a, sp] of gates) lit.add(T.ribbon(rim(T, lit, u, a, sp, 0.15, 0.06, [0xfffaf0, 0xf1d8b4]), T.arch(a, sp, z0)), 0xf7dfba, u);
+      // Piers, a cornice and a flat roof with a little depth, for whoever looks from the sea or from above.
+      lit.box(0, h + 0.06, z0 / 2 + 0.04, L + 0.3, 0.16, 0.5, 0xfff6e6); lit.box(0, h - 0.12, 0.05, L, 0.08, 0.1, 0xf5dcb8); plain.add(new THREE.PlaneGeometry(L, deep), 0xf6dfc0, 0, h + 0.02, z1 / 2, { rx: -PI / 2 });
+      for (const k of [-1, 1]) { lit.box(k * (half - 0.09), h / 2, z1 / 2 - 0.01, 0.18, h - 0.02, deep - 0.02, 0xf3dbb6); lit.box(k * 2.225, 0.13, 0.05, 1.95, 0.26, 0.1, 0xecd0a6); lit.box(k * 6.95, 0.13, 0.05, 1.5, 0.26, 0.1, 0xecd0a6); }
+      // Inside, in the light of the lamps: paintings on a warm wall, benches, wooden boards.
+      const A = new THREE.Color(0xfff3dc), B = new THREE.Color(0xffdcaa), K = new THREE.Color(), N = new THREE.Color();
+      plain.add(new THREE.PlaneGeometry(L - 0.3, h, 20, 6), null, 0, h / 2, z1, { paint: (x, y) => K.copy(A).lerp(B, clamp(0.35 + 0.4 * Math.abs(Math.sin(x * 0.67)) - y * 0.1, 0, 1)) });
+      plain.add(new THREE.PlaneGeometry(L - 0.3, deep), 0xe9c48c, 0, 0.004, z1 / 2, { rx: -PI / 2 }); plain.add(new THREE.PlaneGeometry(L - 0.3, deep), 0xfbe7c6, 0, h - 0.2, z1 / 2, { rx: PI / 2 }); plain.box(0, 0.09, z1 + 0.03, L - 0.3, 0.18, 0.05, 0xd2a064);
+      const hung = (u, y, a, b, paint) => { lit.box(u, y, z1 + 0.05, a + 0.2, b + 0.2, 0.08, 0xd9a55c); plain.box(u, y, z1 + 0.07, a + 0.06, b + 0.06, 0.07, 0xfffaf0); plain.add(new THREE.PlaneGeometry(a, b, 1, 6), null, u, y, z1 + 0.115, { paint: (x, q) => paint(q / b + 0.5) }); };
+      const seaside = k => (k > 0.5 ? K.set('#8fd0f3').lerp(N.set('#ddf3fa'), (1 - k) * 2) : K.set('#2f9fcf').lerp(N.set('#66d0d2'), 1 - k * 2)), meadow = k => K.set(k > 0.45 ? '#ffe7ae' : '#a9d56e'), evening = k => K.set('#ffc6a8').lerp(N.set('#cdb6ee'), k);
+      hung(0.05, 1.95, 1.5, 1.05, seaside); hung(-far - 0.35, 1.9, 1.05, 1.3, meadow); hung(-far + 0.95, 1.9, 0.7, 0.9, evening); hung(far - 0.55, 1.9, 0.95, 1.2, evening); hung(far + 0.65, 1.95, 1.05, 0.8, seaside);
+      for (const [x, y, c] of [[-0.25, 0.1, 0xff8a7a], [0.1, 0.32, 0xffc53d], [0.24, 0, 0xff9ec4], [-0.1, -0.15, 0xffffff]]) plain.add(new THREE.CircleGeometry(0.11, 12), c, -far - 0.35 + x, 1.95 + y, z1 + 0.12);
+      plain.add(new THREE.CircleGeometry(0.16, 16), 0xfff3c4, far - 0.55, 2.1, z1 + 0.12);
+      for (const u of [-far, far]) { lit.box(u, 0.4, z1 + 1.1, 1.3, 0.08, 0.4, 0xb9683a); for (const k of [-1, 1]) lit.box(u + k * 0.5, 0.18, z1 + 1.1, 0.08, 0.36, 0.34, 0x8f5027); }
+      // Bougainvillea over all of it: along the roof, hanging down between the arches and at the corners.
+      vine(THREE, lit, t => ({ x: (t - 0.5) * (L - 0.4), y: h - 0.02 - 0.16 * Math.abs(Math.sin(t * 23)), z: 0.07 }), { n: 260, blooms: 92, thick: 0.3, seed: 11, size: 1.3 });
+      for (const [u, seed] of [[-2.25, 12], [2.25, 13], [-half + 0.35, 14], [half - 0.35, 15]]) vine(THREE, lit, t => ({ x: u + Math.sin(t * 5 + seed) * 0.24, y: h - 0.1 - t * (2.1 + (seed % 3) * 0.35), z: 0.07 }), { n: 78, blooms: 29, thick: 0.28, seed, size: 1.25 });
+      // Its sides, seen from the corners of the garden: a round window, and flowers here too.
+      for (const k of [-1, 1]) {
+        const x = k * half, z = z1 / 2 - 0.1; for (const [a, d, c] of [[0.62, 0.05, 0xfffaf0], [0.5, 0.07, 0x9ed6ee]]) lit.cyl(x + k * d / 2, 2.35, z, a, a, d, c, { rz: PI / 2, seg: 24 });
+        lit.box(x + k * 0.05, 2.35, z, 0.07, 1.04, 0.07, 0xfffaf0); lit.box(x + k * 0.05, 2.35, z, 0.07, 0.07, 1.04, 0xfffaf0); lit.box(x + k * 0.02, 0.13, z1 / 2, 0.08, 0.26, deep, 0xecd0a6);
+        vine(THREE, lit, t => ({ x: x + k * 0.03, y: h - 0.05 - 0.14 * Math.abs(Math.sin(t * 9)), z: -t * deep }), { n: 62, blooms: 22, thick: 0.26, seed: 20 + k, size: 1.3, side: k });
+        vine(THREE, lit, t => ({ x: x + k * 0.03, y: h - 0.2 - t * 2.3, z: -0.4 - Math.sin(t * 4) * 0.2 }), { n: 50, blooms: 18, thick: 0.24, seed: 23 + k, size: 1.25, side: k });
+      }
+      if (it) it.door = door(it, on(w, 0, z0 - 0.6), on(w, 2.05, z0 - 0.35));      // the way back in; a cat goes on behind the pier beside it
+    }
+
+    // ---------- where something can be planted ----------
+    // Soil in a stitched ring and a twinkle over it: a shape, not only a colour, and as large as what can grow there.
+    const SPOT = { flower: 0.74, bush: 1.35, tree: 1.6, big: 2.3 }, seen = { value: 0 }; let marks = null, shown = false;
+    function mark() {
+      const n = 256, m = n / 2, c = canvas(n, n), g = c.getContext('2d'), q = rng(3), k = g.createRadialGradient(m, m, 10, m, m, 96);
+      k.addColorStop(0, 'rgba(150,98,58,.95)'); k.addColorStop(0.72, 'rgba(164,110,68,.85)'); k.addColorStop(1, 'rgba(164,110,68,0)'); g.fillStyle = k; g.fillRect(0, 0, n, n);
+      for (let i = 0; i < 90; i++) { const a = q() * TAU, d = Math.sqrt(q()) * 74; blot(g, m + Math.cos(a) * d, m + Math.sin(a) * d, 2 + q() * 4, 2 + q() * 3, i % 2 ? 'rgba(112,70,40,.55)' : 'rgba(214,164,112,.6)'); }
+      g.lineCap = 'round'; g.setLineDash([17, 21]); for (const [w, color] of [[17, 'rgba(120,76,42,.4)'], [11, '#fffbe6']]) { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); g.arc(m, m, 109, 0, TAU); g.stroke(); }
+      const soil = new THREE.InstancedMesh(T.quad, shader('garden plot', {
+        uniforms: { map: { value: own(T.texture(c)) }, seen }, transparent: true, depthWrite: false,
+        vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }',
+        fragmentShader: `uniform sampler2D map; uniform float seen; varying vec2 v; void main() { gl_FragColor = texture2D(map, v); gl_FragColor.a *= seen;
+          #include <colorspace_fragment>
+          }`,
+      }), G.PLOTS.length);
+      const star = new THREE.InstancedMesh(T.quad, shader('garden twinkle', {
+        uniforms: { time, seen }, transparent: true, depthWrite: false,
+        vertexShader: `varying vec2 v; varying float k; uniform float time;
+          void main() { vec3 p = instanceMatrix[3].xyz; float t = time * 1.9 + p.x * 3.1 + p.z * 5.3; k = .55 + .45 * sin(t); p.y += .05 * sin(t * .5); v = uv * 2. - 1.; vec4 e = viewMatrix * modelMatrix * vec4(p, 1.); e.xy += position.xy * instanceMatrix[0].x * (.7 + .3 * k); gl_Position = projectionMatrix * e; }`,
+        fragmentShader: `varying vec2 v; varying float k; uniform float seen;
+          void main() { vec2 a = abs(v); float s = sqrt(a.x) + sqrt(a.y), core = smoothstep(1., .86, s); if (core <= 0.) discard; gl_FragColor = vec4(mix(vec3(1., .72, .16), vec3(1., .98, .82), smoothstep(.86, .5, s)), core * seen * (.45 + .55 * k));
+          #include <colorspace_fragment>
+          }`,
+      }), G.PLOTS.length * 3);
+      soil.renderOrder = 1; star.renderOrder = 3; for (const o of [soil, star]) { own(o); o.frustumCulled = false; o.visible = false; root.add(o); } marks = { soil, star };
+    }
+    function showPlots(yes, { taken = null, flowerOnly = false } = {}) {
+      shown = !!yes; if (!shown) return; if (!marks) mark();
+      const has = taken instanceof Set ? taken : new Set(taken || []); let n = 0, m = 0;
+      for (const q of G.PLOTS) {
+        if (has.has(q.n) || (flowerOnly && q.size !== 'flower')) continue; const s = SPOT[q.size], few = q.size === 'flower', w = few ? 0.24 : 0.34;
+        M.compose(P.set(q.x, 0.02 + (q.n % 5) * 0.0012, q.z), Q.setFromEuler(E.set(-PI / 2, 0, q.n)), S.set(s, s, 1)); marks.soil.setMatrixAt(n++, M);
+        for (let i = 0; i < (few ? 1 : 3); i++) { const t = q.n + i * 2.1, k = s * (few ? 0.18 : 0.36); M.makeScale(w, w, w); M.setPosition(q.x + Math.cos(t) * k, 0.27 + (i % 2) * 0.2, q.z + Math.sin(t) * k); marks.star.setMatrixAt(m++, M); }
+      }
+      marks.soil.count = n; marks.star.count = m; for (const o of [marks.soil, marks.star]) { o.instanceMatrix.needsUpdate = true; o.visible = true; }
+    }
+
+    // ---------- below the grown trees ----------
+    let props = [];
+    function clearProps() { for (const o of props) H.dispose(o); props = []; }
+    function furnish(g) {
+      clearProps(); const K = H.gardenProps; if (!K) return;
+      const place = (make, q) => { try { const o = make(); if (!o) return; o.position.set(q.x, 0, q.z); o.rotation.y = q.yaw + PI; root.add(o); props.push(o); } catch (e) { console.error('hall garden props error:', e); } };      // they are made to face +z
+      if (K.bench) for (const b of g.benches) place(() => K.bench(THREE, b.seed), b);
+      const words = H.gardenUi && H.gardenUi.words;              // what a sign says: hall-garden-ui.js
+      if (K.sign && words) for (const s of g.signs) place(() => K.sign(THREE, words.sign(s.plant)), s);
+    }
+
+    // ---------- every frame ----------
+    // The camera draws nearer before it goes over the wall; beyond the wall it stays on even ground.
+    const room = (x, z, f, mx, mz) => { const a = f.x > 0 ? (x + mx) / f.x : f.x < 0 ? (x - mx) / f.x : Infinity, b = f.z > 0 ? (z + mz) / f.z : f.z < 0 ? (z - mz) / f.z : Infinity; return Math.max(0, Math.min(a, b)); };
+    function within(x, z, f, d) { return Math.min(d, Math.max(room(x, z, f, W / 2 - 0.5, D / 2 - 0.5), Math.min(d * 0.92, room(x, z, f, W / 2 + VERGE, D / 2 + VERGE)))); }
+    function update(dt) {
+      if (!reduced) time.value += Math.min(dt || 0, 0.1);
+      if (marks && seen.value !== +shown) { seen.value = reduced ? +shown : clamp(seen.value + (shown ? dt : -dt) / 0.35, 0, 1); if (!seen.value) marks.soil.visible = marks.star.visible = false; }
+    }
+    // The first material of each kind outlives the room for its shader; it must not hold on to this room's pictures.
+    function dispose() { gone = true; clearProps(); for (const m of made) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value = null; }
+    return { ready, within, open, furnish, showPlots, update, dispose, get busy() { return !!marks && seen.value !== +shown; } };
+  }
+})(window.Hall);
