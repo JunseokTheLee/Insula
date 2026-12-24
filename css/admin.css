@@ -1,379 +1,430 @@
-/* Admin page (/{lang}/admin) — layered on base.css's .legal-page shell.
-   Unlike the other .legal-page documents this is a tool, not a reading page:
-   it takes the full shared frame (CLAUDE.md §7) so the tab rail can sit
-   beside the content and the artwork grid has room. Help text still caps
-   its own measure below. */
-.admin-page{max-width:var(--frame-max);}
-.admin-notice{padding:14px 16px;border-radius:var(--r-sm);background:var(--primary-soft);color:var(--primary);font-weight:600;}
+/* Admin page (/{lang}/admin): the tab rail, the cards of each tab, the forms
+   in them. The colours, the buttons (.h-btn.small) and the headings
+   (.play-kicker) are css/kit.css, the dialogs css/base.css.
+
+   The site's clothes on a tool: it is read for its numbers, names and long
+   notes, so those keep the plain lettering and only headings, tabs, buttons
+   and the big figures are round. A card of milk per section, on it flat cream
+   for what belongs together, stitches between rows. Colours mean: butter
+   visitors, what is still to do and whatever is chosen, blue artworks, mint members and what is
+   done, lilac storage and colouring, pink what cannot be undone. */
+
+/* Three more stickers, drawn to the rules at the top of css/hall-icons.css. */
+.hi-flag{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23ff9b82' d='M13.5 9.5C20 6.2 26.5 13 38.5 9.5L34 18.5L38.5 27.5C27 31 20 24.2 13.5 27.5Z'/%3E%3Cpath stroke='%23fffdf7' stroke-width='2.6' d='M18.5 13.2Q21 12.6 23.5 13.3'/%3E%3Cpath d='M12 6.5Q11.4 24 12 42M7.5 42H16.8'/%3E%3C/g%3E%3C/svg%3E");}
+.hi-drums{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23cbb9ec' d='M8.5 29V36.5C8.5 40 15.5 42.5 24 42.5S39.5 40 39.5 36.5V29Z'/%3E%3Cpath fill='%23a9dcec' d='M8.5 19.5V28C8.5 31.5 15.5 34 24 34S39.5 31.5 39.5 28V19.5Z'/%3E%3Cpath fill='%23ffd97a' d='M8.5 11.5V19C8.5 22.5 15.5 25 24 25S39.5 22.5 39.5 19V11.5Z'/%3E%3Cellipse fill='%23ffecc9' cx='24' cy='11.5' rx='15.5' ry='6'/%3E%3Cpath stroke='%23fffdf7' stroke-width='2.6' d='M13 30.5V31M13 21V21.5'/%3E%3C/g%3E%3C/svg%3E");}
+.hi-phone{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect fill='%23ffb7a5' x='12.5' y='4.5' width='23' height='39' rx='6'/%3E%3Cpath fill='%23cdeefa' stroke-width='2.6' d='M17.5 11.5H30.5V33.5H17.5Z'/%3E%3Cpath stroke='%23fffdf7' stroke-width='2.6' d='M21 16.5L24 14.5'/%3E%3Cpath d='M23.2 38.5H24.8'/%3E%3C/g%3E%3C/svg%3E");}
+
+.admin-page{--mono:ui-monospace,Consolas,Menlo,'Pretendard','Noto Sans KR',monospace;}
+/* .play-page (kit.css) strips every paragraph of its margins. */
+.admin-page p.admin-help{margin:6px 0 14px;}
+.admin-page p.admin-empty{padding:30px 16px;}
+#adminBody{position:relative;}
+/* She sits on the first card, taking a break. (The phone's rule is below.) */
+.admin-doll{position:absolute;right:28px;top:-96px;width:112px;pointer-events:none;}
 
 /* ---------- tab rail + panels ---------- */
-.admin-layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:40px;align-items:start;margin-top:26px;}
-.admin-tabs{display:flex;flex-direction:column;gap:2px;position:sticky;top:16px;}
-.admin-tab{
-  appearance:none;cursor:pointer;text-align:left;width:100%;
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  font-family:'Pretendard',sans-serif;font-size:14px;font-weight:600;
-  padding:10px 14px;border:none;border-radius:var(--r-sm);
-  background:transparent;color:var(--muted);
-  transition:background .12s linear,color .12s linear;
+.admin-layout{display:grid;grid-template-columns:216px minmax(0,1fr);gap:26px;align-items:start;margin-top:24px;}
+.admin-tabs{
+  display:flex;flex-direction:column;gap:3px;position:sticky;top:16px;box-sizing:border-box;padding:12px;border-radius:26px;
+  background:var(--h-milk);box-shadow:0 5px 0 var(--h-lip),0 14px 32px rgba(122,80,38,.13);
 }
-.admin-tab:hover{background:var(--gray-100);color:var(--text);}
-.admin-tab.active{background:var(--primary-soft);color:var(--primary);}
+.admin-tab{
+  --font:var(--h-cute);
+  appearance:none;cursor:pointer;text-align:left;width:100%;margin:0;
+  display:flex;align-items:center;gap:10px;box-sizing:border-box;min-height:44px;
+  font-size:16.5px;font-weight:400;line-height:1.2;
+  padding:1px 13px 0;border:none;border-radius:16px;background:transparent;color:var(--h-ink);
+}
+.admin-tab .hi{font-size:23px;vertical-align:0;}
+@media (hover:hover){ .admin-tab:hover{background:var(--h-cream);} }
+.admin-tab.active{background:var(--h-butter);box-shadow:0 3px 0 var(--h-butter-lip);}
+/* How many are waiting. */
 .admin-tab-badge{
-  display:inline-block;padding:1px 7px;border-radius:var(--r-full);
-  background:#FFF1EA;color:#C0522F;font-size:11px;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;margin-left:auto;padding:1px 7px 0;box-sizing:border-box;
+  border-radius:999px;background:var(--h-coral);color:var(--h-ink);font-size:14px;line-height:1;font-variant-numeric:tabular-nums;
 }
 .admin-panels{min-width:0;}
+.admin-section{
+  margin:24px 0 0;padding:24px 28px 28px;border-radius:26px;
+  background:var(--h-milk);box-shadow:0 5px 0 var(--h-lip),0 14px 32px rgba(122,80,38,.13);
+}
 .admin-panel > .admin-section:first-child{margin-top:0;}
+.admin-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;margin-bottom:6px;}
+.admin-subhead{display:flex;align-items:center;gap:8px;font-size:18px;color:var(--h-ink);margin:26px 0 8px;}
+/* The frame is 1400px wide; prose still reads at a sane measure. */
+.admin-help{font-size:14px;color:var(--h-ink-2);margin:6px 0 14px;line-height:1.65;max-width:78ch;word-break:keep-all;overflow-wrap:anywhere;}
+.admin-help strong{color:var(--h-ink);}
+.admin-help a,.admin-db-next-warn a{color:var(--h-ink);text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:var(--h-butter-lip);text-underline-offset:3px;}
+.admin-help.admin-settings-unavailable{padding:11px 16px;border-radius:16px;background:var(--h-pink);color:var(--h-ink);}
+.admin-page :not(pre) > code{--font:var(--mono);padding:1px 6px;border-radius:7px;background:var(--h-oat);color:var(--h-ink);font-size:.9em;overflow-wrap:anywhere;}
+.admin-code{--font:var(--mono);margin:10px 0 0;background:var(--h-oat);color:var(--h-ink);padding:12px 15px;border-radius:14px;font-size:13px;line-height:1.55;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;}
 
-.admin-section{margin:32px 0 0;}
-.admin-section h2{margin:0;}
-.admin-section-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:6px;}
-.admin-filter{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer;}
-.admin-subhead{font-family:'Pretendard',sans-serif;font-size:15px;font-weight:700;color:var(--text);margin:26px 0 0;}
-/* The frame is 1400px wide now; prose still reads at a sane measure. */
-.admin-help{font-size:13px;color:var(--muted);margin:4px 0 12px;line-height:1.55;max-width:78ch;}
-.admin-list{border-top:1px solid var(--border);}
-.admin-row{display:flex;align-items:flex-start;gap:16px;padding:14px 0;border-bottom:1px solid var(--border);}
-.admin-row.is-handled,.admin-row.is-archived{opacity:.6;}
-.admin-target{display:flex;align-items:center;gap:10px;flex:0 0 260px;min-width:0;}
-.admin-meta{flex:1 1 0;min-width:0;}
-.admin-thumb{width:44px;height:44px;border-radius:var(--r-xs);object-fit:cover;flex-shrink:0;background:var(--gray-100);}
-.admin-target-label{font-weight:600;color:var(--text);text-decoration:none;overflow-wrap:anywhere;}
-a.admin-target-label:hover{color:var(--primary);text-decoration:underline;}
-.admin-reason{font-size:14px;color:var(--text);}
-.admin-details{color:var(--muted);}
-.admin-sub{font-size:12.5px;color:var(--muted);margin-top:4px;}
-.admin-badge{display:inline-block;padding:2px 8px;border-radius:var(--r-full);background:var(--gray-100);color:var(--muted);font-size:11.5px;font-weight:600;white-space:nowrap;vertical-align:middle;}
-.admin-status-open{background:#FFF1EA;color:#C0522F;}
-.admin-status-resolved{background:var(--primary-soft);color:var(--primary);}
-.admin-actions{display:flex;gap:8px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
-.admin-btn{appearance:none;cursor:pointer;font-family:'Pretendard',sans-serif;font-size:12.5px;font-weight:600;padding:7px 14px;border-radius:var(--r-full);border:1px solid var(--border-strong);background:var(--bg);color:var(--text);transition:background .12s linear,opacity .12s linear;}
-.admin-btn:hover{background:var(--surface);}
-.admin-btn.primary{background:var(--primary);color:#fff;border-color:transparent;}
-.admin-btn.primary:hover{opacity:.92;}
-.admin-btn.danger{color:#C0522F;border-color:#F0B9A8;}
-.admin-btn.danger:hover{background:#FFF1EA;}
+/* ---------- buttons ---------- */
+/* .h-btn.small on milk and cream: a face of pale oat, a thinner lip. */
+.admin-btn{--face:#fdeed2;}
+.admin-btn.admin-btn{flex:0 0 auto;min-height:38px;max-width:100%;box-shadow:0 3px 0 var(--lip);white-space:normal;text-align:center;line-height:1.15;}
+.admin-btn.admin-btn:active{box-shadow:0 1px 0 var(--lip);transform:translateY(2px);}
 /* More than the per-action cap selected — the button explains why on click. */
-.admin-btn.over-limit{background:#FFF1EA;}
-.admin-btn:disabled{cursor:default;opacity:.5;}
+.admin-btn.over-limit{--lip:var(--h-coral-lip);background:var(--h-coral);}
+.admin-actions{display:flex;gap:9px 8px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end;}
+.admin-more{display:flex;justify-content:center;}
+.admin-more .admin-btn{margin-top:20px;}
+
+/* ---------- ticking, sliding, choosing ---------- */
+/* :where — the ticks of the lists and of the artworks set their own size. */
+.admin-page :where(input[type=checkbox]){
+  appearance:none;-webkit-appearance:none;flex:none;box-sizing:border-box;width:22px;height:22px;margin:0;cursor:pointer;
+  border:2px solid #a67f56;border-radius:8px;background:var(--h-milk) center/16px 16px no-repeat;
+}
+.admin-page :where(input[type=checkbox]:checked){
+  border-color:var(--h-ink);background-color:var(--h-butter);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.6L6.5 12L13 4.5' fill='none' stroke='%235a3f30' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.admin-page :where(input[type=checkbox]:disabled){opacity:.5;cursor:default;}
+.admin-page input[type=range]{
+  --face:var(--h-coral);
+  appearance:none;-webkit-appearance:none;height:30px;margin:0;padding:0;background:none;cursor:pointer;border-radius:999px;
+}
+.admin-page input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:12px;background:#f6dfb8;}
+.admin-page input[type=range]::-moz-range-track{height:12px;border-radius:12px;background:#f6dfb8;}
+.admin-page input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;box-sizing:border-box;width:26px;height:26px;margin-top:-7px;border:4px solid var(--h-milk);border-radius:50%;
+  background:var(--face);box-shadow:0 0 0 2px #a67f56;
+}
+.admin-page input[type=range]::-moz-range-thumb{box-sizing:border-box;width:26px;height:26px;border:4px solid var(--h-milk);border-radius:50%;background:var(--face);box-shadow:0 0 0 2px #a67f56;}
+.admin-page input[type=range]:disabled{opacity:.5;cursor:default;}
+.admin-page :where(.admin-text,.admin-select,.admin-range input[type=number],.admin-field input,.admin-field select){
+  min-height:42px;box-sizing:border-box;min-width:0;margin:0;padding:7px 14px;border:2px solid #dcc193;border-radius:14px;
+  background-color:var(--h-milk);color:var(--h-ink);font-size:15px;line-height:1.35;outline-offset:1px;
+}
+.admin-page :is(.admin-text,.admin-select,.admin-range input[type=number]):disabled{opacity:.55;}
+.admin-page :is(.admin-select,.admin-field select){
+  appearance:none;-webkit-appearance:none;padding-right:38px;cursor:pointer;text-overflow:ellipsis;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 6L8 10.5L12.5 6' fill='none' stroke='%235a3f30' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 13px center;background-size:15px;
+}
+.admin-page .admin-field input.hi-search{padding-left:44px;border-radius:999px;background-image:var(--hi);background-repeat:no-repeat;background-position:14px 50%;background-size:22px;}
+.admin-page :is(input,textarea)::placeholder{color:var(--h-ink-2);opacity:1;}
+.admin-page input[type=color]{flex:0 0 auto;width:58px;height:36px;padding:3px;margin:0;border:2px solid #dcc193;border-radius:12px;background:var(--h-milk);cursor:pointer;}
+.admin-page input[type=color]::-webkit-color-swatch-wrapper{padding:0;}
+.admin-page input[type=color]::-webkit-color-swatch{border:0;border-radius:7px;}
+
+/* ---------- lists ---------- */
+.admin-row{display:flex;align-items:flex-start;gap:16px;margin-inline:-12px;padding:14px 12px;color:var(--h-ink);}
+.admin-row + .admin-row{border-top:2px dashed var(--h-stitch);}
+.admin-row.is-handled,.admin-row.is-archived{opacity:.8;}
+.admin-row.selected{background:#fff0c9;border-radius:16px;}
+.admin-target{display:flex;align-items:center;gap:11px;flex:0 0 280px;min-width:0;}
+/* A picture alone (the recent runs, whose words are all in one line). */
+.admin-target:not(:has(.admin-target-label)){flex-basis:auto;}
+.admin-row .mini-avatar{width:34px;height:34px;font-size:15px;}
+.admin-meta{flex:1 1 0;min-width:0;font-size:15px;line-height:1.55;}
+.admin-thumb{width:52px;height:52px;border-radius:12px;object-fit:cover;flex-shrink:0;background:var(--h-stage);}
+.admin-target-label{font-weight:600;color:var(--h-ink);text-decoration:none;overflow-wrap:anywhere;}
+a.admin-target-label:hover{text-decoration:underline;text-underline-offset:3px;}
+.admin-campaign .admin-meta > .admin-target-label{--font:var(--h-cute);font-size:19px;font-weight:400;}
+.admin-details,.admin-sub{color:var(--h-ink-2);}
+.admin-sub{font-size:13.5px;line-height:1.5;margin-top:4px;}
+.admin-toolbar .admin-sub{margin-top:0;}
+.admin-badge{
+  --font:var(--h-plain);
+  display:inline-block;padding:3px 10px;border-radius:999px;background:var(--h-oat);color:var(--h-ink);
+  font-size:12px;font-weight:600;line-height:1.35;white-space:nowrap;vertical-align:middle;
+}
+.play-kicker .admin-badge{font-size:14px;}
+.admin-badge:is(.admin-status-open,.is-loss){background:var(--h-pink);}
+.admin-badge:is(.admin-status-resolved,.is-done,.admin-game-kind){background:var(--h-mint);}
+.admin-badge.is-todo{background:var(--h-butter);}
+/* Which game a run is: mint and lilac, as everywhere. */
+.admin-badge.admin-game-kind.is-color{background:var(--h-lilac);}
+.admin-badge.admin-badge-artist{background:var(--h-blue);}
 .admin-admin{align-items:center;}
-.admin-usage{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px;}
-.admin-usage-tile{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-sm);padding:12px 14px;}
-.admin-usage-k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;}
-.admin-usage-v{font-family:'Pretendard',sans-serif;font-weight:700;font-size:20px;color:var(--primary);margin-top:2px;}
-.admin-usage-s{font-size:12px;color:var(--muted);margin-top:2px;}
-/* Share of the plan limit — turns warm once it passes 80%. */
-.admin-usage-share.over{color:#C0522F;font-weight:700;}
-/* Visitors chart: one inline <svg> from admin.js (adminVisitsChartSvg); the
-   legend swatches below it reuse the bar classes, hence fill AND background. */
-.admin-chart{margin-top:14px;}
-.admin-chart svg{display:block;width:100%;height:auto;overflow:visible;}
-.admin-chart-axis{stroke:var(--border-strong);stroke-width:1;}
-.admin-bar-members{fill:var(--primary);background:var(--primary);}
-.admin-bar-guests{fill:var(--gray-300);background:var(--gray-300);}
-.admin-chart-total{font-family:'Pretendard',sans-serif;font-size:12px;font-weight:600;fill:var(--text);}
-.admin-chart-day{font-family:'Pretendard',sans-serif;font-size:11px;fill:var(--muted);}
-.admin-chart-legend{display:flex;gap:16px;margin-top:8px;font-size:12.5px;color:var(--muted);}
-.admin-chart-legend span{display:inline-flex;align-items:center;gap:6px;}
-.admin-chart-swatch{display:inline-block;width:12px;height:12px;border-radius:3px;}
-/* Options are grouped into cards so that, in particular, the three
-   open-cell grey controls and their preview read as one thing instead of
-   being mistaken for neighbouring unrelated options. */
-.admin-settings{display:flex;flex-direction:column;gap:16px;margin-top:8px;}
-.admin-option-card{
-  display:flex;flex-direction:column;gap:10px;
-  border:1px solid var(--border);border-radius:var(--r-sm);
-  background:var(--surface);padding:16px 18px 18px;
-}
-.admin-option-card > h3{
-  font-family:'Pretendard',sans-serif;font-size:14px;font-weight:700;
-  color:var(--primary);margin:0;letter-spacing:-.01em;
-}
-.admin-option-card > .admin-help{margin:0;}
-.admin-option-card .admin-setting-range{gap:6px;}
-/* Grey card: sliders on the left, the live preview pinned beside them. */
-.admin-grey-split{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:24px;align-items:start;}
-.admin-grey-controls{min-width:0;}
-.admin-grey-figure{margin:0;display:flex;flex-direction:column;gap:8px;}
-.admin-grey-figure .admin-contrast-preview{width:100%;}
-.admin-grey-figure figcaption{margin:0;}
-.admin-setting{display:flex;align-items:flex-start;gap:10px;font-size:14px;line-height:1.5;cursor:pointer;}
-.admin-setting input{margin:4px 0 0;flex-shrink:0;accent-color:var(--primary);}
-.admin-setting input:disabled+span{opacity:.55;}
-.admin-setting em{color:var(--muted);font-style:normal;font-size:12.5px;}
-.admin-settings-unavailable{color:#C0522F;}
-/* Number options: text above, slider + readout below, then the grey preview. */
-.admin-setting-range{flex-direction:column;align-items:stretch;gap:6px;cursor:default;}
-.admin-setting-range label:not(:first-child){margin-top:8px;}
-.admin-range{display:flex;align-items:center;gap:12px;}
-.admin-range input[type=range]{flex:1 1 auto;max-width:360px;margin:0;accent-color:var(--primary);}
-/* Number options (the plan limits) — a slider makes no sense across 1–10,000. */
-.admin-range input[type=number]{
-  flex:0 0 auto;width:130px;margin:0;padding:7px 10px;
-  font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;color:var(--text);
-  border:1px solid var(--border-strong);border-radius:var(--r-xs);background:var(--bg);
-}
-.admin-range input[type=number]:disabled{opacity:.55;}
-.admin-range input:disabled+output{opacity:.55;}
-.admin-color input[type=color]{flex:0 0 auto;width:56px;height:32px;padding:2px;margin:0;border:1px solid var(--border-strong);border-radius:var(--r-xs);background:#fff;cursor:pointer;}
-.admin-color output{font-family:ui-monospace,Consolas,monospace;font-weight:600;}
-/* Free-text options (VAPID key, Edge Function URL) — long opaque strings,
-   so monospace and full width. */
-.admin-text{
-  width:100%;max-width:560px;box-sizing:border-box;
-  font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--text);
-  padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-xs);
-  background:var(--bg);
-}
-.admin-text:disabled{opacity:.55;}
-/* One-of-several options (<select data-setting>). */
-.admin-select{
-  max-width:560px;box-sizing:border-box;font-family:'Pretendard',sans-serif;font-size:13px;color:var(--text);
-  padding:8px 10px;border:1px solid var(--border-strong);border-radius:var(--r-xs);background:var(--bg);
-}
-.admin-select:disabled{opacity:.55;}
-.admin-range output{font-family:'Pretendard',sans-serif;font-weight:700;color:var(--primary);min-width:2.5em;}
-.admin-contrast-preview{display:block;width:180px;max-width:100%;height:auto;border:1px solid var(--border);border-radius:var(--r-xs);background:#fff;image-rendering:pixelated;}
-.admin-code{background:var(--gray-100);padding:10px 12px;border-radius:var(--r-xs);font-size:12.5px;overflow-x:auto;white-space:pre-wrap;overflow-wrap:anywhere;}
-.admin-empty{padding:28px 16px;}
-
-/* ---------- filters above a list (artworks, upload block) ---------- */
-.admin-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:16px;margin:8px 0 12px;}
-.admin-field{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);}
-.admin-field-grow{flex:1 1 220px;}
-.admin-field select,
-.admin-field input{
-  font-family:'Pretendard',sans-serif;font-size:13px;color:var(--text);
-  padding:7px 10px;border:1px solid var(--border-strong);border-radius:var(--r-xs);
-  background:var(--bg);min-width:0;
-}
-.admin-field-grow input{width:100%;}
-
-/* ---------- artwork grid with multi-select ----------
-   Cards are labels wrapping a checkbox, so the whole tile toggles. The
-   image links out separately (the ↗ badge) — clicking the tile itself must
-   never navigate away mid-selection. */
-.admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:12px;}
-.admin-art{
-  position:relative;display:block;cursor:pointer;
-  border:1px solid var(--border);border-radius:var(--r-sm);overflow:hidden;
-  background:var(--surface);transition:border-color .12s linear,box-shadow .12s linear;
-}
-.admin-art:hover{border-color:var(--border-strong);}
-.admin-art.selected{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft);}
-.admin-art-img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--gray-100);}
-.admin-art-check{position:absolute;top:8px;left:8px;width:18px;height:18px;margin:0;accent-color:var(--primary);cursor:pointer;}
-.admin-art-open{
-  position:absolute;top:6px;right:6px;width:24px;height:24px;
-  display:flex;align-items:center;justify-content:center;
-  border-radius:var(--r-xs);background:rgba(15,20,17,.55);color:#fff;
-  font-size:12px;text-decoration:none;opacity:0;transition:opacity .12s linear;
-}
-.admin-art:hover .admin-art-open,
-.admin-art-open:focus-visible{opacity:1;}
-.admin-art-info{padding:8px 10px 10px;}
-.admin-art-title{font-size:12.5px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.admin-art-by{
-  appearance:none;border:none;background:none;padding:0;margin:2px 0 0;cursor:pointer;
-  font-family:'Pretendard',sans-serif;font-size:12px;color:var(--muted);
-  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-align:left;
-}
-.admin-art-by:hover{color:var(--primary);text-decoration:underline;}
-.admin-art-date{font-size:11.5px;color:var(--muted);margin-top:2px;}
-.admin-more{display:flex;justify-content:center;padding:18px 0 0;}
-
-/* ---------- comment rows ---------- */
-.admin-com-check{margin:2px 0 0;flex-shrink:0;accent-color:var(--primary);cursor:pointer;}
-.admin-com-body{font-size:13.5px;color:var(--text);line-height:1.5;overflow-wrap:anywhere;white-space:pre-wrap;}
-.admin-row.selected{background:var(--primary-soft);}
-
-/* ---------- action log ---------- */
-.admin-log-action{font-weight:600;color:var(--text);}
-.admin-log-detail{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:var(--muted);overflow-wrap:anywhere;}
-/* Edit-campaign dialog. base.css sizes and pads every dialog by its id (the
-   bare .modal-panel has neither), so until this rule the form sat flush
-   against the panel edges. */
-#admin-edit-campaign-dialog{width:600px;max-width:calc(100vw - 40px);padding:32px 34px 28px;}
-#admin-edit-campaign-dialog h3{font-family:'Pretendard',sans-serif;font-size:18px;font-weight:700;margin:0 0 18px;color:var(--primary);}
-/* The rail needs its own breakpoint: it stops fitting well before the
-   phone width the rest of the page switches at. */
-@media (max-width:900px){
-  .admin-layout{grid-template-columns:1fr;gap:20px;}
-  .admin-tabs{
-    position:static;flex-direction:row;gap:6px;
-    overflow-x:auto;padding-bottom:6px;
-    scrollbar-width:none;-webkit-overflow-scrolling:touch;
-  }
-  .admin-tabs::-webkit-scrollbar{display:none;}
-  .admin-tab{width:auto;flex:0 0 auto;padding:8px 14px;border-radius:var(--r-full);background:var(--gray-100);white-space:nowrap;}
-  .admin-tab.active{background:var(--primary);color:#fff;}
-  .admin-tab-badge{background:rgba(255,255,255,.22);color:inherit;}
-  .admin-tab:not(.active) .admin-tab-badge{background:#FFF1EA;color:#C0522F;}
-  .admin-grey-split{grid-template-columns:1fr;gap:16px;}
-  .admin-grey-figure .admin-contrast-preview{width:220px;}
-}
-@media (max-width:640px){
-  #admin-edit-campaign-dialog{padding:24px 20px 20px;}
-  .admin-row{flex-direction:column;gap:10px;}
-  .admin-target{flex-basis:auto;}
-  .admin-actions{justify-content:flex-start;}
-  .admin-grid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:10px;}
-  .admin-toolbar{gap:12px;}
-  .admin-field{flex:1 1 100%;}
-  .admin-field select,.admin-field input{flex:1 1 auto;}
-  .admin-option-card{padding:14px 14px 16px;}
-  /* The comment row's checkbox has to stay on the same line as its text
-     once .admin-row goes column-wise. */
-  .admin-row.admin-comment{flex-direction:row;}
-}
-
-/* ---------- announcement preview ----------
-   Shaped like the notification a phone will actually draw, not like another
-   form field: the title on ONE line that visibly truncates (iOS gives it one
-   line and cuts it — see the push text rules in CLAUDE.md 7), the body under
-   it. An admin should meet that limit here, before sending. */
-.admin-broadcast-preview{
-  display:flex;gap:12px;align-items:flex-start;max-width:420px;
-  padding:14px;border:1px solid var(--border-strong);border-radius:var(--r-md);
-  background:var(--surface);
-}
-.admin-broadcast-preview.is-empty{opacity:.55;}
-.abp-mark{
-  width:38px;height:38px;border-radius:var(--r-sm);flex-shrink:0;
-  display:flex;align-items:center;justify-content:center;
-  background:var(--primary);color:var(--bg);font-family:'Pretendard',sans-serif;font-weight:700;font-size:16px;
-}
-.abp-text{min-width:0;flex:1;}
-.abp-title{
-  font-family:'Pretendard',sans-serif;font-weight:700;font-size:13.5px;color:var(--text);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-}
-.abp-body{
-  margin-top:2px;font-size:12.5px;line-height:1.45;color:var(--muted);
-  white-space:pre-wrap;overflow-wrap:anywhere;
-}
-.abp-body:empty{display:none;}
+.admin-page .admin-com-check{margin-top:1px;}
+.admin-com-body{font-size:15px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap;}
 
 /* Member rows: avatar, name, joined date — one line each. The name takes
    the slack and ellipses, so the date sits at a fixed right edge and the
    column of dates reads straight down the list. Kept horizontal on narrow
    screens too (the generic .admin-row stacks there, which would turn one
    member into three lines for no gain — these three parts are short). */
-.admin-row.admin-member{align-items:center;gap:12px;padding:10px 0;}
-.admin-member .admin-target-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.admin-member-date{
-  flex:0 0 auto;margin-left:auto;color:var(--muted);font-size:12.5px;
-  font-variant-numeric:tabular-nums;white-space:nowrap;
-}
-@media (max-width:640px){
-  .admin-row.admin-member{flex-direction:row;gap:10px;}
-  .admin-member-date{font-size:11.5px;}
-}
+.admin-row.admin-member{align-items:center;gap:12px;padding-block:9px;}
+.admin-member .admin-target-label{flex:1 1 auto;min-width:0;padding-block:3px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.admin-member-date{flex:0 0 auto;margin-left:auto;color:var(--h-ink-2);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap;}
 
-/* App info card (site options): the download QR next to its links. */
-.admin-app-preview{display:flex;gap:14px;align-items:flex-start;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);}
-.admin-app-preview img{flex:0 0 112px;width:112px;height:112px;border:1px solid var(--border);border-radius:8px;image-rendering:pixelated;background:#fff;}
-.admin-app-preview .admin-help{margin:0 0 6px;}
-@media (max-width:640px){ .admin-app-preview{flex-direction:column;} }
+/* ---------- action log ---------- */
+.admin-log-action{font-weight:600;}
+.admin-log-detail{--font:var(--mono);margin-top:4px;font-size:13px;line-height:1.5;color:var(--h-ink-2);overflow-wrap:anywhere;}
 
-/* Design tab (admin.js initAdminDesign): the two lightbox cards previewed on
-   the lightbox's own dark ground, then one block per colour. */
-.design-preview{background:#1b201d;border-radius:12px;padding:12px 14px 2px;margin:12px 0 16px;}
-.design-preview-label{font-size:11.5px;font-weight:600;color:rgba(247,247,245,.6);margin-bottom:2px;}
+/* ---------- filters above a list ---------- */
+.admin-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:12px 0 14px;}
+.admin-toolbar span.admin-help{margin:0;}
+.admin-filter,.admin-field{display:inline-flex;align-items:center;gap:9px;font-size:14.5px;color:var(--h-ink);}
+.admin-filter{cursor:pointer;}
+.admin-field-grow{flex:0 1 340px;}
+.admin-field-grow input{width:100%;}
+
+/* ---------- figures ---------- */
+.admin-usage{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin-top:10px;}
+.admin-usage-tile{padding:14px 18px 13px;border-radius:20px;background:var(--h-cream);color:var(--h-ink);}
+.admin-usage-tile.butter{background:#ffecb8;} .admin-usage-tile.blue{background:var(--h-blue);} .admin-usage-tile.mint{background:var(--h-mint);}
+.admin-usage-tile.lilac{background:var(--h-lilac);} 
+.admin-usage-k{font-size:13.5px;font-weight:600;line-height:1.4;word-break:keep-all;}
+.admin-usage-v{--font:var(--h-cute);font-size:28px;line-height:1.25;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.admin-usage-s{font-size:13px;line-height:1.45;margin-top:2px;}
+/* Share of the plan limit — a sticker of its own once it passes 80%. */
+.admin-usage-share.over{display:inline-block;padding:1px 9px;margin-left:-3px;border-radius:999px;background:var(--h-coral);font-weight:700;}
+/* Visitors chart: one inline <svg> from admin.js (adminVisitsChartSvg); the
+   legend swatches below it reuse the bar classes, hence fill AND background. */
+.admin-chart{margin-top:22px;}
+.admin-chart svg{display:block;width:100%;max-width:900px;height:auto;margin-inline:auto;overflow:visible;}
+.admin-chart-axis{stroke:var(--h-lip);stroke-width:2;stroke-linecap:round;}
+.admin-bar-members{fill:#84c492;background:#84c492;}
+.admin-bar-guests{fill:#ffc95c;background:#ffc95c;}
+/* A hair of milk between the two parts of a bar. */
+.admin-chart rect{rx:5px;stroke:var(--h-milk);stroke-width:1.5;}
+.admin-chart-total{--font:var(--h-cute);font-size:12.5px;fill:var(--h-ink);}
+.admin-chart-day{font-size:10.5px;fill:var(--h-ink-2);}
+.admin-chart-legend{display:flex;justify-content:center;gap:20px;margin-top:10px;font-size:14px;color:var(--h-ink);}
+.admin-chart-legend span{display:inline-flex;align-items:center;gap:7px;}
+.admin-chart-swatch{display:inline-block;width:15px;height:15px;border-radius:5px;}
+
+/* ---------- options ----------
+   Grouped into cards so that, in particular, the three open-cell grey controls
+   and their preview read as one thing instead of being mistaken for
+   neighbouring unrelated options. */
+.admin-settings{display:flex;flex-direction:column;gap:16px;margin-top:14px;}
+.admin-option-card{display:flex;flex-direction:column;gap:16px;padding:19px 22px 22px;border-radius:22px;background:var(--h-cream);}
+.admin-option-card > h3{display:flex;align-items:center;gap:9px;margin:0;font-size:19px;line-height:1.3;color:var(--h-ink);}
+.admin-option-card > h3 .hi{font-size:26px;}
+.admin-page .admin-option-card p.admin-help{margin:0;}
+:is(.admin-option-card,.admin-db-next) .admin-btn:not(.main){--face:var(--h-milk);}
+.admin-setting{font-size:15px;line-height:1.6;color:var(--h-ink);max-width:88ch;word-break:keep-all;overflow-wrap:anywhere;}
+.admin-setting em{color:var(--h-ink-2);font-style:normal;font-size:.92em;}
+/* A tick box and its words, the box standing out to the left of them. Two
+   shapes of markup: <label class="admin-setting">, and a label inside one. */
+label.admin-setting,.admin-setting > label:has(> input[type=checkbox]){position:relative;display:block;padding:2px 0 2px 34px;cursor:pointer;}
+.admin-page .admin-setting input[type=checkbox]{position:absolute;left:0;top:3px;}
+.admin-setting input:disabled + span{opacity:.6;}
+/* Number options: text above, slider + readout below, then the grey preview. */
+.admin-setting-range{display:flex;flex-direction:column;align-items:stretch;gap:7px;}
+.admin-setting-range label:not(:first-child){margin-top:12px;}
+.admin-range{display:flex;align-items:center;gap:14px;}
+.admin-range input[type=range]{flex:1 1 auto;min-width:0;max-width:380px;}
+/* Number options (the plan limits) — a slider makes no sense across 1–10,000. */
+.admin-page .admin-range input[type=number]{flex:0 0 auto;width:140px;font-weight:600;}
+.admin-range output{
+  --font:var(--h-cute);min-width:52px;box-sizing:border-box;padding:4px 11px 3px;border-radius:999px;background:var(--h-butter);color:var(--h-ink);
+  font-size:16px;line-height:1.3;text-align:center;font-variant-numeric:tabular-nums;
+}
+.admin-range input:disabled + output{opacity:.55;}
+.admin-color output{--font:var(--mono);font-size:14px;font-weight:600;}
+/* Free-text options (VAPID key, Edge Function URL) — long opaque strings,
+   so fixed width and all the room there is. */
+.admin-page .admin-text{--font:var(--mono);width:100%;max-width:560px;font-size:14px;}
+.admin-page .admin-setting .admin-select{width:100%;max-width:560px;}
+/* Grey card: sliders on the left, the live preview pinned beside them. */
+.admin-grey-split{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:26px;align-items:start;}
+.admin-grey-controls{min-width:0;}
+.admin-grey-figure{margin:0;display:flex;flex-direction:column;gap:8px;}
+/* On a leaf of paper, like a picture anywhere else on the site. */
+.admin-contrast-preview{display:block;box-sizing:border-box;width:100%;height:auto;padding:8px;border-radius:9px;background:#fffefb;box-shadow:0 3px 0 #ead5b0,0 10px 22px rgba(122,80,38,.18);image-rendering:pixelated;}
+.admin-grey-figure figcaption{margin:0;}
+
+/* App info card: the download QR next to its links. */
+.admin-app-preview{display:flex;gap:18px;align-items:flex-start;padding-top:18px;border-top:2px dashed var(--h-stitch);}
+.admin-app-preview img{flex:0 0 auto;box-sizing:border-box;width:128px;height:128px;padding:8px;border-radius:12px;image-rendering:pixelated;background:#fffefb;box-shadow:0 3px 0 #ead5b0;}
+.admin-page .admin-app-preview p.admin-help + p.admin-help{margin-top:8px;}
+
+/* ---------- design tab (admin.js initAdminDesign) ----------
+   The three lightbox cards on the milk of the lightbox's own text column,
+   then one block per colour. */
+.design-preview{padding:14px 16px 6px;border-radius:18px;background:#fffdf7;}
+.design-preview-label{font-size:13px;font-weight:600;color:var(--h-ink-2);margin-bottom:4px;}
+.design-preview .lb-card{--lb-card-ink:var(--h-ink);}
+.design-preview .lb-card-body{color:var(--h-ink-2);}
 .design-preview-card .lb-card-head{cursor:default;}
-.design-color{border-top:1px solid var(--border);padding:12px 0 6px;}
-.design-color-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;font-size:13.5px;}
-.design-swatch{width:26px;height:26px;border-radius:7px;border:1px solid var(--border-strong);
-  background-color:#1b201d;flex-shrink:0;box-shadow:inset 0 0 0 40px transparent;}
-.design-value{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--muted);}
+.design-color{padding-top:18px;border-top:2px dashed var(--h-stitch);}
+.design-color-head{display:flex;align-items:center;gap:8px 11px;flex-wrap:wrap;margin-bottom:10px;font-size:15px;}
+.design-swatch{flex:none;box-sizing:border-box;width:30px;height:30px;border-radius:10px;border:2px solid #dcc193;background-color:#fffdf7;}
+.design-value{--font:var(--mono);font-size:13px;color:var(--h-ink-2);}
 .design-color-head .design-reset{margin-left:auto;}
-.design-row{display:grid;grid-template-columns:76px minmax(0,1fr) 64px;align-items:center;gap:10px;margin:6px 0;font-size:13px;}
-.design-row input[type="range"]{width:100%;accent-color:var(--primary);}
-.design-row input[type="color"]{width:56px;height:30px;padding:0;border:1px solid var(--border-strong);border-radius:6px;background:none;cursor:pointer;}
-.design-row output,.design-row span{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;}
+.design-row{display:grid;grid-template-columns:76px minmax(0,1fr) 72px;align-items:center;gap:12px;margin:4px 0;font-size:14px;}
+.design-row input[type=range]{width:100%;}
+/* The three that edit the colour wear no colour of their own. */
+.admin-page .design-hsl input[type=range]{--face:var(--h-butter);}
+.design-row output,.design-row span{font-variant-numeric:tabular-nums;color:var(--h-ink-2);font-size:14px;}
+.design-row input[type=color] + output{--font:var(--mono);font-size:13px;}
 
-/* Recent games: which game a row is (find-the-piece / colour-by-number). */
-.admin-game-kind{background:rgba(91,124,255,.12);color:#3F5BD8;}
-.admin-game-kind.is-color{background:rgba(224,112,78,.14);color:#B8502E;}
+/* ---------- artwork grid with multi-select ----------
+   The whole tile toggles its box (admin.js adminArtCardEl). The image links
+   out separately (the ↗ badge) — clicking the tile itself must never navigate
+   away mid-selection. */
+.admin-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:16px 14px;}
+.admin-art{position:relative;display:block;cursor:pointer;border-radius:18px;overflow:hidden;background:var(--h-cream);box-shadow:0 3px 0 var(--h-lip);}
+.admin-art.selected{background:#fff0c9;box-shadow:0 0 0 3px var(--h-coral),0 4px 0 3px var(--h-coral-lip);}
+.admin-art-img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:var(--h-stage);}
+.admin-page .admin-art-check{position:absolute;top:9px;left:9px;width:26px;height:26px;background-size:18px;box-shadow:0 0 0 2px var(--h-milk);}
+.admin-art-open{
+  position:absolute;top:8px;right:8px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+  border-radius:50%;background:var(--h-milk);color:var(--h-ink);font-size:15px;text-decoration:none;opacity:0;
+}
+.admin-art:hover .admin-art-open,.admin-art-open:focus-visible{opacity:1;}
+.admin-art-info{padding:10px 12px 11px;}
+.admin-art-title{font-size:14px;font-weight:600;color:var(--h-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.admin-art-by{
+  appearance:none;border:none;background:none;padding:0;margin:3px 0 0;cursor:pointer;font-size:13px;line-height:1.4;color:var(--h-ink-2);
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;text-align:left;
+}
+.admin-art-by:hover{color:var(--h-ink);text-decoration:underline;text-underline-offset:3px;}
+.admin-art-date{font-size:12.5px;line-height:1.4;color:var(--h-ink-2);margin-top:3px;}
 
-/* Member type on the member rows and the filters above them (2026-10-07). */
-.admin-badge.admin-badge-artist{background:var(--primary-soft);color:var(--primary);}
-.admin-badge.admin-badge-member{background:var(--surface);color:var(--muted);}
-.admin-member-filters{flex-wrap:wrap;gap:10px 16px;align-items:center;}
+/* ---------- announcement preview ----------
+   Shaped like the notification a phone will actually draw, not like another
+   form field: the title on ONE line that visibly truncates (iOS gives it one
+   line and cuts it — see the push text rules in CLAUDE.md 7), the body under
+   it. An admin should meet that limit here, before sending. */
+.admin-broadcast-preview{display:flex;gap:13px;align-items:flex-start;max-width:420px;box-sizing:border-box;padding:15px 16px;border-radius:22px;background:var(--h-cream);box-shadow:0 4px 0 var(--h-lip);}
+.admin-broadcast-preview.is-empty{opacity:.55;}
+.abp-mark{--font:var(--h-cute);width:42px;height:42px;border-radius:13px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--h-butter);color:var(--h-ink);font-size:21px;}
+.abp-text{min-width:0;flex:1;}
+.abp-title{font-weight:700;font-size:14.5px;line-height:1.45;color:var(--h-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.abp-body{margin-top:2px;font-size:13.5px;line-height:1.5;color:var(--h-ink-2);white-space:pre-wrap;overflow-wrap:anywhere;}
+.abp-body:empty{display:none;}
+.admin-broadcast-preview + .admin-toolbar{margin-top:22px;}
+.admin-section > .field > .field-hint{font-size:13.5px;line-height:1.5;}
 
 /* ---------- DB updates (admin-db.js) ---------- */
-.admin-badge.is-done{background:var(--primary-soft);color:var(--primary);}
-.admin-badge.is-todo{background:#FFF3D6;color:#8A5A00;}
-.admin-badge.is-loss{background:#FFF1EA;color:#C0522F;}
-[data-panel="db"] a{color:var(--primary);}
-/* Commands, SQL and error messages keep a fixed width on the Korean page as
-   well, where html[lang="ko"] * (base.css) sets every other font. */
-html[lang] :is([data-panel="db"] .admin-code,.admin-db-sql pre){font-family:ui-monospace,Consolas,Menlo,'Pretendard','Noto Sans KR',monospace!important;}
 .admin-db-setup{margin:14px 0 18px;}
-.admin-db-steps{margin:0;padding-left:20px;font-size:14px;line-height:1.55;}
-.admin-db-steps li + li{margin-top:16px;}
-.admin-db-steps .admin-help{margin:4px 0 8px;}
-.admin-db-steps .admin-code{margin:0 0 6px;}
+.admin-db-steps{margin:0;padding-left:22px;font-size:15px;line-height:1.6;}
+.admin-db-steps li + li{margin-top:18px;}
+.admin-page .admin-db-steps p.admin-help{margin:5px 0 8px;}
+.admin-db-steps .admin-code{margin:0 0 8px;}
 
 /* What happened last: under way, done, or why not (with the database's words). */
-.admin-db-message{margin:14px 0 18px;padding:14px 18px;border-radius:var(--r-md);background:var(--gray-100);font-size:14px;line-height:1.55;}
-.admin-db-message.is-good{background:var(--primary-soft);color:var(--primary);}
-.admin-db-message.is-bad{background:#FFF1EA;color:#8F3A1D;}
-.admin-db-message-text{font-size:13px;margin-top:3px;}
-.admin-db-message .admin-code{margin:10px 0 0;max-height:240px;overflow-y:auto;background:var(--bg);color:var(--text);}
+.admin-db-message{margin:14px 0 18px;padding:15px 20px;border-radius:20px;background:var(--h-oat);color:var(--h-ink);font-size:15px;line-height:1.6;}
+.admin-db-message.is-good{background:var(--h-mint);}
+.admin-db-message.is-bad{background:var(--h-pink);}
+.admin-db-message > strong{--font:var(--h-cute);font-size:18px;font-weight:400;}
+.admin-db-message-text{font-size:14px;margin-top:3px;}
+.admin-db-message .admin-code{max-height:240px;overflow-y:auto;background:var(--h-milk);}
 
-.admin-db-next{margin:14px 0 18px;padding:6px 18px;border-radius:var(--r-md);background:var(--primary-soft);}
-.admin-db-next-row{display:flex;align-items:center;gap:14px;padding:10px 0;}
-.admin-db-next-row + .admin-db-next-row{border-top:1px solid var(--border);}
+.admin-db-next{margin:14px 0 18px;padding:8px 20px;border-radius:20px;background:#ffecb8;}
+.admin-db-next-row{display:flex;align-items:center;gap:16px;padding:12px 0;}
+.admin-db-next-row + .admin-db-next-row{border-top:2px dashed var(--h-butter-lip);}
 .admin-db-next-text{flex:1 1 0;min-width:0;overflow-wrap:anywhere;}
-.admin-db-next-head{display:block;font-size:15px;margin-bottom:3px;}
-.admin-db-next-line,.admin-db-next-warn{font-size:13px;line-height:1.55;color:var(--muted);}
-.admin-db-next-warn{color:#C0522F;margin-top:3px;}
-.admin-db-next-warn a{color:inherit;}
-.admin-db-none{margin:14px 0 18px;padding:14px 18px;border-radius:var(--r-md);background:var(--gray-100);color:var(--muted);font-size:14px;}
+.admin-db-next-head{--font:var(--h-cute);display:block;font-size:19px;font-weight:400;margin-bottom:3px;}
+.admin-db-next-line,.admin-db-next-warn{font-size:14px;line-height:1.6;color:var(--h-ink);}
+.admin-db-next-warn{margin-top:3px;font-weight:600;}
+.admin-page p.admin-db-none{margin:14px 0 18px;padding:15px 20px;border-radius:20px;background:var(--h-mint);color:var(--h-ink);font-size:15px;}
 
-.admin-db-table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;}
-.admin-db-table th{padding:8px 10px;text-align:left;font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap;}
-.admin-db-table th:last-child{width:170px;}
-.admin-db-table td{padding:12px 10px;border-top:1px solid var(--border);vertical-align:top;}
-.admin-db-table th:first-child,.admin-db-table td:first-child{padding-left:0;}
-.admin-db-table th:last-child,.admin-db-table td:last-child{padding-right:0;}
-.admin-db-table .adb-no{color:var(--muted);font-variant-numeric:tabular-nums;}
+.admin-db-table{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.55;color:var(--h-ink);}
+.admin-db-table th{padding:8px 10px;text-align:left;font-size:13.5px;font-weight:600;color:var(--h-ink-2);white-space:nowrap;}
+.admin-db-table th:last-child{width:178px;}
+.admin-db-table td{padding:12px 10px;border-top:2px dashed var(--h-stitch);vertical-align:top;}
+.admin-db-table .adb-no{color:var(--h-ink-2);font-variant-numeric:tabular-nums;}
 .admin-db-table .adb-area,.admin-db-table .adb-state{white-space:nowrap;}
-.admin-db-table .adb-name{font-size:13px;overflow-wrap:anywhere;}
-.admin-db-table .adb-when{color:var(--muted);font-size:13px;}
+.admin-db-table .adb-name{font-size:14px;overflow-wrap:anywhere;}
+.admin-db-table .adb-when{color:var(--h-ink-2);font-size:13.5px;}
 .adb-when span{display:inline-block;max-width:100%;overflow-wrap:anywhere;}
-.adb-note{margin-top:3px;font-size:12.5px;color:#C0522F;}
-.admin-db-table .is-wait{background:rgba(255,196,80,.10);}
-.admin-db-table .is-wait .adb-state .admin-badge{background:#FFF3D6;color:#8A5A00;}
-.admin-db-table .is-done .adb-state .admin-badge{background:var(--primary-soft);color:var(--primary);}
-.admin-db-table .is-changed .adb-state .admin-badge,
-.admin-db-table .is-missing .adb-state .admin-badge,
-.admin-db-table .is-unlisted .adb-state .admin-badge{background:#FFF1EA;color:#C0522F;}
+.adb-note{margin-top:3px;font-size:13.5px;color:var(--accent-warm);}
+.admin-db-table .is-wait{background:#fff6dd;}
+.admin-db-table .is-wait .adb-state .admin-badge{background:var(--h-butter);}
+.admin-db-table .is-done .adb-state .admin-badge{background:var(--h-mint);}
+.admin-db-table :is(.is-changed,.is-missing,.is-unlisted) .adb-state .admin-badge{background:var(--h-pink);}
 
 /* The whole file, with the line numbers an error message refers to. */
-#admin-db-view-dialog{display:flex;flex-direction:column;width:960px;max-width:calc(100vw - 40px);padding:28px 30px 24px;overflow:hidden;}
-#admin-db-view-dialog h3{font-size:17px;font-weight:700;margin:0;color:var(--primary);overflow-wrap:anywhere;}
-.admin-db-sql{
-  flex:0 1 auto;min-height:120px;display:flex;overflow:auto;overscroll-behavior:contain;margin-bottom:16px;
-  border:1px solid var(--border);border-radius:var(--r-xs);background:var(--surface);
-}
-.admin-db-sql pre{margin:0;padding:12px 14px;font-size:12.5px;line-height:1.55;white-space:pre;tab-size:4;}
-#adb-view-lines{position:sticky;left:0;padding-right:10px;text-align:right;color:var(--muted);background:var(--gray-100);user-select:none;-webkit-user-select:none;}
+#admin-db-view-dialog{display:flex;flex-direction:column;width:960px;max-width:calc(100vw - 40px);padding:30px 32px 26px;overflow:hidden;}
+#admin-db-view-dialog h3{margin:0;}
+.admin-db-sql{flex:0 1 auto;min-height:120px;display:flex;overflow:auto;overscroll-behavior:contain;margin-bottom:18px;border:2px solid var(--h-stitch);border-radius:16px;background:var(--h-milk);}
+.admin-db-sql pre{--font:ui-monospace,Consolas,Menlo,'Pretendard','Noto Sans KR',monospace;margin:0;padding:14px 16px;font-size:13px;line-height:1.6;white-space:pre;tab-size:4;color:var(--h-ink);}
+#adb-view-lines{position:sticky;left:0;padding-right:12px;text-align:right;color:var(--h-ink-2);background:#fbeed6;user-select:none;-webkit-user-select:none;}
 
-/* Too narrow for six columns: one card per update. */
+/* Edit-campaign dialog: base.css sizes and pads every dialog by its id. */
+#admin-edit-campaign-dialog{width:600px;max-width:calc(100vw - 40px);padding:32px 34px 28px;}
+#admin-edit-campaign-dialog textarea{min-height:150px;}
+
+/* A finger cannot hover: the way to an artwork is always there. */
+@media (hover:none){ .admin-art-open{opacity:1;width:40px;height:40px;} }
+
+/* The rail needs its own breakpoint: it stops fitting well before the
+   phone width the rest of the page switches at. */
+@media (max-width:900px){
+  .admin-layout{grid-template-columns:minmax(0,1fr);gap:16px;margin-top:18px;}
+  /* A row to swipe through, from edge to edge of the screen. */
+  .admin-tabs{
+    position:static;flex-direction:row;gap:8px;margin-inline:calc(var(--gutter) * -1);padding:4px var(--gutter) 9px;border-radius:0;background:none;box-shadow:none;
+    overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  }
+  .admin-tabs::-webkit-scrollbar{display:none;}
+  .admin-tab{width:auto;flex:0 0 auto;gap:7px;padding:1px 16px 0 12px;border-radius:999px;background:var(--h-milk);box-shadow:0 3px 0 var(--h-lip);white-space:nowrap;}
+  .admin-tab-badge{margin-left:2px;}
+  .admin-doll{right:10px;top:-86px;width:92px;}
+  .admin-grey-split{grid-template-columns:minmax(0,1fr);gap:18px;}
+  .admin-grey-figure{max-width:260px;}
+}
+@media (max-width:640px){
+  .admin-doll{right:0;top:-79px;width:84px;}
+  .admin-section{margin-top:18px;padding:20px 16px 22px;border-radius:24px;}
+  .admin-btn.admin-btn{min-height:44px;}
+  .admin-row{flex-direction:column;gap:10px;margin-inline:-8px;padding-inline:8px;}
+  .admin-target{flex-basis:auto;}
+  .admin-row > .admin-meta{flex:0 1 auto;}
+  .admin-actions{flex-shrink:1;justify-content:flex-start;}
+  .admin-usage{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .admin-usage-tile{padding:12px 14px;}
+  .admin-usage-v{font-size:25px;}
+  /* The drawing is 640 wide whatever the screen: here it comes out at half size. */
+  .admin-chart-total{font-size:21px;} .admin-chart-day{font-size:19px;}
+  .admin-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;}
+  .admin-toolbar{gap:12px;}
+  .admin-field{flex:1 1 100%;min-width:0;}
+  .admin-field select,.admin-field input{flex:1 1 auto;}
+  .admin-field:has(+ .admin-btn){flex:1 1 60%;min-width:0;}
+  .admin-filter{min-height:44px;}
+  .admin-filter:has(select){flex:1 1 100%;}
+  .admin-filter select{flex:1 1 auto;}
+  /* 16px: anything less and iOS zooms in on the field. */
+  .admin-page :is(.admin-text,.admin-select,input[type=number],.admin-field input,.admin-field select){min-height:46px;font-size:16px;}
+  .admin-option-card{margin-inline:-6px;padding:17px 14px 19px;}
+  /* The comment row's checkbox has to stay on the same line as its text
+     once .admin-row goes column-wise. */
+  .admin-row.admin-comment{flex-direction:row;}
+  .admin-page .admin-com-check{width:28px;height:28px;margin-top:-1px;background-size:20px;}
+  .admin-row.admin-comment > .admin-meta{flex:1 1 0;}
+  /* A sign-up still too new to remove: the reason goes under the name. */
+  .admin-member:has(> .admin-meta){flex-wrap:wrap;}
+  .admin-member > .admin-meta{flex:1 0 100%;padding-left:44px;font-size:13.5px;color:var(--h-ink-2);}
+  .admin-row.admin-recent-game{flex-direction:row;gap:12px;}
+  .admin-row.admin-recent-game > .admin-meta{flex:1 1 0;}
+  .admin-row.admin-admin{flex-direction:row;flex-wrap:wrap;}
+  .admin-row.admin-admin > .admin-target{flex:1 1 0;}
+  .admin-row.admin-admin > .admin-meta{flex:0 0 auto;font-size:14px;}
+  .admin-row.admin-member{flex-direction:row;gap:10px;}
+  .admin-member-date{font-size:12.5px;}
+  .admin-app-preview{flex-direction:column;}
+  .design-row{grid-template-columns:62px minmax(0,1fr) 62px;gap:9px;}
+  #admin-edit-campaign-dialog{padding:26px 20px 22px;}
+}
+
 @media (max-width:760px){
-  .admin-db-next-row{flex-direction:column;align-items:stretch;gap:10px;}
+  .admin-db-next{padding-inline:16px;}
+  .admin-db-next-row{flex-direction:column;align-items:stretch;gap:11px;}
   .admin-db-next-row .admin-actions{justify-content:flex-start;}
+  #admin-db-view-dialog{padding:24px 18px 20px;}
+}
+/* Too narrow for six columns (beside the rail, or without it): one card per
+   update. */
+@media (max-width:1100px){
   .admin-db-table,.admin-db-table tbody{display:block;}
   .admin-db-table thead{display:none;}
-  .admin-db-table tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:12px 0;border-top:1px solid var(--border);}
+  .admin-db-table tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;padding:13px 0;border-top:2px dashed var(--h-stitch);}
   .admin-db-table td{padding:0;border:none;}
-  .admin-db-table .is-wait{margin:0 -10px;padding:12px 10px;border-top-color:transparent;border-radius:var(--r-xs);}
-  .admin-db-table .adb-area{color:var(--muted);}
+  .admin-db-table .is-wait{margin:0 -10px;padding:13px 10px;border-top-color:transparent;border-radius:16px;}
+  .admin-db-table .adb-area{color:var(--h-ink-2);}
   .admin-db-table .adb-state{grid-column:3;grid-row:1;}
   .admin-db-table .adb-name,.admin-db-table .adb-what,.admin-db-table .adb-when{grid-column:1 / -1;}
   .admin-db-table .adb-when:empty{display:none;}
-  #admin-db-view-dialog{padding:22px 18px 18px;}
+}
+@media (forced-colors:active){
+  .admin-page input:is([type=checkbox],[type=range]){appearance:auto;-webkit-appearance:auto;}
 }
