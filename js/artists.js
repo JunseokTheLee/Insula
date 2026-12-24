@@ -7,14 +7,22 @@ let allArtists = [];
 
 function artistDisplayName(p) { return p.username || tr('anonymous'); }
 
+// One of five pastels, always the same one for the same person — the network
+// page picks it the same way (js/network.js personTone).
+function artistTone(id) {
+  let n = 0;
+  for (const ch of String(id)) n += ch.charCodeAt(0);
+  return n % 5;
+}
+
 function artistCardHtml(p) {
   const name = artistDisplayName(p);
   const avatar = p.avatar_url
-    ? `<img class="artist-card-avatar" src="${cdnUrl(p.avatar_url)}" alt="">`
-    : `<div class="artist-card-avatar artist-card-avatar-fallback">${escapeHtml(name.charAt(0).toUpperCase())}</div>`;
+    ? `<img src="${cdnUrl(p.avatar_url)}" alt="" loading="lazy" decoding="async">`
+    : escapeHtml(name.charAt(0).toUpperCase());
   return `
     <a class="artist-card" href="${profileUrl(p.username || p.id)}">
-      ${avatar}
+      <div class="artist-card-face tone-${artistTone(p.id)}">${avatar}</div>
       <div class="artist-card-name">${escapeHtml(name)}</div>
       ${p.bio ? `<div class="artist-card-bio">${escapeHtml(p.bio)}</div>` : ''}
     </a>`;

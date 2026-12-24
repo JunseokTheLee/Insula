@@ -78,14 +78,17 @@
     <div class="backnav">
       <a class="back" href="/en/campaigns">&larr; Back</a>
     </div>
-    <div class="artists-page">
-      <h1 class="artists-page-title">All Artists</h1>
-      <div class="artists-page-desc">Every artist in the Weavo community, in one place.</div>
-      <div class="artists-search-row">
-        <input type="text" id="artistSearchInput" class="artists-search" placeholder="Search artists…" autocomplete="off" spellcheck="false">
+    <div class="artists-page play-page">
+      <div class="play-top artists-top">
+        <h1>All Artists</h1>
+        <p class="artists-lead">Every artist in the Weavo community, in one place.</p>
+        <div class="play-find">
+          <input type="search" id="artistSearchInput" class="play-search hi-search" placeholder="Search artists…" aria-label="Search artists…" autocomplete="off" spellcheck="false">
+        </div>
+        <img class="play-doll" src="/hall/play-color.webp?v=1" width="460" height="460" alt="" decoding="async">
       </div>
       <div class="artists-grid" id="artistsGrid"></div>
-      <div class="empty-note" id="artistsEmpty" style="display:none;">No artists found.</div>
+      <p class="play-none" id="artistsEmpty" style="display:none;">No artists found.</p>
     </div>
   </main>
   <footer id="legal-footer">

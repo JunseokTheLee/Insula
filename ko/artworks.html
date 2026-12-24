@@ -81,24 +81,25 @@
     <div class="backnav">
       <a class="back" href="/ko/campaigns">&larr; 뒤로</a>
     </div>
-    <div class="artworks-page">
-      <div class="page-title-row">
-        <h1 class="artworks-page-title">작품 탐색</h1>
+    <div class="artworks-page play-page">
+      <div class="play-top artworks-top">
+        <h1>작품 탐색</h1>
+        <p class="artworks-lead">Weavo 커뮤니티에 제출된 모든 작품을 최신순으로 모았습니다.</p>
+        <div class="play-find">
+          <input type="search" id="artworkSearchInput" class="play-search hi-search" placeholder="작품, 작가로 검색하세요" aria-label="작품, 작가로 검색하세요" autocomplete="off" spellcheck="false">
+          <div class="artworks-sort" id="artworkSort" role="group" aria-label="정렬">
+            <button type="button" class="h-tab" data-sort="newest" aria-pressed="true"><span class="hi hi-clock" aria-hidden="true"></span>최신순</button>
+            <button type="button" class="h-tab" data-sort="liked" aria-pressed="false"><span class="hi hi-heart" aria-hidden="true"></span>인기순</button>
+          </div>
+        </div>
+        <img class="play-doll" src="/hall/play-find.webp?v=1" width="460" height="460" alt="" decoding="async">
       </div>
-      <div class="artworks-page-desc">Weavo 커뮤니티에 제출된 모든 작품을 최신순으로 모았습니다.</div>
-      <div class="artworks-toolbar">
-        <input type="text" id="artworkSearchInput" class="artworks-search" placeholder="작품, 작가로 검색하세요" autocomplete="off" spellcheck="false">
-        <select id="artworkSortSelect" class="artworks-sort">
-          <option value="newest">최신순</option>
-          <option value="liked">인기순</option>
-        </select>
+      <div class="artworks-grid" id="artworksGrid"></div>
+      <div class="play-more" id="artworksMore" style="display:none;">
+        <button type="button" class="h-btn" id="artworksMoreBtn">더 보기</button>
       </div>
+      <p class="play-none" id="artworksEmpty" style="display:none;">작품을 찾을 수 없습니다.</p>
     </div>
-    <div class="artworks-grid" id="artworksGrid"></div>
-    <div class="artworks-more" id="artworksMore" style="display:none;">
-      <button type="button" class="cta-outline" id="artworksMoreBtn">더 보기</button>
-    </div>
-    <div class="empty-note" id="artworksEmpty" style="display:none;">작품을 찾을 수 없습니다.</div>
   </main>
   <footer id="legal-footer">
     <a href="/ko/privacy">개인정보처리방침</a>
