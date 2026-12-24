@@ -333,12 +333,6 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
   padding:14px max(var(--gutter), calc((100% - var(--frame)) / 2));font-size:13px;color:var(--text);
   background:none;
 }
-.backnav .back{
-  display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:400;color:var(--text);
-  --font:var(--h-cute);font-size:17px;line-height:1.3;
-  transition:opacity .12s ease-out;background:none;border:none;padding:0;text-decoration:none;
-}
-.backnav .back:hover{opacity:.7;}
 
 .main{flex:1;min-height:0;animation:fadeIn .25s ease-out;}
 .main-scroll{flex:1;min-height:0;overflow-y:auto;}
