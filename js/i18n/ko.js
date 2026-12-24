@@ -80,6 +80,13 @@ const T = {
   usernameTaken: '이미 사용 중인 사용자 이름입니다.', couldNotSaveTryAgain: '저장할 수 없습니다. 다시 시도해주세요.',
   usernameChecking: '확인하는 중…', usernameAvailable: '✓ 사용할 수 있는 이름입니다', usernameTakenShort: '✕ 이미 다른 분이 쓰는 이름입니다',
   usernameTooShort: '✕ 2~30자로 입력해 주세요', usernameInvalidChars: "✕ '/' 와 '\\' 기호는 넣을 수 없습니다", usernameReserved: '✕ 이 이름은 사용할 수 없습니다',
+  // 영어 이름·영어 소개 (js/auth.js, supabase/updates/0061_profile_english.sql)
+  nameEnLabel: '영어 이름', nameEnNote: '영어 페이지에서는 이 이름으로 보여요. 비워 두면 사용자 이름이 보입니다.',
+  nameEnHangul: '한글은 넣을 수 없어요. 영어로 적어 주세요.', nameEnLength: '2~50자로 입력해 주세요',
+  bioEnAdd: '+ 영어 소개 추가', bioEnLabel: '영어 소개', bioEnPlaceholder: '영어 페이지에서 보일 소개를 영어로 적어 주세요…',
+  englishElsewhereNote: '영어 페이지에는 따로 입력한 영어 이름과 소개가 보입니다. 한국어 페이지에서 고칠 수 있습니다.',
+  englishUnsavedNote: '한국어 페이지에서 적은 영어 이름과 소개가 아직 저장되지 않았습니다. 한국어로 바꾼 뒤 저장해 주세요.',
+  englishNotSavedToast: '영어 이름과 소개는 저장하지 못했습니다. 나머지는 저장되었습니다.',
   welcomeToast: '환영합니다!', profileSavedToast: '프로필이 저장되었습니다',
   // 프로필 사진을 내 캐릭터·내 작품에서 고르기 (js/auth.js, js/profile-photo.js)
   epPhotoLabel: '프로필 사진 고르기', epPhotoCharacter: '내 캐릭터', epPhotoArtwork: '내 작품',
