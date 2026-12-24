@@ -288,7 +288,8 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
   .nav-links:lang(en){order:3;width:100%;justify-content:center;} #identity:lang(en){margin-left:auto;}
 }
 @media (min-width:1101px) and (max-width:1400px){
-  .nav-links{gap:0;} .nav-link{padding-inline:11px;} #identity{gap:9px;} .id-btn,#myName.guest{padding-inline:14px;}
+  .nav-links{gap:0;} .nav-link{padding-inline:11px;} #identity{gap:8px;} .id-btn,#myName.guest{padding-inline:13px;}
+  #myName:not(.guest){max-width:104px;}
 }
 #myAvatar{width:34px;height:34px;box-sizing:border-box;border-radius:50%;object-fit:cover;display:none;cursor:pointer;border:2px solid var(--border-strong);}
 #myName{font-family:'Pretendard',sans-serif;font-weight:600;font-size:14px;cursor:pointer;color:var(--text);}
