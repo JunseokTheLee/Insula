@@ -66,6 +66,6 @@
     {"number":61,"name":"profile_english","area":"member","ko":"프로필에 영어 이름과 영어 소개 추가 — 영어 페이지에 보임","en":"English name and English bio on profiles, shown on the English pages","irreversible":false,"sha256":"7734477825b93afd7e7ca8080dbda2a703af9368ea3786f4d20fab3f9d94c17f"},
     {"number":62,"name":"hall_patches","area":"hall","ko":"옷에 붙인 그림 조각 저장, 작가가 자기 작품을 옷 무늬에서 빼는 선택","en":"Saving pieces of pictures worn on clothes, and an artist's choice to leave an artwork out","irreversible":false,"sha256":"4cd3f2932f1db05e730ac8bc93e851fedb8be9e74aa59629c8fad54d7976f0ed"},
     {"number":63,"name":"garden","area":"hall","ko":"우리의 정원 — 물감 모으기, 심고 키우기, 식물 카드, 완성한 꽃 달기, 정원의 실시간 위치","en":"Our Garden — gathering paint, planting and growing, plant cards, wearing a grown flower, live positions","irreversible":false,"sha256":"7e4d19d9e9af41b8448affd0720a7ff638ea570eff87e0cab50c43e3a57f4c94"},
-    {"number":64,"name":"mini_games","area":"game","ko":"미니 게임 다섯 가지를 끝냈을 때 전시장 아이템 하나 주기 (기존 두 게임의 기록은 그대로 둠)","en":"One exhibition-hall item for a finished mini game (the records of the two former games stay as they are)","irreversible":false,"sha256":"88f4524d3bdd81e86dce70659247071880774fd139b1e39175c9ded787b5eb3c"}
+    {"number":64,"name":"mini_games","area":"game","ko":"미니 게임 다섯 가지를 끝냈을 때 전시장 아이템 하나 주기 (기존 두 게임의 기록은 그대로 둠)","en":"One exhibition-hall item for a finished mini game (the records of the two former games stay as they are)","irreversible":false,"sha256":"5ce7fd4af16b791b40584ba9e391a572ecb32040cbb1e9b16306fbe836c78ae1"}
   ]
 }

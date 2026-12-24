@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-232813">
-<link rel="stylesheet" href="/css/kit.css?v=20261224-232813">
-<link rel="stylesheet" href="/css/base.css?v=20261224-232813">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-232813">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-235409">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-235409">
+<link rel="stylesheet" href="/css/base.css?v=20261224-235409">
+<link rel="stylesheet" href="/css/admin.css?v=20261224-235409">
 </head>
 
 <body>
@@ -459,7 +459,7 @@
                 <div class="admin-range"><input id="adminHallSnackChance" type="range" min="0" max="100" step="5" data-setting="hallSnackChance" disabled><output for="adminHallSnackChance" data-setting-output="hallSnackChance">35</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminHallCatSnack"><strong>고양이 간식</strong>이 나올 확률(%): 전시장의 고양이에게만 줄 수 있는 간식입니다. 아래 "고양이" 를 끄면 나오지 않습니다. <em>(기본: 15%)</em></label>
+                <label for="adminHallCatSnack"><strong>고양이 간식</strong>이 나올 확률(%): 전시장의 고양이에게만 줄 수 있는 간식입니다. <strong>같은 그림 맞추기</strong>는 이 값과 상관없이 끝낼 때마다 언제나 고양이 간식이 나옵니다. 아래 "고양이" 를 끄면 나오지 않습니다. <em>(기본: 15%)</em></label>
                 <div class="admin-range"><input id="adminHallCatSnack" type="range" min="0" max="100" step="5" data-setting="hallCatSnackChance" disabled><output for="adminHallCatSnack" data-setting-output="hallCatSnackChance">15</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
@@ -554,16 +554,16 @@
                 <label><input type="checkbox" data-setting="miniMatchEnabled" disabled> 같은 그림 맞추기</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="miniBrickEnabled" disabled> 그림 벽돌 깨기</label>
-              </div>
-              <div class="admin-setting">
-                <label><input type="checkbox" data-setting="miniLandEnabled" disabled> 그림 땅따먹기</label>
+                <label><input type="checkbox" data-setting="miniSwapEnabled" disabled> 조각 자리 바꾸기</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="miniBubbleEnabled" disabled> 그림 방울 터뜨리기</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="miniSwapEnabled" disabled> 조각 자리 바꾸기</label>
+                <label><input type="checkbox" data-setting="miniBrickEnabled" disabled> 그림 벽돌 깨기</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="miniLandEnabled" disabled> 그림 땅따먹기</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="miniSoundDefault" disabled> <strong>효과음 기본 켜기</strong> — 게임 화면에서 언제든 끌 수 있고, 끈 것은 그 기기에 기억됩니다.</label>
@@ -944,16 +944,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-232813"></script>
-<script src="/js/i18n/ko.js?v=20261224-232813"></script>
-<script src="/js/common.js?v=20261224-232813"></script>
-<script src="/js/auth.js?v=20261224-232813"></script>
-<script src="/js/notifications.js?v=20261224-232813"></script>
-<script src="/js/push.js?v=20261224-232813"></script>
-<script src="/js/color-engine.js?v=20261224-232813"></script>
-<script src="/js/matching.js?v=20261224-232813"></script>
-<script src="/js/admin-db.js?v=20261224-232813"></script>
-<script src="/js/admin.js?v=20261224-232813"></script>
+<script src="/js/supabase-client.js?v=20261224-235409"></script>
+<script src="/js/i18n/ko.js?v=20261224-235409"></script>
+<script src="/js/common.js?v=20261224-235409"></script>
+<script src="/js/auth.js?v=20261224-235409"></script>
+<script src="/js/notifications.js?v=20261224-235409"></script>
+<script src="/js/push.js?v=20261224-235409"></script>
+<script src="/js/color-engine.js?v=20261224-235409"></script>
+<script src="/js/matching.js?v=20261224-235409"></script>
+<script src="/js/admin-db.js?v=20261224-235409"></script>
+<script src="/js/admin.js?v=20261224-235409"></script>
 
 </body>
 </html>

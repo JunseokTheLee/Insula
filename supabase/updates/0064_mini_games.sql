@@ -19,10 +19,12 @@
 --     mini_start(game, artwork)    → the id of the round, or null
 --     mini_finish(round)           → {ok}
 --     hall_claim_item('mini', round)
+-- A finished 'match' always gives a treat for the hall's cats; the other four
+-- draw from everything there is.
 --
 -- WHAT THE SERVER CANNOT KNOW is whether the round was really played: the site
 -- is static and it is the browser that says so. What it can do is keep that
--- from being worth much. A round has to last ten seconds, only miniItemsPerDay
+-- from being worth much. A round has to last five seconds, only miniItemsPerDay
 -- (20) of them give something in 24 hours, and there is nobody to be ahead of.
 --
 -- Until this file has been applied the games can be played as they are; there
@@ -106,7 +108,7 @@ begin
   update public.mini_sessions m
   set finished_at = now()
   where m.id = p_session and m.user_id = v_uid and m.finished_at is null
-    and m.started_at <= now() - interval '10 seconds';
+    and m.started_at <= now() - interval '5 seconds';
   return jsonb_build_object('ok', exists (
     select 1 from public.mini_sessions m
     where m.id = p_session and m.user_id = v_uid and m.finished_at is not null
@@ -146,6 +148,7 @@ declare
   v_cat     numeric;
   v_snack   numeric;
   v_roll    numeric;
+  v_mini    text;
 begin
   if v_uid is null then
     raise exception 'sign-in required';
@@ -177,10 +180,10 @@ begin
     where c.user_id = v_uid and c.game = 'color'
       and c.artwork_id = p_artwork and c.level = p_level and c.board_version = v_version;
   elsif p_game = 'mini' then
-    if not exists (
-      select 1 from public.mini_sessions m
-      where m.id = p_session and m.user_id = v_uid and m.finished_at is not null
-    ) then
+    select m.game into v_mini
+    from public.mini_sessions m
+    where m.id = p_session and m.user_id = v_uid and m.finished_at is not null;
+    if v_mini is null then
       return jsonb_build_object('ok', false, 'already', false, 'reason', 'none');
     end if;
     select c.item_key into v_key
@@ -213,6 +216,12 @@ begin
     v_snack := public.hall_number('hallSnackChance', 35, 0, 100);
     v_roll  := random() * 100;
     v_slot  := case when v_roll < v_cat then 'cat' when v_roll < v_cat + v_snack then 'snack' end;
+    -- 'match' is the game to play for the cats: it always gives one of their
+    -- treats, whatever the chances say. (With the cats switched off there is
+    -- nobody to give it to, and it is a game like the others.)
+    if v_mini = 'match' and public.hall_on('hallCatEnabled') then
+      v_slot := 'cat';
+    end if;
     if v_slot is null then
       select c.key into v_key
       from public.hall_item_catalog c

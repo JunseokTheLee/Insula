@@ -67,7 +67,8 @@
 // Development: on localhost window.__mini = { g, game } of the round on the screen.
 "use strict";
 (function () {
-  const KINDS = { match: 'pink', brick: 'main', land: 'mint', bubble: 'blue', swap: 'lilac' };
+  // From the easiest to the hardest, which is the order they stand in everywhere.
+  const KINDS = { match: 'pink', swap: 'lilac', bubble: 'blue', brick: 'main', land: 'mint' };
   const games = {}, cap = k => k[0].toUpperCase() + k.slice(1);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const wait = ms => new Promise(r => setTimeout(r, ms));

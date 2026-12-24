@@ -533,7 +533,7 @@ const T = {
   // Mini games: same pictures
   // Mini games: picture bricks
   // Mini games: land of the picture
-  miniLandStart: 'Press and push: the doll walks that way', miniLandGoal: 'Win 75% of the picture', miniLandDraw: 'Draw a line round a piece of land',
+  miniLandStart: 'Press and push: the doll walks that way', miniLandGoal: 'Win {n}% of the picture', miniLandDraw: 'Draw a line round a piece of land',
   miniLandIce: 'An ice candy! The dust is frozen', miniLandCaught: 'You caught the dust!', miniLandThin: 'Dust on both sides: only the line is yours', miniLandBig: 'Wow, a big one!',
   miniLandLast: 'Your last heart. Smaller steps?', miniLandHit: 'Oops, the dust touched you',
   // Mini games: picture bubbles

@@ -1,7 +1,7 @@
 // Land of the picture (2026-12-24) — one of the mini games, see
 // js/mini-core.js. The picture lies under steamed-up glass; the doll walks
 // along its edge and out into it, drawing a line. When the line reaches land
-// again, the side without dust in it is hers. 75 % of it and the picture is
+// again, the side without dust in it is hers. Most of it and the picture is
 // found. Dust that touches the line, or the doll while she draws it, costs a
 // heart; an ice candy freezes it for a moment.
 //
@@ -10,8 +10,10 @@
 // the line takes it up again.
 "use strict";
 (function (M) {
-  const S = 8, OVER = 44, GOAL = 0.75;          // px of a cell; room round the board for the doll; how much is enough
-  const DUST = [2, 3, 3], SPEED = [60, 64, 72], DRAW = 132, WALK = 200;     // by level: how many, px/s · the doll with a line, and on her land
+  const S = 8, OVER = 44;          // px of a cell; room round the board for the doll
+  // By level. The first is for learning it: one puff of dust, and less to win.
+  const GOALS = [0.65, 0.75, 0.75];             // how much of the picture is enough
+  const DUST = [1, 2, 3], SPEED = [52, 60, 68], DRAW = 132, WALK = 200;     // by level: how many, px/s · the doll with a line, and on her land
   const SMALL = 0.055;              // of the board: a piece this small is taken with the dust that is in it
   const COLD = 4.5, D = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }, KEY = { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' };
 
@@ -26,14 +28,14 @@
   let shown = false;                // the dotted line to follow, once in a sitting
   M.add('land', { foot: 62, create });
   function create(g) {
-    const { img, level, calm } = g, P = M.paint, pic = pictures(), room = g.room(), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+    const { img, level, calm } = g, GOAL = GOALS[level], P = M.paint, pic = pictures(), room = g.room(), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const k = Math.min(room.w / img.naturalWidth, room.h / img.naturalHeight, 1.15), C = Math.floor(img.naturalWidth * k / S), R = Math.floor(img.naturalHeight * k / S), W = C * S, H = R * S;
     const I = (c, r) => r * C + c, mid = v => v * S + S / 2;
     g.board.style.width = W + 'px'; g.board.style.height = H + 'px';
     const under = document.createElement('img'); under.className = 'mini-fill'; under.alt = ''; under.src = img.src; g.board.append(under);
     const veil = P.layer(g.board, W, H, { cls: 'mini-veil' }), fx = P.layer(g.board, W, H, { over: OVER }), glass = veil.ctx, x = fx.ctx;
     P.fog(glass, W, H, img, P.whole(img), { milk: 0.7, bubbles: 60 });
-    const goal = document.createElement('div'); goal.className = 'mini-goal'; goal.innerHTML = '<div class="play-bar"><i></i></div><b></b>'; g.foot.append(goal); const bar = goal.querySelector('i');
+    const goal = document.createElement('div'); goal.className = 'mini-goal'; goal.innerHTML = '<div class="play-bar"><i></i></div><b></b>'; g.foot.append(goal); const bar = goal.querySelector('i'); goal.querySelector('b').style.left = GOAL * 100 + '%';
 
     // 0 glass, 1 my land, 2 my line
     const land = new Uint8Array(C * R); for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (!r || !c || r === R - 1 || c === C - 1) { land[I(c, r)] = 1; glass.clearRect(c * S, r * S, S, S); }
@@ -41,7 +43,7 @@
     let mine = 0, line = [], home = [half, R - 1], hearts = 3, foes = [], puffs = [], fading = [], edge, want = null, cold = 0, safe = 0, shake = 0, candy = null, later = 5, going = false, live = true, cuts = 0, hold = null;
     let guide = shown || level ? null : [[half, R - 1], [half, R - 9], [Math.min(C - 1, half + 11), R - 9], [Math.min(C - 1, half + 11), R - 1]]; shown = true;
     for (let i = 0, n = DUST[level], v = SPEED[level]; i < n; i++) { const q = Math.random() * 6.283; foes.push({ x: W * (i + 1) / (n + 1), y: H * (0.25 + 0.18 * (i % 2)), vx: Math.cos(q) * v, vy: Math.sin(q) * v, q: Math.random() * 6 }); }
-    g.hearts(hearts); edges(); count(); g.say(tr(guide ? 'miniLandStart' : 'miniLandGoal'));
+    g.hearts(hearts); edges(); count(); g.say(guide ? tr('miniLandStart') : tr('miniLandGoal', { n: GOAL * 100 }));
 
     function count() { const p = Math.floor(mine / total * 100); g.pct(p / 100); bar.style.width = Math.min(100, p) + '%'; }
     function edges() {
@@ -144,7 +146,7 @@
     }
 
     return {
-      get mine() { return mine / total; }, get state() { return { me, foes, line, hearts, cold, live }; },
+      get mine() { return mine / total; }, get state() { return { me, foes, line, hearts, cold, live, land, C, R }; },
       frame(t, dt) {
         if (live) {
           if (going) drift(dt); safe -= dt; if (safe <= 0) walk(dt); if (live && touched()) hit();

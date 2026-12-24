@@ -63,7 +63,7 @@
 
 /* ---- land ---- */
 .mini-land .mini-goal{position:relative;width:min(320px,88%);margin:24px auto 0;} .mini-goal .play-bar i{transition:width .3s linear;}
-.mini-goal b{position:absolute;left:75%;top:-5px;width:4px;height:24px;border-radius:4px;background:var(--h-ink);}
+.mini-goal b{position:absolute;left:0;top:-5px;width:4px;height:24px;border-radius:4px;background:var(--h-ink);}
 
 /* ---- bubble ---- */
 

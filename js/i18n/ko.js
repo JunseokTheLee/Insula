@@ -534,7 +534,7 @@ const T = {
   // 미니 게임: 같은 그림 맞추기
   // 미니 게임: 그림 벽돌 깨기
   // 미니 게임: 그림 땅따먹기
-  miniLandStart: '누른 채 밀면 인형이 걸어가요', miniLandGoal: '그림의 75%를 차지해 보세요', miniLandDraw: '선을 그어 땅을 둘러싸 보세요',
+  miniLandStart: '누른 채 밀면 인형이 걸어가요', miniLandGoal: '그림의 {n}%를 차지해 보세요', miniLandDraw: '선을 그어 땅을 둘러싸 보세요',
   miniLandIce: '얼음 사탕! 먼지가 꽁꽁 얼었어요', miniLandCaught: '먼지를 가뒀어요!', miniLandThin: '양쪽에 먼지가 있어서 선만 내 땅이 됐어요', miniLandBig: '우와, 크게 땄어요!',
   miniLandLast: '마지막 하트예요. 조금씩 따 볼까요?', miniLandHit: '앗, 먼지에 닿았어요',
   // 미니 게임: 그림 방울 터뜨리기
