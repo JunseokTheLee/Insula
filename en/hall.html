@@ -43,12 +43,13 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Weavo","item":"https://weavo.art/en/"},{"@type":"ListItem","position":2,"name":"Exhibition hall","item":"https://weavo.art/en/hall"}]}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-120511">
-<link rel="stylesheet" href="/css/hall.css?v=20261224-120511">
-<link rel="stylesheet" href="/css/hall-panels.css?v=20261224-120511">
-<link rel="stylesheet" href="/css/hall-join.css?v=20261224-120511">
-<link rel="stylesheet" href="/css/base.css?v=20261224-120511">
+<link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-125225">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-125225">
+<link rel="stylesheet" href="/css/hall.css?v=20261224-125225">
+<link rel="stylesheet" href="/css/hall-panels.css?v=20261224-125225">
+<link rel="stylesheet" href="/css/hall-join.css?v=20261224-125225">
+<link rel="stylesheet" href="/css/base.css?v=20261224-125225">
 </head>
 <body class="hall-page">
 
@@ -229,48 +230,48 @@
 
 <!-- Are-you-sure dialog -->
 <div id="confirm-modal" class="modal-overlay">
-  <div id="confirm-dialog" class="modal-panel">
+  <div id="confirm-dialog" class="modal-panel hi-help">
     <h3 id="confirm-title">Are you sure?</h3>
     <p id="confirm-message" style="font-size:13px;color:var(--muted);line-height:1.55;margin:0 0 4px;"></p>
     <div class="field" id="confirm-input-wrap" style="display:none;margin:2px 0 0;">
       <input type="text" id="confirm-input" autocomplete="off" spellcheck="false">
     </div>
     <div class="modal-actions">
-      <button id="confirm-cancel" class="btn-cancel">Cancel</button>
-      <button id="confirm-ok" class="btn-primary">Continue</button>
+      <button id="confirm-cancel" class="h-btn soft">Cancel</button>
+      <button id="confirm-ok" class="h-btn main">Continue</button>
     </div>
   </div>
 </div>
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-120511"></script>
-<script src="/js/i18n/en.js?v=20261224-120511"></script>
-<script src="/js/color-engine.js?v=20261224-120511"></script>
-<script src="/js/common.js?v=20261224-120511"></script>
-<script src="/js/auth.js?v=20261224-120511"></script>
-<script src="/js/notifications.js?v=20261224-120511"></script>
-<script src="/js/push.js?v=20261224-120511"></script>
-<script src="/js/hall-core.js?v=20261224-120511"></script>
-<script src="/js/hall-catalog.js?v=20261224-120511"></script>
-<script src="/js/hall-data.js?v=20261224-120511"></script>
-<script src="/js/hall-net.js?v=20261224-120511"></script>
-<script src="/js/hall-items.js?v=20261224-120511"></script>
-<script src="/js/hall-doll.js?v=20261224-120511"></script>
-<script src="/js/hall-cat.js?v=20261224-120511"></script>
-<script src="/js/hall-flowers.js?v=20261224-120511"></script>
-<script src="/js/hall-window.js?v=20261224-120511"></script>
-<script src="/js/hall-intro.js?v=20261224-120511"></script>
-<script src="/js/hall-world.js?v=20261224-120511"></script>
-<script src="/js/hall-viewer.js?v=20261224-120511"></script>
-<script src="/js/hall-closet.js?v=20261224-120511"></script>
-<script src="/js/hall-panels.js?v=20261224-120511"></script>
-<script src="/js/hall-join.js?v=20261224-120511"></script>
-<script src="/js/hall-bites.js?v=20261224-120511"></script>
-<script src="/js/hall-sound.js?v=20261224-120511"></script>
-<script src="/js/hall-sparks.js?v=20261224-120511"></script>
-<script src="/js/hall-actors.js?v=20261224-120511"></script>
-<script src="/js/hall.js?v=20261224-120511"></script>
+<script src="/js/supabase-client.js?v=20261224-125225"></script>
+<script src="/js/i18n/en.js?v=20261224-125225"></script>
+<script src="/js/color-engine.js?v=20261224-125225"></script>
+<script src="/js/common.js?v=20261224-125225"></script>
+<script src="/js/auth.js?v=20261224-125225"></script>
+<script src="/js/notifications.js?v=20261224-125225"></script>
+<script src="/js/push.js?v=20261224-125225"></script>
+<script src="/js/hall-core.js?v=20261224-125225"></script>
+<script src="/js/hall-catalog.js?v=20261224-125225"></script>
+<script src="/js/hall-data.js?v=20261224-125225"></script>
+<script src="/js/hall-net.js?v=20261224-125225"></script>
+<script src="/js/hall-items.js?v=20261224-125225"></script>
+<script src="/js/hall-doll.js?v=20261224-125225"></script>
+<script src="/js/hall-cat.js?v=20261224-125225"></script>
+<script src="/js/hall-flowers.js?v=20261224-125225"></script>
+<script src="/js/hall-window.js?v=20261224-125225"></script>
+<script src="/js/hall-intro.js?v=20261224-125225"></script>
+<script src="/js/hall-world.js?v=20261224-125225"></script>
+<script src="/js/hall-viewer.js?v=20261224-125225"></script>
+<script src="/js/hall-closet.js?v=20261224-125225"></script>
+<script src="/js/hall-panels.js?v=20261224-125225"></script>
+<script src="/js/hall-join.js?v=20261224-125225"></script>
+<script src="/js/hall-bites.js?v=20261224-125225"></script>
+<script src="/js/hall-sound.js?v=20261224-125225"></script>
+<script src="/js/hall-sparks.js?v=20261224-125225"></script>
+<script src="/js/hall-actors.js?v=20261224-125225"></script>
+<script src="/js/hall.js?v=20261224-125225"></script>
 
 </body>
 </html>

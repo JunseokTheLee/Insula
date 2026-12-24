@@ -2,138 +2,27 @@
    (/{lang}/coloring) — in the clothes of the exhibition hall (2026-12-24).
 
    Whoever comes over from the hall should not feel they have left it. So the
-   colours, the round lettering and the plump pieces are the hall's own, read
-   from css/hall.css (<body class="hall-tones">, class="hall-look" on the page
-   and on its two dialogs) and css/hall-icons.css; the dolls are the hall's
-   doll (tools/play-dolls.js takes their pictures). Here is only what both
-   games need on top of that; what one of them needs is in game.css or
-   coloring.css.
+   colours, the round lettering and the plump pieces are css/kit.css, as on
+   every page since 2026-12-24; the dolls are the hall's doll
+   (tools/play-dolls.js takes their pictures). Here is only what both games
+   need on top of that; what one of them needs is in game.css or coloring.css.
 
    The picture comes first: whatever an artwork, a board or the mosaic lies on
    is pale and nearly white, so that no colour is seen wrong. Find the piece is
    mint, colour by number is lilac — as on the two buttons in the wardrobe.
 
-   base.css is loaded last and wins at equal weight: hence body.hall-tones or
-   .play-page in front of what it has rules for. Android: only transform and
+   base.css is loaded last and wins at equal weight: hence .play-page in front of what it has rules for. Android: only transform and
    opacity move, and nothing gets a layer of its own once a screen is open
    (CLAUDE.md §7). */
 
-/* ================= stickers the hall has no use for ================= */
-/* The same pen as css/hall-icons.css: a 48 grid, a cocoa outline of 3.2, flat
-   colours; a bare sign is a pastel line inside a cocoa one. */
-.hi-search{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='11.6' d='M32.5 32.5L40 40'/%3E%3Cpath stroke='%23ffbe3d' stroke-width='5.6' d='M33 33L40 40'/%3E%3Ccircle cx='20.5' cy='20.5' r='14.5' fill='%23cde9f3'/%3E%3Cpath stroke='%23fffdf7' stroke-width='3.4' d='M11.8 20.5Q12.5 13.5 19 11.6'/%3E%3C/g%3E%3C/svg%3E");}
-.hi-minus{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='12.6' d='M11 24.4Q24 23.4 37 24'/%3E%3Cpath stroke='%23ffbe3d' stroke-width='6.6' d='M11 24.4Q24 23.4 37 24'/%3E%3C/g%3E%3C/svg%3E");}
-.hi-fit{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='11' d='M8.5 17V8.5H17M31 8.5H39.5V17M39.5 31V39.5H31M17 39.5H8.5V31'/%3E%3Cpath stroke='%23a6d8ea' stroke-width='5.2' d='M8.5 17V8.5H17M31 8.5H39.5V17M39.5 31V39.5H31M17 39.5H8.5V31'/%3E%3C/g%3E%3C/svg%3E");}
-.hi-eye{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23fffdf7' d='M4.5 25C9.5 16.5 16 12.5 24 12.5S38.5 16.5 43.5 25C38.5 33.5 32 37.5 24 37.5S9.5 33.5 4.5 25Z'/%3E%3Ccircle cx='24' cy='25' r='7.8' fill='%23a6d8ea'/%3E%3Ccircle cx='24' cy='25' r='2.8' fill='%235a3f30' stroke='none'/%3E%3C/g%3E%3C/svg%3E");}
-.hi-move{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='10.6' d='M24 8V40M8 24H40M18.5 13.5L24 8L29.5 13.5M18.5 34.5L24 40L29.5 34.5M13.5 18.5L8 24L13.5 29.5M34.5 18.5L40 24L34.5 29.5'/%3E%3Cpath stroke='%23a5d9b0' stroke-width='4.8' d='M24 8V40M8 24H40M18.5 13.5L24 8L29.5 13.5M18.5 34.5L24 40L29.5 34.5M13.5 18.5L8 24L13.5 29.5M34.5 18.5L40 24L34.5 29.5'/%3E%3C/g%3E%3C/svg%3E");}
-.hi-numbers{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23c9b6ec' d='M14 6.5H34Q41.5 6.5 41.5 14V34Q41.5 41.5 34 41.5H14Q6.5 41.5 6.5 34V14Q6.5 6.5 14 6.5Z'/%3E%3Cpath stroke-width='3.4' d='M20.5 14.5L18 33.5M30.5 14.5L28 33.5M14.5 20.5H34.5M13.5 27.5H33.5'/%3E%3C/g%3E%3C/svg%3E");}
-.hi-share{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23a6d8ea' d='M13 21H35Q40 21 40 26V37Q40 42 35 42H13Q8 42 8 37V26Q8 21 13 21Z'/%3E%3Cpath stroke-width='10.8' d='M24 30V9.5M16 15.5Q21 12.5 24 8.5Q27 12.5 32 15.5'/%3E%3Cpath stroke='%23ff9b82' stroke-width='4.8' d='M24 30V9.5M16 15.5Q21 12.5 24 8.5Q27 12.5 32 15.5'/%3E%3C/g%3E%3C/svg%3E");}
-.hi-clock{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 5.5H28M24 6V11M37.5 12.5L40 15'/%3E%3Ccircle cx='24' cy='26.5' r='15.8' fill='%23ffd97a'/%3E%3Ccircle cx='24' cy='26.5' r='10' fill='%23fffdf7' stroke='none'/%3E%3Cpath stroke-width='3.4' d='M24 19.5V26.5L29 29.5'/%3E%3C/g%3E%3C/svg%3E");}
-.hi-trophy{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M13.5 11H7V14.5C7 19.5 10.5 22 15 22.5M34.5 11H41V14.5C41 19.5 37.5 22 33 22.5M24 30V36'/%3E%3Cpath fill='%23ffbe3d' d='M13.5 6.5H34.5V19C34.5 26 30 30.5 24 30.5S13.5 26 13.5 19Z'/%3E%3Cpath stroke='%23fffdf7' stroke-width='3' d='M18.8 11.5V18.5'/%3E%3Cpath fill='%23e9a868' d='M14.5 42Q14.5 36 20 36H28Q33.5 36 33.5 42Z'/%3E%3C/g%3E%3C/svg%3E");}
-
-/* ================= the page round the games ================= */
-/* The site's bar, footer and small windows keep their places and shapes and
-   take the cream. (The rest of them reads the variables of body.hall-tones.) */
-body.hall-tones,body.hall-tones .app{background:var(--surface);}
-body.hall-tones .topnav{background:var(--bg);}
-body.hall-tones .logo{color:var(--text);}
-body.hall-tones .nav-link.active{color:var(--text);background:#f8e8cc;}
-body.hall-tones .lang-toggle{background:#f8e8cc;}
-body.hall-tones #myName.guest{background:#fbefd9;}
-body.hall-tones #myName.guest:hover{background:var(--bg);}
-body.hall-tones .notif-panel,body.hall-tones .ep-disabilities-menu{background:var(--bg);}
-body.hall-tones :is(.notif-item,.ep-disabilities-row,.btn-cancel):hover{background:rgba(122,81,54,.07);}
-body.hall-tones .notif-item.unread:hover{background:rgba(122,81,54,.15);}
-body.hall-tones #toast{
-  width:max-content;max-width:min(calc(100vw - 32px),460px);box-sizing:border-box;padding:12px 22px;border-radius:22px;
-  background:#5a3f30;color:#fffdf7;font-size:14.5px;line-height:1.45;text-align:center;word-break:keep-all;box-shadow:0 8px 20px rgba(122,80,38,.28);
-}
-/* An artwork opened large looks here as it does everywhere on the site. */
-body.hall-tones .lightbox-overlay{
-  background:rgba(15,20,17,.96);
-  --bg:#fff;--surface:#fafafa;--text:#1e211c;--muted:#74796f;--border:#e4e7e2;--border-strong:#d3d7d0;
-  --primary:#1a3c2b;--primary-dark:#0f2417;--primary-soft:rgba(26,60,43,.06);--green-50:rgba(26,60,43,.06);--green-200:rgba(26,60,43,.2);
-}
-
 /* ================= what both games are made of ================= */
-.play-page{max-width:var(--frame-max);margin:0 auto;padding-inline:var(--gutter);padding-bottom:40px;color:var(--h-ink);}
-.play-page h1{margin:26px 0 8px;font-size:clamp(29px,1.4vw + 21px,40px);line-height:1.2;color:var(--h-ink);word-break:keep-all;}
-.play-page p{margin:0;word-break:keep-all;}
 /* Found, painted, finished: one tick for all of it. */
 .play-page{--tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13.5' fill='%23bfe8c6' stroke='%235a3f30' stroke-width='3'/%3E%3Cpath d='M9.5 16.5l4.6 4.6 8.6-9.4' fill='none' stroke='%235a3f30' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");}
-/* A finger's press sinks at once: a glide would lift the button onto a layer
-   of its own for a moment (the same lesson in css/hall-panels.css). */
-@media (hover:none){ .play-page :is(.h-btn,.h-round,.game-choice),.modal-overlay .h-btn{transition:none;} }
-/* The ring of the keyboard's focus: a deeper coral than the hall's, 3:1 and
-   more on cream and milk. */
-:is(.play-page,.modal-overlay.hall-look) :is(button,a,input):focus-visible{outline-color:#d9603f;}
-/* base.css has a .main of its own (the site's layout). */
-.play-page .h-btn.main{flex:0 1 auto;}
-.h-btn.mint,.h-round.mint{--face:var(--h-mint);--lip:var(--h-mint-lip);}
-.h-btn.lilac,.h-round.lilac{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
-.h-btn.pink,.h-round.pink{--face:var(--h-pink);--lip:var(--h-pink-lip);}
-/* A button whose words a script rewrites wears its sticker as ::before:
-   class="h-btn play-ico hi-palette". */
-.play-ico::before{content:'';flex:none;width:25px;height:25px;margin-left:-5px;background:var(--hi) center/contain no-repeat;}
+@media (hover:none){ .play-page .game-choice{transition:none;} }
 /* Switched on: pressed in, with a coral ring, like a tab of the wardrobe. */
 .play-page [data-numbers][aria-pressed="true"],.play-page [data-pan][aria-pressed="true"]{
   --face:#fff1d2;transform:translateY(3px);box-shadow:inset 0 0 0 3px var(--h-coral),0 1px 0 var(--h-coral-lip);
 }
-
-/* The dolls: the hall's own, photographed with what the game is about. */
-.play-doll{display:block;aspect-ratio:1;height:auto;-webkit-user-drag:none;-webkit-user-select:none;user-select:none;}
-/* The top of a list. The doll stands at the right end, on whatever comes next. */
-.play-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:12px;margin-bottom:22px;}
-.play-top > *{grid-column:1;justify-self:start;}
-.play-top > .play-doll{grid-column:2;grid-row:1/span 4;width:148px;margin:0 10px -29px 0;pointer-events:none;}
-
-/* The heading of a part of the page: a sticker and round letters. */
-.play-kicker{display:flex;align-items:center;gap:9px;margin:0;--font:var(--h-cute);font-size:21px;font-weight:400;line-height:1.25;color:var(--h-ink);}
-.play-kicker .hi{flex:none;font-size:30px;}
-/* A small fact: a pill of one colour. */
-.play-chip{
-  --font:var(--h-cute);
-  display:inline-flex;align-items:center;gap:6px;max-width:100%;box-sizing:border-box;min-height:30px;padding:4px 13px 3px;border-radius:15px;
-  background:var(--h-oat);color:var(--h-ink);font-size:15px;line-height:1.3;font-weight:400;overflow-wrap:anywhere;
-}
-.play-chip .hi{flex:none;font-size:21px;margin:-2px 0 0 -4px;}
-.play-chip.butter{background:var(--h-butter);}
-
-/* Medals: gold, silver and bronze as felt buttons with the place in them. */
-.play-page .medal{
-  --font:var(--h-cute);width:26px;height:26px;padding-top:1px;box-sizing:border-box;font-size:15px;font-weight:400;color:var(--h-ink);box-shadow:inset 0 0 0 2px var(--rim);
-}
-.play-page .medal-1{background:#ffd566;--rim:#dea12c;} .play-page .medal-2{background:#dbe7f1;--rim:#94aabd;} .play-page .medal-3{background:#f3bd97;--rim:#c97f4c;}
-.play-page .medal-dot{width:14px;height:14px;padding:0;}
-
-/* Looking for an artwork: the magnifier sits in the field itself. */
-.play-find{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 20px;}
-.play-page .play-search{
-  flex:1 1 230px;max-width:400px;min-width:0;box-sizing:border-box;height:50px;margin:0;padding:1px 20px 0 52px;border:0;border-radius:999px;appearance:none;-webkit-appearance:none;
-  background:var(--h-milk) var(--hi) 17px 50%/26px 26px no-repeat;color:var(--h-ink);font-size:16px;line-height:1.3;box-shadow:inset 0 0 0 2px var(--h-stitch);
-}
-.play-search::placeholder{color:var(--h-ink-2);opacity:1;}
-.play-page .play-search:focus{outline:3px solid #d9603f;outline-offset:1px;}
-.play-search::-webkit-search-cancel-button{
-  -webkit-appearance:none;width:24px;height:24px;margin-right:-6px;cursor:pointer;
-  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'><circle cx='11' cy='11' r='10' fill='%23f2dfc0'/><path d='M7.5 7.5l7 7M14.5 7.5l-7 7' stroke='%235a3f30' stroke-width='2.4' stroke-linecap='round'/></svg>") center/contain no-repeat;
-}
-.play-count{--font:var(--h-cute);font-size:16px;color:var(--h-ink-2);}
-.play-more{display:flex;justify-content:center;margin:30px 0 8px;}
-.play-more .h-btn{min-width:190px;min-height:52px;}
-.play-page .play-none{padding:34px 16px;text-align:center;--font:var(--h-cute);font-size:18px;color:var(--h-ink-2);}
-
-/* A picture on a leaf of milk paper, held by a strip of tape. --mat: how much
-   of the paper shows round it. */
-.play-mount{--mat:9px;position:relative;box-sizing:border-box;padding:var(--mat);border-radius:9px;background:#fffefb;box-shadow:0 3px 0 #ead5b0,0 10px 22px rgba(122,80,38,.18);}
-.play-mount::before{
-  content:'';position:absolute;z-index:1;left:50%;top:-11px;width:74px;height:20px;margin-left:-37px;transform:rotate(-2.5deg);pointer-events:none;
-  background:rgba(255,203,190,.94);clip-path:polygon(0 0,3% 16%,0 33%,3% 50%,0 66%,3% 83%,0 100%,100% 100%,97% 83%,100% 66%,97% 50%,100% 33%,97% 16%,100% 0);
-}
-
-/* How far one has come. No glide: every step is small, and it costs no layer. */
-.play-bar{height:14px;border-radius:14px;background:#f6dfb8;overflow:hidden;}
-.play-bar i{display:block;width:0;height:100%;border-radius:14px;background:var(--h-coral);}
 
 /* ---- the stage: what the mosaic or the board lies on ---- */
 /* No border and no padding: the scripts measure the picture against the
@@ -207,57 +96,10 @@ body.hall-tones .lightbox-overlay{
 .play-page .play-party > .game-confetti{position:absolute;inset:0;z-index:3;overflow:hidden;border-radius:inherit;pointer-events:none;}
 .game-confetti canvas{position:absolute;left:0;top:0;}
 
-/* ---- nothing to play just now ---- */
-.play-notice{
-  box-sizing:border-box;width:min(560px,100%);margin:44px auto;padding:26px 32px 38px;border-radius:38px;text-align:center;
-  background:var(--h-milk);box-shadow:0 7px 0 var(--h-lip),0 22px 44px rgba(122,80,38,.13);
-}
-.play-notice .play-doll{width:190px;margin:0 auto;}
-.play-page .play-notice h1{margin:10px 0 10px;font-size:29px;}
-.play-notice p{font-size:16px;line-height:1.7;color:var(--h-ink-2);}
-.play-notice p + p{margin-top:8px;}
-.play-notice p:empty{display:none;}
-.play-page .play-wait{display:flex;flex-direction:column;align-items:center;gap:14px;padding:90px 16px;--font:var(--h-cute);font-size:19px;}
-.play-wait > span{display:flex;gap:9px;}
-.play-wait b{width:13px;height:13px;border-radius:50%;background:var(--h-coral);animation:playDot .9s ease-in-out infinite;}
-.play-wait b:nth-child(2){background:var(--h-butter-lip);animation-delay:.12s;} .play-wait b:nth-child(3){background:var(--h-mint-lip);animation-delay:.24s;}
-@keyframes playDot{0%,60%,100%{transform:none;}30%{transform:translateY(-8px);}}
-
 @media (max-width:640px){
-  .play-page h1{margin-top:20px;}
-  .play-top > .play-doll{width:clamp(88px,27vw,104px);margin-right:0;}
   .play-party{margin:18px auto 20px;padding:18px 18px 32px;border-radius:32px;} .play-party::before{inset:8px;border-radius:25px;}
   .play-cheer{margin:0 0 -11px 10px;} .play-cheer h1{margin-bottom:26px;font-size:clamp(28px,9.2vw,44px);} .play-cheer .play-doll{width:clamp(94px,32vw,126px);}
   .play-actions{flex-direction:column;} .play-page .play-actions .h-btn{width:100%;}
-  .play-notice{margin:24px auto;padding:20px 20px 30px;border-radius:32px;} .play-notice .play-doll{width:158px;}
 }
-@media (prefers-reduced-motion:reduce){
-  .play-doll,.play-wait b{animation:none!important;} .play-page :is(.h-btn,.h-round,.game-choice),.modal-overlay .h-btn{transition:none;}
-}
+@media (prefers-reduced-motion:reduce){ .play-page .game-choice{transition:none;} }
 
-/* ================= are you sure, sign in ================= */
-body.hall-tones :is(#confirm-dialog,#auth-dialog){
-  width:410px;padding:30px 30px 32px;border-radius:34px;background:var(--surface);color:var(--h-ink);text-align:center;
-  outline:2px dashed var(--h-stitch);outline-offset:-11px;
-}
-body.hall-tones :is(#confirm-dialog,#auth-dialog) h3{margin:0;font-size:23px;font-weight:400;line-height:1.3;color:var(--h-ink);word-break:keep-all;overflow-wrap:anywhere;}
-.play-ask.hi{display:block;margin:0 auto 8px;font-size:60px;}
-/* (its size and colour are written into the element) */
-body.hall-tones #confirm-message{margin:10px 0 0!important;font-size:15.5px!important;line-height:1.65!important;color:var(--h-ink-2)!important;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;}
-body.hall-tones #confirm-message:empty{display:none;}
-body.hall-tones #confirm-input-wrap{margin:14px 0 0!important;}
-body.hall-tones #confirm-input{height:48px;border-radius:16px;font-size:16px;}
-body.hall-tones #confirm-dialog .modal-actions{gap:12px;margin-top:22px;padding:0 0 4px;}
-body.hall-tones #confirm-dialog .modal-actions .h-btn{flex:1 1 0;min-width:0;min-height:52px;padding:4px 14px 3px;font-size:18px;font-weight:400;line-height:1.2;white-space:normal;word-break:keep-all;}
-body.hall-tones #confirm-dialog .modal-actions .h-btn:active{opacity:1;}
-
-body.hall-tones #auth-dialog{gap:0;padding-top:20px;}
-/* The doll is glad about company; its picture is fetched when the door opens. */
-body.hall-tones #auth-modal.open #auth-dialog::before{content:'';flex:none;width:136px;height:136px;margin-bottom:6px;background:url("/hall/play-cheer.webp?v=1") center/contain no-repeat;}
-body.hall-tones #auth-dialog p{max-width:300px;margin:10px 0 20px;font-size:15px;line-height:1.65;color:var(--h-ink-2);word-break:keep-all;}
-body.hall-tones .oauth-signin-btn{min-height:52px;margin-bottom:10px;font-size:15.5px;}
-body.hall-tones #google-signin-btn{border:0;background:#fff;color:#3c2a20;box-shadow:inset 0 0 0 2px var(--border-strong);}
-body.hall-tones #google-signin-btn:hover{background:#fffaf0;}
-body.hall-tones #auth-close{--font:var(--h-cute);min-height:44px;margin-top:2px;padding:1px 20px 0;border-radius:999px;color:var(--h-ink-2);font-size:16px;}
-body.hall-tones #auth-close:hover{background:var(--h-oat);color:var(--h-ink);}
-@media (max-width:400px){ body.hall-tones :is(#confirm-dialog,#auth-dialog){padding-inline:22px;} }

@@ -3,7 +3,7 @@
 .profile-head-top{display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
 .profile-head-actions{display:flex;gap:10px;flex-shrink:0;margin-left:auto;}
 #profileEditBtn{
-  appearance:none;border:1px solid var(--green-200);cursor:pointer;
+  appearance:none;border:1px solid var(--primary-line);cursor:pointer;
   font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;
   padding:9px 18px;border-radius:var(--r-full);background:transparent;color:var(--primary);
   transition:background .12s linear;flex-shrink:0;
@@ -23,7 +23,7 @@
   transition:background .12s linear;flex-shrink:0;
 }
 #profileFollowBtn:hover{background:var(--primary-dark);}
-#profileFollowBtn.following{background:transparent;color:var(--primary);border:1px solid var(--green-200);}
+#profileFollowBtn.following{background:transparent;color:var(--primary);border:1px solid var(--primary-line);}
 #profileFollowBtn.following:hover{background:var(--primary-soft);}
 #profileReportBtn{
   appearance:none;border:1px solid var(--border-strong);cursor:pointer;
@@ -83,7 +83,7 @@
 .collection-status.live{background:var(--primary-soft);color:var(--primary);}
 .profile-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
 .profile-link-chip{
-  display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;border:1px solid var(--green-200);
+  display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;border:1px solid var(--primary-line);
   background:transparent;color:var(--primary);font-family:'Pretendard',sans-serif;font-size:12px;font-weight:600;text-decoration:none;
   transition:background .12s linear;
 }
@@ -106,7 +106,7 @@
 .profile-section-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px;}
 .profile-section-head .section-label{margin:0;}
 .section-new-btn{
-  appearance:none;border:1px solid var(--green-200);cursor:pointer;
+  appearance:none;border:1px solid var(--primary-line);cursor:pointer;
   font-family:'Pretendard',sans-serif;font-size:12px;font-weight:600;
   padding:6px 14px;border-radius:var(--r-full);background:transparent;color:var(--primary);
   transition:background .12s linear;flex-shrink:0;

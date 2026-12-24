@@ -3,7 +3,7 @@
 <head>
 <link rel="icon" href="/logo.ico" type="image/x-icon">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1A3C2B">
+<meta name="theme-color" content="#FFFDF7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Weavo">
 <meta charset="UTF-8">
@@ -72,7 +72,11 @@
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/base.css?v=20261224-120511">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-125225">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-125225">
+<link rel="stylesheet" href="/css/base.css?v=20261224-125225">
 </head>
 
 <body>
@@ -406,7 +410,7 @@
 
 <!-- 확인 대화상자 -->
 <div id="confirm-modal" class="modal-overlay">
-  <div id="confirm-dialog" class="modal-panel">
+  <div id="confirm-dialog" class="modal-panel hi-help">
 
     <h3 id="confirm-title">계속하시겠습니까?</h3>
 
@@ -429,8 +433,8 @@
     </div>
 
     <div class="modal-actions">
-      <button id="confirm-cancel" class="btn-cancel">취소</button>
-      <button id="confirm-ok" class="btn-primary">계속</button>
+      <button id="confirm-cancel" class="h-btn soft">취소</button>
+      <button id="confirm-ok" class="h-btn main">계속</button>
     </div>
 
   </div>
@@ -439,12 +443,12 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-120511"></script>
-<script src="/js/i18n/ko.js?v=20261224-120511"></script>
-<script src="/js/common.js?v=20261224-120511"></script>
-<script src="/js/auth.js?v=20261224-120511"></script>
-<script src="/js/notifications.js?v=20261224-120511"></script>
-<script src="/js/push.js?v=20261224-120511"></script>
+<script src="/js/supabase-client.js?v=20261224-125225"></script>
+<script src="/js/i18n/ko.js?v=20261224-125225"></script>
+<script src="/js/common.js?v=20261224-125225"></script>
+<script src="/js/auth.js?v=20261224-125225"></script>
+<script src="/js/notifications.js?v=20261224-125225"></script>
+<script src="/js/push.js?v=20261224-125225"></script>
 
 </body>
 </html>

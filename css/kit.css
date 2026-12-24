@@ -1,0 +1,208 @@
+/* The look of the whole site (2026-12-24): the exhibition hall's and the two
+   games' — a sunlit cream room full of small felt dolls. Loaded on every page
+   after css/hall-icons.css and BEFORE css/base.css and the page's own file.
+
+   What is in here: the colours (--h-…), the round lettering, and the shared
+   pieces every page is put together from. The site's frame (top bar, footer,
+   dialogs, forms, notifications, lightbox) is css/base.css; what one page
+   alone needs is in that page's file.
+
+   Lettering is cocoa on milk, cream and pastel. Buttons are plump as
+   marshmallows: a solid lower lip instead of a border, pressed in when
+   touched. Dividing lines are stitches. One flat colour per surface — the
+   depth is the lip, never a gradient. Nothing is grey, black or glass.
+   Icons are stickers (<span class="hi hi-NAME" aria-hidden="true">,
+   css/hall-icons.css).
+
+   The picture comes first: whatever an artwork lies on is pale and nearly
+   white (--h-milk, #fffefb, --h-stage), so that no colour is seen wrong.
+
+   Android: only transform and opacity move, and nothing gets a layer of its
+   own once a screen is open (CLAUDE.md §7). */
+
+:root{
+  --h-ink:#5a3f30; --h-ink-2:#86664f; --h-milk:#fffdf7; --h-cream:#fff6e3; --h-oat:#f8e8cc; --h-lip:#e8cfa8; --h-stitch:#efd9b4;
+  --h-butter:#ffd97a; --h-butter-lip:#e9b548; --h-coral:#ff9b82; --h-coral-lip:#e57a60; --h-pink:#ffd6d3; --h-pink-lip:#f0b0ac;
+  --h-mint:#cfecd2; --h-mint-lip:#a0d0a8; --h-blue:#cde9f3; --h-blue-lip:#9bcde0; --h-lilac:#e4d9f6; --h-lilac-lip:#bfade1;
+  --h-leaf:#8fab43; --h-sky:#ffebcb; --h-stage:#fdf6e8; --h-fall:rgba(122,80,38,.16);
+  /* the ring of the keyboard's focus: 3:1 and more on cream and milk */
+  --h-ring:#d9603f;
+  --h-cute:'Jua','Pretendard','Noto Sans KR',sans-serif; --h-plain:'Pretendard','Noto Sans KR','Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,sans-serif;
+  --font:var(--h-plain);
+  --h-spring:cubic-bezier(.34,1.56,.64,1);
+  /* Jua has one weight. Without this the browser fakes a bold one. */
+  font-synthesis:style;
+}
+
+/* ================= lettering ================= */
+/* One rule sets the typeface of everything: what --font says (it is handed
+   down like any property). A font-family written anywhere else does nothing —
+   set --font:var(--h-cute) for headings, buttons, names and numbers, and
+   --font:var(--h-plain) for whatever is meant to be read at length. Small
+   print (under 13px) stays plain: the round letters are hard to read there. */
+html[lang] *{font-family:var(--font)!important;}
+:is(h1,h2,h3,h4,.h-cute,.h-btn,.h-round,.h-tab,.h-tile,.h-badge){--font:var(--h-cute);font-weight:400;}
+.h-text{--font:var(--h-plain);}
+/* :where — as weak as an element selector, so any class below wins. */
+:where(button,a){-webkit-tap-highlight-color:transparent;}
+:where(.hall,.hall-look) button,:where(.hall,.hall-look) a{font:inherit;color:inherit;}
+
+/* ================= the shared pieces ================= */
+.h-btn,.h-round,.h-tab{
+  --face:var(--h-milk); --lip:var(--h-lip);
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;margin:0;
+  border:0;border-radius:999px;background:var(--face);color:var(--h-ink);cursor:pointer;text-decoration:none;white-space:nowrap;
+  font-size:17px;line-height:1.2;
+  box-shadow:0 4px 0 var(--lip),0 8px 18px var(--h-fall);
+  transition:transform .18s var(--h-spring),box-shadow .18s var(--h-spring);
+}
+.h-btn{min-height:48px;padding:1px 22px 0;}
+.h-btn .hi{font-size:24px;margin-left:-5px;}
+.h-btn.wide{width:100%;}
+/* base.css is loaded last and has a .main of its own (the site's layout),
+   which takes a button's height away. */
+.h-btn.main{--face:var(--h-butter);--lip:var(--h-butter-lip);min-height:48px;animation:none;}
+.h-btn.soft{--face:var(--h-oat);box-shadow:none;}
+.h-btn.small{min-height:38px;padding:1px 16px 0;font-size:15px;}
+.h-btn.small .hi{font-size:19px;}
+.h-round{flex:none;width:46px;height:46px;padding:0;font-size:26px;line-height:1;}
+.h-tab{min-height:44px;padding:1px 16px 0;font-size:16px;}
+.h-tab .hi{font-size:22px;}
+/* A tab says its kind by colour: data-slot, as on the tiles. */
+:is(.h-tab,.h-tile)[data-slot="head"]{--face:#ffe9ae;--lip:#edc668;}
+:is(.h-tab,.h-tile)[data-slot="face"]{--face:var(--h-blue);--lip:var(--h-blue-lip);}
+:is(.h-tab,.h-tile)[data-slot="neck"]{--face:var(--h-pink);--lip:var(--h-pink-lip);}
+:is(.h-tab,.h-tile)[data-slot="snack"]{--face:var(--h-mint);--lip:var(--h-mint-lip);}
+:is(.h-tab,.h-tile)[data-slot="color"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+@media (hover:hover){
+  .h-btn:hover,.h-round:hover,.h-tab:hover{transform:translateY(-1px);box-shadow:0 5px 0 var(--lip),0 10px 20px var(--h-fall);}
+  .h-btn.soft:hover{transform:none;box-shadow:none;--face:#f4dfbb;}
+}
+.h-btn:active,.h-round:active,.h-tab:active,.h-tab[aria-pressed="true"]{transform:translateY(3px);box-shadow:0 1px 0 var(--lip),0 3px 8px var(--h-fall);}
+.h-btn.soft:active{transform:scale(.97);box-shadow:none;}
+.h-btn:disabled,.h-round:disabled{opacity:.5;cursor:default;pointer-events:none;}
+.h-btn[hidden],.h-round[hidden],.h-tab[hidden]{display:none;}
+
+/* One thing to wear or to eat: a big picture on its kind's colour, the name
+   under it. Chosen: a coral ring and a heart sticker. Not mine yet: pale. */
+.h-tile{
+  --face:var(--h-oat); --lip:var(--h-lip);
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;box-sizing:border-box;min-width:0;margin:0;padding:10px 6px 9px;
+  border:0;border-radius:20px;background:var(--face);color:var(--h-ink);cursor:pointer;text-align:center;
+  font-size:14px;line-height:1.2;word-break:keep-all;
+  box-shadow:0 4px 0 var(--lip);transition:transform .2s var(--h-spring),box-shadow .2s var(--h-spring);
+}
+@media (hover:hover){ .h-tile:hover{transform:translateY(-2px);box-shadow:0 6px 0 var(--lip);} }
+.h-tile:active{transform:translateY(3px);box-shadow:0 1px 0 var(--lip);}
+.h-tile[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--h-coral),0 4px 0 var(--h-coral-lip);}
+.h-tile[aria-pressed="true"]::after{
+  content:'';position:absolute;top:-7px;right:-5px;width:27px;height:27px;transform:rotate(10deg);
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 27 27'><path d='M13.5 24C6.8 19.3 2.6 15.3 2.6 10.2 2.6 6.500 5.300 3.900 8.500 3.900c2.100 0 3.900 1.100 5 2.900 1.100-1.800 2.900-2.900 5-2.900 3.200 0 5.900 2.600 5.900 6.300 0 5.100-4.200 9.100-10.900 13.800z' fill='%23ff7f6b' stroke='%23fffdf7' stroke-width='2.6' stroke-linejoin='round'/></svg>") center/contain no-repeat;
+}
+.h-tile.locked{--face:var(--h-oat);--lip:var(--h-lip);color:var(--h-ink-2);box-shadow:none;}
+.h-badge{
+  display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:1px 7px 0;box-sizing:border-box;border-radius:999px;
+  background:var(--h-coral);color:var(--h-ink);font-size:14px;line-height:1;font-variant-numeric:tabular-nums;
+}
+/* A sheet and a card: cream, a lip, and on a sheet a scalloped upper edge.
+   The scallops stand outside the box — let something inside it scroll, not
+   the sheet itself. */
+.h-sheet{position:relative;background:var(--h-cream);color:var(--h-ink);box-shadow:0 18px 44px rgba(122,80,38,.26);}
+.h-sheet::before{
+  content:'';position:absolute;left:0;right:0;top:-13px;height:14px;pointer-events:none;
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 14' preserveAspectRatio='none'><path d='M0 14C0 5.500 7.500.5 18 .5S36 5.500 36 14z' fill='%23fff6e3'/></svg>") 50% 0/36px 14px repeat-x;
+}
+.h-card{position:relative;box-sizing:border-box;border-radius:26px;background:var(--h-milk);color:var(--h-ink);box-shadow:0 5px 0 var(--h-lip),0 14px 32px rgba(122,80,38,.2);}
+.h-stitch{height:0;margin:14px 0;border:0;border-top:2px dashed var(--h-stitch);}
+
+.h-btn.blue,.h-round.blue{--face:var(--h-blue);--lip:var(--h-blue-lip);}
+.h-btn.coral,.h-round.coral{--face:var(--h-coral);--lip:var(--h-coral-lip);}
+.h-btn.mint,.h-round.mint{--face:var(--h-mint);--lip:var(--h-mint-lip);}
+.h-btn.lilac,.h-round.lilac{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+.h-btn.pink,.h-round.pink{--face:var(--h-pink);--lip:var(--h-pink-lip);}
+/* A button whose words a script rewrites wears its sticker as ::before:
+   class="h-btn play-ico hi-palette". */
+.play-ico::before{content:'';flex:none;width:25px;height:25px;margin-left:-5px;background:var(--hi) center/contain no-repeat;}
+
+/* A finger's press sinks at once: a glide would lift the button onto a layer
+   of its own for a moment (the same lesson in css/hall-panels.css). */
+@media (hover:none){ :is(.h-btn,.h-round,.h-tab,.h-tile){transition:none;} }
+
+/* ================= pieces of a page ================= */
+/* The frame of a page: the width every page shares, the heading, the text. */
+.play-page{max-width:var(--frame-max);margin:0 auto;padding-inline:var(--gutter);padding-bottom:40px;color:var(--h-ink);}
+.play-page h1{margin:26px 0 8px;font-size:clamp(29px,1.4vw + 21px,40px);line-height:1.2;color:var(--h-ink);word-break:keep-all;}
+.play-page p{margin:0;word-break:keep-all;}
+
+/* The dolls: the hall's own, photographed with what the game is about. */
+.play-doll{display:block;aspect-ratio:1;height:auto;-webkit-user-drag:none;-webkit-user-select:none;user-select:none;}
+/* The top of a list. The doll stands at the right end, on whatever comes next. */
+.play-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;column-gap:12px;margin-bottom:22px;}
+.play-top > *{grid-column:1;justify-self:start;}
+.play-top > .play-doll{grid-column:2;grid-row:1/span 4;width:148px;margin:0 10px -29px 0;pointer-events:none;}
+
+/* The heading of a part of the page: a sticker and round letters. */
+.play-kicker{display:flex;align-items:center;gap:9px;margin:0;--font:var(--h-cute);font-size:21px;font-weight:400;line-height:1.25;color:var(--h-ink);}
+.play-kicker .hi{flex:none;font-size:30px;}
+/* A small fact: a pill of one colour. */
+.play-chip{
+  --font:var(--h-cute);
+  display:inline-flex;align-items:center;gap:6px;max-width:100%;box-sizing:border-box;min-height:30px;padding:4px 13px 3px;border-radius:15px;
+  background:var(--h-oat);color:var(--h-ink);font-size:15px;line-height:1.3;font-weight:400;overflow-wrap:anywhere;
+}
+.play-chip .hi{flex:none;font-size:21px;margin:-2px 0 0 -4px;}
+.play-chip.butter{background:var(--h-butter);}
+
+/* Looking for an artwork: the magnifier sits in the field itself. */
+.play-find{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:0 0 20px;}
+.play-search.play-search{
+  flex:1 1 230px;max-width:400px;min-width:0;box-sizing:border-box;height:50px;margin:0;padding:1px 20px 0 52px;border:0;border-radius:999px;appearance:none;-webkit-appearance:none;
+  background:var(--h-milk) var(--hi) 17px 50%/26px 26px no-repeat;color:var(--h-ink);font-size:16px;line-height:1.3;box-shadow:inset 0 0 0 2px var(--h-stitch);
+}
+.play-search::placeholder{color:var(--h-ink-2);opacity:1;}
+.play-search.play-search:focus{outline:3px solid #d9603f;outline-offset:1px;}
+.play-search::-webkit-search-cancel-button{
+  -webkit-appearance:none;width:24px;height:24px;margin-right:-6px;cursor:pointer;
+  background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'><circle cx='11' cy='11' r='10' fill='%23f2dfc0'/><path d='M7.5 7.5l7 7M14.5 7.5l-7 7' stroke='%235a3f30' stroke-width='2.4' stroke-linecap='round'/></svg>") center/contain no-repeat;
+}
+.play-count{--font:var(--h-cute);font-size:16px;color:var(--h-ink-2);}
+.play-more{display:flex;justify-content:center;margin:30px 0 8px;}
+.play-more .h-btn{min-width:190px;min-height:52px;}
+.play-none.play-none{padding:34px 16px;text-align:center;--font:var(--h-cute);font-size:18px;color:var(--h-ink-2);}
+
+/* A picture on a leaf of milk paper, held by a strip of tape. --mat: how much
+   of the paper shows round it. */
+.play-mount{--mat:9px;position:relative;box-sizing:border-box;padding:var(--mat);border-radius:9px;background:#fffefb;box-shadow:0 3px 0 #ead5b0,0 10px 22px rgba(122,80,38,.18);}
+.play-mount::before{
+  content:'';position:absolute;z-index:1;left:50%;top:-11px;width:74px;height:20px;margin-left:-37px;transform:rotate(-2.5deg);pointer-events:none;
+  background:rgba(255,203,190,.94);clip-path:polygon(0 0,3% 16%,0 33%,3% 50%,0 66%,3% 83%,0 100%,100% 100%,97% 83%,100% 66%,97% 50%,100% 33%,97% 16%,100% 0);
+}
+
+/* How far one has come. No glide: every step is small, and it costs no layer. */
+.play-bar{height:14px;border-radius:14px;background:#f6dfb8;overflow:hidden;}
+.play-bar i{display:block;width:0;height:100%;border-radius:14px;background:var(--h-coral);}
+
+/* ---- nothing to play just now ---- */
+.play-notice{
+  box-sizing:border-box;width:min(560px,100%);margin:44px auto;padding:26px 32px 38px;border-radius:38px;text-align:center;
+  background:var(--h-milk);box-shadow:0 7px 0 var(--h-lip),0 22px 44px rgba(122,80,38,.13);
+}
+.play-notice .play-doll{width:190px;margin:0 auto;}
+.play-notice.play-notice h1{margin:10px 0 10px;font-size:29px;}
+.play-notice p{font-size:16px;line-height:1.7;color:var(--h-ink-2);}
+.play-notice p + p{margin-top:8px;}
+.play-notice p:empty{display:none;}
+.play-wait.play-wait{display:flex;flex-direction:column;align-items:center;gap:14px;padding:90px 16px;--font:var(--h-cute);font-size:19px;}
+.play-wait > span{display:flex;gap:9px;}
+.play-wait b{width:13px;height:13px;border-radius:50%;background:var(--h-coral);animation:playDot .9s ease-in-out infinite;}
+.play-wait b:nth-child(2){background:var(--h-butter-lip);animation-delay:.12s;} .play-wait b:nth-child(3){background:var(--h-mint-lip);animation-delay:.24s;}
+@keyframes playDot{0%,60%,100%{transform:none;}30%{transform:translateY(-8px);}}
+
+@media (max-width:640px){
+  .play-page h1{margin-top:20px;}
+  .play-top > .play-doll{width:clamp(88px,27vw,104px);margin-right:0;}
+  .play-notice{margin:24px auto;padding:20px 20px 30px;border-radius:32px;} .play-notice .play-doll{width:158px;}
+}
+@media (prefers-reduced-motion:reduce){
+  .play-doll,.play-wait b{animation:none!important;} :is(.h-btn,.h-round,.h-tab,.h-tile){transition:none;}
+}

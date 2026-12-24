@@ -3,7 +3,7 @@
 <head>
 <link rel="icon" href="/logo.ico" type="image/x-icon">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1A3C2B">
+<meta name="theme-color" content="#FFFDF7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Weavo">
 <meta charset="UTF-8">
@@ -42,8 +42,12 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
-<link rel="stylesheet" href="/css/base.css?v=20261224-120511">
-<link rel="stylesheet" href="/css/portfolio.css?v=20261224-120511">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-125225">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-125225">
+<link rel="stylesheet" href="/css/base.css?v=20261224-125225">
+<link rel="stylesheet" href="/css/portfolio.css?v=20261224-125225">
 </head>
 <body class="pf-dark pf-view">
 <div class="app">
@@ -330,28 +334,28 @@
 
 <!-- Confirm dialog -->
 <div id="confirm-modal" class="modal-overlay">
-  <div id="confirm-dialog" class="modal-panel">
+  <div id="confirm-dialog" class="modal-panel hi-help">
     <h3 id="confirm-title">Are you sure?</h3>
     <p id="confirm-message" style="font-size:13px;color:var(--muted);line-height:1.55;margin:0 0 4px;"></p>
     <div class="field" id="confirm-input-wrap" style="display:none;margin:2px 0 0;">
       <input type="text" id="confirm-input" autocomplete="off" spellcheck="false">
     </div>
     <div class="modal-actions">
-      <button id="confirm-cancel" class="btn-cancel">Cancel</button>
-      <button id="confirm-ok" class="btn-primary">Continue</button>
+      <button id="confirm-cancel" class="h-btn soft">Cancel</button>
+      <button id="confirm-ok" class="h-btn main">Continue</button>
     </div>
   </div>
 </div>
 
 <div id="toast"></div>
-<script src="/js/supabase-client.js?v=20261224-120511"></script>
-<script src="/js/i18n/en.js?v=20261224-120511"></script>
-<script src="/js/color-engine.js?v=20261224-120511"></script>
-<script src="/js/common.js?v=20261224-120511"></script>
-<script src="/js/auth.js?v=20261224-120511"></script>
-<script src="/js/notifications.js?v=20261224-120511"></script>
-<script src="/js/push.js?v=20261224-120511"></script>
-<script src="/js/lightbox.js?v=20261224-120511"></script>
-<script src="/js/portfolio.js?v=20261224-120511"></script>
+<script src="/js/supabase-client.js?v=20261224-125225"></script>
+<script src="/js/i18n/en.js?v=20261224-125225"></script>
+<script src="/js/color-engine.js?v=20261224-125225"></script>
+<script src="/js/common.js?v=20261224-125225"></script>
+<script src="/js/auth.js?v=20261224-125225"></script>
+<script src="/js/notifications.js?v=20261224-125225"></script>
+<script src="/js/push.js?v=20261224-125225"></script>
+<script src="/js/lightbox.js?v=20261224-125225"></script>
+<script src="/js/portfolio.js?v=20261224-125225"></script>
 </body>
 </html>
