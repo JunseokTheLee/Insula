@@ -31,9 +31,11 @@
 //                    it to the neck; [] is a cream doll. A new one swells up on top of the others in 0.8 s.
 //                    Full, a few stitches glint and a faint light passes over it, unless shine is false.
 //                    null: back to the patchwork of look.colors, which is remembered meanwhile. Call it as
-//                    often as you like, it says how things ARE; said while the paint is being poured out,
-//                    it is shown when that is over.
-//   doll.repaint()   takes back the last pouring: the paint that was in it rises again (the garden said no)
+//                    often as you like, after every setLook: it says how things ARE, and the same again
+//                    changes nothing. Something new said while the paint is being poured out is shown when
+//                    that is over; the same again does not fill it up anew.
+//   doll.repaint()   takes back a pouring (the garden said no): what setPaint said last rises again, once the
+//                    pouring is over
 //   doll.can(on)     a little watering can in its right hand, on its lap when it sits. Put away while the
 //                    hands are needed for something else.
 //   doll.setMotion({ speed, seat })   every frame before update(). speed in m/s (0 = standing);
@@ -73,7 +75,7 @@
 //   doll.height()    metres from the floor to the top of whatever is on its head, standing
 //                    (on a bench the caller adds how much higher it sits)
 //   doll.dispose()
-// Hall.doll.portrait({ THREE, renderer, look, paint, size }) -> Promise<Blob>      paint: as for setPaint, if it has any
+// Hall.doll.portrait({ THREE, renderer, look, paint, size }) -> Promise<Blob>      paint: { of } as for setPaint, of look.colors if it names none
 //                    a square JPEG of the whole doll, from its feet to the tip of its hat, for the
 //                    profile picture: it fits into the circle such pictures are cut to. Works with any
 //                    WebGLRenderer, in the hall or elsewhere, and leaves it as it was. Rejects when
@@ -860,13 +862,13 @@
     // the tail follows the body a moment late
     const loose = { roll: [0, 0], y: [0, 0], turn: [0, 0] };
     let yaw = 0, wagT = 0;
-    // the paint in its body: what setPaint said last, what the last pouring took; the watering can: whether it should
+    // the paint in its body, and what setPaint said last: they differ once it is poured out; the watering can: whether it should
     // hold one, the model, how much of it is there (0..1); the pouring that is going on
-    let paint = null, spilt = null, carries = false, pail = null, there = 0, watering = null, bloom = null;
+    let paint = null, said = null, carries = false, pail = null, there = 0, watering = null, bloom = null;
 
     const doll = {
       root, onBite: null, setLook: look => setLook(look), setPaint, play, hold, lookAt, update,
-      repaint() { if (spilt) setPaint(spilt); },
+      repaint() { if (!said) return; paint = said; if (watering) watering.told = true; else dye.fill(paint, false); },
       can(on) { carries = !!on; },
       setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; },
       eat(on) { eating = !!on; if (!on) course = false; },
@@ -917,8 +919,9 @@
       holder.add(model); const top = new THREE.Box3().setFromObject(holder).max.y; onHead.add(holder); bloom = { text, hat, model: holder, top };
     }
     function setPaint(p) {
-      paint = p && Array.isArray(p.colors) ? { colors: colorsOf(p), of: clamp(Math.round(Number(p.of)) || 1, 1, FULL), shine: p.shine !== false } : null;
-      if (watering) watering.told = true; else dye.fill(paint, fresh);
+      const had = paint; paint = said = p && Array.isArray(p.colors) ? { colors: colorsOf(p), of: clamp(Math.round(Number(p.of)) || 1, 1, FULL), shine: p.shine !== false } : null;
+      if (!watering) dye.fill(paint, fresh);
+      else if (!had || !paint || had.of !== paint.of || had.colors.join() !== paint.colors.join()) watering.told = true;      // (or it was only dressed anew)
     }
     // Only a wish: snack() puts the old one away first, then takes the new one out.
     function hold(key) { const item = itemOf(key); wanted = item && item.slot === 'snack' ? key : null; }
@@ -953,7 +956,7 @@
       if (g.cut || g.t < g.from) return;
       if (!g.rain) {
         g.rain = water(THREE, g.colors.length ? g.colors : paint && paint.colors.length ? paint.colors : ['#8fd0f5']); root.add(g.rain.mesh);
-        watering = g; g.told = false; spilt = paint; dye.drain(g.until - g.from + 0.2);
+        watering = g; g.told = false; dye.drain(g.until - g.from + 0.2);
       }
       if (!g.poured && g.t >= g.from + FALL) { g.poured = true; if (g.onPour) g.onPour(); }
     }
@@ -962,7 +965,6 @@
       if (!g.rain) return;
       H.dispose(g.rain.mesh); g.rain.mesh.dispose(); g.rain = null; if (watering !== g) return; watering = null;
       if (g.poured && !g.told && paint) paint = { ...paint, colors: [] };
-      if (!g.poured) spilt = null;
       dye.fill(paint, false);
     }
     // Where a hand is wanted, seen from the doll: x to its right, y above the floor (or as high above the bench), z behind it.
@@ -1191,9 +1193,10 @@
     // and the colours come out the same as in the hall.
     const N = size * 2, px = new Uint8Array(N * N * 4), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 12);
     const target = new THREE.WebGLRenderTarget(N, N, { samples: 4, colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' }); target.isXRRenderTarget = true;
-    const { doll, shadow, ready } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(paint || look)), before = renderer.getRenderTarget(), auto = renderer.autoClear;
+    const pot = paint && { of: paint.of, colors: colorsOf(Array.isArray(paint.colors) ? paint : look), shine: false };
+    const { doll, shadow, ready } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(pot || look)), before = renderer.getRenderTarget(), auto = renderer.autoClear;
     try {
-      doll.setLook(look); if (paint) doll.setPaint({ ...paint, shine: false }); await ready(); doll.update(0); doll.root.rotation.y = Math.PI - 0.12;      // its face to the camera
+      doll.setLook(look); if (pot) doll.setPaint(pot); await ready(); doll.update(0); doll.root.rotation.y = Math.PI - 0.12;      // its face to the camera
       shadow.material = shadow.material.clone(); shadow.material.userData = {}; shadow.material.opacity = 0.5;
       cam.position.set(0, 1.35, 5); cam.lookAt(0, 0.6, 0); cam.add(back);      // a little from above, from so far away that lines stay parallel
       H.addLight(THREE, scene); scene.add(doll.root, cam); scene.updateMatrixWorld(true);
