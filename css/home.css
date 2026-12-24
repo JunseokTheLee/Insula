@@ -315,8 +315,6 @@
   .carousel-card .p-title{font-size:27px;}
   .carousel-card .p-desc{margin-top:9px;font-size:15px;line-height:1.7;}
   .carousel-card .p-progress{margin-top:18px;font-size:17px;}
-  .hero{padding-left:16px;padding-right:16px;}
-  .stats-bar{padding-left:16px;padding-right:16px;}
 }
 
 /* ---------- campaigns page: all of them ---------- */
@@ -342,43 +340,34 @@
 @media (max-width:900px){ .projects-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;} }
 @media (max-width:640px){ .projects-grid{grid-template-columns:minmax(0,1fr);gap:22px;padding-top:14px;} }
 
-/* ---------- landing: latest artworks ---------- */
-.artworks-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;padding:0 var(--gutter) 32px;width:100%;max-width:var(--frame-max);margin:0 auto;}
+/* ---------- the cards of Browse Artworks (/{lang}/artworks) ----------
+   Of one family with the cards of the colouring list (css/coloring.css
+   .cg-card): milk with a lip, the picture on it with room all round. There
+   are 60 of them and more: one shadow each, and nothing moves by itself. */
+.artworks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(204px,1fr));gap:20px 16px;}
 .artwork-card{
-  position:relative;border:none;border-radius:var(--r-lg);overflow:hidden;cursor:pointer;min-width:0;
-  background:var(--bg);box-shadow:var(--shadow-sm);
-  transition:box-shadow .12s linear;
-  opacity:0;animation:cardIn .35s ease-out forwards;
-  display:block;color:inherit;text-decoration:none;
+  display:flex;flex-direction:column;box-sizing:border-box;min-width:0;padding:10px 10px 15px;border-radius:26px;
+  background:var(--h-milk);color:var(--h-ink);text-decoration:none;cursor:pointer;box-shadow:0 5px 0 var(--h-lip);
 }
-.artwork-card:hover{box-shadow:var(--shadow-md);}
-.artwork-card::after{
-  content:'→';position:absolute;top:8px;right:8px;width:22px;height:22px;z-index:2;border-radius:var(--r-full);
-  display:flex;align-items:center;justify-content:center;
-  background:var(--bg);border:1px solid var(--border-strong);color:var(--primary);
-  font-family:'Pretendard',sans-serif;font-size:12px;line-height:1;
-  opacity:.6;transition:opacity .12s linear,background .12s linear,color .12s linear,border-color .12s linear;
+@media (hover:hover){
+  .artwork-card{transition:transform .18s var(--h-spring),box-shadow .18s var(--h-spring);}
+  .artwork-card:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--h-lip);}
 }
-.artwork-card:hover::after{opacity:1;background:var(--primary);color:var(--bg);border-color:var(--primary);}
-.artwork-card-img{width:100%;aspect-ratio:1;display:block;object-fit:cover;background:var(--bg);border-bottom:none;}
-.artwork-card .info{padding:14px 16px;}
-.artwork-card .art-title{
-  font-family:'Pretendard',sans-serif;font-weight:700;font-size:14px;margin-bottom:8px;color:var(--primary);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+.artwork-card:active{transform:translateY(2px);box-shadow:0 3px 0 var(--h-lip);}
+.artwork-card-img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;background:#fbf0db;}
+.artwork-card .info{min-width:0;padding:11px 5px 0;}
+.artwork-card .art-title{--font:var(--h-cute);font-size:18px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.artwork-card .art-byline{display:flex;align-items:center;gap:7px;margin-top:5px;}
+.artwork-card .art-byline-avatar{flex:none;width:24px;height:24px;border-radius:50%;object-fit:cover;background:var(--h-oat);}
+.artwork-card .art-byline-avatar-fallback{display:flex;align-items:center;justify-content:center;background:var(--h-butter);--font:var(--h-cute);font-size:14px;line-height:1;}
+.artwork-card .art-byline-name{min-width:0;font-size:14px;line-height:1.4;color:var(--h-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.artwork-card .art-date{margin-top:5px;font-size:13px;line-height:1.4;color:var(--h-ink-2);}
+@media (max-width:640px){
+  .artworks-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;}
+  .artwork-card{padding:8px 8px 13px;border-radius:22px;} .artwork-card-img{border-radius:15px;}
+  .artwork-card .info{padding:9px 4px 0;} .artwork-card .art-title{font-size:17px;}
 }
-.artwork-card .art-byline{display:flex;align-items:center;gap:8px;}
-.artwork-card .art-byline-avatar{width:22px;height:22px;border-radius:50%;object-fit:cover;background:var(--border);flex-shrink:0;}
-.artwork-card .art-byline-avatar-fallback{
-  display:flex;align-items:center;justify-content:center;background:var(--primary);color:var(--bg);
-  font-family:'Pretendard',sans-serif;font-size:11px;font-weight:700;
-}
-.artwork-card .art-byline-name{
-  font-family:'Pretendard',sans-serif;font-size:12px;font-weight:600;color:var(--muted);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
-}
-.artwork-card .art-date{font-family:'Pretendard',sans-serif;font-size:11px;color:var(--muted);margin-top:6px;opacity:.75;}
-@media (max-width:900px){ .artworks-grid{grid-template-columns:repeat(3,1fr);} }
-@media (max-width:640px){ .artworks-grid{grid-template-columns:repeat(2,1fr);padding-left:16px;padding-right:16px;padding-bottom:56px;} }
+@media (prefers-reduced-motion:reduce){ .artwork-card{transition:none;} }
 
 /* The admin's dialog: as wide as the site's own cushions, with their stitched
    edge (.campaign-size: width and height side by side). */

@@ -45,11 +45,11 @@
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-125225">
-<link rel="stylesheet" href="/css/kit.css?v=20261224-125225">
-<link rel="stylesheet" href="/css/base.css?v=20261224-125225">
-<link rel="stylesheet" href="/css/home.css?v=20261224-125225">
-<link rel="stylesheet" href="/css/artworks.css?v=20261224-125225">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-134515">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-134515">
+<link rel="stylesheet" href="/css/base.css?v=20261224-134515">
+<link rel="stylesheet" href="/css/home.css?v=20261224-134515">
+<link rel="stylesheet" href="/css/artworks.css?v=20261224-134515">
 </head>
 <body>
 
@@ -81,24 +81,25 @@
     <div class="backnav">
       <a class="back" href="/en/campaigns">&larr; Back</a>
     </div>
-    <div class="artworks-page">
-      <div class="page-title-row">
-        <h1 class="artworks-page-title">Browse Artworks</h1>
+    <div class="artworks-page play-page">
+      <div class="play-top artworks-top">
+        <h1>Browse Artworks</h1>
+        <p class="artworks-lead">Every artwork submitted to the Weavo community, newest first.</p>
+        <div class="play-find">
+          <input type="search" id="artworkSearchInput" class="play-search hi-search" placeholder="Search by title or artist…" aria-label="Search by title or artist…" autocomplete="off" spellcheck="false">
+          <div class="artworks-sort" id="artworkSort" role="group" aria-label="Sort">
+            <button type="button" class="h-tab" data-sort="newest" aria-pressed="true"><span class="hi hi-clock" aria-hidden="true"></span>Newest</button>
+            <button type="button" class="h-tab" data-sort="liked" aria-pressed="false"><span class="hi hi-heart" aria-hidden="true"></span>Most Liked</button>
+          </div>
+        </div>
+        <img class="play-doll" src="/hall/play-find.webp?v=1" width="460" height="460" alt="" decoding="async">
       </div>
-      <div class="artworks-page-desc">Every artwork submitted to the Weavo community, newest first.</div>
-      <div class="artworks-toolbar">
-        <input type="text" id="artworkSearchInput" class="artworks-search" placeholder="Search by title or artist…" autocomplete="off" spellcheck="false">
-        <select id="artworkSortSelect" class="artworks-sort">
-          <option value="newest">Newest</option>
-          <option value="liked">Most Liked</option>
-        </select>
+      <div class="artworks-grid" id="artworksGrid"></div>
+      <div class="play-more" id="artworksMore" style="display:none;">
+        <button type="button" class="h-btn" id="artworksMoreBtn">Load more</button>
       </div>
+      <p class="play-none" id="artworksEmpty" style="display:none;">No artworks found.</p>
     </div>
-    <div class="artworks-grid" id="artworksGrid"></div>
-    <div class="artworks-more" id="artworksMore" style="display:none;">
-      <button type="button" class="cta-outline" id="artworksMoreBtn">Load more</button>
-    </div>
-    <div class="empty-note" id="artworksEmpty" style="display:none;">No artworks found.</div>
   </main>
   <footer id="legal-footer">
     <a href="/en/privacy">Privacy Policy</a>
@@ -260,13 +261,13 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-125225"></script>
-<script src="/js/i18n/en.js?v=20261224-125225"></script>
-<script src="/js/common.js?v=20261224-125225"></script>
-<script src="/js/auth.js?v=20261224-125225"></script>
-<script src="/js/notifications.js?v=20261224-125225"></script>
-<script src="/js/push.js?v=20261224-125225"></script>
-<script src="/js/lightbox.js?v=20261224-125225"></script>
-<script src="/js/artworks.js?v=20261224-125225"></script>
+<script src="/js/supabase-client.js?v=20261224-134515"></script>
+<script src="/js/i18n/en.js?v=20261224-134515"></script>
+<script src="/js/common.js?v=20261224-134515"></script>
+<script src="/js/auth.js?v=20261224-134515"></script>
+<script src="/js/notifications.js?v=20261224-134515"></script>
+<script src="/js/push.js?v=20261224-134515"></script>
+<script src="/js/lightbox.js?v=20261224-134515"></script>
+<script src="/js/artworks.js?v=20261224-134515"></script>
 </body>
 </html>

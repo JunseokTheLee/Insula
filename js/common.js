@@ -90,7 +90,6 @@ function portfolioCardEl(collection, owner, i, withBadge) {
   } else {
     const empty = document.createElement('div'); empty.className = 'pf-card-empty'; card.appendChild(empty);
   }
-  const shade = document.createElement('div'); shade.className = 'pf-card-shade'; card.appendChild(shade);
   if (withBadge) {
     const vis = portfolioVisibility(collection);
     if (vis !== 'public') {
@@ -801,12 +800,12 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // (#RRGGBB) and an opacity in percent. The defaults are the values the
   // cards shipped with (css/base.css keeps the same fallbacks), so nothing
   // changes until an admin saves something. Applied by lightbox.js.
-  lbArtistBg: '#67A183', lbArtistBgAlpha: 6,
-  lbArtistLine: '#7CB396', lbArtistLineAlpha: 6,
-  lbStoryBg: '#92A1DB', lbStoryBgAlpha: 6,
-  lbStoryLine: '#A9B5E2', lbStoryLineAlpha: 6,
-  lbProcessBg: '#A886C1', lbProcessBgAlpha: 6,
-  lbProcessLine: '#C3A6D9', lbProcessLineAlpha: 6,
+  lbArtistBg: '#EAF5E9', lbArtistBgAlpha: 100,
+  lbArtistLine: '#DCEDDA', lbArtistLineAlpha: 100,
+  lbStoryBg: '#FDF1D9', lbStoryBgAlpha: 100,
+  lbStoryLine: '#F7E4C1', lbStoryLineAlpha: 100,
+  lbProcessBg: '#F3EDFB', lbProcessBgAlpha: 100,
+  lbProcessLine: '#E7DCF6', lbProcessLineAlpha: 100,
   // The exhibition hall (/{lang}/hall — js/hall-core.js, supabase_hall.sql,
   // 2026-12-24).
   hallEnabled: true,

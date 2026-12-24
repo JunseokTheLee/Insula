@@ -43,10 +43,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-125225">
-<link rel="stylesheet" href="/css/kit.css?v=20261224-125225">
-<link rel="stylesheet" href="/css/base.css?v=20261224-125225">
-<link rel="stylesheet" href="/css/artists.css?v=20261224-125225">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-134515">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-134515">
+<link rel="stylesheet" href="/css/base.css?v=20261224-134515">
+<link rel="stylesheet" href="/css/artists.css?v=20261224-134515">
 </head>
 <body>
 
@@ -78,14 +78,17 @@
     <div class="backnav">
       <a class="back" href="/ko/campaigns">&larr; 뒤로</a>
     </div>
-    <div class="artists-page">
-      <h1 class="artists-page-title">전체 작가</h1>
-      <div class="artists-page-desc">Weavo 커뮤니티의 모든 작가를 한곳에서 만나보세요.</div>
-      <div class="artists-search-row">
-        <input type="text" id="artistSearchInput" class="artists-search" placeholder="작가 검색…" autocomplete="off" spellcheck="false">
+    <div class="artists-page play-page">
+      <div class="play-top artists-top">
+        <h1>전체 작가</h1>
+        <p class="artists-lead">Weavo 커뮤니티의 모든 작가를 한곳에서 만나보세요.</p>
+        <div class="play-find">
+          <input type="search" id="artistSearchInput" class="play-search hi-search" placeholder="작가 검색…" aria-label="작가 검색…" autocomplete="off" spellcheck="false">
+        </div>
+        <img class="play-doll" src="/hall/play-color.webp?v=1" width="460" height="460" alt="" decoding="async">
       </div>
       <div class="artists-grid" id="artistsGrid"></div>
-      <div class="empty-note" id="artistsEmpty" style="display:none;">작가를 찾을 수 없습니다.</div>
+      <p class="play-none" id="artistsEmpty" style="display:none;">작가를 찾을 수 없습니다.</p>
     </div>
   </main>
   <footer id="legal-footer">
@@ -193,12 +196,12 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-125225"></script>
-<script src="/js/i18n/ko.js?v=20261224-125225"></script>
-<script src="/js/common.js?v=20261224-125225"></script>
-<script src="/js/auth.js?v=20261224-125225"></script>
-<script src="/js/notifications.js?v=20261224-125225"></script>
-<script src="/js/push.js?v=20261224-125225"></script>
-<script src="/js/artists.js?v=20261224-125225"></script>
+<script src="/js/supabase-client.js?v=20261224-134515"></script>
+<script src="/js/i18n/ko.js?v=20261224-134515"></script>
+<script src="/js/common.js?v=20261224-134515"></script>
+<script src="/js/auth.js?v=20261224-134515"></script>
+<script src="/js/notifications.js?v=20261224-134515"></script>
+<script src="/js/push.js?v=20261224-134515"></script>
+<script src="/js/artists.js?v=20261224-134515"></script>
 </body>
 </html>

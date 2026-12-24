@@ -44,11 +44,11 @@
 <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-125225">
-<link rel="stylesheet" href="/css/kit.css?v=20261224-125225">
-<link rel="stylesheet" href="/css/base.css?v=20261224-125225">
-<link rel="stylesheet" href="/css/profile.css?v=20261224-125225">
-<link rel="stylesheet" href="/css/network.css?v=20261224-125225">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-134515">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-134515">
+<link rel="stylesheet" href="/css/base.css?v=20261224-134515">
+<link rel="stylesheet" href="/css/profile.css?v=20261224-134515">
+<link rel="stylesheet" href="/css/network.css?v=20261224-134515">
 </head>
 <body data-mobile-fs>
 
@@ -80,23 +80,26 @@
     <div class="backnav">
       <a class="back" href="/ko/campaigns">&larr; 뒤로</a>
     </div>
-    <div class="network-page">
-      <div class="page-title-row">
-        <h1 class="network-page-title">네트워크</h1>
-        <button type="button" class="info-btn" data-info-open aria-haspopup="dialog">이것은 무엇인가요?</button>
-        <div class="network-view-tabs" id="networkViewTabs" role="group" aria-label="네트워크 보기 전환">
-          <button type="button" class="nv-tab" id="networkViewAll" aria-pressed="false">전체 보기</button>
-          <button type="button" class="nv-tab" id="networkViewMine" aria-pressed="false">내 네트워크</button>
+    <div class="network-page play-page">
+      <div class="play-top network-top">
+        <div class="page-title-row">
+          <h1 class="network-page-title">네트워크</h1>
+          <button type="button" class="info-btn" data-info-open aria-haspopup="dialog"><span class="hi hi-help" aria-hidden="true"></span><span class="network-help-words">이것은 무엇인가요?</span></button>
+          <div class="network-view-tabs" id="networkViewTabs" role="group" aria-label="네트워크 보기 전환">
+            <button type="button" class="h-tab" id="networkViewAll" aria-pressed="false"><span class="hi hi-people" aria-hidden="true"></span>전체 보기</button>
+            <button type="button" class="h-tab" id="networkViewMine" aria-pressed="false"><span class="hi hi-heart" aria-hidden="true"></span>내 네트워크</button>
+          </div>
         </div>
+        <img class="play-doll" src="/hall/play-cheer.webp?v=1" width="460" height="460" alt="" decoding="async">
       </div>
       <div class="profile-graph-panel network-graph-panel" id="globalGraphPanel">
         <svg id="globalGraphSvg"></svg>
         <div class="profile-graph-empty" id="globalGraphEmpty" style="display:none;">아직 팔로우한 사람이 없어 표시할 네트워크가 없습니다.</div>
         <div class="zoom-toolbar" id="globalGraphZoomToolbar" style="display:none;">
-          <button type="button" class="zoom-btn" id="globalGraph-zoom-out" aria-label="축소">&minus;</button>
+          <button type="button" class="zoom-btn" id="globalGraph-zoom-out" aria-label="축소"><span class="hi hi-minus" aria-hidden="true"></span></button>
           <span class="zoom-level" id="globalGraph-zoom-level">100%</span>
-          <button type="button" class="zoom-btn" id="globalGraph-zoom-in" aria-label="확대">+</button>
-          <button type="button" class="zoom-btn" id="globalGraph-zoom-reset" aria-label="보기 초기화">&#8634;</button>
+          <button type="button" class="zoom-btn" id="globalGraph-zoom-in" aria-label="확대"><span class="hi hi-plus" aria-hidden="true"></span></button>
+          <button type="button" class="zoom-btn" id="globalGraph-zoom-reset" aria-label="보기 초기화"><span class="hi hi-fit" aria-hidden="true"></span></button>
         </div>
       </div>
     </div>
@@ -213,13 +216,13 @@
     <p>누군가 다른 작가를 팔로우할 때마다 그 사이에 하나의 선이 그려집니다 — 팔로우한 사람에서, 팔로우 받는 작가를 향해서요. 연결이 많을수록 원은 커집니다. 누구든 클릭하면 그 사람의 네트워크가 밝게 강조되고, 노드를 드래그해 지도를 재배치하거나 스크롤로 확대/축소할 수 있으며, 다시 클릭하면(그 사람이나 네트워크 안의 누군가를) 프로필로 이동합니다.</p>
     <div class="feature-diagram">
       <div class="feature-diagram-panel feature-diagram-dark">
-        <svg viewBox="0 0 420 260" class="fd-network" role="img" aria-label="작가를 나타내는 원들이 팔로우 관계를 뜻하는 방향성 있는 선으로 연결되어 있고, 그중 자신과 연결된 노드는 민트색으로 강조된 네트워크 다이어그램.">
+        <svg viewBox="0 0 420 260" class="fd-network" role="img" aria-label="작가를 나타내는 원들이 팔로우 관계를 뜻하는 방향성 있는 선으로 연결되어 있고, 그중 자신과 연결된 노드는 산호색으로 강조된 네트워크 다이어그램.">
           <defs>
             <marker id="fdArrowMint" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0,0 L8,4 L0,8 Z" fill="#9EFFBF"/>
+              <path d="M0,0 L8,4 L0,8 Z" fill="#ff9b82"/>
             </marker>
             <marker id="fdArrowMuted" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0,0 L8,4 L0,8 Z" fill="rgba(247,247,245,.4)"/>
+              <path d="M0,0 L8,4 L0,8 Z" fill="#d9bd90"/>
             </marker>
           </defs>
           <line x1="325.64" y1="62.97" x2="333.80" y2="165.05" class="fd-link" marker-end="url(#fdArrowMuted)"/>
@@ -241,13 +244,13 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-125225"></script>
-<script src="/js/i18n/ko.js?v=20261224-125225"></script>
-<script src="/js/common.js?v=20261224-125225"></script>
-<script src="/js/auth.js?v=20261224-125225"></script>
-<script src="/js/notifications.js?v=20261224-125225"></script>
-<script src="/js/push.js?v=20261224-125225"></script>
-<script src="/js/graph-common.js?v=20261224-125225"></script>
-<script src="/js/network.js?v=20261224-125225"></script>
+<script src="/js/supabase-client.js?v=20261224-134515"></script>
+<script src="/js/i18n/ko.js?v=20261224-134515"></script>
+<script src="/js/common.js?v=20261224-134515"></script>
+<script src="/js/auth.js?v=20261224-134515"></script>
+<script src="/js/notifications.js?v=20261224-134515"></script>
+<script src="/js/push.js?v=20261224-134515"></script>
+<script src="/js/graph-common.js?v=20261224-134515"></script>
+<script src="/js/network.js?v=20261224-134515"></script>
 </body>
 </html>

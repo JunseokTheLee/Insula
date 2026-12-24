@@ -187,7 +187,7 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
 /* Windows high-contrast mode repaints backgrounds, which would blank a mask
    icon; paint it in the text colour the mode picked instead. */
 @media (forced-colors:active){
-  .ui-ico,.lb-action-btn .icon{forced-color-adjust:none;background:CanvasText;}
+  .ui-ico{forced-color-adjust:none;background:CanvasText;}
 }
 
 /* Medals: gold, silver and bronze as felt buttons with the place in them. .medal-dot is the bare disc that sits beside a medal count. */
@@ -283,13 +283,20 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
   .topnav{column-gap:10px;row-gap:8px;padding-bottom:12px;}
   .nav-links{order:3;width:100%;gap:0 2px;flex-wrap:wrap;justify-content:center;}
 }
+@media (min-width:1101px) and (max-width:1320px){ /* English runs longer */
+  .topnav:lang(en){display:flex;column-gap:10px;row-gap:8px;padding-bottom:12px;}
+  .nav-links:lang(en){order:3;width:100%;justify-content:center;} #identity:lang(en){margin-left:auto;}
+}
 @media (min-width:1101px) and (max-width:1400px){
-  .nav-links{gap:0;} .nav-link{padding-inline:11px;} #identity{gap:9px;} .id-btn,#myName.guest{padding-inline:14px;}
+  .nav-links{gap:0;} .nav-link{padding-inline:11px;} #identity{gap:8px;} .id-btn,#myName.guest{padding-inline:13px;}
+  #myName:not(.guest){max-width:104px;}
 }
 #myAvatar{width:34px;height:34px;box-sizing:border-box;border-radius:50%;object-fit:cover;display:none;cursor:pointer;border:2px solid var(--border-strong);}
 #myName{font-family:'Pretendard',sans-serif;font-weight:600;font-size:14px;cursor:pointer;color:var(--text);}
 #myName:not(.guest):hover{text-decoration:underline;}
 #myName{overflow-wrap:anywhere;}
+/* A long name gives way, not the buttons beside it. */
+#myName:not(.guest){max-width:min(200px,28vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 /* Signed out, the name slot is the "Sign up" button (auth.js updateIdentityUI). */
 #myName.guest{
   --font:var(--h-cute);
@@ -381,7 +388,7 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
 .pv-card::after{
   content:'→';position:absolute;top:9px;right:9px;width:28px;height:28px;z-index:2;border-radius:var(--r-full);
   display:flex;align-items:center;justify-content:center;
-  background:var(--h-milk);color:var(--h-ink);
+  background:var(--h-milk);color:var(--h-ink);box-shadow:0 2px 0 var(--h-lip);
   font-size:14px;line-height:1;
   transition:background .12s linear;
 }
@@ -1060,7 +1067,8 @@ html[lang="ko"] * {
   background:var(--h-milk);border:0;
   color:var(--h-ink);font-size:20px;line-height:1;box-shadow:0 3px 0 var(--h-lip),0 6px 14px var(--h-fall);
 }
-.mfs-close-btn.mfs-back-btn{right:auto;left:12px;}
+/* Under the dialogs and the lightbox (200 and up), or it would hang over them. */
+.mfs-close-btn.mfs-back-btn{right:auto;left:12px;z-index:160;}
 .mfs-expand-btn{display:none;}
 
 @media (max-width:640px){
@@ -1117,6 +1125,13 @@ html[lang="ko"] * {
   .id-btn,#myName.guest{min-height:38px;padding-inline:12px;font-size:15px;}
   .lang-btn{padding:9px 9px 8px;font-size:13.5px;}
   .section-label{margin-left:16px;margin-right:16px;}
+}
+@media (max-width:400px){
+  .topnav{column-gap:6px;} #identity{gap:5px;}
+  .logo{font-size:22px;gap:5px;} .logo::before{width:25px;height:25px;}
+  .id-btn,#myName.guest{padding-inline:10px;font-size:14px;}
+  .lang-btn{padding-inline:7px;font-size:13px;}
+  #myName:not(.guest){max-width:20vw;}
 }
 
 /* ============ "WHAT IS THIS?" INFO POPUP ============ */
@@ -1364,7 +1379,6 @@ html[lang="ko"] * {
 .game-banner:active{transform:translateY(3px);box-shadow:0 2px 0 var(--lip),0 6px 14px rgba(122,80,38,.13);}
 @media (hover:none){ .game-banner{transition:none;} }
 @media (prefers-reduced-motion:reduce){ .game-banner{transition:none;} }
-.game-cta{text-decoration:none;display:inline-flex;align-items:center;gap:6px;}
 
 /* The way into the exhibition hall (2026-12-24): the main thing to do on
    Weavo, so it stands first on the home page and over the two games — a line,

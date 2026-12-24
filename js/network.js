@@ -27,8 +27,6 @@ function setNetworkViewTab(which) {
   const all = document.getElementById('networkViewAll');
   const mine = document.getElementById('networkViewMine');
   if (!all || !mine) return;
-  all.classList.toggle('active', which === 'all');
-  mine.classList.toggle('active', which === 'mine');
   // Both false is a real state: looking at someone else's local network is
   // neither "everyone" nor "mine".
   all.setAttribute('aria-pressed', String(which === 'all'));
@@ -91,6 +89,13 @@ document.getElementById('globalGraph-zoom-reset').onclick = () => {
   if (!globalFitAllView) return;
   globalFitAllView();
 };
+// One of five pastels for whoever has no photo, always the same one for the
+// same person — the artist list picks it the same way (js/artists.js).
+function personTone(id) {
+  let n = 0;
+  for (const ch of String(id)) n += ch.charCodeAt(0);
+  return n % 5;
+}
 function globalNodeRadius(d) { return Math.max(9, Math.min(24, 9 + Math.sqrt(d.degree || 1) * 3.2)); }
 // Every follow across the whole app, collapsed into an undirected pair per
 // two users with a direction flag each way, so A-followed-B and B-followed-A
@@ -228,8 +233,10 @@ async function loadGlobalNetwork() {
     .attr('viewBox', '0 -5 10 10').attr('refX', 24).attr('refY', 0)
     .attr('markerWidth', 6).attr('markerHeight', 6).attr('orient', 'auto-start-reverse')
     .append('path').attr('d', 'M0,-5L10,0L0,5').attr('fill', fill);
-  arrow('gg-arrow-out', 'rgba(247,247,245,.4)');
-  arrow('gg-arrow-in',  '#9EFFBF');
+  // The colours of the lines themselves (css/network.css): sand for a follow
+  // one way, coral for a follow both ways.
+  arrow('gg-arrow-out', '#b3843f');
+  arrow('gg-arrow-in',  '#e2603f');
 
   const root = svg.append('g');
   const zoomBehavior = d3.zoom().scaleExtent([0.25, 3]).on('zoom', ev => {
@@ -250,6 +257,10 @@ async function loadGlobalNetwork() {
   node.each(function (d) {
     const g = d3.select(this);
     const r = globalNodeRadius(d);
+    // The lower lip every plump piece of the site has: one flat circle a
+    // little further down. (A shadow filter on every node would be redrawn on
+    // every frame of the orbit.)
+    g.append('circle').attr('class', 'pg-lip').attr('r', r + 1).attr('cy', 3);
     if (d.avatar_url) {
       const clipId = 'gg-clip-' + d.id;
       defs.append('clipPath').attr('id', clipId).append('circle').attr('r', r);
@@ -258,15 +269,15 @@ async function loadGlobalNetwork() {
         .attr('clip-path', `url(#${clipId})`).attr('preserveAspectRatio', 'xMidYMid slice');
       g.append('circle').attr('class', 'pg-ring').attr('r', r);
     } else {
-      g.append('circle').attr('class', 'pg-ring pg-fallback').attr('r', r);
-      g.append('text').attr('class', 'pg-fallback-label').attr('font-size', r).text(d.label.charAt(0).toUpperCase());
+      g.append('circle').attr('class', `pg-ring pg-fallback tone-${personTone(d.id)}`).attr('r', r);
+      g.append('text').attr('class', 'pg-fallback-label').attr('font-size', r * 1.15).text(d.label.charAt(0).toUpperCase());
     }
     g.append('title').text(d.label);
   });
 
   const label = root.append('g').selectAll('text').data(nodes).join('text')
     .attr('class', 'pg-label').text(d => truncateLabel(d.label))
-    .attr('dy', d => globalNodeRadius(d) + 12);
+    .attr('dy', d => globalNodeRadius(d) + 15);
 
   // Draws every node/link/label at its current display position — d.dispX/
   // dispY when the ambient orbit below has taken over that node, else
