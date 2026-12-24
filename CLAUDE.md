@@ -97,9 +97,9 @@
   - **안전장치(빼지 말 것)**: 화면은 번호만 보내고 SQL 입력 칸은 없다. Edge Function `db-update` 가 Auth 서버와 `is_admin` 으로 관리자를 확인하고, `https://weavo.art/db-updates/` 의 파일만 sha256 을 맞춰 보고 실행한다. 기록은 `db_updates`(브라우저 권한 없음)와 `admin_audit_log` 에 같은 트랜잭션으로 남는다. 13절의 일괄 삭제 금지는 이 파일들에도 적용된다.
   - 배포: `npx supabase functions deploy db-update --use-api --no-verify-jwt --project-ref kzvheplmtzjmzcxjkxub`. 앞의 59개 파일(`supabase/supabase_*.sql`)은 "이전에 적용" 으로 등록만 했고 다시 실행하지 않는다 — 같은 함수를 여러 번 정의한 파일이 있어 옛 함수로 돌아간다.
 - 그 전의 스키마·RLS·RPC 변경은 **`supabase/supabase_<기능>.sql`** 파일에 있다 (2026.9.10 부터 `supabase/` 폴더; 웹에서는 Function 이 404 로 막는다). 파일 머리에 기존 파일과 같은 형식의 실행 안내 주석(`-- Run this once in the Supabase SQL editor …`)과 목적 설명을 쓴다.
-- **마이그레이션 도구가 없다.** 파일은 사람이 Supabase SQL 에디터에서 직접 실행한다. 따라서
+- **모든 DB 변경에 공통** (옛 파일은 사람이 SQL 에디터에서 직접 실행한 것이고, 새 파일은 위 탭에서 적용한다)
   - 새 SQL 은 **멱등**하게 쓴다 (`if not exists`, `drop policy if exists` 후 `create policy`, `add column if not exists`).
-  - 코드가 새 컬럼·RPC 에 의존하면 **어떤 SQL 파일을 먼저 실행해야 하는지 보고에 반드시 적는다.** 적용 여부는 저장소에 기록되지 않으므로 사용자에게 확인한다.
+  - 코드가 새 컬럼·RPC 에 의존하면 **어떤 SQL 파일을 먼저 실행해야 하는지 보고에 반드시 적는다.** 새 파일(0060~)의 적용 여부는 관리자 "DB 업데이트" 탭의 기록이 말해 준다.
 - **새 테이블을 만들면 `revoke all ... from anon, authenticated` 를 먼저 쓰고 필요한 것만 grant 한다** (2026.9.11 확인). Supabase 는 `public` 스키마의 새 테이블에 anon·authenticated 로 ALL 을 기본 부여하므로, grant 문만 쓰면 실제 권한이 의도보다 넓어진다(행은 RLS 가 막지만 권한 자체는 열려 있다). 기존 테이블 중 `visit_days` 만 이 패턴을 지키고 있었고, 2026.9.11 에 `push_subscriptions`(엔드포인트는 곧 알림을 보낼 수 있는 권한)와 `admin_audit_log`(고칠 수 없어야 하는 기록)도 같게 맞췄다. `notifications`·`reports` 등은 아직 기본 권한 상태다 — RLS 가 막고 있으나 정리 대상.
 - **정책 안에서 다른 테이블을 읽을 때는 그 테이블 정책이 되돌아오지 않는지 본다 — 되돌아오면 `security definer` 함수로 끊는다** (2026.9.20 실제 발생). `mosaic_submissions` select 정책이 `mosaic_collection_items` 를 서브쿼리로 읽고, `mosaic_collection_items` insert 정책이 다시 `mosaic_submissions` 를 읽자 항목 insert 마다 `42P17 infinite recursion detected in policy` 가 나 포트폴리오에 작품을 넣을 수 없었다. 정책 서브쿼리는 호출자의 RLS 아래에서 돌아 상대 테이블의 정책을 끌어들이므로, 서로 참조하는 두 테이블은 한쪽(또는 양쪽)을 `security definer`·`stable` 함수(`artwork_in_public_portfolio`, `artwork_is_own`)로 감싼다. select 만 있을 때는 드러나지 않고 **insert/update 때 터진다** — 새 정책은 익명 키로 insert 를 한 번 흉내 내 42501(정상 거부)이 오는지 확인한다.
 - 권한은 RLS 정책과 컬럼 단위 grant 로 건다. `is_admin` 은 클라이언트가 바꿀 수 없어야 한다 (`supabase_mosaic.sql` 1절 참고). 정책을 느슨하게 푸는 변경은 사용자에게 먼저 확인한다.
