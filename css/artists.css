@@ -1,35 +1,41 @@
-/* ============ ALL ARTISTS ============ */
-.artists-page{padding:28px var(--gutter) 48px;max-width:var(--frame-max);margin:0 auto;animation:fadeIn .3s ease-out;}
-.artists-page-title{font-family:'Pretendard',sans-serif;font-weight:700;font-size:26px;letter-spacing:-.01em;color:var(--gray-900);margin:0 0 8px;}
-.artists-page-desc{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 20px;max-width:640px;}
-.artists-search-row{margin-bottom:24px;}
-.artists-search{
-  width:100%;max-width:360px;padding:11px 16px;border:1px solid var(--border-strong);border-radius:var(--r-full);
-  font-family:'Pretendard',sans-serif;font-size:13px;color:var(--text);background:#fff;outline:none;
-  transition:border-color .12s linear;
-}
-.artists-search:focus{border-color:var(--primary);}
-.artists-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px;}
+/* All Artists (/{lang}/artists). The page, its heading and the search field
+   are css/kit.css (.play-…). */
+.play-page .artists-lead{max-width:68ch;font-size:16px;line-height:1.65;color:var(--h-ink-2);}
+.play-page .artists-top > h1{margin-top:10px;}
+/* The search row belongs to the heading: so the doll at its end stands on the
+   first row of cards. */
+.artists-top > .play-find{justify-self:stretch;margin:18px 0 0;}
+
+/* ---- a person ----
+   The face lies on a disc of the person's own pastel (js/artists.js
+   artistTone); without a photo the letter lies there. */
+.artists-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(204px,1fr));gap:20px 16px;}
 .artist-card{
-  display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:22px 16px;
-  border:none;border-radius:var(--r-lg);background:var(--gray-0);text-decoration:none;color:inherit;
-  box-shadow:var(--shadow-sm);
-  transition:box-shadow .12s linear,transform .12s ease-out;
+  display:flex;flex-direction:column;align-items:center;box-sizing:border-box;min-width:0;padding:22px 16px 20px;border-radius:26px;text-align:center;
+  background:var(--h-milk);color:var(--h-ink);text-decoration:none;box-shadow:0 5px 0 var(--h-lip);
 }
-.artist-card:hover{box-shadow:var(--shadow-md);transform:translateY(-2px);}
-.artist-card-avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--border);border:1px solid var(--border-strong);}
-.artist-card-avatar-fallback{
-  display:flex;align-items:center;justify-content:center;background:var(--primary);color:var(--bg);
-  font-family:'Pretendard',sans-serif;font-size:24px;font-weight:700;
+@media (hover:hover){
+  .artist-card{transition:transform .18s var(--h-spring),box-shadow .18s var(--h-spring);}
+  .artist-card:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--h-lip);}
 }
-.artist-card-name{font-family:'Pretendard',sans-serif;font-weight:600;font-size:14px;color:var(--text);word-break:break-word;}
+.artist-card:active{transform:translateY(2px);box-shadow:0 3px 0 var(--h-lip);}
+.artist-card-face{
+  flex:none;display:grid;grid-template:100%/100%;place-items:center;box-sizing:border-box;width:98px;height:98px;padding:6px;border-radius:50%;background:var(--h-butter);--font:var(--h-cute);font-size:42px;line-height:1;
+}
+.artist-card-face img{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover;background:var(--h-milk);}
+.artist-card-face.tone-1{background:var(--h-mint);} .artist-card-face.tone-2{background:var(--h-blue);} .artist-card-face.tone-3{background:var(--h-pink);} .artist-card-face.tone-4{background:var(--h-lilac);}
+.artist-card-name{max-width:100%;margin-top:12px;--font:var(--h-cute);font-size:18px;line-height:1.3;overflow-wrap:anywhere;}
 .artist-card-bio{
-  font-family:'Pretendard',sans-serif;font-size:12px;color:var(--muted);line-height:1.5;
+  margin-top:5px;font-size:14px;line-height:1.5;color:var(--h-ink-2);overflow-wrap:anywhere;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
 
 @media (max-width:640px){
-  .artists-page{padding:16px 16px 40px;}
-  .artists-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;}
-  .artist-card{padding:16px 10px;}
+  /* No room beside the doll: it stands on the search field instead. */
+  .artists-top > .play-find{grid-column:1/-1;margin-top:14px;}
+  .artists-top > .play-doll{grid-row:1/span 2;margin-bottom:-22px;}
+  .artists-top .play-search{max-width:none;}
+  .artists-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 12px;}
+  .artist-card{padding:18px 11px 16px;border-radius:22px;} .artist-card-face{width:84px;height:84px;padding:5px;font-size:36px;} .artist-card-name{font-size:17px;}
 }
+@media (prefers-reduced-motion:reduce){ .artist-card{transition:none;} }

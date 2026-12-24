@@ -1,24 +1,18 @@
-/* ============ BROWSE ARTWORKS ============ */
-.artworks-page{padding:28px var(--gutter) 20px;max-width:var(--frame-max);margin:0 auto;animation:fadeIn .3s ease-out;}
-.artworks-page-title{font-family:'Pretendard',sans-serif;font-weight:700;font-size:26px;letter-spacing:-.01em;color:var(--gray-900);margin:0 0 8px;}
-.artworks-page-desc{color:var(--muted);font-size:13px;line-height:1.6;margin:0 0 20px;max-width:640px;}
-
-.artworks-toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:24px;}
-.artworks-search{
-  flex:1 1 260px;max-width:360px;padding:11px 16px;border:1px solid var(--border-strong);border-radius:var(--r-full);
-  font-family:'Pretendard',sans-serif;font-size:13px;color:var(--text);background:#fff;outline:none;
-  transition:border-color .12s linear;
-}
-.artworks-search:focus{border-color:var(--primary);}
-.artworks-sort{
-  padding:11px 16px;border:1px solid var(--border-strong);border-radius:var(--r-full);
-  font-family:'Pretendard',sans-serif;font-size:13px;color:var(--text);background:#fff;outline:none;cursor:pointer;
-}
+/* Browse Artworks (/{lang}/artworks). The page, its heading and the search
+   field are css/kit.css (.play-…); the cards are in css/home.css
+   (.artwork-card). */
+.play-page .artworks-lead{max-width:68ch;font-size:16px;line-height:1.65;color:var(--h-ink-2);}
+.play-page .artworks-top > h1{margin-top:10px;}
+/* The search row belongs to the heading: so the doll at its end stands on the
+   first row of cards. */
+.artworks-top > .play-find{justify-self:stretch;margin:18px 0 0;}
+.artworks-sort{display:flex;gap:10px;}
+/* What is chosen now is butter, here as everywhere. */
+.artworks-sort .h-tab[aria-pressed="true"]{--face:var(--h-butter);--lip:var(--h-butter-lip);}
 
 @media (max-width:640px){
-  .artworks-page{padding:16px 16px 12px;}
+  /* No room beside the doll: it stands on the search field instead. */
+  .artworks-top > .play-find{grid-column:1/-1;margin-top:14px;}
+  .artworks-top > .play-doll{grid-row:1/span 2;margin-bottom:-22px;}
+  .artworks-top .play-search{flex-basis:100%;max-width:none;}
 }
-
-/* "Load more" under the grid — also the IntersectionObserver sentinel that
-   fetches the next page as it scrolls into view (js/artworks.js). */
-.artworks-more{display:flex;justify-content:center;padding:4px var(--gutter) 40px;}

@@ -25,13 +25,12 @@ let artworksHasLikeCount = true; // false once the column turns out to be missin
 let artworksHasPieces = true; // false once parent_id (supabase_mosaic_pieces.sql) turns out to be missing
 let artworksHasPublic = true; // false once is_public (supabase_portfolios.sql) turns out to be missing
 
-function artworkCardEl(sub, i) {
+function artworkCardEl(sub) {
   const name = sub.author_name || tr('anonymous');
   const card = document.createElement('a');
   card.className = 'artwork-card';
   card.href = artworkUrl(sub.id);
   card.dataset.id = String(sub.id);
-  card.style.animationDelay = `${Math.min(i, 10) * 0.05}s`;
 
   const img = document.createElement('img');
   img.className = 'artwork-card-img';
@@ -141,7 +140,7 @@ async function loadMoreArtworks() {
   if (rows.length < ARTWORKS_PAGE) artworksDone = true;
   const grid = document.getElementById('artworksGrid');
   const visible = rows.filter(sub => !isUserBlocked(sub.author_id));
-  visible.forEach((sub, i) => grid.appendChild(artworkCardEl(sub, i)));
+  visible.forEach(sub => grid.appendChild(artworkCardEl(sub)));
   artworksShown += visible.length;
   document.getElementById('artworksEmpty').style.display = artworksShown ? 'none' : 'block';
   updateArtworksMore();
@@ -171,10 +170,15 @@ document.getElementById('artworkSearchInput').oninput = e => {
     resetArtworks();
   }, 300);
 };
-document.getElementById('artworkSortSelect').onchange = e => {
-  artworksSort = e.target.value;
-  resetArtworks();
-};
+const artworksSortTabs = [...document.querySelectorAll('#artworkSort [data-sort]')];
+for (const tab of artworksSortTabs) {
+  tab.onclick = () => {
+    if (tab.dataset.sort === artworksSort) return;
+    artworksSort = tab.dataset.sort;
+    for (const t of artworksSortTabs) t.setAttribute('aria-pressed', String(t === tab));
+    resetArtworks();
+  };
+}
 document.getElementById('artworksMoreBtn').onclick = () => loadMoreArtworks();
 // The next page also loads on its own as the visitor nears the bottom; the
 // button stays as the visible affordance (and the fallback without

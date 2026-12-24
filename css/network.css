@@ -1,47 +1,74 @@
-/* ============ GLOBAL NETWORK ============ */
-.network-page{padding:28px var(--gutter) 40px;max-width:var(--frame-max);margin:0 auto;animation:fadeIn .3s ease-out;}
-.network-page-title{font-family:'Pretendard',sans-serif;font-weight:700;font-size:26px;letter-spacing:-.01em;color:var(--gray-900);margin:0 0 10px;}
-.network-graph-panel{height:min(880px,85vh);margin-top:4px;background:var(--primary-dark);border:none;border-radius:var(--r-lg);box-shadow:var(--shadow-md);}
-.network-graph-panel .profile-graph-empty{color:rgba(247,247,245,.55);}
-.network-graph-panel .pg-node .pg-ring{stroke:rgba(247,247,245,.35);}
-.network-graph-panel .pg-node:hover .pg-ring{stroke:var(--mint);}
-.network-graph-panel .pg-node.pg-selected .pg-ring{stroke:var(--mint);stroke-width:3px;}
-.network-graph-panel .pg-node .pg-fallback{fill:var(--bg);}
-.network-graph-panel .pg-node .pg-fallback-label{fill:var(--primary-dark);}
-.network-graph-panel .pg-label{fill:var(--bg);}
+/* The network page (/{lang}/network): who follows whom, on a sheet of cream
+   with dots — the ground the games' boards lie on (css/play.css .play-stage).
+   The marks themselves (.pg-…) are shared with the profile page's own graph,
+   whose look is in css/profile.css; everything the big one needs is set here.
+
+   Dozens of nodes move on every frame of the slow orbit: flat fills and
+   strokes only, no filter and no shadow on anything inside the drawing. */
+
+/* ---------- the heading: explainer, and everyone / my network ---------- */
+.network-page .page-title-row{gap:12px 14px;margin:0;padding-bottom:4px;}
+.network-page .page-title-row > h1{margin:14px 0 8px;}
+.network-page .info-btn{display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:16px;}
+.network-page .info-btn .hi{font-size:22px;margin-left:-4px;}
+.network-view-tabs{display:flex;flex-wrap:wrap;gap:10px;}
+/* What is chosen now is butter, here as everywhere. */
+.network-view-tabs .h-tab[aria-pressed="true"]{--face:var(--h-butter);--lip:var(--h-butter-lip);}
+.network-top > .play-doll{width:128px;}
+
+/* ---------- the sheet ---------- */
+/* No border and no padding: js/network.js measures the drawing against the
+   panel's own box. The milk round it is a shadow, and the margin its room. */
+.network-graph-panel{
+  height:min(880px,82vh);margin:7px 7px 12px;border:0;border-radius:26px;
+  background:#fdf6e8 radial-gradient(circle,#f3e3c7 1.4px,transparent 1.6px) 0 0/22px 22px;
+  box-shadow:0 0 0 7px var(--h-milk),0 6px 0 7px var(--h-lip);
+}
+.network-graph-panel .profile-graph-empty{--font:var(--h-cute);font-size:18px;line-height:1.5;color:var(--h-ink-2);word-break:keep-all;}
+.network-graph-panel .zoom-btn{width:44px;height:44px;font-size:25px;}
+
+/* ---------- people ---------- */
+.network-graph-panel .pg-lip{fill:var(--h-lip);}
+.network-graph-panel .pg-node .pg-ring{stroke:var(--h-milk);stroke-width:2.5px;transition:none;}
+.network-graph-panel .pg-node:hover .pg-ring{stroke:var(--h-butter-lip);stroke-width:3px;}
+.network-graph-panel .pg-node.pg-selected .pg-ring{stroke:var(--h-coral);stroke-width:4px;}
+.network-graph-panel .pg-node.pg-selected .pg-lip{fill:var(--h-coral-lip);}
+/* Without a photo: the first letter on the person's own pastel. */
+.network-graph-panel .pg-node .pg-fallback{fill:var(--h-butter);}
+.network-graph-panel .pg-node .pg-fallback.tone-1{fill:var(--h-mint);} .network-graph-panel .pg-node .pg-fallback.tone-2{fill:var(--h-blue);}
+.network-graph-panel .pg-node .pg-fallback.tone-3{fill:var(--h-pink);} .network-graph-panel .pg-node .pg-fallback.tone-4{fill:var(--h-lilac);}
+.network-graph-panel .pg-node .pg-fallback-label{--font:var(--h-cute);fill:var(--h-ink);font-weight:400;}
+/* The outline is the sheet's own colour: a name stays readable over a line
+   or a neighbour. */
+.network-graph-panel .pg-label{fill:var(--h-ink);font-size:11px;font-weight:600;stroke:#fdf6e8;stroke-width:3px;stroke-linejoin:round;paint-order:stroke;}
+
+/* ---------- who follows whom ---------- */
 /* No one is selected on load (or once the selection is cleared), so no
    connection lines are shown at all — only the selected node's own links
-   become visible (see .pg-link-visible, toggled from network.js). */
-.network-graph-panel .pg-link{stroke:rgba(247,247,245,.3);opacity:0;transition:opacity .15s linear;}
+   become visible (see .pg-link-visible, toggled from network.js). Sand: one
+   way; coral: both ways. The arrowheads have the same two colours, in
+   network.js. */
+.network-graph-panel .pg-link{stroke:#b3843f;stroke-width:1.7px;opacity:0;transition:opacity .15s linear;}
 .network-graph-panel .pg-link.pg-link-visible{opacity:1;}
-.network-graph-panel .pg-link.pg-mutual{stroke:var(--mint);}
+.network-graph-panel .pg-link.pg-mutual{stroke:#e2603f;stroke-width:2px;}
 .network-graph-panel .pg-node,
 .network-graph-panel .pg-label{transition:opacity .15s linear;}
 .network-graph-panel .pg-node.pg-dimmed,
-.network-graph-panel .pg-label.pg-dimmed{opacity:.3;}
+.network-graph-panel .pg-label.pg-dimmed{opacity:.4;}
 
+/* ---------- a phone: the sheet is the whole screen ----------
+   body[data-mobile-fs] (css/base.css) takes the site's frame away and floats
+   .page-title-row in the bottom-left corner. */
 @media (max-width:640px){
-  .network-page{padding-left:16px;padding-right:16px;}
-}
-
-/* ---------- view switch (everyone / my network) ----------
-   Same pill shape as the campaign page's view tabs. It sits in
-   .page-title-row, which base.css already floats to the bottom-left corner
-   on a phone (body[data-mobile-fs]) — so the switch is at the top on the web
-   and at the bottom in the app without a second rule for it. */
-.network-view-tabs{display:inline-flex;background:var(--gray-100);border-radius:var(--r-full);padding:2px;gap:2px;flex-shrink:0;}
-.nv-tab{
-  appearance:none;border:none;background:transparent;cursor:pointer;
-  font-family:'Pretendard',sans-serif;font-size:12px;font-weight:600;
-  padding:7px 14px;border-radius:var(--r-full);color:var(--muted);white-space:nowrap;
-  transition:background .12s linear,color .12s linear;
-}
-.nv-tab:hover:not(.active){color:var(--text);}
-.nv-tab.active{background:var(--primary);color:#fff;}
-@media (max-width:640px){
-  /* Same breakpoint base.css uses for body[data-mobile-fs] — only there is
-     this row floated over the canvas, so only there does it need the same
-     readable backing the info button gets. */
-  body[data-mobile-fs] .network-view-tabs{background:rgba(247,247,245,.95);box-shadow:0 2px 10px rgba(0,0,0,.14);}
-  .nv-tab{padding:7px 12px;font-size:11.5px;}
+  .network-page .play-top{margin:0;} .network-top > .play-doll{display:none;}
+  body[data-mobile-fs] .network-graph-panel{box-shadow:none;}
+  body[data-mobile-fs] .network-page .page-title-row{right:12px;justify-self:stretch;gap:8px;padding:0;pointer-events:none;}
+  .network-view-tabs{gap:8px;} .network-view-tabs .h-tab{padding-inline:14px;}
+  .network-page .page-title-row > *{pointer-events:auto;}
+  /* The question is a round button with the sticker; its words stay for a
+     screen reader. */
+  body[data-mobile-fs] .network-page .info-btn{order:1;flex:none;justify-content:center;width:46px;height:46px;margin-left:auto;padding:0;background:var(--h-blue);box-shadow:0 4px 0 var(--h-blue-lip),0 8px 18px var(--h-fall);}
+  .network-page .info-btn .hi{font-size:26px;margin:0;}
+  .network-help-words{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;}
+  .network-graph-panel .zoom-toolbar{top:calc(12px + env(safe-area-inset-top,0px));}
 }
