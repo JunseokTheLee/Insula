@@ -650,6 +650,9 @@ const T = {
   miniNext: 'Next picture', miniSee: 'See the artwork', miniRestart: 'Start again', miniLeave: 'Stop playing', miniGoOn: 'Carry on',
   miniGood: 'Nice!', miniWell: 'Well done', miniAgainOne: 'One more!', miniOnward: 'On we go!', miniAll: 'You found the whole picture!', miniFound: '{n}% found',
   // Mini games: same pictures
+  miniMatchTurns: 'Turns', miniMatchLook: 'Have a good look', miniMatchStart: 'Find two cards that are the same', miniMatchNo: 'Not the same. Remember them!',
+  miniMatchCombo: '{n} in a row!', miniMatchFound: 'Found! “{title}”', miniMatchAll: 'You found every pair!', miniMatchHint: 'The card that stirs is the one', miniMatchHintTwo: 'Try the two cards that stir',
+  miniMatchCard: 'Card {n}', miniMatchCardUp: 'Card {n}, {title}', miniMatchCardDone: 'Card {n}, pair found, {title}',
   // Mini games: picture bricks
   // Mini games: land of the picture
   miniLandStart: 'Press and push: the doll walks that way', miniLandGoal: 'Win 75% of the picture', miniLandDraw: 'Draw a line round a piece of land',
@@ -657,6 +660,10 @@ const T = {
   miniLandLast: 'Your last heart. Smaller steps?', miniLandHit: 'Oops, the dust touched you',
   // Mini games: picture bubbles
   // Mini games: change places
+  miniSwapMoves: 'Moves', miniSwapLook: 'This is the picture. Now we mix it!', miniSwapStart: 'Drag a piece to change places', miniSwapGoal: 'It looks like this',
+  miniSwapJoin: 'Click, they fit!', miniSwapTogether: 'Joined pieces move together', miniSwapNo: 'Neighbors join when they meet', miniSwapPick: 'Now tap where it should go', miniSwapOut: 'It does not fit there',
+  miniSwapHint: 'Move it to the dotted spot', miniSwapAll: 'The picture is whole again!',
+  miniSwapCell: 'Place {n}, piece {k}', miniSwapCellPicked: 'Place {n}, piece {k}, picked', miniSwapTold: 'Piece {k} moved to place {n}. {j} joins',
   // The pads in the hall's garden (js/hall-garden-pads.js)
   flowersReceived: 'Flowers received in the hall: {n}',
   flowersReceivedNote: 'Every flower ever laid in front of your artworks. Only you can see this.',
