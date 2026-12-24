@@ -19,6 +19,20 @@ const PF_LAYOUTS = ['grid', 'masonry', 'story'];
 const PF_ITEM_COLS = 'submission_id,added_at,position,mosaic_submissions(' + ARTWORK_ROW_COLS + ',is_public)';
 
 // ---------- data ----------
+// The artist as this page's language shows them: English name and bio on
+// the English page. An old common.js may still be cached beside this file
+// for a moment after a deploy; the username then does.
+function pfArtistName() {
+  return (typeof shownName === 'function' ? shownName(pfOwner) : pfOwner && pfOwner.username) || tr('anonymous');
+}
+function pfArtistBio() {
+  return (typeof shownBio === 'function' ? shownBio(pfOwner) : pfOwner && pfOwner.bio) || '';
+}
+function fetchPfOwner(id) {
+  const cols = 'id,username,avatar_url,bio';
+  const build = c => sb.from('profiles').select(c).eq('id', id).maybeSingle();
+  return typeof selectProfiles === 'function' ? selectProfiles(cols, build, { bio: true }) : build(cols);
+}
 // Newer columns (supabase_portfolios.sql) are asked for first and dropped
 // while that file is not applied — the page then behaves like the old one.
 function fetchPortfolio(id) {
@@ -82,11 +96,11 @@ function applyAccentFrom(img) {
 // ---------- meta ----------
 function pfDescription() {
   if (pf.description) return pf.description.slice(0, 300);
-  const name = (pfOwner && pfOwner.username) || tr('anonymous');
+  const name = pfArtistName();
   return tr('pfMetaDescFallback', { name, n: pfItems.length });
 }
 function updatePortfolioMeta() {
-  const name = (pfOwner && pfOwner.username) || tr('anonymous');
+  const name = pfArtistName();
   const title = `${pf.title} — ${name} | Weavo`;
   const cover = pfCoverSub();
   const meta = { title, description: pfDescription(), canonical: pfUrl() };
@@ -115,7 +129,7 @@ function updatePortfolioMeta() {
 // ---------- hero ----------
 function renderHero() {
   const vis = pfVisibility(pf);
-  const name = (pfOwner && pfOwner.username) || tr('anonymous');
+  const name = pfArtistName();
   document.getElementById('pfTitle').textContent = pf.title;
   document.getElementById('pfDesc').textContent = pf.description || '';
   document.getElementById('pfCount').textContent = collectionItemCountText(pfItems.length);
@@ -130,7 +144,8 @@ function renderHero() {
   const link = document.createElement('a');
   link.className = 'pf-artist-name'; link.href = profileUrl((pfOwner && pfOwner.username) || pf.owner_id); link.textContent = name;
   text.appendChild(link);
-  if (pfOwner && pfOwner.bio) { const bio = document.createElement('div'); bio.className = 'pf-artist-bio'; bio.textContent = pfOwner.bio; text.appendChild(bio); }
+  const about = pfArtistBio();
+  if (about) { const bio = document.createElement('div'); bio.className = 'pf-artist-bio'; bio.textContent = about; text.appendChild(bio); }
   artist.appendChild(text);
   if (pf.owner_id && me.id !== pf.owner_id) {
     const follow = document.createElement('button');
@@ -172,7 +187,8 @@ function itemEl(item, index) {
   img.loading = index < 8 ? 'eager' : 'lazy';
   img.decoding = 'async';
   img.src = cdnUrl(pfLayout() === 'story' ? (sub.image_url || sub.thumb_url) : (sub.thumb_url || sub.image_url));
-  img.alt = sub.art_title ? tr('artworkThumbAlt', { title: sub.art_title, name: sub.author_name || tr('anonymous') }) : '';
+  const by = CURRENT_LANG === 'en' && pfOwner && sub.author_id === pf.owner_id ? pfArtistName() : sub.author_name || tr('anonymous');
+  img.alt = sub.art_title ? tr('artworkThumbAlt', { title: sub.art_title, name: by }) : '';
   el.appendChild(img);
   const marks = document.createElement('span'); marks.className = 'pf-marks';
   const mark = (cls, text) => { const m = document.createElement('span'); m.className = 'play-chip ' + cls; m.textContent = text; marks.appendChild(m); };
@@ -410,7 +426,7 @@ function applyOwnerUI() {
 // ---------- share ----------
 async function sharePortfolio() {
   const url = pfUrl();
-  const name = (pfOwner && pfOwner.username) || tr('anonymous');
+  const name = pfArtistName();
   const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   if (coarse && navigator.share) {
     try { await navigator.share({ title: `${pf.title} — ${name}`, url }); return; }
@@ -482,6 +498,7 @@ function wrapLines(ctx, text, maxWidth, maxLines) {
 async function paintShareCard(cover) {
   const W = 1200, H = 630;
   const img = await loadCardImage(cdnUrl(cover.thumb_url || cover.image_url));
+  // Both languages' pages unfurl this one card, so it keeps the username.
   const name = (pfOwner && pfOwner.username) || tr('anonymous');
   const eyebrow = tr('pfCardEyebrow'), count = collectionItemCountText(pfItems.length), site = 'weavo.art';
   // Jua arrives in slices, each fetched for the letters asked for: ask for
@@ -688,7 +705,7 @@ function hallOptions() {
   const test = Math.min(80, Number(new URLSearchParams(location.search).get('g3dtest')) || 0);
   return {
     title: pf.title,
-    artist: (pfOwner && pfOwner.username) || tr('anonymous'),
+    artist: pfArtistName(),
     description: pf.description || '',
     works: pfItems.map(i => i.mosaic_submissions).filter(Boolean),
     coverId: (pfCoverSub() || {}).id,
@@ -784,7 +801,7 @@ async function openPortfolio(id) {
   if (!data) { showNotFound(); return; }
   pf = data;
   pfItems = sortItems(pf.mosaic_collection_items || []);
-  const { data: owner } = await sb.from('profiles').select('id,username,avatar_url,bio').eq('id', pf.owner_id).maybeSingle();
+  const { data: owner } = await fetchPfOwner(pf.owner_id);
   if (token !== pfLoadToken) return;
   pfOwner = owner || null;
   offerWorks(true);
