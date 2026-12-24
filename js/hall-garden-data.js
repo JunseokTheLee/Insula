@@ -141,7 +141,7 @@
   async function refresh(a) {
     for (let i = 0; i < 3; i++) {
       const v = a.v, { data, off, lost } = await ask('garden_me');
-      if (off || lost || !data) return off ? 'off' : 'lost';
+      if (off || lost || !data) return off ? 'off' : lost ? 'lost' : 'refused';
       if (a.v !== v && i < 2) continue;
       if (!settle(a, data)) return 'lost';
       a.flower = flowerOf(data.flower); return '';
@@ -155,12 +155,16 @@
         const s = await options(); if (!s) return { ...none, signedIn: !!me.id };
         own = limits(s);
         const id = me.id, member = await who() === 'member'; if (me.id !== id) continue;          // signed in or out meanwhile
-        if (!member) { account = null; return { ...none, ok: true, paint: shown(), first: true }; }
+        if (!member) {
+          // Nobody else asks for a guest whether the garden is there at all (0063_garden.sql has been applied).
+          account = null; if ((await ask('garden_plant', { p_id: 1 })).off) return none; if (me.id !== id) continue;
+          return { ...none, ok: true, paint: shown(), first: true };
+        }
         const a = current() || { id, paint: { works: [], colors: [], ...own, full: false, charge: null }, known: false, unsure: false, v: 0, first: false, flower: null };
         const failed = await refresh(a); if (me.id !== id) continue;
         if (failed === 'off') { account = null; return { ...none, signedIn: true }; }
         account = a; if (a.known) bringGuest(a); drain();
-        return { ok: !failed, signedIn: true, paint: shown(), first: a.first, flower: a.flower };
+        return { ok: !failed || failed === 'lost', signedIn: true, paint: shown(), first: a.first, flower: a.flower };
       }
     } catch (e) { console.error('garden load error:', e); return none; }
   }

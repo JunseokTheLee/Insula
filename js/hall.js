@@ -212,7 +212,7 @@
     viewer = H.viewer.create({ mount, sound }); closet = H.closet.create({ mount, sound, portrait: (look, size) => H.doll.portrait({ THREE, renderer: world.renderer, look, size, paint: painted() }) }); panels = H.panels.create({ mount, sound });
     join = H.join ? H.join.create({ mount, sound }) : { isOpen: false, ask() { openAuthModal(); uncover(); return Promise.resolve(null); }, gift() { uncover(); return Promise.resolve(); }, close() {} };
     actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.onTreat = (kind, pair) => say(tr(pair ? 'hallTreatPair' : 'hallTreat', { what: tr('hallTreat' + kind[0].toUpperCase() + kind.slice(1)) }), 6);
-    garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, net: () => net, say, ask, walk, goTo, cover, uncover, view: viewWork, look: () => mine.look, dress: wear,
+    garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, net: () => net, say, ask, walk, goTo, anyOpen, cover, uncover, view: viewWork, look: () => mine.look, dress: wear,
       workOf: id => { for (const r of rooms) for (const w of r.works) if (String(w.id) === String(id)) return w; return null; } });
     actors.paintOf = () => garden.of; await garden.load(); garden.wear(); ({ rooms, byId, all } = garden.withRooms({ rooms, byId, all }));
     wire();
@@ -239,7 +239,8 @@
     const turn = ++asking; net.leave(); actors.clear(); if (!me.id) back = null; else if (about) join.close();
     const own = await H.data.loadMine({ bring: cameBack() }); if (turn !== asking) return;           // told twice: the later answer counts
     mine = own; actors.selfId = me.id; actors.dress(mine.look); totals = null; readFlowers(room); showLogin();
-    await garden.load(); if (turn !== asking) return; garden.wear();
+    await garden.load(); if (turn !== asking) return; garden.wear(); ({ rooms, byId, all } = garden.withRooms({ rooms, byId, all }));
+    if (room.kind === 'garden' && !garden.on && !moving) { await enter(rooms[0]); arrive(); return; }      // it has been closed meanwhile
     if (closet.isOpen) closet.open(wardrobe());                                  // or it would go on dressing the guest
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
     if (rooms.some(r => r.works.some(w => isUserBlocked(w.artistId)))) {        // works of somebody I have blocked: rooms without them
@@ -670,7 +671,8 @@
     if (soakFor >= look) { soakFor = 0; given = art; soak(art); }
     // Doors. Going up to a cat that is just by one is not going out.
     const near = world.doors.reduce((b, d) => { const k = Math.hypot(d.x - m.x, d.z - m.z); return !b || k < b.k ? { d, k } : b; }, null);
-    if (near) { if (!doorArmed) doorArmed = near.k > DOOR_RANGE + 0.6; else if (near.k < DOOR_RANGE && m.walking && !open) { if (wish) doorArmed = false; else { goTo(near.d.id); return; } } }
+    const through = near ? near.d.reach || DOOR_RANGE : 0;       // the gates of the garden are wider
+    if (near) { if (!doorArmed) doorArmed = near.k > through + 0.6; else if (near.k < through && m.walking && !open) { if (wish) doorArmed = false; else { goTo(near.d.id); return; } } }
     if (eating) { eating.left -= dt; if (eating.left <= 0 || (eating.seat ? !m.seat : m.walking || m.hop)) stopEating(); else company(); }
     if (!$('hallAsk').hidden) { const p = actors.peers.get($('hallAsk').dataset.peer); if (!p || Math.hypot(p.x - m.x, p.z - m.z) > COMPANY_RANGE + 0.3) hideAsk(); }
     // Standing behind somebody, as the camera sees it: it goes round a little,

@@ -28,18 +28,17 @@
     const { THREE, world, actors, sound, settings, reduced, net, say, look, dress } = h, P = H.gardenPlan, D = H.gardenData;
     let on = false, quilt = [], paint = { works: [], colors: [], need: 5, seconds: 5, full: false, charge: null }, first = true, signedIn = false;
     let zones = 1, room = null, zone = 0, list = [], plants = null, life = null, ui = null;
-    let planting = false, pouring = false, told = false, seeking = 0, card = null, turn = 0;
+    let planting = false, pouring = false, ready = false, told = false, seeking = 0, card = null, turn = 0;
     const per = () => (paint.need > 7 ? 1 : 2), of = () => paint.need * per();
     const slow = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4;
     const play = (name, ...how) => { if (sound.play) sound.play(name, ...how); };
 
     // ---------- the paint ----------
     async function load() {
-      on = false; if (settings.gardenEnabled !== true && !H.mockGarden) return;
-      if (!D || !H.gardenLand || !H.plants) return;
-      const r = await D.load(); if (!r || !r.ok) return;
-      quilt = look().colors.slice(); on = true; signedIn = r.signedIn !== false; first = r.first !== false; take(r.paint); told = paint.full; mountUi(); show();
-      D.onPaint = next => { if (!on || pouring) return; take(next); if (!paint.full) told = false; if (planting && !paint.full) plan(false); wear(); show(); };
+      const may = (settings.gardenEnabled === true || H.mockGarden) && D && H.gardenLand && H.plants, r = may ? await D.load() : null;
+      on = !!(r && r.ok); h.stage.classList.toggle('garden-off', !on); if (!on) return;
+      quilt = look().colors.slice(); signedIn = r.signedIn !== false; first = r.first !== false; take(r.paint); told = paint.full; mountUi(); show();
+      D.onPaint = next => { if (!on || pouring) return; take(next); if (!paint.full) told = false; if (planting && !paint.full) plan(false); wear(); show(); if (paint.full && ready) resume(); };
     }
     function take(next) { if (next) paint = { works: [], colors: [], ...next, works: (next.works || []).map(String) }; }
     // My body is the paint: whatever the wardrobe had kept of older colours gives way to it.
@@ -49,7 +48,8 @@
       ui.can({ have: Math.min(paint.works.length, paint.need), need: paint.need, full: paint.full, where: zone ? 'garden' : 'hall', on: planting }); ui.find(!!zone);
     }
     const paler = c => '#' + [1, 3, 5].map(i => { const v = parseInt(c.slice(i, i + 2), 16); return Math.round(v + (255 - v) * 0.35).toString(16).padStart(2, '0'); }).join('');
-    const wants = work => !paint.full && !paint.works.includes(String(work.id));
+    const enough = () => paint.works.length >= paint.need;      // full, or as good as: a guest's paint is still on its way into the account
+    const wants = work => !enough() && !paint.works.includes(String(work.id));
     function soak(work, colors) {
       // A picture of a single colour gives a lighter one with it, or five of them would not fill me.
       const add = colors.slice(0, per()); if (!wants(work) || !add.length) return false; if (add.length < per()) add.push(paler(add[0]));
@@ -62,7 +62,7 @@
 
     // ---------- the zones as rooms ----------
     function withRooms(plan) {
-      if (!on) return plan;
+      if (!on) return zones && plan.rooms.some(r => r.kind === 'garden') ? { ...plan, rooms: plan.rooms.filter(r => r.kind !== 'garden'), byId: new Map([...plan.byId].filter(([, r]) => r.kind !== 'garden')) } : plan;
       const more = Array.from({ length: zones }, (_, i) => roomNo(i + 1)), rooms = [...plan.rooms.filter(r => r.kind !== 'garden'), ...more], byId = new Map(plan.byId);
       for (const r of more) byId.set(r.id, r);
       return { ...plan, rooms, byId };
@@ -75,7 +75,8 @@
     let coming = null;
     async function before(next) {
       const n = on ? P.zoneOf(next.id) : 0; coming = null; if (!n) return false;
-      const r = await D.zone(n); coming = r && r.ok ? r : { ok: false, plants: [] };
+      const r = await D.zone(n); if (r && !r.ok && r.zones > 0 && n > r.zones) return null;
+      coming = r && r.ok ? r : { ok: false, plants: [] };
       if (coming.ok && n > coming.zones && n > 1) return null;
       const now = Math.max(1, n, coming.zones || zones), grew = now !== zones; zones = now; return grew;
     }
@@ -114,7 +115,7 @@
       return onPath.lines.some(q => Math.hypot(q.x - x, q.z - z) < P.WIDE / 2);
     }
     function tap(hit) {
-      if (!zone || pouring) return pouring;
+      if (!zone) return false; if (pouring) return pouring !== 'asking';          // the can is empty, only the answer is still out: one may walk on
       if (hit.kind === 'plant') {
         const p = list.find(k => k.id === hit.plant.id) || hit.plant;
         if (planting && p.mine && p.stage < p.max) go(p.plot, p); else open(p); return true;
@@ -134,31 +135,41 @@
       for (const by of [0, 0.5, -0.5, 1, -1, 1.7, -1.7, 2.5, -2.5, Math.PI]) {
         const s = world.settle(q.x + Math.sin(a + by) * d, q.z + Math.cos(a + by) * d, H.BODY_R), off = Math.abs(Math.hypot(s.x - q.x, s.z - q.z) - d) + Math.abs(by) * 0.05; if (off < least) { least = off; to = s; }
       }
-      h.walk({ x: to.x, z: to.z, yaw: heading(to.x, to.z, q.x, q.z) }, () => pour(n, plant));
+      h.walk({ x: to.x, z: to.z, yaw: heading(to.x, to.z, q.x, q.z) }, () => { if (planting && !h.anyOpen()) pour(n, plant); });       // unless I have put the can away meanwhile
     }
+    // Arriving, a doll is still taking its last step, and one that walks pours nothing.
+    async function stopped(a) { for (let i = 0; a && i < 60 && (a.walking || a.still < 0.1); i++) await new Promise(r => setTimeout(r, 25)); }
     async function pour(n, plant) {
       if (pouring || !zone || !paint.full || (!plant && taken().has(n))) return;
       const me = actors.me, colors = paint.colors.slice(), here = turn, q = P.plot(n); pouring = true; planting = false; if (world.showPlots) world.showPlots(false); show();
       actors.can(false);
+      await stopped(me); if (here !== turn) return;
       // Seen from the side: from behind, my own back would hide the paint running out and what comes up.
       world.across(me, { x: q.x, z: q.z }, null, [], true);
       const asked = D.water({ zone, plot: n, plantId: plant ? plant.id : null });
       let landed; const down = new Promise(r => { landed = r; });
       play('pour'); const done = actors.gesture(null, 'water', { colors, seconds: POUR, onPour: landed });
-      asked.then(r => { if (r && r.ok && here === turn) net().act({ type: 'water', zone: r.plant.zone, plot: n, plant: r.plant.id, colors }); });
-      await Promise.race([down, done]);
-      const r = await asked;
-      if (r && r.ok) {
-        take(r.paint || { ...paint, works: [], colors: [], full: false }); first = false; told = false;
-        if (here === turn) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say(r.plant.stage >= r.plant.max ? H.gardenUi.words.bloomed(r.plant) : tr(r.plant.stage === 1 ? 'gardenPlanted' : 'gardenGrew'), 6); } } else wear();
-      } else {
-        if (r && r.paint) take(r.paint); await done; if (here !== turn) return;
-        actors.repaint(); say(tr({ signin: 'gardenNoSignin', paint: 'gardenNoPaint', taken: 'gardenNoTaken', notmine: 'gardenNoMine', grown: 'gardenNoGrown', place: 'gardenNoPlace', off: 'gardenNoOff' }[r && r.reason] || 'gardenNoError'), 6);
-        if (r && (r.reason === 'taken' || r.reason === 'grown')) { const z = await D.zone(zone, true); if (z && z.ok && here === turn) { list = z.plants; settle(); } }
-      }
-      if (here !== turn) return;
+      Promise.resolve(done).then(() => { if (pouring && here === turn) pouring = 'asking'; });
+      let r = null;
+      try {
+        asked.then(r => { if (r && r.ok && r.plant && here === turn) net().act({ type: 'water', zone: r.plant.zone, plot: n, plant: r.plant.id, colors }); });
+        await Promise.race([down, done]);
+        r = await asked;
+        if (r && r.ok) {
+          take(r.paint || { ...paint, works: [], colors: [], full: false }); first = false; told = false;
+          if (here === turn && !r.plant) { const z = await D.zone(zone, true); if (z && z.ok && here === turn) { list = z.plants; settle(); } wear(); }
+          else if (here === turn) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say(r.plant.stage >= r.plant.max ? H.gardenUi.words.bloomed(r.plant) : tr(r.plant.stage === 1 ? 'gardenPlanted' : 'gardenGrew'), 6); } } else wear();
+        } else {
+          if (r && r.paint) take(r.paint); await done; if (here !== turn) return elsewhere();
+          actors.repaint(); say(tr({ signin: 'gardenNoSignin', paint: 'gardenNoPaint', taken: 'gardenNoTaken', notmine: 'gardenNoMine', grown: 'gardenNoGrown', place: 'gardenNoPlace', off: 'gardenNoOff' }[r && r.reason] || 'gardenNoError'), 6);
+          if (r && (r.reason === 'taken' || r.reason === 'grown')) { const z = await D.zone(zone, true); if (z && z.ok && here === turn) { list = z.plants; settle(); } }
+        }
+      } catch (e) { console.error('garden pour error:', e); }
+      if (here !== turn) return elsewhere();
       pouring = false; if (r && r.ok) await done; if (paint.full && here === turn) plan(true); show();
     }
+    // The answer has come, but I have gone to another room: how I look, and the can, go by the paint there is.
+    function elsewhere() { wear(); actors.repaint(); if (paint.full) show(); else plan(false); }
     // A plant as it is now takes the place of what stood there, and comes up.
     async function up(plant, colors) {
       const here = turn, i = list.findIndex(p => p.plot === plant.plot), was = i < 0 ? null : list[i]; if (was && was.id === plant.id && was.stage >= plant.stage) return;
@@ -171,9 +182,11 @@
       await up; if (here !== turn) return;
       ground(); alive();
     }
+    const lately = new Map();          // who has watered, and when: nobody can do it twice in four seconds
     async function heard(id, act) {
-      if (!zone || act.zone !== zone) return; const here = turn;
+      if (!zone || act.zone !== zone || performance.now() - (lately.get(id) || -1e9) < 4000) return; const here = turn; lately.set(id, performance.now());
       const colors = act.colors, q = P.plot(act.plot); if (!q) return;
+      await stopped(actors.peers.get(id)); if (here !== turn) return;
       let landed; const down = new Promise(r => { landed = r; }), done = actors.gesture(id, 'water', { colors, seconds: POUR, onPour: landed });
       const asked = D.plant(act.plant); await Promise.race([down, done]); const p = await asked;
       if (!p || here !== turn || p.zone !== zone) return; await up({ ...p, mine: false }, colors); actors.gesture(id, 'cheer');
@@ -214,10 +227,13 @@
     // The button with the can: out into the garden, or, there, the can in my hand or put away.
     function onCan() {
       if (pouring) return;
+      if (!paint.full && enough()) { ready = true; say(tr('gardenCarrying'), 5); return; }
       if (!paint.full) { say(tr(zone ? 'gardenMore' : 'gardenGather', { n: Math.max(1, paint.need - paint.works.length) }), 5); if (zone) h.goTo('main'); return; }
       if (!zone) { h.goTo(P.roomId(1)); return; }
       plan(!planting); say(tr(planting ? 'gardenChoose' : 'gardenLater'), 5);
     }
+    // Back from signing in with a full can: it is in my hand again, once all of the paint has come over.
+    function resume() { ready = zone > 0 && !paint.full && enough(); if (zone && paint.full) plan(true); }
     function mountUi() {
       if (ui || !H.gardenUi) return;
       ui = H.gardenUi.create({ root: h.stage, mount: h.mount, sound, onCan, onFind: find, onWork, onWear, picture: id => h.workOf(id) });
@@ -228,11 +244,11 @@
       load, withRooms, room: id => (on && P.zoneOf(id) ? roomNo(P.zoneOf(id)) : null), before, enter, leave, wants, soak, tap, heard, onCan, find,
       wear() { if (on) wear(); },
       get on() { return on; }, get quilt() { return quilt; }, get zone() { return zone; }, get seconds() { return clamp(Number(paint.seconds) || 5, 1, 60); }, get of() { return on ? of() : 0; }, get paint() { return paint; }, get plants() { return list; },
-      get busy() { return pouring || !!found || (!!zone && !!life && !!life.lively); }, get isOpen() { return !!ui && ui.isOpen; },
+      get busy() { return !!pouring || !!found || (!!zone && !!life && !!life.lively); }, get isOpen() { return !!ui && ui.isOpen; },
       close() { card = null; if (ui) ui.card(null); },
       hint() { return !zone ? null : pouring ? tr('gardenHintPour') : planting ? tr(first ? 'gardenHintFirst' : 'gardenHintPlant') : tr(paint.full ? 'gardenHintFull' : 'gardenHint'); },
       update(dt) { if (!zone) return; plants.update(dt, { me: actors.me, camera: world.camera }); if (life) life.update(dt, { camera: world.camera, wall: Date.now() }); arrow(dt); },
-      resume() { if (zone && paint.full) plan(true); },
+      resume,
     };
   }
 })(window.Hall);

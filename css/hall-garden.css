@@ -43,6 +43,9 @@
 /* The wardrobe, a change of rooms, and the card of a plant, which would leave half a button showing. */
 .hall:is(.dressing,.changing) .hallg-sticker,.hall:has(.hallg-card.on) :is(.hallg-sticker,.hallg-arrow){opacity:0;pointer-events:none;}
 
+/* The garden has been closed while somebody is in the hall. */
+.hall.garden-off :is(.hallg-sticker,.hallg-arrow,.hallg-say){display:none;}
+
 /* ---- what it is for, said once ---- */
 .hallg-say{
   --font:var(--h-cute);
