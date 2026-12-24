@@ -1104,6 +1104,9 @@
 
     stage.addEventListener('pointerdown', e => {
       if (e.pointerType === 'touch' && e.isPrimary === false) return;
+      // The zoom toolbar sits on the stage: capturing the pointer here would
+      // swallow its buttons' clicks (the click needs the up on the button).
+      if (e.target.closest('button, .zoom-toolbar')) return;
       dragging = true; moved = false;
       lastX = e.clientX; lastY = e.clientY;
       stage.setPointerCapture(e.pointerId);
