@@ -1,0 +1,160 @@
+// Hall.gardenPlan — "Our Garden" (우리의 정원), the open-air part of the hall
+// (2026-12-24): its ground plan as plain numbers, and the agreement every
+// garden file keeps to. Needs hall-core.js. No three.js, no drawing.
+//
+// WHAT THE GARDEN IS. Looking at artworks fills my doll with their colours —
+// five different ones, five seconds each. Full, it may walk out into the garden
+// that everybody shares, and pour the paint out: on a free spot a seedling
+// comes up, a plant of mine grows by one step. The doll is cream again, and
+// the artworks stay with the plant: tap it and see them.
+//   Artists create the mosaic. Visitors grow the garden.
+//   Every tree belongs to someone. Its shade belongs to everyone.
+// Everything begins with looking at art. No levels, ranks, shop, missions,
+// wilting or pushes; nobody else can touch my plant.
+//
+// THE ROOMS. The garden is made of zones, each a room of the hall like any
+// other (own live channel, same walking, benches, snacks):
+//   { id: 'garden' | 'garden-2' | …, kind: 'garden', n: 1, 2, …, title, artist: null, works: [] }
+// All zones have the ground plan below. The next one opens when the last is
+// four fifths full (the database decides). They are offered only while the
+// site option gardenEnabled is on; without it nothing of the hall changes.
+//
+// WHO DOES WHAT (one file, one job; all on window.Hall, called only as said here)
+//   Hall.gardenPlan   hall-garden-plan.js     this
+//   Hall.gardenData   hall-garden-data.js     paint, plants, cards: the RPCs of supabase/updates/0063_garden.sql
+//   Hall.gardenLand   hall-garden-land.js     ground, paths, walls, sea, benches; the gate in the main room
+//   Hall.plantKinds   hall-plants-flowers.js, hall-plants-bushes.js, hall-plants-trees.js     what each kind looks like
+//   Hall.plants       hall-plants.js          draws every plant of a zone: growing, wind, few draw calls
+//   Hall.gardenProps  hall-garden-props.js    the bench and the wooden sign below a grown big tree
+//   Hall.gardenLife   hall-garden-life.js     butterflies, birds, petals, light
+//   Hall.gardenFlower hall-garden-flower.js   a flower I have grown, worn on the head
+//   Hall.gardenUi     hall-garden-ui.js       the watering-can button, plant card, "my plants"; css/hall-garden.css
+//   the doll (paint in waves, watering can)   hall-doll.js        the visitor's clicks and all joins   hall.js
+//
+// SHAPES
+//   Plot     { n, size, x, z }     a place to plant; n: 1…, size: 'flower' | 'bush' | 'tree' | 'big'
+//   Plant    { id, zone, plot, kind, stage, max, colors: ['#rrggbb', …], seed, mine, owner: { id, name }, count }
+//            stage 1 = seedling … max = grown. colors: what was poured over it, oldest first, at most 14.
+//            seed: a whole number, the same for everybody. count: how many different artworks are in it.
+//            owner.name is null when the owner must not be shown (blocked, or no name).
+//   Paint    { works: [ids], colors: ['#rrggbb', …], need, seconds, full, charge }     charge: the ticket of this filling
+//   KINDS below: key → { size, hues }. The database has the same list (0063_garden.sql).
+//
+// THE FUNCTIONS
+//   Hall.gardenData.load()                 { ok, paint, first, flower }   ok: the garden's tables answer.
+//                     first: I have no plant yet. flower: what I wear, 'kind.rrggbb.rrggbb', or null. A guest has a
+//                     paint kept in the browser and ok: true, signedIn: false
+//   …zone(n)          { ok, zones, plants: [Plant] }   zones: how many are open. For guests, too
+//   …collect(workId, colors)               { ok, paint, reason }   an artwork has been looked at long enough
+//   …water({ zone, plot, plantId })        { ok, plant, reason, paint, first }   plantId null: plant on that plot; the
+//                     paint is only gone when ok. Safe to call again after a lost answer: never waters twice
+//                     reason: 'signin' | 'paint' | 'taken' | 'notmine' | 'grown' | 'place' | 'off' | 'error'
+//   …card(plantId)    { ok, plant, works: [ids] }   newest first, only works that may be seen right now
+//   …plant(plantId)   Plant | null         one plant anew (somebody has just watered it)
+//   …mine()           [{ id, zone, plot, kind, stage, max }]
+//   …wear(plantId | null)                  { ok, flower, reason }
+//   …rooms(n)         [Room]               the first n zones as rooms, titles in the page's language
+//   Hall.gardenLand.build({ THREE, room, rooms, scene, renderer, tools, reduced }) → land    used by hall-world.js only
+//   world.openRoom(gardenRoom, …)          works like every other room: spawn, seats, doors, settle, route, pick, follow
+//   world.setPlants([Plant])               tells the room which plants stand there: trunks are walked round, a grown big
+//                     tree gets its bench (three seats more in world.seats, ids 't<plot>0'…) and its sign
+//   world.pick() also answers { kind: 'plant', plant } and, on open ground, { kind: 'floor', x, z }
+//   Hall.plantKinds[key] = { size, build(ctx) → { height, radius, bloom?, perches? }, head(ctx) }
+//            ctx  { THREE, s, k, stage, max, colors, r, fine }     s: Hall.sculpt(THREE) to put the shapes into, standing on
+//                 y 0 round (0, 0); k = (stage - 1) / (max - 1), 0 seedling … 1 grown: decide by k, never by stage, the
+//                 number of steps can be changed; r: a seeded random() 0…1, call it in the same order for the same plant;
+//                 fine: false = seen from afar or a slow phone, use about a third of the triangles
+//            At k 0 every kind of one size looks like the same kind of seedling: what it will be is a surprise.
+//            bloom { x, y, z, r }: where the main flower is; perches [{ x, y, z }]: where a bird may sit
+//            head(ctx): only the flower itself, 0.16 across, facing +z round (0, 0, 0): to be worn. Flowers and bushes only
+//            Triangles, grown and fine: flower 700, big flower 1,100, bush 2,600, small tree 3,600, big tree 6,500
+//   Hall.plants.create({ THREE, reduced, slow }) → plants     root · set([Plant]) · grow(plant, { pour }) → Promise (the new
+//            step comes up in 1.6 s) · shine(ids, seconds) · update(dt, { me, camera }) · pick(origin, direction) → { plant, t } ·
+//            spots() → [{ plant, bloom, perches }] in the world, grown ones only · of(id) → { x, z, height } · dispose()
+//   Hall.gardenProps.bench(THREE, seed), .sign(THREE, { line1, line2 }) → Object3D, front toward +z; seats at Hall.SEAT_Y
+//   Hall.gardenLife.create({ THREE, reduced }) → life     root · set(spots) · burst({ x, y, z, colors, kind: 'bloom' | 'grow' }) ·
+//            onSound = (name, x, z) => {} · update(dt, { camera, wall: ms }) · dispose()
+//   Hall.gardenFlower.build(THREE, 'kind.rrggbb.rrggbb') → Object3D on the doll's head, round Hall.RIG.head's centre · clean(text)
+//            → the same text or null (what other browsers send is checked with this) · of(plant) → text
+//   doll.setPaint({ colors, of } | null)   the colours stand in the body in waves, `of` = how many colours are full; null: as before
+//   doll.play('water', { colors, seconds, onPour })   can in both hands, leans over, pours · doll.play('cheer') · doll.can(on)
+//   Look.flower       'kind.rrggbb.rrggbb' or null: part of the look, live for everybody
+//   Hall.gardenUi.create({ root, onCan, onFind, onWork, picture }) → ui     can(state | null) · find(on) · card(data | null) ·
+//            pointer({ x, y, angle } | null) · isOpen · onClose
+//   Hall.net act      { type: 'water', zone, plot, plant: id | null, colors }     somebody pours; what grew is read with plant(id)
+//
+// SITE OPTIONS (js/common.js, admin page)
+//   gardenEnabled false · gardenSeconds 5 · gardenWorks 5 · gardenStepsSmall 2 · gardenStepsLarge 3 · gardenStepsBush 4 ·
+//   gardenStepsTree 5 · gardenStepsBig 7 · gardenBenchGap 6 (metres between two benches below trees)
+//
+// Development: /ko/hall?mock&garden   a garden in memory; &garden=full  every plot planted, all kinds and steps
+"use strict";
+(function (H) {
+  // Metres; the hall lies behind the near side (z = +D/2), the sea beyond the far one.
+  const W = 36, D = 32;
+  // Middle lines of the paths, WIDE across; each a smooth curve through its points.
+  const WIDE = 1.7, PATHS = [
+    [[0, 16], [0, 11], [-0.9, 5.4], [0, 0]],
+    [[0, 0], [0.9, -5.4], [0, -12]],
+    [[0, 8.6], [-6.6, 7.6], [-11.2, 1.2], [-8, -6.4], [0.7, -7.4]],
+    [[0, 8.6], [6.8, 7.2], [11.4, 0.4], [8.4, -6.6], [0.7, -7.4]],
+    [[11.4, 0.4], [18, 0]],
+    [[-11.2, 1.2], [-18, 1]],
+  ];
+  const ROUNDS = [{ x: 0, z: 0, r: 2.7 }, { x: 0, z: -12, r: 1.9 }];       // two round places: the middle, and where one looks at the sea
+  // Beds of open earth, oval: every 'flower' plot lies in one of them.
+  const BEDS = [{ x: -7.66, z: 3.31 }, { x: -10.05, z: -8.13 }, { x: 7.44, z: -4.27 }, { x: 13.5, z: -2.89 }, { x: 6.4, z: 10.08 }, { x: 6.11, z: 4.35 }, { x: -3.17, z: -9.7 }], BED = { rx: 2.05, rz: 1.9 };
+  // Ways out: to the hall, and to the zones before and after this one.
+  const GATES = { hall: { x: 0, z: D / 2 }, next: { x: W / 2, z: 0 }, back: { x: -W / 2, z: 1 } };
+  // Where something can be planted. The numbers (n = place in this list, from 1) are in the database: never reorder,
+  // move or remove one, only add at the end — there and here (tools/garden-plots.js writes the SQL from this list).
+  const LIST = [
+    ['big', -5.5, 0.7], ['big', 13.2, -11.2], ['big', -13.4, 10.9], ['tree', 3.34, 4.89], ['tree', 8.16, -10.54], ['tree', -6.81, -10.05],
+    ['tree', 12.32, 7.65], ['tree', 15.93, 2.33], ['tree', -12.32, -6.23], ['tree', -2.83, 10.7], ['tree', -7.23, -4.85], ['bush', 9.81, 8.27],
+    ['bush', 3.31, 10.78], ['bush', 3, -5.09], ['bush', 12.78, 3.6], ['bush', 4.85, -9.71], ['bush', 8.98, 0.73], ['bush', -8.27, 8.68],
+    ['bush', -3.38, -5.37], ['bush', -15.05, 4.1], ['bush', -13.69, -1.97], ['flower', -7.4, 4.55], ['flower', -8.39, 3.64], ['flower', -7.83, 2.03],
+    ['flower', -6.96, 3.22], ['flower', -8.68, 2.5], ['flower', -6.61, 2.37], ['flower', -6.31, 3.93], ['flower', -9.26, -7.3], ['flower', -11.2, -7.94],
+    ['flower', -8.93, -8.79], ['flower', -11.26, -9.05], ['flower', -10.29, -8.09], ['flower', -10.36, -9.07], ['flower', -10.14, -7.1], ['flower', 7.98, -3.55],
+    ['flower', 7.05, -5.3], ['flower', 6.18, -4.95], ['flower', 8.13, -5.05], ['flower', 7.21, -3.1], ['flower', 6.53, -4.1], ['flower', 8.88, -3.74],
+    ['flower', 14.35, -3.56], ['flower', 12.58, -2.65], ['flower', 13, -1.6], ['flower', 13.4, -3.47], ['flower', 14.32, -1.74], ['flower', 14.97, -2.76],
+    ['flower', 13.68, -2.57], ['flower', 5.53, 10.24], ['flower', 7.21, 9.34], ['flower', 5, 9.47], ['flower', 6.83, 11.21], ['flower', 7.72, 10.89],
+    ['flower', 6.86, 10.21], ['flower', 5.52, 11.26], ['flower', 5.94, 4.52], ['flower', 6.8, 3.5], ['flower', 7.52, 4.28], ['flower', 5.35, 5.2],
+    ['flower', 6.16, 5.62], ['flower', 5.24, 3.31], ['flower', 7.03, 5.08], ['flower', -2.34, -8.93], ['flower', -4.76, -9.73], ['flower', -3.58, -9.43],
+    ['flower', -2.07, -9.8], ['flower', -3.97, -10.57], ['flower', -3, -10.34], ['flower', -4.32, -8.84],
+  ];
+  const PLOTS = LIST.map(([size, x, z], i) => Object.freeze({ n: i + 1, size, x, z }));
+  // How much room a grown plant takes: its crown, and the part nobody can walk through.
+  const ROOM = { flower: { crown: 0.4, block: 0 }, bush: { crown: 0.9, block: 0.55 }, tree: { crown: 1.5, block: 0.24 }, big: { crown: 3.2, block: 0.5 } };
+
+  // What can come up on a plot of each size. 'flower' plots take small and large flowers; a visitor's very first plant
+  // is always a small one. hues: the colours that call for it, in degrees; [] = many colours at once.
+  const KINDS = {
+    daisy: { size: 'small', hues: [45, 330] }, dandelion: { size: 'small', hues: [50] }, violet: { size: 'small', hues: [270] }, clover: { size: 'small', hues: [120] }, forgetmenot: { size: 'small', hues: [215] },
+    tulip: { size: 'large', hues: [340, 0] }, sunflower: { size: 'large', hues: [48] }, poppy: { size: 'large', hues: [15] }, lavender: { size: 'large', hues: [265] },
+    hydrangea: { size: 'bush', hues: [220, 250] }, rose: { size: 'bush', hues: [350] }, camellia: { size: 'bush', hues: [330, 5] },
+    tangerine: { size: 'tree', hues: [28] }, apple: { size: 'tree', hues: [0, 110] }, lemon: { size: 'tree', hues: [55] }, camelliatree: { size: 'tree', hues: [345] },
+    cherry: { size: 'big', hues: [335] }, zelkova: { size: 'big', hues: [110] }, blossom: { size: 'big', hues: [40, 300] }, rainbow: { size: 'big', hues: [] },
+  };
+  const ON = { small: 'flower', large: 'flower', bush: 'bush', tree: 'tree', big: 'big' };       // which plots a kind's size grows on
+
+  // A smooth curve through points, eight steps between two of them.
+  function curve(points, steps = 8) {
+    const out = [];
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i - 1] || points[i], b = points[i], c = points[i + 1], d = points[i + 2] || c;
+      for (let k = 0; k < steps; k++) { const t = k / steps, at = j => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t); out.push({ x: at(0), z: at(1) }); }
+    }
+    const z = points[points.length - 1]; out.push({ x: z[0], z: z[1] }); return out;
+  }
+  // The free plot nearest to a place, or null when none is within reach. taken: Set of numbers. flowerOnly: my first plant.
+  function nearest(x, z, taken, { reach = 2.2, flowerOnly = false } = {}) {
+    let best = null, least = reach;
+    for (const q of PLOTS) { if (taken.has(q.n) || (flowerOnly && q.size !== 'flower')) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < least) { least = d; best = q; } }
+    return best;
+  }
+  // A zone's number out of its room's id, or 0.
+  const zoneOf = id => { const m = /^garden(?:-([2-9]|[1-9]\d))?$/.exec(String(id)); return m ? Number(m[1] || 1) : 0; };
+  const roomId = n => (n > 1 ? `garden-${n}` : 'garden');
+
+  H.gardenPlan = Object.freeze({ W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, PLOTS, ROOM, KINDS, ON, curve, nearest, zoneOf, roomId, plot: n => PLOTS[n - 1] || null });
+})(window.Hall);

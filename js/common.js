@@ -855,6 +855,13 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // guests, and only updates/0060_hall_welcome.sql can keep the promise: running
   // that file switches it on.
   hallWelcomeGift: false,
+  // The garden (js/hall-garden-plan.js). Off until its database update has been
+  // applied and an admin switches it on; the database checks all of these again.
+  gardenEnabled: false,
+  gardenSeconds: 5,        // looking at an artwork this long takes its colours in
+  gardenWorks: 5,          // so many different artworks fill the can
+  gardenStepsSmall: 2, gardenStepsLarge: 3, gardenStepsBush: 4, gardenStepsTree: 5, gardenStepsBig: 7,
+  gardenBenchGap: 6,       // metres between two benches below grown trees
   hallSoundDefault: true,
   hallMusicVolume: 60,
   hallWaveVolume: 25,
