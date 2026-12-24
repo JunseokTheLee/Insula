@@ -334,7 +334,7 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
   background:none;
 }
 
-.main{flex:1;min-height:0;animation:fadeIn .25s ease-out;}
+.main:not(.h-btn){flex:1;min-height:0;animation:fadeIn .25s ease-out;}
 .main-scroll{flex:1;min-height:0;overflow-y:auto;}
 
 /* Visually hidden but present for screen readers/crawlers — used for a
