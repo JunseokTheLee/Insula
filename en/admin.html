@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-145417">
-<link rel="stylesheet" href="/css/kit.css?v=20261224-145417">
-<link rel="stylesheet" href="/css/base.css?v=20261224-145417">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-145417">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-152714">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-152714">
+<link rel="stylesheet" href="/css/base.css?v=20261224-152714">
+<link rel="stylesheet" href="/css/admin.css?v=20261224-152714">
 </head>
 <body>
 
@@ -520,6 +520,14 @@
                 <div class="admin-range"><input id="adminHallCatSnack" type="range" min="0" max="100" step="5" data-setting="hallCatSnackChance" disabled><output for="adminHallCatSnack" data-setting-output="hallCatSnackChance">15</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
+                <label for="adminHallTreat">How long the <strong>effect of a snack</strong> is seen (seconds): bubbles, a springy step, or stars and hearts on the floor, once a snack is eaten up. 0 means none. <em>(default: 60)</em></label>
+                <div class="admin-range"><input id="adminHallTreat" type="range" min="0" max="300" step="10" data-setting="hallTreatSeconds" disabled><output for="adminHallTreat" data-setting-output="hallTreatSeconds">60</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallTreatPair">The same after <strong>eating together</strong> (seconds): for two who ate side by side. <em>(default: 120)</em></label>
+                <div class="admin-range"><input id="adminHallTreatPair" type="range" min="0" max="600" step="10" data-setting="hallTreatTogether" disabled><output for="adminHallTreatPair" data-setting-output="hallTreatTogether">120</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
                 <label for="adminHallRoomMin">Artworks for a <strong>room of one's own</strong>: an artist with this many public artworks gets a room automatically; the others hang in the main room. <em>(default: 3)</em></label>
                 <div class="admin-range"><input id="adminHallRoomMin" type="range" min="1" max="10" step="1" data-setting="hallArtistRoomMin" disabled><output for="adminHallRoomMin" data-setting-output="hallArtistRoomMin">3</output></div>
               </div>
@@ -923,16 +931,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-145417"></script>
-<script src="/js/i18n/en.js?v=20261224-145417"></script>
-<script src="/js/common.js?v=20261224-145417"></script>
-<script src="/js/auth.js?v=20261224-145417"></script>
-<script src="/js/notifications.js?v=20261224-145417"></script>
-<script src="/js/push.js?v=20261224-145417"></script>
-<script src="/js/color-engine.js?v=20261224-145417"></script>
-<script src="/js/pixel-board.js?v=20261224-145417"></script>
-<script src="/js/matching.js?v=20261224-145417"></script>
-<script src="/js/admin-db.js?v=20261224-145417"></script>
-<script src="/js/admin.js?v=20261224-145417"></script>
+<script src="/js/supabase-client.js?v=20261224-152714"></script>
+<script src="/js/i18n/en.js?v=20261224-152714"></script>
+<script src="/js/common.js?v=20261224-152714"></script>
+<script src="/js/auth.js?v=20261224-152714"></script>
+<script src="/js/notifications.js?v=20261224-152714"></script>
+<script src="/js/push.js?v=20261224-152714"></script>
+<script src="/js/color-engine.js?v=20261224-152714"></script>
+<script src="/js/pixel-board.js?v=20261224-152714"></script>
+<script src="/js/matching.js?v=20261224-152714"></script>
+<script src="/js/admin-db.js?v=20261224-152714"></script>
+<script src="/js/admin.js?v=20261224-152714"></script>
 </body>
 </html>

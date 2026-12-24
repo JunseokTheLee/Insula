@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-145417">
-<link rel="stylesheet" href="/css/kit.css?v=20261224-145417">
-<link rel="stylesheet" href="/css/base.css?v=20261224-145417">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-145417">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-152714">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-152714">
+<link rel="stylesheet" href="/css/base.css?v=20261224-152714">
+<link rel="stylesheet" href="/css/admin.css?v=20261224-152714">
 </head>
 
 <body>
@@ -523,6 +523,14 @@
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallCatSnack"><strong>고양이 간식</strong>이 나올 확률(%): 전시장의 고양이에게만 줄 수 있는 간식입니다. 아래 "고양이" 를 끄면 나오지 않습니다. <em>(기본: 15%)</em></label>
                 <div class="admin-range"><input id="adminHallCatSnack" type="range" min="0" max="100" step="5" data-setting="hallCatSnackChance" disabled><output for="adminHallCatSnack" data-setting-output="hallCatSnackChance">15</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallTreat"><strong>간식 효과</strong>가 보이는 시간(초): 간식을 끝까지 먹으면 방울, 통통 걸음, 별과 하트 발자국이 나타납니다. 0 이면 나타나지 않습니다. <em>(기본: 60초)</em></label>
+                <div class="admin-range"><input id="adminHallTreat" type="range" min="0" max="300" step="10" data-setting="hallTreatSeconds" disabled><output for="adminHallTreat" data-setting-output="hallTreatSeconds">60</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallTreatPair"><strong>같이 먹었을 때</strong>의 효과 시간(초): 곁에서 간식을 같이 먹은 두 사람에게 적용됩니다. <em>(기본: 120초)</em></label>
+                <div class="admin-range"><input id="adminHallTreatPair" type="range" min="0" max="600" step="10" data-setting="hallTreatTogether" disabled><output for="adminHallTreatPair" data-setting-output="hallTreatTogether">120</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallRoomMin">작가의 방이 생기는 <strong>작품 수</strong>: 공개 작품을 이만큼 올린 작가에게는 개인 룸이 자동으로 생기고, 그보다 적으면 메인 룸에 걸립니다. <em>(기본: 3점)</em></label>
@@ -1027,17 +1035,17 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-145417"></script>
-<script src="/js/i18n/ko.js?v=20261224-145417"></script>
-<script src="/js/common.js?v=20261224-145417"></script>
-<script src="/js/auth.js?v=20261224-145417"></script>
-<script src="/js/notifications.js?v=20261224-145417"></script>
-<script src="/js/push.js?v=20261224-145417"></script>
-<script src="/js/color-engine.js?v=20261224-145417"></script>
-<script src="/js/pixel-board.js?v=20261224-145417"></script>
-<script src="/js/matching.js?v=20261224-145417"></script>
-<script src="/js/admin-db.js?v=20261224-145417"></script>
-<script src="/js/admin.js?v=20261224-145417"></script>
+<script src="/js/supabase-client.js?v=20261224-152714"></script>
+<script src="/js/i18n/ko.js?v=20261224-152714"></script>
+<script src="/js/common.js?v=20261224-152714"></script>
+<script src="/js/auth.js?v=20261224-152714"></script>
+<script src="/js/notifications.js?v=20261224-152714"></script>
+<script src="/js/push.js?v=20261224-152714"></script>
+<script src="/js/color-engine.js?v=20261224-152714"></script>
+<script src="/js/pixel-board.js?v=20261224-152714"></script>
+<script src="/js/matching.js?v=20261224-152714"></script>
+<script src="/js/admin-db.js?v=20261224-152714"></script>
+<script src="/js/admin.js?v=20261224-152714"></script>
 
 </body>
 </html>

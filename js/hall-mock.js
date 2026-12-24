@@ -41,7 +41,7 @@
     }
 
     // ---- what I own, in memory ----
-    const items = new Map([['sprout', 1]]), flowers = new Map(); let open = null;
+    const items = new Map([['sprout', 1]]), flowers = new Map();
     if (!poor) { for (const i of window.HALL_ITEMS) if (i.slot !== 'snack' && i.slot !== 'cat') items.set(i.key, 1); for (const k of ['cookie', 'lollipop', 'milk_banana', 'donut', 'cat_fish', 'cat_tuna', 'cat_cream']) items.set(k, 3); }
     const ok = o => new Promise(r => setTimeout(() => r({ ok: true, ...o }), 120)), no = reason => Promise.resolve({ ok: false, reason });
     const loadMine = H.data.loadMine;
@@ -56,8 +56,7 @@
       return ok({ items: keys.map(key => ({ key, qty: 1 })), reason: null });
     };
     H.data.feedCat = async key => { const n = items.get(key) || 0; if (!n) return { ok: false, left: 0, reason: 'none' }; items.set(key, n - 1); return { ok: true, left: n - 1, reason: null }; };
-    H.data.eatSnack = key => { const n = items.get(key) || 0; if (!n) return no('none'); items.set(key, n - 1); open = key; return ok({ left: n - 1 }); };
-    H.data.giveSnack = (to, key, half) => { const n = items.get(key) || 0; if (half) { if (open !== key) return no('none'); open = null; return ok({ left: n }); } if (!n) return no('none'); items.set(key, n - 1); return ok({ left: n - 1 }); };
+    H.data.eatSnack = key => { const n = items.get(key) || 0; if (!n) return no('none'); items.set(key, n - 1); return ok({ left: n - 1 }); };
     H.data.loadFlowers = async ids => new Map(ids.map(k => [k, flowers.get(k) || { live: (k * 7) % 5, mine: false, until: null }]));
     H.data.placeFlower = async k => { const f = flowers.get(k); if (f && f.mine) return no('already'); const live = ((f && f.live) || (k * 7) % 5) + 1; flowers.set(k, { live, mine: true, until: null }); return ok({ live, until: null }); };
     H.data.flowerTotals = async () => new Map();
@@ -75,7 +74,7 @@
         },
         leave() { if (room) post({ bye: true }); room = null; clearInterval(timer); walkers = []; seen.clear(); },
         update(s) { state = s; const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2)]); const now = Date.now(); if (k !== sent || ((s.vx || s.vz) && now - sentAt > 2500)) { sent = k; sentAt = now; post(s); } },
-        act(a) { post({ act: a }); if (a.type === 'gift') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
+        act(a) { post({ act: a }); if (a.type === 'share') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
         dispose() { net.leave(); if (channel) channel.close(); },
       };
       function post(m) { if (channel && room) channel.postMessage({ from: id, room, ...m }); }
@@ -96,7 +95,7 @@
         };
         const b = { id: `bot-${i}`, path: [], wait: Math.random() * 4, end: null };
         const tell = isNew => on.peer(b.id, { ...s }, !!isNew); tell(true);
-        b.treat = key => { if (s.seat) { s.eat = key; tell(); setTimeout(() => { s.eat = null; tell(); }, 9000); } };
+        b.treat = key => { if (b.path.length) return; s.eat = key; b.wait = Math.max(b.wait, H.MEAL + 6); tell(); setTimeout(() => { s.eat = null; tell(); }, H.MEAL * 1000); };
         b.think = () => {
           const dt = 0.4;
           if (b.path.length) {

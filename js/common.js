@@ -837,6 +837,10 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   hallItemsEnabled: true,
   hallSnackChance: 35,
   hallCatSnackChance: 15,
+  // Seconds the effect of a snack is seen once it is eaten up (js/hall-treats.js):
+  // eaten alone, and together with somebody. 0: no effect.
+  hallTreatSeconds: 60,
+  hallTreatTogether: 120,
   // Asking a guest to sign in (js/hall-join.js): so many different artworks
   // may be seen large, the next one asks first (0: the very first does).
   // Inside the Weavo app nothing is held back, whatever these two say; there

@@ -31,6 +31,7 @@
 //   Hall.sound    hall-sound.js    music, the sea, small sounds
 //   Hall.bites    hall-bites.js    what eating each snack sounds like (used by hall-sound.js)
 //   Hall.sparks   hall-sparks.js   the clover or heart that lights up between two who are close
+//   Hall.treats   hall-treats.js   what a snack does once it is eaten up: bubbles, a springy step, star prints
 //   Hall.actors   hall-actors.js   where everybody stands and what they are doing
 //   (nothing)     hall.js          boots the page and joins all of the above
 //
@@ -72,6 +73,8 @@ window.Hall = window.Hall || {};
   H.MAX_COLORS = 14;
   // Bench seats: the height of the wood above the floor.
   H.SEAT_Y = 0.42;
+  // Seconds a snack lasts, alone or shared.
+  H.MEAL = 16;
   // How the doll moves about.
   H.WALK = 2.4;      // m/s
   H.RUN = 3.8;       // m/s, joystick pushed right out / Shift

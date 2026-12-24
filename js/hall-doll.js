@@ -30,6 +30,7 @@
 //                    'absorb' a happy little shiver as a new colour soaks in
 //                    'flower' crouches and sets a flower down
 //                    'give'   holds something out · 'take' receives it
+//                    'pat'    a few contented pats on its round belly
 //                    'pet'    strokes a cat: play('pet', { hand, seconds }). hand() is where the palm belongs
 //                             at this moment, { x, y, z } in the world, or null when there is nothing there
 //                             any more; the body bends or leans over as far as that takes
@@ -41,6 +42,7 @@
 //   doll.onBite = n => {}   called at the very moment the snack touches the place where the mouth
 //                    would be (a sip, a lick, a bite), n = 0, 1, 2… counted anew for every snack and
 //                    every eat(true). For the little sound of eating.
+//   doll.bounce(on)  every other step a little jump, for whoever has had something good to eat
 //   doll.lookAt(x, z)   turns the head (at most ~55°) toward a world point; doll.lookAt(null) back
 //   doll.update(dt)
 //   doll.height()    metres from the floor to the top of whatever is on its head, standing
@@ -543,6 +545,11 @@
       hands(Math.min(1, out + hug), lerp(0.125, 0.085, hug), lerp(0.51, 0.43, hug), lerp(-0.565, -0.385, hug));
       P.lean += 0.14 * out; P.bow -= 0.05 * out; P.tilt += 0.16 * hug; P.tall += 0.03 * hug; P.wag += 1.4 * hug;
     } },
+    pat: { T: 2.3, seated: true, pose(p, k, s) {
+      const on = hill(p, 0, 0.16, 0.80, 1) * k, tap = Math.max(0, Math.sin(s * 9.5)) * hill(p, 0.14, 0.22, 0.74, 0.84) * k;
+      P.lean -= 0.07 * on; P.bow += 0.10 * on; P.tall += 0.012 * tap; P.wag += 1.2 * on; P.shut = Math.max(P.shut, 1.3 * hill(p, 0.30, 0.38, 0.56, 0.66) * k);
+      left(on, -0.10, 0.40, -0.325 - 0.055 * tap); right(on, 0.10, 0.37, -0.330 - 0.055 * (on - tap));
+    } },
     // g.x, g.y, g.z: the place for the palm, from the doll's feet (aimed); g.arm: which hand, -1 left, 1 right;
     // g.sits: 1 on a bench. The palm itself is put there last of all (reach), g.on of the way.
     pet: { T: 5, seated: true, vary: (g, how) => { g.hand = how.hand; g.T = how.seconds; }, pose(p, k, s, g) {
@@ -612,7 +619,7 @@
     const motion = { speed: 0, seat: 0 }, worn = { head: null, face: null, neck: null }, acts = [];
     let dressed = false, gone = false, top = 0, target = null;
     // moving about: how much it walks, runs and sits (0..1), the stride, the landing after a hop, the head's turn
-    let t = Math.random() * 60, walk = 0, run = 0, stride = 0, sit = 0, seatY = H.SEAT_Y, land = 0, turning = 0, look = 0, fresh = true;
+    let t = Math.random() * 60, walk = 0, run = 0, stride = 0, sit = 0, seatY = H.SEAT_Y, land = 0, turning = 0, look = 0, fresh = true, springy = false, bouncy = 0, jump = 0;
     // by itself: when it blinks next, and when it cocks its head or glances aside
     let blinkIn = 1 + Math.random() * 4, blink = 0, restless = 3 + Math.random() * 6, tiltTo = 0, tilt = 0, glanceTo = 0, glance = 0;
     // the snack: which it should have, the one in its hands, half its width and where the mouth meets it; whether it eats, and how far it has got
@@ -626,6 +633,7 @@
       root, onBite: null, setLook: look => setLook(look), play, hold, lookAt, update,
       setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; },
       eat(on) { eating = !!on; if (!on) course = false; },
+      bounce(on) { springy = !!on; },
       height: () => top,
       dispose() {
         if (gone) return; gone = true;
@@ -721,6 +729,8 @@
       P.roll -= lerp(0.125, 0.095, run) * c * k; P.turn -= 0.13 * s * k; P.lean += lerp(0.055, 0.20, run) * k;
       P.tilt += 0.075 * Math.cos(stride - 0.7) * k; P.look += 0.09 * s * k; P.bow += (0.030 * Math.cos(twice) - lerp(0.018, 0.09, run)) * k;
       P.tall += 0.020 * Math.sin(twice - 0.9) * k;      // soft: it gives a little with every step
+      // With a spring in it: up off the floor at every other step, and a soft landing.
+      jump = (0.5 - 0.5 * Math.cos(stride + 0.5)) * k * bouncy * (CALM ? 0.3 : 1); P.tall += (0.075 * jump - 0.045 * k * bouncy) * (CALM ? 0.3 : 1); P.wag += bouncy * k;
       const far = lerp(0.135, 0.165, run) * k, lift = lerp(0.062, 0.085, run) * k;
       for (let q = -1; q <= 1; q += 2) {
         const a = q * s, up = Math.max(0, -q * c), toe = (0.30 * Math.max(0, -a) * up - 0.62 * Math.max(0, a) * (0.35 + 0.65 * up)) * k;
@@ -765,6 +775,7 @@
       const before = sit; sit = clamp(sit + (motion.seat ? dt : -dt) / 0.42, 0, 1); if (motion.seat) seatY = motion.seat;
       land = sit !== before && (sit === 0 || sit === 1) ? 1 : Math.max(0, land - dt / 0.3);      // the hop is over: a soft landing
 
+      bouncy = ease(bouncy, springy ? 1 : 0, 0.3, dt); jump = 0;
       if (posing) atEase(); else idle(dt);
       if (walk) stepping(dt);
       if (sit) sitting(smooth(sit));
@@ -782,12 +793,12 @@
     let rise = 0;      // how much higher than at rest the shoulders are
     function body(hop) {
       const slim = 1 / Math.sqrt(P.tall), down = smooth(sit); rise = (P.tall - 1) * (BONES.armL[2] - HIP);
-      rig.position.y = (seatY - RIG.body.bottom) * down + 0.15 * hop;
+      rig.position.y = (seatY - RIG.body.bottom) * down + 0.15 * hop + 0.13 * jump;
       bone.body.position.set(P.x, HIP + P.y, P.z); bone.body.rotation.set(-P.lean, P.turn, P.roll, 'YXZ');
       bone.trunk.scale.set(slim, P.tall, slim); onNeck.position.y = (RIG.neck.y - HIP) * P.tall;
       bone.head.position.set(P.hx, (NECK - HIP) * P.tall + P.hy, P.hz); bone.head.rotation.set(-P.bow, P.look, P.tilt, 'YXZ');
       // the shadow: on the floor, or on the bench, where there is less room for it
-      const s = 1 - 0.35 * hop - 1.6 * Math.max(0, P.y - 0.04);
+      const s = 1 - 0.35 * hop - 0.24 * jump - 1.6 * Math.max(0, P.y - 0.04);
       shadow.scale.set(s * (1 - 0.28 * down), s * (1 - 0.42 * down), 1); shadow.position.y = K.shadow.position.y + (sit > 0.5 ? seatY : 0);
     }
     function face() {

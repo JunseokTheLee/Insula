@@ -1,15 +1,17 @@
 // Hall.actors — everybody in the room: where they stand, how they get from
 // place to place, and the little things they do by themselves (2026-12-24).
 // Needs hall-core.js; uses Hall.doll and Hall.items for the bodies, and
-// Hall.sparks for the light between two who are close.
+// Hall.sparks for the light between two who are close, Hall.treats for what
+// a snack does once it is eaten up.
 //
 // What the others do is worked out HERE, on each screen, not sent: a message
 // says only "I set off this way" or "I sat down there" (js/hall-net.js). The
-// nods in front of a picture, the tiptoes and the greetings cost nothing.
+// nods in front of a picture, the tiptoes and the greetings cost nothing. Nor
+// does the end of a meal: everybody sees who eats what, and counts along.
 //
 //   actors.me                      my own actor: { x, z, yaw, vx, vz, seat, eat, art, still, walking }
 //   actors.peers                   Map<id, actor>
-//   actors.people                  everybody, me included, as of this frame: [{ id, x, z, up, seat }]
+//   actors.people                  everybody, me included, as of this frame: [{ id, x, z, up, seat, yaw, walking }]
 //                                  up: metres a bench lifts them; seat: its id, or null
 //   actors.reserved = seatId => bool     seats nobody may take just now (a cat lies there)
 //   actors.dress(look)             my look · actors.place(x, z, yaw)  puts me there at once
@@ -18,10 +20,14 @@
 //   actors.spotFor(art)            where to stand before an artwork: its middle, or beside whoever is
 //                                  there; null when there is no room left
 //   actors.sit(seat) · actors.stand()    · actors.freeSeat(x, z, range)
-//   actors.eat(key | null)         a snack in my hand, eaten while seated
+//   actors.eat(key | null)         a snack in my hand, eaten while I sit or stand still. Whoever has eaten for
+//                                  nearly H.MEAL seconds gets its treat (Hall.treats), which lasts longer
+//                                  when somebody close by was eating too
+//   actors.onTreat = (kind, pair) => {}  I have finished a snack; kind: see treats.start
 //   actors.gesture(id | null, name)      null = me
 //   actors.nearest(range)          the visitor closest to me: { id, d, actor } or null
-//   actors.gift(fromId, toId, key)       the snack flies from hand to hand (null = me)
+//   actors.share(fromId, toId)     the two turn to one another to eat the same snack together, from the
+//                                  beginning (null = me)
 //   actors.treat(id, key, to, late)      a cat's treat flies from a hand to { x, y, z } before it, 0.8 s
 //                                  in all; late: ms of them that have already passed
 //   actors.pet(id, spot)           strokes a cat; spot from Hall.cats.pet. Waits until the cat is there and
@@ -42,14 +48,17 @@
   const LOST_AFTER = 6;         // seconds a visitor is moved on without news before it stops
   const HEAR_RANGE = 6;         // metres from which somebody else's eating can still be heard
   const TOO_CLOSE = 0.5;        // two who stand still this near are standing inside one another
+  const FINISHED = H.MEAL - 2;  // seconds of eating that count as having eaten up: messages may be late
+  const TABLE = 2.7, ALONG = 5; // metres, and seconds of eating at the same time: that was together
   const ON_CAT = 0.45, BY_CAT = 0.75;            // this near I stand in a cat; where I step to
 
   H.actors = { create };
 
-  function create({ THREE, world, sound }) {
+  function create({ THREE, world, sound, settings = {} }) {
     const scene = world.scene, peers = new Map(), greeted = new Map(), flying = [], sparks = H.sparks.create({ THREE });
+    const lasts = (v, usual) => (Number.isFinite(Number(v)) ? clamp(Number(v), 0, 600) : usual), treats = H.treats.create({ THREE, alone: lasts(settings.hallTreatSeconds, 60), together: lasts(settings.hallTreatTogether, 120) });
     let steps = 0;
-    scene.add(sparks.root);
+    scene.add(sparks.root, treats.root);
 
     // ---------- one actor ----------
     function actor(id) {
@@ -58,6 +67,7 @@
         id, doll, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, seat: null, eat: null, art: null,
         still: 0, walking: false, busy: null, idle: 3 + Math.random() * 4,      // busy: what with, or null
         path: null, face: null, then: null, hop: null, petting: null,
+        ate: 0, along: null, patIn: 0,  // the snack in its hands: seconds eaten, and who else was eating close by { id, key, t }
         sx: 0, sz: 0, news: 0,          // visitors: where they said they are, and how long ago
       };
       // Every bite can be heard: mine clearly, somebody else's only from nearby.
@@ -72,10 +82,10 @@
 
     const me = actor(null);
     const actors = {
-      me, peers, people: [], reserved: null, before: 0, onSit: null, selfId: '',
+      me, peers, people: [], reserved: null, before: 0, onSit: null, onTreat: null, selfId: '',
       get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.petting); },
       dress(look) { me.doll.setLook(look); },
-      place, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, gift, treat, pet, soak, peer, gone, clear, update, clearView,
+      place, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
@@ -105,7 +115,7 @@
     // Two who set off for the same spot at the same moment both get there. The
     // one whose id sorts later then steps aside — only one, or both would.
     function makeRoom() {
-      if (me.seat || me.hop || me.path || me.walking || me.busy || me.still < 0.7) return;
+      if (me.seat || me.hop || me.path || me.walking || me.busy || me.eat || me.still < 0.7) return;
       const off = offCat(); if (off) { me.still = 0; walkTo(off); return; }
       for (const p of peers.values()) {
         if (p.seat || p.hop || p.walking || p.still < 0.7 || String(p.id) > String(actors.selfId)) continue;
@@ -164,18 +174,37 @@
       const a = find(id); if (!a) return Promise.resolve();
       const now = a.busy = { name }; return Promise.resolve(a.doll.play(name, how)).catch(() => {}).then(() => { if (a.busy === now) a.busy = null; });      // (another may have taken over)
     }
-    function setEat(a, key) { if (a.eat === key) return; a.eat = key; a.doll.hold(key); a.doll.eat(!!key); }
+    function setEat(a, key) {
+      if (a.eat === key) return;
+      if (a.eat && a.ate >= FINISHED) finished(a);
+      a.eat = key; a.ate = 0; a.along = null; a.doll.hold(key); a.doll.eat(!!key);
+    }
+    // The last bite is gone: a happy shiver, and the snack begins to show.
+    function finished(a) {
+      const pair = !!a.along && a.along.t >= ALONG, kind = treats.start(idOf(a), a.eat, pair ? a.along.key : null); if (!kind) return;
+      a.patIn = 0.9; if (!a.busy) gesture(a.id, 'absorb');
+      if (a === me) { sound.play(pair ? 'gift' : 'pop'); if (actors.onTreat) actors.onTreat(kind, pair); }
+    }
+    const idOf = a => (a === me ? actors.selfId : a.id);
+    // How long everybody has been eating, and with whom.
+    function meals(dt) {
+      const all = [me, ...peers.values()].filter(a => a.eat);
+      for (const a of all) {
+        a.ate += dt; let with_ = null, near = TABLE;
+        for (const b of all) { const d = b === a ? Infinity : Math.hypot(a.x - b.x, a.z - b.z); if (d < near) { near = d; with_ = b; } }
+        if (!with_) continue;
+        if (a.along && a.along.id === with_.id) { a.along.t += dt; a.along.key = with_.eat; } else if (!a.along || a.along.t < ALONG) a.along = { id: with_.id, key: with_.eat, t: dt };
+      }
+    }
     function eat(key) { if (key && me.petting) calmDown(me); setEat(me, key || null); }
     function nearest(range, suits) {
       let best = null;
       for (const p of peers.values()) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d <= range && (!best || d < best.d) && (!suits || suits(p))) best = { id: p.id, d, actor: p }; }
       return best;
     }
-    function gift(fromId, toId, key) {
+    function share(fromId, toId) {
       const a = find(fromId), b = find(toId); if (!a || !b) return;
-      turnToward(a, b); turnToward(b, a); gesture(fromId, 'give'); gesture(toId, 'take');
-      const model = H.items.build(THREE, key); if (!model) return;
-      scene.add(model); flying.push({ model, a, b, t: -0.25 }); sound.play('gift');
+      turnToward(a, b); turnToward(b, a); a.ate = 0; a.along = null; if (a === me || b === me) sound.play('gift');
     }
     function treat(id, key, to, late = 0) {
       const a = find(id); if (!a) return;
@@ -246,20 +275,21 @@
         // Two people on one seat: the one whose id sorts first keeps it.
         if (seat && me.seat && me.seat.id === seat.id && String(id) < String(actors.selfId)) { const other = freeSeat(me.x, me.z, 3); stand(); if (other) setTimeout(() => { if (!me.seat && !me.walking && world.seats.includes(other)) sit(other); }, 700); }
       }
-      setEat(p, p.seat ? s.eat || null : null);
+      setEat(p, p.vx || p.vz ? null : s.eat || null);
       pose(p);
     }
-    function gone(id) { const p = peers.get(id); if (!p) return; peers.delete(id); remove(p); }
-    function clear() { for (const id of [...peers.keys()]) gone(id); for (const f of flying.splice(0)) H.dispose(f.model); soaking.length = 0; greeted.clear(); sparks.clear(); }
+    function gone(id) { const p = peers.get(id); if (!p) return; peers.delete(id); treats.stop(id); remove(p); }
+    function clear() { for (const id of [...peers.keys()]) gone(id); for (const f of flying.splice(0)) H.dispose(f.model); soaking.length = 0; greeted.clear(); sparks.clear(); treats.clear(actors.selfId); }
 
     // ---------- every frame ----------
     function update(dt) {
       steer(dt); moveMe(dt);
       for (const p of peers.values()) movePeer(p, dt);
+      meals(dt);
       for (const a of [me, ...peers.values()]) { settleActor(a, dt); }
       makeRoom(); greetings(dt); updateMotes(dt); updateFlying(dt);
-      actors.people = [me, ...peers.values()].map(a => ({ id: a === me ? actors.selfId : a.id, x: a.x, z: a.z, up: a.seat ? a.seat.y - H.RIG.body.bottom : 0, seat: a.seat ? a.seat.id : null }));
-      sparks.update(dt, actors.people, world.camera);
+      actors.people = [me, ...peers.values()].map(a => ({ id: a === me ? actors.selfId : a.id, x: a.x, z: a.z, up: a.seat ? a.seat.y - H.RIG.body.bottom : 0, seat: a.seat ? a.seat.id : null, yaw: a.yaw, walking: a.walking }));
+      sparks.update(dt, actors.people, world.camera); treats.update(dt, actors.people, world.camera);
     }
     // The camera stands well behind my doll, so somebody may well stand between
     // the two, and a hat that near would cover the whole picture. They are left
@@ -326,12 +356,15 @@
       if (a.looking > 0) { if ((a.looking -= dt) <= 0) { a.doll.lookAt(null); a.watch = null; } else if (a.watch) a.doll.lookAt(a.watch.x, a.watch.z); }
       if (a.walking && a === me) { steps += v * dt; if (steps > 0.62) { steps = 0; sound.play('step'); } }
       // (the doll hears first that it stands still: walking, it strokes nothing)
-      a.doll.setMotion({ speed: v, seat: a.seat ? a.seat.y : 0 }); if (a.petting) caress(a); habits(a, dt);
+      a.doll.setMotion({ speed: v, seat: a.seat ? a.seat.y : 0 }); a.doll.bounce(treats.bouncing(idOf(a))); if (a.petting) caress(a); habits(a, dt);
       a.doll.update(dt); pose(a);
       if (a === me) maybeSit();
     }
     // In front of a picture: a few slow nods, or up on the toes for a closer look.
     function habits(a, dt) {
+      if (a.eat) return;
+      // (after something filling: a pat on the belly, sitting or standing)
+      if (!a.walking && !a.busy && !a.hop && (a.seat || a.still > 0.5) && (a.patIn -= dt) < 0 && treats.bouncing(idOf(a))) { a.patIn = 6 + Math.random() * 4; gesture(a.id, 'pat'); return; }
       if (!a.art || a.seat || a.busy || a.still < 1) return;
       if ((a.idle -= dt) > 0) return;
       a.idle = 4 + Math.random() * 6; gesture(a.id, Math.random() < 0.62 ? 'nod' : 'tiptoe');
