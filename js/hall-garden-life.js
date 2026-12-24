@@ -6,8 +6,8 @@
 //
 //   const life = Hall.gardenLife.create({ THREE, reduced });      scene.add(life.root)
 //   life.set(spots)      [{ plant, bloom: { x, y, z, r }, perches: [{ x, y, z }] }], the grown plants of this
-//                        zone, in the world (Hall.plants.spots()). Again whenever one is added; everybody
-//                        in the air simply flies on to where they belong now. []: one butterfly takes a walk
+//                        zone, in the world (Hall.plants.spots()). Again whenever one is added or grows: nobody
+//                        jumps, they fly on to where they belong now. []: one butterfly takes a walk
 //   life.burst({ x, y, z, colors, kind })
 //                        'grow' a glimmer and a few leaves · 'bloom' petals in the colours that were poured,
 //                        opening softly round (x, y, z) and sinking, in light that lingers; 1.8 s either way
@@ -15,6 +15,7 @@
 //                        How loud that is from where I stand is for the caller to say
 //   life.lively          true while a burst is in the air: worth every frame
 //   life.update(dt, { camera, wall })      wall = Date.now()
+//   life.root taken out of the scene and put back (another zone): all begin anew, none flies over from there
 //   life.dispose()
 //
 // EVERYBODY SEES THE SAME ONES WITHOUT A MESSAGE. Where a butterfly or a bird is
@@ -159,12 +160,12 @@
     // ---------- where they are ----------
     // stops: its own places to sit, nobody else's · near: for each the closest few of them, itself first
     // x, y, z: where it is · off, back, all: what is left of the way from its old place, the time that has taken and will take
-    const creature = (i, flies) => ({ i, flies, stops: [], near: [], on: false, size: 0, x: 0, y: 0, z: 0, yaw: 0, air: 0, off: { x: 0, y: 0, z: 0 }, back: 0, all: 0, beat: i * 1.7, flap: 0, head: 0, nod: 0, sang: null, singing: 0, seen: false });
+    const creature = (i, flies) => ({ i, flies, stops: [], near: [], on: false, size: 0, x: 0, y: 0, z: 0, yaw: 0, air: 0, seat: null, off: { x: 0, y: 0, z: 0 }, back: 0, all: 0, rise: 0, beat: i * 1.7, flap: 0, head: 0, nod: 0, sang: null, singing: 0, seen: false });
     const flies = Array.from({ length: FLIES }, (_, i) => creature(i, true)), birds = Array.from({ length: BIRDS }, (_, i) => creature(i, false));
     const at = { x: 0, y: 0, z: 0, air: 0 }, then = { x: 0, y: 0, z: 0, air: 0 };
 
     const stopOf = (c, turn) => {
-      if (reduced) return c.stops[Math.floor(pick(c.i, 0, c.flies ? 1 : 2) * c.stops.length)];           // it has sat down for good
+      if (reduced) return c.seat;           // it has sat down for good
       if (!c.flies) return c.stops[Math.floor(pick(c.i, turn, 3) * c.stops.length)];
       const near = c.near[Math.floor(pick(c.i, Math.floor(turn / STAY), 4) * c.stops.length)];
       return c.stops[near[Math.floor(pick(c.i, turn, 5) * near.length)]];
@@ -206,13 +207,24 @@
     // Each has stops of its own, so that no two ever sit in the same place.
     function share(all, stops, many) {
       all.forEach((c, i) => {
-        c.on = i < many; if (!c.on) return;                       // it dwindles where it is
+        c.on = i < many; if (!c.on) { c.seat = null; return; }    // it dwindles where it is
         c.stops = stops.filter((_, k) => k % many === i);
         if (c.flies) c.near = c.stops.map(p => c.stops.map((q, k) => [Math.hypot(p.x - q.x, p.z - q.z), k]).sort((a, b) => a[0] - b[0]).slice(0, NEAR).map(q => q[1]));
+        if (reduced) return;
         if (second == null || c.size < 0.02) { c.seen = false; c.all = 0; return; }
         place(c, second, at); c.off.x = c.x - at.x; c.off.y = c.y - at.y; c.off.z = c.z - at.z; c.back = 0;
-        const d = Math.hypot(c.off.x, c.off.y, c.off.z); c.all = d < 0.02 || reduced ? 0 : clamp(d / (c.flies ? 1.3 : 3.5), 1, 9);
+        const d = Math.hypot(c.off.x, c.off.y, c.off.z); c.all = d < 0.02 ? 0 : clamp(d / (c.flies ? 1.3 : 3.5), 1, 9); c.rise = (c.flies ? 0.5 : 0.9) * Math.min(1, d);      // a flower that has grown a little only lifts it
       });
+      if (reduced) settleDown(all, stops);
+    }
+    // Where nobody flies, each keeps its seat while that is there (it may have grown a little); who has none fades in on another.
+    function settleDown(all, stops) {
+      const free = new Set(stops), sits = all.filter(c => c.on), lost = [];
+      for (const c of sits) {
+        let best = null, d = 0.35; if (c.seat) for (const p of free) { const q = Math.hypot(p.x - c.seat.x, p.z - c.seat.z) + Math.abs(p.y - c.seat.y) * 0.3; if (q < d) { d = q; best = p; } }
+        if (best) { c.seat = best; free.delete(best); } else lost.push(c);
+      }
+      for (const c of lost) { const left = [...free]; c.seat = left[Math.floor(pick(c.i, 0, c.flies ? 1 : 2) * left.length)]; free.delete(c.seat); c.size = 0; c.seen = false; }
     }
 
     // One step of a creature: its place now, which way it looks, whether it is in the air.
@@ -221,7 +233,7 @@
       place(c, s, at); place(c, s + 0.15, then); let { x, y, z, air } = at, dx = then.x - x, dz = then.z - z;
       if (c.all) {
         c.back += dt; const u = c.back / c.all, k = 1 - smooth(u), next = 1 - smooth(u + 0.15 / c.all);
-        x += c.off.x * k; z += c.off.z * k; y += c.off.y * k + (c.flies ? 0.5 : 0.9) * Math.sin(Math.PI * Math.min(1, u)); dx += c.off.x * (next - k); dz += c.off.z * (next - k); air = Math.max(air, Math.min(1, Math.sin(Math.PI * Math.min(1, u)) * 5));
+        x += c.off.x * k; z += c.off.z * k; y += c.off.y * k + c.rise * Math.sin(Math.PI * Math.min(1, u)); dx += c.off.x * (next - k); dz += c.off.z * (next - k); air = Math.max(air, Math.min(1, Math.sin(Math.PI * Math.min(1, u)) * 5));
         if (u >= 1) c.all = 0;
       }
       let yaw = Math.hypot(dx, dz) > 0.02 && air > 0.1 ? Math.atan2(-dx, -dz) : null;
@@ -344,6 +356,8 @@
       },
       dispose() { if (gone) return; gone = true; life.onSound = null; for (const name in meshes) { meshes[name].dispose(); delete meshes[name]; } H.dispose(root); },
     };
+    // Out of the scene: nothing of this zone comes along into the next.
+    root.addEventListener('removed', () => { second = null; bursting = 0; for (const c of [...flies, ...birds]) { c.size = c.all = 0; c.seen = false; c.seat = null; } for (const b of [...petals, ...lights]) b.t = b.life; });
     set([]); return life;
   }
 })(window.Hall);

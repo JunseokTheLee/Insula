@@ -11,9 +11,9 @@
 //                        'step' 'absorb' 'flower' 'sit' 'eat' 'gift' 'greet' 'door' 'pop'
 //                        and the cat's: 'meow', 'catEat' (one bite), 'purr' (2.3 s).
 //                        gain 0-1, less for something further away
-//                        and the garden's, only heard there: 'water' (paint poured for 3 s), 'sprout',
-//                        'bloom', 'bird'
-//   sound.setGarden(on)  I have come into the garden, or left it: a very light breeze, and its small sounds
+//                        and the garden's: 'gardenFull' (as much paint as I can carry) anywhere, only out
+//                        there 'pour' (3 s of it), 'sprout', 'bloom', 'found' (my own plant), 'bird'
+//   sound.garden(on)     I have come into the garden, or left it: a very light breeze, and its small sounds
 //   sound.bite(key, gain = 1, n = 0)
 //                        a bite, sip or lick of that snack (Hall.bites); n = how many have gone
 //                        before. The music plays on.
@@ -64,7 +64,7 @@
     let ctx = null, bed = null, effects = null;       // music and sea · everything small
     let playing = false, cold = true;                 // the context runs, and is meant to · it has stood still since
     let loops = null, bites = null, resting = 0, warming = 0, checking = 0, restarted = false;
-    let garden = false, breeze = null, yard = null;   // whether I am out there · the wind that blows · the garden's small sounds
+    let outside = false, breeze = null, yard = null;  // whether I am out there · the wind that blows · the garden's small sounds
 
     // ---------- on and off ----------
     // Whatever changes what should be heard ends here.
@@ -192,11 +192,11 @@
 
     // ---------- the garden ----------
     // The breeze belongs to the sea: as loud as the option for the waves says.
-    function setGarden(on) { on = !!on; if (on === garden) return; garden = on; if (playing) { blow(); warm(); } }
+    function garden(on) { on = !!on; if (on === outside) return; outside = on; if (playing) { blow(); warm(); } }
     // What is still sounding stays behind when I leave: water is poured for three seconds.
     function blow() {
-      yard.to(garden ? 1 : 0, garden ? 0.01 : 0.4);
-      if (!garden) { if (breeze) { const b = breeze; breeze = null; b.air.to(0, 0.8); b.src.stop(ctx.currentTime + 0.9); } return; }
+      yard.to(outside ? 1 : 0, outside ? 0.01 : 0.4);
+      if (!outside) { if (breeze) { const b = breeze; breeze = null; b.air.to(0, 0.8); b.src.stop(ctx.currentTime + 0.9); } return; }
       const level = volume(settings.hallWaveVolume, 25); if (breeze || !level) return;
       try {
         const air = fader(ctx, bed.node), src = ctx.createBufferSource(); src.buffer = sample('wind', 0); src.loop = true; src.connect(air.node); src.start();
@@ -218,11 +218,11 @@
     // or flower does not cost a frame.
     const ALL = Object.keys(SMALL).flatMap(name => Array.from({ length: SMALL[name].variants || 1 }, (_, v) => [name, v]));
     function warm() {
-      clearTimeout(warming); const next = ALL.find(([name, v]) => !made.has(name + v) && (garden || !SMALL[name].garden)); if (!next) return;
+      clearTimeout(warming); const next = ALL.find(([name, v]) => !made.has(name + v) && (outside || !SMALL[name].garden)); if (!next) return;
       warming = setTimeout(() => { if (!playing) return; try { sample(...next); } catch (e) { return; } warm(); }, 150);
     }
     function play(name, gain = 1) {
-      if (!playing || !SMALL[name] || !(gain > 0) || SMALL[name].loop || (SMALL[name].garden && !garden)) return;
+      if (!playing || !SMALL[name] || !(gain > 0) || SMALL[name].loop || (SMALL[name].garden && !outside)) return;
       try {
         const now = ctx.currentTime, kind = SMALL[name]; if (now < (soonest[name] || 0) || voices.size >= MAX_VOICES) return;
         soonest[name] = now + (kind.gap || 0.08);
@@ -247,7 +247,7 @@
       get muted() { return muted; },
       unlock() { if (playing || dead) return; unlocked = true; settle(); },
       setMuted(on) { muted = !!on; try { localStorage.setItem(KEY, muted ? '1' : '0'); } catch (e) { /* private mode */ } settle(); },
-      play, bite, setGarden,
+      play, bite, garden,
       dispose() {
         dead = true; playing = false; listen(false); clearTimeout(resting); clearTimeout(warming); clearTimeout(checking);
         document.removeEventListener('visibilitychange', onVisible); removeEventListener('pagehide', onLeave); removeEventListener('pageshow', onReturn);
@@ -373,7 +373,7 @@
 
     // The garden. Paint out of a watering can: a soft stream that swells and ebbs,
     // and drops that go "plip", more of them once the can is well tipped.
-    water: { seconds: 3.5, room: 0.12, gap: 1, garden: true, draw(s) {
+    pour: { seconds: 3.5, room: 0.12, gap: 1, garden: true, draw(s) {
       s.breath(0, 3.1, 900, 4200, 0.085, 0.3); s.breath(0.15, 2.8, 350, 1300, 0.070, 0.35);
       for (let i = 0; i < 9; i++) s.breath(0.1 + i * 0.31 + s.rnd() * 0.1, 0.34, 1200, 5200, 0.026 + s.rnd() * 0.026, 0.4);
       for (let t = 0.12; t < 2.95; t += 0.045 + s.rnd() * 0.075) {
@@ -391,6 +391,15 @@
     bloom: { seconds: 2.4, room: 0.5, gap: 0.3, garden: true, draw(s) {
       [[0, F5, 0.11], [0.09, A5, 0.11], [0.18, C6, 0.12], [0.30, F6, 0.13], [0.46, A6, 0.075]].forEach(([t, f, e]) => s.ring(t, f, e, 0.42, { of: BELL }));
       s.breath(0.05, 1.3, 3500, 8000, 0.008, 0.3);
+    } },
+    // The last drop goes in, "plip", and the can says it is enough: short and content.
+    gardenFull: { seconds: 1.3, room: 0.3, gap: 1, draw(s) {
+      s.ring(0, F5, 0.13, 0.045, { of: DROP, bend: -7, slide: 0.024 }); s.ring(0.11, A5, 0.13, 0.05, { of: DROP, bend: -7, slide: 0.024 });
+      [[0.24, C6, 0.12], [0.265, F6, 0.09]].forEach(([t, f, e]) => s.ring(t, f, e, 0.26, { of: TINE }));
+    } },
+    // There it is: a twinkle, high and light.
+    found: { seconds: 1.4, room: 0.45, gap: 0.5, garden: true, draw(s) {
+      [[0, C6, 0.10], [0.07, F6, 0.10], [0.14, A6, 0.085], [0.27, F6, 0.06], [0.34, A6, 0.05]].forEach(([t, f, e]) => s.ring(t, f, e, 0.22, { of: GLASS }));
     } },
     // Two or three soft little calls, never shrill.
     bird: { seconds: 1.0, room: 0.45, variants: 4, gap: 0.6, loose: 0.06, garden: true, draw(s, v) {
