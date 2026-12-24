@@ -195,7 +195,12 @@
 @media (min-width:641px) and (max-width:900px){
   .game-play{grid-template-columns:minmax(0,1fr);}
   .game-sheet-body{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 26px;align-items:center;} .game-target-head{grid-column:1/-1;}
-  .game-target-img{max-width:300px;} .game-tools .game-timer{flex:0 1 190px;} .game-tools .h-btn{flex:0 0 auto;padding-inline:28px;}
+  .game-target-img{max-width:300px;}
+}
+/* Room for all three in one row; anywhere narrower the clock keeps a row of
+   its own, so that the sound button is never left alone on one. */
+@media (min-width:760px) and (max-width:900px){
+  .game-tools{flex-wrap:nowrap;} .game-tools .game-timer{flex:0 1 190px;} .game-tools .h-btn{flex:0 0 auto;padding-inline:28px;}
 }
 /* A phone held sideways: scrolled past the site's bar, the mosaic and the
    artwork fill the screen together. */
@@ -204,7 +209,7 @@
   .game-stage{height:calc(100dvh - 32px);min-height:250px;}
   .game-sheet-body{display:flex;gap:10px;padding:15px 16px 18px;} .game-target-head{display:none;}
   .game-target-img{max-height:44vh;max-width:100%;} .game-target-info{gap:8px;} .game-target-title{font-size:18px;}
-  .game-tools .game-timer{flex:1 1 100%;} .game-tools .h-btn{flex:1 0 auto;}
+  .game-tools{flex-wrap:wrap;} .game-tools .game-timer{flex:1 1 100%;} .game-tools .h-btn{flex:1 0 auto;}
 }
 
 /* ---- on a phone the mosaic has the whole screen ---- */
