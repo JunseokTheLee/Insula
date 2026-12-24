@@ -79,44 +79,47 @@
   <main class="main main-scroll project-main">
     <div class="backnav">
       <a class="back" href="/ko/campaigns">&larr; 뒤로</a>
-      <div style="display:flex;gap:10px;align-items:center;">
-        <button class="btn-cancel" id="reshapeProjectBtn" style="display:none;padding:11px 18px;border-radius:var(--r-full);font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;cursor:pointer;">
-          그리드 재구성
-        </button>
-      </div>
+      <button type="button" class="h-btn small lilac" id="reshapeProjectBtn" style="display:none;"><span class="hi hi-pencil" aria-hidden="true"></span>그리드 재구성</button>
     </div>
     <div class="project-head">
-      <div class="project-intro" id="projectIntro">
-        <h1 id="projectTitle">제목 없음</h1>
-        <p id="projectDesc" style="display:none;"></p>
-        <button type="button" class="project-intro-toggle" id="projectIntroToggle" aria-expanded="true" aria-label="설명 접기"></button>
+      <div class="project-head-main">
+        <div class="project-intro" id="projectIntro">
+          <h1 id="projectTitle">제목 없음</h1>
+          <p id="projectDesc" style="display:none;"></p>
+          <button type="button" class="project-intro-toggle" id="projectIntroToggle" aria-expanded="true" aria-label="설명 접기"><span class="hi hi-next" aria-hidden="true"></span></button>
+        </div>
+        <div class="archived-banner" id="archivedBanner" style="display:none;">
+          <span id="archivedBannerText"></span>
+          <a id="archivedBannerLink" class="h-btn small">현재 버전 보기 &rarr;</a>
+        </div>
+        <div class="project-tally">
+          <div class="project-progress" id="projectProgress"></div>
+          <div class="progress-bar"><div class="progress-fill" id="projectProgressFill"></div></div>
+          <div class="project-stats-row" id="projectStatsRow">
+            <div class="project-stat mint"><div class="project-stat-n" id="statCellsFilled">0</div><div class="project-stat-l">채워진 칸</div></div>
+            <div class="project-stat pink"><div class="project-stat-n" id="statContributors">0</div><div class="project-stat-l">참여 작가</div></div>
+            <div class="project-stat blue"><div class="project-stat-n" id="statCellsRemaining">0</div><div class="project-stat-l">남은 칸</div></div>
+          </div>
+        </div>
+        <div class="project-actions-row">
+          <button type="button" class="h-btn main" id="projectParticipateBtn"><span class="hi hi-picture" aria-hidden="true"></span>참여하기</button>
+          <button type="button" class="h-btn" id="projectShareBtn"><span class="hi hi-share" aria-hidden="true"></span>공유하기</button>
+          <a class="h-btn mint" id="projectGameBtn" href="/ko/game?g=find" data-game-link="find" style="display:none;"><span class="hi hi-puzzle" aria-hidden="true"></span>조각 찾기 게임</a>
+        </div>
+        <div class="contributor-avatars" id="contributorAvatars"></div>
       </div>
-      <div class="archived-banner" id="archivedBanner" style="display:none;">
-        <span id="archivedBannerText"></span>
-        <a id="archivedBannerLink">현재 버전 보기 &rarr;</a>
-      </div>
-      <div class="project-progress" id="projectProgress"></div>
-      <div class="project-stats-row" id="projectStatsRow">
-        <div class="stat-tile"><div><div class="stat-value" id="statCellsFilled">0</div><div class="stat-label">채워진 칸</div></div></div>
-        <div class="stat-tile"><div><div class="stat-value" id="statContributors">0</div><div class="stat-label">참여 작가</div></div></div>
-        <div class="stat-tile"><div><div class="stat-value" id="statCellsRemaining">0</div><div class="stat-label">남은 칸</div></div></div>
-      </div>
-      <div class="project-actions-row">
-        <button type="button" class="cta" id="projectParticipateBtn">참여하기 <span aria-hidden="true">&uarr;</span></button>
-        <button type="button" class="cta-outline" id="projectShareBtn">공유하기</button>
-        <a class="cta-outline game-cta" id="projectGameBtn" href="/ko/game?g=find" data-game-link="find" style="display:none;">조각 찾기 게임</a>
-      </div>
-      <div class="contributor-avatars" id="contributorAvatars"></div>
       <div class="colors-needed" id="colorsNeeded" style="display:none;">
-        <div class="colors-needed-label"><span>아직 필요한 색상</span> <span class="field-hint">— 프로필에 이 색조의 작품을 업로드하면 자동으로 매칭돼요</span></div>
+        <img class="play-doll" src="/hall/play-color.webp?v=1" width="460" height="460" alt="" loading="lazy">
+        <h2 class="play-kicker"><span class="hi hi-drop" aria-hidden="true"></span>아직 필요한 색상</h2>
+        <p class="colors-needed-hint">프로필에 이 색조의 작품을 업로드하면 자동으로 매칭돼요</p>
         <div class="color-swatches" id="colorSwatches"></div>
       </div>
       <div class="project-head-controls">
         <div class="project-view-tabs" id="projectViewTabs">
-          <button type="button" class="pv-tab active" id="pvTabWeavo" aria-label="모자이크 격자 보기">모자이크</button>
-          <button type="button" class="pv-tab" id="pvTabList" aria-label="이 모자이크에 참여한 작품 보기">참여 작품</button>
+          <button type="button" class="h-tab pv-tab active" id="pvTabWeavo" aria-label="모자이크 격자 보기" aria-pressed="true"><span class="hi hi-picture" aria-hidden="true"></span>모자이크</button>
+          <button type="button" class="h-tab pv-tab" id="pvTabList" aria-label="이 모자이크에 참여한 작품 보기" aria-pressed="false"><span class="hi hi-gallery" aria-hidden="true"></span>참여 작품</button>
         </div>
-        <button type="button" class="reference-preview" id="referencePreview" aria-label="미리보기 확대" style="display:none;">
+        <button type="button" class="reference-preview hi-search" id="referencePreview" aria-label="미리보기 확대" style="display:none;">
           <canvas id="referencePreviewCanvas"></canvas>
           <span class="reference-preview-label">미리보기</span>
         </button>
@@ -124,10 +127,10 @@
     </div>
     <div class="weavo-grid-wrap" id="weavoGridWrap">
       <div class="zoom-toolbar">
-        <button type="button" class="zoom-btn" id="weavo-zoom-out" aria-label="축소">&minus;</button>
+        <button type="button" class="zoom-btn" id="weavo-zoom-out" aria-label="축소"><span class="hi hi-minus" aria-hidden="true"></span></button>
         <span class="zoom-level" id="weavo-zoom-level">100%</span>
-        <button type="button" class="zoom-btn" id="weavo-zoom-in" aria-label="확대">+</button>
-        <button type="button" class="zoom-btn" id="weavo-zoom-reset" aria-label="보기 초기화">&#8634;</button>
+        <button type="button" class="zoom-btn" id="weavo-zoom-in" aria-label="확대"><span class="hi hi-plus" aria-hidden="true"></span></button>
+        <button type="button" class="zoom-btn" id="weavo-zoom-reset" aria-label="보기 초기화"><span class="hi hi-fit" aria-hidden="true"></span></button>
       </div>
       <div class="weavo-stage" id="weavoStage">
         <div class="weavo-grid" id="weavoGrid"></div>
@@ -151,13 +154,13 @@
 <div id="reshape-project-modal" class="modal-overlay">
   <div id="reshape-project-dialog" class="modal-panel">
     <h3>Weavo 그리드 재구성</h3>
-    <p style="font-size:12.5px;color:var(--muted);margin:0 0 14px;">그리드 크기와 참조 이미지를 새로 바꿉니다. 이미 제출된 모든 작품은 새 그리드에서 색상이 가장 잘 맞는 칸으로 자동 재배치됩니다.</p>
-    <div style="display:flex;gap:10px;">
-      <div class="field" style="flex:1;">
+    <p class="campaign-dialog-note">그리드 크기와 참조 이미지를 새로 바꿉니다. 이미 제출된 모든 작품은 새 그리드에서 색상이 가장 잘 맞는 칸으로 자동 재배치됩니다.</p>
+    <div class="campaign-size">
+      <div class="field">
         <label for="rs-width">너비 (칸 수)</label>
         <input type="text" inputmode="numeric" id="rs-width" placeholder="예: 40">
       </div>
-      <div class="field" style="flex:1;">
+      <div class="field">
         <label for="rs-height">높이 (칸 수)</label>
         <input type="text" inputmode="numeric" id="rs-height" placeholder="예: 30">
       </div>
@@ -165,7 +168,7 @@
     <div class="field">
       <label>새 참조 이미지</label>
       <div class="img-upload-area" id="reshape-ref-picker">
-        <div class="img-placeholder"><span class="up-icon ui-ico ui-ico-image" aria-hidden="true"></span><span>클릭하거나 이미지를 끌어다 놓으세요</span></div>
+        <div class="img-placeholder"><span class="up-icon hi hi-picture" aria-hidden="true"></span><span>클릭하거나 이미지를 끌어다 놓으세요</span></div>
         <img class="img-preview" alt="">
         <button type="button" class="img-remove" aria-label="이미지 제거">✕</button>
         <input type="file" class="img-input" accept="image/*">
@@ -173,8 +176,8 @@
     </div>
     <div class="field-error" id="rs-error"></div>
     <div class="modal-actions">
-      <button id="rs-cancel" class="btn-cancel">취소</button>
-      <button id="rs-submit" class="btn-primary">재구성</button>
+      <button type="button" id="rs-cancel" class="h-btn soft">취소</button>
+      <button type="button" id="rs-submit" class="h-btn main">재구성</button>
     </div>
   </div>
 </div>

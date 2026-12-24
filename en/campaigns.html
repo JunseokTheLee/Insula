@@ -79,10 +79,11 @@
     <section class="snap-panel" id="currentProjectsPanel">
       <div class="carousel-section" id="carouselSection">
         <div class="carousel-header">
-          <h2 class="section-label">Current Campaigns</h2>
-          <div class="carousel-nav">
-            <button class="car-arrow" id="carPrev" aria-label="Previous campaign">&#8249;</button>
-            <button class="car-arrow" id="carNext" aria-label="Next campaign">&#8250;</button>
+          <h2 class="play-kicker"><span class="hi hi-picture" aria-hidden="true"></span>Current Campaigns</h2>
+          <img class="play-doll" src="/hall/play-cheer.webp?v=1" width="460" height="460" alt="">
+          <div class="carousel-nav" id="carouselNav">
+            <button type="button" class="h-round" id="carPrev" aria-label="Previous campaign"><span class="hi hi-prev" aria-hidden="true"></span></button>
+            <button type="button" class="h-round" id="carNext" aria-label="Next campaign"><span class="hi hi-next" aria-hidden="true"></span></button>
           </div>
         </div>
         <div class="carousel-track-wrap">
@@ -91,18 +92,16 @@
         <div class="carousel-dots" id="carouselDots"></div>
       </div>
 
-      <button type="button" class="scroll-hint" id="scrollHint" aria-label="Scroll to all campaigns">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-      </button>
+      <button type="button" class="h-round car-down" id="scrollHint" aria-label="Scroll to all campaigns"><span class="hi hi-next" aria-hidden="true"></span></button>
     </section>
 
     <section class="snap-panel" id="projectsPanel">
-      <div class="carousel-header" style="margin-top:32px;">
-        <h2 class="section-label">All Campaigns</h2>
-        <button class="cta-text" id="newProjectBtn" style="display:none;margin-top:0;">+ New Campaign</button>
+      <div class="carousel-header">
+        <h2 class="play-kicker"><span class="hi hi-gallery" aria-hidden="true"></span>All Campaigns</h2>
+        <button type="button" class="h-btn small lilac" id="newProjectBtn" style="display:none;"><span class="hi hi-plus" aria-hidden="true"></span>New Campaign</button>
       </div>
       <div class="projects-grid" id="projectsGrid"></div>
-      <div class="empty-note" id="projectsEmpty" style="display:none;">No campaigns yet.</div>
+      <div class="empty-note" id="projectsEmpty" style="display:none;"><img class="play-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy">No campaigns yet.</div>
     </section>
   </main>
   <footer id="legal-footer">
@@ -126,12 +125,12 @@
       <label for="np-desc">Description <span class="field-hint">(optional)</span></label>
       <textarea id="np-desc" placeholder="What's this weavo about?" maxlength="300"></textarea>
     </div>
-    <div style="display:flex;gap:10px;">
-      <div class="field" style="flex:1;">
+    <div class="campaign-size">
+      <div class="field">
         <label for="np-width">Width (cells)</label>
         <input type="text" inputmode="numeric" id="np-width" placeholder="e.g. 40">
       </div>
-      <div class="field" style="flex:1;">
+      <div class="field">
         <label for="np-height">Height (cells)</label>
         <input type="text" inputmode="numeric" id="np-height" placeholder="e.g. 30">
       </div>
@@ -139,7 +138,7 @@
     <div class="field">
       <label>Reference Image</label>
       <div class="img-upload-area" id="ref-picker">
-        <div class="img-placeholder"><span class="up-icon ui-ico ui-ico-image" aria-hidden="true"></span><span>Click or drag an image here</span></div>
+        <div class="img-placeholder"><span class="up-icon hi hi-picture" aria-hidden="true"></span><span>Click or drag an image here</span></div>
         <img class="img-preview" alt="">
         <button type="button" class="img-remove" aria-label="Remove image">✕</button>
         <input type="file" class="img-input" accept="image/*">
@@ -147,8 +146,8 @@
     </div>
     <div class="field-error" id="np-error"></div>
     <div class="modal-actions">
-      <button id="np-cancel" class="btn-cancel">Cancel</button>
-      <button id="np-submit" class="btn-primary">Create</button>
+      <button type="button" id="np-cancel" class="h-btn soft">Cancel</button>
+      <button type="button" id="np-submit" class="h-btn main">Create</button>
     </div>
   </div>
 </div>

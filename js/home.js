@@ -14,15 +14,18 @@ async function renderProjectsGrid() {
     .order('created_at', { ascending: false });
   if (error) { console.error('load projects error:', error); toast(tr('couldNotLoadProjects')); return; }
   empty.style.display = (projects && projects.length) ? 'none' : 'block';
+  // The canvases have the mosaic's size from the start (PREVIEW_CELL_PX,
+  // project-preview.js), so nothing moves when it is painted.
   (projects || []).forEach((p, i) => {
     const card = document.createElement('a'); card.className = 'project-card'; card.href = projectUrl(p.id);
     card.style.animationDelay = `${Math.min(i, 10) * 0.05}s`;
     card.innerHTML = `
       <div class="project-card-inner">
-        <canvas></canvas>
+        <canvas width="${p.width * PREVIEW_CELL_PX}" height="${p.height * PREVIEW_CELL_PX}"></canvas>
         <div class="info">
           <div class="p-title">${escapeHtml(p.title)}</div>
           <div class="p-progress">${tr('loading')}</div>
+          <span class="project-go" aria-hidden="true"><span class="hi hi-next"></span></span>
           <div class="progress-bar"><div class="progress-fill"></div></div>
         </div>
       </div>`;
@@ -46,7 +49,7 @@ function renderCarousel(projects) {
     card.style.animationDelay = `${Math.min(i, 10) * 0.06}s`;
     card.innerHTML = `
       <div class="carousel-card-inner">
-        <div class="preview"><canvas></canvas></div>
+        <div class="preview"><div class="preview-fit"><canvas width="${p.width * PREVIEW_CELL_PX}" height="${p.height * PREVIEW_CELL_PX}"></canvas></div></div>
         <div class="info">
           <div class="p-title">${escapeHtml(p.title)}</div>
           ${p.description ? `<div class="p-desc">${escapeHtml(p.description)}</div>` : ''}
@@ -74,6 +77,8 @@ function setupCarousel(count) {
     dotsWrap.appendChild(dot);
   }
   dotsWrap.style.display = count > 1 ? '' : 'none';
+  const nav = document.getElementById('carouselNav');
+  if (nav) nav.hidden = count < 2;   // nothing to turn to
 
   function cardStep() {
     const card = track.querySelector('.carousel-card');
