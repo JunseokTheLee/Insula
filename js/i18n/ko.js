@@ -510,7 +510,9 @@ const T = {
 
   // ── 전시장과 이어지는 곳: 게임 결과의 아이템, 작가가 받은 꽃 (2026-12-24) ──
   itemRewardNew: '새 아이템을 받았어요',
+  itemRewardSpecial: '특별 아이템을 받았어요!',
   itemRewardSnack: '간식을 받았어요',
+  itemRewardSnackSpecial: '특별 간식을 받았어요!',
   itemRewardCat: '고양이 간식을 받았어요',
   itemRewardAlready: '이 판의 아이템은 이미 받았어요',
   itemRewardWearHint: '전시장에서 내 캐릭터를 꾸며 보세요.',
@@ -520,6 +522,7 @@ const T = {
   itemRewardVisit: '전시장 가기',
   itemRewardSignIn: '로그인하면 게임을 끝낼 때마다 전시장 캐릭터가 쓸 아이템을 하나씩 받아요.',
   // 미니 게임 (js/mini-core.js) — /{lang}/game 과 전시장 정원의 놀이판
+  miniGivesCat: '고양이 간식', miniGivesPlain: '꾸미기·간식', miniGivesSpecial: '특별 아이템', miniGivesMore: '특별 아이템 듬뿍',
   miniMatch: '같은 그림 맞추기', miniMatchHow: '카드를 두 장씩 뒤집어 같은 작품을 찾아요',
   miniBrick: '그림 벽돌 깨기', miniBrickHow: '공을 튕겨 벽돌 뒤에 숨은 그림을 찾아요',
   miniLand: '그림 땅따먹기', miniLandHow: '선을 그어 먼지를 피해 그림을 차지해요',

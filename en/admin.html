@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-235409">
-<link rel="stylesheet" href="/css/kit.css?v=20261224-235409">
-<link rel="stylesheet" href="/css/base.css?v=20261224-235409">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-235409">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-002641">
+<link rel="stylesheet" href="/css/kit.css?v=20261225-002641">
+<link rel="stylesheet" href="/css/base.css?v=20261225-002641">
+<link rel="stylesheet" href="/css/admin.css?v=20261225-002641">
 </head>
 <body>
 
@@ -447,15 +447,7 @@
                 <div class="admin-range"><input id="adminHallFlowerHours" type="range" min="1" max="168" step="1" data-setting="hallFlowerHours" disabled><output for="adminHallFlowerHours" data-setting-output="hallFlowerHours">24</output></div>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallItemsEnabled" disabled> <strong>An item for every finished game</strong> &mdash; finishing Find the Piece or Color by Number gives one random thing to wear, a snack, or a treat for the cat. The same round never gives twice.</label>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminHallSnackChance">Chance of a <strong>snack</strong> (%): otherwise it is a hat, glasses, a ribbon &hellip; the player does not have yet. Somebody who has them all always gets a snack. <em>(default: 35%)</em></label>
-                <div class="admin-range"><input id="adminHallSnackChance" type="range" min="0" max="100" step="5" data-setting="hallSnackChance" disabled><output for="adminHallSnackChance" data-setting-output="hallSnackChance">35</output></div>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminHallCatSnack">Chance of a <strong>cat treat</strong> (%): something only the hall's cats eat. <strong>Same Pictures</strong> always gives one, whatever this is set to. None are given while &ldquo;Cats&rdquo; below is off. <em>(default: 15%)</em></label>
-                <div class="admin-range"><input id="adminHallCatSnack" type="range" min="0" max="100" step="5" data-setting="hallCatSnackChance" disabled><output for="adminHallCatSnack" data-setting-output="hallCatSnackChance">15</output></div>
+                <label><input type="checkbox" data-setting="hallItemsEnabled" disabled> <strong>An item for every finished game</strong> &mdash; finishing a mini game gives one thing to wear or a snack. What it can be depends on the game and is set under &ldquo;Mini games&rdquo; below. The same round never gives twice.</label>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallTreat">How long the <strong>effect of a snack</strong> is seen (seconds): bubbles, a springy step, or stars and hearts on the floor, once a snack is eaten up. 0 means none. <em>(default: 60)</em></label>
@@ -564,9 +556,18 @@
                 <label><input type="checkbox" data-setting="miniSoundDefault" disabled> <strong>Sound on by default</strong> — it can be switched off on the game screen at any time, and that device remembers it.</label>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminMiniItems"><strong>Items a day</strong>: how many items and snacks one person can win from the mini games in 24 hours. They can go on playing after that. <em>(default: 20)</em></label>
+                <label for="adminMiniItems"><strong>Items a day</strong>: how many items and snacks one person can win from the mini games in 24 hours. They can go on playing after that. At 0 there are no items, and the games do not mention any. <em>(20 once update 0064 has been applied)</em></label>
                 <div class="admin-range"><input id="adminMiniItems" type="range" min="0" max="100" step="1" data-setting="miniItemsPerDay" disabled><output for="adminMiniItems" data-setting-output="miniItemsPerDay">20</output></div>
               </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMiniBrickSpecial">Chance of a <strong>special item</strong> from Picture Bricks (%): the crown, the gat, the camera and 13 more come from Picture Bricks and Land of the Picture only. <em>(default: 25%)</em></label>
+                <div class="admin-range"><input id="adminMiniBrickSpecial" type="range" min="0" max="100" step="5" data-setting="miniBrickSpecial" disabled><output for="adminMiniBrickSpecial" data-setting-output="miniBrickSpecial">25</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMiniLandSpecial">Chance of a <strong>special item</strong> from Land of the Picture (%): higher, because it is the hardest game. <em>(default: 45%)</em></label>
+                <div class="admin-range"><input id="adminMiniLandSpecial" type="range" min="0" max="100" step="5" data-setting="miniLandSpecial" disabled><output for="adminMiniLandSpecial" data-setting-output="miniLandSpecial">45</output></div>
+              </div>
+              <p class="admin-help">Same Pictures always gives a cat treat, Change Places plain items and snacks, Picture Bubbles plain and middling items and snacks. The six snacks with a reaction of their own (cotton candy, cookie, soda, popcorn, ice cream, doughnut) come from Picture Bricks and Land of the Picture only, too.</p>
               <p class="admin-help">Only public artworks come up, and never one whose artist chose "Don’t use this artwork in games". Items at the end of a game need update 0064 from "DB updates".</p>
             </div>
             <div class="admin-option-card">
@@ -840,15 +841,15 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-235409"></script>
-<script src="/js/i18n/en.js?v=20261224-235409"></script>
-<script src="/js/common.js?v=20261224-235409"></script>
-<script src="/js/auth.js?v=20261224-235409"></script>
-<script src="/js/notifications.js?v=20261224-235409"></script>
-<script src="/js/push.js?v=20261224-235409"></script>
-<script src="/js/color-engine.js?v=20261224-235409"></script>
-<script src="/js/matching.js?v=20261224-235409"></script>
-<script src="/js/admin-db.js?v=20261224-235409"></script>
-<script src="/js/admin.js?v=20261224-235409"></script>
+<script src="/js/supabase-client.js?v=20261225-002641"></script>
+<script src="/js/i18n/en.js?v=20261225-002641"></script>
+<script src="/js/common.js?v=20261225-002641"></script>
+<script src="/js/auth.js?v=20261225-002641"></script>
+<script src="/js/notifications.js?v=20261225-002641"></script>
+<script src="/js/push.js?v=20261225-002641"></script>
+<script src="/js/color-engine.js?v=20261225-002641"></script>
+<script src="/js/matching.js?v=20261225-002641"></script>
+<script src="/js/admin-db.js?v=20261225-002641"></script>
+<script src="/js/admin.js?v=20261225-002641"></script>
 </body>
 </html>

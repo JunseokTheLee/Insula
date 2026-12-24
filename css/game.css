@@ -3,6 +3,9 @@
    played too. The screen a game is played on is css/mini.css. */
 .game-page .game-lead{font-size:16px;line-height:1.6;color:var(--h-ink-2);}
 .game-tiles{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr));gap:20px 18px;margin:0;padding:6px 0 0;}
+/* Five in a row, or three and two: never four and a lonely one. */
+@media (min-width:900px){ .game-tiles{grid-template-columns:repeat(3,minmax(0,1fr));} }
+@media (min-width:1140px){ .game-tiles{grid-template-columns:repeat(5,minmax(0,1fr));} }
 .game-tiles li{display:flex;min-width:0;}
 .game-tile{
   --face:var(--h-milk);--lip:var(--h-lip);
@@ -16,7 +19,8 @@
 .game-tile > .hi{font-size:92px;}
 .game-tile b{--font:var(--h-cute);margin-top:6px;font-weight:400;font-size:23px;line-height:1.25;word-break:keep-all;}
 .game-tile span.how{font-size:14.5px;line-height:1.5;word-break:keep-all;text-wrap:balance;}
-.game-tile .got{--font:var(--h-cute);display:inline-flex;align-items:center;gap:5px;margin-top:auto;padding:4px 14px 3px;border-radius:14px;background:var(--h-milk);font-size:15px;line-height:1.4;} .game-tile .got .hi{font-size:19px;}
+.game-tile .tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:auto;padding-top:4px;}
+.game-tile .got{--font:var(--h-cute);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:4px 14px 3px;border-radius:14px;background:var(--h-milk);font-size:15px;line-height:1.4;} .game-tile .got .hi{font-size:19px;}
 @media (hover:hover){ .game-tile:hover{transform:translateY(-2px);box-shadow:0 8px 0 var(--lip),0 18px 32px rgba(122,80,38,.15);} }
 .game-tile:active{transform:translateY(4px);box-shadow:0 2px 0 var(--lip),0 6px 14px rgba(122,80,38,.13);}
 .game-tile:focus-visible{outline:3px solid var(--h-ring);outline-offset:4px;}
@@ -29,5 +33,5 @@
 @media (max-width:640px){
   /* Lines instead of tiles: all five are seen at once. */
   .game-tiles{gap:15px;} .game-tile{display:grid;grid-template-columns:auto minmax(0,1fr);justify-items:start;align-content:center;gap:2px 14px;min-height:104px;padding:15px 20px 16px 16px;border-radius:28px;text-align:left;} .game-tile.main{display:grid;}
-  .game-tile::before{inset:7px;border-radius:21px;} .game-tile > .hi{grid-row:1/span 3;font-size:68px;} .game-tile b{margin:0;font-size:21px;align-self:end;} .game-tile span.how{text-wrap:wrap;} .game-tile .got{margin-top:3px;}
+  .game-tile::before{inset:7px;border-radius:21px;} .game-tile > .hi{grid-row:1/span 3;font-size:68px;} .game-tile b{margin:0;font-size:21px;align-self:end;} .game-tile span.how{text-wrap:wrap;} .game-tile .tags{justify-content:flex-start;margin-top:0;}
 }

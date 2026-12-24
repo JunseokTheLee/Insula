@@ -23,7 +23,11 @@
     tiles.replaceChildren(...keys.map(k => {
       const li = document.createElement('li'), b = document.createElement('button'), n = Mini.stars(k), put = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text) e.textContent = text; b.append(e); return e; };
       b.type = 'button'; b.className = 'game-tile ' + Mini.face(k); b.dataset.game = k; put('span', 'hi ' + Mini.icon(k)).setAttribute('aria-hidden', 'true'); put('b', '', Mini.name(k)); put('span', 'how', Mini.how(k));
-      if (n) { const got = put('span', 'got'); got.innerHTML = '<span class="hi hi-sparkle" aria-hidden="true"></span>'; got.append(tr('miniStars', { n })); }
+      // What it gives, and the stars won so far.
+      const gift = Mini.gives(settings, k), tags = gift || n ? put('span', 'tags') : null;
+      const tag = (cls, icon, text) => { const e = document.createElement('span'); e.className = cls; e.innerHTML = `<span class="hi hi-${icon}" aria-hidden="true"></span>`; e.append(text); tags.append(e); };
+      if (gift) tag('got gift-' + gift, { cat: 'cat', plain: 'hat' }[gift] || 'gift', tr('miniGives' + gift[0].toUpperCase() + gift.slice(1)));
+      if (n) tag('got', 'sparkle', tr('miniStars', { n }));
       b.onclick = () => play(k); li.append(b); return li;
     }));
   }

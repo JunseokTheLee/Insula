@@ -67,6 +67,14 @@
 // Development: on localhost window.__mini = { g, game } of the round on the screen.
 "use strict";
 (function () {
+  // What a finished round gives: the harder, the better (hall_claim_item in
+  // supabase/updates/0064_mini_games.sql). → 'cat' | 'plain' | 'special' | 'more', or '' for nothing.
+  function gives(s, key) {
+    if (!(s.miniItemsPerDay > 0) || s.hallEnabled === false || s.hallItemsEnabled === false) return '';
+    if (key === 'match') return s.hallCatEnabled === false ? 'plain' : 'cat';
+    const n = { brick: s.miniBrickSpecial, land: s.miniLandSpecial }[key] || 0;
+    return !n ? 'plain' : key === 'land' && n > s.miniBrickSpecial ? 'more' : 'special';
+  }
   // From the easiest to the hardest, which is the order they stand in everywhere.
   const KINDS = { match: 'pink', swap: 'lilac', bubble: 'blue', brick: 'main', land: 'mint' };
   const games = {}, cap = k => k[0].toUpperCase() + k.slice(1);
@@ -317,7 +325,7 @@
 
   const name = key => tr('mini' + cap(key)), may = (s, key) => s.miniGamesEnabled !== false && (!key || s[`mini${cap(key)}Enabled`] !== false);
   window.Mini = Object.assign(window.Mini || {}, {
-    KEYS: Object.keys(KINDS), add(key, game) { games[key] = game; }, open, name, how: key => tr(`mini${cap(key)}How`), icon: key => 'hi-g-' + key, face: key => KINDS[key], on: may,
+    KEYS: Object.keys(KINDS), add(key, game) { games[key] = game; }, open, name, how: key => tr(`mini${cap(key)}How`), icon: key => 'hi-g-' + key, face: key => KINDS[key], gives, on: may,
     stars: key => (notes().stars || {})[key] || 0, get isOpen() { return !!now; }, close() { if (now) now.close(); },
   });
 })();

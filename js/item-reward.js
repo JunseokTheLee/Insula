@@ -30,7 +30,7 @@ async function showItemReward(box, claim) {
   box.hidden = true; box.textContent = '';
   let s;
   try { s = await getSiteSettings(); } catch (e) { return null; }
-  if (!mine() || s.hallEnabled === false || s.hallItemsEnabled === false) return null;
+  if (!mine() || s.hallEnabled === false || s.hallItemsEnabled === false || !(s.miniItemsPerDay > 0)) return null;
 
   if (!claim) {
     const text = document.createElement('p'); text.className = 'item-reward-hint'; text.textContent = tr('itemRewardSignIn');
@@ -55,7 +55,7 @@ async function showItemReward(box, claim) {
   const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = slot; pic.append(hallItemPic(r.key, innerWidth <= 640 ? 88 : 108));
   const body = document.createElement('div');
   const line = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; body.append(p); };
-  line('item-reward-kicker', tr(r.already ? 'itemRewardAlready' : { snack: 'itemRewardSnack', cat: 'itemRewardCat' }[slot] || 'itemRewardNew'));
+  line('item-reward-kicker', tr(r.already ? 'itemRewardAlready' : { snack: r.tier === 3 ? 'itemRewardSnackSpecial' : 'itemRewardSnack', cat: 'itemRewardCat' }[slot] || (r.tier === 3 ? 'itemRewardSpecial' : 'itemRewardNew')));
   line('item-reward-name', hallItemName(r.key));
   line('item-reward-hint', tr({ snack: 'itemRewardSnackHint', cat: 'itemRewardCatHint' }[slot] || 'itemRewardWearHint'));
   const go = document.createElement('a'); go.className = 'item-reward-link';

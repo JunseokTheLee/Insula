@@ -509,7 +509,9 @@ const T = {
 
   // ── Where the hall meets the rest: a game's item, an artist's flowers (2026-12-24) ──
   itemRewardNew: 'You got a new item',
+  itemRewardSpecial: 'You got a special item!',
   itemRewardSnack: 'You got a snack',
+  itemRewardSnackSpecial: 'You got a special snack!',
   itemRewardCat: 'You got a cat treat',
   itemRewardAlready: 'You already have the item from this board',
   itemRewardWearHint: 'Try it on your character in the exhibition hall.',
@@ -519,6 +521,7 @@ const T = {
   itemRewardVisit: 'Visit the hall',
   itemRewardSignIn: 'Sign in and every game you finish gives your hall character something to wear or eat.',
   // Mini games (js/mini-core.js) — /{lang}/game and the pads in the hall's garden
+  miniGivesCat: 'Cat treats', miniGivesPlain: 'Wear & snacks', miniGivesSpecial: 'Special items', miniGivesMore: 'More special items',
   miniMatch: 'Same Pictures', miniMatchHow: 'Turn two cards at a time and find the pairs',
   miniBrick: 'Picture Bricks', miniBrickHow: 'Bounce the ball and find the picture behind the bricks',
   miniLand: 'Land of the Picture', miniLandHow: 'Draw lines, mind the dust and win the picture',

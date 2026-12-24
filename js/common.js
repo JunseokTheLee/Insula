@@ -726,8 +726,13 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   miniGamesEnabled: true,
   miniMatchEnabled: true, miniBrickEnabled: true, miniLandEnabled: true, miniBubbleEnabled: true, miniSwapEnabled: true,
   miniSoundDefault: true,
-  // Items one member can win in 24 hours; the games go on without them.
-  miniItemsPerDay: 20,
+  // Items one member can win in 24 hours; the games go on without them. 0, and
+  // no word of items anywhere, until update 0064 sets it to 20.
+  miniItemsPerDay: 0,
+  // In a hundred finished rounds of the two hardest games, how many give one of
+  // the special things to wear. The other games never do. (hall_claim_item)
+  miniBrickSpecial: 25,
+  miniLandSpecial: 45,
   // How far back the admin "New members" list reaches.
   adminNewMemberDays: 5,
   // Costs one interval a second and a few hundred bytes of localStorage.
@@ -792,12 +797,9 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // How long a flower stands under an artwork. supabase_hall.sql reads the
   // same key; every flower stays counted for the artist after it is gone.
   hallFlowerHours: 24,
-  // One random item for every finished game; this many in a hundred are
-  // snacks, and this many treats for the hall's cat (none while it is
-  // switched off). Enforced by hall_claim_item in the database.
+  // One item for every finished game. Enforced by hall_claim_item in the
+  // database; what each game gives is under the mini games above.
   hallItemsEnabled: true,
-  hallSnackChance: 35,
-  hallCatSnackChance: 15,
   // Seconds the effect of a snack is seen once it is eaten up (js/hall-treats.js):
   // eaten alone, and together with somebody. 0: no effect.
   hallTreatSeconds: 60,
