@@ -1,6 +1,6 @@
 // Sitewide network page: every user, mapped by follow relationships.
 // Needs js/graph-common.js for truncateLabel and js/common.js for
-// fetchAllRows/getSiteSettings, both loaded first.
+// fetchAllRows/selectProfiles/shownName/getSiteSettings, both loaded first.
 "use strict";
 
 let globalGraphSim = null;
@@ -115,6 +115,15 @@ async function fetchGlobalGraphData() {
   // so .order('saved_id') here combines with fetchAllRows' own
   // .order('saver_id') into order=saved_id,saver_id, which is exactly that
   // key. Leaving the default 'id' would fail outright with 42703.
+  //
+  // The English page shows English names (common.js "English names and
+  // bios"). The check is for an older common.js, which can answer for a
+  // minute after a deploy (CLAUDE.md 12). A name is a label and nothing more:
+  // where somebody stands and how big they are comes from the order of the
+  // ids and from the follows, so it is the same in both languages.
+  const english = typeof selectProfiles === 'function';
+  const profileCols = 'id,username,avatar_url';
+  const readProfiles = cols => fetchAllRows(() => sb.from('profiles').select(cols, { count: 'exact' }));
   const [{ data: rows, error }, { data: profiles, error: profErr }] = await Promise.all([
     fetchAllRows(
       () => sb.from('user_saves')
@@ -122,9 +131,7 @@ async function fetchGlobalGraphData() {
         .order('saved_id', { ascending: true }),
       { orderBy: 'saver_id' }
     ),
-    fetchAllRows(
-      () => sb.from('profiles').select('id,username,avatar_url', { count: 'exact' })
-    ),
+    english ? selectProfiles(profileCols, readProfiles) : readProfiles(profileCols),
   ]);
   if (error) { console.error('load global network error:', error); return { nodes: [], links: [] }; }
   if (profErr) { console.error('load global network profiles error:', profErr); return { nodes: [], links: [] }; }
@@ -153,7 +160,7 @@ async function fetchGlobalGraphData() {
   // just render as isolated, unconnected nodes — since this is the sitewide
   // "every user" view, not just the users who happen to be connected.
   const nodes = visibleProfiles.map(p => ({
-    id: p.id, label: p.username || tr('anonymous'), avatar_url: p.avatar_url || '', degree: degree.get(p.id) || 0,
+    id: p.id, label: (english ? shownName(p) : p.username) || tr('anonymous'), avatar_url: p.avatar_url || '', degree: degree.get(p.id) || 0,
   }));
   const links = [...pairs.values()].map(p => ({
     source: p.aToB ? p.a : p.b,

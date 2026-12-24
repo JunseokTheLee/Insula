@@ -8,7 +8,8 @@
 // mosaic_submission_likes (supabase_mosaic_like_count.sql); until that SQL
 // is applied the page falls back to newest-first without counts.
 // Needs common.js (sb, cdnUrl, artworkUrl, ARTWORK_ROW_COLS, fmtShortDate,
-// isUserBlocked, isSchemaMismatchError), auth.js (authReady) and
+// isUserBlocked, isSchemaMismatchError, loadEnglishNames, authorName,
+// englishNameFilter), auth.js (authReady) and
 // lightbox.js (openLightbox — cards open in place rather than navigating)
 // loaded first.
 "use strict";
@@ -25,8 +26,15 @@ let artworksHasLikeCount = true; // false once the column turns out to be missin
 let artworksHasPieces = true; // false once parent_id (supabase_mosaic_pieces.sql) turns out to be missing
 let artworksHasPublic = true; // false once is_public (supabase_portfolios.sql) turns out to be missing
 
+// On the English page the artists go by their English names, on the cards and
+// in the search (common.js "English names and bios"). Checked because an
+// older common.js can answer for a minute after a deploy (CLAUDE.md 12), and
+// the page would stay empty.
+const artworksEnglish = typeof loadEnglishNames === 'function';
+let artworksNameFilter = ''; // the artists the current search finds by English name
+
 function artworkCardEl(sub) {
-  const name = sub.author_name || tr('anonymous');
+  const name = (artworksEnglish ? authorName(sub) : sub.author_name) || tr('anonymous');
   const card = document.createElement('a');
   card.className = 'artwork-card';
   card.href = artworkUrl(sub.id);
@@ -103,7 +111,7 @@ function artworksPageQuery() {
   if (artworksHasPublic) q = q.eq('is_public', true); // private artworks are not browsed (supabase_portfolios.sql)
   if (artworksQuery) {
     const v = artworksSearchValue();
-    q = q.or(`art_title.ilike.${v},author_name.ilike.${v}`);
+    q = q.or(`art_title.ilike.${v},author_name.ilike.${v}${artworksNameFilter}`);
   }
   if (artworksSort === 'liked' && artworksHasLikeCount) q = q.order('like_count', { ascending: false });
   return q.order('created_at', { ascending: false }).order('id', { ascending: false })
@@ -114,7 +122,16 @@ async function loadMoreArtworks() {
   artworksLoading = true;
   const run = artworksRun;
   updateArtworksMore();
-  let { data, error } = await artworksPageQuery();
+  // The names are wanted before the first card is drawn, and before a search
+  // is sent. They are read once; on the Korean page there is nothing to read.
+  const names = artworksEnglish ? loadEnglishNames() : null;
+  if (names && artworksQuery) {
+    await names;
+    if (run !== artworksRun) return;
+    // Settled with the first page: the later ones count on from it.
+    if (!artworksOffset) artworksNameFilter = englishNameFilter(artworksQuery);
+  }
+  let [{ data, error }] = await Promise.all([artworksPageQuery(), names]);
   // supabase_mosaic_like_count.sql / supabase_mosaic_pieces.sql not applied
   // yet: the error names the missing column — drop that one (not both) and
   // ask again, at most once per column.
@@ -153,6 +170,7 @@ function updateArtworksMore() {
 }
 function resetArtworks() {
   artworksRun++;
+  artworksNameFilter = '';
   artworksOffset = 0; artworksShown = 0; artworksDone = false; artworksLoading = false;
   document.getElementById('artworksGrid').innerHTML = '';
   document.getElementById('artworksEmpty').style.display = 'none';
