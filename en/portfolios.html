@@ -48,7 +48,7 @@
 <link rel="stylesheet" href="/css/base.css?v=20261224-125225">
 <link rel="stylesheet" href="/css/portfolio.css?v=20261224-125225">
 </head>
-<body class="pf-dark">
+<body>
 <div class="app">
   <header class="topnav">
    <a class="logo" id="logoHome" href="/en/">Weavo</a>
@@ -77,26 +77,26 @@
       <a class="back" href="/en/campaigns">&larr; Back</a>
     </div>
     <div class="pf-dir">
-      <div class="pf-dir-eyebrow">Weavo</div>
       <div class="page-title-row">
         <h1 class="pf-dir-title">Portfolios</h1>
         <button type="button" class="info-btn" data-info-open aria-haspopup="dialog">What is a portfolio?</button>
       </div>
       <p class="pf-dir-desc">Artists’ own selections of their work, in their own order — every public portfolio from the Weavo community.</p>
       <div class="pf-dir-tabs">
-        <button type="button" class="pf-dir-tab active" id="pfTabRecent">Newest</button>
-        <button type="button" class="pf-dir-tab" id="pfTabMine">My portfolios</button>
+        <button type="button" class="h-tab" id="pfTabRecent" aria-pressed="true">Newest</button>
+        <button type="button" class="h-tab" id="pfTabMine" aria-pressed="false">My portfolios</button>
       </div>
     </div>
     <div class="pf-dir-grid" id="portfoliosGrid"></div>
     <div class="empty-note" id="portfoliosEmpty" style="display:none;"></div>
     <div class="pf-dir-cta">
       <div class="pf-dir-cta-inner">
+        <img class="play-doll" src="/hall/play-color.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
         <div>
           <h3>Your work, on your own terms.</h3>
           <p>Pick the pieces, set the order, choose who sees it — and share a single link.</p>
         </div>
-        <button type="button" class="pf-btn primary" id="portfoliosCtaBtn">Create a portfolio <span aria-hidden="true">&rarr;</span></button>
+        <button type="button" class="h-btn main" id="portfoliosCtaBtn"><span class="hi hi-picture" aria-hidden="true"></span>Create a portfolio</button>
       </div>
     </div>
   </main>
@@ -214,19 +214,19 @@
         <svg viewBox="0 0 420 210" class="fd-collections" role="img" aria-label="Two portfolio cards, each holding a small grid of artwork swatches with a title and a public or link-only label, next to a dashed placeholder card for starting a new portfolio.">
           <g class="fd-card">
             <rect x="24" y="16" width="118" height="170" rx="2" class="fd-card-body"/>
-            <rect x="32" y="24" width="49" height="49" class="fd-swatch" fill="#FF8C69"/>
-            <rect x="85" y="24" width="49" height="49" class="fd-swatch" fill="#F4D35E"/>
-            <rect x="32" y="77" width="49" height="49" class="fd-swatch" fill="#1A3C2B"/>
-            <rect x="85" y="77" width="49" height="49" class="fd-swatch" fill="#9EFFBF"/>
+            <rect x="32" y="24" width="49" height="49" class="fd-swatch" fill="#ff9b82"/>
+            <rect x="85" y="24" width="49" height="49" class="fd-swatch" fill="#ffd97a"/>
+            <rect x="32" y="77" width="49" height="49" class="fd-swatch" fill="#9bcde0"/>
+            <rect x="85" y="77" width="49" height="49" class="fd-swatch" fill="#a5d9b0"/>
             <text x="32" y="146" class="fd-card-title">Quiet Blues</text>
             <text x="32" y="161" class="fd-card-meta">12 pieces &middot; Public</text>
           </g>
           <g class="fd-card">
             <rect x="162" y="16" width="118" height="170" rx="2" class="fd-card-body"/>
-            <rect x="170" y="24" width="49" height="49" class="fd-swatch" fill="#9EFFBF"/>
-            <rect x="223" y="24" width="49" height="49" class="fd-swatch" fill="#FF8C69"/>
+            <rect x="170" y="24" width="49" height="49" class="fd-swatch" fill="#a5d9b0"/>
+            <rect x="223" y="24" width="49" height="49" class="fd-swatch" fill="#ff9b82"/>
             <rect x="170" y="77" width="49" height="49" class="fd-swatch-empty"/>
-            <rect x="223" y="77" width="49" height="49" class="fd-swatch" fill="#F4D35E"/>
+            <rect x="223" y="77" width="49" height="49" class="fd-swatch" fill="#ffd97a"/>
             <text x="170" y="146" class="fd-card-title">Studio Sketches</text>
             <text x="170" y="161" class="fd-card-meta">6 pieces &middot; Link only</text>
           </g>

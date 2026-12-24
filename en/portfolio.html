@@ -49,7 +49,7 @@
 <link rel="stylesheet" href="/css/base.css?v=20261224-125225">
 <link rel="stylesheet" href="/css/portfolio.css?v=20261224-125225">
 </head>
-<body class="pf-dark pf-view">
+<body class="pf-view">
 <div class="app">
   <header class="topnav">
    <a class="logo" id="logoHome" href="/en/">Weavo</a>
@@ -75,49 +75,49 @@
   </header>
   <main class="main main-scroll pf-page">
     <div class="backnav pf-backnav">
-      <a class="pf-home" id="pfHomeBtn" href="/en/" aria-label="Weavo home">Weavo</a>
+      <a class="h-btn pf-home" id="pfHomeBtn" href="/en/" aria-label="Weavo home">Weavo</a>
       <a class="back" id="pfBackBtn" href="/en/portfolios">&larr; Portfolios</a>
       <div class="pf-owner-tools" id="pfOwnerTools" hidden>
-        <button type="button" class="pf-btn" id="pfEditBtn"><span class="ico ui-ico ui-ico-pencil" aria-hidden="true"></span><span class="txt">Edit</span></button>
-        <button type="button" class="pf-btn" id="pfAddBtn"><span class="ico ui-ico ui-ico-plus" aria-hidden="true"></span><span class="txt">Add artworks</span></button>
-        <button type="button" class="pf-btn" id="pfArrangeBtn"><span class="ico ui-ico ui-ico-sort" aria-hidden="true"></span><span class="txt">Arrange</span></button>
-        <button type="button" class="pf-btn danger" id="pfDeleteBtn"><span class="ico ui-ico ui-ico-trash" aria-hidden="true"></span><span class="txt">Delete</span></button>
+        <button type="button" class="h-btn small" id="pfEditBtn"><span class="hi hi-pencil" aria-hidden="true"></span><span class="txt">Edit</span></button>
+        <button type="button" class="h-btn small" id="pfAddBtn"><span class="hi hi-plus" aria-hidden="true"></span><span class="txt">Add artworks</span></button>
+        <button type="button" class="h-btn small" id="pfArrangeBtn"><span class="hi hi-pf-sort" aria-hidden="true"></span><span class="txt">Arrange</span></button>
+        <button type="button" class="h-btn small pink" id="pfDeleteBtn"><span class="hi hi-pf-trash" aria-hidden="true"></span><span class="txt">Delete</span></button>
       </div>
     </div>
     <header class="pf-hero" id="pfHero">
-      <div class="pf-hero-bg" id="pfHeroBg" aria-hidden="true"></div>
       <div class="pf-hero-inner">
         <div class="pf-hero-text">
-          <div class="pf-eyebrow"><span>Portfolio</span><span aria-hidden="true">·</span><span id="pfCount"></span><span class="pf-badge" id="pfVisBadge" hidden></span></div>
+          <div class="pf-eyebrow"><span class="play-chip"><span class="hi hi-picture" aria-hidden="true"></span>Portfolio</span><span class="play-chip" id="pfCount"></span><span class="play-chip pf-badge" id="pfVisBadge" hidden></span></div>
           <h1 class="pf-title" id="pfTitle">Loading…</h1>
           <p class="pf-desc" id="pfDesc"></p>
           <div class="pf-artist" id="pfArtist"></div>
           <div class="pf-actions">
-            <button type="button" class="pf-btn primary" id="pfHallBtn" disabled><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2.9 20.2 7.4v9.2L12 21.1l-8.2-4.5V7.4z M3.8 7.4 12 11.9l8.2-4.5 M12 11.9v9.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span>3D gallery</span></button>
-            <button type="button" class="pf-btn" id="pfShareBtn"><span class="ico ui-ico ui-ico-link" aria-hidden="true"></span><span>Copy link</span></button>
-            <button type="button" class="pf-btn" id="pfSlideshowBtn" disabled><span class="ico ui-ico ui-ico-play" aria-hidden="true"></span><span>Slideshow</span></button>
+            <button type="button" class="h-btn main" id="pfHallBtn" disabled><span class="hi hi-gallery" aria-hidden="true"></span><span>3D gallery</span></button>
+            <button type="button" class="h-btn" id="pfShareBtn"><span class="hi hi-pf-link" aria-hidden="true"></span><span>Copy link</span></button>
+            <button type="button" class="h-btn" id="pfSlideshowBtn" disabled><span class="hi hi-pf-play" aria-hidden="true"></span><span>Slideshow</span></button>
           </div>
         </div>
-        <div class="pf-cover" id="pfCover"></div>
+        <div class="pf-cover play-mount" id="pfCover"></div>
       </div>
     </header>
     <section class="pf-works" id="pfWorks" data-layout="grid">
       <div class="pf-works-head">
-        <span>Works</span>
+        <h2 class="play-kicker"><span class="hi hi-picture" aria-hidden="true"></span>Works</h2>
         <div class="pf-layouts" id="pfLayouts" hidden>
-          <button type="button" data-layout="grid">Grid</button>
-          <button type="button" data-layout="masonry">Masonry</button>
-          <button type="button" data-layout="story">Story</button>
+          <button type="button" class="h-tab" data-layout="grid" aria-pressed="true">Grid</button>
+          <button type="button" class="h-tab" data-layout="masonry" aria-pressed="false">Masonry</button>
+          <button type="button" class="h-tab" data-layout="story" aria-pressed="false">Story</button>
         </div>
       </div>
       <div class="pf-items" id="pfItems"></div>
-      <div class="pf-empty" id="pfEmpty" hidden>
-        <div id="pfEmptyText"></div>
-        <button type="button" class="pf-btn primary" id="pfEmptyAdd" hidden>＋ Add artworks</button>
+      <div class="pf-empty play-notice" id="pfEmpty" hidden>
+        <img class="play-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+        <p id="pfEmptyText"></p>
+        <button type="button" class="h-btn main" id="pfEmptyAdd" hidden><span class="hi hi-plus" aria-hidden="true"></span>Add artworks</button>
       </div>
     </section>
     <section class="pf-more" id="pfMore" hidden>
-      <h2>More by this artist</h2>
+      <h2 class="play-kicker"><span class="hi hi-gallery" aria-hidden="true"></span>More by this artist</h2>
       <div class="pf-more-grid" id="pfMoreGrid"></div>
     </section>
     <div class="pf-made-with">A portfolio on <a href="/en/">Weavo</a> — where artists’ work becomes a shared mosaic.</div>
@@ -135,8 +135,8 @@
   <div class="pf-show-bar" id="pfShowBar"></div>
   <div class="pf-show-stage">
     <img id="pfShowImg" src="" alt="">
-    <button type="button" class="pf-show-nav pf-show-prev" id="pfShowPrev" aria-label="Previous">&#8249;</button>
-    <button type="button" class="pf-show-nav pf-show-next" id="pfShowNext" aria-label="Next">&#8250;</button>
+    <button type="button" class="h-round pf-show-nav pf-show-prev" id="pfShowPrev" aria-label="Previous"><span class="hi hi-prev" aria-hidden="true"></span></button>
+    <button type="button" class="h-round pf-show-nav pf-show-next" id="pfShowNext" aria-label="Next"><span class="hi hi-next" aria-hidden="true"></span></button>
   </div>
   <div class="pf-show-cap">
     <div class="pf-show-text">
@@ -145,9 +145,9 @@
       <div class="pf-show-desc" id="pfShowDesc"></div>
     </div>
     <div class="pf-show-ctl">
-      <span class="pf-show-count" id="pfShowCount"></span>
-      <button type="button" class="pf-show-btn" id="pfShowPlay">Pause</button>
-      <button type="button" class="pf-show-btn" id="pfShowClose">Close</button>
+      <span class="play-chip pf-show-count" id="pfShowCount"></span>
+      <button type="button" class="h-btn mint play-ico hi-pf-pause" id="pfShowPlay">Pause</button>
+      <button type="button" class="h-btn play-ico hi-close" id="pfShowClose">Close</button>
     </div>
   </div>
 </div>
@@ -182,8 +182,8 @@
     </div>
     <div class="field-error" id="pe-error"></div>
     <div class="modal-actions">
-      <button id="pe-cancel" class="btn-cancel">Cancel</button>
-      <button id="pe-submit" class="btn-primary">Save</button>
+      <button type="button" id="pe-cancel" class="h-btn soft">Cancel</button>
+      <button type="button" id="pe-submit" class="h-btn main">Save</button>
     </div>
   </div>
 </div>
@@ -194,7 +194,7 @@
     <div id="pf-add-list"></div>
     <div class="empty-note" id="pf-add-empty" style="display:none;padding:16px;">You haven’t uploaded any artwork yet.</div>
     <div class="modal-actions">
-      <button id="pf-add-done" class="btn-primary">Done</button>
+      <button type="button" id="pf-add-done" class="h-btn main">Done</button>
     </div>
   </div>
 </div>

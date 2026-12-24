@@ -1,5 +1,5 @@
 // Portfolio page (/{lang}/portfolios/{id}) — an artist's own artworks, in
-// the order they chose, shown as a dark gallery: a hero with the cover, a
+// the order they chose, on cream and paper: a sheet with the cover, a
 // grid / masonry / story layout, a slideshow, a copy-link button, and the
 // owner's tools (details, add artworks, reorder, cover, delete). The share
 // card the owner's browser renders here is what social apps unfurl
@@ -53,8 +53,9 @@ function pfLayout() { return PF_LAYOUTS.includes(pf.layout) ? pf.layout : 'grid'
 
 // ---------- accent colour from the cover ----------
 function accentFromRgb(r, g, b) {
-  // The cover's average, pushed to something that reads on near-black:
-  // keep the hue, guarantee saturation and lightness.
+  // The cover's average made into the pale tape that holds the pictures on
+  // the page: the hue is kept, the rest is a pastel. Never for lettering —
+  // it would not be read on cream.
   const max = Math.max(r, g, b) / 255, min = Math.min(r, g, b) / 255, l = (max + min) / 2;
   let h = 0, s = 0;
   if (max !== min) {
@@ -65,20 +66,11 @@ function accentFromRgb(r, g, b) {
     else if (max === gg) h = ((bb - rr) / d + 2) / 6;
     else h = ((rr - gg) / d + 4) / 6;
   }
-  s = Math.max(.42, Math.min(.85, s));
-  return `hsl(${Math.round(h * 360)} ${Math.round(s * 100)}% 70%)`;
-}
-// A 40px-wide copy of the cover for the hero backdrop: stretched over the
-// hero it is already soft, so the CSS blur on top can stay small (a large
-// blur over a viewport-sized layer is expensive on every scroll frame).
-function tinyCopyUrl(img) {
-  try {
-    const c = document.createElement('canvas');
-    const w = 40, h = Math.max(1, Math.round(40 * (img.naturalHeight || 1) / (img.naturalWidth || 1)));
-    c.width = w; c.height = h;
-    c.getContext('2d').drawImage(img, 0, 0, w, h);
-    return c.toDataURL('image/jpeg', 0.7);
-  } catch (e) { return null; }   // cross-origin picture: keep the full-size one
+  // A cover with no colour of its own gets the site's coral tape, not the
+  // red that hue 0 would mean.
+  if (s < .04) return '#ffcbbe';
+  s = Math.max(.45, Math.min(.8, s));
+  return `hsl(${Math.round(h * 360)} ${Math.round(s * 100)}% 80%)`;
 }
 function applyAccentFrom(img) {
   try {
@@ -142,7 +134,7 @@ function renderHero() {
   artist.appendChild(text);
   if (pf.owner_id && me.id !== pf.owner_id) {
     const follow = document.createElement('button');
-    follow.type = 'button'; follow.className = 'pf-btn pf-follow'; follow.textContent = tr('followLabel');
+    follow.type = 'button'; follow.className = 'h-btn small pink pf-follow'; follow.textContent = tr('followLabel');
     follow.onclick = () => toggleUserFollow(pf.owner_id, follow);
     artist.appendChild(follow);
     if (me.id) fetchIsFollowing(me.id, pf.owner_id).then(on => {
@@ -153,19 +145,16 @@ function renderHero() {
 
   const cover = pfCoverSub();
   const coverEl = document.getElementById('pfCover');
-  const bg = document.getElementById('pfHeroBg');
   coverEl.innerHTML = '';
   if (cover) {
     const src = cdnUrl(cover.thumb_url || cover.image_url);
     const img = document.createElement('img');
     img.alt = cover.art_title ? tr('artworkThumbAlt', { title: cover.art_title, name }) : '';
     img.src = src;
-    img.addEventListener('load', () => { applyAccentFrom(img); bg.style.backgroundImage = `url("${tinyCopyUrl(img) || src}")`; }, { once: true });
+    img.addEventListener('load', () => applyAccentFrom(img), { once: true });
     coverEl.appendChild(img);
     coverEl.onclick = () => openLightbox(cover);
-    bg.style.backgroundImage = `url("${src}")`;
   } else {
-    bg.style.backgroundImage = '';
     document.body.style.removeProperty('--pf-accent');
   }
 }
@@ -178,21 +167,18 @@ function itemEl(item, index) {
   el.className = 'pf-item';
   el.href = artworkUrl(sub.id);
   el.dataset.id = sub.id;
-  el.style.transitionDelay = `${Math.min(index % 12, 8) * 45}ms`;
+  el.style.setProperty('--pf-late', `${Math.min(index % 12, 8) * 45}ms`);
   const img = document.createElement('img');
   img.loading = index < 8 ? 'eager' : 'lazy';
   img.decoding = 'async';
   img.src = cdnUrl(pfLayout() === 'story' ? (sub.image_url || sub.thumb_url) : (sub.thumb_url || sub.image_url));
   img.alt = sub.art_title ? tr('artworkThumbAlt', { title: sub.art_title, name: sub.author_name || tr('anonymous') }) : '';
   el.appendChild(img);
-  if (sub.is_public === false && isPfOwner()) {
-    const dot = document.createElement('span'); dot.className = 'pf-private-dot'; dot.textContent = tr('privateBadge');
-    el.appendChild(dot);
-  }
-  if (pfEditMode && pf.cover_submission_id === sub.id) {
-    const dot = document.createElement('span'); dot.className = 'pf-cover-dot'; dot.textContent = tr('pfCoverBadge');
-    el.appendChild(dot);
-  }
+  const marks = document.createElement('span'); marks.className = 'pf-marks';
+  const mark = (cls, text) => { const m = document.createElement('span'); m.className = 'play-chip ' + cls; m.textContent = text; marks.appendChild(m); };
+  if (sub.is_public === false && isPfOwner()) mark('pf-private-dot', tr('privateBadge'));
+  if (pfEditMode && pf.cover_submission_id === sub.id) mark('pf-cover-dot', tr('pfCoverBadge'));
+  if (marks.childElementCount) el.appendChild(marks);
   const cap = document.createElement('div'); cap.className = 'pf-item-cap';
   const title = document.createElement('div'); title.className = 'pf-item-title'; title.textContent = sub.art_title || tr('untitledArtwork');
   const meta = document.createElement('div'); meta.className = 'pf-item-meta';
@@ -207,17 +193,19 @@ function itemEl(item, index) {
 }
 function itemToolsEl(item, index) {
   const wrap = document.createElement('div'); wrap.className = 'pf-item-tools';
-  const mk = (label, title, onClick, cls) => {
+  const mk = (sticker, title, onClick, cls) => {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'pf-tool' + (cls ? ' ' + cls : ''); b.textContent = label; b.title = title; b.setAttribute('aria-label', title);
+    b.type = 'button'; b.className = 'h-round pf-tool' + (cls ? ' ' + cls : ''); b.title = title;
+    const ico = document.createElement('span'); ico.className = 'hi ' + sticker; ico.setAttribute('aria-hidden', 'true'); b.appendChild(ico);
+    b.setAttribute('aria-label', title);
     b.onclick = e => { e.preventDefault(); e.stopPropagation(); onClick(b); };
     return b;
   };
-  const up = mk('↑', tr('pfMoveUp'), () => moveItem(index, -1));
-  const down = mk('↓', tr('pfMoveDown'), () => moveItem(index, 1));
+  const up = mk('hi-back pf-turn-up', tr('pfMoveUp'), () => moveItem(index, -1));
+  const down = mk('hi-back pf-turn-down', tr('pfMoveDown'), () => moveItem(index, 1));
   up.disabled = index === 0; down.disabled = index === pfItems.length - 1;
-  const cover = mk('★', tr('pfSetCover'), () => setCover(item.submission_id), pf.cover_submission_id === item.submission_id ? 'active' : '');
-  const remove = mk('✕', tr('removeFromCollection'), () => removeItem(item), 'danger');
+  const cover = mk('hi-sparkle', tr('pfSetCover'), () => setCover(item.submission_id), pf.cover_submission_id === item.submission_id ? 'active' : '');
+  const remove = mk('hi-close', tr('removeFromCollection'), () => removeItem(item), 'danger');
   wrap.append(up, down, cover, remove);
   return wrap;
 }
@@ -236,7 +224,7 @@ function renderWorks() {
   const hallBtn = document.getElementById('pfHallBtn');
   hallBtn.hidden = !hallSupported();
   hallBtn.disabled = pfItems.length === 0;
-  document.querySelectorAll('#pfLayouts button').forEach(b => b.classList.toggle('active', b.dataset.layout === pfLayout()));
+  document.querySelectorAll('#pfLayouts button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layout === pfLayout())));
   document.getElementById('pfLayouts').hidden = !isPfOwner();
   revealItems();
 }
@@ -460,11 +448,6 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
-function drawCover(ctx, img, x, y, w, h) {
-  const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
-  const dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
-}
 function wrapLines(ctx, text, maxWidth, maxLines) {
   const words = text.split(/\s+/).filter(Boolean);
   const lines = [];
@@ -494,48 +477,70 @@ function wrapLines(ctx, text, maxWidth, maxLines) {
   }
   return lines;
 }
-async function renderShareCard() {
-  const cover = pfCoverSub();
-  if (!cover || !isPfOwner()) return;
+// The page's own look on a card: cream, a dashed seam, the cover taped on as
+// a paper print — whole, never cropped — and the words in the round lettering.
+async function paintShareCard(cover) {
   const W = 1200, H = 630;
   const img = await loadCardImage(cdnUrl(cover.thumb_url || cover.image_url));
-  if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) {} }
+  const name = (pfOwner && pfOwner.username) || tr('anonymous');
+  const eyebrow = tr('pfCardEyebrow'), count = collectionItemCountText(pfItems.length), site = 'weavo.art';
+  // Jua arrives in slices, each fetched for the letters asked for: ask for
+  // these. A slow or blocked font server must not hold the card up.
+  if (document.fonts && document.fonts.load) {
+    const wait = new Promise(resolve => setTimeout(resolve, 4000));
+    await Promise.race([document.fonts.load("400 40px 'Jua'", pf.title + name + eyebrow + count + site + '…').catch(() => {}), wait]);
+  }
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
-  const accent = getComputedStyle(document.body).getPropertyValue('--pf-accent').trim() || '#9EFFBF';
-  // backdrop: the cover, blurred and darkened
-  ctx.fillStyle = '#0e100f'; ctx.fillRect(0, 0, W, H);
-  ctx.save(); ctx.filter = 'blur(42px) brightness(.55) saturate(1.3)';
-  drawCover(ctx, img, -80, -80, W + 160, H + 160);
-  ctx.restore();
-  const grad = ctx.createLinearGradient(0, 0, W, 0);
-  grad.addColorStop(0, 'rgba(14,16,15,.25)'); grad.addColorStop(.5, 'rgba(14,16,15,.6)'); grad.addColorStop(1, 'rgba(14,16,15,.9)');
-  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-  // the cover itself, framed
+  const accent = getComputedStyle(document.body).getPropertyValue('--pf-accent').trim() || '#ffcbbe';
+  const ink = '#5a3f30', ink2 = '#86664f';
+  const font = "'Jua','Pretendard','Noto Sans KR','Segoe UI',-apple-system,Roboto,Helvetica,Arial,sans-serif";
+  ctx.fillStyle = '#fff6e3'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#e6cfa6'; ctx.lineWidth = 3; ctx.setLineDash([13, 10]); ctx.lineCap = 'round';
+  roundRectPath(ctx, 26, 26, W - 52, H - 52, 34); ctx.stroke(); ctx.setLineDash([]);
+  // the cover: a paper print, a little askew, held by a strip of tape
+  const mat = 17, k = Math.min(472 / img.naturalWidth, 446 / img.naturalHeight);
+  const pw = img.naturalWidth * k, ph = img.naturalHeight * k;
   ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = 50; ctx.shadowOffsetY = 20;
-  roundRectPath(ctx, 72, 75, 480, 480, 22); ctx.fillStyle = '#1c201d'; ctx.fill();
+  ctx.translate(332, H / 2 + 6); ctx.rotate(-1.6 * Math.PI / 180);
+  ctx.shadowColor = 'rgba(122,80,38,.24)'; ctx.shadowBlur = 34; ctx.shadowOffsetY = 14;
+  roundRectPath(ctx, -pw / 2 - mat, -ph / 2 - mat, pw + mat * 2, ph + mat * 2, 9); ctx.fillStyle = '#fffefb'; ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, -pw / 2, -ph / 2, pw, ph);
+  ctx.translate(0, -ph / 2 - mat); ctx.rotate(-1.4 * Math.PI / 180);
+  ctx.fillStyle = accent; ctx.fillRect(-62, -17, 124, 34);
   ctx.restore();
-  ctx.save(); roundRectPath(ctx, 72, 75, 480, 480, 22); ctx.clip(); drawCover(ctx, img, 72, 75, 480, 480); ctx.restore();
-  // words
-  const x = 620, maxW = W - x - 70;
-  const font = "'Pretendard','Noto Sans KR','Segoe UI',-apple-system,Roboto,Helvetica,Arial,sans-serif";
-  ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = accent; ctx.font = `700 21px ${font}`;
-  const eyebrow = tr('pfCardEyebrow');
-  let ex = x; for (const ch of eyebrow) { ctx.fillText(ch, ex, 190); ex += ctx.measureText(ch).width + 4; }
-  ctx.fillStyle = '#f4f2ec'; ctx.font = `800 58px ${font}`;
-  const lines = wrapLines(ctx, pf.title, maxW, 2);
-  let y = 265;
-  for (const line of lines) { ctx.fillText(line, x, y); y += 68; }
-  const name = (pfOwner && pfOwner.username) || tr('anonymous');
-  ctx.fillStyle = 'rgba(244,242,236,.92)'; ctx.font = `600 30px ${font}`;
-  ctx.fillText(name, x, y + 12);
-  ctx.fillStyle = 'rgba(244,242,236,.62)'; ctx.font = `500 23px ${font}`;
-  ctx.fillText(collectionItemCountText(pfItems.length), x, y + 54);
-  ctx.fillStyle = 'rgba(244,242,236,.55)'; ctx.font = `700 20px ${font}`;
-  ctx.textAlign = 'right'; ctx.fillText('weavo.art', W - 70, H - 52); ctx.textAlign = 'left';
+  // words, set around the middle of the card
+  const x = 652, maxW = W - x - 76;
+  let size = 84;
+  ctx.font = `400 ${size}px ${font}`;
+  let lines = wrapLines(ctx, pf.title, maxW, 3);
+  // The fewer the words, the larger they are.
+  if (lines.length > 1) { size = 64; ctx.font = `400 ${size}px ${font}`; lines = wrapLines(ctx, pf.title, maxW, 3); }
+  if (lines.length > 2) { size = 52; ctx.font = `400 ${size}px ${font}`; lines = wrapLines(ctx, pf.title, maxW, 3); }
+  const step = Math.round(size * 1.2);
+  let y = Math.round((H - (44 + 26 + step * lines.length + 92)) / 2);
+  ctx.textBaseline = 'middle';
+  ctx.font = `400 22px ${font}`;
+  const chipW = ctx.measureText(eyebrow).width + 40;
+  roundRectPath(ctx, x, y, chipW, 44, 22); ctx.fillStyle = '#ffd97a'; ctx.fill();
+  ctx.fillStyle = ink; ctx.fillText(eyebrow, x + 20, y + 23);
+  y += 44 + 26;
+  ctx.font = `400 ${size}px ${font}`;
+  for (const line of lines) { ctx.fillText(line, x, y + step / 2); y += step; }
+  ctx.font = `400 32px ${font}`;
+  ctx.fillText(wrapLines(ctx, name, maxW, 1)[0] || name, x, y + 32);
+  ctx.fillStyle = ink2; ctx.font = `400 25px ${font}`;
+  ctx.fillText(count, x, y + 74);
+  ctx.textAlign = 'right'; ctx.fillText(site, W - 62, H - 62); ctx.textAlign = 'left';
+  return canvas;
+}
+async function renderShareCard() {
+  const cover = pfCoverSub();
+  if (!cover || !isPfOwner()) return;
+  const canvas = await paintShareCard(cover);
   const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.86));
   if (!blob) return;
   const url = await uploadImage(new File([blob], `portfolio-${pf.id}-card.jpg`, { type: 'image/jpeg' }));
@@ -606,12 +611,12 @@ function restartShowBar() {
   const e = showEls();
   cancelAnimationFrame(show.raf);
   clearTimeout(show.timer);
-  e.bar.style.width = '0%';
+  e.bar.style.transform = 'scaleX(0)';
   if (!show.playing) return;
   show.startedAt = performance.now();
   const tick = now => {
     const p = Math.min(1, (now - show.startedAt) / show.DUR);
-    e.bar.style.width = `${p * 100}%`;
+    e.bar.style.transform = `scaleX(${p})`;
     if (p < 1) show.raf = requestAnimationFrame(tick);
     else stepShow(1);
   };
@@ -620,7 +625,8 @@ function restartShowBar() {
 function setShowPlaying(on) {
   show.playing = on;
   const e = showEls();
-  e.play.classList.toggle('on', on);
+  e.play.classList.toggle('hi-pf-pause', on);
+  e.play.classList.toggle('hi-pf-play', !on);
   e.play.textContent = on ? tr('pfPause') : tr('pfAutoplay');
   restartShowBar();
 }
@@ -759,22 +765,29 @@ async function renderMoreBy() {
 }
 
 // ---------- boot ----------
+// No such portfolio: its title says so, and nothing is offered that would
+// need one (the link to copy, the works).
+function showNotFound() {
+  document.getElementById('pfTitle').textContent = tr('collectionNotFound');
+  document.getElementById('pfCount').textContent = '';
+  offerWorks(false);
+}
+function offerWorks(on) {
+  document.querySelector('.pf-actions').hidden = !on;
+  document.getElementById('pfWorks').hidden = !on;
+}
 async function openPortfolio(id) {
   const token = ++pfLoadToken;
   const { data, error } = await fetchPortfolio(id);
   if (token !== pfLoadToken) return;
   if (error) console.error('load portfolio error:', error);
-  if (!data) {
-    document.getElementById('pfTitle').textContent = tr('collectionNotFound');
-    document.getElementById('pfCount').textContent = '';
-    document.getElementById('pfEmpty').hidden = true;
-    return;
-  }
+  if (!data) { showNotFound(); return; }
   pf = data;
   pfItems = sortItems(pf.mosaic_collection_items || []);
   const { data: owner } = await sb.from('profiles').select('id,username,avatar_url,bio').eq('id', pf.owner_id).maybeSingle();
   if (token !== pfLoadToken) return;
   pfOwner = owner || null;
+  offerWorks(true);
   renderHero();
   applyOwnerUI();
   updatePortfolioMeta();
@@ -822,6 +835,6 @@ window.onSubmissionUpdated = () => { if (pf) openPortfolio(pf.id); };
 
 authReady.then(async () => {
   const id = routeParam('portfolios');
-  if (!id) { document.getElementById('pfTitle').textContent = tr('collectionNotFound'); return; }
+  if (!id) { showNotFound(); return; }
   await openPortfolio(id);
 });
