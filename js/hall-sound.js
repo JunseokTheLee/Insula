@@ -11,6 +11,9 @@
 //                        'step' 'absorb' 'flower' 'sit' 'eat' 'gift' 'greet' 'door' 'pop'
 //                        and the cat's: 'meow', 'catEat' (one bite), 'purr' (2.3 s).
 //                        gain 0-1, less for something further away
+//                        and the garden's, only heard there: 'water' (paint poured for 3 s), 'sprout',
+//                        'bloom', 'bird'
+//   sound.setGarden(on)  I have come into the garden, or left it: a very light breeze, and its small sounds
 //   sound.bite(key, gain = 1, n = 0)
 //                        a bite, sip or lick of that snack (Hall.bites); n = how many have gone
 //                        before. The music plays on.
@@ -61,6 +64,7 @@
     let ctx = null, bed = null, effects = null;       // music and sea · everything small
     let playing = false, cold = true;                 // the context runs, and is meant to · it has stood still since
     let loops = null, bites = null, resting = 0, warming = 0, checking = 0, restarted = false;
+    let garden = false, breeze = null, yard = null;   // whether I am out there · the wind that blows · the garden's small sounds
 
     // ---------- on and off ----------
     // Whatever changes what should be heard ends here.
@@ -75,7 +79,7 @@
       effects.to(1, 0.2, cold); bed.to(1, loops ? BACK : 0.01, cold); cold = false;
       if (!loops) loops = LOOPS.map(([name, files, option, normal, grow]) => loop(name, files, volume(settings[option], normal), grow)).filter(Boolean);
       for (const l of loops) l.go();
-      warm(); check();
+      blow(); warm(); check();
     }
     function volume(v, normal) { v = v == null || v === '' ? NaN : Number(v); return clamp(Number.isFinite(v) ? v : normal, 0, 100) / 100; }
 
@@ -126,7 +130,7 @@
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* newer Safari only */ }
       try {
         ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'balanced' });
-        const out = soften(ctx); bed = fader(ctx, out); effects = fader(ctx, out);
+        const out = soften(ctx); bed = fader(ctx, out); effects = fader(ctx, out); yard = fader(ctx, effects.node);
       } catch (e) { dead = true; listen(false); return false; }       // no Web Audio here: a silent hall
       ctx.onstatechange = settle;
       return true;
@@ -186,6 +190,20 @@
     // Older Safari answers through the callbacks, everybody else also with a promise.
     function decode(data) { return new Promise((ok, no) => { const p = ctx.decodeAudioData(data, ok, no); if (p && p.catch) p.catch(no); }); }
 
+    // ---------- the garden ----------
+    // The breeze belongs to the sea: as loud as the option for the waves says.
+    function setGarden(on) { on = !!on; if (on === garden) return; garden = on; if (playing) { blow(); warm(); } }
+    // What is still sounding stays behind when I leave: water is poured for three seconds.
+    function blow() {
+      yard.to(garden ? 1 : 0, garden ? 0.01 : 0.4);
+      if (!garden) { if (breeze) { const b = breeze; breeze = null; b.air.to(0, 0.8); b.src.stop(ctx.currentTime + 0.9); } return; }
+      const level = volume(settings.hallWaveVolume, 25); if (breeze || !level) return;
+      try {
+        const air = fader(ctx, bed.node), src = ctx.createBufferSource(); src.buffer = sample('wind', 0); src.loop = true; src.connect(air.node); src.start();
+        src.onended = () => { src.disconnect(); air.node.disconnect(); }; air.to(level, 3, true); breeze = { src, air };
+      } catch (e) { /* no breeze then */ }
+    }
+
     // ---------- the small sounds ----------
     const made = new Map(), voices = new Set(), soonest = {};
     function sample(name, v) {
@@ -200,17 +218,17 @@
     // or flower does not cost a frame.
     const ALL = Object.keys(SMALL).flatMap(name => Array.from({ length: SMALL[name].variants || 1 }, (_, v) => [name, v]));
     function warm() {
-      clearTimeout(warming); const next = ALL.find(([name, v]) => !made.has(name + v)); if (!next) return;
+      clearTimeout(warming); const next = ALL.find(([name, v]) => !made.has(name + v) && (garden || !SMALL[name].garden)); if (!next) return;
       warming = setTimeout(() => { if (!playing) return; try { sample(...next); } catch (e) { return; } warm(); }, 150);
     }
     function play(name, gain = 1) {
-      if (!playing || !SMALL[name] || !(gain > 0)) return;
+      if (!playing || !SMALL[name] || !(gain > 0) || SMALL[name].loop || (SMALL[name].garden && !garden)) return;
       try {
         const now = ctx.currentTime, kind = SMALL[name]; if (now < (soonest[name] || 0) || voices.size >= MAX_VOICES) return;
         soonest[name] = now + (kind.gap || 0.08);
         const src = ctx.createBufferSource(), g = ctx.createGain(), loose = kind.loose || 0;
         src.buffer = sample(name, Math.floor(Math.random() * (kind.variants || 1))); src.playbackRate.value = 1 + (Math.random() - 0.5) * loose; g.gain.value = Math.min(1, gain) * (1 - Math.random() * loose * 3);
-        src.connect(g); g.connect(effects.node); src.start(); voices.add(src);
+        src.connect(g); g.connect((kind.garden ? yard : effects).node); src.start(); voices.add(src);
         src.onended = () => { voices.delete(src); src.disconnect(); g.disconnect(); };
       } catch (e) { /* a small sound is never worth an error */ }
     }
@@ -229,13 +247,14 @@
       get muted() { return muted; },
       unlock() { if (playing || dead) return; unlocked = true; settle(); },
       setMuted(on) { muted = !!on; try { localStorage.setItem(KEY, muted ? '1' : '0'); } catch (e) { /* private mode */ } settle(); },
-      play, bite,
+      play, bite, setGarden,
       dispose() {
         dead = true; playing = false; listen(false); clearTimeout(resting); clearTimeout(warming); clearTimeout(checking);
         document.removeEventListener('visibilitychange', onVisible); removeEventListener('pagehide', onLeave); removeEventListener('pageshow', onReturn);
         if (loops) for (const l of loops) l.stop();
         for (const src of voices) try { src.onended = null; src.stop(); } catch (e) { /* over already */ }
-        voices.clear(); made.clear(); loops = bites = null;
+        if (breeze) try { breeze.src.onended = null; breeze.src.stop(); } catch (e) { /* over already */ }
+        voices.clear(); made.clear(); loops = bites = breeze = null;
         if (ctx) { ctx.onstatechange = null; quietly(ctx.close()); ctx = null; }
       },
     };
@@ -272,12 +291,16 @@
   const GLASS = [[1, 1, 1], [2.76, 0.14, 0.45], [5.4, 0.05, 0.2]];
   const WOOD = [[1, 1, 1], [2.43, 0.62, 0.6], [4.3, 0.3, 0.36]];
   const HUM = [[1, 1, 1], [2, 0.3, 0.8], [3, 0.1, 0.6]];
+  const DROP = [[1, 1, 1], [2.1, 0.12, 0.5]];
+  const BELL = [[1, 1, 1], [2, 0.20, 0.7], [2.76, 0.10, 0.4], [5.4, 0.04, 0.16]];
+  const PIPE = [[1, 1, 1], [2, 0.05, 0.6]];
   const PURR = [[0.5, 0.4, 1.2], [1, 1, 1], [1.93, 0.95, 0.85], [3.1, 0.8, 0.7], [4.7, 0.35, 0.5]];
   const note = n => 349.23 * 2 ** (n / 12);                                                // semitones above F4
   const C5 = note(7), F5 = note(12), G5 = note(14), A5 = note(16), C6 = note(19), D6 = note(21), F6 = note(24), G6 = note(26), A6 = note(28);
 
   // seconds · room: how much of the hall's echo · variants to choose from ·
-  // gap: not again within · loose: how much pitch and loudness wander.
+  // gap: not again within · loose: how much pitch and loudness wander ·
+  // garden: only heard out there · loop: goes round without a seam.
   const SMALL = {
     // A felt sole on floorboards. Heard a thousand times, so only just heard.
     step: { seconds: 0.16, room: 0.1, variants: 6, gap: 0.1, loose: 0.08, draw(s, v) {
@@ -347,6 +370,35 @@
         s.ring(at, f * (1 + (s.rnd() - 0.5) * 0.06), 0.095 * e, 0.012, { of: PURR, rise: 0.01 }); s.breath(at, 0.036, 500, 2200, 0.037 * e, 0.35);
       }
     } },
+
+    // The garden. Paint out of a watering can: a soft stream that swells and ebbs,
+    // and drops that go "plip", more of them once the can is well tipped.
+    water: { seconds: 3.5, room: 0.12, gap: 1, garden: true, draw(s) {
+      s.breath(0, 3.1, 900, 4200, 0.085, 0.3); s.breath(0.15, 2.8, 350, 1300, 0.070, 0.35);
+      for (let i = 0; i < 9; i++) s.breath(0.1 + i * 0.31 + s.rnd() * 0.1, 0.34, 1200, 5200, 0.026 + s.rnd() * 0.026, 0.4);
+      for (let t = 0.12; t < 2.95; t += 0.045 + s.rnd() * 0.075) {
+        const e = smooth(t / 0.5) * smooth((3.1 - t) / 0.6), f = 620 + 980 * s.rnd() ** 1.4;
+        s.ring(t, f, (0.040 + 0.055 * s.rnd()) * e, 0.016 + s.rnd() * 0.018, { of: DROP, rise: 0.003, bend: -5 - s.rnd() * 5, slide: 0.022 });
+      }
+      [[3.02, C6], [3.2, F6]].forEach(([t, f]) => s.ring(t, f, 0.05, 0.05, { of: DROP, bend: -7, slide: 0.02 }));
+    } },
+    // It pushes the earth aside, and is there.
+    sprout: { seconds: 1.0, room: 0.3, gap: 0.3, garden: true, draw(s) {
+      s.breath(0, 0.07, 300, 1500, 0.05, 0.4); s.ring(0.05, C6, 0.21, 0.05, { of: HUM, bend: -14, slide: 0.028 });
+      s.ring(0.16, A5, 0.09, 0.14, { of: TINE }); s.ring(0.25, D6, 0.09, 0.2, { of: TINE });
+    } },
+    // Small clear bells, opening upwards.
+    bloom: { seconds: 2.4, room: 0.5, gap: 0.3, garden: true, draw(s) {
+      [[0, F5, 0.11], [0.09, A5, 0.11], [0.18, C6, 0.12], [0.30, F6, 0.13], [0.46, A6, 0.075]].forEach(([t, f, e]) => s.ring(t, f, e, 0.42, { of: BELL }));
+      s.breath(0.05, 1.3, 3500, 8000, 0.008, 0.3);
+    } },
+    // Two or three soft little calls, never shrill.
+    bird: { seconds: 1.0, room: 0.45, variants: 4, gap: 0.6, loose: 0.06, garden: true, draw(s, v) {
+      const up = [[0, 31, -6], [0.17, 34, -7], [0.33, 31, 5]], two = [[0, 34, 5], [0.24, 29, 4]], trill = [[0, 33, -4], [0.1, 33, -4], [0.2, 33, -4], [0.32, 36, 6]], ask = [[0, 29, -3], [0.2, 33, -9]];
+      for (const [t, n, bend] of [up, two, trill, ask][v]) s.ring(0.02 + t, note(n), 0.075, 0.038, { of: PIPE, rise: 0.016, bend, slide: 0.032 });
+    } },
+    // Hardly more than the feeling of being outside: air that comes and goes.
+    wind: { seconds: 8, garden: true, loop: true },
   };
 
   // The value of a curve [[moment, value, …], …] at moment k, softly from point to point.
@@ -355,8 +407,21 @@
     const a = curve[i - 1], b = curve[i]; return a[value] + (b[value] - a[value]) * smooth((k - a[0]) / (b[0] - a[0]));
   }
 
+  // Moving air, for one ear: noise that grows a little louder and brighter and
+  // sinks again. Its end runs into its beginning, so that it can go round.
+  function air(n, rnd) {
+    const over = Math.round(0.8 * RATE), v = new Float32Array(n + over), out = new Float32Array(n); let a = 0, b = 0, d = 0;
+    for (let i = 0; i < v.length; i++) {
+      const k = i / n * TAU, gust = 0.5 + 0.28 * Math.sin(k + 1) + 0.16 * Math.sin(2 * k + 4) + 0.06 * Math.sin(5 * k), kh = 1 - Math.exp(-TAU * (420 + 700 * gust) / RATE);
+      a += (rnd() * 2 - 1 - a) * kh; b += (a - b) * kh; d += (b - d) * 0.045; v[i] = (b - d) * (0.35 + gust);
+    }
+    for (let i = 0; i < n; i++) { const k = i / over; out[i] = 0.42 * (k < 1 ? v[i] * Math.sin(k * Math.PI / 2) + v[n + i] * Math.cos(k * Math.PI / 2) : v[i]); }
+    return out;
+  }
+
   function render(name, variant = 0) {
     const kind = SMALL[name], n = Math.round(kind.seconds * RATE), dry = new Float32Array(n), rnd = rng(hash(name) + variant * 977);
+    if (kind.loop) return [0, 1].map(() => air(n, rnd));
     kind.draw({
       rnd,
       // Something struck at `t` that dies away (to a third in `fall` seconds).
