@@ -1,3 +1,162 @@
 /* The cards that ask a guest to sign in, and the welcome present
    (js/hall-join.js, .hallj), on top of the sheet of the menu (.hallp,
-   css/hall-panels.css). */
+   css/hall-panels.css). Colours, stickers and the plump buttons are
+   css/hall.css; the two buttons to sign in are Google's and Apple's own, in
+   white and black. base.css is loaded after this file and wins a tie. */
+.hallj{z-index:3;}                     /* the large view or the wardrobe may be open underneath */
+.hallj .hallp-body{padding-top:0;} .hallj h2{text-wrap:balance;}
+
+/* What it is about, and what can be done: one above the other, or side by
+   side where the screen is low. */
+.hallj{--gap:14px;--pic:136px;}
+.hallj-card,.hallj-say,.hallj-act{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:var(--gap);width:100%;}
+/* isolation: one drawing. Otherwise the picture would be above the ✕ in the
+   order of things: a layer of its own while the sheet is on its way, and none
+   when it has arrived — a flicker on Android. */
+.hallj-card{isolation:isolate;text-align:center;} .hallj-act{gap:12px;}
+.hallj-text{max-width:34.6ch;font-size:15.5px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
+.hallj-offer{
+  --font:var(--h-cute);display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:420px;box-sizing:border-box;padding:8px 16px 8px 12px;border-radius:20px;background:#ffeccd;
+  font-size:15.5px;line-height:1.35;text-align:left;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;
+}
+/* Lines balanced in a wide box leave the rest of it empty: as wide as two lines
+   of it need. (In ch: in the Android app em does not grow with the letters.) */
+.hallj-offer > span:last-child{flex:0 1 auto;min-width:0;max-width:23ch;} :lang(ko) .hallj-offer > span:last-child{max-width:21.3ch;}
+.hallj-offer .hi{flex:none;font-size:32px;}
+
+/* ================= the picture above the words ================= */
+.hallj-pic{display:flex;align-items:center;justify-content:center;gap:12px;max-width:100%;padding:6px 10px 8px;box-sizing:border-box;}
+.hallj-photo{position:relative;display:grid;place-items:center;min-width:0;overflow:hidden;background:var(--h-oat);}
+.hallj-photo img{display:block;object-fit:cover;-webkit-user-drag:none;}
+.hallj-photo.none .hi{font-size:40px;opacity:.55;}
+
+/* One picture, framed as on the wall: honey-coloured oak round a leaf of milk. */
+.hallj-frame{position:relative;display:block;padding:7px;border:8px solid #e9bc7e;border-radius:9px;background:var(--h-milk);box-shadow:0 4px 0 #cd9a5b,0 12px 24px rgba(122,80,38,.2);}
+.hallj-frame .hallj-photo{height:var(--pic);min-width:calc(var(--pic) * .62);border-radius:2px;}
+.hallj-frame .hallj-photo img{height:var(--pic);min-width:calc(var(--pic) * .62);max-width:min(230px,56vw);}
+.hallj-frame > .hi{position:absolute;right:-30px;bottom:-20px;font-size:clamp(46px,calc(var(--pic) * .5),62px);transform:rotate(12deg);}
+
+/* The ones seen, ticked off, and the one that has to wait. */
+.hallj-one{position:relative;display:block;flex:0 1 auto;width:78px;min-width:0;box-sizing:border-box;padding:6px;border-radius:19px;background:var(--h-milk);box-shadow:0 4px 0 var(--h-lip);}
+.hallj-one .hallj-photo{aspect-ratio:1;border-radius:13px;}
+.hallj-one .hallj-photo img{position:absolute;inset:0;width:100%;height:100%;}
+.hallj-one > .hi{position:absolute;right:-9px;top:-10px;font-size:29px;}
+.hallj-one.next{width:88px;padding:5px;border:3px dashed var(--h-coral);border-radius:22px;background:none;box-shadow:none;}
+.hallj-one.next .hallj-photo > *{opacity:.5;}
+.hallj-one.next > .hi{right:auto;top:auto;left:50%;top:50%;font-size:42px;transform:translate(-50%,-50%);}
+.hallj-one:only-child{width:calc(var(--pic) + 8px);border-radius:26px;} .hallj-one:only-child .hallj-photo{border-radius:18px;} .hallj-one:only-child > .hi{font-size:clamp(42px,calc(var(--pic) * .5),62px);}
+
+.hallj-plate{display:grid;place-items:center;flex:none;width:66px;height:66px;border-radius:50%;background:#ffe9ae;box-shadow:0 4px 0 #edc668;font-size:40px;}
+.hallj-plate.pink{background:var(--h-pink);box-shadow:0 4px 0 var(--h-pink-lip);transform:rotate(-7deg);}
+.hallj-plate.mint{background:var(--h-mint);box-shadow:0 4px 0 var(--h-mint-lip);transform:rotate(7deg);}
+.hallj-plate.lilac{background:var(--h-lilac);box-shadow:0 4px 0 var(--h-lilac-lip);}
+.hallj-plate.butter,.hallj-plate:only-child{width:88px;height:88px;font-size:58px;}
+
+.hallj-thing{display:grid;place-items:center;flex:none;width:80px;height:80px;border-radius:24px;background:#ffe9ae;box-shadow:0 4px 0 #edc668;}
+.hallj-thing:first-child{transform:rotate(-6deg);} .hallj-thing:last-child{transform:rotate(6deg);}
+:is(.hallj-thing,.hallj-got li)[data-slot="face"]{background:var(--h-blue);box-shadow:0 4px 0 var(--h-blue-lip);}
+:is(.hallj-thing,.hallj-got li)[data-slot="neck"]{background:var(--h-pink);box-shadow:0 4px 0 var(--h-pink-lip);}
+:is(.hallj-thing,.hallj-got li)[data-slot="snack"]{background:var(--h-mint);box-shadow:0 4px 0 var(--h-mint-lip);}
+:is(.hallj-thing,.hallj-got li)[data-slot="cat"]{background:var(--h-lilac);box-shadow:0 4px 0 var(--h-lilac-lip);}
+
+.hallj-drops{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 3px;}
+.hallj-drops svg{display:block;width:21px;height:27.5px;} .hallj-drops svg:nth-child(even){transform:translateY(4px);}
+.hallj-drops .hi{font-size:34px;}
+
+/* ================= signing in, or not ================= */
+.hallj-go{
+  display:flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;width:100%;max-width:420px;min-height:50px;margin:0;padding:7px 18px;
+  border:0;border-radius:999px;font-size:16px;font-weight:600;line-height:1.25;word-break:keep-all;cursor:pointer;touch-action:manipulation;
+}
+.hallj-go svg{flex:none;width:19px;height:19px;}
+.hallj-go.google{background:#fff;color:var(--h-ink);box-shadow:inset 0 0 0 1.5px var(--h-lip),0 4px 0 var(--h-lip);}
+.hallj-go.apple{background:#000;color:#fff;box-shadow:0 4px 0 #b99d7e;}
+@media (hover:hover){ .hallj-go.google:hover{background:#fffaf0;} .hallj-go.apple:hover{background:#231a15;} }
+.hallj-go:active{transform:translateY(3px);box-shadow:none;} .hallj-go.google:active{box-shadow:inset 0 0 0 1.5px var(--h-lip);}
+.hallj-go[aria-disabled]{opacity:.5;cursor:default;pointer-events:none;}
+.hallj-both{display:grid;align-content:center;font-size:13.5px;line-height:1.45;color:var(--h-ink-2);word-break:keep-all;text-wrap:balance;}
+.hallj-later{--font:var(--h-cute);min-height:44px;margin:-6px 0 -4px;padding:6px 18px;border:0;border-radius:999px;background:none;color:var(--h-ink-2);font-size:16px;font-weight:400;line-height:1.3;cursor:pointer;}
+@media (hover:hover){ .hallj-later:hover{color:var(--h-ink);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px;} }
+
+/* ================= the card about its clothes ================= */
+/* The doll stands before me, where the wardrobe would leave it room
+   (world.closeUp in js/hall-world.js): so no veil, and never outside the
+   wardrobe's place (.hallc): the lower half of an upright screen, 400px on the
+   right of a wide one — as a drawer where that is low, else as a card. */
+.hallj[data-ask="look"]{background:none;}
+.hallj[data-ask="look"] .hallp-sheet{inset:auto 0 0;width:auto;height:auto;max-height:52%;margin:0;border-radius:0;}
+.hallj[data-ask="look"] .hallp-body{border-radius:0;}
+.hallj[data-ask="look"] .hallj-pic{padding:0 0 4px;}
+@media (orientation:landscape) and (max-height:600px){
+  .hallj[data-ask="look"] .hallp-sheet{inset:0 0 0 auto;justify-content:center;width:min(calc(400px + env(safe-area-inset-right,0px)),100%);max-height:none;transform:translate3d(40px,0,0);}
+  .hallj[data-ask="look"].on .hallp-sheet{transform:translate3d(0,0,0);}
+  .hallj[data-ask="look"] .hallp-sheet::before{
+    left:-13px;right:auto;top:0;bottom:0;width:14px;height:auto;
+    background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 36' preserveAspectRatio='none'><path d='M14 0C5.5 0 .5 7.5.5 18S5.5 36 14 36z' fill='%23fff6e3'/></svg>") 0 50%/14px 36px repeat-y;
+  }
+  .hallj[data-ask="look"] .hallp-head{padding:max(12px,env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) 8px 18px;}
+  .hallj[data-ask="look"] .hallp-body{flex:0 1 auto;padding:0 calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) 16px;}
+}
+@media (orientation:landscape) and (min-height:600.02px){
+  .hallj[data-ask="look"] .hallp-sheet{inset:0 calc(14px + env(safe-area-inset-right,0px)) 0 auto;width:374px;height:fit-content;max-height:calc(100% - 52px);margin:auto 0;border-radius:0 0 30px 30px;}
+  .hallj[data-ask="look"] .hallp-body{padding:0 20px 20px;border-radius:0 0 30px 30px;}
+}
+
+/* ================= the welcome present ================= */
+.hallj[data-ask="gift"] h2{display:flex;align-items:center;gap:9px;} .hallj h2 .hi{flex:none;margin:-6px 0 -6px -5px;font-size:38px;}
+.hallj-got{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%;box-sizing:border-box;padding:8px 4px 10px;list-style:none;transform:translateZ(0);}
+.hallj-got li{
+  --font:var(--h-cute);position:relative;display:grid;justify-items:center;align-content:center;gap:3px;flex:0 1 calc(50% - 6px);min-width:0;max-width:172px;box-sizing:border-box;padding:10px 10px 11px;
+  border-radius:24px;background:#ffe9ae;box-shadow:0 4px 0 #edc668;font-size:16px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;will-change:transform,opacity;
+}
+.hallj-got li > .hi{font-size:62px;}
+.hallj-got .h-badge{position:absolute;top:-7px;right:-4px;}
+.hallj-got[data-n="1"] li{flex-basis:190px;max-width:190px;} .hallj-got:is([data-n="3"],[data-n="5"]) li{flex-basis:calc(33.3% - 8px);padding-inline:6px;font-size:15px;}
+.hallj-ok{min-width:min(240px,100%);}
+@media (prefers-reduced-motion:no-preference){
+  .hallj.on .hallj-got li{animation:halljPop .46s var(--h-spring) both;animation-delay:calc(.2s + var(--i) * .18s);}
+}
+@keyframes halljPop{ from{opacity:0;transform:translate3d(0,22px,0) scale(.55);} 45%{opacity:1;} to{opacity:1;transform:translate3d(0,0,0) scale(1);} }
+
+@media (hover:none){ .hallj :is(.hallj-go,.hallj-later){transition:none;} }
+
+/* ================= smaller and larger ================= */
+/* data-fit: what a card gives up, one thing after the other, until nothing on
+   it is a scroll away (fit() in js/hall-join.js, which writes "1", "1 2" ...).
+   1  some air, and a part of the picture
+   2  the two ways to sign in stand side by side (left out where the words are
+      too long for that)
+   3  most of the picture. The card about its clothes leaves the drops to the
+      doll, which wears them right above
+   4  the box round the promise, the small print unless there is news in it, and
+      a little of everything else */
+.hallj[data-fit~="1"]{--gap:10px;--pic:108px;} .hallj[data-fit~="2"]{--pic:84px;} .hallj[data-fit~="3"]{--pic:62px;}
+.hallj[data-fit~="1"] .hallj-text{max-width:none;line-height:1.5;} .hallj[data-fit~="1"] .hallj-act{gap:10px;}
+.hallj[data-fit~="1"] .hallp-body{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));}
+.hallj[data-fit~="1"] .hallj-got{gap:10px;padding-block:4px 6px;} .hallj[data-fit~="1"] .hallj-got li{padding:7px 8px 8px;}
+.hallj[data-fit~="2"] .hallj-got .hallu-item{margin:-9px;transform:scale(.76);}
+.hallj:lang(en){--go:13.5px;}
+.hallj[data-fit~="2"] .hallj-act{grid-template-columns:repeat(2,minmax(0,1fr));max-width:440px;}
+.hallj[data-fit~="2"] .hallj-act > :not(.hallj-go){grid-column:1/-1;}
+.hallj[data-fit~="2"] .hallj-go{gap:7px;padding-inline:8px;font-size:var(--go,14.5px);}
+.hallj[data-ask="look"][data-fit~="3"] .hallj-pic{display:none;} .hallj[data-fit~="3"] .hallj-text{font-size:14.5px;}
+.hallj[data-fit~="3"] .hallj-plate{width:50px;height:50px;font-size:31px;} .hallj[data-fit~="3"] :is(.hallj-plate.butter,.hallj-plate:only-child){width:66px;height:66px;font-size:44px;}
+.hallj[data-fit~="3"] .hallj-thing{width:62px;height:62px;border-radius:20px;} .hallj[data-fit~="3"] .hallj-thing .hallu-item{margin:-6px;transform:scale(.8);}
+.hallj[data-fit~="3"] .hallj-got li{gap:1px;padding:5px 5px 6px;font-size:14.5px;} .hallj[data-fit~="3"] .hallj-got .hallu-item{margin:-15px;transform:scale(.6);} .hallj[data-fit~="3"] .hallj-got li > .hi{font-size:44px;}
+.hallj[data-fit~="4"]{--gap:8px;} .hallj[data-fit~="4"] .hallp-head{padding-block:6px 4px;} .hallj[data-fit~="4"] .hallj-text{font-size:14px;line-height:1.45;}
+.hallj[data-fit~="4"] .hallj-offer{padding-block:0;background:none;}
+.hallj[data-fit~="4"] .hallj-both:not(.news){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+
+/* Low and wide: what it is about on the left, what can be done on the right. */
+@media (min-width:560px) and (max-height:600px){
+  .hallj:not([data-ask="look"]) .hallp-sheet{width:min(760px,calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:calc(100% - 24px);margin-inline:auto;}
+  .hallj:not([data-ask="look"],[data-ask="gift"]) .hallj-card{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:center;}
+  .hallj:not([data-ask="look"]) .hallj-act{grid-template-columns:minmax(0,1fr);} .hallj:not([data-ask="look"]) .hallj-go{gap:10px;padding-inline:18px;font-size:16px;}
+  .hallj[data-ask="gift"] .hallj-got li{flex-basis:calc(25% - 9px);}
+}
+@media (max-width:374px){ .hallj .hallp-head h2{font-size:21px;} .hallj-text{font-size:15px;} .hallj-offer{font-size:14.5px;} .hallj-got li{padding-inline:4px;} }
+@media (min-width:700px){
+  .hallj .hallp-sheet{width:min(560px,calc(100% - 48px));}
+  .hallj .hallp-body{padding:2px 28px 24px;}
+  .hallj[data-fit=""]{--gap:18px;--pic:168px;}
+}
