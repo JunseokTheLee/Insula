@@ -439,6 +439,9 @@ lbEditModal.innerHTML = `
     <div class="field" id="lb-edit-optout-row" style="display:none;">
       <label class="lb-edit-check"><input type="checkbox" id="lb-edit-optout"> ${tr('editOptOutColoring')}</label>
     </div>
+    <div class="field" id="lb-edit-pattern-row" style="display:none;">
+      <label class="lb-edit-check"><input type="checkbox" id="lb-edit-pattern"> ${tr('editOptOutPattern')}</label>
+    </div>
     <div class="field" id="lb-edit-private-row" style="display:none;">
       <label class="lb-edit-check"><input type="checkbox" id="lb-edit-private"> ${tr('editPrivateArtwork')}</label>
       <div class="lb-edit-private-hint">${tr('editPrivateArtworkHint')}</div>
@@ -476,6 +479,15 @@ function openLbEditModal() {
     sub.coloring_opt_out = !!data.coloring_opt_out;
     lbEditModal.querySelector('#lb-edit-optout').checked = sub.coloring_opt_out;
     optRow.style.display = '';
+  });
+  // Left out of the hall's clothes (updates/0062_hall_patches.sql) — same pattern.
+  const patternRow = lbEditModal.querySelector('#lb-edit-pattern-row');
+  patternRow.style.display = 'none';
+  sb.from('mosaic_submissions').select('pattern_opt_out').eq('id', sub.id).maybeSingle().then(({ data, error }) => {
+    if (error || !data || lbCurrentSub !== sub) return;
+    sub.pattern_opt_out = !!data.pattern_opt_out;
+    lbEditModal.querySelector('#lb-edit-pattern').checked = sub.pattern_opt_out;
+    patternRow.style.display = '';
   });
   // The process story (supabase_mosaic_art_process.sql) — same pattern.
   const procRow = lbEditModal.querySelector('#lb-edit-process-row');
@@ -545,6 +557,14 @@ lbEditModal.querySelector('#lb-edit-save').onclick = async () => {
       const { error: optErr } = await sb.from('mosaic_submissions').update({ coloring_opt_out: optOut }).eq('id', sub.id);
       if (optErr) console.error('coloring opt-out update error:', optErr);
       else { sub.coloring_opt_out = optOut; renderLightboxColoring(sub); }
+    }
+  }
+  if (lbEditModal.querySelector('#lb-edit-pattern-row').style.display !== 'none') {
+    const unworn = lbEditModal.querySelector('#lb-edit-pattern').checked;
+    if (unworn !== !!sub.pattern_opt_out) {
+      const { error: patternErr } = await sb.from('mosaic_submissions').update({ pattern_opt_out: unworn }).eq('id', sub.id);
+      if (patternErr) console.error('pattern opt-out update error:', patternErr);
+      else sub.pattern_opt_out = unworn;
     }
   }
   // Visibility too is its own update (supabase_portfolios.sql): the trigger

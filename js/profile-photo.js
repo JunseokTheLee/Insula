@@ -138,6 +138,7 @@ window.ProfilePhoto = window.ProfilePhoto || (() => {
     ['/js/hall-core.js', () => window.Hall && Hall.loadThree],
     ['/js/hall-catalog.js', () => window.HALL_ITEMS],
     ['/js/hall-items.js', () => window.Hall && Hall.items],
+    ['/js/hall-patches.js', () => window.Hall && Hall.patches],
     ['/js/hall-doll.js', () => window.Hall && Hall.doll],
     ['/js/hall-data.js', () => window.Hall && Hall.data],
   ];

@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-152714">
-<link rel="stylesheet" href="/css/kit.css?v=20261224-152714">
-<link rel="stylesheet" href="/css/base.css?v=20261224-152714">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-152714">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-154939">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-154939">
+<link rel="stylesheet" href="/css/base.css?v=20261224-154939">
+<link rel="stylesheet" href="/css/admin.css?v=20261224-154939">
 </head>
 
 <body>
@@ -498,6 +498,9 @@
               <p class="admin-help">홈의 "전시장 입장" 으로 들어가는 3D 전시장(<code>/ko/hall</code>)입니다. 캐릭터·아이템·꽃·실시간 위치 공유는 Supabase SQL 에디터에서 <code>supabase_hall.sql</code> 을 실행한 뒤부터 동작합니다.</p>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallEnabled" disabled> <strong>전시장 사용</strong> — 끄면 <code>/ko/hall</code> 에 안내문만 보이고 홈·게임·소개 페이지의 입구가 숨겨지며, 서버도 꽃 놓기·간식·아이템 지급을 거부합니다.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallPatternEnabled" disabled> <strong>그림 조각을 옷 무늬로</strong> — 크게 본 그림에서 누른 자리가 캐릭터 옷에 붙습니다(최근 5개). 끄면 누구의 옷에서도 보이지 않고, 저장된 조각은 지워지지 않습니다. 작가는 작품 편집에서 자기 작품을 뺄 수 있습니다. <em>(기본: 켜짐)</em></label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallGuestLimit" disabled> <strong>로그인 없이 크게 볼 수 있는 그림 수 제한</strong> — 아래 수만큼 크게 본 다음 그림부터 로그인을 권하는 카드가 나옵니다. 끄면 로그인하지 않아도 모든 그림을 크게 볼 수 있습니다. 아이폰·안드로이드 앱 안에서는 막지 않고 한 번 권하기만 합니다(앱 심사 규정 때문입니다).</label>
@@ -1035,17 +1038,17 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-152714"></script>
-<script src="/js/i18n/ko.js?v=20261224-152714"></script>
-<script src="/js/common.js?v=20261224-152714"></script>
-<script src="/js/auth.js?v=20261224-152714"></script>
-<script src="/js/notifications.js?v=20261224-152714"></script>
-<script src="/js/push.js?v=20261224-152714"></script>
-<script src="/js/color-engine.js?v=20261224-152714"></script>
-<script src="/js/pixel-board.js?v=20261224-152714"></script>
-<script src="/js/matching.js?v=20261224-152714"></script>
-<script src="/js/admin-db.js?v=20261224-152714"></script>
-<script src="/js/admin.js?v=20261224-152714"></script>
+<script src="/js/supabase-client.js?v=20261224-154939"></script>
+<script src="/js/i18n/ko.js?v=20261224-154939"></script>
+<script src="/js/common.js?v=20261224-154939"></script>
+<script src="/js/auth.js?v=20261224-154939"></script>
+<script src="/js/notifications.js?v=20261224-154939"></script>
+<script src="/js/push.js?v=20261224-154939"></script>
+<script src="/js/color-engine.js?v=20261224-154939"></script>
+<script src="/js/pixel-board.js?v=20261224-154939"></script>
+<script src="/js/matching.js?v=20261224-154939"></script>
+<script src="/js/admin-db.js?v=20261224-154939"></script>
+<script src="/js/admin.js?v=20261224-154939"></script>
 
 </body>
 </html>

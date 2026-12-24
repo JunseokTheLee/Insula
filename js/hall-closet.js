@@ -201,8 +201,25 @@
         words.append(make('strong', '', tr('hallClosetClearAsk')), row(keep, button({ cls: 'h-btn small hallc-coral', text: tr('hallClosetClearYes') }, () => { if (performance.now() - since > 400) clear(); })));
         keep.focus({ preventScroll: true });
       }
+      drawPatches();
       function clear() { my.look = { ...my.look, colors: [] }; drawBody(); tabs.color.focus({ preventScroll: true }); live.textContent = tr('hallClosetCleared'); sound.play('pop'); changed(); }
       say();
+    }
+
+    // The pieces of artworks sewn onto it, the newest first; pressing one takes it off.
+    function drawPatches() {
+      if (settings.hallPatternEnabled === false || !H.patches) return;
+      const all = [...(my.look.patches || [])].reverse(), box = make('div', 'hallc-patches'), grid = make('div', 'hallc-pieces');
+      box.append(make('strong', '', all.length ? tr('hallClosetPatches', { n: all.length }) : tr('hallClosetPatchesNone')), make('p', 'h-text', tr('hallClosetPatchesHelp', { n: H.MAX_PATCHES })));
+      all.forEach((patch, i) => {
+        const c = H.util.canvas(128, 128), b = button({ cls: 'hallc-piece', label: tr('hallClosetPatchOff', { n: i + 1 }) }, () => {
+          my.look = { ...my.look, patches: my.look.patches.filter(p => p !== patch) }; drawBody(); live.textContent = tr('hallClosetPatchGone'); sound.play('pop'); changed();
+          (body.querySelectorAll('.hallc-piece')[Math.min(i, all.length - 2)] || tabs.color).focus({ preventScroll: true });
+        });
+        b.textContent = ''; b.append(c, icon('close')); grid.append(b);
+        H.patches.piece(patch).then(p => { if (!p) { b.hidden = true; return; } const g = c.getContext('2d'); g.translate(64, 64); H.patches.sew(g, p, H.patches.shape(patch), 56); });
+      });
+      if (all.length) box.append(grid); body.append(box);
     }
 
     // ---------- the portrait ----------

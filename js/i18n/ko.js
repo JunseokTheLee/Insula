@@ -211,6 +211,8 @@ const T = {
   hallGave: '곁에 있는 분과 같이 먹고 있어요 · {item}', hallGot: '곁에 있는 분이 간식을 꺼냈어요. 같이 먹어요 · {item}', hallAskShare: '누가 곁에 왔어요. 간식을 같이 먹을까요? · {item}',
   hallTreat: '잘 먹었어요! {what}', hallTreatPair: '같이 먹어서 더 오래가요! {what}',
   hallTreatBubbles: '몸에서 방울이 퐁퐁 올라와요', hallTreatSteam: '따뜻한 김이 모락모락 올라와요', hallTreatBounce: '걸음이 통통 가벼워졌어요', hallTreatPrints: '걸을 때마다 별과 하트가 남아요',
+  hallTreatFloat: '솜사탕처럼 몸이 둥실 떠올라요', hallTreatFriend: '쿠키 친구가 따라와요', hallTreatHiccup: '딸꾹! 무지갯빛 방울이 나와요',
+  hallTreatPopcorn: '머리 위에서 팝콘이 톡톡 터져요', hallTreatSnow: '걸을 때마다 눈꽃이 피어요', hallTreatWaddle: '도넛처럼 동글동글, 뒤뚱뒤뚱 걸어요',
   hallCatFeedTitle: '고양이에게 무엇을 줄까요?', hallCatFed: '고양이가 맛있게 먹어요 · {item}', hallCatBusy: '고양이가 아직 먹고 있어요',
   hallCatSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
   hallCatPetted: '고양이가 기분 좋게 가르랑거려요', hallCatNone: '지금 이 방에는 고양이가 없어요. 고양이를 만나면 줄 수 있어요', hallCatAway: '고양이가 다른 데로 가 버렸어요',
@@ -225,6 +227,9 @@ const T = {
 
   // 그림 크게 보기 문구는 아래 두 줄 사이에
   // [hall: large view — js/hall-viewer.js]
+  hallSew: '이 그림을 옷에 담기', hallSewTip: '그림에서 마음에 드는 곳을 누르면 옷 무늬가 돼요', hallSewDone: '옷에 담았어요!', hallSewCannot: '이 그림은 옷에 담을 수 없어요',
+  hallClosetPatches: '옷에 붙인 그림 조각 {n}개', hallClosetPatchesNone: '아직 옷에 붙인 그림 조각이 없어요', hallClosetPatchesHelp: '그림을 크게 보면서 마음에 드는 곳을 누르면 그 조각이 옷에 붙어요. 최근 {n}개까지 붙일 수 있어요.', hallClosetPatchOff: '{n}번째 조각 떼기', hallClosetPatchGone: '조각을 뗐어요',
+  hallHelpSew: '그림 조각 붙이기', hallHelpSewText: '크게 본 그림에서 마음에 드는 곳을 누르면 그 조각이 옷 무늬가 돼요. 두 번 누르면 그림이 커져요.',
   hallViewRead: '작품 이야기 보기', hallViewBack: '그림 보기', hallViewZoomIn: '그림 확대', hallViewZoomOut: '그림을 원래 크기로',
   hallViewLoading: '그림을 가져오고 있어요', hallViewFailed: '그림을 불러오지 못했어요',
   hallViewYear: '{year}년', hallViewRoom: '방 가기', hallViewRoomOf: '{name}의 방 가기', hallViewLink: '작가가 적은 링크', hallViewPage: '좋아요 · 댓글 남기러 가기',
@@ -433,6 +438,7 @@ const T = {
   cgDiscarded: '진행을 지웠어요',
   cgDiscardPartly: '이 기기의 진행은 지웠지만 서버 기록은 지우지 못했어요',
   lbColorGame: '색칠하기',
+  editOptOutPattern: '이 작품을 전시장 캐릭터의 옷 무늬에 쓰지 않음',
   editOptOutColoring: '이 작품을 숫자 색칠 게임에 쓰지 않음',
   notifColoredYourArtwork: '님이 회원님의 작품을 색칠로 완성했어요',
   // 작품 공개 범위 (supabase_portfolios.sql)

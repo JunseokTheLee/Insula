@@ -70,6 +70,7 @@
 // database, which knows who is asking.
 "use strict";
 (function (H) {
+  const cleanPatches = H.cleanPatches || (() => []);      // (a js/hall-core.js from before it, for the minute after a release)
   H.net = { create };
 
   const PER_MINUTE = 65, PURSE = 240, DEBT = 40;    // messages: earned, kept at most, owed at most
@@ -109,20 +110,20 @@
   // ---------- on the wire ----------
   const r2 = v => Math.round(v * 100) / 100;
   const pack = s => [r2(s.x), r2(s.z), r2(s.yaw || 0), r2(s.vx), r2(s.vz), s.seat || 0, s.eat || 0, s.turning ? 1 : 0, ...(s.path ? [s.path.flatMap(p => [r2(p.x), r2(p.z)])] : [])];
-  const packLook = l => [l.colors.map(c => c.slice(1)).join(''), l.head || 0, l.face || 0, l.neck || 0];
+  const packLook = l => [l.colors.map(c => c.slice(1)).join(''), l.head || 0, l.face || 0, l.neck || 0, ...(l.patches && l.patches.length ? [l.patches] : [])];
   const within = (v, max) => typeof v === 'number' && Math.abs(v) <= max;         // not for NaN either
   // null when it is not a state. `old`: what the same visitor said before —
   // unchanged clothes stay the same object, so the doll is not dressed again.
   function unpack(s, l, old) {
     if (!Array.isArray(s) || !within(s[0], 200) || !within(s[1], 200) || !within(s[2], 100) || !within(s[3], 6) || !within(s[4], 6)) return null;
     if (!Array.isArray(l) || typeof l[0] !== 'string') return null;
-    const worn = l.slice(0, 4).map(v => (typeof v === 'string' ? v : '')).join(), snack = typeof s[6] === 'string' ? window.hallItem(s[6]) : null, way = Array.isArray(s[8]) ? s[8] : [], path = [];
-    if (worn.length > 200 || way.length > 2 * BENDS || !way.every(v => within(v, 200))) return null;
+    const patches = cleanPatches(l[4]), plain = l.slice(0, 4).map(v => (typeof v === 'string' ? v : '')).join(), worn = [plain, ...patches].join(), snack = typeof s[6] === 'string' ? window.hallItem(s[6]) : null, way = Array.isArray(s[8]) ? s[8] : [], path = [];
+    if (plain.length > 200 || way.length > 2 * BENDS || !way.every(v => within(v, 200))) return null;
     for (let i = 0; i + 1 < way.length; i += 2) path.push({ x: way[i], z: way[i + 1] });
     return {
       x: s[0], z: s[1], yaw: s[2], vx: s[3], vz: s[4], turning: !!s[7], worn, path: path.length ? path : null,
       seat: typeof s[5] === 'string' && /^[\w-]{1,16}$/.test(s[5]) ? s[5] : null, eat: snack && snack.slot === 'snack' ? snack.key : null,
-      look: old && old.worn === worn ? old.look : H.data.cleanLook({ colors: (l[0].match(/.{6}/g) || []).map(c => '#' + c), head: l[1], face: l[2], neck: l[3] }),
+      look: old && old.worn === worn ? old.look : H.data.cleanLook({ colors: (l[0].match(/.{6}/g) || []).map(c => '#' + c), head: l[1], face: l[2], neck: l[3], patches }),
     };
   }
 

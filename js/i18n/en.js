@@ -211,6 +211,8 @@ const T = {
   hallGave: 'You are eating a snack together · {item}', hallGot: 'Somebody took out a snack for you both. Enjoy it together · {item}', hallAskShare: 'Somebody has come over. Eat your snack together? · {item}',
   hallTreat: 'That was good! {what}', hallTreatPair: 'Eaten together, it lasts longer! {what}',
   hallTreatBubbles: 'Bubbles are rising around you', hallTreatSteam: 'Warm steam is rising around you', hallTreatBounce: 'There is a spring in your step', hallTreatPrints: 'You leave stars and hearts as you walk',
+  hallTreatFloat: 'You float, light as cotton candy', hallTreatFriend: 'A cookie friend is coming along', hallTreatHiccup: 'Hic! Out come rainbow bubbles',
+  hallTreatPopcorn: 'Popcorn keeps popping above your head', hallTreatSnow: 'Snowflakes bloom where you step', hallTreatWaddle: 'Round as a doughnut, you waddle along',
   hallCatFeedTitle: 'What shall the cat have?', hallCatFed: 'The cat is enjoying it · {item}', hallCatBusy: 'The cat is still eating',
   hallCatSnackFailed: "The treat couldn't be taken out. Please try again in a moment",
   hallCatPetted: 'The cat is purring happily', hallCatNone: 'There is no cat in this room just now. You can give it when you meet one', hallCatAway: 'The cat has wandered off',
@@ -225,6 +227,9 @@ const T = {
 
   // The large view: between the next two lines
   // [hall: large view — js/hall-viewer.js]
+  hallSew: 'Wear a piece of this', hallSewTip: 'Press the spot you like: it becomes a patch on your clothes', hallSewDone: 'Sewn on!', hallSewCannot: 'This picture cannot be worn',
+  hallClosetPatches: 'Pieces of pictures on your clothes: {n}', hallClosetPatchesNone: 'No pieces of pictures on your clothes yet', hallClosetPatchesHelp: 'Look at a picture large and press the spot you like: that piece is sewn onto your clothes. You can wear the last {n}.', hallClosetPatchOff: 'Take off piece {n}', hallClosetPatchGone: 'The piece has been taken off',
+  hallHelpSew: 'Wearing a piece', hallHelpSewText: 'Press the spot you like in a large picture and it becomes a patch on your clothes. Press twice to zoom.',
   hallViewRead: 'Read about it', hallViewBack: 'Back to the picture', hallViewZoomIn: 'Zoom in on the picture', hallViewZoomOut: 'Show the whole picture',
   hallViewLoading: 'Fetching the picture', hallViewFailed: "The picture didn't load",
   hallViewYear: '{year}', hallViewRoom: 'Visit room', hallViewRoomOf: 'Visit room of {name}', hallViewLink: "The artist's link", hallViewPage: 'Like it or leave a comment',
@@ -433,6 +438,7 @@ const T = {
   cgDiscarded: 'Progress discarded',
   cgDiscardPartly: 'Removed from this device, but the server copy could not be removed',
   lbColorGame: 'Color it',
+  editOptOutPattern: "Don't let visitors wear pieces of this artwork in the hall",
   editOptOutColoring: "Don't use this artwork in the coloring game",
   notifColoredYourArtwork: 'finished coloring your artwork',
   // Artwork visibility (supabase_portfolios.sql)

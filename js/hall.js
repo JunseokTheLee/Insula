@@ -209,7 +209,7 @@
     const mount = $('hallPanels');
     viewer = H.viewer.create({ mount, sound }); closet = H.closet.create({ mount, sound, portrait: (look, size) => H.doll.portrait({ THREE, renderer: world.renderer, look, size }) }); panels = H.panels.create({ mount, sound });
     join = H.join ? H.join.create({ mount, sound }) : { isOpen: false, ask() { openAuthModal(); uncover(); return Promise.resolve(null); }, gift() { uncover(); return Promise.resolve(); }, close() {} };
-    actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.onTreat = (kind, pair) => say(tr(pair ? 'hallTreatPair' : 'hallTreat', { what: tr({ bubbles: 'hallTreatBubbles', steam: 'hallTreatSteam', bounce: 'hallTreatBounce', prints: 'hallTreatPrints' }[kind]) }), 6);
+    actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.onTreat = (kind, pair) => say(tr(pair ? 'hallTreatPair' : 'hallTreat', { what: tr('hallTreat' + kind[0].toUpperCase() + kind.slice(1)) }), 6);
     wire();
     await enter(roomOf(params) || rooms[0], { at: params.get('artwork'), first: true });
     if (root.classList.contains('failed')) return;
@@ -388,12 +388,21 @@
     return { live: f.live, mine: f.mine, total: own && totals ? totals.get(work.id) || 0 : null, can: !own && !f.mine };
   }
   let shown = null;                 // the artwork in the large view
+  // The place somebody pressed in the large view, sewn onto my clothes. Answers
+  // with the piece and a picture of me in it, or null when it cannot be worn.
+  async function sew(work, patch) {
+    const piece = await H.patches.piece(patch); if (!piece) return null;
+    mine.look = { ...mine.look, patches: H.cleanPatches([...(mine.look.patches || []), patch]) };
+    actors.dress(mine.look); H.data.saveLook(mine.look); sound.play('absorb'); if (guest()) soaked.add(work.id);
+    let photo = null; try { photo = await H.doll.portrait({ THREE, renderer: world.renderer, look: mine.look, size: 256 }); } catch (e) { console.error('hall portrait error:', e); }
+    return { piece, photo };
+  }
   function openViewer(art, go = false) {                // go: my doll walks there, too (the large view's ‹ ›)
     if (moving) return; if (!mayView(art.work)) { askView(art, go); return; }
     if (go) walkToArt(art); cover(); shown = art;
     const work = art.work, elsewhere = work.artistId && room.id !== work.artistId && byId.has(work.artistId);
     viewer.open(work, {
-      flowers: flowerState(work), onFlower: once(() => placeFlower(art)),
+      flowers: flowerState(work), onFlower: once(() => placeFlower(art)), onSew: settings.hallPatternEnabled === false || !H.patches ? undefined : patch => sew(work, patch),
       onRoom: elsewhere ? () => { viewer.close(); goTo(work.artistId); } : undefined,
       onStep: d => { const next = nextArt(d, art); if (next) openViewer(next, true); },
     });

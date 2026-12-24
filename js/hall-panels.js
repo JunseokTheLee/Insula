@@ -149,6 +149,7 @@
       say('look', 'blue', 'hallHelpLook', way('hallHelpLook'));
       say('picture', 'pink', 'hallHelpPicture', tr('hallHelpPictureText'));
       say('drop', 'lilac', 'hallHelpColor', tr('hallHelpColorText'));
+      if (settings.hallPatternEnabled !== false) say('hanger', 'pink', 'hallHelpSew', tr('hallHelpSewText'));
       say('sit', 'mint', 'hallHelpSit', tr('hallHelpSitText'));
       if (settings.hallShareEnabled !== false) say('gift', 'butter', 'hallHelpShare', tr('hallHelpShareText'));
       say('flower', 'pink', 'hallHelpFlower', tr('hallHelpFlowerText'));

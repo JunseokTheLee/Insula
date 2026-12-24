@@ -51,26 +51,32 @@
 //   Hall.data.myName()              my own name as this page shows it; '' before the profile has been read
 //   Hall.data.cleanLook(look, owned)       a look from anywhere as a proper Look: real colours, real
 //                                   items in their own slots, and only owned ones (Map or Set) if given
+//   Hall.data.thumbs(ids)           Map<workId, url>: the pictures that pieces may be cut out of (hall-patches.js)
 //   until:  a Date — when MY flower there wilts — or null
 //   reason: 'signin' | 'own' | 'already' | 'none' | 'off' | 'error'
 //
 // THE DATABASE SIDE is supabase/supabase_hall.sql, and updates/0060_hall_welcome.sql
 // for the welcome present: functions only, and they check everything again.
+// Pieces of artworks on the clothes (look.patches, js/hall-patches.js) go into
+// the account with updates/0062_hall_patches.sql; without it they stay in this
+// browser.
 // While the first has not been applied they do not exist: loadMine() says
 // ready: false, a signed-in visitor is treated like a guest whose clothes this
 // browser remembers, and nothing breaks. Without the second there is no
 // present ('off').
 "use strict";
 (function (H) {
+  const cleanPatches = H.cleanPatches || (() => []);      // (a js/hall-core.js from before it, for the minute after a release)
   const LOOK_KEY = 'weavo.hall.look';           // a guest's clothes
   const UNSAVED_KEY = 'weavo.hall.unsaved';     // { id, look, at, brought }: on their way to an account
   const WELCOMED_KEY = 'weavo.hall.welcomed';   // [user id]: accounts that have had their welcome present
   const SAVE_EVERY = 8000;                      // at most one write in this many ms
   const MAX_COLORS = H.MAX_COLORS || 14;        // no more than hall_save_character takes
-  const EMPTY_LOOK = { colors: [], head: 'sprout', face: null, neck: null };
+  const EMPTY_LOOK = { colors: [], patches: [], head: 'sprout', face: null, neck: null };
+  const PATCHES_KEY = 'weavo.hall.patches';     // { id, patches }: an account's, while the database has no place for them
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, saveLook, eatSnack, feedCat, loadFlowers, placeFlower, flowerTotals, myName, cleanLook };
+  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, saveLook, eatSnack, feedCat, loadFlowers, placeFlower, flowerTotals, myName, cleanLook, thumbs };
 
   // ---------- rooms ----------
   async function loadRooms(settings) {
@@ -132,6 +138,32 @@
     return map;
   }
 
+  // ---------- pieces of artworks on the clothes ----------
+  // Map<id, url>: the pictures they are cut out of, the same small copies the
+  // walls hang. Asked for together, once each. Not in it: an artwork that is
+  // gone, private or whose artist does not want it worn; anything at all while
+  // the site option is off.
+  const cloth = new Map(); let basket = null;
+  async function thumbs(ids) {
+    const settings = await getSiteSettings(), out = new Map(); if (settings.hallPatternEnabled === false) return out;
+    await Promise.all(ids.map(async id => {
+      if (!cloth.has(id)) {
+        if (!basket) { const b = basket = { ids: [] }; b.done = new Promise(go => setTimeout(go, 30)).then(() => { basket = null; return pictures(b.ids); }); }
+        basket.ids.push(id); cloth.set(id, basket.done.then(all => all.get(id) || null, e => { cloth.delete(id); throw e; }));
+      }
+      const url = await cloth.get(id); if (url) out.set(id, url);
+    }));
+    return out;
+  }
+  async function pictures(ids) {
+    const { data, error } = await queryWithOptional(on => {
+      const q = sb.from('mosaic_submissions').select('id,author_id,image_url,thumb_url').in('id', ids).is('parent_id', null).eq('is_public', true);
+      return on.has('optout') ? q.eq('pattern_opt_out', false) : q;
+    }, { optout: ['pattern_opt_out'] });
+    if (error) throw error;
+    return new Map(data.filter(r => r.image_url && !isUserBlocked(r.author_id)).map(r => [r.id, r.thumb_url || artworkDisplayUrl(r) || r.image_url]));
+  }
+
   // ---------- words for the large view ----------
   function once(cache, id, load) {
     if (!cache.has(id)) cache.set(id, load().catch(e => { console.error('hall data error:', e); cache.delete(id); return null; }));
@@ -186,7 +218,7 @@
       return item && item.slot === slot && (!owned || owned.has(item.key)) ? item.key : null;
     };
     const colors = (Array.isArray(l.colors) ? l.colors : []).filter(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c));
-    return { colors: colors.slice(-MAX_COLORS).map(c => c.toLowerCase()), head: worn('head'), face: worn('face'), neck: worn('neck') };
+    return { colors: colors.slice(-MAX_COLORS).map(c => c.toLowerCase()), patches: cleanPatches(l.patches), head: worn('head'), face: worn('face'), neck: worn('neck') };
   }
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
   const keep = (key, value) => { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } };
@@ -285,13 +317,19 @@
     // The first time with this account, or straight from signing in in the
     // hall: the colours of this browser's guest come along, and are the
     // guest's no longer.
-    const guest = cleanLook(read(LOOK_KEY)).colors, move = guest.length > 0 && (toBring(id) || (!data.saved_at && !mine));
+    const left = cleanLook(read(LOOK_KEY)), guest = left.colors, move = guest.length + left.patches.length > 0 && (toBring(id) || (!data.saved_at && !mine));
     if (move) more = [...more, ...guest];
     if (more.length) look = { ...look, colors: [...look.colors, ...more].slice(-MAX_COLORS) };
+    // The pieces this browser has kept for want of a place in the database, and a guest's.
+    sewable = Array.isArray(data.look && data.look.patches); const kept = read(PATCHES_KEY), here = kept && kept.id === id ? cleanPatches(kept.patches) : [];
+    const sewn = [...(sewable ? here : []), ...(move ? left.patches : [])];
+    if (!sewable && !(mine && !old)) look = { ...look, patches: here };
+    if (sewn.length) look = { ...look, patches: cleanPatches([...look.patches, ...sewn]) };
+    if (sewable && here.length) keep(PATCHES_KEY, null);
     if (account !== id) graft = null;
     account = id; bringing = false; bringFor(null); run = taken = []; worn = look;
     if (old) keep(UNSAVED_KEY, null);                        // looked at once, or a colour washed out later would keep coming back
-    if ((mine && !old) || more.length) put(look, old || !brought.length ? more : more.length ? [...brought, ...more] : brought);
+    if ((mine && !old) || more.length || sewn.length) put(look, old || !brought.length ? more : more.length ? [...brought, ...more] : brought);
     if (move) { keep(LOOK_KEY, null); moves++; send(); }
     return look;
   }
@@ -300,7 +338,7 @@
   // Gathered: the first change starts the clock, later ones only replace what
   // will be sent. Until the database has it the look also lies in this
   // browser, so leaving the page loses nothing.
-  let pending = null, timer = 0, sending = false, tries = 0;
+  let pending = null, timer = 0, sending = false, tries = 0, sewable = false;      // sewable: the database has a place for patches
   function saveLook(look) {
     look = cleanLook(look);
     if (!me.id || account !== me.id) { keepGuest(look); return; }
@@ -311,7 +349,7 @@
   function put(look, brought) {
     brought = (brought || []).slice(-MAX_COLORS); worn = look;
     pending = { id: account, look, at: Date.now(), brought: holds(look.colors, brought) ? brought : [] };
-    keep(UNSAVED_KEY, pending); later();
+    keep(UNSAVED_KEY, pending); if (!sewable) keep(PATCHES_KEY, { id: account, patches: look.patches }); later();
   }
   function later() { if (!timer && !sending) timer = setTimeout(send, Math.min(300000, SAVE_EVERY * 2 ** tries)); }
   async function send() {
@@ -319,7 +357,7 @@
     if (!pending || sending) return;
     if (pending.id !== me.id) { pending = null; return; }     // somebody else is signed in: it waits in this browser
     const it = pending; sending = true;
-    const { data, off } = await ask('hall_save_character', { p_colors: it.look.colors, p_head: it.look.head, p_face: it.look.face, p_neck: it.look.neck });
+    const { data, off } = await ask('hall_save_character', { p_colors: it.look.colors, p_head: it.look.head, p_face: it.look.face, p_neck: it.look.neck, ...(sewable && { p_patches: it.look.patches }) });
     sending = false;
     if (data || off) {
       // Saved, or refused for good (something not owned): either way done with.

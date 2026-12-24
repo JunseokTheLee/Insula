@@ -189,6 +189,9 @@
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'hallvTitle');
     el.innerHTML = `
       <div class="hallv-slide"><div class="hallv-pic"><i class="hallv-mat"></i><img class="hallv-lo" crossorigin="anonymous" alt="" draggable="false"><img class="hallv-hi" crossorigin="anonymous" alt="" draggable="false"></div></div>
+      <canvas class="hallv-cut" width="256" height="256" aria-hidden="true"></canvas>
+      <p class="hallv-tip" aria-hidden="true"><span class="hi hi-hanger"></span><span>${t('hallSewTip')}</span></p>
+      <div class="hallv-me" aria-hidden="true"><img alt=""><strong>${t('hallSewDone')}</strong></div>
       <p class="hallv-note" hidden><i class="hallv-dots" aria-hidden="true"><b></b><b></b><b></b></i><span></span></p>
       <button type="button" class="h-round hallv-x" aria-label="${t('hallClose')}"><span class="hi hi-close" aria-hidden="true"></span></button>
       <button type="button" class="h-round hallv-zoom"><span class="hi" aria-hidden="true"></span></button>
@@ -218,10 +221,11 @@
     const zoomBtn = $('.hallv-zoom'), more = $('.hallv-more'), scroller = $('.hallv-scroll'), win = $('.hallv-window');
     const flowersBox = $('.hallv-flowers'), live = $('.hallu-sr');
 
+    const cutter = $('.hallv-cut'), tip = $('.hallv-tip'), self = $('.hallv-me');
     let v = null;                   // what is open: { work, opts, flowers, s, x, y, fw, fh, iw, ih, box, … }
     let gesture = null, lastTap = null, toggledAt = 0, coming = 0;
     let hideTimer = 0, coverTimer = 0, waitTimer = 0, tapTimer = 0, sharpTimer = 0;
-    let wheelAt = 0, wheelZooms = false, isZoomed = null, reading = null;
+    let wheelAt = 0, wheelZooms = false, isZoomed = null, reading = null, sewTimer = 0, meTimer = 0;
     const pointers = new Map();
     const zoomed = () => !!v && v.s > 1.001;
 
@@ -235,7 +239,8 @@
       const stepping = !!v, from = stepping ? coming : 0; coming = 0;
       v = { work, opts, flowers: null, s: 1, x: 0, y: 0, fw: 0, fh: 0, iw: 0, ih: 0, box: null, level: '', best: null, loading: false, fullFailed: false, from };
       const mine = v, title = work.title || tr('hallUntitled');
-      for (const id of [hideTimer, tapTimer, sharpTimer]) clearTimeout(id);
+      for (const id of [hideTimer, tapTimer, sharpTimer, sewTimer]) clearTimeout(id);
+      hideCut(); tip.classList.toggle('in', !!opts.onSew && !hasSewn());
       lastTap = gesture = null; pointers.clear(); el.classList.remove('dragging');
       $('.hallv-title').textContent = title;
       $('.hallv-prev').hidden = $('.hallv-next').hidden = !opts.onStep;
@@ -256,7 +261,8 @@
     function close() {
       if (!v) return;
       v = null; viewer.covers = false;
-      for (const id of [hideTimer, coverTimer, waitTimer, tapTimer, sharpTimer]) clearTimeout(id);
+      for (const id of [hideTimer, coverTimer, waitTimer, tapTimer, sharpTimer, sewTimer, meTimer]) clearTimeout(id);
+      hideCut(); self.classList.remove('in'); tip.classList.remove('in');
       pointers.clear(); gesture = null; el.classList.remove('on', 'dragging');
       H.ui.endDialog(el);
       hideTimer = setTimeout(() => { el.hidden = true; clearPicture(); setZoomed(false); }, still() ? 0 : FADE);
@@ -323,6 +329,52 @@
         if (f.mine) flowerButton.setAttribute('aria-disabled', 'true'); else flowerButton.removeAttribute('aria-disabled');
       }
       if (placed) live.textContent = tr('hallFlowerPlaced');
+      if (v.opts.onSew && !flowersBox.querySelector('.hallv-sew')) flowersBox.append(button({ cls: 'h-btn hallv-sew', icon: 'hanger', text: tr('hallSew') }, () => { scrollWords(0); sew(...middle()); }));
+    }
+
+    // ---------- a piece of it for my clothes ----------
+    // A mouse carries the outline of what a click would cut out; a tap shows
+    // it where it was made. However far it is zoomed in, the outline is as big
+    // on the screen: the closer one looks, the smaller the piece.
+    const CUT_PART = 30, SEWN = 'weavo.hall.sewn', CUTTER = 128;
+    let sewnOnce = false;
+    function hasSewn() { try { return sewnOnce || !!localStorage.getItem(SEWN); } catch (e) { return sewnOnce; } }
+    function pieceAt(px, py) {
+      const s = clamp(Math.round(CUT_PART / v.s), 10, 60), w = v.fw * v.s, h = v.fh * v.s, r = Math.min(w, h) * s / 200;
+      const x = clamp(px - v.x, r, w - r), y = clamp(py - v.y, r, h - r);       // as Hall.patches cuts it: never past the edge
+      return { patch: `${v.work.id}.${Math.round(x / w * 100)}.${Math.round(y / h * 100)}.${s}`, x: v.x + x, y: v.y + y, r };
+    }
+    function showCut(p) {
+      const shape = H.patches.shape(p.patch);
+      if (cutter.dataset.shape !== shape) {
+        cutter.dataset.shape = shape; const g = cutter.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 256, 256); g.translate(128, 128); g.lineCap = 'round';
+        H.patches.outline(g, shape, 112); g.strokeStyle = 'rgba(90,63,48,.45)'; g.lineWidth = 13; g.stroke(); g.strokeStyle = '#fff6e4'; g.lineWidth = 9; g.stroke();
+        g.setLineDash([15, 15]); g.strokeStyle = '#e0694f'; g.lineWidth = 4.5; g.stroke();
+      }
+      cutter.style.transform = `translate3d(${(p.x - CUTTER / 2).toFixed(1)}px,${(p.y - CUTTER / 2).toFixed(1)}px,0) scale(${(p.r / CUTTER * 256 / 112).toFixed(3)})`; cutter.classList.add('in');
+    }
+    function hideCut() { cutter.classList.remove('in'); }
+    const sewing = p => !!v && !!v.opts.onSew && v.fw > 0 && !reading && !v.sewing && onPicture(p);
+    async function sew(x, y) {
+      const mine = v; if (!mine || !mine.opts.onSew || !mine.fw || mine.sewing) return;
+      const at = pieceAt(x, y); mine.sewing = true; showCut(at);
+      let got = null; try { got = await mine.opts.onSew(at.patch); } catch (e) { console.error('hall sewing error:', e); }
+      mine.sewing = false; if (v !== mine) return;
+      hideCut(); if (!got) { toast(tr('hallSewCannot')); live.textContent = tr('hallSewCannot'); return; }
+      sewnOnce = true; try { localStorage.setItem(SEWN, '1'); } catch (e) { /* the hint comes again, no harm */ }
+      tip.classList.remove('in'); live.textContent = tr('hallSewDone'); fly(at, got);
+    }
+    // The piece flies down to a picture of me that already wears it.
+    function fly(at, { piece, photo }) {
+      const im = self.firstElementChild; if (im.src) URL.revokeObjectURL(im.src);
+      if (photo) im.src = URL.createObjectURL(photo); else im.removeAttribute('src');
+      self.classList.toggle('bare', !photo); self.classList.add('in'); clearTimeout(meTimer); meTimer = setTimeout(() => self.classList.remove('in'), 3000);
+      if (still() || !self.animate) return;
+      const bit = document.createElement('canvas'), n = 192; bit.className = 'hallv-bit'; bit.width = bit.height = n;
+      const g = bit.getContext('2d'); g.translate(n / 2, n / 2); H.patches.sew(g, piece, H.patches.shape(at.patch), n * 0.44); el.append(bit);
+      const to = self.getBoundingClientRect(), o = el.getBoundingClientRect(), k = at.r * 2 / 0.88 / 96, x = to.left - o.left + 54, y = to.top - o.top + 70;
+      const move = (px, py, s, turn) => `translate3d(${px - 48}px,${py - 48}px,0) scale(${s}) rotate(${turn}deg)`;
+      bit.animate([{ transform: move(at.x, at.y, k, 0) }, { transform: move(at.x, at.y - 18, k * 1.12, -8), offset: 0.3, easing: 'cubic-bezier(.5,0,.6,1)' }, { transform: move(x, y, 0.26, 24) }], { duration: 760, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {}).then(() => bit.remove());
     }
     async function putFlower() {
       const mine = v, b = flowerButton; if (!mine || !mine.opts.onFlower || !mine.flowers.can || mine.putting) return;
@@ -425,7 +477,7 @@
       if (isZoomed === on) return; isZoomed = on;
       if (on && scroller.contains(document.activeElement)) zoomBtn.focus({ preventScroll: true });
       el.classList.toggle('zoomed', on); scroller.inert = on; if (on) scroller.scrollTop = 0;
-      zoomBtn.firstElementChild.className = `hi hi-zoom${on ? '-out' : ''}`; zoomBtn.setAttribute('aria-label', tr(on ? 'hallViewZoomOut' : 'hallViewZoomIn'));
+      hideCut(); zoomBtn.firstElementChild.className = `hi hi-zoom${on ? '-out' : ''}`; zoomBtn.setAttribute('aria-label', tr(on ? 'hallViewZoomOut' : 'hallViewZoomIn'));
     }
 
     // ---------- the sheet of words ----------
@@ -475,7 +527,7 @@
     el.addEventListener('pointermove', e => {
       const g = gesture; if (!v) return;
       const p = at(e);
-      if (!pointers.has(e.pointerId)) { if (e.pointerType === 'mouse') el.classList.toggle('over', onPicture(p)); return; }
+      if (!pointers.has(e.pointerId)) { if (e.pointerType === 'mouse') overPicture(p, e.target); return; }
       pointers.set(e.pointerId, p); if (!g) return;
       if (g.kind === 'pinch') {
         if (pointers.size < 2) return;
@@ -486,9 +538,16 @@
       const dx = p.x - g.sx, dy = p.y - g.sy;
       if (!g.moved && Math.hypot(dx, dy) > (g.mouse ? 4 : 8)) { g.moved = true; g.swipe = !zoomed() && !reading && !!v.opts.onStep && Math.abs(dx) > Math.abs(dy) * 1.2; }
       if (!g.moved) return;
+      hideCut();
       if (zoomed()) { v.x = g.x0 + dx; v.y = g.y0 + dy; place(null); el.classList.add('dragging'); }
       else if (g.swipe) { g.trail.push(p); if (g.trail.length > 6) g.trail.shift(); slide.style.transform = `translate3d(${(dx * 0.85).toFixed(1)}px,0,0)`; }
     });
+    // The pointer is a pair of scissors over the picture, unless a button lies there.
+    function overPicture(p, target) {
+      const on = onPicture(p) && !target.closest('button,a,.hallv-words'); el.classList.toggle('over', on);
+      if (on && sewing(p)) showCut(pieceAt(p.x, p.y)); else if (!v.sewing) hideCut();
+    }
+    el.addEventListener('pointerleave', () => { if (v && !v.sewing) hideCut(); });
     function lift(e) {
       if (!pointers.has(e.pointerId)) return;
       const p = at(e), g = gesture; pointers.delete(e.pointerId); el.classList.remove('dragging'); if (!v || !g) return;
@@ -507,18 +566,18 @@
       } else if (e.type === 'pointerup' && !g.moved && p.t - g.t < 500) tapped({ x: g.sx, y: g.sy }, g.mouse);
     }
     el.addEventListener('pointerup', lift); el.addEventListener('pointercancel', lift);
-    // A click on the picture zooms in or out, on the paper closes. On a touch
-    // screen one tap on the picture does nothing (it is easily made by
-    // accident), two zoom, and one on the paper closes once the moment a
-    // second tap would take has passed. While the words lie over the picture,
-    // or it is zoomed, the paper only brings it back whole.
-    function tapped(p, mouse) {
-      const mine = v, on = onPicture(p), now = performance.now(), prev = lastTap;
+    // One click or tap on the picture takes that piece of it for my clothes,
+    // two zoom in or out: the first waits until a second would have come. On
+    // the paper a click closes, a tap after the same wait. While the words lie
+    // over the picture, or it is zoomed, the paper only brings it back whole.
+    function tapped(p, byMouse) {
+      const mine = v, on = onPicture(p), take = on && sewing(p), now = performance.now(), prev = lastTap;
       const beside = () => { if (v !== mine) return; if (reading) scrollWords(0); else if (zoomed()) zoomAt(p.x, p.y, 1, 'snap'); else close(); };
-      clearTimeout(tapTimer); lastTap = null;
-      if (mouse) { if (on && !reading) toggleZoom(p.x, p.y); else beside(); return; }
-      if (prev && now - prev.t < 320 && Math.hypot(p.x - prev.x, p.y - prev.y) < 40 && !reading) { if (prev.on || on || zoomed()) toggleZoom(p.x, p.y); return; }
-      lastTap = { t: now, x: p.x, y: p.y, on }; if (!on || reading) tapTimer = setTimeout(() => { lastTap = null; beside(); }, 300);
+      clearTimeout(tapTimer); clearTimeout(sewTimer); lastTap = null;
+      if (byMouse && (!on || reading)) { beside(); return; }
+      if (prev && now - prev.t < 320 && Math.hypot(p.x - prev.x, p.y - prev.y) < 40 && !reading) { hideCut(); if (prev.on || on || zoomed()) toggleZoom(p.x, p.y); return; }
+      lastTap = { t: now, x: p.x, y: p.y, on }; if (take) { showCut(pieceAt(p.x, p.y)); sewTimer = setTimeout(() => { lastTap = null; if (v === mine) sew(p.x, p.y); }, 320); return; }
+      if (!on || reading) tapTimer = setTimeout(() => { lastTap = null; beside(); }, 300);
     }
     // One finger scrolls to the words (touch-action: pan-y); two never do, nor
     // the one that stays down after a pinch.

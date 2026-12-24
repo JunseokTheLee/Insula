@@ -1,6 +1,7 @@
 // Hall.doll — the character: a small round plush doll whose knitted body takes
 // on the colours of the artworks it has stood before (2026-12-24). Needs
-// hall-core.js; asks hall-catalog.js and Hall.items for what it wears and holds.
+// hall-core.js; asks hall-catalog.js and Hall.items for what it wears and
+// holds, and Hall.patches for the pieces of artworks sewn onto it.
 //
 // ONE DOLL FOR EVERYBODY (the site owner's decision). Nobody can tell whether
 // it is a girl or a boy, and it does not matter: a round body on two short
@@ -10,10 +11,11 @@
 // are told apart by the colours of the wool and by what they wear; what the
 // doll feels, it says with its body.
 //
-// Hall.doll.create({ THREE }) -> doll
+// Hall.doll.create({ THREE, fine }) -> doll       fine: seen from close by, its patchwork is drawn sharper
 //   doll.root        THREE.Group; feet at its origin, face toward -z. The caller owns
 //                    root.position and root.rotation.y; the doll only animates what is inside.
-//   doll.setLook({ colors, head, face, neck })
+//   doll.setLook({ colors, patches, head, face, neck })
+//                    patches: pieces of artworks (H.cleanPatches), the newest last; a new one pops into place.
 //                    colors: ['#rrggbb', …] oldest first, at most H.MAX_COLORS (none = plain cream
 //                    wool); head/face/neck: item keys (hall-catalog.js) or null. The newest colour is
 //                    the doll's trousers, the older ones lie above it in bands. The first look is simply
@@ -30,6 +32,7 @@
 //                    'absorb' a happy little shiver as a new colour soaks in
 //                    'flower' crouches and sets a flower down
 //                    'give'   holds something out · 'take' receives it
+//                    'hiccup' a jolt through the whole body
 //                    'pat'    a few contented pats on its round belly
 //                    'pet'    strokes a cat: play('pet', { hand, seconds }). hand() is where the palm belongs
 //                             at this moment, { x, y, z } in the world, or null when there is nothing there
@@ -42,7 +45,9 @@
 //   doll.onBite = n => {}   called at the very moment the snack touches the place where the mouth
 //                    would be (a sip, a lick, a bite), n = 0, 1, 2… counted anew for every snack and
 //                    every eat(true). For the little sound of eating.
-//   doll.bounce(on)  every other step a little jump, for whoever has had something good to eat
+//   doll.mood(name)  how it moves after something good to eat (hall-treats.js), or null: 'bounce' every
+//                    other step a little jump · 'float' off the floor, light as cotton candy ·
+//                    'waddle' round as a doughnut, tipping from side to side
 //   doll.lookAt(x, z)   turns the head (at most ~55°) toward a world point; doll.lookAt(null) back
 //   doll.update(dt)
 //   doll.height()    metres from the floor to the top of whatever is on its head, standing
@@ -59,7 +64,8 @@
 // three draw calls, whatever moves. The body is turned from RIG.body.cut, the
 // curve the neck pieces of hall-items.js are fitted to. Geometry, the cream
 // material and the knitting pattern are made once and shared by all dolls; a
-// doll of its own has only its bones and a tiny picture of its dye.
+// doll of its own has only its bones, a tiny picture of its dye and, if it
+// wears any, one of its patchwork.
 "use strict";
 (function (H) {
   const { RIG } = H, { TAU, clamp, lerp, ease, smooth, turnTo, heading, rng, hash } = H.util;
@@ -271,7 +277,9 @@
   // the soft light alone: the other would turn yellow to mustard. The sun also
   // shines through a faint down along the outline. The shade the head throws on
   // the body is painted here too, by where a point lies on the doll at rest.
+  // Patchwork lies over the dye and is knitted like the rest.
   const WOOL = `
+      { vec4 sewn = texture2D(uCloth, vMapUv); diffuseColor.rgb = mix(diffuseColor.rgb, sewn.rgb, sewn.a); diffuseColor.a = max(diffuseColor.a, sewn.a); }
       diffuseColor.rgb *= texture2D(uKnit, vKnit.xy).r * 2.;
       diffuseColor.rgb *= mix(vec3(1.), vec3(.91, .79, .71), smoothstep(.53, .66, vHigh));
       diffuseColor.rgb *= mix(vec3(.80, .66, .62), vec3(1.), vKnit.z);`;
@@ -279,14 +287,14 @@
   // mustard and mauve, and blue ones to grey.
   const WOOL_SHADE = `mix(mix(vec3(.73, .60, .60), vec3(.95, .77, .63), smoothstep(.22, .80, dot(diffuseColor.rgb, vec3(.30, .60, .10)))),
         vec3(.70, .69, .74), smoothstep(-.05, .22, diffuseColor.b - diffuseColor.r))`;
-  function soften(mat, knit) {
+  function soften(mat, knit, cloth) {
     mat.onBeforeCompile = s => {
-      if (knit) s.uniforms.uKnit = { value: knit };
+      if (knit) { s.uniforms.uKnit = { value: knit }; s.uniforms.uCloth = cloth; }
       s.vertexShader = s.vertexShader
         .replace('#include <common>', `#include <common>${knit ? '\nattribute vec3 knit; varying vec3 vKnit; varying float vHigh;' : ''}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>${knit ? '\nvKnit = knit; vHigh = position.y;' : ''}`);
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>${knit ? '\nvarying vec3 vKnit; varying float vHigh; uniform sampler2D uKnit;' : ''}`)
+        .replace('#include <common>', `#include <common>${knit ? '\nvarying vec3 vKnit; varying float vHigh; uniform sampler2D uKnit, uCloth;' : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>${knit ? WOOL : ''}`)
         .replace('#include <opaque_fragment>', `
       { vec3 lit = outgoingLight / max(diffuseColor.rgb, vec3(1e-3)), shade = ${knit ? WOOL_SHADE : 'vec3(.93, .775, .645)'};
@@ -322,6 +330,19 @@
   const height = (i, at) => (at < 0 ? WAIST[i] * (1 + at) : WAIST[i] + (NECKLINE - WAIST[i]) * at + SWELL[i] * smooth(at / 0.4));
   // How high n colours above the trousers reach: a clear step with every picture, and to the neck when full.
   const cover = n => (Math.min(n, FULL - 1) / (FULL - 1)) ** 0.7;
+
+  // A quilt, not stripes: above the trousers the colours are sewn together in
+  // columns, and each column begins at a height of its own. How far it is
+  // moved, in steps from one colour to the next (0 in the seams, below).
+  const COLUMNS = 13, STEPS = [0, 1.05, -0.55, 0.6, -1.0, 0.35, 1.2, -0.7, 0.85, -0.25, 0.7, -1.1, 0.45];
+  const quilt = () => {
+    const move = new Float32Array(WIDE * HIGH), seam = new Float32Array(WIDE * HIGH);
+    for (let y = 0; y < HIGH; y++) for (let i = 0; i < WIDE; i++) {
+      const c = (i / WIDE + 0.011 * Math.sin(y * 0.115 + 1) + 0.005 * Math.sin(TAU * 3 * i / WIDE + y * 0.06)) * COLUMNS + COLUMNS, n = Math.floor(c), off = Math.min(c - n, n + 1 - c);
+      move[y * WIDE + i] = STEPS[n % COLUMNS]; seam[y * WIDE + i] = off < 0.05 && y % 6 < 4 ? 0.62 : 0;
+    }
+    return { move, seam };
+  };
 
   // Linear light (0..4095) to an sRGB byte.
   const BYTE = Uint8Array.from({ length: 4096 }, (_, i) => {
@@ -387,7 +408,7 @@
     const px = new Uint8Array(WIDE * HIGH * 4), edge = new Float32Array(MOST), map = new THREE.DataTexture(px, WIDE, HIGH, THREE.RGBAFormat);
     map.colorSpace = THREE.SRGBColorSpace; map.wrapS = THREE.RepeatWrapping;
     map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter;
-    let washes = [], colors = null, k = 1, drawn = 0;
+    let washes = [], colors = null, k = 1, drawn = 0, step = 0, step0 = 0;      // step: how high a colour is, for the quilt
     // Wool drinks quickly at first, then slower and slower.
     const soaked = () => 1 - (1 - k) ** 2.4;
 
@@ -411,21 +432,23 @@
       });
       leave(old.length, n);
       while (all.length > MOST) all.splice(all.findIndex(w => !w.on), 1);
+      step0 = lerp(step0, step, e); step = band * (NECKLINE - WAIST[0]);
       washes = all; colors = next; k = now ? 1 : 0; drawn = 0;
       if (now) paint();
     }
     function paint() {
-      const e = soaked(), n = washes.length, grain = kit.grain;
+      const e = soaked(), n = washes.length, grain = kit.grain, { move, seam } = kit.quilt, up = lerp(step0, step, e);
       for (let i = 0; i < WIDE; i++) {
         for (let j = 0; j < n; j++) { const w = washes[j]; edge[j] = height(i, lerp(w.from, w.to, e)) + w.wave[i] * lerp(w.amp0, w.amp, e) + w.mark[i] * lerp(w.fray0, w.fray, e); }
         for (let y = 0; y < HIGH; y++) {
-          const v = y / (HIGH - 1), o = y * WIDE + i; let L = PLAIN[0], a = PLAIN[1], b = PLAIN[2], dyed = 0, j = n - 1;
-          while (j > 0 && v > edge[j] - SOFT) j--;      // down to the first that hides all below it
+          const o = y * WIDE + i, legs = y / (HIGH - 1), v = legs - move[o] * up; let L = PLAIN[0], a = PLAIN[1], b = PLAIN[2], dyed = 0, j = n - 1;
+          while (j > 0 && (j === n - 1 ? legs : v) > edge[j] - SOFT) j--;      // down to the first that hides all below it
           for (; j >= 0 && j < n; j++) {
-            const d = v - edge[j]; if (d >= SOFT) continue;
+            const d = (j === n - 1 ? legs : v) - edge[j]; if (d >= SOFT) continue;
             const w = washes[j], q = d <= -SOFT ? 1 : 1 - smooth((d + SOFT) / (2 * SOFT));
             L = lerp(L, w.lab[0] + w.tint[i], q); a = lerp(a, w.lab[1], q); b = lerp(b, w.lab[2], q); dyed = lerp(dyed, 1, q);
           }
+          if (seam[o] && dyed && legs > edge[n - 1] + SOFT) { const q = seam[o] * dyed; L = lerp(L, PLAIN[0], q); a = lerp(a, PLAIN[1], q); b = lerp(b, PLAIN[2], q); }      // the stitches
           toBytes(L + grain[o], a, b, px, o * 4); px[o * 4 + 3] = 255 * dyed;
         }
       }
@@ -453,6 +476,7 @@
     skin.userData.shared = shadow.geometry.userData.shared = shadow.material.userData.shared = true;
     kit = {
       cream: creamGeometry(THREE), wool: woolGeometry(THREE), knit: knitTexture(THREE), skin, shadow,
+      quilt: quilt(),
       // the unevenness of the wool, as a little more or less light
       grain: Float32Array.from({ length: WIDE * HIGH }, (_, i) => {
         const u = (i % WIDE) / WIDE, v = Math.floor(i / WIDE) / HIGH;
@@ -550,6 +574,10 @@
       P.lean -= 0.07 * on; P.bow += 0.10 * on; P.tall += 0.012 * tap; P.wag += 1.2 * on; P.shut = Math.max(P.shut, 1.3 * hill(p, 0.30, 0.38, 0.56, 0.66) * k);
       left(on, -0.10, 0.40, -0.325 - 0.055 * tap); right(on, 0.10, 0.37, -0.330 - 0.055 * (on - tap));
     } },
+    hiccup: { T: 0.62, seated: true, walking: true, pose(p, k) {
+      const up = hill(p, 0, 0.18, 0.22, 0.70) * k; P.y += 0.055 * up; P.tall += 0.06 * up; P.bow -= 0.20 * up; P.shut = Math.max(P.shut, 1.4 * hill(p, 0, 0.14, 0.42, 0.7) * k);
+      hands(0.55 * up, 0.375, 0.50, -0.10);
+    } },
     // g.x, g.y, g.z: the place for the palm, from the doll's feet (aimed); g.arm: which hand, -1 left, 1 right;
     // g.sits: 1 on a bench. The palm itself is put there last of all (reach), g.on of the way.
     pet: { T: 5, seated: true, vary: (g, how) => { g.hand = how.hand; g.T = how.seconds; }, pose(p, k, s, g) {
@@ -598,13 +626,14 @@
     return s[0];
   }
 
-  function make({ THREE, posing = false }) {
+  function make({ THREE, posing = false, fine = false }) {
+    const sewn = { value: null }, cloth = H.patches ? H.patches.cloth(THREE, sewn, fine || posing) : { set: async () => {}, update() {}, dispose() {} }; let ready = Promise.resolve();
     const K = common(THREE), dye = dyer(THREE), root = new THREE.Group(), rig = new THREE.Group(), bone = {};
     for (const n of NAMES) {
       const [on, x, y, z] = BONES[n], over = BONES[on] || [null, 0, 0, 0], b = bone[n] = new THREE.Bone();
       b.position.set(x - over[1], y - over[2], z - over[3]); (bone[on] || rig).add(b);
     }
-    const skeleton = new THREE.Skeleton(NAMES.map(n => bone[n]), K.inverse), wool = soften(new THREE.MeshLambertMaterial({ map: dye.map }), K.knit);
+    const skeleton = new THREE.Skeleton(NAMES.map(n => bone[n]), K.inverse), wool = soften(new THREE.MeshLambertMaterial({ map: dye.map }), K.knit, sewn);
     function skinned(geometry, material) {
       const o = new THREE.SkinnedMesh(geometry, material); o.bind(skeleton, K.still); o.boundingSphere = K.reach;
       return o;
@@ -619,7 +648,9 @@
     const motion = { speed: 0, seat: 0 }, worn = { head: null, face: null, neck: null }, acts = [];
     let dressed = false, gone = false, top = 0, target = null;
     // moving about: how much it walks, runs and sits (0..1), the stride, the landing after a hop, the head's turn
-    let t = Math.random() * 60, walk = 0, run = 0, stride = 0, sit = 0, seatY = H.SEAT_Y, land = 0, turning = 0, look = 0, fresh = true, springy = false, bouncy = 0, jump = 0;
+    let t = Math.random() * 60, walk = 0, run = 0, stride = 0, sit = 0, seatY = H.SEAT_Y, land = 0, turning = 0, look = 0, fresh = true;
+    // after something good to eat: how it moves, how much of each (0..1), how high the jump is, how the round belly shakes
+    let mood = null, bouncy = 0, airy = 0, tubby = 0, jump = 0; const belly = [0, 0];
     // by itself: when it blinks next, and when it cocks its head or glances aside
     let blinkIn = 1 + Math.random() * 4, blink = 0, restless = 3 + Math.random() * 6, tiltTo = 0, tilt = 0, glanceTo = 0, glance = 0;
     // the snack: which it should have, the one in its hands, half its width and where the mouth meets it; whether it eats, and how far it has got
@@ -633,14 +664,14 @@
       root, onBite: null, setLook: look => setLook(look), play, hold, lookAt, update,
       setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; },
       eat(on) { eating = !!on; if (!on) course = false; },
-      bounce(on) { springy = !!on; },
+      mood(name) { mood = name; },
       height: () => top,
       dispose() {
         if (gone) return; gone = true;
         while (acts.length) acts.pop().done();
         for (const slot in worn) wear(slot, null);
         if (held) H.dispose(held.model);
-        H.dispose(root); skeleton.dispose();
+        cloth.dispose(); H.dispose(root); skeleton.dispose();
       },
     };
 
@@ -654,7 +685,7 @@
       worn[slot] = { key, model, box: new THREE.Box3().setFromObject(model) }; parent.add(model);
     }
     function setLook(l, bare) {
-      l = l || {}; dye.set(colorsOf(l), !dressed); dressed = !bare;
+      l = l || {}; dye.set(colorsOf(l), !dressed); ready = cloth.set(l.patches, !dressed); dressed = !bare;
       wear('head', l.head, onHead); wear('face', l.face, onHead); wear('neck', l.neck, onNeck);
       top = HY + Math.max(HD.ry, worn.head ? worn.head.box.max.y : 0);
     }
@@ -731,7 +762,9 @@
       P.tall += 0.020 * Math.sin(twice - 0.9) * k;      // soft: it gives a little with every step
       // With a spring in it: up off the floor at every other step, and a soft landing.
       jump = (0.5 - 0.5 * Math.cos(stride + 0.5)) * k * bouncy * (CALM ? 0.3 : 1); P.tall += (0.075 * jump - 0.045 * k * bouncy) * (CALM ? 0.3 : 1); P.wag += bouncy * k;
-      const far = lerp(0.135, 0.165, run) * k, lift = lerp(0.062, 0.085, run) * k;
+      // Round: from one foot to the other, arms held away from the belly. In the air: hardly a step.
+      P.roll -= 0.17 * c * k * tubby * (CALM ? 0.4 : 1); P.x += 0.030 * c * k * tubby; P.lean += 0.10 * k * airy;
+      const far = lerp(0.135, 0.165, run) * k * (1 - 0.55 * airy), lift = lerp(0.062, 0.085, run) * k;
       for (let q = -1; q <= 1; q += 2) {
         const a = q * s, up = Math.max(0, -q * c), toe = (0.30 * Math.max(0, -a) * up - 0.62 * Math.max(0, a) * (0.35 + 0.65 * up)) * k;
         if (q < 0) { P.flz += far * a; P.fly += lift * up; P.fla += toe; } else { P.frz += far * a; P.fry += lift * up; P.fra += toe; }
@@ -775,30 +808,32 @@
       const before = sit; sit = clamp(sit + (motion.seat ? dt : -dt) / 0.42, 0, 1); if (motion.seat) seatY = motion.seat;
       land = sit !== before && (sit === 0 || sit === 1) ? 1 : Math.max(0, land - dt / 0.3);      // the hop is over: a soft landing
 
-      bouncy = ease(bouncy, springy ? 1 : 0, 0.3, dt); jump = 0;
+      bouncy = ease(bouncy, mood === 'bounce' ? 1 : 0, 0.3, dt); jump = 0; tubby = ease(tubby, mood === 'waddle' ? 1 : 0, 0.5, dt);
+      airy = ease(airy, mood === 'float' && !motion.seat && !acts.some(g => g.hand || g.G === GESTURES.flower) ? 1 : 0, 0.7, dt); if (airy < 0.003) airy = 0;
       if (posing) atEase(); else idle(dt);
       if (walk) stepping(dt);
       if (sit) sitting(smooth(sit));
       if (wanted || held) snack(dt);
       gestures(dt);
+      if (tubby > 0.01) { hands(tubby * (0.35 + 0.3 * walk), 0.42, 0.42, -0.02); P.tall += 0.6 * clamp(spring(belly, P.y * 2 + 0.05 * motion.speed, 130, 5, dt) - P.y * 2 - 0.05 * motion.speed, -0.12, 0.12) * tubby * (CALM ? 0.3 : 1); }
       const hop = sit < 1 ? Math.sin(Math.PI * sit) : 0;
       P.tall += 0.05 * hop - 0.10 * Math.sin(Math.PI * land) * land; P.fly += 0.03 * hop; P.fry += 0.03 * hop; hands(0.7 * hop, 0.42, 0.50, -0.02);
       const to = target ? clamp(turnTo(heading(root.position.x, root.position.z, target.x, target.z), root.rotation.y), -0.96, 0.96) : 0;
       turning = ease(turning, to, 0.25, dt); look = ease(look, turning, 0.25, dt); P.look += look; P.tilt -= look * 0.10; P.turn += look * 0.14;
 
-      body(hop); face(); if (held) carry(); for (const g of acts) if (g.on) reach(g); limbs(); trailing(dt); dye.update(dt);
+      body(hop); face(); if (held) carry(); for (const g of acts) if (g.on) reach(g); limbs(); trailing(dt); dye.update(dt); cloth.update(dt);
     }
 
     const v = new THREE.Vector3(), into = new THREE.Matrix4();
     let rise = 0;      // how much higher than at rest the shoulders are
     function body(hop) {
       const slim = 1 / Math.sqrt(P.tall), down = smooth(sit); rise = (P.tall - 1) * (BONES.armL[2] - HIP);
-      rig.position.y = (seatY - RIG.body.bottom) * down + 0.15 * hop + 0.13 * jump;
+      rig.position.y = (seatY - RIG.body.bottom) * down + 0.15 * hop + 0.13 * jump + airy * (0.19 + (CALM ? 0.01 : 0.035) * Math.sin(t * 1.8)) * (1 - down);
       bone.body.position.set(P.x, HIP + P.y, P.z); bone.body.rotation.set(-P.lean, P.turn, P.roll, 'YXZ');
-      bone.trunk.scale.set(slim, P.tall, slim); onNeck.position.y = (RIG.neck.y - HIP) * P.tall;
+      bone.trunk.scale.set(slim * (1 + 0.19 * tubby), P.tall, slim * (1 + 0.19 * tubby)); onNeck.position.y = (RIG.neck.y - HIP) * P.tall;
       bone.head.position.set(P.hx, (NECK - HIP) * P.tall + P.hy, P.hz); bone.head.rotation.set(-P.bow, P.look, P.tilt, 'YXZ');
       // the shadow: on the floor, or on the bench, where there is less room for it
-      const s = 1 - 0.35 * hop - 0.24 * jump - 1.6 * Math.max(0, P.y - 0.04);
+      const s = 1 - 0.35 * hop - 0.24 * jump - 0.32 * airy - 1.6 * Math.max(0, P.y - 0.04);
       shadow.scale.set(s * (1 - 0.28 * down), s * (1 - 0.42 * down), 1); shadow.position.y = K.shadow.position.y + (sit > 0.5 ? seatY : 0);
     }
     function face() {
@@ -848,7 +883,7 @@
     }
 
     setLook({}, true); update(0);
-    return { doll, shadow };
+    return { doll, shadow, ready: () => ready };
   }
 
   // ---------- the portrait ----------
@@ -887,9 +922,9 @@
     // and the colours come out the same as in the hall.
     const N = size * 2, px = new Uint8Array(N * N * 4), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 12);
     const target = new THREE.WebGLRenderTarget(N, N, { samples: 4, colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' }); target.isXRRenderTarget = true;
-    const { doll, shadow } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(look)), before = renderer.getRenderTarget(), auto = renderer.autoClear;
+    const { doll, shadow, ready } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(look)), before = renderer.getRenderTarget(), auto = renderer.autoClear;
     try {
-      doll.setLook(look); doll.update(0); doll.root.rotation.y = Math.PI - 0.12;      // its face to the camera
+      doll.setLook(look); await ready(); doll.update(0); doll.root.rotation.y = Math.PI - 0.12;      // its face to the camera
       shadow.material = shadow.material.clone(); shadow.material.userData = {}; shadow.material.opacity = 0.5;
       cam.position.set(0, 1.35, 5); cam.lookAt(0, 0.6, 0); cam.add(back);      // a little from above, from so far away that lines stay parallel
       H.addLight(THREE, scene); scene.add(doll.root, cam); scene.updateMatrixWorld(true);

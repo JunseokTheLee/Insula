@@ -31,6 +31,7 @@
 //   Hall.sound    hall-sound.js    music, the sea, small sounds
 //   Hall.bites    hall-bites.js    what eating each snack sounds like (used by hall-sound.js)
 //   Hall.sparks   hall-sparks.js   the clover or heart that lights up between two who are close
+//   Hall.patches  hall-patches.js  the pieces of artworks sewn onto the body
 //   Hall.treats   hall-treats.js   what a snack does once it is eaten up: bubbles, a springy step, star prints
 //   Hall.actors   hall-actors.js   where everybody stands and what they are doing
 //   (nothing)     hall.js          boots the page and joins all of the above
@@ -73,6 +74,21 @@ window.Hall = window.Hall || {};
   H.MAX_COLORS = 14;
   // Bench seats: the height of the wood above the floor.
   H.SEAT_Y = 0.42;
+  // Pieces of artworks sewn onto the body (js/hall-patches.js), the newest
+  // last, one of an artwork. Written 'artwork.x.y.size': the place somebody
+  // pressed and how much of the picture, in hundredths of its width, its
+  // height and its shorter side. Only where it is, never a picture: what is
+  // worn can be nothing but an artwork that hangs in the hall.
+  H.MAX_PATCHES = 5;
+  H.cleanPatches = list => {
+    const out = [], had = new Set();
+    for (const s of (Array.isArray(list) ? list.slice(-40) : []).reverse()) {
+      const m = typeof s === 'string' ? /^([1-9]\d{0,11})\.(\d{1,3})\.(\d{1,3})\.(\d{1,2})$/.exec(s) : null;
+      if (!m || had.has(m[1]) || m[2] > 100 || m[3] > 100 || m[4] < 10 || m[4] > 60) continue;
+      had.add(m[1]); out.unshift(s); if (out.length === H.MAX_PATCHES) break;
+    }
+    return out;
+  };
   // Seconds a snack lasts, alone or shared.
   H.MEAL = 16;
   // How the doll moves about.

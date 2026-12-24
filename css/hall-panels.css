@@ -78,7 +78,19 @@
 }
 .hallv-prev,.hallv-next{position:absolute;top:var(--h-top);left:var(--h-edge);will-change:transform,opacity;}
 .hallv-next{left:calc(var(--h-edge) + 56px);}
-.hallv.over{cursor:zoom-in;} .hallv.over.reading{cursor:default;}
+.hallv.over{cursor:pointer;} .hallv.over.reading{cursor:default;}
+/* The piece a click cuts out, and me wearing it. All on layers they keep. */
+.hallv-cut{position:absolute;left:0;top:0;z-index:2;width:128px;height:128px;opacity:0;pointer-events:none;will-change:transform,opacity;}
+.hallv-cut.in{opacity:1;}
+.hallv-bit{position:absolute;left:0;top:0;z-index:4;width:96px;height:96px;pointer-events:none;will-change:transform;}
+.hallv-tip,.hallv-me{--font:var(--h-cute);position:absolute;z-index:3;pointer-events:none;opacity:0;will-change:opacity;transition:opacity .25s linear;}
+.hallv-tip{left:0;right:0;bottom:calc(var(--peek) + 50px);display:flex;align-items:center;gap:7px;width:max-content;max-width:calc(100% - 40px);margin:0 auto!important;padding:9px 16px 8px;box-sizing:border-box;border-radius:20px;background:var(--h-butter);box-shadow:0 3px 0 var(--h-butter-lip);font-size:15px;line-height:1.25;word-break:keep-all;}
+.hallv-tip .hi{flex:none;font-size:20px;}
+.hallv-tip.in{opacity:1;} .hallv.reading .hallv-tip,.hallv.zoomed .hallv-tip{opacity:0;}
+.hallv-me{left:max(16px,env(safe-area-inset-left,0px));bottom:calc(var(--peek) + 16px);width:128px;padding:8px 8px 10px;box-sizing:border-box;border-radius:20px;background:var(--h-milk);box-shadow:0 4px 0 var(--h-lip),0 12px 26px rgba(122,80,38,.22);text-align:center;}
+.hallv-me.in{opacity:1;}
+.hallv-me img{display:block;width:112px;height:112px;border-radius:14px;} .hallv-me.bare img{display:none;}
+.hallv-me strong{display:block;margin-top:7px;font-size:15px;font-weight:400;line-height:1.25;word-break:keep-all;}
 .hallv.zoomed{cursor:grab;} .hallv.dragging{cursor:grabbing;}
 
 .hallv-note{
@@ -234,6 +246,12 @@ a.hallv-artist:hover{text-decoration:underline;text-decoration-color:var(--h-cor
 .hallc-get .hallc-row{flex:1 1 100%;} .hallc .hallc-get .h-btn{flex:1 1 auto;}
 .hallc-get a:first-child{--face:var(--h-mint);--lip:var(--h-mint-lip);} .hallc-get a + a{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
 
+.hallc-patches{display:grid;gap:8px;margin:6px 4px 12px;padding-top:14px;border-top:2px dashed #ead9b8;}
+.hallc-patches strong{--font:var(--h-cute);font-size:17px;font-weight:400;line-height:1.3;word-break:keep-all;}
+.hallc-patches .h-text{font-size:14px;line-height:1.5;color:var(--h-ink-2);word-break:keep-all;}
+.hallc-pieces{display:flex;flex-wrap:wrap;gap:8px;}
+.hallc-piece{position:relative;width:64px;height:64px;padding:0;border:0;background:none;cursor:pointer;} .hallc-piece[hidden]{display:none;}
+.hallc-piece canvas{display:block;width:64px;height:64px;} .hallc-piece .hi{position:absolute;right:-1px;top:-1px;font-size:20px;}
 .hallc-paint{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 16px;padding:8px 4px 10px;}
 .hallc-drop{flex:none;width:108px;height:auto;}
 .hallc-paint > div{display:grid;justify-items:start;gap:9px;flex:1 1 17ch;min-width:0;max-width:300px;}

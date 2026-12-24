@@ -58,6 +58,7 @@
     const scene = world.scene, peers = new Map(), greeted = new Map(), flying = [], sparks = H.sparks.create({ THREE });
     const lasts = (v, usual) => (Number.isFinite(Number(v)) ? clamp(Number(v), 0, 600) : usual), treats = H.treats.create({ THREE, alone: lasts(settings.hallTreatSeconds, 60), together: lasts(settings.hallTreatTogether, 120) });
     let steps = 0;
+    treats.onHiccup = id => { const a = id === actors.selfId ? me : peers.get(id); if (!a || a.busy || a.hop) return; gesture(a.id, 'hiccup'); if (a === me) sound.play('pop'); };
     scene.add(sparks.root, treats.root);
 
     // ---------- one actor ----------
@@ -356,7 +357,7 @@
       if (a.looking > 0) { if ((a.looking -= dt) <= 0) { a.doll.lookAt(null); a.watch = null; } else if (a.watch) a.doll.lookAt(a.watch.x, a.watch.z); }
       if (a.walking && a === me) { steps += v * dt; if (steps > 0.62) { steps = 0; sound.play('step'); } }
       // (the doll hears first that it stands still: walking, it strokes nothing)
-      a.doll.setMotion({ speed: v, seat: a.seat ? a.seat.y : 0 }); a.doll.bounce(treats.bouncing(idOf(a))); if (a.petting) caress(a); habits(a, dt);
+      a.doll.setMotion({ speed: v, seat: a.seat ? a.seat.y : 0 }); a.doll.mood(treats.mood(idOf(a))); if (a.petting) caress(a); habits(a, dt);
       a.doll.update(dt); pose(a);
       if (a === me) maybeSit();
     }
@@ -364,7 +365,7 @@
     function habits(a, dt) {
       if (a.eat) return;
       // (after something filling: a pat on the belly, sitting or standing)
-      if (!a.walking && !a.busy && !a.hop && (a.seat || a.still > 0.5) && (a.patIn -= dt) < 0 && treats.bouncing(idOf(a))) { a.patIn = 6 + Math.random() * 4; gesture(a.id, 'pat'); return; }
+      if (!a.walking && !a.busy && !a.hop && (a.seat || a.still > 0.5) && (a.patIn -= dt) < 0 && /^(bounce|waddle)$/.test(treats.mood(idOf(a)))) { a.patIn = 6 + Math.random() * 4; gesture(a.id, 'pat'); return; }
       if (!a.art || a.seat || a.busy || a.still < 1) return;
       if ((a.idle -= dt) > 0) return;
       a.idle = 4 + Math.random() * 6; gesture(a.id, Math.random() < 0.62 ? 'nod' : 'tiptoe');

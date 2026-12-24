@@ -845,6 +845,9 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // may be seen large, the next one asks first (0: the very first does).
   // Inside the Weavo app nothing is held back, whatever these two say; there
   // the card asks once (App Store guideline 5.1.1(v)).
+  // Pressing a picture in the large view sews that piece of it onto the
+  // visitor's clothes (js/hall-patches.js). Off: nobody wears any.
+  hallPatternEnabled: true,
   hallGuestLimit: true,
   hallGuestViews: 3,
   // The welcome present, once per account. Off here because it is promised to
