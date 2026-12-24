@@ -173,24 +173,24 @@ body[data-mobile-fs] .project-intro.no-desc{padding-right:14px;}
 }
 
 /* ============ STANDALONE ARTWORK PAGE (/artworks/{id}) ============
-   Reuses the exact same #lightbox-* markup/ids the in-context modal on
-   project.html/profile.html populates via populateLightboxContent(), just
-   laid out inline in the page instead of as a fixed-position overlay. */
-.artwork-breadcrumb{max-width:var(--frame-max);padding:0 var(--gutter);font-family:'Pretendard',sans-serif;font-size:13px;color:var(--muted);margin:20px auto 14px;}
-.artwork-breadcrumb a{color:var(--muted);text-decoration:none;}
-.artwork-breadcrumb a:hover{color:var(--primary);text-decoration:underline;}
+   Reuses the exact same #lightbox-* markup/ids the in-context modal
+   populates via populateLightboxContent(), just laid out inline in the page
+   — one big card of milk with the picture's pale wall let into it — instead
+   of as a fixed-position overlay. The looks themselves are in css/base.css. */
+.artwork-breadcrumb{max-width:var(--frame-max);padding:0 var(--gutter);margin:6px auto 16px;font-size:14.5px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere;}
+.artwork-breadcrumb a{padding:4px 0;color:var(--muted);text-decoration:none;}
+.artwork-breadcrumb a:hover{color:var(--text);text-decoration:underline;text-decoration-color:var(--h-coral);text-decoration-thickness:2px;text-underline-offset:4px;}
 .artwork-stage{
-  position:relative;background:rgba(15,20,17,.94);border-radius:var(--r-lg);
-  display:flex;align-items:stretch;gap:1px;overflow:hidden;box-shadow:var(--shadow-md);
-  min-height:60vh;margin:0 max(var(--gutter), calc((100% - var(--frame)) / 2)) 40px;
+  position:relative;display:flex;align-items:stretch;border-radius:34px;background:var(--h-milk);color:var(--h-ink);box-shadow:var(--shadow-md);
+  min-height:60vh;margin:0 max(var(--gutter), calc((100% - var(--frame)) / 2)) 48px;
 }
-.artwork-stage .lightbox-stage{padding:24px;opacity:1;transform:none;}
+/* As tall as its picture, however long the words beside it are. */
+.artwork-stage .lightbox-stage{align-self:flex-start;height:auto;min-height:calc(60vh - 24px);margin:12px 0 12px 12px;border-radius:24px;opacity:1;transform:none;}
 .artwork-stage #lightbox-img{max-width:100%;height:auto;display:block;cursor:zoom-in;}
-.artwork-stage #lightbox-caption{position:static;}
+.artwork-stage #lightbox-caption{align-self:flex-start;}
 @media (max-width:760px){
-  .artwork-stage{flex-direction:column;min-height:0;}
-}
-@media (max-width:640px){
-  .artwork-breadcrumb{padding-left:16px;padding-right:16px;}
-  .artwork-stage{margin-left:16px;margin-right:16px;}
+  .artwork-stage{flex-direction:column;min-height:0;border-radius:28px;}
+  .artwork-stage .lightbox-stage{flex:none;align-self:stretch;width:auto;min-height:0;margin:8px 8px 0;padding:66px 16px 26px;border-radius:21px;}
+  .artwork-stage .lightbox-stage .zoom-toolbar{top:8px;right:8px;}
+  .artwork-stage #lightbox-caption{align-self:stretch;padding:20px 18px 24px;}
 }
