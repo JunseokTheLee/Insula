@@ -130,16 +130,17 @@
     b.n++; return false;
   }
 
-  // Over a doll's head stands the name its owner has on this site, not a text
-  // somebody sent. '' when there is no such member. Asked for together.
+  // Over a doll's head stands the name its owner has on this site (on /en the
+  // English one, if there is one), not a text somebody sent. '' when there is
+  // no such member. Asked for together.
   const names = new Map(); let asking = null;
-  function nameOf(id) {
+  function memberName(id) {
     if (names.has(id)) return names.get(id);
     if (!asking) {
       const ids = [], slow = new Promise((ok, no) => setTimeout(() => no(new Error('names took too long')), 4000));
       const found = new Promise(r => setTimeout(r, 30)).then(async () => {
-        asking = null; const { data, error } = await sb.from('profiles').select('id,username').in('id', ids);
-        if (error) throw error; return new Map(data.map(p => [p.id, p.username || tr('anonymous')]));
+        asking = null; const { data, error } = await selectProfiles('id,username', cols => sb.from('profiles').select(cols).in('id', ids));
+        if (error) throw error; return new Map(data.map(p => [p.id, shownName(p) || tr('anonymous')]));
       });
       asking = { ids, found: Promise.race([found, slow]) };
     }
@@ -291,7 +292,7 @@
     }
     function show(p) {
       if (!p.fresh || !p.state || isUserBlocked(p.id)) return;
-      if (p.name === undefined) { p.name = null; nameOf(p.id).then(name => { p.name = name; if (seen.get(p.id) === p) { show(p); status(net.online); } }); }
+      if (p.name === undefined) { p.name = null; memberName(p.id).then(name => { p.name = name; if (seen.get(p.id) === p) { show(p); status(net.online); } }); }
       if (!p.name) return;                      // on its way, or nobody
       const s = { ...p.state, ...since(p.state, now() - p.at) }, isNew = !p.shown; p.shown = true;
       call(on.peer, p.id, { name: p.name, look: s.look, x: s.x, z: s.z, yaw: s.turning ? null : s.yaw, vx: s.vx, vz: s.vz, seat: s.seat, eat: s.eat }, isNew);

@@ -163,7 +163,7 @@
     if (!member()) return;
     const turn = ++arrival, gone = () => turn !== arrival || !member(), first = /^(flower|view)/;
     await calm(); if (gone()) return;
-    if (back) say(tr('hallBack', { name: me.username }), 4);
+    if (back) say(tr('hallBack', { name: H.data.myName() }), 4);
     await pause(back ? 900 : 1800); if (gone()) return;
     if (back && back.want && first.test(back.want.kind)) { await calm(); if (gone()) return; await resume(pickUp()); await pause(2600); if (gone()) return; }
     await present(gone); if (gone() || !back) return;
