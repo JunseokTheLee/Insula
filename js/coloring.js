@@ -223,6 +223,11 @@
   }
 
   // ---------- data ----------
+  // On the English page artists go by their English names (js/common.js). An
+  // old common.js may still be cached beside this file for a moment after a
+  // deploy; the name stored with the artwork then does.
+  function namesReady() { return typeof loadEnglishNames === 'function' ? loadEnglishNames() : null; }
+  function artistOf(a) { return (typeof authorName === 'function' ? authorName(a) : a.author_name) || tr('anonymous'); }
   // Artworks the game offers: no pieces, not opted out, public. The filters
   // fall back while their SQL files are not applied (hand-run, CLAUDE.md §6).
   function eligibleQuery(select, withOptOut, withPieces, withPublic) {
@@ -232,7 +237,8 @@
     if (withPublic) q = q.eq('is_public', true);
     if (searchTerm) {
       const t = searchTerm.replace(/[%,()]/g, ' ').trim();
-      if (t) q = q.or(`art_title.ilike.%${t}%,author_name.ilike.%${t}%`);
+      const byEnglishName = typeof englishNameFilter === 'function' ? englishNameFilter(searchTerm) : '';
+      if (t) q = q.or(`art_title.ilike.%${t}%,author_name.ilike.%${t}%${byEnglishName}`);
     }
     return q;
   }
@@ -392,7 +398,7 @@
     const link = document.createElement('a');
     link.className = 'cg-card-thumb-link';
     link.href = artworkUrl(a.id);
-    link.setAttribute('aria-label', a.art_title ? tr('artworkThumbAlt', { title: a.art_title, name: a.author_name || tr('anonymous') }) : tr('artworkImgAltFallback', { name: a.author_name || tr('anonymous') }));
+    link.setAttribute('aria-label', a.art_title ? tr('artworkThumbAlt', { title: a.art_title, name: artistOf(a) }) : tr('artworkImgAltFallback', { name: artistOf(a) }));
     const canvas = document.createElement('canvas');
     canvas.className = 'cg-card-pix';
     canvas.width = 4; canvas.height = 4;
@@ -409,7 +415,7 @@
     const body = document.createElement('div');
     body.className = 'cg-card-body';
     const title = document.createElement('div'); title.className = 'cg-card-title'; title.textContent = a.art_title || tr('untitledArtwork');
-    const by = document.createElement('div'); by.className = 'cg-card-author'; by.textContent = a.author_name || tr('anonymous');
+    const by = document.createElement('div'); by.className = 'cg-card-author'; by.textContent = artistOf(a);
     const meta = document.createElement('div'); meta.className = 'cg-card-meta';
     const n = completions.get(a.id);
     meta.textContent = n ? tr('cgCompletions', { n }) : '';
@@ -535,7 +541,7 @@
     $('cgTodayThumb').src = cdnUrl(a.thumb_url || a.image_url);
     $('cgTodayThumb').alt = a.art_title || '';
     $('cgTodayTitle').textContent = a.art_title || tr('untitledArtwork');
-    $('cgTodayBy').textContent = a.author_name || tr('anonymous');
+    $('cgTodayBy').textContent = artistOf(a);
     const btn = $('cgTodayPlay');
     const going = inProgress(a.id);
     btn.textContent = going ? tr('cgResume', { pct: pct(a.id, going) }) : tr('cgStart');
@@ -641,7 +647,7 @@
     selectColor(firstOpenColor());
   }
   function fillSidePanel(a, level) {
-    const name = a.author_name || tr('anonymous');
+    const name = artistOf(a);
     for (const el of root.querySelectorAll('[data-art-title]')) el.textContent = a.art_title || tr('untitledArtwork');
     for (const el of root.querySelectorAll('[data-art-level]')) el.textContent = levelName(level);
     const thumb = $('cgSideThumb');
@@ -965,7 +971,7 @@
     by.textContent = '';
     const link = document.createElement('a');
     link.href = art.author_id ? profileUrl(art.author_id) : '#';
-    link.textContent = art.author_name || tr('anonymous');
+    link.textContent = artistOf(art);
     by.appendChild(link);
     // The finished board first, then the artist's picture through it.
     const fig = $('cgResultFigure');
@@ -1025,7 +1031,7 @@
     const mat = 20, side = 76, top = 84, under = 178;
     const bw = b.w * px, bh = b.h * px;
     const title = a.art_title || tr('untitledArtwork');
-    const credit = tr('cgShareCaption', { name: a.author_name || tr('anonymous') });
+    const credit = tr('cgShareCaption', { name: artistOf(a) });
     // Jua comes in slices, fetched for the letters asked for. The page shows
     // these words already, so they are nearly always here; never wait long —
     // the share sheet has to open while the tap still counts.
@@ -1501,7 +1507,7 @@
     if (!('panMode' in storedPrefs)) prefs.panMode = settings.pixelDragDefault === false;
     wireStage();
     applyToggles();
-    await loadMyProgress();
+    await Promise.all([loadMyProgress(), namesReady()]);
     show('list');
     await renderList(true);
     renderMine();

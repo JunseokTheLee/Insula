@@ -225,13 +225,22 @@
     } catch (e) { console.error('game: stats threw:', e); return {}; }
   }
 
+  // ---------- names ----------
+  // On the English page artists and players go by their English names
+  // (js/common.js). An old common.js may still be cached beside this file
+  // for a moment after a deploy; the names stored with the rows then do.
+  function namesReady() { return typeof loadEnglishNames === 'function' ? loadEnglishNames() : null; }
+  function artistOf(a) { return (typeof authorName === 'function' ? authorName(a) : a.author_name) || tr('anonymous'); }
+  function playerOf(p) { return (typeof nameOf === 'function' ? nameOf(p.user_id, p.username) : p.username) || tr('anonymous'); }
+
   // ---------- artwork list ----------
   function visibleArtworks() {
     if (!searchTerm) return artworks;
     const q = searchTerm.toLowerCase();
     return artworks.filter(a =>
       (a.art_title || '').toLowerCase().includes(q) ||
-      (a.author_name || '').toLowerCase().includes(q));
+      (a.author_name || '').toLowerCase().includes(q) ||
+      (typeof authorName === 'function' && authorName(a).toLowerCase().includes(q)));
   }
 
   // `medals` false = the artwork has too few recorders for its top three to
@@ -244,6 +253,7 @@
     if (medals === false) m.textContent = `${i + 1}.`;
     else if (i < 3) { m.className = `gl-m medal medal-${i + 1}`; m.textContent = String(i + 1); }
     const n = document.createElement('span'); n.className = 'gl-n';
+    // The username on both pages: game_artwork_stats gives no player id.
     n.textContent = entry.name || tr('anonymous');
     const t = document.createElement('span'); t.className = 'gl-t';
     t.textContent = fmtSec(entry.ms);
@@ -302,7 +312,7 @@
     title.textContent = a.art_title || tr('untitledArtwork');
     const author = document.createElement('div');
     author.className = 'game-card-author';
-    author.textContent = a.author_name || tr('anonymous');
+    author.textContent = artistOf(a);
     const pieces = document.createElement('div');
     pieces.className = 'game-card-pieces';
     pieces.innerHTML = '<span class="hi hi-puzzle" aria-hidden="true"></span>';
@@ -385,7 +395,7 @@
         d.textContent = String(i + 1);
         rank.appendChild(d);
       } else rank.textContent = String(i + 1);
-      const name = p.username || tr('anonymous');
+      const name = playerOf(p);
       const who = document.createElement('div');
       who.className = 'gh-who';
       who.appendChild(miniAvatarEl(name, p.avatar_url, p.user_id, 'gh-avatar'));
@@ -865,7 +875,7 @@
     img.src = cdnUrl(target.thumb_url || target.image_url);
     img.alt = target.art_title || '';
     $('gameTargetTitle').textContent = target.art_title || tr('untitledArtwork');
-    $('gameTargetAuthor').textContent = target.author_name || tr('anonymous');
+    $('gameTargetAuthor').textContent = artistOf(target);
 
     const n = (target.piece_n && target.piece_n > 1) ? target.piece_n : 1;
     const grid = $('gameTargetGrid');
@@ -1219,7 +1229,7 @@
       const id = artworkKeyOf(f.sub);
       usedCount.set(id, (usedCount.get(id) || 0) + 1);
     }
-    const rows = await loadArtworks([...usedCount.keys()]);
+    const [rows] = await Promise.all([loadArtworks([...usedCount.keys()]), namesReady()]);
     artworks = rows
       .filter(a => !isUserBlocked(a.author_id))
       .map(a => ({ ...a, _used: usedCount.get(a.id) || 0 }))

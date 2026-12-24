@@ -76,7 +76,7 @@ function collectionCoverUrl(collection) {
 // the count; `withBadge` adds the visibility for the owner's own list.
 // `owner` may be null (profile lookup still pending or missing).
 function portfolioCardEl(collection, owner, i, withBadge) {
-  const name = (owner && owner.username) || tr('anonymous');
+  const name = shownName(owner) || tr('anonymous');
   const card = document.createElement('a');
   card.className = 'pf-card';
   card.href = portfolioUrl(collection.id);
@@ -126,8 +126,8 @@ async function fetchExhibitionOwners(collections) {
   const ownerIds = [...new Set(collections.map(c => c.owner_id))];
   const owners = {};
   if (!ownerIds.length) return owners;
-  const { data: profiles, error } = await sb.from('profiles')
-    .select('id,username,avatar_url').in('id', ownerIds);
+  const { data: profiles, error } = await selectProfiles('id,username,avatar_url',
+    cols => sb.from('profiles').select(cols).in('id', ownerIds));
   if (error) console.error('load exhibition owners error:', error);
   else for (const p of profiles || []) owners[p.id] = p;
   return owners;
