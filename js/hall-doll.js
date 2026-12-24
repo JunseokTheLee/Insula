@@ -43,8 +43,8 @@
 //                    every eat(true). For the little sound of eating.
 //   doll.lookAt(x, z)   turns the head (at most ~55°) toward a world point; doll.lookAt(null) back
 //   doll.update(dt)
-//   doll.height()    metres from the floor to the top of whatever is on its head, standing (for the
-//                    name tag; on a bench the caller adds how much higher it sits)
+//   doll.height()    metres from the floor to the top of whatever is on its head, standing
+//                    (on a bench the caller adds how much higher it sits)
 //   doll.dispose()
 // Hall.doll.portrait({ THREE, renderer, look, size }) -> Promise<Blob>
 //                    a square JPEG of the whole doll, from its feet to the tip of its hat, for the

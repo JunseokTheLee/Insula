@@ -21,12 +21,11 @@
 //   net.leave()
 //   net.update(state)       call every frame with everything that is true of me now; this module
 //                           works out whether, what and when to send. state:
-//                           { name, look, x, z, yaw, vx, vz, seat, eat, path }
+//                           { look, x, z, yaw, vx, vz, seat, eat, path }
 //                           vx, vz: velocity in m/s; seat: seat id or null; eat: snack key or null.
 //                           path: [{ x, z }, …] the way still ahead of a visitor who is walking to
 //                           a place of their choice, else null. Worth giving: such a walk costs one
 //                           message instead of three or four, and ends exactly where it should.
-//                           name is not used: the others read mine from my profile
 //   net.act(act)            something that happens once, for everybody in the room to see:
 //                           { type: 'flower', work } · { type: 'gift', to, key, half } ·
 //                           { type: 'cat', cat, key, x, z, at }  I gave a cat a treat; cat: which
@@ -46,6 +45,10 @@
 //   on.status(online, count)    either of the two changed
 // People I have blocked never reach `on`.
 //
+// NOBODY HAS A NAME HERE. The hall is for looking at art without being looked
+// at: no name is sent, asked for or shown, and a visitor is known only by the
+// colours and clothes of its doll. Keep it so (decided by the owner).
+//
 // HOW IT WORKS. One private channel per room, `hall:<room id>:<copy>`;
 // supabase_hall.sql lets members in. When `hallPeopleMax` people are in a
 // room, the next one finds the same room's second copy. In the channel:
@@ -61,9 +64,9 @@
 //
 // WHAT CANNOT BE TRUSTED. Members talk to each other directly, so whatever
 // arrives was written by somebody's browser and may be a lie, even about who
-// is speaking. Everything is checked for shape and size, names are read from
-// the profiles, and nothing that matters follows from a message: snacks and
-// flowers are moved by the database, which knows who is asking.
+// is speaking. Everything is checked for shape and size, and nothing that
+// matters follows from a message: snacks and flowers are moved by the
+// database, which knows who is asking.
 "use strict";
 (function (H) {
   H.net = { create };
@@ -130,25 +133,6 @@
     b.n++; return false;
   }
 
-  // Over a doll's head stands the name its owner has on this site (on /en the
-  // English one, if there is one), not a text somebody sent. '' when there is
-  // no such member. Asked for together.
-  const names = new Map(); let asking = null;
-  function memberName(id) {
-    if (names.has(id)) return names.get(id);
-    if (!asking) {
-      const ids = [], slow = new Promise((ok, no) => setTimeout(() => no(new Error('names took too long')), 4000));
-      const found = new Promise(r => setTimeout(r, 30)).then(async () => {
-        asking = null; const { data, error } = await selectProfiles('id,username', cols => sb.from('profiles').select(cols).in('id', ids));
-        if (error) throw error; return new Map(data.map(p => [p.id, shownName(p) || tr('anonymous')]));
-      });
-      asking = { ids, found: Promise.race([found, slow]) };
-    }
-    asking.ids.push(id);
-    names.set(id, asking.found.then(map => map.get(id) || '', e => { console.error('hall names error:', e); names.delete(id); return tr('anonymous'); }));
-    return names.get(id);
-  }
-
   function create({ settings, on }) {
     const pace = between(settings.hallSendMs, 300, 10000, 1000), most = between(settings.hallPeopleMax, 2, 40, 12);
     const tab = Math.random().toString(36).slice(2, 8);
@@ -159,7 +143,7 @@
     let tries = 0, again = 0, away = 0, shut = 0;             // shut: not let in; no use asking before then
     let looking = false, settled = false;                     // subscribed but not seen anybody yet; know where everybody is
     let key = null, entries = 0, cameAt = 0, cameOn = 0;      // my entry in Presence, once made
-    const seen = new Map();     // id -> { id, name, shown, k, q, state, at, fresh, said, did }
+    const seen = new Map();     // id -> { id, shown, k, q, state, at, fresh, said, did }
     const early = new Map();    // id -> something said by somebody whose entry is still on its way
     const owed = new Set();     // who came in and has not been told where everybody is
     const tracks = [], timers = {}, recaps = {};
@@ -277,7 +261,7 @@
       }
     }
     function meet(id, m, t) {
-      const p = seen.get(id) || { id, name: undefined, shown: false, said: {}, did: {} };
+      const p = seen.get(id) || { id, shown: false, said: {}, did: {} };
       if (p.k === m.k) return;
       Object.assign(p, { k: m.k, q: Number.isSafeInteger(m.q) ? m.q : 0, state: unpack(m.s, m.l, p.state), at: t, fresh: settled }); seen.set(id, p);
       const e = early.get(id); if (e && e.m.k === m.k) { early.delete(id); take(e.m); }
@@ -286,16 +270,14 @@
     // I know where everybody is, or shall not learn it any more.
     function settle() { cancel('settle'); settled = true; for (const p of seen.values()) { p.fresh = true; call(show, p); } }
     function status(online) {
-      const count = online ? 1 + [...seen.values()].filter(p => p.name !== '' && !isUserBlocked(p.id)).length : 1;
+      const count = online ? 1 + [...seen.values()].filter(p => !isUserBlocked(p.id)).length : 1;
       if (online === net.online && count === net.count) return;
       net.online = online; net.count = count; call(on.status, online, count);
     }
     function show(p) {
       if (!p.fresh || !p.state || isUserBlocked(p.id)) return;
-      if (p.name === undefined) { p.name = null; memberName(p.id).then(name => { p.name = name; if (seen.get(p.id) === p) { show(p); status(net.online); } }); }
-      if (!p.name) return;                      // on its way, or nobody
       const s = { ...p.state, ...since(p.state, now() - p.at) }, isNew = !p.shown; p.shown = true;
-      call(on.peer, p.id, { name: p.name, look: s.look, x: s.x, z: s.z, yaw: s.turning ? null : s.yaw, vx: s.vx, vz: s.vz, seat: s.seat, eat: s.eat }, isNew);
+      call(on.peer, p.id, { look: s.look, x: s.x, z: s.z, yaw: s.turning ? null : s.yaw, vx: s.vx, vz: s.vz, seat: s.seat, eat: s.eat }, isNew);
       // Along a path the turns are known beforehand: each is passed on when
       // its time comes, and on a long stretch a sign of life in between.
       clearTimeout(p.bend); if (s.bend) p.bend = setTimeout(() => { if (seen.get(p.id) === p) show(p); }, Math.min(s.bend + 5, SAY_AGAIN));

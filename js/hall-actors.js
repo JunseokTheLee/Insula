@@ -20,7 +20,7 @@
 //   actors.sit(seat) · actors.stand()    · actors.freeSeat(x, z, range)
 //   actors.eat(key | null)         a snack in my hand, eaten while seated
 //   actors.gesture(id | null, name)      null = me
-//   actors.nearest(range)          the visitor closest to me: { id, name, d, actor } or null
+//   actors.nearest(range)          the visitor closest to me: { id, d, actor } or null
 //   actors.gift(fromId, toId, key)       the snack flies from hand to hand (null = me)
 //   actors.treat(id, key, to, late)      a cat's treat flies from a hand to { x, y, z } before it, 0.8 s
 //                                  in all; late: ms of them that have already passed
@@ -52,12 +52,12 @@
     scene.add(sparks.root);
 
     // ---------- one actor ----------
-    function actor(id, name) {
+    function actor(id) {
       const doll = H.doll.create({ THREE }); scene.add(doll.root);
       const a = {
-        id, name, doll, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, seat: null, eat: null, art: null,
+        id, doll, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, seat: null, eat: null, art: null,
         still: 0, walking: false, busy: null, idle: 3 + Math.random() * 4,      // busy: what with, or null
-        path: null, face: null, then: null, hop: null, tag: null, petting: null,
+        path: null, face: null, then: null, hop: null, petting: null,
         sx: 0, sz: 0, news: 0,          // visitors: where they said they are, and how long ago
       };
       // Every bite can be heard: mine clearly, somebody else's only from nearby.
@@ -68,9 +68,9 @@
       return a;
     }
     function pose(a) { a.doll.root.position.set(a.x, 0, a.z); a.doll.root.rotation.y = a.yaw; }
-    function remove(a) { a.doll.dispose(); if (a.tag) H.dispose(a.tag); }
+    function remove(a) { a.doll.dispose(); }
 
-    const me = actor(null, '');
+    const me = actor(null);
     const actors = {
       me, peers, people: [], reserved: null, before: 0, onSit: null, selfId: '',
       get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.petting); },
@@ -168,7 +168,7 @@
     function eat(key) { if (key && me.petting) calmDown(me); setEat(me, key || null); }
     function nearest(range, suits) {
       let best = null;
-      for (const p of peers.values()) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d <= range && (!best || d < best.d) && (!suits || suits(p))) best = { id: p.id, name: p.name, d, actor: p }; }
+      for (const p of peers.values()) { const d = Math.hypot(p.x - me.x, p.z - me.z); if (d <= range && (!best || d < best.d) && (!suits || suits(p))) best = { id: p.id, d, actor: p }; }
       return best;
     }
     function gift(fromId, toId, key) {
@@ -234,7 +234,7 @@
     // ---------- the others ----------
     function peer(id, s, isNew) {
       let p = peers.get(id);
-      if (!p) { p = actor(id, s.name || ''); peers.set(id, p); isNew = true; p.x = s.x; p.z = s.z; p.yaw = s.yaw || 0; p.tag = nameTag(p.name); scene.add(p.tag); }
+      if (!p) { p = actor(id); peers.set(id, p); isNew = true; p.x = s.x; p.z = s.z; p.yaw = s.yaw || 0; }
       if (s.look && s.look !== p.look) { p.look = s.look; p.doll.setLook(s.look); }
       p.sx = s.x; p.sz = s.z; p.vx = s.vx || 0; p.vz = s.vz || 0; p.news = 0;
       // (yaw null: it has just stopped and is still turning; the picture before it will settle which way)
@@ -251,21 +251,6 @@
     }
     function gone(id) { const p = peers.get(id); if (!p) return; peers.delete(id); remove(p); }
     function clear() { for (const id of [...peers.keys()]) gone(id); for (const f of flying.splice(0)) H.dispose(f.model); soaking.length = 0; greeted.clear(); sparks.clear(); }
-    // A small milk-white pill with the name, as plump as the buttons. Drawn
-    // again once the round lettering for this name has arrived.
-    function nameTag(name) {
-      const c = H.util.canvas(320, 80), g = c.getContext('2d'), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
-      // Two half circles and the straight lines between them: Safari 15 has no roundRect.
-      const pill = (y, w, color) => { const x = (w - 58) / 2; g.fillStyle = color; g.beginPath(); g.arc(160 - x, y + 29, 29, Math.PI / 2, Math.PI * 1.5); g.arc(160 + x, y + 29, 29, -Math.PI / 2, Math.PI / 2); g.fill(); };
-      const draw = () => {
-        g.clearRect(0, 0, 320, 80); g.font = `36px ${H.FONT}`; g.textAlign = 'center'; g.textBaseline = 'middle';
-        let text = name; while (text.length > 1 && g.measureText(text).width > 250) text = text.slice(0, -1); if (text !== name) text += '…';
-        const w = Math.min(312, g.measureText(text).width + 48); pill(12, w, '#e8cfa8'); pill(6, w, '#fffdf7'); g.fillStyle = '#5a3f30'; g.fillText(text, 160, 37);
-        map.needsUpdate = true;
-      };
-      draw(); H.fontReady(name).then(draw);
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })); s.scale.set(0.96, 0.24, 1); s.renderOrder = 5; return s;
-    }
 
     // ---------- every frame ----------
     function update(dt) {
@@ -285,7 +270,7 @@
       const c = camera.position, mx = me.x - c.x, mz = me.z - c.z, mine = Math.hypot(mx, mz) || 1; actors.before = 0;
       for (const p of peers.values()) {
         const px = p.x - c.x, pz = p.z - c.z, d = Math.hypot(px, pz); p.hidden = d < (p.hidden ? 2.3 : 2) && d < mine - 0.4;
-        p.doll.root.visible = p.tag.visible = !p.hidden;
+        p.doll.root.visible = !p.hidden;
         const right = (pz * mx - px * mz) / mine;                  // how far beside the line from the camera to me
         if (!p.hidden && !p.walking && mine < 8 && d < mine - 0.5 && Math.abs(right) < 0.45 && c.y - (c.y - 0.5) * d / mine < 1.3) actors.before = right || 0.01;
       }
@@ -343,7 +328,6 @@
       // (the doll hears first that it stands still: walking, it strokes nothing)
       a.doll.setMotion({ speed: v, seat: a.seat ? a.seat.y : 0 }); if (a.petting) caress(a); habits(a, dt);
       a.doll.update(dt); pose(a);
-      if (a.tag) a.tag.position.set(a.x, (a.seat ? a.seat.y - H.RIG.body.bottom : 0) + a.doll.height() + 0.2, a.z);
       if (a === me) maybeSit();
     }
     // In front of a picture: a few slow nods, or up on the toes for a closer look.

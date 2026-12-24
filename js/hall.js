@@ -297,8 +297,8 @@
   }
 
   // ---------- the others ----------
-  // Only the username: me.name is the sign-in account's real name, which nobody here agreed to show.
-  function myState() { const m = actors.me; return { name: me.username || '', look: mine.look, x: m.x, z: m.z, yaw: m.yaw, vx: m.vx, vz: m.vz, seat: m.seat ? m.seat.id : null, eat: m.eat, path: m.path }; }
+  // No name in it: visitors are strangers to one another here (js/hall-net.js).
+  function myState() { const m = actors.me; return { look: mine.look, x: m.x, z: m.z, yaw: m.yaw, vx: m.vx, vz: m.vz, seat: m.seat ? m.seat.id : null, eat: m.eat, path: m.path }; }
   function onPeer(id, state, isNew) { actors.peer(id, state, isNew); }
   function onAct(id, act) {
     if (act.type === 'flower') {
@@ -311,7 +311,7 @@
     } else if (act.type === 'gift' && window.hallItem(act.key)) {
       const forMe = act.to === me.id; actors.gift(id, forMe ? null : act.to, act.key);
       if (forMe) {
-        const p = actors.peers.get(id); say(tr('hallGot', { name: (p && p.name) || '', item: window.hallItemName(act.key) }), 5);
+        say(tr('hallGot', { item: window.hallItemName(act.key) }), 5);
         // The database moved the snack; ask it, rather than trust the message.
         H.data.loadMine().then(m => { if (m.ready) mine.items = m.items; });
       }
@@ -449,7 +449,7 @@
     if (!seated && !near) { say(tr('hallSnackSeatFirst'), 4); return; }
     if (seated && eating) return;
     cover();
-    const key = await panels.pickSnack({ items: mine.items, title: seated ? tr('hallSnackEatTitle') : tr('hallSnackShareTitle', { name: near.name }) });
+    const key = await panels.pickSnack({ items: mine.items, title: seated ? tr('hallSnackEatTitle') : tr('hallSnackShareTitle') });
     uncover(); if (!key) return;
     if (seated) await eat(key); else await give(near.id, key, false);
   }
@@ -470,11 +470,11 @@
   }
   function stopEating() { eating = null; actors.eat(null); hideAsk(); }
   async function give(toId, key, half) {
-    const p = actors.peers.get(toId); if (!p) return;
+    if (!actors.peers.has(toId)) return;
     const r = await H.data.giveSnack(toId, key, half); if (!r.ok) { say(tr('hallSnackFailed')); return; }
     took(key, r.left); if (half && eating) eating.shared = true;
     actors.gift(null, toId, key); net.act({ type: 'gift', to: toId, key, half });
-    say(tr('hallGave', { name: p.name, item: window.hallItemName(key) }), 4);
+    say(tr('hallGave', { item: window.hallItemName(key) }), 4);
   }
   // ---------- the cats ----------
   // The cat beside me. One whose buttons are up counts until it has really gone, or they would flicker.
@@ -526,7 +526,7 @@
   function company() {
     if (!eating || eating.shared || !$('hallAsk').hidden) return;
     const p = actors.nearest(COMPANY_RANGE, a => !asked.has(a.id) && !a.walking); if (!p) return;
-    asked.add(p.id); $('hallAsk').firstElementChild.replaceWith(window.hallItemPic(eating.key, 76)); $('hallAskText').textContent = tr('hallAskShare', { name: p.name, item: window.hallItemName(eating.key) });
+    asked.add(p.id); $('hallAsk').firstElementChild.replaceWith(window.hallItemPic(eating.key, 76)); $('hallAskText').textContent = tr('hallAskShare', { item: window.hallItemName(eating.key) });
     $('hallAsk').dataset.peer = p.id; $('hallAsk').hidden = false; sound.play('pop');
   }
   function hideAsk() { hide($('hallAsk'), true); }
