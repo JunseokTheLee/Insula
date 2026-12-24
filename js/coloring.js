@@ -785,10 +785,21 @@
   }
   function fitAll() {
     const r = stage.getBoundingClientRect();
-    const s = Math.min(r.width / baseCv.width, r.height / baseCv.height);
+    // On a phone the bars lie over the board: it is fitted between them, or
+    // the first rows of a tall one start out under the zoom buttons.
+    const bar = document.querySelector('.cg-hud'), zoom = document.querySelector('.cg-zoom-toolbar'), note = $('cgDragNote');
+    let top = 0, bottom = 0;
+    if (bar && zoom && bar.getClientRects().length) {
+      top = Math.max(0, zoom.getBoundingClientRect().bottom - r.top + 9);
+      if (note && !note.hidden) bottom = Math.max(0, r.bottom - note.getBoundingClientRect().top + 9);
+    }
+    const free = Math.max(r.height / 2, r.height - top - bottom);
+    // On a very small screen its foot rather goes under the note than its
+    // numbers go away (updateNumbersVisibility).
+    const s = Math.max(Math.min(r.width / baseCv.width, free / baseCv.height), Math.min(r.width / baseCv.width, r.height / baseCv.height, 15.5 / cellPx));
     scale = s > 0 ? s : 1;
     panX = (r.width - baseCv.width * scale) / 2;
-    panY = (r.height - baseCv.height * scale) / 2;
+    panY = Math.min(top, r.height - free) + Math.max(0, (free - baseCv.height * scale) / 2);
     applyTransform();
   }
   function zoomBy(factor, cx, cy) {
