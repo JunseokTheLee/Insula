@@ -3,7 +3,7 @@
 <head>
 <link rel="icon" href="/logo.ico" type="image/x-icon">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1A3C2B">
+<meta name="theme-color" content="#FFF6E3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Weavo">
 <meta charset="UTF-8">
@@ -72,13 +72,16 @@
 </script>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/game.css?v=20261224-093519">
-<!-- 전시장 입장 카드의 둥근 글씨(Jua) — text= 에 적힌 글자만 받는다 -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&amp;display=swap&amp;text=%20%E2%86%92%EA%B1%B8%EB%82%B4%EB%8A%94%EB%8B%88%EB%8B%A4%EB%A1%9C%EB%A6%AD%EC%8B%9C%EC%96%B4%EC%9E%85%EC%9E%A5%EC%A0%84%EC%BA%90%ED%84%B0" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/css/base.css?v=20261224-093519">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-115034">
+<link rel="stylesheet" href="/css/hall.css?v=20261224-115034">
+<link rel="stylesheet" href="/css/play.css?v=20261224-115034">
+<link rel="stylesheet" href="/css/game.css?v=20261224-115034">
+<link rel="stylesheet" href="/css/base.css?v=20261224-115034">
 </head>
 
-<body>
+<body class="hall-tones">
 
 <div class="app">
   <header class="topnav">
@@ -109,7 +112,7 @@
 
   <main class="main main-scroll">
 
-    <div class="game-page" id="gamePage">
+    <div class="game-page play-page hall-look" id="gamePage">
 
       <div data-screen="choose" hidden>
         <h1>게임</h1>
@@ -124,121 +127,149 @@
         <p class="game-lead">Weavo 의 작품으로 즐기는 두 가지 게임입니다. 하나를 골라 주세요.</p>
         <div class="game-choose">
           <button type="button" class="game-choice" id="gameChooseFind">
-            <span class="game-choice-title">조각 찾기</span>
-            <span class="game-choice-desc">진행 중인 캠페인 모자이크 안에서 작품의 조각을 찾아냅니다. 기록을 겨룹니다.</span>
-            <span class="game-choice-status" id="gameChooseFindStatus"></span>
+            <img class="play-doll" src="/hall/play-find.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+            <span class="game-choice-text">
+              <span class="game-choice-title">조각 찾기</span>
+              <span class="game-choice-desc">진행 중인 캠페인 모자이크 안에서 작품의 조각을 찾아냅니다. 기록을 겨룹니다.</span>
+              <span class="game-choice-status" id="gameChooseFindStatus"></span>
+            </span>
+            <span class="game-choice-go"><span class="hi hi-next" aria-hidden="true"></span></span>
           </button>
-          <a class="game-choice game-choice-color" id="gameChooseColoring" href="/ko/coloring" data-coloring-link>
-            <span class="game-choice-title">숫자 색칠</span>
-            <span class="game-choice-desc">번호대로 칸을 채우면 작가의 그림이 나타납니다. 시간 제한도 순위도 없습니다.</span>
-            <span class="game-choice-status">여유롭게, 순위 없이</span>
+          <a class="game-choice lilac" id="gameChooseColoring" href="/ko/coloring" data-coloring-link>
+            <img class="play-doll" src="/hall/play-color.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+            <span class="game-choice-text">
+              <span class="game-choice-title">숫자 색칠</span>
+              <span class="game-choice-desc">번호대로 칸을 채우면 작가의 그림이 나타납니다. 시간 제한도 순위도 없습니다.</span>
+              <span class="game-choice-status">여유롭게, 순위 없이</span>
+            </span>
+            <span class="game-choice-go"><span class="hi hi-next" aria-hidden="true"></span></span>
           </a>
         </div>
       </div>
 
       <div data-screen="loading" hidden>
-        <p class="game-notice">준비하고 있습니다…</p>
+        <p class="play-wait"><span aria-hidden="true"><b></b><b></b><b></b></span>준비하고 있습니다…</p>
       </div>
 
       <div data-screen="list" hidden>
-        <button type="button" class="game-back-choose" id="gameBackChoose">&larr; 게임 선택</button>
-        <h1>어떤 작품을 찾을까요?</h1>
-        <p class="game-campaign">현재 캠페인: <b id="gameCampaignTitle"></b></p>
-        <section class="game-hall" id="gameHall" hidden>
-          <h2>명예의 전당</h2>
+        <div class="play-top">
+          <button type="button" class="h-btn game-back-choose" id="gameBackChoose"><span class="hi hi-back" aria-hidden="true"></span>게임 선택</button>
+          <h1>어떤 작품을 찾을까요?</h1>
+          <p class="game-campaign"><span class="hi hi-gallery" aria-hidden="true"></span><span>현재 캠페인: <b id="gameCampaignTitle"></b></span></p>
+          <img class="play-doll" src="/hall/play-find.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+        </div>
+        <section class="game-hall h-card" id="gameHall" hidden>
+          <h2 class="play-kicker"><span class="hi hi-trophy" aria-hidden="true"></span>명예의 전당</h2>
           <ol class="game-hall-list" id="gameHallList"></ol>
           <div class="game-hall-me" id="gameHallMe" hidden></div>
         </section>
-        <div class="game-toolbar">
+        <div class="play-find">
           <label class="sr-only" for="gameSearch">작품 또는 작가 검색</label>
-          <input type="search" id="gameSearch" placeholder="작품 제목 또는 작가 이름" autocomplete="off">
-          <span class="game-count" id="gameListCount"></span>
+          <input type="search" class="play-search hi-search" id="gameSearch" placeholder="작품 제목 또는 작가 이름" autocomplete="off">
+          <span class="play-count" id="gameListCount"></span>
         </div>
         <div class="game-list" id="gameList"></div>
-        <p class="game-notice" id="gameListEmpty" hidden>찾는 작품이 없습니다.</p>
-        <div class="game-more"><button type="button" class="admin-btn" id="gameListMore" hidden>더 보기</button></div>
+        <p class="play-none" id="gameListEmpty" hidden>찾는 작품이 없습니다.</p>
+        <div class="play-more"><button type="button" class="h-btn" id="gameListMore" hidden>더 보기</button></div>
       </div>
 
       <div data-screen="play" hidden>
-        <div class="game-hud">
-          <button type="button" id="gameQuit" aria-label="게임 종료">&larr;</button>
-          <span class="game-hud-stat"><span data-progress>0 / 0</span> · <span data-progress-pct>0%</span></span>
-          <button type="button" class="game-timer" id="gameTimer" aria-label="경과 시간 (눌러서 숨기기)">00:00.00</button>
-          <button type="button" data-hint aria-label="대략 위치 힌트"><span class="ui-ico ui-ico-search" aria-hidden="true"></span></button>
-          <button type="button" data-mute aria-label="소리 끄기" aria-pressed="false"><span class="ui-ico ui-ico-sound" aria-hidden="true"></span></button>
+        <div class="game-hud play-hud">
+          <button type="button" class="h-round" id="gameQuit" aria-label="게임 종료"><span class="hi hi-back" aria-hidden="true"></span></button>
+          <span class="play-pill game-hud-stat"><span class="hi hi-puzzle" aria-hidden="true"></span><span data-progress>0 / 0</span><span class="game-hud-pct" data-progress-pct>0%</span></span>
+          <button type="button" class="play-pill game-timer" id="gameTimer" aria-label="경과 시간 (눌러서 숨기기)">00:00.00</button>
+          <button type="button" class="h-round mint" data-hint aria-label="대략 위치 힌트"><span class="hi hi-search" aria-hidden="true"></span></button>
+          <button type="button" class="h-round" data-mute aria-label="소리 끄기" aria-pressed="false"><span class="hi hi-sound" aria-hidden="true"></span></button>
         </div>
 
         <div class="game-play">
-          <div class="game-stage" id="gameStage">
+          <div class="game-stage play-stage" id="gameStage">
             <canvas id="gameCanvas"></canvas>
             <div class="game-marks" id="gameMarks"></div>
             <div class="game-minimap" id="gameMinimap" aria-hidden="true" hidden>
               <canvas id="gameMinimapCanvas"></canvas>
               <div class="gm-view" id="gameMinimapView"></div>
             </div>
-            <div class="game-countdown" id="gameCountdown" hidden></div>
-            <div class="zoom-toolbar game-zoom-toolbar">
-              <button type="button" class="zoom-btn" id="gameZoomOut" aria-label="축소">&minus;</button>
+            <div class="game-countdown play-veil" id="gameCountdown" hidden><b></b></div>
+            <div class="zoom-toolbar game-zoom-toolbar play-zoom">
+              <button type="button" id="gameZoomOut" aria-label="축소"><span class="hi hi-minus" aria-hidden="true"></span></button>
               <span class="zoom-level" id="gameZoomLevel">100%</span>
-              <button type="button" class="zoom-btn" id="gameZoomIn" aria-label="확대">+</button>
-              <button type="button" class="zoom-btn" id="gameZoomReset" aria-label="전체 보기">&#8634;</button>
+              <button type="button" id="gameZoomIn" aria-label="확대"><span class="hi hi-plus" aria-hidden="true"></span></button>
+              <button type="button" id="gameZoomReset" aria-label="전체 보기"><span class="hi hi-fit" aria-hidden="true"></span></button>
             </div>
           </div>
 
-          <aside class="game-target" id="gameSheet">
+          <aside class="game-target h-sheet" id="gameSheet">
             <button type="button" class="game-sheet-handle" id="gameSheetHandle" aria-label="작품 패널 펼치기/접기"></button>
-            <div class="game-target-head">찾는 작품</div>
-            <div class="game-target-figure">
-              <img class="game-target-img" id="gameTargetImg" src="" alt="">
-              <div class="game-target-grid" id="gameTargetGrid"></div>
-            </div>
-            <div class="game-target-info">
-            <div class="game-target-title" id="gameTargetTitle"></div>
-            <div class="game-target-author" id="gameTargetAuthor"></div>
-            <div class="game-stats">
-              <span class="game-stat-n" data-progress>0 / 0</span>
-              <span class="game-stat-l">찾은 조각</span>
-              <span class="game-stat-n" data-progress-pct>0%</span>
-            </div>
-            <div class="game-progress"><i id="gameProgressBar"></i></div>
-            <div class="game-stats">
-              <button type="button" class="game-timer" id="gameTimerSide" aria-label="경과 시간">00:00.00</button>
-              <button type="button" class="admin-btn" data-hint aria-label="대략 위치 힌트"><span class="ui-ico ui-ico-search" aria-hidden="true"></span> 힌트</button>
-              <button type="button" class="admin-btn" data-mute aria-label="소리 끄기" aria-pressed="false"><span class="ui-ico ui-ico-sound" aria-hidden="true"></span></button>
-            </div>
+            <div class="game-sheet-body">
+              <div class="play-kicker game-target-head"><span class="hi hi-search" aria-hidden="true"></span>찾는 작품</div>
+              <div class="game-target-figure play-mount">
+                <div class="game-target-pic">
+                  <img class="game-target-img" id="gameTargetImg" src="" alt="">
+                  <div class="game-target-grid" id="gameTargetGrid"></div>
+                </div>
+              </div>
+              <div class="game-target-info">
+                <div class="game-target-title" id="gameTargetTitle"></div>
+                <div class="game-target-author" id="gameTargetAuthor"></div>
+                <div class="game-stats">
+                  <span class="game-stat-n" data-progress>0 / 0</span>
+                  <span class="game-stat-l">찾은 조각</span>
+                  <span class="game-stat-n" data-progress-pct>0%</span>
+                </div>
+                <div class="play-bar"><i id="gameProgressBar"></i></div>
+                <div class="game-tools">
+                  <button type="button" class="game-timer hi-clock" id="gameTimerSide" aria-label="경과 시간">00:00.00</button>
+                  <button type="button" class="h-btn mint" data-hint aria-label="대략 위치 힌트"><span class="hi hi-search" aria-hidden="true"></span>힌트</button>
+                  <button type="button" class="h-round" data-mute aria-label="소리 끄기" aria-pressed="false"><span class="hi hi-sound" aria-hidden="true"></span></button>
+                </div>
+              </div>
             </div>
           </aside>
         </div>
       </div>
 
       <div data-screen="result" hidden>
-        <div class="game-result">
+        <div class="game-result play-party">
           <div class="game-confetti" id="gameConfetti" aria-hidden="true"></div>
-          <h1>완료!</h1>
-          <p class="game-campaign" id="gameResultArtwork"></p>
-          <div class="game-result-time"><span id="gameResultTime">0.00초</span></div>
-          <p class="game-result-note" id="gameResultNote"></p>
+          <div class="play-cheer">
+            <h1>완료!</h1>
+            <img class="play-doll" src="/hall/play-cheer.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+          </div>
+          <div class="game-result-pic play-mount"><img id="gameResultThumb" alt=""></div>
+          <p class="game-result-art" id="gameResultArtwork"></p>
+          <div class="game-result-time"><span class="hi hi-clock" aria-hidden="true"></span><span id="gameResultTime">0.00초</span></div>
+          <p class="play-chips" id="gameResultNote"></p>
           <div class="item-reward" id="itemReward" aria-live="polite" hidden></div>
-          <div class="game-result-actions">
-            <button type="button" class="admin-btn" id="gameResultRetry" hidden>기록 다시 저장</button>
-            <button type="button" class="btn-primary" id="gameResultBack">작품 선택으로 돌아가기</button>
+          <div class="play-actions">
+            <button type="button" class="h-btn" id="gameResultRetry" hidden>기록 다시 저장</button>
+            <button type="button" class="h-btn main" id="gameResultBack">작품 선택으로 돌아가기</button>
           </div>
         </div>
       </div>
 
       <div data-screen="off" hidden>
-        <h1>조각 찾기 게임</h1>
-        <p class="game-notice">현재 게임을 이용할 수 없습니다.</p>
+        <div class="play-notice">
+          <img class="play-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+          <h1>조각 찾기 게임</h1>
+          <p>현재 게임을 이용할 수 없습니다.</p>
+        </div>
       </div>
 
       <div data-screen="toofew" hidden>
-        <h1>조각 찾기 게임</h1>
-        <p class="game-notice">이 캠페인은 아직 작품이 충분하지 않습니다. 작품이 더 모이면 게임이 열립니다.</p>
-        <p class="game-notice" id="gameTooFewText"></p>
+        <div class="play-notice">
+          <img class="play-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+          <h1>조각 찾기 게임</h1>
+          <p>이 캠페인은 아직 작품이 충분하지 않습니다. 작품이 더 모이면 게임이 열립니다.</p>
+          <p id="gameTooFewText"></p>
+        </div>
       </div>
       <div data-screen="nocampaign" hidden>
-        <h1>조각 찾기 게임</h1>
-        <p class="game-notice">아직 게임을 할 수 있는 캠페인이 없습니다. 모자이크에 작품이 채워지면 시작할 수 있습니다.</p>
+        <div class="play-notice">
+          <img class="play-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+          <h1>조각 찾기 게임</h1>
+          <p>아직 게임을 할 수 있는 캠페인이 없습니다. 모자이크에 작품이 채워지면 시작할 수 있습니다.</p>
+        </div>
       </div>
 
     </div>
@@ -366,7 +397,7 @@
 
 
 <!-- 로그인 모달 -->
-<div id="auth-modal" class="modal-overlay">
+<div id="auth-modal" class="modal-overlay hall-look">
   <div id="auth-dialog" class="modal-panel">
 
 
@@ -414,9 +445,10 @@
 
 
 <!-- 확인 대화상자 -->
-<div id="confirm-modal" class="modal-overlay">
+<div id="confirm-modal" class="modal-overlay hall-look">
   <div id="confirm-dialog" class="modal-panel">
 
+    <span class="play-ask hi hi-help" aria-hidden="true"></span>
     <h3 id="confirm-title">계속하시겠습니까?</h3>
 
     <p
@@ -438,8 +470,8 @@
     </div>
 
     <div class="modal-actions">
-      <button id="confirm-cancel" class="btn-cancel">취소</button>
-      <button id="confirm-ok" class="btn-primary">계속</button>
+      <button id="confirm-cancel" class="h-btn soft">취소</button>
+      <button id="confirm-ok" class="h-btn main">계속</button>
     </div>
 
   </div>
@@ -502,17 +534,17 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-093519"></script>
-<script src="/js/i18n/ko.js?v=20261224-093519"></script>
-<script src="/js/color-engine.js?v=20261224-093519"></script>
-<script src="/js/common.js?v=20261224-093519"></script>
-<script src="/js/auth.js?v=20261224-093519"></script>
-<script src="/js/notifications.js?v=20261224-093519"></script>
-<script src="/js/push.js?v=20261224-093519"></script>
-<script src="/js/lightbox.js?v=20261224-093519"></script>
-<script src="/js/hall-catalog.js?v=20261224-093519"></script>
-<script src="/js/item-reward.js?v=20261224-093519"></script>
-<script src="/js/game.js?v=20261224-093519"></script>
+<script src="/js/supabase-client.js?v=20261224-115034"></script>
+<script src="/js/i18n/ko.js?v=20261224-115034"></script>
+<script src="/js/color-engine.js?v=20261224-115034"></script>
+<script src="/js/common.js?v=20261224-115034"></script>
+<script src="/js/auth.js?v=20261224-115034"></script>
+<script src="/js/notifications.js?v=20261224-115034"></script>
+<script src="/js/push.js?v=20261224-115034"></script>
+<script src="/js/lightbox.js?v=20261224-115034"></script>
+<script src="/js/hall-catalog.js?v=20261224-115034"></script>
+<script src="/js/item-reward.js?v=20261224-115034"></script>
+<script src="/js/game.js?v=20261224-115034"></script>
 
 </body>
 </html>

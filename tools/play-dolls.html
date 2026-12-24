@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  Draws the pictures for hall/play-*.webp: the hall's doll (js/hall-doll.js) as
+  it is, posed for the two games, with something in its hands. The runner,
+  tools/play-dolls.js, opens this page in a headless Chrome and takes the
+  pictures out of <pre id=out>; run that, not this.
+
+  Opened by hand (as a file) it shows the pictures too, which is the quick way
+  to try another pose.
+
+  The face stays what it is (CLAUDE.md §7): two small black eyes and two coral
+  cheeks, no mouth. An eye behind the magnifier is larger, nothing else.
+-->
+<head>
+<meta charset="UTF-8">
+<title>Dolls of the two games</title>
+<style>
+  body { margin: 16px; font: 13px sans-serif; background: #fff6e3; color: #5a3f30; }
+  #seen img { width: 300px; height: 300px; }
+  #out { display: none; }
+</style>
+<script src="../js/hall-core.js"></script>
+<script src="../js/hall-catalog.js"></script>
+<script src="../js/hall-items.js"></script>
+<script src="../js/hall-doll.js"></script>
+</head>
+<body>
+<div id="seen"></div>
+<pre id="out"></pre>
+<script>
+"use strict";
+const SIZE = Number(new URLSearchParams(location.search).get('size')) || 600;   // pixels per picture
+// The bones of the doll in the order js/hall-doll.js makes them.
+const BONES = ['body', 'trunk', 'head', 'eyeL', 'eyeR', 'cheekL', 'cheekR', 'armL', 'armR', 'handL', 'handR', 'legL', 'legR', 'footL', 'footR', 'tail', 'posy'];
+
+(async () => {
+  const THREE = await Hall.loadThree(), v = (x, y, z) => new THREE.Vector3(x, y, z);
+  const canvas = document.createElement('canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(SIZE, SIZE, false); renderer.setClearColor(0, 0);
+
+  // Puts a hand somewhere (the doll's space: x to its right, y up, -z in front
+  // of it) and turns the arm after it.
+  const HANGS = { L: v(-0.094, -0.193, 0).normalize(), R: v(0.094, -0.193, 0).normalize() };
+  function hand(b, side, x, y, z) {
+    const q = side === 'L' ? -1 : 1, base = 0.13, fore = Hall.util.smooth(-z / 0.32), arm = b['arm' + side], h = b['hand' + side];
+    h.position.set(x, y - base, z);
+    arm.position.set(q * (0.222 - 0.045 * fore), 0.559 - base, -0.045 * fore);
+    arm.quaternion.setFromUnitVectors(HANGS[side], h.position.clone().sub(arm.position).normalize());
+    h.quaternion.copy(arm.quaternion);
+  }
+
+  // ---------- things to hold ----------
+  function magnifier() {
+    const g = new THREE.Group(), s = Hall.sculpt(THREE), shine = Hall.sculpt(THREE);
+    s.ring(0, 0, 0, 0.165, 0.026, 0xffc94a, { rx: Math.PI / 2, seg: 48, tube: 16 });
+    s.capsule(0, -0.275, 0, 0.034, 0.13, 0xff8f73, { seg: 20 });
+    s.cyl(0, -0.200, 0, 0.026, 0.030, 0.05, 0xffc94a, { seg: 20 });
+    shine.tube([[-0.105, 0.045, 0.012], [-0.080, 0.085, 0.012], [-0.040, 0.112, 0.012]], 0.010, 0xffffff, { seg: 8 });
+    const glass = new THREE.MeshBasicMaterial({ color: 0xd8f2fb, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
+    g.add(s.mesh(), new THREE.Mesh(new THREE.CircleGeometry(0.155, 48), glass), shine.mesh({ material: new THREE.MeshBasicMaterial({ color: 0xffffff }) }));
+    return g;
+  }
+  function brush(paint) {
+    const s = Hall.sculpt(THREE);
+    s.cyl(0, 0, 0, 0.018, 0.024, 0.44, 0xf0b05e, { seg: 18 });
+    s.ball(0, -0.22, 0, 0.024, 0.024, 0.024, 0xf0b05e, { seg: 14 });
+    s.cyl(0, 0.245, 0, 0.030, 0.024, 0.07, 0xdfe6ea, { seg: 20 });
+    s.lathe([[0.030, 0], [0.047, 0.045], [0.044, 0.095], [0.022, 0.150], [0, 0.175]], paint, 0, 0.278, 0, { seg: 24 });
+    return s.mesh();
+  }
+  // Lies flat, its face up; five blobs of paint on it.
+  function palette() {
+    const shape = new THREE.Shape(), hole = new THREE.Path(), s = Hall.sculpt(THREE);
+    shape.absellipse(0, 0, 0.215, 0.165, 0, Math.PI * 2);
+    hole.absellipse(0.105, -0.075, 0.036, 0.030, 0, Math.PI * 2, true); shape.holes.push(hole);
+    s.add(new THREE.ExtrudeGeometry(shape, { depth: 0.022, bevelEnabled: true, bevelSize: 0.010, bevelThickness: 0.008, bevelSegments: 4, curveSegments: 40 }), 0xffe0ae, 0, 0, 0, { rx: -Math.PI / 2 });
+    for (const [x, y, paint] of [[-0.120, 0.030, 0xff7f6b], [-0.055, 0.092, 0xffc93f], [0.035, 0.100, 0x7fcf90], [0.115, 0.045, 0x67bfe4], [-0.075, -0.070, 0xa78be6]])
+      s.ball(x, 0.034, -y, 0.040, 0.022, 0.036, paint, { seg: 18 });
+    return s.mesh();
+  }
+  // One jigsaw piece. sides: right along the foot, up, left along the top, down
+  // again — 1 a knob, -1 a gap, 0 straight.
+  function piece(size, color, sides) {
+    const p = new THREE.Shape(), r = size * 0.16, neck = size * 0.09;
+    let x = -size / 2, y = -size / 2; p.moveTo(x, y);
+    [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([dx, dy], i) => {
+      const at = (along, out) => [x + dx * along + dy * out, y + dy * along - dx * out], s = sides[i], mid = size / 2;
+      if (s) {
+        const c = at(mid, s * (r + neck * 0.75)), a = at(mid - neck * 0.95, s * neck * 0.6), z = at(mid + neck * 0.95, s * neck * 0.6);
+        const angle = q => Math.atan2(q[1] - c[1], q[0] - c[0]);
+        p.lineTo(...at(mid - neck, 0)); p.lineTo(...a);
+        p.absarc(c[0], c[1], Math.hypot(a[0] - c[0], a[1] - c[1]), angle(a), angle(z), s < 0);
+        p.lineTo(...at(mid + neck, 0));
+      }
+      x += dx * size; y += dy * size; p.lineTo(x, y);
+    });
+    const geometry = new THREE.ExtrudeGeometry(p, { depth: 0.045, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 4, curveSegments: 24 });
+    const s = Hall.sculpt(THREE); geometry.center(); s.add(geometry, color);
+    return s.mesh();
+  }
+  const put = (root, thing, at, turn, scale = 1) => { thing.position.set(...at); thing.rotation.set(...turn); thing.scale.setScalar(scale); root.add(thing); };
+
+  // ---------- the four ----------
+  // look: as in js/hall-doll.js. yaw: PI = facing us. pose(b, root): b are the
+  // bones, root what the doll stands in.
+  const POSES = {
+    find: { look: { head: 'sprout', neck: 'bowtie_red', colors: ['#a5d9b0', '#ffe08a', '#8fd0ea', '#ff9b82'] }, yaw: Math.PI - 0.22, pose(b, root) {
+      b.body.rotation.set(-0.06, 0, 0.05, 'YXZ'); b.head.rotation.set(-0.03, -0.06, 0.10, 'YXZ');
+      b.eyeR.scale.set(1.55, 1.5, 1);
+      put(root, magnifier(), [0.085, 0.880, -0.63], [-0.10, -0.12, -0.50], 1.14); hand(b, 'R', 0.215, 0.600, -0.52);
+      put(root, piece(0.215, 0xffc43d, [1, 1, 0, 1]), [-0.505, 0.665, -0.24], [0.05, 0.25, 0.22]); hand(b, 'L', -0.450, 0.530, -0.17);
+    } },
+    color: { look: { head: 'beret_coral', neck: 'neck_ribbon', colors: ['#b7a2ea', '#8fd0ea', '#a5d9b0', '#ffd45a', '#ff9b82', '#5fb6e6'] }, yaw: Math.PI + 0.20, pose(b, root) {
+      b.body.rotation.set(-0.03, 0, -0.05, 'YXZ'); b.head.rotation.set(0.05, 0.10, -0.10, 'YXZ');
+      put(root, brush(0xff8f73), [0.585, 0.765, -0.20], [-0.12, 0, -0.34]); hand(b, 'R', 0.515, 0.590, -0.19);
+      put(root, palette(), [-0.225, 0.455, -0.50], [-1.02, 0.10, 0.10], 1.06); hand(b, 'L', -0.330, 0.375, -0.40);
+    } },
+    cheer: { look: { head: 'party_hat', neck: 'bowtie_dot', colors: ['#ffd97a', '#a5d9b0', '#8fd0ea', '#ff9b82'] }, yaw: Math.PI, pose(b) {
+      b.body.position.y += 0.13; b.body.rotation.set(-0.04, 0, 0.07, 'YXZ'); b.head.rotation.set(0.10, 0, 0.12, 'YXZ');
+      hand(b, 'R', 0.47, 0.82, -0.04); hand(b, 'L', -0.47, 0.82, -0.04);
+      b.footL.position.set(-0.15, 0.16, -0.03); b.footL.rotation.x = 0.35; b.footR.position.set(0.15, 0.20, -0.06); b.footR.rotation.x = 0.55;
+    } },
+    rest: { look: { head: 'beanie_pom', neck: 'scarf_red', colors: ['#cde9f3', '#8fd0ea', '#a78be6'] }, yaw: Math.PI - 0.18, pose(b, root) {
+      b.body.position.y -= 0.075; b.head.rotation.set(-0.16, 0, 0.10, 'YXZ');
+      put(root, Hall.items.build(THREE, 'cocoa'), [0, 0.335, -0.41], [0, 0, 0]);
+      hand(b, 'R', 0.085, 0.43, -0.39); hand(b, 'L', -0.085, 0.43, -0.39);
+      b.footL.position.set(-0.142, 0.110, -0.375); b.footL.rotation.x = 1.16; b.footR.position.set(0.142, 0.110, -0.375); b.footR.rotation.x = 1.16;
+    } },
+  };
+
+  const out = {};
+  for (const [name, P] of Object.entries(POSES)) {
+    const scene = new THREE.Scene(), doll = Hall.doll.create({ THREE }); Hall.addLight(THREE, scene);
+    doll.setLook(P.look); doll.update(0); doll.root.rotation.y = P.yaw; scene.add(doll.root);
+    let skeleton = null; doll.root.traverse(o => { if (o.isSkinnedMesh) skeleton = o.skeleton; });
+    const b = Object.fromEntries(BONES.map((n, i) => [n, skeleton.bones[i]]));
+    b.eyeL.scale.set(1, 1, 1); b.eyeR.scale.set(1, 1, 1);   // open, wherever it was in a blink
+    P.pose(b, doll.root); scene.updateMatrixWorld(true);
+    // The legs reach for the feet.
+    const toBody = b.body.matrixWorld.clone().invert();
+    for (const side of ['L', 'R']) {
+      const q = side === 'L' ? -1 : 1, leg = b['leg' + side], foot = v(0, 0, 0).applyMatrix4(b['foot' + side].matrixWorld).applyMatrix4(toBody);
+      leg.quaternion.setFromUnitVectors(v(q * 0.004, -0.145, 0).normalize(), foot.sub(leg.position).normalize());
+    }
+    scene.updateMatrixWorld(true);
+
+    // Seen from a little above. The frame is the box round every point of it
+    // (its soft shadow on the floor may run out), with a little air: the
+    // projection matrix zooms in on that.
+    const camera = new THREE.PerspectiveCamera(20, 1, 0.1, 30), aim = v(0, 0.66, 0), p = v(0, 0, 0), box = new THREE.Box2();
+    camera.position.copy(aim).addScaledVector(v(0, 0.17, 1).normalize(), 5.2); camera.lookAt(aim); camera.updateMatrixWorld(true);
+    doll.root.traverse(o => {
+      if (!o.isMesh || (o.material.transparent && !o.isSkinnedMesh && o.renderOrder === 1)) return;
+      for (let i = 0; i < o.geometry.attributes.position.count; i += 2) { o.getVertexPosition(i, p).applyMatrix4(o.matrixWorld).project(camera); box.expandByPoint(new THREE.Vector2(p.x, p.y)); }
+    });
+    const c = box.getCenter(new THREE.Vector2()), size = box.getSize(new THREE.Vector2()), half = Math.max(size.x, size.y) / 2 * 1.05;
+    camera.projectionMatrix.premultiply(new THREE.Matrix4().set(1 / half, 0, 0, -c.x / half, 0, 1 / half, 0, -c.y / half, 0, 0, 1, 0, 0, 0, 0, 1));
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    renderer.clear(); renderer.render(scene, camera);
+    out[name] = canvas.toDataURL('image/png');
+    const img = new Image(); img.src = out[name]; document.getElementById('seen').append(img);
+  }
+  document.getElementById('out').textContent = JSON.stringify(out);
+})().catch(e => { document.getElementById('out').textContent = JSON.stringify({ error: e.stack || String(e) }); });
+</script>
+</body>
+</html>

@@ -5,6 +5,10 @@
 // Addresses: ?room=<artist id | main-2> opens that room, ?artwork=<id> starts
 // in front of that artwork (in whichever room it hangs), ?closet opens the
 // wardrobe on arrival (where a game's reward sends its winner).
+//
+// A guest may walk about freely. Signing in is asked for at the moment they
+// want something that needs it (ask), and brings them back to where they were
+// (window.signInReturn, js/auth.js), to do just that (arrive).
 "use strict";
 (function (H) {
   const { clamp, forward } = H.util;
@@ -22,7 +26,7 @@
   const CAT_RANGE = 1.5, CAT_HEARD = 6;          // near enough to feed it; its miaow and purr carry this far
   const CAT_STOP = 0.85, PET_STOP = 0.62;        // how near I go to it with a treat, and to stroke it
 
-  let THREE, settings, world, actors, flowers, cats, sound, net, viewer, closet, panels;
+  let THREE, settings, world, actors, flowers, cats, sound, net, viewer, closet, panels, join;
   let rooms = [], byId = new Map(), all = [], room = null;      // all: with those of artists I have blocked
   let mine = { signedIn: false, ready: false, look: { colors: [], head: 'sprout', face: null, neck: null }, items: new Map(), flowers: 0 };
   let flowerInfo = new Map(), totals = null;
@@ -69,17 +73,17 @@
   }
   // The room an address means: the one with that artwork in it, or the one it names.
   function roomOf(q) { const art = q.get('artwork'); return art ? rooms.find(r => r.works.some(w => String(w.id) === art)) : byId.get(q.get('room') || 'main'); }
-  function roomUrl(id) {
-    const q = new URLSearchParams(location.search); for (const k of ['artwork', 'room', 'closet']) q.delete(k); if (id && id !== 'main') q.set('room', id);
+  function roomUrl(id, artwork) {
+    const q = new URLSearchParams(location.search); for (const k of ['artwork', 'room', 'closet']) q.delete(k); if (artwork) q.set('artwork', artwork); else if (id && id !== 'main') q.set('room', id);
     return location.pathname + (String(q) ? '?' + q : '');
   }
   function syncUrl() { const u = roomUrl(room && room.id); if (location.pathname + location.search !== u) try { history.replaceState(history.state, '', u); } catch (e) { /* address stays */ } }
 
-  // The large view, the wardrobe and the menu share one step of Back, however
-  // many of them follow each other.
+  // The large view, the wardrobe, the menu and the cards for a guest share one
+  // step of Back, however many of them follow each other.
   let covered = false;
-  const anyOpen = () => viewer.isOpen || closet.isOpen || panels.isOpen;
-  function cover() { world.enabled = false; if (!covered) { covered = true; pushScreen(() => { covered = false; for (const p of [viewer, closet, panels]) if (p.isOpen) p.close(); }); } }
+  const anyOpen = () => viewer.isOpen || closet.isOpen || panels.isOpen || join.isOpen;
+  function cover() { world.enabled = false; if (!covered) { covered = true; pushScreen(() => { covered = false; for (const p of [viewer, closet, panels, join]) if (p.isOpen) p.close(); }); } }
   function uncover() { setTimeout(() => { if (anyOpen()) return; world.enabled = true; if (covered) { covered = false; popScreen(); } }); }
 
   // ---------- small talk with the visitor ----------
@@ -88,7 +92,99 @@
   function setText(el, text) { if (el.textContent !== text) el.textContent = text; }
   // A button that goes away takes the keyboard's place on the page with it: on to the title, which is always there.
   function hide(el, gone) { if (el.hidden === gone) return; if (gone && el.contains(document.activeElement)) $('hallTitle').focus({ preventScroll: true }); el.hidden = gone; }
-  function askSignIn() { toast(tr('hallNeedSignIn')); openAuthModal(); }
+
+  // ---------- a guest ----------
+  let known = false;                // the sign-in check has answered: until then nobody is taken for a guest
+  const guest = () => known && !me.id;
+  // A new account becomes a member with a username and a country (js/auth.js has opened that form by itself).
+  // Both are gone for a moment whenever the session is refreshed: once it was one, it stays one.
+  const member = () => mine.signedIn && (mine.ready || (!!me.username && !!me.countryId));
+  const gift = () => settings.hallWelcomeGift === true && settings.hallItemsEnabled !== false;       // the welcome present may be promised
+  // What this browser remembers of a guest: the pictures seen large, and what has been suggested once and is not again.
+  const NOTES = 'weavo.hall.guest'; let notes = {};
+  function recall() {
+    try { notes = JSON.parse(localStorage.getItem(NOTES)) || notes; } catch (e) { /* private mode: for this visit */ }
+    const list = l => (Array.isArray(l) ? l.map(String) : []); return { seen: list(notes.seen), asked: list(notes.asked) };
+  }
+  function note(what, value) { const n = recall(); if (n[what].includes(String(value))) return; n[what].push(String(value)); notes = n; try { localStorage.setItem(NOTES, JSON.stringify(n)); } catch (e) { /* as above */ } }
+
+  // The card that asks them to sign in (js/hall-join.js). Over the large view
+  // or the wardrobe it is a step of Back of its own: that takes the card away,
+  // not what lies below it.
+  let about = null;                 // what the card that is up is about: { kind, work }
+  async function ask(kind, { work = null, ...more } = {}) {
+    if (join.isOpen || moving) return null;
+    const over = anyOpen(); let left = false;
+    if (over) pushScreen(() => { left = true; join.close(); }); else cover();
+    about = { kind, work: work && work.id };
+    try { return await join.ask({ kind, work, gift: gift(), ...more }); }
+    finally { about = null; if (over && !left) popScreen(); }
+  }
+  // Where signing in brings me back to, and what I was about to do there.
+  function comeBack() { const at = (about && about.work) || (actors.me.art && actors.me.art.work.id); return { to: roomUrl(room.id, at), want: about }; }
+  function showLogin() { if ($('hallLogin')) hide($('hallLogin'), !guest()); }
+
+  // So many pictures may a guest see large (hallGuestViews, js/common.js);
+  // those seen before stay open. Inside the Weavo app nothing is held back —
+  // the app stores want what needs no account to work without one — but the
+  // same is suggested there, once. A yes is written down.
+  function mayView(work) {
+    if (!guest() || settings.hallGuestLimit === false) return true;
+    const n = recall(), max = Number(settings.hallGuestViews == null ? 3 : settings.hallGuestViews) || 0;
+    if (n.seen.includes(String(work.id)) || seenWorks(n.seen).length < max || (window.WeavoAppBridge && n.asked.includes('view'))) { note('seen', work.id); return true; }
+    return false;
+  }
+  // (one that is not in the hall any more does not count)
+  function seenWorks(ids = recall().seen) { const all = new Map(rooms.flatMap(r => r.works.map(w => [String(w.id), w]))); return ids.map(id => all.get(id)).filter(Boolean); }
+  async function askView(art, go) {
+    const seen = seenWorks(), work = art.work; if (!window.WeavoAppBridge) { ask(seen.length ? 'view' : 'viewFirst', { work, seen }); return; }
+    note('asked', 'view'); await ask('viewFree', { work, seen }); if (world.arts.includes(art)) openViewer(art, go);
+  }
+
+  // Three pictures' colours on me: would I like to keep them? Asked once, at a
+  // quiet moment, with my doll turned round to show them.
+  const soaked = new Set(); let showAt = 0;
+  function dyed(work) {
+    if (!guest()) return; soaked.add(work.id);
+    if ((soaked.size >= 3 || mine.look.colors.length >= 3 * PER_PICTURE) && !recall().asked.includes('look')) showAt = performance.now() + 1900;
+  }
+  async function askLook() { note('asked', 'look'); pose(); try { await ask('look', { colors: mine.look.colors }); } finally { unpose(); } }
+
+  // ---------- back from signing in ----------
+  let back = null;                  // { want }: I have come back from signing in, and that is still to be done
+  function cameBack() { const t = typeof signInTicket === 'function' ? signInTicket() : null; if (t && !back) back = { want: t.want || null }; return !!back; }
+  function pickUp() { const want = back && back.want; back = null; if (typeof dropSignInTicket === 'function') dropSignInTicket(); return want; }
+  const pause = ms => new Promise(r => setTimeout(r, ms)), quiet = [];
+  const calm = () => new Promise(r => quiet.push(r));      // until nothing lies over the hall (act)
+  // What I was about to do, once, and the welcome present: before it if it is
+  // of use there. A new account gets here when its form is filled in.
+  let arrival = 0;
+  async function arrive() {
+    if (!member()) return;
+    const turn = ++arrival, gone = () => turn !== arrival || !member(), first = /^(flower|view)/;
+    await calm(); if (gone()) return;
+    if (back) say(tr('hallBack', { name: me.username }), 4);
+    await pause(back ? 900 : 1800); if (gone()) return;
+    if (back && back.want && first.test(back.want.kind)) { await calm(); if (gone()) return; await resume(pickUp()); await pause(2600); if (gone()) return; }
+    await present(gone); if (gone() || !back) return;
+    await calm(); if (!gone()) await resume(pickUp());
+  }
+  async function resume(want) {
+    if (!want) return;
+    const { kind, work } = want, art = world.arts.find(a => String(a.work.id) === String(work));
+    if (kind === 'flower') { if (art) await once(() => placeFlower(art))(); }
+    else if (/^view/.test(kind)) { if (art) openViewer(art); }
+    else if (kind === 'snack' || kind === 'cat') openBag(kind);
+    else if (kind === 'items' || kind === 'photo') openCloset();
+    else if (kind === 'look' && mine.brought) say(tr('hallLookKept'), 5);
+  }
+  async function present(gone) {
+    if (!gift() || !mine.ready || !H.data.welcome) return;
+    const r = await H.data.welcome(); if (!r || !r.ok || !r.items.length || gone()) return;
+    for (const { key, qty } of r.items) mine.items.set(key, (mine.items.get(key) || 0) + qty);
+    await calm(); if (gone()) return;
+    cover(); await join.gift(r.items);
+  }
 
   // ---------- boot ----------
   function fail(key) { root.classList.remove('ready'); root.classList.add('failed'); $('hallLoading').removeAttribute('aria-hidden'); $('hallLoadingText').textContent = tr(key); }
@@ -101,7 +197,7 @@
       // check must not keep the doors shut.
       await Promise.race([window.authReady, new Promise(r => setTimeout(r, 4000))]);
       if (H.mock) { await loadScript('/js/hall-mock.js'); await H.startMock(params); }
-      const [plan, own] = await Promise.all([H.data.loadRooms(settings), H.data.loadMine()]);
+      const [plan, own] = await Promise.all([H.data.loadRooms(settings), H.data.loadMine({ bring: cameBack() })]);
       if (plan.failed) { fail('hallLoadFailed'); return; }
       ({ rooms, byId, all } = plan); mine = own;
       if (!rooms.some(r => r.works.length)) { fail('hallEmpty'); return; }
@@ -113,34 +209,40 @@
     net = H.net.create({ settings, on: { peer: onPeer, gone: actors.gone, act: onAct, status: showPeople } });
     const mount = $('hallPanels');
     viewer = H.viewer.create({ mount, sound }); closet = H.closet.create({ mount, sound, portrait: (look, size) => H.doll.portrait({ THREE, renderer: world.renderer, look, size }) }); panels = H.panels.create({ mount, sound });
+    join = H.join ? H.join.create({ mount, sound }) : { isOpen: false, ask() { openAuthModal(); uncover(); return Promise.resolve(null); }, gift() { uncover(); return Promise.resolve(); }, close() {} };
     actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); };
     wire();
     await enter(roomOf(params) || rooms[0], { at: params.get('artwork'), first: true });
     if (root.classList.contains('failed')) return;
     root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true');
-    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
+    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, ask, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
     requestAnimationFrame(frame);
     if (params.has('closet')) openCloset();
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
-    document.addEventListener('weavo:authchange', whoAmI);
-    whoAmI();                    // the news may have come while the room was being built
+    window.signInReturn = comeBack; up = true; document.addEventListener('weavo:authchange', whoAmI);
+    Promise.resolve(window.authReady).catch(() => {}).then(() => { known = true; showLogin(); });
+    if (saved && !mine.ready) readMe(); else { whoAmI(); arrive(); }          // the news may have come while the room was being built
   }
+  // The sign-up form is filled in (js/auth.js): this account is a member's from
+  // now on. (The same is called when a photo of my doll has become my picture.)
+  let up = false, saved = false;
+  window.onProfileSaved = () => { saved = true; if (up && !mine.ready) readMe(); };
   // Signed in or out while inside (the sign-in check came late, or another
   // tab did it): my look, my things and my place among the others follow.
   let asking = 0;
-  async function whoAmI() {
-    if (!!me.id === mine.signedIn && me.id === actors.selfId) return;
-    const turn = ++asking; net.leave(); actors.clear();
-    const own = await H.data.loadMine(); if (turn !== asking) return;           // told twice: the later answer counts
-    mine = own; actors.selfId = me.id; actors.dress(mine.look); totals = null; readFlowers(room);
+  function whoAmI() { if (!!me.id !== mine.signedIn || me.id !== actors.selfId) readMe(); }
+  async function readMe() {
+    const turn = ++asking; net.leave(); actors.clear(); if (!me.id) back = null; else if (about) join.close();
+    const own = await H.data.loadMine({ bring: cameBack() }); if (turn !== asking) return;           // told twice: the later answer counts
+    mine = own; actors.selfId = me.id; actors.dress(mine.look); totals = null; readFlowers(room); showLogin();
     if (closet.isOpen) closet.open(wardrobe());                                  // or it would go on dressing the guest
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
     if (rooms.some(r => r.works.some(w => isUserBlocked(w.artistId)))) {        // works of somebody I have blocked: rooms without them
       const plan = await H.data.loadRooms(settings), stay = plan.byId.get(room.id) || plan.rooms[0];
-      if (stay && stay.works.length) { ({ rooms, byId, all } = plan); bringCats(); await enter(stay); return; }
+      if (stay && stay.works.length) { ({ rooms, byId, all } = plan); bringCats(); await enter(stay); arrive(); return; }
     }
-    if (mine.signedIn && settings.hallShareEnabled !== false && !moving) net.join(room, myState());
-    showPeople();
+    if (member() && settings.hallShareEnabled !== false && !moving) net.join(room, myState());
+    showPeople(); arrive();
   }
   const wardrobe = () => ({ look: mine.look, items: mine.items, signedIn: mine.signedIn, ready: mine.ready });
   // The cats walk from room to room, so they are told of every one there is.
@@ -172,7 +274,7 @@
     $('hallRoomName').textContent = next.title; hide($('hallHome'), next.id === 'main');
     document.title = `${next.title} | ${tr('hallTitle')} | Weavo`;
     readFlowers(next);
-    if (mine.signedIn && settings.hallShareEnabled !== false) net.join(next, myState());
+    if (member() && settings.hallShareEnabled !== false) net.join(next, myState());
     showPeople();
     root.classList.remove('changing'); moving = false;
   }
@@ -252,8 +354,8 @@
     $('hallAskNo').onclick = hideAsk;
     viewer.onClose = uncover;
     closet.onLook = look => { mine.look = look; actors.dress(look); H.data.saveLook(look); };
-    closet.onClose = () => { world.closeUp(null); if (faced != null) actors.me.face = faced; faced = null; root.classList.remove('dressing'); uncover(); };
-    panels.onClose = uncover;
+    closet.onClose = () => { unpose(); uncover(); }; closet.onSignIn = kind => { ask(kind); };
+    panels.onClose = join.onClose = uncover; if ($('hallLogin')) $('hallLogin').onclick = () => { ask('hello'); };
     addEventListener('keydown', e => { if (e.key === 'Escape' && !anyOpen() && !$('hallAsk').hidden) hideAsk(); });
   }
   let bound = null;                 // the artwork I am on my way to
@@ -274,11 +376,12 @@
   function walkToArt(art) { bound = art; craving = wish = null; world.turnTo(art.stand.yaw); actors.walkTo(actors.spotFor(art) || art.stand, () => { bound = null; }); }
   // The next artwork along the walls, counted from `from`: the one shown
   // large, the one I am walking to, the one before me, or the nearest.
-  function step(d, from) {
+  function step(d) { const art = nextArt(d); if (art) walkToArt(art); }
+  function nextArt(d, from) {
     const list = world.arts, m = actors.me; if (!list.length || moving) return null;
     let i = list.indexOf(from || (m.path && bound) || m.art);
     if (i < 0) i = list.reduce((b, a, k) => (Math.hypot(a.stand.x - m.x, a.stand.z - m.z) < Math.hypot(list[b].stand.x - m.x, list[b].stand.z - m.z) ? k : b), 0) - (d > 0 ? 1 : 0);
-    const art = list[(i + d + list.length) % list.length]; walkToArt(art); return art;
+    return list[(i + d + list.length) % list.length];
   }
 
   function flowerState(work) {
@@ -286,25 +389,29 @@
     return { live: f.live, mine: f.mine, total: own && totals ? totals.get(work.id) || 0 : null, can: !own && !f.mine };
   }
   let shown = null;                 // the artwork in the large view
-  function openViewer(art) {
-    if (moving) return; cover(); shown = art;
+  function openViewer(art, go = false) {                // go: my doll walks there, too (the large view's ‹ ›)
+    if (moving) return; if (!mayView(art.work)) { askView(art, go); return; }
+    if (go) walkToArt(art); cover(); shown = art;
     const work = art.work, elsewhere = work.artistId && room.id !== work.artistId && byId.has(work.artistId);
     viewer.open(work, {
       flowers: flowerState(work), onFlower: once(() => placeFlower(art)),
       onRoom: elsewhere ? () => { viewer.close(); goTo(work.artistId); } : undefined,
-      onStep: d => { const next = step(d, art); if (next) openViewer(next); },
+      onStep: d => { const next = nextArt(d, art); if (next) openViewer(next, true); },
     });
   }
-  let faced = null;                 // the way my doll looked before the wardrobe turned it round
-  function openCloset() {
-    if (moving) return; bound = craving = wish = null; actors.stop(); actors.stand(); cover(); root.classList.add('dressing');
-    const m = actors.me, yaw = world.closeUp({ x: m.x, z: m.z, yaw: m.yaw }); if (yaw != null && !m.hop) { faced = m.yaw; m.face = yaw; }      // it turns to where nothing hides it
-    closet.open(wardrobe());
+  // My doll close up, turned to where nothing hides it, in the part of the
+  // screen the wardrobe leaves free (or the card about the colours on it).
+  let faced = null;                 // the way it looked before
+  function pose() {
+    bound = craving = wish = null; actors.stop(); actors.stand(); cover(); root.classList.add('dressing');
+    const m = actors.me, yaw = world.closeUp({ x: m.x, z: m.z, yaw: m.yaw }); if (yaw != null && !m.hop) { faced = m.yaw; m.face = yaw; }
   }
+  function unpose() { world.closeUp(null); if (faced != null) actors.me.face = faced; faced = null; root.classList.remove('dressing'); }
+  function openCloset() { if (moving) return; pose(); closet.open(wardrobe()); }
   function openMenu() {
     if (moving) return; cover();
-    panels.menu({ rooms, current: room.id, count: net.count, signedIn: mine.signedIn, flowers: mine.signedIn && me.memberType === 'artist' ? mine.flowers : null, items: mine.items, ready: mine.ready,
-      onRoom: goTo, onCloset: openCloset, onBag: openBag, onSignIn: openAuthModal, onHelp: () => { cover(); panels.help(); } });
+    panels.menu({ rooms, current: room.id, count: net.count, signedIn: mine.signedIn, flowers: mine.signedIn && me.memberType === 'artist' ? mine.flowers : null, items: mine.items, ready: mine.ready, gift: gift(),
+      onRoom: goTo, onCloset: openCloset, onBag: openBag, onSignIn: kind => { ask(typeof kind === 'string' ? kind : 'hello'); }, onHelp: () => { cover(); panels.help(); } });
   }
   // My snacks, or the cat's treats: the one I pick is eaten, or taken to the cat.
   async function openBag(slot) {
@@ -317,7 +424,7 @@
   function bump(id, byMe) { const f = flowerInfo.get(id) || { live: 0, mine: false }; flowerInfo.set(id, { ...f, live: f.live + 1, mine: f.mine || byMe }); }
   async function placeFlower(art) {
     if (!art) { say(tr('hallFlowerNear')); return; }
-    if (!mine.signedIn) { askSignIn(); return; }
+    if (!me.id) { ask('flower', { work: art.work }); return; }
     const work = art.work, r = await H.data.placeFlower(work.id);
     if (r.ok) {
       bump(work.id, true); sound.play('flower'); say(tr('hallFlowerPlaced')); net.act({ type: 'flower', work: work.id });
@@ -336,7 +443,7 @@
   // One button, two uses: on a bench it takes a snack out to eat; on foot,
   // with somebody beside me, it shares one.
   async function snack() {
-    if (!mine.signedIn) { askSignIn(); return; }
+    if (!me.id) { ask('snack'); return; }
     if (!stock('snack').n) { say(tr('hallSnackNone'), 4); return; }
     const seated = !!actors.me.seat, near = seated ? null : beside;
     if (!seated && !near) { say(tr('hallSnackSeatFirst'), 4); return; }
@@ -453,7 +560,7 @@
     actors.soak(art, colors); sound.play('absorb');
     setTimeout(() => {
       mine.look = { ...mine.look, colors: [...mine.look.colors, ...colors.slice(0, PER_PICTURE)].slice(-H.MAX_COLORS) };
-      actors.dress(mine.look); if (!actors.me.petting) actors.gesture(null, 'absorb'); H.data.saveLook(mine.look); say(tr('hallSoaked'));
+      actors.dress(mine.look); if (!actors.me.petting) actors.gesture(null, 'absorb'); H.data.saveLook(mine.look); say(tr('hallSoaked')); dyed(art.work);
       if (closet.isOpen) closet.setLook(mine.look);
     }, reduced ? 0 : 1100);
   }
@@ -483,6 +590,10 @@
   let aside = false, met = false;   // at this stop the camera has stepped aside for somebody, or for a cat
   function act(dt) {
     const m = actors.me, art = m.art, open = anyOpen();
+    if (!open && (quiet.length || showAt) && !document.querySelector('.modal-overlay.open')) {
+      if (quiet.length) quiet.shift()();
+      if (showAt && performance.now() > showAt) { const late = performance.now() > showAt + 3000; showAt = 0; if (!late && guest() && m.still > 1 && !m.hop && !m.seat && !m.petting) { askLook(); return; } }
+    }
     // Colours soak in while standing still in front of a picture (once it has
     // loaded) — and do so again whenever I come back to it. A step to the side
     // is not coming back.

@@ -251,9 +251,9 @@ const T = {
   // [/hall: wardrobe]
 
   // [hall: asking a guest to sign in — js/hall-join.js, js/hall-panels.js]
-  // The numbers in hallGiftOffer are those of hall_welcome() in supabase_hall_welcome.sql.
+  // The numbers in hallGiftOffer are those of hall_welcome() in updates/0060_hall_welcome.sql.
   hallJoin: '로그인', hallJoinLater: '조금 더 둘러볼게요', hallLocked: '로그인하면 열려요',
-  hallJoinBoth: '처음이면 바로 가입되고, 이미 회원이면 로그인돼요', hallJoinGoing: '로그인 화면으로 가고 있어요',
+  hallJoinBoth: '처음이면 바로 가입되고, 이미 회원이면 로그인돼요', hallJoinGoing: '로그인 화면으로 가고 있어요', hallJoinFailed: '로그인 화면을 열지 못했어요. 조금 뒤에 다시 눌러 주세요',
   hallJoinHello: '로그인하고 함께 둘러볼까요?',
   hallJoinFlower: '이 그림에 꽃을 놓을까요?', hallJoinFlowerText: '로그인하고 돌아오면 이 자리에 바로 꽃이 놓이고, 작가에게도 알려 줘요.',
   hallJoinView: '그림 {n}점을 크게 봤어요', hallJoinViewText: '로그인하면 모든 그림을 크게 보고 작가의 이야기도 읽을 수 있어요. 전시장은 지금처럼 계속 돌아다닐 수 있어요.',
@@ -386,7 +386,7 @@ const T = {
   cgBoardMeta: '{w}×{h} · {colors}색',
   cgBoardOnTheFly: '열 때 변환',
   cgCompletions: '{n}명 완성',
-  cgResume: '이어 하기 · {pct}%',
+  cgResume: '이어 하기 {pct}%',
   cgStart: '색칠하기',
   cgAgain: '다시 색칠',
   cgDone: '완성',

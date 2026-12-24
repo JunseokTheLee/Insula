@@ -7,20 +7,172 @@
 
 let me = { id: '', name: '', avatar: '', isAdmin: false, username: '', bio: '', links: {}, countryId: null, disabilities: [], memberType: '' };
 
+// ---------- back to where they signed in from (2026-12-24) ----------
+// Signing in always ends on the home page (redirectTo in signIn, below).
+// Somebody who signed in to do something — to leave a flower in the
+// exhibition hall — would lose their place. So signIn() leaves a ticket
+// behind, and the home page takes them straight on to where it says as soon
+// as it knows who has come back: before it reads or writes anything of
+// theirs, counts the visit or opens the sign-up form. All of that happens on
+// the page they arrive on.
+//
+//   window.signInReturn = () => ({ to, want })
+//        Defined by a page that wants its visitor back (the hall).
+//        to:   its address on this site, language first ('/ko/hall?artwork=12')
+//        want: what they were about to do: anything JSON can hold, or null
+//        Signing in on a page without it ends on the home page, as ever.
+//   signInTicket() -> { want, at } | null
+//        On the page `to` names, in either language, once they are signed in
+//        and `me` is filled in; at: when they set out, in ms. Cheap enough to
+//        ask on every frame, and the same object every time. If me.username or
+//        me.countryId is missing then, it is a new account with the sign-up
+//        form open: window.onProfileSaved is called when that is done.
+//   dropSignInTicket()
+//        That has been done, or given up.
+//
+// A ticket takes its holder on ONCE. 'sent' is written on it before they
+// leave, 'here' when they arrive, and with either it leads nowhere any more:
+// nobody can be sent round in circles, wherever `to` really ends up. After 30
+// minutes it is void. It lies in this tab's sessionStorage and is good only
+// for the sign-in it was written for, the one that comes back to this tab with
+// an answer in the address. In the app it lies in localStorage and is good for
+// any, as the app may sign in through another browser and load the page anew.
+// Where storage is blocked there is no ticket, and signing in ends on the home
+// page.
+const signInTrip = (() => {
+  const KEY = 'weavoSignInTicket', STORES = ['sessionStorage', 'localStorage'], LIFE = 30 * 60 * 1000;
+  // From js/supabase-client.js; missing for a moment while a release comes in.
+  const answer = typeof SIGN_IN_ANSWER === 'string' ? SIGN_IN_ANSWER : '';
+  let here = null;        // what signInTicket() hands out on this page
+  let known = false;      // `me` is filled in
+  let came = false;       // somebody has come back to this page with a ticket
+  let leaving = false;    // this page is being left for where the ticket says
+  let decided = false;    // this page has made up its mind once
+  let cover = null, stay;
+  const stayed = new Promise(r => { stay = r; });      // it was to be left, but never was
+
+  // `to`, if it is a page of this site in one of its languages; else ''.
+  function inside(to) {
+    try {
+      const u = new URL(to, location.origin), ok = path => /^\/(ko|en)\//.test(path);
+      return typeof to === 'string' && ok(to) && u.origin === location.origin && ok(u.pathname) ? u.pathname + u.search + u.hash : '';
+    } catch (e) { return ''; }
+  }
+  // Which page an address means, whatever its language and its ?query.
+  const page = address => address.replace(/[?#].*$/, '').replace(/^\/(ko|en)\//, '').replace(/(\.html|\/)$/, '');
+  const isHere = t => page(t.to) === page(location.pathname);
+
+  // Both places are looked at: the app hands its bridge over a little late.
+  function read() {
+    let found = null;
+    for (const store of STORES) {
+      try {
+        const t = JSON.parse(window[store].getItem(KEY)), to = t && inside(t.to);
+        if (to && Math.abs(Date.now() - t.at) < LIFE && !(found && found.at >= t.at)) found = { ...t, to, store };
+      } catch (e) { /* storage blocked, or nothing of ours */ }
+    }
+    return found;
+  }
+  function write({ store, ...t }) {
+    try { window[store].setItem(KEY, JSON.stringify(t)); return true; } catch (e) { return false; }
+  }
+  function drop() {
+    here = null;
+    for (const store of STORES) { try { window[store].removeItem(KEY); } catch (e) { /* blocked */ } }
+  }
+  function set() {
+    drop();               // an older one is not meant any more
+    if (typeof window.signInReturn !== 'function') return;
+    try {
+      const { to, want = null } = window.signInReturn() || {};
+      if (inside(to)) write({ store: window.WeavoAppBridge ? 'localStorage' : 'sessionStorage', to: inside(to), want, at: Date.now() });
+    } catch (e) { console.error('sign-in return error:', e); }
+  }
+
+  // Asked by both boot paths at the end of this file as soon as either knows
+  // the session, before it does anything else, and at every later sign-in or
+  // sign-out. true: this page is being left, and nothing on it may start.
+  function follow(signedIn) {
+    known = false;                // whoever asks fills `me` in anew after this
+    if (leaving) return true;
+    const first = !decided; decided = true;
+    try {
+      const t = read();
+      // None, or void. Or given up: they came back without signing in and have
+      // done so in another tab since. Nothing may happen here by itself then.
+      if (!t || (signedIn && !t.step && !answer && t.store === 'sessionStorage')) drop();
+      else if (isHere(t)) {
+        if (signedIn) { write({ ...t, step: 'here' }); here = here || { want: t.want ?? null, at: t.at }; came = true; }
+        else if (t.step === 'here' || answer === 'error') drop();      // signed out since, or cancelled
+        // Any other guest keeps it: the app may open this page again while
+        // they are signing in somewhere else.
+      } else {
+        // Signed in: on to where they were. Cancelled: back there, with nothing
+        // left to do. Anybody else has gone their own way meanwhile.
+        const go = first && !t.step && (signedIn ? write({ ...t, step: 'sent' }) : answer === 'error');
+        if (!go || !signedIn) drop();
+        if (go) {
+          leaving = true; coverUp(); location.replace(t.to);
+          // Still on this page after 8 seconds: the connection is gone, or Stop
+          // has been pressed. Then it starts after all.
+          setTimeout(() => { leaving = false; stay(); }, 8000);
+          return true;
+        }
+      }
+    } catch (e) { leaving = false; console.error('sign-in return error:', e); }
+    uncover();
+    return false;
+  }
+
+  // The home page they only pass through lies under the hall's cream meanwhile.
+  function coverUp() {
+    if (cover) return;
+    const words = tr('signInReturning');
+    cover = document.createElement('div');
+    cover.className = 'signin-cover'; cover.setAttribute('role', 'status');
+    cover.textContent = words === 'signInReturning' ? '' : words;      // (an i18n file older than this one)
+    document.body.append(cover);
+    setTimeout(uncover, 8000);        // whatever happens
+  }
+  function uncover() {
+    if (!cover) return;
+    const el = cover; cover = null;
+    el.classList.add('off'); setTimeout(() => el.remove(), 300);
+  }
+  try { const t = answer && read(); if (t && !t.step && !isHere(t)) coverUp(); } catch (e) { console.error('sign-in return error:', e); }
+
+  // The browser's Back may bring up again, as it was, a page that was left
+  // before it had started: start it anew.
+  addEventListener('pageshow', e => { if (e.persisted && leaving) location.reload(); });
+
+  document.addEventListener('weavo:authchange', () => { known = true; });
+  window.signInTicket = () => (known && here && me.id && Date.now() - here.at < LIFE ? here : null);
+  window.dropSignInTicket = drop;
+  return { set, follow, stayed, get came() { return came; } };
+})();
+
 async function signIn(provider = 'google') {
   // Land on the home page of the current language after the OAuth round
   // trip (2026-09-10; it used to return to whichever page the button was
   // on). Supabase only honours this when the address matches its Redirect
   // URL allow-list — otherwise it falls back to the dashboard's Site URL.
+  // From there the ticket above takes them on, if this page wants them back.
   const options = { redirectTo: `${location.origin}/${CURRENT_LANG}/` };
   // Always show Google's account chooser: without it Google silently reuses
   // the account of its current browser session, so someone who signed out
   // to switch accounts (or to leave onboarding — see renderSetupExits)
   // landed straight back in the same one (2026-09-10).
   if (provider === 'google') options.queryParams = { prompt: 'select_account' };
-  await sb.auth.signInWithOAuth({ provider, options });
+  signInTrip.set();
+  let off = false;        // whether the browser is on its way there
+  try {
+    const { error } = await sb.auth.signInWithOAuth({ provider, options }) || {};
+    if (error) console.error('sign-in error:', error);
+    off = !error;
+  } finally { if (!off) dropSignInTicket(); }
 }
 async function signOut() {
+  dropSignInTicket();     // whatever they had signed in to do is off
   // Drop this device's app push token while the session still exists — on a
   // shared phone the next person must not keep getting the previous
   // account's notifications (js/push.js, loaded after this file).
@@ -641,6 +793,9 @@ function goToUpload() {
 let artistNudgeAsked = false;
 async function maybeNudgeArtist(now) {
   if (!me.id || me.memberType !== 'artist' || !me.username || !me.countryId) return;
+  // Not on the page they have just come back to (signInTicket): they are here
+  // to do something. Nothing is marked as asked, so the next page asks.
+  if (signInTrip.came) return;
   if (!document.getElementById('confirm-modal')) return;   // 404 pages have no dialog
   const key = 'weavoArtistNudge.' + me.id;
   if (!now) {
@@ -880,6 +1035,7 @@ async function recordVisitOnce() {
 
 // ---------- boot ----------
 sb.auth.onAuthStateChange(async (_event, session) => {
+  if (signInTrip.follow(!!session)) return;     // on the way back to where they signed in from
   me = session ? meFromUser(session.user) : { id: '', name: '', avatar: '', isAdmin: false, username: '', bio: '', links: {}, countryId: null, disabilities: [], memberType: '' };
   if (!me.id) myBlockedIds = new Set();
   if (me.id) { await loadMyProfile(); upsertBaseProfile(); }
@@ -900,6 +1056,8 @@ sb.auth.onAuthStateChange(async (_event, session) => {
 // the callback it was supposed to invoke.
 window.authReady = (async () => {
   const { data: { session } } = await sb.auth.getSession();
+  // This page is being left: nothing on it starts, unless it never is.
+  if (signInTrip.follow(!!session)) await signInTrip.stayed;
   if (session) me = meFromUser(session.user);
   if (me.id) { await loadMyProfile(); upsertBaseProfile(); }
   else myBlockedIds = new Set();

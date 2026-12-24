@@ -3,7 +3,7 @@
 <head>
 <link rel="icon" href="/logo.ico" type="image/x-icon">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1A3C2B">
+<meta name="theme-color" content="#FFF6E3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Weavo">
 <meta charset="UTF-8">
@@ -42,12 +42,15 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Weavo","url":"https://weavo.art/en/","logo":"https://weavo.art/logo.png"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Weavo","item":"https://weavo.art/en/"},{"@type":"ListItem","position":2,"name":"Find the Piece","item":"https://weavo.art/en/game"}]}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/game.css?v=20261224-093519">
-<!-- Round lettering (Jua) of the exhibition hall card: only the letters in text= are sent -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&amp;display=swap&amp;text=%20EWabeghiklnortux%E2%86%92" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="/css/base.css?v=20261224-093519">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-115034">
+<link rel="stylesheet" href="/css/hall.css?v=20261224-115034">
+<link rel="stylesheet" href="/css/play.css?v=20261224-115034">
+<link rel="stylesheet" href="/css/game.css?v=20261224-115034">
+<link rel="stylesheet" href="/css/base.css?v=20261224-115034">
 </head>
-<body>
+<body class="hall-tones">
 
 <div class="app">
   <header class="topnav">
@@ -75,7 +78,7 @@
 
   <main class="main main-scroll">
 
-    <div class="game-page" id="gamePage">
+    <div class="game-page play-page hall-look" id="gamePage">
 
       <div data-screen="choose" hidden>
         <h1>Games</h1>
@@ -90,121 +93,149 @@
         <p class="game-lead">Two ways to play with the artworks on Weavo. Pick one.</p>
         <div class="game-choose">
           <button type="button" class="game-choice" id="gameChooseFind">
-            <span class="game-choice-title">Find the Piece</span>
-            <span class="game-choice-desc">Hunt an artwork's pieces inside the live campaign mosaic, against the clock.</span>
-            <span class="game-choice-status" id="gameChooseFindStatus"></span>
+            <img class="play-doll" src="/hall/play-find.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+            <span class="game-choice-text">
+              <span class="game-choice-title">Find the Piece</span>
+              <span class="game-choice-desc">Hunt an artwork's pieces inside the live campaign mosaic, against the clock.</span>
+              <span class="game-choice-status" id="gameChooseFindStatus"></span>
+            </span>
+            <span class="game-choice-go"><span class="hi hi-next" aria-hidden="true"></span></span>
           </button>
-          <a class="game-choice game-choice-color" id="gameChooseColoring" href="/en/coloring" data-coloring-link>
-            <span class="game-choice-title">Color by Number</span>
-            <span class="game-choice-desc">Fill the numbered cells and watch an artist's work appear, at your own pace.</span>
-            <span class="game-choice-status">No timer, no ranking</span>
+          <a class="game-choice lilac" id="gameChooseColoring" href="/en/coloring" data-coloring-link>
+            <img class="play-doll" src="/hall/play-color.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+            <span class="game-choice-text">
+              <span class="game-choice-title">Color by Number</span>
+              <span class="game-choice-desc">Fill the numbered cells and watch an artist's work appear, at your own pace.</span>
+              <span class="game-choice-status">No timer, no ranking</span>
+            </span>
+            <span class="game-choice-go"><span class="hi hi-next" aria-hidden="true"></span></span>
           </a>
         </div>
       </div>
 
       <div data-screen="loading" hidden>
-        <p class="game-notice">Preparing…</p>
+        <p class="play-wait"><span aria-hidden="true"><b></b><b></b><b></b></span>Preparing…</p>
       </div>
 
       <div data-screen="list" hidden>
-        <button type="button" class="game-back-choose" id="gameBackChoose">&larr; All games</button>
-        <h1>Which artwork will you hunt?</h1>
-        <p class="game-campaign">Current campaign: <b id="gameCampaignTitle"></b></p>
-        <section class="game-hall" id="gameHall" hidden>
-          <h2>Hall of fame</h2>
+        <div class="play-top">
+          <button type="button" class="h-btn game-back-choose" id="gameBackChoose"><span class="hi hi-back" aria-hidden="true"></span>All games</button>
+          <h1>Which artwork will you hunt?</h1>
+          <p class="game-campaign"><span class="hi hi-gallery" aria-hidden="true"></span><span>Current campaign: <b id="gameCampaignTitle"></b></span></p>
+          <img class="play-doll" src="/hall/play-find.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+        </div>
+        <section class="game-hall h-card" id="gameHall" hidden>
+          <h2 class="play-kicker"><span class="hi hi-trophy" aria-hidden="true"></span>Hall of fame</h2>
           <ol class="game-hall-list" id="gameHallList"></ol>
           <div class="game-hall-me" id="gameHallMe" hidden></div>
         </section>
-        <div class="game-toolbar">
+        <div class="play-find">
           <label class="sr-only" for="gameSearch">Search artworks or artists</label>
-          <input type="search" id="gameSearch" placeholder="Artwork title or artist name" autocomplete="off">
-          <span class="game-count" id="gameListCount"></span>
+          <input type="search" class="play-search hi-search" id="gameSearch" placeholder="Artwork title or artist name" autocomplete="off">
+          <span class="play-count" id="gameListCount"></span>
         </div>
         <div class="game-list" id="gameList"></div>
-        <p class="game-notice" id="gameListEmpty" hidden>No artworks match that search.</p>
-        <div class="game-more"><button type="button" class="admin-btn" id="gameListMore" hidden>Load more</button></div>
+        <p class="play-none" id="gameListEmpty" hidden>No artworks match that search.</p>
+        <div class="play-more"><button type="button" class="h-btn" id="gameListMore" hidden>Load more</button></div>
       </div>
 
       <div data-screen="play" hidden>
-        <div class="game-hud">
-          <button type="button" id="gameQuit" aria-label="Quit the game">&larr;</button>
-          <span class="game-hud-stat"><span data-progress>0 / 0</span> · <span data-progress-pct>0%</span></span>
-          <button type="button" class="game-timer" id="gameTimer" aria-label="Elapsed time (tap to hide)">00:00.00</button>
-          <button type="button" data-hint aria-label="Rough location hint"><span class="ui-ico ui-ico-search" aria-hidden="true"></span></button>
-          <button type="button" data-mute aria-label="Mute sound" aria-pressed="false"><span class="ui-ico ui-ico-sound" aria-hidden="true"></span></button>
+        <div class="game-hud play-hud">
+          <button type="button" class="h-round" id="gameQuit" aria-label="Quit the game"><span class="hi hi-back" aria-hidden="true"></span></button>
+          <span class="play-pill game-hud-stat"><span class="hi hi-puzzle" aria-hidden="true"></span><span data-progress>0 / 0</span><span class="game-hud-pct" data-progress-pct>0%</span></span>
+          <button type="button" class="play-pill game-timer" id="gameTimer" aria-label="Elapsed time (tap to hide)">00:00.00</button>
+          <button type="button" class="h-round mint" data-hint aria-label="Rough location hint"><span class="hi hi-search" aria-hidden="true"></span></button>
+          <button type="button" class="h-round" data-mute aria-label="Mute sound" aria-pressed="false"><span class="hi hi-sound" aria-hidden="true"></span></button>
         </div>
 
         <div class="game-play">
-          <div class="game-stage" id="gameStage">
+          <div class="game-stage play-stage" id="gameStage">
             <canvas id="gameCanvas"></canvas>
             <div class="game-marks" id="gameMarks"></div>
             <div class="game-minimap" id="gameMinimap" aria-hidden="true" hidden>
               <canvas id="gameMinimapCanvas"></canvas>
               <div class="gm-view" id="gameMinimapView"></div>
             </div>
-            <div class="game-countdown" id="gameCountdown" hidden></div>
-            <div class="zoom-toolbar game-zoom-toolbar">
-              <button type="button" class="zoom-btn" id="gameZoomOut" aria-label="Zoom out">&minus;</button>
+            <div class="game-countdown play-veil" id="gameCountdown" hidden><b></b></div>
+            <div class="zoom-toolbar game-zoom-toolbar play-zoom">
+              <button type="button" id="gameZoomOut" aria-label="Zoom out"><span class="hi hi-minus" aria-hidden="true"></span></button>
               <span class="zoom-level" id="gameZoomLevel">100%</span>
-              <button type="button" class="zoom-btn" id="gameZoomIn" aria-label="Zoom in">+</button>
-              <button type="button" class="zoom-btn" id="gameZoomReset" aria-label="Fit to view">&#8634;</button>
+              <button type="button" id="gameZoomIn" aria-label="Zoom in"><span class="hi hi-plus" aria-hidden="true"></span></button>
+              <button type="button" id="gameZoomReset" aria-label="Fit to view"><span class="hi hi-fit" aria-hidden="true"></span></button>
             </div>
           </div>
 
-          <aside class="game-target" id="gameSheet">
+          <aside class="game-target h-sheet" id="gameSheet">
             <button type="button" class="game-sheet-handle" id="gameSheetHandle" aria-label="Expand or collapse the artwork panel"></button>
-            <div class="game-target-head">Target artwork</div>
-            <div class="game-target-figure">
-              <img class="game-target-img" id="gameTargetImg" src="" alt="">
-              <div class="game-target-grid" id="gameTargetGrid"></div>
-            </div>
-            <div class="game-target-info">
-            <div class="game-target-title" id="gameTargetTitle"></div>
-            <div class="game-target-author" id="gameTargetAuthor"></div>
-            <div class="game-stats">
-              <span class="game-stat-n" data-progress>0 / 0</span>
-              <span class="game-stat-l">found</span>
-              <span class="game-stat-n" data-progress-pct>0%</span>
-            </div>
-            <div class="game-progress"><i id="gameProgressBar"></i></div>
-            <div class="game-stats">
-              <button type="button" class="game-timer" id="gameTimerSide" aria-label="Elapsed time">00:00.00</button>
-              <button type="button" class="admin-btn" data-hint aria-label="Rough location hint"><span class="ui-ico ui-ico-search" aria-hidden="true"></span> Hint</button>
-              <button type="button" class="admin-btn" data-mute aria-label="Mute sound" aria-pressed="false"><span class="ui-ico ui-ico-sound" aria-hidden="true"></span></button>
-            </div>
+            <div class="game-sheet-body">
+              <div class="play-kicker game-target-head"><span class="hi hi-search" aria-hidden="true"></span>Target artwork</div>
+              <div class="game-target-figure play-mount">
+                <div class="game-target-pic">
+                  <img class="game-target-img" id="gameTargetImg" src="" alt="">
+                  <div class="game-target-grid" id="gameTargetGrid"></div>
+                </div>
+              </div>
+              <div class="game-target-info">
+                <div class="game-target-title" id="gameTargetTitle"></div>
+                <div class="game-target-author" id="gameTargetAuthor"></div>
+                <div class="game-stats">
+                  <span class="game-stat-n" data-progress>0 / 0</span>
+                  <span class="game-stat-l">found</span>
+                  <span class="game-stat-n" data-progress-pct>0%</span>
+                </div>
+                <div class="play-bar"><i id="gameProgressBar"></i></div>
+                <div class="game-tools">
+                  <button type="button" class="game-timer hi-clock" id="gameTimerSide" aria-label="Elapsed time">00:00.00</button>
+                  <button type="button" class="h-btn mint" data-hint aria-label="Rough location hint"><span class="hi hi-search" aria-hidden="true"></span>Hint</button>
+                  <button type="button" class="h-round" data-mute aria-label="Mute sound" aria-pressed="false"><span class="hi hi-sound" aria-hidden="true"></span></button>
+                </div>
+              </div>
             </div>
           </aside>
         </div>
       </div>
 
       <div data-screen="result" hidden>
-        <div class="game-result">
+        <div class="game-result play-party">
           <div class="game-confetti" id="gameConfetti" aria-hidden="true"></div>
-          <h1>Complete!</h1>
-          <p class="game-campaign" id="gameResultArtwork"></p>
-          <div class="game-result-time"><span id="gameResultTime">0.00s</span></div>
-          <p class="game-result-note" id="gameResultNote"></p>
+          <div class="play-cheer">
+            <h1>Complete!</h1>
+            <img class="play-doll" src="/hall/play-cheer.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+          </div>
+          <div class="game-result-pic play-mount"><img id="gameResultThumb" alt=""></div>
+          <p class="game-result-art" id="gameResultArtwork"></p>
+          <div class="game-result-time"><span class="hi hi-clock" aria-hidden="true"></span><span id="gameResultTime">0.00s</span></div>
+          <p class="play-chips" id="gameResultNote"></p>
           <div class="item-reward" id="itemReward" aria-live="polite" hidden></div>
-          <div class="game-result-actions">
-            <button type="button" class="admin-btn" id="gameResultRetry" hidden>Retry saving</button>
-            <button type="button" class="btn-primary" id="gameResultBack">Back to artwork list</button>
+          <div class="play-actions">
+            <button type="button" class="h-btn" id="gameResultRetry" hidden>Retry saving</button>
+            <button type="button" class="h-btn main" id="gameResultBack">Back to artwork list</button>
           </div>
         </div>
       </div>
 
       <div data-screen="off" hidden>
-        <h1>Find the Piece</h1>
-        <p class="game-notice">The game isn't available right now.</p>
+        <div class="play-notice">
+          <img class="play-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+          <h1>Find the Piece</h1>
+          <p>The game isn't available right now.</p>
+        </div>
       </div>
 
       <div data-screen="toofew" hidden>
-        <h1>Find the Piece</h1>
-        <p class="game-notice">This campaign does not have enough artwork yet. The game opens once more has been added.</p>
-        <p class="game-notice" id="gameTooFewText"></p>
+        <div class="play-notice">
+          <img class="play-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+          <h1>Find the Piece</h1>
+          <p>This campaign does not have enough artwork yet. The game opens once more has been added.</p>
+          <p id="gameTooFewText"></p>
+        </div>
       </div>
       <div data-screen="nocampaign" hidden>
-        <h1>Find the Piece</h1>
-        <p class="game-notice">There is no campaign to play yet. The game opens once a mosaic has artwork in it.</p>
+        <div class="play-notice">
+          <img class="play-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+          <h1>Find the Piece</h1>
+          <p>There is no campaign to play yet. The game opens once a mosaic has artwork in it.</p>
+        </div>
       </div>
 
     </div>
@@ -275,7 +306,7 @@
 </div>
 
 <!-- Auth modal -->
-<div id="auth-modal" class="modal-overlay">
+<div id="auth-modal" class="modal-overlay hall-look">
   <div id="auth-dialog" class="modal-panel">
     <h3>Sign up or sign in to Weavo</h3>
     <p>Use your Google or Apple account. The first time, you are signed up automatically; after that, the same button signs you in.</p>
@@ -299,16 +330,17 @@
 </div>
 
 <!-- Confirm dialog -->
-<div id="confirm-modal" class="modal-overlay">
+<div id="confirm-modal" class="modal-overlay hall-look">
   <div id="confirm-dialog" class="modal-panel">
+    <span class="play-ask hi hi-help" aria-hidden="true"></span>
     <h3 id="confirm-title">Are you sure?</h3>
     <p id="confirm-message" style="font-size:13px;color:var(--muted);line-height:1.55;margin:0 0 4px;"></p>
     <div class="field" id="confirm-input-wrap" style="display:none;margin:2px 0 0;">
       <input type="text" id="confirm-input" autocomplete="off" spellcheck="false">
     </div>
     <div class="modal-actions">
-      <button id="confirm-cancel" class="btn-cancel">Cancel</button>
-      <button id="confirm-ok" class="btn-primary">Continue</button>
+      <button id="confirm-cancel" class="h-btn soft">Cancel</button>
+      <button id="confirm-ok" class="h-btn main">Continue</button>
     </div>
   </div>
 </div>
@@ -369,16 +401,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-093519"></script>
-<script src="/js/i18n/en.js?v=20261224-093519"></script>
-<script src="/js/color-engine.js?v=20261224-093519"></script>
-<script src="/js/common.js?v=20261224-093519"></script>
-<script src="/js/auth.js?v=20261224-093519"></script>
-<script src="/js/notifications.js?v=20261224-093519"></script>
-<script src="/js/push.js?v=20261224-093519"></script>
-<script src="/js/lightbox.js?v=20261224-093519"></script>
-<script src="/js/hall-catalog.js?v=20261224-093519"></script>
-<script src="/js/item-reward.js?v=20261224-093519"></script>
-<script src="/js/game.js?v=20261224-093519"></script>
+<script src="/js/supabase-client.js?v=20261224-115034"></script>
+<script src="/js/i18n/en.js?v=20261224-115034"></script>
+<script src="/js/color-engine.js?v=20261224-115034"></script>
+<script src="/js/common.js?v=20261224-115034"></script>
+<script src="/js/auth.js?v=20261224-115034"></script>
+<script src="/js/notifications.js?v=20261224-115034"></script>
+<script src="/js/push.js?v=20261224-115034"></script>
+<script src="/js/lightbox.js?v=20261224-115034"></script>
+<script src="/js/hall-catalog.js?v=20261224-115034"></script>
+<script src="/js/item-reward.js?v=20261224-115034"></script>
+<script src="/js/game.js?v=20261224-115034"></script>
 </body>
 </html>

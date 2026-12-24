@@ -3,7 +3,7 @@
 <head>
 <link rel="icon" href="/logo.ico" type="image/x-icon">
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#1A3C2B">
+<meta name="theme-color" content="#FFF6E3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Weavo">
 <meta charset="UTF-8">
@@ -42,10 +42,15 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","name":"Weavo","url":"https://weavo.art/en/","logo":"https://weavo.art/logo.png"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Weavo","item":"https://weavo.art/en/"},{"@type":"ListItem","position":2,"name":"Color by Number","item":"https://weavo.art/en/coloring"}]}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/coloring.css?v=20261224-093519">
-<link rel="stylesheet" href="/css/base.css?v=20261224-093519">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-115034">
+<link rel="stylesheet" href="/css/hall.css?v=20261224-115034">
+<link rel="stylesheet" href="/css/play.css?v=20261224-115034">
+<link rel="stylesheet" href="/css/coloring.css?v=20261224-115034">
+<link rel="stylesheet" href="/css/base.css?v=20261224-115034">
 </head>
-<body>
+<body class="hall-tones">
 
 <div class="app">
   <header class="topnav">
@@ -73,122 +78,128 @@
 
   <main class="main main-scroll">
 
-    <div class="coloring-page" id="coloringPage">
+    <div class="coloring-page play-page hall-look" id="coloringPage">
 
       <div data-screen="list" hidden>
-        <div class="cg-head">
-          <div>
-            <h1>Color by Number</h1>
-            <p class="cg-lead">Pick an artwork, fill the numbered cells with the matching colors, and watch the artist's picture appear. No timer, no ranking — your progress is saved as you go.</p>
-          </div>
-          <a class="cg-switch" href="/en/game?g=find" data-game-link="find">Find the Piece &rarr;</a>
+        <div class="play-top cg-head">
+          <h1>Color by Number</h1>
+          <p class="cg-lead">Pick an artwork, fill the numbered cells with the matching colors, and watch the artist's picture appear. No timer, no ranking — your progress is saved as you go.</p>
+          <a class="h-btn mint cg-switch" href="/en/game?g=find" data-game-link="find"><span class="hi hi-puzzle" aria-hidden="true"></span>Find the Piece</a>
+          <img class="play-doll" src="/hall/play-color.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
         </div>
         <div class="cg-top" id="cgTop">
-        <section class="cg-today" id="cgToday" hidden>
-          <img class="cg-today-thumb" id="cgTodayThumb" src="" alt="">
-          <div>
-            <p class="cg-today-label">Artwork of the day</p>
+        <section class="cg-today h-card" id="cgToday" hidden>
+          <div class="cg-today-pic play-mount"><img class="cg-today-thumb" id="cgTodayThumb" src="" alt=""></div>
+          <div class="cg-today-text">
+            <p class="cg-today-label play-chip butter"><span class="hi hi-sun" aria-hidden="true"></span>Artwork of the day</p>
             <div class="cg-today-title" id="cgTodayTitle"></div>
             <div class="cg-today-by" id="cgTodayBy"></div>
             <div class="cg-levels cg-today-levels" id="cgTodayLevels"></div>
-            <div class="cg-today-actions"><button type="button" class="admin-btn primary" id="cgTodayPlay">Color it</button></div>
+            <div class="cg-today-actions"><button type="button" class="h-btn main play-ico hi-palette" id="cgTodayPlay">Color it</button></div>
           </div>
         </section>
         <section class="cg-mine" id="cgMine" hidden>
           <div class="cg-mine-block" id="cgResumeBlock" hidden>
-            <h2 class="cg-section-label">Continue</h2>
+            <h2 class="play-kicker"><span class="hi hi-pencil" aria-hidden="true"></span>Continue</h2>
             <div class="cg-grid" id="cgResumeGrid"></div>
           </div>
           <div class="cg-mine-block" id="cgDoneBlock" hidden>
-            <h2 class="cg-section-label">Finished</h2>
+            <h2 class="play-kicker"><span class="hi hi-heart" aria-hidden="true"></span>Finished</h2>
             <div class="cg-grid" id="cgDoneGrid"></div>
           </div>
         </section>
         </div>
-        <h2 class="cg-section-label">Browse</h2>
-        <div class="cg-toolbar">
+        <h2 class="play-kicker cg-browse"><span class="hi hi-gallery" aria-hidden="true"></span>Browse</h2>
+        <div class="play-find">
           <label class="sr-only" for="cgSearch">Search artworks or artists</label>
-          <input type="search" id="cgSearch" placeholder="Artwork title or artist name" autocomplete="off">
-          <span class="cg-count" id="cgCount"></span>
+          <input type="search" class="play-search hi-search" id="cgSearch" placeholder="Artwork title or artist name" autocomplete="off">
+          <span class="play-count" id="cgCount"></span>
         </div>
         <div class="cg-grid" id="cgList"></div>
-        <p class="cg-notice" id="cgEmpty" hidden>No artworks match.</p>
-        <div class="cg-more"><button type="button" class="admin-btn" id="cgMore" hidden>Load more</button></div>
+        <p class="play-none" id="cgEmpty" hidden>No artworks match.</p>
+        <div class="play-more"><button type="button" class="h-btn" id="cgMore" hidden>Load more</button></div>
       </div>
 
       <div data-screen="play" hidden>
-        <div class="cg-hud">
-          <button type="button" data-quit aria-label="Back to the list">&larr;</button>
-          <span class="cg-hud-title" data-art-title></span>
-          <span class="cg-hud-pct" data-cg-pct>0%</span>
-          <button type="button" data-hint aria-label="Show the next cell"><span class="ui-ico ui-ico-search" aria-hidden="true"></span></button>
-          <button type="button" data-numbers aria-label="Always show numbers" aria-pressed="false">#</button>
-          <button type="button" data-pan aria-label="Move mode (paint by tap only)" aria-pressed="false"><span class="ui-ico ui-ico-move" aria-hidden="true"></span></button>
-          <button type="button" data-mute aria-label="Mute sound" aria-pressed="false"><span class="ui-ico ui-ico-sound" aria-hidden="true"></span></button>
+        <div class="cg-hud play-hud">
+          <button type="button" class="h-round" data-quit aria-label="Back to the list"><span class="hi hi-back" aria-hidden="true"></span></button>
+          <span class="play-pill cg-hud-art"><span class="cg-hud-title" data-art-title></span><span class="cg-hud-pct" data-cg-pct>0%</span></span>
+          <button type="button" class="h-round mint" data-hint aria-label="Show the next cell"><span class="hi hi-search" aria-hidden="true"></span></button>
+          <button type="button" class="h-round" data-numbers aria-label="Always show numbers" aria-pressed="false"><span class="hi hi-numbers" aria-hidden="true"></span></button>
+          <button type="button" class="h-round" data-pan aria-label="Move mode (paint by tap only)" aria-pressed="false"><span class="hi hi-move" aria-hidden="true"></span></button>
+          <button type="button" class="h-round" data-mute aria-label="Mute sound" aria-pressed="false"><span class="hi hi-sound" aria-hidden="true"></span></button>
         </div>
         <div class="cg-play">
-          <div class="cg-stage" id="cgStage">
+          <div class="cg-stage play-stage" id="cgStage">
             <canvas id="cgBase"></canvas>
             <canvas id="cgHighlight"></canvas>
             <canvas id="cgNumbers"></canvas>
             <img class="cg-peek" id="cgPeek" src="" alt="" draggable="false" hidden>
             <div class="cg-layer" id="cgLayer"><div class="cg-cursor" id="cgCursor" hidden></div></div>
-            <div class="cg-loading" id="cgLoading">Preparing…</div>
+            <div class="cg-loading play-veil" id="cgLoading">Preparing…</div>
             <div class="cg-drag-note" id="cgDragNote" hidden>Swipe to paint · two fingers or another cell to move</div>
-            <div class="zoom-toolbar cg-zoom-toolbar">
-              <button type="button" class="zoom-btn" id="cgZoomOut" aria-label="Zoom out">&minus;</button>
+            <div class="zoom-toolbar cg-zoom-toolbar play-zoom">
+              <button type="button" id="cgZoomOut" aria-label="Zoom out"><span class="hi hi-minus" aria-hidden="true"></span></button>
               <span class="zoom-level" id="cgZoomLevel">100%</span>
-              <button type="button" class="zoom-btn" id="cgZoomIn" aria-label="Zoom in">+</button>
-              <button type="button" class="zoom-btn" id="cgZoomReset" aria-label="Fit to view">&#8634;</button>
-              <button type="button" class="zoom-btn cg-peek-btn" id="cgPeekBtn" aria-label="Hold to see the original" title="Hold to see the original" aria-pressed="false"><span class="ui-ico ui-ico-eye" aria-hidden="true"></span></button>
+              <button type="button" id="cgZoomIn" aria-label="Zoom in"><span class="hi hi-plus" aria-hidden="true"></span></button>
+              <button type="button" id="cgZoomReset" aria-label="Fit to view"><span class="hi hi-fit" aria-hidden="true"></span></button>
+              <button type="button" class="cg-peek-btn" id="cgPeekBtn" aria-label="Hold to see the original" title="Hold to see the original" aria-pressed="false"><span class="hi hi-eye" aria-hidden="true"></span></button>
             </div>
           </div>
-          <aside class="cg-side">
+          <aside class="cg-side h-sheet">
             <div class="cg-side-art">
               <img class="cg-side-thumb" id="cgSideThumb" src="" alt="" draggable="false" title="Hold to see the original">
-              <div style="min-width:0;">
+              <div class="cg-side-words">
                 <div class="cg-side-title" data-art-title></div>
                 <div class="cg-side-by" id="cgSideBy"></div>
                 <div class="cg-side-level" data-art-level></div>
               </div>
             </div>
-            <div class="cg-progress"><i id="cgProgressBar"></i></div>
+            <div class="play-bar cg-progress"><i id="cgProgressBar"></i></div>
             <div class="cg-progress-text" data-cg-text>0 / 0</div>
             <div class="cg-palette" id="cgPalette" role="group" aria-label="Colors"></div>
             <div class="cg-side-actions">
-              <button type="button" class="admin-btn" data-hint><span class="ui-ico ui-ico-search" aria-hidden="true"></span> Next cell</button>
-              <button type="button" class="admin-btn" data-numbers aria-pressed="false"># Numbers</button>
-              <button type="button" class="admin-btn" data-pan aria-pressed="false"><span class="ui-ico ui-ico-move" aria-hidden="true"></span> Move mode</button>
-              <button type="button" class="admin-btn" data-mute aria-pressed="false" aria-label="Mute sound"><span class="ui-ico ui-ico-sound" aria-hidden="true"></span></button>
-              <button type="button" class="admin-btn" data-quit>&larr; List</button>
+              <button type="button" class="h-btn mint" data-hint><span class="hi hi-search" aria-hidden="true"></span>Next cell</button>
+              <button type="button" class="h-btn" data-numbers aria-pressed="false"><span class="hi hi-numbers" aria-hidden="true"></span>Numbers</button>
+              <button type="button" class="h-btn" data-pan aria-pressed="false"><span class="hi hi-move" aria-hidden="true"></span>Move mode</button>
+              <button type="button" class="h-round" data-mute aria-pressed="false" aria-label="Mute sound"><span class="hi hi-sound" aria-hidden="true"></span></button>
+              <button type="button" class="h-btn soft" data-quit><span class="hi hi-back" aria-hidden="true"></span>List</button>
             </div>
           </aside>
         </div>
       </div>
 
       <div data-screen="result" hidden>
-        <div class="cg-result">
+        <div class="cg-result play-party">
           <div class="game-confetti" id="cgConfetti" aria-hidden="true"></div>
-          <h1>Complete!</h1>
-          <div class="cg-result-figure" id="cgResultFigure"><canvas id="cgResultCanvas"></canvas><img id="cgResultImg" src="" alt=""></div>
+          <div class="play-cheer">
+            <h1>Complete!</h1>
+            <img class="play-doll" src="/hall/play-cheer.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+          </div>
+          <div class="cg-result-mount play-mount">
+            <div class="cg-result-figure" id="cgResultFigure"><canvas id="cgResultCanvas"></canvas><img id="cgResultImg" src="" alt=""></div>
+          </div>
           <div class="cg-result-title" id="cgResultTitle"></div>
           <div class="cg-result-by" id="cgResultBy"></div>
-          <p class="cg-result-note" id="cgResultNote"></p>
+          <p class="play-chips" id="cgResultNote"></p>
           <div class="item-reward" id="itemReward" aria-live="polite" hidden></div>
-          <div class="cg-result-actions">
-            <button type="button" class="admin-btn" id="cgShare">Share the picture</button>
-            <button type="button" class="btn-primary" id="cgResultBack">Back to the list</button>
+          <div class="play-actions">
+            <button type="button" class="h-btn pink" id="cgShare"><span class="hi hi-share" aria-hidden="true"></span>Share the picture</button>
+            <button type="button" class="h-btn main" id="cgResultBack">Back to the list</button>
           </div>
           <div class="cg-next" id="cgNext" hidden>
-            <h2>Color next</h2>
+            <h2 class="play-kicker"><span class="hi hi-sparkle" aria-hidden="true"></span>Color next</h2>
             <div class="cg-next-row" id="cgNextRow"></div>
           </div>
         </div>
       </div>
 
       <div data-screen="off" hidden>
-        <h1>Color by Number</h1>
-        <p class="cg-notice">The coloring game isn't available right now.</p>
+        <div class="play-notice">
+          <img class="play-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+          <h1>Color by Number</h1>
+          <p>The coloring game isn't available right now.</p>
+        </div>
       </div>
 
     </div>
@@ -259,7 +270,7 @@
 </div>
 
 <!-- Auth modal -->
-<div id="auth-modal" class="modal-overlay">
+<div id="auth-modal" class="modal-overlay hall-look">
   <div id="auth-dialog" class="modal-panel">
     <h3>Sign up or sign in to Weavo</h3>
     <p>Use your Google or Apple account. The first time, you are signed up automatically; after that, the same button signs you in.</p>
@@ -283,16 +294,17 @@
 </div>
 
 <!-- Confirm dialog -->
-<div id="confirm-modal" class="modal-overlay">
+<div id="confirm-modal" class="modal-overlay hall-look">
   <div id="confirm-dialog" class="modal-panel">
+    <span class="play-ask hi hi-help" aria-hidden="true"></span>
     <h3 id="confirm-title">Are you sure?</h3>
     <p id="confirm-message" style="font-size:13px;color:var(--muted);line-height:1.55;margin:0 0 4px;"></p>
     <div class="field" id="confirm-input-wrap" style="display:none;margin:2px 0 0;">
       <input type="text" id="confirm-input" autocomplete="off" spellcheck="false">
     </div>
     <div class="modal-actions">
-      <button id="confirm-cancel" class="btn-cancel">Cancel</button>
-      <button id="confirm-ok" class="btn-primary">Continue</button>
+      <button id="confirm-cancel" class="h-btn soft">Cancel</button>
+      <button id="confirm-ok" class="h-btn main">Continue</button>
     </div>
   </div>
 </div>
@@ -353,17 +365,17 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-093519"></script>
-<script src="/js/i18n/en.js?v=20261224-093519"></script>
-<script src="/js/color-engine.js?v=20261224-093519"></script>
-<script src="/js/common.js?v=20261224-093519"></script>
-<script src="/js/auth.js?v=20261224-093519"></script>
-<script src="/js/notifications.js?v=20261224-093519"></script>
-<script src="/js/push.js?v=20261224-093519"></script>
-<script src="/js/lightbox.js?v=20261224-093519"></script>
-<script src="/js/pixel-board.js?v=20261224-093519"></script>
-<script src="/js/hall-catalog.js?v=20261224-093519"></script>
-<script src="/js/item-reward.js?v=20261224-093519"></script>
-<script src="/js/coloring.js?v=20261224-093519"></script>
+<script src="/js/supabase-client.js?v=20261224-115034"></script>
+<script src="/js/i18n/en.js?v=20261224-115034"></script>
+<script src="/js/color-engine.js?v=20261224-115034"></script>
+<script src="/js/common.js?v=20261224-115034"></script>
+<script src="/js/auth.js?v=20261224-115034"></script>
+<script src="/js/notifications.js?v=20261224-115034"></script>
+<script src="/js/push.js?v=20261224-115034"></script>
+<script src="/js/lightbox.js?v=20261224-115034"></script>
+<script src="/js/pixel-board.js?v=20261224-115034"></script>
+<script src="/js/hall-catalog.js?v=20261224-115034"></script>
+<script src="/js/item-reward.js?v=20261224-115034"></script>
+<script src="/js/coloring.js?v=20261224-115034"></script>
 </body>
 </html>

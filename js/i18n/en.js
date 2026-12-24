@@ -251,20 +251,20 @@ const T = {
   // [/hall: wardrobe]
 
   // [hall: asking a guest to sign in — js/hall-join.js, js/hall-panels.js]
-  // The numbers in hallGiftOffer are those of hall_welcome() in supabase_hall_welcome.sql.
+  // The numbers in hallGiftOffer are those of hall_welcome() in updates/0060_hall_welcome.sql.
   hallJoin: 'Sign in', hallJoinLater: "I'll look around some more", hallLocked: 'Opens when you sign in',
-  hallJoinBoth: 'The first time signs you up, every time after signs you in.', hallJoinGoing: 'Opening the sign-in page',
+  hallJoinBoth: 'The first time signs you up, every time after signs you in.', hallJoinGoing: 'Opening the sign-in page', hallJoinFailed: "The sign-in page didn't open. Please try again in a moment",
   hallJoinHello: 'Look around together?',
-  hallJoinFlower: 'Leave a flower for this picture?', hallJoinFlowerText: 'Sign in and come back: your flower will be standing right here, and the artist will hear about it.',
-  hallJoinView: 'Pictures you have seen large: {n}', hallJoinViewText: "Sign in to see every picture large and read the artists' stories. You can keep walking around the hall just as you are.",
+  hallJoinFlower: 'Leave a flower here?', hallJoinFlowerText: 'Sign in and come back: your flower will be standing right here, and the artist will hear about it.',
+  hallJoinView: 'You have seen {n} up close', hallJoinViewText: "Sign in to see every picture large and read the artists' stories. You can keep walking around the hall just as you are.",
   hallJoinViewFirst: 'See this picture large?',
-  hallJoinViewFree: 'Found a picture you like?', hallJoinViewFreeText: 'Sign in to leave a flower in front of it and to keep the colors you have soaked up. You can go on seeing every picture large without signing in.',
-  hallJoinLook: 'Keep this outfit?', hallJoinLookText: 'The colors you have collected are only on this device. Sign in and they are saved just as they are, and you can use your character as your profile photo.',
-  hallJoinSnack: 'Collect some snacks?', hallJoinSnackText: 'Sign in, and every game you finish gives you a snack or something to wear. Eat snacks on a bench, or share them with whoever is next to you.',
+  hallJoinViewFree: 'Found a picture you like?', hallJoinViewFreeText: 'Sign in to leave a flower for it and to keep the colors you have soaked up. Every picture still opens large without signing in.',
+  hallJoinLook: 'Keep this outfit?', hallJoinLookText: 'The colors you have collected are only on this device. Sign in to keep them, and to use this look as your profile photo.',
+  hallJoinSnack: 'Collect some snacks?', hallJoinSnackText: 'Sign in, and every game you finish gives you a snack or something to wear. Eat on a bench, or share with whoever is next to you.',
   hallJoinCat: 'A treat for the cat?', hallJoinCatText: 'Sign in, and the games you finish give you cat treats, too. Offer one when you are next to the cat.',
   hallJoinItems: 'Dress up your character?', hallJoinPhoto: 'Use this look as your profile photo?',
   hallGiftOffer: 'Sign up now and get a present: 3 snacks and 1 item to wear',
-  hallGiftTitle: 'A welcome present for you!', hallGiftText: 'The snacks are under My snacks in the menu, and the item to wear is waiting in Dress my character.', hallGiftOk: 'Thank you!',
+  hallGiftTitle: 'Your welcome present!', hallGiftText: 'The snacks are under My snacks in the menu, and the item to wear is waiting in Dress my character.', hallGiftOk: 'Thank you!',
   hallBack: 'Welcome, {name}!', hallLookKept: 'The colors you collected are saved',
   // [/hall: asking a guest]
 
@@ -386,7 +386,7 @@ const T = {
   cgBoardMeta: '{w}×{h} · {colors} colors',
   cgBoardOnTheFly: 'Converted when opened',
   cgCompletions: '{n} finished',
-  cgResume: 'Resume · {pct}%',
+  cgResume: 'Resume {pct}%',
   cgStart: 'Color it',
   cgAgain: 'Color again',
   cgDone: 'Done',

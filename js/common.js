@@ -751,7 +751,7 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   hallGuestLimit: true,
   hallGuestViews: 3,
   // The welcome present, once per account. Off here because it is promised to
-  // guests, and only supabase_hall_welcome.sql can keep the promise: running
+  // guests, and only updates/0060_hall_welcome.sql can keep the promise: running
   // that file switches it on.
   hallWelcomeGift: false,
   hallSoundDefault: true,

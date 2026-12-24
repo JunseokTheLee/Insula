@@ -518,6 +518,15 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
 #auth-close{background:none;border:none;cursor:pointer;color:var(--muted);font-family:'Pretendard',sans-serif;font-size:12px;padding:2px 8px;}
 #auth-close:hover{color:var(--primary);}
 
+/* The home page, on its way to where somebody has just signed in from
+   (signInTrip in js/auth.js): the same cream as the hall they arrive in. */
+.signin-cover{
+  position:fixed;inset:0;z-index:500;display:grid;place-content:center;padding:24px;
+  background:#ffebcb;color:#5a3f30;font-size:18px;line-height:1.6;text-align:center;word-break:keep-all;
+  will-change:opacity;transition:opacity .25s linear;
+}
+.signin-cover.off{opacity:0;pointer-events:none;}
+
 /* ---------- reusable drag/drop image picker ---------- */
 .img-upload-area{
   position:relative;height:148px;border:1px dashed var(--border-strong);border-radius:var(--r-sm);
