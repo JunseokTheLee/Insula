@@ -524,7 +524,7 @@
       const art = at != null && world.arts.find(a => String(a.work.id) === String(at)), door = world.doors.find(d => d.id === from) || (p.room.kind !== 'main' ? world.doors[0] : null);
       if (art) world.spawn = { ...art.stand };
       else if (door) {
-        const f = forward(door.yaw), s = settle(door.x - f.x * 1.75, door.z - f.z * 1.75); world.spawn = { x: s.x, z: s.z, yaw: turnTo(door.yaw + Math.PI, 0) };
+        const f = forward(door.yaw), far = p.room.kind === 'garden' ? 5 : 1.75, s = settle(door.x - f.x * far, door.z - f.z * far);      // out there past the stone figures, which would stand before the camera world.spawn = { x: s.x, z: s.z, yaw: turnTo(door.yaw + Math.PI, 0) };
         if (p.intro) world.spawn.yaw = greeting(s.x, s.z);
       }
       else {

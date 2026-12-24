@@ -67,7 +67,8 @@
   .hallg-can,.hallg-find{bottom:calc(var(--h-bottom) + 2px);}
   .hall:not(.hallg-in) .hallg-can,.hallg-find{right:calc(50% - 17px - 40px);}
   .hallg-find{font-size:14.5px;}
-  .hall:not(.hallg-in) .hallg-say{right:auto;left:50%;transform:translate3d(-50%,0,0);bottom:calc(var(--h-bottom) + 112px);max-width:min(300px,calc(100vw - 28px));}
+  .hall:not(.hallg-in) .hallg-say{right:auto;left:50%;transform:translate3d(-50%,0,0);bottom:calc(var(--h-bottom) + 112px);max-width:min(270px,calc(100vw - 28px));}
+  .hallg-say{font-size:14px;line-height:1.3;padding:8px 15px 7px;border-radius:18px;}
   .hall:not(.hallg-in) .hallg-say::after{right:auto;left:calc(50% + 4px);}
   /* What is news has that place while the buttons of what can be done here are up (css/hall.css). */
   .hall.can .hall-hint:not(.quiet) ~ :is(.hallg-find,.hallg-can){opacity:0;pointer-events:none;}

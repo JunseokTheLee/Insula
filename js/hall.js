@@ -697,6 +697,14 @@
     setText(hintText, performance.now() < saidUntil ? said : m.petting ? tr('hallCatPetted') : eating ? tr(settings.hallTreatSeconds > 0 ? 'hallHintEatingTreat' : 'hallHintEating') : m.seat ? tr(stock('snack').n ? 'hallHintSeatSnack' : 'hallHintSeat') : m.path && bound ? tr('hallHintWalk')
       : fresh ? tr('hallHintSoak') : art ? tr('hallHintArt') : door ? tr('hallHintDoor', { title: door.title }) : garden.hint() || tr('hallHintStart'));
     hintLine.style.transform = `scaleX(${fresh ? clamp(soakFor / look, 0, 1) : 0})`; hintText.parentElement.classList.toggle('quiet', some && !news);
+    hintText.parentElement.classList.toggle('idle', !news && known3(hintText.textContent));
+  }
+  // What is always said has been read after a few seconds, and need not come up
+  // a fourth time: on an upright phone it then makes room (css/hall.css).
+  const heard = new Map(); let line = '', lineAt = 0;
+  function known3(text) {
+    if (text !== line) { line = text; lineAt = performance.now(); heard.set(text, (heard.get(text) || 0) + 1); }
+    return heard.get(text) > 3 || performance.now() - lineAt > 5000;
   }
   // What can be done right here, on big buttons below my doll: have a snack on
   // this bench or share one with somebody beside me, stroke the cat, feed it.
