@@ -13,6 +13,7 @@
 //                        gain 0-1, less for something further away
 //                        and the garden's: 'gardenFull' (as much paint as I can carry) anywhere, only out
 //                        there 'pour' (3 s of it), 'sprout', 'bloom', 'found' (my own plant), 'bird'
+//   sound.rest(on)       silence for a while, whatever the visitor has chosen: a mini game with sounds of its own
 //   sound.garden(on)     I have come into the garden, or left it: a very light breeze, and its small sounds
 //   sound.bite(key, gain = 1, n = 0)
 //                        a bite, sip or lick of that snack (Hall.bites); n = how many have gone
@@ -60,7 +61,7 @@
   function create({ settings = {} } = {}) {
     let saved = null; try { saved = localStorage.getItem(KEY); } catch (e) { /* private mode */ }
     let muted = saved == null ? settings.hallSoundDefault === false : saved === '1';
-    let unlocked = false, away = false, dead = false;
+    let unlocked = false, away = false, dead = false, asleep = false;
     let ctx = null, bed = null, effects = null;       // music and sea · everything small
     let playing = false, cold = true;                 // the context runs, and is meant to · it has stood still since
     let loops = null, bites = null, resting = 0, warming = 0, checking = 0, restarted = false;
@@ -68,7 +69,7 @@
 
     // ---------- on and off ----------
     // Whatever changes what should be heard ends here.
-    const wanted = () => unlocked && !muted && !away && !dead && !document.hidden;
+    const wanted = () => unlocked && !muted && !away && !dead && !asleep && !document.hidden;
     function settle() {
       if (dead) return;
       const runs = !!ctx && ctx.state === 'running'; if (!runs) cold = true;
@@ -247,7 +248,7 @@
       get muted() { return muted; },
       unlock() { if (playing || dead) return; unlocked = true; settle(); },
       setMuted(on) { muted = !!on; try { localStorage.setItem(KEY, muted ? '1' : '0'); } catch (e) { /* private mode */ } settle(); },
-      play, bite, garden,
+      play, bite, garden, rest(on) { asleep = !!on; settle(); },
       dispose() {
         dead = true; playing = false; listen(false); clearTimeout(resting); clearTimeout(warming); clearTimeout(checking);
         document.removeEventListener('visibilitychange', onVisible); removeEventListener('pagehide', onLeave); removeEventListener('pageshow', onReturn);

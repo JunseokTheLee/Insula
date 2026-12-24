@@ -246,7 +246,7 @@ const T = {
   hallClosetPhoto: '프로필 사진', hallClosetPhotoUse: '이 캐릭터를 프로필 사진으로 쓰기', hallClosetPhotoTitle: '새 프로필 사진', hallClosetPhotoAlt: '프로필 사진으로 쓸 내 캐릭터',
   hallClosetPhotoMaking: '찰칵! 사진을 찍고 있어요', hallClosetPhotoAsk: '이 모습을 프로필 사진으로 쓸까요?', hallClosetPhotoYes: '이 사진으로 쓰기', hallClosetPhotoRound: '프로필에서는 이렇게 보여요', hallClosetPhotoNo: '더 꾸미기',
   hallClosetPhotoSaving: '프로필 사진을 바꾸고 있어요', hallClosetPhotoSaved: '새 프로필 사진이 되었어요', hallClosetPhotoFailed: '사진을 찍지 못했어요. 잠시 뒤 다시 해 주세요', hallClosetPhotoSignIn: '로그인하면 이 캐릭터를 프로필 사진으로 쓸 수 있어요',
-  hallGameFind: '조각 찾기', hallGameColor: '숫자 색칠',
+  hallGames: '미니 게임',
   hallPanelHere: '지금 여기', hallPanelHereShort: '여기', hallPanelAlone: '혼자 둘러보고 있어요', hallPanelTogether: '{n}명이 함께 있어요', hallPanelSignIn: '회원가입 · 로그인',
   hallPanelFlowers: '지금까지 받은 꽃', hallPanelFlowersN: '{n}송이', hallPanelRooms: '전시장의 방', hallPanelWorks: '작품 {n}점', hallPanelHome: 'Weavo 홈', hallPanelArtworks: '작품 탐색', hallPanelSnack: '{name}, {n}개 있음',
   hallBagSnack: '내 간식', hallBagSnackText: '먹고 싶은 간식을 눌러 주세요. 가까운 벤치에 앉아서 먹어요.', hallBagCat: '고양이 간식', hallBagCatText: '주고 싶은 간식을 눌러 주세요. 고양이에게 다가가서 줘요.',
@@ -555,6 +555,8 @@ const T = {
   miniSwapHint: '조각을 점선 자리로 옮겨 보세요', miniSwapAll: '와, 그림이 다 맞았어요!',
   miniSwapCell: '{n}번 자리, {k}번 조각', miniSwapCellPicked: '{n}번 자리, {k}번 조각, 골랐음', miniSwapTold: '{k}번 조각을 {n}번 자리로 옮겼어요. 붙은 곳 {j}군데',
   // 전시장 정원의 놀이판 (js/hall-garden-pads.js)
+  padPlay: '{name} 하기', padLead: '놀이판에 올라서면 게임을 할 수 있어요', padHands: '물을 주거나 물뿌리개를 내려놓으면 놀 수 있어요',
+  padFailed: '게임을 불러오지 못했어요. 잠시 뒤에 다시 눌러 주세요',
   flowersReceived: '전시장에서 받은 꽃 {n}송이',
   flowersReceivedNote: '내 작품 앞에 지금까지 놓인 꽃입니다. 작가 본인에게만 보여요.',
 };

@@ -32,7 +32,8 @@
 //   ui.item(key, size, pale)             the picture of a thing to wear or eat (hall-catalog.js); pale:
 //                                        only its outline, for what is not mine yet
 //   ui.sheet(el)                         call when a panel with ui.item pictures opens
-//   ui.games(settings)                   links to the games that give things, in a row; null while none does
+//   ui.games(settings)                   the way to the mini games, which give things; null while they do not
+//   ui.toPads = () => f | null           set by js/hall.js: f walks to the pads in the garden, null without one
 //   ui.dialog(el, { onEscape, onKey })   el is on screen now: keeps the focus inside it, answers
 //                                        Escape, puts the rest of the hall out of reach
 //   ui.endDialog(el)                     and gives the focus back to where it was
@@ -95,12 +96,11 @@
     sheetLoads.then(ok => el.classList.toggle('nosheet', !ok));
   }
   function games(settings) {
-    if (settings.hallItemsEnabled === false) return null;
-    const row = make('div', 'hallc-row');
-    const link = (href, picture, name) => { const a = make('a', 'h-btn small'); a.href = `/${CURRENT_LANG}/${href}`; a.append(icon(picture), make('span', '', tr(name))); row.append(a); };
-    if (settings.gameEnabled !== false) link('game?g=find', 'puzzle', 'hallGameFind');
-    if (settings.pixelGameEnabled !== false) link('coloring', 'palette', 'hallGameColor');
-    return row.firstChild ? row : null;
+    if (settings.hallItemsEnabled === false || settings.miniGamesEnabled === false) return null;
+    const row = make('div', 'hallc-row'), a = make('a', 'h-btn small'), walk = H.ui.toPads && H.ui.toPads();
+    a.href = `/${CURRENT_LANG}/${walk ? 'hall?room=garden' : 'game'}`; a.append(icon('puzzle'), make('span', '', tr('hallGames'))); row.append(a);
+    if (walk) a.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; e.preventDefault(); walk(); };
+    return row;
   }
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const still = () => motion.matches;
