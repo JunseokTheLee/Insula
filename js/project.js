@@ -215,6 +215,8 @@ async function renderWeavoGrid(project) {
   msRestoring = true;   // …until restoreMsView() below
   fitWeavoStage(project);
   resetMsZoom();
+  // Beside the cells, not before them: the mosaic does not wait for names.
+  const names = typeof loadEnglishNames === 'function' ? loadEnglishNames() : null;
   // Cell colors come from the static grid image (or the pixel rows as a
   // fallback — see common.js loadProjectCells); only the FILLED cells are
   // read from the database.
@@ -303,6 +305,7 @@ async function renderWeavoGrid(project) {
   document.getElementById('projectProgress').textContent = filledText(filledCount, cells.length);
   const bar = document.getElementById('projectProgressFill');
   if (bar) bar.style.width = `${cells.length ? (filledCount / cells.length) * 100 : 0}%`;
+  await names;
   renderProjectStats(filledSubs, cells.length);
   renderProjectList(filledSubs);
 }
@@ -325,6 +328,11 @@ function cellSubjectOf(px, parents) {
   if (parent) return { ...parent, pixel_id: px.id, piece: { id: s.id, row: s.piece_row, col: s.piece_col, n: s.piece_n } };
   return { ...s, pixel_id: px.id };
 }
+// The artist's name as this page shows it: the English one on /en
+// (common.js authorName; an old common.js without it: the stored copy).
+function projectAuthor(sub) {
+  return (typeof authorName === 'function' ? authorName(sub) : sub.author_name) || '';
+}
 // Icon-stat row + contributor avatar stack — every number here comes from
 // the pixels/submissions already fetched above, no extra query.
 function renderProjectStats(filledSubs, total) {
@@ -338,7 +346,7 @@ function renderProjectStats(filledSubs, total) {
   const avatarsEl = document.getElementById('contributorAvatars');
   avatarsEl.innerHTML = '';
   for (const sub of contributors.values()) {
-    avatarsEl.appendChild(miniAvatarEl(sub.author_name, sub.author_avatar_url, sub.author_id, 'contributor-avatar'));
+    avatarsEl.appendChild(miniAvatarEl(projectAuthor(sub), sub.author_avatar_url, sub.author_id, 'contributor-avatar'));
   }
 }
 // List view: every artwork currently in the project, newest first — a
@@ -366,11 +374,12 @@ function projectListCardEl(sub) {
   if (typeof warmLightbox === 'function') warmLightbox(card, sub);
   const thumb = document.createElement('div');
   thumb.className = 'pv-card-thumb';
+  const name = projectAuthor(sub) || tr('anonymous');
   const img = document.createElement('img');
   img.src = cdnUrl(sub.thumb_url || sub.image_url);
   img.alt = sub.art_title
-    ? tr('artworkThumbAlt', { title: sub.art_title, name: sub.author_name || tr('anonymous') })
-    : tr('artworkImgAltFallback', { name: sub.author_name || tr('anonymous') });
+    ? tr('artworkThumbAlt', { title: sub.art_title, name })
+    : tr('artworkImgAltFallback', { name });
   thumb.appendChild(img);
   card.appendChild(thumb);
   const info = document.createElement('div');
@@ -379,7 +388,7 @@ function projectListCardEl(sub) {
   title.className = 'pv-card-title'; title.textContent = sub.art_title || '';
   const author = document.createElement('div');
   author.className = 'pv-card-author';
-  author.textContent = (sub.author_name || tr('anonymous')) + (sub.pieceCount > 1 ? ` · ${tr('piecesInCampaign', { n: sub.pieceCount })}` : '');
+  author.textContent = name + (sub.pieceCount > 1 ? ` · ${tr('piecesInCampaign', { n: sub.pieceCount })}` : '');
   info.append(title, author);
   card.appendChild(info);
   return card;

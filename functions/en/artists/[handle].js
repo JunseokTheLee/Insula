@@ -1,4 +1,4 @@
-import { pgFetchOne, isSiteUpload } from '../../_lib/supabase.js';
+import { pgFetchEnglishProfile, englishName, englishBio, isSiteUpload } from '../../_lib/supabase.js';
 import { renderEntityPage, notFoundResponse } from '../../_lib/render.js';
 
 const SITE = 'https://weavo.art';
@@ -8,8 +8,8 @@ export async function onRequestGet({ params, request, env }) {
   // Accepts either a username (the canonical, shareable form) or a raw user
   // id (links built from a submission/comment's author_id before a username
   // existed) — try username first, case-insensitively, then fall back to id.
-  let profile = await pgFetchOne(`profiles?username=ilike.${encodeURIComponent(handle)}&select=id,username,avatar_url,bio`);
-  if (!profile) profile = await pgFetchOne(`profiles?id=eq.${encodeURIComponent(handle)}&select=id,username,avatar_url,bio`);
+  let profile = await pgFetchEnglishProfile(`username=ilike.${encodeURIComponent(handle)}`, 'id,username,avatar_url,bio');
+  if (!profile) profile = await pgFetchEnglishProfile(`id=eq.${encodeURIComponent(handle)}`, 'id,username,avatar_url,bio');
 
   const assetResponse = await env.ASSETS.fetch(new Request(new URL('/en/profile', request.url), request));
 
@@ -25,10 +25,11 @@ export async function onRequestGet({ params, request, env }) {
     return Response.redirect(`${new URL(request.url).origin}/en/artists/${encodeURIComponent(profile.username)}`, 301);
   }
 
-  const displayName = profile.username || 'Anonymous';
+  const displayName = englishName(profile) || 'Anonymous';
+  const bio = englishBio(profile);
   const canonical = `${SITE}/en/artists/${encodeURIComponent(profile.username || profile.id)}`;
   const title = `${displayName} | Weavo`;
-  const description = profile.bio ? profile.bio.slice(0, 300) : `${displayName}'s artist profile on Weavo.`;
+  const description = bio ? bio.slice(0, 300) : `${displayName}'s artist profile on Weavo.`;
 
   return renderEntityPage(assetResponse, {
     title, description, canonical,
@@ -40,7 +41,7 @@ export async function onRequestGet({ params, request, env }) {
       {
         '@context': 'https://schema.org', '@type': 'Person', name: displayName, url: canonical,
         ...(profile.avatar_url ? { image: profile.avatar_url } : {}),
-        ...(profile.bio ? { description: profile.bio } : {}),
+        ...(bio ? { description: bio } : {}),
       },
       {
         '@context': 'https://schema.org', '@type': 'BreadcrumbList',

@@ -125,6 +125,13 @@ function renderHeroMine(filled, total) {
 document.addEventListener('weavo:authchange', () => { if (heroMineFilled) renderHeroMine(heroMineFilled, heroMineTotal); });
 document.addEventListener('weavo:membertype', () => { if (heroMineFilled) renderHeroMine(heroMineFilled, heroMineTotal); });
 
+// The artist's name as this page shows it: the English one on /en
+// (common.js authorName; an old common.js without it: the stored copy).
+function landingAuthor(sub) {
+  return (typeof authorName === 'function' ? authorName(sub) : sub.author_name) || tr('anonymous');
+}
+function landingNames() { return typeof loadEnglishNames === 'function' ? loadEnglishNames() : null; }
+
 // ---------- the artworks behind the mosaic on screen ----------
 // One horizontal strip of thumbnails under the hero. The filled cells hold
 // PIECES, so the distinct artworks are their parent_id's — fetched once per
@@ -148,7 +155,7 @@ function fetchHeroArtworks(projectId, ids) {
       const out = [];
       for (let i = 0; i < ids.length; i += 200) {
         const { data, error } = await sb.from('mosaic_submissions')
-          .select('id,art_title,thumb_url,image_url,author_name,created_at')
+          .select('id,art_title,thumb_url,image_url,author_name,created_at' + (CURRENT_LANG === 'en' ? ',author_id' : ''))
           .in('id', ids.slice(i, i + 200));
         if (error) { console.error('load hero artworks error:', error); break; }
         out.push(...(data || []));
@@ -168,14 +175,14 @@ async function renderHeroStrip(filled, project) {
   const ids = project ? heroArtworkIds(filled) : [];
   if (!ids.length) { box.style.display = 'none'; track.innerHTML = ''; return; }
 
-  const works = await fetchHeroArtworks(project.id, ids);
+  const [works] = await Promise.all([fetchHeroArtworks(project.id, ids), landingNames()]);
   if (run !== heroStripRun) return; // stepped to another campaign meanwhile
   track.innerHTML = '';
   for (const w of works) {
     const a = document.createElement('a');
     a.className = 'hero-strip-item';
     a.href = artworkUrl(w.id);
-    const name = w.author_name || tr('anonymous');
+    const name = landingAuthor(w);
     const img = document.createElement('img');
     img.className = 'hero-strip-img'; img.loading = 'lazy';
     img.src = cdnUrl(w.thumb_url || w.image_url);
@@ -239,7 +246,7 @@ function artworkListRowEl(sub) {
     thumbUrl: cdnUrl(sub.thumb_url || sub.image_url),
     title: sub.art_title || tr('untitledArtwork'),
     avatarUrl: sub.author_avatar_url ? cdnUrl(sub.author_avatar_url) : null,
-    name: sub.author_name || tr('anonymous'),
+    name: landingAuthor(sub),
     metaText: fmtShortDate(sub.created_at),
     onPlainClick: () => openLightbox(sub),
   });
@@ -266,11 +273,13 @@ async function loadRecentArtworks() {
     if (publicOnly) s = s.eq('is_public', true);
     return s.order('created_at', { ascending: false }).limit(30);
   };
+  const names = landingNames();
   let { data, error } = typeof queryWithOptional === 'function'
     ? await queryWithOptional(on => q(on.has('pieces'), on.has('visibility')), { pieces: ['parent_id'], visibility: ['is_public'] })
     : await q(true, false);
   if (error && isSchemaMismatchError(error)) ({ data, error } = await q(false, false));
   if (error) { console.error('load recent artworks error:', error); toast(tr('couldNotLoadArtworks')); return; }
+  await names;
   renderRecentArtworks((data || []).filter(sub => !isUserBlocked(sub.author_id)).slice(0, 5));
 }
 

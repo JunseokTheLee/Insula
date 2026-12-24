@@ -1,4 +1,4 @@
-import { pgFetchOne, pgFetchMany } from '../../_lib/supabase.js';
+import { pgFetchOne, pgFetchMany, pgFetchEnglishProfile, englishName } from '../../_lib/supabase.js';
 import { renderEntityPage, notFoundResponse } from '../../_lib/render.js';
 
 const SITE = 'https://weavo.art';
@@ -16,8 +16,8 @@ export async function onRequestGet({ params, request, env }) {
 
   if (!c) return notFoundResponse(assetResponse, 'Portfolio not found | Weavo');
 
-  const owner = await pgFetchOne(`profiles?id=eq.${encodeURIComponent(c.owner_id)}&select=username,avatar_url&limit=1`);
-  const ownerName = (owner && owner.username) || 'Anonymous';
+  const owner = await pgFetchEnglishProfile(`id=eq.${encodeURIComponent(c.owner_id)}`, 'username');
+  const ownerName = englishName(owner) || 'Anonymous';
   const ownerHandle = (owner && owner.username) || c.owner_id;
 
   // The artworks in the owner's order; asked again without `position`
