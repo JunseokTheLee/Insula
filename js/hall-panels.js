@@ -136,7 +136,7 @@
     function link(href, picture, name) { const a = make('a', 'h-btn soft'); a.href = href; a.append(icon(picture), make('span', '', tr(name))); return a; }
 
     // ---------- how to get around ----------
-    function help() {
+    function help({ garden = false } = {}) {
       const keys = matchMedia('(hover: hover) and (pointer: fine)').matches, way = key => tr(key + (keys ? 'Keys' : 'Touch'));
       const list = make('ul', 'hallp-help');
       const say = (picture, colour, name, text) => {
@@ -149,6 +149,7 @@
       say('look', 'blue', 'hallHelpLook', way('hallHelpLook'));
       say('picture', 'pink', 'hallHelpPicture', tr('hallHelpPictureText'));
       say('drop', 'lilac', 'hallHelpColor', tr('hallHelpColorText'));
+      if (garden) say('sprout', 'mint', 'gardenHelp', tr('gardenHelpText'));
       if (settings.hallPatternEnabled !== false) say('hanger', 'pink', 'hallHelpSew', tr('hallHelpSewText'));
       say('sit', 'mint', 'hallHelpSit', tr('hallHelpSitText'));
       if (settings.hallShareEnabled !== false) say('gift', 'butter', 'hallHelpShare', tr('hallHelpShareText'));

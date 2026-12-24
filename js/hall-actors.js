@@ -185,7 +185,7 @@
     // ---------- gestures, snacks ----------
     const find = id => (id == null ? me : peers.get(id));
     // While the garden is open the colours on a body are paint, standing in waves (Hall.garden).
-    function clothe(doll, look) { doll.setLook(look); const of = actors.paintOf ? actors.paintOf() : 0; if (of && doll.setPaint) doll.setPaint({ colors: look.colors, of }); }
+    function clothe(doll, look) { doll.setLook(look); const of = actors.paintOf ? actors.paintOf() : 0; if (doll.setPaint) doll.setPaint(of ? { colors: look.colors, of } : null); }
     function gesture(id, name, how) {
       const a = find(id); if (!a) return Promise.resolve();
       const now = a.busy = { name }; return Promise.resolve(a.doll.play(name, how)).catch(() => {}).then(() => { if (a.busy === now) a.busy = null; });      // (another may have taken over)

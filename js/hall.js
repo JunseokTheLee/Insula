@@ -83,7 +83,7 @@
   // step of Back, however many of them follow each other.
   let covered = false;
   const anyOpen = () => viewer.isOpen || closet.isOpen || panels.isOpen || join.isOpen || garden.isOpen;
-  function cover() { world.enabled = false; if (!covered) { covered = true; pushScreen(() => { covered = false; for (const p of [garden, viewer, closet, panels, join]) if (p.isOpen) p.close(); }); } }
+  function cover() { world.enabled = false; if (!covered) { covered = true; pushScreen(() => { covered = false; for (const p of [viewer, garden, closet, panels, join]) if (p.isOpen) p.close(); }); } }
   function uncover() { setTimeout(() => { if (anyOpen()) return; world.enabled = true; if (covered) { covered = false; popScreen(); } }); }
 
   // ---------- small talk with the visitor ----------
@@ -219,7 +219,7 @@
     await enter(roomOf(params) || rooms[0], { at: params.get('artwork'), first: true });
     if (root.classList.contains('failed')) return;
     root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true');
-    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, ask, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
+    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
     requestAnimationFrame(frame);
     if (params.has('closet')) openCloset();
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
@@ -365,7 +365,7 @@
     can.snack.onclick = sure(once(snack)); can.pet.onclick = sure(() => { if (cat) visit(cat); }); can.feed.onclick = sure(once(() => feedCat()));
     $('hallAskYes').onclick = once(async () => { const p = $('hallAsk').dataset.peer; hideAsk(); if (eating) await share(p); });
     $('hallAskNo').onclick = hideAsk;
-    viewer.onClose = uncover;
+    viewer.onClose = () => { const step = overCard; overCard = null; if (step && !step.left) popScreen(); uncover(); };
     closet.onLook = look => { mine.look = look; if (garden.on) garden.wear(); else actors.dress(look); keep(); };
     closet.onClose = () => { unpose(); uncover(); }; closet.onSignIn = kind => { ask(kind); };
     panels.onClose = join.onClose = uncover; if ($('hallLogin')) $('hallLogin').onclick = () => { ask('hello'); };
@@ -423,9 +423,12 @@
   }
   // One of the artworks that have gone into a plant, seen from the garden: over
   // its card, which is there again afterwards, with my doll where it stood.
+  let overCard = null;
   async function viewWork(work, works) {
     if (moving) return; const app = !!window.WeavoAppBridge;
     if (!mayView(work)) { const seen = seenWorks(); if (app) note('asked', 'view'); await ask(app ? 'viewFree' : seen.length ? 'view' : 'viewFirst', { work, seen }); if (!app || moving) return; }
+    // Over a plant's card the picture is a step of Back of its own: closing it leads back to the card.
+    if (garden.isOpen && !overCard) { const step = overCard = { left: false }; pushScreen(() => { step.left = true; viewer.close(); }); }
     cover(); shown = null; const i = works.indexOf(work), home = work.artistId && byId.has(work.artistId);
     viewer.open(work, {
       flowers: { ...flowerState(work), can: false }, onSew: settings.hallPatternEnabled === false || !H.patches ? undefined : patch => sew(work, patch),
@@ -445,7 +448,7 @@
   function openMenu() {
     if (moving) return; cover();
     panels.menu({ rooms, current: room.id, count: net.count, signedIn: mine.signedIn, flowers: mine.signedIn && me.memberType === 'artist' ? mine.flowers : null, items: mine.items, ready: mine.ready, gift: gift(),
-      onRoom: goTo, onCloset: openCloset, onBag: openBag, onSignIn: kind => { ask(typeof kind === 'string' ? kind : 'hello'); }, onHelp: () => { cover(); panels.help(); } });
+      onRoom: goTo, onCloset: openCloset, onBag: openBag, onSignIn: kind => { ask(typeof kind === 'string' ? kind : 'hello'); }, onHelp: () => { cover(); panels.help({ garden: garden.on }); } });
   }
   // My snacks, or the cat's treats: the one I pick is eaten, or taken to the cat.
   async function openBag(slot) {

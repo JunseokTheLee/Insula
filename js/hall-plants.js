@@ -112,7 +112,7 @@
     if (vShow.w > 0.5 && uMe.z > 0.5) {
       vec2 off = -vViewPosition.xy / deep * uMe.z - uMe.xy;
       float open = (1.0 - smoothstep(0.85, 1.5, length(off * vec2(1.0, 0.82)))) * smoothstep(0.3, 0.9, uMe.z - deep);
-      shows *= 1.0 - max(open, 1.0 - smoothstep(0.24, 0.46, deep / min(uMe.z, 9.0)));
+      shows *= 1.0 - max(open, 1.0 - smoothstep(0.36, 0.6, deep / min(uMe.z, 9.0)));
     }
     if (dotAt > shows) discard;
   `;
