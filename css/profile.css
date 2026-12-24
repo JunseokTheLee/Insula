@@ -22,6 +22,8 @@
 .profile-head-info{min-width:0;padding-top:4px;}
 .profile-name-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;}
 .profile-name-row h1{min-width:0;margin:0;font-size:clamp(29px,1.2vw + 20px,38px);line-height:1.2;overflow-wrap:anywhere;}
+/* The username, under an English name (js/profile-view.js showProfileUsername). */
+#profileUsername{margin:6px 0 0;font-size:15.5px;font-weight:600;line-height:1.4;color:var(--h-ink-2);overflow-wrap:anywhere;}
 .profile-type-badge::before{width:21px;height:21px;}
 .profile-meta{margin-top:5px;font-size:14.5px;line-height:1.5;color:var(--h-ink-2);}
 #profileBio{width:fit-content;max-width:68ch;margin:12px 0 0;font-size:16px;line-height:1.7;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;}
@@ -184,6 +186,7 @@
 .list-avatar,.list-avatar-fallback{flex:none;width:42px;height:42px;border-radius:50%;object-fit:cover;}
 .list-avatar-fallback{display:grid;place-items:center;padding-top:2px;box-sizing:border-box;background:var(--h-butter);color:var(--h-ink);--font:var(--h-cute);font-size:20px;line-height:1;}
 .list-name{min-width:0;--font:var(--h-cute);font-size:17px;line-height:1.3;overflow-wrap:anywhere;}
+.list-name small{display:block;--font:var(--h-plain);font-size:13px;line-height:1.35;color:var(--h-ink-2);}
 .list-row input[type="checkbox"]{flex:none;width:24px;height:24px;margin:0 2px 0 6px;accent-color:var(--h-coral-lip);cursor:pointer;}
 :is(#follow-list-dialog,#add-to-collection-dialog) .empty-note{padding:26px 16px;}
 #follow-list-empty::before{content:'';display:block;width:56px;height:56px;margin:0 auto 8px;background:var(--hi) center/contain no-repeat;}
