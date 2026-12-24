@@ -16,7 +16,7 @@
 // other (own live channel, same walking, benches, snacks):
 //   { id: 'garden' | 'garden-2' | …, kind: 'garden', n: 1, 2, …, title, artist: null, works: [] }
 // All zones have the ground plan below. The next one opens when the last is
-// four fifths full (the database decides). They are offered only while the
+// four fifths full, or its flower beds are (the database decides). They are offered only while the
 // site option gardenEnabled is on; without it nothing of the hall changes.
 //
 // WHO DOES WHAT (one file, one job; all on window.Hall, called only as said here)

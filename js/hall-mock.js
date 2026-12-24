@@ -178,7 +178,8 @@
     if (line) line.postMessage({ hello: true });
 
     // ---- its functions ----
-    const zones = () => { const last = Math.max(1, ...plants.map(p => p.zone)); return Math.min(99, last + (plants.filter(p => p.zone === last).length * 5 >= P.PLOTS.length * 4 ? 1 : 0)); };
+    const zones = () => { const last = Math.max(1, ...plants.map(p => p.zone)); return Math.min(99, last + (full(last) ? 1 : 0)); };
+    const full = n => { const here = plants.filter(p => p.zone === n), beds = P.PLOTS.filter(q => q.size === 'flower'); return here.length * 5 >= P.PLOTS.length * 4 || here.filter(p => P.plot(p.plot).size === 'flower').length * 5 >= beds.length * 4; };
     const state = () => ({ paint: { works: [...paint.works], colors: [...paint.colors], need: need(), seconds: seconds(), full: paint.works.length >= need(), charge: paint.charge }, first: !plants.some(isMine) });
     const json = p => {
       if (!p) return null;

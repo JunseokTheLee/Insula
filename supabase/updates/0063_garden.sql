@@ -206,7 +206,9 @@ $fn$;
 revoke execute on function public.garden_need() from public, anon, authenticated;
 
 -- How many zones are open: up to the last one with a plant in it, and one more
--- once that is four fifths full. Worked out on every reading rather than kept:
+-- once that is four fifths full, or its flower beds are: a first plant can only
+-- go into a bed, and there are fewer plots in them than those four fifths, so
+-- newcomers would otherwise find no place at all. Worked out on every reading rather than kept:
 -- however many people plant at the same moment, there is no number that could
 -- come out wrong. (Should an account be removed just then, a new zone in which
 -- nobody has planted yet may close again for a while. One with a plant never
@@ -220,7 +222,11 @@ set search_path = public
 as $fn$
   select least(99, l.zone + case when
     (select count(*) from public.garden_plants p where p.zone = l.zone) * 5
-      >= (select count(*) from public.garden_plots) * 4 then 1 else 0 end)
+      >= (select count(*) from public.garden_plots) * 4
+    or
+    (select count(*) from public.garden_plants p join public.garden_plots q on q.n = p.plot
+      where p.zone = l.zone and q.size = 'flower') * 5
+      >= (select count(*) from public.garden_plots q where q.size = 'flower') * 4 then 1 else 0 end)
   from (select coalesce(max(p.zone), 1) as zone from public.garden_plants p) l;
 $fn$;
 revoke execute on function public.garden_zones() from public, anon, authenticated;
@@ -254,7 +260,7 @@ revoke execute on function public.garden_state(uuid) from public, anon, authenti
 
 -- A plant as the page knows it (js/hall-garden-plan.js, "SHAPES"), or null.
 -- Both of the owner's names, for the page to pick by its language. The owner
--- is left out altogether when one of the two has blocked the other: the id
+-- is left out altogether when I have blocked them: the id
 -- alone would give the name away, profiles can be read by everybody.
 create or replace function public.garden_plant_json(p_id bigint)
 returns jsonb
@@ -277,7 +283,9 @@ as $fn$
     'count',  (select count(*) from public.garden_plant_works w where w.plant_id = p.id)
   )
   from public.garden_plants p
-  left join public.profiles o on o.id = p.owner_id and not public.hall_blocked(auth.uid(), p.owner_id)
+  -- Only whom I have blocked myself is nameless: a missing name must not tell anybody that they have been blocked.
+  left join public.profiles o on o.id = p.owner_id
+    and not exists (select 1 from public.user_blocks b where b.blocker_id = auth.uid() and b.blocked_id = p.owner_id)
   where p.id = p_id;
 $fn$;
 revoke execute on function public.garden_plant_json(bigint) from public, anon, authenticated;
