@@ -175,6 +175,19 @@ html[lang] :is(.hall,.hall-look),html[lang] :is(.hall,.hall-look) *{font-family:
 @media (max-width:400px){ .hall-top,.hall-side{gap:6px;} .hall-brand{padding-inline:13px;font-size:20px;} .hall-where{padding-inline:12px;} }
 @media (max-width:400px),(max-width:700px) and (max-height:480px){ .hall-people i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);} }
 @media (max-width:350px),(max-width:600px) and (max-height:480px){ .hall-where{display:none;} }
+/* A guest's button to sign in: small to look at, as easy to hit as the rest.
+   It stays on every screen; what gives way to it is the number of people (a
+   guest is alone here anyway) and some of the air in the word beside it. None
+   of this holds while it is hidden. base.css, loaded last, would stretch it
+   (.main): hence the two classes. */
+.hall-top .hall-login{flex:none;padding-inline:15px;font-size:16px;}
+.hall-login::after{content:'';position:absolute;inset:-4px -3px;border-radius:999px;}
+@media (max-width:480px){ .hall-login:not([hidden]) ~ .hall-where{display:none;} }
+@media (max-width:400px),(max-width:700px) and (max-height:480px){
+  .hall-top .hall-login{padding-inline:12px;font-size:15px;}
+  .hall-top:has(.hall-login:not([hidden])),.hall-side:has(.hall-login:not([hidden])){gap:6px;} .hall-brand:has(+ .hall-login:not([hidden])){padding-inline:11px;font-size:20px;}
+}
+@media (max-width:350px){ .hall-top .hall-login{padding-inline:9px;font-size:14px;} .hall-brand:has(+ .hall-login:not([hidden])){flex:0 1 auto;min-width:0;padding-inline:9px;font-size:18px;} }
 
 /* ---- walking and doing ---- */
 /* The joystick's knob is a doll's face. */
