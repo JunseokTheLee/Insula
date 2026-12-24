@@ -7,6 +7,9 @@
 //   Work   { id, title, artistId, artistName, year, material, thumb, display, image }
 //          thumb: the 480 px picture for the wall; display: up to 1600 px, or null; image: the original
 //   Artist { id, name, avatar }
+//          Names and bios are those of the page's language: on /en the English ones where the artist has
+//          written any (shownName, shownBio in js/common.js). They are only ever shown: rooms, their order
+//          and what hangs where come from ids and dates alone, or two people in one room would not see the same.
 //   Room   { id, kind: 'main' | 'artist', n, title, artist: Artist | null, works: [Work] }
 //          id: 'main', 'main-2', … or the artist's user id. A room's live channel is named after it.
 //   Look   { colors: ['#rrggbb', …], head, face, neck }   (js/hall-doll.js)
@@ -46,6 +49,7 @@
 //   Hall.data.placeFlower(workId)   { ok, live, until, reason }
 //   Hall.data.flowerTotals()        Map<workId, n>: every flower ever given to each of MY works, those
 //                                   without any left out; null when it cannot be known right now
+//   Hall.data.myName()              my own name as this page shows it; '' before the profile has been read
 //   Hall.data.cleanLook(look, owned)       a look from anywhere as a proper Look: real colours, real
 //                                   items in their own slots, and only owned ones (Map or Set) if given
 //   until:  a Date — when MY flower there wilts — or null
@@ -67,7 +71,7 @@
   const EMPTY_LOOK = { colors: [], head: 'sprout', face: null, neck: null };
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, saveLook, eatSnack, giveSnack, feedCat, loadFlowers, placeFlower, flowerTotals, cleanLook };
+  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, saveLook, eatSnack, giveSnack, feedCat, loadFlowers, placeFlower, flowerTotals, myName, cleanLook };
 
   // ---------- rooms ----------
   async function loadRooms(settings) {
@@ -84,7 +88,7 @@
       const who = people.get(r.author_id);
       byArtist.get(key).push({
         id: r.id, title: r.art_title || tr('hallUntitled'), artistId: r.author_id,
-        artistName: (who && who.username) || r.author_name || tr('anonymous'),
+        artistName: (who && who.name) || r.author_name || tr('anonymous'),
         year: r.art_completed_date ? String(r.art_completed_date).slice(0, 4) : '', material: r.art_material || '',
         thumb: r.thumb_url || artworkDisplayUrl(r) || r.image_url, display: artworkDisplayUrl(r), image: r.image_url,
       });
@@ -111,18 +115,19 @@
     for (const [id, works] of own) {
       if (isUserBlocked(id)) continue;
       const who = people.get(id), name = works[0].artistName;
-      rooms.push({ id, kind: 'artist', n: 0, title: tr('hallArtistRoom', { name }), artist: { id, name, avatar: (who && who.avatar_url) || '' }, works });
+      rooms.push({ id, kind: 'artist', n: 0, title: tr('hallArtistRoom', { name }), artist: { id, name, avatar: (who && who.avatar) || '' }, works });
     }
     return { rooms, byId: new Map(rooms.map(r => [r.id, r])), all, failed: false };
   }
+  // Map<user id, { name, avatar }>
   async function loadPeople(ids) {
     const map = new Map(), parts = [];
     for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
     await Promise.all(parts.map(async part => {
       try {
-        const { data, error } = await sb.from('profiles').select('id,username,avatar_url').in('id', part);
+        const { data, error } = await selectProfiles('id,username,avatar_url', cols => sb.from('profiles').select(cols).in('id', part));
         if (error) throw error;
-        for (const p of data) map.set(p.id, p);
+        for (const p of data) map.set(p.id, { name: shownName(p), avatar: p.avatar_url });
       } catch (e) { console.error('hall artists error:', e); }         // the names stored with the works will do
     }));
     return map;
@@ -134,9 +139,10 @@
     return cache.get(id);
   }
   function loadArtist(id) { return id ? once(artists, id, async () => {
-    const { data, error } = await sb.from('profiles').select('id,username,avatar_url,bio,country_id,disabilities').eq('id', id).maybeSingle();
+    const { data, error } = await selectProfiles('id,username,avatar_url,bio,country_id,disabilities',
+      cols => sb.from('profiles').select(cols).eq('id', id).maybeSingle(), { bio: true });
     if (error) throw error;
-    return data && { id: data.id, name: data.username || tr('anonymous'), avatar: data.avatar_url || '', bio: data.bio || '', countryId: data.country_id, disabilities: data.disabilities || [] };
+    return data && { id: data.id, name: shownName(data) || tr('anonymous'), avatar: data.avatar_url || '', bio: shownBio(data), countryId: data.country_id, disabilities: data.disabilities || [] };
   }) : Promise.resolve(null); }
   function loadStory(id) { return once(stories, id, async () => {
     const { data, error } = await sb.from('mosaic_submissions').select('art_description,art_process,art_link').eq('id', id).maybeSingle();
@@ -185,6 +191,10 @@
   }
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
   const keep = (key, value) => { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } };
+
+  // me.name is the sign-in account's real name, which nobody here agreed to show.
+  // (Without shownName: a js/common.js from before it, for the minute after a release.)
+  function myName() { return typeof shownName === 'function' ? shownName({ username: me.username, name_en: me.nameEn }) : me.username || ''; }
 
   // ---- who is a member ----
   // js/auth.js fills `me` in two steps: the id at once, username and country

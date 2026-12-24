@@ -105,6 +105,7 @@
 .hallv-artist{--font:var(--h-cute);grid-area:1/2/3/3;justify-self:start;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;padding:3px 0;font-size:17px;line-height:1.25;overflow-wrap:anywhere;text-decoration:none;}
 .hallv-kinds{grid-area:3/1/4/-1;margin-top:9px;}
 .hallv-who.one .hallv-artist{grid-row:1/2;} .hallv-who.one .hallv-kinds{grid-area:2/2/3/3;margin-top:0;}
+html[lang="en"] .hallv-artist{-webkit-line-clamp:5;}      /* an English name may have 50 letters, and this is where all of it can be read */
 a.hallv-artist:hover{text-decoration:underline;text-decoration-color:var(--h-coral);text-decoration-thickness:2px;text-underline-offset:4px;}
 .hallv-room{--face:var(--h-blue);--lip:var(--h-blue-lip);grid-area:1/3/3/4;}
 .hallv-kinds,.hallv-facts{display:flex;flex-wrap:wrap;gap:6px;}

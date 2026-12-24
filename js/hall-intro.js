@@ -147,11 +147,11 @@
 
   // Breaks a paragraph at its spaces (Korean words stay whole); Chinese and
   // Japanese, which have none, between characters; a word longer than the line
-  // wherever it must. Stops once there are more than `limit` lines.
+  // wherever it must; a zero-width space is one more place to break. Stops once there are more than `limit` lines.
   function wrap(p, text, width, limit) {
     const words = [];
     for (const word of text.split(' ')) {
-      const parts = word.match(/[\u3040-\u30ff\u3400-\u9fff][、。，．！？」』）】》ー]*|[^\u3040-\u30ff\u3400-\u9fff]+/g) || [];
+      const parts = word.match(/[\u3040-\u30ff\u3400-\u9fff][、。，．！？」』）】》ー]*|[^\u3040-\u30ff\u3400-\u9fff\u200b]+/g) || [];
       parts.forEach((part, i) => words.push({ part, space: i === 0 }));
     }
     const lines = [];
@@ -227,7 +227,7 @@
     const probe = H.util.canvas(1, 1).getContext('2d');
     const list = paragraphs(bio);
 
-    // The name: as large as its length allows, on two lines at the very most.
+    // The name: as large as its length allows, on two lines at the very most (three on /en).
     let np, names = [];
     if (name) {
       for (const m of list.length ? NAME : NAME_ALONE) {
@@ -235,8 +235,10 @@
         if (np.width(name) <= width) { names = [name]; break; }
       }
       if (!names.length) {
-        names = wrap(np, name, width, 2);
-        if (names.length > 2) names = [names[0], trail(np, names[1] + '…', width)];
+        let most = 2; names = wrap(np, name, width, most);
+        // An English name may have 50 letters, too many for two lines: it gets a third, and may part at its hyphens.
+        if (names.length > most && window.CURRENT_LANG === 'en') { most = 3; names = wrap(np, name.replace(/-(?=\S)/g, '-\u200b'), width, most); }
+        if (names.length > most) names = [...names.slice(0, most - 1), trail(np, names[most - 1] + '…', width)];
       }
     }
     const nameLead = np ? np.px * 1.22 : 0;

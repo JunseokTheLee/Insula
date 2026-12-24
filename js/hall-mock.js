@@ -8,6 +8,11 @@
 //   ?mock&gift   the welcome present has not been given yet: Hall.data.welcome()
 //                hands out three snacks and one thing to wear, once per page
 //                (with &poor something new to wear). Without it: reason 'off'
+//   ?mock&words  what artists may write about themselves, at its longest: in
+//                turn an English name and an English bio, the name alone, the
+//                bio alone, neither (they are seen on /en); every bio in the
+//                page's own language is as long as it may be, and so is the
+//                name over the first stroller
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
 // colours lie in this browser; they are shown and stay where they are.
 "use strict";
@@ -17,6 +22,23 @@
     const id = 'mock-' + Math.random().toString(36).slice(2, 8);
     const signIn = () => { if (me.id !== id) me = { ...me, id, username: '나', memberType: 'artist' }; };
     signIn(); document.addEventListener('weavo:authchange', signIn);
+
+    // ---- names and bios at their longest ----
+    // js/common.js reads the profiles, this adds to what it has read: that way
+    // the real reading is tried too, whether the English columns are there or not.
+    const LONG_NAME = 'Alexandra Hyunjung Featherstonehaugh-Montgomery II';       // 50 characters
+    if (params.has('words')) {
+      const fill = text => (text + '\n\n').repeat(Math.ceil(1000 / text.length)).slice(0, 996) + ' END';       // 1,000
+      const EN = fill('I paint what I hear on the way home: rain on a tin roof, the last bus, my neighbour singing.\n2019 First solo show, Seoul\n2023 Group show, Jeju');
+      const KO = fill('집에 돌아오는 길에 들은 소리를 그립니다. 양철 지붕에 떨어지는 비, 막차, 노래하는 이웃.\n2019 첫 개인전, 서울\n2023 단체전, 제주');
+      const order = [], read = window.selectProfiles;
+      const written = p => {
+        if (!order.includes(p.id)) order.push(p.id);
+        const k = order.indexOf(p.id) % 4;
+        return { ...p, name_en: k < 2 ? LONG_NAME : null, ...('bio' in p && { bio: KO, bio_en: k % 2 ? null : EN }) };
+      };
+      window.selectProfiles = async (...a) => { const r = await read(...a), d = r.data; return d ? { ...r, data: Array.isArray(d) ? d.map(written) : written(d) } : r; };
+    }
 
     // ---- what I own, in memory ----
     const items = new Map([['sprout', 1]]), flowers = new Map(); let open = null;
@@ -70,7 +92,7 @@
         const w = window.__hall.world, all = s => window.HALL_ITEMS.filter(k => k.slot === s), any = l => l[Math.floor(Math.random() * l.length)];
         const spot = any(w.catWalk) || w.spawn;
         const s = {
-          name: NAMES[i % NAMES.length], x: spot.x, z: spot.z, yaw: Math.random() * 6, vx: 0, vz: 0, seat: null, eat: null,
+          name: !i && params.has('words') ? LONG_NAME : NAMES[i % NAMES.length], x: spot.x, z: spot.z, yaw: Math.random() * 6, vx: 0, vz: 0, seat: null, eat: null,
           look: { colors: Array.from({ length: 1 + i % 5 }, () => '#' + new window.__hall.THREE.Color().setHSL(Math.random(), 0.55, 0.62).getHexString()), head: any(all('head')).key, face: Math.random() < 0.5 ? any(all('face')).key : null, neck: Math.random() < 0.6 ? any(all('neck')).key : null },
         };
         const b = { id: `bot-${i}`, path: [], wait: Math.random() * 4, end: null };
