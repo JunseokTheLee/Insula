@@ -62,40 +62,44 @@
     <div class="backnav">
       <a class="back" href="/ko/campaigns">&larr; 돌아가기</a>
     </div>
-    <div class="legal-page admin-page">
+    <div class="play-page admin-page">
       <h1>관리자</h1>
-      <p class="admin-notice" id="adminNotice" style="display:none;">관리자만 볼 수 있는 페이지입니다. 관리자 계정으로 로그인해 주세요.</p>
+      <div class="play-notice" id="adminNotice" style="display:none;">
+        <img class="play-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy">
+        <p>관리자만 볼 수 있는 페이지입니다. 관리자 계정으로 로그인해 주세요.</p>
+      </div>
       <div id="adminBody" style="display:none;">
+        <img class="play-doll admin-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy">
         <div class="admin-layout">
         <nav class="admin-tabs" id="adminTabs" role="tablist" aria-label="관리 메뉴">
-          <button type="button" class="admin-tab" data-tab="dashboard" role="tab" aria-selected="false">대시보드</button>
-          <button type="button" class="admin-tab" data-tab="members" role="tab" aria-selected="false">회원</button>
-          <button type="button" class="admin-tab" data-tab="games" role="tab" aria-selected="false">게임 기록</button>
-          <button type="button" class="admin-tab" data-tab="design" role="tab" aria-selected="false">디자인</button>
-          <button type="button" class="admin-tab" data-tab="artworks" role="tab" aria-selected="false">작품</button>
-          <button type="button" class="admin-tab" data-tab="comments" role="tab" aria-selected="false">댓글</button>
-          <button type="button" class="admin-tab" data-tab="settings" role="tab" aria-selected="false">사이트 옵션</button>
-          <button type="button" class="admin-tab" data-tab="reports" role="tab" aria-selected="false">신고<span class="admin-tab-badge" id="adminReportsBadge" hidden>0</span></button>
-          <button type="button" class="admin-tab" data-tab="campaigns" role="tab" aria-selected="false">캠페인</button>
-          <button type="button" class="admin-tab" data-tab="tools" role="tab" aria-selected="false">작품 처리</button>
-          <button type="button" class="admin-tab" data-tab="broadcast" role="tab" aria-selected="false">공지</button>
-          <button type="button" class="admin-tab" data-tab="app" role="tab" aria-selected="false">앱 정보</button>
-          <button type="button" class="admin-tab" data-tab="db" role="tab" aria-selected="false">DB 업데이트<span class="admin-tab-badge" id="adminDbBadge" hidden>0</span></button>
-          <button type="button" class="admin-tab" data-tab="log" role="tab" aria-selected="false">기록</button>
+          <button type="button" class="admin-tab" data-tab="dashboard" role="tab" aria-selected="false"><span class="hi hi-home" aria-hidden="true"></span>대시보드</button>
+          <button type="button" class="admin-tab" data-tab="members" role="tab" aria-selected="false"><span class="hi hi-people" aria-hidden="true"></span>회원</button>
+          <button type="button" class="admin-tab" data-tab="games" role="tab" aria-selected="false"><span class="hi hi-trophy" aria-hidden="true"></span>게임 기록</button>
+          <button type="button" class="admin-tab" data-tab="design" role="tab" aria-selected="false"><span class="hi hi-palette" aria-hidden="true"></span>디자인</button>
+          <button type="button" class="admin-tab" data-tab="artworks" role="tab" aria-selected="false"><span class="hi hi-picture" aria-hidden="true"></span>작품</button>
+          <button type="button" class="admin-tab" data-tab="comments" role="tab" aria-selected="false"><span class="hi hi-talk" aria-hidden="true"></span>댓글</button>
+          <button type="button" class="admin-tab" data-tab="settings" role="tab" aria-selected="false"><span class="hi hi-menu" aria-hidden="true"></span>사이트 옵션</button>
+          <button type="button" class="admin-tab" data-tab="reports" role="tab" aria-selected="false"><span class="hi hi-flag" aria-hidden="true"></span>신고<span class="admin-tab-badge" id="adminReportsBadge" hidden>0</span></button>
+          <button type="button" class="admin-tab" data-tab="campaigns" role="tab" aria-selected="false"><span class="hi hi-gallery" aria-hidden="true"></span>캠페인</button>
+          <button type="button" class="admin-tab" data-tab="tools" role="tab" aria-selected="false"><span class="hi hi-puzzle" aria-hidden="true"></span>작품 처리</button>
+          <button type="button" class="admin-tab" data-tab="broadcast" role="tab" aria-selected="false"><span class="hi hi-sound" aria-hidden="true"></span>공지</button>
+          <button type="button" class="admin-tab" data-tab="app" role="tab" aria-selected="false"><span class="hi hi-phone" aria-hidden="true"></span>앱 정보</button>
+          <button type="button" class="admin-tab" data-tab="db" role="tab" aria-selected="false"><span class="hi hi-drums" aria-hidden="true"></span>DB 업데이트<span class="admin-tab-badge" id="adminDbBadge" hidden>0</span></button>
+          <button type="button" class="admin-tab" data-tab="log" role="tab" aria-selected="false"><span class="hi hi-clock" aria-hidden="true"></span>기록</button>
         </nav>
         <div class="admin-panels">
 
         <div class="admin-panel" data-panel="dashboard" role="tabpanel" hidden>
         <section class="admin-section" id="adminVisitsSection">
-          <h2>방문 통계</h2>
+          <h2 class="play-kicker"><span class="hi hi-walk" aria-hidden="true"></span>방문 통계</h2>
           <p class="admin-help">사이트를 연 브라우저 수를 브라우저마다 하루(한국 시간) 한 번 집계합니다. 그 순간 로그인 세션이 있으면 <strong>회원</strong>, 아니면 <strong>게스트</strong>입니다. 같은 사람이 두 기기로 오면 2, 게스트로 왔다가 같은 날 로그인하면 양쪽에 1씩, JavaScript 를 실행하지 않는 방문과 알려진 크롤러는 세지 않습니다. <code>supabase_visit_stats.sql</code> 의 <code>record_visit()</code> 이 기록하며 아래 "방문자 수 집계" 옵션으로 끌 수 있습니다. 신규 작품·신규 회원은 기존 테이블에서 셉니다 — 작품은 원작만 세고 잘린 조각은 세지 않습니다.</p>
           <p class="admin-help admin-settings-unavailable" id="adminVisitsUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_visit_stats.sql</code> 을 실행하세요.</p>
           <div id="adminVisitsBody" style="display:none;">
             <div class="admin-usage">
-              <div class="admin-usage-tile"><div class="admin-usage-k">오늘</div><div class="admin-usage-v" id="adminVisitsToday">—</div><div class="admin-usage-s">회원 <span id="adminVisitsTodayMembers">—</span> · 게스트 <span id="adminVisitsTodayGuests">—</span></div></div>
-              <div class="admin-usage-tile"><div class="admin-usage-k">최근 10일</div><div class="admin-usage-v" id="adminVisitsTotal">—</div><div class="admin-usage-s">회원 <span id="adminVisitsTotalMembers">—</span> · 게스트 <span id="adminVisitsTotalGuests">—</span></div></div>
-              <div class="admin-usage-tile"><div class="admin-usage-k">오늘 신규 작품</div><div class="admin-usage-v" id="adminVisitsNewArtworks">—</div><div class="admin-usage-s">10일 합계 <span id="adminVisitsNewArtworksAll">—</span></div></div>
-              <div class="admin-usage-tile"><div class="admin-usage-k">오늘 신규 회원</div><div class="admin-usage-v" id="adminVisitsNewMembers">—</div><div class="admin-usage-s">10일 합계 <span id="adminVisitsNewMembersAll">—</span></div></div>
+              <div class="admin-usage-tile butter"><div class="admin-usage-k">오늘</div><div class="admin-usage-v" id="adminVisitsToday">—</div><div class="admin-usage-s">회원 <span id="adminVisitsTodayMembers">—</span> · 게스트 <span id="adminVisitsTodayGuests">—</span></div></div>
+              <div class="admin-usage-tile butter"><div class="admin-usage-k">최근 10일</div><div class="admin-usage-v" id="adminVisitsTotal">—</div><div class="admin-usage-s">회원 <span id="adminVisitsTotalMembers">—</span> · 게스트 <span id="adminVisitsTotalGuests">—</span></div></div>
+              <div class="admin-usage-tile blue"><div class="admin-usage-k">오늘 신규 작품</div><div class="admin-usage-v" id="adminVisitsNewArtworks">—</div><div class="admin-usage-s">10일 합계 <span id="adminVisitsNewArtworksAll">—</span></div></div>
+              <div class="admin-usage-tile mint"><div class="admin-usage-k">오늘 신규 회원</div><div class="admin-usage-v" id="adminVisitsNewMembers">—</div><div class="admin-usage-s">10일 합계 <span id="adminVisitsNewMembersAll">—</span></div></div>
             </div>
             <div class="admin-chart" id="adminVisitsChart"></div>
             <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-members"></i>회원</span><span><i class="admin-chart-swatch admin-bar-guests"></i>게스트</span></div>
@@ -103,14 +107,14 @@
         </section>
 
         <section class="admin-section" id="adminUsageSection" style="display:none;">
-          <h2>사용량</h2>
+          <h2 class="play-kicker"><span class="hi hi-drums" aria-hidden="true"></span>사용량</h2>
           <p class="admin-help">DB 용량과 Storage(파일) 사용량, 그리고 요금제 한도 대비 사용률입니다. 한도는 아래 "사이트 옵션 → 용량 한도" 에서 바꾸며, 기본값은 현재 쓰는 <strong>Supabase Pro Plan</strong> 기준(DB 8GB · Storage 100GB)입니다. <strong>월 전송량(egress)은 DB 에서 알 수 없어</strong> 여기에 표시하지 못합니다 — Supabase 대시보드 → Reports → Usage 에서 확인하세요(Pro 250GB/월).</p>
           <div class="admin-usage">
-            <div class="admin-usage-tile"><div class="admin-usage-k">DB 용량</div><div class="admin-usage-v" id="adminDbSize">—</div><div class="admin-usage-s"><span class="admin-usage-share" id="adminDbShare">—</span></div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">Storage 사용량</div><div class="admin-usage-v" id="adminStorageSize">—</div><div class="admin-usage-s">파일 <span id="adminStorageFiles">—</span>개 · <span class="admin-usage-share" id="adminStorageShare">—</span></div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">작품 (대기 조각)</div><div class="admin-usage-v" id="adminCountSubmissions">—</div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">캠페인 칸 합계</div><div class="admin-usage-v" id="adminCountPixels">—</div><div class="admin-usage-s">진행 중 캠페인 <span id="adminCountProjects">—</span>개</div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">회원</div><div class="admin-usage-v" id="adminCountProfiles">—</div></div>
+            <div class="admin-usage-tile lilac"><div class="admin-usage-k">DB 용량</div><div class="admin-usage-v" id="adminDbSize">—</div><div class="admin-usage-s"><span class="admin-usage-share" id="adminDbShare">—</span></div></div>
+            <div class="admin-usage-tile lilac"><div class="admin-usage-k">Storage 사용량</div><div class="admin-usage-v" id="adminStorageSize">—</div><div class="admin-usage-s">파일 <span id="adminStorageFiles">—</span>개 · <span class="admin-usage-share" id="adminStorageShare">—</span></div></div>
+            <div class="admin-usage-tile blue"><div class="admin-usage-k">작품 (대기 조각)</div><div class="admin-usage-v" id="adminCountSubmissions">—</div></div>
+            <div class="admin-usage-tile butter"><div class="admin-usage-k">캠페인 칸 합계</div><div class="admin-usage-v" id="adminCountPixels">—</div><div class="admin-usage-s">진행 중 캠페인 <span id="adminCountProjects">—</span>개</div></div>
+            <div class="admin-usage-tile mint"><div class="admin-usage-k">회원</div><div class="admin-usage-v" id="adminCountProfiles">—</div></div>
           </div>
         </section>
         </div>
@@ -118,7 +122,7 @@
         <div class="admin-panel" data-panel="reports" role="tabpanel" hidden>
         <section class="admin-section">
           <div class="admin-section-head">
-            <h2>신고</h2>
+            <h2 class="play-kicker"><span class="hi hi-flag" aria-hidden="true"></span>신고</h2>
             <label class="admin-filter"><input type="checkbox" id="adminReportsShowAll"> 처리된 신고도 보기</label>
           </div>
           <p class="admin-help">신고된 작품·댓글·계정은 링크로 열어 <strong>한 건씩</strong> 확인하고, 필요하면 그 화면에서 삭제합니다. 여기서는 처리 상태만 바꿉니다.</p>
@@ -130,9 +134,9 @@
         <div class="admin-panel" data-panel="artworks" role="tabpanel" hidden>
         <section class="admin-section" id="adminArtSection">
           <div class="admin-section-head">
-            <h2>작품</h2>
+            <h2 class="play-kicker"><span class="hi hi-picture" aria-hidden="true"></span>작품</h2>
             <div class="admin-actions">
-              <button type="button" class="admin-btn danger" id="adminArtDeleteBtn" disabled>선택 삭제</button>
+              <button type="button" class="h-btn small pink admin-btn" id="adminArtDeleteBtn" disabled>선택 삭제</button>
             </div>
           </div>
           <p class="admin-help">올라온 작품을 최신순으로 봅니다. 체크박스로 고른 작품을 <strong>한 번에 최대 20건</strong>까지 지울 수 있고, 삭제하면 Storage 의 원본 이미지 파일까지 함께 지워집니다. <strong>되돌릴 수 없습니다</strong> — 스팸·음란물 대응용이며, 평소에는 신고를 통해 한 건씩 확인하고 지웁니다. 모든 삭제는 "기록" 탭에 남습니다.</p>
@@ -146,7 +150,7 @@
               </select>
             </label>
             <label class="admin-field"><span>작가</span>
-              <input type="search" id="adminArtAuthor" placeholder="작가 이름으로 거르기" autocomplete="off">
+              <input type="search" class="hi-search" id="adminArtAuthor" placeholder="작가 이름으로 거르기" autocomplete="off">
             </label>
             <label class="admin-filter"><input type="checkbox" id="adminArtSelectAll"> 보이는 작품 전체 선택</label>
             <span class="admin-sub" id="adminArtCount"></span>
@@ -154,16 +158,16 @@
           <p class="admin-help">작가 이름을 누르면 그 작가의 작품만 걸러집니다.</p>
           <div class="admin-grid" id="adminArtGrid"></div>
           <p class="empty-note admin-empty" id="adminArtEmpty" style="display:none;">작품이 없습니다.</p>
-          <div class="admin-more"><button type="button" class="admin-btn" id="adminArtMoreBtn" style="display:none;">더 보기</button></div>
+          <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminArtMoreBtn" style="display:none;">더 보기</button></div>
         </section>
         </div>
 
         <div class="admin-panel" data-panel="comments" role="tabpanel" hidden>
         <section class="admin-section" id="adminCommentsSection">
           <div class="admin-section-head">
-            <h2>댓글</h2>
+            <h2 class="play-kicker"><span class="hi hi-talk" aria-hidden="true"></span>댓글</h2>
             <div class="admin-actions">
-              <button type="button" class="admin-btn danger" id="adminComDeleteBtn" disabled>선택 삭제</button>
+              <button type="button" class="h-btn small pink admin-btn" id="adminComDeleteBtn" disabled>선택 삭제</button>
             </div>
           </div>
           <p class="admin-help">사이트의 모든 댓글을 최신순으로 봅니다. 체크박스로 고른 댓글을 <strong>한 번에 최대 20건</strong>까지 지울 수 있습니다. 작품 제목을 누르면 그 작품으로 갑니다. 삭제는 "기록" 탭에 남습니다.</p>
@@ -174,15 +178,15 @@
           </div>
           <div class="admin-list" id="adminComments"></div>
           <p class="empty-note admin-empty" id="adminComEmpty" style="display:none;">댓글이 없습니다.</p>
-          <div class="admin-more"><button type="button" class="admin-btn" id="adminComMoreBtn" style="display:none;">더 보기</button></div>
+          <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminComMoreBtn" style="display:none;">더 보기</button></div>
         </section>
         </div>
 
         <div class="admin-panel" data-panel="campaigns" role="tabpanel" hidden>
         <section class="admin-section">
           <div class="admin-section-head">
-            <h2>캠페인</h2>
-            <a href="/ko/campaigns" class="cta-text" style="margin-top:0;">캠페인 목록에서 새로 만들기</a>
+            <h2 class="play-kicker"><span class="hi hi-gallery" aria-hidden="true"></span>캠페인</h2>
+            <a href="/ko/campaigns" class="h-btn small admin-btn"><span class="hi hi-plus" aria-hidden="true"></span>캠페인 목록에서 새로 만들기</a>
           </div>
           <p class="admin-help"><strong>수정</strong>은 캠페인의 제목·설명을 바꿉니다. 크기와 기준 이미지는 캠페인 페이지의 Reshape 로 바꿉니다. <strong>격자 이미지 생성</strong>은 격자 이미지 캐시가 생기기 전에 만든 캠페인에만 보입니다. 칸 색을 작은 PNG 로 한 번 만들어 두면 그 캠페인 페이지가 더 이상 모든 칸을 DB 에서 읽지 않습니다. 캠페인을 삭제해도 작품은 지워지지 않고 작가의 풀로 돌아갑니다. 보관본(이전 버전)은 원본 캠페인과 함께 삭제됩니다.</p>
           <div id="adminCampaigns" class="admin-list"></div>
@@ -193,8 +197,8 @@
         <div class="admin-panel" data-panel="tools" role="tabpanel" hidden>
         <section class="admin-section">
           <div class="admin-section-head">
-            <h2>풀 대기 작품 <span class="admin-badge" id="adminPoolCount">0</span></h2>
-            <button type="button" class="admin-btn primary" id="adminPoolRunBtn">지금 배치</button>
+            <h2 class="play-kicker"><span class="hi hi-puzzle" aria-hidden="true"></span>풀 대기 작품 <span class="admin-badge" id="adminPoolCount">0</span></h2>
+            <button type="button" class="h-btn small main admin-btn" id="adminPoolRunBtn">지금 배치</button>
           </div>
           <p class="admin-help">아직 어느 캠페인에도 들어가지 못한 작품입니다(새로 올라온 작품, 캠페인 삭제로 돌아온 작품). 매칭은 업로드·캠페인 생성·reshape·작품 제거·캠페인 삭제 때만 돌기 때문에 <strong>지금 배치</strong>로 바로 돌릴 수 있습니다. 진행 중인 캠페인의 빈 칸과 색이 맞지 않는 작품은 여기 그대로 남습니다.</p>
           <p class="admin-help">대기 중인 조각: <strong id="adminPoolPieces">—</strong>개 — 조각은 자기 캠페인에 색이 맞는 빈 칸이 생길 때 자동으로 들어갑니다.</p>
@@ -204,93 +208,93 @@
 
         <section class="admin-section" id="adminPiecesSection">
           <div class="admin-section-head">
-            <h2>작품 조각</h2>
+            <h2 class="play-kicker"><span class="hi hi-puzzle" aria-hidden="true"></span>작품 조각</h2>
             <div class="admin-actions">
-              <button type="button" class="admin-btn primary" id="adminPiecesRunBtn" disabled>조각 생성</button>
-              <button type="button" class="admin-btn" id="adminPiecesRegenBtn" disabled>전체 다시 생성</button>
+              <button type="button" class="h-btn small mint admin-btn" id="adminPiecesRunBtn" disabled>조각 생성</button>
+              <button type="button" class="h-btn small admin-btn" id="adminPiecesRegenBtn" disabled>전체 다시 생성</button>
             </div>
           </div>
           <p class="admin-help">작품은 올릴 때 브라우저가 "사이트 옵션" 의 분할 개수대로 조각을 만들고, 모자이크에는 색이 맞는 조각만 들어갑니다. 조각이 없는 작품(이 기능 전에 올라온 작품, 조각 생성에 실패한 작품)은 "조각 생성" 으로 만듭니다 — 통째로 배치돼 있던 작품은 칸에서 풀려 조각으로 다시 배치됩니다. 분할 개수를 바꾼 뒤에는 "전체 다시 생성" 으로 모든 작품을 새 개수로 다시 자릅니다.</p>
           <p class="admin-help admin-settings-unavailable" id="adminPiecesUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_mosaic_pieces.sql</code> 을 먼저 실행하세요.</p>
           <div class="admin-usage">
-            <div class="admin-usage-tile"><div class="admin-usage-k">조각 없는 작품</div><div class="admin-usage-v" id="adminPiecesMissing">—</div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">조각 있는 작품</div><div class="admin-usage-v" id="adminPiecesDoneCount">—</div></div>
+            <div class="admin-usage-tile butter"><div class="admin-usage-k">조각 없는 작품</div><div class="admin-usage-v" id="adminPiecesMissing">—</div></div>
+            <div class="admin-usage-tile mint"><div class="admin-usage-k">조각 있는 작품</div><div class="admin-usage-v" id="adminPiecesDoneCount">—</div></div>
           </div>
         </section>
 
         <section class="admin-section" id="adminThumbsSection">
           <div class="admin-section-head">
-            <h2>작품 썸네일</h2>
-            <button type="button" class="admin-btn primary" id="adminThumbsRunBtn" disabled>썸네일 생성</button>
+            <h2 class="play-kicker"><span class="hi hi-picture" aria-hidden="true"></span>작품 썸네일</h2>
+            <button type="button" class="h-btn small blue admin-btn" id="adminThumbsRunBtn" disabled>썸네일 생성</button>
           </div>
           <p class="admin-help">작품을 올릴 때 브라우저가 썸네일(긴 변 480px, 원본이 그보다 작으면 원본 그대로)과 초소형 썸네일(16×16, 캠페인 격자용)을 만듭니다. 둘 중 하나라도 없는 작품 수를 보여주며, <strong>썸네일 생성</strong>은 그 작품들의 원본을 읽어 빠진 것을 한 건씩 다시 만듭니다. 작품 자체는 바뀌지 않습니다.</p>
           <p class="admin-help admin-settings-unavailable" id="adminThumbsUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_mosaic_micro_thumbs.sql</code> 을 먼저 실행하세요.</p>
           <div class="admin-usage">
-            <div class="admin-usage-tile"><div class="admin-usage-k">썸네일 없는 작품</div><div class="admin-usage-v" id="adminThumbsMissing">—</div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">초소형 썸네일 없는 작품</div><div class="admin-usage-v" id="adminMicroMissing">—</div></div>
+            <div class="admin-usage-tile butter"><div class="admin-usage-k">썸네일 없는 작품</div><div class="admin-usage-v" id="adminThumbsMissing">—</div></div>
+            <div class="admin-usage-tile butter"><div class="admin-usage-k">초소형 썸네일 없는 작품</div><div class="admin-usage-v" id="adminMicroMissing">—</div></div>
           </div>
         </section>
         <section class="admin-section" id="adminDisplaySection">
           <div class="admin-section-head">
-            <h2>보기용 이미지</h2>
-            <button type="button" class="admin-btn primary" id="adminDisplayRunBtn" disabled>보기용 이미지 생성</button>
+            <h2 class="play-kicker"><span class="hi hi-look" aria-hidden="true"></span>보기용 이미지</h2>
+            <button type="button" class="h-btn small blue admin-btn" id="adminDisplayRunBtn" disabled>보기용 이미지 생성</button>
           </div>
           <p class="admin-help">작품을 열었을 때(라이트박스) 원본(평균 1.6MB) 대신 먼저 보여 주는 <strong>긴 변 1600px 보기용 이미지</strong>(수백 KB)입니다. 2026.10.3 부터 올리는 작품은 업로드할 때 자동으로 만들어지고, 그 전 작품은 이 버튼으로 한 번 만듭니다(이 브라우저가 원본을 하나씩 읽어 만듭니다). 없는 작품도 원본으로 정상 표시되며, 확대·전체 화면에서는 언제나 원본을 보여 줍니다. 투명한 그림(PNG)은 검게 변하지 않도록 건너뛰어 원본을 그대로 씁니다.</p>
           <p class="admin-help admin-settings-unavailable" id="adminDisplayUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_mosaic_display_image.sql</code> 을 먼저 실행하세요.</p>
           <div class="admin-usage">
-            <div class="admin-usage-tile"><div class="admin-usage-k">보기용 이미지 없는 작품</div><div class="admin-usage-v" id="adminDisplayMissing">—</div></div>
+            <div class="admin-usage-tile butter"><div class="admin-usage-k">보기용 이미지 없는 작품</div><div class="admin-usage-v" id="adminDisplayMissing">—</div></div>
           </div>
         </section>
         <section class="admin-section" id="adminPixelSection">
           <div class="admin-section-head">
-            <h2>픽셀 판</h2>
+            <h2 class="play-kicker"><span class="hi hi-numbers" aria-hidden="true"></span>픽셀 판</h2>
             <div class="admin-actions">
-              <button type="button" class="admin-btn primary" id="adminPixelRunBtn" disabled>판 생성</button>
-              <button type="button" class="admin-btn" id="adminPixelRegenBtn" disabled>전체 다시 생성</button>
+              <button type="button" class="h-btn small lilac admin-btn" id="adminPixelRunBtn" disabled>판 생성</button>
+              <button type="button" class="h-btn small admin-btn" id="adminPixelRegenBtn" disabled>전체 다시 생성</button>
             </div>
           </div>
           <p class="admin-help">숫자 색칠 게임은 작품마다 저장된 판(이 브라우저에서 썸네일로 만듭니다)을 칠합니다. 판이 없는 작품은 여는 사람마다 그 자리에서 변환되고 진행 상황이 그 기기에만 남으므로, <strong>판 생성</strong>으로 빠진 판을 저장해 두면 모두가 같은 판을 칠합니다. 작가가 제외한 작품과 빈 그림·단색 그림은 건너뜁니다. <strong>전체 다시 생성</strong>은 지금 옵션으로 모든 판을 다시 만들며, 그 판의 진행은 처음부터 시작됩니다.</p>
           <p class="admin-help admin-settings-unavailable" id="adminPixelUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_pixel_game.sql</code> 을 먼저 실행하세요.</p>
           <div class="admin-usage">
-            <div class="admin-usage-tile"><div class="admin-usage-k">판 없는 작품</div><div class="admin-usage-v" id="adminPixelMissing">—</div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">판 있는 작품</div><div class="admin-usage-v" id="adminPixelDone">—</div></div>
+            <div class="admin-usage-tile butter"><div class="admin-usage-k">판 없는 작품</div><div class="admin-usage-v" id="adminPixelMissing">—</div></div>
+            <div class="admin-usage-tile mint"><div class="admin-usage-k">판 있는 작품</div><div class="admin-usage-v" id="adminPixelDone">—</div></div>
           </div>
         </section>
         </div>
 
         <div class="admin-panel" data-panel="games" role="tabpanel" hidden>
         <section class="admin-section" id="adminRecentGamesSection">
-          <h2>최근 게임</h2>
+          <h2 class="play-kicker"><span class="hi hi-puzzle" aria-hidden="true"></span>최근 게임</h2>
           <p class="admin-help"><strong>조각 찾기</strong> 완주와 <strong>숫자 색칠</strong> 완성을 함께 최신순으로 보여줍니다(조각 찾기 목록은 2026.10.3 게임 화면에서 이곳으로 옮김). 조각 찾기는 걸린 시간·힌트, 숫자 색칠은 단계·칠한 칸 수가 나옵니다(색칠은 시간을 재지 않습니다). 순위 제외 계정의 기록도 표시합니다. 중간에 그만둔 게임과 로그인하지 않은 플레이는 기록이 없어 나오지 않습니다.</p>
           <p class="admin-help admin-settings-unavailable" id="adminRecentGamesUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_game_admin_recent.sql</code> 을 먼저 실행하세요.</p>
           <div class="admin-list" id="adminRecentGames"></div>
           <p class="empty-note admin-empty" id="adminRecentGamesEmpty" style="display:none;">완주한 게임이 없습니다.</p>
-          <div class="admin-more"><button type="button" class="admin-btn" id="adminRecentGamesMore" style="display:none;">더 보기</button></div>
+          <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminRecentGamesMore" style="display:none;">더 보기</button></div>
         </section>
         <section class="admin-section" id="adminGamesSection">
           <div class="admin-section-head">
-            <h2>게임 기록</h2>
+            <h2 class="play-kicker"><span class="hi hi-trophy" aria-hidden="true"></span>게임 기록</h2>
             <div class="admin-actions">
-              <button type="button" class="admin-btn danger" id="adminGameVoidBtn" disabled>무효 처리</button>
-              <button type="button" class="admin-btn" id="adminGameUnvoidBtn" disabled>되살리기</button>
+              <button type="button" class="h-btn small pink admin-btn" id="adminGameVoidBtn" disabled>무효 처리</button>
+              <button type="button" class="h-btn small admin-btn" id="adminGameUnvoidBtn" disabled>되살리기</button>
             </div>
           </div>
           <p class="admin-help">조각 찾기의 개인 최고 기록 전부를 최신순으로 보여줍니다 — 메달은 이 행들에서 계산됩니다. <strong>무효 처리</strong>는 행을 지우지 않고 순위·메달 계산에서만 빼며, 되살릴 수 있고 같은 사람이 새 최고 기록을 내면 대체됩니다. <strong>한 번에 최대 20건.</strong> 둘 다 "기록" 탭에 남습니다. 계정 전체를 순위에서 빼려면 회원 → 순위 제외를 쓰세요.</p>
           <p class="admin-help admin-settings-unavailable" id="adminGameUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_game_medal_rules.sql</code> 을 먼저 실행하세요.</p>
           <div class="admin-toolbar">
             <label class="admin-field admin-field-grow"><span class="sr-only">검색</span>
-              <input type="search" id="adminGameSearch" placeholder="사용자 이름 또는 작품 제목" autocomplete="off">
+              <input type="search" class="hi-search" id="adminGameSearch" placeholder="사용자 이름 또는 작품 제목" autocomplete="off">
             </label>
-            <button type="button" class="admin-btn" id="adminGameSearchBtn">검색</button>
+            <button type="button" class="h-btn small admin-btn" id="adminGameSearchBtn">검색</button>
             <label class="admin-filter"><input type="checkbox" id="adminGameSelectAll"> 보이는 것 전체 선택</label>
             <span class="admin-sub" id="adminGameCount"></span>
           </div>
           <div class="admin-list" id="adminGameRows"></div>
           <p class="empty-note admin-empty" id="adminGameEmpty" style="display:none;">기록이 없습니다.</p>
-          <div class="admin-more"><button type="button" class="admin-btn" id="adminGameMoreBtn" style="display:none;">더 보기</button></div>
+          <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminGameMoreBtn" style="display:none;">더 보기</button></div>
         </section>
         <section class="admin-section" id="adminGameTopSection">
-          <h2>메달 현황</h2>
+          <h2 class="play-kicker"><span class="hi hi-sparkle" aria-hidden="true"></span>메달 현황</h2>
           <p class="admin-help">지금 규칙(최소 기록자 수·순위 제외·무효 처리)을 적용한 결과입니다. 명예의 전당과 같은 숫자입니다.</p>
           <div class="admin-list" id="adminGameTop"></div>
           <p class="empty-note admin-empty" id="adminGameTopEmpty" style="display:none;">아직 메달을 가진 사람이 없습니다.</p>
@@ -298,7 +302,7 @@
         </div>
         <div class="admin-panel" data-panel="members" role="tabpanel" hidden>
         <section class="admin-section" id="adminNewMembersSection">
-          <h2>신규 회원</h2>
+          <h2 class="play-kicker"><span class="hi hi-sprout" aria-hidden="true"></span>신규 회원</h2>
           <p class="admin-help">최근에 가입한 계정입니다(<strong>보기</strong>에서 전체 회원으로 넓힐 수 있습니다, 최대 500명). <strong>유형</strong>으로 작가·일반 회원만 골라 보고, 줄마다 유형이 표시됩니다. 사용자 이름을 아직 정하지 않은 계정(가입 절차를 끝내지 않은 경우)도 함께 보입니다. 기간은 "사이트 옵션"의 <strong>신규 회원 기간</strong>에서 바꿉니다.</p>
           <div class="admin-toolbar admin-member-filters">
             <label class="admin-filter">보기 <select class="admin-select" id="adminMembersRange"><option value="recent">최근 가입</option><option value="all">전체 회원</option></select></label>
@@ -310,28 +314,28 @@
           <p class="empty-note admin-empty" id="adminNewMembersEmpty" style="display:none;">이 기간에 가입한 회원이 없습니다.</p>
         </section>
         <section class="admin-section" id="adminIncompleteSection">
-          <h2>가입 미완료 계정</h2>
+          <h2 class="play-kicker"><span class="hi hi-door" aria-hidden="true"></span>가입 미완료 계정</h2>
           <p class="admin-help">Google·Apple 로그인만 하고 사용자 이름을 정하지 않은 채 나간 계정입니다. 이름이 없고 작품·댓글이 하나도 없으며 가입한 지 <strong>24시간이 지난</strong> 계정만 삭제할 수 있습니다(가입 창을 작성 중인 사람을 지우지 않도록). 서버가 같은 조건을 다시 검사하고, 한 번에 한 계정씩 지우며, 지운 내역은 "기록" 탭에 남습니다. 지워진 사람도 같은 계정으로 다시 로그인하면 처음부터 가입할 수 있습니다.</p>
           <p class="admin-help" id="adminIncompleteCount"></p>
           <div class="admin-list" id="adminIncomplete"></div>
           <p class="empty-note admin-empty" id="adminIncompleteEmpty" style="display:none;">가입 미완료 계정이 없습니다.</p>
         </section>
         <section class="admin-section">
-          <h2>관리자</h2>
+          <h2 class="play-kicker"><span class="hi hi-lock" aria-hidden="true"></span>관리자</h2>
           <div id="adminAdmins" class="admin-list"></div>
           <p class="admin-help">관리자 지정·해제는 화면에서 할 수 없습니다(의도된 보호). Supabase SQL 에디터에서 실행합니다:</p>
           <pre class="admin-code">update public.profiles set is_admin = true where lower(username) = lower('사용자이름');</pre>
         </section>
 
         <section class="admin-section" id="adminBlockSection">
-          <h2>업로드 차단</h2>
+          <h2 class="play-kicker"><span class="hi hi-close" aria-hidden="true"></span>업로드 차단</h2>
           <p class="admin-help">업로드를 막을 계정을 사용자 이름으로 찾습니다. 차단된 계정은 새 작품을 올릴 수 없고(서버의 insert 트리거가 막습니다), 이미 올린 작품과 계정 자체는 그대로 남습니다. 지워도 다시 올리는 경우에 씁니다.</p>
           <p class="admin-help admin-settings-unavailable" id="adminBlockUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_admin_moderation.sql</code> 을 먼저 실행하세요.</p>
           <div class="admin-toolbar">
             <label class="admin-field admin-field-grow"><span class="sr-only">사용자 이름 검색</span>
-              <input type="search" id="adminBlockSearch" placeholder="사용자 이름 검색" autocomplete="off">
+              <input type="search" class="hi-search" id="adminBlockSearch" placeholder="사용자 이름 검색" autocomplete="off">
             </label>
-            <button type="button" class="admin-btn" id="adminBlockSearchBtn">찾기</button>
+            <button type="button" class="h-btn small admin-btn" id="adminBlockSearchBtn">찾기</button>
           </div>
           <div class="admin-list" id="adminBlockResults"></div>
           <h3 class="admin-subhead">차단된 계정</h3>
@@ -339,14 +343,14 @@
           <p class="empty-note admin-empty" id="adminBlockedEmpty" style="display:none;">차단된 계정이 없습니다.</p>
         </section>
         <section class="admin-section" id="adminRankSection">
-          <h2>순위 제외</h2>
+          <h2 class="play-kicker"><span class="hi hi-minus" aria-hidden="true"></span>순위 제외</h2>
           <p class="admin-help">계정을 조각 찾기 순위에서 뺍니다 — 운영자·테스트 계정용. 기록은 그대로 남고 본인 프로필의 개인 기록으로는 보이지만, 명예의 전당·작품별 순위·메달 수·최근 게임 목록에는 나오지 않습니다. 지우는 것이 없고 언제든 되돌립니다. "기록" 탭에 남습니다.</p>
           <p class="admin-help admin-settings-unavailable" id="adminRankUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_game_medal_rules.sql</code> 을 먼저 실행하세요.</p>
           <div class="admin-toolbar">
             <label class="admin-field admin-field-grow"><span class="sr-only">사용자 이름 검색</span>
-              <input type="search" id="adminRankSearch" placeholder="사용자 이름 검색" autocomplete="off">
+              <input type="search" class="hi-search" id="adminRankSearch" placeholder="사용자 이름 검색" autocomplete="off">
             </label>
-            <button type="button" class="admin-btn" id="adminRankSearchBtn">검색</button>
+            <button type="button" class="h-btn small admin-btn" id="adminRankSearchBtn">검색</button>
           </div>
           <div class="admin-list" id="adminRankResults"></div>
           <h3 class="admin-subhead">순위 제외 계정</h3>
@@ -357,7 +361,7 @@
 
         <div class="admin-panel" data-panel="broadcast" role="tabpanel" hidden>
         <section class="admin-section">
-          <h2>전체 공지</h2>
+          <h2 class="play-kicker"><span class="hi hi-sound" aria-hidden="true"></span>전체 공지</h2>
           <p class="admin-help">모든 회원에게 알림을 한 번에 보냅니다. 알림 종에 쌓이고, 푸시를 켜 둔 기기에는 바로 뜹니다. <strong>보낸 뒤에는 취소할 수 없습니다</strong> — 내용을 먼저 확인하세요.</p>
           <p class="admin-help admin-settings-unavailable" id="adminBroadcastUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_admin_broadcast.sql</code> 을 먼저 실행하세요.</p>
           <div class="field">
@@ -379,7 +383,7 @@
             </div>
           </div>
           <div class="admin-toolbar">
-            <button type="button" class="admin-btn primary" id="adminBroadcastSendBtn" disabled>공지 발송</button>
+            <button type="button" class="h-btn small main admin-btn" id="adminBroadcastSendBtn" disabled>공지 발송</button>
             <span class="admin-help" id="adminBroadcastTargets"></span>
           </div>
         </section>
@@ -387,12 +391,12 @@
 
         <div class="admin-panel" data-panel="design" role="tabpanel" hidden>
         <section class="admin-section" id="adminDesignSection">
-          <h2>디자인</h2>
+          <h2 class="play-kicker"><span class="hi hi-palette" aria-hidden="true"></span>디자인</h2>
           <p class="admin-help">사이트 화면의 색을 정합니다. 사이트 옵션과 같은 <code>site_settings</code> 행에 저장되고, 방문자에게는 다음 페이지 로드부터(늦어도 1분 안에) 적용됩니다. 슬라이더를 놓거나 색을 고르는 순간 저장됩니다.</p>
           <p class="admin-help admin-settings-unavailable" id="adminDesignUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_site_settings.sql</code> 을 먼저 실행하세요.</p>
           <div class="admin-settings" id="adminDesignSettings">
             <div class="admin-option-card">
-              <h3>라이트박스 · 작품 정보 카드</h3>
+              <h3><span class="hi hi-look" aria-hidden="true"></span>라이트박스 · 작품 정보 카드</h3>
               <p class="admin-help">작품을 열었을 때 오른쪽(휴대폰은 아래)에 나오는 <strong>작가 소개</strong>·<strong>작품 이야기</strong>·<strong>작업 이야기</strong> 카드의 배경과 테두리입니다. 색은 색 고르기나 색상·채도·명도 슬라이더로 바꾸고, 불투명도 0% 는 완전히 투명, 100% 는 불투명입니다.</p>
               <div class="design-preview" aria-label="미리보기 (라이트박스 바탕)">
                 <div class="design-preview-label">미리보기 (라이트박스 바탕)</div>
@@ -401,37 +405,37 @@
                 <div class="lb-card lb-card-process design-preview-card" data-preview="process"><div class="lb-card-head"><span class="lb-card-title">작업 이야기</span></div><p class="lb-card-body">작가가 어떻게 작업하는지가 이 카드에 들어갑니다.</p></div>
               </div>
               <div class="design-color" data-color-key="lbArtistBg">
-                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>작가 소개 — 배경</strong><span class="design-value"></span><button type="button" class="admin-btn design-reset">기본값으로</button></div>
+                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>작가 소개 — 배경</strong><span class="design-value"></span><button type="button" class="h-btn small admin-btn design-reset">기본값으로</button></div>
                 <div class="design-row"><label for="design-lbArtistBg">색</label><input id="design-lbArtistBg" type="color" data-setting="lbArtistBg" disabled><output data-setting-output="lbArtistBg"></output></div>
                 <div class="design-hsl"></div>
                 <div class="design-row"><label for="design-lbArtistBgAlpha">불투명도</label><input id="design-lbArtistBgAlpha" type="range" min="0" max="100" step="1" data-setting="lbArtistBgAlpha" disabled><span><output data-setting-output="lbArtistBgAlpha"></output>%</span></div>
               </div>
               <div class="design-color" data-color-key="lbArtistLine">
-                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>작가 소개 — 테두리</strong><span class="design-value"></span><button type="button" class="admin-btn design-reset">기본값으로</button></div>
+                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>작가 소개 — 테두리</strong><span class="design-value"></span><button type="button" class="h-btn small admin-btn design-reset">기본값으로</button></div>
                 <div class="design-row"><label for="design-lbArtistLine">색</label><input id="design-lbArtistLine" type="color" data-setting="lbArtistLine" disabled><output data-setting-output="lbArtistLine"></output></div>
                 <div class="design-hsl"></div>
                 <div class="design-row"><label for="design-lbArtistLineAlpha">불투명도</label><input id="design-lbArtistLineAlpha" type="range" min="0" max="100" step="1" data-setting="lbArtistLineAlpha" disabled><span><output data-setting-output="lbArtistLineAlpha"></output>%</span></div>
               </div>
               <div class="design-color" data-color-key="lbStoryBg">
-                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>작품 이야기 — 배경</strong><span class="design-value"></span><button type="button" class="admin-btn design-reset">기본값으로</button></div>
+                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>작품 이야기 — 배경</strong><span class="design-value"></span><button type="button" class="h-btn small admin-btn design-reset">기본값으로</button></div>
                 <div class="design-row"><label for="design-lbStoryBg">색</label><input id="design-lbStoryBg" type="color" data-setting="lbStoryBg" disabled><output data-setting-output="lbStoryBg"></output></div>
                 <div class="design-hsl"></div>
                 <div class="design-row"><label for="design-lbStoryBgAlpha">불투명도</label><input id="design-lbStoryBgAlpha" type="range" min="0" max="100" step="1" data-setting="lbStoryBgAlpha" disabled><span><output data-setting-output="lbStoryBgAlpha"></output>%</span></div>
               </div>
               <div class="design-color" data-color-key="lbStoryLine">
-                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>작품 이야기 — 테두리</strong><span class="design-value"></span><button type="button" class="admin-btn design-reset">기본값으로</button></div>
+                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>작품 이야기 — 테두리</strong><span class="design-value"></span><button type="button" class="h-btn small admin-btn design-reset">기본값으로</button></div>
                 <div class="design-row"><label for="design-lbStoryLine">색</label><input id="design-lbStoryLine" type="color" data-setting="lbStoryLine" disabled><output data-setting-output="lbStoryLine"></output></div>
                 <div class="design-hsl"></div>
                 <div class="design-row"><label for="design-lbStoryLineAlpha">불투명도</label><input id="design-lbStoryLineAlpha" type="range" min="0" max="100" step="1" data-setting="lbStoryLineAlpha" disabled><span><output data-setting-output="lbStoryLineAlpha"></output>%</span></div>
               </div>
               <div class="design-color" data-color-key="lbProcessBg">
-                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>작업 이야기 — 배경</strong><span class="design-value"></span><button type="button" class="admin-btn design-reset">기본값으로</button></div>
+                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>작업 이야기 — 배경</strong><span class="design-value"></span><button type="button" class="h-btn small admin-btn design-reset">기본값으로</button></div>
                 <div class="design-row"><label for="design-lbProcessBg">색</label><input id="design-lbProcessBg" type="color" data-setting="lbProcessBg" disabled><output data-setting-output="lbProcessBg"></output></div>
                 <div class="design-hsl"></div>
                 <div class="design-row"><label for="design-lbProcessBgAlpha">불투명도</label><input id="design-lbProcessBgAlpha" type="range" min="0" max="100" step="1" data-setting="lbProcessBgAlpha" disabled><span><output data-setting-output="lbProcessBgAlpha"></output>%</span></div>
               </div>
               <div class="design-color" data-color-key="lbProcessLine">
-                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>작업 이야기 — 테두리</strong><span class="design-value"></span><button type="button" class="admin-btn design-reset">기본값으로</button></div>
+                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>작업 이야기 — 테두리</strong><span class="design-value"></span><button type="button" class="h-btn small admin-btn design-reset">기본값으로</button></div>
                 <div class="design-row"><label for="design-lbProcessLine">색</label><input id="design-lbProcessLine" type="color" data-setting="lbProcessLine" disabled><output data-setting-output="lbProcessLine"></output></div>
                 <div class="design-hsl"></div>
                 <div class="design-row"><label for="design-lbProcessLineAlpha">불투명도</label><input id="design-lbProcessLineAlpha" type="range" min="0" max="100" step="1" data-setting="lbProcessLineAlpha" disabled><span><output data-setting-output="lbProcessLineAlpha"></output>%</span></div>
@@ -443,12 +447,12 @@
 
         <div class="admin-panel" data-panel="app" role="tabpanel" hidden>
         <section class="admin-section" id="adminAppSection">
-          <h2>앱 정보</h2>
+          <h2 class="play-kicker"><span class="hi hi-phone" aria-hidden="true"></span>앱 정보</h2>
           <p class="admin-help">Weavo 모바일 앱의 스토어 정보와 "Weavo 앱 다운로드" QR 설정입니다. 사이트 옵션과 같은 <code>site_settings</code> 행에 저장되고 다음 페이지 로드부터 적용됩니다.</p>
           <p class="admin-help admin-settings-unavailable" id="adminAppUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_site_settings.sql</code> 을 먼저 실행하세요.</p>
           <div class="admin-settings" id="adminAppSettings">
             <div class="admin-option-card" id="adminAppCard">
-              <h3>앱 정보 · 다운로드 QR</h3>
+              <h3><span class="hi hi-phone" aria-hidden="true"></span>앱 정보 · 다운로드 QR</h3>
               <p class="admin-help">켜면 모든 페이지 하단에 <strong>Weavo 앱 다운로드</strong> 버튼이 생깁니다. PC 에서는 QR 코드 창이 뜨고, 휴대폰에서는 <code>/app</code> 으로 이동해 <strong>앱이 있으면 앱을 열고, 없으면 아이폰은 App Store · 안드로이드는 Google Play</strong> 로 보냅니다. QR 코드는 늘 <code>https://weavo.art/app</code> 을 가리키므로 아래 값을 바꿔도 다시 만들 필요가 없습니다. 아래 값은 모두 공개 정보입니다(앱스토어 주소에 이미 드러나는 값).</p>
               <label class="admin-setting"><input type="checkbox" data-setting="appDownloadEnabled" disabled><span>하단 "Weavo 앱 다운로드" 버튼 표시 <em>(기본: 끔 — 스토어 정보가 하나 이상 채워져야 실제로 보임)</em></span></label>
               <div class="admin-setting admin-setting-range">
@@ -477,20 +481,20 @@
 
         <div class="admin-panel" data-panel="settings" role="tabpanel" hidden>
         <section class="admin-section" id="adminSettingsSection">
-          <h2>사이트 옵션</h2>
+          <h2 class="play-kicker"><span class="hi hi-menu" aria-hidden="true"></span>사이트 옵션</h2>
           <p class="admin-help">모든 방문자에게 다음 페이지 로드부터(늦어도 1분 안에) 적용됩니다. <code>site_settings</code> 한 행에 저장되며(<code>supabase_site_settings.sql</code>), 모든 사이트 옵션은 여기서만 설정합니다.</p>
           <p class="admin-help admin-settings-unavailable" id="adminSettingsUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_site_settings.sql</code> 을 먼저 실행하세요. 그 전까지는 모든 옵션이 기본값으로 동작합니다.</p>
           <div class="admin-settings" id="adminSettings">
 
             <div class="admin-option-card">
-              <h3>일반</h3>
+              <h3><span class="hi hi-home" aria-hidden="true"></span>일반</h3>
               <label class="admin-setting"><input type="checkbox" data-setting="showCampaignPreview" disabled><span>캠페인 페이지 오른쪽에 "미리보기"(기준 색상) 썸네일 표시 <em>(기본: 끔)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="countVisits" disabled><span>방문자 수 집계 — 브라우저마다 하루(한국 시간) 한 번, 회원·게스트를 구분해 "대시보드" 의 방문 통계에 표시 <em>(기본 켜짐; 끄면 서버의 record_visit() 도 기록하지 않음)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="freezeWatchdog" disabled><span>멈춤 진단 기록 — 페이지가 응답하지 않게 된 직전 상태(화면·마지막 동작·메모리)를 1초마다 남겨, 다음 접속 때 콘솔에서 <code>weavoFreezeReport()</code> 로 확인 <em>(기본 켜짐)</em></span></label>
             </div>
 
             <div class="admin-option-card">
-              <h3>전시장</h3>
+              <h3><span class="hi hi-door" aria-hidden="true"></span>전시장</h3>
               <p class="admin-help">홈의 "전시장 입장" 으로 들어가는 3D 전시장(<code>/ko/hall</code>)입니다. 캐릭터·아이템·꽃·실시간 위치 공유는 Supabase SQL 에디터에서 <code>supabase_hall.sql</code> 을 실행한 뒤부터 동작합니다.</p>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallEnabled" disabled> <strong>전시장 사용</strong> — 끄면 <code>/ko/hall</code> 에 안내문만 보이고 홈·게임·소개 페이지의 입구가 숨겨지며, 서버도 꽃 놓기·간식·아이템 지급을 거부합니다.</label>
@@ -556,7 +560,7 @@
             </div>
 
             <div class="admin-option-card">
-              <h3>조각 찾기 게임</h3>
+              <h3><span class="hi hi-puzzle" aria-hidden="true"></span>조각 찾기 게임</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="gameEnabled" disabled> <strong>게임 사용</strong> — 끄면 <code>/ko/game</code> 에 들어와도 안내문만 보이고, 서버도 게임 시작을 거부합니다.</label>
               </div>
@@ -591,7 +595,7 @@
             </div>
 
             <div class="admin-option-card">
-              <h3>숫자 색칠 게임</h3>
+              <h3><span class="hi hi-numbers" aria-hidden="true"></span>숫자 색칠 게임</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="pixelGameEnabled" disabled> <strong>게임 사용</strong> — 끄면 <code>/ko/coloring</code> 에 안내문만 보이고, 홈·게임 메뉴의 입구가 숨겨지며, 서버도 진행 저장을 거부합니다.</label>
               </div>
@@ -654,7 +658,7 @@
               <p class="admin-help">크기·색 설정은 앞으로 만드는 판부터 적용됩니다. 기존 판은 작품 처리 → 픽셀 판에서 다시 만들며, 다시 만든 판에서는 모두의 진행이 처음부터 시작됩니다.</p>
             </div>
             <div class="admin-option-card">
-              <h3>네트워크</h3>
+              <h3><span class="hi hi-people" aria-hidden="true"></span>네트워크</h3>
               <div class="admin-setting admin-setting-range">
                 <label for="adminNetworkOrbitSpeed">작가 아이콘이 떠도는 <strong>속도</strong>: 1 이면 5분에 한 바퀴, 3 이면 100초에 한 바퀴입니다. 올릴수록 화면이 살아 있어 보이지만 너무 빠르면 이름을 읽기 어렵습니다. <em>(기본: 3)</em></label>
                 <div class="admin-range"><input id="adminNetworkOrbitSpeed" type="range" min="1" max="10" step="1" data-setting="networkOrbitSpeed" disabled><output for="adminNetworkOrbitSpeed" data-setting-output="networkOrbitSpeed">3</output></div>
@@ -663,7 +667,7 @@
             </div>
 
             <div class="admin-option-card">
-              <h3>용량 한도</h3>
+              <h3><span class="hi hi-drums" aria-hidden="true"></span>용량 한도</h3>
               <p class="admin-help">위 "사용량" 의 사용률을 계산할 때 쓰는 요금제 한도입니다. 요금제를 바꾸면 이 두 값만 고치면 되고 배포는 필요 없습니다. 사용량 자체가 바뀌지는 않습니다.</p>
               <div class="admin-setting admin-setting-range">
                 <label for="adminDbLimitGb">DB 디스크 한도 (GB) — Supabase Pro 기본은 프로젝트당 8GB 입니다. 실제 값은 프로젝트 Settings → Compute and Disk 에서 확인합니다. <em>(기본: 8)</em></label>
@@ -674,7 +678,7 @@
             </div>
 
             <div class="admin-option-card">
-              <h3>업로드 제한</h3>
+              <h3><span class="hi hi-lock" aria-hidden="true"></span>업로드 제한</h3>
               <div class="admin-setting admin-setting-range">
                 <label for="adminUploadLimitCount">업로드 제한 — <strong>횟수</strong>: 한 계정이 아래 시간 동안 올릴 수 있는 작품 수. 작품을 자른 조각은 세지 않습니다. 서버의 insert 트리거가 강제하므로 스크립트로도 우회할 수 없습니다. <em>(기본: 20)</em></label>
                 <div class="admin-range"><input id="adminUploadLimitCount" type="range" min="1" max="200" step="1" data-setting="uploadLimitCount" disabled><output for="adminUploadLimitCount" data-setting-output="uploadLimitCount">20</output></div>
@@ -685,7 +689,7 @@
             </div>
 
             <div class="admin-option-card">
-              <h3>푸시 알림</h3>
+              <h3><span class="hi hi-sound" aria-hidden="true"></span>푸시 알림</h3>
               <p class="admin-help">앱·브라우저를 닫아 둔 동안에도 좋아요·댓글·답글·팔로우 알림을 보냅니다. 켜기 전에 <code>supabase_push.sql</code> 을 실행하고, <code>node tools/generate-vapid-keys.js</code> 로 만든 키 한 쌍 중 <strong>공개 키</strong>를 아래에 넣고 <strong>비밀 키</strong>는 Supabase 비밀값으로 등록한 뒤 Edge Function <code>push</code> 를 배포하세요. 값이 비어 있으면 알림 패널에 "알림 받기" 버튼이 나타나지 않습니다.</p>
               <label class="admin-setting"><input type="checkbox" data-setting="pushEnabled" disabled><span>푸시 알림 사용 <em>(기본: 끔 — 아래 두 값이 모두 채워져야 실제로 동작)</em></span></label>
               <div class="admin-setting admin-setting-range">
@@ -698,18 +702,18 @@
             </div>
 
             <div class="admin-option-card">
-              <h3>작품 조각</h3>
+              <h3><span class="hi hi-puzzle" aria-hidden="true"></span>작품 조각</h3>
               <div class="admin-setting admin-setting-range">
                 <label for="adminPieceGrid">작품 조각 — <strong>분할 개수</strong>: 작품을 가로·세로 몇 등분으로 잘라 모자이크 조각으로 쓸지. 7 이면 49조각. 새로 올리는 작품부터 적용되고, 기존 작품은 아래 "작품 조각" 의 "전체 다시 생성" 으로 바꿉니다. <em>(기본: 7)</em></label>
                 <div class="admin-range"><input id="adminPieceGrid" type="range" min="2" max="12" step="1" data-setting="pieceGrid" disabled><output for="adminPieceGrid" data-setting-output="pieceGrid">7</output></div>
                 <label for="adminPieceMatchDistance">작품 조각 — <strong>색 일치 기준</strong>: 조각 색과 빈 칸 색의 거리(Lab, 밝기 가중 0.2)가 이 값 이하일 때만 조각을 넣습니다. 낮을수록 엄격해 조각이 덜 들어가고 색은 더 정확합니다. 서버 매칭이 직접 읽어 강제합니다. <em>(기본: 20)</em></label>
                 <div class="admin-range"><input id="adminPieceMatchDistance" type="range" min="5" max="60" step="1" data-setting="pieceMatchDistance" disabled><output for="adminPieceMatchDistance" data-setting-output="pieceMatchDistance">20</output></div>
-                <p class="admin-help">기준을 바꾼 뒤 <button type="button" class="admin-btn" id="adminPieceApplyBtn">색 기준 전체 적용</button> 을 누르면 새 기준을 넘는 배치 조각을 풀고 대기 조각을 모두 다시 매칭합니다(<code>supabase_mosaic_pieces_retry.sql</code> 필요). 누르지 않으면 새 작품부터 적용되고, 기존 조각은 빈 칸이 생기거나 6시간 정리 때 서서히 반영됩니다.</p>
+                <p class="admin-help">기준을 바꾼 뒤 <button type="button" class="h-btn small admin-btn" id="adminPieceApplyBtn">색 기준 전체 적용</button> 을 누르면 새 기준을 넘는 배치 조각을 풀고 대기 조각을 모두 다시 매칭합니다(<code>supabase_mosaic_pieces_retry.sql</code> 필요). 누르지 않으면 새 작품부터 적용되고, 기존 조각은 빈 칸이 생기거나 6시간 정리 때 서서히 반영됩니다.</p>
               </div>
             </div>
 
             <div class="admin-option-card admin-option-card-grey">
-              <h3>빈 칸 회색</h3>
+              <h3><span class="hi hi-drop" aria-hidden="true"></span>빈 칸 회색</h3>
               <p class="admin-help">캠페인에서 아직 채워지지 않은 칸을 그리는 회색입니다. 홈 히어로·캠페인 카드·캠페인 격자·공유 카드가 모두 이 세 값으로 그려지며, 아래 미리보기는 진행 중인 캠페인에 지금 설정을 적용한 모습입니다.</p>
               <div class="admin-grey-split">
                 <div class="admin-grey-controls">
@@ -736,13 +740,13 @@
         <div class="admin-panel" data-panel="db" role="tabpanel" hidden>
         <section class="admin-section" id="adminDbSection">
           <div class="admin-section-head">
-            <h2>DB 업데이트</h2>
-            <button type="button" class="admin-btn" id="adminDbReloadBtn">다시 확인</button>
+            <h2 class="play-kicker"><span class="hi hi-drums" aria-hidden="true"></span>DB 업데이트</h2>
+            <button type="button" class="h-btn small admin-btn" id="adminDbReloadBtn">다시 확인</button>
           </div>
           <p class="admin-help">새 기능을 사이트에 올린 뒤 여기서 데이터베이스를 그에 맞게 바꿉니다. 번호 순서대로 하나씩 적용하고, 도중에 실패하면 그 파일이 바꾼 것을 모두 되돌립니다. 자동 백업은 매일 한 번 만들어지고 7일 동안 남습니다(<a href="https://supabase.com/dashboard/project/kzvheplmtzjmzcxjkxub/database/backups/scheduled" target="_blank" rel="noopener">Supabase 백업 화면</a>).</p>
 
           <div class="admin-option-card admin-db-setup" id="adminDbSetup" hidden>
-            <h3>처음 한 번만 하는 준비</h3>
+            <h3><span class="hi hi-pencil" aria-hidden="true"></span>처음 한 번만 하는 준비</h3>
             <p class="admin-help">아래 두 가지를 차례로 한 뒤 "다시 확인" 을 누르세요. 그다음부터는 이 화면에서 누르기만 하면 됩니다.</p>
             <ol class="admin-db-steps">
               <li>
@@ -771,7 +775,7 @@
 
         <div class="admin-panel" data-panel="log" role="tabpanel" hidden>
         <section class="admin-section" id="adminLogSection">
-          <h2>기록</h2>
+          <h2 class="play-kicker"><span class="hi hi-clock" aria-hidden="true"></span>기록</h2>
           <p class="admin-help">관리자가 이 화면에서 한 삭제·차단·DB 업데이트가 최신순으로 남습니다. 추가만 가능하고 고치거나 지울 수 없습니다. 최근 200건.</p>
           <p class="admin-help admin-settings-unavailable" id="adminLogUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_admin_moderation.sql</code> 을 먼저 실행하세요.</p>
           <div class="admin-list" id="adminLog"></div>

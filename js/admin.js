@@ -16,9 +16,10 @@ function adminFullDateTime(iso) {
   return new Date(iso).toLocaleString(CURRENT_LANG === 'ko' ? 'ko-KR' : 'en-US',
     { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
+// cls: the button's colour, a class of .h-btn (css/kit.css): main, pink …
 function adminActionBtn(label, onClick, cls) {
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'admin-btn' + (cls ? ' ' + cls : ''); b.textContent = label; b.onclick = onClick;
+  b.type = 'button'; b.className = 'h-btn small admin-btn' + (cls ? ' ' + cls : ''); b.textContent = label; b.onclick = onClick;
   return b;
 }
 
@@ -99,7 +100,7 @@ function adminReportRowEl(r, { subBy, comBy, profBy, reporterBy }) {
   // Status actions only — never a delete button here.
   const actions = document.createElement('div'); actions.className = 'admin-actions';
   if (r.status === 'open') {
-    actions.appendChild(adminActionBtn(tr('adminMarkResolved'), () => setAdminReportStatus(r.id, 'resolved'), 'primary'));
+    actions.appendChild(adminActionBtn(tr('adminMarkResolved'), () => setAdminReportStatus(r.id, 'resolved'), 'mint'));
     actions.appendChild(adminActionBtn(tr('adminMarkDismissed'), () => setAdminReportStatus(r.id, 'dismissed')));
   } else {
     actions.appendChild(adminActionBtn(tr('adminReopen'), () => setAdminReportStatus(r.id, 'open')));
@@ -153,7 +154,7 @@ async function loadAdminCampaigns() {
     // they go away with their live campaign.
     if (!p.is_archived) {
       actions.appendChild(adminActionBtn(tr('adminEditLabel'), () => openAdminEditCampaign(p)));
-      actions.appendChild(adminActionBtn(tr('deleteLabel'), () => deleteAdminCampaign(p), 'danger'));
+      actions.appendChild(adminActionBtn(tr('deleteLabel'), () => deleteAdminCampaign(p), 'pink'));
     }
     row.append(main, actions);
     list.appendChild(row);
@@ -531,7 +532,7 @@ function adminRankRowEl(p) {
   actions.appendChild(adminActionBtn(
     p.ranking_excluded ? tr('adminRankIncludeLabel') : tr('adminRankLabel'),
     () => setAdminRankExcluded(p, !p.ranking_excluded),
-    p.ranking_excluded ? '' : 'danger'
+    p.ranking_excluded ? '' : 'pink'
   ));
   row.append(target, meta, actions);
   return row;
@@ -1076,7 +1077,7 @@ async function loadAdminIncomplete() {
     const row = adminMemberRow(p, { withTime: true });
     const age = Date.now() - new Date(p.created_at).getTime();
     if (age >= INCOMPLETE_MIN_AGE_MS) {
-      row.appendChild(adminActionBtn(tr('adminIncompleteDelete'), () => deleteAdminIncomplete(p), 'danger'));
+      row.appendChild(adminActionBtn(tr('adminIncompleteDelete'), () => deleteAdminIncomplete(p), 'pink'));
     } else {
       const wait = document.createElement('span');
       wait.className = 'admin-meta';
@@ -1387,8 +1388,8 @@ function initAdminDesign() {
     const valueEl = group.querySelector('.design-value');
     const showValue = () => {
       const rgba = hexAlphaToRgba(colorEl.value, alphaEl.value);
-      // Over the lightbox's dark ground, the way the colour really shows.
-      if (swatch) swatch.style.background = rgba ? `linear-gradient(${rgba},${rgba}),#1b201d` : colorEl.value;
+      // Over the milk of the lightbox's text column, the way the colour really shows.
+      if (swatch) swatch.style.background = rgba ? `linear-gradient(${rgba},${rgba}),#fffdf7` : colorEl.value;
       if (valueEl) valueEl.textContent = `${hexToRgbText(colorEl.value)} · ${alphaEl.value}%`;
       paintAdminDesignPreview();
     };
@@ -2043,7 +2044,7 @@ function adminProfileRowEl(p) {
   actions.appendChild(adminActionBtn(
     p.upload_blocked ? tr('adminUnblockLabel') : tr('adminBlockLabel'),
     () => setAdminUploadBlocked(p, !p.upload_blocked),
-    p.upload_blocked ? '' : 'danger'
+    p.upload_blocked ? '' : 'pink'
   ));
 
   row.append(target, meta, actions);
@@ -2110,6 +2111,9 @@ function showAdminTab(name) {
     const on = btn.dataset.tab === name;
     btn.classList.toggle('active', on);
     btn.setAttribute('aria-selected', on ? 'true' : 'false');
+    // On a phone the tabs are a row to swipe: bring the open one to the middle.
+    const rail = btn.parentElement;
+    if (on) rail.scrollLeft = btn.offsetLeft - rail.offsetLeft - (rail.clientWidth - btn.offsetWidth) / 2;
   });
   document.querySelectorAll('.admin-panel').forEach(panel => { panel.hidden = panel.dataset.panel !== name; });
   if (adminTabsLoaded.has(name)) return;

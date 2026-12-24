@@ -57,40 +57,44 @@
     <div class="backnav">
       <a class="back" href="/en/campaigns">&larr; Back</a>
     </div>
-    <div class="legal-page admin-page">
+    <div class="play-page admin-page">
       <h1>Admin</h1>
-      <p class="admin-notice" id="adminNotice" style="display:none;">This page is for admins only. Please sign in with an admin account.</p>
+      <div class="play-notice" id="adminNotice" style="display:none;">
+        <img class="play-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy">
+        <p>This page is for admins only. Please sign in with an admin account.</p>
+      </div>
       <div id="adminBody" style="display:none;">
+        <img class="play-doll admin-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy">
         <div class="admin-layout">
         <nav class="admin-tabs" id="adminTabs" role="tablist" aria-label="Admin sections">
-          <button type="button" class="admin-tab" data-tab="dashboard" role="tab" aria-selected="false">Dashboard</button>
-          <button type="button" class="admin-tab" data-tab="members" role="tab" aria-selected="false">Members</button>
-          <button type="button" class="admin-tab" data-tab="games" role="tab" aria-selected="false">Game records</button>
-          <button type="button" class="admin-tab" data-tab="design" role="tab" aria-selected="false">Design</button>
-          <button type="button" class="admin-tab" data-tab="artworks" role="tab" aria-selected="false">Artworks</button>
-          <button type="button" class="admin-tab" data-tab="comments" role="tab" aria-selected="false">Comments</button>
-          <button type="button" class="admin-tab" data-tab="settings" role="tab" aria-selected="false">Site options</button>
-          <button type="button" class="admin-tab" data-tab="reports" role="tab" aria-selected="false">Reports<span class="admin-tab-badge" id="adminReportsBadge" hidden>0</span></button>
-          <button type="button" class="admin-tab" data-tab="campaigns" role="tab" aria-selected="false">Campaigns</button>
-          <button type="button" class="admin-tab" data-tab="tools" role="tab" aria-selected="false">Maintenance</button>
-          <button type="button" class="admin-tab" data-tab="broadcast" role="tab" aria-selected="false">Announce</button>
-          <button type="button" class="admin-tab" data-tab="app" role="tab" aria-selected="false">App info</button>
-          <button type="button" class="admin-tab" data-tab="db" role="tab" aria-selected="false">DB updates<span class="admin-tab-badge" id="adminDbBadge" hidden>0</span></button>
-          <button type="button" class="admin-tab" data-tab="log" role="tab" aria-selected="false">Log</button>
+          <button type="button" class="admin-tab" data-tab="dashboard" role="tab" aria-selected="false"><span class="hi hi-home" aria-hidden="true"></span>Dashboard</button>
+          <button type="button" class="admin-tab" data-tab="members" role="tab" aria-selected="false"><span class="hi hi-people" aria-hidden="true"></span>Members</button>
+          <button type="button" class="admin-tab" data-tab="games" role="tab" aria-selected="false"><span class="hi hi-trophy" aria-hidden="true"></span>Game records</button>
+          <button type="button" class="admin-tab" data-tab="design" role="tab" aria-selected="false"><span class="hi hi-palette" aria-hidden="true"></span>Design</button>
+          <button type="button" class="admin-tab" data-tab="artworks" role="tab" aria-selected="false"><span class="hi hi-picture" aria-hidden="true"></span>Artworks</button>
+          <button type="button" class="admin-tab" data-tab="comments" role="tab" aria-selected="false"><span class="hi hi-talk" aria-hidden="true"></span>Comments</button>
+          <button type="button" class="admin-tab" data-tab="settings" role="tab" aria-selected="false"><span class="hi hi-menu" aria-hidden="true"></span>Site options</button>
+          <button type="button" class="admin-tab" data-tab="reports" role="tab" aria-selected="false"><span class="hi hi-flag" aria-hidden="true"></span>Reports<span class="admin-tab-badge" id="adminReportsBadge" hidden>0</span></button>
+          <button type="button" class="admin-tab" data-tab="campaigns" role="tab" aria-selected="false"><span class="hi hi-gallery" aria-hidden="true"></span>Campaigns</button>
+          <button type="button" class="admin-tab" data-tab="tools" role="tab" aria-selected="false"><span class="hi hi-puzzle" aria-hidden="true"></span>Maintenance</button>
+          <button type="button" class="admin-tab" data-tab="broadcast" role="tab" aria-selected="false"><span class="hi hi-sound" aria-hidden="true"></span>Announce</button>
+          <button type="button" class="admin-tab" data-tab="app" role="tab" aria-selected="false"><span class="hi hi-phone" aria-hidden="true"></span>App info</button>
+          <button type="button" class="admin-tab" data-tab="db" role="tab" aria-selected="false"><span class="hi hi-drums" aria-hidden="true"></span>DB updates<span class="admin-tab-badge" id="adminDbBadge" hidden>0</span></button>
+          <button type="button" class="admin-tab" data-tab="log" role="tab" aria-selected="false"><span class="hi hi-clock" aria-hidden="true"></span>Log</button>
         </nav>
         <div class="admin-panels">
 
         <div class="admin-panel" data-panel="dashboard" role="tabpanel" hidden>
         <section class="admin-section" id="adminVisitsSection">
-          <h2>Visitors</h2>
+          <h2 class="play-kicker"><span class="hi hi-walk" aria-hidden="true"></span>Visitors</h2>
           <p class="admin-help">Browsers that opened the site, counted once per day (Asia/Seoul) per browser; a <strong>member</strong> is a browser with a signed-in session at that moment, everything else is a <strong>guest</strong>. Two devices count twice, a guest who signs in the same day counts once on each side, and visitors without JavaScript and known crawlers are not counted. Recorded by <code>record_visit()</code> from <code>supabase_visit_stats.sql</code> — the "Count visitors" option below switches it off. New artworks and new members come from the existing tables — artworks count the original only, never the pieces it was cut into.</p>
           <p class="admin-help admin-settings-unavailable" id="adminVisitsUnavailable" style="display:none;">Not available yet — run <code>supabase_visit_stats.sql</code> in the Supabase SQL editor.</p>
           <div id="adminVisitsBody" style="display:none;">
             <div class="admin-usage">
-              <div class="admin-usage-tile"><div class="admin-usage-k">Today</div><div class="admin-usage-v" id="adminVisitsToday">—</div><div class="admin-usage-s"><span id="adminVisitsTodayMembers">—</span> members · <span id="adminVisitsTodayGuests">—</span> guests</div></div>
-              <div class="admin-usage-tile"><div class="admin-usage-k">Last 10 days</div><div class="admin-usage-v" id="adminVisitsTotal">—</div><div class="admin-usage-s"><span id="adminVisitsTotalMembers">—</span> members · <span id="adminVisitsTotalGuests">—</span> guests</div></div>
-              <div class="admin-usage-tile"><div class="admin-usage-k">New artworks today</div><div class="admin-usage-v" id="adminVisitsNewArtworks">—</div><div class="admin-usage-s"><span id="adminVisitsNewArtworksAll">—</span> in 10 days</div></div>
-              <div class="admin-usage-tile"><div class="admin-usage-k">New members today</div><div class="admin-usage-v" id="adminVisitsNewMembers">—</div><div class="admin-usage-s"><span id="adminVisitsNewMembersAll">—</span> in 10 days</div></div>
+              <div class="admin-usage-tile butter"><div class="admin-usage-k">Today</div><div class="admin-usage-v" id="adminVisitsToday">—</div><div class="admin-usage-s"><span id="adminVisitsTodayMembers">—</span> members · <span id="adminVisitsTodayGuests">—</span> guests</div></div>
+              <div class="admin-usage-tile butter"><div class="admin-usage-k">Last 10 days</div><div class="admin-usage-v" id="adminVisitsTotal">—</div><div class="admin-usage-s"><span id="adminVisitsTotalMembers">—</span> members · <span id="adminVisitsTotalGuests">—</span> guests</div></div>
+              <div class="admin-usage-tile blue"><div class="admin-usage-k">New artworks today</div><div class="admin-usage-v" id="adminVisitsNewArtworks">—</div><div class="admin-usage-s"><span id="adminVisitsNewArtworksAll">—</span> in 10 days</div></div>
+              <div class="admin-usage-tile mint"><div class="admin-usage-k">New members today</div><div class="admin-usage-v" id="adminVisitsNewMembers">—</div><div class="admin-usage-s"><span id="adminVisitsNewMembersAll">—</span> in 10 days</div></div>
             </div>
             <div class="admin-chart" id="adminVisitsChart"></div>
             <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-members"></i>Members</span><span><i class="admin-chart-swatch admin-bar-guests"></i>Guests</span></div>
@@ -98,14 +102,14 @@
         </section>
 
         <section class="admin-section" id="adminUsageSection" style="display:none;">
-          <h2>Usage</h2>
+          <h2 class="play-kicker"><span class="hi hi-drums" aria-hidden="true"></span>Usage</h2>
           <p class="admin-help">Database and Storage (file) usage, and how much of the plan limit each one is. The limits are set under "Site options → Plan limits" below; the defaults match the <strong>Supabase Pro Plan</strong> this project runs on (8 GB database, 100 GB Storage). <strong>Monthly egress cannot be read from the database</strong>, so it is not shown here — see the Supabase dashboard → Reports → Usage (250 GB/mo on Pro).</p>
           <div class="admin-usage">
-            <div class="admin-usage-tile"><div class="admin-usage-k">Database</div><div class="admin-usage-v" id="adminDbSize">—</div><div class="admin-usage-s"><span class="admin-usage-share" id="adminDbShare">—</span></div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">Storage</div><div class="admin-usage-v" id="adminStorageSize">—</div><div class="admin-usage-s"><span id="adminStorageFiles">—</span> files · <span class="admin-usage-share" id="adminStorageShare">—</span></div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">Artworks (pieces waiting)</div><div class="admin-usage-v" id="adminCountSubmissions">—</div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">Campaign cells</div><div class="admin-usage-v" id="adminCountPixels">—</div><div class="admin-usage-s"><span id="adminCountProjects">—</span> active campaigns</div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">Members</div><div class="admin-usage-v" id="adminCountProfiles">—</div></div>
+            <div class="admin-usage-tile lilac"><div class="admin-usage-k">Database</div><div class="admin-usage-v" id="adminDbSize">—</div><div class="admin-usage-s"><span class="admin-usage-share" id="adminDbShare">—</span></div></div>
+            <div class="admin-usage-tile lilac"><div class="admin-usage-k">Storage</div><div class="admin-usage-v" id="adminStorageSize">—</div><div class="admin-usage-s"><span id="adminStorageFiles">—</span> files · <span class="admin-usage-share" id="adminStorageShare">—</span></div></div>
+            <div class="admin-usage-tile blue"><div class="admin-usage-k">Artworks (pieces waiting)</div><div class="admin-usage-v" id="adminCountSubmissions">—</div></div>
+            <div class="admin-usage-tile butter"><div class="admin-usage-k">Campaign cells</div><div class="admin-usage-v" id="adminCountPixels">—</div><div class="admin-usage-s"><span id="adminCountProjects">—</span> active campaigns</div></div>
+            <div class="admin-usage-tile mint"><div class="admin-usage-k">Members</div><div class="admin-usage-v" id="adminCountProfiles">—</div></div>
           </div>
         </section>
         </div>
@@ -113,7 +117,7 @@
         <div class="admin-panel" data-panel="reports" role="tabpanel" hidden>
         <section class="admin-section">
           <div class="admin-section-head">
-            <h2>Reports</h2>
+            <h2 class="play-kicker"><span class="hi hi-flag" aria-hidden="true"></span>Reports</h2>
             <label class="admin-filter"><input type="checkbox" id="adminReportsShowAll"> Show handled reports too</label>
           </div>
           <p class="admin-help">Open each reported artwork, comment or account from its link and review it <strong>one at a time</strong>; delete it from that screen if needed. This page only changes a report's status.</p>
@@ -125,9 +129,9 @@
         <div class="admin-panel" data-panel="artworks" role="tabpanel" hidden>
         <section class="admin-section" id="adminArtSection">
           <div class="admin-section-head">
-            <h2>Artworks</h2>
+            <h2 class="play-kicker"><span class="hi hi-picture" aria-hidden="true"></span>Artworks</h2>
             <div class="admin-actions">
-              <button type="button" class="admin-btn danger" id="adminArtDeleteBtn" disabled>Delete selected</button>
+              <button type="button" class="h-btn small pink admin-btn" id="adminArtDeleteBtn" disabled>Delete selected</button>
             </div>
           </div>
           <p class="admin-help">Every uploaded artwork, newest first. Tick the ones to remove — <strong>up to 20 per action</strong> — and deleting also removes the original image file from Storage. <strong>This cannot be undone</strong>: it is for spam and abuse, and the normal route is still to review a report and delete one piece at a time. Every deletion is written to the "Log" tab.</p>
@@ -141,7 +145,7 @@
               </select>
             </label>
             <label class="admin-field"><span>Artist</span>
-              <input type="search" id="adminArtAuthor" placeholder="Filter by artist name" autocomplete="off">
+              <input type="search" class="hi-search" id="adminArtAuthor" placeholder="Filter by artist name" autocomplete="off">
             </label>
             <label class="admin-filter"><input type="checkbox" id="adminArtSelectAll"> Select all shown</label>
             <span class="admin-sub" id="adminArtCount"></span>
@@ -149,16 +153,16 @@
           <p class="admin-help">Click an artist’s name to show only their work.</p>
           <div class="admin-grid" id="adminArtGrid"></div>
           <p class="empty-note admin-empty" id="adminArtEmpty" style="display:none;">No artworks.</p>
-          <div class="admin-more"><button type="button" class="admin-btn" id="adminArtMoreBtn" style="display:none;">Load more</button></div>
+          <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminArtMoreBtn" style="display:none;">Load more</button></div>
         </section>
         </div>
 
         <div class="admin-panel" data-panel="comments" role="tabpanel" hidden>
         <section class="admin-section" id="adminCommentsSection">
           <div class="admin-section-head">
-            <h2>Comments</h2>
+            <h2 class="play-kicker"><span class="hi hi-talk" aria-hidden="true"></span>Comments</h2>
             <div class="admin-actions">
-              <button type="button" class="admin-btn danger" id="adminComDeleteBtn" disabled>Delete selected</button>
+              <button type="button" class="h-btn small pink admin-btn" id="adminComDeleteBtn" disabled>Delete selected</button>
             </div>
           </div>
           <p class="admin-help">Every comment on the site, newest first. Tick the ones to remove — <strong>up to 20 per action</strong>. The artwork title links to the piece it is on. Deletions are written to the "Log" tab.</p>
@@ -169,15 +173,15 @@
           </div>
           <div class="admin-list" id="adminComments"></div>
           <p class="empty-note admin-empty" id="adminComEmpty" style="display:none;">No comments.</p>
-          <div class="admin-more"><button type="button" class="admin-btn" id="adminComMoreBtn" style="display:none;">Load more</button></div>
+          <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminComMoreBtn" style="display:none;">Load more</button></div>
         </section>
         </div>
 
         <div class="admin-panel" data-panel="campaigns" role="tabpanel" hidden>
         <section class="admin-section">
           <div class="admin-section-head">
-            <h2>Campaigns</h2>
-            <a href="/en/campaigns" class="cta-text" style="margin-top:0;">Create a new one from the campaign list</a>
+            <h2 class="play-kicker"><span class="hi hi-gallery" aria-hidden="true"></span>Campaigns</h2>
+            <a href="/en/campaigns" class="h-btn small admin-btn"><span class="hi hi-plus" aria-hidden="true"></span>Create a new one from the campaign list</a>
           </div>
           <p class="admin-help"><strong>Edit</strong> changes a campaign's title and description; its size and reference image are changed with Reshape on the campaign page. <strong>Create grid image</strong> appears only on campaigns made before the grid-image cache existed: it renders the cell colors into a small PNG once, so their pages stop reading every cell from the database. Deleting a campaign never deletes artwork — every piece returns to its artist's pool. Archived versions are removed together with their live campaign.</p>
           <div id="adminCampaigns" class="admin-list"></div>
@@ -188,8 +192,8 @@
         <div class="admin-panel" data-panel="tools" role="tabpanel" hidden>
         <section class="admin-section">
           <div class="admin-section-head">
-            <h2>Waiting in the pool <span class="admin-badge" id="adminPoolCount">0</span></h2>
-            <button type="button" class="admin-btn primary" id="adminPoolRunBtn">Place now</button>
+            <h2 class="play-kicker"><span class="hi hi-puzzle" aria-hidden="true"></span>Waiting in the pool <span class="admin-badge" id="adminPoolCount">0</span></h2>
+            <button type="button" class="h-btn small main admin-btn" id="adminPoolRunBtn">Place now</button>
           </div>
           <p class="admin-help">Artwork not yet in any campaign (fresh uploads, or pieces a campaign deletion returned). Matching only runs on events — upload, campaign creation, reshape, piece removal, campaign deletion — so <strong>Place now</strong> runs a pass immediately. Pieces whose color matches no open cell in an active campaign stay listed here.</p>
           <p class="admin-help">Pieces waiting: <strong id="adminPoolPieces">—</strong> — a piece joins its campaign on its own once an open cell matches its colour.</p>
@@ -199,93 +203,93 @@
 
         <section class="admin-section" id="adminPiecesSection">
           <div class="admin-section-head">
-            <h2>Artwork pieces</h2>
+            <h2 class="play-kicker"><span class="hi hi-puzzle" aria-hidden="true"></span>Artwork pieces</h2>
             <div class="admin-actions">
-              <button type="button" class="admin-btn primary" id="adminPiecesRunBtn" disabled>Cut pieces</button>
-              <button type="button" class="admin-btn" id="adminPiecesRegenBtn" disabled>Recut all</button>
+              <button type="button" class="h-btn small mint admin-btn" id="adminPiecesRunBtn" disabled>Cut pieces</button>
+              <button type="button" class="h-btn small admin-btn" id="adminPiecesRegenBtn" disabled>Recut all</button>
             </div>
           </div>
           <p class="admin-help">When an artwork is uploaded the browser cuts it into the piece grid set under "Site options", and only pieces whose colour matches an open cell go into a mosaic. Artwork without pieces (uploaded before this existed, or whose cut failed) gets them with "Cut pieces" — an artwork still placed whole is released from its cell and re-placed as pieces. After changing the grid, "Recut all" cuts every artwork again at the new size.</p>
           <p class="admin-help admin-settings-unavailable" id="adminPiecesUnavailable" style="display:none;">Not available yet — run <code>supabase_mosaic_pieces.sql</code> in the Supabase SQL editor first.</p>
           <div class="admin-usage">
-            <div class="admin-usage-tile"><div class="admin-usage-k">Artworks without pieces</div><div class="admin-usage-v" id="adminPiecesMissing">—</div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">Artworks with pieces</div><div class="admin-usage-v" id="adminPiecesDoneCount">—</div></div>
+            <div class="admin-usage-tile butter"><div class="admin-usage-k">Artworks without pieces</div><div class="admin-usage-v" id="adminPiecesMissing">—</div></div>
+            <div class="admin-usage-tile mint"><div class="admin-usage-k">Artworks with pieces</div><div class="admin-usage-v" id="adminPiecesDoneCount">—</div></div>
           </div>
         </section>
 
         <section class="admin-section" id="adminThumbsSection">
           <div class="admin-section-head">
-            <h2>Artwork thumbnails</h2>
-            <button type="button" class="admin-btn primary" id="adminThumbsRunBtn" disabled>Rebuild thumbnails</button>
+            <h2 class="play-kicker"><span class="hi hi-picture" aria-hidden="true"></span>Artwork thumbnails</h2>
+            <button type="button" class="h-btn small blue admin-btn" id="adminThumbsRunBtn" disabled>Rebuild thumbnails</button>
           </div>
           <p class="admin-help">When a piece is uploaded the browser makes a thumbnail (longest side 480px; an original that small is used as is) and a micro thumbnail (16×16, for the campaign grid). This shows how many pieces are missing either one; <strong>Rebuild thumbnails</strong> reads those originals and makes what is missing, one piece at a time. The artwork itself is never changed.</p>
           <p class="admin-help admin-settings-unavailable" id="adminThumbsUnavailable" style="display:none;">Not available yet — run <code>supabase_mosaic_micro_thumbs.sql</code> in the Supabase SQL editor first.</p>
           <div class="admin-usage">
-            <div class="admin-usage-tile"><div class="admin-usage-k">Missing thumbnail</div><div class="admin-usage-v" id="adminThumbsMissing">—</div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">Missing micro thumbnail</div><div class="admin-usage-v" id="adminMicroMissing">—</div></div>
+            <div class="admin-usage-tile butter"><div class="admin-usage-k">Missing thumbnail</div><div class="admin-usage-v" id="adminThumbsMissing">—</div></div>
+            <div class="admin-usage-tile butter"><div class="admin-usage-k">Missing micro thumbnail</div><div class="admin-usage-v" id="adminMicroMissing">—</div></div>
           </div>
         </section>
         <section class="admin-section" id="adminDisplaySection">
           <div class="admin-section-head">
-            <h2>Display images</h2>
-            <button type="button" class="admin-btn primary" id="adminDisplayRunBtn" disabled>Build display images</button>
+            <h2 class="play-kicker"><span class="hi hi-look" aria-hidden="true"></span>Display images</h2>
+            <button type="button" class="h-btn small blue admin-btn" id="adminDisplayRunBtn" disabled>Build display images</button>
           </div>
           <p class="admin-help">The <strong>1600px display copy</strong> (a few hundred KB) an opened artwork (lightbox) shows instead of waiting for the original (1.6 MB on average). Artworks uploaded from 2026-10-03 get one at upload; build the older ones once with this button (this browser reads each original and makes it). An artwork without one still shows fine from its original, and zoom / full screen always use the original. Transparent pictures (PNG) are skipped so they don&rsquo;t turn black, and keep their original.</p>
           <p class="admin-help admin-settings-unavailable" id="adminDisplayUnavailable" style="display:none;">Not available yet — run <code>supabase_mosaic_display_image.sql</code> in the Supabase SQL editor first.</p>
           <div class="admin-usage">
-            <div class="admin-usage-tile"><div class="admin-usage-k">Artworks without a display image</div><div class="admin-usage-v" id="adminDisplayMissing">—</div></div>
+            <div class="admin-usage-tile butter"><div class="admin-usage-k">Artworks without a display image</div><div class="admin-usage-v" id="adminDisplayMissing">—</div></div>
           </div>
         </section>
         <section class="admin-section" id="adminPixelSection">
           <div class="admin-section-head">
-            <h2>Pixel boards</h2>
+            <h2 class="play-kicker"><span class="hi hi-numbers" aria-hidden="true"></span>Pixel boards</h2>
             <div class="admin-actions">
-              <button type="button" class="admin-btn primary" id="adminPixelRunBtn" disabled>Make boards</button>
-              <button type="button" class="admin-btn" id="adminPixelRegenBtn" disabled>Rebuild all</button>
+              <button type="button" class="h-btn small lilac admin-btn" id="adminPixelRunBtn" disabled>Make boards</button>
+              <button type="button" class="h-btn small admin-btn" id="adminPixelRegenBtn" disabled>Rebuild all</button>
             </div>
           </div>
           <p class="admin-help">The color-by-number game paints a stored board per artwork (made here in the browser from the thumbnail). An artwork without one is converted for each player when opened and that player's progress stays on their device — <strong>Make boards</strong> stores the missing ones so everyone paints the same board. Artworks the artist opted out, and blank or single-color pictures, are skipped. <strong>Rebuild all</strong> remakes every board with the current options; progress on those boards starts over.</p>
           <p class="admin-help admin-settings-unavailable" id="adminPixelUnavailable" style="display:none;">Not available yet — run <code>supabase_pixel_game.sql</code> in the Supabase SQL editor first.</p>
           <div class="admin-usage">
-            <div class="admin-usage-tile"><div class="admin-usage-k">Artworks without a board</div><div class="admin-usage-v" id="adminPixelMissing">—</div></div>
-            <div class="admin-usage-tile"><div class="admin-usage-k">Artworks with a board</div><div class="admin-usage-v" id="adminPixelDone">—</div></div>
+            <div class="admin-usage-tile butter"><div class="admin-usage-k">Artworks without a board</div><div class="admin-usage-v" id="adminPixelMissing">—</div></div>
+            <div class="admin-usage-tile mint"><div class="admin-usage-k">Artworks with a board</div><div class="admin-usage-v" id="adminPixelDone">—</div></div>
           </div>
         </section>
         </div>
 
         <div class="admin-panel" data-panel="games" role="tabpanel" hidden>
         <section class="admin-section" id="adminRecentGamesSection">
-          <h2>Recent games</h2>
+          <h2 class="play-kicker"><span class="hi hi-puzzle" aria-hidden="true"></span>Recent games</h2>
           <p class="admin-help"><strong>Find the Pieces</strong> runs and <strong>Color by Number</strong> completions together, newest first (the find list moved here from the game page on 2026-10-03). Find runs show time and hints; colouring shows the level and cells painted (colouring keeps no time). Ranking-excluded accounts are shown too. Abandoned games and signed-out play leave no record, so they never appear.</p>
           <p class="admin-help admin-settings-unavailable" id="adminRecentGamesUnavailable" style="display:none;">Not available yet — run <code>supabase_game_admin_recent.sql</code> in the Supabase SQL editor first.</p>
           <div class="admin-list" id="adminRecentGames"></div>
           <p class="empty-note admin-empty" id="adminRecentGamesEmpty" style="display:none;">No finished games yet.</p>
-          <div class="admin-more"><button type="button" class="admin-btn" id="adminRecentGamesMore" style="display:none;">Load more</button></div>
+          <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminRecentGamesMore" style="display:none;">Load more</button></div>
         </section>
         <section class="admin-section" id="adminGamesSection">
           <div class="admin-section-head">
-            <h2>Game records</h2>
+            <h2 class="play-kicker"><span class="hi hi-trophy" aria-hidden="true"></span>Game records</h2>
             <div class="admin-actions">
-              <button type="button" class="admin-btn danger" id="adminGameVoidBtn" disabled>Void selected</button>
-              <button type="button" class="admin-btn" id="adminGameUnvoidBtn" disabled>Restore selected</button>
+              <button type="button" class="h-btn small pink admin-btn" id="adminGameVoidBtn" disabled>Void selected</button>
+              <button type="button" class="h-btn small admin-btn" id="adminGameUnvoidBtn" disabled>Restore selected</button>
             </div>
           </div>
           <p class="admin-help">Every best time in the find-the-piece game, newest first — the rows medals come from. <strong>Voiding</strong> keeps the row but takes it out of the rankings and medals; a voided record can be restored, and a new personal best by the same player replaces it. <strong>Up to 20 per action.</strong> Both are written to the "Log" tab. To take a whole account out of the rankings use Members → Ranking exclusion instead.</p>
           <p class="admin-help admin-settings-unavailable" id="adminGameUnavailable" style="display:none;">Not available yet — run <code>supabase_game_medal_rules.sql</code> in the Supabase SQL editor first.</p>
           <div class="admin-toolbar">
             <label class="admin-field admin-field-grow"><span class="sr-only">Search</span>
-              <input type="search" id="adminGameSearch" placeholder="Username or artwork title" autocomplete="off">
+              <input type="search" class="hi-search" id="adminGameSearch" placeholder="Username or artwork title" autocomplete="off">
             </label>
-            <button type="button" class="admin-btn" id="adminGameSearchBtn">Search</button>
+            <button type="button" class="h-btn small admin-btn" id="adminGameSearchBtn">Search</button>
             <label class="admin-filter"><input type="checkbox" id="adminGameSelectAll"> Select all shown</label>
             <span class="admin-sub" id="adminGameCount"></span>
           </div>
           <div class="admin-list" id="adminGameRows"></div>
           <p class="empty-note admin-empty" id="adminGameEmpty" style="display:none;">No records.</p>
-          <div class="admin-more"><button type="button" class="admin-btn" id="adminGameMoreBtn" style="display:none;">Load more</button></div>
+          <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminGameMoreBtn" style="display:none;">Load more</button></div>
         </section>
         <section class="admin-section" id="adminGameTopSection">
-          <h2>Medal standings</h2>
+          <h2 class="play-kicker"><span class="hi hi-sparkle" aria-hidden="true"></span>Medal standings</h2>
           <p class="admin-help">Under the current rules — minimum recorders, exclusions, voids. The same numbers the hall of fame shows.</p>
           <div class="admin-list" id="adminGameTop"></div>
           <p class="empty-note admin-empty" id="adminGameTopEmpty" style="display:none;">Nobody holds a medal yet.</p>
@@ -293,7 +297,7 @@
         </div>
         <div class="admin-panel" data-panel="members" role="tabpanel" hidden>
         <section class="admin-section" id="adminNewMembersSection">
-          <h2>New members</h2>
+          <h2 class="play-kicker"><span class="hi hi-sprout" aria-hidden="true"></span>New members</h2>
           <p class="admin-help">Accounts created recently, including ones that have not picked a username yet (sign-up left unfinished). Change the window under <strong>New member window</strong> in Site options. <strong>Show</strong> widens the list to every member (up to 500) and <strong>Type</strong> narrows it to artists or members; each row says which it is.</p>
           <div class="admin-toolbar admin-member-filters">
             <label class="admin-filter">Show <select class="admin-select" id="adminMembersRange"><option value="recent">Recent sign-ups</option><option value="all">All members</option></select></label>
@@ -305,28 +309,28 @@
           <p class="empty-note admin-empty" id="adminNewMembersEmpty" style="display:none;">No accounts were created in this window.</p>
         </section>
         <section class="admin-section" id="adminIncompleteSection">
-          <h2>Incomplete sign-ups</h2>
+          <h2 class="play-kicker"><span class="hi hi-door" aria-hidden="true"></span>Incomplete sign-ups</h2>
           <p class="admin-help">Accounts that signed in with Google or Apple and left before choosing a username. Only an account with no username, no artworks and no comments, created <strong>more than 24 hours ago</strong>, can be deleted (so nobody is removed while filling in the form). The server re-checks the same conditions, deletes one account at a time, and each deletion is kept in the "Log" tab. A deleted person can sign in again with the same account and sign up from the start.</p>
           <p class="admin-help" id="adminIncompleteCount"></p>
           <div class="admin-list" id="adminIncomplete"></div>
           <p class="empty-note admin-empty" id="adminIncompleteEmpty" style="display:none;">No incomplete sign-ups.</p>
         </section>
         <section class="admin-section">
-          <h2>Admins</h2>
+          <h2 class="play-kicker"><span class="hi hi-lock" aria-hidden="true"></span>Admins</h2>
           <div id="adminAdmins" class="admin-list"></div>
           <p class="admin-help">Admins can't be granted or revoked from the site (by design). Run this in the Supabase SQL editor:</p>
           <pre class="admin-code">update public.profiles set is_admin = true where lower(username) = lower('username');</pre>
         </section>
 
         <section class="admin-section" id="adminBlockSection">
-          <h2>Upload block</h2>
+          <h2 class="play-kicker"><span class="hi hi-close" aria-hidden="true"></span>Upload block</h2>
           <p class="admin-help">Find an account by username to block its uploads. A blocked account cannot upload new artwork (an insert trigger on the server refuses it); what it already uploaded, and the account itself, stay untouched. Use it when deleting alone does not stop the flood.</p>
           <p class="admin-help admin-settings-unavailable" id="adminBlockUnavailable" style="display:none;">Not available yet — run <code>supabase_admin_moderation.sql</code> in the Supabase SQL editor first.</p>
           <div class="admin-toolbar">
             <label class="admin-field admin-field-grow"><span class="sr-only">Search username</span>
-              <input type="search" id="adminBlockSearch" placeholder="Search username" autocomplete="off">
+              <input type="search" class="hi-search" id="adminBlockSearch" placeholder="Search username" autocomplete="off">
             </label>
-            <button type="button" class="admin-btn" id="adminBlockSearchBtn">Search</button>
+            <button type="button" class="h-btn small admin-btn" id="adminBlockSearchBtn">Search</button>
           </div>
           <div class="admin-list" id="adminBlockResults"></div>
           <h3 class="admin-subhead">Blocked accounts</h3>
@@ -334,14 +338,14 @@
           <p class="empty-note admin-empty" id="adminBlockedEmpty" style="display:none;">No blocked accounts.</p>
         </section>
         <section class="admin-section" id="adminRankSection">
-          <h2>Ranking exclusion</h2>
+          <h2 class="play-kicker"><span class="hi hi-minus" aria-hidden="true"></span>Ranking exclusion</h2>
           <p class="admin-help">Take an account out of the find-the-piece rankings — for the site's own test accounts. Its runs are still recorded and still show on its own profile, but not in the hall of fame, the per-artwork podium, the medal counts or the recent-games list. Nothing is deleted; switch it back any time. Logged in the "Log" tab.</p>
           <p class="admin-help admin-settings-unavailable" id="adminRankUnavailable" style="display:none;">Not available yet — run <code>supabase_game_medal_rules.sql</code> in the Supabase SQL editor first.</p>
           <div class="admin-toolbar">
             <label class="admin-field admin-field-grow"><span class="sr-only">Search username</span>
-              <input type="search" id="adminRankSearch" placeholder="Search username" autocomplete="off">
+              <input type="search" class="hi-search" id="adminRankSearch" placeholder="Search username" autocomplete="off">
             </label>
-            <button type="button" class="admin-btn" id="adminRankSearchBtn">Search</button>
+            <button type="button" class="h-btn small admin-btn" id="adminRankSearchBtn">Search</button>
           </div>
           <div class="admin-list" id="adminRankResults"></div>
           <h3 class="admin-subhead">Excluded accounts</h3>
@@ -352,7 +356,7 @@
 
         <div class="admin-panel" data-panel="broadcast" role="tabpanel" hidden>
         <section class="admin-section">
-          <h2>Announcement</h2>
+          <h2 class="play-kicker"><span class="hi hi-sound" aria-hidden="true"></span>Announcement</h2>
           <p class="admin-help">Sends one notification to every member. It stays in their notification bell, and appears straight away on devices with push turned on. <strong>It cannot be taken back</strong> — read it over first.</p>
           <p class="admin-help admin-settings-unavailable" id="adminBroadcastUnavailable" style="display:none;">Not available yet — run <code>supabase_admin_broadcast.sql</code> in the Supabase SQL editor first.</p>
           <div class="field">
@@ -374,7 +378,7 @@
             </div>
           </div>
           <div class="admin-toolbar">
-            <button type="button" class="admin-btn primary" id="adminBroadcastSendBtn" disabled>Send announcement</button>
+            <button type="button" class="h-btn small main admin-btn" id="adminBroadcastSendBtn" disabled>Send announcement</button>
             <span class="admin-help" id="adminBroadcastTargets"></span>
           </div>
         </section>
@@ -382,12 +386,12 @@
 
         <div class="admin-panel" data-panel="design" role="tabpanel" hidden>
         <section class="admin-section" id="adminDesignSection">
-          <h2>Design</h2>
+          <h2 class="play-kicker"><span class="hi hi-palette" aria-hidden="true"></span>Design</h2>
           <p class="admin-help">Colours used on the site. Saved in the same <code>site_settings</code> row as the site options and applied to visitors from their next page load (within about a minute). A change saves when you release a slider or pick a colour.</p>
           <p class="admin-help admin-settings-unavailable" id="adminDesignUnavailable" style="display:none;">Not available yet — run <code>supabase_site_settings.sql</code> in the Supabase SQL editor first.</p>
           <div class="admin-settings" id="adminDesignSettings">
             <div class="admin-option-card">
-              <h3>Lightbox · artwork info cards</h3>
+              <h3><span class="hi hi-look" aria-hidden="true"></span>Lightbox · artwork info cards</h3>
               <p class="admin-help">Background and border of the <strong>About the artist</strong>, <strong>About the artwork</strong> and <strong>About the process</strong> cards shown beside (on a phone, below) an opened artwork. Change a colour with the picker or the hue, saturation and lightness sliders; opacity 0% is fully transparent, 100% solid.</p>
               <div class="design-preview" aria-label="Preview (lightbox background)">
                 <div class="design-preview-label">Preview (lightbox background)</div>
@@ -396,37 +400,37 @@
                 <div class="lb-card lb-card-process design-preview-card" data-preview="process"><div class="lb-card-head"><span class="lb-card-title">About the process</span></div><p class="lb-card-body">How the artist works goes in this card.</p></div>
               </div>
               <div class="design-color" data-color-key="lbArtistBg">
-                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>About the artist — background</strong><span class="design-value"></span><button type="button" class="admin-btn design-reset">Reset to default</button></div>
+                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>About the artist — background</strong><span class="design-value"></span><button type="button" class="h-btn small admin-btn design-reset">Reset to default</button></div>
                 <div class="design-row"><label for="design-lbArtistBg">Colour</label><input id="design-lbArtistBg" type="color" data-setting="lbArtistBg" disabled><output data-setting-output="lbArtistBg"></output></div>
                 <div class="design-hsl"></div>
                 <div class="design-row"><label for="design-lbArtistBgAlpha">Opacity</label><input id="design-lbArtistBgAlpha" type="range" min="0" max="100" step="1" data-setting="lbArtistBgAlpha" disabled><span><output data-setting-output="lbArtistBgAlpha"></output>%</span></div>
               </div>
               <div class="design-color" data-color-key="lbArtistLine">
-                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>About the artist — border</strong><span class="design-value"></span><button type="button" class="admin-btn design-reset">Reset to default</button></div>
+                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>About the artist — border</strong><span class="design-value"></span><button type="button" class="h-btn small admin-btn design-reset">Reset to default</button></div>
                 <div class="design-row"><label for="design-lbArtistLine">Colour</label><input id="design-lbArtistLine" type="color" data-setting="lbArtistLine" disabled><output data-setting-output="lbArtistLine"></output></div>
                 <div class="design-hsl"></div>
                 <div class="design-row"><label for="design-lbArtistLineAlpha">Opacity</label><input id="design-lbArtistLineAlpha" type="range" min="0" max="100" step="1" data-setting="lbArtistLineAlpha" disabled><span><output data-setting-output="lbArtistLineAlpha"></output>%</span></div>
               </div>
               <div class="design-color" data-color-key="lbStoryBg">
-                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>About the artwork — background</strong><span class="design-value"></span><button type="button" class="admin-btn design-reset">Reset to default</button></div>
+                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>About the artwork — background</strong><span class="design-value"></span><button type="button" class="h-btn small admin-btn design-reset">Reset to default</button></div>
                 <div class="design-row"><label for="design-lbStoryBg">Colour</label><input id="design-lbStoryBg" type="color" data-setting="lbStoryBg" disabled><output data-setting-output="lbStoryBg"></output></div>
                 <div class="design-hsl"></div>
                 <div class="design-row"><label for="design-lbStoryBgAlpha">Opacity</label><input id="design-lbStoryBgAlpha" type="range" min="0" max="100" step="1" data-setting="lbStoryBgAlpha" disabled><span><output data-setting-output="lbStoryBgAlpha"></output>%</span></div>
               </div>
               <div class="design-color" data-color-key="lbStoryLine">
-                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>About the artwork — border</strong><span class="design-value"></span><button type="button" class="admin-btn design-reset">Reset to default</button></div>
+                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>About the artwork — border</strong><span class="design-value"></span><button type="button" class="h-btn small admin-btn design-reset">Reset to default</button></div>
                 <div class="design-row"><label for="design-lbStoryLine">Colour</label><input id="design-lbStoryLine" type="color" data-setting="lbStoryLine" disabled><output data-setting-output="lbStoryLine"></output></div>
                 <div class="design-hsl"></div>
                 <div class="design-row"><label for="design-lbStoryLineAlpha">Opacity</label><input id="design-lbStoryLineAlpha" type="range" min="0" max="100" step="1" data-setting="lbStoryLineAlpha" disabled><span><output data-setting-output="lbStoryLineAlpha"></output>%</span></div>
               </div>
               <div class="design-color" data-color-key="lbProcessBg">
-                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>About the process — background</strong><span class="design-value"></span><button type="button" class="admin-btn design-reset">Reset to default</button></div>
+                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>About the process — background</strong><span class="design-value"></span><button type="button" class="h-btn small admin-btn design-reset">Reset to default</button></div>
                 <div class="design-row"><label for="design-lbProcessBg">Colour</label><input id="design-lbProcessBg" type="color" data-setting="lbProcessBg" disabled><output data-setting-output="lbProcessBg"></output></div>
                 <div class="design-hsl"></div>
                 <div class="design-row"><label for="design-lbProcessBgAlpha">Opacity</label><input id="design-lbProcessBgAlpha" type="range" min="0" max="100" step="1" data-setting="lbProcessBgAlpha" disabled><span><output data-setting-output="lbProcessBgAlpha"></output>%</span></div>
               </div>
               <div class="design-color" data-color-key="lbProcessLine">
-                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>About the process — border</strong><span class="design-value"></span><button type="button" class="admin-btn design-reset">Reset to default</button></div>
+                <div class="design-color-head"><span class="design-swatch" aria-hidden="true"></span><strong>About the process — border</strong><span class="design-value"></span><button type="button" class="h-btn small admin-btn design-reset">Reset to default</button></div>
                 <div class="design-row"><label for="design-lbProcessLine">Colour</label><input id="design-lbProcessLine" type="color" data-setting="lbProcessLine" disabled><output data-setting-output="lbProcessLine"></output></div>
                 <div class="design-hsl"></div>
                 <div class="design-row"><label for="design-lbProcessLineAlpha">Opacity</label><input id="design-lbProcessLineAlpha" type="range" min="0" max="100" step="1" data-setting="lbProcessLineAlpha" disabled><span><output data-setting-output="lbProcessLineAlpha"></output>%</span></div>
@@ -438,12 +442,12 @@
 
         <div class="admin-panel" data-panel="app" role="tabpanel" hidden>
         <section class="admin-section" id="adminAppSection">
-          <h2>App info</h2>
+          <h2 class="play-kicker"><span class="hi hi-phone" aria-hidden="true"></span>App info</h2>
           <p class="admin-help">Store details for the Weavo mobile app and the "Get the Weavo app" QR settings. Saved in the same <code>site_settings</code> row as the site options and applied from the next page load.</p>
           <p class="admin-help admin-settings-unavailable" id="adminAppUnavailable" style="display:none;">Not available yet — run <code>supabase_site_settings.sql</code> in the Supabase SQL editor first.</p>
           <div class="admin-settings" id="adminAppSettings">
             <div class="admin-option-card" id="adminAppCard">
-              <h3>App info · download QR</h3>
+              <h3><span class="hi hi-phone" aria-hidden="true"></span>App info · download QR</h3>
               <p class="admin-help">When on, every page footer gets a <strong>Get the Weavo app</strong> button. On a computer it shows a QR code; on a phone it goes to <code>/app</code>, which <strong>opens the app if installed, otherwise sends iPhone to the App Store and Android to Google Play</strong>. The QR code always points at <code>https://weavo.art/app</code>, so changing the values below never means making a new one. All of these values are public (they show in store URLs anyway).</p>
               <label class="admin-setting"><input type="checkbox" data-setting="appDownloadEnabled" disabled><span>Show the "Get the Weavo app" footer button <em>(default: off — appears only once at least one store is filled in)</em></span></label>
               <div class="admin-setting admin-setting-range">
@@ -472,20 +476,20 @@
 
         <div class="admin-panel" data-panel="settings" role="tabpanel" hidden>
         <section class="admin-section" id="adminSettingsSection">
-          <h2>Site options</h2>
+          <h2 class="play-kicker"><span class="hi hi-menu" aria-hidden="true"></span>Site options</h2>
           <p class="admin-help">Apply to every visitor from their next page load (within about a minute). Stored in the single <code>site_settings</code> row (<code>supabase_site_settings.sql</code>); every site option is set here and only here.</p>
           <p class="admin-help admin-settings-unavailable" id="adminSettingsUnavailable" style="display:none;">Not available yet — run <code>supabase_site_settings.sql</code> in the Supabase SQL editor first. Until then every option uses its default.</p>
           <div class="admin-settings" id="adminSettings">
 
             <div class="admin-option-card">
-              <h3>General</h3>
+              <h3><span class="hi hi-home" aria-hidden="true"></span>General</h3>
               <label class="admin-setting"><input type="checkbox" data-setting="showCampaignPreview" disabled><span>Show the "Preview" thumbnail (the reference colors) in the corner of campaign pages <em>(default: off)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="countVisits" disabled><span>Count visitors — once a day per browser (Asia/Seoul), members and guests separately, for the Visitors section on "Dashboard" <em>(default on; when off, record_visit() refuses on the server as well)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="freezeWatchdog" disabled><span>Freeze diagnostics — records the state just before a page stops responding (page, last action, memory) once a second, readable on the next visit with <code>weavoFreezeReport()</code> in the console <em>(default: on)</em></span></label>
             </div>
 
             <div class="admin-option-card">
-              <h3>Exhibition hall</h3>
+              <h3><span class="hi hi-door" aria-hidden="true"></span>Exhibition hall</h3>
               <p class="admin-help">The 3D hall behind "Enter the exhibition hall" on the home page (<code>/en/hall</code>). Characters, items, flowers and live positions work once <code>supabase_hall.sql</code> has been run in the Supabase SQL editor.</p>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallEnabled" disabled> <strong>Hall on</strong> &mdash; off shows a notice at <code>/en/hall</code>, hides its entries on the home, games and about pages, and makes the server refuse flowers, snacks and items.</label>
@@ -551,7 +555,7 @@
             </div>
 
             <div class="admin-option-card">
-              <h3>Find the Piece game</h3>
+              <h3><span class="hi hi-puzzle" aria-hidden="true"></span>Find the Piece game</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="gameEnabled" disabled> <strong>Game enabled</strong> — when off, <code>/en/game</code> shows a notice only, and the server refuses to start a game.</label>
               </div>
@@ -586,7 +590,7 @@
             </div>
 
             <div class="admin-option-card">
-              <h3>Color by Number game</h3>
+              <h3><span class="hi hi-numbers" aria-hidden="true"></span>Color by Number game</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="pixelGameEnabled" disabled> <strong>Game enabled</strong> — when off, <code>/en/coloring</code> shows a notice only, the home and game-menu entries hide, and the server refuses to save progress.</label>
               </div>
@@ -649,7 +653,7 @@
               <p class="admin-help">Size and color settings apply to boards made from now on. Rebuild existing ones under Artwork tools → Pixel boards; everyone's progress on a rebuilt board starts over.</p>
             </div>
             <div class="admin-option-card">
-              <h3>Network</h3>
+              <h3><span class="hi hi-people" aria-hidden="true"></span>Network</h3>
               <div class="admin-setting admin-setting-range">
                 <label for="adminNetworkOrbitSpeed">How fast the artist icons <strong>drift</strong>: 1 is one turn every 5 minutes, 3 is one turn every 100 seconds. Higher feels alive; too high and the names are hard to read. <em>(default: 3)</em></label>
                 <div class="admin-range"><input id="adminNetworkOrbitSpeed" type="range" min="1" max="10" step="1" data-setting="networkOrbitSpeed" disabled><output for="adminNetworkOrbitSpeed" data-setting-output="networkOrbitSpeed">3</output></div>
@@ -658,7 +662,7 @@
             </div>
 
             <div class="admin-option-card">
-              <h3>Plan limits</h3>
+              <h3><span class="hi hi-drums" aria-hidden="true"></span>Plan limits</h3>
               <p class="admin-help">The limits the "Usage" section above measures against. Changing plan means changing these two numbers — no deploy needed. They do not change actual usage.</p>
               <div class="admin-setting admin-setting-range">
                 <label for="adminDbLimitGb">Database disk limit (GB) — Supabase Pro includes 8 GB per project. The real figure is under project Settings → Compute and Disk. <em>(default: 8)</em></label>
@@ -669,7 +673,7 @@
             </div>
 
             <div class="admin-option-card">
-              <h3>Upload limits</h3>
+              <h3><span class="hi hi-lock" aria-hidden="true"></span>Upload limits</h3>
               <div class="admin-setting admin-setting-range">
                 <label for="adminUploadLimitCount">Upload limit — <strong>count</strong>: how many artworks one account may upload within the window below. The pieces an artwork is cut into don’t count. Enforced by an insert trigger on the server, so a script cannot route around it. <em>(default: 20)</em></label>
                 <div class="admin-range"><input id="adminUploadLimitCount" type="range" min="1" max="200" step="1" data-setting="uploadLimitCount" disabled><output for="adminUploadLimitCount" data-setting-output="uploadLimitCount">20</output></div>
@@ -680,7 +684,7 @@
             </div>
 
             <div class="admin-option-card">
-              <h3>Push notifications</h3>
+              <h3><span class="hi hi-sound" aria-hidden="true"></span>Push notifications</h3>
               <p class="admin-help">Delivers like / comment / reply / follow notifications while the app or browser is closed. Before switching it on: run <code>supabase_push.sql</code>, generate a key pair with <code>node tools/generate-vapid-keys.js</code>, paste the <strong>public</strong> key below, register the <strong>private</strong> one as a Supabase secret, and deploy the <code>push</code> Edge Function. While either field is empty no "Get notifications" button appears in the notification panel.</p>
               <label class="admin-setting"><input type="checkbox" data-setting="pushEnabled" disabled><span>Use push notifications <em>(default: off — both fields below must be filled in for anything to be delivered)</em></span></label>
               <div class="admin-setting admin-setting-range">
@@ -693,18 +697,18 @@
             </div>
 
             <div class="admin-option-card">
-              <h3>Artwork pieces</h3>
+              <h3><span class="hi hi-puzzle" aria-hidden="true"></span>Artwork pieces</h3>
               <div class="admin-setting admin-setting-range">
                 <label for="adminPieceGrid">Artwork pieces — <strong>grid</strong>: how many pieces across and down an artwork is cut into for the mosaic; 7 makes 49. Applies to new uploads; existing artwork changes with "Recut all" under "Artwork pieces" below. <em>(default: 7)</em></label>
                 <div class="admin-range"><input id="adminPieceGrid" type="range" min="2" max="12" step="1" data-setting="pieceGrid" disabled><output for="adminPieceGrid" data-setting-output="pieceGrid">7</output></div>
                 <label for="adminPieceMatchDistance">Artwork pieces — <strong>colour match</strong>: a piece only goes into an open cell whose colour is within this distance (Lab, lightness weighted 0.2). Lower is stricter: fewer pieces placed, truer colours. Enforced by the server-side matching. <em>(default: 20)</em></label>
                 <div class="admin-range"><input id="adminPieceMatchDistance" type="range" min="5" max="60" step="1" data-setting="pieceMatchDistance" disabled><output for="adminPieceMatchDistance" data-setting-output="pieceMatchDistance">20</output></div>
-                <p class="admin-help">After changing it, <button type="button" class="admin-btn" id="adminPieceApplyBtn">Apply colour match to all</button> releases placed pieces beyond the new threshold and re-matches every waiting piece (needs <code>supabase_mosaic_pieces_retry.sql</code>). Without it the new value applies to new uploads, and existing pieces follow as cells open or at the 6-hourly cleanup.</p>
+                <p class="admin-help">After changing it, <button type="button" class="h-btn small admin-btn" id="adminPieceApplyBtn">Apply colour match to all</button> releases placed pieces beyond the new threshold and re-matches every waiting piece (needs <code>supabase_mosaic_pieces_retry.sql</code>). Without it the new value applies to new uploads, and existing pieces follow as cells open or at the 6-hourly cleanup.</p>
               </div>
             </div>
 
             <div class="admin-option-card admin-option-card-grey">
-              <h3>Grey of open cells</h3>
+              <h3><span class="hi hi-drop" aria-hidden="true"></span>Grey of open cells</h3>
               <p class="admin-help">The grey a campaign’s still-empty cells are drawn in. The home hero, campaign cards, the campaign grid and share cards all use these three values; the preview below shows a live campaign with the current settings.</p>
               <div class="admin-grey-split">
                 <div class="admin-grey-controls">
@@ -731,13 +735,13 @@
         <div class="admin-panel" data-panel="db" role="tabpanel" hidden>
         <section class="admin-section" id="adminDbSection">
           <div class="admin-section-head">
-            <h2>DB updates</h2>
-            <button type="button" class="admin-btn" id="adminDbReloadBtn">Check again</button>
+            <h2 class="play-kicker"><span class="hi hi-drums" aria-hidden="true"></span>DB updates</h2>
+            <button type="button" class="h-btn small admin-btn" id="adminDbReloadBtn">Check again</button>
           </div>
           <p class="admin-help">After a new feature has been put on the site, this is where the database is changed to match. Updates are applied one at a time in the order of their numbers, and if one fails halfway, everything that file changed is taken back. Automatic backups are made once a day and kept for 7 days (<a href="https://supabase.com/dashboard/project/kzvheplmtzjmzcxjkxub/database/backups/scheduled" target="_blank" rel="noopener">Supabase backups</a>).</p>
 
           <div class="admin-option-card admin-db-setup" id="adminDbSetup" hidden>
-            <h3>To be done once</h3>
+            <h3><span class="hi hi-pencil" aria-hidden="true"></span>To be done once</h3>
             <p class="admin-help">Do these two things in order, then press "Check again". From then on, pressing a button here is all it takes.</p>
             <ol class="admin-db-steps">
               <li>
@@ -766,7 +770,7 @@
 
         <div class="admin-panel" data-panel="log" role="tabpanel" hidden>
         <section class="admin-section" id="adminLogSection">
-          <h2>Log</h2>
+          <h2 class="play-kicker"><span class="hi hi-clock" aria-hidden="true"></span>Log</h2>
           <p class="admin-help">Deletions, blocks and database updates made from this page, newest first. The log is append-only — it cannot be edited or deleted. Last 200 entries.</p>
           <p class="admin-help admin-settings-unavailable" id="adminLogUnavailable" style="display:none;">Not available yet — run <code>supabase_admin_moderation.sql</code> in the Supabase SQL editor first.</p>
           <div class="admin-list" id="adminLog"></div>
