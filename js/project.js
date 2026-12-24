@@ -112,8 +112,11 @@ async function openProject(id) {
 let projectViewMode = 'weavo';
 function setProjectViewMode(mode) {
   projectViewMode = mode;
-  document.getElementById('pvTabWeavo').classList.toggle('active', mode === 'weavo');
-  document.getElementById('pvTabList').classList.toggle('active', mode === 'list');
+  for (const [id, own] of [['pvTabWeavo', 'weavo'], ['pvTabList', 'list']]) {
+    const tab = document.getElementById(id);
+    tab.classList.toggle('active', mode === own);
+    tab.setAttribute('aria-pressed', String(mode === own));
+  }
   document.getElementById('weavoGridWrap').style.display = mode === 'weavo' ? '' : 'none';
   document.getElementById('projectListView').style.display = mode === 'list' ? '' : 'none';
 }
@@ -131,7 +134,7 @@ async function renderReferencePreview(project) {
   canvas.width = project.width * REF_PREVIEW_CELL_PX;
   canvas.height = project.height * REF_PREVIEW_CELL_PX;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#1c1c22';
+  ctx.fillStyle = '#fffefb';   // the paper it lies on, where the reference is transparent
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   for (const px of pixels || []) {
     ctx.fillStyle = `rgb(${px.target_r},${px.target_g},${px.target_b})`;
@@ -258,7 +261,7 @@ async function renderWeavoGrid(project) {
     } else {
       ctx.fillStyle = paint(c.target_r, c.target_g, c.target_b);
     }
-    // Cells butt up against each other — no gap. The old 1px gap let the dark
+    // Cells butt up against each other — no gap. The old 1px gap let the
     // stage show through as grid lines that flickered in and out whenever the
     // canvas was scaled to the screen (2026-09-10).
     ctx.fillRect(c.x * cellPx, c.y * cellPx, cellPx, cellPx);
@@ -298,6 +301,8 @@ async function renderWeavoGrid(project) {
   restoreMsView(project);
   const filledCount = filledSubs.length;
   document.getElementById('projectProgress').textContent = filledText(filledCount, cells.length);
+  const bar = document.getElementById('projectProgressFill');
+  if (bar) bar.style.width = `${cells.length ? (filledCount / cells.length) * 100 : 0}%`;
   renderProjectStats(filledSubs, cells.length);
   renderProjectList(filledSubs);
 }
@@ -402,8 +407,8 @@ let weavoSuppressClick = false;
 // project's width/height ratio.
 function fitWeavoStage(project) {
   const ratio = project.width / project.height;
-  // A portrait campaign is height-bound, so on a wide screen the dark
-  // stage would be mostly empty band either side of it. Narrow the stage
+  // A portrait campaign is height-bound, so on a wide screen the stage
+  // would be mostly empty band either side of it. Narrow the stage
   // to the mosaic plus room for the zoom toolbar (project.css keeps the
   // frame and gutters as the upper bound); landscape ones use the frame.
   // Cleared first so clientHeight reflects the CSS clamp alone.
@@ -416,10 +421,11 @@ function fitWeavoStage(project) {
   msStage.style.width = `${w}px`;
   msStage.style.height = `${h}px`;
 }
-// The stage's room: the wrap minus its padding. Only phones' full-screen
-// mode pads it (css/project.css) — top for the zoom bar, bottom for the
-// title card and view switch (--fs-bottom, kept by watchFsOverlay) — so the
-// mosaic fits between them instead of sliding under the card.
+// The stage's room: the wrap minus its padding (css/project.css). That is a
+// little on every side for the mosaic's paper edge; phones' full-screen mode
+// adds the zoom bar on top and the title card and view switch below
+// (--fs-bottom, kept by watchFsOverlay), so the mosaic fits between them
+// instead of sliding under the card.
 function weavoAvail() {
   const st = getComputedStyle(weavoWrap);
   return {
@@ -432,12 +438,14 @@ function weavoAvail() {
   if (!head || typeof ResizeObserver !== 'function') return;
   let last = -1;
   const update = () => {
-    // Fixed only in the phone full-screen mode; anywhere else no padding.
+    // Fixed only in the phone full-screen mode; anywhere else 0.
     const fixed = getComputedStyle(head).position === 'fixed';
     const px = fixed ? Math.max(0, Math.round(window.innerHeight - head.getBoundingClientRect().top + 8)) : 0;
     if (px === last) return;
     last = px;
     weavoWrap.style.setProperty('--fs-bottom', px + 'px');
+    // The list ends above the card too, or its last artworks stay under it.
+    document.getElementById('projectListView').style.setProperty('--fs-bottom', px + 'px');
     if (currentProject) fitWeavoStage(currentProject);
   };
   new ResizeObserver(update).observe(head);

@@ -246,113 +246,101 @@
 .scroll-hint svg{width:24px;height:24px;}
 .scroll-hint.hidden{display:none;}
 
-/* ---------- carousel ---------- */
-.carousel-section{flex-shrink:0;padding:20px 0 0;}
+/* ---------- campaigns page: the campaigns now running ----------
+   One large card at a time (2026-12-24, in the games' clothes): the mosaic on
+   its stage at the left, the words beside it; one over the other where there
+   is no room for that. The card is as tall as its words need — a description
+   is shown whole (≤300 chars, 2026-10-03). */
+.carousel-section{flex-shrink:0;padding:26px 0 0;}
 .carousel-section.empty{display:none;}
-.carousel-header{flex-shrink:0;display:flex;align-items:center;justify-content:space-between;width:100%;max-width:var(--frame-max);margin:0 auto 22px;padding:0 var(--gutter);}
-.carousel-header .section-label{margin:0;}
-.carousel-nav{display:flex;gap:10px;}
-.car-arrow{
-  width:46px;height:46px;border-radius:50%;border:1px solid var(--border-strong);background:var(--bg);color:var(--text);
-  font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;
-  transition:background .12s linear,border-color .12s linear,color .12s linear;
-}
-.car-arrow:hover{background:var(--primary);border-color:var(--primary);color:var(--bg);}
-.car-arrow:active{opacity:.85;}
-.car-arrow:disabled{opacity:.3;cursor:default;pointer-events:none;}
+.carousel-header{flex-shrink:0;display:flex;align-items:center;gap:14px;width:100%;max-width:var(--frame-max);min-height:46px;margin:0 auto;padding:0 var(--gutter);}
+.carousel-header .play-kicker{flex:1 1 auto;min-width:0;font-size:25px;word-break:keep-all;}
+.carousel-header .play-kicker .hi{font-size:34px;}
+/* The doll stands on the card's upper edge. */
+.carousel-header > .play-doll{position:relative;z-index:1;flex:none;align-self:flex-end;width:148px;margin:-14px 6px -29px 0;pointer-events:none;}
+.carousel-nav{display:flex;gap:12px;}
 
-.carousel-track-wrap{height:clamp(480px,80vh,880px);max-width:var(--frame-max);margin:0 auto;overflow:hidden;padding:2px var(--gutter);}
-.carousel-track{
-  height:100%;
-  display:flex;gap:1px;overflow-x:auto;scroll-snap-type:x mandatory;
-  padding:16px 0;scrollbar-width:none;scroll-behavior:smooth;
-}
+.carousel-track-wrap{max-width:var(--frame-max);margin:0 auto;overflow:hidden;padding:0 var(--gutter);}
+/* gap: js/home.js cardStep() counts on 16px. */
+.carousel-track{display:flex;align-items:stretch;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding:16px 0 12px;scrollbar-width:none;scroll-behavior:smooth;}
 .carousel-track::-webkit-scrollbar{display:none;}
 .carousel-card{
-  flex:0 0 100%;height:100%;scroll-snap-align:start;box-sizing:border-box;
-  border:none;border-radius:var(--r-lg);overflow:hidden;
-  background:var(--bg);cursor:pointer;box-shadow:var(--shadow-sm);
-  transition:box-shadow .12s linear;
-  opacity:0;animation:cardIn .4s ease-out forwards;
-  display:block;color:inherit;text-decoration:none;
+  flex:0 0 100%;min-width:0;scroll-snap-align:start;box-sizing:border-box;display:block;border-radius:34px;background:var(--h-milk);color:var(--h-ink);text-decoration:none;
+  box-shadow:0 6px 0 var(--h-lip);opacity:0;animation:cardIn .4s ease-out forwards;
 }
-.carousel-card:hover{box-shadow:var(--shadow-md);}
-.carousel-card-inner{height:100%;display:flex;flex-direction:column;overflow:hidden;}
-.carousel-card .preview{
-  width:100%;flex:1;min-height:0;
-  background:var(--surface);display:flex;align-items:center;justify-content:center;
-  border-bottom:none;
+.carousel-card-inner{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);height:100%;box-sizing:border-box;min-height:clamp(430px,66vh,700px);padding:16px;}
+/* The stage of css/play.css: pale, so that no colour is seen wrong. */
+.carousel-card .preview{position:relative;min-width:0;border-radius:22px;overflow:hidden;background:#fdf6e8 radial-gradient(circle,#f3e3c7 1.4px,transparent 1.6px) 0 0/22px 22px;}
+.carousel-card .preview-fit{position:absolute;inset:30px;display:flex;align-items:center;justify-content:center;}
+/* As large as fits with nothing cut off, on the edge of its paper. */
+.carousel-card canvas{display:block;flex:none;max-width:100%;max-height:100%;background:#fffefb;box-shadow:0 0 0 9px #fffefb,0 3px 0 9px #ead5b0,0 12px 24px 6px rgba(122,80,38,.16);}
+.carousel-card .info{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:34px clamp(22px,3.4vw,54px);}
+.carousel-card .p-title{--font:var(--h-cute);font-size:clamp(32px,2vw + 14px,48px);line-height:1.18;word-break:keep-all;overflow-wrap:anywhere;}
+.carousel-card .p-desc{margin-top:14px;font-size:16.5px;line-height:1.75;color:var(--h-ink-2);white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;}
+.carousel-card .p-progress{margin-top:28px;--font:var(--h-cute);font-size:18px;line-height:1.3;}
+.carousel-card .progress-bar{margin-top:9px;}
+
+.carousel-dots{display:flex;justify-content:center;margin-top:10px;}
+.car-dot{display:grid;place-items:center;width:34px;height:44px;padding:0;border:0;background:none;cursor:pointer;}
+.car-dot::before{content:'';width:13px;height:13px;border-radius:50%;background:var(--h-oat);box-shadow:inset 0 0 0 2px var(--h-lip);}
+.car-dot.active::before{background:var(--h-coral);box-shadow:0 2px 0 var(--h-coral-lip);}
+/* Down to all the campaigns. */
+.car-down{margin:auto auto 22px;}
+.car-down .hi{transform:rotate(90deg);}
+/* No campaign at all: no empty screen above the note that says so. */
+#currentProjectsPanel:has(> .carousel-section.empty){display:none;}
+
+/* How far a mosaic has come (the landing page's too). No glide: it costs a
+   layer, and the number beside it says the same. */
+.progress-bar{height:14px;margin-top:6px;border-radius:14px;background:#f6dfb8;overflow:hidden;}
+.progress-fill{width:0;height:100%;border-radius:14px;background:var(--h-coral);}
+
+@media (max-width:900px){
+  .carousel-card-inner{grid-template-columns:minmax(0,1fr);min-height:0;}
+  .carousel-card .preview{height:clamp(300px,58vw,520px);}
+  .carousel-card .info{padding:24px 18px 18px;}
 }
-.carousel-card canvas{width:100%;height:100%;display:block;object-fit:contain;}
-.carousel-card .info{flex-shrink:0;padding:40px 52px 52px;border-left:none;}
-.carousel-card .p-title{font-family:'Pretendard',sans-serif;font-weight:700;font-size:42px;letter-spacing:-.02em;line-height:1.04;margin-bottom:16px;color:var(--primary);}
-.carousel-card .p-desc{
-  font-family:'Pretendard',sans-serif;font-size:15px;color:var(--muted);line-height:1.6;margin:0 0 26px;max-width:720px;white-space:pre-line;word-break:keep-all;
-} /* shown whole (≤300 chars) — 2026-10-03 */
-.carousel-card .p-progress{font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:10px;}
-.carousel-card .progress-bar{max-width:420px;}
-
-.carousel-dots{display:flex;gap:10px;justify-content:center;margin-top:26px;}
-.car-dot{
-  width:10px;height:10px;border-radius:50%;background:transparent;
-  border:1.5px solid var(--border-strong);cursor:pointer;padding:0;
-  transition:background .12s linear,border-color .12s linear,transform .12s linear;
-}
-.car-dot:hover{border-color:var(--primary);background:var(--primary-soft);}
-.car-dot.active{background:var(--primary);border-color:var(--primary);transform:scale(1.4);}
-
-.progress-bar{height:6px;border-radius:var(--r-full);background:var(--gray-200);overflow:hidden;margin-top:6px;}
-.progress-fill{height:100%;background:var(--primary);width:0%;border-radius:var(--r-full);transition:width .5s ease-out;}
-
 @media (max-width:640px){
-  /* Phones: the card is no longer a fixed-height box that the mosaic
-     shares with the text (the mosaic got only what the title, description
-     and progress left over — about 55px once descriptions arrived). The
-     mosaic gets its own height and the card grows to fit the text. */
-  .carousel-track-wrap{height:auto;}
-  .carousel-track{height:auto;align-items:stretch;}
-  .carousel-card,.carousel-card-inner{height:auto;}
-  .carousel-card .preview{flex:none;height:clamp(220px,62vw,340px);}
-  .carousel-card .info{padding:20px 22px 24px;}
-  .carousel-card .p-title{font-size:26px;margin-bottom:10px;}
-  .carousel-card .p-desc{font-size:14px;margin-bottom:16px;}
+  .carousel-section{padding-top:30px;}
+  .carousel-header .play-kicker{font-size:22px;} .carousel-header .play-kicker .hi{font-size:30px;}
+  .carousel-header > .play-doll{width:clamp(88px,26vw,104px);margin:-34px 0 -27px;}
+  /* Beside the arrows there is no room for both the doll and the title. */
+  .carousel-header:has(> .carousel-nav:not([hidden])) > .play-doll{display:none;}
+  .carousel-track{padding-top:14px;}
+  .carousel-card{border-radius:28px;}
+  .carousel-card-inner{padding:12px;}
+  .carousel-card .preview{height:min(84vw,420px);border-radius:19px;}
+  .carousel-card .preview-fit{inset:20px;}
+  .carousel-card .info{padding:20px 9px 14px;}
+  .carousel-card .p-title{font-size:27px;}
+  .carousel-card .p-desc{margin-top:9px;font-size:15px;line-height:1.7;}
+  .carousel-card .p-progress{margin-top:18px;font-size:17px;}
   .hero{padding-left:16px;padding-right:16px;}
   .stats-bar{padding-left:16px;padding-right:16px;}
-  .carousel-header{padding-left:16px;padding-right:16px;}
-  .carousel-track-wrap{padding-left:16px;padding-right:16px;}
 }
 
-.projects-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:0 var(--gutter) 32px;max-width:var(--frame-max);margin:0 auto;}
+/* ---------- campaigns page: all of them ---------- */
+.projects-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;box-sizing:border-box;width:100%;max-width:var(--frame-max);margin:0 auto;padding:18px var(--gutter) 46px;}
 .project-card{
-  position:relative;border:none;border-radius:var(--r-lg);overflow:hidden;cursor:pointer;min-width:0;
-  background:var(--bg);box-shadow:var(--shadow-sm);
-  transition:box-shadow .12s linear;
+  min-width:0;display:block;border-radius:28px;background:var(--h-milk);color:var(--h-ink);text-decoration:none;box-shadow:0 5px 0 var(--h-lip),0 14px 28px rgba(122,80,38,.12);
   opacity:0;animation:cardIn .35s ease-out forwards;
-  display:block;color:inherit;text-decoration:none;
 }
-.project-card:hover{box-shadow:var(--shadow-md);}
-.project-card-inner{overflow:hidden;border-radius:0;}
-/* Corner marker present at low opacity even without hover — grid tiles
-   otherwise read as plain photos rather than clickable links, especially
-   on touch where hover never fires. */
-.project-card::after{
-  content:'→';position:absolute;top:8px;right:8px;width:22px;height:22px;z-index:2;border-radius:var(--r-full);
-  display:flex;align-items:center;justify-content:center;
-  background:var(--bg);border:1px solid var(--border-strong);color:var(--primary);
-  font-family:'Pretendard',sans-serif;font-size:12px;line-height:1;
-  opacity:.6;transition:opacity .12s linear,background .12s linear,color .12s linear,border-color .12s linear;
+.project-card-inner{display:flex;flex-direction:column;height:100%;box-sizing:border-box;padding:14px;}
+.project-card canvas{display:block;width:100%;height:auto;border-radius:17px;background:var(--h-stage);}
+.project-card .info{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 14px;margin-top:auto;padding:15px 6px 5px;}
+.project-card .p-title{--font:var(--h-cute);font-size:21px;line-height:1.28;word-break:keep-all;overflow-wrap:anywhere;}
+.project-card .p-progress{margin-top:4px;font-size:14.5px;line-height:1.4;color:var(--h-ink-2);}
+.project-card .progress-bar{grid-column:1/-1;margin-top:11px;}
+/* Says "this can be opened" without lying on the mosaic. */
+.project-go{grid-column:2;grid-row:1/span 2;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--h-butter);box-shadow:0 4px 0 var(--h-butter-lip);font-size:25px;}
+@media (hover:hover){
+  .project-card:hover{box-shadow:0 6px 0 var(--h-butter-lip),0 16px 30px rgba(122,80,38,.16);}
+  .carousel-card:hover{box-shadow:0 6px 0 var(--h-butter-lip);}
 }
-.project-card:hover::after{opacity:1;background:var(--primary);color:var(--bg);border-color:var(--primary);}
-.project-card canvas{width:100%;display:block;background:var(--bg);border-bottom:none;}
-.project-card .info{padding:14px 16px;}
-.project-card .p-title{font-family:'Pretendard',sans-serif;font-weight:700;font-size:15px;margin-bottom:6px;color:var(--primary);}
-.project-card .p-progress{font-family:'Pretendard',sans-serif;font-size:11px;font-weight:600;color:var(--muted);}
-.project-card canvas.loading, .carousel-card canvas.loading{
-  background:linear-gradient(90deg,var(--bg) 25%,#ececea 37%,var(--bg) 63%);
-  background-size:400% 100%;animation:shimmer 1.4s ease infinite;
-}
-@media (max-width:700px){ .projects-grid{grid-template-columns:repeat(2,1fr);} }
-@media (max-width:640px){ .projects-grid{padding-left:16px;padding-right:16px;padding-bottom:56px;} }
+.project-card canvas.loading,.carousel-card canvas.loading{background:var(--h-oat);}
+#projectsEmpty .play-doll{width:168px;margin:0 auto 10px;}
+@media (max-width:900px){ .projects-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;} }
+@media (max-width:640px){ .projects-grid{grid-template-columns:minmax(0,1fr);gap:22px;padding-top:14px;} }
 
 /* ---------- landing: latest artworks ---------- */
 .artworks-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;padding:0 var(--gutter) 32px;width:100%;max-width:var(--frame-max);margin:0 auto;}
@@ -392,17 +380,21 @@
 @media (max-width:900px){ .artworks-grid{grid-template-columns:repeat(3,1fr);} }
 @media (max-width:640px){ .artworks-grid{grid-template-columns:repeat(2,1fr);padding-left:16px;padding-right:16px;padding-bottom:56px;} }
 
-#new-project-dialog{width:380px;max-width:calc(100vw - 40px);padding:26px;}
-#new-project-dialog h3{font-family:'Pretendard',sans-serif;font-size:18px;font-weight:700;margin:0 0 10px;color:var(--primary);}
+/* The admin's dialog: as wide as the site's own cushions, with their stitched
+   edge (.campaign-size: width and height side by side). */
+#new-project-dialog{width:460px;max-width:calc(100vw - 32px);padding:32px 32px 34px;outline:2px dashed var(--h-stitch);outline-offset:-11px;}
+#new-project-dialog .campaign-size{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+@media (max-width:640px){ #new-project-dialog{padding:26px 20px 28px;} }
 
 /* ---------- campaigns page on a phone (2026-09-14) ----------
    .snap-panel is a screen tall so the two sections snap like slides. That
    works on a desktop, where the carousel card fills most of the screen. On a
-   phone the card is clamped to 42vh, so the panel was more than half empty
-   and "전체 캠페인" sat a full swipe below the fold for no reason.
-   Here the sections are as tall as what is in them. The chevron goes too:
-   it pointed at something that is now directly underneath. */
+   phone the card is as tall as what is in it, so the panel would be half
+   empty and "전체 캠페인" a full swipe below the fold for no reason. Here
+   the sections are as tall as their content, and the button that leads down
+   goes too: what it pointed at is directly underneath. */
+#projectsPanel{padding-top:32px;}
 @media (max-width:640px){
   #currentProjectsPanel,#projectsPanel{min-height:0;}
-  .scroll-hint{display:none;}
+  .car-down{display:none;}
 }

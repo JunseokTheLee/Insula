@@ -79,10 +79,11 @@
     <section class="snap-panel" id="currentProjectsPanel">
       <div class="carousel-section" id="carouselSection">
         <div class="carousel-header">
-          <h2 class="section-label">진행 중인 캠페인</h2>
-          <div class="carousel-nav">
-            <button class="car-arrow" id="carPrev" aria-label="이전 캠페인">&#8249;</button>
-            <button class="car-arrow" id="carNext" aria-label="다음 캠페인">&#8250;</button>
+          <h2 class="play-kicker"><span class="hi hi-picture" aria-hidden="true"></span>진행 중인 캠페인</h2>
+          <img class="play-doll" src="/hall/play-cheer.webp?v=1" width="460" height="460" alt="">
+          <div class="carousel-nav" id="carouselNav">
+            <button type="button" class="h-round" id="carPrev" aria-label="이전 캠페인"><span class="hi hi-prev" aria-hidden="true"></span></button>
+            <button type="button" class="h-round" id="carNext" aria-label="다음 캠페인"><span class="hi hi-next" aria-hidden="true"></span></button>
           </div>
         </div>
         <div class="carousel-track-wrap">
@@ -91,18 +92,16 @@
         <div class="carousel-dots" id="carouselDots"></div>
       </div>
 
-      <button type="button" class="scroll-hint" id="scrollHint" aria-label="전체 캠페인으로 스크롤">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-      </button>
+      <button type="button" class="h-round car-down" id="scrollHint" aria-label="전체 캠페인으로 스크롤"><span class="hi hi-next" aria-hidden="true"></span></button>
     </section>
 
     <section class="snap-panel" id="projectsPanel">
-      <div class="carousel-header" style="margin-top:32px;">
-        <h2 class="section-label">전체 캠페인</h2>
-        <button class="cta-text" id="newProjectBtn" style="display:none;margin-top:0;">+ 새 캠페인</button>
+      <div class="carousel-header">
+        <h2 class="play-kicker"><span class="hi hi-gallery" aria-hidden="true"></span>전체 캠페인</h2>
+        <button type="button" class="h-btn small lilac" id="newProjectBtn" style="display:none;"><span class="hi hi-plus" aria-hidden="true"></span>새 캠페인</button>
       </div>
       <div class="projects-grid" id="projectsGrid"></div>
-      <div class="empty-note" id="projectsEmpty" style="display:none;">아직 캠페인이 없습니다.</div>
+      <div class="empty-note" id="projectsEmpty" style="display:none;"><img class="play-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy">아직 캠페인이 없습니다.</div>
     </section>
   </main>
   <footer id="legal-footer">
@@ -126,12 +125,12 @@
       <label for="np-desc">설명 <span class="field-hint">(선택)</span></label>
       <textarea id="np-desc" placeholder="이 Weavo는 무엇에 관한 건가요?" maxlength="300"></textarea>
     </div>
-    <div style="display:flex;gap:10px;">
-      <div class="field" style="flex:1;">
+    <div class="campaign-size">
+      <div class="field">
         <label for="np-width">너비 (칸 수)</label>
         <input type="text" inputmode="numeric" id="np-width" placeholder="예: 40">
       </div>
-      <div class="field" style="flex:1;">
+      <div class="field">
         <label for="np-height">높이 (칸 수)</label>
         <input type="text" inputmode="numeric" id="np-height" placeholder="예: 30">
       </div>
@@ -139,7 +138,7 @@
     <div class="field">
       <label>참조 이미지</label>
       <div class="img-upload-area" id="ref-picker">
-        <div class="img-placeholder"><span class="up-icon ui-ico ui-ico-image" aria-hidden="true"></span><span>클릭하거나 이미지를 끌어다 놓으세요</span></div>
+        <div class="img-placeholder"><span class="up-icon hi hi-picture" aria-hidden="true"></span><span>클릭하거나 이미지를 끌어다 놓으세요</span></div>
         <img class="img-preview" alt="">
         <button type="button" class="img-remove" aria-label="이미지 제거">✕</button>
         <input type="file" class="img-input" accept="image/*">
@@ -147,8 +146,8 @@
     </div>
     <div class="field-error" id="np-error"></div>
     <div class="modal-actions">
-      <button id="np-cancel" class="btn-cancel">취소</button>
-      <button id="np-submit" class="btn-primary">만들기</button>
+      <button type="button" id="np-cancel" class="h-btn soft">취소</button>
+      <button type="button" id="np-submit" class="h-btn main">만들기</button>
     </div>
   </div>
 </div>
