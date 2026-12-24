@@ -167,7 +167,7 @@ a.admin-target-label:hover{text-decoration:underline;text-underline-offset:3px;}
 .admin-usage{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px;margin-top:10px;}
 .admin-usage-tile{padding:14px 18px 13px;border-radius:20px;background:var(--h-cream);color:var(--h-ink);}
 .admin-usage-tile.butter{background:#ffecb8;} .admin-usage-tile.blue{background:var(--h-blue);} .admin-usage-tile.mint{background:var(--h-mint);}
-.admin-usage-tile.lilac{background:var(--h-lilac);} 
+.admin-usage-tile.lilac{background:var(--h-lilac);}
 .admin-usage-k{font-size:13.5px;font-weight:600;line-height:1.4;word-break:keep-all;}
 .admin-usage-v{--font:var(--h-cute);font-size:28px;line-height:1.25;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
 .admin-usage-s{font-size:13px;line-height:1.45;margin-top:2px;}
