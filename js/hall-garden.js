@@ -8,6 +8,7 @@
 //   garden.withRooms(plan)          { rooms, byId, all } with the garden's zones added
 //   await garden.before(room)       the plants of the zone I am about to enter · garden.enter(room) once it is built
 //   garden.leave()                  the room is being left
+//   garden.quilt                    the colours I had collected without the garden: kept as they are, not shown
 //   garden.seconds                  how long a picture is looked at · garden.wants(work)  has it colours for me?
 //   garden.soak(work, colors)       its colours are in: they are mine, and the can is a little fuller
 //   garden.room(id)                 a zone as a Room, open or not; null when it is none
@@ -25,7 +26,7 @@
 
   function create(h) {
     const { THREE, world, actors, sound, settings, reduced, net, say, look, dress } = h, P = H.gardenPlan, D = H.gardenData;
-    let on = false, paint = { works: [], colors: [], need: 5, seconds: 5, full: false, charge: null }, first = true, signedIn = false;
+    let on = false, quilt = [], paint = { works: [], colors: [], need: 5, seconds: 5, full: false, charge: null }, first = true, signedIn = false;
     let zones = 1, room = null, zone = 0, list = [], plants = null, life = null, ui = null;
     let planting = false, pouring = false, told = false, seeking = 0, card = null, turn = 0;
     const per = () => (paint.need > 7 ? 1 : 2), of = () => paint.need * per();
@@ -37,7 +38,7 @@
       on = false; if (settings.gardenEnabled !== true && !H.mockGarden) return;
       if (!D || !H.gardenLand || !H.plants) return;
       const r = await D.load(); if (!r || !r.ok) return;
-      on = true; signedIn = r.signedIn !== false; first = r.first !== false; take(r.paint); told = paint.full; mountUi(); show();
+      quilt = look().colors.slice(); on = true; signedIn = r.signedIn !== false; first = r.first !== false; take(r.paint); told = paint.full; mountUi(); show();
     }
     function take(next) { if (next) paint = { works: [], colors: [], ...next, works: (next.works || []).map(String) }; }
     // My body is the paint: whatever the wardrobe had kept of older colours gives way to it.
@@ -215,7 +216,7 @@
     return {
       load, withRooms, room: id => (on && P.zoneOf(id) ? roomNo(P.zoneOf(id)) : null), before, enter, leave, wants, soak, tap, heard, onCan, find,
       wear() { if (on) wear(); },
-      get on() { return on; }, get zone() { return zone; }, get seconds() { return clamp(Number(paint.seconds) || 5, 1, 60); }, get of() { return on ? of() : 0; }, get paint() { return paint; }, get plants() { return list; },
+      get on() { return on; }, get quilt() { return quilt; }, get zone() { return zone; }, get seconds() { return clamp(Number(paint.seconds) || 5, 1, 60); }, get of() { return on ? of() : 0; }, get paint() { return paint; }, get plants() { return list; },
       get busy() { return pouring || !!found; }, get isOpen() { return !!ui && ui.isOpen; },
       close() { card = null; if (ui) ui.card(null); },
       hint() { return !zone ? null : pouring ? '' : planting ? tr(first ? 'gardenHintFirst' : 'gardenHintPlant') : tr(paint.full ? 'gardenHintFull' : 'gardenHint'); },

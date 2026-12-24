@@ -252,6 +252,8 @@
   }
   const wardrobe = () => ({ look: mine.look, items: mine.items, signedIn: mine.signedIn, ready: mine.ready, paint: garden.on });
   const painted = () => (garden && garden.of ? { of: garden.of } : null);      // the garden is open: my colours are paint
+  // Saved with the colours of the quilt, never with paint: paint is spent, and must not take their place.
+  function keep() { H.data.saveLook(garden.on ? { ...mine.look, colors: garden.quilt } : mine.look); }
   function wear(look) { mine.look = look; actors.dress(look); if (closet.isOpen) closet.setLook(look); }
   // The cats walk from room to room, so they are told of every one there is.
   function bringCats() {
@@ -364,7 +366,7 @@
     $('hallAskYes').onclick = once(async () => { const p = $('hallAsk').dataset.peer; hideAsk(); if (eating) await share(p); });
     $('hallAskNo').onclick = hideAsk;
     viewer.onClose = uncover;
-    closet.onLook = look => { mine.look = look; if (garden.on) garden.wear(); else actors.dress(look); H.data.saveLook(mine.look); };
+    closet.onLook = look => { mine.look = look; if (garden.on) garden.wear(); else actors.dress(look); keep(); };
     closet.onClose = () => { unpose(); uncover(); }; closet.onSignIn = kind => { ask(kind); };
     panels.onClose = join.onClose = uncover; if ($('hallLogin')) $('hallLogin').onclick = () => { ask('hello'); };
     addEventListener('keydown', e => { if (e.key === 'Escape' && !anyOpen() && !$('hallAsk').hidden) hideAsk(); });
@@ -405,7 +407,7 @@
   async function sew(work, patch) {
     const piece = await H.patches.piece(patch); if (!piece) return null;
     mine.look = { ...mine.look, patches: H.cleanPatches([...(mine.look.patches || []), patch]) };
-    actors.dress(mine.look); H.data.saveLook(mine.look); sound.play('absorb'); if (guest()) soaked.add(work.id);
+    actors.dress(mine.look); keep(); sound.play('absorb'); if (guest()) soaked.add(work.id);
     let photo = null; try { photo = await H.doll.portrait({ THREE, renderer: world.renderer, look: mine.look, size: 256, paint: painted() }); } catch (e) { console.error('hall portrait error:', e); }
     return { piece, photo };
   }
