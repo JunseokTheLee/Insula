@@ -60,23 +60,36 @@ export async function onRequestGet({ request }) {
 <meta name="robots" content="noindex">
 <title>${esc(t.title)}</title>
 <link rel="icon" href="/logo-96.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- media=print until it is here: a stylesheet still on its way would hold up the script below. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap" media="print" onload="this.media='all'">
 <style>
-  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f7f5;color:#1d231f;
-    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;}
-  main{width:min(400px,calc(100vw - 32px));background:#fff;border-radius:20px;padding:32px 24px 26px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.08);}
-  .logo{width:48px;height:48px;border-radius:50%;}
-  h1{font-size:21px;margin:14px 0 18px;}
-  .qr{display:block;width:200px;height:200px;margin:0 auto;image-rendering:pixelated;}
-  p{font-size:13px;line-height:1.6;color:#6b736d;margin:16px 0 0;word-break:keep-all;}
-  .stores{display:flex;justify-content:center;gap:8px;margin-top:16px;flex-wrap:wrap;}
-  .store,.home{font-size:13px;font-weight:600;text-decoration:none;padding:9px 16px;border-radius:999px;border:1px solid #cfd5d1;color:#1d231f;}
-  .home{display:inline-block;margin-top:18px;border:none;color:#2f7d4f;}
+  /* The site's cream room and plump buttons (css/kit.css), written out here:
+     this page loads no stylesheet of the site's. */
+  body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:24px 16px;background:#fff6e3;color:#5a3f30;
+    font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-synthesis:style;}
+  main{position:relative;box-sizing:border-box;width:min(420px,100%);padding:26px 30px 28px;border-radius:38px;background:#fffdf7;text-align:center;box-shadow:0 7px 0 #e8cfa8,0 22px 44px rgba(122,80,38,.13);}
+  main::before{content:'';position:absolute;inset:10px;border:2px dashed #efd9b4;border-radius:29px;pointer-events:none;}
+  main > *{position:relative;}
+  h1,.store,.home,.status{font-family:'Jua','Pretendard',sans-serif;font-weight:400;}
+  .doll{display:block;width:150px;height:150px;margin:0 auto;}
+  h1{margin:8px 0 18px;font-size:27px;line-height:1.3;word-break:keep-all;}
+  .qr{display:block;width:200px;height:200px;margin:0 auto;padding:12px;border-radius:20px;background:#fff;box-shadow:0 0 0 2px #efd9b4;image-rendering:pixelated;}
+  p{margin:18px 0 0;font-size:15px;line-height:1.65;color:#86664f;word-break:keep-all;text-wrap:balance;}
+  .status{font-size:20px;color:#5a3f30;}
+  .stores{display:flex;justify-content:center;gap:12px;margin-top:20px;flex-wrap:wrap;}
+  .store,.home{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:48px;padding:1px 24px 0;border-radius:999px;color:#5a3f30;font-size:18px;line-height:1.2;text-decoration:none;}
+  .store{background:#ffd97a;box-shadow:0 4px 0 #e9b548,0 8px 18px rgba(122,80,38,.16);}
+  .home{margin-top:20px;background:#f8e8cc;font-size:17px;}
+  .store:active{transform:translateY(3px);box-shadow:0 1px 0 #e9b548;}
+  a:focus-visible{outline:3px solid #d9603f;outline-offset:2px;}
+  @media (max-height:720px){ .doll{width:104px;height:104px;} }
   .moving .qr,.moving .hint{display:none;}
 </style>
 </head>
 <body>
 <main id="m">
-  <img class="logo" src="/logo-96.png" alt="">
+  <img class="doll" src="/hall/play-cheer.webp?v=1" width="150" height="150" alt="">
   <h1>${esc(t.heading)}</h1>
   <img class="qr" src="/app-qr.svg" width="200" height="200" alt="QR: weavo.art/app">
   <p class="hint">${esc(stores ? t.hint : t.soon)}</p>
