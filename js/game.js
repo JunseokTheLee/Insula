@@ -168,7 +168,7 @@
   function setMuted(on) {
     muted = on;
     for (const b of root.querySelectorAll('[data-mute]')) {
-      b.innerHTML = '<span class="ui-ico ui-ico-' + (on ? 'sound-off' : 'sound') + '" aria-hidden="true"></span>';
+      b.innerHTML = '<span class="hi hi-' + (on ? 'sound-off' : 'sound') + '" aria-hidden="true"></span>';
       b.setAttribute('aria-label', on ? tr('gameSoundOff') : tr('gameSoundOn'));
       b.setAttribute('aria-pressed', String(on));
     }
@@ -305,7 +305,8 @@
     author.textContent = a.author_name || tr('anonymous');
     const pieces = document.createElement('div');
     pieces.className = 'game-card-pieces';
-    pieces.textContent = tr('gameUsedPieces', { used, total: totalPieces });
+    pieces.innerHTML = '<span class="hi hi-puzzle" aria-hidden="true"></span>';
+    pieces.append(tr('gameUsedPieces', { used, total: totalPieces }));
     body.append(title, author, pieces);
 
     if (rankingOn && st && st.top && st.top.length) {
@@ -336,7 +337,7 @@
     // cannot collide with starting a game.
     const play = document.createElement('button');
     play.type = 'button';
-    play.className = 'admin-btn primary game-card-play';
+    play.className = 'h-btn main game-card-play';
     play.textContent = tr('gamePlay');
     play.onclick = () => confirmStart(a);
     card.appendChild(play);
@@ -526,6 +527,9 @@
     cellPx = Math.max(8, Math.min(64, Math.floor(Math.sqrt(budget / cellCount))));
     canvas.width = project.width * cellPx;
     canvas.height = project.height * cellPx;
+    // The marks are scaled together with the mosaic: their lines are a part
+    // of a cell (css/game.css), so that they are as clear at every zoom.
+    $('gameMarks').style.setProperty('--c', cellPx + 'px');
     ctx = canvas.getContext('2d');
     // Every cell is a downscale from a 480px thumbnail; the default
     // ('low') visibly muddies that.
@@ -774,7 +778,7 @@
     playHistory.enter(['artwork']);
     $('gameMarks').innerHTML = '';
     $('gameCountdown').hidden = false;
-    $('gameCountdown').textContent = tr('gamePreparing');
+    countdownSay(tr('gamePreparing'));
 
     renderTargetPanel();
     // The mosaic is fitted to the stage, so the stage must be laid out
@@ -807,6 +811,15 @@
     tick();
   }
 
+  // The words have an element of their own, so that they alone pop up and not
+  // the veil over the whole stage.
+  function countdownSay(text, pop) {
+    const veil = $('gameCountdown'), el = veil.querySelector('b') || veil;
+    veil.classList.toggle('counting', !!pop);
+    el.textContent = text;
+    el.classList.remove('pop');
+    if (pop) { void el.offsetWidth; el.classList.add('pop'); }
+  }
   function countdown() {
     const el = $('gameCountdown');
     const steps = ['3', '2', '1', tr('gameGo')];
@@ -814,9 +827,8 @@
       let i = 0;
       const step = () => {
         if (i >= steps.length) { el.hidden = true; return resolve(); }
-        el.textContent = steps[i];
+        countdownSay(steps[i], true);
         beep(i === steps.length - 1 ? 'go' : 'tick');
-        el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
         i++;
         setTimeout(step, 700);
       };
@@ -925,6 +937,8 @@
 
     $('gameResultTime').textContent = fmtSec(localMs);   // includes its own unit
     $('gameResultArtwork').textContent = target.art_title || tr('untitledArtwork');
+    // The artwork itself: the picture the panel showed, so nothing is fetched.
+    if ($('gameResultThumb')) $('gameResultThumb').src = $('gameTargetImg').src;
     $('gameResultNote').textContent = '';
     if ($('itemReward')) $('itemReward').hidden = true;
     $('gameResultRetry').hidden = true;
@@ -968,7 +982,13 @@
         bits.push(tr('gameHintPenalty', { n: data.hints, sec: Math.round(data.penalty_ms / 1000) }));
       }
       if (ranked) bits.push(tr('gameRankOf', { rank: data.rank, players: data.players }));
-      note.textContent = bits.join(' · ');
+      // One pill for each fact; the space keeps them apart for a screen reader.
+      note.textContent = '';
+      for (const bit of bits) {
+        const chip = document.createElement('span');
+        chip.className = 'play-chip'; chip.textContent = bit;
+        note.append(chip, ' ');
+      }
       $('gameResultRetry').hidden = true;
       reward({ game: 'find', session: sessionId });
       // The list behind us is now stale for this artwork.
@@ -997,7 +1017,7 @@
     c.width = w; c.height = h;
     host.appendChild(c);
     const cx = c.getContext('2d');
-    const colors = ['#1A3C2B', '#9EFFBF', '#E8B84B', '#C0522F', '#5B8DFF'];
+    const colors = ['#ff9b82', '#ffd97a', '#a0d0a8', '#9bcde0', '#bfade1'];
     const bits = Array.from({ length: 70 }, () => ({
       x: w / 2 + (Math.random() - 0.5) * 80, y: h / 3,
       vx: (Math.random() - 0.5) * 6, vy: -4 - Math.random() * 5,

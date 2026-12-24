@@ -386,7 +386,7 @@ const T = {
   cgBoardMeta: '{w}×{h} · {colors}색',
   cgBoardOnTheFly: '열 때 변환',
   cgCompletions: '{n}명 완성',
-  cgResume: '이어 하기 · {pct}%',
+  cgResume: '이어 하기 {pct}%',
   cgStart: '색칠하기',
   cgAgain: '다시 색칠',
   cgDone: '완성',
