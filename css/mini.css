@@ -58,6 +58,8 @@
 }
 
 /* ---- match ---- */
+.mini-match .mini-mount{background:#fdf1da;}
+.mini-match .mini-board button{position:absolute;margin:0;padding:0;border:0;border-radius:16%;background:none;cursor:pointer;}
 
 /* ---- brick ---- */
 
@@ -68,3 +70,8 @@
 /* ---- bubble ---- */
 
 /* ---- swap ---- */
+.mini-swap .mini-board{border-radius:12px;background:#f6e4c1;}      /* so that a white piece can be seen */
+.mini-swap .mini-board button{position:absolute;margin:0;padding:0;border:0;border-radius:12%;background:none;cursor:grab;}
+.mini-goalpic{display:flex;align-items:center;justify-content:center;gap:15px;padding-top:21px;} .mini-goalpic .play-mount{--mat:5px;flex:none;border-radius:7px;} .mini-goalpic .play-mount::before{width:42px;height:13px;top:-7px;margin-left:-21px;}
+.mini-goalpic img{display:block;border-radius:2px;} .mini-goalpic span{--font:var(--h-cute);font-size:calc(17px * var(--tx,1));line-height:1.3;color:var(--h-ink-2);word-break:keep-all;}
+.mini-goalpic.side{position:absolute;left:calc(100% + 30px);top:50%;flex-direction:column;gap:10px;padding:0;transform:translateY(-50%);text-align:center;}

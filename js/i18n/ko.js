@@ -535,6 +535,9 @@ const T = {
   miniNext: '다음 그림', miniSee: '작품 자세히 보기', miniRestart: '처음부터 다시', miniLeave: '그만하기', miniGoOn: '이어서 하기',
   miniGood: '좋아요!', miniWell: '잘했어요', miniAgainOne: '한 번 더!', miniOnward: '이어서 해 봐요!', miniAll: '와, 그림을 다 찾았어요!', miniFound: '{n}%까지 찾았어요',
   // 미니 게임: 같은 그림 맞추기
+  miniMatchTurns: '뒤집은 횟수', miniMatchLook: '어디에 있는지 잘 봐 두세요', miniMatchStart: '같은 그림 두 장을 찾아보세요', miniMatchNo: '다른 그림이에요. 자리를 기억해 두세요',
+  miniMatchCombo: '연속 {n}번!', miniMatchFound: '찾았어요! ‘{title}’', miniMatchAll: '와, 짝을 다 찾았어요!', miniMatchHint: '흔들리는 카드가 짝이에요', miniMatchHintTwo: '흔들리는 두 장을 눌러 보세요',
+  miniMatchCard: '{n}번 카드', miniMatchCardUp: '{n}번 카드, {title}', miniMatchCardDone: '{n}번 카드, 짝을 찾음, {title}',
   // 미니 게임: 그림 벽돌 깨기
   // 미니 게임: 그림 땅따먹기
   miniLandStart: '누른 채 밀면 인형이 걸어가요', miniLandGoal: '그림의 {n}%를 차지해 보세요', miniLandDraw: '선을 그어 땅을 둘러싸 보세요',
@@ -542,6 +545,10 @@ const T = {
   miniLandLast: '마지막 하트예요. 조금씩 따 볼까요?', miniLandHit: '앗, 먼지에 닿았어요',
   // 미니 게임: 그림 방울 터뜨리기
   // 미니 게임: 조각 자리 바꾸기
+  miniSwapMoves: '옮긴 횟수', miniSwapLook: '이 그림이에요. 이제 섞을게요!', miniSwapStart: '조각을 끌어 다른 조각과 바꿔 보세요', miniSwapGoal: '이렇게 맞춰요',
+  miniSwapJoin: '찰칵, 붙었어요!', miniSwapTogether: '붙은 조각은 함께 움직여요', miniSwapNo: '이웃한 조각끼리 만나면 붙어요', miniSwapPick: '바꿀 자리를 눌러 보세요', miniSwapOut: '거기로는 옮길 수 없어요',
+  miniSwapHint: '조각을 점선 자리로 옮겨 보세요', miniSwapAll: '와, 그림이 다 맞았어요!',
+  miniSwapCell: '{n}번 자리, {k}번 조각', miniSwapCellPicked: '{n}번 자리, {k}번 조각, 골랐음', miniSwapTold: '{k}번 조각을 {n}번 자리로 옮겼어요. 붙은 곳 {j}군데',
   // 전시장 정원의 놀이판 (js/hall-garden-pads.js)
   flowersReceived: '전시장에서 받은 꽃 {n}송이',
   flowersReceivedNote: '내 작품 앞에 지금까지 놓인 꽃입니다. 작가 본인에게만 보여요.',
