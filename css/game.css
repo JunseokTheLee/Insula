@@ -21,6 +21,9 @@
 .game-tile span.how{font-size:14.5px;line-height:1.5;word-break:keep-all;text-wrap:balance;}
 .game-tile .tags{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:auto;padding-top:4px;}
 .game-tile .got{--font:var(--h-cute);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;padding:4px 14px 3px;border-radius:14px;background:var(--h-milk);font-size:15px;line-height:1.4;} .game-tile .got .hi{font-size:19px;}
+/* The game that gives treats for the hall's cats: a cat looks over the corner of its tile. */
+.game-tile > .game-cat{position:absolute;top:-17px;right:-3px;font-size:62px;transform:rotate(9deg);pointer-events:none;}
+.game-tile .got.gift-cat{background:var(--h-butter);font-size:16.5px;padding-inline:12px 15px;} .game-tile .got.gift-cat .hi{font-size:23px;}
 @media (hover:hover){ .game-tile:hover{transform:translateY(-2px);box-shadow:0 8px 0 var(--lip),0 18px 32px rgba(122,80,38,.15);} }
 .game-tile:active{transform:translateY(4px);box-shadow:0 2px 0 var(--lip),0 6px 14px rgba(122,80,38,.13);}
 .game-tile:focus-visible{outline:3px solid var(--h-ring);outline-offset:4px;}
@@ -34,4 +37,5 @@
   /* Lines instead of tiles: all five are seen at once. */
   .game-tiles{gap:15px;} .game-tile{display:grid;grid-template-columns:auto minmax(0,1fr);justify-items:start;align-content:center;gap:2px 14px;min-height:104px;padding:15px 20px 16px 16px;border-radius:28px;text-align:left;} .game-tile.main{display:grid;}
   .game-tile::before{inset:7px;border-radius:21px;} .game-tile > .hi{grid-row:1/span 3;font-size:68px;} .game-tile b{margin:0;font-size:21px;align-self:end;} .game-tile span.how{text-wrap:wrap;} .game-tile .tags{justify-content:flex-start;margin-top:0;}
+  .game-tile > .game-cat{grid-area:auto;top:auto;right:16px;bottom:13px;font-size:46px;}          /* in a line it sits at the end, where no words are */
 }

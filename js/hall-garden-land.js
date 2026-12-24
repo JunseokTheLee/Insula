@@ -80,7 +80,7 @@
     const walls = [wall('hall', PI, FRONT.L, FRONT.h, main, GATE, 1), wall('next', -PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, n > 1 ? zone(n - 1) : null, SIDE, 4)];
     const benches = BENCHES.map(b => bench(...b)), pots = THINGS.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r }));
     const p = { W, D, room, walls, islands: [], faces: walls, arts: [], doors, windows: [], intro: null, benches, rugs: [], pots, pads: (G.pads ? G.pads(settings, n) : []).map(k => ({ ...k, toy: beyond(k) })), seats: benches.flatMap(b => b.seats) };
-    p.blocks = [...benches.map(b => b.block), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block }))];
+    p.blocks = [...benches.map(b => b.block), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block })), ...p.pads.filter(k => k.cat).map(k => ({ ...k.cat, r: G.PAD.sign[2] }))];
     return Object.assign(p, places());
   }
 

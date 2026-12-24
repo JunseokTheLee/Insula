@@ -133,9 +133,13 @@
   const PADS = [
     { key: 'match', x: 1.35, z: 6.65, yaw: -0.15 }, { key: 'swap', x: -2.55, z: 4.6, yaw: 0.2 }, { key: 'bubble', x: 2.4, z: 2.75, yaw: -0.45 },
     { key: 'brick', x: -2.6, z: -2.5, yaw: 0.35 }, { key: 'land', x: 2.35, z: -2.95, yaw: -0.3 },
-  ].map(Object.freeze), PAD = { r: 0.62, toy: 0.84, block: 0.17 };
+  ].map(Object.freeze), PAD = { r: 0.62, toy: 0.84, block: 0.17, sign: [0.78, -0.46, 0.09] };       // sign: to the right of the pad, behind its middle; how thick its post is
   // Those that are there: none where the site options have switched the game off (the same rule as Mini.on, js/mini-core.js).
-  const pads = (s, zone) => (zone !== 1 || s.miniGamesEnabled === false ? [] : PADS.filter(p => s[`mini${p.key[0].toUpperCase() + p.key.slice(1)}Enabled`] !== false));
+  // cat: { x, z } the sign in the shape of a cat, beside the pad whose game gives treats for the cats, else null (the same
+  // rule as Mini.gives there; hall_claim_item in the database is what really decides).
+  const treats = (s, key) => key === 'match' && s.miniItemsPerDay > 0 && s.hallEnabled !== false && s.hallItemsEnabled !== false && s.hallCatEnabled !== false;
+  const beside = ({ x, z, yaw }) => { const [u, v] = PAD.sign, c = Math.cos(yaw), k = Math.sin(yaw); return { x: x + u * c + v * k, z: z - u * k + v * c }; };
+  const pads = (s, zone) => (zone !== 1 || s.miniGamesEnabled === false ? [] : PADS.filter(p => s[`mini${p.key[0].toUpperCase() + p.key.slice(1)}Enabled`] !== false).map(p => ({ ...p, cat: treats(s, p.key) ? beside(p) : null })));
 
   // What can come up on a plot of each size. 'flower' plots take small and large flowers; a visitor's very first plant
   // is always a small one. hues: the colours that call for it, in degrees; [] = many colours at once.

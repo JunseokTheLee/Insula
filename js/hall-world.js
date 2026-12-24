@@ -1183,7 +1183,7 @@
     // The way the doll should look for it: as it does now, or the least turn away from that with neither the flowers
     // in the middle nor a large plant (nor, in the garden, the back of a bench it is not sitting on or the toy of a game's pad) between it and the camera.
     function openView(t) {
-      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small'), ...(p.land ? p.benches.map(k => k.block).filter(k => k && Math.hypot(k.x - t.x, k.z - t.z) > 1) : []), ...(p.pads || []).map(k => ({ ...k.toy, r: 0.25 }))];
+      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small'), ...(p.land ? p.benches.map(k => k.block).filter(k => k && Math.hypot(k.x - t.x, k.z - t.z) > 1) : []), ...(p.pads || []).flatMap(k => [k.toy, k.cat]).filter(Boolean).map(k => ({ ...k, r: 0.25 }))];
       for (let i = 0; i <= 24; i++) {
         const yaw = turnTo(t.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 24, 0), f = forward(yaw), c = { x: t.x + f.x * d, z: t.z + f.z * d };
         if (high.every(k => clears(c, t, k, k.r ? Math.min(0.3, Math.hypot(t.x - k.x, t.z - k.z) - k.r - 0.02) : 0.12))) return yaw;      // it may be standing right beside one
@@ -1296,6 +1296,7 @@
       for (const k of p.pads || []) {
         const t = v.y < -1e-4 ? (0.05 - o.y) / v.y : -1; if (t > 0 && Math.hypot(o.x + v.x * t - k.x, o.z + v.z * t - k.z) < 0.66) take(t, { kind: 'pad', pad: k });
         const u = box(k.toy.x - 0.3, 0, k.toy.z - 0.3, k.toy.x + 0.3, 0.5, k.toy.z + 0.3); if (u >= 0) take(u, { kind: 'pad', pad: k });
+        if (k.cat) { const c = box(k.cat.x - 0.33, 0, k.cat.z - 0.33, k.cat.x + 0.33, 1.2, k.cat.z + 0.33); if (c >= 0) take(c, { kind: 'pad', pad: k }); }
       }
       // A cat is a ball about its middle. Without this a tap on one would mean the floor or the wall behind it.
       for (const c of world.cats) {

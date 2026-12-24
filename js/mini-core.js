@@ -69,6 +69,7 @@
 (function () {
   // What a finished round gives: the harder, the better (hall_claim_item in
   // supabase/updates/0064_mini_games.sql). → 'cat' | 'plain' | 'special' | 'more', or '' for nothing.
+  // (Which game is the one for the cats is also said by the sign in the garden: treats() in js/hall-garden-plan.js.)
   function gives(s, key) {
     if (!(s.miniItemsPerDay > 0) || s.hallEnabled === false || s.hallItemsEnabled === false) return '';
     if (key === 'match') return s.hallCatEnabled === false ? 'plain' : 'cat';
