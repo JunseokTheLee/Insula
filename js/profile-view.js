@@ -87,17 +87,16 @@ async function renderProfileMedalWorks(userId) {
     by.className = 'pmw-by';
     by.textContent = name;
 
-    // Which medal, spelled out. The badge on the thumbnail is small and
-    // sits on the picture; this line is the one that reads at a glance.
+    // Which medal, spelled out: the disc on the thumbnail only has its place.
     const medalLine = document.createElement('div');
-    medalLine.className = 'pmw-rank pmw-rank-' + rank;
+    medalLine.className = 'pmw-rank';
     medalLine.textContent = tr(['medalGold', 'medalSilver', 'medalBronze'][rank - 1] || 'medalGold');
 
     // A link, not a button: middle-click and Ctrl-click open the game in a
     // new tab, and the game page decides on its own whether that artwork is
     // still in the live campaign.
     const play = document.createElement('a');
-    play.className = 'pmw-play';
+    play.className = 'h-btn small mint pmw-play';
     play.href = `/${CURRENT_LANG}/game?artwork=${encodeURIComponent(w.artwork_id)}`;
     play.textContent = tr('gamePlay');
 
@@ -197,7 +196,7 @@ async function renderProfileColoredWorks(userId) {
     by.className = 'pmw-by';
     by.textContent = name;
     const play = document.createElement('a');
-    play.className = 'pmw-play';
+    play.className = 'h-btn small lilac pmw-play';
     if (w.level) {
       const lv = document.createElement('span');
       lv.className = 'pmw-level';
@@ -432,9 +431,8 @@ let atcSubmission = null;
 function atcRowEl(collection) {
   const row = document.createElement('label');
   row.className = 'list-row';
-  row.style.cursor = 'pointer';
   const checkbox = document.createElement('input');
-  checkbox.type = 'checkbox'; checkbox.style.width = 'auto';
+  checkbox.type = 'checkbox';
   const items = collection.mosaic_collection_items || [];
   checkbox.checked = items.some(i => i.submission_id === atcSubmission.id);
   checkbox.onchange = async () => {
@@ -503,7 +501,7 @@ function profileArtThumbEl(sub, pending, showBoardBtn) {
   }
   if (showBoardBtn) {
     const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'board-add-btn'; btn.textContent = '+';
+    btn.type = 'button'; btn.className = 'board-add-btn'; btn.innerHTML = '<span class="hi hi-plus" aria-hidden="true"></span>';
     btn.setAttribute('aria-label', tr('addToCollectionLabel'));
     btn.onclick = e => { e.preventDefault(); e.stopPropagation(); openAddToCollectionModal(sub); };
     el.appendChild(btn);
@@ -576,7 +574,7 @@ document.getElementById('follow-list-modal').addEventListener('click', e => {
 let graphSim    = null;  // running d3-force simulation, so it can be stopped on navigation
 let graphRootId = null;  // the profile this section was opened on, for the "Back" breadcrumb
 
-function nodeRadius(d) { return d.isCenter ? 22 : 16; }
+function nodeRadius(d) { return d.isCenter ? 26 : 19; }
 function stopGraph() {
   if (graphSim) { graphSim.stop(); graphSim = null; }
 }
@@ -669,29 +667,32 @@ async function renderProfileGraphFor(centerId, isRoot) {
 
   const svg = d3.select(svgEl).attr('viewBox', `0 0 ${width} ${height}`);
   const defs = svg.append('defs');
+  // refX counts from the node's middle: the tip (at 10) ends 30px from it,
+  // just outside the larger ring of the middle node.
   // 'auto-start-reverse' (not plain 'auto') so a marker also renders
   // correctly at the *start* of a line — flipped 180° so it points
   // outward rather than back along the line — which is what a mutual
   // (both-directions) follow relationship below needs on both ends.
   const arrow = (id, fill) => defs.append('marker').attr('id', id)
-    .attr('viewBox', '0 -5 10 10').attr('refX', 24).attr('refY', 0)
+    .attr('viewBox', '0 -5 10 10').attr('refX', 35).attr('refY', 0)
     .attr('markerWidth', 6).attr('markerHeight', 6).attr('orient', 'auto-start-reverse')
     .append('path').attr('d', 'M0,-5L10,0L0,5').attr('fill', fill);
-  arrow('pg-arrow-out', 'rgba(58,58,56,.35)');
-  arrow('pg-arrow-in',  '#1A3C2B');
+  arrow('pg-arrow-out',    '#a98248');
+  arrow('pg-arrow-in',     '#6b4d3a');
+  arrow('pg-arrow-mutual', '#d9634a');
 
   const root = svg.append('g');
   svg.call(d3.zoom().scaleExtent([0.4, 2.5]).on('zoom', ev => root.attr('transform', ev.transform)));
 
-  // 'out' (I follow them): single faint arrow pointing away from center.
-  // 'in' (they follow me): single solid arrow pointing toward center.
-  // 'mutual' (both): solid arrows on BOTH ends, so a two-way follow
-  // relationship is visually unmistakable rather than relying on the
-  // thicker .pg-mutual line alone.
+  // 'out' (I follow them): single straw arrow pointing away from center.
+  // 'in' (they follow me): single cocoa arrow pointing toward center.
+  // 'mutual' (both): coral arrows on BOTH ends of a coral line, so a two-way
+  // follow relationship is visually unmistakable. The fills are the lines'
+  // own colours (.pg-link in css/profile.css).
   const link = root.append('g').selectAll('line').data(links).join('line')
-    .attr('class', d => 'pg-link' + (d.kind === 'mutual' ? ' pg-mutual' : ''))
-    .attr('marker-end', d => `url(#${d.kind === 'in' || d.kind === 'mutual' ? 'pg-arrow-in' : 'pg-arrow-out'})`)
-    .attr('marker-start', d => d.kind === 'mutual' ? 'url(#pg-arrow-in)' : null);
+    .attr('class', d => 'pg-link' + (d.kind === 'mutual' ? ' pg-mutual' : d.kind === 'in' ? ' pg-in' : ''))
+    .attr('marker-end', d => `url(#pg-arrow-${d.kind})`)
+    .attr('marker-start', d => d.kind === 'mutual' ? 'url(#pg-arrow-mutual)' : null);
 
   const node = root.append('g').selectAll('g').data(nodes).join('g')
     .attr('class', d => 'pg-node' + (d.isCenter ? ' pg-center' : ''));
@@ -715,7 +716,7 @@ async function renderProfileGraphFor(centerId, isRoot) {
 
   const label = root.append('g').selectAll('text').data(nodes).join('text')
     .attr('class', 'pg-label').text(d => truncateLabel(d.label))
-    .attr('dy', d => nodeRadius(d) + 12);
+    .attr('dy', d => nodeRadius(d) + 15);
 
   function ticked() {
     link.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
@@ -766,6 +767,13 @@ async function renderProfileGraphFor(centerId, isRoot) {
   });
 }
 
+// Nobody there: the head says so, and the headings of the empty sections
+// below it stay away.
+function setProfileLost(lost) {
+  document.querySelector('.profile-body').classList.toggle('is-lost', lost);
+  if (lost) document.getElementById('profileName').textContent = tr('userNotFound');
+}
+
 async function loadProfileView(userId) {
   profileUserId = userId;
   document.getElementById('profileName').textContent = tr('loading');
@@ -773,6 +781,7 @@ async function loadProfileView(userId) {
   document.getElementById('profileLinksList').innerHTML = '';
   document.getElementById('profileDisabilityTags').innerHTML = '';
   document.getElementById('profileAvatarWrap').innerHTML = '';
+  setProfileLost(false);
   document.getElementById('profileBio').style.display = 'none';
   document.getElementById('profileProjectsGrid').innerHTML = '';
   document.getElementById('profileProjectsEmpty').style.display = 'none';
@@ -796,7 +805,7 @@ async function loadProfileView(userId) {
     fetchFollowCounts(userId),
     (me.id && !isOwner) ? fetchIsFollowing(me.id, userId) : Promise.resolve(false),
   ]);
-  if (!profile) { document.getElementById('profileName').textContent = tr('userNotFound'); return; }
+  if (!profile) { setProfileLost(true); return; }
   // Canonicalize the address bar to /artists/{username} once a username is
   // known — inbound links built from a raw author_id (miniAvatarEl, comment
   // bylines, etc.) still work via the id fallback in resolveProfileHandle(),
@@ -822,11 +831,17 @@ async function loadProfileView(userId) {
   const countryLabel = profile.country_id && countryName(profile.country_id);
   document.getElementById('profileMeta').textContent = countryLabel ? `${joinedText} · ${countryLabel}` : joinedText;
   const bioEl = document.getElementById('profileBio');
-  if (profile.bio) { bioEl.textContent = profile.bio; bioEl.style.display = ''; }
+  bioEl.textContent = '';
+  // A blank line starts a new paragraph (the gap is css/profile.css); single
+  // line breaks are kept by white-space:pre-line.
+  for (const part of (profile.bio || '').split(/\n\s*\n/).map(t => t.trim()).filter(Boolean)) {
+    const p = document.createElement('span'); p.textContent = part; bioEl.appendChild(p);
+  }
+  if (bioEl.firstChild) bioEl.style.display = '';
   const tagsEl = document.getElementById('profileDisabilityTags');
   for (const key of (profile.disabilities || []).filter(k => k !== 'prefer_not_to_say' && k !== 'no_disability')) {
     const tag = document.createElement('span');
-    tag.className = 'profile-disability-tag'; tag.textContent = disabilityLabel(key);
+    tag.className = 'play-chip profile-disability-tag'; tag.textContent = disabilityLabel(key);
     tagsEl.appendChild(tag);
   }
   const linksEl = document.getElementById('profileLinksList');
@@ -944,7 +959,7 @@ function applyMemberTypeView() {
   }
   if (badge) {
     badge.hidden = !pvView.memberType;
-    badge.className = 'profile-type-badge' + (artistView ? ' is-artist' : '');
+    badge.className = 'play-chip play-ico profile-type-badge ' + (artistView ? 'butter hi-palette' : 'hi-sprout');
     badge.textContent = artistView ? tr('memberTypeArtist') : tr('memberTypeMember');
   }
   const uploadBtn = document.getElementById('profileUploadBtn');
@@ -1152,7 +1167,7 @@ authReady.then(async () => {
   const wantNewCollection = location.hash === '#new-portfolio' || location.hash === '#new-collection';
   const requested = routeParam('artists', 'user');
   const handle = requested || me.id;
-  if (!handle) { document.getElementById('profileName').textContent = tr('userNotFound'); return; }
+  if (!handle) { setProfileLost(true); return; }
   const userId = await resolveProfileHandle(handle);
   await loadProfileView(userId);
   // Deep link from the homepage's "Upload Artwork" button.
