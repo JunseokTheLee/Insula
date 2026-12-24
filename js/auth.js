@@ -5,7 +5,10 @@
 // finishes should `await authReady` (see below) before doing it.
 "use strict";
 
-let me = { id: '', name: '', avatar: '', isAdmin: false, username: '', bio: '', links: {}, countryId: null, disabilities: [], memberType: '' };
+// nameEn and bioEn are the optional English pair (0061_profile_english.sql);
+// englishFields says that the columns are there and have been read. False is
+// "unknown": nothing is asked for in the form and nothing is written.
+let me = { id: '', name: '', avatar: '', isAdmin: false, username: '', bio: '', links: {}, countryId: null, disabilities: [], memberType: '', nameEn: '', bioEn: '', englishFields: false };
 
 // ---------- back to where they signed in from (2026-12-24) ----------
 // Signing in always ends on the home page (redirectTo in signIn, below).
@@ -185,29 +188,54 @@ function meFromUser(u) {
   const name = u.user_metadata.full_name || u.user_metadata.name || (u.email ? u.email.split('@')[0] : tr('anonymous'));
   return {
     id: u.id, name, avatar: u.user_metadata.avatar_url || '',
-    isAdmin: false, username: '', bio: '', links: {}, countryId: null, disabilities: [], memberType: ''
+    isAdmin: false, username: '', bio: '', links: {}, countryId: null, disabilities: [], memberType: '', nameEn: '', bioEn: '', englishFields: false
   };
 }
 // Whether profiles already has a row for this account — set by
 // loadMyProfile(), read by upsertBaseProfile() right after it.
 let myProfileRowExists = false;
+// The English columns are asked for once, found missing, and then left alone
+// for a few minutes — remembered where common.js keeps it for its own reads.
+// (typeof: right after a deploy this file can meet an older common.js.)
+function englishColumnsOff() {
+  return typeof readEnglishCache === 'function' && (englishOff || !!(readEnglishCache() || {}).off);
+}
+function markEnglishColumnsOff() {
+  if (typeof writeEnglishCache === 'function') { englishOff = true; writeEnglishCache({ off: true }); }
+}
+// My own name as this page shows it: the English one on the English pages if
+// there is one, else the username. '' before one has been chosen.
+function myShownName() {
+  return typeof shownName === 'function' ? shownName({ username: me.username, name_en: me.nameEn }) : me.username;
+}
 async function loadMyProfile() {
   if (!me.id) return;
-  // member_type (supabase_member_type.sql) is asked for separately-tolerant:
-  // without that column the whole select would fail, so it retries without
-  // it and memberType stays '' — "unknown", which gates nothing.
+  // member_type (supabase_member_type.sql) and the English pair
+  // (0061_profile_english.sql) are each asked for tolerantly: a column that
+  // is not there yet would fail the whole select, so it runs again without
+  // it and memberType stays '' — "unknown", which gates nothing — or the
+  // English fields stay out of the form.
   const PROFILE_COLS = 'is_admin,username,bio,links,avatar_url,country_id,disabilities';
-  let { data, error } = await sb.from('profiles').select(PROFILE_COLS + ',member_type').eq('id', me.id).maybeSingle();
+  const optional = { type: ['member_type'], english: ['name_en', 'bio_en'] };
+  if (englishColumnsOff()) delete optional.english;
+  let asked;
+  const { data, error } = await queryWithOptional(on => {
+    asked = new Set(on);
+    return sb.from('profiles').select(PROFILE_COLS + (on.has('type') ? ',member_type' : '') + (on.has('english') ? ',name_en,bio_en' : '')).eq('id', me.id).maybeSingle();
+  }, optional);
+  if (!error && optional.english && !asked.has('english')) markEnglishColumnsOff();
   // Any failure (missing column, network) leaves the type unknown rather
   // than guessing 'member' and hiding someone's upload button.
-  const typeKnown = !error;
-  if (error && isSchemaMismatchError(error)) ({ data } = await sb.from('profiles').select(PROFILE_COLS).eq('id', me.id).maybeSingle());
+  const typeKnown = !error && asked.has('type');
   // A brand-new account has no row yet: it is created with the column's
   // default, 'member'.
   me.memberType = typeKnown ? ((data && data.member_type) || 'member') : '';
   me.isAdmin = !!(data && data.is_admin);
   me.username = (data && data.username) || '';
   me.bio = (data && data.bio) || '';
+  me.englishFields = !error && asked.has('english');
+  me.nameEn = (data && data.name_en) || '';
+  me.bioEn = (data && data.bio_en) || '';
   me.links = (data && data.links) || {};
   me.countryId = (data && data.country_id) || null;
   me.disabilities = (data && data.disabilities) || [];
@@ -258,17 +286,17 @@ async function upsertBaseProfile() {
 function updateIdentityUI() {
   const nameEl = document.getElementById('myName');
   // Same rule as every other place a person is named (artist page, artwork
-  // credits): the chosen username, falling back to the account name only
-  // during onboarding before one has been set.
+  // credits): the name this language shows, falling back to the account name
+  // only during onboarding before one has been set.
   // Signed out, the name slot is a "Sign up" button (2026-10-01): newcomers
   // could not tell that "Sign in" also creates the account. Both open the
   // same Google/Apple dialog — the first sign-in IS the sign-up.
-  nameEl.textContent = me.id ? (me.username || me.name) : (tr('signUp') || tr('guest'));
+  nameEl.textContent = me.id ? (myShownName() || me.name) : (tr('signUp') || tr('guest'));
   nameEl.classList.toggle('guest', !me.id);
   if (me.id) { nameEl.removeAttribute('role'); nameEl.removeAttribute('tabindex'); }
   else { nameEl.setAttribute('role', 'button'); nameEl.tabIndex = 0; }
   const av = document.getElementById('myAvatar');
-  if (me.avatar) { av.src = cdnUrl(me.avatar); av.alt = tr('artistAvatarAlt', { name: me.username || me.name }); av.style.display = 'inline-block'; } else { av.style.display = 'none'; }
+  if (me.avatar) { av.src = cdnUrl(me.avatar); av.alt = tr('artistAvatarAlt', { name: myShownName() || me.name }); av.style.display = 'inline-block'; } else { av.style.display = 'none'; }
   document.getElementById('loginBtn').style.display = me.id ? 'none' : '';
   document.getElementById('logoutBtn').style.display = me.id ? '' : 'none';
   // Admin-only shortcut to /{lang}/admin. Created on demand so none of the
@@ -442,6 +470,7 @@ function stashEditProfileDraftIfOpen() {
     links,
     disabilities: getCheckedDisabilities(),
     memberType: epMemberTypeValue(),
+    ...epEnglishDraft(),
   }));
 }
 // The page can go away without any of our code running first — a reload, a
@@ -466,13 +495,15 @@ async function renderBlockedUsersSection(forced) {
   section.style.display = '';
   list.innerHTML = `<div class="ep-blocked-loading">${tr('loading')}</div>`;
   const ids = [...myBlockedIds];
-  const { data: profiles, error } = await sb.from('profiles').select('id,username,avatar_url').in('id', ids);
+  const read = cols => sb.from('profiles').select(cols).in('id', ids);
+  const { data: profiles, error } = await (typeof selectProfiles === 'function' ? selectProfiles('id,username,avatar_url', read) : read('id,username,avatar_url'));
   if (error) { console.error('load blocked users error:', error); list.innerHTML = ''; return; }
   list.innerHTML = '';
   for (const p of (profiles || [])) {
     const row = document.createElement('div'); row.className = 'list-row ep-blocked-row';
-    row.appendChild(miniAvatarEl(p.username || tr('anonymous'), p.avatar_url, p.id));
-    const name = document.createElement('span'); name.className = 'list-name'; name.textContent = p.username || tr('anonymous');
+    const shown = (typeof shownName === 'function' ? shownName(p) : p.username) || tr('anonymous');
+    row.appendChild(miniAvatarEl(shown, p.avatar_url, p.id));
+    const name = document.createElement('span'); name.className = 'list-name'; name.textContent = shown;
     row.appendChild(name);
     const unblockBtn = document.createElement('button');
     unblockBtn.type = 'button'; unblockBtn.className = 'ep-blocked-unblock'; unblockBtn.textContent = tr('unblockLabel');
@@ -564,6 +595,7 @@ function openEditProfileModal(profile, forced) {
   }
   setCheckedDisabilities(profile.disabilities);
   setEpMemberType(me.memberType, forced);
+  setEpEnglish({ nameEn: me.nameEn, bioEn: me.bioEn });
   const draftRaw = sessionStorage.getItem(EP_DRAFT_KEY);
   if (draftRaw) {
     sessionStorage.removeItem(EP_DRAFT_KEY);
@@ -577,6 +609,7 @@ function openEditProfileModal(profile, forced) {
       }
       setCheckedDisabilities(draft.disabilities);
       if (draft.memberType) setEpMemberType(draft.memberType, forced, true);
+      if (typeof draft.nameEn === 'string') setEpEnglish(draft, true);
     } catch (e) { console.error('restore edit-profile draft error:', e); }
   }
   document.getElementById('ep-error').textContent = '';
@@ -607,6 +640,7 @@ function openEditProfileModal(profile, forced) {
   document.getElementById('ep-danger-zone').style.display = forced ? 'none' : '';
   renderSetupExits(forced);
   document.getElementById('edit-profile-modal').classList.add('open');
+  fitEpBios();
 }
 function closeEditProfileModal() {
   // Closed on purpose — nothing to restore next load.
@@ -762,6 +796,130 @@ function setEpMemberType(type, forced, fromDraft) {
     });
 }
 
+// ---------- bios that grow, English name and bio (0061_profile_english.sql, 2026-12-24) ----------
+// Both bios start at about seven lines and grow with what is typed, up to a
+// height after which they scroll inside, and say how much of the limit is
+// used. The English pair is asked for on the Korean pages only; an English
+// page never sends it, and tells those who have one where to change it. All
+// of it is built here rather than in the 36 page copies of the dialog.
+const BIO_MAX = 1000;
+function growEpBio(el) {
+  const dialog = document.getElementById('edit-profile-dialog');
+  const at = dialog.scrollTop;            // the moment at 'auto' height must not move what is on screen
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  dialog.scrollTop = at;
+  const count = document.getElementById(`${el.id}-count`);
+  if (count) count.textContent = `${el.value.length.toLocaleString('en')}/${BIO_MAX.toLocaleString('en')}`;
+}
+function setupEpBio(el) {
+  el.classList.add('ep-bio');
+  const count = document.createElement('div');
+  count.id = `${el.id}-count`; count.className = 'ep-count';
+  el.after(count);
+  el.addEventListener('input', () => growEpBio(el));
+}
+setupEpBio(document.getElementById('ep-bio'));
+function fitEpBios() {
+  for (const id of ['ep-bio', 'ep-bio-en']) {
+    const el = document.getElementById(id);
+    if (el && el.offsetParent) growEpBio(el);
+  }
+}
+window.addEventListener('resize', () => {
+  if (document.getElementById('edit-profile-modal').classList.contains('open')) fitEpBios();
+});
+
+function ensureEpEnglishRows() {
+  if (document.getElementById('ep-name-en-row')) return;
+  const nameRow = document.createElement('div');
+  nameRow.className = 'field'; nameRow.id = 'ep-name-en-row';
+  nameRow.innerHTML = `<label for="ep-name-en">${escapeHtml(tr('nameEnLabel'))} <span class="field-hint">${escapeHtml(tr('optionalHint'))}</span></label>
+    <input type="text" id="ep-name-en" lang="en" maxlength="50" autocomplete="off" aria-describedby="ep-name-en-note">
+    <div class="field-note ep-en-note" id="ep-name-en-note" aria-live="polite"></div>`;
+  document.getElementById('ep-username').closest('.field').after(nameRow);
+  const bioRow = document.createElement('div');
+  bioRow.className = 'field'; bioRow.id = 'ep-bio-en-row';
+  bioRow.innerHTML = `<label for="ep-bio-en">${escapeHtml(tr('bioEnLabel'))} <span class="field-hint">${escapeHtml(tr('optionalHint'))}</span></label>
+    <textarea id="ep-bio-en" lang="en" maxlength="${BIO_MAX}" placeholder="${escapeHtml(tr('bioEnPlaceholder'))}"></textarea>`;
+  const add = document.createElement('button');
+  add.type = 'button'; add.id = 'ep-bio-en-add'; add.className = 'ep-en-add';
+  add.textContent = tr('bioEnAdd');
+  document.getElementById('ep-bio').closest('.field').after(add, bioRow);
+  setupEpBio(document.getElementById('ep-bio-en'));
+  const name = document.getElementById('ep-name-en');
+  name.addEventListener('input', () => showNameEnNote(true));
+  name.addEventListener('blur', () => showNameEnNote());
+  add.onclick = () => { openEpBioEn(true); document.getElementById('ep-bio-en').focus(); };
+}
+function openEpBioEn(open) {
+  document.getElementById('ep-bio-en-row').hidden = !open;
+  document.getElementById('ep-bio-en-add').hidden = open;
+  if (open) growEpBio(document.getElementById('ep-bio-en'));
+}
+// Kept in sync with profiles_name_en_format (0061_profile_english.sql); the
+// database counts characters, not UTF-16 halves. Hangul is refused here only.
+function nameEnError(name) {
+  if (!name) return null;
+  if (/\p{Script=Hangul}/u.test(name)) return 'nameEnHangul';
+  if ([...name].length < 2 || [...name].length > 50) return 'nameEnLength';
+  if (USERNAME_RESERVED.includes(name.toLowerCase())) return 'usernameReserved';
+  return null;
+}
+function showNameEnNote(typing) {
+  const note = document.getElementById('ep-name-en-note');
+  let err = nameEnError(document.getElementById('ep-name-en').value.trim());
+  if (typing && err === 'nameEnLength') err = null;   // the first letter is not a mistake yet
+  const text = tr(err || 'nameEnNote');
+  if (note.textContent !== text) note.textContent = text;   // a live region: said once
+  note.classList.toggle('bad', !!err);
+}
+// The two fields are on this page's form: a Korean page, and columns that are there.
+function epEnglishShown() {
+  const row = document.getElementById('ep-name-en-row');
+  return !!row && !row.hidden;
+}
+// Typed on a Korean page and carried by the draft through an English one
+// (the language switch inside the dialog), so that it is there on the way back.
+let epEnglishCarried = null;
+function setEpEnglish(values, fromDraft) {
+  const korean = window.CURRENT_LANG === 'ko';
+  if (!fromDraft) epEnglishCarried = null;
+  if (korean && me.englishFields) {
+    ensureEpEnglishRows();
+    document.getElementById('ep-name-en-row').hidden = false;
+    document.getElementById('ep-name-en').value = values.nameEn || '';
+    showNameEnNote();
+    document.getElementById('ep-bio-en').value = values.bioEn || '';
+    openEpBioEn(!!values.bioEn || !!values.bioEnOpen);
+  } else {
+    if (fromDraft) epEnglishCarried = { nameEn: values.nameEn, bioEn: values.bioEn, bioEnOpen: values.bioEnOpen };
+    for (const id of ['ep-name-en-row', 'ep-bio-en-row', 'ep-bio-en-add']) {
+      const el = document.getElementById(id);
+      if (el) el.hidden = true;
+    }
+  }
+  let note = document.getElementById('ep-english-note');
+  // Saving here would drop what was typed over there: say so.
+  const c = epEnglishCarried;
+  const unsaved = !korean && !!c && ((c.nameEn || '').trim() !== me.nameEn || (c.bioEn || '').trim() !== me.bioEn);
+  const tell = !korean && (unsaved || !!(me.nameEn || me.bioEn));
+  if (tell && !note) {
+    note = document.createElement('p');
+    note.id = 'ep-english-note'; note.className = 'ep-english-note';
+    document.getElementById('ep-required-note').after(note);
+  }
+  if (note) { note.hidden = !tell; note.textContent = tr(unsaved ? 'englishUnsavedNote' : 'englishElsewhereNote'); }
+}
+function epEnglishDraft() {
+  if (!epEnglishShown()) return epEnglishCarried || {};
+  return {
+    nameEn: document.getElementById('ep-name-en').value,
+    bioEn: document.getElementById('ep-bio-en').value,
+    bioEnOpen: !document.getElementById('ep-bio-en-row').hidden,
+  };
+}
+
 // Upload entry points (home hero, campaign "participate", profile) call
 // this first: an artist goes straight on; a member is asked, kindly, to
 // become an artist (one tap); a visitor signs in. An unknown type (SQL not
@@ -808,7 +966,7 @@ async function maybeNudgeArtist(now) {
   if (error || count > 0) return;
   // Never over another dialog (a confirm already open, a form in progress).
   if (document.querySelector('.modal-overlay.open')) return;
-  const ok = await confirmDialog(tr('artistNudgeMessage', { name: me.username }), { title: tr('artistNudgeTitle'), okLabel: tr('artistNudgeOk'), cancelLabel: tr('laterLabel') });
+  const ok = await confirmDialog(tr('artistNudgeMessage', { name: myShownName() }), { title: tr('artistNudgeTitle'), okLabel: tr('artistNudgeOk'), cancelLabel: tr('laterLabel') });
   if (ok) goToUpload();
 }
 
@@ -867,6 +1025,16 @@ document.getElementById('ep-submit').onclick = async () => {
   if (!username) { errorEl.textContent = tr('usernameRequired'); return; }
   const usernameErr = usernameFormatError(username);
   if (usernameErr) { errorEl.textContent = tr(usernameErr); return; }
+  const withEnglish = epEnglishShown();
+  const nameEn = withEnglish ? document.getElementById('ep-name-en').value.trim() : '';
+  const bioEn = withEnglish ? document.getElementById('ep-bio-en').value.trim() : '';
+  const nameEnErr = nameEnError(nameEn);
+  if (nameEnErr) {
+    errorEl.textContent = `${tr('nameEnLabel')}: ${tr(nameEnErr)}`;
+    showNameEnNote();
+    document.getElementById('ep-name-en').focus();
+    return;
+  }
   if (!countryId) { errorEl.textContent = tr('pleaseSelectCountry'); return; }
   const links = {};
   for (const { key, label } of LINK_PLATFORMS) {
@@ -893,11 +1061,18 @@ document.getElementById('ep-submit').onclick = async () => {
   if (avatarUrl !== undefined) payload.avatar_url = avatarUrl;
   const memberType = epMemberTypeValue();   // null while the column is unknown (row hidden)
   if (memberType) payload.member_type = memberType;
-  let { error } = await sb.from('profiles').upsert(payload);
-  if (error && memberType && isSchemaMismatchError(error)) {
-    // supabase_member_type.sql not applied yet: save everything else.
-    delete payload.member_type;
+  // On an English page the pair is left out altogether: what is stored stays.
+  if (withEnglish) { payload.name_en = nameEn || null; payload.bio_en = bioEn || null; }
+  let error, englishLost = false;
+  for (;;) {
     ({ error } = await sb.from('profiles').upsert(payload));
+    if (!error || !isSchemaMismatchError(error)) break;
+    // A column whose SQL is not applied (yet): save everything else.
+    if ('name_en' in payload && (/name_en|bio_en/.test(String(error.message || '')) || !payload.member_type)) {
+      delete payload.name_en; delete payload.bio_en;
+      englishLost = nameEn !== me.nameEn || bioEn !== me.bioEn;
+    } else if (payload.member_type) delete payload.member_type;
+    else break;
   }
   btn.disabled = false;
   if (error) {
@@ -906,6 +1081,10 @@ document.getElementById('ep-submit').onclick = async () => {
     return;
   }
   me.username = username || '';
+  if ('name_en' in payload) {
+    me.nameEn = nameEn; me.bioEn = bioEn;
+    if (typeof dropEnglishNames === 'function') dropEnglishNames();
+  }
   me.countryId = countryId;
   me.disabilities = disabilities;
   const becameArtist = payload.member_type === 'artist' && me.memberType !== 'artist';
@@ -916,7 +1095,7 @@ document.getElementById('ep-submit').onclick = async () => {
   profileEditRequired = false;
   document.getElementById('ep-cancel').style.display = '';
   closeEditProfileModal();
-  toast(wasRequired ? tr('welcomeToast') : tr('profileSavedToast'));
+  toast(englishLost ? tr('englishNotSavedToast') : wasRequired ? tr('welcomeToast') : tr('profileSavedToast'));
   if (typeof window.onProfileSaved === 'function') window.onProfileSaved();
   if (payload.member_type) document.dispatchEvent(new CustomEvent('weavo:membertype'));
   // A new artist with nothing uploaded yet is asked for a first artwork now,
@@ -1036,7 +1215,7 @@ async function recordVisitOnce() {
 // ---------- boot ----------
 sb.auth.onAuthStateChange(async (_event, session) => {
   if (signInTrip.follow(!!session)) return;     // on the way back to where they signed in from
-  me = session ? meFromUser(session.user) : { id: '', name: '', avatar: '', isAdmin: false, username: '', bio: '', links: {}, countryId: null, disabilities: [], memberType: '' };
+  me = session ? meFromUser(session.user) : { id: '', name: '', avatar: '', isAdmin: false, username: '', bio: '', links: {}, countryId: null, disabilities: [], memberType: '', nameEn: '', bioEn: '', englishFields: false };
   if (!me.id) myBlockedIds = new Set();
   if (me.id) { await loadMyProfile(); upsertBaseProfile(); }
   updateIdentityUI();

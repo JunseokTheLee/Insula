@@ -517,6 +517,21 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
 .ep-setup-exits button.danger:hover{background:#ffc6c2;}
 .ep-setup-exits button:disabled{opacity:.6;cursor:default;}
 
+/* ---------- bios that grow, English name and bio (edit-profile modal, auth.js) ---------- */
+.field textarea.ep-bio{min-height:194px;max-height:min(420px,56vh);resize:none;overflow-y:auto;}
+.ep-count{margin-top:-1px;font-size:13px;line-height:1.3;text-align:right;color:var(--h-ink-2);font-variant-numeric:tabular-nums;}
+.field .ep-en-note{margin-top:0;font-size:13.5px;line-height:1.5;color:var(--h-ink-2);word-break:keep-all;}
+.field .ep-en-note.bad{font-weight:600;color:var(--accent-warm);}
+#edit-profile-dialog>.ep-en-add{
+  --font:var(--h-cute);
+  display:block;width:fit-content;min-height:44px;margin:-4px auto 16px;padding:2px 20px 1px;box-sizing:border-box;
+  border:0;border-radius:var(--r-full);background:var(--h-mint);color:var(--h-ink);box-shadow:0 3px 0 var(--h-mint-lip);
+  font-size:15.5px;font-weight:400;line-height:1.2;cursor:pointer;
+}
+.ep-en-add:active{transform:translateY(2px);box-shadow:0 1px 0 var(--h-mint-lip);}
+#edit-profile-dialog>.ep-english-note{margin-top:0;margin-bottom:16px;padding:11px 16px;box-sizing:border-box;border-radius:18px;background:var(--h-blue);font-size:14px;line-height:1.55;color:var(--h-ink);}
+@media (max-width:640px){ .field textarea.ep-bio{min-height:170px;} }
+
 /* ---------- blocked-users list (edit-profile modal) ---------- */
 .ep-blocked-section{margin-top:18px;padding-top:14px;border-top:1px solid var(--border-strong);}
 .ep-blocked-section h4{margin:0 0 8px;font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;color:var(--muted);}
