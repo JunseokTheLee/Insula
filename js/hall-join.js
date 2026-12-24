@@ -14,6 +14,7 @@
 //                'viewFree'   the same inside the Weavo app, where nothing is held back: only a suggestion
 //                'look'       keep the colours soaked up so far (`colors`). My doll has turned round and stands in
 //                             the part of the screen the wardrobe leaves free: this card keeps to the wardrobe's place
+//                'garden'     plant something, or grow it (the paint they have gathered stays theirs)
 //                'snack' 'cat' 'items' 'photo'    open that bag, come by things to wear, use my doll as profile photo
 //        gift:   the welcome present may be promised
 //        →       'later' when they would rather look around some more, null when the card went away any other way
@@ -80,6 +81,7 @@
     view: ['hallJoinView', 'hallJoinViewText', a => [...a.seen.slice(-SEEN).map(w => small(w, 'check')), small(a.work, 'lock', true)]],
     viewFirst: ['hallJoinViewFirst', 'hallJoinViewText', a => [small(a.work, 'lock', true)]],
     viewFree: ['hallJoinViewFree', 'hallJoinViewFreeText', a => [framed(a.work, 'heart')]],
+    garden: ['gardenJoinTitle', 'gardenJoinText', () => [plate('sprout', 'mint'), plate('drop', 'butter'), plate('flower', 'pink')]],
     look: ['hallJoinLook', 'hallJoinLookText', a => [drops(a.colors)]],
     snack: ['hallJoinSnack', 'hallJoinSnackText', () => ['drink', 'bite', 'sweet'].map(type => thing(i => i.type === type))],
     cat: ['hallJoinCat', 'hallJoinCatText', () => [thing(i => i.slot === 'cat' && i.index % 2), plate('cat', 'butter'), thing(i => i.slot === 'cat' && !(i.index % 2))]],

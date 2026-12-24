@@ -192,7 +192,7 @@
       const colors = (my.look.colors || []).filter(c => HEX.test(c)), n = colors.length, box = make('div', 'hallc-paint'), words = make('div'); body.append(box); box.append(layered(colors), words);
       const say = () => {
         words.textContent = ''; words.append(make('strong', '', n ? tr('hallClosetColorsCount', { n }) : tr('hallClosetColorsNone')), make('p', 'h-text', tr('hallClosetColorsHelp')));
-        if (n) words.append(button({ cls: 'h-btn small', icon: 'drop', text: tr('hallClosetClear') }, ask));
+        if (n && !my.paint) words.append(button({ cls: 'h-btn small', icon: 'drop', text: tr('hallClosetClear') }, ask));
       };
       // Asked again on the spot; the second tap of a double tap is no answer.
       function ask() {

@@ -38,7 +38,9 @@
 //                           { type: 'cat', cat, key, x, z, at }  I gave a cat a treat; cat: which
 //                           one (0 … 63), x, z: where I stood, at: Date.now() of it ·
 //                           { type: 'pet', cat, x, z, at }  I stroke it (not told when I have nearly
-//                           used up my messages: nothing else holds these back)
+//                           used up my messages: nothing else holds these back) ·
+//                           { type: 'water', zone, plot, plant, colors }  I have watered a plant of the garden;
+//                           what has become of it everybody reads from the database
 //   net.count               people in the room, me included (1 when alone or not connected)
 //   net.online              true while connected
 //   net.dispose()
@@ -127,14 +129,14 @@
   // (an older page reads the first nine; the last three are for Hall.trail and only come from whoever it is about)
   const pack = s => [r2(s.x), r2(s.z), r2(s.yaw || 0), r2(s.vx), r2(s.vz), s.seat || 0, s.eat || 0, s.turning ? 1 : 0, s.path ? s.path.flatMap(p => [r2(p.x), r2(p.z)]) : 0,
     ...(s.log ? [s.log.flatMap(p => [Math.round(s.t - p.t), r2(p.x), r2(p.z)]), Math.round(s.t), Math.round(s.lag)] : [])];
-  const packLook = l => [l.colors.map(c => c.slice(1)).join(''), l.head || 0, l.face || 0, l.neck || 0, ...(l.patches && l.patches.length ? [l.patches] : [])];
+  const packLook = l => [l.colors.map(c => c.slice(1)).join(''), l.head || 0, l.face || 0, l.neck || 0, ...(l.flower ? [l.patches || [], l.flower] : l.patches && l.patches.length ? [l.patches] : [])];
   const within = (v, max) => typeof v === 'number' && Math.abs(v) <= max;         // not for NaN either
   // null when it is not a state. `old`: what the same visitor said before —
   // unchanged clothes stay the same object, so the doll is not dressed again.
   function unpack(s, l, old) {
     if (!Array.isArray(s) || !within(s[0], 200) || !within(s[1], 200) || !within(s[2], 100) || !within(s[3], 6) || !within(s[4], 6)) return null;
     if (!Array.isArray(l) || typeof l[0] !== 'string') return null;
-    const patches = cleanPatches(l[4]), plain = l.slice(0, 4).map(v => (typeof v === 'string' ? v : '')).join(), worn = [plain, ...patches].join(), snack = typeof s[6] === 'string' ? window.hallItem(s[6]) : null, way = Array.isArray(s[8]) ? s[8] : [], path = [];
+    const patches = cleanPatches(l[4]), plain = l.slice(0, 4).map(v => (typeof v === 'string' ? v : '')).join(), flower = typeof l[5] === 'string' && l[5].length < 40 ? l[5] : null, worn = [plain, ...patches, ...(flower ? [flower] : [])].join(), snack = typeof s[6] === 'string' ? window.hallItem(s[6]) : null, way = Array.isArray(s[8]) ? s[8] : [], path = [];
     if (plain.length > 200 || way.length > 2 * BENDS || !way.every(v => within(v, 200))) return null;
     for (let i = 0; i + 1 < way.length; i += 2) path.push({ x: way[i], z: way[i + 1] });
     const was = Array.isArray(s[9]) ? s[9] : [], trail = [], ms = Number.isFinite(s[10]) ? s[10] : null; if (was.length > 3 * (H.trail.KNOTS + 2) || !was.every(v => within(v, 60000))) return null;
@@ -143,7 +145,7 @@
       trail, ms, lag: H.util.clamp(Number(s[11]) || 0, 0, LOG),
       x: s[0], z: s[1], yaw: s[2], vx: s[3], vz: s[4], turning: !!s[7], worn, path: path.length ? path : null,
       seat: typeof s[5] === 'string' && /^[\w-]{1,16}$/.test(s[5]) ? s[5] : null, eat: snack && snack.slot === 'snack' ? snack.key : null,
-      look: old && old.worn === worn ? old.look : H.data.cleanLook({ colors: (l[0].match(/.{6}/g) || []).map(c => '#' + c), head: l[1], face: l[2], neck: l[3], patches }),
+      look: old && old.worn === worn ? old.look : H.data.cleanLook({ colors: (l[0].match(/.{6}/g) || []).map(c => '#' + c), head: l[1], face: l[2], neck: l[3], patches, flower }),
     };
   }
 
@@ -392,6 +394,8 @@
     }
     function hearAct(p, m, t) {
       if (tooMany(p.did, t, 8, 5000)) return;
+      if (m.t === 'water' && H.gardenPlan && Number.isInteger(m.z) && m.z > 0 && m.z < 100 && H.gardenPlan.plot(m.n) && Number.isSafeInteger(m.p) && typeof m.c === 'string' && /^([0-9a-f]{6}){0,14}$/i.test(m.c))
+        call(on.act, p.id, { type: 'water', zone: m.z, plot: m.n, plant: m.p, colors: (m.c.match(/.{6}/g) || []).map(c => '#' + c) });
       if (m.t === 'flower' && Number.isSafeInteger(m.w)) call(on.act, p.id, { type: 'flower', work: m.w });
       const item = typeof m.g === 'string' ? window.hallItem(m.g) : null, to = seen.get(m.to);
       if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'share', to: m.to, key: item.key, half: !!m.h });
@@ -487,7 +491,8 @@
     // many of these there may be. All but stroking a cat, which it knows nothing of.
     function act(a) {
       if (!key || !seen.size) return;
-      if (a.type === 'flower') send('a', { i: self, k: key, t: 'flower', w: Number(a.work) });
+      if (a.type === 'water') send('a', { i: self, k: key, t: 'water', z: a.zone, n: a.plot, p: Number(a.plant), c: a.colors.map(c => c.slice(1)).join('') });
+      else if (a.type === 'flower') send('a', { i: self, k: key, t: 'flower', w: Number(a.work) });
       else if (a.type === 'share') send('a', { i: self, k: key, t: 'gift', to: a.to, g: a.key, h: a.half ? 1 : 0 });
       else if (a.type === 'cat') send('a', { i: self, k: key, t: 'cat', c: a.cat, g: a.key, x: r2(a.x), z: r2(a.z), at: a.at });
       else if (a.type === 'pet' && coins(now()) >= 3) send('a', { i: self, k: key, t: 'pet', c: a.cat, x: r2(a.x), z: r2(a.z), at: a.at });

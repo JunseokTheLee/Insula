@@ -230,3 +230,6 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
 @media (prefers-reduced-motion:reduce){
   .hall *,.hall::after{transition:none!important;} .hall-ask,.hall-can *,.hall-peek .p,.hall-wave{animation:none!important;} .hall-bar i{animation:none;width:100%;opacity:.5;}
 }
+
+/* Out in the garden there are no pictures to step through, nor to leave a flower at. */
+.hall.garden #hallPrev,.hall.garden #hallNext,.hall.garden #hallFlower{visibility:hidden;}

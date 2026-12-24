@@ -15,6 +15,8 @@
 //                                  up: metres a bench lifts them; seat: its id, or null
 //   actors.reserved = seatId => bool     seats nobody may take just now (a cat lies there)
 //   actors.dress(look)             my look · actors.place(x, z, yaw)  puts me there at once
+//   actors.paintOf = () => n        so many colours fill a body (the garden), 0: they are a quilt, as ever
+//   actors.can(on) · actors.repaint()    the watering can in my hand; the paint back on me when pouring failed
 //   actors.walkTo({ x, z, yaw }, then)   along world.route, then turns to yaw and calls then()
 //   actors.stop()                  stops on the way there, and calls nothing
 //   actors.spotFor(art)            where to stand before an artwork: its middle, or beside whoever is
@@ -95,7 +97,8 @@
     const actors = {
       me, peers, people: [], reserved: null, before: 0, onSit: null, onTreat: null, selfId: '',
       get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.pop || p.petting); },
-      dress(look) { me.doll.setLook(look); },
+      dress(look) { me.look = look; clothe(me.doll, look); },
+      paintOf: null, can(on) { if (me.doll.can) me.doll.can(on); }, repaint() { if (me.doll.repaint) me.doll.repaint(); },
       place, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
@@ -181,6 +184,8 @@
 
     // ---------- gestures, snacks ----------
     const find = id => (id == null ? me : peers.get(id));
+    // While the garden is open the colours on a body are paint, standing in waves (Hall.garden).
+    function clothe(doll, look) { doll.setLook(look); const of = actors.paintOf ? actors.paintOf() : 0; if (of && doll.setPaint) doll.setPaint({ colors: look.colors, of }); }
     function gesture(id, name, how) {
       const a = find(id); if (!a) return Promise.resolve();
       const now = a.busy = { name }; return Promise.resolve(a.doll.play(name, how)).catch(() => {}).then(() => { if (a.busy === now) a.busy = null; });      // (another may have taken over)
@@ -278,7 +283,7 @@
       if (!p) { p = actor(id); peers.set(id, p); isNew = true; p.yaw = s.yaw || 0; }
       // (also somebody I already know, when this tab was hidden for a while: they are simply where they are by now)
       if (isNew) { p.x = s.x; p.z = s.z; p.ux = p.uz = 0; p.off = false; p.hop = null; if (p.pop) { p.pop = null; p.doll.root.scale.setScalar(1); } }
-      if (s.look && s.look !== p.look) { p.look = s.look; p.doll.setLook(s.look); }
+      if (s.look && s.look !== p.look) { p.look = s.look; clothe(p.doll, s.look); }
       p.sx = s.x; p.sz = s.z; p.vx = s.vx || 0; p.vz = s.vz || 0; p.news = 0;
       // (yaw null: it has just stopped and is still turning; the picture before it will settle which way)
       if (!p.vx && !p.vz && s.yaw != null) p.face = s.yaw;
