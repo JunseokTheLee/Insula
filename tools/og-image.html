@@ -17,44 +17,52 @@
            --user-data-dir=<temp dir> --screenshot=og-image-ko.png
            "file:///<repo>/tools/og-image.html?lang=ko"
 
-  and again with lang=en into og-image-en.png. Keep it 1200x630: every page
+  and again with lang=en into og-image-en.png. Then bring both down to a
+  palette of 256 colours (a third of the size, no difference to be seen):
+
+    node -e "const s=require('./node_modules/sharp'),fs=require('fs');for(const l of ['ko','en']){const f='og-image-'+l+'.png';s(fs.readFileSync(f)).png({palette:true,colours:256,dither:1,effort:10}).toFile(f)}"
+
+  The picture is the exhibition hall's own (/hall/entry.webp): the paintings
+  on its walls are drawn for it, no artist's work is used here.
+
+  Keep it 1200x630: every page
   declares that size in og:image:width/height, and Facebook lays the preview
   out by those numbers before it has fetched the picture.
 -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
   html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
-  body {
-    font-family: 'Pretendard', 'Malgun Gothic', sans-serif;
-    color: #F7F7F5;
-    /* The site's own greens (css/base.css --green-600 / --green-900), with a
-       faint cell grid for the mosaic the site is about. */
-    background-color: #1A3C2B;
-    background-image:
-      linear-gradient(rgba(158, 255, 191, .05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(158, 255, 191, .05) 1px, transparent 1px),
-      radial-gradient(circle at 50% 42%, #24513A 0%, #1A3C2B 48%, #0F2417 100%);
-    background-size: 42px 42px, 42px 42px, 100% 100%;
-    background-position: -1px -1px, -1px -1px, 0 0;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center;
+  /* The site's cream room: cocoa on cream (css/kit.css). */
+  body { position: relative; font-family: 'Pretendard', 'Malgun Gothic', sans-serif; font-synthesis: style; color: #5a3f30; background: #fff6e3; }
+  .view { position: absolute; right: 0; top: 0; width: 588px; height: 630px; object-fit: cover; object-position: 84% 50%; }
+  /* The cream reaches over the picture with the scallops of the site's sheets. */
+  .edge {
+    position: absolute; left: 611px; top: 0; width: 22px; height: 630px;
+    background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 45' preserveAspectRatio='none'><path d='M0 0C13 0 21.5 9 21.5 22.5S13 45 0 45z' fill='%23fff6e3'/></svg>") 0 0 / 22px 45px repeat-y;
   }
-  .lockup { display: flex; align-items: center; gap: 30px; }
-  .mark { width: 176px; height: 176px; display: block; }
-  .word { font-size: 150px; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
-  .tagline { margin: 46px 0 0; font-size: 48px; font-weight: 600; letter-spacing: -.01em; color: #9EFFBF; }
-  .sub { margin: 16px 0 0; font-size: 29px; font-weight: 500; color: rgba(247, 247, 245, .72); }
+  .words { position: absolute; left: 0; top: 0; width: 612px; height: 630px; box-sizing: border-box; padding: 0 24px 0 60px; display: flex; flex-direction: column; justify-content: center; }
+  .lockup { display: flex; align-items: center; gap: 20px; margin-left: -6px; }
+  .mark { width: 124px; height: 124px; display: block; }
+  .word { font-family: 'Jua'; font-size: 124px; line-height: 1; padding-top: 10px; }
+  .tagline { margin: 38px 0 0; font-family: 'Jua'; font-size: 53px; line-height: 1.25; word-break: keep-all; }
+  .tagline, .sub { text-wrap: balance; }
+  .sub { margin: 20px 0 0; font-size: 27px; font-weight: 600; line-height: 1.5; word-break: keep-all; color: #86664f; }
 </style>
 </head>
 <body>
-  <div class="lockup">
-    <img class="mark" src="../logo.png" alt="">
-    <span class="word">Weavo</span>
+  <img class="view" src="../hall/entry.webp" alt="">
+  <div class="edge"></div>
+  <div class="words">
+    <div class="lockup">
+      <img class="mark" src="../logo.png" alt="">
+      <span class="word">Weavo</span>
+    </div>
+    <p class="tagline" data-lang="ko">함께 만드는 예술 모자이크 커뮤니티</p>
+    <p class="tagline" data-lang="en">Collaborative Art Mosaic Community</p>
+    <p class="sub" data-lang="ko">모든 작가와 작품이 그대로 보존되는 공동 모자이크</p>
+    <p class="sub" data-lang="en">Where every artist and every piece remains visible</p>
   </div>
-  <p class="tagline" data-lang="ko">함께 만드는 예술 모자이크 커뮤니티</p>
-  <p class="tagline" data-lang="en">Collaborative Art Mosaic Community</p>
-  <p class="sub" data-lang="ko">모든 작가와 작품이 그대로 보존되는 공동 모자이크</p>
-  <p class="sub" data-lang="en">Where every artist and every piece remains visible</p>
 <script>
   // ?lang=en renders the English card; anything else the Korean one.
   const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ko';
