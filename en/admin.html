@@ -565,6 +565,46 @@
               </div>
             </div>
 
+            <div class="admin-option-card" id="adminGardenCard">
+              <h3><span class="hi hi-can" aria-hidden="true"></span>Our Garden</h3>
+              <p class="admin-help">Colors gathered from artworks fill a watering can, and everybody grows plants together in the garden beside the hall. <strong>Apply database updates 0062 and 0063 first, one after the other, then switch this on.</strong></p>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="gardenEnabled" disabled> <strong>Open the garden</strong> — signed-in members plant and water. Off, the door to the garden and the watering can are gone, and the server refuses planting and watering too. Plants already there are kept. <em>(Default: off)</em></label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenSeconds"><strong>Seconds before an artwork</strong>: after looking this long, its colors go into the watering can. <em>(Default: 5 seconds)</em></label>
+                <div class="admin-range"><input id="adminGardenSeconds" type="range" min="2" max="30" step="1" data-setting="gardenSeconds" disabled><output for="adminGardenSeconds" data-setting-output="gardenSeconds">5</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenWorks"><strong>Artworks to fill the can</strong>: after this many different artworks, one can plant or water once. <em>(Default: 5 artworks)</em></label>
+                <div class="admin-range"><input id="adminGardenWorks" type="range" min="2" max="14" step="1" data-setting="gardenWorks" disabled><output for="adminGardenWorks" data-setting-output="gardenWorks">5</output></div>
+              </div>
+              <p class="admin-help"><strong>Steps until fully grown</strong> — planting is the first step, and every watering is one more. A changed number applies to <strong>newly planted plants only</strong>; the others keep the number they were planted with.</p>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenStepsSmall"><strong>Small flowers</strong>: daisies, dandelions, violets and the like. <em>(Default: 2 steps)</em></label>
+                <div class="admin-range"><input id="adminGardenStepsSmall" type="range" min="2" max="12" step="1" data-setting="gardenStepsSmall" disabled><output for="adminGardenStepsSmall" data-setting-output="gardenStepsSmall">2</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenStepsLarge"><strong>Large flowers</strong>: tulips, sunflowers and the like. <em>(Default: 3 steps)</em></label>
+                <div class="admin-range"><input id="adminGardenStepsLarge" type="range" min="2" max="12" step="1" data-setting="gardenStepsLarge" disabled><output for="adminGardenStepsLarge" data-setting-output="gardenStepsLarge">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenStepsBush"><strong>Bushes</strong>: hydrangeas, roses, camellias. <em>(Default: 4 steps)</em></label>
+                <div class="admin-range"><input id="adminGardenStepsBush" type="range" min="2" max="12" step="1" data-setting="gardenStepsBush" disabled><output for="adminGardenStepsBush" data-setting-output="gardenStepsBush">4</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenStepsTree"><strong>Trees</strong>: tangerine trees, apple trees and the like. <em>(Default: 5 steps)</em></label>
+                <div class="admin-range"><input id="adminGardenStepsTree" type="range" min="2" max="12" step="1" data-setting="gardenStepsTree" disabled><output for="adminGardenStepsTree" data-setting-output="gardenStepsTree">5</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenStepsBig"><strong>Big trees</strong>: cherry trees, zelkovas and the like. <em>(Default: 7 steps)</em></label>
+                <div class="admin-range"><input id="adminGardenStepsBig" type="range" min="2" max="12" step="1" data-setting="gardenStepsBig" disabled><output for="adminGardenStepsBig" data-setting-output="gardenStepsBig">7</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenBenchGap"><strong>Distance between benches (m)</strong>: a bench appears below a grown tree, unless there is one within this distance. <em>(Default: 6 m)</em></label>
+                <div class="admin-range"><input id="adminGardenBenchGap" type="range" min="3" max="20" step="1" data-setting="gardenBenchGap" disabled><output for="adminGardenBenchGap" data-setting-output="gardenBenchGap">6</output></div>
+              </div>
+            </div>
             <div class="admin-option-card">
               <h3><span class="hi hi-puzzle" aria-hidden="true"></span>Find the Piece game</h3>
               <div class="admin-setting">
