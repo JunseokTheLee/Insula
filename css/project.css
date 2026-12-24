@@ -96,7 +96,6 @@
 .project-list-view{margin:0 max(var(--gutter), calc((100% - var(--frame)) / 2)) 46px;animation:fadeIn .3s ease-out;}
 .project-list-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:20px;}
 /* The round arrow stays a button on a white picture. */
-.project-list-grid .pv-card::after{box-shadow:0 2px 0 var(--h-lip);}
 
 /* ---------- reference preview ("what it's supposed to look like") ----------
    Sits next to the view tabs, above the grid, instead of floating on top of

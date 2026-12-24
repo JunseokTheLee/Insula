@@ -142,7 +142,7 @@
 
 /* ================= a portfolio as a card ================= */
 /* The directory and "more by this artist"; built by portfolioCardEl()
-   (js/common.js). Its .pf-card-shade was the dark foot of the old card. */
+   (js/common.js). */
 .pf-card{
   position:relative;display:flex;flex-direction:column;box-sizing:border-box;min-width:0;padding:12px 12px 15px;
   border-radius:27px;background:var(--h-milk);color:var(--h-ink);text-decoration:none;box-shadow:0 5px 0 var(--h-lip);
@@ -151,7 +151,6 @@
   .pf-card{transition:transform .2s var(--h-spring),box-shadow .2s var(--h-spring);}
   .pf-card:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--h-lip),0 16px 26px rgba(122,80,38,.14);}
 }
-.pf-card-shade{display:none;}
 .pf-card > img,.pf-card-empty{display:block;width:100%;aspect-ratio:1;border-radius:18px;object-fit:cover;background:var(--h-stage);}
 .pf-card-empty{box-sizing:border-box;border:2px dashed var(--h-stitch);}
 .pf-card-text{min-width:0;padding:13px 5px 0;}
