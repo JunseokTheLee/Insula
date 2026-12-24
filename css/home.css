@@ -5,7 +5,7 @@
 /* ---------- landing: hero ----------
    Milk cards on the cream of the page, in the hall's own pieces (css/kit.css)
    since 2026-12-24. The DOM is in PHONE order: words → the hall → the campaign
-   card → join → the two games → my pieces and the artworks behind the mosaic.
+   card → join → the mini games → my pieces and the artworks behind the mosaic.
    On a wide screen the campaign card stands at the right of the first four
    and the last one lies under both; in between (a tablet) everything is one
    column and the campaign card itself has two. */
@@ -134,14 +134,14 @@
 
 @media (min-width:1101px){
   .hero-inner{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);grid-template-areas:"copy card" "hall card" "cta card" "games card" "below below";gap:26px 40px;}
-  .hero-copy{grid-area:copy;} .hero .hall-entry{grid-area:hall;} .hero-card{grid-area:card;} .hero-cta{grid-area:cta;} .game-banners{grid-area:games;} .hero-below{grid-area:below;}
+  .hero-copy{grid-area:copy;} .hero .hall-entry{grid-area:hall;} .hero-card{grid-area:card;} .hero-cta{grid-area:cta;} .mini-entry{grid-area:games;} .hero-below{grid-area:below;}
   /* The words beside it may be the longer: the card grows with them, its figures at the foot. */
   .hero-card{display:flex;flex-direction:column;} .hero-progress{margin-top:auto;} .hero-art{padding-bottom:20px;}
-  .game-banners{align-self:end;}
+  .mini-entry{align-self:end;}
   /* The view is cut at the sides here: keep the doll at its right whole. */
   .hero .hall-entry-pic{object-position:100% 50%;}
 }
-/* Too narrow for the two games side by side under the words: they take the whole width. */
+/* Too narrow for the games under the words: they take the whole width. */
 @media (min-width:1101px) and (max-width:1260px){
   .hero-inner{grid-template-areas:"copy card" "hall card" "cta card" "games games" "below below";}
 }
@@ -269,7 +269,7 @@
   box-shadow:0 6px 0 var(--h-lip);opacity:0;animation:cardIn .4s ease-out forwards;
 }
 .carousel-card-inner{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);height:100%;box-sizing:border-box;min-height:clamp(430px,66vh,700px);padding:16px;}
-/* The stage of css/play.css: pale, so that no colour is seen wrong. */
+/* The stage: pale, so that no colour is seen wrong. */
 .carousel-card .preview{position:relative;min-width:0;border-radius:22px;overflow:hidden;background:#fdf6e8 radial-gradient(circle,#f3e3c7 1.4px,transparent 1.6px) 0 0/22px 22px;}
 .carousel-card .preview-fit{position:absolute;inset:30px;display:flex;align-items:center;justify-content:center;}
 /* As large as fits with nothing cut off, on the edge of its paper. */
@@ -341,8 +341,7 @@
 @media (max-width:640px){ .projects-grid{grid-template-columns:minmax(0,1fr);gap:22px;padding-top:14px;} }
 
 /* ---------- the cards of Browse Artworks (/{lang}/artworks) ----------
-   Of one family with the cards of the colouring list (css/coloring.css
-   .cg-card): milk with a lip, the picture on it with room all round. There
+   Milk with a lip, the picture on it with room all round. There
    are 60 of them and more: one shadow each, and nothing moves by itself. */
 .artworks-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(204px,1fr));gap:20px 16px;}
 .artwork-card{

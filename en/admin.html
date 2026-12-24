@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-231742">
-<link rel="stylesheet" href="/css/kit.css?v=20261224-231742">
-<link rel="stylesheet" href="/css/base.css?v=20261224-231742">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-231742">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-232813">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-232813">
+<link rel="stylesheet" href="/css/base.css?v=20261224-232813">
+<link rel="stylesheet" href="/css/admin.css?v=20261224-232813">
 </head>
 <body>
 
@@ -69,7 +69,6 @@
         <nav class="admin-tabs" id="adminTabs" role="tablist" aria-label="Admin sections">
           <button type="button" class="admin-tab" data-tab="dashboard" role="tab" aria-selected="false"><span class="hi hi-home" aria-hidden="true"></span>Dashboard</button>
           <button type="button" class="admin-tab" data-tab="members" role="tab" aria-selected="false"><span class="hi hi-people" aria-hidden="true"></span>Members</button>
-          <button type="button" class="admin-tab" data-tab="games" role="tab" aria-selected="false"><span class="hi hi-trophy" aria-hidden="true"></span>Game records</button>
           <button type="button" class="admin-tab" data-tab="design" role="tab" aria-selected="false"><span class="hi hi-palette" aria-hidden="true"></span>Design</button>
           <button type="button" class="admin-tab" data-tab="artworks" role="tab" aria-selected="false"><span class="hi hi-picture" aria-hidden="true"></span>Artworks</button>
           <button type="button" class="admin-tab" data-tab="comments" role="tab" aria-selected="false"><span class="hi hi-talk" aria-hidden="true"></span>Comments</button>
@@ -240,61 +239,8 @@
             <div class="admin-usage-tile butter"><div class="admin-usage-k">Artworks without a display image</div><div class="admin-usage-v" id="adminDisplayMissing">—</div></div>
           </div>
         </section>
-        <section class="admin-section" id="adminPixelSection">
-          <div class="admin-section-head">
-            <h2 class="play-kicker"><span class="hi hi-numbers" aria-hidden="true"></span>Pixel boards</h2>
-            <div class="admin-actions">
-              <button type="button" class="h-btn small lilac admin-btn" id="adminPixelRunBtn" disabled>Make boards</button>
-              <button type="button" class="h-btn small admin-btn" id="adminPixelRegenBtn" disabled>Rebuild all</button>
-            </div>
-          </div>
-          <p class="admin-help">The color-by-number game paints a stored board per artwork (made here in the browser from the thumbnail). An artwork without one is converted for each player when opened and that player's progress stays on their device — <strong>Make boards</strong> stores the missing ones so everyone paints the same board. Artworks the artist opted out, and blank or single-color pictures, are skipped. <strong>Rebuild all</strong> remakes every board with the current options; progress on those boards starts over.</p>
-          <p class="admin-help admin-settings-unavailable" id="adminPixelUnavailable" style="display:none;">Not available yet — run <code>supabase_pixel_game.sql</code> in the Supabase SQL editor first.</p>
-          <div class="admin-usage">
-            <div class="admin-usage-tile butter"><div class="admin-usage-k">Artworks without a board</div><div class="admin-usage-v" id="adminPixelMissing">—</div></div>
-            <div class="admin-usage-tile mint"><div class="admin-usage-k">Artworks with a board</div><div class="admin-usage-v" id="adminPixelDone">—</div></div>
-          </div>
-        </section>
         </div>
 
-        <div class="admin-panel" data-panel="games" role="tabpanel" hidden>
-        <section class="admin-section" id="adminRecentGamesSection">
-          <h2 class="play-kicker"><span class="hi hi-puzzle" aria-hidden="true"></span>Recent games</h2>
-          <p class="admin-help"><strong>Find the Pieces</strong> runs and <strong>Color by Number</strong> completions together, newest first (the find list moved here from the game page on 2026-10-03). Find runs show time and hints; colouring shows the level and cells painted (colouring keeps no time). Ranking-excluded accounts are shown too. Abandoned games and signed-out play leave no record, so they never appear.</p>
-          <p class="admin-help admin-settings-unavailable" id="adminRecentGamesUnavailable" style="display:none;">Not available yet — run <code>supabase_game_admin_recent.sql</code> in the Supabase SQL editor first.</p>
-          <div class="admin-list" id="adminRecentGames"></div>
-          <p class="empty-note admin-empty" id="adminRecentGamesEmpty" style="display:none;">No finished games yet.</p>
-          <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminRecentGamesMore" style="display:none;">Load more</button></div>
-        </section>
-        <section class="admin-section" id="adminGamesSection">
-          <div class="admin-section-head">
-            <h2 class="play-kicker"><span class="hi hi-trophy" aria-hidden="true"></span>Game records</h2>
-            <div class="admin-actions">
-              <button type="button" class="h-btn small pink admin-btn" id="adminGameVoidBtn" disabled>Void selected</button>
-              <button type="button" class="h-btn small admin-btn" id="adminGameUnvoidBtn" disabled>Restore selected</button>
-            </div>
-          </div>
-          <p class="admin-help">Every best time in the find-the-piece game, newest first — the rows medals come from. <strong>Voiding</strong> keeps the row but takes it out of the rankings and medals; a voided record can be restored, and a new personal best by the same player replaces it. <strong>Up to 20 per action.</strong> Both are written to the "Log" tab. To take a whole account out of the rankings use Members → Ranking exclusion instead.</p>
-          <p class="admin-help admin-settings-unavailable" id="adminGameUnavailable" style="display:none;">Not available yet — run <code>supabase_game_medal_rules.sql</code> in the Supabase SQL editor first.</p>
-          <div class="admin-toolbar">
-            <label class="admin-field admin-field-grow"><span class="sr-only">Search</span>
-              <input type="search" class="hi-search" id="adminGameSearch" placeholder="Username or artwork title" autocomplete="off">
-            </label>
-            <button type="button" class="h-btn small admin-btn" id="adminGameSearchBtn">Search</button>
-            <label class="admin-filter"><input type="checkbox" id="adminGameSelectAll"> Select all shown</label>
-            <span class="admin-sub" id="adminGameCount"></span>
-          </div>
-          <div class="admin-list" id="adminGameRows"></div>
-          <p class="empty-note admin-empty" id="adminGameEmpty" style="display:none;">No records.</p>
-          <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminGameMoreBtn" style="display:none;">Load more</button></div>
-        </section>
-        <section class="admin-section" id="adminGameTopSection">
-          <h2 class="play-kicker"><span class="hi hi-sparkle" aria-hidden="true"></span>Medal standings</h2>
-          <p class="admin-help">Under the current rules — minimum recorders, exclusions, voids. The same numbers the hall of fame shows.</p>
-          <div class="admin-list" id="adminGameTop"></div>
-          <p class="empty-note admin-empty" id="adminGameTopEmpty" style="display:none;">Nobody holds a medal yet.</p>
-        </section>
-        </div>
         <div class="admin-panel" data-panel="members" role="tabpanel" hidden>
         <section class="admin-section" id="adminNewMembersSection">
           <h2 class="play-kicker"><span class="hi hi-sprout" aria-hidden="true"></span>New members</h2>
@@ -336,21 +282,6 @@
           <h3 class="admin-subhead">Blocked accounts</h3>
           <div class="admin-list" id="adminBlockedList"></div>
           <p class="empty-note admin-empty" id="adminBlockedEmpty" style="display:none;">No blocked accounts.</p>
-        </section>
-        <section class="admin-section" id="adminRankSection">
-          <h2 class="play-kicker"><span class="hi hi-minus" aria-hidden="true"></span>Ranking exclusion</h2>
-          <p class="admin-help">Take an account out of the find-the-piece rankings — for the site's own test accounts. Its runs are still recorded and still show on its own profile, but not in the hall of fame, the per-artwork podium, the medal counts or the recent-games list. Nothing is deleted; switch it back any time. Logged in the "Log" tab.</p>
-          <p class="admin-help admin-settings-unavailable" id="adminRankUnavailable" style="display:none;">Not available yet — run <code>supabase_game_medal_rules.sql</code> in the Supabase SQL editor first.</p>
-          <div class="admin-toolbar">
-            <label class="admin-field admin-field-grow"><span class="sr-only">Search username</span>
-              <input type="search" class="hi-search" id="adminRankSearch" placeholder="Search username" autocomplete="off">
-            </label>
-            <button type="button" class="h-btn small admin-btn" id="adminRankSearchBtn">Search</button>
-          </div>
-          <div class="admin-list" id="adminRankResults"></div>
-          <h3 class="admin-subhead">Excluded accounts</h3>
-          <div class="admin-list" id="adminRankList"></div>
-          <p class="empty-note admin-empty" id="adminRankEmpty" style="display:none;">No excluded accounts.</p>
         </section>
         </div>
 
@@ -486,6 +417,10 @@
               <label class="admin-setting"><input type="checkbox" data-setting="showCampaignPreview" disabled><span>Show the "Preview" thumbnail (the reference colors) in the corner of campaign pages <em>(default: off)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="countVisits" disabled><span>Count visitors — once a day per browser (Asia/Seoul), members and guests separately, for the Visitors section on "Dashboard" <em>(default on; when off, record_visit() refuses on the server as well)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="freezeWatchdog" disabled><span>Freeze diagnostics — records the state just before a page stops responding (page, last action, memory) once a second, readable on the next visit with <code>weavoFreezeReport()</code> in the console <em>(default: on)</em></span></label>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminNewMemberDays">New member <strong>window</strong>: how many days back the New members list on the Members tab reaches. <em>(default: 5 days)</em></label>
+                <div class="admin-range"><input id="adminNewMemberDays" type="range" min="1" max="30" step="1" data-setting="adminNewMemberDays" disabled><output for="adminNewMemberDays" data-setting-output="adminNewMemberDays">5</output></div>
+              </div>
             </div>
 
             <div class="admin-option-card">
@@ -606,102 +541,33 @@
               </div>
             </div>
             <div class="admin-option-card">
-              <h3><span class="hi hi-puzzle" aria-hidden="true"></span>Find the Piece game</h3>
+              <h3><span class="hi hi-g-brick" aria-hidden="true"></span>Mini games</h3>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="gameEnabled" disabled> <strong>Game enabled</strong> — when off, <code>/en/game</code> shows a notice only, and the server refuses to start a game.</label>
-              </div>
-              <div class="admin-setting">
-                <label><input type="checkbox" data-setting="gameRankingEnabled" disabled> <strong>Show rankings</strong> — when off, the top 3 and your rank are hidden. Play itself is unaffected.</label>
+                <label><input type="checkbox" data-setting="miniGamesEnabled" disabled> <strong>Mini games enabled</strong> — when off, <code>/en/game</code> shows a notice only, the ways in from the home page and the menu and the pads in the garden are hidden, and no items are given.</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="gameAnonymousPlayEnabled" disabled> <strong>Allow anonymous play</strong> — when off, signing in is required to start. Anonymous runs are never recorded either way.</label>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminNewMemberDays">New member <strong>window</strong>: how many days back the New members list on the Members tab reaches. <em>(default: 5 days)</em></label>
-                <div class="admin-range"><input id="adminNewMemberDays" type="range" min="1" max="30" step="1" data-setting="adminNewMemberDays" disabled><output for="adminNewMemberDays" data-setting-output="adminNewMemberDays">5</output></div>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminGameMinArtworks">Game <strong>minimum artworks</strong>: a campaign needs this many artworks before it can be played. 0 removes the limit. <em>(default: 10)</em></label>
-                <div class="admin-range"><input id="adminGameMinArtworks" type="range" min="0" max="100" step="1" data-setting="gameMinArtworks" disabled><output for="adminGameMinArtworks" data-setting-output="gameMinArtworks">10</output></div>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminGameHintPenalty">Hint <strong>penalty</strong>: seconds added to the recorded time per sector hint. 0 makes hints free. <em>(default: 30s, up to 300s)</em></label>
-                <div class="admin-range"><input id="adminGameHintPenalty" type="range" min="0" max="300" step="5" data-setting="gameHintPenaltySec" disabled><output for="adminGameHintPenalty" data-setting-output="gameHintPenaltySec">30</output></div>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminGameMedalMin">Medal <strong>minimum recorders</strong>: the top three on an artwork count as medals only once this many people have a time on it. Below that the times are listed without medals. <em>(default: 3)</em></label>
-                <div class="admin-range"><input id="adminGameMedalMin" type="range" min="1" max="10" step="1" data-setting="gameMedalMinPlayers" disabled><output for="adminGameMedalMin" data-setting-output="gameMedalMinPlayers">3</output></div>
+                <label><input type="checkbox" data-setting="miniMatchEnabled" disabled> Same Pictures</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="gameRandomOrder" disabled> <strong>Random artwork order</strong> — off means newest first. The order is reshuffled on every visit.</label>
+                <label><input type="checkbox" data-setting="miniBrickEnabled" disabled> Picture Bricks</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="gameSoundDefault" disabled> <strong>Sound on by default</strong> — players can mute it at any time.</label>
-              </div>
-            </div>
-
-            <div class="admin-option-card">
-              <h3><span class="hi hi-numbers" aria-hidden="true"></span>Color by Number game</h3>
-              <div class="admin-setting">
-                <label><input type="checkbox" data-setting="pixelGameEnabled" disabled> <strong>Game enabled</strong> — when off, <code>/en/coloring</code> shows a notice only, the home and game-menu entries hide, and the server refuses to save progress.</label>
+                <label><input type="checkbox" data-setting="miniLandEnabled" disabled> Land of the Picture</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="pixelAnonymousPlay" disabled> <strong>Allow anonymous play</strong> — progress then stays in that browser only.</label>
+                <label><input type="checkbox" data-setting="miniBubbleEnabled" disabled> Picture Bubbles</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="pixelNotifyArtist" disabled> <strong>Notify the artist</strong> when someone finishes their artwork (once per person and artwork; never for their own).</label>
+                <label><input type="checkbox" data-setting="miniSwapEnabled" disabled> Change Places</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="pixelDragDefault" disabled> <strong>Swipe to paint by default</strong> — a press on a cell of the chosen number paints and keeps painting as the finger moves; two fingers (or a press on any other cell) move the board. Off = tap paints, one finger moves. Players can switch either way with the Move mode button; this only sets the start.</label>
+                <label><input type="checkbox" data-setting="miniSoundDefault" disabled> <strong>Sound on by default</strong> — it can be switched off on the game screen at any time, and that device remembers it.</label>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminPixelWrongMode"><strong>When a swipe reaches a cell of another number</strong> — what happens as a stroke crosses the middle of an unpainted cell of a different number (grazing a corner is forgiven). "End" stops the stroke there with a short sound and a red flash — it keeps players from scribbling over the whole board without looking for the numbers. <em>(default: end the stroke)</em></label>
-                <select id="adminPixelWrongMode" class="admin-select" data-setting="pixelDragWrongMode" disabled>
-                  <option value="stop">End the stroke — lift and start again</option>
-                  <option value="mark">Leave the wrong mark and buzz, keep painting</option>
-                  <option value="pass">Pass over silently (the old behaviour)</option>
-                </select>
+                <label for="adminMiniItems"><strong>Items a day</strong>: how many items and snacks one person can win from the mini games in 24 hours. They can go on playing after that. <em>(default: 20)</em></label>
+                <div class="admin-range"><input id="adminMiniItems" type="range" min="0" max="100" step="1" data-setting="miniItemsPerDay" disabled><output for="adminMiniItems" data-setting-output="miniItemsPerDay">20</output></div>
               </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminPixelSound">Sound <strong>volume (%)</strong> — the pop when a cell is painted, the color-done and finish chimes, and the wrong-number buzz. 100 is the built-in level. From about 150 the signal reaches full scale, so above that the sound is pressed denser to seem louder — it keeps getting louder, and a little rougher. Beyond that, the device's media volume is the limit. <em>(default: 100)</em></label>
-                <div class="admin-range"><input id="adminPixelSound" type="range" min="20" max="300" step="10" data-setting="pixelSoundVolume" disabled><output for="adminPixelSound" data-setting-output="pixelSoundVolume">100</output></div>
-              </div>
-              <div class="admin-setting">
-                <label><input type="checkbox" data-setting="pixelShowCompletions" disabled> <strong>Show completion counts</strong> on the list cards.</label>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminPixelEasyGrid">Easy level <strong>size</strong>: cells on the long side. <em>(default: 24)</em></label>
-                <div class="admin-range"><input id="adminPixelEasyGrid" type="range" min="12" max="96" step="4" data-setting="pixelEasyGrid" disabled><output for="adminPixelEasyGrid" data-setting-output="pixelEasyGrid">24</output></div>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminPixelEasyColors">Easy level <strong>colors</strong> before similar ones merge. <em>(default: 10)</em></label>
-                <div class="admin-range"><input id="adminPixelEasyColors" type="range" min="4" max="32" step="1" data-setting="pixelEasyColors" disabled><output for="adminPixelEasyColors" data-setting-output="pixelEasyColors">10</output></div>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminPixelNormalGrid">Normal level <strong>size</strong>. <em>(default: 40)</em></label>
-                <div class="admin-range"><input id="adminPixelNormalGrid" type="range" min="12" max="96" step="4" data-setting="pixelNormalGrid" disabled><output for="adminPixelNormalGrid" data-setting-output="pixelNormalGrid">40</output></div>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminPixelNormalColors">Normal level <strong>colors</strong>. <em>(default: 13)</em></label>
-                <div class="admin-range"><input id="adminPixelNormalColors" type="range" min="4" max="32" step="1" data-setting="pixelNormalColors" disabled><output for="adminPixelNormalColors" data-setting-output="pixelNormalColors">13</output></div>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminPixelHardGrid">Hard level <strong>size</strong> — also the cell count of the grey previews on the list. <em>(default: 64)</em></label>
-                <div class="admin-range"><input id="adminPixelHardGrid" type="range" min="12" max="96" step="4" data-setting="pixelHardGrid" disabled><output for="adminPixelHardGrid" data-setting-output="pixelHardGrid">64</output></div>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminPixelHardColors">Hard level <strong>colors</strong>. <em>(default: 16)</em></label>
-                <div class="admin-range"><input id="adminPixelHardColors" type="range" min="4" max="32" step="1" data-setting="pixelHardColors" disabled><output for="adminPixelHardColors" data-setting-output="pixelHardColors">16</output></div>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminPixelMerge">Colors closer than this <strong>(ΔE)</strong> become one number. <em>(default: 8)</em></label>
-                <div class="admin-range"><input id="adminPixelMerge" type="range" min="0" max="20" step="1" data-setting="pixelMergeDistance" disabled><output for="adminPixelMerge" data-setting-output="pixelMergeDistance">8</output></div>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminPixelMinColors">Artworks with fewer colors than this are <strong>left out</strong> (blank scans, flat images). <em>(default: 6)</em></label>
-                <div class="admin-range"><input id="adminPixelMinColors" type="range" min="2" max="16" step="1" data-setting="pixelMinColors" disabled><output for="adminPixelMinColors" data-setting-output="pixelMinColors">6</output></div>
-              </div>
-              <p class="admin-help">Size and color settings apply to boards made from now on. Rebuild existing ones under Artwork tools → Pixel boards; everyone's progress on a rebuilt board starts over.</p>
+              <p class="admin-help">Only public artworks come up, and never one whose artist chose "Don’t use this artwork in games". Items at the end of a game need update 0064 from "DB updates".</p>
             </div>
             <div class="admin-option-card">
               <h3><span class="hi hi-people" aria-hidden="true"></span>Network</h3>
@@ -974,16 +840,15 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-231742"></script>
-<script src="/js/i18n/en.js?v=20261224-231742"></script>
-<script src="/js/common.js?v=20261224-231742"></script>
-<script src="/js/auth.js?v=20261224-231742"></script>
-<script src="/js/notifications.js?v=20261224-231742"></script>
-<script src="/js/push.js?v=20261224-231742"></script>
-<script src="/js/color-engine.js?v=20261224-231742"></script>
-<script src="/js/pixel-board.js?v=20261224-231742"></script>
-<script src="/js/matching.js?v=20261224-231742"></script>
-<script src="/js/admin-db.js?v=20261224-231742"></script>
-<script src="/js/admin.js?v=20261224-231742"></script>
+<script src="/js/supabase-client.js?v=20261224-232813"></script>
+<script src="/js/i18n/en.js?v=20261224-232813"></script>
+<script src="/js/common.js?v=20261224-232813"></script>
+<script src="/js/auth.js?v=20261224-232813"></script>
+<script src="/js/notifications.js?v=20261224-232813"></script>
+<script src="/js/push.js?v=20261224-232813"></script>
+<script src="/js/color-engine.js?v=20261224-232813"></script>
+<script src="/js/matching.js?v=20261224-232813"></script>
+<script src="/js/admin-db.js?v=20261224-232813"></script>
+<script src="/js/admin.js?v=20261224-232813"></script>
 </body>
 </html>

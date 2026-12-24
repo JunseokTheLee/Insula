@@ -40,23 +40,16 @@
 }
 .profile-link-chip:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px var(--h-stitch),0 1px 0 var(--h-lip);}
 
-/* In numbers: whom they follow, medals of the piece-finding game
-   (supabase_game.sql — a standing, not a trophy: lose the top time and the
-   medal goes with it, so the count is read live; no medals, no row, as three
-   zeros read like a rebuke), and flowers laid in the exhibition hall, which
+/* In numbers: whom they follow, and flowers laid in the exhibition hall, which
    only the artist sees. */
 .profile-facts{margin-top:18px;align-items:center;}
-.profile-follow-count-btn,.profile-medals,.profile-flowers{
+.profile-follow-count-btn,.profile-flowers{
   display:inline-flex;align-items:center;gap:6px;min-height:42px;box-sizing:border-box;margin:0;padding:2px 17px 0;border:0;border-radius:999px;
   background:var(--h-oat);color:var(--h-ink);--font:var(--h-cute);font-size:16px;line-height:1.2;
 }
 .profile-follow-count-btn{cursor:pointer;}
 .profile-follow-count-btn strong{font-size:19px;font-weight:400;font-variant-numeric:tabular-nums;}
-.profile-medals{gap:12px;background:#fff1cc;}
-.profile-medals .hi,.profile-flowers .hi{font-size:24px;margin:-2px -2px 0 -4px;}
-.pm-item{display:inline-flex;align-items:center;gap:5px;}
-.pm-item strong{font-size:18px;font-weight:400;font-variant-numeric:tabular-nums;}
-.pm-l{font-size:14px;}
+.profile-flowers .hi{font-size:24px;margin:-2px -2px 0 -4px;}
 .profile-flowers{background:var(--h-pink);}
 
 .profile-head-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:13px 10px;width:226px;padding-top:4px;}
@@ -106,8 +99,8 @@
 }
 .profile-art-thumb img{display:block;width:100%;height:100%;border-radius:13px;background:var(--h-stage);object-fit:cover;color:transparent;}
 @media (hover:hover){
-  .profile-art-thumb,.pmw-thumb{transition:transform .18s var(--h-spring);}
-  .profile-art-thumb:hover,.pmw-thumb-link:hover .pmw-thumb{transform:translateY(-3px);}
+  .profile-art-thumb{transition:transform .18s var(--h-spring);}
+  .profile-art-thumb:hover{transform:translateY(-3px);}
 }
 /* Still waiting for a place in a campaign, or for the artist's eyes only. */
 .pool-badge,.private-badge{
@@ -134,36 +127,6 @@
 .profile-section .pv-card-archived-badge{padding:3px 9px;background:var(--h-lilac);font-size:12px;}
 .profile-section .pv-card::after{top:50%;right:13px;width:34px;height:34px;margin-top:-17px;background:var(--h-oat);font-size:16px;}
 .profile-section .pv-card:hover::after{background:var(--h-butter);}
-
-/* ---- played with ----
-   Medal-winning artworks, and artworks coloured by number. Strips rather than
-   grids: they are a side note on a profile, and someone with 40 medals should
-   not push the artist's own work off the screen. Only the strip scrolls
-   sideways — the page never does. */
-.pmw-track{
-  display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;margin:0 -4px;padding:4px 4px 16px;scroll-padding-left:4px;
-  scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#dcbf90 transparent;
-}
-.pmw-card{flex:0 0 auto;display:flex;flex-direction:column;box-sizing:border-box;width:178px;padding:9px 9px 14px;border-radius:24px;background:var(--h-milk);box-shadow:0 5px 0 var(--h-lip);scroll-snap-align:start;}
-.pmw-thumb-link{position:relative;display:block;border-radius:16px;line-height:0;}
-.pmw-thumb{display:block;width:100%;aspect-ratio:1;border-radius:16px;background:var(--h-stage);object-fit:cover;cursor:zoom-in;}
-/* The finished pixel board, not the picture — scaled up cell by cell and
-   shown whole, like the colouring page's cards. */
-.pmw-thumb.pmw-pix{object-fit:contain;image-rendering:pixelated;background:#fbf0db;}
-/* The disc (.medal in base.css) lies on the picture: a milk rim keeps it
-   apart from a busy or same-coloured artwork. */
-.pmw-medal{position:absolute;top:8px;left:8px;width:30px;height:30px;font-size:17px;box-shadow:inset 0 0 0 2px var(--rim),0 0 0 3px var(--h-milk);}
-.pmw-level{position:absolute;left:8px;bottom:8px;padding:6px 11px 4px;border-radius:999px;background:var(--h-butter);box-shadow:0 2px 0 var(--h-butter-lip);color:var(--h-ink);--font:var(--h-cute);font-size:14px;line-height:1.1;pointer-events:none;}
-.pmw-title{
-  /* Two lines whether or not the title needs them, so that the buttons of the
-     row stand at one height. */
-  min-height:2.6em;margin:10px 4px 0;--font:var(--h-cute);font-size:16.5px;line-height:1.3;
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all;overflow-wrap:anywhere;
-}
-.pmw-by{margin:2px 4px 0;font-size:13px;line-height:1.4;color:var(--h-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.pmw-rank{margin:3px 4px 0;font-size:13px;font-weight:600;line-height:1.4;color:var(--h-ink);}
-.pmw-play.h-btn{min-height:44px;margin-top:auto;padding-inline:10px;box-shadow:0 4px 0 var(--lip);}
-.pmw-by + .pmw-play,.pmw-rank + .pmw-play{margin-top:11px;}
 
 /* ================= dialogs ================= */
 #follow-list-dialog,#new-collection-dialog,#add-to-collection-dialog,#upload-art-dialog{width:460px;max-width:calc(100vw - 32px);padding:32px 32px 30px;}
@@ -206,7 +169,7 @@
 .profile-graph-panel{position:relative;height:400px;overflow:hidden;}
 .profile-graph-panel svg{display:block;width:100%;height:100%;cursor:grab;}
 .profile-graph-panel svg:active{cursor:grabbing;}
-/* Dotted paper with a milk rim: the stage of the games (css/play.css). */
+/* Dotted paper with a milk rim: as under the mosaic (css/project.css). */
 #profileGraphPanel{
   margin:7px 7px 12px;border-radius:26px;background:#fdf6e8 radial-gradient(circle,#f3e3c7 1.4px,transparent 1.6px) 0 0/22px 22px;
   box-shadow:0 0 0 7px var(--h-milk),0 6px 0 7px var(--h-lip);
@@ -270,7 +233,6 @@
   .pool-badge,.private-badge{left:10px;bottom:10px;max-width:calc(100% - 20px);padding:3px 8px;font-size:11.5px;}
   .board-add-btn{top:9px;right:9px;width:34px;height:34px;}
   .profile-section .pv-card{grid-template-columns:108px minmax(0,1fr);min-height:108px;}
-  .pmw-card{width:156px;}
   .profile-graph-panel{height:360px;}
 
   /* Opened over the whole screen: the cream floor again, and there is room
@@ -286,4 +248,4 @@
   #follow-list-dialog,#new-collection-dialog,#add-to-collection-dialog,#upload-art-dialog{padding:26px 20px 24px;}
   #upload-art-dialog .img-upload-area{height:168px;}
 }
-@media (prefers-reduced-motion:reduce){ .profile-body{animation:none;} .profile-art-thumb,.pmw-thumb{transition:none;} }
+@media (prefers-reduced-motion:reduce){ .profile-body{animation:none;} .profile-art-thumb{transition:none;} }

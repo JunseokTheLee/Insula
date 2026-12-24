@@ -23,7 +23,7 @@ let lbCurrentSub = null;
 const LB_STICKERS = {
   'lb-like-btn': 'heart', 'lb-comments-btn': 'talk', 'lb-delete-btn': 'lb-trash', 'lb-remove-btn': 'minus',
   'lb-exhibit-btn': 'gallery', 'lb-report-btn': 'lb-flag', 'lb-block-btn': 'lb-block', 'lb-edit-btn': 'pencil',
-  'lb-play-btn': 'puzzle', 'lb-color-btn': 'palette',
+  'lb-play-btn': 'g-brick',
 };
 function lbSticker(name) {
   const ico = document.createElement('span');
@@ -65,7 +65,7 @@ function lbAuthorName(row) {
   if (CURRENT_LANG === 'en' && me.id && row.author_id === me.id && me.nameEn) return me.nameEn;
   return (typeof authorName === 'function' ? authorName(row) : row.author_name) || '';
 }
-// Names in the comments and the medal list keep their row, to be drawn again.
+// Names in the comments keep their row, to be drawn again.
 function drawLbName(el, row) {
   el.lbRow = row;
   el.textContent = lbAuthorName(row) || tr('anonymous');
@@ -87,7 +87,7 @@ function renameInLightbox(sub) {
     renameLbAvatar(document.querySelector('#lightbox-artist-avatar-wrap .mini-avatar'), name);
     describeLbImage(sub);
   }
-  for (const el of document.querySelectorAll('#lightbox-comments-list .lbc-author, #lightboxMedals .lb-medal-name')) {
+  for (const el of document.querySelectorAll('#lightbox-comments-list .lbc-author')) {
     if (!el.lbRow || el.textContent === (lbAuthorName(el.lbRow) || tr('anonymous'))) continue;
     drawLbName(el, el.lbRow);
     renameLbAvatar(el.parentElement.querySelector('.mini-avatar'), el.textContent);
@@ -556,7 +556,7 @@ lbEditModal.querySelector('#lb-edit-save').onclick = async () => {
     if (optOut !== !!sub.coloring_opt_out) {
       const { error: optErr } = await sb.from('mosaic_submissions').update({ coloring_opt_out: optOut }).eq('id', sub.id);
       if (optErr) console.error('coloring opt-out update error:', optErr);
-      else { sub.coloring_opt_out = optOut; renderLightboxColoring(sub); }
+      else { sub.coloring_opt_out = optOut; renderLightboxPlay(sub); }
     }
   }
   if (lbEditModal.querySelector('#lb-edit-pattern-row').style.display !== 'none') {
@@ -581,8 +581,8 @@ lbEditModal.querySelector('#lb-edit-save').onclick = async () => {
         sub.is_public = wantPublic;
         visibilityToast = tr(wantPublic ? 'artworkNowPublicToast' : 'artworkNowPrivateToast');
         if (wantPublic && typeof runPoolMatching === 'function') runPoolMatching().catch(err => console.error('pool matching after publish error:', err));
-        renderLightboxColoring(sub);
-        renderLightboxPieceUsage(sub).then(u => renderLightboxPlay(sub, u));
+        renderLightboxPlay(sub);
+        renderLightboxPieceUsage(sub);
         renderLightboxFlowers(sub);
       }
     }
@@ -744,30 +744,11 @@ function renderLightboxPieceNote(sub) {
   el.style.display = '';
 }
 
-// "12/49 pieces in the campaign mosaic (24%)" for a cut artwork — one
-// small query per open (supabase_mosaic_pieces.sql), in the popup and on
-// the standalone artwork page alike. artwork.html carries the element;
-// the other pages get it made here, under the piece note.
-// Who holds this artwork's medals. Built in JS rather than added to the
-// lightbox markup because that markup is duplicated across 14 pages — the
-// piece-usage row above does the same for the same reason.
-//
-// Additive: no SQL applied, no records, or a request that fails leaves the
-// block hidden and the rest of the lightbox untouched.
-// Same shape the game screen uses, so a time reads the same everywhere.
-function lbFmtMs(ms) {
-  const total = Math.max(0, Number(ms) || 0) / 1000;
-  if (total < 60) return tr('gameDurSec', { s: total.toFixed(2) });
-  const m = Math.floor(total / 60);
-  return tr('gameDurMin', { m, s: (total - m * 60).toFixed(2) });
-}
-// "Play this artwork" — the game page takes ?artwork= and opens the start
-// dialog for it. Shown only when the game is on AND at least one piece of
-// this artwork is actually sitting in a mosaic; without pieces there is
-// nothing to hunt, and the game page would only be able to apologise.
-// Built here rather than in markup because the lightbox markup is copied
-// across 14 pages.
-async function renderLightboxPlay(sub, usage) {
+// "Play with this artwork" — the page of the mini games takes ?artwork= and
+// offers all five with it (js/mini-page.js). Not for a private artwork: only
+// public ones come up in a game. Built here rather than in markup because the
+// lightbox markup is copied across 14 pages.
+async function renderLightboxPlay(sub) {
   const actions = document.querySelector('.lightbox-actions');
   if (!actions) return;
   let btn = document.getElementById('lb-play-btn');
@@ -777,102 +758,17 @@ async function renderLightboxPlay(sub, usage) {
     btn.className = 'lb-action-btn';
     const label = document.createElement('span'); label.id = 'lb-play-label';
     btn.append(lbSticker(LB_STICKERS['lb-play-btn']), label);
-    // The two games stand together, right after the comments.
-    actions.insertBefore(btn, document.getElementById('lb-color-btn') || lbExhibitWrap);
-  }
-  btn.style.display = 'none';
-  const id = sub.parent_id != null ? sub.parent_id : sub.id;
-  if (!id || sub.is_public === false) return;
-  let u = usage;
-  // usage is only handed in for a whole artwork; a piece opened from the
-  // campaign grid needs its parent looked up.
-  if (u == null && sub.parent_id != null && typeof fetchPieceUsage === 'function') {
-    u = await fetchPieceUsage(id);
-  }
-  if (!u || !(u.placed > 0)) return;
-  let on = true;
-  try { on = (await getSiteSettings()).gameEnabled !== false; } catch (e) {}
-  if (!on || lbCurrentSub !== sub) return;
-  document.getElementById('lb-play-label').textContent = tr('lbPlayGame');
-  btn.href = `/${CURRENT_LANG}/game?artwork=${encodeURIComponent(id)}`;
-  btn.style.display = '';
-}
-// "Color this artwork" — the coloring page takes ?artwork=. Shown when the
-// coloring game is on and the artist has not opted this artwork out; the
-// page itself says so if the picture cannot be made into a board.
-async function renderLightboxColoring(sub) {
-  const actions = document.querySelector('.lightbox-actions');
-  if (!actions) return;
-  let btn = document.getElementById('lb-color-btn');
-  if (!btn) {
-    btn = document.createElement('a');
-    btn.id = 'lb-color-btn';
-    btn.className = 'lb-action-btn';
-    const label = document.createElement('span'); label.id = 'lb-color-label';
-    btn.append(lbSticker(LB_STICKERS['lb-color-btn']), label);
     actions.insertBefore(btn, lbExhibitWrap);
   }
   btn.style.display = 'none';
   const id = sub.parent_id != null ? sub.parent_id : sub.id;
   if (!id || sub.coloring_opt_out || sub.is_public === false) return;
   let on = true;
-  try { on = (await getSiteSettings()).pixelGameEnabled !== false; } catch (e) {}
+  try { on = (await getSiteSettings()).miniGamesEnabled !== false; } catch (e) {}
   if (!on || lbCurrentSub !== sub) return;
-  document.getElementById('lb-color-label').textContent = tr('lbColorGame');
-  btn.href = `/${CURRENT_LANG}/coloring?artwork=${encodeURIComponent(id)}`;
+  document.getElementById('lb-play-label').textContent = tr('lbPlayGame');
+  btn.href = `/${CURRENT_LANG}/game?artwork=${encodeURIComponent(id)}`;
   btn.style.display = '';
-}
-async function renderLightboxMedals(sub) {
-  let el = document.getElementById('lightboxMedals');
-  if (!el) {
-    el = document.createElement('div'); el.id = 'lightboxMedals'; el.className = 'lb-medals';
-    // On the picture, bottom right — the records belong to the artwork you
-    // are looking at, and the caption column is already a long read. Like
-    // the zoom toolbar it stands on its own milk, so it can be read over
-    // any picture.
-    const stage = document.getElementById('lightboxStage') || document.getElementById('artworkStage');
-    if (!stage) return;
-    stage.appendChild(el);
-  }
-  el.style.display = 'none'; el.textContent = '';
-  // A piece has no records of its own — its artwork does.
-  const id = sub.parent_id != null ? sub.parent_id : sub.id;
-  if (!id) return;
-  let rows = null;
-  try {
-    const { data, error } = await sb.rpc('game_artwork_medals', { p_artwork_id: id });
-    if (error) {
-      if (error.code !== 'PGRST202' && error.code !== '42883') console.error('load artwork medals error:', error);
-      return;
-    }
-    rows = data;
-  } catch (e) { console.error('load artwork medals threw:', e); return; }
-  if (!Array.isArray(rows) || !rows.length) return;
-  if (lbCurrentSub !== sub) return;   // another artwork opened while this was in flight
-
-  const head = document.createElement('div');
-  head.className = 'lb-medals-head';
-  head.append(lbSticker('trophy'), tr('lbMedalsHead'));
-  el.appendChild(head);
-  for (const r of rows) {
-    const rank = Number(r.rank) || 1;
-    const row = document.createElement('div');
-    row.className = 'lb-medal-row';
-    const ico = document.createElement('span');
-    ico.className = 'lb-medal-ico';
-    // The place in a medal-coloured disc (.medal, base.css).
-    if (rank >= 1 && rank <= 3) { ico.className += ' medal medal-' + rank; ico.textContent = String(rank); }
-    const name = document.createElement('a');
-    name.className = 'lb-medal-name';
-    name.href = profileUrl(r.username || r.user_id);
-    drawLbName(name, { author_id: r.user_id, author_name: r.username });
-    const time = document.createElement('span');
-    time.className = 'lb-medal-time';
-    time.textContent = lbFmtMs(r.elapsed_ms);
-    row.append(ico, name, time);
-    el.appendChild(row);
-  }
-  el.style.display = '';
 }
 // Flowers this artwork was given in the exhibition hall (supabase_hall.sql):
 // every one ever laid, gone or not — for its artist only.
@@ -893,6 +789,10 @@ async function renderLightboxFlowers(sub) {
   el.title = tr('flowersReceivedNote');
   el.style.display = '';
 }
+// "12/49 pieces in the campaign mosaic (24%)" for a cut artwork — one
+// small query per open (supabase_mosaic_pieces.sql), in the popup and on
+// the standalone artwork page alike. artwork.html carries the element;
+// the other pages get it made here, under the piece note.
 async function renderLightboxPieceUsage(sub) {
   let el = document.getElementById('artworkPieceUsage');
   if (!el) {
@@ -1169,10 +1069,9 @@ function populateLightboxContent(sub) {
   setLightboxImage(sub);
   applyArtDetailsToCaption(sub);
   renderLightboxProcess(sub);
-  renderLightboxPieceUsage(sub).then(u => renderLightboxPlay(sub, u));
+  renderLightboxPieceUsage(sub);
+  renderLightboxPlay(sub);
   renderLightboxFlowers(sub);
-  renderLightboxMedals(sub);
-  renderLightboxColoring(sub);
   renderLightboxArtistCard(sub);
   loadLightboxArtistDetails(sub);
   setupLightboxArtistFollow(sub);

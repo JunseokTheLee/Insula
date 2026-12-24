@@ -126,7 +126,7 @@
 
     function build() {
       // iPhones silence a page with the ring/silent switch unless it says it is
-      // playing something, before the context is made (as js/game.js does).
+      // playing something, before the context is made (as js/mini-core.js does).
       try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* newer Safari only */ }
       try {
         ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'balanced' });
@@ -273,7 +273,7 @@
 
   // The last thing before the loudspeaker: untouched up to 0.7, bent ever more
   // softly above, never over 1 — however many sounds fall together (from
-  // js/coloring.js, without its oversampling: here the bend is the exception).
+  // the former colouring game, without its oversampling: here the bend is the exception).
   function soften(ctx) {
     const RANGE = 4, N = 4096, curve = new Float32Array(N), pre = ctx.createGain(), shaper = ctx.createWaveShaper();
     for (let i = 0; i < N; i++) { const x = (i / (N - 1) * 2 - 1) * RANGE, u = Math.abs(x); curve[i] = Math.sign(x) * (u <= 0.7 ? u : 0.7 + 0.28 * Math.tanh((u - 0.7) / 0.28)); }

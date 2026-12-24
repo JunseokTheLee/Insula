@@ -22,105 +22,6 @@ if (typeof shownName !== 'function') Object.assign(window, {
 // same, so always on the Korean pages.
 function otherName(p) { return p && p.username && p.username !== shownName(p) ? p.username : ''; }
 
-// Game medals (supabase_game.sql). Purely additive: if the SQL has not been
-// applied, or the RPC fails, the row simply stays hidden and nothing else on
-// the profile is affected.
-async function renderProfileMedals(userId) {
-  const box = document.getElementById('profileMedals');
-  if (!box || !userId) return;
-  box.style.display = 'none';
-  try {
-    const { data, error } = await sb.rpc('game_medal_counts', { p_user_id: userId });
-    if (error) {
-      if (error.code !== 'PGRST202' && error.code !== '42883') console.error('load game medals error:', error);
-      return;
-    }
-    const m = data || {};
-    const gold = Number(m.gold) || 0, silver = Number(m.silver) || 0, bronze = Number(m.bronze) || 0;
-    if (!gold && !silver && !bronze) return;   // no podium finishes: show nothing
-    document.getElementById('profileGold').textContent = gold;
-    document.getElementById('profileSilver').textContent = silver;
-    document.getElementById('profileBronze').textContent = bronze;
-    box.style.display = '';
-  } catch (e) { console.error('load game medals threw:', e); }
-}
-
-// The artworks behind those medals. A count is a score; this is the part
-// someone actually wants to look at — and the one place where wanting to
-// play a particular artwork is most likely, so each card carries its own
-// start button straight into the game.
-//
-// Additive like the counts above: no SQL applied, no RPC, or no medals
-// leaves the section hidden and the rest of the profile untouched.
-async function renderProfileMedalWorks(userId) {
-  const box = document.getElementById('profileMedalWorks');
-  const track = document.getElementById('profileMedalWorksTrack');
-  if (!box || !track || !userId) return;
-  box.style.display = 'none';
-  let rows = null;
-  try {
-    const { data, error } = await sb.rpc('game_medal_artworks', { p_user_id: userId, p_limit: 24 });
-    if (error) {
-      if (error.code !== 'PGRST202' && error.code !== '42883') console.error('load medal artworks error:', error);
-      return;
-    }
-    rows = data;
-  } catch (e) { console.error('load medal artworks threw:', e); return; }
-  if (!Array.isArray(rows) || !rows.length) return;
-
-  track.innerHTML = '';
-  for (const w of rows) {
-    const name = authorName(w) || tr('anonymous');
-    const card = document.createElement('div');
-    card.className = 'pmw-card';
-
-    // The thumbnail is a real link to the artwork page; a plain left click
-    // opens the lightbox instead (same as every other artwork grid).
-    const link = document.createElement('a');
-    link.className = 'pmw-thumb-link';
-    link.href = artworkUrl(w.artwork_id);
-    const img = document.createElement('img');
-    img.className = 'pmw-thumb';
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    img.src = cdnUrl(w.thumb_url || w.image_url);
-    img.alt = w.art_title ? tr('artworkThumbAlt', { title: w.art_title, name }) : tr('artworkImgAltFallback', { name });
-    const medal = document.createElement('span');
-    const rank = Number(w.rank) || 1;
-    // The place in a medal-coloured disc (.medal, base.css).
-    medal.className = 'pmw-medal' + (rank <= 3 ? ' medal medal-' + rank : '');
-    medal.textContent = rank <= 3 ? String(rank) : '';
-    medal.title = tr(['gameGold', 'gameSilver', 'gameBronze'][rank - 1] || 'gameGold');
-    link.append(img, medal);
-    if (typeof bindArtworkLightbox === 'function') bindArtworkLightbox(link, w.artwork_id);
-
-    const title = document.createElement('div');
-    title.className = 'pmw-title';
-    title.textContent = w.art_title || tr('untitledArtwork');
-    const by = document.createElement('div');
-    by.className = 'pmw-by';
-    by.textContent = name;
-
-    // Which medal, spelled out: the disc on the thumbnail only has its place.
-    const medalLine = document.createElement('div');
-    medalLine.className = 'pmw-rank';
-    medalLine.textContent = tr(['medalGold', 'medalSilver', 'medalBronze'][rank - 1] || 'medalGold');
-
-    // A link, not a button: middle-click and Ctrl-click open the game in a
-    // new tab, and the game page decides on its own whether that artwork is
-    // still in the live campaign.
-    const play = document.createElement('a');
-    play.className = 'h-btn small mint pmw-play';
-    play.href = `/${CURRENT_LANG}/game?artwork=${encodeURIComponent(w.artwork_id)}`;
-    play.textContent = tr('gamePlay');
-
-    card.append(link, title, by, medalLine, play);
-    track.appendChild(card);
-  }
-  track.scrollLeft = 0;
-  box.style.display = '';
-}
-
 // Flowers laid in front of one's own artworks in the exhibition hall, all of
 // them ever (supabase_hall.sql) — on one's own profile only, and nothing
 // while there are none.
@@ -136,105 +37,6 @@ async function renderProfileFlowers(isOwner) {
   el.title = tr('flowersReceivedNote');
   el.style.display = '';
 }
-// The long side's cell count of a colouring level — the same options the
-// colouring page reads (pixelBoardOptions in js/pixel-board.js, which this
-// page does not load). No level means the pre-levels function answered:
-// those boards were the middle size.
-function coloredGridFor(settings, level) {
-  const k = level === 1 ? 'pixelEasyGrid' : level === 3 ? 'pixelHardGrid' : 'pixelNormalGrid';
-  const def = typeof SITE_SETTING_DEFAULTS !== 'undefined' ? SITE_SETTING_DEFAULTS[k] : null;
-  const n = Number((settings && settings[k]) ?? def);
-  return Number.isFinite(n) && n >= 4 ? Math.round(n) : (level === 1 ? 24 : level === 3 ? 64 : 40);
-}
-// Shrink the thumbnail to `grid` cells on its long side; CSS scales the
-// canvas back up pixel by pixel (image-rendering: pixelated).
-function paintColoredBoard(canvas, src, grid) {
-  const img = new Image();
-  img.decoding = 'async';
-  img.onload = () => {
-    const w0 = img.naturalWidth, h0 = img.naturalHeight;
-    if (!w0 || !h0) return;
-    const w = w0 >= h0 ? grid : Math.max(4, Math.round(grid * w0 / h0));
-    const h = w0 >= h0 ? Math.max(4, Math.round(grid * h0 / w0)) : grid;
-    canvas.width = w; canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, 0, 0, w, h);
-  };
-  img.src = src;
-}
-async function addAuthorIds(rows) {
-  if (typeof englishNames === 'undefined' || !englishNames.size) return;
-  const { data, error } = await sb.from('mosaic_submissions').select('id,author_id').in('id', rows.map(r => r.artwork_id));
-  if (error) { console.error('load colored artwork authors error:', error); return; }
-  const byId = new Map((data || []).map(s => [s.id, s.author_id]));
-  for (const r of rows) r.author_id = byId.get(r.artwork_id);
-}
-// Artworks this person finished in the colour-by-number game, newest first
-// (supabase_pixel_game.sql pixel_user_completions). Hidden while that SQL
-// is not applied or nothing is finished yet.
-async function renderProfileColoredWorks(userId) {
-  const box = document.getElementById('profileColoredWorks');
-  const track = document.getElementById('profileColoredWorksTrack');
-  if (!box || !track || !userId) return;
-  box.style.display = 'none';
-  let rows = null;
-  try {
-    // Highest level finished per artwork (supabase_pixel_levels.sql); the
-    // older function while that file is not applied.
-    let { data, error } = await sb.rpc('pixel_user_levels', { p_user_id: userId, p_limit: 24 });
-    if (error && (error.code === 'PGRST202' || error.code === '42883')) ({ data, error } = await sb.rpc('pixel_user_completions', { p_user_id: userId, p_limit: 24 }));
-    if (error) {
-      if (error.code !== 'PGRST202' && error.code !== '42883') console.error('load colored artworks error:', error);
-      return;
-    }
-    rows = data;
-  } catch (e) { console.error('load colored artworks threw:', e); return; }
-  if (!Array.isArray(rows) || !rows.length) return;
-  // These rows come without author_id, which the English names go by: read
-  // it for the few artworks here, and only where there are names to show.
-  const [settings] = await Promise.all([getSiteSettings().catch(() => ({})), addAuthorIds(rows)]);
-  track.innerHTML = '';
-  for (const w of rows) {
-    const name = authorName(w) || tr('anonymous');
-    const card = document.createElement('div');
-    card.className = 'pmw-card';
-    const link = document.createElement('a');
-    link.className = 'pmw-thumb-link';
-    link.href = artworkUrl(w.artwork_id);
-    link.setAttribute('aria-label', w.art_title ? tr('artworkThumbAlt', { title: w.art_title, name }) : tr('artworkImgAltFallback', { name }));
-    // What they coloured, not the picture: the finished board at the level
-    // they finished it, drawn the way the colouring page draws a finished
-    // card (js/coloring.js previewInto).
-    const canvas = document.createElement('canvas');
-    canvas.className = 'pmw-thumb pmw-pix';
-    canvas.width = 4; canvas.height = 4;
-    paintColoredBoard(canvas, cdnUrl(w.thumb_url || w.image_url), coloredGridFor(settings, w.level));
-    link.appendChild(canvas);
-    if (typeof bindArtworkLightbox === 'function') bindArtworkLightbox(link, w.artwork_id);
-    const title = document.createElement('div');
-    title.className = 'pmw-title';
-    title.textContent = w.art_title || tr('untitledArtwork');
-    const by = document.createElement('div');
-    by.className = 'pmw-by';
-    by.textContent = name;
-    const play = document.createElement('a');
-    play.className = 'h-btn small lilac pmw-play';
-    if (w.level) {
-      const lv = document.createElement('span');
-      lv.className = 'pmw-level';
-      lv.textContent = tr(w.level === 1 ? 'cgLevelEasy' : w.level === 3 ? 'cgLevelHard' : 'cgLevelNormal');
-      link.appendChild(lv);
-    }
-    play.href = `/${CURRENT_LANG}/coloring?artwork=${encodeURIComponent(w.artwork_id)}`;
-    play.textContent = tr('cgAgain');
-    card.append(link, title, by, play);
-    track.appendChild(card);
-  }
-  track.scrollLeft = 0;
-  box.style.display = '';
-}
-
 // Client-side fallback for the tab title/social-preview tags, in case this
 // page is reached without going through the Pages Function that pre-renders
 // them server-side (see functions/[lang]/artists/[handle].js).
@@ -952,9 +754,6 @@ async function loadProfileView(userId) {
   document.getElementById('profileFollowingCount').onclick = () => openFollowListModal(userId, 'following');
   document.getElementById('profileFollowersCount').onclick = () => openFollowListModal(userId, 'followers');
 
-  renderProfileMedals(userId);
-  renderProfileMedalWorks(userId);
-  renderProfileColoredWorks(userId);
   renderProfileFlowers(!!isOwner);
 
   renderProfileGraphFor(userId, true);
@@ -1174,11 +973,6 @@ document.getElementById('ua-submit').onclick = async () => {
       // pass — nothing of a private artwork goes anywhere public.
       toast(tr('artworkPrivateSavedToast'));
       return;
-    }
-    // The colour-by-number board, from the same preview image. Never blocks
-    // the upload: the admin page can make it later (supabase_pixel_game.sql).
-    if (typeof makePixelBoardFor === 'function') {
-      makePixelBoardFor(inserted.id, previewImg).catch(e => console.error('pixel board failed:', e));
     }
     const assignments = await runPoolMatching();
     if (pieces.count) {

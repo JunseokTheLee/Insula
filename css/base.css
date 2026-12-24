@@ -190,17 +190,6 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
   .ui-ico{forced-color-adjust:none;background:CanvasText;}
 }
 
-/* Medals: gold, silver and bronze as felt buttons with the place in them. .medal-dot is the bare disc that sits beside a medal count. */
-.medal{
-  --font:var(--h-cute);
-  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;box-sizing:border-box;
-  width:22px;height:22px;padding-top:1px;border-radius:50%;vertical-align:-5px;
-  font-size:13px;line-height:1;color:var(--h-ink);font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 2px var(--rim);
-}
-.medal-1{background:#ffd566;--rim:#dea12c;}
-.medal-2{background:#dbe7f1;--rim:#94aabd;}
-.medal-3{background:#f3bd97;--rim:#c97f4c;}
-.medal-dot{width:12px;height:12px;padding:0;vertical-align:-1px;}
 
 /* viewport-fit=cover lets the page background reach the notch and the home
    indicator; these keep the CONTENT out of them. Landscape side insets go on
@@ -691,7 +680,7 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
    js/lightbox.js) on whichever element wraps the shared #lightboxStage
    markup — the lightbox modal (#lightbox-modal), or #artworkStage on the
    standalone artwork page. */
-.img-fs #lightbox-caption,.img-fs .lb-medals{display:none!important;}
+.img-fs #lightbox-caption{display:none!important;}
 .img-fs #lightboxStage{
   position:fixed;inset:0;z-index:250;width:auto;height:auto;flex:none;
   margin:0;padding:0;border-radius:0;transform:none;background:#fdf6e8;
@@ -745,7 +734,7 @@ body.lb-img-fs-lock{overflow:hidden;}
   display:inline-block;padding:3px 0;color:var(--h-ink);font-weight:400;font-size:19px;line-height:1.25;overflow-wrap:anywhere;
   cursor:pointer;text-align:left;text-decoration:none;
 }
-@media (hover:hover){ :is(.lb-artist-name,.lbc-author,.lb-medal-name):hover{text-decoration:underline;text-decoration-color:var(--h-coral);text-decoration-thickness:2px;text-underline-offset:4px;} }
+@media (hover:hover){ :is(.lb-artist-name,.lbc-author):hover{text-decoration:underline;text-decoration-color:var(--h-coral);text-decoration-thickness:2px;text-underline-offset:4px;} }
 .lb-artist-name:empty{display:none;}
 /* Disabilities the artist lists on their profile, under their name
    (lightbox.js renderLightboxDisabilities). */
@@ -810,7 +799,6 @@ body.lb-img-fs-lock{overflow:hidden;}
 #lb-like-btn:not(.active) .hi{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23fffdf7' stroke='%235a3f30' stroke-width='3.2' stroke-linejoin='round' d='M24 41C16 36 5.8 28.5 6 18.5C6.2 11.5 11 7.5 16 7.7C20 7.8 22.8 10 24.2 13C25.8 9.8 29 7.5 33 7.8C38.5 8.2 42.3 12.5 42 18.5C41.4 28.5 32 36 24 41Z'/%3E%3C/svg%3E");}
 #lb-comments-btn.active{--face:var(--h-oat);}
 #lb-play-btn{--face:var(--h-mint);--lip:var(--h-mint-lip);}
-#lb-color-btn{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
 #lb-exhibit-btn{--face:var(--h-blue);--lip:var(--h-blue-lip);}
 /* The two one hopes not to need: words, no plump button. */
 #lb-report-btn,#lb-block-btn{--face:transparent;--lip:transparent;box-shadow:none!important;padding-inline:8px;font-size:15px;color:var(--h-ink-2);}
@@ -914,10 +902,6 @@ body.lb-img-fs-lock{overflow:hidden;}
   .lightbox-overlay #lightbox-caption{max-height:47vh;margin:-1px 0 0;padding:14px 20px calc(26px + env(safe-area-inset-bottom,0px));border-radius:0;box-shadow:none;}
   .lb-action-btn,.lb-artist-follow-btn{min-height:44px;}
   /* Smaller here: the picture under it is small too. */
-  .lb-medals.lb-medals{right:10px;bottom:20px;max-width:56%;padding:7px 11px 6px;border-radius:16px;}
-  .lb-medals .lb-medals-head{margin-bottom:1px;font-size:13px;}
-  .lb-medals .lb-medals-head .hi{font-size:17px;}
-  .lb-medals .lb-medal-row{gap:6px;min-height:24px;font-size:12.5px;}
   .lbc-report,.lbc-delete,.lbc-reply-btn{min-height:40px;padding-inline:8px;}
   /* The sheet scrolls already; no second scroller inside it. */
   #lightbox-comments-list{max-height:none;}
@@ -1363,34 +1347,36 @@ html[lang="ko"] * {
   .hiw-steps{margin-inline:-6px;padding:22px 16px 24px;} .hiw-steps li{padding-left:54px;} .hiw-num{width:40px;height:40px;} .hiw-steps li:not(:last-child)::before{left:19px;top:44px;}
 }
 
-/* ---------- game banners (home hero) ----------
-   Lives here, not in game.css, because the home page never loads that. The
-   small sisters of the two felt patches on /game (.game-choice): find the
-   piece is mint, colour by number is lilac, a doll standing out of each. The
-   hall above them (.hall-entry) is the main one. Hidden by common.js when a
-   game is off: the other one then has the row to itself. */
-.game-banners{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:34px 18px;padding-top:24px;}
-.game-banners:not(:has(> .game-banner:not([style*="none"]))){display:none;}
-.game-banner{
-  --face:var(--h-mint);--lip:var(--h-mint-lip);
-  position:relative;display:flex;align-items:center;gap:8px;box-sizing:border-box;min-width:0;padding:16px 18px 17px 10px;border-radius:28px;
-  background:var(--face);color:var(--h-ink);text-decoration:none;
-  box-shadow:0 5px 0 var(--lip),0 14px 28px rgba(122,80,38,.13);transition:transform .2s var(--h-spring),box-shadow .2s var(--h-spring);
+/* ---------- the way into the mini games (home hero, 2026-12-24) ----------
+   One felt patch in mint, a doll standing out of it, the five games as a row
+   of stickers. The hall above it (.hall-entry) is the main one. Here and not
+   in game.css, because the home page never loads that. Hidden by common.js
+   when the games are off. */
+.mini-entry{
+  position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 14px;box-sizing:border-box;min-width:0;margin-top:26px;padding:17px 24px 19px 12px;border-radius:30px;
+  background:var(--h-mint);color:var(--h-ink);text-decoration:none;
+  box-shadow:0 5px 0 var(--h-mint-lip),0 14px 28px rgba(122,80,38,.13);transition:transform .2s var(--h-spring),box-shadow .2s var(--h-spring);
 }
-.game-banner.lilac{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
-.game-banner::before{content:'';position:absolute;inset:7px;border:2px dashed rgba(255,253,247,.95);border-radius:22px;pointer-events:none;}
-.game-banner > *{position:relative;}
-.game-banner .play-doll{flex:none;align-self:flex-end;width:122px;margin:-42px 0 -7px;}
-.game-banner-text{display:grid;gap:4px;min-width:0;}
-.game-banner-text b{--font:var(--h-cute);font-weight:400;font-size:20px;line-height:1.25;word-break:keep-all;}
-.game-banner-text span{font-size:13.5px;line-height:1.5;word-break:keep-all;text-wrap:balance;}
-@media (hover:hover){ .game-banner:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--lip),0 18px 32px rgba(122,80,38,.15);} }
-.game-banner:active{transform:translateY(3px);box-shadow:0 2px 0 var(--lip),0 6px 14px rgba(122,80,38,.13);}
-@media (hover:none){ .game-banner{transition:none;} }
-@media (prefers-reduced-motion:reduce){ .game-banner{transition:none;} }
+.mini-entry::before{content:'';position:absolute;inset:7px;border:2px dashed rgba(255,253,247,.95);border-radius:24px;pointer-events:none;}
+.mini-entry > *{position:relative;}
+.mini-entry .play-doll{align-self:end;width:132px;margin:-46px 0 -8px;}
+.mini-entry-text{display:grid;gap:4px;min-width:0;}
+.mini-entry-text b{--font:var(--h-cute);font-weight:400;font-size:22px;line-height:1.25;word-break:keep-all;text-wrap:balance;}
+.mini-entry-text>span{font-size:14px;line-height:1.5;word-break:keep-all;text-wrap:balance;}
+.mini-entry-text>.mini-entry-icons{display:flex;gap:6px;margin-top:5px;font-size:36px;line-height:1;}
+.mini-entry-go{--font:var(--h-cute);display:inline-flex;align-items:center;min-height:48px;box-sizing:border-box;padding:1px 22px 0;border-radius:var(--r-full);background:var(--h-milk);box-shadow:0 4px 0 var(--h-mint-lip);font-size:18px;white-space:nowrap;}
+@media (hover:hover){ .mini-entry:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--h-mint-lip),0 18px 32px rgba(122,80,38,.15);} }
+.mini-entry:active{transform:translateY(3px);box-shadow:0 2px 0 var(--h-mint-lip),0 6px 14px rgba(122,80,38,.13);}
+@media (hover:none){ .mini-entry{transition:none;} }
+@media (prefers-reduced-motion:reduce){ .mini-entry{transition:none;} }
+@media (max-width:640px){
+  .mini-entry{grid-template-columns:auto minmax(0,1fr);padding:16px 18px 20px 8px;} .mini-entry .play-doll{width:104px;margin:-34px 0 0;align-self:center;}
+  .mini-entry-text b{font-size:21px;} .mini-entry-text>.mini-entry-icons{gap:3px;font-size:32px;}
+  .mini-entry-go{grid-column:1/-1;justify-content:center;margin:8px 0 0 10px;}
+}
 
 /* The way into the exhibition hall (2026-12-24): the main thing to do on
-   Weavo, so it stands first on the home page and over the two games — a line,
+   Weavo, so it stands first on the home page and over the mini games — a line,
    the button and a view of the hall, one link. */
 .hall-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,50%);
   border-radius:30px;background:var(--h-milk);color:var(--h-ink);text-decoration:none;box-shadow:0 5px 0 var(--h-lip),0 16px 32px rgba(122,80,38,.13);}
@@ -1401,7 +1387,7 @@ html[lang="ko"] * {
   background:var(--h-butter);color:var(--h-ink);font-size:19px;line-height:1.2;white-space:nowrap;box-shadow:0 4px 0 var(--h-butter-lip);transition:transform .18s var(--h-spring),box-shadow .18s var(--h-spring);}
 @media (hover:hover){ .hall-entry:hover .hall-entry-go{transform:translateY(-1px);box-shadow:0 5px 0 var(--h-butter-lip);} }
 .hall-entry:active .hall-entry-go{transform:translateY(3px);box-shadow:0 1px 0 var(--h-butter-lip);}
-:is(.hall-entry,.game-banner):focus-visible{outline:3px solid var(--h-ring);outline-offset:4px;}
+:is(.hall-entry,.mini-entry):focus-visible{outline:3px solid var(--h-ring);outline-offset:4px;}
 .hall-entry-pic{display:block;width:100%;height:100%;min-height:210px;object-fit:cover;border-radius:0 30px 30px 0;}
 @media (hover:none){ .hall-entry-text>.hall-entry-go{transition:none;} }
 @media (max-width:640px){
@@ -1462,21 +1448,6 @@ html[lang] .item-reward .item-reward-hint{font-family:'Pretendard','Noto Sans KR
 .artwork-flowers{--font:var(--h-cute);display:flex;align-items:center;gap:7px;width:fit-content;margin-top:12px;padding:5px 14px 4px 9px;border-radius:999px;background:var(--h-pink);color:var(--h-ink);font-size:15.5px;line-height:1.3;}
 .artwork-flowers .hi{font-size:22px;}
 
-/* Medal holders, bottom-right corner of the picture. The list floats over the
-   artwork, so it carries its own leaf of milk (a bare list vanishes on a busy
-   image) and never takes more than a third of the width. */
-.lb-medals{
-  position:absolute;right:16px;bottom:18px;z-index:2;box-sizing:border-box;max-width:min(46%,280px);
-  padding:11px 15px 10px;border-radius:20px;background:var(--h-milk);color:var(--h-ink);cursor:default;box-shadow:0 4px 0 var(--h-lip),0 10px 22px rgba(122,80,38,.2);
-}
-.lb-medals-head{--font:var(--h-cute);display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:15px;line-height:1.3;word-break:keep-all;}
-.lb-medals-head .hi{font-size:21px;}
-.lb-medal-row{display:flex;align-items:center;gap:8px;min-height:28px;font-size:14px;line-height:1.4;}
-.lb-medal-ico{flex:0 0 auto;}
-.lb-medal-name{min-width:0;color:var(--h-ink);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-/* Times pushed to the right edge so the three line up as a column of
-   numbers instead of drifting with the length of each name. */
-.lb-medal-time{margin-left:auto;flex:0 0 auto;font-variant-numeric:tabular-nums;color:var(--h-ink-2);}
 
 /* While the original is on its way the <img> holds the 480px thumbnail (or
    nothing, for artworks from before thumbnails). A blank leaf of paper keeps

@@ -133,10 +133,8 @@ a.admin-target-label:hover{text-decoration:underline;text-underline-offset:3px;}
 }
 .play-kicker .admin-badge{font-size:14px;}
 .admin-badge:is(.admin-status-open,.is-loss){background:var(--h-pink);}
-.admin-badge:is(.admin-status-resolved,.is-done,.admin-game-kind){background:var(--h-mint);}
+.admin-badge:is(.admin-status-resolved,.is-done){background:var(--h-mint);}
 .admin-badge.is-todo{background:var(--h-butter);}
-/* Which game a run is: mint and lilac, as everywhere. */
-.admin-badge.admin-game-kind.is-color{background:var(--h-lilac);}
 .admin-badge.admin-badge-artist{background:var(--h-blue);}
 .admin-admin{align-items:center;}
 .admin-page .admin-com-check{margin-top:1px;}
@@ -394,8 +392,6 @@ label.admin-setting,.admin-setting > label:has(> input[type=checkbox]){position:
   /* A sign-up still too new to remove: the reason goes under the name. */
   .admin-member:has(> .admin-meta){flex-wrap:wrap;}
   .admin-member > .admin-meta{flex:1 0 100%;padding-left:44px;font-size:13.5px;color:var(--h-ink-2);}
-  .admin-row.admin-recent-game{flex-direction:row;gap:12px;}
-  .admin-row.admin-recent-game > .admin-meta{flex:1 1 0;}
   .admin-row.admin-admin{flex-direction:row;flex-wrap:wrap;}
   .admin-row.admin-admin > .admin-target{flex:1 1 0;}
   .admin-row.admin-admin > .admin-meta{flex:0 0 auto;font-size:14px;}

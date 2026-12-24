@@ -106,7 +106,11 @@
   function tone(hz, after = 0, seconds = 0.16, vol = 0.2) {
     if (!loud) return;
     try {
-      if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.connect(ac.destination); }
+      if (!ac) {
+        // An iPhone's silent switch would silence it otherwise (newer Safari only).
+        try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+        ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.connect(ac.destination);
+      }
       if (ac.state === 'suspended') ac.resume();
       const o = ac.createOscillator(), g = ac.createGain(), at = ac.currentTime + after; o.type = 'triangle'; o.frequency.value = hz;
       g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + 0.012); g.gain.exponentialRampToValueAtTime(0.001, at + seconds);

@@ -49,3 +49,10 @@
 /ko/stars                /ko/hall                301
 /en/stars.html           /en/hall                301
 /ko/stars.html           /ko/hall                301
+
+# 2026-12-24: colour by number and find the piece made way for five mini games,
+# all of them on /{lang}/game.
+/en/coloring             /en/game                301
+/ko/coloring             /ko/game                301
+/en/coloring.html        /en/game                301
+/ko/coloring.html        /ko/game                301

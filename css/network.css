@@ -1,5 +1,5 @@
 /* The network page (/{lang}/network): who follows whom, on a sheet of cream
-   with dots — the ground the games' boards lie on (css/play.css .play-stage).
+   with dots — the ground a mosaic lies on (css/project.css).
    The marks themselves (.pg-…) are shared with the profile page's own graph,
    whose look is in css/profile.css; everything the big one needs is set here.
 
