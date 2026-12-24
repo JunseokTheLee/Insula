@@ -59,6 +59,11 @@
   }
 
   // ---------- data ----------
+  // common.js "English names and bios"; usernames as ever with a common.js
+  // from before that, cached under the new address (CLAUDE.md §12).
+  const readProfiles = window.selectProfiles || ((cols, build) => build(cols));
+  const nameOfActor = window.shownName || (p => (p && p.username) || '');
+
   async function loadUnreadCount() {
     if (!me.id) return;
     const { count, error } = await sb.from('notifications')
@@ -83,8 +88,8 @@
     const actorIds = [...new Set(rows.map(r => r.actor_id).filter(Boolean))];
     const actors = {};
     if (actorIds.length) {
-      const { data: profiles, error: pErr } = await sb.from('profiles')
-        .select('id,username,avatar_url').in('id', actorIds);
+      const { data: profiles, error: pErr } = await readProfiles('id,username,avatar_url',
+        cols => sb.from('profiles').select(cols).in('id', actorIds));
       if (pErr) console.error('notif actor lookup error:', pErr);
       else for (const p of profiles || []) actors[p.id] = p;
     }
@@ -188,7 +193,7 @@
 
   function rowEl(row, actor) {
     if (row.type === 'announcement') return announcementEl(row);
-    const name = (actor && actor.username) || tr('anonymous');
+    const name = nameOfActor(actor) || tr('anonymous');
     const a = document.createElement('a');
     a.className = 'notif-item' + (row.read_at ? '' : ' unread');
     a.href = rowHref(row);
@@ -206,7 +211,10 @@
     text.appendChild(document.createTextNode((CURRENT_LANG === 'ko' ? '' : ' ') + actionText(row)));
     const time = document.createElement('div');
     time.className = 'notif-item-time';
-    time.textContent = fmtShortDate(row.created_at);
+    // Under an English name (common.js shownName) also the username, which
+    // belongs to one person only.
+    const username = actor && actor.username && actor.username !== name ? actor.username + ' · ' : '';
+    time.textContent = username + fmtShortDate(row.created_at);
     body.append(text, time);
     a.appendChild(body);
 
@@ -223,8 +231,8 @@
     // An announcement renders the site's own mark, never the admin who sent
     // it — so skip the profile lookup entirely.
     if (row.actor_id && row.type !== 'announcement') {
-      const { data } = await sb.from('profiles')
-        .select('id,username,avatar_url').eq('id', row.actor_id).maybeSingle();
+      const { data } = await readProfiles('id,username,avatar_url',
+        cols => sb.from('profiles').select(cols).eq('id', row.actor_id).maybeSingle());
       actor = data || null;
     }
     emptyEl.classList.remove('show');

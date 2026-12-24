@@ -8,6 +8,20 @@ function openProject(id) { location.href = projectUrl(id); }
 
 let profileUserId = null;
 
+// On the English pages names and bios are the English ones where there are
+// any (common.js "English names and bios"). With a common.js from before
+// that, cached under the new address (CLAUDE.md §12), it is usernames as
+// ever rather than a dead page.
+if (typeof shownName !== 'function') Object.assign(window, {
+  shownName: p => (p && p.username) || '', shownBio: p => (p && p.bio) || '',
+  selectProfiles: (cols, build) => build(cols),
+  loadEnglishNames: () => Promise.resolve(), authorName: row => (row && row.author_name) || '',
+});
+// An English name is anyone's to choose, a username belongs to one person:
+// where the first is shown the second stands beside it. '' when they are the
+// same, so always on the Korean pages.
+function otherName(p) { return p && p.username && p.username !== shownName(p) ? p.username : ''; }
+
 // Game medals (supabase_game.sql). Purely additive: if the SQL has not been
 // applied, or the RPC fails, the row simply stays hidden and nothing else on
 // the profile is affected.
@@ -56,7 +70,7 @@ async function renderProfileMedalWorks(userId) {
 
   track.innerHTML = '';
   for (const w of rows) {
-    const name = w.author_name || tr('anonymous');
+    const name = authorName(w) || tr('anonymous');
     const card = document.createElement('div');
     card.className = 'pmw-card';
 
@@ -149,6 +163,13 @@ function paintColoredBoard(canvas, src, grid) {
   };
   img.src = src;
 }
+async function addAuthorIds(rows) {
+  if (typeof englishNames === 'undefined' || !englishNames.size) return;
+  const { data, error } = await sb.from('mosaic_submissions').select('id,author_id').in('id', rows.map(r => r.artwork_id));
+  if (error) { console.error('load colored artwork authors error:', error); return; }
+  const byId = new Map((data || []).map(s => [s.id, s.author_id]));
+  for (const r of rows) r.author_id = byId.get(r.artwork_id);
+}
 // Artworks this person finished in the colour-by-number game, newest first
 // (supabase_pixel_game.sql pixel_user_completions). Hidden while that SQL
 // is not applied or nothing is finished yet.
@@ -170,10 +191,12 @@ async function renderProfileColoredWorks(userId) {
     rows = data;
   } catch (e) { console.error('load colored artworks threw:', e); return; }
   if (!Array.isArray(rows) || !rows.length) return;
-  const settings = await getSiteSettings().catch(() => ({}));
+  // These rows come without author_id, which the English names go by: read
+  // it for the few artworks here, and only where there are names to show.
+  const [settings] = await Promise.all([getSiteSettings().catch(() => ({})), addAuthorIds(rows)]);
   track.innerHTML = '';
   for (const w of rows) {
-    const name = w.author_name || tr('anonymous');
+    const name = authorName(w) || tr('anonymous');
     const card = document.createElement('div');
     card.className = 'pmw-card';
     const link = document.createElement('a');
@@ -217,8 +240,8 @@ async function renderProfileColoredWorks(userId) {
 // them server-side (see functions/[lang]/artists/[handle].js).
 function updateProfileMeta(profile, displayName) {
   const title = `${displayName} | Weavo`;
-  const description = profile.bio
-    ? profile.bio.slice(0, 300)
+  const description = shownBio(profile)
+    ? shownBio(profile).slice(0, 300)
     : (CURRENT_LANG === 'ko' ? `Weavo의 작가 ${displayName}님의 프로필입니다.` : `${displayName}'s artist profile on Weavo.`);
   // Same rule as the Function (isSiteUpload): only a picture uploaded here is
   // big enough for a link preview; a sign-in avatar leaves the site card.
@@ -229,7 +252,7 @@ function renderProfileJsonLd(profile, displayName) {
   const url = `${location.origin}${profileUrl(profile.username || profile.id)}`;
   const data = { '@context': 'https://schema.org', '@type': 'Person', name: displayName, url };
   if (profile.avatar_url) data.image = profile.avatar_url;
-  if (profile.bio) data.description = profile.bio;
+  if (shownBio(profile)) data.description = shownBio(profile);
   // No standalone "/artists" listing page exists in this app (artists are
   // discovered through project/artwork pages, not a directory) — a
   // two-level Home > {name} breadcrumb reflects the real navigable
@@ -484,7 +507,7 @@ function profileArtThumbEl(sub, pending, showBoardBtn) {
   el.title = sub.art_title || '';
   const img = document.createElement('img');
   img.src = cdnUrl(sub.thumb_url || sub.image_url);
-  img.alt = sub.art_title ? tr('artworkThumbAlt', { title: sub.art_title, name: sub.author_name || tr('anonymous') }) : '';
+  img.alt = sub.art_title ? tr('artworkThumbAlt', { title: sub.art_title, name: authorName(sub) || tr('anonymous') }) : '';
   el.appendChild(img);
   if (sub.is_public === false) {
     // Only the artist (and admins) ever receive private rows — RLS,
@@ -524,8 +547,8 @@ async function fetchUserFollowList(userId, direction) {
   if (error) { console.error('load follow list error:', error); return []; }
   const ids = [...new Set((rows || []).map(r => r[otherCol]))];
   if (!ids.length) return [];
-  const { data: profiles, error: profErr } = await sb.from('profiles')
-    .select('id,username,avatar_url').in('id', ids);
+  const { data: profiles, error: profErr } = await selectProfiles('id,username,avatar_url',
+    cols => sb.from('profiles').select(cols).in('id', ids));
   if (profErr) { console.error('load follow list profiles error:', profErr); return []; }
   return profiles || [];
 }
@@ -533,7 +556,7 @@ function followListRowEl(p) {
   const row = document.createElement('a');
   row.className = 'list-row';
   row.href = profileUrl(p.username || p.id);
-  const name = p.username || tr('anonymous');
+  const name = shownName(p) || tr('anonymous');
   if (p.avatar_url) {
     const img = document.createElement('img');
     img.className = 'list-avatar'; img.src = cdnUrl(p.avatar_url);
@@ -547,6 +570,11 @@ function followListRowEl(p) {
   }
   const nameEl = document.createElement('span');
   nameEl.className = 'list-name'; nameEl.textContent = name;
+  if (otherName(p)) {
+    const user = document.createElement('small');
+    user.textContent = otherName(p);
+    nameEl.appendChild(user);
+  }
   row.appendChild(nameEl);
   return row;
 }
@@ -608,8 +636,8 @@ async function fetchGraphNeighbors(userId) {
   const ids = new Set([...outIds, ...inIds].filter(id => !isUserBlocked(id)));
   if (!ids.size) return [];
 
-  const { data: profiles, error: profErr } = await sb.from('profiles')
-    .select('id,username,avatar_url').in('id', [...ids]);
+  const { data: profiles, error: profErr } = await selectProfiles('id,username,avatar_url',
+    cols => sb.from('profiles').select(cols).in('id', [...ids]));
   if (profErr) console.error('load graph profiles error:', profErr);
   const profileById = new Map((profiles || []).map(p => [p.id, p]));
 
@@ -618,7 +646,7 @@ async function fetchGraphNeighbors(userId) {
     const out = outIds.has(id), inn = inIds.has(id);
     return {
       id,
-      label: p.username || tr('anonymous'),
+      label: shownName(p) || tr('anonymous'), username: otherName(p),
       avatar_url: p.avatar_url || '',
       direction: out && inn ? 'mutual' : (out ? 'out' : 'in'),
     };
@@ -635,15 +663,16 @@ async function renderProfileGraphFor(centerId, isRoot) {
   svgEl.innerHTML = '';
 
   const [{ data: centerProfile }, neighbors] = await Promise.all([
-    sb.from('profiles').select('id,username,avatar_url').eq('id', centerId).maybeSingle(),
+    selectProfiles('id,username,avatar_url', cols => sb.from('profiles').select(cols).eq('id', centerId).maybeSingle()),
     fetchGraphNeighbors(centerId),
   ]);
   if (!centerProfile) return;
 
-  const centerLabel = centerProfile.username || tr('anonymous');
+  const centerLabel = shownName(centerProfile) || tr('anonymous');
   crumb.style.display = isRoot ? 'none' : 'flex';
   if (!isRoot) {
     crumbLabel.textContent = tr('viewingNetwork', { name: centerLabel });
+    crumbLabel.title = otherName(centerProfile);
     crumbVisit.href = profileUrl(centerId);
   }
   document.getElementById('profileGraphBack').onclick = () => renderProfileGraphFor(graphRootId, true);
@@ -655,7 +684,7 @@ async function renderProfileGraphFor(centerId, isRoot) {
   const height = panel.clientHeight || 360;
 
   const centerNode = {
-    id: centerProfile.id, label: centerLabel, avatar_url: centerProfile.avatar_url || '',
+    id: centerProfile.id, label: centerLabel, username: otherName(centerProfile), avatar_url: centerProfile.avatar_url || '',
     isCenter: true, fx: width / 2, fy: height / 2,
   };
   const nodes = [centerNode, ...neighbors.map(n => ({ ...n }))];
@@ -711,7 +740,7 @@ async function renderProfileGraphFor(centerId, isRoot) {
       g.append('circle').attr('class', 'pg-ring pg-fallback').attr('r', r);
       g.append('text').attr('class', 'pg-fallback-label').attr('font-size', r).text(d.label.charAt(0).toUpperCase());
     }
-    g.append('title').text(d.label);
+    g.append('title').text(d.username ? `${d.label} (${d.username})` : d.label);
   });
 
   const label = root.append('g').selectAll('text').data(nodes).join('text')
@@ -774,10 +803,24 @@ function setProfileLost(lost) {
   if (lost) document.getElementById('profileName').textContent = tr('userNotFound');
 }
 
+// The username under an English name; no line at all without one.
+function showProfileUsername(username) {
+  let el = document.getElementById('profileUsername');
+  if (!el) {
+    if (!username) return;
+    el = document.createElement('div');
+    el.id = 'profileUsername';
+    document.getElementById('profileMeta').before(el);
+  }
+  el.textContent = username;
+  el.hidden = !username;
+}
+
 async function loadProfileView(userId) {
   profileUserId = userId;
   document.getElementById('profileName').textContent = tr('loading');
   document.getElementById('profileMeta').textContent = '';
+  showProfileUsername('');
   document.getElementById('profileLinksList').innerHTML = '';
   document.getElementById('profileDisabilityTags').innerHTML = '';
   document.getElementById('profileAvatarWrap').innerHTML = '';
@@ -804,6 +847,7 @@ async function loadProfileView(userId) {
     fetchUserCollections(userId),
     fetchFollowCounts(userId),
     (me.id && !isOwner) ? fetchIsFollowing(me.id, userId) : Promise.resolve(false),
+    loadEnglishNames(),
   ]);
   if (!profile) { setProfileLost(true); return; }
   // Canonicalize the address bar to /artists/{username} once a username is
@@ -813,8 +857,9 @@ async function loadProfileView(userId) {
   if (profile.username) history.replaceState(null, '', profileUrl(profile.username));
   const participatedProjects = await fetchParticipatedProjects(artwork, userId);
 
-  const displayName = profile.username || tr('anonymous');
+  const displayName = shownName(profile) || tr('anonymous');
   document.getElementById('profileName').textContent = displayName;
+  showProfileUsername(otherName(profile));
   updateProfileMeta(profile, displayName);
   renderProfileJsonLd(profile, displayName);
   const avatarWrap = document.getElementById('profileAvatarWrap');
@@ -834,7 +879,7 @@ async function loadProfileView(userId) {
   bioEl.textContent = '';
   // A blank line starts a new paragraph (the gap is css/profile.css); single
   // line breaks are kept by white-space:pre-line.
-  for (const part of (profile.bio || '').split(/\n\s*\n/).map(t => t.trim()).filter(Boolean)) {
+  for (const part of shownBio(profile).split(/\n\s*\n/).map(t => t.trim()).filter(Boolean)) {
     const p = document.createElement('span'); p.textContent = part; bioEl.appendChild(p);
   }
   if (bioEl.firstChild) bioEl.style.display = '';
@@ -938,8 +983,11 @@ async function loadProfileView(userId) {
 let pvView = null;
 async function fetchProfileRow(userId) {
   const cols = 'id,username,avatar_url,bio,links,country_id,disabilities,created_at';
-  let res = await sb.from('profiles').select(cols + ',member_type').eq('id', userId).maybeSingle();
-  if (res.error && isSchemaMismatchError(res.error)) res = await sb.from('profiles').select(cols).eq('id', userId).maybeSingle();
+  // The English columns and member_type come from two SQL files, and either
+  // may be missing without the other: selectProfiles sees to the first.
+  const read = c => selectProfiles(c, all => sb.from('profiles').select(all).eq('id', userId).maybeSingle(), { bio: true });
+  let res = await read(cols + ',member_type');
+  if (res.error && isSchemaMismatchError(res.error)) res = await read(cols);
   return res;
 }
 function applyMemberTypeView() {
