@@ -1,7 +1,8 @@
 // Hall.doll — the character: a small round plush doll whose knitted body takes
 // on the colours of the artworks it has stood before (2026-12-24). Needs
 // hall-core.js; asks hall-catalog.js and Hall.items for what it wears and
-// holds, and Hall.patches for the pieces of artworks sewn onto it.
+// holds, Hall.patches for the pieces of artworks sewn onto it, and
+// Hall.gardenFlower for the flower on its head.
 //
 // ONE DOLL FOR EVERYBODY (the site owner's decision). Nobody can tell whether
 // it is a girl or a boy, and it does not matter: a round body on two short
@@ -14,7 +15,7 @@
 // Hall.doll.create({ THREE, fine }) -> doll       fine: seen from close by, its patchwork is drawn sharper
 //   doll.root        THREE.Group; feet at its origin, face toward -z. The caller owns
 //                    root.position and root.rotation.y; the doll only animates what is inside.
-//   doll.setLook({ colors, patches, head, face, neck })
+//   doll.setLook({ colors, patches, head, face, neck, flower })
 //                    patches: pieces of artworks (H.cleanPatches), the newest last; a new one pops into place.
 //                    colors: ['#rrggbb', …] oldest first, at most H.MAX_COLORS (none = plain cream
 //                    wool); head/face/neck: item keys (hall-catalog.js) or null. The newest colour is
@@ -22,6 +23,21 @@
 //                    there. Colours added at the end of the list later rise from the feet within about a
 //                    second and push the others up, so that they pile up; when the doll is full, the
 //                    oldest leave at the neck.
+//                    flower: one it has grown in the garden (Hall.gardenFlower), or null: beside the crown,
+//                    or wherever the hat leaves room for it, down to the ear.
+//   doll.setPaint({ colors, of, shine } | null)
+//                    For the garden (hall-garden-plan.js): the body is a pot of paint instead. The colours
+//                    stand in it in waves, the oldest at the bottom: it is the trousers. `of` colours fill
+//                    it to the neck; [] is a cream doll. A new one swells up on top of the others in 0.8 s.
+//                    Full, a few stitches glint and a faint light passes over it, unless shine is false.
+//                    null: back to the patchwork of look.colors, which is remembered meanwhile. Call it as
+//                    often as you like, after every setLook: it says how things ARE, and the same again
+//                    changes nothing. Something new said while the paint is being poured out is shown when
+//                    that is over; the same again does not fill it up anew.
+//   doll.repaint()   takes back a pouring (the garden said no): what setPaint said last rises again, once the
+//                    pouring is over
+//   doll.can(on)     a little watering can in its right hand, on its lap when it sits. Put away while the
+//                    hands are needed for something else.
 //   doll.setMotion({ speed, seat })   every frame before update(). speed in m/s (0 = standing);
 //                    seat: height of the bench it sits on, or 0. Sitting, it swings its feet.
 //                    The hop on and off the bench is the doll's own (0.42 s, like Hall.actors').
@@ -37,6 +53,12 @@
 //                    'pet'    strokes a cat: play('pet', { hand, seconds }). hand() is where the palm belongs
 //                             at this moment, { x, y, z } in the world, or null when there is nothing there
 //                             any more; the body bends or leans over as far as that takes
+//                    'water'  play('water', { colors, seconds, onPour }): lifts the can with both hands (it
+//                             need not have been holding one), leans over and pours those colours onto the
+//                             ground 0.75 m ahead, in 2 to 4 s. onPour() is called once, as the first drops
+//                             land; from then on the paint is gone from the body. Resolves to true if it has
+//                             come to that; cut short before, the paint stays.
+//                    'cheer'  two little jumps for joy, waving both arms
 //                    One gesture at a time: a new one takes over from the old. Setting off cuts all of
 //                    them short but 'absorb'. A gesture that cannot be done sitting ('tiptoe',
 //                    'flower') is skipped while seated, one that needs a standstill while walking.
@@ -53,7 +75,7 @@
 //   doll.height()    metres from the floor to the top of whatever is on its head, standing
 //                    (on a bench the caller adds how much higher it sits)
 //   doll.dispose()
-// Hall.doll.portrait({ THREE, renderer, look, size }) -> Promise<Blob>
+// Hall.doll.portrait({ THREE, renderer, look, paint, size }) -> Promise<Blob>      paint: { of } as for setPaint, of look.colors if it names none
 //                    a square JPEG of the whole doll, from its feet to the tip of its hat, for the
 //                    profile picture: it fits into the circle such pictures are cut to. Works with any
 //                    WebGLRenderer, in the hall or elsewhere, and leaves it as it was. Rejects when
@@ -65,7 +87,9 @@
 // curve the neck pieces of hall-items.js are fitted to. Geometry, the cream
 // material and the knitting pattern are made once and shared by all dolls; a
 // doll of its own has only its bones, a tiny picture of its dye and, if it
-// wears any, one of its patchwork.
+// wears any, one of its patchwork. Paint is drawn into the picture of the dye,
+// only while it moves. The can and the water are one draw call each, while
+// they are there.
 "use strict";
 (function (H) {
   const { RIG } = H, { TAU, clamp, lerp, ease, smooth, turnTo, heading, rng, hash } = H.util;
@@ -283,24 +307,33 @@
       diffuseColor.rgb *= texture2D(uKnit, vKnit.xy).r * 2.;
       diffuseColor.rgb *= mix(vec3(1.), vec3(.91, .79, .71), smoothstep(.53, .66, vHigh));
       diffuseColor.rgb *= mix(vec3(.80, .66, .62), vec3(1.), vKnit.z);`;
+  // Full of paint: here and there a stitch glints like wet paint, and a faint light climbs the body
+  // now and then. uShine: how much of it, and the time.
+  const GLINT = `
+      if (uShine.x > 0.) {
+        vec2 at = fract(vKnit.xy) - .5, cell = floor(vKnit.xy); float dice = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+        float spark = step(.86, dice) * smoothstep(.21, .25, vHigh) * pow(max(0., sin(uShine.y * (.7 + dice) + dice * 91.)), 18.) * smoothstep(.10, .0, abs(at.x * at.y) + .16 * dot(at, at));
+        float climb = vHigh * 1.7 - fract(uShine.y * .13) * 3.6 + .55 + .05 * sin(vMapUv.x * 18.85);
+        outgoingLight += uShine.x * diffuseColor.a * (.45 * spark + .08 * exp(-climb * climb * 55.)) * vec3(1., .98, .92);
+      }`;
   // A dye keeps its own colour in the shade: the apricot of the light ones would turn dark ones to
   // mustard and mauve, and blue ones to grey.
   const WOOL_SHADE = `mix(mix(vec3(.73, .60, .60), vec3(.95, .77, .63), smoothstep(.22, .80, dot(diffuseColor.rgb, vec3(.30, .60, .10)))),
         vec3(.70, .69, .74), smoothstep(-.05, .22, diffuseColor.b - diffuseColor.r))`;
-  function soften(mat, knit, cloth) {
+  function soften(mat, knit, cloth, shine) {
     mat.onBeforeCompile = s => {
-      if (knit) { s.uniforms.uKnit = { value: knit }; s.uniforms.uCloth = cloth; }
+      if (knit) { s.uniforms.uKnit = { value: knit }; s.uniforms.uCloth = cloth; s.uniforms.uShine = shine; }
       s.vertexShader = s.vertexShader
         .replace('#include <common>', `#include <common>${knit ? '\nattribute vec3 knit; varying vec3 vKnit; varying float vHigh;' : ''}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>${knit ? '\nvKnit = knit; vHigh = position.y;' : ''}`);
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>${knit ? '\nvarying vec3 vKnit; varying float vHigh; uniform sampler2D uKnit, uCloth;' : ''}`)
+        .replace('#include <common>', `#include <common>${knit ? '\nvarying vec3 vKnit; varying float vHigh; uniform sampler2D uKnit, uCloth; uniform vec2 uShine;' : ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>${knit ? WOOL : ''}`)
         .replace('#include <opaque_fragment>', `
       { vec3 lit = outgoingLight / max(diffuseColor.rgb, vec3(1e-3)), shade = ${knit ? WOOL_SHADE : 'vec3(.93, .775, .645)'};
         float sun = smoothstep(.36, 1.12, dot(lit, vec3(.34, .48, .18)));
         outgoingLight = diffuseColor.rgb * mix(mix(shade, vec3(1.03, 1.01, .985), sun), lit, ${knit ? '.6 * (1. - diffuseColor.a)' : '.6'});
-        outgoingLight += (.25 + .75 * sun) * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.) * ${knit ? 'vec3(.10, .085, .07)' : 'vec3(.12, .10, .09) * diffuseColor.rgb'}; }
+        outgoingLight += (.25 + .75 * sun) * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.) * ${knit ? 'vec3(.10, .085, .07)' : 'vec3(.12, .10, .09) * diffuseColor.rgb'}; }${knit ? GLINT : ''}
       #include <opaque_fragment>`);
     };
     mat.customProgramCacheKey = () => (knit ? 'hall-doll-wool' : 'hall-doll-skin');
@@ -377,7 +410,15 @@
   }
 
   const PLAIN = oklab('#fff4e2');      // undyed wool
-  // One colour as it lies on the wool. Its edge belongs to the colour, not to
+  // A colour as it looks on the wool. Nothing gloomy on this doll: half of what
+  // paintings give is dark or nearly grey. Dark colours are lifted, a dull one is
+  // made clearer in its own hue, and greys turn lilac (beige or cocoa trousers
+  // would look like bare legs). A little of the cream shines through everything.
+  function woollen(hex) {
+    const [l, a, b] = oklab(hex), grey = 1 - smooth(Math.hypot(a, b) / 0.022), A = a + 0.007 * grey, B = b - 0.018 * grey, c = Math.max(1e-4, Math.hypot(A, B)), clear = Math.hypot(1.1 * c, 0.06 - 0.012 * grey) / c;
+    return [0.5 * (l + 0.54 + Math.hypot(l - 0.54, 0.12)), A * clear, B * clear].map((v, i) => lerp(v, PLAIN[i], 0.10));
+  }
+  // One colour of the patchwork. Its edge belongs to the colour, not to
   // its place in the list, so an old wash keeps its shape while it moves up.
   function wash(hex) {
     const r = rng(hash(hex) + 11), wave = new Float32Array(WIDE), mark = new Float32Array(WIDE), tint = new Float32Array(WIDE);
@@ -393,15 +434,28 @@
         mark[i] = long - 0.30 * c * c + (r() - 0.5) * 0.10; tint[i] = tone + (r() - 0.5) * 0.010;
       }
     }
-    // Nothing gloomy on this doll. Half of what paintings give is dark or nearly
-    // grey: dark colours are lifted, a dull one is made clearer in its own hue, and
-    // greys turn lilac (beige or cocoa trousers would look like bare legs). A little
-    // of the cream shines through everything.
-    const [l, a, b] = oklab(hex), grey = 1 - smooth(Math.hypot(a, b) / 0.022), A = a + 0.007 * grey, B = b - 0.018 * grey, c = Math.max(1e-4, Math.hypot(A, B)), clear = Math.hypot(1.1 * c, 0.06 - 0.012 * grey) / c;
-    const lab = [0.5 * (l + 0.54 + Math.hypot(l - 0.54, 0.12)), A * clear, B * clear].map((v, i) => lerp(v, PLAIN[i], 0.10));
     // from -> to: how high its edge stands and where it is going; amp: how much
     // that edge wavers, fray: how long its brush marks are; on: not leaving
-    return { hex, lab, wave, mark, tint, from: BELOW, to: BELOW, amp0: 0.012, amp: 0.012, fray0: 0.022, fray: 0.022, on: true };
+    return { hex, lab: woollen(hex), wave, mark, tint, from: BELOW, to: BELOW, amp0: 0.012, amp: 0.012, fray0: 0.022, fray: 0.022, on: true };
+  }
+
+  // ---------- the paint ----------
+  // For the garden the body is a pot instead: paint stands in it in waves. Here
+  // the oldest colour lies at the bottom and stays the trousers — both legs, the
+  // seat and an almost level waist, as above — and the newest floats on top. Two
+  // neighbours run into one another. Mixed in OKLab two that are opposite would
+  // meet in a dull olive grey (and by way of the colour wheel in a third colour
+  // that no picture had), so whatever clearness is lost on the way is made up
+  // for with milk, and the further apart they are the shorter the way.
+  const SEEP = CALM ? 0.3 : 0.8, DRY = -0.10, BRIM = 1.08;      // seconds the paint takes to rise; below the feet, and above the neck
+  const milk = (x, y, t, out) => {
+    const L = lerp(x[0], y[0], t), a = lerp(x[1], y[1], t), b = lerp(x[2], y[2], t), want = lerp(Math.hypot(x[1], x[2]), Math.hypot(y[1], y[2]), t), lost = want > 1e-4 ? 1 - Math.hypot(a, b) / want : 0;
+    out[0] = lerp(L, PLAIN[0], 0.75 * lost); out[1] = lerp(a, PLAIN[1], 0.6 * lost); out[2] = lerp(b, PLAIN[2], 0.6 * lost); return out;
+  };
+  // Where the n edges lie when `of` colours fill the body: the trousers', the others', the surface.
+  function levels(n, of) {
+    const top = n >= of ? 1 : lerp(0.36, 1, (n - 1) / (of - 1)), waist = n < 2 ? top : Math.min(WAIST[0] - 0.045, 0.36 + 0.265 * (top - 0.36));
+    return Array.from({ length: n }, (_, j) => (j === n - 1 ? (n >= of ? BRIM : top) : lerp(waist, top, j / (n - 1))));
   }
 
   function dyer(THREE) {
@@ -434,7 +488,7 @@
       while (all.length > MOST) all.splice(all.findIndex(w => !w.on), 1);
       step0 = lerp(step0, step, e); step = band * (NECKLINE - WAIST[0]);
       washes = all; colors = next; k = now ? 1 : 0; drawn = 0;
-      if (now) paint();
+      if (now && !pot) paint();
     }
     function paint() {
       const e = soaked(), n = washes.length, grain = kit.grain, { move, seam } = kit.quilt, up = lerp(step0, step, e);
@@ -455,15 +509,143 @@
       map.needsUpdate = true;
       if (k >= 1) washes = washes.filter(w => w.on);
     }
+
+    // pot: { of, bands: [{ hex, lab, from, to, amp0, amp, p, q, blend }], rise: 0..1, level: 1 full … 0 poured out, to, pace }
+    let pot = null, was = null, fade = 1;      // was: the picture before, while one fades into the other
+    // Between two pictures that have nothing to do with one another.
+    const dissolve = now => { was = now ? null : px.slice(); fade = now ? 1 : 0; };
+    function fill(next, now) {
+      if (!next) { if (!pot) return; dissolve(now); pot = null; k = 1; drawn = 0; if (now) paint(); return; }
+      const { colors: list, of } = next, n = list.length, first = !pot; if (first) { dissolve(now); pot = { of, bands: [], rise: 1, level: 1, to: 1, pace: 0 }; }
+      const old = pot.bands, same = old.length <= n && old.every((b, j) => b.hex === list[j]);
+      if (!n && old.length && !now) return drain(SEEP);
+      pot.to = 1; pot.pace = 1 / SEEP; if (now || !n) pot.level = 1;
+      if (same && old.length === n && pot.of === of && !first) { if (now) flow(); return; }
+      if (!same && !first) dissolve(now);
+      const at = levels(n, of), step = n > 1 ? (Math.min(1, at[n - 1]) - at[0]) / (n - 1) : 0.1, e = seeped(), seed = n ? hash(list[0]) % 628 / 100 : 0, top = same && old.length ? old[old.length - 1] : null;
+      const from = top ? lerp(top.from, top.to, e) : DRY, amp0 = top ? lerp(top.amp0, top.amp, e) : 0.012;
+      pot = { of, level: pot.level, to: 1, pace: pot.pace, rise: now || !same || first ? 1 : 0, bands: list.map((hex, j) => {
+        const b = same ? old[j] : null, lab = b ? b.lab : woollen(hex), up = j < n - 1 ? woollen(list[j + 1]) : lab, apart = Math.hypot(lab[1] - up[1], lab[2] - up[2]);
+        return { hex, lab, from: b ? lerp(b.from, b.to, e) : from, to: at[j], amp0: b ? lerp(b.amp0, b.amp, e) : amp0, amp: j ? Math.min(0.054, 0.38 * step) : 0.012,
+          p: seed + j * 2.3, q: seed * 1.7 + j * 1.3, blend: step * lerp(0.24, 0.085, smooth(apart / 0.24)) };
+      }) };
+      if (now) flow();
+    }
+    const seeped = () => 1 - (1 - pot.rise) ** 2.4;
+    // Runs out from the top down. When nothing is left the pot is empty, and full again only if it is filled.
+    function drain(seconds) { if (pot && pot.bands.length) { pot.to = 0; pot.pace = 1 / Math.max(0.05, seconds); } }
+    const mixed = [0, 0, 0];
+    function flow() {
+      const { bands, level } = pot, n = bands.length, e = seeped(), grain = kit.grain, moving = CALM ? 0 : Math.max(Math.sin(Math.PI * pot.rise) * (1 - pot.rise), level < 1 ? Math.sin(Math.PI * level) * 0.8 : 0);
+      for (let i = 0; i < WIDE; i++) {
+        const a = TAU * (i + 0.5) / WIDE, front = 0.045 * Math.max(0, Math.cos(a)) ** 2; let below = -9;
+        // it sloshes a little while it moves: the waves run to and fro and are higher
+        for (let j = 0; j < n; j++) {
+          const b = bands[j], wave = 0.62 * Math.sin(2 * a + b.p + 1.6 * moving) + 0.38 * Math.sin(3 * a + b.q - 1.1 * moving);
+          below = edge[j] = Math.max(below, lerp(b.from, b.to, e) + (j ? 0 : front) + wave * lerp(b.amp0, b.amp, e) * (1 + 0.8 * moving));
+        }
+        const surface = n ? Math.min(below, lerp(DRY, BRIM, level) + 0.022 * Math.sin(2 * a + 5 * level) + 0.012 * Math.sin(3 * a - 8 * level)) : -9;
+        for (let y = 0; y < HIGH; y++) {
+          const o = y * WIDE + i, h = y / (HIGH - 1); let c = PLAIN, dyed = 0;
+          if (h < surface + SOFT) {
+            c = bands[0].lab;
+            for (let j = 0; j < n - 1; j++) {
+              const w = bands[j].blend, q = (h - edge[j] + w) / (2 * w); if (q <= 0) break;
+              c = q >= 1 ? bands[j + 1].lab : milk(c, bands[j + 1].lab, smooth(q), mixed);
+            }
+            dyed = h <= surface - SOFT ? 1 : 1 - smooth((h - surface + SOFT) / (2 * SOFT));
+          }
+          const foam = dyed ? 0.34 * Math.max(0, 1 - (surface - h) / 0.045) : 0, d = dyed * (1 - Math.min(0.5, foam));      // paler toward the surface
+          toBytes(lerp(PLAIN[0], c[0], d) + grain[o], lerp(PLAIN[1], c[1], d), lerp(PLAIN[2], c[2], d), px, o * 4); px[o * 4 + 3] = 255 * dyed;
+        }
+      }
+      map.needsUpdate = true;
+    }
+    function pour(dt) {
+      if (pot.rise < 1 || pot.level !== pot.to) {
+        pot.rise = Math.min(1, pot.rise + dt / SEEP); pot.level = clamp(pot.level + Math.sign(pot.to - pot.level) * pot.pace * dt, 0, 1);
+        if (!pot.level) { pot.bands = []; pot.level = pot.to = 1; }
+        return true;
+      }
+      return false;
+    }
     return {
-      map,
-      set: (next, now) => set(next, now || CALM),
+      map, fill, drain,
+      // how full of paint it is, 0..1
+      get full() { return pot && pot.bands.length >= pot.of && pot.to ? pot.level * pot.rise : 0; },
+      set: (next, now) => set(next, now || CALM || !!pot),
       update(dt) {
+        if (pot || fade < 1) {
+          const moves = pot ? pour(dt) : false, rest = pot ? pot.rise === 1 && pot.level === pot.to : true; if (!moves && fade >= 1) return;
+          fade = Math.min(1, fade + dt / 0.6); drawn += dt; if (drawn < 0.03 && !(rest && fade >= 1)) return;
+          drawn = 0; if (pot) flow(); else paint();
+          if (was) { const q = smooth(fade); if (fade < 1) for (let i = 0; i < px.length; i++) px[i] = was[i] + (px[i] - was[i]) * q; else was = null; }
+          return;
+        }
         if (k >= 1) return;
         k = Math.min(1, k + dt / SOAK); drawn += dt;
         if (drawn >= 0.03 || k >= 1) { drawn = 0; paint(); }      // thirty times a second is plenty
       },
     };
+  }
+
+  // ---------- the watering can ----------
+  // Milk-white and mint, a seedling on either side. Built round the middle of
+  // its belly, the spout toward -z; the hand holds the handle at HANDLE, the
+  // water leaves at ROSE.
+  const HANDLE = 0.168, ROSE = [0, 0.112, -0.262];
+  function canGeometry(THREE) {
+    const s = H.sculpt(THREE), MINT = 0x9fdcc6, DEEP = 0x7cc7ae, MILK = 0xfff3dc, LEAF = 0x86b95c;
+    s.lathe([[0, -0.092], [0.088, -0.092], [0.104, -0.080], [0.108, -0.055], [0.102, 0.010], [0.092, 0.062], [0.090, 0.078], [0.078, 0.080], [0.072, 0.060], [0, 0.056]], MINT, 0, 0, 0, { seg: 26 });
+    s.ring(0, 0.078, 0, 0.085, 0.0105, MILK, { seg: 26, tube: 8 }); s.ring(0, -0.078, 0, 0.100, 0.0100, MILK, { seg: 26, tube: 8 });
+    s.tube([[0, -0.045, -0.085], [0, -0.030, -0.135], [0, 0.030, -0.185], [0, 0.082, -0.232]], 0.021, MINT, { seg: 10, along: 14 });
+    s.ring(0, -0.046, -0.096, 0.026, 0.008, DEEP, { rx: -1.35, seg: 14, tube: 6 });
+    // the rose: a little trumpet with holes, along the spout
+    s.lathe([[0.020, 0], [0.026, 0.012], [0.046, 0.036], [0.049, 0.044], [0.043, 0.051], [0, 0.055]], MILK, 0, 0.074, -0.225, { rx: -0.80, seg: 18 });
+    for (let i = 0; i < 6; i++) { const a = i * TAU / 5, r = i < 5 ? 0.024 : 0, y = 0.055, x = r * Math.cos(a), z = r * Math.sin(a), c = Math.cos(-0.80), q = Math.sin(-0.80); s.ball(x, 0.074 + y * c - z * q, -0.225 + y * q + z * c, 0.0055, 0.0055, 0.0055, DEEP, { seg: 6 }); }
+    s.tube([[0, 0.070, -0.066], [0, 0.140, -0.050], [0, HANDLE, 0.004], [0, 0.150, 0.068], [0, 0.070, 0.128], [0, -0.010, 0.138], [0, -0.048, 0.100]], 0.0135, MILK, { seg: 9, along: 26 });
+    for (const q of [-1, 1]) {
+      s.cyl(q * 0.104, -0.030, 0, 0.0045, 0.0045, 0.052, LEAF, { seg: 6, rz: q * 0.13 });
+      for (const w of [-1, 1]) s.ball(q * 0.1015, 0.012, w * 0.024, 0.007, 0.0145, 0.027, LEAF, { seg: 10, rx: w * 0.55 });
+    }
+    const g = s.geometry(); g.userData.shared = true; return g;
+  }
+  // The water: five strands of drops out of the rose, a wet spot where each
+  // lands, and what splashes off it. All one mesh; nothing but its places
+  // changes. In the doll's own space, so it goes where the doll goes.
+  const STRANDS = 5, DROPS = 12, FALL = 0.36, SPLASH = 2, WATER = STRANDS * (DROPS + 1 + SPLASH), LAND = 0.75;
+  function water(THREE, list) {
+    const mesh = new THREE.InstancedMesh(kit.drop || (kit.drop = Object.assign(new THREE.SphereGeometry(1, 10, 6), { userData: { shared: true } })), kit.wet || (kit.wet = Object.assign(new THREE.MeshLambertMaterial({ emissive: 0x4a4640 }), { userData: { shared: true } })), WATER);
+    mesh.frustumCulled = false; mesh.visible = false;
+    const b = [0, 0, 0], colors = list.map(hex => { const [L, x, y] = woollen(hex); toBytes(Math.min(0.90, L + 0.03), x * 1.05, y * 1.05, b, 0); return new THREE.Color().setRGB(b[0] / 255, b[1] / 255, b[2] / 255, THREE.SRGBColorSpace); });
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), at = new THREE.Vector3(), way = new THREE.Vector3(), size = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), none = new THREE.Quaternion();
+    mesh.setColorAt(0, colors[0]);
+    // tip: where it leaves the rose; s: seconds since the first drop, which flows for `long` of them; fade: 1, or less when it is broken off
+    function flow(tip, s, long, fade) {
+      let n = 0;
+      const put = (turn, color) => { m.compose(at, turn, size.multiplyScalar(fade)); mesh.setMatrixAt(n, m); mesh.setColorAt(n++, color); }, skip = () => { size.setScalar(0); at.set(0, -1, 0); put(none, colors[0]); };
+      for (let j = 0; j < STRANDS; j++) {
+        const side = j - (STRANDS - 1) / 2, x0 = tip.x + side * 0.017, x1 = side * 0.052, z1 = -LAND - (j % 2 ? 0.035 : -0.012), tint = t => colors[(j + STRANDS * Math.floor(clamp(t / long, 0, 0.999) * Math.ceil(colors.length / STRANDS))) % colors.length];
+        for (let i = 0; i < DROPS; i++) {
+          const lag = (i + j * 0.37 % 1) / DROPS * FALL, born = lag + Math.floor((s - lag) / FALL) * FALL, u = (s - born) / FALL;
+          if (born < 0 || born > long) { skip(); continue; }
+          // one thread at the rose, coming apart into drops just above the ground
+          const fat = 0.0135 + 0.0035 * u + 0.0015 * Math.sin(i * 2.4 + j), long1 = Math.max(fat, tip.y * (0.30 + 1.4 * u) / DROPS * lerp(1.7, 0.55, smooth((u - 0.45) / 0.5)));
+          at.set(lerp(x0, x1, u), tip.y * (1 - 0.30 * u - 0.70 * u * u), lerp(tip.z, z1, u)); way.set(x1 - x0, -tip.y * (0.30 + 1.4 * u), z1 - tip.z).normalize();
+          size.set(fat, long1, fat); put(q.setFromUnitVectors(up, way), tint(born));
+        }
+        // soaking into the ground
+        const wet = clamp((s - FALL) / 0.5, 0, 1), dry = clamp((s - FALL - long) / 0.45, 0, 1), r = 0.075 * Math.sqrt(wet) * (1 - smooth(dry));
+        if (r <= 0.002) skip(); else { at.set(x1 * 1.5, 0.004, z1); size.set(r, 0.007, r * 0.8); put(none, tint(s - FALL)); }
+        for (let i = 0; i < SPLASH; i++) {
+          const T = 0.34, lag = FALL + (i / SPLASH + j * 0.23 % 1) * T, born = lag + Math.floor((s - lag) / T) * T, u = (s - born) / T, a = j * 2.4 + i * 3.1 + Math.floor(born * 7);
+          if (born < FALL || born > long + FALL) { skip(); continue; }
+          at.set(x1 + 0.10 * u * Math.sin(a), 0.012 + 0.30 * u * (1 - u), z1 + 0.08 * u * Math.cos(a)); size.setScalar(0.011 * (1 - 0.6 * u)); put(none, tint(born));
+        }
+      }
+      mesh.visible = s > 0; mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+    }
+    return { mesh, flow };
   }
 
   // ---------- shared by all dolls ----------
@@ -509,6 +691,8 @@
     wag: 0, posy: 0,
     // a snack: how firmly it is held, where before the chest, how tipped, how near the mouth; a hand on the cheek (-1 left, 1 right)
     keep: 0, gy: 0.405, gz: -0.400, ga: 0, near: 0, pat: 0,
+    // the watering can: how far it has been lifted before the chest, where that is, how far its nose is down
+    lift: 0, cy: 0.50, cz: -0.415, dip: 0,
   };
   const P = { ...REST }, WAS = { ...REST };
   // Up between a and b, there until c, down again by d.
@@ -590,7 +774,26 @@
       P.x += 0.10 * q * sits; P.flx += 0.10 * q * sits; P.frx += 0.10 * q * sits; P.turn -= 0.42 * q * sits; P.roll -= 0.16 * q * sits; P.lean += 0.10 * sits;
       P.bow += (0.08 + 0.18 * low) * on; P.tilt += 0.07 * Math.sin(s * 1.9) * on; P.wag += 0.9 * on;
     } },
+    // Up with the can, a little too heavy; its nose goes down, and the doll watches where the water lands.
+    // from, until: seconds the water runs out of it.
+    water: { T: 3, vary: (g, how) => { how = how || {}; g.T = clamp(Number(how.seconds) || 3, 2, 4); g.from = 0.34 * g.T; g.until = 0.76 * g.T; g.colors = colorsOf(how); g.onPour = typeof how.onPour === 'function' ? how.onPour : null; }, pose(p, k, s) {
+      const up = hill(p, 0, 0.20, 0.82, 1) * k, heave = hill(p, 0.02, 0.15, 0.17, 0.30) * k, dip = hill(p, 0.23, 0.36, 0.74, 0.86) * k, sway = Math.sin((s - 0.4) * 5) * dip * (CALM ? 0.3 : 1);
+      P.lift = Math.max(P.lift, up); P.cy += 0.075 * heave + 0.02 * dip; P.dip += 0.80 * dip + 0.05 * sway - 0.14 * heave;
+      P.tall += 0.035 * heave - 0.025 * dip; P.lean += 0.15 * dip - 0.06 * heave; P.bow += 0.20 * dip - 0.12 * heave; P.tilt += 0.10 * dip; P.hy += 0.010 * heave;
+      P.roll += 0.022 * sway; P.turn += 0.05 * sway; P.flx -= 0.016 * up; P.frx += 0.016 * up; P.wag += 1.3 * dip;
+    } },
+    // g.low: 1 on a bench, where it only bobs.
+    cheer: { T: 1.6, seated: true, pose(p, k, s, g) {
+      const calm = CALM ? 0.25 : 1, soft = calm * (1 - 0.7 * g.low), leap = (a, b) => Math.sin(Math.PI * clamp((p - a) / (b - a), 0, 1)), up = hill(p, 0, 0.14, 0.78, 1) * k;
+      const jump = (0.155 * leap(0.12, 0.42) + 0.105 * leap(0.49, 0.74)) * soft * k, squat = (hill(p, 0, 0.07, 0.08, 0.15) + hill(p, 0.40, 0.45, 0.46, 0.53) + 0.8 * hill(p, 0.72, 0.77, 0.78, 0.90)) * soft * k, wave = Math.sin(s * 17) * up * calm;
+      P.y += jump; P.fly += 0.92 * jump * (1 - g.low); P.fry += 0.92 * jump * (1 - g.low); P.fla -= 2.2 * jump * (1 - g.low); P.fra -= 2.2 * jump * (1 - g.low); P.tall += 0.28 * jump - 0.085 * squat;
+      P.bow -= 0.11 * up; P.tilt += 0.075 * g.side * Math.sin(s * 8.5) * up * calm; P.roll += 0.035 * g.side * Math.sin(s * 8.5) * up * calm; P.wag += 2 * up;
+      left(up, -0.455, 0.640 + 0.030 * wave, -0.07); right(up, 0.455, 0.640 - 0.030 * wave, -0.07); P.lx += 0.035 * wave; P.rx += 0.035 * wave;
+    } },
   };
+
+  // What needs the hands so much that a watering can is put away for it.
+  const FULLHANDED = new Set(['flower', 'give', 'take', 'pat', 'pet', 'cheer'].map(name => GESTURES[name]));
 
   // How a snack is eaten, by its type (hall-catalog.js): one round lasts T
   // seconds, `touch` are the moments it meets the place where the mouth would
@@ -633,7 +836,7 @@
       const [on, x, y, z] = BONES[n], over = BONES[on] || [null, 0, 0, 0], b = bone[n] = new THREE.Bone();
       b.position.set(x - over[1], y - over[2], z - over[3]); (bone[on] || rig).add(b);
     }
-    const skeleton = new THREE.Skeleton(NAMES.map(n => bone[n]), K.inverse), wool = soften(new THREE.MeshLambertMaterial({ map: dye.map }), K.knit, sewn);
+    const skeleton = new THREE.Skeleton(NAMES.map(n => bone[n]), K.inverse), shine = { value: new THREE.Vector2() }, wool = soften(new THREE.MeshLambertMaterial({ map: dye.map }), K.knit, sewn, shine);
     function skinned(geometry, material) {
       const o = new THREE.SkinnedMesh(geometry, material); o.bind(skeleton, K.still); o.boundingSphere = K.reach;
       return o;
@@ -659,17 +862,23 @@
     // the tail follows the body a moment late
     const loose = { roll: [0, 0], y: [0, 0], turn: [0, 0] };
     let yaw = 0, wagT = 0;
+    // the paint in its body, and what setPaint said last: they differ once it is poured out; the watering can: whether it should
+    // hold one, the model, how much of it is there (0..1); the pouring that is going on
+    let paint = null, said = null, carries = false, pail = null, there = 0, watering = null, bloom = null;
 
     const doll = {
-      root, onBite: null, setLook: look => setLook(look), play, hold, lookAt, update,
+      root, onBite: null, setLook: look => setLook(look), setPaint, play, hold, lookAt, update,
+      repaint() { if (!said) return; paint = said; if (watering) watering.told = true; else dye.fill(paint, false); },
+      can(on) { carries = !!on; },
       setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; },
       eat(on) { eating = !!on; if (!on) course = false; },
       mood(name) { mood = name; },
       height: () => top,
       dispose() {
         if (gone) return; gone = true;
-        while (acts.length) acts.pop().done();
+        while (acts.length) { const g = acts.pop(); if (g.rain) H.dispose(g.rain.mesh); g.done(!!g.poured); }
         for (const slot in worn) wear(slot, null);
+        if (bloom) H.dispose(bloom.model); if (pail) H.dispose(pail);
         if (held) H.dispose(held.model);
         cloth.dispose(); H.dispose(root); skeleton.dispose();
       },
@@ -686,8 +895,33 @@
     }
     function setLook(l, bare) {
       l = l || {}; dye.set(colorsOf(l), !dressed); ready = cloth.set(l.patches, !dressed); dressed = !bare;
-      wear('head', l.head, onHead); wear('face', l.face, onHead); wear('neck', l.neck, onNeck);
-      top = HY + Math.max(HD.ry, worn.head ? worn.head.box.max.y : 0);
+      wear('head', l.head, onHead); wear('face', l.face, onHead); wear('neck', l.neck, onNeck); blossom(l.flower);
+      top = HY + Math.max(HD.ry, worn.head ? worn.head.box.max.y : 0, bloom ? bloom.top : 0);
+    }
+    // The flower it has grown. Hall.gardenFlower makes it as it sits on a bare head; here it is moved
+    // over the head to the first place where the hat is not in its way, down to the ear, and otherwise
+    // to where the hat stands out least, on top of it.
+    function blossom(text) {
+      const G = H.gardenFlower, hat = worn.head ? worn.head.model : null; text = text && G && G.build ? (G.clean ? G.clean(text) : text) : null;
+      if ((bloom ? bloom.text : null) === (text || null) && (!bloom || bloom.hat === hat)) return;
+      if (bloom) { H.dispose(bloom.model); bloom = null; }
+      const model = text ? G.build(THREE, text) : null; if (!model) return;
+      const box = new THREE.Box3().setFromObject(model), was = box.getCenter(new THREE.Vector3()).normalize(), skin = d => 1 / Math.hypot(d.x / HD.rx, d.y / HD.ry, d.z / HD.rz), p = new THREE.Vector3(); if (!was.lengthSq()) was.set(0, 1, 0);
+      const seen = []; if (hat) { hat.updateWorldMatrix(true, true); const home = onHead.matrixWorld.clone().invert(); hat.traverse(o => { const a = o.isMesh ? o.geometry.attributes.position : null; for (let i = 0; a && i < a.count; i++) { p.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).applyMatrix4(home); const far = p.length(); if (far > 0.2) seen.push(p.x / far, p.y / far, p.z / far, far); } }); }
+      let best = null, least = 1e9;
+      for (const [x, y, z] of [[0.52, 0.79, -0.33], [0.72, 0.52, -0.46], [0.90, 0.18, -0.40], [0.93, -0.06, -0.36]]) {
+        const d = new THREE.Vector3(x, y, z).normalize(); let out = 0;
+        for (let i = 0; i < seen.length; i += 4) if (d.x * seen[i] + d.y * seen[i + 1] + d.z * seen[i + 2] > 0.965) out = Math.max(out, seen[i + 3] - skin(d));
+        if (out < 0.012) out = 0; if (out < least) { least = out; best = d; }
+        if (!out) break;
+      }
+      const holder = new THREE.Group(); holder.quaternion.setFromUnitVectors(was, best); holder.position.copy(best).multiplyScalar(skin(best) + least).sub(was.multiplyScalar(skin(was)).applyQuaternion(holder.quaternion));
+      holder.add(model); const top = new THREE.Box3().setFromObject(holder).max.y; onHead.add(holder); bloom = { text, hat, model: holder, top };
+    }
+    function setPaint(p) {
+      const had = paint; paint = said = p && Array.isArray(p.colors) ? { colors: colorsOf(p), of: clamp(Math.round(Number(p.of)) || 1, 1, FULL), shine: p.shine !== false } : null;
+      if (!watering) dye.fill(paint, fresh);
+      else if (!had || !paint || had.of !== paint.of || had.colors.join() !== paint.colors.join()) watering.told = true;      // (or it was only dressed anew)
     }
     // Only a wish: snack() puts the old one away first, then takes the new one out.
     function hold(key) { const item = itemOf(key); wanted = item && item.slot === 'snack' ? key : null; }
@@ -711,12 +945,28 @@
     function play(name, how) {
       const G = GESTURES[name]; if (gone || !G || !may(G)) return Promise.resolve();
       return new Promise(done => {
-        const g = { G, t: 0, T: G.T, fade: 1, cut: false, side: Math.random() < 0.5 ? -1 : 1, hand: null, arm: 0, on: 0, done };
+        const g = { G, t: 0, T: G.T, fade: 1, cut: false, side: Math.random() < 0.5 ? -1 : 1, hand: null, arm: 0, on: 0, low: motion.seat ? 1 : 0, done };
         if (G.vary) G.vary(g, how);
         acts.forEach(cut); acts.push(g);
       });
     }
-    function cut(g) { if (!g.cut) { g.cut = true; g.done(); } }
+    function cut(g) { if (!g.cut) { g.cut = true; g.done(g.G === GESTURES.water ? !!g.poured : undefined); } }
+    // Pouring: the water, the paint leaving the body, and word of it when it lands.
+    function pour(g) {
+      if (g.cut || g.t < g.from) return;
+      if (!g.rain) {
+        g.rain = water(THREE, g.colors.length ? g.colors : paint && paint.colors.length ? paint.colors : ['#8fd0f5']); root.add(g.rain.mesh);
+        watering = g; g.told = false; dye.drain(g.until - g.from + 0.2);
+      }
+      if (!g.poured && g.t >= g.from + FALL) { g.poured = true; if (g.onPour) g.onPour(); }
+    }
+    // It is over, or broken off: before the water touched the ground the paint is as it was.
+    function poured(g) {
+      if (!g.rain) return;
+      H.dispose(g.rain.mesh); g.rain.mesh.dispose(); g.rain = null; if (watering !== g) return; watering = null;
+      if (g.poured && !g.told && paint) paint = { ...paint, colors: [] };
+      dye.fill(paint, false);
+    }
     // Where a hand is wanted, seen from the doll: x to its right, y above the floor (or as high above the bench), z behind it.
     function aimed(g) {
       const h = g.hand(); if (!h) return false;
@@ -727,7 +977,8 @@
       for (let i = acts.length - 1; i >= 0; i--) {
         const g = acts[i]; if (!may(g.G)) cut(g); if (g.hand && !aimed(g)) { cut(g); if (!g.arm) g.fade = 0; }
         g.t += dt; if (g.cut) g.fade -= dt / 0.22;
-        if (g.t >= g.T || g.fade <= 0) { acts.splice(i, 1); cut(g); } else g.G.pose(g.t / g.T, smooth(g.fade), g.t, g);
+        if (g.G === GESTURES.water) pour(g);
+        if (g.t >= g.T || g.fade <= 0) { acts.splice(i, 1); cut(g); poured(g); } else g.G.pose(g.t / g.T, smooth(g.fade), g.t, g);
       }
     }
 
@@ -785,7 +1036,7 @@
     // Holding a snack before the chest, and taking it to the mouth over and over.
     function snack(dt) {
       if ((held && held.key) !== wanted) { course = false; if (!keep) change(); }
-      const has = !!held && held.key === wanted;
+      const has = !!held && held.key === wanted && !acts.some(g => g.G === GESTURES.water && !g.cut);      // (both hands on the can)
       // a meal starts from the beginning; one that was broken off comes to rest first
       if (has && eating && !course && !hungry) { course = true; eatT = bites = 0; }
       keep = clamp(keep + (has ? dt : -dt) / 0.3, 0, 1); hungry = clamp(hungry + (course ? dt : -dt) / 0.35, 0, 1);
@@ -814,14 +1065,15 @@
       if (walk) stepping(dt);
       if (sit) sitting(smooth(sit));
       if (wanted || held) snack(dt);
-      gestures(dt);
+      gestures(dt); bucket(dt);
       if (tubby > 0.01) { hands(tubby * (0.35 + 0.3 * walk), 0.42, 0.42, -0.02); P.tall += 0.6 * clamp(spring(belly, P.y * 2 + 0.05 * motion.speed, 130, 5, dt) - P.y * 2 - 0.05 * motion.speed, -0.12, 0.12) * tubby * (CALM ? 0.3 : 1); }
       const hop = sit < 1 ? Math.sin(Math.PI * sit) : 0;
       P.tall += 0.05 * hop - 0.10 * Math.sin(Math.PI * land) * land; P.fly += 0.03 * hop; P.fry += 0.03 * hop; hands(0.7 * hop, 0.42, 0.50, -0.02);
       const to = target ? clamp(turnTo(heading(root.position.x, root.position.z, target.x, target.z), root.rotation.y), -0.96, 0.96) : 0;
       turning = ease(turning, to, 0.25, dt); look = ease(look, turning, 0.25, dt); P.look += look; P.tilt -= look * 0.10; P.turn += look * 0.14;
 
-      body(hop); face(); if (held) carry(); for (const g of acts) if (g.on) reach(g); limbs(); trailing(dt); dye.update(dt); cloth.update(dt);
+      body(hop); face(); if (held) carry(); if (there) tote(); for (const g of acts) if (g.on) reach(g); limbs(); for (const g of acts) if (g.rain) g.rain.flow(rose(), g.t - g.from, g.until - g.from, smooth(g.fade)); trailing(dt); dye.update(dt); cloth.update(dt);
+      const glow = paint && paint.shine && !CALM && !watering ? dye.full : 0; shine.value.set(glow && Math.max(0, glow * 4 - 3), t % 600);
     }
 
     const v = new THREE.Vector3(), into = new THREE.Matrix4();
@@ -855,6 +1107,25 @@
       if (P.pat < 0) { ofHead(-0.285, HY - 0.225, -0.265); left(-P.pat * k, v.x, v.y + up, v.z); }
       if (P.pat > 0) { ofHead(0.285, HY - 0.225, -0.265); right(P.pat * k, v.x, v.y + up, v.z); }
     }
+    // The watering can: whether it is there at all, and where. In the right hand beside the body,
+    // before the chest in both hands to pour, or on the lap.
+    function bucket(dt) {
+      const pours = acts.some(g => g.G === GESTURES.water && !g.cut && g.T - g.t > (carries ? 0 : 0.22)), wants = pours || (carries && !wanted && !held && !acts.some(g => FULLHANDED.has(g.G) && !g.cut && g.T - g.t > 0.2));
+      there = clamp(there + (wants ? dt : -dt) / 0.22, 0, 1); if (!there && !pail) return;
+      if (!pail) { pail = new THREE.Mesh(K.can || (K.can = canGeometry(THREE)), H.matt(THREE)); pail.rotation.order = 'YXZ'; bone.body.add(pail); }
+      pail.visible = there > 0;
+    }
+    function tote() {
+      const k = smooth(there), lap = smooth(sit) * (1 - P.lift), front = Math.max(smooth(sit), P.lift), up = HIP - rise, at = pail.position, swing = P.rz - REST.rz;
+      const hx = 0.415 + 0.05 * tubby, hy = 0.385 + 0.35 * (P.ry - REST.ry) * (1 - front), hz = 0.55 * swing - 0.045;
+      at.set(hx, hy - HANDLE, hz); v.set(0, lerp(P.cy, 0.385, lap), lerp(P.cz, -0.400, lap)); at.lerp(v, front);
+      const out = Math.hypot(at.x, at.z), clear = 0.400 + 0.05 * tubby; if (out < clear && out > 0.01) { at.x *= clear / out; at.z *= clear / out; }      // round the belly, not through it
+      right(k, lerp(at.x, at.x + 0.118, front), at.y + lerp(HANDLE + 0.010, 0.004, front), at.z + 0.020 * front); left(k * front, at.x - 0.118, at.y + 0.004, at.z + 0.020);
+      at.y -= up; pail.rotation.set(-P.dip - 0.5 * swing * (1 - front), 0, 0.05 * (1 - front)); pail.scale.setScalar(Math.max(0.01, k));
+    }
+    // Where the water comes out, seen from the doll's feet.
+    const nose = new THREE.Vector3();
+    function rose() { bone.body.updateMatrix(); pail.updateMatrix(); return nose.set(...ROSE).applyMatrix4(pail.matrix).applyMatrix4(bone.body.matrix).add(rig.position); }
     // A hand goes to its place in the room, whatever the body does meanwhile, as far as an arm will stretch.
     function reach(g) {
       bone.body.updateMatrix(); v.set(g.x, g.y, g.z).applyMatrix4(into.copy(bone.body.matrix).invert());
@@ -915,16 +1186,17 @@
     return [x, y, far];
   }
 
-  async function portrait({ THREE, renderer, look, size = 512 }) {
+  async function portrait({ THREE, renderer, look, paint = null, size = 512 }) {
     // Drawn twice as big on the hall's own renderer, which gets everything back
     // as it was. The target is marked the way three.js marks a headset's: then
     // the very shaders of the canvas are used, encoding and blending included,
     // and the colours come out the same as in the hall.
     const N = size * 2, px = new Uint8Array(N * N * 4), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 12);
     const target = new THREE.WebGLRenderTarget(N, N, { samples: 4, colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' }); target.isXRRenderTarget = true;
-    const { doll, shadow, ready } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(look)), before = renderer.getRenderTarget(), auto = renderer.autoClear;
+    const pot = paint && { of: paint.of, colors: colorsOf(Array.isArray(paint.colors) ? paint : look), shine: false };
+    const { doll, shadow, ready } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(pot || look)), before = renderer.getRenderTarget(), auto = renderer.autoClear;
     try {
-      doll.setLook(look); await ready(); doll.update(0); doll.root.rotation.y = Math.PI - 0.12;      // its face to the camera
+      doll.setLook(look); if (pot) doll.setPaint(pot); await ready(); doll.update(0); doll.root.rotation.y = Math.PI - 0.12;      // its face to the camera
       shadow.material = shadow.material.clone(); shadow.material.userData = {}; shadow.material.opacity = 0.5;
       cam.position.set(0, 1.35, 5); cam.lookAt(0, 0.6, 0); cam.add(back);      // a little from above, from so far away that lines stay parallel
       H.addLight(THREE, scene); scene.add(doll.root, cam); scene.updateMatrixWorld(true);
