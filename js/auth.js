@@ -525,7 +525,7 @@ async function refreshUsernameHint() {
   setUsernameHint(tr('usernameChecking'), 'var(--muted)');
   const taken = await usernameIsTaken(raw);
   if (seq !== epUsernameCheckSeq) return; // a newer keystroke already superseded this check
-  setUsernameHint(taken ? tr('usernameTakenShort') : tr('usernameAvailable'), taken ? 'var(--accent-warm)' : '#3E9B63');
+  setUsernameHint(taken ? tr('usernameTakenShort') : tr('usernameAvailable'), taken ? 'var(--accent-warm)' : '#2F7D4A');
 }
 // Propose a starter handle from the account name so first-login onboarding
 // doesn't open on an empty required field. ASCII-folded for a clean URL; if the
