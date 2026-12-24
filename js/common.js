@@ -824,10 +824,11 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // Signed-in visitors see each other live. The two numbers are what keeps
   // the realtime message count in hand (it grows with the square of the
   // people in one room): a fuller room opens a second copy of itself, and
-  // nobody sends more often than this.
+  // everybody in the hall together costs at most this many messages a minute
+  // (js/hall-net.js; 720 is about 26 % of the month's messages for an hour a day).
   hallShareEnabled: true,
   hallPeopleMax: 12,
-  hallSendMs: 1000,
+  hallPerMinute: 720,
   // How long a flower stands under an artwork. supabase_hall.sql reads the
   // same key; every flower stays counted for the artist after it is gone.
   hallFlowerHours: 24,

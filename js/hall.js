@@ -205,7 +205,7 @@
 
     sound = H.sound.create({ settings }); actors = H.actors.create({ THREE, world, sound, settings }); flowers = H.flowers.create({ THREE }); world.scene.add(flowers.root);
     bringCats();
-    net = H.net.create({ settings, on: { peer: onPeer, gone: actors.gone, act: onAct, status: showPeople } });
+    net = H.net.create({ settings, settle: world.settle, on: { peer: onPeer, gone: actors.gone, act: onAct, status: showPeople } });
     const mount = $('hallPanels');
     viewer = H.viewer.create({ mount, sound }); closet = H.closet.create({ mount, sound, portrait: (look, size) => H.doll.portrait({ THREE, renderer: world.renderer, look, size }) }); panels = H.panels.create({ mount, sound });
     join = H.join ? H.join.create({ mount, sound }) : { isOpen: false, ask() { openAuthModal(); uncover(); return Promise.resolve(null); }, gift() { uncover(); return Promise.resolve(); }, close() {} };
@@ -595,8 +595,13 @@
     const hidden = viewer.isOpen && viewer.covers;
     const lively = actors.lively || world.busy || closet.isOpen || Math.hypot(world.walk().x, world.walk().z) > 0.05;
     if (now - last < (hidden ? 95 : lively ? 0 : 30)) return;
-    const dt = Math.min(hidden ? 0.12 : 0.05, (now - last) / 1000 || 0.016); last = now;
-    if (!moving) { actors.update(dt); if (cats) cats.update(dt, Date.now(), actors.people); flowers.update(dt, Date.now()); act(dt); if (mine.signedIn) net.update(myState()); }
+    // A slow phone draws fewer pictures, but everybody still walks as fast as
+    // elsewhere: a long moment is walked in several short steps.
+    const passed = Math.min(0.25, (now - last) / 1000 || 0.016), dt = Math.min(0.12, passed); last = now;
+    if (!moving) {
+      for (let n = Math.ceil(passed / 0.05), i = 0; i < n; i++) actors.update(passed / n);
+      if (cats) cats.update(dt, Date.now(), actors.people); flowers.update(dt, Date.now()); act(passed); if (mine.signedIn) net.update(myState());
+    }
     if (hidden) return;
     // A phone may take the graphics away from a page in the background. three.js
     // draws everything anew once they are back; if that never happens, say so.

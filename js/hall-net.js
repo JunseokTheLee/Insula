@@ -1,22 +1,28 @@
 // Hall.net — who else is in the room, live (2026-12-24, Supabase Realtime).
 // Needs supabase-client.js, i18n, common.js, auth.js, hall-core.js,
-// hall-catalog.js, hall-data.js. Only signed-in visitors take part: they see
+// hall-catalog.js, hall-data.js, hall-trail.js. Only signed-in visitors take part: they see
 // each other, a guest sees nobody and is seen by nobody.
 //
 // THE BUDGET DECIDES THE DESIGN. Supabase counts a broadcast once for the
 // sender and once for every receiver, so N people in a room cost N per
 // message and N x N per round. Ten positions a second would burn the month's
 // 5,000,000 in under two hours with ten people. So nobody sends positions on
-// a clock: a visitor tells the others only when what they would have guessed
-// is no longer true — it set off, turned, stopped, sat down. Everybody else
-// moves the doll on in between (js/hall-actors.js). And everybody has a purse
-// (PER_MINUTE below): when it runs low, fewer things are worth a message. So
-// an hour in the hall costs at most about 5,000 messages a person, however
-// restless they are: ten people for an hour every day use about a quarter of
-// the month's messages when they stroll and look, 29 % when all of them run
-// about without a pause.
+// a clock: a visitor speaks only when what was agreed — they stand, or go
+// straight on, or walk to the place they said — is no longer true, collects
+// for a moment (LOW), and then tells the way really walked in one message. The
+// others play it back that moment later (js/hall-trail.js), and their dolls
+// walk after it (js/hall-actors.js).
 //
-// Hall.net.create({ settings, on }) -> net
+// ONE LIMIT FOR THE WHOLE HALL. The site option `hallPerMinute` (720) is what
+// everybody in the hall together may cost in a minute, whichever rooms they
+// are in; each has an equal share of it (share below). So ten people for an
+// hour every day come to at most about 27 % of the month's messages, even when
+// all of them run about without a pause. Whoever has little left collects for
+// longer: they are seen later, not in the wrong place. To know how many are in
+// the hall, everybody is also in one channel that carries nothing but that
+// (HEADS); coming and going there costs next to nothing.
+//
+// Hall.net.create({ settings, on, settle }) -> net       settle: world.settle, to know where walls stop somebody
 //   net.join(room, state)   room: a Room (hall-data.js). Leaves the previous room by itself.
 //   net.leave()
 //   net.update(state)       call every frame with everything that is true of me now; this module
@@ -73,9 +79,15 @@
   const cleanPatches = H.cleanPatches || (() => []);      // (a js/hall-core.js from before it, for the minute after a release)
   H.net = { create };
 
-  const PER_MINUTE = 65, PURSE = 240, DEBT = 40;    // messages: earned, kept at most, owed at most
-  const OFF_BY = 0.6;          // metres between where the others draw me and where I am before I say so,
-  const NUDGED = 0.15;         // …or when both of us stand still
+  const MOST = 200, LEAST = 30, PURSE = 240, DEBT = 40;   // messages: earned a minute at most and at least, kept at most, owed at most
+  const HEADS = 'hall:main-0:1';                    // (main rooms are main, main-2, …; supabase_hall.sql lets this name in as well)
+  const UNKNOWN = 10;          // heads in the hall while I cannot count them
+  const LOW = n => (n <= 4 ? 250 : 400), HIGH = 6000;     // ms I collect before I speak: with plenty of messages left, with hardly any
+  const PLENTY = 14;           // that many
+  const LOG = 12000;           // ms of my way that are kept to tell
+  const ASTRAY = 0.12;         // metres between where the others take me to be and where I am before it is worth telling,
+  const NUDGED = 0.15;         // …at the end of a walk to a place,
+  const OFF_BY = 0.6;          // …and on the way there
   const SAY_AGAIN = 4500;      // ms of walking straight on; the others give up on me after GUESS
   const GUESS = 6000;          // = LOST_AFTER in js/hall-actors.js
   const GET_UP = 450;          // ms: the hop off a bench there takes a little less
@@ -83,6 +95,9 @@
   const SHUT = 300000;         // ms before I ask again where I was not let in
   const LATE = 5;              // messages: what is further behind than that was not merely overtaken
   const COPIES = 12;           // of one room, before a visitor is left alone in it
+  const REGATHER = 120000;     // ms after which somebody in a later copy looks whether the first has room again
+  const VOUCHED = 5000;        // ms Presence has to confirm somebody who has already said hello
+  const ASLEEP = 5000;         // ms in a hidden tab after which the others are put where they are by now, not walked there
   const MEMBER = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
   const BENDS = 12;            // of a path, told at once
@@ -109,7 +124,9 @@
 
   // ---------- on the wire ----------
   const r2 = v => Math.round(v * 100) / 100;
-  const pack = s => [r2(s.x), r2(s.z), r2(s.yaw || 0), r2(s.vx), r2(s.vz), s.seat || 0, s.eat || 0, s.turning ? 1 : 0, ...(s.path ? [s.path.flatMap(p => [r2(p.x), r2(p.z)])] : [])];
+  // (an older page reads the first nine; the last three are for Hall.trail and only come from whoever it is about)
+  const pack = s => [r2(s.x), r2(s.z), r2(s.yaw || 0), r2(s.vx), r2(s.vz), s.seat || 0, s.eat || 0, s.turning ? 1 : 0, s.path ? s.path.flatMap(p => [r2(p.x), r2(p.z)]) : 0,
+    ...(s.log ? [s.log.flatMap(p => [Math.round(s.t - p.t), r2(p.x), r2(p.z)]), Math.round(s.t), Math.round(s.lag)] : [])];
   const packLook = l => [l.colors.map(c => c.slice(1)).join(''), l.head || 0, l.face || 0, l.neck || 0, ...(l.patches && l.patches.length ? [l.patches] : [])];
   const within = (v, max) => typeof v === 'number' && Math.abs(v) <= max;         // not for NaN either
   // null when it is not a state. `old`: what the same visitor said before —
@@ -120,7 +137,10 @@
     const patches = cleanPatches(l[4]), plain = l.slice(0, 4).map(v => (typeof v === 'string' ? v : '')).join(), worn = [plain, ...patches].join(), snack = typeof s[6] === 'string' ? window.hallItem(s[6]) : null, way = Array.isArray(s[8]) ? s[8] : [], path = [];
     if (plain.length > 200 || way.length > 2 * BENDS || !way.every(v => within(v, 200))) return null;
     for (let i = 0; i + 1 < way.length; i += 2) path.push({ x: way[i], z: way[i + 1] });
+    const was = Array.isArray(s[9]) ? s[9] : [], trail = [], ms = Number.isFinite(s[10]) ? s[10] : null; if (was.length > 3 * (H.trail.KNOTS + 2) || !was.every(v => within(v, 60000))) return null;
+    for (let i = 0; i + 2 < was.length; i += 3) if (was[i] >= 0 && within(was[i + 1], 200) && within(was[i + 2], 200) && (!i || was[i] < was[i - 3])) trail.push({ ago: was[i], x: was[i + 1], z: was[i + 2] });
     return {
+      trail, ms, lag: H.util.clamp(Number(s[11]) || 0, 0, LOG),
       x: s[0], z: s[1], yaw: s[2], vx: s[3], vz: s[4], turning: !!s[7], worn, path: path.length ? path : null,
       seat: typeof s[5] === 'string' && /^[\w-]{1,16}$/.test(s[5]) ? s[5] : null, eat: snack && snack.slot === 'snack' ? snack.key : null,
       look: old && old.worn === worn ? old.look : H.data.cleanLook({ colors: (l[0].match(/.{6}/g) || []).map(c => '#' + c), head: l[1], face: l[2], neck: l[3], patches }),
@@ -135,21 +155,28 @@
     b.n++; return false;
   }
 
-  function create({ settings, on }) {
-    const pace = between(settings.hallSendMs, 300, 10000, 1000), most = between(settings.hallPeopleMax, 2, 40, 12);
+  // Two entries of the same tab: is `a` the later one?
+  function later(a, b) { const [tab, n] = a.split('.'), [other, m] = b.split('.'); return tab === other && +n > +m; }
+
+  function create({ settings, on, settle: free = (x, z) => ({ x, z }) }) {
+    const budget = between(settings.hallPerMinute, 200, 3000, 720), most = between(settings.hallPeopleMax, 2, 40, 12);
     const tab = Math.random().toString(36).slice(2, 8);
     const net = { count: 1, online: false, join, leave, update, act, dispose };
 
     let room = null, cur = null, curAt = 0, stillAt = 0;      // where the page has me, what it said last and when
     let ch = null, turn = 0, copy = 1, self = '';             // the connection
     let tries = 0, again = 0, away = 0, shut = 0;             // shut: not let in; no use asking before then
-    let looking = false, settled = false;                     // subscribed but not seen anybody yet; know where everybody is
+    let hiddenAt = 0, looking = false, settled = false;                     // subscribed but not seen anybody yet; know where everybody is
     let key = null, entries = 0, cameAt = 0, cameOn = 0;      // my entry in Presence, once made
-    const seen = new Map();     // id -> { id, shown, k, q, state, at, fresh, said, did }
+    let first = true;           // it is this tab the others see, not another one of mine
+    let hall = null, heads = 0, homeAt = 0;                   // the channel of the whole hall; who is in it; when I leave it
+    const seen = new Map();     // id -> { id, shown, k, q, state, at, fresh, said, did, play, sat, was, hello }
     const early = new Map();    // id -> something said by somebody whose entry is still on its way
     const owed = new Set();     // who came in and has not been told where everybody is
     const tracks = [], timers = {}, recaps = {};
-    let told = null, q = 0, next = 0, upAt = 0;               // what the others know of me
+    let told = null, q = 0, upAt = 0;                         // what the others know of me
+    let ghost = null, ghostAt = 0;                            // where that makes them take me to be, wall by wall
+    let log = [], offAt = 0;                                  // my way [{ t, x, z }, …], and since when it is not what they think
     let look = {}, clean = null, worn = '', wornAt = 0;       // my clothes as they are sent
     let crowd = 1, purse = PURSE, pot = 0, countedAt = now(); // what may still be said
 
@@ -161,12 +188,13 @@
 
     // ---------- coming and going ----------
     function join(to, state) {
-      leave(); room = to; cur = state; curAt = now(); stillAt = curAt - 1000; copy = 1; tries = pot = 0;
+      leave(); clearTimeout(homeAt); room = to; cur = state; curAt = now(); stillAt = curAt - 1000; copy = 1; tries = pot = 0;
       if (!document.hidden) connect();
     }
     // (Signed out, or somebody else by now: what kept us out may be over.)
-    function leave() { if (me.id !== self) shut = 0; room = null; clearTimeout(again); hangUp(); }
-    function dispose() { leave(); clearTimeout(away); document.removeEventListener('visibilitychange', onVisible); }
+    // (The count of the hall outlasts the way through a door.)
+    function leave() { if (me.id !== self) { shut = 0; uncount(); } room = null; clearTimeout(again); clearTimeout(homeAt); homeAt = setTimeout(uncount, 5000); hangUp(); }
+    function dispose() { leave(); clearTimeout(homeAt); uncount(); clearTimeout(away); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('online', probe); }
 
     async function connect() {
       hangUp(); clearTimeout(again); self = me.id; if (!room || !self) return;
@@ -174,18 +202,28 @@
       const it = turn;           // what an earlier connection still calls back is not for us
       try { await sb.realtime.setAuth(); } catch (e) { /* then the server will say so */ }
       if (it !== turn) return;
-      ch = sb.channel(`hall:${room.id}:${copy}`, { config: { private: true, broadcast: { self: false, ack: false }, presence: { key: self } } });
+      count(); ch = open(copy);
       ch.on('broadcast', { event: '*' }, m => { if (it === turn) hear(m.event, m.payload); })
         .on('presence', { event: 'sync' }, () => { if (it === turn) sync(); })
         .subscribe((state, err) => { if (it === turn) news(state, err); });
     }
+    const open = n => sb.channel(`hall:${room.id}:${n}`, { config: { private: true, broadcast: { self: false, ack: false }, presence: { key: self } } });
+    // How many are in the hall, all rooms together. Whatever goes wrong here
+    // only means that I do not know: the next door tries again.
+    function count() {
+      if (hall) return;
+      const it = hall = sb.channel(HEADS, { config: { private: true, presence: { key: self } } });
+      it.on('presence', { event: 'sync' }, () => { if (hall === it) heads = Object.values(it.presenceState()).reduce((n, l) => n + l.length, 0); })
+        .subscribe(state => { if (hall !== it) return; if (state === 'SUBSCRIBED') Promise.resolve(it.track({})).catch(() => {}); else if (state === 'CHANNEL_ERROR') heads = 0; else uncount(); });
+    }
+    function uncount() { const old = hall; hall = null; heads = 0; if (old) Promise.resolve(sb.removeChannel(old)).catch(() => {}); }
     function hangUp() {
       turn++; for (const name in timers) cancel(name);
       const old = ch; ch = null; key = null; looking = settled = false;
       if (old) Promise.resolve(sb.removeChannel(old)).catch(() => {});
       forget(); status(false);
     }
-    function forget() { for (const p of [...seen.values()]) if (p.shown) call(on.gone, p.id); seen.clear(); early.clear(); owed.clear(); crowd = 1; }
+    function forget() { for (const p of [...seen.values()]) if (p.shown) call(on.gone, p.id); seen.clear(); early.clear(); owed.clear(); crowd = 1; first = true; }
     function knock() { if (!document.hidden) connect(); }
     function retry() {
       hangUp(); clearTimeout(again);
@@ -196,10 +234,25 @@
     // the server that hangs up, and the library dials again on waking: news().)
     function onVisible() {
       clearTimeout(away);
-      if (document.hidden) away = setTimeout(() => { if (document.hidden) hangUp(); }, AWAY);
-      else if (room && !ch) { clearTimeout(again); tries = 0; copy = 1; connect(); }
+      if (document.hidden) { hiddenAt = now(); away = setTimeout(() => { if (document.hidden) { hangUp(); uncount(); } }, AWAY); return; }
+      if (!ch) copy = 1;
+      // Everybody has walked on meanwhile, and my page has not drawn it.
+      else if (now() - hiddenAt > ASLEEP) for (const p of seen.values()) if (p.shown) { p.shown = false; call(show, p); }
+      probe();
     }
-    document.addEventListener('visibilitychange', onVisible);
+    // The network is back, or another one, or I am: dial at once instead of at
+    // the library's next try. And a line that looks alive may have died with
+    // the old network: it is asked for a sign of life, and has four seconds.
+    function probe() {
+      if (!room || document.hidden) return;
+      if (!ch) { clearTimeout(again); tries = 0; connect(); return; }
+      const r = sb.realtime;
+      if (!r.isConnected()) { if (r.disconnect && r.connect) Promise.resolve(r.disconnect()).then(() => r.connect()).catch(() => {}); return; }
+      if (!r.sendHeartbeat) return;
+      if (!r.pendingHeartbeatRef) r.sendHeartbeat();
+      const ref = r.pendingHeartbeatRef; if (ref) after('probe', 4000, () => { if (r.pendingHeartbeatRef === ref) r.sendHeartbeat(); });      // (asking again while one is open hangs up and dials)
+    }
+    document.addEventListener('visibilitychange', onVisible); window.addEventListener('online', probe);
 
     function news(state, err) {
       if (state === 'SUBSCRIBED') {             // …for the first time, or again after the line was down
@@ -227,11 +280,22 @@
     function track() {
       const t = now(), it = turn; while (tracks.length && t - tracks[0] > 30000) tracks.shift();
       if (tracks.length > 3) { after('track', 30100 - (t - tracks[0]), track); return; }
-      tracks.push(t); key = `${tab}.${++entries}`; cameAt = t; cameOn = Date.now(); told = null; note(t);
+      tracks.push(t); key = `${tab}.${++entries}`; cameAt = t; cameOn = Date.now(); told = null; offAt = 0; log = []; note(t);
       ch.track({ k: key, at: cameOn, q, s: pack(told), l: packLook(told.look) }).then(r => { if (it === turn && key && r !== 'ok') retry(); });
-      tick();
+      // Presence takes up to three seconds to reach the others. This does not.
+      send('s', { ...mine(), h: 1 }); tick();
+      if (copy > 1) after('regather', REGATHER * (0.8 + Math.random() * 0.4), regather);
     }
     function nextCopy() { if (copy < COPIES) { copy++; connect(); } else hangUp(); }
+    // The room was full when I came. Is there space in its first copy by now?
+    // I look through the door before I go: nobody here has to miss me for it.
+    function regather() {
+      const it = turn; let peek = open(1);
+      const shutDoor = go => { if (!peek) return; const old = peek; peek = null; Promise.resolve(sb.removeChannel(old)).catch(() => {}).then(() => { if (it !== turn) return; if (go) { copy = 1; connect(); } else after('regather', REGATHER, regather); }); };
+      const lookIn = () => { if (peek) shutDoor(it === turn && Object.keys(peek.presenceState()).length < most); };
+      peek.on('presence', { event: 'sync' }, lookIn).subscribe(state => { if (state === 'SUBSCRIBED') setTimeout(lookIn, 1500); else shutDoor(false); });      // (an empty room may say nothing)
+      setTimeout(shutDoor, 8000);
+    }
 
     // ---------- who is here ----------
     function sync() {
@@ -245,27 +309,33 @@
           if (!here.has(id) || m.at > here.get(id).at) here.set(id, m);
         }
       }
-      here.delete(self);
-      if (looking) { looking = false; cancel('look'); if (here.size >= most) { nextCopy(); return; } track(); after('settle', 1600, settle); }
+      // Another tab of mine has closed, and it is this one again they see: from where it was left.
+      const top = here.get(self), was = first; first = !top || top.k === key; here.delete(self);
+      if (first && !was) after('mine', 300, () => { if (key && told) say(now()); });
+      if (looking) { looking = false; cancel('look'); if (here.size >= most) { nextCopy(); return; } track(); after('settle', 2800, settle); }
       // Several came through the door at once: the last ones go on.
       else if (key && t - cameAt < 4000 && [...here].filter(([id, m]) => m.at < cameOn || (m.at === cameOn && id < self)).length >= most) { nextCopy(); return; }
 
       for (const [id, m] of here) call(meet, id, m, t);
-      for (const p of [...seen.values()]) if (!here.has(p.id)) { seen.delete(p.id); owed.delete(p.id); if (p.shown) call(on.gone, p.id); }
+      for (const p of [...seen.values()]) if (!here.has(p.id) && !(p.hello && t - p.hello < VOUCHED)) { seen.delete(p.id); owed.delete(p.id); if (p.shown) call(on.gone, p.id); }
       if (!settled && !seen.size) settle();
-      status(true);
-      // Whoever came in knows where the others stood on entering, not where
-      // they are now. One of us says it: the first by id, or the second should
-      // that one be asleep, or the third.
+      status(true); brief();
+    }
+    // Whoever came in knows where the others stood on entering, not where
+    // they are now. One of us says it: the first by id, or the second should
+    // that one be asleep, and so on.
+    function brief() {
       if (!key) owed.clear(); else if (owed.size && !timers.recap) {
         const rank = [self, ...[...seen.keys()].filter(id => !owed.has(id))].sort().indexOf(self);
-        if (rank < 3) after('recap', 250 + rank * 900, recap); else owed.clear();
+        if (rank < 6) after('recap', 250 + rank * 400, recap); else owed.clear();
       }
     }
-    function meet(id, m, t) {
+    // hello: they have said so themselves, and Presence has not yet.
+    function meet(id, m, t, hello = 0) {
       const p = seen.get(id) || { id, shown: false, said: {}, did: {} };
-      if (p.k === m.k) return;
-      Object.assign(p, { k: m.k, q: Number.isSafeInteger(m.q) ? m.q : 0, state: unpack(m.s, m.l, p.state), at: t, fresh: settled }); seen.set(id, p);
+      if (p.k === m.k) { if (!hello) p.hello = 0; return; }
+      if (!hello && p.hello && t - p.hello < VOUCHED && m.k === p.was) return;           // Presence is still at their last entry
+      Object.assign(p, { was: p.k, hello, play: H.trail.player({ settle: free, guess: GUESS }), k: m.k, q: Number.isSafeInteger(m.q) ? m.q : 0, state: unpack(m.s, m.l, p.state), at: t, fresh: settled }); seen.set(id, p);
       const e = early.get(id); if (e && e.m.k === m.k) { early.delete(id); take(e.m); }
       if (settled) { owed.add(id); show(p); }
     }
@@ -278,11 +348,17 @@
     }
     function show(p) {
       if (!p.fresh || !p.state || isUserBlocked(p.id)) return;
-      const s = { ...p.state, ...since(p.state, now() - p.at) }, isNew = !p.shown; p.shown = true;
-      call(on.peer, p.id, { look: s.look, x: s.x, z: s.z, yaw: s.turning ? null : s.yaw, vx: s.vx, vz: s.vz, seat: s.seat, eat: s.eat }, isNew);
-      // Along a path the turns are known beforehand: each is passed on when
-      // its time comes, and on a long stretch a sign of life in between.
-      clearTimeout(p.bend); if (s.bend) p.bend = setTimeout(() => { if (seen.get(p.id) === p) show(p); }, Math.min(s.bend + 5, SAY_AGAIN));
+      const t = now(), s = p.state, isNew = !p.shown; let wait; p.shown = true; clearTimeout(p.bend);
+      if (p.play.on) {
+        // While they are still on the way there, they have not yet sat down, taken out a snack, or got up again.
+        const a = p.play.at(t), going = !!(a.vx || a.vz), there = a.last || s.seat === p.sat; wait = a.wait; if (a.last) p.sat = s.seat;
+        call(on.peer, p.id, { look: s.look, x: a.x, z: a.z, yaw: going ? Math.atan2(-a.vx, -a.vz) : !a.last || moves(s) || s.turning ? null : s.yaw, vx: a.vx, vz: a.vz, seat: there ? s.seat : p.sat || null, eat: there ? s.eat : null }, isNew);
+      } else {
+        const g = since(s, t - p.at); p.sat = s.seat; wait = g.bend && Math.min(g.bend + 5, SAY_AGAIN);
+        call(on.peer, p.id, { look: s.look, x: g.x, z: g.z, yaw: g.turning || s.turning ? null : s.yaw, vx: g.vx, vz: g.vz, seat: s.seat, eat: s.eat }, isNew);
+      }
+      // What comes next is known beforehand: it is passed on when its time comes.
+      if (wait) p.bend = setTimeout(() => { if (seen.get(p.id) === p) show(p); }, wait);
     }
 
     // ---------- listening ----------
@@ -303,14 +379,16 @@
     }
     // recap: somebody else's word for it, which counts only for what I missed.
     function take(m, recap) {
-      const p = seen.get(m.i), t = now();
+      // (h: they have just come in. Anything else from somebody I do not know may be the last word of one who has left.)
+      const p = seen.get(m.i), t = now(), hello = m.h && !recap && key && m.i !== self && typeof m.i === 'string' && MEMBER.test(m.i) && typeof m.k === 'string' && m.k.length <= 24 && (p ? p.k !== m.k && later(m.k, p.k) : seen.size < 60);
+      if (hello) { meet(m.i, m, t, t); after('vouch', VOUCHED + 200, sync); status(true); brief(); return; }
       if (!p || p.k !== m.k) { if (!recap && m.i !== self && typeof m.i === 'string' && MEMBER.test(m.i) && early.size < 60) early.set(m.i, { m, t }); return; }
       // Overtaken on the way: old news. But somebody who seems far behind what
       // I have heard of them is not: that number was a lie, told to silence them.
       const late = p.q - m.q;
       if (!Number.isSafeInteger(m.q) || (late > 0 && (recap || late <= LATE)) || (late === 0 && p.fresh)) return;
       const state = unpack(m.s, m.l, p.state); if (!state) return;
-      p.q = m.q; p.state = state; p.at = t; p.fresh = true; show(p);
+      p.q = m.q; p.state = state; p.at = t; p.fresh = true; p.play.tell(state, t); show(p);
     }
     function hearAct(p, m, t) {
       if (tooMany(p.did, t, 8, 5000)) return;
@@ -323,13 +401,20 @@
     }
 
     // ---------- speaking ----------
+    // Messages a minute that are mine: an equal part of what the whole hall may cost.
+    const share = () => H.util.clamp(budget / Math.max(heads || UNKNOWN, crowd, 1), LEAST, MOST);
     // How many more times may I speak? My purse is my own share. The pot is what
     // the room has left over, per head — a message costs everybody in it one —
     // so that a restless visitor may use what the quiet ones do not need; once
     // it is empty everybody still has their own share, and no more.
     function coins(t) {
-      const gain = (t - countedAt) * PER_MINUTE / 60000; countedAt = t;
-      purse = Math.min(PURSE, purse + gain); pot = Math.min(PURSE / 2, pot + gain); return Math.max(purse / crowd, pot / 3);
+      const gain = (t - countedAt) * share() / 60000; countedAt = t;
+      purse = Math.min(PURSE, purse + gain); pot = Math.min(PURSE / 2, pot + gain); return Math.max(purse / Math.max(1, crowd), pot / 3);
+    }
+    // The fewer I have left, the longer I collect: at the latest until I can afford to speak.
+    function patience(t) {
+      const left = coins(t), c = H.util.clamp(1 - left / PLENTY, 0, 1), low = LOW(crowd);
+      return Math.min(LOG, Math.max(low + (HIGH - low) * c * c * c, (2.2 - left) * 60000 * Math.max(1, crowd) / share()));
     }
     // False when the line is down: then nothing was said. (Off the line the
     // library would send it as a web request instead, one by one.)
@@ -339,51 +424,64 @@
     }
     // From here on this is what the others know. Whoever has just come to a
     // stop is still turning: that heading is not worth anything. A change of
-    // seat is a hop on their screens, after which they stand.
-    function note(t, halt) {
-      dress(t); const hop = told && (cur.seat || null) !== told.seat, still = hop || halt || !moves(cur);
-      told = { x: cur.x, z: cur.z, yaw: cur.yaw, vx: still ? 0 : cur.vx, vz: still ? 0 : cur.vz, path: still || !cur.path || !cur.path.length ? null : cur.path.slice(0, BENDS).map(p => ({ x: p.x, z: p.z })), seat: cur.seat || null, eat: cur.eat || null, look: clean, worn, turning: still && !hop && !cur.seat && (halt || t - stillAt < 700), t }; q++;
-      return hop;
+    // seat is a hop on their screens, after which they stand. And whoever is
+    // about to run out of words says "here I stand": better than a doll that
+    // walks on where nobody went.
+    function note(t) {
+      dress(t); const hop = told && (cur.seat || null) !== told.seat, up = hop && !!told.seat, steered = !(cur.path && cur.path.length), still = hop || !moves(cur) || (steered && coins(t) < 3);
+      if (!log.length || log[log.length - 1].t < t) log.push({ t, x: cur.x, z: cur.z });
+      told = { x: cur.x, z: cur.z, yaw: cur.yaw, vx: still ? 0 : cur.vx, vz: still ? 0 : cur.vz, path: still || !cur.path || !cur.path.length ? null : cur.path.slice(0, BENDS).map(p => ({ x: p.x, z: p.z })), seat: cur.seat || null, eat: cur.eat || null, look: clean, worn, turning: still && !hop && !cur.seat && (moves(cur) || t - stillAt < 700), t, lag: patience(t), log: offAt && !up ? H.trail.fit(log).slice(0, -1) : [] }; q++;
+      ghost = { x: cur.x, z: cur.z }; ghostAt = t;
     }
+    // Said: from here on it is as they think again.
+    function agreed() { upAt = offAt = 0; log = log.slice(-1); }
     function dress(t) { if (cur.look === look) return; look = cur.look; clean = H.data.cleanLook(look); const w = packLook(clean).join(); if (w !== worn) { worn = w; wornAt = t; } }
     const mine = () => ({ i: self, k: key, q, s: pack(told), l: packLook(told.look) });
-    function say(t, halt) {
-      const before = told, hop = note(t, halt);
-      if (send('s', mine())) { upAt = 0; next = t + (hop ? GET_UP : pace); } else told = before;
-    }
+    function say(t) { const undo = noted(); note(t); if (send('s', mine())) agreed(); else undo(); }
+    function noted() { const before = told, was = ghost; return () => { told = before; ghost = was; }; }
     function recap() {
-      const t = now(), before = told, p = []; owed.clear(); if (!key) return;
+      const t = now(), undo = noted(), p = []; owed.clear(); if (!key) return;
       note(t); p.push(mine());
-      for (const o of seen.values()) if (o.state && o.fresh) p.push({ i: o.id, k: o.k, q: o.q, s: pack({ ...o.state, ...since(o.state, t - o.at) }), l: packLook(o.state.look) });
-      if (send('w', { p })) next = t + pace; else told = before;
+      for (const o of seen.values()) if (o.state && o.fresh) p.push({ i: o.id, k: o.k, q: o.q, s: pack({ ...o.state, ...since(o.state, t - o.at), log: null }), l: packLook(o.state.look) });
+      if (send('w', { p })) agreed(); else undo();
     }
 
     function update(state) {
       const t = now(); cur = state; curAt = t; if (moves(state)) stillAt = 0; else if (!stillAt) stillAt = t;
-      if (key && seen.size) consider(t);
+      follow(t); if (key && first && seen.size) consider(t);
     }
-    // Is there anything the others would not have guessed?
+    // My way, a point every 30 ms: as far back as there is something to tell, else only the last one.
+    function follow(t) {
+      if (!offAt) log = log.slice(-1); else while (log.length > 2 && t - log[0].t > LOG) log.shift();
+      const last = log[log.length - 1]; if (!last || t - last.t > 30) log.push({ t, x: cur.x, z: cur.z });
+      // And where the others have me by now, while I am taken to go straight on.
+      if (ghost && !told.path && moves(told) && t - told.t < GUESS) { const s = Math.min(0.1, (t - ghostAt) / 1000); ghost = free(ghost.x + told.vx * s, ghost.z + told.vz * s); }
+      ghostAt = t;
+    }
+    // Is there anything the others do not know?
     function consider(t) {
-      const age = t - told.t, g = since(told, age), off = Math.hypot(cur.x - g.x, cur.z - g.z), walking = moves(cur), seat = cur.seat || null;
+      const age = t - told.t, g = since(told, age), at = told.path || !ghost ? g : ghost, off = Math.hypot(cur.x - at.x, cur.z - at.z), left = coins(t);
+      const walking = moves(cur), going = !!(g.vx || g.vz), seat = cur.seat || null, begin = () => { if (!offAt) { offAt = t; log = log.slice(-2); } };
       dress(t);
       // Off the bench: what counts is where the hop ends.
       if (told.seat && !seat) { if (!upAt) upAt = t; if (t - upAt < GET_UP) return; } else upAt = 0;
-      const going = !!(g.vx || g.vz), end = told.path && told.path[told.path.length - 1];
+      const to = cur.path && cur.path.length ? cur.path[cur.path.length - 1] : null, end = told.path && told.path[told.path.length - 1];
       const there = end && Math.hypot(cur.x - end.x, cur.z - end.z) < NUDGED;       // they will arrive by themselves
-      const sudden = seat !== told.seat || (cur.eat || null) !== told.eat || (going && !walking && !there);
-      const left = coins(t), near = cur.path ? NUDGED : OFF_BY * (1 + 1.5 * H.util.clamp(1 - left / 8, 0, 1));
-      if (sudden) { if (purse > -DEBT || left > 0) say(t); return; }
-      if (t < next) return;
-      // Setting off has to leave enough for coming to a stop. And whoever runs
-      // out of words on the way says "here I stand" with the last of them:
-      // better than a doll that walks on where nobody went.
-      // (With a path, everything about the walk is said in one go.)
-      if (walking && going) { if ((off > Math.max(near, OFF_BY) || (age > SAY_AGAIN && !told.path)) && left >= 1) say(t, left < 2 && !cur.path); }
-      else if (walking) { if (off > near && left >= (cur.path ? 1 : 2.5)) say(t); }
-      else if (off > NUDGED && !seat) { if (left >= 0) say(t); }
+      // At once, whatever is left: sitting down, a snack, breaking off a walk.
+      if (seat !== told.seat || (cur.eat || null) !== told.eat || (end && going && !walking && !there)) { begin(); if (purse > -DEBT || left > 0) say(t); return; }
+      if (to || end) {
+        // To a place of my choice: all of it at once. Or away from such a walk, steering.
+        const news = to ? !end || Math.hypot(to.x - end.x, to.z - end.z) > 0.05 || (off > OFF_BY && age > 1000) : off > (walking ? ASTRAY : NUDGED);
+        if (news) { begin(); if (left >= 1 && (to || t - offAt >= LOW(crowd))) say(t); return; }
+        offAt = 0; if (to) return;
+      } else if (!seat) {
+        if (off > ASTRAY || walking !== going || (walking && Math.hypot(cur.vx - g.vx, cur.vz - g.vz) > 0.6)) begin(); else if (off < 0.04) offAt = 0;
+        if (offAt) { if (t - offAt >= told.lag && left >= 1) say(t); return; }
+        if (walking) { if (age > SAY_AGAIN && left >= 1) say(t); return; }
+      } else offAt = 0;
       // New clothes wait for the last touch — or, when there is not much left,
       // for the next thing there is to say anyway.
-      else if (worn !== told.worn && t - wornAt > (left > 32 ? 1500 : 20000) && left >= 3) say(t);
+      if (worn !== told.worn && t - wornAt > (left > 32 ? 1500 : 20000) && left >= 3) say(t);
     }
     // Not held back when the purse is empty: the database has already said how
     // many of these there may be. All but stroking a cat, which it knows nothing of.

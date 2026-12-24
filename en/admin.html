@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-154939">
-<link rel="stylesheet" href="/css/kit.css?v=20261224-154939">
-<link rel="stylesheet" href="/css/base.css?v=20261224-154939">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-154939">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-160234">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-160234">
+<link rel="stylesheet" href="/css/base.css?v=20261224-160234">
+<link rel="stylesheet" href="/css/admin.css?v=20261224-160234">
 </head>
 <body>
 
@@ -546,8 +546,8 @@
                 <div class="admin-range"><input id="adminHallPeopleMax" type="range" min="2" max="20" step="1" data-setting="hallPeopleMax" disabled><output for="adminHallPeopleMax" data-setting-output="hallPeopleMax">12</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminHallSendMs">Shortest time between two <strong>movement messages</strong>, in milliseconds: smaller is more exact and sends more. <em>(default: 1000)</em></label>
-                <div class="admin-range"><input id="adminHallSendMs" type="range" min="500" max="3000" step="100" data-setting="hallSendMs" disabled><output for="adminHallSendMs" data-setting-output="hallSendMs">1000</output></div>
+                <label for="adminHallPerMinute">Most <strong>realtime messages a minute</strong> for the whole hall, shared equally by everybody in it: smaller uses less, and when many walk without a pause they are seen later. 720, used up for an hour every day, is about 26% of the monthly limit. <em>(default: 720)</em></label>
+                <div class="admin-range"><input id="adminHallPerMinute" type="range" min="240" max="1500" step="60" data-setting="hallPerMinute" disabled><output for="adminHallPerMinute" data-setting-output="hallPerMinute">720</output></div>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallCatEnabled" disabled> <strong>Cats</strong> &mdash; one for every four artist rooms (at least one). They wander between the main room and the artists' rooms and rest on the floor or on a bench. Visitors next to one can give it the cat treats they got from games.</label>
@@ -934,16 +934,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-154939"></script>
-<script src="/js/i18n/en.js?v=20261224-154939"></script>
-<script src="/js/common.js?v=20261224-154939"></script>
-<script src="/js/auth.js?v=20261224-154939"></script>
-<script src="/js/notifications.js?v=20261224-154939"></script>
-<script src="/js/push.js?v=20261224-154939"></script>
-<script src="/js/color-engine.js?v=20261224-154939"></script>
-<script src="/js/pixel-board.js?v=20261224-154939"></script>
-<script src="/js/matching.js?v=20261224-154939"></script>
-<script src="/js/admin-db.js?v=20261224-154939"></script>
-<script src="/js/admin.js?v=20261224-154939"></script>
+<script src="/js/supabase-client.js?v=20261224-160234"></script>
+<script src="/js/i18n/en.js?v=20261224-160234"></script>
+<script src="/js/common.js?v=20261224-160234"></script>
+<script src="/js/auth.js?v=20261224-160234"></script>
+<script src="/js/notifications.js?v=20261224-160234"></script>
+<script src="/js/push.js?v=20261224-160234"></script>
+<script src="/js/color-engine.js?v=20261224-160234"></script>
+<script src="/js/pixel-board.js?v=20261224-160234"></script>
+<script src="/js/matching.js?v=20261224-160234"></script>
+<script src="/js/admin-db.js?v=20261224-160234"></script>
+<script src="/js/admin.js?v=20261224-160234"></script>
 </body>
 </html>

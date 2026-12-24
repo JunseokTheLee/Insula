@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-154939">
-<link rel="stylesheet" href="/css/kit.css?v=20261224-154939">
-<link rel="stylesheet" href="/css/base.css?v=20261224-154939">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-154939">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-160234">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-160234">
+<link rel="stylesheet" href="/css/base.css?v=20261224-160234">
+<link rel="stylesheet" href="/css/admin.css?v=20261224-160234">
 </head>
 
 <body>
@@ -551,8 +551,8 @@
                 <div class="admin-range"><input id="adminHallPeopleMax" type="range" min="2" max="20" step="1" data-setting="hallPeopleMax" disabled><output for="adminHallPeopleMax" data-setting-output="hallPeopleMax">12</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminHallSendMs">움직임을 알리는 <strong>최소 간격(밀리초)</strong>: 작을수록 남의 움직임이 정확하고 메시지가 늘어납니다. <em>(기본: 1000)</em></label>
-                <div class="admin-range"><input id="adminHallSendMs" type="range" min="500" max="3000" step="100" data-setting="hallSendMs" disabled><output for="adminHallSendMs" data-setting-output="hallSendMs">1000</output></div>
+                <label for="adminHallPerMinute">전시장 전체의 <strong>1분당 실시간 메시지 상한</strong>: 안에 있는 사람들이 똑같이 나눠 씁니다. 작을수록 사용량이 줄고, 여럿이 쉬지 않고 걸을 때 남의 움직임이 더 늦게 보입니다. 720이면 매일 한 시간씩 가득 써도 월 한도의 약 26%입니다. <em>(기본: 720)</em></label>
+                <div class="admin-range"><input id="adminHallPerMinute" type="range" min="240" max="1500" step="60" data-setting="hallPerMinute" disabled><output for="adminHallPerMinute" data-setting-output="hallPerMinute">720</output></div>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallCatEnabled" disabled> <strong>고양이</strong> — 작가 방 4개마다 한 마리씩 생겨(적어도 한 마리) 메인 룸과 작가 방을 돌아다니며 바닥이나 벤치에서 쉽니다. 방문자는 게임에서 받은 고양이 간식을 곁에서 줄 수 있습니다.</label>
@@ -1038,17 +1038,17 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-154939"></script>
-<script src="/js/i18n/ko.js?v=20261224-154939"></script>
-<script src="/js/common.js?v=20261224-154939"></script>
-<script src="/js/auth.js?v=20261224-154939"></script>
-<script src="/js/notifications.js?v=20261224-154939"></script>
-<script src="/js/push.js?v=20261224-154939"></script>
-<script src="/js/color-engine.js?v=20261224-154939"></script>
-<script src="/js/pixel-board.js?v=20261224-154939"></script>
-<script src="/js/matching.js?v=20261224-154939"></script>
-<script src="/js/admin-db.js?v=20261224-154939"></script>
-<script src="/js/admin.js?v=20261224-154939"></script>
+<script src="/js/supabase-client.js?v=20261224-160234"></script>
+<script src="/js/i18n/ko.js?v=20261224-160234"></script>
+<script src="/js/common.js?v=20261224-160234"></script>
+<script src="/js/auth.js?v=20261224-160234"></script>
+<script src="/js/notifications.js?v=20261224-160234"></script>
+<script src="/js/push.js?v=20261224-160234"></script>
+<script src="/js/color-engine.js?v=20261224-160234"></script>
+<script src="/js/pixel-board.js?v=20261224-160234"></script>
+<script src="/js/matching.js?v=20261224-160234"></script>
+<script src="/js/admin-db.js?v=20261224-160234"></script>
+<script src="/js/admin.js?v=20261224-160234"></script>
 
 </body>
 </html>
