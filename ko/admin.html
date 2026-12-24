@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-022150">
-<link rel="stylesheet" href="/css/kit.css?v=20261225-022150">
-<link rel="stylesheet" href="/css/base.css?v=20261225-022150">
-<link rel="stylesheet" href="/css/admin.css?v=20261225-022150">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-022916">
+<link rel="stylesheet" href="/css/kit.css?v=20261225-022916">
+<link rel="stylesheet" href="/css/base.css?v=20261225-022916">
+<link rel="stylesheet" href="/css/admin.css?v=20261225-022916">
 </head>
 
 <body>
@@ -91,7 +91,7 @@
         <div class="admin-panel" data-panel="dashboard" role="tabpanel" hidden>
         <section class="admin-section" id="adminVisitsSection">
           <h2 class="play-kicker"><span class="hi hi-walk" aria-hidden="true"></span>방문 통계</h2>
-          <p class="admin-help">사이트를 연 브라우저 수를 브라우저마다 하루(한국 시간) 한 번 집계합니다. 그 순간 로그인 세션이 있으면 <strong>회원</strong>, 아니면 <strong>게스트</strong>입니다. 같은 사람이 두 기기로 오면 2, 게스트로 왔다가 같은 날 로그인하면 양쪽에 1씩, JavaScript 를 실행하지 않는 방문과 알려진 크롤러는 세지 않습니다. <code>supabase_visit_stats.sql</code> 의 <code>record_visit()</code> 이 기록하며 아래 "방문자 수 집계" 옵션으로 끌 수 있습니다. 신규 작품·신규 회원은 기존 테이블에서 셉니다 — 작품은 원작만 세고 잘린 조각은 세지 않습니다.</p>
+          <p class="admin-help">사이트를 연 브라우저 수를 브라우저마다 하루(한국 시간) 한 번 집계합니다. 그 순간 로그인 세션이 있으면 <strong>회원</strong>, 아니면 <strong>게스트</strong>입니다. 같은 사람이 두 기기로 오면 2, 게스트로 왔다가 같은 날 로그인하면 게스트에서 빼고 회원 1로 셉니다("DB 업데이트" 탭의 <code>0065 visit_once</code> 를 적용한 뒤부터 — 그 전 날짜는 양쪽에 1씩 세어 실제보다 많습니다). 로그인한 채로 왔다가 로그아웃해도 더 세지 않으며, JavaScript 를 실행하지 않는 방문과 알려진 크롤러는 세지 않습니다. <code>supabase_visit_stats.sql</code> 의 <code>record_visit()</code> 이 기록하며 아래 "방문자 수 집계" 옵션으로 끌 수 있습니다. 신규 작품·신규 회원은 기존 테이블에서 셉니다 — 작품은 원작만 세고 잘린 조각은 세지 않습니다.</p>
           <p class="admin-help admin-settings-unavailable" id="adminVisitsUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_visit_stats.sql</code> 을 실행하세요.</p>
           <div id="adminVisitsBody" style="display:none;">
             <div class="admin-usage">
@@ -945,16 +945,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261225-022150"></script>
-<script src="/js/i18n/ko.js?v=20261225-022150"></script>
-<script src="/js/common.js?v=20261225-022150"></script>
-<script src="/js/auth.js?v=20261225-022150"></script>
-<script src="/js/notifications.js?v=20261225-022150"></script>
-<script src="/js/push.js?v=20261225-022150"></script>
-<script src="/js/color-engine.js?v=20261225-022150"></script>
-<script src="/js/matching.js?v=20261225-022150"></script>
-<script src="/js/admin-db.js?v=20261225-022150"></script>
-<script src="/js/admin.js?v=20261225-022150"></script>
+<script src="/js/supabase-client.js?v=20261225-022916"></script>
+<script src="/js/i18n/ko.js?v=20261225-022916"></script>
+<script src="/js/common.js?v=20261225-022916"></script>
+<script src="/js/auth.js?v=20261225-022916"></script>
+<script src="/js/notifications.js?v=20261225-022916"></script>
+<script src="/js/push.js?v=20261225-022916"></script>
+<script src="/js/color-engine.js?v=20261225-022916"></script>
+<script src="/js/matching.js?v=20261225-022916"></script>
+<script src="/js/admin-db.js?v=20261225-022916"></script>
+<script src="/js/admin.js?v=20261225-022916"></script>
 
 </body>
 </html>

@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-022150">
-<link rel="stylesheet" href="/css/kit.css?v=20261225-022150">
-<link rel="stylesheet" href="/css/base.css?v=20261225-022150">
-<link rel="stylesheet" href="/css/admin.css?v=20261225-022150">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-022916">
+<link rel="stylesheet" href="/css/kit.css?v=20261225-022916">
+<link rel="stylesheet" href="/css/base.css?v=20261225-022916">
+<link rel="stylesheet" href="/css/admin.css?v=20261225-022916">
 </head>
 <body>
 
@@ -86,7 +86,7 @@
         <div class="admin-panel" data-panel="dashboard" role="tabpanel" hidden>
         <section class="admin-section" id="adminVisitsSection">
           <h2 class="play-kicker"><span class="hi hi-walk" aria-hidden="true"></span>Visitors</h2>
-          <p class="admin-help">Browsers that opened the site, counted once per day (Asia/Seoul) per browser; a <strong>member</strong> is a browser with a signed-in session at that moment, everything else is a <strong>guest</strong>. Two devices count twice, a guest who signs in the same day counts once on each side, and visitors without JavaScript and known crawlers are not counted. Recorded by <code>record_visit()</code> from <code>supabase_visit_stats.sql</code> — the "Count visitors" option below switches it off. New artworks and new members come from the existing tables — artworks count the original only, never the pieces it was cut into.</p>
+          <p class="admin-help">Browsers that opened the site, counted once per day (Asia/Seoul) per browser; a <strong>member</strong> is a browser with a signed-in session at that moment, everything else is a <strong>guest</strong>. Two devices count twice. A guest who signs in the same day is taken off the guests and counts as one member (from the moment <code>0065 visit_once</code> is applied on the "DB updates" tab; earlier days counted them on both sides and read too high), a member who signs out is not counted again, and visitors without JavaScript and known crawlers are not counted. Recorded by <code>record_visit()</code> from <code>supabase_visit_stats.sql</code> — the "Count visitors" option below switches it off. New artworks and new members come from the existing tables — artworks count the original only, never the pieces it was cut into.</p>
           <p class="admin-help admin-settings-unavailable" id="adminVisitsUnavailable" style="display:none;">Not available yet — run <code>supabase_visit_stats.sql</code> in the Supabase SQL editor.</p>
           <div id="adminVisitsBody" style="display:none;">
             <div class="admin-usage">
@@ -841,15 +841,15 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261225-022150"></script>
-<script src="/js/i18n/en.js?v=20261225-022150"></script>
-<script src="/js/common.js?v=20261225-022150"></script>
-<script src="/js/auth.js?v=20261225-022150"></script>
-<script src="/js/notifications.js?v=20261225-022150"></script>
-<script src="/js/push.js?v=20261225-022150"></script>
-<script src="/js/color-engine.js?v=20261225-022150"></script>
-<script src="/js/matching.js?v=20261225-022150"></script>
-<script src="/js/admin-db.js?v=20261225-022150"></script>
-<script src="/js/admin.js?v=20261225-022150"></script>
+<script src="/js/supabase-client.js?v=20261225-022916"></script>
+<script src="/js/i18n/en.js?v=20261225-022916"></script>
+<script src="/js/common.js?v=20261225-022916"></script>
+<script src="/js/auth.js?v=20261225-022916"></script>
+<script src="/js/notifications.js?v=20261225-022916"></script>
+<script src="/js/push.js?v=20261225-022916"></script>
+<script src="/js/color-engine.js?v=20261225-022916"></script>
+<script src="/js/matching.js?v=20261225-022916"></script>
+<script src="/js/admin-db.js?v=20261225-022916"></script>
+<script src="/js/admin.js?v=20261225-022916"></script>
 </body>
 </html>

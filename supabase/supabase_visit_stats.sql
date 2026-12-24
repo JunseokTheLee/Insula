@@ -4,7 +4,11 @@
 -- option is read from that table) and AFTER supabase_mosaic_pieces.sql
 -- (admin_visit_stats filters on mosaic_submissions.parent_id).
 --
--- Re-run safe: table is `if not exists`, everything else is `create or
+-- DO NOT RUN THIS AGAIN once supabase/updates/0065_visit_once.sql has been
+-- applied (admin page, "DB updates"): part 2 would bring back record_visit()
+-- without a parameter beside the newer one, and no visit could be counted.
+--
+-- Re-run safe before that: table is `if not exists`, everything else is `create or
 -- replace` / revoke+grant. It touches no data. Re-run it after any change
 -- to this file — 2026-09-11 fixed "new artworks" counting piece rows.
 --

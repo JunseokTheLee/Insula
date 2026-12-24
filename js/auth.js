@@ -1179,36 +1179,50 @@ addEventListener('keydown', e => {
 });
 
 // ---------- visitor count (admin "Visitors" section) ----------
-// One record_visit() call per browser per Asia/Seoul day, per kind —
-// "member" when a session is present, "guest" otherwise. The RPC itself
-// decides the kind from auth.uid(), so the client cannot pose as a member;
-// all it does is not call twice. localStorage remembers what was already
-// counted today, an in-memory set stops the two boot paths (authReady and
-// onAuthStateChange) from racing before that mark is written, and bots
-// that run JavaScript are skipped by user agent. Never throws — a page
-// must never break over statistics — and a missing RPC (SQL not applied
-// yet) is marked as done for the day too, so it costs one request per
-// browser per day rather than one per page view.
+// One visit per browser per Asia/Seoul day: a member when a session is
+// present, a guest otherwise. Somebody counted as a guest who then signs in
+// is moved over to the members (p_was_guest, supabase/updates/
+// 0065_visit_once.sql) instead of being counted twice, and a member who
+// signs out is not counted again. The RPC itself decides the kind from
+// auth.uid(), so the client cannot pose as a member; all it does is not
+// call twice. localStorage remembers what was already counted today, an
+// in-memory set stops the two boot paths (authReady and onAuthStateChange)
+// from racing, and bots that run JavaScript are skipped by user agent.
+// Never throws — a page must never break over statistics — and a missing
+// RPC (SQL not applied yet) is marked as done for the day too, so it costs
+// one request per browser per day rather than one per page view.
 const visitKindsTried = new Set();
 function visitDayKst() {
   try { return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul' }).format(new Date()); }
   catch (e) { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
 }
+function visitMark(day) {
+  let mark = {};
+  try { mark = JSON.parse(localStorage.getItem('weavoVisit') || '{}') || {}; } catch (e) { mark = {}; }
+  return mark.day === day ? mark : { day };
+}
+function saveVisitMark(mark) {
+  try { localStorage.setItem('weavoVisit', JSON.stringify(mark)); } catch (e) { /* private mode: at most one call per page instead */ }
+}
 async function recordVisitOnce() {
   try {
     if (navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent)) return;
     const kind = me.id ? 'member' : 'guest';
-    if (visitKindsTried.has(kind)) return;
+    if (visitKindsTried.has(kind) || visitKindsTried.has('member')) return;
     visitKindsTried.add(kind);
-    const day = visitDayKst();
-    let mark = {};
-    try { mark = JSON.parse(localStorage.getItem('weavoVisit') || '{}') || {}; } catch (e) { mark = {}; }
-    if (mark.day !== day) mark = { day };
-    if (mark[kind]) return;
-    const { error } = await sb.rpc('record_visit');
-    if (error && error.code !== 'PGRST202' && error.code !== '42883') { visitKindsTried.delete(kind); return; } // network etc.: try again on the next page
-    mark[kind] = true;
-    try { localStorage.setItem('weavoVisit', JSON.stringify(mark)); } catch (e) { /* private mode: at most one call per page instead */ }
+    const day = visitDayKst(), mark = visitMark(day);
+    if (mark[kind] || mark.member) return;
+    // Written down before it is sent: signing in tells every open tab at
+    // once, and only one of them is to move the guest.
+    saveVisitMark({ ...mark, [kind]: true });
+    const moved = kind === 'member' && mark.guest, missing = e => !!e && (e.code === 'PGRST202' || e.code === '42883');
+    let error = null;
+    if (moved) ({ error } = await sb.rpc('record_visit', { p_was_guest: true }));
+    if (!moved || missing(error)) ({ error } = await sb.rpc('record_visit')); // (missing: update 0065 not applied yet)
+    if (error && !missing(error)) { // network etc.: try again on the next page
+      visitKindsTried.delete(kind);
+      const now = visitMark(day); delete now[kind]; saveVisitMark(now);
+    }
   } catch (e) { /* statistics never break a page */ }
 }
 
@@ -1221,7 +1235,7 @@ sb.auth.onAuthStateChange(async (_event, session) => {
   updateIdentityUI();
   maybeRequireProfileSetup();
   maybeNudgeArtist();
-  if (_event === 'SIGNED_IN') recordVisitOnce(); // a guest who signs in now counts as a member too
+  if (_event === 'SIGNED_IN') recordVisitOnce(); // a guest who signs in now counts as a member instead
   // Lets anything already on screen that keys off `me` (e.g. the lightbox's
   // owner-only Edit/Delete buttons) re-evaluate now that it may have flipped.
   document.dispatchEvent(new CustomEvent('weavo:authchange'));
