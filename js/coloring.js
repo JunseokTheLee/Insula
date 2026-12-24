@@ -199,7 +199,7 @@
   }
   function applyToggles() {
     for (const b of root.querySelectorAll('[data-mute]')) {
-      b.innerHTML = '<span class="ui-ico ui-ico-' + (prefs.muted ? 'sound-off' : 'sound') + '" aria-hidden="true"></span>';
+      b.innerHTML = '<span class="hi hi-' + (prefs.muted ? 'sound-off' : 'sound') + '" aria-hidden="true"></span>';
       b.setAttribute('aria-pressed', String(prefs.muted));
       b.setAttribute('aria-label', prefs.muted ? tr('gameSoundOff') : tr('gameSoundOn'));
     }
@@ -354,9 +354,9 @@
       try {
         const d = ctx.getImageData(0, 0, w, h), px = d.data;
         for (let i = 0; i < px.length; i += 4) {
-          // Lifted lightness: a light grey board, like the unpainted cells in play.
-          const g = 118 + (0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]) * 0.52;
-          px[i] = px[i + 1] = px[i + 2] = g;
+          // Lifted lightness: a pale drawing on warm paper, nothing of its colours.
+          const g = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+          px[i] = 180 + g * 0.294; px[i + 1] = 152 + g * 0.384; px[i + 2] = 123 + g * 0.459;
         }
         ctx.putImageData(d, 0, 0);
       } catch (e) { canvas.style.filter = 'grayscale(1) brightness(1.2)'; }   // a tainted canvas: CSS does the grey
@@ -371,6 +371,7 @@
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'cg-level';
+    b.dataset.level = level;   // each level has its colour
     const name = document.createElement('span'); name.textContent = levelName(level);
     const state = document.createElement('small');
     if (r && r.completed) { b.classList.add('done'); state.textContent = '✓'; }
@@ -424,7 +425,7 @@
     const actions = document.createElement('div'); actions.className = 'cg-card-actions';
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'admin-btn' + (going ? ' primary' : '');
+    btn.className = 'h-btn ' + (going ? 'main' : 'lilac');
     const lvl = suggestedLevel(a.id);
     btn.textContent = going ? tr('cgResume', { pct: pct(a.id, going) }) : (done ? tr('cgAgain') : tr('cgStart'));
     if (unsuitable.has(a.id)) { btn.disabled = true; btn.textContent = tr('cgUnsuitableShort'); }
@@ -432,8 +433,8 @@
     // The original picture, one tap away (the board on the card stands in for it).
     const orig = document.createElement('button');
     orig.type = 'button';
-    orig.className = 'admin-btn cg-icon-btn';
-    orig.innerHTML = '<span class="ui-ico ui-ico-image" aria-hidden="true"></span>';
+    orig.className = 'h-round cg-icon-btn';
+    orig.innerHTML = '<span class="hi hi-picture" aria-hidden="true"></span>';
     orig.title = tr('cgViewOriginal'); orig.setAttribute('aria-label', tr('cgViewOriginal'));
     orig.onclick = () => { if (typeof openArtworkById === 'function') openArtworkById(a.id); else location.href = artworkUrl(a.id); };
     actions.append(btn, orig);
@@ -447,14 +448,14 @@
       corners.className = 'cg-card-corners';
       if (going) {
         const x = document.createElement('button');
-        x.type = 'button'; x.className = 'cg-card-corner discard'; x.textContent = '✕';
+        x.type = 'button'; x.className = 'cg-card-corner discard'; x.innerHTML = '<span class="hi hi-close" aria-hidden="true"></span>';
         x.title = tr('cgDiscard'); x.setAttribute('aria-label', tr('cgDiscard'));
         x.onclick = () => discardProgress(a);
         corners.appendChild(x);
       }
       if (done) {
         const sh = document.createElement('button');
-        sh.type = 'button'; sh.className = 'cg-card-corner'; sh.innerHTML = '<span class="ui-ico ui-ico-share" aria-hidden="true"></span>';
+        sh.type = 'button'; sh.className = 'cg-card-corner'; sh.innerHTML = '<span class="hi hi-share" aria-hidden="true"></span>';
         sh.title = tr('cgSharePicture'); sh.setAttribute('aria-label', tr('cgSharePicture'));
         sh.onclick = () => shareFromCard(a, sh);
         corners.appendChild(sh);
@@ -679,12 +680,12 @@
   }
   // ---------- stage ----------
   function greyFor(rgb) {
-    // Unpainted cells keep only the lightness of their colour, as a light
-    // grey — enough to hint at the shapes, not enough to give the picture
-    // away before it is coloured.
+    // Unpainted cells keep only the lightness of their colour, as a pale
+    // shade of paper — enough to hint at the shapes, not enough to give the
+    // picture away before it is coloured.
     const L = rgbToLab(rgb[0], rgb[1], rgb[2]).L;
-    const g = Math.round(178 + (L / 100) * 66);
-    return `rgb(${g},${g},${g})`;
+    const g = Math.round(186 + (L / 100) * 62);
+    return `rgb(${Math.min(255, g + 4)},${g},${g - 8})`;
   }
   function buildStage() {
     stage = $('cgStage');
@@ -701,6 +702,9 @@
     baseCtx = baseCv.getContext('2d'); hlCtx = hlCv.getContext('2d'); numCtx = numCv.getContext('2d');
     numCtx.font = `bold ${Math.round(cellPx * 0.46)}px Pretendard, sans-serif`;
     numCtx.textAlign = 'center'; numCtx.textBaseline = 'middle';
+    // The marks are scaled together with the board: their lines are a part of
+    // a cell (css/coloring.css), so that they are as clear at every zoom.
+    if ($('cgLayer')) $('cgLayer').style.setProperty('--c', cellPx + 'px');
     for (let i = 0; i < cells; i++) drawCell(i);
     drawHighlight();
     void stage.getBoundingClientRect();
@@ -720,7 +724,7 @@
     }
     baseCtx.fillStyle = greyFor(rgb);
     baseCtx.fillRect(x, y, cellPx, cellPx);
-    baseCtx.strokeStyle = 'rgba(0,0,0,.10)';
+    baseCtx.strokeStyle = 'rgba(90,63,48,.17)';
     baseCtx.lineWidth = 1;
     baseCtx.strokeRect(x + 0.5, y + 0.5, cellPx - 1, cellPx - 1);
     const w = wrong.get(i);
@@ -730,14 +734,14 @@
       baseCtx.fillStyle = `rgba(${wr[0]},${wr[1]},${wr[2]},.42)`;
       baseCtx.fillRect(x + 1, y + 1, cellPx - 2, cellPx - 2);
     }
-    numCtx.fillStyle = '#2a2f2c';
+    numCtx.fillStyle = '#3f2a1f';
     numCtx.fillText(String(c + 1), x + cellPx / 2, y + cellPx / 2 + 1);
   }
   function drawHighlight() {
     hlCtx.clearRect(0, 0, hlCv.width, hlCv.height);
     if (selected == null) return;
-    hlCtx.fillStyle = 'rgba(26,60,43,.22)';
-    hlCtx.strokeStyle = 'rgba(26,60,43,.75)';
+    hlCtx.fillStyle = 'rgba(122,81,54,.30)';
+    hlCtx.strokeStyle = 'rgba(90,63,48,.85)';
     hlCtx.lineWidth = Math.max(1, Math.round(cellPx * 0.08));
     const cells = board.w * board.h;
     for (let i = 0; i < cells; i++) {
@@ -753,15 +757,15 @@
     if (!board || !hlCtx) return;
     const x = (i % board.w) * cellPx, y = Math.floor(i / board.w) * cellPx;
     hlCtx.clearRect(x, y, cellPx, cellPx);
-    hlCtx.fillStyle = 'rgba(192,82,47,.6)';
+    hlCtx.fillStyle = 'rgba(229,83,60,.62)';
     hlCtx.fillRect(x, y, cellPx, cellPx);
     const b = board;
     setTimeout(() => {
       if (board !== b) return;
       hlCtx.clearRect(x, y, cellPx, cellPx);
       if (board.cells[i] === selected && !pixelBitGet(bits, i)) {
-        hlCtx.fillStyle = 'rgba(26,60,43,.22)';
-        hlCtx.strokeStyle = 'rgba(26,60,43,.75)';
+        hlCtx.fillStyle = 'rgba(122,81,54,.30)';
+        hlCtx.strokeStyle = 'rgba(90,63,48,.85)';
         hlCtx.lineWidth = Math.max(1, Math.round(cellPx * 0.08));
         hlCtx.fillRect(x, y, cellPx, cellPx);
         hlCtx.strokeRect(x + 1, y + 1, cellPx - 2, cellPx - 2);
@@ -964,7 +968,14 @@
     if (result && result.first_completion && result.completions === 1) bits2.push(tr('cgFirstFinish'));
     else if (result && result.completions) bits2.push(tr('cgFinishedCount', { n: result.completions }));
     if (!me.id) bits2.push(tr('cgLocalOnly'));
-    $('cgResultNote').textContent = bits2.join(' · ');
+    // One pill for each fact; the space keeps them apart for a screen reader.
+    const note = $('cgResultNote');
+    note.textContent = '';
+    for (const bit of bits2) {
+      const chip = document.createElement('span');
+      chip.className = 'play-chip'; chip.textContent = bit;
+      note.append(chip, ' ');
+    }
     // Only a finish the server has on record gives an item; a board kept in
     // this browser alone (no stored board, or the save failed) gives none.
     if ($('itemReward')) $('itemReward').hidden = true;
@@ -1132,7 +1143,7 @@
     c.width = w; c.height = h;
     host.appendChild(c);
     const cx = c.getContext('2d');
-    const colors = ['#1A3C2B', '#9EFFBF', '#E8B84B', '#C0522F', '#5B8DFF'];
+    const colors = ['#ff9b82', '#ffd97a', '#a0d0a8', '#9bcde0', '#bfade1'];
     const bitsArr = Array.from({ length: 70 }, () => ({
       x: w / 2 + (Math.random() - 0.5) * 80, y: h / 3,
       vx: (Math.random() - 0.5) * 6, vy: -4 - Math.random() * 5,

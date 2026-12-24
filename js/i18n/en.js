@@ -386,7 +386,7 @@ const T = {
   cgBoardMeta: '{w}×{h} · {colors} colors',
   cgBoardOnTheFly: 'Converted when opened',
   cgCompletions: '{n} finished',
-  cgResume: 'Resume · {pct}%',
+  cgResume: 'Resume {pct}%',
   cgStart: 'Color it',
   cgAgain: 'Color again',
   cgDone: 'Done',

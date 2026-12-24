@@ -1,355 +1,266 @@
 /* Colour-by-number game (/{lang}/coloring). Loaded only by coloring.html, so
-   every selector here is scoped under #coloringPage or .cg-* — nothing in
-   this file can reach another page's markup. The stage / pan / zoom pattern
-   is the same one the find-the-piece game uses (game.css), kept separate so
-   either game can change without touching the other. */
+   nothing in this file can reach another page's markup. What it shares with
+   the find-the-piece game — the page, the stage, the panel beside it, the end
+   of a game — is css/play.css, and the plump pieces are the exhibition hall's
+   (css/hall.css). */
 
-.coloring-page{
-  max-width:var(--frame-max);margin:0 auto;padding-inline:var(--gutter);
-}
-.coloring-page h1{margin-bottom:6px;}
-.cg-lead{color:var(--muted);font-size:14.5px;max-width:70ch;margin:0 0 14px;}
-.cg-head{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px 18px;}
-.cg-head > div{flex:1 1 320px;min-width:0;}
-.cg-switch{
-  font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;color:var(--primary);
-  text-decoration:none;white-space:nowrap;margin-top:12px;
-}
-.cg-switch:hover{text-decoration:underline;}
+/* ================= the list ================= */
+.cg-lead{max-width:68ch;font-size:16px;line-height:1.65;color:var(--h-ink-2);}
+.play-page .cg-switch{margin-top:16px;min-height:46px;}
+.cg-top{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;margin:0 0 30px;}
+.cg-top:has(> .cg-today[hidden]):has(> .cg-mine[hidden]){display:none;}
 
-/* ---------- artwork of the day ---------- */
-.cg-today{
-  display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center;
-  margin:0 0 18px;padding:14px;
-  border:1px solid var(--border);border-radius:var(--r-lg);background:var(--gray-50,var(--bg));
-}
-.cg-today[hidden]{display:none;}
-.cg-today-thumb{width:120px;height:120px;object-fit:cover;border-radius:var(--r-md);background:var(--gray-100);display:block;}
-.cg-today-label{
-  font-family:'Pretendard',sans-serif;font-size:12px;font-weight:700;letter-spacing:.06em;
-  text-transform:uppercase;color:var(--muted);margin:0 0 4px;
-}
-.cg-today-title{font-family:'Pretendard',sans-serif;font-weight:700;font-size:17px;color:var(--text);}
-.cg-today-by{font-family:'Pretendard',sans-serif;font-size:13px;color:var(--muted);margin-top:1px;}
-.cg-today-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;}
+/* ---- the artwork of the day: the one picture here in its own colours ---- */
+.cg-today{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:18px 26px;padding:26px 26px 28px;}
+.cg-today-pic{width:206px;}
+.cg-today-thumb{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:4px;background:var(--h-oat);}
+.cg-today-title{margin-top:10px;--font:var(--h-cute);font-size:23px;line-height:1.28;word-break:keep-all;overflow-wrap:anywhere;}
+.cg-today-by{margin-top:2px;font-size:14.5px;line-height:1.4;color:var(--h-ink-2);}
+.cg-today-levels{max-width:300px;}
+.cg-today-actions{margin-top:17px;}
+.play-page .cg-today-actions .h-btn{min-height:52px;padding-inline:26px;font-size:19px;}
 
-/* ---------- list ---------- */
-.cg-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 14px;}
-.cg-toolbar input[type="search"]{
-  flex:1 1 220px;max-width:340px;font-family:inherit;font-size:14px;
-  padding:9px 14px;border:1px solid var(--border-strong);border-radius:var(--r-full);
-  background:var(--bg);color:var(--text);
+/* Where the day's card has the row to itself, the doll of this page stands in
+   it, at the end that would be empty. The words keep clear of it. */
+@media (min-width:760px) and (max-width:900px){
+  .cg-today{box-sizing:border-box;min-height:250px;padding-right:264px;}
+  .cg-head:has(+ .cg-top > .cg-today:not([hidden])) > .play-doll{width:236px;margin:0 18px -262px 0;z-index:1;pointer-events:none;}
 }
-.cg-filter{display:inline-flex;background:var(--gray-100);border-radius:var(--r-full);padding:2px;gap:2px;}
-.cg-filter button{
-  appearance:none;border:none;background:transparent;cursor:pointer;
-  font-family:'Pretendard',sans-serif;font-size:12.5px;font-weight:600;
-  padding:7px 13px;border-radius:var(--r-full);color:var(--muted);white-space:nowrap;
+@media (min-width:901px){
+  .cg-top:has(> .cg-mine[hidden]) .cg-today{box-sizing:border-box;min-height:250px;padding-right:310px;}
+  .cg-head:has(+ .cg-top > .cg-today:not([hidden])):has(+ .cg-top > .cg-mine[hidden]) > .play-doll{width:262px;margin:0 34px -270px 0;z-index:1;pointer-events:none;}
 }
-.cg-filter button.active{background:var(--primary);color:#fff;}
-.cg-count{font-family:'Pretendard',sans-serif;font-size:13px;color:var(--muted);}
 
-.cg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px;}
+/* ---- the player's own: under way, and finished ---- */
+.cg-mine{display:grid;gap:18px;min-width:0;}
+.cg-mine-block{min-width:0;box-sizing:border-box;padding:17px 18px 22px;border-radius:30px;background:var(--h-oat);}
+.cg-mine-block .play-kicker{margin-bottom:14px;}
+.play-page .cg-browse{margin:0 0 14px;}
+
+/* ---- a card ----
+   It shows the artwork as a pixel board, not the picture: pale at the hard
+   level until the player finished it, in colour at the highest level they
+   finished. The canvas holds one pixel per cell and is scaled up without
+   smoothing. There are dozens of them: one shadow each, and nothing moves. */
+.cg-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(204px,1fr));gap:20px 16px;}
 .cg-card{
-  display:flex;flex-direction:column;border:1px solid var(--border);border-radius:var(--r-md);
-  background:var(--bg);overflow:hidden;transition:box-shadow .15s linear,border-color .15s linear;
+  position:relative;display:flex;flex-direction:column;box-sizing:border-box;min-width:0;padding:10px 10px 16px;border-radius:26px;background:var(--h-milk);box-shadow:0 5px 0 var(--h-lip);
 }
-.cg-card:hover{border-color:var(--border-strong);box-shadow:var(--shadow-sm);}
-.cg-card.just-played{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);}
-.cg-card-thumb-link{display:block;position:relative;line-height:0;}
-.cg-card-thumb-link:focus-visible{outline:2px solid var(--primary);outline-offset:-2px;}
-.cg-card-thumb{width:100%;aspect-ratio:1/1;object-fit:cover;background:var(--gray-100);display:block;cursor:zoom-in;}
-/* Progress ring over the thumbnail: a glance says "started" or "done". */
+.cg-card.just-played{box-shadow:0 0 0 4px var(--h-coral),0 6px 0 4px var(--h-coral-lip);}
+.cg-card-thumb-link{position:relative;display:block;line-height:0;border-radius:18px;}
+.cg-card-pix{display:block;width:100%;aspect-ratio:1/1;border-radius:18px;background:#fbf0db;image-rendering:pixelated;object-fit:contain;cursor:zoom-in;}
+/* How far: a pill on the picture. */
 .cg-card-badge{
-  position:absolute;right:8px;top:8px;
-  font-family:'Pretendard',sans-serif;font-size:11.5px;font-weight:700;line-height:1;
-  padding:5px 8px;border-radius:var(--r-full);color:#fff;background:rgba(15,20,17,.72);
+  position:absolute;right:8px;top:8px;box-sizing:border-box;max-width:calc(100% - 60px);padding:7px 12px 5px;border-radius:999px;background:var(--h-butter);box-shadow:0 2px 0 var(--h-butter-lip);
+  --font:var(--h-cute);font-size:14.5px;line-height:1.1;text-align:center;word-break:keep-all;
 }
-.cg-card-badge.done{background:var(--primary);}
-.cg-card-body{padding:10px 11px 11px;display:flex;flex-direction:column;gap:3px;flex:1;}
-.cg-card-title{
-  font-family:'Pretendard',sans-serif;font-weight:700;font-size:14px;color:var(--text);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+.cg-card-badge.done{background:var(--h-mint);box-shadow:0 2px 0 var(--h-mint-lip);}
+/* The picture's other corner: drop an attempt under way, share a finished
+   picture. (The row at the foot has no room for a third button.) */
+.cg-card-corners{position:absolute;left:17px;top:17px;z-index:2;display:flex;flex-direction:column;gap:10px;}
+.cg-card-corner{
+  position:relative;display:grid;place-items:center;width:38px;height:38px;margin:0;padding:0;border:0;border-radius:50%;background:var(--h-milk);box-shadow:0 3px 0 var(--h-lip);font-size:21px;line-height:1;cursor:pointer;
 }
-.cg-card-author{font-family:'Pretendard',sans-serif;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.cg-card-meta{font-family:'Pretendard',sans-serif;font-size:12px;color:var(--muted);margin-top:2px;}
-.cg-card-bar{height:5px;border-radius:3px;background:var(--gray-200);overflow:hidden;margin-top:6px;}
-.cg-card-bar i{display:block;height:100%;background:var(--primary);width:0;}
-.cg-card-play{margin-top:auto;padding-top:8px;}
-.cg-card-play .admin-btn{width:100%;}
-.cg-more{display:flex;justify-content:center;margin:18px 0;}
+/* A finger's 44px, round a button that leaves the picture to be seen. */
+.cg-card-corner::after{content:'';position:absolute;inset:-4px;}
+.cg-card-corner:active{transform:translateY(2px);box-shadow:0 1px 0 var(--h-lip);}
+.cg-card-corner:disabled{opacity:.5;cursor:default;}
+.cg-card-body{display:flex;flex-direction:column;flex:1;min-width:0;padding:11px 5px 0;}
+.cg-card-title{--font:var(--h-cute);font-size:18px;line-height:1.35;}
+.cg-card-author{font-size:14px;line-height:1.4;color:var(--h-ink-2);}
+.cg-card-title,.cg-card-author{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cg-card-meta{margin-top:1px;font-size:13px;line-height:1.4;color:var(--h-ink-2);}
+.cg-card-bar{height:10px;margin-top:11px;border-radius:10px;background:#f6dfb8;overflow:hidden;}
+.cg-card-bar i{display:block;width:0;height:100%;border-radius:10px;background:var(--h-coral);}
+.cg-card-actions{display:flex;gap:9px;padding-top:14px;}
+.play-page .cg-card-actions .h-btn{flex:1 1 0;min-width:0;min-height:46px;padding:4px 8px 2px;font-size:17px;line-height:1.12;white-space:normal;word-break:keep-all;}
 
-/* ---------- play ---------- */
-.cg-play{
-  display:grid;grid-template-columns:minmax(0,7fr) minmax(280px,3fr);gap:16px;
-  align-items:stretch;margin-top:12px;
+/* ---- how hard: easy is mint, normal butter, hard pink ---- */
+.cg-levels{display:flex;gap:7px;margin-top:auto;padding-top:11px;}
+.cg-level{
+  --face:var(--h-mint);--lip:var(--h-mint-lip);
+  position:relative;flex:1 1 0;min-width:0;min-height:45px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;box-sizing:border-box;margin:0;padding:4px 2px 3px;
+  border:0;border-radius:15px;background:var(--face);color:var(--h-ink);box-shadow:0 3px 0 var(--lip);--font:var(--h-cute);font-size:14.5px;line-height:1.15;white-space:nowrap;cursor:pointer;
 }
-.cg-stage{
-  position:relative;overflow:hidden;background:var(--primary-dark);
-  border-radius:var(--r-lg);height:clamp(380px,72vh,820px);
-  touch-action:none;cursor:crosshair;
+/* On a phone the gap between them belongs to them: 44px for a finger. */
+.cg-level::after{content:'';position:absolute;inset:0 -2.5px -3px;}
+.cg-level small{font-size:13px;line-height:1.15;}
+.cg-level[data-level="2"]{--face:#ffe9ae;--lip:#edc668;}
+.cg-level[data-level="3"]{--face:var(--h-pink);--lip:var(--h-pink-lip);}
+@media (hover:hover){ .cg-level:hover{transform:translateY(-1px);box-shadow:0 4px 0 var(--lip);} }
+.cg-level:active{transform:translateY(2px);box-shadow:0 1px 0 var(--lip);}
+/* Finished: the tick instead of the number of cells (it is there as a letter
+   too, for a screen reader). Under way: a coral ring. */
+.cg-level.done small{width:17px;height:17px;margin-bottom:-1px;background:var(--tick) center/contain no-repeat;font-size:0;}
+.cg-level.midway{box-shadow:inset 0 0 0 2.5px var(--h-coral),0 3px 0 var(--h-coral-lip);}
+.cg-level:disabled{opacity:.5;cursor:default;}
+
+@media (min-width:901px){
+  /* The day's artwork stands at the left as an upright card, and the player's
+     own cards run in ONE row to its right — each block a strip that scrolls
+     sideways when long (overscroll-behavior-x only, like .hero-strip-track:
+     the strip is no vertical scroller, so the wheel must keep reaching the
+     page). If one of the two has nothing to show, the other has the row. */
+  .cg-top{grid-template-columns:320px minmax(0,1fr);}
+  .cg-top:has(> .cg-today[hidden]),.cg-top:has(> .cg-mine[hidden]){grid-template-columns:minmax(0,1fr);}
+  .cg-top:not(:has(> .cg-mine[hidden])) .cg-today{grid-template-columns:minmax(0,1fr);align-content:start;justify-items:center;gap:18px;padding:28px 24px 26px;}
+  .cg-top:not(:has(> .cg-mine[hidden])) .cg-today-pic{width:min(232px,100%);}
+  .cg-top:not(:has(> .cg-mine[hidden])) .cg-today-text{width:100%;}
+  .cg-mine{
+    display:flex;align-items:stretch;gap:16px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-left:18px;
+    border-radius:30px;scrollbar-width:thin;scrollbar-color:#dcbf90 transparent;
+  }
+  .cg-mine-block{flex:0 0 auto;display:flex;flex-direction:column;}
+  .cg-mine-block .cg-grid{display:flex;gap:14px;flex:1;}
+  .cg-mine-block .cg-card{flex:0 0 200px;width:200px;scroll-snap-align:start;}
 }
-.cg-stage canvas,.cg-layer{
-  position:absolute;left:0;top:0;transform-origin:0 0;
-}
-/* The cells are drawn big enough to read; scaling them further must not
-   blur the numbers into grey smudges. */
+
+/* ================= playing ================= */
+.cg-play{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,27vw,376px);gap:22px;align-items:stretch;margin-top:22px;}
+.cg-stage{height:clamp(380px,72vh,820px);}
+.cg-stage canvas,.cg-layer,.cg-peek{position:absolute;left:0;top:0;transform-origin:0 0;}
+/* The cells are drawn big enough to read; scaling them further must not blur
+   the numbers into smudges. */
 .cg-stage canvas{image-rendering:pixelated;}
 #cgNumbers{transition:opacity .12s linear;}
-.cg-layer{pointer-events:none;}
-.cg-cursor{
-  position:absolute;box-sizing:border-box;border:3px solid #9EFFBF;
-  box-shadow:0 0 0 2px rgba(0,0,0,.45);pointer-events:none;
-}
+/* Drawn as large as the board and scaled with it: the lines of a mark are a
+   part of a cell (--c, js/coloring.js), not so many pixels. */
+.cg-layer{--c:24px;pointer-events:none;}
+.cg-cursor,.cg-flash{position:absolute;box-sizing:border-box;pointer-events:none;}
+.cg-cursor{box-shadow:inset 0 0 0 calc(var(--c)*.13) #ff7f63,0 0 0 calc(var(--c)*.1) #5a3f30;}
 .cg-flash{
-  position:absolute;box-sizing:border-box;border:3px solid #E8B84B;
-  box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 22px rgba(232,184,75,.55);
-  animation:cgFlash 1.4s ease-out forwards;pointer-events:none;
+  border-radius:calc(var(--c)*.12);box-shadow:0 0 0 calc(var(--c)*.1) #5a3f30,0 0 0 calc(var(--c)*.36) #ffd34f,0 0 0 calc(var(--c)*.46) #5a3f30;animation:cgFlash 1.4s ease-out forwards;
 }
 @keyframes cgFlash{0%{opacity:0;transform:scale(1.8)}20%{opacity:1;transform:scale(1)}100%{opacity:0}}
-.cg-loading{
-  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  background:rgba(15,20,17,.72);color:var(--bg);z-index:6;
-  font-family:'Pretendard',sans-serif;font-weight:700;font-size:16px;text-align:center;padding:16px;
-}
-.cg-loading[hidden]{display:none;}
+/* The original picture laid over the cells: same pixel size as the canvases
+   (set in buildStage) and the same transform (applyTransform), shown only
+   while the eye button or the picture in the panel is held down. It sits above
+   the number layer and below the cursor layer by DOM order. */
+.cg-peek{pointer-events:none;object-fit:fill;}
+.cg-peek-btn,.cg-side-thumb{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;}
 .cg-drag-note{
-  position:absolute;left:12px;bottom:12px;z-index:5;
-  font-family:'Pretendard',sans-serif;font-size:11.5px;font-weight:600;color:#fff;
-  padding:5px 9px;border-radius:var(--r-full);background:rgba(15,20,17,.72);pointer-events:none;
+  position:absolute;left:13px;bottom:13px;z-index:5;max-width:calc(100% - 26px);box-sizing:border-box;padding:7px 15px 6px;border-radius:17px;background:var(--h-milk);color:var(--h-ink);
+  box-shadow:0 3px 0 var(--h-lip),0 6px 14px var(--h-fall);font-size:14px;line-height:1.35;word-break:keep-all;pointer-events:none;
 }
-.cg-drag-note[hidden]{display:none;}
 
-/* Side panel: artwork, progress, palette, controls */
-.cg-side{
-  display:flex;flex-direction:column;gap:12px;padding:14px;min-width:0;
-  border:1px solid var(--border);border-radius:var(--r-lg);background:var(--surface);
+/* ---- the panel: the artwork, how far, the paints, the tools ---- */
+.cg-side{display:flex;flex-direction:column;gap:14px;box-sizing:border-box;min-width:0;padding:20px 20px 24px;}
+.cg-side-art{display:flex;align-items:center;gap:15px;min-width:0;}
+.cg-side-thumb{
+  flex:none;box-sizing:border-box;width:84px;height:84px;padding:5px;object-fit:cover;border-radius:8px;background:#fffefb;box-shadow:0 2px 0 #ead5b0,0 6px 14px rgba(122,80,38,.2);transform:rotate(-2deg);cursor:pointer;
 }
-.cg-side-art{display:flex;gap:10px;align-items:center;min-width:0;}
-.cg-side-thumb{width:52px;height:52px;object-fit:cover;border-radius:var(--r-sm);background:var(--gray-100);flex-shrink:0;}
-.cg-side-title{font-family:'Pretendard',sans-serif;font-weight:700;font-size:14.5px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.cg-side-by{font-family:'Pretendard',sans-serif;font-size:12.5px;color:var(--muted);}
-.cg-side-by a{color:inherit;}
-.cg-progress{height:8px;border-radius:4px;background:var(--gray-200);overflow:hidden;}
-.cg-progress i{display:block;height:100%;background:var(--primary);width:0;transition:width .2s ease-out;}
-.cg-progress-text{font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums;}
+.cg-side-words{min-width:0;}
+.cg-side-title{--font:var(--h-cute);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:20px;line-height:1.28;word-break:keep-all;overflow-wrap:anywhere;}
+.cg-side-by{font-size:14.5px;line-height:1.4;color:var(--h-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cg-side-by a:hover,.cg-result-by a:hover{text-decoration:underline;text-decoration-color:var(--h-coral);text-decoration-thickness:2px;text-underline-offset:4px;}
+.cg-side-level{margin-top:3px;font-size:13.5px;line-height:1.4;color:var(--h-ink-2);}
+.cg-progress-text{--font:var(--h-cute);margin-top:-8px;font-size:16.5px;line-height:1.3;}
 
-/* The palette: number and colour together, remaining count under each. */
-.cg-palette{display:flex;flex-wrap:wrap;gap:8px;}
+/* The paints: number and colour together, what is left of it under each. The
+   number stands on milk, so it is as clear on any colour. */
+.cg-palette{display:flex;flex-wrap:wrap;gap:15px 11px;padding:4px 7px 8px 3px;}
 .cg-swatch{
-  appearance:none;cursor:pointer;position:relative;
-  width:46px;height:46px;border-radius:12px;border:2px solid rgba(0,0,0,.12);
-  font-family:'Pretendard',sans-serif;font-weight:800;font-size:15px;line-height:1;
-  display:flex;align-items:center;justify-content:center;
-  transition:transform .1s ease-out,box-shadow .1s ease-out;
+  position:relative;flex:none;display:grid;place-items:center;width:54px;height:54px;margin:0;padding:0;border:0;border-radius:50%;color:var(--h-ink);cursor:pointer;
+  box-shadow:inset 0 0 0 3px rgba(90,63,48,.18),0 4px 0 rgba(90,63,48,.26);
 }
-.cg-swatch.light{color:#111;}
-.cg-swatch.dark{color:#fff;}
-.cg-swatch.active{transform:scale(1.08);box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--primary);border-color:transparent;}
-.cg-swatch.done{opacity:.45;cursor:default;}
-.cg-swatch.done::after{
-  content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-  font-size:22px;color:inherit;
+.cg-swatch > span{
+  display:grid;place-items:center;box-sizing:border-box;min-width:27px;height:27px;padding:1px 3px 0;border-radius:999px;background:var(--h-milk);--font:var(--h-cute);font-size:17px;line-height:1;
 }
-.cg-swatch.done span{visibility:hidden;}
-.cg-swatch small{
-  position:absolute;right:-4px;bottom:-4px;
-  font-size:10px;font-weight:700;line-height:1;padding:2px 5px;border-radius:var(--r-full);
-  background:var(--text);color:var(--bg);font-variant-numeric:tabular-nums;
+.cg-swatch > small{
+  position:absolute;right:-8px;bottom:-7px;min-width:24px;box-sizing:border-box;padding:4px 6px 3px;border-radius:999px;background:var(--h-ink);color:var(--h-milk);--font:var(--h-cute);font-size:12.5px;line-height:1;text-align:center;
 }
-.cg-side-actions{display:flex;flex-wrap:wrap;gap:8px;}
-.cg-side-actions .admin-btn{padding:8px 12px;min-height:38px;}
-.cg-side-actions .admin-btn[aria-pressed="true"]{background:var(--primary-soft);border-color:var(--primary);color:var(--primary);}
+.cg-swatch > small:empty{display:none;}
+.cg-swatch.active{box-shadow:0 0 0 4px var(--h-milk),0 0 0 8px var(--h-coral);}
+.cg-swatch.done{opacity:.55;cursor:default;}
+.cg-swatch.done > span{background:var(--tick) center/contain no-repeat;color:transparent;}
 
-/* ---------- result ---------- */
-.cg-result{position:relative;text-align:center;padding:24px 16px 40px;}
-.cg-result-figure{
-  position:relative;width:min(420px,92vw);margin:14px auto 0;line-height:0;
-  border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow-md);background:var(--gray-100);
-}
-.cg-result-figure canvas{display:block;width:100%;height:auto;image-rendering:pixelated;}
-.cg-result-figure img{
-  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;
-  transition:opacity 1.6s ease-in-out;
-}
-.cg-result-figure.reveal img{opacity:1;}
-.cg-result-title{margin-top:14px;font-family:'Pretendard',sans-serif;font-weight:700;font-size:17px;color:var(--text);}
-.cg-result-by{font-family:'Pretendard',sans-serif;font-size:13.5px;color:var(--muted);}
-.cg-result-by a{color:var(--primary);text-decoration:none;}
-.cg-result-by a:hover{text-decoration:underline;}
-.cg-result-note{margin-top:8px;font-family:'Pretendard',sans-serif;font-weight:700;font-size:15px;color:var(--primary);min-height:22px;}
-.cg-result-actions{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap;}
-.cg-next{margin-top:26px;}
-.cg-next h2{font-family:'Pretendard',sans-serif;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;}
-.cg-next-row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
-.cg-next-card{
-  width:140px;text-decoration:none;color:var(--text);text-align:left;
-  border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden;background:var(--bg);
-}
-.cg-next-card img{width:140px;height:140px;object-fit:cover;display:block;background:var(--gray-100);}
-.cg-next-card span{display:block;padding:8px 10px;font-family:'Pretendard',sans-serif;font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.game-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
-.game-confetti canvas{position:absolute;left:0;top:0;}
+.cg-side-actions{display:flex;flex-wrap:wrap;gap:13px 10px;margin-top:auto;padding-top:4px;}
+.play-page .cg-side-actions .h-btn{flex:1 1 auto;padding-inline:17px;font-size:16.5px;}
+.play-page .cg-side-actions .h-round{width:48px;height:48px;}
 
-/* ---------- notices ---------- */
-.cg-notice{padding:40px 16px;text-align:center;color:var(--muted);font-family:'Pretendard',sans-serif;font-size:15px;}
-
-/* ---------- HUD (phone) ---------- */
-.cg-hud{display:none;}
-
-/* ---------- buttons (this page loads base.css + coloring.css only) ---------- */
-.coloring-page .admin-btn,
-.coloring-page .btn-primary{
-  appearance:none;cursor:pointer;font-family:'Pretendard',sans-serif;
-  font-size:13.5px;font-weight:600;line-height:1.2;
-  padding:10px 18px;border-radius:var(--r-full);
-  border:1px solid var(--border-strong);background:var(--bg);color:var(--text);
-  min-height:42px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  transition:background .12s linear,opacity .12s linear;
+/* A tablet held upright: the board, and the paints under it. */
+@media (min-width:641px) and (max-width:900px){
+  .cg-play{grid-template-columns:minmax(0,1fr);}
+  .play-page .cg-side-actions .h-btn{flex:0 1 auto;}
 }
-.coloring-page .admin-btn:hover{background:var(--surface);}
-.coloring-page .admin-btn.primary,
-.coloring-page .btn-primary{background:var(--primary);color:#fff;border-color:transparent;}
-.coloring-page .admin-btn.primary:hover,
-.coloring-page .btn-primary:hover{opacity:.92;}
-.coloring-page .admin-btn:disabled{opacity:.5;cursor:default;}
-.coloring-page .cg-result-actions .admin-btn,
-.coloring-page .cg-result-actions .btn-primary{font-size:15px;padding:14px 26px;min-height:52px;}
-
-/* ---------- phone: the board gets the screen ---------- */
-@media (max-width:900px){
-  .cg-play{grid-template-columns:1fr;gap:0;}
-  .cg-today{grid-template-columns:88px minmax(0,1fr);}
-  .cg-today-thumb{width:88px;height:88px;}
+/* A phone held sideways: scrolled past the site's bar, the board and the
+   paints fill the screen together. The tools are their stickers alone. */
+@media (min-width:641px) and (max-height:480px){
+  .cg-play{grid-template-columns:minmax(0,1fr) 292px;gap:14px;margin-top:14px;}
+  .cg-stage{height:calc(100dvh - 32px);min-height:250px;}
+  .cg-side{gap:11px;padding:15px 14px 16px;}
+  .cg-side-art{display:none;}
+  .cg-palette{gap:12px 9px;padding:4px 5px 8px 3px;} .cg-swatch{width:44px;height:44px;} .cg-swatch > span{min-width:25px;height:25px;font-size:16px;} .cg-swatch > small{font-size:12px;}
+  .cg-side-actions{flex-wrap:nowrap;gap:8px;}
+  .play-page .cg-side-actions .h-btn,.play-page .cg-side-actions .h-round{flex:none;width:44px;height:44px;min-height:44px;padding:0;gap:0;font-size:0;}
+  .cg-side-actions :is(.h-btn,.h-round) .hi{margin:0;font-size:25px;}
 }
+
+/* ---- on a phone the board has the whole screen ---- */
 @media (max-width:640px){
   body.coloring-playing .coloring-page{padding:0;max-width:none;}
-  body.coloring-playing .cg-stage{height:100dvh;border-radius:0;}
-  .cg-hud{
-    position:fixed;left:0;right:0;top:0;z-index:160;
-    display:flex;align-items:center;gap:8px;padding:8px 10px;
-    padding-top:calc(8px + env(safe-area-inset-top,0px));
-    background:rgba(15,20,17,.78);color:var(--bg);
-  }
-  .cg-hud button{background:none;border:none;color:var(--bg);font-size:17px;cursor:pointer;padding:6px 7px;min-width:36px;}
-  .cg-hud button[aria-pressed="true"]{color:#9EFFBF;}
-  .cg-hud-title{
-    flex:1;min-width:0;font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;color:var(--bg);
-    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  }
-  .cg-hud-pct{font-family:'Pretendard',sans-serif;font-size:13px;font-weight:700;color:#9EFFBF;font-variant-numeric:tabular-nums;}
-  /* The side panel becomes a bottom bar: palette in one scrolling row. */
-  .cg-side{
-    position:fixed;left:0;right:0;bottom:0;z-index:160;
-    border-radius:var(--r-lg) var(--r-lg) 0 0;border-bottom:none;
-    padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));gap:8px;
-  }
+  body.coloring-playing .cg-play{grid-template-columns:minmax(0,1fr);gap:0;margin:0;}
+  /* Down to the sheet and no further: all of the board can be reached. */
+  body.coloring-playing .cg-stage{height:calc(100dvh - 112px - env(safe-area-inset-bottom,0px));}
+  .cg-hud-art{flex:1 1 0;justify-content:space-between;gap:8px;padding-inline:15px;}
+  .cg-hud-title{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .cg-hud-pct{flex:none;font-size:15.5px;}
+  /* The paints: one row that scrolls sideways, on the sheet. */
+  .cg-side{gap:6px;padding:16px 0 calc(6px + env(safe-area-inset-bottom,0px));}
   .cg-side-art,.cg-side-actions,.cg-progress-text{display:none;}
-  .cg-progress{height:5px;}
+  .cg-progress{height:10px;margin:0 18px;}
   .cg-palette{
-    flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
-    padding:6px 2px 8px;scroll-snap-type:x proximity;gap:10px;
+    flex-wrap:nowrap;gap:15px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scroll-padding-inline:18px;scrollbar-width:none;padding:12px 24px 15px 18px;
   }
   .cg-palette::-webkit-scrollbar{display:none;}
-  .cg-swatch{flex:0 0 auto;width:48px;height:48px;scroll-snap-align:center;}
-  body.coloring-playing .cg-zoom-toolbar{top:calc(58px + env(safe-area-inset-top,0px));}
-  .cg-drag-note{bottom:auto;top:calc(58px + env(safe-area-inset-top,0px));}
-  .cg-result-actions{flex-direction:column;gap:10px;}
-  .coloring-page .cg-result-actions .admin-btn,
-  .coloring-page .cg-result-actions .btn-primary{width:100%;font-size:16px;min-height:56px;padding:16px 20px;}
+  .cg-swatch{scroll-snap-align:center;}
+  .cg-drag-note{left:12px;right:12px;bottom:31px;width:fit-content;max-width:none;margin-inline:auto;font-size:13.5px;text-align:center;}
+  body.coloring-playing #toast{bottom:calc(143px + env(safe-area-inset-bottom,0px));}
+
+  .cg-lead{font-size:15.5px;}
+  .cg-today{gap:16px;padding:22px 18px 24px 16px;} .cg-today-pic{width:128px;--mat:7px;align-self:start;margin-top:6px;}
+  .cg-today-title{font-size:20px;}
+  .play-page .cg-today-actions .h-btn{width:100%;padding-inline:12px;font-size:18px;}
+  .cg-mine-block{padding:15px 12px 18px;border-radius:28px;}
+  .cg-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 11px;}
+  .cg-card{padding:8px 8px 14px;border-radius:23px;} .cg-card-thumb-link,.cg-card-pix{border-radius:16px;} .cg-card-corners{left:13px;top:13px;}
+  .cg-card-body{padding:9px 3px 0;} .cg-card-title{font-size:17px;}
+  .cg-card-badge{right:6px;top:6px;max-width:calc(100% - 52px);padding:6px 10px 4px;font-size:13.5px;}
+  .cg-levels{gap:5px;} .cg-level{font-size:13.5px;border-radius:13px;}
+  .cg-card-actions{gap:7px;} .play-page .cg-card-actions .h-btn{padding-inline:5px;font-size:16px;} .play-page .cg-icon-btn{width:44px;height:46px;}
 }
-@media (prefers-reduced-motion: reduce){
-  .cg-flash{animation:none;opacity:1;}
+@media (max-width:374px){
+  .play-hud.cg-hud{gap:5px;padding-inline:7px;} .cg-hud-art{padding-inline:11px;} .cg-hud-title{display:none;} .cg-hud-art{flex:0 1 auto;margin-inline:auto;}
+  .cg-today-pic{width:104px;} .cg-today{gap:13px;} .cg-mine-block{padding-inline:9px;}
+  .cg-level{font-size:12.5px;} .cg-level small{font-size:12px;} .cg-card-badge{padding:5px 8px 3px;font-size:12.5px;}
+}
+@media (max-width:339px){
+  .cg-mine-block{padding-inline:8px;} .cg-grid{gap:13px 8px;} .cg-card{padding:7px 6px 13px;} .cg-card-body{padding-inline:1px;} .cg-levels{gap:4px;}
+  .play-page .cg-card-actions .h-btn{padding-inline:3px;font-size:14.5px;}
+}
+
+/* ================= the end ================= */
+.cg-result-mount{--mat:12px;width:min(430px,100%);margin:0 auto;}
+.cg-result-figure{position:relative;line-height:0;overflow:hidden;border-radius:4px;background:var(--h-oat);}
+.cg-result-figure canvas{display:block;width:100%;height:auto;image-rendering:pixelated;}
+/* The artist's picture comes up through the cells (its layer is there from the
+   start, see CLAUDE.md §7 on Android). */
+.cg-result-figure img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;will-change:opacity;transition:opacity 1.6s ease-in-out;}
+.cg-result-figure.reveal img{opacity:1;}
+.cg-result-title{margin-top:20px;--font:var(--h-cute);font-size:24px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere;}
+.cg-result-by{margin-top:2px;font-size:15px;line-height:1.5;color:var(--h-ink-2);}
+.cg-next{margin-top:30px;padding-top:24px;border-top:2px dashed var(--h-stitch);}
+.cg-next .play-kicker{justify-content:center;}
+.cg-next-row{display:flex;justify-content:center;gap:16px;margin-top:18px;}
+.cg-next-card{
+  flex:1 1 0;min-width:0;max-width:156px;box-sizing:border-box;padding:8px 8px 9px;border-radius:9px;background:#fffefb;box-shadow:0 3px 0 #ead5b0,0 10px 20px rgba(122,80,38,.16);text-decoration:none;transform:rotate(-1.8deg);
+}
+.cg-next-card:nth-child(2){transform:rotate(1.4deg);} .cg-next-card:nth-child(3){transform:rotate(-.7deg);}
+.cg-next-card img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:3px;background:var(--h-oat);}
+.cg-next-card span{display:block;margin-top:8px;--font:var(--h-cute);font-size:15px;line-height:1.3;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+@media (max-width:640px){ .cg-next-row{gap:10px;} .cg-next-card{padding:6px 6px 7px;} .cg-next-card span{font-size:13.5px;} }
+
+@media (prefers-reduced-motion:reduce){
+  .cg-flash{animation:none;}
   .cg-result-figure img{transition:none;}
 }
-
-/* ---------- levels · pixel-board previews · sections (2026-09-20) ----------
-   A card shows the artwork as a pixel board, not the picture: grey at the
-   hard level until the player finished it, in colour at the highest level
-   they finished. The canvas holds one pixel per cell and is scaled up
-   without smoothing. */
-.cg-card-pix{width:100%;aspect-ratio:1/1;display:block;background:var(--gray-100);image-rendering:pixelated;object-fit:contain;cursor:zoom-in;}
-.cg-card-pix.done{background:var(--gray-50);}
-.cg-levels{display:flex;gap:4px;margin-top:6px;}
-.cg-level{
-  flex:1;min-width:0;appearance:none;cursor:pointer;
-  border:1px solid var(--border-strong);background:transparent;color:var(--muted);
-  font-family:'Pretendard',sans-serif;font-size:11px;font-weight:600;line-height:1.1;
-  padding:5px 2px;border-radius:var(--r-full);display:flex;flex-direction:column;align-items:center;gap:2px;
-  transition:border-color .12s linear,color .12s linear,background .12s linear;
-}
-.cg-level small{font-size:10px;font-weight:700;opacity:.85;}
-.cg-level:hover{border-color:var(--primary);color:var(--primary);}
-.cg-level.done{background:var(--primary-soft);color:var(--primary);border-color:transparent;}
-.cg-level.midway{border-color:var(--primary);color:var(--primary);}
-.cg-level:disabled{opacity:.5;cursor:default;}
-.cg-card-actions{display:flex;gap:6px;margin-top:auto;padding-top:8px;}
-.cg-card-actions .admin-btn{flex:1;min-width:0;}
-.cg-card-actions .cg-icon-btn{flex:0 0 38px;width:38px;padding:0;font-size:15px;}
-.cg-section-label{
-  font-family:'Pretendard',sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--muted);margin:18px 0 10px;
-}
-.cg-mine[hidden],.cg-mine-block[hidden]{display:none;}
-.cg-mine-block + .cg-mine-block{margin-top:6px;}
-.cg-side-level{font-family:'Pretendard',sans-serif;font-size:12px;font-weight:700;color:var(--primary);margin-top:2px;}
-
-/* ---------- desktop: today + "mine" on one line (2026-09-20) ----------
-   Above 900px the day's artwork stands on the left as a portrait card and
-   the player's own "continue" / "finished" cards run in ONE row to its
-   right — each block a horizontal strip that scrolls sideways when long
-   (overscroll-behavior-x only, like .hero-strip-track: the strip is not a
-   vertical scroller, so the wheel must keep reaching the page). Before,
-   four short rows stacked with the right half of the screen empty. Below
-   900px the sections stack as they did. */
-@media (min-width:901px){
-  .cg-top{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:stretch;margin:0 0 18px;}
-  .cg-top:has(> .cg-today[hidden]),.cg-top:has(> .cg-mine[hidden]){grid-template-columns:minmax(0,1fr);}
-  .cg-top:has(> .cg-today[hidden]):has(> .cg-mine[hidden]){display:none;}
-  /* Portrait card only while the strip stands beside it; alone it keeps the
-     wide thumb-left layout (a 100%-wide thumb would fill the frame). */
-  .cg-top:not(:has(> .cg-mine[hidden])) .cg-today{grid-template-columns:1fr;align-content:start;gap:12px;margin:0;}
-  .cg-top:not(:has(> .cg-mine[hidden])) .cg-today-thumb{width:100%;height:auto;aspect-ratio:1/1;}
-  .cg-top .cg-mine{
-    display:flex;align-items:stretch;min-width:0;
-    overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x proximity;
-    padding-bottom:6px;
-  }
-  .cg-top .cg-mine::-webkit-scrollbar{height:8px;}
-  .cg-top .cg-mine::-webkit-scrollbar-thumb{background:var(--gray-300);border-radius:var(--r-full);}
-  .cg-top .cg-mine-block{flex:0 0 auto;display:flex;flex-direction:column;}
-  .cg-top .cg-mine-block + .cg-mine-block{margin:0 0 0 18px;padding-left:18px;border-left:1px solid var(--border);}
-  .cg-top .cg-mine-block .cg-section-label{margin:0 0 10px;}
-  .cg-top .cg-mine-block .cg-grid{display:flex;gap:12px;flex:1;}
-  .cg-top .cg-mine-block .cg-card{flex:0 0 184px;width:184px;scroll-snap-align:start;}
-}
-
-/* ---------- corner controls on a card (2026-09-21) ----------
-   Top-left of the picture (the progress badge holds the top-right): ✕ drops
-   an attempt under way, the share icon shares the finished picture. The action row
-   below cannot take a third button on a 168px card. */
-.cg-card{position:relative;}
-.cg-card-corners{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:2;}
-.cg-card-corner{
-  appearance:none;cursor:pointer;width:30px;height:30px;padding:0;border-radius:50%;
-  border:1px solid rgba(255,255,255,.35);background:rgba(15,20,17,.72);color:#fff;
-  font-size:14px;line-height:1;display:flex;align-items:center;justify-content:center;
-  box-shadow:0 1px 4px rgba(0,0,0,.25);
-}
-.cg-card-corner:hover{background:rgba(15,20,17,.9);}
-.cg-card-corner.discard{font-size:13px;}
-.cg-card-corner:disabled{opacity:.5;cursor:default;}
-
-/* Level chips on the day's artwork (2026-09-21) — the same chips as a card. */
-.cg-today-levels{max-width:280px;}
-
-/* ---------- hold-to-peek (2026-09-21) ----------
-   The original picture laid over the cells: same pixel size as the canvases
-   (set in buildStage) and the same transform (applyTransform), shown only
-   while the eye toolbar button or the side thumbnail is held down. It sits
-   above the number layer and below the cursor layer by DOM order. */
-.cg-peek{position:absolute;left:0;top:0;transform-origin:0 0;pointer-events:none;object-fit:fill;}
-.cg-peek[hidden]{display:none;}
-.cg-peek-btn,.cg-side-thumb{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-user-drag:none;}
-.cg-side-thumb{cursor:pointer;}
-.cg-peek-btn[aria-pressed="true"]{background:var(--primary);color:#fff;}
