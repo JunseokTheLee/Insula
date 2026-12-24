@@ -80,6 +80,13 @@ const T = {
   usernameTaken: 'That username is taken.', couldNotSaveTryAgain: 'Could not save. Try again.',
   usernameChecking: 'Checking…', usernameAvailable: '✓ This name is available', usernameTakenShort: '✕ Someone already uses this name',
   usernameTooShort: '✕ Use 2–30 characters', usernameInvalidChars: "✕ The / and \\ characters aren't allowed", usernameReserved: "✕ This name can't be used",
+  // English name and bio (js/auth.js, supabase/updates/0061_profile_english.sql)
+  nameEnLabel: 'English name', nameEnNote: 'Shown on the English pages. Leave it empty to show your username.',
+  nameEnHangul: 'Please write it in English, without Hangul.', nameEnLength: 'Use 2–50 characters',
+  bioEnAdd: '+ Add an English bio', bioEnLabel: 'English bio', bioEnPlaceholder: 'The bio to show on the English pages…',
+  englishElsewhereNote: 'The English pages show the English name or bio you entered separately. You can edit it on the Korean pages.',
+  englishUnsavedNote: 'The English name or bio you typed on the Korean page is not saved yet. Switch back to Korean and save it there.',
+  englishNotSavedToast: 'Your English name and bio could not be saved. Everything else was.',
   welcomeToast: 'Welcome!', profileSavedToast: 'Profile saved',
   // A profile photo from my character or my artworks (js/auth.js, js/profile-photo.js)
   epPhotoLabel: 'Choose a profile photo', epPhotoCharacter: 'My character', epPhotoArtwork: 'My artworks',

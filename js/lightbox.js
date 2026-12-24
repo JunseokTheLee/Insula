@@ -54,6 +54,46 @@ function setLbZoom(scale) {
 }
 function resetLbZoom() { lbScale = 1; lbX = 0; lbY = 0; applyLbTransform(); }
 
+// ---------- whose name to show ----------
+// On the English pages an artist's or commenter's English name takes the
+// place of the username copied into the row (common.js "English names and
+// bios"). The list of those names may still be on its way when the lightbox
+// opens: everything is drawn at once with what is known, and renameInLightbox()
+// puts the English names in when they arrive.
+function lbAuthorName(row) {
+  // One's own is known without the list (js/auth.js fills in me.nameEn).
+  if (CURRENT_LANG === 'en' && me.id && row.author_id === me.id && me.nameEn) return me.nameEn;
+  return (typeof authorName === 'function' ? authorName(row) : row.author_name) || '';
+}
+// Names in the comments and the medal list keep their row, to be drawn again.
+function drawLbName(el, row) {
+  el.lbRow = row;
+  el.textContent = lbAuthorName(row) || tr('anonymous');
+}
+// The same three things miniAvatarEl (common.js) makes of a name. In place:
+// the picture may have been replaced by a newer one since.
+function renameLbAvatar(link, name) {
+  if (!link || !name) return;
+  link.title = name;
+  const img = link.querySelector('img');
+  if (img) img.alt = tr('artistAvatarAlt', { name });
+  else link.textContent = name.trim().charAt(0).toUpperCase() || '?';
+}
+function renameInLightbox(sub) {
+  if (lbCurrentSub !== sub) return; // another artwork is on screen by now
+  const nameEl = document.getElementById('lightbox-artist-name'), name = lbAuthorName(sub);
+  if (sub.author_id && nameEl.textContent !== name) {
+    nameEl.textContent = name;
+    renameLbAvatar(document.querySelector('#lightbox-artist-avatar-wrap .mini-avatar'), name);
+    describeLbImage(sub);
+  }
+  for (const el of document.querySelectorAll('#lightbox-comments-list .lbc-author, #lightboxMedals .lb-medal-name')) {
+    if (!el.lbRow || el.textContent === (lbAuthorName(el.lbRow) || tr('anonymous'))) continue;
+    drawLbName(el, el.lbRow);
+    renameLbAvatar(el.parentElement.querySelector('.mini-avatar'), el.textContent);
+  }
+}
+
 // ---------- lightbox artist card (larger avatar + bio + country map) ----------
 // Renders instantly from the denormalized author_* fields already on the
 // submission, then loadLightboxArtistDetails() below fetches the fuller
@@ -70,8 +110,8 @@ function renderLightboxArtistCard(sub) {
   document.getElementById('lightbox-country-map').style.display = 'none';
   if (!sub.author_id) { cardEl.style.display = 'none'; return; }
   cardEl.style.display = '';
-  avatarWrap.appendChild(miniAvatarEl(sub.author_name, sub.author_avatar_url, sub.author_id, 'lb-artist-avatar'));
-  nameBtn.textContent = sub.author_name || '';
+  avatarWrap.appendChild(miniAvatarEl(lbAuthorName(sub), sub.author_avatar_url, sub.author_id, 'lb-artist-avatar'));
+  nameBtn.textContent = lbAuthorName(sub);
   nameBtn.href = profileUrl(sub.author_id);
 }
 // Lets you follow the artist straight from their artwork, without
@@ -98,22 +138,22 @@ let lbArtistDetailsToken = 0;
 async function loadLightboxArtistDetails(sub) {
   if (!sub.author_id) { renderLightboxCountryMap(null); return; }
   const myToken = ++lbArtistDetailsToken;
-  let { data: profile, error } = await sb.from('profiles')
-    .select('avatar_url,bio,country_id,disabilities').eq('id', sub.author_id).maybeSingle();
-  if (error) {
-    // Without the disabilities column the rest of the card must still fill in.
-    ({ data: profile } = await sb.from('profiles')
-      .select('avatar_url,bio,country_id').eq('id', sub.author_id).maybeSingle());
-  }
+  // selectProfiles adds the English bio on the English pages, and does without
+  // it by itself while that column is not there.
+  const read = cols => selectProfiles(cols, c => sb.from('profiles').select(c).eq('id', sub.author_id).maybeSingle(), { bio: true });
+  let { data: profile, error } = await read('avatar_url,bio,country_id,disabilities');
+  // Without the disabilities column the rest of the card must still fill in.
+  if (error) ({ data: profile } = await read('avatar_url,bio,country_id'));
   if (myToken !== lbArtistDetailsToken) return; // a newer lightbox item opened while this was in flight
   renderLightboxDisabilities((profile && profile.disabilities) || []);
   if (profile && profile.avatar_url) {
     const avatarWrap = document.getElementById('lightbox-artist-avatar-wrap');
     avatarWrap.innerHTML = '';
-    avatarWrap.appendChild(miniAvatarEl(sub.author_name, profile.avatar_url, sub.author_id, 'lb-artist-avatar'));
+    avatarWrap.appendChild(miniAvatarEl(lbAuthorName(sub), profile.avatar_url, sub.author_id, 'lb-artist-avatar'));
   }
-  document.getElementById('lightbox-artist-bio').textContent = (profile && profile.bio) || '';
-  document.getElementById('lightbox-artist-about').classList.toggle('visible', !!(profile && profile.bio));
+  const bio = shownBio(profile);
+  document.getElementById('lightbox-artist-bio').textContent = bio;
+  document.getElementById('lightbox-artist-about').classList.toggle('visible', !!bio);
   renderLightboxCountryMap(profile && profile.country_id);
 }
 
@@ -624,6 +664,12 @@ lbExhibitBtn?.addEventListener('click', e => {
 document.addEventListener('click', e => { if (!lbExhibitWrap.contains(e.target)) closeLbExhibitMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLbExhibitMenu(); });
 
+// What the picture is called to those who cannot see it.
+function describeLbImage(sub) {
+  const name = lbAuthorName(sub) || tr('anonymous');
+  lbImg.alt = sub.art_title ? tr('artworkThumbAlt', { title: sub.art_title, name }) : tr('artworkImgAltFallback', { name });
+}
+
 // Fills in every piece of the shared lightbox/artwork markup from a
 // submission row. Used both by openLightbox() below (the in-context modal
 // on project.html/profile.html) and directly by artwork.js on the
@@ -635,9 +681,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLbExhib
 // out of populateLightboxContent so the "Edit" save path can re-render these
 // in place without re-fetching comments/likes/artist details.
 function applyArtDetailsToCaption(sub) {
-  lbImg.alt = sub.art_title
-    ? tr('artworkThumbAlt', { title: sub.art_title, name: sub.author_name || tr('anonymous') })
-    : tr('artworkImgAltFallback', { name: sub.author_name || tr('anonymous') });
+  describeLbImage(sub);
   document.getElementById('lightbox-cap-title').textContent = sub.art_title || '';
   document.getElementById('lightbox-cap-meta').textContent = [
     sub.is_public === false ? tr('privateBadge') : null,
@@ -801,7 +845,7 @@ async function renderLightboxMedals(sub) {
     const name = document.createElement('a');
     name.className = 'lb-medal-name';
     name.href = profileUrl(r.username || r.user_id);
-    name.textContent = r.username || tr('anonymous');
+    drawLbName(name, { author_id: r.user_id, author_name: r.username });
     const time = document.createElement('span');
     time.className = 'lb-medal-time';
     time.textContent = lbFmtMs(r.elapsed_ms);
@@ -1098,6 +1142,8 @@ function lbWarmImage(sub) {
 }
 function populateLightboxContent(sub) {
   lbCurrentSub = sub;
+  // First, so that names this tab already has are there for the drawing below.
+  if (CURRENT_LANG === 'en' && typeof loadEnglishNames === 'function') loadEnglishNames().then(() => renameInLightbox(sub));
   setImgFullscreen(false); // a fresh piece always starts un-blown-up
   closeLbExhibitMenu();
   setLightboxImage(sub);
@@ -1345,9 +1391,9 @@ function commentItemEl(c, isReply) {
   const el = document.createElement('div');
   el.className = 'lb-comment' + (isReply ? ' lb-comment-reply' : '');
   const head = document.createElement('div'); head.className = 'lbc-head';
-  head.appendChild(miniAvatarEl(c.author_name, c.author_avatar_url, c.author_id));
+  head.appendChild(miniAvatarEl(lbAuthorName(c), c.author_avatar_url, c.author_id));
   const nameBtn = document.createElement('a');
-  nameBtn.className = 'lbc-author'; nameBtn.textContent = c.author_name || tr('anonymous');
+  nameBtn.className = 'lbc-author'; drawLbName(nameBtn, c);
   nameBtn.href = profileUrl(c.author_id);
   head.appendChild(nameBtn);
   const time = document.createElement('span'); time.className = 'lbc-time';
@@ -1424,6 +1470,7 @@ function toggleReplyForm(commentEl, parentId) {
 }
 async function postWeavoComment(submissionId, body, parentId) {
   if (!me.id) { openAuthModal(); return null; }
+  // author_name is the username in both languages; the English name is only shown.
   const { data, error } = await sb.from('mosaic_submission_comments').insert({
     submission_id: submissionId, parent_id: parentId || null,
     author_id: me.id, author_name: me.username || tr('anonymous'), author_avatar_url: me.avatar || null, body

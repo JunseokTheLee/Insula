@@ -76,7 +76,7 @@ function collectionCoverUrl(collection) {
 // the count; `withBadge` adds the visibility for the owner's own list.
 // `owner` may be null (profile lookup still pending or missing).
 function portfolioCardEl(collection, owner, i, withBadge) {
-  const name = (owner && owner.username) || tr('anonymous');
+  const name = shownName(owner) || tr('anonymous');
   const card = document.createElement('a');
   card.className = 'pf-card';
   card.href = portfolioUrl(collection.id);
@@ -125,8 +125,8 @@ async function fetchExhibitionOwners(collections) {
   const ownerIds = [...new Set(collections.map(c => c.owner_id))];
   const owners = {};
   if (!ownerIds.length) return owners;
-  const { data: profiles, error } = await sb.from('profiles')
-    .select('id,username,avatar_url').in('id', ownerIds);
+  const { data: profiles, error } = await selectProfiles('id,username,avatar_url',
+    cols => sb.from('profiles').select(cols).in('id', ownerIds));
   if (error) console.error('load exhibition owners error:', error);
   else for (const p of profiles || []) owners[p.id] = p;
   return owners;
@@ -583,6 +583,100 @@ async function queryWithOptional(build, optionals) {
     const hit = [...on].find(name => optionals[name].some(col => msg.includes(col))) || [...on].pop();
     on.delete(hit);
   }
+}
+
+// ---------- English names and bios (supabase/updates/0061_profile_english.sql) ----------
+// A member may have an English name and an English bio, for show on the
+// English pages: there the name is name_en or else username, the bio is
+// bio_en or else bio, each on its own. On the Korean pages it is always
+// username and bio. Addresses, search keys, what is typed to confirm a
+// deletion and the author_name stored with artworks and comments stay
+// username everywhere.
+//
+//   shownName(profile), shownBio(profile)      what to show; '' when there is none
+//   selectProfiles(cols, build, { bio })       reads profiles with the English columns
+//                                              added on the English pages; build(cols) returns
+//                                              the query. Resolves like it: { data, error }
+//   loadEnglishNames()                         await this (beside the rows themselves) before
+//                                              using any of the three below; never rejects
+//   nameOf(userId, fallback)                   the English name of that member, or fallback
+//   authorName(row)                            the same for a row with author_id and author_name
+//   nameOfUsername(username)                   the same where only the username is known (it is
+//                                              unique): the best times of Find the Piece
+//   englishNameFilter(text)                    ',author_id.in.(…)' to add to a PostgREST or()
+//                                              filter, so that a search finds artists by their
+//                                              English name too; '' when nobody matches
+//   dropEnglishNames()                         after somebody has changed theirs
+//
+// All of it is text from other people: textContent or escapeHtml(), always.
+// While the SQL has not been applied the columns are asked for once, found
+// missing, and left alone for ENGLISH_TTL_MS; everything then shows what it
+// always did. On the Korean pages none of this makes a request of its own.
+const ENGLISH_PAGE = window.CURRENT_LANG === 'en';
+const ENGLISH_CACHE_KEY = 'weavo.names.en', ENGLISH_TTL_MS = 5 * 60 * 1000;
+function shownName(p) { return (p && ((ENGLISH_PAGE && p.name_en) || p.username)) || ''; }
+function shownBio(p) { return (p && ((ENGLISH_PAGE && p.bio_en) || p.bio)) || ''; }
+
+// { at, off } or { at, names: [[id, name], …] }; off: the columns are not there yet.
+function readEnglishCache() {
+  try {
+    const c = JSON.parse(sessionStorage.getItem(ENGLISH_CACHE_KEY) || 'null');
+    return c && Date.now() - c.at < ENGLISH_TTL_MS && (c.off || Array.isArray(c.names)) ? c : null;
+  } catch (e) { return null; }
+}
+function writeEnglishCache(c) {
+  try { sessionStorage.setItem(ENGLISH_CACHE_KEY, JSON.stringify({ at: Date.now(), ...c })); } catch (e) { /* private mode: no cache */ }
+}
+let englishOff = false;
+function noEnglishColumns(error) {
+  if (!isSchemaMismatchError(error) || !/name_en|bio_en/.test(String(error.message || ''))) return false;
+  englishOff = true; writeEnglishCache({ off: true });
+  return true;
+}
+async function selectProfiles(cols, build, { bio = false } = {}) {
+  if (!ENGLISH_PAGE || englishOff || (readEnglishCache() || {}).off) return build(cols);
+  const res = await build(cols + ',name_en' + (bio ? ',bio_en' : ''));
+  return res.error && noEnglishColumns(res.error) ? build(cols) : res;
+}
+
+// The artists' names on cards and comments are copies of the username,
+// stored with each row. On the English pages they are swapped for the
+// English ones by author_id: one short list for the whole site, read once.
+let englishNames = new Map(), englishByUsername = new Map(), englishNamesPromise = null;
+function takeEnglishNames(list) {           // [[id, English name, username], …]
+  englishNames = new Map(list.map(([id, name]) => [id, name]));
+  englishByUsername = new Map(list.map(([, name, username]) => [username, name]));
+}
+function loadEnglishNames() {
+  if (!ENGLISH_PAGE) return Promise.resolve();
+  if (!englishNamesPromise) englishNamesPromise = (async () => {
+    const cached = readEnglishCache();
+    if (cached) { takeEnglishNames(cached.names || []); return; }
+    if (englishOff) return;
+    try {
+      const { data, error } = await fetchAllRows(() => sb.from('profiles').select('id,name_en,username').not('name_en', 'is', null));
+      if (error) {
+        if (!noEnglishColumns(error)) { console.error('load english names error:', error); englishNamesPromise = null; }
+        return;
+      }
+      const names = data.map(p => [p.id, p.name_en, p.username]);
+      takeEnglishNames(names); writeEnglishCache({ names });
+    } catch (e) { console.error('load english names threw:', e); englishNamesPromise = null; }
+  })();
+  return englishNamesPromise;
+}
+function nameOf(userId, fallback) { return (ENGLISH_PAGE && englishNames.get(userId)) || fallback || ''; }
+function nameOfUsername(username) { return (ENGLISH_PAGE && englishByUsername.get(username)) || username || ''; }
+function authorName(row) { return row ? nameOf(row.author_id, row.author_name) : ''; }
+function englishNameFilter(text) {
+  const q = String(text || '').trim().toLowerCase();
+  if (!ENGLISH_PAGE || !q) return '';
+  const ids = [...englishNames].filter(([, name]) => name.toLowerCase().includes(q)).slice(0, 100).map(([id]) => id);
+  return ids.length ? `,author_id.in.(${ids.join(',')})` : '';
+}
+function dropEnglishNames() {
+  takeEnglishNames([]); englishNamesPromise = null;
+  try { sessionStorage.removeItem(ENGLISH_CACHE_KEY); } catch (e) { /* nothing kept */ }
 }
 
 // ---------- site options (site_settings) ----------

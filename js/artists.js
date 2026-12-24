@@ -1,11 +1,19 @@
 // All Artists directory page: every profile with a completed username, with
-// a client-side name/username search filter.
-// Needs js/common.js for fetchAllRows/isUserBlocked/toast loaded first.
+// a client-side search filter by username and, on the English page, by
+// English name too.
+// Needs js/common.js for fetchAllRows/selectProfiles/shownName/isUserBlocked/
+// toast loaded first.
 "use strict";
 
 let allArtists = [];
 
-function artistDisplayName(p) { return p.username || tr('anonymous'); }
+// The English page shows the English name and bio of whoever has them
+// (common.js "English names and bios"). The checks are for the minute after a
+// deploy in which an older common.js can answer (CLAUDE.md 12): without them
+// this page would stay empty.
+const artistsEnglish = typeof selectProfiles === 'function';
+function artistDisplayName(p) { return (artistsEnglish ? shownName(p) : p.username) || tr('anonymous'); }
+function artistBio(p) { return (artistsEnglish ? shownBio(p) : p.bio) || ''; }
 
 // One of five pastels, always the same one for the same person — the network
 // page picks it the same way (js/network.js personTone).
@@ -16,7 +24,7 @@ function artistTone(id) {
 }
 
 function artistCardHtml(p) {
-  const name = artistDisplayName(p);
+  const name = artistDisplayName(p), bio = artistBio(p);
   const avatar = p.avatar_url
     ? `<img src="${cdnUrl(p.avatar_url)}" alt="" loading="lazy" decoding="async">`
     : escapeHtml(name.charAt(0).toUpperCase());
@@ -24,7 +32,7 @@ function artistCardHtml(p) {
     <a class="artist-card" href="${profileUrl(p.username || p.id)}">
       <div class="artist-card-face tone-${artistTone(p.id)}">${avatar}</div>
       <div class="artist-card-name">${escapeHtml(name)}</div>
-      ${p.bio ? `<div class="artist-card-bio">${escapeHtml(p.bio)}</div>` : ''}
+      ${bio ? `<div class="artist-card-bio">${escapeHtml(bio)}</div>` : ''}
     </a>`;
 }
 
@@ -36,10 +44,8 @@ function renderArtists(list) {
 function filterArtists(query) {
   const q = query.trim().toLowerCase();
   if (!q) return allArtists;
-  return allArtists.filter(p => {
-    const username = (p.username || '').toLowerCase();
-    return username.includes(q);
-  });
+  // name_en is only ever read on the English page.
+  return allArtists.filter(p => [p.username, p.name_en].some(name => (name || '').toLowerCase().includes(q)));
 }
 
 async function loadArtists() {
@@ -57,15 +63,19 @@ async function loadArtists() {
   // look, like and play are not listed here — they are still reachable from
   // the network, comments and follow lists. Without the column (SQL not
   // applied) everyone is listed as before.
-  const query = artistsOnly => fetchAllRows(
-    () => {
-      const b = sb.from('profiles')
-        .select('id,username,avatar_url,bio', { count: 'exact' })
-        .not('username', 'is', null);
-      return artistsOnly ? b.eq('member_type', 'artist') : b;
-    },
-    { orderBy: 'username' }
-  );
+  // The English columns stand apart from that: selectProfiles leaves them out
+  // again by itself when they are missing, and hands back any other error.
+  const cols = 'id,username,avatar_url,bio';
+  const query = artistsOnly => {
+    const rows = c => fetchAllRows(
+      () => {
+        const b = sb.from('profiles').select(c, { count: 'exact' }).not('username', 'is', null);
+        return artistsOnly ? b.eq('member_type', 'artist') : b;
+      },
+      { orderBy: 'username' }
+    );
+    return artistsEnglish ? selectProfiles(cols, rows, { bio: true }) : rows(cols);
+  };
   let { data, error } = await query(true);
   if (error && isSchemaMismatchError(error)) ({ data, error } = await query(false));
   if (error) { console.error('load artists error:', error); toast(tr('couldNotLoadArtists')); return; }

@@ -219,7 +219,7 @@
       const card = make('div', 'hallc-polaroid'), pane = make('div', 'hallc-pane'); pane.append(icon('camera')); card.append(pane, make('span', 'hallc-caption', new Date().toLocaleDateString(CURRENT_LANG)));
       const asMe = make('div', 'hallc-asme'), round = make('span', 'hallc-round'), note = tr('hallClosetPhotoRound');
       if (note !== 'hallClosetPhotoRound') asMe.append(make('p', '', note));       // an older language file without these words
-      asMe.append(round, make('strong', '', me.username || me.name || tr('anonymous')));
+      asMe.append(round, make('strong', '', H.data.myName() || me.name || tr('anonymous')));
       const words = make('p', 'hallc-ask', tr('hallClosetPhotoMaking')); words.setAttribute('role', 'status');
       const yes = button({ cls: 'h-btn main', icon: 'heart', text: tr('hallClosetPhotoYes') }, () => save(mine, yes, words)), no = button({ cls: 'h-btn', text: tr('hallClosetPhotoNo') }, leavePhoto);
       yes.disabled = true; photo.append(card, asMe, words, row(yes, no)); el.focus({ preventScroll: true });

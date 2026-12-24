@@ -223,6 +223,11 @@
   }
 
   // ---------- data ----------
+  // On the English page artists go by their English names (js/common.js). An
+  // old common.js may still be cached beside this file for a moment after a
+  // deploy; the name stored with the artwork then does.
+  function namesReady() { return typeof loadEnglishNames === 'function' ? loadEnglishNames() : null; }
+  function artistOf(a) { return (typeof authorName === 'function' ? authorName(a) : a.author_name) || tr('anonymous'); }
   // Artworks the game offers: no pieces, not opted out, public. The filters
   // fall back while their SQL files are not applied (hand-run, CLAUDE.md §6).
   function eligibleQuery(select, withOptOut, withPieces, withPublic) {
@@ -232,7 +237,8 @@
     if (withPublic) q = q.eq('is_public', true);
     if (searchTerm) {
       const t = searchTerm.replace(/[%,()]/g, ' ').trim();
-      if (t) q = q.or(`art_title.ilike.%${t}%,author_name.ilike.%${t}%`);
+      const byEnglishName = typeof englishNameFilter === 'function' ? englishNameFilter(searchTerm) : '';
+      if (t) q = q.or(`art_title.ilike.%${t}%,author_name.ilike.%${t}%${byEnglishName}`);
     }
     return q;
   }
@@ -392,7 +398,7 @@
     const link = document.createElement('a');
     link.className = 'cg-card-thumb-link';
     link.href = artworkUrl(a.id);
-    link.setAttribute('aria-label', a.art_title ? tr('artworkThumbAlt', { title: a.art_title, name: a.author_name || tr('anonymous') }) : tr('artworkImgAltFallback', { name: a.author_name || tr('anonymous') }));
+    link.setAttribute('aria-label', a.art_title ? tr('artworkThumbAlt', { title: a.art_title, name: artistOf(a) }) : tr('artworkImgAltFallback', { name: artistOf(a) }));
     const canvas = document.createElement('canvas');
     canvas.className = 'cg-card-pix';
     canvas.width = 4; canvas.height = 4;
@@ -409,7 +415,7 @@
     const body = document.createElement('div');
     body.className = 'cg-card-body';
     const title = document.createElement('div'); title.className = 'cg-card-title'; title.textContent = a.art_title || tr('untitledArtwork');
-    const by = document.createElement('div'); by.className = 'cg-card-author'; by.textContent = a.author_name || tr('anonymous');
+    const by = document.createElement('div'); by.className = 'cg-card-author'; by.textContent = artistOf(a);
     const meta = document.createElement('div'); meta.className = 'cg-card-meta';
     const n = completions.get(a.id);
     meta.textContent = n ? tr('cgCompletions', { n }) : '';
@@ -535,7 +541,7 @@
     $('cgTodayThumb').src = cdnUrl(a.thumb_url || a.image_url);
     $('cgTodayThumb').alt = a.art_title || '';
     $('cgTodayTitle').textContent = a.art_title || tr('untitledArtwork');
-    $('cgTodayBy').textContent = a.author_name || tr('anonymous');
+    $('cgTodayBy').textContent = artistOf(a);
     const btn = $('cgTodayPlay');
     const going = inProgress(a.id);
     btn.textContent = going ? tr('cgResume', { pct: pct(a.id, going) }) : tr('cgStart');
@@ -641,7 +647,7 @@
     selectColor(firstOpenColor());
   }
   function fillSidePanel(a, level) {
-    const name = a.author_name || tr('anonymous');
+    const name = artistOf(a);
     for (const el of root.querySelectorAll('[data-art-title]')) el.textContent = a.art_title || tr('untitledArtwork');
     for (const el of root.querySelectorAll('[data-art-level]')) el.textContent = levelName(level);
     const thumb = $('cgSideThumb');
@@ -965,7 +971,7 @@
     by.textContent = '';
     const link = document.createElement('a');
     link.href = art.author_id ? profileUrl(art.author_id) : '#';
-    link.textContent = art.author_name || tr('anonymous');
+    link.textContent = artistOf(art);
     by.appendChild(link);
     // The finished board first, then the artist's picture through it.
     const fig = $('cgResultFigure');
@@ -1017,25 +1023,53 @@
       ctx.fillRect((i % b.w) * px, Math.floor(i / b.w) * px, px, px);
     }
   }
-  // A card to share: the finished board with the artist's credit under it.
-  function shareCardBlob(a, b) {
-    const px = 16, pad = 40, cap = 96;
+  // A card to share, as the site itself looks: the finished board as a paper
+  // print taped on cream, the title and the artist's credit under it. Every
+  // level comes out about the same size; the squares differ, not the card.
+  async function shareCardBlob(a, b) {
+    const px = Math.max(16, Math.floor(1024 / Math.max(b.w, b.h)));
+    const mat = 20, side = 76, top = 84, under = 178;
     const bw = b.w * px, bh = b.h * px;
+    const title = a.art_title || tr('untitledArtwork');
+    const credit = tr('cgShareCaption', { name: artistOf(a) });
+    // Jua comes in slices, fetched for the letters asked for. The page shows
+    // these words already, so they are nearly always here; never wait long —
+    // the share sheet has to open while the tap still counts.
+    if (document.fonts && document.fonts.load) {
+      await Promise.race([
+        document.fonts.load("400 46px 'Jua'", title + credit + '…').catch(() => {}),
+        new Promise(resolve => setTimeout(resolve, 1200)),
+      ]);
+    }
     const cv = document.createElement('canvas');
-    cv.width = bw + pad * 2; cv.height = bh + pad * 2 + cap;
-    const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#F7F7F5'; ctx.fillRect(0, 0, cv.width, cv.height);
+    cv.width = Math.max(760, bw + side * 2); cv.height = top + bh + under;
+    const ctx = cv.getContext('2d'), mid = cv.width / 2, x = Math.round(mid - bw / 2);
+    ctx.fillStyle = '#fff6e3'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = '#e6cfa6'; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.setLineDash([13, 10]);
+    ctx.strokeRect(24, 24, cv.width - 48, cv.height - 48); ctx.setLineDash([]);
+    ctx.save();
+    ctx.shadowColor = 'rgba(122,80,38,.24)'; ctx.shadowBlur = 34; ctx.shadowOffsetY = 14;
+    ctx.fillStyle = '#fffefb'; ctx.fillRect(x - mat, top - mat, bw + mat * 2, bh + mat * 2);
+    ctx.restore();
     const tmp = document.createElement('canvas');
     drawFinishedBoard(tmp, px, b);
-    ctx.drawImage(tmp, pad, pad);
-    ctx.fillStyle = '#1A3C2B';
-    ctx.font = 'bold 30px Pretendard, sans-serif';
-    ctx.textBaseline = 'top';
-    ctx.fillText((a.art_title || tr('untitledArtwork')).slice(0, 48), pad, pad + bh + 22);
-    ctx.fillStyle = '#5b6475';
-    ctx.font = '22px Pretendard, sans-serif';
-    ctx.fillText(tr('cgShareCaption', { name: a.author_name || tr('anonymous') }), pad, pad + bh + 60);
+    ctx.drawImage(tmp, x, top);
+    ctx.save();
+    ctx.translate(mid, top - mat); ctx.rotate(-1.6 * Math.PI / 180);
+    ctx.fillStyle = '#ffcbbe'; ctx.fillRect(-66, -18, 132, 36);
+    ctx.restore();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#5a3f30'; fitLine(ctx, title, mid, top + bh + 74, cv.width - 120, 46, 30);
+    ctx.fillStyle = '#86664f'; fitLine(ctx, credit, mid, top + bh + 124, cv.width - 120, 26, 20);
     return new Promise(resolve => cv.toBlob(resolve, 'image/png'));
+  }
+  // One line of the round lettering: smaller first, cut short only then.
+  function fitLine(ctx, text, x, y, maxW, size, least) {
+    const set = px => { ctx.font = `400 ${px}px 'Jua','Pretendard','Noto Sans KR',sans-serif`; };
+    let px = size, chars = [...text];
+    for (set(px); px > least && ctx.measureText(text).width > maxW; set(px)) px -= 2;
+    while (chars.length > 1 && ctx.measureText(text).width > maxW) { chars.pop(); text = chars.join('').trimEnd() + '…'; }
+    ctx.fillText(text, x, y);
   }
   // Shares one finished board as a picture: from the result screen (the
   // board just coloured) or from a finished card in the list (the board of
@@ -1473,7 +1507,7 @@
     if (!('panMode' in storedPrefs)) prefs.panMode = settings.pixelDragDefault === false;
     wireStage();
     applyToggles();
-    await loadMyProgress();
+    await Promise.all([loadMyProgress(), namesReady()]);
     show('list');
     await renderList(true);
     renderMine();

@@ -248,7 +248,7 @@ function titleCanvas(title, kicker, desc, wM, hM) {
   if (height() > Hc * 0.92) lines = [];
   let y = Math.max(0, (Hc - height()) / 2);
   g.fillStyle = INK_2; g.font = `400 ${kick}px ${FONT_CUTE}`;
-  g.fillText(kicker, Wc / 2, y + kick / 2);
+  g.fillText(wrapText(g, kicker, Wc * 0.96, 1)[0] || '', Wc / 2, y + kick / 2);
   y += kick + gap1;
   g.fillStyle = INK; g.font = `400 ${size}px ${FONT_CUTE}`;
   g.fillText(wrapText(g, title, Wc * 0.96, 1)[0] || '', Wc / 2, y + size / 2);

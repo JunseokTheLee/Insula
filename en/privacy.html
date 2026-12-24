@@ -85,7 +85,7 @@
       </div>
       <div class="legal-body legal-paper">
         <h2>What we collect</h2>
-        <p>When you sign in with Google, we receive your name, email, and profile photo through our authentication provider, Supabase. If you fill out your profile, we also store what you add: username, bio, links, country/city, and (optionally) disability tags. Anything you submit — artwork, comments, likes, exhibitions, follows — is stored too. If you visit the exhibition hall, so are your character’s look (its colors and what it wears), the items and snacks you win in the games, and the flowers you leave in front of artworks.</p>
+        <p>When you sign in with Google, we receive your name, email, and profile photo through our authentication provider, Supabase. If you fill out your profile, we also store what you add: username, bio, (optionally) an English name and English bio, links, country/city, and (optionally) disability tags. Anything you submit — artwork, comments, likes, exhibitions, follows — is stored too. If you visit the exhibition hall, so are your character’s look (its colors and what it wears), the items and snacks you win in the games, and the flowers you leave in front of artworks.</p>
         <h2>How we use it</h2>
         <p>To create and display your public profile and submitted artwork, and to power community features like likes, comments, exhibitions, follows, the games (find the piece, color by number), and artist stats. We don't sell your data, share it with third parties for their own marketing purposes, or use it for advertising.</p>
         <h2>Who we share it with</h2>
@@ -93,8 +93,8 @@
         <h2>Where it's stored</h2>
         <p>Data and images are stored with Supabase (hosted database and file storage) and served over HTTPS via Cloudflare. Sign-in is handled by Supabase Auth via Google, and we never see or store your Google password.</p>
         <h2>What's public</h2>
-        <p>Weavo is a public community gallery, not a private space. Your profile (name, avatar, username, bio, tags, country/city, links), submitted artwork, exhibitions, follows (including who you follow and who follows you), and comments are visible to anyone who visits the site.</p>
-        <p>While you are signed in and inside the <strong>exhibition hall</strong>, other signed-in members in the same room see your username, your character and where it is walking, live. That is a place in the hall, not your real location, and it is not stored. When you leave a flower in front of an artwork, its artist is notified with your username.</p>
+        <p>Weavo is a public community gallery, not a private space. Your profile (name, avatar, username, bio, English name and English bio, tags, country/city, links), submitted artwork, exhibitions, follows (including who you follow and who follows you), and comments are visible to anyone who visits the site.</p>
+        <p>While you are signed in and inside the <strong>exhibition hall</strong>, other signed-in members in the same room see your username (on the English pages your English name, if you have one), your character and where it is walking, live. That is a place in the hall, not your real location, and it is not stored. When you leave a flower in front of an artwork, its artist is notified with your username.</p>
         <h2>Your choices</h2>
         <ul>
           <li>Edit or remove your profile info anytime from your profile page.</li>
@@ -160,7 +160,7 @@
     </div>
     <div class="field">
       <label for="ep-bio">Bio <span class="field-hint">(optional)</span></label>
-      <textarea id="ep-bio" placeholder="Tell people a bit about yourself…" maxlength="300"></textarea>
+      <textarea id="ep-bio" placeholder="Tell people a bit about yourself…" maxlength="1000"></textarea>
     </div>
     <div class="field">
       <label id="ep-disabilities-label">Disabilities <span class="field-hint">(optional)</span></label>

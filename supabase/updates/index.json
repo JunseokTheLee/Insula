@@ -62,6 +62,7 @@
     {"number":57,"name":"member_type","area":"member","ko":"회원을 작가와 일반 회원으로 나누기","en":"Telling artists and members apart","before":true},
     {"number":58,"name":"stars_drop","area":"hall","ko":"별자리 기능 지우기","en":"Removing the constellation feature","before":true,"irreversible":true},
     {"number":59,"name":"hall","area":"hall","ko":"3D 전시장 — 캐릭터, 아이템, 꽃, 실시간 위치","en":"The 3D hall — characters, items, flowers, live positions","before":true},
-    {"number":60,"name":"hall_welcome","area":"hall","ko":"첫 로그인 선물 — 간식 3개와 꾸미기 아이템 1개","en":"First sign-in present — 3 snacks and 1 item to wear","irreversible":false,"sha256":"c68962cc0abeece1458e890013a59685c52962f99af600abc8eebc5cf5e8afb7"}
+    {"number":60,"name":"hall_welcome","area":"hall","ko":"첫 로그인 선물 — 간식 3개와 꾸미기 아이템 1개","en":"First sign-in present — 3 snacks and 1 item to wear","irreversible":false,"sha256":"c68962cc0abeece1458e890013a59685c52962f99af600abc8eebc5cf5e8afb7"},
+    {"number":61,"name":"profile_english","area":"member","ko":"프로필에 영어 이름과 영어 소개 추가 — 영어 페이지에 보임","en":"English name and English bio on profiles, shown on the English pages","irreversible":false,"sha256":"7734477825b93afd7e7ca8080dbda2a703af9368ea3786f4d20fab3f9d94c17f"}
   ]
 }
