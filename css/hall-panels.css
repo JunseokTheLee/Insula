@@ -305,7 +305,7 @@ a.hallv-artist:hover{text-decoration:underline;text-decoration-color:var(--h-cor
 .hallp-people{display:flex;align-items:center;gap:5px;margin-top:3px;font-size:14px;line-height:1.3;color:var(--h-ink-2);} .hallp-people .hi{font-size:20px;}
 .hallp-hall{background:var(--h-mint);} .hallp-hall .hi{font-size:.72em;} .hallu-face.hallp-hall{font-size:36px;} .hallp-here .hallp-hall{font-size:44px;border-color:var(--h-mint);}
 .hallp-join{display:grid;gap:11px;justify-items:stretch;padding:15px 16px 17px;border-radius:24px;background:#ffeccd;text-align:center;}
-.hallp-join p{font-size:15px;line-height:1.5;word-break:keep-all;}
+.hallp-join p{font-size:15px;line-height:1.5;word-break:keep-all;text-wrap:balance;}
 .hallp-flowers{--font:var(--h-cute);display:flex;align-items:center;gap:9px;padding:9px 18px 8px 14px;border-radius:22px;background:var(--h-pink);font-size:16px;line-height:1.3;}
 .hallp-flowers .hi{font-size:32px;} .hallp-flowers > span{word-break:keep-all;text-wrap:balance;} .hallp-flowers strong{margin-left:auto;font-size:20px;font-weight:400;white-space:nowrap;}
 .hallp-doing{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(max(150px,14ch),100%),1fr));gap:12px;}
@@ -313,6 +313,8 @@ a.hallv-artist:hover{text-decoration:underline;text-decoration-color:var(--h-cor
 .hallp-doing .hi{flex:none;font-size:30px;margin-left:-2px;}
 .hallp-bag{gap:9px;} .hallp-bag[data-slot="snack"]{--face:var(--h-mint);--lip:var(--h-mint-lip);} .hallp-bag[data-slot="cat"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
 .hallp-bag .hallu-item{margin:-4px -2px -4px -5px;} .hallp-bag .h-badge{flex:none;margin-left:auto;background:var(--h-milk);}
+/* A guest's, with a lock on it: the longer Korean name still fits on one line of a phone 360 wide. */
+.hallp-bag.shut{gap:6px;padding-inline:12px 11px;} .hallp-bag.shut .hi-lock{margin:0 0 0 auto;font-size:23px;}
 .hallp-dress{--face:#ffd9c9;--lip:#f0ac94;} .hallp-how{--face:var(--h-blue);--lip:var(--h-blue-lip);}
 
 .hallp-main{margin-top:20px;}

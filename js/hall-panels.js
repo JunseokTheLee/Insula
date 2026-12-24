@@ -4,11 +4,14 @@
 // hall-catalog.js, hall-viewer.js (Hall.ui). Styles: css/hall-panels.css (.hallp).
 //
 // Hall.panels.create({ mount, sound }) -> panels     one panel is open at a time
-//   panels.menu({ rooms, current, count, signedIn, flowers, items, ready,
-//                 onRoom(id), onCloset(), onBag(slot), onSignIn(), onHelp() })
+//   panels.menu({ rooms, current, count, signedIn, gift, flowers, items, ready,
+//                 onRoom(id), onCloset(), onBag(slot), onSignIn(kind), onHelp() })
 //        rooms: [Room]; current: id of the room we are in; count: people in it;
 //        flowers: how many my artworks have been given in all (null: not an artist, or signed out);
-//        items: Map<key, qty> of what I have; ready: it could be read
+//        items: Map<key, qty> of what I have; ready: it could be read;
+//        gift: a guest may be promised the welcome present (said above the button to sign in);
+//        onSignIn: 'hello' that button, 'snack' | 'cat' a bag, which a guest sees with a lock on it —
+//        as long as there is a game to fill it (Hall.ui.games)
 //   panels.bag({ slot, items, ready }) => Promise<key | null>    what I have of one kind, 'snack' or
 //                                       'cat', to pick one from, and how to come by more; null when
 //                                       dismissed
@@ -78,7 +81,7 @@
     const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
 
     // ---------- the menu ----------
-    function menu({ rooms, current, count = 1, signedIn, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp }) {
+    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp }) {
       const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
 
       const place = make('div', 'h-card hallp-here'), words = make('div');
@@ -87,14 +90,14 @@
       place.append(portraitOf(here), words); side.append(place);
 
       if (!signedIn) {
-        const box = make('div', 'hallp-join'); box.append(make('p', 'h-text', tr('hallNeedSignIn')), button({ cls: 'h-btn main', icon: 'login', text: tr('hallPanelSignIn') }, chosen(onSignIn)));
+        const box = make('div', 'hallp-join'); box.append(make('p', 'h-text', tr(gift ? 'hallGiftOffer' : 'hallNeedSignIn')), button({ cls: 'h-btn main', icon: 'login', text: tr('hallPanelSignIn') }, chosen(() => onSignIn('hello'))));
         side.append(box);
       }
       if (typeof flowers === 'number') {
         const f = make('div', 'hallp-flowers'); f.append(icon('flower'), make('span', '', tr('hallPanelFlowers')), make('strong', '', tr('hallPanelFlowersN', { n: flowers.toLocaleString() }))); side.append(f);
       }
       const doing = make('div', 'hallp-doing');
-      if (signedIn) for (const slot of BAGS) if (slot !== 'cat' || settings.hallCatEnabled !== false) doing.append(bagOf(slot, ready ? items : null, chosen(() => onBag(slot))));
+      if (signedIn || H.ui.games(settings)) for (const slot of BAGS) if (slot !== 'cat' || settings.hallCatEnabled !== false) doing.append(signedIn ? bagOf(slot, ready ? items : null, chosen(() => onBag(slot))) : lockedBag(slot, chosen(() => onSignIn(slot))));
       doing.append(button({ cls: 'h-btn hallp-dress', icon: 'hanger', text: tr('hallClosetTitle') }, chosen(onCloset)), button({ cls: 'h-btn hallp-how', icon: 'help', text: tr('hallHelp') }, chosen(onHelp)));
       side.append(doing); H.ui.sheet(el);
 
@@ -108,11 +111,17 @@
       show('menu', tr('hallMenu'), side, main, away);
     }
     // The button of a bag: the first thing in it, what it is, how many there are. items null: nobody knows.
+    const bagName = slot => tr(slot === 'cat' ? 'hallBagCat' : 'hallBagSnack');
     function bagOf(slot, items, go) {
-      const mine = items ? owned(slot, items) : [], n = mine.reduce((sum, i) => sum + items.get(i.key), 0), name = tr(slot === 'cat' ? 'hallBagCat' : 'hallBagSnack');
+      const mine = items ? owned(slot, items) : [], n = mine.reduce((sum, i) => sum + items.get(i.key), 0), name = bagName(slot);
       const b = button({ cls: 'h-btn hallp-bag', text: name, label: items ? tr('hallPanelSnack', { name, n }) : name }, go);
       b.dataset.slot = slot; b.prepend(mine.length ? item(mine[0].key, 40) : icon(slot === 'cat' ? 'cat' : 'cookie')); if (items) b.append(make('span', 'h-badge', `×${n}`));
       return b;
+    }
+    // A guest's: as bright as anybody's, for it does open — to the way of getting something into it.
+    function lockedBag(slot, go) {
+      const name = bagName(slot), b = button({ cls: 'h-btn hallp-bag shut', icon: slot === 'cat' ? 'cat' : 'cookie', text: name, label: `${name}, ${tr('hallLocked')}` }, go);
+      b.dataset.slot = slot; b.append(icon('lock')); return b;
     }
     const portraitOf = r => { if (r.artist) return face(r.artist.name, r.artist.avatar); const s = make('span', 'hallu-face hallp-hall'); s.append(icon('gallery')); return s; };
     // A room's door plate. What is written on it is the artist's name; what is

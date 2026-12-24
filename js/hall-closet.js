@@ -16,6 +16,10 @@
 //                                strip beside a notch). The world puts the doll in the middle of what
 //                                is left.
 //   closet.onClose = () => {}
+//   closet.onSignIn = null | kind => {}   a guest wants what takes signing in: 'items' (the button
+//                                beside the way to more of them), 'photo' (my doll as profile picture).
+//                                The closet stays open under whatever that shows. null: the site's own
+//                                sign-in window
 //
 // A page of a sticker book: on top the three things worn now, under them one
 // coloured tab per place to dress and one for the colours it has soaked up,
@@ -63,7 +67,7 @@
     getSiteSettings().then(s => { settings = s; });
 
     const closet = {
-      onLook: null, onClose: null, get isOpen() { return !!my; }, open, close,
+      onLook: null, onClose: null, onSignIn: null, get isOpen() { return !!my; }, open, close,
       setLook(look) {
         if (!my) return; my.look = { ...look }; for (const [slot] of WEAR) drawPocket(slot);
         if (tab !== 'color') { press(); return; }
@@ -150,13 +154,17 @@
       live.textContent = on ? tr('hallClosetPutOn', { item: window.hallItemName(key) }) : tr('hallClosetTookOff', { item: window.hallItemName(key) });
       sound.play('pop'); changed();
     }
+    function askSignIn(kind) {
+      if (closet.onSignIn) { closet.onSignIn(kind); return; }
+      if (kind === 'photo') toast(tr('hallClosetPhotoSignIn')); openAuthModal();
+    }
     function changed() { if (closet.onLook) closet.onLook({ ...my.look }); }
 
     function howToGet(n) {
       const box = make('div', 'hallc-get'), words = make('div'); box.append(icon('gift'), words);
       if (my.signedIn && !my.ready) { words.append(make('strong', '', tr('hallClosetNotReady'))); return box; }
       words.append(make('strong', '', tr('hallClosetMissing', { n })));
-      if (!my.signedIn) { words.append(make('span', 'h-text', tr('hallClosetSignIn'))); box.append(row(button({ cls: 'h-btn small main', icon: 'login', text: tr('hallPanelSignIn') }, () => openAuthModal()))); return box; }
+      if (!my.signedIn) { words.append(make('span', 'h-text', tr('hallClosetSignIn'))); box.append(row(button({ cls: 'h-btn small main', icon: 'login', text: tr('hallPanelSignIn') }, () => askSignIn('items')))); return box; }
       const games = H.ui.games(settings); if (games) { words.append(make('span', 'h-text', tr('hallClosetEarn'))); box.append(games); }
       return box;
     }
@@ -205,7 +213,7 @@
     }
     function leavePhoto() { if (snap && snap.saving) return; dropPhoto(); showPhoto(false); nowRow.querySelector('.hallc-shoot').focus({ preventScroll: true }); }
     async function shoot() {
-      if (!my.signedIn) { toast(tr('hallClosetPhotoSignIn')); openAuthModal(); return; }
+      if (!my.signedIn) { askSignIn('photo'); return; }
       const mine = snap = { blob: null, url: '', saving: false }, gone = () => snap !== mine || !my;
       showPhoto(true);
       const card = make('div', 'hallc-polaroid'), pane = make('div', 'hallc-pane'); pane.append(icon('camera')); card.append(pane, make('span', 'hallc-caption', new Date().toLocaleDateString(CURRENT_LANG)));
