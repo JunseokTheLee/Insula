@@ -30,8 +30,11 @@ async function fetchArtwork(id) {
   return data;
 }
 
+// The name is the one the page shows (lightbox.js lbAuthorName): on the English
+// pages the artist's English name if they have one. functions/en/artworks/[id].js
+// fills in the same on the server; addresses do not change with it.
 function updateArtworkMeta(sub) {
-  const name = sub.author_name || tr('anonymous');
+  const name = lbAuthorName(sub) || tr('anonymous');
   const title = sub.art_title ? `${sub.art_title} — ${name} | Weavo` : `${name} | Weavo`;
   const description = sub.art_description
     ? sub.art_description.slice(0, 300)
@@ -40,7 +43,7 @@ function updateArtworkMeta(sub) {
 }
 
 function renderArtworkJsonLd(sub) {
-  const name = sub.author_name || tr('anonymous');
+  const name = lbAuthorName(sub) || tr('anonymous');
   const project = sub.mosaic_projects;
   const data = {
     '@context': 'https://schema.org',
@@ -96,8 +99,11 @@ async function loadArtworkPage(id) {
   setupBackLink(backBtn);
   renderArtworkBreadcrumb(sub);
   populateLightboxContent(sub); // also renders the piece usage line (lightbox.js)
-  updateArtworkMeta(sub);
-  renderArtworkJsonLd(sub);
+  // The English names first (never rejects): what the server put in the head
+  // must not be overwritten with the username for a moment.
+  const describe = () => { updateArtworkMeta(sub); renderArtworkJsonLd(sub); };
+  if (CURRENT_LANG === 'en' && typeof loadEnglishNames === 'function') loadEnglishNames().then(describe);
+  else describe();
   // Set once the actual image dimensions are known, to give the browser a
   // real intrinsic size up front (reduces layout shift) — the markup's
   // placeholder width/height only hold the aspect ratio until this fires.
