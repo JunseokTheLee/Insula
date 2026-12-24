@@ -1,4 +1,4 @@
-import { pgFetchOne } from '../../_lib/supabase.js';
+import { pgFetchOne, pgFetchEnglishProfile } from '../../_lib/supabase.js';
 import { renderEntityPage, notFoundResponse } from '../../_lib/render.js';
 
 const SITE = 'https://weavo.art';
@@ -30,9 +30,11 @@ export async function onRequestGet({ params, request, env }) {
   // Prefer the artist's username for the creator link, same as the client's
   // own canonicalization in profile-view.js — falls back to the raw id if
   // they haven't set one.
-  const author = sub.author_id ? await pgFetchOne(`profiles?id=eq.${encodeURIComponent(sub.author_id)}&select=username`) : null;
+  const author = sub.author_id ? await pgFetchEnglishProfile(`id=eq.${encodeURIComponent(sub.author_id)}`, 'username') : null;
   const authorHandle = (author && author.username) || sub.author_id;
-  const name = sub.author_name || 'Anonymous';
+  // The name stored with the artwork is a copy of the username; the artist's
+  // English name, when there is one, goes before it.
+  const name = (author && author.name_en) || sub.author_name || 'Anonymous';
 
   const canonical = `${SITE}/en/artworks/${encodeURIComponent(sub.id)}`;
   const title = sub.art_title ? `${sub.art_title} — ${name} | Weavo` : `${name} | Weavo`;
