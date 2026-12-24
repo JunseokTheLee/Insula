@@ -651,11 +651,16 @@ const T = {
   miniGood: 'Nice!', miniWell: 'Well done', miniAgainOne: 'One more!', miniOnward: 'On we go!', miniAll: 'You found the whole picture!', miniFound: '{n}% found',
   // Mini games: same pictures
   // Mini games: picture bricks
+  miniBrickStart: 'Slide left and right to catch the ball', miniBrickTap: 'Press the screen to send the ball off', miniBrickBehind: 'A picture hides behind the bricks', miniBrickWide: 'A longer cushion!', miniBrickStar: 'Star ball! Straight through the bricks', miniBrickThree: 'Now there are three balls!',
+  miniBrickRow: '{n} in a row!', miniBrickLast: 'Your last heart!', miniBrickAgain: 'Never mind, press again', miniBrickOut: 'No hearts left', miniBrickRest: '{n} bricks still standing',
   // Mini games: land of the picture
   miniLandStart: 'Press and push: the doll walks that way', miniLandGoal: 'Win 75% of the picture', miniLandDraw: 'Draw a line round a piece of land',
   miniLandIce: 'An ice candy! The dust is frozen', miniLandCaught: 'You caught the dust!', miniLandThin: 'Dust on both sides: only the line is yours', miniLandBig: 'Wow, a big one!',
   miniLandLast: 'Your last heart. Smaller steps?', miniLandHit: 'Oops, the dust touched you',
   // Mini games: picture bubbles
+  miniBubbleLeft: 'Bubbles left', miniBubbleSwap: 'Swap', miniBubbleSwapLong: 'Swap with the next bubble', miniBubbleStart: 'Press and aim, let go to shoot', miniBubbleThree: 'Bring three of a kind together',
+  miniBubbleHint: 'Three of a kind that touch will pop', miniBubbleRainbow: 'You got a rainbow bubble!', miniBubbleFall: 'Down they all come!', miniBubbleRun: '{n} in a row!', miniBubblePop: 'Pop, pop!', miniBubbleMany: '{n} pops!',
+  miniBubbleFew: '5 bubbles left', miniBubbleOut: 'No bubbles left', miniBubbleRest: '{n} bubbles still up there', miniBubbleMore: 'Get {n} more bubbles',
   // Mini games: change places
   // The pads in the hall's garden (js/hall-garden-pads.js)
   flowersReceived: 'Flowers received in the hall: {n}',
