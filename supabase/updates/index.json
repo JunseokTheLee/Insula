@@ -64,6 +64,7 @@
     {"number":59,"name":"hall","area":"hall","ko":"3D 전시장 — 캐릭터, 아이템, 꽃, 실시간 위치","en":"The 3D hall — characters, items, flowers, live positions","before":true},
     {"number":60,"name":"hall_welcome","area":"hall","ko":"첫 로그인 선물 — 간식 3개와 꾸미기 아이템 1개","en":"First sign-in present — 3 snacks and 1 item to wear","irreversible":false,"sha256":"c68962cc0abeece1458e890013a59685c52962f99af600abc8eebc5cf5e8afb7"},
     {"number":61,"name":"profile_english","area":"member","ko":"프로필에 영어 이름과 영어 소개 추가 — 영어 페이지에 보임","en":"English name and English bio on profiles, shown on the English pages","irreversible":false,"sha256":"7734477825b93afd7e7ca8080dbda2a703af9368ea3786f4d20fab3f9d94c17f"},
-    {"number":62,"name":"hall_patches","area":"hall","ko":"옷에 붙인 그림 조각 저장, 작가가 자기 작품을 옷 무늬에서 빼는 선택","en":"Saving pieces of pictures worn on clothes, and an artist's choice to leave an artwork out","irreversible":false,"sha256":"4cd3f2932f1db05e730ac8bc93e851fedb8be9e74aa59629c8fad54d7976f0ed"}
+    {"number":62,"name":"hall_patches","area":"hall","ko":"옷에 붙인 그림 조각 저장, 작가가 자기 작품을 옷 무늬에서 빼는 선택","en":"Saving pieces of pictures worn on clothes, and an artist's choice to leave an artwork out","irreversible":false,"sha256":"4cd3f2932f1db05e730ac8bc93e851fedb8be9e74aa59629c8fad54d7976f0ed"},
+    {"number":63,"name":"garden","area":"hall","ko":"우리의 정원 — 물감 모으기, 심고 키우기, 식물 카드, 완성한 꽃 달기, 정원의 실시간 위치","en":"Our Garden — gathering paint, planting and growing, plant cards, wearing a grown flower, live positions","irreversible":false,"sha256":"bfaf0f84f813afe55919b9f636d8cbb84bd2a5a1356ad3c4bf2630d0b36943eb"}
   ]
 }
