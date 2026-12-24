@@ -281,7 +281,7 @@ const T = {
   hallGiftTitle: '환영 선물이 도착했어요!', hallGiftText: '간식은 메뉴의 내 간식에, 꾸미기 아이템은 내 캐릭터 꾸미기에 넣어 두었어요.', hallGiftOk: '고마워요!',
   hallBack: '{name}님, 어서 오세요!', hallLookKept: '지금까지 모은 색을 저장했어요',
   // [/hall: asking a guest]
-  // [garden: 우리의 정원 — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall.js]
+  // [garden: 우리의 정원 — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   // {iga}: 이 or 가, whichever the name before it takes (words.iga); English leaves it out.
   gardenKindDaisy: '데이지', gardenKindDandelion: '민들레', gardenKindViolet: '제비꽃', gardenKindClover: '토끼풀', gardenKindForgetmenot: '물망초',
   gardenKindTulip: '튤립', gardenKindSunflower: '해바라기', gardenKindPoppy: '꽃양귀비', gardenKindLavender: '라벤더',
@@ -289,17 +289,18 @@ const T = {
   gardenKindTangerine: '감귤나무', gardenKindApple: '사과나무', gardenKindLemon: '레몬나무', gardenKindCamelliatree: '동백나무',
   gardenKindCherry: '벚나무', gardenKindZelkova: '느티나무', gardenKindBlossom: '꽃나무', gardenKindRainbow: '무지개나무',
   gardenSprout: '새싹', gardenYoungFlower: '어린 꽃', gardenYoungBush: '어린 꽃덤불', gardenYoungTree: '어린 나무',
-  gardenCanPaintLabel: '모은 물감 {need} 가운데 {have}', gardenCanGo: '정원으로', gardenCanGoLabel: '물감이 가득 찼어요. 우리의 정원으로 가기', gardenCanWater: '물 주기', gardenCanWaterLabel: '물감이 가득 찼어요. 정원에 물 주기',
+  gardenCanPaintLabel: '모은 물감 {need} 가운데 {have}', gardenCanGo: '정원으로', gardenCanGoLabel: '물감이 가득 찼어요. 우리의 정원으로 가기', gardenCanWater: '물 주기', gardenCanWaterLabel: '물감이 가득 찼어요. 물뿌리개를 들고 심거나 물 주기', gardenCanDown: '내려놓기', gardenCanDownLabel: '물뿌리개 내려놓기',
   gardenFull: '그림의 색이 가득 모였어요. 정원에 작은 생명을 피워볼까요?',
-  gardenFind: '내 식물 찾기', gardenFindGoing: '내 식물을 보러 가는 중이에요', gardenFindNone: '아직 심은 식물이 없어요. 물감이 가득 차면 빈 땅에 심을 수 있어요',
-  gardenPaint: '그림의 색이 물감이 되었어요 · {have}/{need}', gardenPaintSame: '이미 물감으로 담은 그림이에요. 다른 그림도 만나 보세요',
-  gardenHintCollect: '서로 다른 그림 {n}점을 천천히 보면 물감이 가득 차요', gardenHintStroll: '식물을 누르면 그 안에 담긴 그림을 볼 수 있어요',
-  gardenHintPlant: '빈 땅을 눌러 심어요', gardenHintWater: '내 식물을 눌러 물을 줘요', gardenHintBoth: '빈 땅을 눌러 심거나, 내 식물을 눌러 물을 줘요',
-  gardenWalking: '물뿌리개를 들고 가는 중이에요', gardenPouring: '그림의 색을 부어 주는 중이에요',
-  gardenPlanted: '새싹이 올라왔어요! 무엇이 될지는 아직 비밀이에요', gardenGrew: '조금 더 자랐어요!', gardenGrown: '다 자랐어요! {kind}', gardenFirstBloom: '당신이 만난 그림들이 한 송이 꽃이 되었어요.',
+  gardenFind: '내 식물 찾기', gardenFound: '저기 있어요! 이 정원에 내 식물이 {n}개 있어요', gardenNoneYet: '아직 심은 식물이 없어요. 물감이 가득 차면 빈 땅에 심을 수 있어요',
+  gardenRoom: '함께 가꾸는 곳',
+  gardenSoaked: '그림의 색이 몸에 물들었어요 · {n}/{need}', gardenGather: '서로 다른 그림 {n}점을 더 보면 물감이 가득 차요', gardenMore: '물감이 조금 모자라요. 전시장에서 새 그림 {n}점을 더 만나고 와요',
+  gardenChoose: '심고 싶은 자리나, 물을 줄 내 식물을 눌러 주세요', gardenLater: '물뿌리개를 내려놓았어요. 언제든 다시 들 수 있어요', gardenFirstFlower: '첫 식물은 꽃이에요. 꽃 화단의 빈자리를 골라 주세요',
+  gardenHint: '식물을 누르면 그 안에 담긴 그림을 볼 수 있어요', gardenHintFull: '물뿌리개를 누르면 심거나 물을 줄 수 있어요', gardenHintFirst: '꽃 화단을 눌러 첫 꽃을 심어요', gardenHintPlant: '빈 땅을 눌러 심거나, 내 식물을 눌러 물을 줘요',
+  gardenPlanted: '새싹이 올라왔어요! 무엇이 될지는 아직 비밀이에요', gardenGrew: '조금 더 자랐어요!',
+  gardenBloomed: '당신이 만난 그림들이 한 송이 꽃이 되었어요.', gardenBloomedBush: '당신이 만난 그림들이 꽃덤불이 되었어요.', gardenBloomedTree: '당신이 만난 그림들이 한 그루 나무가 되었어요.',
   gardenNoPaint: '물감이 아직 다 모이지 않았어요. 그림을 조금 더 보고 와요', gardenNoTaken: '방금 다른 분이 이 자리에 심었어요. 물감은 그대로예요. 다른 자리를 골라 주세요',
   gardenNoMine: '다른 분이 키우는 식물이에요. 물감은 그대로예요', gardenNoGrown: '벌써 다 자란 식물이에요. 물감은 그대로예요', gardenNoPlace: '여기에는 심을 수 없어요. 물감은 그대로예요',
-  gardenNoOff: '지금은 정원이 쉬고 있어요. 물감은 그대로예요', gardenNoSignIn: '로그인하면 심을 수 있어요. 모은 물감은 그대로예요', gardenNoError: '연결이 잠시 끊겼어요. 물감은 그대로예요. 조금 뒤에 다시 해 주세요',
+  gardenNoOff: '지금은 정원이 쉬고 있어요. 물감은 그대로예요', gardenNoSignin: '로그인하면 심을 수 있어요. 모은 물감은 그대로예요', gardenNoError: '연결이 잠시 끊겼어요. 물감은 그대로예요. 조금 뒤에 다시 해 주세요',
   gardenLoadFailed: '정원의 식물을 불러오지 못했어요. 조금 뒤에 다시 들어와 주세요',
   gardenOf: '{name}의 {what}', gardenMine: '내 {what}', gardenSecret: '아직 비밀이에요', gardenSecretText: '무엇으로 자랄지는 다 자란 뒤에 알 수 있어요.',
   gardenLeft: '물을 {n}번 더 주면 다 자라요', gardenLeftOne: '물을 한 번만 더 주면 다 자라요', gardenColors: '이 식물에 담긴 색 {n}가지',
@@ -307,9 +308,9 @@ const T = {
   gardenWorksBush: '{n}개의 작품이 이 꽃덤불의 일부가 되었어요', gardenWorksBushOne: '작품 하나가 이 꽃덤불의 일부가 되었어요',
   gardenWorksTree: '{n}개의 작품이 이 나무의 일부가 되었어요', gardenWorksTreeOne: '작품 하나가 이 나무의 일부가 되었어요',
   gardenWorksShown: '지금 볼 수 있는 작품 {n}점', gardenWorksNone: '지금은 볼 수 있는 작품이 없어요', gardenWorksLoading: '함께한 작품을 불러오고 있어요', gardenWorksFailed: '함께한 작품을 불러오지 못했어요', gardenWorkLabel: '{title}, {name}. 크게 보기',
-  gardenWear: '머리에 달기', gardenWearOff: '머리에서 떼기', gardenWorn: '꽃을 머리에 달았어요', gardenWornOff: '꽃을 머리에서 뗐어요', gardenWearFailed: '꽃을 달지 못했어요. 조금 뒤에 다시 해 주세요',
+  gardenWear: '머리에 달기', gardenWearOff: '머리에서 떼기', gardenWorn: '꽃을 머리에 달았어요', gardenUnworn: '꽃을 머리에서 뗐어요', gardenWearFailed: '꽃을 달지 못했어요. 조금 뒤에 다시 해 주세요',
   gardenSignBy: '{name}{iga} 키운 나무', gardenSignByNobody: '함께 가꾸는 나무', gardenSignWorks: '{n}개의 작품이 이 나무의 일부가 되었습니다.', gardenSignWorksOne: '작품 하나가 이 나무의 일부가 되었습니다.',
-  gardenJoin: '정원에 심어 볼까요?', gardenJoinText: '로그인하면 지금까지 모은 색으로 정원에 심을 수 있어요. 심은 식물은 모두가 함께 거니는 정원에 남아요.',
+  gardenJoinTitle: '정원에 심어 볼까요?', gardenJoinText: '모은 물감은 그대로 둘게요. 로그인하면 정원에 심을 수 있고, 심은 식물은 모두가 함께 거니는 정원에 남아요.',
   gardenHelp: '우리의 정원', gardenHelpText: '서로 다른 그림을 천천히 보면 몸에 물감이 모여요. 가득 차면 정원에 나가 새싹을 심거나 내 식물에 물을 줘요.',
   // [/garden]
 

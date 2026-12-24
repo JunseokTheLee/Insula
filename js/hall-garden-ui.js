@@ -4,33 +4,34 @@
 // Styles: css/hall-garden.css (.hallg-…), on top of the menu's sheet (.hallp,
 // css/hall-panels.css). hall.html knows nothing of it: everything is made here.
 //
-// Hall.gardenUi.create({ root, onCan, onFind, onWork, onWear, picture, sound }) -> ui
-//        root      the hall (#hall)
+// Hall.gardenUi.create({ root, mount, sound, onCan, onFind, onWork, onWear, picture }) -> ui      (js/hall-garden.js)
+//        root      the hall (#hall) · mount   where its cards go (#hallPanels)
 //        onCan()   the watering can was pressed, full or not
 //        onFind()  "my plants" was pressed
 //        onWork(work, el)   an artwork on the card was pressed; the card stays open: the large view
 //                  opens over it, and when that closes the focus is back on `el`
-//        onWear(plant | null)   put this flower of mine on my head | take it off. May answer with a
-//                  promise of { ok }: the button waits for it, and turns round by itself when ok
+//        onWear(plant | null)   put this flower of mine on my head | take it off → promise of true when
+//                  done: the button waits for it, and turns round
 //        picture(id) → { id, title, artistName, thumb, image } | null    null: not to be seen, left out
-//        onWear, sound: optional (without onWear there is no such button)
-//   ui.can({ have, need, full, where, colors } | null)     where: 'hall' | 'garden'. colors (optional): what is
-//                  in the can, oldest first. While it fills it is a small quiet button; full, a sticker
+//        mount, onWear, sound: optional (without onWear there is no such button)
+//   ui.can({ have, need, full, where, on, colors } | null)     where: 'hall' | 'garden'. on: the can is in my hand,
+//                  ready to plant or water: another press puts it away. colors (optional): what is in it, oldest first. While it fills it is a small quiet button; full, a sticker
 //                  that nods now and then. The first time ever a bubble says what it is for: at a quiet
 //                  moment, once per browser. Can be called as often as one likes.
 //   ui.find(on)    the button "my plants". Up, it means: we are in the garden (the hall's own flower
 //                  button makes room; so does `where: 'garden'`)
-//   ui.card({ plant, works, worn } | null)     plant: Plant. works: [id or Work], newest first; undefined: still
-//                  being read; null: could not be read. worn: it is on my head. For the plant that is up
-//                  already it only changes what is on the card. null closes it, so does ui.close()
+//   ui.card({ plant, works, failed, worn } | null)     plant: Plant. works: [Work or id], newest first; null: still
+//                  being read. failed: they could not be. worn: the flower on my head (Look.flower), or whether
+//                  it is this one. For the plant that is up already it only changes what is on the card. null
+//                  closes it, so does ui.close()
 //   ui.pointer({ x, y, angle } | null)     toward a plant of mine that is off the screen. x, y: CSS pixels in root,
 //                  kept away from the edges and the buttons here; angle: radians on the screen, 0 to the
 //                  right, clockwise. Every frame if need be: only a transform is written
-//   ui.isOpen · ui.onClose = () => {}      the card; however it was closed
+//   ui.isOpen · ui.onClose = () => {}      the card; once, however it was closed. Not when an artwork is seen large over it
 //
 // Hall.gardenUi.words — sentences more than one file needs, in the page's language:
 //   kind(key) · what(plant) "Sprout", "Young Tree", "Tangerine Tree" · title(plant) "Jun's Tangerine Tree"
-//   works(plant, n) · sign(plant) → { line1, line2 } for the wooden sign · refuse(reason) · iga(name) 이 | 가
+//   works(plant, n) · sign(plant) → { line1, line2 } for the wooden sign · bloomed(plant) it is fully grown · iga(name) 이 | 가
 "use strict";
 (function (H) {
   const { make, icon, button } = H.ui, { clamp } = H.util;
@@ -70,7 +71,7 @@
       line1: nameOf(p) ? tr('gardenSignBy', { iga: iga(nameOf(p)), name: nameOf(p) }) : tr('gardenSignByNobody'),
       line2: tr(p.count === 1 ? 'gardenSignWorksOne' : 'gardenSignWorks', { n: Number(p.count || 0).toLocaleString() }),
     }),
-    refuse: reason => tr({ signin: 'gardenNoSignIn', paint: 'gardenNoPaint', taken: 'gardenNoTaken', notmine: 'gardenNoMine', grown: 'gardenNoGrown', place: 'gardenNoPlace', off: 'gardenNoOff' }[reason] || 'gardenNoError'),
+    bloomed: p => tr({ Flower: 'gardenBloomed', Bush: 'gardenBloomedBush', Tree: 'gardenBloomedTree' }[family(p)]),
   };
   H.gardenUi = { create, words };
 
@@ -127,7 +128,7 @@
   }
 
   // ================= on the screen =================
-  function create({ root, onCan, onFind, onWork, onWear = null, picture, sound = null }) {
+  function create({ root, mount = null, onCan, onFind, onWork, onWear = null, picture, sound = null }) {
     const pop = () => { if (sound) sound.play('pop'); };
     const before = root.querySelector('.hall-ask') || root.querySelector('.hall-panels'), put = el => (before && before.parentNode === root ? before.before(el) : root.append(el));
 
@@ -149,16 +150,18 @@
     const inGarden = () => root.classList.toggle('hallg-in', finding || place === 'garden');
     function setCan(next) {
       if (!next) { if (state) { state = null; was = ''; show(can, false); hush(); } place = ''; inGarden(); return; }
-      const need = whole(next.need, 1, 99, 5), have = whole(next.have, 0, need, 0), full = next.full == null ? have >= need : !!next.full, where = next.where === 'garden' ? 'garden' : 'hall', colors = clean(next.colors, 6);
-      const now = [need, have, full, where, colors].join(); if (now === was) return;
+      const need = whole(next.need, 1, 99, 5), have = whole(next.have, 0, need, 0), full = next.full == null ? have >= need : !!next.full, where = next.where === 'garden' ? 'garden' : 'hall', held = full && !!next.on, colors = clean(next.colors, 6);
+      const now = [need, have, full, where, held, colors].join(); if (now === was) return;
       const more = !!state && have > state.have, first = full && !(state && state.full);
       was = now; state = { need, have, full, where }; place = where; inGarden();
       paint(can1, full ? 1 : have / need, colors);
-      can.classList.toggle('full', full); can2.textContent = full ? tr(where === 'garden' ? 'gardenCanWater' : 'gardenCanGo') : `${have}/${need}`;
-      can.setAttribute('aria-label', full ? tr(where === 'garden' ? 'gardenCanWaterLabel' : 'gardenCanGoLabel') : tr('gardenCanPaintLabel', { have, need }));
+      can.classList.toggle('full', full); can.classList.toggle('held', held);
+      can2.textContent = full ? tr(held ? 'gardenCanDown' : where === 'garden' ? 'gardenCanWater' : 'gardenCanGo') : `${have}/${need}`;
+      can.setAttribute('aria-label', full ? tr(held ? 'gardenCanDownLabel' : where === 'garden' ? 'gardenCanWaterLabel' : 'gardenCanGoLabel') : tr('gardenCanPaintLabel', { have, need }));
       if (more) { can.classList.remove('drop'); void can.offsetWidth; can.classList.add('drop'); }       // a drop has fallen in
       show(can, true);
-      if (!full) hush(); else if (first) wait();
+      if (held) remember();                                   // in the garden with the can in hand: there is nothing left to explain
+      if (!full || held) hush(); else if (first) wait();
     }
 
     // ---------- what it is for, said once ----------
@@ -195,7 +198,7 @@
     const el = make('section', 'hallp hallg-card'), sheet = make('div', 'h-sheet hallp-sheet'), head = make('header', 'hallp-head'), badge = make('span', 'hallg-badge'), title = make('h2'), body = make('div', 'hallp-body');
     el.hidden = true; el.tabIndex = -1; title.id = 'hallgTitle'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'hallgTitle');
     head.append(badge, title, button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => close())); sheet.append(head, body); el.append(sheet);
-    (root.querySelector('.hall-panels') || root).append(el);
+    (mount || root.querySelector('.hall-panels') || root).append(el);
     let open = null, hideTimer = 0, left = null;                 // open: the plant that is up; left: the artwork whose large view is over the card
     const ui = { can: setCan, find: on => { finding = !!on; show(find, finding); inGarden(); }, card, pointer, close, get isOpen() { return !!open; }, onClose: null };
 
@@ -222,7 +225,9 @@
     // The large view gives the focus back to the card as a whole: on to the artwork it was about.
     el.addEventListener('focus', () => { const n = left; left = null; if (n && n.isConnected) n.focus({ preventScroll: true }); });
 
-    function fill({ plant: p, works, worn = false }) {
+    // What is worn is known by its kind and its first two colours (Look.flower).
+    const isWorn = (p, worn) => { if (typeof worn !== 'string') return !!worn; const c = clean(p.colors), hex = i => String(c[i] || c[0] || '').slice(1).toLowerCase(); return worn.toLowerCase() === `${p.kind}.${hex(0)}.${hex(1)}`; };
+    function fill({ plant: p, works, failed = false, worn }) {
       badge.replaceChildren(emblem(p)); title.textContent = words.title(p); title.classList.toggle('long', title.textContent.length > 26);
       body.textContent = '';
       if (!grown(p)) {
@@ -240,24 +245,24 @@
         const row = make('div', 'hallg-colors'); row.setAttribute('role', 'img'); row.setAttribute('aria-label', tr('gardenColors', { n: colors.length }));
         for (const c of colors) { const d = make('i'); d.style.background = c; row.append(d); } body.append(row);
       }
-      if (onWear && p.mine && grown(p) && /^(flower|bush)$/.test(sizeOf(p))) body.append(wear(p, worn));
+      if (onWear && p.mine && grown(p) && /^(flower|bush)$/.test(sizeOf(p))) body.append(wear(p, isWorn(p, worn), works == null && !failed && worn === undefined));
       if (p.count > 0) body.append(make('p', 'hallg-many', words.works(p)));
-      body.append(...list(p, works));
+      body.append(...list(p, works, failed));
     }
-    function wear(p, worn) {
+    function wear(p, worn, unknown) {
       const b = button({ cls: 'h-btn hallg-wear', icon: 'flower', text: '' }, async () => {
         if (b.getAttribute('aria-disabled')) return;
         b.setAttribute('aria-disabled', 'true'); pop(); let r; const to = !worn;
-        try { r = await onWear(to ? p : null); } catch (e) { console.error('garden wear error:', e); r = { ok: false }; }
-        b.removeAttribute('aria-disabled'); if (r && r.ok === false) return; worn = to; dress();
+        try { r = await onWear(to ? p : null); } catch (e) { console.error('garden wear error:', e); r = false; }
+        b.removeAttribute('aria-disabled'); if (!r || r.ok === false) return; worn = to; dress();
       });
       const dress = () => { b.classList.toggle('pink', !worn); b.lastElementChild.textContent = tr(worn ? 'gardenWearOff' : 'gardenWear'); };
-      b.dataset.key = 'wear'; dress(); return b;
+      b.dataset.key = 'wear'; dress(); if (unknown) b.style.visibility = 'hidden'; return b;       // its place is kept until it is known what I wear
     }
     const note = (key, busy) => { const n = make('p', `hallg-note${busy ? ' busy' : ''}`, tr(key)); if (busy) n.setAttribute('role', 'status'); return n; };
-    function list(p, works) {
-      if (works === undefined) return p.count > 0 ? [note('gardenWorksLoading', true)] : [];
-      if (!Array.isArray(works)) return [note('gardenWorksFailed')];
+    function list(p, works, failed) {
+      if (failed && !(works && works.length)) return [note('gardenWorksFailed')];
+      if (!works) return p.count > 0 ? [note('gardenWorksLoading', true)] : [];
       const seen = [], ids = new Set();
       for (const w of works) { const k = w && typeof w === 'object' ? w : picture ? picture(w) : null; if (k && k.id != null && !ids.has(String(k.id))) { ids.add(String(k.id)); seen.push(k); } }
       if (!seen.length) return p.count > 0 ? [note('gardenWorksNone')] : [];

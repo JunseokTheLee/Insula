@@ -32,10 +32,12 @@
 /* Filling: small and quiet. Full: a sticker one wants to press. */
 .hallg-can:not(.full){width:62px;min-height:62px;margin:0 8px;padding:4px 3px 5px;gap:0;border-radius:50%;font-size:14px;box-shadow:0 4px 0 var(--lip),0 8px 16px var(--h-fall);}
 .hallg-can.full{--face:var(--h-butter);--lip:var(--h-butter-lip);}
+/* In my hand: pressed in, until it is put away. */
+.hallg-can.held{--face:var(--h-milk);box-shadow:0 0 0 4px var(--h-butter-lip),0 4px 10px 4px rgba(122,80,38,.2);}
 .hallg-svg{display:block;flex:none;width:1em;height:1em;font-size:48px;line-height:0;} .hallg-svg svg{display:block;width:100%;height:100%;overflow:visible;}
 .hallg-pot{font-size:33px;transform-origin:45% 80%;will-change:transform;} .hallg-can.full .hallg-pot{font-size:49px;}
 .hallg-can.drop:not(.full) .hallg-pot{animation:hallgDrop .5s var(--h-spring);}
-.hallg-can.full.on .hallg-pot{animation:hallgNod 6s ease-in-out .6s infinite;}
+.hallg-can.full.on:not(.held) .hallg-pot{animation:hallgNod 6s ease-in-out .6s infinite;}
 @keyframes hallgDrop{0%{transform:none;}30%{transform:translateY(3px) scale(1.12,.86);}65%{transform:translateY(-3px) scale(.96,1.06);}100%{transform:none;}}
 @keyframes hallgNod{0%,82%,100%{transform:none;}87%{transform:rotate(17deg) translateY(-2px);}91%{transform:rotate(12deg);}95%{transform:rotate(-4deg);}}
 /* The wardrobe, a change of rooms, and the card of a plant, which would leave half a button showing. */
@@ -49,13 +51,13 @@
   opacity:0;pointer-events:none;transform:translateZ(0);will-change:opacity;transition:opacity .3s linear;
 }
 .hallg-say.on{opacity:1;}
+.hall.hallg-telling .hall-hint{opacity:0;}       /* it may be saying the same */
 .hallg-say::after{content:'';position:absolute;right:29px;bottom:-16px;width:26px;height:18px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'><path d='M0 4H26C21 6 17 11 14 17Q13 18.5 12 17C9 11 5 6 0 4Z' fill='%23e8cfa8'/><path d='M1 0H25C20 2 16.5 7 14 13Q13 14.5 12 13C9.5 7 6 2 1 0Z' fill='%23fffdf7'/></svg>") center/contain no-repeat;}
 .hallg-in .hallg-say{bottom:calc(var(--h-bottom) + 112px);}
 
 /* On a wide screen "my plants" stands above the can in the garden: the bubble beside it. */
 @media (min-width:761px) and (min-height:481px){
   .hallg-in .hallg-say{right:calc(var(--h-edge-r) + 106px);bottom:calc(var(--h-bottom) + 14px);} .hallg-in .hallg-say::after{right:-19px;bottom:22px;transform:rotate(-90deg);}
-  .hall.hallg-in.hallg-telling .hall-hint{opacity:0;}
 }
 
 /* A phone held upright: the can stands between the joystick and the flower,
@@ -67,7 +69,6 @@
   .hallg-find{font-size:14.5px;}
   .hall:not(.hallg-in) .hallg-say{right:auto;left:50%;transform:translate3d(-50%,0,0);bottom:calc(var(--h-bottom) + 112px);max-width:min(300px,calc(100vw - 28px));}
   .hall:not(.hallg-in) .hallg-say::after{right:auto;left:calc(50% + 4px);}
-  .hall.hallg-telling .hall-hint{opacity:0;}
   /* What is news has that place while the buttons of what can be done here are up (css/hall.css). */
   .hall.can .hall-hint:not(.quiet) ~ :is(.hallg-find,.hallg-can){opacity:0;pointer-events:none;}
   .hall.hallg-in.can .hall-hint:not(.quiet) ~ .hallg-can{opacity:1;pointer-events:auto;}
@@ -82,7 +83,6 @@
   .hall.hallg-in .hall-can{right:calc(var(--h-edge-r) + 92px);}       /* the can is wider than the flower button */
   .hallg-say,.hallg-in .hallg-say{right:calc(var(--h-edge-r) + 96px);bottom:calc(var(--h-bottom) + 74px);font-size:15px;padding:10px 16px 9px;} .hallg-in .hallg-say{bottom:calc(var(--h-bottom) + 10px);}
   .hallg-say::after{right:-17px;bottom:14px;transform:rotate(-90deg);}
-  .hall.hallg-telling .hall-hint{opacity:0;}
 }
 
 /* ================= the arrow toward my plant ================= */
