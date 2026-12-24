@@ -583,14 +583,15 @@
     }
 
     // ---------- below the grown trees ----------
-    let props = [];
-    function clearProps() { for (const o of props) H.dispose(o); props = []; }
+    // Called whenever something has grown: what has not changed stays the object it is.
+    const props = new Map();
+    function clearProps() { for (const o of props.values()) H.dispose(o); props.clear(); }
     function furnish(g) {
-      clearProps(); const K = H.gardenProps; if (!K) return;
-      const place = (make, q) => { try { const o = make(); if (!o) return; o.position.set(q.x, 0, q.z); o.rotation.y = q.yaw + PI; root.add(o); props.push(o); } catch (e) { console.error('hall garden props error:', e); } };      // they are made to face +z
-      if (K.bench) for (const b of g.benches) place(() => K.bench(THREE, b.seed), b);
-      const words = H.gardenUi && H.gardenUi.words;              // what a sign says: hall-garden-ui.js
-      if (K.sign && words) for (const s of g.signs) place(() => K.sign(THREE, words.sign(s.plant)), s);
+      const K = H.gardenProps, words = H.gardenUi && H.gardenUi.words, wanted = new Map(); if (!K) return;      // what a sign says: hall-garden-ui.js
+      if (K.bench) for (const b of g.benches) wanted.set(b.id + b.seed, [b, () => K.bench(THREE, b.seed)]);
+      if (K.sign && words) for (const q of g.signs) { const text = words.sign(q.plant); wanted.set(JSON.stringify([q.x, text]), [q, () => K.sign(THREE, text)]); }
+      for (const [key, o] of props) if (!wanted.has(key)) { H.dispose(o); props.delete(key); }
+      for (const [key, [q, make]] of wanted) if (!props.has(key)) try { const o = make(); if (!o) continue; o.position.set(q.x, 0, q.z); o.rotation.y = q.yaw + PI; root.add(o); props.set(key, o); } catch (e) { console.error('hall garden props error:', e); }      // they are made to face +z
     }
 
     // ---------- every frame ----------
