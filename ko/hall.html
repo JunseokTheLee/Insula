@@ -22,22 +22,29 @@
   // (many Android phones, the more so with a larger display size) shows the
   // same thing drawn a little smaller: otherwise its buttons fill the screen.
   (function () {
-    var meta = document.querySelector('meta[name="viewport"]'), plain = meta.content, now = plain, free = 0, deaf = false;
+    var meta = document.querySelector('meta[name="viewport"]'), plain = meta.content, now = plain, timer = 0, deaf = false, pinched = false;
     function fit() {
       var side = Math.min(screen.width, screen.height), way = screen.orientation && screen.orientation.type;
       var upright = way ? way.indexOf('portrait') === 0 : Math.abs(window.orientation || 0) !== 90;
       var small = !deaf && upright && side >= 280 && side < 390, k = small ? (side / 390).toFixed(4) : '1';
       var want = small ? 'width=390, initial-scale=' + k + ', viewport-fit=cover' : plain;
-      if (now === want) return;
-      // A browser may keep the scale it had (after a reload, or a turn of the phone), and the right side would be cut
-      // off. So for a moment no other scale is allowed; then the page can be enlarged with two fingers as before.
-      now = want; meta.content = want + ', minimum-scale=' + k + ', maximum-scale=' + k;
-      clearTimeout(free); free = setTimeout(function () {
+      if (now !== want) { now = want; hold(want, k, small, 2); }
+    }
+    // A browser may bring back the scale it had (when the phone is turned, or
+    // late in a slow reload), and the right side would be cut off. So until the
+    // page is there no other scale is allowed; after that it can be enlarged
+    // with two fingers as before.
+    function hold(want, k, small, again) {
+      meta.content = want + ', minimum-scale=' + k + ', maximum-scale=' + k;
+      clearTimeout(timer); timer = setTimeout(function free() {
+        if (document.readyState !== 'complete') { timer = setTimeout(free, 700); return; }
         meta.content = want;
         // An app may be set to take no width from the page: then it stays as it always was.
-        if (small && document.documentElement.clientWidth < 380) { deaf = true; fit(); }
+        if (small && document.documentElement.clientWidth < 380) { deaf = true; fit(); return; }
+        timer = setTimeout(function () { var v = window.visualViewport; if (again && !pinched && v && Math.abs(v.scale - k) > 0.02) hold(want, k, small, again - 1); }, 900);
       }, 700);
     }
+    addEventListener('touchstart', function (e) { if (e.touches.length > 1) pinched = true; }, { passive: true, capture: true });
     fit(); addEventListener('resize', fit); addEventListener('orientationchange', fit);
   })();
 </script>
