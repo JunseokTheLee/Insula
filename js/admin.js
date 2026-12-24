@@ -1511,7 +1511,7 @@ async function adminLogAction(action, targetType, targetId, detail) {
   }
 }
 
-const ADMIN_LOG_ACTIONS = ['artwork_delete', 'comment_delete', 'upload_block', 'upload_unblock', 'broadcast', 'incomplete_account_delete'];
+const ADMIN_LOG_ACTIONS = ['artwork_delete', 'comment_delete', 'upload_block', 'upload_unblock', 'broadcast', 'incomplete_account_delete', 'db_update'];
 
 async function loadAdminLog() {
   const list = document.getElementById('adminLog');
@@ -2093,6 +2093,7 @@ const ADMIN_TAB_LOADERS = {
   broadcast: () => loadAdminBroadcast(),
   design:    () => loadAdminSettings('adminDesignSettings', 'adminDesignUnavailable').then(initAdminDesign),
   app:       () => loadAdminSettings('adminAppSettings', 'adminAppUnavailable'),
+  db:        () => (typeof loadAdminDb === 'function' ? loadAdminDb() : null), // admin-db.js
   settings:  () => loadAdminSettings(),
   log:       () => loadAdminLog(),
 };
@@ -2125,6 +2126,7 @@ async function loadAdminPage() {
   adminTabsLoaded.clear(); // a sign-in/out re-runs this: every tab is stale
   showAdminTab(adminTabFromHash());
   loadAdminReportsBadge().catch(err => console.error('report badge error:', err));
+  if (typeof loadAdminDbBadge === 'function') loadAdminDbBadge().catch(err => console.error('db update badge error:', err));
 }
 
 document.getElementById('adminTabs').addEventListener('click', e => {

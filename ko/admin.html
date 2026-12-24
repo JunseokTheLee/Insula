@@ -76,6 +76,7 @@
           <button type="button" class="admin-tab" data-tab="tools" role="tab" aria-selected="false">작품 처리</button>
           <button type="button" class="admin-tab" data-tab="broadcast" role="tab" aria-selected="false">공지</button>
           <button type="button" class="admin-tab" data-tab="app" role="tab" aria-selected="false">앱 정보</button>
+          <button type="button" class="admin-tab" data-tab="db" role="tab" aria-selected="false">DB 업데이트<span class="admin-tab-badge" id="adminDbBadge" hidden>0</span></button>
           <button type="button" class="admin-tab" data-tab="log" role="tab" aria-selected="false">기록</button>
         </nav>
         <div class="admin-panels">
@@ -498,7 +499,7 @@
                 <div class="admin-range"><input id="adminHallGuestViews" type="range" min="0" max="20" step="1" data-setting="hallGuestViews" disabled><output for="adminHallGuestViews" data-setting-output="hallGuestViews">3</output></div>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallWelcomeGift" disabled> <strong>가입 선물</strong> — 전시장에 처음 로그인한 회원에게 간식 3개와 꾸미기 아이템 1개를 계정마다 한 번 줍니다. <code>supabase_hall_welcome.sql</code> 을 실행하면 저절로 켜집니다. 실행하기 전에 여기서 켜면 안내만 나가고 선물은 가지 않습니다.</label>
+                <label><input type="checkbox" data-setting="hallWelcomeGift" disabled> <strong>가입 선물</strong> — 전시장에 처음 로그인한 회원에게 간식 3개와 꾸미기 아이템 1개를 계정마다 한 번 줍니다. "DB 업데이트" 탭에서 <code>0060 hall_welcome</code> 을 적용하면 저절로 켜집니다. 적용하기 전에 여기서 켜면 안내만 나가고 선물은 가지 않습니다.</label>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallFlowerHours">꽃이 <strong>피어 있는 시간</strong>: 작품 앞에 놓은 꽃이 이 시간(1~168시간)이 지나면 사라집니다. 작가 본인에게 보이는 누적 개수는 꽃이 사라진 뒤에도 계속 셉니다. <em>(기본: 24시간)</em></label>
@@ -728,10 +729,46 @@
         </section>
         </div>
 
+        <div class="admin-panel" data-panel="db" role="tabpanel" hidden>
+        <section class="admin-section" id="adminDbSection">
+          <div class="admin-section-head">
+            <h2>DB 업데이트</h2>
+            <button type="button" class="admin-btn" id="adminDbReloadBtn">다시 확인</button>
+          </div>
+          <p class="admin-help">새 기능을 사이트에 올린 뒤 여기서 데이터베이스를 그에 맞게 바꿉니다. 번호 순서대로 하나씩 적용하고, 도중에 실패하면 그 파일이 바꾼 것을 모두 되돌립니다. 자동 백업은 매일 한 번 만들어지고 7일 동안 남습니다(<a href="https://supabase.com/dashboard/project/kzvheplmtzjmzcxjkxub/database/backups/scheduled" target="_blank" rel="noopener">Supabase 백업 화면</a>).</p>
+
+          <div class="admin-option-card admin-db-setup" id="adminDbSetup" hidden>
+            <h3>처음 한 번만 하는 준비</h3>
+            <p class="admin-help">아래 두 가지를 차례로 한 뒤 "다시 확인" 을 누르세요. 그다음부터는 이 화면에서 누르기만 하면 됩니다.</p>
+            <ol class="admin-db-steps">
+              <li>
+                <div><strong>적용 기록을 담을 표 만들기</strong> <span class="admin-badge" id="adminDbStepRecord"></span></div>
+                <p class="admin-help"><a href="https://github.com/JunseokTheLee/Insula/blob/main/supabase/supabase_db_updates.sql" target="_blank" rel="noopener">supabase_db_updates.sql</a> 의 내용을 모두 복사해 <a href="https://supabase.com/dashboard/project/kzvheplmtzjmzcxjkxub/sql/new" target="_blank" rel="noopener">Supabase SQL 에디터</a>에 붙여 넣고 Run 을 누릅니다. 두 번 실행해도 괜찮습니다.</p>
+              </li>
+              <li>
+                <div><strong>서버 함수 배포하기</strong> <span class="admin-badge" id="adminDbStepFn"></span></div>
+                <p class="admin-help">이 저장소의 폴더에서 터미널을 열고 아래 두 줄을 차례로 실행합니다. 첫 줄은 이 컴퓨터에서 이미 로그인했으면 건너뜁니다.</p>
+                <pre class="admin-code">npx supabase login</pre>
+                <pre class="admin-code">npx supabase functions deploy db-update --use-api --no-verify-jwt --project-ref kzvheplmtzjmzcxjkxub</pre>
+                <p class="admin-help admin-settings-unavailable" id="adminDbFnNote" hidden></p>
+              </li>
+            </ol>
+          </div>
+
+          <div class="admin-db-message" id="adminDbMessage" role="status" hidden></div>
+          <div class="admin-db-next" id="adminDbNext" hidden></div>
+          <p class="admin-db-none" id="adminDbNone" hidden>대기 중인 업데이트가 없습니다.</p>
+          <table class="admin-db-table" id="adminDbTable" hidden>
+            <thead><tr><th scope="col">번호</th><th scope="col">분야</th><th scope="col">이름</th><th scope="col">하는 일</th><th scope="col">상태</th><th scope="col">적용한 때 · 사람</th></tr></thead>
+            <tbody id="adminDbRows"></tbody>
+          </table>
+        </section>
+        </div>
+
         <div class="admin-panel" data-panel="log" role="tabpanel" hidden>
         <section class="admin-section" id="adminLogSection">
           <h2>기록</h2>
-          <p class="admin-help">관리자가 이 화면에서 한 삭제·차단이 최신순으로 남습니다. 추가만 가능하고 고치거나 지울 수 없습니다. 최근 200건.</p>
+          <p class="admin-help">관리자가 이 화면에서 한 삭제·차단·DB 업데이트가 최신순으로 남습니다. 추가만 가능하고 고치거나 지울 수 없습니다. 최근 200건.</p>
           <p class="admin-help admin-settings-unavailable" id="adminLogUnavailable" style="display:none;">아직 사용할 수 없습니다 — Supabase SQL 에디터에서 <code>supabase_admin_moderation.sql</code> 을 먼저 실행하세요.</p>
           <div class="admin-list" id="adminLog"></div>
           <p class="empty-note admin-empty" id="adminLogEmpty" style="display:none;">기록이 없습니다.</p>
@@ -968,6 +1005,18 @@
   </div>
 </div>
 
+<!-- DB 업데이트 내용 보기 (읽기 전용, admin-db.js) -->
+<div id="admin-db-view-modal" class="modal-overlay">
+  <div id="admin-db-view-dialog" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="adb-view-title">
+    <h3 id="adb-view-title"></h3>
+    <p class="admin-help" id="adb-view-note"></p>
+    <div class="admin-db-sql" tabindex="0"><pre id="adb-view-lines" aria-hidden="true"></pre><pre id="adb-view-sql"></pre></div>
+    <div class="modal-actions">
+      <button id="adb-view-close" class="btn-cancel">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="/js/supabase-client.js?v=20261224-093519"></script>
@@ -979,6 +1028,7 @@
 <script src="/js/color-engine.js?v=20261224-093519"></script>
 <script src="/js/pixel-board.js?v=20261224-093519"></script>
 <script src="/js/matching.js?v=20261224-093519"></script>
+<script src="/js/admin-db.js?v=20261224-093519"></script>
 <script src="/js/admin.js?v=20261224-093519"></script>
 
 </body>

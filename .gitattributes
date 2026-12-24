@@ -1,2 +1,5 @@
 # Git hooks are run by sh — they must stay LF even on Windows checkouts (core.autocrlf).
 tools/git-hooks/* text eol=lf
+
+# Database updates are recognised by their sha256 (tools/db-updates.js): the same bytes on every computer as on the site.
+supabase/updates/* text eol=lf

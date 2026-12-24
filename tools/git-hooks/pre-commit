@@ -1,8 +1,19 @@
 #!/bin/sh
 # Versioned pre-commit hook. Enable once per clone:
 #   git config core.hooksPath tools/git-hooks
-#
-# Whenever a JS or CSS file is part of the commit, stamp a fresh ?v= asset
+
+# 1. Database updates, on every branch. The list that the admin page shows and
+# the Edge Function applies from is made out of the SQL files beside it: a new
+# file that is not in it would never be offered, a file that was changed after
+# it was made would be refused on the site. This looks at what is about to be
+# committed, not at the folder, and only says what is wrong — the list is
+# written by `node tools/db-updates.js`. (-f: core.hooksPath can point all
+# worktrees at one folder, and older branches do not have the script.)
+if [ -f tools/db-updates.js ]; then
+  node tools/db-updates.js --check --staged || exit 1
+fi
+
+# 2. Asset versions. Whenever a JS or CSS file is part of the commit, stamp a fresh ?v= asset
 # version into every HTML page and stage those pages as well, so the deploy
 # that follows busts browser/edge caches (see tools/bump-asset-version.js).
 # Commits that touch no JS/CSS are left alone — HTML is served no-cache anyway.
