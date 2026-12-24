@@ -62,12 +62,18 @@
 .mini-match .mini-board button{position:absolute;margin:0;padding:0;border:0;border-radius:16%;background:none;cursor:pointer;}
 
 /* ---- brick ---- */
+.mini-brick .mini-play{cursor:ew-resize;}
 
 /* ---- land ---- */
 .mini-land .mini-goal{position:relative;width:min(320px,88%);margin:24px auto 0;} .mini-goal .play-bar i{transition:width .3s linear;}
 .mini-goal b{position:absolute;left:0;top:-5px;width:4px;height:24px;border-radius:4px;background:var(--h-ink);}
 
 /* ---- bubble ---- */
+.mini-bubble .mini-play{cursor:crosshair;}
+.mini-gunner{position:absolute;left:20px;bottom:6px;width:84px;height:84px;pointer-events:none;}
+/* Over the next bubble, which is painted on the canvas. */
+.mini-other{position:absolute;right:0;bottom:4px;width:86px;height:92px;padding:0;border:0;border-radius:22px;background:none;color:var(--h-ink-2);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.mini-other span{--font:var(--h-cute);position:absolute;left:0;right:0;top:49px;font-size:calc(15px * var(--tx,1));}
 
 /* ---- swap ---- */
 .mini-swap .mini-board{border-radius:12px;background:#f6e4c1;}      /* so that a white piece can be seen */

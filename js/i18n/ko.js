@@ -539,11 +539,16 @@ const T = {
   miniMatchCombo: '연속 {n}번!', miniMatchFound: '찾았어요! ‘{title}’', miniMatchAll: '와, 짝을 다 찾았어요!', miniMatchHint: '흔들리는 카드가 짝이에요', miniMatchHintTwo: '흔들리는 두 장을 눌러 보세요',
   miniMatchCard: '{n}번 카드', miniMatchCardUp: '{n}번 카드, {title}', miniMatchCardDone: '{n}번 카드, 짝을 찾음, {title}',
   // 미니 게임: 그림 벽돌 깨기
+  miniBrickStart: '좌우로 밀어서 공을 받아요', miniBrickTap: '화면을 누르면 공이 나가요', miniBrickBehind: '벽돌 뒤에 그림이 숨어 있어요', miniBrickWide: '받침대가 길어졌어요!', miniBrickStar: '별공! 벽돌을 뚫고 지나가요', miniBrickThree: '공이 세 개가 됐어요!',
+  miniBrickRow: '{n}연속!', miniBrickLast: '마지막 하트예요!', miniBrickAgain: '괜찮아요, 다시 눌러요', miniBrickOut: '하트를 다 썼어요', miniBrickRest: '벽돌이 {n}개 남았어요',
   // 미니 게임: 그림 땅따먹기
   miniLandStart: '누른 채 밀면 인형이 걸어가요', miniLandGoal: '그림의 {n}%를 차지해 보세요', miniLandDraw: '선을 그어 땅을 둘러싸 보세요',
   miniLandIce: '얼음 사탕! 먼지가 꽁꽁 얼었어요', miniLandCaught: '먼지를 가뒀어요!', miniLandThin: '양쪽에 먼지가 있어서 선만 내 땅이 됐어요', miniLandBig: '우와, 크게 땄어요!',
   miniLandLast: '마지막 하트예요. 조금씩 따 볼까요?', miniLandHit: '앗, 먼지에 닿았어요',
   // 미니 게임: 그림 방울 터뜨리기
+  miniBubbleLeft: '남은 방울', miniBubbleSwap: '바꾸기', miniBubbleSwapLong: '다음 방울과 바꾸기', miniBubbleStart: '누른 채 겨누고, 손을 떼면 쏴요', miniBubbleThree: '같은 방울 3개를 모아요',
+  miniBubbleHint: '같은 방울 3개가 붙으면 터져요', miniBubbleRainbow: '무지개 방울을 얻었어요!', miniBubbleFall: '우수수 떨어졌어요!', miniBubbleRun: '{n}번 연속!', miniBubblePop: '톡톡!', miniBubbleMany: '{n}개!',
+  miniBubbleFew: '방울이 5개 남았어요', miniBubbleOut: '방울을 다 썼어요', miniBubbleRest: '방울이 {n}개 남았어요', miniBubbleMore: '방울 {n}개 더 받기',
   // 미니 게임: 조각 자리 바꾸기
   miniSwapMoves: '옮긴 횟수', miniSwapLook: '이 그림이에요. 이제 섞을게요!', miniSwapStart: '조각을 끌어 다른 조각과 바꿔 보세요', miniSwapGoal: '이렇게 맞춰요',
   miniSwapJoin: '찰칵, 붙었어요!', miniSwapTogether: '붙은 조각은 함께 움직여요', miniSwapNo: '이웃한 조각끼리 만나면 붙어요', miniSwapPick: '바꿀 자리를 눌러 보세요', miniSwapOut: '거기로는 옮길 수 없어요',
