@@ -17,6 +17,30 @@
   gtag('config', 'G-NLXNX3C6KW');
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>
+  // The hall is laid out for a phone 390 css pixels wide. One that counts fewer
+  // (many Android phones, the more so with a larger display size) shows the
+  // same thing drawn a little smaller: otherwise its buttons fill the screen.
+  (function () {
+    var meta = document.querySelector('meta[name="viewport"]'), plain = meta.content, now = plain, free = 0, deaf = false;
+    function fit() {
+      var side = Math.min(screen.width, screen.height), way = screen.orientation && screen.orientation.type;
+      var upright = way ? way.indexOf('portrait') === 0 : Math.abs(window.orientation || 0) !== 90;
+      var small = !deaf && upright && side >= 280 && side < 390, k = small ? (side / 390).toFixed(4) : '1';
+      var want = small ? 'width=390, initial-scale=' + k + ', viewport-fit=cover' : plain;
+      if (now === want) return;
+      // A browser may keep the scale it had (after a reload, or a turn of the phone), and the right side would be cut
+      // off. So for a moment no other scale is allowed; then the page can be enlarged with two fingers as before.
+      now = want; meta.content = want + ', minimum-scale=' + k + ', maximum-scale=' + k;
+      clearTimeout(free); free = setTimeout(function () {
+        meta.content = want;
+        // An app may be set to take no width from the page: then it stays as it always was.
+        if (small && document.documentElement.clientWidth < 380) { deaf = true; fit(); }
+      }, 700);
+    }
+    fit(); addEventListener('resize', fit); addEventListener('orientationchange', fit);
+  })();
+</script>
 <title>전시장 | Weavo</title>
 <meta name="description" content="Weavo 작가들의 작품이 걸린 3D 전시장입니다. 내 캐릭터로 걸어 다니며 그림의 색을 몸에 담고, 마음에 드는 작품 앞에 꽃을 놓아 보세요.">
 <link rel="canonical" href="https://weavo.art/ko/hall">
@@ -74,13 +98,13 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-175109">
-<link rel="stylesheet" href="/css/kit.css?v=20261224-175109">
-<link rel="stylesheet" href="/css/hall.css?v=20261224-175109">
-<link rel="stylesheet" href="/css/hall-panels.css?v=20261224-175109">
-<link rel="stylesheet" href="/css/hall-garden.css?v=20261224-175109">
-<link rel="stylesheet" href="/css/hall-join.css?v=20261224-175109">
-<link rel="stylesheet" href="/css/base.css?v=20261224-175109">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261224-214311">
+<link rel="stylesheet" href="/css/kit.css?v=20261224-214311">
+<link rel="stylesheet" href="/css/hall.css?v=20261224-214311">
+<link rel="stylesheet" href="/css/hall-panels.css?v=20261224-214311">
+<link rel="stylesheet" href="/css/hall-garden.css?v=20261224-214311">
+<link rel="stylesheet" href="/css/hall-join.css?v=20261224-214311">
+<link rel="stylesheet" href="/css/base.css?v=20261224-214311">
 </head>
 
 <body class="hall-page">
@@ -355,48 +379,48 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-175109"></script>
-<script src="/js/i18n/ko.js?v=20261224-175109"></script>
-<script src="/js/color-engine.js?v=20261224-175109"></script>
-<script src="/js/common.js?v=20261224-175109"></script>
-<script src="/js/auth.js?v=20261224-175109"></script>
-<script src="/js/notifications.js?v=20261224-175109"></script>
-<script src="/js/push.js?v=20261224-175109"></script>
-<script src="/js/hall-core.js?v=20261224-175109"></script>
-<script src="/js/hall-catalog.js?v=20261224-175109"></script>
-<script src="/js/hall-garden-plan.js?v=20261224-175109"></script>
-<script src="/js/hall-data.js?v=20261224-175109"></script>
-<script src="/js/hall-garden-data.js?v=20261224-175109"></script>
-<script src="/js/hall-trail.js?v=20261224-175109"></script>
-<script src="/js/hall-net.js?v=20261224-175109"></script>
-<script src="/js/hall-items.js?v=20261224-175109"></script>
-<script src="/js/hall-patches.js?v=20261224-175109"></script>
-<script src="/js/hall-plants-flowers.js?v=20261224-175109"></script>
-<script src="/js/hall-plants-bushes.js?v=20261224-175109"></script>
-<script src="/js/hall-plants-trees.js?v=20261224-175109"></script>
-<script src="/js/hall-plants.js?v=20261224-175109"></script>
-<script src="/js/hall-garden-props.js?v=20261224-175109"></script>
-<script src="/js/hall-garden-life.js?v=20261224-175109"></script>
-<script src="/js/hall-garden-flower.js?v=20261224-175109"></script>
-<script src="/js/hall-doll.js?v=20261224-175109"></script>
-<script src="/js/hall-cat.js?v=20261224-175109"></script>
-<script src="/js/hall-flowers.js?v=20261224-175109"></script>
-<script src="/js/hall-window.js?v=20261224-175109"></script>
-<script src="/js/hall-intro.js?v=20261224-175109"></script>
-<script src="/js/hall-garden-land.js?v=20261224-175109"></script>
-<script src="/js/hall-world.js?v=20261224-175109"></script>
-<script src="/js/hall-viewer.js?v=20261224-175109"></script>
-<script src="/js/hall-closet.js?v=20261224-175109"></script>
-<script src="/js/hall-panels.js?v=20261224-175109"></script>
-<script src="/js/hall-garden-ui.js?v=20261224-175109"></script>
-<script src="/js/hall-join.js?v=20261224-175109"></script>
-<script src="/js/hall-bites.js?v=20261224-175109"></script>
-<script src="/js/hall-sound.js?v=20261224-175109"></script>
-<script src="/js/hall-sparks.js?v=20261224-175109"></script>
-<script src="/js/hall-treats.js?v=20261224-175109"></script>
-<script src="/js/hall-actors.js?v=20261224-175109"></script>
-<script src="/js/hall-garden.js?v=20261224-175109"></script>
-<script src="/js/hall.js?v=20261224-175109"></script>
+<script src="/js/supabase-client.js?v=20261224-214311"></script>
+<script src="/js/i18n/ko.js?v=20261224-214311"></script>
+<script src="/js/color-engine.js?v=20261224-214311"></script>
+<script src="/js/common.js?v=20261224-214311"></script>
+<script src="/js/auth.js?v=20261224-214311"></script>
+<script src="/js/notifications.js?v=20261224-214311"></script>
+<script src="/js/push.js?v=20261224-214311"></script>
+<script src="/js/hall-core.js?v=20261224-214311"></script>
+<script src="/js/hall-catalog.js?v=20261224-214311"></script>
+<script src="/js/hall-garden-plan.js?v=20261224-214311"></script>
+<script src="/js/hall-data.js?v=20261224-214311"></script>
+<script src="/js/hall-garden-data.js?v=20261224-214311"></script>
+<script src="/js/hall-trail.js?v=20261224-214311"></script>
+<script src="/js/hall-net.js?v=20261224-214311"></script>
+<script src="/js/hall-items.js?v=20261224-214311"></script>
+<script src="/js/hall-patches.js?v=20261224-214311"></script>
+<script src="/js/hall-plants-flowers.js?v=20261224-214311"></script>
+<script src="/js/hall-plants-bushes.js?v=20261224-214311"></script>
+<script src="/js/hall-plants-trees.js?v=20261224-214311"></script>
+<script src="/js/hall-plants.js?v=20261224-214311"></script>
+<script src="/js/hall-garden-props.js?v=20261224-214311"></script>
+<script src="/js/hall-garden-life.js?v=20261224-214311"></script>
+<script src="/js/hall-garden-flower.js?v=20261224-214311"></script>
+<script src="/js/hall-doll.js?v=20261224-214311"></script>
+<script src="/js/hall-cat.js?v=20261224-214311"></script>
+<script src="/js/hall-flowers.js?v=20261224-214311"></script>
+<script src="/js/hall-window.js?v=20261224-214311"></script>
+<script src="/js/hall-intro.js?v=20261224-214311"></script>
+<script src="/js/hall-garden-land.js?v=20261224-214311"></script>
+<script src="/js/hall-world.js?v=20261224-214311"></script>
+<script src="/js/hall-viewer.js?v=20261224-214311"></script>
+<script src="/js/hall-closet.js?v=20261224-214311"></script>
+<script src="/js/hall-panels.js?v=20261224-214311"></script>
+<script src="/js/hall-garden-ui.js?v=20261224-214311"></script>
+<script src="/js/hall-join.js?v=20261224-214311"></script>
+<script src="/js/hall-bites.js?v=20261224-214311"></script>
+<script src="/js/hall-sound.js?v=20261224-214311"></script>
+<script src="/js/hall-sparks.js?v=20261224-214311"></script>
+<script src="/js/hall-treats.js?v=20261224-214311"></script>
+<script src="/js/hall-actors.js?v=20261224-214311"></script>
+<script src="/js/hall-garden.js?v=20261224-214311"></script>
+<script src="/js/hall.js?v=20261224-214311"></script>
 
 </body>
 </html>

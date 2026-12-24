@@ -189,7 +189,23 @@
 
   // ---------- boot ----------
   function fail(key) { root.classList.remove('ready'); root.classList.add('failed'); $('hallLoading').removeAttribute('aria-hidden'); $('hallLoadingText').textContent = tr(key); }
+  // An Android app multiplies all lettering on a page by the phone's font size,
+  // but not the buttons it stands on: at 1.3 the words burst them and there is
+  // no room left for the number of people. So the labels of the hall's own
+  // buttons (--tx in css/hall.css) are taken back to the size they were drawn
+  // for. Whatever is there to be read (cards, menus) stays as large as asked.
+  // The factor cannot be asked for, so a word of known width is measured.
+  const WORD = { text: 'Weavo', wide: 282.7 };             // how wide Jua sets it at 100px
+  async function fitLetters() {
+    try {
+      if (!(await document.fonts.load('100px Jua', WORD.text)).length) return;
+      const s = document.createElement('span'); s.textContent = WORD.text; s.style.cssText = '--font:Jua;position:absolute;left:0;top:0;visibility:hidden;white-space:nowrap;font-size:100px;font-weight:400;letter-spacing:0;pointer-events:none';
+      root.append(s); const k = s.getBoundingClientRect().width / WORD.wide; s.remove();
+      if (k > 1.03 && k < 4) document.documentElement.style.setProperty('--tx', (1 / k).toFixed(4));
+    } catch (e) { console.warn('hall lettering:', e); }
+  }
   async function boot() {
+    fitLetters();
     if (!window.WebGL2RenderingContext) { fail('hallUnsupported'); return; }
     try {
       [THREE, settings] = await Promise.all([H.loadThree(), getSiteSettings()]);
