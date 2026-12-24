@@ -75,6 +75,10 @@ const C = {
 };
 const LIGHT = { sky: 0xfffcf7, ground: 0xe8e2d8, hemi: 3.5, dir: 0.7, env: 0.5, exposure: 1.0, floor: 0xc4bfb6 };
 const FONT = "'Pretendard','Noto Sans KR','Segoe UI',-apple-system,Roboto,sans-serif";
+// The site's round lettering and its cocoa ink (css/kit.css), for what is
+// written on the walls and on the label cards.
+const FONT_CUTE = `'Jua',${FONT}`;
+const INK = '#5a3f30', INK_2 = '#86664f';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -196,17 +200,6 @@ function wrapText(g, text, maxW, maxLines) {
   }
   return lines;
 }
-// Letter-spaced text, centred on x (the small-caps lines on the walls).
-function spacedText(g, text, x, y, spacing) {
-  const chars = [...String(text)];
-  const width = chars.reduce((s, ch) => s + g.measureText(ch).width, 0) + spacing * Math.max(0, chars.length - 1);
-  let cx = x - width / 2;
-  const align = g.textAlign;
-  g.textAlign = 'left';
-  for (const ch of chars) { g.fillText(ch, cx, y); cx += g.measureText(ch).width + spacing; }
-  g.textAlign = align;
-  return width;
-}
 function yearOf(sub) {
   return sub.art_completed_date && typeof fmtCompletedYear === 'function' ? fmtCompletedYear(sub.art_completed_date) : '';
 }
@@ -214,62 +207,65 @@ function yearOf(sub) {
 // year, material, and a "View large" pill — the button the visitor presses.
 function labelCanvas(sub, artist) {
   const W = 640, H = 356, c = makeCanvas(W, H), g = c.getContext('2d');
-  g.fillStyle = '#fbf9f4'; roundRect(g, 1, 1, W - 2, H - 2, 10); g.fill();
-  g.strokeStyle = 'rgba(30,26,20,.10)'; g.lineWidth = 2; g.stroke();
+  // square corners: the plane it is laid on is opaque, a rounded one showed black
+  g.fillStyle = '#fffdf7'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#e8cfa8'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, W - 3, H - 3);
   g.textBaseline = 'top';
-  g.fillStyle = '#1c1a17'; g.font = `600 40px ${FONT}`;
-  let y = 30;
+  g.fillStyle = INK; g.font = `400 44px ${FONT_CUTE}`;
+  let y = 28;
   for (const l of wrapText(g, sub.art_title || tr('untitledArtwork'), W - 72, 2)) { g.fillText(l, 36, y); y += 50; }
-  g.fillStyle = '#6b655c'; g.font = `400 28px ${FONT}`;
+  g.fillStyle = INK_2; g.font = `400 28px ${FONT}`;
   const meta = [artist, yearOf(sub)].filter(Boolean).join(' · ');
   if (meta) { g.fillText(wrapText(g, meta, W - 72, 1)[0] || '', 36, y + 6); y += 38; }
-  if (sub.art_material) { g.fillStyle = '#958e83'; g.font = `400 26px ${FONT}`; g.fillText(wrapText(g, sub.art_material, W - 72, 1)[0] || '', 36, y + 8); }
-  // the button: an outlined pill under a hairline
-  g.fillStyle = 'rgba(30,26,20,.10)'; g.fillRect(36, H - 102, W - 72, 2);
-  g.font = `600 26px ${FONT}`;
-  const bh = 52, by = H - 80, bx = 36, bw = 74 + g.measureText(tr('g3dView')).width;
-  g.strokeStyle = '#1c1a17'; g.lineWidth = 2.5; roundRect(g, bx, by, bw, bh, bh / 2); g.stroke();
-  drawMagnifier(g, bx + 30, by + bh / 2 - 3, 9, '#1c1a17', 3);
-  g.fillStyle = '#1c1a17'; g.textBaseline = 'middle';
-  g.fillText(tr('g3dView'), bx + 54, by + bh / 2 + 1);
+  if (sub.art_material) { g.font = `400 26px ${FONT}`; g.fillText(wrapText(g, sub.art_material, W - 72, 1)[0] || '', 36, y + 8); }
+  // the button: butter with a lip, as the page's own, under a seam
+  g.strokeStyle = '#efd9b4'; g.lineWidth = 3; g.setLineDash([11, 8]);
+  g.beginPath(); g.moveTo(36, H - 105); g.lineTo(W - 36, H - 105); g.stroke(); g.setLineDash([]);
+  g.font = `400 29px ${FONT_CUTE}`;
+  const bh = 56, by = H - 88, bx = 36, bw = 82 + g.measureText(tr('g3dView')).width;
+  g.fillStyle = '#e9b548'; roundRect(g, bx, by + 6, bw, bh, bh / 2); g.fill();
+  g.fillStyle = '#ffd97a'; roundRect(g, bx, by, bw, bh, bh / 2); g.fill();
+  drawMagnifier(g, bx + 33, by + bh / 2 - 3, 10, INK, 4);
+  g.fillStyle = INK; g.textBaseline = 'middle';
+  g.fillText(tr('g3dView'), bx + 57, by + bh / 2 + 2);
   return c;
 }
 // The words over the cover, dark on the white wall, laid out in metres for
-// a wall area wM × hM: artist · count, the title, a gold rule and — when
+// a wall area wM × hM: artist · count, the title, a coral rule and — when
 // there is room — two lines of the description.
 function titleCanvas(title, kicker, desc, wM, hM) {
   const PX = 400, Wc = Math.round(wM * PX), Hc = Math.round(hM * PX);
   const c = makeCanvas(Wc, Hc), g = c.getContext('2d');
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  const kick = 0.085 * PX, gap1 = 0.08 * PX, gap2 = 0.09 * PX, rule = 0.006 * PX, gap3 = 0.1 * PX, line = 0.11 * PX;
+  const kick = 0.085 * PX, gap1 = 0.08 * PX, gap2 = 0.09 * PX, rule = 0.014 * PX, gap3 = 0.1 * PX, line = 0.11 * PX;
   let size = 0.42 * PX;
-  g.font = `700 ${size}px ${FONT}`;
-  while (size > 0.12 * PX && g.measureText(title).width > Wc * 0.94) { size -= 4; g.font = `700 ${size}px ${FONT}`; }
+  g.font = `400 ${size}px ${FONT_CUTE}`;
+  while (size > 0.12 * PX && g.measureText(title).width > Wc * 0.94) { size -= 4; g.font = `400 ${size}px ${FONT_CUTE}`; }
   g.font = `400 ${0.068 * PX}px ${FONT}`;
   let lines = desc ? wrapText(g, desc.replace(/\s+/g, ' '), Wc * 0.82, 2) : [];
   const height = () => kick + gap1 + size + gap2 + rule + (lines.length ? gap3 + lines.length * line : 0);
   if (height() > Hc * 0.92) lines = lines.slice(0, 1);
   if (height() > Hc * 0.92) lines = [];
   let y = Math.max(0, (Hc - height()) / 2);
-  g.fillStyle = '#8f7a52'; g.font = `600 ${kick}px ${FONT}`;
-  spacedText(g, kicker, Wc / 2, y + kick / 2, kick * 0.16);
+  g.fillStyle = INK_2; g.font = `400 ${kick}px ${FONT_CUTE}`;
+  g.fillText(kicker, Wc / 2, y + kick / 2);
   y += kick + gap1;
-  g.fillStyle = '#23201c'; g.font = `700 ${size}px ${FONT}`;
+  g.fillStyle = INK; g.font = `400 ${size}px ${FONT_CUTE}`;
   g.fillText(wrapText(g, title, Wc * 0.96, 1)[0] || '', Wc / 2, y + size / 2);
   y += size + gap2;
-  g.fillStyle = '#b39a6a'; g.fillRect(Wc / 2 - 0.15 * PX, y, 0.3 * PX, rule);
+  g.fillStyle = '#ff9b82'; roundRect(g, Wc / 2 - 0.13 * PX, y, 0.26 * PX, rule, rule / 2); g.fill();
   y += rule + gap3;
-  g.fillStyle = 'rgba(35,32,28,.66)'; g.font = `400 ${0.068 * PX}px ${FONT}`;
+  g.fillStyle = INK_2; g.font = `400 ${0.068 * PX}px ${FONT}`;
   lines.forEach((l, i) => g.fillText(l, Wc / 2, y + line * (i + 0.5)));
   return c;
 }
-// "GALLERY 2" over a room's far wall.
+// "Gallery 2" over a room's far wall.
 function roomCanvas(text) {
   const c = makeCanvas(1024, 160), g = c.getContext('2d');
   g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#34302a'; g.font = `600 76px ${FONT}`;
-  spacedText(g, String(text).toUpperCase(), 512, 64, 16);
-  g.fillStyle = 'rgba(52,48,42,.45)'; g.fillRect(482, 134, 60, 3);
+  g.fillStyle = INK; g.font = `400 86px ${FONT_CUTE}`;
+  g.fillText(String(text), 512, 66);
+  g.fillStyle = '#ff9b82'; roundRect(g, 476, 134, 72, 8, 4); g.fill();
   return c;
 }
 // A soft pool of light thrown on the wall by the spot above an artwork.
@@ -658,34 +654,34 @@ function createHall(opts) {
   root.setAttribute('role', 'dialog');
   root.setAttribute('aria-modal', 'true');
   root.setAttribute('aria-label', tr('g3dLabel'));
-  const chevron = d => `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  const sticker = name => `<span class="hi hi-${name}" aria-hidden="true"></span>`;
   root.innerHTML = `
     <canvas class="g3d-canvas" aria-hidden="true"></canvas>
-    <div class="g3d-loading" role="status"><div class="g3d-loading-bar"><i></i></div><div class="g3d-loading-text"></div></div>
+    <div class="g3d-loading" role="status">${sticker('gallery')}<div class="g3d-loading-bar"><i></i></div><div class="g3d-loading-text"></div></div>
     <div class="g3d-top">
-      <button type="button" class="g3d-btn g3d-exit">${chevron('M14.5 5.5 8 12l6.5 6.5')}<span>${escapeHtml(tr('g3dExit'))}</span></button>
+      <button type="button" class="h-btn g3d-btn g3d-exit">${sticker('back')}<span>${escapeHtml(tr('g3dExit'))}</span></button>
       <div class="g3d-name"><div class="g3d-name-in"><b></b><span></span></div></div>
-      <button type="button" class="g3d-btn g3d-round g3d-help" aria-label="${escapeHtml(tr('g3dHelp'))}">?</button>
+      <button type="button" class="h-round g3d-btn g3d-help" aria-label="${escapeHtml(tr('g3dHelp'))}">${sticker('help')}</button>
     </div>
     <div class="g3d-caption off" aria-live="polite"></div>
     <div class="g3d-bottom">
-      <button type="button" class="g3d-btn g3d-round g3d-prev" aria-label="${escapeHtml(tr('g3dPrev'))}">${chevron('M14.5 5.5 8 12l6.5 6.5')}</button>
-      <button type="button" class="g3d-btn g3d-view" disabled><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M15.2 15.2 20 20" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg><span>${escapeHtml(tr('g3dView'))}</span></button>
-      <button type="button" class="g3d-btn g3d-round g3d-next" aria-label="${escapeHtml(tr('g3dNext'))}">${chevron('m9.5 5.5 6.5 6.5-6.5 6.5')}</button>
+      <button type="button" class="h-round g3d-btn g3d-prev" aria-label="${escapeHtml(tr('g3dPrev'))}">${sticker('prev')}</button>
+      <button type="button" class="h-btn main g3d-btn g3d-view" disabled>${sticker('search')}<span>${escapeHtml(tr('g3dView'))}</span></button>
+      <button type="button" class="h-round g3d-btn g3d-next" aria-label="${escapeHtml(tr('g3dNext'))}">${sticker('next')}</button>
     </div>
     <div class="g3d-stick off"${coarse ? '' : ' hidden'}><div class="g3d-knob"></div></div>
     <div class="g3d-intro out" hidden>
       <div class="g3d-card">
         <div class="g3d-card-cover" hidden><img alt="" decoding="async"></div>
         <div class="g3d-card-body">
-          <div class="g3d-card-kicker">${escapeHtml(tr('g3dLabel'))}</div>
+          <div class="g3d-card-kicker play-kicker">${sticker('gallery')}${escapeHtml(tr('g3dLabel'))}</div>
           <h2 class="g3d-card-title"></h2>
           <div class="g3d-card-artist"></div>
           <p class="g3d-card-desc"></p>
           <ul class="g3d-card-help"></ul>
           <div class="g3d-card-actions">
-            <button type="button" class="g3d-btn g3d-enter">${escapeHtml(tr('g3dContinue'))}</button>
-            <button type="button" class="g3d-btn g3d-flat g3d-to2d">${escapeHtml(tr('g3dExit'))}</button>
+            <button type="button" class="h-btn main wide g3d-btn g3d-enter">${escapeHtml(tr('g3dContinue'))}</button>
+            <button type="button" class="h-btn soft wide g3d-btn g3d-to2d">${escapeHtml(tr('g3dExit'))}</button>
           </div>
         </div>
       </div>
@@ -693,7 +689,7 @@ function createHall(opts) {
     <div class="g3d-viewer" role="dialog" aria-modal="true" hidden>
       <div class="g3d-vw-bg"></div>
       <div class="g3d-vw-pic"><img class="g3d-vw-lo" alt="" crossorigin="anonymous" draggable="false"><img class="g3d-vw-hi" alt="" crossorigin="anonymous" draggable="false" aria-hidden="true"></div>
-      <button type="button" class="g3d-btn g3d-round g3d-vw-close" aria-label="${escapeHtml(tr('g3dViewClose'))}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button type="button" class="h-round g3d-btn g3d-vw-close" aria-label="${escapeHtml(tr('g3dViewClose'))}">${sticker('close')}</button>
     </div>`;
   const $ = sel => root.querySelector(sel);
   const canvas = $('.g3d-canvas');
@@ -738,7 +734,8 @@ function createHall(opts) {
     const help = coarse
       ? ['g3dHelpLookTouch', 'g3dHelpWalkStick', 'g3dHelpFloor', 'g3dHelpArt']
       : ['g3dHelpLookMouse', 'g3dHelpWalkKeys', 'g3dHelpFloor', 'g3dHelpArt'];
-    $('.g3d-card-help').innerHTML = help.map(k => `<li>${escapeHtml(tr(k))}</li>`).join('');
+    const stickers = ['look', 'walk', 'tap', 'search'];
+    $('.g3d-card-help').innerHTML = help.map((k, i) => `<li class="hi-${stickers[i]}">${escapeHtml(tr(k))}</li>`).join('');
     const works = realWorks();
     const cover = works.find(s => s.id === opts.coverId) || works[0];
     const url = cover && (cover.thumb_url || cover.image_url);
@@ -753,7 +750,7 @@ function createHall(opts) {
     if (R > 1 && curRoom >= 0) bits.push(tr('g3dRoomOf', { n: curRoom + 1, total: R }));
     $('.g3d-name span').textContent = bits.filter(Boolean).join(' · ');
   }
-  // While the hall loads, a thin bar in the middle of the dark (the bars at
+  // While the hall loads, a bar in the middle of the cream (the buttons at
   // the top and bottom stay usable: "Back to 2D" leaves at once).
   function setProgress(n, total) {
     $('.g3d-loading-bar i').style.transform = `scaleX(${total ? (n / total).toFixed(3) : 0})`;
@@ -1543,12 +1540,12 @@ function createHall(opts) {
   }
 
   // ---------- an artwork, large (2026-11-11) ----------
-  // Only the picture, edge to edge on a dark ground: no stories, likes or
+  // Only the picture, edge to edge on a pale ground: no stories, likes or
   // comments (its label on the wall says what it is), and nothing fetched
   // but the image. It rises out of its frame on the wall and goes back into
   // it on closing. Pinch, double-tap, the wheel, a click or + − zoom in (up
   // to 4×); a drag or the arrow keys move round a zoomed picture; ×, Escape,
-  // Back or a tap on the dark ground close it. The hall rests underneath.
+  // Back or a tap on the pale ground close it. The hall rests underneath.
   // Android (the top of this file): its layers — the ground, the picture,
   // the sharper picture over it and × — come into being together when it
   // opens and stay as they are until it is hidden again, and it moves by
@@ -1866,7 +1863,7 @@ function createHall(opts) {
     vwGesture = null;
     if (e.type === 'pointerup' && !g.moved && performance.now() - g.t < 500) tapViewer(g.sx, g.sy, g.mouse);
   }
-  // A click on the picture zooms in or out, on the dark ground closes. On a
+  // A click on the picture zooms in or out, on the ground round it closes. On a
   // touch screen a single tap on the picture does nothing (it is easily
   // made by accident), two zoom, and one on the ground closes once the
   // moment a second tap would take has passed.
@@ -2205,10 +2202,13 @@ function createHall(opts) {
     listen(canvas, 'webglcontextrestored', onContextRestored);
     let { cover, rest } = pickWorks();
     if (!cover) { if (!opts.quiet) toast(tr('g3dEmpty')); close(); return; }
-    // The label cards are drawn once, so the fonts must be in first.
+    // The label cards are drawn once, so the fonts must be in first. Jua
+    // comes in slices, fetched for the letters it is asked for.
     if (document.fonts && document.fonts.load) {
+      const letters = [opts.title, artistName(), countText(), tr('g3dView'), tr('g3dRoomN', { n: '0123456789' }), tr('untitledArtwork'), '…',
+        ...realWorks().map(s => s.art_title)].filter(Boolean).join('');
       await Promise.race([
-        Promise.all(['400', '600', '700'].map(w => document.fonts.load(`${w} 40px Pretendard`))).catch(() => {}),
+        Promise.all([document.fonts.load('400 40px Pretendard'), document.fonts.load('400 40px Jua', letters)]).catch(() => {}),
         sleep(1500),
       ]);
     }

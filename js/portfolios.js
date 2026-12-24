@@ -32,8 +32,8 @@ async function loadDirectory() {
 }
 function setDirTab(tab) {
   dirTab = tab;
-  document.getElementById('pfTabRecent').classList.toggle('active', tab === 'recent');
-  document.getElementById('pfTabMine').classList.toggle('active', tab === 'mine');
+  document.getElementById('pfTabRecent').setAttribute('aria-pressed', String(tab === 'recent'));
+  document.getElementById('pfTabMine').setAttribute('aria-pressed', String(tab === 'mine'));
   loadDirectory();
 }
 document.getElementById('pfTabRecent').onclick = () => setDirTab('recent');

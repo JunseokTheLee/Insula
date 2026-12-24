@@ -49,7 +49,7 @@
 <link rel="stylesheet" href="/css/base.css?v=20261224-125225">
 <link rel="stylesheet" href="/css/portfolio.css?v=20261224-125225">
 </head>
-<body class="pf-dark pf-view">
+<body class="pf-view">
 <div class="app">
   <header class="topnav">
    <a class="logo" id="logoHome" href="/ko/">Weavo</a>
@@ -75,49 +75,49 @@
   </header>
   <main class="main main-scroll pf-page">
     <div class="backnav pf-backnav">
-      <a class="pf-home" id="pfHomeBtn" href="/ko/" aria-label="Weavo 홈">Weavo</a>
+      <a class="h-btn pf-home" id="pfHomeBtn" href="/ko/" aria-label="Weavo 홈">Weavo</a>
       <a class="back" id="pfBackBtn" href="/ko/portfolios">&larr; 포트폴리오</a>
       <div class="pf-owner-tools" id="pfOwnerTools" hidden>
-        <button type="button" class="pf-btn" id="pfEditBtn"><span class="ico ui-ico ui-ico-pencil" aria-hidden="true"></span><span class="txt">수정</span></button>
-        <button type="button" class="pf-btn" id="pfAddBtn"><span class="ico ui-ico ui-ico-plus" aria-hidden="true"></span><span class="txt">작품 추가</span></button>
-        <button type="button" class="pf-btn" id="pfArrangeBtn"><span class="ico ui-ico ui-ico-sort" aria-hidden="true"></span><span class="txt">정렬</span></button>
-        <button type="button" class="pf-btn danger" id="pfDeleteBtn"><span class="ico ui-ico ui-ico-trash" aria-hidden="true"></span><span class="txt">삭제</span></button>
+        <button type="button" class="h-btn small" id="pfEditBtn"><span class="hi hi-pencil" aria-hidden="true"></span><span class="txt">수정</span></button>
+        <button type="button" class="h-btn small" id="pfAddBtn"><span class="hi hi-plus" aria-hidden="true"></span><span class="txt">작품 추가</span></button>
+        <button type="button" class="h-btn small" id="pfArrangeBtn"><span class="hi hi-pf-sort" aria-hidden="true"></span><span class="txt">정렬</span></button>
+        <button type="button" class="h-btn small pink" id="pfDeleteBtn"><span class="hi hi-pf-trash" aria-hidden="true"></span><span class="txt">삭제</span></button>
       </div>
     </div>
     <header class="pf-hero" id="pfHero">
-      <div class="pf-hero-bg" id="pfHeroBg" aria-hidden="true"></div>
       <div class="pf-hero-inner">
         <div class="pf-hero-text">
-          <div class="pf-eyebrow"><span>포트폴리오</span><span aria-hidden="true">·</span><span id="pfCount"></span><span class="pf-badge" id="pfVisBadge" hidden></span></div>
+          <div class="pf-eyebrow"><span class="play-chip"><span class="hi hi-picture" aria-hidden="true"></span>포트폴리오</span><span class="play-chip" id="pfCount"></span><span class="play-chip pf-badge" id="pfVisBadge" hidden></span></div>
           <h1 class="pf-title" id="pfTitle">불러오는 중…</h1>
           <p class="pf-desc" id="pfDesc"></p>
           <div class="pf-artist" id="pfArtist"></div>
           <div class="pf-actions">
-            <button type="button" class="pf-btn primary" id="pfHallBtn" disabled><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 2.9 20.2 7.4v9.2L12 21.1l-8.2-4.5V7.4z M3.8 7.4 12 11.9l8.2-4.5 M12 11.9v9.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span>3D 전시장</span></button>
-            <button type="button" class="pf-btn" id="pfShareBtn"><span class="ico ui-ico ui-ico-link" aria-hidden="true"></span><span>링크 복사</span></button>
-            <button type="button" class="pf-btn" id="pfSlideshowBtn" disabled><span class="ico ui-ico ui-ico-play" aria-hidden="true"></span><span>슬라이드쇼</span></button>
+            <button type="button" class="h-btn main" id="pfHallBtn" disabled><span class="hi hi-gallery" aria-hidden="true"></span><span>3D 전시장</span></button>
+            <button type="button" class="h-btn" id="pfShareBtn"><span class="hi hi-pf-link" aria-hidden="true"></span><span>링크 복사</span></button>
+            <button type="button" class="h-btn" id="pfSlideshowBtn" disabled><span class="hi hi-pf-play" aria-hidden="true"></span><span>슬라이드쇼</span></button>
           </div>
         </div>
-        <div class="pf-cover" id="pfCover"></div>
+        <div class="pf-cover play-mount" id="pfCover"></div>
       </div>
     </header>
     <section class="pf-works" id="pfWorks" data-layout="grid">
       <div class="pf-works-head">
-        <span>작품</span>
+        <h2 class="play-kicker"><span class="hi hi-picture" aria-hidden="true"></span>작품</h2>
         <div class="pf-layouts" id="pfLayouts" hidden>
-          <button type="button" data-layout="grid">격자</button>
-          <button type="button" data-layout="masonry">벽돌</button>
-          <button type="button" data-layout="story">스토리</button>
+          <button type="button" class="h-tab" data-layout="grid" aria-pressed="true">격자</button>
+          <button type="button" class="h-tab" data-layout="masonry" aria-pressed="false">벽돌</button>
+          <button type="button" class="h-tab" data-layout="story" aria-pressed="false">스토리</button>
         </div>
       </div>
       <div class="pf-items" id="pfItems"></div>
-      <div class="pf-empty" id="pfEmpty" hidden>
-        <div id="pfEmptyText"></div>
-        <button type="button" class="pf-btn primary" id="pfEmptyAdd" hidden>＋ 작품 추가</button>
+      <div class="pf-empty play-notice" id="pfEmpty" hidden>
+        <img class="play-doll" src="/hall/play-rest.webp?v=1" width="460" height="460" alt="" loading="lazy" decoding="async">
+        <p id="pfEmptyText"></p>
+        <button type="button" class="h-btn main" id="pfEmptyAdd" hidden><span class="hi hi-plus" aria-hidden="true"></span>작품 추가</button>
       </div>
     </section>
     <section class="pf-more" id="pfMore" hidden>
-      <h2>이 작가의 다른 포트폴리오</h2>
+      <h2 class="play-kicker"><span class="hi hi-gallery" aria-hidden="true"></span>이 작가의 다른 포트폴리오</h2>
       <div class="pf-more-grid" id="pfMoreGrid"></div>
     </section>
     <div class="pf-made-with"><a href="/ko/">Weavo</a> 의 포트폴리오 — 작가들의 작품이 하나의 모자이크가 되는 곳.</div>
@@ -135,8 +135,8 @@
   <div class="pf-show-bar" id="pfShowBar"></div>
   <div class="pf-show-stage">
     <img id="pfShowImg" src="" alt="">
-    <button type="button" class="pf-show-nav pf-show-prev" id="pfShowPrev" aria-label="이전">&#8249;</button>
-    <button type="button" class="pf-show-nav pf-show-next" id="pfShowNext" aria-label="다음">&#8250;</button>
+    <button type="button" class="h-round pf-show-nav pf-show-prev" id="pfShowPrev" aria-label="이전"><span class="hi hi-prev" aria-hidden="true"></span></button>
+    <button type="button" class="h-round pf-show-nav pf-show-next" id="pfShowNext" aria-label="다음"><span class="hi hi-next" aria-hidden="true"></span></button>
   </div>
   <div class="pf-show-cap">
     <div class="pf-show-text">
@@ -145,9 +145,9 @@
       <div class="pf-show-desc" id="pfShowDesc"></div>
     </div>
     <div class="pf-show-ctl">
-      <span class="pf-show-count" id="pfShowCount"></span>
-      <button type="button" class="pf-show-btn" id="pfShowPlay">일시정지</button>
-      <button type="button" class="pf-show-btn" id="pfShowClose">닫기</button>
+      <span class="play-chip pf-show-count" id="pfShowCount"></span>
+      <button type="button" class="h-btn mint play-ico hi-pf-pause" id="pfShowPlay">일시정지</button>
+      <button type="button" class="h-btn play-ico hi-close" id="pfShowClose">닫기</button>
     </div>
   </div>
 </div>
@@ -182,8 +182,8 @@
     </div>
     <div class="field-error" id="pe-error"></div>
     <div class="modal-actions">
-      <button id="pe-cancel" class="btn-cancel">취소</button>
-      <button id="pe-submit" class="btn-primary">저장</button>
+      <button type="button" id="pe-cancel" class="h-btn soft">취소</button>
+      <button type="button" id="pe-submit" class="h-btn main">저장</button>
     </div>
   </div>
 </div>
@@ -194,7 +194,7 @@
     <div id="pf-add-list"></div>
     <div class="empty-note" id="pf-add-empty" style="display:none;padding:16px;">아직 올린 작품이 없습니다.</div>
     <div class="modal-actions">
-      <button id="pf-add-done" class="btn-primary">완료</button>
+      <button type="button" id="pf-add-done" class="h-btn main">완료</button>
     </div>
   </div>
 </div>
