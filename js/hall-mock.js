@@ -5,6 +5,11 @@
 // written anywhere.
 //   ?mock=N      N strolling visitors (default 2, 0 for none)
 //   ?mock&poor   only the sprout and no snacks
+//   ?mock&gift   the welcome present has not been given yet: Hall.data.welcome()
+//                hands out three snacks and one thing to wear, once per page
+//                (with &poor something new to wear). Without it: reason 'off'
+// Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
+// colours lie in this browser; they are shown and stay where they are.
 "use strict";
 (function (H) {
   H.startMock = async function (params) {
@@ -18,7 +23,16 @@
     if (!poor) { for (const i of window.HALL_ITEMS) if (i.slot !== 'snack' && i.slot !== 'cat') items.set(i.key, 1); for (const k of ['cookie', 'lollipop', 'milk_banana', 'donut', 'cat_fish', 'cat_tuna', 'cat_cream']) items.set(k, 3); }
     const ok = o => new Promise(r => setTimeout(() => r({ ok: true, ...o }), 120)), no = reason => Promise.resolve({ ok: false, reason });
     const loadMine = H.data.loadMine;
-    H.data.loadMine = async () => ({ ...(await loadMine()), signedIn: true, ready: true, items: new Map(items), flowers: 12 });
+    H.data.loadMine = async o => { const own = await loadMine(o); return { ...own, signedIn: true, ready: true, items: new Map(items), flowers: 12, brought: !!(o && o.bring) && own.look.colors.length > 0 }; };
+    let gift = params.has('gift');
+    H.data.welcome = async () => {
+      if (!gift) return { ok: false, items: [], reason: params.has('gift') ? 'already' : 'off' };
+      gift = false;
+      const mix = l => l.map(i => [Math.random(), i.key]).sort((a, b) => a[0] - b[0]).map(p => p[1]), wear = window.HALL_ITEMS.filter(i => i.slot !== 'snack' && i.slot !== 'cat' && i.key !== 'sprout');
+      const fresh = wear.filter(i => !items.has(i.key)), keys = [...mix(window.HALL_ITEMS.filter(i => i.slot === 'snack')).slice(0, 3), mix(fresh.length ? fresh : wear)[0]];
+      for (const k of keys) { const i = window.hallItem(k); items.set(k, i.slot === 'snack' ? (items.get(k) || 0) + 1 : 1); }
+      return ok({ items: keys.map(key => ({ key, qty: 1 })), reason: null });
+    };
     H.data.feedCat = async key => { const n = items.get(key) || 0; if (!n) return { ok: false, left: 0, reason: 'none' }; items.set(key, n - 1); return { ok: true, left: n - 1, reason: null }; };
     H.data.eatSnack = key => { const n = items.get(key) || 0; if (!n) return no('none'); items.set(key, n - 1); open = key; return ok({ left: n - 1 }); };
     H.data.giveSnack = (to, key, half) => { const n = items.get(key) || 0; if (half) { if (open !== key) return no('none'); open = null; return ok({ left: n }); } if (!n) return no('none'); items.set(key, n - 1); return ok({ left: n - 1 }); };
