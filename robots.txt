@@ -24,5 +24,7 @@ Disallow: /tools/
 # Admin-only page — gated to is_admin accounts client- and DB-side; never a public page.
 Disallow: /en/admin
 Disallow: /ko/admin
+# What it reads: the SQL of the database updates (functions/db-updates/[[path]].js).
+Disallow: /db-updates/
 
 Sitemap: https://weavo.art/sitemap.xml

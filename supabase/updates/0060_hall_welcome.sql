@@ -1,7 +1,13 @@
--- Run this once in the Supabase SQL editor (Project → SQL Editor → New query).
--- Idempotent: running the whole file again changes nothing that is there.
+-- area: hall
+-- ko: 첫 로그인 선물 — 간식 3개와 꾸미기 아이템 1개
+-- en: First sign-in present — 3 snacks and 1 item to wear
+-- irreversible: no
 --
--- Run AFTER:
+-- Applied from the admin page (/{lang}/admin → "DB updates"), not by hand.
+-- Idempotent all the same: running the whole file again changes nothing that
+-- is there.
+--
+-- Builds on (all with a lower number, so they are there):
 --   supabase_site_settings.sql    the row the option is written to
 --   supabase_hall.sql             the items, who owns them, hall_on()
 --
@@ -121,7 +127,8 @@ update public.site_settings
  where id = true and not (settings ? 'hallWelcomeGift');
 
 -- ── 4. Did it all arrive? ───────────────────────────────────────────────
--- The editor shows the answer of the last statement. Expected:
+-- Only for somebody who runs this file in the SQL editor, on another
+-- database: the admin page does not show the answer. Expected:
 --   snacks 20 · wearables 73 (or what js/hall-catalog.js has by now) ·
 --   members_can_ask true · guests_can_ask false · table_is_closed true ·
 --   switched_on true (false: an admin has switched it off, see the header)

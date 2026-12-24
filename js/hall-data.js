@@ -51,7 +51,7 @@
 //   until:  a Date — when MY flower there wilts — or null
 //   reason: 'signin' | 'own' | 'already' | 'none' | 'off' | 'error'
 //
-// THE DATABASE SIDE is supabase/supabase_hall.sql, and supabase_hall_welcome.sql
+// THE DATABASE SIDE is supabase/supabase_hall.sql, and updates/0060_hall_welcome.sql
 // for the welcome present: functions only, and they check everything again.
 // While the first has not been applied they do not exist: loadMine() says
 // ready: false, a signed-in visitor is treated like a guest whose clothes this
@@ -155,7 +155,7 @@
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
       if (isSchemaMismatchError(error)) {
-        if (fn === 'hall_welcome') console.warn('hall: supabase_hall_welcome.sql has not been applied, no welcome present');
+        if (fn === 'hall_welcome') console.warn('hall: updates/0060_hall_welcome.sql has not been applied, no welcome present');
         else if (!missing.size) console.warn('hall: supabase_hall.sql has not been applied, accounts stay out of it');
         missing.add(fn); return { off: true };
       }

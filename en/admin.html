@@ -20,8 +20,8 @@
 <title>Admin | Weavo</title>
 <meta name="robots" content="noindex,nofollow">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<link rel="stylesheet" href="/css/base.css?v=20261224-114752">
-<link rel="stylesheet" href="/css/admin.css?v=20261224-114752">
+<link rel="stylesheet" href="/css/base.css?v=20261224-115034">
+<link rel="stylesheet" href="/css/admin.css?v=20261224-115034">
 </head>
 <body>
 
@@ -71,6 +71,7 @@
           <button type="button" class="admin-tab" data-tab="tools" role="tab" aria-selected="false">Maintenance</button>
           <button type="button" class="admin-tab" data-tab="broadcast" role="tab" aria-selected="false">Announce</button>
           <button type="button" class="admin-tab" data-tab="app" role="tab" aria-selected="false">App info</button>
+          <button type="button" class="admin-tab" data-tab="db" role="tab" aria-selected="false">DB updates<span class="admin-tab-badge" id="adminDbBadge" hidden>0</span></button>
           <button type="button" class="admin-tab" data-tab="log" role="tab" aria-selected="false">Log</button>
         </nav>
         <div class="admin-panels">
@@ -493,7 +494,7 @@
                 <div class="admin-range"><input id="adminHallGuestViews" type="range" min="0" max="20" step="1" data-setting="hallGuestViews" disabled><output for="adminHallGuestViews" data-setting-output="hallGuestViews">3</output></div>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallWelcomeGift" disabled> <strong>Welcome present</strong> &mdash; 3 snacks and 1 item to wear, once per account, for a member's first visit to the hall. Running <code>supabase_hall_welcome.sql</code> switches this on. Switched on here before that, it is promised but never arrives.</label>
+                <label><input type="checkbox" data-setting="hallWelcomeGift" disabled> <strong>Welcome present</strong> &mdash; 3 snacks and 1 item to wear, once per account, for a member's first visit to the hall. Applying <code>0060 hall_welcome</code> on the "DB updates" tab switches this on. Switched on here before that, it is promised but never arrives.</label>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallFlowerHours">How long a <strong>flower stands</strong>, in hours (1&ndash;168): after that it is gone from in front of the artwork. The total its artist sees keeps counting it. <em>(default: 24 hours)</em></label>
@@ -723,10 +724,46 @@
         </section>
         </div>
 
+        <div class="admin-panel" data-panel="db" role="tabpanel" hidden>
+        <section class="admin-section" id="adminDbSection">
+          <div class="admin-section-head">
+            <h2>DB updates</h2>
+            <button type="button" class="admin-btn" id="adminDbReloadBtn">Check again</button>
+          </div>
+          <p class="admin-help">After a new feature has been put on the site, this is where the database is changed to match. Updates are applied one at a time in the order of their numbers, and if one fails halfway, everything that file changed is taken back. Automatic backups are made once a day and kept for 7 days (<a href="https://supabase.com/dashboard/project/kzvheplmtzjmzcxjkxub/database/backups/scheduled" target="_blank" rel="noopener">Supabase backups</a>).</p>
+
+          <div class="admin-option-card admin-db-setup" id="adminDbSetup" hidden>
+            <h3>To be done once</h3>
+            <p class="admin-help">Do these two things in order, then press "Check again". From then on, pressing a button here is all it takes.</p>
+            <ol class="admin-db-steps">
+              <li>
+                <div><strong>Make the table for the record</strong> <span class="admin-badge" id="adminDbStepRecord"></span></div>
+                <p class="admin-help">Copy all of <a href="https://github.com/JunseokTheLee/Insula/blob/main/supabase/supabase_db_updates.sql" target="_blank" rel="noopener">supabase_db_updates.sql</a> into the <a href="https://supabase.com/dashboard/project/kzvheplmtzjmzcxjkxub/sql/new" target="_blank" rel="noopener">Supabase SQL editor</a> and press Run. Running it twice does no harm.</p>
+              </li>
+              <li>
+                <div><strong>Deploy the server function</strong> <span class="admin-badge" id="adminDbStepFn"></span></div>
+                <p class="admin-help">Open a terminal in the folder of this repository and run these two lines, one after the other. Skip the first if you have signed in on this computer before.</p>
+                <pre class="admin-code">npx supabase login</pre>
+                <pre class="admin-code">npx supabase functions deploy db-update --use-api --no-verify-jwt --project-ref kzvheplmtzjmzcxjkxub</pre>
+                <p class="admin-help admin-settings-unavailable" id="adminDbFnNote" hidden></p>
+              </li>
+            </ol>
+          </div>
+
+          <div class="admin-db-message" id="adminDbMessage" role="status" hidden></div>
+          <div class="admin-db-next" id="adminDbNext" hidden></div>
+          <p class="admin-db-none" id="adminDbNone" hidden>No updates are waiting.</p>
+          <table class="admin-db-table" id="adminDbTable" hidden>
+            <thead><tr><th scope="col">No.</th><th scope="col">Area</th><th scope="col">Name</th><th scope="col">What it does</th><th scope="col">State</th><th scope="col">Applied · by</th></tr></thead>
+            <tbody id="adminDbRows"></tbody>
+          </table>
+        </section>
+        </div>
+
         <div class="admin-panel" data-panel="log" role="tabpanel" hidden>
         <section class="admin-section" id="adminLogSection">
           <h2>Log</h2>
-          <p class="admin-help">Deletions and blocks made from this page, newest first. The log is append-only — it cannot be edited or deleted. Last 200 entries.</p>
+          <p class="admin-help">Deletions, blocks and database updates made from this page, newest first. The log is append-only — it cannot be edited or deleted. Last 200 entries.</p>
           <p class="admin-help admin-settings-unavailable" id="adminLogUnavailable" style="display:none;">Not available yet — run <code>supabase_admin_moderation.sql</code> in the Supabase SQL editor first.</p>
           <div class="admin-list" id="adminLog"></div>
           <p class="empty-note admin-empty" id="adminLogEmpty" style="display:none;">Nothing logged yet.</p>
@@ -864,17 +901,30 @@
   </div>
 </div>
 
+<!-- Contents of a database update (read only, admin-db.js) -->
+<div id="admin-db-view-modal" class="modal-overlay">
+  <div id="admin-db-view-dialog" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="adb-view-title">
+    <h3 id="adb-view-title"></h3>
+    <p class="admin-help" id="adb-view-note"></p>
+    <div class="admin-db-sql" tabindex="0"><pre id="adb-view-lines" aria-hidden="true"></pre><pre id="adb-view-sql"></pre></div>
+    <div class="modal-actions">
+      <button id="adb-view-close" class="btn-cancel">Close</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261224-114752"></script>
-<script src="/js/i18n/en.js?v=20261224-114752"></script>
-<script src="/js/common.js?v=20261224-114752"></script>
-<script src="/js/auth.js?v=20261224-114752"></script>
-<script src="/js/notifications.js?v=20261224-114752"></script>
-<script src="/js/push.js?v=20261224-114752"></script>
-<script src="/js/color-engine.js?v=20261224-114752"></script>
-<script src="/js/pixel-board.js?v=20261224-114752"></script>
-<script src="/js/matching.js?v=20261224-114752"></script>
-<script src="/js/admin.js?v=20261224-114752"></script>
+<script src="/js/supabase-client.js?v=20261224-115034"></script>
+<script src="/js/i18n/en.js?v=20261224-115034"></script>
+<script src="/js/common.js?v=20261224-115034"></script>
+<script src="/js/auth.js?v=20261224-115034"></script>
+<script src="/js/notifications.js?v=20261224-115034"></script>
+<script src="/js/push.js?v=20261224-115034"></script>
+<script src="/js/color-engine.js?v=20261224-115034"></script>
+<script src="/js/pixel-board.js?v=20261224-115034"></script>
+<script src="/js/matching.js?v=20261224-115034"></script>
+<script src="/js/admin-db.js?v=20261224-115034"></script>
+<script src="/js/admin.js?v=20261224-115034"></script>
 </body>
 </html>
