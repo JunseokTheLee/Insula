@@ -638,6 +638,27 @@ const T = {
   itemRewardWear: '꾸미러 가기',
   itemRewardVisit: '전시장 가기',
   itemRewardSignIn: '로그인하면 게임을 끝낼 때마다 전시장 캐릭터가 쓸 아이템을 하나씩 받아요.',
+  // 미니 게임 (js/mini-core.js) — /{lang}/game 과 전시장 정원의 놀이판
+  miniMatch: '같은 그림 맞추기', miniMatchHow: '카드를 두 장씩 뒤집어 같은 작품을 찾아요',
+  miniBrick: '그림 벽돌 깨기', miniBrickHow: '공을 튕겨 벽돌 뒤에 숨은 그림을 찾아요',
+  miniLand: '그림 땅따먹기', miniLandHow: '선을 그어 먼지를 피해 그림을 차지해요',
+  miniBubble: '그림 방울 터뜨리기', miniBubbleHow: '같은 색 방울 셋을 모아 톡 터뜨려요',
+  miniSwap: '조각 자리 바꾸기', miniSwapHow: '뒤섞인 조각을 끌어 제자리에 놓아요',
+  miniWait: '그림을 가져오고 있어요', miniFailed: '그림을 가져오지 못했어요. 잠시 뒤에 다시 해 주세요', miniOff: '지금은 이 게임을 쉬고 있어요',
+  miniMute: '소리 끄기', miniUnmute: '소리 켜기', miniHearts: '남은 하트 {n}개', miniStars: '별 {n}개',
+  miniDone: '완성했어요!', miniLost: '아쉬워요!', miniKept: '지금까지 한 것은 그대로 남아 있어요', miniUntitled: '제목 없는 작품',
+  miniBy: '{name} 작가 · {time}', miniMinutes: '{m}분 {s}초', miniSeconds: '{s}초', miniSeen: '함께 나온 작품',
+  miniNext: '다음 그림', miniSee: '작품 자세히 보기', miniRestart: '처음부터 다시', miniLeave: '그만하기', miniGoOn: '이어서 하기',
+  miniGood: '좋아요!', miniWell: '잘했어요', miniAgainOne: '한 번 더!', miniOnward: '이어서 해 봐요!', miniAll: '와, 그림을 다 찾았어요!', miniFound: '{n}%까지 찾았어요',
+  // 미니 게임: 같은 그림 맞추기
+  // 미니 게임: 그림 벽돌 깨기
+  // 미니 게임: 그림 땅따먹기
+  miniLandStart: '누른 채 밀면 인형이 걸어가요', miniLandGoal: '그림의 75%를 차지해 보세요', miniLandDraw: '선을 그어 땅을 둘러싸 보세요',
+  miniLandIce: '얼음 사탕! 먼지가 꽁꽁 얼었어요', miniLandCaught: '먼지를 가뒀어요!', miniLandThin: '양쪽에 먼지가 있어서 선만 내 땅이 됐어요', miniLandBig: '우와, 크게 땄어요!',
+  miniLandLast: '마지막 하트예요. 조금씩 따 볼까요?', miniLandHit: '앗, 먼지에 닿았어요',
+  // 미니 게임: 그림 방울 터뜨리기
+  // 미니 게임: 조각 자리 바꾸기
+  // 전시장 정원의 놀이판 (js/hall-garden-pads.js)
   flowersReceived: '전시장에서 받은 꽃 {n}송이',
   flowersReceivedNote: '내 작품 앞에 지금까지 놓인 꽃입니다. 작가 본인에게만 보여요.',
 };

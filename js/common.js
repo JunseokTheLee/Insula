@@ -720,29 +720,14 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // uploading a portfolio. Pieces don't count, only artworks.
   uploadLimitCount: 20,
   uploadLimitMinutes: 10,
-  // "Find the piece" game (/{lang}/game, js/game.js, supabase_game.sql).
-  // gameEnabled is checked by start_game in the database too, not just by
-  // hiding the page — an RPC can be called directly with the public key.
-  gameEnabled: true,
-  gameRankingEnabled: true,
-  gameAnonymousPlayEnabled: true,
-  gameSoundDefault: true,
-  // Seconds added to the recorded time per sector hint. A hint narrows
-  // ~5,000 cells to a few hundred, so it has to cost roughly what finding
-  // one piece unaided costs — otherwise taking it every time is simply the
-  // correct strategy and the leaderboard stops measuring anything.
-  gameHintPenaltySec: 30,
-  // How many artworks a campaign needs before it can be played. With only
-  // a handful in the mosaic, almost everything on screen belongs to the
-  // target and the hunt is over before it starts. start_game enforces it
-  // in the database too. 0 turns the check off.
-  gameMinArtworks: 10,
-  // Artwork list order. Off = newest first, the old behaviour.
-  gameRandomOrder: true,
-  // Find-the-piece medal rules and the recent-games list
-  // (supabase_game_medal_rules.sql). A medal needs this many recorders on
-  // the artwork; the list shows finished runs, newest first.
-  gameMedalMinPlayers: 3,
+  // The mini games (/{lang}/game and the pads in the hall's garden,
+  // js/mini-core.js). miniGamesEnabled is checked by mini_start in the
+  // database too (supabase/updates/0064_mini_games.sql).
+  miniGamesEnabled: true,
+  miniMatchEnabled: true, miniBrickEnabled: true, miniLandEnabled: true, miniBubbleEnabled: true, miniSwapEnabled: true,
+  miniSoundDefault: true,
+  // Items one member can win in 24 hours; the games go on without them.
+  miniItemsPerDay: 20,
   // How far back the admin "New members" list reaches.
   adminNewMemberDays: 5,
   // Costs one interval a second and a few hundred bytes of localStorage.
@@ -752,31 +737,6 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // of the original speed (one turn every 5 minutes). 3 = a turn every 100
   // seconds, which is what the page ships with.
   networkOrbitSpeed: 3,
-  // Colour-by-number game (/{lang}/coloring — js/coloring.js, js/pixel-board.js,
-  // supabase_pixel_game.sql). The board options apply to boards made from
-  // now on; existing boards are rebuilt from the admin page.
-  pixelGameEnabled: true,
-  // Three difficulty levels (supabase_pixel_levels.sql): cells on the long
-  // side and palette size before merging, per level. pixel-board.js keeps
-  // the same defaults for when the settings row cannot be read.
-  pixelEasyGrid: 24, pixelEasyColors: 10,
-  pixelNormalGrid: 40, pixelNormalColors: 13,
-  pixelHardGrid: 64, pixelHardColors: 16,
-  pixelMergeDistance: 8,
-  pixelMinColors: 6,
-  pixelAnonymousPlay: true,
-  pixelNotifyArtist: true,
-  pixelShowCompletions: true,
-  // Colouring input: true = swipe paints (a press on a cell of the chosen
-  // number starts a stroke); false = tap paints, one finger moves.
-  pixelDragDefault: true,
-  // A drag stroke reaching an unpainted cell of another number: 'stop' ends
-  // the stroke there, 'mark' leaves the wrong mark and goes on, 'pass'
-  // skips it silently.
-  pixelDragWrongMode: 'stop',
-  // Colouring sound level in percent of the built-in loudness (the fill pop,
-  // the colour-done chime, the finish fanfare, the wrong-number buzz).
-  pixelSoundVolume: 100,
   // Plan limits the admin Usage tiles show a percentage of. Supabase Pro:
   // 8 GB of database disk per project, 100 GB of Storage. Options rather
   // than constants so changing plan does not need a deploy.
@@ -957,22 +917,13 @@ function fetchMyFlowerTotals() {
 // page, so they would still be there after an admin turns the game off.
 // One settings read (already cached per page) hides them all. Hiding is the
 // right default: a link that leads to "not available" is worse than no link.
-// data-game-link="find" marks a find-the-piece entry (home banner, campaign
-// CTA), data-coloring-link a colour-by-number one, data-hall-link the
-// exhibition hall's; the bare data-game-link on the nav "Game" item stays as
-// long as either game is on.
+// data-game-link: the games (/{lang}/game) · data-hall-link: the exhibition
+// hall.
 (function hideGameLinksWhenOff() {
-  const links = document.querySelectorAll('[data-game-link],[data-coloring-link],[data-hall-link]');
+  const links = document.querySelectorAll('[data-game-link],[data-hall-link]');
   if (!links.length) return;
   getSiteSettings().then(s => {
-    const findOff = s.gameEnabled === false, colorOff = s.pixelGameEnabled === false;
-    for (const el of links) {
-      const hide = el.hasAttribute('data-hall-link') ? s.hallEnabled === false
-        : el.hasAttribute('data-coloring-link') ? colorOff
-        : el.getAttribute('data-game-link') === 'find' ? findOff
-        : (findOff && colorOff);
-      if (hide) el.style.display = 'none';
-    }
+    for (const el of links) if ((el.hasAttribute('data-hall-link') ? s.hallEnabled : s.miniGamesEnabled) === false) el.style.display = 'none';
   }).catch(() => {});
 })();
 

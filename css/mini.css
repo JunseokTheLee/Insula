@@ -1,0 +1,70 @@
+/* The mini games (js/mini-core.js, 2026-12-24): the screen they are played
+   on, over the game page or over the garden of the exhibition hall. Loaded
+   last, on /{lang}/game and by js/hall-garden-pads.js. The look — colours,
+   buttons, mounts — is css/kit.css; what a finished game gives is
+   .item-reward in css/base.css.
+
+   Android: canvases and the screen itself have their layers from the start
+   and keep them (CLAUDE.md §7). Below the dialogs (200): a guest who wants
+   the item is asked to sign in over it. */
+.mini{position:fixed;inset:0;z-index:190;overflow:hidden;outline:none;background:var(--h-sky);color:var(--h-ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none;}
+.mini [hidden]{display:none!important;}
+.mini .hi.off{opacity:.24;}
+.mini-in{
+  position:relative;display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:460px;height:100%;margin:0 auto;
+  padding:calc(12px + env(safe-area-inset-top,0px)) calc(14px + env(safe-area-inset-right,0px)) 0 calc(14px + env(safe-area-inset-left,0px));
+}
+.mini-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none;}
+.mini-bar .h-round{width:46px;height:46px;font-size:25px;}
+.mini-name{display:flex;align-items:center;min-width:0;min-height:46px;box-sizing:border-box;margin:0;padding:1px 18px 0;border-radius:99px;background:var(--h-milk);font-size:calc(18px * var(--tx,1));line-height:1.2;text-align:center;word-break:keep-all;box-shadow:0 4px 0 var(--h-lip),0 8px 18px var(--h-fall);}
+.mini-wait i{font-style:normal;text-align:center;word-break:keep-all;} .mini-wait.failed > span{display:none;}
+
+.mini-play{flex:1;min-height:0;margin:0 -14px;padding:12px 14px calc(10px + env(safe-area-inset-bottom,0px));overflow:hidden;touch-action:none;}
+.mini-fit{display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;}
+.mini-hud{display:flex;align-items:center;justify-content:space-between;align-self:stretch;min-height:32px;padding:0 6px;--font:var(--h-cute);font-size:calc(19px * var(--tx,1));line-height:1.2;}
+.mini-left{display:flex;align-items:center;gap:3px;} .mini-left .hi{font-size:28px;}
+.mini-left b{min-width:1.3em;margin-left:5px;font-weight:400;font-size:1.35em;font-variant-numeric:tabular-nums;} .mini-left.few b{color:#c94a2b;}
+.mini-pct{font-size:1.35em;font-variant-numeric:tabular-nums;}
+.mini-say{--font:var(--h-cute);min-height:27px;margin:2px 0 20px;font-size:calc(19px * var(--tx,1));line-height:27px;text-align:center;word-break:keep-all;}
+.mini-mount{--mat:9px;} .mini-board{position:relative;border-radius:3px;}
+.mini-fill{position:absolute;inset:0;width:100%;height:100%;display:block;border-radius:3px;pointer-events:none;}
+.mini-veil{will-change:opacity;}
+.mini-foot{position:relative;align-self:stretch;}
+
+.mini-end{
+  flex:1;min-height:0;margin:0 -14px;padding:6px 14px calc(26px + env(safe-area-inset-bottom,0px));box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;text-align:center;
+  display:flex;flex-direction:column;align-items:center;
+}
+.mini-end::before,.mini-end::after{content:'';flex:1 0 0;}      /* in the middle while there is room, from the top when there is not */
+.mini-end > *{flex:none;}
+.mini-end h2{display:flex;align-items:center;justify-content:center;margin:0 0 10px;font-size:calc(30px * var(--tx,1));line-height:1.2;} .mini-end h2 .play-doll{width:88px;margin:-10px 2px -8px -18px;}
+.mini-whole{--mat:9px;margin-bottom:20px;} .mini-whole img{display:block;border-radius:3px;}
+.mini-card{display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:372px;padding:19px 18px 20px;}
+.mini-card strong{display:block;--font:var(--h-cute);font-weight:400;font-size:22px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere;}
+.mini-by{display:block;margin-top:3px;font-size:15px;line-height:1.5;color:var(--h-ink-2);word-break:keep-all;}
+.mini-stars{display:flex;justify-content:center;gap:4px;margin:8px 0 0;font-size:37px;}
+.mini-card .item-reward{margin:14px 0 0;padding:14px;gap:12px;box-shadow:none;background:var(--h-cream);}
+.mini-card .item-reward-pic{width:92px;height:92px;}
+.mini-card .item-reward:not(:has(.item-reward-pic)){order:1;margin-top:18px;}      /* only the line for a guest: below the buttons */
+.mini-card > .h-btn{margin-top:12px;} .mini-card > [data-next]{min-height:56px;margin-top:18px;font-size:20px;}
+.mini-seen{order:2;margin-top:18px;padding-top:15px;border-top:2px dashed var(--h-stitch);} .mini-seen p{margin:0 0 10px;font-size:14.5px;color:var(--h-ink-2);}
+.mini-seen div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;} .mini-seen a{display:block;border-radius:12px;} .mini-seen img{display:block;width:56px;height:56px;border-radius:12px;object-fit:cover;background:var(--h-oat);}
+.mini :is(a,button):focus-visible{outline:3px solid var(--h-ring);outline-offset:3px;}
+.mini-rain{position:absolute;inset:0;overflow:hidden;pointer-events:none;} .mini-rain .hi{position:absolute;top:0;}
+/* A phone on its side: the picture beside the words. */
+@media (max-height:480px) and (min-width:620px){
+  .mini-end{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;gap:4px 18px;} .mini-end::before,.mini-end::after{display:none;}
+  .mini-in{max-width:720px;} .mini-card{grid-column:2;grid-row:1/span 2;} .mini-end h2 .play-doll{width:64px;}
+}
+
+/* ---- match ---- */
+
+/* ---- brick ---- */
+
+/* ---- land ---- */
+.mini-land .mini-goal{position:relative;width:min(320px,88%);margin:24px auto 0;} .mini-goal .play-bar i{transition:width .3s linear;}
+.mini-goal b{position:absolute;left:75%;top:-5px;width:4px;height:24px;border-radius:4px;background:var(--h-ink);}
+
+/* ---- bubble ---- */
+
+/* ---- swap ---- */

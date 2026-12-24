@@ -1,7 +1,7 @@
-// The item a finished game gives (2026-12-24): one card under the result of
-// both games (js/game.js, js/coloring.js) with the item's picture, its name
-// and the way to the exhibition hall, where the visitor's character wears it,
-// eats it, or offers it to the cat. Styles are .item-reward in css/base.css.
+// The item a finished game gives (2026-12-24): one card under the result of a
+// mini game (js/mini-core.js) with the item's picture, its name and the way to
+// the exhibition hall, where the visitor's character wears it, eats it, or
+// offers it to the cat. Styles are .item-reward in css/base.css.
 //
 // The server draws the item and decides whether there is one at all
 // (hall_claim_item, supabase_hall.sql): one per finished round, so asking
@@ -19,18 +19,18 @@ function itemRewardLettering() {
 }
 
 // box    the empty .item-reward element of the result screen
-// claim  { game: 'find', session } | { game: 'color', artwork, level },
-//        or null for a visitor who is not signed in
+// claim  { game: 'mini', session }, or null for a visitor who is not signed in
+// → the server's answer when there is an item on the card, else null
 async function showItemReward(box, claim) {
-  if (!box) return;
+  if (!box) return null;
   itemRewardLettering();
   // A new result may come up while an older answer is still on its way.
   const turn = box.dataset.turn = String((Number(box.dataset.turn) || 0) + 1);
   const mine = () => box.dataset.turn === turn;
   box.hidden = true; box.textContent = '';
   let s;
-  try { s = await getSiteSettings(); } catch (e) { return; }
-  if (!mine() || s.hallEnabled === false || s.hallItemsEnabled === false) return;
+  try { s = await getSiteSettings(); } catch (e) { return null; }
+  if (!mine() || s.hallEnabled === false || s.hallItemsEnabled === false) return null;
 
   if (!claim) {
     const text = document.createElement('p'); text.className = 'item-reward-hint'; text.textContent = tr('itemRewardSignIn');
@@ -38,18 +38,18 @@ async function showItemReward(box, claim) {
     go.onclick = () => openAuthModal();
     const body = document.createElement('div'); body.append(text, go);
     box.append(body); box.hidden = false;
-    return;
+    return null;
   }
 
   let r = null;
   try {
     const { data, error } = await sb.rpc('hall_claim_item', {
-      p_game: claim.game, p_session: claim.session || null, p_artwork: claim.artwork || null, p_level: claim.level || null,
+      p_game: claim.game, p_session: claim.session,
     });
-    if (error) { if (!isSchemaMismatchError(error)) console.error('claim item error:', error); return; }
+    if (error) { if (!isSchemaMismatchError(error)) console.error('claim item error:', error); return null; }
     r = data;
-  } catch (e) { console.error('claim item threw:', e); return; }
-  if (!mine() || !r || !r.ok || !hallItem(r.key)) return;
+  } catch (e) { console.error('claim item threw:', e); return null; }
+  if (!mine() || !r || !r.ok || !hallItem(r.key)) return null;
 
   const slot = hallItem(r.key).slot, wear = slot !== 'snack' && slot !== 'cat';
   const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = slot; pic.append(hallItemPic(r.key, innerWidth <= 640 ? 88 : 108));
@@ -65,4 +65,5 @@ async function showItemReward(box, claim) {
   const arrow = document.createElement('span'); arrow.setAttribute('aria-hidden', 'true'); arrow.textContent = '→';
   go.append(arrow); body.append(go);
   box.append(pic, body); box.hidden = false;
+  return r;
 }

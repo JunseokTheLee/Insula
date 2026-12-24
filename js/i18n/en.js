@@ -637,6 +637,27 @@ const T = {
   itemRewardWear: 'Try it on',
   itemRewardVisit: 'Visit the hall',
   itemRewardSignIn: 'Sign in and every game you finish gives your hall character something to wear or eat.',
+  // Mini games (js/mini-core.js) — /{lang}/game and the pads in the hall's garden
+  miniMatch: 'Same Pictures', miniMatchHow: 'Turn two cards at a time and find the pairs',
+  miniBrick: 'Picture Bricks', miniBrickHow: 'Bounce the ball and find the picture behind the bricks',
+  miniLand: 'Land of the Picture', miniLandHow: 'Draw lines, mind the dust and win the picture',
+  miniBubble: 'Picture Bubbles', miniBubbleHow: 'Bring three bubbles of a color together and pop them',
+  miniSwap: 'Change Places', miniSwapHow: 'Drag the mixed-up pieces to where they belong',
+  miniWait: 'Fetching a picture', miniFailed: 'The picture did not arrive. Please try again in a moment', miniOff: 'This game is taking a break',
+  miniMute: 'Turn sound off', miniUnmute: 'Turn sound on', miniHearts: '{n} hearts left', miniStars: '{n} stars',
+  miniDone: 'All done!', miniLost: 'So close!', miniKept: 'What you have done so far is still there', miniUntitled: 'Untitled',
+  miniBy: 'by {name} · {time}', miniMinutes: '{m} min {s} s', miniSeconds: '{s} s', miniSeen: 'Also in this round',
+  miniNext: 'Next picture', miniSee: 'See the artwork', miniRestart: 'Start again', miniLeave: 'Stop playing', miniGoOn: 'Carry on',
+  miniGood: 'Nice!', miniWell: 'Well done', miniAgainOne: 'One more!', miniOnward: 'On we go!', miniAll: 'You found the whole picture!', miniFound: '{n}% found',
+  // Mini games: same pictures
+  // Mini games: picture bricks
+  // Mini games: land of the picture
+  miniLandStart: 'Press and push: the doll walks that way', miniLandGoal: 'Win 75% of the picture', miniLandDraw: 'Draw a line round a piece of land',
+  miniLandIce: 'An ice candy! The dust is frozen', miniLandCaught: 'You caught the dust!', miniLandThin: 'Dust on both sides: only the line is yours', miniLandBig: 'Wow, a big one!',
+  miniLandLast: 'Your last heart. Smaller steps?', miniLandHit: 'Oops, the dust touched you',
+  // Mini games: picture bubbles
+  // Mini games: change places
+  // The pads in the hall's garden (js/hall-garden-pads.js)
   flowersReceived: 'Flowers received in the hall: {n}',
   flowersReceivedNote: 'Every flower ever laid in front of your artworks. Only you can see this.',
 };
