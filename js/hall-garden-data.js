@@ -9,7 +9,7 @@
 //
 // Beyond the agreement
 //   load()           also signedIn, for members too
-//   zone(n, { fresh })        remembered for a minute; fresh: true asks again (somebody has planted there). ok: false
+//   zone(n, fresh)   remembered for a minute; fresh true asks again (somebody has planted there). ok: false
 //                    with zones > 0: there is no zone n yet
 //   collect()        answers at once, the database hears of it behind the scenes. reason: 'already' (it is in the
 //                    paint), 'full', 'off', 'error' (no such artwork, no colour)
@@ -88,7 +88,7 @@
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
     return { lost: true };
   }
-  async function options() { const s = await getSiteSettings(); return s.gardenEnabled === true && !absent && plan() ? s : null; }
+  async function options() { const s = await getSiteSettings(); return (s.gardenEnabled === true || H.mockGarden) && !absent && plan() ? s : null; }
   // (Without H.data.who: a js/hall-data.js from before it, for the minute after a release.)
   const who = async () => (H.mock || !H.data.who ? (me.id ? 'member' : 'guest') : H.data.who());
 
@@ -268,7 +268,7 @@
     const z = zones.get(p.zone); if (z && z.value) put(z.value.plants, p);
     cards.delete(p.id);
   }
-  async function zone(n, { fresh: anew = false } = {}) {
+  async function zone(n, anew = false) {
     const none = { ok: false, zones: 0, plants: [] };
     try {
       n = whole(n, 1, 99, 0); if (!n || !await options()) return none;

@@ -31,7 +31,7 @@
     const signIn = () => { if (!guest && me.id !== id) me = { ...me, id, username: '나', memberType: 'artist' }; };
     signIn(); document.addEventListener('weavo:authchange', signIn);
     // The page has read its options by now, and holds the very object that is changed here.
-    const settings = await getSiteSettings(); settings.gardenEnabled = params.has('garden') && !!H.gardenPlan;
+    const settings = await getSiteSettings(); H.mockGarden = settings.gardenEnabled = params.has('garden') && !!H.gardenPlan;
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor);
 
     // ---- names and bios at their longest ----
