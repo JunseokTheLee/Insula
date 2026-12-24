@@ -195,7 +195,7 @@ function adminDbNextEl(u, count, running) {
   const actions = adminDbEl('div', 'admin-actions');
   actions.appendChild(adminActionBtn(tr('adminDbView'), () => adminDbView(u)));
   if (count) {
-    const btn = adminActionBtn(tr(adminDb.busy === 'applying' ? 'adminDbApplying' : 'adminDbApply'), () => adminDbApply(u), 'primary');
+    const btn = adminActionBtn(tr(adminDb.busy === 'applying' ? 'adminDbApplying' : 'adminDbApply'), () => adminDbApply(u), 'main');
     btn.id = 'adminDbApplyBtn';
     btn.disabled = !!adminDb.busy || running || adminDb.fn !== 'ready' || !adminDb.record;
     actions.appendChild(btn);
