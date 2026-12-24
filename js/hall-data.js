@@ -12,7 +12,9 @@
 //          and what hangs where come from ids and dates alone, or two people in one room would not see the same.
 //   Room   { id, kind: 'main' | 'artist', n, title, artist: Artist | null, works: [Work] }
 //          id: 'main', 'main-2', … or the artist's user id. A room's live channel is named after it.
-//   Look   { colors: ['#rrggbb', …], head, face, neck }   (js/hall-doll.js)
+//   Look   { colors: ['#rrggbb', …], head, face, neck, flower }   (js/hall-doll.js)
+//          flower: a flower I have grown in the garden, 'kind.rrggbb.rrggbb', or null. Hall.gardenData.wear()
+//          puts it on and takes it off; saveLook() does not touch it, and a guest never has one
 //
 // Every function resolves; none rejects. What needs an account, or tables that
 // are not there yet, says so in its answer.
@@ -51,6 +53,8 @@
 //   Hall.data.myName()              my own name as this page shows it; '' before the profile has been read
 //   Hall.data.cleanLook(look, owned)       a look from anywhere as a proper Look: real colours, real
 //                                   items in their own slots, and only owned ones (Map or Set) if given
+//   Hall.data.who()                 'guest' | 'member' | 'unfinished' (signed in, signing up is not finished) |
+//                                   'unknown' (the profile could not be read in time)
 //   Hall.data.thumbs(ids)           Map<workId, url>: the pictures that pieces may be cut out of (hall-patches.js)
 //   until:  a Date — when MY flower there wilts — or null
 //   reason: 'signin' | 'own' | 'already' | 'none' | 'off' | 'error'
@@ -72,11 +76,11 @@
   const WELCOMED_KEY = 'weavo.hall.welcomed';   // [user id]: accounts that have had their welcome present
   const SAVE_EVERY = 8000;                      // at most one write in this many ms
   const MAX_COLORS = H.MAX_COLORS || 14;        // no more than hall_save_character takes
-  const EMPTY_LOOK = { colors: [], patches: [], head: 'sprout', face: null, neck: null };
+  const EMPTY_LOOK = { colors: [], patches: [], head: 'sprout', face: null, neck: null, flower: null };
   const PATCHES_KEY = 'weavo.hall.patches';     // { id, patches }: an account's, while the database has no place for them
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, saveLook, eatSnack, feedCat, loadFlowers, placeFlower, flowerTotals, myName, cleanLook, thumbs };
+  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, saveLook, eatSnack, feedCat, loadFlowers, placeFlower, flowerTotals, myName, cleanLook, who: whoIsIt, thumbs };
 
   // ---------- rooms ----------
   async function loadRooms(settings) {
@@ -218,7 +222,12 @@
       return item && item.slot === slot && (!owned || owned.has(item.key)) ? item.key : null;
     };
     const colors = (Array.isArray(l.colors) ? l.colors : []).filter(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c));
-    return { colors: colors.slice(-MAX_COLORS).map(c => c.toLowerCase()), patches: cleanPatches(l.patches), head: worn('head'), face: worn('face'), neck: worn('neck') };
+    return { colors: colors.slice(-MAX_COLORS).map(c => c.toLowerCase()), patches: cleanPatches(l.patches), head: worn('head'), face: worn('face'), neck: worn('neck'), flower: cleanFlower(l.flower) };
+  }
+  // Only flowers and bushes are worn (js/hall-garden-plan.js).
+  function cleanFlower(text) {
+    const m = typeof text === 'string' ? /^([a-z]{2,20})(\.[0-9a-f]{6}){2}$/.exec(text) : null, kind = m && H.gardenPlan && H.gardenPlan.KINDS[m[1]];
+    return kind && ['small', 'large', 'bush'].includes(kind.size) ? text : null;
   }
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
   const keep = (key, value) => { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } };
@@ -256,7 +265,7 @@
   // is a guest's (`taken`), or they would be handed over a second time.
   let run = [], taken = [];      // the colours this page's guest wears; those of them that are an account's by now
   function guestLook() {
-    const look = cleanLook({ ...EMPTY_LOOK, ...read(LOOK_KEY) }, new Map([['sprout', 1]]));
+    const look = cleanLook({ ...EMPTY_LOOK, ...read(LOOK_KEY), flower: null }, new Map([['sprout', 1]]));
     run = look.colors; taken = [];
     return look;
   }
@@ -320,6 +329,7 @@
     const left = cleanLook(read(LOOK_KEY)), guest = left.colors, move = guest.length + left.patches.length > 0 && (toBring(id) || (!data.saved_at && !mine));
     if (move) more = [...more, ...guest];
     if (more.length) look = { ...look, colors: [...look.colors, ...more].slice(-MAX_COLORS) };
+    look = { ...look, flower: cleanFlower(data.look && data.look.flower) };       // (what waited in this browser may still wear an old one)
     // The pieces this browser has kept for want of a place in the database, and a guest's.
     sewable = Array.isArray(data.look && data.look.patches); const kept = read(PATCHES_KEY), here = kept && kept.id === id ? cleanPatches(kept.patches) : [];
     const sewn = [...(sewable ? here : []), ...(move ? left.patches : [])];

@@ -13,6 +13,13 @@
 //                bio alone, neither (they are seen on /en); every bio in the
 //                page's own language is as long as it may be, and so is the
 //                name over the first stroller
+//   ?mock&garden       the garden, and the paint all but full: one more artwork will do
+//   ?mock&garden=full  every plot planted, all kinds and steps, by many people; a second zone with the rest
+//   ?mock&garden&poor  none of the plants is mine: the next one is my first
+//   ?mock&garden&guest I am not signed in: paint in this browser, looking on, no planting
+//                      The database of the garden is played here, with the rules of updates/0063_garden.sql, for
+//                      as long as the page is open; js/hall-garden-data.js is the real one. Two tabs share what
+//                      is planted. Without &garden there is no garden, whatever the site option says
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
 // colours lie in this browser; they are shown and stay where they are.
 "use strict";
@@ -20,8 +27,12 @@
   H.startMock = async function (params) {
     const bots = Math.min(30, Number(params.get('mock') || 2)), poor = params.has('poor');
     const id = 'mock-' + Math.random().toString(36).slice(2, 8);
-    const signIn = () => { if (me.id !== id) me = { ...me, id, username: '나', memberType: 'artist' }; };
+    const guest = params.has('guest');
+    const signIn = () => { if (!guest && me.id !== id) me = { ...me, id, username: '나', memberType: 'artist' }; };
     signIn(); document.addEventListener('weavo:authchange', signIn);
+    // The page has read its options by now, and holds the very object that is changed here.
+    const settings = await getSiteSettings(); settings.gardenEnabled = params.has('garden') && !!H.gardenPlan;
+    if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor);
 
     // ---- names and bios at their longest ----
     // js/common.js reads the profiles, this adds to what it has read: that way
@@ -45,7 +56,7 @@
     if (!poor) { for (const i of window.HALL_ITEMS) if (i.slot !== 'snack' && i.slot !== 'cat') items.set(i.key, 1); for (const k of ['cookie', 'lollipop', 'milk_banana', 'donut', 'cat_fish', 'cat_tuna', 'cat_cream']) items.set(k, 3); }
     const ok = o => new Promise(r => setTimeout(() => r({ ok: true, ...o }), 120)), no = reason => Promise.resolve({ ok: false, reason });
     const loadMine = H.data.loadMine;
-    H.data.loadMine = async o => { const own = await loadMine(o); return { ...own, signedIn: true, ready: true, items: new Map(items), flowers: 12, brought: !!(o && o.bring) && own.look.colors.length > 0 }; };
+    if (!guest) H.data.loadMine = async o => { const own = await loadMine(o); return { ...own, signedIn: true, ready: true, items: new Map(items), flowers: 12, brought: !!(o && o.bring) && own.look.colors.length > 0 }; };
     let gift = params.has('gift');
     H.data.welcome = async () => {
       if (!gift) return { ok: false, items: [], reason: params.has('gift') ? 'already' : 'off' };
@@ -88,7 +99,7 @@
       // A visitor who goes from picture to picture and sometimes sits down.
       function bot(i) {
         const w = window.__hall.world, all = s => window.HALL_ITEMS.filter(k => k.slot === s), any = l => l[Math.floor(Math.random() * l.length)];
-        const spot = any(w.catWalk) || w.spawn;
+        const spot = any(w.catWalk || []) || w.spawn;
         const s = {
           x: spot.x, z: spot.z, yaw: Math.random() * 6, vx: 0, vz: 0, seat: null, eat: null,
           look: { colors: Array.from({ length: 1 + i % 5 }, () => '#' + new window.__hall.THREE.Color().setHSL(Math.random(), 0.55, 0.62).getHexString()), head: any(all('head')).key, face: Math.random() < 0.5 ? any(all('face')).key : null, neck: Math.random() < 0.6 ? any(all('neck')).key : null },
@@ -106,7 +117,7 @@
           }
           if ((b.wait -= dt) > 0) return;
           if (s.seat) { s.seat = null; s.eat = null; tell(); }
-          const seat = Math.random() < 0.25 ? any(w.seats) : null, art = any(w.arts); if (!art && !seat) return;
+          const seat = Math.random() < 0.25 ? any(w.seats) : null, art = any(w.arts) || (settings.gardenEnabled && beside(any(H.gardenPlan.PLOTS))); if (!art && !seat) return;
           b.end = seat ? { x: seat.x, z: seat.z + 0.6, seat: seat.id } : { x: art.stand.x + (Math.random() - 0.5) * 1.2, z: art.stand.z + (Math.random() - 0.5) * 0.6, yaw: art.stand.yaw };
           b.path = w.route(s.x, s.z, b.end.x, b.end.z);
         };
@@ -115,4 +126,113 @@
       return net;
     };
   };
+
+  // A place to stand by a plot, looking at it.
+  function beside(q) { const a = Math.random() * 6.28, r = H.gardenPlan.ROOM[q.size].block + 0.9, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r; return { stand: { x, z, yaw: H.util.heading(x, z, q.x, q.z) } }; }
+
+  // ---------- the garden's database, played ----------
+  function startGarden(whole, settings, myId, poor) {
+    const P = H.gardenPlan, KINDS = Object.entries(P.KINDS).map(([key, k]) => ({ key, ...k })), clamp = H.util.clamp;
+    const steps = size => clamp(Math.round(Number(settings['gardenSteps' + size[0].toUpperCase() + size.slice(1)]) || 2), 2, 12);
+    const need = () => clamp(Math.round(Number(settings.gardenWorks) || 5), 1, 20), seconds = () => clamp(Number(settings.gardenSeconds) || 5, 1, 60);
+    const PEOPLE = [['도자기굽는밤', 'Night Potter'], ['hana_lee', null], ['바다를 그리는 사람', 'Somebody Who Paints The Sea Every Single Morning'], ['준', 'Jun'], ['초록고양이', null], ['Mellow Kim', null], ['아주아주긴닉네임을쓰는사람입니다', 'Alexandra Featherstonehaugh'], ['솔', 'Sol'], ['오늘도한장', null]];
+    const PALETTES = [['#e98fb0', '#f6c6d4', '#f2a48f', '#fbe3c8'], ['#f2c14e', '#f7dc8c', '#e8954a', '#fbeccb'], ['#8f8bd8', '#b9b4ec', '#6fa3dc', '#dcd8f6'], ['#7fb77e', '#b9d8a0', '#e9d8a6', '#5f9e8f'], ['#e4572e', '#f3a712', '#a8c686', '#669bbc', '#8e6bbf', '#f28cb1'], ['#d9d2c5', '#a89f91', '#c9b79c', '#efe9dd'], ['#5aa9e6', '#7fc8f8', '#f9f9f9', '#ffe45e'], ['#c94f7c', '#e07a5f', '#f2cc8f', '#81b29a']];
+    const plants = [], works = new Map(), poured = new Map();       // works: plant id → artwork ids, oldest first; poured: ticket → plant id
+    const ticket = () => 'mock-' + Math.random().toString(36).slice(2, 12);
+    const paint = { works: [], colors: [], charge: ticket(), at: 0 }; let flower = null;
+    const r = H.util.rng(20261224), pick = l => l[Math.floor(r() * l.length)], times = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+
+    // ---- what stands there already ----
+    // owner: a number in PEOPLE, or 'me'. Artwork numbers from FAKE on stand
+    // for one of the real ones: which there are is known once the rooms are.
+    const FAKE = 9e8; let real = [];
+    const loadRooms = H.data.loadRooms;
+    H.data.loadRooms = async (...a) => { const plan = await loadRooms(...a); real = plan.all.flatMap(o => o.works.map(w => w.id)); return plan; };
+    function stand(zone, plot, kind, stage, owner) {
+      const max = steps(P.KINDS[kind].size), s = clamp(stage, 1, max), palette = pick(PALETTES), id = plants.length + 1;
+      plants.push({ id, zone, plot, kind, stage: s, max, colors: times(Math.min(14, s * 6), () => pick(palette)), seed: Math.floor(r() * 2147483647), owner: owner === 'me' && poor ? 8 : owner });
+      works.set(id, times(s * need(), () => FAKE + Math.floor(r() * 5000)));
+    }
+    const on = size => KINDS.filter(k => P.ON[k.size] === size), dealt = {};
+    // The next kind and step for a plot of this size: every kind grown first, then each a different number of steps short of it.
+    const next = size => { const n = dealt[size] = (dealt[size] ?? -1) + 1, all = on(size), k = all[n % all.length], max = steps(k.size), turn = Math.floor(n / all.length); return [k.key, max - (turn && turn + n % all.length) % max]; };
+    if (whole) {
+      const bigs = [['cherry', 99], ['zelkova', 99], ['blossom', 4]];
+      for (const q of P.PLOTS) { const [kind, stage] = q.size === 'big' ? bigs.shift() : next(q.size); stand(1, q.n, kind, stage, q.n % 9 === 4 ? 'me' : q.n % PEOPLE.length); }
+      // …and the big tree that found no plot there, big trees half way, and one of everything else fully grown.
+      const free = [...P.PLOTS], put = (size, kind, stage, i) => { const at = free.findIndex(q => q.size === size); if (at >= 0) stand(2, free.splice(at, 1)[0].n, kind, stage, i % PEOPLE.length); };
+      put('big', 'rainbow', 99, 0); put('big', 'cherry', 3, 1); put('big', 'zelkova', 5, 2); KINDS.filter(k => k.size !== 'big').forEach((k, i) => put(P.ON[k.size], k.key, 99, i));
+    } else [[1, 'cherry', 99, 0], [4, 'tangerine', 3, 'me'], [8, 'apple', 99, 3], [11, 'lemon', 2, 4], [13, 'hydrangea', 99, 1], [18, 'rose', 2, 6], [22, 'daisy', 99, 'me'], [23, 'violet', 1, 2], [25, 'tulip', 99, 5], [27, 'dandelion', 99, 7], [37, 'sunflower', 2, 8], [40, 'poppy', 99, 0], [57, 'forgetmenot', 1, 'me'], [59, 'lavender', 2, 4], [64, 'clover', 99, 1]].forEach(([plot, kind, stage, who]) => stand(1, plot, kind, stage, who));
+    // All but full: what the last few artworks would have given.
+    for (let i = 0; i < need() - 1; i++) { paint.works.push(FAKE + i); paint.colors.push(PALETTES[4][i % 6], PALETTES[(i * 3) % 8][1]); }
+
+    // ---- other tabs ----
+    const me0 = () => myId() || '', line = window.BroadcastChannel ? new BroadcastChannel('weavo-garden-mock') : null, isMine = p => !!myId() && (p.owner === 'me' || p.owner === me0());
+    const send = p => { if (line) line.postMessage({ plant: { ...p, owner: p.owner === 'me' ? me0() : p.owner }, works: works.get(p.id) }); };
+    if (line) line.onmessage = ({ data: m }) => {
+      if (m.hello) { for (const p of plants) if (p.id > 1000) send(p); return; }
+      const p = m.plant, i = plants.findIndex(o => o.zone === p.zone && o.plot === p.plot);
+      if (i < 0) plants.push(p); else if (plants[i].id === p.id && plants[i].stage < p.stage) plants[i] = { ...p, owner: plants[i].owner }; else return;
+      works.set(p.id, m.works);
+    };
+    if (line) line.postMessage({ hello: true });
+
+    // ---- its functions ----
+    const zones = () => { const last = Math.max(1, ...plants.map(p => p.zone)); return Math.min(99, last + (plants.filter(p => p.zone === last).length * 5 >= P.PLOTS.length * 4 ? 1 : 0)); };
+    const state = () => ({ paint: { works: [...paint.works], colors: [...paint.colors], need: need(), seconds: seconds(), full: paint.works.length >= need(), charge: paint.charge }, first: !plants.some(isMine) });
+    const json = p => {
+      if (!p) return null;
+      const who = isMine(p) ? { id: me0(), username: '나', name_en: 'Me' } : typeof p.owner === 'number' ? { id: `mock-person-${p.owner}`, username: PEOPLE[p.owner][0], name_en: PEOPLE[p.owner][1] } : { id: String(p.owner), username: '옆 탭의 나', name_en: 'Me next door' };
+      return { id: p.id, zone: p.zone, plot: p.plot, kind: p.kind, stage: p.stage, max: p.max, colors: [...p.colors], seed: p.seed, mine: isMine(p), owner: who, count: new Set(works.get(p.id)).size };
+    };
+    const byId = id => plants.find(p => p.id === id);
+    // By colour, swayed by luck; the first plant is a small flower.
+    function kindFor(sizes, colors) {
+      let sum = 0; const paints = colors.map(c => { const [cr, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), hi = Math.max(cr, g, b), w = hi - Math.min(cr, g, b); sum += w; return { w, hue: !w ? 0 : ((hi === cr ? 60 * (g - b) / w : hi === g ? 120 + 60 * (b - cr) / w : 240 + 60 * (cr - g) / w) + 360) % 360 }; });
+      const parts = new Set(paints.filter(p => p.w > 0.08 * sum).map(p => Math.floor(p.hue / 60))).size;
+      const score = k => (k.hues.length ? Math.max(...k.hues.map(h => paints.reduce((s, p) => s + p.w * Math.exp(-(((Math.abs(p.hue - h + 540) % 360 - 180) / 28) ** 2)), 0))) / (sum || 1) : [0, 0, 0, 0.25, 0.5, 0.7, 0.7][parts]);
+      return KINDS.filter(k => sizes.includes(k.size)).map(k => [(score(k) + 0.08) * (0.4 + Math.random()), k]).sort((a, b) => b[0] - a[0])[0][1];
+    }
+    const refuse = (reason, more) => ({ ...state(), ok: false, reason, ...more }), member = () => { if (!myId()) throw new Error('sign-in required'); };
+    const rpc = {
+      garden_zone: ({ p_zone: n }) => (n >= 1 && n <= zones() ? { ok: true, zone: n, zones: zones(), plants: plants.filter(p => p.zone === n).map(json), reason: null } : { ok: false, zone: n, zones: zones(), plants: [], reason: 'place' }),
+      garden_plant: ({ p_id: id }) => json(byId(id)),
+      garden_card: ({ p_plant: id }) => { const p = byId(id); return p ? { ok: true, plant: json(p), works: [...new Set([...works.get(id)].reverse().map(w => (w >= FAKE ? real[w % real.length] : w)))].filter(Boolean), reason: null } : { ok: false, plant: null, works: [], reason: 'none' }; },
+      garden_me: () => { member(); return { ...state(), ok: true, flower }; },
+      garden_mine: () => { member(); return plants.filter(isMine).sort((a, b) => b.id - a.id).map(({ id, zone, plot, kind, stage, max }) => ({ id, zone, plot, kind, stage, max })); },
+      garden_collect: ({ p_work: w, p_colors: colors }) => {
+        member();
+        if (paint.works.includes(w)) return refuse('already');
+        if (paint.works.length >= need()) return refuse('full');
+        if (Date.now() - paint.at < seconds() * 800) return refuse('soon');
+        paint.works.push(w); paint.colors.push(...colors.slice(0, 2)); paint.at = Date.now(); return { ...state(), ok: true, reason: null };
+      },
+      garden_water: ({ p_charge: charge, p_zone: zone, p_plot: plot, p_plant: id }) => {
+        member();
+        if (poured.has(charge)) return { ...state(), ok: true, plant: json(byId(poured.get(charge))), reason: null };
+        if (charge !== paint.charge || paint.works.length < need()) return refuse('paint', { plant: null });
+        let p = id == null ? null : byId(id);
+        if (id != null) {
+          const no = !p ? 'place' : !isMine(p) ? 'notmine' : p.stage >= p.max ? 'grown' : ''; if (no) return refuse(no, { plant: null });
+          p.stage++; p.colors = [...p.colors, ...paint.colors].slice(-14);
+        } else {
+          const q = P.plot(plot), first = state().first;
+          if (!q || !(zone >= 1 && zone <= zones()) || (first && q.size !== 'flower')) return refuse('place', { plant: null });
+          if (plants.some(o => o.zone === zone && o.plot === plot)) return refuse('taken', { plant: null });
+          const k = kindFor(q.size !== 'flower' ? [q.size] : first ? ['small'] : ['small', 'large'], paint.colors);
+          p = { id: 1001 + Math.floor(Math.random() * 9e8), zone, plot, kind: k.key, stage: 1, max: steps(k.size), colors: paint.colors.slice(-14), seed: Math.floor(Math.random() * 2147483647), owner: 'me' };
+          plants.push(p); works.set(p.id, []);
+        }
+        works.set(p.id, [...works.get(p.id).filter(w => !paint.works.includes(w)), ...paint.works]);
+        poured.set(charge, p.id); paint.works = []; paint.colors = []; paint.charge = ticket(); send(p);
+        return { ...state(), ok: true, plant: json(p), reason: null };
+      },
+      garden_wear: ({ p_plant: id }) => {
+        member(); const p = id == null ? null : byId(id), no = id == null ? '' : !p || !isMine(p) ? 'notmine' : !['small', 'large', 'bush'].includes(P.KINDS[p.kind].size) ? 'kind' : p.stage < p.max ? 'young' : '';
+        if (!no) flower = p ? [p.kind, p.colors[0].slice(1), (p.colors[1] || p.colors[0]).slice(1)].join('.') : null;
+        return { ok: !no, flower, reason: no || null };
+      },
+    };
+    H.gardenServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); return JSON.parse(JSON.stringify(rpc[fn](args))); };
+  }
 })(window.Hall);

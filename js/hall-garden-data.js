@@ -1,3 +1,335 @@
-// Hall.gardenData — paint, plants and cards, from the database (the garden, 2026-12-24). What it has to offer:
-// js/hall-garden-plan.js, "THE FUNCTIONS".
+// Hall.gardenData — the garden's paint, plants and cards (2026-12-24): what
+// js/hall-garden-plan.js, "THE FUNCTIONS", promises, got from the functions of
+// supabase/updates/0063_garden.sql. No drawing. Needs supabase-client.js,
+// common.js, auth.js, i18n, hall-core.js, hall-garden-plan.js, hall-data.js.
+//
+// Every function resolves, none rejects. While the site option gardenEnabled
+// is off nothing is asked at all; while the SQL has not been applied it is
+// asked once, and then everything says ok: false.
+//
+// Beyond the agreement
+//   load()           also signedIn, for members too
+//   zone(n, { fresh })        remembered for a minute; fresh: true asks again (somebody has planted there). ok: false
+//                    with zones > 0: there is no zone n yet
+//   collect()        answers at once, the database hears of it behind the scenes. reason: 'already' (it is in the
+//                    paint), 'full', 'off', 'error' (no such artwork, no colour)
+//   water()          the plant in the answer is the one that got the paint. After a lost answer that may be the one
+//                    of the first try: look at plant.zone and plant.plot, not at what was asked for
+//   wear()           reason also 'young' (not grown yet), 'kind' (nobody wears a tree)
+//   onPaint = paint => {}     set by hall.js: the paint has changed without collect or water being called — the
+//                    database refused an artwork, another tab has poured, a guest's paint is in the account now
+//
+// PAINT IS NEVER LOST ON THE WAY. An artwork that was looked at goes into a
+// list in this browser (one for each account) and leaves it when the database
+// has answered; what is shown is the database's paint with that list on top.
+// The database takes no more than one artwork in four fifths of gardenSeconds,
+// so the list is sent one by one with that pause in between: whoever looks at
+// pictures never waits, five of a guest's take about twenty seconds.
+// paint.full is only said when at most the last artwork is still on its way:
+// water() waits for that one.
+// A guest's paint is kept in this browser alone, and joins the account's list
+// at the first load() after signing in.
 "use strict";
+(function (H) {
+  const GUEST_KEY = 'weavo.garden.paint';          // [{ w: artwork id, c: ['#rrggbb', …] }, …]: a guest's
+  const WAIT_KEY = 'weavo.garden.waiting.';        // + user id: the same, on its way to the account
+  const PATIENCE = 12000;                          // ms; an answer that takes longer counts as lost
+  const ZONE_FOR = 60000;                          // ms a zone is remembered
+  const PER_WORK = 2, MOST_WORKS = 20;             // colours an artwork gives, as on the doll (PER_PICTURE in hall.js) and in the database
+  const plan = () => H.gardenPlan;
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+
+  const api = H.gardenData = { load, zone, collect, water, card, plant, mine, wear, rooms, onPaint: null };
+
+  // ---------- the database's words ----------
+  // Everything that knows how an answer is written is in this block. Much of
+  // it was typed in or chosen by other people: what does not make sense is
+  // left out rather than drawn.
+  const whole = (v, least, most, or) => { const n = Number(v); return v != null && v !== '' && Number.isInteger(n) && n >= least && n <= most ? n : or; };
+  const idOf = v => { const n = whole(v, 1, Number.MAX_SAFE_INTEGER, 0); return n || (typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v) ? v : null); };
+  const hexes = (list, most) => (Array.isArray(list) ? list : []).filter(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c)).slice(0, most).map(c => c.toLowerCase());
+  const ids = list => [...new Set((Array.isArray(list) ? list : []).map(v => whole(v, 1, Number.MAX_SAFE_INTEGER, 0)).filter(Boolean))];
+  const limits = s => ({ need: whole(s.gardenWorks, 1, MOST_WORKS, 5), seconds: Math.min(60, Math.max(1, Number(s.gardenSeconds) || 5)) });
+  function toPaint(d, own) {
+    if (!d || typeof d !== 'object' || !Array.isArray(d.works)) return null;
+    const works = ids(d.works), need = whole(d.need, 1, 50, own.need);
+    return { works, colors: hexes(d.colors, 40), need, seconds: Number(d.seconds) > 0 ? Number(d.seconds) : own.seconds, full: d.full == null ? works.length >= need : d.full === true, charge: d.charge == null ? null : d.charge };
+  }
+  function toPlant(d) {
+    if (!d || typeof d !== 'object') return null;
+    const id = idOf(d.id), zone = whole(d.zone, 1, 99, 0), plot = whole(d.plot, 1, plan().PLOTS.length, 0), kind = typeof d.kind === 'string' ? plan().KINDS[d.kind] : null;
+    if (!id || !zone || !plot || !kind || plan().ON[kind.size] !== plan().plot(plot).size) return null;
+    const max = whole(d.max, 2, 50, 2), o = d.owner && typeof d.owner === 'object' ? d.owner : {}, whose = typeof o.id === 'string' ? o.id : null;
+    // Whom I have blocked is known here, too: the database may have answered before I did it.
+    const name = !whose || isUserBlocked(whose) ? '' : shownName(o) || o.name || '';
+    return {
+      id, zone, plot, kind: d.kind, stage: Math.min(max, whole(d.stage, 1, 50, 1)), max, colors: hexes(d.colors, 14), seed: whole(d.seed, -2147483648, 4294967295, 0) >>> 0,
+      mine: d.mine === true, owner: { id: whose, name: name ? String(name).slice(0, 60) : null }, count: whole(d.count, 0, 1e6, 0),
+    };
+  }
+  const flowerOf = text => H.data.cleanLook({ flower: text }).flower || null;
+  const WHY = ['signin', 'paint', 'taken', 'notmine', 'grown', 'place', 'off', 'young', 'kind'], why = r => (WHY.includes(r) ? r : 'error');
+
+  // ---------- asking ----------
+  // { data }, { off: true }: there is no garden, { refused: true }: the
+  // question itself is wrong, or { lost: true }: ask again another time (no
+  // answer, or a sign-in that is just being renewed).
+  let absent = false;
+  async function ask(fn, args) {
+    if (H.mock) { if (!H.gardenServer) return { off: true }; try { return { data: await H.gardenServer(fn, args || {}) }; } catch (e) { return { lost: true }; } }
+    if (absent) return { off: true };
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
+    try {
+      const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
+      if (!error) return { data };
+      if (isSchemaMismatchError(error)) { console.warn('hall: updates/0063_garden.sql has not been applied, no garden'); absent = true; return { off: true }; }
+      console.error(`${fn} error:`, error);
+      if (/^2[23]...$/.test(String(error.code))) return { refused: true };
+    } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
+    return { lost: true };
+  }
+  async function options() { const s = await getSiteSettings(); return s.gardenEnabled === true && !absent && plan() ? s : null; }
+  // (Without H.data.who: a js/hall-data.js from before it, for the minute after a release.)
+  const who = async () => (H.mock || !H.data.who ? (me.id ? 'member' : 'guest') : H.data.who());
+
+  // ---------- kept in this browser ----------
+  const memory = new Map(); let shut = false;       // shut: private mode, or it is full. Then this page alone remembers
+  function read(key) { if (shut) return memory.get(key) || null; try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return memory.get(key) || null; } }
+  function keep(key, value) {
+    memory.set(key, value);
+    try { if (!value || !value.length) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch (e) { shut = true; }
+  }
+  // A list of artworks as it should be, whatever lies there.
+  function works(key) {
+    const list = read(key), had = new Set(), out = [];
+    for (const it of Array.isArray(list) ? list.slice(0, 50) : []) {
+      const w = it && whole(it.w, 1, Number.MAX_SAFE_INTEGER, 0), c = it ? hexes(it.c, PER_WORK) : [];
+      if (w && c.length && !had.has(w)) { had.add(w); out.push({ w, c }); }
+    }
+    return out;
+  }
+  const waiting = id => works(WAIT_KEY + id);
+  // Read, changed and written in one go: another tab may have added to it.
+  const enqueue = (id, more) => keep(WAIT_KEY + id, [...waiting(id), ...more]);
+  const dequeue = (id, w) => keep(WAIT_KEY + id, waiting(id).filter(i => i.w !== w));
+
+  // ---------- my paint ----------
+  // What the database last said about the account that is signed in.
+  //   known: it has answered; unsure: water() was called and nobody knows how it ended; v: counts the answers
+  let account = null, own = { need: 5, seconds: 5 };
+  const current = () => (account && account.id === me.id ? account : null);
+  function settle(a, data) {
+    const paint = toPaint(data && data.paint, own); if (!paint) return false;
+    a.paint = paint; a.known = true; a.unsure = false; a.v++; if (typeof data.first === 'boolean') a.first = data.first;
+    return true;
+  }
+
+  // The paint as it is shown: the database's, and on top what is on its way.
+  function view() {
+    const a = current(), base = a ? a.paint : { works: [], colors: [], need: own.need, seconds: own.seconds, charge: null, full: false };
+    const more = (a ? waiting(a.id) : works(GUEST_KEY)).filter(i => !base.works.includes(i.w)).slice(0, Math.max(0, base.need - base.works.length));
+    const all = [...base.works, ...more.map(i => i.w)];
+    return { works: all, colors: [...base.colors, ...more.flatMap(i => i.c)], need: base.need, seconds: base.seconds, full: base.full || (all.length >= base.need && (!a || (a.known && more.length <= 1))), charge: base.charge };
+  }
+  let told = '';                                     // the paint the page last heard of
+  const words = p => JSON.stringify({ ...p, charge: null });
+  function shown() { const p = view(); told = words(p); return p; }
+  function tell() { const p = view(), text = words(p); if (text === told) return; told = text; if (api.onPaint) try { api.onPaint(p); } catch (e) { console.error('garden onPaint error:', e); } }
+
+  // Asks how things stand. An answer that has been overtaken by another (an
+  // artwork was taken in meanwhile) is thrown away.
+  async function refresh(a) {
+    for (let i = 0; i < 3; i++) {
+      const v = a.v, { data, off, lost } = await ask('garden_me');
+      if (off || lost || !data) return off ? 'off' : 'lost';
+      if (a.v !== v && i < 2) continue;
+      if (!settle(a, data)) return 'lost';
+      a.flower = flowerOf(data.flower); return '';
+    }
+  }
+
+  async function load() {
+    const none = { ok: false, signedIn: false, paint: null, first: false, flower: null };
+    try {
+      for (;;) {
+        const s = await options(); if (!s) return { ...none, signedIn: !!me.id };
+        own = limits(s);
+        const id = me.id, member = await who() === 'member'; if (me.id !== id) continue;          // signed in or out meanwhile
+        if (!member) { account = null; return { ...none, ok: true, paint: shown(), first: true }; }
+        const a = current() || { id, paint: { works: [], colors: [], ...own, full: false, charge: null }, known: false, unsure: false, v: 0, first: false, flower: null };
+        const failed = await refresh(a); if (me.id !== id) continue;
+        if (failed === 'off') { account = null; return { ...none, signedIn: true }; }
+        account = a; if (a.known) bringGuest(a); drain();
+        return { ok: !failed, signedIn: true, paint: shown(), first: a.first, flower: a.flower };
+      }
+    } catch (e) { console.error('garden load error:', e); return none; }
+  }
+  // What the guest of this browser has looked at, as far as there is room.
+  function bringGuest(a) {
+    const guest = works(GUEST_KEY); if (!guest.length) return;
+    const p = view(), more = guest.filter(i => !p.works.includes(i.w)).slice(0, Math.max(0, p.need - p.works.length));
+    if (more.length) enqueue(a.id, more);
+    keep(GUEST_KEY, null);
+  }
+
+  async function collect(workId, colors) {
+    const no = (reason, paint) => ({ ok: false, paint: paint || null, reason });
+    try {
+      const w = whole(workId, 1, Number.MAX_SAFE_INTEGER, 0), c = hexes(colors, PER_WORK);
+      const s = await options(); if (!s) return no('off');
+      if (pouring) await pouring;                    // this artwork belongs to the next filling
+      if (me.id && !current() && await who() === 'member') await load();
+      if (current() && current().unsure) await refresh(current());
+      if (!me.id || !current()) own = limits(s);
+      if (absent) return no('off');
+      const a = current(), p = view();
+      if (!w || !c.length) return no('error', p);
+      if (p.works.includes(w)) return no('already', p);
+      if (p.works.length >= p.need) return no('full', p);
+      if (a) { enqueue(a.id, [{ w, c }]); drain(); } else keep(GUEST_KEY, [...works(GUEST_KEY), { w, c }]);
+      return { ok: true, paint: shown(), reason: null };
+    } catch (e) { console.error('garden collect error:', e); return no('error'); }
+  }
+
+  // ---- sending what is on its way ----
+  // One artwork after the other. Resolves when the list is empty, or when it
+  // has to wait for better times; `again` then knocks once more.
+  let sending = null, more = false, again = 0, tries = 0, takenAt = 0;      // more: something was added while the list was being sent
+  function drain() {
+    clearTimeout(again); again = 0;
+    if (sending) more = true;
+    else sending = send().catch(e => { console.error('garden send error:', e); }).then(() => { sending = null; tell(); if (more) { more = false; return drain(); } });
+    return sending;
+  }
+  async function send() {
+    let early = 0;
+    for (;;) {
+      const a = current(); if (!a) return;
+      const it = waiting(a.id)[0]; if (!it) { tries = 0; return; }
+      const gap = a.paint.seconds * 800 + 500, wait = Math.min(gap, takenAt + gap - Date.now());
+      if (wait > 0) { await pause(wait); if (current() !== a) continue; }
+      const { data, off, lost, refused } = await ask('garden_collect', { p_work: it.w, p_colors: it.c });
+      if (off) return;
+      const reason = data ? data.reason : '';
+      if (lost || (!data && !refused)) { again = setTimeout(drain, Math.min(300000, 3000 * 2 ** tries++)); return; }
+      // Too soon after the last one: another tab or device of mine has sent one.
+      if (reason === 'soon') { if (++early < 4) { takenAt = Date.now(); continue; } again = setTimeout(drain, 30000); return; }
+      early = tries = 0; if (data && data.ok) takenAt = Date.now();
+      if (data) settle(a, data);
+      if (reason === 'off' || reason === 'signin') return;             // not now: it stays in the list
+      dequeue(a.id, it.w);
+      if (reason === 'full') for (const rest of waiting(a.id)) dequeue(a.id, rest.w);
+      if (waiting(a.id).length) tell();
+    }
+  }
+  addEventListener('online', () => { if (current()) drain(); });
+
+  // ---------- pouring ----------
+  let pouring = null;
+  function water(at) {
+    if (!pouring) pouring = pour(at || {}).catch(e => { console.error('garden water error:', e); return { ok: false, plant: null, reason: 'error', paint: view(), first: false }; }).then(r => { pouring = null; return r; });
+    return pouring;                                  // pressed twice: the same answer for both
+  }
+  async function pour({ zone: z, plot, plantId = null }) {
+    const no = reason => ({ ok: false, plant: null, reason, paint: absent ? null : shown(), first: !!(current() || { first: true }).first });
+    if (!await options()) return { ...no('off'), paint: null };
+    if (!me.id || await who() !== 'member') return no('signin');
+    if (!current()) await load();
+    const a = current(); if (!a) return no(me.id ? 'off' : 'signin');
+    const id = plantId == null ? null : idOf(plantId);
+    if (plantId != null ? !id : !whole(z, 1, 99, 0) || !plan().plot(plot)) return no('place');
+    if (!a.unsure) {                                 // (else the paint may be gone already, and only the old ticket can tell)
+      if (!a.known) await refresh(a);
+      if (waiting(a.id).length) await Promise.race([drain(), pause(PATIENCE)]);
+      if (current() !== a) return no('error');
+      if (!a.known || waiting(a.id).length) return no('error');
+      if (!a.paint.full) return no('paint');
+    }
+    const args = { p_charge: a.paint.charge, p_zone: whole(z, 1, 99, null), p_plot: whole(plot, 1, plan().PLOTS.length, null), p_plant: id };
+    // The same ticket waters once, however often it is handed in. So when the
+    // answer is lost, asking again is the way to find out.
+    let r = await ask('garden_water', args);
+    if (r.lost && current() === a) { await pause(1200); if (current() === a) r = await ask('garden_water', args); }
+    if (r.off) return no('off');
+    const d = r.data, grown = d && d.ok === true ? toPlant(d.plant) : null;
+    if (grown) remember(grown); else zones.clear();       // refused or unknown: what I see of the garden is out of date
+    if (current() !== a) return grown ? { ok: true, plant: grown, reason: null, paint: shown(), first: false } : no('error');
+    if (!d) { if (r.lost) a.unsure = true; return no('error'); }
+    a.unsure = false; settle(a, d);
+    if (d.ok !== true) return no(why(d.reason));
+    return { ok: true, plant: grown, reason: null, paint: shown(), first: a.first };
+  }
+
+  // ---------- the garden ----------
+  const zones = new Map(), fresh = new Map();        // n → { at, by, value, asked }; plant id → { at, plant }: read or watered by itself
+  function put(plants, p) { const i = plants.findIndex(o => o.id === p.id || o.plot === p.plot); if (i < 0) plants.push(p); else if (plants[i].id !== p.id || plants[i].stage <= p.stage) plants[i] = p; }
+  function remember(p) {
+    fresh.delete(p.id); fresh.set(p.id, { at: Date.now(), plant: p }); if (fresh.size > 100) fresh.delete(fresh.keys().next().value);
+    const z = zones.get(p.zone); if (z && z.value) put(z.value.plants, p);
+    cards.delete(p.id);
+  }
+  async function zone(n, { fresh: anew = false } = {}) {
+    const none = { ok: false, zones: 0, plants: [] };
+    try {
+      n = whole(n, 1, 99, 0); if (!n || !await options()) return none;
+      let z = zones.get(n); if (z && z.by !== me.id) { zones.delete(n); z = null; }
+      if (!z) zones.set(n, z = { at: 0, by: me.id, value: null, asked: null });
+      if (z.asked && anew) await z.asked;            // that answer may be older than what I want to see
+      if (!z.asked && (anew || !z.value || Date.now() - z.at > ZONE_FOR)) z.asked = readZone(n, z).then(() => { z.asked = null; });
+      if (z.asked) await z.asked;
+      return z.value ? { ...z.value, plants: [...z.value.plants] } : none;       // (an older answer, if there is no new one)
+    } catch (e) { console.error('garden zone error:', e); return none; }
+  }
+  async function readZone(n, z) {
+    const began = Date.now(), { data } = await ask('garden_zone', { p_zone: n }); if (!data) return;
+    const plants = [], plots = new Set();
+    for (const row of Array.isArray(data.plants) ? data.plants : []) { const p = toPlant(row); if (p && p.zone === n && !plots.has(p.plot)) { plots.add(p.plot); plants.push(p); } }
+    for (const f of fresh.values()) if (f.at >= began && f.plant.zone === n) put(plants, f.plant);
+    const ok = data.ok !== false; z.value = { ok, zones: whole(data.zones, 1, 99, 1), plants }; z.at = ok ? Date.now() : 0;
+  }
+
+  const cards = new Map();                           // plant id → { at, by, value }
+  async function card(plantId) {
+    const none = { ok: false, plant: null, works: [] };
+    try {
+      const id = idOf(plantId); if (!id || !await options()) return none;
+      const had = cards.get(id); if (had && had.by === me.id && Date.now() - had.at < ZONE_FOR) return had.value;
+      const by = me.id, { data } = await ask('garden_card', { p_plant: id }), p = data && data.ok !== false ? toPlant(data.plant) : null;
+      if (!p) return none;
+      const value = { ok: true, plant: p, works: ids(data.works) };
+      remember(p); cards.set(id, { at: Date.now(), by, value }); if (cards.size > 40) cards.delete(cards.keys().next().value);
+      return value;
+    } catch (e) { console.error('garden card error:', e); return none; }
+  }
+  async function plant(plantId) {
+    try {
+      const id = idOf(plantId); if (!id || !await options()) return null;
+      const { data } = await ask('garden_plant', { p_id: id }), p = toPlant(data);
+      if (p) remember(p); return p;
+    } catch (e) { console.error('garden plant error:', e); return null; }
+  }
+  async function mine() {
+    try {
+      if (!me.id || !await options() || await who() !== 'member') return [];
+      const { data } = await ask('garden_mine');
+      return (Array.isArray(data) ? data : []).map(toPlant).filter(Boolean).map(({ id, zone: z, plot, kind, stage, max }) => ({ id, zone: z, plot, kind, stage, max }));
+    } catch (e) { console.error('garden mine error:', e); return []; }
+  }
+  async function wear(plantId) {
+    const a = current(), had = a ? a.flower : null, no = reason => ({ ok: false, flower: had, reason });
+    try {
+      if (!await options()) return no('off');
+      if (!me.id || await who() !== 'member') return no('signin');
+      const id = plantId == null ? null : idOf(plantId); if (plantId != null && !id) return no('error');
+      const { data, off } = await ask('garden_wear', { p_plant: id });
+      if (!data) return no(off ? 'off' : 'error');
+      if (data.ok !== true) return no(why(data.reason));
+      const flower = id == null ? null : flowerOf(data.flower); if (a) a.flower = flower;
+      return { ok: true, flower, reason: null };
+    } catch (e) { console.error('garden wear error:', e); return no('error'); }
+  }
+
+  function rooms(n) {
+    return Array.from({ length: whole(n, 0, 99, 0) }, (_, i) => ({ id: plan().roomId(i + 1), kind: 'garden', n: i + 1, title: i ? tr('hallGardenN', { n: i + 1 }) : tr('hallGarden'), artist: null, works: [] }));
+  }
+})(window.Hall);
