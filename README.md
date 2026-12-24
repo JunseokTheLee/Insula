@@ -45,6 +45,8 @@ without distinction — every piece is an equal part of the whole.
 - `img/[[path]].js` — proxies Supabase Storage objects through this origin so the Cloudflare edge
   cache absorbs repeat image requests.
 - `sitemap-*.xml.js` — dynamic sitemaps for campaigns, artworks, artists, portfolios.
+- `db-updates/[[path]].js` — the list of database updates and the files themselves, out of
+  `supabase/updates/`, for the admin page and the Edge Function that applies them.
 - `{en,ko}/profile.html.js`, `{en,ko}/project.html.js` — 301s from legacy `?id=` / `?user=` URLs.
 
 ## Repository layout
@@ -59,10 +61,13 @@ js/                     common.js, auth.js, color-engine.js, matching.js, lightb
                         project.js, profile-view.js, network.js, notifications.js, …
 js/i18n/                runtime-only strings (toasts, dialogs); static copy lives in the HTML itself
 functions/              Cloudflare Pages Functions (see above)
-supabase/               database schema, RLS policies, RPCs (supabase_*.sql) — run manually in the Supabase SQL editor; served as 404 on the web
+supabase/               database schema, RLS policies, RPCs (supabase_*.sql: the files up to 2026-12, never to be run again); served as 404 on the web
+supabase/updates/       every database change since — numbered SQL files, applied from the admin page ("DB updates")
+supabase/functions/     Edge Functions: push (notifications), db-update (applies a database update)
 _headers, _redirects    Cloudflare Pages cache / security headers and redirects
 robots.txt, sitemap*.xml
-tools/                  bump-asset-version.js (stamps ?v= on script/style links) + versioned git hooks
+tools/                  bump-asset-version.js (stamps ?v= on script/style links), db-updates.js (the list of
+                        database updates) + versioned git hooks
 DevDocs/                developer documentation (not part of the product)
 CLAUDE.md               rules for AI-assisted work in this repository
 ```
@@ -103,12 +108,16 @@ in `js/supabase-client.js` is a public key by design).
 
 ## Database
 
-Schema changes are plain SQL files (`supabase/supabase_*.sql`), each meant to be run once in the Supabase SQL
-editor. `supabase_mosaic.sql` is the core (projects, pixels, submissions, admin flag); the others add
+Schema changes are plain SQL files. A new one goes into `supabase/updates/NNNN_name.sql`; `node
+tools/db-updates.js` adds it to the list next to it, and once the site has been deployed an admin applies it from
+`/{lang}/admin` → "DB updates", which also keeps the record of what has been applied (`supabase/supabase_db_updates.sql`, run once by hand).
+
+The files from before that (`supabase/supabase_*.sql`) were each run by hand in the Supabase SQL editor.
+`supabase_mosaic.sql` is the core (projects, pixels, submissions, admin flag); the others add
 profiles, likes, "saves" (the app's word for user-to-user follows), comments, notifications, reports,
 blocks, portfolios (`mosaic_collections`, formerly "exhibitions"), artwork visibility, thumbnails, versions, the profile-pool matching, reshape/rematch
-RPCs, rate limiting and account deletion. There is no migration runner, so which files have been
-applied is tracked outside the repository.
+RPCs, rate limiting and account deletion. Do not run an old one again: several define the same function, and
+the older version would come back. Their order is in `supabase/updates/before.json`.
 
 ## Further reading
 
@@ -129,6 +138,6 @@ applied is tracked outside the repository.
 - **구성**: 빌드 없는 순수 정적 HTML/CSS/JS + Cloudflare Pages(Functions) + Supabase(Postgres/Auth/Storage)
 - **다국어**: `/en/`, `/ko/` 페이지 트리 완전 분리, 런타임 문자열만 `js/i18n/`
 - **배포**: GitHub `main` 에 push 하면 Cloudflare Pages 가 자동으로 운영 사이트에 배포 (push = 릴리스)
-- **DB**: `supabase/supabase_*.sql` 을 Supabase SQL 에디터에서 수동 실행 (마이그레이션 도구 없음)
+- **DB**: 새 변경은 `supabase/updates/NNNN_이름.sql` 로 만들고, 배포한 뒤 관리자 페이지의 "DB 업데이트" 탭에서 적용 (예전 `supabase/supabase_*.sql` 은 다시 실행하지 않음)
 - **로컬 실행**: `npx wrangler pages dev .`
 - **문서**: 전체 설명은 `DevDocs/ProjectOverview_20260908.html` (영어 기본, 한국어 전환), 작업 규칙은 `CLAUDE.md`

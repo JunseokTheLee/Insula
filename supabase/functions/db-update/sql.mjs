@@ -40,14 +40,16 @@ function readHeader(text, problems) {
     if (m[1] in header) problems.push({ line: i + 1, what: `"${m[1]}:" is given twice` });
     header[m[1]] = m[2];
   }
-  for (const key of HEADER_KEYS.slice(0, 3))
-    if (!header[key]) problems.push({ line: 1, what: `the header has no "-- ${key}: …" line` });
-  if ('irreversible' in header) {
+  // irreversible as well, always: losses() below does not see what a function
+  // deletes or an update overwrites. Whoever wrote the file has to say.
+  for (const key of HEADER_KEYS)
+    if (!header[key]) problems.push({ line: 1, what: `the header has no "-- ${key}: ${key === 'irreversible' ? 'yes or no' : '…'}" line` });
+  if (header.irreversible) {
     // "no (only a temporary table)" — whatever follows the word is a remark.
     const m = /^(yes|no)(?![\w-])/.exec(header.irreversible);
     if (m) header.irreversible = m[1] === 'yes';
     else { problems.push({ line: 1, what: '"-- irreversible:" must be yes or no' }); delete header.irreversible; }
-  }
+  } else delete header.irreversible;
   return header;
 }
 
@@ -182,7 +184,8 @@ function refusal(tokens) {
 const DROP_HARMLESS = new Set(['constraint', 'default', 'not', 'identity', 'expression']);
 const DROP_LOSES = new Set(['table', 'schema', 'type', 'domain', 'owned', 'extension', 'foreign']);
 
-/** What a run of tokens removes for good: tables, columns, rows. */
+/** What a run of tokens removes for good: tables, columns, rows. It may be a
+ *  piece of a statement that a DO block puts together ('truncate ' || t). */
 function losses(tokens, into) {
   let altering = false;
   for (let i = 0; i < tokens.length; i++) {
@@ -192,16 +195,18 @@ function losses(tokens, into) {
     const next = word(tokens[i + 1]), after = tokens[i + 1];
     if (t.value === 'alter') altering = ['table', 'foreign', 'type'].includes(next);
     else if (t.value === 'delete' && next === 'from') into('delete from', t);
-    else if (t.value === 'truncate' && next !== 'on' && after && !(after.type === 'mark' && after.value === ',')) into('truncate', t);
+    else if (t.value === 'truncate' && next !== 'on' && !(after && after.type === 'mark' && after.value === ',')) into('truncate', t);
     else if (t.value === 'drop' && !altering && DROP_LOSES.has(next)) into(`drop ${next}`, t);
+    else if (t.value === 'drop' && next === 'column') into('drop column', t);
     else if (t.value === 'drop' && altering && after && !DROP_HARMLESS.has(next) && after.type !== 'mark') into('drop column', t);
   }
-  if (word(tokens[0]) === 'merge' && tokens.some((t, i) => word(t) === 'then' && word(tokens[i + 1]) === 'delete')) into('merge … delete', tokens[0]);
+  const merge = tokens.find((t, i) => word(t) === 'merge' && word(tokens[i + 1]) === 'into');
+  if (merge && tokens.some((t, i) => word(t) === 'then' && word(tokens[i + 1]) === 'delete')) into('merge … delete', merge);
 }
 
 /**
  * Reads an update.
- *   header      { area, ko, en, irreversible? } — irreversible is true, false or missing
+ *   header      { area, ko, en, irreversible } — true or false; what is missing is among the problems
  *   statements  [{ text, line }] in the order they are to be run
  *   problems    [{ line, what }] — the file must not be applied
  *   losses      [{ line, what }] — removes a table, a column or rows as it is applied

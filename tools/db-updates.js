@@ -9,7 +9,8 @@
 //        -- area: game             one of AREAS below
 //        -- ko: 조각 찾기의 힌트 횟수    what it does, one line for the list
 //        -- en: Number of hints in Find the Piece
-//        -- irreversible: no       yes when it removes a table, a column or rows
+//        -- irreversible: no       yes when it removes or overwrites something for good: a table,
+//                                  a column, rows, values — also by way of a function it calls
 //   2. node tools/db-updates.js
 //   3. Commit both. After the deploy the update waits on the admin page.
 // A file is applied as ONE transaction: no begin/commit, nothing
@@ -46,7 +47,7 @@ const AREAS = {
   admin:        { ko: '관리',       en: 'Admin' },
 };
 const MAX_TEXT = 120;      // characters of ko: and en:
-const MAX_FILE = 1000000;  // characters; the Edge Function refuses more (MAX_SQL there)
+const MAX_FILE = 1000000;  // bytes; the Edge Function refuses more (MAX_SQL there)
 
 const git = args => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
 
@@ -54,6 +55,7 @@ const git = args => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8
 // would contain, which is not always what is in the folder).
 const folder = {
   names: dir => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).filter(e => e.isFile()).map(e => e.name),
+  folders: dir => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).filter(e => e.isDirectory()).map(e => e.name),
   read: file => { try { return fs.readFileSync(path.join(root, file), 'utf8'); } catch { return null; } },
 };
 function staged() {
@@ -74,6 +76,7 @@ function staged() {
   }
   return {
     names: dir => [...files.keys()].filter(f => path.posix.dirname(f) === dir).map(f => path.posix.basename(f)),
+    folders: dir => [...new Set([...files.keys()].filter(f => f.startsWith(`${dir}/`)).map(f => f.slice(dir.length + 1)).filter(f => f.includes('/')).map(f => f.split('/')[0]))],
     read: file => text.get(file) ?? null,
   };
 }
@@ -114,6 +117,7 @@ function build(source, sql, errors, notes) {
   }
 
   // ── the files this list is for ──
+  for (const d of source.folders(DIR)) err(`${DIR}/${d}/`, 'a folder in here is not looked into: put the files beside the others');
   const files = [];
   for (const f of source.names(DIR).sort()) {
     if (`${DIR}/${f}` === LIST || `${DIR}/${f}` === BEFORE) continue;
@@ -126,7 +130,7 @@ function build(source, sql, errors, notes) {
     if (number !== next) err(file, `the number should be ${sql.pad(next)} — they follow each other without a gap, and none is used twice`);
     if (known.has(`supabase_${name}.sql`) || files.some((o, k) => k < i && o.name === name)) err(file, `the name "${name}" is taken`);
     const text = source.read(file) ?? '';
-    if (text.length > MAX_FILE) { err(file, `is larger than ${MAX_FILE} characters`); return; }
+    if (Buffer.byteLength(text) > MAX_FILE) { err(file, `is larger than ${MAX_FILE} bytes`); return; }
     if (text.includes('\uFFFD')) err(file, 'is not UTF-8');
     const u = sql.readUpdate(text);
     for (const p of u.problems) err(`${file}:${p.line}`, p.what);
@@ -167,6 +171,14 @@ function comparedToLive(list, sql) {
   ].filter(Boolean);
 }
 
+// The files from before are never run again, so what is changed in one of them
+// does not get to the database.
+function changedBefore(fromIndex) {
+  let names;
+  try { names = git(['diff', '--name-only', '--diff-filter=M', ...(fromIndex ? ['--cached'] : []), 'HEAD', '--', 'supabase/supabase_*.sql']).split('\n').filter(f => f && f !== SETUP); } catch { return []; }
+  return names.map(f => `${f}: changed, but it is never run again. What the database is to get goes into a new file in ${DIR}/.`);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const check = args.includes('--check');
@@ -197,7 +209,7 @@ async function main() {
     const all = JSON.parse(list).updates;
     console.log(`db-updates: ${LIST} ${same ? 'is up to date' : 'written'}, ${all.length} updates (${all.filter(u => !u.before).length} of them as files)`);
   }
-  for (const w of comparedToLive(list, sql)) console.error(`db-updates: warning: ${w}`);
+  for (const w of [...changedBefore(fromIndex), ...comparedToLive(list, sql)]) console.error(`db-updates: warning: ${w}`);
   return 0;
 }
 

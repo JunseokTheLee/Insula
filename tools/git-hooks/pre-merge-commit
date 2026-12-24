@@ -1,0 +1,7 @@
+#!/bin/sh
+# git runs this instead of pre-commit for a merge without conflicts. Two
+# branches that are each in order can still be wrong together: the same number
+# twice, or SQL in the old place. The same check as in pre-commit.
+if [ -f tools/db-updates.js ]; then
+  node tools/db-updates.js --check --staged || exit 1
+fi
