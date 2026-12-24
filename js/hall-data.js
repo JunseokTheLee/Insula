@@ -21,9 +21,22 @@
 //                                   could not be read (as opposed to: there are none)
 //   Hall.data.loadArtist(id)        { id, name, avatar, bio, countryId, disabilities } | null   (cached)
 //   Hall.data.loadStory(workId)     { story, process, link } the artist's own words | null       (cached)
-//   Hall.data.loadMine()            { signedIn, ready, look, items: Map<key, qty>, flowers }
+//   Hall.data.loadMine({ bring })   { signedIn, ready, look, items: Map<key, qty>, flowers, brought }
 //                                   ready: the hall's tables answer for this account;
-//                                   flowers: how many flowers my artworks have ever been given
+//                                   flowers: how many flowers my artworks have ever been given;
+//                                   bring: true for somebody who has just signed in from the hall — the
+//                                   colours this browser's guest walked into join those of the account,
+//                                   also of one that has had a look for years. Without it only an account
+//                                   that never had a look takes them. brought: that has just happened.
+//                                   Somebody signed in who has not finished signing up (no username or
+//                                   country yet) is still a guest here: ready: false, a guest's clothes, and
+//                                   nothing leaves this browser. Ask again with bring once they have.
+//                                   signedIn is also false when the profile could not be read in time; the
+//                                   next weavo:authchange is the moment to ask again
+//   Hall.data.welcome()             { ok, items: [{ key, qty }], reason } the welcome present, once per
+//                                   account; qty: how many were given just now. Asks the database only while
+//                                   this browser does not know the answer and the present is switched on.
+//                                   reason: also 'profile', signing up is not finished
 //   Hall.data.saveLook(look)        remembers it: in the account, or in this browser for a guest.
 //                                   Call as often as you like; writes are gathered.
 //   Hall.data.eatSnack(key)         { ok, left, reason }
@@ -38,20 +51,23 @@
 //   until:  a Date — when MY flower there wilts — or null
 //   reason: 'signin' | 'own' | 'already' | 'none' | 'off' | 'error'
 //
-// THE DATABASE SIDE is supabase/supabase_hall.sql: functions only, and they
-// check everything again. While that file has not been applied they do not
-// exist: loadMine() says ready: false, a signed-in visitor is treated like a
-// guest whose clothes this browser remembers, and nothing breaks.
+// THE DATABASE SIDE is supabase/supabase_hall.sql, and supabase_hall_welcome.sql
+// for the welcome present: functions only, and they check everything again.
+// While the first has not been applied they do not exist: loadMine() says
+// ready: false, a signed-in visitor is treated like a guest whose clothes this
+// browser remembers, and nothing breaks. Without the second there is no
+// present ('off').
 "use strict";
 (function (H) {
   const LOOK_KEY = 'weavo.hall.look';           // a guest's clothes
-  const UNSAVED_KEY = 'weavo.hall.unsaved';     // { id, look, at }: on their way to an account
+  const UNSAVED_KEY = 'weavo.hall.unsaved';     // { id, look, at, brought }: on their way to an account
+  const WELCOMED_KEY = 'weavo.hall.welcomed';   // [user id]: accounts that have had their welcome present
   const SAVE_EVERY = 8000;                      // at most one write in this many ms
   const MAX_COLORS = H.MAX_COLORS || 14;        // no more than hall_save_character takes
   const EMPTY_LOOK = { colors: [], head: 'sprout', face: null, neck: null };
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, saveLook, eatSnack, giveSnack, feedCat, loadFlowers, placeFlower, flowerTotals, cleanLook };
+  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, saveLook, eatSnack, giveSnack, feedCat, loadFlowers, placeFlower, flowerTotals, cleanLook };
 
   // ---------- rooms ----------
   async function loadRooms(settings) {
@@ -139,7 +155,8 @@
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
       if (isSchemaMismatchError(error)) {
-        if (!missing.size) console.warn('hall: supabase_hall.sql has not been applied, accounts stay out of it');
+        if (fn === 'hall_welcome') console.warn('hall: supabase_hall_welcome.sql has not been applied, no welcome present');
+        else if (!missing.size) console.warn('hall: supabase_hall.sql has not been applied, accounts stay out of it');
         missing.add(fn); return { off: true };
       }
       console.error(`${fn} error:`, error);
@@ -169,37 +186,123 @@
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
   const keep = (key, value) => { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } };
 
+  // ---- who is a member ----
+  // js/auth.js fills `me` in two steps: the id at once, username and country
+  // when the profile has been read — and starts over whenever the session is
+  // refreshed. An empty username alone therefore does not say that signing up
+  // is unfinished; memberType is set by the same read and tells the two apart.
+  // Whoever was complete once stays so.
+  let full = '';
+  function standing() {
+    if (!me.id) return 'guest';
+    if (me.username && me.countryId) full = me.id;
+    return full === me.id ? 'member' : me.memberType ? 'unfinished' : 'unknown';
+  }
+  async function whoIsIt() {
+    if (standing() === 'unknown') await new Promise(go => {
+      const done = () => { clearTimeout(late); document.removeEventListener('weavo:authchange', news); go(); }, late = setTimeout(done, 3000);
+      const news = () => { if (standing() !== 'unknown') done(); };
+      document.addEventListener('weavo:authchange', news);
+    });
+    return standing();
+  }
+
+  // ---- a guest's colours ----
+  // They lie under LOOK_KEY until an account takes them, and are taken once:
+  // the same step that adds them to the account's look empties the key.
+  // A page that was already open as a guest still wears them, though. When
+  // it saves after another tab has taken them, only what has been added since
+  // is a guest's (`taken`), or they would be handed over a second time.
+  let run = [], taken = [];      // the colours this page's guest wears; those of them that are an account's by now
+  function guestLook() {
+    const look = cleanLook({ ...EMPTY_LOOK, ...read(LOOK_KEY) }, new Map([['sprout', 1]]));
+    run = look.colors; taken = [];
+    return look;
+  }
+  function keepGuest(look) {
+    if (run.length && !read(LOOK_KEY)) taken = run;
+    run = look.colors; keep(LOOK_KEY, { ...look, colors: after(run, taken) });
+  }
+  // What follows `first` in `all`. A full list has lost its oldest colours, so
+  // there an end of `first` will do. All of it when it does not begin that way.
+  const same = (a, b) => a.length === b.length && a.every((c, i) => c === b[i]);
+  function after(all, first) {
+    for (let i = 0; i < first.length && (!i || all.length === MAX_COLORS); i++) {
+      const n = first.length - i;
+      if (same(all.slice(0, n), first.slice(i))) return all.slice(n);
+    }
+    return all;
+  }
+  const holds = (all, some) => all.some((c, i) => same(all.slice(i, i + some.length), some));
+  const hexes = list => cleanLook({ colors: list }).colors;
+
   let account = '';              // whose look the database keeps: the user id hall_me answered for
-  async function loadMine() {
-    const id = me.id, guest = read(LOOK_KEY), sprout = new Map([['sprout', 1]]);
-    const asGuest = () => ({ signedIn: !!me.id, ready: false, look: cleanLook({ ...EMPTY_LOOK, ...guest }, sprout), items: sprout, flowers: 0 });
-    if (!id) { account = ''; return asGuest(); }
-    const { data } = await ask('hall_me');
-    if (me.id !== id) return loadMine();                    // signed in or out while waiting
-    if (!data) return asGuest();
-    account = id;
-    const items = new Map(sprout);
-    for (const i of data.items || []) if (window.hallItem(i.key) && i.qty > 0) items.set(i.key, i.qty);
-    let look = cleanLook(data.look, items);
+  // Asked to bring a guest's colours, and not done yet: in this page, and for
+  // this account also after reloading the tab (the first answer never came).
+  const BRING_KEY = 'weavo.hall.bring';
+  let bringing = false;
+  const bringFor = id => { try { if (id) sessionStorage.setItem(BRING_KEY, id); else sessionStorage.removeItem(BRING_KEY); } catch (e) { /* private mode */ } };
+  const toBring = id => { try { return bringing || sessionStorage.getItem(BRING_KEY) === id; } catch (e) { return bringing; } };
+  let moves = 0, saves = 0;      // how often colours were taken along; how often a look was saved
+  async function loadMine({ bring } = {}) {
+    if (bring) { bringing = true; bringFor(me.id); }
+    const began = moves, sprout = new Map([['sprout', 1]]);
+    const asGuest = signedIn => ({ signedIn, ready: false, look: guestLook(), items: sprout, flowers: 0, brought: false });
+    for (;;) {
+      const id = me.id, before = saves, who = await whoIsIt();
+      if (me.id !== id) continue;                           // signed in or out while waiting
+      if (who !== 'member') { account = ''; return asGuest(who === 'unfinished'); }
+      const { data } = await ask('hall_me');
+      // A look saved in the meantime may be missing from this answer.
+      if (me.id !== id || saves !== before) continue;
+      if (!data) return { ...asGuest(true), ...(account === id && { look: worn }) };      // known since before: not a guest's clothes
+      const items = new Map(sprout);
+      for (const i of data.items || []) if (window.hallItem(i.key) && i.qty > 0) items.set(i.key, i.qty);
+      return { signedIn: true, ready: true, look: myLook(id, data, items), items, flowers: Number(data.flowers) || 0, brought: moves !== began };
+    }
+  }
+  // The account's look, together with what this browser still has for it. No
+  // waiting in here: another tab must not come in between reading and taking.
+  function myLook(id, data, items) {
+    let look = cleanLook(data.look, items), more = [];
     // Changed here but not in the database yet (the tab was closed too soon,
     // the network was gone) — unless another device has saved since. Its
     // clock may be a little off: five minutes are forgiven.
-    const late = pending && pending.id === id ? pending : read(UNSAVED_KEY), colors = cleanLook(guest).colors;
-    if (late && late.id === id && !(Date.parse(data.saved_at) > late.at + 300000)) saveLook(look = cleanLook(late.look, items));
-    // The first time with this account: the colours this browser's guest has
-    // walked into come along, and are the guest's no longer.
-    else if (!data.saved_at && colors.length) { saveLook(look = { ...look, colors }); keep(LOOK_KEY, null); }
-    return { signedIn: true, ready: true, look, items, flowers: Number(data.flowers) || 0 };
+    const mine = [pending, read(UNSAVED_KEY)].filter(l => l && l.id === id).sort((a, b) => b.at - a.at)[0];
+    const old = mine && Date.parse(data.saved_at) > mine.at + 300000, brought = mine ? hexes(mine.brought) : [];
+    if (mine && !old) look = cleanLook(mine.look, items);
+    // Clothes that are out of date can go, a guest's colours were promised a place.
+    else if (brought.length && !holds(look.colors, brought)) more = brought;
+    // The first time with this account, or straight from signing in in the
+    // hall: the colours of this browser's guest come along, and are the
+    // guest's no longer.
+    const guest = cleanLook(read(LOOK_KEY)).colors, move = guest.length > 0 && (toBring(id) || (!data.saved_at && !mine));
+    if (move) more = [...more, ...guest];
+    if (more.length) look = { ...look, colors: [...look.colors, ...more].slice(-MAX_COLORS) };
+    if (account !== id) graft = null;
+    account = id; bringing = false; bringFor(null); run = taken = []; worn = look;
+    if (old) keep(UNSAVED_KEY, null);                        // looked at once, or a colour washed out later would keep coming back
+    if ((mine && !old) || more.length) put(look, old || !brought.length ? more : more.length ? [...brought, ...more] : brought);
+    if (move) { keep(LOOK_KEY, null); moves++; send(); }
+    return look;
   }
 
+  // ---- saving ----
   // Gathered: the first change starts the clock, later ones only replace what
   // will be sent. Until the database has it the look also lies in this
   // browser, so leaving the page loses nothing.
   let pending = null, timer = 0, sending = false, tries = 0;
   function saveLook(look) {
     look = cleanLook(look);
-    if (!me.id || account !== me.id) { keep(LOOK_KEY, look); return; }
-    pending = { id: me.id, look, at: Date.now() }; keep(UNSAVED_KEY, pending); later();
+    if (!me.id || account !== me.id) { keepGuest(look); return; }
+    put(withGraft(look), pending && pending.id === me.id ? pending.brought : []);
+  }
+  // brought: the guest's colours among them that the database has not got yet;
+  // washed out or rolled off the top they need no looking after any more.
+  function put(look, brought) {
+    brought = (brought || []).slice(-MAX_COLORS); worn = look;
+    pending = { id: account, look, at: Date.now(), brought: holds(look.colors, brought) ? brought : [] };
+    keep(UNSAVED_KEY, pending); later();
   }
   function later() { if (!timer && !sending) timer = setTimeout(send, Math.min(300000, SAVE_EVERY * 2 ** tries)); }
   async function send() {
@@ -212,14 +315,57 @@
     if (data || off) {
       // Saved, or refused for good (something not owned): either way done with.
       if (data && !data.ok) console.error('hall look refused:', data.reason);
-      tries = 0; if (pending === it) { pending = null; keep(UNSAVED_KEY, null); }
+      tries = 0; saves++;
+      const left = read(UNSAVED_KEY);                          // another tab's change may lie there by now
+      if (left && left.id === it.id && left.at === it.at) keep(UNSAVED_KEY, null);
+      if (pending === it) pending = null; else if (pending) pending.brought = [];
     } else tries++;
     if (pending) later();
+  }
+  // Another tab of mine has taken a guest's colours along. This page does not
+  // wear them, and its next save would wipe them out: from now on they go in
+  // where they belong, between what I wore then and what came after.
+  let worn = EMPTY_LOOK, graft = null;   // the look last loaded or saved here; { under, colors }
+  addEventListener('storage', e => {
+    if (e.key !== UNSAVED_KEY) return;
+    if (!e.newValue) { saves++; return; }                      // the other tab's look has been saved
+    if (!account || graft) return;
+    let it = null; try { it = JSON.parse(e.newValue); } catch (err) { /* not ours */ }
+    const colors = it && it.id === account ? hexes(it.brought) : [];
+    if (colors.length && !holds(worn.colors, colors)) graft = { under: worn.colors, colors };
+  });
+  function withGraft(look) {
+    if (!graft) return look;
+    const rest = after(look.colors, graft.under);
+    // Not needed any more: the page has loaded the look anew and wears them,
+    // or the colours of then have been washed out.
+    if (holds(look.colors, graft.colors) || (graft.under.length && rest.length === look.colors.length)) { graft = null; return look; }
+    return { ...look, colors: [...look.colors.slice(0, look.colors.length - rest.length), ...graft.colors, ...rest].slice(-MAX_COLORS) };
   }
   // The last moment a page is sure to be told about; the copy in the browser
   // covers the rest.
   document.addEventListener('visibilitychange', () => { if (document.hidden) send(); });
   addEventListener('pagehide', () => send());
+
+  // ---------- the welcome present ----------
+  const welcomed = new Set(Array.isArray(read(WELCOMED_KEY)) ? read(WELCOMED_KEY) : []);
+  async function welcome() {
+    const no = reason => ({ ok: false, items: [], reason }), id = me.id, who = await whoIsIt();
+    if (!me.id) return no('signin');
+    if (me.id !== id) return no('error');                     // another account by now: ask again for that one
+    if (who !== 'member') return no(who === 'unfinished' ? 'profile' : 'error');
+    if (welcomed.has(id)) return no('already');
+    // Switched on by the very file that creates the function: while that has
+    // not been applied nothing is asked.
+    const s = await getSiteSettings();
+    if (s.hallWelcomeGift !== true || s.hallEnabled === false || s.hallItemsEnabled === false) return no('off');
+    const { data, off } = await ask('hall_welcome');
+    if (!data) return no(off ? 'off' : 'error');
+    if (data.ok || data.reason === 'already') { welcomed.add(id); keep(WELCOMED_KEY, [...welcomed].slice(-20)); }
+    if (me.id !== id) return no(me.id ? 'error' : 'signin');  // it is in the other account, and not this person's to be shown
+    if (!data.ok) return no(['already', 'off', 'profile'].includes(data.reason) ? data.reason : 'error');
+    return { ok: true, items: (data.items || []).filter(i => window.hallItem(i.key) && i.qty > 0).map(i => ({ key: i.key, qty: i.qty })), reason: null };
+  }
 
   function eatSnack(key) { return act('hall_eat_snack', { p_key: key }, { left: 0 }); }
   function giveSnack(toId, key, half) { return act('hall_give_snack', { p_to: toId, p_key: key, p_half: !!half }, { left: 0 }); }
