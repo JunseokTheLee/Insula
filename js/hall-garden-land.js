@@ -5,10 +5,11 @@
 // hall-garden-plan.js (what the garden is and where things are). Used by
 // hall-world.js only.
 //
-// Hall.gardenLand.plan(room, rooms) -> the ground plan, plain numbers, in the shape
+// Hall.gardenLand.plan(room, rooms, settings) -> the ground plan, plain numbers, in the shape
 //      hall-world.js gives a room (W, D, walls, doors, benches, blocks, seats, catSpots,
 //      catWalk …), so that walking, finding a way and sitting work out here as they do
-//      indoors. The gates are doors in short walls.
+//      indoors. The gates are doors in short walls. pads: those of the mini games that
+//      are there (js/hall-garden-pads.js puts them up)
 // Hall.gardenLand.grown(plants, gap, benches) -> { blocks, trees, benches, signs }
 //      what the plants of a zone add to it: pure, the same list gives everybody the same
 //      benches. gap: metres between two of them; benches: those that stand there anyway
@@ -64,9 +65,12 @@
     ['rock', -16.7, -13.9, 0.62], ['rock', -15.7, -14.7, 0.42], ['rock', 16.75, 14.1, 0.6], ['rock', 15.85, 14.95, 0.38], ['rock', 6.2, -14.75, 0.5],
     ['rock', -8.4, -14.7, 0.55], ['rock', -9.35, -14.95, 0.36], ['rock', 16.9, -5.4, 0.45], ['rock', -16.9, -8.4, 0.5]];
 
+  // Where the toy behind a pad stands.
+  function beyond(k) { const f = forward(k.yaw); return { x: k.x + f.x * G.PAD.toy, z: k.z + f.z * G.PAD.toy }; }
+
   const TALL = { bed: 0.45, guard: 1.17, tub: 0.95 };
 
-  function plan(room, rooms = []) {
+  function plan(room, rooms = [], settings = {}) {
     const n = G.zoneOf(room.id) || 1, zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), main = rooms.find(r => r.kind === 'main'), doors = [];
     const wall = (name, yaw, L, h, to, size, tint) => {
       const at = G.GATES[name], w = face(at.x, at.z, yaw, L, h); w.gate = name;
@@ -75,8 +79,8 @@
     };
     const walls = [wall('hall', PI, FRONT.L, FRONT.h, main, GATE, 1), wall('next', -PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, n > 1 ? zone(n - 1) : null, SIDE, 4)];
     const benches = BENCHES.map(b => bench(...b)), pots = THINGS.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r }));
-    const p = { W, D, room, walls, islands: [], faces: walls, arts: [], doors, windows: [], intro: null, benches, rugs: [], pots, seats: benches.flatMap(b => b.seats) };
-    p.blocks = [...benches.map(b => b.block), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r }))];
+    const p = { W, D, room, walls, islands: [], faces: walls, arts: [], doors, windows: [], intro: null, benches, rugs: [], pots, pads: (G.pads ? G.pads(settings, n) : []).map(k => ({ ...k, toy: beyond(k) })), seats: benches.flatMap(b => b.seats) };
+    p.blocks = [...benches.map(b => b.block), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block }))];
     return Object.assign(p, places());
   }
 
@@ -255,6 +259,7 @@
       // Soft shade at the foot of the walls, of benches and of what stands about.
       const dim = (x, z, w2, d2, reach, strength) => each(x - w2 - reach, z - d2 - reach, x + w2 + reach, z + d2 + reach, (n, a, b) => { const g = Math.hypot(Math.max(0, Math.abs(a - x) - w2), Math.max(0, Math.abs(b - z) - d2)); light[n] = Math.min(light[n], 1 - strength * (1 - smooth(g / reach))); });
       for (const s of [-1, 1]) { dim(0, s * (D / 2 + 0.15), W / 2 + 0.5, 0.2, 0.75, 0.32); dim(s * (W / 2 + 0.15), 0, 0.2, D / 2 + 0.5, 0.75, 0.32); }
+      for (const k of p.pads) dim(k.x, k.z, G.PAD.r * 0.62, G.PAD.r * 0.62, 0.42, 0.3);
       for (const b of p.blocks) dim(b.x, b.z, b.r ? b.r * 0.7 : b.w / 2, b.r ? b.r * 0.7 : b.d / 2, 0.45, 0.34);
       for (let n = 0, j = 0; j < h; j++) for (let i = 0; i < w; i++, n++) { data[n * 4] = (clamp(path[n] / far, -1, 1) * 0.5 + 0.5) * 255; data[n * 4 + 1] = (clamp(bed[n] / far, -1, 1) * 0.5 + 0.5) * 255; data[n * 4 + 2] = sunny((i + 0.5) / per - X, (j + 0.5) / per - Z) * 255; data[n * 4 + 3] = light[n] * 255; }
       const t = own(new THREE.DataTexture(data, w, h)); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
@@ -434,7 +439,7 @@
       for (const [pts, colors, o] of tris) pts.forEach((q, i) => { pos.push(...q); if (o) C.setScalar(colors[i]); else C.set(colors[i]); col.push(C.r, C.g, C.b); mine.push(o); });
       const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('own', new THREE.Float32BufferAttribute(mine, 1)); return g;
     }
-    const clear = (x, z, m) => offPath(x, z) > m && offBed(x, z) > m && p.blocks.every(b => gapTo(b, x, z) > 0.02);
+    const clear = (x, z, m) => offPath(x, z) > m && offBed(x, z) > m && p.blocks.every(b => gapTo(b, x, z) > 0.02) && p.pads.every(k => Math.hypot(k.x - x, k.z - z) > G.PAD.r + 0.06);
     {
       const blades = [], list = [];
       for (let i = 0; i < 5; i++) { const a = i * 2.4, w = 0.13, lean = 0.32 + (i % 3) * 0.16, x = Math.cos(a) * 0.16, z = Math.sin(a) * 0.16, px = -Math.sin(a) * w, pz = Math.cos(a) * w; blades.push([[[x - px, -0.05, z - pz], [x + px, -0.05, z + pz], [x + Math.cos(a) * lean, 0.8 + (i % 2) * 0.35, z + Math.sin(a) * lean]], [0.8, 0.8, 1.32], 1]); }

@@ -89,6 +89,14 @@
   .hallg-say::after{right:-17px;bottom:14px;transform:rotate(-90deg);}
 }
 
+/* ================= the pads of the mini games ================= */
+/* Their button is one of those in the middle (.hall-can, css/hall.css), in the
+   pad's own colour: wide enough for a game's name on two lines. */
+.hall-can .h-btn[data-slot="play"]{flex-basis:158px;}
+@media (max-width:380px) and (min-height:481px){ .hall-can .h-btn[data-slot="play"]{flex-basis:142px;} }
+@media (max-height:480px){ .hall-can .h-btn[data-slot="play"]{flex-basis:auto;} }
+@media (max-height:480px) and (max-width:599px){ .hall-can .h-btn[data-slot="play"]{flex-basis:128px;} }
+
 /* ================= the arrow toward my plant ================= */
 .hallg-arrow{position:absolute;left:-27px;top:-27px;width:54px;height:54px;display:grid;place-items:center;pointer-events:none;opacity:0;will-change:transform,opacity;transition:opacity .2s linear;}
 .hallg-arrow.on{opacity:1;}

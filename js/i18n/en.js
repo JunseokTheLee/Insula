@@ -248,7 +248,7 @@ const T = {
   hallClosetPhoto: 'Profile photo', hallClosetPhotoUse: 'Use this character as my profile photo', hallClosetPhotoTitle: 'New profile photo', hallClosetPhotoAlt: 'My character, as a profile photo',
   hallClosetPhotoMaking: 'Click! Taking the photo', hallClosetPhotoAsk: 'Use this as your profile photo?', hallClosetPhotoYes: 'Use this photo', hallClosetPhotoRound: 'This is how your profile shows it', hallClosetPhotoNo: 'Dress up more',
   hallClosetPhotoSaving: 'Changing your profile photo', hallClosetPhotoSaved: 'This is your new profile photo', hallClosetPhotoFailed: "The photo couldn't be taken. Please try again in a moment", hallClosetPhotoSignIn: 'Sign in to use this character as your profile photo',
-  hallGameFind: 'Find the Pieces', hallGameColor: 'Color by Number',
+  hallGames: 'Mini games',
   hallPanelHere: 'You are here', hallPanelHereShort: 'Here', hallPanelAlone: 'Looking around on your own', hallPanelTogether: '{n} people here together', hallPanelSignIn: 'Sign up · Sign in',
   hallPanelFlowers: 'Flowers received so far', hallPanelFlowersN: '{n}', hallPanelRooms: 'Rooms', hallPanelWorks: 'Artworks: {n}', hallPanelHome: 'Weavo home', hallPanelArtworks: 'Browse artworks', hallPanelSnack: '{name}, you have {n}',
   hallBagSnack: 'My snacks', hallBagSnackText: 'Press the one you would like. You sit down on the nearest bench to eat it.', hallBagCat: 'Cat treats', hallBagCatText: 'Press the one you would like to give. You walk up to the cat with it.',
@@ -658,6 +658,8 @@ const T = {
   // Mini games: picture bubbles
   // Mini games: change places
   // The pads in the hall's garden (js/hall-garden-pads.js)
+  padPlay: 'Play {name}', padLead: 'Step on a pad to play a game', padHands: 'Water a plant or put the can away to play',
+  padFailed: "The game couldn't be loaded. Please press again in a moment",
   flowersReceived: 'Flowers received in the hall: {n}',
   flowersReceivedNote: 'Every flower ever laid in front of your artworks. Only you can see this.',
 };

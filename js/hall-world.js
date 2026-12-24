@@ -39,7 +39,8 @@
 //   world.route(ax, az, bx, bz)  [{ x, z }, …] a walkable path ending at b (or as near as it gets).
 //                                It keeps clear of doors it is not meant for
 //   world.pick(clientX, clientY) { kind: 'art', art } | { kind: 'seat', seat } | { kind: 'door', door }
-//                                | { kind: 'floor', x, z } | { kind: 'cat', cat } | { kind: 'plant', plant } | null
+//                                | { kind: 'floor', x, z } | { kind: 'cat', cat } | { kind: 'plant', plant }
+//                                | { kind: 'pad', pad } | null
 //   world.plants = null          the garden's Hall.plants, while one is in it: what else a tap may hit
 //   world.setPlants([Plant])     what stands in this zone of the garden: from now on one walks round it, and a grown
 //                                big tree has its bench (more places in world.seats) and its sign. Returns { x, z },
@@ -158,8 +159,9 @@
   }
   // Tries every sensible way of sharing the works out over four walls (and, with many works, walls standing free in
   // the middle) and keeps the best: small, not too long, no bare stretches, windows and doors well spread.
-  function plan(room, rooms = []) {
-    if (room.kind === 'garden' && LAND) return LAND.plan(room, rooms);
+  // settings: the site options; only the garden's pads ask.
+  function plan(room, rooms = [], settings = {}) {
+    if (room.kind === 'garden' && LAND) return LAND.plan(room, rooms, settings);
     // The first main room has the way out into the garden, once there is one.
     const yard = LAND && room.kind === 'main' && rooms.find(r => r.kind === 'main').id === room.id ? rooms.find(r => r.kind === 'garden') : null, gate = yard ? 1 : 0;
     const n = Math.min(MOST, room.works.length), artist = room.kind === 'artist', doors = doorsOf(room, rooms), k = doors.length;
@@ -477,7 +479,7 @@
     async function openRoom(room, { rooms = [], from = null, at = null } = {}) {
       const turn = ++opening;
       close();
-      const next = plan(room, rooms);
+      const next = plan(room, rooms, settings);
       if (WIN && !windows && next.windows.length) {
         // The sea's picture is asked for once. A slow line must not keep the room shut: the windows are then put in later.
         if (!windowsComing) windowsComing = H.window.create({ THREE, reduced }).then(w => { if (gone) { w.dispose(); return; } windows = w; glaze(); }, e => { console.error('hall window error:', e); });
@@ -1178,12 +1180,12 @@
       return Math.max(1.95 / 2 / v * h0 / Math.max(120, freeRoom(w0, h0)), 1.5 / 2 / (v * camera.aspect) * w0 / Math.max(160, w0 <= h0 ? w0 : w0 - 400));
     }
     // The way the doll should look for it: as it does now, or the least turn away from that with neither the flowers
-    // in the middle nor a large plant between it and the camera.
+    // in the middle nor a large plant (nor, in the garden, the back of a bench it is not sitting on or the toy of a game's pad) between it and the camera.
     function openView(t) {
-      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small')];
+      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small'), ...(p.land ? p.benches.map(k => k.block).filter(k => k && Math.hypot(k.x - t.x, k.z - t.z) > 1) : []), ...(p.pads || []).map(k => ({ ...k.toy, r: 0.25 }))];
       for (let i = 0; i <= 24; i++) {
         const yaw = turnTo(t.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 24, 0), f = forward(yaw), c = { x: t.x + f.x * d, z: t.z + f.z * d };
-        if (high.every(k => clears(c, t, k, Math.min(0.3, Math.hypot(t.x - k.x, t.z - k.z) - k.r - 0.02)))) return yaw;      // it may be standing right beside one
+        if (high.every(k => clears(c, t, k, k.r ? Math.min(0.3, Math.hypot(t.x - k.x, t.z - k.z) - k.r - 0.02) : 0.12))) return yaw;      // it may be standing right beside one
       }
       return t.yaw;
     }
@@ -1289,6 +1291,11 @@
         take(t, { kind: 'seat', seat: k.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) });
       }
       for (const k of p.pots) { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || (k.kind === 'small' ? 0.5 : 1.15), k.z + k.r); if (t >= 0) take(t, null); }
+      // A pad of the garden: its flat top, and the toy behind it.
+      for (const k of p.pads || []) {
+        const t = v.y < -1e-4 ? (0.05 - o.y) / v.y : -1; if (t > 0 && Math.hypot(o.x + v.x * t - k.x, o.z + v.z * t - k.z) < 0.66) take(t, { kind: 'pad', pad: k });
+        const u = box(k.toy.x - 0.3, 0, k.toy.z - 0.3, k.toy.x + 0.3, 0.5, k.toy.z + 0.3); if (u >= 0) take(u, { kind: 'pad', pad: k });
+      }
       // A cat is a ball about its middle. Without this a tap on one would mean the floor or the wall behind it.
       for (const c of world.cats) {
         const x = c.x - o.x, y = c.y + 0.17 - o.y, z = c.z - o.z, along = x * v.x + y * v.y + z * v.z, in2 = 0.28 * 0.28 - (x * x + y * y + z * z - along * along);

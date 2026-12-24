@@ -28,6 +28,7 @@
 //   Hall.gardenProps  hall-garden-props.js    the bench and the wooden sign below a grown big tree
 //   Hall.gardenLife   hall-garden-life.js     butterflies, birds, petals, light
 //   Hall.gardenFlower hall-garden-flower.js   a flower I have grown, worn on the head
+//   Hall.gardenPads   hall-garden-pads.js     the five pads one steps on to play a mini game, and the game over the garden
 //   Hall.gardenUi     hall-garden-ui.js       the watering-can button, plant card, "my plants"; css/hall-garden.css
 //   the doll (paint in waves, watering can)   hall-doll.js        the visitor's clicks and all joins   hall.js
 //
@@ -126,6 +127,16 @@
   // How much room a grown plant takes: its crown, and the part nobody can walk through.
   const ROOM = { flower: { crown: 0.4, block: 0 }, bush: { crown: 0.9, block: 0.55 }, tree: { crown: 1.5, block: 0.24 }, big: { crown: 3.2, block: 0.5 } };
 
+  // The five pads the mini games are played on (js/hall-garden-pads.js), in the first zone only: the first two in sight
+  // of whoever comes in, the others round the place in the middle. The easiest game is met first, the hardest last. Beside the paths, clear of every crown that can grow
+  // and of every seat. yaw: the way to the toy that stands behind the pad and says which game it is; that one is solid.
+  const PADS = [
+    { key: 'match', x: 1.35, z: 6.65, yaw: -0.15 }, { key: 'swap', x: -2.55, z: 4.6, yaw: 0.2 }, { key: 'bubble', x: 2.4, z: 2.75, yaw: -0.45 },
+    { key: 'brick', x: -2.6, z: -2.5, yaw: 0.35 }, { key: 'land', x: 2.35, z: -2.95, yaw: -0.3 },
+  ].map(Object.freeze), PAD = { r: 0.62, toy: 0.84, block: 0.17 };
+  // Those that are there: none where the site options have switched the game off (the same rule as Mini.on, js/mini-core.js).
+  const pads = (s, zone) => (zone !== 1 || s.miniGamesEnabled === false ? [] : PADS.filter(p => s[`mini${p.key[0].toUpperCase() + p.key.slice(1)}Enabled`] !== false));
+
   // What can come up on a plot of each size. 'flower' plots take small and large flowers; a visitor's very first plant
   // is always a small one. hues: the colours that call for it, in degrees; [] = many colours at once.
   const KINDS = {
@@ -156,5 +167,5 @@
   const zoneOf = id => { const m = /^garden(?:-([2-9]|[1-9]\d))?$/.exec(String(id)); return m ? Number(m[1] || 1) : 0; };
   const roomId = n => (n > 1 ? `garden-${n}` : 'garden');
 
-  H.gardenPlan = Object.freeze({ W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, PLOTS, ROOM, KINDS, ON, curve, nearest, zoneOf, roomId, plot: n => PLOTS[n - 1] || null });
+  H.gardenPlan = Object.freeze({ W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, PLOTS, ROOM, PADS, PAD, pads, KINDS, ON, curve, nearest, zoneOf, roomId, plot: n => PLOTS[n - 1] || null });
 })(window.Hall);

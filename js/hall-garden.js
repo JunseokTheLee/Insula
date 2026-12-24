@@ -16,6 +16,7 @@
 //   garden.heard(id, act)           somebody else watered something
 //   garden.hint() -> text | null · garden.update(dt, camera) · garden.busy
 //   garden.resume(want)             back from signing in
+//   garden.holding                  the watering can is in my hand, or pouring · garden.putDown()  puts it away
 "use strict";
 (function (H) {
   const { forward, heading, turnTo, clamp } = H.util;
@@ -244,6 +245,7 @@
       load, withRooms, room: id => (on && P.zoneOf(id) ? roomNo(P.zoneOf(id)) : null), before, enter, leave, wants, soak, tap, heard, onCan, find,
       wear() { if (on) wear(); },
       get on() { return on; }, get quilt() { return quilt; }, get zone() { return zone; }, get seconds() { return clamp(Number(paint.seconds) || 5, 1, 60); }, get of() { return on ? of() : 0; }, get paint() { return paint; }, get plants() { return list; },
+      get holding() { return planting || !!pouring; }, putDown() { if (planting) plan(false); },
       get busy() { return !!pouring || !!found || (!!zone && !!life && !!life.lively); }, get isOpen() { return !!ui && ui.isOpen; },
       close() { card = null; if (ui) ui.card(null); },
       hint() { return !zone ? null : pouring ? tr('gardenHintPour') : planting ? tr(first ? 'gardenHintFirst' : 'gardenHintPlant') : tr(paint.full ? 'gardenHintFull' : 'gardenHint'); },
