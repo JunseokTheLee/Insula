@@ -554,7 +554,7 @@ const T = {
   adminDbWhy_sql: 'It stopped at an SQL error, and everything the file changed was taken back. Correct the file, put it on the site and apply it again.',
   adminDbWhy_locked: 'It gave up waiting for a table that something else is using, and everything the file changed was taken back. Try again in a moment.',
   adminDbWhy_timeout: 'It was not done within two minutes, so it was stopped and everything the file changed was taken back. If it happens again, the file has to be split.',
-  adminDbWhy_site: 'The server function could not read the file from the site (HTTP {status}). Nothing has changed; try again in a moment.',
+  adminDbWhy_site: 'The server function could not read the file from the site{status}. Nothing has changed; try again in a moment.',
   adminDbWhy_list: 'The server function did not understand the list of the site. Nothing has changed. The function may have to be deployed again.',
   adminDbWhy_db: 'The database could not be reached, or the connection broke. Nothing has changed. If it keeps happening, look at Supabase dashboard → Edge Functions → db-update → Logs.',
   adminDbWhy_other: 'Something is wrong with the server function ({reason}). Nothing has changed. Look at Supabase dashboard → Edge Functions → db-update → Logs.',

@@ -138,7 +138,7 @@ async function updateFromSite(number: number): Promise<{ update: Update; earlier
   if (sha256 !== update.sha256) throw new Stop(409, "mismatch");
   // The commit hook has refused these already; this is for a list that came
   // about without it.
-  const problem = read.problems[0] ?? (read.header.irreversible === undefined ? read.losses[0] : undefined);
+  const problem = read.problems[0];
   if (problem) throw new Stop(422, "refused", { line: problem.line, what: problem.what });
   if ((read.header.irreversible === true) !== (update as { irreversible?: boolean }).irreversible) throw new Stop(409, "mismatch");
   return { update, earlier: updates.slice(0, number - 1), statements: read.statements };
@@ -168,7 +168,8 @@ const isGoodbye = (e: any): boolean => /^(?:08...|57P..|25P03)$/.test(String(e.c
 
 /** { ok: false, reason: "sql" | "locked" | "timeout", error } for the page. */
 function failed(e: any, statement?: Statement): Stop {
-  const reason = e.code === "55P03" ? "locked" : e.code === "57014" ? "timeout" : "sql";
+  // 40P01, a deadlock: visitors were using the same tables in another order. Nothing is wrong with the file.
+  const reason = ["55P03", "40P01", "40001"].includes(e.code) ? "locked" : e.code === "57014" ? "timeout" : "sql";
   return new Stop(422, reason, {
     error: {
       code: e.code,
@@ -229,22 +230,23 @@ async function within<T>(ms: number, work: Promise<T>): Promise<T> {
   } finally { clearTimeout(timer); }
 }
 
-async function connect(onclose: () => void) {
+/** `lost` says that this connection, not an earlier attempt, has been closed. */
+async function connect(): Promise<{ sql: any; lost: boolean }> {
   const options = {
     max: 1, prepare: false, fetch_types: false, connect_timeout: 8,
-    onnotice: () => {}, onclose, connection: { application_name: "weavo db-update" },
+    onnotice: () => {}, connection: { application_name: "weavo db-update" },
   };
   let last: any;
   // Should the first way fail, once more exactly as in Supabase's documentation.
   for (const way of [{ socket: dial, ssl: false }, {}]) {
-    let sql: any;
+    const link = { sql: undefined as any, lost: false };
     try {
-      sql = postgres(DB_URL, { ...options, ...way } as any);
-      await within(9_000, sql`select 1`);
-      return sql;
+      link.sql = postgres(DB_URL, { ...options, ...way, onclose: () => { link.lost = true; } } as any);
+      await within(9_000, link.sql`select 1`);
+      return link;
     } catch (e) {
       last = e;
-      sql?.end({ timeout: 0 }).catch(() => {});
+      link.sql?.end({ timeout: 0 }).catch(() => {});
       if (isPostgres(e) && last.code !== "28000") break; // it was reached, and said no
     }
   }
@@ -253,8 +255,8 @@ async function connect(onclose: () => void) {
 }
 
 async function apply(adminId: string, { update, earlier, statements }: Awaited<ReturnType<typeof updateFromSite>>, deadline: number) {
-  let lost = false, committing = false;
-  const sql = await connect(() => { lost = true; });
+  let committing = false;
+  const link = await connect(), { sql } = link;
   // For a database that no longer answers at all.
   const alarm = setTimeout(() => { sql.end({ timeout: 0 }).catch(() => {}); }, Math.max(1000, deadline + 10_000 - Date.now()));
 
@@ -263,7 +265,7 @@ async function apply(adminId: string, { update, earlier, statements }: Awaited<R
     // before every statement: each time is one more trip to the database.
     let told = Infinity;
     const limit = async () => {
-      if (lost) throw new Error("the connection is gone");
+      if (link.lost) throw new Error("the connection is gone");
       const left = deadline - Date.now();
       if (left < 1000) throw new Stop(422, "timeout");
       if (told - left < 3000) return;
@@ -326,7 +328,7 @@ async function apply(adminId: string, { update, earlier, statements }: Awaited<R
     return await sql.begin((tx: any) => work(tx).catch(async (e) => {
       // Told of an error, sql.begin() sends a "rollback" — and trips over a
       // connection that is gone. It knows about that already: leave it there.
-      if (lost) await new Promise<never>(() => {});
+      if (link.lost) await new Promise<never>(() => {});
       throw e;
     }));
   } catch (e) {

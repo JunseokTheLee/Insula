@@ -217,7 +217,7 @@ function adminDbRowEl(u) {
     when.appendChild(adminDbEl('span', '', adminFullDateTime(u.r.applied_at)));
     if (u.r.by) when.append(' ', adminDbEl('span', '', `· ${u.r.by}`));
     if (u.r.ms != null) when.title = tr('adminDbTook', { s: (u.r.ms / 1000).toFixed(1) });
-  } else if (u.state !== 'wait' && u.state !== 'missing') when.textContent = tr('adminDbBefore');
+  } else if (!['wait', 'missing', 'unused'].includes(u.state)) when.textContent = tr('adminDbBefore'); // unused: 0004 never was
   row.append(adminDbEl('td', 'adb-no', adminDbNo(u.number)),
     adminDbEl('td', 'adb-area', area ? area[CURRENT_LANG] || area.en : u.area || ''),
     adminDbEl('td', 'adb-name', u.name), what, state, when);
@@ -261,32 +261,36 @@ async function adminDbIsListed(sql, u) {
 }
 
 // ---------- applying ----------
-/** What the function answered, or { ok: false, reason: 'lost' } if there was
- *  no answer that says how it ended. */
+/** What the function answered, or { ok: false, reason: 'lost', until } if there
+ *  was no answer that says how it ended. Until then it may still be on its way
+ *  to the database: it waits up to 10 seconds twice for the sign-in, 15 twice
+ *  for the site and 9 twice for the connection. */
 async function adminDbCall(number) {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return { ok: false, reason: 'signed_out' };
   // It gives up by itself after two minutes.
   const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 160000);
+  let until = Date.now() + 75000;
   try {
     const res = await fetch(ADMIN_DB_FUNCTION, {
       method: 'POST', signal: ctrl.signal,
       headers: { 'content-type': 'application/json', apikey: SUPABASE_KEY, authorization: `Bearer ${session.access_token}` },
       body: JSON.stringify({ number }),
     });
+    until = 0; // even if it is the gateway that answers: the function is no longer at work
     const body = await res.json();
     if (body && (body.ok === true || body.reason)) return body;
     console.error('db-update answered:', res.status, body);
   } catch (err) {
     console.error('db-update gave no answer:', err);
   } finally { clearTimeout(timer); }
-  return { ok: false, reason: 'lost' };
+  return { ok: false, reason: 'lost', until };
 }
 
 /** After a lost answer: until the record has the update, or nothing has been
  *  running for a while, or it has taken longer than it ever can. */
-async function adminDbWatch(number) {
-  for (let quiet = 0, end = Date.now() + 180000; quiet < 5 && Date.now() < end;) {
+async function adminDbWatch(number, until = 0) {
+  for (let quiet = 0, end = Date.now() + 180000; (quiet < 5 || Date.now() < until) && Date.now() < end;) {
     await new Promise(resolve => setTimeout(resolve, 3000));
     let record = null;
     try { record = await adminDbFetchRecord(); } catch (err) { console.error('record of updates not read:', err); }
@@ -301,7 +305,7 @@ const ADMIN_DB_REASONS = ['signed_out', 'not_admin', 'auth', 'unknown', 'mismatc
 function adminDbWhy(answer) {
   const { reason, number, line, what, status } = answer;
   if (!ADMIN_DB_REASONS.includes(reason)) return tr('adminDbWhy_other', { reason });
-  return tr(`adminDbWhy_${reason}`, { n: number ? adminDbNo(number) : '', line, what, status });
+  return tr(`adminDbWhy_${reason}`, { n: number ? adminDbNo(number) : '', line, what, status: status ? ` (HTTP ${status})` : '' });
 }
 /** As psql would print it, with the line in the file. */
 function adminDbErrorText(u, e) {
@@ -340,7 +344,7 @@ async function adminDbApply(u) {
     const lost = ['lost', 'unclear'].includes(answer.reason);
     if (lost) {
       adminDbSay('busy', tr('adminDbLost'), tr('adminDbLostText', { file }));
-      await adminDbWatch(u.number);
+      await adminDbWatch(u.number, answer.until);
     }
     let known = true;
     try { await adminDbRead(true); } catch (err) { console.error('db updates load error:', err); known = false; }
@@ -393,7 +397,11 @@ async function adminDbLoad(byHand) {
     }
   } catch (err) {
     console.error('db updates load error:', err);
-    if (!adminDb.busy) { adminDbSay('bad', tr('adminDbLoadFailed'), tr('adminDbLoadFailedText')); adminDb.passing = true; }
+    if (adminDb.record && adminDb.record.running && byHand !== true) {
+      // An update that changes profiles holds up this very question. Ask again.
+      clearTimeout(adminDb.timer);
+      adminDb.timer = setTimeout(loadAdminDb, 5000);
+    } else if (!adminDb.busy) { adminDbSay('bad', tr('adminDbLoadFailed'), tr('adminDbLoadFailedText')); adminDb.passing = true; }
   } finally {
     btn.disabled = !!adminDb.busy;
   }

@@ -1,7 +1,8 @@
 -- Run this once in the Supabase SQL editor (Project → SQL Editor → New query).
--- Idempotent: run the whole file again whenever js/hall-catalog.js has gained
--- items. The editor warns about "destructive operations" because of the
--- drop … if exists lines; nothing is lost by them.
+-- Idempotent, but applied and not to be run again: items that js/hall-catalog.js
+-- gains go into a new file in supabase/updates/ (CLAUDE.md §6). The editor
+-- warns about "destructive operations" because of the drop … if exists lines;
+-- nothing is lost by them.
 --
 -- Run AFTER:
 --   supabase_mosaic_pieces.sql, supabase_portfolios.sql    parent_id, is_public
