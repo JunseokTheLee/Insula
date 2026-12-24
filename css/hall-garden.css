@@ -1,1 +1,138 @@
-/* The garden: watering-can button, plant card, "my plants" (js/hall-garden-ui.js, 2026-12-24). */
+/* The garden's own pieces over the hall (2026-12-24, js/hall-garden-ui.js):
+   the watering can with the paint in it, "my plants", the arrow toward a plant
+   of mine, and the card of a plant (.hallg-card, on top of the menu's sheet
+   .hallp, css/hall-panels.css). Colours, lettering and plump buttons are
+   css/kit.css; where the hall's own buttons stand is css/hall.css.
+
+   All of it is on the page from the start and keeps its layer: shown and
+   hidden by opacity, moved by transform (CLAUDE.md §7, Android). */
+
+/* ================= the two buttons ================= */
+/* --corner: the hall's flower button, which has the corner to itself. In the
+   garden (.hallg-in) there is no picture to put a flower before: the corner is
+   the watering can's. */
+.hall{--corner:78px;}
+.hall.hallg-in .hall-acts{opacity:0;visibility:hidden;pointer-events:none;}
+
+.hallg-sticker{
+  --face:var(--h-milk); --lip:var(--h-lip); --font:var(--h-cute);
+  position:absolute;right:var(--h-edge-r);bottom:calc(var(--h-bottom) + var(--corner) + 18px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-sizing:border-box;width:84px;min-height:82px;margin:0;padding:7px 5px 6px;border:0;border-radius:28px;
+  background:var(--face);color:var(--h-ink);cursor:pointer;font-size:15px;line-height:1.12;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;
+  box-shadow:0 0 0 4px var(--h-milk),0 6px 0 4px var(--lip),0 14px 24px 2px rgba(122,80,38,.24);
+  opacity:0;visibility:hidden;pointer-events:none;transform:translateZ(0);will-change:transform,opacity;transition:opacity .2s linear,visibility 0s .2s,transform .18s var(--h-spring);
+}
+.hallg-sticker.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s linear,transform .18s var(--h-spring);}
+.hallg-sticker:active{transform:translate3d(0,4px,0);}
+.hallg-sticker > span:last-child{max-width:100%;}
+.hallg-in .hallg-can{bottom:calc(var(--h-bottom) + 2px);}
+.hallg-find{--face:var(--h-mint);--lip:var(--h-mint-lip);}
+.hallg-find .hi{font-size:36px;}
+
+/* Filling: small and quiet. Full: a sticker one wants to press. */
+.hallg-can:not(.full){width:62px;min-height:62px;margin:0 8px;padding:4px 3px 5px;gap:0;border-radius:50%;font-size:14px;box-shadow:0 4px 0 var(--lip),0 8px 16px var(--h-fall);}
+.hallg-can.full{--face:var(--h-butter);--lip:var(--h-butter-lip);}
+.hallg-svg{display:block;flex:none;width:1em;height:1em;font-size:48px;line-height:0;} .hallg-svg svg{display:block;width:100%;height:100%;overflow:visible;}
+.hallg-pot{font-size:33px;transform-origin:45% 80%;will-change:transform;} .hallg-can.full .hallg-pot{font-size:49px;}
+.hallg-can.drop:not(.full) .hallg-pot{animation:hallgDrop .5s var(--h-spring);}
+.hallg-can.full.on .hallg-pot{animation:hallgNod 6s ease-in-out .6s infinite;}
+@keyframes hallgDrop{0%{transform:none;}30%{transform:translateY(3px) scale(1.12,.86);}65%{transform:translateY(-3px) scale(.96,1.06);}100%{transform:none;}}
+@keyframes hallgNod{0%,82%,100%{transform:none;}87%{transform:rotate(17deg) translateY(-2px);}91%{transform:rotate(12deg);}95%{transform:rotate(-4deg);}}
+/* The wardrobe, a change of rooms, and the card of a plant, which would leave half a button showing. */
+.hall:is(.dressing,.changing) .hallg-sticker,.hall:has(.hallg-card.on) :is(.hallg-sticker,.hallg-arrow){opacity:0;pointer-events:none;}
+
+/* ---- what it is for, said once ---- */
+.hallg-say{
+  --font:var(--h-cute);
+  position:absolute;right:var(--h-edge-r);bottom:calc(var(--h-bottom) + var(--corner) + 128px);width:max-content;max-width:min(270px,calc(100vw - 40px));box-sizing:border-box;margin:0;padding:13px 19px 12px;border-radius:24px;
+  background:var(--h-milk);box-shadow:0 4px 0 var(--h-lip),0 10px 24px rgba(122,80,38,.22);color:var(--h-ink);font-size:16.5px;line-height:1.4;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;
+  opacity:0;pointer-events:none;transform:translateZ(0);will-change:opacity;transition:opacity .3s linear;
+}
+.hallg-say.on{opacity:1;}
+.hallg-say::after{content:'';position:absolute;right:29px;bottom:-16px;width:26px;height:18px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'><path d='M0 4H26C21 6 17 11 14 17Q13 18.5 12 17C9 11 5 6 0 4Z' fill='%23e8cfa8'/><path d='M1 0H25C20 2 16.5 7 14 13Q13 14.5 12 13C9.5 7 6 2 1 0Z' fill='%23fffdf7'/></svg>") center/contain no-repeat;}
+.hallg-in .hallg-say{bottom:calc(var(--h-bottom) + 112px);}
+
+/* On a wide screen "my plants" stands above the can in the garden: the bubble beside it. */
+@media (min-width:761px) and (min-height:481px){
+  .hallg-in .hallg-say{right:calc(var(--h-edge-r) + 106px);bottom:calc(var(--h-bottom) + 14px);} .hallg-in .hallg-say::after{right:-19px;bottom:22px;transform:rotate(-90deg);}
+  .hall.hallg-in.hallg-telling .hall-hint{opacity:0;}
+}
+
+/* A phone held upright: the can stands between the joystick and the flower,
+   the garden's "my plants" between the joystick and the can. */
+@media (max-width:760px) and (min-height:481px){
+  .hallg-sticker{width:80px;}
+  .hallg-can,.hallg-find{bottom:calc(var(--h-bottom) + 2px);}
+  .hall:not(.hallg-in) .hallg-can,.hallg-find{right:calc(50% - 17px - 40px);}
+  .hallg-find{font-size:14.5px;}
+  .hall:not(.hallg-in) .hallg-say{right:auto;left:50%;transform:translate3d(-50%,0,0);bottom:calc(var(--h-bottom) + 112px);max-width:min(300px,calc(100vw - 28px));}
+  .hall:not(.hallg-in) .hallg-say::after{right:auto;left:calc(50% + 4px);}
+  .hall.hallg-telling .hall-hint{opacity:0;}
+  /* What is news has that place while the buttons of what can be done here are up (css/hall.css). */
+  .hall.can .hall-hint:not(.quiet) ~ :is(.hallg-find,.hallg-can){opacity:0;pointer-events:none;}
+  .hall.hallg-in.can .hall-hint:not(.quiet) ~ .hallg-can{opacity:1;pointer-events:auto;}
+}
+@media (max-width:349px) and (min-height:481px){ .hallg-sticker{width:76px;} .hall.can .hall-hint:not(.quiet) ~ :is(.hallg-find,.hallg-can){opacity:1;pointer-events:auto;} }
+/* A short, wide phone screen. */
+@media (max-height:480px){
+  .hall{--corner:62px;}
+  .hallg-sticker{width:76px;min-height:66px;padding:5px 4px 4px;border-radius:23px;font-size:13.5px;} .hallg-find .hi{font-size:28px;} .hallg-can.full .hallg-pot{font-size:39px;}
+  .hallg-can:not(.full){width:54px;min-height:54px;margin:0 4px;font-size:13px;} .hallg-pot{font-size:28px;}
+  .hallg-in .hallg-find{bottom:calc(var(--h-bottom) + 84px);}
+  .hall.hallg-in .hall-can{right:calc(var(--h-edge-r) + 92px);}       /* the can is wider than the flower button */
+  .hallg-say,.hallg-in .hallg-say{right:calc(var(--h-edge-r) + 96px);bottom:calc(var(--h-bottom) + 74px);font-size:15px;padding:10px 16px 9px;} .hallg-in .hallg-say{bottom:calc(var(--h-bottom) + 10px);}
+  .hallg-say::after{right:-17px;bottom:14px;transform:rotate(-90deg);}
+  .hall.hallg-telling .hall-hint{opacity:0;}
+}
+
+/* ================= the arrow toward my plant ================= */
+.hallg-arrow{position:absolute;left:-27px;top:-27px;width:54px;height:54px;display:grid;place-items:center;pointer-events:none;opacity:0;will-change:transform,opacity;transition:opacity .2s linear;}
+.hallg-arrow.on{opacity:1;}
+.hallg-arrow::before{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--h-milk);box-shadow:0 3px 0 var(--h-lip),0 6px 14px var(--h-fall);}
+.hallg-arrow .hi{position:relative;font-size:31px;}
+.hallg-tip{position:absolute;inset:0;will-change:transform;}
+.hallg-tip::after{content:'';position:absolute;right:-15px;top:50%;width:19px;height:24px;margin-top:-12px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 24'><path d='M3 3.5Q13.5 7 16.5 12Q13.5 17 3 20.5Q6 12 3 3.5Z' fill='%23ff9b82' stroke='%235a3f30' stroke-width='2.6' stroke-linejoin='round'/></svg>") center/contain no-repeat;}
+.hall.dressing .hallg-arrow,.hall.changing .hallg-arrow{opacity:0;}
+
+/* ================= the card of a plant ================= */
+/* No veil: the plant it is about stays to be seen beside it. One step below
+   the large view, which opens over it. */
+.hallp.hallg-card{z-index:1;background:none;}
+.hallg-card .hallp-sheet{max-height:min(64%,calc(100% - 60px));}
+.hallg-card .hallp-head{align-items:center;gap:12px;padding:12px 14px 10px 16px;}
+.hallg-card h2{text-wrap:balance;} .hallg-card h2.long{font-size:18px;line-height:1.28;text-wrap:wrap;}
+.hallg-badge{display:grid;place-items:center;flex:none;width:58px;height:58px;border-radius:50%;background:var(--h-mint);} .hallg-badge .hi{font-size:1em;}
+.hallg-badge .hallg-svg{font-size:45px;}
+.hallg-card .hallp-body{padding-top:2px;}
+.hallg-card .hallp-body > * + *{margin-top:13px;}
+.hallg-secret{padding:14px 18px 15px;border-radius:22px;background:var(--h-milk);text-align:center;}
+.hallg-secret strong{display:block;--font:var(--h-cute);font-size:19px;font-weight:400;line-height:1.3;} .hallg-secret p{font-size:15px;line-height:1.5;color:var(--h-ink-2);word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
+.hallg-drops{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin:10px 0 4px;} .hallg-drops .hi{font-size:28px;} .hallg-drops .to{opacity:.28;}
+.hallg-colors{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;}
+.hallg-colors i{width:20px;height:20px;box-sizing:border-box;border:2.5px solid var(--h-ink);border-radius:58% 42% 55% 45%/48% 56% 44% 52%;} .hallg-colors i:nth-child(even){border-radius:44% 56% 47% 53%/56% 46% 54% 44%;}
+.hallg-wear{display:flex;max-width:100%;margin-inline:auto;white-space:normal;} .hallg-wear[aria-disabled]{cursor:default;}
+.hallg-many{--font:var(--h-cute);padding-top:14px;border-top:2px dashed var(--h-stitch);font-size:17px;line-height:1.4;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
+.hallg-card .hallg-some{margin-top:4px;font-size:14px;line-height:1.4;color:var(--h-ink-2);text-align:center;}
+.hallg-note{--font:var(--h-cute);padding:12px 8px 16px;font-size:16px;line-height:1.4;color:var(--h-ink-2);text-align:center;word-break:keep-all;}
+.hallg-works{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(96px,100%),1fr));gap:16px 12px;padding:0;list-style:none;}
+.hallg-works li{min-width:0;}
+.hallg-works:not(:has(li:nth-child(3))){display:flex;justify-content:center;} .hallg-works:not(:has(li:nth-child(3))) li{flex:0 1 128px;}
+.hallg-work{display:block;width:100%;margin:0;padding:0;border:0;border-radius:14px;background:none;color:var(--h-ink);cursor:pointer;text-align:left;}
+.hallg-photo{display:grid;place-items:center;aspect-ratio:1;box-sizing:border-box;padding:6px;border-radius:14px;background:#fffefb;box-shadow:0 3px 0 var(--h-lip);overflow:hidden;}
+.hallg-photo img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;-webkit-user-drag:none;} .hallg-photo .hi{font-size:40px;opacity:.5;}
+.hallg-work strong{--font:var(--h-cute);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:8px 2px 0;font-size:14.5px;font-weight:400;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;}
+.hallg-work small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:2px 2px 0;font-size:13px;line-height:1.3;color:var(--h-ink-2);overflow-wrap:anywhere;}
+.hallg-work:active .hallg-photo{transform:translateY(2px);box-shadow:0 1px 0 var(--h-lip);}
+:is(.hallg-sticker,.hallg-work):focus-visible{outline:3px solid var(--h-ring);outline-offset:4px;}
+
+/* On the right side of a wide screen, or of a phone held sideways. */
+@media (min-width:700px),(max-height:480px){
+  .hallg-card .hallp-sheet{inset:0 var(--h-edge-r) 0 auto;margin:auto 0;width:min(388px,calc(100% - 200px));height:fit-content;max-height:min(640px,calc(100% - 160px));border-radius:0 0 30px 30px;transform:translate3d(30px,0,0);}
+  .hallg-card.on .hallp-sheet{transform:translate3d(0,0,0);}
+  .hallg-card .hallp-body{padding:2px 20px 22px;border-radius:0 0 30px 30px;}
+}
+@media (max-height:480px){
+  .hallg-card .hallp-sheet{max-height:calc(100% - 36px);margin:22px 0 auto;} .hallg-card .hallp-head{padding:8px 12px 6px 14px;} .hallg-badge{width:46px;height:46px;} .hallg-badge .hallg-svg{font-size:36px;}
+}
+@media (hover:none){ .hallg-sticker,.hallg-sticker.on{transition:opacity .2s linear;} }
+@media (prefers-reduced-motion:reduce){ .hallg-pot{animation:none!important;} }

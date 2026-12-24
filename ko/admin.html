@@ -570,6 +570,46 @@
               </div>
             </div>
 
+            <div class="admin-option-card" id="adminGardenCard">
+              <h3><span class="hi hi-can" aria-hidden="true"></span>우리의 정원</h3>
+              <p class="admin-help">그림을 보며 모은 색을 물뿌리개에 담아, 전시장과 이어진 정원에 함께 식물을 키우는 곳입니다. <strong>먼저 DB 업데이트 0062, 0063 을 차례로 적용한 뒤 켜세요.</strong></p>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="gardenEnabled" disabled> <strong>정원 사용</strong> — 로그인한 회원이 식물을 심고 물을 줍니다. 끄면 정원으로 가는 문과 물뿌리개가 사라지고 서버도 심기와 물 주기를 받지 않습니다. 심어 둔 식물은 지워지지 않습니다. <em>(기본: 꺼짐)</em></label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenSeconds">그림 앞에서 <strong>색이 담기는 시간</strong>: 이만큼 감상하면 그림의 색이 물뿌리개에 담깁니다. <em>(기본: 5초)</em></label>
+                <div class="admin-range"><input id="adminGardenSeconds" type="range" min="2" max="30" step="1" data-setting="gardenSeconds" disabled><output for="adminGardenSeconds" data-setting-output="gardenSeconds">5</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenWorks">물뿌리개를 채우는 <strong>작품 수</strong>: 서로 다른 작품을 이만큼 감상하면 한 번 심거나 물을 줄 수 있습니다. <em>(기본: 5점)</em></label>
+                <div class="admin-range"><input id="adminGardenWorks" type="range" min="2" max="14" step="1" data-setting="gardenWorks" disabled><output for="adminGardenWorks" data-setting-output="gardenWorks">5</output></div>
+              </div>
+              <p class="admin-help"><strong>다 자라기까지의 단계 수</strong> — 심는 것이 1단계이고, 물을 한 번 줄 때마다 한 단계 자랍니다. 바꾼 단계 수는 <strong>새로 심는 식물부터</strong> 적용되고, 이미 심은 식물은 심을 때의 단계 수를 그대로 따릅니다.</p>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenStepsSmall"><strong>작은 꽃</strong>: 데이지, 민들레, 제비꽃 같은 꽃입니다. <em>(기본: 2단계)</em></label>
+                <div class="admin-range"><input id="adminGardenStepsSmall" type="range" min="2" max="12" step="1" data-setting="gardenStepsSmall" disabled><output for="adminGardenStepsSmall" data-setting-output="gardenStepsSmall">2</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenStepsLarge"><strong>큰 꽃</strong>: 튤립, 해바라기 같은 꽃입니다. <em>(기본: 3단계)</em></label>
+                <div class="admin-range"><input id="adminGardenStepsLarge" type="range" min="2" max="12" step="1" data-setting="gardenStepsLarge" disabled><output for="adminGardenStepsLarge" data-setting-output="gardenStepsLarge">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenStepsBush"><strong>꽃덤불</strong>: 수국, 장미, 동백 덤불입니다. <em>(기본: 4단계)</em></label>
+                <div class="admin-range"><input id="adminGardenStepsBush" type="range" min="2" max="12" step="1" data-setting="gardenStepsBush" disabled><output for="adminGardenStepsBush" data-setting-output="gardenStepsBush">4</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenStepsTree"><strong>나무</strong>: 감귤나무, 사과나무 같은 나무입니다. <em>(기본: 5단계)</em></label>
+                <div class="admin-range"><input id="adminGardenStepsTree" type="range" min="2" max="12" step="1" data-setting="gardenStepsTree" disabled><output for="adminGardenStepsTree" data-setting-output="gardenStepsTree">5</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenStepsBig"><strong>큰 나무</strong>: 벚나무, 느티나무 같은 나무입니다. <em>(기본: 7단계)</em></label>
+                <div class="admin-range"><input id="adminGardenStepsBig" type="range" min="2" max="12" step="1" data-setting="gardenStepsBig" disabled><output for="adminGardenStepsBig" data-setting-output="gardenStepsBig">7</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenBenchGap">벤치 사이의 <strong>간격(m)</strong>: 다 자란 나무 아래에 벤치가 생깁니다. 이 거리 안에 이미 벤치가 있으면 새로 놓지 않습니다. <em>(기본: 6m)</em></label>
+                <div class="admin-range"><input id="adminGardenBenchGap" type="range" min="3" max="20" step="1" data-setting="gardenBenchGap" disabled><output for="adminGardenBenchGap" data-setting-output="gardenBenchGap">6</output></div>
+              </div>
+            </div>
             <div class="admin-option-card">
               <h3><span class="hi hi-puzzle" aria-hidden="true"></span>조각 찾기 게임</h3>
               <div class="admin-setting">
