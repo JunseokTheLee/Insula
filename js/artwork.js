@@ -101,10 +101,14 @@ async function loadArtworkPage(id) {
   // Set once the actual image dimensions are known, to give the browser a
   // real intrinsic size up front (reduces layout shift) — the markup's
   // placeholder width/height only hold the aspect ratio until this fires.
+  // Not for the 480px stand-in (lb-img-loading): when it won the race to load
+  // first, its size stuck and the sharp picture stayed that small.
   const img = document.getElementById('lightbox-img');
-  img.addEventListener('load', () => {
-    if (img.naturalWidth) { img.width = img.naturalWidth; img.height = img.naturalHeight; }
-  }, { once: true });
+  img.addEventListener('load', function settle() {
+    if (!img.naturalWidth || img.classList.contains('lb-img-loading')) return;
+    img.width = img.naturalWidth; img.height = img.naturalHeight;
+    img.removeEventListener('load', settle);
+  });
 }
 
 // After a delete, there's nothing left on this page to show — leave for

@@ -639,268 +639,282 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
 .zoom-btn:disabled{opacity:.35;cursor:default;pointer-events:none;}
 .zoom-level{--font:var(--h-cute);color:var(--h-ink);font-size:14.5px;min-width:44px;text-align:center;font-variant-numeric:tabular-nums;}
 
-/* ---------- lightbox (project.html + profile.html) ---------- */
-/* Same reason as .modal-overlay above — and at 94% opacity the blur was
-   invisible anyway, while still costing a viewport-sized GPU filter on every
-   repaint (this overlay holds the comment box, so it is a typing surface too). */
-.lightbox-overlay{
-  background:rgba(15,20,17,.96);cursor:zoom-out;
-  flex-direction:row;align-items:stretch;gap:1px;overflow:hidden;
+/* ---------- lightbox (every page that shows artworks) + /artworks/{id} ---------- */
+/* An artwork, large — as the exhibition hall shows it (css/hall-panels.css
+   .hallv): the picture on a leaf of milk paper before a pale, dotted wall, and
+   the words on a card of milk beside it (a sheet under it on a phone).
+   The ground is opaque: nothing of the page behind tints the picture. */
+.lightbox-overlay,.artwork-stage .lightbox-stage{
+  background:#fdf6e8 radial-gradient(circle,#f5e6ca 1.4px,transparent 1.6px) 0 0/22px 22px;
 }
+.lightbox-overlay{padding:0;cursor:zoom-out;flex-direction:row;align-items:stretch;gap:0;overflow:hidden;}
+/* The padding is the room round the picture — the zoom buttons stand in it,
+   not on the picture. js/lightbox.js lbImgFit reads it. */
 .lightbox-stage{
-  position:relative;flex:1;min-width:0;height:100%;box-sizing:border-box;padding:24px;
+  position:relative;flex:1;min-width:0;height:100%;box-sizing:border-box;padding:78px 40px 40px;
   display:flex;align-items:center;justify-content:center;overflow:hidden;
   transform:scale(.98);opacity:0;transition:transform .2s ease-out,opacity .18s linear;
 }
 .lightbox-overlay.open .lightbox-stage{transform:scale(1);opacity:1;}
-.lightbox-overlay img{
-  max-width:100%;max-height:100%;object-fit:contain;border-radius:0;box-shadow:none;border:1px solid rgba(247,247,245,.15);
-  cursor:zoom-in;touch-action:none;transition:transform .15s ease-out;
+/* The leaf of paper is a shadow: it takes no room, so lbImgFit measures the
+   picture alone, and it grows with the picture when that is zoomed. The
+   paper-white ground shows through a transparent PNG. */
+#lightbox-img{
+  --mat:9px;
+  border:0;border-radius:2px;background:#fffefb;
+  box-shadow:0 0 0 var(--mat) #fffefb,0 3px 0 var(--mat) #ead5b0,0 14px 30px var(--mat) rgba(122,80,38,.2);
 }
+.lightbox-overlay img{max-width:100%;max-height:100%;object-fit:contain;cursor:zoom-in;touch-action:none;}
 .lightbox-overlay img.zoomed{cursor:grab;}
 .lightbox-overlay img.dragging{cursor:grabbing;transition:none;}
+.lightbox-stage .zoom-toolbar{top:calc(16px + env(safe-area-inset-top,0px));right:20px;}
+.lightbox-stage .zoom-btn .hi{font-size:22px;}
 
 /* Tap the artwork image to blow it up edge-to-edge (caption + page chrome
    drop away); tap again, or press Escape, to come back. .img-fs is set (by
    js/lightbox.js) on whichever element wraps the shared #lightboxStage
-   markup — the lightbox modal (#lightbox-modal) on project/profile, or
-   #artworkStage on the standalone artwork page. */
-.img-fs #lightbox-caption{display:none;}
+   markup — the lightbox modal (#lightbox-modal), or #artworkStage on the
+   standalone artwork page. */
+.img-fs #lightbox-caption,.img-fs .lb-medals{display:none!important;}
 .img-fs #lightboxStage{
   position:fixed;inset:0;z-index:250;width:auto;height:auto;flex:none;
-  padding:0;transform:none;background:#0b0f0d;
+  margin:0;padding:0;border-radius:0;transform:none;background:#fdf6e8;
   display:flex;align-items:center;justify-content:center;
 }
 .img-fs #lightboxStage #lightbox-img{
-  max-width:100vw;max-height:100dvh;width:auto;height:auto;object-fit:contain;cursor:zoom-out;
+  max-width:100vw;max-height:100dvh;width:auto;height:auto;object-fit:contain;cursor:zoom-out;border-radius:0;box-shadow:none;
 }
 body.lb-img-fs-lock{overflow:hidden;}
+
+/* ---- the words ---- */
 #lightbox-caption{
-  color:var(--on-dark);font-size:13px;background:rgba(247,247,245,.06);padding:20px;border-radius:0;border-left:1px solid rgba(247,247,245,.15);
-  flex-shrink:0;width:320px;max-width:36vw;height:100%;box-sizing:border-box;
-  overflow-y:auto;text-align:left;
+  flex-shrink:0;width:384px;max-width:40vw;box-sizing:border-box;padding:26px 24px 28px;cursor:auto;
+  color:var(--h-ink);font-size:15px;line-height:1.6;text-align:left;
+  overflow-y:auto;
 }
-@media (max-width:760px){
-  .lightbox-overlay{flex-direction:column;gap:1px;}
-  .lightbox-stage{width:100%;height:auto;flex:1;padding:12px;}
-  #lightbox-caption{
-    width:100%;max-width:92vw;max-height:46vh;height:auto;text-align:center;border-left:none;border-top:1px solid rgba(247,247,245,.15);
-  }
-}
+/* Its scroll bar keeps clear of the round corners. (Firefox knows only the
+   two standard properties; where they are set, they win over the pseudo-
+   elements, so they are taken back. A finger scrolls with the system's own.) */
+#lightbox-caption,#lightbox-comments-list{scrollbar-width:thin;scrollbar-color:var(--h-lip) transparent;}
+@media (hover:hover){ @supports selector(::-webkit-scrollbar){
+  #lightbox-caption,#lightbox-comments-list{scrollbar-width:auto;scrollbar-color:auto;}
+  :is(#lightbox-caption,#lightbox-comments-list)::-webkit-scrollbar{width:14px;}
+  :is(#lightbox-caption,#lightbox-comments-list)::-webkit-scrollbar-button{display:none;}
+  :is(#lightbox-caption,#lightbox-comments-list)::-webkit-scrollbar-track{background:transparent;}
+  :is(#lightbox-caption,#lightbox-comments-list)::-webkit-scrollbar-thumb{border:4px solid transparent;border-radius:7px;background:#e2c79b padding-box;}
+  #lightbox-caption::-webkit-scrollbar-track{margin-block:26px;}
+  .lightbox-overlay #lightbox-caption{padding-right:12px;}
+} }
+.lightbox-overlay #lightbox-caption{margin:20px 20px 24px 0;border-radius:30px;background:var(--h-milk);box-shadow:0 5px 0 var(--h-lip),0 14px 32px rgba(122,80,38,.2);}
 #lightbox-caption.hidden{display:none;}
-#lightbox-cap-title{font-family:'Pretendard',sans-serif;font-weight:700;font-size:15px;margin-bottom:3px;}
+#lightbox-cap-title{--font:var(--h-cute);margin:0 0 4px;font-size:26px;font-weight:400;line-height:1.25;color:var(--h-ink);word-break:keep-all;overflow-wrap:anywhere;}
 #lightbox-cap-title:empty,#lightbox-cap-desc:empty,#lightbox-cap-meta:empty{display:none;}
-#lightbox-cap-meta{color:rgba(247,247,245,.55);font-family:'Pretendard',sans-serif;font-size:11.5px;font-weight:600;}
-#lightbox-cap-desc{color:rgba(247,247,245,.7);font-size:12.5px;line-height:1.5;margin-top:4px;}
+#lightbox-cap-meta{color:var(--h-ink-2);font-size:14.5px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;}
 /* "Row r, column c of the n×n cut" under the title when a mosaic cell opened
    this artwork (lightbox.js renderLightboxPieceNote): a mini grid marks the piece. */
-#lightbox-cap-piece{display:flex;align-items:center;gap:8px;margin-top:6px;color:rgba(247,247,245,.7);font-family:'Pretendard',sans-serif;font-size:11.5px;font-weight:600;}
-.lb-piece-grid{display:grid;gap:1px;width:28px;height:28px;flex-shrink:0;}
-.lb-piece-grid i{display:block;background:rgba(247,247,245,.22);border-radius:1px;}
-.lb-piece-grid i.on{background:var(--mint);}
-/* Artwork page only: "12/49 pieces in the campaign mosaic" with a small bar (artwork.js renderArtworkPieceUsage). */
-.piece-usage{display:flex;align-items:center;gap:10px;margin:6px 0 2px;font-family:'Pretendard',sans-serif;font-size:12.5px;color:rgba(247,247,245,.75);}
-.piece-usage-bar{flex:0 0 120px;height:6px;border-radius:3px;background:rgba(247,247,245,.18);overflow:hidden;}
-.piece-usage-bar span{display:block;height:100%;background:var(--mint);}
-#lightbox-artist-card{display:flex;align-items:center;gap:10px;margin:8px 0 4px;}
+#lightbox-cap-piece{display:flex;align-items:center;gap:11px;margin-top:10px;padding:9px 13px;border-radius:16px;background:var(--h-oat);font-size:14px;line-height:1.4;word-break:keep-all;}
+.lb-piece-grid{display:grid;gap:1px;width:32px;height:32px;flex-shrink:0;}
+.lb-piece-grid i{display:block;background:#e3c798;border-radius:1px;}
+.lb-piece-grid i.on{background:#e8593c;}
+/* "12/49 pieces in the campaign mosaic" under a small bar (lightbox.js renderLightboxPieceUsage). */
+.piece-usage{display:flex;flex-direction:column;align-items:stretch;gap:5px;margin:12px 0 0;font-size:13.5px;line-height:1.45;color:var(--h-ink-2);word-break:keep-all;}
+.piece-usage-bar{height:12px;border-radius:12px;background:#f6dfb8;overflow:hidden;}
+.piece-usage-bar span{display:block;height:100%;border-radius:12px;background:var(--h-coral);}
+#lightbox-artist-card{display:flex;align-items:center;gap:12px;margin:18px 0 14px;padding-top:18px;border-top:2px dashed var(--h-stitch);}
+#lightbox-artist-avatar-wrap{flex:none;line-height:0;}
+.lb-artist-avatar.lb-artist-avatar{box-sizing:border-box;width:56px;height:56px;border:3px solid var(--h-milk);box-shadow:0 3px 0 var(--h-lip),0 0 0 1px var(--h-stitch);--font:var(--h-cute);font-size:23px;font-weight:400;}
 .lb-artist-info{min-width:0;flex:1;text-align:left;}
 .lb-artist-name{
-  display:block;background:none;border:none;padding:0;font:inherit;color:var(--on-dark);
-  font-weight:700;font-size:14px;cursor:pointer;text-align:left;text-decoration:none;
+  --font:var(--h-cute);
+  display:inline-block;padding:3px 0;color:var(--h-ink);font-weight:400;font-size:19px;line-height:1.25;overflow-wrap:anywhere;
+  cursor:pointer;text-align:left;text-decoration:none;
 }
-.lb-artist-name:hover{text-decoration:underline;}
+@media (hover:hover){ :is(.lb-artist-name,.lbc-author,.lb-medal-name):hover{text-decoration:underline;text-decoration-color:var(--h-coral);text-decoration-thickness:2px;text-underline-offset:4px;} }
 .lb-artist-name:empty{display:none;}
-.lb-artist-follow-btn{
-  flex-shrink:0;appearance:none;cursor:pointer;border:none;
-  font-family:'Pretendard',sans-serif;font-size:12px;font-weight:600;
-  padding:6px 14px;border-radius:16px;background:var(--mint);color:var(--primary-dark);
-  transition:background .12s linear,opacity .12s linear;
-}
-.lb-artist-follow-btn:hover{opacity:.85;}
-.lb-artist-follow-btn.following{background:transparent;color:var(--on-dark);border:1px solid rgba(247,247,245,.3);}
-.lb-artist-follow-btn.following:hover{background:rgba(247,247,245,.1);opacity:1;}
-#lightbox-artist-about{display:none;text-align:left;}
-#lightbox-artist-about.visible{display:block;}
-.lb-artist-about-label{
-  color:var(--on-dark);font-family:'Pretendard',sans-serif;font-size:12px;font-weight:600;
-  margin-bottom:6px;
-}
-.lb-artist-bio{color:rgba(247,247,245,.75);font-size:12.5px;line-height:1.6;}
 /* Disabilities the artist lists on their profile, under their name
    (lightbox.js renderLightboxDisabilities). */
-.lb-artist-dis{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;}
-.lb-artist-dis-tag{
-  font-family:'Pretendard',sans-serif;font-size:11px;font-weight:600;line-height:1.3;
-  padding:3px 9px;border-radius:var(--r-full);
-  color:#CFE9FF;background:rgba(120,170,255,.16);border:1px solid rgba(140,185,255,.38);
-}
-/* "About the artist" / "About the artwork": two cards that read as two
-   different things at a glance — each its own tint, icon and heading, and
-   each folds on its heading (lightbox.js buildLbInfoCards; 2026-10-01). */
+.lb-artist-dis{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;}
+.lb-artist-dis-tag{padding:3px 10px;border-radius:999px;background:#e9f4df;color:#57682c;font-size:13px;line-height:1.35;}
+
+/* "About the artist" / "About the artwork" / "Process": cards that read as
+   different things at a glance — each its own sticker and tint, and each folds
+   on its heading (lightbox.js buildLbInfoCards; 2026-10-01). */
 .lb-card{
-  margin:10px 0;border-radius:14px;text-align:left;overflow:hidden;
+  --lb-card-ink:var(--h-ink);
+  margin:12px 0;border-radius:20px;text-align:left;overflow:hidden;
   border:1px solid var(--lb-card-line);background:var(--lb-card-bg);
 }
 /* Colours come from the admin "Design" tab (lightbox.js sets --lb-artist-*
-   / --lb-story-* on the root); the fallbacks are the shipped defaults. */
-.lb-card-artist{--lb-card-bg:var(--lb-artist-bg,rgba(103,161,131,.06));--lb-card-line:var(--lb-artist-line,rgba(124,179,150,.06));--lb-card-ink:#8FE3B5;}
-.lb-card-story{--lb-card-bg:var(--lb-story-bg,rgba(146,161,219,.06));--lb-card-line:var(--lb-story-line,rgba(169,181,226,.06));--lb-card-ink:#B4C4FF;}
-.lb-card-process{--lb-card-bg:var(--lb-process-bg,rgba(168,134,193,.06));--lb-card-line:var(--lb-process-line,rgba(195,166,217,.06));--lb-card-ink:#E1B8FF;}
+   / --lb-story-* on the root); the fallbacks only show while that is unread. */
+.lb-card-artist{--lb-card-bg:var(--lb-artist-bg,#eaf5e9);--lb-card-line:var(--lb-artist-line,#dcedda);}
+.lb-card-story{--lb-card-bg:var(--lb-story-bg,#fdf1d9);--lb-card-line:var(--lb-story-line,#f7e4c1);}
+.lb-card-process{--lb-card-bg:var(--lb-process-bg,#f3edfb);--lb-card-line:var(--lb-process-line,#e7dcf6);}
 .lb-card-head{
-  appearance:none;width:100%;display:flex;align-items:center;gap:9px;cursor:pointer;
-  padding:11px 14px;background:none;border:none;text-align:left;
-  font-family:'Pretendard',sans-serif;font-size:13.5px;font-weight:700;color:var(--lb-card-ink);
+  --font:var(--h-cute);
+  appearance:none;width:100%;min-height:48px;display:flex;align-items:center;gap:9px;cursor:pointer;
+  padding:9px 16px 8px;background:none;border:none;text-align:left;
+  font-size:17.5px;font-weight:400;line-height:1.3;color:var(--lb-card-ink);
 }
-.lb-card-head:focus-visible{outline:2px solid var(--lb-card-ink);outline-offset:-2px;border-radius:14px;}
-.lb-card-icon{display:inline-flex;width:20px;height:20px;flex-shrink:0;}
-.lb-card-icon svg{width:100%;height:100%;fill:currentColor;}
+.lb-card-head:focus-visible{outline-offset:-3px;border-radius:20px;}
+.lb-card-head .hi{font-size:25px;}
 .lb-card-title{flex:1;min-width:0;}
 .lb-card-chev{
-  width:8px;height:8px;flex-shrink:0;margin-right:3px;
-  border-right:2px solid currentColor;border-bottom:2px solid currentColor;
+  width:9px;height:9px;flex-shrink:0;margin-right:3px;
+  border-right:3px solid currentColor;border-bottom:3px solid currentColor;border-radius:2px;
   transform:rotate(45deg) translateY(-2px);transition:transform .15s ease-out;
 }
 .lb-card.collapsed .lb-card-chev{transform:rotate(-45deg);}
 .lb-card .lb-card-body,#lightbox-cap-desc.lb-card-body{
-  margin:0;padding:0 14px 13px;color:rgba(247,247,245,.88);
-  font-size:13px;line-height:1.65;white-space:pre-line;
+  margin:0;padding:2px 16px 16px;color:var(--h-ink);
+  font-size:15px;line-height:1.75;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere;
 }
 .lb-card.collapsed .lb-card-body{display:none;}
-@media (prefers-reduced-motion:reduce){.lb-card-chev{transition:none;}}
-#lightbox-cap-link{color:var(--mint);font-size:12.5px;display:inline-block;margin-top:6px;}
+#lightbox-artist-about:not(.visible){display:none;}
+@media (hover:none),(prefers-reduced-motion:reduce){ .lb-card-chev{transition:none;} }
+#lightbox-cap-link{display:inline-block;margin:2px 0 6px;padding:4px 0;color:var(--h-ink);font-size:14.5px;overflow-wrap:anywhere;text-underline-offset:4px;text-decoration-color:var(--h-coral);text-decoration-thickness:2px;}
 #lightbox-cap-link:empty{display:none;}
-#lightbox-cap-link:hover{text-decoration:underline;}
-.lightbox-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-start;margin-top:8px;}
-@media (max-width:760px){
-  #lightbox-artist-card,.lightbox-actions{justify-content:center;}
+
+/* ---- what one can do ---- */
+/* Buttons as in css/kit.css (.h-btn): a face and a lower lip. The stickers are
+   put into them by js/lightbox.js (LB_STICKERS). */
+.lightbox-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 8px;margin:18px 0 0;}
+.lb-action-btn,.lb-artist-follow-btn,#lightbox-comment-post,.lbc-reply-form button,.lb-exhibit-new button{
+  --font:var(--h-cute); --face:var(--h-cream); --lip:var(--h-lip);
+  appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;flex-shrink:0;min-height:42px;margin:0;padding:1px 16px 0;
+  border:0;border-radius:999px;background:var(--face);color:var(--h-ink);cursor:pointer;text-decoration:none;
+  font-size:16px;font-weight:400;line-height:1.2;font-variant-numeric:tabular-nums;box-shadow:0 4px 0 var(--lip);
 }
-#lightbox-country-map{
-  display:none;margin-top:14px;padding-top:14px;border-top:1px solid rgba(247,247,245,.15);
-}
-.lb-country-map-label{
-  color:var(--on-dark);font-family:'Pretendard',sans-serif;font-size:12px;font-weight:600;
-  margin-bottom:6px;text-align:center;
-}
+.lb-action-btn .hi{font-size:23px;margin-left:-4px;}
+@media (hover:hover){ :is(.lb-action-btn,.lb-artist-follow-btn,#lightbox-comment-post,.lbc-reply-form button,.lb-exhibit-new button):not(:disabled):hover{transform:translateY(-1px);box-shadow:0 5px 0 var(--lip);} }
+:is(.lb-action-btn,.lb-artist-follow-btn,#lightbox-comment-post,.lbc-reply-form button,.lb-exhibit-new button):not(:disabled):active,
+#lb-like-btn.active,#lb-comments-btn.active,.lb-exhibit-btn.open{transform:translateY(3px)!important;box-shadow:0 1px 0 var(--lip)!important;}
+:is(.lb-action-btn,.lb-artist-follow-btn,#lightbox-comment-post,.lbc-reply-form button,.lb-exhibit-new button):disabled{opacity:.55;cursor:default;}
+#lb-like-btn.active{--face:var(--h-pink);--lip:var(--h-pink-lip);}
+/* Not liked yet: the same heart, unfilled. */
+#lb-like-btn:not(.active) .hi{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23fffdf7' stroke='%235a3f30' stroke-width='3.2' stroke-linejoin='round' d='M24 41C16 36 5.8 28.5 6 18.5C6.2 11.5 11 7.5 16 7.7C20 7.8 22.8 10 24.2 13C25.8 9.8 29 7.5 33 7.8C38.5 8.2 42.3 12.5 42 18.5C41.4 28.5 32 36 24 41Z'/%3E%3C/svg%3E");}
+#lb-comments-btn.active{--face:var(--h-oat);}
+#lb-play-btn{--face:var(--h-mint);--lip:var(--h-mint-lip);}
+#lb-color-btn{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+#lb-exhibit-btn{--face:var(--h-blue);--lip:var(--h-blue-lip);}
+/* The two one hopes not to need: words, no plump button. */
+#lb-report-btn,#lb-block-btn{--face:transparent;--lip:transparent;box-shadow:none!important;padding-inline:8px;font-size:15px;color:var(--h-ink-2);}
+#lb-report-btn .hi,#lb-block-btn .hi{font-size:20px;margin-left:0;}
+#lb-block-btn.blocked{--face:var(--h-pink);padding-inline:13px;color:var(--h-ink);}
+@media (hover:hover){ :is(#lb-report-btn,#lb-block-btn):hover{color:var(--h-ink);text-decoration:underline;text-underline-offset:4px;} }
+.lb-artist-follow-btn{--face:var(--h-pink);--lip:var(--h-pink-lip);}
+.lb-artist-follow-btn.following{--face:var(--h-oat);--lip:var(--h-lip);}
+/* Three stickers the hall's set (css/hall-icons.css) does not have. */
+.hi-lb-flag{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23ff9b82' d='M13 8.5C20 5 26 12 38.500 8.300C36.500 13 36 16.500 38 25C27 29 21 21.500 13 25.500Z'/%3E%3Cpath stroke='%23fffdf7' stroke-width='2.6' d='M17.500 13Q20.500 11.800 23 12.600'/%3E%3Cpath d='M12.500 7.500V41.500'/%3E%3C/g%3E%3C/svg%3E");}
+.hi-lb-block{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath stroke='%235a3f30' stroke-width='11.6' d='M24 9.500A14.500 14.500 0 1 1 23.900 9.500M14.500 14L33.500 34'/%3E%3Cpath stroke='%23ff9b82' stroke-width='5.4' d='M24 9.500A14.500 14.500 0 1 1 23.900 9.500M14.500 14L33.500 34'/%3E%3C/g%3E%3C/svg%3E");}
+.hi-lb-trash{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23a8d8ea' d='M11.500 17.500L14 38.500Q14.400 41.500 17.500 41.500H30.500Q33.600 41.500 34 38.500L36.500 17.500Z'/%3E%3Cpath fill='%23cde9f3' d='M9.500 12Q24 10 38.500 12Q40 12.300 40 14.700Q40 17.500 38 17.500H10Q8 17.500 8 14.700Q8 12.300 9.500 12Z'/%3E%3Cpath d='M19 11V8.500Q19 6.500 21 6.500H27Q29 6.500 29 8.500V11'/%3E%3Cpath stroke-width='2.6' d='M20.500 24L21.300 34.500M27.500 24L26.700 34.500'/%3E%3C/g%3E%3C/svg%3E");}
+
+/* ---------- where the artist is from ---------- */
+#lightbox-country-map{display:none;margin-top:16px;padding:14px 14px 12px;border-radius:20px;background:#eaf5fb;}
+.lb-country-map-label{--font:var(--h-cute);margin-bottom:6px;font-size:16.5px;line-height:1.3;text-align:center;}
 #lightbox-country-map svg{width:100%;height:auto;display:block;}
-.lb-country{fill:rgba(247,247,245,.14);stroke:rgba(0,0,0,.35);stroke-width:.4;}
-.lb-country.active{fill:var(--mint);}
-.lb-action-btn{
-  display:inline-flex;align-items:center;gap:6px;
-  padding:7px 14px;border-radius:20px;border:1px solid rgba(247,247,245,.2);cursor:pointer;
-  background:transparent;color:var(--on-dark);font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;
-  transition:background .12s linear,color .12s linear,border-color .12s linear;
-}
-.lb-action-btn:hover{background:rgba(247,247,245,.1);}
-.lb-action-btn:disabled{opacity:.5;cursor:default;}
-/* Each button's icon is its .icon span, masked from the line-icon set —
-   --ui-ico picks the icon per button below. */
-.lb-action-btn{--ui-ico:var(--ico-heart);}
-.lb-action-btn .icon{
-  display:block;flex-shrink:0;width:15px;height:15px;background:currentColor;
-  -webkit-mask:var(--ui-ico) center/contain no-repeat;mask:var(--ui-ico) center/contain no-repeat;
-}
-#lb-like-btn.active{background:var(--accent-warm);color:var(--primary-dark);border-color:var(--accent-warm);}
-#lb-like-btn.active{--ui-ico:var(--ico-heart-fill);}
-#lb-comments-btn{--ui-ico:var(--ico-comment);}
-#lb-comments-btn.active{background:rgba(247,247,245,.16);}
-#lb-exhibit-btn{--ui-ico:var(--ico-folder);}
-#lb-edit-btn{--ui-ico:var(--ico-pencil);}
-/* Artwork edit dialog (made by lightbox.js). Like every other dialog it is
-   sized and padded by id — the bare .modal-panel has neither, which left the
-   fields flush against the panel edge. */
-#lb-edit-dialog{width:520px;max-width:calc(100vw - 32px);padding:28px 30px 24px;}
-#lb-edit-dialog h3{font-family:'Pretendard',sans-serif;font-size:18px;font-weight:700;margin:0 0 16px;color:var(--primary);}
-@media (max-width:640px){#lb-edit-dialog{padding:22px 18px 18px;}}
-#lb-delete-btn{--ui-ico:var(--ico-trash);}
-#lb-play-btn{--ui-ico:var(--ico-search);}
-#lb-play-btn{text-decoration:none;}
-#lb-color-btn{--ui-ico:var(--ico-palette);}
-#lb-color-btn{text-decoration:none;}
-#lb-delete-btn:hover{background:var(--accent-warm);color:var(--primary-dark);border-color:var(--accent-warm);}
-#lb-report-btn{--ui-ico:var(--ico-flag);}
-#lb-report-btn:hover{background:rgba(247,247,245,.1);}
-#lb-block-btn{--ui-ico:var(--ico-block);}
-/* "Remove from campaign" had no icon of its own and showed the like heart. */
-#lb-remove-btn{--ui-ico:var(--ico-minus);}
-#lb-block-btn:hover{background:rgba(247,247,245,.1);}
-#lb-block-btn.blocked{background:rgba(247,247,245,.16);}
+.lb-country{fill:#ecd7b0;stroke:#fffdf7;stroke-width:.4;}
+/* The rim makes a small country findable on a map this size. */
+.lb-country.active{fill:#e8593c;stroke:#e8593c;stroke-width:2.4;stroke-linejoin:round;}
 
-/* ---------- report/delete button group on a lightbox comment row ---------- */
-.lbc-head-actions{margin-left:auto;display:flex;align-items:center;gap:10px;}
-.lbc-head-actions .lbc-delete{margin-left:0;}
-.lbc-report{background:none;border:none;color:rgba(247,247,245,.5);font-size:11px;cursor:pointer;padding:0;font-family:inherit;}
-.lbc-report:hover{color:var(--on-dark);}
+/* ---------- edit dialog (made by lightbox.js) ---------- */
+/* Like every other dialog it is sized and padded by id — the bare .modal-panel
+   has neither. */
+#lb-edit-dialog{width:560px;max-width:calc(100vw - 32px);padding:30px 32px 30px;}
+#lb-edit-dialog h3{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+#lb-edit-dialog h3 .hi{font-size:32px;}
+#lb-edit-dialog .field input{min-width:0;}
+#lb-edit-dialog textarea{min-height:98px;}
+#lb-edit-dialog .lb-edit-check{display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;line-height:1.45;cursor:pointer;}
+.lb-edit-check input{flex:none;width:21px;height:21px;margin:0;accent-color:var(--h-coral-lip);cursor:pointer;}
+.lb-edit-private-hint{margin:-2px 0 0 31px;font-size:13.5px;line-height:1.55;color:var(--muted);word-break:keep-all;}
 
-/* ---------- add-to-exhibition multi-select dropdown (lightbox sidebar) ---------- */
-.lb-exhibit-wrap{position:relative;display:inline-flex;}
-.lb-exhibit-caret{font-size:10px;opacity:.7;margin-left:1px;}
-.lb-exhibit-btn.open{background:rgba(247,247,245,.16);}
+/* ---------- add-to-portfolio multi-select dropdown (lightbox sidebar) ---------- */
+/* It opens under its button's row and moves what follows down: laid over the
+   sidebar it would be cut off at the sidebar's edge. */
+.lb-exhibit-wrap{display:contents;}
+/* Drawn like the cards' chevrons: the font has only a speck for the letter. */
+.lb-exhibit-caret{
+  width:7px;height:7px;margin:-4px 2px 0 5px;font-size:0;
+  border-right:2.5px solid currentColor;border-bottom:2.5px solid currentColor;border-radius:1.5px;transform:rotate(45deg);
+}
 .lb-exhibit-menu{
-  display:none;position:absolute;top:calc(100% + 8px);left:0;z-index:20;
-  width:max(240px,100%);max-width:260px;max-height:280px;overflow-y:auto;
-  background:var(--primary-dark);border:1px solid rgba(247,247,245,.2);border-radius:10px;
-  padding:8px;box-shadow:0 10px 28px rgba(0,0,0,.4);
+  display:none;flex:1 0 100%;min-width:0;box-sizing:border-box;max-height:320px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--h-lip) transparent;
+  padding:10px 12px;border-radius:22px;background:#e6f4f9;
 }
 .lb-exhibit-menu.open{display:block;}
-.lb-exhibit-row{
-  display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;
-  font-family:'Pretendard',sans-serif;font-size:12.5px;color:var(--on-dark);
-}
-.lb-exhibit-row:hover{background:rgba(247,247,245,.08);}
-.lb-exhibit-row input{width:auto;flex-shrink:0;}
+.lb-exhibit-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 10px;border-radius:14px;cursor:pointer;font-size:15px;line-height:1.35;color:var(--h-ink);}
+@media (hover:hover){ .lb-exhibit-row:hover{background:var(--h-milk);} }
+.lb-exhibit-row input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--h-coral-lip);cursor:pointer;}
 .lb-exhibit-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.lb-exhibit-empty{font-family:'Pretendard',sans-serif;font-size:12px;color:rgba(247,247,245,.55);padding:6px 8px 10px;}
-.lb-exhibit-loading{font-family:'Pretendard',sans-serif;font-size:12px;color:rgba(247,247,245,.55);padding:6px 8px;}
-.lb-exhibit-new{display:flex;gap:6px;margin-top:6px;padding-top:8px;border-top:1px solid rgba(247,247,245,.15);}
-.lb-exhibit-new input{
-  flex:1;min-width:0;padding:7px 9px;border-radius:6px;border:1px solid rgba(247,247,245,.25);
-  background:rgba(247,247,245,.06);color:var(--on-dark);font-family:'Pretendard',sans-serif;font-size:12px;outline:none;
+.lb-exhibit-empty,.lb-exhibit-loading{padding:9px 10px;font-size:14px;line-height:1.5;color:var(--h-ink-2);word-break:keep-all;}
+.lb-exhibit-new{display:flex;gap:8px;margin-top:8px;padding:12px 0 5px;border-top:2px dashed #b5d9e6;}
+.lb-exhibit-new input,#lightbox-comment-input,.lbc-reply-form textarea{
+  flex:1;min-width:0;box-sizing:border-box;padding:9px 14px;border:2px solid var(--border-strong);border-radius:16px;
+  background:var(--h-milk);color:var(--h-ink);font-size:16px;line-height:1.45;outline:none;
 }
-.lb-exhibit-new input::placeholder{color:rgba(247,247,245,.4);}
-.lb-exhibit-new input:focus{border-color:var(--mint);}
-.lb-exhibit-new button{
-  flex-shrink:0;padding:7px 12px;border-radius:6px;border:none;cursor:pointer;
-  background:var(--mint);color:var(--primary-dark);font-family:'Pretendard',sans-serif;font-size:12px;font-weight:600;
-}
-.lb-exhibit-new button:disabled{opacity:.5;cursor:default;}
+:is(.lb-exhibit-new input,#lightbox-comment-input,.lbc-reply-form textarea)::placeholder{color:#86674f;opacity:1;}
+:is(.lb-exhibit-new input,#lightbox-comment-input,.lbc-reply-form textarea):focus{border-color:var(--h-ring);}
+.lb-exhibit-new button{--face:var(--h-mint);--lip:var(--h-mint-lip);}
 
-.lightbox-comments{display:none;margin-top:10px;text-align:left;}
+/* ---------- comments ---------- */
+.lightbox-comments{display:none;margin-top:18px;padding:16px 14px 18px;border-radius:22px;background:#fdf1d9;text-align:left;}
 .lightbox-comments.open{display:block;}
-#lightbox-comments-list{
-  max-height:200px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;
-  margin-bottom:10px;padding-right:2px;
-}
-.lb-comments-empty{color:rgba(247,247,245,.5);font-family:'Pretendard',sans-serif;font-size:13px;text-align:center;padding:8px 0;}
-.lb-comment{font-size:12.5px;}
-.lb-comment-reply{margin-left:26px;margin-top:8px;}
-.lbc-head{display:flex;align-items:center;gap:6px;margin-bottom:3px;}
-.lbc-author{
-  color:var(--on-dark);font-weight:600;font-size:12.5px;background:none;border:none;padding:0;font-family:inherit;cursor:pointer;text-decoration:none;
-}
-.lbc-author:hover{text-decoration:underline;}
-.lbc-time{color:rgba(247,247,245,.5);font-size:11px;}
-.lbc-delete{margin-left:auto;background:none;border:none;color:rgba(247,247,245,.5);font-size:11px;cursor:pointer;padding:0;font-family:inherit;}
-.lbc-delete:hover{color:var(--accent-warm);}
-.lbc-body{color:rgba(247,247,245,.9);line-height:1.5;word-break:break-word;}
-.lbc-reply-btn{background:none;border:none;color:var(--mint);font-size:11.5px;cursor:pointer;padding:4px 0 0;font-family:inherit;}
-.lbc-reply-btn:hover{text-decoration:underline;}
-.lbc-reply-form{display:flex;gap:6px;margin-top:6px;align-items:flex-start;}
+#lightbox-comments-list{max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;margin-bottom:14px;padding:2px 2px 0;}
+.lb-comments-empty{--font:var(--h-cute);padding:8px 0 4px;font-size:16px;line-height:1.4;text-align:center;color:#7a5a44;}
+.lb-comment{font-size:15px;}
+.lb-comment-reply{margin:10px 0 0 24px;}
+.lbc-head{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;margin-bottom:4px;}
+.lbc-head .mini-avatar{width:26px;height:26px;font-size:12px;}
+.lbc-author{--font:var(--h-cute);min-width:0;padding:3px 0 2px;color:var(--h-ink);font-size:16px;line-height:1.25;overflow-wrap:anywhere;cursor:pointer;text-decoration:none;}
+.lbc-time{color:#7a5a44;font-size:12.5px;}
+.lbc-head-actions{display:flex;align-items:center;margin-left:auto;}
+.lbc-report,.lbc-delete,.lbc-reply-btn{appearance:none;min-height:32px;padding:4px 6px;border:0;background:none;color:#7a5a44;font-size:13px;line-height:1.3;cursor:pointer;}
+.lbc-reply-btn{color:var(--h-ink);font-weight:600;}
+@media (hover:hover){ :is(.lbc-report,.lbc-delete,.lbc-reply-btn):hover{color:var(--accent-warm);text-decoration:underline;text-underline-offset:3px;} }
+/* What was said, in a bubble of milk. */
+.lbc-body{width:fit-content;max-width:100%;box-sizing:border-box;padding:9px 14px 10px;border-radius:6px 18px 18px 18px;background:var(--h-milk);color:var(--h-ink);line-height:1.6;white-space:pre-line;word-break:break-word;}
 .lbc-replies{display:flex;flex-direction:column;}
-#lightbox-comment-form{display:flex;gap:8px;align-items:flex-start;}
-#lightbox-comment-input,.lbc-reply-form textarea{
-  font-family:inherit;font-size:12.5px;padding:8px 10px;border-radius:8px;border:1px solid rgba(247,247,245,.2);
-  background:rgba(247,247,245,.06);color:var(--on-dark);resize:vertical;outline:none;
+#lightbox-comment-form,.lbc-reply-form{display:flex;gap:8px;align-items:flex-start;}
+.lbc-reply-form{margin-top:4px;padding-bottom:5px;}
+#lightbox-comment-input,.lbc-reply-form textarea{min-height:48px;resize:vertical;}
+#lightbox-comment-post,.lbc-reply-form button{--face:var(--h-butter);--lip:var(--h-butter-lip);min-height:46px;}
+
+/* ---- narrower ---- */
+@media (max-width:1000px){ #lightbox-caption{width:340px;} .lightbox-stage{padding-inline:28px;} }
+@media (max-width:760px){
+  /* A phone: the picture above, the words on a sheet with a scalloped edge.
+     The scallops belong to the stage — the sheet itself scrolls. */
+  .lightbox-overlay{flex-direction:column;}
+  .lightbox-stage{width:100%;height:auto;flex:1;padding:calc(70px + env(safe-area-inset-top,0px)) 24px 36px;}
+  .lightbox-stage .zoom-toolbar{top:calc(10px + env(safe-area-inset-top,0px));right:12px;}
+  .lightbox-stage .zoom-btn{width:44px;height:44px;}
+  #lightbox-img{--mat:7px;}
+  .lightbox-overlay .lightbox-stage::after{
+    content:'';position:absolute;z-index:2;left:0;right:0;bottom:0;height:14px;pointer-events:none;
+    background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 14' preserveAspectRatio='none'><path d='M0 14C0 5.500 7.500.5 18 .5S36 5.500 36 14' fill='%23fffdf7' stroke='%23efd9b4' stroke-width='1.500'/></svg>") 50% 0/36px 14px repeat-x;
+  }
+  .lightbox-overlay.img-fs .lightbox-stage::after{display:none;}
+  #lightbox-caption{width:100%;max-width:none;}
+  .lightbox-overlay #lightbox-caption{max-height:47vh;margin:-1px 0 0;padding:14px 20px calc(26px + env(safe-area-inset-bottom,0px));border-radius:0;box-shadow:none;}
+  .lb-action-btn,.lb-artist-follow-btn{min-height:44px;}
+  /* Smaller here: the picture under it is small too. */
+  .lb-medals.lb-medals{right:10px;bottom:20px;max-width:56%;padding:7px 11px 6px;border-radius:16px;}
+  .lb-medals .lb-medals-head{margin-bottom:1px;font-size:13px;}
+  .lb-medals .lb-medals-head .hi{font-size:17px;}
+  .lb-medals .lb-medal-row{gap:6px;min-height:24px;font-size:12.5px;}
+  .lbc-report,.lbc-delete,.lbc-reply-btn{min-height:40px;padding-inline:8px;}
+  /* The sheet scrolls already; no second scroller inside it. */
+  #lightbox-comments-list{max-height:none;}
+  #lb-edit-dialog{padding:24px 20px 24px;}
 }
-#lightbox-comment-input{flex:1;min-height:38px;}
-.lbc-reply-form textarea{flex:1;min-height:36px;}
-#lightbox-comment-input::placeholder,.lbc-reply-form textarea::placeholder{color:rgba(247,247,245,.4);}
-#lightbox-comment-input:focus,.lbc-reply-form textarea:focus{border-color:var(--mint);}
-#lightbox-comment-post,.lbc-reply-form button{
-  background:var(--on-dark);color:var(--primary-dark);border:none;border-radius:16px;padding:8px 14px;font-family:'Pretendard',sans-serif;font-size:12px;font-weight:700;
-  cursor:pointer;flex-shrink:0;transition:background .12s linear;
+/* A phone on its side: every bit of height is the picture's, so the zoom
+   buttons stand in a column beside it. */
+@media (min-width:761px) and (max-height:560px){
+  .lightbox-overlay .lightbox-stage{padding:22px calc(78px + env(safe-area-inset-left,0px)) 24px;}
+  .lightbox-overlay .zoom-toolbar{flex-direction:column-reverse;top:14px;right:14px;}
+  .lightbox-overlay .zoom-level{min-width:0;font-size:13px;}
+  .lightbox-overlay #lightbox-caption{width:320px;margin:12px calc(12px + env(safe-area-inset-right,0px)) 17px 0;padding:18px 18px 20px;border-radius:24px;}
 }
-#lightbox-comment-post:hover,.lbc-reply-form button:hover{background:var(--mint);}
-#lightbox-comment-post:disabled{opacity:.5;cursor:default;}
 
 /* ---------- legal (about / privacy / disclaimer / delete-account) ---------- */
 /* Text-only pages are the one documented exception to the shared frame: a
@@ -1422,31 +1436,30 @@ html[lang] .item-reward .item-reward-hint{font-family:'Pretendard','Noto Sans KR
 }
 @media (prefers-reduced-motion:reduce){.item-reward-pic>*,.item-reward-pic::before{animation:none;}}
 /* Flowers an artwork was given in the hall — shown to its artist only. */
-.artwork-flowers{display:flex;align-items:center;gap:6px;margin-top:6px;font-family:'Pretendard',sans-serif;font-size:12.5px;font-weight:600;color:var(--primary);}
+.artwork-flowers{--font:var(--h-cute);display:flex;align-items:center;gap:7px;width:fit-content;margin-top:12px;padding:5px 14px 4px 9px;border-radius:999px;background:var(--h-pink);color:var(--h-ink);font-size:15.5px;line-height:1.3;}
+.artwork-flowers .hi{font-size:22px;}
 
-/* Medal holders, bottom-right corner of the picture. It floats over the
-   artwork, so it carries its own dark pill (a bare list vanishes on a
-   bright image) and never takes more than a third of the width. */
+/* Medal holders, bottom-right corner of the picture. The list floats over the
+   artwork, so it carries its own leaf of milk (a bare list vanishes on a busy
+   image) and never takes more than a third of the width. */
 .lb-medals{
-  position:absolute;right:12px;bottom:12px;z-index:2;max-width:min(46%,280px);
-  padding:8px 12px;border-radius:12px;background:rgba(15,20,17,.78);
-  font-family:'Pretendard',sans-serif;backdrop-filter:blur(3px);
+  position:absolute;right:16px;bottom:18px;z-index:2;box-sizing:border-box;max-width:min(46%,280px);
+  padding:11px 15px 10px;border-radius:20px;background:var(--h-milk);color:var(--h-ink);cursor:default;box-shadow:0 4px 0 var(--h-lip),0 10px 22px rgba(122,80,38,.2);
 }
-.lb-medals-head{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:rgba(247,247,245,.6);margin-bottom:4px;}
-.lb-medal-row{display:flex;align-items:center;gap:8px;font-size:12.5px;line-height:1.75;}
+.lb-medals-head{--font:var(--h-cute);display:flex;align-items:center;gap:6px;margin-bottom:4px;font-size:15px;line-height:1.3;word-break:keep-all;}
+.lb-medals-head .hi{font-size:21px;}
+.lb-medal-row{display:flex;align-items:center;gap:8px;min-height:28px;font-size:14px;line-height:1.4;}
 .lb-medal-ico{flex:0 0 auto;}
-.lb-medal-name{color:rgba(247,247,245,.92);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.lb-medal-name:hover{text-decoration:underline;}
+.lb-medal-name{min-width:0;color:var(--h-ink);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 /* Times pushed to the right edge so the three line up as a column of
    numbers instead of drifting with the length of each name. */
-.lb-medal-time{margin-left:auto;flex:0 0 auto;font-variant-numeric:tabular-nums;color:rgba(247,247,245,.7);}
+.lb-medal-time{margin-left:auto;flex:0 0 auto;font-variant-numeric:tabular-nums;color:var(--h-ink-2);}
 
 /* While the original is on its way the <img> holds the 480px thumbnail (or
-   nothing, for artworks from before thumbnails). A faint ground keeps that
-   moment from looking like a broken image, and the thumbnail's softness is
-   left alone — blurring it would make a correct picture look worse. */
+   nothing, for artworks from before thumbnails). A blank leaf of paper keeps
+   that moment from looking like a broken image. */
 .lightbox-overlay img.lb-img-loading,
-#artworkStage img.lb-img-loading{background:rgba(247,247,245,.06);min-width:120px;min-height:120px;}
+#artworkStage img.lb-img-loading{min-width:120px;min-height:120px;}
 /* In the modal the thumbnail is stretched to the original's final size
    (js/lightbox.js), which makes it look coarse; a light blur hides that,
    and when the original swaps in the blur eases off — it reads as the same
@@ -1454,9 +1467,6 @@ html[lang] .item-reward .item-reward-hint{font-family:'Pretendard','Noto Sans KR
 .lightbox-overlay img{transition:transform .15s ease-out,filter .35s ease-out;}
 .lightbox-overlay img.lb-img-soft{filter:blur(3px);}
 @media (prefers-reduced-motion:reduce){.lightbox-overlay img{transition:none;}}
-
-/* Lightbox edit dialog: the note under the "private" checkbox. */
-.lb-edit-private-hint{font-size:12px;color:var(--muted);line-height:1.45;margin:4px 0 0 24px;}
 
 /* ---------- member type on the sign-up / profile form (auth.js, 2026-10-07) ---------- */
 .ep-member-type .ep-mt-label{display:block;font-family:'Pretendard',sans-serif;font-size:13px;font-weight:600;color:var(--text);margin-bottom:6px;}

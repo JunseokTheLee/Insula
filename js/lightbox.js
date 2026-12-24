@@ -16,6 +16,29 @@ const LB_MIN_ZOOM = 1, LB_MAX_ZOOM = 4, LB_ZOOM_STEP = 0.5;
 let lbScale = 1, lbX = 0, lbY = 0;
 let lbCurrentSub = null;
 
+// ---------- the stickers on the buttons ----------
+// css/hall-icons.css draws them; the three .hi-lb-* ones are in css/base.css.
+// Put in here, once: the lightbox markup is copied across the pages, and its
+// buttons only hold an empty <span class="icon">.
+const LB_STICKERS = {
+  'lb-like-btn': 'heart', 'lb-comments-btn': 'talk', 'lb-delete-btn': 'lb-trash', 'lb-remove-btn': 'minus',
+  'lb-exhibit-btn': 'gallery', 'lb-report-btn': 'lb-flag', 'lb-block-btn': 'lb-block', 'lb-edit-btn': 'pencil',
+  'lb-play-btn': 'puzzle', 'lb-color-btn': 'palette',
+};
+function lbSticker(name) {
+  const ico = document.createElement('span');
+  ico.className = 'hi hi-' + name;
+  ico.setAttribute('aria-hidden', 'true');
+  return ico;
+}
+for (const id of ['lb-like-btn', 'lb-comments-btn', 'lb-delete-btn', 'lb-remove-btn']) {
+  document.querySelector(`#${id} .icon`)?.replaceWith(lbSticker(LB_STICKERS[id]));
+}
+// The zoom buttons' signs too (each has its own aria-label).
+lbZoomOutBtn.replaceChildren(lbSticker('minus'));
+lbZoomInBtn.replaceChildren(lbSticker('plus'));
+document.getElementById('lightbox-close')?.replaceChildren(lbSticker('close'));
+
 function applyLbTransform() {
   lbImg.style.transform = `translate(${lbX}px, ${lbY}px) scale(${lbScale})`;
   lbImg.classList.toggle('zoomed', lbScale > 1);
@@ -124,22 +147,19 @@ function renderLightboxDisabilities(keys) {
 
 // ---------- "About the artist" / "About the artwork" cards ----------
 // Two clearly separate cards (2026-10-01, from the user's mock-up): each has
-// its own colour, icon and heading, and folds away on its heading. Built on
+// its own colour, sticker and heading, and folds away on its heading. Built on
 // the existing markup at load — #lightbox-artist-about becomes the artist
 // card, #lightbox-cap-desc is wrapped in the artwork card — so none of the
 // 18 page copies change. The headings come from i18n, which also evens out
 // the pages whose static label still said "아티스트 소개".
-const LB_CARD_ICONS = {
-  artist: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8z"/></svg>',
-  process: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 013 3L8 18.5z"/><path d="M14 6.5l3.5 3.5" fill="none" stroke="#000" stroke-opacity=".35" stroke-width="1.2"/></svg>',
-  story: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="10" r="1.8"/><path d="M5 18l4.5-5 3 3 2.5-2.5L19 18z"/></svg>',
-};
+const LB_CARD_ICONS = { artist: 'hat', story: 'picture', process: 'pencil' };
 function lbCardHead(kind, label) {
   const head = document.createElement('button');
   head.type = 'button';
   head.className = 'lb-card-head';
   head.setAttribute('aria-expanded', 'true');
-  head.innerHTML = `<span class="lb-card-icon">${LB_CARD_ICONS[kind]}</span><span class="lb-card-title"></span><span class="lb-card-chev" aria-hidden="true"></span>`;
+  head.innerHTML = '<span class="lb-card-title"></span><span class="lb-card-chev" aria-hidden="true"></span>';
+  head.prepend(lbSticker(LB_CARD_ICONS[kind]));
   head.querySelector('.lb-card-title').textContent = label;
   head.addEventListener('click', () => {
     const card = head.parentElement;
@@ -277,7 +297,7 @@ const lbExhibitWrap = document.createElement('div');
 lbExhibitWrap.className = 'lb-exhibit-wrap';
 lbExhibitWrap.innerHTML = `
   <button type="button" id="lb-exhibit-btn" class="lb-action-btn lb-exhibit-btn" aria-haspopup="true" aria-expanded="false">
-    <span class="icon"></span><span class="lb-exhibit-label"></span><span class="lb-exhibit-caret" aria-hidden="true">&#9662;</span>
+    <span class="hi hi-${LB_STICKERS['lb-exhibit-btn']}" aria-hidden="true"></span><span class="lb-exhibit-label"></span><span class="lb-exhibit-caret" aria-hidden="true">&#9662;</span>
   </button>
   <div class="lb-exhibit-menu" id="lb-exhibit-menu"></div>`;
 (() => {
@@ -294,11 +314,12 @@ const lbReportBtn = document.createElement('button');
 lbReportBtn.type = 'button';
 lbReportBtn.id = 'lb-report-btn';
 lbReportBtn.className = 'lb-action-btn';
-lbReportBtn.innerHTML = `<span class="icon"></span><span>${tr('reportBtnLabel')}</span>`;
+lbReportBtn.innerHTML = `<span>${tr('reportBtnLabel')}</span>`;
+lbReportBtn.prepend(lbSticker(LB_STICKERS['lb-report-btn']));
 lbReportBtn.setAttribute('aria-label', tr('reportAriaLabel_submission'));
 (() => {
   const actions = document.querySelector('.lightbox-actions');
-  if (actions) actions.insertBefore(lbReportBtn, document.getElementById('lb-delete-btn'));
+  if (actions) actions.appendChild(lbReportBtn);   // last, after what one came to do
 })();
 lbReportBtn.onclick = () => { if (lbCurrentSub) openReportModal('submission', lbCurrentSub.id); };
 
@@ -308,10 +329,11 @@ const lbBlockBtn = document.createElement('button');
 lbBlockBtn.type = 'button';
 lbBlockBtn.id = 'lb-block-btn';
 lbBlockBtn.className = 'lb-action-btn';
-lbBlockBtn.innerHTML = `<span class="icon"></span><span class="lb-block-label"></span>`;
+lbBlockBtn.innerHTML = '<span class="lb-block-label"></span>';
+lbBlockBtn.prepend(lbSticker(LB_STICKERS['lb-block-btn']));
 (() => {
   const actions = document.querySelector('.lightbox-actions');
-  if (actions) actions.insertBefore(lbBlockBtn, document.getElementById('lb-delete-btn'));
+  if (actions) actions.appendChild(lbBlockBtn);
 })();
 function refreshLbBlockBtn() {
   if (!lbCurrentSub) return;
@@ -338,7 +360,8 @@ lbEditBtn.type = 'button';
 lbEditBtn.id = 'lb-edit-btn';
 lbEditBtn.className = 'lb-action-btn';
 lbEditBtn.style.display = 'none';
-lbEditBtn.innerHTML = `<span class="icon"></span><span>${tr('editArtworkBtn')}</span>`;
+lbEditBtn.innerHTML = `<span>${tr('editArtworkBtn')}</span>`;
+lbEditBtn.prepend(lbSticker(LB_STICKERS['lb-edit-btn']));
 lbEditBtn.setAttribute('aria-label', tr('editArtworkTitle'));
 (() => {
   const actions = document.querySelector('.lightbox-actions');
@@ -350,7 +373,7 @@ lbEditModal.id = 'lb-edit-modal';
 lbEditModal.className = 'modal-overlay';
 lbEditModal.innerHTML = `
   <div class="modal-panel" id="lb-edit-dialog">
-    <h3>${tr('editArtworkTitle')}</h3>
+    <h3><span class="hi hi-pencil" aria-hidden="true"></span><span>${tr('editArtworkTitle')}</span></h3>
     <div class="field">
       <label for="lb-edit-title">${tr('artTitleLabel')} <span class="field-required">${tr('requiredHint')}</span></label>
       <input type="text" id="lb-edit-title" placeholder="${tr('artTitlePlaceholder')}" maxlength="80" required aria-required="true">
@@ -688,10 +711,10 @@ async function renderLightboxPlay(sub, usage) {
     btn = document.createElement('a');
     btn.id = 'lb-play-btn';
     btn.className = 'lb-action-btn';
-    const ico = document.createElement('span'); ico.className = 'icon';
     const label = document.createElement('span'); label.id = 'lb-play-label';
-    btn.append(ico, label);
-    actions.insertBefore(btn, document.getElementById('lb-delete-btn'));
+    btn.append(lbSticker(LB_STICKERS['lb-play-btn']), label);
+    // The two games stand together, right after the comments.
+    actions.insertBefore(btn, document.getElementById('lb-color-btn') || lbExhibitWrap);
   }
   btn.style.display = 'none';
   const id = sub.parent_id != null ? sub.parent_id : sub.id;
@@ -721,10 +744,9 @@ async function renderLightboxColoring(sub) {
     btn = document.createElement('a');
     btn.id = 'lb-color-btn';
     btn.className = 'lb-action-btn';
-    const ico = document.createElement('span'); ico.className = 'icon';
     const label = document.createElement('span'); label.id = 'lb-color-label';
-    btn.append(ico, label);
-    actions.insertBefore(btn, document.getElementById('lb-delete-btn'));
+    btn.append(lbSticker(LB_STICKERS['lb-color-btn']), label);
+    actions.insertBefore(btn, lbExhibitWrap);
   }
   btn.style.display = 'none';
   const id = sub.parent_id != null ? sub.parent_id : sub.id;
@@ -741,9 +763,9 @@ async function renderLightboxMedals(sub) {
   if (!el) {
     el = document.createElement('div'); el.id = 'lightboxMedals'; el.className = 'lb-medals';
     // On the picture, bottom right — the records belong to the artwork you
-    // are looking at, and the caption column is already a long read. Same
-    // corner treatment as the zoom toolbar so it stays legible over a
-    // bright image.
+    // are looking at, and the caption column is already a long read. Like
+    // the zoom toolbar it stands on its own milk, so it can be read over
+    // any picture.
     const stage = document.getElementById('lightboxStage') || document.getElementById('artworkStage');
     if (!stage) return;
     stage.appendChild(el);
@@ -766,7 +788,7 @@ async function renderLightboxMedals(sub) {
 
   const head = document.createElement('div');
   head.className = 'lb-medals-head';
-  head.textContent = tr('lbMedalsHead');
+  head.append(lbSticker('trophy'), tr('lbMedalsHead'));
   el.appendChild(head);
   for (const r of rows) {
     const rank = Number(r.rank) || 1;
@@ -803,8 +825,7 @@ async function renderLightboxFlowers(sub) {
   const totals = await fetchMyFlowerTotals();
   const n = (totals && totals.get(Number(sub.parent_id != null ? sub.parent_id : sub.id))) || 0;
   if (!n || lbCurrentSub !== sub) return;
-  const ico = document.createElement('span'); ico.className = 'ui-ico ui-ico-flower'; ico.setAttribute('aria-hidden', 'true');
-  el.append(ico, tr('flowersReceived', { n }));
+  el.append(lbSticker('flower'), tr('flowersReceived', { n }));
   el.title = tr('flowersReceivedNote');
   el.style.display = '';
 }
@@ -891,10 +912,11 @@ function lbImgFit(w, h, upscale) {
   const boxH = lbStage.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom);
   if (!(boxW > 0) || !(boxH > 0)) return null; // modal not laid out yet
   const im = getComputedStyle(lbImg);
-  // The <img> has a 1px border and box-sizing:border-box, so the picture
-  // itself gets the limit minus the border, and the size set on the
-  // element must add it back — otherwise the stand-in comes out a couple
-  // of pixels off the settled image.
+  // The paper round the picture is a box-shadow and takes no room. Should the
+  // <img> ever get a border or padding (box-sizing:border-box), the picture
+  // itself gets the limit minus that, and the size set on the element must
+  // add it back — otherwise the stand-in comes out a couple of pixels off
+  // the settled image.
   const bx = im.boxSizing === 'border-box' ? parseFloat(im.borderLeftWidth) + parseFloat(im.borderRightWidth) + parseFloat(im.paddingLeft) + parseFloat(im.paddingRight) : 0;
   const by = im.boxSizing === 'border-box' ? parseFloat(im.borderTopWidth) + parseFloat(im.borderBottomWidth) + parseFloat(im.paddingTop) + parseFloat(im.paddingBottom) : 0;
   let s = Math.min((lbImgLimit(im.maxWidth, boxW) - bx) / w, (lbImgLimit(im.maxHeight, boxH) - by) / h);
