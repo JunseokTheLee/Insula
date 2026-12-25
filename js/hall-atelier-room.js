@@ -46,6 +46,8 @@
 
   // ==================== numbers ====================
   const itemOf = key => (window.ATELIER_ITEMS || []).find(i => i.key === key) || null;
+  // The rules of js/hall-atelier-place.js, where it is there: pictures make way for a window; small things stand on tables.
+  const clean = given => { const s = A.clean(given); return H.atelierPlace ? H.atelierPlace.tidy(s) : s; }, highOf = (things, n) => (H.atelierPlace && !things[n].wall ? H.atelierPlace.lift(things, n) : 0);
   function boxOf(t) { const i = itemOf(t.key) || { w: 0.4, d: 0.4, h: 0.4 }, turned = (t.yaw | 0) % 2; return { w: turned ? i.d : i.w, d: turned ? i.w : i.d, h: i.h }; }
   function place(level, t) {
     const { w, d } = A.size(level); if (!t.wall) return { x: t.x - w / 2, y: 0, z: t.z - d / 2, ry: (t.yaw | 0) * Q };
@@ -58,7 +60,7 @@
     return SIDES.map(([side, yaw]) => { const f = forward(yaw), L = side === 'n' || side === 's' ? w : d; return { side, x: f.x * w / 2, z: f.z * d / 2, yaw, L, h: TOP, f, r: { x: -f.z, z: f.x }, items: [], group: null }; });
   }
   function plan(room, rooms = []) {
-    const s = A.clean(room.state), { w, d, windows } = A.size(s.level), walls = facesOf(w, d), by = side => walls.find(k => k.side === side), near = by('s');
+    const s = clean(room.state), { w, d, windows } = A.size(s.level), walls = facesOf(w, d), by = side => walls.find(k => k.side === side), near = by('s');
     const back = rooms.find(r => r.id === room.back && r.id !== room.id) || rooms.find(r => r.kind === 'garden') || rooms.find(r => r.kind === 'main'), doors = [];
     if (back) { const it = { kind: 'den', u: w / 2 - DOOR.from, at: -DOOR.from, wall: near, room: back, sign: 2.6, small: 0.7, tint: 2 }; near.items.push(it); doors.push(it); }
     const wins = WIN ? windows.map(([side, at]) => { const wall = by(side), L = wall.L, it = { kind: 'window', u: WAY[side] * (at * L - L / 2), at: WAY[side] * at * L, scale: PANE, wall }; wall.items.push(it); return it; }) : [];
@@ -70,7 +72,7 @@
   function furnish(s, seatsAt = () => null) {
     const benches = [], blocks = [];
     s.things.forEach((t, n) => {
-      const i = itemOf(t.key); if (!i || i.kind !== 'floor') return; const p = place(s.level, t), b = boxOf(t), c = Math.cos(p.ry), k = Math.sin(p.ry);
+      const i = itemOf(t.key); if (!i || i.kind !== 'floor' || highOf(s.things, n)) return; const p = place(s.level, t), b = boxOf(t), c = Math.cos(p.ry), k = Math.sin(p.ry);
       blocks.push({ x: p.x, z: p.z, w: Math.max(0.08, b.w - 0.04), d: Math.max(0.08, b.d - 0.04), h: i.h, thing: n });
       if (!i.seats) return;
       const seats = seatsAt(t.key) || Array.from({ length: i.seats }, (_, j) => ({ x: (j - (i.seats - 1) / 2) * Math.min(0.76, i.w / i.seats), z: Math.max(0, i.d / 2 - 0.26), yaw: PI }));
@@ -289,28 +291,37 @@
   }
   // Puts a state's things into the shell. Tall ones go with the wall they stand against; tall ones in the middle are on their own.
   function fill(THREE, room, state, models, skip = -1) {
-    const trash = [], own = x => { trash.push(x); return x; }, { w, d } = A.size(state.level), put = [], lots = { all: [], n: [], e: [], s: [], w: [] }, tall = [], shades = [], UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1); let rugs = 0;
-    state.things.forEach((t, i) => {
+    const trash = [], own = x => { trash.push(x); return x; }, { w, d } = A.size(state.level), put = [], lots = { all: [], n: [], e: [], s: [], w: [] }, tall = [], shades = [], of = [], UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1); let rugs = 0;
+    const carried = new Map(), ride = new Map();     // what stands on a table goes with it wherever it goes: the thing -> its table, the table -> its list
+    if (H.atelierPlace) state.things.forEach((t, i) => { const it = itemOf(t.key); if (it && it.top && !t.wall && i !== skip) for (const n of H.atelierPlace.riders(state.things, i)) carried.set(n, i); });
+    state.things.map((t, i) => [t, i]).sort((a, b) => carried.has(a[1]) - carried.has(b[1])).forEach(([t, i]) => {
       const it = itemOf(t.key), object = models(t.key); if (!it || !object || i === skip) return;
       if (t.wall) { lots[t.wall].push({ object, matrix: new THREE.Matrix4().makeTranslation(t.u * WAY[t.wall], t.y, 0.002) }); return; }
-      const p = place(state.level, t), b = boxOf(t), matrix = new THREE.Matrix4().compose(new THREE.Vector3(p.x, it.kind === 'rug' ? 0.003 + 0.004 * (rugs++ % 6) : 0, p.z), new THREE.Quaternion().setFromAxisAngle(UP, p.ry), ONE);
-      if (it.kind === 'floor') shades.push([p.x, p.z, b.w * 1.45 + 0.12, b.d * 1.45 + 0.12]);
+      const p = place(state.level, t), b = boxOf(t), matrix = new THREE.Matrix4().compose(new THREE.Vector3(p.x, it.kind === 'rug' ? 0.003 + 0.004 * (rugs++ % 6) : highOf(state.things, i), p.z), new THREE.Quaternion().setFromAxisAngle(UP, p.ry), ONE);
+      const table = ride.get(carried.get(i)); if (table) { table({ object, matrix }); return; }
+      if (it.kind === 'floor') { shades.push([p.x, p.z, b.w * 1.45 + 0.12, b.d * 1.45 + 0.12]); of.push(null); }
       const gaps = { s: d - t.z - b.d / 2, e: w - t.x - b.w / 2, w: t.x - b.w / 2, n: t.z - b.d / 2 }, by = it.h > TALL ? ['s', 'e', 'w', 'n'].find(k => gaps[k] < HUG) : null;
-      if (by) { const g = room.walls[by].g; g.updateMatrix(); lots[by].push({ object, matrix: g.matrix.clone().invert().multiply(matrix) }); }
-      else if (it.h > TALL) tall.push({ parts: [{ object, matrix }], x: p.x, z: p.z, w: b.w, d: b.d, h: it.h, hide: 0 }); else lots.all.push({ object, matrix });
+      if (by) { const g = room.walls[by].g; g.updateMatrix(); if (it.kind === 'floor') of[of.length - 1] = g; const lay = k => lots[by].push({ object: k.object, matrix: g.matrix.clone().invert().multiply(k.matrix) }); lay({ object, matrix }); ride.set(i, lay); }
+      else if (it.h > TALL) { const parts = [{ object, matrix }]; tall.push({ parts, x: p.x, z: p.z, w: b.w, d: b.d, h: it.h, hide: 0, mark: of.length - 1 }); ride.set(i, k => parts.push(k)); }
+      else { lots.all.push({ object, matrix }); ride.set(i, k => lots.all.push(k)); }
     });
     const hang = (parent, list) => { for (const m of merge(THREE, list, own)) { parent.add(m); put.push(m); } };
     hang(room.root, lots.all); for (const [side] of SIDES) hang(room.walls[side].g, lots[side]);
-    for (const k of tall) { k.group = new THREE.Group(); room.root.add(k.group); put.push(k.group); hang(k.group, k.parts); }
-    // Their soft shadows, in one go.
+    for (const k of tall) { k.group = new THREE.Group(); of[k.mark] = k.group; room.root.add(k.group); put.push(k.group); hang(k.group, k.parts); }
+    // Their soft shadows, in one go; that of a thing which is left out just now is left out with it.
+    let cast = () => {};
     if (shades.length) {
       const soft = H.blob(THREE, 1, 1), pos = [], uv = [], index = []; soft.geometry.dispose(); own(soft.material);
       shades.forEach(([x, z, a, b], i) => { for (const [k, l] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(x + k * a / 2, 0.028, z + l * b / 2); uv.push((k + 1) / 2, (1 - l) / 2); } index.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2); });
-      const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index);
+      const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); let seen = shades.map(() => true);
+      cast = () => {
+        const on = of.map(o => !o || o.visible); if (on.every((v, i) => v === seen[i])) return; seen = on;
+        on.forEach((v, i) => { for (let k = i * 6; k < i * 6 + 6; k++) g.index.array[k] = v ? index[k] : 0; }); g.index.needsUpdate = true;
+      };
       const m = new THREE.Mesh(g, soft.material); m.renderOrder = 1; room.root.add(m); put.push(m);
     }
     for (const o of put) { o.updateMatrix(); o.matrixAutoUpdate = false; }
-    return { tall, clear() { for (const o of put) o.removeFromParent(); for (const x of trash) x.dispose(); } };
+    return { tall, cast: () => cast(), clear() { for (const o of put) o.removeFromParent(); for (const x of trash) x.dispose(); } };
   }
   // Whether a box on the floor, a little larger than it is, lies on the way from a to b.
   function between(k, a, b) {
@@ -338,19 +349,19 @@
     }
     put();
     function setState(next) {
-      const was = state; state = p.state = A.clean({ ...next, level: p.level });
+      const was = state; state = p.state = clean({ ...next, level: p.level });
       if (was.wall !== state.wall || was.floor !== state.floor) { room.dress(state); if (!growing) room.whole(); }
       put();
     }
     function lift(i) {
       const t = i == null ? null : state.things[i], o = t && models(t.key); if (!o) { if (lifted) put(); return null; }
       put(i); const q = place(state.level, t); lifted = new THREE.Group(); lifted.index = i; for (const m of merge(THREE, [{ object: o, matrix: new THREE.Matrix4() }], x => x)) lifted.add(m);
-      lifted.position.set(q.x, q.y, q.z); lifted.rotation.y = q.ry; room.root.add(lifted); return lifted;
+      lifted.position.set(q.x, q.y + highOf(state.things, i), q.z); lifted.rotation.y = q.ry; room.root.add(lifted); return lifted;
     }
     function thingAt(o, v) {
       let best = null; const soft = 0.03;
       state.things.forEach((t, index) => {
-        const it = itemOf(t.key); if (!it) return; const q = place(state.level, t), b = boxOf(t); let x0 = q.x - b.w / 2, x1 = q.x + b.w / 2, y0 = 0, y1 = Math.max(it.h, 0.03), z0 = q.z - b.d / 2, z1 = q.z + b.d / 2;
+        const it = itemOf(t.key); if (!it) return; const q = place(state.level, t), b = boxOf(t), up = highOf(state.things, index); let x0 = q.x - b.w / 2, x1 = q.x + b.w / 2, y0 = up, y1 = up + Math.max(it.h, 0.03), z0 = q.z - b.d / 2, z1 = q.z + b.d / 2;
         if (t.wall) {
           if (!room.walls[t.wall].g.visible) return; y0 = t.y - it.h / 2; y1 = t.y + it.h / 2;
           if (t.wall === 'n') { x0 = q.x - it.w / 2; x1 = q.x + it.w / 2; z0 = q.z; z1 = q.z + it.d; } else { const far = q.x + (t.wall === 'w' ? it.d : -it.d); x0 = Math.min(q.x, far); x1 = Math.max(q.x, far); z0 = q.z - it.w / 2; z1 = q.z + it.w / 2; }
@@ -381,6 +392,7 @@
       for (const k of inside.tall) {
         const way = doll && eye.y < k.h + 1.4 && between(k, eye, doll); k.hide = way ? 0.3 : Math.max(0, k.hide - dt); k.group.visible = !k.hide;
       }
+      inside.cast();
     }
 
     return {
@@ -392,9 +404,9 @@
 
   // ==================== a picture of it ====================
   function still(THREE, given) {
-    const state = A.clean(given), trash = [], own = x => { trash.push(x); return x; }, models = stock(THREE, own), room = shell(THREE, state.level, { own, first: (_, m) => own(m) }, !!WIN);
+    const state = clean(given), trash = [], own = x => { trash.push(x); return x; }, models = stock(THREE, own), room = shell(THREE, state.level, { own, first: (_, m) => own(m) }, !!WIN);
     room.dress(state); room.whole(); const inside = fill(THREE, room, state, models), faces = facesOf(room.W, room.D);
-    function open(eye) { for (const w of faces) room.walls[w.side].g.visible = (w.x - eye.x) * w.f.x + (w.z - eye.z) * w.f.z > 0.25; room.roof.visible = eye.y < TOP - 0.16; }
+    function open(eye) { for (const w of faces) room.walls[w.side].g.visible = (w.x - eye.x) * w.f.x + (w.z - eye.z) * w.f.z > 0.25; room.roof.visible = eye.y < TOP - 0.16; inside.cast(); }
     return { root: room.root, open, dispose() { inside.clear(); room.dispose(); room.root.removeFromParent(); for (const x of trash) { x.dispose(); if (x.isCanvasTexture) x.image.width = x.image.height = 0; } } };
   }
 
