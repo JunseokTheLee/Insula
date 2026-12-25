@@ -1,15 +1,17 @@
-// The item a finished game gives (2026-12-24): one card under the result of a
-// mini game (js/mini-core.js) with the item's picture, its name and the way to
-// the exhibition hall, where the visitor's character wears it, eats it, or
-// offers it to the cat. Styles are .item-reward in css/base.css.
+// What a finished game gives (2026-12-24): one card under the result of a mini
+// game (js/mini-core.js) with the item's picture, its name and the way to the
+// exhibition hall, where the visitor's character wears it, eats it, or offers
+// it to the cat; or with the picture fruit the round has given instead. Styles
+// are .item-reward in css/base.css.
 //
-// The server draws the item and decides whether there is one at all
-// (hall_claim_item, supabase_hall.sql): one per finished round, so asking
-// again for the same round returns the same item, marked `already`. Whoever
-// has had as many as there are in a day (miniItemsPerDay) gets a picture fruit
-// for each further round (mini_fruit, supabase/updates/0071_game_fruits.sql),
-// and once those are gone too (miniFruitsPerDay), or where there are none, is
-// told so.
+// The server draws which of the two it is, and whether there is any at all
+// (hall_claim_item, supabase/updates/0075_game_rewards.sql): one thing per
+// finished round, so asking again for the same round returns the same, and so
+// many in a day (miniRewardsPerDay). After those the card says that they are
+// all gone.
+//
+// Until 0075 has been applied: an item for each round (miniItemsPerDay a day)
+// and after those a fruit (miniFruitsPerDay), which is asked for by mini_fruit.
 //
 // Needs common.js, auth.js, the i18n file and js/hall-catalog.js loaded first.
 
@@ -22,9 +24,11 @@ function itemRewardLettering() {
   document.head.append(l);
 }
 
-// The fruit for a finished round that gives no item any more: mini_fruit's
-// answer, or null while there is nothing of the kind.
-async function itemRewardFruit(session, s) {
+// The fruit for a finished round that has given no item, as { ok, have, left,
+// daily, reason }, or null while there is nothing of the kind. r: what
+// hall_claim_item has said, which since 0075 has the fruit in it.
+async function itemRewardFruit(session, s, r) {
+  if ('fruit' in r) return { ...r, ok: r.fruit === 1, reason: r.fruit === 1 ? null : 'many' };
   if (!(s.miniFruitsPerDay > 0) || s.gardenFruitEnabled !== true || s.gardenEnabled !== true) return null;
   try {
     const { data, error } = await sb.rpc('mini_fruit', { p_session: session });
@@ -45,7 +49,7 @@ async function showItemReward(box, claim) {
   box.hidden = true; box.textContent = '';
   let s;
   try { s = await getSiteSettings(); } catch (e) { return null; }
-  if (!mine() || s.hallEnabled === false || s.hallItemsEnabled === false || !(s.miniItemsPerDay > 0)) return null;
+  if (!mine() || s.hallEnabled === false || s.hallItemsEnabled === false || !((s.miniRewardsPerDay ?? s.miniItemsPerDay) > 0)) return null;
 
   if (!claim) {
     const text = document.createElement('p'); text.className = 'item-reward-hint'; text.textContent = tr('itemRewardSignIn');
@@ -67,8 +71,8 @@ async function showItemReward(box, claim) {
   if (!mine() || !r) return null;
   // Only finished rounds are asked for, so 'none' has one meaning: enough for a day.
   if (!r.ok && r.reason === 'none' && claim.game === 'mini') {
-    const f = await itemRewardFruit(claim.session, s); if (!mine()) return null;
-    const won = !!f && f.ok === true, all = !!f && f.reason === 'many';
+    const f = await itemRewardFruit(claim.session, s, r); if (!mine()) return null;
+    const won = !!f && f.ok === true, all = !!f && f.reason === 'many', both = 'fruit' in r;
     // The hall shows how many I have in several places (js/hall-garden-fruits.js).
     if (won && window.Hall && Hall.fruits && Number.isInteger(f.have)) Hall.fruits.set(f.have);
     const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = won ? 'fruit' : 'done';
@@ -77,7 +81,7 @@ async function showItemReward(box, claim) {
     head.className = 'item-reward-done'; head.textContent = tr(won ? 'itemRewardFruit' : all ? 'itemRewardAllDone' : 'itemRewardDone');
     text.className = 'item-reward-hint'; text.textContent = won
       ? tr(f.left > 0 ? 'itemRewardFruitHint' : 'itemRewardFruitLast', { have: f.have, left: f.left })
-      : tr(all ? 'itemRewardAllDoneHint' : 'itemRewardDoneHint', { n: s.miniItemsPerDay, fruits: s.miniFruitsPerDay });
+      : tr(all && !both ? 'itemRewardAllDoneHint' : 'itemRewardDoneHint', { n: both ? r.daily : s.miniItemsPerDay, fruits: s.miniFruitsPerDay });
     body.append(head, text); box.append(pic, body); box.hidden = false;
     return null;
   }

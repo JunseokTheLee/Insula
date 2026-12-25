@@ -68,14 +68,16 @@
 "use strict";
 (function () {
   // What a finished round gives: the harder, the better (hall_claim_item in
-  // supabase/updates/0064_mini_games.sql). → 'cat' | 'plain' | 'special' | 'more', or '' for nothing.
+  // supabase/updates/0075_game_rewards.sql). → 'cat' | 'plain' | 'special' | 'more', or '' for nothing.
   // (Which game is the one for the cats is also said by the sign in the garden: treats() in js/hall-garden-plan.js.)
   function gives(s, key) {
-    if (!(s.miniItemsPerDay > 0) || s.hallEnabled === false || s.hallItemsEnabled === false) return '';
+    if (!((s.miniRewardsPerDay ?? s.miniItemsPerDay) > 0) || s.hallEnabled === false || s.hallItemsEnabled === false) return '';
     if (key === 'match') return s.hallCatEnabled === false ? 'plain' : 'cat';
     const n = { brick: s.miniBrickSpecial, land: s.miniLandSpecial }[key] || 0;
     return !n ? 'plain' : key === 'land' && n > s.miniBrickSpecial ? 'more' : 'special';
   }
+  // Or, by chance, a picture fruit instead, whichever game it is?
+  const fruits = s => !!gives(s, 'swap') && s.miniRewardsPerDay > 0 && s.miniFruitChance > 0 && s.gardenFruitEnabled === true && s.gardenEnabled === true;
   // From the easiest to the hardest, which is the order they stand in everywhere.
   const KINDS = { match: 'pink', swap: 'lilac', bubble: 'blue', brick: 'main', land: 'mint' };
   const games = {}, cap = k => k[0].toUpperCase() + k.slice(1);
@@ -328,7 +330,7 @@
 
   const name = key => tr('mini' + cap(key)), may = (s, key) => s.miniGamesEnabled !== false && (!key || s[`mini${cap(key)}Enabled`] !== false);
   window.Mini = Object.assign(window.Mini || {}, {
-    KEYS: Object.keys(KINDS), add(key, game) { games[key] = game; }, open, name, how: key => tr(`mini${cap(key)}How`), icon: key => 'hi-g-' + key, face: key => KINDS[key], gives, on: may,
+    KEYS: Object.keys(KINDS), add(key, game) { games[key] = game; }, open, name, how: key => tr(`mini${cap(key)}How`), icon: key => 'hi-g-' + key, face: key => KINDS[key], gives, fruits, on: may,
     stars: key => (notes().stars || {})[key] || 0, get isOpen() { return !!now; }, close() { if (now) now.close(); },
   });
 })();

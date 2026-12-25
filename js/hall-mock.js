@@ -121,10 +121,10 @@
     let waits = H.christmas(settings) ? own(ofXmas() || 'cookie') : null;
     H.data.christmas = async () => (H.christmas(settings) ? waits ? ok({ items: [{ key: waits, qty: 1 }], reason: null }) : no('already') : no('off'));
     H.data.christmasSeen = () => { waits = null; };
-    if (params.has('xmas') || params.has('spent')) {     // &spent: a game gives no more items today, but fruits; &spent=all: not even those
-      const rpc = sb.rpc.bind(sb), round = () => { const key = own((H.christmas(settings) && ofXmas()) || 'cookie'), slot = window.hallItem(key).slot; return { ok: true, key, qty: items.get(key), kind: wearable(key) ? 'wear' : slot, tier: 2, already: false, reason: null }; };
-      const played = { mini_start: () => 'mock-round', mini_finish: () => ({ ok: true }), hall_claim_item: params.has('spent') ? () => ({ ok: false, already: false, reason: 'none' }) : round,
-        mini_fruit: () => (params.get('spent') === 'all' ? { ok: false, got: 0, left: 0, daily: 20, reason: 'many' } : { ok: true, got: 1, have: ((H.fruits && H.fruits.have) || 0) + 1, left: 7, daily: 20, reason: null }) }; settings.miniItemsPerDay = settings.miniFruitsPerDay = 20;
+    if (params.has('xmas') || params.has('spent')) {     // a game gives an item; &spent: a fruit; &spent=all: today's gifts are gone. &old: as before update 0075
+      const rpc = sb.rpc.bind(sb), before = params.has('old'), out = params.get('spent') === 'all', nextFruit = () => ((H.fruits && H.fruits.have) || 0) + (out ? 0 : 1), round = () => { const key = own((H.christmas(settings) && ofXmas()) || 'cookie'), slot = window.hallItem(key).slot; return { ok: true, key, qty: items.get(key), kind: wearable(key) ? 'wear' : slot, tier: 2, already: false, reason: null }; };
+      const played = { mini_start: () => 'mock-round', mini_finish: () => ({ ok: true }), hall_claim_item: params.has('spent') ? () => ({ ok: false, already: false, reason: 'none', ...(!before && { fruit: out ? 0 : 1, have: nextFruit(), left: out ? 0 : 7, daily: 60 }) }) : round,
+        mini_fruit: () => (out ? { ok: false, got: 0, left: 0, daily: 20, reason: 'many' } : { ok: true, got: 1, have: nextFruit(), left: 7, daily: 20, reason: null }) }; settings.miniItemsPerDay = settings.miniFruitsPerDay = 20; settings.miniRewardsPerDay = before ? null : 60; settings.miniFruitChance = 50;
       sb.rpc = (fn, args) => (played[fn] ? Promise.resolve({ data: played[fn](), error: null }) : rpc(fn, args));
     }
 
@@ -295,11 +295,11 @@
     };
     // ---- its fruits ----
     const wanted = new URLSearchParams(location.search), CROP = { small: 1, large: 2, bush: 2, tree: 3, big: 5 }; settings.gardenFruitEnabled = !wanted.has('nofruit') && !!H.fruits; settings.gardenFruitRefill = settings.gardenFruitEnabled && !wanted.has('norefill');
-    let have = wanted.has('fruit') ? Math.max(0, Math.floor(Number(wanted.get('fruit')) || 0)) : 12, left = Number(settings.gardenFruitDaily) || 20, gifts = Number(settings.gardenFruitGiftDaily) || 10, lose = 0, given = null; const free = wanted.has('admin');
+    let have = wanted.has('fruit') ? Math.max(0, Math.floor(Number(wanted.get('fruit')) || 0)) : 12, left = Number(settings.gardenFruitDaily) || 40, gifts = Number(settings.gardenFruitGiftDaily) || 10, lose = 0, given = null; const free = wanted.has('admin');
     const picked = new Map(), done = new Map(), hours = () => (Number(settings.gardenFruitHours) || 24) * 36e5;
     H.mockFruit = o => { if ('left' in o) left = o.left; if ('gifts' in o) gifts = o.gifts; if ('lose' in o) lose = o.lose; };
     const bearing = () => plants.filter(p => isMine(p) && p.stage >= p.max).map(p => { const crop = CROP[P.KINDS[p.kind].size], o = picked.get(p.id), wait = o ? o.at + hours() - Date.now() : 0; return { id: p.id, zone: p.zone, crop, n: wait > 0 ? o.rest : crop, wait: wait > 0 ? Math.ceil(wait / 1000) : null }; });
-    const basket = () => ({ have, daily: Number(settings.gardenFruitDaily) || 20, left, again: left < 1 ? 5 * 3600 + 1200 : null, gift_left: gifts, ...(free && { gift_free: true, gift_last: given }), plants: bearing() });
+    const basket = () => ({ have, daily: Number(settings.gardenFruitDaily) || 40, left, again: left < 1 ? 5 * 3600 + 1200 : null, gift_left: gifts, ...(free && { gift_free: true, gift_last: given }), plants: bearing() });
     const once = (ticket, f) => { member(); if (!done.has(ticket)) done.set(ticket, f()); return { ...basket(), ...done.get(ticket) }; };
     Object.assign(rpc, {
       garden_fruits: () => { member(); return { ok: true, ...basket(), reason: null }; },
