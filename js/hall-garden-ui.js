@@ -4,10 +4,11 @@
 // Styles: css/hall-garden.css (.hallg-…), on top of the menu's sheet (.hallp,
 // css/hall-panels.css). hall.html knows nothing of it: everything is made here.
 //
-// Hall.gardenUi.create({ root, mount, sound, onCan, onFind, onWork, onWear, picture }) -> ui      (js/hall-garden.js)
+// Hall.gardenUi.create({ root, mount, sound, onCan, onFind, onMap, onWork, onWear, picture }) -> ui      (js/hall-garden.js)
 //        root      the hall (#hall) · mount   where its cards go (#hallPanels)
 //        onCan()   the watering can was pressed, full or not
-//        onFind()  "my plants" was pressed
+//        onFind()  "my plants" was pressed, or "next" (below)
+//        onMap()   the small button of the map was: it is there while the other one says "next" (optional)
 //        onWork(work, el)   an artwork on the card was pressed; the card stays open: the large view
 //                  opens over it, and when that closes the focus is back on `el`
 //        onWear(plant | null)   put this flower of mine on my head | take it off → promise of true when
@@ -33,6 +34,7 @@
 // Hall.gardenUi.words — sentences more than one file needs, in the page's language:
 //   kind(key) · what(plant) "Sprout", "Young Tree", "Tangerine Tree" · title(plant) "Jun's Tangerine Tree"
 //   works(plant, n) · sign(plant) → { line1, line2 } for the wooden sign · bloomed(plant) it is fully grown · iga(name) 이 | 가
+// Hall.gardenUi.draw — the pen of the garden's drawings: svg(viewBox, inside) · LINE its strokes · emblem(plant) its picture
 "use strict";
 (function (H) {
   const { make, icon, button } = H.ui, { clamp } = H.util;
@@ -74,7 +76,7 @@
     }),
     bloomed: p => tr({ Flower: 'gardenBloomed', Bush: 'gardenBloomedBush', Tree: 'gardenBloomedTree' }[family(p)]),
   };
-  H.gardenUi = { create, words };
+  H.gardenUi = { create, words, draw: { svg, emblem, get LINE() { return LINE; } } };
 
   // ================= drawings =================
   // Colours come from other people's plants: only #rrggbb gets into a drawing.
@@ -129,7 +131,7 @@
   }
 
   // ================= on the screen =================
-  function create({ root, mount = null, onCan, onFind, onWork, onWear = null, picture, sound = null }) {
+  function create({ root, mount = null, onCan, onFind, onMap = null, onWork, onWear = null, picture, sound = null }) {
     const pop = () => { if (sound) sound.play('pop'); };
     const before = root.querySelector('.hall-ask') || root.querySelector('.hall-panels'), put = el => (before && before.parentNode === root ? before.before(el) : root.append(el));
 
@@ -138,8 +140,9 @@
     const say = make('p', 'hallg-say'); say.setAttribute('role', 'status');
     const can = button({ cls: 'hallg-sticker hallg-can', text: '' }, () => { hush(true); pop(); if (onCan) onCan(); }), can1 = pot(), can2 = can.lastElementChild; can.prepend(can1);
     const find = button({ cls: 'hallg-sticker hallg-find', icon: 'sprout', text: tr('gardenFind') }, () => { pop(); if (onFind) onFind(); }), findText = find.lastElementChild;
+    const chart = button({ cls: 'h-round hallg-chart', icon: 'map', label: tr('gardenMapOpen') }, () => { pop(); if (onMap) onMap(); });
     const arrow = make('div', 'hallg-arrow'), tip = make('span', 'hallg-tip'); arrow.setAttribute('aria-hidden', 'true'); arrow.append(tip, icon('sprout'));
-    for (const el of [arrow, find, can, say]) put(el);
+    for (const el of [arrow, find, chart, can, say]) put(el);
     const show = (el, on) => {
       if (el.classList.contains('on') === on) return;
       if (!on && el.contains(document.activeElement)) { const next = root.querySelector('#hallTitle'); if (next) next.focus({ preventScroll: true }); }       // the keyboard's place goes on
@@ -210,7 +213,7 @@
     head.append(badge, title, button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => close())); sheet.append(head, body); el.append(sheet);
     (mount || root.querySelector('.hall-panels') || root).append(el);
     let open = null, hideTimer = 0, left = null;                 // open: the plant that is up; left: the artwork whose large view is over the card
-    const ui = { can: setCan, find: (on, tour = null) => { finding = !!on; setTour(finding ? tour : null); show(find, finding); inGarden(); }, card, pointer, close, get isOpen() { return !!open; }, onClose: null };
+    const ui = { can: setCan, find: (on, tour = null) => { finding = !!on; setTour(finding ? tour : null); show(find, finding); show(chart, finding && !!toured && !!onMap); inGarden(); }, card, pointer, close, get isOpen() { return !!open; }, onClose: null };
 
     function card(data) {
       if (!data || !data.plant) { close(); return; }

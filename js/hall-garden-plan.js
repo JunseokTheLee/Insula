@@ -30,6 +30,7 @@
 //   Hall.gardenFlower hall-garden-flower.js   a flower I have grown, worn on the head
 //   Hall.gardenPads   hall-garden-pads.js     the five pads one steps on to play a mini game, and the game over the garden
 //   Hall.gardenUi     hall-garden-ui.js       the watering-can button, plant card, "my plants"; css/hall-garden.css
+//   Hall.gardenMap    hall-garden-map.js      the map of my plants, and which of them to go to
 //   the doll (paint in waves, watering can)   hall-doll.js        the visitor's clicks and all joins   hall.js
 //
 // SHAPES

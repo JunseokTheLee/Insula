@@ -28,6 +28,10 @@
 .hallg-in .hallg-can{bottom:calc(var(--h-bottom) + 2px);}
 .hallg-find{--face:var(--h-mint);--lip:var(--h-mint-lip);}
 .hallg-find .hi{font-size:36px;} .hallg-find.next .hi{font-size:29px;}
+/* The map, while that one says "next": small, at its corner, on a layer of its own like the others. */
+.hi-map{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23cfe3a8' d='M5.500 12.500L17.500 7.500 30.500 12.500 42.500 7.500V35.500L30.500 40.500 17.500 35.500 5.500 40.500Z'/%3E%3Cpath stroke-width='2.4' d='M17.500 7.500V35.500M30.500 12.500V40.500'/%3E%3Cpath stroke='%23fffdf7' stroke-width='2.8' stroke-dasharray='.1 5' d='M10 32Q14 24 24 28T38 15'/%3E%3Cpath fill='%23ff9b82' stroke-width='2.4' d='M37.500 23C33 18 31.500 15.500 31.500 12.500A6 6 0 0 1 43.500 12.500C43.500 15.500 42 18 37.500 23Z'/%3E%3C/g%3E%3C/svg%3E");}
+.hallg-chart{position:absolute;right:calc(var(--h-edge-r) + 62px);bottom:calc(var(--h-bottom) + var(--corner) + 78px);width:46px;height:46px;font-size:29px;opacity:0;visibility:hidden;pointer-events:none;transform:translateZ(0);will-change:transform,opacity;transition:opacity .2s linear,visibility 0s .2s;}
+.hallg-chart.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s linear;}
 .hallg-of{display:block;margin-top:1px;font-weight:400;color:var(--h-ink-2);}
 
 /* Filling: small and quiet. Full: a sticker one wants to press. */
@@ -42,10 +46,10 @@
 @keyframes hallgDrop{0%{transform:none;}30%{transform:translateY(3px) scale(1.12,.86);}65%{transform:translateY(-3px) scale(.96,1.06);}100%{transform:none;}}
 @keyframes hallgNod{0%,82%,100%{transform:none;}87%{transform:rotate(17deg) translateY(-2px);}91%{transform:rotate(12deg);}95%{transform:rotate(-4deg);}}
 /* The wardrobe, a change of rooms, and the card of a plant, which would leave half a button showing. */
-.hall:is(.dressing,.changing) .hallg-sticker,.hall:has(.hallg-card.on) :is(.hallg-sticker,.hallg-arrow){opacity:0;pointer-events:none;}
+.hall:is(.dressing,.changing) :is(.hallg-sticker,.hallg-chart),.hall:has(:is(.hallg-card,.hallg-map).on) :is(.hallg-sticker,.hallg-chart,.hallg-arrow){opacity:0;pointer-events:none;}
 
 /* The garden has been closed while somebody is in the hall. */
-.hall.garden-off :is(.hallg-sticker,.hallg-arrow,.hallg-say){display:none;}
+.hall.garden-off :is(.hallg-sticker,.hallg-chart,.hallg-arrow,.hallg-say){display:none;}
 
 /* ---- what it is for, said once ---- */
 .hallg-say{
@@ -70,21 +74,21 @@
   .hallg-sticker{width:80px;}
   .hallg-can,.hallg-find{bottom:calc(var(--h-bottom) + 2px);}
   .hall:not(.hallg-in) .hallg-can,.hallg-find{right:calc(50% - 17px - 40px);}
-  .hallg-find{font-size:calc(14.5px * var(--tx));}
+  .hallg-find{font-size:calc(14.5px * var(--tx));} .hallg-chart{right:calc(50% + 1px);bottom:calc(var(--h-bottom) + 62px);}
   .hall:not(.hallg-in) .hallg-say{right:auto;left:50%;transform:translate3d(-50%,0,0);bottom:calc(var(--h-bottom) + 112px);max-width:min(270px,calc(100vw - 28px));}
   .hallg-say{font-size:calc(14px * var(--tx));line-height:1.3;padding:8px 15px 7px;border-radius:18px;}
   .hall:not(.hallg-in) .hallg-say::after{right:auto;left:calc(50% + 4px);}
   /* What is news has that place while the buttons of what can be done here are up (css/hall.css). */
-  .hall.can .hall-hint:not(.quiet) ~ :is(.hallg-find,.hallg-can){opacity:0;pointer-events:none;}
+  .hall.can .hall-hint:not(.quiet) ~ :is(.hallg-find,.hallg-chart,.hallg-can){opacity:0;pointer-events:none;}
   .hall.hallg-in.can .hall-hint:not(.quiet) ~ .hallg-can{opacity:1;pointer-events:auto;}
 }
-@media (max-width:349px) and (min-height:481px){ .hallg-sticker{width:76px;} .hall.can .hall-hint:not(.quiet) ~ :is(.hallg-find,.hallg-can){opacity:1;pointer-events:auto;} }
+@media (max-width:349px) and (min-height:481px){ .hallg-sticker{width:76px;} .hall.can .hall-hint:not(.quiet) ~ :is(.hallg-find,.hallg-chart.on,.hallg-can){opacity:1;pointer-events:auto;} }
 /* A short, wide phone screen. */
 @media (max-height:480px){
   .hall{--corner:62px;}
   .hallg-sticker{width:76px;min-height:66px;padding:5px 4px 4px;border-radius:23px;font-size:calc(13.5px * var(--tx));} .hallg-find .hi{font-size:28px;} .hallg-find.next .hi{font-size:22px;} .hallg-can.full .hallg-pot{font-size:39px;}
   .hallg-can:not(.full){width:54px;min-height:54px;margin:0 4px;font-size:calc(13px * var(--tx));} .hallg-pot{font-size:28px;}
-  .hallg-in .hallg-find{bottom:calc(var(--h-bottom) + 84px);}
+  .hallg-in .hallg-find{bottom:calc(var(--h-bottom) + 84px);} .hallg-chart{right:calc(var(--h-edge-r) + 54px);bottom:calc(var(--h-bottom) + 126px);}
   .hall.hallg-in .hall-can{right:calc(var(--h-edge-r) + 92px);}       /* the can is wider than the flower button */
   .hallg-say,.hallg-in .hallg-say{right:calc(var(--h-edge-r) + 96px);bottom:calc(var(--h-bottom) + 74px);font-size:calc(15px * var(--tx));padding:10px 16px 9px;} .hallg-in .hallg-say{bottom:calc(var(--h-bottom) + 10px);}
   .hallg-say::after{right:-17px;bottom:14px;transform:rotate(-90deg);}
@@ -148,6 +152,60 @@
 }
 @media (max-height:480px){
   .hallg-card .hallp-sheet{max-height:calc(100% - 36px);margin:22px 0 auto;} .hallg-card .hallp-head{padding:8px 12px 6px 14px;} .hallg-badge{width:46px;height:46px;} .hallg-badge .hallg-svg{font-size:36px;}
+}
+
+/* ================= the map of my plants (js/hall-garden-map.js) ================= */
+/* --tall: the hall's height, from the script. The land is as wide as the sheet,
+   and never so tall that what is said below it has to be looked for. */
+.hallg-map .hallp-head{gap:9px;} .hallg-map .hallp-head > .hi{flex:none;font-size:32px;}
+.hallg-map .hallp-body{display:flex;flex-direction:column;gap:11px;padding-top:2px;}
+.hallg-zones{display:flex;flex:none;gap:9px;margin:-3px -16px -14px;padding:6px 16px 22px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;} .hallg-zones[hidden]{display:none;} .hallg-zones::-webkit-scrollbar{display:none;}
+.hallg-zones .h-tab{flex:none;gap:7px;padding-inline:14px 9px;} .hallg-zones .h-tab[aria-pressed="true"]{--face:var(--h-butter);--lip:var(--h-butter-lip);}
+.hallg-zones .h-badge{position:static;flex:none;} .hallg-zones .hallg-svg{font-size:23px;}
+.hallg-land{
+  position:relative;flex:none;height:min(calc((100vw - 32px) * .97),calc(var(--tall,700px) * .88 - 262px));min-height:210px;box-sizing:border-box;overflow:hidden;
+  border-radius:22px;background:#cfe3a8;transform:translateZ(0);will-change:transform;isolation:isolate;
+}
+.hallg-map.zoned .hallg-land{height:min(calc((100vw - 32px) * .97),calc(var(--tall,700px) * .88 - 326px));}
+.hallg-land.larger{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8fab43 transparent;}
+.hallg-ground{position:relative;}
+.hallg-base,.hallg-base > svg{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;}
+.hallg-toy{position:absolute;transform:translate(-50%,-50%);}
+.hallg-word{position:absolute;transform:translate(-50%,-50%);--font:var(--h-cute);font-size:13px;line-height:1.2;white-space:nowrap;color:var(--h-ink);}
+.hallg-word.sea{padding:1px 9px 0;border-radius:10px;background:#e2f3f8;}
+.hallg-word.gate{padding:2px 7px 1px;border-radius:10px;background:var(--h-milk);box-shadow:0 2px 0 var(--h-lip);font-size:12px;}
+.hallg-pin{position:absolute;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--h-ink);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.hallg-pin::before{content:'';position:absolute;inset:2px;border-radius:50%;background:var(--h-milk);box-shadow:0 0 0 2px var(--h-ink),0 4px 0 1px rgba(90,63,48,.22);}
+.hallg-pin .hallg-svg{position:relative;font-size:31px;} .hallg-pin .hallg-svg .hi{display:block;font-size:1em;}
+.hallg-pin .hallg-mark{position:absolute;right:-4px;bottom:-4px;font-size:21px;}
+.hallg-pin[aria-pressed="true"]{z-index:2;} .hallg-pin[aria-pressed="true"]::before{background:var(--h-butter);box-shadow:0 0 0 2px var(--h-ink),0 0 0 6px var(--h-coral);}
+.hallg-pin:focus-visible{outline:3px solid var(--h-ring);outline-offset:3px;z-index:3;}
+.hallg-me{position:absolute;left:-14px;top:-14px;width:28px;height:28px;pointer-events:none;will-change:transform,opacity;opacity:0;} .hallg-me.on{opacity:1;}
+.hallg-me .hallg-svg{position:absolute;inset:0;font-size:28px;}
+/* The way I look: the point of a drop behind my face. */
+.hallg-me i{position:absolute;inset:-13px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 54 54'><path d='M27 3.500Q31 11 39 15A18.500 18.500 0 1 1 15 15Q23 11 27 3.500Z' fill='%23ff9b82' stroke='%235a3f30' stroke-width='2.600' stroke-linejoin='round'/></svg>") center/contain no-repeat;}
+/* Below it: what to do, or the one that is picked. Both have their place, so that nothing jumps. */
+.hallg-side{display:flex;flex-direction:column;gap:10px;flex:none;}
+.hallg-panel{display:grid;min-height:88px;padding:10px 12px;box-sizing:border-box;border-radius:20px;background:var(--h-milk);}
+.hallg-panel > *{grid-area:1/1;min-width:0;opacity:0;visibility:hidden;} .hallg-panel > .on{opacity:1;visibility:visible;}
+.hallg-idle{align-self:center;text-align:center;} .hallg-tell{--font:var(--h-cute);font-size:17px;line-height:1.3;word-break:keep-all;text-wrap:balance;}
+.hallg-idle .hallg-key{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px;} .hallg-idle .hallg-key:empty{display:none;} .hallg-key .play-chip{font-size:14px;}
+.hallg-one{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;} .hallg-one .hallg-badge{width:50px;height:50px;} .hallg-one .hallg-svg{font-size:38px;}
+.hallg-one strong{display:block;--font:var(--h-cute);font-size:18px;font-weight:400;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;} .hallg-one p{margin-top:2px;font-size:14px;line-height:1.35;color:var(--h-ink-2);word-break:keep-all;overflow-wrap:anywhere;}
+.hallg-one .h-btn{padding-inline:14px 17px;} .hallg-side .hallg-round{align-self:center;max-width:100%;min-height:44px;}
+@media (max-width:389px){ .hallg-one{gap:8px;} .hallg-one .hallg-badge{width:42px;height:42px;} .hallg-one .hallg-svg{font-size:33px;} }
+@media (min-width:700px),(max-height:480px){
+  .hallg-map .hallp-body{display:grid;grid-template-columns:minmax(0,1fr) 232px;grid-template-rows:auto minmax(0,1fr);gap:12px 18px;padding-top:4px;}
+  .hallg-land,.hallg-map.zoned .hallg-land{grid-area:1/1/3/2;height:min(calc(var(--tall,700px) - 170px),520px);}
+  .hallg-zones{grid-area:1/2;flex-wrap:wrap;max-height:166px;margin:-3px -8px -6px;padding:6px 8px 14px;overflow:hidden auto;overscroll-behavior-y:contain;scrollbar-width:thin;}
+  .hallg-side{grid-area:2/2;align-self:center;gap:14px;} .hallg-panel{min-height:208px;padding:16px 14px;}
+  .hallg-one{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;gap:8px;text-align:center;} .hallg-one .hallg-badge{width:62px;height:62px;} .hallg-one .hallg-svg{font-size:48px;}
+}
+@media (max-height:480px){
+  .hallg-map .hallp-sheet{inset:0;margin:auto;width:min(780px,calc(100% - 28px));height:fit-content;max-height:calc(100% - 14px);border-radius:0 0 26px 26px;}
+  .hallg-map .hallp-head{padding:5px 10px 3px 16px;} .hallg-map .hallp-head h2{font-size:19px;} .hallg-map .hallp-body{grid-template-columns:minmax(0,1fr) 216px;gap:8px 14px;padding:2px 14px 10px;}
+  .hallg-land,.hallg-map.zoned .hallg-land{height:calc(var(--tall,360px) - 88px);} .hallg-zones{flex-wrap:nowrap;gap:7px;padding-bottom:12px;overflow:auto hidden;scrollbar-width:none;} .hallg-zones .h-tab{gap:5px;padding-inline:10px 7px;} .hallg-side{gap:8px;} .hallg-panel{min-height:128px;padding:8px 10px;}
+  .hallg-one{gap:3px;} .hallg-one .hallg-badge{display:none;} .hallg-one strong{font-size:16.5px;} .hallg-one .h-btn{margin-top:4px;min-height:42px;}
 }
 @media (hover:none){ .hallg-sticker,.hallg-sticker.on{transition:opacity .2s linear;} }
 @media (prefers-reduced-motion:reduce){ .hallg-pot{animation:none!important;} }
