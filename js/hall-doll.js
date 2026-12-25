@@ -76,6 +76,12 @@
 //   doll.height()    metres from the floor to the top of whatever is on its head, standing
 //                    (on a bench the caller adds how much higher it sits)
 //   doll.dispose()
+// Hall.doll.create({ THREE, fine, posed: true }) -> doll       one that stands as still as a photograph, for the
+//                    polaroids of an atelier (hall-atelier-still.js): the same for everybody, every time. Of the
+//                    above it has setLook (at once), setPaint, update and dispose; and
+//   doll.pose(name, { seat, now })    'stand' 'wave' 'cheer' 'shy' 'sit' (H.atelierPlan.POSES); seat: height of the chair
+//                    it is on, or 0: then 'sit' is on the floor. A new one is taken up in 0.28 s, or now
+//   doll.ready()     Promise: its patchwork can be seen
 // Hall.doll.portrait({ THREE, renderer, look, paint, size }) -> Promise<Blob>      paint: { of } as for setPaint, of look.colors if it names none
 //                    a square JPEG of the whole doll, from its feet to the tip of its hat, for the
 //                    profile picture: it fits into the circle such pictures are cut to. Works with any
@@ -799,6 +805,20 @@
     } },
   };
 
+  // For a polaroid: held, the same on every screen. low: 1 on a chair.
+  const POSED = {
+    __proto__: null,
+    stand() { P.tilt = 0.05; hands(1, 0.350, 0.392, -0.030); },
+    wave() { P.tilt = 0.11; P.bow = -0.05; P.roll = 0.035; P.tall = 1.015; right(1, 0.452, 0.735, -0.170); left(1, -0.345, 0.392, 0.010); },
+    cheer(low) {
+      const up = 0.125 * (1 - low); P.y = up; P.fly += 0.92 * up; P.fry += 0.92 * up; P.fla -= 2.4 * up; P.fra -= 2.4 * up; P.flx -= 0.018; P.frx += 0.018; P.tall = 1.035;
+      P.bow = -0.11; P.tilt = 0.06; P.roll = 0.03; left(1, -0.452, 0.655, -0.070); right(1, 0.452, 0.640, -0.070);
+    },
+    // Both hands to its cheeks, the head cocked, the knees together.
+    shy(low) { P.bow = 0.13; P.tilt = 0.19; P.look = 0.12; P.roll = 0.045; P.lean = 0.03; P.turn = 0.10; left(1, -0.225, 0.668, -0.330); right(1, 0.250, 0.700, -0.300); if (!low) { P.flx += 0.034; P.frx -= 0.020; P.frz -= 0.045; P.fra = 0.10; } },
+    sit() { P.tilt = 0.06; P.bow = -0.03; },
+  };
+
   // What needs the hands so much that a watering can is put away for it.
   const FULLHANDED = new Set(['flower', 'give', 'take', 'pat', 'pet', 'cheer', 'wave'].map(name => GESTURES[name]));
 
@@ -836,7 +856,7 @@
     return s[0];
   }
 
-  function make({ THREE, posing = false, fine = false }) {
+  function make({ THREE, posing = false, fine = false, posed = false }) {
     const sewn = { value: null }, cloth = H.patches ? H.patches.cloth(THREE, sewn, fine || posing) : { set: async () => {}, update() {}, dispose() {} }; let ready = Promise.resolve();
     const K = common(THREE), dye = dyer(THREE), root = new THREE.Group(), rig = new THREE.Group(), bone = {};
     for (const n of NAMES) {
@@ -871,6 +891,7 @@
     let yaw = 0, wagT = 0;
     // the paint in its body, and what setPaint said last: they differ once it is poured out; the watering can: whether it should
     // hold one, the model, how much of it is there (0..1); the pouring that is going on
+    let stance = posed ? { name: 'stand', seat: 0, k: 1, from: { ...REST } } : null;      // held for a photograph: where it comes from, how far it has got
     let paint = null, said = null, carries = false, pail = null, there = 0, watering = null, bloom = null;
 
     const doll = {
@@ -880,7 +901,11 @@
       setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; },
       eat(on) { eating = !!on; if (!on) course = false; },
       mood(name) { mood = name; },
-      height: () => top,
+      height: () => top, ready: () => ready,
+      pose(name, { seat = 0, now = false } = {}) {
+        if (!stance) return; if (!POSED[name]) name = 'stand';
+        stance = { name, seat, k: now || CALM ? 1 : 0, from: { ...stance.at } }; update(0);
+      },
       dispose() {
         if (gone) return; gone = true;
         while (acts.length) { const g = acts.pop(); if (g.rain) H.dispose(g.rain.mesh); g.done(!!g.poured); }
@@ -901,7 +926,7 @@
       worn[slot] = { key, model, box: new THREE.Box3().setFromObject(model) }; parent.add(model);
     }
     function setLook(l, bare) {
-      l = l || {}; dye.set(colorsOf(l), !dressed); ready = cloth.set(l.patches, !dressed); dressed = !bare;
+      l = l || {}; const now = !dressed || !!stance; dye.set(colorsOf(l), now); ready = cloth.set(l.patches, now); dressed = !bare;
       wear('head', l.head, onHead); wear('face', l.face, onHead); wear('neck', l.neck, onNeck); blossom(l.flower);
       top = HY + Math.max(HD.ry, worn.head ? worn.head.box.max.y : 0, bloom ? bloom.top : 0);
     }
@@ -927,7 +952,7 @@
     }
     function setPaint(p) {
       const had = paint; paint = said = p && Array.isArray(p.colors) ? { colors: colorsOf(p), of: clamp(Math.round(Number(p.of)) || 1, 1, FULL), shine: p.shine !== false } : null;
-      if (!watering) dye.fill(paint, fresh);
+      if (!watering) dye.fill(paint, fresh || !!stance);
       else if (!had || !paint || had.of !== paint.of || had.colors.join() !== paint.colors.join()) watering.told = true;      // (or it was only dressed anew)
     }
     // Only a wish: snack() puts the old one away first, then takes the new one out.
@@ -1032,7 +1057,7 @@
     }
     // On the bench: legs straight out like any doll's, feet swinging.
     function sitting(k) {
-      const swing = smooth(0.5 + Math.sin(t * 0.37) * 1.4) * (CALM ? 0.35 : 1), w = t * 4.1;
+      const swing = stance ? 0.4 : smooth(0.5 + Math.sin(t * 0.37) * 1.4) * (CALM ? 0.35 : 1), w = stance ? 0 : t * 4.1;
       P.lean -= 0.05 * k; P.roll += 0.012 * Math.sin(w) * swing * k; hands(k, 0.285, 0.330, -0.175);
       for (let q = -1; q <= 1; q += 2) {
         const up = Math.sin(w + q * 1.57) * swing, x = q * (0.142 + 0.012 * swing), y = 0.200 + 0.026 * up, z = -0.375, toe = 1.16 + 0.36 * up;
@@ -1057,8 +1082,19 @@
       while (course && bites < n) { const i = bites++; if (doll.onBite) doll.onBite(i); }
     }
 
+    // Held: no breath, no blink, nothing left to chance.
+    function hold4photo(dt) {
+      const chair = stance.seat > 0, low = chair ? 1 : 0; Object.assign(P, REST);
+      sit = chair || stance.name === 'sit' ? 1 : 0; seatY = chair ? stance.seat : RIG.body.bottom; walk = run = airy = bouncy = tubby = jump = 0;
+      if (sit) sitting(1); POSED[stance.name](low);
+      if (stance.k < 1) { stance.k = Math.min(1, stance.k + dt / 0.28); const k = smooth(stance.k); for (const q in P) P[q] = lerp(stance.from[q], P[q], k); }
+      stance.at = { ...P }; body(0); if (!chair) shadow.position.y = K.shadow.position.y;
+      face(); limbs(); bone.tail.position.x = 0; bone.tail.rotation.set(0, 0, 0); dye.update(dt); cloth.update(dt); shine.value.set(0, 0);
+    }
+
     // ---- every frame ----
     function update(dt) {
+      if (stance) { hold4photo(clamp(dt || 0, 0, 0.1)); return; }
       dt = clamp(dt || 0, 0, 0.1); t += dt; Object.assign(P, REST);
       walk = ease(walk, motion.speed > 0.05 && !motion.seat ? 1 : 0, 0.24, dt); if (walk < 0.004) walk = 0;
       run = ease(run, smooth((motion.speed - 2.8) / 0.8), 0.35, dt);

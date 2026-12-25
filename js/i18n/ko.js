@@ -321,6 +321,17 @@ const T = {
   hallGuideCat: '고양이를 만났어요! 아래 단추로 쓰다듬어 보세요', hallGuideShare: '곁에 누가 있네요! 아래 단추로 간식 하나를 같이 먹어 보세요',
   hallGuideAgain: '전시장 편 다시 하기', hallGuideAgainGarden: '정원 편 다시 하기',
   // [/hall: being shown around]
+  // [atelier photo] js/hall-atelier-photo.js
+  atelierPhotoTake: '사진 찍기', atelierPhotoPoses: '자세 고르기', atelierPose_stand: '서기', atelierPose_wave: '손 흔들기', atelierPose_cheer: '만세', atelierPose_shy: '수줍게', atelierPose_sit: '앉기',
+  atelierPhotoShutter: '찰칵, 찍기', atelierPhotoNear: '가까이', atelierPhotoFar: '멀리', atelierPhotoHang: '벽에 걸기', atelierPhotoAgain: '다시 찍기', atelierPhotoStop: '그만두기',
+  atelierPhotoTell: '벽에 걸면 이 방에 오는 사람들에게 내 이름과 날짜가 보여요.', atelierPhotoHanging: '벽에 걸고 있어요…', atelierPhotoHung: '사진을 벽에 걸었어요',
+  atelierPhotoFailedTake: '사진을 찍지 못했어요. 조금 뒤에 다시 해 주세요', atelierPhotoFailed: '사진을 걸지 못했어요. 조금 뒤에 다시 해 주세요.', atelierPhotoSignin: '로그인하면 사진을 찍어 벽에 걸 수 있어요.',
+  atelierPhotoClosed: '지금은 이 아뜰리에에 사진을 걸 수 없어요.', atelierPhotoToday: '오늘 이 방에 걸 수 있는 사진을 모두 걸었어요. 내일 또 걸어 주세요.', atelierPhotoFull: '벽과 앨범이 가득 찼어요.', atelierPhotoRest: '지금은 사진 찍기가 쉬고 있어요.',
+  atelierPhotoAlbum: '폴라로이드', atelierPhotoAlt: '{name}의 폴라로이드', atelierPhotoNth: '{of}장 가운데 {n}번째', atelierPhotoPrev: '앞 사진', atelierPhotoNext: '다음 사진',
+  atelierPhotoFirst: '첫 사진을 걸어 주세요', atelierPhotoNone: '아직 걸린 사진이 없어요', atelierPhotoReading: '사진을 불러오고 있어요…', atelierPhotoUnread: '사진을 불러오지 못했어요. 조금 뒤에 다시 열어 주세요',
+  atelierPhotoOff: '사진 떼기', atelierPhotoOffAsk: '이 사진을 벽에서 뗄까요? 되돌릴 수 없어요.', atelierPhotoOffFailed: '사진을 떼지 못했어요. 조금 뒤에 다시 해 주세요',
+  // [/atelier photo]
+
   // [garden: 우리의 정원 — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   // {iga}: 이 or 가, whichever the name before it takes (words.iga); English leaves it out.
   gardenKindDaisy: '데이지', gardenKindDandelion: '민들레', gardenKindViolet: '제비꽃', gardenKindClover: '토끼풀', gardenKindForgetmenot: '물망초',

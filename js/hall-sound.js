@@ -13,6 +13,7 @@
 //                        gain 0-1, less for something further away
 //                        and the garden's: 'gardenFull' (as much paint as I can carry) anywhere, only out
 //                        there 'pour' (3 s of it), 'sprout', 'bloom', 'found' (my own plant), 'bird'
+//                        and in an atelier: 'shutter', a polaroid being taken and rolling out (1.7 s)
 //   sound.rest(on)       silence for a while, whatever the visitor has chosen: a mini game with sounds of its own
 //   sound.garden(on)     I have come into the garden, or left it: a very light breeze, and its small sounds
 //   sound.bite(key, gain = 1, n = 0)
@@ -348,6 +349,13 @@
     // Something asks for attention, politely.
     pop: { seconds: 0.8, room: 0.25, gap: 0.12, draw(s) {
       s.ring(0, C6, 0.24, 0.04, { of: HUM, bend: -12, slide: 0.022 }); s.ring(0.085, F6, 0.1, 0.13, { of: TINE });
+    } },
+
+    // The mirror goes up and comes down again; then small wheels roll the photo out, and it is there.
+    shutter: { seconds: 2.1, room: 0.3, gap: 0.5, draw(s) {
+      s.breath(0, 0.03, 1400, 6000, 0.13, 0.1); s.ring(0, 520, 0.2, 0.018, { of: WOOD, rise: 0.002 }); s.breath(0.085, 0.045, 700, 4200, 0.12, 0.1); s.ring(0.085, 340, 0.19, 0.024, { of: WOOD, rise: 0.002 });
+      for (let i = 0; i < 30; i++) { const t = 0.32 + i * 0.041, e = Math.sin(Math.PI * (i + 1) / 31) ** 0.5; s.ring(t, 196 + i * 1.6, 0.045 * e, 0.018, { of: HUM, rise: 0.006 }); s.breath(t, 0.035, 500, 2300, 0.02 * e, 0.35); }
+      s.ring(1.6, C6, 0.12, 0.12, { of: TINE }); s.ring(1.69, F6, 0.1, 0.2, { of: TINE });
     } },
 
     // The cat. A kitten's "nya-ong": up from a closed mouth, wide open on A, C
