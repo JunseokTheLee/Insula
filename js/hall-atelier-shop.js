@@ -30,6 +30,11 @@
 // always. By keyboard: Tab to a thing in the tray, arrows move it, R turns it,
 // Delete puts it away, Escape lets go of it.
 //
+// GIVING THINGS BACK. The tile "trade for fruits" in the tray opens the same
+// sheet with what is in the box; one of it goes for half its price. What
+// counts is the room as it was saved: a thing put away a moment ago has to be
+// saved away first. A room never gets smaller for it.
+//
 // FRUITS ARE TAKEN BY THE DATABASE. Every purchase has a ticket; it is kept
 // until there is an answer, so that pressing again after a lost one can never
 // take them twice.
@@ -64,6 +69,9 @@
     function leave() { if (work) end(); if (sheet.open) closeSheet(); room = null; turn++; world.camera.clearViewOffset(); shown = 0; }
     const placed = key => (work ? work.things.reduce((n, t) => n + (t.key === key), 0) : 0), left = key => (owned.get(key) || 0) - placed(key);
     const surface = i => i.kind === 'paper' || i.kind === 'boards', most = i => (surface(i) || i.price === 0 ? 1 : A.SAME);
+    // To be given back for half: whatever has a price and is not up in the draft. saved: not in the room as it was saved, either.
+    const worth = i => Math.max(1, Math.floor(i.price / 2)), inUse = (i, s) => (surface(i) ? Number(s.wall === i.key || s.floor === i.key) : s.things.reduce((n, t) => n + (t.key === i.key), 0));
+    const spare = (i, saved = false) => (i.price ? (owned.get(i.key) || 0) - Math.max(inUse(i, work), saved ? inUse(i, room.state) : 0) : 0), forSale = () => window.ATELIER_ITEMS.filter(i => spare(i) > 0);
     const sign = s => JSON.stringify([s.wall, s.floor, s.things.map(t => (t.wall ? [t.key, t.wall, t.u, t.y] : [t.key, t.x, t.z, t.yaw]))]);
     const draft = (things = work.things) => ({ ...room.state, wall: work.wall, floor: work.floor, things });
     const changed = () => !!work && sign(work) !== work.was;
@@ -150,6 +158,8 @@
         work.things.forEach((t, i) => { const b = tile(t.key, { on: i === work.sel }, () => { play('pop', 0.6); select(i === work.sel ? -1 : i); }); b.dataset.at = `at${i}`; out.push(b); }); if (!out.length) out.push(make('p', 'hallas-none', tr('atelierTrayNone')));
       } else {
         const more = button({ cls: 'h-tile hallas-more', text: tr('atelierTrayMore') }, () => { play('pop'); openSheet(tab === 'box' ? undefined : 'surface'); }); more.prepend(icon('plus')); more.dataset.key = 'more'; out.push(more);
+        // (There with everything put up as well: the sheet says then what to do.)
+        if (window.ATELIER_ITEMS.some(i => i.price && owned.get(i.key) && (tab === 'box' ? !surface(i) : i.kind === tab))) { const trade = button({ cls: 'h-tile hallas-trade', text: tr('atelierSell') }, () => { play('pop'); openSheet('sell'); }); trade.prepend(icon('fruit')); trade.dataset.key = 'trade'; out.push(trade); }
         if (tab === 'box') {
           // What has come last stands first.
           const have = [...owned.keys()].reverse().filter(k => { const i = itemOf(k); return i && !surface(i) && left(k) > 0; }); for (const k of have) out.push(tile(k, { n: left(k), label: left(k) > 1 ? tr('atelierShopHave', { n: left(k) }) : '' }, () => put(k)));
@@ -378,7 +388,7 @@
       const el = make('section', 'hallp hallas-shop'), box = make('div', 'h-sheet hallp-sheet'), head = make('header', 'hallp-head'), title = make('h2', '', tr('atelierShop')), purse = make('span', 'hallas-purse'), many = make('b'), tabs = make('div', 'hallas-kinds'), body = make('div', 'hallp-body');
       el.hidden = true; el.tabIndex = -1; title.id = 'hallasTitle'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'hallasTitle'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', tr('atelierShopKinds'));
       purse.append(icon('fruit'), many); head.append(title, purse, button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => closeSheet()), tabs); box.append(head, body); el.append(box); mount.append(el);
-      const s = { el, body, tabs, many, purse, open: false, back: null, tab: window.ATELIER_GROUPS[0][0], timer: 0, busy: false, calm: 0 };
+      const s = { el, body, tabs, many, purse, title, open: false, selling: false, back: null, tab: window.ATELIER_GROUPS[0][0], timer: 0, busy: false, calm: 0 };
       for (const [id, pic] of window.ATELIER_GROUPS) { const b = button({ cls: 'h-tab', icon: pic, text: tr(`atelierGroup${WORD[id]}`) }, () => { if (s.tab === id) return; s.tab = id; play('pop', 0.6); browse(); }); b.dataset.group = id; tabs.append(b); }
       let pressed = null; el.addEventListener('pointerdown', e => { pressed = e.target === el ? e : null; }); el.addEventListener('click', e => { if (pressed && e.target === el && Math.hypot(e.clientX - pressed.clientX, e.clientY - pressed.clientY) < 12) closeSheet(); });
       el.addEventListener('click', e => { if (performance.now() < s.calm) { e.preventDefault(); e.stopPropagation(); } }, true);
@@ -391,7 +401,7 @@
     function purse() { sheet.many.textContent = fruits == null ? '–' : String(fruits); sheet.purse.setAttribute('role', 'img'); sheet.purse.setAttribute('aria-label', fruits == null ? tr('atelierShopFruitsNone') : tr('atelierShopFruits', { n: fruits })); }
     function openSheet(tab) {
       if (sheet.open || !work || work.saving) return; settle(); select(-1); if (H.fruits && H.fruits.have != null) fruits = H.fruits.have;
-      if (tab && WORD[tab]) sheet.tab = tab; sheet.open = true; clearTimeout(sheet.timer); sheet.el.hidden = false; browse(); void sheet.el.offsetWidth; sheet.el.classList.add('on'); cover(); dialog(sheet.el, { onEscape: () => { if (sheet.back && !sheet.busy) sheet.back(); else closeSheet(); } }); seeTab();
+      if (tab && WORD[tab]) sheet.tab = tab; sheet.selling = tab === 'sell'; sheet.title.textContent = tr(sheet.selling ? 'atelierSell' : 'atelierShop'); sheet.open = true; clearTimeout(sheet.timer); sheet.el.hidden = false; if (sheet.selling) sale(); else browse(); void sheet.el.offsetWidth; sheet.el.classList.add('on'); cover(); dialog(sheet.el, { onEscape: () => { if (sheet.back && !sheet.busy) sheet.back(); else closeSheet(); } }); seeTab();
     }
     function closeSheet() {
       if (!sheet.open) return; sheet.open = false; sheet.back = null; sheet.el.classList.remove('on'); endDialog(sheet.el); sheet.timer = setTimeout(() => { sheet.el.hidden = true; sheet.body.textContent = ''; }, still() ? 0 : FADE); uncover(); fill(); tell();
@@ -407,6 +417,36 @@
         if (n && i.price) { const h = make('span', 'h-badge'); if (surface(i)) h.append(icon('check')); else h.textContent = `×${n}`; b.append(h); } grid.append(b);
       }
       sheet.body.textContent = ''; sheet.body.append(grid); sheet.body.scrollTop = top; if (focus) (sheet.body.querySelector(`[data-key="${focus}"]`) || sheet.el).focus({ preventScroll: true });
+    }
+
+    // What can be given back, and what for.
+    function sale(focus = null, top = 0) {
+      sheet.back = null; sheet.el.dataset.step = 'sell'; sheet.tabs.hidden = true; purse(); const grid = make('div', 'hallas-grid'), list = forSale();
+      for (const i of list) {
+        const n = spare(i), b = button({ cls: 'h-tile', text: named(i.key), label: [named(i.key), n > 1 ? tr('atelierShopHave', { n }) : '', tr('atelierSellGet', { n: worth(i) })].filter(Boolean).join(', ') }, () => { play('pop'); part(i); });
+        b.dataset.key = i.key; b.prepend(window.atelierItemPic(i.key, 84)); const get = make('span', 'hallas-cost'); get.append(icon('fruit'), make('b', '', `+${worth(i)}`)); b.append(get); if (n > 1) b.append(make('span', 'h-badge', `×${n}`)); grid.append(b);
+      }
+      sheet.body.textContent = ''; sheet.body.append(list.length ? grid : make('p', 'hallas-none', tr('atelierSellNone'))); sheet.body.scrollTop = top; if (focus) (sheet.body.querySelector(`[data-key="${focus}"]`) || sheet.body.querySelector('button') || sheet.el).focus({ preventScroll: true });
+    }
+    // One of them, large: gone for good, so it is asked once more.
+    function part(i) {
+      const top = sheet.body.scrollTop, card = make('div', 'hallas-one sure'), pic = make('div', 'hallas-pic'), words = make('div', 'hallas-say'), ask = make('p', 'hallas-ask'), note = make('p', 'h-text hallas-note'), row = make('div', 'hallc-row hallas-row'), id = `sell ${i.key}`;
+      const back = () => { sheet.calm = performance.now() + CALM; sale(i.key, top); }, no = button({ cls: 'h-btn', text: tr('atelierSellNo') }, () => { if (!sheet.busy) back(); });
+      ask.setAttribute('role', 'status'); ask.id = 'hallasAsk'; note.id = 'hallasNote'; words.append(make('strong', 'hallas-called', named(i.key)), ask, note); card.append(pic, words, row); pic.append(window.atelierItemPic(i.key, 128)); portrait(i, pic);
+      sheet.calm = performance.now() + CALM; sheet.back = back; sheet.el.dataset.step = 'one'; sheet.body.textContent = ''; sheet.body.append(card); sheet.body.scrollTop = 0;
+      // Put away, but the room as it was saved still has it.
+      if (spare(i, true) < 1) { ask.textContent = tr('atelierSellPlaced'); row.append(no); no.focus({ preventScroll: true }); return; }
+      ask.textContent = tr('atelierSellAsk', { n: worth(i) }); note.textContent = tr('atelierSellNote', { have: owned.get(i.key) || 0 });
+      const yes = button({ cls: 'h-btn main', icon: 'fruit', text: tr('atelierSellYes') }, go); yes.setAttribute('aria-describedby', 'hallasAsk hallasNote'); row.append(yes, no); yes.focus({ preventScroll: true });
+      async function go() {
+        if (sheet.busy) return; sheet.busy = true; card.classList.add('busy'); for (const b of row.children) b.setAttribute('aria-disabled', 'true'); ask.textContent = tr('atelierSellWait'); note.textContent = '';
+        const mine = turn; if (!tickets.has(id)) tickets.set(id, ticket()); let r = null; try { r = await data.sell(i.key, tickets.get(id)); } catch (e) { console.error('hall atelier shop error:', e); r = { ok: false, lost: true }; }
+        sheet.busy = false; if (!r.lost) tickets.delete(id); if (r.owned) owned = keepOrder(r.owned, null); if (r.fruits != null) { fruits = r.fruits; if (shop.onFruits) shop.onFruits(fruits); }
+        const here = sheet.open && card.isConnected && mine === turn; card.classList.remove('busy'); for (const b of row.children) b.removeAttribute('aria-disabled'); if (here) purse(); else if (work) fill();
+        if (r.ok) { play('gift', 0.8); toast(tr('atelierSellDone', { n: r.got })); if (here) back(); return; }
+        const word = tr(r.lost ? 'atelierSellLost' : r.reason === 'placed' ? 'atelierSellPlaced' : 'atelierSellFailed'); if (!here) { toast(word); return; }
+        sheet.calm = performance.now() + CALM; ask.textContent = word;
+      }
     }
 
     // One of them, large: what it costs, and whether it comes along.

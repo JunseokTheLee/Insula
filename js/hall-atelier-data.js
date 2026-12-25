@@ -27,7 +27,7 @@
   const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   const plan = () => H.atelierPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.atelierData = { there, mine, visit, look, save, open, buy, photos, hang, unhang };
+  H.atelierData = { there, mine, visit, look, save, open, buy, sell, photos, hang, unhang };
 
   // ---------- asking ----------
   // { data }, { off: true }: there are no ateliers, or { lost: true }: ask again another time.
@@ -39,6 +39,8 @@
     try {
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
+      // Selling came later (updates/0071_game_fruits.sql): without it there are ateliers all the same.
+      if (isSchemaMismatchError(error) && fn === 'atelier_sell') return { off: true };
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0070_atelier.sql has not been applied, no ateliers'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
@@ -65,7 +67,7 @@
     const by = toPerson(d.by); if (by.id && isUserBlocked(by.id)) return null;
     return { id: whole(d.id, 0), by, at: d.at || null, scene: d.scene, mine: d.mine === true };
   }
-  const WHY = ['signin', 'closed', 'none', 'off', 'missing', 'place', 'fruits', 'full', 'today'], why = r => (WHY.includes(r) ? r : 'error');
+  const WHY = ['signin', 'closed', 'none', 'off', 'missing', 'place', 'fruits', 'full', 'today', 'placed', 'free'], why = r => (WHY.includes(r) ? r : 'error');
   // One of the functions that need an account and may say no.
   async function act(fn, args, more = () => ({})) {
     try {
@@ -111,6 +113,12 @@
   // The same ticket is never paid twice, so after a lost answer asking again is the way to find out.
   async function buy(key, ticket) {
     const go = () => act('atelier_buy', { p_key: key, p_ticket: ticket }, d => ({ owned: d.owned ? toOwned(d.owned) : null, fruits: whole(d.fruits, null) }));
+    const r = await go(); if (!r.lost) return r; await pause(1200); return go();
+  }
+
+  // One of it for half its price; the ticket as above.
+  async function sell(key, ticket) {
+    const go = () => act('atelier_sell', { p_key: key, p_ticket: ticket }, d => ({ owned: d.owned ? toOwned(d.owned) : null, fruits: whole(d.fruits, null), got: whole(d.got, 0) }));
     const r = await go(); if (!r.lost) return r; await pause(1200); return go();
   }
 

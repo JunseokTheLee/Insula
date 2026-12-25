@@ -6,7 +6,10 @@
 // The server draws the item and decides whether there is one at all
 // (hall_claim_item, supabase_hall.sql): one per finished round, so asking
 // again for the same round returns the same item, marked `already`. Whoever
-// has had as many as there are in a day (miniItemsPerDay) is told so instead.
+// has had as many as there are in a day (miniItemsPerDay) gets a picture fruit
+// for each further round (mini_fruit, supabase/updates/0071_game_fruits.sql),
+// and once those are gone too (miniFruitsPerDay), or where there are none, is
+// told so.
 //
 // Needs common.js, auth.js, the i18n file and js/hall-catalog.js loaded first.
 
@@ -17,6 +20,17 @@ function itemRewardLettering() {
   const l = document.createElement('link'); l.id = 'juaFont'; l.rel = 'stylesheet';
   l.href = 'https://fonts.googleapis.com/css2?family=Jua&display=swap';
   document.head.append(l);
+}
+
+// The fruit for a finished round that gives no item any more: mini_fruit's
+// answer, or null while there is nothing of the kind.
+async function itemRewardFruit(session, s) {
+  if (!(s.miniFruitsPerDay > 0) || s.gardenFruitEnabled !== true || s.gardenEnabled !== true) return null;
+  try {
+    const { data, error } = await sb.rpc('mini_fruit', { p_session: session });
+    if (error) { if (!isSchemaMismatchError(error)) console.error('mini_fruit error:', error); return null; }
+    return data;
+  } catch (e) { console.error('mini_fruit threw:', e); return null; }
 }
 
 // box    the empty .item-reward element of the result screen
@@ -53,11 +67,17 @@ async function showItemReward(box, claim) {
   if (!mine() || !r) return null;
   // Only finished rounds are asked for, so 'none' has one meaning: enough for a day.
   if (!r.ok && r.reason === 'none' && claim.game === 'mini') {
-    const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = 'done';
-    const gift = document.createElement('span'); gift.className = 'hi hi-gift'; gift.setAttribute('aria-hidden', 'true'); pic.append(gift);
+    const f = await itemRewardFruit(claim.session, s); if (!mine()) return null;
+    const won = !!f && f.ok === true, all = !!f && f.reason === 'many';
+    // The hall shows how many I have in several places (js/hall-garden-fruits.js).
+    if (won && window.Hall && Hall.fruits && Number.isInteger(f.have)) Hall.fruits.set(f.have);
+    const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = won ? 'fruit' : 'done';
+    const gift = document.createElement('span'); gift.className = `hi hi-${won ? 'fruit' : 'gift'}`; gift.setAttribute('aria-hidden', 'true'); pic.append(gift);
     const body = document.createElement('div'), head = document.createElement('p'), text = document.createElement('p');
-    head.className = 'item-reward-done'; head.textContent = tr('itemRewardDone');
-    text.className = 'item-reward-hint'; text.textContent = tr('itemRewardDoneHint', { n: s.miniItemsPerDay });
+    head.className = 'item-reward-done'; head.textContent = tr(won ? 'itemRewardFruit' : all ? 'itemRewardAllDone' : 'itemRewardDone');
+    text.className = 'item-reward-hint'; text.textContent = won
+      ? tr(f.left > 0 ? 'itemRewardFruitHint' : 'itemRewardFruitLast', { have: f.have, left: f.left })
+      : tr(all ? 'itemRewardAllDoneHint' : 'itemRewardDoneHint', { n: s.miniItemsPerDay, fruits: s.miniFruitsPerDay });
     body.append(head, text); box.append(pic, body); box.hidden = false;
     return null;
   }

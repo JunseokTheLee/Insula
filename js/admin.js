@@ -870,6 +870,64 @@ function adminVisitsChartSvg(rows) {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(tr('adminVisitsChartLabel', { n: rows.length }))}">${parts.join('')}</svg>`;
 }
 
+// ---------- mini games (mini_days) ----------
+// admin_mini_stats(p_days) (supabase/updates/0071_game_fruits.sql): finished
+// rounds per day and game for the last days, and everything there ever was per
+// game. One row per game, the easiest first as everywhere, each with ten small
+// bars; all of them share one scale, so the games can be compared.
+const ADMIN_MINI_GAMES = [['match', 'miniMatch'], ['swap', 'miniSwap'], ['bubble', 'miniBubble'], ['brick', 'miniBrick'], ['land', 'miniLand']];
+async function loadAdminMini() {
+  const table = document.getElementById('adminMiniGames'), tiles = document.getElementById('adminMiniTiles');
+  if (!table || !tiles) return;
+  const { data, error } = await sb.rpc('admin_mini_stats', { p_days: ADMIN_VISIT_DAYS });
+  if (error || !data) {
+    if (error && !isSchemaMismatchError(error)) console.error('admin_mini_stats error:', error);
+    adminShow('adminMiniUnavailable', true);
+    adminShow('adminMiniBody', false);
+    return;
+  }
+  adminShow('adminMiniUnavailable', false);
+  adminShow('adminMiniBody', true);
+  // The last ten days as YYYY-MM-DD, in UTC so that no clock change matters.
+  const end = Date.parse(data.today + 'T00:00:00Z');
+  const days = Array.from({ length: ADMIN_VISIT_DAYS }, (_, i) => new Date(end - (ADMIN_VISIT_DAYS - 1 - i) * 864e5).toISOString().slice(0, 10));
+  const at = new Map((data.days || []).map(d => [`${d.day} ${d.game}`, { members: Number(d.members || 0), guests: Number(d.guests || 0) }]));
+  const add = list => list.reduce((a, b) => ({ members: a.members + b.members, guests: a.guests + b.guests }), { members: 0, guests: 0 });
+  const games = ADMIN_MINI_GAMES.map(([key, word]) => {
+    const row = days.map(day => at.get(`${day} ${key}`) || { members: 0, guests: 0 }), all = (data.games || []).find(g => g.game === key) || {};
+    return { key, name: tr(word), row, today: row[row.length - 1], ten: add(row), all: { members: Number(all.members || 0), guests: Number(all.guests || 0) },
+      rate: all.begun > 0 ? Math.min(100, Math.round(100 * all.done / all.begun)) : null, people: Number(all.people || 0) };
+  });
+  const sum = d => d.members + d.guests, today = add(games.map(g => g.today)), ten = add(games.map(g => g.ten)), all = add(games.map(g => g.all));
+  const split = d => tr('adminMiniSplit', { members: adminNum(d.members), guests: adminNum(d.guests) });
+  const best = games.reduce((a, b) => (sum(b.ten) > sum(a.ten) ? b : a));
+  const tile = (look, k, v, s) => `<div class="admin-usage-tile ${look}"><div class="admin-usage-k">${escapeHtml(k)}</div><div class="admin-usage-v">${escapeHtml(v)}</div><div class="admin-usage-s">${escapeHtml(s)}</div></div>`;
+  tiles.innerHTML = tile('butter', tr('adminMiniToday'), adminNum(sum(today)), split(today))
+    + tile('butter', tr('adminMiniTen', { n: days.length }), adminNum(sum(ten)), split(ten))
+    + tile('blue', tr('adminMiniAll'), adminNum(sum(all)), tr('adminMiniPeople', { n: adminNum(data.people) }))
+    + tile('mint', tr('adminMiniBest', { n: days.length }), sum(best.ten) ? best.name : '—', sum(best.ten) ? tr('adminMiniRounds', { n: adminNum(sum(best.ten)) }) : '');
+  const max = Math.max(1, ...games.flatMap(g => g.row.map(sum)));
+  const cell = (cls, word, v, title = '') => `<td class="${cls}" data-word="${escapeHtml(word)}"${title ? ` title="${escapeHtml(title)}"` : ''}>${escapeHtml(v)}</td>`;
+  table.innerHTML = `<table><thead><tr><th scope="col">${escapeHtml(tr('adminMiniGame'))}</th><th scope="col">${escapeHtml(tr('adminMiniDays', { n: days.length }))}</th>`
+    + ['adminMiniToday', 'adminMiniTenShort', 'adminMiniAll', 'adminMiniRate'].map(w => `<th scope="col" class="num">${escapeHtml(tr(w, { n: days.length }))}</th>`).join('') + '</tr></thead><tbody>'
+    + games.map(g => `<tr><th scope="row"><span class="hi hi-g-${g.key}" aria-hidden="true"></span><span>${escapeHtml(g.name)}</span></th><td class="bars">${adminMiniBars(g, days, max)}</td>`
+      + cell('num', tr('adminMiniToday'), adminNum(sum(g.today)), split(g.today)) + cell('num', tr('adminMiniTenShort', { n: days.length }), adminNum(sum(g.ten)), split(g.ten))
+      + cell('num', tr('adminMiniAll'), adminNum(sum(g.all)), `${split(g.all)} · ${tr('adminMiniPeople', { n: adminNum(g.people) })}`) + cell('num', tr('adminMiniRate'), g.rate == null ? '—' : `${g.rate}%`) + '</tr>').join('')
+    + '</tbody></table>';
+}
+function adminMiniBars(g, days, max) {
+  const W = 260, H = 64, slot = W / days.length, w = slot * 0.64, foot = 15, area = H - foot - 4, base = H - foot, short = iso => iso.slice(5).replace('-', '/').replace(/^0/, '').replace('/0', '/');
+  const parts = [`<line class="admin-chart-axis" x1="0" y1="${base + 1}" x2="${W}" y2="${base + 1}"/>`];
+  g.row.forEach((d, i) => {
+    const x = (slot * i + (slot - w) / 2).toFixed(1), gh = area * d.guests / max, mh = area * d.members / max, total = d.members + d.guests;
+    parts.push(`<g><title>${escapeHtml(tr('adminMiniTip', { game: g.name, date: short(days[i]), total: adminNum(total), members: adminNum(d.members), guests: adminNum(d.guests) }))}</title><path class="admin-mini-hit" d="M${(slot * i).toFixed(1)} 0h${slot.toFixed(1)}v${H}h-${slot.toFixed(1)}z"/>`
+      + (gh ? `<rect class="admin-bar-guests" x="${x}" y="${(base - gh).toFixed(1)}" width="${w.toFixed(1)}" height="${gh.toFixed(1)}"/>` : '')
+      + (mh ? `<rect class="admin-bar-members" x="${x}" y="${(base - gh - mh).toFixed(1)}" width="${w.toFixed(1)}" height="${mh.toFixed(1)}"/>` : '')
+      + (i === 0 || i === days.length - 1 ? `<text class="admin-chart-day" x="${i ? W : 0}" y="${H - 2}" text-anchor="${i ? 'end' : 'start'}">${short(days[i])}</text>` : '') + '</g>');
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(tr('adminMiniBars', { game: g.name, n: days.length }))}">${parts.join('')}</svg>`;
+}
+
 // ---------- site options (site_settings) ----------
 // The checkboxes are static HTML (en/ko admin.html) tagged
 // data-setting="<key>"; this binds each one to the site_settings row
@@ -1712,7 +1770,7 @@ async function loadAdminReportsBadge() {
 // fire nine requests before showing anything. The hash keeps a tab across a
 // refresh and makes it linkable.
 const ADMIN_TAB_LOADERS = {
-  dashboard: () => Promise.all([loadAdminVisits(), loadAdminUsage()]),
+  dashboard: () => Promise.all([loadAdminVisits(), loadAdminMini(), loadAdminUsage()]),
   reports:   () => loadAdminReports(),
   artworks:  () => resetAdminArtworks(),
   comments:  () => resetAdminComments(),

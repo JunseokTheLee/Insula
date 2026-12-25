@@ -96,6 +96,12 @@
         if (!i) return no('none'); if (i.price === 0 || owns(key) >= (i.kind === 'paper' || i.kind === 'boards' ? 1 : P.SAME)) return no('full'); if (n < i.price) return no('fruits');
         paid.set(ticket, key); owned.set(key, owns(key) + 1); purse = n - i.price; return { ok: true, owned: list(), fruits: purse, reason: null };
       },
+      atelier_sell: ({ p_key: key, p_ticket: ticket }) => {
+        member(); const i = of(key), s = ours(), got = Math.max(1, Math.floor(((i || {}).price || 0) / 2)), no = reason => ({ ok: false, owned: list(), fruits: have(), got: 0, reason });
+        if (paid.has(ticket)) return { ok: true, owned: list(), fruits: have(), got, reason: null };
+        if (!i || !owns(key)) return no('none'); if (i.price === 0) return no('free'); if (owns(key) <= s.things.filter(t => t.key === key).length + (s.wall === key || s.floor === key)) return no('placed');
+        paid.set(ticket, key); if (owns(key) > 1) owned.set(key, owns(key) - 1); else owned.delete(key); purse = have() + got; return { ok: true, owned: list(), fruits: purse, got, reason: null };
+      },
       atelier_photos: ({ p_owner: id, p_all: all }) => (may(id) ? [] : photosOf(id).slice(0, all ? P.ALBUM : P.WALL_PHOTOS + 1).map(p => toPhoto(p, id))),
       atelier_hang: ({ p_owner: id, p_scene: c }) => {
         member(); const s = stateOf(id), l = photosOf(id), no = may(id) || (l.length >= P.ALBUM ? 'full' : l.filter(p => p.by === myId() && Date.now() - new Date(p.at) < 864e5).length >= 5 ? 'today' : ''); if (no) return { ok: false, photo: null, reason: no };

@@ -56,6 +56,7 @@
 .hallas-list .h-tile > span:not([class]){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;overflow-wrap:anywhere;}
 .hallas-list .h-tile .h-badge{position:absolute;top:-6px;right:-4px;} .hallas-list .h-tile[aria-pressed="true"]{--face:#fff1d2;}
 .hallas-list .hallas-more{--face:var(--h-butter);--lip:var(--h-butter-lip);justify-content:center;gap:6px;font-size:15px;} .hallas-more .hi{font-size:40px;}
+.hallas-list .hallas-trade{--face:#ffd6d3;--lip:#f0b0ac;justify-content:center;gap:6px;font-size:15px;} .hallas-trade .hi{font-size:40px;}
 .hallas-none{align-self:center;max-width:230px;padding:0 8px;--font:var(--h-cute);font-size:16px;line-height:1.35;color:var(--h-ink-2);word-break:keep-all;text-wrap:balance;}
 /* Let go of over the tray, a thing goes back into the box. */
 .hallas.over .hallas-tray{background:#ffe3dc;} .hallas.over .hallas-tray::before{opacity:0;}
@@ -92,6 +93,7 @@
 .hallas-kinds .h-tab{flex:none;gap:5px;min-height:42px;padding-inline:13px;box-shadow:0 4px 0 var(--lip);} .hallas-kinds .h-tab .hi{font-size:21px;margin-left:-4px;}
 .hallas-kinds .h-tab[aria-pressed="true"]{--face:#ffe9ae;box-shadow:inset 0 0 0 3px var(--h-coral),0 1px 0 var(--h-coral-lip);}
 .hallas-shop:not([data-step]) .hallp-body{flex-basis:640px;}
+.hallas-shop .hallas-none{max-width:none;padding:22px 20px 34px;font-size:18px;text-align:center;}
 .hallas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(max(98px,7.4ch),46%),1fr));gap:16px 11px;padding:9px 5px 10px;}
 .hallas-grid .h-tile{--face:var(--h-milk);gap:4px;padding:8px 5px 10px;font-size:15px;} .hallas-grid .h-tile > span:not([class]){flex:1 0 auto;max-width:100%;overflow-wrap:anywhere;}
 .hallas-grid .h-badge{position:absolute;top:-8px;right:-5px;background:var(--h-mint);} .hallas-grid .h-badge .hi{font-size:17px;}

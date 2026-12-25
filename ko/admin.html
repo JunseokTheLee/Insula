@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-175652">
-<link rel="stylesheet" href="/css/kit.css?v=20261225-175652">
-<link rel="stylesheet" href="/css/base.css?v=20261225-175652">
-<link rel="stylesheet" href="/css/admin.css?v=20261225-175652">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-182606">
+<link rel="stylesheet" href="/css/kit.css?v=20261225-182606">
+<link rel="stylesheet" href="/css/base.css?v=20261225-182606">
+<link rel="stylesheet" href="/css/admin.css?v=20261225-182606">
 </head>
 
 <body>
@@ -101,6 +101,17 @@
               <div class="admin-usage-tile mint"><div class="admin-usage-k">오늘 신규 회원</div><div class="admin-usage-v" id="adminVisitsNewMembers">—</div><div class="admin-usage-s">10일 합계 <span id="adminVisitsNewMembersAll">—</span></div></div>
             </div>
             <div class="admin-chart" id="adminVisitsChart"></div>
+            <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-members"></i>회원</span><span><i class="admin-chart-swatch admin-bar-guests"></i>게스트</span></div>
+          </div>
+        </section>
+
+        <section class="admin-section" id="adminMiniSection">
+          <h2 class="play-kicker"><span class="hi hi-g-match" aria-hidden="true"></span>게임 통계</h2>
+          <p class="admin-help">끝까지 한 판의 수입니다(한국 시간 기준). 게임 페이지와 정원의 놀이판을 모두 셉니다. <strong>회원</strong>은 미니 게임을 연 날부터, <strong>게스트</strong>는 "DB 업데이트" 의 <code>0071 game_fruits</code> 를 적용한 때부터 세며, 게스트는 누구인지 남기지 않고 횟수만 셉니다. <strong>끝까지 한 비율</strong>은 0071 을 적용한 뒤 회원이 시작한 판 가운데 끝낸 비율입니다.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminMiniUnavailable" style="display:none;">아직 사용할 수 없습니다 — "DB 업데이트" 탭에서 <code>0071 game_fruits</code> 를 적용하세요.</p>
+          <div id="adminMiniBody" style="display:none;">
+            <div class="admin-usage" id="adminMiniTiles"></div>
+            <div class="admin-chart admin-mini" id="adminMiniGames"></div>
             <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-members"></i>회원</span><span><i class="admin-chart-swatch admin-bar-guests"></i>게스트</span></div>
           </div>
         </section>
@@ -605,6 +616,10 @@
                 <div class="admin-range"><input id="adminMiniItems" type="range" min="0" max="100" step="1" data-setting="miniItemsPerDay" disabled><output for="adminMiniItems" data-setting-output="miniItemsPerDay">20</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
+                <label for="adminMiniFruits">아이템을 다 받은 뒤 하루에 받는 <strong>그림열매 수</strong>: 하루치 아이템을 모두 받은 뒤에는 한 판을 끝낼 때마다 그림열매를 1개씩 줍니다. 한 사람이 24시간 동안 받을 수 있는 수입니다. 0 이면 주지 않습니다. 그림열매를 꺼 두면 나오지 않습니다. <em>("DB 업데이트" 의 0071 을 적용하면 20개)</em></label>
+                <div class="admin-range"><input id="adminMiniFruits" type="range" min="0" max="100" step="1" data-setting="miniFruitsPerDay" disabled><output for="adminMiniFruits" data-setting-output="miniFruitsPerDay">20</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
                 <label for="adminMiniBrickSpecial">그림 벽돌 깨기에서 <strong>특별 아이템</strong>이 나올 확률(%): 왕관·갓·카메라 등 16가지는 벽돌 깨기와 땅따먹기에서만 나옵니다. <em>(기본: 25%)</em></label>
                 <div class="admin-range"><input id="adminMiniBrickSpecial" type="range" min="0" max="100" step="5" data-setting="miniBrickSpecial" disabled><output for="adminMiniBrickSpecial" data-setting-output="miniBrickSpecial">25</output></div>
               </div>
@@ -985,16 +1000,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261225-175652"></script>
-<script src="/js/i18n/ko.js?v=20261225-175652"></script>
-<script src="/js/common.js?v=20261225-175652"></script>
-<script src="/js/auth.js?v=20261225-175652"></script>
-<script src="/js/notifications.js?v=20261225-175652"></script>
-<script src="/js/push.js?v=20261225-175652"></script>
-<script src="/js/color-engine.js?v=20261225-175652"></script>
-<script src="/js/matching.js?v=20261225-175652"></script>
-<script src="/js/admin-db.js?v=20261225-175652"></script>
-<script src="/js/admin.js?v=20261225-175652"></script>
+<script src="/js/supabase-client.js?v=20261225-182606"></script>
+<script src="/js/i18n/ko.js?v=20261225-182606"></script>
+<script src="/js/common.js?v=20261225-182606"></script>
+<script src="/js/auth.js?v=20261225-182606"></script>
+<script src="/js/notifications.js?v=20261225-182606"></script>
+<script src="/js/push.js?v=20261225-182606"></script>
+<script src="/js/color-engine.js?v=20261225-182606"></script>
+<script src="/js/matching.js?v=20261225-182606"></script>
+<script src="/js/admin-db.js?v=20261225-182606"></script>
+<script src="/js/admin.js?v=20261225-182606"></script>
 
 </body>
 </html>

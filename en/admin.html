@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-175652">
-<link rel="stylesheet" href="/css/kit.css?v=20261225-175652">
-<link rel="stylesheet" href="/css/base.css?v=20261225-175652">
-<link rel="stylesheet" href="/css/admin.css?v=20261225-175652">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-182606">
+<link rel="stylesheet" href="/css/kit.css?v=20261225-182606">
+<link rel="stylesheet" href="/css/base.css?v=20261225-182606">
+<link rel="stylesheet" href="/css/admin.css?v=20261225-182606">
 </head>
 <body>
 
@@ -96,6 +96,17 @@
               <div class="admin-usage-tile mint"><div class="admin-usage-k">New members today</div><div class="admin-usage-v" id="adminVisitsNewMembers">—</div><div class="admin-usage-s"><span id="adminVisitsNewMembersAll">—</span> in 10 days</div></div>
             </div>
             <div class="admin-chart" id="adminVisitsChart"></div>
+            <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-members"></i>Members</span><span><i class="admin-chart-swatch admin-bar-guests"></i>Guests</span></div>
+          </div>
+        </section>
+
+        <section class="admin-section" id="adminMiniSection">
+          <h2 class="play-kicker"><span class="hi hi-g-match" aria-hidden="true"></span>Mini games</h2>
+          <p class="admin-help">Rounds played to the end, by day in Korea, on the game page and on the pads in the garden. <strong>Members</strong> are counted from the day the mini games opened, <strong>guests</strong> from the moment <code>0071 game_fruits</code> is applied on the "DB updates" tab — a number only, never who it was. <strong>Finished</strong> is the share of the rounds members have begun since then that were played to the end.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminMiniUnavailable" style="display:none;">Not available yet — apply <code>0071 game_fruits</code> on the "DB updates" tab.</p>
+          <div id="adminMiniBody" style="display:none;">
+            <div class="admin-usage" id="adminMiniTiles"></div>
+            <div class="admin-chart admin-mini" id="adminMiniGames"></div>
             <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-members"></i>Members</span><span><i class="admin-chart-swatch admin-bar-guests"></i>Guests</span></div>
           </div>
         </section>
@@ -600,6 +611,10 @@
                 <div class="admin-range"><input id="adminMiniItems" type="range" min="0" max="100" step="1" data-setting="miniItemsPerDay" disabled><output for="adminMiniItems" data-setting-output="miniItemsPerDay">20</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
+                <label for="adminMiniFruits"><strong>Picture fruits a day</strong> once the items are gone: each further round gives one fruit, and this is how many one person can get in 24 hours. 0 gives none, and so does switching the picture fruits off. <em>(20 once update 0071 has been applied)</em></label>
+                <div class="admin-range"><input id="adminMiniFruits" type="range" min="0" max="100" step="1" data-setting="miniFruitsPerDay" disabled><output for="adminMiniFruits" data-setting-output="miniFruitsPerDay">20</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
                 <label for="adminMiniBrickSpecial">Chance of a <strong>special item</strong> from Picture Bricks (%): the crown, the gat, the camera and 13 more come from Picture Bricks and Land of the Picture only. <em>(default: 25%)</em></label>
                 <div class="admin-range"><input id="adminMiniBrickSpecial" type="range" min="0" max="100" step="5" data-setting="miniBrickSpecial" disabled><output for="adminMiniBrickSpecial" data-setting-output="miniBrickSpecial">25</output></div>
               </div>
@@ -881,15 +896,15 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261225-175652"></script>
-<script src="/js/i18n/en.js?v=20261225-175652"></script>
-<script src="/js/common.js?v=20261225-175652"></script>
-<script src="/js/auth.js?v=20261225-175652"></script>
-<script src="/js/notifications.js?v=20261225-175652"></script>
-<script src="/js/push.js?v=20261225-175652"></script>
-<script src="/js/color-engine.js?v=20261225-175652"></script>
-<script src="/js/matching.js?v=20261225-175652"></script>
-<script src="/js/admin-db.js?v=20261225-175652"></script>
-<script src="/js/admin.js?v=20261225-175652"></script>
+<script src="/js/supabase-client.js?v=20261225-182606"></script>
+<script src="/js/i18n/en.js?v=20261225-182606"></script>
+<script src="/js/common.js?v=20261225-182606"></script>
+<script src="/js/auth.js?v=20261225-182606"></script>
+<script src="/js/notifications.js?v=20261225-182606"></script>
+<script src="/js/push.js?v=20261225-182606"></script>
+<script src="/js/color-engine.js?v=20261225-182606"></script>
+<script src="/js/matching.js?v=20261225-182606"></script>
+<script src="/js/admin-db.js?v=20261225-182606"></script>
+<script src="/js/admin.js?v=20261225-182606"></script>
 </body>
 </html>

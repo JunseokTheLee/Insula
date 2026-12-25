@@ -131,7 +131,7 @@
 
   // ---------- a round, as the server sees it ----------
   // supabase/updates/0064_mini_games.sql: its clock is the one that counts, and
-  // a finished round gives one item. For a guest, and until that file has been
+  // a finished round gives one item, or a fruit (js/item-reward.js). For a guest, and until that file has been
   // applied, the games are the same and give nothing.
   async function call(fn, args) {
     try {
@@ -265,6 +265,8 @@
       if (!on) return; on = false; const turn = round, w = g.work, had = clock, gone = () => shut || turn !== round;
       stars = Math.max(1, Math.min(3, Math.round(stars)));
       if (ok) { g.pct(1); tune([0, 4, 7, 12], 0.25); level++; const all = notes().stars || {}; note({ stars: { ...all, [game]: (all[game] || 0) + stars } }); }
+      // A guest's round is a number and nothing else (updates/0071_game_fruits.sql).
+      if (ok && had && !me.id) call('mini_guest', { p_game: game });
       const paid = ok && session ? call('mini_finish', { p_session: session }) : null;
       await wait(ok ? 1500 : 900); if (gone()) return;
       const head = w.art_title || tr('miniUntitled'), s = Math.round(g.used), pic = $('.mini-whole img');

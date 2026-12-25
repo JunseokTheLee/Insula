@@ -729,6 +729,9 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // Items one member can win in 24 hours; the games go on without them. 0, and
   // no word of items anywhere, until update 0064 sets it to 20.
   miniItemsPerDay: 0,
+  // Once those are gone each further round gives a picture fruit, so many in
+  // 24 hours. 0 until update 0071 sets it to 20. (mini_fruit)
+  miniFruitsPerDay: 0,
   // In a hundred finished rounds of the two hardest games, how many give one of
   // the special things to wear. The other games never do. (hall_claim_item)
   miniBrickSpecial: 25,

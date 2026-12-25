@@ -64,6 +64,8 @@
 //   …open(who)                       { ok, state }
 //   …buy(key, ticket)                { ok, owned, fruits, reason: 'fruits' | 'full' | … }   ticket: a uuid made for this press of the
 //                                    button; the same one again answers the same and takes no fruits twice
+//   …sell(key, ticket)               { ok, owned, fruits, got, reason: 'placed' | 'free' | 'none' | … }   one of it for half its price; not
+//                                    while every one stands in the room as it was saved last
 //   …photos(ownerId, all)            [{ id, by: { id, name }, at, scene, mine }]   newest first: WALL_PHOTOS for the wall and
 //                                    .more when there are others; with all, up to ALBUM
 //   …hang(ownerId, { pose, x, z, yaw, camera, flower, paint })   { ok, photo, reason }     the database itself adds what I wear

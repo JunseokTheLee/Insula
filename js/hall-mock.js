@@ -116,9 +116,10 @@
     let waits = H.christmas(settings) ? own(ofXmas() || 'cookie') : null;
     H.data.christmas = async () => (H.christmas(settings) ? waits ? ok({ items: [{ key: waits, qty: 1 }], reason: null }) : no('already') : no('off'));
     H.data.christmasSeen = () => { waits = null; };
-    if (params.has('xmas') || params.has('spent')) {     // &spent: a game gives nothing more today
+    if (params.has('xmas') || params.has('spent')) {     // &spent: a game gives no more items today, but fruits; &spent=all: not even those
       const rpc = sb.rpc.bind(sb), round = () => { const key = own((H.christmas(settings) && ofXmas()) || 'cookie'), slot = window.hallItem(key).slot; return { ok: true, key, qty: items.get(key), kind: wearable(key) ? 'wear' : slot, tier: 2, already: false, reason: null }; };
-      const played = { mini_start: () => 'mock-round', mini_finish: () => ({ ok: true }), hall_claim_item: params.has('spent') ? () => ({ ok: false, already: false, reason: 'none' }) : round }; settings.miniItemsPerDay = 20;
+      const played = { mini_start: () => 'mock-round', mini_finish: () => ({ ok: true }), hall_claim_item: params.has('spent') ? () => ({ ok: false, already: false, reason: 'none' }) : round,
+        mini_fruit: () => (params.get('spent') === 'all' ? { ok: false, got: 0, left: 0, daily: 20, reason: 'many' } : { ok: true, got: 1, have: ((H.fruits && H.fruits.have) || 0) + 1, left: 7, daily: 20, reason: null }) }; settings.miniItemsPerDay = settings.miniFruitsPerDay = 20;
       sb.rpc = (fn, args) => (played[fn] ? Promise.resolve({ data: played[fn](), error: null }) : rpc(fn, args));
     }
 
