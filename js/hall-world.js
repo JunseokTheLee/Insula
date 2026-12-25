@@ -1406,6 +1406,7 @@
 
     const SLIP = e => (e.pointerType === 'mouse' ? 5 : 10);        // further than this and it is a drag, not a tap
     const down = e => {
+      if (e.isPrimary) held.clear();                 // the first finger: none can be left from before, even if its lifting went unheard
       if (!canTurn() || (e.pointerType === 'mouse' && e.button !== 0) || held.size > 1) return;
       held.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() }); try { canvas.setPointerCapture(e.pointerId); } catch (x) { /* pointer already gone */ }
       rig.vy = rig.vp = 0; if (held.size === 1) press = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: false }; else { press = null; pinch = apart(); }
@@ -1416,6 +1417,7 @@
       const dx = e.clientX - h.x, dy = e.clientY - h.y, now = performance.now(), dt = Math.max(0.008, (now - h.t) / 1000);
       if (press && !press.moved) { if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < SLIP(e)) return; press.moved = true; halt(); h.x = e.clientX; h.y = e.clientY; h.t = now; return; }
       h.x = e.clientX; h.y = e.clientY; h.t = now;
+      if (large && held.size > 1) { pinch = 0; return; }        // these two are bringing the page back to its size
       const part = 1 / held.size, ty = dx * 0.0052 * part, tp = dy * 0.0036 * part;
       if (held.size > 1) { const d = apart(); if (pinch > 0 && d > 0) zoom(pinch / d); pinch = d; }
       halt(); rig.hand = 0;
@@ -1428,11 +1430,11 @@
       const tap = press && press.id === e.pointerId && !press.moved && e.type === 'pointerup' && performance.now() - press.t < 700; press = null;
       if (tap && enabled && world.onTap) world.onTap(pick(e.clientX, e.clientY), e);
     };
-    const wheel = e => { e.preventDefault(); if (enabled) zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -140, 140) * (e.ctrlKey ? 0.009 : 0.0016))); };
+    const wheel = e => { if (large && e.ctrlKey) return; e.preventDefault(); if (enabled) zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 30 : 1), -140, 140) * (e.ctrlKey ? 0.009 : 0.0016))); };
     let hover = null;                                // the mouse moved: what is under it is looked up once a frame
     function showHover() { if (!hover) return; const e = hover; hover = null; const hit = enabled ? pick(e.clientX, e.clientY) : null; canvas.style.cursor = hit && hit.kind !== 'floor' ? 'pointer' : ''; }
 
-    const stickDown = e => { if (!enabled || stickAt.id != null) return; stickAt.id = e.pointerId; try { stick.base.setPointerCapture(e.pointerId); } catch (x) { /* gone */ } e.preventDefault(); stickMove(e); };
+    const stickDown = e => { if (!enabled || (stickAt.id != null && !e.isPrimary)) return; stickAt.id = e.pointerId; try { stick.base.setPointerCapture(e.pointerId); } catch (x) { /* gone */ } e.preventDefault(); stickMove(e); };
     const stickMove = e => {
       if (stickAt.id !== e.pointerId) return;
       const b = stick.base.getBoundingClientRect(), R = b.width / 2, x = (e.clientX - b.left - R) / (R * 0.82), y = (e.clientY - b.top - R) / (R * 0.82), d = Math.hypot(x, y), k = d < 0.14 ? 0 : 1 / Math.max(1, d);
@@ -1445,6 +1447,24 @@
       [stick.base, 'pointerdown', stickDown], [stick.base, 'pointermove', stickMove], [stick.base, 'pointerup', stickOff], [stick.base, 'pointercancel', stickOff], [stick.base, 'lostpointercapture', stickOff],
     ];
     for (const [el, type, fn, o] of listeners) el.addEventListener(type, fn, o);
+
+    // ---- the page enlarged ----
+    // Over the hall two fingers mean the camera's distance. Yet the page itself can be enlarged, on a card with small
+    // words, and is still so when the card is closed: then the buttons are off the screen and the canvas is all there is.
+    // Until it has its size again two fingers on the canvas (or on a trackpad: ctrl + wheel) are the browser's (.magnified,
+    // css/hall.css), one finger goes on looking round, and once somebody is told how to get back, in the middle of what can
+    // be seen.
+    let large = false, told = false, tipTimer = 0;
+    const tip = document.createElement('p'); tip.className = 'hall-unzoom'; tip.setAttribute('role', 'status'); stage.append(tip);
+    function placeTip(eye) { tip.style.transform = `translate3d(${(eye.offsetLeft + eye.width / 2).toFixed(1)}px,${(eye.offsetTop + eye.height * 0.72).toFixed(1)}px,0) scale(${(eye.width / document.documentElement.clientWidth).toFixed(4)}) translate(-50%,-50%)`; }
+    function sayHow(eye) {
+      if (!large || told) return; if (!enabled || !stage.classList.contains('ready')) { tipTimer = setTimeout(sayHow, 500, eye); return; }      // a card is being read, or the hall is not here yet
+      told = true; tip.textContent = tr('hallUnzoom'); placeTip(eye); tip.classList.add('on'); tipTimer = setTimeout(() => tip.classList.remove('on'), 6000);
+    }
+    const unwatch = typeof watchMagnified !== 'function' ? () => {} : watchMagnified(stage, (on, eye) => {
+      large = on;
+      if (!on) { clearTimeout(tipTimer); tip.classList.remove('on'); } else if (!told) { clearTimeout(tipTimer); tipTimer = setTimeout(sayHow, 600, eye); } else placeTip(eye);
+    });
 
     // ==================== every frame ====================
     function update(dt) {
@@ -1474,7 +1494,7 @@
     }
     function dispose() {
       gone = true; opening++; for (const [el, type, fn, o] of listeners) el.removeEventListener(type, fn, o);
-      close(); if (windows) windows.dispose(); for (const x of [flat, quad, shadowMat, planks, softMat.map, softMat, block, ...kept.values()]) x.dispose(); renderer.dispose();
+      unwatch(); clearTimeout(tipTimer); tip.remove(); close(); if (windows) windows.dispose(); for (const x of [flat, quad, shadowMat, planks, softMat.map, softMat, block, ...kept.values()]) x.dispose(); renderer.dispose();
     }
 
     resize();

@@ -20,6 +20,11 @@
 .mini-wait i{font-style:normal;text-align:center;word-break:keep-all;} .mini-wait.failed > span{display:none;}
 
 .mini-play{flex:1;min-height:0;margin:0 -14px;padding:12px 14px calc(10px + env(safe-area-inset-bottom,0px));overflow:hidden;touch-action:none;}
+/* Nor may the page be enlarged beside the board, where nothing would bring it
+   back; the card at the end can be, to read it. Enlarged already when the game
+   was opened: two fingers bring it back (js/common.js watchMagnified). */
+.mini-bar,.mini-wait{touch-action:none;} .mini:not(.magnified):has(.mini-end[hidden]){touch-action:none;}
+.mini.magnified,.mini.magnified :is(.mini-bar,.mini-wait){touch-action:manipulation;} .mini.magnified .mini-play{touch-action:pinch-zoom;}
 .mini-fit{display:flex;flex-direction:column;align-items:center;transform-origin:50% 0;}
 .mini-hud{display:flex;align-items:center;justify-content:space-between;align-self:stretch;min-height:32px;padding:0 6px;--font:var(--h-cute);font-size:calc(19px * var(--tx,1));line-height:1.2;}
 .mini-left{display:flex;align-items:center;gap:3px;} .mini-left .hi{font-size:28px;}

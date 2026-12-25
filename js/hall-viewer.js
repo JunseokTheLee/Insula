@@ -511,6 +511,7 @@
     const at = e => { const r = el.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; };
     const onPicture = p => p.x >= v.x && p.x <= v.x + v.fw * v.s && p.y >= v.y && p.y <= v.y + v.fh * v.s;
     function pinchOf() { const [p, q] = pointers.values(); return { d: Math.max(1, Math.hypot(p.x - q.x, p.y - q.y)), x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; }
+    const large = () => !!el.closest('.magnified');
     function startPinch() {
       const p = pinchOf(); if (gesture && gesture.swipe) slideBack();
       gesture = { kind: 'pinch', d0: p.d, cx: p.x, cy: p.y, s0: v.s, x0: v.x, y0: v.y }; clearTimeout(tapTimer); lastTap = null;
@@ -521,7 +522,7 @@
       if (!v || pointers.size > 1 || (e.pointerType === 'mouse' && e.button !== 0) || e.target.closest('button,a,.hallv-words')) return;
       const p = at(e); pointers.set(e.pointerId, p);
       try { el.setPointerCapture(e.pointerId); } catch (err) { /* not capturable: plain events still arrive */ }
-      if (pointers.size === 2) { if (v.fw) startPinch(); }
+      if (pointers.size === 2) { if (large()) { if (gesture && gesture.swipe) slideBack(); gesture = null; clearTimeout(tapTimer); lastTap = null; } else if (v.fw) startPinch(); }
       else gesture = { kind: 'press', id: e.pointerId, sx: p.x, sy: p.y, x0: v.x, y0: v.y, t: p.t, moved: false, swipe: false, mouse: e.pointerType === 'mouse', trail: [p] };
     });
     el.addEventListener('pointermove', e => {
@@ -580,14 +581,15 @@
       if (!on || reading) tapTimer = setTimeout(() => { lastTap = null; beside(); }, 300);
     }
     // One finger scrolls to the words (touch-action: pan-y); two never do, nor
-    // the one that stays down after a pinch.
-    win.addEventListener('touchmove', e => { if ((e.touches.length > 1 || zoomed()) && e.cancelable) e.preventDefault(); }, { passive: false });
+    // the one that stays down after a pinch. (While the page itself is enlarged
+    // two of them are for bringing it back: watchMagnified, js/common.js.)
+    win.addEventListener('touchmove', e => { if ((e.touches.length > 1 ? !large() : zoomed()) && e.cancelable) e.preventDefault(); }, { passive: false });
     // The wheel scrolls to the words and back. Turned up from the top it
     // zooms in — when it starts there, not when a scroll back up runs into it
     // — and one turn does one thing: zooming all the way out does not go on
     // into the words.
     el.addEventListener('wheel', e => {
-      if (!v || !v.fw) return;
+      if (!v || !v.fw || (e.ctrlKey && large())) return;
       const now = performance.now(), over = !!e.target.closest('.hallv-words');
       if (now - wheelAt > 250) wheelZooms = zoomed() || (!over && (e.ctrlKey || (scroller.scrollTop < 1 && e.deltaY < 0)));
       wheelAt = now; if (!wheelZooms && !zoomed()) return;

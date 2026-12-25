@@ -180,6 +180,7 @@
     const play = $('.mini-play'), fit = $('.mini-fit'), end = $('.mini-end'), board = $('.mini-board'), foot = $('.mini-foot'), rain = $('.mini-rain'), waiting = $('.mini-wait');
     $('.mini-name').textContent = name(game); $('.mini-wait i').textContent = tr('miniWait'); $('[data-back]').setAttribute('aria-label', tr('miniLeave'));
     const before = document.activeElement, flow = document.body.style.overflow; document.body.style.overflow = 'hidden'; document.body.append(root); root.focus({ preventScroll: true }); fitLetters();
+    const unwatch = typeof watchMagnified === 'function' ? watchMagnified(root) : () => {};
 
     let settings = {}, list = [], queue = [], first = artwork, level = 0, shut = false;
     let round = 0, g = null, one = null, on = false, clock = false, session = null, raf = 0, last = 0, ears = null, timers = [], keyDown = null, keyUp = null;
@@ -309,7 +310,7 @@
     }
 
     function close() {
-      if (shut) return; shut = true; round++; quit(); cancelAnimationFrame(raf); removeEventListener('resize', onSize); root.remove(); document.body.style.overflow = flow; now = null; if (local) window.__mini = null;
+      if (shut) return; shut = true; round++; quit(); cancelAnimationFrame(raf); unwatch(); removeEventListener('resize', onSize); root.remove(); document.body.style.overflow = flow; now = null; if (local) window.__mini = null;
       if (before && before.isConnected && before !== document.body) before.focus({ preventScroll: true });
       if (onClose) onClose();
     }

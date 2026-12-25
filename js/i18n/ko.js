@@ -197,6 +197,7 @@ const T = {
   hallUntitled: '제목 없는 작품', hallClose: '닫기', hallMenu: '메뉴', hallHelp: '둘러보는 방법', hallClosetTitle: '내 캐릭터 꾸미기',
   hallPeople: '{n}명', hallSoundOn: '소리 켜기', hallSoundOff: '소리 끄기',
   hallUnsupported: '이 기기에서는 3D 전시장을 열 수 없어요.', hallClosed: '지금은 전시장을 쉬고 있어요.', hallLoadFailed: '전시장을 불러오지 못했어요. 잠시 뒤 다시 들어와 주세요.', hallEmpty: '아직 전시할 작품이 없어요.',
+  hallUnzoom: '두 손가락으로 오므리면 원래 크기로 돌아와요',
   hallHintStart: '그림이나 바닥을 눌러 걸어가세요. 화면을 끌면 둘러볼 수 있어요',
   hallHintWalk: '작품으로 걸어가는 중', hallHintSoak: '잠시 머물러 색을 담아 보세요', hallHintArt: '그림을 누르면 크게 볼 수 있어요',
   hallHintDoor: '{title} — 문으로 걸어 들어가세요', hallHintSeat: '벤치에서 쉬는 중이에요. 움직이면 일어나요', hallHintSeatSnack: '쉬는 동안 간식을 꺼내 먹을 수 있어요', hallGarden: '우리의 정원', hallGardenN: '우리의 정원 {n}', hallHintEating: '간식을 먹는 중이에요', hallHintEatingTreat: '간식을 먹는 중이에요. 다 먹으면 재미있는 일이 생겨요',

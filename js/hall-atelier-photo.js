@@ -275,10 +275,10 @@
     el.addEventListener('pointermove', e => {
       const f = fingers.get(e.pointerId); if (!f) return; const dx = e.clientX - f.x, dy = e.clientY - f.y; f.x = e.clientX; f.y = e.clientY;
       if (fingers.size === 1) { swing(dx, dy); return; }
-      const [a, b] = [...fingers.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (gap > 10 && d > 10 && shoot) { zoom(gap / d); shoot.dist = shoot.want; } gap = d;
+      const [a, b] = [...fingers.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (gap > 10 && d > 10 && shoot && !el.closest('.magnified')) { zoom(gap / d); shoot.dist = shoot.want; } gap = d;
     });
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, e => { fingers.delete(e.pointerId); gap = 0; });
-    el.addEventListener('wheel', e => { if (!shoot) return; e.preventDefault(); zoom(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016)); }, { passive: false });
+    el.addEventListener('wheel', e => { if (!shoot || (e.ctrlKey && el.closest('.magnified'))) return; e.preventDefault(); zoom(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016)); }, { passive: false });
     renderer.domElement.addEventListener('webglcontextrestored', () => { if (shoot) shoot.dirty = true; });
 
     // Click. The picture is drawn from exactly what would be sent, so what comes out is what will hang there.

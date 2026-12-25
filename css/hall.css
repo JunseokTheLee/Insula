@@ -257,3 +257,29 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
 .hall.garden #hallRoomName,.hall.garden .hall-where:has(.hall-people[hidden]){display:none;}
 .hall.garden .hall-people{border:0;padding-left:0;margin-left:0;}
 .hall.garden #hallPrev,.hall.garden #hallNext,.hall.garden #hallFlower{visibility:hidden;}
+
+/* ---- two fingers ----
+   They bring the camera nearer, never the page: over the canvas that is said
+   above, and everything lying over it has to say so too, or one finger on a
+   button is enough to enlarge the page and push the buttons off the screen.
+   What is said here holds for all that is inside (a list has to name the way
+   it scrolls: in Safari a scroller starts afresh; the tray of feelings does so in
+   its own css). Not for the cards to be
+   read — the menu, the wardrobe, a plant, the map, the shop — which anybody may
+   enlarge. */
+.hall > :not(.hall-canvas,.hall-panels,.hall-loading,.hallf-tray),.hall-panels > :not(.hallv,.hallc,.hallp){touch-action:none;}
+.hallas-list{touch-action:pan-x;}
+@media (min-aspect-ratio:1/1){ .hallas-list{touch-action:pan-y;} }
+/* Enlarged all the same, on one of those cards (js/common.js watchMagnified):
+   now two fingers are the browser's wherever they come down. */
+.hall.magnified > :not(.hall-canvas,.hall-stick,.hall-panels,.hall-loading),.hall.magnified > .hall-panels > :not(.hallv,.hallc,.hallp,.hallat),.hall.magnified :is(.hallas-list,.hallas-list .h-tile,.hallf-tray *){touch-action:manipulation;}
+.hall.magnified > :is(.hall-canvas,.hall-stick),.hall.magnified > .hall-panels > :is(.hallv,.hallat){touch-action:pinch-zoom;}
+.hall.magnified :is(.hallv-window,.hallv-words,.hallap-stand){touch-action:pan-y pinch-zoom;}
+/* How to get back, said once: laid out at the corner of the hall and put in
+   the middle of what can be seen, at its usual size (js/hall-world.js). */
+.hall-unzoom{
+  position:absolute;left:0;top:0;z-index:4;width:max-content;max-width:min(300px,calc(100vw - 40px));margin:0;padding:13px 22px 12px;box-sizing:border-box;border-radius:24px;transform-origin:0 0;
+  background:var(--h-milk);box-shadow:0 4px 0 var(--h-lip),0 8px 18px var(--h-fall);--font:var(--h-cute);font-size:calc(17px * var(--tx));line-height:1.35;text-align:center;word-break:keep-all;text-wrap:balance;
+  pointer-events:none;opacity:0;will-change:opacity;transition:opacity .25s linear;
+}
+.hall-unzoom.on{opacity:1;}
