@@ -1,5 +1,6 @@
 // Hall.window — the arched windows in the hall's walls and the sea of Jeju
-// outside them, always moving a little (2026-12-24). Needs hall-core.js.
+// outside them, always moving a little (2026-12-24). Needs hall-core.js. Uses
+// hall-ships.js, when it is there: now and then a small ship sails past.
 //
 // Hall.window.SIZE   { w: 1.3, h: 2.99, sill: 0.66, depth: 0.36 } metres: the opening's width, its
 //                    height up to the top of the arch, how high its bottom edge is above the
@@ -14,7 +15,7 @@
 //                    the view. Its origin is on the floor below its middle, in the plane of the
 //                    wall's inner face; the room is at +z, the outside at -z. The sill stands
 //                    0.16 out into the room and 0.14 past the opening on either side.
-//   windows.update(dt)   moves the sea, the clouds and the glints in every window at once
+//   windows.update(dt)   moves the sea, the clouds, the glints and the ship in every window at once
 //   windows.dispose()
 //
 // A window is two draw calls: the frame (flat baked colours — which side of
@@ -139,9 +140,13 @@
       vSlope = (position.xy - eye.xy) / max(eye.z - position.z, 0.06);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     }`;
+  // The ship keeps to the coast's own metres (`x + vSpot.y`), which run on from window to window: the one that leaves
+  // this window comes into the next. They reach from about 3.3 to 9.4 in the outermost windows, seen as aslant as can be.
+  const SAILS = { reach: [3, 9.7], clear: 0.5, low: [0.10, 0.22], size: 0.64, speed: 0.07, first: 10 };
   const FRAGMENT = /* glsl */`
     uniform sampler2D sky, sea, land, front, dabs;
     uniform float time, drift;
+    ${H.ships ? H.ships.GLSL : ''}
     varying vec2 vAt, vSlope;
     varying vec3 vSpot;
     const float FAR = 2.5, SHORE = 1.1, NEAR = 0.6;    // how far behind the pane things stand, metres
@@ -190,6 +195,10 @@
       water += vec3(1.0, 0.97, 0.86) * dab.g * smoothstep(0.70, 1.0, turn) * (1.0 - 0.3 * near);
 
       col = mix(water * (1.0 - hill.a * 0.30 * exp(-down * 7.0)), mix(col, vec3(0.80, 0.93, 0.99), 0.35 * exp(-max(up, 0.0) * 5.0)) * (1.0 - hill.a) + hill.rgb, isSky);
+${H.ships ? `
+      // A ship, in front of the coast; the air between takes a little of its colour.
+      vec4 boat = aShip(vec2(x + vSpot.y, up), time);
+      col = col * (1.0 - boat.a) + mix(boat.rgb, vec3(0.80, 0.93, 0.99) * boat.a, 0.06);` : ''}
       col = col * (1.0 - wall.a) + wall.rgb * 1.08;
       col += (dab.r - 0.5) * mix(0.17, 0.12, wall.a);
       col = mix(col, vec3(1.0, 0.95, 0.84), 0.05);   // the room's warm light in the air between
@@ -262,6 +271,8 @@
       land: { value: hang(H.util.canvas(2, 2)) }, front: { value: hang(H.util.canvas(2, 2)) },
       dabs: { value: hang(brushwork(), true) }, time: { value: 4 }, drift: { value: 0 },
     };
+    const ships = H.ships ? H.ships.create({ THREE, ...SAILS }) : null;
+    if (ships) Object.assign(uniforms, ships.uniforms);
     const view = new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, toneMapped: false });
     const wood = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     view.userData.shared = wood.userData.shared = true;
@@ -288,11 +299,13 @@
         dt = Math.min(dt || 0, 0.1);
         uniforms.time.value += dt;
         uniforms.drift.value = (uniforms.drift.value + dt * 0.012) % (PIC.w / 175);
+        if (ships) ships.update(dt);
       },
       dispose() {
         if (gone) return;
         gone = true;
         for (const g of [frame, ...panes]) g.dispose();
+        // The ships' picture goes with the rest; three.js sends it up again should the garden still sail by it.
         for (const u of Object.values(uniforms)) if (u.value.isTexture) u.value.dispose();
         view.dispose(); wood.dispose();
       },
