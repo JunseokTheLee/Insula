@@ -27,6 +27,8 @@
 //   ?mock&garden       the garden, and the paint all but full: one more artwork will do
 //   ?mock&garden=full  every plot planted, all kinds and steps, by many people; a second zone with the rest
 //   ?mock&garden&poor  none of the plants is mine: the next one is my first
+//   ?mock&garden&tended=N   every grown plant has been given paint N times already (without it a few have: mine 0, 3, 12, 20,
+//                      35 times in turn); &notend: a grown plant takes paint only once it is picked, as before 0076
 //   ?mock&garden&guest I am not signed in: paint in this browser, looking on, no planting
 //                      The database of the garden is played here, with the rules of updates/0063_garden.sql, for
 //                      as long as the page is open; js/hall-garden-data.js is the real one. Two tabs share what
@@ -204,12 +206,18 @@
     // owner: a number in PEOPLE, or 'me'. Artwork numbers from FAKE on stand
     // for one of the real ones: which there are is known once the rooms are.
     const FAKE = 9e8; let real = [];
+    const asked = new URLSearchParams(location.search), all = Math.max(0, Math.floor(Number(asked.get('tended')) || 0)), TIMES = [0, 3, 12, 20, 35], turns = { me: 0, others: 0 };
+    settings.gardenTendEnabled = !asked.has('notend');
+    const posy = l => { const c = l.map(h => h.slice(1).toLowerCase()), v = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)), a = [...c].sort((x, y) => Math.max(...v(y)) - Math.min(...v(y)) - Math.max(...v(x)) + Math.min(...v(x)))[0], off = h => Math.hypot(...v(h).map((n, i) => n - v(a)[i])), b = [...c].sort((x, y) => off(y) - off(x))[0]; return `${a}.${off(b) >= 60 ? b : 'fff3d6'}`; };
+    // Whose turn it is with how many: of the others' only every third has been tended.
+    const times0 = owner => { if (all) return all; if (owner === 'me') return TIMES[turns.me++ % 5]; const n = turns.others++; return n % 3 ? 0 : TIMES[1 + (n / 3) % 4]; };
     const loadRooms = H.data.loadRooms;
     H.data.loadRooms = async (...a) => { const plan = await loadRooms(...a); real = plan.all.flatMap(o => o.works.map(w => w.id)); return plan; };
     function stand(zone, plot, kind, stage, owner) {
       const max = steps(P.KINDS[kind].size), s = clamp(stage, 1, max), palette = pick(PALETTES), id = plants.length + 1;
       plants.push({ id, zone, plot, kind, stage: s, max, colors: times(Math.min(14, s * 6), () => pick(palette)), seed: Math.floor(r() * 2147483647), owner: owner === 'me' && poor ? 8 : owner });
       works.set(id, times(s * need(), () => FAKE + Math.floor(r() * 5000)));
+      const p = plants[id - 1]; p.tended = s < max ? 0 : times0(p.owner); p.posies = times(Math.min(12, p.tended), () => posy([pick(palette), pick(pick(PALETTES))]));
     }
     const on = size => KINDS.filter(k => P.ON[k.size] === size), dealt = {};
     // The next kind and step for a plot of this size: every kind grown first, then each a different number of steps short of it.
@@ -230,7 +238,7 @@
     if (line) line.onmessage = ({ data: m }) => {
       if (m.hello) { for (const p of plants) if (p.id > 1000) send(p); return; }
       const p = m.plant, i = plants.findIndex(o => o.zone === p.zone && o.plot === p.plot);
-      if (i < 0) plants.push(p); else if (plants[i].id === p.id && plants[i].stage < p.stage) plants[i] = { ...p, owner: plants[i].owner }; else return;
+      if (i < 0) plants.push(p); else if (plants[i].id === p.id && (plants[i].stage < p.stage || plants[i].tended < p.tended)) plants[i] = { ...p, owner: plants[i].owner }; else return;
       works.set(p.id, m.works);
     };
     if (line) line.postMessage({ hello: true });
@@ -242,7 +250,7 @@
     const json = p => {
       if (!p) return null;
       const who = isMine(p) ? { id: me0(), username: '나', name_en: 'Me' } : typeof p.owner === 'number' ? { id: `mock-person-${p.owner}`, username: PEOPLE[p.owner][0], name_en: PEOPLE[p.owner][1] } : { id: String(p.owner), username: '옆 탭의 나', name_en: 'Me next door' };
-      return { id: p.id, zone: p.zone, plot: p.plot, kind: p.kind, stage: p.stage, max: p.max, colors: [...p.colors], seed: p.seed, mine: isMine(p), owner: who, count: new Set(works.get(p.id)).size };
+      return { id: p.id, zone: p.zone, plot: p.plot, kind: p.kind, stage: p.stage, max: p.max, colors: [...p.colors], seed: p.seed, mine: isMine(p), owner: who, count: new Set(works.get(p.id)).size, ...(p.tended && { tended: p.tended, posies: [...p.posies] }) };
     };
     const byId = id => plants.find(p => p.id === id);
     // By colour, swayed by luck; the first plant is a small flower.
@@ -268,24 +276,28 @@
       },
       garden_water: ({ p_charge: charge, p_zone: zone, p_plot: plot, p_plant: id }) => {
         member();
-        if (poured.has(charge)) return { ...state(), ok: true, plant: json(byId(poured.get(charge))), reason: null };
+        if (poured.has(charge)) return { ...state(), ok: true, plant: json(byId(poured.get(charge).id)), reason: null, gave: poured.get(charge).gave };
         if (charge !== paint.charge || paint.works.length < need()) return refuse('paint', { plant: null });
-        let p = id == null ? null : byId(id);
+        let p = id == null ? null : byId(id), gave = id == null ? 'plant' : 'step';
         if (id != null) {
-          const no = !p ? 'place' : !isMine(p) ? 'notmine' : p.stage < p.max ? '' : !settings.gardenFruitRefill ? 'grown' : bearing().find(b => b.id === p.id).n ? 'ripe' : ''; if (no) return refuse(no, { plant: null });
-          if (p.stage >= p.max) { picked.delete(p.id); poured.set(charge, p.id); paint.works = []; paint.colors = []; paint.charge = ticket(); return { ...state(), ok: true, plant: json(p), reason: null }; }
+          const no = !p ? 'place' : !isMine(p) ? 'notmine' : p.stage < p.max || settings.gardenTendEnabled ? '' : !settings.gardenFruitRefill ? 'grown' : bearing().find(b => b.id === p.id).n ? 'ripe' : ''; if (no) return refuse(no, { plant: null });
+          if (p.stage >= p.max) {
+            gave = settings.gardenFruitRefill && !bearing().find(b => b.id === p.id).n ? 'fruits' : 'posy'; if (gave === 'fruits') picked.delete(p.id);
+            if (settings.gardenTendEnabled) { p.posies = [...p.posies]; p.posies[p.tended++ % 12] = posy(paint.colors); send(p); }
+            poured.set(charge, { id: p.id, gave }); paint.works = []; paint.colors = []; paint.charge = ticket(); return { ...state(), ok: true, plant: json(p), reason: null, gave };
+          }
           p.stage++; p.colors = [...p.colors, ...paint.colors].slice(-14);
         } else {
           const q = P.plot(plot), first = state().first;
           if (!q || !(zone >= 1 && zone <= zones()) || (first && q.size !== 'flower')) return refuse('place', { plant: null });
           if (plants.some(o => o.zone === zone && o.plot === plot)) return refuse('taken', { plant: null });
           const k = kindFor(q.size !== 'flower' ? [q.size] : first ? ['small'] : ['small', 'large'], paint.colors);
-          p = { id: 1001 + Math.floor(Math.random() * 9e8), zone, plot, kind: k.key, stage: 1, max: steps(k.size), colors: paint.colors.slice(-14), seed: Math.floor(Math.random() * 2147483647), owner: 'me' };
+          p = { id: 1001 + Math.floor(Math.random() * 9e8), zone, plot, kind: k.key, stage: 1, max: steps(k.size), colors: paint.colors.slice(-14), seed: Math.floor(Math.random() * 2147483647), owner: 'me', tended: 0, posies: [] };
           plants.push(p); works.set(p.id, []);
         }
         works.set(p.id, [...works.get(p.id).filter(w => !paint.works.includes(w)), ...paint.works]);
-        poured.set(charge, p.id); paint.works = []; paint.colors = []; paint.charge = ticket(); send(p);
-        return { ...state(), ok: true, plant: json(p), reason: null };
+        poured.set(charge, { id: p.id, gave }); paint.works = []; paint.colors = []; paint.charge = ticket(); send(p);
+        return { ...state(), ok: true, plant: json(p), reason: null, gave };
       },
       garden_wear: ({ p_plant: id }) => {
         member(); const p = id == null ? null : byId(id), no = id == null ? '' : !p || !isMine(p) ? 'notmine' : !['small', 'large', 'bush'].includes(P.KINDS[p.kind].size) ? 'kind' : p.stage < p.max ? 'young' : '';

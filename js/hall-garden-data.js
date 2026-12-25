@@ -17,6 +17,8 @@
 //                    of the first try: look at plant.zone and plant.plot, not at what was asked for
 //                    A grown plant that has been picked bears again (updates/0072_garden_refill.sql); reason also 'ripe': there
 //                    still is fruit on it
+//                    gave: what the paint has become, 'plant' | 'step' | 'fruits' | 'posy' (updates/0076_garden_tend.sql), or
+//                    null: the database does not say so yet
 //   wear()           reason also 'young' (not grown yet), 'kind' (nobody wears a tree)
 //   onPaint = paint => {}     set by hall.js: the paint has changed without collect or water being called — the
 //                    database refused an artwork, another tab has poured, a guest's paint is in the account now
@@ -67,10 +69,13 @@
     return {
       id, zone, plot, kind: d.kind, stage: Math.min(max, whole(d.stage, 1, 50, 1)), max, colors: hexes(d.colors, 14), seed: whole(d.seed, -2147483648, 4294967295, 0) >>> 0,
       mine: d.mine === true, owner: { id: whose, name: name ? String(name).slice(0, 60) : null }, count: whole(d.count, 0, 1e6, 0),
+      tended: whole(d.tended, 0, 1e6, 0), posies: posiesOf(d.posies),
     };
   }
+  // One that makes no sense must not move the others out of their places.
+  const posiesOf = list => (Array.isArray(list) ? list : []).slice(0, 12).map(t => (typeof t === 'string' && /^[0-9a-f]{6}\.[0-9a-f]{6}$/i.test(t) ? t.toLowerCase() : 'f6c6d4.f2c14e'));
   const flowerOf = text => H.data.cleanLook({ flower: text }).flower || null;
-  const WHY = ['signin', 'paint', 'taken', 'notmine', 'ripe', 'grown', 'place', 'off', 'young', 'kind'], why = r => (WHY.includes(r) ? r : 'error');
+  const WHY = ['signin', 'paint', 'taken', 'notmine', 'ripe', 'grown', 'place', 'off', 'young', 'kind'], why = r => (WHY.includes(r) ? r : 'error'), GAVE = ['plant', 'step', 'fruits', 'posy'];
 
   // ---------- asking ----------
   // { data }, { off: true }: there is no garden, { refused: true }: the
@@ -259,16 +264,17 @@
     if (r.off) return no('off');
     const d = r.data, grown = d && d.ok === true ? toPlant(d.plant) : null;
     if (grown) remember(grown); else zones.clear();       // refused or unknown: what I see of the garden is out of date
-    if (current() !== a) return grown ? { ok: true, plant: grown, reason: null, paint: shown(), first: false } : no('error');
+    const gave = d && GAVE.includes(d.gave) ? d.gave : null;
+    if (current() !== a) return grown ? { ok: true, plant: grown, reason: null, gave, paint: shown(), first: false } : no('error');
     if (!d) { if (r.lost) a.unsure = true; return no('error'); }
     a.unsure = false; settle(a, d);
     if (d.ok !== true) return no(why(d.reason));
-    return { ok: true, plant: grown, reason: null, paint: shown(), first: a.first };
+    return { ok: true, plant: grown, reason: null, gave, paint: shown(), first: a.first };
   }
 
   // ---------- the garden ----------
   const zones = new Map(), fresh = new Map();        // n → { at, by, value, asked }; plant id → { at, plant }: read or watered by itself
-  function put(plants, p) { const i = plants.findIndex(o => o.id === p.id || o.plot === p.plot); if (i < 0) plants.push(p); else if (plants[i].id !== p.id || plants[i].stage <= p.stage) plants[i] = p; }
+  function put(plants, p) { const i = plants.findIndex(o => o.id === p.id || o.plot === p.plot); if (i < 0) plants.push(p); else if (plants[i].id !== p.id || (plants[i].stage <= p.stage && plants[i].tended <= p.tended)) plants[i] = p; }
   function remember(p) {
     fresh.delete(p.id); fresh.set(p.id, { at: Date.now(), plant: p }); if (fresh.size > 100) fresh.delete(fresh.keys().next().value);
     const z = zones.get(p.zone); if (z && z.value) put(z.value.plants, p);
