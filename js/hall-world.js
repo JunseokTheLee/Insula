@@ -293,7 +293,7 @@
     // Two small ones by every door, in the gap before the next picture.
     for (const it of p.doors) for (const s of [-1, 1]) pot('small', on(it.wall, it.u + s * (1.12 + wider(it)), 0.26), 0.14, it.tint);
     Object.assign(p, { benches, blocks, pots, rugs, seats: benches.flatMap(b => b.seats) });
-    p.gift = settings.hallGiftEnabled === true && H.giftbox && p.intro ? besideWords(p) : null; if (p.gift) blocks.push(p.gift);
+    p.gift = H.presents && H.presents(settings) && H.giftbox && p.intro ? besideWords(p) : null; if (p.gift) blocks.push(p.gift);
     p.catSpots = restingPlaces(p, corners); return p;
   }
   // The box for presents stands below the words about the artist, where they begin: further to the right my own doll and

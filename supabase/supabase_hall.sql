@@ -16,7 +16,8 @@
 -- supabase_game.sql, supabase_admin_broadcast.sql, supabase_pixel_game.sql
 -- AND by §8 here, and whichever file ran LAST wins. Since 2026-12-24 all four
 -- carry the same list, so any of them can be run again at any time; a new
--- type goes into all four. (A copy from before that day lacks 'flower'. Once
+-- type goes into all four (and into its own file in updates/: 'present',
+-- 2026-12-25, came with 0066). (A copy from before that day lacks 'flower'. Once
 -- there is a flower notification such a copy stops with error 23514 and
 -- changes nothing. Before the first one it goes through, and from then on
 -- placing a flower fails for everybody — the notification is refused, and the
@@ -790,7 +791,7 @@ $mig$;
 alter table public.notifications add constraint notifications_type_check
   check (type in (
     'submission_like', 'submission_comment', 'submission_reply', 'follow', 'announcement',
-    'medal_changed', 'pixel_complete', 'flower'
+    'medal_changed', 'pixel_complete', 'flower', 'present'
   ));
 
 -- ── 9. Who may join a room's live channel ───────────────────────────────

@@ -288,7 +288,7 @@ $mig$;
 alter table public.notifications add constraint notifications_type_check
   check (type in (
     'submission_like', 'submission_comment', 'submission_reply', 'follow',
-    'announcement', 'medal_changed', 'pixel_complete', 'flower'
+    'announcement', 'medal_changed', 'pixel_complete', 'flower', 'present'
   ));
 
 -- One completion notification per (artist, player, artwork), ever.

@@ -133,7 +133,7 @@
       hinge.add(lid(THREE)); moving.add(body(THREE), hinge); root.add(stand(THREE), moving, decals(THREE));
     }
     function enter(room) {
-      leave(); if (!room || room.kind !== 'artist' || settings.hallGiftEnabled !== true || world.room !== room || !world.gift) return;
+      leave(); if (!room || room.kind !== 'artist' || !H.presents(settings) || world.room !== room || !world.gift) return;
       if (!built) build();
       spot = world.gift; root.position.set(spot.x, 0, spot.z); root.rotation.y = spot.yaw + Math.PI; pose(0, 0); wait = REST[0]; world.scene.add(root);
     }

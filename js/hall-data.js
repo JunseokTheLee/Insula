@@ -50,6 +50,8 @@
 //                                   their user id; room: they are the artist of the room I am in, who need
 //                                   not be there. reason also 'has' (they own it already) | 'many' (enough
 //                                   presents for now)
+//   Hall.data.onItems = items => {}   set by the page: my look was refused, for something in it is not mine
+//                                   any more. This is what I own; take the rest off and save again
 //   Hall.data.openPresents()        [{ key, by: 'near' | 'room' }] what I have been given and not been shown yet;
 //                                   shown from then on
 //   Hall.data.loadItems()           Map<key, qty> all I own by now, or null when it cannot be read
@@ -384,14 +386,18 @@
     if (pending.id !== me.id) { pending = null; return; }     // somebody else is signed in: it waits in this browser
     const it = pending; sending = true;
     const { data, off } = await ask('hall_save_character', { p_colors: it.look.colors, p_head: it.look.head, p_face: it.look.face, p_neck: it.look.neck, ...(sewable && { p_patches: it.look.patches }) });
+    // Something in it is not mine any more: given away on another device. The
+    // hall takes that off and saves the rest, or all of it would be lost.
+    const gone = !!data && !data.ok && data.reason === 'item' && !!H.data.onItems, items = gone ? await loadItems() : null;
     sending = false;
-    if (data || off) {
-      // Saved, or refused for good (something not owned): either way done with.
+    if ((data && (!gone || items)) || off) {
+      // Saved, or refused for good: either way done with.
       if (data && !data.ok) console.error('hall look refused:', data.reason);
       tries = 0; saves++;
       const left = read(UNSAVED_KEY);                          // another tab's change may lie there by now
       if (left && left.id === it.id && left.at === it.at) keep(UNSAVED_KEY, null);
       if (pending === it) pending = null; else if (pending) pending.brought = [];
+      if (items) H.data.onItems(items);
     } else tries++;
     if (pending) later();
   }

@@ -96,6 +96,8 @@ window.Hall = window.Hall || {};
     }
     return out;
   };
+  // Whether things can be given away, by the site options: hall.js, the ground plan and the help all ask this one.
+  H.presents = s => !!s && s.hallGiftEnabled === true && s.hallItemsEnabled !== false;
   // Seconds a snack lasts, alone or shared.
   H.MEAL = 16;
   // How the doll moves about.

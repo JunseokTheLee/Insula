@@ -586,7 +586,7 @@
   // One of my things becomes somebody else's: whoever stands beside me, or the
   // artist whose room this is, at the box there and whether they are in or not.
   // (Somebody without a room of their own has no box; the database sees to it.)
-  const presents = () => settings.hallGiftEnabled === true && settings.hallItemsEnabled !== false;
+  const presents = () => H.presents(settings);
   const atBox = () => box.on && room.kind === 'artist' && room.id !== me.id && !actors.me.seat && box.near(actors.me.x, actors.me.z);
   function toBox(open = false) {
     if (!box.on) return; const here = room; if (box.view != null) world.turnTo(box.view);
@@ -594,6 +594,7 @@
   }
   function intoBox(key, from) { box.drop(key, from ? { x: from.x, z: from.z } : undefined); setTimeout(() => sound.play('gift'), 1000 * ((H.giftbox && H.giftbox.LANDS) || 0.9)); }
   const spare = () => window.HALL_ITEMS.some(i => i.key !== 'sprout' && mine.items.get(i.key) > 0);
+  let unsure = null;                // { key, to, had }: whether this one has been given nobody could tell me; had: how many I owned before
   let handing = 0;                  // until when a present is on its way: no button stands before the two, and what was said stays
   async function givePresent() {
     const here = room, artist = atBox() ? room.artist : null, to = artist ? artist.id : friend && friend.id; if (!to) return;
@@ -601,10 +602,17 @@
     const there = () => { const p = actors.peers.get(to), m = actors.me; return !!artist || (!!p && Math.hypot(p.x - m.x, p.z - m.z) < 6); };
     cover();
     const key = await parcel.open({ to: artist ? 'artist' : 'near', name: artist ? artist.name : '', items: mine.items, look: mine.look, give: async k => {
-      if (room !== here || moving || !there()) return { ok: false, left: 0, reason: 'away' };
-      const r = await H.data.givePresent(to, k, !!artist);
-      if (r.ok) gave(k, r.left); else if (r.reason === 'none' || r.reason === 'error') await recount();         // (an answer that never came may have been a yes)
-      return r;
+      if (room !== here || moving || !there()) return { ok: false, left: mine.items.get(k) || 0, reason: 'away' };
+      // An answer that never came may have been a yes: what I own by now tells. It is looked up before anything is given once more.
+      const left = () => mine.items.get(k) || 0, lost = async had => { if (!await recount()) { unsure = { key: k, to, had }; return false; } unsure = null; return left() < had; };
+      if (unsure) {
+        const u = unsure, same = u.key === k && u.to === to; if (!await recount()) return { ok: false, left: left(), reason: 'error' };
+        unsure = null; if (same && left() < u.had) return { ok: true, left: left(), reason: null };
+      }
+      const had = left(), r = await H.data.givePresent(to, k, !!artist);
+      if (r.ok) { gave(k, r.left); return r; }
+      if (r.reason === 'none') { if (!await recount()) gave(k, 0); } else if (r.reason === 'error' && await lost(had)) return { ok: true, left: left(), reason: null };
+      return { ...r, left: left() };
     } });
     uncover(); if (!key || room !== here || moving) return; handing = performance.now() + 2600;
     const m = actors.me, item = window.hallItemName(key);
@@ -619,11 +627,12 @@
     wear({ ...mine.look, [i.slot]: i.slot === 'head' ? 'sprout' : null }); keep();
   }
   // What I really own by now. What I wear of it no more is taken off.
-  async function recount() {
-    const items = await H.data.loadItems(); if (!items) return false;
+  async function recount(items = null) {
+    items = items || await H.data.loadItems(); if (!items) return false;
     mine.items = items; for (const slot of ['head', 'face', 'neck']) if (mine.look[slot] && mine.look[slot] !== 'sprout' && !items.has(mine.look[slot])) gave(mine.look[slot], 0);
     return true;
   }
+  H.data.onItems = recount;         // (what I wear could not be saved: something of it is gone)
   // Something may have been given to me: the database is asked, at most every
   // few seconds, however often somebody says so.
   let unpacking = false, again = false;
@@ -633,7 +642,9 @@
     try {
       await pause(wait); const id = me.id, list = await H.data.openPresents();
       if (list.length && me.id === id) {
-        await recount(); await calm(); if (me.id !== id) return;
+        if (list.length > 19) again = true;                      // they come twenty at a time
+        if (!await recount()) for (const p of list) mine.items.set(p.key, (mine.items.get(p.key) || 0) + 1);
+        await calm(); if (me.id !== id) return;
         cover(); const key = await parcel.arrived(list); uncover();
         const i = key && window.hallItem(key); if (i && i.slot in mine.look && mine.items.has(key)) { wear({ ...mine.look, [i.slot]: key }); keep(); if (!moving && !anyOpen()) world.turnTo(actors.me.yaw + Math.PI); actors.gesture(null, 'cheer'); }
       }
@@ -827,7 +838,7 @@
   // this bench or share one with somebody beside me, stroke the cat, feed it.
   // They come up when I have come to a stop, not for everybody I pass, and stay
   // up until whoever it is has really gone, or they would flicker.
-  const can = { snack: $('hallSnack'), give: $('hallGive'), pet: $('hallPet'), feed: $('hallFeed') };
+  const can = { snack: $('hallSnack'), give: $('hallGive') || Object.assign(document.createElement('button'), { hidden: true, innerHTML: '<b></b>' }), pet: $('hallPet'), feed: $('hallFeed') };
   // (They make room for one another: a press meant for the one that stood there a moment ago does not count.)
   function sure(go) { return e => { if (!e.detail || performance.now() - shifted > 320) go(); }; }
   let beside = null, friend = null, cat = null, shown3 = '', shifted = 0, above = 0;      // above: where the buttons begin, and what is said over them, from the top
