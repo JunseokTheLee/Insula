@@ -613,6 +613,8 @@ const T = {
   itemRewardCatHint: 'It is under Cat treats in the hall menu. Walk up to the cat and offer it.',
   itemRewardWear: 'Try it on',
   itemRewardVisit: 'Visit the hall',
+  itemRewardDone: 'You have all of today’s items',
+  itemRewardDoneHint: 'You can get up to {n} in 24 hours. Feel free to keep playing!',
   itemRewardSignIn: 'Sign in and every game you finish gives your hall character something to wear or eat.',
   // Mini games (js/mini-core.js) — /{lang}/game and the pads in the hall's garden
   miniGivesCat: 'Cat treats', miniGivesPlain: 'Wear & snacks', miniGivesSpecial: 'Special items', miniGivesMore: 'More special items',

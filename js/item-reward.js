@@ -5,7 +5,8 @@
 //
 // The server draws the item and decides whether there is one at all
 // (hall_claim_item, supabase_hall.sql): one per finished round, so asking
-// again for the same round returns the same item, marked `already`.
+// again for the same round returns the same item, marked `already`. Whoever
+// has had as many as there are in a day (miniItemsPerDay) is told so instead.
 //
 // Needs common.js, auth.js, the i18n file and js/hall-catalog.js loaded first.
 
@@ -49,7 +50,18 @@ async function showItemReward(box, claim) {
     if (error) { if (!isSchemaMismatchError(error)) console.error('claim item error:', error); return null; }
     r = data;
   } catch (e) { console.error('claim item threw:', e); return null; }
-  if (!mine() || !r || !r.ok || !hallItem(r.key)) return null;
+  if (!mine() || !r) return null;
+  // Only finished rounds are asked for, so 'none' has one meaning: enough for a day.
+  if (!r.ok && r.reason === 'none' && claim.game === 'mini') {
+    const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = 'done';
+    const gift = document.createElement('span'); gift.className = 'hi hi-gift'; gift.setAttribute('aria-hidden', 'true'); pic.append(gift);
+    const body = document.createElement('div'), head = document.createElement('p'), text = document.createElement('p');
+    head.className = 'item-reward-done'; head.textContent = tr('itemRewardDone');
+    text.className = 'item-reward-hint'; text.textContent = tr('itemRewardDoneHint', { n: s.miniItemsPerDay });
+    body.append(head, text); box.append(pic, body); box.hidden = false;
+    return null;
+  }
+  if (!r.ok || !hallItem(r.key)) return null;
 
   const slot = hallItem(r.key).slot, wear = slot !== 'snack' && slot !== 'cat';
   const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = slot; pic.append(hallItemPic(r.key, innerWidth <= 640 ? 88 : 108));

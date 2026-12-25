@@ -614,6 +614,8 @@ const T = {
   itemRewardCatHint: '전시장 메뉴의 고양이 간식에 있어요. 고양이에게 다가가 먹여 보세요.',
   itemRewardWear: '꾸미러 가기',
   itemRewardVisit: '전시장 가기',
+  itemRewardDone: '오늘 아이템은 모두 받았어요',
+  itemRewardDoneHint: '24시간에 {n}개까지 받을 수 있어요. 게임은 계속할 수 있어요!',
   itemRewardSignIn: '로그인하면 게임을 끝낼 때마다 전시장 캐릭터가 쓸 아이템을 하나씩 받아요.',
   // 미니 게임 (js/mini-core.js) — /{lang}/game 과 전시장 정원의 놀이판
   miniGivesCat: '고양이 간식', miniGivesPlain: '꾸미기·간식', miniGivesSpecial: '특별 아이템', miniGivesMore: '특별 아이템 듬뿍',

@@ -1432,6 +1432,10 @@ html[lang] .item-reward .item-reward-hint{font-family:'Pretendard','Noto Sans KR
   content:'';position:absolute;inset:-24px;pointer-events:none;animation:item-reward-confetti .7s cubic-bezier(.34,1.56,.64,1) both;
   background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 176 176'><g fill='%23ff9b82'><circle cx='16' cy='52' r='5'/><rect x='128' y='5' width='7' height='13' rx='3.500' transform='rotate(28 131 11)'/></g><g fill='%23ffd97a'><circle cx='46' cy='11' r='5.500'/><circle cx='163' cy='112' r='4.500'/></g><g fill='%23a0d0a8'><rect x='90' y='3' width='7' height='12' rx='3.500' transform='rotate(-20 93 9)'/><circle cx='11' cy='118' r='4.500'/></g><g fill='%239bcde0'><circle cx='160' cy='44' r='5'/></g><g fill='%23bfade1'><rect x='6' y='82' width='12' height='7' rx='3.500' transform='rotate(-24 12 85)'/><circle cx='165' cy='78' r='4'/></g></svg>") center/contain no-repeat;
 }
+/* Nothing more today: a small quiet line instead of a present, no confetti. */
+.item-reward .item-reward-pic[data-slot="done"]{width:48px;height:48px;border-radius:16px;font-size:30px;}
+.item-reward-pic[data-slot="done"]::before{content:none;} .item-reward-pic[data-slot="done"]>*{animation:none;}
+.item-reward-done{margin:0 0 2px;font-size:17px;line-height:1.35;word-break:keep-all;}
 .item-reward-pic>*{animation:item-reward-in .55s cubic-bezier(.34,1.56,.64,1) both;}
 .item-reward-kicker{display:inline-block;margin:0 0 6px;padding:4px 13px 2px;border-radius:999px;background:#ffb7a4;font-size:14.500px;line-height:1.4;transform:rotate(-1.500deg);word-break:keep-all;}
 .item-reward-name{margin:0 0 4px;font-size:25px;line-height:1.25;word-break:keep-all;}
@@ -1452,6 +1456,7 @@ html[lang] .item-reward .item-reward-hint{font-family:'Pretendard','Noto Sans KR
 /* A narrow phone: beside the picture the button's words would break apart. */
 @media (max-width:380px){
   .item-reward{flex-direction:column;gap:14px;text-align:center;}
+  .item-reward:has([data-slot="done"]){flex-direction:row;gap:12px;text-align:left;}      /* no button in it, and it comes after every round */
 }
 @media (prefers-reduced-motion:reduce){.item-reward-pic>*,.item-reward-pic::before{animation:none;}}
 /* Flowers an artwork was given in the hall — shown to its artist only. */
