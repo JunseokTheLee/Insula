@@ -304,7 +304,7 @@
   }
   body.pf-view .pf-backnav > *{pointer-events:auto;}
   body.pf-view .pf-home{display:inline-flex;min-height:44px;gap:7px;padding:1px 16px 0 8px;font-size:19px;}
-  .pf-home::before{content:'';flex:none;width:29px;height:29px;border-radius:50%;background:url('../logo-96.png') center/cover;}
+  .pf-home::before{content:'';flex:none;width:29px;height:29px;border-radius:50%;background:url('../logo-96.png?v=20261225') center/cover;}
   body.pf-view .pf-owner-tools{flex-wrap:nowrap;gap:7px;}
   body.pf-view .pf-owner-tools .h-btn{width:44px;height:44px;padding:0;}
   body.pf-view .pf-owner-tools .h-btn .hi{margin:0;font-size:24px;}

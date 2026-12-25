@@ -13,7 +13,7 @@
   "dir": "ltr",
   "categories": ["art", "social"],
   "icons": [
-    { "src": "/logo-96.png", "sizes": "96x96", "type": "image/png" },
-    { "src": "/logo.png", "sizes": "1200x1200", "type": "image/png", "purpose": "any" }
+    { "src": "/logo-96.png?v=20261225", "sizes": "96x96", "type": "image/png" },
+    { "src": "/logo.png?v=20261225", "sizes": "1200x1200", "type": "image/png", "purpose": "any" }
   ]
 }

@@ -12,7 +12,7 @@
 // site. Served with Cache-Control: no-cache (_headers) so a new version is
 // picked up on the next visit rather than up to 24h later.
 
-const NOTIFICATION_ICON = '/logo-96.png';
+const NOTIFICATION_ICON = '/logo-96.png?v=20261225';
 
 // The payload the Edge Function sends (supabase/functions/push/index.ts):
 //   { title, body, url, tag }

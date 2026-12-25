@@ -227,7 +227,7 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
   content:'';display:block;width:30px;height:30px;flex-shrink:0;border-radius:50%;
   /* Downscaled 96px copy (not the 3840px, ~8MB ../logo.png): this rule loads on
      every page and the mark never renders larger than ~30px @3x. */
-  background-image:url('../logo-96.png');background-size:cover;background-position:center;
+  background-image:url('../logo-96.png?v=20261225');background-size:cover;background-position:center;
 }
 .logo:hover{opacity:.75;}
 /* Today's visitors, beside the logo and for admins only (auth.js showVisitsToday). */
