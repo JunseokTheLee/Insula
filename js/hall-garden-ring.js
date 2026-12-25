@@ -13,16 +13,16 @@
 //                        (from the thirteenth on the old one in that place goes first), what the count has reached
 //                        comes with it, and a few butterflies circle there and leave. Before or after set() with the
 //                        same plant, both are right
-//   ring.lively          true while something opens or flies up to it: worth every frame
+//   ring.lively          true while something is still being made, opens or flies up to it: worth every frame
 //   ring.update(dt, { camera, wall })      wall = Date.now()
 //   ring.dispose()
 //   Hall.gardenRing.next(tended) → { what: 'stones' | 'butterfly' | 'house' | 'petals', left } | null
 //                        what comes next and after how many more pours; null: all of it is there
 //
-// ROOM. Everything keeps inside `reach` of its plant, which is less than half the
-// way to the next plot, and than the way to a path, a pad or the bench below a big
-// tree: no ring ever lies in another (measured for all 70 plots). It is
-// looked at, not walked into: nobody's way changes.
+// ROOM. Everything keeps within 0.45 m of a flower's middle, 0.79 of a tree's, 0.88
+// of a big tree's, 1.02 of a bush's: less than the way to a path, a pad or the bench
+// below a big tree, and never as far as the next ring (measured for all 70 plots; 0.89 m
+// is the least between two flowers). It is looked at, not walked into: nobody's way changes.
 //
 // THE SAME FOR EVERYBODY from the plant's seed, tended and posies; butterflies,
 // birds and petals follow the clock. Only the opening and the visitors after
@@ -42,13 +42,14 @@
   // edge, pebble, many: the ring of pebbles; post: where the bird house stands, high: its floor, big: its size;
   // over: from how high petals fall, and wide: how far out, where the plant itself does not say.
   const SIZES = {
-    flower: { at: 0.315, head: 0.056, tall: 0.145, edge: 0.402, pebble: 0.036, many: 17, post: 0.360, high: 0.40, big: 1, over: 0.95, wide: 0.30, reach: 0.445 },
-    bush: { at: 0.860, head: 0.072, tall: 0.200, edge: 0.962, pebble: 0.046, many: 32, post: 0.905, high: 0.66, big: 1.4, over: 1.35, wide: 0.75, reach: 1.01 },
-    tree: { at: 0.590, head: 0.072, tall: 0.205, edge: 0.715, pebble: 0.050, many: 23, post: 0.655, high: 0.62, big: 1.4, over: 1.75, wide: 1.0, reach: 0.78 },
-    big: { at: 0.690, head: 0.078, tall: 0.225, edge: 0.805, pebble: 0.052, many: 25, post: 0.750, high: 0.74, big: 1.5, over: 3.2, wide: 2.2, reach: 0.87 },
+    flower: { at: 0.315, head: 0.056, tall: 0.145, edge: 0.402, pebble: 0.036, many: 17, post: 0.325, high: 0.40, big: 1, over: 0.95, wide: 0.30 },
+    bush: { at: 0.860, head: 0.072, tall: 0.200, edge: 0.955, pebble: 0.046, many: 32, post: 0.850, high: 0.66, big: 1.4, over: 1.35, wide: 0.75 },
+    tree: { at: 0.590, head: 0.072, tall: 0.205, edge: 0.715, pebble: 0.050, many: 23, post: 0.620, high: 0.52, big: 1.4, over: 1.75, wide: 1.0 },
+    big: { at: 0.690, head: 0.078, tall: 0.225, edge: 0.805, pebble: 0.052, many: 25, post: 0.700, high: 0.74, big: 1.5, over: 3.2, wide: 2.2 },
   };
-  const FINE = 6.5, PLAIN = 13;             // m from the camera: every triangle; stems and all but simpler; beyond that dabs of colour
-  const WINGED = 14, WINGS = 20;            // m within which butterflies are drawn, and how many at most
+  const FINE = 5, PLAIN = 10;               // m from the camera: every triangle; stems and all but simpler; beyond that dabs of colour
+  const MOST = 10000;                       // triangles of flowers, pebbles, houses and birds: where more are close together, details end nearer by
+  const WINGED = 11, WINGS = 32;            // m within which butterflies are drawn, and how many at most
   const FALLS = 15, FALLING = 54;           // the same for petals
   const OPENS = 1.0, FADES = 0.35, VISIT = 6.5, GUESTS = 3;      // seconds
   const CAP = 1400;                         // vertices a plant can need at most
@@ -90,6 +91,7 @@
   function create({ THREE, reduced = false, slow = false }) {
     const root = new THREE.Group(), recs = new Map(), K = new THREE.Color(), hsl = {};
     const isSlow = () => !!(typeof slow === 'function' ? slow() : slow);
+    const waiting = new Map(), tops = new Map();      // rings still to be made, and from how high petals fall: by plant id
     let gone = false, look = 0, stale = true, guests = [];
 
     // ---------- colours ----------
@@ -157,7 +159,7 @@
             const t = (j + l * 0.5) / 6 * TAU, u = Math.cos(t), n = Math.sin(t); N.set((u * c + n * s) * (1 - up), up + 0.12, (-u * s + n * c) * (1 - up)).normalize();
             return b.v(V.set(x + (u * along * c + n * across * s) * w, h * y, z + (-u * along * s + n * across * c) * w), N, color, shade);
           })), top = b.v(V.set(x, h, z), N.set(0, 1, 0), color, 1.05);
-          for (let j = 0; j < 6; j++) { const k = (j + 1) % 6; b.only(0, lo[j], lo[k], hi[j], lo[k], hi[k], hi[j], hi[j], hi[k], top); b.only(1, lo[j], lo[k], top); if (!(j % 2)) b.only(2, lo[j], lo[(j + 2) % 6], top); }
+          for (let j = 0; j < 6; j++) { const k = (j + 1) % 6; b.only(0, lo[j], lo[k], hi[j], lo[k], hi[k], hi[j], hi[j], hi[k], top); b.only(1, lo[j], lo[k], top); } b.only(2, lo[0], lo[2], top, lo[3], lo[5], top);
         });
       }
     }
@@ -165,7 +167,7 @@
     // Two eggs and little else. It looks toward -z, its feet at y 0; `sway` says here what turns with the head.
     function bird(b, size, seat, coat) {
       const egg = (cx, cy, cz, rx, ry, rz, turns) => {
-        const R = 5, C = 8, rows = [];
+        const R = 4, C = 8, rows = [];
         for (let j = 0; j <= R; j++) { const u = j / R * Math.PI, y = Math.cos(u), w = Math.sin(u); rows.push(Array.from({ length: j % R ? C : 1 }, (_, i) => { const t = i / C * TAU, x = Math.sin(t) * w, z = Math.cos(t) * w; N.set(x / rx, y / ry, z / rz).normalize(); return b.v(V.set(cx + x * rx, cy + y * ry, cz + z * rz), N, z < -0.25 && y < 0.35 ? 0xfff3e0 : coat, 0.90 + 0.12 * y, turns); })); }
         const at = (j, i) => rows[j][i % rows[j].length];
         for (const [list, step] of [[0, 1], [1, 2]]) for (let j = 0; j < R; j++) for (let i = 0; i < C; i += step) { if (j) b.only(list, at(j, i), at(j + 1, i), at(j, i + step)); if (j < R - 1) b.only(list, at(j, i + step), at(j + 1, i), at(j + 1, i + step)); }
@@ -183,7 +185,7 @@
 
     // Flat faces, each with its own corners. (u, v, t): to its side, up from its floor, out of its front.
     function house(b, size, q, a, seed, coat) {
-      const g = size.big, x = q.x + Math.sin(a) * size.post, z = q.z + Math.cos(a) * size.post, y = size.high, w = 0.062 * g, d = 0.056 * g, h = 0.115 * g, ridge = 0.185 * g, face = a + (pick(seed, 1, 21) - 0.5) * 0.9, s = Math.sin(face), c = Math.cos(face), roof = ROOFS[Math.floor(pick(seed, 2, 21) * ROOFS.length)];
+      const g = size.big, x = q.x + Math.sin(a) * size.post, z = q.z + Math.cos(a) * size.post, y = size.high, w = 0.062 * g, d = 0.056 * g, h = 0.115 * g, ridge = 0.185 * g, face = front(q) + (pick(seed, 1, 21) - 0.5) * 0.9, s = Math.sin(face), c = Math.cos(face), roof = ROOFS[Math.floor(pick(seed, 2, 21) * ROOFS.length)];
       const P = (u, v, t) => new THREE.Vector3(x + u * c + t * s, y + v, z - u * s + t * c);
       const flat = (points, color, shade, level) => { N.crossVectors(A.subVectors(points[1], points[0]), B.subVectors(points[2], points[0])).normalize(); const i = points.map(p => b.v(p, N, color, shade)); for (let j = 2; j < i.length; j++) b.tri(level, i[0], i[j - 1], i[j]); };
       b.piece('house', x, 0, z, () => {
@@ -206,10 +208,11 @@
       const top = P(0, ridge + 0.020 * g, 0); bird(b, size, top, coat); return { x: top.x, y: top.y, z: top.z, yaw: face + Math.PI };
     }
 
-    // Which way the house stands from the plant: in a gap between two flowers, on the side most people come from, and
-    // not where a big tree has its bench or its sign.
+    // Which way the house stands from the plant: in a gap between two flowers, beside the plant for those who come from
+    // the middle of the garden (before it, it would hide it), and not where a big tree has its bench or its sign.
+    const front = q => Math.atan2(-q.x, -q.z);
     function side(q, plant, first) {
-      const blocks = q.size === 'big' && H.gardenLand && H.gardenLand.grown ? H.gardenLand.grown([{ ...plant, stage: 2, max: 2 }], 0, []).blocks.filter(k => Math.hypot(k.x - q.x, k.z - q.z) > 0.3) : [], home = Math.atan2(-q.x, -q.z) + (pick(plant.seed, 3, 21) - 0.5) * 1.6;
+      const blocks = q.size === 'big' && H.gardenLand && H.gardenLand.grown ? H.gardenLand.grown([{ ...plant, stage: 2, max: 2 }], 0, []).blocks.filter(k => Math.hypot(k.x - q.x, k.z - q.z) > 0.3) : [], home = front(q) + (pick(plant.seed, 3, 21) < 0.5 ? -1 : 1) * (1.5 + 0.7 * pick(plant.seed, 5, 21));
       let best = 0, most = -Infinity;
       for (let i = 0; i < POSIES; i++) { const a = first + (i + 0.5) / POSIES * TAU, near = Math.min(...blocks.map(k => { const u = Math.atan2(k.x - q.x, k.z - q.z) - a; return Math.abs(Math.atan2(Math.sin(u), Math.cos(u))); }), 9), good = Math.cos(a - home) + Math.min(0, near - 1.2) * 4; if (good > most) { most = good; best = a; } }
       return best;
@@ -238,7 +241,7 @@
     };
     let mesh = null, room = 0; const spare = [];      // room: for how many plants there is some; spare: free pieces of the buffers
     function widen(many) {
-      const old = mesh && mesh.geometry, g = new THREE.BufferGeometry(), had = room; while (room < many) room = room ? room * 2 : 8;
+      const old = mesh && mesh.geometry, g = new THREE.BufferGeometry(), had = room; room = Math.ceil(many / 8) * 8;
       for (const [name, Kind, size] of [['position', Float32Array, 3], ['normal', Int8Array, 4], ['color', Uint16Array, 4], ['sway', Float32Array, 1]]) { const a = new Kind(room * CAP * size); if (old) a.set(old.attributes[name].array); g.setAttribute(name, new THREE.BufferAttribute(a, size, size === 4).setUsage(THREE.DynamicDrawUsage)); }
       g.setIndex(list(old ? old.index.count : 6000)); g.setDrawRange(0, 0);
       for (let i = room - 1; i >= had; i--) spare.push(i);
@@ -246,7 +249,9 @@
       stale = true;
     }
     function list(many) { return new THREE.BufferAttribute(new Uint32Array(many), 1).setUsage(THREE.DynamicDrawUsage); }
-    const changed = (name, from, many) => { const a = mesh.geometry.attributes[name]; a.addUpdateRange(from * a.itemSize, many * a.itemSize); a.needsUpdate = true; };
+    const changed = (name, from, many) => { const a = mesh.geometry.attributes[name]; a.addUpdateRange(from * a.itemSize, many * a.itemSize); a.needsUpdate = true;
+      if (a.updateRanges.length > 80) { const lo = Math.min(...a.updateRanges.map(r => r.start)), hi = Math.max(...a.updateRanges.map(r => r.start + r.count)); a.clearUpdateRanges(); a.addUpdateRange(lo, hi - lo); }      // nobody has drawn it for a while
+    };
     // A piece at its present size; the bird turned and hopping as rec.pose says.
     function lay(rec, p) {
       const { pos, sway } = rec.b, a = mesh.geometry.attributes.position.array, base = rec.slot * CAP, k = Math.max(p.k, 0);
@@ -271,7 +276,7 @@
     const has = one => !!one && one.id != null && one.tended > 0 && !!PLAN.plot(one.plot) && !!SIZES[PLAN.plot(one.plot).size];
     function put(plant) {
       let rec = recs.get(plant.id);
-      if (!rec) { if (!spare.length) widen(room + 1); rec = { id: plant.id, slot: spare.pop(), opens: null, falls: null, shower: null, level: -1, way: null, grown: null }; recs.set(plant.id, rec); }
+      if (!rec) { if (!spare.length) widen(room + 1 + waiting.size); rec = { id: plant.id, slot: spare.pop(), opens: null, shower: null, level: -1, grown: null }; recs.set(plant.id, rec); }
       rec.q = PLAN.plot(plant.plot); return make(rec, plant);
     }
     function make(rec, plant) {
@@ -280,18 +285,22 @@
     function drop(rec) { recs.delete(rec.id); spare.push(rec.slot); guests = guests.filter(g => g.rec !== rec); stale = true; }
 
     function set(plants, spots) {
-      if (gone) return; const here = new Set(), top = new Map((Array.isArray(spots) ? spots : []).filter(s => s && s.plant).map(s => [s.plant.id, s]));
+      if (gone) return; const here = new Set();
+      for (const s of Array.isArray(spots) ? spots : []) { const p = s && s.plant && (s.bloom || (s.perches || [])[0]); if (p && Number.isFinite(p.y)) tops.set(s.plant.id, Math.max(p.y, 0.5)); }
       for (const one of Array.isArray(plants) ? plants : []) {
-        if (!has(one)) continue; const plant = clean(one); here.add(plant.id); let rec = recs.get(plant.id);
+        if (!has(one)) continue; const plant = clean(one); here.add(plant.id); const rec = recs.get(plant.id), was = rec ? rec.plant : waiting.get(plant.id);
         // It only ever becomes more: a list that is a moment old takes nothing away again.
-        if (!rec || (rec.sign !== sign(plant) && plant.tended >= rec.plant.tended)) write(rec = put(plant));
-        const s = top.get(plant.id), p = s && (s.bloom || (s.perches || [])[0]); if (p && Number.isFinite(p.y)) rec.falls = Math.max(p.y, 0.5);
+        if (was && plant.tended < was.tended) continue; if (!rec) waiting.set(plant.id, plant); else if (rec.sign !== sign(plant)) write(put(plant));
       }
       for (const rec of [...recs.values()]) if (!here.has(rec.id)) drop(rec);
+      for (const m of [waiting, tops]) for (const id of [...m.keys()]) if (!here.has(id)) m.delete(id);
     }
+    // A zone full of them would be felt in one go: some in each frame.
+    function some() { const t = performance.now(); for (const [id, plant] of waiting) { waiting.delete(id); write(put(plant)); if (performance.now() - t > 4) return; } }
 
     function add(one) {
-      if (gone || !has(one)) return; const plant = clean(one), had = recs.get(plant.id), place = (plant.tended - 1) % POSIES; if (had && plant.tended < had.plant.tended) return;
+      if (gone || !has(one)) return; const plant = clean(one), late = waiting.get(plant.id); if (late) { waiting.delete(plant.id); if (late.tended < plant.tended) write(put(late)); }
+      const had = recs.get(plant.id), place = (plant.tended - 1) % POSIES; if (had && plant.tended < had.plant.tended) return;
       if (reduced) { write(put(plant)); return; }
       if (had && had.opens) finish(had);
       if (had && had.sign !== sign(plant) && had.b.pieces.some(p => p.name === 'flower' + place)) { had.opens = { t: 0, place, news: [], next: plant }; had.sign = sign(plant); had.plant = { ...had.plant, tended: plant.tended }; } else open(put(plant), place);
@@ -320,16 +329,23 @@
 
     // ---------- what is drawn, and how finely ----------
     const eye = { x: 0, z: 0, dx: 0, dz: -1, wide: 1 };
-    function see(camera) { const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; eye.x = e[12]; eye.z = e[14]; eye.dx = -e[8] / l; eye.dz = -e[10] / l; eye.wide = Math.atan(1 / Math.max(0.2, camera.projectionMatrix.elements[0])) + 0.75; }
-    // Not far outside of the picture: with so much to spare that no turn of the head is quicker than the next look.
-    const inside = (q, far) => { const dx = q.x - eye.x, dz = q.z - eye.z, d = Math.hypot(dx, dz); return d <= far && (d < 4.5 || Math.acos(clamp((dx * eye.dx + dz * eye.dz) / d, -1, 1)) < eye.wide); };
+    function see(camera) { const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; eye.x = e[12]; eye.z = e[14]; eye.dx = -e[8] / l; eye.dz = -e[10] / l; eye.wide = Math.atan(1 / Math.max(0.2, camera.projectionMatrix.elements[0])) + 0.45; }
+    // Not far outside of the picture: with a little to spare, so that not every turn of the head asks for a new list.
+    const inside = (q, far) => { const dx = q.x - eye.x, dz = q.z - eye.z, d = Math.hypot(dx, dz); return d <= far && (d < 3.5 || Math.acos(clamp((dx * eye.dx + dz * eye.dz) / d, -1, 1)) < eye.wide); };
+    const had = { x: 0, z: 0, dx: 0, dz: 0 }, moved = () => eye.dx * had.dx + eye.dz * had.dz < 0.97 || Math.hypot(eye.x - had.x, eye.z - had.z) > 1;
     function choose() {
-      const near = isSlow() ? 0.6 : 1; let any = stale, many = 0;
-      for (const rec of recs.values()) {
-        const d = Math.hypot(rec.q.x - eye.x, rec.q.z - eye.z), slack = l => (rec.level >= 0 && rec.level <= l ? 0.7 : 0);      // coarser again only a little farther away
-        const level = !inside(rec.q, 99) ? 3 : d < FINE * near + slack(0) ? 0 : d < PLAIN * near + slack(1) ? 1 : 2;
-        if (level !== rec.level) { rec.level = level; any = true; } if (level < 3) many += rec.lists[level].length;
+      Object.assign(had, { x: eye.x, z: eye.z, dx: eye.dx, dz: eye.dz });
+      let any = stale, many = 0;
+      const seen = [...recs.values()].map(rec => ({ rec, d: inside(rec.q, 99) ? Math.hypot(rec.q.x - eye.x, rec.q.z - eye.z) : Infinity }));
+      for (let near = isSlow() ? 0.6 : 1, tries = 0; tries < 5; tries++, near *= 0.75) {
+        many = 0;
+        for (const one of seen) {
+          const { rec, d } = one, slack = l => (rec.level >= 0 && rec.level <= l ? 0.5 : 0);      // coarser again only a little farther away
+          one.level = d === Infinity ? 3 : d < (FINE + slack(0)) * near ? 0 : d < (PLAIN + slack(1)) * near ? 1 : 2; if (one.level < 3) many += rec.lists[one.level].length;
+        }
+        if (many <= MOST * 3) break;
       }
+      for (const { rec, level } of seen) if (level !== rec.level) { rec.level = level; any = true; }
       if (!any || !mesh) return; stale = false; const g = mesh.geometry;
       if (g.index.count < many) { g.dispose(); g.setIndex(list(Math.ceil(many * 1.3))); }      // disposed of first, or the old list would stay on the graphics card
       let n = 0; for (const rec of recs.values()) if (rec.level < 3) { g.index.array.set(rec.lists[rec.level], n); n += rec.lists[rec.level].length; }
@@ -355,10 +371,16 @@
       const up = reduced ? 0.80 : lerp(0.90 + 0.40 * Math.sin(beat * 1.7), 0.28 + 0.98 * Math.sin(beat * 24), air), span = 0.092 * size; E.set(lerp(0.05, 0.24, air), yaw, 0); R.setFromEuler(E); P.set(x, y + span * 0.12, z); K.setHex(coat);
       for (let q = 0; q < 2; q++) { const w = q ? -1 : 1; Q.setFromAxisAngle(FORE, w * up).premultiply(R); wings.setMatrixAt(winged * 2 + q, M.compose(P, Q, S.set(w * span, span, span))); wings.setColorAt(winged * 2 + q, K); } winged++;
     }
+    // How far the breeze has moved a flower's head: as in the shader. Who sits on it moves along.
+    function blown(to, still) {
+      if (reduced) return; const t = time.value, g = (0.65 + 0.35 * Math.sin(t * 0.43 + to.x * 0.21)) * to.y * still, x = to.x;
+      to.x += g * 0.16 * Math.sin(t * 1.9 + x * 1.3 + to.z * 0.9); to.z += g * 0.10 * Math.sin(t * 1.5 + to.z * 1.7);
+    }
     // The one that stays: from flower to flower round the plant, never through it.
     const here = { x: 0, y: 0, z: 0, air: 0 }, soon = { x: 0, y: 0, z: 0, air: 0 };
+    const FLIGHT = 2.8;      // seconds from one to the next
     function stroll({ heads, q, plant: { seed } }, s, to) {
-      const long = 9 + 4 * pick(seed, 0, 50), k = s / long + pick(seed, 1, 50), n = Math.floor(k), f = (k - n) * long, stop = i => heads[Math.floor(pick(seed, i, 51) * heads.length)], a = stop(reduced ? 0 : n), b = stop(n + 1), last = 2.8, u = clamp((f - long + last) / last, 0, 1);
+      const long = 9 + 4 * pick(seed, 0, 50), k = s / long + pick(seed, 1, 50), n = Math.floor(k), f = to.sat = (k - n) * long, stop = i => heads[Math.floor(pick(seed, i, 51) * heads.length)], a = stop(reduced ? 0 : n), b = stop(n + 1), u = clamp((f - long + FLIGHT) / FLIGHT, 0, 1); to.left = long - f;
       if (u <= 0 || reduced) { to.x = a.x; to.y = a.y; to.z = a.z; to.air = 0; return; }
       const a0 = Math.atan2(a.x - q.x, a.z - q.z), d0 = Math.hypot(a.x - q.x, a.z - q.z), d1 = Math.hypot(b.x - q.x, b.z - q.z); let turn = Math.atan2(b.x - q.x, b.z - q.z) - a0; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); if (Math.abs(turn) < 0.2) turn += turn < 0 ? -TAU : TAU;      // the same one again: once round
       const w = Math.sin(Math.PI * u), t = a0 + turn * smooth(u), d = lerp(d0, d1, u) + w * (0.10 + 0.05 * Math.sin(f * 5));
@@ -366,7 +388,7 @@
     }
     // Those that come to see the new flower: in from a little way off, round it, and away.
     function visit(g, t, to) {
-      const h = g.rec.heads[g.place] || { x: g.rec.q.x, y: 0.15, z: g.rec.q.z }, u = clamp(t / VISIT, 0, 1), come = smooth(u / 0.26), go = smooth((u - 0.70) / 0.30), d = 1.9 * (1 - come) + 2.4 * go + 0.15 + 0.05 * Math.sin(t * 2.3 + g.i), a = g.a + t * (1.9 + 0.3 * g.i) * (g.i % 2 ? -1 : 1);
+      const h = g.rec.heads[g.place] || { x: g.rec.q.x, y: 0.15, z: g.rec.q.z }, u = clamp(t / VISIT, 0, 1), come = smooth(u / 0.26), go = smooth((u - 0.70) / 0.30), d = 1.6 * (1 - come) + 2.0 * go + 0.15 + 0.05 * Math.sin(t * 2.3 + g.i), a = g.a + t * (1.9 + 0.3 * g.i) * (g.i % 2 ? -1 : 1);
       to.x = h.x + Math.sin(a) * d; to.z = h.z + Math.cos(a) * d; to.y = h.y + 0.13 + 0.09 * g.i + 0.05 * Math.sin(t * 4.7 + g.i * 2) + 0.55 * (1 - come) + 1.3 * go; to.air = 1;
     }
     function flyAll(dt, s) {
@@ -375,16 +397,19 @@
       if (guests.length) guests = guests.filter(g => g.t < VISIT);
       for (const rec of recs.values()) {
         const { seed, tended } = rec.plant; if (tended < BUTTERFLY || !rec.heads.length) continue; if (rec.grown != null && (rec.grown += dt) >= 1) rec.grown = null; if (!inside(rec.q, WINGED)) continue;
-        stroll(rec, s, here); stroll(rec, s + 0.12, soon); if (here.air > 0.05 && Math.hypot(soon.x - here.x, soon.z - here.z) > 0.004) rec.way = Math.atan2(here.x - soon.x, here.z - soon.z); else if (rec.way == null) rec.way = pick(seed, 2, 50) * TAU;
-        flutter(here, rec.way, s % 1000 + pick(seed, 4, 50) * 7, (rec.grown == null ? 1 : Math.max(0, rec.grown)) * clamp((WINGED - Math.hypot(rec.q.x - eye.x, rec.q.z - eye.z)) / 1.5, 0, 1), COATS[Math.floor(pick(seed, 3, 50) * COATS.length)]);
+        // It sits as it came, and turns into its way while it takes off.
+        const way = t => { stroll(rec, t, soon); const { x, z } = soon; stroll(rec, t + 0.12, soon); return Math.atan2(x - soon.x, z - soon.z); };
+        stroll(rec, s, here); let yaw = reduced ? pick(seed, 2, 50) * TAU : way(s - here.sat - 0.2); const up = FLIGHT - here.left;
+        if (here.air > 0) { const first = way(s - up + 0.25), short = v => Math.atan2(Math.sin(v), Math.cos(v)); yaw += (short(first - yaw) + short(way(Math.min(s, s + here.left - 0.2)) - first)) * smooth(up / 0.5); }
+        blown(here, 1 - here.air); flutter(here, yaw, s % 1000 + pick(seed, 4, 50) * 7, (rec.grown == null ? 1 : Math.max(0, rec.grown)) * clamp((WINGED - Math.hypot(rec.q.x - eye.x, rec.q.z - eye.z)) / 1.5, 0, 1), COATS[Math.floor(pick(seed, 3, 50) * COATS.length)]);
       }
       shown(wings, winged * 2);
     }
 
     // ---------- petals ----------
     // Time is cut into turns; in about every other one a few come down, in the colours of the flowers below.
-    function drift({ q, heads, falls, plant: { seed } }, t, i, by) {
-      const size = SIZES[q.size], small = q.size === 'flower', top = falls || size.over, a = pick(seed + i, by, 60) * TAU, d = size.wide * Math.sqrt(pick(seed + i, by, 61)), sink = 0.30 + 0.10 * pick(seed + i, by, 62), fall = (top - 0.02) / sink, all = fall + 1.6; if (t <= 0 || t >= all || falling >= FALLING) return;
+    function drift({ q, heads, id, plant: { seed } }, t, i, by) {
+      const size = SIZES[q.size], small = q.size === 'flower', top = tops.get(id) || size.over, a = pick(seed + i, by, 60) * TAU, d = size.wide * Math.sqrt(pick(seed + i, by, 61)), sink = 0.30 + 0.10 * pick(seed + i, by, 62), fall = (top - 0.02) / sink, all = fall + 1.6; if (t <= 0 || t >= all || falling >= FALLING) return;
       petals = petals || swarm(petal(THREE), FALLING);
       const down = Math.min(t, fall), air = Math.min(1, (fall - down) * 1.5), k = smooth(t / 0.4) * smooth((all - t) / 0.7) * (0.040 + 0.012 * (i % 3)) * (small ? 1 : 1.4), sway = small ? 0.08 : 0.13;
       E.set(lerp(Math.PI / 2, t * (1.0 + 0.2 * i), air), down * 0.7 + i, 0.5 * Math.sin(t * 2.2 + i) * air); K.setHex(heads[(by + i) % heads.length].petals);
@@ -401,15 +426,15 @@
     }
 
     const ring = {
-      root, set, add, get lively() { if (guests.length) return true; for (const r of recs.values()) if (r.opens) return true; return false; },
+      root, set, add, get lively() { if (guests.length || waiting.size) return true; for (const r of recs.values()) if (r.opens) return true; return false; },
       update(dt, { camera, wall }) {
-        if (gone) return; const s = wall / 1000; if (!reduced) time.value = s % 3600; see(camera);
+        if (gone) return; const s = wall / 1000; if (!reduced) time.value = s % 3600; see(camera); if (waiting.size) some();
         for (const rec of recs.values()) { if (rec.opens) opening(rec, dt); if (rec.seat && !reduced && rec.level === 0) perch(rec, s); }
-        if ((look -= dt) <= 0 || stale) { look = 0.2; choose(); }
+        if ((look -= dt) <= 0 || stale || moved()) { look = 0.2; choose(); }
         flyAll(dt, s); fallAll(dt, s);
       },
       dispose() {
-        if (gone) return; gone = true; recs.clear(); guests = []; for (const m of [wings, petals]) if (m) { m.dispose(); m.geometry.dispose(); m.material.dispose(); }
+        if (gone) return; gone = true; for (const m of [recs, waiting, tops]) m.clear(); guests = []; for (const m of [wings, petals]) if (m) { m.dispose(); m.geometry.dispose(); m.material.dispose(); }
         if (mesh) mesh.geometry.dispose(); matt.dispose(); root.clear(); root.removeFromParent(); mesh = wings = petals = null;
       },
     };
