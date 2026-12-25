@@ -33,7 +33,7 @@
   function create(h) {
     const { THREE, world, actors, sound, settings, reduced, net, say, look, dress } = h, P = H.gardenPlan, D = H.gardenData, F = H.fruits;
     let on = false, quilt = [], paint = { works: [], colors: [], need: 5, seconds: 5, full: false, charge: null }, first = true, signedIn = false;
-    let zones = 1, room = null, zone = 0, list = [], plants = null, life = null, ui = null, bears = null, gathering = false;
+    let zones = 1, room = null, zone = 0, list = [], plants = null, life = null, ring = null, ui = null, bears = null, gathering = false;
     let planting = false, pouring = false, ready = false, told = false, seeking = null, card = null, turn = 0;
     const per = () => (paint.need > 7 ? 1 : 2), of = () => paint.need * per();
     const slow = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4;
@@ -92,6 +92,7 @@
       if (!zone) { seen.clear(); tour = mineNow = null; show(); return; }
       if (!plants) { plants = H.plants.create({ THREE, reduced, slow }); if (H.gardenLife) { life = H.gardenLife.create({ THREE, reduced }); life.onSound = (name, x, z) => near(name, x, z); } }
       world.scene.add(plants.root); if (life) world.scene.add(life.root); world.plants = plants;
+      if (tending() && H.gardenRing) { ring = H.gardenRing.create({ THREE, reduced, slow }); world.scene.add(ring.root); }
       list = coming ? coming.plants : []; settle();
       if (coming && !coming.ok) say(tr('gardenLoadFailed'), 5);
       if (sound.garden) sound.garden(true);
@@ -103,11 +104,12 @@
       if (bears) bears.clear(); if (!zone) return; if (sound.garden) sound.garden(false);
       zone = 0; list = []; world.plants = null;
       if (plants) { plants.set([]); plants.root.removeFromParent(); } if (life) { life.set([]); life.root.removeFromParent(); }
+      if (ring) { ring.root.removeFromParent(); ring.dispose(); ring = null; }
     }
     function settle() { const here = turn; plants.set(list).then(() => { if (here === turn) alive(); }); ground(); }
     // A trunk has come up where I stand: I step aside.
     function ground() { const to = world.setPlants(list), m = actors.me; if (to && !m.seat) actors.place(to.x, to.z, m.yaw); }
-    function alive() { if (life) life.set(plants.spots()); hang(); }
+    function alive() { const spots = plants.spots(); if (life) life.set(spots); if (ring) ring.set(list, spots); hang(); }
     // The fruit on what is mine and grown here. Whether there is any is asked every five minutes at most.
     async function hang() {
       if (!bears) return; const here = turn; if (!await F.load() || here !== turn || !zone) return;
@@ -134,14 +136,18 @@
       if (!onPath.lines) onPath.lines = P.PATHS.flatMap(p => P.curve(p));
       return onPath.lines.some(q => Math.hypot(q.x - x, q.z - z) < P.WIDE / 2);
     }
-    // A grown plant of mine that has been picked takes paint as well: it bears again at once. Not offered while
+    // A grown plant of mine takes paint at any time, and a wild flower stays beside it.
+    const tending = () => settings.gardenTendEnabled === true;
+    // Without that option only one that has been picked does, and bears again at once. Not offered while
     // today's basket is full: the new fruit could not be picked.
     const refill = () => !!bears && settings.gardenFruitRefill === true && F.left > 0, bare = p => { const f = refill() && p.stage >= p.max ? F.of(p.id) : null; return !!f && !f.n; };
+    // With the can in my hand a tap pours. While fruit hangs on a grown one its card comes up instead: to pick, or to pour.
+    const thirsty = p => p.stage < p.max || (tending() ? !(bears && (F.of(p.id) || {}).n) : bare(p));
     function tap(hit) {
       if (!zone) return false; if (pouring) return pouring !== 'asking';          // the can is empty, only the answer is still out: one may walk on
       if (hit.kind === 'plant') {
         const p = list.find(k => k.id === hit.plant.id) || hit.plant;
-        if (planting && p.mine && (p.stage < p.max || bare(p))) go(p.plot, p); else open(p); return true;
+        if (planting && p.mine && thirsty(p)) go(p.plot, p); else open(p); return true;
       }
       if (hit.kind === 'floor' && planting && !onPath(hit.x, hit.z)) {
         const q = P.nearest(hit.x, hit.z, taken(), { flowerOnly: first });
@@ -188,8 +194,9 @@
         if (r && r.ok) {
           take(r.paint || { ...paint, works: [], colors: [], full: false }); first = false; told = false;
           // Told by the plant that got the paint, not by the one I pressed: after a lost answer it can be the one before.
-          const again = !!r.plant && list.some(p => p.id === r.plant.id && p.stage >= p.max); if (again && F) { if (F.again) F.again(r.plant); else F.load(true); }
+          const had = r.plant && list.find(p => p.id === r.plant.id && p.stage >= p.max), again = r.gave ? r.gave === 'fruits' : !!had; if (again && F) { if (F.again) F.again(r.plant); else F.load(true); }
           if (here === turn && !r.plant) { const z = await D.zone(zone, true); if (z && z.ok && here === turn) { list = z.plants; settle(); } wear(); }
+          else if (here === turn && (r.gave === 'posy' || (had && r.plant.tended > had.tended))) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say(left(r.plant, again), 6); } }
           else if (here === turn && again) { const s = P.plot(r.plant.plot); if (life) life.burst({ x: s.x, y: 0.12, z: s.z, colors, kind: 'grow' }); wear(); actors.gesture(null, 'cheer'); say(tr('gardenFruitAgain'), 6); }
           else if (here === turn) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say(r.plant.stage >= r.plant.max ? H.gardenUi.words.bloomed(r.plant) : tr(r.plant.stage === 1 ? 'gardenPlanted' : 'gardenGrew'), 6); } } else wear();
         } else {
@@ -204,9 +211,14 @@
     }
     // The answer has come, but I have gone to another room: how I look, and the can, go by the paint there is.
     function elsewhere() { wear(); actors.repaint(); if (paint.full) show(); else plan(false); }
+    // What to say of a wild flower; what has just come with it is worth more words than the flower itself.
+    function left(p, fruit) {
+      const more = Object.entries(P.TENDED || {}).find(([, n]) => n === p.tended), text = more && tr('gardenTended' + more[0][0].toUpperCase() + more[0].slice(1));
+      return text ? (fruit ? `${tr('gardenFruitAgain')} ${text}` : text) : tr(fruit ? 'gardenTendedFruits' : 'gardenTended');
+    }
     // A plant as it is now takes the place of what stood there, and comes up.
     async function up(plant, colors) {
-      const here = turn, i = list.findIndex(p => p.plot === plant.plot), was = i < 0 ? null : list[i]; if (was && was.id === plant.id && was.stage >= plant.stage) return;
+      const here = turn, i = list.findIndex(p => p.plot === plant.plot), was = i < 0 ? null : list[i]; if (was && was.id === plant.id && was.stage >= plant.stage) { tend(was, plant, colors); return; }
       if (i < 0) list = [...list, plant]; else list = list.map((p, k) => (k === i ? plant : p));
       if (plant.mine !== false) mineNow = null;                                   // there may be one more of mine, or it has grown
       const q = P.plot(plant.plot), grown = plant.stage >= plant.max, up = plants.grow(plant, { pour: colors });
@@ -216,6 +228,11 @@
       if (life) life.burst({ x: at.x, y: at.y, z: at.z, colors, kind: grown ? 'bloom' : 'grow' });
       await up; if (here !== turn) return;
       ground(); if (F && grown && plant.mine) F.grown(plant); alive();
+    }
+    // A grown one has been given paint: its newest wild flower opens.
+    function tend(was, plant, colors) {
+      if (!(plant.tended > was.tended)) return; const q = P.plot(plant.plot), now = { ...was, tended: plant.tended, posies: plant.posies };
+      list = list.map(p => (p.id === now.id ? now : p)); if (ring) ring.add(now); if (life) life.burst({ x: q.x, y: 0.12, z: q.z, colors, kind: 'grow' });
     }
     const lately = new Map();          // who has watered, and when: nobody can do it twice in four seconds
     async function heard(id, act) {
@@ -329,7 +346,7 @@
         map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, onFruits: fruity() ? () => gather({ zone }) : null });
         map.onClose = () => h.uncover();
       }
-      ui = H.gardenUi.create({ root: h.stage, mount: h.mount, sound, onFruit: fruity() ? (p, from) => gather({ plant: p.id }, from) : null, feed: { may: refill, full: () => paint.full && !pouring, go: feed }, onCan: () => { if (!(h.takes && h.takes('can'))) onCan(); }, onFind: () => { if (!(h.takes && h.takes('find'))) find(); }, onMap: map ? () => { if (!(h.takes && h.takes('find'))) chart(); } : null, onWork, onWear, onVisit: h.mayVisit ? p => { const id = p.owner.id; ui.card(null); h.goTo(`atelier-${id}`); } : null, picture: id => h.workOf(id) });
+      ui = H.gardenUi.create({ root: h.stage, mount: h.mount, sound, onFruit: fruity() ? (p, from) => gather({ plant: p.id }, from) : null, feed: { may: refill, tend: tending, left: () => Math.max(0, paint.need - paint.works.length), full: () => paint.full && !pouring, go: feed }, onCan: () => { if (!(h.takes && h.takes('can'))) onCan(); }, onFind: () => { if (!(h.takes && h.takes('find'))) find(); }, onMap: map ? () => { if (!(h.takes && h.takes('find'))) chart(); } : null, onWork, onWear, onVisit: h.mayVisit ? p => { const id = p.owner.id; ui.card(null); h.goTo(`atelier-${id}`); } : null, picture: id => h.workOf(id) });
       ui.onClose = () => { card = null; h.uncover(); };
     }
 
@@ -342,7 +359,7 @@
       get busy() { return !!pouring || !!trip || (!!zone && !!life && !!life.lively); }, get isOpen() { return (!!ui && ui.isOpen) || (!!map && map.isOpen); }, get map() { return map; },
       close() { card = null; if (ui) ui.card(null); if (map) map.close(); },
       hint() { return !zone ? null : pouring ? tr('gardenHintPour') : planting ? tr(first ? 'gardenHintFirst' : 'gardenHintPlant') : tr(paint.full ? 'gardenHintFull' : 'gardenHint'); },
-      update(dt) { if (!zone) return; plants.update(dt, { me: actors.me, camera: world.camera }); if (life) life.update(dt, { camera: world.camera, wall: Date.now() }); if (bears) bears.update(dt); mark(dt); if (map && map.isOpen) map.me(actors.me); if (beheld && (actors.me.walking || actors.me.seat || actors.me.path || world.far !== beheld.far)) beheld = null; },
+      update(dt) { if (!zone) return; plants.update(dt, { me: actors.me, camera: world.camera }); if (life) life.update(dt, { camera: world.camera, wall: Date.now() }); if (ring) ring.update(dt, { camera: world.camera, wall: Date.now() }); if (bears) bears.update(dt); mark(dt); if (map && map.isOpen) map.me(actors.me); if (beheld && (actors.me.walking || actors.me.seat || actors.me.path || world.far !== beheld.far)) beheld = null; },
       resume,
     };
   }
