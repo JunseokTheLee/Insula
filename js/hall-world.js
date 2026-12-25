@@ -33,6 +33,8 @@
 //   world.catSpots  [{ x, z, yaw }] 6 to 12 places on the floor to lie down for a while, the quietest first, away from
 //                   where people stand, come in and sit down; yaw looks into the room. route() ends right on them
 //   world.catWalk   [{ x, z }, …] 6+ free floor points
+//   world.gift      where the box for presents stands in an artist's room (js/hall-giftbox.js): { x, z, r, yaw,
+//                   stand: { x, z, yaw } }, yaw = the way its front looks, stand = where one uses it; null anywhere else
 //   world.artAt(x, z)            the art somebody standing there is looking at, or null
 //   world.flowerSpot(art, i)     { x, z, yaw, s } place, turn and size of the i-th flower under an artwork
 //   world.settle(x, z, r)        { x, z } the nearest free place for a body of radius r
@@ -40,7 +42,7 @@
 //                                It keeps clear of doors it is not meant for
 //   world.pick(clientX, clientY) { kind: 'art', art } | { kind: 'seat', seat } | { kind: 'door', door }
 //                                | { kind: 'floor', x, z } | { kind: 'cat', cat } | { kind: 'plant', plant }
-//                                | { kind: 'pad', pad } | null
+//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | null
 //   world.plants = null          the garden's Hall.plants, while one is in it: what else a tap may hit
 //   world.setPlants([Plant])     what stands in this zone of the garden: from now on one walks round it, and a grown
 //                                big tree has its bench (more places in world.seats) and its sign. Returns { x, z },
@@ -73,7 +75,7 @@
 //   world.busy                   true while the room still moves by itself (camera glide, picture fading in)
 //   world.update(dt), world.render(), world.resize(), world.dispose()
 //
-// Hall.world.plan(room, rooms) -> the ground plan alone, plain numbers (used here and by tests)
+// Hall.world.plan(room, rooms, settings) -> the ground plan alone, plain numbers (used here and by tests)
 //
 // HOW A ROOM IS MADE
 //   The plan (where walls, pictures, doors, windows, benches stand) follows from
@@ -160,7 +162,7 @@
   }
   // Tries every sensible way of sharing the works out over four walls (and, with many works, walls standing free in
   // the middle) and keeps the best: small, not too long, no bare stretches, windows and doors well spread.
-  // settings: the site options; only the garden's pads ask.
+  // settings: the site options; only the garden's pads and the box for presents ask.
   function plan(room, rooms = [], settings = {}) {
     if (room.kind === 'garden' && LAND) return LAND.plan(room, rooms, settings);
     // The first main room has the way out into the garden, once there is one.
@@ -201,7 +203,7 @@
     // An artist's door has the same colour on both sides of it.
     const outside = artist && doors[0] ? doorsOf(doors[0], rooms) : doors;
     for (const it of p.doors) it.tint = it.kind === 'gate' ? 2 : Math.max(0, outside.findIndex(r => r.id === (artist ? room.id : it.room.id)));
-    return furnish(p);
+    return furnish(p, settings);
   }
 
   const face = (x, z, yaw, L, h) => { const f = forward(yaw); return { x, z, yaw, L, h, f, r: { x: -f.z, z: f.x }, items: [] }; };
@@ -251,7 +253,7 @@
 
   // ---------- what stands on the floor ----------
   // Low things only (nothing above 1.3 m): one looks over them at the pictures.
-  function furnish(p) {
+  function furnish(p, settings) {
     const { W, D } = p, r = rng(hash(p.room.id)), benches = [], blocks = [], pots = [], rugs = [];
     const bench = (id, x, z, yaw, n) => {
       const f = forward(yaw), w = n * SEAT_GAP + 0.1, side = Math.abs(f.x) > 0.5;
@@ -291,14 +293,30 @@
     // Two small ones by every door, in the gap before the next picture.
     for (const it of p.doors) for (const s of [-1, 1]) pot('small', on(it.wall, it.u + s * (1.12 + wider(it)), 0.26), 0.14, it.tint);
     Object.assign(p, { benches, blocks, pots, rugs, seats: benches.flatMap(b => b.seats) });
+    p.gift = settings.hallGiftEnabled === true && H.giftbox && p.intro ? besideWords(p) : null; if (p.gift) blocks.push(p.gift);
     p.catSpots = restingPlaces(p, corners); return p;
+  }
+  // The box for presents stands below the words about the artist, where they begin: further to the right my own doll and
+  // the flowers in the middle of the room would hide it from whoever has just come in. One stands a step to its right, so
+  // that the camera looks past the doll at it. Never where somebody looks at a picture, comes in, or gets up from a bench,
+  // and never so near a seat that stopping there would sit the doll down (SIT_RANGE in js/hall-actors.js).
+  function besideWords(p) {
+    const w = p.intro.wall, r = H.giftbox.R, body = H.BODY_R + 0.02, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+    const stands = p.arts.map(it => on(it.wall, it.u - STAND.left, STAND.out)), feet = p.seats.map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.62, z: q.z + f.z * 0.62 }; });
+    const inside = (a, k) => Math.abs(a.x) < p.W / 2 - k - KEEP && Math.abs(a.z) < p.D / 2 - k - KEEP;
+    for (const u of [-1.15, -1, -0.8, -0.5, -0.2, 0.1, 0.4, 0.7, 0.92]) for (const s of [1, -1]) {
+      const at = on(w, p.intro.u + u, 0.6), q = on(w, p.intro.u + u + s * 0.76, 1.22);
+      if (inside(at, r) && inside(q, body) && p.blocks.every(b => b.wall || (gapTo(b, at) > r + 0.1 && gapTo(b, q) > body)) && stands.every(a => far(a, at) > r + 0.8 && far(a, q) > 0.8)
+        && feet.every(a => far(a, at) > r + body && far(a, q) > 0.7) && p.seats.every(a => far(a, q) > 1) && p.doors.every(it => { const d = on(it.wall, it.u, 0); return far(d, at) > DOOR_BERTH + r && far(d, q) > DOOR_BERTH + body; })) return { ...at, r, yaw: turnTo(w.yaw + Math.PI, 0), stand: { ...q, yaw: H.util.heading(q.x, q.z, at.x, at.z) } };
+    }
+    return null;
   }
   // Where a cat may lie on the floor for a minute: in a corner by the plant, at the wall between two pictures, beside a
   // window in the sun, behind a bench. Never where somebody stands to look at a picture, comes through a door or gets up
   // from a bench, nor among the flowers. The quietest first; at least six, well apart.
   function restingPlaces(p, corners) {
     const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), of = (w, a) => ({ u: (a.x - w.x) * w.r.x + (a.z - w.z) * w.r.z, d: (w.x - a.x) * w.f.x + (w.z - a.z) * w.f.z });
-    const stands = p.arts.map(it => on(it.wall, it.u - STAND.left, STAND.out)), feet = p.seats.map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; });
+    const stands = [...p.arts.map(it => on(it.wall, it.u - STAND.left, STAND.out)), ...(p.gift ? [p.gift.stand] : [])], feet = p.seats.map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; });
     const room = a => Math.abs(a.x) < p.W / 2 - H.BODY_R - KEEP && Math.abs(a.z) < p.D / 2 - H.BODY_R - KEEP && p.blocks.every(b => gapTo(b, a) > H.BODY_R + 0.01);
     // k: how strictly people's places are kept free. A small room full of doors has to put up with less.
     const quiet = (a, k) => room(a) && stands.every(q => far(q, a) > 1.15 * k) && feet.every(q => far(q, a) > 0.62 * k)
@@ -348,7 +366,7 @@
 
     const world = {
       scene, camera, renderer, room: null, spawn: { x: 0, z: 0, yaw: 0 }, arts: [], seats: [], doors: [],
-      catSpots: [], catWalk: [], cats: [], plants: null, onTap: null,
+      catSpots: [], catWalk: [], gift: null, cats: [], plants: null, onTap: null,
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0 || !!(p && p.land && p.land.busy); },
       get hand() { return rig.hand; }, get far() { return rig.want; },
@@ -487,7 +505,7 @@
         await Promise.race([windowsComing, wait(1500)]); if (turn !== opening) return;
       }
       p = next; build();
-      world.room = room; world.seats = p.seats; world.catSpots = p.catSpots;
+      world.room = room; world.seats = p.seats; world.catSpots = p.catSpots; world.gift = p.gift || null;
       world.arts = p.arts.map(it => it.art); world.doors = p.doors.map(it => it.door);
       ways = graph(); world.catWalk = p.catWalk || strolls(); place(from, at);
       const sizes = hangPictures(); lettering(); introduce();
@@ -507,7 +525,7 @@
       for (const x of trash) { x.dispose(); if (x.isCanvasTexture) x.image.width = x.image.height = 0; }
       for (const m of kept.values()) if (m.map) m.map = m.lightMap = null;
       trash = []; root = null; p = null; byWork.clear(); ways = null;
-      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.room = null;
+      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.gift = world.room = null;
     }
     const farWindow = () => p.windows.find(it => it.wall === p.walls[0]);
     // Into an artist's room one comes looking at whose room it is: at the edge between the words on the wall and the
@@ -1160,7 +1178,7 @@
       let best = rig.yaw, least = Infinity;
       for (let i = 0; i < yaws.length; i++) {
         const yaw = turnTo(yaws[i], 0), f = forward(yaw), c = { x: at.x - f.x * d, z: at.z - f.z * d };
-        const out = Math.max(0, Math.abs(c.x) + 0.3 - p.W / 2) + Math.max(0, Math.abs(c.z) + 0.3 - p.D / 2), hidden = p.pots.some(k => k.kind !== 'small' && !clears(c, at, k, 0.35)) || p.benches.some(k => k.kind === 'ring' && !k.seats.includes(seat) && !clears(c, at, k, 0.1));
+        const out = Math.max(0, Math.abs(c.x) + 0.3 - p.W / 2) + Math.max(0, Math.abs(c.z) + 0.3 - p.D / 2), hidden = p.pots.some(k => k.kind !== 'small' && !clears(c, at, k, 0.35)) || p.benches.some(k => k.kind === 'ring' && !k.seats.includes(seat) && !clears(c, at, k, 0.1)) || (!!p.gift && !clears(c, at, p.gift, 0.1));
         const cost = (hidden ? 10 : 0) + out * shy + Math.abs(turnTo(yaw, rig.yaw)) * 0.5 + also(yaw, i, c); if (cost < least) { least = cost; best = yaw; }
       }
       return best;
@@ -1181,9 +1199,9 @@
       return Math.max(1.95 / 2 / v * h0 / Math.max(120, freeRoom(w0, h0)), 1.5 / 2 / (v * camera.aspect) * w0 / Math.max(160, w0 <= h0 ? w0 : w0 - 400));
     }
     // The way the doll should look for it: as it does now, or the least turn away from that with neither the flowers
-    // in the middle nor a large plant (nor, in the garden, the back of a bench it is not sitting on or the toy of a game's pad) between it and the camera.
+    // in the middle nor a large plant nor the box for presents (nor, in the garden, the back of a bench it is not sitting on or the toy of a game's pad) between it and the camera.
     function openView(t) {
-      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small'), ...(p.land ? p.benches.map(k => k.block).filter(k => k && Math.hypot(k.x - t.x, k.z - t.z) > 1) : []), ...(p.pads || []).flatMap(k => [k.toy, k.cat]).filter(Boolean).map(k => ({ ...k, r: 0.25 }))];
+      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small'), ...(p.gift ? [p.gift] : []), ...(p.land ? p.benches.map(k => k.block).filter(k => k && Math.hypot(k.x - t.x, k.z - t.z) > 1) : []), ...(p.pads || []).flatMap(k => [k.toy, k.cat]).filter(Boolean).map(k => ({ ...k, r: 0.25 }))];
       for (let i = 0; i <= 24; i++) {
         const yaw = turnTo(t.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 24, 0), f = forward(yaw), c = { x: t.x + f.x * d, z: t.z + f.z * d };
         if (high.every(k => clears(c, t, k, k.r ? Math.min(0.3, Math.hypot(t.x - k.x, t.z - k.z) - k.r - 0.02) : 0.12))) return yaw;      // it may be standing right beside one
@@ -1292,6 +1310,7 @@
         take(t, { kind: 'seat', seat: k.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) });
       }
       for (const k of p.pots) { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || (k.kind === 'small' ? 0.5 : 1.15), k.z + k.r); if (t >= 0) take(t, null); }
+      if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
       // A pad of the garden: its flat top, and the toy behind it.
       for (const k of p.pads || []) {
         const t = v.y < -1e-4 ? (0.05 - o.y) / v.y : -1; if (t > 0 && Math.hypot(o.x + v.x * t - k.x, o.z + v.z * t - k.z) < 0.66) take(t, { kind: 'pad', pad: k });

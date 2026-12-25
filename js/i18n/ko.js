@@ -279,6 +279,7 @@ const T = {
   hallGiftTitle: '환영 선물이 도착했어요!', hallGiftText: '간식은 메뉴의 내 간식에, 꾸미기 아이템은 내 캐릭터 꾸미기에 넣어 두었어요.', hallGiftOk: '고마워요!',
   // Presents (js/hall-gift.js). The sheet and the card:
   // Presents. The box in an artist's room (js/hall-giftbox.js):
+  hallGiftBox: '작가에게\n주는 선물',
   // Presents. What js/hall.js says about them:
   hallBack: '{name}님, 어서 오세요!', hallLookKept: '지금까지 모은 색을 저장했어요',
   // [/hall: asking a guest]
