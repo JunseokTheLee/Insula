@@ -450,6 +450,9 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallWelcomeGift" disabled> <strong>가입 선물</strong> — 전시장에 처음 로그인한 회원에게 간식 3개와 꾸미기 아이템 1개를 계정마다 한 번 줍니다. "DB 업데이트" 탭에서 <code>0060 hall_welcome</code> 을 적용하면 저절로 켜집니다. 적용하기 전에 여기서 켜면 안내만 나가고 선물은 가지 않습니다.</label>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>선물하기</strong> — 내 간식·고양이 간식·꾸미기 아이템을 가까이 있는 관람객에게, 작가의 방에서는 그 방의 작가에게 선물할 수 있습니다. 작가에게 보내는 선물은 자기 방이 있는 작가만 받으며, 작품이 메인 룸에 걸린 작가에게는 보낼 수 없습니다. 한 사람이 1분에 6개, 하루에 30개까지 줄 수 있습니다. 아래 "아이템 지급" 을 끄면 선물하기도 함께 꺼집니다. "DB 업데이트" 탭에서 <code>0066 hall_present</code> 를 적용하면 저절로 켜집니다. 적용하기 전에 여기서 켜면 단추만 보이고 선물은 가지 않습니다.</label>
+              </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallFlowerHours">꽃이 <strong>피어 있는 시간</strong>: 작품 앞에 놓은 꽃이 이 시간(1~168시간)이 지나면 사라집니다. 작가 본인에게 보이는 누적 개수는 꽃이 사라진 뒤에도 계속 셉니다. <em>(기본: 24시간)</em></label>
                 <div class="admin-range"><input id="adminHallFlowerHours" type="range" min="1" max="168" step="1" data-setting="hallFlowerHours" disabled><output for="adminHallFlowerHours" data-setting-output="hallFlowerHours">24</output></div>

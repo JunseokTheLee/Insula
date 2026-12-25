@@ -93,6 +93,12 @@ const TEXT: Record<string, Record<string, NotifText>> = {
       title: withArtwork("꽃"),
       body: (a) => `${a}님이 회원님의 작품 앞에 꽃을 놓았어요`,
     },
+    // Someone put something into the present box of the recipient's own room
+    // in the hall (hall_gift). preview is the item's key: not for reading.
+    present: {
+      title: () => "선물",
+      body: (a) => `${a}님이 전시장에서 선물을 보냈어요`,
+    },
   },
   en: {
     submission_like: {
@@ -122,6 +128,10 @@ const TEXT: Record<string, Record<string, NotifText>> = {
     flower: {
       title: withArtwork("Flower"),
       body: (a) => `${a} left a flower in front of your artwork`,
+    },
+    present: {
+      title: () => "Present",
+      body: (a) => `${a} sent you a present in the exhibition hall`,
     },
   },
 };
@@ -166,11 +176,13 @@ function messageFor(claim: Claim, lang: string) {
   // the piece it all happened on. Each TEXT entry words itself around both.
   const title = text ? text.title(claim.artwork || "") : "Weavo";
   const body = text ? text.body(actor, claim.preview || "") : "";
-  const url = claim.submission_id
+  // A present is found in the hall, on the card that opens there.
+  const url = claim.type === "present" ? `${SITE_URL}/${l}/hall` : claim.submission_id
     ? `${SITE_URL}/${l}/artworks/${claim.submission_id}`
     : (claim.actor ? `${SITE_URL}/${l}/artists/${encodeURIComponent(claim.actor)}` : `${SITE_URL}/${l}/`);
   // One notification per subject per type: a second like on the same
-  // artwork replaces the first instead of stacking.
+  // artwork replaces the first instead of stacking. (A follow and a present
+  // are about no artwork: one for each person they come from.)
   const tag = `${claim.type}:${claim.submission_id ?? claim.actor ?? ""}`;
   return { title, body, url, tag };
 }
