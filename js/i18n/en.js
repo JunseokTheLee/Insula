@@ -280,6 +280,7 @@ const T = {
   hallGiftTitle: 'Your welcome present!', hallGiftText: 'The snacks are under My snacks in the menu, and the item to wear is waiting in Dress my character.', hallGiftOk: 'Thank you!',
   // Presents (js/hall-gift.js). The sheet and the card:
   // Presents. The box in an artist's room (js/hall-giftbox.js):
+  hallGiftBox: 'Presents\nfor the artist',
   // Presents. What js/hall.js says about them:
   hallPresent: 'Give a present', hallPresentArtist: 'A present for the artist', hallPresentBoxHint: 'Stand at the present box to give this artist something', hallPresentBoxMine: 'Presents from your visitors arrive in this box',
   hallPresentGiven: 'Your present is theirs now · {item}', hallPresentSent: 'Your present is on its way to {name} · {item}',
