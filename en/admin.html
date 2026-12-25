@@ -584,8 +584,8 @@
                 <div class="admin-range"><input id="adminGardenFruitHours" type="range" min="1" max="72" step="1" data-setting="gardenFruitHours" disabled><output for="adminGardenFruitHours" data-setting-output="gardenFruitHours">24</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminGardenFruitDaily"><strong>Fruits one member can pick</strong> within 24 hours, from all their plants together. What the limit leaves over stays on the plant. <em>(Default: 20)</em></label>
-                <div class="admin-range"><input id="adminGardenFruitDaily" type="range" min="1" max="100" step="1" data-setting="gardenFruitDaily" disabled><output for="adminGardenFruitDaily" data-setting-output="gardenFruitDaily">20</output></div>
+                <label for="adminGardenFruitDaily"><strong>Fruits one member can pick</strong> within 24 hours, from all their plants together. What the limit leaves over stays on the plant. <em>(Default: 40)</em></label>
+                <div class="admin-range"><input id="adminGardenFruitDaily" type="range" min="1" max="100" step="1" data-setting="gardenFruitDaily" disabled><output for="adminGardenFruitDaily" data-setting-output="gardenFruitDaily">40</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminGardenFruitGiftDaily"><strong>Fruits one member can give</strong> to artists within 24 hours. Admins can give as many as they like. <em>(Default: 10)</em></label>
@@ -625,12 +625,12 @@
                 <label><input type="checkbox" data-setting="miniSoundDefault" disabled> <strong>Sound on by default</strong> — it can be switched off on the game screen at any time, and that device remembers it.</label>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminMiniItems"><strong>Items a day</strong>: how many items and snacks one person can win from the mini games in 24 hours. They can go on playing after that. At 0 there are no items, and the games do not mention any. <em>(20 once update 0064 has been applied)</em></label>
-                <div class="admin-range"><input id="adminMiniItems" type="range" min="0" max="100" step="1" data-setting="miniItemsPerDay" disabled><output for="adminMiniItems" data-setting-output="miniItemsPerDay">20</output></div>
+                <label for="adminMiniRewards"><strong>Gifts a day</strong>, items and fruits together: each finished round gives an item or a picture fruit, drawn at random. This is how many one person can win in 24 hours; they can go on playing after that. At 0 there are no gifts, and the games do not mention any. <em>(60 once update 0075 has been applied)</em></label>
+                <div class="admin-range"><input id="adminMiniRewards" type="range" min="0" max="100" step="1" data-setting="miniRewardsPerDay" disabled><output for="adminMiniRewards" data-setting-output="miniRewardsPerDay">60</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminMiniFruits"><strong>Picture fruits a day</strong> once the items are gone: each further round gives one fruit, and this is how many one person can get in 24 hours. 0 gives none, and so does switching the picture fruits off. <em>(20 once update 0071 has been applied)</em></label>
-                <div class="admin-range"><input id="adminMiniFruits" type="range" min="0" max="100" step="1" data-setting="miniFruitsPerDay" disabled><output for="adminMiniFruits" data-setting-output="miniFruitsPerDay">20</output></div>
+                <label for="adminMiniFruitChance"><strong>Chance of a fruit</strong> instead of an item (%): how often a finished round gives one picture fruit. Otherwise it gives an item or a snack. At 0, or while the picture fruits are switched off, it is always an item. <em>(50% once update 0075 has been applied)</em></label>
+                <div class="admin-range"><input id="adminMiniFruitChance" type="range" min="0" max="100" step="5" data-setting="miniFruitChance" disabled><output for="adminMiniFruitChance" data-setting-output="miniFruitChance">50</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminMiniBrickSpecial">Chance of a <strong>special item</strong> from Picture Bricks (%): the crown, the gat, the camera and 13 more come from Picture Bricks and Land of the Picture only. <em>(default: 25%)</em></label>
@@ -640,7 +640,7 @@
                 <label for="adminMiniLandSpecial">Chance of a <strong>special item</strong> from Land of the Picture (%): higher, because it is the hardest game. <em>(default: 45%)</em></label>
                 <div class="admin-range"><input id="adminMiniLandSpecial" type="range" min="0" max="100" step="5" data-setting="miniLandSpecial" disabled><output for="adminMiniLandSpecial" data-setting-output="miniLandSpecial">45</output></div>
               </div>
-              <p class="admin-help">Same Pictures always gives a cat treat, Change Places plain items and snacks, Picture Bubbles plain and middling items and snacks. The six snacks with a reaction of their own (cotton candy, cookie, soda, popcorn, ice cream, doughnut) come from Picture Bricks and Land of the Picture only, too.</p>
+              <p class="admin-help">When it is an item, Same Pictures always gives a cat treat, Change Places plain items and snacks, Picture Bubbles plain and middling items and snacks. The six snacks with a reaction of their own (cotton candy, cookie, soda, popcorn, ice cream, doughnut) come from Picture Bricks and Land of the Picture only, too.</p>
               <p class="admin-help">Only public artworks come up, and never one whose artist chose "Don’t use this artwork in games". Items at the end of a game need update 0064 from "DB updates".</p>
             </div>
             <div class="admin-option-card">

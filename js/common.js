@@ -726,11 +726,15 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   miniGamesEnabled: true,
   miniMatchEnabled: true, miniBrickEnabled: true, miniLandEnabled: true, miniBubbleEnabled: true, miniSwapEnabled: true,
   miniSoundDefault: true,
-  // Items one member can win in 24 hours; the games go on without them. 0, and
-  // no word of items anywhere, until update 0064 sets it to 20.
+  // A finished round gives an item or a picture fruit: so many one member can
+  // win in 24 hours, both together, and in how many of a hundred it is a fruit.
+  // Update 0075 sets them to 60 and 50. null: it has not been applied yet, and
+  // the two below count. 0: no gifts, and no word of them anywhere.
+  miniRewardsPerDay: null,
+  miniFruitChance: 0,
+  // Before 0075: items in 24 hours, and the fruits after those. (Set to 20 by
+  // updates 0064 and 0071; no longer on the admin page.)
   miniItemsPerDay: 0,
-  // Once those are gone each further round gives a picture fruit, so many in
-  // 24 hours. 0 until update 0071 sets it to 20. (mini_fruit)
   miniFruitsPerDay: 0,
   // In a hundred finished rounds of the two hardest games, how many give one of
   // the special things to wear. The other games never do. (hall_claim_item)
@@ -850,7 +854,7 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   gardenFruitEnabled: false,
   gardenFruitRefill: false, // paint on a grown plant that has been picked: the next ones at once (updates/0072_garden_refill.sql)
   gardenFruitHours: 24,    // from picking them to the next ones
-  gardenFruitDaily: 20,    // picked within 24 hours, all plants together
+  gardenFruitDaily: 40,    // picked within 24 hours, all plants together
   gardenFruitGiftDaily: 10, // given to artists within 24 hours
   // My atelier (js/hall-atelier-plan.js): a room of one's own beside the hall.
   // Switched on by updates/0070_atelier.sql; the database checks it again.

@@ -160,7 +160,7 @@
   // Those that are there: none where the site options have switched the game off (the same rule as Mini.on, js/mini-core.js).
   // cat: { x, z } the sign in the shape of a cat, beside the pad whose game gives treats for the cats, else null (the same
   // rule as Mini.gives there; hall_claim_item in the database is what really decides).
-  const treats = (s, key) => key === 'match' && s.miniItemsPerDay > 0 && s.hallEnabled !== false && s.hallItemsEnabled !== false && s.hallCatEnabled !== false;
+  const treats = (s, key) => key === 'match' && (s.miniRewardsPerDay ?? s.miniItemsPerDay) > 0 && s.hallEnabled !== false && s.hallItemsEnabled !== false && s.hallCatEnabled !== false;
   const beside = ({ x, z, yaw }) => { const [u, v] = PAD.sign, c = Math.cos(yaw), k = Math.sin(yaw); return { x: x + u * c + v * k, z: z - u * k + v * c }; };
   const pads = (s, zone) => (zone !== 1 || s.miniGamesEnabled === false ? [] : PADS.filter(p => s[`mini${p.key[0].toUpperCase() + p.key.slice(1)}Enabled`] !== false).map(p => ({ ...p, cat: treats(s, p.key) ? beside(p) : null })));
 

@@ -37,5 +37,6 @@
   /* Lines instead of tiles: all five are seen at once. */
   .game-tiles{gap:15px;} .game-tile{display:grid;grid-template-columns:auto minmax(0,1fr);justify-items:start;align-content:center;gap:2px 14px;min-height:104px;padding:15px 20px 16px 16px;border-radius:28px;text-align:left;} .game-tile.main{display:grid;}
   .game-tile::before{inset:7px;border-radius:21px;} .game-tile > .hi{grid-row:1/span 3;font-size:68px;} .game-tile b{margin:0;font-size:21px;align-self:end;} .game-tile span.how{text-wrap:wrap;} .game-tile .tags{justify-content:flex-start;margin-top:0;}
+  .game-tile .got.gift-fruit{gap:0;padding-inline:9px;font-size:0;}          /* its picture will do: one line, and clear of the cat */
   .game-tile > .game-cat{grid-area:auto;top:auto;right:16px;bottom:13px;font-size:46px;}          /* in a line it sits at the end, where no words are */
 }

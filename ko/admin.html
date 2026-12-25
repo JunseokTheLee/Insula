@@ -589,8 +589,8 @@
                 <div class="admin-range"><input id="adminGardenFruitHours" type="range" min="1" max="72" step="1" data-setting="gardenFruitHours" disabled><output for="adminGardenFruitHours" data-setting-output="gardenFruitHours">24</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminGardenFruitDaily">한 사람이 24시간 동안 <strong>딸 수 있는 열매 수</strong>: 모든 식물을 합친 수입니다. 한도에 걸려 남은 열매는 식물에 그대로 있습니다. <em>(기본: 20개)</em></label>
-                <div class="admin-range"><input id="adminGardenFruitDaily" type="range" min="1" max="100" step="1" data-setting="gardenFruitDaily" disabled><output for="adminGardenFruitDaily" data-setting-output="gardenFruitDaily">20</output></div>
+                <label for="adminGardenFruitDaily">한 사람이 24시간 동안 <strong>딸 수 있는 열매 수</strong>: 모든 식물을 합친 수입니다. 한도에 걸려 남은 열매는 식물에 그대로 있습니다. <em>(기본: 40개)</em></label>
+                <div class="admin-range"><input id="adminGardenFruitDaily" type="range" min="1" max="100" step="1" data-setting="gardenFruitDaily" disabled><output for="adminGardenFruitDaily" data-setting-output="gardenFruitDaily">40</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminGardenFruitGiftDaily">한 사람이 24시간 동안 작가에게 <strong>선물할 수 있는 열매 수</strong>입니다. 관리자는 제한 없이 선물할 수 있습니다. <em>(기본: 10개)</em></label>
@@ -630,12 +630,12 @@
                 <label><input type="checkbox" data-setting="miniSoundDefault" disabled> <strong>효과음 기본 켜기</strong> — 게임 화면에서 언제든 끌 수 있고, 끈 것은 그 기기에 기억됩니다.</label>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminMiniItems">하루에 받는 <strong>아이템 수</strong>: 한 사람이 24시간 동안 미니 게임으로 받을 수 있는 아이템·간식의 수. 그 뒤에도 게임은 계속할 수 있습니다. 0 이면 아이템이 나오지 않고 게임 화면의 아이템 안내도 사라집니다. <em>("DB 업데이트" 의 0064 를 적용하면 20개)</em></label>
-                <div class="admin-range"><input id="adminMiniItems" type="range" min="0" max="100" step="1" data-setting="miniItemsPerDay" disabled><output for="adminMiniItems" data-setting-output="miniItemsPerDay">20</output></div>
+                <label for="adminMiniRewards">하루에 받는 <strong>선물 수</strong>(아이템과 열매를 합쳐): 게임을 한 판 끝낼 때마다 아이템이나 그림열매 가운데 하나를 무작위로 줍니다. 한 사람이 24시간 동안 받을 수 있는 수이고, 그 뒤에도 게임은 계속할 수 있습니다. 0 이면 아무것도 주지 않고 게임 화면의 선물 안내도 사라집니다. <em>("DB 업데이트" 의 0075 를 적용하면 60개)</em></label>
+                <div class="admin-range"><input id="adminMiniRewards" type="range" min="0" max="100" step="1" data-setting="miniRewardsPerDay" disabled><output for="adminMiniRewards" data-setting-output="miniRewardsPerDay">60</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminMiniFruits">아이템을 다 받은 뒤 하루에 받는 <strong>그림열매 수</strong>: 하루치 아이템을 모두 받은 뒤에는 한 판을 끝낼 때마다 그림열매를 1개씩 줍니다. 한 사람이 24시간 동안 받을 수 있는 수입니다. 0 이면 주지 않습니다. 그림열매를 꺼 두면 나오지 않습니다. <em>("DB 업데이트" 의 0071 을 적용하면 20개)</em></label>
-                <div class="admin-range"><input id="adminMiniFruits" type="range" min="0" max="100" step="1" data-setting="miniFruitsPerDay" disabled><output for="adminMiniFruits" data-setting-output="miniFruitsPerDay">20</output></div>
+                <label for="adminMiniFruitChance">아이템 대신 <strong>열매가 나올 확률(%)</strong>: 한 판을 끝냈을 때 그림열매 1개가 나올 확률입니다. 나머지는 아이템이나 간식입니다. 0 이면 언제나 아이템이 나옵니다. 그림열매를 꺼 두어도 언제나 아이템이 나옵니다. <em>("DB 업데이트" 의 0075 를 적용하면 50%)</em></label>
+                <div class="admin-range"><input id="adminMiniFruitChance" type="range" min="0" max="100" step="5" data-setting="miniFruitChance" disabled><output for="adminMiniFruitChance" data-setting-output="miniFruitChance">50</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminMiniBrickSpecial">그림 벽돌 깨기에서 <strong>특별 아이템</strong>이 나올 확률(%): 왕관·갓·카메라 등 16가지는 벽돌 깨기와 땅따먹기에서만 나옵니다. <em>(기본: 25%)</em></label>
@@ -645,7 +645,7 @@
                 <label for="adminMiniLandSpecial">그림 땅따먹기에서 <strong>특별 아이템</strong>이 나올 확률(%): 가장 어려운 게임이라 더 잘 나오게 했습니다. <em>(기본: 45%)</em></label>
                 <div class="admin-range"><input id="adminMiniLandSpecial" type="range" min="0" max="100" step="5" data-setting="miniLandSpecial" disabled><output for="adminMiniLandSpecial" data-setting-output="miniLandSpecial">45</output></div>
               </div>
-              <p class="admin-help">같은 그림 맞추기는 언제나 고양이 간식, 조각 자리 바꾸기는 기본 아이템과 간식, 방울 터뜨리기는 기본·중간 아이템과 간식을 줍니다. 저만의 반응이 있는 간식 6가지(솜사탕·쿠키·소다·팝콘·아이스크림·도넛)도 벽돌 깨기와 땅따먹기에서만 나옵니다.</p>
+              <p class="admin-help">아이템이 나올 때 같은 그림 맞추기는 언제나 고양이 간식, 조각 자리 바꾸기는 기본 아이템과 간식, 방울 터뜨리기는 기본·중간 아이템과 간식을 줍니다. 저만의 반응이 있는 간식 6가지(솜사탕·쿠키·소다·팝콘·아이스크림·도넛)도 벽돌 깨기와 땅따먹기에서만 나옵니다.</p>
               <p class="admin-help">게임에는 공개된 작품만 나오고, 작가가 "게임에 쓰지 않음"을 고른 작품은 빠집니다. 게임을 끝내면 받는 아이템은 관리자 "DB 업데이트" 의 0064 를 적용해야 나옵니다.</p>
             </div>
             <div class="admin-option-card">
