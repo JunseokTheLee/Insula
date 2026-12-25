@@ -43,7 +43,9 @@
 //                           what has become of it everybody reads from the database ·
 //                           { type: 'present', to, key }  I gave them that to keep · { type: 'box', key }  I put
 //                           it into the box of the artist whose room this is. Only to be looked at: whether
-//                           something is really theirs now, whoever it is for asks the database
+//                           something is really theirs now, whoever it is for asks the database ·
+//                           { type: 'wave', to, back }  I wave to them; back: they have waved to me before (js/hall-greet.js).
+//                           For this one act says false when the line is down
 //   net.count               people in the room, me included (1 when alone or not connected)
 //   net.online              true while connected
 //   net.dispose()
@@ -58,8 +60,9 @@
 // People I have blocked never reach `on`.
 //
 // NOBODY HAS A NAME HERE. The hall is for looking at art without being looked
-// at: no name is sent, asked for or shown, and a visitor is known only by the
-// colours and clothes of its doll. Keep it so (decided by the owner).
+// at: no name is ever sent, and a visitor is known only by the colours and
+// clothes of its doll. Keep it so (decided by the owner). The two moments when
+// two people see a name for a few seconds are in js/hall-greet.js.
 //
 // HOW IT WORKS. One private channel per room, `hall:<room id>:<copy>`;
 // supabase_hall.sql lets members in. When `hallPeopleMax` people are in a
@@ -403,6 +406,7 @@
       const item = typeof m.g === 'string' ? window.hallItem(m.g) : null, to = seen.get(m.to);
       if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'share', to: m.to, key: item.key, half: !!m.h });
       if (m.t === 'present' && item && item.key !== 'sprout' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'present', to: m.to, key: item.key });
+      if (m.t === 'wave' && m.to !== p.id && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'wave', to: m.to, back: !!m.b });
       if (m.t === 'box' && item && item.key !== 'sprout') call(on.act, p.id, { type: 'box', key: item.key });
       if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && Number.isInteger(m.c) && m.c >= 0 && m.c < CATS && within(m.x, 200) && within(m.z, 200)) {
         const at = Date.now(); call(on.act, p.id, { type: m.t, cat: m.c, key: m.t === 'cat' ? item.key : undefined, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
@@ -495,7 +499,8 @@
     // Not held back when the purse is empty: the database has already said how
     // many of these there may be. All but stroking a cat, which it knows nothing of.
     function act(a) {
-      if (!key || !seen.size) return;
+      if (!key || !seen.size) return false;
+      if (a.type === 'wave') return send('a', { i: self, k: key, t: 'wave', to: a.to, b: a.back ? 1 : 0 });
       if (a.type === 'water') send('a', { i: self, k: key, t: 'water', z: a.zone, n: a.plot, p: Number(a.plant), c: a.colors.map(c => c.slice(1)).join('') });
       else if (a.type === 'flower') send('a', { i: self, k: key, t: 'flower', w: Number(a.work) });
       else if (a.type === 'share') send('a', { i: self, k: key, t: 'gift', to: a.to, g: a.key, h: a.half ? 1 : 0 });

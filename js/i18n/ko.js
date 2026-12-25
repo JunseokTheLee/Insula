@@ -206,6 +206,10 @@ const T = {
   hallFlowerNear: '작품 앞으로 가면 꽃을 놓을 수 있어요', hallFlowerFailed: '꽃을 놓지 못했어요. 잠시 뒤 다시 해 주세요',
   hallSnackEat: '간식 먹기', hallSnackShare: '간식 같이 먹기', hallSnackEatTitle: '어떤 간식을 먹을까요?', hallSnackShareTitle: '곁에 있는 분과 무엇을 같이 먹을까요?',
   hallSnackNone: '가진 간식이 없어요. 게임을 끝내면 간식을 받을 수 있어요', hallSnackSeatFirst: '혼자 먹을 때는 벤치에 앉아서 먹어요', hallSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
+  // Waving, and the names seen then (js/hall-greet.js):
+  hallGreet: '인사하기', hallGreetBack: '나도 인사하기', hallGreetSent: '손을 흔들었어요. 그분도 인사하면 서로 이름이 보여요', hallGreetCame: '곁에서 손을 흔들어요. 나도 인사하면 서로 이름이 보여요',
+  hallGreetMet: '반가워요! 서로 인사를 나눴어요', hallGreetName: '{name}님과 인사를 나눴어요', hallGreetFrom: '{name}님이 주었어요', hallGreetLost: '연결이 잠시 끊겼어요. 조금 뒤에 다시 해 주세요',
+  hallHelpGreet: '인사하기', hallHelpGreetText: '전시장에서는 서로 이름이 보이지 않아요. 곁에 있는 분과 손을 흔들어 인사를 주고받으면 두 분에게만 서로의 이름이 잠깐 보여요. 간식이나 선물을 주면 받는 분에게 내 이름이 잠깐 보여요.',
   hallGave: '곁에 있는 분과 같이 먹고 있어요 · {item}', hallGot: '곁에 있는 분이 간식을 꺼냈어요. 같이 먹어요 · {item}', hallAskShare: '누가 곁에 왔어요. 간식을 같이 먹을까요? · {item}',
   hallTreat: '잘 먹었어요! {what}', hallTreatPair: '같이 먹어서 더 오래가요! {what}',
   hallTreatBubbles: '몸에서 방울이 퐁퐁 올라와요', hallTreatSteam: '따뜻한 김이 모락모락 올라와요', hallTreatBounce: '걸음이 통통 가벼워졌어요', hallTreatPrints: '걸을 때마다 별과 하트가 남아요',
@@ -285,6 +289,7 @@ const T = {
   hallPresentHas: '그분이 이미 가지고 있는 아이템이에요. 다른 것을 골라 볼까요?', hallPresentGone: '이제 남은 것이 없어요. 다른 것을 골라 볼까요?', hallPresentMany: '선물을 많이 했어요. 조금 쉬었다가 다시 해 주세요', hallPresentOff: '지금은 선물을 할 수 없어요', hallPresentAway: '그분이 자리를 떠났어요', hallPresentFailed: '선물을 건네지 못했어요. 잠시 뒤 다시 해 주세요',
   hallPresentNone: '아직 선물할 것이 없어요', hallPresentEarn: '선물할 것은 이렇게 모아요',
   hallPresentCame: '선물이 도착했어요!', hallPresentByNear: '전시장에서 만난 분이 주고 갔어요', hallPresentByRoom: '내 방에 다녀간 분이 두고 갔어요', hallPresentByBoth: '전시장에서 만난 분과 내 방에 다녀간 분이 주고 갔어요',
+  hallPresentFrom: '{name}님이 주고 갔어요', hallPresentFromRoom: '{name}님이 내 방에 두고 갔어요', hallPresentFromMany: '{name}님 외 {n}명이 주고 갔어요', hallPresentNamed: '받는 분에게 내 이름이 보여요',
   hallPresentKept: '메뉴에서 언제든 꺼낼 수 있어요', hallPresentPickOne: '써 보고 싶은 것을 하나 골라 보세요', hallPresentTry: '바로 써 보기', hallPresentThanks: '고마워요!',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: '작가에게\n주는 선물',

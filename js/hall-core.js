@@ -39,6 +39,7 @@
 //   Hall.clouds   hall-clouds.js   the garden's clouds that change their shape, into animals too (used by hall-garden-land.js)
 //   Hall.gift     hall-gift.js     giving somebody a present, and the card with one that has arrived
 //   Hall.giftbox  hall-giftbox.js  the box for presents in an artist's room
+//   Hall.greet    hall-greet.js    waving to somebody, and the names that are seen for a moment then
 //   Hall.guide    hall-guide.js    being shown around: one thing at a time, tried out, with a finger that points at it
 //   Hall.garden…, Hall.plants      the garden everybody grows together: hall-garden-plan.js says who does what
 //   (nothing)     hall.js          boots the page and joins all of the above
@@ -98,6 +99,8 @@ window.Hall = window.Hall || {};
   };
   // Whether things can be given away, by the site options: hall.js, the ground plan and the help all ask this one.
   H.presents = s => !!s && s.hallGiftEnabled === true && s.hallItemsEnabled !== false;
+  // Whether people can wave to one another and names are seen for a moment (js/hall-greet.js).
+  H.namesShown = s => !!s && s.hallNamesEnabled !== false && s.hallShareEnabled !== false;
   // Seconds a snack lasts, alone or shared.
   H.MEAL = 16;
   // How the doll moves about.

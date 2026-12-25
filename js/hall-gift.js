@@ -18,7 +18,8 @@
 //       Closed while give() is still at work — by the visitor, or by gift.close() — the
 //       sheet goes at once and the answer waits for give(): the key if it was given after
 //       all, null (and a toast that says why) if not.
-//   gift.arrived(list)  -> Promise<key | null>   list: [{ key, by: 'near' | 'room' }]
+//   gift.arrived(list)  -> Promise<key | null>   list: [{ key, by: 'near' | 'room', from, who }]; from, who: the giver's id and
+//       name, as far as they are known
 //       Resolves to the key of something to be put on at once, or null.
 //   gift.isOpen · gift.close()
 //   gift.onClose = () => {}   whenever the sheet or the card goes away, before its promise is
@@ -141,6 +142,7 @@
         pic.dataset.slot = i.slot; pic.append(item(i.key, 112), icon('gift')); says.id = 'hallprAsk'; notes.id = 'hallprNotes'; says.setAttribute('role', 'status');
         if (wearable(i)) { notes.append(make('p', '', tr('hallPresentLeaves'))); if (wears(i)) notes.append(make('p', '', tr('hallPresentTakeOff'))); }
         else if (n > 1) notes.append(make('p', '', tr('hallPresentOneOf', { n })));
+        if (H.namesShown && H.namesShown(settings)) notes.append(make('p', '', tr('hallPresentNamed')));
         const yes = button({ cls: 'h-btn main', icon: 'gift', text: tr('hallPresentGive') }, go), no = button({ cls: 'h-btn', text: tr('hallPresentAgain') }, () => { if (!mine.busy && now === mine) mine.back(); });
         yes.setAttribute('aria-describedby', 'hallprAsk hallprNotes');
         words.append(make('strong', 'hallpr-name', window.hallItemName(i.key)), says, notes); row.append(yes, no); card.append(pic, words, row);
@@ -195,7 +197,9 @@
         tiles.append(li);
       });
       tiles.dataset.n = Math.min(all.length, FEW); if (all.length > FEW) tiles.classList.add('many');
-      const who = make('p', 'hallpr-who', tr(from('near') && from('room') ? 'hallPresentByBoth' : from('room') ? 'hallPresentByRoom' : 'hallPresentByNear')), more = make('p', 'h-text hallj-text', tr(picking ? 'hallPresentPickOne' : 'hallPresentKept'));
+      // By name when that is known: the first of them, and how many more there are.
+      const givers = [...new Map(got.map(g => [g.from || '', g.who || ''])).values()], name = givers.find(Boolean), rest = givers.length - 1;
+      const who = make('p', 'hallpr-who', name ? tr(rest ? 'hallPresentFromMany' : from('near') ? 'hallPresentFrom' : 'hallPresentFromRoom', { name, n: rest }) : tr(from('near') && from('room') ? 'hallPresentByBoth' : from('room') ? 'hallPresentByRoom' : 'hallPresentByNear')), more = make('p', 'h-text hallj-text', tr(picking ? 'hallPresentPickOne' : 'hallPresentKept'));
       if (chosen) row.append(button({ cls: 'h-btn main', icon: 'hanger', text: tr('hallPresentTry') }, () => { sound.play('pop'); close(chosen); }));
       row.append(button({ cls: `h-btn${chosen ? '' : ' main'}`, icon: chosen ? null : 'heart', text: tr('hallPresentThanks') }, () => { sound.play('pop'); close(); }));
       // However many there are, the answers to them are never a scroll away.

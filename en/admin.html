@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-111816">
-<link rel="stylesheet" href="/css/kit.css?v=20261225-111816">
-<link rel="stylesheet" href="/css/base.css?v=20261225-111816">
-<link rel="stylesheet" href="/css/admin.css?v=20261225-111816">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-142249">
+<link rel="stylesheet" href="/css/kit.css?v=20261225-142249">
+<link rel="stylesheet" href="/css/base.css?v=20261225-142249">
+<link rel="stylesheet" href="/css/admin.css?v=20261225-142249">
 </head>
 <body>
 
@@ -448,6 +448,9 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>Presents</strong> &mdash; visitors can give a snack, a cat treat or something to wear of their own to somebody close by or, in an artist's room, to that artist. A present for an artist needs a room of their own to be left in; it cannot be sent to artists whose works hang in the main room. One person can give 6 a minute and 30 a day. Switching off the items for finished games below switches this off too. Applying <code>0066 hall_present</code> on the "DB updates" tab switches this on. Switched on here before that, the buttons show but nothing can be given.</label>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallNamesEnabled" disabled> <strong>Waving, and names</strong> &mdash; nobody sees names in the hall, but when two visitors close by wave to each other, the two of them see each other's name for about five seconds. Whoever is given a snack or a present sees who it is from for a moment, too. Off: no button to say hello, and no names. For the giver's name on the card of a present, apply <code>0067 hall_present_from</code> on the "DB updates" tab. <em>(default: on)</em></label>
+              </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallFlowerHours">How long a <strong>flower stands</strong>, in hours (1&ndash;168): after that it is gone from in front of the artwork. The total its artist sees keeps counting it. <em>(default: 24 hours)</em></label>
                 <div class="admin-range"><input id="adminHallFlowerHours" type="range" min="1" max="168" step="1" data-setting="hallFlowerHours" disabled><output for="adminHallFlowerHours" data-setting-output="hallFlowerHours">24</output></div>
@@ -847,15 +850,15 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261225-111816"></script>
-<script src="/js/i18n/en.js?v=20261225-111816"></script>
-<script src="/js/common.js?v=20261225-111816"></script>
-<script src="/js/auth.js?v=20261225-111816"></script>
-<script src="/js/notifications.js?v=20261225-111816"></script>
-<script src="/js/push.js?v=20261225-111816"></script>
-<script src="/js/color-engine.js?v=20261225-111816"></script>
-<script src="/js/matching.js?v=20261225-111816"></script>
-<script src="/js/admin-db.js?v=20261225-111816"></script>
-<script src="/js/admin.js?v=20261225-111816"></script>
+<script src="/js/supabase-client.js?v=20261225-142249"></script>
+<script src="/js/i18n/en.js?v=20261225-142249"></script>
+<script src="/js/common.js?v=20261225-142249"></script>
+<script src="/js/auth.js?v=20261225-142249"></script>
+<script src="/js/notifications.js?v=20261225-142249"></script>
+<script src="/js/push.js?v=20261225-142249"></script>
+<script src="/js/color-engine.js?v=20261225-142249"></script>
+<script src="/js/matching.js?v=20261225-142249"></script>
+<script src="/js/admin-db.js?v=20261225-142249"></script>
+<script src="/js/admin.js?v=20261225-142249"></script>
 </body>
 </html>

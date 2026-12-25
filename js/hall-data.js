@@ -52,14 +52,17 @@
 //                                   presents for now)
 //   Hall.data.onItems = items => {}   set by the page: my look was refused, for something in it is not mine
 //                                   any more. This is what I own; take the rest off and save again
-//   Hall.data.openPresents()        [{ key, by: 'near' | 'room' }] what I have been given and not been shown yet;
-//                                   shown from then on
+//   Hall.data.openPresents()        [{ key, by: 'near' | 'room', from }] what I have been given and not been shown
+//                                   yet; shown from then on. from: the giver's user id, or null (their account is
+//                                   gone, or updates/0067_hall_present_from.sql has not been applied)
 //   Hall.data.loadItems()           Map<key, qty> all I own by now, or null when it cannot be read
 //   Hall.data.loadFlowers(workIds)  Map<workId, { live, mine, until }>   only works that have one
 //   Hall.data.placeFlower(workId)   { ok, live, until, reason }
 //   Hall.data.flowerTotals()        Map<workId, n>: every flower ever given to each of MY works, those
 //                                   without any left out; null when it cannot be known right now
 //   Hall.data.myName()              my own name as this page shows it; '' before the profile has been read
+//   Hall.data.nameFor(userId)       Promise of a member's name as this page shows it, or ''. Only for the moments
+//                                   when it is to be seen (js/hall-greet.js)
 //   Hall.data.cleanLook(look, owned)       a look from anywhere as a proper Look: real colours, real
 //                                   items in their own slots, and only owned ones (Map or Set) if given
 //   Hall.data.who()                 'guest' | 'member' | 'unfinished' (signed in, signing up is not finished) |
@@ -90,7 +93,7 @@
   const PATCHES_KEY = 'weavo.hall.patches';     // { id, patches }: an account's, while the database has no place for them
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, saveLook, loadItems, eatSnack, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, cleanLook, who: whoIsIt, thumbs };
+  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, saveLook, loadItems, eatSnack, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, cleanLook, who: whoIsIt, thumbs };
 
   // ---------- rooms ----------
   async function loadRooms(settings) {
@@ -245,6 +248,11 @@
   // me.name is the sign-in account's real name, which nobody here agreed to show.
   // (Without shownName: a js/common.js from before it, for the minute after a release.)
   function myName() { return typeof shownName === 'function' ? shownName({ username: me.username, name_en: me.nameEn }) : me.username || ''; }
+  async function nameFor(id) {
+    const { data, error } = await selectProfiles('id,username', cols => sb.from('profiles').select(cols).eq('id', id).maybeSingle());
+    if (error) console.error('hall name error:', error);
+    return data ? shownName(data) : '';
+  }
 
   // ---- who is a member ----
   // js/auth.js fills `me` in two steps: the id at once, username and country
@@ -452,7 +460,7 @@
   function givePresent(to, key, room) { return act('hall_gift', { p_to: to, p_key: key, p_room: !!room }, { left: 0 }); }
   async function openPresents() {
     const { data } = me.id ? await ask('hall_open_presents') : {};
-    return (Array.isArray(data) ? data : []).filter(p => p && window.hallItem(p.key)).map(p => ({ key: p.key, by: p.by === 'room' ? 'room' : 'near' }));
+    return (Array.isArray(data) ? data : []).filter(p => p && window.hallItem(p.key)).map(p => ({ key: p.key, by: p.by === 'room' ? 'room' : 'near', from: typeof p.from === 'string' ? p.from : null }));
   }
   function feedCat(key) { return act('hall_feed_cat', { p_key: key }, { left: 0 }); }
 

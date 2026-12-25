@@ -206,6 +206,10 @@ const T = {
   hallFlowerNear: 'Walk up to an artwork to leave a flower', hallFlowerFailed: "The flower couldn't be placed. Please try again in a moment",
   hallSnackEat: 'Have a snack', hallSnackShare: 'Eat a snack together', hallSnackEatTitle: 'Which snack would you like?', hallSnackShareTitle: 'Which snack shall the two of you eat?',
   hallSnackNone: 'You have no snacks. Finish a game to get one', hallSnackSeatFirst: 'On your own, snacks are for sitting down. Find a bench', hallSnackFailed: "The snack couldn't be taken out. Please try again in a moment",
+  // Waving, and the names seen then (js/hall-greet.js):
+  hallGreet: 'Say hello', hallGreetBack: 'Wave back', hallGreetSent: 'You waved. If they wave back, you both see names', hallGreetCame: 'Someone is waving! Wave back and you both see names',
+  hallGreetMet: 'Nice to meet you!', hallGreetName: 'You and {name} said hello', hallGreetFrom: 'This is from {name}', hallGreetLost: 'The connection dropped for a moment. Please try again shortly',
+  hallHelpGreet: 'Say hello', hallHelpGreetText: 'Nobody sees names in the hall. When you and somebody beside you wave to each other, only the two of you see each other’s name for a moment. Give a snack or a present, and whoever gets it sees your name for a moment.',
   hallGave: 'You are eating a snack together · {item}', hallGot: 'Somebody took out a snack for you both. Enjoy it together · {item}', hallAskShare: 'Somebody has come over. Eat your snack together? · {item}',
   hallTreat: 'That was good! {what}', hallTreatPair: 'Eaten together, it lasts longer! {what}',
   hallTreatBubbles: 'Bubbles are rising around you', hallTreatSteam: 'Warm steam is rising around you', hallTreatBounce: 'There is a spring in your step', hallTreatPrints: 'You leave stars and hearts as you walk',
@@ -285,6 +289,7 @@ const T = {
   hallPresentHas: 'They already have this one. Pick something else?', hallPresentGone: 'You have none of these left. Pick something else?', hallPresentMany: 'You have given a lot of presents. Take a little break and try again', hallPresentOff: "Presents can't be given right now", hallPresentAway: 'They have walked away', hallPresentFailed: "The present couldn't be given. Please try again in a moment",
   hallPresentNone: 'You have nothing to give yet', hallPresentEarn: 'How to get presents to give',
   hallPresentCame: 'A present for you!', hallPresentByNear: 'From someone you met in the hall', hallPresentByRoom: 'From someone who visited your room', hallPresentByBoth: 'From someone you met in the hall and someone who visited your room',
+  hallPresentFrom: 'From {name}', hallPresentFromRoom: '{name} left this in your room', hallPresentFromMany: 'From {name} and {n} more', hallPresentNamed: 'They will see your name',
   hallPresentKept: 'You can find it in the menu any time', hallPresentPickOne: 'Choose the one you would like to try on', hallPresentTry: 'Try it on now', hallPresentThanks: 'Thank you!',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: 'Presents\nfor the artist',

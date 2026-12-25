@@ -41,7 +41,7 @@
 .hallpr[data-kind="got"] h2{display:flex;align-items:center;gap:9px;} .hallpr h2 .hi{flex:none;margin:-6px 0 -6px -5px;font-size:38px;}
 .hallpr[data-kind="got"] .hallp-body{padding-top:0;padding-bottom:6px;}
 .hallpr-foot{flex:none;padding:8px 16px calc(18px + env(safe-area-inset-bottom,0px));} .hallpr-foot[hidden]{display:none;} .hallpr-foot .hallpr-row{margin:0 auto;}
-.hallpr .hallj-card{gap:12px;} .hallpr-who{--font:var(--h-cute);font-size:17px;line-height:1.35;word-break:keep-all;text-wrap:balance;}
+.hallpr .hallj-card{gap:12px;} .hallpr-who{--font:var(--h-cute);font-size:17px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
 .hallpr .hallj-text{color:var(--h-ink-2);}
 /* The one to be tried on: the ring and the heart of a chosen tile (css/kit.css). */
 .hallpr-pick{position:absolute;inset:0;margin:0;padding:0;border:0;border-radius:24px;background:none;cursor:pointer;}

@@ -821,6 +821,10 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // (js/hall-gift.js). Switched on by updates/0066_hall_present.sql, without
   // which nothing can be handed over; the database checks it again.
   hallGiftEnabled: false,
+  // Waving to one another. Two who have both waved see each other's name for
+  // five seconds, and whoever gets a snack or a present sees who it is from
+  // (js/hall-greet.js). Off: nobody is ever named in the hall.
+  hallNamesEnabled: true,
   // The garden (js/hall-garden-plan.js). Off until its database update has been
   // applied and an admin switches it on; the database checks all of these again.
   gardenEnabled: false,

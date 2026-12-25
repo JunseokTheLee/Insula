@@ -59,6 +59,7 @@
 //                             land; from then on the paint is gone from the body. Resolves to true if it has
 //                             come to that; cut short before, the paint stays.
 //                    'cheer'  two little jumps for joy, waving both arms
+//                    'wave'   one arm up beside the head, waving hello
 //                    One gesture at a time: a new one takes over from the old. Setting off cuts all of
 //                    them short but 'absorb'. A gesture that cannot be done sitting ('tiptoe',
 //                    'flower') is skipped while seated, one that needs a standstill while walking.
@@ -790,10 +791,16 @@
       P.bow -= 0.11 * up; P.tilt += 0.075 * g.side * Math.sin(s * 8.5) * up * calm; P.roll += 0.035 * g.side * Math.sin(s * 8.5) * up * calm; P.wag += 2 * up;
       left(up, -0.455, 0.640 + 0.030 * wave, -0.07); right(up, 0.455, 0.640 - 0.030 * wave, -0.07); P.lx += 0.035 * wave; P.rx += 0.035 * wave;
     } },
+    // The hand goes to and fro before the cheek: two who wave are seen from the side, where one beside the head would be behind it.
+    wave: { T: 2.1, seated: true, pose(p, k, s) {
+      const up = hill(p, 0, 0.13, 0.80, 1) * k, sway = Math.sin(s * 14) * up * (CALM ? 0.35 : 1);
+      right(up, 0.370, 0.800, -0.400); P.rx += 0.075 * sway; P.ry += 0.045 * sway; left(0.5 * up, -0.340, 0.390, 0.03);
+      P.tilt += 0.09 * up + 0.025 * sway; P.bow -= 0.06 * up; P.roll += 0.030 * up; P.tall += 0.015 * up; P.wag += 1.5 * up;
+    } },
   };
 
   // What needs the hands so much that a watering can is put away for it.
-  const FULLHANDED = new Set(['flower', 'give', 'take', 'pat', 'pet', 'cheer'].map(name => GESTURES[name]));
+  const FULLHANDED = new Set(['flower', 'give', 'take', 'pat', 'pet', 'cheer', 'wave'].map(name => GESTURES[name]));
 
   // How a snack is eaten, by its type (hall-catalog.js): one round lasts T
   // seconds, `touch` are the moments it meets the place where the mouth would
