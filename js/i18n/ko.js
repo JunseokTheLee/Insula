@@ -383,8 +383,6 @@ const T = {
   gardenChoose: '심고 싶은 자리나, 물을 줄 내 식물을 눌러 주세요', gardenLater: '물뿌리개를 내려놓았어요. 언제든 다시 들 수 있어요', gardenFirstFlower: '첫 식물은 꽃이에요. 꽃 화단의 빈자리를 골라 주세요',
   gardenCarrying: '모아 둔 물감을 옮기는 중이에요. 잠시만 기다려 주세요', gardenHintPour: '모아 온 그림의 색을 나눠 주고 있어요', gardenHint: '식물을 누르면 그 안에 담긴 그림을 볼 수 있어요', gardenHintFull: '물뿌리개를 누르면 심거나 물을 줄 수 있어요', gardenHintFirst: '꽃 화단을 눌러 첫 꽃을 심어요', gardenHintPlant: '빈 땅을 눌러 심거나, 내 식물을 눌러 물을 줘요',
   gardenPlanted: '새싹이 올라왔어요! 무엇이 될지는 아직 비밀이에요', gardenGrew: '조금 더 자랐어요!',
-  gardenTended: '오늘 만난 그림들의 색으로 작은 들꽃이 피었어요', gardenTendedFruits: '그림열매가 다시 열리고, 곁에 작은 들꽃도 피었어요!',
-  gardenTendedStones: '들꽃 곁에 동그란 조약돌이 놓였어요!', gardenTendedButterfly: '들꽃이 한 바퀴를 채웠어요. 나비가 머물기로 했어요!', gardenTendedHouse: '작은 새집이 생겼어요. 새가 놀러 왔네요!', gardenTendedPetals: '이제 가끔 꽃잎이 흩날릴 거예요!',
   gardenBloomed: '당신이 만난 그림들이 한 송이 꽃이 되었어요.', gardenBloomedBush: '당신이 만난 그림들이 꽃덤불이 되었어요.', gardenBloomedTree: '당신이 만난 그림들이 한 그루 나무가 되었어요.',
   gardenNoPaint: '물감이 아직 다 모이지 않았어요. 그림을 조금 더 보고 와요', gardenNoTaken: '방금 다른 분이 이 자리에 심었어요. 물감은 그대로예요. 다른 자리를 골라 주세요',
   gardenNoMine: '다른 분이 키우는 식물이에요. 물감은 그대로예요', gardenNoGrown: '벌써 다 자란 식물이에요. 물감은 그대로예요', gardenNoPlace: '여기에는 심을 수 없어요. 물감은 그대로예요',

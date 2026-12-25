@@ -196,7 +196,7 @@
           // Told by the plant that got the paint, not by the one I pressed: after a lost answer it can be the one before.
           const had = r.plant && list.find(p => p.id === r.plant.id && p.stage >= p.max), again = r.gave ? r.gave === 'fruits' : !!had; if (again && F) { if (F.again) F.again(r.plant); else F.load(true); }
           if (here === turn && !r.plant) { const z = await D.zone(zone, true); if (z && z.ok && here === turn) { list = z.plants; settle(); } wear(); }
-          else if (here === turn && (r.gave === 'posy' || (had && r.plant.tended > had.tended))) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say(left(r.plant, again), 6); } }
+          else if (here === turn && (r.gave === 'posy' || (had && r.plant.tended > had.tended))) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say((H.gardenUi.words.poured || H.gardenUi.words.bloomed)(r.plant, again ? 'fruits' : 'posy'), 6); } }
           else if (here === turn && again) { const s = P.plot(r.plant.plot); if (life) life.burst({ x: s.x, y: 0.12, z: s.z, colors, kind: 'grow' }); wear(); actors.gesture(null, 'cheer'); say(tr('gardenFruitAgain'), 6); }
           else if (here === turn) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say(r.plant.stage >= r.plant.max ? H.gardenUi.words.bloomed(r.plant) : tr(r.plant.stage === 1 ? 'gardenPlanted' : 'gardenGrew'), 6); } } else wear();
         } else {
@@ -211,11 +211,6 @@
     }
     // The answer has come, but I have gone to another room: how I look, and the can, go by the paint there is.
     function elsewhere() { wear(); actors.repaint(); if (paint.full) show(); else plan(false); }
-    // What to say of a wild flower; what has just come with it is worth more words than the flower itself.
-    function left(p, fruit) {
-      const more = Object.entries(P.TENDED || {}).find(([, n]) => n === p.tended), text = more && tr('gardenTended' + more[0][0].toUpperCase() + more[0].slice(1));
-      return text ? (fruit ? `${tr('gardenFruitAgain')} ${text}` : text) : tr(fruit ? 'gardenTendedFruits' : 'gardenTended');
-    }
     // A plant as it is now takes the place of what stood there, and comes up.
     async function up(plant, colors) {
       const here = turn, i = list.findIndex(p => p.plot === plant.plot), was = i < 0 ? null : list[i]; if (was && was.id === plant.id && was.stage >= plant.stage) { tend(was, plant, colors); return; }
@@ -356,7 +351,7 @@
       get on() { return on; }, get quilt() { return quilt; }, get zone() { return zone; }, get seconds() { return clamp(Number(paint.seconds) || 5, 1, 60); }, get of() { return on ? of() : 0; }, get paint() { return paint; }, get first() { return first; }, get plants() { return list; },
       get holding() { return planting || !!pouring; }, putDown() { if (planting) plan(false); },
       get beheld() { return beheld; }, offer(may) { return !!bears && bears.offer(may && !!zone && !planting && !pouring && !gathering); },
-      get busy() { return !!pouring || !!trip || (!!zone && !!life && !!life.lively); }, get isOpen() { return (!!ui && ui.isOpen) || (!!map && map.isOpen); }, get map() { return map; },
+      get busy() { return !!pouring || !!trip || (!!zone && ((!!life && !!life.lively) || (!!ring && !!ring.lively))); }, get isOpen() { return (!!ui && ui.isOpen) || (!!map && map.isOpen); }, get map() { return map; },
       close() { card = null; if (ui) ui.card(null); if (map) map.close(); },
       hint() { return !zone ? null : pouring ? tr('gardenHintPour') : planting ? tr(first ? 'gardenHintFirst' : 'gardenHintPlant') : tr(paint.full ? 'gardenHintFull' : 'gardenHint'); },
       update(dt) { if (!zone) return; plants.update(dt, { me: actors.me, camera: world.camera }); if (life) life.update(dt, { camera: world.camera, wall: Date.now() }); if (ring) ring.update(dt, { camera: world.camera, wall: Date.now() }); if (bears) bears.update(dt); mark(dt); if (map && map.isOpen) map.me(actors.me); if (beheld && (actors.me.walking || actors.me.seat || actors.me.path || world.far !== beheld.far)) beheld = null; },
