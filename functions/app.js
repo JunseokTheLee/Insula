@@ -59,7 +59,7 @@ export async function onRequestGet({ request }) {
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>${esc(t.title)}</title>
-<link rel="icon" href="/logo-96.png">
+<link rel="icon" href="/logo-96.png?v=20261225">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <!-- media=print until it is here: a stylesheet still on its way would hold up the script below. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap" media="print" onload="this.media='all'">

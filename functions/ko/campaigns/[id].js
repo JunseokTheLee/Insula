@@ -34,7 +34,7 @@ export async function onRequestGet({ params, request, env }) {
     jsonld: [
       {
         '@context': 'https://schema.org', '@type': 'CreativeWork',
-        name: project.title, url: canonical, image: project.preview_image_url || `${SITE}/og-image-ko.png`,
+        name: project.title, url: canonical, image: project.preview_image_url || `${SITE}/og-image-ko.png?v=20261225`,
         ...(project.description ? { description: project.description } : {}),
       },
       {

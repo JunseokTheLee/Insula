@@ -11,7 +11,7 @@ let currentFilledKeys = new Set();
 // them server-side (see functions/[lang]/campaigns/[id].js).
 // The site share card every page declares (tools/og-image.html) — what a
 // campaign shows until it has a share card of its own.
-function siteShareCardUrl() { return `${location.origin}/og-image-${CURRENT_LANG}.png`; }
+function siteShareCardUrl() { return `${location.origin}/og-image-${CURRENT_LANG}.png?v=20261225`; }
 function updateProjectMeta(project) {
   const title = `${project.title} | Weavo`;
   const description = project.description
