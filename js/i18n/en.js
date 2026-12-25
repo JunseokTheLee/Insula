@@ -387,6 +387,7 @@ const T = {
   adminNoUsername: '(no username yet)',
   adminRoleAdmin: 'admin',
   adminLink: 'Admin', adminYou: 'you',
+  visitsToday: 'Today', visitsTodayTip: '{total} visitors today ({members} members, {guests} guests)',
   adminLoadError: 'Could not load admin data',
   adminStatus_open: 'Open', adminStatus_resolved: 'Resolved', adminStatus_dismissed: 'Dismissed',
   adminMarkResolved: 'Mark resolved', adminMarkDismissed: 'Dismiss', adminReopen: 'Reopen',

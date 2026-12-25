@@ -314,6 +314,7 @@ function updateIdentityUI() {
   } else if (adminLink) {
     adminLink.style.display = 'none';
   }
+  showVisitsToday();
   const newProjectBtn = document.getElementById('newProjectBtn');
   if (newProjectBtn) newProjectBtn.style.display = me.isAdmin ? '' : 'none';
   const deleteAcctCta = document.getElementById('deleteAcctCta');
@@ -1225,6 +1226,50 @@ async function recordVisitOnce() {
     }
   } catch (e) { /* statistics never break a page */ }
 }
+
+// ---------- today's visitors beside the logo (admins only) ----------
+// So that an admin need not open /{lang}/admin for it (2026-12-25). The same
+// numbers as there (admin_visit_stats, which refuses everybody else), for
+// one day. Made on demand like the admin link: no other visitor gets the
+// element or the request. The answer is kept for VISITS_FRESH in this tab,
+// so going from page to page shows it at once and does not ask every time;
+// a page left open asks again while it is on screen.
+const VISITS_KEY = 'weavoVisitsToday', VISITS_FRESH = 60000;
+let visitsAsking = false, visitsTimer = 0;
+function visitsKept() {
+  try { const v = JSON.parse(sessionStorage.getItem(VISITS_KEY) || 'null'); return v && v.id === me.id && v.day === visitDayKst() ? v : null; } catch (e) { return null; }
+}
+function drawVisitsToday(v) {
+  const logo = document.getElementById('logoHome'); let el = document.getElementById('visitsToday');
+  if (!v) { if (el) el.hidden = true; return; }
+  if (!el) {
+    if (!logo || !logo.closest('.topnav')) return;
+    // One box for both: the header is a grid on wide screens, with a column for each child.
+    const side = document.createElement('div'); side.className = 'logo-side'; logo.replaceWith(side);
+    el = document.createElement('a'); el.id = 'visitsToday'; el.className = 'visits-today'; el.href = `/${CURRENT_LANG}/admin`;
+    el.innerHTML = '<span class="hi hi-people" aria-hidden="true"></span><span class="visits-word"></span><b></b>';
+    side.append(logo, el);
+  }
+  const num = n => Number(n || 0).toLocaleString(CURRENT_LANG === 'ko' ? 'ko-KR' : 'en-US'), total = num(v.guests + v.members);
+  el.children[1].textContent = tr('visitsToday'); el.children[2].textContent = total;
+  el.title = tr('visitsTodayTip', { total, members: num(v.members), guests: num(v.guests) }); el.setAttribute('aria-label', el.title); el.hidden = false;
+}
+async function showVisitsToday() {
+  if (!me.isAdmin) { clearInterval(visitsTimer); visitsTimer = 0; drawVisitsToday(null); return; }
+  const kept = visitsKept(); drawVisitsToday(kept);
+  if (!visitsTimer) visitsTimer = setInterval(() => { if (!document.hidden) showVisitsToday(); }, VISITS_FRESH * 2);
+  if (visitsAsking || document.hidden || (kept && Date.now() - kept.at < VISITS_FRESH)) return;
+  const id = me.id; visitsAsking = true;
+  try {
+    const { data, error } = await sb.rpc('admin_visit_stats', { p_days: 1 });
+    const row = !error && Array.isArray(data) && data[data.length - 1];
+    if (!row || me.id !== id || !me.isAdmin) return;            // (the statistics are not set up, or no network: what is shown stays)
+    const v = { id, day: visitDayKst(), at: Date.now(), guests: Number(row.guests) || 0, members: Number(row.members) || 0 };
+    try { sessionStorage.setItem(VISITS_KEY, JSON.stringify(v)); } catch (e) { /* private mode: asked again on the next page */ }
+    drawVisitsToday(v);
+  } catch (e) { /* statistics never break a page */ } finally { visitsAsking = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me.isAdmin) showVisitsToday(); });
 
 // ---------- boot ----------
 sb.auth.onAuthStateChange(async (_event, session) => {

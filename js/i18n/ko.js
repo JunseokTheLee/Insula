@@ -388,6 +388,7 @@ const T = {
   adminNoUsername: '(이름 미설정)',
   adminRoleAdmin: '관리자',
   adminLink: '관리', adminYou: '나',
+  visitsToday: '오늘', visitsTodayTip: '오늘 방문자 {total}명 (회원 {members}, 비회원 {guests})',
   adminLoadError: '관리 데이터를 불러올 수 없습니다',
   adminStatus_open: '처리 전', adminStatus_resolved: '처리됨', adminStatus_dismissed: '기각',
   adminMarkResolved: '처리됨으로', adminMarkDismissed: '기각', adminReopen: '다시 열기',

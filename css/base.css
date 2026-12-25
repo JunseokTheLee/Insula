@@ -230,6 +230,14 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
   background-image:url('../logo-96.png');background-size:cover;background-position:center;
 }
 .logo:hover{opacity:.75;}
+/* Today's visitors, beside the logo and for admins only (auth.js showVisitsToday). */
+.logo-side{display:flex;align-items:center;gap:9px;flex-shrink:0;}
+.visits-today{
+  --font:var(--h-cute);display:inline-flex;align-items:center;gap:5px;min-height:30px;padding:2px 11px 0 8px;box-sizing:border-box;border-radius:999px;
+  background:var(--h-oat);color:var(--h-ink);font-size:15px;line-height:1;white-space:nowrap;text-decoration:none;
+}
+.visits-today b{font-weight:400;font-variant-numeric:tabular-nums;} .visits-today .hi{font-size:19px;margin-top:-2px;}
+@media (hover:hover){ .visits-today:hover{background:var(--h-lilac);} }
 
 .nav-links{display:flex;align-items:center;gap:4px;}
 .nav-link{
@@ -262,7 +270,7 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
    overflowing. */
 @media (min-width:1101px){
   .topnav{display:grid;grid-template-columns:1fr auto 1fr;column-gap:20px;}
-  .logo{justify-self:start;}
+  .logo,.logo-side{justify-self:start;}
   .nav-links{justify-self:center;}
   #identity{justify-self:end;margin-left:0;}
 }
@@ -1115,6 +1123,7 @@ html[lang="ko"] * {
   .nav-link{padding:9px 12px 8px;}
   #identity{gap:7px;}
   .logo{font-size:24px;gap:6px;} .logo::before{width:28px;height:28px;}
+  .logo-side{gap:6px;} .visits-word{display:none;} .visits-today{padding-inline:6px 9px;gap:4px;}
   .id-btn,#myName.guest{min-height:38px;padding-inline:12px;font-size:15px;}
   .lang-btn{padding:9px 9px 8px;font-size:13.5px;}
   .section-label{margin-left:16px;margin-right:16px;}
