@@ -279,6 +279,13 @@ const T = {
   hallGiftOffer: '지금 가입하면 간식 3개와 꾸미기 아이템 1개를 선물로 드려요',
   hallGiftTitle: '환영 선물이 도착했어요!', hallGiftText: '간식은 메뉴의 내 간식에, 꾸미기 아이템은 내 캐릭터 꾸미기에 넣어 두었어요.', hallGiftOk: '고마워요!',
   // Presents (js/hall-gift.js). The sheet and the card:
+  hallPresentNear: '곁에 있는 분에게 선물하기', hallPresentArtist: '{name} 작가에게 선물하기', hallPresentKinds: '선물할 것의 종류', hallPresentSnack: '간식', hallPresentCat: '고양이 간식', hallPresentWear: '꾸미기',
+  hallPresentPick: '선물하고 싶은 것을 하나 눌러 주세요', hallPresentWorn: '착용 중', hallPresentAsk: '이것을 선물할까요?', hallPresentLeaves: '선물하면 내 옷장에서 사라져요', hallPresentTakeOff: '지금 하고 있는 것이라 바로 벗게 돼요', hallPresentOneOf: '가진 {n}개 가운데 하나를 줘요',
+  hallPresentGive: '선물하기', hallPresentAgain: '다시 고르기', hallPresentGiving: '선물을 건네고 있어요',
+  hallPresentHas: '그분이 이미 가지고 있는 아이템이에요. 다른 것을 골라 볼까요?', hallPresentGone: '이제 남은 것이 없어요. 다른 것을 골라 볼까요?', hallPresentMany: '선물을 많이 했어요. 조금 쉬었다가 다시 해 주세요', hallPresentOff: '지금은 선물을 할 수 없어요', hallPresentAway: '그분이 자리를 떠났어요', hallPresentFailed: '선물을 건네지 못했어요. 잠시 뒤 다시 해 주세요',
+  hallPresentNone: '아직 선물할 것이 없어요', hallPresentEarn: '선물할 것은 이렇게 모아요',
+  hallPresentCame: '선물이 도착했어요!', hallPresentByNear: '전시장에서 만난 분이 주고 갔어요', hallPresentByRoom: '내 방에 다녀간 분이 두고 갔어요', hallPresentByBoth: '전시장에서 만난 분과 내 방에 다녀간 분이 주고 갔어요',
+  hallPresentKept: '메뉴에서 언제든 꺼낼 수 있어요', hallPresentPickOne: '써 보고 싶은 것을 하나 골라 보세요', hallPresentTry: '바로 써 보기', hallPresentThanks: '고마워요!',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: '작가에게\n주는 선물',
   // Presents. What js/hall.js says about them:

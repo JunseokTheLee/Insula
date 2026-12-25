@@ -1,7 +1,10 @@
 // Hall.gift — giving somebody a present, and finding one (2026-12-25): the
 // sheet in which a snack, a cat's treat or something to wear is chosen and
-// given away, and the card with what has been given to me. Needs hall-core.js,
-// hall-catalog.js, hall-panels.js (Hall.ui). Used by js/hall.js.
+// given away, and the card with what has been given to me. Needs i18n,
+// common.js, hall-core.js, hall-catalog.js, hall-viewer.js (Hall.ui). Styles:
+// css/hall-gift.css (.hallpr), on top of the menu's sheet (.hallp,
+// css/hall-panels.css) and the welcome present's tiles (.hallj-got,
+// css/hall-join.css). Used by js/hall.js.
 //
 //   const gift = Hall.gift.create({ mount, sound })
 //   gift.open({ to, name, items, look, give })  -> Promise<key | null>
@@ -9,12 +12,197 @@
 //       items: Map<key, qty>, all I own; look: what I wear ({ head, face, neck })
 //       give(key): async () => { ok, left, reason }, asks the database. Refused, the
 //       sheet stays open and says why; reason: 'has' (they own it already) | 'none' |
-//       'many' (too many presents for now) | 'off' | 'error'
+//       'many' (too many presents for now) | 'off' | 'away' (they have left: nothing to
+//       choose again, only to close) | 'error'
 //       Resolves to the key once it has been given, to null when the sheet is closed.
+//       Closed while give() is still at work — by the visitor, or by gift.close() — the
+//       sheet goes at once and the answer waits for give(): the key if it was given after
+//       all, null (and a toast that says why) if not.
 //   gift.arrived(list)  -> Promise<key | null>   list: [{ key, by: 'near' | 'room' }]
 //       Resolves to the key of something to be put on at once, or null.
-//   gift.isOpen · gift.close() · gift.onClose = () => {}
+//   gift.isOpen · gift.close()
+//   gift.onClose = () => {}   whenever the sheet or the card goes away, before its promise is
+//                             kept (as in Hall.panels). One of them is open at a time.
+//
+// The sheet makes no sound of its own when a present has been given: what the
+// hall shows then (js/hall.js) brings it. The card plays 'gift'.
 "use strict";
 (function (H) {
-  H.gift = null;      // (not built yet)
+  const { make, icon, button, item, still } = H.ui;
+  H.gift = { create };
+
+  const FADE = 220;                 // as in css/hall-panels.css (.hallp)
+  const CALM = 400;                 // the second tap of a double tap is no answer to what the first one brought
+  const FEW = 5;                    // so many presents arrive one after the other, each with a hop; more lie there at once
+  const WEAR = ['head', 'face', 'neck'], wearable = i => !!i && WEAR.includes(i.slot);
+  // kind: its icon and name on the tab, and what belongs to it
+  const KINDS = [['snack', 'cookie', 'hallPresentSnack', i => i.slot === 'snack'], ['cat', 'cat', 'hallPresentCat', i => i.slot === 'cat'], ['wear', 'hanger', 'hallPresentWear', wearable]];
+  // Refused: what is said, and whether choosing something else, or trying once more, makes sense.
+  const REFUSED = {
+    __proto__: null, has: ['hallPresentHas', 'back'], none: ['hallPresentGone', 'back'], many: ['hallPresentMany', 'back close'],
+    off: ['hallPresentOff', 'back close'], away: ['hallPresentAway', 'close'], error: ['hallPresentFailed', 'give back'],
+  };
+
+  function create({ mount, sound }) {
+    const el = make('section', 'hallp hallpr'), sheet = make('div', 'h-sheet hallp-sheet'), head = make('header', 'hallp-head'), title = make('h2'), tabRow = make('div', 'hallc-tabs hallpr-tabs'), body = make('div', 'hallp-body'), foot = make('div', 'hallpr-foot');
+    el.hidden = true; el.tabIndex = -1; title.id = 'hallprTitle';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'hallprTitle');
+    tabRow.setAttribute('role', 'group'); tabRow.setAttribute('aria-label', tr('hallPresentKinds'));
+    head.append(title, button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => close()), tabRow);
+    sheet.append(head, body, foot); el.append(sheet); mount.append(el);
+
+    // What is on screen: { answer, busy: give() is at work, back: what Escape does before it closes }
+    let now = null, hideTimer = 0, calm = 0, settings = {};
+    getSiteSettings().then(s => { settings = s; });
+    const gift = { onClose: null, get isOpen() { return !!now; }, open, arrived, close: () => close() };
+
+    // ---------- opening and closing, as in Hall.panels ----------
+    function show(kind, name) {
+      if (now) { const tell = leave(); if (tell) tell(null); }         // one at a time
+      clearTimeout(hideTimer);
+      const mine = now = { answer: null, busy: false, back: null }, answered = new Promise(r => { mine.answer = r; });
+      title.textContent = name; body.textContent = ''; body.style.flexBasis = ''; tabRow.hidden = foot.hidden = true; foot.textContent = ''; delete el.dataset.step; el.removeAttribute('aria-describedby'); el.dataset.kind = kind; el.hidden = false; H.ui.sheet(el);
+      return { mine, answered };
+    }
+    function enter() {
+      body.scrollTop = 0; void el.offsetWidth; el.classList.add('on');
+      H.ui.dialog(el, { onEscape: () => { if (now && now.back && !now.busy) now.back(); else close(); } });
+    }
+    // An answer that give() still owes is kept until it is there.
+    function leave() {
+      const mine = now; now = null; el.classList.remove('on'); H.ui.endDialog(el);
+      hideTimer = setTimeout(() => { el.hidden = true; body.textContent = foot.textContent = ''; }, still() ? 0 : FADE);
+      return mine.busy ? null : mine.answer;
+    }
+    function close(value = null) {
+      if (!now) return;
+      const tell = leave();
+      if (gift.onClose) gift.onClose();
+      if (tell) tell(value);
+    }
+    // A press beside the sheet closes it: begun and ended there, and no drag.
+    let pressed = null;
+    el.addEventListener('pointerdown', e => { pressed = e.target === el ? e : null; });
+    el.addEventListener('click', e => { if (pressed && e.target === el && Math.hypot(e.clientX - pressed.clientX, e.clientY - pressed.clientY) < 12) close(); });
+    // One step has just made room for the next, under the same finger.
+    el.addEventListener('click', e => { if (performance.now() < calm) { e.preventDefault(); e.stopPropagation(); } }, true);
+    const step = () => { calm = performance.now() + CALM; };
+
+    // ---------- choosing, and giving ----------
+    function open({ to, name, items, look, give }) {
+      const { mine, answered } = show('give', to === 'artist' ? tr('hallPresentArtist', { name: name || tr('anonymous') }) : tr('hallPresentNear'));
+      const have = new Map(items || []), wears = i => wearable(i) && !!look && look[i.slot] === i.key;
+      let tab = null, top = 0;
+      // Everybody has the sprout, so it is no present; without a cat in the hall neither is its food.
+      const kinds = () => KINDS.map(([id, picture, word, fits]) => ({ id, picture, word, list: window.HALL_ITEMS.filter(i => fits(i) && i.key !== 'sprout' && have.get(i.key) > 0) }))
+        .filter(k => k.list.length && (k.id !== 'cat' || settings.hallCatEnabled !== false));
+
+      function tile(i) {
+        const n = have.get(i.key), called = window.hallItemName(i.key), on = wears(i), counted = n > 1 || !wearable(i);
+        const b = button({ cls: 'h-tile', text: called, label: [counted ? tr('hallPanelSnack', { name: called, n }) : called, on && tr('hallPresentWorn')].filter(Boolean).join(', ') }, () => { sound.play('pop'); ask(i); });
+        b.dataset.slot = i.slot; b.dataset.key = i.key; b.prepend(item(i.key, 66));
+        if (counted) b.append(make('span', 'h-badge', `×${n}`));
+        if (on) b.append(make('span', 'h-badge hallpr-worn', tr('hallPresentWorn')));
+        return b;
+      }
+      function fill(kind) {
+        const grid = make('div', 'hallc-grid'); grid.append(...kind.list.map(tile));
+        body.textContent = ''; body.append(make('p', 'h-text hallp-note', tr('hallPresentPick')), grid);
+      }
+      // The tabs stay where they are, however many things each of them holds:
+      // the sheet is as high as the fullest one asks for.
+      function choose({ steady = false, focus = null } = {}) {
+        const all = kinds(); mine.back = null; tabRow.textContent = ''; delete el.dataset.step;
+        if (!all.length) { tabRow.hidden = true; body.style.flexBasis = ''; nothing(); if (focus) el.focus({ preventScroll: true }); return; }
+        const kind = all.find(k => k.id === tab) || all[0]; if (kind.id !== tab) { tab = kind.id; top = 0; }
+        tabRow.hidden = all.length < 2;
+        for (const k of all) { const b = button({ cls: 'h-tab', icon: k.picture, text: tr(k.word) }, () => { if (tab === k.id) return; tab = k.id; top = 0; choose({ focus: 'tab' }); }); b.dataset.slot = k.id; b.setAttribute('aria-pressed', String(k === kind)); tabRow.append(b); }
+        if (steady || !body.style.flexBasis) {
+          let most = 0; body.style.flexBasis = ''; for (const k of all) { fill(k); most = Math.max(most, body.offsetHeight); }
+          body.style.flexBasis = `${most}px`;
+        }
+        fill(kind); body.scrollTop = top;
+        if (focus) ((focus === 'tab' ? tabRow.querySelector('[aria-pressed="true"]') : body.querySelector(`[data-key="${focus}"]`)) || el).focus({ preventScroll: true });
+      }
+      function nothing() {
+        const games = H.ui.games(settings), box = make('div', 'hallc-get'), words = make('div');
+        const none = make('div', 'hallpr-none'); none.append(icon('gift'), make('p', '', tr('hallPresentNone'))); body.textContent = ''; body.append(none);
+        if (!games) return;
+        words.append(make('strong', '', tr('hallPresentEarn')), make('span', 'h-text', tr('hallBagHow'))); box.append(icon('puzzle'), words, games); body.append(box);
+        // Down to the pads in the garden: this sheet goes first.
+        games.addEventListener('click', e => { if (H.ui.toPads && H.ui.toPads() && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) close(); }, true);
+      }
+
+      // Is it this one? The answer to give() is said in the same place.
+      function ask(i) {
+        const n = have.get(i.key), pic = make('div', 'hallpr-pic'), words = make('div', 'hallpr-say'), row = make('div', 'hallc-row hallpr-row'), card = make('div', 'hallpr-sure');
+        const says = make('p', 'hallpr-ask', tr('hallPresentAsk')), notes = make('div', 'h-text hallpr-notes');
+        top = body.scrollTop; mine.back = () => { step(); choose({ focus: i.key }); };
+        pic.dataset.slot = i.slot; pic.append(item(i.key, 112), icon('gift')); says.id = 'hallprAsk'; notes.id = 'hallprNotes'; says.setAttribute('role', 'status');
+        if (wearable(i)) { notes.append(make('p', '', tr('hallPresentLeaves'))); if (wears(i)) notes.append(make('p', '', tr('hallPresentTakeOff'))); }
+        else if (n > 1) notes.append(make('p', '', tr('hallPresentOneOf', { n })));
+        const yes = button({ cls: 'h-btn main', icon: 'gift', text: tr('hallPresentGive') }, go), no = button({ cls: 'h-btn', text: tr('hallPresentAgain') }, () => { if (!mine.busy && now === mine) mine.back(); });
+        yes.setAttribute('aria-describedby', 'hallprAsk hallprNotes');
+        words.append(make('strong', 'hallpr-name', window.hallItemName(i.key)), says, notes); row.append(yes, no); card.append(pic, words, row);
+        step(); tabRow.hidden = true; body.style.flexBasis = ''; body.textContent = ''; body.append(card); body.scrollTop = 0; el.dataset.step = 'ask';
+        yes.focus({ preventScroll: true });
+
+        // Held, not disabled: the buttons keep the focus.
+        function hold(on) { mine.busy = on; card.classList.toggle('busy', on); for (const b of [yes, no]) { if (on) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); } }
+        async function go() {
+          if (mine.busy || now !== mine) return;
+          hold(true); card.classList.remove('refused'); says.textContent = tr('hallPresentGiving');
+          let r = null; try { r = await give(i.key); } catch (e) { console.error('hall present error:', e); }
+          hold(false);
+          if (r && r.ok) { if (now === mine) close(i.key); else mine.answer(i.key); return; }
+          const [word, ways] = REFUSED[r && r.reason] || REFUSED.error;
+          if (now !== mine) { mine.answer(null); toast(tr(word)); return; }                 // closed meanwhile
+          const left = r && typeof r.left === 'number' ? r.left : r && r.reason === 'none' ? 0 : null; if (left !== null) have.set(i.key, left);
+          refused(tr(word), ways.split(' '));
+        }
+        function refused(word, ways) {
+          step(); card.classList.add('refused'); says.textContent = word; notes.textContent = '';
+          const shut = button({ cls: 'h-btn main', text: tr('hallClose') }, () => close()), offer = { back: no, close: shut, give: yes };
+          no.classList.toggle('main', ways.length === 1); if (!ways.includes('back')) mine.back = null;
+          row.textContent = ''; row.append(...ways.map(w => offer[w])); offer[ways[0]].focus({ preventScroll: true });
+        }
+      }
+
+      mine.fit = () => { if (el.dataset.step !== 'ask') { top = body.scrollTop; choose({ steady: true, focus: body.contains(document.activeElement) && document.activeElement.dataset.key || (tabRow.contains(document.activeElement) ? 'tab' : null) }); } };
+      choose({ steady: true }); enter();
+      return answered;
+    }
+    let width = 0; addEventListener('resize', () => { if (width === innerWidth) return; width = innerWidth; if (now && now.fit) now.fit(); });
+
+    // ---------- something has been given to me ----------
+    function arrived(list) {
+      const got = (list || []).filter(g => g && g.key), count = new Map(); for (const { key } of got) count.set(key, (count.get(key) || 0) + 1);
+      if (!count.size) { if (!now && gift.onClose) gift.onClose(); return Promise.resolve(null); }
+      const { answered } = show('got', tr('hallPresentCame')), from = by => got.some(g => (g.by === 'room' ? 'room' : 'near') === by); title.prepend(icon('gift'));
+      // Things to wear first: one of them can be tried on at once.
+      const keys = [...count.keys()], wear = keys.filter(k => wearable(window.hallItem(k))), all = [...wear, ...keys.filter(k => !wear.includes(k))];
+      let chosen = wear[0] || null; const picking = wear.length > 1, picks = [];
+      const tiles = make('ul', 'hallj-got'), card = make('div', 'hallj-card'), row = make('div', 'hallc-row hallpr-row');
+      all.forEach((key, i) => {
+        // Something this page has not heard of yet is still a present.
+        const known = window.hallItem(key), n = count.get(key), li = make('li'), called = make('span', 'hallj-name', window.hallItemName(key)); li.style.setProperty('--i', i); if (known) li.dataset.slot = known.slot;
+        li.append(known ? item(key, 76) : icon('gift'), called);
+        if (n > 1) li.append(make('span', 'h-badge', `×${n}`));
+        if (picking && wear.includes(key)) {
+          const b = button({ cls: 'hallpr-pick', label: window.hallItemName(key) }, () => { chosen = key; for (const p of picks) p.setAttribute('aria-pressed', String(p === b)); sound.play('pop', 0.7); });
+          b.setAttribute('aria-pressed', String(key === chosen)); called.setAttribute('aria-hidden', 'true'); picks.push(b); li.append(b);
+        }
+        tiles.append(li);
+      });
+      tiles.dataset.n = Math.min(all.length, FEW); if (all.length > FEW) tiles.classList.add('many');
+      const who = make('p', 'hallpr-who', tr(from('near') && from('room') ? 'hallPresentByBoth' : from('room') ? 'hallPresentByRoom' : 'hallPresentByNear')), more = make('p', 'h-text hallj-text', tr(picking ? 'hallPresentPickOne' : 'hallPresentKept'));
+      if (chosen) row.append(button({ cls: 'h-btn main', icon: 'hanger', text: tr('hallPresentTry') }, () => { sound.play('pop'); close(chosen); }));
+      row.append(button({ cls: `h-btn${chosen ? '' : ' main'}`, icon: chosen ? null : 'heart', text: tr('hallPresentThanks') }, () => { sound.play('pop'); close(); }));
+      // However many there are, the answers to them are never a scroll away.
+      if (picking) card.append(who, more, tiles); else card.append(who, tiles, more);
+      who.id = 'hallprWho'; el.setAttribute('aria-describedby', 'hallprWho'); body.append(card); foot.append(row); foot.hidden = false; enter(); sound.play('gift');
+      return answered;
+    }
+    return gift;
+  }
 })(window.Hall);
