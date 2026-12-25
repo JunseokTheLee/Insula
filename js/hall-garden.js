@@ -140,7 +140,7 @@
     const tending = () => settings.gardenTendEnabled === true;
     // Without that option only one that has been picked does, and bears again at once. Not offered while
     // today's basket is full: the new fruit could not be picked.
-    const refill = () => !!bears && settings.gardenFruitRefill === true && F.left > 0, bare = p => { const f = refill() && p.stage >= p.max ? F.of(p.id) : null; return !!f && !f.n; };
+    const refill = () => !!bears && settings.gardenFruitRefill === true && (tending() || F.left > 0), bare = p => { const f = refill() && p.stage >= p.max ? F.of(p.id) : null; return !!f && !f.n; };
     // With the can in my hand a tap pours. While fruit hangs on a grown one its card comes up instead: to pick, or to pour.
     const thirsty = p => p.stage < p.max || (tending() ? !(bears && (F.of(p.id) || {}).n) : bare(p));
     function tap(hit) {
