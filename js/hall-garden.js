@@ -134,11 +134,14 @@
       if (!onPath.lines) onPath.lines = P.PATHS.flatMap(p => P.curve(p));
       return onPath.lines.some(q => Math.hypot(q.x - x, q.z - z) < P.WIDE / 2);
     }
+    // A grown plant of mine that has been picked takes paint as well: it bears again at once. Not offered while
+    // today's basket is full: the new fruit could not be picked.
+    const refill = () => !!bears && settings.gardenFruitRefill === true && F.left > 0, bare = p => { const f = refill() && p.stage >= p.max ? F.of(p.id) : null; return !!f && !f.n; };
     function tap(hit) {
       if (!zone) return false; if (pouring) return pouring !== 'asking';          // the can is empty, only the answer is still out: one may walk on
       if (hit.kind === 'plant') {
         const p = list.find(k => k.id === hit.plant.id) || hit.plant;
-        if (planting && p.mine && p.stage < p.max) go(p.plot, p); else open(p); return true;
+        if (planting && p.mine && (p.stage < p.max || bare(p))) go(p.plot, p); else open(p); return true;
       }
       if (hit.kind === 'floor' && planting && !onPath(hit.x, hit.z)) {
         const q = P.nearest(hit.x, hit.z, taken(), { flowerOnly: first });
@@ -162,6 +165,8 @@
       if (!signedIn) { h.ask('garden'); return; }
       endTrip(); beheld = null; h.walk(beside(q), () => { if (planting && !h.anyOpen()) pour(n, plant); });       // unless I have put the can away meanwhile
     }
+    // From its card, with the can still put away.
+    function feed(p) { ui.card(null); if (pouring || !paint.full) return; plan(true); go(p.plot, p); }
     // Arriving, a doll is still taking its last step, and one that walks pours nothing.
     async function stopped(a) { for (let i = 0; a && i < 60 && (a.walking || a.still < 0.1); i++) await new Promise(r => setTimeout(r, 25)); }
     async function pour(n, plant) {
@@ -182,11 +187,15 @@
         r = await asked;
         if (r && r.ok) {
           take(r.paint || { ...paint, works: [], colors: [], full: false }); first = false; told = false;
+          // Told by the plant that got the paint, not by the one I pressed: after a lost answer it can be the one before.
+          const again = !!r.plant && list.some(p => p.id === r.plant.id && p.stage >= p.max); if (again && F) { if (F.again) F.again(r.plant); else F.load(true); }
           if (here === turn && !r.plant) { const z = await D.zone(zone, true); if (z && z.ok && here === turn) { list = z.plants; settle(); } wear(); }
+          else if (here === turn && again) { const s = P.plot(r.plant.plot); if (life) life.burst({ x: s.x, y: 0.12, z: s.z, colors, kind: 'grow' }); wear(); actors.gesture(null, 'cheer'); say(tr('gardenFruitAgain'), 6); }
           else if (here === turn) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say(r.plant.stage >= r.plant.max ? H.gardenUi.words.bloomed(r.plant) : tr(r.plant.stage === 1 ? 'gardenPlanted' : 'gardenGrew'), 6); } } else wear();
         } else {
           if (r && r.paint) take(r.paint); await done; if (here !== turn) return elsewhere();
-          actors.repaint(); say(tr({ signin: 'gardenNoSignin', paint: 'gardenNoPaint', taken: 'gardenNoTaken', notmine: 'gardenNoMine', grown: 'gardenNoGrown', place: 'gardenNoPlace', off: 'gardenNoOff' }[r && r.reason] || 'gardenNoError'), 6);
+          actors.repaint(); say(tr({ signin: 'gardenNoSignin', paint: 'gardenNoPaint', taken: 'gardenNoTaken', notmine: 'gardenNoMine', grown: 'gardenNoGrown', ripe: 'gardenNoRipe', place: 'gardenNoPlace', off: 'gardenNoOff' }[r && r.reason] || 'gardenNoError'), 6);
+          if (r && r.reason === 'ripe' && F) F.load(true);
           if (r && (r.reason === 'taken' || r.reason === 'grown')) { const z = await D.zone(zone, true); if (z && z.ok && here === turn) { list = z.plants; settle(); } }
         }
       } catch (e) { console.error('garden pour error:', e); }
@@ -320,7 +329,7 @@
         map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, onFruits: fruity() ? () => gather({ zone }) : null });
         map.onClose = () => h.uncover();
       }
-      ui = H.gardenUi.create({ root: h.stage, mount: h.mount, sound, onFruit: fruity() ? (p, from) => gather({ plant: p.id }, from) : null, onCan: () => { if (!(h.takes && h.takes('can'))) onCan(); }, onFind: () => { if (!(h.takes && h.takes('find'))) find(); }, onMap: map ? () => { if (!(h.takes && h.takes('find'))) chart(); } : null, onWork, onWear, onVisit: h.mayVisit ? p => { const id = p.owner.id; ui.card(null); h.goTo(`atelier-${id}`); } : null, picture: id => h.workOf(id) });
+      ui = H.gardenUi.create({ root: h.stage, mount: h.mount, sound, onFruit: fruity() ? (p, from) => gather({ plant: p.id }, from) : null, feed: { may: refill, full: () => paint.full && !pouring, go: feed }, onCan: () => { if (!(h.takes && h.takes('can'))) onCan(); }, onFind: () => { if (!(h.takes && h.takes('find'))) find(); }, onMap: map ? () => { if (!(h.takes && h.takes('find'))) chart(); } : null, onWork, onWear, onVisit: h.mayVisit ? p => { const id = p.owner.id; ui.card(null); h.goTo(`atelier-${id}`); } : null, picture: id => h.workOf(id) });
       ui.onClose = () => { card = null; h.uncover(); };
     }
 

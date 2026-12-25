@@ -15,6 +15,8 @@
 //                    paint), 'full', 'off', 'error' (no such artwork, no colour)
 //   water()          the plant in the answer is the one that got the paint. After a lost answer that may be the one
 //                    of the first try: look at plant.zone and plant.plot, not at what was asked for
+//                    A grown plant that has been picked bears again (updates/0072_garden_refill.sql); reason also 'ripe': there
+//                    still is fruit on it
 //   wear()           reason also 'young' (not grown yet), 'kind' (nobody wears a tree)
 //   onPaint = paint => {}     set by hall.js: the paint has changed without collect or water being called — the
 //                    database refused an artwork, another tab has poured, a guest's paint is in the account now
@@ -68,7 +70,7 @@
     };
   }
   const flowerOf = text => H.data.cleanLook({ flower: text }).flower || null;
-  const WHY = ['signin', 'paint', 'taken', 'notmine', 'grown', 'place', 'off', 'young', 'kind'], why = r => (WHY.includes(r) ? r : 'error');
+  const WHY = ['signin', 'paint', 'taken', 'notmine', 'ripe', 'grown', 'place', 'off', 'young', 'kind'], why = r => (WHY.includes(r) ? r : 'error');
 
   // ---------- asking ----------
   // { data }, { off: true }: there is no garden, { refused: true }: the

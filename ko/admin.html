@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-182606">
-<link rel="stylesheet" href="/css/kit.css?v=20261225-182606">
-<link rel="stylesheet" href="/css/base.css?v=20261225-182606">
-<link rel="stylesheet" href="/css/admin.css?v=20261225-182606">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-185658">
+<link rel="stylesheet" href="/css/kit.css?v=20261225-185658">
+<link rel="stylesheet" href="/css/base.css?v=20261225-185658">
+<link rel="stylesheet" href="/css/admin.css?v=20261225-185658">
 </head>
 
 <body>
@@ -566,6 +566,9 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="gardenFruitEnabled" disabled> <strong>그림열매</strong> — 다 자란 내 식물에 열매가 열리고, 따서 모으거나 작가의 방 선물 상자에서 작가에게 선물합니다. 실제 돈으로는 살 수 없습니다. 끄면 열매와 개수가 보이지 않고, 모아 둔 열매는 그대로 남습니다. <em>(기본: 끔 — DB 업데이트 <code>0069 garden_fruits</code> 가 적용되며 켜집니다)</em></label>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="gardenFruitRefill" disabled> <strong>물감으로 열매 다시 열기</strong> — 열매를 딴 다 자란 내 식물에 가득 모은 물감을 주면, 기다리지 않아도 열매가 바로 다시 열립니다. 하루에 딸 수 있는 개수는 그대로입니다. <em>(기본: 끔 — DB 업데이트 <code>0072 garden_refill</code> 이 적용되며 켜집니다)</em></label>
+              </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminGardenFruitHours">열매가 <strong>다시 열리는 시간(시간)</strong>: 열매를 딴 식물에 다음 열매가 열릴 때까지 걸리는 시간입니다. <em>(기본: 24시간)</em></label>
                 <div class="admin-range"><input id="adminGardenFruitHours" type="range" min="1" max="72" step="1" data-setting="gardenFruitHours" disabled><output for="adminGardenFruitHours" data-setting-output="gardenFruitHours">24</output></div>
@@ -1000,16 +1003,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261225-182606"></script>
-<script src="/js/i18n/ko.js?v=20261225-182606"></script>
-<script src="/js/common.js?v=20261225-182606"></script>
-<script src="/js/auth.js?v=20261225-182606"></script>
-<script src="/js/notifications.js?v=20261225-182606"></script>
-<script src="/js/push.js?v=20261225-182606"></script>
-<script src="/js/color-engine.js?v=20261225-182606"></script>
-<script src="/js/matching.js?v=20261225-182606"></script>
-<script src="/js/admin-db.js?v=20261225-182606"></script>
-<script src="/js/admin.js?v=20261225-182606"></script>
+<script src="/js/supabase-client.js?v=20261225-185658"></script>
+<script src="/js/i18n/ko.js?v=20261225-185658"></script>
+<script src="/js/common.js?v=20261225-185658"></script>
+<script src="/js/auth.js?v=20261225-185658"></script>
+<script src="/js/notifications.js?v=20261225-185658"></script>
+<script src="/js/push.js?v=20261225-185658"></script>
+<script src="/js/color-engine.js?v=20261225-185658"></script>
+<script src="/js/matching.js?v=20261225-185658"></script>
+<script src="/js/admin-db.js?v=20261225-185658"></script>
+<script src="/js/admin.js?v=20261225-185658"></script>
 
 </body>
 </html>

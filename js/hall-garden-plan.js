@@ -90,7 +90,7 @@
 // SITE OPTIONS (js/common.js, admin page)
 //   gardenEnabled false · gardenSeconds 5 · gardenWorks 5 · gardenStepsSmall 2 · gardenStepsLarge 3 · gardenStepsBush 4 ·
 //   gardenStepsTree 5 · gardenStepsBig 7 · gardenBenchGap 6 (metres between two benches below trees) ·
-//   gardenFruitEnabled false · gardenFruitHours 24 · gardenFruitDaily 20 · gardenFruitGiftDaily 10
+//   gardenFruitEnabled false · gardenFruitRefill false · gardenFruitHours 24 · gardenFruitDaily 20 · gardenFruitGiftDaily 10
 //
 // Development: /ko/hall?mock&garden   a garden in memory; &garden=full  every plot planted, all kinds and steps
 "use strict";

@@ -844,6 +844,7 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // The fruits my grown plants bear (js/hall-garden-fruits.js). Switched on by
   // updates/0069_garden_fruits.sql, which reads all four of these as well.
   gardenFruitEnabled: false,
+  gardenFruitRefill: false, // paint on a grown plant that has been picked: the next ones at once (updates/0072_garden_refill.sql)
   gardenFruitHours: 24,    // from picking them to the next ones
   gardenFruitDaily: 20,    // picked within 24 hours, all plants together
   gardenFruitGiftDaily: 10, // given to artists within 24 hours

@@ -4,8 +4,8 @@
 
 /* ---------- landing: hero ----------
    Milk cards on the cream of the page, in the hall's own pieces (css/kit.css)
-   since 2026-12-24. The order is the same everywhere (2026-12-25): words → the
-   hall → the mini games → the campaign card → join → my pieces and the artworks
+   since 2026-12-24. The order (2026-12-25): the hall → the mini games → what the
+   mosaic is about → the campaign card → join → my pieces and the artworks
    behind the mosaic. On a wide screen the words stand at the left of the hall
    and the games, and from a tablet on the campaign card has two columns: the
    mosaic, and its words. */
@@ -148,6 +148,7 @@
   .hero-inner:lang(en){grid-template-areas:"copy hall" "games games" "card card" "cta cta" "below below";}
 }
 @media (max-width:1100px){
+  .hero-copy{margin-top:14px;}
   .hero-side,.hero-pieces-sub > [aria-hidden]{display:none;}
   .hero-pieces-sub{column-gap:14px;}
 }

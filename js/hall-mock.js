@@ -231,7 +231,7 @@
 
     // ---- its functions ----
     const zones = () => { const last = Math.max(1, ...plants.map(p => p.zone)); return Math.min(99, last + (full(last) ? 1 : 0)); };
-    const full = n => { const here = plants.filter(p => p.zone === n), beds = P.PLOTS.filter(q => q.size === 'flower'); return here.length * 5 >= P.PLOTS.length * 4 || here.filter(p => P.plot(p.plot).size === 'flower').length * 5 >= beds.length * 4; };
+    const full = n => { const here = plants.filter(p => p.zone === n), beds = P.PLOTS.filter(q => q.size === 'flower'); return here.length * 5 >= P.PLOTS.length * 4 || here.filter(p => P.plot(p.plot).size === 'flower').length * 5 >= beds.length * 4 || here.filter(p => /^(tree|big)$/.test(P.plot(p.plot).size)).length * 5 >= P.PLOTS.filter(q => /^(tree|big)$/.test(q.size)).length * 4; };
     const state = () => ({ paint: { works: [...paint.works], colors: [...paint.colors], need: need(), seconds: seconds(), full: paint.works.length >= need(), charge: paint.charge }, first: !plants.some(isMine) });
     const json = p => {
       if (!p) return null;
@@ -266,7 +266,8 @@
         if (charge !== paint.charge || paint.works.length < need()) return refuse('paint', { plant: null });
         let p = id == null ? null : byId(id);
         if (id != null) {
-          const no = !p ? 'place' : !isMine(p) ? 'notmine' : p.stage >= p.max ? 'grown' : ''; if (no) return refuse(no, { plant: null });
+          const no = !p ? 'place' : !isMine(p) ? 'notmine' : p.stage < p.max ? '' : !settings.gardenFruitRefill ? 'grown' : bearing().find(b => b.id === p.id).n ? 'ripe' : ''; if (no) return refuse(no, { plant: null });
+          if (p.stage >= p.max) { picked.delete(p.id); poured.set(charge, p.id); paint.works = []; paint.colors = []; paint.charge = ticket(); return { ...state(), ok: true, plant: json(p), reason: null }; }
           p.stage++; p.colors = [...p.colors, ...paint.colors].slice(-14);
         } else {
           const q = P.plot(plot), first = state().first;
@@ -287,7 +288,7 @@
       },
     };
     // ---- its fruits ----
-    const wanted = new URLSearchParams(location.search), CROP = { small: 1, large: 2, bush: 2, tree: 3, big: 5 }; settings.gardenFruitEnabled = !wanted.has('nofruit') && !!H.fruits;
+    const wanted = new URLSearchParams(location.search), CROP = { small: 1, large: 2, bush: 2, tree: 3, big: 5 }; settings.gardenFruitEnabled = !wanted.has('nofruit') && !!H.fruits; settings.gardenFruitRefill = settings.gardenFruitEnabled && !wanted.has('norefill');
     let have = wanted.has('fruit') ? Math.max(0, Math.floor(Number(wanted.get('fruit')) || 0)) : 12, left = Number(settings.gardenFruitDaily) || 20, gifts = Number(settings.gardenFruitGiftDaily) || 10, lose = 0;
     const picked = new Map(), done = new Map(), hours = () => (Number(settings.gardenFruitHours) || 24) * 36e5;
     H.mockFruit = o => { if ('left' in o) left = o.left; if ('gifts' in o) gifts = o.gifts; if ('lose' in o) lose = o.lose; };

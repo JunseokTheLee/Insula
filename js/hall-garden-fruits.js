@@ -17,10 +17,13 @@
 //   .of(plantId)               { n, crop, ripe } of a grown plant of mine: so many hang there now, of so many at most; ripe:
 //                              Date.now() of the next full crop, null when this one is full. null: unknown
 //   .count(plants)             how many hang on all of these · .grown(plant)  this one of mine has just been finished
+//   .again(plant)              it has been given paint, and bears a full crop at once (updates/0072_garden_refill.sql)
 //   .left · .gifts             how many can still be picked, and given away, within 24 hours
 //   await .pick({ plant } | { zone })     { ok, got: [{ id, n }], sum, reason }
 //   await .give(to, n)         { ok, n, reason: 'none' | 'many' | 'own' | 'off' | 'signin' | 'error' }
-//   .wait(plantId)             "5시간 20분", until its next full crop · .line(plant, { onPick, note })  its line on the plant's card
+//   .wait(plantId)             "5시간 20분", until its next full crop
+//   .line(plant, { onPick, note, onFeed, hint })  its line on the plant's card; once it is picked, onFeed: a button to
+//                              pour my paint over it, hint: only the words that this can be done
 //   .told(result, whole)       the sentence to say after picking
 //   .model(THREE)              one fruit, for the present box
 //
@@ -144,20 +147,21 @@
     get on() { return !!mine(); }, get left() { return mine() ? state.left : 0; }, get gifts() { return mine() ? state.gifts : 0; },
     load, of, count, pick, give, wait, told, line, model, create,
     // It bears its first crop at once: the database says the same when it is asked.
-    grown(p) { if (!mine() || state.plants.has(String(p.id)) || !P.KINDS[p.kind]) return; const crop = CROP[P.KINDS[p.kind].size]; state.plants.set(String(p.id), { n: crop, crop, ripe: null }); tell(); },
+    grown(p) { if (mine() && !state.plants.has(String(p.id))) api.again(p); },
+    again(p) { if (!mine() || !P.KINDS[p.kind]) return; const crop = CROP[P.KINDS[p.kind].size]; state.plants.set(String(p.id), { n: crop, crop, ripe: null }); tell(); },
   };
 
   // ---------- on the card of a plant ----------
   // onPick(button) → a promise; note: what came of the last press.
-  function line(plant, { onPick, note = '' } = {}) {
+  function line(plant, { onPick, note = '', onFeed = null, hint = false } = {}) {
     const f = of(plant.id); if (!f) return null;
     const { make, icon, button } = H.ui, box = make('div', 'hallg-fruit'), words = make('div'), more = make('p', '', f.n ? note : tr('gardenFruitWait', { time: wait(plant.id) }));
-    words.append(make('strong', '', f.n ? tr('gardenFruitHangs', { n: f.n }) : note || tr('gardenFruitPicked'))); if (more.textContent) words.append(more); if (note) words.setAttribute('role', 'status');
+    words.append(make('strong', '', f.n ? tr('gardenFruitHangs', { n: f.n }) : note || tr('gardenFruitPicked'))); if (more.textContent) words.append(more); if (!f.n && (onFeed || hint)) words.append(make('p', '', tr(onFeed ? 'gardenFruitFeedHint' : 'gardenFruitFeedLater'))); if (note) words.setAttribute('role', 'status');
     box.append(icon('fruit'), words); box.classList.toggle('none', !f.n);
     if (f.n && onPick) {
       const b = button({ cls: 'h-btn small', text: tr('gardenFruitPick') }, async () => { if (b.getAttribute('aria-disabled')) return; b.setAttribute('aria-disabled', 'true'); try { await onPick(b); } finally { b.removeAttribute('aria-disabled'); } });
       b.dataset.key = 'fruit'; box.append(b);
-    }
+    } else if (!f.n && onFeed) { const b = button({ cls: 'h-btn small feed', text: tr('gardenFruitFeed') }, onFeed); b.dataset.key = 'fruit'; box.append(b); }
     return box;
   }
 

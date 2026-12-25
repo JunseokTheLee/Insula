@@ -123,7 +123,7 @@
 .hallg-fruit{display:flex;align-items:center;gap:11px;padding:11px 13px 12px;border-radius:20px;background:#ffe6dc;} .hallg-fruit.none{background:var(--h-milk);}
 .hallg-fruit > .hi{font-size:38px;} .hallg-fruit.none > .hi{opacity:.5;} .hallg-fruit > div{flex:1 1 0;min-width:0;}
 .hallg-fruit strong{display:block;--font:var(--h-cute);font-size:17px;font-weight:400;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere;} .hallg-fruit p{margin-top:1px;font-size:14px;line-height:1.4;color:var(--h-ink-2);word-break:keep-all;overflow-wrap:anywhere;}
-.hallg-fruit .h-btn{flex:none;--face:var(--h-coral);--lip:var(--h-coral-lip);} .hallg-fruit .h-btn[aria-disabled]{opacity:.55;cursor:default;}
+.hallg-fruit .h-btn{flex:none;--face:var(--h-coral);--lip:var(--h-coral-lip);} .hallg-fruit .h-btn.feed{--face:var(--h-mint);--lip:var(--h-mint-lip);} .hallg-fruit .h-btn[aria-disabled]{opacity:.55;cursor:default;}
 
 /* ================= the arrow toward my plant ================= */
 .hallg-arrow{position:absolute;left:-27px;top:-27px;width:54px;height:54px;display:grid;place-items:center;pointer-events:none;opacity:0;will-change:transform,opacity;transition:opacity .2s linear;}

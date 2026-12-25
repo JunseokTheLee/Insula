@@ -133,7 +133,7 @@
   }
 
   // ================= on the screen =================
-  function create({ root, mount = null, onCan, onFind, onMap = null, onWork, onWear = null, onFruit = null, onVisit = null, picture, sound = null }) {
+  function create({ root, mount = null, onCan, onFind, onMap = null, onWork, onWear = null, onFruit = null, feed = null, onVisit = null, picture, sound = null }) {
     const pop = () => { if (sound) sound.play('pop'); };
     const before = root.querySelector('.hall-ask') || root.querySelector('.hall-panels'), put = el => (before && before.parentNode === root ? before.before(el) : root.append(el));
 
@@ -260,7 +260,7 @@
         const row = make('div', 'hallg-colors'); row.setAttribute('role', 'img'); row.setAttribute('aria-label', tr('gardenColors', { n: colors.length }));
         for (const c of colors) { const d = make('i'); d.style.background = c; row.append(d); } body.append(row);
       }
-      const fruit = onFruit && p.mine && grown(p) ? H.fruits.line(p, { onPick: b => { pop(); return onFruit(p, b); }, note: fruitNote }) : null; if (fruit) body.append(fruit);
+      const fruit = onFruit && p.mine && grown(p) ? H.fruits.line(p, { onPick: b => { pop(); return onFruit(p, b); }, note: fruitNote, hint: !!feed && feed.may(), onFeed: feed && feed.may() && feed.full() ? () => { pop(); feed.go(p); } : null }) : null; if (fruit) body.append(fruit);
       if (onWear && p.mine && grown(p) && /^(flower|bush)$/.test(sizeOf(p))) body.append(wear(p, isWorn(p, worn), works == null && !failed && worn === undefined));
       if (visit && onVisit && !p.mine) { const b = button({ cls: 'h-btn butter hallg-wear', icon: 'home', text: tr('atelierGo') }, () => { pop(); onVisit(p); }); b.dataset.key = 'visit'; body.append(b); }
       if (p.count > 0) body.append(make('p', 'hallg-many', words.works(p)));
