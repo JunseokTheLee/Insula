@@ -284,6 +284,18 @@
           <pre class="admin-code">update public.profiles set is_admin = true where lower(username) = lower('사용자이름');</pre>
         </section>
 
+        <section class="admin-section" id="adminFruitsSection">
+          <h2 class="play-kicker"><span class="hi hi-fruit" aria-hidden="true"></span>그림열매 추가</h2>
+          <p class="admin-help">관리자 한 명을 골라 그림열매를 <strong>100개씩</strong> 더합니다. 본인에게도 줄 수 있고, 일반 회원에게는 줄 수 없습니다. 더한 열매로 아뜰리에 가구를 데려올 수 있고, 누가 누구에게 더했는지 "기록" 탭에 남습니다.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminFruitsUnavailable" style="display:none;">아직 사용할 수 없습니다 — "DB 업데이트" 탭에서 <code>0074 admin_add_fruits</code> 를 적용하세요.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminFruitsOff" style="display:none;">지금은 그림열매 기능이 꺼져 있어 더할 수 없습니다 — "사이트 옵션"의 <strong>우리의 정원</strong>에서 정원과 그림열매를 켜 주세요.</p>
+          <div class="admin-fruit-pick" id="adminFruitsPick" role="group" aria-label="열매를 받을 관리자"></div>
+          <div class="admin-toolbar">
+            <button type="button" class="h-btn small main admin-btn" id="adminFruitsAddBtn" disabled><span class="hi hi-fruit" aria-hidden="true"></span>그림열매 100개 추가</button>
+            <span class="admin-help" id="adminFruitsDone" role="status"></span>
+          </div>
+        </section>
+
         <section class="admin-section" id="adminBlockSection">
           <h2 class="play-kicker"><span class="hi hi-close" aria-hidden="true"></span>업로드 차단</h2>
           <p class="admin-help">업로드를 막을 계정을 사용자 이름으로 찾습니다. 차단된 계정은 새 작품을 올릴 수 없고(서버의 insert 트리거가 막습니다), 이미 올린 작품과 계정 자체는 그대로 남습니다. 지워도 다시 올리는 경우에 씁니다.</p>

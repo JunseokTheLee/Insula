@@ -410,7 +410,7 @@ const T = {
   gardenFruitNone: '아직 열매가 열리지 않았어요', gardenFruitOff: '지금은 열매를 딸 수 없어요', gardenFruitFailed: '연결이 고르지 않아요. 한 번 더 눌러 주세요. 두 번 따지지는 않아요',
   gardenFruitFeed: '물감 주기', gardenFruitFeedHint: '물감을 주면 바로 열려요', gardenFruitFeedLater: '물감을 가득 모아 주면 바로 열려요', gardenFruitAgain: '그림열매가 다시 열렸어요!', gardenNoRipe: '열매가 아직 달려 있어요. 따고 나서 물감을 주세요. 물감은 그대로예요', gardenFruitHelpFeed: '열매를 딴 식물에 물감을 주면 기다리지 않아도 바로 다시 열려요.',
   gardenFruitHelp: '다 자란 내 식물에는 그림열매가 열려요. 곁에 서서 따면 시간이 지난 뒤 다시 열려요. 작가의 방에 있는 선물 상자에서 작가에게 선물할 수도 있어요.',
-  hallPresentFruits: '그림열매 {n}개', hallPresentFruitPick: '몇 개를 선물할까요? 지금 {n}개를 가지고 있어요', hallPresentFruitMany: '그림열매를 많이 선물했어요. 조금 쉬었다가 다시 선물할 수 있어요', hallPresentFruitKept: '모아 둔 그림열매와 함께 담아 두었어요',
+  hallPresentFruits: '그림열매 {n}개', hallPresentFruitPick: '몇 개를 선물할까요? 지금 {n}개를 가지고 있어요', hallPresentFruitFree: '몇 개를 선물할까요? 관리자는 제한 없이 선물할 수 있어요', hallPresentFruitMany: '그림열매를 많이 선물했어요. 조금 쉬었다가 다시 선물할 수 있어요', hallPresentFruitKept: '모아 둔 그림열매와 함께 담아 두었어요',
   // [/garden fruits]
 
   selectDisabilitiesPlaceholder: '장애 유형 선택…',
@@ -545,6 +545,10 @@ const T = {
   adminLogAction_artwork_delete: '작품 삭제', adminLogAction_comment_delete: '댓글 삭제',
   adminLogAction_upload_block: '업로드 차단', adminLogAction_upload_unblock: '업로드 차단 해제',
   adminLogAction_db_update: 'DB 업데이트 적용',
+  adminLogAction_fruit_add: '그림열매 추가', adminLogFruits: '{name}님에게 {added}개를 더해 {n}개가 됨',
+  adminFruitsHave: '열매 {n}개', adminFruitsWorking: '더하는 중…', adminFruitsDone: '{name}님에게 그림열매 {added}개를 더했습니다. 이제 {n}개입니다.',
+  adminFruitsNotAdmin: '지금은 관리자가 아니라서 더하지 않았습니다.', adminFruitsFailed: '더하지 못했습니다. 바뀐 것은 없습니다.',
+  adminFruitsUnsure: '답을 받지 못했습니다. 다시 눌러 주세요 — 이미 더해졌다면 두 번 더해지지 않습니다.',
   adminDbPending: '대기 중인 업데이트 {n}건',
   adminDbView: '내용 보기', adminDbApply: '적용하기', adminDbApplying: '적용 중…',
   adminDbBefore: '이전에 적용', adminDbIrreversible: '되돌릴 수 없음', adminDbTook: '{s}초 걸림',

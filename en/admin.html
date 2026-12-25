@@ -279,6 +279,18 @@
           <pre class="admin-code">update public.profiles set is_admin = true where lower(username) = lower('username');</pre>
         </section>
 
+        <section class="admin-section" id="adminFruitsSection">
+          <h2 class="play-kicker"><span class="hi hi-fruit" aria-hidden="true"></span>Add picture fruits</h2>
+          <p class="admin-help">Choose one admin and add picture fruits, <strong>100 at a time</strong>. You can choose yourself; other members cannot be given any here. They buy atelier furniture like any others, and the "Log" tab keeps who added them for whom.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminFruitsUnavailable" style="display:none;">Not available yet — apply <code>0074 admin_add_fruits</code> on the "DB updates" tab.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminFruitsOff" style="display:none;">Picture fruits are switched off, so none can be added — turn on the garden and picture fruits under <strong>Our Garden</strong> in "Site options".</p>
+          <div class="admin-fruit-pick" id="adminFruitsPick" role="group" aria-label="The admin who gets them"></div>
+          <div class="admin-toolbar">
+            <button type="button" class="h-btn small main admin-btn" id="adminFruitsAddBtn" disabled><span class="hi hi-fruit" aria-hidden="true"></span>Add 100 picture fruits</button>
+            <span class="admin-help" id="adminFruitsDone" role="status"></span>
+          </div>
+        </section>
+
         <section class="admin-section" id="adminBlockSection">
           <h2 class="play-kicker"><span class="hi hi-close" aria-hidden="true"></span>Upload block</h2>
           <p class="admin-help">Find an account by username to block its uploads. A blocked account cannot upload new artwork (an insert trigger on the server refuses it); what it already uploaded, and the account itself, stay untouched. Use it when deleting alone does not stop the flood.</p>

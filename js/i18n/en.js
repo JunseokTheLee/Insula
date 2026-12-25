@@ -409,7 +409,7 @@ const T = {
   gardenFruitNone: 'No fruit here yet', gardenFruitOff: 'Fruit cannot be picked right now', gardenFruitFailed: 'The connection is shaky. Please press once more. Nothing is picked twice',
   gardenFruitFeed: 'Pour paint', gardenFruitFeedHint: 'Paint brings it back at once', gardenFruitFeedLater: 'A full can of paint brings it back at once', gardenFruitAgain: 'It is full of fruit again!', gardenNoRipe: 'There is still fruit on it. Pick it first, then pour. Your paint is still yours', gardenFruitHelpFeed: 'Pour your paint over a plant you have picked, and its fruit is back without the wait.',
   gardenFruitHelp: 'Your grown plants bear picture fruits. Stand beside one to pick them; after a while there are new ones. You can also give some to an artist, at the present box in their room.',
-  hallPresentFruits: 'Picture fruits ×{n}', hallPresentFruitPick: 'How many would you like to give? You have {n}', hallPresentFruitMany: 'You have given a lot of fruit. Take a little break and try again', hallPresentFruitKept: 'They are in your basket with the others',
+  hallPresentFruits: 'Picture fruits ×{n}', hallPresentFruitPick: 'How many would you like to give? You have {n}', hallPresentFruitFree: 'How many would you like to give? Admins have no limit', hallPresentFruitMany: 'You have given a lot of fruit. Take a little break and try again', hallPresentFruitKept: 'They are in your basket with the others',
   // [/garden fruits]
 
   selectDisabilitiesPlaceholder: 'Select disabilities…',
@@ -544,6 +544,10 @@ const T = {
   adminLogAction_artwork_delete: 'Artwork deleted', adminLogAction_comment_delete: 'Comment deleted',
   adminLogAction_upload_block: 'Uploads blocked', adminLogAction_upload_unblock: 'Uploads unblocked',
   adminLogAction_db_update: 'Database update applied',
+  adminLogAction_fruit_add: 'Picture fruits added', adminLogFruits: '{added} for {name}, who now has {n}',
+  adminFruitsHave: 'Fruits: {n}', adminFruitsWorking: 'Adding…', adminFruitsDone: 'Added {added} picture fruits for {name}, who now has {n}.',
+  adminFruitsNotAdmin: 'That account is no longer an admin, so nothing was added.', adminFruitsFailed: 'Could not add them. Nothing has changed.',
+  adminFruitsUnsure: 'No answer came back. Press again — if they were already added, they will not be added twice.',
   adminDbPending: 'Updates waiting: {n}',
   adminDbView: 'View contents', adminDbApply: 'Apply', adminDbApplying: 'Applying…',
   adminDbBefore: 'Applied earlier', adminDbIrreversible: 'Cannot be undone', adminDbTook: 'Took {s} s',

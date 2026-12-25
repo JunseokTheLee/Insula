@@ -671,7 +671,7 @@
     if (!me.id) { ask('present'); return; }
     const there = () => { const p = actors.peers.get(to), m = actors.me; return !!artist || (!!p && Math.hypot(p.x - m.x, p.z - m.z) < 6); };
     cover(); let fruits = 0;          // so many of the garden's fruits it was (js/hall-garden-fruits.js): only an artist is given these
-    const key = await parcel.open({ to: artist ? 'artist' : 'near', name: artist ? artist.name : '', items: mine.items, look: mine.look, fruits: artist && H.fruits && H.fruits.on ? { have: H.fruits.have, left: H.fruits.gifts } : null, give: async k => {
+    const key = await parcel.open({ to: artist ? 'artist' : 'near', name: artist ? artist.name : '', items: mine.items, look: mine.look, fruits: artist && H.fruits && H.fruits.on ? { have: H.fruits.have, left: H.fruits.gifts, free: H.fruits.free } : null, give: async k => {
       if (room !== here || moving || !there()) return { ok: false, left: mine.items.get(k) || 0, reason: 'away' };
       if (k.startsWith('fruit:')) { const r = await H.fruits.give(to, Number(k.slice(6))); fruits = r.n; return { ok: r.ok, reason: r.reason }; }
       // An answer that never came may have been a yes: what I own by now tells. It is looked up before anything is given once more.

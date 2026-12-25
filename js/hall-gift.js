@@ -10,8 +10,9 @@
 //   gift.open({ to, name, items, look, give })  -> Promise<key | null>
 //       to: 'near' (somebody beside me: never named) | 'artist' (name: whose room this is)
 //       items: Map<key, qty>, all I own; look: what I wear ({ head, face, neck })
-//       fruits: { have, left }, optional: how many picture fruits (js/hall-garden-fruits.js) I have, and may still give
-//       away for now. Then one, three or five of them can be the present too; their key is 'fruit:3'
+//       fruits: { have, left, free }, optional: how many picture fruits (js/hall-garden-fruits.js) I have, and may still
+//       give away for now; free: neither matters, any number can be given. Then one, three or five of them can be the
+//       present too; their key is 'fruit:3'
 //       give(key): async () => { ok, left, reason }, asks the database. Refused, the
 //       sheet stays open and says why; reason: 'has' (they own it already) | 'none' |
 //       'many' (too many presents for now) | 'off' | 'away' (they have left: nothing to
@@ -106,11 +107,11 @@
       const have = new Map(items || []), stock = fruits ? [...window.HALL_ITEMS, ...HANDFULS] : window.HALL_ITEMS, wears = i => wearable(i) && !!look && look[i.slot] === i.key;
       let tab = null, top = 0;
       // Everybody has the sprout, so it is no present; without a cat in the hall neither is its food.
-      const kinds = () => KINDS.map(([id, picture, word, fits]) => ({ id, picture, word, list: stock.filter(i => fits(i) && i.key !== 'sprout' && (i.n ? fruits.have : have.get(i.key)) > 0) }))
+      const kinds = () => KINDS.map(([id, picture, word, fits]) => ({ id, picture, word, list: stock.filter(i => fits(i) && i.key !== 'sprout' && (i.n ? fruits.free || fruits.have > 0 : have.get(i.key) > 0)) }))
         .filter(k => k.list.length && (k.id !== 'cat' || settings.hallCatEnabled !== false));
 
       function handful(i) {
-        const may = i.n <= Math.min(fruits.have, fruits.left), b = button({ cls: `h-tile${may ? '' : ' locked'}`, text: nameOf(i) }, () => { if (!may) return; sound.play('pop'); ask(i); });
+        const may = fruits.free || i.n <= Math.min(fruits.have, fruits.left), b = button({ cls: `h-tile${may ? '' : ' locked'}`, text: nameOf(i) }, () => { if (!may) return; sound.play('pop'); ask(i); });
         b.dataset.slot = i.slot; b.dataset.key = i.key; b.prepend(drawn(i, 38)); if (!may) b.setAttribute('aria-disabled', 'true'); return b;
       }
       function tile(i) {
@@ -124,7 +125,7 @@
       }
       function fill(kind) {
         const grid = make('div', 'hallc-grid'); grid.append(...kind.list.map(tile));
-        body.textContent = ''; body.append(make('p', 'h-text hallp-note', kind.id !== 'fruit' ? tr('hallPresentPick') : fruits.left < 1 ? tr('hallPresentFruitMany') : tr('hallPresentFruitPick', { n: fruits.have.toLocaleString() })), grid);
+        body.textContent = ''; body.append(make('p', 'h-text hallp-note', kind.id !== 'fruit' ? tr('hallPresentPick') : fruits.free ? tr('hallPresentFruitFree') : fruits.left < 1 ? tr('hallPresentFruitMany') : tr('hallPresentFruitPick', { n: fruits.have.toLocaleString() })), grid);
       }
       // The tabs stay where they are, however many things each of them holds:
       // the sheet is as high as the fullest one asks for.
