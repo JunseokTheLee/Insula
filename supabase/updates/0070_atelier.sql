@@ -25,7 +25,7 @@
 --     atelier_save(things, wall, floor)   how it is furnished
 --     atelier_open(who)            who may come in: 'all' | 'follow' (whom I follow) | 'me'
 --     atelier_buy(key, ticket)     one more of a thing
---     atelier_photos(owner)        the polaroids on its wall
+--     atelier_photos(owner, all)   the polaroids on its wall, or all there are
 --     atelier_hang(owner, scene)   one of me, as I stand there now
 --     atelier_unhang(photo)        by the owner, or by whoever is on it
 --
@@ -606,10 +606,12 @@ revoke execute on function public.atelier_buy(text, uuid) from public, anon;
 grant execute on function public.atelier_buy(text, uuid) to authenticated;
 
 -- ── 6. Polaroids ────────────────────────────────────────────────────────
--- atelier_photos(owner) → [{ id, by: { id, username, name_en }, at, scene, mine }]
--- Newest first; nothing at all to somebody who may not come in. Not those of
+-- atelier_photos(owner, all) → [{ id, by: { id, username, name_en }, at, scene, mine }]
+-- Newest first: the twelve for the wall and one more, which tells the page that
+-- there are others; with `all` (the album) every one. Each carries the whole
+-- room as it was, so they are not all sent to everybody who comes in. Nothing at all to somebody who may not come in. Not those of
 -- anybody whom the owner or whoever is looking has blocked, or been blocked by.
-create or replace function public.atelier_photos(p_owner uuid)
+create or replace function public.atelier_photos(p_owner uuid, p_all boolean default false)
 returns jsonb
 language sql
 stable
@@ -619,14 +621,19 @@ as $fn$
   select coalesce(jsonb_agg(jsonb_build_object(
            'id', f.id, 'by', public.atelier_person(f.by_id), 'at', f.at, 'scene', f.scene,
            'mine', coalesce(f.by_id = auth.uid(), false)) order by f.id desc), '[]'::jsonb)
-  from public.atelier_photos f
-  where f.owner_id = p_owner and f.gone_at is null
-    and (select public.atelier_may(p_owner, auth.uid()))
-    and not public.hall_blocked(f.owner_id, f.by_id)
-    and not public.hall_blocked(auth.uid(), f.by_id);
+  from (
+    select p.id, p.by_id, p.at, p.scene
+    from public.atelier_photos p
+    where p.owner_id = p_owner and p.gone_at is null
+      and (select public.atelier_may(p_owner, auth.uid()))
+      and not public.hall_blocked(p.owner_id, p.by_id)
+      and not public.hall_blocked(auth.uid(), p.by_id)
+    order by p.id desc
+    limit case when p_all then 60 else 13 end
+  ) f;
 $fn$;
-revoke execute on function public.atelier_photos(uuid) from public;
-grant execute on function public.atelier_photos(uuid) to anon, authenticated;
+revoke execute on function public.atelier_photos(uuid, boolean) from public;
+grant execute on function public.atelier_photos(uuid, boolean) to anon, authenticated;
 
 -- atelier_hang(owner, scene) → { ok, photo, reason }
 --   scene   { pose, x, z, yaw, camera: { x, y, z, tx, ty, tz }, flower, paint: { of, colors } | null }

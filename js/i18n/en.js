@@ -344,6 +344,7 @@ const T = {
   atelierWho: 'Who may come over?', atelierWhoAll: 'Everyone', atelierWhoAllText: 'Anybody in the hall can come in', atelierWhoFollow: 'People I follow', atelierWhoFollowText: 'Only the artists and members I follow', atelierWhoMe: 'Only me', atelierWhoMeText: 'I keep the door closed', atelierWhoDone: 'That is fine', atelierWhoFailed: 'That could not be saved. Please try again in a little while',
   atelierNowAll: 'Everyone can come over now', atelierNowFollow: 'People you follow can come over now', atelierNowMe: 'Only you can come in now',
   atelierHelp: 'My atelier', atelierHelpText: 'Go in from the menu, or by the little door under the big tree in the garden. Buy furniture with picture fruits; the more different things you put up, the larger the room grows. You can also invite somebody you have waved to.',
+  hallJoinPolaroid: 'Would you like a photo here?', hallJoinPolaroidText: 'Sign in and you come back to this room, where you can take a polaroid of your character and hang it on the wall.',
   hallJoinAtelier: 'Would you like a workroom?', hallJoinAtelierText: 'Sign in and you get a small atelier with the sea in its window. It grows as you furnish it.',
   // [/atelier]
   // [atelier shop: getting furniture and arranging the room — js/hall-atelier-shop.js]

@@ -344,6 +344,7 @@ const T = {
   atelierWho: '누가 놀러 올 수 있나요?', atelierWhoAll: '모두', atelierWhoAllText: '전시장에 온 누구나 들어올 수 있어요', atelierWhoFollow: '내가 팔로우하는 사람', atelierWhoFollowText: '내가 팔로우하는 작가와 회원만 들어올 수 있어요', atelierWhoMe: '나만', atelierWhoMeText: '문을 닫고 혼자 있을래요', atelierWhoDone: '이렇게 할게요', atelierWhoFailed: '저장하지 못했어요. 조금 뒤에 다시 해 주세요',
   atelierNowAll: '이제 누구나 놀러 올 수 있어요', atelierNowFollow: '이제 내가 팔로우하는 사람이 놀러 올 수 있어요', atelierNowMe: '이제 나만 들어올 수 있어요',
   atelierHelp: '내 아뜰리에', atelierHelpText: '메뉴에서, 또는 정원의 큰 나무 밑 작은 문으로 들어가요. 그림열매로 가구를 사서 꾸미고, 서로 다른 것을 더 놓을수록 방이 넓어져요. 인사를 나눈 분을 초대할 수도 있어요.',
+  hallJoinPolaroid: '여기서 사진을 남기고 싶다면', hallJoinPolaroidText: '로그인하면 이 방으로 돌아와 내 캐릭터의 폴라로이드를 찍고 벽에 걸 수 있어요.',
   hallJoinAtelier: '내 작업실을 갖고 싶다면', hallJoinAtelierText: '로그인하면 창가에 바다가 보이는 작은 아뜰리에가 생겨요. 가구를 놓아 꾸밀수록 방이 넓어져요.',
   // [/atelier]
   // [atelier shop: 가구 데려오기와 방 꾸미기 — js/hall-atelier-shop.js]

@@ -106,9 +106,9 @@
       if (late) { setTimeout(late, 1100); late = null; }
       here = on && next.kind === 'atelier' ? next : null; turn++; answer = null; stage.classList.toggle('in-atelier', !!here); if (!here) return;
       ready = now() + 900;
-      if (!photo && H.atelierPhoto) photo = guard(() => H.atelierPhoto.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, look: h.look, paint: h.paint, askSignIn: () => h.ask('atelier') }));
+      if (!photo && H.atelierPhoto) photo = guard(() => H.atelierPhoto.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, look: h.look, paint: h.paint, askSignIn: () => h.ask('polaroid') }));
       if (here.mine && !shop && H.atelierShop) {
-        shop = guard(() => H.atelierShop.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover }));
+        shop = guard(() => H.atelierShop.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, anyOpen: h.anyOpen }));
         if (shop) { shop.onState = refit; shop.onFruits = n => { if (own) own.fruits = n; if (h.fruits && n != null) h.fruits(n); }; }
       }
       if (shop && shop.enter) guard(() => shop.enter({ state: here.state, owned: own && own.owned, fruits: own && own.fruits, mine: here.mine }));
@@ -146,7 +146,7 @@
     const play = (name, ...how) => { if (sound.play) guard(() => sound.play(name, ...how)); };
     async function again() {
       if (reading || !here || here.mine) return; reading = true; const r = here, mine = turn;
-      try { const got = await D.visit(r.owner.id); if (mine !== turn) return; if (got.ok) refit(got.state); else if (got.reason === 'closed') { const word = late = () => refuse('closed'); h.goTo(r.back || 'main'); setTimeout(() => { if (late === word) late = null; }, 4000); } } finally { reading = false; }
+      try { const got = await D.visit(r.owner.id); if (mine !== turn) return; if (got.ok) refit(got.state); else if (got.reason === 'closed') { const word = late = () => refuse('closed'); if (h.goTo(r.back || 'main') === false) h.goTo('main'); setTimeout(() => { if (late === word) late = null; }, 4000); } } finally { reading = false; }
     }
 
     // ---------- the card: whose door it is open to ----------

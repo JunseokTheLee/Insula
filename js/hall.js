@@ -185,7 +185,7 @@
     else if (kind === 'snack' || kind === 'cat') openBag(kind);
     else if (kind === 'present') toBox(true);
     else if (kind === 'garden') garden.resume();
-    else if (kind === 'atelier') goTo('atelier');
+    else if (kind === 'atelier') goTo('atelier');        // ('polaroid': nothing more to do, I am back in that room)
     else if (kind === 'items' || kind === 'photo') openCloset();
     else if (kind === 'look' && mine.brought) say(tr('hallLookKept'), 5);
   }
@@ -360,7 +360,7 @@
   // Every other room is one step from the main room: Back means the main room,
   // also from the third artist's room in a row.
   function goTo(id) {
-    const next = byId.get(id) || atelier.room(id); if (!next || next === room || moving) return;
+    const next = byId.get(id) || atelier.room(id); if (!next) return false; if (next === room || moving) return;
     if (next.kind === 'atelier') { knock(next); return; }
     cross(next);
   }
@@ -836,7 +836,7 @@
     const m = actors.me, art = m.art, open = anyOpen();
     // What comes by itself waits until I have been shown around, and then a moment longer.
     if (guide.on) { if (showAt) showAt = Math.max(showAt, performance.now() + 2500); }
-    else if (!open && (quiet.length || showAt) && !document.querySelector('.modal-overlay.open')) {
+    else if (!open && !atelier.arranging && (quiet.length || showAt) && !document.querySelector('.modal-overlay.open')) {
       if (quiet.length) quiet.shift()();
       if (showAt && performance.now() > showAt) { const late = performance.now() > showAt + 3000; showAt = 0; if (!late && guest() && m.still > 1 && !m.hop && !m.seat && !m.petting) { askLook(); return; } }
     }

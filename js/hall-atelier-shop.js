@@ -46,7 +46,7 @@
   const WORD = { seat: 'Seat', table: 'Table', bed: 'Bed', shelf: 'Shelf', art: 'Art', light: 'Light', plant: 'Plant', play: 'Play', wall: 'Wall', rug: 'Rug', surface: 'Surface' };
   const Q = Math.PI / 2;
 
-  function create({ THREE, stage, mount, world, actors, sound, say, data, reduced, cover, uncover }) {
+  function create({ THREE, stage, mount, world, actors, sound, say, data, reduced, cover, uncover, anyOpen = () => false }) {
     const { make, icon, button, dialog, endDialog, still } = H.ui, A = H.atelierPlan, P = H.atelierPlace, M = H.atelierThings;
     const itemOf = window.atelierItem, named = window.atelierItemName, { clamp, ease } = H.util, play = (name, gain) => sound.play(name, gain);
     let room = null, owned = new Map(), fruits = null, turn = 0;          // room: { state }, my atelier as the database has it, while I am in it
@@ -310,7 +310,7 @@
 
     // ---------- keys ----------
     addEventListener('keydown', e => {
-      if (!live() || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.modal-overlay.open') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;
+      if (!live() || anyOpen() || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.modal-overlay.open') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;
       const go = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code], t = work.things[work.sel]; let mine = true;
       if (t && go) nudge(...go); else if (t && e.code === 'KeyR') turnIt(); else if (t && (e.code === 'Delete' || e.code === 'Backspace')) putAway(); else if (t && e.key === 'Escape') { select(-1); }
       else mine = !!go && go[1] !== 0 || /^Key[WASD]$/.test(e.code);              // nobody walks meanwhile

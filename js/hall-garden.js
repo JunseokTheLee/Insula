@@ -43,7 +43,7 @@
     async function load() {
       const may = (settings.gardenEnabled === true || H.mockGarden) && D && H.gardenLand && H.plants, r = may ? await D.load() : null;
       on = !!(r && r.ok); h.stage.classList.toggle('garden-off', !on); if (!on) return;
-      quilt = look().colors.slice(); signedIn = r.signedIn !== false; first = r.first !== false; take(r.paint); told = paint.full; mountUi(); show(); if (F && signedIn) F.load();
+      quilt = look().colors.slice(); signedIn = r.signedIn !== false; first = r.first !== false; take(r.paint); told = paint.full; mountUi(); show(); if (F && signedIn) F.load(); if (bear() && zone) hang();
       D.onPaint = next => { if (!on || pouring) return; take(next); if (!paint.full) told = false; if (planting && !paint.full) plan(false); wear(); show(); if (paint.full && ready) resume(); };
     }
     function take(next) { if (next) paint = { works: [], colors: [], ...next, works: (next.works || []).map(String) }; }
@@ -306,14 +306,21 @@
     }
     // Back from signing in with a full can: it is in my hand again, once all of the paint has come over.
     function resume() { ready = zone > 0 && !paint.full && enough(); if (zone && paint.full) plan(true); }
+    // Whoever came in as a guest can turn out to be a member later on: so this is tried again whenever there is news.
+    const fruity = () => !!F && settings.gardenFruitEnabled === true && !!h.row;
+    function bear() {
+      if (bears || !fruity() || !signedIn) return false;
+      bears = F.create({ THREE, stage: h.stage, row: h.row, world, actors, plants: () => plants, sound, reduced, hide: h.hide, sure: h.sure, say, onPick: p => gather({ plant: p.id }) });
+      return true;
+    }
     function mountUi() {
       if (ui || !H.gardenUi) return;
-      if (F && signedIn && settings.gardenFruitEnabled === true && h.row) bears = F.create({ THREE, stage: h.stage, row: h.row, world, actors, plants: () => plants, sound, reduced, hide: h.hide, sure: h.sure, say, onPick: p => gather({ plant: p.id }) });
+      bear();
       if (H.gardenMap) {
-        map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, onFruits: bears ? () => gather({ zone }) : null });
+        map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, onFruits: fruity() ? () => gather({ zone }) : null });
         map.onClose = () => h.uncover();
       }
-      ui = H.gardenUi.create({ root: h.stage, mount: h.mount, sound, onFruit: bears ? (p, from) => gather({ plant: p.id }, from) : null, onCan: () => { if (!(h.takes && h.takes('can'))) onCan(); }, onFind: () => { if (!(h.takes && h.takes('find'))) find(); }, onMap: map ? () => { if (!(h.takes && h.takes('find'))) chart(); } : null, onWork, onWear, onVisit: h.mayVisit ? p => { const id = p.owner.id; ui.card(null); h.goTo(`atelier-${id}`); } : null, picture: id => h.workOf(id) });
+      ui = H.gardenUi.create({ root: h.stage, mount: h.mount, sound, onFruit: fruity() ? (p, from) => gather({ plant: p.id }, from) : null, onCan: () => { if (!(h.takes && h.takes('can'))) onCan(); }, onFind: () => { if (!(h.takes && h.takes('find'))) find(); }, onMap: map ? () => { if (!(h.takes && h.takes('find'))) chart(); } : null, onWork, onWear, onVisit: h.mayVisit ? p => { const id = p.owner.id; ui.card(null); h.goTo(`atelier-${id}`); } : null, picture: id => h.workOf(id) });
       ui.onClose = () => { card = null; h.uncover(); };
     }
 

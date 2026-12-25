@@ -19,7 +19,7 @@
 //   buy              reason 'fruits' (too few) | 'full' (H.atelierPlan.SAME of it, or it is free: everybody has just one) |
 //                    'none' (there is no such thing)
 //   hang             reason 'signin' | 'closed' | 'today' (enough for one day in this atelier) | 'full' (the album) | 'off' | 'error'
-//   photos(id)       null when they could not be read. Not those of people I have blocked
+//   photos(id, all)  those for the wall, and .more: there are others; with all, every one. null when they could not be read. Not those of people I have blocked
 "use strict";
 (function (H) {
   const PATIENCE = 12000;                            // ms; an answer that takes longer counts as lost
@@ -115,10 +115,11 @@
   }
 
   // ---------- polaroids ----------
-  async function photos(ownerId) {
+  async function photos(ownerId, all = false) {
     try {
       if (!known(ownerId) || !await enabled()) return null;
-      const { data } = await ask('atelier_photos', { p_owner: ownerId }); return Array.isArray(data) ? data.map(toPhoto).filter(Boolean).slice(0, plan().ALBUM) : null;
+      const { data } = await ask('atelier_photos', { p_owner: ownerId, p_all: !!all }); if (!Array.isArray(data)) return null;
+      const most = all ? plan().ALBUM : plan().WALL_PHOTOS, list = data.map(toPhoto).filter(Boolean).slice(0, most); list.more = !all && data.length > most; return list;
     } catch (e) { console.error('atelier photos error:', e); return null; }
   }
   function hang(ownerId, scene) { return act('atelier_hang', { p_owner: ownerId, p_scene: scene }, d => ({ photo: toPhoto(d.photo) })); }

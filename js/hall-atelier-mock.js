@@ -96,7 +96,7 @@
         if (!i) return no('none'); if (i.price === 0 || owns(key) >= (i.kind === 'paper' || i.kind === 'boards' ? 1 : P.SAME)) return no('full'); if (n < i.price) return no('fruits');
         paid.set(ticket, key); owned.set(key, owns(key) + 1); purse = n - i.price; return { ok: true, owned: list(), fruits: purse, reason: null };
       },
-      atelier_photos: ({ p_owner: id }) => (may(id) ? [] : photosOf(id).map(p => toPhoto(p, id))),
+      atelier_photos: ({ p_owner: id, p_all: all }) => (may(id) ? [] : photosOf(id).slice(0, all ? P.ALBUM : P.WALL_PHOTOS + 1).map(p => toPhoto(p, id))),
       atelier_hang: ({ p_owner: id, p_scene: c }) => {
         member(); const s = stateOf(id), l = photosOf(id), no = may(id) || (l.length >= P.ALBUM ? 'full' : l.filter(p => p.by === myId() && Date.now() - new Date(p.at) < 864e5).length >= 5 ? 'today' : ''); if (no) return { ok: false, photo: null, reason: no };
         const look = (window.__hall && window.__hall.mine.look) || {}, p = { id: ++lastPhoto, by: myId(), at: new Date().toISOString(), scene: { v: 1, look: { colors: look.colors || [], head: look.head || null, face: look.face || null, neck: look.neck || null, patches: look.patches || [], flower: c.flower || null, paint: c.paint || null }, pose: c.pose, x: c.x, z: c.z, yaw: c.yaw, camera: c.camera, room: { level: s.level, wall: s.wall, floor: s.floor, things: s.things } } };
