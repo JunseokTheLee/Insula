@@ -332,6 +332,18 @@ const T = {
   atelierPhotoOff: 'Take it down', atelierPhotoOffAsk: 'Take this photo off the wall? It cannot be brought back.', atelierPhotoOffFailed: 'The photo could not be taken down. Please try again in a moment',
   // [/atelier photo]
 
+  // [atelier: my atelier — js/hall-atelier.js, js/hall-world.js, js/hall-panels.js, js/hall-garden-ui.js]
+  atelierMine: 'My Atelier', atelierOf: '{name}’s Atelier', atelierRoom: 'Atelier', atelierDoor: 'Atelier', atelierPlate: 'A small workroom of my own',
+  atelierKnock: 'Knock, knock…', atelierClosed: 'The door is closed right now. Please come again', atelierNone: 'This atelier has not opened yet', atelierFailed: 'You cannot go in right now. Please try again in a little while', atelierSignupFirst: 'Finish signing up and you get an atelier of your own',
+  atelierGo: 'Visit the atelier', atelierInvite: 'Come over', atelierInvited: 'You asked them over to your atelier', atelierInvitation: 'You are invited to an atelier! Tap the button to go',
+  atelierFit: 'Decorate', atelierPhoto: 'Take a photo', atelierDoorFor: 'Who can visit',
+  atelierGrown: 'Your atelier has grown!', atelierHintArrange: 'Drag a thing to move it', atelierHintEmpty: 'Tap Decorate to put up your first thing', atelierHintMine: 'More different things make the room grow', atelierHintVisit: 'Look around and rest as long as you like',
+  atelierWelcome: 'You have an atelier!', atelierWelcomeText: 'A small workroom with the sea in its window. The more you put into it, the larger it grows.', atelierGiftFruits: '{n} picture fruits', atelierGiftStool: 'An oak stool',
+  atelierWho: 'Who may come over?', atelierWhoAll: 'Everyone', atelierWhoAllText: 'Anybody in the hall can come in', atelierWhoFollow: 'People I follow', atelierWhoFollowText: 'Only the artists and members I follow', atelierWhoMe: 'Only me', atelierWhoMeText: 'I keep the door closed', atelierWhoDone: 'That is fine', atelierWhoFailed: 'That could not be saved. Please try again in a little while',
+  atelierNowAll: 'Everyone can come over now', atelierNowFollow: 'People you follow can come over now', atelierNowMe: 'Only you can come in now',
+  atelierHelp: 'My atelier', atelierHelpText: 'Go in from the menu, or by the little door under the big tree in the garden. Buy furniture with picture fruits; the more different things you put up, the larger the room grows. You can also invite somebody you have waved to.',
+  hallJoinAtelier: 'Would you like a workroom?', hallJoinAtelierText: 'Sign in and you get a small atelier with the sea in its window. It grows as you furnish it.',
+  // [/atelier]
   // [garden: Our Garden — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   gardenKindDaisy: 'Daisy', gardenKindDandelion: 'Dandelion', gardenKindViolet: 'Violet', gardenKindClover: 'Clover', gardenKindForgetmenot: 'Forget-me-not',
   gardenKindTulip: 'Tulip', gardenKindSunflower: 'Sunflower', gardenKindPoppy: 'Poppy', gardenKindLavender: 'Lavender',

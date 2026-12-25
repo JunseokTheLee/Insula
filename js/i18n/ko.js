@@ -332,6 +332,18 @@ const T = {
   atelierPhotoOff: '사진 떼기', atelierPhotoOffAsk: '이 사진을 벽에서 뗄까요? 되돌릴 수 없어요.', atelierPhotoOffFailed: '사진을 떼지 못했어요. 조금 뒤에 다시 해 주세요',
   // [/atelier photo]
 
+  // [atelier: 내 아뜰리에 — js/hall-atelier.js, js/hall-world.js, js/hall-panels.js, js/hall-garden-ui.js]
+  atelierMine: '내 아뜰리에', atelierOf: '{name}의 아뜰리에', atelierRoom: '아뜰리에', atelierDoor: '작업실', atelierPlate: '내가 꾸미는 작은 작업실',
+  atelierKnock: '똑똑, 문을 두드리고 있어요', atelierClosed: '지금은 문이 닫혀 있어요. 다음에 또 와 주세요', atelierNone: '아직 문을 열지 않은 아뜰리에예요', atelierFailed: '지금은 들어갈 수 없어요. 조금 뒤에 다시 와 주세요', atelierSignupFirst: '가입을 마치면 내 아뜰리에가 생겨요',
+  atelierGo: '아뜰리에 놀러 가기', atelierInvite: '놀러 오세요', atelierInvited: '내 아뜰리에에 놀러 오라고 했어요', atelierInvitation: '아뜰리에에 놀러 오래요! 단추를 누르면 함께 가요',
+  atelierFit: '꾸미기', atelierPhoto: '사진 찍기', atelierDoorFor: '공개 범위',
+  atelierGrown: '아뜰리에가 넓어졌어요!', atelierHintArrange: '가구를 끌어서 옮겨 보세요', atelierHintEmpty: '꾸미기를 눌러 첫 가구를 놓아 보세요', atelierHintMine: '서로 다른 것을 더 놓으면 방이 넓어져요', atelierHintVisit: '편하게 둘러보고 쉬었다 가세요',
+  atelierWelcome: '내 아뜰리에가 생겼어요!', atelierWelcomeText: '창가에 바다가 보이는 작은 작업실이에요. 가구와 소품을 놓을수록 방이 조금씩 넓어져요.', atelierGiftFruits: '그림열매 {n}개', atelierGiftStool: '참나무 스툴 하나',
+  atelierWho: '누가 놀러 올 수 있나요?', atelierWhoAll: '모두', atelierWhoAllText: '전시장에 온 누구나 들어올 수 있어요', atelierWhoFollow: '내가 팔로우하는 사람', atelierWhoFollowText: '내가 팔로우하는 작가와 회원만 들어올 수 있어요', atelierWhoMe: '나만', atelierWhoMeText: '문을 닫고 혼자 있을래요', atelierWhoDone: '이렇게 할게요', atelierWhoFailed: '저장하지 못했어요. 조금 뒤에 다시 해 주세요',
+  atelierNowAll: '이제 누구나 놀러 올 수 있어요', atelierNowFollow: '이제 내가 팔로우하는 사람이 놀러 올 수 있어요', atelierNowMe: '이제 나만 들어올 수 있어요',
+  atelierHelp: '내 아뜰리에', atelierHelpText: '메뉴에서, 또는 정원의 큰 나무 밑 작은 문으로 들어가요. 그림열매로 가구를 사서 꾸미고, 서로 다른 것을 더 놓을수록 방이 넓어져요. 인사를 나눈 분을 초대할 수도 있어요.',
+  hallJoinAtelier: '내 작업실을 갖고 싶다면', hallJoinAtelierText: '로그인하면 창가에 바다가 보이는 작은 아뜰리에가 생겨요. 가구를 놓아 꾸밀수록 방이 넓어져요.',
+  // [/atelier]
   // [garden: 우리의 정원 — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   // {iga}: 이 or 가, whichever the name before it takes (words.iga); English leaves it out.
   gardenKindDaisy: '데이지', gardenKindDandelion: '민들레', gardenKindViolet: '제비꽃', gardenKindClover: '토끼풀', gardenKindForgetmenot: '물망초',

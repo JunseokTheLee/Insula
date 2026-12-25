@@ -41,6 +41,8 @@
 //                           used up my messages: nothing else holds these back) ·
 //                           { type: 'water', zone, plot, plant, colors }  I have watered a plant of the garden;
 //                           what has become of it everybody reads from the database ·
+//                           { type: 'invite', to }  come and see my atelier, after we have both waved · { type: 'fit' }  I
+//                           have put up something in mine: whoever is in it reads it anew (js/hall-atelier.js) ·
 //                           { type: 'present', to, key }  I gave them that to keep · { type: 'box', key }  I put
 //                           it into the box of the artist whose room this is. Only to be looked at: whether
 //                           something is really theirs now, whoever it is for asks the database ·
@@ -407,6 +409,8 @@
       if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'share', to: m.to, key: item.key, half: !!m.h });
       if (m.t === 'present' && item && item.key !== 'sprout' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'present', to: m.to, key: item.key });
       if (m.t === 'wave' && m.to !== p.id && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'wave', to: m.to, back: !!m.b });
+      if (m.t === 'invite' && m.to !== p.id && m.to === self) call(on.act, p.id, { type: 'invite', to: m.to });
+      if (m.t === 'fit') call(on.act, p.id, { type: 'fit' });
       if (m.t === 'box' && item && item.key !== 'sprout') call(on.act, p.id, { type: 'box', key: item.key });
       if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && Number.isInteger(m.c) && m.c >= 0 && m.c < CATS && within(m.x, 200) && within(m.z, 200)) {
         const at = Date.now(); call(on.act, p.id, { type: m.t, cat: m.c, key: m.t === 'cat' ? item.key : undefined, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
@@ -501,6 +505,8 @@
     function act(a) {
       if (!key || !seen.size) return false;
       if (a.type === 'wave') return send('a', { i: self, k: key, t: 'wave', to: a.to, b: a.back ? 1 : 0 });
+      if (a.type === 'invite') return send('a', { i: self, k: key, t: 'invite', to: a.to });
+      if (a.type === 'fit') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'fit' }); return; }
       if (a.type === 'water') send('a', { i: self, k: key, t: 'water', z: a.zone, n: a.plot, p: Number(a.plant), c: a.colors.map(c => c.slice(1)).join('') });
       else if (a.type === 'flower') send('a', { i: self, k: key, t: 'flower', w: Number(a.work) });
       else if (a.type === 'share') send('a', { i: self, k: key, t: 'gift', to: a.to, g: a.key, h: a.half ? 1 : 0 });

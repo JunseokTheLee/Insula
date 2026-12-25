@@ -15,6 +15,8 @@
 //                                  up: metres a bench lifts them; seat: its id, or null
 //   actors.reserved = seatId => bool     seats nobody may take just now (a cat lies there)
 //   actors.dress(look)             my look · actors.place(x, z, yaw)  puts me there at once
+//   actors.refit({ x, z })         the room has changed round us: everybody is moved by that much, stays on their seat if it
+//                                  is still there, and nobody is left standing in a wardrobe
 //   actors.paintOf = () => n        so many colours fill a body (the garden), 0: they are a quilt, as ever
 //   actors.can(on) · actors.repaint()    the watering can in my hand; the paint back on me when pouring failed
 //   actors.walkTo({ x, z, yaw }, then)   along world.route, then turns to yaw and calls then()
@@ -49,6 +51,7 @@
 (function (H) {
   const { clamp, turnTo, smooth, forward, heading } = H.util;
   const SIT_RANGE = 0.95;       // stopping this close to a free seat is sitting down
+  const SIT_NEAR = 0.6;         // …in an atelier, where nothing is far from a chair
   const SIT_REARM = 1.5;        // …but only after having been this far from every seat
   const GREET_RANGE = 2.0, MEET_RANGE = 3.0;     // metres: two who stand; one or both of them walking up
   const GREET_AGAIN = 40;       // seconds before the same two greet again
@@ -103,13 +106,24 @@
       get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.pop || p.petting); },
       dress(look) { me.look = look; clothe(me.doll, look); },
       paintOf: null, can(on) { if (me.doll.can) me.doll.can(on); }, repaint() { if (me.doll.repaint) me.doll.repaint(); },
-      place, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, present, wave, offer, treat, pet, soak, peer, gone, clear, update, clearView,
+      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, present, wave, offer, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
       me.x = x; me.z = z; me.yaw = yaw; me.vx = me.vz = 0; me.seat = null; me.path = null; me.then = null; me.face = null; me.hop = null; me.still = 0;
       me.art = world.artAt(x, z); armed = false; if (me.eat) eat(null); if (me.petting) calmDown(me);
       pose(me);
+    }
+    function refit(by) {
+      const seatOf = a => a.seat && world.seats.find(s => s.id === a.seat.id && Math.hypot(s.x - a.seat.x - by.x, s.z - a.seat.z - by.z) < 0.4);
+      for (const a of [me, ...peers.values()]) {
+        a.x += by.x; a.z += by.z; if (a !== me) { a.sx += by.x; a.sz += by.z; }
+        if (a.hop) { a.hop.x += by.x; a.hop.z += by.z; a.hop.to = { ...a.hop.to, x: a.hop.to.x + by.x, z: a.hop.to.z + by.z }; }
+        if (a.seat) { const s = seatOf(a); if (s) { a.seat = s; if (a.hop) { a.hop.seat = s; a.hop.to = { x: s.x, z: s.z, yaw: s.yaw }; } else { a.x = s.x; a.z = s.z; a.yaw = s.yaw; } } else if (a === me) stand(); }
+        pose(a);
+      }
+      me.path = me.then = null; if (me.seat || me.hop) return;
+      const p = world.settle(me.x, me.z, H.BODY_R); if (Math.hypot(p.x - me.x, p.z - me.z) > 0.02) { me.x = p.x; me.z = p.z; pose(me); }
     }
     function walkTo(to, then = null) {
       if (me.seat) stand();
@@ -165,7 +179,7 @@
     // ---------- benches ----------
     let armed = false;           // may stopping by a bench sit me down?
     const taken = seat => !!(actors.reserved && actors.reserved(seat.id)) || [...peers.values()].some(p => p.seat && p.seat.id === seat.id);
-    function freeSeat(x, z, range = SIT_RANGE) {
+    function freeSeat(x, z, range = world.room && world.room.kind === 'atelier' ? SIT_NEAR : SIT_RANGE) {
       let best = null, near = range;
       for (const s of world.seats) { const d = Math.hypot(s.x - x, s.z - z); if (d < near && !taken(s)) { near = d; best = s; } }
       return best;

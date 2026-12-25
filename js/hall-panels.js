@@ -103,7 +103,7 @@
 
       const h = make('h3', '', tr('hallPanelRooms')); h.append(make('span', 'h-badge', String(rooms.length)));
       const plates = make('div', 'hallp-rooms'); let n = 0;
-      for (const r of rooms) plates.append(plate(r, r.id === here.id, r.kind === 'artist' ? PLATES[n++ % PLATES.length] : 'milk', chosen(() => onRoom(r.id))));
+      for (const r of rooms) plates.append(plate(r, r.id === here.id, r.kind === 'artist' ? PLATES[n++ % PLATES.length] : r.kind === 'atelier' ? 'butter' : 'milk', chosen(() => onRoom(r.id))));
       main.append(h, plates);
 
       const away = make('nav', 'hallp-away'); away.setAttribute('aria-label', 'Weavo');
@@ -123,11 +123,11 @@
       const name = bagName(slot), b = button({ cls: 'h-btn hallp-bag shut', icon: slot === 'cat' ? 'cat' : 'cookie', text: name, label: `${name}, ${tr('hallLocked')}` }, go);
       b.dataset.slot = slot; b.append(icon('lock')); return b;
     }
-    const portraitOf = r => { if (r.artist) return face(r.artist.name, r.artist.avatar); const s = make('span', 'hallu-face hallp-hall'); s.append(icon(r.kind === 'garden' ? 'sprout' : 'gallery')); return s; };
+    const portraitOf = r => { if (r.artist) return face(r.artist.name, r.artist.avatar); const s = make('span', 'hallu-face hallp-hall'); s.append(icon(r.kind === 'garden' ? 'sprout' : r.kind === 'atelier' ? 'home' : 'gallery')); return s; };
     // A room's door plate. What is written on it is the artist's name; what is
     // read out is the whole of it.
     function plate(r, current, colour, go) {
-      const works = r.kind === 'garden' ? tr('gardenRoom') : tr('hallPanelWorks', { n: r.works.length }), b = make('button', `hallp-plate ${colour}`); b.type = 'button';
+      const works = r.kind === 'garden' ? tr('gardenRoom') : r.kind === 'atelier' ? tr('atelierPlate') : tr('hallPanelWorks', { n: r.works.length }), b = make('button', `hallp-plate ${colour}`); b.type = 'button';
       b.append(portraitOf(r), make('span', 'hallp-name', r.artist ? r.artist.name : r.title), make('small', '', works));
       b.setAttribute('aria-label', [r.title, works].join(', '));
       if (current) { b.setAttribute('aria-current', 'true'); b.append(make('span', 'h-badge', tr('hallPanelHereShort'))); }
@@ -136,7 +136,7 @@
     function link(href, picture, name) { const a = make('a', 'h-btn soft'); a.href = href; a.append(icon(picture), make('span', '', tr(name))); return a; }
 
     // ---------- how to get around ----------
-    function help({ garden = false, onGuide = null } = {}) {
+    function help({ garden = false, atelier = false, onGuide = null } = {}) {
       const keys = matchMedia('(hover: hover) and (pointer: fine)').matches, way = key => tr(key + (keys ? 'Keys' : 'Touch'));
       const list = make('ul', 'hallp-help');
       const say = (picture, colour, name, text) => {
@@ -150,6 +150,7 @@
       say('picture', 'pink', 'hallHelpPicture', tr('hallHelpPictureText'));
       say('drop', 'lilac', 'hallHelpColor', tr('hallHelpColorText'));
       if (garden) say('sprout', 'mint', 'gardenHelp', tr('gardenHelpText'));
+      if (atelier) say('home', 'butter', 'atelierHelp', tr('atelierHelpText'));
       if (settings.hallPatternEnabled !== false) say('hanger', 'pink', 'hallHelpSew', tr('hallHelpSewText'));
       say('sit', 'mint', 'hallHelpSit', tr('hallHelpSitText'));
       if (settings.hallShareEnabled !== false) say('cookie', 'butter', 'hallHelpShare', tr('hallHelpShareText'));

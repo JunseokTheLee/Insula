@@ -22,6 +22,24 @@ if (typeof shownName !== 'function') Object.assign(window, {
 // same, so always on the Korean pages.
 function otherName(p) { return p && p.username && p.username !== shownName(p) ? p.username : ''; }
 
+// The way into this person's atelier in the exhibition hall (supabase/updates/
+// 0070_atelier.sql), when there is one that is open to whoever is looking.
+// Nothing is asked while ateliers are switched off.
+async function renderProfileAtelier(userId, isOwner) {
+  const link = document.getElementById('profileAtelierLink');
+  if (!link) return; // an older page than this script (see ?v=)
+  link.style.display = 'none';
+  link.dataset.owner = userId;
+  if (isOwner) return;
+  const s = await getSiteSettings();
+  if (s.atelierEnabled !== true || s.hallEnabled === false) return;
+  const { data, error } = await sb.rpc('atelier_look', { p_owners: [userId] });
+  if (error) { if (!isSchemaMismatchError(error)) console.error('atelier look error:', error); return; }
+  if (link.dataset.owner !== userId || !Array.isArray(data) || !data.includes(userId)) return;
+  link.href = `/${CURRENT_LANG}/hall?room=atelier-${userId}`;
+  link.style.display = '';
+}
+
 // Flowers laid in front of one's own artworks in the exhibition hall, all of
 // them ever (supabase_hall.sql) — on one's own profile only, and nothing
 // while there are none.
@@ -639,6 +657,8 @@ async function loadProfileView(userId) {
   document.getElementById('profileFollowBtn').style.display = 'none';
   document.getElementById('profileReportBtn').style.display = 'none';
   document.getElementById('profileBlockBtn').style.display = 'none';
+  const atelierLink = document.getElementById('profileAtelierLink');
+  if (atelierLink) atelierLink.style.display = 'none';
   resetProfileGraph(userId);
 
   const isOwner = me.id && me.id === userId;
@@ -755,6 +775,7 @@ async function loadProfileView(userId) {
   document.getElementById('profileFollowersCount').onclick = () => openFollowListModal(userId, 'followers');
 
   renderProfileFlowers(!!isOwner);
+  renderProfileAtelier(userId, !!isOwner);
 
   renderProfileGraphFor(userId, true);
 

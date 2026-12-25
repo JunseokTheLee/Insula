@@ -13,8 +13,8 @@
 // No name is ever sent. A message says who waves to whom, by their ids; the
 // name is read from the profiles, and not before it is to be shown.
 //
-//   const greet = Hall.greet.create({ stage, world, actors, sound, say, send })
-//       say(text, seconds): the line of advice · send(act) → false when the line is down
+//   const greet = Hall.greet.create({ stage, world, actors, sound, say, send, onMet })
+//       say(text, seconds): the line of advice · send(act) → false when the line is down · onMet(id): both have waved
 //   greet.pal(range, now)     whom I could wave to: an actor beside me, or null. Whoever has waved
 //                             to me comes first. now: the one the button is up for already
 //   greet.hailed(id)          they have waved to me and wait for an answer
@@ -38,7 +38,7 @@
   const NEAR = 3.4;                 // metres: farther apart than that the names are gone, and a wave is not meant for me
   const TAGS = 3;                   // mine, theirs, and one that is just fading away
 
-  function create({ stage, world, actors, sound, say, send }) {
+  function create({ stage, world, actors, sound, say, send, onMet = null }) {
     const known = new Map();        // id → { mine, theirs, until, heardAt, left }: when I waved, when they did, …
     const names = new Map();        // id → Promise of a name
     const of = id => { let k = known.get(id); if (!k) known.set(id, k = { mine: -1e9, theirs: -1e9, until: 0, heardAt: -1e9, left: 0 }); return k; };
@@ -113,7 +113,7 @@
       return false;
     }
     async function met(id) {
-      say(tr('hallGreetMet'), 4);
+      say(tr('hallGreetMet'), 4); if (onMet) onMet(id);
       const [name] = await Promise.all([tag(id, id), tag(null, id)]); if (name) spoken.textContent = tr('hallGreetName', { name });
     }
     async function given(from, to, within) {
