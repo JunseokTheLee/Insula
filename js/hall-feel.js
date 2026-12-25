@@ -17,6 +17,8 @@
 //
 // actors.feel(from, to, key): from: null = me · to: the id of whoever it is
 // for, actors.selfId when that is me, null when it is for nobody in particular.
+// It makes the sound of what is said, too; here is only the soft chime that
+// tells me something was meant for me.
 "use strict";
 (function (H) {
   const { clamp } = H.util;
@@ -118,7 +120,7 @@
       const f = H.feeling(key), t = now(); if (!f) return false;
       if (t - last < PAUSE) { say(tr('feelSoon')); return false; }
       if (to == null || !actors.peers.has(to)) to = null;
-      last = t; bubble(null, f, false); sound.play('pop');
+      last = t; bubble(null, f, false);
       const text = tr(`feel_${key}`); spoken.textContent = spoken.textContent === text ? text + '\u00a0' : text;       // (the same words twice would not be read out again)
       if (actors.feel) actors.feel(null, to, key);
       if (send) send({ type: 'feel', key, to });
@@ -132,7 +134,7 @@
       if (actors.feel) actors.feel(id, act.to == null ? null : act.to, act.key);
       if (d < FAR) bubble(id, f, forMe);
       if (!forMe || !awake || t - k.told < TOLD) return false;
-      k.told = t; sound.play('greet'); say(tr('feelForMe', { text: tr(`feel_${act.key}`) }), 5);
+      k.told = t; sound.play('greet', 0.5); say(tr('feelForMe', { text: tr(`feel_${act.key}`) }), 5);
       return true;
     }
     function leave() { for (const b of all) drop(b); known.clear(); }
