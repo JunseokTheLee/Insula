@@ -291,6 +291,7 @@ const T = {
   hallPresentCame: 'A present for you!', hallPresentByNear: 'From someone you met in the hall', hallPresentByRoom: 'From someone who visited your room', hallPresentByBoth: 'From someone you met in the hall and someone who visited your room',
   hallPresentFrom: 'From {name}', hallPresentFromRoom: '{name} left this in your room', hallPresentFromMany: 'From {name} and {n} more', hallPresentNamed: 'They will see your name',
   hallPresentKept: 'You can find it in the menu any time', hallPresentPickOne: 'Choose the one you would like to try on', hallPresentTry: 'Try it on now', hallPresentThanks: 'Thank you!',
+  hallXmasCame: 'A Christmas present for you!', hallXmasFrom: 'Merry Christmas! A little something from Weavo',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: 'Presents\nfor the artist',
   // Presents. What js/hall.js says about them:

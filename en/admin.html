@@ -451,6 +451,13 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallNamesEnabled" disabled> <strong>Waving, and names</strong> &mdash; nobody sees names in the hall, but when two visitors close by wave to each other, the two of them see each other's name for about five seconds. Whoever is given a snack or a present sees who it is from for a moment, too. Off: no button to say hello, and no names. For the giver's name on the card of a present, apply <code>0067 hall_present_from</code> on the "DB updates" tab. <em>(default: on)</em></label>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallChristmas" disabled> <strong>Christmas</strong> &mdash; a Christmas tree stands in the middle of the garden, members who come to the hall or the garden get one Christmas item as a present, once per account, and the mini games give Christmas items too. Applying <code>0068 christmas</code> on the "DB updates" tab switches this on. Switched on here before that, there is only the tree. When it is switched off or over, items already given can still be used and given away.</label>
+              </div>
+              <div class="admin-setting">
+                <label for="adminHallChristmasUntil"><strong>Last day</strong> of Christmas: until the end of that day in Korea. Write it as year-month-day, like <code>2027-01-06</code>. Anything that is not a date counts as Christmas being off. <em>(default: 2027-01-06)</em></label>
+                <input id="adminHallChristmasUntil" type="text" class="admin-text" data-setting="hallChristmasUntil" placeholder="2027-01-06" maxlength="10" autocomplete="off" spellcheck="false" disabled>
+              </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallFlowerHours">How long a <strong>flower stands</strong>, in hours (1&ndash;168): after that it is gone from in front of the artwork. The total its artist sees keeps counting it. <em>(default: 24 hours)</em></label>
                 <div class="admin-range"><input id="adminHallFlowerHours" type="range" min="1" max="168" step="1" data-setting="hallFlowerHours" disabled><output for="adminHallFlowerHours" data-setting-output="hallFlowerHours">24</output></div>

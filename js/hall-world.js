@@ -1309,7 +1309,11 @@
         const s = k.r ? Math.max(t, (0.45 - o.y) / v.y) : t, x = o.x + v.x * s, z = o.z + v.z * s; if (k.r && Math.hypot(x - k.x, z - k.z) > k.r + 0.4) continue;
         take(t, { kind: 'seat', seat: k.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) });
       }
-      for (const k of p.pots) { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || (k.kind === 'small' ? 0.5 : 1.15), k.z + k.r); if (t >= 0) take(t, null); }
+      // The tree in the garden at Christmas: a finger on it means as near to it as one gets on this side.
+      for (const k of p.pots) if (k.kind === 'xmas' && p.land.tree && !p.land.tree.away() && Math.hypot(o.x - k.x, o.z - k.z) > k.r + 0.3) {
+        let from = 0; for (const [q, to] of H.xmas.STEPS) { const t = box(k.x - q, from, k.z - q, k.x + q, to, k.z + q); from = to; if (t < 0) continue; const x = o.x + v.x * t - k.x, z = o.z + v.z * t - k.z, d = Math.hypot(x, z) || 1, far = k.r + H.BODY_R + 0.12; take(t, { kind: 'floor', x: k.x + x / d * far, z: k.z + z / d * far }); }
+      }
+      for (const k of p.pots) if (k.kind !== 'xmas') { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || (k.kind === 'small' ? 0.5 : 1.15), k.z + k.r); if (t >= 0) take(t, null); }
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
       // A pad of the garden: its flat top, and the toy behind it.
       for (const k of p.pads || []) {
@@ -1395,7 +1399,7 @@
     // ==================== every frame ====================
     function update(dt) {
       if (windows) windows.update(dt);
-      if (p) { if (p.land) p.land.update(dt, camera); updatePictures(dt); showHover(); }
+      if (p) { if (p.land) p.land.update(dt, camera, rig.me); updatePictures(dt); showHover(); }
     }
     // A telephone that cannot keep up gets fewer pixels, step by step. Only frames drawn while something moves count
     // (a quiet hall is drawn at half pace on purpose), and only really slow ones: a phone held at 30 a second by its

@@ -291,6 +291,7 @@ const T = {
   hallPresentCame: '선물이 도착했어요!', hallPresentByNear: '전시장에서 만난 분이 주고 갔어요', hallPresentByRoom: '내 방에 다녀간 분이 두고 갔어요', hallPresentByBoth: '전시장에서 만난 분과 내 방에 다녀간 분이 주고 갔어요',
   hallPresentFrom: '{name}님이 주고 갔어요', hallPresentFromRoom: '{name}님이 내 방에 두고 갔어요', hallPresentFromMany: '{name}님 외 {n}명이 주고 갔어요', hallPresentNamed: '받는 분에게 내 이름이 보여요',
   hallPresentKept: '메뉴에서 언제든 꺼낼 수 있어요', hallPresentPickOne: '써 보고 싶은 것을 하나 골라 보세요', hallPresentTry: '바로 써 보기', hallPresentThanks: '고마워요!',
+  hallXmasCame: '크리스마스 선물이 도착했어요!', hallXmasFrom: '메리 크리스마스! Weavo가 드리는 작은 선물이에요',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: '작가에게\n주는 선물',
   // Presents. What js/hall.js says about them:

@@ -18,8 +18,9 @@
 //       Closed while give() is still at work — by the visitor, or by gift.close() — the
 //       sheet goes at once and the answer waits for give(): the key if it was given after
 //       all, null (and a toast that says why) if not.
-//   gift.arrived(list)  -> Promise<key | null>   list: [{ key, by: 'near' | 'room', from, who }]; from, who: the giver's id and
+//   gift.arrived(list, { title, line })  -> Promise<key | null>   list: [{ key, by: 'near' | 'room', from, who }]; from, who: the giver's id and
 //       name, as far as they are known
+//       title, line: what the card says instead of who it is from (the Christmas present)
 //       Resolves to the key of something to be put on at once, or null.
 //   gift.isOpen · gift.close()
 //   gift.onClose = () => {}   whenever the sheet or the card goes away, before its promise is
@@ -177,10 +178,10 @@
     let width = 0; addEventListener('resize', () => { if (width === innerWidth) return; width = innerWidth; if (now && now.fit) now.fit(); });
 
     // ---------- something has been given to me ----------
-    function arrived(list) {
+    function arrived(list, { title: heading = null, line = null } = {}) {
       const got = (list || []).filter(g => g && g.key), count = new Map(); for (const { key } of got) count.set(key, (count.get(key) || 0) + 1);
       if (!count.size) { if (!now && gift.onClose) gift.onClose(); return Promise.resolve(null); }
-      const { answered } = show('got', tr('hallPresentCame')), from = by => got.some(g => (g.by === 'room' ? 'room' : 'near') === by); title.prepend(icon('gift'));
+      const { answered } = show('got', heading || tr('hallPresentCame')), from = by => got.some(g => (g.by === 'room' ? 'room' : 'near') === by); title.prepend(icon('gift'));
       // Things to wear first: one of them can be tried on at once.
       const keys = [...count.keys()], wear = keys.filter(k => wearable(window.hallItem(k))), all = [...wear, ...keys.filter(k => !wear.includes(k))];
       let chosen = wear[0] || null; const picking = wear.length > 1, picks = [];
@@ -199,7 +200,7 @@
       tiles.dataset.n = Math.min(all.length, FEW); if (all.length > FEW) tiles.classList.add('many');
       // By name when that is known: the first of them, and how many more there are.
       const givers = [...new Map(got.map(g => [g.from || '', g.who || ''])).values()], name = givers.find(Boolean), rest = givers.length - 1;
-      const who = make('p', 'hallpr-who', name ? tr(rest ? 'hallPresentFromMany' : from('near') ? 'hallPresentFrom' : 'hallPresentFromRoom', { name, n: rest }) : tr(from('near') && from('room') ? 'hallPresentByBoth' : from('room') ? 'hallPresentByRoom' : 'hallPresentByNear')), more = make('p', 'h-text hallj-text', tr(picking ? 'hallPresentPickOne' : 'hallPresentKept'));
+      const who = make('p', 'hallpr-who', line || (name ? tr(rest ? 'hallPresentFromMany' : from('near') ? 'hallPresentFrom' : 'hallPresentFromRoom', { name, n: rest }) : tr(from('near') && from('room') ? 'hallPresentByBoth' : from('room') ? 'hallPresentByRoom' : 'hallPresentByNear'))), more = make('p', 'h-text hallj-text', tr(picking ? 'hallPresentPickOne' : 'hallPresentKept'));
       if (chosen) row.append(button({ cls: 'h-btn main', icon: 'hanger', text: tr('hallPresentTry') }, () => { sound.play('pop'); close(chosen); }));
       row.append(button({ cls: `h-btn${chosen ? '' : ' main'}`, icon: chosen ? null : 'heart', text: tr('hallPresentThanks') }, () => { sound.play('pop'); close(); }));
       // However many there are, the answers to them are never a scroll away.

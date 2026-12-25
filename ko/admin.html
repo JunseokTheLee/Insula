@@ -456,6 +456,13 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallNamesEnabled" disabled> <strong>손 인사와 이름 보이기</strong> — 전시장에서는 이름이 보이지 않지만, 가까이 있는 두 사람이 손 인사를 주고받으면 서로의 이름이 두 사람에게만 5초쯤 보입니다. 간식이나 선물을 받은 사람에게도 준 사람의 이름이 잠깐 보입니다. 끄면 인사하기 단추가 사라지고 이름은 보이지 않습니다. 받은 선물 카드에 준 사람의 이름을 적으려면 "DB 업데이트" 탭에서 <code>0067 hall_present_from</code> 을 적용하세요. <em>(기본: 켜짐)</em></label>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallChristmas" disabled> <strong>크리스마스</strong> — 정원 가운데에 크리스마스 트리가 서고, 전시장이나 정원에 온 회원은 크리스마스 소품 하나를 계정마다 한 번 선물로 받으며, 미니 게임도 크리스마스 소품을 함께 줍니다. "DB 업데이트" 탭에서 <code>0068 christmas</code> 를 적용하면 저절로 켜집니다. 적용하기 전에 여기서 켜면 트리만 서고 소품은 나오지 않습니다. 끄거나 기간이 지나도 이미 받은 소품은 그대로 쓰고 선물할 수 있습니다.</label>
+              </div>
+              <div class="admin-setting">
+                <label for="adminHallChristmasUntil">크리스마스 <strong>마지막 날</strong>: 한국 시각으로 이날이 끝날 때까지입니다. <code>2027-01-06</code> 처럼 연-월-일로 쓰세요. 날짜가 아닌 것을 적으면 크리스마스가 꺼진 것으로 봅니다. <em>(기본: 2027-01-06)</em></label>
+                <input id="adminHallChristmasUntil" type="text" class="admin-text" data-setting="hallChristmasUntil" placeholder="2027-01-06" maxlength="10" autocomplete="off" spellcheck="false" disabled>
+              </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallFlowerHours">꽃이 <strong>피어 있는 시간</strong>: 작품 앞에 놓은 꽃이 이 시간(1~168시간)이 지나면 사라집니다. 작가 본인에게 보이는 누적 개수는 꽃이 사라진 뒤에도 계속 셉니다. <em>(기본: 24시간)</em></label>
                 <div class="admin-range"><input id="adminHallFlowerHours" type="range" min="1" max="168" step="1" data-setting="hallFlowerHours" disabled><output for="adminHallFlowerHours" data-setting-output="hallFlowerHours">24</output></div>
