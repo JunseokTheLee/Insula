@@ -47,7 +47,9 @@
 //                           it into the box of the artist whose room this is. Only to be looked at: whether
 //                           something is really theirs now, whoever it is for asks the database ·
 //                           { type: 'wave', to, back }  I wave to them; back: they have waved to me before (js/hall-greet.js).
-//                           For this one act says false when the line is down
+//                           For this one act says false when the line is down ·
+//                           { type: 'feel', key, to }  what I say with one press (js/hall-feelings.js); to: whom it
+//                           is for, or null. Not told when I have nearly used up my messages, as with 'pet'
 //   net.count               people in the room, me included (1 when alone or not connected)
 //   net.online              true while connected
 //   net.dispose()
@@ -401,7 +403,7 @@
       p.q = m.q; p.state = state; p.at = t; p.fresh = true; p.play.tell(state, t); show(p);
     }
     function hearAct(p, m, t) {
-      if (tooMany(p.did, t, 8, 5000)) return;
+      if (m.t !== 'feel' && tooMany(p.did, t, 8, 5000)) return;          // (js/hall-feel.js counts those itself: whoever says a lot can still give flowers)
       if (m.t === 'water' && H.gardenPlan && Number.isInteger(m.z) && m.z > 0 && m.z < 100 && H.gardenPlan.plot(m.n) && Number.isSafeInteger(m.p) && typeof m.c === 'string' && /^([0-9a-f]{6}){0,14}$/i.test(m.c))
         call(on.act, p.id, { type: 'water', zone: m.z, plot: m.n, plant: m.p, colors: (m.c.match(/.{6}/g) || []).map(c => '#' + c) });
       if (m.t === 'flower' && Number.isSafeInteger(m.w)) call(on.act, p.id, { type: 'flower', work: m.w });
@@ -411,6 +413,7 @@
       if (m.t === 'wave' && m.to !== p.id && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'wave', to: m.to, back: !!m.b });
       if (m.t === 'invite' && m.to !== p.id && m.to === self) call(on.act, p.id, { type: 'invite', to: m.to });
       if (m.t === 'fit') call(on.act, p.id, { type: 'fit' });
+      if (m.t === 'feel' && H.feeling && H.feeling(m.f) && (m.to == null || m.to === 0 || (m.to !== p.id && (m.to === self || (to && to.shown))))) call(on.act, p.id, { type: 'feel', key: m.f, to: m.to || null });
       if (m.t === 'box' && ((item && item.key !== 'sprout') || m.g === 'fruit')) call(on.act, p.id, { type: 'box', key: m.g });
       if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && Number.isInteger(m.c) && m.c >= 0 && m.c < CATS && within(m.x, 200) && within(m.z, 200)) {
         const at = Date.now(); call(on.act, p.id, { type: m.t, cat: m.c, key: m.t === 'cat' ? item.key : undefined, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
@@ -501,12 +504,14 @@
       if (worn !== told.worn && t - wornAt > (left > 32 ? 1500 : 20000) && left >= 3) say(t);
     }
     // Not held back when the purse is empty: the database has already said how
-    // many of these there may be. All but stroking a cat, which it knows nothing of.
+    // many of these there may be. All but stroking a cat, saying how I feel and
+    // furnishing, which it knows nothing of.
     function act(a) {
       if (!key || !seen.size) return false;
       if (a.type === 'wave') return send('a', { i: self, k: key, t: 'wave', to: a.to, b: a.back ? 1 : 0 });
       if (a.type === 'invite') return send('a', { i: self, k: key, t: 'invite', to: a.to });
       if (a.type === 'fit') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'fit' }); return; }
+      if (a.type === 'feel') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'feel', f: a.key, to: a.to || 0 }); return; }
       if (a.type === 'water') send('a', { i: self, k: key, t: 'water', z: a.zone, n: a.plot, p: Number(a.plant), c: a.colors.map(c => c.slice(1)).join('') });
       else if (a.type === 'flower') send('a', { i: self, k: key, t: 'flower', w: Number(a.work) });
       else if (a.type === 'share') send('a', { i: self, k: key, t: 'gift', to: a.to, g: a.key, h: a.half ? 1 : 0 });

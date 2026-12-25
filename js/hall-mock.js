@@ -8,6 +8,8 @@
 //   ?mock&nogift       no presents (js/hall-gift.js), as before their database update. Otherwise they can be given to a
 //                      stroller, who now and then gives one back, to the other tab, and to any artist in their room
 //                      Somebody I wave to waves back, and window.Hall.mockWave('bot-0') makes one wave to me
+//                Something kind said to a stroller beside me (js/hall-feel.js) is answered a moment later, and
+//                window.Hall.mockFeel('bot-0', 'cool') makes one say that to me; a third value: to whom, null for nobody
 //   ?mock&present      two presents have arrived while I was away
 //   ?mock&new    somebody of whom nothing is known: as &poor, and with &garden no paint either
 //                (js/hall-guide.js asks them whether to show them around)
@@ -107,6 +109,7 @@
     H.data.openPresents = async () => unseen.splice(0);
     H.data.loadItems = async () => new Map(items);
     H.mockWave = (from, back = false) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 14); return H.mockAct(from, { type: 'wave', to: me.id, back }); };
+    H.mockFeel = (from, key, to = me.id) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 8); return H.mockAct(from, { type: 'feel', key, to }); };
     H.mockPresent = (from, key) => { receive(key, 'near', from); if (H.mockAct) H.mockAct(from, { type: 'present', to: me.id, key }); };
 
     // ---- Christmas ----
@@ -137,7 +140,7 @@
         },
         leave() { if (room) post({ bye: true }); room = null; clearInterval(timer); walkers = []; seen.clear(); },
         update(s) { state = s; const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2)]); const now = Date.now(); if (k !== sent || ((s.vx || s.vz) && now - sentAt > 2500)) { sent = k; sentAt = now; post(s); } },
-        act(a) { post({ act: a }); if (a.type === 'wave') { const w = walkers.find(b => b.id === a.to); if (w) { w.wait = Math.max(w.wait, 14); if (!a.back) setTimeout(() => H.mockWave(a.to, true), 1600); } return true; } const got = a.type === 'present' && walkers.find(b => b.id === a.to); if (got) got.wait = Math.max(got.wait, 14); if (got) setTimeout(() => H.mockPresent(a.to, 'lollipop'), 9000); if (a.type === 'share') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
+        act(a) { post({ act: a }); if (a.type === 'feel') { const w = walkers.find(b => b.id === a.to); if (w && H.feeling(a.key).group === 'praise') { w.wait = Math.max(w.wait, 10); setTimeout(() => { if (walkers.includes(w)) H.mockFeel(a.to, ['thanks', 'shy', 'moved', 'love'][Math.floor(Math.random() * 4)]); }, 1500); } return; } if (a.type === 'wave') { const w = walkers.find(b => b.id === a.to); if (w) { w.wait = Math.max(w.wait, 14); if (!a.back) setTimeout(() => H.mockWave(a.to, true), 1600); } return true; } const got = a.type === 'present' && walkers.find(b => b.id === a.to); if (got) got.wait = Math.max(got.wait, 14); if (got) setTimeout(() => H.mockPresent(a.to, 'lollipop'), 9000); if (a.type === 'share') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
         dispose() { net.leave(); if (channel) channel.close(); },
       };
       function post(m) { if (channel && room) channel.postMessage({ from: id, room, ...m }); }

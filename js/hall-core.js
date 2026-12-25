@@ -40,6 +40,9 @@
 //   Hall.gift     hall-gift.js     giving somebody a present, and the card with one that has arrived
 //   Hall.giftbox  hall-giftbox.js  the box for presents in an artist's room
 //   Hall.greet    hall-greet.js    waving to somebody, and the names that are seen for a moment then
+//   Hall.FEELINGS hall-feelings.js  what can be said with one press, and who does what then
+//   Hall.feel     hall-feel.js     saying it and hearing it: the bubble over a doll's head
+//   Hall.feelTray hall-feel-tray.js  the button for it, and the tray it opens
 //   Hall.xmas     hall-xmas.js     the Christmas tree in the garden (used by hall-garden-land.js); Hall.christmas below: is it Christmas?
 //   Hall.guide    hall-guide.js    being shown around: one thing at a time, tried out, with a finger that points at it
 //   Hall.garden…, Hall.plants      the garden everybody grows together: hall-garden-plan.js says who does what
