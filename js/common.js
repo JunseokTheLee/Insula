@@ -1519,6 +1519,24 @@ async function toggleUserBlock(targetId, btn) {
   toast(wasBlocked ? tr('userUnblockedToast') : tr('userBlockedToast'));
 }
 
+// Is the page itself enlarged with two fingers? For full screens that take the
+// fingers for themselves (touch-action:none): once the page is enlarged behind
+// them there would be nothing left to pinch it back on. While it is, `el` has
+// the class .magnified, and css gives the pinch back to the browser. Compared
+// with the page's own width, not with scale 1: on a narrow phone the hall is
+// shown at 0.92 to begin with. Returns a function that stops watching.
+function watchMagnified(el, onChange) {
+  const eye = window.visualViewport; let on = false;
+  const look = () => {
+    const now = !!eye && document.documentElement.clientWidth > eye.width * 1.02;
+    if (now !== on) { on = now; el.classList.toggle('magnified', on); }
+    if (onChange) onChange(on, eye);
+  };
+  if (eye) for (const type of ['resize', 'scroll']) eye.addEventListener(type, look);
+  look();
+  return () => { if (eye) for (const type of ['resize', 'scroll']) eye.removeEventListener(type, look); };
+}
+
 // ---------- backdrop clicks that began inside the dialog (2026-10-03) ----------
 // Every dialog closes on a click on its backdrop ("e.target ===
 // e.currentTarget" in 15+ handlers). But a press inside the dialog and a

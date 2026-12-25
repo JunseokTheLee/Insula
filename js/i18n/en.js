@@ -197,6 +197,7 @@ const T = {
   hallUntitled: 'Untitled artwork', hallClose: 'Close', hallMenu: 'Menu', hallHelp: 'How to look around', hallClosetTitle: 'Dress my character',
   hallPeople: '{n} here', hallSoundOn: 'Turn sound on', hallSoundOff: 'Turn sound off',
   hallUnsupported: "This device can't open the 3D hall.", hallClosed: 'The hall is closed for now.', hallLoadFailed: "The hall didn't load. Please come back in a moment.", hallEmpty: 'There are no artworks to show yet.',
+  hallUnzoom: 'Pinch in with two fingers to go back to the usual size',
   hallHintStart: 'Tap to walk there, drag to look around',
   hallHintWalk: 'Walking over to the artwork', hallHintSoak: 'Stay a moment to take on its colors', hallHintArt: 'Tap the picture to see it large',
   hallHintDoor: '{title} — walk in through the door', hallHintSeat: 'Resting on the bench. Move to get up', hallHintSeatSnack: 'While you rest, you can have a snack', hallGarden: 'Our Garden', hallGardenN: 'Our Garden {n}', hallHintEating: 'Enjoying a snack', hallHintEatingTreat: 'Enjoying a snack. Something fun happens when you finish',
