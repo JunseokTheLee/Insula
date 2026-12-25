@@ -10,7 +10,8 @@
 //        clear: it comes out of the haze, and goes into it, over so much of either end
 //        low [a, b]: how far below the horizon it floats; the lower, the nearer and the larger
 //        size: how long one is; speed: units a second; first: seconds until the first, about
-//   ships.uniforms    { ships, ship, hull } for the shader · ships.update(dt) · ships.call(kind)  one at once, for tests
+//   ships.uniforms    { ships, ship, hull } for the shader · ships.update(dt), without it none ever sails
+//   ships.call(kind, x)  one at once, from x on, for tests: 0 sailing boat, 1 fishing boat, 2 ferry, 3 rowing boat
 //
 // Every ship is one small picture drawn here, so there is nothing to download,
 // and the sea's shader reads it at one spot: no draw call more. Which one comes
@@ -31,56 +32,81 @@
       vec4 c = texture2D(ships, vec2((ship.z + clamp(x, .005, .995)) / ${KINDS}., clamp(y, .005, .995))) * in1;
       if (p.y < 0.) c *= .34 * exp(-deep * 5.);
       // Foam along the hull, trailing off behind it.
-      float back = -p.x * ship.y, foam = smoothstep(.022, .0, abs(p.y + .004 + .006 * sin(p.x * 60. - time * 3.))) * smoothstep(-.42, -.3, back) * smoothstep(.72, .3, back) * (.6 + .4 * sin(p.x * 34. + time * 2.));
+      float back = -p.x * ship.y, foam = (1. - smoothstep(0., .022, abs(p.y + .004 + .006 * sin(p.x * 60. - time * 3.)))) * smoothstep(-.42, -.3, back) * (1. - smoothstep(.3, .72, back)) * (.6 + .4 * sin(p.x * 34. + time * 2.));
       foam = clamp(foam, 0., 1.) * .85; c = c * (1. - foam) + vec4(foam);
       return c * ship.w;
     }`;
 
   // ---------- the pictures ----------
-  // Each looks to the right, its waterline WATER above the bottom of its square.
+  // Each looks to the right, its waterline WATER above the bottom of its square. Soft warm outlines and visible strokes
+  // of the brush, like the painted sea they sail on.
   function draw() {
-    const c = H.util.canvas(CELL * KINDS, CELL), g = c.getContext('2d'), INK = '#6d5548';
-    const shape = (fill, f, line = INK, w = 4) => { g.beginPath(); f(); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.strokeStyle = line; g.lineWidth = w; g.stroke(); } };
-    const poly = pts => () => { pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
-    const box = (x, y, w, h, r) => () => { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
-    const dot = (x, y, r, fill, line = null, w = 3) => shape(fill, () => g.arc(x, y, r, 0, Math.PI * 2), line, w);
+    const c = H.util.canvas(CELL * KINDS, CELL), g = c.getContext('2d'), rand = H.util.rng(7), INK = '#7b5c4b', WOOD = '#b17f53';
     const L = CELL - WATER;                               // the waterline
-    // A round little hull: from x a at the stern to b at the bow, h high, with a stripe.
-    const hull = (a, b, h, top, stripe, low) => {
-      const form = () => { g.moveTo(a, L - h); g.quadraticCurveTo((a + b) / 2, L - h + 13, b, L - h - 9); g.quadraticCurveTo(b - 12, L - 4, b - 34, L + 14); g.lineTo(a + 26, L + 14); g.quadraticCurveTo(a + 4, L - 2, a, L - h); g.closePath(); };
-      g.save(); g.beginPath(); form(); g.clip(); g.fillStyle = top; g.fillRect(a - 5, 0, b - a + 10, CELL); g.fillStyle = stripe; g.fillRect(a - 5, L - h * 0.52, b - a + 10, h * 0.2); g.fillStyle = low; g.fillRect(a - 5, L - h * 0.2, b - a + 10, h);
-      g.fillStyle = 'rgba(90,60,40,.13)'; g.fillRect(a - 5, 0, (b - a) * 0.22, CELL); g.restore(); shape(null, form);
+    // A form, what is painted inside it, and its outline on top.
+    const shape = (fill, form, line = INK, w = 3.4, inside = null) => {
+      g.beginPath(); form(); if (fill) { g.fillStyle = fill; g.fill(); }
+      if (inside) { g.save(); g.clip(); inside(); g.restore(); g.beginPath(); form(); }
+      if (line) { g.strokeStyle = line; g.lineWidth = w; g.stroke(); }
     };
-    // Somebody is on board: the visitors' own kind.
-    const doll = (x, y, r) => {
-      shape(null, () => { g.moveTo(x, y - r); g.lineTo(x, y - r - 6); }, '#7da667', 3); for (const s of [-1, 1]) { g.save(); g.translate(x + s * 5, y - r - 8); g.rotate(s * 0.6); shape('#9cc983', () => g.ellipse(0, 0, 6, 3.4, 0, 0, Math.PI * 2), null); g.restore(); }
-      dot(x, y, r, '#f8dfc2', INK, 3); dot(x + 1, y + 1, 1.9, '#3a2a24'); dot(x + r * 0.62, y + 1, 1.9, '#3a2a24');
+    const path = (...pts) => () => { pts.forEach((p, i) => (!i ? g.moveTo(...p) : p.length > 2 ? g.quadraticCurveTo(...p) : g.lineTo(...p))); g.closePath(); };
+    const rod = (line, w, ...pts) => shape(null, () => pts.forEach((p, i) => (!i ? g.moveTo(...p) : p.length > 2 ? g.quadraticCurveTo(...p) : g.lineTo(...p))), line, w);
+    const box = (x, y, w, h, r) => () => { g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };      // (roundRect is missing in older Safaris)
+    const oval = (x, y, rx, ry, fill, line = null, w = 3, turn = 0) => shape(fill, () => g.ellipse(x, y, rx, ry, turn, 0, Math.PI * 2), line, w);
+    const band = (y, h, color) => { g.fillStyle = color; g.fillRect(0, y, CELL, h); };
+    // Strokes of the brush, light above and to the right, warm shade below and to the left.
+    const strokes = (x, y, w, h, n, turn = 0.05) => {
+      g.lineCap = 'round';
+      for (let i = 0; i < n; i++) {
+        const u = rand(), v = rand(), light = u - v + (rand() - 0.5) * 0.7 > 0, len = 7 + rand() * 13, a = turn + (rand() - 0.5) * 0.35, px = x + u * w, py = y + v * h, dx = Math.cos(a) * len, dy = Math.sin(a) * len;
+        g.strokeStyle = light ? 'rgba(255,250,235,.2)' : 'rgba(140,74,50,.13)'; g.lineWidth = 3 + rand() * 4; g.beginPath(); g.moveTo(px - dx, py - dy); g.lineTo(px + dx, py + dy); g.stroke();
+      }
     };
+    // A round little hull from a at the stern to b at the bow, h high amidships, with a stripe.
+    const hull = (a, b, h, top, stripe, low) => shape(top, path([a, L - h - 3], [(a + b) / 2, L - h + 13, b, L - h - 13], [b - 9, L - 6, b - 36, L + 18], [a + 26, L + 18], [a + 3, L - 2, a, L - h - 3]), INK, 3.6, () => {
+      band(L - h * 0.56, h * 0.18, stripe); band(L - h * 0.24, h, low); strokes(a, L - h, b - a, h, 34);
+      const s = g.createLinearGradient(a, 0, b, 0); s.addColorStop(0, 'rgba(120,70,50,.24)'); s.addColorStop(0.4, 'rgba(120,70,50,0)'); s.addColorStop(1, 'rgba(255,240,205,.22)'); g.fillStyle = s; g.fillRect(a, 0, b - a, CELL);
+    });
+    // Somebody is on board, one of the visitors' own kind: x, y the middle of the head, r how large, and the jumper.
+    const doll = (x, y, r, jumper) => {
+      oval(x, y + r * 1.5, r * 0.8, r * 0.95, jumper, INK, 2.8);
+      rod('#7fa662', 2.8, [x, y - r * 0.8], [x, y - r * 1.25]);
+      for (const s of [-1, 1]) oval(x + s * r * 0.42, y - r * 1.38, r * 0.46, r * 0.25, s > 0 ? '#a9d184' : '#8fc073', '#6f9a58', 1.6, s * -0.42);
+      shape('#fbe3c6', () => g.ellipse(x, y, r * 1.12, r, 0, 0, Math.PI * 2), INK, 2.8, () => { oval(x - r * 0.5, y + r * 0.75, r * 1.1, r * 0.5, 'rgba(226,160,116,.3)'); oval(x + r * 0.35, y - r * 0.5, r * 0.6, r * 0.3, 'rgba(255,255,255,.45)'); });
+      for (const s of [-1, 1]) { oval(x + r * (0.22 + s * 0.38), y + r * 0.08, r * 0.1, r * 0.15, '#3b2a23'); oval(x + r * (0.22 + s * 0.62), y + r * 0.4, r * 0.17, r * 0.11, '#f79a86'); }
+    };
+    const lamp = (x, y) => { oval(x, y, 11, 11, 'rgba(255,226,130,.35)'); oval(x, y, 7, 7.6, '#ffe28a', INK, 2.4); oval(x + 1.6, y - 2, 2.2, 2.4, '#fffbe6'); };
     const pictures = [
       // A sailing boat.
       () => {
-        shape(null, () => { g.moveTo(122, L - 34); g.lineTo(122, 22); }, '#a9764b', 7);
-        shape('#fffaf0', () => { g.moveTo(130, 30); g.quadraticCurveTo(206, 92, 214, L - 52); g.quadraticCurveTo(168, L - 44, 130, L - 50); g.closePath(); });
-        g.save(); g.beginPath(); g.moveTo(130, 30); g.quadraticCurveTo(206, 92, 214, L - 52); g.quadraticCurveTo(168, L - 44, 130, L - 50); g.clip(); g.fillStyle = '#ffb39f'; g.fillRect(120, 118, 100, 17); g.fillStyle = '#ffdf8c'; g.fillRect(120, 143, 100, 9); g.restore();
-        shape('#ffe6ad', () => { g.moveTo(114, 44); g.quadraticCurveTo(66, 110, 46, L - 54); g.quadraticCurveTo(84, L - 46, 114, L - 52); g.closePath(); });
-        shape('#ff8f79', poly([[122, 10], [156, 19], [122, 29]]), INK, 3); doll(66, L - 47, 13); hull(30, 228, 38, '#fff3dc', '#ff9b82', '#7fc4d8');
+        rod(WOOD, 7, [136, L - 34], [136, 20]);
+        shape('#fffaf0', path([129, 27], [96, 118, 22, L - 62], [78, L - 47, 129, L - 52]), INK, 3.4, () => { band(96, 24, '#ff8f78'); band(128, 11, '#ffcd5e'); strokes(20, 27, 112, 140, 40, -0.9); });
+        shape('#ffd573', path([144, 40], [196, 100, 232, L - 58], [184, L - 46, 144, L - 52]), INK, 3.4, () => strokes(142, 40, 90, 124, 28, 0.9));
+        shape('#ff8d77', path([138, 9], [154, 9, 170, 20], [154, 23, 138, 30]), INK, 2.8); doll(76, L - 60, 20, '#8fc9dd'); hull(26, 236, 40, '#ff8a70', '#fff6e2', '#e2684f');
       },
-      // One of Jeju's fishing boats, lamps strung along the mast.
+      // One of Jeju's fishing boats, its lamps strung from mast to mast.
       () => {
-        shape(null, () => { g.moveTo(176, L - 40); g.lineTo(176, 58); g.moveTo(66, L - 40); g.lineTo(66, 84); }, '#a9764b', 6); shape(null, () => { g.moveTo(66, 86); g.quadraticCurveTo(122, 112, 176, 62); g.quadraticCurveTo(206, 96, 230, L - 54); }, INK, 2.6);
-        for (const [x, y] of [[88, 98], [112, 101], [136, 94], [157, 80], [195, 88], [213, 121]]) dot(x, y + 6, 8, '#ffe07f', INK, 2.6);
-        shape('#fffaf0', box(88, L - 98, 66, 66, 9)); shape('#ff9b82', box(80, L - 110, 82, 19, 9)); shape('#bfe6f5', box(122, L - 84, 24, 22, 5), INK, 3); doll(105, L - 70, 11); hull(22, 238, 44, '#a5dcb6', '#fffaf0', '#6fb3cf');
+        rod(WOOD, 6, [190, L - 40], [190, 40]); rod(WOOD, 6, [38, L - 40], [38, 62]); rod(INK, 2.4, [38, 64], [112, 98, 190, 43], [212, 96, 238, L - 60]);
+        for (const [x, y] of [[62, 80], [89, 86], [117, 84], [145, 76], [170, 63], [207, 84], [222, 117]]) lamp(x, y);
+        shape('#fffaf0', box(56, L - 100, 70, 72, 8), INK, 3.4, () => strokes(56, L - 100, 70, 72, 16, 1.4)); shape('#ff9b82', box(47, L - 112, 88, 19, 9), INK, 3.4, () => strokes(47, L - 112, 88, 19, 9));
+        shape('#a9dcef', box(94, L - 84, 24, 23, 5), INK, 2.8, () => rod('rgba(255,255,255,.8)', 4, [97, L - 64], [112, L - 82])); oval(74, L - 72, 9, 9, '#a9dcef', INK, 2.8);
+        doll(158, L - 64, 20, '#ffd27a'); hull(16, 242, 46, '#74c795', '#fffaf0', '#3f8f9e');
+        for (const x of [62, 104, 146]) oval(x, L - 21, 7.5, 7.5, '#ff9b82', INK, 2.6);
       },
       // A ferry to the island.
       () => {
-        for (const [x, y, r] of [[60, 60, 9], [46, 48, 12], [27, 42, 9]]) dot(x, y, r, 'rgba(255,255,255,.85)');
-        shape('#ffcf6e', box(72, L - 134, 28, 42, 6)); g.fillStyle = '#ff9b82'; g.fillRect(74, L - 125, 24, 9);
-        shape('#fffaf0', box(54, L - 102, 122, 36, 10)); shape('#fffaf0', box(34, L - 72, 176, 40, 10)); shape('#c9dcf8', box(148, L - 94, 22, 17, 5), INK, 3);
-        for (let i = 0; i < 6; i++) dot(56 + i * 27, L - 51, 8, '#9ed6ef', INK, 3); for (let i = 0; i < 3; i++) dot(74 + i * 25, L - 84, 7, '#9ed6ef', INK, 3); hull(12, 246, 37, '#fff3dc', '#8fb6e8', '#e98f7c');
+        for (const [x, y, r] of [[74, 46, 10], [56, 36, 13], [33, 32, 9]]) { oval(x, y, r * 1.25, r, 'rgba(255,255,255,.78)'); oval(x + 2, y - 3, r * 0.8, r * 0.55, 'rgba(255,255,255,.7)'); }
+        shape('#ffcf6e', path([72, L - 98], [74, L - 146], [102, L - 146], [106, L - 98]), INK, 3.4, () => { band(L - 136, 13, '#ff9b82'); strokes(72, L - 146, 32, 48, 8); }); rod(WOOD, 4.5, [170, L - 100], [170, L - 134]); shape('#ff8d77', path([171, L - 134], [184, L - 132, 195, L - 126], [184, L - 122, 171, L - 119]), INK, 2.4);
+        doll(196, L - 84, 14, '#ffd27a');
+        shape('#fffaf0', box(52, L - 106, 124, 42, 10), INK, 3.4, () => strokes(52, L - 106, 124, 42, 18)); shape('#fffaf0', box(30, L - 73, 190, 46, 10), INK, 3.4, () => { band(L - 72, 6, '#ffe3a3'); strokes(30, L - 73, 190, 46, 22); });
+        for (let i = 0; i < 6; i++) oval(52 + i * 28, L - 50, 7.5, 7.5, '#8fd0ea', INK, 2.8); for (let i = 0; i < 3; i++) shape('#8fd0ea', box(66 + i * 26, L - 96, 17, 14, 4), INK, 2.6); shape('#8fd0ea', box(146, L - 96, 23, 14, 4), INK, 2.6);
+        hull(10, 246, 40, '#6f9fe0', '#fffaf0', '#e9705a');
       },
       // A little rowing boat with two friends.
       () => {
-        shape(null, () => { g.moveTo(128, L - 40); g.lineTo(82, L + 10); }, '#a9764b', 6); doll(100, L - 46, 18); doll(154, L - 45, 18); shape('#ffb3c4', poly([[196, L - 106], [226, L - 97], [196, L - 86]]), INK, 3); shape(null, () => { g.moveTo(196, L - 30); g.lineTo(196, L - 108); }, '#a9764b', 5); hull(54, 214, 30, '#ffd97a', '#fffaf0', '#ff9b82');
+        rod(WOOD, 5, [206, L - 30], [206, L - 112]); shape('#ffb3c4', path([208, L - 112], [224, L - 110, 238, L - 101], [224, L - 96, 208, L - 91]), INK, 2.6);
+        doll(90, L - 62, 26, '#ffa48d'); doll(158, L - 62, 26, '#8fc9dd'); hull(34, 230, 36, '#ffc94d', '#fffaf0', '#f4805f');
+        rod(INK, 9, [138, L - 46], [104, L + 4]); rod('#c8935f', 5, [138, L - 46], [104, L + 4]); shape('#c8935f', () => g.ellipse(100, L + 8, 7, 15, 0.6, 0, Math.PI * 2), INK, 2.6);
       },
     ];
     pictures.forEach((f, i) => { g.save(); g.translate(i * CELL, 0); g.beginPath(); g.rect(0, 0, CELL, CELL); g.clip(); g.lineJoin = g.lineCap = 'round'; f(); g.restore(); });
@@ -90,11 +116,11 @@
   function create({ THREE, reach, clear, low, size, speed, first = 8 }) {
     if (!sheet) { sheet = new THREE.CanvasTexture(draw()); sheet.colorSpace = THREE.NoColorSpace; sheet.premultiplyAlpha = true; sheet.anisotropy = 2; }
     const uniforms = { ships: { value: sheet }, ship: { value: new THREE.Vector4(0, 1, 0, 0) }, hull: { value: new THREE.Vector2(low[0], size) } }, S = uniforms.ship.value;
-    let wait = first * (0.6 + Math.random() * 0.8), last = -1, pace = speed;
+    let wait = Math.max(0.01, first * (0.6 + Math.random() * 0.8)), last = -1, pace = speed;
     function set(kind) {
       const way = Math.random() < 0.5 ? 1 : -1, near = Math.random();
       if (kind == null) do kind = Math.floor(Math.random() * KINDS); while (kind === last); last = kind;
-      S.set(way > 0 ? reach[0] : reach[1], way, kind, 0); uniforms.hull.value.set(low[0] + (low[1] - low[0]) * near, size * (0.86 + 0.28 * near) * [1, 1, 1.35, 0.72][kind]); pace = speed * (0.85 + 0.3 * near) * (kind === 3 ? 0.75 : 1);
+      S.set(way > 0 ? reach[0] : reach[1], way, kind, 0); uniforms.hull.value.set(low[0] + (low[1] - low[0]) * near, size * (0.86 + 0.28 * near) * [1, 1, 1.3, 0.8][kind]); pace = speed * (0.85 + 0.3 * near) * (kind === 3 ? 0.75 : 1);
     }
     return {
       uniforms,
