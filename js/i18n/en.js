@@ -277,6 +277,9 @@ const T = {
   hallJoinItems: 'Dress up your character?', hallJoinPhoto: 'Use this look as your profile photo?',
   hallGiftOffer: 'Sign up now and get a present: 3 snacks and 1 item to wear',
   hallGiftTitle: 'Your welcome present!', hallGiftText: 'The snacks are under My snacks in the menu, and the item to wear is waiting in Dress my character.', hallGiftOk: 'Thank you!',
+  // Presents (js/hall-gift.js). The sheet and the card:
+  // Presents. The box in an artist's room (js/hall-giftbox.js):
+  // Presents. What js/hall.js says about them:
   hallBack: 'Welcome, {name}!', hallLookKept: 'The colors you collected are saved',
   // [/hall: asking a guest]
   // [hall: being shown around — js/hall-guide.js]

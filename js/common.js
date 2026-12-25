@@ -817,6 +817,10 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // guests, and only updates/0060_hall_welcome.sql can keep the promise: running
   // that file switches it on.
   hallWelcomeGift: false,
+  // Presents: to somebody close by, and to an artist in their own room
+  // (js/hall-gift.js). Switched on by updates/0066_hall_present.sql, without
+  // which nothing can be handed over; the database checks it again.
+  hallGiftEnabled: false,
   // The garden (js/hall-garden-plan.js). Off until its database update has been
   // applied and an admin switches it on; the database checks all of these again.
   gardenEnabled: false,
