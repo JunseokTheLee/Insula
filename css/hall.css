@@ -261,15 +261,16 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
    above, and everything lying over it has to say so too, or one finger on a
    button is enough to enlarge the page and push the buttons off the screen.
    What is said here holds for all that is inside (a list has to name the way
-   it scrolls: in Safari a scroller starts afresh). Not for the cards to be
+   it scrolls: in Safari a scroller starts afresh; the tray of feelings does so in
+   its own css). Not for the cards to be
    read — the menu, the wardrobe, a plant, the map, the shop — which anybody may
    enlarge. */
-.hall > :not(.hall-canvas,.hall-panels,.hall-loading),.hall-panels > :not(.hallv,.hallc,.hallp){touch-action:none;}
+.hall > :not(.hall-canvas,.hall-panels,.hall-loading,.hallf-tray),.hall-panels > :not(.hallv,.hallc,.hallp){touch-action:none;}
 .hallas-list{touch-action:pan-x;}
 @media (min-aspect-ratio:1/1){ .hallas-list{touch-action:pan-y;} }
 /* Enlarged all the same, on one of those cards (js/common.js watchMagnified):
    now two fingers are the browser's wherever they come down. */
-.hall.magnified > :not(.hall-canvas,.hall-stick,.hall-panels,.hall-loading),.hall.magnified > .hall-panels > :not(.hallv,.hallc,.hallp,.hallat),.hall.magnified .hallas-list,.hall.magnified .hallas-list .h-tile{touch-action:manipulation;}
+.hall.magnified > :not(.hall-canvas,.hall-stick,.hall-panels,.hall-loading),.hall.magnified > .hall-panels > :not(.hallv,.hallc,.hallp,.hallat),.hall.magnified :is(.hallas-list,.hallas-list .h-tile,.hallf-tray *){touch-action:manipulation;}
 .hall.magnified > :is(.hall-canvas,.hall-stick),.hall.magnified > .hall-panels > :is(.hallv,.hallat){touch-action:pinch-zoom;}
 .hall.magnified :is(.hallv-window,.hallv-words,.hallap-stand){touch-action:pan-y pinch-zoom;}
 /* How to get back, said once: laid out at the corner of the hall and put in
