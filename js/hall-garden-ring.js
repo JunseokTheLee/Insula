@@ -12,7 +12,8 @@
 //   ring.add(plant)      it has just been given paint, `plant` as it is now: its newest flower opens within a second
 //                        (from the thirteenth on the old one in that place goes first), what the count has reached
 //                        comes with it, and a few butterflies circle there and leave. Before or after set() with the
-//                        same plant, both are right
+//                        same plant, both are right.
+//                        The same pour told twice opens once; a plant that set() has not named yet is left to set()
 //   ring.lively          true while something is still being made, opens or flies up to it: worth every frame
 //   ring.update(dt, { camera, wall })      wall = Date.now()
 //   ring.dispose()
@@ -91,7 +92,8 @@
   function create({ THREE, reduced = false, slow = false }) {
     const root = new THREE.Group(), recs = new Map(), K = new THREE.Color(), hsl = {};
     const isSlow = () => !!(typeof slow === 'function' ? slow() : slow);
-    const waiting = new Map(), tops = new Map();      // rings still to be made, and from how high petals fall: by plant id
+    const known = new Set();                             // every plant set() has named, with paint or without
+    const waiting = new Map(), tops = new Map();         // rings still to be made, and from how high petals fall: by plant id
     let gone = false, look = 0, stale = true, guests = [];
 
     // ---------- colours ----------
@@ -276,7 +278,7 @@
     const has = one => !!one && one.id != null && one.tended > 0 && !!PLAN.plot(one.plot) && !!SIZES[PLAN.plot(one.plot).size];
     function put(plant) {
       let rec = recs.get(plant.id);
-      if (!rec) { if (!spare.length) widen(room + 1 + waiting.size); rec = { id: plant.id, slot: spare.pop(), opens: null, shower: null, level: -1, grown: null }; recs.set(plant.id, rec); }
+      if (!rec) { if (!spare.length) widen(room + 1 + waiting.size); rec = { id: plant.id, slot: spare.pop(), opens: null, shower: null, level: -1, grown: null, told: 0 }; recs.set(plant.id, rec); }
       rec.q = PLAN.plot(plant.plot); return make(rec, plant);
     }
     function make(rec, plant) {
@@ -285,7 +287,7 @@
     function drop(rec) { recs.delete(rec.id); spare.push(rec.slot); guests = guests.filter(g => g.rec !== rec); stale = true; }
 
     function set(plants, spots) {
-      if (gone) return; const here = new Set();
+      if (gone) return; const here = new Set(); known.clear(); for (const p of Array.isArray(plants) ? plants : []) if (p && p.id != null) known.add(p.id);
       for (const s of Array.isArray(spots) ? spots : []) { const p = s && s.plant && (s.bloom || (s.perches || [])[0]); if (p && Number.isFinite(p.y)) tops.set(s.plant.id, Math.max(p.y, 0.5)); }
       for (const one of Array.isArray(plants) ? plants : []) {
         if (!has(one)) continue; const plant = clean(one); here.add(plant.id); const rec = recs.get(plant.id), was = rec ? rec.plant : waiting.get(plant.id);
@@ -299,12 +301,12 @@
     function some() { const t = performance.now(); for (const [id, plant] of waiting) { waiting.delete(id); write(put(plant)); if (performance.now() - t > 4) return; } }
 
     function add(one) {
-      if (gone || !has(one)) return; const plant = clean(one), late = waiting.get(plant.id); if (late) { waiting.delete(plant.id); if (late.tended < plant.tended) write(put(late)); }
-      const had = recs.get(plant.id), place = (plant.tended - 1) % POSIES; if (had && plant.tended < had.plant.tended) return;
-      if (reduced) { write(put(plant)); return; }
+      if (gone || !has(one) || !known.has(one.id)) return; const plant = clean(one), late = waiting.get(plant.id); if (late) { waiting.delete(plant.id); if (late.tended < plant.tended) write(put(late)); }
+      const had = recs.get(plant.id), place = (plant.tended - 1) % POSIES; if (had && (plant.tended < had.plant.tended || plant.tended <= had.told)) return;
+      if (reduced) { const rec = put(plant); rec.told = plant.tended; write(rec); return; }
       if (had && had.opens) finish(had);
       if (had && had.sign !== sign(plant) && had.b.pieces.some(p => p.name === 'flower' + place)) { had.opens = { t: 0, place, news: [], next: plant }; had.sign = sign(plant); had.plant = { ...had.plant, tended: plant.tended }; } else open(put(plant), place);
-      const rec = recs.get(plant.id), from = pick(plant.seed, plant.tended, 30) * TAU; guests = guests.filter(g => g.rec !== rec);
+      const rec = recs.get(plant.id), from = pick(plant.seed, plant.tended, 30) * TAU; guests = guests.filter(g => g.rec !== rec); rec.told = plant.tended;
       for (let i = 0; i < GUESTS; i++) guests.push({ rec, place, t: -0.35 * i, a: from + i * 2.2, i, coat: COATS[Math.floor(pick(plant.seed + i, plant.tended, 31) * COATS.length)] });
       if (plant.tended === PETALS) rec.shower = 0; if (plant.tended === BUTTERFLY) rec.grown = -0.9;
     }
@@ -434,7 +436,7 @@
         flyAll(dt, s); fallAll(dt, s);
       },
       dispose() {
-        if (gone) return; gone = true; for (const m of [recs, waiting, tops]) m.clear(); guests = []; for (const m of [wings, petals]) if (m) { m.dispose(); m.geometry.dispose(); m.material.dispose(); }
+        if (gone) return; gone = true; for (const m of [recs, known, waiting, tops]) m.clear(); guests = []; for (const m of [wings, petals]) if (m) { m.dispose(); m.geometry.dispose(); m.material.dispose(); }
         if (mesh) mesh.geometry.dispose(); matt.dispose(); root.clear(); root.removeFromParent(); mesh = wings = petals = null;
       },
     };
