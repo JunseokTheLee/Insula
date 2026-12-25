@@ -33,6 +33,7 @@
 //   Hall.gardenUi     hall-garden-ui.js       the watering-can button, plant card, "my plants"; css/hall-garden.css
 //   Hall.gardenMap    hall-garden-map.js      the map of my plants, and which of them to go to
 //   Hall.fruits       hall-garden-fruits.js   the fruits my grown plants bear, and how many I have; its functions are listed there
+//   Hall.gardenRing   hall-garden-ring.js     what my paint leaves round a grown plant: wild flowers, pebbles, a bird house
 //   the doll (paint in waves, watering can)   hall-doll.js        the visitor's clicks and all joins   hall.js
 //
 // SHAPES
@@ -41,8 +42,26 @@
 //            stage 1 = seedling … max = grown. colors: what was poured over it, oldest first, at most 14.
 //            seed: a whole number, the same for everybody. count: how many different artworks are in it.
 //            owner.name is null when the owner must not be shown (blocked, or no name).
+//            tended, posies: see TENDING below; 0 and [] before updates/0076_garden_tend.sql
 //   Paint    { works: [ids], colors: ['#rrggbb', …], need, seconds, full, charge }     charge: the ticket of this filling
 //   KINDS below: key → { size, hues }. The database has the same list (0063_garden.sql).
+//
+// TENDING (2026-12-25, updates/0076_garden_tend.sql, site option gardenTendEnabled). A grown plant of mine takes paint at
+// any time: with fruit on it or without, today's basket full or not. Something always stays:
+//   plant.posies   ['rrggbb.rrggbb', …]   small wild flowers at its foot, petals.centre in two colours of the pictures of
+//                  that very filling; at most POSIES = 12, place by place round the plant. Pour number t (t = 1, 2, …) is
+//                  the flower in place (t - 1) % 12: from the thirteenth on the oldest one blooms anew in today's colours
+//   plant.tended   how often it has been given paint since it was grown. What it adds up to is seen, never called a level:
+//                  TENDED = { stones: 3, butterfly: 12, house: 20, petals: 35 }: a ring of pebbles; the bed is full and a
+//                  butterfly stays; a small bird house with a bird; now and then petals drift down
+//   If it has been picked bare, it bears again at once as well (0072), whether or not I may still pick today.
+//   …water() then answers gave: 'plant' (a new one) | 'step' (it grew) | 'fruits' (bears again, and a flower) | 'posy' (a
+//   flower); 'ripe' and 'grown' are no longer answered while the option is on. With it off all is as in 0072.
+//   Hall.gardenRing.create({ THREE, reduced, slow }) → ring    root · set([Plant], spots) (all of the zone; spots as from
+//            plants.spots()) · add(plant) (its newest flower comes up, and whatever the count has just reached; a few
+//            butterflies come and circle) · update(dt, { camera, wall: ms }) · dispose()
+//            The same for everybody from id, seed, tended and posies alone. Three draw calls at most for the whole zone
+//   Hall.gardenRing.next(tended) → { what: 'stones' | 'butterfly' | 'house' | 'petals', left } | null, for the plant card
 //
 // THE FUNCTIONS
 //   Hall.gardenData.load()                 { ok, paint, first, flower }   ok: the garden's tables answer.
@@ -90,7 +109,7 @@
 // SITE OPTIONS (js/common.js, admin page)
 //   gardenEnabled false · gardenSeconds 5 · gardenWorks 5 · gardenStepsSmall 2 · gardenStepsLarge 3 · gardenStepsBush 4 ·
 //   gardenStepsTree 5 · gardenStepsBig 7 · gardenBenchGap 6 (metres between two benches below trees) ·
-//   gardenFruitEnabled false · gardenFruitRefill false · gardenFruitHours 24 · gardenFruitDaily 20 · gardenFruitGiftDaily 10
+//   gardenFruitEnabled false · gardenFruitRefill false · gardenFruitHours 24 · gardenFruitDaily 40 · gardenTendEnabled false · gardenFruitGiftDaily 10
 //
 // Development: /ko/hall?mock&garden   a garden in memory; &garden=full  every plot planted, all kinds and steps
 "use strict";
@@ -175,5 +194,6 @@
   const zoneOf = id => { const m = /^garden(?:-([2-9]|[1-9]\d))?$/.exec(String(id)); return m ? Number(m[1] || 1) : 0; };
   const roomId = n => (n > 1 ? `garden-${n}` : 'garden');
 
-  H.gardenPlan = Object.freeze({ W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, PLOTS, ROOM, PADS, PAD, pads, KINDS, ON, curve, nearest, zoneOf, roomId, plot: n => PLOTS[n - 1] || null });
+  const POSIES = 12, TENDED = Object.freeze({ stones: 3, butterfly: 12, house: 20, petals: 35 });      // TENDING, above
+  H.gardenPlan = Object.freeze({ POSIES, TENDED, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, PLOTS, ROOM, PADS, PAD, pads, KINDS, ON, curve, nearest, zoneOf, roomId, plot: n => PLOTS[n - 1] || null });
 })(window.Hall);
