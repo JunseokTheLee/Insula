@@ -413,6 +413,14 @@ const T = {
   gardenFruitHelp: '다 자란 내 식물에는 그림열매가 열려요. 곁에 서서 따면 시간이 지난 뒤 다시 열려요. 작가의 방에 있는 선물 상자에서 작가에게 선물할 수도 있어요.',
   hallPresentFruits: '그림열매 {n}개', hallPresentFruitPick: '몇 개를 선물할까요? 지금 {n}개를 가지고 있어요', hallPresentFruitFree: '몇 개를 선물할까요? 관리자는 제한 없이 선물할 수 있어요', hallPresentFruitMany: '그림열매를 많이 선물했어요. 조금 쉬었다가 다시 선물할 수 있어요', hallPresentFruitKept: '모아 둔 그림열매와 함께 담아 두었어요',
   // [/garden fruits]
+  // [garden tending: 다 자란 식물에 물감 주기 — js/hall-garden-ui.js, js/hall-garden-map.js, js/hall-panels.js]
+  gardenTendGave: '물감을 {n}번 주었어요', gardenTendGaveOnce: '물감을 한 번 주었어요', gardenTendGot: '물감을 {n}번 받았어요', gardenTendGotOnce: '물감을 한 번 받았어요', gardenTendPosies: '그림의 색으로 핀 들꽃 {n}송이', gardenTendPosiesOne: '그림의 색으로 핀 들꽃 한 송이',
+  gardenTendFirst: '물감을 또 줄 수 있어요', gardenTendFirstText: '줄 때마다 그림 색의 들꽃이 피어요', gardenTendLater: '물감이 가득 차면 언제든 줄 수 있어요', gardenTendBare: '지금 주면 열매도 바로 열려요',
+  gardenTendTimes: '한 번|두 번|세 번|네 번|다섯 번|여섯 번|일곱 번|여덟 번|아홉 번|열 번|열한 번|열두 번|열세 번|열네 번|열다섯 번',
+  gardenTendNext_stones: '{times} 더 주면 조약돌이 놓여요', gardenTendNext_butterfly: '{times} 더 주면 나비가 머물러요', gardenTendNext_house: '{times} 더 주면 작은 새집이 생겨요', gardenTendNext_petals: '{times} 더 주면 꽃잎이 흩날려요',
+  gardenPosy: '작은 들꽃이 피었어요!', gardenPosyAnew: '들꽃이 새 색으로 피었어요!', gardenPosy_stones: '들꽃 곁에 조약돌이 놓였어요!', gardenPosy_butterfly: '들꽃 곁에 나비가 머물러요!', gardenPosy_house: '작은 새집이 생겼어요!', gardenPosy_petals: '이제 꽃잎이 흩날려요!', gardenPosyFruits: '{said} 열매도 열렸어요',
+  gardenMapGrownTend: '다 자랐어요. 물감은 언제든 더 줄 수 있어요', gardenTendHelp: '다 자란 뒤에도 언제든 물감을 줄 수 있어요. 줄 때마다 들꽃이 한 송이 피고, 여러 번 주면 작은 손님도 찾아와요.',
+  // [/garden tending]
 
   selectDisabilitiesPlaceholder: '장애 유형 선택…',
   cancelLabel: '취소',

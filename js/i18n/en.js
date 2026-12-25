@@ -412,6 +412,14 @@ const T = {
   gardenFruitHelp: 'Your grown plants bear picture fruits. Stand beside one to pick them; after a while there are new ones. You can also give some to an artist, at the present box in their room.',
   hallPresentFruits: 'Picture fruits ×{n}', hallPresentFruitPick: 'How many would you like to give? You have {n}', hallPresentFruitFree: 'How many would you like to give? Admins have no limit', hallPresentFruitMany: 'You have given a lot of fruit. Take a little break and try again', hallPresentFruitKept: 'They are in your basket with the others',
   // [/garden fruits]
+  // [garden tending: paint for a grown plant — js/hall-garden-ui.js, js/hall-garden-map.js, js/hall-panels.js]
+  gardenTendGave: 'Given paint {n} times', gardenTendGaveOnce: 'Given paint once', gardenTendGot: 'Given paint {n} times', gardenTendGotOnce: 'Given paint once', gardenTendPosies: '{n} wild flowers in the colors of pictures', gardenTendPosiesOne: 'A wild flower in the colors of pictures',
+  gardenTendFirst: 'It still loves paint', gardenTendFirstText: 'Each time, a wild flower comes up in the colors of your pictures', gardenTendLater: 'Come back any time with a full can', gardenTendBare: 'Its fruit will be back at once, too',
+  gardenTendTimes: 'Once more|Twice more|Three more times|Four more times|Five more times|Six more times|Seven more times|Eight more times|Nine more times|Ten more times|Eleven more times|Twelve more times|Thirteen more times|Fourteen more times|Fifteen more times',
+  gardenTendNext_stones: '{times}, and it gets a ring of pebbles', gardenTendNext_butterfly: '{times}, and a butterfly comes to stay', gardenTendNext_house: '{times}, and a little bird house appears', gardenTendNext_petals: '{times}, and petals start to drift down',
+  gardenPosy: 'A wild flower has come up!', gardenPosyAnew: 'A flower blooms in new colors!', gardenPosy_stones: 'Pebbles ring the flowers now!', gardenPosy_butterfly: 'A butterfly has come to stay!', gardenPosy_house: 'A little bird house is here!', gardenPosy_petals: 'Petals drift down now!', gardenPosyFruits: '{said} And new fruit',
+  gardenMapGrownTend: 'Fully grown. More paint is always welcome', gardenTendHelp: 'Even a grown plant takes paint any time. Each time a wild flower comes up, and after a few times it has little visitors.',
+  // [/garden tending]
 
   selectDisabilitiesPlaceholder: 'Select disabilities…',
   cancelLabel: 'Cancel',

@@ -156,8 +156,9 @@
       say('look', 'blue', 'hallHelpLook', way('hallHelpLook'));
       say('picture', 'pink', 'hallHelpPicture', tr('hallHelpPictureText'));
       say('drop', 'lilac', 'hallHelpColor', tr('hallHelpColorText'));
-      if (garden) say('sprout', 'mint', 'gardenHelp', tr('gardenHelpText'));
-      if (garden && settings.gardenFruitEnabled === true) say('fruit', 'pink', 'gardenFruit', tr('gardenFruitHelp') + (settings.gardenFruitRefill === true ? ` ${tr('gardenFruitHelpFeed')}` : ''));
+      const tend = settings.gardenTendEnabled === true;
+      if (garden) say('sprout', 'mint', 'gardenHelp', tr('gardenHelpText') + (tend ? ` ${tr('gardenTendHelp')}` : ''));
+      if (garden && settings.gardenFruitEnabled === true) say('fruit', 'pink', 'gardenFruit', tr('gardenFruitHelp') + (tend || settings.gardenFruitRefill === true ? ` ${tr('gardenFruitHelpFeed')}` : ''));
       if (atelier) say('home', 'butter', 'atelierHelp', tr('atelierHelpText'));
       if (settings.hallPatternEnabled !== false) say('hanger', 'pink', 'hallHelpSew', tr('hallHelpSewText'));
       say('sit', 'mint', 'hallHelpSit', tr('hallHelpSitText'));

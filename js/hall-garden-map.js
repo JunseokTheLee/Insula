@@ -126,7 +126,8 @@
   // ================= on the screen =================
   function create({ root, mount = null, sound = null, settings = {}, onGo, onTour, onFruits = null }) {
     // How many fruits hang on it (js/hall-garden-fruits.js). onFruits: pick all there are in the zone where I am.
-    const ripe = p => (onFruits && H.fruits.of(p.id) || { n: 0 }).n, about = p => (ripe(p) ? tr('gardenFruitHangs', { n: ripe(p) }) : line(p));
+    const ripe = p => (onFruits && H.fruits.of(p.id) || { n: 0 }).n, tend = settings.gardenTendEnabled === true;
+    const about = p => (ripe(p) ? tr('gardenFruitHangs', { n: ripe(p) }) : tend && grown(p) ? tr('gardenMapGrownTend') : line(p));
     const pop = () => { if (sound) sound.play('pop'); };
     const el = make('section', 'hallp hallg-map'), sheet = make('div', 'h-sheet hallp-sheet'), head = make('header', 'hallp-head'), title = make('h2', '', tr('gardenMap')), body = make('div', 'hallp-body');
     const tabs = make('div', 'hallg-zones'), view = make('div', 'hallg-land'), field = make('div', 'hallg-ground'), side = make('div', 'hallg-side'), said = make('p', 'hallu-sr');
