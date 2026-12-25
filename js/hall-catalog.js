@@ -11,6 +11,8 @@
 //   slot  'head' | 'face' | 'neck' — one worn per slot — or 'snack', which the
 //         doll eats, or 'cat', which only the hall's cat does
 //   type  snacks only: 'drink' | 'bite' | 'sweet'
+//   season  'xmas' for what is only handed out round Christmas, else null. It
+//         says where a thing came from, no more: whoever has it keeps it.
 //
 // ORDER MATTERS: an item's position in this list is its cell in the picture
 // sheet /hall/items.webp (HALL_SHEET.cols per row, left to right, top to
@@ -126,14 +128,31 @@
     ['cat_biscuit', 'cat', '고양이 비스킷', 'Cat biscuit'],
     ['cat_milk', 'cat', '고양이 우유', 'Cat milk'],
     ['cat_salmon', 'cat', '연어 한 조각', 'Piece of salmon'],
+    // ---- Christmas (2026-12-25) ---- (\u00AD: where a long word may be broken on a narrow tile)
+    ['antlers', 'head', '루돌프 뿔 머리띠', 'Reindeer antlers', null, 'xmas'],
+    ['tree_hat', 'head', '트리 모자', 'Christmas-tree hat', null, 'xmas'],
+    ['snowman_hat', 'head', '눈사람 모자', 'Snowman hat', null, 'xmas'],
+    ['elf_hat', 'head', '요정 모자', 'Elf hat', null, 'xmas'],
+    ['gift_bow', 'head', '선물 리본', 'Gift bow', null, 'xmas'],
+    ['glasses_snow', 'face', '눈꽃 안경', 'Snowflake glasses', null, 'xmas'],
+    ['glasses_star', 'face', '별 안경', 'Star glasses', null, 'xmas'],
+    ['scarf_xmas', 'neck', '크리스마스 목도리', 'Christmas scarf', null, 'xmas'],
+    ['wreath_collar', 'neck', '리스 목걸이', 'Wreath collar', null, 'xmas'],
+    ['gingerbread', 'snack', '진저브레드 쿠키', 'Ginger\u00ADbread cookie', 'bite', 'xmas'],
+    ['candy_cane', 'snack', '지팡이 사탕', 'Candy cane', 'sweet', 'xmas'],
+    ['yule_log', 'snack', '통나무 케이크', 'Yule log', 'sweet', 'xmas'],
+    ['cocoa_marsh', 'snack', '마시멜로 핫초코', 'Hot chocolate with marsh\u00ADmallows', 'drink', 'xmas'],
+    ['cat_snowman', 'cat', '눈사람 쿠키', 'Snowman cookie', null, 'xmas'],
+    ['cat_stocking', 'cat', '산타 양말 간식', 'Christmas-stocking treat', null, 'xmas'],
+    ['cat_tree', 'cat', '트리 모양 연어', 'Salmon Christmas tree', null, 'xmas'],
   ];
-  const items = list.map(([key, slot, ko, en, type], index) => Object.freeze({ key, slot, ko, en, type: type || null, index }));
+  const items = list.map(([key, slot, ko, en, type, season], index) => Object.freeze({ key, slot, ko, en, type: type || null, season: season || null, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
 
   window.HALL_ITEMS = Object.freeze(items);
   // The picture sheet. Its ?v= is part of the address: raise it when the
   // sheet is made again (/hall/* is cached for a week).
-  window.HALL_SHEET = Object.freeze({ url: '/hall/items.webp?v=1', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
+  window.HALL_SHEET = Object.freeze({ url: '/hall/items.webp?v=2', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
   window.hallItem = key => byKey.get(key) || null;
   window.hallItemName = key => {
     const i = byKey.get(key);

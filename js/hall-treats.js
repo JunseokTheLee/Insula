@@ -1,11 +1,11 @@
 // Hall.treats — what a snack does once it is eaten up (2026-12-24): for a
 // minute, bubbles rise round whoever had a drink, something baked puts a
 // spring in the step, and a sweet leaves stars and hearts on the floor behind.
-// Six snacks have something of their own (OWN below): cotton candy lifts you
+// Seven snacks have something of their own (OWN below): cotton candy lifts you
 // off the floor, a cookie comes along as a friend, soda makes you hiccup
 // bubbles in every colour, popcorn goes on popping, ice cream leaves
-// snowflakes, a doughnut makes you round and wobbly. Needs hall-core.js and
-// hall-catalog.js; used by hall-actors.js.
+// snowflakes, a candy cane leaves canes, a doughnut makes you round and
+// wobbly. Needs hall-core.js and hall-catalog.js; used by hall-actors.js.
 //
 // It is only there to be looked at: nobody gets faster, gains points or
 // changes face. The body's colours are left alone too — they stand for the
@@ -15,7 +15,8 @@
 //       alone, together: seconds it lasts after eating by oneself, and with somebody (0 = never)
 //   treats.start(id, key, other) => kind | null     somebody has finished snack `key`; other: the snack
 //       of the one they ate with, or null. kind: 'bubbles' | 'steam' | 'bounce' | 'prints' |
-//       'float' | 'friend' | 'hiccup' | 'popcorn' | 'snow' | 'waddle'
+//       'float' | 'friend' | 'hiccup' | 'popcorn' | 'snow' | 'canes' | 'waddle'
+//       (the hall says what it is: hallTreat<Kind> in js/i18n)
 //   treats.mood(id)              how that one moves meanwhile, for doll.mood: 'bounce' | 'float' | 'waddle' | null
 //   treats.onHiccup = id => {}   somebody hiccups now
 //   treats.stop(id)              they have left the room · treats.clear()  everybody but `keep` has
@@ -26,14 +27,14 @@
 // so every screen works out the end of a meal, and what follows, by itself.
 //
 // COST. One instanced mesh per shape, drawn only while there is one of it:
-// six draw calls at most, however many people have eaten, and one for every
+// seven draw calls at most, however many people have eaten, and one for every
 // cookie that has come along. Things grow and
 // shrink instead of fading, so none of them needs a material of its own.
 "use strict";
 (function (H) {
   const { TAU, clamp, smooth } = H.util;
   const MOST = 120;            // of one shape at once
-  const STEP = 0.36, SNOW_STEP = 0.46;       // metres between two prints; snowflakes are larger
+  const STEP = 0.36, SNOW_STEP = 0.46, CANE_STEP = 0.40;       // metres between two prints; snowflakes and canes are larger
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Two colours of every snack, the main one first. A NEW SNACK needs a line
@@ -45,10 +46,11 @@
     donut: ['#ff9cb8', '#e0a566'], bungeoppang: ['#d9954a', '#a65a45'], tangerine: ['#ff9a2e', '#8fc96a'],
     macaron: ['#b9a2ec', '#ffb3c7'], lollipop: ['#ff7f93', '#7fcdf0'], candy: ['#6fc7e8', '#ff9fb4'], cotton_candy: ['#ffa9cf', '#a9d8ff'],
     jelly: ['#7fd08a', '#ff8f8f'], chocolate: ['#a9714c', '#ffc2a8'], ice_cream: ['#ffb7c4', '#a8e0cf'],
+    gingerbread: ['#d9954f', '#f4604f'], candy_cane: ['#f0524f', '#ffc4c0'], yule_log: ['#a9714c', '#6fbf7a'], cocoa_marsh: ['#c08a62', '#7cc48a'],
   };
   const PLAIN = ['#ffc861', '#fff0cc'], PINK = '#ff8fa3';
   const KIND = { drink: 'bubbles', bite: 'bounce', sweet: 'prints' };
-  const OWN = { cocoa: 'steam', barley_tea: 'steam', cotton_candy: 'float', cookie: 'friend', soda: 'hiccup', popcorn: 'popcorn', ice_cream: 'snow', donut: 'waddle' };
+  const OWN = { cocoa: 'steam', cocoa_marsh: 'steam', barley_tea: 'steam', candy_cane: 'canes', cotton_candy: 'float', cookie: 'friend', soda: 'hiccup', popcorn: 'popcorn', ice_cream: 'snow', donut: 'waddle' };
   const MOOD = { bounce: 'bounce', float: 'float', waddle: 'waddle' };
   const RAINBOW = ['#ff9aa8', '#ffc078', '#ffe27a', '#9fe0a4', '#8fd0f5', '#c9a9f2'];
 
@@ -90,6 +92,21 @@
     return new THREE.ShapeGeometry(s, 6);
   }
 
+  // A candy cane, its hook at the top, striped red and white inside a deep red
+  // edge: on the cream floor the white stripes would otherwise be holes.
+  function cane(THREE) {
+    const at = [], colors = [], edge = new THREE.Color('#b8262c'), red = new THREE.Color('#f0474a'), white = new THREE.Color('#fffaf4');
+    const Q = 0.155, X = 0.13, Y = 0.265, L1 = 0.68, L = L1 + Math.PI * Q + 0.06;          // the hook's radius, the stick, where they meet
+    const mid = l => { if (l < L1) return [X, Y - L1 + l, 1, 0]; const a = Math.min(Math.PI, (l - L1) / Q), down = Math.max(0, l - L1 - Math.PI * Q); return [X - Q + Math.cos(a) * Q, Y + Math.sin(a) * Q - down, Math.cos(a), Math.sin(a)]; };
+    const tri = (color, ...p) => { for (const [x, y] of p) { at.push(x, y, 0); colors.push(color.r, color.g, color.b); } };
+    // A band from l0 to l1, w to either side; lean: how much further its outer side is along.
+    const band = (l0, l1, w, color, lean = 0) => { const p = (l, s) => { const q = Math.min(L, Math.max(0, l + s * lean)), [x, y, nx, ny] = mid(q); return [x + nx * w * s, y + ny * w * s]; }; tri(color, p(l0, -1), p(l0, 1), p(l1, 1)); tri(color, p(l0, -1), p(l1, 1), p(l1, -1)); };
+    const cap = (l, w, color, end) => { const [x, y, nx, ny] = mid(l), a = Math.atan2(ny, nx); for (let i = 0; i < 6; i++) { const q = j => a + end * j / 6 * Math.PI, [p, r] = end > 0 ? [i, i + 1] : [i + 1, i]; tri(color, [x, y], [x + Math.cos(q(p)) * w, y + Math.sin(q(p)) * w], [x + Math.cos(q(r)) * w, y + Math.sin(q(r)) * w]); } };
+    for (let i = 0; i < 18; i++) band(i / 18 * L, (i + 1) / 18 * L, 0.115, edge); cap(0, 0.115, edge, -1); cap(L, 0.115, edge, 1);
+    const n = 22, d = (L + 0.12) / n; cap(0, 0.075, red, -1); cap(L, 0.075, red, 1); for (let i = 0; i < n; i++) band(-0.06 + i * d, -0.06 + (i + 1) * d, 0.075, (i >> 1) % 2 ? white : red, 0.06);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); return g;
+  }
+
   // A snowflake: six plump arms, white with a deep blue edge. The floor is a
   // bright cream and phones are looked at in daylight: anything paler is lost.
   // Shapes, not a picture: a small picture blurs away on the floor, seen aslant.
@@ -123,7 +140,7 @@
   }
 
   function create({ THREE, alone = 60, together = 120 }) {
-    const root = new THREE.Group(), meshes = {}, bits = { bubble: [], puff: [], corn: [], flake: [], star: [], heart: [] }, on = new Map(), friends = [];
+    const root = new THREE.Group(), meshes = {}, bits = { bubble: [], puff: [], corn: [], flake: [], cane: [], star: [], heart: [] }, on = new Map(), friends = [];
     let body = null;            // of all cookies
     const M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), T = new THREE.Quaternion(), K = new THREE.Color();
     const Z = new THREE.Vector3(0, 0, 1), FLAT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), UP = new THREE.Vector3(0, 1, 0);
@@ -131,7 +148,7 @@
 
     function meshOf(shape) {
       if (meshes[shape]) return meshes[shape];
-      const snow = shape === 'flake', flat = snow || shape === 'star' || shape === 'heart', geo = snow ? flake(THREE) : shape === 'star' ? star(THREE) : shape === 'heart' ? heart(THREE) : new THREE.PlaneGeometry(1, 1);
+      const drawn = shape === 'cane' ? cane : shape === 'flake' ? flake : null, snow = !!drawn, flat = snow || shape === 'star' || shape === 'heart', geo = snow ? drawn(THREE) : shape === 'star' ? star(THREE) : shape === 'heart' ? heart(THREE) : new THREE.PlaneGeometry(1, 1);
       const mat = new THREE.MeshBasicMaterial(snow ? { side: THREE.DoubleSide, vertexColors: true, transparent: true, depthWrite: false } : flat ? { side: THREE.DoubleSide } : { map: picture(THREE, shape), transparent: true, depthWrite: false });
       const m = meshes[shape] = new THREE.InstancedMesh(geo, mat, MOST); m.frustumCulled = false; m.renderOrder = flat && !snow ? 0 : 5; m.count = 0; m.setColorAt(0, K.set(0xffffff)); root.add(m);
       return m;
@@ -204,6 +221,10 @@
         e.walked = moved < 1 ? e.walked + moved : 0;
         if (p.walking && !p.up && e.walked >= SNOW_STEP) { e.walked = 0; e.foot = -e.foot; const s = e.foot * 0.15; add('flake', { x: p.x + Math.cos(p.yaw) * s, z: p.z - Math.sin(p.yaw) * s, y: 0.0135, life: e.pair ? 8 : 6, size: between(0.36, 0.42), color: '#ffffff', spin: Math.random() * TAU, floor: true }); }
         while (e.wait <= 0) { e.wait += between(0.22, 0.38); add('flake', { ...round(between(0.46, 0.80)), y: p.up + between(1.15, 1.75), vy: -between(0.28, 0.42), sway: 0.09, life: between(2.8, 3.6), size: between(0.13, 0.19), color: '#ffffff', spin: Math.random() * TAU }); }
+      } else if (e.kind === 'canes') {                             // one after every step, its hook ahead
+        e.walked = moved < 1 ? e.walked + moved : 0;
+        if (p.walking && !p.up && e.walked >= CANE_STEP) { e.walked = 0; e.foot = -e.foot; const s = e.foot * 0.13; add('cane', { x: p.x + Math.cos(p.yaw) * s, z: p.z - Math.sin(p.yaw) * s, y: 0.0135, life: e.pair ? 8 : 6, size: between(0.36, 0.40), color: '#ffffff', spin: p.yaw + e.foot * 0.22, floor: true }); }
+        else if (!p.walking && e.wait <= 0) { e.wait = between(0.6, 1); add('cane', { ...round(between(0.46, 0.62)), y: p.up + between(0.4, 1), vy: 0.24, sway: 0.03, life: 1.9, size: between(0.17, 0.21), color: '#ffffff', spin: between(-0.4, 0.4) }); }
       } else if (e.kind === 'popcorn') {
         while (e.wait <= 0) { e.wait += between(0.5, 1.1); for (let i = Math.random() < 0.35 ? 2 : 1; i--;) { const a = Math.random() * TAU, v = between(0.35, 0.75); add('corn', { ...round(0.16, a), y: p.up + 1.24, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: between(1.5, 2.1), fall: 4.4, floorAt: 0.05, life: between(2, 2.6), size: between(0.15, 0.20), color: '#ffffff', spin: a, turn: between(-7, 7) }); } }
       } else if (e.kind === 'hiccup') {
