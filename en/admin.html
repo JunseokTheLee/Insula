@@ -445,6 +445,9 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallWelcomeGift" disabled> <strong>Welcome present</strong> &mdash; 3 snacks and 1 item to wear, once per account, for a member's first visit to the hall. Applying <code>0060 hall_welcome</code> on the "DB updates" tab switches this on. Switched on here before that, it is promised but never arrives.</label>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>Presents</strong> &mdash; visitors can give a snack, a cat treat or something to wear of their own to somebody close by or, in an artist's room, to that artist. A present for an artist needs a room of their own to be left in; it cannot be sent to artists whose works hang in the main room. One person can give 6 a minute and 30 a day. Switching off the items for finished games below switches this off too. Applying <code>0066 hall_present</code> on the "DB updates" tab switches this on. Switched on here before that, the buttons show but nothing can be given.</label>
+              </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallFlowerHours">How long a <strong>flower stands</strong>, in hours (1&ndash;168): after that it is gone from in front of the artwork. The total its artist sees keeps counting it. <em>(default: 24 hours)</em></label>
                 <div class="admin-range"><input id="adminHallFlowerHours" type="range" min="1" max="168" step="1" data-setting="hallFlowerHours" disabled><output for="adminHallFlowerHours" data-setting-output="hallFlowerHours">24</output></div>

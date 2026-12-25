@@ -138,6 +138,8 @@
       case 'pixel_complete': return tr('notifColoredYourArtwork');
       // In the exhibition hall, in front of the artwork (hall_place_flower).
       case 'flower': return tr('notifFlower');
+      // Put into the present box of the recipient's own room (hall_gift).
+      case 'present': return tr('notifPresent');
       default: return '';
     }
   }
@@ -145,6 +147,8 @@
   function rowHref(row) {
     // An announcement is about the site, not about one artwork or person.
     if (row.type === 'announcement') return `/${CURRENT_LANG}/`;
+    // The hall shows what has been given, on a card, as soon as it is open.
+    if (row.type === 'present') return `/${CURRENT_LANG}/hall`;
     if (row.type === 'follow') return row.actor_id ? profileUrl(row.actor_id) : '#';
     return row.submission_id ? artworkUrl(row.submission_id) : '#';
   }
