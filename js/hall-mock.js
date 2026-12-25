@@ -26,6 +26,7 @@
 //                      The database of the garden is played here, with the rules of updates/0063_garden.sql, for
 //                      as long as the page is open; js/hall-garden-data.js is the real one. Two tabs share what
 //                      is planted. Without &garden there is no garden, whatever the site option says
+//   ?mock&atelier      ateliers, and 200 fruits (js/hall-atelier-mock.js says which others there are)
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
 // colours lie in this browser; they are shown and stay where they are.
 "use strict";
@@ -39,6 +40,10 @@
     // The page has read its options by now, and holds the very object that is changed here.
     const settings = await getSiteSettings(); H.mockGarden = settings.gardenEnabled = params.has('garden') && !!H.gardenPlan;
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
+    if (H.atelierPlan && (params.has('atelier') || /^atelier/.test(params.get('room') || ''))) {
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `/js/hall-atelier-mock.js?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); });
+      H.startAtelierMock(params, settings, () => me.id);
+    }
 
     // ---- names and bios at their longest ----
     // js/common.js reads the profiles, this adds to what it has read: that way

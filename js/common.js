@@ -832,6 +832,11 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   gardenWorks: 5,          // so many different artworks fill the can
   gardenStepsSmall: 2, gardenStepsLarge: 3, gardenStepsBush: 4, gardenStepsTree: 5, gardenStepsBig: 7,
   gardenBenchGap: 6,       // metres between two benches below grown trees
+  // My atelier (js/hall-atelier-plan.js): a room of one's own beside the hall.
+  // Switched on by updates/0070_atelier.sql; the database checks it again.
+  // atelierPhotos: visitors may hang polaroids in one another's.
+  atelierEnabled: false,
+  atelierPhotos: true,
   // Being shown around (js/hall-guide.js): somebody new is asked once, in the
   // hall and again in the garden; the menu's "how to look around" begins it anew.
   hallGuideEnabled: true,

@@ -1,0 +1,126 @@
+// Hall.atelierData — ateliers as the database knows them (2026-12-25): what
+// js/hall-atelier-plan.js, "THE FUNCTIONS", promises, got from the functions
+// of supabase/updates/0070_atelier.sql. No drawing. Needs supabase-client.js,
+// common.js, auth.js, i18n, hall-core.js, hall-atelier-plan.js, hall-data.js.
+//
+// Every function resolves, none rejects. While the site option atelierEnabled
+// is off nothing is asked at all; while the SQL has not been applied it is
+// asked once, and then everything says ok: false. With ?mock&atelier on a
+// local server js/hall-atelier-mock.js answers instead of the database.
+//
+// Beyond the agreement
+//   there()          Promise of whether there are ateliers at all: for guests, too
+//   mine({ enter })  also signedIn, off. enter: true when I really walk in: the first time ever it gives ten fruits,
+//                    once per account, and says so: gift: { fruits, key } (key: the stool everybody has)
+//   owned            of everything I have, also what is free (n 1); what stands in the room is counted in it
+//   visit(id)        reason also 'signin' (a guest, and it is not open to all). My own id: like anybody's
+//   look(ids)        answers are remembered for a minute; look(ids, true) asks again
+//   save, open, buy  the state in the answer is the database's, also when it refused. reason of all of them also 'signin', 'off'
+//   buy              reason 'fruits' (too few) | 'full' (H.atelierPlan.SAME of it, or it is free: everybody has just one) |
+//                    'none' (there is no such thing)
+//   hang             reason 'signin' | 'closed' | 'today' (enough for one day in this atelier) | 'full' (the album) | 'off' | 'error'
+//   photos(id)       null when they could not be read. Not those of people I have blocked
+"use strict";
+(function (H) {
+  const PATIENCE = 12000;                            // ms; an answer that takes longer counts as lost
+  const LOOK_FOR = 60000;                            // ms it is remembered whose atelier I may enter
+  const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  const plan = () => H.atelierPlan;
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  H.atelierData = { there, mine, visit, look, save, open, buy, photos, hang, unhang };
+
+  // ---------- asking ----------
+  // { data }, { off: true }: there are no ateliers, or { lost: true }: ask again another time.
+  let absent = false;
+  async function ask(fn, args) {
+    if (H.mock) { if (!H.atelierServer) return { off: true }; try { return { data: await H.atelierServer(fn, args || {}) }; } catch (e) { console.error('atelier mock error:', e); return { lost: true }; } }
+    if (absent) return { off: true };
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
+    try {
+      const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
+      if (!error) return { data };
+      if (isSchemaMismatchError(error)) { console.warn('hall: updates/0070_atelier.sql has not been applied, no ateliers'); absent = true; return { off: true }; }
+      console.error(`${fn} error:`, error);
+    } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
+    return { lost: true };
+  }
+  async function enabled() { const s = await getSiteSettings(); return (s.atelierEnabled === true || !!H.mockAtelier) && s.hallEnabled !== false && !absent && !!plan(); }
+  const who = async () => (H.mock || !H.data.who ? (me.id ? 'member' : 'guest') : H.data.who());
+  const known = id => typeof id === 'string' && (UUID.test(id) || (!!H.mock && plan().ownerOf(plan().roomId(id)) === id));
+
+  // ---------- the database's words ----------
+  // Much of it other people have put together: what makes no sense is left out.
+  const whole = (v, or) => { const n = Number(v); return v != null && Number.isSafeInteger(n) && n >= 0 ? n : or; };
+  const toState = d => (d && typeof d === 'object' ? plan().clean(d) : null);
+  function toOwned(d) {
+    const out = new Map(); for (const i of window.ATELIER_ITEMS || []) { const n = whole(d && d[i.key], 0); if (n) out.set(i.key, n); else if (i.price === 0) out.set(i.key, 1); }
+    return out;
+  }
+  function toPerson(d) {
+    const o = d && typeof d === 'object' ? d : {}, id = known(o.id) ? o.id : null;
+    return { id, name: !id || isUserBlocked(id) ? '' : String(shownName(o) || o.name || '').slice(0, 60) };
+  }
+  function toPhoto(d) {
+    if (!d || typeof d !== 'object' || !whole(d.id, 0) || !d.scene || typeof d.scene !== 'object' || d.scene.v !== 1) return null;
+    const by = toPerson(d.by); if (by.id && isUserBlocked(by.id)) return null;
+    return { id: whole(d.id, 0), by, at: d.at || null, scene: d.scene, mine: d.mine === true };
+  }
+  const WHY = ['signin', 'closed', 'none', 'off', 'missing', 'place', 'fruits', 'full', 'today'], why = r => (WHY.includes(r) ? r : 'error');
+  // One of the functions that need an account and may say no.
+  async function act(fn, args, more = () => ({})) {
+    try {
+      if (!await enabled()) return { ok: false, ...more({}), reason: 'off' };
+      if (!me.id || await who() !== 'member') return { ok: false, ...more({}), reason: 'signin' };
+      const { data, off } = await ask(fn, args);
+      if (!data) return { ok: false, ...more({}), reason: off ? 'off' : 'error', lost: !off };
+      return { ok: data.ok === true, ...more(data), reason: data.ok === true ? null : why(data.reason) };
+    } catch (e) { console.error(`${fn} error:`, e); return { ok: false, ...more({}), reason: 'error' }; }
+  }
+
+  // ---------- ateliers ----------
+  async function there() { try { return !!await enabled() && !(await ask('atelier_look', { p_owners: [] })).off; } catch (e) { return false; } }
+  async function mine({ enter = false } = {}) {
+    const r = await act('atelier_me', { p_enter: enter }, d => ({ state: toState(d.state), owned: toOwned(d.owned), fruits: whole(d.fruits, null), first: d.first === true, gift: d.gift && whole(d.gift.fruits, 0) ? { fruits: whole(d.gift.fruits, 0), key: String(d.gift.key || '') } : null }));
+    return { ...r, ok: r.ok && !!r.state, signedIn: r.reason !== 'signin', off: r.reason === 'off' };
+  }
+  async function visit(ownerId) {
+    const no = reason => ({ ok: false, state: null, owner: { id: ownerId, name: '' }, reason });
+    try {
+      if (!known(ownerId)) return no('none'); if (!await enabled()) return no('off');
+      const { data, off } = await ask('atelier_visit', { p_owner: ownerId }); if (!data) return no(off ? 'off' : 'error');
+      const may = data.ok === true && !isUserBlocked(ownerId), state = may ? toState(data.state) : null; told.set(ownerId, { at: Date.now(), by: me.id, may });
+      return may && state ? { ok: true, state, owner: { ...toPerson(data.owner), id: ownerId }, reason: null } : no(data.ok === true ? 'closed' : why(data.reason));
+    } catch (e) { console.error('atelier visit error:', e); return no('error'); }
+  }
+  const told = new Map();                            // owner id → { at, by, may }
+  async function look(ownerIds, anew = false) {
+    const ids = [...new Set(ownerIds || [])].filter(known).slice(0, 60), out = new Set(), t = Date.now(), fresh = id => { const k = told.get(id); return !!k && k.by === me.id && t - k.at < LOOK_FOR; };
+    try {
+      if (!ids.length || !await enabled()) return out;
+      const open = ids.filter(id => anew || !fresh(id)), by = me.id;
+      if (open.length) { const { data } = await ask('atelier_look', { p_owners: open }); if (Array.isArray(data)) for (const id of open) told.set(id, { at: t, by, may: data.includes(id) }); }
+      for (const id of ids) if (fresh(id) && told.get(id).may && !isUserBlocked(id)) out.add(id);
+    } catch (e) { console.error('atelier look error:', e); }
+    return out;
+  }
+
+  // ---------- my own ----------
+  const withState = d => ({ state: toState(d.state) });
+  function save({ things, wall, floor }) { return act('atelier_save', { p_things: things, p_wall: wall, p_floor: floor }, withState); }
+  function open(to) { return act('atelier_open', { p_who: to }, withState); }
+  // The same ticket is never paid twice, so after a lost answer asking again is the way to find out.
+  async function buy(key, ticket) {
+    const go = () => act('atelier_buy', { p_key: key, p_ticket: ticket }, d => ({ owned: d.owned ? toOwned(d.owned) : null, fruits: whole(d.fruits, null) }));
+    const r = await go(); if (!r.lost) return r; await pause(1200); return go();
+  }
+
+  // ---------- polaroids ----------
+  async function photos(ownerId) {
+    try {
+      if (!known(ownerId) || !await enabled()) return null;
+      const { data } = await ask('atelier_photos', { p_owner: ownerId }); return Array.isArray(data) ? data.map(toPhoto).filter(Boolean).slice(0, plan().ALBUM) : null;
+    } catch (e) { console.error('atelier photos error:', e); return null; }
+  }
+  function hang(ownerId, scene) { return act('atelier_hang', { p_owner: ownerId, p_scene: scene }, d => ({ photo: toPhoto(d.photo) })); }
+  function unhang(photoId) { return act('atelier_unhang', { p_photo: photoId }); }
+})(window.Hall);

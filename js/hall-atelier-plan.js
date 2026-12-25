@@ -19,7 +19,7 @@
 //
 // WHO DOES WHAT (one file, one job; all on window.Hall, called only as said here)
 //   Hall.atelierPlan     hall-atelier-plan.js      this
-//   Hall.atelierData     hall-atelier-data.js      every RPC of 0070_atelier.sql, and its double for ?mock&atelier
+//   Hall.atelierData     hall-atelier-data.js      every RPC of 0070_atelier.sql (their double for ?mock&atelier: hall-atelier-mock.js)
 //   Hall.atelierRoom     hall-atelier-room.js      walls, floor, windows, door, the walls moving apart; the tree with the
 //                                                  little door in the garden, the little door in an artist's room
 //   Hall.atelier         hall-atelier.js           the visitor's side: coming in, visiting, inviting, who may enter; the
