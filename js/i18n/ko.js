@@ -279,6 +279,27 @@ const T = {
   hallGiftTitle: '환영 선물이 도착했어요!', hallGiftText: '간식은 메뉴의 내 간식에, 꾸미기 아이템은 내 캐릭터 꾸미기에 넣어 두었어요.', hallGiftOk: '고마워요!',
   hallBack: '{name}님, 어서 오세요!', hallLookKept: '지금까지 모은 색을 저장했어요',
   // [/hall: asking a guest]
+  // [hall: being shown around — js/hall-guide.js]
+  hallGuideName: '둘러보기 배우기', hallGuideAsk: '처음 오셨네요! 1분만 같이 둘러볼까요?', hallGuideAskGarden: '정원은 처음이시네요! 잠깐 같이 둘러볼까요?',
+  hallGuideYes: '배워 볼래요', hallGuideKnow: '이미 알아요', hallGuideSkip: '건너뛰기', hallGuideNext: '다음', hallGuideShow: '대신 보여 주기',
+  hallGuideLeave: '여기서 그만할까요?', hallGuideLater: '다음에 다시 보기', hallGuideNever: '다시 안 보기', hallGuideStay: '계속하기',
+  hallGuideGood1: '잘했어요!', hallGuideGood2: '멋져요!', hallGuideGood3: '좋아요!',
+  hallGuideEnd: '이제 마음껏 둘러보세요!', hallGuideEndGarden: '이제 정원을 천천히 거닐어 보세요!', hallGuideOk: '좋아요',
+  hallGuideWalkTouch: '왼쪽 아래 얼굴을 밀어서 걸어 보세요', hallGuideWalkKeys: '[W] [A] [S] [D] 로 걷거나, 바닥을 눌러 보세요',
+  hallGuideLookTouch: '화면을 옆으로 끌어서 둘러보세요', hallGuideLookKeys: '화면을 옆으로 끌거나 [←] [→] 를 눌러 둘러보세요',
+  hallGuideColor: '그림을 눌러서 그 앞으로 가 보세요', hallGuideColorStay: '그대로 잠시 서 있으면 그림의 색이 스며들어요', hallGuideColorGood: '몸에 그림의 색이 담겼어요!', hallGuideColorTell: '그림 앞에 잠시 서 있으면 그림의 색이 몸에 스며들어요',
+  hallGuideView: '그림을 한 번 더 누르면 커져요', hallGuideViewFar: '그림 앞으로 가서 한 번 더 누르면 커져요', hallGuideViewSew: '마음에 드는 곳을 누르면 옷 무늬가 돼요', hallGuideViewRead: '그림을 크게 볼 수 있어요. ✕ 를 누르면 돌아가요', hallGuideViewClose: '✕ 를 누르면 전시장으로 돌아가요', hallGuideViewGood: '옷에 담은 무늬가 잘 어울려요!', hallGuideViewTell: '그림 앞에서 그림을 한 번 더 누르면 크게 볼 수 있어요',
+  hallGuideSit: '벤치를 눌러서 앉아 보세요', hallGuideSitGood: '여기서 쉬어 가요. 움직이면 일어나요', hallGuideSitTell: '벤치에 다가가 멈추면 앉아서 쉴 수 있어요',
+  hallGuideFlower: '마음에 드는 그림 앞에서 누르면 꽃을 놓아요. 작가에게도 알려 줘요', hallGuideFlowerGuest: '로그인하면 그림 앞에 꽃을 놓을 수 있어요. 작가에게도 알려 줘요',
+  hallGuideCloset: '내 캐릭터를 꾸미는 옷장이에요', hallGuideMenu: '메뉴에서 다른 방으로 가거나, 둘러보는 방법을 다시 볼 수 있어요',
+  hallGuidePlant: '식물을 눌러 보세요', hallGuidePlantGood: '여러 그림의 색이 모여 자란 식물이에요', hallGuidePlantTell: '식물을 누르면 그 안에 담긴 그림을 볼 수 있어요',
+  hallGuideCan: '물감이 {have}/{need} 모였어요. 새로운 그림을 볼 때마다 하나씩 차요', hallGuideCanFull: '물감이 가득 찼어요! 그림 {need}점의 색이 모였어요',
+  hallGuideSow: '물감이 가득 차면 물뿌리개를 들고 꽃밭에 첫 꽃을 심어요', hallGuideSowMore: '물감이 가득 차면 새로 심거나 내 식물에 물을 줘요', hallGuideSowGuest: '물감이 가득 차면 로그인하고 첫 꽃을 심을 수 있어요',
+  hallGuideFind: '꽃을 심은 뒤에 누르면 내 식물 앞으로 데려다줘요', hallGuideFindMine: '누를 때마다 내 식물 앞으로 데려다줘요',
+  hallGuidePads: '놀이판에 올라서면 미니 게임을 할 수 있어요', hallGuidePadsCat: '놀이판에 올라서면 게임을 해요. 고양이 푯말 옆에서는 고양이 간식이 나와요',
+  hallGuideCat: '고양이를 만났어요! 아래 단추로 쓰다듬어 보세요', hallGuideShare: '곁에 누가 있네요! 아래 단추로 간식 하나를 같이 먹어 보세요',
+  hallGuideAgain: '전시장 편 다시 하기', hallGuideAgainGarden: '정원 편 다시 하기',
+  // [/hall: being shown around]
   // [garden: 우리의 정원 — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   // {iga}: 이 or 가, whichever the name before it takes (words.iga); English leaves it out.
   gardenKindDaisy: '데이지', gardenKindDandelion: '민들레', gardenKindViolet: '제비꽃', gardenKindClover: '토끼풀', gardenKindForgetmenot: '물망초',

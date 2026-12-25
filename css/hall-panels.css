@@ -358,6 +358,7 @@ a.hallv-artist:hover{text-decoration:underline;text-decoration-color:var(--h-cor
 .hallp-away{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:16px;border-top:2px dashed var(--h-stitch);}
 .hallp-away .h-btn{flex:1 1 auto;}
 
+.hallp-again{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 10px;margin:2px 0 18px;} .hallp-again .h-btn{flex:0 1 auto;}
 .hallp-help{display:grid;gap:12px;padding:0;list-style:none;}
 .hallp-help li{display:flex;align-items:flex-start;gap:13px;padding:13px 16px 14px 13px;border-radius:22px;background:var(--h-milk);}
 .hallp-pic{display:grid;place-items:center;flex:none;width:54px;height:54px;border-radius:50%;background:var(--h-butter);font-size:34px;}

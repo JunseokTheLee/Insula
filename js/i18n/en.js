@@ -279,6 +279,27 @@ const T = {
   hallGiftTitle: 'Your welcome present!', hallGiftText: 'The snacks are under My snacks in the menu, and the item to wear is waiting in Dress my character.', hallGiftOk: 'Thank you!',
   hallBack: 'Welcome, {name}!', hallLookKept: 'The colors you collected are saved',
   // [/hall: asking a guest]
+  // [hall: being shown around — js/hall-guide.js]
+  hallGuideName: 'Learning to look around', hallGuideAsk: 'New here? Let me show you around. It takes a minute!', hallGuideAskGarden: 'First time in the garden? Let me show you around!',
+  hallGuideYes: 'Show me', hallGuideKnow: 'I know my way', hallGuideSkip: 'Skip', hallGuideNext: 'Next', hallGuideShow: 'Show me how',
+  hallGuideLeave: 'Stop here?', hallGuideLater: 'Next time', hallGuideNever: 'Never again', hallGuideStay: 'Keep going',
+  hallGuideGood1: 'Well done!', hallGuideGood2: 'Lovely!', hallGuideGood3: 'Great!',
+  hallGuideEnd: 'Now look around as much as you like!', hallGuideEndGarden: 'Now take a slow walk in the garden!', hallGuideOk: 'Thanks',
+  hallGuideWalkTouch: 'Push the little face at the bottom left to walk', hallGuideWalkKeys: 'Walk with [W] [A] [S] [D], or click the floor',
+  hallGuideLookTouch: 'Drag the screen sideways to look around', hallGuideLookKeys: 'Drag sideways, or press [←] [→], to look around',
+  hallGuideColor: 'Tap a picture to walk up to it', hallGuideColorStay: 'Stay a moment and its colors soak into you', hallGuideColorGood: "You're wearing the picture's colors!", hallGuideColorTell: 'Stay in front of a picture for a moment and its colors soak into you',
+  hallGuideView: 'Tap the picture once more to see it large', hallGuideViewFar: 'Walk up to the picture and tap it once more to see it large', hallGuideViewSew: 'Tap a spot you like to wear it on your clothes', hallGuideViewRead: 'Here it is, large. Press ✕ to go back', hallGuideViewClose: 'Press ✕ to go back to the hall', hallGuideViewGood: 'That patch looks lovely on you!', hallGuideViewTell: 'Tap a picture you are standing at to see it large',
+  hallGuideSit: 'Tap a bench to sit down', hallGuideSitGood: 'Have a rest. Move to get up', hallGuideSitTell: 'Walk up to a bench and stop to sit down',
+  hallGuideFlower: 'Leave a flower at a picture you like. We tell the artist', hallGuideFlowerGuest: 'Sign in to leave flowers at pictures. We tell the artist',
+  hallGuideCloset: 'This is the wardrobe, to dress your character', hallGuideMenu: 'Other rooms, and this tour again, are in the menu',
+  hallGuidePlant: 'Tap a plant', hallGuidePlantGood: 'It grew from the colors of many pictures', hallGuidePlantTell: 'Tap a plant to see the pictures in it',
+  hallGuideCan: 'Your paint: {have}/{need}. Every new picture you look at adds one', hallGuideCanFull: 'Full of paint! The colors of {need} pictures are in it',
+  hallGuideSow: 'Once full, plant your first flower in a flower bed', hallGuideSowMore: 'Once full, plant something new or water your own plants', hallGuideSowGuest: 'Once full, sign in and plant your first flower',
+  hallGuideFind: 'After planting, this takes you to your plant', hallGuideFindMine: 'Every press takes you to one of your plants',
+  hallGuidePads: 'Step onto a pad to play a mini game', hallGuidePadsCat: 'Step onto a pad to play. The one by the cat sign gives cat treats',
+  hallGuideCat: 'You met a cat! Stroke it with the button below', hallGuideShare: "Somebody's beside you! Share a snack with the button below",
+  hallGuideAgain: 'Show me the hall again', hallGuideAgainGarden: 'Show me the garden again',
+  // [/hall: being shown around]
   // [garden: Our Garden — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   gardenKindDaisy: 'Daisy', gardenKindDandelion: 'Dandelion', gardenKindViolet: 'Violet', gardenKindClover: 'Clover', gardenKindForgetmenot: 'Forget-me-not',
   gardenKindTulip: 'Tulip', gardenKindSunflower: 'Sunflower', gardenKindPoppy: 'Poppy', gardenKindLavender: 'Lavender',

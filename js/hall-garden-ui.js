@@ -170,7 +170,7 @@
     // be done here. Interrupted before it could be read, it comes back later.
     let told = false, watching = 0, since = 0;
     try { told = !!localStorage.getItem(NOTE); } catch (e) { /* private mode: once per visit */ }
-    const calm = () => !document.hidden && root.classList.contains('ready') && !['can', 'changing', 'dressing'].some(c => root.classList.contains(c)) && !root.querySelector('.hallp.on,.hallc.on,.hallv.on,.hall-ask:not([hidden])') && !document.querySelector('.modal-overlay.open');
+    const calm = () => !document.hidden && root.classList.contains('ready') && !['can', 'changing', 'dressing', 'guiding'].some(c => root.classList.contains(c)) && !root.querySelector('.hallp.on,.hallc.on,.hallv.on,.hall-ask:not([hidden])') && !document.querySelector('.modal-overlay.open');
     function wait() { if (!told && !watching) watching = setInterval(look, 400); }
     function look() {
       const now = performance.now(), up = say.classList.contains('on');
