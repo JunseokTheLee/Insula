@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  Draws the pictures for hall/atelier.webp: everything an atelier can hold
+  (js/hall-atelier-catalog.js), each alone, in the hall's light, large and on
+  nothing. tools/atelier-items.js opens this page in a headless Chrome, takes
+  the pictures out of <pre id=out> and puts the sheet together; run that.
+
+  Opened by hand it shows the pictures too, the quick way to try an angle:
+  ?only=sofa_cream,piano&view=-30,20   (degrees: turned, seen from above)
+  ?size=256&views=-30,18;-90,8;180,10   several angles of each
+-->
+<head>
+<meta charset="UTF-8">
+<title>Atelier items</title>
+<style>
+  body { margin: 16px; font: 13px sans-serif; background: #fff8ea; color: #5a3f30; }
+  #seen { display: flex; flex-wrap: wrap; gap: 6px; }
+  #seen figure { margin: 0; text-align: center; }
+  #seen img { width: 180px; height: 180px; background: #ffefcf; border-radius: 18px; }
+  #out { display: none; }
+</style>
+<script src="../js/hall-core.js"></script>
+<script src="../js/hall-atelier-catalog.js"></script>
+<script src="../js/hall-atelier-things.js"></script>
+<script src="../js/hall-atelier-things2.js"></script>
+<script src="../js/hall-atelier-things3.js"></script>
+<script src="../js/hall-atelier-things4.js"></script>
+</head>
+<body>
+<div id="seen"></div>
+<pre id="out"></pre>
+<script>
+"use strict";
+// [turned, seen from above] in degrees; OWN names the ones with a better side.
+const VIEW = { floor: [-30, 20], wall: [-20, 8], rug: [-14, 52], paper: [-24, 6], boards: [-32, 34] };
+const OWN = { piano: [-32, 16], bed_cozy: [-38, 28], bed_canopy: [-34, 22], hammock: [-24, 22], tent: [-26, 14], toy_train: [-20, 40], easel_painting: [-20, 10], easel_blank: [-20, 10], table_tea: [-26, 30], cake_stand: [-26, 16], rocking_horse: [-58, 16], sewing_machine: [-24, 20],
+  clock_wall: [-14, 4], mirror_wall: [-14, 4], garland: [-6, 2], string_lights: [-6, 2], poster_shapes: [-18, 4], poster_waves: [-18, 4], kite_wall: [-14, 4], curtain: [-12, 4], palette_wall: [-14, 6], lamp_moon: [-14, 8], globe: [-20, 10], telescope: [-52, 12], aquarium: [-20, 12], sofa_cloud: [-22, 20], sofa_shell: [-22, 20], brush_jar: [-20, 16] };
+const Q = new URLSearchParams(location.search), SIZE = Number(Q.get('size')) || 512, FILL = Number(Q.get('fill')) || 0.86;
+
+// Wallpaper as a sheet coming off its roll, a floor as a slab of it.
+function swatch(THREE, item) {
+  const { color, map, tile } = Hall.atelierThings.surface(THREE, item.key) || {}, g = new THREE.Group(); if (color == null) return null;
+  const skin = new (item.kind === 'paper' ? THREE.MeshBasicMaterial : THREE.MeshLambertMaterial)({ color, map: map || null }), plain = new THREE.MeshLambertMaterial({ color: item.kind === 'paper' ? 0xf3dcb4 : 0xd99a5b }), lay = (geo, w, h) => { const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / tile, uv.getY(i) * h / tile); return geo; };
+  if (item.kind === 'paper') { const W = 0.9, L = 1.1; g.add(new THREE.Mesh(lay(new THREE.PlaneGeometry(W, L), W, L), skin)); const roll = new THREE.Mesh(lay(new THREE.CylinderGeometry(0.12, 0.12, W, 28, 1, true), 0.75, W), new THREE.MeshLambertMaterial({ color, map: map || null })); roll.rotation.z = Math.PI / 2; roll.position.set(0, L / 2, 0.02); g.add(roll); for (const s of [-1, 1]) { const end = new THREE.Mesh(new THREE.CircleGeometry(0.12, 28), plain); end.rotation.y = s * Math.PI / 2; end.position.set(s * W / 2, L / 2, 0.02); g.add(end); } }
+  else { const W = 1.2, slab = new THREE.Mesh(new THREE.BoxGeometry(W, 0.09, W), plain), top = new THREE.Mesh(lay(new THREE.PlaneGeometry(W, W), W, W), skin); top.rotation.x = -Math.PI / 2; top.position.y = 0.046; g.add(slab, top); }
+  g.traverse(m => { if (m.isMesh && !m.geometry.index) throw new Error('no index'); }); return g;
+}
+
+(async () => {
+  const THREE = await Hall.loadThree(), rad = Math.PI / 180, only = Q.get('only') ? Q.get('only').split(',') : null, group = Q.get('group');
+  const views = (Q.get('views') || Q.get('view') || '').split(';').filter(Boolean).map(v => v.split(',').map(Number)), canvas = document.createElement('canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(SIZE, SIZE, false); renderer.setClearColor(0, 0);
+  const out = { items: [], missing: [], unlisted: Object.keys(Hall.atelierThings.models).filter(k => !atelierItem(k)) };
+  for (const item of ATELIER_ITEMS) {
+    if ((only && !only.includes(item.key)) || (group && item.group !== group)) continue;
+    const model = item.kind === 'paper' || item.kind === 'boards' ? swatch(THREE, item) : Hall.atelierThings.build(THREE, item.key, {}); if (!model) { out.missing.push(item.key); continue; }
+    // How large it really is, against what the catalog says: [w, d, h] and how far the middle is off.
+    const real = new THREE.Box3().setFromObject(model, true), rs = real.getSize(new THREE.Vector3()), rc = real.getCenter(new THREE.Vector3());
+    for (const [yaw, pitch] of views.length ? views : [OWN[item.key] || VIEW[item.kind]]) {
+      const scene = new THREE.Scene(), hang = new THREE.Group(), turn = new THREE.Group(); Hall.addLight(THREE, scene); scene.add(hang); hang.add(turn); turn.add(model); turn.rotation.y = yaw * rad; hang.rotation.x = pitch * rad; scene.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(model, true), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), far = 3.4 * Math.max(size.x, size.y), seen = new THREE.Box2(), p = new THREE.Vector3(), q = new THREE.Vector2(); let triangles = 0, calls = 0;
+      model.traverse(m => { if (!m.isMesh) return; const at = m.geometry.attributes.position; calls++; triangles += (m.geometry.index ? m.geometry.index.count : at.count) / 3; for (let i = 0; i < at.count; i++) { p.fromBufferAttribute(at, i).applyMatrix4(m.matrixWorld).sub(mid); seen.expandByPoint(q.set(p.x, p.y).divideScalar(far - p.z)); } });
+      const c = seen.getCenter(new THREE.Vector2()), wide = seen.getSize(q), half = Math.max(wide.x, wide.y) / 2 / FILL, near = far * 0.1, eye = new THREE.Camera(); eye.position.set(mid.x, mid.y, mid.z + far);
+      eye.projectionMatrix.makePerspective((c.x - half) * near, (c.x + half) * near, (c.y + half) * near, (c.y - half) * near, near, far * 4); eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert(); renderer.clear(); renderer.render(scene, eye);
+      const url = canvas.toDataURL('image/png'), r = v => Math.round(v * 100) / 100; out.items.push({ key: item.key, index: item.index, triangles, calls, real: [r(rs.x), r(rs.z), r(rs.y)], off: [r(rc.x), r(rc.z), r(real.min.y), r(real.min.z)], url });
+      const f = document.createElement('figure'), img = new Image(), name = document.createElement('figcaption'); img.src = url; name.textContent = item.key + ' ' + triangles; f.append(img, name); document.getElementById('seen').append(f);
+    }
+  }
+  document.getElementById('out').textContent = JSON.stringify(out);
+})().catch(e => { document.getElementById('out').textContent = JSON.stringify({ error: String(e && e.stack || e) }); });
+</script>
+</body>
+</html>

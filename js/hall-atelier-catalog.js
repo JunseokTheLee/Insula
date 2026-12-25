@@ -1,0 +1,141 @@
+// What there is for an atelier (2026-12-25): furniture, small things, things
+// for the walls, rugs, wallpapers and floorings. Plain data without any
+// dependency: the hall reads it, and so does tools/atelier-items.js, which
+// prints the rows of the database's own list (key, kind, price) from it.
+// The agreement on the fields is in js/hall-atelier-plan.js; besides those:
+//
+//   small   a small thing: it may also stand ON a table (js/hall-atelier-place.js)
+//   top     the height of the surface small things may stand on, as large as w by d
+//   low     0.5 m or lower: nothing to look over
+//   over    a wall thing that goes round a window (nothing else may cover one)
+//
+// The names sit here in both languages, as in js/hall-catalog.js.
+//
+// ORDER MATTERS: a thing's position is its cell in the picture sheet
+// /hall/atelier.webp (ATELIER_SHEET). Add new ones at the END, model them in
+// js/hall-atelier-things*.js, run `node tools/atelier-items.js` and raise the
+// sheet's ?v=. A key once sold is never renamed or taken out.
+"use strict";
+(function () {
+  const list = [
+    // key, kind, group, price, ko, en, w, d, h, more
+    // ---- to sit on ----
+    ['stool_oak', 'floor', 'seat', 0, '참나무 스툴', 'Oak stool', 0.42, 0.42, 0.44, { seats: 1 }],
+    ['stool_mushroom', 'floor', 'seat', 12, '버섯 스툴', 'Mushroom stool', 0.52, 0.52, 0.44, { seats: 1 }],
+    ['cushion_pile', 'floor', 'seat', 10, '방석 더미', 'Pile of cushions', 0.64, 0.64, 0.46, { seats: 1 }],
+    ['chair_wood', 'floor', 'seat', 20, '나무 의자', 'Wooden chair', 0.48, 0.56, 0.94, { seats: 1 }],
+    ['armchair_butter', 'floor', 'seat', 34, '버터색 안락의자', 'Butter armchair', 1.02, 0.86, 0.84, { seats: 1 }],
+    ['rocking_chair', 'floor', 'seat', 38, '흔들의자', 'Rocking chair', 0.62, 1, 1.1, { seats: 1 }],
+    ['swing_chair', 'floor', 'seat', 66, '라탄 그네 의자', 'Rattan swing chair', 1, 1, 1.96, { seats: 1 }],
+    ['sofa_cream', 'floor', 'seat', 60, '포근한 크림 소파', 'Cosy cream sofa', 1.8, 0.86, 0.84, { seats: 2 }],
+    ['sofa_shell', 'floor', 'seat', 76, '조개 소파', 'Seashell sofa', 1.74, 0.9, 1.04, { seats: 2 }],
+    ['sofa_cloud', 'floor', 'seat', 90, '구름 소파', 'Cloud sofa', 2.48, 1, 1.06, { seats: 3 }],
+    // ---- tables ----
+    ['table_round', 'floor', 'table', 24, '둥근 탁자', 'Round table', 0.9, 0.9, 0.7, { top: 0.68 }],
+    ['table_side', 'floor', 'table', 15, '작은 곁탁자', 'Little side table', 0.5, 0.5, 0.54, { top: 0.54 }],
+    ['table_tea', 'floor', 'table', 26, '찻상', 'Tea table', 0.86, 0.68, 0.52, { low: true }],
+    ['desk', 'floor', 'table', 40, '서랍 달린 책상', 'Desk with drawers', 1.3, 0.66, 0.72, { top: 0.72 }],
+    ['cake_stand', 'floor', 'table', 36, '케이크 진열대', 'Cake display', 0.84, 0.56, 1.14, {}],
+    // ---- beds ----
+    ['bed_cozy', 'floor', 'bed', 80, '포근한 침대', 'Cosy bed', 1.2, 2, 0.94, { seats: 1 }],
+    ['bed_canopy', 'floor', 'bed', 100, '캐노피 침대', 'Canopy bed', 1.44, 2.04, 2.04, { seats: 1 }],
+    ['hammock', 'floor', 'bed', 62, '해먹', 'Hammock', 2.3, 0.86, 1.2, { seats: 1 }],
+    ['tent', 'floor', 'bed', 70, '놀이 텐트', 'Play tent', 1.28, 1.32, 1.78, {}],
+    // ---- to keep things in ----
+    ['bookcase', 'floor', 'shelf', 45, '책장', 'Bookcase', 0.98, 0.34, 1.66, {}],
+    ['drawers', 'floor', 'shelf', 36, '서랍장', 'Chest of drawers', 0.92, 0.5, 0.84, { top: 0.84 }],
+    ['coat_rack', 'floor', 'shelf', 20, '옷걸이', 'Coat stand', 0.58, 0.58, 1.58, {}],
+    ['paint_shelf', 'floor', 'shelf', 40, '물감 선반', 'Paint shelf', 0.94, 0.34, 1.36, {}],
+    ['books', 'floor', 'shelf', 6, '책 더미', 'Pile of books', 0.32, 0.26, 0.3, { small: true }],
+    ['yarn_basket', 'floor', 'shelf', 9, '털실 바구니', 'Basket of yarn', 0.36, 0.36, 0.38, { small: true }],
+    // ---- for making things ----
+    ['easel_painting', 'floor', 'art', 30, '그림이 놓인 이젤', 'Easel with a painting', 0.68, 0.72, 1.5, {}],
+    ['easel_blank', 'floor', 'art', 22, '빈 캔버스 이젤', 'Easel with a blank canvas', 0.64, 0.72, 1.5, {}],
+    ['brush_jar', 'floor', 'art', 7, '붓통', 'Jar of brushes', 0.18, 0.18, 0.44, { small: true }],
+    ['paint_pots', 'floor', 'art', 8, '물감통 더미', 'Pots of paint', 0.44, 0.26, 0.32, { small: true }],
+    ['palette_wall', 'wall', 'art', 10, '벽걸이 팔레트', 'Palette for the wall', 0.62, 0.06, 0.5, {}],
+    ['workbench', 'floor', 'art', 48, '목공 작업대', 'Workbench', 1.48, 0.8, 0.96, {}],
+    ['statue', 'floor', 'art', 44, '석고 조각상', 'Plaster statue', 0.52, 0.5, 1.3, {}],
+    ['pottery_wheel', 'floor', 'art', 46, '물레', "Potter's wheel", 0.8, 0.64, 0.92, {}],
+    ['sewing_machine', 'floor', 'art', 50, '발재봉틀', 'Treadle sewing machine', 1, 0.5, 1.04, {}],
+    ['dress_form', 'floor', 'art', 30, '재봉 마네킹', "Dressmaker's dummy", 0.46, 0.52, 1.44, {}],
+    ['loom', 'floor', 'art', 40, '직조틀', 'Weaving loom', 0.94, 0.5, 1.26, {}],
+    // ---- light ----
+    ['lamp_floor', 'floor', 'light', 26, '스탠드 조명', 'Floor lamp', 0.52, 0.52, 1.52, {}],
+    ['lamp_desk', 'floor', 'light', 14, '탁상 조명', 'Table lamp', 0.22, 0.3, 0.44, { small: true }],
+    ['lamp_paper', 'floor', 'light', 22, '한지 등', 'Paper lantern', 0.4, 0.4, 0.94, {}],
+    ['candles', 'floor', 'light', 6, '초 세 자루', 'Three candles', 0.32, 0.22, 0.3, { small: true }],
+    ['lamp_moon', 'floor', 'light', 15, '초승달 조명', 'Moon lamp', 0.3, 0.18, 0.4, { small: true }],
+    ['string_lights', 'wall', 'light', 16, '줄전구', 'String lights', 1.78, 0.06, 0.44, {}],
+    ['fireplace', 'floor', 'light', 95, '벽난로', 'Fireplace', 1.42, 0.52, 1.16, { top: 1.16 }],
+    // ---- plants ----
+    ['plant_monstera', 'floor', 'plant', 22, '몬스테라 화분', 'Monstera', 0.66, 0.68, 1.2, {}],
+    ['plant_lemon', 'floor', 'plant', 28, '레몬나무', 'Lemon tree', 0.72, 0.72, 1.4, {}],
+    ['plant_snake', 'floor', 'plant', 16, '산세베리아', 'Snake plant', 0.34, 0.34, 0.84, {}],
+    ['plant_cactus', 'floor', 'plant', 8, '꽃 핀 선인장', 'Blooming cactus', 0.26, 0.18, 0.34, { small: true }],
+    ['plant_tulips', 'floor', 'plant', 9, '튤립 꽃병', 'Vase of tulips', 0.26, 0.22, 0.46, { small: true }],
+    ['plant_tray', 'floor', 'plant', 10, '다육이 삼 형제', 'Three little succulents', 0.46, 0.18, 0.18, { small: true }],
+    ['plant_hanging', 'wall', 'plant', 15, '벽걸이 아이비', 'Hanging ivy', 0.5, 0.4, 0.8, {}],
+    // ---- music, play, animals ----
+    ['piano', 'floor', 'play', 100, '피아노', 'Piano', 1.46, 1.04, 1.34, { seats: 1 }],
+    ['guitar', 'floor', 'play', 24, '기타', 'Guitar', 0.38, 0.4, 1.02, {}],
+    ['gramophone', 'floor', 'play', 42, '축음기', 'Gramophone', 0.6, 0.54, 1.32, {}],
+    ['radio', 'floor', 'play', 14, '옛날 라디오', 'Old radio', 0.44, 0.22, 0.36, { small: true }],
+    ['aquarium', 'floor', 'play', 56, '어항', 'Fish tank', 0.92, 0.46, 1.12, {}],
+    ['globe', 'floor', 'play', 13, '지구본', 'Globe', 0.34, 0.28, 0.4, { small: true }],
+    ['telescope', 'floor', 'play', 48, '망원경', 'Telescope', 0.68, 0.78, 1.36, {}],
+    ['rocking_horse', 'floor', 'play', 36, '흔들 목마', 'Rocking horse', 0.4, 0.98, 0.9, {}],
+    ['toy_train', 'floor', 'play', 30, '장난감 기차', 'Toy train', 1.18, 0.86, 0.28, { low: true }],
+    ['blocks', 'floor', 'play', 7, '나무 블록', 'Building blocks', 0.38, 0.28, 0.32, { small: true }],
+    ['bear', 'floor', 'play', 12, '곰 인형', 'Teddy bear', 0.36, 0.34, 0.42, { small: true }],
+    ['cat_house', 'floor', 'play', 44, '고양이 집', 'House for the cat', 0.84, 0.74, 0.82, {}],
+    ['cat_tower', 'floor', 'play', 58, '캣타워', 'Cat tower', 0.82, 0.6, 1.52, {}],
+    // ---- for the wall ----
+    ['clock_wall', 'wall', 'wall', 14, '고양이 벽시계', 'Cat wall clock', 0.42, 0.1, 0.56, {}],
+    ['mirror_wall', 'wall', 'wall', 26, '물결 거울', 'Wavy mirror', 0.62, 0.08, 0.9, {}],
+    ['shelf_wall', 'wall', 'wall', 20, '벽 선반', 'Wall shelf', 0.92, 0.2, 0.32, {}],
+    ['garland', 'wall', 'wall', 10, '깃발 가랜드', 'Bunting', 1.74, 0.04, 0.4, {}],
+    ['poster_shapes', 'wall', 'wall', 8, '도형 포스터', 'Poster of shapes', 0.6, 0.04, 0.8, {}],
+    ['poster_waves', 'wall', 'wall', 8, '물결 포스터', 'Poster of waves', 0.6, 0.04, 0.8, {}],
+    ['kite_wall', 'wall', 'wall', 12, '방패연', 'Korean shield kite', 0.54, 0.02, 0.88, {}],
+    ['curtain', 'wall', 'wall', 30, '창문 커튼', 'Window curtains', 2.1, 0.14, 2.84, { over: true }],
+    // ---- rugs ----
+    ['rug_round', 'rug', 'rug', 18, '동그란 러그', 'Round rug', 1.8, 1.8, 0.02, {}],
+    ['rug_stripe', 'rug', 'rug', 16, '줄무늬 러그', 'Striped rug', 1.9, 1.2, 0.02, {}],
+    ['rug_flower', 'rug', 'rug', 24, '꽃 러그', 'Flower rug', 1.7, 1.7, 0.02, {}],
+    ['rug_cloud', 'rug', 'rug', 22, '구름 러그', 'Cloud rug', 2.0, 1.25, 0.02, {}],
+    ['rug_heart', 'rug', 'rug', 20, '하트 러그', 'Heart rug', 1.4, 1.25, 0.02, {}],
+    // ---- wallpapers and floorings ----
+    ['paper_cream', 'paper', 'surface', 0, '크림색 벽', 'Cream walls', 0, 0, 0, {}],
+    ['paper_stripe', 'paper', 'surface', 20, '줄무늬 벽지', 'Striped wallpaper', 0, 0, 0, {}],
+    ['paper_dots', 'paper', 'surface', 20, '물방울 벽지', 'Polka-dot wallpaper', 0, 0, 0, {}],
+    ['paper_flower', 'paper', 'surface', 28, '꽃무늬 벽지', 'Flowered wallpaper', 0, 0, 0, {}],
+    ['paper_leaf', 'paper', 'surface', 28, '나뭇잎 벽지', 'Leafy wallpaper', 0, 0, 0, {}],
+    ['paper_star', 'paper', 'surface', 34, '별구름 벽지', 'Star and cloud wallpaper', 0, 0, 0, {}],
+    ['boards_oak', 'boards', 'surface', 0, '참나무 마루', 'Oak boards', 0, 0, 0, {}],
+    ['boards_white', 'boards', 'surface', 24, '우윳빛 마루', 'Milk-white boards', 0, 0, 0, {}],
+    ['boards_herring', 'boards', 'surface', 32, '헤링본 마루', 'Herringbone floor', 0, 0, 0, {}],
+    ['tiles_check', 'boards', 'surface', 28, '체크 타일', 'Chequered tiles', 0, 0, 0, {}],
+    ['tiles_terra', 'boards', 'surface', 28, '테라코타 타일', 'Terracotta tiles', 0, 0, 0, {}],
+  ];
+  const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, ...more, index }));
+  const byKey = new Map(items.map(i => [i.key, i]));
+  window.ATELIER_ITEMS = Object.freeze(items);
+  // The tabs of the shop, in this order: [group, icon].
+  window.ATELIER_GROUPS = Object.freeze([['seat', 'sit'], ['table', 'drink'], ['bed', 'heart'], ['shelf', 'hanger'], ['art', 'palette'], ['light', 'sun'], ['plant', 'sprout'], ['play', 'puzzle'], ['wall', 'picture'], ['rug', 'flower'], ['surface', 'home']]);
+  // Its ?v= is part of the address: raise it when the sheet is made again.
+  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=1', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
+  window.atelierItem = key => byKey.get(key) || null;
+  window.atelierItemName = key => { const i = byKey.get(key); return i ? (window.CURRENT_LANG === 'ko' ? i.ko : i.en) : ''; };
+  // Its picture, `size` css pixels square. Decorative: the caller writes the name beside it or labels the button.
+  window.atelierItemPic = (key, size = 64) => {
+    const el = document.createElement('span'), i = byKey.get(key), S = window.ATELIER_SHEET;
+    el.className = 'atelier-item-pic'; el.setAttribute('aria-hidden', 'true');
+    el.style.cssText = `display:inline-block;flex:none;width:${size}px;height:${size}px;`;
+    if (i) {
+      el.style.backgroundImage = `url("${S.url}")`; el.style.backgroundSize = `${S.cols * size}px ${S.rows * size}px`;
+      el.style.backgroundPosition = `${-(i.index % S.cols) * size}px ${-Math.floor(i.index / S.cols) * size}px`;
+    }
+    return el;
+  };
+})();
