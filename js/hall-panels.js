@@ -152,7 +152,8 @@
       if (garden) say('sprout', 'mint', 'gardenHelp', tr('gardenHelpText'));
       if (settings.hallPatternEnabled !== false) say('hanger', 'pink', 'hallHelpSew', tr('hallHelpSewText'));
       say('sit', 'mint', 'hallHelpSit', tr('hallHelpSitText'));
-      if (settings.hallShareEnabled !== false) say('gift', 'butter', 'hallHelpShare', tr('hallHelpShareText'));
+      if (settings.hallShareEnabled !== false) say('cookie', 'butter', 'hallHelpShare', tr('hallHelpShareText'));
+      if (settings.hallGiftEnabled === true) say('gift', 'pink', 'hallHelpPresent', tr('hallHelpPresentText'));
       say('flower', 'pink', 'hallHelpFlower', tr('hallHelpFlowerText'));
       if (settings.hallCatEnabled !== false) say('cat', 'lilac', 'hallHelpCat', tr('hallHelpCatText'));
       say('door', 'blue', 'hallHelpDoor', tr('hallHelpDoorText'));

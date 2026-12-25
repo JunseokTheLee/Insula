@@ -121,6 +121,7 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
   animation:hallUp .46s var(--h-spring) backwards;
 }
 .hall-can .h-btn[data-slot="snack"]{--face:var(--h-mint);--lip:var(--h-mint-lip);}
+.hall-can .h-btn[data-slot="gift"]{--face:var(--h-pink);--lip:var(--h-pink-lip);}
 .hall-can .h-btn[data-slot="pet"]{--face:#ffe39a;--lip:var(--h-butter-lip);}
 .hall-can .h-btn[data-slot="cat"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
 /* The picture hops three times and then keeps still. */

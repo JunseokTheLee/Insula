@@ -40,7 +40,10 @@
 //                           { type: 'pet', cat, x, z, at }  I stroke it (not told when I have nearly
 //                           used up my messages: nothing else holds these back) ·
 //                           { type: 'water', zone, plot, plant, colors }  I have watered a plant of the garden;
-//                           what has become of it everybody reads from the database
+//                           what has become of it everybody reads from the database ·
+//                           { type: 'present', to, key }  I gave them that to keep · { type: 'box', key }  I put
+//                           it into the box of the artist whose room this is. Only to be looked at: whether
+//                           something is really theirs now, whoever it is for asks the database
 //   net.count               people in the room, me included (1 when alone or not connected)
 //   net.online              true while connected
 //   net.dispose()
@@ -399,6 +402,8 @@
       if (m.t === 'flower' && Number.isSafeInteger(m.w)) call(on.act, p.id, { type: 'flower', work: m.w });
       const item = typeof m.g === 'string' ? window.hallItem(m.g) : null, to = seen.get(m.to);
       if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'share', to: m.to, key: item.key, half: !!m.h });
+      if (m.t === 'present' && item && item.key !== 'sprout' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'present', to: m.to, key: item.key });
+      if (m.t === 'box' && item && item.key !== 'sprout') call(on.act, p.id, { type: 'box', key: item.key });
       if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && Number.isInteger(m.c) && m.c >= 0 && m.c < CATS && within(m.x, 200) && within(m.z, 200)) {
         const at = Date.now(); call(on.act, p.id, { type: m.t, cat: m.c, key: m.t === 'cat' ? item.key : undefined, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
       }
@@ -494,6 +499,8 @@
       if (a.type === 'water') send('a', { i: self, k: key, t: 'water', z: a.zone, n: a.plot, p: Number(a.plant), c: a.colors.map(c => c.slice(1)).join('') });
       else if (a.type === 'flower') send('a', { i: self, k: key, t: 'flower', w: Number(a.work) });
       else if (a.type === 'share') send('a', { i: self, k: key, t: 'gift', to: a.to, g: a.key, h: a.half ? 1 : 0 });
+      else if (a.type === 'present') send('a', { i: self, k: key, t: 'present', to: a.to, g: a.key });
+      else if (a.type === 'box') send('a', { i: self, k: key, t: 'box', g: a.key });
       else if (a.type === 'cat') send('a', { i: self, k: key, t: 'cat', c: a.cat, g: a.key, x: r2(a.x), z: r2(a.z), at: a.at });
       else if (a.type === 'pet' && coins(now()) >= 3) send('a', { i: self, k: key, t: 'pet', c: a.cat, x: r2(a.x), z: r2(a.z), at: a.at });
     }

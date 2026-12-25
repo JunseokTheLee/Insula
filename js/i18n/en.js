@@ -280,6 +280,10 @@ const T = {
   // Presents (js/hall-gift.js). The sheet and the card:
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   // Presents. What js/hall.js says about them:
+  hallPresent: 'Give a present', hallPresentArtist: 'A present for the artist', hallPresentBoxHint: 'Stand at the present box to give this artist something', hallPresentBoxMine: 'Presents from your visitors arrive in this box',
+  hallPresentGiven: 'Your present is theirs now · {item}', hallPresentSent: 'Your present is on its way to {name} · {item}',
+  hallHelpPresent: 'Give a present', hallHelpPresentText: 'Stand next to somebody and a button to give them a present comes up. Pick a snack or something to wear out of your own things. In an artist’s room, stand at the present box to give one to that artist, who need not be there.',
+  hallJoinPresent: 'A present for the artist?', hallJoinPresentText: 'Signed in, you get a snack or something to wear for every game you finish, and you can give those to an artist.',
   hallBack: 'Welcome, {name}!', hallLookKept: 'The colors you collected are saved',
   // [/hall: asking a guest]
   // [hall: being shown around — js/hall-guide.js]

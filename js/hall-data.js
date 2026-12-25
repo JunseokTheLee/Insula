@@ -46,6 +46,13 @@
 //                                   Call as often as you like; writes are gathered.
 //   Hall.data.eatSnack(key)         { ok, left, reason }
 //   Hall.data.feedCat(key)          { ok, left, reason }   one of my treats for the cat (slot 'cat')
+//   Hall.data.givePresent(to, key, room)   { ok, left, reason }   one of my things becomes somebody else's; to:
+//                                   their user id; room: they are the artist of the room I am in, who need
+//                                   not be there. reason also 'has' (they own it already) | 'many' (enough
+//                                   presents for now)
+//   Hall.data.openPresents()        [{ key, by: 'near' | 'room' }] what I have been given and not been shown yet;
+//                                   shown from then on
+//   Hall.data.loadItems()           Map<key, qty> all I own by now, or null when it cannot be read
 //   Hall.data.loadFlowers(workIds)  Map<workId, { live, mine, until }>   only works that have one
 //   Hall.data.placeFlower(workId)   { ok, live, until, reason }
 //   Hall.data.flowerTotals()        Map<workId, n>: every flower ever given to each of MY works, those
@@ -60,7 +67,8 @@
 //   reason: 'signin' | 'own' | 'already' | 'none' | 'off' | 'error'
 //
 // THE DATABASE SIDE is supabase/supabase_hall.sql, and updates/0060_hall_welcome.sql
-// for the welcome present: functions only, and they check everything again.
+// for the welcome present, updates/0066_hall_present.sql for presents:
+// functions only, and they check everything again.
 // Pieces of artworks on the clothes (look.patches, js/hall-patches.js) go into
 // the account with updates/0062_hall_patches.sql; without it they stay in this
 // browser.
@@ -80,7 +88,7 @@
   const PATCHES_KEY = 'weavo.hall.patches';     // { id, patches }: an account's, while the database has no place for them
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, saveLook, eatSnack, feedCat, loadFlowers, placeFlower, flowerTotals, myName, cleanLook, who: whoIsIt, thumbs };
+  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, saveLook, loadItems, eatSnack, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, cleanLook, who: whoIsIt, thumbs };
 
   // ---------- rooms ----------
   async function loadRooms(settings) {
@@ -206,7 +214,7 @@
   }
   // …for something that needs an account and may be refused. `empty` fills in
   // for an answer that never came.
-  const REASONS = ['own', 'already', 'none', 'off'];
+  const REASONS = ['own', 'already', 'none', 'off', 'has', 'many'];
   async function act(fn, args, empty) {
     if (!me.id) return { ok: false, ...empty, reason: 'signin' };
     const { data, off } = await ask(fn, args);
@@ -306,10 +314,18 @@
       // A look saved in the meantime may be missing from this answer.
       if (me.id !== id || saves !== before) continue;
       if (!data) return { ...asGuest(true), ...(account === id && { look: worn }) };      // known since before: not a guest's clothes
-      const items = new Map(sprout);
-      for (const i of data.items || []) if (window.hallItem(i.key) && i.qty > 0) items.set(i.key, i.qty);
+      const items = itemsOf(data);
       return { signedIn: true, ready: true, look: myLook(id, data, items), items, flowers: Number(data.flowers) || 0, brought: moves !== began };
     }
+  }
+  function itemsOf(data) {
+    const items = new Map([['sprout', 1]]);
+    for (const i of data.items || []) if (window.hallItem(i.key) && i.qty > 0) items.set(i.key, i.qty);
+    return items;
+  }
+  async function loadItems() {
+    const id = me.id, { data } = id && account === id ? await ask('hall_me') : {};
+    return data && me.id === id ? itemsOf(data) : null;
   }
   // The account's look, together with what this browser still has for it. No
   // waiting in here: another tab must not come in between reading and taking.
@@ -425,8 +441,13 @@
   }
 
   function eatSnack(key) { return act('hall_eat_snack', { p_key: key }, { left: 0 }); }
-  // (hall_give_snack in the database puts a snack into somebody's bag. Not used
-  // since 2026-12-24: one that is shared is eaten by both on the spot.)
+  // (hall_give_snack in the database is not used since 2026-12-24: a snack that
+  // is shared is eaten by both on the spot, and hall_gift gives anything away.)
+  function givePresent(to, key, room) { return act('hall_gift', { p_to: to, p_key: key, p_room: !!room }, { left: 0 }); }
+  async function openPresents() {
+    const { data } = me.id ? await ask('hall_open_presents') : {};
+    return (Array.isArray(data) ? data : []).filter(p => p && window.hallItem(p.key)).map(p => ({ key: p.key, by: p.by === 'room' ? 'room' : 'near' }));
+  }
   function feedCat(key) { return act('hall_feed_cat', { p_key: key }, { left: 0 }); }
 
   // ---------- flowers ----------

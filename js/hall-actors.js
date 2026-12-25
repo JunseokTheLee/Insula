@@ -31,6 +31,9 @@
 //   actors.share(fromId, toId, key)      the two turn to one another to eat the same snack together, from
 //                                  the beginning (null = me). Another visitor is seen with it at once; if
 //                                  no word of it comes from them, it goes away again
+//   actors.present(fromId, toId, key)    something to keep flies from one's hands into the other's, who jumps for
+//                                  joy (null = me)
+//   actors.offer(id, to)           holds something out toward { x, z }: into the box of an artist's room
 //   actors.treat(id, key, to, late)      a cat's treat flies from a hand to { x, y, z } before it, 0.8 s
 //                                  in all; late: ms of them that have already passed
 //   actors.pet(id, spot)           strokes a cat; spot from Hall.cats.pet. Waits until the cat is there and
@@ -99,7 +102,7 @@
       get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.pop || p.petting); },
       dress(look) { me.look = look; clothe(me.doll, look); },
       paintOf: null, can(on) { if (me.doll.can) me.doll.can(on); }, repaint() { if (me.doll.repaint) me.doll.repaint(); },
-      place, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, treat, pet, soak, peer, gone, clear, update, clearView,
+      place, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, present, offer, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
@@ -222,6 +225,15 @@
       const a = find(fromId), b = find(toId); if (!a || !b) return;
       turnToward(a, b); turnToward(b, a); a.ate = 0; a.along = null; if (a === me || b === me) sound.play('gift');
       for (const p of [a, b]) if (key && p !== me && !p.walking && !p.vx && !p.vz && !p.hop) { p.soon = { key, t: HOPED }; setEat(p, key); }
+    }
+    function offer(id, to) { const a = find(id); if (a && !a.walking && !a.hop) { turnToward(a, to); gesture(id, 'give'); } }
+    // Somebody who is just walking on, or eating, has no hand free: then the thing only flies over to them.
+    function present(fromId, toId, key) {
+      const a = find(fromId), b = find(toId); if (!a || !b || a === b) return; const ready = p => !p.walking && !p.hop && !p.petting;
+      if (ready(a)) { turnToward(a, b); gesture(fromId, 'give'); }
+      if (ready(b)) { turnToward(b, a); if (!b.eat) setTimeout(() => { if (ready(b)) gesture(toId, 'take').then(() => { if (ready(b) && !b.busy && !b.eat) gesture(toId, 'cheer'); }); }, 260); }
+      const model = H.items.build(THREE, key); if (!model) return;
+      scene.add(model); flying.push({ model, a, b, t: -0.4, time: 0.8 }); sound.play('gift');
     }
     function treat(id, key, to, late = 0) {
       const a = find(id); if (!a) return;
