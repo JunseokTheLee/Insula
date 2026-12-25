@@ -298,7 +298,7 @@ const T = {
   hallGuidePlant: '식물을 눌러 보세요', hallGuidePlantGood: '여러 그림의 색이 모여 자란 식물이에요', hallGuidePlantTell: '식물을 누르면 그 안에 담긴 그림을 볼 수 있어요',
   hallGuideCan: '물감이 {have}/{need} 모였어요. 새로운 그림을 볼 때마다 하나씩 차요', hallGuideCanFull: '물감이 가득 찼어요! 그림 {need}점의 색이 모였어요',
   hallGuideSow: '물감이 가득 차면 물뿌리개를 들고 꽃밭에 첫 꽃을 심어요', hallGuideSowMore: '물감이 가득 차면 새로 심거나 내 식물에 물을 줘요', hallGuideSowGuest: '물감이 가득 차면 로그인하고 첫 꽃을 심을 수 있어요',
-  hallGuideFind: '꽃을 심은 뒤에 누르면 내 식물 앞으로 데려다줘요', hallGuideFindMine: '누를 때마다 내 식물 앞으로 데려다줘요',
+  hallGuideFind: '꽃을 심은 뒤에 누르면 내 식물 앞으로 데려다줘요', hallGuideFindMine: '내 식물이 있는 곳을 보고, 그 앞까지 바로 갈 수 있어요',
   hallGuidePads: '놀이판에 올라서면 미니 게임을 할 수 있어요', hallGuidePadsCat: '놀이판에 올라서면 게임을 해요. 고양이 푯말 옆에서는 고양이 간식이 나와요',
   hallGuideCat: '고양이를 만났어요! 아래 단추로 쓰다듬어 보세요', hallGuideShare: '곁에 누가 있네요! 아래 단추로 간식 하나를 같이 먹어 보세요',
   hallGuideAgain: '전시장 편 다시 하기', hallGuideAgainGarden: '정원 편 다시 하기',
@@ -334,6 +334,9 @@ const T = {
   gardenSignBy: '{name}{iga} 키운 나무', gardenSignByNobody: '함께 가꾸는 나무', gardenSignWorks: '{n}개의 작품이 이 나무의 일부가 되었습니다.', gardenSignWorksOne: '작품 하나가 이 나무의 일부가 되었습니다.',
   gardenJoinTitle: '정원에 심어 볼까요?', gardenJoinText: '모은 물감은 그대로 둘게요. 로그인하면 정원에 심을 수 있고, 심은 식물은 모두가 함께 거니는 정원에 남아요.',
   gardenHelp: '우리의 정원', gardenHelpText: '서로 다른 그림을 천천히 보면 몸에 물감이 모여요. 가득 차면 정원에 나가 새싹을 심거나 내 식물에 물을 줘요.',
+  gardenMap: '내 식물 지도', gardenMapOpen: '내 식물 지도 열기', gardenMapZones: '정원 고르기', gardenMapZone: '정원 {n}', gardenMapZoneLabel: '정원 {n}, 내 식물 {count}개', gardenMapHere: '지금 있는 곳',
+  gardenMapSea: '바다', gardenMapHall: '전시장', gardenMapTap: '식물을 누르면 그 앞까지 갈 수 있어요', gardenMapEmpty: '이 정원에는 아직 심은 식물이 없어요',
+  gardenMapThirsty: '물이 더 필요해요 {n}', gardenMapGrown: '다 자랐어요 {n}', gardenMapGrownLine: '다 자랐어요', gardenMapGo: '여기로 가기', gardenMapTour: '차례로 둘러보기', gardenMapTourOn: '이어서 둘러보기 {n}/{of}',
   // [/garden]
 
   selectDisabilitiesPlaceholder: '장애 유형 선택…',

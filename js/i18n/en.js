@@ -298,7 +298,7 @@ const T = {
   hallGuidePlant: 'Tap a plant', hallGuidePlantGood: 'It grew from the colors of many pictures', hallGuidePlantTell: 'Tap a plant to see the pictures in it',
   hallGuideCan: 'Your paint: {have}/{need}. Every new picture you look at adds one', hallGuideCanFull: 'Full of paint! The colors of {need} pictures are in it',
   hallGuideSow: 'Once full, plant your first flower in a flower bed', hallGuideSowMore: 'Once full, plant something new or water your own plants', hallGuideSowGuest: 'Once full, sign in and plant your first flower',
-  hallGuideFind: 'After planting, this takes you to your plant', hallGuideFindMine: 'Every press takes you to one of your plants',
+  hallGuideFind: 'After planting, this takes you to your plant', hallGuideFindMine: 'See where your plants are, and go straight to one',
   hallGuidePads: 'Step onto a pad to play a mini game', hallGuidePadsCat: 'Step onto a pad to play. The one by the cat sign gives cat treats',
   hallGuideCat: 'You met a cat! Stroke it with the button below', hallGuideShare: "Somebody's beside you! Share a snack with the button below",
   hallGuideAgain: 'Show me the hall again', hallGuideAgainGarden: 'Show me the garden again',
@@ -333,6 +333,9 @@ const T = {
   gardenSignBy: 'Grown by {name}', gardenSignByNobody: 'A tree we grow together', gardenSignWorks: '{n} artworks have become part of this tree.', gardenSignWorksOne: '1 artwork has become part of this tree.',
   gardenJoinTitle: 'Shall we plant it?', gardenJoinText: 'Your paint is kept just as it is. Sign in and you can plant; what you plant stays in the garden everybody strolls through.',
   gardenHelp: 'Our Garden', gardenHelpText: 'Take your time with different pictures and your body fills with paint. Once it is full, go out into the garden to plant a sprout or water your own plant.',
+  gardenMap: 'My Plants', gardenMapOpen: 'Open the map of my plants', gardenMapZones: 'Choose a garden', gardenMapZone: 'Garden {n}', gardenMapZoneLabel: 'Garden {n}, my plants: {count}', gardenMapHere: 'You are here',
+  gardenMapSea: 'Sea', gardenMapHall: 'Hall', gardenMapTap: 'Tap a plant to go there', gardenMapEmpty: 'You have no plants in this garden yet',
+  gardenMapThirsty: 'Need water: {n}', gardenMapGrown: 'Grown: {n}', gardenMapGrownLine: 'It is fully grown', gardenMapGo: 'Go there', gardenMapTour: 'Visit them all', gardenMapTourOn: 'Keep visiting {n}/{of}',
   // [/garden]
 
   selectDisabilitiesPlaceholder: 'Select disabilities…',
