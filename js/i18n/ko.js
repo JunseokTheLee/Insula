@@ -323,6 +323,42 @@ const T = {
   hallGuideCat: '고양이를 만났어요! 아래 단추로 쓰다듬어 보세요', hallGuideShare: '곁에 누가 있네요! 아래 단추로 간식 하나를 같이 먹어 보세요',
   hallGuideAgain: '전시장 편 다시 하기', hallGuideAgainGarden: '정원 편 다시 하기',
   // [/hall: being shown around]
+  // [atelier photo] js/hall-atelier-photo.js
+  atelierPhotoTake: '사진 찍기', atelierPhotoPoses: '자세 고르기', atelierPose_stand: '서기', atelierPose_wave: '손 흔들기', atelierPose_cheer: '만세', atelierPose_shy: '수줍게', atelierPose_sit: '앉기',
+  atelierPhotoShutter: '찰칵, 찍기', atelierPhotoNear: '가까이', atelierPhotoFar: '멀리', atelierPhotoHang: '벽에 걸기', atelierPhotoAgain: '다시 찍기', atelierPhotoStop: '그만두기',
+  atelierPhotoTell: '벽에 걸면 이 방에 오는 사람들에게 내 이름과 날짜가 보여요.', atelierPhotoHanging: '벽에 걸고 있어요…', atelierPhotoHung: '사진을 벽에 걸었어요',
+  atelierPhotoFailedTake: '사진을 찍지 못했어요. 조금 뒤에 다시 해 주세요', atelierPhotoFailed: '사진을 걸지 못했어요. 조금 뒤에 다시 해 주세요.', atelierPhotoSignin: '로그인하면 사진을 찍어 벽에 걸 수 있어요.',
+  atelierPhotoClosed: '지금은 이 아뜰리에에 사진을 걸 수 없어요.', atelierPhotoToday: '오늘 이 방에 걸 수 있는 사진을 모두 걸었어요. 내일 또 걸어 주세요.', atelierPhotoFull: '벽과 앨범이 가득 찼어요.', atelierPhotoRest: '지금은 사진 찍기가 쉬고 있어요.',
+  atelierPhotoAlbum: '폴라로이드', atelierPhotoAlt: '{name}의 폴라로이드', atelierPhotoNth: '{of}장 가운데 {n}번째', atelierPhotoPrev: '앞 사진', atelierPhotoNext: '다음 사진',
+  atelierPhotoFirst: '첫 사진을 걸어 주세요', atelierPhotoNone: '아직 걸린 사진이 없어요', atelierPhotoReading: '사진을 불러오고 있어요…', atelierPhotoUnread: '사진을 불러오지 못했어요. 조금 뒤에 다시 열어 주세요',
+  atelierPhotoOff: '사진 떼기', atelierPhotoOffAsk: '이 사진을 벽에서 뗄까요? 되돌릴 수 없어요.', atelierPhotoOffFailed: '사진을 떼지 못했어요. 조금 뒤에 다시 해 주세요',
+  // [/atelier photo]
+
+  // [atelier: 내 아뜰리에 — js/hall-atelier.js, js/hall-world.js, js/hall-panels.js, js/hall-garden-ui.js]
+  atelierMine: '내 아뜰리에', atelierOf: '{name}의 아뜰리에', atelierRoom: '아뜰리에', atelierDoor: '작업실', atelierPlate: '내가 꾸미는 작은 작업실',
+  atelierKnock: '똑똑, 문을 두드리고 있어요', atelierClosed: '지금은 문이 닫혀 있어요. 다음에 또 와 주세요', atelierNone: '아직 문을 열지 않은 아뜰리에예요', atelierFailed: '지금은 들어갈 수 없어요. 조금 뒤에 다시 와 주세요', atelierSignupFirst: '가입을 마치면 내 아뜰리에가 생겨요',
+  atelierGo: '아뜰리에 놀러 가기', atelierInvite: '놀러 오세요', atelierInvited: '내 아뜰리에에 놀러 오라고 했어요', atelierInvitation: '아뜰리에에 놀러 오래요! 단추를 누르면 함께 가요',
+  atelierFit: '꾸미기', atelierPhoto: '사진 찍기', atelierDoorFor: '공개 범위',
+  atelierGrown: '아뜰리에가 넓어졌어요!', atelierHintArrange: '가구를 끌어서 옮겨 보세요', atelierHintEmpty: '꾸미기를 눌러 첫 가구를 놓아 보세요', atelierHintMine: '서로 다른 것을 더 놓으면 방이 넓어져요', atelierHintVisit: '편하게 둘러보고 쉬었다 가세요',
+  atelierWelcome: '내 아뜰리에가 생겼어요!', atelierWelcomeText: '창가에 바다가 보이는 작은 작업실이에요. 가구와 소품을 놓을수록 방이 조금씩 넓어져요.', atelierGiftFruits: '그림열매 {n}개', atelierGiftStool: '참나무 스툴 하나',
+  atelierWho: '누가 놀러 올 수 있나요?', atelierWhoAll: '모두', atelierWhoAllText: '전시장에 온 누구나 들어올 수 있어요', atelierWhoFollow: '내가 팔로우하는 사람', atelierWhoFollowText: '내가 팔로우하는 작가와 회원만 들어올 수 있어요', atelierWhoMe: '나만', atelierWhoMeText: '문을 닫고 혼자 있을래요', atelierWhoDone: '이렇게 할게요', atelierWhoFailed: '저장하지 못했어요. 조금 뒤에 다시 해 주세요',
+  atelierNowAll: '이제 누구나 놀러 올 수 있어요', atelierNowFollow: '이제 내가 팔로우하는 사람이 놀러 올 수 있어요', atelierNowMe: '이제 나만 들어올 수 있어요',
+  atelierHelp: '내 아뜰리에', atelierHelpText: '메뉴에서, 또는 정원의 큰 나무 밑 작은 문으로 들어가요. 그림열매로 가구를 사서 꾸미고, 서로 다른 것을 더 놓을수록 방이 넓어져요. 인사를 나눈 분을 초대할 수도 있어요.',
+  hallJoinAtelier: '내 작업실을 갖고 싶다면', hallJoinAtelierText: '로그인하면 창가에 바다가 보이는 작은 아뜰리에가 생겨요. 가구를 놓아 꾸밀수록 방이 넓어져요.',
+  // [/atelier]
+  // [atelier shop: 가구 데려오기와 방 꾸미기 — js/hall-atelier-shop.js]
+  atelierShop: '가구 데려오기', atelierShopKinds: '종류', atelierShopFruits: '그림열매 {n}개', atelierShopFruitsNone: '그림열매', atelierShopHave: '{n}개 있어요', atelierShopFree: '처음부터 내 것이에요', atelierShopBasic: '기본', atelierShopMine: '이미 내 것이에요',
+  atelierShopBuy: '열매 {n}개로 데려오기', atelierShopSure: '그림열매 {n}개를 쓸까요?', atelierShopLeft: '데려오면 {n}개가 남아요', atelierShopYes: '데려올래요', atelierShopNotNow: '아니요', atelierShopNo: '더 둘러보기', atelierShopPut: '방에 놓기', atelierShopUse: '이것으로 바꾸기',
+  atelierShopFew: '열매가 {n}개 더 필요해요 · 정원에서 딸 수 있어요', atelierShopFull: '같은 것은 {n}개까지 데려올 수 있어요', atelierShopWait: '데려오고 있어요', atelierShopCame: '{name} 데려왔어요. 보관함에 있어요',
+  atelierShopLost: '답이 오지 않았어요. 한 번 더 눌러 주세요. 열매가 두 번 쓰이지는 않아요', atelierShopFailed: '지금은 데려오지 못했어요. 잠시 뒤에 다시 해 주세요',
+  atelierGroupSeat: '앉을 곳', atelierGroupTable: '탁자', atelierGroupBed: '쉴 곳', atelierGroupShelf: '수납', atelierGroupArt: '작업 도구', atelierGroupLight: '조명', atelierGroupPlant: '식물', atelierGroupPlay: '놀이', atelierGroupWall: '벽 장식', atelierGroupRug: '러그', atelierGroupSurface: '벽지·바닥',
+  atelierArrange: '방 꾸미기', atelierArrangeDone: '완료', atelierArrangeCancel: '취소', atelierArrangeTurn: '돌리기', atelierArrangeAway: '치우기', atelierArrangeSaving: '저장 중',
+  atelierArrangeFailed: '저장하지 못했어요. 꾸민 모습은 그대로 있으니 완료를 다시 눌러 주세요', atelierArrangeMissing: '가지고 있지 않은 것이 있어 보관함을 다시 정리했어요. 완료를 다시 눌러 주세요', atelierArrangeLost: '저장하지 못했어요. 꾸미기를 다시 열면 이어서 할 수 있어요', atelierResumed: '꾸미던 모습에서 이어서 해요',
+  atelierGrowCount: '서로 다른 소품 {n}/{most}', atelierGrowHow: '놓으면 방이 넓어져요', atelierGrowReady: '완료하면 방이 넓어져요!', atelierGrowAll: '서로 다른 소품 {n}가지',
+  atelierTray: '무엇을 볼까요', atelierTrayBox: '보관함', atelierTrayUp: '놓은 것', atelierTrayPaper: '벽지', atelierTrayBoards: '바닥', atelierTrayMore: '새로 데려오기', atelierTrayEmpty: '가진 것을 모두 놓았어요', atelierTrayNone: '아직 놓은 것이 없어요',
+  atelierNoRoom: '여기에는 빈자리가 없어요', atelierNoRoomFor: '빈자리가 없어요. 다른 것을 조금 치워 주세요: {name}', atelierNoTurn: '돌릴 자리가 모자라요', atelierMostThings: '한 방에는 {n}개까지 놓을 수 있어요',
+  atelierPutAway: '보관함에 넣었어요: {name}', atelierMoved: '{name}: 왼쪽 벽에서 {x}미터, 안쪽 벽에서 {z}미터', atelierMovedWall: '{name}: 벽을 따라 {u}미터, 높이 {y}미터',
+  // [/atelier shop]
   // [garden: 우리의 정원 — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   // {iga}: 이 or 가, whichever the name before it takes (words.iga); English leaves it out.
   gardenKindDaisy: '데이지', gardenKindDandelion: '민들레', gardenKindViolet: '제비꽃', gardenKindClover: '토끼풀', gardenKindForgetmenot: '물망초',

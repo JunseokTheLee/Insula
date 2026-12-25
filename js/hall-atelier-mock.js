@@ -1,0 +1,109 @@
+// The database of the ateliers, played in memory: local development only,
+// loaded by js/hall-mock.js for /ko/hall?mock&atelier and never on the real
+// site. The rules are those of supabase/updates/0070_atelier.sql.
+//   ?mock&atelier         an atelier nobody has been in yet, and 200 fruits
+//   ?mock&atelier=2 … 5   as it is on that level, with things in it; =full  level 5 and 60 things
+//   &room=atelier         begins in it (atelier-<my id>); &room=atelier-bot-0 … in that of a stroller
+//   &guest                looking on
+// Whose may be entered: bot-0, 2, 3 … yes; bot-1 has shut it ('closed'), bot-4 has none. Every artist with a room has
+// one, but for every third.
+"use strict";
+(function (H) {
+  H.startAtelierMock = function (params, settings, myId) {
+    // Stand-ins until js/hall-atelier-catalog.js is there (js/hall-atelier-room.js draws them as plain boxes).
+    if (!window.ATELIER_ITEMS) window.ATELIER_ITEMS = [
+      ['paper_cream', 'paper', 0, 0, 0, 0], ['paper_pink', 'paper', 8, 0, 0, 0], ['paper_mint', 'paper', 8, 0, 0, 0], ['boards_oak', 'boards', 0, 0, 0, 0], ['boards_honey', 'boards', 8, 0, 0, 0], ['stool_oak', 'floor', 0, 0.4, 0.4, 0.42, 1],
+      ['sofa_x', 'floor', 14, 1.5, 0.75, 0.8, 2], ['chair_x', 'floor', 6, 0.5, 0.5, 0.85, 1], ['bed_x', 'floor', 20, 1.1, 1.9, 0.7, 1], ['table_x', 'floor', 8, 1, 0.7, 0.6], ['shelf_x', 'floor', 10, 0.9, 0.35, 1.7], ['easel_x', 'floor', 9, 0.7, 0.6, 1.5], ['lamp_x', 'floor', 5, 0.35, 0.35, 1.4], ['plant_x', 'floor', 4, 0.4, 0.4, 0.9], ['cart_x', 'floor', 6, 0.5, 0.4, 0.7], ['toy_x', 'floor', 3, 0.3, 0.3, 0.4], ['books_x', 'floor', 2, 0.3, 0.25, 0.3], ['drum_x', 'floor', 7, 0.45, 0.45, 0.5],
+      ...Array.from({ length: 14 }, (_, i) => ['thing_' + 'abcdefghijklmn'[i], 'floor', 3, 0.3 + (i % 4) * 0.12, 0.3 + (i % 3) * 0.1, 0.3 + (i % 5) * 0.2]),
+      ['rug_x', 'rug', 7, 1.6, 1.1, 0.02], ['mat_x', 'rug', 4, 0.8, 0.5, 0.02], ['frame_x', 'wall', 3, 0.5, 0.05, 0.4], ['clock_x', 'wall', 5, 0.35, 0.08, 0.35], ['board_x', 'wall', 6, 0.8, 0.05, 0.6], ['lights_x', 'wall', 6, 1.2, 0.06, 0.25],
+    ].map(([key, kind, price, w, d, h, seats = 0]) => ({ key, kind, group: 'play', price, ko: key, en: key, w, d, h, seats }));
+    const P = H.atelierPlan, how = params.get('atelier'), full = how === 'full', items = () => window.ATELIER_ITEMS || [], of = key => items().find(i => i.key === key);
+    settings.atelierEnabled = H.mockAtelier = true; if (settings.atelierPhotos == null) settings.atelierPhotos = true;
+    const r = H.util.rng(20261225), any = l => l[Math.floor(r() * l.length)];
+    let purse = 200, been = !!how, lastPhoto = 0; const paid = new Map(), owned = new Map(), all = new Map(), album = new Map();
+    const have = () => (H.fruits && H.fruits.have != null ? H.fruits.have : purse);
+    const plain = { level: 1, most: 0, wall: 'paper_cream', floor: 'boards_oak', things: [], who: null };
+
+    // A room of that level with so many things in it, nothing inside another one and the middle left free.
+    function furnish(level, count, seed) {
+      const q = H.util.rng(seed), { w, d } = P.size(level), stand = items().filter(i => ['floor', 'rug', 'wall'].includes(i.kind)), things = [], taken = [];
+      const free = (x, z, a, b, on) => x - a / 2 > 0.12 && x + a / 2 < w - 0.12 && z - b / 2 > 0.12 && z + b / 2 < d - 0.12 && !(on === 'floor' && ((Math.hypot(x - w / 2, z - d / 2) < 1) || (x < 2.2 && z > d - 1.5))) && !taken.some(t => t.on === on && Math.abs(t.x - x) < (t.a + a) / 2 + 0.06 && Math.abs(t.z - z) < (t.b + b) / 2 + 0.06);
+      const wins = P.size(level).windows.map(([side, at]) => ({ side, u: at * (side === 'n' ? w : d) }));
+      for (let i = 0; i < 4000 && things.length < count && stand.length; i++) {
+        const k = things.length < stand.length ? stand[(things.length + (i % 7 ? 0 : i)) % stand.length] : stand[Math.floor(q() * stand.length)];
+        if (things.filter(t => t.key === k.key).length >= P.SAME || (k.price === 0 && things.some(t => t.key === k.key))) continue;
+        if (k.kind === 'wall') {
+          const side = ['n', 'w', 'e'][Math.floor(q() * 3)], along = side === 'n' ? w : d, u = 0.4 + q() * (along - 0.8), y = 1.45 + q() * 0.7;
+          if (wins.some(o => o.side === side && Math.abs(o.u - u) < 0.95 + k.w / 2) || things.some(t => t.wall === side && Math.abs(t.u - u) < (of(t.key).w + k.w) / 2 + 0.08)) continue;
+          things.push({ key: k.key, wall: side, u: Math.round(u * 100) / 100, y: Math.round(y * 100) / 100 }); continue;
+        }
+        // Most furniture stands along a wall, its front to the room.
+        const edge = k.kind === 'floor' && q() < 0.75 ? Math.floor(q() * 3) : -1, yaw = edge === 1 ? 1 : edge === 2 ? 3 : edge === 0 ? 0 : Math.floor(q() * 4), a = yaw % 2 ? k.d : k.w, b = yaw % 2 ? k.w : k.d;
+        const x = edge === 1 ? a / 2 + 0.14 : edge === 2 ? w - a / 2 - 0.14 : q() * w, z = edge === 0 ? b / 2 + 0.14 : q() * d;
+        if (!free(x, z, a, b, k.kind)) continue; taken.push({ x, z, a, b, on: k.kind }); things.push({ key: k.key, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, yaw });
+      }
+      return things;
+    }
+    const COUNT = [0, 3, 8, 16, 24, 34], PEOPLE = { 'bot-0': ['달빛수채화', 'Moonlight Watercolour'], 'bot-1': ['하늘을 그리는 사람', null], 'bot-2': ['Mellow Kim', null], 'bot-3': ['초록고양이', 'Green Cat'] };
+    const papers = kind => { const l = items().filter(i => i.kind === kind); return l.length ? any(l).key : null; };
+    function other(id) {
+      if (all.has(id)) return all.get(id); if (id === 'bot-4') return null;
+      const n = H.util.hash(id); if (!id.startsWith('bot-') && n % 3 === 0) return null;
+      const level = 1 + n % 5, s = { level, most: P.LEVELS[level - 1].most, wall: papers('paper') || 'paper_cream', floor: papers('boards') || 'boards_oak', things: furnish(level, COUNT[level], n), who: id === 'bot-1' ? 'me' : 'all' };
+      all.set(id, s); return s;
+    }
+    function ours() {
+      const id = myId(); if (all.has(id)) return all.get(id);
+      const level = full ? 5 : P.levelOf(P.LEVELS[Math.min(5, Math.max(1, how | 0)) - 1].most), s = { ...plain };
+      if (full || how > 1) { Object.assign(s, { level, most: P.LEVELS[level - 1].most, things: furnish(level, full ? P.MOST_THINGS : COUNT[level], 7), who: 'all' }); for (const t of s.things) owned.set(t.key, (owned.get(t.key) || 0) + 1); }
+      else if (how) s.who = 'all';
+      all.set(id, s); return s;
+    }
+    const mineOf = id => id === myId(), stateOf = id => (mineOf(id) ? ours() : other(id));
+    const owns = key => { const i = of(key); return Math.max(owned.get(key) || 0, i && i.price === 0 ? 1 : 0); };
+    const list = () => Object.fromEntries(items().filter(i => owns(i.key)).map(i => [i.key, owns(i.key)]));
+    const member = () => { if (!myId()) throw new Error('sign-in required'); };
+    const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' ? '' : 'closed'; };
+    const names = id => (mineOf(id) ? { id, username: '나', name_en: 'Me' } : { id, username: (PEOPLE[id] || ['도자기굽는밤'])[0], name_en: (PEOPLE[id] || [0, 'Night Potter'])[1] });
+    function photosOf(id) {
+      if (!album.has(id)) album.set(id, how || !mineOf(id) ? Array.from({ length: full ? 14 : 3 }, (_, i) => {
+        const s = stateOf(id), { w, d } = P.size(s.level), tint = () => '#' + ['f2a48f', 'f7dc8c', 'b9b4ec', 'b9d8a0', '8ec5e6', 'e98fb0'][Math.floor(r() * 6)];
+        return { id: ++lastPhoto, by: `bot-${i % 4}`, at: new Date(Date.now() - (i + 1) * 7.3e7).toISOString(), scene: { v: 1, look: { colors: [tint(), tint(), tint()], head: any((window.HALL_ITEMS || []).filter(k => k.slot === 'head').map(k => k.key)) || 'sprout', face: null, neck: null, patches: [], flower: null, paint: null }, pose: P.POSES[i % P.POSES.length], x: w / 2, z: d / 2, yaw: Math.PI, camera: { x: w / 2 + 0.5, y: 1.3, z: d - 0.4, tx: w / 2, ty: 0.8, tz: d / 2 }, room: { level: s.level, wall: s.wall, floor: s.floor, things: s.things } } };
+      }) : []);
+      return album.get(id);
+    }
+    const toPhoto = (p, owner) => ({ id: p.id, by: names(p.by), at: p.at, scene: p.scene, mine: p.by === myId(), owner });
+    const rpc = {
+      atelier_look: ({ p_owners: ids }) => ids.filter(id => !may(id)),
+      atelier_me: ({ p_enter: enter }) => {
+        member(); const first = !been, gift = first && enter; if (gift) { been = true; purse = have() + 10; }
+        return { ok: true, state: ours(), owned: list(), fruits: gift ? purse : have(), first, gift: gift ? { fruits: 10, key: 'stool_oak' } : null };
+      },
+      atelier_visit: ({ p_owner: id }) => { const no = may(id); return no ? { ok: false, state: null, reason: no } : { ok: true, state: stateOf(id), owner: names(id), reason: null }; },
+      atelier_save: ({ p_things: things, p_wall: wall, p_floor: floor }) => {
+        member(); const s = ours(), used = new Map(), no = reason => ({ ok: false, state: s, reason });
+        if (!Array.isArray(things) || things.length > P.MOST_THINGS) return no('place');
+        for (const t of things) used.set(t.key, (used.get(t.key) || 0) + 1);
+        for (const [key, n] of used) if (n > owns(key) || !['floor', 'rug', 'wall'].includes((of(key) || {}).kind)) return no('missing');
+        if (!owns(wall) || !owns(floor)) return no('missing');
+        const most = Math.max(s.most, used.size), next = P.clean({ ...s, things, wall, floor, most, level: P.levelOf(most) }); if (next.things.length !== things.length) return no('place');
+        all.set(myId(), next); return { ok: true, state: next, reason: null };
+      },
+      atelier_open: ({ p_who: to }) => { member(); if (['all', 'follow', 'me'].includes(to)) ours().who = to; return { ok: ours().who === to, state: ours() }; },
+      atelier_buy: ({ p_key: key, p_ticket: ticket }) => {
+        member(); const i = of(key), n = have(), no = reason => ({ ok: false, owned: list(), fruits: n, reason });
+        if (paid.has(ticket)) return { ok: true, owned: list(), fruits: n, reason: null };
+        if (!i) return no('none'); if (i.price === 0 || owns(key) >= (i.kind === 'paper' || i.kind === 'boards' ? 1 : P.SAME)) return no('full'); if (n < i.price) return no('fruits');
+        paid.set(ticket, key); owned.set(key, owns(key) + 1); purse = n - i.price; return { ok: true, owned: list(), fruits: purse, reason: null };
+      },
+      atelier_photos: ({ p_owner: id }) => (may(id) ? [] : photosOf(id).map(p => toPhoto(p, id))),
+      atelier_hang: ({ p_owner: id, p_scene: c }) => {
+        member(); const s = stateOf(id), l = photosOf(id), no = may(id) || (l.length >= P.ALBUM ? 'full' : l.filter(p => p.by === myId() && Date.now() - new Date(p.at) < 864e5).length >= 5 ? 'today' : ''); if (no) return { ok: false, photo: null, reason: no };
+        const look = (window.__hall && window.__hall.mine.look) || {}, p = { id: ++lastPhoto, by: myId(), at: new Date().toISOString(), scene: { v: 1, look: { colors: look.colors || [], head: look.head || null, face: look.face || null, neck: look.neck || null, patches: look.patches || [], flower: c.flower || null, paint: c.paint || null }, pose: c.pose, x: c.x, z: c.z, yaw: c.yaw, camera: c.camera, room: { level: s.level, wall: s.wall, floor: s.floor, things: s.things } } };
+        l.unshift(p); return { ok: true, photo: toPhoto(p, id), reason: null };
+      },
+      atelier_unhang: ({ p_photo: pid }) => { member(); for (const [id, l] of album) { const i = l.findIndex(p => p.id === pid && (mineOf(id) || p.by === myId())); if (i >= 0) { l.splice(i, 1); return { ok: true }; } } return { ok: false, reason: 'none' }; },
+    };
+    H.atelierServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); return JSON.parse(JSON.stringify(rpc[fn](JSON.parse(JSON.stringify(args))))); };
+  };
+})(window.Hall);

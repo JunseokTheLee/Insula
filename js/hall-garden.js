@@ -224,8 +224,10 @@
       const r = await D.card(plant.id); if (card !== mine) return;
       const ids = r && r.ok ? r.works.map(String) : []; card.works = ids.map(k => h.workOf(k)).filter(Boolean);
       if (r && r.ok && r.plant) card.plant = r.plant; card.failed = !r || !r.ok; card.read = true; showCard();
+      // Whether its owner has an atelier I may see (js/hall-atelier.js): a button more, a moment later.
+      const owner = card.plant.owner && card.plant.owner.id; if (h.mayVisit && !card.plant.mine && owner && await h.mayVisit(owner) && card === mine) { card.visit = true; showCard(); }
     }
-    const showCard = more => ui.card({ plant: card.plant, works: card.works, failed: card.failed, worn: card.read ? look().flower || null : undefined, ...more });
+    const showCard = more => ui.card({ plant: card.plant, works: card.works, failed: card.failed, worn: card.read ? look().flower || null : undefined, visit: !!card.visit, ...more });
     // Seen large over the garden; closing it leads back to the card, and to where I stood.
     function onWork(work) { if (card) h.view(work, card.works || []); }
     async function onWear(plant) {
@@ -311,7 +313,7 @@
         map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, onFruits: bears ? () => gather({ zone }) : null });
         map.onClose = () => h.uncover();
       }
-      ui = H.gardenUi.create({ root: h.stage, mount: h.mount, sound, onFruit: bears ? (p, from) => gather({ plant: p.id }, from) : null, onCan: () => { if (!(h.takes && h.takes('can'))) onCan(); }, onFind: () => { if (!(h.takes && h.takes('find'))) find(); }, onMap: map ? () => { if (!(h.takes && h.takes('find'))) chart(); } : null, onWork, onWear, picture: id => h.workOf(id) });
+      ui = H.gardenUi.create({ root: h.stage, mount: h.mount, sound, onFruit: bears ? (p, from) => gather({ plant: p.id }, from) : null, onCan: () => { if (!(h.takes && h.takes('can'))) onCan(); }, onFind: () => { if (!(h.takes && h.takes('find'))) find(); }, onMap: map ? () => { if (!(h.takes && h.takes('find'))) chart(); } : null, onWork, onWear, onVisit: h.mayVisit ? p => { const id = p.owner.id; ui.card(null); h.goTo(`atelier-${id}`); } : null, picture: id => h.workOf(id) });
       ui.onClose = () => { card = null; h.uncover(); };
     }
 

@@ -33,6 +33,7 @@
 //                      rules of updates/0069_garden_fruits.sql; &nofruit: switched off. Hall.mockFruit({ left, gifts, lose })
 //                      sets what may still be picked and given, and loses the next so many answers
 //   ?mock&present=fruit        what has arrived is fruit, twice
+//   ?mock&atelier      ateliers, and 200 fruits (js/hall-atelier-mock.js says which others there are)
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
 // colours lie in this browser; they are shown and stay where they are.
 "use strict";
@@ -47,6 +48,10 @@
     const settings = await getSiteSettings(); H.mockGarden = settings.gardenEnabled = params.has('garden') && !!H.gardenPlan;
     settings.hallChristmas = params.has('xmas'); settings.hallChristmasUntil = params.get('xmas') === 'over' ? '2020-01-06' : '2099-01-06';
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
+    if (H.atelierPlan && (params.has('atelier') || /^atelier/.test(params.get('room') || ''))) {
+      await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `/js/hall-atelier-mock.js?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); });
+      H.startAtelierMock(params, settings, () => me.id);
+    }
 
     // ---- names and bios at their longest ----
     // js/common.js reads the profiles, this adds to what it has read: that way

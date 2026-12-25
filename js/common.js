@@ -844,6 +844,11 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   gardenFruitHours: 24,    // from picking them to the next ones
   gardenFruitDaily: 20,    // picked within 24 hours, all plants together
   gardenFruitGiftDaily: 10, // given to artists within 24 hours
+  // My atelier (js/hall-atelier-plan.js): a room of one's own beside the hall.
+  // Switched on by updates/0070_atelier.sql; the database checks it again.
+  // atelierPhotos: visitors may hang polaroids in one another's.
+  atelierEnabled: false,
+  atelierPhotos: true,
   // Being shown around (js/hall-guide.js): somebody new is asked once, in the
   // hall and again in the garden; the menu's "how to look around" begins it anew.
   hallGuideEnabled: true,
