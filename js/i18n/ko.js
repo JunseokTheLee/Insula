@@ -344,6 +344,19 @@ const T = {
   atelierHelp: '내 아뜰리에', atelierHelpText: '메뉴에서, 또는 정원의 큰 나무 밑 작은 문으로 들어가요. 그림열매로 가구를 사서 꾸미고, 서로 다른 것을 더 놓을수록 방이 넓어져요. 인사를 나눈 분을 초대할 수도 있어요.',
   hallJoinAtelier: '내 작업실을 갖고 싶다면', hallJoinAtelierText: '로그인하면 창가에 바다가 보이는 작은 아뜰리에가 생겨요. 가구를 놓아 꾸밀수록 방이 넓어져요.',
   // [/atelier]
+  // [atelier shop: 가구 데려오기와 방 꾸미기 — js/hall-atelier-shop.js]
+  atelierShop: '가구 데려오기', atelierShopKinds: '종류', atelierShopFruits: '그림열매 {n}개', atelierShopFruitsNone: '그림열매', atelierShopHave: '{n}개 있어요', atelierShopFree: '처음부터 내 것이에요', atelierShopBasic: '기본', atelierShopMine: '이미 내 것이에요',
+  atelierShopBuy: '열매 {n}개로 데려오기', atelierShopSure: '그림열매 {n}개를 쓸까요?', atelierShopLeft: '데려오면 {n}개가 남아요', atelierShopYes: '데려올래요', atelierShopNotNow: '아니요', atelierShopNo: '더 둘러보기', atelierShopPut: '방에 놓기', atelierShopUse: '이것으로 바꾸기',
+  atelierShopFew: '열매가 {n}개 더 필요해요 · 정원에서 딸 수 있어요', atelierShopFull: '같은 것은 {n}개까지 데려올 수 있어요', atelierShopWait: '데려오고 있어요', atelierShopCame: '{name} 데려왔어요. 보관함에 있어요',
+  atelierShopLost: '답이 오지 않았어요. 한 번 더 눌러 주세요. 열매가 두 번 쓰이지는 않아요', atelierShopFailed: '지금은 데려오지 못했어요. 잠시 뒤에 다시 해 주세요',
+  atelierGroupSeat: '앉을 곳', atelierGroupTable: '탁자', atelierGroupBed: '쉴 곳', atelierGroupShelf: '수납', atelierGroupArt: '작업 도구', atelierGroupLight: '조명', atelierGroupPlant: '식물', atelierGroupPlay: '놀이', atelierGroupWall: '벽 장식', atelierGroupRug: '러그', atelierGroupSurface: '벽지·바닥',
+  atelierArrange: '방 꾸미기', atelierArrangeDone: '완료', atelierArrangeCancel: '취소', atelierArrangeTurn: '돌리기', atelierArrangeAway: '치우기', atelierArrangeSaving: '저장 중',
+  atelierArrangeFailed: '저장하지 못했어요. 꾸민 모습은 그대로 있으니 완료를 다시 눌러 주세요', atelierArrangeMissing: '가지고 있지 않은 것이 있어 보관함을 다시 정리했어요. 완료를 다시 눌러 주세요', atelierArrangeLost: '저장하지 못했어요. 꾸미기를 다시 열면 이어서 할 수 있어요', atelierResumed: '꾸미던 모습에서 이어서 해요',
+  atelierGrowCount: '서로 다른 소품 {n}/{most}', atelierGrowHow: '놓으면 방이 넓어져요', atelierGrowReady: '완료하면 방이 넓어져요!', atelierGrowAll: '서로 다른 소품 {n}가지',
+  atelierTray: '무엇을 볼까요', atelierTrayBox: '보관함', atelierTrayUp: '놓은 것', atelierTrayPaper: '벽지', atelierTrayBoards: '바닥', atelierTrayMore: '새로 데려오기', atelierTrayEmpty: '가진 것을 모두 놓았어요', atelierTrayNone: '아직 놓은 것이 없어요',
+  atelierNoRoom: '여기에는 빈자리가 없어요', atelierNoRoomFor: '빈자리가 없어요. 다른 것을 조금 치워 주세요: {name}', atelierNoTurn: '돌릴 자리가 모자라요', atelierMostThings: '한 방에는 {n}개까지 놓을 수 있어요',
+  atelierPutAway: '보관함에 넣었어요: {name}', atelierMoved: '{name}: 왼쪽 벽에서 {x}미터, 안쪽 벽에서 {z}미터', atelierMovedWall: '{name}: 벽을 따라 {u}미터, 높이 {y}미터',
+  // [/atelier shop]
   // [garden: 우리의 정원 — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   // {iga}: 이 or 가, whichever the name before it takes (words.iga); English leaves it out.
   gardenKindDaisy: '데이지', gardenKindDandelion: '민들레', gardenKindViolet: '제비꽃', gardenKindClover: '토끼풀', gardenKindForgetmenot: '물망초',
