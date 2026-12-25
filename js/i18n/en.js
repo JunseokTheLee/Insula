@@ -333,6 +333,19 @@ const T = {
   atelierHelp: 'My atelier', atelierHelpText: 'Go in from the menu, or by the little door under the big tree in the garden. Buy furniture with picture fruits; the more different things you put up, the larger the room grows. You can also invite somebody you have waved to.',
   hallJoinAtelier: 'Would you like a workroom?', hallJoinAtelierText: 'Sign in and you get a small atelier with the sea in its window. It grows as you furnish it.',
   // [/atelier]
+  // [atelier shop: getting furniture and arranging the room — js/hall-atelier-shop.js]
+  atelierShop: 'New things', atelierShopKinds: 'Kinds', atelierShopFruits: '{n} picture fruits', atelierShopFruitsNone: 'Picture fruits', atelierShopHave: 'You have {n}', atelierShopFree: 'Yours from the start', atelierShopBasic: 'Yours', atelierShopMine: 'It is yours already',
+  atelierShopBuy: 'Bring it home for {n} fruits', atelierShopSure: 'Use {n} picture fruits?', atelierShopLeft: 'You will have {n} left', atelierShopYes: 'Yes, please', atelierShopNotNow: 'Not now', atelierShopNo: 'Keep looking', atelierShopPut: 'Put it up', atelierShopUse: 'Use this one',
+  atelierShopFew: 'You need {n} more · fruits grow in the garden', atelierShopFull: 'You can have up to {n} of these', atelierShopWait: 'Bringing it home', atelierShopCame: '{name} is yours now. It is in your box',
+  atelierShopLost: 'No answer came back. Please press once more. No fruit is ever used twice', atelierShopFailed: 'That did not work just now. Please try again in a little while',
+  atelierGroupSeat: 'Seats', atelierGroupTable: 'Tables', atelierGroupBed: 'To rest', atelierGroupShelf: 'Storage', atelierGroupArt: 'For making', atelierGroupLight: 'Lights', atelierGroupPlant: 'Plants', atelierGroupPlay: 'For fun', atelierGroupWall: 'For the wall', atelierGroupRug: 'Rugs', atelierGroupSurface: 'Walls & floors',
+  atelierArrange: 'Arranging the room', atelierArrangeDone: 'Done', atelierArrangeCancel: 'Cancel', atelierArrangeTurn: 'Turn', atelierArrangeAway: 'Put away', atelierArrangeSaving: 'Saving',
+  atelierArrangeFailed: 'That could not be saved. Everything is still in place: please press Done again', atelierArrangeMissing: 'Something here was not yours, so your box has been sorted. Please press Done again', atelierArrangeLost: 'That could not be saved. Open Decorate again to go on where you were', atelierResumed: 'Going on where you left off',
+  atelierGrowCount: '{n}/{most} kinds', atelierGrowHow: 'More make it bigger', atelierGrowReady: 'Done makes it bigger!', atelierGrowAll: '{n} different things',
+  atelierTray: 'What to look at', atelierTrayBox: 'Box', atelierTrayUp: 'In the room', atelierTrayPaper: 'Walls', atelierTrayBoards: 'Floor', atelierTrayMore: 'Bring more', atelierTrayEmpty: 'Everything you have is in the room', atelierTrayNone: 'Nothing is in the room yet',
+  atelierNoRoom: 'There is no free place here', atelierNoRoomFor: 'There is no free place. Please put something else away first: {name}', atelierNoTurn: 'There is no room to turn it', atelierMostThings: 'A room holds up to {n} things',
+  atelierPutAway: 'Back in the box: {name}', atelierMoved: '{name}: {x} metres from the left wall, {z} from the far one', atelierMovedWall: '{name}: {u} metres along the wall, {y} high',
+  // [/atelier shop]
   // [garden: Our Garden — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   gardenKindDaisy: 'Daisy', gardenKindDandelion: 'Dandelion', gardenKindViolet: 'Violet', gardenKindClover: 'Clover', gardenKindForgetmenot: 'Forget-me-not',
   gardenKindTulip: 'Tulip', gardenKindSunflower: 'Sunflower', gardenKindPoppy: 'Poppy', gardenKindLavender: 'Lavender',
