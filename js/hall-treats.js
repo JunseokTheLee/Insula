@@ -6,6 +6,8 @@
 // bubbles in every colour, popcorn goes on popping, ice cream leaves
 // snowflakes, a candy cane leaves canes, a doughnut makes you round and
 // wobbly. Needs hall-core.js and hall-catalog.js; used by hall-actors.js.
+// And what rises round somebody who has just said something with one press
+// (hall-feelings.js): hearts, stars, notes, sparkles and z's.
 //
 // It is only there to be looked at: nobody gets faster, gains points or
 // changes face. The body's colours are left alone too — they stand for the
@@ -19,6 +21,9 @@
 //       (the hall says what it is: hallTreat<Kind> in js/i18n)
 //   treats.mood(id)              how that one moves meanwhile, for doll.mood: 'bounce' | 'float' | 'waddle' | null
 //   treats.onHiccup = id => {}   somebody hiccups now
+//   treats.puff(id, shape, to)   shape: 'heart' | 'star' | 'note' | 'spark' | 'zz'; two seconds of them (z's: until it
+//       wakes) round that one, wherever they walk. to: whom it was said to, or null: some hearts and stars fly
+//       over to them, sparkles come up round them too
 //   treats.stop(id)              they have left the room · treats.clear()  everybody but `keep` has
 //   treats.update(dt, people, camera)
 //       people: [{ id, x, z, yaw, up, walking }] — up: how high a bench lifts them
@@ -27,7 +32,7 @@
 // so every screen works out the end of a meal, and what follows, by itself.
 //
 // COST. One instanced mesh per shape, drawn only while there is one of it:
-// seven draw calls at most, however many people have eaten, and one for every
+// ten draw calls at most, however many people have eaten or said something, and one for every
 // cookie that has come along. Things grow and
 // shrink instead of fading, so none of them needs a material of its own.
 "use strict";
@@ -92,6 +97,27 @@
     return new THREE.ShapeGeometry(s, 6);
   }
 
+  // What only a feeling sends up: a note with its flag, a sparkle of four long
+  // points, a fat round Z.
+  function note(THREE) {
+    const head = new THREE.Shape(), stem = new THREE.Shape(), flag = new THREE.Shape();
+    head.absellipse(-0.10, -0.30, 0.215, 0.165, 0, TAU, false, 0.42);
+    stem.moveTo(0.030, -0.27); stem.lineTo(0.125, -0.27); stem.lineTo(0.125, 0.46); stem.quadraticCurveTo(0.078, 0.52, 0.030, 0.46);
+    flag.moveTo(0.075, 0.48); flag.bezierCurveTo(0.14, 0.30, 0.42, 0.28, 0.33, -0.06); flag.bezierCurveTo(0.31, 0.10, 0.20, 0.14, 0.075, 0.18);
+    return new THREE.ShapeGeometry([head, stem, flag], 8);
+  }
+  function spark(THREE) {
+    const s = new THREE.Shape(), at = i => [Math.sin(i * TAU / 4) * 0.5, Math.cos(i * TAU / 4) * 0.5]; s.moveTo(...at(0));
+    for (let i = 0; i < 4; i++) { const a = (i + 0.5) * TAU / 4; s.quadraticCurveTo(Math.sin(a) * 0.13, Math.cos(a) * 0.13, ...at(i + 1)); }
+    return new THREE.ShapeGeometry(s, 6);
+  }
+  function zed(THREE) {
+    const r = 0.085, bar = (x0, y0, x1, y1) => { const s = new THREE.Shape(), a = Math.atan2(y1 - y0, x1 - x0); s.absarc(x0, y0, r, a + Math.PI / 2, a + Math.PI * 1.5, false); s.absarc(x1, y1, r, a - Math.PI / 2, a + Math.PI / 2, false); return s; };
+    return new THREE.ShapeGeometry([bar(-0.27, 0.36, 0.27, 0.36), bar(0.27, 0.36, -0.27, -0.36), bar(-0.27, -0.36, 0.27, -0.36)], 5);
+  }
+  // Told apart from the cream of the walls at a glance, on a phone in daylight.
+  const SAY = { heart: ['#ff7088', '#ff94a6'], star: ['#ffb01f', '#ffc94d'], note: ['#8d7be0', '#4fb0e6', '#ff7f97'], spark: ['#ffb01f', '#ff8fae', '#5cbdea'], zz: ['#7f92e6'] };
+
   // A candy cane, its hook at the top, striped red and white inside a deep red
   // edge: on the cream floor the white stripes would otherwise be holes.
   function cane(THREE) {
@@ -140,15 +166,15 @@
   }
 
   function create({ THREE, alone = 60, together = 120 }) {
-    const root = new THREE.Group(), meshes = {}, bits = { bubble: [], puff: [], corn: [], flake: [], cane: [], star: [], heart: [] }, on = new Map(), friends = [];
+    const root = new THREE.Group(), meshes = {}, bits = { bubble: [], puff: [], corn: [], flake: [], cane: [], star: [], heart: [], note: [], spark: [], zz: [] }, on = new Map(), says = new Map(), friends = [];
     let body = null;            // of all cookies
-    const M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), T = new THREE.Quaternion(), K = new THREE.Color();
+    const M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), T = new THREE.Quaternion(), K = new THREE.Color(), V = new THREE.Vector3();
     const Z = new THREE.Vector3(0, 0, 1), FLAT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), UP = new THREE.Vector3(0, 1, 0);
     const between = (a, b) => a + Math.random() * (b - a), any = list => list[Math.floor(Math.random() * list.length)];
 
     function meshOf(shape) {
       if (meshes[shape]) return meshes[shape];
-      const drawn = shape === 'cane' ? cane : shape === 'flake' ? flake : null, snow = !!drawn, flat = snow || shape === 'star' || shape === 'heart', geo = snow ? drawn(THREE) : shape === 'star' ? star(THREE) : shape === 'heart' ? heart(THREE) : new THREE.PlaneGeometry(1, 1);
+      const drawn = shape === 'cane' ? cane : shape === 'flake' ? flake : null, snow = !!drawn, cut = { star, heart, note, spark, zz: zed }[shape], flat = snow || !!cut, geo = snow ? drawn(THREE) : cut ? cut(THREE) : new THREE.PlaneGeometry(1, 1);
       const mat = new THREE.MeshBasicMaterial(snow ? { side: THREE.DoubleSide, vertexColors: true, transparent: true, depthWrite: false } : flat ? { side: THREE.DoubleSide } : { map: picture(THREE, shape), transparent: true, depthWrite: false });
       const m = meshes[shape] = new THREE.InstancedMesh(geo, mat, MOST); m.frustumCulled = false; m.renderOrder = flat && !snow ? 0 : 5; m.count = 0; m.setColorAt(0, K.set(0xffffff)); root.add(m);
       return m;
@@ -160,12 +186,13 @@
       const item = window.hallItem(key), seconds = other ? together : alone; if (!item || !KIND[item.type] || !(seconds > 0)) return null;
       const kind = OWN[key] || KIND[item.type], own = COLORS[key] || PLAIN;
       const e = { kind, left: seconds, pair: !!other, colors: other && other !== key ? [...own, ...(COLORS[other] || PLAIN)] : own, wait: 0, love: 0.4, walked: 0, foot: 1, x: null, z: null, hello: true, pal: null };
-      stop(id); on.set(id, e); return kind;
+      treated(id); on.set(id, e); return kind;
     }
-    function stop(id) { const e = on.get(id); if (e) { if (e.pal) e.pal.bye = 0; on.delete(id); } }
+    function stop(id) { says.delete(id); says.delete('for ' + id); treated(id); }
+    function treated(id) { const e = on.get(id); if (e) { if (e.pal) e.pal.bye = 0; on.delete(id); } }
     // Somewhere else, all at once: whoever stays has a cookie that comes in with them.
     function clear(keep) {
-      for (const id of [...on.keys()]) if (id !== keep) on.delete(id); for (const s in bits) bits[s].length = 0;
+      for (const id of [...on.keys()]) if (id !== keep) on.delete(id); says.clear(); for (const s in bits) bits[s].length = 0;
       for (const f of friends.splice(0)) root.remove(f.mesh); const e = on.get(keep); if (e) { e.pal = null; e.x = null; } draw(null);
     }
 
@@ -243,15 +270,43 @@
       // Whoever has eaten with somebody has hearts about them, whatever it was.
       if (e.pair && (e.love -= dt * (CALM ? 0.5 : 1)) <= 0) { e.love = between(0.9, 1.5); add('heart', { ...round(between(0.42, 0.55)), y: p.up + between(0.95, 1.25), vy: 0.3, sway: 0.05, life: 2, size: between(0.13, 0.18), color: PINK, spin: between(-0.25, 0.25) }); }
     }
+    // ---- a feeling ----
+    function puff(id, shape, to = null) { if (SAY[shape]) says.set(id, { who: id, shape, to, left: shape === 'zz' ? 3.7 : 2, wait: 0, n: 0, late: 0, sent: false }); }
+    function tell(e, p, people, camera, dt) {
+      if (e.late > 0) { e.late -= dt; return; } const { shape } = e, colors = SAY[shape], round = (r, a = Math.random() * TAU) => ({ x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r });
+      if (!e.sent) {
+        e.sent = true; const o = e.to != null && people.find(q => q.id === e.to);
+        if (o && shape === 'spark') says.set('for ' + o.id, { who: o.id, shape, to: null, left: 1.7, wait: 0, n: 0, late: 0.35, sent: true });
+        else if (o) for (let i = 0; i < (CALM ? 2 : 5); i++) add(shape, { ...round(0.30, i * 2.4), y: p.up + between(0.72, 1.02), to: o.id, late: 0.30 + i * 0.13, life: 0.95, size: between(0.17, 0.23), color: colors[i % colors.length], spin: between(-0.3, 0.3) });
+        if (shape === 'star' || shape === 'heart') for (let i = 0; i < (CALM ? 3 : 6); i++) { const a = i / 6 * TAU + 0.3; add(shape, { ...round(0.40, a), y: p.up + 0.80, vx: Math.cos(a) * 0.42, vz: Math.sin(a) * 0.42, vy: 0.62, life: 1.25, size: between(0.12, 0.17), color: any(colors), spin: Math.cos(a) * 0.4 }); }
+      }
+      e.left -= dt; e.wait -= dt * (CALM ? 0.5 : 1);
+      while (e.wait <= 0) {
+        const n = e.n++, side = n % 2 ? 1 : -1;
+        if (shape === 'zz') {                                      // one after the other from the same place, each larger than the last
+          e.wait += 0.62; const r = V.setFromMatrixColumn(camera.matrixWorld, 0); add('zz', { x: p.x + r.x * 0.30, z: p.z + r.z * 0.30, y: p.up + 1.22, vx: r.x * 0.13, vz: r.z * 0.13, vy: 0.25, sway: 0.03, life: 2.3, size: 0.17 + 0.03 * (n % 4), color: colors[0], spin: -0.12, grows: true });
+        } else if (shape === 'spark') { e.wait += 0.10; add('spark', { ...round(between(0.48, 0.74)), y: p.up + between(0.20, 1.30), vy: 0.07, life: between(0.6, 0.9), size: between(0.14, 0.27), color: any(colors), spin: between(-0.2, 0.2) }); }
+        else if (shape === 'note') { e.wait += 0.27; const r = V.setFromMatrixColumn(camera.matrixWorld, 0); add('note', { x: p.x + r.x * side * between(0.42, 0.56), z: p.z + r.z * side * between(0.42, 0.56), y: p.up + between(0.75, 1.05), vx: r.x * side * 0.12, vz: r.z * side * 0.12, vy: 0.42, sway: 0.07, life: 1.7, size: between(0.21, 0.27), color: colors[n % colors.length], spin: between(-0.22, 0.22) }); }
+        else { e.wait += 0.21; add(shape, { ...round(between(0.44, 0.62)), y: p.up + between(0.65, 1.10), vy: between(0.34, 0.50), sway: 0.06, life: between(1.3, 1.8), size: between(0.13, 0.21), color: any(colors), spin: between(-0.3, 0.3) }); }
+      }
+    }
+    // One on its way to somebody, who may be walking.
+    function flies(b, people) {
+      const p = people.find(q => q.id === b.to); if (!p) { b.t = b.life; return; }
+      if (b.x0 == null) { b.x0 = b.x; b.y0 = b.y; b.z0 = b.z; } const k = smooth(b.t / b.life);
+      b.x = b.x0 + (p.x - b.x0) * k; b.y = b.y0 + (p.up + 0.80 - b.y0) * k + 0.42 * Math.sin(Math.PI * k); b.z = b.z0 + (p.z - b.z0) * k;
+    }
+
     // The last of it: the cookie waves, everybody else gets a few stars.
     function farewell(e, p) {
-      stop(p.id); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; add('star', { ...round(0.44, a), y: p.up + 0.55, vx: Math.cos(a) * 0.3, vz: Math.sin(a) * 0.3, vy: 0.5, life: 1.2, size: 0.11, color: any(e.colors), spin: a }); }
+      treated(p.id); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; add('star', { ...round(0.44, a), y: p.up + 0.55, vx: Math.cos(a) * 0.3, vz: Math.sin(a) * 0.3, vy: 0.5, life: 1.2, size: 0.11, color: any(e.colors), spin: a }); }
     }
     function update(dt, people, camera) {
       if (on.size) for (const p of people) { const e = on.get(p.id); if (!e) continue; if ((e.left -= dt) <= 0) farewell(e, p); else live(e, p, dt); }
       for (let i = friends.length - 1; i >= 0; i--) { const f = friends[i], owner = f.bye == null && people.find(p => { const e = on.get(p.id); return !!e && e.pal === f; }); if (!trot(f, owner, dt, camera)) { root.remove(f.mesh); friends.splice(i, 1); } }
+      if (says.size) for (const [id, e] of [...says]) { const p = people.find(q => q.id === e.who); if (p) tell(e, p, people, camera, dt); if (!p || e.left <= 0) { if (says.get(id) === e) says.delete(id); } }
       let some = false;
-      for (const s in bits) { const l = bits[s]; if (!l.length) continue; some = true; for (let i = l.length - 1; i >= 0; i--) { const b = l[i]; if (b.late > 0) { b.late -= dt; continue; } b.t += dt; if (b.turn && !b.lies) b.spin += b.turn * dt; if (b.floorAt && b.y < b.floorAt && b.vy < 0) { b.y = b.floorAt; b.vx = b.vz = b.vy = b.fall = 0; b.lies = true; } if (b.fall) b.vy -= b.fall * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.t >= b.life) l.splice(i, 1); } }
+      for (const s in bits) { const l = bits[s]; if (!l.length) continue; some = true; for (let i = l.length - 1; i >= 0; i--) { const b = l[i]; if (b.late > 0) { b.late -= dt; continue; } b.t += dt; if (b.to != null) flies(b, people); if (b.turn && !b.lies) b.spin += b.turn * dt; if (b.floorAt && b.y < b.floorAt && b.vy < 0) { b.y = b.floorAt; b.vx = b.vz = b.vy = b.fall = 0; b.lies = true; } if (b.fall) b.vy -= b.fall * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.t >= b.life) l.splice(i, 1); } }
       if (some || drawn) draw(camera);
     }
     let drawn = false;
@@ -261,7 +316,7 @@
         const l = bits[shape]; if (!l.length) { if (meshes[shape]) { meshes[shape].count = 0; meshes[shape].visible = false; } continue; }
         const mesh = meshOf(shape); drawn = true;
         l.forEach((b, i) => {
-          const q = b.t / b.life, come = smooth(b.t / 0.22), go = 1 - smooth((q - 0.72) / 0.28);
+          const q = b.t / b.life, come = smooth(b.t / 0.22), go = 1 - smooth((q - (b.to != null ? 0.86 : 0.72)) / (b.to != null ? 0.14 : 0.28));
           let size = b.size * (b.grows ? 0.55 + 0.75 * q : 1) * come * (b.pops ? 1 : go);
           if (b.pops && q > 0.93) size *= 1 + (q - 0.93) * 5;                                      // a bubble swells and is gone
           if (b.floor && !CALM) size *= 1 + 0.07 * Math.sin(b.t * 3.4 + b.w);                      // a print twinkles
@@ -272,7 +327,7 @@
         mesh.count = l.length; mesh.visible = true; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
       }
     }
-    const treats = { root, start, stop, clear, update, onHiccup: null, mood: id => { const e = on.get(id); return (e && MOOD[e.kind]) || null; } };
+    const treats = { root, start, puff, stop, clear, update, onHiccup: null, mood: id => { const e = on.get(id); return (e && MOOD[e.kind]) || null; } };
     return treats;
   }
 })(window.Hall);
