@@ -209,7 +209,9 @@
       endTrip(); h.cover(); card = { plant, works: null }; ui.card({ plant, works: null }); const mine = card;
       const r = await D.card(plant.id); if (card !== mine) return;
       const ids = r && r.ok ? r.works.map(String) : []; card.works = ids.map(k => h.workOf(k)).filter(Boolean);
-      if (r && r.ok && r.plant) card.plant = r.plant; ui.card({ plant: card.plant, works: card.works, failed: !r || !r.ok, worn: look().flower || null });
+      if (r && r.ok && r.plant) card.plant = r.plant; const all = { plant: card.plant, works: card.works, failed: !r || !r.ok, worn: look().flower || null }; ui.card(all);
+      // Whether its owner has an atelier I may see (js/hall-atelier.js): a button more, a moment later.
+      const owner = card.plant.owner && card.plant.owner.id; if (h.mayVisit && !card.plant.mine && owner && await h.mayVisit(owner) && card === mine) ui.card({ ...all, visit: true });
     }
     // Seen large over the garden; closing it leads back to the card, and to where I stood.
     function onWork(work) { if (card) h.view(work, card.works || []); }
@@ -295,7 +297,7 @@
         map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next });
         map.onClose = () => h.uncover();
       }
-      ui = H.gardenUi.create({ root: h.stage, mount: h.mount, sound, onCan: () => { if (!(h.takes && h.takes('can'))) onCan(); }, onFind: () => { if (!(h.takes && h.takes('find'))) find(); }, onMap: map ? () => { if (!(h.takes && h.takes('find'))) chart(); } : null, onWork, onWear, picture: id => h.workOf(id) });
+      ui = H.gardenUi.create({ root: h.stage, mount: h.mount, sound, onCan: () => { if (!(h.takes && h.takes('can'))) onCan(); }, onFind: () => { if (!(h.takes && h.takes('find'))) find(); }, onMap: map ? () => { if (!(h.takes && h.takes('find'))) chart(); } : null, onWork, onWear, onVisit: h.mayVisit ? p => { const id = p.owner.id; ui.card(null); h.goTo(`atelier-${id}`); } : null, picture: id => h.workOf(id) });
       ui.onClose = () => { card = null; h.uncover(); };
     }
 
