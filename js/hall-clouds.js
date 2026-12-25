@@ -19,7 +19,7 @@
 // sight, of which there are one or two. Every visitor sees shapes of their own.
 "use strict";
 (function (H) {
-  const { TAU, clamp, lerp, smooth, turnTo } = H.util, PUFFS = 22, COUNT = 7, DEG = Math.PI / 180;
+  const { TAU, clamp, lerp, smooth, turnTo } = H.util, PUFFS = 22, COUNT = 9, DEG = Math.PI / 180;
   const WIND = 0.42;                         // degrees a second
   const CHANGE = 3.6;                        // seconds from one shape to the next
   const STAY = 12;                           // seconds an animal can be seen
@@ -31,7 +31,7 @@
   const ANIMALS = {
     rabbit: { k: 0.66, y: 0.1, balls: [[0, 0.02, 0.45], ...pair([[0.18, -0.08, 0.36], [0.27, -0.66, 0.3], [0.3, -0.88, 0.16]]), [-0.2, 0.48, 0.16], [-0.24, 0.68, 0.165], [-0.27, 0.88, 0.15], [-0.28, 1.04, 0.115], [0.2, 0.48, 0.16], [0.26, 0.68, 0.16], [0.38, 0.82, 0.15], [0.54, 0.82, 0.125], [0, -0.55, 0.42], [0.62, -0.7, 0.17]], face: [[-0.17, 0.03, 0.052], [0.17, 0.03, 0.052], [-0.32, -0.1, 0.085], [0.32, -0.1, 0.085], [0, -0.06, 0.04]] },
     cat: { k: 0.72, y: -0.08, balls: [[0, 0.1, 0.47], ...pair([[0.2, 0.04, 0.39], [0.31, 0.43, 0.17], [0.37, 0.56, 0.115], [0.405, 0.67, 0.065], [0.22, -0.66, 0.3], [0.26, -0.88, 0.15]]), [0, -0.52, 0.4], [0.52, -0.76, 0.14], [0.69, -0.66, 0.135], [0.79, -0.49, 0.125], [0.8, -0.3, 0.125], [0.72, -0.15, 0.13]], face: [[-0.18, 0.1, 0.052], [0.18, 0.1, 0.052], [-0.33, -0.03, 0.085], [0.33, -0.03, 0.085], [0, 0.01, 0.038]] },
-    bear: { k: 0.72, y: -0.1, balls: [[0, 0.1, 0.48], ...pair([[0.18, 0.04, 0.4], [0.36, 0.47, 0.2], [0.27, -0.6, 0.36], [0.5, -0.38, 0.17], [0.32, -0.9, 0.19]]), [0, -0.55, 0.48], [0, -0.04, 0.3]], face: [[-0.19, 0.13, 0.052], [0.19, 0.13, 0.052], [-0.34, 0.0, 0.085], [0.34, 0.0, 0.085], [0, 0.02, 0.06]] },
+    bear: { k: 0.72, y: -0.1, balls: [[0, 0.1, 0.48], ...pair([[0.18, 0.04, 0.4], [0.43, 0.5, 0.185], [0.27, -0.6, 0.36], [0.5, -0.38, 0.17], [0.32, -0.9, 0.19]]), [0, -0.55, 0.48], [0, -0.04, 0.3]], face: [[-0.19, 0.13, 0.052], [0.19, 0.13, 0.052], [-0.34, 0.0, 0.085], [0.34, 0.0, 0.085], [0, 0.02, 0.06]] },
     puppy: { k: 0.72, y: -0.12, balls: [[0, 0.1, 0.46], ...pair([[0.16, 0.02, 0.38], [0.47, 0.32, 0.17], [0.58, 0.14, 0.17], [0.61, -0.05, 0.155], [0.24, -0.66, 0.3], [0.28, -0.88, 0.16]]), [0, -0.52, 0.4], [0.55, -0.62, 0.12], [0.68, -0.5, 0.1], [0.74, -0.37, 0.075]], face: [[-0.17, 0.12, 0.052], [0.17, 0.12, 0.052], [-0.31, -0.03, 0.085], [0.31, -0.03, 0.085], [0, 0.0, 0.06]] },
     whale: { k: 0.94, y: 0.08, balls: [[-0.36, -0.05, 0.48], [-0.02, -0.08, 0.46], [0.28, -0.1, 0.35], [0.52, -0.05, 0.24], [0.7, 0.07, 0.165], [0.83, 0.22, 0.13], [0.99, 0.4, 0.13], [0.72, 0.41, 0.12], [1.1, 0.46, 0.085], [0.6, 0.47, 0.08], [-0.5, -0.22, 0.36], [-0.14, -0.28, 0.33], [0.02, -0.56, 0.14], [0.13, -0.65, 0.1], [-0.34, 0.53, 0.07], [-0.36, 0.65, 0.075], [-0.52, 0.76, 0.1], [-0.2, 0.77, 0.1], [-0.65, 0.67, 0.07], [-0.07, 0.68, 0.07]], face: [[-0.54, 0.02, 0.048], O, [-0.44, -0.12, 0.075], O, O] },
     elephant: { k: 0.86, y: -0.12, balls: [[0.32, -0.1, 0.45], [0.1, -0.12, 0.4], [0.52, -0.2, 0.36], [-0.36, 0.16, 0.37], [-0.08, 0.3, 0.27], [-0.02, 0.1, 0.27], [-0.65, 0.02, 0.165], [-0.77, -0.15, 0.135], [-0.83, -0.33, 0.12], [-0.92, -0.48, 0.105], [-1.05, -0.5, 0.09], [0.04, -0.6, 0.175], [0.04, -0.78, 0.175], [0.58, -0.6, 0.175], [0.58, -0.78, 0.175], [0.9, 0.02, 0.07], [0.99, -0.1, 0.065], [1.04, -0.22, 0.08]], face: [[-0.48, 0.22, 0.045], O, [-0.4, 0.07, 0.07], O, O] },
@@ -73,11 +73,12 @@
       vec2 w = p * .21 + seed; float t = time * .0035;
       vec2 wide = vec2(texture2D(brush, w + vec2(t, 0.)).b, texture2D(brush, w.yx + vec2(.37, -t)).b) - .5, fine = vec2(texture2D(brush, w * 3.1 + vec2(-t, t)).b, texture2D(brush, w.yx * 3.1 + vec2(t, .61)).b) - .5;
       vec2 q = p + (wide * .3 + fine * .11) * rough;
-      float all = 0., out1 = -9.; vec3 n = vec3(0.);
+      float all = 0., near = 0.; vec3 n = vec3(0.);
       for (int i = 0; i < ${PUFFS}; i++) {
-        vec3 b = puffs[i]; vec2 d = q - b.xy; float r = b.z, l2 = dot(d, d), z2 = r * r - l2; out1 = max(out1, r - sqrt(l2));
-        if (z2 > 0.) { float z = sqrt(z2), k = exp(z * 15.); all += k; n += vec3(d, z) / r * k; }
+        vec3 b = puffs[i]; vec2 d = q - b.xy; float r = b.z, l = length(d), e = r - l; if (e < -.25) continue;
+        float z = sqrt(max(e * (r + l), 0.)), k = exp(max(z, e) * 15.); near += exp(e * 42.); all += k; n += vec3(d, z) / r * k;
       }
+      float out1 = log(near + 1e-6) / 42. - .006;                    // the balls run into one another where they meet
       float a = smoothstep(-.004, .02 + .03 * rough, out1); if (a < .004) discard;
       n = normalize(n / max(all, 1e-4) + vec3(0., 0., 1e-3));
       // Four tones with ragged borders, as in the painting: bright above, lilac below.
@@ -86,7 +87,7 @@
       col *= 1. + (texture2D(brush, p * vec2(.9, 1.5) + seed).b - .5) * .07;
       if (shown > 0.) {
         vec2 f = p + fine * .02;
-        col = mix(col, vec3(1., .72, .72), .62 * shown * max(mark(f, face[2]), mark(f, face[3]))); col = mix(col, face[4].z > .09 * .8 ? vec3(1., .78, .47) : vec3(.55, .54, .72), .85 * shown * mark(f * vec2(1., 1.), face[4]));
+        col = mix(col, vec3(1., .72, .72), .62 * shown * max(mark(f, face[2]), mark(f, face[3]))); col = mix(col, face[4].z > .07 ? vec3(1., .78, .47) : vec3(.55, .54, .72), .85 * shown * mark(f, face[4]));
         col = mix(col, vec3(.29, .29, .46), .9 * shown * max(mark(f, face[0]), mark(f, face[1])));
       }
       gl_FragColor = sRGBTransferEOTF(vec4(clamp(mix(col, vec3(.75, .9, .99), .06), 0., 1.), 1.)); gl_FragColor.a = a;
@@ -94,14 +95,14 @@
     }`;
 
   function create({ THREE, brush, time, reduced, shader, own }) {
+    const half = c => [0, 1].map(i => lerp(c.from.half[i], c.to.half[i], smooth(c.t)));
     const group = new THREE.Group(), square = own(new THREE.PlaneGeometry(2.7, 2.2)), list = [], spots = [], dir = new THREE.Vector3(), bag = []; let wait = any(FIRST), look = 0;
     for (let i = 0; i < COUNT; i++) {
-      const s = plain(), c = { az: -168 + i * 360 / COUNT + (Math.random() - 0.5) * 12, up: 10.6 + Math.random() * 1.6, size: 7.6 + Math.random() * 1.6, from: s, to: s, t: 1, left: any(DRIFT) * Math.random(), beast: false, turn: Math.random() * TAU, spot: new THREE.Vector4() };
+      const s = plain(), c = { az: -168 + i * 360 / COUNT + (Math.random() - 0.5) * 12, up: 9.7 + Math.random() * 1.4, size: 7.6 + Math.random() * 1.6, from: s, to: s, t: 1, left: any(DRIFT) * Math.random(), beast: false, turn: Math.random() * TAU, spot: new THREE.Vector4() };
       const u = { brush: { value: brush }, puffs: { value: s.balls.map(b => new THREE.Vector3(...b)) }, face: { value: Array.from({ length: 5 }, () => new THREE.Vector3()) }, rough: { value: 1 }, shown: { value: 0 }, seed: { value: Math.random() }, time, at: { value: new THREE.Vector2(c.az, c.up) }, size: { value: new THREE.Vector2(Math.tan(c.size * DEG), 0) } };
       c.u = u; c.mesh = new THREE.Mesh(square, shader('garden cloud', { uniforms: u, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false })); c.mesh.frustumCulled = false; c.mesh.renderOrder = 10; group.add(c.mesh); list.push(c); spots.push(c.spot); shape(c, 0);
     }
     function become(c, s, beast) { c.from = { balls: c.u.puffs.value.map(v => [v.x, v.y, v.z]), half: half(c) }; c.to = { ...s, balls: matched(c.from.balls, s.balls) }; c.was = c.beast; c.beast = beast; c.t = 0; if (beast) s.face.forEach((f, i) => c.u.face.value[i].set(...f)); c.left = beast ? STAY + CHANGE : CHANGE + any(DRIFT); }
-    const half = c => [0, 1].map(i => lerp(c.from.half[i], c.to.half[i], smooth(c.t)));
     function shape(c, dt) {
       c.t = Math.min(1, c.t + dt / CHANGE); c.turn += dt; const still = c.beast ? 0.4 : 1;
       for (let i = 0; i < PUFFS; i++) {
@@ -114,15 +115,17 @@
     // The one that will be before the visitor's eyes for the while an animal lasts.
     function pick() {
       let best = null, least = Infinity;
-      for (const c of list) { const off = turnTo(c.az * DEG, look) / DEG, d = Math.abs(off - WIND * (STAY / 2 + CHANGE)); if (d < least && Math.abs(off) < wide + 2 && Math.abs(off - WIND * (STAY + CHANGE)) < wide + 2) { least = d; best = c; } }
+      for (const c of list) { const off = turnTo(c.az * DEG, look) / DEG, d = Math.abs(off - WIND * (STAY / 2 + CHANGE)); if (d < least && Math.abs(off) < wide + 4 && Math.abs(off - WIND * (STAY + CHANGE)) < wide + 3) { least = d; best = c; } }
       return best;
     }
-    let wide = 20;
+    let wide = 20, met = false;
     return {
       group, spots, list,
       turn(name, c = pick() || list[0]) { become(c, animal(name), true); wait = 1e9; return c.az; },
       update(dt, camera) {
         if (camera) { camera.getWorldDirection(dir); look = Math.atan2(dir.x, -dir.z); wide = Math.max(3, Math.atan(Math.tan(camera.fov * DEG / 2) * camera.aspect) / DEG - 7); }
+        // Whoever comes out here has one of them before their eyes.
+        if (camera && !met) { met = true; const by = look / DEG + 9 - list[0].az; for (const c of list) { c.az = turnTo((c.az + by) * DEG, 0) / DEG; shape(c, 0); } }
         for (const c of list) c.mesh.visible = !camera || Math.abs(turnTo(c.az * DEG, look)) / DEG < wide + 24;
         if (reduced) return;
         for (const c of list) {

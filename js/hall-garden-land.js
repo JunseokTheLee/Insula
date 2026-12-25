@@ -23,7 +23,8 @@
 //   land.furnish(grown)      puts up the benches and signs of grown()
 //   land.showPlots(on, { taken, flowerOnly })    the free places to plant: soil in a
 //                            stitched ring, and a twinkle over it
-//   land.busy, land.update(dt), land.dispose()
+//   land.busy, land.update(dt, camera), land.dispose()
+//   land.heaps, land.boats   the clouds (js/hall-clouds.js) and the ships (js/hall-ships.js)
 // Hall.gardenLand.glimpse(tools, item, lit, plain)   the garden as seen through its gate in
 //      the main room; item: the gate in that wall
 // Hall.gardenLand.GATE       that gate's size: w, spring (where the arch begins), sign (its
@@ -280,9 +281,9 @@
       g.putImageData(blades, 0, 0);
       const t = own(T.texture(c)); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
     }
-    const rgb = k => `rgb(${k.map(v => v.toFixed(1)).join()})`, SPAN = (CHART.far * 2).toFixed(1);
+    const strokes = brush(), rgb = k => `rgb(${k.map(v => v.toFixed(1)).join()})`, SPAN = (CHART.far * 2).toFixed(1);
     const ground = shader('garden ground', {
-      uniforms: { chart: { value: chart() }, brush: { value: brush() } },
+      uniforms: { chart: { value: chart() }, brush: { value: strokes } },
       vertexShader: `varying vec3 at; varying float lit;
         void main() { at = position; lit = clamp(dot(normal, normalize(vec3(-.45, 1., .3))), 0., 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
       fragmentShader: `uniform sampler2D chart, brush; varying vec3 at; varying float lit;
@@ -320,27 +321,42 @@
     // ---------- the sky, the sea, the island ----------
     // The picture of sea and sky (js/hall-window.js) stands once round the horizon, four times over; the strip of land in
     // front, straight ahead. Degrees, not metres: however far one walks, the sea stays far away.
+    // The painted clouds go by with the wind, melting here and gathering there; where one of the clouds that change their
+    // shape floats (js/hall-clouds.js) they give way to clear sky. A ship at times: js/hall-ships.js.
+    const Ships = H.ships, boats = Ships ? Ships.create({ THREE, reach: [-46, 46], clear: 6, low: [0.95, 1.6], size: 5.2, speed: 0.95, first: 9 }) : null, heaps = H.clouds ? H.clouds.create({ THREE, brush: strokes, time, reduced, shader, own }) : null;
+    const GAPS = heaps ? heaps.spots.length : 0;
     const blank = () => { const t = own(new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1)); t.needsUpdate = true; return t; };
     const sky = shader('garden sky', {
-      uniforms: { sea: { value: blank() }, land: { value: blank() }, here: { value: 0 }, coast: { value: 0 }, time }, side: THREE.BackSide, depthWrite: false,
+      uniforms: { sea: { value: blank() }, land: { value: blank() }, here: { value: 0 }, coast: { value: 0 }, brush: { value: strokes }, ...(GAPS && { gaps: { value: heaps.spots } }), ...(boats && boats.uniforms), time }, side: THREE.BackSide, depthWrite: false,
       vertexShader: 'varying vec3 way; void main() { way = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = vec4(p.xy, p.w * .99999, p.w); }',
-      fragmentShader: `uniform sampler2D sea, land; uniform float here, coast, time; varying vec3 way;
+      fragmentShader: `uniform sampler2D sea, land, brush; uniform float here, coast, time; varying vec3 way; ${GAPS ? `uniform vec4 gaps[${GAPS}];` : ''}
+        ${Ships ? Ships.GLSL : 'vec4 aShip(vec2 at, float time) { return vec4(0.); }'}
         void main() {
           vec3 d = normalize(way); float az = degrees(atan(d.x, -d.z)), up = degrees(asin(clamp(d.y, -1., 1.))), down = max(-up, 0.), row = 7. * log(down * .06 + .12);
           vec3 high = vec3(.27, .60, .93), low = vec3(.71, .89, .98), deep = vec3(.16, .55, .80), shoal = vec3(.36, .82, .84);
           vec3 col = up > 0. ? mix(low, high, smoothstep(0., 46., up)) : mix(deep, shoal, smoothstep(0., 24., down));
-          vec2 q = vec2((az + 24.) / 90. + (up > 0. ? time * .00035 : sin(row * 1.7 + time * .6 + az * .35) * .0009 * (1. + down * .2)), up > 0. ? 760. - up * 17.07 : 760. + min(down * 17.07 + sin(az * .8 + row * 1.3 - time * .8) * .35 * min(down, 6.), 440.));
+          vec2 puff = up > 0. ? vec2(texture2D(brush, vec2(az / 90. + time * .0011, up / 60.)).b, texture2D(brush, vec2(az / 90. - time * .0009, up / 60. + .43)).b) - .5 : vec2(0.);
+          vec2 q = vec2((az + 24.) / 90. + (up > 0. ? time * .0022 + puff.x * .034 : sin(row * 1.7 + time * .6 + az * .35) * .0009 * (1. + down * .2)), up > 0. ? 760. - up * 17.07 + puff.y * 58. * smoothstep(1., 9., up) : 760. + min(down * 17.07 + sin(az * .8 + row * 1.3 - time * .8) * .35 * min(down, 6.), 440.));
           vec3 pic = texture2D(sea, vec2(q.x, 1. - clamp(q.y, 1., 1207.) / 1208.)).rgb; if (up < 0.) pic *= 1. + .07 * sin(row * 2.4 + time * .8 + 1.6 * sin(az * .3 + time * .23));
+          if (up > 0.) {
+            // The painting's own blue, without its clouds; then how much of a cloud there is here, and how much of it stays.
+            vec3 blue = mix(vec3(.53, .84, 1.), mix(vec3(.45, .775, .97), mix(vec3(.28, .645, .955), vec3(.205, .575, .93), smoothstep(22., 44., up)), smoothstep(9., 22., up)), smoothstep(0., 9., up)) * (1. + (texture2D(brush, mat2(.94, .34, -.34, .94) * vec2(az * .011, up * .045)).b - .5) * .16);
+            float gone = smoothstep(.54, .80, texture2D(brush, vec2(az / 180. + time * .0016, up / 104. + time * .0005)).b) * smoothstep(5., 9., up);
+            ${GAPS ? `for (int i = 0; i < ${GAPS}; i++) { vec4 g = gaps[i]; float off = az - g.x; off -= 360. * floor(off / 360. + .5); gone = max(gone, smoothstep(1.7, .9, length(vec2(off / g.z, (up - g.y) / g.w)))); }` : ''}
+            gone = smoothstep(.44, .53, gone + ((texture2D(brush, vec2(az, up * 1.2) / 45. + time * .0004).b - .5) * 1.1 + (texture2D(brush, vec2(az, up * 1.5) / 15.).b - .5) * .4) * step(.001, gone));      // torn, not faded
+            pic = mix(pic, blue, gone * smoothstep(.03, .11, pic.r - blue.r));
+          }
           col = mix(col, pic, here * (up > 0. ? 1. - smoothstep(34., 43., up) : 1. - smoothstep(15., 25., down)));
           col = mix(col, vec3(.86, .95, .98), .5 * exp(-abs(up) * (up > 0. ? .16 : .9)));
           vec2 l = vec2((az + 21.) / 44., up / 4.6); float inside = step(0., l.x) * step(l.x, 1.) * step(l.y, 1.);
           vec4 hill = texture2D(land, vec2(l.x, clamp(abs(l.y) * (up > 0. ? 1. : 3.), 0., 1.))) * coast * inside * (up > 0. ? 1. : .25 * exp(-down * .9));      // below the line: its reflection
-          col = col * (1. - hill.a) + hill.rgb; col = mix(col, vec3(1., .97, .88), .06);
+          col = col * (1. - hill.a) + hill.rgb; vec4 boat = aShip(vec2(az, up), time); col = col * (1. - boat.a) + boat.rgb; col = mix(col, vec3(1., .97, .88), .06);
           gl_FragColor = sRGBTransferEOTF(vec4(clamp(col, 0., 1.), 1.));
           #include <colorspace_fragment>
         }`,
     });
     const dome = add(new THREE.Mesh(own(new THREE.SphereGeometry(100, 24, 16)), sky)); dome.frustumCulled = false; dome.renderOrder = 9;       // last: only where nothing else is
+    if (heaps) add(heaps.group);
     const picture = src => new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = () => no(new Error('Could not load ' + src)); i.src = src; });
     // Without mipmaps: where the picture meets itself behind the visitor there would be a line.
     const hang = (img, h) => { const c = canvas(1536, h); c.getContext('2d').drawImage(img, 0, 0); const t = own(new THREE.CanvasTexture(c)); t.colorSpace = THREE.NoColorSpace; t.premultiplyAlpha = true; t.wrapS = THREE.RepeatWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t; };
@@ -603,12 +619,12 @@
     // The camera draws nearer before it goes over the wall; beyond the wall it stays on even ground.
     const room = (x, z, f, mx, mz) => { const a = f.x > 0 ? (x + mx) / f.x : f.x < 0 ? (x - mx) / f.x : Infinity, b = f.z > 0 ? (z + mz) / f.z : f.z < 0 ? (z - mz) / f.z : Infinity; return Math.max(0, Math.min(a, b)); };
     function within(x, z, f, d) { return Math.min(d, Math.max(room(x, z, f, W / 2 - 0.5, D / 2 - 0.5), Math.min(d * 0.92, room(x, z, f, W / 2 + VERGE, D / 2 + VERGE)))); }
-    function update(dt) {
-      if (!reduced) time.value += Math.min(dt || 0, 0.1);
+    function update(dt, camera) {
+      if (!reduced) { const t = Math.min(dt || 0, 0.1); time.value += t; if (boats) boats.update(t); } if (heaps) heaps.update(Math.min(dt || 0, 0.1), camera);
       if (marks && seen.value !== +shown) { seen.value = reduced ? +shown : clamp(seen.value + (shown ? dt : -dt) / 0.35, 0, 1); if (!seen.value) marks.soil.visible = marks.star.visible = false; }
     }
     // The first material of each kind outlives the room for its shader; it must not hold on to this room's pictures.
     function dispose() { gone = true; clearProps(); for (const m of made) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value = null; }
-    return { ready, within, open, furnish, showPlots, update, dispose, get busy() { return !!marks && seen.value !== +shown; } };
+    return { ready, within, open, furnish, showPlots, update, dispose, boats, heaps, get busy() { return !!marks && seen.value !== +shown; } };
   }
 })(window.Hall);

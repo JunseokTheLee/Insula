@@ -1376,7 +1376,7 @@
     // ==================== every frame ====================
     function update(dt) {
       if (windows) windows.update(dt);
-      if (p) { if (p.land) p.land.update(dt); updatePictures(dt); showHover(); }
+      if (p) { if (p.land) p.land.update(dt, camera); updatePictures(dt); showHover(); }
     }
     // A telephone that cannot keep up gets fewer pixels, step by step. Only frames drawn while something moves count
     // (a quiet hall is drawn at half pace on purpose), and only really slow ones: a phone held at 30 a second by its

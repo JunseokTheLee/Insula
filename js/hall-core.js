@@ -35,6 +35,7 @@
 //   Hall.patches  hall-patches.js  the pieces of artworks sewn onto the body
 //   Hall.treats   hall-treats.js   what a snack does once it is eaten up: bubbles, a springy step, star prints
 //   Hall.actors   hall-actors.js   where everybody stands and what they are doing
+//   Hall.clouds   hall-clouds.js   the garden's clouds that change their shape, into animals too (used by hall-garden-land.js)
 //   Hall.garden…, Hall.plants      the garden everybody grows together: hall-garden-plan.js says who does what
 //   (nothing)     hall.js          boots the page and joins all of the above
 //
