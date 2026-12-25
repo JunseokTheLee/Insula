@@ -4,7 +4,8 @@
 // (who), hall-viewer.js (Hall.ui). Used by js/hall-garden.js, the map and the
 // plant card, js/hall.js (presents) and the atelier. Styles: css/hall-garden.css
 // (.hallg-fruit …); the icon .hi-fruit: css/hall-icons.css. Database:
-// supabase/updates/0069_garden_fruits.sql; its rules are written there.
+// supabase/updates/0069_garden_fruits.sql; its rules are written there, those
+// for admins in 0073_admin_fruit_gift.sql.
 //
 // THE PURSE — agreed with the atelier (js/hall-atelier-plan.js)
 //   Hall.fruits.have           how many I have; null: not known (yet), or there are none of these for me
@@ -19,6 +20,7 @@
 //   .count(plants)             how many hang on all of these · .grown(plant)  this one of mine has just been finished
 //   .again(plant)              it has been given paint, and bears a full crop at once (updates/0072_garden_refill.sql)
 //   .left · .gifts             how many can still be picked, and given away, within 24 hours
+//   .free                      the database lets me give without a limit and without having any: I am an admin
 //   await .pick({ plant } | { zone })     { ok, got: [{ id, n }], sum, reason }
 //   await .give(to, n)         { ok, n, reason: 'none' | 'many' | 'own' | 'off' | 'signin' | 'error' }
 //   .wait(plantId)             "5시간 20분", until its next full crop
@@ -81,7 +83,7 @@
       plants.set(String(k), { n: whole(p.n, 0, crop, 0), crop, ripe: wait == null ? null : now + wait * 1000 });
     }
     const again = whole(d.again, 1, 1e8, null);
-    state = { id, at: now, plants, left: whole(d.left, 0, 1e6, 0), gifts: whole(d.gift_left, 0, 1e6, 0), again: again == null ? null : now + again * 1000 };
+    state = { id, at: now, plants, left: whole(d.left, 0, 1e6, 0), gifts: whole(d.gift_left, 0, 1e6, 0), free: d.gift_free === true, last: whole(d.gift_last, 1, Number.MAX_SAFE_INTEGER, null), again: again == null ? null : now + again * 1000 };
     purse = { id, n: whole(d.have, 0, 1e9, 0) }; tell(); return true;
   }
   async function load(fresh = false) {
@@ -99,7 +101,8 @@
   }
   const count = plants => plants.reduce((sum, p) => { const f = of(p.id); return sum + (f ? f.n : 0); }, 0);
 
-  // The last thing nobody could tell me the end of: { key, ticket } or, of a present, { key, ticket, n, gifts: what I could still give before }.
+  // The last thing nobody could tell me the end of: { key, ticket } or, of a present, { key, ticket, n, gifts: what I could still give before,
+  // last: the number of my last present before, all that moves when giving is free }.
   let unsurePick = null, unsureGift = null;
   async function pick({ plant = null, zone = null }) {
     const id = me.id, no = reason => ({ ok: false, got: [], sum: 0, reason }); if (!mine()) return no('off');
@@ -120,11 +123,11 @@
       else {
         // Another number this time: has the first one gone after all? Then that was the present, and there is no second.
         if (!await load(true) || state.at < u.at) return no('error');
-        unsureGift = null; if (state.gifts <= u.gifts - u.n) return { ok: true, n: u.n, reason: null };
+        unsureGift = null; if (state.free ? state.last !== u.last : state.gifts <= u.gifts - u.n) return { ok: true, n: u.n, reason: null };
       }
     }
-    const before = state.gifts, { data, off } = await handIn('garden_fruit_gift', { p_ticket: t, p_to: to, p_n: n });
-    if (!data) { if (!off) unsureGift = { key, ticket: t, n, gifts: unsureGift && unsureGift.key === key ? unsureGift.gifts : before, at: Date.now() }; return no(off ? 'off' : 'error'); }
+    const before = unsureGift && unsureGift.key === key ? unsureGift : state, { data, off } = await handIn('garden_fruit_gift', { p_ticket: t, p_to: to, p_n: n });
+    if (!data) { if (!off) unsureGift = { key, ticket: t, n, gifts: before.gifts, last: before.last, at: Date.now() }; return no(off ? 'off' : 'error'); }
     unsureGift = null; take(id, data);
     return data.ok === true ? { ok: true, n, reason: null } : no(WHY.includes(data.reason) ? data.reason : 'error');
   }
@@ -144,7 +147,7 @@
   const api = H.fruits = {
     get have() { return have(); }, set(n) { n = whole(n, 0, 1e9, null); if (n == null || !me.id || n === have()) return; purse = { id: me.id, n }; tell(); },
     onChange(f) { heard.add(f); return () => heard.delete(f); },
-    get on() { return !!mine(); }, get left() { return mine() ? state.left : 0; }, get gifts() { return mine() ? state.gifts : 0; },
+    get on() { return !!mine(); }, get left() { return mine() ? state.left : 0; }, get gifts() { return mine() ? state.gifts : 0; }, get free() { return !!mine() && state.free; },
     load, of, count, pick, give, wait, told, line, model, create,
     // It bears its first crop at once: the database says the same when it is asked.
     grown(p) { if (mine() && !state.plants.has(String(p.id))) api.again(p); },
