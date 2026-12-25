@@ -23,7 +23,8 @@
   const WIND = 0.42;                         // degrees a second
   const CHANGE = 3.6;                        // seconds from one shape to the next
   const STAY = 12;                           // seconds an animal can be seen
-  const FIRST = [6, 14], AGAIN = [22, 50];   // seconds until the first animal, and between two
+  const FIRST = [60, 90], AGAIN = [90, 180]; // seconds until the first animal, and between two: rare enough to be a find (the site
+                                             // owner's wish: one to two minutes). A little more when no cloud is before the visitor's eyes
   const DRIFT = [14, 30];                    // seconds a plain shape lasts
 
   // x to the right, y up, r. face: [x, y, r] of the eyes, the cheeks and the nose, or beak; r 0: there is none.
