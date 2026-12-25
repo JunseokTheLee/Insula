@@ -2,7 +2,8 @@
 // place to place, and the little things they do by themselves (2026-12-24).
 // Needs hall-core.js; uses Hall.doll and Hall.items for the bodies, and
 // Hall.sparks for the light between two who are close, Hall.treats for what
-// a snack does once it is eaten up.
+// a snack does once it is eaten up and what rises round whoever says something
+// (Hall.feeling).
 //
 // What the others do is worked out HERE, on each screen, not sent: a message
 // says only "I set off this way" or "I sat down there" (js/hall-net.js). The
@@ -36,6 +37,10 @@
 //   actors.present(fromId, toId, key)    something to keep flies from one's hands into the other's, who jumps for
 //                                  joy (null = me)
 //   actors.wave(fromId, toId)      one waves to the other, who looks round (null = me)
+//   actors.feel(fromId, toId, key) somebody says one of js/hall-feelings.js: the gesture, what rises round them and a small
+//                                  sound. fromId: null = me. toId: whom it is for, by their id — mine is actors.selfId — or null:
+//                                  nobody in particular. Those two turn to one another, and it makes the other glad. Whoever is
+//                                  walking, eating or stroking a cat goes on with that, and only the hearts and stars are seen
 //   actors.offer(id, to)           holds something out toward { x, z }: into the box of an artist's room
 //   actors.treat(id, key, to, late)      a cat's treat flies from a hand to { x, y, z } before it, 0.8 s
 //                                  in all; late: ms of them that have already passed
@@ -74,7 +79,7 @@
   function create({ THREE, world, sound, settings = {} }) {
     const scene = world.scene, peers = new Map(), greeted = new Map(), flying = [], sparks = H.sparks.create({ THREE });
     const lasts = (v, usual) => (Number.isFinite(Number(v)) ? clamp(Number(v), 0, 600) : usual), treats = H.treats.create({ THREE, alone: lasts(settings.hallTreatSeconds, 60), together: lasts(settings.hallTreatTogether, 120) });
-    let steps = 0;
+    let steps = 0, said = 0; const later = [];      // seconds in which somebody is still saying something; what follows from it { t, run }
     treats.onHiccup = id => { const a = id === actors.selfId ? me : peers.get(id); if (!a || a.busy || a.hop) return; gesture(a.id, 'hiccup'); if (a === me) sound.play('pop'); };
     scene.add(sparks.root, treats.root);
 
@@ -103,10 +108,10 @@
     const me = actor(null);
     const actors = {
       me, peers, people: [], reserved: null, before: 0, onSit: null, onTreat: null, selfId: '',
-      get lively() { return me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.pop || p.petting); },
+      get lively() { return said > 0 || me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.pop || p.petting); },
       dress(look) { me.look = look; clothe(me.doll, look); },
       paintOf: null, can(on) { if (me.doll.can) me.doll.can(on); }, repaint() { if (me.doll.repaint) me.doll.repaint(); },
-      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, present, wave, offer, treat, pet, soak, peer, gone, clear, update, clearView,
+      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, present, wave, feel, offer, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
@@ -247,6 +252,17 @@
       if (!b.petting) watch(b, a, 2.5); if (a.walking || a.hop || a.petting) return;
       turnToward(a, b); gesture(fromId, a.eat ? 'greet' : 'wave');
     }
+    // Nobody is torn away from what they are doing for it.
+    const BUSY = /^(water|flower|give|take)$/, SOUND = { cheer: 'glee', dance: 'glee', laugh: 'laugh', thumb: 'praise', heart: 'praise', clap: 'clap', gasp: 'wow', doze: 'sleepy', stretch: 'sleepy', tummy: 'rumble', look: 'hey', beckon: 'hey', wave: 'hey' };
+    const idle = p => !p.walking && !p.vx && !p.vz && !p.path && !p.hop && !p.pop && !p.petting && !p.eat && !(p.busy && BUSY.test(p.busy.name));
+    function feel(fromId, toId, key) {
+      const f = H.feeling ? H.feeling(key) : null, who = id => (id == null || id === actors.selfId ? me : peers.get(id)), a = who(fromId); let b = toId == null ? null : who(toId); if (!f || !a) return; if (b === a) b = null;
+      const free = idle(a); if (free) { if (b) turnToward(a, b); gesture(a.id, f.move); } else if (b && !a.petting) watch(a, b, 2.5);
+      if (b && idle(b)) turnToward(b, a); else if (b && !b.petting) watch(b, a, 2.5);
+      if (b && later.length < 24) later.push({ t: 1.05, run: () => { if (idle(b) && !b.busy) gesture(b.id, 'glad'); } });
+      if (f.puff) treats.puff(idOf(a), f.puff, b && idOf(b)); said = 3.4;
+      const near = a === me ? 1 : clamp(1 - Math.hypot(a.x - me.x, a.z - me.z) / HEAR_RANGE, 0, 1) * 0.7, name = SOUND[f.move] || 'tender'; if (near > 0.02) sound.play(name === 'clap' && !free ? 'praise' : name, near);
+    }
     function offer(id, to) { const a = find(id); if (a && !a.walking && !a.hop) { turnToward(a, to); gesture(id, 'give'); } }
     // Somebody who is just walking on, or eating, has no hand free: then the thing only flies over to them.
     function present(fromId, toId, key) {
@@ -337,13 +353,13 @@
       pose(p);
     }
     function gone(id) { const p = peers.get(id); if (!p) return; peers.delete(id); treats.stop(id); remove(p); }
-    function clear() { for (const id of [...peers.keys()]) gone(id); for (const f of flying.splice(0)) H.dispose(f.model); soaking.length = 0; greeted.clear(); sparks.clear(); treats.clear(actors.selfId); }
+    function clear() { for (const id of [...peers.keys()]) gone(id); for (const f of flying.splice(0)) H.dispose(f.model); soaking.length = 0; greeted.clear(); later.length = said = 0; sparks.clear(); treats.clear(actors.selfId); }
 
     // ---------- every frame ----------
     function update(dt) {
       steer(dt); moveMe(dt);
       for (const p of peers.values()) movePeer(p, dt);
-      meals(dt);
+      meals(dt); said = Math.max(0, said - dt); for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) <= 0) later.splice(i, 1)[0].run();
       for (const a of [me, ...peers.values()]) { settleActor(a, dt); }
       makeRoom(); greetings(dt); updateMotes(dt); updateFlying(dt);
       actors.people = [me, ...peers.values()].map(a => ({ id: a === me ? actors.selfId : a.id, x: a.x, z: a.z, up: a.seat ? a.seat.y - H.RIG.body.bottom : 0, seat: a.seat ? a.seat.id : null, yaw: a.yaw, walking: a.walking }));

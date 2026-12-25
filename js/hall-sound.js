@@ -11,6 +11,8 @@
 //                        'step' 'absorb' 'flower' 'sit' 'eat' 'gift' 'greet' 'door' 'pop'
 //                        and the cat's: 'meow', 'catEat' (one bite), 'purr' (2.3 s).
 //                        gain 0-1, less for something further away
+//                        and when somebody says something (hall-feelings.js): 'glee' 'laugh' 'praise' 'clap'
+//                        (as fast as the doll claps) 'wow' 'tender' 'sleepy' 'rumble' (a hungry belly) 'hey'
 //                        and the garden's: 'gardenFull' (as much paint as I can carry) anywhere, only out
 //                        there 'pour' (3 s of it), 'sprout', 'bloom', 'found' (my own plant), 'bird'
 //                        and in an atelier: 'shutter', a polaroid being taken and rolling out (1.7 s)
@@ -378,6 +380,38 @@
         const at = from + t, e = loud * Math.sin(Math.PI * Math.min(1, (t + 0.03) / len)) ** 0.6 * smooth(at / 0.35) * smooth((2.36 - at) / 0.7) * (1 - s.rnd() * 0.25); if (e < 0.02) continue;
         s.ring(at, f * (1 + (s.rnd() - 0.5) * 0.06), 0.095 * e, 0.012, { of: PURR, rise: 0.01 }); s.breath(at, 0.036, 500, 2200, 0.037 * e, 0.35);
       }
+    } },
+
+    // What somebody says with one press. No voice, no words: a little tune each, whose moments are those of the
+    // gestures in hall-doll.js. Several people may say something at once, so none of them is loud.
+    glee: { seconds: 1.7, room: 0.35, gap: 0.2, draw(s) {
+      [[0.05, F5], [0.17, A5], [0.29, C6], [0.47, A5], [0.59, C6], [0.71, F6]].forEach(([t, f], i) => s.ring(t, f, 0.115 + 0.01 * (i % 3), 0.13 + 0.03 * (i === 5) * 4, { of: TINE }));
+    } },
+    laugh: { seconds: 2.2, room: 0.2, gap: 0.2, loose: 0.04, draw(s) {
+      [[A5, 1], [C6, 1], [A5, 0.9], [G5, 0.85], [A5, 0.8], [G5, 0.65], [F5, 0.5]].forEach(([f, e], i) => { const t = 0.13 + i * 0.273; s.ring(t, f, 0.15 * e, 0.040, { of: HUM, rise: 0.012, bend: 4, slide: 0.03 }); s.breath(t, 0.07, 900, 3600, 0.020 * e, 0.3); });
+    } },
+    praise: { seconds: 1.7, room: 0.4, gap: 0.2, draw(s) {
+      s.ring(0.10, C6, 0.13, 0.05, { of: HUM, bend: -7, slide: 0.025 }); [[0.24, C6], [0.31, F6], [0.38, A6]].forEach(([t, f], i) => s.ring(t, f, [0.12, 0.13, 0.09][i], 0.34, { of: BELL }));
+    } },
+    clap: { seconds: 2.6, room: 0.3, gap: 0.3, draw(s) {
+      for (let i = 0; i < 8; i++) { const t = (i + 1) / 3.6 - 0.005, e = 0.8 + 0.25 * s.rnd(); s.breath(t, 0.040, 600, 3400, 0.13 * e, 0.08); s.ring(t, 470 + 60 * s.rnd(), 0.11 * e, 0.014, { of: WOOD, rise: 0.002 }); }
+    } },
+    wow: { seconds: 1.8, room: 0.45, gap: 0.2, draw(s) {
+      s.ring(0.14, C6, 0.17, 0.11, { of: HUM, rise: 0.02, bend: -12, slide: 0.07 }); s.breath(0.10, 0.28, 900, 4200, 0.030, 0.5); [[0.46, F6], [0.53, A6], [0.62, F6], [0.70, A6]].forEach(([t, f], i) => s.ring(t, f, 0.075 - 0.012 * i, 0.20, { of: GLASS }));
+    } },
+    tender: { seconds: 2.0, room: 0.5, gap: 0.2, draw(s) {
+      [[0.06, F5], [0.16, A5], [0.28, C6]].forEach(([t, f]) => s.ring(t, f, 0.085, 0.42, { of: HUM, rise: 0.07 })); s.ring(0.62, F6, 0.060, 0.40, { of: GLASS });
+    } },
+    // Down, and down, and a little breath.
+    sleepy: { seconds: 2.4, room: 0.4, gap: 0.3, draw(s) {
+      [[0.05, A5, 0.10], [0.42, G5, 0.09], [0.82, F5, 0.085]].forEach(([t, f, e]) => s.ring(t, f, e, 0.30, { of: HUM, rise: 0.06, bend: 2, slide: 0.12 })); s.breath(1.15, 0.8, 500, 2200, 0.028, 0.45);
+    } },
+    rumble: { seconds: 1.7, room: 0.15, gap: 0.3, loose: 0.05, draw(s) {
+      for (let t = 0; t < 0.72; t += 0.036) { const k = t / 0.72, e = Math.sin(Math.PI * Math.min(1, k + 0.04)) ** 0.7; s.ring(0.66 + t, 250 + 70 * Math.sin(k * 8) - 50 * k, 0.12 * e * (0.8 + 0.3 * s.rnd()), 0.016, { of: PURR, rise: 0.008 }); }
+      s.ring(0.10, G5, 0.10, 0.07, { of: HUM, rise: 0.02, bend: 3, slide: 0.04 });
+    } },
+    hey: { seconds: 1.1, room: 0.35, gap: 0.2, draw(s) {
+      s.ring(0.10, G5, 0.13, 0.07, { of: HUM, rise: 0.02, bend: -3, slide: 0.03 }); s.ring(0.30, C6, 0.14, 0.13, { of: HUM, rise: 0.02, bend: -4, slide: 0.03 }); s.ring(0.31, F6, 0.05, 0.16, { of: GLASS });
     } },
 
     // The garden. Paint out of a watering can: a soft stream that swells and ebbs,

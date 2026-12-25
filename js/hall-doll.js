@@ -60,6 +60,16 @@
 //                             come to that; cut short before, the paint stays.
 //                    'cheer'  two little jumps for joy, waving both arms
 //                    'wave'   one arm up beside the head, waving hello
+//                    and for what a visitor says with one press (hall-feelings.js), all of them standing or sitting:
+//                    'laugh'  holds its belly and shakes · 'dance' from one foot to the other
+//                    'moved'  both hands to its heart, trembling a little · 'gasp' leaps up, startled
+//                    'shy'    both hands to its cheeks, twisting · 'thanks' hands together and a deep bow
+//                    'heart'  both arms make a heart above its head, or above the hat
+//                    'thumb'  an arm thrust out, thumb up · 'clap' claps, 3.6 times a second from 0.28 s on
+//                    'look'   looks about, a hand above its eyes · 'gaze' head on its hands, lost in what it sees
+//                    'stretch' a long stretch · 'tummy' rubs its belly · 'beckon' come here!
+//                    'doze'   nods off, three times, and wakes with a start
+//                    'glad'   something kind was said to it: two small bounces
 //                    One gesture at a time: a new one takes over from the old. Setting off cuts all of
 //                    them short but 'absorb'. A gesture that cannot be done sitting ('tiptoe',
 //                    'flower') is skipped while seated, one that needs a standstill while walking.
@@ -124,6 +134,9 @@
     footL: ['rig', -0.122, 0.070, 0], footR: ['rig', 0.122, 0.070, 0],
     // the tail, and the daisy it sets down
     tail: ['body', 0, 0.255, 0.275], posy: ['body', 0, 0.40, -0.40],
+    // the elbows, half way between shoulder and hand: an arm is as straight as ever until one of them
+    // is moved aside; and the thumb, which is only there to be put up
+    elbowL: ['body', -0.269, 0.4625, 0], elbowR: ['body', 0.269, 0.4625, 0], thumb: ['body', 0.316, 0.366, 0],
   };
   const NAMES = Object.keys(BONES), INDEX = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 
@@ -211,6 +224,15 @@
   // ---------- what is cream: head, arms, feet, tail ----------
   const CREAM = 0xffefd7, INK = 0x423226, CORAL = 0xffac92, FOOT = 0xffe8cd, PAD = 0xffc4a8, WHITE = 0xfffaf0;
 
+  // A ball with twice as many rings about its middle, each new one half way along the old flat faces:
+  // an arm looks the same as without them, but one that bends is round there and not a polygon.
+  function egg(THREE) {
+    const g = new THREE.SphereGeometry(1, 22, 15), W = 23, at = [], nor = [], index = []; let rows = 0;
+    const ring = (a, b) => { for (const [from, to] of [[g.attributes.position.array, at], [g.attributes.normal.array, nor]]) for (let i = 0; i < W * 3; i++) to.push((from[a * W * 3 + i] + from[b * W * 3 + i]) / 2); rows++; };
+    for (let j = 0; j <= 15; j++) { ring(j, j); if (j > 2 && j < 12) ring(j, j + 1); }
+    for (let j = 0; j < rows - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, c = a + W; if (j) index.push(a + 1, a, c + 1); if (j < rows - 2) index.push(a, c, c + 1); }
+    g.dispose(); const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setIndex(index); return out;
+  }
   function creamGeometry(THREE) {
     const J = joiner(THREE, { color: 3 });
     // One part: whatever build(sculpt) makes, hung on those bones.
@@ -227,8 +249,8 @@
       const from = BONES['arm' + side], to = BONES['hand' + side], dx = to[1] - from[1], dy = to[2] - from[2], long = dx * dx + dy * dy;
       part((x, y) => {
         const f = clamp(((x - from[1]) * dx + (y - from[2]) * dy) / long, 0, 1);
-        return ['arm' + side, 1 - f, 'hand' + side, f];
-      }, s => s.ball(q * 0.27, 0.46, 0, 0.084, 0.165, 0.095, CREAM, { seg: 22, rz: q * 0.45 }));
+        return ['arm' + side, (1 - f) ** 2, 'elbow' + side, 2 * f * (1 - f), 'hand' + side, f * f];      // a curve by way of the elbow
+      }, s => s.add(egg(THREE), CREAM, q * 0.27, 0.46, 0, { rz: q * 0.45, scale: [0.084, 0.165, 0.095] }));
       part('foot' + side, s => {
         s.add(surface(THREE, (u, v) => { const p = ball(u, v); return [p[0] * 0.092 * (1 + 0.08 * smooth(-p[2])), p[1] * (p[1] > 0 ? 0.060 : 0.046), p[2] * 0.122]; }, 22, 16), FOOT, q * 0.124, 0.046, -0.034, { ry: -q * 0.14 });
         s.ball(q * 0.126, 0.0075, -0.044, 0.048, 0.008, 0.066, PAD, { seg: 12, ry: -q * 0.14 });
@@ -241,6 +263,7 @@
       for (let i = 0; i < 7; i++) { const a = i * TAU / 7; s.ball(0.048 * Math.sin(a), 0.56 + 0.048 * Math.cos(a), -0.44, 0.026, 0.047, 0.016, 0xfff6df, { rz: -a, seg: 6 }); }
       s.ball(0, 0.56, -0.455, 0.032, 0.032, 0.018, 0xffb933, { seg: 10 });
     });
+    part('thumb', s => s.ball(0.312, 0.452, -0.012, 0.044, 0.078, 0.046, CREAM, { seg: 14, rz: 0.10 }));
     return J.geometry();
   }
 
@@ -692,6 +715,8 @@
     // hands; feet and the angle of their toes
     lx: BONES.handL[1], ly: BONES.handL[2], lz: BONES.handL[3], rx: BONES.handR[1], ry: BONES.handR[2], rz: BONES.handR[3],
     flx: BONES.footL[1], fly: BONES.footL[2], flz: BONES.footL[3], fla: 0, frx: BONES.footR[1], fry: BONES.footR[2], frz: BONES.footR[3], fra: 0,
+    // the elbows: how far from the middle of the arm; the thumb
+    elx: 0, ely: 0, elz: 0, erx: 0, ery: 0, erz: 0, thumb: 0,
     // the face: a blink, and the cheeks moving as it chews
     shut: 0, chewL: 0, chewR: 0,
     // the tail wagging, the daisy in its hands
@@ -700,6 +725,8 @@
     keep: 0, gy: 0.405, gz: -0.400, ga: 0, near: 0, pat: 0,
     // the watering can: how far it has been lifted before the chest, where that is, how far its nose is down
     lift: 0, cy: 0.50, cz: -0.415, dip: 0,
+    // how much the arms belong to a gesture alone, whatever it has eaten
+    own: 0,
   };
   const P = { ...REST }, WAS = { ...REST };
   // Up between a and b, there until c, down again by d.
@@ -708,6 +735,8 @@
   function left(k, x, y, z) { P.lx = lerp(P.lx, x, k); P.ly = lerp(P.ly, y, k); P.lz = lerp(P.lz, z, k); }
   function right(k, x, y, z) { P.rx = lerp(P.rx, x, k); P.ry = lerp(P.ry, y, k); P.rz = lerp(P.rz, z, k); }
   function hands(k, x, y, z) { left(k, -x, y, z); right(k, x, y, z); }
+  function elbows(k, x, y, z) { P.elx -= k * x; P.ely += k * y; P.elz += k * z; P.erx += k * x; P.ery += k * y; P.erz += k * z; }
+  const SMALL = CALM ? 0.3 : 1;      // what shakes, hops and sways
 
   // Every gesture: how long it takes, where it may happen, and what it adds to
   // the pose at p = 0..1 (s = the same in seconds). k fades it out when it is
@@ -803,7 +832,102 @@
       right(up, 0.370, 0.800, -0.400); P.rx += 0.075 * sway; P.ry += 0.045 * sway; left(0.5 * up, -0.340, 0.390, 0.03);
       P.tilt += 0.09 * up + 0.025 * sway; P.bow -= 0.06 * up; P.roll += 0.030 * up; P.tall += 0.015 * up; P.wag += 1.5 * up;
     } },
+
+    // What a visitor says with one press. The face stays as it is, so the body says all of it, and says it to
+    // the back row: everybody sees their own doll from behind.
+    laugh: { T: 2.7, seated: true, pose(p, k, s, g) {
+      const on = hill(p, 0, 0.10, 0.84, 1) * k, ha = Math.abs(Math.sin(s * 11.5)) * hill(p, 0.06, 0.14, 0.74, 0.90) * k * SMALL, fold = hill(p, 0.34, 0.48, 0.62, 0.80) * k;
+      P.lean += 0.46 * fold * (1 - 0.5 * g.low) - 0.12 * on; P.bow += 0.40 * fold - 0.24 * on; P.tall += 0.055 * ha - 0.03 * on; P.hy += 0.020 * ha; P.y += 0.020 * ha;
+      P.roll += 0.075 * g.side * Math.sin(s * 5.2) * on * SMALL; P.tilt += 0.10 * g.side * on; P.wag += 2 * on; P.shut = Math.max(P.shut, 1.4 * (hill(p, 0.14, 0.18, 0.26, 0.31) + hill(p, 0.50, 0.54, 0.62, 0.67)) * k);
+      hands(on, 0.120, 0.365 + 0.012 * ha, -0.345); elbows(on, 0.36, 0.04, 0.10);
+    } },
+    dance: { T: 3.5, seated: true, pose(p, k, s, g) {
+      const on = hill(p, 0, 0.10, 0.86, 1) * k, sway = Math.sin(s * 7.2) * on * g.side * (CALM ? 0.4 : 1), up = Math.abs(Math.cos(s * 7.2)) * on * SMALL, stands = 1 - g.low;
+      P.x += 0.060 * sway * stands; P.roll -= 0.19 * sway; P.tilt -= 0.13 * sway; P.turn += 0.24 * Math.cos(s * 7.2) * on * SMALL * g.side; P.y += 0.035 * up; P.tall += 0.035 * up - 0.03 * on; P.wag += 2 * on; P.bow -= 0.06 * on;
+      P.fly += 0.075 * Math.max(0, sway) * stands; P.flx -= 0.035 * Math.max(0, sway) * stands; P.fry += 0.075 * Math.max(0, -sway) * stands; P.frx += 0.035 * Math.max(0, -sway) * stands;
+      left(on, -0.450, 0.590 + 0.17 * sway, -0.14); right(on, 0.450, 0.590 - 0.17 * sway, -0.14); elbows(on, 0.05, -0.07, 0);
+    } },
+    moved: { T: 3.1, seated: true, pose(p, k, s, g) {
+      const on = hill(p, 0, 0.15, 0.82, 1) * k, full = hill(p, 0.16, 0.38, 0.66, 0.86) * k, shake = Math.sin(s * 34) * full * (CALM ? 0 : 1);
+      P.roll += 0.020 * shake; P.x += 0.004 * shake; P.tall += 0.060 * full - 0.035 * on; P.bow += 0.20 * on - 0.36 * full; P.tilt += 0.19 * g.side * on; P.lean -= 0.07 * full; P.hy += 0.012 * full; P.wag += on;
+      hands(on, 0.062, 0.480, -0.365); elbows(on, 0.38, -0.02, 0.14); P.shut = Math.max(P.shut, 1.4 * hill(p, 0.18, 0.23, 0.30, 0.36) * k);
+    } },
+    gasp: { T: 2.0, seated: true, pose(p, k, s, g) {
+      const stands = 1 - g.low, squat = (hill(p, 0, 0.06, 0.07, 0.13) + 0.9 * hill(p, 0.32, 0.37, 0.39, 0.50)) * k * SMALL, jump = Math.sin(Math.PI * clamp((p - 0.08) / 0.25, 0, 1)) * (0.20 - 0.13 * g.low) * k * SMALL;
+      const wide = hill(p, 0.05, 0.13, 0.36, 0.50) * k, hush = hill(p, 0.38, 0.52, 0.82, 1) * k;
+      P.y += jump; P.tall += 0.32 * jump - 0.10 * squat + 0.02 * wide; P.lean -= 0.16 * wide + 0.05 * hush; P.bow -= 0.20 * wide + 0.05 * hush; P.z += 0.05 * hush * stands; P.wag += wide;
+      P.fly += 0.90 * jump * stands; P.fry += 0.90 * jump * stands; P.flx -= 0.40 * jump * stands; P.frx += 0.40 * jump * stands; P.fla += 1.6 * jump * stands; P.fra += 1.6 * jump * stands;
+      hands(wide, 0.500, 0.700, -0.05); hands(hush, 0.115, 0.615, -0.400); elbows(hush, 0.34, -0.06, 0.12); P.shut = Math.max(P.shut, 1.5 * (hill(p, 0.56, 0.60, 0.61, 0.65) + hill(p, 0.69, 0.73, 0.74, 0.78)) * k);
+    } },
+    shy: { T: 3.0, seated: true, pose(p, k, s, g) {
+      const on = hill(p, 0, 0.14, 0.84, 1) * k, twist = Math.sin(s * 5.4) * on * (CALM ? 0.4 : 1), stands = on * (1 - g.low);
+      P.turn += 0.34 * twist; P.roll += 0.055 * twist; P.bow += 0.17 * on; P.tilt += (0.15 + 0.07 * Math.sin(s * 2.7)) * g.side * on; P.lean += 0.05 * on; P.tall -= 0.025 * on; P.wag += 1.2 * on;
+      left(on, -0.235, 0.672, -0.335); right(on, 0.235, 0.684, -0.335); elbows(on, 0.34, -0.08, 0.12); P.shut = Math.max(P.shut, 1.4 * hill(p, 0.36, 0.41, 0.47, 0.53) * k);
+      P.flx += 0.030 * stands; P.frx -= 0.022 * stands; P.frz -= 0.045 * stands; P.fra += 0.12 * stands;      // the knees together
+    } },
+    thanks: { T: 2.9, seated: true, pose(p, k, s, g) {
+      const on = hill(p, 0, 0.13, 0.86, 1) * k, down = hill(p, 0.16, 0.36, 0.60, 0.84) * k, stands = 1 - g.low;
+      P.lean += (0.70 - 0.36 * g.low) * down; P.bow += 0.40 * down - 0.05 * on; P.z += 0.10 * down * stands; P.hy -= 0.02 * down; P.tall += 0.02 * on; P.wag += 1.4 * down;
+      hands(on, 0.052, 0.500, -0.400); elbows(on, 0.36, -0.03, 0.14); P.shut = Math.max(P.shut, 1.4 * hill(p, 0.32, 0.37, 0.50, 0.56) * k);
+    } },
+    // g.brim, g.crown: how wide and how high what it wears is. Round it all in a curve, each arm one half of the
+    // heart; something too tall for that has the hands meet before it, g.front from the middle of the head.
+    heart: { T: 3.0, seated: true, vary: (g, how, hat) => Object.assign(g, hat), pose(p, k, s, g) {
+      const u = hill(p, 0, 0.20, 0.84, 1) * k, y = g.front ? 1.40 : Math.max(1.33, g.crown + 0.06), x = 0.050, wide = 2 * (Math.max(0.50, g.brim + 0.09) - 0.056 - x / 4), way = 1.7 * u * (1 - u), beat = Math.sin(s * 6.2) * u * SMALL;
+      hands(u, x, y + 0.010 * beat, -0.045 - g.front); P.lx -= way; P.rx += way; elbows(u * u, wide - (0.222 + x) / 2 + 0.02 * beat, y + 0.36 - (0.559 + y) / 2, 0.10 * smooth(g.front / 0.1));
+      P.roll += 0.075 * Math.sin(s * 4.1) * g.side * u * SMALL; P.tilt += 0.06 * Math.sin(s * 4.1 - 0.5) * g.side * u * SMALL; P.tall += 0.025 * u + 0.012 * beat; P.bow -= 0.05 * u; P.wag += 1.6 * u;
+    } },
+    thumb: { T: 2.4, seated: true, pose(p, k, s, g) {
+      const on = hill(p, 0.02, 0.14, 0.82, 1) * k, back = hill(p, 0, 0.07, 0.07, 0.14) * k, push = hill(p, 0.08, 0.16, 0.18, 0.32) * k, nod = (hill(p, 0.34, 0.42, 0.42, 0.52) + hill(p, 0.52, 0.60, 0.60, 0.70)) * k;
+      right(on, 0.405, 0.690 + 0.035 * push, -0.450 - 0.080 * push + 0.12 * back); P.thumb = hill(p, 0.10, 0.19, 0.80, 0.90) * k; left(on, -0.325, 0.335, -0.070); P.elx -= 0.17 * on; P.ely += 0.04 * on; P.elz += 0.06 * on;      // the other on its hip
+      P.lean += 0.09 * on - 0.10 * back; P.turn -= 0.16 * on; P.roll += 0.060 * on; P.tilt += 0.10 * on; P.bow += 0.17 * nod; P.y += 0.045 * push * (1 - g.low) * SMALL; P.tall += 0.03 * push; P.wag += 1.3 * on;
+    } },
+    clap: { T: 2.6, seated: true, pose(p, k, s, g) {
+      const on = hill(p, 0, 0.10, 0.86, 1) * k, apart = 0.5 - 0.5 * Math.cos(s * TAU * 3.6);
+      hands(on, lerp(0.058, 0.470, apart), 0.610 + 0.06 * apart, lerp(-0.455, -0.250, apart)); elbows(on, 0.20, -0.08, 0.06);
+      P.tall += 0.022 * (1 - apart) * on * SMALL; P.y += 0.022 * apart * on * SMALL; P.roll += 0.060 * g.side * Math.sin(s * 5.65) * on * SMALL; P.tilt += 0.08 * g.side * Math.sin(s * 5.65 - 0.4) * on * SMALL; P.bow += (0.05 * (1 - apart) - 0.06) * on; P.wag += 1.8 * on;
+    } },
+    look: { T: 3.7, seated: true, pose(p, k, s, g) {
+      const on = hill(p, 0, 0.11, 0.86, 1) * k, q = (hill(p, 0.06, 0.20, 0.38, 0.52) - hill(p, 0.46, 0.60, 0.80, 0.96)) * g.side * k, far = Math.abs(q);
+      P.turn += 0.46 * q; P.look += 0.34 * q; P.lean += 0.11 * far; P.tilt -= 0.09 * q; P.tall += 0.035 * far; P.bow -= 0.05 * on; P.wag += 0.5 * on; P.roll -= 0.05 * q;
+      right(on, 0.315, 0.905, -0.335); P.erx += 0.12 * on; P.ery -= 0.04 * on; left(0.8 * on, -0.350, 0.400, 0.06);
+      P.fly += 0.03 * Math.max(0, q) * (1 - g.low); P.fry += 0.03 * Math.max(0, -q) * (1 - g.low);
+    } },
+    gaze: { T: 4.0, seated: true, pose(p, k, s, g) {
+      const on = hill(p, 0, 0.15, 0.84, 1) * k, sigh = hill(p, 0.40, 0.54, 0.60, 0.80) * k, drift = Math.sin(s * 2.3) * on * (CALM ? 0.4 : 1), stands = on * (1 - g.low);
+      P.tilt += 0.25 * on + 0.03 * drift; P.bow -= 0.11 * on; P.lean += 0.10 * on - 0.05 * sigh; P.roll += 0.055 * drift; P.x -= 0.016 * drift; P.tall += 0.045 * sigh; P.hx -= 0.012 * on; P.wag += 0.8 * on;
+      left(on, -0.185, 0.630, -0.365); right(on, -0.055, 0.590, -0.400); elbows(on, 0.26, -0.08, 0.10); P.shut = Math.max(P.shut, 1.4 * hill(p, 0.44, 0.48, 0.56, 0.62) * k);
+      P.fry += 0.075 * stands; P.frz += 0.115 * stands; P.fra -= 0.85 * stands;      // one foot up behind
+    } },
+    stretch: { T: 3.3, seated: true, vary: (g, how, hat) => Object.assign(g, hat), pose(p, k, s, g) {
+      const u = hill(p, 0.02, 0.24, 0.66, 0.82) * k, stands = 1 - g.low, side = Math.sin((p - 0.24) / 0.42 * TAU) * hill(p, 0.24, 0.32, 0.58, 0.66) * k * g.side, out = hill(p, 0.76, 0.86, 0.88, 1) * k, shiver = Math.sin(s * 40) * hill(p, 0.28, 0.34, 0.40, 0.48) * k * (CALM ? 0 : 1);
+      hands(u, Math.max(0.50, g.brim + 0.10), 1.150, 0.02); elbows(u, 0.09, -0.04, 0.02); P.tall += 0.115 * u - 0.075 * out; P.y += 0.055 * u * stands; P.lean -= 0.13 * u - 0.07 * out; P.bow -= 0.26 * u - 0.10 * out; P.roll += 0.17 * side + 0.008 * shiver;
+      P.fly += 0.045 * u * stands; P.fry += 0.045 * u * stands; P.fla -= 0.70 * u * stands; P.fra -= 0.70 * u * stands; P.shut = Math.max(P.shut, 1.4 * hill(p, 0.28, 0.33, 0.44, 0.50) * k); P.wag += out;
+    } },
+    tummy: { T: 3.0, seated: true, pose(p, k, s, g) {
+      const on = hill(p, 0, 0.12, 0.86, 1) * k, x = Math.cos(s * 6.2) * on, y = Math.sin(s * 6.2) * on, up = hill(p, 0.50, 0.64, 0.80, 0.94) * k, growl = Math.sin(s * 46) * hill(p, 0.24, 0.29, 0.36, 0.44) * k * (CALM ? 0 : 1);
+      right(on, 0.055 + 0.085 * x, 0.360 + 0.060 * y, -0.365); left(on, -0.165, 0.315, -0.330); elbows(on, 0.36, 0.03, 0.10);
+      P.bow += 0.27 * on - 0.32 * up; P.tilt += 0.17 * g.side * up; P.lean -= 0.07 * on; P.x -= 0.020 * x * SMALL * (1 - g.low); P.roll += 0.060 * x * SMALL; P.tall += 0.012 * y - 0.02 * on + 0.010 * growl; P.wag += on;
+    } },
+    // Each time a little deeper; from the third it wakes with a jerk, and shakes it off.
+    doze: { T: 4.8, seated: true, pose(p, k, s, g) {
+      const sink = hill(p, 0.02, 0.17, 0.19, 0.25) * 0.36 + hill(p, 0.26, 0.42, 0.44, 0.50) * 0.62 + hill(p, 0.51, 0.72, 0.77, 0.80), d = sink * k, wake = hill(p, 0.775, 0.81, 0.84, 0.92) * k, shake = Math.sin(s * 21) * hill(p, 0.86, 0.89, 0.93, 1) * k * SMALL;
+      P.bow += 0.62 * d - 0.24 * wake; P.lean += 0.22 * d - 0.09 * wake; P.roll += 0.17 * d * g.side; P.tilt += 0.10 * d * g.side; P.tall += 0.05 * wake - 0.06 * d; P.y += 0.060 * wake * SMALL; P.look += 0.30 * shake; P.wag += wake;
+      P.fly += 0.045 * wake * SMALL * (1 - g.low); P.fry += 0.045 * wake * SMALL * (1 - g.low); hands(0.55 * d, 0.270, 0.335, -0.10); hands(0.9 * wake, 0.440, 0.520, -0.06);
+      P.shut = Math.max(P.shut, 1.4 * (hill(p, 0.12, 0.16, 0.19, 0.23) + hill(p, 0.36, 0.40, 0.44, 0.48) + hill(p, 0.64, 0.69, 0.76, 0.79)) * k);
+    } },
+    beckon: { T: 2.8, seated: true, pose(p, k, s, g) {
+      const on = hill(p, 0, 0.13, 0.84, 1) * k, c = 0.5 - 0.5 * Math.cos(s * TAU * 1.55), in_ = c * on;
+      right(on, 0.400 - 0.05 * c, 0.900 - 0.280 * c, -0.450 - 0.110 * Math.sin(Math.PI * c) + 0.05 * c); P.erx += 0.08 * on; left(0.7 * on, -0.350, 0.400, 0.04);
+      P.lean += 0.10 * on - 0.13 * in_; P.bow += 0.10 * in_ - 0.05 * on; P.tilt += 0.12 * on; P.roll += 0.04 * on; P.y += 0.018 * in_ * SMALL; P.tall += 0.02 * on - 0.02 * in_; P.wag += 1.7 * on;
+    } },
+    glad: { T: 1.25, seated: true, pose(p, k, s, g) {
+      const on = hill(p, 0, 0.16, 0.72, 1) * k, jump = (0.060 * Math.sin(Math.PI * clamp((p - 0.12) / 0.26, 0, 1)) + 0.040 * Math.sin(Math.PI * clamp((p - 0.42) / 0.24, 0, 1))) * k * SMALL, stands = 1 - g.low;
+      P.y += jump; P.fly += 0.8 * jump * stands; P.fry += 0.8 * jump * stands; P.tall += 0.5 * jump; P.tilt += 0.13 * g.side * on; P.bow -= 0.07 * on; P.wag += 2 * on; hands(on, 0.350, 0.480, -0.200);
+    } },
   };
+
+  const SAID = ['laugh', 'dance', 'moved', 'gasp', 'shy', 'thanks', 'heart', 'thumb', 'clap', 'look', 'gaze', 'stretch', 'tummy', 'doze', 'beckon', 'glad'].map(name => GESTURES[name]); for (const G of SAID) G.own = true;
 
   // For a polaroid: held, the same on every screen. low: 1 on a chair.
   const POSED = {
@@ -820,7 +944,7 @@
   };
 
   // What needs the hands so much that a watering can is put away for it.
-  const FULLHANDED = new Set(['flower', 'give', 'take', 'pat', 'pet', 'cheer', 'wave'].map(name => GESTURES[name]));
+  const FULLHANDED = new Set(['flower', 'give', 'take', 'pat', 'pet', 'cheer', 'wave'].map(name => GESTURES[name]).concat(SAID));
 
   // How a snack is eaten, by its type (hall-catalog.js): one round lasts T
   // seconds, `touch` are the moments it meets the place where the mouth would
@@ -978,9 +1102,16 @@
       const G = GESTURES[name]; if (gone || !G || !may(G)) return Promise.resolve();
       return new Promise(done => {
         const g = { G, t: 0, T: G.T, fade: 1, cut: false, side: Math.random() < 0.5 ? -1 : 1, hand: null, arm: 0, on: 0, low: motion.seat ? 1 : 0, done };
-        if (G.vary) G.vary(g, how);
+        if (G.vary) G.vary(g, how, G === GESTURES.heart || G === GESTURES.stretch ? hatted() : null);
         acts.forEach(cut); acts.push(g);
       });
+    }
+    // How wide and how high it is about the head; and if that is more than 1.44 m, how far forward the hat comes above 1.32.
+    function hatted() {
+      const hat = worn.head, out = { brim: HD.rx, crown: top, front: 0 }; if (!hat) return out;
+      out.brim = Math.max(HD.rx, hat.box.max.x, -hat.box.min.x); if (top < 1.44) return out;
+      const p = new THREE.Vector3(), home = onHead.matrixWorld.clone().invert(); hat.model.updateWorldMatrix(true, true);
+      hat.model.traverse(o => { const a = o.isMesh ? o.geometry.attributes.position : null; for (let i = 0; a && i < a.count; i++) { p.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).applyMatrix4(home); if (p.y + HY > 1.32) out.front = Math.max(out.front, 0.07 - p.z); } }); return out;
     }
     function cut(g) { if (!g.cut) { g.cut = true; g.done(g.G === GESTURES.water ? !!g.poured : undefined); } }
     // Pouring: the water, the paint leaving the body, and word of it when it lands.
@@ -1010,7 +1141,7 @@
         const g = acts[i]; if (!may(g.G)) cut(g); if (g.hand && !aimed(g)) { cut(g); if (!g.arm) g.fade = 0; }
         g.t += dt; if (g.cut) g.fade -= dt / 0.22;
         if (g.G === GESTURES.water) pour(g);
-        if (g.t >= g.T || g.fade <= 0) { acts.splice(i, 1); cut(g); poured(g); } else g.G.pose(g.t / g.T, smooth(g.fade), g.t, g);
+        if (g.t >= g.T || g.fade <= 0) { acts.splice(i, 1); cut(g); poured(g); } else { g.G.pose(g.t / g.T, smooth(g.fade), g.t, g); if (g.G.own) P.own = Math.max(P.own, hill(g.t / g.T, 0, 0.10, 0.88, 1) * smooth(g.fade)); }
       }
     }
 
@@ -1109,7 +1240,7 @@
       if (sit) sitting(smooth(sit));
       if (wanted || held) snack(dt);
       gestures(dt); bucket(dt);
-      if (tubby > 0.01) { hands(tubby * (0.35 + 0.3 * walk), 0.42, 0.42, -0.02); P.tall += 0.6 * clamp(spring(belly, P.y * 2 + 0.05 * motion.speed, 130, 5, dt) - P.y * 2 - 0.05 * motion.speed, -0.12, 0.12) * tubby * (CALM ? 0.3 : 1); }
+      if (tubby > 0.01) { hands(tubby * (0.35 + 0.3 * walk) * (1 - P.own), 0.42, 0.42, -0.02); P.tall += 0.6 * clamp(spring(belly, P.y * 2 + 0.05 * motion.speed, 130, 5, dt) - P.y * 2 - 0.05 * motion.speed, -0.12, 0.12) * tubby * (CALM ? 0.3 : 1); }
       const hop = sit < 1 ? Math.sin(Math.PI * sit) : 0;
       P.tall += 0.05 * hop - 0.10 * Math.sin(Math.PI * land) * land; P.fly += 0.03 * hop; P.fry += 0.03 * hop; hands(0.7 * hop, 0.42, 0.50, -0.02);
       const to = target ? clamp(turnTo(heading(root.position.x, root.position.z, target.x, target.z), root.rotation.y), -0.96, 0.96) : 0;
@@ -1178,12 +1309,18 @@
     // Limbs are rubber: the near bone only points at the hand or foot, and the
     // skin between the two stretches.
     function aim(limb, end) { bone[limb].quaternion.setFromUnitVectors(K.rest[limb], v.copy(end).sub(bone[limb].position).normalize()); }
+    // The arm bends toward its elbow: shoulder and hand turn that way too, or it would get thin there.
+    function elbow(arm, joint, hand, name, x, y, z) {
+      joint.position.addVectors(arm.position, hand.position).multiplyScalar(0.5); joint.quaternion.copy(arm.quaternion); joint.scale.setScalar(1); if (!x && !y && !z) return;
+      joint.position.x += x; joint.position.y += y; joint.position.z += z; joint.scale.setScalar(1 + 0.45 * Math.min(1, Math.hypot(x, y, z) / 0.5)); aim(name, joint.position); hand.quaternion.setFromUnitVectors(K.rest[name], v.copy(hand.position).sub(joint.position).normalize());
+    }
     // Reaching forward, the shoulder comes along and goes in, or its round end would stand out behind.
     function shoulder(arm, q, z) { const k = smooth(-z / 0.32); arm.position.set(q * (BONES.armR[1] - 0.045 * k), BONES.armR[2] - HIP + rise, -0.045 * k); }
     function limbs() {
-      const { armL, armR, handL, handR, footL, footR, posy } = bone;
+      const { armL, armR, handL, handR, footL, footR, posy, thumb } = bone;
       handL.position.set(P.lx, P.ly - HIP + rise, P.lz); shoulder(armL, -1, P.lz); aim('armL', handL.position); handL.quaternion.copy(armL.quaternion);
       handR.position.set(P.rx, P.ry - HIP + rise, P.rz); shoulder(armR, 1, P.rz); aim('armR', handR.position); handR.quaternion.copy(armR.quaternion);
+      elbow(armL, bone.elbowL, handL, 'armL', P.elx, P.ely, P.elz); elbow(armR, bone.elbowR, handR, 'armR', P.erx, P.ery, P.erz); thumb.position.copy(handR.position); thumb.scale.setScalar(P.thumb);
       footL.position.set(P.flx, P.fly, P.flz); footL.rotation.x = P.fla; footR.position.set(P.frx, P.fry, P.frz); footR.rotation.x = P.fra;
       bone.body.updateMatrix(); into.copy(bone.body.matrix).invert();      // the feet stand in the rig, the legs hang on the body
       aim('legL', v.copy(footL.position).applyMatrix4(into)); aim('legR', v.copy(footR.position).applyMatrix4(into));
