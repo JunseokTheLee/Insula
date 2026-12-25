@@ -1,0 +1,106 @@
+/* The button that is always there in the hall, and the tray it opens: how I
+   feel, something kind to say, what I am up to (2026-12-25,
+   js/hall-feel-tray.js; the list is js/hall-feelings.js, the stickers .hi-f-…
+   are css/hall-icons.css). Colours, lettering and the plump lip: css/kit.css.
+   Where the hall's own buttons stand: css/hall.css.
+
+   Android (CLAUDE.md §7): the button, its sticker and the tray are there from
+   the start, each on a layer of its own; only transform and opacity change.
+
+   Two fingers spread on the button or the tray must not enlarge the page: at
+   the page's own scale nothing here is ever too small to be read, and whoever
+   got stuck in an enlarged hall could not get out of it again. */
+
+/* ================= the button ================= */
+/* Above the joystick, where nothing else ever comes up, on every screen that
+   is wide or low. --feel: how big it is. */
+.hall{--feel:58px;}
+.hallf{
+  --face:var(--h-pink); --lip:var(--h-pink-lip);
+  position:absolute;left:calc(var(--h-edge) + 27px);bottom:calc(var(--h-bottom) + 126px);display:grid;place-items:center;box-sizing:border-box;width:var(--feel);height:var(--feel);margin:0;padding:0;border:0;border-radius:50%;
+  background:var(--face);color:var(--h-ink);cursor:pointer;touch-action:none;box-shadow:0 4px 0 var(--lip),0 8px 18px var(--h-fall);
+  opacity:0;pointer-events:none;transform:translateZ(0);will-change:transform,opacity;transition:opacity .2s linear;
+}
+.hallf.on{opacity:1;pointer-events:auto;}
+.hallf::after{content:'';position:absolute;inset:-4px;border-radius:50%;}      /* a finger's width around it */
+.hallf > .hi{font-size:calc(var(--feel) * .66);vertical-align:0;will-change:transform;transform-origin:50% 90%;}
+.hallf:active{transform:translate3d(0,3px,0);}
+.hallf:focus-visible{outline:3px solid var(--h-ring);outline-offset:3px;}
+/* Somebody is beside me: butter instead of pink for as long as they are, and two hops when they come. */
+.hallf.near{--face:var(--h-butter);--lip:var(--h-butter-lip);}
+.hallf.hop > .hi{animation:hallfHop .62s cubic-bezier(.3,0,.4,1) 2;}
+@keyframes hallfHop{0%,100%{transform:none;}16%{transform:scale(1.12,.86);}48%{transform:translateY(-11px) scale(.95,1.07);}80%{transform:scale(1.07,.93);}}
+
+/* A phone held upright: the lower row is full (joystick, watering can, flower)
+   and what can be done here stands over it, as wide as the screen. So: at the
+   right edge just above that, where the thumb is. */
+@media (min-height:481px) and (max-width:480px),(min-height:641px) and (max-width:760px){
+  .hall{--feel:56px;}
+  .hallf{left:auto;right:var(--h-edge-r);bottom:calc(var(--h-bottom) + 256px);}
+  .hall.in-atelier .hallf{bottom:calc(var(--h-bottom) + 182px);}
+}
+/* A phone on its side: the joystick is smaller. */
+@media (max-height:480px){ .hall{--feel:50px;} .hallf{left:calc(var(--h-edge) + 20px);bottom:calc(var(--h-bottom) + 100px);} }
+
+/* ================= the tray ================= */
+/* It lies at the lower edge, over what one walks with, and is low enough to
+   leave my doll's head and the bubble over it in sight. */
+.hallf-tray{
+  --tile:80px; --pic:40px;
+  position:absolute;z-index:1;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom,0px));box-sizing:border-box;width:min(430px,calc(100% - 16px));max-height:calc(100% - 20px);margin:0 auto;padding:11px 11px 15px;
+  overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;border-radius:28px;background:var(--h-cream);color:var(--h-ink);box-shadow:0 0 0 3px var(--h-milk),0 5px 0 3px var(--h-lip),0 16px 36px rgba(122,80,38,.28);
+  touch-action:pan-y;outline:none;opacity:0;pointer-events:none;transform:translate3d(0,22px,0);will-change:transform,opacity;transition:opacity .16s linear,transform .16s ease-in;
+}
+.hallf-tray::-webkit-scrollbar{display:none;}
+.hallf-tray.shut{pointer-events:auto;}
+.hallf-tray.on{opacity:1;pointer-events:auto;transform:translateZ(0);transition:opacity .16s linear,transform .3s var(--h-spring);}
+.hallf-tray *{touch-action:pan-y;}
+/* What it lies over, and what would look out from under it. */
+.hall.feeling :is(.hall-stick,.hall-acts,.hall-can,.hall-hint,.hallg-sticker,.hallg-chart,.hallg-say,.hallf){opacity:0;pointer-events:none;}
+.hall.feeling :is(.hall-acts,.hall-can) *{pointer-events:none;}
+.hall:is(.dressing,.changing,.arranging) .hallf{opacity:0;pointer-events:none;}
+
+/* ---- the three groups ---- */
+.hallf-head{position:relative;display:flex;align-items:center;gap:6px;margin-bottom:9px;}
+.hallf-tabs{display:flex;flex:1 1 0;gap:6px;min-width:0;transition:opacity .15s linear;}
+.hallf-tab{
+  --font:var(--h-cute); --face:#ffe3e0; --lip:var(--h-pink-lip);
+  flex:1 1 auto;min-width:0;min-height:42px;margin:0;padding:2px 7px 0;border:0;border-radius:21px;background:transparent;color:var(--h-ink-2);cursor:pointer;font-size:calc(16px * var(--tx));line-height:1.1;text-align:center;word-break:keep-all;overflow-wrap:anywhere;
+}
+.hallf-tab[aria-selected="true"]{background:var(--face);color:var(--h-ink);box-shadow:0 3px 0 var(--lip);}
+.hallf-close{width:40px;height:40px;font-size:22px;}
+[data-group="praise"]:is(.hallf-tab,.hallf-page){--face:#ffe9ae;--lip:#edc668;}
+[data-group="me"]:is(.hallf-tab,.hallf-page){--face:var(--h-mint);--lip:var(--h-mint-lip);}
+/* Too soon after the last one: said in the place of the tabs, for a moment. */
+.hallf-wait{
+  --font:var(--h-cute);
+  position:absolute;left:0;right:46px;top:0;bottom:0;display:grid;place-items:center;margin:0;padding:0 8px;font-size:calc(15px * var(--tx));line-height:1.2;text-align:center;word-break:keep-all;text-wrap:balance;opacity:0;pointer-events:none;transition:opacity .15s linear;
+}
+.hallf-tray.wait .hallf-wait{opacity:1;} .hallf-tray.wait .hallf-tabs{opacity:0;pointer-events:none;}
+
+/* ---- eight of them ---- */
+/* All three pages lie in one place, so the tray is always as high as the highest. */
+.hallf-pages{display:grid;}
+.hallf-page{--face:#ffe3e0;--lip:var(--h-pink-lip);grid-area:1/1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 7px;visibility:hidden;}
+.hallf-page.on{visibility:visible;}
+.hallf-one{
+  --font:var(--h-cute);
+  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;box-sizing:border-box;min-width:0;min-height:var(--tile);margin:0;padding:7px 2px 6px;border:0;border-radius:20px;background:var(--face);color:var(--h-ink);cursor:pointer;
+  font-size:calc(14px * var(--tx));line-height:1.12;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;box-shadow:0 3px 0 var(--lip);
+}
+.hallf-one > .hi{font-size:var(--pic);vertical-align:0;} .hallf-one > span:last-child{display:grid;place-items:center;flex:1 1 auto;max-width:100%;}
+.hallf-one:active{transform:translateY(2px);box-shadow:0 1px 0 var(--lip);}
+:is(.hallf-tab,.hallf-one):focus-visible{outline:3px solid var(--h-ring);outline-offset:1px;}
+@media (hover:hover){ .hallf-tab:not([aria-selected="true"]):hover{background:var(--h-oat);} .hallf-one:hover{box-shadow:0 3px 0 var(--lip),0 0 0 3px var(--h-milk);} }
+
+/* A small phone, upright: a size smaller, or it would reach my doll's chin. */
+@media (min-height:481px) and (max-height:680px){ .hallf-tray{--tile:70px;--pic:32px;padding:8px 9px 12px;} .hallf-head{margin-bottom:6px;} .hallf-tab{min-height:38px;} .hallf-one{padding:5px 2px 4px;gap:2px;font-size:calc(13.5px * var(--tx));} .hallf-page{gap:7px 6px;} }
+/* A wide screen: on the left, where its button is, and beside my doll instead of before it. */
+@media (min-width:1000px) and (min-height:481px){ .hallf-tray{--tile:88px;--pic:46px;left:var(--h-edge);right:auto;bottom:var(--h-bottom);width:430px;} .hallf-one{font-size:calc(15px * var(--tx));} }
+/* A phone on its side: all eight in one row, along the lower edge. */
+@media (max-height:480px){
+  .hallf-tray{--tile:68px;--pic:32px;bottom:8px;width:min(720px,calc(100% - var(--h-edge) - var(--h-edge-r)));padding:6px 9px 10px;border-radius:24px;}
+  .hallf-head{margin-bottom:5px;} .hallf-tab{min-height:36px;font-size:calc(15px * var(--tx));} .hallf-close{width:36px;height:36px;font-size:20px;}
+  .hallf-page{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;} .hallf-one{padding:4px 1px 4px;gap:1px;border-radius:17px;font-size:calc(12.5px * var(--tx));line-height:1.1;}
+}
+@media (prefers-reduced-motion:reduce){ .hallf.hop > .hi{animation:none;} .hallf-tray{transform:translateZ(0);} }
