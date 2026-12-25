@@ -1,0 +1,22 @@
+/* What somebody says, in a bubble over their doll (js/hall-feel.js,
+   2026-12-25). Five of them are always there, each with its own layer: only
+   transform and opacity ever change while one is up. Loaded after css/hall.css. */
+.hall-bubble{
+  --face:#fff1c9; --rim:#f0d592; --lip:#e2bd6a;
+  position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;box-sizing:border-box;width:max-content;max-width:min(260px,74vw);
+  padding:7px 17px 6px 11px;border-radius:22px;background:var(--face);box-shadow:0 0 0 2.5px var(--rim),0 4px 0 2px var(--lip);
+  --font:var(--h-cute);font-size:calc(17px * var(--tx));line-height:1.25;color:var(--h-ink);
+  pointer-events:none;opacity:0;transform-origin:50% 100%;will-change:transform,opacity;transition:opacity .2s linear;
+}
+.hall-bubble[data-group="praise"]{--face:#ffe5e1;--rim:#f6c4bd;--lip:#e9a59d;}
+.hall-bubble[data-group="me"]{--face:#e0f2e2;--rim:#b5dcba;--lip:#92c49a;}
+.hall-bubble.on{opacity:1;}
+.hall-bubble .hi{flex:none;font-size:calc(30px * var(--tx));}
+.hall-bubble-text{min-width:0;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
+/* The tail: a square on its corner, half of it hidden by the bubble's own colour. */
+.hall-bubble i{position:absolute;left:calc(50% - 9px);bottom:-9px;width:18px;height:18px;box-sizing:border-box;border:solid var(--lip);border-width:0 3px 3px 0;border-radius:0 0 6px 0;background:var(--face);transform:rotate(45deg);}
+/* Meant for me: larger, and with a rim to be noticed. */
+.hall-bubble.for-me{padding:10px 21px 9px 13px;border-radius:27px;font-size:calc(21px * var(--tx));box-shadow:0 0 0 3px var(--h-milk),0 0 0 6.5px var(--h-coral),0 7px 0 5px var(--h-coral-lip);}
+.hall-bubble.for-me .hi{font-size:calc(40px * var(--tx));}
+.hall-bubble.for-me i{bottom:-14px;width:21px;height:21px;left:calc(50% - 10.5px);border-color:var(--h-coral-lip);border-width:0 4px 4px 0;}
+.hall:is(.dressing,.changing) .hall-bubble{opacity:0;}
