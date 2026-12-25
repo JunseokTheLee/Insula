@@ -14,6 +14,10 @@
 //        onWear(plant | null)   put this flower of mine on my head | take it off → promise of true when
 //                  done: the button waits for it, and turns round
 //        picture(id) → { id, title, artistName, thumb, image } | null    null: not to be seen, left out
+//        feed      optional { may, full, go(plant), tend }: pouring paint over a grown plant from its card (js/hall-garden.js)
+//                  full()  my can is full · may()  picked bare, it can be made to bear again (0072); its line of fruit says so
+//                  tend()  TENDING (js/hall-garden-plan.js) is on: the card of a grown plant, anybody's, says how often it was
+//                  given paint and shows its wild flowers, and on my own what comes next and the button
 //        onFruit(plant, button)   its fruit is to be picked (js/hall-garden-fruits.js); without it the card says nothing of fruit
 //        mount, onWear, sound: optional (without onWear there is no such button)
 //   ui.can({ have, need, full, where, on, colors } | null)     where: 'hall' | 'garden'. on: the can is in my hand,
@@ -35,7 +39,8 @@
 //
 // Hall.gardenUi.words — sentences more than one file needs, in the page's language:
 //   kind(key) · what(plant) "Sprout", "Young Tree", "Tangerine Tree" · title(plant) "Jun's Tangerine Tree"
-//   works(plant, n) · sign(plant) → { line1, line2 } for the wooden sign · bloomed(plant) it is fully grown · iga(name) 이 | 가
+//   works(plant, n) · sign(plant) → { line1, line2 } for the wooden sign · bloomed(plant) it is fully grown · poured(plant, gave) what
+//   the paint has left on a grown one, plant as it is now, gave 'fruits' | 'posy' · iga(name) 이 | 가
 // Hall.gardenUi.draw — the pen of the garden's drawings: svg(viewBox, inside) · LINE its strokes · emblem(plant) its picture
 "use strict";
 (function (H) {
@@ -76,6 +81,12 @@
       line1: nameOf(p) ? tr('gardenSignBy', { iga: iga(nameOf(p)), name: nameOf(p) }) : tr('gardenSignByNobody'),
       line2: tr(p.count === 1 ? 'gardenSignWorksOne' : 'gardenSignWorks', { n: Number(p.count || 0).toLocaleString() }),
     }),
+    // What is there for the first time comes before one flower more. Short: one line on a phone.
+    poured: (p, gave) => {
+      const n = whole(p.tended, 0, 1e6, 0), first = Object.entries(H.gardenPlan.TENDED).find(([, at]) => at === n);
+      const said = tr(first ? 'gardenPosy_' + first[0] : n > H.gardenPlan.POSIES ? 'gardenPosyAnew' : 'gardenPosy');
+      return gave === 'fruits' ? tr('gardenPosyFruits', { said }) : said;
+    },
     bloomed: p => tr({ Flower: 'gardenBloomed', Bush: 'gardenBloomedBush', Tree: 'gardenBloomedTree' }[family(p)]),
   };
   H.gardenUi = { create, words, draw: { svg, emblem, get LINE() { return LINE; } } };
@@ -130,6 +141,14 @@
       [[14, 25], [20, 14.5], [31, 14], [25.5, 23.5], [36.5, 24.5]].forEach(([x, y], i) => { art += dot(x, y, 4, i); });
     }
     return svg('0 0 50 50', `<g ${LINE}>${art}</g>`);
+  }
+
+  // A wild flower at its foot, as it was poured: petals and centre. They come from others, too: only rrggbb.rrggbb.
+  const posies = p => (Array.isArray(p.posies) ? p.posies : []).filter(t => typeof t === 'string' && /^[0-9a-f]{6}\.[0-9a-f]{6}$/i.test(t)).slice(0, H.gardenPlan.POSIES);
+  function posy(text, i = 0) {
+    const [petal, heart] = text.split('.'), lean = [-5, 4, -2, 6, -4, 2][i % 6]; let art = '';
+    for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5 - Math.PI / 2; art += `<circle cx="${(13 + Math.cos(a) * 5).toFixed(1)}" cy="${(12 + Math.sin(a) * 5).toFixed(1)}" r="4" fill="#${petal}"/>`; }
+    return svg('0 0 26 34', `<g fill="none" stroke="${INK}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" transform="rotate(${lean} 13 33)"><path d="M13 16V32.5" stroke="#7f9d3d" stroke-width="2.6"/><path d="M13 29Q${i % 2 ? '19 29.5 20.5 24' : '7 29.5 5.5 24'}" stroke="#7f9d3d" stroke-width="2.6"/>${art}<circle cx="13" cy="12" r="3.2" fill="#${heart}"/></g>`);
   }
 
   // ================= on the screen =================
@@ -217,6 +236,7 @@
     let open = null, hideTimer = 0, left = null;                 // open: the plant that is up; left: the artwork whose large view is over the card
     const ui = { can: setCan, find: (on, tour = null) => { finding = !!on; setTour(finding ? tour : null); show(find, finding); show(chart, finding && !!toured && !!onMap); inGarden(); }, card, pointer, close, get isOpen() { return !!open; }, onClose: null };
 
+    let cameAt = 0;
     function card(data) {
       if (!data || !data.plant) { close(); return; }
       const same = open && open.id === data.plant.id, at = same ? body.scrollTop : 0, held = same && body.contains(document.activeElement) ? document.activeElement.dataset.key : null;
@@ -224,7 +244,7 @@
       if (same) { body.scrollTop = at; const again = held && [...body.querySelectorAll('[data-key]')].find(n => n.dataset.key === held); if (again) again.focus({ preventScroll: true }); else if (held) el.focus({ preventScroll: true }); return; }
       left = null; clearTimeout(hideTimer);
       if (el.classList.contains('on')) { body.scrollTop = 0; el.focus({ preventScroll: true }); return; }       // another plant's card was up
-      el.hidden = false; body.scrollTop = 0; void el.offsetWidth; el.classList.add('on');
+      cameAt = performance.now(); el.hidden = false; body.scrollTop = 0; void el.offsetWidth; el.classList.add('on');
       H.ui.dialog(el, { onEscape: close });
     }
     function close() {
@@ -260,11 +280,31 @@
         const row = make('div', 'hallg-colors'); row.setAttribute('role', 'img'); row.setAttribute('aria-label', tr('gardenColors', { n: colors.length }));
         for (const c of colors) { const d = make('i'); d.style.background = c; row.append(d); } body.append(row);
       }
-      const fruit = onFruit && p.mine && grown(p) ? H.fruits.line(p, { onPick: b => { pop(); return onFruit(p, b); }, note: fruitNote, hint: !!feed && feed.may(), onFeed: feed && feed.may() && feed.full() ? () => { pop(); feed.go(p); } : null }) : null; if (fruit) body.append(fruit);
+      // With TENDING on there is one button to pour, in its own line below: the line of fruit has "pick" only.
+      const tended = grown(p) && !!(feed && feed.tend && feed.tend()), hangs = onFruit && p.mine && grown(p) ? H.fruits.of(p.id) : null, bare = tended && !!hangs && !hangs.n && feed.may();
+      const fruit = onFruit && p.mine && grown(p) ? H.fruits.line(p, { onPick: b => { pop(); return onFruit(p, b); }, note: fruitNote, hint: tended ? bare && !feed.full() : !!feed && feed.may(), onFeed: !tended && feed && feed.may() && feed.full() ? () => { pop(); feed.go(p); } : null }) : null; if (fruit) body.append(fruit);
+      const care = tended ? tend(p, bare, bare && !!fruit) : null; if (care) body.append(care);
       if (onWear && p.mine && grown(p) && /^(flower|bush)$/.test(sizeOf(p))) body.append(wear(p, isWorn(p, worn), works == null && !failed && worn === undefined));
       if (visit && onVisit && !p.mine) { const b = button({ cls: 'h-btn butter hallg-wear', icon: 'home', text: tr('atelierGo') }, () => { pop(); onVisit(p); }); b.dataset.key = 'visit'; body.append(b); }
       if (p.count > 0) body.append(make('p', 'hallg-many', words.works(p)));
       body.append(...list(p, works, failed));
+    }
+    // How often it was given paint since it was grown, and the flowers that stayed of it. What comes next is told on my
+    // own plants only, and only as something to look forward to: no level, no bar. waits: the line of fruit above says
+    // already that a full can does it good.
+    function tend(p, bare, waits) {
+      const n = whole(p.tended, 0, 1e6, 0), list = posies(p), full = p.mine && feed.full(); if (!n && !p.mine) return null;
+      const box = make('div', 'hallg-tend'), row = make('div', 'hallg-care'), text = make('div'), next = p.mine && n && H.gardenRing ? H.gardenRing.next(n) : null, times = next && tr('gardenTendTimes').split('|')[next.left - 1];
+      text.append(make('strong', '', n ? tr((p.mine ? 'gardenTendGave' : 'gardenTendGot') + (n === 1 ? 'Once' : ''), { n: n.toLocaleString() }) : tr('gardenTendFirst')));
+      if (p.mine && !n) text.append(make('p', '', tr('gardenTendFirstText')));
+      if (full && bare) text.append(make('p', '', tr('gardenTendBare')));
+      if (times) text.append(make('p', '', tr('gardenTendNext_' + next.what, { times })));
+      if (p.mine && !full && !waits) text.append(make('p', '', tr('gardenTendLater')));
+      row.append(icon('can'), text); box.append(row);
+      // Poured is poured: not by the second of two quick taps on the plant.
+      if (full) { const b = button({ cls: 'h-btn small', text: tr('gardenFruitFeed') }, () => { if (performance.now() - cameAt < 450) return; pop(); feed.go(p); }); b.dataset.key = 'tend'; row.append(b); }
+      if (list.length) { const bed = make('div', 'hallg-posies'); bed.setAttribute('role', 'img'); bed.setAttribute('aria-label', tr(list.length === 1 ? 'gardenTendPosiesOne' : 'gardenTendPosies', { n: list.length })); list.forEach((t, i) => bed.append(posy(t, i))); box.append(bed); }
+      return box;
     }
     function wear(p, worn, unknown) {
       const b = button({ cls: 'h-btn hallg-wear', icon: 'flower', text: '' }, async () => {
