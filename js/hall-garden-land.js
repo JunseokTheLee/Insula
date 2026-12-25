@@ -23,10 +23,11 @@
 //   land.furnish(grown)      puts up the benches and signs of grown()
 //   land.showPlots(on, { taken, flowerOnly })    the free places to plant: soil in a
 //                            stitched ring, and a twinkle over it
-//   land.busy, land.update(dt, camera), land.dispose()
+//   land.busy, land.update(dt, camera, me), land.dispose()      me: where my doll is, or null
 //   land.heaps, land.boats   the clouds (js/hall-clouds.js) and the ships (js/hall-ships.js)
 // Hall.gardenLand.glimpse(tools, item, lit, plain)   the garden as seen through its gate in
 //      the main room; item: the gate in that wall
+// At Christmas a tree stands in the middle instead of the flower bed: js/hall-xmas.js
 // Hall.gardenLand.GATE       that gate's size: w, spring (where the arch begins), sign (its
 //      height), deep, reach (how near one is taken through), berth (how wide others pass)
 //
@@ -69,7 +70,7 @@
   // Where the toy behind a pad stands.
   function beyond(k) { const f = forward(k.yaw); return { x: k.x + f.x * G.PAD.toy, z: k.z + f.z * G.PAD.toy }; }
 
-  const TALL = { bed: 0.45, guard: 1.17, tub: 0.95 };
+  const TALL = { bed: 0.45, guard: 1.17, tub: 0.95, xmas: H.xmas ? H.xmas.TALL : 0 };
 
   function plan(room, rooms = [], settings = {}) {
     const n = G.zoneOf(room.id) || 1, zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), main = rooms.find(r => r.kind === 'main'), doors = [];
@@ -79,7 +80,8 @@
       return w;
     };
     const walls = [wall('hall', PI, FRONT.L, FRONT.h, main, GATE, 1), wall('next', -PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, n > 1 ? zone(n - 1) : null, SIDE, 4)];
-    const benches = BENCHES.map(b => bench(...b)), pots = THINGS.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r }));
+    const xmas = !!H.xmas && H.xmas.stands(settings, n), stuff = xmas ? [['xmas', 0, 0, H.xmas.BLOCK], ...THINGS.slice(1)] : THINGS;      // (the bed is the first of them)
+    const benches = BENCHES.map(b => bench(...b)), pots = stuff.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r }));
     const p = { W, D, room, walls, islands: [], faces: walls, arts: [], doors, windows: [], intro: null, benches, rugs: [], pots, pads: (G.pads ? G.pads(settings, n) : []).map(k => ({ ...k, toy: beyond(k) })), seats: benches.flatMap(b => b.seats) };
     p.blocks = [...benches.map(b => b.block), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block })), ...p.pads.filter(k => k.cat).map(k => ({ ...k.cat, r: G.PAD.sign[2] }))];
     return Object.assign(p, places());
@@ -243,7 +245,7 @@
     const { own, ownMat, pair } = T, made = [], time = { value: 0 }, r = rng(4242);
     const add = (mesh, group = root) => { group.add(mesh); return mesh; };
     const shader = (kind, options) => { const m = ownMat(kind, new THREE.ShaderMaterial(options)); made.push(m); return m; };
-    let gone = false;
+    let gone = false; const xmas = p.pots.find(k => k.kind === 'xmas');
 
     // ---------- the ground ----------
     // The chart: r how far inside a path, g how far inside a bed, b how sunny, a how much light reaches it.
@@ -432,7 +434,7 @@
       });
       const HYDRA = [0xc9b6f2, 0xa9c4f6, 0xf6b9d6];
       p.pots.forEach((k, i) => { if (k.kind === 'tub') for (let j = 0; j < 4; j++) { const t = j * 2.4 + i; puff(k.x + (j ? Math.cos(t) * 0.18 : 0), 0.62 + (j ? 0 : 0.16), k.z + (j ? Math.sin(t) * 0.18 : 0), j ? 0.19 : 0.21, HYDRA[(i + j) % 3], 0.92); } });
-      puff(0, 0.2, 0, 0.8, 0x8fc658, 0.42);                    // the flower bed in the middle
+      if (!xmas) puff(0, 0.2, 0, 0.8, 0x8fc658, 0.42);                    // the flower bed in the middle
       leafy = many(own(shaded(new THREE.SphereGeometry(1, 10, 6), 1.2, 0.62)), mat, list); rest = leafy.instanceMatrix.array.slice(); add(mesh());
     }
 
@@ -474,7 +476,7 @@
       const wild = [], TINT = [0xffffff, 0xffffff, 0xfff6e0, 0xffc4dc, 0xffe07a, 0xd9c6f7];
       for (let j = 0; j < 46; j++) { const x0 = (r() - 0.5) * (W - 2), z0 = (r() - 0.5) * (D - 2), c = TINT[Math.floor(r() * 6)]; for (let i = 0; i < 4; i++) { const x = x0 + (r() - 0.5) * 1.1, z = z0 + (r() - 0.5) * 1.1, q = 0.13 + r() * 0.05; if (Math.abs(x) < W / 2 - 0.3 && Math.abs(z) < D / 2 - 0.3 && clear(x, z, 0.12)) wild.push({ x, z, ry: r() * 6, rx: (r() - 0.5) * 0.5, rz: (r() - 0.5) * 0.5, s: [q, q, q], c }); } }
       // The bed in the middle: Jeju's yellow rape flowers.
-      for (let j = 0; j < 58; j++) { const t = j * 2.39996, q = Math.sqrt((j + 0.5) / 58) * 0.72, y = 0.12 + 0.36 * Math.sqrt(1 - (q / 0.8) ** 2); wild.push({ x: Math.cos(t) * q, y, z: Math.sin(t) * q, ry: j, rx: Math.sin(t) * 0.5, rz: -Math.cos(t) * 0.5, s: [0.17, 0.15 + r() * 0.07, 0.17], c: j % 9 === 4 ? 0xffffff : j % 2 ? 0xffd93b : 0xffc82e }); }
+      if (!xmas) for (let j = 0; j < 58; j++) { const t = j * 2.39996, q = Math.sqrt((j + 0.5) / 58) * 0.72, y = 0.12 + 0.36 * Math.sqrt(1 - (q / 0.8) ** 2); wild.push({ x: Math.cos(t) * q, y, z: Math.sin(t) * q, ry: j, rx: Math.sin(t) * 0.5, rz: -Math.cos(t) * 0.5, s: [0.17, 0.15 + r() * 0.07, 0.17], c: j % 9 === 4 ? 0xffffff : j % 2 ? 0xffd93b : 0xffc82e }); }
       many(strand(f), sway, wild);
     }
 
@@ -506,6 +508,8 @@
       else if (k.kind === 'bed') { for (let i = 0; i < 15; i++) { const t = i * TAU / 15; lit.add(T.BEAD, [0xa39a92, 0x8f8884, 0xb0a79d][i % 3], k.x + Math.cos(t) * 0.82, 0.09, k.z + Math.sin(t) * 0.82, { ry: -t, scale: [0.12, 0.14, 0.185] }); } }
       shades.push([k.x, k.z, k.r * 3.2, k.r * 3.2]);
     }
+    // A tree that cannot be made is no reason to keep the garden shut.
+    let tree = null; if (xmas) try { tree = H.xmas.build({ THREE, tools: T, shader, time, x: xmas.x, z: xmas.z }); add(tree.root); } catch (e) { console.error('hall christmas tree error:', e); }
     // A row of small stones round every bed, with gaps to step through.
     const PEBBLE = lying(THREE, T.BEAD, -0.35);
     for (const b of G.BEDS) for (let i = 0; i < 21; i++) { const t = (i + r() * 0.4) * TAU / 21; if (r() < 0.2) continue; const q = 0.085 + r() * 0.055; lit.add(PEBBLE, [0xcdbfae, 0xb5a99d, 0xdccdb8][i % 3], b.x + Math.cos(t) * G.BED.rx * 1.02, q * 0.35, b.z + Math.sin(t) * G.BED.rz * 1.02, { ry: r() * 3, scale: [q * 1.25, q * 0.8, q] }); }
@@ -619,12 +623,13 @@
     // The camera draws nearer before it goes over the wall; beyond the wall it stays on even ground.
     const room = (x, z, f, mx, mz) => { const a = f.x > 0 ? (x + mx) / f.x : f.x < 0 ? (x - mx) / f.x : Infinity, b = f.z > 0 ? (z + mz) / f.z : f.z < 0 ? (z - mz) / f.z : Infinity; return Math.max(0, Math.min(a, b)); };
     function within(x, z, f, d) { return Math.min(d, Math.max(room(x, z, f, W / 2 - 0.5, D / 2 - 0.5), Math.min(d * 0.92, room(x, z, f, W / 2 + VERGE, D / 2 + VERGE)))); }
-    function update(dt, camera) {
+    function update(dt, camera, me) {
+      if (tree) tree.update(me);
       if (!reduced) { const t = Math.min(dt || 0, 0.1); time.value += t; if (boats) boats.update(t); } if (heaps) heaps.update(Math.min(dt || 0, 0.1), camera);
       if (marks && seen.value !== +shown) { seen.value = reduced ? +shown : clamp(seen.value + (shown ? dt : -dt) / 0.35, 0, 1); if (!seen.value) marks.soil.visible = marks.star.visible = false; }
     }
     // The first material of each kind outlives the room for its shader; it must not hold on to this room's pictures.
     function dispose() { gone = true; clearProps(); for (const m of made) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value = null; }
-    return { ready, within, open, furnish, showPlots, update, dispose, boats, heaps, get busy() { return !!marks && seen.value !== +shown; } };
+    return { ready, within, open, furnish, showPlots, update, dispose, boats, heaps, tree, get busy() { return !!marks && seen.value !== +shown; } };
   }
 })(window.Hall);

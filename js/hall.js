@@ -173,7 +173,7 @@
     if (back) say(tr('hallBack', { name: H.data.myName() }), 4);
     await pause(back ? 900 : 1800); if (gone()) return;
     if (back && back.want && first.test(back.want.kind)) { await calm(); if (gone()) return; await resume(pickUp()); await pause(2600); if (gone()) return; }
-    await present(gone); if (gone()) return; unpack(); if (!back) return;
+    await present(gone); if (gone()) return; await christmas(gone); if (gone()) return; unpack(); if (!back) return;
     await calm(); if (!gone()) await resume(pickUp());
   }
   async function resume(want) {
@@ -193,6 +193,17 @@
     for (const { key, qty } of r.items) mine.items.set(key, (mine.items.get(key) || 0) + qty);
     await calm(); if (gone()) return;
     cover(); await join.gift(r.items);
+  }
+
+  // The Christmas present (js/hall-xmas.js), after the welcome present. It is told that it has been seen once the card
+  // is up: until then it comes again the next time.
+  const xmas = () => !!H.christmas && H.christmas(settings) && settings.hallItemsEnabled !== false;
+  async function christmas(gone) {
+    if (!parcel || !xmas() || !mine.ready || !H.data.christmas) return;
+    const r = await H.data.christmas(); if (!r || !r.ok || !r.items.length || gone()) return;
+    if (!await recount()) for (const { key } of r.items) mine.items.set(key, mine.items.get(key) || 1);
+    await pause(500); if (gone()) return; await calm(); if (gone()) return;
+    cover(); const answer = parcel.arrived(r.items, { title: tr('hallXmasCame'), line: tr('hallXmasFrom') }); H.data.christmasSeen(); tryOn(await answer);
   }
 
   // ---------- boot ----------
@@ -235,7 +246,8 @@
     const mount = $('hallPanels');
     viewer = H.viewer.create({ mount, sound }); closet = H.closet.create({ mount, sound, portrait: (look, size) => H.doll.portrait({ THREE, renderer: world.renderer, look, size, paint: painted() }) }); panels = H.panels.create({ mount, sound });
     join = H.join ? H.join.create({ mount, sound }) : { isOpen: false, ask() { openAuthModal(); uncover(); return Promise.resolve(null); }, gift() { uncover(); return Promise.resolve(); }, close() {} };
-    if (presents()) { if (H.gift) { parcel = H.gift.create({ mount, sound }); parcel.onClose = uncover; } if (H.giftbox) box = H.giftbox.create({ THREE, world, settings, reduced }); }
+    if (H.gift && (presents() || xmas())) { parcel = H.gift.create({ mount, sound }); parcel.onClose = uncover; }
+    if (presents()) { if (H.giftbox) box = H.giftbox.create({ THREE, world, settings, reduced }); }
     if (H.greet && H.namesShown(settings)) greet = H.greet.create({ stage: root, world, actors, sound, say, send: a => net.act(a) });
     actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.onTreat = (kind, pair) => say(tr(pair ? 'hallTreatPair' : 'hallTreat', { what: tr('hallTreat' + kind[0].toUpperCase() + kind.slice(1)) }), 6);
     garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, net: () => net, say, ask, walk, goTo, anyOpen, cover, uncover, takes: name => guide.takes(name), view: viewWork, look: () => mine.look, dress: wear,
@@ -659,11 +671,15 @@
         if (!await recount()) for (const p of list) mine.items.set(p.key, (mine.items.get(p.key) || 0) + 1);
         if (greet) await Promise.race([pause(2500), Promise.all(list.map(async p => { if (p.from && !isUserBlocked(p.from)) p.who = await greet.name(p.from); }))]);
         await calm(); if (me.id !== id) return;
-        cover(); const key = await parcel.arrived(list); uncover();
-        const i = key && window.hallItem(key); if (i && i.slot in mine.look && mine.items.has(key)) { wear({ ...mine.look, [i.slot]: key }); keep(); if (!moving && !anyOpen()) world.turnTo(actors.me.yaw + Math.PI); actors.gesture(null, 'cheer'); }
+        cover(); tryOn(await parcel.arrived(list));
       }
       await pause(4000);
     } catch (e) { console.error('hall presents error:', e); } finally { unpacking = false; if (again) { again = false; unpack(); } }
+  }
+  // The card has gone away; key: something on it that I want to wear at once, or null.
+  function tryOn(key) {
+    uncover(); const i = key && window.hallItem(key); if (!i || !(i.slot in mine.look) || !mine.items.has(key)) return;
+    wear({ ...mine.look, [i.slot]: key }); keep(); if (!moving && !anyOpen()) world.turnTo(actors.me.yaw + Math.PI); actors.gesture(null, 'cheer');
   }
   // ---------- the cats ----------
   // The cat beside me. One whose buttons are up counts until it has really gone, or they would flicker.

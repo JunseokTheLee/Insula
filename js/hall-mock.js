@@ -14,6 +14,9 @@
 //   ?mock&gift   the welcome present has not been given yet: Hall.data.welcome()
 //                hands out three snacks and one thing to wear, once per page
 //                (with &poor something new to wear). Without it: reason 'off'
+//   ?mock&xmas   it is Christmas (js/hall-xmas.js): the tree in the garden (&garden&room=garden), one present that waits
+//                for me, and every game I finish on a pad of the garden gives something of Christmas; &xmas=over: it
+//                was, until the 6th. Without it there is no Christmas, whatever the site options say
 //   ?mock&words  what artists may write about themselves, at its longest: in
 //                turn an English name and an English bio, the name alone, the
 //                bio alone, neither (they are seen on /en); every bio in the
@@ -38,6 +41,7 @@
     signIn(); document.addEventListener('weavo:authchange', signIn);
     // The page has read its options by now, and holds the very object that is changed here.
     const settings = await getSiteSettings(); H.mockGarden = settings.gardenEnabled = params.has('garden') && !!H.gardenPlan;
+    settings.hallChristmas = params.has('xmas'); settings.hallChristmasUntil = params.get('xmas') === 'over' ? '2020-01-06' : '2099-01-06';
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
 
     // ---- names and bios at their longest ----
@@ -94,6 +98,19 @@
     H.data.loadItems = async () => new Map(items);
     H.mockWave = (from, back = false) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 14); return H.mockAct(from, { type: 'wave', to: me.id, back }); };
     H.mockPresent = (from, key) => { receive(key, 'near', from); if (H.mockAct) H.mockAct(from, { type: 'present', to: me.id, key }); };
+
+    // ---- Christmas ----
+    // Something of it I do not have yet, or null while js/hall-catalog.js has nothing of the kind.
+    const ofXmas = () => { const l = window.HALL_ITEMS.filter(i => i.season === 'xmas' && !(wearable(i.key) && items.has(i.key))); return l.length ? l[Math.floor(Math.random() * l.length)].key : null; };
+    const own = key => { items.set(key, wearable(key) ? 1 : (items.get(key) || 0) + 1); return key; };
+    let waits = H.christmas(settings) ? own(ofXmas() || 'cookie') : null;
+    H.data.christmas = async () => (H.christmas(settings) ? waits ? ok({ items: [{ key: waits, qty: 1 }], reason: null }) : no('already') : no('off'));
+    H.data.christmasSeen = () => { waits = null; };
+    if (params.has('xmas')) {
+      const rpc = sb.rpc.bind(sb), round = () => { const key = own((H.christmas(settings) && ofXmas()) || 'cookie'), slot = window.hallItem(key).slot; return { ok: true, key, qty: items.get(key), kind: wearable(key) ? 'wear' : slot, tier: 2, already: false, reason: null }; };
+      const played = { mini_start: () => 'mock-round', mini_finish: () => ({ ok: true }), hall_claim_item: round }; settings.miniItemsPerDay = 20;
+      sb.rpc = (fn, args) => (played[fn] ? Promise.resolve({ data: played[fn](), error: null }) : rpc(fn, args));
+    }
 
     // ---- company ----
     H.net.create = ({ on }) => {

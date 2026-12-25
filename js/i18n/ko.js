@@ -215,6 +215,7 @@ const T = {
   hallTreatBubbles: '몸에서 방울이 퐁퐁 올라와요', hallTreatSteam: '따뜻한 김이 모락모락 올라와요', hallTreatBounce: '걸음이 통통 가벼워졌어요', hallTreatPrints: '걸을 때마다 별과 하트가 남아요',
   hallTreatFloat: '솜사탕처럼 몸이 둥실 떠올라요', hallTreatFriend: '쿠키 친구가 따라와요', hallTreatHiccup: '딸꾹! 무지갯빛 방울이 나와요',
   hallTreatPopcorn: '머리 위에서 팝콘이 톡톡 터져요', hallTreatSnow: '걸을 때마다 눈꽃이 피어요', hallTreatWaddle: '도넛처럼 동글동글, 뒤뚱뒤뚱 걸어요',
+  hallTreatCanes: '걸을 때마다 지팡이 사탕이 콕콕 찍혀요',
   hallCatFeedTitle: '고양이에게 무엇을 줄까요?', hallCatFed: '고양이가 맛있게 먹어요 · {item}', hallCatBusy: '고양이가 아직 먹고 있어요',
   hallCatSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
   hallCatPetted: '고양이가 기분 좋게 가르랑거려요', hallCatNone: '지금 이 방에는 고양이가 없어요. 고양이를 만나면 줄 수 있어요', hallCatAway: '고양이가 다른 데로 가 버렸어요',
@@ -291,6 +292,7 @@ const T = {
   hallPresentCame: '선물이 도착했어요!', hallPresentByNear: '전시장에서 만난 분이 주고 갔어요', hallPresentByRoom: '내 방에 다녀간 분이 두고 갔어요', hallPresentByBoth: '전시장에서 만난 분과 내 방에 다녀간 분이 주고 갔어요',
   hallPresentFrom: '{name}님이 주고 갔어요', hallPresentFromRoom: '{name}님이 내 방에 두고 갔어요', hallPresentFromMany: '{name}님 외 {n}명이 주고 갔어요', hallPresentNamed: '받는 분에게 내 이름이 보여요',
   hallPresentKept: '메뉴에서 언제든 꺼낼 수 있어요', hallPresentPickOne: '써 보고 싶은 것을 하나 골라 보세요', hallPresentTry: '바로 써 보기', hallPresentThanks: '고마워요!',
+  hallXmasCame: '크리스마스 선물이 도착했어요!', hallXmasFrom: '메리 크리스마스! Weavo가 드리는 작은 선물이에요',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: '작가에게\n주는 선물',
   // Presents. What js/hall.js says about them:

@@ -215,6 +215,7 @@ const T = {
   hallTreatBubbles: 'Bubbles are rising around you', hallTreatSteam: 'Warm steam is rising around you', hallTreatBounce: 'There is a spring in your step', hallTreatPrints: 'You leave stars and hearts as you walk',
   hallTreatFloat: 'You float, light as cotton candy', hallTreatFriend: 'A cookie friend is coming along', hallTreatHiccup: 'Hic! Out come rainbow bubbles',
   hallTreatPopcorn: 'Popcorn keeps popping above your head', hallTreatSnow: 'Snowflakes bloom where you step', hallTreatWaddle: 'Round as a doughnut, you waddle along',
+  hallTreatCanes: 'You leave little candy canes as you walk',
   hallCatFeedTitle: 'What shall the cat have?', hallCatFed: 'The cat is enjoying it · {item}', hallCatBusy: 'The cat is still eating',
   hallCatSnackFailed: "The treat couldn't be taken out. Please try again in a moment",
   hallCatPetted: 'The cat is purring happily', hallCatNone: 'There is no cat in this room just now. You can give it when you meet one', hallCatAway: 'The cat has wandered off',
@@ -291,6 +292,7 @@ const T = {
   hallPresentCame: 'A present for you!', hallPresentByNear: 'From someone you met in the hall', hallPresentByRoom: 'From someone who visited your room', hallPresentByBoth: 'From someone you met in the hall and someone who visited your room',
   hallPresentFrom: 'From {name}', hallPresentFromRoom: '{name} left this in your room', hallPresentFromMany: 'From {name} and {n} more', hallPresentNamed: 'They will see your name',
   hallPresentKept: 'You can find it in the menu any time', hallPresentPickOne: 'Choose the one you would like to try on', hallPresentTry: 'Try it on now', hallPresentThanks: 'Thank you!',
+  hallXmasCame: 'A Christmas present for you!', hallXmasFrom: 'Merry Christmas! A little something from Weavo',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: 'Presents\nfor the artist',
   // Presents. What js/hall.js says about them:

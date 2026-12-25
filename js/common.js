@@ -821,6 +821,12 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // (js/hall-gift.js). Switched on by updates/0066_hall_present.sql, without
   // which nothing can be handed over; the database checks it again.
   hallGiftEnabled: false,
+  // Christmas (js/hall-xmas.js): the tree in the garden, one present per
+  // account, and the Christmas things among what the games give, up to the end
+  // of that day in Korea (YYYY-MM-DD; anything else: no Christmas). Switched on
+  // by updates/0068_christmas.sql, which reads both as well.
+  hallChristmas: false,
+  hallChristmasUntil: '2027-01-06',
   // Waving to one another. Two who have both waved see each other's name for
   // five seconds, and whoever gets a snack or a present sees who it is from
   // (js/hall-greet.js). Off: nobody is ever named in the hall.

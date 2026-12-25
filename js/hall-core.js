@@ -40,6 +40,7 @@
 //   Hall.gift     hall-gift.js     giving somebody a present, and the card with one that has arrived
 //   Hall.giftbox  hall-giftbox.js  the box for presents in an artist's room
 //   Hall.greet    hall-greet.js    waving to somebody, and the names that are seen for a moment then
+//   Hall.xmas     hall-xmas.js     the Christmas tree in the garden (used by hall-garden-land.js); Hall.christmas below: is it Christmas?
 //   Hall.guide    hall-guide.js    being shown around: one thing at a time, tried out, with a finger that points at it
 //   Hall.garden…, Hall.plants      the garden everybody grows together: hall-garden-plan.js says who does what
 //   (nothing)     hall.js          boots the page and joins all of the above
@@ -101,6 +102,14 @@ window.Hall = window.Hall || {};
   H.presents = s => !!s && s.hallGiftEnabled === true && s.hallItemsEnabled !== false;
   // Whether people can wave to one another and names are seen for a moment (js/hall-greet.js).
   H.namesShown = s => !!s && s.hallNamesEnabled !== false && s.hallShareEnabled !== false;
+  // Whether it is Christmas in the hall and the garden (js/hall-xmas.js), by the site options: switched on, and up to the
+  // end of the day hallChristmasUntil (YYYY-MM-DD) in Korea, for everybody at the same moment. A date that is none means
+  // no. The database answers the same question the same way: hall_christmas_on(), supabase/updates/0068_christmas.sql.
+  H.christmas = (s, now = Date.now()) => {
+    const m = s && s.hallChristmas === true && /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s.hallChristmasUntil || '').trim()); if (!m) return false;
+    const day = new Date(Date.UTC(+m[1], m[2] - 1, +m[3])); if (day.getUTCMonth() !== m[2] - 1 || day.getUTCDate() !== +m[3]) return false;
+    return now < day.getTime() + 15 * 3600e3;      // Korea is nine hours ahead: its midnight after that day is 15:00 UTC on it
+  };
   // Seconds a snack lasts, alone or shared.
   H.MEAL = 16;
   // How the doll moves about.

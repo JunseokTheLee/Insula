@@ -86,7 +86,7 @@
     // The sea: its waves as far as the window is wide.
     let waves = ''; for (let y = -Z - 1.75, k = 0; y > y0; y -= 1.15, k++) for (let x = x0 - 1 + (k % 2) * 1.9; x < x0 + w; x += 3.8) waves += `M${n2(x)} ${n2(y)}q.45 -.5 .9 0t.9 0`;
     const half = 7.7, front = Z + 0.1;      // the hall's white front with its three arches
-    const things = plan.pots.map(k => (k.kind === 'bed' ? `<circle cx="${k.x}" cy="${k.z}" r="1" fill="#a9c45a" stroke="#8fab43" stroke-width=".16"/>${[[-0.4, -0.3, '#ffd6d3'], [0.42, -0.22, '#ffd97a'], [0, 0.42, '#fffdf7']].map(([x, z, c]) => `<circle cx="${n2(k.x + x)}" cy="${n2(k.z + z)}" r=".26" fill="${c}"/>`).join('')}`
+    const things = plan.pots.map(k => (k.kind === 'xmas' ? TREE : k.kind === 'bed' ? `<circle cx="${k.x}" cy="${k.z}" r="1" fill="#a9c45a" stroke="#8fab43" stroke-width=".16"/>${[[-0.4, -0.3, '#ffd6d3'], [0.42, -0.22, '#ffd97a'], [0, 0.42, '#fffdf7']].map(([x, z, c]) => `<circle cx="${n2(k.x + x)}" cy="${n2(k.z + z)}" r=".26" fill="${c}"/>`).join('')}`
       : `<circle cx="${k.x}" cy="${k.z}" r="${n2(k.r + 0.06)}" fill="${k.kind === 'tub' ? '#a9c45a' : '#c2ab90'}" stroke="${k.kind === 'tub' ? '#8fab43' : '#a1876b'}" stroke-width=".13"/>`)).join('');
     const benches = plan.benches.map(b => { const wide = b.block.w + 0.1, deep = b.block.d + 0.25, along = wide > deep; return `<g transform="translate(${b.x} ${b.z})">${rect(-wide / 2 - (along ? 0 : 0.12), -deep / 2 - (along ? 0.12 : 0), wide + (along ? 0 : 0.24), deep + (along ? 0.24 : 0), 'rx=".24" fill="#d39a5f" stroke="#8a6040" stroke-width=".17"')}<path d="${along ? `M${n2(-wide / 2 + 0.3)} 0H${n2(wide / 2 - 0.3)}` : `M0 ${n2(-deep / 2 + 0.3)}V${n2(deep / 2 - 0.3)}`}" stroke="#f0c998" stroke-width=".17"/></g>`; }).join('');
     const pads = plan.pads.map(k => `<circle cx="${k.x}" cy="${k.z}" r="1.12" fill="#e4d9f6" stroke="#bfade1" stroke-width=".2"/>`).join('');
@@ -96,6 +96,8 @@
       + rect(-half, front, half * 2, 3.05, 'rx=".35" fill="#fffdf7" stroke="#e8cfa8" stroke-width=".2"') + `<g fill="#ffe3a3">${[-4.7, 0, 4.7].map(x => { const a = x ? 0.95 : 1.15; return `<path d="M${n2(x - a)} ${front + 0.1}V${front + 0.7}A${a} .85 0 0 0 ${n2(x + a)} ${front + 0.7}V${front + 0.1}Z"/>`; }).join('')}</g>`
       + things + benches + pads;
   }
+  // At Christmas, in the middle: metres round (0, 0).
+  const TREE = '<circle r="1.75" fill="#fffdf7" stroke="#e8cfa8" stroke-width=".14"/><g stroke="#4c7f50" stroke-width=".16" stroke-linejoin="round"><path fill="#c98f5b" d="M-.25 .9H.25V1.45H-.25Z"/><path fill="#6fb573" d="M0 -2.3L.72 -1.15H.42L1.05 -.1H.68L1.4 1.05H-1.4L-.68 -.1H-1.05L-.42 -1.15H-.72Z"/></g><circle cy="-2.3" r=".32" fill="#ffd35c" stroke="#c98f2e" stroke-width=".1"/><g fill="#f0665a"><circle cx="-.5" cy=".6" r=".19"/><circle cx=".3" cy="-.35" r=".17"/></g><g fill="#ffd97a"><circle cx=".52" cy=".55" r=".19"/><circle cx="-.2" cy="-1.1" r=".15"/></g>';
   const FACE = '<circle cx="25" cy="25" r="21" fill="#ffeecb" stroke="#5a3f30" stroke-width="3"/><g fill="#423226"><ellipse cx="17.500" cy="26" rx="2.100" ry="3.200"/><ellipse cx="32.500" cy="26" rx="2.100" ry="3.200"/></g><g fill="#f7a281"><ellipse cx="12" cy="31.500" rx="3.300" ry="2"/><ellipse cx="38" cy="31.500" rx="3.300" ry="2"/></g>';
 
   // ================= room for a finger =================

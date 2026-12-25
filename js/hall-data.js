@@ -42,6 +42,9 @@
 //                                   account; qty: how many were given just now. Asks the database only while
 //                                   this browser does not know the answer and the present is switched on.
 //                                   reason: also 'profile', signing up is not finished
+//   Hall.data.christmas()           the same for the Christmas present: one thing, once per account, while
+//                                   Hall.christmas says so. The same one comes again until christmasSeen() has told
+//                                   the database that its card was on the screen
 //   Hall.data.saveLook(look)        remembers it: in the account, or in this browser for a guest.
 //                                   Call as often as you like; writes are gathered.
 //   Hall.data.eatSnack(key)         { ok, left, reason }
@@ -72,7 +75,8 @@
 //   reason: 'signin' | 'own' | 'already' | 'none' | 'off' | 'error'
 //
 // THE DATABASE SIDE is supabase/supabase_hall.sql, and updates/0060_hall_welcome.sql
-// for the welcome present, updates/0066_hall_present.sql for presents:
+// for the welcome present, updates/0066_hall_present.sql for presents,
+// updates/0068_christmas.sql for Christmas:
 // functions only, and they check everything again.
 // Pieces of artworks on the clothes (look.patches, js/hall-patches.js) go into
 // the account with updates/0062_hall_patches.sql; without it they stay in this
@@ -86,6 +90,7 @@
   const cleanPatches = H.cleanPatches || (() => []);      // (a js/hall-core.js from before it, for the minute after a release)
   const LOOK_KEY = 'weavo.hall.look';           // a guest's clothes
   const UNSAVED_KEY = 'weavo.hall.unsaved';     // { id, look, at, brought }: on their way to an account
+  const CHRISTMAS_KEY = 'weavo.hall.christmas'; // [user id]: accounts that have seen their Christmas present
   const WELCOMED_KEY = 'weavo.hall.welcomed';   // [user id]: accounts that have had their welcome present
   const SAVE_EVERY = 8000;                      // at most one write in this many ms
   const MAX_COLORS = H.MAX_COLORS || 14;        // no more than hall_save_character takes
@@ -93,7 +98,7 @@
   const PATCHES_KEY = 'weavo.hall.patches';     // { id, patches }: an account's, while the database has no place for them
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, saveLook, loadItems, eatSnack, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, cleanLook, who: whoIsIt, thumbs };
+  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, christmas, christmasSeen, saveLook, loadItems, eatSnack, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, cleanLook, who: whoIsIt, thumbs };
 
   // ---------- rooms ----------
   async function loadRooms(settings) {
@@ -210,6 +215,7 @@
       if (!error) return { data };
       if (isSchemaMismatchError(error)) {
         if (fn === 'hall_welcome') console.warn('hall: updates/0060_hall_welcome.sql has not been applied, no welcome present');
+        else if (/^hall_christmas/.test(fn)) console.warn('hall: updates/0068_christmas.sql has not been applied, no Christmas present');
         else if (!missing.size) console.warn('hall: supabase_hall.sql has not been applied, accounts stay out of it');
         missing.add(fn); return { off: true };
       }
@@ -453,6 +459,26 @@
     if (!data.ok) return no(['already', 'off', 'profile'].includes(data.reason) ? data.reason : 'error');
     return { ok: true, items: (data.items || []).filter(i => window.hallItem(i.key) && i.qty > 0).map(i => ({ key: i.key, qty: i.qty })), reason: null };
   }
+
+  // ---------- the Christmas present ----------
+  const christmassed = new Set(Array.isArray(read(CHRISTMAS_KEY)) ? read(CHRISTMAS_KEY) : []);
+  function hadChristmas(id) { christmassed.add(id); keep(CHRISTMAS_KEY, [...christmassed].slice(-20)); }
+  async function christmas() {
+    const no = reason => ({ ok: false, items: [], reason }), id = me.id, who = await whoIsIt();
+    if (!me.id) return no('signin');
+    if (me.id !== id) return no('error');
+    if (who !== 'member') return no(who === 'unfinished' ? 'profile' : 'error');
+    if (christmassed.has(id)) return no('already');
+    const s = await getSiteSettings();
+    if (!H.christmas || !H.christmas(s) || s.hallEnabled === false || s.hallItemsEnabled === false) return no('off');
+    const { data, off } = await ask('hall_christmas');
+    if (!data) return no(off ? 'off' : 'error');
+    if (data.reason === 'already') hadChristmas(id);
+    if (me.id !== id) return no(me.id ? 'error' : 'signin');
+    if (!data.ok) return no(['already', 'off', 'profile'].includes(data.reason) ? data.reason : 'error');
+    return { ok: true, items: (data.items || []).filter(i => window.hallItem(i.key) && i.qty > 0).map(i => ({ key: i.key, qty: i.qty })), reason: null };
+  }
+  function christmasSeen() { if (!me.id) return; hadChristmas(me.id); ask('hall_christmas', { p_seen: true }); }
 
   function eatSnack(key) { return act('hall_eat_snack', { p_key: key }, { left: 0 }); }
   // (hall_give_snack in the database is not used since 2026-12-24: a snack that
