@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-161605">
-<link rel="stylesheet" href="/css/kit.css?v=20261225-161605">
-<link rel="stylesheet" href="/css/base.css?v=20261225-161605">
-<link rel="stylesheet" href="/css/admin.css?v=20261225-161605">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261225-161751">
+<link rel="stylesheet" href="/css/kit.css?v=20261225-161751">
+<link rel="stylesheet" href="/css/base.css?v=20261225-161751">
+<link rel="stylesheet" href="/css/admin.css?v=20261225-161751">
 </head>
 <body>
 
@@ -547,6 +547,21 @@
                 <label for="adminGardenBenchGap"><strong>Distance between benches (m)</strong>: a bench appears below a grown tree, unless there is one within this distance. <em>(Default: 6 m)</em></label>
                 <div class="admin-range"><input id="adminGardenBenchGap" type="range" min="3" max="20" step="1" data-setting="gardenBenchGap" disabled><output for="adminGardenBenchGap" data-setting-output="gardenBenchGap">6</output></div>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="gardenFruitEnabled" disabled> <strong>Picture fruits</strong> — a member’s grown plants bear fruits, which they pick and collect, or give to an artist at the present box in the artist’s room. They cannot be bought with real money. When off, neither the fruits nor their number are shown, and what has been collected is kept. <em>(Default: off — the database update <code>0069 garden_fruits</code> switches it on)</em></label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenFruitHours"><strong>Hours until the next fruits</strong>: how long a plant takes to bear again after its fruits have been picked. <em>(Default: 24 hours)</em></label>
+                <div class="admin-range"><input id="adminGardenFruitHours" type="range" min="1" max="72" step="1" data-setting="gardenFruitHours" disabled><output for="adminGardenFruitHours" data-setting-output="gardenFruitHours">24</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenFruitDaily"><strong>Fruits one member can pick</strong> within 24 hours, from all their plants together. What the limit leaves over stays on the plant. <em>(Default: 20)</em></label>
+                <div class="admin-range"><input id="adminGardenFruitDaily" type="range" min="1" max="100" step="1" data-setting="gardenFruitDaily" disabled><output for="adminGardenFruitDaily" data-setting-output="gardenFruitDaily">20</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenFruitGiftDaily"><strong>Fruits one member can give</strong> to artists within 24 hours. <em>(Default: 10)</em></label>
+                <div class="admin-range"><input id="adminGardenFruitGiftDaily" type="range" min="1" max="50" step="1" data-setting="gardenFruitGiftDaily" disabled><output for="adminGardenFruitGiftDaily" data-setting-output="gardenFruitGiftDaily">10</output></div>
+              </div>
             </div>
             <div class="admin-option-card">
               <h3><span class="hi hi-g-brick" aria-hidden="true"></span>Mini games</h3>
@@ -857,15 +872,15 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261225-161605"></script>
-<script src="/js/i18n/en.js?v=20261225-161605"></script>
-<script src="/js/common.js?v=20261225-161605"></script>
-<script src="/js/auth.js?v=20261225-161605"></script>
-<script src="/js/notifications.js?v=20261225-161605"></script>
-<script src="/js/push.js?v=20261225-161605"></script>
-<script src="/js/color-engine.js?v=20261225-161605"></script>
-<script src="/js/matching.js?v=20261225-161605"></script>
-<script src="/js/admin-db.js?v=20261225-161605"></script>
-<script src="/js/admin.js?v=20261225-161605"></script>
+<script src="/js/supabase-client.js?v=20261225-161751"></script>
+<script src="/js/i18n/en.js?v=20261225-161751"></script>
+<script src="/js/common.js?v=20261225-161751"></script>
+<script src="/js/auth.js?v=20261225-161751"></script>
+<script src="/js/notifications.js?v=20261225-161751"></script>
+<script src="/js/push.js?v=20261225-161751"></script>
+<script src="/js/color-engine.js?v=20261225-161751"></script>
+<script src="/js/matching.js?v=20261225-161751"></script>
+<script src="/js/admin-db.js?v=20261225-161751"></script>
+<script src="/js/admin.js?v=20261225-161751"></script>
 </body>
 </html>

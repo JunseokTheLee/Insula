@@ -17,6 +17,12 @@
 .hallpr-tabs .h-tab[data-slot="cat"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);} .hallpr-tabs .h-tab[data-slot="wear"]{--face:#ffe9ae;--lip:#edc668;}
 .hallpr .hallc-grid .hallpr-worn{background:var(--h-milk);box-shadow:0 2px 0 var(--h-lip);font-size:13px;white-space:nowrap;} .hallpr .h-badge + .hallpr-worn{right:auto;left:-5px;}
 
+/* Picture fruits: one, three or five, in a little heap. */
+.hallpr-fruit{display:flex;flex-wrap:wrap-reverse;justify-content:center;align-content:center;width:1.75em;height:1.62em;} .hallpr-fruit .hi{font-size:1em;margin:-.1em -.14em;}
+.hallpr-fruit[data-n="1"] .hi{font-size:1.4em;} .hallpr-fruit[data-n="5"]{width:1.98em;} .hallpr-fruit[data-n="5"] .hi{font-size:.8em;margin:-.1em -.12em;}
+.hallpr-tabs:has(.h-tab:nth-child(4)) .h-tab{flex:1 1 calc(50% - 8px);}
+.hallpr :is(.h-tab,.h-tile,.hallpr-pic)[data-slot="fruit"]{--face:#ffd9cc;--lip:#eeae9b;} .hallpr .hallj-got li[data-slot="fruit"] > .hi{font-size:66px;margin:5px 0;}
+
 /* Nothing to give yet. */
 .hallpr-none{display:grid;justify-items:center;gap:12px;padding:20px 8px 16px;text-align:center;}
 .hallpr-none .hi{font-size:76px;opacity:.55;} .hallpr-none p{--font:var(--h-cute);font-size:18px;line-height:1.35;color:var(--h-ink-2);word-break:keep-all;}

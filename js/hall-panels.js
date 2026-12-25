@@ -150,6 +150,7 @@
       say('picture', 'pink', 'hallHelpPicture', tr('hallHelpPictureText'));
       say('drop', 'lilac', 'hallHelpColor', tr('hallHelpColorText'));
       if (garden) say('sprout', 'mint', 'gardenHelp', tr('gardenHelpText'));
+      if (garden && settings.gardenFruitEnabled === true) say('fruit', 'pink', 'gardenFruit', tr('gardenFruitHelp'));
       if (settings.hallPatternEnabled !== false) say('hanger', 'pink', 'hallHelpSew', tr('hallHelpSewText'));
       say('sit', 'mint', 'hallHelpSit', tr('hallHelpSitText'));
       if (settings.hallShareEnabled !== false) say('cookie', 'butter', 'hallHelpShare', tr('hallHelpShareText'));

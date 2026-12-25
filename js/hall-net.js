@@ -407,7 +407,7 @@
       if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'share', to: m.to, key: item.key, half: !!m.h });
       if (m.t === 'present' && item && item.key !== 'sprout' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'present', to: m.to, key: item.key });
       if (m.t === 'wave' && m.to !== p.id && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'wave', to: m.to, back: !!m.b });
-      if (m.t === 'box' && item && item.key !== 'sprout') call(on.act, p.id, { type: 'box', key: item.key });
+      if (m.t === 'box' && ((item && item.key !== 'sprout') || m.g === 'fruit')) call(on.act, p.id, { type: 'box', key: m.g });
       if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && Number.isInteger(m.c) && m.c >= 0 && m.c < CATS && within(m.x, 200) && within(m.z, 200)) {
         const at = Date.now(); call(on.act, p.id, { type: m.t, cat: m.c, key: m.t === 'cat' ? item.key : undefined, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
       }

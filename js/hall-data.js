@@ -486,7 +486,7 @@
   function givePresent(to, key, room) { return act('hall_gift', { p_to: to, p_key: key, p_room: !!room }, { left: 0 }); }
   async function openPresents() {
     const { data } = me.id ? await ask('hall_open_presents') : {};
-    return (Array.isArray(data) ? data : []).filter(p => p && window.hallItem(p.key)).map(p => ({ key: p.key, by: p.by === 'room' ? 'room' : 'near', from: typeof p.from === 'string' ? p.from : null }));
+    return (Array.isArray(data) ? data : []).filter(p => p && (window.hallItem(p.key) || (p.key === 'fruit' && Number.isInteger(p.n) && p.n > 0))).map(p => ({ key: p.key, n: p.key === 'fruit' ? p.n : 1, by: p.by === 'room' ? 'room' : 'near', from: typeof p.from === 'string' ? p.from : null }));
   }
   function feedCat(key) { return act('hall_feed_cat', { p_key: key }, { left: 0 }); }
 

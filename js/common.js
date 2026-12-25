@@ -838,6 +838,12 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   gardenWorks: 5,          // so many different artworks fill the can
   gardenStepsSmall: 2, gardenStepsLarge: 3, gardenStepsBush: 4, gardenStepsTree: 5, gardenStepsBig: 7,
   gardenBenchGap: 6,       // metres between two benches below grown trees
+  // The fruits my grown plants bear (js/hall-garden-fruits.js). Switched on by
+  // updates/0069_garden_fruits.sql, which reads all four of these as well.
+  gardenFruitEnabled: false,
+  gardenFruitHours: 24,    // from picking them to the next ones
+  gardenFruitDaily: 20,    // picked within 24 hours, all plants together
+  gardenFruitGiftDaily: 10, // given to artists within 24 hours
   // Being shown around (js/hall-guide.js): somebody new is asked once, in the
   // hall and again in the garden; the menu's "how to look around" begins it anew.
   hallGuideEnabled: true,

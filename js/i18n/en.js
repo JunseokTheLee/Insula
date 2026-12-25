@@ -357,6 +357,15 @@ const T = {
   gardenMapSea: 'Sea', gardenMapHall: 'Hall', gardenMapTap: 'Tap a plant to go there', gardenMapEmpty: 'You have no plants in this garden yet',
   gardenMapThirsty: 'Need water: {n}', gardenMapGrown: 'Grown: {n}', gardenMapGrownLine: 'It is fully grown', gardenMapGo: 'Go there', gardenMapTour: 'Visit them all', gardenMapTourOn: 'Keep visiting {n}/{of}',
   // [/garden]
+  // [garden fruits: js/hall-garden-fruits.js, the map, js/hall-gift.js]
+  gardenFruit: 'Picture fruits', gardenFruitPick: 'Pick fruit', gardenFruitAll: 'Pick all the fruit here', gardenFruitMap: 'With fruit: {n}', gardenFruitHave: 'Picture fruits I have: {n}',
+  gardenFruitAbout: 'Picture fruits, from my grown plants. I can pick up to {n} for now', gardenFruitAboutNone: 'Picture fruits, from my grown plants. After a little rest I can pick more',
+  gardenFruitHangs: 'Ripe picture fruits: {n}', gardenFruitPicked: 'The fruit has been picked', gardenFruitWait: 'More in {time}', gardenFruitHoursMin: '{h} h {m} min', gardenFruitHours: '{h} h', gardenFruitMin: '{m} min',
+  gardenFruitGot: 'Picture fruits picked: {n}!', gardenFruitSome: 'The basket is full after {n}. The rest will wait right there', gardenFruitMany: 'The basket is full. The fruit will wait for you', gardenFruitManyWait: 'The basket is full. You can pick more in {time}. The fruit will wait',
+  gardenFruitNone: 'No fruit here yet', gardenFruitOff: 'Fruit cannot be picked right now', gardenFruitFailed: 'The connection is shaky. Please press once more. Nothing is picked twice',
+  gardenFruitHelp: 'Your grown plants bear picture fruits. Stand beside one to pick them; after a while there are new ones. You can also give some to an artist, at the present box in their room.',
+  hallPresentFruits: 'Picture fruits ×{n}', hallPresentFruitPick: 'How many would you like to give? You have {n}', hallPresentFruitMany: 'You have given a lot of fruit. Take a little break and try again', hallPresentFruitKept: 'They are in your basket with the others',
+  // [/garden fruits]
 
   selectDisabilitiesPlaceholder: 'Select disabilities…',
   cancelLabel: 'Cancel',
