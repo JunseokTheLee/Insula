@@ -278,6 +278,13 @@ const T = {
   hallGiftOffer: 'Sign up now and get a present: 3 snacks and 1 item to wear',
   hallGiftTitle: 'Your welcome present!', hallGiftText: 'The snacks are under My snacks in the menu, and the item to wear is waiting in Dress my character.', hallGiftOk: 'Thank you!',
   // Presents (js/hall-gift.js). The sheet and the card:
+  hallPresentNear: 'A present for the person next to you', hallPresentArtist: 'A present for {name}', hallPresentKinds: 'Kinds of presents', hallPresentSnack: 'Snacks', hallPresentCat: 'Cat treats', hallPresentWear: 'To wear',
+  hallPresentPick: 'Tap the one you would like to give', hallPresentWorn: 'Wearing', hallPresentAsk: 'Give this one?', hallPresentLeaves: 'It will leave your wardrobe', hallPresentTakeOff: 'You are wearing it, so it comes off right away', hallPresentOneOf: 'You give one of your {n}',
+  hallPresentGive: 'Give it', hallPresentAgain: 'Choose again', hallPresentGiving: 'Handing over your present',
+  hallPresentHas: 'They already have this one. Pick something else?', hallPresentGone: 'You have none of these left. Pick something else?', hallPresentMany: 'You have given a lot of presents. Take a little break and try again', hallPresentOff: "Presents can't be given right now", hallPresentAway: 'They have walked away', hallPresentFailed: "The present couldn't be given. Please try again in a moment",
+  hallPresentNone: 'You have nothing to give yet', hallPresentEarn: 'How to get presents to give',
+  hallPresentCame: 'A present for you!', hallPresentByNear: 'From someone you met in the hall', hallPresentByRoom: 'From someone who visited your room', hallPresentByBoth: 'From someone you met in the hall and someone who visited your room',
+  hallPresentKept: 'You can find it in the menu any time', hallPresentPickOne: 'Choose the one you would like to try on', hallPresentTry: 'Try it on now', hallPresentThanks: 'Thank you!',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   // Presents. What js/hall.js says about them:
   hallBack: 'Welcome, {name}!', hallLookKept: 'The colors you collected are saved',
