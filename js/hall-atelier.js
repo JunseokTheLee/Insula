@@ -16,7 +16,7 @@
 //   atelier.enter(room) · atelier.leave() · atelier.update(dt) · atelier.tap(hit) -> bool · atelier.hint() -> text | null
 //   atelier.offers(may, left) -> n  its buttons in the row: may, my doll stands still with its hands free; left, how many still fit
 //   atelier.met(id)                 we have both waved (js/hall-greet.js): I may ask them round, and they me
-//   atelier.heard(id, act)          'invite', and 'fit': the owner has put up something
+//   atelier.heard(id, act)          'invite', and 'fit': the owner has put up something, or chosen anew who may be in here
 //   await atelier.mayVisit(owner)   whether there is an atelier of theirs I may enter
 //   atelier.isOpen · atelier.close()        a card, the shop or the camera is open
 //   atelier.arranging               furniture is being moved about: taps and buttons are the shop's
@@ -67,7 +67,7 @@
       if (answer && answer.room === r && now() - answer.at < FRESH) return answer.r;
       const got = r.mine ? await D.mine({ enter: true }) : await D.visit(r.owner.id);
       if (got.ok) {
-        r.state = got.state; if (!r.mine) named(r, got.owner.name); else { own = { ...got }; if (got.gift) first = got.gift; if (h.fruits && got.fruits != null) h.fruits(got.fruits); }
+        r.state = got.state; if (!r.mine) named(r, got.owner.name); else { own = { ...got, by: me.id }; if (got.gift) first = got.gift; if (h.fruits && got.fruits != null) h.fruits(got.fruits); }
       }
       answer = { room: r, r: got, at: now() }; return got;
     }
@@ -80,12 +80,13 @@
     }
     // Out again to where I came from; with an address straight into it, to the garden, or to the owner's pictures.
     const wayBack = (r, from) => (from && from.kind === 'atelier' ? (from.back && from.back !== r.id ? from.back : r.back) : from ? from.id : r.back || (r.mine ? 'garden' : r.owner.id));
+    let late = null;                // what is to be said in the room one finds oneself in instead
     async function before(next, from) {
       if (!on) return next.kind === 'atelier' ? null : false;
       if (next.kind === 'artist') { await doors(next); return false; }
       if (next.kind !== 'atelier') return false;
-      if (next.mine && !h.member()) { setTimeout(() => (me.id ? say(tr('atelierSignupFirst'), 5) : h.calm().then(() => h.ask('atelier'))), 900); return null; }
-      const got = await ask(next); answer = null; if (!got.ok) { setTimeout(() => refuse(got.reason), 700); return null; }
+      if (next.mine && !h.member()) { late = () => (me.id ? say(tr('atelierSignupFirst'), 5) : h.calm().then(() => h.ask('atelier'))); return null; }
+      const got = await ask(next); answer = null; if (!got.ok) { late = () => refuse(got.reason); return null; }
       if (!next.back) next.back = wayBack(next, from); return false;
     }
     // Which artists' ateliers are there for me: asked for all of them at once, when I first go to see one of them.
@@ -102,6 +103,7 @@
 
     // ---------- inside ----------
     function enter(next) {
+      if (late) { setTimeout(late, 1100); late = null; }
       here = on && next.kind === 'atelier' ? next : null; turn++; answer = null; stage.classList.toggle('in-atelier', !!here); if (!here) return;
       ready = now() + 900;
       if (!photo && H.atelierPhoto) photo = guard(() => H.atelierPhoto.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, look: h.look, paint: h.paint, askSignIn: () => h.ask('atelier') }));
@@ -144,7 +146,7 @@
     const play = (name, ...how) => { if (sound.play) guard(() => sound.play(name, ...how)); };
     async function again() {
       if (reading || !here || here.mine) return; reading = true; const r = here, mine = turn;
-      try { const got = await D.visit(r.owner.id); if (mine === turn && got.ok) refit(got.state); } finally { reading = false; }
+      try { const got = await D.visit(r.owner.id); if (mine !== turn) return; if (got.ok) refit(got.state); else if (got.reason === 'closed') { const word = late = () => refuse('closed'); h.goTo(r.back || 'main'); setTimeout(() => { if (late === word) late = null; }, 4000); } } finally { reading = false; }
     }
 
     // ---------- the card: whose door it is open to ----------
@@ -153,21 +155,21 @@
       if (!here || !here.mine || card.open) return; if (!card.el) build();
       const { el, title, body } = card, now3 = here.state.who; card.wants = now3; title.textContent = tr(gift || !now3 ? 'atelierWelcome' : 'atelierWho'); body.textContent = '';
       if (gift) {
-        const box = U.make('div', 'hallat-gift'); box.append(chip('fruit', tr('atelierGiftFruits', { n: gift.fruits })), chip('sit', tr('atelierGiftStool'))); body.append(U.make('p', 'h-text', tr('atelierWelcomeText')), box);
+        const box = U.make('div', 'hallhm-gift'); box.append(chip('fruit', tr('atelierGiftFruits', { n: gift.fruits })), chip('sit', tr('atelierGiftStool'))); body.append(U.make('p', 'h-text', tr('atelierWelcomeText')), box);
       } else if (!now3) body.append(U.make('p', 'h-text', tr('atelierWelcomeText')));
-      const q = U.make('div', 'hallat-who'), done = U.button({ cls: 'h-btn main hallat-done', icon: 'check', text: tr('atelierWhoDone') }, choose); q.setAttribute('role', 'radiogroup'); q.setAttribute('aria-label', tr('atelierWho'));
+      const q = U.make('div', 'hallhm-who'), done = U.button({ cls: 'h-btn main hallhm-done', icon: 'check', text: tr('atelierWhoDone') }, choose); q.setAttribute('role', 'radiogroup'); q.setAttribute('aria-label', tr('atelierWho'));
       const show = () => { for (const b of q.children) b.setAttribute('aria-checked', String(b.dataset.who === card.wants)); done.disabled = !card.wants; };
       for (const [who, picture, name, text] of WHO) {
-        const b = U.button({ cls: 'hallat-one', icon: picture }, () => { card.wants = who; play('pop'); show(); }), words = U.make('span'); b.setAttribute('role', 'radio'); b.dataset.who = who;
+        const b = U.button({ cls: 'hallhm-one', icon: picture }, () => { card.wants = who; play('pop'); show(); }), words = U.make('span'); b.setAttribute('role', 'radio'); b.dataset.who = who;
         words.append(U.make('strong', '', tr(name)), U.make('small', '', tr(text))); b.append(words); q.append(b);
       }
       if (gift || !now3) body.append(U.make('h3', '', tr('atelierWho'))); body.append(q, done); show();
       clearTimeout(card.timer); el.hidden = false; body.scrollTop = 0; void el.offsetWidth; el.classList.add('on'); card.open = true; cover(); U.dialog(el, { onEscape: closeCard }); if (gift) play('gift');
     }
-    function chip(picture, text) { const c = U.make('span', 'hallat-chip'); c.append(U.icon(picture), U.make('span', '', text)); return c; }
+    function chip(picture, text) { const c = U.make('span', 'hallhm-chip'); c.append(U.icon(picture), U.make('span', '', text)); return c; }
     function build() {
-      const el = card.el = U.make('section', 'hallp hallat-card'), sheet = U.make('div', 'h-sheet hallp-sheet'), head = U.make('header', 'hallp-head'); card.title = U.make('h2'); card.body = U.make('div', 'hallp-body');
-      el.hidden = true; el.tabIndex = -1; card.title.id = 'hallatTitle'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'hallatTitle');
+      const el = card.el = U.make('section', 'hallp hallhm-card'), sheet = U.make('div', 'h-sheet hallp-sheet'), head = U.make('header', 'hallp-head'); card.title = U.make('h2'); card.body = U.make('div', 'hallp-body');
+      el.hidden = true; el.tabIndex = -1; card.title.id = 'hallhmTitle'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'hallhmTitle');
       head.append(card.title, U.button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => closeCard())); sheet.append(head, card.body); el.append(sheet); mount.append(el);
       let pressed = false; el.addEventListener('pointerdown', e => { pressed = e.target === el; }); el.addEventListener('click', e => { if (pressed && e.target === el) closeCard(); });
     }
@@ -179,7 +181,8 @@
       const who = card.wants, mine = turn; if (!who || saving) return; if (here && here.state.who === who) { closeCard(); return; }
       saving = true; const r = await D.open(who); saving = false; if (mine !== turn || !here) return;
       if (!r.ok) { toast(tr('atelierWhoFailed')); return; }
-      here.state = { ...here.state, who }; if (own) own.state = here.state; closeCard(); play('pop'); say(tr({ all: 'atelierNowAll', follow: 'atelierNowFollow', me: 'atelierNowMe' }[who]), 5);
+      const had = here.state.who; here.state = { ...here.state, who }; if (own) own.state = here.state; closeCard(); if (had) net().act({ type: 'fit' });        // whoever may not be here any more is seen out
+      play('pop'); say(tr({ all: 'atelierNowAll', follow: 'atelierNowFollow', me: 'atelierNowMe' }[who]), 5);
     }
 
     // ---------- asking one another round ----------
@@ -187,7 +190,7 @@
     async function friends(id) {
       if (!on) return; met.set(id, now()); if (!me.id || !h.member() || asked.has(id)) return;
       if (here && here.mine) return;                               // they are here already
-      if (!own) { const r = await D.mine(); if (r.ok) own = { ...r }; }
+      if (!own || own.by !== me.id) { own = null; const by = me.id, r = await D.mine(); if (r.ok && by === me.id) own = { ...r, by }; }      // (somebody else may be signed in now)
       const who = own && own.state && own.state.who, may = who === 'all' || (who === 'follow' && await follows(id)); if (may && actors.peers.has(id)) guest = { id, until: now() + MET_FOR };
     }
     async function follows(id) { if (H.mock) return true; try { return await fetchIsFollowing(me.id, id); } catch (e) { return false; } }
