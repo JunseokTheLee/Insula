@@ -136,7 +136,7 @@
     function link(href, picture, name) { const a = make('a', 'h-btn soft'); a.href = href; a.append(icon(picture), make('span', '', tr(name))); return a; }
 
     // ---------- how to get around ----------
-    function help({ garden = false } = {}) {
+    function help({ garden = false, onGuide = null } = {}) {
       const keys = matchMedia('(hover: hover) and (pointer: fine)').matches, way = key => tr(key + (keys ? 'Keys' : 'Touch'));
       const list = make('ul', 'hallp-help');
       const say = (picture, colour, name, text) => {
@@ -156,7 +156,13 @@
       say('flower', 'pink', 'hallHelpFlower', tr('hallHelpFlowerText'));
       if (settings.hallCatEnabled !== false) say('cat', 'lilac', 'hallHelpCat', tr('hallHelpCatText'));
       say('door', 'blue', 'hallHelpDoor', tr('hallHelpDoorText'));
-      show('help', tr('hallHelp'), list, button({ cls: 'h-btn main hallp-done', icon: 'check', text: tr('hallHelpDone') }, () => close()));
+      // Being shown around once more, by doing it (js/hall-guide.js).
+      const again = make('div', 'hallp-again');
+      if (onGuide) {
+        again.append(button({ cls: 'h-btn blue', icon: 'walk', text: tr('hallGuideAgain') }, chosen(() => onGuide('hall'))));
+        if (garden) again.append(button({ cls: 'h-btn mint', icon: 'sprout', text: tr('hallGuideAgainGarden') }, chosen(() => onGuide('garden'))));
+      }
+      show('help', tr('hallHelp'), ...(onGuide ? [again] : []), list, button({ cls: 'h-btn main hallp-done', icon: 'check', text: tr('hallHelpDone') }, () => close()));
     }
 
     // ---------- snacks, and the cat's treats ----------

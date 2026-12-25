@@ -5,6 +5,8 @@
 // written anywhere.
 //   ?mock=N      N strolling visitors (default 2, 0 for none)
 //   ?mock&poor   only the sprout and no snacks
+//   ?mock&new    somebody of whom nothing is known: as &poor, and with &garden no paint either
+//                (js/hall-guide.js asks them whether to show them around)
 //   ?mock&gift   the welcome present has not been given yet: Hall.data.welcome()
 //                hands out three snacks and one thing to wear, once per page
 //                (with &poor something new to wear). Without it: reason 'off'
@@ -25,14 +27,14 @@
 "use strict";
 (function (H) {
   H.startMock = async function (params) {
-    const bots = Math.min(30, Number(params.get('mock') || 2)), poor = params.has('poor');
+    const bots = Math.min(30, Number(params.get('mock') || 2)), fresh = params.has('new'), poor = params.has('poor') || fresh;
     const id = 'mock-' + Math.random().toString(36).slice(2, 8);
     const guest = params.has('guest');
     const signIn = () => { if (!guest && me.id !== id) me = { ...me, id, username: '나', memberType: 'artist' }; };
     signIn(); document.addEventListener('weavo:authchange', signIn);
     // The page has read its options by now, and holds the very object that is changed here.
     const settings = await getSiteSettings(); H.mockGarden = settings.gardenEnabled = params.has('garden') && !!H.gardenPlan;
-    if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor);
+    if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
 
     // ---- names and bios at their longest ----
     // js/common.js reads the profiles, this adds to what it has read: that way
@@ -56,7 +58,7 @@
     if (!poor) { for (const i of window.HALL_ITEMS) if (i.slot !== 'snack' && i.slot !== 'cat') items.set(i.key, 1); for (const k of ['cookie', 'lollipop', 'milk_banana', 'donut', 'cat_fish', 'cat_tuna', 'cat_cream']) items.set(k, 3); }
     const ok = o => new Promise(r => setTimeout(() => r({ ok: true, ...o }), 120)), no = reason => Promise.resolve({ ok: false, reason });
     const loadMine = H.data.loadMine;
-    if (!guest) H.data.loadMine = async o => { const own = await loadMine(o); return { ...own, signedIn: true, ready: true, items: new Map(items), flowers: 12, brought: !!(o && o.bring) && own.look.colors.length > 0 }; };
+    if (!guest) H.data.loadMine = async o => { const own = await loadMine(o); return { ...own, signedIn: true, ready: true, items: new Map(items), flowers: fresh ? 0 : 12, brought: !!(o && o.bring) && own.look.colors.length > 0 }; };
     let gift = params.has('gift');
     H.data.welcome = async () => {
       if (!gift) return { ok: false, items: [], reason: params.has('gift') ? 'already' : 'off' };
@@ -131,7 +133,7 @@
   function beside(q) { const a = Math.random() * 6.28, r = H.gardenPlan.ROOM[q.size].block + 0.9, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r; return { stand: { x, z, yaw: H.util.heading(x, z, q.x, q.z) } }; }
 
   // ---------- the garden's database, played ----------
-  function startGarden(whole, settings, myId, poor) {
+  function startGarden(whole, settings, myId, poor, fresh) {
     const P = H.gardenPlan, KINDS = Object.entries(P.KINDS).map(([key, k]) => ({ key, ...k })), clamp = H.util.clamp;
     const steps = size => clamp(Math.round(Number(settings['gardenSteps' + size[0].toUpperCase() + size.slice(1)]) || 2), 2, 12);
     const need = () => clamp(Math.round(Number(settings.gardenWorks) || 5), 1, 20), seconds = () => clamp(Number(settings.gardenSeconds) || 5, 1, 60);
@@ -164,7 +166,7 @@
       put('big', 'rainbow', 99, 0); put('big', 'cherry', 3, 1); put('big', 'zelkova', 5, 2); KINDS.filter(k => k.size !== 'big').forEach((k, i) => put(P.ON[k.size], k.key, 99, i));
     } else [[1, 'cherry', 99, 0], [4, 'tangerine', 3, 'me'], [8, 'apple', 99, 3], [11, 'lemon', 2, 4], [13, 'hydrangea', 99, 1], [18, 'rose', 2, 6], [22, 'daisy', 99, 'me'], [23, 'violet', 1, 2], [25, 'tulip', 99, 5], [27, 'dandelion', 99, 7], [37, 'sunflower', 2, 8], [40, 'poppy', 99, 0], [57, 'forgetmenot', 1, 'me'], [59, 'lavender', 2, 4], [64, 'clover', 99, 1]].forEach(([plot, kind, stage, who]) => stand(1, plot, kind, stage, who));
     // All but full: what the last few artworks would have given.
-    for (let i = 0; i < need() - 1; i++) { paint.works.push(FAKE + i); paint.colors.push(PALETTES[4][i % 6], PALETTES[(i * 3) % 8][1]); }
+    if (!fresh) for (let i = 0; i < need() - 1; i++) { paint.works.push(FAKE + i); paint.colors.push(PALETTES[4][i % 6], PALETTES[(i * 3) % 8][1]); }
 
     // ---- other tabs ----
     const me0 = () => myId() || '', line = window.BroadcastChannel ? new BroadcastChannel('weavo-garden-mock') : null, isMine = p => !!myId() && (p.owner === 'me' || p.owner === me0());
