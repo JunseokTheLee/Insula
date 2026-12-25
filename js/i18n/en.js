@@ -408,7 +408,7 @@ const T = {
   gardenFruitNone: 'No fruit here yet', gardenFruitOff: 'Fruit cannot be picked right now', gardenFruitFailed: 'The connection is shaky. Please press once more. Nothing is picked twice',
   gardenFruitFeed: 'Pour paint', gardenFruitFeedHint: 'Paint brings it back at once', gardenFruitFeedLater: 'A full can of paint brings it back at once', gardenFruitAgain: 'It is full of fruit again!', gardenNoRipe: 'There is still fruit on it. Pick it first, then pour. Your paint is still yours', gardenFruitHelpFeed: 'Pour your paint over a plant you have picked, and its fruit is back without the wait.',
   gardenFruitHelp: 'Your grown plants bear picture fruits. Stand beside one to pick them; after a while there are new ones. You can also give some to an artist, at the present box in their room.',
-  hallPresentFruits: 'Picture fruits ×{n}', hallPresentFruitPick: 'How many would you like to give? You have {n}', hallPresentFruitMany: 'You have given a lot of fruit. Take a little break and try again', hallPresentFruitKept: 'They are in your basket with the others',
+  hallPresentFruits: 'Picture fruits ×{n}', hallPresentFruitPick: 'How many would you like to give? You have {n}', hallPresentFruitFree: 'How many would you like to give? Admins have no limit', hallPresentFruitMany: 'You have given a lot of fruit. Take a little break and try again', hallPresentFruitKept: 'They are in your basket with the others',
   // [/garden fruits]
 
   selectDisabilitiesPlaceholder: 'Select disabilities…',
