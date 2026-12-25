@@ -1270,7 +1270,8 @@
     wear(k, PI, -0.036, 0.026, g => g.bow({ L: 0.06, W: 0.032, D: 0.018, color: A, wrap: -0.2 }));
   };
   // Knitted scarves: a fat roll whose ribs slant like twisted wool, and ends
-  // that hang down the jumper. color(i): the colour of the i-th rib.
+  // that hang down the jumper. color(i): the colour of the i-th rib. fringe: its
+  // colour, or null for none.
   const roll = (k, color, o = {}) => {
     const ribs = o.ribs || 24, slant = o.slant == null ? 2 : o.slant, r = 0.062;
     return k.surf(9, ribs * 4, (u, v) => {
@@ -1285,7 +1286,7 @@
       const j = round(v * (rows + 2)); return tone(color(j), j % 2 ? 1 : 0.86);
     } });
     const e = pts[n - 1], d = e.map((x, i) => x - pts[n - 2][i]), l = hypot(...d);
-    for (let i = 0; i < 5; i++) {
+    if (fringe != null) for (let i = 0; i < 5; i++) {
       const x = (i - 2) * w * 0.2, c = [e[0] + cos(a1) * x, e[1], e[2] + sin(a1) * x];
       k.rod([-0.01, 0.055].map(q => c.map((p, m) => p + d[m] / l * q)), 0.0125, fringe, { seg: 5, along: 2 });
     }
@@ -1936,5 +1937,286 @@
       const j = round(v * n), a = u * TAU, e = j === 0 || j === n ? 0 : j === 1 || j === n - 1 ? 0.84 : 1, z = -pw(cos(a), 0.6) * D2 / 2 * e;
       const y = H2 / 2 + pw(sin(a), 0.6) * H2 / 2 * e, q = X[j] / 0.06; return [X[j] + 0.012 * (1 - (z / D2 * 2) ** 2) - 0.006, y * (1.04 - 0.16 * q * q), z];
     }, (u, v, i, j) => (ink[j] ? W : 0xff8f6e), { loop: true, flip: true });
+  };
+
+  // ====================================================================
+  // ---------- Christmas (2026-12-25) ----------
+  // Fir green, berry red, snow and a little gold. Snow is a shade bluer than
+  // the cream of the room, or it would be lost before the walls.
+  const X = { pine: 0x58a46b, pineDeep: 0x41875a, pineLight: 0x8cc98f, red: 0xe04f4a, snow: 0xf8fcff, ice: 0xcfe6f5, berry: 0xe2433f, wood: 0xa9744b };
+  // The outline, seen from (cx, cy), of circles [x, y, r] melted into one: for
+  // k.puff, whose shapes have to be seen whole from their middle.
+  const hull = (cx, cy, circles, n = 56) => ngon(n, a => {
+    const x = cos(a), y = sin(a); let d = 0;
+    for (const [px, py, r] of circles) { const m = x * (px - cx) + y * (py - cy), h = r * r - ((px - cx) ** 2 + (py - cy) ** 2 - m * m); if (h > 0) d = max(d, m + sqrt(h)); }
+    return [cx + x * d, cy + y * d];
+  });
+  const chain = (x0, y0, x1, y1, r0, r1 = r0, n = 7) => Array.from({ length: n }, (_, i) => { const q = i / (n - 1); return [lerp(x0, x1, q), lerp(y0, y1, q), lerp(r0, r1, q)]; });
+  // Holly: two leaves with a wavy edge and three berries, flat against +z.
+  const holly = (g, s, berries = 3) => {
+    for (const q of [-1, 1]) g.group(0, 0, 0, { rz: -q * 1.15 }, h => h.surf(14, 6, (u, v) => {
+      const a = u * TAU, w = s * 0.34 * sin(PI * v ** 0.8) ** 0.7 * (0.8 + 0.2 * cos(v * PI * 6)), x = cos(a) * w;
+      return [x, s * v, sin(a) * s * 0.07 * sqrt(max(0, 1 - (2 * v - 1) ** 4)) - abs(x) * 0.22 + s * 0.05];
+    }, q < 0 ? X.pine : X.pineDeep, { loop: true }));
+    for (let i = 0; i < berries; i++) g.bead(cos(i / berries * TAU + 0.5) * s * 0.16, sin(i / berries * TAU + 0.5) * s * 0.16, s * 0.15, s * 0.15, X.berry, { seg: 8 });
+  };
+  // A snowflake of rods in the plane z = 0, r to its tips.
+  const frost = (g, r, thick, color, n = 6, seg = 5) => {
+    for (let i = 0; i < n; i++) g.group(0, 0, 0, { rz: i / n * TAU }, h => {
+      h.rod([[0, 0, 0], [0, r, 0]], thick, color, { along: 1, seg });
+      h.rod([[-r * 0.26, r * 0.84, 0], [0, r * 0.56, 0], [r * 0.26, r * 0.84, 0]], thick * 0.9, color, { along: seg < 5 ? 2 : 4, seg });
+    });
+  };
+
+  M.antlers = k => {
+    const A = 0xb98457, L = 0xe3bd8b, B = 0x8f5f40; headband(k, B);
+    for (const s of [-1, 1]) {
+      const horn = (pts, r, along, seg) => k.rod(pts.map(([x, y, z]) => [s * x, y, z]), t => r * lerp(1, 0.72, t), null, { along, seg, paint: fade(A, L, 0.34, 0.62) });
+      horn([[0.13, 0.31, 0], [0.18, 0.41, 0.005], [0.285, 0.49, 0.01], [0.335, 0.6, 0], [0.3, 0.7, -0.01]], 0.037, 12, 8);
+      horn([[0.18, 0.41, 0.005], [0.15, 0.49, -0.01], [0.155, 0.56, -0.02]], 0.031, 5, 7);
+      horn([[0.29, 0.5, 0.01], [0.375, 0.51, 0], [0.435, 0.565, -0.01]], 0.029, 5, 7);
+      // Soft ears, a little below.
+      k.group(s * 0.285, 0.265, 0, { rz: -s * 1.12, ry: -s * 0.2 }, g => {
+        g.leaf(0.17, 0.056, A, { belly: 0.85, tip: 0.8, thick: 0.034, seg: 10, rows: 7 });
+        g.group(0, 0.03, -0.022, {}, q => q.leaf(0.11, 0.034, 0xffc3b4, { belly: 0.85, tip: 0.8, thick: 0.02, seg: 8, rows: 6 }));
+      });
+    }
+    // Holly where the band crosses the crown.
+    for (const ry of [0, PI]) k.group(0, TOP + 0.026, 0, { ry }, g => g.group(0, 0, 0.02, { rx: -0.55 }, q => holly(q, 0.12)));
+  };
+  M.tree_hat = k => k.group(0, 0, 0, { rx: 0.06, rz: -0.06 }, g => {
+    const y = 0.145, r = girth(y) + 0.012, n = 9;
+    // Three skirts of branches, one above the other: [radius, height, tier, how far out on its skirt].
+    const P = [[r - 0.012, y, 0, 0], [0.45, y - 0.012, 0, 1], [0.462, y + 0.014, 0, 1], [0.385, y + 0.09, 0, 0.3], [0.27, y + 0.2, 0, 0],
+      [0.35, y + 0.182, 1, 1], [0.36, y + 0.206, 1, 1], [0.29, y + 0.272, 1, 0.3], [0.175, y + 0.365, 1, 0],
+      [0.245, y + 0.345, 2, 1], [0.253, y + 0.367, 2, 1], [0.185, y + 0.43, 2, 0.3], [0.075, y + 0.52, 2, 0], [0, y + 0.55, 2, 0]];
+    const wave = (a, tier) => abs(cos(a * n / 2 + tier * PI / 2)) ** 1.5, m = P.length - 1;
+    g.turn(P.map(p => [p[0], p[1]]), null, { seg: 54, warp: (x, yy, z, a, i) => {
+      const [, , tier, far] = P[i], w = wave(a, tier), q = 1 + (w - 0.5) * 0.1 * far; return [x * q, yy - 0.05 * far * w, z * q];
+    }, tint: (u, v) => { const [, , tier, far] = P[round(v * m)]; return far === 1 ? mix(X.pine, X.snow, 0.72) : mix(tone(X.pineDeep, 0.96), X.pine, far * 2 + tier * 0.12); } });
+    // Baubles at the tips of the branches.
+    const cols = [X.berry, C.butter, C.sky, C.pink];
+    for (const [tier, rad, h, every, off] of [[0, 0.462, y - 0.052, 1, 0], [1, 0.368, y + 0.14, 2, 1], [2, 0.262, y + 0.303, 3, 0]])
+      for (let i = off; i < n; i += every) { const a = (i * 2 + (tier % 2)) * PI / n; g.bead(sin(a) * rad * EX, h, -cos(a) * rad * EZ, 0.031 - tier * 0.002, cols[(i + tier) % 4], { seg: 9 }); }
+    g.group(0, y + 0.625, 0, {}, q => q.puff(star(0.105, 0.52, 5, 2), 0.06, C.yellow, { rows: 6 }));
+  });
+  M.snowman_hat = k => {
+    // A cap of fresh snow, and somebody has built a snowman on it.
+    const T = a => ang(0.155 + 0.032 * sin(a * 5 + 0.7) + 0.014 * sin(a * 3)), snow = fade(X.ice, X.snow, 0.12, 0.33);
+    k.hood(T, (a, w) => 0.042 + 0.03 * sin(w * PI * 0.6), null, { seg: 36, rows: 7, paint: snow });
+    k.ball(0, TOP + 0.115, 0, 0.158, 0.128, 0.15, null, { seg: 18, paint: (x, y) => mix(X.ice, X.snow, smooth((y + 0.9) / 1.1)) });
+    k.ball(0, TOP + 0.285, 0, 0.112, 0.104, 0.108, null, { seg: 16, paint: (x, y) => mix(X.ice, X.snow, smooth((y + 0.9) / 1.1)) });
+    // A red muffler with one end hanging, a bowler of its own, twigs for arms.
+    k.rod(ngon(10, a => [sin(a) * 0.092, TOP + 0.208 + 0.006 * cos(a), -cos(a) * 0.09]), 0.027, X.red, { closed: true, along: 20, seg: 6 });
+    k.strap([[0.05, TOP + 0.2, -0.105], [0.072, TOP + 0.15, -0.152], [0.08, TOP + 0.095, -0.158]], 0.046, 0.022, X.red, { along: 5 });
+    k.group(0.012, TOP + 0.362, 0.006, { rz: -0.14 }, g => {
+      g.turn([[0.05, -0.006], [0.104, -0.004], [0.108, 0.006], [0.07, 0.013], [0.07, 0.013], [0.068, 0.06], [0.058, 0.088], [0.03, 0.098], [0, 0.099]],
+        (u, v, i, j) => (j === 4 ? X.pine : 0x6b4a3c), { circle: true, seg: 18 });
+    });
+    for (const s of [-1, 1]) {
+      k.ball(s * 0.037, TOP + 0.302, -0.1, 0.0125, 0.016, 0.009, C.ink, { seg: 8 }); k.ball(s * 0.066, TOP + 0.268, -0.09, 0.016, 0.01, 0.009, 0xffab9b, { seg: 8 });
+      k.rod([[s * 0.135, TOP + 0.13, 0], [s * 0.205, TOP + 0.185, -0.01], [s * 0.25, TOP + 0.255, -0.015]], 0.0125, X.wood, { along: 4, seg: 5 });
+      k.rod([[s * 0.212, TOP + 0.195, -0.01], [s * 0.262, TOP + 0.2, -0.015]], 0.0105, X.wood, { along: 2, seg: 5 });
+    }
+    k.rod([[0, TOP + 0.28, -0.1], [0, TOP + 0.274, -0.165]], t => lerp(0.019, 0.005, t), 0xff9a48, { along: 3, seg: 7 });
+    for (const [h, z] of [[0.135, -0.151], [0.085, -0.147]]) k.bead(0, TOP + h, z, 0.0135, C.ink, { seg: 7 });
+  };
+  M.elf_hat = k => {
+    // A pointed hood in two greens whose tip rolls up at the doll's left; the
+    // Santa hat falls to the right.
+    const base = girth(0.17) + 0.012, line = [[0, 0.17, 0.012], [0, 0.31, 0.012], [-0.025, 0.45, 0.012], [-0.095, 0.585, 0.02], [-0.225, 0.66, 0.03], [-0.345, 0.61, 0.035], [-0.35, 0.51, 0.035], [-0.275, 0.485, 0.035]],
+      rr = [base * 0.985, 0.325, 0.23, 0.145, 0.092, 0.06, 0.042, 0.026];
+    k.rod(line, t => { const q = t * 7, i = min(6, Math.floor(q)); return lerp(rr[i], rr[i + 1], q - i); }, (u, v, i, j) => ((j >> 2) % 2 ? X.pineLight : X.pine), { seg: 24, along: 30, open: true });
+    // Its collar hangs down in points, a little bell on each.
+    const n = 9, tip = a => 1 - abs(((a * n / TAU + 0.5) % 1) * 2 - 1), low = a => 0.185 - 0.105 * tip(a), S = [[0, 0.004], [0.02, 0.05], [0.5, 0.054], [1, 0.05], [1, 0.012]];
+    k.surf(n * 6, 4, (u, v) => { const a = u * TAU, [q, up] = S[round(v * 4)]; return onHead(a, ang(lerp(low(a), 0.262, q)), up); }, X.red, { loop: true });
+    for (let i = 0; i < n; i++) { const a = (i + 0) / n * TAU; k.bead(...onHead(a, ang(low(a) - 0.012), 0.05), 0.026, C.gold, { seg: 8 }); }
+    k.bead(-0.25, 0.487, 0.035, 0.05, C.gold, { seg: 12 });
+  };
+  M.gift_bow = k => {
+    // The doll is the present: a broad ribbon round it both ways, and the bow the shops stick on top.
+    const A = X.red, D = tone(X.red, 0.84), G = 0xffd76a;
+    const end = (v, w) => (v === 0 ? 1 : v === 1 ? -1 : 0) * (1 - abs(w) / 0.062) * 0.13;      // the ends are cut to a swallow's tail
+    const ribbon = (at, n, flip) => k.surf(6, n, (u, v) => { const q = u * 2 - 1; return at(v, q * 0.062, abs(q) === 1 ? 0.002 : 0.017); }, (u, v, i) => (i === 0 || i === 5 ? G : A), { flip });
+    ribbon((v, w, up) => { const b = lerp(-1.48, 1.48, v) + end(v, w), p = onHead(PI / 2, b, up); return [p[0], p[1], w + p[2]]; }, 22, true);
+    ribbon((v, w, up) => { const b = lerp(-1.55, 0.98, v) + end(v, w), p = onHead(0, b, up); return [w, p[1], p[2]]; }, 20, true);
+    // One loop of ribbon standing out along +x, plump. Its open sides are closed a
+    // little way in with a deeper red, or one could look through it.
+    const S = [[0.3, 0, D], [0.86, 0.86, G], [1, 1, A], [0, 1.08, A], [-1, 1, G], [-0.86, 0.86, D], [-0.3, 0, D]];
+    const petal = (g, L, H, W) => g.surf(12, 6, (u, v) => {
+      const [q, r] = S[round(v * 6)], a = u * TAU, x = lerp(0.6, 0.5 - 0.5 * cos(a), min(1, r)), wide = W * (0.45 + 0.55 * sin(PI * min(1, x * 0.62 + 0.16)));
+      return [L * x, H * (0.36 * x + 0.5 * sin(a) * sqrt(x) * r), q * wide];
+    }, (u, v, i, j) => S[j][2], { loop: true, flip: true });
+    const ring = (n, y, tilt, L, H, W, off) => { for (let i = 0; i < n; i++) k.group(0, y, 0, { ry: (i + off) / n * TAU }, g => g.group(0.01, 0, 0, { rz: tilt }, q => petal(q, L, H, W))); };
+    ring(6, TOP + 0.03, 0.02, 0.27, 0.165, 0.086, 0.5); ring(5, TOP + 0.075, 0.5, 0.215, 0.145, 0.07, 0.2); ring(3, TOP + 0.12, 1.02, 0.16, 0.12, 0.054, 0.4);
+      };
+  // Two snowflakes to look through.
+  M.glasses_snow = k => {
+    const A = 0x62b4ea, r = 0.077; glasses(k, lens(r, r, 1, null, 20), { rim: [0.0125, A], rimLook: { along: 24 }, tint: [0xd9f1ff, 0.2], arch: 0.006, nose: 0, ear: 0, armR: 0.0115 });
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU, at = (d, o) => onFace(s * E.x + cos(a) * d - sin(a) * o, sin(a) * d + cos(a) * o, 0.002), out = i === (s > 0 ? 3 : 0) ? 0.121 : 0.132;
+      k.rod([at(r, 0), at(out, 0)], 0.0105, A, { along: 1, seg: 6 });
+      if (out > 0.13) k.rod([at(0.127, -0.031), at(0.1, 0), at(0.127, 0.031)], 0.0095, A, { along: 2, seg: 5 });
+      if (out > 0.13) k.bead(...at(0.136, 0), 0.0145, X.snow, { seg: 5 });
+    }
+  };
+  M.glasses_star = k => {
+    k.material = 'gloss'; const tips = star(0.139, 0.56), mid = tips.map((p, i) => [(p[0] + tips[(i + 1) % 10][0]) / 2, (p[1] + tips[(i + 1) % 10][1]) / 2]);
+    const pts = soft([mid[9], ...tips, mid[9]], 0.022, 2).slice(1).map(([x, y]) => [x * 0.93 + E.x, y - 0.006]).reverse();
+    glasses(k, pts, { rim: [0.0145, C.gold], rimLook: { along: 50 }, tint: [fade(0xfff0b0, 0xffcf52, E.y - 0.08, E.y + 0.09), 0.24], nose: 0.028, ear: 0.036, arch: 0.006, armR: 0.0125,
+      streaks: [[-0.024, 0.03, 0.05, 0.0165], [0.002, 0.036, 0.03, 0.0085]] });
+  };
+  M.scarf_xmas = k => {
+    const S = [X.pine, X.pine, X.snow, X.red, X.red, X.snow]; roll(k, i => S[i % 6], { slant: 0 });
+    // Both ends in front, one longer, a pompom on each.
+    for (const [a0, a1, y1, w] of [[0.3, 0.4, -0.29, 0.122], [-0.12, -0.26, -0.2, 0.116]]) {
+      hang(k, a0, a1, y1, w, j => S[((j >> 1) + 1) % 6], null, 18); const p = onBody(a1, y1 - 0.03, 0.04); k.fluff(...p, 0.05, a1 > 0 ? X.red : X.pine, { seg: 11, rows: 7, amp: 0.12, seed: 3 });
+    }
+  };
+  M.wreath_collar = k => {
+    // A thick ring of fir twigs, rough all over.
+    const nu = 48, rnd = rng(21), h = Array.from({ length: nu * 7 }, () => rnd()), G = [X.pine, X.pineDeep, 0x74b878];
+    k.surf(nu, 7, (u, v) => {
+      const a = u * TAU, b = -PI / 2 + v * TAU, i = round(u * nu) % nu, j = round(v * 7) % 7, q = 0.05 * (1 + ((i + j) % 2 ? 0.17 : -0.13) + (h[j * nu + i] - 0.5) * 0.16), d = torso(-0.05) + 0.034 + cos(b) * q;
+      return [sin(a) * d, -0.05 + sin(b) * q, -cos(a) * d];
+    }, (u, v, i, j) => G[(i * 5 + j * 3) % 3], { loop: true });
+    for (let i = 0; i < 12; i++) {
+      const a = (i + 0.5) / 12 * TAU, s = i % 2 ? 1 : -1, p = onBody(a, -0.052 + s * 0.012, 0.084);
+      if (away(a) > 0.35 && away(a) < 2.8) k.group(...p, k.aim([sin(a) * 0.35 + cos(a) * s, 0.25 * s, -cos(a) * 0.35 + sin(a) * s]), g => g.leaf(0.075, 0.021, 0x3c7f52, { seg: 6, rows: 5, thick: 0.012 }));
+    }
+    for (let i = 0; i < 15; i++) { const a = (i + 0.2) / 15 * TAU; if (away(a) > 0.3 && away(a) < 2.85) k.bead(...onBody(a, -0.045 + 0.026 * sin(i * 2.3), 0.083), 0.0175, i % 5 === 2 ? C.gold : X.berry, { seg: 7 }); }
+    wear(k, 0, -0.078, 0.092, g => g.bow({ L: 0.125, W: 0.064, D: 0.036, color: X.red, tail: 0.12, tailW: 0.045, spread: 0.42, knotW: 0.2, seg: 12, rows: 7 }));
+    wear(k, PI, -0.05, 0.086, g => g.bow({ L: 0.085, W: 0.046, D: 0.026, color: X.red, knotW: 0.2, seg: 10, rows: 6 }));
+  };
+
+  M.gingerbread = k => {
+    const A = 0xe5aa69, D = 0xb87842, cy = 0.066, W = 0xfffaf0;
+    const man = [[0, 0.126, 0.047], [0, 0.05, 0.04], ...chain(0, 0.07, 0.074, 0.078, 0.024, 0.0235), ...chain(0, 0.07, -0.074, 0.078, 0.024, 0.0235), ...chain(0.014, 0.03, 0.038, -0.04, 0.027), ...chain(-0.014, 0.03, -0.038, -0.04, 0.027)];
+    k.group(0, 0.004, 0, { rz: 0.07 }, g => {
+      g.puff(hull(0, cy, man, 72), 0.044, null, { edge: 0.5, rows: 8, cy, paint: (x, y, z) => mix(D, A, smooth(abs(z) / 0.017)) });
+      prints(g, 0.0195, q => {
+        const ice = (pts, r = 0.0042) => q.rod(pts.map(([x, y]) => [x, y, 0]), r, W, { along: pts.length + 3, seg: 5 });
+        for (const s of [-1, 1]) {
+          ice([[s * 0.066, 0.1], [s * 0.074, 0.09], [s * 0.064, 0.08], [s * 0.075, 0.07], [s * 0.067, 0.058]].map(([x, y]) => [x, y])); ice([[s * 0.012, -0.03], [s * 0.025, -0.024], [s * 0.034, -0.035], [s * 0.046, -0.028], [s * 0.056, -0.034]]);
+          q.ball(s * 0.0165, 0.133, 0.001, 0.0062, 0.0078, 0.004, 0x5d3a26, { seg: 8 }); q.ball(s * 0.029, 0.118, 0.0005, 0.0075, 0.005, 0.0035, 0xff9d8a, { seg: 8 });
+        }
+        q.rod([[-0.011, 0.114, 0.001], [0, 0.108, 0.002], [0.011, 0.114, 0.001]], 0.003, W, { along: 5, seg: 4 });
+        for (const [y, c] of [[0.074, X.berry], [0.05, X.pine], [0.026, X.berry]]) q.ball(0, y, 0.001, 0.0085, 0.0085, 0.006, c, { seg: 9 });
+      });
+    });
+  };
+  M.candy_cane = k => {
+    k.material = 'gloss'; const r = 0.0185, X0 = 0.03, Y0 = -0.075, Y1 = 0.108, Q = 0.044, L1 = Y1 - Y0, L2 = PI * Q, L3 = 0.018, L = L1 + L2 + L3, nv = 38;
+    const at = l => (l < L1 ? [X0, Y0 + l, 0, 1] : l < L1 + L2 ? [X0 - Q + cos((l - L1) / Q) * Q, Y1 + sin((l - L1) / Q) * Q, -sin((l - L1) / Q), cos((l - L1) / Q)] : [X0 - Q * 2, Y1 - (l - L1 - L2), 0, -1]);
+    // The stripes wind because the sheet does.
+    k.surf(16, nv + 4, (u, v) => {
+      const j = round(v * (nv + 4)), [c, e] = j < 2 ? [[0, -1], [0.72, -0.7]][j] : j > nv + 2 ? [[0.72, 0.7], [0, 1]][j - nv - 3] : [1, 0], l = clamp(j - 2, 0, nv) / nv * L, [x, y, tx, ty] = at(l);
+      const a = -u * TAU - (l + e * r) / 0.0165 * 0.62, q = cos(a) * r * c; return [x + ty * q + tx * e * r, y - tx * q + ty * e * r, sin(a) * r * c];
+    }, (u, v, i) => ((i >> 2) % 2 ? 0xe5484a : 0xfffaf4), { loop: true, flip: true });
+    k.group(X0, 0.036, 0, {}, g => both(ry => g.group(0, 0, 0, { ry }, q => q.group(0, 0, 0.016, {}, h => holly(h, 0.05)))));
+    k.group(X0, 0.022, 0, {}, g => g.bow({ L: 0.052, W: 0.028, D: 0.03, color: X.pine, tail: 0.048, spread: 0.45, tailW: 0.02, knotW: 0.42, seg: 10, rows: 6 }));
+  };
+  M.yule_log = k => {
+    const B = 0x9a6242, D = 0x7d4c33, r = 0.054, half = 0.076, cy = 0.044, W = 0xfffdf8;
+    k.turn(soft([[0, -0.02], [0.086, -0.02, 0.004], [0.1, -0.014, 0.004], [0.1, -0.008, 0.003], [0.086, -0.0105], [0, -0.0105]], 0.004, 1), C.gold, { circle: true, seg: 26 });
+    k.group(0, cy, 0, { ry: 0.72 }, g => {
+      const ring = (a, x) => r * (1 + 0.035 * cos(a * 8 + sin(x * 60) * 0.8));
+      // Bark: chocolate cream drawn out with a fork.
+      g.surf(32, 7, (u, v) => { const a = u * TAU, x = lerp(-half, half, v), q = ring(a, x); return [x, cos(a) * q, sin(a) * q]; }, (u, v, i, j) => (i % 4 === 0 && (i + j) % 5 ? D : B), { loop: true, flip: true });
+      // The two ends: sponge rolled up with cream.
+      for (const s of [-1, 1]) g.surf(20, 7, (u, v) => { const q = 1 - v, a = u * TAU + q * 4.4; return [s * (half + 0.006 * sin(PI * min(1, v * 3) / 2)), cos(a) * q * r, sin(a) * q * r]; }, (u, v, i, j) => (j === 0 ? D : (i / 5 | 0) % 2 ? 0xfff0cf : 0xc98a55), { loop: true, flip: s > 0 });
+      // A sawn-off branch on either side, and snow along the top.
+      both(ry => g.group(0, 0, 0, { ry }, h => h.group(0.03, 0.012, -r + 0.004, { rx: -PI / 2 + 0.25 }, q => {
+        q.turn([[0.021, -0.004], [0.019, 0.022], [0.019, 0.026], [0.019, 0.026], [0.011, 0.027], [0, 0.027]], (u, v, i, j) => (j < 3 ? B : j === 4 ? 0xfff0cf : 0xc98a55), { circle: true, seg: 12 });
+      })));
+      g.surf(26, 6, (u, v) => {
+        const a = u * TAU, q = [1, 1.04, 1, 0.7, 0.35, 0.1, 0][round(v * 6)], up = [0, 0.004, 0.0085, 0.011, 0.012, 0.012, 0.012][round(v * 6)], w = 1 + 0.12 * sin(a * 5), x = cos(a) * q * w * half * 0.84, b = sin(a) * q * w * 0.98, d = r * 1.02 + up;
+        return [x, cos(b) * d, sin(b) * d];
+      }, W, { loop: true });
+      g.group(-0.012, r + 0.012, 0, { rx: -PI / 2 }, q => holly(q, 0.056)); g.group(-0.012, r + 0.02, 0, { ry: 0.3 }, q => q.bead(0, 0.004, 0, 0.011, X.berry));
+      // A mushroom of meringue.
+      g.group(0.048, r + 0.008, 0.004, { rz: -0.16 }, q => {
+        q.turn([[0.009, -0.004], [0.0075, 0.018], [0, 0.02]], 0xffeed3, { circle: true, seg: 9 }); q.turn([[0, 0.013], [0.021, 0.014], [0.0225, 0.02], [0.016, 0.031], [0.007, 0.036], [0, 0.037]], X.red, { circle: true, seg: 14 });
+        for (let i = 0; i < 5; i++) q.bead(sin(i * TAU / 5) * 0.0165, 0.0285, cos(i * TAU / 5) * 0.0165, 0.0042, W, { seg: 6 });
+      });
+    });
+  };
+  M.cocoa_marsh = k => {
+    k.material = 'gloss'; const A = X.pine, W = 0xfffaf4, y1 = 0.086, r = y => lerp(0.066, 0.079, (y + 0.056) / 0.142);
+    k.turn(soft([[0, -0.056], [0.06, -0.056, 0.014], [r(-0.03), -0.03], [r(y1), y1, 0.006], [0.067, y1, 0.006], [0.064, 0.06, 0]], 0.014, 2), null, { circle: true, seg: 24, paint: (x, y, z) => (hypot(x, z) < 0.0735 && y > 0.05 ? 0xe9f6e6 : A) });
+    k.turn([[0.067, 0.07], [0, 0.073]], 0x8a5638, { circle: true, seg: 20 });
+    k.rod([[-0.07, 0.064, 0], [-0.108, 0.06, 0], [-0.122, 0.026, 0], [-0.106, -0.012, 0], [-0.068, -0.02, 0]], 0.0125, A, { along: 12, seg: 6 });
+    // A knitted cosy: red between two white rounds.
+    const band = (a, b, up, c) => k.surf(24, 3, (u, v) => { const q = u * TAU, t = round(v * 3), y = lerp(a, b, [0, 0.12, 0.88, 1][t]), d = r(y) + (t % 3 ? up : -0.001); return [sin(q) * d, y, -cos(q) * d]; }, c, { loop: true });
+    band(-0.04, 0.052, 0.004, X.red); band(-0.044, -0.032, 0.007, W); band(0.044, 0.056, 0.007, W);
+    prints(k, 0.0775, g => g.group(0, 0.006, 0, { rx: 0.09 }, q => frost(q, 0.03, 0.0036, W, 6, 3)));
+    // Whipped cream, and a snowman made of two marshmallows sitting in it.
+    k.rod(Array.from({ length: 15 }, (_, i) => { const q = i / 14, a = q * TAU * 1.75; return [cos(a) * 0.046 * (1 - q * 0.75), 0.086 + q * 0.026, sin(a) * 0.046 * (1 - q * 0.75)]; }), t => lerp(0.0225, 0.017, t), W, { along: 20, seg: 6 });
+    k.group(-0.012, 0.112, 0, { rz: 0.1 }, g => {
+      const puffy = (y, q, h) => g.turn(soft([[0, y], [q, y, 0.009], [q, y + h, 0.009], [0, y + h]], 0.009, 1), 0xfffdfa, { circle: true, seg: 14 });
+      puffy(0, 0.0295, 0.032); puffy(0.031, 0.0245, 0.034);
+      g.rod(ngon(9, a => [sin(a) * 0.0265, 0.032, -cos(a) * 0.0265]), 0.0052, X.red, { closed: true, along: 12, seg: 4 });
+      // It has the same face on both sides: a snack is seen from either.
+      both(ry => g.group(0, 0, 0, { ry }, q => {
+        for (const s of [-1, 1]) q.ball(s * 0.0092, 0.053, -0.0228, 0.0032, 0.0042, 0.0026, C.ink, { seg: 6 });
+        q.rod([[0, 0.047, -0.022], [0, 0.046, -0.037]], t => lerp(0.0044, 0.0014, t), 0xff9440, { along: 2, seg: 5 });
+        q.bead(0, 0.0165, -0.0288, 0.0032, C.ink, { seg: 6 });
+      }));
+    });
+    k.rod([[0.034, 0.08, 0.01], [0.054, 0.142, 0.012], [0.062, 0.17, 0.012], [0.078, 0.182, 0.012], [0.09, 0.17, 0.012]], 0.0078, (u, v, i, j) => ((j >> 1) % 2 ? X.red : W), { along: 16, seg: 5 });
+  };
+
+  // An iced snowman propped up against two stars.
+  M.cat_snowman = k => {
+    const P = 0x8cc6ee, A = 0xe7b071, D = 0xc98a4a, W = X.snow; dish(k, P, 0xe3f3ff);
+    k.group(0, DISH + 0.001, 0, { rx: -PI / 2 }, g => frost(g, 0.036, 0.0024, P));
+    const f = meal(k, 0, DISH, 0); f.material = 'matt';
+    const body = (q, hat = []) => [[0, -0.028, 0.04 * q], [0, 0.027, 0.0315 * q], ...hat];
+    const back = (x, z, turn) => f.group(x, 0.0095, z, { rx: -PI / 2, rz: turn }, g => { g.puff(star(0.036, 0.6, 5, 2), 0.018, null, { rows: 4, edge: 0.55, paint: (x, y) => mix(A, D, smooth(hypot(x, y) / 0.034)) }); g.puff(star(0.025, 0.6, 5, 2).map(p => [p[0], p[1]]), 0.024, W, { rows: 3, edge: 0.55 }); });
+    back(-0.026, 0.03, 0.2); back(0.03, 0.026, 0.9);
+    f.group(0, 0.036, -0.006, { rx: -PI / 2 - 0.62, rz: PI }, g => {
+      g.puff(hull(0, 0, body(1, chain(-0.013, 0.0535, 0.013, 0.0535, 0.0145, 0.0145, 5)), 32), 0.018, null, { rows: 6, edge: 0.55, paint: () => A }); g.group(0, 0, 0.004, {}, q => q.puff(hull(0, 0, body(0.86), 32), 0.018, W, { rows: 4, edge: 0.55 }));
+      g.group(0, 0, 0.013, {}, q => {
+        for (const s of [-1, 1]) { q.ball(s * 0.0095, 0.033, 0, 0.0034, 0.0044, 0.0024, C.ink, { seg: 6 }); q.ball(s * 0.0175, 0.025, -0.0004, 0.0046, 0.003, 0.002, 0xffa294, { seg: 6 }); }
+        q.ball(0, 0.0265, 0.001, 0.0034, 0.0058, 0.003, 0xff9440, { seg: 6 });
+        q.rod([[-0.0225, 0.007, -0.002], [0, 0.0025, 0.001], [0.0225, 0.007, -0.002]], 0.0052, X.red, { along: 6, seg: 5 }); q.rod([[0.012, 0.004, 0.0005], [0.016, -0.014, 0.0005]], 0.0052, X.red, { along: 3, seg: 6 });
+        q.puff(ngon(16, a => [pw(cos(a), 0.5) * 0.0255, 0.0545 + pw(sin(a), 0.6) * 0.0115]), 0.009, 0x6f5fb0, { rows: 3, cy: 0.0545 });
+        for (const y of [-0.022, -0.043]) q.bead(0, y, 0, 0.0042, X.pine, { seg: 6 });
+      });
+    });
+  };
+  // Left out on Christmas Eve, and something has been put in it.
+  M.cat_stocking = k => {
+    const A = X.red, W = X.snow, G = X.pineLight, y = 0.036;
+    k.group(0.018, 0, 0.012, {}, g => {
+      g.rod([[-0.062, y, 0.004], [-0.02, y, 0.006], [0.024, y, 0.004], [0.045, y, -0.02], [0.042, y - 0.002, -0.066]], t => (t > 0.86 ? lerp(0.034, 0.031, (t - 0.86) / 0.14) : t > 0.5 ? 0.0345 : lerp(0.031, 0.0345, t * 2)),
+        (u, v, i, j) => (j > 23 ? G : j === 23 || j === 22 ? W : j > 12 && j < 17 && (i > 2 && i < 9) ? G : A), { along: 26, seg: 14, open: true });
+      // The dark inside, for when everything has been eaten.
+      g.ball(-0.057, y, 0.004, 0.004, 0.029, 0.029, 0xa63a3a, { seg: 12 });
+      g.group(-0.058, y, 0.004, { rz: PI / 2 }, q => {
+        const n = 26; q.surf(n, 8, (u, v) => { const a = u * TAU, b = v * TAU, i = round(u * n) % n, j = round(v * 8) % 8, w = 1 + ((i + j) % 2 ? 0.07 : -0.05), d = 0.033 + sin(b) * -0.0105 * w; return [sin(a) * d, cos(b) * -0.0155 * w, -cos(a) * d]; }, W, { loop: true, flip: true });
+      });
+      g.rod(ngon(8, a => [-0.052 + cos(a) * 0.009, y + 0.046 + sin(a) * 0.012, 0.004]), 0.0032, G, { closed: true, along: 12, seg: 5 });
+      paw(pen(g, (u, v) => [u, y + sqrt(max(0, 0.0345 ** 2 - (v - 0.005) ** 2)) + 0.0006, 0.005 - v + 0.005], -0.008, 0.005), 0, 0, 0.0165, W);
+    });
+    // Fish biscuits, a star of cheese and a little heart, all looking out.
+    const f = meal(k, -0.04, y, 0.016); f.material = 'matt';
+    const fish = hull(0.006, 0, [...chain(0, 0, 0.02, 0, 0.0135, 0.0155), ...chain(0, 0, -0.022, 0.011, 0.007, 0.0065), ...chain(0, 0, -0.022, -0.011, 0.007, 0.0065)], 30);
+    const biscuit = (x, h, z, o, c) => f.group(x, h, z, o, g => { g.puff(fish, 0.0125, null, { rows: 5, edge: 0.55, cx: 0.006, paint: (x, y, q) => mix(tone(c, 0.82), c, smooth(abs(q) / 0.005)) }); for (const s of [-1, 1]) g.bead(0.021, 0.0045, s * 0.0062, 0.0026, C.cocoa, { seg: 6 }); });
+    biscuit(-0.03, 0.006, -0.014, { rz: PI + 0.1, ry: 0.25 }, 0xf2bd78); biscuit(-0.026, -0.008, 0.013, { rz: PI - 0.2, ry: -0.2 }, 0xf6cf8d);
+    f.group(-0.03, 0.02, 0.006, { ry: 0.5, rz: 0.3 }, g => g.puff(star(0.0165, 0.55, 5, 2), 0.011, C.yellow, { rows: 4, edge: 0.6 }));
+    f.group(-0.07, -y + 0.0065, -0.018, { rx: -PI / 2, rz: 2.4 }, g => { g.puff(fish, 0.0125, null, { rows: 5, edge: 0.55, cx: 0.006, paint: () => 0xf2bd78 }); g.bead(0.021, 0.0045, 0.0062, 0.0026, C.cocoa, { seg: 6 }); });
+  };
+  // Slices of salmon folded into three frills, one upon the other.
+  M.cat_tree = k => {
+    k.material = 'gloss'; dish(k, X.pine, 0xe6f5df); kitty(pen(k, onDish), 0, 0.004, 0.034);
+    const f = meal(k, 0, DISH, 0), S = 0xff8f6e, W = 0xfff0e4;
+    const tier = (y, rad, h, top, n, off) => f.surf(n * 5, 5, (u, v) => {
+      const a = u * TAU + off, j = round(v * 5), w = 0.5 + 0.5 * cos((a - off) * n), q = [0.55, 0.96, 1, 0.8, 0.5, 0][j], d = lerp(top, rad, q) * (q ? 1 : 0) * (1 + (w - 0.5) * 0.17 * q);
+      return [sin(a) * d, y + [0.006, 0, 0.0055, h * 0.45, h * 0.88, h][j] + 0.007 * (1 - w) * (q > 0.7 ? 1 : 0), -cos(a) * d];
+    }, (u, v, i, j) => (j === 2 || j === 4 ? (i % 5 === 0 ? W : S) : j === 1 ? tone(S, 1.12) : i % 5 === 2 ? W : S), { loop: true });
+    tier(0.0005, 0.055, 0.04, 0.01, 9, 0); tier(0.03, 0.042, 0.036, 0.008, 8, 0.3); tier(0.057, 0.029, 0.034, 0.003, 7, 0.1);
+    for (const [y, d, n, o] of [[0.012, 0.0545, 5, 0.35], [0.041, 0.041, 4, 0.9], [0.068, 0.028, 3, 0.2]]) for (let i = 0; i < n; i++) { const a = i / n * TAU + o; f.bead(sin(a) * d, y, -cos(a) * d, 0.0058, i % 2 ? 0x9ccb5a : C.yellow, { seg: 6 }); }
+    f.group(0, 0.0985, 0, {}, g => g.puff(star(0.0175, 0.52, 5, 2), 0.011, C.yellow, { rows: 5 }));
   };
 })(window.Hall);

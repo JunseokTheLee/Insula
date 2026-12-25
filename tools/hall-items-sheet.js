@@ -41,7 +41,7 @@ const K = 4;                      // drawn this many times larger than the cell
 const EDGE = 4, CLOSE = 3.5;      // the white edge, and gaps up to twice CLOSE filled, in cell pixels
 const HOLE = 90;                  // holes smaller than this (square cell pixels) are white too
 const WHITE = [255, 254, 250], SHADOW = [122, 80, 38], SHADE = 0.3, DROP = 1.6, BLUR = 1.5;
-const LIMIT = 400 * 1024, BUDGET = 4000;
+const EACH = 4 * 1024, BUDGET = 4000;   // bytes and triangles an item may cost
 
 function fail(msg) { console.error('hall-items-sheet: ' + msg); process.exit(1); }
 const args = process.argv.slice(2), opt = { check: false, proof: null, quality: 86 };
@@ -175,7 +175,7 @@ async function sticker(url, cell) {
   const webp = await sharp(sheet, raw).webp({ quality: opt.quality, alphaQuality: 90, smartSubsample: true, effort: 6 }).toBuffer();
   fs.writeFileSync(file, webp);
   console.log(`hall/items.webp  ${W}x${H}, ${cols} to a row, ${(webp.length / 1024).toFixed(0)} KB`);
-  if (webp.length > LIMIT) console.error(`larger than ${LIMIT / 1024} KB: try --quality ${opt.quality - 6}`);
+  if (webp.length > EACH * page.items.length) console.error(`larger than ${EACH / 1024} KB an item: try --quality ${opt.quality - 6}`);
 
   if (opt.proof) {
     // What the closet lays them on: butter, blue, pink, mint (lilac for the cat's); then the panels' cream, and white.

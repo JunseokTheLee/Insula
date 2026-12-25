@@ -94,6 +94,15 @@
     jelly:           [0.65, b => { b.note(0, 0.17, [430, 680, 500, 610], 0.2, 0.015); b.note(0.18, 0.15, [500, 760, 580, 690], 0.14, 0.015); }],
     chocolate:       [0.93, b => { b.grain(0, 0.035, 1500, 0.26, 1.2); b.note(0, 0.05, [720, 460], 0.15, 0.002); b.note(0.09, 0.26, [494, 587, 659], 0.11, 0.07); }],
     ice_cream:       [0.54, b => { lick(b, 0, 560, 0.19); lick(b, 0.17, 680, 0.17); pop(b, 0.32, 1170, 0.06); }],
+    // ---- Christmas ----
+    // A crisp snap, fewer and rounder crumbs than a cookie, and a small jingle.
+    gingerbread:     [1, b => { b.note(0, 0.055, [820, 520], 0.15, 0.003, 'triangle'); crumbs(b, 0.02, 4, 0.06, 1750, 0.28, 0.056); b.note(0.29, 0.12, [1568, 1560], 0.05, 0.004); b.note(0.35, 0.14, [2093, 2085], 0.04, 0.004); }],
+    // Hard sugar against a tooth, three times, ringing like glass.
+    candy_cane:      [1, b => { [0, 0.095, 0.205].forEach((t, i) => { b.note(t, 0.11, [1760 + 250 * i, 1730 + 250 * i], 0.17 - 0.03 * i, 0.002, 'triangle'); b.grain(t, 0.018, 3200, 0.10, 1.4); }); pop(b, 0.34, 1320, 0.06); }],
+    // Soft sponge, then the cream.
+    yule_log:        [0.74, b => { puff(b, 0, 390, 0.2); lick(b, 0.15, 520, 0.14); pop(b, 0.32, 880, 0.08); }],
+    // Blown on, sipped, and a marshmallow bumps against the lip.
+    cocoa_marsh:     [0.75, b => { b.grain(0, 0.15, [1000, 1600], 0.11, 1.1, 0.05); gulp(b, 0.15, 560, 0.2); puff(b, 0.31, 640, 0.09); pop(b, 0.41, 1050, 0.06); }],
   };
   const TYPE_SOUND = { drink: 'milk_banana', bite: 'cookie', sweet: 'ice_cream' };
   const has = key => typeof key === 'string' && Object.prototype.hasOwnProperty.call(RECIPES, key);
