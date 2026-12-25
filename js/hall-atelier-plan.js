@@ -68,17 +68,20 @@
 //   …hang(ownerId, { pose, x, z, yaw, camera, flower, paint })   { ok, photo, reason }     the database itself adds what I wear
 //                                    and how the room looks at this moment: see SCENE
 //   …unhang(photoId)                 { ok }     by the owner of the room, or by whoever is on it
-//   Hall.atelierRoom.build({ THREE, room, scene, renderer, tools, reduced }) → land     as Hall.gardenLand.build does it, for
-//            hall-world.js only. land.setState(state, { grow }) puts the things up anew; grow: the walls glide to their new
-//            places · land.thingAt(origin, direction) → { index, t } · land.board: Object3D, the frame the polaroids go into
-//   Hall.atelierRoom.still(THREE, state) → { root, dispose() }     the same room as a still picture, for a polaroid
-//   world.setAtelier(state, options), and world.pick() also answers { kind: 'thing', index } and { kind: 'board' }
+//   Hall.atelierRoom.build(…) → land     for hall-world.js only; in an atelier it is world.atelier. land.lift(index) → the thing
+//            on its own, to be moved about; lift(null) puts it back · land.board: the frame the polaroids go into
+//   Hall.atelierRoom.still(THREE, state) → { root, open(eye), dispose() }     the same room as a still picture, for a polaroid
+//   Hall.atelierRoom.place(level, thing) → { x, y, z, ry } in the world · .boxOf(thing) → { w, d, h } as it is turned
+//   world.setAtelier(state, { grow }), called by hall-atelier.js · world.overview(on) the whole room on the screen ·
+//            world.pick(x, y) also answers { kind: 'thing', index, seat, x, z } and { kind: 'board', point }
 //   Hall.atelier.create({ …what hall.js gives to Hall.garden.create }) → atelier     on · room · mine · load() · enter(room) ·
 //            leave() · tap(hit) · hint() · update(dt) · isOpen · close() · offer(…) which buttons there are · heard(id, act)
-//   Hall.atelierShop.create({ stage, world, settings, sound, say, data }) → shop     open(tab) the sheet · arrange(on) moving things
+//   Hall.atelierShop.create({ THREE, stage, mount, world, actors, settings, sound, say, data, reduced, cover, uncover }) → shop     open(tab) the sheet · arrange(on) moving things
 //            about in the room itself · tap(hit) → true when it was meant for the shop · update(dt) · isOpen · arranging ·
-//            close() · onState = state => {} after every change · onFruits
-//   Hall.atelierPhoto.create({ THREE, stage, world, actors, settings, sound, say, data }) → photo     enter({ owner, mine, state }) ·
+//            close() · onState = state => {} after every change · onFruits = n => {}. Optional: enter({ state, owned, fruits,
+//            mine }) when I come in, and again (owned, fruits null: as before) when the room has grown · leave(). While it
+//            is arranging, hall-atelier.js shows the whole room, keeps the doll still and has Back end it (arrange(false))
+//   Hall.atelierPhoto.create({ …the same, look, paint, askSignIn }) → photo     enter({ owner, mine, state }) ·
 //            leave() · start() poses and shutter · openBoard() the album · tap(hit) · update(dt) · isOpen · close()
 //   Hall.fruits (js/hall-garden-fruits.js)     have: how many I have, or null · set(n) after somebody else has spent some ·
 //            onChange(fn). Icon .hi-fruit

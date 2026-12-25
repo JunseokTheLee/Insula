@@ -15,6 +15,7 @@
 //                'look'       keep the colours soaked up so far (`colors`). My doll has turned round and stands in
 //                             the part of the screen the wardrobe leaves free: this card keeps to the wardrobe's place
 //                'garden'     plant something, or grow it (the paint they have gathered stays theirs)
+//                'atelier'    go into an atelier of my own
 //                'present'    give the artist whose room this is a present
 //                'snack' 'cat' 'items' 'photo'    open that bag, come by things to wear, use my doll as profile photo
 //        gift:   the welcome present may be promised
@@ -83,6 +84,7 @@
     viewFirst: ['hallJoinViewFirst', 'hallJoinViewText', a => [small(a.work, 'lock', true)]],
     viewFree: ['hallJoinViewFree', 'hallJoinViewFreeText', a => [framed(a.work, 'heart')]],
     garden: ['gardenJoinTitle', 'gardenJoinText', () => [plate('sprout', 'mint'), plate('drop', 'butter'), plate('flower', 'pink')]],
+    atelier: ['hallJoinAtelier', 'hallJoinAtelierText', () => [plate('sit', 'mint'), plate('home', 'butter'), plate('people', 'pink')]],
     look: ['hallJoinLook', 'hallJoinLookText', a => [drops(a.colors)]],
     present: ['hallJoinPresent', 'hallJoinPresentText', () => [thing(i => i.slot === 'snack'), thing(i => i.slot === 'head' && i.key !== 'sprout'), thing(i => i.slot === 'neck')]],
     snack: ['hallJoinSnack', 'hallJoinSnackText', () => ['drink', 'bite', 'sweet'].map(type => thing(i => i.type === type))],

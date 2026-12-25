@@ -4,7 +4,7 @@
 // Styles: css/hall-garden.css (.hallg-…), on top of the menu's sheet (.hallp,
 // css/hall-panels.css). hall.html knows nothing of it: everything is made here.
 //
-// Hall.gardenUi.create({ root, mount, sound, onCan, onFind, onMap, onWork, onWear, picture }) -> ui      (js/hall-garden.js)
+// Hall.gardenUi.create({ root, mount, sound, onCan, onFind, onMap, onWork, onWear, onVisit, picture }) -> ui      (js/hall-garden.js)
 //        root      the hall (#hall) · mount   where its cards go (#hallPanels)
 //        onCan()   the watering can was pressed, full or not
 //        onFind()  "my plants" was pressed, or "next" (below)
@@ -22,7 +22,8 @@
 //   ui.find(on, tour)   the button "my plants"; tour: { n, of } the n-th of them is the one I am being led to: the
 //                  button then says "next" and which one this is. Up, it means: we are in the garden (the hall's own flower
 //                  button makes room; so does `where: 'garden'`)
-//   ui.card({ plant, works, failed, worn } | null)     plant: Plant. works: [Work or id], newest first; null: still
+//   ui.card({ plant, works, failed, worn, visit } | null)     visit: the owner's atelier may be visited: a button for that.
+//                  plant: Plant. works: [Work or id], newest first; null: still
 //                  being read. failed: they could not be. worn: the flower on my head (Look.flower), or whether
 //                  it is this one. For the plant that is up already it only changes what is on the card. null
 //                  closes it, so does ui.close()
@@ -131,7 +132,7 @@
   }
 
   // ================= on the screen =================
-  function create({ root, mount = null, onCan, onFind, onMap = null, onWork, onWear = null, picture, sound = null }) {
+  function create({ root, mount = null, onCan, onFind, onMap = null, onWork, onWear = null, onVisit = null, picture, sound = null }) {
     const pop = () => { if (sound) sound.play('pop'); };
     const before = root.querySelector('.hall-ask') || root.querySelector('.hall-panels'), put = el => (before && before.parentNode === root ? before.before(el) : root.append(el));
 
@@ -240,7 +241,7 @@
 
     // What is worn is known by its kind and its first two colours (Look.flower).
     const isWorn = (p, worn) => { if (typeof worn !== 'string') return !!worn; const c = clean(p.colors), hex = i => String(c[i] || c[0] || '').slice(1).toLowerCase(); return worn.toLowerCase() === `${p.kind}.${hex(0)}.${hex(1)}`; };
-    function fill({ plant: p, works, failed = false, worn }) {
+    function fill({ plant: p, works, failed = false, worn, visit = false }) {
       badge.replaceChildren(emblem(p)); title.textContent = words.title(p); title.classList.toggle('long', title.textContent.length > 26);
       body.textContent = '';
       if (!grown(p)) {
@@ -259,6 +260,7 @@
         for (const c of colors) { const d = make('i'); d.style.background = c; row.append(d); } body.append(row);
       }
       if (onWear && p.mine && grown(p) && /^(flower|bush)$/.test(sizeOf(p))) body.append(wear(p, isWorn(p, worn), works == null && !failed && worn === undefined));
+      if (visit && onVisit && !p.mine) { const b = button({ cls: 'h-btn butter hallg-wear', icon: 'home', text: tr('atelierGo') }, () => { pop(); onVisit(p); }); b.dataset.key = 'visit'; body.append(b); }
       if (p.count > 0) body.append(make('p', 'hallg-many', words.works(p)));
       body.append(...list(p, works, failed));
     }
