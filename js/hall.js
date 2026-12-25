@@ -594,6 +594,7 @@
   }
   function intoBox(key, from) { box.drop(key, from ? { x: from.x, z: from.z } : undefined); setTimeout(() => sound.play('gift'), 1000 * ((H.giftbox && H.giftbox.LANDS) || 0.9)); }
   const spare = () => window.HALL_ITEMS.some(i => i.key !== 'sprout' && mine.items.get(i.key) > 0);
+  let handing = 0;                  // until when a present is on its way: no button stands before the two, and what was said stays
   async function givePresent() {
     const here = room, artist = atBox() ? room.artist : null, to = artist ? artist.id : friend && friend.id; if (!to) return;
     if (!me.id) { ask('present'); return; }
@@ -605,7 +606,7 @@
       if (r.ok) gave(k, r.left); else if (r.reason === 'none' || r.reason === 'error') await recount();         // (an answer that never came may have been a yes)
       return r;
     } });
-    uncover(); if (!key || room !== here || moving) return;
+    uncover(); if (!key || room !== here || moving) return; handing = performance.now() + 2600;
     const m = actors.me, item = window.hallItemName(key);
     if (artist) { actors.offer(null, box.at); intoBox(key, m); net.act({ type: 'box', key }); say(tr('hallPresentSent', { name: artist.name, item }), 5); return; }
     const p = actors.peers.get(to); net.act({ type: 'present', to, key }); say(tr('hallPresentGiven', { item }), 5); if (!p) return;
@@ -614,13 +615,13 @@
   // Out of my things. Something I was wearing and have no second one of comes off.
   function gave(key, left) {
     const i = window.hallItem(key); if (left > 0) mine.items.set(key, left); else mine.items.delete(key);
-    if (left > 0 || !(i.slot in mine.look) || mine.look[i.slot] !== key) return;
+    if (left > 0 || !i || !(i.slot in mine.look) || mine.look[i.slot] !== key) return;
     wear({ ...mine.look, [i.slot]: i.slot === 'head' ? 'sprout' : null }); keep();
   }
   // What I really own by now. What I wear of it no more is taken off.
   async function recount() {
     const items = await H.data.loadItems(); if (!items) return false;
-    mine.items = items; for (const slot of ['head', 'face', 'neck']) if (mine.look[slot] && !items.has(mine.look[slot])) gave(mine.look[slot], 0);
+    mine.items = items; for (const slot of ['head', 'face', 'neck']) if (mine.look[slot] && mine.look[slot] !== 'sprout' && !items.has(mine.look[slot])) gave(mine.look[slot], 0);
     return true;
   }
   // Something may have been given to me: the database is asked, at most every
@@ -634,7 +635,7 @@
       if (list.length && me.id === id) {
         await recount(); await calm(); if (me.id !== id) return;
         cover(); const key = await parcel.arrived(list); uncover();
-        const i = key && window.hallItem(key); if (i && i.slot in mine.look && mine.items.has(key)) { wear({ ...mine.look, [i.slot]: key }); keep(); actors.gesture(null, 'cheer'); }
+        const i = key && window.hallItem(key); if (i && i.slot in mine.look && mine.items.has(key)) { wear({ ...mine.look, [i.slot]: key }); keep(); if (!moving && !anyOpen()) world.turnTo(actors.me.yaw + Math.PI); actors.gesture(null, 'cheer'); }
       }
       await pause(4000);
     } catch (e) { console.error('hall presents error:', e); } finally { unpacking = false; if (again) { again = false; unpack(); } }
@@ -733,7 +734,7 @@
         if (!garden.soak(art.work, colors)) return; if (!garden.paint.full) say(tr('gardenSoaked', { n: garden.paint.works.length, need: garden.paint.need }));
       } else {
         mine.look = { ...mine.look, colors: [...mine.look.colors, ...colors.slice(0, PER_PICTURE)].slice(-H.MAX_COLORS) };
-        actors.dress(mine.look); H.data.saveLook(mine.look); say(tr('hallSoaked'));
+        actors.dress(mine.look); H.data.saveLook(mine.look); if (performance.now() > handing) say(tr('hallSoaked'));
       }
       if (!actors.me.petting) actors.gesture(null, 'absorb'); dyed(art.work); guide.told('soaked');
       if (closet.isOpen) closet.setLook(mine.look);
@@ -831,16 +832,16 @@
   function sure(go) { return e => { if (!e.detail || performance.now() - shifted > 320) go(); }; }
   let beside = null, friend = null, cat = null, shown3 = '', shifted = 0, above = 0;      // above: where the buttons begin, and what is said over them, from the top
   function offers(m) {
-    const near = (o, r) => !!o && Math.hypot(o.x - m.x, o.z - m.z) < r, rest = !m.hop && (!!m.seat || m.still > 0.25) && !craving && !wish && !m.petting && !guide.on && $('hallAsk').hidden;
+    const near = (o, r) => !!o && Math.hypot(o.x - m.x, o.z - m.z) < r, rest = !m.hop && (!!m.seat || m.still > 0.25) && !craving && !wish && !m.petting && !guide.on && performance.now() > handing && $('hallAsk').hidden;
     const p = beside && actors.peers.get(beside.id); beside = !rest || m.seat || eating ? null : near(p, SHARE_RANGE + 0.4) && !p.eat ? beside : actors.nearest(SHARE_RANGE, free);
     // Whom I could give something: also on a bench, and to somebody with a snack in their hands.
-    const f = friend && actors.peers.get(friend.id); friend = !rest || eating || !presents() ? null : near(f, SHARE_RANGE + 0.4) && !f.walking ? friend : actors.nearest(SHARE_RANGE, a => !a.walking && !a.hop);
+    const f = friend && actors.peers.get(friend.id); friend = !rest || eating || !presents() ? null : near(f, SHARE_RANGE + 0.4) ? friend : actors.nearest(SHARE_RANGE, a => !a.walking && !a.hop);
     cat = rest ? catNear() : null;
     const snacks = rest && ((m.seat && !eating) || beside) ? stock('snack') : { n: 0 }, treats = cat && !cat.eating && !offered ? stock('cat') : { n: 0 };
     const artist = rest && !eating && atBox(), give = artist || (!!friend && mine.ready && spare()), pet = !!cat && !cat.eating && !eating;
     // There is room for three. A cat can still be fed from the menu.
     if (snacks.n && give && pet) treats.n = 0;
-    offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !pet); hide(can.give, !give); if (give) setText(can.give.lastElementChild, tr(artist ? 'hallPresentArtist' : 'hallPresent'));
+    offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !pet); hide(can.give, !give); if (give) setText(can.give.lastElementChild, tr(artist ? 'hallPresentForArtist' : 'hallPresent'));
     if (snacks.n) setText(can.snack.children[1], tr(m.seat ? 'hallSnackEat' : 'hallSnackShare'));
     const play = pads.offer(rest && !eating && !moving), some = play || Object.values(can).some(b => !b.hidden), now = [play, can.snack.hidden, can.give.hidden, artist, can.pet.hidden, can.feed.hidden, innerWidth, innerHeight].join();
     if (now !== shown3) { shown3 = now; shifted = performance.now(); root.classList.toggle('can', some); const row = can.pet.parentElement; above = row.getBoundingClientRect().top - (parseFloat(getComputedStyle(row).getPropertyValue('--over')) || 0); }
