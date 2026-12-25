@@ -150,7 +150,7 @@
     function next() {
       const p = queue.shift(); if (!p) return;
       now = { ...p, t: 0, model: null, burst: false }; shake = 0;
-      const model = H.items && H.items.build(THREE, p.key); if (!model) return;            // an item this page does not know yet: the lid opens all the same
+      const model = p.key === 'fruit' ? H.fruits && H.fruits.model(THREE) : H.items && H.items.build(THREE, p.key); if (!model) return;            // an item this page does not know yet: the lid opens all the same
       // Hats, glasses and snacks are built round very different points: its own middle counts here, and one size for all.
       const size = new THREE.Box3().setFromObject(model), mid = size.getCenter(new THREE.Vector3()), big = size.getSize(new THREE.Vector3());
       model.position.sub(mid); now.size = Math.min(1.5, 0.32 / Math.max(0.05, big.x, big.y, big.z));

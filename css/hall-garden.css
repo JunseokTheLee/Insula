@@ -104,6 +104,27 @@
 @media (max-height:480px){ .hall-can .h-btn[data-slot="play"]{flex-basis:auto;} }
 @media (max-height:480px) and (max-width:599px){ .hall-can .h-btn[data-slot="play"]{flex-basis:128px;} }
 
+/* ================= picture fruits (js/hall-garden-fruits.js) ================= */
+.hallg-map.ripe{--more:60px;}        /* one button more below the map */
+@media (max-height:480px){ .hallg-map.ripe .hallg-side{gap:5px;} .hallg-map.ripe .hallg-panel{min-height:0;padding-block:6px;} .hallg-map.ripe .hallg-key{margin-top:5px;} }
+/* My number of them: in the second row, on the right. */
+.hallg-purse{
+  position:absolute;top:calc(var(--h-top) + 58px);right:var(--h-edge-r);display:inline-flex;align-items:center;gap:5px;min-width:62px;min-height:46px;margin:0;padding:1px 14px 0 10px;box-sizing:border-box;border:0;border-radius:999px;
+  background:var(--h-milk);color:var(--h-ink);cursor:pointer;box-shadow:0 4px 0 var(--h-lip),0 8px 18px var(--h-fall);--font:var(--h-cute);font-size:calc(18px * var(--tx));font-variant-numeric:tabular-nums;white-space:nowrap;
+  opacity:0;visibility:hidden;pointer-events:none;transform:translateZ(0);will-change:transform,opacity;transition:opacity .2s linear,visibility 0s .2s;
+}
+.hallg-purse.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s linear;}
+.hallg-purse:active{transform:translate3d(0,3px,0);} .hallg-purse:focus-visible{outline:3px solid var(--h-ring);outline-offset:3px;}
+.hallg-purse .hi{font-size:27px;will-change:transform;} .hall:is(.dressing,.changing) .hallg-purse{opacity:0;}
+@media (max-width:640px) and (min-height:481px){ .hall.purse:has(#hallHome:not([hidden])) .hall-now{left:calc(50% - 13px);max-width:calc(100% - 136px);} .hall.purse :is(#hallPrev,#hallNext){display:none;} }
+.hallg-flier{position:absolute;left:-20px;top:-20px;z-index:4;font-size:40px;pointer-events:none;opacity:0;transform:translateZ(0);will-change:transform,opacity;}
+.hall-can .h-btn[data-slot="fruit"]{--face:#ffc9ba;--lip:#eb9c88;}
+/* Its line on the card of a plant. */
+.hallg-fruit{display:flex;align-items:center;gap:11px;padding:11px 13px 12px;border-radius:20px;background:#ffe6dc;} .hallg-fruit.none{background:var(--h-milk);}
+.hallg-fruit > .hi{font-size:38px;} .hallg-fruit.none > .hi{opacity:.5;} .hallg-fruit > div{flex:1 1 0;min-width:0;}
+.hallg-fruit strong{display:block;--font:var(--h-cute);font-size:17px;font-weight:400;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere;} .hallg-fruit p{margin-top:1px;font-size:14px;line-height:1.4;color:var(--h-ink-2);word-break:keep-all;overflow-wrap:anywhere;}
+.hallg-fruit .h-btn{flex:none;--face:var(--h-coral);--lip:var(--h-coral-lip);} .hallg-fruit .h-btn[aria-disabled]{opacity:.55;cursor:default;}
+
 /* ================= the arrow toward my plant ================= */
 .hallg-arrow{position:absolute;left:-27px;top:-27px;width:54px;height:54px;display:grid;place-items:center;pointer-events:none;opacity:0;will-change:transform,opacity;transition:opacity .2s linear;}
 .hallg-arrow.on{opacity:1;}
@@ -163,10 +184,10 @@
 .hallg-zones .h-tab{flex:none;gap:7px;padding-inline:14px 9px;} .hallg-zones .h-tab[aria-pressed="true"]{--face:var(--h-butter);--lip:var(--h-butter-lip);}
 .hallg-zones .h-badge{position:static;flex:none;} .hallg-zones .hallg-svg{font-size:23px;}
 .hallg-land{
-  position:relative;flex:none;height:min(calc((100vw - 32px) * .97),calc(var(--tall,700px) * .88 - 262px));min-height:210px;box-sizing:border-box;overflow:hidden;
+  position:relative;flex:none;height:min(calc((100vw - 32px) * .97),calc(var(--tall,700px) * .88 - 262px - var(--more,0px)));min-height:210px;box-sizing:border-box;overflow:hidden;
   border-radius:22px;background:#cfe3a8;transform:translateZ(0);will-change:transform;isolation:isolate;
 }
-.hallg-map.zoned .hallg-land{height:min(calc((100vw - 32px) * .97),calc(var(--tall,700px) * .88 - 326px));}
+.hallg-map.zoned .hallg-land{height:min(calc((100vw - 32px) * .97),calc(var(--tall,700px) * .88 - 326px - var(--more,0px)));}
 .hallg-land.larger{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8fab43 transparent;}
 .hallg-ground{position:relative;}
 .hallg-base,.hallg-base > svg{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;}

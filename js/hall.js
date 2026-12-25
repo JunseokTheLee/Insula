@@ -238,7 +238,7 @@
     if (presents()) { if (H.gift) { parcel = H.gift.create({ mount, sound }); parcel.onClose = uncover; } if (H.giftbox) box = H.giftbox.create({ THREE, world, settings, reduced }); }
     if (H.greet && H.namesShown(settings)) greet = H.greet.create({ stage: root, world, actors, sound, say, send: a => net.act(a) });
     actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.onTreat = (kind, pair) => say(tr(pair ? 'hallTreatPair' : 'hallTreat', { what: tr('hallTreat' + kind[0].toUpperCase() + kind.slice(1)) }), 6);
-    garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, net: () => net, say, ask, walk, goTo, anyOpen, cover, uncover, takes: name => guide.takes(name), view: viewWork, look: () => mine.look, dress: wear,
+    garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, row: can.pet.parentElement, hide, sure, net: () => net, say, ask, walk, goTo, anyOpen, cover, uncover, takes: name => guide.takes(name), view: viewWork, look: () => mine.look, dress: wear,
       workOf: id => { for (const r of rooms) for (const w of r.works) if (String(w.id) === String(id)) return w; return null; } });
     if (H.gardenPads) pads = H.gardenPads.create({ THREE, world, actors, sound, settings, reduced, row: can.pet.parentElement, say, walk, anyOpen, cover, uncover, hide, sure, held: () => garden.holding, putDown: () => { if (garden.putDown) garden.putDown(); }, onWork: seePlayed, onItem: won, onHall: slot => { if (slot) openBag(slot); else openCloset(); } });
     if (H.guide) guide = H.guide.create({ THREE, world, actors, sound, settings, stage: root, mount, viewer, garden, pads, guest, canView, goTo, toSeat, openArt: openViewer, toArt: walkToArt, walk,
@@ -613,9 +613,10 @@
     const here = room, artist = atBox() ? room.artist : null, to = artist ? artist.id : friend && friend.id; if (!to) return;
     if (!me.id) { ask('present'); return; }
     const there = () => { const p = actors.peers.get(to), m = actors.me; return !!artist || (!!p && Math.hypot(p.x - m.x, p.z - m.z) < 6); };
-    cover();
-    const key = await parcel.open({ to: artist ? 'artist' : 'near', name: artist ? artist.name : '', items: mine.items, look: mine.look, give: async k => {
+    cover(); let fruits = 0;          // so many of the garden's fruits it was (js/hall-garden-fruits.js): only an artist is given these
+    const key = await parcel.open({ to: artist ? 'artist' : 'near', name: artist ? artist.name : '', items: mine.items, look: mine.look, fruits: artist && H.fruits && H.fruits.on ? { have: H.fruits.have, left: H.fruits.gifts } : null, give: async k => {
       if (room !== here || moving || !there()) return { ok: false, left: mine.items.get(k) || 0, reason: 'away' };
+      if (k.startsWith('fruit:')) { const r = await H.fruits.give(to, Number(k.slice(6))); fruits = r.n; return { ok: r.ok, reason: r.reason }; }
       // An answer that never came may have been a yes: what I own by now tells. It is looked up before anything is given once more.
       const left = () => mine.items.get(k) || 0, lost = async had => { if (!await recount()) { unsure = { key: k, to, had }; return false; } unsure = null; return left() < had; };
       if (unsure) {
@@ -628,8 +629,8 @@
       return { ...r, left: left() };
     } });
     uncover(); if (!key || room !== here || moving) return; handing = performance.now() + 2600;
-    const m = actors.me, item = window.hallItemName(key);
-    if (artist) { actors.offer(null, box.at); intoBox(key, m); net.act({ type: 'box', key }); if (actors.peers.has(to)) named(null, to, 12); say(tr('hallPresentSent', { name: artist.name, item }), 5); return; }
+    const m = actors.me, item = fruits ? tr('hallPresentFruits', { n: fruits }) : window.hallItemName(key), thing = fruits ? 'fruit' : key;
+    if (artist) { actors.offer(null, box.at); intoBox(thing, m); net.act({ type: 'box', key: thing }); if (actors.peers.has(to)) named(null, to, 12); say(tr('hallPresentSent', { name: artist.name, item }), 5); return; }
     const p = actors.peers.get(to); net.act({ type: 'present', to, key }); say(tr('hallPresentGiven', { item }), 5); if (!p) return;
     actors.present(null, to, key); named(null, to); if (world.hand > 1.5) world.across(m, p, m.seat ? m.seat.yaw : null, [...actors.peers.values()].filter(o => o !== p), true);
   }
@@ -656,7 +657,8 @@
       await pause(wait); const id = me.id, list = await H.data.openPresents();
       if (list.length && me.id === id) {
         if (list.length > 19) again = true;                      // they come twenty at a time
-        if (!await recount()) for (const p of list) mine.items.set(p.key, (mine.items.get(p.key) || 0) + 1);
+        if (!await recount()) for (const p of list) if (p.key !== 'fruit') mine.items.set(p.key, (mine.items.get(p.key) || 0) + 1);
+        if (H.fruits && list.some(p => p.key === 'fruit')) H.fruits.load(true);
         if (greet) await Promise.race([pause(2500), Promise.all(list.map(async p => { if (p.from && !isUserBlocked(p.from)) p.who = await greet.name(p.from); }))]);
         await calm(); if (me.id !== id) return;
         cover(); const key = await parcel.arrived(list); uncover();
@@ -872,7 +874,7 @@
     hide(can.wave, !pal); can.wave.toggleAttribute('data-hail', hail); if (pal) setText(can.wave.lastElementChild, tr(hail ? 'hallGreetBack' : 'hallGreet'));
     offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !pet); hide(can.give, !give); if (give) setText(can.give.lastElementChild, tr(artist ? 'hallPresentForArtist' : 'hallPresent'));
     if (snacks.n) setText(can.snack.children[1], tr(m.seat ? 'hallSnackEat' : 'hallSnackShare'));
-    const play = pads.offer(rest && !eating && !moving), some = play || Object.values(can).some(b => !b.hidden), now = [play, can.wave.hidden, hail, can.snack.hidden, can.give.hidden, artist, can.pet.hidden, can.feed.hidden, innerWidth, innerHeight].join();
+    const play = pads.offer(rest && !eating && !moving), pick = !!garden.offer && garden.offer(rest && !eating && !moving && left - !!treats.n > 0), some = play || pick || Object.values(can).some(b => !b.hidden), now = [play, pick, can.wave.hidden, hail, can.snack.hidden, can.give.hidden, artist, can.pet.hidden, can.feed.hidden, innerWidth, innerHeight].join();
     if (now !== shown3) { shown3 = now; shifted = performance.now(); root.classList.toggle('can', some); const row = can.pet.parentElement; above = row.getBoundingClientRect().top - (parseFloat(getComputedStyle(row).getPropertyValue('--over')) || 0); }
     return some;
   }

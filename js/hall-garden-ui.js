@@ -14,6 +14,7 @@
 //        onWear(plant | null)   put this flower of mine on my head | take it off → promise of true when
 //                  done: the button waits for it, and turns round
 //        picture(id) → { id, title, artistName, thumb, image } | null    null: not to be seen, left out
+//        onFruit(plant, button)   its fruit is to be picked (js/hall-garden-fruits.js); without it the card says nothing of fruit
 //        mount, onWear, sound: optional (without onWear there is no such button)
 //   ui.can({ have, need, full, where, on, colors } | null)     where: 'hall' | 'garden'. on: the can is in my hand,
 //                  ready to plant or water: another press puts it away. colors (optional): what is in it, oldest first. While it fills it is a small quiet button; full, a sticker
@@ -22,7 +23,7 @@
 //   ui.find(on, tour)   the button "my plants"; tour: { n, of } the n-th of them is the one I am being led to: the
 //                  button then says "next" and which one this is. Up, it means: we are in the garden (the hall's own flower
 //                  button makes room; so does `where: 'garden'`)
-//   ui.card({ plant, works, failed, worn } | null)     plant: Plant. works: [Work or id], newest first; null: still
+//   ui.card({ plant, works, failed, worn, fruitNote } | null)     plant: Plant. works: [Work or id], newest first; null: still
 //                  being read. failed: they could not be. worn: the flower on my head (Look.flower), or whether
 //                  it is this one. For the plant that is up already it only changes what is on the card. null
 //                  closes it, so does ui.close()
@@ -131,7 +132,7 @@
   }
 
   // ================= on the screen =================
-  function create({ root, mount = null, onCan, onFind, onMap = null, onWork, onWear = null, picture, sound = null }) {
+  function create({ root, mount = null, onCan, onFind, onMap = null, onWork, onWear = null, onFruit = null, picture, sound = null }) {
     const pop = () => { if (sound) sound.play('pop'); };
     const before = root.querySelector('.hall-ask') || root.querySelector('.hall-panels'), put = el => (before && before.parentNode === root ? before.before(el) : root.append(el));
 
@@ -240,7 +241,7 @@
 
     // What is worn is known by its kind and its first two colours (Look.flower).
     const isWorn = (p, worn) => { if (typeof worn !== 'string') return !!worn; const c = clean(p.colors), hex = i => String(c[i] || c[0] || '').slice(1).toLowerCase(); return worn.toLowerCase() === `${p.kind}.${hex(0)}.${hex(1)}`; };
-    function fill({ plant: p, works, failed = false, worn }) {
+    function fill({ plant: p, works, failed = false, worn, fruitNote = '' }) {
       badge.replaceChildren(emblem(p)); title.textContent = words.title(p); title.classList.toggle('long', title.textContent.length > 26);
       body.textContent = '';
       if (!grown(p)) {
@@ -258,6 +259,7 @@
         const row = make('div', 'hallg-colors'); row.setAttribute('role', 'img'); row.setAttribute('aria-label', tr('gardenColors', { n: colors.length }));
         for (const c of colors) { const d = make('i'); d.style.background = c; row.append(d); } body.append(row);
       }
+      const fruit = onFruit && p.mine && grown(p) ? H.fruits.line(p, { onPick: b => { pop(); return onFruit(p, b); }, note: fruitNote }) : null; if (fruit) body.append(fruit);
       if (onWear && p.mine && grown(p) && /^(flower|bush)$/.test(sizeOf(p))) body.append(wear(p, isWorn(p, worn), works == null && !failed && worn === undefined));
       if (p.count > 0) body.append(make('p', 'hallg-many', words.works(p)));
       body.append(...list(p, works, failed));

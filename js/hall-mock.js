@@ -26,6 +26,10 @@
 //                      The database of the garden is played here, with the rules of updates/0063_garden.sql, for
 //                      as long as the page is open; js/hall-garden-data.js is the real one. Two tabs share what
 //                      is planted. Without &garden there is no garden, whatever the site option says
+//   ?mock&garden&fruit=N   so many picture fruits are mine already (js/hall-garden-fruits.js; 12 without it), with the
+//                      rules of updates/0069_garden_fruits.sql; &nofruit: switched off. Hall.mockFruit({ left, gifts, lose })
+//                      sets what may still be picked and given, and loses the next so many answers
+//   ?mock&present=fruit        what has arrived is fruit, twice
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
 // colours lie in this browser; they are shown and stay where they are.
 "use strict";
@@ -83,6 +87,7 @@
     const theirs = new Map(), unseen = params.has('present') ? [{ key: 'donut', by: 'room', from: 'bot-0' }, { key: 'crown', by: 'near', from: 'bot-1' }].filter(p => window.hallItem(p.key)) : [];
     const wearable = k => !['snack', 'cat'].includes(window.hallItem(k).slot), receive = (key, by, from = null) => { items.set(key, wearable(key) ? 1 : (items.get(key) || 0) + 1); unseen.push({ key, by, from }); };
     for (const p of unseen.splice(0)) receive(p.key, p.by, p.from);
+    if (params.get('present') === 'fruit') unseen.splice(0, unseen.length, { key: 'fruit', n: 3, by: 'room', from: 'bot-0' }, { key: 'fruit', n: 5, by: 'room', from: 'bot-1' });
     H.data.nameFor = async id => { await new Promise(r => setTimeout(r, 150)); return params.has('words') ? LONG_NAME : String(id).startsWith('bot-') ? ['달빛수채화', '하늘을 그리는 사람', 'Mellow Kim', '초록고양이'][Number(id.slice(4)) % 4] : '옆 탭'; };
     H.data.givePresent = async (to, key) => {
       const n = items.get(key) || 0, own = theirs.get(to) || theirs.set(to, new Set()).get(to); if (!n || key === 'sprout') return { ok: false, left: 0, reason: 'none' };
@@ -258,6 +263,23 @@
         return { ok: !no, flower, reason: no || null };
       },
     };
-    H.gardenServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); return JSON.parse(JSON.stringify(rpc[fn](args))); };
+    // ---- its fruits ----
+    const wanted = new URLSearchParams(location.search), CROP = { small: 1, large: 2, bush: 2, tree: 3, big: 5 }; settings.gardenFruitEnabled = !wanted.has('nofruit') && !!H.fruits;
+    let have = wanted.has('fruit') ? Math.max(0, Math.floor(Number(wanted.get('fruit')) || 0)) : 12, left = Number(settings.gardenFruitDaily) || 20, gifts = Number(settings.gardenFruitGiftDaily) || 10, lose = 0;
+    const picked = new Map(), done = new Map(), hours = () => (Number(settings.gardenFruitHours) || 24) * 36e5;
+    H.mockFruit = o => { if ('left' in o) left = o.left; if ('gifts' in o) gifts = o.gifts; if ('lose' in o) lose = o.lose; };
+    const bearing = () => plants.filter(p => isMine(p) && p.stage >= p.max).map(p => { const crop = CROP[P.KINDS[p.kind].size], o = picked.get(p.id), wait = o ? o.at + hours() - Date.now() : 0; return { id: p.id, zone: p.zone, crop, n: wait > 0 ? o.rest : crop, wait: wait > 0 ? Math.ceil(wait / 1000) : null }; });
+    const basket = () => ({ have, daily: Number(settings.gardenFruitDaily) || 20, left, again: left < 1 ? 5 * 3600 + 1200 : null, gift_left: gifts, plants: bearing() });
+    const once = (ticket, f) => { member(); if (!done.has(ticket)) done.set(ticket, f()); return { ...basket(), ...done.get(ticket) }; };
+    Object.assign(rpc, {
+      garden_fruits: () => { member(); return { ok: true, ...basket(), reason: null }; },
+      garden_pick: ({ p_ticket: t, p_plant: id, p_zone: zone }) => once(t, () => {
+        const got = [], here = bearing().filter(b => (id != null ? b.id === id : b.zone === zone)), ripe = here.some(b => b.n > 0);
+        for (const b of here) { const n = Math.min(b.n, left); if (!n) continue; const o = picked.get(b.id); picked.set(b.id, { at: b.wait == null ? Date.now() : o.at, rest: b.n - n }); left -= n; have += n; got.push({ id: b.id, n }); }
+        return got.length ? { ok: true, got, sum: got.reduce((s, g) => s + g.n, 0), reason: null } : { ok: false, got: [], sum: 0, reason: ripe ? 'many' : 'none' };
+      }),
+      garden_fruit_gift: ({ p_ticket: t, p_n: n }) => once(t, () => { if (n > have) return { ok: false, reason: 'none' }; if (n > gifts) return { ok: false, reason: 'many' }; have -= n; gifts -= n; return { ok: true, reason: null }; }),
+    });
+    H.gardenServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); const answer = JSON.parse(JSON.stringify(rpc[fn](args))); if (/^garden_(pick|fruit_gift)$/.test(fn) && lose > 0) { lose--; throw new Error('the answer was lost'); } return answer; };
   }
 })(window.Hall);

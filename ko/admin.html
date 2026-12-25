@@ -545,6 +545,21 @@
                 <label for="adminGardenBenchGap">벤치 사이의 <strong>간격(m)</strong>: 다 자란 나무 아래에 벤치가 생깁니다. 이 거리 안에 이미 벤치가 있으면 새로 놓지 않습니다. <em>(기본: 6m)</em></label>
                 <div class="admin-range"><input id="adminGardenBenchGap" type="range" min="3" max="20" step="1" data-setting="gardenBenchGap" disabled><output for="adminGardenBenchGap" data-setting-output="gardenBenchGap">6</output></div>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="gardenFruitEnabled" disabled> <strong>그림열매</strong> — 다 자란 내 식물에 열매가 열리고, 따서 모으거나 작가의 방 선물 상자에서 작가에게 선물합니다. 실제 돈으로는 살 수 없습니다. 끄면 열매와 개수가 보이지 않고, 모아 둔 열매는 그대로 남습니다. <em>(기본: 끔 — DB 업데이트 <code>0069 garden_fruits</code> 가 적용되며 켜집니다)</em></label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenFruitHours">열매가 <strong>다시 열리는 시간(시간)</strong>: 열매를 딴 식물에 다음 열매가 열릴 때까지 걸리는 시간입니다. <em>(기본: 24시간)</em></label>
+                <div class="admin-range"><input id="adminGardenFruitHours" type="range" min="1" max="72" step="1" data-setting="gardenFruitHours" disabled><output for="adminGardenFruitHours" data-setting-output="gardenFruitHours">24</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenFruitDaily">한 사람이 24시간 동안 <strong>딸 수 있는 열매 수</strong>: 모든 식물을 합친 수입니다. 한도에 걸려 남은 열매는 식물에 그대로 있습니다. <em>(기본: 20개)</em></label>
+                <div class="admin-range"><input id="adminGardenFruitDaily" type="range" min="1" max="100" step="1" data-setting="gardenFruitDaily" disabled><output for="adminGardenFruitDaily" data-setting-output="gardenFruitDaily">20</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenFruitGiftDaily">한 사람이 24시간 동안 작가에게 <strong>선물할 수 있는 열매 수</strong>입니다. <em>(기본: 10개)</em></label>
+                <div class="admin-range"><input id="adminGardenFruitGiftDaily" type="range" min="1" max="50" step="1" data-setting="gardenFruitGiftDaily" disabled><output for="adminGardenFruitGiftDaily" data-setting-output="gardenFruitGiftDaily">10</output></div>
+              </div>
             </div>
             <div class="admin-option-card">
               <h3><span class="hi hi-g-brick" aria-hidden="true"></span>미니 게임</h3>

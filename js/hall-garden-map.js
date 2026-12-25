@@ -122,7 +122,9 @@
   }
 
   // ================= on the screen =================
-  function create({ root, mount = null, sound = null, settings = {}, onGo, onTour }) {
+  function create({ root, mount = null, sound = null, settings = {}, onGo, onTour, onFruits = null }) {
+    // How many fruits hang on it (js/hall-garden-fruits.js). onFruits: pick all there are in the zone where I am.
+    const ripe = p => (onFruits && H.fruits.of(p.id) || { n: 0 }).n, about = p => (ripe(p) ? tr('gardenFruitHangs', { n: ripe(p) }) : line(p));
     const pop = () => { if (sound) sound.play('pop'); };
     const el = make('section', 'hallp hallg-map'), sheet = make('div', 'h-sheet hallp-sheet'), head = make('header', 'hallp-head'), title = make('h2', '', tr('gardenMap')), body = make('div', 'hallp-body');
     const tabs = make('div', 'hallg-zones'), view = make('div', 'hallg-land'), field = make('div', 'hallg-ground'), side = make('div', 'hallg-side'), said = make('p', 'hallu-sr');
@@ -135,6 +137,7 @@
     const go = button({ cls: 'h-btn main', icon: 'walk', text: tr('gardenMapGo') }, () => { const p = picked; if (!p) return; pop(); close(); onGo(p); }), round = button({ cls: 'h-btn small mint hallg-round', icon: 'next', text: '' }, () => { pop(); close(); onTour(); });
     name.id = 'hallgMapName'; more.id = 'hallgMapMore'; go.setAttribute('aria-describedby', `${name.id} ${more.id}`);
     const what = make('div'); what.append(name, more); one.append(badge, what, go); idle.append(tell, key); const panel = make('div', 'hallg-panel'); panel.append(idle, one); side.append(panel, round);
+    const harvest = onFruits && button({ cls: 'h-btn small coral hallg-round', icon: 'fruit', text: tr('gardenFruitAll') }, () => { pop(); close(); onFruits(); }); if (harvest) round.before(harvest);
     body.append(tabs, view, side, said); sheet.append(head, body); el.append(sheet); (mount || root.querySelector('.hall-panels') || root).append(el);
 
     let open = null, zone = 1, picked = null, hideTimer = 0, scale = 1, wide = 0, tall = 0, spots = [];      // spots: what is on the map now, { p, x, y, b }
@@ -145,6 +148,7 @@
     // ---------- the map of one zone ----------
     function paint() {
       const held = field.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+      if (harvest) { harvest.hidden = zone !== open.zone || !here(zone).some(ripe); el.classList.toggle('ripe', !harvest.hidden); }
       root.style.setProperty('--tall', `${root.clientHeight}px`); const vw = view.clientWidth, vh = view.clientHeight; if (!vw || !vh) return;
       const mine = here(zone).sort((a, b) => P.plot(a.plot).z - P.plot(b.plot).z || P.plot(a.plot).x - P.plot(b.plot).x), gates = { next: zone < open.zones, back: zone > 1 }, plan = H.gardenLand.plan({ id: P.roomId(zone) }, [], settings);
       const signs = [...(gates.next ? [[zone + 1, 15.9, P.GATES.next.z]] : []), ...(gates.back ? [[zone - 1, -15.9, P.GATES.back.z]] : [])];
@@ -166,8 +170,8 @@
       base.insertAdjacentHTML('beforeend', `<svg class="hallg-ties" viewBox="0 0 ${wide} ${tall}" fill="none" stroke-linecap="round">${tie('stroke="#fffdf7" stroke-width="5"')}${tie('stroke="#86664f" stroke-width="2" stroke-dasharray="4 4.5"')}${ties.map(({ q }) => `<circle cx="${n2(q.x)}" cy="${n2(q.y)}" r="4" fill="#ff9b82" stroke="#5a3f30" stroke-width="2"/>`).join('')}</svg>`);
       for (const n of [...field.children]) if (n !== me) n.remove(); if (!me.parentNode) field.append(me); me.before(base);       // (my marker stays: it has a layer)
       spots = mine.map((p, i) => {
-        const b = button({ cls: `hallg-pin ${grown(p) ? 'grown' : 'thirsty'}`, label: `${words.title(p)}. ${line(p)}` }, e => { pop(); pick(p, !e.detail); });
-        b.dataset.id = p.id; b.append(sticker(p), icon(grown(p) ? 'sparkle' : 'drop')); b.lastChild.classList.add('hallg-mark'); const q = laid.at[i]; b.style.left = `${n2(q.x - SIZE / 2)}px`; b.style.top = `${n2(q.y - SIZE / 2)}px`; me.before(b);
+        const b = button({ cls: `hallg-pin ${grown(p) ? 'grown' : 'thirsty'}`, label: `${words.title(p)}. ${about(p)}` }, e => { pop(); pick(p, !e.detail); });
+        b.dataset.id = p.id; b.append(sticker(p), icon(ripe(p) ? 'fruit' : grown(p) ? 'sparkle' : 'drop')); b.lastChild.classList.add('hallg-mark'); const q = laid.at[i]; b.style.left = `${n2(q.x - SIZE / 2)}px`; b.style.top = `${n2(q.y - SIZE / 2)}px`; me.before(b);
         return { p, ...q, b };
       });
       me.classList.toggle('on', zone === open.zone); where(open.me);
@@ -192,9 +196,9 @@
       for (const s of spots) s.b.setAttribute('aria-pressed', String(!!picked && s.p.id === picked.id));
       if (!picked && one.contains(document.activeElement)) el.focus({ preventScroll: true });
       one.classList.toggle('on', !!picked); idle.classList.toggle('on', !picked); one.inert = !picked; idle.inert = !!picked;
-      if (picked) { badge.replaceChildren(sticker(picked)); name.textContent = words.title(picked); more.textContent = line(picked); return; }
-      const all = here(zone), done = all.filter(grown).length; tell.textContent = tr(all.length ? 'gardenMapTap' : 'gardenMapEmpty'); key.replaceChildren();
-      for (const [n, sign, text] of [[all.length - done, 'drop', 'gardenMapThirsty'], [done, 'sparkle', 'gardenMapGrown']]) if (n) { const k = make('span', 'play-chip'); k.append(icon(sign), make('span', '', tr(text, { n }))); key.append(k); }
+      if (picked) { badge.replaceChildren(sticker(picked)); name.textContent = words.title(picked); more.textContent = about(picked); return; }
+      const all = here(zone), full = all.filter(ripe).length, done = all.filter(grown).length - full; tell.textContent = tr(all.length ? 'gardenMapTap' : 'gardenMapEmpty'); key.replaceChildren();
+      for (const [n, sign, text] of [[full, 'fruit', 'gardenFruitMap'], [all.length - done - full, 'drop', 'gardenMapThirsty'], [done, 'sparkle', 'gardenMapGrown']]) if (n) { const k = make('span', 'play-chip'); k.append(icon(sign), make('span', '', tr(text, { n }))); key.append(k); }
     }
 
     // ---------- the zones ----------

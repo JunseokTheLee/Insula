@@ -14,6 +14,8 @@
 //   plants.update(dt, { me, camera })   every frame. me { x, z }: plants of mine turn their flower to me, crowns make way
 //   plants.pick(origin, direction)   { plant, t } | null        plants.of(id)   { x, z, height } | null
 //   plants.spots()                   [{ plant, bloom: { x, y, z, r } | null, perches: [{ x, y, z }] }]   grown ones, in the world
+//   plants.twigs(id, n)              n places in the world, { x, y, z, a }, where something can hang from a grown bush or tree:
+//                                    its outermost leaves, evenly round it (js/hall-garden-fruits.js). a: which way out
 //   plants.dispose()
 //
 // HOW IT IS DRAWN. The plants of one bed, one big tree, or a few trees and
@@ -459,13 +461,25 @@
     }
     const of = id => { const r = plants.get(id); return r ? { x: r.q.x, z: r.q.z, height: r.meta ? r.meta.height : 0.2 } : null; };
     const spots = () => [...plants.values()].filter(r => r.k >= 1 && r.meta).map(({ plant, q, meta: { bloom, perches } }) => ({ plant, bloom: bloom && { x: q.x + bloom.x, y: bloom.y, z: q.z + bloom.z, r: bloom.r }, perches: perches.map(p => ({ x: q.x + p.x, y: p.y, z: q.z + p.z })) }));
+    function twigs(id, n) {
+      const r = plants.get(id), p = r && r.meta && (r.packs[1] || r.packs[0]); if (!p || !p.n || r.k < 1) return [];
+      const m = r.meta, c = m.crown || { x: 0, y: m.height * 0.5, z: 0, ry: m.height * 0.5 }, y = c.y - c.ry * (m.crown ? 0.3 : -0.12), out = [];
+      for (let i = 0; i < n; i++) {
+        const a = r.plant.seed % 628 / 100 + i / n * TAU, sx = Math.sin(a), sz = Math.cos(a); let best = 0, most = -Infinity;
+        for (let j = 0; j < p.n; j++) {
+          const px = p.pos[j * 3] - c.x, pz = p.pos[j * 3 + 2] - c.z, s = px * sx + pz * sz - Math.abs(px * sz - pz * sx) * 1.4 - Math.abs(p.pos[j * 3 + 1] - y) * 1.6; if (s > most) { most = s; best = j; }
+        }
+        out.push({ x: r.q.x + p.pos[best * 3], y: p.pos[best * 3 + 1], z: r.q.z + p.pos[best * 3 + 2], a });
+      }
+      return out;
+    }
 
     function dispose() {
       if (gone) return; for (const r of [...growing.keys()]) stop(r); gone = true; for (const done of waiting.splice(0)) done();
       if (root.parent) root.parent.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); root.clear(); shadows.material.dispose(); matt.dispose(); state.dispose(); plants.clear(); at.fill(null); shining = []; marks = null;
     }
 
-    const api = { root, set, grow, shine, update, pick, spots, of, dispose };
+    const api = { root, set, grow, shine, update, pick, spots, of, twigs, dispose };
     if (H.isLocal) api.debug = { groups, plants, growing, get busy() { return groups.some(g => g.built[g.goal] !== g.version || g.near !== g.goal); }, uniforms };       // for trying things out on one's own computer
     return api;
   }

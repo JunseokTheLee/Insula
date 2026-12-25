@@ -31,6 +31,7 @@
 //   Hall.gardenPads   hall-garden-pads.js     the five pads one steps on to play a mini game, and the game over the garden
 //   Hall.gardenUi     hall-garden-ui.js       the watering-can button, plant card, "my plants"; css/hall-garden.css
 //   Hall.gardenMap    hall-garden-map.js      the map of my plants, and which of them to go to
+//   Hall.fruits       hall-garden-fruits.js   the fruits my grown plants bear, and how many I have; its functions are listed there
 //   the doll (paint in waves, watering can)   hall-doll.js        the visitor's clicks and all joins   hall.js
 //
 // SHAPES
@@ -87,7 +88,8 @@
 //
 // SITE OPTIONS (js/common.js, admin page)
 //   gardenEnabled false · gardenSeconds 5 · gardenWorks 5 · gardenStepsSmall 2 · gardenStepsLarge 3 · gardenStepsBush 4 ·
-//   gardenStepsTree 5 · gardenStepsBig 7 · gardenBenchGap 6 (metres between two benches below trees)
+//   gardenStepsTree 5 · gardenStepsBig 7 · gardenBenchGap 6 (metres between two benches below trees) ·
+//   gardenFruitEnabled false · gardenFruitHours 24 · gardenFruitDaily 20 · gardenFruitGiftDaily 10
 //
 // Development: /ko/hall?mock&garden   a garden in memory; &garden=full  every plot planted, all kinds and steps
 "use strict";
