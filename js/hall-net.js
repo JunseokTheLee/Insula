@@ -210,7 +210,7 @@
     }
     // (Signed out, or somebody else by now: what kept us out may be over.)
     // (The count of the hall outlasts the way through a door.)
-    function leave() { if (me.id !== self) { shut = 0; uncount(); } room = null; clearTimeout(again); clearTimeout(homeAt); homeAt = setTimeout(uncount, 5000); hangUp(); }
+    function leave() { stopPeeks(); if (me.id !== self) { shut = 0; uncount(); } room = null; clearTimeout(again); clearTimeout(homeAt); homeAt = setTimeout(uncount, 5000); hangUp(); }
     function dispose() { leave(); clearTimeout(homeAt); uncount(); clearTimeout(away); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('online', probe); }
 
     async function connect() {
@@ -218,6 +218,8 @@
       if (now() < shut) { again = setTimeout(knock, shut - now()); return; }
       const it = turn;           // what an earlier connection still calls back is not for us
       try { await sb.realtime.setAuth(); } catch (e) { /* then the server will say so */ }
+      // A room I am only looking into has the same channel: that one goes first.
+      if (peeks.size) { stopPeeks(); await Promise.all([...peeks].map(p => p.gone)); }
       if (it !== turn) return;
       count(); ch = open(copy);
       ch.on('broadcast', { event: '*' }, m => { if (it === turn) hear(m.event, m.payload); })
@@ -307,6 +309,7 @@
     // The room was full when I came. Is there space in its first copy by now?
     // I look through the door before I go: nobody here has to miss me for it.
     function regather() {
+      if (peeks.size) { after('regather', 5000, regather); return; }
       const it = turn; let peek = open(1);
       const shutDoor = go => { if (!peek) return; const old = peek; peek = null; Promise.resolve(sb.removeChannel(old)).catch(() => {}).then(() => { if (it !== turn) return; if (go) { copy = 1; connect(); } else after('regather', REGATHER, regather); }); };
       const lookIn = () => { if (peek) shutDoor(it === turn && Object.keys(peek.presenceState()).length < most); };
@@ -317,23 +320,27 @@
     // Nobody says where they are; but whoever may enter a room sees who is in
     // it. So this looks through each door, and closes it again.
     async function whereabouts(ids) {
-      const at = new Map(); if (!self || !room) return at; const mine = room.id, own = copy;
+      const it = turn; if (peeks.size) { stopPeeks(); await Promise.all([...peeks].map(p => p.gone)); }       // (the list was closed and opened again)
+      const at = new Map(); if (!self || !room || it !== turn) return at; const mine = room.id, own = copy;
       const look = async (id, n) => {
-        const list = await peekInto(`hall:${id}:${n}`); for (const who of list) if (!at.has(who)) at.set(who, id);
+        if (it !== turn) return; const list = await peekInto(`hall:${id}:${n}`); for (const who of list) if (!at.has(who)) at.set(who, id);
         if (list.length >= most && n < COPIES && !(id === mine && n + 1 === own)) await look(id, n + 1);
       };
-      at.set(self, mine); for (const id of seen.keys()) at.set(id, mine);
+      at.set(self, mine); for (const id of [...seen.keys(), ...(ch ? Object.keys(ch.presenceState()).filter(k => MEMBER.test(k)) : [])]) at.set(id, mine);
       await Promise.all(ids.filter(id => id !== mine).map(id => look(id, 1)));
       if (own > 1) await look(mine, 1); else if (seen.size + 1 >= most) await look(mine, 2);
       if (hall) for (const id of Object.keys(hall.presenceState())) if (MEMBER.test(id) && !at.has(id)) at.set(id, null);
       return at;
     }
+    const peeks = new Set(); function stopPeeks() { for (const p of peeks) p.stop(); }
     function peekInto(topic) {
       return new Promise(done => {
+        const p = { gone: null, stop: () => shut(false) }; peeks.add(p);
         let peek = sb.channel(topic, { config: { private: true, presence: { key: self } } });
-        const shut = got => { if (!peek) return; const old = peek, list = got ? Object.keys(old.presenceState()).filter(id => MEMBER.test(id)) : []; peek = null; clearTimeout(late); Promise.resolve(sb.removeChannel(old)).catch(() => {}); done(list); };
+        const shut = got => { if (!peek) return; const old = peek, list = got ? Object.keys(old.presenceState()).filter(id => MEMBER.test(id)) : []; peek = null; clearTimeout(late); p.gone = Promise.resolve(sb.removeChannel(old)).catch(() => {}).then(() => { peeks.delete(p); }); done(list); };
         const late = setTimeout(() => shut(true), 6000);
-        peek.on('presence', { event: 'sync' }, () => shut(true)).subscribe(state => { if (state === 'SUBSCRIBED') setTimeout(() => shut(true), 1500); else shut(false); });      // (an empty room may say nothing)
+        try { peek.on('presence', { event: 'sync' }, () => shut(true)).subscribe(state => { if (state === 'SUBSCRIBED') setTimeout(() => shut(true), 1500); else shut(false); }); }      // (an empty room may say nothing)
+        catch (e) { peek = null; clearTimeout(late); peeks.delete(p); done([]); }              // the room I have only just left: its channel is still closing. Next time
       });
     }
 

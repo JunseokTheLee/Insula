@@ -183,6 +183,7 @@
     function people({ find }) {
       const list = make('ul', 'hallp-who'), note = make('p', 'h-text hallp-whonote', tr('hallWhoNote')); let was = '', timer = 0, busy = false, again = false;
       const draw = async all => {
+        if (!all.length) return;                         // the line went down while I was looking: what is there stays
         const miss = all.map(p => p.id).filter(id => !known.has(id));
         const got = miss.length ? await H.data.people(miss) : []; if (refill !== look) return;
         if (!got) { if (!list.children.length) list.replaceChildren(make('li', 'hallp-whofail', tr('hallWhoFail'))); return; }

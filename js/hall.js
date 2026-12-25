@@ -91,7 +91,7 @@
   // step of Back, however many of them follow each other.
   let covered = false;
   const anyOpen = () => viewer.isOpen || closet.isOpen || panels.isOpen || join.isOpen || garden.isOpen || pads.isOpen || parcel.isOpen || atelier.isOpen;
-  function cover() { world.enabled = false; if (!covered) { covered = true; pushScreen(() => { covered = false; for (const p of [viewer, garden, closet, panels, join, pads, parcel, atelier]) if (p.isOpen) p.close(); }); } }
+  function cover() { if (tray) tray.close(); world.enabled = false; if (!covered) { covered = true; pushScreen(() => { covered = false; for (const p of [viewer, garden, closet, panels, join, pads, parcel, atelier]) if (p.isOpen) p.close(); }); } }
   function uncover() { setTimeout(() => { if (anyOpen()) return; world.enabled = true; if (covered) { covered = false; popScreen(); } }); }
 
   // ---------- small talk with the visitor ----------
@@ -253,7 +253,7 @@
     if (H.gift && (presents() || xmas())) { parcel = H.gift.create({ mount, sound }); parcel.onClose = uncover; }
     if (presents()) { if (H.giftbox) box = H.giftbox.create({ THREE, world, settings, reduced }); }
     if (H.greet && H.namesShown(settings)) greet = H.greet.create({ stage: root, world, actors, sound, say, send: a => net.act(a), onMet: id => atelier.met(id) });
-    if (H.feel && H.feelTray && H.feelingsOn(settings)) { feel = H.feel.create({ stage: root, world, actors, sound, say, send: a => net.act(a) }); tray = H.feelTray.create({ stage: root, sound, onPick: express }); }
+    if (H.feel && H.feelTray && H.feelingsOn(settings)) { feel = H.feel.create({ stage: root, world, actors, sound, say, send: a => net.act(a) }); tray = H.feelTray.create({ stage: root, sound, onPick: express, pushScreen, popScreen }); }
     actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.onTreat = (kind, pair) => say(tr(pair ? 'hallTreatPair' : 'hallTreat', { what: tr('hallTreat' + kind[0].toUpperCase() + kind.slice(1)) }), 6);
     garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, row: can.pet.parentElement, hide, sure, net: () => net, say, ask, walk, goTo, anyOpen, cover, uncover, takes: name => guide.takes(name), mayVisit: id => (atelier.mayVisit ? atelier.mayVisit(id) : Promise.resolve(false)), view: viewWork, look: () => mine.look, dress: wear,
       workOf: id => { for (const r of rooms) for (const w of r.works) if (String(w.id) === String(id)) return w; return null; } });
@@ -289,7 +289,7 @@
   let asking = 0;
   function whoAmI() { if (!!me.id !== mine.signedIn || me.id !== actors.selfId) readMe(); }
   async function readMe() {
-    const turn = ++asking; net.leave(); actors.clear(); if (greet) greet.leave(); if (feel) feel.leave(); if (!me.id) back = null; else if (about) join.close();
+    const turn = ++asking; if (tray) { tray.close(); tray.update({}); } net.leave(); actors.clear(); if (greet) greet.leave(); if (feel) feel.leave(); if (!me.id) back = null; else if (about) join.close();
     const own = await H.data.loadMine({ bring: cameBack() }); if (turn !== asking) return;           // told twice: the later answer counts
     mine = own; actors.selfId = me.id; actors.dress(mine.look); totals = null; readFlowers(room); showLogin();
     await garden.load(); if (turn !== asking) return; guide.newcomer(); garden.wear(); joinRooms({ rooms, byId, all });
@@ -335,7 +335,7 @@
     if (zones === null) { moving = false; await enter(byId.get('garden') || byId.get('main'), { from, first }); return; }       // no such zone (yet)
     if (open === null) { moving = false; await enter(last && last !== next && last.kind !== 'atelier' ? last : byId.get('main') || rooms[0], { first }); return; }       // an address, and that atelier is shut
     if (zones) joinRooms({ rooms, byId, all });
-    net.leave(); actors.clear(); if (greet) greet.leave(); if (feel) feel.leave(); garden.leave(); pads.leave(); box.leave(); atelier.leave(); flowers.clear(); if (eating) stopEating(); if (cats) cats.enter(null);
+    if (tray) { tray.close(); tray.update({}); } net.leave(); actors.clear(); if (greet) greet.leave(); if (feel) feel.leave(); garden.leave(); pads.leave(); box.leave(); atelier.leave(); flowers.clear(); if (eating) stopEating(); if (cats) cats.enter(null);
     try { await world.openRoom(next, { rooms, from, at }); } catch (e) { console.error('hall room error:', e); fail('hallLoadFailed'); return; }
     if (room !== next) return;
     // Everybody comes in by the same door: a step to one side or the other, so
@@ -375,7 +375,7 @@
     cross(next);
   }
   function cross(next) {
-    const from = room.id, home = next.id === 'main';
+    const from = room.id, home = next.id === 'main'; if (tray) tray.close();      // its step of Back goes first, or the room's would go in its place
     if (covered) { covered = false; popScreen(); }
     sound.play('door'); enter(next, { from });                   // room is the new one from here on
     if (from === 'main') pushScreen(() => enter(byId.get('main'), { from: room.id }));
@@ -402,7 +402,7 @@
     else if (act.type === 'present') { if (moving) return; const forMe = act.to === me.id; actors.present(id, forMe ? null : act.to, act.key); if (forMe) { named(id, null); unpack(greet ? 4200 : 1800); } }
     else if (act.type === 'invite' || act.type === 'fit') { if (!moving) atelier.heard(id, act); }
     else if (act.type === 'wave') { if (greet && !moving && greet.heard(id, act, !guide.on && !anyOpen())) facing(id); }
-    else if (act.type === 'feel') { if (feel && !moving) feel.heard(id, act); }
+    else if (act.type === 'feel') { if (feel && !moving) feel.heard(id, act, !anyOpen() && !guide.on); }
     else if (act.type === 'share') {
       const forMe = act.to === me.id, m = actors.me, p = actors.peers.get(id);
       if (!forMe) { actors.share(id, act.to, act.key); return; }
@@ -852,8 +852,8 @@
     // draws everything anew once they are back; if that never happens, say so.
     if (world.renderer.getContext().isContextLost()) { if ((dark += dt) > 6 && dark - dt <= 6) fail('hallLoadFailed'); return; }
     if (dark > 6) { root.classList.remove('failed'); root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true'); } dark = 0;
-    const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, along: mate() || garden.beheld, keep: cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); box.update(dt); guide.update(dt); actors.clearView(world.camera); world.render(); if (greet) greet.update();
-    if (feel) { feel.update(); tray.update({ on: !moving && !guide.on && !anyOpen() && !atelier.arranging && !m.petting, near: toTell() != null }); }
+    const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, along: mate() || garden.beheld, keep: tray && tray.isOpen ? tray.keep(m) : cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); box.update(dt); guide.update(dt); actors.clearView(world.camera); world.render(); if (greet) greet.update();
+    if (feel) { feel.update(); tray.update({ on: !moving && !guide.on && !anyOpen() && !atelier.arranging && $('hallAsk').hidden, near: toTell() != null, walking: m.walking }); }
   }
   // Whether a door is before me as the camera sees it, not the one I have just come through.
   function ahead(d) { const m = actors.me, c = world.camera.position; return Math.abs(H.util.turnTo(H.util.heading(m.x, m.z, d.x, d.z), H.util.heading(c.x, c.z, m.x, m.z))) < 1.4; }
