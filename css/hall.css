@@ -47,6 +47,8 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
 .hall-where > :first-child{max-width:250px;overflow:hidden;text-overflow:ellipsis;}
 .hall-people{display:inline-flex;align-items:center;gap:5px;padding-left:10px;border-left:2px dashed var(--h-stitch);font-variant-numeric:tabular-nums;}
 .hall-people .hi{font-size:23px;} .hall-people i{font-style:normal;}
+/* An admin can press it: who is here (js/hall.js). */
+.hall-where.ask{cursor:pointer;touch-action:none;} .hall-where.ask:active{transform:translateY(3px);} .hall-where.ask .hall-people{text-decoration:underline dashed 1.5px var(--h-stitch);text-underline-offset:5px;}
 .hall-now{display:flex;align-items:center;gap:9px;min-width:0;max-width:min(44vw,520px);transform:translateZ(0);}
 .hall-title{font-size:calc(17px * var(--tx));min-width:0;min-height:46px;padding:3px 20px 1px;flex-direction:column;gap:0;line-height:1.2;}
 .hall-title > span,.hall-title > small{max-width:100%;overflow:hidden;text-overflow:ellipsis;}

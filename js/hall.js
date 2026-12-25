@@ -21,6 +21,7 @@
   const FLIGHT = 1100;              // ms the colours are on their way
   const PER_PICTURE = 2;            // colours a picture gives; the body keeps H.MAX_COLORS, the newest last
   const SHARE_RANGE = 1.9;          // "the person beside me"
+  const TELL_RANGE = 2.6;           // whom I say something kind to (js/hall-feelings.js)
   const COMPANY_RANGE = 2.3;        // somebody coming up to the bench I eat on
   const DOOR_RANGE = 0.95;
   const CAT_RANGE = 1.5, CAT_HEARD = 6;          // near enough to feed it; its miaow and purr carry this far
@@ -31,6 +32,7 @@
   let pads = { isOpen: false, any: false, busy: false, enter() {}, leave() {}, tap: () => false, offer: () => false, hint: () => null, lead() {}, update() {}, close() {} };      // until js/hall-garden-pads.js has put them there
   let parcel = { isOpen: false, open: async () => null, arrived: async () => null, close() {} };       // choosing a present, and finding one (js/hall-gift.js)
   let greet = null;                 // waving to one another, and the names seen then (js/hall-greet.js)
+  let feel = null, tray = null;     // a bubble over my head, and choosing what it says (js/hall-feelings.js says who does what)
   let box = { on: false, stand: null, at: null, view: null, enter() {}, leave() {}, near: () => false, tap: () => false, drop() {}, update() {}, lively: false };      // the present box in an artist's room (js/hall-giftbox.js)
   let guide = { on: false, start() {}, update() {}, told() {}, takes: () => false, newcomer() {} };       // until js/hall-guide.js has put it there
   let rooms = [], byId = new Map(), all = [], room = null;      // all: with those of artists I have blocked
@@ -244,13 +246,14 @@
 
     sound = H.sound.create({ settings }); actors = H.actors.create({ THREE, world, sound, settings }); flowers = H.flowers.create({ THREE }); world.scene.add(flowers.root);
     bringCats();
-    net = H.net.create({ settings, settle: world.settle, on: { peer: onPeer, gone: actors.gone, act: onAct, status: showPeople } });
+    net = H.net.create({ settings, settle: world.settle, on: { peer: onPeer, gone: id => { actors.gone(id); if (panels) panels.recount(); }, act: onAct, status: showPeople, heads: showPeople } });
     const mount = $('hallPanels');
     viewer = H.viewer.create({ mount, sound }); closet = H.closet.create({ mount, sound, portrait: (look, size) => H.doll.portrait({ THREE, renderer: world.renderer, look, size, paint: painted() }) }); panels = H.panels.create({ mount, sound });
     join = H.join ? H.join.create({ mount, sound }) : { isOpen: false, ask() { openAuthModal(); uncover(); return Promise.resolve(null); }, gift() { uncover(); return Promise.resolve(); }, close() {} };
     if (H.gift && (presents() || xmas())) { parcel = H.gift.create({ mount, sound }); parcel.onClose = uncover; }
     if (presents()) { if (H.giftbox) box = H.giftbox.create({ THREE, world, settings, reduced }); }
     if (H.greet && H.namesShown(settings)) greet = H.greet.create({ stage: root, world, actors, sound, say, send: a => net.act(a), onMet: id => atelier.met(id) });
+    if (H.feel && H.feelTray && H.feelingsOn(settings)) { feel = H.feel.create({ stage: root, world, actors, sound, say, send: a => net.act(a) }); tray = H.feelTray.create({ stage: root, sound, onPick: express }); }
     actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.onTreat = (kind, pair) => say(tr(pair ? 'hallTreatPair' : 'hallTreat', { what: tr('hallTreat' + kind[0].toUpperCase() + kind.slice(1)) }), 6);
     garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, row: can.pet.parentElement, hide, sure, net: () => net, say, ask, walk, goTo, anyOpen, cover, uncover, takes: name => guide.takes(name), mayVisit: id => (atelier.mayVisit ? atelier.mayVisit(id) : Promise.resolve(false)), view: viewWork, look: () => mine.look, dress: wear,
       workOf: id => { for (const r of rooms) for (const w of r.works) if (String(w.id) === String(id)) return w; return null; } });
@@ -269,11 +272,11 @@
     await enter(roomOf(params) || rooms[0], { at: params.get('artwork'), first: true });
     if (root.classList.contains('failed')) return;
     root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true');
-    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, pads, guide, box, parcel, atelier, greet, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
+    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, pads, guide, box, parcel, atelier, greet, feel, tray, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
     requestAnimationFrame(frame);
     if (params.has('closet')) openCloset();
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
-    window.signInReturn = comeBack; up = true; document.addEventListener('weavo:authchange', whoAmI);
+    window.signInReturn = comeBack; up = true; document.addEventListener('weavo:authchange', whoAmI); document.addEventListener('weavo:authchange', showPeople);
     Promise.resolve(window.authReady).catch(() => {}).then(() => { known = true; showLogin(); });
     if (saved && !mine.ready) readMe(); else { whoAmI(); arrive(); }          // the news may have come while the room was being built
   }
@@ -286,7 +289,7 @@
   let asking = 0;
   function whoAmI() { if (!!me.id !== mine.signedIn || me.id !== actors.selfId) readMe(); }
   async function readMe() {
-    const turn = ++asking; net.leave(); actors.clear(); if (greet) greet.leave(); if (!me.id) back = null; else if (about) join.close();
+    const turn = ++asking; net.leave(); actors.clear(); if (greet) greet.leave(); if (feel) feel.leave(); if (!me.id) back = null; else if (about) join.close();
     const own = await H.data.loadMine({ bring: cameBack() }); if (turn !== asking) return;           // told twice: the later answer counts
     mine = own; actors.selfId = me.id; actors.dress(mine.look); totals = null; readFlowers(room); showLogin();
     await garden.load(); if (turn !== asking) return; guide.newcomer(); garden.wear(); joinRooms({ rooms, byId, all });
@@ -332,7 +335,7 @@
     if (zones === null) { moving = false; await enter(byId.get('garden') || byId.get('main'), { from, first }); return; }       // no such zone (yet)
     if (open === null) { moving = false; await enter(last && last !== next && last.kind !== 'atelier' ? last : byId.get('main') || rooms[0], { first }); return; }       // an address, and that atelier is shut
     if (zones) joinRooms({ rooms, byId, all });
-    net.leave(); actors.clear(); if (greet) greet.leave(); garden.leave(); pads.leave(); box.leave(); atelier.leave(); flowers.clear(); if (eating) stopEating(); if (cats) cats.enter(null);
+    net.leave(); actors.clear(); if (greet) greet.leave(); if (feel) feel.leave(); garden.leave(); pads.leave(); box.leave(); atelier.leave(); flowers.clear(); if (eating) stopEating(); if (cats) cats.enter(null);
     try { await world.openRoom(next, { rooms, from, at }); } catch (e) { console.error('hall room error:', e); fail('hallLoadFailed'); return; }
     if (room !== next) return;
     // Everybody comes in by the same door: a step to one side or the other, so
@@ -384,7 +387,7 @@
   // No name in it: visitors are strangers to one another here (js/hall-net.js),
   // until both of them have waved (js/hall-greet.js).
   function myState() { const m = actors.me; return { look: mine.look, x: m.x, z: m.z, yaw: m.yaw, vx: m.vx, vz: m.vz, seat: m.seat ? m.seat.id : null, eat: m.eat, path: m.path }; }
-  function onPeer(id, state, isNew) { actors.peer(id, state, isNew); }
+  function onPeer(id, state, isNew) { actors.peer(id, state, isNew); if (isNew && panels) panels.recount(); }
   function onAct(id, act) {
     if (act.type === 'flower') {
       const a = world.arts.find(k => String(k.work.id) === String(act.work)); if (!a) return;
@@ -399,6 +402,7 @@
     else if (act.type === 'present') { if (moving) return; const forMe = act.to === me.id; actors.present(id, forMe ? null : act.to, act.key); if (forMe) { named(id, null); unpack(greet ? 4200 : 1800); } }
     else if (act.type === 'invite' || act.type === 'fit') { if (!moving) atelier.heard(id, act); }
     else if (act.type === 'wave') { if (greet && !moving && greet.heard(id, act, !guide.on && !anyOpen())) facing(id); }
+    else if (act.type === 'feel') { if (feel && !moving) feel.heard(id, act); }
     else if (act.type === 'share') {
       const forMe = act.to === me.id, m = actors.me, p = actors.peers.get(id);
       if (!forMe) { actors.share(id, act.to, act.key); return; }
@@ -417,10 +421,29 @@
     if (world.hand > 1.5 && !anyOpen()) world.across(m, p, m.seat ? m.seat.yaw : null, [...actors.peers.values()].filter(o => o !== p), true);
   }
   function hello() { const p = pal; if (p && greet.wave(p.id)) facing(p.id); }
+  // One of js/hall-feelings.js. With somebody beside me it is said to them, and for a kind word the camera shows us both.
+  function toTell() { const n = actors.nearest(TELL_RANGE); return n ? n.id : null; }
+  function express(key) {
+    const to = H.feelingTold(key) ? toTell() : null, done = feel.show(key, to);
+    if (done !== false && to != null && H.feeling(key).group === 'praise') facing(to);
+    return done;
+  }
   // The word beside the number is apart from it: a narrow phone shows the number only (css/hall.css).
+  const watching = () => !!me.isAdmin && mine.signedIn;
+  function openPeople() {
+    if (moving || anyOpen() || !watching()) return; cover();
+    panels.people({ find: async quick => {
+      const here = room.id, at = quick ? new Map([me.id, ...actors.peers.keys()].map(id => [id, here])) : await net.whereabouts(rooms.map(r => r.id)), order = rooms.map(r => r.id);
+      const rank = ([id, r]) => (id === me.id ? -2 : r === here ? -1 : r === null ? 1e6 : order.indexOf(r));
+      return [...at].sort((a, b) => rank(a) - rank(b)).map(([id, r]) => ({ id, here: r === here, place: r === null ? '' : ((byId.get(r) || (r === here ? room : null)) || {}).title || '' }));
+    } });
+  }
   function showPeople() {
-    const n = net ? net.count : 1, el = $('hallPeople'), [before, after] = tr('hallPeople', { n: '|' }).split('|'), word = document.createElement('i');
-    el.hidden = n < 2; word.textContent = after || ''; el.lastElementChild.replaceChildren(before + n, word);
+    // To an admin, how many there are in all the rooms together; pressed, it says who and where.
+    const may = watching() && !!net && net.online, n = !net ? 1 : may ? Math.max(net.heads || 0, net.count) : net.count, el = $('hallPeople'), [before, after] = tr(may ? 'hallPeopleAll' : 'hallPeople', { n: '|' }).split('|'), word = document.createElement('i');
+    el.hidden = n < 2 && !may; word.textContent = after || ''; el.lastElementChild.replaceChildren(before + n, word);
+    const all = el.parentElement; all.classList.toggle('ask', may);
+    if (may) { all.setAttribute('role', 'button'); all.tabIndex = 0; } else { all.removeAttribute('role'); all.removeAttribute('tabindex'); }
   }
 
   // ---------- what the visitor does ----------
@@ -444,6 +467,8 @@
     $('hallPrev').onclick = () => step(-1); $('hallNext').onclick = () => step(1);
     $('hallTitle').onclick = () => { const a = actors.me.art; if (a) openViewer(a); else step(1); };
     $('hallHome').onclick = () => goTo('main');
+    const where = $('hallPeople').parentElement; where.onclick = () => { if (where.classList.contains('ask')) openPeople(); };
+    where.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && where.classList.contains('ask')) { e.preventDefault(); openPeople(); } };
     const mute = $('hallSound'), showMute = () => { mute.setAttribute('aria-pressed', String(sound.muted)); mute.setAttribute('aria-label', tr(sound.muted ? 'hallSoundOn' : 'hallSoundOff')); mute.firstElementChild.className = `hi hi-sound${sound.muted ? '-off' : ''}`; };
     mute.onclick = () => { sound.setMuted(!sound.muted); sound.unlock(); showMute(); }; showMute();
     $('hallMenu').onclick = () => { if (!guide.takes('menu')) openMenu(); }; $('hallCloset').onclick = () => { if (!guide.takes('closet')) openCloset(); };
@@ -545,7 +570,7 @@
   function openMenu() {
     if (moving) return; cover();
     const own = atelier.room('atelier'), others = rooms.filter(r => r !== own), listed = own ? [others[0], own, ...others.slice(1)] : others;       // mine second: right after the main room
-    panels.menu({ rooms: byId.has(room.id) ? listed : [...listed, room], current: room.id, count: net.count, signedIn: mine.signedIn, flowers: mine.signedIn && me.memberType === 'artist' ? mine.flowers : null, items: mine.items, ready: mine.ready, gift: gift(),
+    panels.menu({ rooms: byId.has(room.id) ? listed : [...listed, room], current: room.id, count: net.count, signedIn: mine.signedIn, flowers: mine.signedIn && me.memberType === 'artist' ? mine.flowers : null, items: mine.items, ready: mine.ready, gift: gift(), onPeople: watching() ? openPeople : null,
       onRoom: goTo, onCloset: openCloset, onBag: openBag, onSignIn: kind => { ask(typeof kind === 'string' ? kind : 'hello'); }, onHelp: () => { cover(); panels.help({ garden: garden.on, atelier: atelier.on, onGuide: settings.hallGuideEnabled === false || !H.guide ? null : kind => { if (room.kind === 'atelier' && kind === 'hall') goTo('main'); guide.start(kind); } }); } });
   }
   // My snacks, or the cat's treats: the one I pick is eaten, or taken to the cat.
@@ -828,6 +853,7 @@
     if (world.renderer.getContext().isContextLost()) { if ((dark += dt) > 6 && dark - dt <= 6) fail('hallLoadFailed'); return; }
     if (dark > 6) { root.classList.remove('failed'); root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true'); } dark = 0;
     const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, along: mate() || garden.beheld, keep: cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); box.update(dt); guide.update(dt); actors.clearView(world.camera); world.render(); if (greet) greet.update();
+    if (feel) { feel.update(); tray.update({ on: !moving && !guide.on && !anyOpen() && !atelier.arranging && !m.petting, near: toTell() != null }); }
   }
   // Whether a door is before me as the camera sees it, not the one I have just come through.
   function ahead(d) { const m = actors.me, c = world.camera.position; return Math.abs(H.util.turnTo(H.util.heading(m.x, m.z, d.x, d.z), H.util.heading(c.x, c.z, m.x, m.z))) < 1.4; }

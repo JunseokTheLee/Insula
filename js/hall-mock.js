@@ -42,7 +42,7 @@
     const bots = Math.min(30, Number(params.get('mock') || 2)), fresh = params.has('new'), poor = params.has('poor') || fresh;
     const id = 'mock-' + Math.random().toString(36).slice(2, 8);
     const guest = params.has('guest');
-    const signIn = () => { if (!guest && me.id !== id) me = { ...me, id, username: '나', memberType: 'artist' }; };
+    const signIn = () => { if (!guest && me.id !== id) me = { ...me, id, username: '나', memberType: 'artist', isAdmin: params.has('admin') }; };
     signIn(); document.addEventListener('weavo:authchange', signIn);
     // The page has read its options by now, and holds the very object that is changed here.
     const settings = await getSiteSettings(); H.mockGarden = settings.gardenEnabled = params.has('garden') && !!H.gardenPlan;
@@ -98,6 +98,7 @@
     for (const p of unseen.splice(0)) receive(p.key, p.by, p.from);
     if (params.get('present') === 'fruit') unseen.splice(0, unseen.length, { key: 'fruit', n: 3, by: 'room', from: 'bot-0' }, { key: 'fruit', n: 5, by: 'room', from: 'bot-1' });
     H.data.nameFor = async id => { await new Promise(r => setTimeout(r, 150)); return params.has('words') ? LONG_NAME : String(id).startsWith('bot-') ? ['달빛수채화', '하늘을 그리는 사람', 'Mellow Kim', '초록고양이'][Number(id.slice(4)) % 4] : '옆 탭'; };
+    H.data.people = async ids => Promise.all(ids.map(async (id, i) => ({ id, name: id === me.id ? me.username : await H.data.nameFor(id), avatar: '', type: i % 2 ? 'member' : 'artist', bio: i % 3 ? '바다와 새를 그려요. 색연필과 물감을 좋아하고, 매일 한 장씩 그리고 있어요.' : '', admin: id === me.id })));
     H.data.givePresent = async (to, key) => {
       const n = items.get(key) || 0, own = theirs.get(to) || theirs.set(to, new Set()).get(to); if (!n || key === 'sprout') return { ok: false, left: 0, reason: 'none' };
       if (wearable(key) && own.has(key)) return { ok: false, left: n, reason: 'has' };
@@ -129,7 +130,8 @@
       let room = null, sent = '', sentAt = 0, state = null, walkers = [], timer = 0;
       H.mockAct = on.act; H.mockWalker = id => walkers.find(w => w.id === id);
       const net = {
-        online: true, get count() { return 1 + seen.size + walkers.length; },
+        online: true, get count() { return 1 + seen.size + walkers.length; }, get heads() { return this.count + (bots ? 3 : 0); },
+        async whereabouts(ids) { await new Promise(r => setTimeout(r, 900)); const other = ids.filter(i => i !== room); return new Map([[id, room], ...[...seen.keys(), ...walkers.map(w => w.id)].map(i => [i, room]), ...(bots ? [['bot-41', other[0] || null], ['bot-42', other[other.length - 1] || null], ['bot-43', null]] : [])]); },
         join(r, s) {
           room = r.id; state = s; sent = ''; seen.clear(); walkers = []; clearInterval(timer);
           setTimeout(() => { if (room === r.id) { for (let i = 0; i < bots; i++) walkers.push(bot(i)); on.status(true, net.count); } }, 600);

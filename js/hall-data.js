@@ -66,6 +66,8 @@
 //   Hall.data.myName()              my own name as this page shows it; '' before the profile has been read
 //   Hall.data.nameFor(userId)       Promise of a member's name as this page shows it, or ''. Only for the moments
 //                                   when it is to be seen (js/hall-greet.js)
+//   Hall.data.people(ids)           Promise of [{ id, name, avatar, type, bio, admin }], or null when it could not be read:
+//                                   who is in the room. Shown to admins only (js/hall.js, showPeople)
 //   Hall.data.cleanLook(look, owned)       a look from anywhere as a proper Look: real colours, real
 //                                   items in their own slots, and only owned ones (Map or Set) if given
 //   Hall.data.who()                 'guest' | 'member' | 'unfinished' (signed in, signing up is not finished) |
@@ -98,7 +100,7 @@
   const PATCHES_KEY = 'weavo.hall.patches';     // { id, patches }: an account's, while the database has no place for them
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, christmas, christmasSeen, saveLook, loadItems, eatSnack, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, cleanLook, who: whoIsIt, thumbs };
+  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, christmas, christmasSeen, saveLook, loadItems, eatSnack, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, people, cleanLook, who: whoIsIt, thumbs };
 
   // ---------- rooms ----------
   async function loadRooms(settings) {
@@ -258,6 +260,12 @@
     const { data, error } = await selectProfiles('id,username', cols => sb.from('profiles').select(cols).eq('id', id).maybeSingle());
     if (error) console.error('hall name error:', error);
     return data ? shownName(data) : '';
+  }
+
+  async function people(ids) {
+    const { data, error } = await selectProfiles('id,username,avatar_url,member_type,bio,is_admin', cols => sb.from('profiles').select(cols).in('id', ids), { bio: true });
+    if (error) { console.error('hall people error:', error); return null; }
+    return data.map(p => ({ id: p.id, name: shownName(p), avatar: p.avatar_url, type: p.member_type, bio: shownBio(p), admin: !!p.is_admin }));
   }
 
   // ---- who is a member ----

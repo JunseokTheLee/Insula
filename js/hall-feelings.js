@@ -40,5 +40,8 @@
   H.FEELING_GROUPS = Object.freeze(['feel', 'praise', 'me']);
   const byKey = new Map(H.FEELINGS.map(f => [f.key, f]));
   H.feeling = key => byKey.get(key) || null;
+  // Said to whoever stands beside me, whom I then turn to. The others are about me: I stay as I stand, before my picture.
+  const TOLD = new Set(['together', 'first', 'bye']);
+  H.feelingTold = key => { const f = byKey.get(key); return !!f && (f.group !== 'me' || TOLD.has(key)); };
   H.feelingsOn = s => !!s && s.hallFeelingsEnabled !== false;
 })(window.Hall);

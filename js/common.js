@@ -834,6 +834,10 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // five seconds, and whoever gets a snack or a present sees who it is from
   // (js/hall-greet.js). Off: nobody is ever named in the hall.
   hallNamesEnabled: true,
+  // Saying how one feels, something kind, or what one is up to: a bubble over
+  // the doll's head, one of the 24 in js/hall-feelings.js. Off: no button, and
+  // nobody's bubbles are shown.
+  hallFeelingsEnabled: true,
   // The garden (js/hall-garden-plan.js). Off until its database update has been
   // applied and an admin switches it on; the database checks all of these again.
   gardenEnabled: false,

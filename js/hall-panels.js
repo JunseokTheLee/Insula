@@ -5,7 +5,8 @@
 //
 // Hall.panels.create({ mount, sound }) -> panels     one panel is open at a time
 //   panels.menu({ rooms, current, count, signedIn, gift, flowers, items, ready,
-//                 onRoom(id), onCloset(), onBag(slot), onSignIn(kind), onHelp() })
+//                 onRoom(id), onCloset(), onBag(slot), onSignIn(kind), onHelp(), onPeople() })
+//        onPeople: for an admin, who is here; else null
 //        rooms: [Room]; current: id of the room we are in; count: people in it;
 //        flowers: how many my artworks have been given in all (null: not an artist, or signed out);
 //        items: Map<key, qty> of what I have; ready: it could be read;
@@ -21,6 +22,10 @@
 //                                       snacks I have, with their numbers (slot 'cat': the treats for
 //                                       the cat instead); null when dismissed. Answers at once when
 //                                       there is only one kind.
+//   panels.people({ find })             everybody in the hall, with photo, name and the room they are in; for admins only.
+//                                       find(quick) => Promise<[{ id, place, here }]>, me first; quick: what is known at once
+//                                       (place null: not known yet, '' : in none of the rooms) · panels.recount()  somebody
+//                                       has come or gone: look again if it is open
 //   panels.close() · panels.isOpen
 //   panels.onClose = () => {}   whenever a panel goes away (not when another one takes its place);
 //                               when it goes because something was chosen, before that choice's own
@@ -48,10 +53,10 @@
       </div>`;
     mount.append(el);
     const sheet = el.querySelector('.hallp-sheet'), title = el.querySelector('#hallpTitle'), body = el.querySelector('.hallp-body');
-    let shown = false, answer = null, hideTimer = 0, settings = {};
+    let refill = null, shown = false, answer = null, hideTimer = 0, settings = {};
     getSiteSettings().then(s => { settings = s; });
 
-    const panels = { onClose: null, get isOpen() { return shown; }, menu, bag, help, pickSnack, close };
+    const panels = { onClose: null, get isOpen() { return shown; }, menu, bag, help, people, recount, pickSnack, close };
 
     // ---------- opening and closing ----------
     function show(kind, name, ...content) {
@@ -63,7 +68,7 @@
     }
     function leave() {
       shown = false; el.classList.remove('on'); H.ui.endDialog(el);
-      hideTimer = setTimeout(() => { el.hidden = true; body.textContent = ''; }, still() ? 0 : FADE);
+      hideTimer = setTimeout(() => { el.hidden = true; body.textContent = ''; }, still() ? 0 : FADE); refill = null;
       const tell = answer; answer = null; return tell;
     }
     function close(value = null) {
@@ -81,12 +86,14 @@
     const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
 
     // ---------- the menu ----------
-    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp }) {
+    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null }) {
       const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
 
       const place = make('div', 'h-card hallp-here'), words = make('div');
       words.append(make('small', '', tr('hallPanelHere')), make('strong', '', here.title));
       const people = make('span', 'hallp-people'); people.append(icon('people'), make('span', '', count > 1 ? tr('hallPanelTogether', { n: count }) : tr('hallPanelAlone'))); words.append(people);
+      // A narrow phone has no room for the number at the top: an admin gets to the list from here, too.
+      if (onPeople) words.append(button({ cls: 'h-btn small blue', icon: 'people', text: tr('hallWhoOpen') }, chosen(onPeople)));
       place.append(portraitOf(here), words); side.append(place);
 
       if (!signedIn) {
@@ -156,6 +163,7 @@
       say('sit', 'mint', 'hallHelpSit', tr('hallHelpSitText'));
       if (settings.hallShareEnabled !== false) say('cookie', 'butter', 'hallHelpShare', tr('hallHelpShareText'));
       if (H.namesShown && H.namesShown(settings)) say('wave', 'lilac', 'hallHelpGreet', tr('hallHelpGreetText'));
+      if (H.feelingsOn && H.feelingsOn(settings) && H.feelTray) say('feel', 'butter', 'feelHelp', tr('feelHelpText'));
       if (H.presents(settings)) say('gift', 'pink', 'hallHelpPresent', tr('hallHelpPresentText'));
       say('flower', 'pink', 'hallHelpFlower', tr('hallHelpFlowerText'));
       if (settings.hallCatEnabled !== false) say('cat', 'lilac', 'hallHelpCat', tr('hallHelpCatText'));
@@ -168,6 +176,37 @@
       }
       show('help', tr('hallHelp'), ...(onGuide ? [again] : []), list, button({ cls: 'h-btn main hallp-done', icon: 'check', text: tr('hallHelpDone') }, () => close()));
     }
+
+    // ---------- who is here, for admins ----------
+    // Nobody sees names in the hall; whoever looks after the site may (the owner's decision, 2026-12-25; the privacy page says so).
+    const known = new Map();
+    function people({ find }) {
+      const list = make('ul', 'hallp-who'), note = make('p', 'h-text hallp-whonote', tr('hallWhoNote')); let was = '', timer = 0, busy = false, again = false;
+      const draw = async all => {
+        const miss = all.map(p => p.id).filter(id => !known.has(id));
+        const got = miss.length ? await H.data.people(miss) : []; if (refill !== look) return;
+        if (!got) { if (!list.children.length) list.replaceChildren(make('li', 'hallp-whofail', tr('hallWhoFail'))); return; }
+        for (const p of got) known.set(p.id, p);
+        title.textContent = tr('hallWhoTitle', { n: all.length });
+        const now = JSON.stringify(all); if (now === was) return; was = now;       // the same again keeps the place of whoever reads it
+        list.replaceChildren(...all.map(({ id, place, here }, i) => {
+          const p = known.get(id) || { id, name: '', avatar: '', bio: '', type: '' }, li = make('li'), a = make('a'), words = make('div'), name = make('strong', '', p.name || tr('hallWhoNoName'));
+          a.href = profileUrl(id); a.target = '_blank'; a.rel = 'noopener';
+          const tags = make('span', 'hallp-whotags'); if (!i) tags.append(make('span', 'h-badge', tr('hallWhoMe')));
+          if (p.type === 'artist' || p.type === 'member') tags.append(make('span', `h-badge ${p.type}`, tr(p.type === 'artist' ? 'memberTypeArtist' : 'memberTypeMember'))); if (p.admin) tags.append(make('span', 'h-badge admin', tr('adminRoleAdmin')));
+          const where = make('span', `hallp-where${here ? ' here' : ''}`); where.append(icon(place === '' ? 'walk' : 'door'), make('span', '', place === null ? tr('hallWhoSeek') : place || tr('hallWhoAway')));
+          words.append(name, tags, where); if (p.bio) words.append(make('p', '', p.bio)); a.append(face(p.name || '?', p.avatar), words); li.append(a); return li;
+        }));
+      };
+      // Again when somebody has come or gone, and now and then: from room to room they walk without a word.
+      const look = async () => {
+        if (busy) { again = true; return; } busy = true; clearTimeout(timer);
+        try { if (!was) await draw(await find(true)); if (refill === look) await draw(await find(false)); } catch (e) { console.error('hall whereabouts error:', e); }
+        busy = false; if (refill === look) { timer = setTimeout(look, again ? 3000 : 15000); again = false; }
+      };
+      show('people', tr('hallWhoTitle', { n: '…' }), list, note); refill = look; look();
+    }
+    function recount() { if (refill) refill(); }
 
     // ---------- snacks, and the cat's treats ----------
     const owned = (slot, items) => window.HALL_ITEMS.filter(i => i.slot === slot && items.get(i.key) > 0);

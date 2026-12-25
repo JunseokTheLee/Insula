@@ -257,6 +257,7 @@ const T = {
   hallClosetPhotoMaking: '찰칵! 사진을 찍고 있어요', hallClosetPhotoAsk: '이 모습을 프로필 사진으로 쓸까요?', hallClosetPhotoYes: '이 사진으로 쓰기', hallClosetPhotoRound: '프로필에서는 이렇게 보여요', hallClosetPhotoNo: '더 꾸미기',
   hallClosetPhotoSaving: '프로필 사진을 바꾸고 있어요', hallClosetPhotoSaved: '새 프로필 사진이 되었어요', hallClosetPhotoFailed: '사진을 찍지 못했어요. 잠시 뒤 다시 해 주세요', hallClosetPhotoSignIn: '로그인하면 이 캐릭터를 프로필 사진으로 쓸 수 있어요',
   hallGames: '미니 게임',
+  hallPeopleAll: '전체 {n}명', hallWhoTitle: '지금 전시장에 있는 사람 {n}명', hallWhoSeek: '찾고 있어요…', hallWhoAway: '아뜰리에에 있거나 방을 옮기는 중', hallWhoOpen: '누가 있는지 보기', hallWhoMe: '나', hallWhoNoName: '이름 없음', hallWhoFail: '지금은 불러오지 못했어요. 조금 뒤에 다시 열어 주세요', hallWhoNote: '관리자에게만 보이는 목록이에요. 로그인하지 않은 방문자는 나오지 않아요. 누르면 프로필이 새 탭에서 열려요.',
   hallPanelHere: '지금 여기', hallPanelHereShort: '여기', hallPanelAlone: '혼자 둘러보고 있어요', hallPanelTogether: '{n}명이 함께 있어요', hallPanelSignIn: '회원가입 · 로그인',
   hallPanelFlowers: '지금까지 받은 꽃', hallPanelFlowersN: '{n}송이', hallPanelRooms: '전시장의 방', hallPanelWorks: '작품 {n}점', hallPanelHome: 'Weavo 홈', hallPanelArtworks: '작품 탐색', hallPanelSnack: '{name}, {n}개 있음',
   hallBagSnack: '내 간식', hallBagSnackText: '먹고 싶은 간식을 눌러 주세요. 가까운 벤치에 앉아서 먹어요.', hallBagCat: '고양이 간식', hallBagCatText: '주고 싶은 간식을 눌러 주세요. 고양이에게 다가가서 줘요.',

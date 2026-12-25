@@ -49,6 +49,10 @@
 //                           { type: 'wave', to, back }  I wave to them; back: they have waved to me before (js/hall-greet.js).
 //                           For this one act says false when the line is down
 //   net.count               people in the room, me included (1 when alone or not connected)
+//   net.heads               people in the whole hall, all rooms together (0: not known)
+//   net.whereabouts(ids)    who is in the whole hall, and in which of these rooms: Promise<Map<user id, room id | null>>,
+//                           null: in none of them. Looks into each room for a moment, without being seen there and
+//                           without costing the others anything. For admins (js/hall.js, openPeople)
 //   net.online              true while connected
 //   net.dispose()
 //   on.peer(id, state, isNew)   somebody arrived (isNew) or changed; always the full state, except
@@ -56,6 +60,7 @@
 //                               way they turned then is for the doll to work out (the picture
 //                               before it, js/hall-actors.js)
 //   on.gone(id)                 somebody left
+//   on.heads(n)                 net.heads has changed (may be left out)
 //   on.act(id, act)             as given to net.act. A cat's `at` is by MY clock and never in the
 //                               future or long gone: when the two clocks disagree, it is now
 //   on.status(online, count)    either of the two changed
@@ -171,7 +176,7 @@
   function create({ settings, on, settle: free = (x, z) => ({ x, z }) }) {
     const budget = between(settings.hallPerMinute, 200, 3000, 720), most = between(settings.hallPeopleMax, 2, 40, 12);
     const tab = Math.random().toString(36).slice(2, 8);
-    const net = { count: 1, online: false, join, leave, update, act, dispose };
+    const net = { count: 1, online: false, get heads() { return heads; }, join, leave, update, act, whereabouts, dispose };
 
     let room = null, cur = null, curAt = 0, stillAt = 0;      // where the page has me, what it said last and when
     let ch = null, turn = 0, copy = 1, self = '';             // the connection
@@ -223,7 +228,7 @@
     function count() {
       if (hall) return;
       const it = hall = sb.channel(HEADS, { config: { private: true, presence: { key: self } } });
-      it.on('presence', { event: 'sync' }, () => { if (hall === it) heads = Object.values(it.presenceState()).reduce((n, l) => n + l.length, 0); })
+      it.on('presence', { event: 'sync' }, () => { if (hall !== it) return; const was = heads; heads = Object.values(it.presenceState()).reduce((n, l) => n + l.length, 0); if (heads !== was && on.heads) call(on.heads, heads); })
         .subscribe(state => { if (hall !== it) return; if (state === 'SUBSCRIBED') Promise.resolve(it.track({})).catch(() => {}); else if (state === 'CHANNEL_ERROR') heads = 0; else uncount(); });
     }
     function uncount() { const old = hall; hall = null; heads = 0; if (old) Promise.resolve(sb.removeChannel(old)).catch(() => {}); }
@@ -305,6 +310,29 @@
       const lookIn = () => { if (peek) shutDoor(it === turn && Object.keys(peek.presenceState()).length < most); };
       peek.on('presence', { event: 'sync' }, lookIn).subscribe(state => { if (state === 'SUBSCRIBED') setTimeout(lookIn, 1500); else shutDoor(false); });      // (an empty room may say nothing)
       setTimeout(shutDoor, 8000);
+    }
+
+    // Nobody says where they are; but whoever may enter a room sees who is in
+    // it. So this looks through each door, and closes it again.
+    async function whereabouts(ids) {
+      const at = new Map(); if (!self || !room) return at; const mine = room.id, own = copy;
+      const look = async (id, n) => {
+        const list = await peekInto(`hall:${id}:${n}`); for (const who of list) if (!at.has(who)) at.set(who, id);
+        if (list.length >= most && n < COPIES && !(id === mine && n + 1 === own)) await look(id, n + 1);
+      };
+      at.set(self, mine); for (const id of seen.keys()) at.set(id, mine);
+      await Promise.all(ids.filter(id => id !== mine).map(id => look(id, 1)));
+      if (own > 1) await look(mine, 1); else if (seen.size + 1 >= most) await look(mine, 2);
+      if (hall) for (const id of Object.keys(hall.presenceState())) if (MEMBER.test(id) && !at.has(id)) at.set(id, null);
+      return at;
+    }
+    function peekInto(topic) {
+      return new Promise(done => {
+        let peek = sb.channel(topic, { config: { private: true, presence: { key: self } } });
+        const shut = got => { if (!peek) return; const old = peek, list = got ? Object.keys(old.presenceState()).filter(id => MEMBER.test(id)) : []; peek = null; clearTimeout(late); Promise.resolve(sb.removeChannel(old)).catch(() => {}); done(list); };
+        const late = setTimeout(() => shut(true), 6000);
+        peek.on('presence', { event: 'sync' }, () => shut(true)).subscribe(state => { if (state === 'SUBSCRIBED') setTimeout(() => shut(true), 1500); else shut(false); });      // (an empty room may say nothing)
+      });
     }
 
     // ---------- who is here ----------
