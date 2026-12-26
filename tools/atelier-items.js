@@ -25,7 +25,7 @@ const ROOT = path.join(__dirname, '..');
 const K = 4;                                      // drawn this many times larger than the cell
 const EDGE = 3.2;                                 // the white edge, in cell pixels
 const WHITE = [255, 254, 250], SHADOW = [122, 80, 38], SHADE = 0.28, DROP = 1.6, BLUR = 1.6;
-const LARGE = 2800, SMALL = 1300;                 // triangles; more is worth a second look
+const LARGE = 2800, SMALL = 1300, YARD = 1300;    // triangles; more is worth a second look (ten yards stand in one picture)
 const LIMIT = 240 * 1024;
 
 function fail(msg) { console.error('atelier-items: ' + msg); process.exit(1); }
@@ -41,7 +41,7 @@ for (let i = 0; i < args.length; i++) {
 // The catalog is a page script; here it only has a window.
 global.window = global.window || {}; (0, eval)(fs.readFileSync(path.join(ROOT, 'js/hall-atelier-catalog.js'), 'utf8'));
 const ITEMS = window.ATELIER_ITEMS;
-for (const i of ITEMS) if (!/^[a-z][a-z0-9_]{1,30}$/.test(i.key) || !['floor', 'wall', 'rug', 'paper', 'boards'].includes(i.kind) || !Number.isInteger(i.price) || i.price < 0) fail('not a good line in the catalog: ' + i.key);
+for (const i of ITEMS) if (!/^[a-z][a-z0-9_]{1,30}$/.test(i.key) || !['floor', 'wall', 'rug', 'paper', 'boards', 'yard', 'fence', 'steps'].includes(i.kind) || !Number.isInteger(i.price) || i.price < 0) fail('not a good line in the catalog: ' + i.key);
 if (new Set(ITEMS.map(i => i.key)).size !== ITEMS.length) fail('a key is there twice');
 
 if (opt.sql) {
@@ -99,7 +99,7 @@ async function sticker(url, cell) {
   console.log(`${page.items.length} of ${ITEMS.length} have a picture; a model has ${Math.round(counts.reduce((a, b) => a + b, 0) / counts.length)} triangles on average, ${Math.max(...counts)} at most`);
   if (page.missing.length) console.error('NO MODEL (js/hall-atelier-things*.js): ' + page.missing.join(', '));
   if (page.unlisted.length) console.error('modelled but not in js/hall-atelier-catalog.js: ' + page.unlisted.join(', '));
-  const heavy = things.filter(i => i.triangles > (window.atelierItem(i.key).small ? SMALL : LARGE) || i.calls > 2); if (heavy.length) console.error('heavy: ' + heavy.map(i => `${i.key} ${i.triangles} (${i.calls})`).join(', '));
+  const heavy = things.filter(i => i.triangles > (window.atelierItem(i.key).kind === 'yard' ? YARD : window.atelierItem(i.key).small ? SMALL : LARGE) || i.calls > 2); if (heavy.length) console.error('heavy: ' + heavy.map(i => `${i.key} ${i.triangles} (${i.calls})`).join(', '));
   if (opt.check || page.missing.length) process.exit(page.missing.length ? 1 : 0);
 
   const parts = []; for (const it of page.items) parts.push({ input: await sticker(it.url, cell), left: it.index % cols * cell, top: Math.floor(it.index / cols) * cell });
