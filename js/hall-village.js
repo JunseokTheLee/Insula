@@ -182,7 +182,11 @@
       if (reduced()) { puts(); done(); return; }
       if (dust) { H.dispose(dust.root); dust = null; }
       const T = h.THREE, q = V.LOTS[n - 1], r = H.util.rng(n * 77 + 5), root = new T.Group(), PUFFS = 34, SPARKS = 30, C = new T.Color();
-      const cloud = new T.InstancedMesh(new T.IcosahedronGeometry(0.62, 2), new T.MeshBasicMaterial(), PUFFS), sparks = new T.InstancedMesh(new T.IcosahedronGeometry(0.055, 0), new T.MeshBasicMaterial(), SPARKS);
+      // (Its light is in the corners, as with the clouds in the sky: a flat colour would look cut out of paper.)
+      const ball = new T.IcosahedronGeometry(0.62, 3), pos = ball.attributes.position, tone = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) { const k = smooth(clamp(0.5 + pos.getY(i) / 1.24 + pos.getX(i) * 0.12, 0, 1)); tone[i * 3] = 0.8 + 0.2 * k; tone[i * 3 + 1] = 0.7 + 0.3 * k; tone[i * 3 + 2] = 0.58 + 0.42 * k; }
+      ball.setAttribute('color', new T.BufferAttribute(tone, 3));
+      const cloud = new T.InstancedMesh(ball, new T.MeshBasicMaterial({ vertexColors: true }), PUFFS), sparks = new T.InstancedMesh(new T.IcosahedronGeometry(0.055, 0), new T.MeshBasicMaterial(), SPARKS);
       const puffs = Array.from({ length: PUFFS }, (_, i) => { const a = i / PUFFS * 6.283 * 3, w = 0.35 + r() * 0.95, p = V.at(q, Math.cos(a) * w * 1.15, V.HOUSE.d + Math.sin(a) * w), y = 0.25 + (i / PUFFS) * 1.85; cloud.setColorAt(i, C.setHex([0xfffaf0, 0xffefd6, 0xfbe3c4][i % 3])); return { ...p, y, wait: r() * 0.4 + (i / PUFFS) * 0.18, big: 0.85 + r() * 0.55, turn: r() * 6 }; });
       const bits = Array.from({ length: SPARKS }, (_, i) => { const a = r() * 6.283, p = V.at(q, 0, V.HOUSE.d); sparks.setColorAt(i, C.setHex([0xffd34d, 0xff9b82, 0x9bd6a8, 0xffffff, 0xc3abe0][i % 5])); return { ...p, a, out: 1.2 + r() * 1.5, high: 1.3 + r() * 1.3, wait: 0.7 + r() * 0.25 }; });
       cloud.frustumCulled = sparks.frustumCulled = false; root.add(cloud, sparks); world.scene.add(root); dust = { root, cloud, sparks, puffs, bits, t: 0, puts, done, beat: 0, M: new T.Matrix4(), E: new T.Euler(), Q: new T.Quaternion(), P: new T.Vector3(), S: new T.Vector3() }; swirl(0);
