@@ -168,7 +168,9 @@
       if (H.feelingsOn && H.feelingsOn(settings) && H.feelTray) say('feel', 'butter', 'feelHelp', tr('feelHelpText'));
       if (H.presents(settings)) say('gift', 'pink', 'hallHelpPresent', [tr('hallHelpPresentText'), settings.atelierGifts === true && settings.atelierEnabled === true && tr('atelierGiftHelp')].filter(Boolean).join(' '));
       say('flower', 'pink', 'hallHelpFlower', tr('hallHelpFlowerText'));
-      if (settings.hallCatEnabled !== false) say('cat', 'lilac', 'hallHelpCat', tr('hallHelpCatText'));
+      if (H.catData && H.catData.has(settings)) {
+        say('cat', 'lilac', 'catWalkHelpCat', tr('catWalkHelpCatText')); if (H.catWalk && H.catData.walks(settings)) say('walk', 'butter', 'catWalkHelp', tr('catWalkHelpText'));
+      } else if (settings.hallCatEnabled !== false) say('cat', 'lilac', 'hallHelpCat', tr('hallHelpCatText'));
       say('door', 'blue', 'hallHelpDoor', tr('hallHelpDoorText'));
       // Being shown around once more, by doing it (js/hall-guide.js).
       const again = make('div', 'hallp-again');
