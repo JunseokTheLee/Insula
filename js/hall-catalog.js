@@ -8,8 +8,10 @@
 //
 //   key   what the database stores (hall_item_catalog in supabase_hall.sql
 //         must hold the same keys) and what js/hall-items.js models
-//   slot  'head' | 'face' | 'neck' — one worn per slot — or 'snack', which the
-//         doll eats, or 'cat', which only the hall's cat does
+//         (what is worn below the neck: js/hall-items2.js)
+//   slot  'head' | 'face' | 'neck' | 'bracelet' | 'watch' | 'hands' | 'waist' |
+//         'back' (H.WEAR in js/hall-core.js) — one worn per slot — or 'snack',
+//         which the doll eats, or 'cat', which only the hall's cat does
 //   type  snacks only: 'drink' | 'bite' | 'sweet'
 //   season  'xmas' for what is only handed out round Christmas, else null. It
 //         says where a thing came from, no more: whoever has it keeps it.
@@ -180,6 +182,48 @@
     ['wig_sangtu', 'head', '상투 가발', 'Topknot wig', null, null, ['머리를 정수리에 틀고 동곳을 꽂아 망건을 두른 모양', 'A Korean topknot, with its pin and a band of net']],
     ['wig_mohawk', 'head', '무지개 모히칸 가발', 'Rainbow mohawk wig'],
     ['wig_cloud', 'head', '솜사탕 구름 가발', 'Cotton-candy cloud wig'],
+    // ---- on the right wrist ----
+    ['bracelet_beads', 'bracelet', '알록달록 구슬 팔찌', 'Colourful bead bracelet'],
+    ['bracelet_wish', 'bracelet', '소원 실팔찌', 'Wish bracelet'],
+    ['bracelet_daisy', 'bracelet', '들꽃 팔찌', 'Daisy bracelet'],
+    ['bracelet_pearl', 'bracelet', '진주 팔찌', 'Pearl bracelet'],
+    ['bracelet_shell', 'bracelet', '조개 팔찌', 'Seashell bracelet'],
+    ['bracelet_bangle', 'bracelet', '금빛 뱅글', 'Golden bangle'],
+    ['bracelet_star', 'bracelet', '별 장식 팔찌', 'Star-charm bracelet'],
+    // ---- on the left wrist ----
+    ['watch_brown', 'watch', '갈색 가죽 시계', 'Brown leather watch'],
+    ['watch_yellow', 'watch', '노란 시계', 'Yellow watch'],
+    ['watch_digital', 'watch', '네모 전자시계', 'Square digital watch'],
+    ['watch_flower', 'watch', '꽃 시계', 'Flower watch'],
+    ['watch_cat', 'watch', '고양이 시계', 'Cat watch'],
+    ['watch_gold', 'watch', '금빛 시계', 'Golden watch'],
+    // ---- on both hands ----
+    ['gloves_white', 'hands', '하얀 장갑', 'White gloves'],
+    ['mittens_red', 'hands', '빨간 벙어리장갑', 'Red mittens'],
+    ['gloves_garden', 'hands', '정원 장갑', 'Gardening gloves'],
+    ['gloves_rubber', 'hands', '분홍 고무장갑', 'Pink rubber gloves'],
+    ['mittens_snow', 'hands', '눈꽃 벙어리장갑', 'Snowflake mittens'],
+    ['gloves_oven', 'hands', '오븐 장갑', 'Oven mitts'],
+    ['gloves_lace', 'hands', '레이스 장갑', 'Lace gloves'],
+    ['gloves_boxing', 'hands', '권투 장갑', 'Boxing gloves'],
+    ['gloves_paws', 'hands', '고양이 발 장갑', 'Cat-paw gloves'],
+    // ---- round the waist ----
+    ['belt_brown', 'waist', '갈색 벨트', 'Brown belt'],
+    ['belt_rope', 'waist', '밧줄 허리띠', 'Rope belt'],
+    ['belt_ribbon', 'waist', '리본 허리띠', 'Ribbon belt'],
+    ['belt_flower', 'waist', '꽃 허리띠', 'Flower belt'],
+    ['belt_star', 'waist', '별 버클 벨트', 'Star-buckle belt'],
+    ['belt_brush', 'waist', '화가의 붓 벨트', "Painter's belt"],
+    ['belt_champion', 'waist', '챔피언 벨트', 'Champion belt'],
+    // ---- on the back ----
+    ['cape_red', 'back', '빨간 망토', 'Red cape'],
+    ['cape_check', 'back', '체크 망토', 'Checked cape'],
+    ['cape_rain', 'back', '노란 비옷 망토', 'Yellow rain cape'],
+    ['cape_knit', 'back', '뜨개 망토', 'Knitted cape'],
+    ['cape_leaf', 'back', '나뭇잎 망토', 'Leaf cape'],
+    ['cape_star', 'back', '별밤 망토', 'Starry-night cape'],
+    ['cape_royal', 'back', '임금님 망토', 'Royal cape'],
+    ['cape_butterfly', 'back', '나비 날개 망토', 'Butterfly-wing cape'],
   ];
   const items = list.map(([key, slot, ko, en, type, season, note], index) => Object.freeze({ key, slot, ko, en, type: type || null, season: season || null, note: note || null, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
@@ -187,7 +231,7 @@
   window.HALL_ITEMS = Object.freeze(items);
   // The picture sheet. Its ?v= is part of the address: raise it when the
   // sheet is made again (/hall/* is cached for a week).
-  window.HALL_SHEET = Object.freeze({ url: '/hall/items.webp?v=4', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
+  window.HALL_SHEET = Object.freeze({ url: '/hall/items.webp?v=5', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
   window.hallItem = key => byKey.get(key) || null;
   window.hallItemName = key => {
     const i = byKey.get(key);

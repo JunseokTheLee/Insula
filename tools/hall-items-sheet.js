@@ -179,7 +179,7 @@ async function sticker(url, cell) {
 
   if (opt.proof) {
     // What the closet lays them on: butter, blue, pink, mint (lilac for the cat's); then the panels' cream, and white.
-    const ground = { head: '#ffd97a', face: '#cde9f3', neck: '#ffd6d3', snack: '#cfecd2', cat: '#e4dbf5' };
+    const ground = { head: '#ffd97a', face: '#cde9f3', neck: '#ffd6d3', snack: '#cfecd2', cat: '#e4dbf5', bracelet: '#ffe3c2', watch: '#ffe3c2', hands: '#d9ecc9', waist: '#e9dcf2', back: '#cfe6ee' };
     const flat = (width, height, background) => ({ create: { width, height, channels: 4, background } });
     const tiles = window.HALL_ITEMS.map(it =>
       ({ input: flat(cell - 4, cell - 4, ground[it.slot]), left: it.index % cols * cell + 2, top: Math.floor(it.index / cols) * cell + 2 }));
