@@ -696,6 +696,9 @@
                 <input id="adminPushEndpoint" type="url" class="admin-text" data-setting="pushEndpoint" placeholder="https://…/functions/v1/push" autocomplete="off" spellcheck="false" disabled>
                 <p class="admin-help">The private key goes <strong>neither in this repository nor on this screen</strong> — it lives only as a Supabase secret.</p>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="newArtworkPush" disabled> <strong>Tell admins when a new artwork is uploaded</strong> &mdash; when a member who is not an admin uploads an artwork, every admin gets a notification, and a push on the apps and browsers they allowed it on. Once for each artwork; one uploaded as private is announced when it is made public. Applying <code>0080 new_artwork_push</code> on the "DB updates" tab switches this on. Switched on here before that, nothing is sent. Visits to the hall are on the "Exhibition hall" card.</label>
+              </div>
             </div>
 
             <div class="admin-option-card">

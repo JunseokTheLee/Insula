@@ -762,6 +762,10 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   pushEnabled: false,
   pushPublicKey: '',
   pushEndpoint: '',
+  // A notification and a push for every admin when a member who is not one
+  // uploads an artwork, or makes a private one public. Read by the database
+  // only; switched on by updates/0080_new_artwork_push.sql.
+  newArtworkPush: false,
   // The mobile app (2026-10-01): the footer's "Get the Weavo app" button,
   // /app (functions/app.js — opens the app if installed, else the right
   // store) and /.well-known/apple-app-site-association (iPhone universal
