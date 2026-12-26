@@ -826,6 +826,14 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // Pressing a picture in the large view sews that piece of it onto the
   // visitor's clothes (js/hall-patches.js). Off: nobody wears any.
   hallPatternEnabled: true,
+  // What a snack helps with while its effect lasts (js/hall-treasure.js): a drink with
+  // gathering paint, a bite with finding little parcels, a sweet with plants.
+  // Off here because only the database can do it: updates/0089_snack_powers.sql
+  // switches it on. The two numbers are read by it as well: parcels after one
+  // snack (one more when it is shared), and all of them within 24 hours.
+  hallTreatPowers: false,
+  hallTreasurePerSnack: 3,
+  hallTreasureDaily: 15,
   hallGuestLimit: true,
   hallGuestViews: 3,
   // The welcome present, once per account. Off here because it is promised to

@@ -7,6 +7,7 @@
 // Used by js/hall-atelier.js only.
 //
 // Hall.atelierShop.create({ THREE, stage, mount, world, actors, sound, say, data, reduced, cover, uncover }) -> shop
+//   shop.found(key)       one more of it is in the box: found in the hall (js/hall-treasure.js)
 //   shop.enter({ state, owned, fruits, mine })   I am in an atelier: what the database said of it; owned, fruits: null when unchanged
 //   shop.leave()
 //   shop.open(tab)          what the button "decorate" does: arranging begins; with a tab, or for somebody who has nothing
@@ -58,7 +59,7 @@
     let room = null, owned = new Map(), fruits = null, turn = 0;          // room: { state }, my atelier as the database has it, while I am in it
     let work = null, held = null, press = null, busy = false, shown = 0, straight = 0, then = null, eye = null, whole = 0;    // shown 0…1: how far the picture has moved over for the tray
     const shop = {
-      onState: null, onFruits: null, enter, leave, open, arrange, update, close: () => closeSheet(), tap() { if (work && !held) select(-1); return true; },
+      onState: null, onFruits: null, enter, leave, open, arrange, update, found: key => { owned.set(key, (owned.get(key) || 0) + 1); }, close: () => closeSheet(), tap() { if (work && !held) select(-1); return true; },
       get arranging() { return !!work; }, get isOpen() { return !!sheet.open; }, get draft() { return work; },
     };
 

@@ -19,6 +19,7 @@
 //                    still is fruit on it
 //                    gave: what the paint has become, 'plant' | 'step' | 'fruits' | 'posy' (updates/0076_garden_tend.sql), or
 //                    null: the database does not say so yet
+//                    twice: a sweet has made it count twice (updates/0089_snack_powers.sql)
 //   wear()           reason also 'young' (not grown yet), 'kind' (nobody wears a tree)
 //   onPaint = paint => {}     set by hall.js: the paint has changed without collect or water being called — the
 //                    database refused an artwork, another tab has poured, a guest's paint is in the account now
@@ -217,7 +218,8 @@
     for (;;) {
       const a = current(); if (!a) return;
       const it = waiting(a.id)[0]; if (!it) { tries = 0; return; }
-      const gap = a.paint.seconds * 800 + 500, wait = Math.min(gap, takenAt + gap - Date.now());
+      // (After a drink the database takes them twice as fast: js/hall-treasure.js.)
+      const gap = a.paint.seconds * (H.powers && H.powers.has('paint') ? 400 : 800) + 500, wait = Math.min(gap, takenAt + gap - Date.now());
       if (wait > 0) { await pause(wait); if (current() !== a) continue; }
       const { data, off, lost, refused } = await ask('garden_collect', { p_work: it.w, p_colors: it.c });
       if (off) return;
@@ -264,12 +266,12 @@
     if (r.off) return no('off');
     const d = r.data, grown = d && d.ok === true ? toPlant(d.plant) : null;
     if (grown) remember(grown); else zones.clear();       // refused or unknown: what I see of the garden is out of date
-    const gave = d && GAVE.includes(d.gave) ? d.gave : null;
-    if (current() !== a) return grown ? { ok: true, plant: grown, reason: null, gave, paint: shown(), first: false } : no('error');
+    const gave = d && GAVE.includes(d.gave) ? d.gave : null, twice = !!d && d.twice === true;
+    if (current() !== a) return grown ? { ok: true, plant: grown, reason: null, gave, twice, paint: shown(), first: false } : no('error');
     if (!d) { if (r.lost) a.unsure = true; return no('error'); }
     a.unsure = false; settle(a, d);
     if (d.ok !== true) return no(why(d.reason));
-    return { ok: true, plant: grown, reason: null, gave, paint: shown(), first: a.first };
+    return { ok: true, plant: grown, reason: null, gave, twice, paint: shown(), first: a.first };
   }
 
   // ---------- the garden ----------

@@ -16,6 +16,9 @@
 //   ?mock&gift   the welcome present has not been given yet: Hall.data.welcome()
 //                hands out three snacks and one thing to wear, once per page
 //                (with &poor something new to wear). Without it: reason 'off'
+//   ?mock&nopower      a snack helps with nothing (js/hall-treasure.js), as before their database update. Otherwise, with the rules of
+//                      updates/0089_snack_powers.sql: &treat=N, it lasts so many seconds; &find=fruit|item|atelier, that is in every
+//                      parcel (in turn without it); &day0=N, so many can still be found today
 //   ?mock&xmas   it is Christmas (js/hall-xmas.js): the tree in the garden (&garden&room=garden), one present that waits
 //                for me, and every game I finish on a pad of the garden gives something of Christmas; &xmas=over: it
 //                was, until the 6th. Without it there is no Christmas, whatever the site options say
@@ -92,7 +95,23 @@
       return ok({ items: keys.map(key => ({ key, qty: 1 })), reason: null });
     };
     H.data.feedCat = async key => { const n = items.get(key) || 0; if (!n) return { ok: false, left: 0, reason: 'none' }; items.set(key, n - 1); return { ok: true, left: n - 1, reason: null }; };
-    H.data.eatSnack = key => { const n = items.get(key) || 0; if (!n) return no('none'); items.set(key, n - 1); return ok({ left: n - 1 }); };
+    H.data.eatSnack = async (key, to, half) => { const n = items.get(key) || 0; if (!n && !half) return no('none'); if (!half) items.set(key, n - 1); const p = power(key, !!to); return ok({ left: half ? n : n - 1, power: p, treasures: p === 'treasure' ? found.left : 0 }); };
+
+    // ---- what a snack helps with ----
+    const POWER = { drink: 'paint', bite: 'treasure', sweet: 'grow' }, powers = new Map(), found = { left: 0, day: Number(params.get('day0') || 15), n: 0, done: new Map() }; settings.hallTreatPowers = !params.has('nopower') && !!H.powers;
+    if (params.has('treat')) settings.hallTreatSeconds = settings.hallTreatTogether = Number(params.get('treat')) || 60;
+    H.mockHas = p => settings.hallTreatPowers && powers.get(p) > Date.now();
+    function power(key, shared) {
+      const p = settings.hallTreatPowers ? POWER[window.hallItem(key).type] : null; if (!p) return null;
+      powers.set(p, Date.now() + (Math.max(settings.hallTreatSeconds, settings.hallTreatTogether) + 26) * 1000); if (p === 'treasure') found.left = Math.min(found.day, 3 + !!shared); return p;
+    }
+    H.data.powers = async () => { const l = H.mockShared ? [power(H.mockShared, true)] : []; H.mockShared = null; return ok({ powers: l.filter(Boolean), treasures: found.left }); };
+    H.data.treasure = async ticket => {
+      if (found.done.has(ticket)) return ok({ ...found.done.get(ticket), left: found.left, already: true, reason: null }); if (!H.mockHas('treasure')) return no('late'); if (!found.left) return no('done');
+      found.left--; found.day--; const kind = params.get('find') || ['fruit', 'item', 'atelier'][found.n++ % 3], any = l => l[Math.floor(Math.random() * l.length)], r = { kind, key: null, n: 1, have: ((H.fruits && H.fruits.have) || 0) };
+      if (kind === 'fruit') { r.n = 1 + (found.n % 2); r.have += r.n; } else r.key = kind === 'item' ? own(any(window.HALL_ITEMS.filter(i => wearable(i.key) && i.key !== 'sprout' && !i.season)).key) : any(window.ATELIER_ITEMS.filter(i => i.price > 0 && i.price <= 20)).key;
+      found.done.set(ticket, r); return ok({ ...r, left: found.left, reason: null });
+    };
     H.data.loadFlowers = async ids => new Map(ids.map(k => [k, flowers.get(k) || { live: (k * 7) % 5, mine: false, until: null }]));
     H.data.placeFlower = async k => { const f = flowers.get(k); if (f && f.mine) return no('already'); const live = ((f && f.live) || (k * 7) % 5) + 1; flowers.set(k, { live, mine: true, until: null }); return ok({ live, until: null }); };
     H.data.flowerTotals = async () => new Map();
@@ -277,33 +296,33 @@
         member();
         if (paint.works.includes(w)) return refuse('already');
         if (paint.works.length >= need()) return refuse('full');
-        if (Date.now() - paint.at < seconds() * 800) return refuse('soon');
+        if (Date.now() - paint.at < seconds() * (H.mockHas && H.mockHas('paint') ? 400 : 800)) return refuse('soon');
         paint.works.push(w); paint.colors.push(...colors.slice(0, 2)); paint.at = Date.now(); return { ...state(), ok: true, reason: null };
       },
       garden_water: ({ p_charge: charge, p_zone: zone, p_plot: plot, p_plant: id }) => {
         member();
-        if (poured.has(charge)) return { ...state(), ok: true, plant: json(byId(poured.get(charge).id)), reason: null, gave: poured.get(charge).gave };
+        if (poured.has(charge)) return { ...state(), ok: true, plant: json(byId(poured.get(charge).id)), reason: null, gave: poured.get(charge).gave, twice: poured.get(charge).twice };
         if (charge !== paint.charge || paint.works.length < need()) return refuse('paint', { plant: null });
-        let p = id == null ? null : byId(id), gave = id == null ? 'plant' : 'step';
+        let p = id == null ? null : byId(id), gave = id == null ? 'plant' : 'step', twice = !!H.mockHas && H.mockHas('grow');
         if (id != null) {
           const no = !p ? 'place' : !isMine(p) ? 'notmine' : p.stage < p.max || settings.gardenTendEnabled ? '' : !settings.gardenFruitRefill ? 'grown' : bearing().find(b => b.id === p.id).n ? 'ripe' : ''; if (no) return refuse(no, { plant: null });
           if (p.stage >= p.max) {
             gave = settings.gardenFruitRefill && !bearing().find(b => b.id === p.id).n ? 'fruits' : 'posy'; if (gave === 'fruits') picked.delete(p.id);
-            if (settings.gardenTendEnabled) { p.posies = [...p.posies]; p.posies[p.tended++ % 12] = posy(paint.colors); send(p); }
-            poured.set(charge, { id: p.id, gave }); paint.works = []; paint.colors = []; paint.charge = ticket(); return { ...state(), ok: true, plant: json(p), reason: null, gave };
+            if (settings.gardenTendEnabled) { p.posies = [...p.posies]; for (const part of twice ? [paint.colors.slice(0, 5), paint.colors.slice(5)] : [paint.colors]) p.posies[p.tended++ % 12] = posy(part); send(p); }
+            poured.set(charge, { id: p.id, gave, twice }); paint.works = []; paint.colors = []; paint.charge = ticket(); return { ...state(), ok: true, plant: json(p), reason: null, gave, twice };
           }
-          p.stage++; p.colors = [...p.colors, ...paint.colors].slice(-14);
+          twice = twice && p.stage + 1 < p.max; p.stage += twice ? 2 : 1; p.colors = [...p.colors, ...paint.colors].slice(-14);
         } else {
           const q = P.plot(plot), first = state().first;
           if (!q || !(zone >= 1 && zone <= zones()) || (first && q.size !== 'flower')) return refuse('place', { plant: null });
           if (plants.some(o => o.zone === zone && o.plot === plot)) return refuse('taken', { plant: null });
           const k = kindFor(q.size !== 'flower' ? [q.size] : first ? ['small'] : ['small', 'large'], paint.colors);
-          p = { id: 1001 + Math.floor(Math.random() * 9e8), zone, plot, kind: k.key, stage: 1, max: steps(k.size), colors: paint.colors.slice(-14), seed: Math.floor(Math.random() * 2147483647), owner: 'me', tended: 0, posies: [] };
+          p = { id: 1001 + Math.floor(Math.random() * 9e8), zone, plot, kind: k.key, stage: (twice = twice && steps(k.size) > 2) ? 2 : 1, max: steps(k.size), colors: paint.colors.slice(-14), seed: Math.floor(Math.random() * 2147483647), owner: 'me', tended: 0, posies: [] };
           plants.push(p); works.set(p.id, []);
         }
         works.set(p.id, [...works.get(p.id).filter(w => !paint.works.includes(w)), ...paint.works]);
-        poured.set(charge, { id: p.id, gave }); paint.works = []; paint.colors = []; paint.charge = ticket(); send(p);
-        return { ...state(), ok: true, plant: json(p), reason: null, gave };
+        poured.set(charge, { id: p.id, gave, twice }); paint.works = []; paint.colors = []; paint.charge = ticket(); send(p);
+        return { ...state(), ok: true, plant: json(p), reason: null, gave, twice };
       },
       garden_wear: ({ p_plant: id }) => {
         member(); const p = id == null ? null : byId(id), no = id == null ? '' : !p || !isMine(p) ? 'notmine' : !['small', 'large', 'bush'].includes(P.KINDS[p.kind].size) ? 'kind' : p.stage < p.max ? 'young' : '';

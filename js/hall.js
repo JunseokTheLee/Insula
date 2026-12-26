@@ -37,6 +37,7 @@
   let magic = null;                 // what a snack I have eaten is doing, in words and on a sticker (js/hall-magic.js)
   let feel = null, tray = null;     // a bubble over my head, and choosing what it says (js/hall-feelings.js says who does what)
   let box = { on: false, stand: null, at: null, view: null, enter() {}, leave() {}, near: () => false, tap: () => false, drop() {}, update() {}, lively: false };      // the present box in an artist's room (js/hall-giftbox.js)
+  let treasure = { busy: false, enter() {}, leave() {}, update() {} };       // little parcels only I can see (js/hall-treasure.js)
   let guide = { on: false, start() {}, update() {}, told() {}, takes: () => false, newcomer() {} };       // until js/hall-guide.js has put it there
   let rooms = [], byId = new Map(), all = [], room = null;      // all: with those of artists I have blocked
   const WEAR = H.WEAR || ['head', 'face', 'neck'];
@@ -280,6 +281,8 @@
     if (H.gardenPads) pads = H.gardenPads.create({ THREE, world, actors, sound, settings, reduced, row: can.pet.parentElement, say, walk, anyOpen, cover, uncover, hide, sure, held: () => garden.holding, putDown: () => { if (garden.putDown) garden.putDown(); }, onWork: seePlayed, onItem: won, onHall: slot => { if (slot) openBag(slot); else openCloset(); } });
     if (H.atelier) atelier = H.atelier.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, net: () => net, row: can.pet.parentElement, say, ask, walk, goTo, toSeat, anyOpen, cover, uncover, hide, sure, calm, pushScreen, popScreen, member, room: () => room, moving: () => moving,
       look: () => mine.look, paint: () => (garden.on ? { of: garden.of, colors: garden.paint.colors } : null), artists: () => rooms.filter(r => r.kind === 'artist').map(r => r.artist.id), fruits: n => { if (H.fruits && H.fruits.set) H.fruits.set(n); } });
+    if (H.powers) H.powers.setup({ settings, actors, member, garden: () => garden.on });
+    if (H.treasure) treasure = H.treasure.create({ THREE, world, actors, sound, stage: root, settings, reduced, ready: () => !moving && !anyOpen() && !guide.on && !atelier.arranging && !document.hidden, give: found });
     if (H.guide) guide = H.guide.create({ THREE, world, actors, sound, settings, stage: root, mount, viewer, garden, pads, guest, canView, goTo, toSeat, openArt: openViewer, toArt: walkToArt, walk,
       busy: () => moving || !root.classList.contains('ready') || root.classList.contains('failed') || document.hidden || !!document.querySelector('.modal-overlay.open'),
       over: () => [closet, panels, join, garden, pads, parcel, atelier].some(p => p.isOpen),
@@ -293,7 +296,7 @@
     await enter(roomOf(params) || rooms[0], { at: params.get('artwork'), first: true });
     if (root.classList.contains('failed')) return;
     root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true');
-    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, pads, guide, box, parcel, atelier, greet, feel, tray, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
+    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, pads, guide, box, parcel, atelier, treasure, greet, feel, tray, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
     requestAnimationFrame(frame);
     if (params.has('closet')) openCloset();
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
@@ -310,7 +313,7 @@
   let asking = 0;
   function whoAmI() { if (!!me.id !== mine.signedIn || me.id !== actors.selfId) readMe(); }
   async function readMe() {
-    const turn = ++asking; if (tray) { tray.close(); tray.update({}); } net.leave(); actors.clear(); if (greet) greet.leave(); if (feel) feel.leave(); if (!me.id) back = null; else if (about) join.close();
+    const turn = ++asking; if (tray) { tray.close(); tray.update({}); } net.leave(); actors.clear(); if (H.powers) H.powers.clear(); if (greet) greet.leave(); if (feel) feel.leave(); if (!me.id) back = null; else if (about) join.close();
     const own = await H.data.loadMine({ bring: cameBack() }); if (turn !== asking) return;           // told twice: the later answer counts
     mine = own; actors.selfId = me.id; actors.dress(mine.look); actors.resume(); totals = null; readFlowers(room); showLogin();
     await garden.load(); if (turn !== asking) return; guide.newcomer(); garden.wear(); joinRooms({ rooms, byId, all });
@@ -356,7 +359,7 @@
     if (zones === null) { moving = false; await enter(byId.get('garden') || byId.get('main'), { from, first }); return; }       // no such zone (yet)
     if (open === null) { moving = false; await enter(last && last !== next && last.kind !== 'atelier' ? last : byId.get('main') || rooms[0], { first }); return; }       // an address, and that atelier is shut
     if (zones) joinRooms({ rooms, byId, all });
-    if (tray) { tray.close(); tray.update({}); } net.leave(); actors.clear(); if (greet) greet.leave(); if (feel) feel.leave(); garden.leave(); pads.leave(); box.leave(); atelier.leave(); flowers.clear(); if (eating) stopEating(); if (cats) cats.enter(null);
+    if (tray) { tray.close(); tray.update({}); } net.leave(); actors.clear(); if (greet) greet.leave(); if (feel) feel.leave(); garden.leave(); pads.leave(); box.leave(); atelier.leave(); treasure.leave(); flowers.clear(); if (eating) stopEating(); if (cats) cats.enter(null);
     if (hour == null || next.kind === 'main') hour = H.turn ? H.turn() : 0;       // (the very moment the doors in there are given their artists)
     try { await world.openRoom(next, { rooms, from, at, back, out: next.kind === 'artist' ? outside() : null }); } catch (e) { console.error('hall room error:', e); fail('hallLoadFailed'); return; }
     if (room !== next) return;
@@ -370,7 +373,7 @@
     const p = spots.find(q => (aim ? world.artAt(q.x, q.z) === aim && world.seats.every(k => Math.hypot(k.x - q.x, k.z - q.z) > 1) : !world.artAt(q.x, q.z))) || (aim ? s : spots[0]);
     actors.place(p.x, p.z, s.yaw); doorArmed = false; soakFor = 0; bound = faced = front = seen = craving = wish = null;
     try { box.enter(next); } catch (e) { console.error('hall present box error:', e); }
-    if (cats) cats.enter(next.kind === 'garden' || next.kind === 'atelier' ? null : next); garden.enter(next); atelier.enter(next); pads.enter(garden.zone); root.classList.toggle('garden', next.kind === 'garden');
+    if (cats) cats.enter(next.kind === 'garden' || next.kind === 'atelier' ? null : next); garden.enter(next); atelier.enter(next); pads.enter(garden.zone); treasure.enter(); root.classList.toggle('garden', next.kind === 'garden');
     $('hallRoomName').textContent = next.title; hide($('hallHome'), next.id === 'main'); homeName = homeName || $('hallHome').getAttribute('aria-label'); $('hallHome').setAttribute('aria-label', next.kind !== 'garden' && outside() ? tr('gardenCanGo') : homeName);
     document.title = `${next.title} | ${tr('hallTitle')} | Weavo`;
     readFlowers(next);
@@ -449,7 +452,7 @@
       // Mine is a share of theirs: nothing comes into my bag, I eat it here and
       // now — unless I am on my way somewhere, or have my hands full.
       if (moving || eating || !p || m.walking || m.hop || m.path || m.petting || craving || wish || Math.hypot(p.x - m.x, p.z - m.z) > COMPANY_RANGE + 1) return;
-      begin(act.key, true); together(id); actors.share(id, null, act.key); named(id, null); say(tr('hallGot', { item: window.hallItemName(act.key) }), 5);
+      begin(act.key, true); if (H.powers) H.powers.heard(act.deal); together(id); actors.share(id, null, act.key); named(id, null); say(tr('hallGot', { item: window.hallItemName(act.key) }), 5);
     }
   }
   // Who it is from is seen by whoever gets something, and the giver sees their own name.
@@ -638,6 +641,9 @@
   // What a finished game has given is in the wardrobe, or in the bag, at once.
   function won({ key, already }) { const i = window.hallItem(key); if (i && !already) mine.items.set(key, i.slot === 'snack' || i.slot === 'cat' ? (mine.items.get(key) || 0) + 1 : 1); }
 
+  // What lay in a little parcel (js/hall-treasure.js).
+  function found(r) { if (r.kind === 'item') won({ key: r.key }); else if (r.kind === 'atelier') { if (atelier.found) atelier.found(r.key); } else if (H.fruits && r.have != null) H.fruits.set(r.have); }
+
   // My doll close up, turned to where nothing hides it, in the part of the
   // screen the wardrobe leaves free (or the card about the colours on it).
   // faced: the way it looked before; front: the way to the camera, once it has shown its back; seen: the way the camera
@@ -708,7 +714,7 @@
     // before the answer would otherwise lose a snack without having seen it.
     begin(key);
     const r = await H.data.eatSnack(key);
-    if (r.ok) took(key, r.left); else { stopEating(); say(tr('hallSnackFailed')); }
+    if (r.ok) { took(key, r.left); if (H.powers) H.powers.got(r); } else { stopEating(); say(tr('hallSnackFailed')); }
   }
   // By oneself that is done on a bench; a snack that is shared may also be eaten standing, side by side.
   function begin(key, shared = false) { eating = { key, left: H.MEAL, shared, seat: actors.me.seat }; asked = new Set(); actors.eat(key); sound.play('eat'); }
@@ -730,16 +736,17 @@
   // One snack for two: both eat it at the same time, and then it is gone. The
   // one I am eating already was paid for when it came out, and begins anew, so
   // that we finish together; standing beside somebody I take one out for us.
+  // What it helps with (js/hall-treasure.js) it does for both: the database is told whom I share with.
   async function share(toId, key = null) {
-    const half = !key; if (half ? !eating : eating) return;
-    if (half) { key = eating.key; eating.left = H.MEAL; eating.shared = true; }
+    const half = !key, deal = H.powers && H.powers.on() ? H.powers.deal() : null; if (half ? !eating : eating) return;
+    if (half) { key = eating.key; eating.left = H.MEAL; eating.shared = true; if (deal) H.data.eatSnack(key, toId, true).then(r => H.powers.got(r, deal)); }
     else {
-      const r = await H.data.eatSnack(key); if (!r.ok) { say(tr('hallSnackFailed')); return; }
-      took(key, r.left); const m = actors.me; if (moving || m.walking || m.hop || eating) return;
+      const r = await H.data.eatSnack(key, deal ? toId : null); if (!r.ok) { say(tr('hallSnackFailed')); return; }
+      took(key, r.left); if (deal) H.powers.got(r, deal); const m = actors.me; if (moving || m.walking || m.hop || eating) return;
       begin(key, true);
     }
     if (!actors.peers.has(toId)) return;
-    together(toId); actors.share(null, toId, key); net.act({ type: 'share', to: toId, key, half }); named(null, toId); say(tr('hallGave', { item: window.hallItemName(key) }), 4);
+    together(toId); actors.share(null, toId, key); net.act({ type: 'share', to: toId, key, half, deal }); named(null, toId); say(tr('hallGave', { item: window.hallItemName(key) }), 4);
   }
   // ---------- presents ----------
   // One of my things becomes somebody else's: whoever stands beside me, or the
@@ -902,7 +909,8 @@
   // The picture before me. In the garden there is more to stand before. There it counts only while I look at it, or
   // looking after a plant beside it would take on its colours, and not on the pad of a game, which is what I came for.
   function gazing() { const m = actors.me, a = m.art; return a && (!garden.zone || (!pads.at && Math.abs(H.util.turnTo(H.util.heading(m.x, m.z, a.x, a.z), m.yaw)) < 0.7)) ? a : null; }
-  const lookFor = () => (garden.on ? Math.max(0.4, garden.seconds - FLIGHT / 1000) : SOAK_AFTER), hasColors = art => !garden.on || garden.wants(art.work);
+  // (After a drink half as long: js/hall-treasure.js.)
+  const lookFor = () => { const k = H.powers && H.powers.has('paint') ? 0.5 : 1; return garden.on ? Math.max(0.4, garden.seconds * k - FLIGHT / 1000) : SOAK_AFTER * k; }, hasColors = art => !garden.on || garden.wants(art.work);
   let inFlight = 0;                 // colours on their way to me
   function soak(art) {
     const colors = colorsOf(world.picture(art.work)); if (!colors.length) return;
@@ -931,7 +939,7 @@
     // fills the screen nothing is drawn at all, but life goes on, ten times a
     // second: I still reach the artwork I was sent to, the others still walk.
     const hidden = (viewer.isOpen && viewer.covers) || pads.isOpen || atelier.covers;
-    const lively = actors.lively || world.busy || garden.busy || pads.busy || atelier.busy || box.lively || closet.isOpen || Math.hypot(world.walk().x, world.walk().z) > 0.05;
+    const lively = actors.lively || world.busy || garden.busy || pads.busy || atelier.busy || treasure.busy || box.lively || closet.isOpen || Math.hypot(world.walk().x, world.walk().z) > 0.05;
     if (now - last < (hidden && !atelier.covers ? 95 : lively ? 0 : 30)) return;
     // A slow phone draws fewer pictures, but everybody still walks as fast as
     // elsewhere: a long moment is walked in several short steps.
@@ -950,6 +958,7 @@
     world.follow({ x: m.x, z: m.z, yaw: seen != null ? seen : m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, along: mate() || garden.beheld, keep: tray && tray.isOpen ? tray.keep(m) : cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : m.size < 0.9 && !moving && root.classList.contains('can') ? { x: m.x, y: 0.12 + (m.seat ? m.seat.y : 0), z: m.z, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); box.update(dt); guide.update(dt); actors.closer(world.camera); actors.clearView(world.camera); world.render(); if (greet) greet.update();
     if (magic) magic.update(!moving && !guide.on && !anyOpen());
     if (feel) { feel.update(); tray.update({ on: !moving && !guide.on && !anyOpen() && !atelier.arranging && $('hallAsk').hidden, near: toTell() != null, walking: m.walking }); }
+    treasure.update(dt);
   }
   // Whether a door is before me as the camera sees it, not the one I have just come through.
   function ahead(d) { const m = actors.me, c = world.camera.position; return Math.abs(H.util.turnTo(H.util.heading(m.x, m.z, d.x, d.z), H.util.heading(c.x, c.z, m.x, m.z))) < 1.4; }

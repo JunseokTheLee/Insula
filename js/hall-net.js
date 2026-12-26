@@ -157,6 +157,7 @@
     const more = extraOf(l), sewn = l.patches || [], out = [l.colors.map(c => c.slice(1)).join(''), l.head || 0, l.face || 0, l.neck || 0];
     if (more) out.push(sewn, l.flower || 0, more); else if (l.flower) out.push(sewn, l.flower); else if (sewn.length) out.push(sewn);
     return out;
+  }
   // The snack, the one it was eaten with, seconds left, the first letters of whom it was eaten with.
   const spell = m => (m && m.left > 5 ? { e: [m.key, m.other || 0, Math.round(m.left), m.mate || 0] } : null);
   function unspell(e, ago = 0) {
@@ -462,7 +463,7 @@
         call(on.act, p.id, { type: 'water', zone: m.z, plot: m.n, plant: m.p, colors: (m.c.match(/.{6}/g) || []).map(c => '#' + c) });
       if (m.t === 'flower' && Number.isSafeInteger(m.w)) call(on.act, p.id, { type: 'flower', work: m.w });
       const item = typeof m.g === 'string' ? window.hallItem(m.g) : null, to = seen.get(m.to);
-      if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'share', to: m.to, key: item.key, half: !!m.h });
+      if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'share', to: m.to, key: item.key, half: !!m.h, deal: Number.isInteger(m.s) && m.s > 0 && m.s < 2147483648 && within(m.x, 200) && within(m.z, 200) ? { seed: m.s, x: m.x, z: m.z } : null });
       if (m.t === 'present' && item && item.key !== 'sprout' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'present', to: m.to, key: item.key });
       if (m.t === 'wave' && m.to !== p.id && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'wave', to: m.to, back: !!m.b });
       if (m.t === 'invite' && m.to !== p.id && m.to === self) call(on.act, p.id, { type: 'invite', to: m.to });
@@ -572,7 +573,7 @@
       if (a.type === 'feel') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'feel', f: a.key, to: a.to || 0 }); return; }
       if (a.type === 'water') send('a', { i: self, k: key, t: 'water', z: a.zone, n: a.plot, p: Number(a.plant), c: a.colors.map(c => c.slice(1)).join('') });
       else if (a.type === 'flower') send('a', { i: self, k: key, t: 'flower', w: Number(a.work) });
-      else if (a.type === 'share') send('a', { i: self, k: key, t: 'gift', to: a.to, g: a.key, h: a.half ? 1 : 0 });
+      else if (a.type === 'share') send('a', { i: self, k: key, t: 'gift', to: a.to, g: a.key, h: a.half ? 1 : 0, ...(a.deal && { s: a.deal.seed, x: a.deal.x, z: a.deal.z }) });
       else if (a.type === 'present') send('a', { i: self, k: key, t: 'present', to: a.to, g: a.key });
       else if (a.type === 'box') send('a', { i: self, k: key, t: 'box', g: a.key });
       else if (a.type === 'cat') send('a', { i: self, k: key, t: 'cat', c: a.cat, g: a.key, x: r2(a.x), z: r2(a.z), at: a.at });

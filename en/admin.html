@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-163046">
-<link rel="stylesheet" href="/css/kit.css?v=20261226-163046">
-<link rel="stylesheet" href="/css/base.css?v=20261226-163046">
-<link rel="stylesheet" href="/css/admin.css?v=20261226-163046">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-163117">
+<link rel="stylesheet" href="/css/kit.css?v=20261226-163117">
+<link rel="stylesheet" href="/css/base.css?v=20261226-163117">
+<link rel="stylesheet" href="/css/admin.css?v=20261226-163117">
 </head>
 <body>
 
@@ -522,6 +522,17 @@
                 <label for="adminHallTreatPair">The same after <strong>eating together</strong> (seconds): for two who ate side by side; a ribbon joins them while they are close. <em>(default: 300)</em></label>
                 <div class="admin-range"><input id="adminHallTreatPair" type="range" min="0" max="600" step="10" data-setting="hallTreatTogether" disabled><output for="adminHallTreatPair" data-setting-output="hallTreatTogether">300</output></div>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallTreatPowers" disabled> <strong>What a snack helps with</strong> &mdash; while its effect is seen, a drink gathers paint twice as fast, a bite lets hidden treasures turn up in the rooms, and a sweet lets plants grow two steps at a time. Two who share a snack both have it. Applying <code>0089 snack_powers</code> in the "DB updates" tab switches this on; do not switch it on before. Off, only the effect itself is seen. <em>(default: off)</em></label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallTreasures"><strong>Hidden treasures</strong> after one snack: in each there are picture fruits, something to wear or a piece of furniture for the atelier. Two who share a snack find one more each. 0: none. <em>(default: 3)</em></label>
+                <div class="admin-range"><input id="adminHallTreasures" type="range" min="0" max="10" step="1" data-setting="hallTreasurePerSnack" disabled><output for="adminHallTreasures" data-setting-output="hallTreasurePerSnack">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallTreasureDaily"><strong>Hidden treasures</strong> one person can find within 24 hours, however much they eat. <em>(default: 15)</em></label>
+                <div class="admin-range"><input id="adminHallTreasureDaily" type="range" min="0" max="100" step="1" data-setting="hallTreasureDaily" disabled><output for="adminHallTreasureDaily" data-setting-output="hallTreasureDaily">15</output></div>
+              </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallRoomMin">Artworks for a <strong>room of one's own</strong>: an artist with this many public artworks gets a room automatically; the others hang in the main room. <em>(default: 3)</em></label>
                 <div class="admin-range"><input id="adminHallRoomMin" type="range" min="1" max="10" step="1" data-setting="hallArtistRoomMin" disabled><output for="adminHallRoomMin" data-setting-output="hallArtistRoomMin">3</output></div>
@@ -952,16 +963,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261226-163046"></script>
-<script src="/js/i18n/en.js?v=20261226-163046"></script>
-<script src="/js/common.js?v=20261226-163046"></script>
-<script src="/js/auth.js?v=20261226-163046"></script>
-<script src="/js/guest.js?v=20261226-163046"></script>
-<script src="/js/notifications.js?v=20261226-163046"></script>
-<script src="/js/push.js?v=20261226-163046"></script>
-<script src="/js/color-engine.js?v=20261226-163046"></script>
-<script src="/js/matching.js?v=20261226-163046"></script>
-<script src="/js/admin-db.js?v=20261226-163046"></script>
-<script src="/js/admin.js?v=20261226-163046"></script>
+<script src="/js/supabase-client.js?v=20261226-163117"></script>
+<script src="/js/i18n/en.js?v=20261226-163117"></script>
+<script src="/js/common.js?v=20261226-163117"></script>
+<script src="/js/auth.js?v=20261226-163117"></script>
+<script src="/js/guest.js?v=20261226-163117"></script>
+<script src="/js/notifications.js?v=20261226-163117"></script>
+<script src="/js/push.js?v=20261226-163117"></script>
+<script src="/js/color-engine.js?v=20261226-163117"></script>
+<script src="/js/matching.js?v=20261226-163117"></script>
+<script src="/js/admin-db.js?v=20261226-163117"></script>
+<script src="/js/admin.js?v=20261226-163117"></script>
 </body>
 </html>

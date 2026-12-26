@@ -27,6 +27,7 @@
 //   atelier.writeLetter()           asks whether to leave one in the atelier I am in
 //   atelier.way(d) -> { name } | null     in somebody else's: d 1 or -1 leads on to another one ('' while it is not known whose)
 //   atelier.stroll(d)               and goes there; whoever has shut the door meanwhile is passed over
+//   atelier.found(key)              one more of it is mine: found in the hall (js/hall-treasure.js)
 //   atelier.arranging               furniture is being moved about: taps and buttons are the shop's
 //   atelier.covers                  the camera draws the screen itself · atelier.busy  every frame counts
 //
@@ -347,6 +348,7 @@
 
     return {
       on, withRooms, room, knock, before, enter, leave, update, tap, offers, met: friends, heard, mayVisit, askWho, close, refit, villageOn, village: openVillage, way, stroll, lettersCame, writeLetter() { if (letters) letters.write(); }, get letters() { return letters; },
+      found(key) { if (own && own.owned) own.owned.set(key, (own.owned.get(key) || 0) + 1); if (shop && shop.found) shop.found(key); },
       get here() { return here; }, get arranging() { return arranging; }, get covers() { return !!(photo && photo.covers); }, get shop() { return shop; }, get photo() { return photo; }, get home() { return home(); },
       get busy() { return arranging || !!(photo && photo.busy) || !!(life && here && life.lively) || !!(here && letters && letters.lively) || !!(world.atelier && world.atelier.busy); },
       get isOpen() { return card.open || !!(village && village.isOpen) || !!(letters && letters.isOpen) || !!(shop && shop.isOpen) || !!(photo && photo.isOpen); },
