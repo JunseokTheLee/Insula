@@ -252,6 +252,8 @@ const T = {
   catLifeCanFar: 'Tap one while it is with you to see it', catLifeShowFar: '{name} will show you when you are together', catLifeDressTitle: 'Dress {name} up', catLifePlace_neck: 'Neck', catLifePlace_head: 'Head', catLifePlace_back: 'Back',
   catLifeNothingOn: 'What would suit it?', catLifeTry: 'Tap something to try it on', catLifePutOn: 'Put it on', catLifeTakeOff: 'Take it off', catLifeWorn: 'On now', catLifeOwn: 'Yours', catLifeGift: 'A gift',
   catLifeGiftHow: 'It brings you this one from your walks together', catLifeGetYes: 'Yes, please', catLifeGo: 'Yes, let us go', catLifeNotNow: 'Not now', catLifeMenu: 'Find a cat to be friends with', catLifeMenuFind: 'To the cat I have chosen',
+  catGuestFull: '{name} is full from your treat today. Come again tomorrow', catGuestNot: '{name} cannot have a treat just now', catGuestGiven: '{name} has seen the treat and comes closer', catGuestCame: 'A visitor has given {name} a treat',
+  catGuestOne: '{name} came by and left a treat', catGuestTwo: '{a} and {b} came by and left treats', catGuestMany: '{a}, {b} and others came by and left treats',
   // ---- (cats end)
   hallCatSnackFailed: "The treat couldn't be taken out. Please try again in a moment",
   hallCatPetted: 'The cat is purring happily', hallCatNone: 'There is no cat in this room just now. You can give it when you meet one', hallCatAway: 'The cat has wandered off',

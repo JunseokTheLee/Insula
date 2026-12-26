@@ -16,6 +16,10 @@
 //   mates.play() -> bool    a game with it: one of its toys at home, else something of its own
 //   mates.mood(key)         one of MOODS · mates.arrived   where it was to lead me it is now · mates.apart   metres from me to it
 //   mates.stay(on)          it does nothing of itself while a card about it is open
+//   mates.host              the cat that lives in the atelier I am visiting, or null
+//   mates.brought(owner, key, by) -> spot      somebody visiting has laid a treat before themselves for the cat at home here (by: their
+//                           person of actors, or me): it looks for a while, comes, eats, rubs against them. For actors.treat. null: not just now
+//   mates.strokes(owner, by) -> spot           …strokes it; as mates.pet
 //
 // WHAT IT DOES OF ITSELF is the heart of it (whim): now and then, when I stand
 // still and nothing else goes on, it comes to me and rubs against my leg, rolls
@@ -357,7 +361,7 @@
       if (m.down && !homely) m.down = null;
       if (m.bye) { m.bye -= dt; if (!m.path && !m.left) { m.left = true; const k = world.doors.slice().sort((x, y) => dist(x, m) - dist(y, m))[0]; if (k) { const f = forward(k.yaw); m.body.rest('stand'); aim(m, keep(k.x - f.x * 0.4, k.z - f.z * 0.4), 2.2); } } if (m.path) walk(m, dt); if (m.bye <= 0 || hidden(m) || !m.path) m.bye = -1; return; }
       if (!person) { m.v = 0; return; }
-      if (m.pet) { m.stroked = Date.now() < m.pet.to; if (m.stroked && !m.pet.over && dist(m, person) < 1.9) { if (m.path) walk(m, dt); else { if (m.y < 0.05 && b.state !== 'sleep' && b.state !== 'curl') { face(m, m.pet.yaw(), dt, 3); b.rest('stand'); } b.look(person.x, 0.8, person.z); } return; } m.pet = null; m.stroked = false; b.look(null); m.whim = Math.max(m.whim, 12); }
+      if (m.pet) { const by = m.pet.by, comes = m.pet.comes && m.steps.length > 0; m.stroked = Date.now() < m.pet.to; if (m.stroked && !m.pet.over && (comes || dist(m, by) < 1.9)) { if (comes) carryOut(m, dt); else if (m.path) walk(m, dt); else { if (m.y < 0.05 && b.state !== 'sleep' && b.state !== 'curl') { face(m, m.pet.yaw(), dt, 3); b.rest('stand'); } b.look(by.x, 0.8, by.z); } return; } m.pet = null; m.stroked = false; b.look(null); m.whim = Math.max(m.whim, 12); }
       if (homely && home) {
         const busy = m.mine && h.atelier() && h.atelier().arranging; if (busy) { if (m.down) { plan(m, 'wait', [{ rest: 'sit', for: 0.1 }]); return; } if (m.doing !== 'aside') { drop(m); m.doing = 'aside'; b.rest('sit'); } const q = keep(m.x, m.z); m.x = q.x; m.z = q.z; return; }
         if (m.greets != null && (m.greets -= dt) < 0) { m.greets = null; greet(m, person); return; }
@@ -373,10 +377,17 @@
       tag(m, person, dt); m.whim -= dt; if (m.whim < 0 && m.doing === 'wait' && !m.path) { m.whim = pause(m); if (idle(person)) { if (m.mine) whim(m, person); else if (Math.random() < 0.5) b.mood(any(['glad', 'curious', 'sleepy'])); } }
     }
     function eats(m, dt) {
-      const k = m.meal, b = m.body; k.t += dt; if (k.t < 0.8) { face(m, k.yaw, dt, 4); return; } if (!k.down) { k.down = true; root.add(k.model); b.look(null); b.rest('eat'); }
+      const k = m.meal, b = m.body; if (k.to && !comes(m, k, dt)) return; k.t += dt; if (k.t < 0.8) { face(m, k.yaw, dt, 4); return; } if (!k.down) { k.down = true; root.add(k.model); b.look(null); b.rest('eat'); }
       const u = (k.t - 1.5) / 4.4, n = Math.floor(clamp(u, 0, 1) * 8); k.model.position.set(k.at.x, k.at.y, k.at.z); k.model.scale.setScalar(k.size * Math.cbrt(Math.max(0.001, 1 - n / 8))); if (n > k.bites) { k.bites = n; if (b.onSound) b.onSound('catEat'); }
-      if (u >= 1) { k.model.removeFromParent(); m.meal = null; m.eating = false; b.rest('stand'); b.mood('love'); if (b.onSound) b.onSound('purr'); m.whim = Math.max(m.whim, 10); }
+      if (u >= 1) { k.model.removeFromParent(); m.meal = null; m.eating = false; b.rest('stand'); b.mood('love'); if (b.onSound) b.onSound('purr'); m.whim = Math.max(m.whim, 10); if (k.by && (k.by === me || actors.peers.get(k.by.id) === k.by) && dist(m, k.by) < 3) thanks(m, k.by); }
     }
+    // What a visitor has brought lies before them: it looks at it for a while, then it comes. true: it is there.
+    function comes(m, k, dt) {
+      const b = m.body, s = m.steps[0]; k.waits += dt; if (!k.lies && k.waits > 0.9) { k.lies = true; k.model.position.set(k.at.x, k.at.y, k.at.z); root.add(k.model); }
+      if (b.busy || (s && s.begun && (s.play || s.jump))) { read(m); if (s) carryOut(m, dt); return false; } if (m.steps.length && k.waits < 14) { carryOut(m, dt); return false; }
+      drop(m); if (dist(m, k.at) < 0.6) k.yaw = heading(m.x, m.z, k.at.x, k.at.z); else { const f = forward(k.yaw = heading(m.x, m.z, k.by.x, k.by.z)); k.at = { x: m.x + f.x * 0.35, y: m.y + 0.01, z: m.z + f.z * 0.35 }; } k.to = null; return true;
+    }
+    function thanks(m, o) { const look = () => faceOf(o); plan(m, 'show', [{ go: () => beside(m, o, 0.56), pace: 0.9 }, { run: () => { m.body.mood('love'); notice(o, m, 4); } }, { play: 'rub', at: look }, { rest: 'sit', for: 6, look }]); }
     function update(dt, wall) {
       clock += dt; made = false; if (!room) return; dt = Math.min(dt, 0.1); if (own && !mine) appear(); if ((softAt -= dt) < 0) { softAt = 2; flowers(); } if (room.kind === 'atelier') changed();
       const every = [mine, ...others.values(), ...hosts.values()].filter(Boolean), cam = world.camera.position; list = every.filter(m => m.body && m.body.root.visible);
@@ -444,16 +455,30 @@
     }
     function down() { if (!mine || !mine.nest || mine.nest.back) return; put(mine); tell(mine, 'come', true); }
     // A hand on it: one that sleeps or lies up on something stays as it is, any other comes to my knee.
-    function pet() {
-      const m = ready(); if (!m || m.nest || m.meal || m.body.busy || dist(m, me) > 1.9) return null; const rests = m.y > 0.05 || ['sleep', 'curl', 'loaf'].includes(m.body.state), to = rests ? m : beside(m, me, 0.56), t = Date.now(), wait = rests ? 0 : dist(m, to) / 1.0 + 0.45; if (rests && dist(m, me) > 1.25) return null;
-      if (rests) { m.steps = m.steps.slice(0, 1); if (m.steps[0]) m.steps[0].for = Math.max(m.steps[0].for || 0, (m.steps[0].t || 0) + 9); } else { drop(m); m.body.rest('stand'); aim(m, to, 1.2); }
-      const p = m.pet = { from: t + wait * 1000 + 350, to: t + wait * 1000 + 6350, over: false, yaw: () => heading(m.x, m.z, me.x, me.z) + 1.15 * m.side }; m.stroked = true; m.wait = null; setTimeout(() => { if (m.pet === p && m.body && !p.over) { m.body.mood('love'); if (m.body.onSound) m.body.onSound('purr'); } }, wait * 1000 + 900);
-      return { x: to.x, y: m.y, z: to.z, from: p.from, to: p.to, cat: m, hand: () => (m.body && !p.over && Date.now() < p.to + 50 ? m.body.hand() : null), stop() { p.over = true; p.to = Math.min(p.to, Date.now() + 300); } };
+    // For somebody else it may be anywhere as I see it: then it comes all the way. A second hand joins the first, and it stays for both.
+    const pet = () => palm(ready(), me);
+    function palm(m, o) {
+      if (!m || m.nest || m.meal || m.body.busy) return null; const d = dist(m, o), far = d > 1.9, shared = !far && m.stroked && m.pet && !m.pet.over ? m.pet : null, still = !!shared || m.y > 0.05 || ['sleep', 'curl', 'loaf'].includes(m.body.state); if (o === me && (far || (still && d > 1.25))) return null;
+      const rests = still && d < 1.25, all = !rests && (far || m.y > 0.05), to = rests ? m : beside(m, o, 0.56), t = Date.now(), pace = all ? clamp(d / 2, 1.2, 3) : 1.2, wait = rests ? 0 : dist(m, to) / (all ? pace * 0.9 : 1.0) + 0.45 + (m.y > 0.05 ? 1.1 : 0);
+      if (rests) { m.steps = m.steps.slice(0, 1); if (m.steps[0]) m.steps[0].for = Math.max(m.steps[0].for || 0, (m.steps[0].t || 0) + 9); } else if (all) { plan(m, 'pet', [{ go: to, pace }]); } else { drop(m); m.body.rest('stand'); aim(m, to, 1.2); }
+      const p = m.pet = { by: o, comes: all, from: t + wait * 1000 + 350, to: t + wait * 1000 + 6350, over: false, yaw: shared ? shared.yaw : () => heading(m.x, m.z, o.x, o.z) + 1.15 * m.side }; m.stroked = true; m.wait = null; setTimeout(() => { if (m.pet === p && m.body && !p.over) { m.body.mood('love'); if (m.body.onSound) m.body.onSound('purr'); } }, wait * 1000 + 900);
+      return { x: to.x, y: rests ? m.y : 0, z: to.z, from: p.from, to: p.to, cat: m, hand: () => (m.body && !p.over && Date.now() < p.to + 50 ? m.body.hand() : null), stop() { p.over = true; p.to = Math.min(p.to, Date.now() + 300); } };
     }
     function feed({ key } = {}) {
       const m = ready(); if (!m || m.nest || m.meal || m.body.busy || dist(m, me) > 3) return null; const model = H.items && H.items.build(THREE, key); if (!model) return null;
       if (m.down) { const q = m.down; m.body.stop(); m.x = q.x; m.y = 0; m.z = q.z; m.down = null; } drop(m); m.body.rest('stand'); const yaw = heading(m.x, m.z, me.x, me.z), f = forward(yaw), at1 = { x: m.x + f.x * 0.35, y: 0.01, z: m.z + f.z * 0.35 };
       m.meal = { model, at: at1, yaw, t: 0, bites: 0, size: model.scale.x || 1 }; m.eating = true; m.wait = null; return at1;
+    }
+    // ---------- visitors ----------
+    // The one at home here: mine for those who visit me, or that of whoever I visit.
+    const homely = owner => { const m = owner === actors.selfId ? (room && room.mine ? ready() : null) : hosts.get(owner); return m && m.body && atHome(m) ? m : null; };
+    function brought(owner, key, o = me) {
+      const m = homely(owner); if (!m || !o || m.nest || m.meal) return null; if (m.body.busy) m.body.stop(); if (m.body.busy) return null; const model = H.items && H.items.build(THREE, key); if (!model) return null; read(m);
+      const yaw = heading(o.x, o.z, m.x, m.z); let at1 = null, to = null;
+      for (const a of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) { const f = forward(yaw + a), p = { x: o.x + f.x * 0.66, y: 0.01, z: o.z + f.z * 0.66 }, q = { x: o.x + f.x * 1.01, z: o.z + f.z * 1.01 }; if (isFree(p.x, p.z) && isFree(q.x, q.z) && crowd().every(c => dist(c, q) > 0.45) && cats().every(c => c === m || dist(c, q) > 0.4)) { at1 = p; to = q; break; } }
+      if (!to) { to = beside(m, o, 0.8); const f = forward(heading(to.x, to.z, o.x, o.z)); at1 = { x: to.x + f.x * 0.35, y: 0.01, z: to.z + f.z * 0.35 }; }
+      if (m.pet) { m.pet.over = true; m.pet.to = Math.min(m.pet.to, Date.now() + 300); m.pet = null; m.stroked = false; } m.greets = null; m.meal = { model, at: at1, by: o, to, waits: 0, yaw: 0, t: 0, bites: 0, size: model.scale.x || 1 }; m.eating = true;
+      plan(m, 'meal', [{ rest: 'stand', for: 1.7, look: () => ({ x: at1.x, y: 0.1, z: at1.z }) }, { go: to, pace: 0.8 }]); m.body.mood('curious'); return at1;
     }
     function play() {
       const m = ready(); if (!m || m.nest || m.meal || m.body.busy) return false; const toy = atHome(m) && home && !m.down && toyFor(m);
@@ -464,6 +489,7 @@
     return {
       get mine() { return mine && mine.body && !mine.bye ? mine : null; }, get here() { return list; }, get c() { return own ? P.write(own) : undefined; }, get held() { return mine && mine.nest && !mine.nest.back ? mine.nest.which : null; },
       get busy() { return list.some(m => m.v > 0.05 || !!m.nest || !!m.meal || (m.body && m.body.busy) || m.pop < 1); }, get apart() { return mine && mine.body ? dist(mine, me) : Infinity; }, get arrived() { return !!(mine && mine.leads && mine.leads.there); },
+      get host() { for (const m of hosts.values()) if (m.body && atHome(m)) return m; return null; }, brought, strokes: (owner, o = me) => palm(homely(owner), o),
       set, others: of, heard, tapped, enter, leave, update, call, trick, pet, feed, play, put: down, near: () => !!ready() && dist(mine, me) < NEAR, stay(on) { calmed = !!on; }, mood(key) { const m = ready(); if (m) m.body.mood(key); },
       lead(to) { if (!mine) return; const l = mine.leads; if (!to) { mine.leads = null; mine.wait = null; mine.path = null; return; } if (l && Math.hypot(l.x - to.x, l.z - to.z) < 0.05) return; const q = keep(to.x, to.z); mine.leads = { x: q.x, z: q.z, there: false, waits: 0, astray: false }; if (mine.steps.length && mine.doing !== 'call') drop(mine); mine.path = null; },
       home() { home = null; },

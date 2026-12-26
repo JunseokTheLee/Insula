@@ -664,6 +664,9 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="catWearEnabled" disabled> <strong>고양이 꾸미기</strong> — 목걸이·모자·날개 같은 꾸미기를 그림열매로 사거나 산책 선물로 받아 입힙니다. DB 업데이트 <code>cat_walks</code>가 적용되면 스스로 켜집니다. 끄면 새로 사거나 갈아입힐 수 없고, 가진 것은 그대로 남습니다.</label>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="catGuestTreats" disabled> <strong>놀러 간 집 고양이에게 간식</strong> — 남의 아뜰리에에서 그 집에 있는 고양이에게 하루 한 번 간식을 주고, 언제든 쓰다듬을 수 있습니다. 주인은 고양이 카드에서 누가 다녀갔는지 봅니다. 알림은 보내지 않고, 주인과의 정과 기술은 바뀌지 않습니다. DB 업데이트 <code>cat_guest_treat</code>가 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다.</label>
+              </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminCatTreats">고양이가 <strong>나를 믿기까지 필요한 간식 수</strong>: 쓰다듬기도 두 번 필요합니다. 이미 믿게 된 고양이는 그대로입니다. <em>(기본: 5)</em></label>
                 <div class="admin-range"><input id="adminCatTreats" type="range" min="1" max="20" step="1" data-setting="catTreats" disabled><output for="adminCatTreats" data-setting-output="catTreats">5</output></div>
