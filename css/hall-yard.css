@@ -10,19 +10,24 @@
 /* How many fruits I have is said where it matters, on the tiles and in the sheet: up there are the news. */
 .hall.arranging .hallg-purse{opacity:0;pointer-events:none;}
 
+/* A tile is as large as ever however large the letters of a phone are set, so its name is too. */
+.hallyd .hallas-list .h-tile{font-size:calc(13px * var(--tx));}
+
 /* All the tiles are in one row, or one grid: a word stands before those that belong together. */
 .hallyd-word{
   --font:var(--h-cute);flex:none;align-self:center;box-sizing:border-box;width:max-content;max-width:78px;padding:0 2px 0 10px;border-left:2px dashed var(--h-stitch);
   font-size:calc(14px * var(--tx));line-height:1.25;color:var(--h-ink-2);word-break:keep-all;text-wrap:balance;
 }
 .hallas-list > .hallyd-word:first-child{border-left:0;padding-left:0;}
-.hallyd .h-tile.hallyd-first{--face:var(--h-butter);--lip:var(--h-butter-lip);justify-content:center;gap:6px;font-size:15px;} .hallyd-first .hi{font-size:40px;}
+.hallyd .h-tile.hallyd-first{justify-content:center;gap:6px;font-size:calc(15px * var(--tx));} .hallyd-first .hi{font-size:40px;}
 .hallyd .hallas-list .h-tile[aria-pressed="true"]{--face:#ffe9ae;box-shadow:inset 0 0 0 3px var(--h-coral),0 1px 0 var(--h-coral-lip);}
 /* Up in the atelier just now: it can be seen, and says so when it is pressed. */
 .hallyd-off{--face:var(--h-oat);} .hallyd-off > :not(.h-badge){opacity:.62;}
-/* What is not mine yet has its price under it. */
-.hallas-list .hallyd-get{--face:#fffaf0;} .hallyd-get .atelier-item-pic{margin-block:-7px -9px;} .hallyd-get > span:not([class]){-webkit-line-clamp:1;}
-.hallyd-get .hallas-cost{padding:1px 9px 0 5px;font-size:14px;} .hallyd-get .hallas-cost .hi{font-size:18px;}
+/* ("Round stepping stone" in two lines) */
+.hallas-list[data-tab="front"] .h-tile{padding-inline:1px;letter-spacing:-.15px;}
+/* What is not mine yet has its price on its picture: under it there is room for one line of a name only. */
+.hallas-list .hallyd-get{--face:#fffaf0;}
+.hallyd-get .hallas-cost{position:absolute;right:3px;top:3px;padding:1px 8px 0 4px;font-size:calc(13.5px * var(--tx));} .hallyd-get .hallas-cost .hi{font-size:16px;}
 
 /* The colours: eight dots each for the roof, the walls and the door. */
 .hallyd-paint{flex:none;align-self:center;display:grid;justify-items:center;gap:3px;padding:5px 10px 6px;border-radius:22px;background:var(--h-milk);box-shadow:0 3px 0 var(--h-lip);}
@@ -39,6 +44,11 @@
 @media (min-aspect-ratio:1/1){
   .hallyd-word{grid-column:1/-1;align-self:end;width:auto;max-width:none;padding:9px 2px 0;border-left:0;border-top:2px dashed var(--h-stitch);} .hallas-list > .hallyd-word:first-child{border-top:0;padding-top:0;}
   .hallyd-paint{grid-column:1/-1;} .hallyd-dot{touch-action:pan-y;} .hallyd .hallas-tabs .h-tab{flex:1 1 auto;}
+}
+/* On a phone held sideways the roof is up there, where one looks while its colour is chosen: the words go down, and nothing is counted. */
+@media (min-aspect-ratio:1/1) and (max-height:480px){
+  .hall.arranging:is([data-yard="colours"],[data-yard="front"]) .hall-hint{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));}
+  .hall:is([data-yard="colours"],[data-yard="front"]) .hallyd .hallas-pill{opacity:0;}
 }
 @media (min-aspect-ratio:1/1) and (max-width:760px){ .hallyd-dots{grid-template-columns:repeat(4,39px);} .hallyd-dot{width:39px;} }
 @media (min-aspect-ratio:1/1) and (min-height:481px){ .hallyd-dot{height:42px;} .hallyd-paint{padding:9px 10px 10px;gap:6px;} }

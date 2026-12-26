@@ -57,7 +57,10 @@
 //   world.yard      my own yard, while it is arranged; null where I have none: show(yard) it looks like this from now on, at once (returns what setYards
 //                   returns) · hold(i | null) -> THREE.Group, thing i and what stands on it taken out to be moved about · place(thing, y) -> { x, y, z, ry }
 //                   · pick(x, y) -> { kind: 'yard-thing', index } | null · ground(x, y) -> { u, d } | null, both from a pointer's place ·
-//                   look(on, part) the camera looks down at all of it; that part (0.4) of the screen is covered: the lower one, on a wide screen the right one
+//                   look(on, part, side) the camera looks down at all of it, with the lower part (0.4) of the screen and that much of its right
+//                   side (0) covered · zoom: how near it has been brought since, 1: as at first
+//                   world.pick then also answers { kind: 'yard-thing', lot, index, key, seat, x, z }: x, z its middle; seat: one of
+//                   world.seats, or null
 //   world.homes     the houses of the garden's lane, [] where there is none; world.setHomes(list) says who lives there, world.setInside(list, mine)
 //                   whether somebody is in there now (gone again with every new owner); world.sign: the
 //                   sign at its end, { x, z, r, stand }, or null (THE LANE, js/hall-garden-plan.js). world.homeKept = home => bool:
@@ -518,7 +521,7 @@
       catSpots: [], catWalk: [], homes: [], lots: [], sign: null, gift: null, cats: [], plants: null, onTap: null,
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy) || (p.yards && p.yards.busy))); },
-      get hand() { return rig.hand; }, get far() { return rig.look ? yardDist(rig.look.part) * rig.lz : rig.want; },
+      get hand() { return rig.hand; }, get far() { return rig.look ? yardDist(rig.look) * rig.lz : rig.want; },
       openRoom, doorTo, setPlants, setHomes, setLots, setYards, covered: coveredPlots, get yard() { return ownLot() ? yard : null; }, shutHome, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, p.lots ? { ...how, taken: [...((how && how.taken) || []), ...coveredPlots()], lot: (ownLot() || { n: 0 }).n } : how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
       picture(work) { const a = byWork.get(work.id); return (a && (a.sharp || a.img)) || null; },
     };
@@ -747,7 +750,8 @@
       place(t, y = 0) { const k = ownLot(); return k ? H.yardScene.stand(k.i, t, y) : null; },
       pick(x, y) { const k = ownLot(); if (!k || !p.yards) return null; aim(x, y); const hit = p.yards.thingAt(caster.ray.origin, caster.ray.direction); return hit && hit.yard === k.i ? { kind: 'yard-thing', index: hit.index } : null; },
       ground(x, y) { const k = ownLot(); if (!k) return null; aim(x, y); const o = caster.ray.origin, v = caster.ray.direction; if (v.y > -0.01) return null; const t = -o.y / v.y, l = V.LOTS[k.i], c = Math.cos(l.yaw), s = Math.sin(l.yaw), dx = o.x + v.x * t - l.x, dz = o.z + v.z * t - l.z; return { u: c * dx - s * dz, d: -s * dx - c * dz }; },
-      look(on, part = 0.4) { const k = ownLot(), to = on && k ? { i: k.i, part } : null; halt(); if (to && !rig.look) { rig.ly = rig.lp = 0; rig.lz = 1; } rig.vy = rig.vp = 0; if (to) rig.over = to; rig.look = to; if (p && p.yards) p.yards.first = to ? to.i : -1; },
+      get zoom() { return rig.look ? rig.lz : 1; },
+      look(on, part = 0.4, side = 0) { const k = ownLot(), to = on && k ? { i: k.i, part: clamp(part, 0, 0.7), side: clamp(side, 0, 0.6) } : null; halt(); if (to && !rig.look) { rig.ly = rig.lp = 0; rig.lz = 1; } rig.vy = rig.vp = 0; if (to) rig.over = to; rig.look = to; if (p && p.yards) p.yards.first = to ? to.i : -1; },
     };
     function setLots(list, { choosing = false, room = p && p.room.id } = {}) {
       Object.assign(village, { room, lots: (list || []).slice(), choosing: !!choosing }); if (!p || !p.lots || !root || p.room.id !== room) return null;
@@ -1587,9 +1591,9 @@
 
     // From how far away the whole yard with its house fits the free part of the screen; BAR: css pixels of buttons above.
     const ASLANT = 0.82, BAR = 58; let fits = null;
-    function yardDist(part) {
-      const w0 = stage.clientWidth, h0 = stage.clientHeight, side = w0 > h0, id = [w0, h0, part, camera.fov].join(); if (fits && fits.id === id) return fits.d;
-      const v = Math.tan(camera.fov * Math.PI / 360), h = v * w0 / Math.max(1, h0) * (side ? 1 - part : 1), tall = Math.max(0.2, 1 - (side ? 0 : part) - BAR / h0), s = Math.sin(ASLANT), c = Math.cos(ASLANT), { YARD, HOUSE } = V, half = YARD.d * 0.5, at = []; let d = 4;
+    function yardDist({ part, side }) {
+      const w0 = stage.clientWidth, h0 = stage.clientHeight, id = [w0, h0, part, side, camera.fov].join(); if (fits && fits.id === id) return fits.d;
+      const v = Math.tan(camera.fov * Math.PI / 360), h = v * w0 / Math.max(1, h0) * (1 - side), tall = Math.max(0.2, 1 - part - BAR / h0), s = Math.sin(ASLANT), c = Math.cos(ASLANT), { YARD, HOUSE } = V, half = YARD.d * 0.5, at = []; let d = 4;
       for (const u of [-YARD.w / 2, YARD.w / 2]) at.push([u, 0.4, 0], [u, 0.4, YARD.d]); at.push([-0.9, HOUSE.tall, HOUSE.d], [0.9, HOUSE.tall, HOUSE.d]);
       for (; d < 30; d += 0.2) if (at.every(([u, y, z]) => { const a = y - 0.35 - d * s, b = half - z - d * c, deep = -a * s - b * c; return deep > 0.5 && Math.abs(u) < 0.96 * h * deep && Math.abs(a * c - b * s) < 0.95 * tall * v * deep; })) break;
       fits = { id, d }; return d;
@@ -1646,7 +1650,7 @@
       if (rig.lk > 0 && rig.over && p && p.lots) {
         // My yard, all of it, from over the street and aslant from above, in the part of the screen that is left free.
         const q = smooth(rig.lk), lot = V.LOTS[rig.over.i], m = V.at(lot, 0, V.YARD.d * 0.5), h0 = stage.clientHeight; rig.ly = clamp(rig.ly, -1.2, 1.2); rig.lp = clamp(rig.lp, -0.35, 0.45);
-        yaw += turnTo(lot.yaw + rig.ly, yaw) * q; pitch = lerp(pitch, ASLANT + rig.lp, q); dist = lerp(dist, yardDist(rig.over.part) * rig.lz, q); x = lerp(x, m.x, q); z = lerp(z, m.z, q); y = lerp(y, 0.35, q); if (stage.clientWidth > h0) ox += stage.clientWidth * rig.over.part / 2 * q; else oy += (h0 / 2 - (BAR + h0 * (1 - rig.over.part)) / 2) * q;
+        yaw += turnTo(lot.yaw + rig.ly, yaw) * q; pitch = lerp(pitch, ASLANT + rig.lp, q); dist = lerp(dist, yardDist(rig.over) * rig.lz, q); x = lerp(x, m.x, q); z = lerp(z, m.z, q); y = lerp(y, 0.35, q); ox += stage.clientWidth * rig.over.side / 2 * q; oy += (h0 / 2 - (BAR + h0 * (1 - rig.over.part)) / 2) * q;
       }
       const f = forward(yaw), c = Math.cos(pitch);
       if (p && p.land) dist = lerp(p.land.within(x, z, f, dist * c) / c, dist, Math.max(wide, smooth(rig.k), smooth(rig.lk)));      // under the open sky: not far beyond the stone wall, which is left out while it is there (openSides)
@@ -1712,9 +1716,9 @@
       if (p.level) {
         const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, { kind: 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
-      // Something in a yard: to sit on it, or to walk up to it.
+      // Something in a yard. x, z: its middle; seat: the place to sit on it that is nearest to the finger, or null.
       if (p.yards) {
-        const k = p.yards.thingAt(o, v), b = k && p.benches.find(q => q.yard === k.yard && q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, b ? { kind: 'seat', seat: b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) } : { kind: 'floor', x, z }); }
+        const k = p.yards.thingAt(o, v), b = k && p.benches.find(q => q.yard === k.yard && q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t, t = k.thing, m = V.at(V.LOTS[k.yard], t.u, t.d); take(k.t, { kind: 'yard-thing', lot: k.yard + 1, index: k.index, key: t.key, x: m.x, z: m.z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
       if (p.tree) { const k = p.tree, t = box(k.x - k.r - 0.05, 0, k.z - k.r - 0.05, k.x + k.r + 0.05, 2.45, k.z + k.r + 0.05); if (t >= 0) take(t, { kind: 'door', door: k.door }); }
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
@@ -1738,8 +1742,8 @@
 
     // A free lot of the village, while I am looking for one.
     function freeLot(x, z) {
-      if (!p.lots || !village.choosing) return null; const { YARD, HOUSE } = V;
-      const i = p.lots.findIndex((k, j) => { const l = V.LOTS[j], c = Math.cos(l.yaw), s = Math.sin(l.yaw), dx = x - l.x, dz = z - l.z, d = -s * dx - c * dz; return k.state === 'free' && Math.abs(c * dx - s * dz) < YARD.w / 2 && d > 0 && d < HOUSE.d + HOUSE.deep / 2; });
+      if (!p.lots || !village.choosing) return null; const { YARD } = V;
+      const i = p.lots.findIndex((k, j) => { const l = V.LOTS[j], c = Math.cos(l.yaw), s = Math.sin(l.yaw), dx = x - l.x, dz = z - l.z, d = -s * dx - c * dz; return k.state === 'free' && Math.abs(c * dx - s * dz) < YARD.w / 2 && d > 0 && d < YARD.d; });
       return i < 0 ? null : { kind: 'lot', lot: world.lots[i], x, z };
     }
 
