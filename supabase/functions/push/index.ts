@@ -105,6 +105,12 @@ const TEXT: Record<string, Record<string, NotifText>> = {
       title: () => "전시장 방문",
       body: (a) => `${a}님이 전시장에 왔어요`,
     },
+    // To the admins as well: a member has uploaded an artwork, or made one
+    // public (announce_new_artwork).
+    new_artwork: {
+      title: withArtwork("새 작품"),
+      body: (a) => `${a}님이 새 작품을 올렸어요`,
+    },
   },
   en: {
     submission_like: {
@@ -142,6 +148,10 @@ const TEXT: Record<string, Record<string, NotifText>> = {
     hall_visit: {
       title: () => "Hall visit",
       body: (a) => `${a} is in the exhibition hall`,
+    },
+    new_artwork: {
+      title: withArtwork("New artwork"),
+      body: (a) => `${a} uploaded a new artwork`,
     },
   },
 };

@@ -146,6 +146,8 @@
       case 'present': return tr('notifPresent');
       // To admins only: a member has come into the hall (hall_visit).
       case 'hall_visit': return tr('notifHallVisit');
+      // To admins only as well: a member has uploaded it (announce_new_artwork).
+      case 'new_artwork': return tr('notifNewArtwork');
       default: return '';
     }
   }

@@ -701,6 +701,9 @@
                 <input id="adminPushEndpoint" type="url" class="admin-text" data-setting="pushEndpoint" placeholder="https://…/functions/v1/push" autocomplete="off" spellcheck="false" disabled>
                 <p class="admin-help">비밀 키는 <strong>저장소에도 이 화면에도 넣지 않습니다</strong> — Supabase 비밀값으로만 둡니다.</p>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="newArtworkPush" disabled> <strong>새 작품이 올라오면 관리자에게 알림</strong> — 관리자가 아닌 회원이 작품을 올리면 모든 관리자의 알림 종에 남고, 알림을 켠 앱과 브라우저에는 푸시가 갑니다. 작품마다 한 번이며, 비공개로 올린 작품은 공개로 바꿀 때 알립니다. "DB 업데이트" 탭에서 <code>0080 new_artwork_push</code> 를 적용하면 저절로 켜집니다. 적용하기 전에는 켜도 알림이 가지 않습니다. 전시장 방문 알림은 "전시장" 카드에 있습니다.</label>
+              </div>
             </div>
 
             <div class="admin-option-card">
