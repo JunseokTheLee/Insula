@@ -2,11 +2,12 @@
 // loaded by js/hall-mock.js for /ko/hall?mock&atelier and never on the real
 // site. The rules are those of supabase/updates/0070_atelier.sql, 0078_atelier_village.sql, 0082_atelier_village_open.sql and
 // 0085_atelier_letters.sql.
+//   ?mock&garden          as &atelier: the garden has the houses of the neighbours' lane (not with &novillage alone)
 //   ?mock&atelier         an atelier nobody has been in yet, and 200 fruits
 //   ?mock&atelier=2 … 5   as it is on that level, with things in it; =full  level 5 and 60 things
 //   &room=atelier         begins in it (atelier-<my id>); &room=atelier-bot-0 … in that of a stroller
 //   &guest                looking on
-//   &village=0            nobody in the village (else eight homes: bot-0 I follow, bot-20 a very long name, every other one without a picture, bot-21 nothing in it,
+//   &village=0            nobody in the village (=1, 2 …: only the first so many of the eight homes: bot-0 I follow, bot-20 a very long name, every other one without a picture, bot-21 nothing in it,
 //                         bot-22 open only to those it follows, me among them); &novillage as before 0078
 //   &untold               mine is open to all, and I have not been told about the list; =old  as before 0082: not on it, either
 //   &hidden               mine is open to all, and I have taken it off the list
@@ -26,6 +27,7 @@
       ...Array.from({ length: 14 }, (_, i) => ['thing_' + 'abcdefghijklmn'[i], 'floor', 3, 0.3 + (i % 4) * 0.12, 0.3 + (i % 3) * 0.1, 0.3 + (i % 5) * 0.2]),
       ['rug_x', 'rug', 7, 1.6, 1.1, 0.02], ['mat_x', 'rug', 4, 0.8, 0.5, 0.02], ['frame_x', 'wall', 3, 0.5, 0.05, 0.4], ['clock_x', 'wall', 5, 0.35, 0.08, 0.35], ['board_x', 'wall', 6, 0.8, 0.05, 0.6], ['lights_x', 'wall', 6, 1.2, 0.06, 0.25],
     ].map(([key, kind, price, w, d, h, seats = 0]) => ({ key, kind, group: 'play', price, ko: key, en: key, w, d, h, seats }));
+    const member0 = myId; let guest = false; myId = () => (guest ? '' : member0());          // guest: this one question is asked without an account
     const P = H.atelierPlan, how = params.get('atelier'), full = how === 'full', items = () => window.ATELIER_ITEMS || [], of = key => items().find(i => i.key === key);
     settings.atelierEnabled = H.mockAtelier = true; if (settings.atelierPhotos == null) settings.atelierPhotos = true;
     settings.atelierVillage = H.mockVillage = !params.has('novillage');
@@ -58,7 +60,7 @@
     const COUNT = [0, 3, 8, 16, 24, 34], PEOPLE = { 'bot-0': ['달빛수채화', 'Moonlight Watercolour'], 'bot-1': ['하늘을 그리는 사람', null], 'bot-2': ['Mellow Kim', null], 'bot-3': ['초록고양이', 'Green Cat'],
       'bot-20': ['바람이 머무는 언덕 위의 작은 화실에서 고래를 그리는 수채화가 하늘별', 'Haneulbyeol, Who Paints Whales in a Small Studio on a Windy Hill'], 'bot-21': ['첫눈', null], 'bot-22': ['Lena Park', null], 'bot-23': ['귤따는오후', 'Tangerine Afternoon'], 'bot-24': ['모래알', 'Grain of Sand'] };
     // The village: who, how long ago it was arranged (hours). bot-21 has never been.
-    const VILLAGE = params.get('village') === '0' ? [] : [['bot-0', 700], ['bot-2', 3], ['bot-22', 9], ['bot-20', 26], ['bot-3', 50], ['bot-23', 200], ['bot-24', 2000], ['bot-21', null]];
+    const VILLAGE = [['bot-0', 700], ['bot-2', 3], ['bot-22', 9], ['bot-20', 26], ['bot-3', 50], ['bot-23', 200], ['bot-24', 2000], ['bot-21', null]].slice(0, /^\d+$/.test(params.get('village') || '') ? Number(params.get('village')) : 8);
     const FACES = { 'bot-0': 'cheer', 'bot-2': 'color', 'bot-20': 'find', 'bot-23': 'rest' };       // the others have no picture
     let listed = params.has('hidden') ? false : params.has('untold') ? null : how ? true : null;
     // The letters: those for me, and to whom I have left one (when).
@@ -86,7 +88,7 @@
     const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' || (id === 'bot-22' && myId()) || (myId() && mail.some(l => l.from === id)) ? '' : 'closed'; };
     H.mockMay = id => !may(id);        // (for a present left there: js/hall-mock.js)
     const listing = () => ({ who: ours().who, listed: params.get('untold') === 'old' ? listed === true : listed !== false, told: listed !== null }), distinct = s => new Set(s.things.map(t => t.key)).size;
-    const names = id => (mineOf(id) ? { id, username: '나', name_en: 'Me' } : { id, username: (PEOPLE[id] || ['도자기굽는밤'])[0], name_en: (PEOPLE[id] || [0, 'Night Potter'])[1] });
+    const names = id => (id === member0() ? { id, username: '나', name_en: 'Me' } : { id, username: (PEOPLE[id] || ['도자기굽는밤'])[0], name_en: (PEOPLE[id] || [0, 'Night Potter'])[1] });
     function photosOf(id) {
       if (!album.has(id)) album.set(id, how || !mineOf(id) ? Array.from({ length: id === 'bot-21' ? 0 : full ? 14 : 3 }, (_, i) => {
         const s = stateOf(id), { w, d } = P.size(s.level), tint = () => '#' + ['f2a48f', 'f7dc8c', 'b9b4ec', 'b9d8a0', '8ec5e6', 'e98fb0'][Math.floor(r() * 6)];
@@ -104,7 +106,7 @@
       },
       atelier_village: () => ({
         ok: true, reason: null, me: myId() ? listing() : null,
-        homes: VILLAGE.filter(([id]) => !may(id)).map(([id, h]) => { const s = stateOf(id); return { person: faced(id), things: distinct(s), level: s.level, photos: photosOf(id).length, at: h == null ? null : new Date(Date.now() - h * 36e5).toISOString(), follow: id === 'bot-0' && !!myId() }; })
+        homes: [...VILLAGE, ...(guest && member0() && listed !== false && all.has(member0()) ? [[member0(), 1]] : [])].filter(([id]) => !may(id)).map(([id, h]) => { const s = stateOf(id); return { person: faced(id), things: distinct(s), level: s.level, photos: photosOf(id).length, at: h == null ? null : new Date(Date.now() - h * 36e5).toISOString(), follow: id === 'bot-0' && !!myId() }; })
           .sort((a, b) => b.follow - a.follow || (b.at || '').localeCompare(a.at || '')),
       }),
       atelier_list: ({ p_on: on }) => { member(); listed = on === true; return { ok: true, me: listing(), reason: null }; },
@@ -150,6 +152,6 @@
       },
       atelier_unhang: ({ p_photo: pid }) => { member(); for (const [id, l] of album) { const i = l.findIndex(p => p.id === pid && (mineOf(id) || p.by === myId())); if (i >= 0) { l.splice(i, 1); return { ok: true }; } } return { ok: false, reason: 'none' }; },
     };
-    H.atelierServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); return JSON.parse(JSON.stringify(rpc[fn](JSON.parse(JSON.stringify(args))))); };
+    H.atelierServer = async (fn, args, asGuest) => { await new Promise(go => setTimeout(go, 120)); guest = !!asGuest; try { return JSON.parse(JSON.stringify(rpc[fn](JSON.parse(JSON.stringify(args))))); } finally { guest = false; } };
   };
 })(window.Hall);

@@ -43,6 +43,9 @@
 //   ?mock&present=fruit        what has arrived is fruit, twice; &present=atelier: a donut and fruit, left in my atelier.
 //                      window.Hall.mockPresent('bot-0', 'donut', 'atelier') leaves one there while I am in
 //   ?mock&atelier      ateliers, and 200 fruits (js/hall-atelier-mock.js says which others there are)
+//                      Who is in them (js/hall-lane-people.js), with N > 0: of the houses asked for, the first always has somebody,
+//                      the second nobody, the others change every 20 seconds. Hall.mockInside('atelier-bot-0', 2) sets one, null
+//                      hands it back; -1: it does not answer. Another tab in it is counted as well
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
 // colours lie in this browser; they are shown and stay where they are.
 "use strict";
@@ -58,7 +61,7 @@
     const settings = await getSiteSettings(); H.mockGarden = settings.gardenEnabled = params.has('garden') && !!H.gardenPlan;
     settings.hallChristmas = params.has('xmas'); settings.hallChristmasUntil = params.get('xmas') === 'over' ? '2020-01-06' : '2099-01-06';
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
-    if (H.atelierPlan && (params.has('atelier') || /^atelier/.test(params.get('room') || ''))) {
+    if (H.atelierPlan && (params.has('atelier') || (settings.gardenEnabled && !params.has('novillage')) || /^atelier/.test(params.get('room') || ''))) {
       await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `/js/hall-atelier-mock.js?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); });
       H.startAtelierMock(params, settings, () => me.id);
     }
@@ -166,6 +169,11 @@
       const net = {
         online: true, get count() { return 1 + seen.size + walkers.length; }, get heads() { return this.count + (bots ? 3 : 0); },
         async whereabouts(ids) { await new Promise(r => setTimeout(r, 900)); const other = ids.filter(i => i !== room); return new Map([[id, room], ...[...seen.keys(), ...walkers.map(w => w.id)].map(i => [i, room]), ...(bots ? [['bot-41', other[0] || null], ['bot-42', other[other.length - 1] || null], ['bot-43', null]] : [])]); },
+        async inside(ids) {
+          await new Promise(r => setTimeout(r, 400)); const found = new Map(); if (!room) return found;
+          const turns = Math.floor(Date.now() / 20000), tabs = id => [...where.values()].filter(r => r === id).length;
+          ids.forEach((id, i) => { const n = set.has(id) ? set.get(id) : (bots && (i === 0 || (i > 1 && (turns + i) % 2)) ? 1 + i % 2 : 0) + tabs(id); if (n >= 0 && id !== 'atelier-bot-1') found.set(id, n); }); return found;
+        },
         join(r, s) {
           room = r.id; state = s; sent = ''; seen.clear(); walkers = []; clearInterval(timer);
           setTimeout(() => { if (room === r.id) { for (let i = 0; i < bots; i++) walkers.push(bot(i)); on.status(true, net.count); } }, 600);
@@ -177,7 +185,9 @@
         dispose() { net.leave(); if (channel) channel.close(); },
       };
       function post(m) { if (channel && room) channel.postMessage({ from: id, room, ...m }); }
+      const where = new Map(), set = new Map(); H.mockInside = (id, n) => { if (n == null) set.delete(id); else set.set(id, n); };       // the other tabs and their rooms; what has been set by hand
       if (channel) channel.onmessage = ({ data: m }) => {
+        if (m.bye) where.delete(m.from); else where.set(m.from, m.room);
         if (m.room !== room) { if (seen.has(m.from)) { seen.delete(m.from); on.gone(m.from); on.status(true, net.count); } return; }
         if (m.bye) { seen.delete(m.from); on.gone(m.from); } else if (m.act) { if (m.act.type === 'present' && m.act.to === id) receive(m.act.key, 'near', m.from); on.act(m.from, m.act); }
         else { const isNew = !seen.has(m.from); seen.set(m.from, 1); on.peer(m.from, m, isNew); if (m.hello && state) { sent = ''; net.update(state); } }

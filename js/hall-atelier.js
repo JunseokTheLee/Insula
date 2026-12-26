@@ -10,7 +10,7 @@
 //   atelier.on                      there are ateliers at all
 //   atelier.withRooms(plan)         { rooms, byId, all } with my own added: the tree in the garden and the menu lead to it
 //   atelier.room(id)                the Room of an id, 'atelier' (mine) or 'atelier-<owner>'; null when it is none, or while they are off
-//   await atelier.knock(room, from) → true: I may go in now. Else it has been said why not. from: the room I come from
+//   await atelier.knock(room, from) → true: I may go in now. Else it has been said why not: null, that door is shut; false, it could not be asked. from: the room I come from
 //   await atelier.before(room, from) → before any room is built: null, one cannot go in there. An artist's room learns in here
 //                                   whether the little door to their atelier is there for me
 //   atelier.enter(room) · atelier.leave() · atelier.update(dt) · atelier.tap(hit) -> bool · atelier.hint() -> text | null
@@ -92,7 +92,7 @@
       if (r.mine && !h.member()) { if (me.id) say(tr('atelierSignupFirst'), 5); else h.ask('atelier'); return false; }
       // (standing in it already: nothing to ask)
       const slow = setTimeout(() => say(tr('atelierKnock'), 5), 350), got = await ask(r); clearTimeout(slow);
-      if (got.ok) { r.back = wayBack(r, from); return true; } answer = null; if (letters && !r.mine && ['closed', 'none'].includes(got.reason)) letters.shut(r.owner.id); refuse(got.reason); return false;
+      if (got.ok) { r.back = wayBack(r, from); return true; } answer = null; if (letters && !r.mine && ['closed', 'none'].includes(got.reason)) letters.shut(r.owner.id); refuse(got.reason); return ['closed', 'none'].includes(got.reason) ? null : false;
     }
     // Out again to where I came from; with an address straight into it, to the garden, or to the owner's pictures.
     const wayBack = (r, from) => (from && from.kind === 'atelier' ? (from.back && from.back !== r.id ? from.back : r.back) : from ? from.id : r.back || (r.mine ? 'garden' : r.owner.id));

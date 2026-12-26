@@ -201,7 +201,7 @@ const T = {
   hallUnzoom: '두 손가락으로 오므리면 원래 크기로 돌아와요',
   hallHintStart: '그림이나 바닥을 눌러 걸어가세요. 화면을 끌면 둘러볼 수 있어요',
   hallHintWalk: '작품으로 걸어가는 중', hallHintSoak: '잠시 머물러 색을 담아 보세요', hallHintArt: '그림을 누르면 크게 볼 수 있어요',
-  hallHintDoor: '{title} — 문으로 걸어 들어가세요', hallHintSeat: '벤치에서 쉬는 중이에요. 움직이면 일어나요', hallHintSeatSnack: '쉬는 동안 간식을 꺼내 먹을 수 있어요', hallGarden: '우리의 정원', hallGardenN: '우리의 정원 {n}', hallHintEating: '간식을 먹는 중이에요', hallHintEatingTreat: '간식을 먹는 중이에요. 다 먹으면 재미있는 일이 생겨요',
+  hallHintDoor: '{title} — 문으로 걸어 들어가세요', hallHintDoorIn: '{title} — 지금 누가 있어요', hallHintSeat: '벤치에서 쉬는 중이에요. 움직이면 일어나요', hallHintSeatSnack: '쉬는 동안 간식을 꺼내 먹을 수 있어요', hallGarden: '우리의 정원', hallGardenN: '우리의 정원 {n}', hallHintEating: '간식을 먹는 중이에요', hallHintEatingTreat: '간식을 먹는 중이에요. 다 먹으면 재미있는 일이 생겨요',
   hallSoaked: '몸에 그림의 색이 스며들었어요',
   hallNeedSignIn: '로그인하면 꽃을 놓고, 간식을 같이 먹고, 다른 관람객을 만날 수 있어요',
   hallFlowerPlaced: '작품 앞에 꽃 한 송이를 놓았어요', hallFlowerAlready: '이미 꽃을 놓은 작품이에요', hallFlowerOwn: '내 작품에는 꽃을 놓을 수 없어요',
@@ -382,6 +382,8 @@ const T = {
   villageWhoAllText: '전시장에 온 누구나 들어올 수 있고, 아뜰리에 마을에도 보여요', villageShow: '아뜰리에 마을에 보이기',
   villageTold: '아뜰리에 마을에도 보이고 있어요', villageToldText: '모두에게 문을 연 아뜰리에를 모아 보여 주는 곳이에요. 내 이름과 프로필 사진도 함께 보여요. ‘공개 범위’에서 언제든 바꿀 수 있어요.', villageToldYes: '좋아요', villageToldNo: '보이지 않기',
   villageNowIn: '이제 아뜰리에 마을에 보여요', villageNowOut: '아뜰리에 마을에는 보이지 않아요', villageNowAll: '이제 누구나 놀러 올 수 있고, 아뜰리에 마을에도 보여요',
+  // The lane of neighbours in the garden: js/hall-garden-homes.js
+  laneFailed: '지금은 이웃을 불러오지 못했어요.', laneName: '이웃집 골목', laneMore: '더 많은 집', laneEmpty: '이사 올 이웃을 기다려요', laneEmptyText: '아직 빈집이에요. 아뜰리에를 모두에게 열면 이웃이 될 수 있어요.',
   // [/atelier village]
   // [atelier letters: 초대장 — js/hall-atelier-letters.js, js/hall-atelier.js, js/hall.js]
   letterLeave: '초대장 남기기', letterOpen: '초대장 보기', letterAsk: '초대장을 남길까요?', letterText: '{name}님에게 ‘내 아뜰리에로 놀러 오세요’라고 적힌 초대장을 두고 가요. 내 이름으로 알림이 가고, 다음에 전시장에 오면 바로 놀러 올 수 있어요.', letterOwner: '이 방 주인',

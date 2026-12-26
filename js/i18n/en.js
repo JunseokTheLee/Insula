@@ -201,7 +201,7 @@ const T = {
   hallUnzoom: 'Pinch in with two fingers to go back to the usual size',
   hallHintStart: 'Tap to walk there, drag to look around',
   hallHintWalk: 'Walking over to the artwork', hallHintSoak: 'Stay a moment to take on its colors', hallHintArt: 'Tap the picture to see it large',
-  hallHintDoor: '{title} — walk in through the door', hallHintSeat: 'Resting on the bench. Move to get up', hallHintSeatSnack: 'While you rest, you can have a snack', hallGarden: 'Our Garden', hallGardenN: 'Our Garden {n}', hallHintEating: 'Enjoying a snack', hallHintEatingTreat: 'Enjoying a snack. Something fun happens when you finish',
+  hallHintDoor: '{title} — walk in through the door', hallHintDoorIn: '{title} — somebody is in', hallHintSeat: 'Resting on the bench. Move to get up', hallHintSeatSnack: 'While you rest, you can have a snack', hallGarden: 'Our Garden', hallGardenN: 'Our Garden {n}', hallHintEating: 'Enjoying a snack', hallHintEatingTreat: 'Enjoying a snack. Something fun happens when you finish',
   hallSoaked: "The picture's colors have soaked into you",
   hallNeedSignIn: 'Sign in to leave flowers, eat snacks together and meet other visitors',
   hallFlowerPlaced: 'You left a flower in front of the artwork', hallFlowerAlready: "You've already left a flower here", hallFlowerOwn: "You can't leave a flower for your own artwork",
@@ -382,6 +382,8 @@ const T = {
   villageWhoAllText: 'Anybody in the hall can come in, and it is shown in the atelier village', villageShow: 'Show it in the atelier village',
   villageTold: 'Your atelier is in the atelier village', villageToldText: 'The village gathers the ateliers that are open to everyone. Your name and profile picture are shown there, too. You can change this at any time under “Who can visit”.', villageToldYes: 'That is fine', villageToldNo: 'Do not show it',
   villageNowIn: 'Your atelier is in the village now', villageNowOut: 'Your atelier is not shown in the village', villageNowAll: 'Everyone can come over now, and it is shown in the village',
+  // The lane of neighbours in the garden: js/hall-garden-homes.js
+  laneFailed: 'The neighbours could not be loaded just now.', laneName: 'Neighbours\' lane', laneMore: 'More homes', laneEmpty: 'Waiting for a neighbour', laneEmptyText: 'Nobody lives here yet. Open your atelier to everyone and you can be a neighbour.',
   // [/atelier village]
   // [atelier letters: letters of invitation — js/hall-atelier-letters.js, js/hall-atelier.js, js/hall.js]
   letterLeave: 'Leave an invitation', letterOpen: 'Open the letters', letterAsk: 'Leave an invitation?', letterText: 'Leave {name} a letter that says “Come and see my atelier”. They are notified in your name, and can come straight over the next time they are in the hall.', letterOwner: 'the owner of this room',
