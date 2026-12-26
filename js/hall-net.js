@@ -144,14 +144,21 @@
   // (an older page reads the first nine; the last three are for Hall.trail and only come from whoever it is about)
   const pack = s => [r2(s.x), r2(s.z), r2(s.yaw || 0), r2(s.vx), r2(s.vz), s.seat || 0, s.eat || 0, s.turning ? 1 : 0, s.path ? s.path.flatMap(p => [r2(p.x), r2(p.z)]) : 0,
     ...(s.log ? [s.log.flatMap(p => [Math.round(s.t - p.t), r2(p.x), r2(p.z)]), Math.round(s.t), Math.round(s.lag)] : [])];
-  const packLook = l => [l.colors.map(c => c.slice(1)).join(''), l.head || 0, l.face || 0, l.neck || 0, ...(l.flower ? [l.patches || [], l.flower] : l.patches && l.patches.length ? [l.patches] : [])];
+  // What came later is only ever added at the end, where an older page does not look. The last is one text, 'skin,bracelet,
+  // watch,hands,waist,back' without what is empty at its end; the cream skin is empty. Whoever has none of it sends nothing more.
+  const EXTRA = ['skin', ...(H.WEAR || []).slice(3)], extraOf = l => EXTRA.map(p => (p === 'skin' && l[p] === 'cream' ? '' : l[p] || '')).join().replace(/,+$/, '');
+  function packLook(l) {
+    const more = extraOf(l), sewn = l.patches || [], out = [l.colors.map(c => c.slice(1)).join(''), l.head || 0, l.face || 0, l.neck || 0];
+    if (more) out.push(sewn, l.flower || 0, more); else if (l.flower) out.push(sewn, l.flower); else if (sewn.length) out.push(sewn);
+    return out;
+  }
   const within = (v, max) => typeof v === 'number' && Math.abs(v) <= max;         // not for NaN either
   // null when it is not a state. `old`: what the same visitor said before —
   // unchanged clothes stay the same object, so the doll is not dressed again.
   function unpack(s, l, old) {
     if (!Array.isArray(s) || !within(s[0], 200) || !within(s[1], 200) || !within(s[2], 100) || !within(s[3], 6) || !within(s[4], 6)) return null;
     if (!Array.isArray(l) || typeof l[0] !== 'string') return null;
-    const patches = cleanPatches(l[4]), plain = l.slice(0, 4).map(v => (typeof v === 'string' ? v : '')).join(), flower = typeof l[5] === 'string' && l[5].length < 40 ? l[5] : null, worn = [plain, ...patches, ...(flower ? [flower] : [])].join(), snack = typeof s[6] === 'string' ? window.hallItem(s[6]) : null, way = Array.isArray(s[8]) ? s[8] : [], path = [];
+    const patches = cleanPatches(l[4]), plain = l.slice(0, 4).map(v => (typeof v === 'string' ? v : '')).join(), flower = typeof l[5] === 'string' && l[5].length < 40 ? l[5] : null, more = typeof l[6] === 'string' && l[6].length < 200 ? l[6] : '', worn = [plain, ...patches, ...(flower ? [flower] : []), ...(more ? ['+' + more] : [])].join(), snack = typeof s[6] === 'string' ? window.hallItem(s[6]) : null, way = Array.isArray(s[8]) ? s[8] : [], path = [];
     if (plain.length > 200 || way.length > 2 * BENDS || !way.every(v => within(v, 200))) return null;
     for (let i = 0; i + 1 < way.length; i += 2) path.push({ x: way[i], z: way[i + 1] });
     const was = Array.isArray(s[9]) ? s[9] : [], trail = [], ms = Number.isFinite(s[10]) ? s[10] : null; if (was.length > 3 * (H.trail.KNOTS + 2) || !was.every(v => within(v, 60000))) return null;
@@ -160,7 +167,7 @@
       trail, ms, lag: H.util.clamp(Number(s[11]) || 0, 0, LOG),
       x: s[0], z: s[1], yaw: s[2], vx: s[3], vz: s[4], turning: !!s[7], worn, path: path.length ? path : null,
       seat: typeof s[5] === 'string' && /^[\w-]{1,16}$/.test(s[5]) ? s[5] : null, eat: snack && snack.slot === 'snack' ? snack.key : null,
-      look: old && old.worn === worn ? old.look : H.data.cleanLook({ colors: (l[0].match(/.{6}/g) || []).map(c => '#' + c), head: l[1], face: l[2], neck: l[3], patches, flower }),
+      look: old && old.worn === worn ? old.look : H.data.cleanLook({ colors: (l[0].match(/.{6}/g) || []).map(c => '#' + c), head: l[1], face: l[2], neck: l[3], patches, flower, ...Object.fromEntries(more.split(',').slice(0, EXTRA.length).map((v, i) => [EXTRA[i], v])) }),
     };
   }
 

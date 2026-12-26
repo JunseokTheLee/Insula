@@ -162,7 +162,8 @@
         const spot = any(w.catWalk || []) || w.spawn;
         const s = {
           x: spot.x, z: spot.z, yaw: Math.random() * 6, vx: 0, vz: 0, seat: null, eat: null,
-          look: { colors: Array.from({ length: 1 + i % 5 }, () => '#' + new window.__hall.THREE.Color().setHSL(Math.random(), 0.55, 0.62).getHexString()), head: any(all('head')).key, face: Math.random() < 0.5 ? any(all('face')).key : null, neck: Math.random() < 0.6 ? any(all('neck')).key : null },
+          look: { colors: Array.from({ length: 1 + i % 5 }, () => '#' + new window.__hall.THREE.Color().setHSL(Math.random(), 0.55, 0.62).getHexString()), head: any(all('head')).key, face: Math.random() < 0.5 ? any(all('face')).key : null, neck: Math.random() < 0.6 ? any(all('neck')).key : null,
+            ...Object.fromEntries((H.WEAR || []).slice(3).map(p => [p, Math.random() < 0.5 && all(p).length ? any(all(p)).key : null])), skin: H.SKINS ? any(H.SKINS).key : 'cream' },
         };
         const b = { id: `bot-${i}`, path: [], wait: Math.random() * 4, end: null };
         const tell = isNew => on.peer(b.id, { ...s }, !!isNew); tell(true);

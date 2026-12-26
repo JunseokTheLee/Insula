@@ -9,7 +9,7 @@
 //   const gift = Hall.gift.create({ mount, sound })
 //   gift.open({ to, name, items, look, give })  -> Promise<key | null>
 //       to: 'near' (somebody beside me: never named) | 'artist' (name: whose room this is)
-//       items: Map<key, qty>, all I own; look: what I wear ({ head, face, neck })
+//       items: Map<key, qty>, all I own; look: what I wear ({ head, face, neck, … }, H.WEAR)
 //       fruits: { have, left, free }, optional: how many picture fruits (js/hall-garden-fruits.js) I have, and may still
 //       give away for now; free: neither matters, any number can be given. Then one, three or five of them can be the
 //       present too; their key is 'fruit:3'
@@ -40,7 +40,7 @@
   const FADE = 220;                 // as in css/hall-panels.css (.hallp)
   const CALM = 400;                 // the second tap of a double tap is no answer to what the first one brought
   const FEW = 5;                    // so many presents arrive one after the other, each with a hop; more lie there at once
-  const WEAR = ['head', 'face', 'neck'], wearable = i => !!i && WEAR.includes(i.slot);
+  const WEAR = H.WEAR || ['head', 'face', 'neck'], wearable = i => !!i && WEAR.includes(i.slot);
   // kind: its icon and name on the tab, and what belongs to it
   const KINDS = [['snack', 'cookie', 'hallPresentSnack', i => i.slot === 'snack'], ['cat', 'cat', 'hallPresentCat', i => i.slot === 'cat'], ['wear', 'hanger', 'hallPresentWear', wearable], ['fruit', 'fruit', 'gardenFruit', i => i.slot === 'fruit']];
   // A handful of fruits is offered like a thing of mine.

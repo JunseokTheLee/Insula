@@ -1,7 +1,8 @@
 // Hall.doll — the character: a small round plush doll whose knitted body takes
 // on the colours of the artworks it has stood before (2026-12-24). Needs
 // hall-core.js; asks hall-catalog.js and Hall.items for what it wears and
-// holds, Hall.patches for the pieces of artworks sewn onto it, and
+// holds (what it wears on its wrists and hands, round its waist and on its
+// back is sewn onto its bones here), Hall.patches for the pieces of artworks sewn onto it, and
 // Hall.gardenFlower for the flower on its head.
 //
 // ONE DOLL FOR EVERYBODY (the site owner's decision). Nobody can tell whether
@@ -15,10 +16,11 @@
 // Hall.doll.create({ THREE, fine }) -> doll       fine: seen from close by, its patchwork is drawn sharper
 //   doll.root        THREE.Group; feet at its origin, face toward -z. The caller owns
 //                    root.position and root.rotation.y; the doll only animates what is inside.
-//   doll.setLook({ colors, patches, head, face, neck, flower })
+//   doll.setLook({ colors, patches, head, face, neck, bracelet, watch, hands, waist, back, skin, flower })
 //                    patches: pieces of artworks (H.cleanPatches), the newest last; a new one pops into place.
 //                    colors: ['#rrggbb', …] oldest first, at most H.MAX_COLORS (none = plain cream
-//                    wool); head/face/neck: item keys (hall-catalog.js) or null. The newest colour is
+//                    wool); head … back (H.WEAR): item keys (hall-catalog.js) or null; skin: a key of
+//                    H.SKINS, the colour of its head, arms, feet and tail. The newest colour is
 //                    the doll's trousers, the older ones lie above it in bands. The first look is simply
 //                    there. Colours added at the end of the list later rise from the feet within about a
 //                    second and push the others up, so that they pile up; when the doll is full, the
@@ -105,11 +107,16 @@
 // material and the knitting pattern are made once and shared by all dolls; a
 // doll of its own has only its bones, a tiny picture of its dye and, if it
 // wears any, one of its patchwork. Paint is drawn into the picture of the dye,
-// only while it moves. The can and the water are one draw call each, while
-// they are there.
+// only while it moves. What it wears on its wrists, hands, waist and back is
+// skinned as well, all of it in one mesh for each material, so that it stays
+// where it belongs however an arm stretches and bends; the lower part of a cape
+// has two bones of its own to swing on. The skin's colour is one number in the
+// cream material, of which there is one for every colour in use. The can and
+// the water are one draw call each, while they are there.
 "use strict";
 (function (H) {
-  const { RIG } = H, { TAU, clamp, lerp, ease, smooth, turnTo, heading, rng, hash } = H.util;
+  // (what is missing in a js/hall-core.js from before it, for the minute after a release)
+  const RIG = { arm: { x: 0.27, y: 0.46, turn: 0.45, rx: 0.084, ry: 0.165, rz: 0.095 }, ...H.RIG }, SKINS = H.SKINS || [{ key: 'cream', color: '#ffefd7', cheek: '#ffac92' }], cleanSkin = H.cleanSkin || (() => 'cream'), { TAU, clamp, lerp, ease, smooth, turnTo, heading, rng, hash } = H.util;
   const HD = RIG.head, HY = HD.y, EYE = RIG.eye;
   // Somebody who asked their device for less motion gets a calmer doll.
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -137,6 +144,8 @@
     // the elbows, half way between shoulder and hand: an arm is as straight as ever until one of them
     // is moved aside; and the thumb, which is only there to be put up
     elbowL: ['body', -0.269, 0.4625, 0], elbowR: ['body', 0.269, 0.4625, 0], thumb: ['body', 0.316, 0.366, 0],
+    // what a cape swings on, below the shoulders and below the waist
+    cape: ['trunk', 0, 0.54, 0.235], hem: ['cape', 0, 0.35, 0.310],
   };
   const NAMES = Object.keys(BONES), INDEX = Object.fromEntries(NAMES.map((n, i) => [n, i]));
 
@@ -233,38 +242,97 @@
     for (let j = 0; j < rows - 1; j++) for (let i = 0; i < W - 1; i++) { const a = j * W + i, c = a + W; if (j) index.push(a + 1, a, c + 1); if (j < rows - 2) index.push(a, c, c + 1); }
     g.dispose(); const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setIndex(index); return out;
   }
+  // An arm is a curve from the shoulder to the hand by way of the elbow: how much of each a point of it follows.
+  function armBones(side) {
+    const from = BONES['arm' + side], to = BONES['hand' + side], dx = to[1] - from[1], dy = to[2] - from[2], long = dx * dx + dy * dy;
+    return (x, y) => { const f = clamp(((x - from[1]) * dx + (y - from[2]) * dy) / long, 0, 1); return ['arm' + side, (1 - f) ** 2, 'elbow' + side, 2 * f * (1 - f), 'hand' + side, f * f]; };
+  }
+  const THUMB = { x: 0.312, y: 0.452, z: -0.012, r: [0.044, 0.078, 0.046], turn: 0.10 };
   function creamGeometry(THREE) {
-    const J = joiner(THREE, { color: 3 });
-    // One part: whatever build(sculpt) makes, hung on those bones.
-    function part(bones, build) {
+    const J = joiner(THREE, { color: 3, flesh: 2 });
+    // One part: whatever build(sculpt) makes, hung on those bones. flesh: how much of it is [skin, cheek]
+    function part(bones, build, flesh = [0, 0]) {
       const s = H.sculpt(THREE); build(s);
-      const g = s.geometry(), c = g.attributes.color; J.part(g, bones, i => ({ color: [c.getX(i), c.getY(i), c.getZ(i)] }));
+      const g = s.geometry(), c = g.attributes.color; J.part(g, bones, i => ({ color: [c.getX(i), c.getY(i), c.getZ(i)], flesh }));
     }
+    const SKIN = [1, 0];
     // The one face. Its parts have bones of their own to blink and to chew.
-    part('head', s => s.ball(0, HY, 0, HD.rx, HD.ry, HD.rz, CREAM, { seg: 48 }));
+    part('head', s => s.ball(0, HY, 0, HD.rx, HD.ry, HD.rz, CREAM, { seg: 48 }), SKIN);
     for (const [q, side] of [[-1, 'L'], [1, 'R']]) {
       part('eye' + side, s => s.ball(q * EYE.x, HY + EYE.y, EYE.z, 0.025, 0.038, 0.024, INK, { seg: 18 }));
-      part('cheek' + side, s => s.ball(q * CHEEK.x, HY + CHEEK.y, CHEEK.z, 0.044, 0.022, 0.022, CORAL, { seg: 18 }));
+      part('cheek' + side, s => s.ball(q * CHEEK.x, HY + CHEEK.y, CHEEK.z, 0.044, 0.022, 0.022, CORAL, { seg: 18 }), [0, 1]);
       // an arm: one long egg from the shoulder to the hand
-      const from = BONES['arm' + side], to = BONES['hand' + side], dx = to[1] - from[1], dy = to[2] - from[2], long = dx * dx + dy * dy;
-      part((x, y) => {
-        const f = clamp(((x - from[1]) * dx + (y - from[2]) * dy) / long, 0, 1);
-        return ['arm' + side, (1 - f) ** 2, 'elbow' + side, 2 * f * (1 - f), 'hand' + side, f * f];      // a curve by way of the elbow
-      }, s => s.add(egg(THREE), CREAM, q * 0.27, 0.46, 0, { rz: q * 0.45, scale: [0.084, 0.165, 0.095] }));
+      part(armBones(side), s => s.add(egg(THREE), CREAM, q * RIG.arm.x, RIG.arm.y, 0, { rz: q * RIG.arm.turn, scale: [RIG.arm.rx, RIG.arm.ry, RIG.arm.rz] }), SKIN);
       part('foot' + side, s => {
         s.add(surface(THREE, (u, v) => { const p = ball(u, v); return [p[0] * 0.092 * (1 + 0.08 * smooth(-p[2])), p[1] * (p[1] > 0 ? 0.060 : 0.046), p[2] * 0.122]; }, 22, 16), FOOT, q * 0.124, 0.046, -0.034, { ry: -q * 0.14 });
-        s.ball(q * 0.126, 0.0075, -0.044, 0.048, 0.008, 0.066, PAD, { seg: 12, ry: -q * 0.14 });
-      });
+      }, SKIN);
+      part('foot' + side, s => s.ball(q * 0.126, 0.0075, -0.044, 0.048, 0.008, 0.066, PAD, { seg: 12, ry: -q * 0.14 }), [0.75, 0]);      // the sole, a little paler
     }
-    part('tail', s => s.add(pompom(THREE, 0.058, 6), WHITE, 0, 0.262, 0.312));
+    part('tail', s => s.add(pompom(THREE, 0.058, 6), WHITE, 0, 0.262, 0.312), SKIN);
     // The daisy it sets down (js/hall-flowers.js makes the one that stays).
     part('posy', s => {
       s.cyl(0, 0.44, -0.44, 0.011, 0.011, 0.20, 0x86b159, { seg: 8 });
       for (let i = 0; i < 7; i++) { const a = i * TAU / 7; s.ball(0.048 * Math.sin(a), 0.56 + 0.048 * Math.cos(a), -0.44, 0.026, 0.047, 0.016, 0xfff6df, { rz: -a, seg: 6 }); }
       s.ball(0, 0.56, -0.455, 0.032, 0.032, 0.018, 0xffb933, { seg: 10 });
     });
-    part('thumb', s => s.ball(0.312, 0.452, -0.012, 0.044, 0.078, 0.046, CREAM, { seg: 14, rz: 0.10 }));
+    part('thumb', s => s.ball(THUMB.x, THUMB.y, THUMB.z, ...THUMB.r, CREAM, { seg: 14, rz: THUMB.turn }), SKIN);
     return J.geometry();
+  }
+
+  // ---------- what is sewn onto the bones ----------
+  // Bracelet, watch, gloves, belt and cape: a model of hall-items2.js, put where it belongs on the doll at rest, and
+  // which bones each of its points follows. Worked out once for every key: [{ material, at, normal, color, wide, index, si, sw }].
+  const FITS = ['bracelet', 'watch', 'hands', 'waist', 'back'], fits = new Map();
+  function fit(THREE, slot, key) {
+    if (fits.has(key)) return fits.get(key);
+    const model = RIG.wrist ? H.items.build(THREE, key) : null, out = []; fits.set(key, out); if (!model) return out;
+    const { hand, wrist, waist, back } = RIG, m = new THREE.Matrix4(), v = new THREE.Vector3(), c = new THREE.Color();
+    const on = (x, y, turn = 0) => m.makeRotationZ(turn).setPosition(x, y, 0), side = slot === 'watch' ? 'L' : 'R', arm = armBones(side);
+    if (slot === 'hands') on(hand.x, hand.y, hand.turn); else if (slot === 'waist') on(0, waist.y); else if (slot === 'back') on(0, back.y);
+    else on(side === 'L' ? -wrist.x : wrist.x, wrist.y, side === 'L' ? -wrist.turn : wrist.turn);
+    const ring = arm(wrist.x * (side === 'L' ? -1 : 1), wrist.y);      // stiff: all of it goes with the middle of the wrist
+    const hang = y => { const a = 1 - smooth((y - 0.43) / 0.12), b = a * (1 - smooth((y - 0.22) / 0.20)); return ['trunk', 1 - a, 'cape', a - b, 'hem', b]; };
+    const follow = slot === 'hands' ? arm : slot === 'waist' ? () => ['trunk', 1] : slot === 'back' ? (x, y) => hang(y) : () => ring;
+    model.traverse(o => {
+      if (!o.isMesh) return;
+      const { position: p, normal: n, color: k } = o.geometry.attributes, turned = new THREE.Matrix3().getNormalMatrix(m), many = p.count, wide = k.itemSize, twin = slot === 'hands';
+      const all = many * (twin ? 2 : 1), one = { material: o.material, at: new Float32Array(all * 3), normal: new Float32Array(all * 3), color: new Float32Array(all * wide), wide, index: [], si: new Uint8Array(all * 4), sw: new Float32Array(all * 4) };
+      const bones = (i, w) => { let sum = 0; for (let q = 1; q < w.length; q += 2) sum += w[q]; for (let q = 0; q * 2 < w.length; q++) { one.si[i * 4 + q] = INDEX[w[q * 2]]; one.sw[i * 4 + q] = w[q * 2 + 1] / sum; } };
+      const other = twin ? armBones('L') : null;
+      for (let i = 0; i < many; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(m); one.at.set([v.x, v.y, v.z], i * 3); bones(i, follow(v.x, v.y)); if (twin) { one.at.set([-v.x, v.y, v.z], (many + i) * 3); bones(many + i, other(-v.x, v.y)); }
+        v.fromBufferAttribute(n, i).applyMatrix3(turned).normalize(); one.normal.set([v.x, v.y, v.z], i * 3); if (twin) one.normal.set([-v.x, v.y, v.z], (many + i) * 3);
+        for (let q = 0; q < wide; q++) { one.color[i * wide + q] = k.array[i * wide + q]; if (twin) one.color[(many + i) * wide + q] = k.array[i * wide + q]; }
+      }
+      const t = o.geometry.index.array; for (let i = 0; i < t.length; i++) one.index.push(t[i]);
+      if (twin) for (let i = 0; i < t.length; i += 3) one.index.push(many + t[i], many + t[i + 2], many + t[i + 1]);      // seen in a mirror: the other way round
+      out.push(one);
+    });
+    // A thumb for the glove, over the doll's own: in the colour the model names, or that of its fingertips.
+    const told = model.geometry.userData.thumb, g = slot === 'hands' && out.find(p => p.wide === 3);      // (not of glass)
+    if (g && told !== null) {
+      if (told !== undefined) c.set(told); else { let n = 0; c.setRGB(0, 0, 0); const p = model.geometry.attributes; for (let i = 0; i < p.position.count; i++) if (p.position.getY(i) < hand.tip + 0.02) { n++; c.r += p.color.getX(i); c.g += p.color.getY(i); c.b += p.color.getZ(i); } if (n) c.multiplyScalar(1 / n); }
+      const s = H.sculpt(THREE).ball(THUMB.x, THUMB.y, THUMB.z, ...THUMB.r.map(r => r + 0.008), 0xffffff, { seg: 12, rz: THUMB.turn }).geometry(), n = s.attributes.position.count;
+      out.push({ material: g.material, at: s.attributes.position.array, normal: s.attributes.normal.array, color: Float32Array.from({ length: n * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), wide: 3, index: Array.from(s.index.array),
+        si: Uint8Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : INDEX.thumb)), sw: Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : 1)) }); s.dispose();
+    }
+    return out;
+  }
+  // The same materials for skinned meshes: one and the same material on both kinds would be set up anew each time they take turns.
+  const sewnOf = new Map();
+  function sewn(material) {
+    if (!sewnOf.has(material)) { const m = material.clone(); m.onBeforeCompile = material.onBeforeCompile; m.customProgramCacheKey = material.customProgramCacheKey; m.userData.shared = true; sewnOf.set(material, m); }
+    return sewnOf.get(material);
+  }
+  // Everything of these pieces that is made of the same stuff becomes one geometry.
+  function sew(THREE, parts) {
+    const by = new Map(); for (const p of parts) { const l = by.get(p.material); if (l) l.push(p); else by.set(p.material, [p]); }
+    return [...by].map(([material, list]) => {
+      const g = new THREE.BufferGeometry(), join = (name, Type, wide) => { const a = new Type(list.reduce((n, p) => n + p[name].length, 0)); let at = 0; for (const p of list) { a.set(p[name], at); at += p[name].length; } return new THREE.BufferAttribute(a, wide); };
+      const { wide } = list[0]; g.setAttribute('position', join('at', Float32Array, 3)); g.setAttribute('normal', join('normal', Float32Array, 3)); g.setAttribute('color', join('color', Float32Array, wide)); g.setAttribute('skinIndex', join('si', Uint8Array, 4)); g.setAttribute('skinWeight', join('sw', Float32Array, 4));
+      const index = []; let base = 0; for (const p of list) { for (const i of p.index) index.push(base + i); base += p.at.length / 3; } g.setIndex(index);
+      return { geometry: g, material: sewn(material), order: material.transparent ? 2 : 0 };
+    });
   }
 
   // ---------- what is knitted: body and legs ----------
@@ -350,15 +418,16 @@
   // mustard and mauve, and blue ones to grey.
   const WOOL_SHADE = `mix(mix(vec3(.73, .60, .60), vec3(.95, .77, .63), smoothstep(.22, .80, dot(diffuseColor.rgb, vec3(.30, .60, .10)))),
         vec3(.70, .69, .74), smoothstep(-.05, .22, diffuseColor.b - diffuseColor.r))`;
-  function soften(mat, knit, cloth, shine) {
+  function soften(mat, knit, cloth, shine, flesh) {
     mat.onBeforeCompile = s => {
+      if (flesh) { s.uniforms.uSkin = flesh.skin; s.uniforms.uCheek = flesh.cheek; }
       if (knit) { s.uniforms.uKnit = { value: knit }; s.uniforms.uCloth = cloth; s.uniforms.uShine = shine; }
       s.vertexShader = s.vertexShader
-        .replace('#include <common>', `#include <common>${knit ? '\nattribute vec3 knit; varying vec3 vKnit; varying float vHigh;' : ''}`)
-        .replace('#include <begin_vertex>', `#include <begin_vertex>${knit ? '\nvKnit = knit; vHigh = position.y;' : ''}`);
+        .replace('#include <common>', `#include <common>${knit ? '\nattribute vec3 knit; varying vec3 vKnit; varying float vHigh;' : '\nattribute vec2 flesh; varying vec2 vFlesh;'}`)
+        .replace('#include <begin_vertex>', `#include <begin_vertex>${knit ? '\nvKnit = knit; vHigh = position.y;' : '\nvFlesh = flesh;'}`);
       s.fragmentShader = s.fragmentShader
-        .replace('#include <common>', `#include <common>${knit ? '\nvarying vec3 vKnit; varying float vHigh; uniform sampler2D uKnit, uCloth; uniform vec2 uShine;' : ''}`)
-        .replace('#include <color_fragment>', `#include <color_fragment>${knit ? WOOL : ''}`)
+        .replace('#include <common>', `#include <common>${knit ? '\nvarying vec3 vKnit; varying float vHigh; uniform sampler2D uKnit, uCloth; uniform vec2 uShine;' : '\nvarying vec2 vFlesh; uniform vec3 uSkin, uCheek;'}`)
+        .replace('#include <color_fragment>', `#include <color_fragment>${knit ? WOOL : '\ndiffuseColor.rgb *= mix(vec3(1.), uSkin, vFlesh.x) * mix(vec3(1.), uCheek, vFlesh.y);'}`)
         .replace('#include <opaque_fragment>', `
       { vec3 lit = outgoingLight / max(diffuseColor.rgb, vec3(1e-3)), shade = ${knit ? WOOL_SHADE : 'vec3(.93, .775, .645)'};
         float sun = smoothstep(.36, 1.12, dot(lit, vec3(.34, .48, .18)));
@@ -684,10 +753,16 @@
   function common(THREE) {
     if (kit) return kit;
     const at = n => new THREE.Vector3(...BONES[n].slice(1)), r = rng(5);
-    const skin = soften(new THREE.MeshLambertMaterial({ vertexColors: true }), null), shadow = H.blob(THREE, 1.04, 0.72);
-    skin.userData.shared = shadow.geometry.userData.shared = shadow.material.userData.shared = true;
+    const shadow = H.blob(THREE, 1.04, 0.72), skins = new Map();
+    // The cream material in that colour: how much more or less light than the cream one gives back.
+    const skinOf = key => {
+      if (skins.has(key)) return skins.get(key);
+      const { color, cheek } = SKINS.find(s => s.key === key), than = (to, from) => { const a = new THREE.Color(to), b = new THREE.Color(from); return { value: new THREE.Vector3(a.r / b.r, a.g / b.g, a.b / b.b) }; };
+      const m = soften(new THREE.MeshLambertMaterial({ vertexColors: true }), null, null, null, { skin: than(color, CREAM), cheek: than(cheek, CORAL) }); m.userData.shared = true; skins.set(key, m); return m;
+    };
+    shadow.geometry.userData.shared = shadow.material.userData.shared = true;
     kit = {
-      cream: creamGeometry(THREE), wool: woolGeometry(THREE), knit: knitTexture(THREE), skin, shadow,
+      cream: creamGeometry(THREE), wool: woolGeometry(THREE), knit: knitTexture(THREE), skinOf, shadow,
       quilt: quilt(),
       // the unevenness of the wool, as a little more or less light
       grain: Float32Array.from({ length: WIDE * HIGH }, (_, i) => {
@@ -992,8 +1067,8 @@
       const o = new THREE.SkinnedMesh(geometry, material); o.bind(skeleton, K.still); o.boundingSphere = K.reach;
       return o;
     }
-    const shadow = K.shadow.clone();
-    root.add(shadow, rig, skinned(K.cream, K.skin), skinned(K.wool, wool));
+    const shadow = K.shadow.clone(), flesh = skinned(K.cream, K.skinOf('cream'));
+    root.add(shadow, rig, flesh, skinned(K.wool, wool));
     // Where things are put on: hats and glasses round the head's centre, neck
     // pieces round the ring, a snack at the grip between the hands.
     const onHead = new THREE.Group(), onNeck = new THREE.Group(), grip = new THREE.Group();
@@ -1011,7 +1086,9 @@
     const tip = new THREE.Vector3();
     let wanted = null, held = null, wide = 0.07, meal = MEALS.bite, eating = false, course = false, eatT = 0, bites = 0, keep = 0, hungry = 0;
     // the tail follows the body a moment late
-    const loose = { roll: [0, 0], y: [0, 0], turn: [0, 0] };
+    const loose = { roll: [0, 0], y: [0, 0], turn: [0, 0], cape: [0, 0], hem: [0, 0], side: [0, 0] };
+    // what is sewn on: which pieces, and their meshes; whether there is a cape
+    let suit = [], suited = '', caped = false;
     let yaw = 0, wagT = 0;
     // the paint in its body, and what setPaint said last: they differ once it is poured out; the watering can: whether it should
     // hold one, the model, how much of it is there (0..1); the pouring that is going on
@@ -1051,8 +1128,16 @@
     }
     function setLook(l, bare) {
       l = l || {}; const now = !dressed || !!stance; dye.set(colorsOf(l), now); ready = cloth.set(l.patches, now); dressed = !bare;
-      wear('head', l.head, onHead); wear('face', l.face, onHead); wear('neck', l.neck, onNeck); blossom(l.flower);
+      wear('head', l.head, onHead); wear('face', l.face, onHead); wear('neck', l.neck, onNeck); dressUp(l); blossom(l.flower); flesh.material = K.skinOf(cleanSkin(l.skin));
       top = HY + Math.max(HD.ry, worn.head ? worn.head.box.max.y : 0, bloom ? bloom.top : 0);
+    }
+    // Wrists, hands, waist and back. Under a cape that comes down over it the tail is tucked in.
+    function dressUp(l) {
+      const keys = FITS.map(slot => { const i = itemOf(l[slot]); return i && i.slot === slot ? i.key : ''; }), now = keys.join(); if (now === suited) return;
+      suited = now; for (const o of suit) { o.removeFromParent(); o.geometry.dispose(); }
+      const worn = keys.map((key, i) => (key ? fit(THREE, FITS[i], key) : [])), low = worn[4].reduce((y, p) => { for (let i = 1; i < p.at.length; i += 3) y = Math.min(y, p.at[i]); return y; }, 1);
+      suit = sew(THREE, worn.flat()).map(s => { const o = skinned(s.geometry, s.material); o.renderOrder = s.order; root.add(o); return o; });
+      caped = !!worn[4].length; const tucked = low < 0.30; bone.tail.scale.setScalar(tucked ? 0.5 : 1); bone.tail.position.z = BONES.tail[3] - (tucked ? 0.05 : 0);
     }
     // The flower it has grown. Hall.gardenFlower makes it as it sits on a bare head; here it is moved
     // over the head to the first place where the hat is not in its way, down to the ear, and otherwise
@@ -1331,6 +1416,15 @@
       const { tail } = bone, spin = dt > 0 ? clamp(turnTo(root.rotation.y, yaw) / dt, -9, 9) : 0; yaw = root.rotation.y; wagT += dt * (4 + 14 * Math.min(1, P.wag));
       const roll = spring(loose.roll, P.roll, 150, 9, dt) - P.roll, y = spring(loose.y, P.y + P.hy, 260, 11, dt) - P.y - P.hy, turn = spring(loose.turn, spin * 0.035, 90, 8, dt);
       tail.position.x = Math.sin(wagT) * 0.020 * Math.min(1.4, P.wag) - clamp(turn * 0.05, -0.03, 0.03); tail.rotation.set(clamp(y * 4, -0.5, 0.5), 0, clamp(roll * 3, -0.5, 0.5));
+      if (caped) flutter(dt, spin, y);
+    }
+    // The cape: blown back a little by walking, more by running, left behind in a turn, up in the air after a jump; always
+    // away from the body, never into it. Standing or sitting still it hangs, and for whoever wants less motion it always does.
+    function flutter(dt, spin, y) {
+      if (CALM) return;
+      const { cape, hem } = bone, go = walk * (1 - smooth(sit)), blown = go * (0.07 + 0.11 * run + 0.55 * Math.max(0, P.lean)), ripple = go * (0.022 + 0.028 * run) * Math.sin(stride * 2), around = clamp(spin, -6, 6), up = Math.max(0, y) * 2.2;
+      const a = spring(loose.cape, blown + ripple + 0.018 * Math.abs(around) + up, 70, 11, dt), b = spring(loose.hem, 0.9 * blown - 1.6 * ripple + 0.02 * Math.abs(around) + 1.4 * up, 42, 8, dt), side = spring(loose.side, -0.045 * around, 48, 8, dt);
+      cape.rotation.set(-clamp(a, 0, 0.55), 0, clamp(side, -0.20, 0.20)); hem.rotation.set(-clamp(b, 0, 0.60), 0, clamp(side * 0.8, -0.16, 0.16));
     }
 
     setLook({}, true); update(0);

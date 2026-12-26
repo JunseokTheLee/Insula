@@ -254,7 +254,7 @@ const T = {
 
   // Wardrobe, menu and snack picker: between the next two lines
   // [hall: wardrobe, menu, snack picker — js/hall-closet.js, js/hall-panels.js]
-  hallClosetHead: 'Head', hallClosetFace: 'Face', hallClosetNeck: 'Neck', hallClosetColors: 'Paint', hallClosetKinds: 'Where to dress', hallClosetWorn: 'Worn now',
+  hallClosetHead: 'Head', hallClosetFace: 'Face', hallClosetNeck: 'Neck', hallClosetHands: 'Hands', hallClosetWaist: 'Waist', hallClosetBack: 'Back', hallClosetBracelet: 'Bracelets', hallClosetWatch: 'Watches', hallClosetGloves: 'Gloves', hallClosetSkin: 'Skin color', hallClosetSkinNow: 'Skin color: {name}', hallClosetColors: 'Color', hallClosetKinds: 'Where to dress', hallClosetWorn: 'Worn now',
   hallClosetCount: '{n} of {total} items collected', hallClosetPick: 'Choose: {kind}', hallClosetTakeOff: 'Take off: {item}', hallClosetPutOn: '{item} — on', hallClosetTookOff: '{item} — off',
   hallClosetNone: 'Nothing here yet', hallClosetAll: 'You have them all!', hallClosetMissing: 'Not yours yet: {n}', hallClosetEarn: 'Play a game to get items', hallClosetLocked: "{item} — you don't have it yet",
   hallClosetSignIn: 'Sign in to dress up with the items you get from games', hallClosetNotReady: "Your items couldn't be loaded. Please open this again in a moment",

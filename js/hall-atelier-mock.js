@@ -88,7 +88,7 @@
     function photosOf(id) {
       if (!album.has(id)) album.set(id, how || !mineOf(id) ? Array.from({ length: id === 'bot-21' ? 0 : full ? 14 : 3 }, (_, i) => {
         const s = stateOf(id), { w, d } = P.size(s.level), tint = () => '#' + ['f2a48f', 'f7dc8c', 'b9b4ec', 'b9d8a0', '8ec5e6', 'e98fb0'][Math.floor(r() * 6)];
-        return { id: ++lastPhoto, by: `bot-${i % 4}`, at: new Date(Date.now() - (i + 1) * 7.3e7).toISOString(), scene: { v: 1, look: { colors: [tint(), tint(), tint()], head: any((window.HALL_ITEMS || []).filter(k => k.slot === 'head').map(k => k.key)) || 'sprout', face: null, neck: null, patches: [], flower: null, paint: null }, pose: P.POSES[i % P.POSES.length], x: w / 2, z: d / 2, yaw: Math.PI, camera: { x: w / 2 + 0.5, y: 1.3, z: d - 0.4, tx: w / 2, ty: 0.8, tz: d / 2 }, room: { level: s.level, wall: s.wall, floor: s.floor, things: s.things } } };
+        return { id: ++lastPhoto, by: `bot-${i % 4}`, at: new Date(Date.now() - (i + 1) * 7.3e7).toISOString(), scene: { v: 1, look: { colors: [tint(), tint(), tint()], head: any((window.HALL_ITEMS || []).filter(k => k.slot === 'head').map(k => k.key)) || 'sprout', face: null, neck: null, skin: H.SKINS ? H.SKINS[(i * 3 + 1) % H.SKINS.length].key : 'cream', patches: [], flower: null, paint: null }, pose: P.POSES[i % P.POSES.length], x: w / 2, z: d / 2, yaw: Math.PI, camera: { x: w / 2 + 0.5, y: 1.3, z: d - 0.4, tx: w / 2, ty: 0.8, tz: d / 2 }, room: { level: s.level, wall: s.wall, floor: s.floor, things: s.things } } };
       }) : []);
       return album.get(id);
     }
@@ -143,7 +143,7 @@
       atelier_photos: ({ p_owner: id, p_all: all }) => (may(id) ? [] : photosOf(id).slice(0, all ? P.ALBUM : P.WALL_PHOTOS + 1).map(p => toPhoto(p, id))),
       atelier_hang: ({ p_owner: id, p_scene: c }) => {
         member(); const s = stateOf(id), l = photosOf(id), no = may(id) || (l.length >= P.ALBUM ? 'full' : l.filter(p => p.by === myId() && Date.now() - new Date(p.at) < 864e5).length >= 5 ? 'today' : ''); if (no) return { ok: false, photo: null, reason: no };
-        const look = (window.__hall && window.__hall.mine.look) || {}, p = { id: ++lastPhoto, by: myId(), at: new Date().toISOString(), scene: { v: 1, look: { colors: look.colors || [], head: look.head || null, face: look.face || null, neck: look.neck || null, patches: look.patches || [], flower: c.flower || null, paint: c.paint || null }, pose: c.pose, x: c.x, z: c.z, yaw: c.yaw, camera: c.camera, room: { level: s.level, wall: s.wall, floor: s.floor, things: s.things } } };
+        const look = (window.__hall && window.__hall.mine.look) || {}, p = { id: ++lastPhoto, by: myId(), at: new Date().toISOString(), scene: { v: 1, look: { colors: look.colors || [], head: look.head || null, face: look.face || null, neck: look.neck || null, patches: look.patches || [], ...Object.fromEntries([...(H.WEAR || []).slice(3), 'skin'].map(k => [k, look[k] || null])), flower: c.flower || null, paint: c.paint || null }, pose: c.pose, x: c.x, z: c.z, yaw: c.yaw, camera: c.camera, room: { level: s.level, wall: s.wall, floor: s.floor, things: s.things } } };
         l.unshift(p); return { ok: true, photo: toPhoto(p, id), reason: null };
       },
       atelier_unhang: ({ p_photo: pid }) => { member(); for (const [id, l] of album) { const i = l.findIndex(p => p.id === pid && (mineOf(id) || p.by === myId())); if (i >= 0) { l.splice(i, 1); return { ok: true }; } } return { ok: false, reason: 'none' }; },

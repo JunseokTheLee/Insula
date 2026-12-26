@@ -73,6 +73,9 @@ html[lang] *{font-family:var(--font)!important;}
 :is(.h-tab,.h-tile)[data-slot="face"]{--face:var(--h-blue);--lip:var(--h-blue-lip);}
 :is(.h-tab,.h-tile)[data-slot="neck"]{--face:var(--h-pink);--lip:var(--h-pink-lip);}
 :is(.h-tab,.h-tile)[data-slot="snack"]{--face:var(--h-mint);--lip:var(--h-mint-lip);}
+:is(.h-tab,.h-tile):is([data-slot="arm"],[data-slot="bracelet"],[data-slot="watch"],[data-slot="hands"]){--face:var(--h-mint);--lip:var(--h-mint-lip);}
+:is(.h-tab,.h-tile)[data-slot="waist"]{--face:#ffddb5;--lip:#e6b983;}
+:is(.h-tab,.h-tile)[data-slot="back"]{--face:#ffcdb8;--lip:#eba487;}
 :is(.h-tab,.h-tile)[data-slot="color"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
 @media (hover:hover){
   .h-btn:hover,.h-round:hover,.h-tab:hover{transform:translateY(-1px);box-shadow:0 5px 0 var(--lip),0 10px 20px var(--h-fall);}

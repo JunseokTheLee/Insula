@@ -15,16 +15,17 @@
 //                                screen, or the right 400 px of a wide one (width > height; more by the
 //                                strip beside a notch). The world puts the doll in the middle of what
 //                                is left.
+//   closet.onTurn = away => {}   whether the doll is to show its back: under the tab of what hangs there
 //   closet.onClose = () => {}
 //   closet.onSignIn = null | kind => {}   a guest wants what takes signing in: 'items' (the button
 //                                beside the way to more of them), 'photo' (my doll as profile picture).
 //                                The closet stays open under whatever that shows. null: the site's own
 //                                sign-in window
 //
-// A page of a sticker book: on top the three things worn now, under them one
-// coloured tab per place to dress and one for the colours it has soaked up,
-// then big pictures to choose from. A tap puts something on, another takes it
-// off. What is not mine yet follows as pale outlines, after a word on how to
+// A page of a sticker book: on top what is worn now, under it one coloured tab
+// per place to dress (bracelets, watches and gloves share one) and one for the
+// colour of its skin and those it has soaked up, then big pictures to choose
+// from. A tap puts something on, another takes it off. What is not mine yet follows as pale outlines, after a word on how to
 // get it: play one of the two games.
 // The portrait is shown first — the whole of it as a snapshot, and round as a
 // profile shows it — and becomes the profile picture only when confirmed.
@@ -33,9 +34,14 @@
   const { make, icon, button, item, still } = H.ui, { lerp } = H.util, noteOf = key => (window.hallItemNote ? window.hallItemNote(key) : '');
   H.closet = { create };
 
-  // slot, its icon, its name
-  const KINDS = [['head', 'hat', 'hallClosetHead'], ['face', 'glasses', 'hallClosetFace'], ['neck', 'bow', 'hallClosetNeck'], ['color', 'drop', 'hallClosetColors']];
-  const WEAR = KINDS.slice(0, 3), SLIDE = 280;           // SLIDE: as in css/hall-panels.css (.hallc)
+  // slot, its icon, its name; a slot nothing exists for yet is left out
+  const WEAR = [['head', 'hat', 'hallClosetHead'], ['face', 'glasses', 'hallClosetFace'], ['neck', 'bow', 'hallClosetNeck'], ['bracelet', 'bracelet', 'hallClosetBracelet'], ['watch', 'watch', 'hallClosetWatch'], ['hands', 'glove', 'hallClosetGloves'], ['waist', 'belt', 'hallClosetWaist'], ['back', 'cape', 'hallClosetBack']]
+    .filter(([slot]) => window.HALL_ITEMS.some(i => i.slot === slot));
+  const ARM = ['bracelet', 'watch', 'hands'], tabOf = slot => (ARM.includes(slot) ? 'arm' : slot);
+  // a tab, its icon, its name, the slots under it
+  const KINDS = [['head', 'hat', 'hallClosetHead'], ['face', 'glasses', 'hallClosetFace'], ['neck', 'bow', 'hallClosetNeck'], ['arm', 'glove', 'hallClosetHands'], ['waist', 'belt', 'hallClosetWaist'], ['back', 'cape', 'hallClosetBack'], ['color', 'drop', 'hallClosetColors']]
+    .map(k => [...k, WEAR.filter(([slot]) => tabOf(slot) === k[0])]).filter(k => k[0] === 'color' || k[3].length);
+  const SLIDE = 280;           // SLIDE: as in css/hall-panels.css (.hallc)
   const HEX = /^#[0-9a-f]{6}$/i, PHOTO = 512;
 
   function create({ mount, sound, portrait }) {
@@ -68,7 +74,7 @@
     getSiteSettings().then(s => { settings = s; });
 
     const closet = {
-      onLook: null, onClose: null, onSignIn: null, get isOpen() { return !!my; }, open, close,
+      onLook: null, onTurn: null, onClose: null, onSignIn: null, get isOpen() { return !!my; }, open, close,
       setLook(look) {
         if (!my) return; my.look = { ...look }; for (const [slot] of WEAR) drawPocket(slot);
         if (tab !== 'color') { press(); return; }
@@ -96,7 +102,7 @@
     const worn = slot => (window.hallItem(my.look[slot]) ? my.look[slot] : null);
     const pockets = {}, tabs = {};
     for (const [slot, picture, name] of WEAR) {
-      const b = pockets[slot] = button({ cls: 'h-tile hallc-pocket' }, () => { if (worn(slot)) wear(slot, worn(slot)); else choose(slot, true); });
+      const b = pockets[slot] = button({ cls: 'h-tile hallc-pocket' }, () => { if (worn(slot)) wear(slot, worn(slot)); else choose(tabOf(slot), slot); });
       b.dataset.slot = slot; b.dataset.picture = picture; b.dataset.name = name; nowRow.append(b);
     }
     nowRow.append(button({ cls: 'h-btn hallc-shoot', icon: 'camera', text: tr('hallClosetPhoto'), label: tr('hallClosetPhotoUse') }, shoot));
@@ -118,18 +124,23 @@
     function choose(slot, byPocket) {
       if (tab !== slot) { tab = slot; tell(''); drawBody(); }
       // The choice starts right under the tabs, however far down the last one was.
-      const top = Math.max(0, body.offsetTop - tabRow.offsetHeight);
-      if (scroller.scrollTop > top || byPocket) scroller.scrollTo({ top, behavior: byPocket && !still() ? 'smooth' : 'auto' });
+      // On a low screen what is worn now steps up out of the way.
+      const part = byPocket && body.querySelector(`.hallc-part[data-slot="${byPocket}"]`), top = Math.max(0, (part || body).offsetTop - tabRow.offsetHeight);
+      if (scroller.scrollTop > top || byPocket || scroller.clientHeight - body.offsetTop < 130) scroller.scrollTo({ top, behavior: byPocket && !still() ? 'smooth' : 'auto' });
       if (byPocket) tabs[slot].focus({ preventScroll: true });
     }
 
     // ---------- choosing ----------
     function drawBody() {
       for (const [slot] of KINDS) tabs[slot].setAttribute('aria-pressed', String(slot === tab));
-      body.textContent = ''; body.dataset.slot = tab;
+      body.textContent = ''; body.dataset.slot = tab; if (closet.onTurn) closet.onTurn(tab === 'back');
       if (tab === 'color') { drawColors(); return; }
-      const list = window.HALL_ITEMS.filter(i => i.slot === tab), mine = list.filter(i => my.items.get(i.key) > 0), rest = list.filter(i => !(my.items.get(i.key) > 0));
-      if (mine.length) body.append(grid(mine.map(tile))); else body.append(make('p', 'hallc-none', tr('hallClosetNone')));
+      const slots = KINDS.find(k => k[0] === tab)[3], rest = [];
+      for (const [slot, picture, name] of slots) {
+        const list = window.HALL_ITEMS.filter(i => i.slot === slot), mine = list.filter(i => my.items.get(i.key) > 0); rest.push(...list.filter(i => !(my.items.get(i.key) > 0)));
+        if (slots.length > 1) { const h = make('strong', 'hallc-part', tr(name)); h.dataset.slot = slot; h.prepend(icon(picture)); body.append(h); }
+        if (mine.length) body.append(grid(mine.map(tile))); else body.append(make('p', 'hallc-none', tr('hallClosetNone')));
+      }
       if (rest.length) { body.append(make('div', 'h-stitch'), howToGet(rest.length), grid(rest.map(outline))); }
       else body.append(make('p', 'hallc-none', tr('hallClosetAll')));
     }
@@ -198,6 +209,7 @@
       return svg;
     }
     function drawColors() {
+      drawSkins();
       const colors = (my.look.colors || []).filter(c => HEX.test(c)), n = colors.length, box = make('div', 'hallc-paint'), words = make('div'); body.append(box); box.append(layered(colors), words);
       const say = () => {
         words.textContent = ''; words.append(make('strong', '', n ? tr('hallClosetColorsCount', { n }) : tr('hallClosetColorsNone')), make('p', 'h-text', tr('hallClosetColorsHelp')));
@@ -213,6 +225,19 @@
       drawPatches();
       function clear() { my.look = { ...my.look, colors: [] }; drawBody(); tabs.color.focus({ preventScroll: true }); live.textContent = tr('hallClosetCleared'); sound.play('pop'); changed(); }
       say();
+    }
+
+    // The colour of its head, arms and feet: everybody has them all, each a small face of that colour.
+    function drawSkins() {
+      if (!H.SKINS) return;
+      const nameOf = s => (CURRENT_LANG === 'ko' ? s.ko : s.en), box = make('div', 'hallc-skins'), head = make('strong', '', tr('hallClosetSkin')), called = make('span'), row = make('div', 'hallc-faces'); head.append(called);
+      row.setAttribute('role', 'group'); row.setAttribute('aria-label', tr('hallClosetSkin'));
+      const mark = () => { const now = H.SKINS.find(s => s.key === H.cleanSkin(my.look.skin)); called.textContent = nameOf(now); [...row.children].forEach((b, i) => b.setAttribute('aria-pressed', String(H.SKINS[i] === now))); };
+      for (const s of H.SKINS) {
+        const b = button({ cls: 'hallc-face', label: nameOf(s) }, () => { if (H.cleanSkin(my.look.skin) === s.key) return; my.look = { ...my.look, skin: s.key }; mark(); live.textContent = tr('hallClosetSkinNow', { name: nameOf(s) }); sound.play('pop'); changed(); });
+        b.title = nameOf(s); b.style.setProperty('--skin', s.color); b.style.setProperty('--cheek', s.cheek); b.append(make('i')); row.append(b);
+      }
+      mark(); box.append(head, row); body.append(box);
     }
 
     // The pieces of artworks sewn onto it, the newest first; pressing one takes it off.

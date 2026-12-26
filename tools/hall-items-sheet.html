@@ -22,6 +22,7 @@
 <script src="../js/hall-core.js"></script>
 <script src="../js/hall-catalog.js"></script>
 <script src="../js/hall-items.js"></script>
+<script src="../js/hall-items2.js"></script>
 </head>
 <body>
 <div id="seen"></div>
@@ -31,7 +32,7 @@
 // Where each kind of item is looked at from: [yaw, pitch, roll] in degrees.
 // yaw 180 = into the doll's face, 0 = from behind it, 90 = from its right;
 // pitch = from above. OWN names the items with a better side.
-const VIEW = { head: [152, 14, 0], face: [162, 16, 0], neck: [168, 8, -7], snack: [158, 14, 0], cat: [160, 26, 0] };
+const VIEW = { head: [152, 14, 0], face: [162, 16, 0], neck: [168, 8, -7], bracelet: [140, 26, 0], watch: [262, 18, 0], hands: [150, 10, 0], waist: [166, 20, 0], back: [24, 10, 0], snack: [158, 14, 0], cat: [160, 26, 0] };
 const OWN = {
   sprout: [180, 8, 0], sprout_bloom: [16, 6, 0], clover: [172, 6, 0], ribbon_red: [18, 16, 0], ribbon_pink: [168, 8, -6], ribbon_sky: [18, 14, 0], ribbon_dot: [168, 6, -6],
   hairpin_cherry: [140, 10, 0], flower_crown: [165, 26, 0], fedora_brown: [28, 16, 0], fedora_black: [340, 18, 0], fedora_cream: [30, 16, -5], bowler: [30, 16, 0], beret_navy: [160, 20, 0],

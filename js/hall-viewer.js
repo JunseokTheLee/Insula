@@ -80,7 +80,7 @@
   // Things to wear or eat are the cells of one picture sheet. Should that not
   // load, the icon of their kind stands in: ui.sheet marks the panel, the
   // style sheet swaps them. The outline is the same cell used as a mask.
-  const KIND = { head: 'hat', face: 'glasses', neck: 'bow', drink: 'drink', bite: 'cookie', sweet: 'candy', cat: 'cat' };
+  const KIND = { head: 'hat', face: 'glasses', neck: 'bow', bracelet: 'bracelet', watch: 'watch', hands: 'glove', waist: 'belt', back: 'cape', drink: 'drink', bite: 'cookie', sweet: 'candy', cat: 'cat' };
   function item(key, size, pale) {
     const i = window.hallItem(key), box = make('span', `hallu-item${pale ? ' pale' : ''}`), cell = window.hallItemPic(key, size);
     box.setAttribute('aria-hidden', 'true'); box.style.setProperty('--size', `${size}px`);
