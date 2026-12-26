@@ -42,6 +42,7 @@
 //   world.catWalk   [{ x, z }, …] 6+ free floor points
 //   world.gift      where the box for presents stands in an artist's room (js/hall-giftbox.js): { x, z, r, yaw,
 //                   stand: { x, z, yaw } }, yaw = the way its front looks, stand = where one uses it; null anywhere else
+//   world.post      where the letter box stands in the garden (js/hall-garden-post.js): { x, z, r, stand }, or null
 //   world.artAt(x, z)            the art somebody standing there is looking at, or null
 //   world.flowerSpot(art, i)     { x, z, yaw, s } place, turn and size of the i-th flower under an artwork
 //   world.settle(x, z, r)        { x, z } the nearest free place for a body of radius r
@@ -49,7 +50,7 @@
 //                                It keeps clear of doors it is not meant for
 //   world.pick(clientX, clientY) { kind: 'art', art } | { kind: 'seat', seat } | { kind: 'door', door }
 //                                | { kind: 'floor', x, z } | { kind: 'cat', cat } | { kind: 'plant', plant }
-//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | null
+//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'post', post } | null
 //   world.plants = null          the garden's Hall.plants, while one is in it: what else a tap may hit
 //   world.setPlants([Plant])     what stands in this zone of the garden: from now on one walks round it, and a grown
 //                                big tree has its bench (more places in world.seats) and its sign. Returns { x, z },
@@ -211,7 +212,7 @@
     if (room.kind === 'atelier' && HOME) return HOME.plan(room, rooms);
     if (room.kind === 'garden' && LAND) {
       const g = LAND.plan(room, rooms, settings), tree = HOME && HOME.tree(rooms, H.gardenPlan.zoneOf(room.id));      // the tree with the door to my own
-      if (tree) { g.tree = tree; g.pots.push({ kind: 'home', x: tree.x, z: tree.z, r: tree.r, tall: 2.4 }); g.blocks.push({ x: tree.x, z: tree.z, r: tree.r }); } return g;
+      if (tree) { g.tree = tree; g.pots.push({ kind: 'home', x: tree.x, z: tree.z, r: tree.r, tall: 2.4 }); g.blocks.push({ x: tree.x, z: tree.z, r: tree.r }); const post = H.gardenPost && H.gardenPost.plan(settings); if (post) { tree.post = g.post = post; g.blocks.push({ x: post.x, z: post.z, r: post.r }); } } return g;
     }
     // The first main room has the way out into the garden, once there is one.
     const yard = LAND && room.kind === 'main' && rooms.find(r => r.kind === 'main').id === room.id ? rooms.find(r => r.kind === 'garden') : null, gate = yard ? 1 : 0;
@@ -589,7 +590,7 @@
     }
     // What stands is there for the others to ask for.
     function tell() {
-      world.room = p.room; world.seats = p.seats; world.catSpots = p.catSpots; world.gift = p.gift || null;
+      world.room = p.room; world.seats = p.seats; world.catSpots = p.catSpots; world.gift = p.gift || null; world.post = p.post || null;
       world.arts = p.arts.map(it => it.art); world.doors = [...p.doors, p.den, p.tree].filter(it => it && it.door).map(it => it.door); ways = graph();
     }
     function doorTo(id, at) {
@@ -607,7 +608,7 @@
       for (const x of trash) { x.dispose(); if (x.isCanvasTexture) x.image.width = x.image.height = 0; }
       for (const m of kept.values()) if (m.map) m.map = m.lightMap = null;
       trash = []; root = null; p = null; byWork.clear(); ways = null;
-      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.gift = world.room = null;
+      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.gift = world.post = world.room = null;
     }
     const farWindow = () => p.windows.find(it => it.wall === p.walls[0]);
     // Into an artist's room one comes looking at whose room it is: at the edge between the words on the wall and the
@@ -1314,7 +1315,7 @@
     // The way the doll should look for it: as it does now, or the least turn away from that with neither the flowers
     // in the middle nor a large plant nor the box for presents (nor, in the garden, the back of a bench it is not sitting on or the toy of a game's pad) between it and the camera.
     function openView(t) {
-      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small'), ...(p.gift ? [p.gift] : []), ...(p.land ? p.benches.map(k => k.block).filter(k => k && Math.hypot(k.x - t.x, k.z - t.z) > 1) : []), ...(p.pads || []).flatMap(k => [k.toy, k.cat]).filter(Boolean).map(k => ({ ...k, r: 0.25 }))];
+      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small'), ...(p.gift ? [p.gift] : []), ...(p.post ? [p.post] : []), ...(p.land ? p.benches.map(k => k.block).filter(k => k && Math.hypot(k.x - t.x, k.z - t.z) > 1) : []), ...(p.pads || []).flatMap(k => [k.toy, k.cat]).filter(Boolean).map(k => ({ ...k, r: 0.25 }))];
       for (let i = 0; i <= 24; i++) {
         const yaw = turnTo(t.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 24, 0), f = forward(yaw), c = { x: t.x + f.x * d, z: t.z + f.z * d };
         if (high.every(k => clears(c, t, k, k.r ? Math.min(0.3, Math.hypot(t.x - k.x, t.z - k.z) - k.r - 0.02) : 0.12))) return yaw;      // it may be standing right beside one
@@ -1434,6 +1435,7 @@
       }
       if (p.tree) { const k = p.tree, t = box(k.x - k.r - 0.05, 0, k.z - k.r - 0.05, k.x + k.r + 0.05, 2.45, k.z + k.r + 0.05); if (t >= 0) take(t, { kind: 'door', door: k.door }); }
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
+      if (p.post) { const k = p.post, t = box(k.x - 0.34, 0, k.z - 0.3, k.x + 0.34, H.gardenPost.TALL, k.z + 0.36); if (t >= 0) take(t, { kind: 'post', post: k }); }
       // A pad of the garden: its flat top, and the toy behind it.
       for (const k of p.pads || []) {
         const t = v.y < -1e-4 ? (0.05 - o.y) / v.y : -1; if (t > 0 && Math.hypot(o.x + v.x * t - k.x, o.z + v.z * t - k.z) < 0.66) take(t, { kind: 'pad', pad: k });

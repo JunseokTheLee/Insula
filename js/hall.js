@@ -29,6 +29,7 @@
 
   let THREE, settings, world, actors, flowers, cats, sound, net, viewer, closet, panels, join, garden;
   let atelier = { on: false, isOpen: false, busy: false, arranging: false, covers: false, here: null, withRooms: p => p, room: () => null, before: async () => false, knock: async () => false, enter() {}, leave() {}, update() {}, tap: () => false, offers: () => 0, heard() {}, met() {}, hint: () => null, close() {} };      // until js/hall-atelier.js has put it there
+  let post = null;                  // the letter box beside the door to my atelier (js/hall-garden-post.js), if there is a village
   let pads = { isOpen: false, any: false, busy: false, enter() {}, leave() {}, tap: () => false, offer: () => false, hint: () => null, lead() {}, update() {}, close() {} };      // until js/hall-garden-pads.js has put them there
   let parcel = { isOpen: false, open: async () => null, arrived: async () => null, close() {} };       // choosing a present, and finding one (js/hall-gift.js)
   let greet = null;                 // waving to one another, and the names seen then (js/hall-greet.js)
@@ -271,6 +272,7 @@
       sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || /^atelier/.test(params.get('room') || ''))),
       fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : soakFor > 0 ? clamp(soakFor / lookFor(), 0, 1) : 0),
       near: () => (!can.pet.hidden ? 'cat' : beside && !can.snack.hidden && !actors.me.seat ? 'share' : '') });
+    if (H.gardenPost && atelier.villageOn) post = H.gardenPost.create({ world, actors, row: can.pet.parentElement, hide, sure, walk, anyOpen, held: () => garden.holding, ready: () => !guide.on && !eating && !moving, on: true, open: () => atelier.village() });
     H.ui.toPads = () => (garden.on && pads.any ? toPads : null);
     actors.paintOf = () => garden.of; await garden.load(); garden.wear(); joinRooms({ rooms, byId, all });
     wire();
@@ -471,7 +473,7 @@
   const once = f => async () => { if (busy) return; busy = true; try { await f(); } finally { busy = false; } };
   function wire() {
     world.onTap = hit => {
-      sound.unlock(); if (!hit || moving || garden.tap(hit) || atelier.tap(hit) || pads.tap(hit)) return;
+      sound.unlock(); if (!hit || moving || garden.tap(hit) || atelier.tap(hit) || pads.tap(hit) || (post && post.tap(hit))) return;
       if (box.tap(hit)) { if (atBox() && !actors.me.walking) once(givePresent)(); else toBox(true); return; }
       if (hit.kind === 'art') { if (actors.me.art === hit.art && !actors.me.walking) openViewer(hit.art); else walkToArt(hit.art); }
       else if (hit.kind === 'cat') { const p = actors.me.petting; if (hit.cat.eating || eating) toCat(hit.cat); else if (!p || p.cat !== hit.cat) visit(hit.cat); }      // (my hand is on it already)
@@ -1004,13 +1006,13 @@
     hide(can.room, !lead); if (lead) { const n = lead.works.length, words = can.room.lastElementChild; if (words.children.length) { setText(words.firstElementChild, lead.title); setText(words.lastElementChild, tr(n === 1 ? 'hallIntoWork' : 'hallIntoWorks', { n })); } }
     offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !pet); hide(can.give, !give); if (give) setText(can.give.lastElementChild, tr(artist ? 'hallPresentForArtist' : 'hallPresent'));
     if (snacks.n) setText(can.snack.children[1], tr(m.seat ? 'hallSnackEat' : 'hallSnackShare'));
-    const pick = !!garden.offer && garden.offer(rest && !eating && !moving && left - !!treats.n > 0);
+    const mail = !!post && post.offer(rest && !eating && !moving && left - !!treats.n > 0), pick = !!garden.offer && garden.offer(rest && !eating && !moving && left - !!treats.n - mail > 0);
     // Out in the garden the corner where a flower is left is the watering can's: before a picture there it is one of
     // these. The large view has everything, so that one comes first. Not with the can in my hand.
-    const work = garden.zone && rest && !eating && !moving && !m.seat && !garden.holding ? gazing() : null, room3 = work ? 3 - pick - Object.entries(can).filter(([k, b]) => k !== 'view' && k !== 'flower' && !b.hidden).length : 0;
+    const work = garden.zone && rest && !eating && !moving && !m.seat && !garden.holding ? gazing() : null, room3 = work ? 3 - pick - mail - Object.entries(can).filter(([k, b]) => k !== 'view' && k !== 'flower' && !b.hidden).length : 0;
     hide(can.view, room3 < 1); hide(can.flower, room3 < 2 || !flowerState(work.work).can);
-    const more = atelier.offers(rest && !eating && !moving && !anyOpen(), 3 - pick - Object.values(can).filter(b => !b.hidden).length);
-    const some = play || pick || more > 0 || Object.values(can).some(b => !b.hidden), now = [play, pick, more, lead && lead.id, can.view.hidden, can.flower.hidden, can.wave.hidden, hail, can.snack.hidden, can.give.hidden, artist, can.pet.hidden, can.feed.hidden, innerWidth, innerHeight].join();
+    const more = atelier.offers(rest && !eating && !moving && !anyOpen(), 3 - pick - mail - Object.values(can).filter(b => !b.hidden).length);
+    const some = play || mail || pick || more > 0 || Object.values(can).some(b => !b.hidden), now = [play, mail, pick, more, lead && lead.id, can.view.hidden, can.flower.hidden, can.wave.hidden, hail, can.snack.hidden, can.give.hidden, artist, can.pet.hidden, can.feed.hidden, innerWidth, innerHeight].join();
     if (now !== shown3) { shown3 = now; shifted = performance.now(); root.classList.toggle('can', some); const row = can.pet.parentElement; above = row.getBoundingClientRect().top - (parseFloat(getComputedStyle(row).getPropertyValue('--over')) || 0); }
     return some;
   }

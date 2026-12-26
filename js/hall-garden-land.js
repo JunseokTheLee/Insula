@@ -557,6 +557,7 @@
       else if (k.kind === 'bed') { for (let i = 0; i < 15; i++) { const t = i * TAU / 15; lit.add(T.BEAD, [0xa39a92, 0x8f8884, 0xb0a79d][i % 3], k.x + Math.cos(t) * 0.82, 0.09, k.z + Math.sin(t) * 0.82, { ry: -t, scale: [0.12, 0.14, 0.185] }); } }
       const s = k.r * (k.kind === 'tower' ? 2.5 : 3.2); shades.push([k.x, k.z, s, s]);
     }
+    if (p.post) shades.push([p.post.x, p.post.z + 0.05, 1, 0.85]);
     // A tree that cannot be made is no reason to keep the garden shut.
     let tree = null; if (xmas) try { tree = H.xmas.build({ THREE, tools: T, shader, time, x: xmas.x, z: xmas.z }); add(tree.root); } catch (e) { console.error('hall christmas tree error:', e); }
     // A row of small stones round every bed, with gaps to step through.
