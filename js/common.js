@@ -896,6 +896,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   atelierEnabled: false,
   atelierPhotos: true,
   atelierVillage: false,
+  // The place itself, with a house and a garden for every member (js/hall-village-plan.js); updates/0093_village.sql switches it on.
+  villageEnabled: false,
   atelierLetters: false,
   atelierGifts: false,
   // Being shown around (js/hall-guide.js): somebody new is asked once, in the

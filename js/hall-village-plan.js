@@ -1,0 +1,100 @@
+// Hall.village — the ateliers' village (아뜰리에 마을, 2026-12-26): a place of its
+// own beyond the garden's left gate. Every member has one lot there that never
+// changes: a small house, whose door is their atelier's, and before it a little
+// garden of their own (개인 정원) that only they plant and look after. Everybody
+// sees the same house in the same place. This file is the contract between the
+// files below, and plain numbers: it draws nothing and asks nobody. Needs
+// hall-core.js and hall-garden-plan.js, and is loaded right after the latter.
+//
+// WHO DOES WHAT
+//   Hall.village        hall-village-plan.js    where the lots, houses, fences, plots and paths are (this file)
+//   Hall.gardenLand     hall-garden-land.js     the ground, the walls, the gates: for the garden and for the village, from site(zone)
+//   Hall.villageHomes   hall-village-homes.js   the houses, fences, name plates and empty lots, in as few draw calls as can be
+//   Hall.villageLife    hall-village.js         the visitor's side: choosing a lot, who lives where, doors, what is said
+//   Hall.gardenData     hall-garden-data.js     villages, lots and the plants in them (the database: updates/0093_village.sql)
+//   Hall.garden         hall-garden.js          planting and watering there as in the garden, but only in my own yard
+//   Hall.gardenMap      hall-garden-map.js      the village has a map, too
+//
+// IT IS A GARDEN ZONE. A village is a room { id: 'village' | 'village-2' | …, kind: 'garden', n: 101, 102, …, village: 1, 2, …,
+// title, artist: null, works: [] }, after the zones of the garden in the list of rooms (the first room of kind 'garden' stays
+// the garden). gardenPlan.zoneOf / roomId know both. A zone above 100 is a village: Hall.village.of(zone) = its number, or 0.
+// Its plants are garden plants like all others { zone: 101, plot: 101… }: they grow, bear fruit and are tended by the same rules.
+//   Plots 1…100    the garden's (hall-garden-plan.js, LIST), in zones 1…99
+//   Plots 101…160  the yards', in villages: plot 100 + (lot - 1) * 6 + k, k = 1…6. The same numbers in every village.
+//                  gardenPlan.plot(n) knows both kinds. NEVER reorder, resize or remove one: they are in the database. One may
+//                  be moved. More of them could only go behind the last
+// So `zone === 1`, `zone > 1` and the like mean the garden alone: ask gardenPlan.isVillage(zone) first.
+//
+// A LOT { n: 1…10, x, z, yaw }: (x, z) is the gap in its fence, on the street's edge; yaw: the way one looks who goes in. Inside,
+// places are u (to the right) and d (metres in from the gap): at(lot, u, d) -> { x, z }.
+//   YARD  { w, d }           the fenced ground: |u| < w / 2, 0 < d < d; the gap is GAP wide. The fence is low (0.42) and solid
+//   HOUSE { d, w, deep, r, tall, door }   its middle is at u 0, depth d. Small: twice the doll at most, never a mansion. A circle r
+//                            round its middle is what one walks round. The door is in the middle of the front, facing the street
+//   home(lot) -> { x, z, r, yaw, stand }  in the very shape of a home of the lane (hall-garden-plan.js, THE LANE), so that
+//                            world.homes, setHomes, setInside, homeKept, shutHome do the rest: stand: where one is who has come
+//                            out (whoever builds the land may turn it so that it looks best)
+//   Spots (SPOTS): four for flowers, one for a bush, one for a small tree; the way from the gap to the door stays free
+//
+// WHO SEES WHAT. What the database says of a lot, { lot, state, person }:
+//   'mine'   it is mine · 'open'   I may go in now; person { id, name, name_en, avatar }
+//   'shut'   somebody lives there and I may not go in, or they are not to be listed: person null, no name anywhere, also not on
+//            the cards of the plants in that yard. Why is never said. The house is dark, the garden before it can be seen
+//   'free'   nobody's. person null. Whoever has no lot yet can choose this one
+// A lot is for good: nobody moves house, and a door that is closed for a while keeps its place. It becomes free only with the account.
+//
+// THE DATABASE (updates/0093_village.sql, site option villageEnabled, which it switches on; needs gardenEnabled and atelierEnabled)
+//   village(p_village)              { ok, village, villages, lots: [the ten of them], mine: { village, lot } | null, plants: [Plant], reason }
+//                                   villages: how many there are: one more as soon as the last one is full. reason 'place' | 'off'. Guests, too
+//   village_settle(p_village, p_lot)   { ok, mine, reason }   reason 'signin' | 'taken' | 'has' (I have one: mine says which) | 'place' | 'off'
+//   garden_water(…)                 zone 101… and plot 101…: only in my own lot, else 'place'. A visitor's very first plant is a small flower there, too
+//   Whoever has an atelier when the file is applied gets a lot by itself, the oldest atelier first; everybody else chooses
+// AND ITS BROWSER SIDE, Hall.gardenData
+//   hasLots(settings) -> bool   the option is on (or the mock's); while it is not, the garden is what it was, lane and all
+//   zone(n) for n > 100             as for the garden { ok, zones, plants }, and { village, villages, lots, mine }
+//   villages() -> Promise<{ ok, villages, mine }>   once per visit, kept; mine: { village, lot } | null
+//   settle(village, lot) -> { ok, mine, reason }
+//   rooms(n, villages)              the garden's zones, and after them the villages
+//
+// THE WAY THERE. In the garden's first zone the gate in the left wall (GATES.back) is open and leads to the village's right
+// side; from there on every further village lies beyond the left gate of the one before. While there is a village the lane's
+// three houses and both its signs are gone from the garden (gardenPlan.lane() -> null): the houses are here. My big tree stays, as a short cut.
+//
+// IN hall-world.js. p.homes are the ten houses; world.lots = [{ n, state, person, yard… }] as set with world.setLots(lots): what
+// it means for the houses (names, lights, doors: through setHomes) and for the lots (free ones show a small seedling in a stitched
+// ring while I may choose). world.pick() also answers { kind: 'lot', lot } on a free lot, and 'home' as in the lane.
+//
+// Hall.villageHomes.build({ THREE, tools, root, village, reduced }) -> homes      the interface of Hall.gardenHomes.build
+//        (set, inside, update, away, busy, dispose), and lots([state × 10], choosing): the fence and house of each: 'free' = only stitched
+//        corners on the grass, no house, no fence. (And then it is not in the way: world leaves its blocks out.)
+// Hall.villageLife.create(h) -> village      in hall.js: enter(room) · update(dt) · tap(hit) -> bool · offer(rest) -> bool ·
+//        home() -> room id of the village I live in, or null · settle(lot) · gone(ownerId)
+//
+// Development: /ko/hall?mock&garden&village=N&room=village   a village with N of its ten lots taken, one of them mine; &nolot: I have none yet
+"use strict";
+(function (H) {
+  const G = H.gardenPlan; if (!G) return;
+  const FIRST = 101, PER = 10, EACH = 6, PLOT0 = 100;
+  const YARD = Object.freeze({ w: 4.2, d: 3.05, gap: 1.25 }), HOUSE = Object.freeze({ d: 3.95, w: 1.7, deep: 1.25, r: 0.98, tall: 2.1, door: Object.freeze({ w: 0.72, h: 1.34 }) });
+  // Six on the hall's side of the green, four toward the sea with the middle left open: from anywhere on the street one looks out at the water.
+  const LOTS = [
+    [-14.1, 7.1, Math.PI - 0.3], [-8.6, 8.75, Math.PI - 0.1], [-2.95, 9.35, Math.PI - 0.02], [2.95, 9.35, Math.PI + 0.02], [8.6, 8.75, Math.PI + 0.1], [14.1, 7.1, Math.PI + 0.3],
+    [13.7, -5.7, -0.26], [7.9, -7.1, -0.08], [-7.9, -7.1, 0.08], [-13.7, -5.7, 0.26],
+  ].map(([x, z, yaw], i) => Object.freeze({ n: i + 1, x, z, yaw }));
+  const SPOTS = Object.freeze([['flower', -1.42, 0.62], ['flower', -1.42, 1.58], ['flower', 1.42, 0.62], ['flower', 1.42, 1.58], ['bush', -1.42, 2.7], ['tree', 1.5, 2.62]].map(Object.freeze));
+  const at = (lot, u, d) => { const c = Math.cos(lot.yaw), s = Math.sin(lot.yaw); return { x: lot.x + c * u - s * d, z: lot.z - s * u - c * d }; };
+  // Out of the door one stands in the gap and looks at the street; the house, which is between the camera and me then, dissolves.
+  const home = lot => { const m = at(lot, 0, HOUSE.d), o = at(lot, 0, 0.35); return { x: m.x, z: m.z, r: HOUSE.r, yaw: lot.yaw, stand: { ...o, yaw: lot.yaw + Math.PI } }; };
+  const PLOTS = Object.freeze(LOTS.flatMap(lot => SPOTS.map(([size, u, d], k) => Object.freeze({ n: PLOT0 + (lot.n - 1) * EACH + k + 1, size, ...at(lot, u, d), lot: lot.n }))));
+  const plot = n => PLOTS[n - PLOT0 - 1] || null, lotOf = n => (plot(n) || { lot: 0 }).lot, spots = lot => PLOTS.filter(q => q.lot === lot);
+  const of = zone => (zone >= FIRST && zone < FIRST + 99 ? zone - FIRST + 1 : 0), zone = village => FIRST - 1 + village;
+
+  // The streets: along the gaps of the lots, from gate to gate; across the green; and down to the sea.
+  const GATES = Object.freeze({ next: G.GATES.next, back: G.GATES.back }), before = i => { const q = at(LOTS[i], 0, i % 5 ? (i === 6 || i === 9 ? -1.25 : -0.95) : -1.25); return [q.x, q.z]; }, R = [GATES.next.x, GATES.next.z], L = [GATES.back.x, GATES.back.z];
+  const PATHS = Object.freeze([
+    [R, ...[5, 4, 3, 2, 1, 0].map(before), L], [R, before(6), before(7), [0, -6.3], before(8), before(9), L],
+    [[0, 8.45], [0.5, 5], [0, 0.6]], [[0, 0.6], [-0.5, -3.2], [0, -6.3]], [[0, -6.3], [0.4, -9.2], [0, -12]],
+  ]), ROUNDS = Object.freeze([{ x: 0, z: 0.6, r: 2.7 }, { x: 0, z: -12, r: 1.9 }]);
+  // What hall-garden-land.js builds: the same for the garden (gardenPlan.site) and here. hall: whether the hall's front stands on the near side.
+  const site = Object.freeze({ village: true, hall: false, W: G.W, D: G.D, WIDE: G.WIDE, PATHS, ROUNDS, BEDS: Object.freeze([]), GATES, PLOTS });
+  H.village = Object.freeze({ FIRST, PER, EACH, PLOT0, YARD, HOUSE, LOTS, SPOTS, PLOTS, site, at, home, plot, lotOf, spots, of, zone });
+})(window.Hall);

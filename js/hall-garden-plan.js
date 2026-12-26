@@ -39,6 +39,7 @@
 //   the doll (paint in waves, watering can)   hall-doll.js        the visitor's clicks and all joins   hall.js
 //
 // SHAPES
+//   Site     gardenPlan.site(zone): { village, hall, W, D, WIDE, PATHS, ROUNDS, BEDS, GATES, PLOTS }: the garden's, or a village's
 //   Plot     { n, size, x, z }     a place to plant; n: 1…, size: 'flower' | 'bush' | 'tree' | 'big'. Where a plant stands is
 //            read from here by its plot's number, never from the database, so that a plot can be moved (LIST, below)
 //   Plant    { id, zone, plot, kind, stage, max, colors: ['#rrggbb', …], seed, mine, owner: { id, name }, count }
@@ -200,7 +201,8 @@
     fork: Object.freeze({ x: -10.15, z: 5.7, r: 0.16, yaw: 1.29, stand: { x: -8.9, z: 6.6, yaw: 0.95 } }),
     more: Object.freeze({ x: -14.4, z: -5, r: 0.2, yaw: 0.22, stand: { x: -13.65, z: -4.15, yaw: 0.72 } }),
   });
-  const lane = (s, zone) => (zone === 1 && !!s && H.gardenHomes && H.atelierVillage && H.atelierData && H.atelierData.hasVillage && H.atelierData.hasVillage(s) ? LANE : null);
+  // (Once there is the ateliers' village the houses are there, and none here: js/hall-village-plan.js.)
+  const lane = (s, zone) => (zone === 1 && !!s && !(H.village && H.gardenData && H.gardenData.hasLots && H.gardenData.hasLots(s)) && H.gardenHomes && H.atelierVillage && H.atelierData && H.atelierData.hasVillage && H.atelierData.hasVillage(s) ? LANE : null);
   // Where something can be planted. The numbers (n = place in this list, from 1) are in the database, and somebody's plant
   // is on them: never reorder, resize or remove one, only add at the end — there and here (tools/garden-plots.js writes the
   // SQL from this list). One may be moved: its plant goes along. The database keeps a copy of x and z that nothing reads;
@@ -254,15 +256,18 @@
     }
     const z = points[points.length - 1]; out.push({ x: z[0], z: z[1] }); return out;
   }
-  // The free plot nearest to a place, or null when none is within reach. taken: Set of numbers. flowerOnly: my first plant.
-  function nearest(x, z, taken, { reach = 2.2, flowerOnly = false } = {}) {
+  // The free plot nearest to a place, or null when none is within reach. taken: Set of numbers. flowerOnly: my first plant. from: the plots there are, here the garden's.
+  function nearest(x, z, taken, { reach = 2.2, flowerOnly = false, from = PLOTS } = {}) {
     let best = null, least = reach;
-    for (const q of PLOTS) { if (taken.has(q.n) || (flowerOnly && q.size !== 'flower')) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < least) { least = d; best = q; } }
+    for (const q of from) { if (taken.has(q.n) || (flowerOnly && q.size !== 'flower')) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < least) { least = d; best = q; } }
     return best;
   }
   // A zone's number out of its room's id, or 0.
-  const zoneOf = id => { const m = /^garden(?:-([2-9]|[1-9]\d))?$/.exec(String(id)); return m ? Number(m[1] || 1) : 0; };
-  const roomId = n => (n > 1 ? `garden-${n}` : 'garden');
+  // The zones above 100 are the ateliers' villages (js/hall-village-plan.js), with plots, paths and ground of their own.
+  const zoneOf = id => { const m = /^(garden|village)(?:-([2-9]|[1-9]\d))?$/.exec(String(id)); return m ? Number(m[2] || 1) + (m[1] === 'village' ? 100 : 0) : 0; };
+  const isVillage = zone => zone > 100, roomId = n => { const name = isVillage(n) ? 'village' : 'garden', k = n % 100; return k > 1 ? `${name}-${k}` : name; };
+  const plot = n => (n > 100 ? (H.village ? H.village.plot(n) : null) : PLOTS[n - 1] || null);
+  const OURS = Object.freeze({ village: false, hall: true, W, D, WIDE, PATHS, ROUNDS, BEDS, GATES, PLOTS }), site = zone => (isVillage(zone) && H.village ? H.village.site : OURS);
 
   // Whose rooms one gets into from here, and what shows them (THE WAY TO THE ARTISTS' ROOMS, above).
   // (While a new version arrives, an older hall-core.js may still be the one that answers: then the arches stay as they were.)
@@ -278,5 +283,5 @@
   }
 
   const POSIES = 12, TENDED = Object.freeze({ stones: 3, butterfly: 12, house: 20, petals: 35 });      // TENDING, above
-  H.gardenPlan = Object.freeze({ POSIES, TENDED, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, LANE, lane, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, KINDS, ON, curve, nearest, zoneOf, roomId, plot: n => PLOTS[n - 1] || null });
+  H.gardenPlan = Object.freeze({ POSIES, TENDED, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, LANE, lane, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, KINDS, ON, curve, nearest, zoneOf, roomId, isVillage, site, plot });
 })(window.Hall);
