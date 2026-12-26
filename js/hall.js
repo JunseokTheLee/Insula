@@ -318,7 +318,7 @@
         items: () => mine.items, stock, took, won, toCat, visit, toSeat, homeOf: () => { const r = atelier.room('atelier'); return r ? r.id : null; } };       // visit(cat, key, then): up to one that may walk on meanwhile, js/hall.js "the cats"
       if (H.catMate) mates = H.catMate.create(h); if (H.catWalk) walks = H.catWalk.create(h); if (H.catLife) life = H.catLife.create(h);
     }
-    if (H.activity && H.activityData) activity = H.activity.create({ mount, sound, settings, actors, anyOpen, cover, uncover, calm, member, arranging, gazing, doing: () => (garden.pouring ? 'can' : pads.isOpen ? 'game' : life.cat), ready: () => !guide.on && !eating && !moving && !garden.holding && !garden.pouring && $('hallAsk').hidden });
+    if (H.activity && H.activityData) activity = H.activity.create({ mount, sound, settings, actors, anyOpen, cover, uncover, calm, member, arranging, gazing, doing: () => (garden.pouring ? 'can' : pads.isOpen ? 'game' : life.cat), ready: () => !guide.on && !eating && !moving && !garden.holding && !garden.pouring && !knocking && !(tray && tray.isOpen) && !(pal && greet && greet.hailed(pal.id)) && $('hallAsk').hidden });
     H.ui.toPads = () => (garden.on && pads.any ? toPads : null);
     actors.paintOf = () => garden.of; await Promise.all([garden.load(), village.load(), life.load()]);
     if (lots && !H.gardenData.hasLots(settings)) { const no = r => !r.village; village = { ...none, withRooms: p => ({ ...p, rooms: p.rooms.filter(no), byId: new Map([...p.byId].filter(([, r]) => no(r))) }) }; toLane(); }       // (switched on, but the database does not know it yet: updates/0093_village.sql)
@@ -1048,7 +1048,7 @@
       for (let n = Math.ceil(passed / 0.05), i = 0; i < n; i++) actors.update(passed / n);
       if (cats) cats.update(dt, Date.now(), actors.people); mates.update(dt, Date.now()); walks.update(dt, Date.now()); life.update(dt, Date.now()); if (friends()) world.cats = cats ? cats.here.concat(mates.here) : mates.here; flowers.update(dt, Date.now()); act(passed); if (mine.signedIn) net.update(myState());
     }
-    if (hidden) { if (atelier.covers) atelier.update(dt); guide.update(dt); return; }
+    if (hidden) { activity.update(); if (atelier.covers) atelier.update(dt); guide.update(dt); return; }
     // A phone may take the graphics away from a page in the background. three.js
     // draws everything anew once they are back; if that never happens, say so.
     if (world.renderer.getContext().isContextLost()) { if ((dark += dt) > 6 && dark - dt <= 6) fail('hallLoadFailed'); return; }

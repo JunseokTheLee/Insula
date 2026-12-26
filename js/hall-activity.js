@@ -7,8 +7,8 @@
 // and used by js/hall.js only.
 //
 // Hall.activity.create(h) -> activity
-//   h: { mount, sound, settings, world, actors, anyOpen, cover, uncover, calm, member, arranging,
-//        ready()   nothing else is going on (being shown around, eating, on the way to another room)
+//   h: { mount, sound, settings, actors, anyOpen, cover, uncover, calm, member, arranging,
+//        ready()   nothing else is going on (being shown around, eating, at a door, choosing a feeling, being waved to)
 //        gazing()  the picture before me, or null
 //        doing()   what I am at, of what may count and says nothing itself when it is over: a watering can, a game, my cat }
 //   activity.arrived(is)     false: I am here, as a member, and what is known of my activity is read; true: everything that comes up on
@@ -31,7 +31,9 @@
   const PICTURES = 6;               // so many levels have a picture and a name of their own; after that the last one, and a number
   const APART = 20000, FIRST = 6000;              // ms between any card and the one with the fruits; and after all that comes up on arriving
   const REST = 7000;                // ms after it in which nothing else comes up by itself
-  const PAUSE = 1.6;                // s: I stand still, and not only for a moment
+  const PAUSE = 1.6, HANDS = 3000;  // s: I stand still, and not only for a moment; ms: and have touched nothing, nor been busy with anything
+  const LATEST = 90000;             // ms after coming in at which arriving is over whatever has become of it
+  const AGAIN = 60000;              // ms until what could not be read is asked for once more
 
   const picture = level => `lv${Math.max(1, Math.min(PICTURES, level))}`;
   const name = level => (level > PICTURES ? tr('activityLevelMore', { n: level }) : tr(`activityLevel${Math.max(1, level)}`));
@@ -39,7 +41,7 @@
   function create(h) {
     const D = H.activityData, { mount, sound, settings, actors } = h, now = () => performance.now();
     const on = () => D.on(settings) && h.member();
-    let state = null, turn = 0, rowNow = null, came = false, last = 0, rest = 0, asking = false, news = null, told = 0;       // news: { level, fruits }: they are mine already, and no card has said so; told: for that level one has
+    let state = null, turn = 0, rowNow = null, came = false, last = 0, rest = 0, asking = false, news = null, told = 0, owed = 0, since = 0, busy = 0, asked = 0;       // news: { level, fruits }: they are mine already, and no card has said so; told: for that level one has; owed: and the database has not heard of it; busy: when I last did something
 
     // ---------- the card ----------
     const el = make('section', 'hallp hallac'), sheet = make('div', 'h-sheet hallp-sheet'), head = make('header', 'hallp-head'), title = make('h2'), body = make('div', 'hallp-body');
@@ -96,19 +98,30 @@
     D.onNews = r => { if (on() && r.ok) learn(r); };
     // I stand somewhere, or sit on a bench, with nothing before me and nothing in my hands.
     function moment() {
-      const m = actors.me; return came && h.ready() && !h.anyOpen() && !h.arranging() && !document.hidden && !document.querySelector('.modal-overlay.open') && now() - last > APART
+      const m = actors.me; return (came || (since && now() - since > LATEST)) && h.ready() && !h.anyOpen() && !h.arranging() && !document.hidden && !document.querySelector('.modal-overlay.open') && now() - last > APART && now() - busy > HANDS
         && !m.walking && !m.hop && !m.petting && m.still > PAUSE && (!!m.seat || !h.gazing());
     }
+    // Something that may count has been done. What the database has not heard goes first, or the next news would tell of the same fruits.
+    function stir() {
+      if (!state) { if (came && now() - asked > AGAIN) { asked = now(); look(); } return; }
+      if (owed) seen(owed); D.stir();
+    }
+    function seen(level) { const t = turn; owed = 0; D.seen(level).then(r => { if (!r.ok && t === turn && D.on(settings)) owed = Math.max(owed, level); }); }
+    // Turning the camera, or about to press something: no moment for a card, though my doll stands still.
+    const touched = e => { if (e.type !== 'pointermove' || e.buttons) busy = now(); };
+    for (const kind of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown']) addEventListener(kind, touched, { capture: true, passive: true });
     let was = null;
     function update() {
-      const at = h.doing(); if (at !== was) { was = at; if (state) D.stir(); }
+      const at = h.doing(); if (at !== was) { was = at; stir(); }
+      if (!h.ready()) busy = now();
       if (h.anyOpen()) { last = now(); return; } if (!news || asking || !on() || !moment()) return;
       // In turn with whatever else waits for a quiet moment, and only if it is one still.
-      const t = turn; asking = true; h.calm().then(() => { asking = false; if (t !== turn || !news || !moment()) return; const n = news; news = null; told = n.level; gift(n); D.seen(n.level); });
+      const t = turn; asking = true; h.calm().then(() => { asking = false; if (t !== turn || !news || !moment()) return; const n = news; news = null; told = n.level; gift(n); seen(n.level); });
     }
     const activity = {
-      get isOpen() { return shown; }, get resting() { return now() < rest; }, close, row, about, update, stir() { if (state) D.stir(); }, arrived(is) { came = is; if (is) last = Math.max(last, now() - APART + FIRST); else look(); },
-      leave() { turn++; state = null; news = null; told = 0; came = false; if (shown) close(); },
+      get isOpen() { return shown; }, get resting() { return now() < rest; }, close, row, about, update, stir,
+      arrived(is) { came = is; if (!is) since = asked = now(); else last = Math.max(last, now() - APART + FIRST); if (!is || !state) look(); },
+      leave() { turn++; state = null; news = null; told = owed = since = 0; came = false; if (rowNow) { rowNow.b.remove(); rowNow = null; } if (shown) close(); rest = 0; },
     };
     return activity;
   }

@@ -48,4 +48,6 @@
   .hallac .hallp-sheet{width:min(600px,calc(100% - 48px));} .hallac .hallp-body{gap:9px;} .hallac-got .hallac-pic{width:84px;height:84px;font-size:64px;} .hallac-fruit{font-size:50px;}
   .hallac[data-kind="gift"] .hallp-body{grid-template-columns:auto minmax(0,1fr);gap:6px 24px;align-items:center;} .hallac[data-kind="gift"] .hallac-got{grid-row:1/4;}
   .hallac-me .hallac-pic{width:54px;height:54px;font-size:42px;} .hallac-me{padding-block:9px;}
+  .hallac[data-kind="about"] .hallp-body{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:8px 18px;align-items:center;} .hallac-me{grid-row:1/3;} .hallac-list{grid-area:3/1/4/-1;} .hallac-note{grid-area:2/2/3/3;} .hallac[data-kind="about"] .hallac-ok{grid-column:1/-1;}
+  .hallac[data-kind="about"] .hallac-text{font-size:15px;line-height:1.45;}
 }
