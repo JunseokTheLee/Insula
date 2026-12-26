@@ -128,6 +128,7 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
    on one line, however long the name, and how many there are below it. */
 .hall-can .h-btn[data-slot="room"]{--face:#ffcdb8;--lip:#eba487;flex-basis:146px;}
 .hall-into{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:100%;} .hall-into small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.88em;color:var(--h-ink-2);}
+.hall-can .h-btn[data-slot="view"]{--face:#ffe39a;--lip:var(--h-butter-lip);} .hall-can .h-btn[data-slot="flower"]{--face:var(--h-pink);--lip:var(--h-pink-lip);}
 .hall-can .h-btn[data-slot="snack"]{--face:var(--h-mint);--lip:var(--h-mint-lip);}
 .hall-can .h-btn[data-slot="gift"]{--face:var(--h-pink);--lip:var(--h-pink-lip);}
 .hall-can .h-btn[data-slot="wave"]{--face:#cfe9f5;--lip:#9fcbdf;}
@@ -259,7 +260,8 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
   .hall *,.hall::after{transition:none!important;} .hall-ask,.hall-can *,.hall-peek .p,.hall-wave{animation:none!important;} .hall-bar i{animation:none;width:100%;opacity:.5;}
 }
 
-/* Out in the garden there are no pictures to step through, nor to leave a flower at. */
+/* Out in the garden there are no pictures to step through one after another, and the corner is the watering can's:
+   a flower for one of the two that stand there is among the buttons below my doll. */
 /* …and its name is in the middle already. */
 .hall.garden #hallRoomName,.hall.garden .hall-where:has(.hall-people[hidden]){display:none;}
 .hall.garden .hall-people{border:0;padding-left:0;margin-left:0;}

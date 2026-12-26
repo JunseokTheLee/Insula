@@ -37,7 +37,8 @@
 @media (min-height:481px) and (max-width:480px),(min-height:641px) and (max-width:760px){
   .hall{--feel:56px;}
   .hallf{left:auto;right:var(--h-edge-r);bottom:calc(var(--h-bottom) + 256px);}
-  .hall.in-atelier .hallf{bottom:calc(var(--h-bottom) + 182px);}
+  .hall.in-atelier .hallf{bottom:calc(var(--h-bottom) + 182px);} .hall.garden .hallf{bottom:calc(var(--h-bottom) + 268px);}      /* (before an easel there are three of those) */
+  :lang(en) .hall.garden .hallf{bottom:calc(var(--h-bottom) + 288px);}      /* (whose words take a line more) */
 }
 /* A phone on its side: the joystick is smaller. */
 @media (max-height:480px){ .hall{--feel:50px;} .hallf{left:calc(var(--h-edge) + 20px);bottom:calc(var(--h-bottom) + 100px);} }
