@@ -1,0 +1,154 @@
+// Hall.catData — a cat of one's own, as the database knows it (2026-12-26): what
+// js/hall-cat-plan.js, "Hall.catData", promises, got from the functions of
+// supabase/updates/0094_cats.sql and 0095_cat_walks.sql. No drawing. Needs supabase-client.js,
+// common.js, auth.js, hall-core.js, hall-catalog.js, hall-cat-plan.js, hall-data.js.
+//
+// Every function resolves, none rejects. While the option catsEnabled is off nothing is asked at all; while
+// 0094 has not been applied it is asked once, and then everything says ok: false. Without 0095 alone only
+// walks and dressing are off. My cat is asked for once a visit, everything else answers with it anew. With ?mock on a local server
+// js/hall-mock.js answers instead of the database (H.catServer).
+//
+// Beyond the agreement
+//   mine(anew)       also reason: 'signin' | 'off' | 'error'; ok: true with cat null: none claimed yet. mine(true) asks again
+//   Cat              also need: { treats, pets }, what it takes until it trusts me (site option catTreats), and most: { treats,
+//                    pets, plays, walks }, how much of each counts in a day. today is empty again once it is another day in Korea.
+//                    treats and pets stop growing when it trusts me. tricks are learnt from then on, also while it waits for a larger room
+//   every answer     a copy: change it as you like. cat is what is true now, also with ok: false
+//   treat(key)       left: null when it is not known. A lost answer ('error') may have taken the treat: ask Hall.data.loadItems()
+//   pet, play        'full' is answered without asking: a cat may be stroked as often as one likes, it only counts no more.
+//                    play: 'trust' as long as it does not trust me
+//   name(key)        it moves in with its first name: 'trust', or 'room' while the atelier is too small. Later: another name
+//   out(on)          'room' also when it could move in and has no name yet. On or off already: nothing is asked
+//   walked()         BEFORE out(false). 'busy': it has not been out for WALK seconds yet, or is not out at all. The next walk begins
+//                    at once, it stays out. gift.fruits may be more than two: what it should have brought is mine already, its price instead
+//   buy(key)         'none': it only comes as a gift; 'has': mine already. wear(place, key) 'none': not mine
+//   fruits           how many I have now, or null when that has not changed
+//   of(owner)        ok: true with cat null: none there, or none I am to know of. Remembered for a minute. Its out: true: it is with its owner
+//   'kind'           something that is not on the lists; and any care while I have claimed no cat
+"use strict";
+(function (H) {
+  const PATIENCE = 12000;                            // ms; an answer that takes longer counts as lost
+  const LOOK_FOR = 60000;                            // ms it is remembered who lives in somebody's atelier
+  const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  const PLACES = ['neck', 'head', 'back'], COUNTS = ['treats', 'pets', 'plays', 'walks'];
+  const plan = () => H.catPlan;
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  H.catData = { has, walks, dresses, mine, claim, treat, pet, play, name, out, walked, wear, buy, of };
+
+  // ---------- asking ----------
+  // { data }, { off: true }: there is no such thing, or { lost: true }: nobody knows whether it was done.
+  let absent = false, early = false;                 // early: 0094 is there, 0095 is not
+  const LATER = ['cat_walked', 'cat_buy', 'cat_wear'];
+  async function ask(fn, args) {
+    if (H.mock) { if (!H.catServer) return { off: true }; try { return { data: await H.catServer(fn, args || {}) }; } catch (e) { return { lost: true }; } }
+    if (absent || (early && LATER.includes(fn))) return { off: true };
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
+    try {
+      const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
+      if (!error) return { data };
+      if (isSchemaMismatchError(error) && LATER.includes(fn)) { console.warn('hall: updates/0095_cat_walks.sql has not been applied, no walks with a cat'); early = true; return { off: true }; }
+      if (isSchemaMismatchError(error)) { console.warn('hall: updates/0094_cats.sql has not been applied, no cats to make friends with'); absent = true; return { off: true }; }
+      console.error(`${fn} error:`, error);
+    } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
+    return { lost: true };
+  }
+  // Known without asking the database: each file switches its options on itself.
+  function has(s) { return !!s && !!plan() && (H.mock ? !!H.mockCats : s.catsEnabled === true && s.gardenEnabled === true && s.atelierEnabled === true && s.hallEnabled !== false && !absent); }
+  function walks(s) { return has(s) && s.catWalksEnabled === true && !early; }
+  function dresses(s) { return has(s) && s.catWearEnabled === true && !early; }
+
+  // ---------- the database's words ----------
+  const whole = (v, or) => { const n = Number(v); return v != null && Number.isSafeInteger(n) && n >= 0 ? n : or; };
+  const list = (v, known) => [...new Set((Array.isArray(v) ? v : []).filter(k => typeof k === 'string' && known(k)))];
+  const counts = (d, or) => Object.fromEntries(COUNTS.map(k => [k, whole(d && d[k], or[k])]));
+  const day = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);         // in Korea, where there is no summer time
+  function toCat(d) {
+    const P = plan(); if (!d || typeof d !== 'object' || !P.kind(d.kind)) return null;
+    const mine = d.mine === true, worn = {}; for (const p of PLACES) { const w = d.wear && P.wear(d.wear[p]); if (w && w.place === p) worn[p] = w.key; }
+    return {
+      kind: d.kind, mine, name: P.name(d.name) ? d.name : null, treats: whole(d.treats, 0), pets: whole(d.pets, 0), trusts: mine || d.trusts === true, room: d.room === true,
+      today: counts(d.today, { treats: 0, pets: 0, plays: 0, walks: 0 }), tricks: list(d.tricks, P.trick), out: mine && d.out === true, walks: whole(d.walks, 0), own: list(d.own, P.wear), wear: worn,
+      need: { treats: whole(d.need && d.need.treats, 0) || P.NEED.treats, pets: whole(d.need && d.need.pets, P.NEED.pets) }, most: counts(d.most, P.DAY),
+    };
+  }
+  function toGift(d) {
+    if (!d || typeof d !== 'object') return null;
+    const treat = typeof d.treat === 'string' ? window.hallItem(d.treat) : null, wear = plan().wear(d.wear), n = whole(d.fruits, 0);
+    return n ? { fruits: n } : treat && treat.slot === 'cat' ? { treat: treat.key } : wear ? { wear: wear.key } : typeof d.thing === 'string' && window.atelierItem && window.atelierItem(d.thing) ? { thing: d.thing } : null;
+  }
+
+  // ---------- mine ----------
+  let kept = null;                                   // { by, day, cat }: what the database last said of my account
+  let since = null;                                  // performance.now() from which on it has surely been out
+  const copy = cat => (cat ? JSON.parse(JSON.stringify(cat)) : null), known = () => (kept && kept.by === me.id ? kept : null);
+  function now() {
+    const k = known(); if (!k) return null;
+    if (k.cat && k.day !== day()) k.cat.today = counts(null, { treats: 0, pets: 0, plays: 0, walks: 0 });
+    k.day = day(); return copy(k.cat);
+  }
+  function keep(by, cat) { if (by !== me.id) return; if (!cat || !cat.out || !known() || !kept.cat || !kept.cat.out) since = null; kept = { by, day: day(), cat }; }
+  // One after the other: an answer that is overtaken by the next would say how it was before.
+  let line = Promise.resolve();
+  const inLine = f => { const p = line.then(f); line = p.catch(() => {}); return p; };
+  const who = async () => (H.mock || !H.data.who ? (me.id ? 'member' : 'guest') : H.data.who());
+  async function closed(may = has) { return !may(await getSiteSettings()) ? 'off' : !me.id || await who() !== 'member' ? 'signin' : ''; }
+  // '' when it has been read.
+  async function read() {
+    const by = me.id, { data, off } = await ask('cat_me');
+    if (by !== me.id) return 'error'; if (!data || data.ok !== true) return off || (data && data.reason === 'off') ? 'off' : data && data.reason === 'signin' ? 'signin' : 'error';
+    keep(by, toCat(data.cat)); return '';
+  }
+  function mine(anew = false) {
+    return inLine(async () => {
+      const no = await closed() || (known() && !anew ? '' : await read()); return { ok: !no, cat: no ? null : now(), reason: no || null };
+    }).catch(e => { console.error('cat error:', e); return { ok: false, cat: null, reason: 'error' }; });
+  }
+
+  // ---------- caring for it ----------
+  const WHY = ['signin', 'off', 'none', 'full', 'mine', 'kind', 'room', 'trust', 'fruits', 'has', 'busy'];
+  const answer = (reason, d = {}) => ({ ok: !reason, cat: now(), reason: reason || null, trusts: !reason && d.trusts === true, learnt: !reason && plan() && plan().trick(d.learnt) ? d.learnt : null, left: whole(d.left, null), gift: reason ? null : toGift(d.gift), fruits: whole(d.fruits, null) });
+  // may: which option it needs. first(): a reason to refuse without asking, or true: it is done already.
+  // again: harmless to hand in twice, so after a lost answer that is how to find out.
+  function act(fn, args, { may = has, first = () => '', again = false } = {}) {
+    return inLine(async () => {
+      const no = await closed(may); if (no) return answer(no);
+      if (!known()) { const failed = await read(); if (failed) return answer(failed); }
+      const skip = first(now()); if (skip) return answer(skip === true ? '' : skip);
+      const by = me.id; let r = await ask(fn, args), twice = false; if (r.lost && again) { await pause(1200); if (by === me.id) { r = await ask(fn, args); twice = true; } }
+      if (by !== me.id) return answer('error');
+      if (!r.data) { if (r.lost) { kept = null; await read(); } return answer(r.off ? 'off' : 'error'); }      // (what has become of it, that at least)
+      const d = r.data; if ('cat' in d) keep(by, toCat(d.cat));
+      return answer(d.ok === true || (twice && d.reason === 'has') ? '' : WHY.includes(d.reason) ? d.reason : 'error', d);
+    }).catch(e => { console.error(`${fn} error:`, e); return answer('error'); });
+  }
+  const enough = what => cat => (cat && cat.today[what] >= cat.most[what] ? 'full' : '');
+  function claim(kind) { return act('cat_claim', { p_kind: kind }, { again: true, first: cat => (!plan().kind(kind) ? 'kind' : cat && cat.mine && cat.kind !== kind ? 'mine' : '') }); }
+  function treat(key) { return act('cat_treat', { p_key: key }, { first: cat => (cat ? enough('treats')(cat) : 'kind') }); }
+  function pet() { return act('cat_pet', {}, { first: cat => (cat ? enough('pets')(cat) : 'kind') }); }
+  function play() { return act('cat_play', {}, { first: cat => (!cat ? 'kind' : !cat.trusts ? 'trust' : enough('plays')(cat)) }); }
+  function name(key) { return act('cat_name', { p_name: key }, { again: true, first: () => (plan().name(key) ? '' : 'kind') }); }
+  async function out(on) {
+    on = !!on; const r = await act('cat_out', { p_on: on }, { again: true, first: cat => (cat && cat.mine && cat.out === on ? true : '') });
+    if (r.ok) since = on ? since ?? performance.now() : null; return r;
+  }
+  async function walked() {
+    const r = await act('cat_walked', {}, { may: walks, first: cat => (cat && cat.mine && (!cat.out || (since != null && performance.now() - since < plan().WALK * 1000)) ? 'busy' : '') });
+    if (r.ok) since = performance.now(); return r;
+  }
+  function wear(place, key) { return act('cat_wear', { p_slot: place, p_key: key || null }, { may: dresses, again: true, first: cat => { const w = key ? plan().wear(key) : null; return !PLACES.includes(place) || (key && (!w || w.place !== place)) ? 'kind' : cat && (cat.wear[place] || null) === (key || null) ? true : ''; } }); }
+  function buy(key) { return act('cat_buy', { p_key: key }, { may: dresses, again: true, first: cat => { const w = plan().wear(key); return !w ? 'kind' : cat && cat.own.includes(key) ? 'has' : !w.price ? 'none' : ''; } }); }
+
+  // ---------- somebody else's ----------
+  const homes = new Map();                           // owner id → { at, by, cat }
+  async function of(owner) {
+    const no = { ok: false, cat: null };
+    try {
+      if (typeof owner !== 'string' || !(UUID.test(owner) || H.mock) || !has(await getSiteSettings())) return no;
+      if (isUserBlocked(owner)) return { ok: true, cat: null };
+      const by = me.id || null, h = homes.get(owner); if (h && h.by === by && Date.now() - h.at < LOOK_FOR) return { ok: true, cat: copy(h.cat) };
+      const { data } = await ask('cat_of', { p_owner: owner }); if (!data || data.ok !== true || by !== (me.id || null)) return no;
+      const cat = toCat(data.cat), told = cat && cat.mine ? { kind: cat.kind, mine: true, name: cat.name, tricks: cat.tricks, out: cat.out, wear: cat.wear } : null;
+      homes.set(owner, { at: Date.now(), by, cat: told }); return { ok: true, cat: copy(told) };
+    } catch (e) { console.error('cat of error:', e); return no; }
+  }
+})(window.Hall);

@@ -54,6 +54,12 @@
 //                      Who is in them (js/hall-lane-people.js), with N > 0: of the houses asked for, the first always has somebody,
 //                      the second nobody, the others change every 20 seconds. Hall.mockInside('atelier-bot-0', 2) sets one, null
 //                      hands it back; -1: it does not answer. Another tab in it is counted as well
+//   ?mock&garden&cat=wild    cats to make friends with (js/hall-cat-plan.js; they need ateliers): I have claimed one, a treat is all it still takes; =small
+//                      it trusts me and waits for a larger atelier; =mine  it lives with me; =all  it knows every trick and has everything to
+//                      wear; without it I have none yet. &nocats: the option is off. &course=<key> is for js/hall-cat-walk.js. Every
+//                      third stroller has a cat along, and in most of their ateliers one lives. The rules are those of
+//                      updates/0094_cats.sql and 0095_cat_walks.sql; window.Hall.mockCat({ care: 249, walks: 5 }) changes mine, and
+//                      Hall.mockMate('bot-1', 'spin') makes that one's do a trick. Nothing is kept: a new page begins anew
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
 // colours lie in this browser; they are shown and stay where they are.
 "use strict";
@@ -70,6 +76,7 @@
     settings.hallChristmas = params.has('xmas'); settings.hallChristmasUntil = params.get('xmas') === 'over' ? '2020-01-06' : '2099-01-06';
     const ateliers = !!H.atelierPlan && (params.has('atelier') || (settings.gardenEnabled && !params.has('novillage')) || /^atelier/.test(params.get('room') || ''));
     settings.villageEnabled = H.mockLots = !!settings.gardenEnabled && ateliers && !!H.village && !params.has('nolots');
+    settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats');
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
     if (ateliers) {
       await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `/js/hall-atelier-mock.js?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); });
@@ -110,6 +117,8 @@
     };
     H.data.feedCat = async key => { const n = items.get(key) || 0; if (!n) return { ok: false, left: 0, reason: 'none' }; items.set(key, n - 1); return { ok: true, left: n - 1, reason: null }; };
     H.data.eatSnack = async (key, to, half) => { const n = items.get(key) || 0; if (!n && !half) return no('none'); if (!half) items.set(key, n - 1); const p = power(key, !!to); return ok({ left: half ? n : n - 1, power: p, treasures: p === 'treasure' ? found.left : 0 }); };
+
+    if (H.mockCats) startCats(params, settings, () => (guest ? '' : me.id), items, key => own(key));
 
     // ---- what a snack helps with ----
     const POWER = { drink: 'paint', bite: 'treasure', sweet: 'grow' }, powers = new Map(), found = { left: 0, day: Number(params.get('day0') || 15), n: 0, done: new Map() }; settings.hallTreatPowers = !params.has('nopower') && !!H.powers;
@@ -190,17 +199,18 @@
           timer = setInterval(() => walkers.forEach(w => w.think()), 400); post({ hello: true, ...s, ...spell() });
         },
         leave() { if (room) post({ bye: true }); room = null; clearInterval(timer); walkers = []; seen.clear(); },
-        update(s) { state = s; const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2)]); const now = Date.now(); if (k !== sent || ((s.vx || s.vz) && now - sentAt > 2500)) { sent = k; sentAt = now; post({ ...s, ...spell() }); } },
+        update(s) { state = s; const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2), s.c]); const now = Date.now(); if (k !== sent || ((s.vx || s.vz) && now - sentAt > 2500)) { sent = k; sentAt = now; post({ ...s, ...spell() }); } },
         act(a) { post({ act: a }); if (a.type === 'feel') { const w = walkers.find(b => b.id === a.to); if (w && H.feeling(a.key).group === 'praise') { w.wait = Math.max(w.wait, 10); setTimeout(() => { if (walkers.includes(w)) H.mockFeel(a.to, ['thanks', 'shy', 'moved', 'love'][Math.floor(Math.random() * 4)]); }, 1500); } return; } if (a.type === 'wave') { const w = walkers.find(b => b.id === a.to); if (w) { w.wait = Math.max(w.wait, 14); if (!a.back) setTimeout(() => H.mockWave(a.to, true), 1600); } return true; } const got = a.type === 'present' && walkers.find(b => b.id === a.to); if (got) got.wait = Math.max(got.wait, 14); if (got) setTimeout(() => H.mockPresent(a.to, 'lollipop'), 9000); if (a.type === 'share') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
         dispose() { net.leave(); if (channel) channel.close(); },
       };
       function post(m) { if (channel && room) channel.postMessage({ from: id, room, ...m }); }
+      const pets = new Map(), petOf = c => { if (!c || !H.catPlan) return null; if (!pets.has(c)) pets.set(c, H.catPlan.read(c)); return pets.get(c); };       // (the same object for the same cat)
       const where = new Map(), set = new Map(); H.mockInside = (id, n) => { if (n == null) set.delete(id); else set.set(id, n); };       // the other tabs and their rooms; what has been set by hand
       if (channel) channel.onmessage = ({ data: m }) => {
         if (m.bye) where.delete(m.from); else where.set(m.from, m.room);
         if (m.room !== room) { if (seen.has(m.from)) { seen.delete(m.from); on.gone(m.from); on.status(true, net.count); } return; }
         if (m.bye) { seen.delete(m.from); on.gone(m.from); } else if (m.act) { if (m.act.type === 'present' && m.act.to === id) receive(m.act.key, 'near', m.from); on.act(m.from, m.act); }
-        else { const isNew = !seen.has(m.from); seen.set(m.from, 1); on.peer(m.from, m, isNew); if (m.hello && state) { sent = ''; net.update(state); } }
+        else { const isNew = !seen.has(m.from); seen.set(m.from, 1); on.peer(m.from, { ...m, cat: petOf(m.c) }, isNew); if (m.hello && state) { sent = ''; net.update(state); } }
         on.status(true, net.count);
       };
 
@@ -209,7 +219,7 @@
         const w = window.__hall.world, all = s => window.HALL_ITEMS.filter(k => k.slot === s), any = l => l[Math.floor(Math.random() * l.length)];
         const spot = any(w.catWalk || []) || w.spawn;
         const s = {
-          x: spot.x, z: spot.z, yaw: Math.random() * 6, vx: 0, vz: 0, seat: null, eat: null,
+          x: spot.x, z: spot.z, yaw: Math.random() * 6, vx: 0, vz: 0, seat: null, eat: null, cat: H.mockCats && i % 3 === 1 ? petOf(H.mockCats.along(i)) : null,
           look: { colors: Array.from({ length: 1 + i % 5 }, () => '#' + new window.__hall.THREE.Color().setHSL(Math.random(), 0.55, 0.62).getHexString()), head: any(all('head')).key, face: Math.random() < 0.5 ? any(all('face')).key : null, neck: Math.random() < 0.6 ? any(all('neck')).key : null,
             ...Object.fromEntries((H.WEAR || []).slice(3).map(p => [p, Math.random() < 0.5 && all(p).length ? any(all(p)).key : null])), skin: H.SKINS ? any(H.SKINS).key : 'cream' },
         };
@@ -236,6 +246,65 @@
       return net;
     };
   };
+
+  // ---------- the cats' database, played ----------
+  function startCats(params, settings, myId, items, give) {
+    const P = H.catPlan, how = params.get('cat'), today = () => Math.floor((Date.now() + 9 * 36e5) / 864e5), num = (key, or, least, most) => { const n = Math.round(Number(settings[key])); return Math.min(most, Math.max(least, settings[key] != null && Number.isFinite(n) ? n : or)); };
+    const need = () => num('catTreats', P.NEED.treats, 1, 50), blank = () => ({ treats: 0, pets: 0, plays: 0, walks: 0, gifts: 0 });
+    const fresh = kind => ({ kind, name: null, treats: 0, pets: 0, trusted: false, care: 0, out: 0, walks: 0, own: [], wear: {}, day: today(), did: blank() });
+    let c = null;
+    if (how === 'wild') c = { ...fresh('cheese'), treats: need() - 1, pets: P.NEED.pets };
+    if (/^(small|mine|all)$/.test(how)) c = { ...fresh(how === 'small' ? 'white' : 'cheese'), treats: need(), pets: P.NEED.pets, trusted: true };
+    if (how === 'mine') Object.assign(c, { name: 'nabi', care: 40, walks: 4, own: ['bell', 'tag', 'ribbon'], wear: { neck: 'bell' } });
+    if (how === 'all') Object.assign(c, { name: 'nabi', care: 999, walks: 200, own: P.WEAR.map(w => w.key), wear: { neck: 'ribbon', head: 'beret', back: 'beewings' } });
+    H.mockCat = o => { if (c) Object.assign(c, o); return c; };
+    H.mockMate = (from, key) => H.mockAct(from, { type: 'mate', do: key });
+    const any = l => l[Math.floor(Math.random() * l.length)], room = () => !!H.mockLevel && H.mockLevel() >= P.ROOM.level, have = () => (H.fruits && H.fruits.have) || 0;
+    const begin = () => { if (!myId()) throw new Error('sign-in required'); if (c && c.day !== today()) { c.day = today(); c.did = blank(); } };
+    const seen = o => ({ kind: o.kind, mine: !!o.name, name: o.name, tricks: P.TRICKS.filter(t => t.care <= o.care).map(t => t.key), out: !!o.out, wear: { ...o.wear } });
+    const mine = () => (c ? { ...seen(c), treats: c.treats, pets: c.pets, trusts: c.trusted, room: room(), need: { treats: need(), pets: P.NEED.pets }, today: { treats: c.did.treats, pets: c.did.pets, plays: c.did.plays, walks: c.did.walks },
+      most: { treats: num('catTreatsPerDay', P.DAY.treats, 1, 50), pets: P.DAY.pets, plays: P.DAY.plays, walks: P.DAY.walks }, walks: c.walks, own: [...c.own] } : null);
+    const no = (reason, more) => ({ ok: false, cat: mine(), reason, ...more }), yes = more => ({ ok: true, cat: mine(), reason: null, ...more });
+    const learn = n => { const was = c.care; if (!c.trusted) return null; c.care += n; const t = P.TRICKS.find(k => k.care > was && k.care <= c.care); return t ? t.key : null; };
+    function given(what, n) {
+      const learnt = learn(n); let trusts = false; c.did[what]++;
+      if (!c.trusted) { if (what === 'treats') c.treats = Math.min(need(), c.treats + 1); if (what === 'pets') c.pets = Math.min(P.NEED.pets, c.pets + 1); trusts = c.trusted = c.treats >= need() && c.pets >= P.NEED.pets; }
+      return { trusts, learnt };
+    }
+    const home = () => (!c ? 'kind' : c.name ? '' : c.trusted ? 'room' : 'trust');
+    function present() {
+      const g = P.GIFTS.find(([n]) => n === c.walks);
+      if (g) { const [, sort, key] = g; if (sort === 'wear' ? !c.own.includes(key) && c.own.push(key) : H.mockThing && H.mockThing(key)) return { gift: { [sort]: key } }; const n = sort === 'wear' ? P.wear(key).price || 2 : (window.atelierItem(key) || {}).price || 2; return { gift: { fruits: n }, fruits: have() + n }; }
+      if (c.did.gifts >= num('catWalkGifts', P.DAY.gifts, 0, 20)) return { gift: null }; c.did.gifts++;
+      return Math.random() < 0.5 ? { gift: { fruits: 2 }, fruits: have() + 2 } : { gift: { treat: give(any(window.HALL_ITEMS.filter(i => i.slot === 'cat' && !i.season)).key) } };
+    }
+    const rpc = {
+      cat_me: () => { begin(); return yes(); },
+      cat_claim: ({ p_kind: kind }) => { begin(); if (!P.kind(kind)) return no('kind'); if (c && c.kind === kind) return yes(); if (c && c.name) return no('mine'); c = fresh(kind); return yes(); },
+      cat_treat: ({ p_key: key }) => {
+        begin(); const left = items.get(key) || 0, i = window.hallItem(key); if (!c) return no('kind', { left }); if (c.did.treats >= mine().most.treats) return no('full', { left }); if (!left || i.slot !== 'cat') return no('none', { left: 0 });
+        items.set(key, left - 1); return yes({ ...given('treats', 2), cat: mine(), left: left - 1 });
+      },
+      cat_pet: () => { begin(); if (!c) return no('kind'); if (c.did.pets >= P.DAY.pets) return no('full'); const g = given('pets', 1); return yes({ ...g }); },
+      cat_play: () => { begin(); if (!c) return no('kind'); if (!c.trusted) return no('trust'); if (c.did.plays >= P.DAY.plays) return no('full'); const g = given('plays', 1); return yes({ ...g }); },
+      cat_name: ({ p_name: key }) => { begin(); if (!c || !P.name(key)) return no('kind'); if (!c.trusted) return no('trust'); if (!c.name && !room()) return no('room'); c.name = key; return yes(); },
+      cat_out: ({ p_on: on }) => { begin(); const r = home(); if (r) return no(r); c.out = on ? c.out || Date.now() : 0; return yes(); },
+      cat_walked: () => {
+        begin(); const r = home(); if (r) return no(r); if (!c.out || Date.now() - c.out < P.WALK * 1000) return no('busy');
+        c.out = Date.now(); c.walks++; const learnt = ++c.did.walks <= P.DAY.walks ? learn(3) : null, p = present(); return yes({ learnt, ...p });
+      },
+      cat_buy: ({ p_key: key }) => { begin(); const r = home(), w = P.wear(key), n = have(); if (r) return no(r); if (!w) return no('kind'); if (c.own.includes(key)) return no('has'); if (!w.price) return no('none'); if (n < w.price) return no('fruits', { fruits: n }); c.own.push(key); return yes({ fruits: n - w.price }); },
+      cat_wear: ({ p_slot: slot, p_key: key }) => { begin(); const r = home(); if (r) return no(r); if (key && !c.own.includes(key)) return no('none'); if (key) c.wear[slot] = key; else delete c.wear[slot]; return yes(); },
+      cat_of: ({ p_owner: id }) => ({ ok: true, reason: null, cat: !H.mockMay || !H.mockMay(id) ? null : id === myId() ? (c && c.name ? seen(c) : null) : theirs(id) }),
+    };
+    // Who lives with a stroller, and whom one of them takes along.
+    function theirs(id) {
+      const n = H.util.hash(id); if (id !== 'bot-0' && n % 4 === 0) return null; const worn = P.WEAR[n % P.WEAR.length];
+      return seen({ kind: id === 'bot-0' ? 'calico' : P.KINDS[n % 12].key, name: P.NAMES[n % P.NAMES.length].key, care: 4 + n % 200, out: 0, wear: { [worn.place]: worn.key } });
+    }
+    H.mockCats = { along: i => P.write({ ...seen({ kind: P.KINDS[(i * 5) % 12].key, name: P.NAMES[(i * 7) % 60].key, care: 60, out: 1, wear: { neck: ['ribbon', 'scarf', 'citrus'][i % 3], head: i % 2 ? 'beret' : null } }) }) };
+    H.catServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); return JSON.parse(JSON.stringify(rpc[fn](args))); };
+  }
 
   // Before somebody's fence, looking in.
   const before = lot => ({ stand: { ...H.village.at(lot, 0, -0.8), yaw: lot.yaw } });
