@@ -842,6 +842,11 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // the doll's head, one of the 24 in js/hall-feelings.js. Off: no button, and
   // nobody's bubbles are shown.
   hallFeelingsEnabled: true,
+  // A notification and a push for every admin when a member who is not one
+  // comes into the hall (js/hall-data.js); the same member once in so many
+  // minutes. Switched on by updates/0079_hall_visit_push.sql, which reads both.
+  hallVisitPush: false,
+  hallVisitMinutes: 10,
   // The garden (js/hall-garden-plan.js). Off until its database update has been
   // applied and an admin switches it on; the database checks all of these again.
   gardenEnabled: false,
@@ -860,8 +865,11 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // My atelier (js/hall-atelier-plan.js): a room of one's own beside the hall.
   // Switched on by updates/0070_atelier.sql; the database checks it again.
   // atelierPhotos: visitors may hang polaroids in one another's.
+  // atelierVillage: the list of ateliers one can visit, switched on by
+  // updates/0078_atelier_village.sql, checked again by the database.
   atelierEnabled: false,
   atelierPhotos: true,
+  atelierVillage: false,
   // Being shown around (js/hall-guide.js): somebody new is asked once, in the
   // hall and again in the garden; the menu's "how to look around" begins it anew.
   hallGuideEnabled: true,

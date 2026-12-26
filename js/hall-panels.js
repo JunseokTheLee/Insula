@@ -220,10 +220,17 @@
       }
       return grid;
     }
+    // One line on each of those here that not everybody knows. Below everything
+    // else, for a press on a tile is the answer already.
+    function about(mine) {
+      const list = make('ul', 'hallp-about');
+      for (const i of mine) { const text = window.hallItemNote ? window.hallItemNote(i.key) : ''; if (text) { const li = make('li'); li.append(make('strong', '', window.hallItemName(i.key)), make('span', '', text)); list.append(li); } }
+      return list.children.length ? [list] : [];
+    }
     const asked = () => { H.ui.sheet(el); return new Promise(r => { answer = r; }); };
     function pickSnack({ items, title: question, slot = 'snack' }) {
       const mine = owned(slot, items); if (mine.length < 2) return Promise.resolve(mine.length ? mine[0].key : null);
-      show('snack', question, tiles(slot, mine, items)); return asked();
+      show('snack', question, tiles(slot, mine, items), ...about(mine)); return asked();
     }
     // The same tiles, looked at for their own sake: with a word on what a press does, and on where such things come from.
     function bag({ slot, items, ready = true }) {
@@ -231,6 +238,7 @@
       if (mine.length) parts.push(make('p', 'h-text hallp-note', tr(cat ? 'hallBagCatText' : 'hallBagSnackText')), tiles(slot, mine, items));
       else parts.push(make('p', 'hallc-none', tr(ready ? 'hallClosetNone' : 'hallClosetNotReady')));
       if (games) { const box = make('div', 'hallc-get'), words = make('div'); words.append(make('strong', '', tr(mine.length ? 'hallBagMore' : 'hallBagEarn')), make('span', 'h-text', tr('hallBagHow'))); box.append(icon('gift'), words, games); parts.push(box); }
+      parts.push(...about(mine));
       show('snack', tr(cat ? 'hallBagCat' : 'hallBagSnack'), ...parts); return asked();
     }
 
