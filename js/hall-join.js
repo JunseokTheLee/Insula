@@ -25,7 +25,9 @@
 //        gift:   the welcome present may be promised
 //        →       'later' when they would rather look around some more, null when the card went away any other way
 //        Google and Apple call signIn() of js/auth.js, which leaves the page.
-//   join.gift(items) => Promise<void>    the welcome present is here: items [{ key, qty }]
+//   join.gift(items, { kept, fruits, use, go }) => Promise<'atelier' | null>    the welcome present is here: items [{ key, qty }]
+//        fruits: so many picture fruits have come as well, or (no items) alone; use: the sentence that says what they are for.
+//        go: there is a button to my atelier, where they are spent; 'atelier' when that was pressed
 //   join.close() · join.isOpen
 //   join.onClose = () => {}   whenever a card goes away, before its promise is kept (as in Hall.panels)
 //
@@ -218,10 +220,10 @@
     // and 0.18 s apart (js/hall-sound.js): each thing comes with one
     // (css/hall-join.css).
     // kept: one of them was kept for them while they were a guest (js/guest.js).
-    function gift(items, { kept = false } = {}) {
+    function gift(items, { kept = false, fruits = 0, use = '', go: leads = false } = {}) {
       const got = (items || []).filter(i => i && i.key);
-      if (!got.length) { if (!shown && join.onClose) join.onClose(); return Promise.resolve(); }
-      const list = make('ul', 'hallj-got'), card = make('div', 'hallj-card'), words = make('p', 'h-text hallj-text', tr(kept ? got.length > 1 ? 'hallGiftTextKept' : 'hallGiftTextOnlyKept' : 'hallGiftText')); words.id = 'halljText';
+      if (!got.length && !fruits) { if (!shown && join.onClose) join.onClose(); return Promise.resolve(null); }
+      const list = make('ul', 'hallj-got'), card = make('div', 'hallj-card'), told = got.length ? tr(kept ? got.length > 1 ? 'hallGiftTextKept' : 'hallGiftTextOnlyKept' : 'hallGiftText') : use, words = make('p', 'h-text hallj-text', told); words.id = 'halljText';
       got.forEach(({ key, qty }, i) => {
         // Something this page has not heard of yet is still a present.
         const known = window.hallItem(key), li = make('li'); li.style.setProperty('--i', i); if (known) li.dataset.slot = known.slot;
@@ -229,12 +231,18 @@
         if (qty > 1) li.append(make('span', 'h-badge', `×${qty}`));
         list.append(li);
       });
-      list.dataset.n = Math.min(got.length, 5);
-      card.append(list, words, button({ cls: 'h-btn main hallj-ok', text: tr('hallGiftOk') }, () => { sound.play('pop'); close(); }));
+      if (fruits) {
+        const li = make('li'); li.style.setProperty('--i', got.length); li.dataset.slot = 'fruit'; li.append(icon('fruit'), make('span', 'hallj-name', tr('gardenFruit')), make('span', 'h-badge', `×${fruits}`)); list.append(li);
+        if (got.length) words.append(make('span', 'hallj-use', use));
+      }
+      list.dataset.n = Math.min(got.length + (fruits ? 1 : 0), 5);
+      const ends = make('div', 'hallj-ends'); ends.append(button({ cls: 'h-btn main hallj-ok', text: tr(got.length ? 'hallGiftOk' : 'fruitGiftOk') }, () => { sound.play('pop'); close(); }));
+      if (fruits && leads) ends.append(button({ cls: 'h-btn hallj-ok', icon: 'home', text: tr('fruitGiftGo') }, () => { sound.play('pop'); close('atelier'); }));
+      card.append(list, words, ends);
       word = null; providers = [];
-      const answered = show('gift', tr(kept && got.length < 2 ? 'itemKeptGot' : 'hallGiftTitle'), card);
+      const answered = show('gift', got.length ? tr(kept && got.length < 2 && !fruits ? 'itemKeptGot' : 'hallGiftTitle') : tr('fruitGiftTitle', { n: fruits }), card);
       sound.play('gift');
-      return answered.then(() => {});
+      return answered;
     }
     return join;
   }

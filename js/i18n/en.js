@@ -353,6 +353,7 @@ const T = {
   hallPresentCame: 'A present for you!', hallPresentByNear: 'From someone you met in the hall', hallPresentByRoom: 'From someone who visited your room', hallPresentByBoth: 'From someone you met in the hall and someone who visited your room',
   hallPresentFrom: 'From {name}', hallPresentFromRoom: '{name} left this in your room', hallPresentFromMany: 'From {name} and {n} more', hallPresentNamed: 'They will see your name',
   hallPresentKept: 'You can find it in the menu any time', hallPresentPickOne: 'Choose the one you would like to try on', hallPresentTry: 'Try it on now', hallPresentThanks: 'Thank you!',
+  fruitGiftTitle: 'You got {n} picture fruits!', fruitGiftText: 'Picture fruits bring home furniture for your atelier.', fruitGiftYard: 'Picture fruits bring home furniture for your atelier and things for your yard.', fruitGiftFrom: '{n} picture fruits are from Weavo.', fruitGiftGo: 'Go to my atelier', fruitGiftOk: 'Lovely',
   hallXmasCame: 'A Christmas present for you!', hallXmasFrom: 'Merry Christmas! A little something from Weavo',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: 'Presents\nfor the artist',
@@ -455,6 +456,18 @@ const T = {
   atelierNoRoom: 'There is no free place here', atelierNoRoomFor: 'There is no free place. Please put something else away first: {name}', atelierNoTurn: 'There is no room to turn it', atelierMostThings: 'A room holds up to {n} things',
   atelierPutAway: 'Back in the box: {name}', atelierMoved: '{name}: {x} metres from the left wall, {z} from the far one', atelierMovedWall: '{name}: {u} metres along the wall, {y} high',
   // [/atelier shop]
+  // [yard: decorating the yard — js/hall-yard.js; the first four lines js/hall-atelier-shop.js]
+  yardStore: 'Get things for the yard', yardPut: 'Put it in the yard', yardAllUp: 'all of them are up', atelierGroupYard: 'Yard',
+  atelierInYard: 'It is in your yard', atelierInYardN: '{n} in your yard', atelierInYardOf: 'It is in your yard. Put it away there and it can stand here: {name}',
+  atelierForYard: 'Made for a yard · put it up while decorating yours', atelierForYardNoLot: 'Made for a yard · you need a lot in the atelier village for it',
+  atelierSellInYard: 'It is up in the room or in the yard. Put it away and press Done, then it can be traded',
+  yardFit: 'Decorate my yard', yardTell: 'This is your yard. Choose colors for the house and put things up', yardWait: 'Getting your yard ready', yardFailed: 'That did not open just now. Please try again in a moment',
+  yardSaved: 'Your yard has a new look', yardLost: 'That could not be saved. Decorate your yard again to go on where you were', yardCount: 'Things {n}/{most}', yardMost: 'A yard holds up to {n} things. Put one away to make room',
+  yardTabThings: 'Things', yardTabColours: 'Colors', yardTabFront: 'Fence, path', yardNothing: 'Nothing to put up yet. Bring something for your yard', yardUp: 'In the yard', yardUpstairs: 'In your atelier', yardUpstairsHow: 'It stands in your atelier. Put it away there and it can stand here: {name}',
+  yardFirstLook: 'As it was at first', yardRoof: 'Roof', yardWall: 'Walls', yardDoor: 'Door', yardFence: 'Fence', yardSteps: 'Path', yardPlainFence: 'First fence', yardPlainSteps: 'First path',
+  yardHintThings: 'Drag a thing to move it', yardHintFirst: 'Tap a thing to put it in your yard', yardHintColours: 'Tap a color and the house changes at once', yardHintFront: 'Choose a fence and a path you like',
+  yardMovedLeft: '{name}: {u} metres left of the middle, {d} from the street', yardMovedRight: '{name}: {u} metres right of the middle, {d} from the street', yardThingMine: 'In your yard: {thing}', yardThingOf: '{name}’s yard: {thing}', yardSeatTaken: 'Somebody is sitting there just now',
+  // [/yard]
   // [garden: Our Garden — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   gardenKindDaisy: 'Daisy', gardenKindDandelion: 'Dandelion', gardenKindViolet: 'Violet', gardenKindClover: 'Clover', gardenKindForgetmenot: 'Forget-me-not',
   gardenKindTulip: 'Tulip', gardenKindSunflower: 'Sunflower', gardenKindPoppy: 'Poppy', gardenKindLavender: 'Lavender',

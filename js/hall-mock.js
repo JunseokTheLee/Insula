@@ -40,10 +40,17 @@
 //                      village, the garden has its lane. The village needs ateliers: with &novillage, which means that there is
 //                      no list of them (js/hall-atelier-mock.js), it is there with &atelier only
 //                      The rules are those of updates/0093_village.sql
+//   ?mock&garden=full&village=full&room=village    what has been made of the yards (js/hall-yard-plan.js, the rules of updates/0099_yards.sql;
+//                      js/hall-atelier-mock.js plays them). Without more, or with &yard=0, mine is empty and every other neighbour has done something;
+//                      &yard=mine only mine is decorated, eight things; &yard=full all of them, with as much as fits (twelve at most); &noyard as before 0099.
+//                      Whoever has chosen a lot in another tab (&nolot) is seen here with their yard.
+//                      Hall.mockYard(2): whoever lives on lot 2 changes theirs; then Hall.mockAct('bot-0', { type: 'yard', lot: 2 }) says so
 //   ?mock&garden&guest I am not signed in: paint in this browser, looking on, no planting
 //                      The database of the garden is played here, with the rules of updates/0063_garden.sql, for
 //                      as long as the page is open; js/hall-garden-data.js is the real one. Two tabs share what
 //                      is planted. Without &garden there is no garden, whatever the site option says
+//   ?mock&garden&fruitgift     100 picture fruits are waiting for me, as for every member once (updates/0100_fruit_welcome.sql);
+//                      &fruitgift=N: so many. With &gift, &xmas or &present they come on that card
 //   ?mock&garden&fruit=N   so many picture fruits are mine already (js/hall-garden-fruits.js; 12 without it), with the
 //                      rules of updates/0069_garden_fruits.sql; &nofruit: switched off. Hall.mockFruit({ left, gifts, lose })
 //                      sets what may still be picked and given, and loses the next so many answers. &admin: I give them
@@ -64,6 +71,9 @@
 //                      there were any, they come now; &first=lost: and the first answer that says so never arrives
 //                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied.
 //                      Hall.mockTreat('bot-1') and Hall.mockTreat('bot-1', null): a stroller here gives the cat of this atelier a treat, or strokes it
+//   ?mock&garden&activity    activity levels (js/hall-activity-data.js), on wherever there is a garden with fruits: I am on level 3 and 12 points are
+//                      missing; =up: seconds after I have come in I rise. &noactivity: there are none; &new: level 1. window.Hall.mockPoints(60)
+//                      gives me points, as if I had done something for them.
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
 // colours lie in this browser; they are shown and stay where they are.
 "use strict";
@@ -80,8 +90,10 @@
     settings.hallChristmas = params.has('xmas'); settings.hallChristmasUntil = params.get('xmas') === 'over' ? '2020-01-06' : '2099-01-06';
     const ateliers = !!H.atelierPlan && (params.has('atelier') || (settings.gardenEnabled && !params.has('novillage')) || /^atelier/.test(params.get('room') || ''));
     settings.villageEnabled = H.mockLots = !!settings.gardenEnabled && ateliers && !!H.village && !params.has('nolots');
+    settings.yardEnabled = H.mockYards = !!H.mockLots && !!H.yard && !params.has('noyard');
     settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats'); settings.catGuestTreats = settings.catsEnabled && !params.has('nocatguest');
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
+    settings.activityEnabled = H.mockActivity = !!settings.gardenFruitEnabled && !params.has('noactivity'); if (H.mockActivity) startActivity(params, () => me.id, fresh);
     if (ateliers) {
       await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `/js/hall-atelier-mock.js?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); });
       H.startAtelierMock(params, settings, () => me.id);
@@ -109,7 +121,10 @@
     if (!poor) { for (const i of window.HALL_ITEMS) if (i.slot !== 'snack' && i.slot !== 'cat') items.set(i.key, 1); for (const k of ['cookie', 'lollipop', 'milk_banana', 'donut', 'cat_fish', 'cat_tuna', 'cat_cream']) items.set(k, 3); }
     const ok = o => new Promise(r => setTimeout(() => r({ ok: true, ...o }), 120)), no = reason => Promise.resolve({ ok: false, reason });
     const loadMine = H.data.loadMine;
-    if (!guest) H.data.loadMine = async o => { const own = await loadMine(o); return { ...own, signedIn: true, ready: true, items: new Map(items), flowers: fresh ? 0 : 12, brought: !!(o && o.bring) && own.look.colors.length > 0 }; };
+    if (!guest) H.data.loadMine = async o => { const own = await loadMine(o); return { ...own, signedIn: true, ready: true, items: new Map(items), flowers: fresh ? 0 : 12, fruits: settings.gardenFruitEnabled ? treat : 0, brought: !!(o && o.bring) && own.look.colors.length > 0 }; };
+    let treat = params.has('fruitgift') ? Number(params.get('fruitgift')) || 100 : 0, treated = 0;
+    H.data.fruitGift = async () => { if (!treat || !settings.gardenFruitEnabled) return { ok: false, n: 0, have: null, reason: treat ? 'off' : 'already' }; const have = H.mockFruit({ add: treated ? 0 : treat }); treated++; return ok({ n: treat, have, reason: null }); };
+    H.data.fruitGiftSeen = () => { treat = 0; };
     let gift = params.has('gift');
     H.data.welcome = async () => {
       if (!gift) return { ok: false, items: [], reason: params.has('gift') ? 'already' : 'off' };
@@ -136,7 +151,7 @@
     H.data.treasure = async ticket => {
       if (found.done.has(ticket)) return ok({ ...found.done.get(ticket), left: found.left, already: true, reason: null }); if (!H.mockHas('treasure')) return no('late'); if (!found.left) return no('done');
       found.left--; found.day--; const kind = params.get('find') || ['fruit', 'item', 'atelier'][found.n++ % 3], any = l => l[Math.floor(Math.random() * l.length)], r = { kind, key: null, n: 1, have: ((H.fruits && H.fruits.have) || 0) };
-      if (kind === 'fruit') { r.n = 1 + (found.n % 2); r.have += r.n; } else r.key = kind === 'item' ? own(any(window.HALL_ITEMS.filter(i => wearable(i.key) && i.key !== 'sprout' && !i.season)).key) : any(window.ATELIER_ITEMS.filter(i => i.price > 0 && i.price <= 20)).key;
+      if (kind === 'fruit') { r.n = 1 + (found.n % 2); r.have += r.n; } else r.key = kind === 'item' ? own(any(window.HALL_ITEMS.filter(i => wearable(i.key) && i.key !== 'sprout' && !i.season)).key) : any(window.ATELIER_ITEMS.filter(i => i.price > 0 && i.price <= 20 && !['yard', 'fence', 'steps'].includes(i.kind))).key;
       found.done.set(ticket, r); return ok({ ...r, left: found.left, reason: null });
     };
     H.data.loadFlowers = async ids => new Map(ids.map(k => [k, flowers.get(k) || { live: (k * 7) % 5, mine: false, until: null }]));
@@ -250,6 +265,24 @@
       return net;
     };
   };
+
+  // ---------- the levels, played (updates/0101_activity.sql) ----------
+  // What this page asks the garden for is counted here, the rest (games, my cat, flowers, presents) only by Hall.mockPoints(n).
+  function startActivity(params, who, fresh) {
+    const NEED = 50, GIVES = 10, looked = new Set(), up = params.get('activity') === 'up', it = fresh ? { points: 0, level: 1 } : { points: 138, level: 3 }; let told = it.level, paid = it.level, news = 0, first = true;
+    const add = n => { it.points += n; it.level = 1 + Math.floor(it.points / NEED); }, look = w => { if (looked.has(w) || looked.size >= 30) return false; looked.add(w); add(1); return true; };
+    H.mockPoints = n => { add(n); H.activityData.stir(); };
+    const member = () => { if (!who()) throw new Error('sign-in required'); }, garden = H.gardenServer;
+    H.gardenServer = async (fn, args) => { const r = await garden(fn, args); if (r && r.ok) { if (fn === 'garden_collect') look(String(args.p_work)); if (fn === 'garden_water') add(args.p_plant ? 3 : 5); } return r; };
+    H.activityServer = async (fn, args) => {
+      await new Promise(go => setTimeout(go, 120)); member();
+      if (fn === 'activity_look') { const ok = look(String(args.p_work)); return { ok, reason: ok ? null : 'already', looks: 30 - looked.size }; }
+      if (fn === 'activity_seen') { if (args.p_level >= it.level) news = 0; told = Math.max(told, Math.min(args.p_level, it.level)); return { ok: true }; }
+      if (paid < it.level) { const n = (it.level - paid) * GIVES; news += n; paid = it.level; H.mockFruit({ add: n }); }
+      if (first && up) setTimeout(() => H.mockPoints(NEED - it.points % NEED + 3), 5000); first = false;
+      return { ok: true, points: it.points, level: it.level, into: it.points % NEED, need: NEED, gives: GIVES, looks: 30 - looked.size, news: it.level > told ? { level: it.level, fruits: news } : null, fruits: H.mockFruit({}) };
+    };
+  }
 
   // ---------- the cats' database, played ----------
   function startCats(params, settings, myId, items, give) {
@@ -385,9 +418,14 @@
     // Every fifth of those further on would rather not be on a list.
     const mayGo = id => !!H.mockMay && H.mockMay(id) && !(Number(id.slice(4)) >= 30 && Number(id.slice(4)) % 5 === 0);
     const person = id => (H.mockPerson && H.mockPerson(id)) || { id, username: PEOPLE[Number(id.slice(4)) % PEOPLE.length][0], name_en: PEOPLE[Number(id.slice(4)) % PEOPLE.length][1], avatar: null };
+    // The spots of that yard where something grows, 0…5. (For js/hall-atelier-mock.js, which plays the yards.)
+    const planted = (village, lot) => plants.filter(p => p.zone === V.zone(village) && P.plot(p.plot).lot === lot).map(p => (p.plot - V.PLOT0 - 1) % V.EACH);
+    H.mockLot = () => { const l = H.mockLots ? ownLot() : null; return l && { ...l, planted: planted(l.village, l.lot) }; };
+    H.mockYard = (lot, village = (window.__hall && window.__hall.room && window.__hall.room.village) || 1) => { const o = homes.get(lotAt(village, lot)); return o && H.mockYardNew && o !== 'me' && o !== me0() ? H.mockYardNew(o, planted(village, lot)) : null; };
+    H.mockYardTold = yard => { if (line) line.postMessage({ yard, of: me0() }); };
     function lotOf(village, lot) {
       const o = homes.get(lotAt(village, lot)), mine = !!o && !!myId() && (o === 'me' || o === me0());
-      const state = !o ? 'free' : mine ? 'mine' : o.startsWith('bot-') && mayGo(o) ? 'open' : 'shut'; return { lot, state, person: mine ? { id: me0(), username: '나', name_en: 'Me', avatar: null } : state === 'open' ? person(o) : null };
+      const state = !o ? 'free' : mine ? 'mine' : o.startsWith('bot-') && mayGo(o) ? 'open' : 'shut'; return { lot, state, person: mine ? { id: me0(), username: '나', name_en: 'Me', avatar: null } : state === 'open' ? person(o) : null, ...(H.mockYards && H.mockYardOf && { yard: o ? H.mockYardOf(o, planted(village, lot)) : null }) };
     }
 
     // All but full: what the last few artworks would have given.
@@ -398,7 +436,8 @@
     const send = p => { if (line) line.postMessage({ plant: { ...p, owner: p.owner === 'me' ? me0() : p.owner }, works: works.get(p.id) }); };
     let chose = null;                              // the lot I have chosen in this tab: the others find it taken
     if (line) line.onmessage = ({ data: m }) => {
-      if (m.hello) { for (const p of plants) if (p.id > 1000) send(p); if (chose != null) line.postMessage({ lot: chose, owner: me0() }); return; }
+      if (m.hello) { for (const p of plants) if (p.id > 1000) send(p); if (chose != null) { line.postMessage({ lot: chose, owner: me0() }); if (H.mockYardOf) H.mockYardTold(H.mockYardOf('me')); } return; }
+      if (m.of) { if (H.mockYardOf) H.mockYardOf(m.of, null, m.yard); return; }
       if (m.owner) { if (!homes.has(m.lot)) homes.set(m.lot, m.owner); return; }
       const p = m.plant, i = plants.findIndex(o => o.zone === p.zone && o.plot === p.plot);
       if (i < 0) plants.push(p); else if (plants[i].id === p.id && (plants[i].stage < p.stage || plants[i].tended < p.tended)) plants[i] = { ...p, owner: plants[i].owner }; else return;
@@ -483,7 +522,7 @@
     const wanted = new URLSearchParams(location.search), CROP = { small: 1, large: 2, bush: 2, tree: 3, big: 5 }; settings.gardenFruitEnabled = !wanted.has('nofruit') && !!H.fruits; settings.gardenFruitRefill = settings.gardenFruitEnabled && !wanted.has('norefill');
     let have = wanted.has('fruit') ? Math.max(0, Math.floor(Number(wanted.get('fruit')) || 0)) : 12, left = Number(settings.gardenFruitDaily) || 40, gifts = Number(settings.gardenFruitGiftDaily) || 10, lose = 0, given = null; const free = wanted.has('admin');
     const picked = new Map(), done = new Map(), hours = () => (Number(settings.gardenFruitHours) || 24) * 36e5;
-    H.mockFruit = o => { if ('left' in o) left = o.left; if ('gifts' in o) gifts = o.gifts; if ('lose' in o) lose = o.lose; };
+    H.mockFruit = o => { if ('left' in o) left = o.left; if ('gifts' in o) gifts = o.gifts; if ('lose' in o) lose = o.lose; if ('add' in o) have += o.add; return have; };
     const bearing = () => plants.filter(p => isMine(p) && p.stage >= p.max).map(p => { const crop = CROP[P.KINDS[p.kind].size], o = picked.get(p.id), wait = o ? o.at + hours() - Date.now() : 0; return { id: p.id, zone: p.zone, crop, n: wait > 0 ? o.rest : crop, wait: wait > 0 ? Math.ceil(wait / 1000) : null }; });
     const basket = () => ({ have, daily: Number(settings.gardenFruitDaily) || 40, left, again: left < 1 ? 5 * 3600 + 1200 : null, gift_left: gifts, ...(free && { gift_free: true, gift_last: given }), plants: bearing() });
     const once = (ticket, f) => { member(); if (!done.has(ticket)) done.set(ticket, f()); return { ...basket(), ...done.get(ticket) }; };

@@ -1,0 +1,420 @@
+// Hall.yardLife — decorating the yard before one's own house in the ateliers' village (2026-12-27): the button for it, moving
+// things about in the yard itself, the colours of the house, its fence and stepping stones; and what is said to whoever taps a
+// thing in somebody's yard. The agreement: js/hall-yard-plan.js. Needs i18n, common.js, auth.js, hall-core.js, hall-viewer.js
+// (Hall.ui), hall-atelier-catalog.js, hall-atelier-things*.js (the models), hall-village-plan.js, hall-yard-plan.js, -place.js
+// (where things may stand) and -data.js. Styles: the tray is the atelier's (css/hall-atelier-shop.css, .hallas), the rest is
+// css/hall-yard.css. Made once by js/hall.js, which also does what is seen of it in the row of buttons.
+//
+// Hall.yardLife.create({ THREE, stage, mount, world, actors, sound, settings, reduced, row, say, hide, sure, walk, toSeat, anyOpen, cover, uncover,
+//                        pushScreen, popScreen, moving, ready, village, garden, fruits, closeShop }) -> yard
+//      ready()   nothing else goes on · village(), garden()   Hall.villageLife's and Hall.garden's · fruits(n)   how many I have now
+//      closeShop()   the sheet of things to get (Hall.atelierShop.store: it is the atelier's own and among what is open there)
+//   yard.on                  yards can be decorated at all
+//   yard.wants() -> bool     I am in my own yard: a place in the row is kept for its button
+//   yard.offer(may) -> n     the button: 0 or 1
+//   yard.enter(room) · yard.leave() · yard.update(dt)   every frame, after the camera has been put where it belongs
+//   yard.tap(hit) -> bool    before everybody else's: while arranging every tap is for this
+//   yard.arranging · yard.draft   what is shown of my yard meanwhile, or null
+//   yard.busy                something moves · yard.hint() -> text | null
+//
+// ARRANGING works as in the atelier (js/hall-atelier-shop.js, where all of it is explained): `work` is a draft, the yard shows
+// it, nothing is sent until "done"; a thing being dragged is out of the yard and hangs in the air as a model of its own, and the
+// pad below it is always a place where it fits. Ended from outside (Back, a change of room) what has been done is saved. By
+// keyboard: Tab to a thing in the tray, arrows move it, R turns it, Delete puts it away, Escape lets go of it.
+//
+// A thing that stands in the atelier cannot stand here as well: it is in the tray all the same and says where it is.
+"use strict";
+(function (H) {
+  H.yardLife = { create };
+  const SLIP = { mouse: 4, other: 8 }, AIR = 0.1, FALL = 0.2, NEAR = 26, Q = Math.PI / 2, GRID = 0.25;      // as in js/hall-atelier-shop.js
+  const KEPT = 'weavo.yard.draft', TOLD = 'weavo.yard.told', PARTS = ['roof', 'wall', 'door'], FRONT = ['fence', 'steps'];
+
+  function create(h) {
+    const { make, icon, button } = H.ui, { THREE, stage, mount, world, actors, sound, settings, say } = h, V = H.village, Y = H.yard, P = H.yardPlace, D = H.yardData, M = H.atelierThings;
+    const { clamp, ease } = H.util, itemOf = window.atelierItem, named = window.atelierItemName, play = (name, gain) => sound.play(name, gain), reduced = !!h.reduced;
+    const ours = !!(V && Y && P && D && M && D.hasYards && D.hasYards(settings)), on = () => ours && !!world.yard && h.village().on;
+    let room = null, turn = 0, busy = false, told = false, work = null, held = null, press = null, owned = new Map(), up = new Map(), fruits = null, planted = [], lot = null;
+    let shown = 0, eye = null, screen = false;           // up: key → how many of it stand in my atelier; shown 0…1: how far the picture has moved over for the tray
+
+    // ==================== where I am ====================
+    const mine = () => { const v = h.village(), k = v.mine; return room && k && v.here === k.village && v.lots ? V.LOTS[k.lot - 1] : null; };
+    const inside = (q, x, z) => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.yaw), s = Math.sin(q.yaw); return { u: c * dx - s * dz, d: -s * dx - c * dz }; };
+    function wants() {
+      if (!on() || work || busy) return false;
+      const q = mine(); if (!q) return false;
+      const k = inside(q, actors.me.x, actors.me.z), more = go.hidden ? 0 : 0.25;
+      return Math.abs(k.u) < V.YARD.w / 2 + more && k.d > -0.15 - more && k.d < V.YARD.d + more;
+    }
+    const go = button({ cls: 'h-btn', icon: 'yard', text: tr('yardFit') }, h.sure(() => { start(); })); go.id = 'hallYard'; go.dataset.slot = 'fit'; go.hidden = true; if (ours && h.row) h.row.append(go);
+    function offer(may) {
+      const is = !!may && wants(); h.hide(go, !is); if (!is) return 0;
+      // The very first time it is said in words as well, once on this browser.
+      if (!told) {
+        told = true; let had = false;
+        try { had = !!localStorage.getItem(TOLD); localStorage.setItem(TOLD, '1'); } catch (e) { /* once per visit, then */ }
+        if (!had) say(tr('yardTell'), 7);
+      }
+      return 1;
+    }
+    function enter(next) { leave(); room = on() && next.village ? next : null; }
+    function leave() {
+      if (work) finish(); if (sheetOpen()) closeSheet();
+      if (shown) { shown = 0; world.camera.clearViewOffset(); }
+      if (!room) return; room = null; turn++; busy = false; h.hide(go, true);
+    }
+
+    // ==================== what I have ====================
+    const counts = list => list.reduce((n, t) => n.set(t.key, (n.get(t.key) || 0) + 1), new Map());
+    const placed = key => (work ? work.things.reduce((n, t) => n + (t.key === key), 0) : 0), left = key => (owned.get(key) || 0) - (up.get(key) || 0) - placed(key);
+    const sign = w => JSON.stringify([w.things.map(t => [t.key, t.u, t.d, t.yaw]), [...PARTS, ...FRONT].map(k => w.house[k] || null)]);
+    const draft = (things = work.things) => ({ things, house: work.house }), changed = () => !!work && sign(work) !== work.was;
+    const paint = things => { if (world.yard) world.yard.show(draft(things)); };
+    const riders = i => (P.riders ? P.riders(draft(), i) : []), moved = (i, t) => (P.move ? P.move(draft(), i, t) : work.things.map((o, n) => (n === i ? t : o)));
+    const lift = (i, things = work.things) => P.lift(draft(things), i);
+    // Of my things only those that are really there: what stands in the atelier is not.
+    function keepOwn(things) { const n = new Map(); return things.filter(t => { n.set(t.key, (n.get(t.key) || 0) + 1); return n.get(t.key) <= (owned.get(t.key) || 0) - (up.get(t.key) || 0); }); }
+    function learn(r) { owned = new Map(r.owned || []); up = counts((r.state && r.state.things) || []); if (r.fruits != null) { fruits = r.fruits; if (h.fruits) h.fruits(fruits); } }
+
+    // ==================== begin and end ====================
+    async function start() {
+      if (busy || work || !wants() || h.anyOpen() || h.moving() || !h.ready()) return;
+      busy = true; const it = turn, by = me.id, slow = setTimeout(() => say(tr('yardWait'), 5), 400); let r = null, a = null;
+      try { [r, a] = await Promise.all([D.mine(true), H.atelierData.mine()]); } catch (e) { console.error('hall yard error:', e); } finally { clearTimeout(slow); if (it === turn) busy = false; }
+      if (it !== turn || by !== me.id || h.moving() || h.anyOpen() || !mine()) return;
+      if (!r || !r.ok || !a || !a.ok) { say(tr('yardFailed'), 5); return; }
+      learn(a); begin(r.yard);
+    }
+    function begin(yard) {
+      const s = Y.clean(yard), k = h.village().mine, m = actors.me; lot = V.LOTS[k.lot - 1]; if (h.garden().putDown) h.garden().putDown();
+      planted = (h.garden().plants || []).map(p => p.plot - V.PLOT0 - (k.lot - 1) * V.EACH - 1).filter(n => n >= 0 && n < V.EACH);
+      work = { things: s.things, house: s.house, was: sign(s), sel: -1, tab: 'things', saving: false, by: me.id };
+      const old = recall(); if (old) Object.assign(work, old); say(old ? tr('atelierResumed') : hint(), 4);
+      actors.stop(); if (m.seat) actors.stand(); stage.classList.add('arranging'); hud.el.inert = false; hud.el.classList.add('on'); quiet(false); measure(); select(-1); fill(); tell(); paint(); h.hide(go, true); play('pop');
+      screen = true; h.pushScreen(() => { screen = false; if (work) finish(); });
+      // My doll waits in the gap of the fence, where nothing can be put, and looks on.
+      const to = { ...V.at(lot, 0, -0.55), yaw: lot.yaw }; setTimeout(() => { if (work && !m.seat && !m.hop) h.walk(to); }, 120);
+      look();
+    }
+    // From above; how much of the screen the tray covers, below or at the right.
+    function look() { const { w, h: tall, side, room: r } = size; world.yard.look(true, side || !tall ? 0 : r / tall, side && w ? r / w : 0); }
+    function quiet(is) { hud.el.classList.toggle('saving', is); if (is) hud.done.setAttribute('aria-disabled', 'true'); else hud.done.removeAttribute('aria-disabled'); hud.word.textContent = tr(is ? 'atelierArrangeSaving' : 'atelierArrangeDone'); }
+    function end() {
+      if (sheetOpen()) closeSheet(); drop(true); if (held) unhold();
+      work = null; press = null; hidePad(); hud.el.classList.remove('on', 'chosen', 'moving', 'over'); hud.el.inert = true; stage.classList.remove('arranging');
+      if (document.activeElement && hud.el.contains(document.activeElement)) document.activeElement.blur();
+      if (world.yard) world.yard.look(false);
+      if (screen) { screen = false; h.popScreen(); }
+    }
+    const refresh = () => h.village().repaint();
+    async function send(w) { try { return await D.save({ things: w.things, house: w.house }); } catch (e) { console.error('hall yard save error:', e); return { ok: false, reason: 'error' }; } }
+    // Kept with the lots I know, and told to whoever is here.
+    function saved(yard) { h.village().mineYard(Y.clean(yard)); }
+    // Ended from outside. What has been done is saved on the way out; should that fail, the draft is still there next time.
+    function finish() {
+      settle(); if (work.by !== me.id) { end(); return; } if (!changed()) { forget(); end(); refresh(); return; }       // (signed in as somebody else meanwhile: this is not their yard)
+      const w = { things: work.things, house: work.house }, it = turn, by = me.id; keep(); end(); busy = true; h.village().mineYard(w, true);
+      send(w).then(r => {
+        if (it === turn) busy = false; if (by !== me.id) return;
+        if (r.ok) { forget(); saved(r.yard || w); } else { h.village().mineYard(null); toast(tr('yardLost')); }
+      });
+    }
+    function cancel() { if (!work || work.saving) return; forget(); end(); refresh(); play('pop', 0.7); }
+    async function done() {
+      if (!work || work.saving) return; settle(); if (!changed()) { forget(); end(); refresh(); play('pop'); return; }
+      const w = work, by = me.id; select(-1); w.saving = true; quiet(true); const r = await send(w); w.saving = false;
+      if (by !== me.id) return; if (r.ok) forget();
+      if (work !== w) { if (r.ok) saved(r.yard || w); return; }
+      quiet(false);
+      if (r.ok) { end(); play('gift', 0.6); saved(r.yard || w); say(tr('yardSaved'), 5); if (!actors.me.walking && !actors.me.seat) actors.gesture(null, 'cheer'); return; }
+      toast(tr(r.reason === 'missing' ? 'atelierArrangeMissing' : 'atelierArrangeFailed')); if (r.reason === 'missing') recount();
+    }
+    // Something here is not mine as far as the database knows, or has been put up in the atelier meanwhile, on another device.
+    async function recount() {
+      const w = work; let r = null; try { r = await H.atelierData.mine(); } catch (e) { console.error('hall yard error:', e); }
+      if (!r || !r.ok || work !== w) return;
+      learn(r); settle(); w.things = keepOwn(w.things); for (const k of FRONT) if (w.house[k] && !owned.get(w.house[k])) w.house = { ...w.house, [k]: null };
+      select(-1); paint(); fill(); tell();
+    }
+    // A page that is thrown away in the middle of it finds the draft again.
+    const session = f => { try { return f(sessionStorage); } catch (e) { return null; } };
+    function keep() { if (changed()) session(s => s.setItem(KEPT, JSON.stringify({ me: work.by, was: work.was, things: work.things, house: work.house }))); }
+    function forget() { session(s => s.removeItem(KEPT)); }
+    function recall() {
+      const d = session(s => JSON.parse(s.getItem(KEPT) || 'null')); if (!d || d.me !== (me.id || '') || d.was !== work.was) return null;
+      const c = Y.clean(d), mine1 = keepOwn(c.things), house = { ...c.house };
+      for (const k of FRONT) if (house[k] && !owned.get(house[k])) house[k] = null;
+      // (something may have been planted since)
+      return { things: mine1.filter((t, i) => P.fits({ things: mine1, house }, i, t, planted)), house };
+    }
+    if (ours) { addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (press) letGo(); keep(); } }); }
+
+    // ==================== the tray and the buttons ====================
+    const hud = (() => {
+      const el = make('section', 'hallas hallyd'), top = make('div', 'hallas-top'), pill = make('div', 'hallas-pill'), count = make('strong'), tray = make('div', 'hallas-tray'), tabs = make('div', 'hallas-tabs'), list = make('div', 'hallas-list'), tools = make('div', 'hallas-tools'), name = make('span', 'hallas-name'), live = make('p', 'hallu-sr');
+      el.inert = true; el.setAttribute('aria-label', tr('yardFit')); pill.setAttribute('role', 'status'); live.setAttribute('role', 'status'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', tr('atelierTray')); tools.setAttribute('role', 'group');
+      const no = button({ cls: 'h-btn small', text: tr('atelierArrangeCancel') }, cancel), yes = button({ cls: 'h-btn main small', icon: 'check', text: tr('atelierArrangeDone') }, done);
+      const round = button({ cls: 'h-btn small blue', icon: 'turn', text: tr('atelierArrangeTurn') }, () => turnIt()), away = button({ cls: 'h-btn small pink', icon: 'box', text: tr('atelierArrangeAway') }, () => putAway());
+      const kinds = [['things', 'yardTabThings', 'box'], ['colours', 'yardTabColours', 'palette'], ['front', 'yardTabFront', 'yard']].map(([id, word1, pic]) => {
+        const b = button({ cls: 'h-tab', icon: pic, text: tr(word1) }, () => { if (!work || work.saving || work.tab === id) return; settle(); if (id !== 'things') select(-1); work.tab = id; play('pop', 0.6); fill(); list.scrollTo(0, 0); });
+        b.dataset.tab = id; return b;
+      });
+      pill.append(count); top.append(no, pill, yes); tabs.append(...kinds); tools.append(name, round, away); tray.append(tabs, list); el.append(top, tools, tray, live); if (ours) mount.append(el);
+      return { el, top, count, tray, list, tools, name, round, away, kinds, live, done: yes, word: yes.lastElementChild };
+    })();
+    let size = { w: 0, h: 0, side: false, room: 0, top: 0 };
+    function measure() { const w = stage.clientWidth, t = hud.tray, tall = stage.clientHeight, side = w > tall; size = { w, h: tall, side, room: side ? t.offsetWidth : t.offsetHeight, top: hud.top.offsetHeight + hud.top.offsetTop }; }
+    if (ours) addEventListener('resize', () => { if (work || shown) { measure(); if (work) look(); } });
+
+    function tile(key, { n = 0, label = '', pressed = null } = {}, press1) {
+      const b = button({ cls: 'h-tile', text: named(key), label: [named(key), label].filter(Boolean).join(', ') }, press1); b.dataset.key = key; b.prepend(window.atelierItemPic(key, 66));
+      if (n > 1) b.append(make('span', 'h-badge', `×${n}`)); if (pressed !== null) b.setAttribute('aria-pressed', String(pressed)); return b;
+    }
+    const word = text => make('p', 'hallyd-word', text), canGet = () => !!(H.atelierShop && H.atelierShop.store);
+    function fill() {
+      if (!work) return;
+      const { list } = hud, focus = list.contains(document.activeElement) ? document.activeElement.dataset.at || document.activeElement.dataset.key : null, at = [list.scrollLeft, list.scrollTop];
+      for (const b of hud.kinds) b.setAttribute('aria-pressed', String(b.dataset.tab === work.tab)); list.dataset.tab = work.tab;
+      list.replaceChildren(...(work.tab === 'things' ? things() : work.tab === 'colours' ? colours() : front())); list.scrollTo(...at);
+      if (focus) { const b = list.querySelector(`[data-at="${focus}"],[data-key="${focus}"]`) || list.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
+    }
+    function things() {
+      const out = [], keys = [...owned.keys()].reverse().filter(k => Y.may(k) && owned.get(k) > 0), box = keys.filter(k => left(k) > 0), away = keys.filter(k => left(k) <= 0 && (up.get(k) || 0) > 0);
+      if (canGet()) { const more = button({ cls: 'h-tile hallas-more', text: tr('atelierTrayMore') }, () => { play('pop'); openSheet({}); }); more.prepend(icon('plus')); more.dataset.key = 'more'; out.push(more); }
+      for (const k of box) out.push(tile(k, { n: left(k), label: left(k) > 1 ? tr('atelierShopHave', { n: left(k) }) : '' }, () => put(k)));
+      if (!box.length && !work.things.length && !away.length) out.push(make('p', 'hallas-none', tr('yardNothing')));
+      if (work.things.length) {
+        out.push(word(tr('yardUp')));
+        work.things.forEach((t, i) => { const b = tile(t.key, { pressed: i === work.sel }, () => { play('pop', 0.6); settle(); select(i === work.sel ? -1 : i); }); b.dataset.at = `at${i}`; out.push(b); });
+      }
+      if (away.length) {
+        out.push(word(tr('yardUpstairs')));
+        for (const k of away) { const b = tile(k, { label: tr('yardUpstairs') }, () => { play('pop', 0.4); say(tr('yardUpstairsHow', { name: named(k) }), 6); }); b.classList.add('hallyd-off'); out.push(b); }
+      }
+      return out;
+    }
+    const plainOf = (key, pic, press1) => { const b = button({ cls: 'h-tile hallyd-first', text: tr(key) }, press1); b.prepend(icon(pic)); b.dataset.key = key; return b; };
+    function colours() {
+      const now = work.house, ko = window.CURRENT_LANG === 'ko', plain = plainOf('yardFirstLook', 'home', () => { if (!work.saving) dress({ roof: null, wall: null, door: null }); }); plain.setAttribute('aria-pressed', String(!PARTS.some(p => now[p])));
+      return [plain, ...PARTS.map(part => {
+        const box = make('div', 'hallyd-paint'), dots = make('div', 'hallyd-dots'), title = make('strong', '', tr({ roof: 'yardRoof', wall: 'yardWall', door: 'yardDoor' }[part])); title.id = `hallyd-${part}`; dots.setAttribute('role', 'group'); dots.setAttribute('aria-labelledby', title.id);
+        for (const [key, colour, nameKo, nameEn] of Y.COLOURS[part]) {
+          const b = button({ cls: 'hallyd-dot', label: ko ? nameKo : nameEn }, () => { if (!work.saving) dress({ [part]: work.house[part] === key ? null : key }); });
+          b.style.setProperty('--dot', `#${colour.toString(16).padStart(6, '0')}`); b.dataset.key = `${part} ${key}`; b.title = ko ? nameKo : nameEn; b.setAttribute('aria-pressed', String(now[part] === key)); b.append(icon('check')); dots.append(b);
+        }
+        box.append(title, dots); return box;
+      })];
+    }
+    function front() {
+      const out = [];
+      for (const kind of FRONT) {
+        const plain = plainOf(kind === 'fence' ? 'yardPlainFence' : 'yardPlainSteps', kind === 'fence' ? 'yard' : 'walk', () => { if (!work.saving) dress({ [kind]: null }); }); plain.setAttribute('aria-pressed', String(!work.house[kind]));
+        out.push(word(tr(kind === 'fence' ? 'yardFence' : 'yardSteps')), plain);
+        for (const i of window.ATELIER_ITEMS.filter(k => k.kind === kind)) {
+          const have = (owned.get(i.key) || 0) > 0; if (!have && !canGet()) continue;
+          const b = tile(i.key, { label: have ? '' : tr('atelierShopFruits', { n: i.price }), pressed: work.house[kind] === i.key }, () => { if (work.saving) return; if (owned.get(i.key)) dress({ [kind]: i.key }); else { play('pop'); openSheet({ key: i.key }); } });
+          if (!have) { const cost = make('span', 'hallas-cost'); cost.append(icon('fruit'), make('b', '', String(i.price))); if (fruits != null && i.price > fruits) cost.classList.add('dear'); b.append(cost); b.classList.add('hallyd-get'); }
+          out.push(b);
+        }
+      }
+      return out;
+    }
+    function dress(more) { settle(); work.house = { ...work.house, ...more }; paint(); play('pop'); fill(); }
+    function tell() { if (work) hud.count.textContent = tr('yardCount', { n: work.things.length, most: Y.MOST }); hud.el.classList.toggle('full', !!work && work.things.length >= Y.MOST); }
+    function select(i) {
+      if (!work) return; work.sel = i; const t = work.things[i]; hud.el.classList.toggle('chosen', !!t); hud.tools.inert = !t;
+      if (t) { hud.name.textContent = named(t.key); hud.tools.setAttribute('aria-label', named(t.key)); showPad(t, itemOf(t.key), lift(i)); } else hidePad();
+      if (work.tab === 'things') hud.list.querySelectorAll('[data-at]').forEach(b => { const is = b.dataset.at === `at${i}`; b.setAttribute('aria-pressed', String(is)); if (is) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+    }
+
+    // ==================== putting up, turning, putting away ====================
+    function put(key) {
+      if (!work || work.saving) return; settle(); const it = itemOf(key); if (!it || left(key) < 1) return;
+      if (work.things.length >= Y.MOST) { say(tr('yardMost', { n: Y.MOST }), 6); return; }
+      const t = P.first(draft(), key, planted); if (!t) { say(tr('atelierNoRoomFor', { name: named(key) }), 6); return; }
+      work.things = [...work.things, t]; const i = work.things.length - 1; hold(i); held.from = { x: held.at.x, y: held.at.y + 0.55, z: held.at.z }; if (held.root) held.root.position.y += 0.55; fill(); tell(); fly(i, t); play('sit', 0.8);
+    }
+    function turnIt() {
+      if (work) settle(); const i = work ? work.sel : -1, t = work && work.things[i]; if (!t || work.saving) return;
+      for (const by of [1, 2, 3]) {
+        const to = P.spot(draft(), i, { ...t, yaw: (t.yaw + by) % 4 }, planted);
+        if (to && Math.hypot(to.u - t.u, to.d - t.d) < 1.6) { work.things = moved(i, to); paint(); select(i); play('pop'); return; }
+      }
+      say(tr('atelierNoTurn'), 4);
+    }
+    function putAway(i = work ? work.sel : -1) {
+      if (!work || !work.things[i] || work.saving) return; settle();
+      const name = named(work.things[i].key), kids = riders(i).map(n => work.things[n]); let list = work.things.filter((_, n) => n !== i);
+      // What stood on it comes down beside it, or goes into the box as well.
+      for (const k of kids) { const n = list.indexOf(k), to = P.spot(draft(list), n, k, planted); list = to ? list.map((t, j) => (j === n ? to : t)) : list.filter(t => t !== k); }
+      const focus = hud.tools.contains(document.activeElement); work.things = list; select(-1); paint(); fill(); tell(); play('pop'); hud.live.textContent = tr('atelierPutAway', { name });
+      if (focus) { const b = hud.list.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
+    }
+
+    // ==================== a thing in the hand ====================
+    function spotOf(t, y) { const w = V.at(lot, t.u, t.d); return { x: w.x, y, z: w.z, ry: lot.yaw + t.yaw * Q }; }
+    function hold(i) {
+      if (held) unhold(); const group = [i, ...riders(i)], t = work.things[i], at = spotOf(t, lift(i)), root = new THREE.Group();
+      for (const n of group) { const o = work.things[n], m = M.build(THREE, o.key, { fine: true }), q = n === i ? at : spotOf(o, lift(n)); if (!m) continue; m.position.set(q.x - at.x, q.y - at.y, q.z - at.z); m.rotation.y = q.ry; root.add(m); }
+      root.position.set(at.x, at.y, at.z); held = { i, root, at, thing: t, want: null, goal: null, from: null, time: 0, main: root.children[0] }; world.scene.add(root); paint(work.things.filter((_, n) => !group.includes(n)));
+    }
+    function unhold() { if (held) held.root.removeFromParent(); held = null; }
+    function fly(i, t) {
+      const y = heightOf(t), to = spotOf(t, y); work.things = moved(i, t); held.goal = to; held.from = held.from || { x: held.root.position.x, y: held.root.position.y, z: held.root.position.z }; held.time = 0; if (held.main) held.main.rotation.y = to.ry;
+      select(i); if (reduced) settle();
+    }
+    const heightOf = t => lift(held.i, work.things.map((o, n) => (n === held.i ? t : o)));
+    function settle() { if (held && held.goal) { unhold(); paint(); if (work && work.sel >= 0) select(work.sel); } else if (held) drop(true); }
+
+    const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+    // The ray through a point of the screen as the yard sees it: u to the right, y up, d into it.
+    function aim(x, y) {
+      const b = stage.getBoundingClientRect(); ndc.set((x - b.left) / b.width * 2 - 1, 1 - (y - b.top) / b.height * 2); world.camera.updateMatrixWorld(); ray.setFromCamera(ndc, world.camera);
+      const { origin: o, direction: v } = ray.ray, a = inside(lot, o.x, o.z), c = Math.cos(lot.yaw), s = Math.sin(lot.yaw); return { o: [a.u, o.y, a.d], v: [c * v.x - s * v.z, v.y, -s * v.x - c * v.z] };
+    }
+    function boxAt(i) { const t = work.things[i], s = P.boxOf(t), y = lift(i); return { lo: [s.u0, y, s.d0], hi: [s.u1, y + s.h, s.d1] }; }
+    const middle = i => { const t = work.things[i], b = boxAt(i), w = V.at(lot, t.u, t.d); return new THREE.Vector3(w.x, (b.lo[1] + b.hi[1]) / 2, w.z); };
+    const flat = t => { const i = itemOf(t.key); return !!i && (!!i.flat || i.kind === 'rug'); };
+    const downTo = (r, y) => { const k = (y - r.o[1]) / r.v[1]; return r.v[1] < -0.02 && k > 0 ? { u: r.o[0] + r.v[0] * k, d: r.o[2] + r.v[2] * k } : null; };
+    function follow(e) {
+      const q = downTo(aim(e.clientX, e.clientY), press.grip.h); if (q) held.want = { ...held.thing, u: clamp(q.u - press.grip.u, -V.YARD.w / 2, V.YARD.w / 2), d: clamp(q.d - press.grip.d, 0, V.YARD.d) };
+      const b = hud.tray.getBoundingClientRect(), over = e.clientX > b.left && e.clientY > b.top && e.clientX < b.right && e.clientY < b.bottom; press.away = over; hud.el.classList.toggle('over', over);
+    }
+
+    // ---------- fingers ----------
+    // Everything the ray goes through, the nearest first; for a finger also what is only just beside it.
+    function under(x, y, soft) {
+      const r = aim(x, y), hits = [];
+      work.things.forEach((t, i) => {
+        const b = boxAt(i); let t0 = 0, t1 = Infinity;
+        for (let k = 0; k < 3; k++) { const a = (b.lo[k] - r.o[k]) / r.v[k], c = (b.hi[k] - r.o[k]) / r.v[k]; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); }
+        if (t0 <= t1) hits.push({ i, t: t0, flat: flat(t) });
+      });
+      if (soft && !hits.some(k => !k.flat)) {
+        const b = stage.getBoundingClientRect(); let best = null, far = NEAR;
+        work.things.forEach((t, i) => { if (flat(t)) return; const p = middle(i).project(world.camera), d = Math.hypot((p.x + 1) / 2 * b.width + b.left - x, (1 - p.y) / 2 * b.height + b.top - y); if (p.z < 1 && d < far) { far = d; best = i; } });
+        if (best !== null) hits.push({ i: best, t: 0, flat: false });
+      }
+      return hits.sort((a, b) => a.flat - b.flat || a.t - b.t).map(k => k.i);
+    }
+    const fingers = new Set(), live = () => !!work && !work.saving && !sheetOpen(); let again = false;
+    function down(e) {
+      if (again || e.target.tagName !== 'CANVAS') return; const others = fingers.size; fingers.add(e.pointerId); if (!live() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      if (press && press.moved) { e.stopPropagation(); return; }                // a second finger while something is held: not for the camera
+      if (press) { const p = press; press = null; again = true; p.on.dispatchEvent(new PointerEvent('pointerdown', { pointerId: p.id, pointerType: p.type, clientX: p.x, clientY: p.y, button: 0, buttons: 1, bubbles: true })); again = false; return; }       // two fingers: both the camera's
+      if (others) return; settle(); const hits = under(e.clientX, e.clientY, e.pointerType !== 'mouse'); if (!hits.length) return;
+      e.stopPropagation(); e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch (x) { /* pointer already gone */ }
+      press = { id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, hits, i: hits.includes(work.sel) ? work.sel : hits[0], far: SLIP[e.pointerType] || SLIP.other, moved: false, grip: null, away: false, on: e.target };
+      if (document.activeElement && hud.el.contains(document.activeElement)) document.activeElement.blur();
+    }
+    function move(e) {
+      if (!press || e.pointerId !== press.id) return; e.stopPropagation(); if (!work) return;
+      if (!press.moved) {
+        if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < press.far) return; press.moved = true;
+        // It hangs on the finger by the point it was taken at, so nothing jumps.
+        const r = aim(press.x, press.y), t = work.things[press.i], b = boxAt(press.i), within = q => q && q.u > b.lo[0] - 0.02 && q.u < b.hi[0] + 0.02 && q.d > b.lo[2] - 0.02 && q.d < b.hi[2] + 0.02; let y = b.hi[1], q = downTo(r, y);
+        if (!within(q)) { y = b.lo[1] + (b.hi[1] - b.lo[1]) * 0.4; q = downTo(r, y); }
+        press.grip = { u: q ? clamp(q.u - t.u, -1.2, 1.2) : 0, d: q ? clamp(q.d - t.d, -1.2, 1.2) : 0, h: y };
+        hold(press.i); if (work.sel !== press.i) select(press.i); hud.el.classList.add('moving'); play('pop', 0.6);
+      }
+      follow(e);
+    }
+    function lifted(e) {
+      fingers.delete(e.pointerId); if (!press || e.pointerId !== press.id) return; e.stopPropagation(); if (!work) { press = null; return; }
+      const p = press; if (p.moved) { if (e.type === 'pointercancel') letGo(); else drop(); return; }
+      press = null; if (e.type !== 'pointerup') return;
+      // Tapped again: the next one behind it.
+      const k = p.hits.indexOf(work.sel), i = k < 0 ? p.hits[0] : p.hits[(k + 1) % p.hits.length]; play('pop', 0.6); if (work.tab !== 'things') { work.tab = 'things'; fill(); } select(i);
+    }
+    function drop(still = false) {
+      const p = press; press = null; hud.el.classList.remove('moving', 'over'); if (!held || held.goal) return;
+      const i = held.i; if (p && p.away && !still) { unhold(); paint(); putAway(i); return; }
+      const to = held.want ? P.spot(draft(), i, held.want, planted) : held.thing; if (held.want && !to && !still) say(tr('atelierNoRoom'), 4);
+      if (still) { work.things = moved(i, to || held.thing); unhold(); paint(); return; }
+      fly(i, to || held.thing); tell(); play('sit', 0.7);
+    }
+    function letGo() { fingers.clear(); if (held && !held.goal) { held.want = null; const i = held.i; drop(true); if (work) select(i); } press = null; hud.el.classList.remove('moving', 'over'); }
+    if (ours) { for (const [type, fn] of [['pointerdown', down], ['pointermove', move], ['pointerup', lifted], ['pointercancel', lifted], ['lostpointercapture', lifted]]) stage.addEventListener(type, fn, true); addEventListener('blur', letGo); }
+
+    // ---------- keys ----------
+    if (ours) addEventListener('keydown', e => {
+      if (!live() || h.anyOpen() || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.modal-overlay.open') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;
+      const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code], t = work.things[work.sel]; let mine1 = true;
+      if (t && way) nudge(...way); else if (t && e.code === 'KeyR') turnIt(); else if (t && (e.code === 'Delete' || e.code === 'Backspace')) putAway(); else if (t && e.key === 'Escape') select(-1);
+      else mine1 = (!!way && way[1] !== 0) || /^Key[WASD]$/.test(e.code);              // nobody walks meanwhile
+      if (mine1) { e.stopPropagation(); if (way || t) e.preventDefault(); }
+    }, true);
+    // One step the way the arrow points on the screen; over whatever stands there, to the next free place.
+    function nudge(dx, dy) {
+      settle(); const i = work.sel, t = work.things[i], it = itemOf(t.key), f = world.camera.getWorldDirection(new THREE.Vector3()), n = Math.hypot(f.x, f.z) || 1, x = (-f.z * dx - f.x * dy) / n, z = (f.x * dx - f.z * dy) / n;
+      const c = Math.cos(lot.yaw), s = Math.sin(lot.yaw), a = c * x - s * z, b = -s * x - c * z, vu = Math.abs(a) >= Math.abs(b) ? Math.sign(a) : 0, vd = vu ? 0 : Math.sign(b), g = it.small ? GRID / 2 : GRID; let to = null;
+      for (let k = 1; k * g < 6 && !to; k++) {
+        const w = { ...t, u: t.u + vu * k * g, d: t.d + vd * k * g }; if (Math.abs(w.u) > V.YARD.w / 2 + g || w.d < -g || w.d > V.YARD.d + g) break;
+        const q = P.spot(draft(), i, w, planted); if (q && (vu ? Math.sign(q.u - t.u) === vu && Math.abs(q.d - t.d) < g * 1.1 : Math.sign(q.d - t.d) === vd && Math.abs(q.u - t.u) < g * 1.1)) to = q;
+      }
+      if (!to) { play('pop', 0.3); return; }
+      work.things = moved(i, to); paint(); select(i); tell(); play('pop', 0.5); hud.live.textContent = tr(to.u < 0 ? 'yardMovedLeft' : 'yardMovedRight', { name: named(t.key), u: Math.abs(to.u).toFixed(1), d: to.d.toFixed(1) });
+    }
+
+    // ---------- the pad: where it stands, or would ----------
+    const pad = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); pad.renderOrder = 4; pad.visible = false; pad.frustumCulled = false; let padOf = '';
+    function rounded(w, d, r, s) { const a = w / 2, b = d / 2; r = Math.min(r, a, b); s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); return s; }
+    function showPad(t, it, y) {
+      if (!lot || !it) return; const id = `${it.w} ${it.d}`; if (!pad.parent) world.scene.add(pad);
+      if (padOf !== id) {
+        padOf = id; pad.geometry.dispose(); const e = 0.09, W = it.w + e, B = it.d + e, rim = rounded(W + e, B + e, 0.16, new THREE.Shape()), inner = new THREE.ShapeGeometry(rounded(W, B, 0.13, new THREE.Shape()), 5); rim.holes.push(rounded(W, B, 0.13, new THREE.Path()));
+        const outer = new THREE.ShapeGeometry(rim, 5), C = new THREE.Color(), geo = new THREE.BufferGeometry(), pos = [], col = [], index = [];
+        for (const [g, c] of [[inner, '#ffe08a'], [outer, '#ff9b82']]) { C.set(c); const base = pos.length / 3, p = g.attributes.position; for (let k = 0; k < p.count; k++) { pos.push(p.getX(k), p.getY(k), 0); col.push(C.r, C.g, C.b); } for (const k of g.index.array) index.push(base + k); g.dispose(); }
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(index); pad.geometry = geo;
+      }
+      const q = spotOf(t, y); pad.rotation.order = 'YXZ'; pad.rotation.set(-Q, q.ry, 0); pad.position.set(q.x, q.y + (y ? 0.008 : 0.05), q.z); pad.visible = true;
+    }
+    function hidePad() { pad.visible = false; if (!work) pad.removeFromParent(); }
+
+    // ==================== every frame ====================
+    function update(dt) {
+      if (!room || (!work && !shown)) return; const to = work ? 1 : 0; shown = reduced || Math.abs(shown - to) < 0.004 ? to : ease(shown, to, 0.32, dt);
+      // The yard moves over into the part of the screen the tray leaves free; brought nearer, what one is busy with stays in the middle.
+      if (shown) {
+        const { w, h: tall, side } = size, k = shown, near = clamp((1 - (world.yard.zoom || 1)) * 2.2, 0, 1); let x = side ? size.room / 2 * k : 0, y = side ? -size.top * 0.25 * k : (size.room - size.top) / 2 * k;
+        if (work && !press && !held && work.things[work.sel]) { const p = middle(work.sel); if (!eye) eye = p; else eye.lerp(p, reduced ? 1 : 1 - Math.exp(-dt * 6)); }
+        if (near && eye) { world.camera.updateMatrixWorld(); const p = eye.clone().project(world.camera); if (p.z < 1) { x += clamp(p.x, -1.6, 1.6) / 2 * w * near * k; y -= clamp(p.y, -1.6, 1.6) / 2 * tall * near * k; } }
+        if (w) world.camera.setViewOffset(w, tall, x, y, w, tall);
+      } else { eye = null; world.camera.clearViewOffset(); }
+      if (!held) return; const at = held.root.position;
+      if (held.goal) { held.time += dt; const k = clamp(held.time / FALL, 0, 1), e = 1 - (1 - k) ** 3, f = held.from, g = held.goal; at.set(f.x + (g.x - f.x) * e, f.y + (g.y - f.y) * k * k, f.z + (g.z - f.z) * e); if (k >= 1) settle(); return; }
+      if (!held.want) return; const t = held.want; if (held.seen !== t) { held.seen = t; held.spot = P.spot(draft(), held.i, t, planted); }
+      const free = held.spot, y = free ? heightOf(free) : 0, q = spotOf(t, y);
+      at.set(ease(at.x, q.x, 0.05, dt), ease(at.y, q.y + AIR, 0.08, dt), ease(at.z, q.z, 0.05, dt)); if (free && !(press && press.away)) showPad(free, itemOf(free.key), y); else pad.visible = false;
+    }
+
+    // ==================== getting things ====================
+    let sheet = false; const sheetOpen = () => sheet, closeSheet = () => { if (sheet && h.closeShop) h.closeShop(); sheet = false; };
+    function used() { const n = new Map(up); for (const t of work.things) n.set(t.key, (n.get(t.key) || 0) + 1); return n; }
+    function openSheet(more) {
+      if (!work || work.saving || !canGet() || sheetOpen()) return; settle(); select(-1);
+      sheet = H.atelierShop.store({
+        owned: new Map(owned), used: used(), fruits, ...more, onClose: () => { sheet = false; fill(); tell(); },
+        onOwned: (next, n) => { owned = new Map(next); if (n != null) { fruits = n; if (h.fruits) h.fruits(n); } fill(); },
+        onPick: key => { if (!work) return; const i = itemOf(key); if (i && FRONT.includes(i.kind)) { if (owned.get(key)) dress({ [i.kind]: key }); } else { work.tab = 'things'; fill(); put(key); } },
+      });
+      if (!sheet) say(tr('yardFailed'), 5);
+    }
+
+    // ==================== in somebody's yard, and in mine ====================
+    const hint = () => (!work ? null : tr({ things: work.things.length ? 'yardHintThings' : 'yardHintFirst', colours: 'yardHintColours', front: 'yardHintFront' }[work.tab]));
+    function tap(hit) {
+      if (work) { if (!held) select(-1); return true; }
+      if (!room || hit.kind !== 'yard-thing') return false; if (h.garden().pouring) return true;
+      const seat = hit.seat && actors.freeSeat(hit.seat.x, hit.seat.z, 0.9); if (seat) { h.toSeat(seat); return true; }
+      const m = actors.me, l = (h.village().lots || []).find(k => k.lot === hit.lot), thing = named(hit.key), who = l && l.state === 'mine' ? tr('yardThingMine', { thing }) : l && l.person ? tr('yardThingOf', { name: l.person.name, thing }) : thing;
+      const near = Math.hypot(hit.x - m.x, hit.z - m.z), to = near > 1.3 ? world.settle(hit.x + (m.x - hit.x) * 0.05, hit.z + (m.z - hit.z) * 0.05, H.BODY_R) : null, tellIt = () => { if (thing && !h.anyOpen()) say(hit.seat ? tr('yardSeatTaken') : who, 4); };
+      if (to && Math.hypot(to.x - m.x, to.z - m.z) > 0.25) h.walk({ x: to.x, z: to.z, yaw: H.util.heading(to.x, to.z, hit.x, hit.z) }, tellIt); else { if (!m.seat) m.face = H.util.heading(m.x, m.z, hit.x, hit.z); tellIt(); }
+      return true;
+    }
+    return {
+      enter, leave, update, tap, wants, offer, hint,
+      get on() { return on(); }, get arranging() { return !!work; }, get draft() { return work ? draft() : null; }, get busy() { return !!work || !!shown; },
+      debug: { start, put, select, dress, turnIt, putAway, done, cancel, get work() { return work; }, get up() { return up; }, get owned() { return owned; } },
+    };
+  }
+})(window.Hall);

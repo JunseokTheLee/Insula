@@ -347,6 +347,7 @@ const T = {
   hallPresentCame: '선물이 도착했어요!', hallPresentByNear: '전시장에서 만난 분이 주고 갔어요', hallPresentByRoom: '내 방에 다녀간 분이 두고 갔어요', hallPresentByBoth: '전시장에서 만난 분과 내 방에 다녀간 분이 주고 갔어요',
   hallPresentFrom: '{name}님이 주고 갔어요', hallPresentFromRoom: '{name}님이 내 방에 두고 갔어요', hallPresentFromMany: '{name}님 외 {n}명이 주고 갔어요', hallPresentNamed: '받는 분에게 내 이름이 보여요',
   hallPresentKept: '메뉴에서 언제든 꺼낼 수 있어요', hallPresentPickOne: '써 보고 싶은 것을 하나 골라 보세요', hallPresentTry: '바로 써 보기', hallPresentThanks: '고마워요!',
+  fruitGiftTitle: '그림열매 {n}개를 선물로 받았어요!', fruitGiftText: '그림열매로 내 아뜰리에를 꾸밀 가구를 데려올 수 있어요.', fruitGiftYard: '그림열매로 아뜰리에 가구와 마당 소품을 데려올 수 있어요.', fruitGiftFrom: '그림열매 {n}개는 Weavo가 드려요.', fruitGiftGo: '내 아뜰리에로 가기', fruitGiftOk: '좋아요',
   hallXmasCame: '크리스마스 선물이 도착했어요!', hallXmasFrom: '메리 크리스마스! Weavo가 드리는 작은 선물이에요',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: '작가에게\n주는 선물',
@@ -449,6 +450,18 @@ const T = {
   atelierNoRoom: '여기에는 빈자리가 없어요', atelierNoRoomFor: '빈자리가 없어요. 다른 것을 조금 치워 주세요: {name}', atelierNoTurn: '돌릴 자리가 모자라요', atelierMostThings: '한 방에는 {n}개까지 놓을 수 있어요',
   atelierPutAway: '보관함에 넣었어요: {name}', atelierMoved: '{name}: 왼쪽 벽에서 {x}미터, 안쪽 벽에서 {z}미터', atelierMovedWall: '{name}: 벽을 따라 {u}미터, 높이 {y}미터',
   // [/atelier shop]
+  // [yard: 마당 꾸미기 — js/hall-yard.js; the first four lines js/hall-atelier-shop.js]
+  yardStore: '마당 소품 데려오기', yardPut: '마당에 놓기', yardAllUp: '모두 놓여 있어요', atelierGroupYard: '마당',
+  atelierInYard: '마당에 있어요', atelierInYardN: '마당에 {n}개 있어요', atelierInYardOf: '마당에 있어요. 마당에서 치우면 여기에 놓을 수 있어요: {name}',
+  atelierForYard: '마당에 놓는 소품이에요 · 마당 꾸미기에서 놓아 보세요', atelierForYardNoLot: '마당에 놓는 소품이에요 · 아뜰리에 마을에 내 집터가 있으면 놓을 수 있어요',
+  atelierSellInYard: '방이나 마당에 놓여 있어요. 치우고 완료를 누른 다음에 바꿀 수 있어요',
+  yardFit: '마당 꾸미기', yardTell: '여기는 내 마당이에요. 집 색도 바꾸고 소품도 놓아 보세요', yardWait: '마당을 꾸밀 준비를 하고 있어요', yardFailed: '지금은 열지 못했어요. 잠시 뒤에 다시 눌러 주세요',
+  yardSaved: '내 마당이 새로워졌어요', yardLost: '저장하지 못했어요. 마당 꾸미기를 다시 열면 이어서 할 수 있어요', yardCount: '소품 {n}/{most}', yardMost: '마당에는 {n}개까지 놓을 수 있어요. 하나를 치우면 새로 놓을 수 있어요',
+  yardTabThings: '소품', yardTabColours: '집 색', yardTabFront: '울타리와 길', yardNothing: '아직 놓을 것이 없어요. 소품을 데려와 보세요', yardUp: '마당에 놓은 것', yardUpstairs: '아뜰리에에 있어요', yardUpstairsHow: '아뜰리에에 놓여 있어요. 방에서 치우면 마당에 놓을 수 있어요: {name}',
+  yardFirstLook: '처음 모습으로', yardRoof: '지붕', yardWall: '벽', yardDoor: '문', yardFence: '울타리', yardSteps: '디딤돌', yardPlainFence: '원래 울타리', yardPlainSteps: '원래 길',
+  yardHintThings: '소품을 끌어서 옮겨 보세요', yardHintFirst: '소품을 눌러 마당에 놓아 보세요', yardHintColours: '색을 누르면 집이 바로 바뀌어요', yardHintFront: '마음에 드는 울타리와 길을 골라 보세요',
+  yardMovedLeft: '{name}: 가운데에서 왼쪽으로 {u}미터, 길에서 {d}미터', yardMovedRight: '{name}: 가운데에서 오른쪽으로 {u}미터, 길에서 {d}미터', yardThingMine: '내 마당에 있는 것이에요: {thing}', yardThingOf: '{name}님의 마당: {thing}', yardSeatTaken: '지금은 다른 분이 앉아 있어요',
+  // [/yard]
   // [garden: 우리의 정원 — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   // {iga}: 이 or 가, whichever the name before it takes (words.iga); English leaves it out.
   gardenKindDaisy: '데이지', gardenKindDandelion: '민들레', gardenKindViolet: '제비꽃', gardenKindClover: '토끼풀', gardenKindForgetmenot: '물망초',

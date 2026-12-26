@@ -200,7 +200,7 @@
     // Whether somebody has a moment for it.
     function idle(o) {
       if (!at(o) || o.walking || !(o.still > 1.2) || o.path) return false; if (o !== me) return true;
-      return h.ready() && !h.anyOpen() && !calmed && !document.hidden && !h.garden().holding && !(h.atelier() && h.atelier().arranging) && !document.querySelector('.modal-overlay.open');
+      return h.ready() && !h.anyOpen() && !calmed && !document.hidden && !h.garden().holding && !h.arranging() && !document.querySelector('.modal-overlay.open');
     }
     function whim(m, o) {
       const n = (m.cat.tricks || []).length, other = nextCat(m, o), yard = room.kind === 'garden', art = o.art;

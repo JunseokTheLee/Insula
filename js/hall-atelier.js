@@ -122,18 +122,23 @@
       here = on && next.kind === 'atelier' ? next : null; turn++; answer = null; stage.classList.toggle('in-atelier', !!here); if (!here) return;
       ready = now() + 900; if (!here.mine && village) village.been(here.owner.id); strolls();
       if (!photo && H.atelierPhoto) photo = guard(() => H.atelierPhoto.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, look: h.look, paint: h.paint, askSignIn: () => h.ask('polaroid') }));
-      if (here.mine && !shop && H.atelierShop) {
-        shop = guard(() => H.atelierShop.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, anyOpen: h.anyOpen }));
-        if (shop) { shop.onState = (state, done) => { const was = here && here.state.level; refit(state); if (done && here) askLater(turn, here.state.level > was); }; shop.onFruits = n => { if (own) own.fruits = n; if (h.fruits && n != null) h.fruits(n); }; }
-      }
+      if (here.mine) theShop();
       if (shop && shop.enter) guard(() => shop.enter({ state: here.state, owned: own && own.owned, fruits: own && own.fruits, mine: here.mine }));
       hang(); if (letters) guard(() => letters.enter(here));
       if (here.mine && !here.state.who) welcome(turn); else { first = null; if (here.mine) inVillage(turn); } opening = false;
     }
+    // Made when it is wanted first: in my atelier, or in my yard (Hall.atelierShop.store).
+    function theShop() {
+      if (shop || !H.atelierShop) return shop;
+      shop = guard(() => H.atelierShop.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, anyOpen: h.anyOpen }));
+      if (shop) { shop.onState = (state, done) => { const was = here && here.state.level; refit(state); if (done && here) askLater(turn, here.state.level > was); }; shop.onFruits = n => { if (own) own.fruits = n; if (h.fruits && n != null) h.fruits(n); }; }
+      return shop;
+    }
+    if (on && H.atelierShop) H.atelierShop.from = theShop;
     const guard = f => { try { return f(); } catch (e) { console.error('hall atelier error:', e); return null; } };
     function hang() { if (photo && here) guard(() => photo.enter({ owner: here.owner, mine: here.mine, state: here.state, board: world.atelier && world.atelier.board })); }
     function leave() {
-      turn++; if (!here) return; if (card.open) closeCard(); endShop(); if (photo) guard(() => photo.leave()); if (shop && shop.leave) guard(() => shop.leave()); if (letters) guard(() => letters.leave());
+      turn++; if (!here) { if (shop && shop.isOpen) guard(() => shop.close()); return; } if (card.open) closeCard(); endShop(); if (photo) guard(() => photo.leave()); if (shop && shop.leave) guard(() => shop.leave()); if (letters) guard(() => letters.leave());
       if (life) { life.set([]); life.root.removeFromParent(); } here = null; stage.classList.remove('in-atelier', 'strolling'); clearTimeout(later); later = 0;
     }
     function endShop() { if (!shop) return; if (shop.arranging) guard(() => shop.arrange(false)); if (shop.isOpen) guard(() => shop.close()); arranged(); }

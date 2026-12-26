@@ -71,7 +71,7 @@
     return { list: out, own: own.map(n => state.things[n]), was: state.things[i] };
   }
   function good(state, i, t, all) {
-    const it = itemOf(t.key), S = A.size(state.level); if (!it) return false;
+    const it = itemOf(t.key), S = A.size(state.level); if (!it || !window.atelierIndoors(it)) return false;
     if (it.kind === 'wall') {
       const L = t.wall === 'n' ? S.w : S.d; if (t.u - it.w / 2 < EDGE - 0.001 || t.u + it.w / 2 > L - EDGE + 0.001 || t.y - it.h / 2 < (it.over ? 0.02 : FLOOR) || t.y + it.h / 2 > CEIL) return false;
       const wins = windows(state.level).filter(k => k.side === t.wall);
@@ -136,7 +136,7 @@
 
   // Something new, where somebody with taste might put it.
   function first(state, key) {
-    const it = itemOf(key), S = A.size(state.level), n = state.things.length; if (!it) return null; const all = others(state, n), wins = windows(state.level); let best = null, least = Infinity;
+    const it = itemOf(key), S = A.size(state.level), n = state.things.length; if (!it || !window.atelierIndoors(it)) return null; const all = others(state, n), wins = windows(state.level); let best = null, least = Infinity;
     const offer = (t, cost) => { if (cost < least && t && good(state, n, t, all)) { best = t; least = cost; } };
     if (it.kind === 'wall') {
       const eye = it.h < 0.55 && it.w > 1.4 ? 2.6 : 1.6;
