@@ -1878,6 +1878,7 @@
     function changeSky(dt) {
       const s = world.sky = H.sky && H.sky.on(settings) ? H.sky.at(settings) : null, out = !!p && p.room.kind === 'garden'; veil.visible = false; if (!s || !p) return;
       const { land, yards, sky } = p, homes = land && land.homes, tree = p.trunk && p.trunk.userData;
+      if (out && !(land && land.sky)) { world.sky = null; return; }           // an older garden, whose sky stays blue: then no evening falls on its ground either
       // Before the wardrobe's mirror it is as light as ever: there one chooses colours.
       const k = 1 - smooth(rig.k); for (let i = 0; i < 3; i++) laid[i] = lerp(1, s.tint[i], k);
       // Whoever fails at it is asked no more: the hall goes on without.

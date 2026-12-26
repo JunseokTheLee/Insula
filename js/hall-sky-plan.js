@@ -88,7 +88,8 @@
   }
   H.sky = {
     ROUND, FADE, DARKEST, TINT_AT, KINDS: Object.keys(MADE), at,
-    on: s => !s || s.hallSkyEnabled !== false,
+    // Without the file that paints it (an old page, a file that did not come) every day is clear: a night over the land under a blue sky would be worse.
+    on: s => !!H.skyPaint && (!s || s.hallSkyEnabled !== false),
     force(kind) { only = MADE[kind] ? kind : null; pace = kind === 'fast' ? TOTAL / 120 : 1; },
   };
 })(window.Hall = window.Hall || {});
