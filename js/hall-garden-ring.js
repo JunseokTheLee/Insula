@@ -23,7 +23,8 @@
 // ROOM. Everything keeps within 0.45 m of a flower's middle, 0.79 of a tree's, 0.88
 // of a big tree's, 1.02 of a bush's: less than the way to a path, a pad or the bench
 // below a big tree, and never as far as the next ring (measured for all 70 plots; 0.89 m
-// is the least between two flowers). It is looked at, not walked into: nobody's way changes.
+// is the least between two flowers). In the yards of the village (js/hall-village-plan.js), where places are closer still,
+// bushes and trees are smaller (Hall.plants.fit) and so are their rings (YARD, below): 0.70 and 0.59 there. It is looked at, not walked into: nobody's way changes.
 //
 // THE SAME FOR EVERYBODY from the plant's seed, tended and posies; butterflies,
 // birds and petals follow the clock. Only the opening and the visitors after
@@ -48,6 +49,12 @@
     tree: { at: 0.590, head: 0.072, tall: 0.205, edge: 0.715, pebble: 0.050, many: 23, post: 0.620, high: 0.52, big: 1.4, over: 1.75, wide: 1.0 },
     big: { at: 0.690, head: 0.078, tall: 0.225, edge: 0.805, pebble: 0.052, many: 25, post: 0.700, high: 0.74, big: 1.5, over: 3.2, wide: 2.2 },
   };
+  // In a yard: a bush has a flower 1.12 m beside it, a tree 1.04, and the fence is 0.68 away.
+  const YARD = {
+    bush: { ...SIZES.bush, at: 0.580, head: 0.064, tall: 0.170, edge: 0.645, pebble: 0.040, many: 25, post: 0.560, high: 0.50, big: 1.15, over: 0.95, wide: 0.52 },
+    tree: { ...SIZES.tree, at: 0.440, head: 0.064, tall: 0.175, edge: 0.535, pebble: 0.042, many: 20, post: 0.445, high: 0.46, big: 1.1, over: 1.40, wide: 0.80 },
+  };
+  const sizeOf = q => (q.lot && YARD[q.size]) || SIZES[q.size];
   const FINE = 5, PLAIN = 10;               // m from the camera: every triangle; stems and all but simpler; beyond that dabs of colour
   const MOST = 10000;                       // triangles of flowers, pebbles, houses and birds: where more are close together, details end nearer by
   const WINGED = 11, WINGS = 32;            // m within which butterflies are drawn, and how many at most
@@ -211,8 +218,9 @@
     }
 
     // Which way the house stands from the plant: in a gap between two flowers, beside the plant for those who come from
-    // the middle of the garden (before it, it would hide it), and not where a big tree has its bench or its sign.
-    const front = q => Math.atan2(-q.x, -q.z);
+    // the middle of the garden or, in a yard, from the street (before it, it would hide it), and not where a big tree has
+    // its bench or its sign.
+    const front = q => (q.lot ? H.village.LOTS[q.lot - 1].yaw : Math.atan2(-q.x, -q.z));
     function side(q, plant, first) {
       const blocks = q.size === 'big' && H.gardenLand && H.gardenLand.grown ? H.gardenLand.grown([{ ...plant, stage: 2, max: 2 }], 0, []).blocks.filter(k => Math.hypot(k.x - q.x, k.z - q.z) > 0.3) : [], home = front(q) + (pick(plant.seed, 3, 21) < 0.5 ? -1 : 1) * (1.5 + 0.7 * pick(plant.seed, 5, 21));
       let best = 0, most = -Infinity;
@@ -222,7 +230,7 @@
 
     // All of a ring as plain numbers. The flowers fill up evenly: each next one five places on.
     function shapes(plant, q) {
-      const size = SIZES[q.size], b = book(), seed = plant.seed, n = Math.min(POSIES, plant.tended, plant.posies.length), first = pick(seed, 0, 20) * TAU, heads = []; let seat = null;
+      const size = sizeOf(q), b = book(), seed = plant.seed, n = Math.min(POSIES, plant.tended, plant.posies.length), first = pick(seed, 0, 20) * TAU, heads = []; let seat = null;
       for (let i = 0; i < n; i++) { const r = rng(Math.floor(pick(seed, i, 22 + Math.floor((plant.tended - 1 - i) / POSIES)) * 2147483646) + 1); heads.push(flower(b, size, q, first + (i * 5 % POSIES + (r() - 0.5) * 0.22) / POSIES * TAU, i, String(plant.posies[i]), r)); }
       if (plant.tended >= STONES) pebbles(b, size, q, rng(Math.floor(pick(seed, 0, 23) * 2147483646) + 1));
       if (plant.tended >= HOUSE) seat = house(b, size, q, side(q, plant, first), seed, PLUMES[Math.floor(pick(seed, 4, 21) * PLUMES.length)]);
@@ -413,7 +421,7 @@
     // ---------- petals ----------
     // Time is cut into turns; in about every other one a few come down, in the colours of the flowers below.
     function drift({ q, heads, id, plant: { seed } }, t, i, by) {
-      const size = SIZES[q.size], small = q.size === 'flower', top = tops.get(id) || size.over, a = pick(seed + i, by, 60) * TAU, d = size.wide * Math.sqrt(pick(seed + i, by, 61)), sink = 0.30 + 0.10 * pick(seed + i, by, 62), fall = (top - 0.02) / sink, all = fall + 1.6; if (t <= 0 || t >= all || falling >= FALLING) return;
+      const size = sizeOf(q), small = q.size === 'flower', top = tops.get(id) || size.over, a = pick(seed + i, by, 60) * TAU, d = size.wide * Math.sqrt(pick(seed + i, by, 61)), sink = 0.30 + 0.10 * pick(seed + i, by, 62), fall = (top - 0.02) / sink, all = fall + 1.6; if (t <= 0 || t >= all || falling >= FALLING) return;
       petals = petals || swarm(petal(THREE), FALLING);
       const down = Math.min(t, fall), air = Math.min(1, (fall - down) * 1.5), k = smooth(t / 0.4) * smooth((all - t) / 0.7) * (0.040 + 0.012 * (i % 3)) * (small ? 1 : 1.4), sway = small ? 0.08 : 0.13;
       E.set(lerp(Math.PI / 2, t * (1.0 + 0.2 * i), air), down * 0.7 + i, 0.5 * Math.sin(t * 2.2 + i) * air); K.setHex(heads[(by + i) % heads.length].petals);

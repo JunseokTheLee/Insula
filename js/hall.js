@@ -204,7 +204,7 @@
     else if (/^view/.test(kind)) { if (art) openViewer(art); }
     else if (kind === 'snack' || kind === 'cat') openBag(kind);
     else if (kind === 'present') toBox(true);
-    else if (kind === 'garden') { if (!garden.zone && garden.on) { goTo(H.gardenPlan.roomId(1)); await pause(400); while (moving) await pause(100); } garden.resume(want); }
+    else if (kind === 'garden') { if ((!garden.zone || (inVillage() && !(want.plot > 100))) && garden.on) { goTo(H.gardenPlan.roomId(1)); await pause(400); while (moving) await pause(100); } garden.resume(want); }
     else if (kind === 'lot') await village.resume(want.plot);
     else if (kind === 'letter') { if (atelier.writeLetter) atelier.writeLetter(); }
     else if (kind === 'atelier') goTo('atelier');        // ('polaroid': nothing more to do, I am back in that room)
@@ -381,7 +381,7 @@
     actors.place(p.x, p.z, s.yaw); doorArmed = false; soakFor = 0; bound = faced = front = seen = craving = wish = null;
     try { box.enter(next); } catch (e) { console.error('hall present box error:', e); }
     if (cats) cats.enter(next.kind === 'garden' || next.kind === 'atelier' ? null : next); garden.enter(next); atelier.enter(next); pads.enter(garden.zone); lane.enter(next); village.enter(next, last); treasure.enter(); root.classList.toggle('garden', next.kind === 'garden');
-    $('hallRoomName').textContent = next.title; hide($('hallHome'), next.id === 'main'); homeName = homeName || $('hallHome').getAttribute('aria-label'); $('hallHome').setAttribute('aria-label', next.kind !== 'garden' && outside() ? tr('gardenCanGo') : homeName);
+    $('hallRoomName').textContent = next.title; hide($('hallHome'), next.id === 'main'); homeName = homeName || $('hallHome').getAttribute('aria-label'); $('hallHome').setAttribute('aria-label', next.kind !== 'garden' && outside() ? (outside().village ? outside().title : tr('gardenCanGo')) : homeName);
     document.title = `${next.title} | ${tr('hallTitle')} | Weavo`;
     readFlowers(next);
     if (member() && settings.hallShareEnabled !== false) net.join(next, myState());
@@ -406,6 +406,7 @@
   // main room is entered again: through other artists' rooms and ateliers, too.
   // outside: that garden. An artist's door and the button above lead there then.
   const trail = []; let homeName = '';
+  const inVillage = () => !!(room && room.village);        // the ateliers' village: a garden zone as well (js/hall-village-plan.js)
   function outside() { const t = trail[trail.length - 1], r = t && byId.get(t.id); return r && r.kind === 'garden' ? r : null; }
   function stepFrom(id, spot = null) { trail.push({ id, spot }); pushScreen(() => { trail.pop(); const to = byId.get(id); enter(to || byId.get('main'), { from: room.id, back: to ? spot : null }); }); }
   function stepsBack(n) { for (; n > 0; n--) { trail.pop(); popScreen(); } }
@@ -679,7 +680,7 @@
     if (moving) return; cover();
     const own = atelier.room('atelier'), near = [own, village.home() && byId.get(village.home())].filter(Boolean), others = rooms.filter(r => !near.includes(r)), listed = [others[0], ...near, ...others.slice(1)];       // mine second, right after the main room, and then the village I live in
     panels.menu({ rooms: byId.has(room.id) ? listed : [...listed, room], current: room.id, count: net.count, signedIn: mine.signedIn, flowers: mine.signedIn && me.memberType === 'artist' ? mine.flowers : null, items: mine.items, ready: mine.ready, gift: gift(), onPeople: watching() ? openPeople : null,
-      onVillage: atelier.villageOn ? atelier.village : null, onRoom: id => goTo(id, true), onCloset: openCloset, onBag: openBag, onSignIn: kind => { ask(typeof kind === 'string' ? kind : 'hello'); }, onHelp: () => { cover(); panels.help({ garden: garden.on, atelier: atelier.on, onGuide: settings.hallGuideEnabled === false || !H.guide ? null : kind => { if (room.kind === 'atelier' && kind === 'hall') goTo('main'); guide.start(kind); } }); } });
+      onVillage: atelier.villageOn ? atelier.village : null, onRoom: id => goTo(id, true), onCloset: openCloset, onBag: openBag, onSignIn: kind => { ask(typeof kind === 'string' ? kind : 'hello'); }, onHelp: () => { cover(); panels.help({ garden: garden.on, atelier: atelier.on, village: rooms.some(r => r.village), onGuide: settings.hallGuideEnabled === false || !H.guide ? null : kind => { if (room.kind === 'atelier' && kind === 'hall') goTo('main'); guide.start(kind); } }); } });
   }
   // My snacks, or the cat's treats: the one I pick is eaten, or taken to the cat.
   async function openBag(slot) {
@@ -984,7 +985,7 @@
     if (guide.on) { if (showAt) showAt = Math.max(showAt, performance.now() + 2500); }
     else if (!open && !atelier.arranging && (quiet.length || showAt) && !document.querySelector('.modal-overlay.open')) {
       if (quiet.length) quiet.shift()();
-      if (showAt && performance.now() > showAt) {
+      if (showAt && performance.now() > showAt && !inVillage()) {         // (in the village there is nowhere to sow before one has a lot)
         const late = performance.now() > showAt + 3000, may = guest() && m.still > 1 && !m.hop && !m.seat && !m.petting && !garden.holding, sow = garden.on; showAt = 0;
         if (!late && may) { if (sow) askSow(); else askLook(); return; }
         if (sow && guest()) showAt = performance.now() + (late ? 500 : 0);        // the can stays full: whenever they stand still next
