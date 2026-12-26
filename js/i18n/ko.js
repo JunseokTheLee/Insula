@@ -392,6 +392,7 @@ const T = {
   laneFailed: '지금은 이웃을 불러오지 못했어요.', laneName: '이웃집 골목', laneMore: '더 많은 집', laneEmpty: '이사 올 이웃을 기다려요', laneEmptyText: '아직 빈집이에요. 아뜰리에를 모두에게 열면 이웃이 될 수 있어요.',
   lotHere: '여기에 내 아뜰리에 짓기', lotAsk: '여기에 지을까요?', lotAskText: '작은 집과 나만 가꾸는 정원이 생겨요. 집 문을 열면 내 아뜰리에가 나와요.', lotForGood: '한 번 지으면 다른 자리로 옮길 수 없어요.',
   lotYes: '여기에 짓기', lotNo: '더 둘러볼래요', lotBuilt: '내 집이 생겼어요! 문을 열면 내 아뜰리에예요', lotTaken: '방금 다른 분이 고른 자리예요. 다른 빈 집터를 골라 주세요', lotHas: '이미 마을에 내 집이 있어요', lotFailed: '지금은 지을 수 없어요. 잠시 뒤에 다시 눌러 주세요',
+  lotHintMine: '내 집 문을 열면 내 아뜰리에가 나와요', lotEmpty: '아직 모두 빈 집터예요', lotEmptyChoose: '아직 모두 빈 집터예요. 마음에 드는 곳에 내 집을 지어 보세요', lotEmptyGuest: '아직 모두 빈 집터예요. 로그인하면 내 집을 지을 수 있어요',
   lotHint: '집마다 다른 분의 아뜰리에가 있어요', lotHintChoose: '마음에 드는 빈 집터로 가 보세요', lotHintHere: '여기에 내 집을 지을 수 있어요', lotTell: '마을에 내 집을 지을 수 있어요. 정원 왼쪽 문으로 가 보세요',
   lotJoin: '여기에 내 집을 짓고 싶다면', lotJoinText: '로그인하면 이 자리에 작은 집과 나만의 정원이 생겨요. 집 문을 열면 내 아뜰리에가 나와요.',
   // [/atelier village]

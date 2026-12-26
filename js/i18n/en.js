@@ -392,6 +392,7 @@ const T = {
   laneFailed: 'The neighbours could not be loaded just now.', laneName: 'Neighbours\' lane', laneMore: 'More homes', laneEmpty: 'Waiting for a neighbour', laneEmptyText: 'Nobody lives here yet. Open your atelier to everyone and you can be a neighbour.',
   lotHere: 'Build my atelier here', lotAsk: 'Build it here?', lotAskText: 'You get a small house and a garden that only you look after. Its door opens to your atelier.', lotForGood: 'Once it is built it cannot be moved to another place.',
   lotYes: 'Build it here', lotNo: 'Keep looking', lotBuilt: 'Your house is ready! Its door opens to your atelier', lotTaken: 'Somebody has just chosen this place. Please pick another free one', lotHas: 'You already have a house in the village', lotFailed: 'It cannot be built right now. Please press again in a moment',
+  lotHintMine: 'The door of your house opens to your atelier', lotEmpty: 'Nobody has built a house here yet', lotEmptyChoose: 'Every place is still free. Build your house where you like', lotEmptyGuest: 'Every place is still free. Sign in to build a house here',
   lotHint: 'Behind every door is somebody’s atelier', lotHintChoose: 'Walk to a free place you like', lotHintHere: 'You can build your house here', lotTell: 'You can build a house in the village. Go through the left gate of the garden',
   lotJoin: 'Would you like a house here?', lotJoinText: 'Sign in and you get a small house here, with a garden of your own. Its door opens to your atelier.',
   // [/atelier village]

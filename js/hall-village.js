@@ -91,8 +91,12 @@
     function take(r) {
       if (!here) return;
       if (!r || !r.ok || !r.lots || !r.lots.length) { const s = AGAIN[failed++]; if (s) retry = setTimeout(() => read(), s * 1000); return; }
-      failed = 0; if (learn(r)) h.changed(); lots = r.lots; put();
+      const first = !lots; failed = 0; if (learn(r)) h.changed(); lots = r.lots; put(); if (first) dawn();
     }
+    // Nobody has built here yet, as on the village's first day: ten free lots must not look as if something were missing. So it
+    // is said on every way in, below, where hints are. Never does anybody get a lot without having chosen it.
+    const vacant = () => !!lots && lots.every(l => l.state === 'free');
+    function dawn() { const it = turn; if (vacant()) setTimeout(() => { if (it === turn && vacant() && !up && !dust && !h.anyOpen() && h.ready()) say(tr(!choosing() ? 'lotEmpty' : me.id ? 'lotEmptyChoose' : 'lotEmptyGuest'), 9); }, 900); }
     async function read() { const it = turn, r = await D.zone(room.n, true); if (it !== turn) return false; clearTimeout(retry); take(r); return !!r && r.ok; }
     addEventListener('online', () => { if (here) { failed = 0; setTimeout(() => { if (here) read(); }, 1500); } });
     const choosing = () => mine === null;
@@ -210,7 +214,8 @@
     }
     function hint() {
       if (!here) return null; const m = actors.me, shut = (lots || []).find(l => { if (l.state !== 'shut') return false; const k = V.at(V.LOTS[l.lot - 1], 0, V.HOUSE.d - V.HOUSE.deep / 2); return Math.hypot(k.x - m.x, k.z - m.z) < 1.2; });
-      if (shut) return tr('lotShut'); if (lots && choosing()) return tr(up ? 'lotHintHere' : 'lotHintChoose'); const g = h.garden(); if (mine && mine.village === here && (g.holding || (g.paint && g.paint.full))) return null; return tr('lotHint');
+      if (shut) return tr('lotShut'); if (lots && choosing() && lots.some(l => l.state === 'free')) return tr(up ? 'lotHintHere' : 'lotHintChoose'); const g = h.garden(); if (mine && mine.village === here && (g.holding || (g.paint && g.paint.full))) return null;
+      return vacant() ? tr('lotEmpty') : lots && !lots.some(l => l.state === 'open' || l.state === 'shut') ? tr('lotHintMine') : tr('lotHint');        // (mine is the only house)
     }
     function tap(hit) {
       if (!here || (hit.kind !== 'lot' && hit.kind !== 'home')) return false; if (h.held()) return true;
