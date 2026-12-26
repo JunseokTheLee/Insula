@@ -26,6 +26,8 @@
 //      yaw quarter turns to the left as seen from above, so that 1 looks to the right (+x), 3 to the left
 // Hall.atelierRoom.boxOf(thing) -> { w, d, h }                 its size as it is turned, w along x
 // Hall.atelierRoom.tree(rooms, zone) -> { x, z, r, room, door } or null, and .growTree({ THREE, tools, at, title }) -> Object3D
+//      its userData.lit(k, tint) and .lamps(): the round window in its door and the lantern beside it are lit in the evening, as the houses'
+//      windows are (js/hall-village-homes.js, LIGHT: the same numbers, the same list); with 0 it is as by day
 //
 // HOW IT IS DRAWN. As the rest of the hall: nothing that stands still is lit
 // while drawing. Walls and floor carry their light in one small painted map, so
@@ -448,13 +450,20 @@
     // Toadstools and a few flowers at its foot.
     for (const [x, y, k] of [[-0.86, 0.98, 1], [-1.04, 0.82, 0.7], [1.02, 0.7, 0.8]]) { lit.cyl(x, 0.07 * k, y, 0.035 * k, 0.045 * k, 0.15 * k, 0xfff3dc, { seg: 9 }); lit.ball(x, 0.15 * k, y, 0.1 * k, 0.065 * k, 0.1 * k, 0xf08a74, { seg: 12 }); }
     for (const [x, y] of [[0.84, 1.08], [1.2, 0.4], [-1.22, 0.45], [-0.66, 1.24]]) tools.daisy(lit, x, 0.13, y, 0.055, x * 5);
+    // What shines in the evening: the two things of light in it, known by their colours and by where they are.
+    const LAMPS = [[0, 0.98, z + 0.108, 0xffe28a], [0.9, 1.27, z + 0.18, 0xfff0b0]], light = { value: 0 }, veil = { value: new THREE.Vector3(1, 1, 1) };
     const body = mesh(), DOTS = 'float two(vec2 a) { a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); } float dots(vec2 a) { a = mod(floor(a), 4.); return two(a * .5) * .25 + two(a) + .03125; }';
     // Whoever goes past it has the camera beside the trunk: what is right before that dissolves, the lantern above all. (The lane's signs do the same.)
     if (body) {
+      const p = body.geometry.attributes.position, c = body.geometry.attributes.color, C = new THREE.Color(), shine = new Float32Array(p.count);
+      for (let i = 0; i < p.count; i++) for (const [x, y, d, hex] of LAMPS) if (Math.hypot(p.getX(i) - x, p.getY(i) - y, p.getZ(i) - d) < 0.13 && C.fromBufferAttribute(c, i).getHex() === hex) shine[i] = 1;
+      body.geometry.setAttribute('shine', new THREE.BufferAttribute(shine, 1));
       const near = body.material.clone(); near.customProgramCacheKey = () => 'atelier tree';
       near.onBeforeCompile = s => {
-        s.vertexShader = s.vertexShader.replace('void main() {', 'varying float off;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\noff = -mvPosition.z;');
-        s.fragmentShader = s.fragmentShader.replace('void main() {', `varying float off;\n${DOTS}\nvoid main() { if (dots(gl_FragCoord.xy) < 1. - smoothstep(1.4, 2.2, off)) discard;`);
+        s.uniforms.light = light; s.uniforms.veil = veil;
+        s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float shine; uniform float light; varying float glow; varying float off;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\noff = -mvPosition.z; glow = shine * smoothstep(0., .35, light);');
+        s.fragmentShader = s.fragmentShader.replace('void main() {', `varying float off; varying float glow; uniform vec3 veil;\n${DOTS}\nvoid main() { if (dots(gl_FragCoord.xy) < 1. - smoothstep(1.4, 2.2, off)) discard;`)
+          .replace('#include <colorspace_fragment>', '#include <colorspace_fragment>\nif (glow > 0.) { vec3 v = vec3(1., .82, .46) / veil; v /= max(1., max(v.r, max(v.g, v.b))); gl_FragColor.rgb = mix(gl_FragColor.rgb, v, glow); }');
       };
       body.material = tools.ownMat ? tools.ownMat('atelier tree', near) : near; g.add(body);
     }
@@ -469,7 +478,10 @@
     draw(); (H.fontReady ? H.fontReady(title) : Promise.resolve()).then(draw, draw);
     const sign = new THREE.Mesh(tools.own(new THREE.PlaneGeometry(1.16, 0.34)), tools.own(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))); sign.position.set(0, 1.72, z + 0.03); sign.rotation.x = -0.06; sign.renderOrder = 2; g.add(sign);
     const soft = new THREE.Mesh(tools.quad, tools.shadowMat); soft.rotation.x = -Q; soft.position.y = 0.02; soft.scale.set(5.2, 4.6, 1); soft.renderOrder = 1; g.add(soft);
-    g.position.set(at.x, 0, at.z); g.rotation.y = at.yaw || 0; return g;
+    g.position.set(at.x, 0, at.z); g.rotation.y = at.yaw || 0;
+    g.userData.lit = (k, over) => { light.value = Math.min(1, Math.max(0, Number(k) || 0)); veil.value.set(...[0, 1, 2].map(n => Math.min(1, Math.max(0.2, over && over[n] > 0 ? over[n] : 1)))); };
+    g.userData.lamps = () => { const c = Math.cos(at.yaw || 0), s = Math.sin(at.yaw || 0); return LAMPS.map(([x, y, d], i) => ({ x: at.x + x * c + (d + 0.03) * s, y, z: at.z - x * s + (d + 0.03) * c, r: i ? 0.42 : 0.28, color: 0xffc766, late: 0 })); };
+    return g;
   }
   // A board with a round top, standing on y = 0.
   function plank(THREE, a, spring, thick) {
