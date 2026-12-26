@@ -470,8 +470,7 @@
     function down() { if (!mine || !mine.nest || mine.nest.back) return; put(mine); tell(mine, 'come', true); }
     // A hand on it: one that sleeps or lies up on something stays as it is, any other comes to my knee.
     // For somebody else it may be anywhere as I see it: then it comes all the way. A second hand joins the first, and it stays for both.
-    // (Out of my arms or off my lap first: whoever asked asks again in a moment. As with a treat, below.)
-    const pet = () => { const m = ready(); if (m && m.nest) { down(); return null; } return palm(m, me); };
+    const pet = () => { const m = ready(); if (m && m.nest) { down(); return null; } return palm(m, me); };          // (in my arms or on my lap: down first)
     function palm(m, o) {
       if (!m || m.nest || m.meal || m.body.busy) return null; const d = dist(m, o), far = d > 1.9, shared = !far && m.stroked && m.pet && !m.pet.over ? m.pet : null, still = !!shared || m.y > 0.05 || ['sleep', 'curl', 'loaf'].includes(m.body.state); if (o === me && (far || (still && d > 1.25))) return null;
       const rests = still && d < 1.25, all = !rests && (far || m.y > 0.05), to = rests ? m : beside(m, o, 0.56), t = Date.now(), pace = all ? clamp(d / 2, 1.2, 3) : 1.2, wait = rests ? 0 : dist(m, to) / (all ? pace * 0.9 : 1.0) + 0.45 + (m.y > 0.05 ? 1.1 : 0);
