@@ -209,6 +209,35 @@
 
   // ==================== all of it, in one mesh ====================
   const faces = new Map();      // the pictures that have been read: the garden is built anew each time one comes into it
+  // The owner's picture; where it cannot be had (or must not be read) the first letter of the name stays.
+  async function picture(url) {
+    const src = url ? safeHref(url) : null; if (!src) return null; if (faces.has(src)) return faces.get(src);
+    try { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = cdnUrl(src); await im.decode(); const c = H.util.canvas(FACE, FACE), s = Math.min(im.naturalWidth, im.naturalHeight); if (!s) return null; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, FACE, FACE); if (faces.size > 11) faces.delete(faces.keys().next().value); faces.set(src, c); return c; } catch (e) { return null; }
+  }
+  const font = (g, px) => { g.font = `400 ${px}px ${H.FONT || 'sans-serif'}`; };
+  // One line as large as it fits; a long name in two, and what is longer still ends in dots.
+  function fit(g, text, wide, big, small, two) {
+    for (let px = big; px >= small; px -= 2) { font(g, px); if (g.measureText(text).width <= wide) return { px, lines: [text] }; }
+    font(g, two); const chars = [...text]; let i = chars.length, a = ''; while (i > 1 && g.measureText(a = chars.slice(0, i).join('')).width > wide) i--;
+    const gap = a.lastIndexOf(' '); if (gap > a.length * 0.4 && i < chars.length) a = a.slice(0, gap); let b = text.slice(a.length).trim(); if (g.measureText(b).width > wide) { const c = [...b]; while (c.length && g.measureText(c.join('').trimEnd() + '…').width > wide) c.pop(); b = c.join('').trimEnd() + '…'; }
+    return { px: two, lines: [a.trim(), b] };
+  }
+  function put(g, { px, lines }, x, y, step = 1.08) { font(g, px); g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((t, i) => g.fillText(t, x, y + (i - (lines.length - 1) / 2) * px * step + px * 0.04)); }
+  // One of us, as a shadow: a large round head with its sprout, a small body. s: half the height, about.
+  function doll(g, x, y, s, color, green = color) {
+    const top = y - s * 0.66, leaf = q => { g.beginPath(); g.moveTo(x, top - s * 0.06); g.bezierCurveTo(x + q * s * 0.06, top - s * 0.3, x + q * s * 0.3, top - s * 0.36, x + q * s * 0.46, top - s * 0.24); g.bezierCurveTo(x + q * s * 0.38, top - s * 0.02, x + q * s * 0.16, top + s * 0.02, x, top - s * 0.06); g.fill(); };
+    const egg = (a, b, w, h) => { g.beginPath(); g.ellipse(x + a * s, y + b * s, w * s, h * s, 0, 0, Math.PI * 2); g.fill(); };
+    g.fillStyle = green; leaf(-1); leaf(1); g.fillRect(x - s * 0.03, top - s * 0.08, s * 0.06, s * 0.2);
+    g.fillStyle = color; egg(0, -0.08, 0.66, 0.54); egg(0, 0.62, 0.36, 0.38); egg(-0.4, 0.56, 0.12, 0.2); egg(0.4, 0.56, 0.12, 0.2); egg(-0.18, 0.96, 0.15, 0.12); egg(0.18, 0.96, 0.15, 0.12);
+  }
+  // Whether a box (its middle p, turned to c = cos, s = sin; half its width w, from z0 to z1, tall) is between the eye and my doll, or the eye in it.
+  function between(p, { c, s, w, z0, z1, tall }, eye, me) {
+    const own = (x, z) => { const u = x - p.x, v = z - p.z; return [u * c - v * s, u * s + v * c]; }, [ax, az] = own(eye.x, eye.z), [bx, bz] = own(me.x, me.z), ay = eye.y, by = 0.62; let t0 = 0, t1 = 1;
+    if (Math.abs(ax) < w + 0.45 && az > z0 - 0.45 && az < z1 + 0.45 && ay < tall + 0.45) return true;
+    for (const [p, q, lo, hi] of [[ax, bx, -w, w], [ay, by, 0, tall], [az, bz, z0, z1]]) { const d = q - p; if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; } const m = (lo - p) / d, k = (hi - p) / d; t0 = Math.max(t0, Math.min(m, k)); t1 = Math.min(t1, Math.max(m, k)); }
+    return t0 <= t1 && t0 < 0.97;
+  }
+  H.gardenHomes.parts = { rounded, thick, arched, wedge, shade, picture, fit, put, doll, between };      // for the village's houses, too (js/hall-village-homes.js)
   function build({ THREE, tools: T, root, lane, reduced }) {
     const places = lane.homes.slice(0, MOST), all = [...places, lane.fork, lane.more, ...(lane.mine ? [lane.mine] : [])], N = all.length, n = places.length, FADE = 0.28;
     const state = { value: Array.from({ length: N }, (_, i) => new THREE.Vector4(0, i < n ? 0 : 1, 0, 0)) };      // of each: how far it is gone, whether its light is on, whether somebody is in, how blank its board is
@@ -243,36 +272,22 @@
 
     // ---- what is written ----
     const owners = places.map(() => null); let known = false;
-    const font = px => { g.font = `400 ${px}px ${H.FONT || 'sans-serif'}`; };
     const clear = ([x, y], cell, color) => { g.fillStyle = color; g.fillRect(x, y, cell.w, cell.h); };
-    // One line as large as it fits; a long name in two, and what is longer still ends in dots.
-    function fit(text, wide, big, small, two) {
-      for (let px = big; px >= small; px -= 2) { font(px); if (g.measureText(text).width <= wide) return { px, lines: [text] }; }
-      font(two); const chars = [...text]; let i = chars.length, a = ''; while (i > 1 && g.measureText(a = chars.slice(0, i).join('')).width > wide) i--;
-      const gap = a.lastIndexOf(' '); if (gap > a.length * 0.4 && i < chars.length) a = a.slice(0, gap); let b = text.slice(a.length).trim(); if (g.measureText(b).width > wide) { const c = [...b]; while (c.length && g.measureText(c.join('').trimEnd() + '…').width > wide) c.pop(); b = c.join('').trimEnd() + '…'; }
-      return { px: two, lines: [a.trim(), b] };
-    }
-    function put({ px, lines }, x, y, step = 1.08) { font(px); g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((t, i) => g.fillText(t, x, y + (i - (lines.length - 1) / 2) * px * step + px * 0.04)); }
     function board(i) {
-      const [x, y] = boardAt(i), o = owners[i]; clear([x, y], BOARD, PAPER); g.fillStyle = o ? INK : SOFT; if (known) put(o ? fit(o.name, 572, 88, 58, 54) : fit(tr('laneEmpty'), 560, 56, 44, 46), x + BOARD.w / 2, y + BOARD.h / 2);
+      const [x, y] = boardAt(i), o = owners[i]; clear([x, y], BOARD, PAPER); g.fillStyle = o ? INK : SOFT; if (known) put(g, o ? fit(g, o.name, 572, 88, 58, 54) : fit(g, tr('laneEmpty'), 560, 56, 44, 46), x + BOARD.w / 2, y + BOARD.h / 2);
     }
     const PLATES = ['#ffd9c9', '#ffe7a8', '#cdeadf', '#e2d6f5'];
     function plate(i, picture) {
       const [x, y] = faceAt(i), o = owners[i], m = FACE / 2; g.save(); g.beginPath(); g.rect(x, y, FACE, FACE); g.clip(); clear([x, y], { w: FACE, h: FACE }, o ? PLATES[i % 4] : '#f3e2c6');
       if (picture) { const s = Math.min(picture.width, picture.height); g.drawImage(picture, (picture.width - s) / 2, (picture.height - s) / 2, s, s, x, y, FACE, FACE); }
-      else if (o) { g.fillStyle = INK; put({ px: 112, lines: [([...o.name][0] || '?').toUpperCase()] }, x + m, y + m); }
+      else if (o) { g.fillStyle = INK; put(g, { px: 112, lines: [([...o.name][0] || '?').toUpperCase()] }, x + m, y + m); }
       else { g.fillStyle = '#e2c79e'; house2(x + m, y + m + 6, 62, '#e2c79e', '#f3e2c6'); }
       g.restore();
     }
     // A small house, drawn flat.
     function house2(x, y, s, c, door) { g.fillStyle = c; g.strokeStyle = c; g.lineJoin = 'round'; g.lineWidth = s * 0.22; g.beginPath(); g.moveTo(x - s * 0.82, y - s * 0.05); g.lineTo(x, y - s * 0.8); g.lineTo(x + s * 0.82, y - s * 0.05); g.closePath(); g.fill(); g.stroke(); g.fillRect(x - s * 0.62, y - s * 0.05, s * 1.24, s * 0.82); g.fillStyle = door; g.fillRect(x - s * 0.19, y + s * 0.25, s * 0.38, s * 0.52); }
-    function post(i, text) { const [x, y] = postAt(i); clear([x, y], POST, PAPER); g.fillStyle = INK; put(fit(text, 560, 104, 66, 66), x + POST.w / 2, y + POST.h / 2); }
+    function post(i, text) { const [x, y] = postAt(i); clear([x, y], POST, PAPER); g.fillStyle = INK; put(g, fit(g, text, 560, 104, 66, 66), x + POST.w / 2, y + POST.h / 2); }
 
-    // The owner's picture; where it cannot be had (or must not be read) the first letter of the name stays.
-    async function picture(url) {
-      const src = url ? safeHref(url) : null; if (!src) return null; if (faces.has(src)) return faces.get(src);
-      try { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = cdnUrl(src); await im.decode(); const c = H.util.canvas(FACE, FACE), s = Math.min(im.naturalWidth, im.naturalHeight); if (!s) return null; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, FACE, FACE); if (faces.size > 11) faces.delete(faces.keys().next().value); faces.set(src, c); return c; } catch (e) { return null; }
-    }
     // Somebody else moves in: the name and the picture fade to paper, the new ones come out of it. The picture is waited for a
     // moment, so that not the letter comes first and then the face. (Not when the garden has just been made: there it is at once.)
     const next = places.map(() => undefined), mark = places.map(() => 0); let begun = false;
@@ -288,16 +303,9 @@
         Promise.race([Promise.all([face, font]), new Promise(r => setTimeout(r, 1500))]).then(() => { if (it()) { next[i] = o; homes.busy = true; } });
       });
     }
-    // One of us, as a shadow: a large round head with its sprout, a small body. s: half the height, about.
-    function doll(x, y, s, color, green = color) {
-      const top = y - s * 0.66, leaf = q => { g.beginPath(); g.moveTo(x, top - s * 0.06); g.bezierCurveTo(x + q * s * 0.06, top - s * 0.3, x + q * s * 0.3, top - s * 0.36, x + q * s * 0.46, top - s * 0.24); g.bezierCurveTo(x + q * s * 0.38, top - s * 0.02, x + q * s * 0.16, top + s * 0.02, x, top - s * 0.06); g.fill(); };
-      const egg = (a, b, w, h) => { g.beginPath(); g.ellipse(x + a * s, y + b * s, w * s, h * s, 0, 0, Math.PI * 2); g.fill(); };
-      g.fillStyle = green; leaf(-1); leaf(1); g.fillRect(x - s * 0.03, top - s * 0.08, s * 0.06, s * 0.2);
-      g.fillStyle = color; egg(0, -0.08, 0.66, 0.54); egg(0, 0.62, 0.36, 0.38); egg(-0.4, 0.56, 0.12, 0.2); egg(0.4, 0.56, 0.12, 0.2); egg(-0.18, 0.96, 0.15, 0.12); egg(0.18, 0.96, 0.15, 0.12);
-    }
     function guests() {
       const m = FACE / 2, cell = (k, color, f) => { const [x, y] = cellOf(k); g.save(); g.beginPath(); g.rect(x, y, FACE, FACE); g.clip(); clear([x, y], CELL, color); f(x + m, y + m); g.restore(); };
-      cell(0, PAPER, (x, y) => doll(x, y + 2, 70, '#e98b6d', '#6fae45')); cell(1, '#ffec9c', (x, y) => doll(x, y + 30, 84, '#9a6a48'));
+      cell(0, PAPER, (x, y) => doll(g, x, y + 2, 70, '#e98b6d', '#6fae45')); cell(1, '#ffec9c', (x, y) => doll(g, x, y + 30, 84, '#9a6a48'));
     }
     guests(); const words = tr('laneName') + tr('laneMore'), posts = () => { if (gone) return; post(0, tr('laneName')); post(1, tr('laneMore')); map.needsUpdate = true; };
     posts(); places.forEach((_, i) => written1(i)); if (H.fontReady) H.fontReady(words).then(posts, () => {});
@@ -307,10 +315,7 @@
     function hides(b, eye, me) {
       if (Math.hypot(me.x - b.at.x, me.z - b.at.z) > 12) return false;      // (the camera is never that far from me)
       if (b.tall === SIZE.sign) { const d = Math.hypot(eye.x - b.at.x, eye.z - b.at.z); if (d < 1.5 || (d < 3 && d < Math.hypot(eye.x - me.x, eye.z - me.z) - 0.4)) return true; }      // passed already and right before the camera, a board would fill a corner of the screen
-      const own = (x, z) => { const u = x - b.at.x, v = z - b.at.z; return [u * b.c - v * b.s, u * b.s + v * b.c]; }, [ax, az] = own(eye.x, eye.z), [bx, bz] = own(me.x, me.z), ay = eye.y, by = 0.62; let t0 = 0, t1 = 1;
-      if (Math.abs(ax) < b.w + 0.45 && az > b.z0 - 0.45 && az < b.z1 + 0.45 && ay < b.tall + 0.45) return true;
-      for (const [p, q, lo, hi] of [[ax, bx, -b.w, b.w], [ay, by, 0, b.tall], [az, bz, b.z0, b.z1]]) { const d = q - p; if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; } const m = (lo - p) / d, k = (hi - p) / d; t0 = Math.max(t0, Math.min(m, k)); t1 = Math.min(t1, Math.max(m, k)); }
-      return t0 <= t1 && t0 < 0.97;
+      return between(b.at, b, eye, me);
     }
     const inside = all.map(() => false);
     const homes = {
