@@ -263,9 +263,9 @@
     function hold(i) {
       if (held) unhold(); const group = [i, ...riders(i)], t = work.things[i], at = spotOf(t, lift(i)), root = new THREE.Group();
       for (const n of group) { const o = work.things[n], m = M.build(THREE, o.key, { fine: true }), q = n === i ? at : spotOf(o, lift(n)); if (!m) continue; m.position.set(q.x - at.x, q.y - at.y, q.z - at.z); m.rotation.y = q.ry; root.add(m); }
-      root.position.set(at.x, at.y, at.z); held = { i, group, root, at, thing: t, want: null, goal: null, from: null, time: 0, main: root.children[0] }; world.scene.add(root); paint(work.things.filter((_, n) => !group.includes(n)));
+      root.position.set(at.x, at.y, at.z); held = { i, group, root, at, thing: t, want: null, goal: null, from: null, time: 0, main: root.children[0] }; world.scene.add(root); if (H.yardScene) H.yardScene.inHand = root; paint(work.things.filter((_, n) => !group.includes(n)));
     }
-    function unhold() { if (held) held.root.removeFromParent(); held = null; }
+    function unhold() { if (held) held.root.removeFromParent(); held = null; if (H.yardScene) H.yardScene.inHand = null; }
     function fly(i, t) {
       const y = heightOf(t), to = spotOf(t, y); work.things = moved(i, t); held.goal = to; held.from = held.from || { x: held.root.position.x, y: held.root.position.y, z: held.root.position.z }; held.time = 0; if (held.main) held.main.rotation.y = to.ry;
       select(i); if (reduced) settle();
