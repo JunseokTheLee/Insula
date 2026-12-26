@@ -58,6 +58,8 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
   .hall-side:first-child{flex:1 1 auto;min-width:0;} .hall-side:last-child{flex:none;}
   .hall-now{position:absolute;top:58px;left:50%;transform:translate3d(-50%,0,0);max-width:100%;}
 }
+/* The next picture hangs in another room: a small door on the arrow. */
+.hall-beyond{position:absolute;right:-7px;bottom:-9px;box-sizing:content-box;padding:2px 3px 4px;border-radius:50%;background-color:#ffe39a;background-origin:content-box;font-size:20px;} #hallPrev .hall-beyond{right:auto;left:-7px;}
 /* No room for the room's name beside the buttons: the title shows it instead.
    (:has() by itself: a browser that does not know it drops the whole rule.) */
 @media (max-width:640px),(max-height:480px),(min-width:961px) and (max-width:1100px){
@@ -122,6 +124,10 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
   box-shadow:0 0 0 4px var(--h-milk),0 7px 0 4px var(--lip),0 16px 26px 2px rgba(122,80,38,.26);
   animation:hallUp .46s var(--h-spring) backwards;
 }
+/* Into the room of the artist whose picture hangs beside its door: whose it is
+   on one line, however long the name, and how many there are below it. */
+.hall-can .h-btn[data-slot="room"]{--face:#ffcdb8;--lip:#eba487;flex-basis:146px;}
+.hall-into{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:100%;} .hall-into small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.88em;color:var(--h-ink-2);}
 .hall-can .h-btn[data-slot="snack"]{--face:var(--h-mint);--lip:var(--h-mint-lip);}
 .hall-can .h-btn[data-slot="gift"]{--face:var(--h-pink);--lip:var(--h-pink-lip);}
 .hall-can .h-btn[data-slot="wave"]{--face:#cfe9f5;--lip:#9fcbdf;}
@@ -169,7 +175,7 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
   .hall-hint{bottom:calc(var(--h-bottom) + 120px);max-width:calc(100vw - 28px);font-size:calc(13.5px * var(--tx));line-height:1.25;padding:6px 14px 5px;border-radius:16px;box-shadow:0 2px 0 var(--h-lip),0 4px 10px var(--h-fall);}
   .hall-hint i{left:14px;right:14px;bottom:2px;height:3px;}
   .hall-hint.idle{opacity:0;}
-  .hall-can{bottom:calc(var(--h-bottom) + 132px);gap:14px;} .hall-can .h-btn{flex-basis:106px;min-height:108px;font-size:calc(17px * var(--tx));}
+  .hall-can{bottom:calc(var(--h-bottom) + 132px);gap:14px;} .hall-can .h-btn{flex-basis:106px;min-height:108px;font-size:calc(17px * var(--tx));} .hall-can .h-btn[data-slot="room"]{flex-basis:126px;}
   .hall.can .hall-hint{bottom:calc(var(--h-bottom) + 264px);}
 }
 /* On a phone it would lie over the doll there: between the joystick and the
@@ -239,6 +245,7 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
   .hall-flower{width:62px;height:62px;font-size:41px;}
   .hall-can{bottom:calc(var(--h-bottom) + 4px);left:calc(var(--h-edge) + 98px);right:calc(var(--h-edge-r) + 70px);gap:14px;}
   .hall-can .h-btn{flex:0 1 auto;flex-direction:row;gap:7px;min-height:52px;padding:3px 16px 2px 9px;font-size:calc(16px * var(--tx));text-align:left;}
+  .hall-can .h-btn[data-slot="room"]{flex-basis:auto;} .hall-into{max-width:190px;gap:0;white-space:nowrap;}
   .hall-can .hi{font-size:36px;} .hall.can .hall-hint{bottom:calc(var(--h-bottom) + 76px);}
   .hall-title{font-size:calc(16px * var(--tx));padding-inline:14px;} .hall-hint{bottom:var(--h-bottom);max-width:44vw;font-size:calc(13.5px * var(--tx));padding:8px 18px 7px;}
   .hall-ask{bottom:var(--h-bottom);} .hall-loading p,.hall-loading a{font-size:14px;margin-top:4px;} .hall-peek{width:180px;}
@@ -246,7 +253,7 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
 /* The narrowest of them: three in a row have no room for words beside the picture. */
 @media (max-width:599px) and (max-height:480px){
   .hall-can{gap:12px;} .hall-can .h-btn{flex:0 1 92px;flex-direction:column;gap:0;padding:4px 5px 3px;border-radius:20px;font-size:calc(13.5px * var(--tx));line-height:1.1;text-align:center;}
-  .hall-can .hi{font-size:30px;}
+  .hall-can .h-btn[data-slot="room"]{flex-basis:124px;} .hall-into{max-width:100%;} .hall-can .hi{font-size:30px;}
 }
 @media (prefers-reduced-motion:reduce){
   .hall *,.hall::after{transition:none!important;} .hall-ask,.hall-can *,.hall-peek .p,.hall-wave{animation:none!important;} .hall-bar i{animation:none;width:100%;opacity:.5;}
