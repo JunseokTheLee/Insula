@@ -170,7 +170,6 @@
       raise(n, async () => {
         patch(n, { state: 'mine', person: { id: me.id, name: H.data.myName(), avatar: me.avatar || '' } });
         const z = await Promise.race([fresh, pause(4000)]); if (it !== turn) return; if (z && z.ok && z.lots && z.lots.some(l => l.state === 'mine')) take(z);
-        const g = h.garden(); if (g.again) g.again();
       }, () => {
         if (it !== turn) return; sound.play('gift'); if (!actors.me.walking && !actors.me.petting) actors.gesture(null, 'cheer'); say(tr('lotBuilt'), 7);
         const net = h.net(); if (net && net.act) net.act({ type: 'fit' });      // (whoever is here reads anew who lives where)
@@ -207,7 +206,7 @@
     }
     function hint() {
       if (!here) return null; const m = actors.me, shut = (lots || []).find(l => { if (l.state !== 'shut') return false; const k = V.at(V.LOTS[l.lot - 1], 0, V.HOUSE.d - V.HOUSE.deep / 2); return Math.hypot(k.x - m.x, k.z - m.z) < 1.2; });
-      if (shut) return tr('lotShut'); if (lots && choosing()) return tr(up ? 'lotHintHere' : 'lotHintChoose'); if (h.garden().holding && mine && mine.village === here) return null; return tr('lotHint');
+      if (shut) return tr('lotShut'); if (lots && choosing()) return tr(up ? 'lotHintHere' : 'lotHintChoose'); const g = h.garden(); if (mine && mine.village === here && (g.holding || (g.paint && g.paint.full))) return null; return tr('lotHint');
     }
     function tap(hit) {
       if (!here || (hit.kind !== 'lot' && hit.kind !== 'home')) return false; if (h.held()) return true;
