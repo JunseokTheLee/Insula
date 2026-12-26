@@ -440,7 +440,16 @@
     // Toadstools and a few flowers at its foot.
     for (const [x, y, k] of [[-0.86, 0.98, 1], [-1.04, 0.82, 0.7], [1.02, 0.7, 0.8]]) { lit.cyl(x, 0.07 * k, y, 0.035 * k, 0.045 * k, 0.15 * k, 0xfff3dc, { seg: 9 }); lit.ball(x, 0.15 * k, y, 0.1 * k, 0.065 * k, 0.1 * k, 0xf08a74, { seg: 12 }); }
     for (const [x, y] of [[0.84, 1.08], [1.2, 0.4], [-1.22, 0.45], [-0.66, 1.24]]) tools.daisy(lit, x, 0.13, y, 0.055, x * 5);
-    g.add(mesh());
+    const body = mesh(), DOTS = 'float two(vec2 a) { a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); } float dots(vec2 a) { a = mod(floor(a), 4.); return two(a * .5) * .25 + two(a) + .03125; }';
+    // Whoever goes past it has the camera beside the trunk: what is right before that dissolves, the lantern above all. (The lane's signs do the same.)
+    if (body) {
+      const near = body.material.clone(); near.customProgramCacheKey = () => 'atelier tree';
+      near.onBeforeCompile = s => {
+        s.vertexShader = s.vertexShader.replace('void main() {', 'varying float off;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\noff = -mvPosition.z;');
+        s.fragmentShader = s.fragmentShader.replace('void main() {', `varying float off;\n${DOTS}\nvoid main() { if (dots(gl_FragCoord.xy) < 1. - smoothstep(1.4, 2.2, off)) discard;`);
+      };
+      body.material = tools.ownMat ? tools.ownMat('atelier tree', near) : near; g.add(body);
+    }
     // Its name over the door.
     const c = H.util.canvas(384, 112), q = c.getContext('2d'), map = tools.own(tools.texture(c)); let gone = false; map.addEventListener('dispose', () => { gone = true; });
     const card = (x, y, w, h, k) => { q.beginPath(); q.moveTo(x + k, y); for (const [x1, y1, x2, y2] of [[x + w, y, x + w, y + h], [x + w, y + h, x, y + h], [x, y + h, x, y], [x, y, x + w, y]]) q.arcTo(x1, y1, x2, y2, k); q.closePath(); };

@@ -100,6 +100,9 @@
 //                          before keeps its owner until I am away from it (homes[i].person is who is there now). A house with
 //                          somebody in it gets a door in world.doors: { id: 'atelier-<owner>', side: true, home: i, stand, … }, and hall.js does the
 //                          rest: walking up to it knocks, coming out one stands before the same house
+//                          Others have their turn every ten minutes, by the clock, the same for everybody
+//   world.setInside(list, mine)   whether somebody is in there now, in each house and in my own atelier: door.inside, and homes.inside.
+//                          Never who or how many (js/hall-lane-people.js). Forgotten with every new owner, said again by the lane
 //   world.sign             LANE.more or null · world.pick() also answers { kind: 'sign', sign } and { kind: 'home', home } (a dark one)
 //   Hall.gardenHomes.build({ THREE, tools, root, lane, reduced }) -> homes    used by hall-garden-land.js only; made with tools.own, freed with the room
 //        homes.set(list)          as world.setHomes: lights, names. Is called again after every build with what was last set

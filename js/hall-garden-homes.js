@@ -224,10 +224,11 @@
     const body = T.own(new THREE.BufferGeometry()); body.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); body.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); body.setAttribute('part', new THREE.Float32BufferAttribute(part, 4)); body.setIndex(index);
 
     const canvas = H.util.canvas(SHEET.w, SHEET.h), g = canvas.getContext('2d'), map = T.own(T.texture(canvas)); let gone = false; map.addEventListener('dispose', () => { gone = true; });
+    // (What is right before the camera is left out, too: one walks close past my tree and the first house.)
     const mesh = new THREE.Mesh(body, T.ownMat('garden homes ' + N, new THREE.ShaderMaterial({
       uniforms: { state, map: { value: map } }, vertexColors: true,
       vertexShader: `attribute vec4 part; uniform vec4 state[${N}]; varying vec3 tint; varying vec4 at; varying float gone;
-        void main() { vec4 s = state[int(part.x + .5)]; vec3 lit = mix(color * vec3(.8, .74, 1.05), color * vec3(1., 1.13, 1.18), s.z); tint = part.y > .5 && part.y < 1.5 ? mix(vec3(.36, .235, .15), lit, s.y) : color; at = vec4(max(part.z, 0.), part.w, step(0., part.z), part.y > 1.5 ? 0. : s.w); gone = part.y > 1.5 ? max(s.x, 1. - s.z) : s.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+        void main() { vec4 s = state[int(part.x + .5)]; vec3 lit = mix(color * vec3(.8, .74, 1.05), color * vec3(1., 1.13, 1.18), s.z); tint = part.y > .5 && part.y < 1.5 ? mix(vec3(.36, .235, .15), lit, s.y) : color; at = vec4(max(part.z, 0.), part.w, step(0., part.z), part.y > 1.5 ? 0. : s.w); gone = part.y > 1.5 ? max(s.x, 1. - s.z) : s.x; vec4 eye = modelViewMatrix * vec4(position, 1.); gone = max(gone, 1. - smoothstep(1.4, 2.2, -eye.z)); gl_Position = projectionMatrix * eye; }`,
       fragmentShader: `uniform sampler2D map; varying vec3 tint; varying vec4 at; varying float gone;
         float two(vec2 a) { a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
         float dots(vec2 a) { a = mod(floor(a), 4.); return two(a * .5) * .25 + two(a) + .03125; }
@@ -302,7 +303,7 @@
     const boxes = all.map((at, i) => ({ at, c: Math.cos(at.yaw), s: Math.sin(at.yaw), w: i < n ? HW + OVER : 0.62, z0: i < n ? -HD - OVER : -0.2, z1: i < n ? SIGN.z + 0.05 : 0.2, tall: i < n ? 2.3 : SIZE.sign, to: 0 }));
     function hides(b, eye, me) {
       if (Math.hypot(me.x - b.at.x, me.z - b.at.z) > 12) return false;      // (the camera is never that far from me)
-      if (b.tall === SIZE.sign && Math.hypot(eye.x - b.at.x, eye.z - b.at.z) < 1.5) return true;      // right before the camera a board would fill a corner of the screen
+      if (b.tall === SIZE.sign) { const d = Math.hypot(eye.x - b.at.x, eye.z - b.at.z); if (d < 1.5 || (d < 3 && d < Math.hypot(eye.x - me.x, eye.z - me.z) - 0.4)) return true; }      // passed already and right before the camera, a board would fill a corner of the screen
       const own = (x, z) => { const u = x - b.at.x, v = z - b.at.z; return [u * b.c - v * b.s, u * b.s + v * b.c]; }, [ax, az] = own(eye.x, eye.z), [bx, bz] = own(me.x, me.z), ay = eye.y, by = 0.62; let t0 = 0, t1 = 1;
       if (Math.abs(ax) < b.w + 0.45 && az > b.z0 - 0.45 && az < b.z1 + 0.45 && ay < b.tall + 0.45) return true;
       for (const [p, q, lo, hi] of [[ax, bx, -b.w, b.w], [ay, by, 0, b.tall], [az, bz, b.z0, b.z1]]) { const d = q - p; if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; } const m = (lo - p) / d, k = (hi - p) / d; t0 = Math.max(t0, Math.min(m, k)); t1 = Math.min(t1, Math.max(m, k)); }

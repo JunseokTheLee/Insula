@@ -201,7 +201,7 @@ const T = {
   hallUnzoom: 'Pinch in with two fingers to go back to the usual size',
   hallHintStart: 'Tap to walk there, drag to look around',
   hallHintWalk: 'Walking over to the artwork', hallHintSoak: 'Stay a moment to take on its colors', hallHintArt: 'Tap the picture to see it large',
-  hallHintDoor: '{title} — walk in through the door', hallHintDoorIn: '{title} — somebody is in. Walk in through the door', hallHintSeat: 'Resting on the bench. Move to get up', hallHintSeatSnack: 'While you rest, you can have a snack', hallGarden: 'Our Garden', hallGardenN: 'Our Garden {n}', hallHintEating: 'Enjoying a snack', hallHintEatingTreat: 'Enjoying a snack. Something fun happens when you finish',
+  hallHintDoor: '{title} — walk in through the door', hallHintDoorIn: '{title} — somebody is in', hallHintSeat: 'Resting on the bench. Move to get up', hallHintSeatSnack: 'While you rest, you can have a snack', hallGarden: 'Our Garden', hallGardenN: 'Our Garden {n}', hallHintEating: 'Enjoying a snack', hallHintEatingTreat: 'Enjoying a snack. Something fun happens when you finish',
   hallSoaked: "The picture's colors have soaked into you",
   hallNeedSignIn: 'Sign in to leave flowers, eat snacks together and meet other visitors',
   hallFlowerPlaced: 'You left a flower in front of the artwork', hallFlowerAlready: "You've already left a flower here", hallFlowerOwn: "You can't leave a flower for your own artwork",
