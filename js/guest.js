@@ -26,7 +26,7 @@
 "use strict";
 window.Guest = (() => {
   const GIFT = 'weavo.guest.gift', FROM = 'weavo.guest.from', MEMBER = 'weavo.guest.member', PAINT = 'weavo.garden.paint';
-  const KINDS = ['top', 'other', 'game', 'inapp', 'hello', 'flower', 'view', 'garden', 'atelier', 'polaroid', 'letter', 'look', 'present', 'snack', 'cat', 'items', 'photo', 'lot'];
+  const KINDS = ['top', 'other', 'game', 'inapp', 'hello', 'flower', 'view', 'garden', 'atelier', 'polaroid', 'letter', 'look', 'present', 'snack', 'cat', 'items', 'photo', 'lot', 'claim'];
   const DAYS = 3 * 86400000, KEY = /^[a-z][a-z0-9_]{1,40}$/;
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
   const keep = (key, value) => { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } };
