@@ -33,8 +33,8 @@
 //                   see it. shown is false while the camera is behind this wall, which is then left out:
 //                   nothing beyond the door may be drawn at that time, it would float in the air. reach: how near
 //                   one is taken through — only a gate of the garden has one, it is wider than a door
-//   world.doorTo(id, at)   the one of world.doors that leads to that room on the day of the moment `at` (ms), or null. On which
-//                   place which artist's door stands changes at midnight; a room that stands keeps its own until it is
+//   world.doorTo(id, at)   the one of world.doors that leads to that room at the moment `at` (ms), or null. On which
+//                   place which artist's door stands changes every hour; a room that stands keeps its own until it is
 //                   opened again. What has to be the same for everybody, whenever they came in, asks this (the cats)
 //   world.catSpots  [{ x, z, yaw }] 6 to 12 places on the floor to lie down for a while, the quietest first, away from
 //                   where people stand, come in and sit down; yaw looks into the room. route() ends right on them
@@ -90,14 +90,15 @@
 //   world.update(dt), world.render(), world.resize(), world.dispose()
 //
 // Hall.world.plan(room, rooms, settings) -> the ground plan alone, plain numbers (used here and by tests)
-// Hall.world.doorsOf(room, rooms, day) -> the rooms one can go to from there, in a fixed order; day: H.today() if left out
+// Hall.world.doorsOf(room, rooms, turn) -> the rooms one can go to from there, the other main rooms first; turn: H.turn() if
+//   left out. Which main room an artist's room belongs to never changes
 //
 // HOW A ROOM IS MADE
 //   The plan (where walls, pictures, doors, windows, benches stand) follows from
 //   the number of works and the list of rooms alone, so that people who see each
 //   other live have the same room round them. Never from a picture's size.
-//   Nor does any place in it follow from the day: that only says which artist is behind which door, and which of
-//   their works hangs beside it (js/hall-core.js, "the way to the artists' rooms").
+//   Nor does any place in it follow from the time: the hour only says which artist is behind which door, the day which
+//   of their works hangs beside it (js/hall-core.js, "the way to the artists' rooms").
 //   A wall is a group of its own: face, frames, windows, doors. The camera turns
 //   freely round the doll and may end up behind a wall; that wall is then left
 //   out, like the open side of a doll's house.
@@ -130,19 +131,23 @@
   const isDoor = it => it.kind === 'door' || it.kind === 'gate', wider = it => (it.w ? (it.w - DOOR.w) / 2 : 0);      // by how much a gate is wider than a door, to either side
 
   // While a new version arrives, an older hall-core.js may still be the one that answers.
-  const today = H.today || (() => 0), artistRooms = H.artistRooms || (rooms => rooms.filter(r => r.kind === 'artist')), leadOf = H.leadOf || (room => room.works[0] || null);
+  const today = H.today || (() => 0), turnAt = H.turn || (() => 0), artistRooms = H.artistRooms || (rooms => rooms.filter(r => r.kind === 'artist')), leadOf = H.leadOf || (room => room.works[0] || null);
 
   H.world = { create, plan, doorsOf };
 
   // ==================== the ground plan ====================
-  function doorsOf(room, rooms, day = today()) {
-    const mains = rooms.filter(r => r.kind === 'main'), artists = artistRooms(rooms, day);
-    // The first artists' doors of the day are in the first main room, the next ones' in the second. Whoever is left is in
-    // the menu, until their turn comes.
-    const each = MAX_DOORS - Math.min(4, Math.max(0, mains.length - 1)), share = i => artists.slice(i * each, (i + 1) * each);
-    if (room.kind === 'main') return [...mains.filter(r => r.id !== room.id).slice(0, 4), ...share(Math.max(0, mains.findIndex(r => r.id === room.id)))];
-    const home = mains.find((m, i) => share(i).some(r => r.id === room.id)) || mains[0];
-    return home ? [home] : [];
+  // The main rooms, and which artists' rooms belong to each of them: the newest to the first, the next ones to the second.
+  // That hangs on the list of rooms alone, never on the time. each: so many of theirs can have a door there.
+  function homes(rooms) {
+    const mains = rooms.filter(r => r.kind === 'main'), artists = rooms.filter(r => r.kind === 'artist');
+    const each = MAX_DOORS - Math.min(4, Math.max(0, mains.length - 1)), size = Math.max(each, Math.ceil(artists.length / Math.max(1, mains.length)));
+    return { mains, each, of: i => artists.slice(i * size, (i + 1) * size), at: id => Math.floor(Math.max(0, artists.findIndex(r => r.id === id)) / size), place: id => artists.findIndex(r => r.id === id) % size };
+  }
+  function doorsOf(room, rooms, turn = turnAt()) {
+    const { mains, each, of, at } = homes(rooms);
+    // With more artists than doors those whose turn it is not are in the menu, until it comes.
+    if (room.kind === 'main') return [...mains.filter(r => r.id !== room.id).slice(0, 4), ...artistRooms(of(Math.max(0, mains.findIndex(r => r.id === room.id))), turn).slice(0, each)];
+    const home = mains[at(room.id)]; return home ? [home] : [];
   }
   // Doors and windows spread evenly among p pictures.
   function weave(p, others) {
@@ -179,7 +184,7 @@
   // What hangs left and right of that window. In an artist's room it is first in the row, next to the words about them;
   // elsewhere it is in the middle, and among free-standing walls exactly at the end of the passage between those.
   // The garden's gate is right beside it: in sight at once, too.
-  // To the left and right of them stand the day's first two doors to artists' rooms, each with its picture on the far side:
+  // To the left and right of them stand the hour's first two doors to artists' rooms, each with its picture on the far side:
   // window, gate and both doors are in the middle of what one sees on coming in, on a telephone held upright too.
   function besideFar(p, front, intro, gate) {
     if (intro) return [[], ['intro', ...Array(p).fill('art')]];
@@ -209,7 +214,7 @@
     }
     // The first main room has the way out into the garden, once there is one.
     const yard = LAND && room.kind === 'main' && rooms.find(r => r.kind === 'main').id === room.id ? rooms.find(r => r.kind === 'garden') : null, gate = yard ? 1 : 0;
-    const n = Math.min(MOST, room.works.length), artist = room.kind === 'artist', day = today(), doors = doorsOf(room, rooms, day), k = doors.length, nook = HOME && artist && k && settings.atelierEnabled === true ? 1 : 0;
+    const n = Math.min(MOST, room.works.length), artist = room.kind === 'artist', now = Date.now(), day = today(now), doors = doorsOf(room, rooms, turnAt(now)), k = doors.length, nook = HOME && artist && k && settings.atelierEnabled === true ? 1 : 0;
     // A main room's doors to artists' rooms: so many of them in the far wall, and so many with a picture beside them. Those
     // pictures are none of the room's own, and do not count when it comes to walls in the middle.
     const heads = artist ? 0 : doors.filter(r => r.kind === 'artist').length, front = Math.min(FRONT, heads), leads = Math.min(MAX_LEADS, heads), beside = [front, leads > front ? 1 : 0, 0, leads > front + 1 ? 1 : 0];
@@ -245,9 +250,9 @@
       }
     }
     const p = hang(best, room, doors);
-    // An artist's door has the same colour on both sides of it.
-    const outside = artist && doors[0] ? doorsOf(doors[0], rooms, day) : doors;
-    for (const it of p.doors) it.tint = it.kind === 'gate' ? 2 : Math.max(0, outside.findIndex(r => r.id === (artist ? room.id : it.room.id)));
+    // An artist's door has the same colour on both sides of it and wherever it stands: it is the artist's.
+    const { mains, place } = homes(rooms), own = r => Math.max(0, mains.length - 1) + place(r.id);
+    for (const it of p.doors) it.tint = it.kind === 'gate' ? 2 : artist ? own(room) : it.room.kind === 'artist' ? own(it.room) : it.rank;
     return furnish(p, settings);
   }
 
@@ -292,8 +297,8 @@
     for (let row = 0; row < isle.rows; row++) { const line = islands.filter(k => k.row === row); if (row) order.push(...line.map(k => k.faces[0])); order.push(...line.reverse().map(k => k.faces[1])); }
     const p = { W, D, room, walls, islands, faces: [...walls, ...islands.flatMap(k => k.faces)], arts: [], doors: [], windows: [], intro: null };
     const works = room.works.slice(); if (room.kind === 'main') p.view = facing(walls[0]);
-    // Which door leads where: `rank` is a door's place among doorsOf(room, rooms, day), and never changes. The far wall's
-    // left door is the day's first artist's, its right one the second's; the next ones' are in the sides, from the far end on,
+    // Which door leads where: `rank` is a door's place among doorsOf(room, rooms, turn), and never changes. The far wall's
+    // left door is the hour's first artist's, its right one the second's; the next ones' are in the sides, from the far end on,
     // the right and the left one in turn. The other main rooms' are the last.
     const ranks = rankDoors(walls, doors);
     for (const w of order) for (const it of w.items) {
@@ -587,7 +592,7 @@
       world.arts = p.arts.map(it => it.art); world.doors = [...p.doors, p.den, p.tree].filter(it => it && it.door).map(it => it.door); ways = graph();
     }
     function doorTo(id, at) {
-      const rank = p ? doorsOf(p.room, p.rooms, today(at)).findIndex(r => r.id === id) : -1, it = rank < 0 ? null : p.doors.find(d => d.rank === rank); return (it && it.door) || null;
+      const rank = p ? doorsOf(p.room, p.rooms, turnAt(at)).findIndex(r => r.id === id) : -1, it = rank < 0 ? null : p.doors.find(d => d.rank === rank); return (it && it.door) || null;
     }
     const wait = ms => new Promise(r => setTimeout(r, ms));
     // Takes the room down and frees everything that was made for it.
