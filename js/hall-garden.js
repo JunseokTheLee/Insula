@@ -22,6 +22,12 @@
 //   garden.first                    I have no plant yet · garden.paint · garden.plants  the zone's
 //   garden.holding                  the watering can is in my hand, or pouring · garden.putDown()  puts it away
 //   garden.pouring                  only the latter
+//
+// IN THE VILLAGE (js/hall-village-plan.js; zone 101, 102, …) all of this is as in the garden, but only in the yard before my
+// own house: there my free places twinkle, and nobody plants in somebody else's. With a full can it comes into my hand by
+// itself when I come to my yard, and is put away again when I go: whoever walks through the village or in at a door is not
+// about to water. Taken up by hand it stays up. Members without a lot are told to choose one first; guests plant in the garden.
+//   garden.village                  its number while I am in one, else 0 · garden.home  { village, lot }, mine, as far as it is known
 "use strict";
 (function (H) {
   const { forward, heading, turnTo, clamp } = H.util;
@@ -34,16 +40,41 @@
   function create(h) {
     const { THREE, world, actors, sound, settings, reduced, net, say, look, dress } = h, P = H.gardenPlan, D = H.gardenData, F = H.fruits;
     let on = false, quilt = [], paint = { works: [], colors: [], need: 5, seconds: 5, full: false, charge: null }, first = true, signedIn = false;
-    let zones = 1, room = null, zone = 0, list = [], plants = null, life = null, ring = null, ui = null, bears = null, gathering = false;
+    let zones = 1, villages = 0, home = null, lots = [], site = P, room = null, zone = 0, list = [], plants = null, life = null, ring = null, ui = null, bears = null, gathering = false;
     let planting = false, pouring = false, ready = false, told = false, seeking = null, card = null, turn = 0;
     const per = () => (paint.need > 7 ? 1 : 2), of = () => paint.need * per();
     const slow = (navigator.deviceMemory || 8) <= 3 || (navigator.hardwareConcurrency || 8) <= 4;
     const play = (name, ...how) => { if (sound.play) sound.play(name, ...how); };
 
+    // ---------- the village ----------
+    const V = H.village && P.site ? H.village : null, villageNo = n => (V ? V.of(n) : 0), village = () => villageNo(zone), hasLots = () => !!V && on && !!D.hasLots && D.hasLots(settings);
+    // What the last answer has said: how many villages there are, and which lot is mine. (Asks nobody once there has been one.)
+    async function learn() { if (!hasLots()) { villages = 0; home = null; return; } const v = await D.villages(); villages = Math.max(1, v.villages || 0); if (v.ok) home = v.mine; }
+    // My lot in the village I am in, or 0. One I have just chosen is in the world before anybody asks for it again.
+    function myLot() {
+      const v = village(); if (!v) return 0; if (home) return home.village === v ? home.lot : 0;
+      const l = signedIn && (world.lots || []).find(k => k.state === 'mine'); if (l) home = { village: v, lot: l.n || l.lot }; return l ? home.lot : 0;
+    }
+    // Whose yard (x, z) is in, and where there: { n, u, d } (u to the right, d in from the gap), or null.
+    function yardAt(x, z, more = 0) {
+      for (const l of V.LOTS) { const a = x - l.x, b = z - l.z, c = Math.cos(l.yaw), s = Math.sin(l.yaw), u = a * c - b * s, d = -a * s - b * c; if (Math.abs(u) < V.YARD.w / 2 + more && d > -more && d < V.YARD.d + more) return { n: l.n, u, d }; }
+      return null;
+    }
+    const stateOf = n => (((world.lots || []).find(k => (k.n || k.lot) === n) || lots.find(k => k.lot === n) || {}).state || '');
+    // Nobody's name where a door is shut.
+    const veiled = p => (villageNo(p.zone) && !p.mine && p.zone === zone && stateOf(V.lotOf(p.plot)) === 'shut' ? { ...p, owner: null } : p);
+    // Coming to my yard with a full can, and leaving it.
+    let atHome = false, byHand = false;
+    function homeward() {
+      if (!village() || pouring || h.anyOpen()) return; const n = myLot(), q = n && V.LOTS[n - 1], m = actors.me; if (!q) return;
+      const y = yardAt(m.x, m.z, atHome ? 2.6 : 1.4), now = !!y && y.n === n; if (now === atHome) return; atHome = now;
+      if (now) { if (paint.full && !planting) { byHand = false; plan(true); } } else if (planting && !byHand) plan(false);
+    }
+
     // ---------- the paint ----------
     async function load() {
       const may = (settings.gardenEnabled === true || H.mockGarden) && D && H.gardenLand && H.plants, r = may ? await D.load() : null;
-      on = !!(r && r.ok); h.stage.classList.toggle('garden-off', !on); if (!on) return;
+      on = !!(r && r.ok); h.stage.classList.toggle('garden-off', !on); home = null; villages = hasLots() ? Math.max(1, villages) : 0; if (!on) return;
       quilt = look().colors.slice(); signedIn = r.signedIn !== false; first = r.first !== false; take(r.paint); told = paint.full; mountUi(); show(); if (F && signedIn) F.load(); if (bear() && zone) hang();
       D.onPaint = next => { if (!on || pouring) return; take(next); if (!paint.full) told = false; if (planting && !paint.full) plan(false); wear(); show(); if (paint.full && ready) resume(); };
     }
@@ -52,7 +83,7 @@
     function wear() { const l = look(); dress({ ...l, colors: paint.colors.slice(-H.MAX_COLORS) }); }
     function show() {
       if (!on || !ui) return;
-      ui.can({ have: Math.min(paint.works.length, paint.need), need: paint.need, full: paint.full, where: zone ? 'garden' : 'hall', on: planting }); ui.find(!!zone, touring() ? tour : null);
+      ui.can({ have: Math.min(paint.works.length, paint.need), need: paint.need, full: paint.full, where: zone && !(village() && !signedIn) ? 'garden' : 'hall', on: planting }); ui.find(!!zone, touring() ? tour : null);
     }
     const paler = c => '#' + [1, 3, 5].map(i => { const v = parseInt(c.slice(i, i + 2), 16); return Math.round(v + (255 - v) * 0.35).toString(16).padStart(2, '0'); }).join('');
     const enough = () => paint.works.length >= paint.need;      // full, or as good as: a guest's paint is still on its way into the account
@@ -70,34 +101,37 @@
     // ---------- the zones as rooms ----------
     function withRooms(plan) {
       if (!on) return zones && plan.rooms.some(r => r.kind === 'garden') ? { ...plan, rooms: plan.rooms.filter(r => r.kind !== 'garden'), byId: new Map([...plan.byId].filter(([, r]) => r.kind !== 'garden')) } : plan;
-      const more = Array.from({ length: zones }, (_, i) => roomNo(i + 1)), rooms = [...plan.rooms.filter(r => r.kind !== 'garden'), ...more], byId = new Map(plan.byId);
+      const more = [...Array.from({ length: zones }, (_, i) => i + 1), ...Array.from({ length: villages }, (_, i) => V.zone(i + 1))].map(roomNo), rooms = [...plan.rooms.filter(r => r.kind !== 'garden'), ...more], byId = new Map(plan.byId);
       for (const r of more) byId.set(r.id, r);
       return { ...plan, rooms, byId };
     }
     // The same object for the same zone, always: rooms are compared by it.
     const kept = new Map();
-    function roomNo(n) { if (!kept.has(n)) kept.set(n, D.rooms(n)[n - 1]); return kept.get(n); }
-    // Asked for before the room is built: how many zones there are decides its gates.
+    function roomNo(n) { if (!kept.has(n)) kept.set(n, villageNo(n) ? D.rooms(0, villageNo(n)).pop() : D.rooms(n)[n - 1]); return kept.get(n); }
+    // Asked for before the room is built: how many zones and villages there are decides its gates.
     // → null when there is no such zone, else whether there are more or fewer than I knew.
     let coming = null;
     async function before(next) {
-      const n = on ? P.zoneOf(next.id) : 0; coming = null; if (!n) return false;
-      const r = await D.zone(n); if (r && !r.ok && r.zones > 0 && n > r.zones) return null;
-      coming = r && r.ok ? r : { ok: false, plants: [] };
-      if (coming.ok && n > coming.zones && n > 1) return null;
-      const now = Math.max(1, n, coming.zones || zones), grew = now !== zones; zones = now; return grew;
+      const n = on ? P.zoneOf(next.id) : 0, v = n > 100 ? villageNo(n) : 0, had = zones + '|' + villages; coming = null; if (!n) return false; if (n > 100 && !(v && villages)) return null;
+      const r = await D.zone(n); if (r && !r.ok && (v ? r.villages > 0 && v > r.villages : r.zones > 0 && n > r.zones)) return null;
+      const got = r && r.ok ? r : { ok: false, plants: [] };
+      if (!v && got.ok && n > got.zones && n > 1) return null;
+      if (got.ok && villages) await learn(); if (v) villages = Math.max(villages, v);
+      coming = got; zones = Math.max(1, v ? 1 : n, got.zones || zones); return zones + '|' + villages !== had;
     }
+    const crops = new Map();           // site → what draws its plants: the garden's, and the village's once I have been there
     function enter(next) {
-      room = next; zone = on ? P.zoneOf(next.id) : 0; list = []; planting = false; turn++;
+      room = next; zone = on ? P.zoneOf(next.id) : 0; list = []; planting = false; atHome = byHand = false; turn++;
       const to = seeking && seeking.zone === zone && performance.now() - seeking.at < 30000 ? seeking : null, here = turn; seeking = null;
       if (!zone) { seen.clear(); tour = mineNow = null; show(); return; }
-      if (!plants) { plants = H.plants.create({ THREE, reduced, slow }); if (H.gardenLife) { life = H.gardenLife.create({ THREE, reduced }); life.onSound = (name, x, z) => near(name, x, z); } }
+      site = P.site ? P.site(zone) : P; if (!crops.has(site)) crops.set(site, H.plants.create({ THREE, reduced, slow, site })); plants = crops.get(site);
+      if (!life && H.gardenLife) { life = H.gardenLife.create({ THREE, reduced }); life.onSound = (name, x, z) => near(name, x, z); }
       world.scene.add(plants.root); if (life) world.scene.add(life.root); world.plants = plants;
       if (tending() && H.gardenRing) { ring = H.gardenRing.create({ THREE, reduced, slow }); world.scene.add(ring.root); }
-      list = coming ? coming.plants : []; settle();
+      list = coming ? coming.plants : []; lots = (coming && coming.lots) || []; settle();
       if (coming && !coming.ok) say(tr('gardenLoadFailed'), 5);
       if (sound.garden) sound.garden(true);
-      if (paint.full) plan(true); show();
+      if (paint.full && !village()) plan(true); show();
       if (to) setTimeout(() => { if (here === turn && !h.anyOpen()) onwards(to); }, 700);
     }
     function leave() {
@@ -110,7 +144,7 @@
     function settle() { const here = turn; plants.set(list).then(() => { if (here === turn) alive(); }); ground(); }
     // A trunk has come up where I stand: I step aside.
     function ground() { const to = world.setPlants(list), m = actors.me; if (to && !m.seat) actors.place(to.x, to.z, m.yaw); }
-    function alive() { const spots = plants.spots(); if (life) life.set(spots); if (ring) ring.set(list, spots); hang(); }
+    function alive() { const spots = plants.spots(); if (life) life.set(spots, site); if (ring) ring.set(list, spots); hang(); }
     // The fruit on what is mine and grown here. Whether there is any is asked every five minutes at most.
     async function hang() {
       if (!bears) return; const here = turn; if (!await F.load() || here !== turn || !zone) return;
@@ -125,10 +159,12 @@
       if (on && card === on) showCard({ fruitNote: words }); else { if (r.ok && !actors.me.seat && !actors.me.path && !h.anyOpen()) actors.gesture(null, 'cheer'); say(words, 5); }
     }
     const near = (name, x, z) => { const k = clamp(1.1 - Math.hypot(x - actors.me.x, z - actors.me.z) / 12, 0, 1); if (k > 0) play(name, k); };
-    const taken = () => new Set(list.map(p => p.plot));
+    // (In the village every place that is not in my own yard is as good as taken.)
+    const taken = () => { const all = new Set(list.map(p => p.plot)), n = myLot(); if (village()) for (const q of V.PLOTS) if (q.lot !== n) all.add(q.n); return all; };
+    const free = (x, z, more) => P.nearest(x, z, taken(), { from: site.PLOTS, ...more });
     // Free places show themselves while I have a full can in my hand.
     function plan(yes) {
-      planting = !!yes && paint.full && !!zone; if (world.showPlots) world.showPlots(planting, { taken: taken(), flowerOnly: first }); actors.can(planting); show();
+      planting = !!yes && paint.full && !!zone && (!village() || !!myLot()); if (world.showPlots) world.showPlots(planting, { taken: taken(), flowerOnly: first }); actors.can(planting); show();
     }
 
     // ---------- what a tap means ----------
@@ -150,19 +186,26 @@
         const p = list.find(k => k.id === hit.plant.id) || hit.plant;
         if (planting && p.mine && thirsty(p)) go(p.plot, p); else open(p); return true;
       }
-      if (hit.kind === 'floor' && planting && !onPath(hit.x, hit.z)) {
-        const q = P.nearest(hit.x, hit.z, taken(), { flowerOnly: first });
+      if (hit.kind === 'floor' && planting && !(village() ? notHere(hit.x, hit.z) : onPath(hit.x, hit.z))) {
+        const q = free(hit.x, hit.z, { flowerOnly: first });
         if (q) { go(q.n, null); return true; }
-        if (first && P.nearest(hit.x, hit.z, taken())) { say(tr('gardenFirstFlower'), 4); return true; }
+        if (first && free(hit.x, hit.z)) { say(tr('gardenFirstFlower'), 4); return true; }
       }
       return false;
     }
+    // In the village: the streets, the green, the way to my door. In somebody else's yard it is said why nothing comes up.
+    function notHere(x, z) {
+      const y = yardAt(x, z); if (y && y.n === myLot()) return Math.abs(y.u) < V.YARD.gap / 2;
+      if (y && /^(open|shut)$/.test(stateOf(y.n))) say(tr('lotNotMine'), 4); return true;
+    }
     // Where one stands before a plot, on my side of it if there is room; not so near a bench that I would sit down on it.
+    // In a yard: on the way to the door, within the fence, and on nobody's flowers.
     function beside(q) {
-      const m = actors.me, d = REACH + P.ROOM[q.size].block, a = Math.atan2(m.x - q.x, m.z - q.z); let to = null, least = Infinity;
+      const lot = q.lot && V ? V.LOTS[q.lot - 1] : null, m = lot ? V.at(lot, 0, V.SPOTS[(q.n - 1 - V.PLOT0) % V.EACH][2]) : actors.me, d = REACH + P.ROOM[q.size].block, a = Math.atan2(m.x - q.x, m.z - q.z);
+      const cramped = s => { if (!lot) return 0; const y = yardAt(s.x, s.z); return (y && y.n === lot.n && Math.abs(y.u) < V.YARD.w / 2 - 0.3 ? 0 : 3) + (V.spots(lot.n).some(k => k !== q && Math.hypot(k.x - s.x, k.z - s.z) < 0.6) ? 1 : 0); }; let to = null, least = Infinity;
       for (const by of [0, 0.5, -0.5, 1, -1, 1.7, -1.7, 2.5, -2.5, Math.PI]) {
         const s = world.settle(q.x + Math.sin(a + by) * d, q.z + Math.cos(a + by) * d, H.BODY_R);
-        const off = Math.abs(Math.hypot(s.x - q.x, s.z - q.z) - d) + Math.abs(by) * 0.05 + (world.seats.some(k => Math.hypot(k.x - s.x, k.z - s.z) < 1) ? 1 : 0); if (off < least) { least = off; to = s; }
+        const off = Math.abs(Math.hypot(s.x - q.x, s.z - q.z) - d) + Math.abs(by) * 0.05 + cramped(s) + (world.seats.some(k => Math.hypot(k.x - s.x, k.z - s.z) < 1) ? 1 : 0); if (off < least) { least = off; to = s; }
       }
       return { x: to.x, z: to.z, yaw: heading(to.x, to.z, q.x, q.z) };
     }
@@ -202,7 +245,7 @@
           else if (here === turn) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say(r.plant.stage >= r.plant.max ? (r.twice ? tr('gardenGrewTwice') + ' ' : '') + H.gardenUi.words.bloomed(r.plant) : tr(r.twice ? (r.gave === 'plant' ? 'gardenPlantedTwice' : 'gardenGrewTwice') : r.plant.stage === 1 ? 'gardenPlanted' : 'gardenGrew'), 6); } } else wear();
         } else {
           if (r && r.paint) take(r.paint); await done; if (here !== turn) return elsewhere();
-          actors.repaint(); say(tr({ signin: 'gardenNoSignin', paint: 'gardenNoPaint', taken: 'gardenNoTaken', notmine: 'gardenNoMine', grown: 'gardenNoGrown', ripe: 'gardenNoRipe', place: 'gardenNoPlace', off: 'gardenNoOff' }[r && r.reason] || 'gardenNoError'), 6);
+          actors.repaint(); say(tr({ signin: 'gardenNoSignin', paint: 'gardenNoPaint', taken: 'gardenNoTaken', notmine: 'gardenNoMine', grown: 'gardenNoGrown', ripe: 'gardenNoRipe', place: village() ? 'lotNoPlace' : 'gardenNoPlace', off: 'gardenNoOff' }[r && r.reason] || 'gardenNoError'), 6);
           if (r && r.reason === 'ripe' && F) F.load(true);
           if (r && (r.reason === 'taken' || r.reason === 'grown')) { const z = await D.zone(zone, true); if (z && z.ok && here === turn) { list = z.plants; settle(); } }
         }
@@ -242,10 +285,10 @@
 
     // ---------- the card of a plant, and its artworks ----------
     async function open(plant) {
-      endTrip(); h.cover(); card = { plant, works: null }; ui.card({ plant, works: null }); const mine = card;
+      endTrip(); h.cover(); plant = veiled(plant); card = { plant, works: null }; ui.card({ plant, works: null }); const mine = card;
       const r = await D.card(plant.id); if (card !== mine) return;
       const ids = r && r.ok ? r.works.map(String) : []; card.works = ids.map(k => h.workOf(k)).filter(Boolean);
-      if (r && r.ok && r.plant) card.plant = r.plant; card.failed = !r || !r.ok; card.read = true; showCard();
+      if (r && r.ok && r.plant) card.plant = veiled(r.plant); card.failed = !r || !r.ok; card.read = true; showCard();
       // Whether its owner has an atelier I may see (js/hall-atelier.js): a button more, a moment later.
       const owner = card.plant.owner && card.plant.owner.id; if (h.mayVisit && !card.plant.mine && owner && await h.mayVisit(owner) && card === mine) { card.visit = true; showCard(); }
     }
@@ -264,18 +307,19 @@
     let trip = null, mineNow = null, seen = new Set(), tour = null, looking = false, beheld = null, map = null; const v = new THREE.Vector3();
     const at = p => P.plot(p.plot), touring = () => !!tour && tour.n < tour.of;
     // All of mine, asked for once a minute at most. null: there is nothing to be done with them (now).
-    async function mineAll() {
+    async function mineAll(none = false) {
       if (!zone || pouring || looking) return null; if (!signedIn) { h.ask('garden'); return null; }
       const here = turn; let now = mineNow;
       if (!now || Date.now() - now.at > 60000) { looking = true; try { now = mineNow = { at: Date.now(), all: (await D.mine() || []).filter(at) }; } finally { looking = false; } if (here !== turn || pouring || h.anyOpen()) return null; }
-      if (!now.all.length) { mineNow = null; say(tr('gardenNoneYet'), 5); return null; } return now.all;
+      if (!now.all.length) { mineNow = null; if (none) return []; say(tr('gardenNoneYet'), 5); return null; } return now.all;
     }
     function find() { return touring() || !map ? next() : chart(); }
     async function chart() {
-      const all = await mineAll(); if (!all) return; if (all.length === 1 || !map) { lead(all[0], all); return; }
+      // (The village's has the houses on it as well, whatever grows there.)
+      const here = !!map && !!village(), all = await mineAll(here); if (!all) return; if ((all.length === 1 && !here) || !map) { lead(all[0], all); return; }
       const m = actors.me; h.cover();
       // (what has been poured over them is known of those in this zone only)
-      map.open({ plants: all.map(p => ({ ...p, colors: (list.find(k => k.id === p.id) || {}).colors })), zone, zones, me: { x: m.x, z: m.z, yaw: m.yaw }, tour: touring() ? tour : null });
+      map.open({ plants: all.map(p => ({ ...p, colors: (list.find(k => k.id === p.id) || {}).colors })), zone, zones, villages, home, me: { x: m.x, z: m.z, yaw: m.yaw }, tour: touring() ? tour : null });
     }
     // The next: the nearest I have not been led to yet, those in this zone first, and round again after the last.
     // `seen` is kept through the zones, until I leave the garden.
@@ -286,7 +330,7 @@
       if (!seen.size && beheld) for (const p of all) if (p.zone === zone && at(p).x === beheld.x && at(p).z === beheld.z) seen.add(p.id);
       left = all.filter(p => !seen.has(p.id));
       if (!left.length) { seen.clear(); left = all; if (left.length > 1) left = left.filter(p => p.id !== last); }
-      lead(left.filter(p => p.zone === zone).sort((a, b) => off(a) - off(b))[0] || left[0], all, true);
+      lead(left.filter(p => p.zone === zone).sort((a, b) => off(a) - off(b))[0] || [...left].sort((a, b) => a.zone - b.zone)[0], all, true);
     }
     // I am in the zone now where the plant is that I was on my way to.
     async function onwards(to) { if (to.id == null) { next(); return; } const all = await mineAll(), p = all && all.find(k => k.id === to.id && k.zone === zone); if (p) lead(p, all); }
@@ -323,15 +367,21 @@
       if (pouring) return;
       if (!paint.full && enough()) { ready = true; say(tr('gardenCarrying'), 5); return; }
       if (!paint.full) { say(tr(zone ? 'gardenMore' : 'gardenGather', { n: Math.max(1, paint.need - paint.works.length) }), 5); if (zone) h.goTo('main'); return; }
-      if (!zone) { h.goTo(P.roomId(1)); return; }
-      plan(!planting); say(tr(planting ? 'gardenChoose' : 'gardenLater'), 5);
+      if (!zone || (village() && !signedIn)) { h.goTo(P.roomId(1)); return; }
+      if (village() && !myLot()) { noLot(); return; }
+      plan(!planting); byHand = planting; say(tr(planting ? 'gardenChoose' : 'gardenLater'), 5);
+    }
+    // A full can in a village where I have no yard: which one is mine, or that there is none yet.
+    async function noLot() {
+      const here = turn; await learn(); if (here !== turn) return; if (myLot()) { onCan(); return; }
+      if (home) { say(tr('lotElsewhere', { title: roomNo(V.zone(home.village)).title }), 5); h.goTo(P.roomId(V.zone(home.village))); } else say(tr('lotChooseFirst'), 5);
     }
     // Back from signing in with a full can: it is in my hand again, once all of the paint has come over.
     // With `want` it is planted without a further word: that is what they have signed in for. The paint comes over a
     // picture at a time, so it can take half a minute; whoever does something else meanwhile finds the can in their hand.
     function resume(want = null) {
       ready = zone > 0 && !paint.full && enough(); if (zone && paint.full) plan(true);
-      if (!want || !zone || !signedIn || !enough()) return;
+      if (!want || !zone || !signedIn || !enough() || (village() && !myLot())) return;
       if (ready) say(tr('gardenBringing'), 8); sow(want.plot);
     }
     async function sow(plot) {
@@ -340,8 +390,8 @@
         await new Promise(r => setTimeout(r, 250)); if (here !== turn || pouring || Math.hypot(m.x - x, m.z - z) > 1.5) return;       // they have walked on by themselves
         if (!paint.full || !planting || h.anyOpen() || m.walking || m.seat || document.querySelector('.modal-overlay.open')) { calm = 0; continue; }
         if (++calm < 4) continue;
-        const wish = plot ? P.plot(plot) : null, free = wish && !taken().has(plot) && (!first || wish.size === 'flower') ? wish : P.nearest(m.x, m.z, taken(), { flowerOnly: first, reach: 60 });
-        if (free) go(free.n, null); return;
+        const wish = plot ? P.plot(plot) : null, to = wish && (wish.n > 100) === !!village() && !taken().has(plot) && (!first || wish.size === 'flower') ? wish : free(m.x, m.z, { flowerOnly: first, reach: 60 });
+        if (to) go(to.n, null); return;
       }
     }
     // Whoever came in as a guest can turn out to be a member later on: so this is tried again whenever there is news.
@@ -355,7 +405,7 @@
       if (ui || !H.gardenUi) return;
       bear();
       if (H.gardenMap) {
-        map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, onFruits: fruity() ? () => gather({ zone }) : null });
+        map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, lotsOf: n => D.zone(n).then(r => (r && r.ok && r.lots) || []), onFruits: fruity() ? () => gather({ zone }) : null });
         map.onClose = () => h.uncover();
       }
       ui = H.gardenUi.create({ root: h.stage, mount: h.mount, sound, onFruit: fruity() ? (p, from) => gather({ plant: p.id }, from) : null, feed: { may: refill, tend: tending, left: () => Math.max(0, paint.need - paint.works.length), full: () => paint.full && !pouring, go: feed }, onCan: () => { if (!(h.takes && h.takes('can'))) onCan(); }, onFind: () => { if (!(h.takes && h.takes('find'))) find(); }, onMap: map ? () => { if (!(h.takes && h.takes('find'))) chart(); } : null, onWork, onWear, onVisit: h.mayVisit ? p => { const id = p.owner.id; ui.card(null); h.goTo(`atelier-${id}`); } : null, picture: id => h.workOf(id) });
@@ -365,13 +415,13 @@
     return {
       load, withRooms, room: id => (on && P.zoneOf(id) ? roomNo(P.zoneOf(id)) : null), before, enter, leave, wants, soak, tap, heard, onCan, find,
       wear() { if (on) wear(); },
-      get on() { return on; }, get quilt() { return quilt; }, get zone() { return zone; }, get seconds() { return clamp(Number(paint.seconds) || 5, 1, 60); }, get of() { return on ? of() : 0; }, get paint() { return paint; }, get first() { return first; }, get plants() { return list; },
+      get on() { return on; }, get quilt() { return quilt; }, get zone() { return zone; }, get village() { return village(); }, get home() { return home; }, get seconds() { return clamp(Number(paint.seconds) || 5, 1, 60); }, get of() { return on ? of() : 0; }, get paint() { return paint; }, get first() { return first; }, get plants() { return list; },
       get holding() { return planting || !!pouring; }, get pouring() { return !!pouring; }, putDown() { if (planting) plan(false); },
       get beheld() { return beheld; }, offer(may) { return !!bears && bears.offer(may && !!zone && !planting && !pouring && !gathering); },
       get busy() { return !!pouring || !!trip || (!!zone && ((!!life && !!life.lively) || (!!ring && !!ring.lively))); }, get isOpen() { return (!!ui && ui.isOpen) || (!!map && map.isOpen); }, get map() { return map; },
       close() { card = null; if (ui) ui.card(null); if (map) map.close(); },
-      hint() { return !zone ? null : pouring ? tr('gardenHintPour') : planting ? tr(first ? 'gardenHintFirst' : 'gardenHintPlant') : tr(paint.full ? 'gardenHintFull' : 'gardenHint'); },
-      update(dt) { if (!zone) return; plants.update(dt, { me: actors.me, camera: world.camera }); if (life) life.update(dt, { camera: world.camera, wall: Date.now() }); if (ring) ring.update(dt, { camera: world.camera, wall: Date.now() }); if (bears) bears.update(dt); mark(dt); if (map && map.isOpen) map.me(actors.me); if (beheld && (actors.me.walking || actors.me.seat || actors.me.path || world.far !== beheld.far)) beheld = null; },
+      hint() { return !zone ? null : pouring ? tr('gardenHintPour') : planting ? tr(first ? 'gardenHintFirst' : village() ? 'lotHintPlant' : 'gardenHintPlant') : tr(paint.full && !(village() && !myLot()) ? 'gardenHintFull' : 'gardenHint'); },
+      update(dt) { if (!zone) return; homeward(); plants.update(dt, { me: actors.me, camera: world.camera }); if (life) life.update(dt, { camera: world.camera, wall: Date.now() }); if (ring) ring.update(dt, { camera: world.camera, wall: Date.now() }); if (bears) bears.update(dt); mark(dt); if (map && map.isOpen) map.me(actors.me); if (beheld && (actors.me.walking || actors.me.seat || actors.me.path || world.far !== beheld.far)) beheld = null; },
       resume,
     };
   }

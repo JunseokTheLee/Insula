@@ -5,7 +5,9 @@
 // says what each kind looks like, and a kind that is missing or fails is drawn
 // as a plain flower, bush or tree from here.
 //
-// Hall.plants.create({ THREE, reduced, slow }) -> plants       slow: true, or a function that says so by now
+// Hall.plants.create({ THREE, reduced, slow, site }) -> plants       slow: true, or a function that says so by now
+//                                    site: Hall.gardenPlan.site(zone), whose plots they stand on: the garden's without it. What
+//                                    stands anywhere else is left out: the garden and the village each have their own
 //   plants.root                      THREE.Group in world space; add it to the scene once
 //   plants.set([Plant])              what stands in the zone now -> Promise: all of it can be seen (spots() is complete then)
 //   plants.grow(plant, { pour })     this plant has just been watered: its new step comes up. pour: the colours poured
@@ -17,9 +19,11 @@
 //   plants.twigs(id, n)              n places in the world, { x, y, z, a }, where something can hang from a grown bush or tree:
 //                                    its outermost leaves, evenly round it (js/hall-garden-fruits.js). a: which way out
 //   plants.dispose()
+// Hall.plants.fit(plot) -> 0…1       how large a plant is there: in the yards of the village (js/hall-village-plan.js), where
+//                                    places are close together, bushes and trees stay smaller
 //
 // HOW IT IS DRAWN. The plants of one bed, one big tree, or a few trees and
-// bushes that stand together are ONE mesh: 15 for a full zone, one more for all
+// bushes that stand together are ONE mesh (in the village: all of one yard): 15 for a full zone, one more for all
 // shadows. Every vertex knows whose it is (`who`), and what a plant is doing —
 // its size, which way it turns, how much of it shows — stands in a small
 // texture, five numbers of four for each plant. So one plant can be taken out,
@@ -33,7 +37,9 @@
   const { TAU, clamp, lerp, turnTo, ease, smooth, rng } = H.util;
   const PLAN = H.gardenPlan;
 
-  H.plants = { create };
+  const SMALLER = { bush: 0.68, tree: 0.8 };      // in a yard: a bush keeps off the fence and the flowers before it, a tree off the roof
+  const fit = q => (q.lot && SMALLER[q.size]) || 1;
+  H.plants = { create, fit };
 
   const LAST = 1.6;                       // s a step takes to come up
   const NEAR = 8, SLACK = 3;              // m from the camera to a mesh: finer than this, and coarser again only so much farther away
@@ -122,13 +128,13 @@
     if (vGlow.a > 0.0) totalEmissiveRadiance += vGlow.a * vGlow.rgb * (0.10 + 0.7 * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 2.0));
   `;
 
-  function create({ THREE, reduced = false, slow = false }) {
+  function create({ THREE, reduced = false, slow = false, site = PLAN.site ? PLAN.site(1) : PLAN }) {
     const root = new THREE.Group(); root.matrixAutoUpdate = false;
     const isSlow = () => !!(typeof slow === 'function' ? slow() : slow);
-    const N = PLAN.PLOTS.length, HEART = N, RING = 2 * N, FREE = 3 * N, rows = FREE + SPARE;
+    const N = site.PLOTS.length, place = new Map(site.PLOTS.map((q, i) => [q.n, i])), HEART = N, RING = 2 * N, FREE = 3 * N, rows = FREE + SPARE;
     const S = new Float32Array(rows * COLS * 4), state = new THREE.DataTexture(S, COLS, rows, THREE.RGBAFormat, THREE.FloatType); state.needsUpdate = true;
     const uniforms = { uState: { value: state }, uWind: { value: new THREE.Vector4() }, uBreeze: { value: reduced ? 0 : 1 }, uMe: { value: new THREE.Vector3() } };
-    const plants = new Map(), at = new Array(N).fill(null);               // id → record; plot number - 1 → the same record
+    const plants = new Map(), at = new Array(N).fill(null);               // id → record; its place among the plots → the same record
     const growing = new Map(), waiting = [], spare = Array.from({ length: SPARE }, (_, i) => FREE + i), told = new Set();
     let clock = 0, gone = false, moved = false, look = 0, fading = null, me = null, eye = null, shining = [], shineT = 0, shineFor = 0;
 
@@ -171,15 +177,15 @@
     }
     function shade(q, r) {
       const a = shadows.geometry.attributes.position; r *= 1.2;
-      for (let j = 0; j < 4; j++) a.setXYZ((q.n - 1) * 4 + j, q.x + (j % 2 ? r : -r), 0.016, q.z + (j > 1 ? r : -r));
+      for (let j = 0; j < 4; j++) a.setXYZ(place.get(q.n) * 4 + j, q.x + (j % 2 ? r : -r), 0.016, q.z + (j > 1 ? r : -r));
       a.needsUpdate = true;
     }
 
     // ---------- one plant's shape ----------
     // The numbers three.js wants, in a third of the room: colours as square roots, so that dark ones keep their steps.
-    function pack(g) {
+    function pack(g, f = 1) {
       const pos = g.attributes.position.array, n = pos.length / 3, nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), gn = g.attributes.normal.array, gc = g.attributes.color.array;
-      let top = 0, wide = 0;
+      let top = 0, wide = 0; if (f !== 1) for (let i = 0; i < pos.length; i++) pos[i] *= f;
       for (let i = 0; i < n; i++) {
         const a = i * 3, b = i * 4;
         for (let j = 0; j < 3; j++) { nor[b + j] = Math.round(clamp(gn[a + j], -1, 1) * 127); col[b + j] = Math.round(Math.sqrt(clamp(gc[a + j], 0, 1)) * 255); }
@@ -198,18 +204,18 @@
     function shape(r, near) {
       if (r.packs[near]) return r.packs[near];
       const { kind, stage, max, seed } = r.plant, made = H.plantKinds && Object.prototype.hasOwnProperty.call(H.plantKinds, kind) ? H.plantKinds[kind] : null;
-      let p = null, m = null;
+      let p = null, m = null; const f = fit(r.q);
       for (const build of [made && made.build && (c => made.build(c)), c => plain(r.q.size, c)]) {
         if (!build) continue;
         const s = H.sculpt(THREE);
-        try { m = build({ THREE, s, k: r.k, stage, max, colors: r.colors.slice(), r: rng(seed), fine: !!near }) || {}; p = s.empty ? null : pack(s.geometry()); } catch (e) { p = null; if (!told.has(kind)) console.warn('garden: cannot build', kind, e); }
+        try { m = build({ THREE, s, k: r.k, stage, max, colors: r.colors.slice(), r: rng(seed), fine: !!near }) || {}; p = s.empty ? null : pack(s.geometry(), f); } catch (e) { p = null; if (!told.has(kind)) console.warn('garden: cannot build', kind, e); }
         if (p) break; told.add(kind);
       }
       if (!p) p = { n: 0, pos: new Float32Array(0), nor: new Int8Array(0), col: new Uint8Array(0), index: new Uint16Array(0), tris: 0, top: 0.1, wide: 0.1 };
-      const height = Number.isFinite(m.height) && m.height > 0.02 ? m.height : p.top, radius = Number.isFinite(m.radius) && m.radius > 0.02 ? m.radius : p.wide;
+      const height = Number.isFinite(m.height) && m.height > 0.02 ? m.height * f : p.top, radius = Number.isFinite(m.radius) && m.radius > 0.02 ? m.radius * f : p.wide;
       if (!r.meta || near) r.meta = {
         height, radius, shade: Math.max(0.1, Math.min(radius, p.wide || radius)), crown: (r.q.size === 'tree' || r.q.size === 'big') && r.k > 0.15 && p.n ? crownOf(p) : null,
-        bloom: point(m.bloom) ? { x: m.bloom.x, y: m.bloom.y, z: m.bloom.z, r: Number.isFinite(m.bloom.r) ? m.bloom.r : 0.1 } : null, perches: (Array.isArray(m.perches) ? m.perches : []).filter(point).map(({ x, y, z }) => ({ x, y, z })),
+        bloom: point(m.bloom) ? { x: m.bloom.x * f, y: m.bloom.y * f, z: m.bloom.z * f, r: (Number.isFinite(m.bloom.r) ? m.bloom.r : 0.1) * f } : null, perches: (Array.isArray(m.perches) ? m.perches : []).filter(point).map(({ x, y, z }) => ({ x: x * f, y: y * f, z: z * f })),
       };
       return (r.packs[near] = p);
     }
@@ -244,14 +250,14 @@
     const groups = [], groupOf = new Array(N);
     {
       const closest = (q, list) => list.reduce((best, c, i) => (Math.hypot(c[0] - q.x, c[1] - q.z) < Math.hypot(list[best][0] - q.x, list[best][1] - q.z) ? i : best), 0), found = new Map();
-      for (const q of PLAN.PLOTS) {
-        const name = q.size === 'big' ? `big${q.n}` : q.size === 'flower' ? `bed${closest(q, PLAN.BEDS.map(b => [b.x, b.z]))}` : `clump${closest(q, CLUMPS)}`;
+      for (const q of site.PLOTS) {
+        const name = q.lot ? `yard${q.lot}` : q.size === 'big' ? `big${q.n}` : q.size === 'flower' ? `bed${closest(q, site.BEDS.map(b => [b.x, b.z]))}` : `clump${closest(q, CLUMPS)}`;
         if (!found.has(name)) { const g = { name, plots: [], near: 0, goal: 0, version: 0, meshes: [null, null], built: [0, 0], tris: [0, 0], x: 0, z: 0, r: 0, d: 0 }; found.set(name, g); groups.push(g); }
-        const g = found.get(name); g.plots.push(q); groupOf[q.n - 1] = g;
+        const g = found.get(name); g.plots.push(q); groupOf[place.get(q.n)] = g;
       }
       for (const g of groups) { for (const q of g.plots) { g.x += q.x / g.plots.length; g.z += q.z / g.plots.length; } g.r = Math.max(...g.plots.map(q => Math.hypot(q.x - g.x, q.z - g.z) + PLAN.ROOM[q.size].crown)); }
     }
-    const living = g => g.plots.map(q => at[q.n - 1]).filter(Boolean);
+    const living = g => g.plots.map(q => at[place.get(q.n)]).filter(Boolean);
     const seen = g => { for (const i of [0, 1]) if (g.meshes[i]) g.meshes[i].visible = g.tris[i] > 0 && (i ? g.near > 0 : g.near < 1); };
     function turnNear(g, near) { g.near = near; for (const r of living(g)) if (r.standing && !r.grows) show(r, r.slot); seen(g); }
     // The next bit of work on this group, or false when there is none.
@@ -288,11 +294,11 @@
 
     // ---------- what stands there ----------
     function record(plant) {
-      if (!plant || plant.id == null || typeof plant !== 'object') return null; const q = PLAN.plot(Number(plant.plot)); if (!q) return null;
+      if (!plant || plant.id == null || typeof plant !== 'object') return null; const q = PLAN.plot(Number(plant.plot)), slot = q ? place.get(q.n) : undefined; if (slot === undefined) return null;
       const max = clamp(Math.round(Number(plant.max)) || 1, 1, 99), stage = clamp(Math.round(Number(plant.stage)) || 1, 1, max), seed = (Number(plant.seed) || 0) >>> 0;
       const colors = (Array.isArray(plant.colors) ? plant.colors : []).filter(c => HEX.test(c)).slice(-14); if (!colors.length) colors.push('#f7a8b8');
       return {
-        plant, q, k: max > 1 ? (stage - 1) / (max - 1) : 1, stage, max, colors, key: [plant.kind, stage, max, seed, colors.join()].join('|'), slot: q.n - 1, group: groupOf[q.n - 1], packs: [null, null], meta: null,
+        plant, q, k: max > 1 ? (stage - 1) / (max - 1) : 1, stage, max, colors, key: [plant.kind, stage, max, seed, colors.join()].join('|'), slot, group: groupOf[slot], packs: [null, null], meta: null,
         phase: (q.x * 0.5 + q.z * 0.37 + (seed % 628) / 300) % TAU, standing: false, known: false, shown: 1, grows: false, swell: 1, glow: 0, twist: 0, lx: 0, lz: 0,
       };
     }

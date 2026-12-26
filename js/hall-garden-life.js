@@ -5,9 +5,10 @@
 // garden as a whole is described in the latter.
 //
 //   const life = Hall.gardenLife.create({ THREE, reduced });      scene.add(life.root)
-//   life.set(spots)      [{ plant, bloom: { x, y, z, r }, perches: [{ x, y, z }] }], the grown plants of this
+//   life.set(spots, site)   [{ plant, bloom: { x, y, z, r }, perches: [{ x, y, z }] }], the grown plants of this
 //                        zone, in the world (Hall.plants.spots()). Again whenever one is added or grows: nobody
 //                        jumps, they fly on to where they belong now. []: one butterfly takes a walk
+//                        over the beds and rounds of site (Hall.gardenPlan.site(zone); the garden's without it)
 //   life.burst({ x, y, z, colors, kind })
 //                        'grow' a glimmer and a few leaves · 'bloom' petals in the colours that were poured,
 //                        opening softly round (x, y, z) and sinking, in light that lingers; 1.8 s either way
@@ -187,7 +188,7 @@
     // Over open ground there is nothing to sit on.
     function hover(c, s, to, k = 1) { to.x += k * 0.16 * Math.sin(s * 0.9 + c.i); to.z += k * 0.16 * Math.sin(s * 0.7); to.y += k * 0.07 * Math.sin(s * 1.9); to.air = 1; }
 
-    function set(spots) {
+    function set(spots, land = P) {
       const list = (Array.isArray(spots) ? spots : []).filter(q => q && q.plant).sort((a, b) => (a.plant.id < b.plant.id ? -1 : a.plant.id > b.plant.id ? 1 : 0));
       const low = q => !P.KINDS[q.plant.kind] || ['small', 'large', 'bush'].includes(P.KINDS[q.plant.kind].size), good = p => p && Number.isFinite(p.x + p.y + p.z);
       const blooms = list.filter(q => good(q.bloom) && low(q)).map(q => {
@@ -197,7 +198,7 @@
       });
       const perches = [], trees = new Set(); for (const q of list) for (const p of Array.isArray(q.perches) ? q.perches : []) if (good(p)) { perches.push({ x: p.x, y: p.y, z: p.z, air: false }); trees.add(q.plant.id); }
       // Nothing in flower yet: a walk over the beds.
-      if (!blooms.length) for (const b of [...P.BEDS, ...P.ROUNDS]) blooms.push({ x: b.x, y: 0.85, z: b.z, air: true });
+      if (!blooms.length) for (const b of [...land.BEDS, ...land.ROUNDS]) blooms.push({ x: b.x, y: 0.85, z: b.z, air: true });
       share(flies, blooms, blooms[0].air ? 1 : clamp(Math.floor(0.6 + Math.sqrt(blooms.length)), 1, FLIES)); share(birds, perches, Math.min(BIRDS, perches.length, trees.size < 2 ? 1 : trees.size < 4 ? 2 : trees.size < 7 ? 3 : 4));
       sheds = list.filter(q => q.plant.kind in SHEDS && (good(q.bloom) || (q.perches || []).some(good))).map(q => {
         const p = good(q.bloom) ? q.bloom : q.perches.find(good), own = SHEDS[q.plant.kind];
