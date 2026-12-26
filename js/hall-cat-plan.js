@@ -59,10 +59,13 @@
 //   body.play(key, { x, z, y }) -> seconds     one of TRICKS or EVENTS now, toward that point (whoever asked for it); 0: it cannot, just now
 //   body.mood(key | null)          one of MOODS: ears, tail, eyes, and the sticker for STICKER seconds
 //   body.look(x, y, z) · body.look(null)
-//   body.busy                      true while a trick is on
+//   body.jump({ x, y, z }) -> seconds     up onto a tower, a sofa, a window sill, and down again
+//   body.busy                      true while a trick or a jump is on: then the body moves `at` itself. Do not write it; read it when that is over
+//   body.stop()                    ends a trick early · body.state what it is doing · body.hand() where the palm of whoever strokes it belongs
+//   Hall.catBody.warm(THREE, kind) paints its coat beforehand (some 15 to 40 ms): several cats are made one in a frame, never all at once
 //   body.wear({ neck, head, back })            keys of WEAR or null; body.anchor(name) -> THREE.Object3D that goes along
 //   body.onSound = name => {}      'meow' | 'purr' | 'trill' | 'chirp' | 'pounce'
-//   body.update(dt, now, far)      far: metres from the camera; beyond FAR it moves in bigger steps and costs less
+//   body.update(dt, now, far)      far: metres from the camera; beyond 5.5 it is a lighter model, beyond FAR it moves in bigger steps as well. Always pass it
 //   body.dispose()
 //   Hall.catBody.picture(kind, size, wear) -> canvas      for cards, lists and the map; made once for each kind
 //   hall-cat.js draws its cats with the same bodies: nothing about how a cat looks is anywhere else.
