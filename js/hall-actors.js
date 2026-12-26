@@ -202,9 +202,9 @@
     // ---------- benches ----------
     let armed = false;           // may stopping by a bench sit me down?
     const taken = seat => !!(actors.reserved && actors.reserved(seat.id)) || [...peers.values()].some(p => p.seat && p.seat.id === seat.id);
-    function freeSeat(x, z, range = world.room && world.room.kind === 'atelier' ? SIT_NEAR : SIT_RANGE) {
-      let best = null, near = range;
-      for (const s of world.seats) { const d = Math.hypot(s.x - x, s.z - z); if (d < near && !taken(s)) { near = d; best = s; } }
+    function freeSeat(x, z, range = null) {
+      const usual = world.room && world.room.kind === 'atelier' ? SIT_NEAR : SIT_RANGE; let best = null, near = Infinity;      // (a chair in a yard says itself from how near)
+      for (const s of world.seats) { const d = Math.hypot(s.x - x, s.z - z); if (d < near && d < (range ?? s.near ?? usual) && !taken(s)) { near = d; best = s; } }
       return best;
     }
     // A small hop between the floor and the seat.
@@ -506,7 +506,7 @@
       // (its legs are shorter when it is tiny, and take more steps; the bench is as high as ever)
       shape(a, dt); a.doll.setMotion({ speed: v / Math.sqrt(a.size), seat: a.seat ? a.seat.y / a.size : 0 }); a.doll.mood(treats.mood(idOf(a))); if (a.petting) caress(a); habits(a, dt);
       a.doll.update(dt); pose(a);
-      if (mine) maybeSit();
+      if (mine) { if (me.seat && !me.hop && world.room && !world.seats.some(s => s.id === me.seat.id)) stand(); maybeSit(); }      // (what I sat on has been taken away)
     }
     // In front of a picture: a few slow nods, or up on the toes for a closer look.
     function habits(a, dt) {
