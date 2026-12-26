@@ -71,7 +71,7 @@
     const tried = H.mock ? new URLSearchParams(location.search).get('course') : null, forced = P.course(tried) ? tried : null;
     const cat = () => { const l = h.life(); return (l && l.cat && l.cat.mine && l.cat) || null; }, mate = () => { const m = h.mates(); return (m && m.mine && m.mine.body && m.mine) || null; };
     const lead = to => { const m = h.mates(); if (m && m.lead) m.lead(to); }, mood = key => { const m = h.mates(); if (m && m.mood) m.mood(key); };
-    const free = () => h.ready() && !h.anyOpen() && !document.hidden && !document.querySelector('.modal-overlay.open') && !h.atelier().arranging, calm = () => free() && !h.garden().holding;      // (with the can in my hand nothing is asked of me, but a walk may well end)
+    const free = () => h.ready() && !h.anyOpen() && !document.hidden && !document.querySelector('.modal-overlay.open') && !h.arranging(), calm = () => free() && !h.garden().holding;      // (with the can in my hand nothing is asked of me, but a walk may well end)
 
     // ---------- what I have looked at ----------
     const kept = store.get(SEEN_KEY); let known = new Set((Array.isArray(kept) ? kept : []).filter(Number.isSafeInteger));

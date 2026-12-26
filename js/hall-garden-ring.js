@@ -49,7 +49,7 @@
     tree: { at: 0.590, head: 0.072, tall: 0.205, edge: 0.715, pebble: 0.050, many: 23, post: 0.620, high: 0.52, big: 1.4, over: 1.75, wide: 1.0 },
     big: { at: 0.690, head: 0.078, tall: 0.225, edge: 0.805, pebble: 0.052, many: 25, post: 0.700, high: 0.74, big: 1.5, over: 3.2, wide: 2.2 },
   };
-  // In a yard: a bush has a flower 1.12 m beside it, a tree 1.04, and the fence is 0.68 away.
+  // In a yard: a bush has a flower 1.12 m beside it, a tree 1.04, and the fence is 0.90 away.
   const YARD = {
     bush: { ...SIZES.bush, at: 0.580, head: 0.064, tall: 0.170, edge: 0.645, pebble: 0.040, many: 25, post: 0.560, high: 0.50, big: 1.15, over: 0.95, wide: 0.52 },
     tree: { ...SIZES.tree, at: 0.440, head: 0.064, tall: 0.175, edge: 0.535, pebble: 0.042, many: 20, post: 0.445, high: 0.46, big: 1.1, over: 1.40, wide: 0.80 },

@@ -10,6 +10,7 @@
 //
 // Hall.villageLife.create({ THREE, world, actors, sound, settings, reduced, mount, row, say, ask, walk, hide, sure, anyOpen, cover, uncover, member, net, … }) -> village
 //      garden()   Hall.garden's · held()   I am pouring just now · ready()   nothing else goes on
+//      draft()    my yard as it is being decorated just now, or null (js/hall-yard.js): it is shown instead of what the database has
 //      changed()  there are more or fewer villages than I knew, or a lot has become mine: the list of rooms is made anew
 //   village.on               there is a village: known from the start, always the same
 //   await village.load()     which lot is mine and how many villages there are; before the first room is entered, and for every other account
@@ -23,7 +24,9 @@
 //   village.settle(lot)      asks whether to build here, or asks a guest to sign in (lot: its number)
 //   village.resume(lot)      back from signing in: the same once more, if it still can be had
 //   village.gone(ownerId)    that door did not open: the house is dark from now on. Why is not said
-//   village.heard()          somebody here says that they have put up something: who lives where is read anew
+//   village.heard(yard)      somebody here says that they have put up something: who lives where is read anew; yard: in their yard
+//   village.repaint()        the yards are shown again as I know them · village.mineYard(yard, still)   mine is like this from now on (js/hall-yard.js):
+//                            whoever is here is told, unless still; null: it has not been saved, what the database has is read again
 //   village.wants() -> bool  I stand where the button to build belongs: a place is kept for it, whoever else is near
 //   village.tap(hit) -> bool · village.offer(rest) -> bool · village.hint() -> text | null · village.update(dt)
 //   village.isOpen · village.close()
@@ -53,6 +56,7 @@
     const ours = !!V && !!G && !!D && !!D.hasLots && D.hasLots(settings), on = () => ours && h.garden().on;
     // count: how many villages I know of. mine: { village, lot }, null: none, undefined: not known. lots: those of the village I am in, null: not known (yet)
     let count = 1, mine, here = 0, room = null, lots = null, coming = null, turn = 0, failed = 0, retry = 0, people = null, inside = new Map(), up = 0, since = 0, dust = null;
+    let own = null;                 // { by, yard, until } my yard as I have just saved it: for a minute an answer may still be from before
 
     // ---------- the villages as rooms ----------
     const kept = new Map();         // the same object for the same village, always: rooms are compared by it
@@ -106,20 +110,29 @@
     const choosing = () => mine === null;
     // Told to the world; ahead: the village I am about to enter, so that it is right from the first moment. Where a house or
     // a fence has come up under my feet I step aside.
-    function tellWorld(list, ahead) { return world.setLots ? world.setLots(list.map(l => ({ ...l })), { choosing: choosing(), room: (ahead || room).id }) : null; }
+    function tellWorld(list, ahead) {
+      const id = (ahead || room).id, to = world.setLots ? world.setLots(list.map(l => ({ ...l })), { choosing: choosing(), room: id }) : null; if (!world.setYards || !H.yardData || !H.yardData.of) return to;
+      const yards = H.yardData.of(list).slice(), i = mine && mine.village === (ahead || room).village ? mine.lot - 1 : -1; if (own && (own.by !== me.id || now() > own.until)) own = null;
+      if (i >= 0) yards[i] = (h.draft && h.draft()) || (own && own.yard) || yards[i]; return world.setYards(yards, id) || to;
+    }
+    function repaint() { if (here) put(); }
+    function mineYard(yard, still1) {
+      if (!yard) { own = null; if (here) read(); return; } own = { by: me.id, yard, until: now() + 75000 }; repaint();
+      if (!still1 && mine && here === mine.village) { const net = h.net(); if (net && net.act) net.act({ type: 'yard', lot: mine.lot }); }
+    }
     function put() { if (!lots) return; const to = tellWorld(lots), m = actors.me; if (to && !m.seat) actors.place(to.x, to.z, m.yaw); light(); }
     function patch(n, more) { if (!lots) return; lots = lots.map(l => (l.lot === n ? { ...l, ...more } : l)); put(); }
     function gone(id) { const l = here && lots && lots.find(k => k.person && k.person.id === id && k.state === 'open'); if (l) patch(l.lot, { state: 'shut', person: null }); }
     // A house that somebody else has just built comes up before my eyes, too.
-    // (Whatever anybody here says, it is not read more than every ten seconds.)
+    // (Whatever anybody here says, it is not read more than every ten seconds, or every five for a yard: a house is there for good.)
     let hearing = false, again = false, heardAt = -1e9;
-    async function heard() {
+    async function heard(yard = false) {
       if (!here) return; if (hearing) { again = true; return; } hearing = true; const it = turn;
       try {
-        await pause(Math.max(heardAt + 10000 - now(), 900 + Math.random() * 1600)); if (it !== turn) return; heardAt = now(); again = false;       // (not everybody at once)
+        await pause(Math.max(heardAt + (yard ? 5000 : 10000) - now(), 900 + Math.random() * 1600)); if (it !== turn) return; heardAt = now(); again = false;       // (not everybody at once)
         const had = lots, r = await D.zone(room.n, true); if (it !== turn || !r || !r.ok || !r.lots) return;
         const n = had && r.lots.filter(l => l.state !== 'free' && (had.find(k => k.lot === l.lot) || {}).state === 'free')[0]; if (n && !dust) { raise(n.lot, () => take(r)); } else take(r);
-      } finally { hearing = false; if (again) { again = false; heard(); } }          // (said while that answer was on its way, or before I came in here)
+      } finally { hearing = false; if (again) { again = false; heard(yard); } }          // (said while that answer was on its way, or before I came in here)
     }
 
     // ---------- is somebody in ----------
@@ -249,7 +262,7 @@
       since += dt; if (since < 0.25) return; since = 0; if (people) people.update();
     }
     return {
-      load, withRooms, room: roomIn, before, enter, leave, home, front, settle, resume, gone, heard, tap, wants, offer, hint, update, close,
+      load, withRooms, room: roomIn, before, enter, leave, home, front, settle, resume, gone, heard, repaint, mineYard, tap, wants, offer, hint, update, close,
       get on() { return on(); }, get here() { return here; }, get isOpen() { return !!shown; }, get lots() { return lots; }, get mine() { return mine; },
     };
   }

@@ -1,0 +1,44 @@
+/* Decorating the yard before one's house in the ateliers' village (2026-12-27,
+   js/hall-yard.js). The tray and its buttons are the atelier's
+   (css/hall-atelier-shop.css, .hallas); here is only what is different: the
+   colours of the house, and the words between the tiles. base.css is loaded
+   after this file and wins a tie. */
+
+/* A house behind a fence, by the pen of css/hall-icons.css. */
+.hi-yard{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23fffdf7' d='M14 19H34V32H14Z'/%3E%3Cpath fill='%23ff9b82' d='M21.5 6.800Q24 4.800 26.500 6.800L38 16.500Q40 20 36 20H12Q8 20 10 16.500Z'/%3E%3Cpath fill='%239dbb52' d='M5 34.500H43V38.500H5Z'/%3E%3Cpath fill='%23d9ec9f' d='M6.500 29L10 25.500L13.500 29V43H6.500ZM20.500 29L24 25.500L27.500 29V43H20.500ZM34.500 29L38 25.500L41.500 29V43H34.500Z'/%3E%3C/g%3E%3C/svg%3E");}
+
+/* How many fruits I have is said where it matters, on the tiles and in the sheet: up there are the news. */
+.hall.arranging .hallg-purse{opacity:0;pointer-events:none;}
+
+/* All the tiles are in one row, or one grid: a word stands before those that belong together. */
+.hallyd-word{
+  --font:var(--h-cute);flex:none;align-self:center;box-sizing:border-box;width:max-content;max-width:78px;padding:0 2px 0 10px;border-left:2px dashed var(--h-stitch);
+  font-size:calc(14px * var(--tx));line-height:1.25;color:var(--h-ink-2);word-break:keep-all;text-wrap:balance;
+}
+.hallas-list > .hallyd-word:first-child{border-left:0;padding-left:0;}
+.hallyd .h-tile.hallyd-first{--face:var(--h-butter);--lip:var(--h-butter-lip);justify-content:center;gap:6px;font-size:15px;} .hallyd-first .hi{font-size:40px;}
+.hallyd .hallas-list .h-tile[aria-pressed="true"]{--face:#ffe9ae;box-shadow:inset 0 0 0 3px var(--h-coral),0 1px 0 var(--h-coral-lip);}
+/* Up in the atelier just now: it can be seen, and says so when it is pressed. */
+.hallyd-off{--face:var(--h-oat);} .hallyd-off > :not(.h-badge){opacity:.62;}
+/* What is not mine yet has its price under it. */
+.hallas-list .hallyd-get{--face:#fffaf0;} .hallyd-get .atelier-item-pic{margin-block:-7px -9px;} .hallyd-get > span:not([class]){-webkit-line-clamp:1;}
+.hallyd-get .hallas-cost{padding:1px 9px 0 5px;font-size:14px;} .hallyd-get .hallas-cost .hi{font-size:18px;}
+
+/* The colours: eight dots each for the roof, the walls and the door. */
+.hallyd-paint{flex:none;align-self:center;display:grid;justify-items:center;gap:3px;padding:5px 10px 6px;border-radius:22px;background:var(--h-milk);box-shadow:0 3px 0 var(--h-lip);}
+.hallyd-paint strong{--font:var(--h-cute);font-weight:400;font-size:calc(15px * var(--tx));line-height:1.1;}
+.hallyd-dots{display:grid;grid-template-columns:repeat(4,42px);gap:1px;}
+.hallyd-dot{position:relative;display:grid;place-items:center;width:42px;height:37px;padding:0;border:0;background:none;cursor:pointer;touch-action:pan-x;-webkit-tap-highlight-color:transparent;}
+.hallyd-dot::before{content:'';width:27px;height:27px;border-radius:50%;background:var(--dot);border:2.5px solid #5a3f30;box-shadow:0 2px 0 rgba(90,63,48,.28);}
+.hallyd-dot .hi{position:absolute;font-size:25px;opacity:0;margin:0;}
+.hallyd-dot[aria-pressed="true"]::before{width:32px;height:32px;border-color:var(--h-coral);} .hallyd-dot[aria-pressed="true"] .hi{opacity:1;}
+.hallyd-dot:focus-visible{outline:3px solid var(--h-ring);outline-offset:-1px;border-radius:14px;}
+.hallas.full .hallas-pill{background:var(--h-butter);box-shadow:0 3px 0 var(--h-butter-lip),0 6px 14px var(--h-fall);}
+
+/* The tray stands at the side of a screen that is wider than high. */
+@media (min-aspect-ratio:1/1){
+  .hallyd-word{grid-column:1/-1;align-self:end;width:auto;max-width:none;padding:9px 2px 0;border-left:0;border-top:2px dashed var(--h-stitch);} .hallas-list > .hallyd-word:first-child{border-top:0;padding-top:0;}
+  .hallyd-paint{grid-column:1/-1;} .hallyd-dot{touch-action:pan-y;} .hallyd .hallas-tabs .h-tab{flex:1 1 auto;}
+}
+@media (min-aspect-ratio:1/1) and (max-width:760px){ .hallyd-dots{grid-template-columns:repeat(4,39px);} .hallyd-dot{width:39px;} }
+@media (min-aspect-ratio:1/1) and (min-height:481px){ .hallyd-dot{height:42px;} .hallyd-paint{padding:9px 10px 10px;gap:6px;} }

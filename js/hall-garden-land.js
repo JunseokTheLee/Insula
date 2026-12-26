@@ -103,20 +103,22 @@
   // ---- the ateliers' village (js/hall-village-plan.js) ----
   // In the middle of its green a low stone well with a jar beside it, as every village of Jeju had where the water comes up; a bench there
   // and one before the sea.
-  const V = H.village || null, FENCE = 0.06;      // half as thick as one walks round it
+  const V = H.village || null, FENCE = 0.06, SIDE_BY = { u: 0.34, r: 0.59 };      // FENCE: half as thick as one walks round it
+  const SMALL = { bush: 0.25, tree: 0.19 };      // how wide a bush and a tree are in a yard, where they are smaller (Hall.plants.fit): one gets past them to the ground beside the house
   const VBENCHES = [['s', 0, -14.95, 2, 3], ['c', 3.3, 0.6, 3, 3]];
   const VTHINGS = [['well', 0, 0.6, 0.72], ['jar', -0.98, 0.98, 0.24], ['tower', 17, 5.05, 0.72], ['tower', -16.9, -12.4, 0.72],
     ['rock', 16.9, -11.4, 0.6], ['rock', 16.2, -12.5, 0.4], ['rock', -16.95, 14.3, 0.6], ['rock', -16, 14.95, 0.4], ['rock', 5.6, -14.8, 0.5], ['rock', -4.9, -14.85, 0.42], ['rock', 17.1, 14.2, 0.5], ['rock', -17.05, -3.9, 0.4]];
-  // What stands on a lot as long as somebody lives there: the house, and the fence with its gap. nodes: where one turns on the way in or round it.
+  // What stands on a lot as long as somebody lives there: the house, and the fence round it with its gap. nodes: where one turns on the way
+  // round it, in, and past the door to either side of the house. SIDE_BY: how thick the house is there, half as much and half as long as it is.
   function lotOf(k, i) {
-    const { YARD, HOUSE } = V, a = YARD.w / 2, g = YARD.gap / 2 + FENCE, h = HOUSE.w / 2, at = (u, d) => V.at(k, u, d), home = V.home(k), out = 0.44;
-    const rail = (u0, d0, u1, d1) => { const p = at(u0, d0), q = at(u1, d1); return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, a: p, b: q, r: FENCE }; };
+    const { YARD, HOUSE } = V, a = YARD.w / 2, g = YARD.gap / 2 + FENCE, at = (u, d) => V.at(k, u, d), home = V.home(k), out = 0.44;
+    const rail = (u0, d0, u1, d1, r = FENCE) => { const p = at(u0, d0), q = at(u1, d1); return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, a: p, b: q, r }; };
     return { n: k.n, i, state: '', home: { i, lot: k.n, ...home, person: null }, pot: { kind: 'house', x: home.x, z: home.z, r: home.r, tall: HOUSE.tall },
-      blocks: [{ x: home.x, z: home.z, r: home.r }, rail(-a, 0, -g, 0), rail(g, 0, a, 0), rail(-a, 0, -a, YARD.d), rail(a, 0, a, YARD.d), rail(-a, YARD.d, -h, YARD.d), rail(h, YARD.d, a, YARD.d)],
-      nodes: [at(-a - out, -out), at(a + out, -out), at(-a - out, YARD.d + out), at(a + out, YARD.d + out), at(0, -0.6), at(0, 0.6)] };
+      blocks: [rail(-SIDE_BY.u, HOUSE.d, SIDE_BY.u, HOUSE.d, SIDE_BY.r), rail(-a, 0, -g, 0), rail(g, 0, a, 0), rail(-a, 0, -a, YARD.d), rail(a, 0, a, YARD.d), rail(-a, YARD.d, a, YARD.d)],
+      nodes: [at(-a - out, -out), at(a + out, -out), at(-a - out, YARD.d + out), at(a + out, YARD.d + out), at(0, -0.6), at(0, 0.6), ...[-1, 1].flatMap(q => [at(q * 0.73, 2.35), at(q * 0.92, 3.18), at(q * 1.6, HOUSE.d)])] };
   }
-  // On somebody's ground or right before it: m metres round the yard and the house behind it.
-  const onOne = (k, x, z, m) => { const ex = x - k.x, ez = z - k.z, far = 5.6 + 1.5 * Math.max(0, m); if (ex * ex + ez * ez > far * far) return false; const c = Math.cos(k.yaw), s = Math.sin(k.yaw), u = c * (x - k.x) - s * (z - k.z), d = -s * (x - k.x) - c * (z - k.z); return Math.abs(u) < V.YARD.w / 2 + m && d > -m && d < V.HOUSE.d + V.HOUSE.deep / 2 + m; }, onLot = (x, z, m) => V.LOTS.some(k => onOne(k, x, z, m));
+  // On somebody's ground or right before it: m metres round the yard.
+  const onOne = (k, x, z, m) => { const ex = x - k.x, ez = z - k.z, far = 5.6 + 1.5 * Math.max(0, m); if (ex * ex + ez * ez > far * far) return false; const c = Math.cos(k.yaw), s = Math.sin(k.yaw), u = c * (x - k.x) - s * (z - k.z), d = -s * (x - k.x) - c * (z - k.z); return Math.abs(u) < V.YARD.w / 2 + m && d > -m && d < V.YARD.d + m; }, onLot = (x, z, m) => V.LOTS.some(k => onOne(k, x, z, m));
 
   function plan(room, rooms = [], settings = {}) {
     const n = G.zoneOf(room.id) || 1, zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), main = rooms.find(r => r.kind === 'main'), doors = [], { site } = groundOf(n);
@@ -223,7 +225,7 @@
     for (const q of room) paint(q.x, q.z, q.r + 0.16, (x, z) => Math.hypot(q.x - x, q.z - z) < q.r + 0.15);
     // Round the pads as well, though one could walk over them: there people play.
     for (const k of pads) paint(k.x, k.z, G.PAD.r + 0.2, (x, z) => Math.hypot(k.x - x, k.z - z) < G.PAD.r + 0.12);
-    if (town) for (const k of V.LOTS) { const m = V.at(k, 0, 2.28); paint(m.x, m.z, 3.4, (x, z) => onOne(k, x, z, 0.15)); } else for (const b of site.BEDS) paint(b.x, b.z, G.BED.rx + 0.1, (x, z) => offBed(x, z) < 0.08);
+    if (town) for (const k of V.LOTS) { const m = V.at(k, 0, V.YARD.d / 2); paint(m.x, m.z, Math.hypot(V.YARD.w, V.YARD.d) / 2 + 0.3, (x, z) => onOne(k, x, z, 0.15)); } else for (const b of site.BEDS) paint(b.x, b.z, G.BED.rx + 0.1, (x, z) => offBed(x, z) < 0.08);
     const walks = (x, z) => Math.abs(x) < W / 2 - 0.3 && Math.abs(z) < D / 2 - 0.3 && !shut[Math.floor((z + D / 2) / CELL) * NX + Math.floor((x + W / 2) / CELL)];
     const clear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.16); for (let i = 1; i < n; i++) if (!walks(lerp(a.x, b.x, i / n), lerp(a.z, b.z, i / n))) return false; return true; };
 
@@ -264,7 +266,7 @@
       const q = G.plot(plant.plot); if (!q || had.has(q.n)) continue; had.add(q.n);
       const room = G.ROOM[q.size], k = plant.max > 1 ? clamp((plant.stage - 1) / (plant.max - 1), 0, 1) : 1;
       if (!room.block || !(k >= 0.5)) continue;
-      const r = room.block * (0.4 + 0.6 * k); out.blocks.push({ x: q.x, z: q.z, r });
+      const r = ((q.lot && SMALL[q.size]) || room.block) * (0.4 + 0.6 * k); out.blocks.push({ x: q.x, z: q.z, r });
       if (q.size !== 'bush') out.trees.push({ id: plant.id, x: q.x, z: q.z, r, crown: room.crown * k });
       const s = SHADE[q.n]; if (q.size !== 'big' || k < 1 || !s) continue;
       out.signs.push({ x: s.sign[0], z: s.sign[1], yaw: YAW[s.dir], plant }); out.blocks.push({ x: s.sign[0], z: s.sign[1], r: 0.16 });
@@ -719,15 +721,13 @@
       });
     }
     add(stone.mesh());
-    // The shade of the village's houses is there only below those that are: theirs are the last in the list.
-    const bare = shades.length; let shadeOf = null; if (p.lots) for (const k of p.homes) shades.push([k.x, k.z, 3.1, 2.8]);
+    // (The shade of the village's houses is on the ground of their yards: js/hall-village-homes.js.)
     {
       const pos = [], uv = [], index = [];
       shades.forEach(([x, z, w, d], i) => { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(x + a * w / 2, 0.0115, z + b * d / 2); uv.push((a + 1) / 2, (1 - b) / 2); } index.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2); });
       const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); add(new THREE.Mesh(g, T.shadowMat)).renderOrder = 1;
-      if (p.lots) shadeOf = yes => { yes.forEach((on, i) => { const k = (bare + i) * 6; for (let j = 0; j < 6; j++) g.index.array[k + j] = on ? index[k + j] : 0; }); g.index.needsUpdate = true; };
     }
-    function lots(states, choosing) { if (shadeOf) shadeOf(states.map(s => !!s && s !== 'free')); if (homes && homes.lots) homes.lots(states, choosing); }
+    function lots(states, choosing) { if (homes && homes.lots) homes.lots(states, choosing); }
 
     // ---- the gates: the hall's front, and the arches of flowers on either side ----
     for (const w of p.walls) {
