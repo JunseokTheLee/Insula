@@ -31,6 +31,7 @@
   let THREE, settings, world, actors, flowers, cats, sound, net, viewer, closet, panels, join, garden;
   let atelier = { on: false, isOpen: false, busy: false, arranging: false, covers: false, here: null, withRooms: p => p, room: () => null, before: async () => false, knock: async () => false, enter() {}, leave() {}, update() {}, tap: () => false, offers: () => 0, heard() {}, met() {}, async lettersCame() {}, writeLetter() {}, hint: () => null, close() {} };      // until js/hall-atelier.js has put it there
   let post = null;                  // the letter box beside the door to my atelier (js/hall-garden-post.js), if there is a village
+  let lane = { tap: () => false, offer: () => false, enter() {}, gone() {} };       // the houses along the garden's lane and the sign at its end (js/hall-garden-homes.js)
   let pads = { isOpen: false, any: false, busy: false, enter() {}, leave() {}, tap: () => false, offer: () => false, hint: () => null, lead() {}, update() {}, close() {} };      // until js/hall-garden-pads.js has put them there
   let parcel = { isOpen: false, open: async () => null, arrived: async () => null, close() {} };       // choosing a present, and finding one (js/hall-gift.js)
   let greet = null;                 // waving to one another, and the names seen then (js/hall-greet.js)
@@ -373,7 +374,7 @@
     const p = spots.find(q => (aim ? world.artAt(q.x, q.z) === aim && world.seats.every(k => Math.hypot(k.x - q.x, k.z - q.z) > 1) : !world.artAt(q.x, q.z))) || (aim ? s : spots[0]);
     actors.place(p.x, p.z, s.yaw); doorArmed = false; soakFor = 0; bound = faced = front = seen = craving = wish = null;
     try { box.enter(next); } catch (e) { console.error('hall present box error:', e); }
-    if (cats) cats.enter(next.kind === 'garden' || next.kind === 'atelier' ? null : next); garden.enter(next); atelier.enter(next); pads.enter(garden.zone); treasure.enter(); root.classList.toggle('garden', next.kind === 'garden');
+    if (cats) cats.enter(next.kind === 'garden' || next.kind === 'atelier' ? null : next); garden.enter(next); atelier.enter(next); pads.enter(garden.zone); lane.enter(next); treasure.enter(); root.classList.toggle('garden', next.kind === 'garden');
     $('hallRoomName').textContent = next.title; hide($('hallHome'), next.id === 'main'); homeName = homeName || $('hallHome').getAttribute('aria-label'); $('hallHome').setAttribute('aria-label', next.kind !== 'garden' && outside() ? tr('gardenCanGo') : homeName);
     document.title = `${next.title} | ${tr('hallTitle')} | Weavo`;
     readFlowers(next);
@@ -394,7 +395,7 @@
   // from there the main room. So there are never more than two steps, whichever
   // way one goes, and going back to one of the two by oneself takes away what
   // was stepped over. trail: which rooms Back leads to, the last one first in turn:
-  // { id, spot }, spot = the arch of the garden that leads to where I went.
+  // { id, spot }, spot = the arch, or the house or the sign of the lane, that led out of the garden.
   // Whoever went out of the garden is on a walk from there until the garden or a
   // main room is entered again: through other artists' rooms and ateliers, too.
   // outside: that garden. An artist's door and the button above lead there then.
@@ -411,16 +412,16 @@
   let knocking = false;
   async function knock(next) {
     doorArmed = false; if (knocking) return; knocking = true; const here = room;
-    try { if (!await atelier.knock(next, here) || room !== here || moving || anyOpen()) return; } finally { knocking = false; }
+    try { const open = await atelier.knock(next, here); if (!open && !next.mine) lane.gone(next.owner.id); if (!open || room !== here || moving || anyOpen()) return; } finally { knocking = false; }
     cross(next);
   }
   function cross(next, at = null) {
     const from = room.id, yard = room.kind === 'garden', home = next.id === 'main'; if (tray) tray.close();      // its step of Back goes first, or the room's would go in its place
     if (covered) { covered = false; popScreen(); }
-    const arch = yard ? world.doors.find(d => d.side && d.id === next.id) : null, garth = outside(), ends = garth && (next.kind === 'garden' || next.kind === 'main'), spot = garth === next ? trail[trail.length - 1].spot : null;
+    const sign = yard && next.kind === 'atelier' && !next.mine ? world.sign : null, by = sign && Math.hypot(sign.x - actors.me.x, sign.z - actors.me.z) < 3 ? sign : null, arch = (yard && world.doors.find(d => d.side && d.id === next.id)) || by, garth = outside(), ends = garth && (next.kind === 'garden' || next.kind === 'main'), spot = garth === next ? trail[trail.length - 1].spot : null;
     sound.play('door'); const there = enter(next, { from, at, back: spot });                   // room is the new one from here on
     if (from === 'main') stepFrom(from);
-    else if (yard && next.kind === 'artist') stepFrom(from, arch && { x: arch.x, z: arch.z });
+    else if (yard && (next.kind === 'artist' || arch)) stepFrom(from, arch && { x: arch.x, z: arch.z });
     else if (home ? trail.length : ends) stepsBack(home ? trail.length : 1);
     else syncUrl();
     return there;

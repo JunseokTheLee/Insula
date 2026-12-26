@@ -46,7 +46,8 @@
 //   world.catWalk   [{ x, z }, …] 6+ free floor points
 //   world.gift      where the box for presents stands in an artist's room (js/hall-giftbox.js): { x, z, r, yaw,
 //                   stand: { x, z, yaw } }, yaw = the way its front looks, stand = where one uses it; null anywhere else
-//   world.post      where the letter box stands in the garden (js/hall-garden-post.js): { x, z, r, stand }, or null
+//   world.homes     the houses of the garden's lane, [] where there is none; world.setHomes(list) says who lives there; world.sign: the
+//                   sign at its end, { x, z, r, stand }, or null (THE LANE, js/hall-garden-plan.js)
 //   world.letter    (in an atelier) where letters of invitation stand by the door: { x, z, w, d, h }, or null. Put there by
 //                   js/hall-atelier-letters.js; gone with the room, and whenever that is built anew
 //   world.artAt(x, z)            the art somebody standing there is looking at, or null
@@ -56,7 +57,7 @@
 //                                It keeps clear of doors it is not meant for
 //   world.pick(clientX, clientY) { kind: 'art', art } | { kind: 'seat', seat } | { kind: 'door', door }
 //                                | { kind: 'floor', x, z } | { kind: 'cat', cat } | { kind: 'plant', plant }
-//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'post', post } | { kind: 'letter' } | null
+//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'sign', sign } | { kind: 'home', home } | { kind: 'letter' } | null
 //   world.plants = null          the garden's Hall.plants, while one is in it: what else a tap may hit
 //   world.setPlants([Plant])     what stands in this zone of the garden: from now on one walks round it, and a grown
 //                                big tree has its bench (more places in world.seats) and its sign. Returns { x, z },
@@ -231,7 +232,7 @@
     if (room.kind === 'atelier' && HOME) return HOME.plan(room, rooms);
     if (room.kind === 'garden' && LAND) {
       const g = LAND.plan(room, rooms, settings), tree = HOME && HOME.tree(rooms, H.gardenPlan.zoneOf(room.id));      // the tree with the door to my own
-      if (tree) { g.tree = tree; g.pots.push({ kind: 'home', x: tree.x, z: tree.z, r: tree.r, tall: 2.4 }); g.blocks.push({ x: tree.x, z: tree.z, r: tree.r }); const post = H.gardenPost && H.gardenPost.plan(settings); if (post) { tree.post = g.post = post; g.blocks.push({ x: post.x, z: post.z, r: post.r }); } } return g;
+      if (tree) { g.tree = tree; g.pots.push({ kind: 'home', x: tree.x, z: tree.z, r: tree.r, tall: 2.4 }); g.blocks.push({ x: tree.x, z: tree.z, r: tree.r }); } return g;
     }
     // The first main room has the way out into the garden, once there is one.
     const yard = LAND && room.kind === 'main' && rooms.find(r => r.kind === 'main').id === room.id ? rooms.find(r => r.kind === 'garden') : null, gate = yard ? 1 : 0;
@@ -480,7 +481,7 @@
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy))); },
       get hand() { return rig.hand; }, get far() { return rig.want; },
-      openRoom, doorTo, setPlants, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
+      openRoom, doorTo, setPlants, setHomes, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
       picture(work) { const a = byWork.get(work.id); return (a && (a.sharp || a.img)) || null; },
     };
 
@@ -615,7 +616,7 @@
         if (!windowsComing) windowsComing = H.window.create({ THREE, reduced }).then(w => { if (gone) { w.dispose(); return; } windows = w; glaze(); }, e => { console.error('hall window error:', e); });
         await Promise.race([windowsComing, wait(1500)]); if (turn !== opening) return;
       }
-      p = next; p.rooms = rooms; build(); tell(); world.catWalk = p.catWalk || strolls(); place(from, at, back);
+      p = next; p.rooms = rooms; build(); lodge(); tell(); world.catWalk = p.catWalk || strolls(); place(from, at, back);
       const sizes = hangPictures(); lettering(); introduce();
       // With their sizes known the frames need not change under the visitor's eyes. Not worth waiting long for.
       await Promise.race([p.land ? p.land.ready : sizes, wait(1100)]);
@@ -623,9 +624,20 @@
     }
     // What stands is there for the others to ask for.
     function tell() {
-      world.room = p.room; world.seats = p.seats; world.catSpots = p.catSpots; world.gift = p.gift || null; world.post = p.post || null;
-      world.arts = p.arts.map(it => it.art); world.doors = [...p.doors, p.den, p.tree].filter(it => it && it.door).map(it => it.door); ways = graph();
+      world.room = p.room; world.seats = p.seats; world.catSpots = p.catSpots; world.gift = p.gift || null; world.homes = p.homes || []; world.sign = p.lane ? p.lane.more : null;
+      world.arts = p.arts.map(it => it.art); world.doors = [...p.doors, p.den, p.tree, ...world.homes].filter(it => it && it.door).map(it => it.door); ways = graph();
     }
+    // Who lives in the houses of the garden's lane, as far as is known: remembered here, for the garden is built anew each time.
+    let lodgers = [];
+    function lodge() {
+      if (!p || !p.homes) return;
+      for (const k of p.homes) {
+        const who = lodgers[k.i] || null, d = k.r - 0.06; k.person = who; const x = k.x + Math.sin(k.yaw) * d, z = k.z + Math.cos(k.yaw) * d;
+        k.door = who && H.atelierPlan ? { id: H.atelierPlan.roomId(who.id), side: true, home: k.i, x, z, yaw: k.yaw, stand: k.stand, title: who.title || who.name, in: { x: k.x, z: k.z }, aside: { x: k.x, z: k.z }, reach: 0.78, berth: 0.86, shown: true } : null;
+      }
+      if (p.land && p.land.homes) try { p.land.homes.set(p.homes.map(k => k.person)); } catch (e) { console.error('hall garden homes error:', e); }
+    }
+    function setHomes(list) { lodgers = (list || []).slice(); if (!p || !p.homes || !p.homes.length) return; lodge(); tell(); }
     function doorTo(id, at) {
       const rank = p ? doorsOf(p.room, p.rooms, turnAt(at)).findIndex(r => r.id === id) : -1, it = rank < 0 ? null : p.doors.find(d => d.rank === rank); return (it && it.door) || null;
     }
@@ -641,7 +653,7 @@
       for (const x of trash) { x.dispose(); if (x.isCanvasTexture) x.image.width = x.image.height = 0; }
       for (const m of kept.values()) if (m.map) m.map = m.lightMap = null;
       trash = []; root = null; p = null; byWork.clear(); ways = null;
-      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.gift = world.post = world.letter = world.room = null;
+      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.homes = []; world.gift = world.sign = world.letter = world.room = null;
     }
     const farWindow = () => p.windows.find(it => it.wall === p.walls[0]);
     // Into an artist's room one comes looking at whose room it is: at the edge between the words on the wall and the
@@ -659,8 +671,11 @@
     // Where the visitor stands at first.
     function place(from, at, back) {
       const art = at != null && world.arts.find(a => String(a.work.id) === String(at)), off = d => Math.hypot(d.x - back.x, d.z - back.z);
-      const arch = (back && world.doors.filter(d => d.side && off(d) < 3).sort((a, b) => off(a) - off(b))[0]) || null, door = arch || world.doors.find(d => d.id === from && !d.side) || (p.room.kind !== 'main' ? world.doors[0] : null);
+      const arch = (back && world.doors.filter(d => d.side && !d.stand && off(d) < 3).sort((a, b) => off(a) - off(b))[0]) || null, door = arch || world.doors.find(d => d.id === from && !d.side) || (p.room.kind !== 'main' ? world.doors[0] : null);
+      // Out of a house of the garden's lane, or back from where its sign has led: before the same one, even if nobody is at home any more.
+      const near = back && [...world.homes, world.sign].filter(k => k && off(k) < 1.3).sort((a, b) => off(a) - off(b))[0], stand = (near && near.stand) || (door && door.stand);
       if (art) world.spawn = { ...art.stand };
+      else if (stand) world.spawn = { ...settle(stand.x, stand.z), yaw: stand.yaw };
       else if (p.enter) world.spawn = { ...settle(p.enter.x, p.enter.z), yaw: p.enter.yaw };
       else if (door) {
         // In the garden past the stone figures at its gate, which would stand before the camera.
@@ -1375,7 +1390,7 @@
     // The way the doll should look for it: as it does now, or the least turn away from that with neither the flowers
     // in the middle nor a large plant nor the box for presents (nor, in the garden, the back of a bench it is not sitting on or the toy of a game's pad) between it and the camera.
     function openView(t) {
-      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small'), ...(p.gift ? [p.gift] : []), ...(p.post ? [p.post] : []), ...(p.land ? p.benches.map(k => k.block).filter(k => k && Math.hypot(k.x - t.x, k.z - t.z) > 1) : []), ...(p.pads || []).flatMap(k => [k.toy, k.cat]).filter(Boolean).map(k => ({ ...k, r: 0.25 }))];
+      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small'), ...(p.gift ? [p.gift] : []), ...(p.lane ? [p.lane.fork, p.lane.more] : []), ...(p.land ? p.benches.map(k => k.block).filter(k => k && Math.hypot(k.x - t.x, k.z - t.z) > 1) : []), ...(p.pads || []).flatMap(k => [k.toy, k.cat]).filter(Boolean).map(k => ({ ...k, r: 0.25 }))];
       for (let i = 0; i <= 24; i++) {
         const yaw = turnTo(t.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 24, 0), f = forward(yaw), c = { x: t.x + f.x * d, z: t.z + f.z * d };
         if (high.every(k => clears(c, t, k, k.r ? Math.min(0.3, Math.hypot(t.x - k.x, t.z - k.z) - k.r - 0.02) : 0.12))) return yaw;      // it may be standing right beside one
@@ -1489,13 +1504,14 @@
       for (const k of p.pots) if (k.kind === 'xmas' && p.land.tree && !p.land.tree.away() && Math.hypot(o.x - k.x, o.z - k.z) > k.r + 0.3) {
         let from = 0; for (const [q, to] of H.xmas.STEPS) { const t = box(k.x - q, from, k.z - q, k.x + q, to, k.z + q); from = to; if (t < 0) continue; const x = o.x + v.x * t - k.x, z = o.z + v.z * t - k.z, d = Math.hypot(x, z) || 1, far = k.r + H.BODY_R + 0.12; take(t, { kind: 'floor', x: k.x + x / d * far, z: k.z + z / d * far }); }
       }
-      for (const k of p.pots) if (k.kind !== 'xmas') { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || (k.kind === 'small' ? 0.5 : 1.15), k.z + k.r); if (t >= 0) take(t, null); }
+      for (const k of p.homes || []) { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, 2.5, k.z + k.r); if (t >= 0) take(t, k.door ? { kind: 'door', door: k.door } : { kind: 'home', home: k }); }
+      for (const k of p.pots) if (k.kind !== 'xmas' && k.kind !== 'house') { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || (k.kind === 'small' ? 0.5 : 1.15), k.z + k.r); if (t >= 0) take(t, null); }
       if (p.level) {
         const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, { kind: 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
       if (p.tree) { const k = p.tree, t = box(k.x - k.r - 0.05, 0, k.z - k.r - 0.05, k.x + k.r + 0.05, 2.45, k.z + k.r + 0.05); if (t >= 0) take(t, { kind: 'door', door: k.door }); }
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
-      if (p.post) { const k = p.post, t = box(k.x - 0.34, 0, k.z - 0.3, k.x + 0.34, H.gardenPost.TALL, k.z + 0.36); if (t >= 0) take(t, { kind: 'post', post: k }); }
+      if (world.sign) { const k = world.sign, t = box(k.x - 0.42, 0, k.z - 0.42, k.x + 0.42, 1.4, k.z + 0.42); if (t >= 0) take(t, { kind: 'sign', sign: k }); }
       if (world.letter) { const k = world.letter, t = box(k.x - k.w / 2, 0, k.z - k.d / 2, k.x + k.w / 2, k.h, k.z + k.d / 2); if (t >= 0) take(t, { kind: 'letter' }); }
       // A pad of the garden: its flat top, and the toy behind it.
       for (const k of p.pads || []) {
