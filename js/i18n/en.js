@@ -203,6 +203,7 @@ const T = {
   hallHintWalk: 'Walking over to the artwork', hallHintSoak: 'Stay a moment to take on its colors', hallHintArt: 'Tap the picture to see it large',
   // the ateliers' village (js/hall-village-plan.js): keys begin with lot
   lotVillage: 'Atelier Village', lotVillageN: 'Atelier Village {n}', lotFree: 'A free lot', lotShut: 'The door is closed at the moment', lotYard: '{name}’s garden', lotYardMine: 'My garden',
+  lotRoom: 'Small houses and gardens', lotHelp: 'The atelier village', lotHelpText: 'It lies beyond the left gate of the garden. Choose a free lot, and you get a small house and a garden that only you look after. Look round the others, and go in wherever the door is open.',
   lotNotMine: 'This is somebody else’s garden. Plant in your own', lotNoPlace: 'You can only plant on a free spot in your own garden. Your paint is safe', lotChooseFirst: 'Choose a lot first. Your garden will be in front of the house', lotElsewhere: 'Your garden is in {title}. Let’s go there', lotHintPlant: 'Tap a free spot in your garden to plant, or your plant to water it',
   lotFirstFlower: 'Your first plant is a flower. Choose a spot that twinkles', lotHintFirst: 'Tap a twinkling spot to plant your first flower',
   lotMap: 'Village map', lotMapHome: 'My house', lotMapTap: 'Tap a plant of yours to walk up to it', lotMapEmpty: 'You have no plants in this village yet', lotMapLabel: '{title}, {count} of my plants',
@@ -384,11 +385,16 @@ const T = {
   villageLoading: 'Looking for open ateliers…', villageFailed: 'The list could not be loaded just now.', villageAgain: 'Try again',
   villageNone: 'No atelier has opened its door yet. How about opening yours first?', villageHidden: 'There is no other atelier to visit just now. You have chosen not to show yours here.', villageOnlyMine: 'Only your own atelier is open so far. Neighbours are sure to come.', villageOnlyThis: 'There is no other atelier to visit just now', villageShut: 'Several doors are closed just now. Try again in a little while?',
   villageNext: 'On to the next atelier: {name}', villagePrev: 'Back to the atelier before: {name}',
-  villageWhoAllText: 'Anybody in the hall can come in, and it is shown in the atelier village', villageShow: 'Show it in the atelier village',
-  villageTold: 'Your atelier is in the atelier village', villageToldText: 'The village gathers the ateliers that are open to everyone. Your name and profile picture are shown there, too. You can change this at any time under “Who can visit”.', villageToldYes: 'That is fine', villageToldNo: 'Do not show it',
-  villageNowIn: 'Your atelier is in the village now', villageNowOut: 'Your atelier is not shown in the village', villageNowAll: 'Everyone can come over now, and it is shown in the village',
+  villageWhoAllText: 'Anybody in the hall can come in, and it is on the list of ateliers to visit', villageShow: 'Show it on the visiting list',
+  villageTold: 'Your atelier is on the visiting list', villageToldText: 'The list gathers the ateliers that are open to everyone. Your name and profile picture are shown there, too. You can change this at any time under “Who can visit”.', villageToldYes: 'That is fine', villageToldNo: 'Do not show it',
+  villageNowIn: 'Your atelier is on the visiting list now', villageNowOut: 'Your atelier is not on the visiting list', villageNowAll: 'Everyone can come over now, and it is on the visiting list',
   // The lane of neighbours in the garden: js/hall-garden-homes.js
   laneFailed: 'The neighbours could not be loaded just now.', laneName: 'Neighbours\' lane', laneMore: 'More homes', laneEmpty: 'Waiting for a neighbour', laneEmptyText: 'Nobody lives here yet. Open your atelier to everyone and you can be a neighbour.',
+  lotHere: 'Build my atelier here', lotAsk: 'Build it here?', lotAskText: 'You get a small house and a garden that only you look after. Its door opens to your atelier.', lotForGood: 'Once it is built it cannot be moved to another place.',
+  lotYes: 'Build it here', lotNo: 'Keep looking', lotBuilt: 'Your house is ready! Its door opens to your atelier', lotTaken: 'Somebody has just chosen this place. Please pick another free one', lotHas: 'You already have a house in the village', lotFailed: 'It cannot be built right now. Please press again in a moment',
+  lotHintMine: 'The door of your house opens to your atelier', lotEmpty: 'Nobody has built a house here yet', lotEmptyChoose: 'Every place is still free. Build your house where you like', lotEmptyGuest: 'Every place is still free. Sign in to build a house here',
+  lotHint: 'Behind every door is somebody’s atelier', lotHintChoose: 'Walk to a free place you like', lotHintHere: 'You can build your house here', lotTell: 'You can build a house in the village. Go through the left gate of the garden',
+  lotJoin: 'Would you like a house here?', lotJoinText: 'Sign in and you get a small house here, with a garden of your own. Its door opens to your atelier.',
   // [/atelier village]
   // [atelier letters: letters of invitation — js/hall-atelier-letters.js, js/hall-atelier.js, js/hall.js]
   letterLeave: 'Leave an invitation', letterOpen: 'Open the letters', letterAsk: 'Leave an invitation?', letterText: 'Leave {name} a letter that says “Come and see my atelier”. They are notified in your name, and can come straight over the next time they are in the hall.', letterOwner: 'the owner of this room',

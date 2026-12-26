@@ -203,6 +203,7 @@ const T = {
   hallHintWalk: '작품으로 걸어가는 중', hallHintSoak: '잠시 머물러 색을 담아 보세요', hallHintArt: '그림을 누르면 크게 볼 수 있어요',
   // the ateliers' village (js/hall-village-plan.js): keys begin with lot
   lotVillage: '아뜰리에 마을', lotVillageN: '아뜰리에 마을 {n}', lotFree: '빈 집터', lotShut: '지금은 문이 닫혀 있어요', lotYard: '{name}의 정원', lotYardMine: '내 정원',
+  lotRoom: '작은 집과 정원이 모인 곳', lotHelp: '아뜰리에 마을', lotHelpText: '정원의 왼쪽 문 너머에 있어요. 빈 집터를 고르면 작은 집과 나만 가꾸는 정원이 생겨요. 다른 집은 구경하고, 문이 열려 있으면 들어가 볼 수 있어요.',
   lotNotMine: '여기는 다른 분의 정원이에요. 내 정원에 심어 주세요', lotNoPlace: '내 정원의 빈자리에만 심을 수 있어요. 물감은 그대로예요', lotChooseFirst: '먼저 집터를 골라 주세요. 집 앞이 내 정원이 돼요', lotElsewhere: '내 정원은 {title}에 있어요. 그리로 갈게요', lotHintPlant: '내 정원의 빈자리를 눌러 심거나, 내 식물을 눌러 물을 줘요',
   lotFirstFlower: '첫 식물은 꽃이에요. 반짝이는 자리를 골라 주세요', lotHintFirst: '반짝이는 자리를 눌러 첫 꽃을 심어요',
   lotMap: '마을 지도', lotMapHome: '내 집', lotMapTap: '내 식물을 누르면 그 앞까지 갈 수 있어요', lotMapEmpty: '이 마을에는 아직 심은 식물이 없어요', lotMapLabel: '{title}, 내 식물 {count}개',
@@ -384,11 +385,16 @@ const T = {
   villageLoading: '문을 연 아뜰리에를 찾고 있어요…', villageFailed: '지금은 목록을 불러오지 못했어요.', villageAgain: '다시 불러오기',
   villageNone: '아직 문을 연 아뜰리에가 없어요. 내 아뜰리에를 먼저 열어 볼까요?', villageHidden: '지금은 놀러 갈 수 있는 다른 아뜰리에가 없어요. 내 아뜰리에는 여기에 보이지 않게 해 두었어요.', villageOnlyMine: '아직은 내 아뜰리에만 문을 열었어요. 곧 이웃이 생길 거예요.', villageOnlyThis: '지금은 다른 아뜰리에가 없어요', villageShut: '지금은 문을 닫은 곳이 많아요. 조금 뒤에 다시 가 볼까요?',
   villageNext: '다음 아뜰리에로: {name}', villagePrev: '앞 아뜰리에로: {name}',
-  villageWhoAllText: '전시장에 온 누구나 들어올 수 있고, 아뜰리에 마을에도 보여요', villageShow: '아뜰리에 마을에 보이기',
-  villageTold: '아뜰리에 마을에도 보이고 있어요', villageToldText: '모두에게 문을 연 아뜰리에를 모아 보여 주는 곳이에요. 내 이름과 프로필 사진도 함께 보여요. ‘공개 범위’에서 언제든 바꿀 수 있어요.', villageToldYes: '좋아요', villageToldNo: '보이지 않기',
-  villageNowIn: '이제 아뜰리에 마을에 보여요', villageNowOut: '아뜰리에 마을에는 보이지 않아요', villageNowAll: '이제 누구나 놀러 올 수 있고, 아뜰리에 마을에도 보여요',
+  villageWhoAllText: '전시장에 온 누구나 들어올 수 있고, 놀러 가기 목록에도 보여요', villageShow: '놀러 가기 목록에 보이기',
+  villageTold: '놀러 가기 목록에 보이고 있어요', villageToldText: '모두에게 문을 연 아뜰리에를 모아 보여 주는 곳이에요. 내 이름과 프로필 사진도 함께 보여요. ‘공개 범위’에서 언제든 바꿀 수 있어요.', villageToldYes: '좋아요', villageToldNo: '보이지 않기',
+  villageNowIn: '이제 놀러 가기 목록에 보여요', villageNowOut: '놀러 가기 목록에는 보이지 않아요', villageNowAll: '이제 누구나 놀러 올 수 있고, 놀러 가기 목록에도 보여요',
   // The lane of neighbours in the garden: js/hall-garden-homes.js
   laneFailed: '지금은 이웃을 불러오지 못했어요.', laneName: '이웃집 골목', laneMore: '더 많은 집', laneEmpty: '이사 올 이웃을 기다려요', laneEmptyText: '아직 빈집이에요. 아뜰리에를 모두에게 열면 이웃이 될 수 있어요.',
+  lotHere: '여기에 내 아뜰리에 짓기', lotAsk: '여기에 지을까요?', lotAskText: '작은 집과 나만 가꾸는 정원이 생겨요. 집 문을 열면 내 아뜰리에가 나와요.', lotForGood: '한 번 지으면 다른 자리로 옮길 수 없어요.',
+  lotYes: '여기에 짓기', lotNo: '더 둘러볼래요', lotBuilt: '내 집이 생겼어요! 문을 열면 내 아뜰리에예요', lotTaken: '방금 다른 분이 고른 자리예요. 다른 빈 집터를 골라 주세요', lotHas: '이미 마을에 내 집이 있어요', lotFailed: '지금은 지을 수 없어요. 잠시 뒤에 다시 눌러 주세요',
+  lotHintMine: '내 집 문을 열면 내 아뜰리에가 나와요', lotEmpty: '아직 모두 빈 집터예요', lotEmptyChoose: '아직 모두 빈 집터예요. 마음에 드는 곳에 내 집을 지어 보세요', lotEmptyGuest: '아직 모두 빈 집터예요. 로그인하면 내 집을 지을 수 있어요',
+  lotHint: '집마다 다른 분의 아뜰리에가 있어요', lotHintChoose: '마음에 드는 빈 집터로 가 보세요', lotHintHere: '여기에 내 집을 지을 수 있어요', lotTell: '마을에 내 집을 지을 수 있어요. 정원 왼쪽 문으로 가 보세요',
+  lotJoin: '여기에 내 집을 짓고 싶다면', lotJoinText: '로그인하면 이 자리에 작은 집과 나만의 정원이 생겨요. 집 문을 열면 내 아뜰리에가 나와요.',
   // [/atelier village]
   // [atelier letters: 초대장 — js/hall-atelier-letters.js, js/hall-atelier.js, js/hall.js]
   letterLeave: '초대장 남기기', letterOpen: '초대장 보기', letterAsk: '초대장을 남길까요?', letterText: '{name}님에게 ‘내 아뜰리에로 놀러 오세요’라고 적힌 초대장을 두고 가요. 내 이름으로 알림이 가고, 다음에 전시장에 오면 바로 놀러 올 수 있어요.', letterOwner: '이 방 주인',
