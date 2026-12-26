@@ -28,11 +28,14 @@
 // WHO DOES WHAT
 //   js/hall-world.js      asks at() once a frame for rooms that are outdoors (kind 'garden': garden and village) and for
 //                         what is seen through windows; world.sky is that state, or null where the option is off. It lays
-//                         state.tint over the picture with ONE quad over the whole screen (MultiplyBlending, transparent, renderOrder
+//                         state.tint over the picture with ONE quad over the whole screen (transparent, multiplying, renderOrder
 //                         TINT_AT, no depthWrite, at the far end with depthFunc GreaterDepth: so it falls only on what
 //                         has written depth, never on the sky). Not drawn at all while tint is [1, 1, 1].
-//                         The pictures on the easels are works of art and KEEP THEIR TRUE COLOURS: they are drawn after
-//                         it (renderOrder above TINT_AT, depth as ever). So is everything that shines by itself.
+//                         THE ORDER IN A FRAME: all that is opaque, the tint, the light of the lamps (below TINT_AT + 3), the pictures
+//                         on the easels (+ 3: works of art KEEP THEIR TRUE COLOURS), then all that is see-through (from
+//                         -1 up). That is not tinted: it leaves no depth, and before the horizon it would be dark only as far as there is
+//                         land behind it. Speech bubbles, sparkles, name plates and what shines keep their colours so; what is see-through and
+//                         ought to be darker at night multiplies itself with state.tint.
 //                         Indoors nothing is tinted: the hall is for looking at pictures and stays as light as it is.
 //   js/hall-garden-land.js, js/hall-clouds.js, js/hall-ships.js, js/hall-window.js
 //                         the sky, the sea, the clouds and the ships in the colours of the moment, stars and rainbow, outdoors as
@@ -52,7 +55,7 @@
 "use strict";
 (function (H) {
   const ROUND = [['clear', 9], ['petals', 6], ['clear', 5], ['rain', 2.5], ['bow', 4], ['clear', 6.5], ['dusk', 6], ['stars', 9], ['dawn', 2]];
-  const FADE = 45, DARKEST = 0.6, TINT_AT = 40;
+  const FADE = 45, DARKEST = 0.6, TINT_AT = -20;
   // What each kind is made of; what is not named is 0, and its tint white.
   const MADE = {
     clear: {},
