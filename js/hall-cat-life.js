@@ -1,5 +1,406 @@
-// Hall.catLife — the visitor's side of the cats to make friends with: the card,
-// the buttons, finding, naming, the bubble over its head, what it has learnt, what
-// it wears (2026-12-26). The agreement is in js/hall-cat-plan.js ("who makes what", "THE SCREENS").
-// (Not there yet: js/hall.js leaves it out while there is no Hall.catLife.)
+// Hall.catLife — the visitor's side of the cats to make friends with
+// (2026-12-26): the card of a cat, taking it to one's heart, treats and strokes,
+// giving it a name, finding and calling it, what it has learnt, dressing it, and
+// the little bubble when it would like to go for a walk. The agreement is
+// js/hall-cat-plan.js ("Hall.catLife", and what must NEVER be there). Needs i18n,
+// common.js, auth.js, hall-core.js, hall-catalog.js, hall-cat-plan.js,
+// hall-cat-data.js, hall-viewer.js (Hall.ui), hall-cat-body.js (pictures).
+// Styles: css/hall-cats.css and the menu's sheet (.hallp, css/hall-panels.css).
+// Made and used by js/hall.js only.
+//
+// Hall.catLife.create(h) -> life       h: js/hall-cat-plan.js, THE SCREENS, and
+//      items()   Map<key, qty> of what I have · took(key, left)   so many of it are left · won({ key })   I have got one
+//      visit(cat, key | null, then)   up to a cat, after it if it walks on, and there: then(cat); without it, it is stroked or
+//      thrown that treat as anybody's cat is · homeOf()   the id of my atelier
+//   Beyond the agreement
+//   life.on                     there are cats to make friends with: all buttons beside a cat out of doors, or beside mine, are then those of life.offer
+//   life.stroke() · life.treat(key | null)   go to the one I have claimed, or mine, then do so · life.play()   play with mine
+//   life.heard(answer, wait)    whoever else gets an answer of Hall.catData (a walk) hands it in here instead of life.changed: my
+//                               number of fruits, what it has learnt and what it has brought are told over its head, wait seconds from now
+//   life.cheer(text, icon)      a word over its head for a moment
+//   life.map() -> [{ zone, x, z, kind }]    for the map of the garden: the one I have claimed
+//   life.keep(above) -> { x, y, z, top } | null    for world.follow: the cat a card is about, or the buttons are for, is to be seen above them
+//   life.resume(n)              signed in and back: the card of the cat I was about to claim, its place in KINDS · life.strokes   the button to stroke one is up
+//   life.bag(key)               to the one I have claimed, or mine; if it is not about, to the nearest cat
+//
+// NO NUMBERS. How far a cat trusts me is told in words, how much it has learnt
+// only by what it can do: neither how much there still is to learn nor how
+// much more care it takes is shown, for the card must never read like a task.
+//
+// WHAT IS ON THE HALL ITSELF (the round button with its face, the bubble, the
+// word over its head, the mark toward it) is on the page from the start, each on
+// a layer of its own, and only moves and fades (CLAUDE.md §7, Android).
 "use strict";
+(function (H) {
+  H.catLife = { create };
+  const FADE = 220;                 // as in css/hall-panels.css (.hallp)
+  const BESIDE = 2.3;               // m: that cat is beside me. More than for a strange one: at first it keeps its distance
+  const THROWN = 3.6;               // m: as long as it is shy I need not go up to it, the treat is thrown
+  const PLACES = [['neck', 'bow'], ['head', 'hat'], ['back', 'cape']];
+  const ASKING = 16, CHEER = 3.4;   // seconds the bubble waits for an answer, and a word over its head stays
+
+  function create(h) {
+    const P = H.catPlan, D = H.catData, { make, icon, button, item, dialog, endDialog, still } = H.ui, { clamp, heading } = H.util;
+    const { world, actors, sound, settings, say } = h, m = actors.me, now = () => performance.now();
+    const on = () => !!P && !!D && D.has(settings), of = f => (typeof f === 'function' ? f() : null) || null, cats = () => of(h.cats), mates = () => of(h.mates), walks = () => of(h.walks);
+    const says = pair => pair[window.CURRENT_LANG === 'ko' ? 0 : 1], pop = () => sound.play('pop', 0.7), away = c => (c ? Math.hypot(c.x - m.x, c.z - m.z) : 1e9);
+    let cat = null, room = null, turn = 0, known = null;      // known: whose cat it is known of, if any
+    const life = {
+      cat: null, get on() { return on(); }, get strokes() { return !b.pet.hidden; }, resume, load, changed, heard, tap, offer, hint: () => null, find, bag, ask, map, stroke, treat, play, cheer, keep, enter, leave, update, close, get isOpen() { return !!shown; },
+    };
+
+    // ---------- what is known of it ----------
+    async function load() { if (!on()) return; const by = me.id, r = await D.mine(); if (r.ok && by === me.id) changed(r.cat); }
+    function changed(next) {
+      const had = cat; known = me.id; life.cat = cat = next || null; const c = cats(), k = mates();
+      if (c && c.mine) c.mine(cat); if (k && k.set) k.set(cat);
+      if ((had && had.kind) !== (cat && cat.kind) || JSON.stringify(had && had.wear) !== JSON.stringify(cat && cat.wear)) portrait();
+      if (shown && shown.redraw) { if (cat) shown.redraw(); else close(); }
+    }
+    const title = () => (cat ? (cat.mine && cat.name ? P.say(P.name(cat.name)) : P.say(P.kind(cat.kind))) : ''), dressed = c => ({ ...(c.wear || {}), patches: (of(h.look) || {}).patches });
+    const full = what => !!cat && cat.today[what] >= cat.most[what];
+    // The one I have claimed, where it lives; my own, where it is with me.
+    const mineHere = () => { const k = mates(); return (cat && cat.mine && k && k.mine) || null; };
+    const claimed = () => { const c = cats(); return (cat && !cat.mine && c && c.here.find(k => k.kind === cat.kind)) || null; };
+    const it = () => mineHere() || claimed();
+    // Up to it, and then. (As the hall knows it: mine is among the cats that belong to somebody.)
+    function to(then, key = true) { const c = mineHere() ? mates().here.find(k => k.mine) : claimed(); if (!c) { say(tr('hallCatAway'), 4); return; } h.visit(c, key, () => { const k = it(); if (k) then(k); }); }
+
+    // How it stands between us, in words; and what it might like next.
+    function feels() { const t = P.trust(cat); return tr(cat.trusts ? 'catLifeTrusts' : t < 0.25 ? 'catLifeShy' : t < 0.65 ? 'catLifeNearer' : 'catLifeAlmost'); }
+    function likes() {
+      const treats = cat.treats < cat.need.treats, pets = cat.pets < cat.need.pets;
+      return tr(pets && !full('pets') ? 'catLifeLikesHand' : treats && !full('treats') ? (stock().length ? 'catLifeLikesTreat' : 'catLifeNoTreat') : 'catLifeTomorrow');
+    }
+    // What comes with an answer: told one after the other over its head, never in a window.
+    function heard(r, wait = 0) {
+      if (!r) return; if (r.cat || r.ok) changed(r.cat); if (r.fruits != null && H.fruits) H.fruits.set(r.fruits);
+      if (r.trusts) cheer(tr(cat && cat.room ? 'catLifeTrustNow' : 'catLifeTrustSmall'), 'heart', wait);
+      if (r.learnt) { const key = r.learnt; cheer(tr('catLifeLearnt', { trick: P.say(P.trick(key)) }), 'sparkle', wait, () => { if (mineHere() && mates().trick) mates().trick(key); }); }
+      if (!r.gift) return; const g = r.gift, a = g.thing && of(h.atelier);
+      if (g.treat && h.won) h.won({ key: g.treat }); if (a && a.found) a.found(g.thing);
+      cheer(tr('catLifeBrought', { gift: g.fruits ? tr('atelierShopFruits', { n: g.fruits }) : g.treat ? window.hallItemName(g.treat) : g.wear ? P.say(P.wear(g.wear)) : window.atelierItemName(g.thing) }), 'gift', wait);
+    }
+
+    // ---------- a hand, a treat, a game ----------
+    const stock = () => { const items = of(h.items); return items ? window.HALL_ITEMS.filter(i => i.slot === 'cat' && items.get(i.key) > 0).map(i => ({ key: i.key, n: items.get(i.key) })) : []; };
+    let busy = false, toss = null;  // toss: a treat the database has taken out of my bag and the cat has not got yet { key, until, told }
+    function stroke() {
+      if (!cat || busy) return; to(c => {
+        const at = Date.now(), k = mates(), own = !!mineHere(), who = { x: m.x, z: m.z, at, who: actors.selfId }; let spot = null;
+        if (!own) { spot = cats().pet({ cat: c.id, ...who }); if (spot) h.net().act({ type: 'pet', cat: c.id, x: m.x, z: m.z, at }); }
+        else if (k.pet) spot = k.pet(who); else { c.body.mood('love'); spot = { x: c.x, y: c.y || 0, z: c.z, from: at + 350, to: at + 5200, cat: c, hand: () => c.body.hand(), stop() {} }; }
+        if (!spot) { say(tr(c.eating ? 'hallCatBusy' : P.trust(cat) > 0.5 ? 'hallCatAway' : 'catLifeNotYet'), 4); return; }
+        actors.pet(null, spot); world.across(m, spot, m.seat ? m.seat.yaw : null, [...actors.peers.values()]);
+        const purrs = () => say(own ? tr('catLifePurrs', { name: title() }) : tr('hallCatPetted'), 4); if (full('pets')) { purrs(); return; }
+        D.pet().then(r => { heard(r, 3); if (r.ok && cat && !r.trusts && !r.learnt) { if (cat.mine) purrs(); else say(feels(), 5); } });
+      }, null);
+    }
+    async function treat(key = null) {
+      if (!cat || busy || toss) return; if (full('treats')) { say(tr('catLifeFull'), 5); return; }
+      const have = stock(); if (!have.length) { say(tr('catLifeNoTreat'), 5); return; }
+      if (!key) { if (have.length > 1) { choose(have); return; } key = have[0].key; }
+      const c = it(); if (!c) { find(); return; } if (c.eating) { say(tr('hallCatBusy')); return; }
+      if (!mineHere() && P.trust(cat) < 0.5 && away(c) < THROWN) give(key); else to(() => give(key));
+    }
+    async function give(key) {
+      if (busy) return; busy = true; const mark = turn, r = await D.treat(key); busy = false;
+      if (r.left != null && h.took) h.took(key, r.left);
+      if (!r.ok) {
+        if (r.cat) changed(r.cat); say(tr(r.reason === 'full' ? 'catLifeFull' : r.reason === 'none' ? 'catLifeNoTreat' : 'hallCatSnackFailed'), 5);
+        // A lost answer: it may be gone all the same.
+        if (r.reason === 'error' && h.took) { const l = await H.data.loadItems(); if (l && l.items) h.took(key, l.items.get(key) || 0); }
+        return;
+      }
+      heard(r, 3.2); if (mark !== turn) return; toss = { key, until: now() + 7000, told: !!(r.trusts || r.learnt) }; hand();
+    }
+    // It may be just turning round, or eating what somebody else has thrown.
+    function hand() {
+      const t = toss, c = it(), at = Date.now(); if (!c || now() > t.until) { toss = null; return; } if (c.eating) return;
+      const own = !!mineHere(), k = mates(), d = Math.max(0.01, away(c)); let spot;
+      if (!own) { spot = cats().feed({ cat: c.id, key: t.key, x: m.x, z: m.z, at }); if (!spot) return; h.net().act({ type: 'cat', cat: c.id, key: t.key, x: m.x, z: m.z, at }); }
+      else if (k.feed) { spot = k.feed({ key: t.key, x: m.x, z: m.z, at }); if (!spot) return; }
+      else { spot = { x: c.x + (m.x - c.x) / d * 0.3, y: c.y || 0, z: c.z + (m.z - c.z) / d * 0.3 }; setTimeout(() => { if (mineHere() === c) c.body.mood('glad'); }, 1100); }
+      toss = null; actors.treat(null, t.key, spot); if (!t.told) say(full('treats') ? tr('catLifeLastTreat') : cat.mine ? tr('catLifeAte', { name: title() }) : feels(), 5);
+    }
+    // As often as one likes: only so many of them a day count.
+    function play() {
+      if (!mineHere() || busy) return; if (away(mineHere()) > 4) mates().call();
+      to(c => {
+        const k = mates(), p = { x: m.x, z: m.z }; if (k.play) k.play(p); else c.body.play(Math.random() < 0.5 ? 'butterfly' : 'roll', p);
+        actors.gesture(null, 'cheer'); say(tr('catLifePlays', { name: title() }), 4); if (!full('plays')) D.play().then(r => heard(r, 3));
+      });
+    }
+    function show(key) { if (!mineHere()) { say(tr('catLifeShowFar', { name: title() }), 5); return; } if (away(mineHere()) > 3.5) mates().call(); to(() => mates().trick(key)); }
+
+    // ---------- finding it, calling it ----------
+    let seeking = null, marked = null, idle = 0;             // seeking: { room, at } where I am being taken to · marked: seconds the mark over it still stays · idle: I have thought better of it
+    const zoneOf = r => (r && H.gardenPlan ? H.gardenPlan.zoneOf(r.id) : 0);
+    function find() {
+      if (!on() || h.moving()) return;
+      if (cat && cat.mine) { if (mineHere() && !mates().near()) { mates().call(); sound.play('greet'); say(tr('catLifeCalled', { name: title() }), 4); } else card(); return; }
+      if (!cat) { if (zoneOf(room)) say(tr('catLifeNone'), 7); else { seeking = { room: 'garden', at: now() }; h.goTo('garden'); } return; }
+      const c = cats(), at = c && c.where && c.where(cat.kind); if (!at) { say(tr('hallCatAway'), 4); return; }
+      const id = H.gardenPlan.roomId(at.zone); if (!room || room.id !== id) { seeking = { room: id, at: now() }; h.goTo(id); return; }
+      lead();
+    }
+    function lead() {
+      const c = claimed(); if (!c) { say(tr('hallCatAway'), 4); return; } if (away(c) > 2.5) { world.turnTo(heading(m.x, m.z, c.x, c.z), true); say(tr('catLifeGoing', { cat: title() }), 4); }
+      marked = 60; sound.play('found'); idle = 0; to(() => { marked = 5; say(tr(cat && cat.trusts ? 'catLifeHereTrust' : 'catLifeHere'), 5); });
+    }
+    function endMark() { marked = null; mark.classList.remove('on'); }
+    function map() { if (!on() || !cat || cat.mine) return []; const c = cats(), at = c && c.where && c.where(cat.kind); return at ? [{ ...at, kind: cat.kind }] : []; }
+    const homeId = () => (me.id && h.homeOf()) || '', toHome = () => { if (homeId()) h.goTo(homeId()); };
+    function bag(key) { if (it()) { treat(key); return; } const n = cats() && cats().nearest(m.x, m.z); if (n) h.visit(n.cat, key); else say(tr('hallCatNone'), 5); }
+
+    // ==================== what is on the hall ====================
+    const over = make('div', 'hallct-over'), face = button({ cls: 'hallct-face', text: '' }, () => { pop(); if (h.anyOpen() || h.moving()) return; if (mode === 'card') card(); else find(); }), facePic = make('span', 'hallct-pic'), faceText = face.lastElementChild;
+    const mark = make('div', 'hallct-mark'), tip = make('i'), cheerEl = make('div', 'hallct-cheer'), cheerText = make('span'), bubble = make('div', 'hallct-ask'), tail = make('i'), line = make('p'), told = make('p', 'hallu-sr'); let cheerIcon = icon('sparkle');
+    face.prepend(facePic); mark.setAttribute('aria-hidden', 'true'); mark.append(tip, icon('cat')); cheerEl.append(cheerIcon, cheerText); told.setAttribute('role', 'status');
+    bubble.setAttribute('role', 'group'); line.id = 'hallctLine'; bubble.setAttribute('aria-labelledby', line.id); bubble.inert = true;
+    const two = make('div', 'hallct-two'); two.append(button({ cls: 'h-btn main small', icon: 'walk', text: tr('catLifeGo') }, () => answer(true)), button({ cls: 'h-btn soft small', text: tr('catLifeNotNow') }, () => answer(false)));
+    bubble.append(line, two, tail); over.append(mark, cheerEl); h.stage.append(over, face, bubble, told);
+    function portrait() { if (cat) facePic.replaceChildren(H.catBody && H.catBody.picture ? H.catBody.picture(cat.kind, 112, dressed(cat)) : icon('cat')); }
+
+    // The round button with its face: to the one I have claimed, out of doors; calls my own when it is not beside me; and opens its card.
+    let mode = '', look = 0;
+    function faceNow() {
+      const own = !!cat && cat.mine, here = mineHere(), may = on() && !!cat && (own ? !!here || !room || room.kind !== 'atelier' || room.id === homeId() : !!zoneOf(room)), near = own ? !here || mates().near() : away(claimed()) < BESIDE;
+      const next = !may ? '' : near ? 'card' : own ? 'call' : 'find', text = next === 'card' ? (own ? title() : tr('catLifeCard')) : next ? tr(next === 'call' ? 'catLifeCall' : 'catLifeFind') : '';
+      if (next === mode && faceText.textContent === text) return; mode = next; face.classList.toggle('on', !!next); if (!next) return;
+      faceText.textContent = text; face.setAttribute('aria-label', tr(next === 'card' ? 'catLifeCardLabel' : next === 'call' ? 'catLifeCallLabel' : 'catLifeFindLabel', { cat: title() }));
+    }
+
+    // Where something at that height over the cat is on the screen.
+    function seen(c, up) {
+      const M = world.camera.matrixWorldInverse.elements, Q = world.camera.projectionMatrix.elements, y0 = (c.y || 0) + up, w = h.stage.clientWidth, t = h.stage.clientHeight;
+      const x = M[0] * c.x + M[4] * y0 + M[8] * c.z + M[12], y = M[1] * c.x + M[5] * y0 + M[9] * c.z + M[13], z = M[2] * c.x + M[6] * y0 + M[10] * c.z + M[14], k = 1 / Math.max(0.3, Math.abs(z));
+      return { front: z < -0.3, x: (x * Q[0] * k + 1) / 2 * w, y: (1 - y * Q[5] * k) / 2 * t, w, t };
+    }
+    const put3 = (el, x, y) => { el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; };
+
+    // ---------- a word over its head ----------
+    const words = []; let word = null;
+    function cheer(text, sign = 'sparkle', wait = 0, then = null) { words.push({ text, sign, at: now() + wait * 1000, then }); }
+    function placeWord(dt) {
+      const c = it(); if ((word.left -= dt) <= 0) { word = null; cheerEl.classList.remove('on'); return; }
+      const p = c ? seen(c, 0.62) : { front: false, w: h.stage.clientWidth, t: h.stage.clientHeight }, half = word.w / 2, x = clamp(p.front ? p.x : p.w / 2, half + 10, Math.max(half + 10, p.w - half - 10)), y = clamp(p.front ? p.y : p.t * 0.35, word.h + 74, p.t - 150); put3(cheerEl, x - half, y - word.h);
+    }
+    function nextWord() {
+      if (now() < words[0].at || h.anyOpen() || h.moving()) return; const s = words.shift(), fresh = icon(s.sign);
+      cheerText.textContent = told.textContent = s.text; cheerIcon.replaceWith(fresh); cheerIcon = fresh; word = { left: CHEER, w: cheerEl.offsetWidth, h: cheerEl.offsetHeight }; placeWord(0); cheerEl.classList.add('on'); sound.play('glee'); if (s.then) s.then();
+    }
+
+    // ---------- the bubble: shall we go for a walk? ----------
+    // Once a visit, never a window: what I am doing goes on, and no answer is an answer.
+    let question = null, asked = false;                      // question: { tell, left, w, h }
+    function ask(text) {
+      if (asked || question || !mineHere() || h.anyOpen() || h.moving() || !h.ready()) return Promise.resolve(false);
+      asked = true; line.textContent = told.textContent = text; bubble.inert = false;
+      return new Promise(tell => { question = { tell, left: ASKING, w: bubble.offsetWidth, h: bubble.offsetHeight }; placeAsk(0); bubble.classList.add('on'); sound.play('meow', 0.8); });
+    }
+    function answer(go) {
+      const q = question; if (!q) return; question = null; const held = bubble.contains(document.activeElement); bubble.classList.remove('on'); bubble.inert = true;
+      if (held) h.stage.querySelector('canvas').focus({ preventScroll: true }); if (go) pop(); q.tell(go);
+    }
+    function placeAsk(dt) {
+      const q = question, c = mineHere(); if (!c || h.moving() || h.anyOpen()) { answer(false); return; }
+      if ((q.left -= dt) <= 0) { if (!bubble.contains(document.activeElement)) { answer(false); return; } q.left = 1; }        // (the keyboard is on it: it waits)
+      const p = seen(c, 0.6), row = h.row.querySelector('button:not([hidden])') ? h.row.getBoundingClientRect().top - h.stage.getBoundingClientRect().top - 14 : p.t - 120, aim = p.front ? p.x : p.w / 2, half = q.w / 2, high = q.h + 84;
+      const x = clamp(aim, half + 10, Math.max(half + 10, p.w - half - 10)), y = clamp(p.front ? p.y : p.t * 0.5, high, Math.max(high, row));
+      put3(bubble, x - half, y - q.h - 12); put3(tail, clamp(aim - x, 28 - half, half - 28), 0);
+    }
+
+    // ---------- the mark over the one I am looking for ----------
+    function placeMark(dt) {
+      const c = it(); if (marked > 5) { idle = m.path || m.walking || m.hop ? 0 : idle + dt; if (idle > 2) marked = 5; } if (!c || (marked -= dt) <= 0) { endMark(); return; }
+      const p = seen(c, 0.72), edge = 40, inside = p.front && p.x > edge && p.x < p.w - edge && p.y > 100 && p.y < p.t - 100; let x = p.x, y = p.y - 26, a = Math.PI / 2;
+      // Out of sight: at the edge of the screen, on its side. (Behind the camera left is right, and it is further down than anything.)
+      if (!inside) { const cx = p.w / 2, cy = p.t / 2, dx = (p.front ? 1 : -1) * (p.x - cx) || 1, dy = p.front ? p.y - cy : cy, k = Math.min((cx - edge) / Math.abs(dx), (cy - 100) / Math.max(1, Math.abs(dy))); x = cx + dx * k; y = cy + dy * k; a = Math.atan2(dy, dx); }
+      put3(mark, x, y); tip.style.transform = `rotate(${a.toFixed(3)}rad)`; mark.classList.add('on');
+    }
+
+    // ==================== the buttons beside it ====================
+    const b = {
+      name: button({ cls: 'h-btn', icon: 'heart', text: tr('catLifeName') }, h.sure(() => names())), treat: button({ cls: 'h-btn', icon: 'cookie', text: tr('catLifeTreat') }, h.sure(() => treat())),
+      pet: button({ cls: 'h-btn', icon: 'pet', text: tr('catLifeStroke') }, h.sure(() => { if (it() && beside === it()) stroke(); else if (beside) h.visit(beside); })), meet: button({ cls: 'h-btn', icon: 'cat', text: tr('catLifeMeet') }, h.sure(() => { if (beside) meet(beside.kind); })),
+    };
+    b.name.dataset.slot = 'wave'; b.treat.dataset.slot = 'cat'; b.pet.dataset.slot = 'pet'; b.meet.dataset.slot = 'wave'; b.treat.append(make('span', 'h-badge')); for (const k of Object.values(b)) { k.hidden = true; h.row.append(k); }
+    let beside = null;              // the cat the buttons are for
+    function offer(left) {
+      const free = left > 0 && on() && !toss && !question, c = free ? it() : null, mine = !!c && (mineHere() ? mates().near() : away(c) < BESIDE + (b.pet.hidden ? 0 : 0.3)); let n = 0, other = null;
+      if (free && !mine && cats()) { const near = cats().nearest(m.x, m.z); if (near && near.d < (b.pet.hidden ? 1.5 : 1.8)) other = near.cat; }
+      beside = mine ? c : other; const have = mine ? stock() : [], put = (k, may) => { may = may && n < left; h.hide(k, !may); if (may) n++; };
+      put(b.name, mine && !cat.mine && cat.trusts && cat.room); put(b.treat, mine && !c.eating && !full('treats') && have.length > 0); put(b.meet, !!other && !cat && !!other.kind); put(b.pet, !!beside && !beside.eating);
+      if (!b.treat.hidden) picture(have); return n;
+    }
+    // As the hall's own (offer3 in js/hall.js): the thing itself, and how many there are.
+    function picture(have) {
+      const size = innerHeight <= 480 ? (innerWidth < 600 ? 30 : 38) : innerHeight <= 640 ? 46 : 60, key = have[0].key, f = key + size, n = `×${have.reduce((s, i) => s + i.n, 0)}`, badge = b.treat.lastElementChild;
+      if (b.treat.dataset.face !== f) { b.treat.dataset.face = f; b.treat.firstElementChild.replaceWith(item(key, size)); H.ui.sheet(b.treat); } if (badge.textContent !== n) badge.textContent = n;
+    }
+    function tap(c) {
+      if (!on()) return false; if (c === 'mine') { if (!cat || !cat.mine) return false; card(); return true; }
+      if (!c.kind || (cat && cat.mine)) h.visit(c); else if (cat && cat.kind === c.kind) card(); else meet(c.kind); return true;      // (living with mine already: strange ones are stroked, as ever)
+    }
+
+    // ==================== the cards ====================
+    let el = null, sheet = null, name = null, body = null, shown = null, timer = 0;          // shown: { kind, redraw, about, top }: which cat of the garden it is about, and where it begins if it lies below the picture
+    function build() {
+      el = make('section', 'hallp hallct'); sheet = make('div', 'h-sheet hallp-sheet'); const head = make('header', 'hallp-head'); name = make('h2'); body = make('div', 'hallp-body');
+      el.hidden = true; el.tabIndex = -1; name.id = 'hallctTitle'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', name.id);
+      head.append(name, button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => { pop(); close(); })); sheet.append(head, body); el.append(sheet); h.mount.append(el);
+      let pressed = false; el.addEventListener('pointerdown', e => { pressed = e.target === el; }); el.addEventListener('click', e => { if (pressed && e.target === el) close(); });
+    }
+    function open(kind, text, redraw, ...parts) {
+      if (!el) build(); const fresh = !shown, same = shown && shown.kind === kind, held = !fresh && body.contains(document.activeElement), top = body.scrollTop; clearTimeout(timer);
+      shown = { kind, redraw }; el.dataset.kind = kind; name.textContent = text; body.replaceChildren(...parts.filter(Boolean)); H.ui.sheet(el);
+      if (fresh) { el.hidden = false; void el.offsetWidth; el.classList.add('on'); h.cover(); dialog(el, { onEscape: close }); } else if (held) el.focus({ preventScroll: true });
+      body.scrollTop = same ? top : 0; shown.top = sheet.offsetLeft < 8 ? sheet.offsetTop - 8 : 0;
+    }
+    function keep(above) {
+      const c = !shown ? (beside && Object.values(b).some(k => !k.hidden) ? beside : null) : !shown.top ? null : shown.about ? cats() && cats().here.find(k => k.kind === shown.about) : it();
+      return c && away(c) < 7 ? { x: c.x, y: c.y || 0, z: c.z, top: shown ? shown.top : above } : null;
+    }
+    function close() {
+      if (!shown) return; shown = null; el.classList.remove('on'); endDialog(el); timer = setTimeout(() => { el.hidden = true; body.textContent = ''; }, still() ? 0 : FADE); h.uncover();
+    }
+    const chosen = go => () => { pop(); close(); if (go) go(); };
+    const row = (...l) => { const r = make('div', 'hallct-row'); r.append(...l.filter(Boolean)); return r; };
+    const note = (text, sign) => { const p = make('p', 'hallct-note'); p.append(icon(sign), make('span', '', text)); return p; };
+    const photo = (kind, wear, size) => (H.catBody && H.catBody.picture ? H.catBody.picture(kind, size, wear) : icon('cat'));
+    // How many different things make the atelier grow once.
+    const things = () => (H.atelierPlan ? H.atelierPlan.LEVELS[P.ROOM.level - 1].most : 5);
+    // Its picture, what kind it is and how it is by nature.
+    function top(kind, wear, lead, more = null) {
+      const box = make('div', 'hallct-top'), pic = make('div', 'hallct-photo'), text = make('div', 'hallct-words'), c = P.character(P.kind(kind).character), chips = make('p', 'hallct-chips');
+      pic.append(photo(kind, wear, 300)); if (more) chips.append(make('span', 'play-chip', more)); chips.append(make('span', 'play-chip', says(c.name))); text.append(chips, make('p', 'hallct-lead', lead || says(c.text))); box.append(pic, text); return box;
+    }
+
+    // One nobody has made friends with yet, as far as I am concerned.
+    function meet(kind) {
+      const k = P.kind(kind); if (!k) return; if (cat && (cat.mine || cat.kind === kind)) { card(); return; }
+      const go = button({ cls: 'h-btn main', icon: 'heart', text: tr(cat ? 'catLifeSwap' : 'catLifeClaim') }, () => { if (cat && (cat.treats || cat.pets)) { pop(); sure(kind); } else claim(kind, go); });
+      const pet = button({ cls: 'h-btn soft', icon: 'pet', text: tr('catLifeStroke') }, chosen(() => { const c = cats() && cats().here.find(o => o.kind === kind); if (c) h.visit(c); }));
+      open('meet', P.say(k), null, top(kind, null), cat && note(tr('catLifeNow', { cat: title() }), 'heart'), row(go, pet), note(tr('catLifeMany'), 'people'), !(cat && cat.room) && note(tr('catLifeNeeds', { n: things() }), 'home')); shown.about = kind;
+    }
+    // What has grown between me and the first one would be lost: that is asked, here and nowhere else.
+    function sure(kind) {
+      const yes = button({ cls: 'h-btn main', text: tr('catLifeSwapYes') }, () => claim(kind, yes)), stay = button({ cls: 'h-btn soft', text: tr('catLifeSwapNo') }, () => { pop(); meet(kind); });
+      open('sure', tr('catLifeSwapAsk'), null, top(kind, null, tr('catLifeSwapText', { cat: title() })), row(yes, stay)); shown.about = kind; stay.focus({ preventScroll: true });
+    }
+    async function resume(n) { await load(); if (P && P.KINDS[n] && on() && zoneOf(room) && !h.anyOpen() && !h.moving()) meet(P.KINDS[n].key); }
+    async function claim(kind, press) {
+      const guest = () => { close(); setTimeout(() => h.ask('claim', { plot: P.KINDS.indexOf(P.kind(kind)) }), 60); };
+      if (busy) return; if (!me.id) { guest(); return; } if (!h.member()) { close(); say(tr('catLifeSignupFirst'), 5); return; }
+      busy = true; press.setAttribute('aria-disabled', 'true');
+      // I may have a friend already and not have been told yet (a slow line): never lost without asking.
+      if (known !== me.id) { await load(); if (known !== me.id || cat) { busy = false; press.removeAttribute('aria-disabled'); if (!cat) toast(tr('catLifeFailed')); else if (shown) meet(kind); return; } }
+      const r = await D.claim(kind); busy = false; press.removeAttribute('aria-disabled');
+      if (!r.ok) { if (r.reason === 'signin') guest(); else toast(tr('catLifeFailed')); return; }
+      close(); changed(r.cat); cheer(tr('catLifeClaimed'), 'heart', 0.3); say(tr('catLifeClaimedText'), 8);
+    }
+
+    // The one I have claimed, or mine.
+    function card() { if (!cat) return; if (cat.mine) own(); else friend(); }
+    function friend() {
+      if (cat.mine) { own(); return; } const c = claimed(), have = stock(), fed = !have.length || full('treats'); let act, more = null;
+      if (cat.trusts && cat.room) act = row(button({ cls: 'h-btn main', icon: 'heart', text: tr('catLifeName') }, () => { pop(); names(); }));
+      else if (!c || away(c) > 7) act = row(button({ cls: 'h-btn main', icon: 'walk', text: tr('catLifeFindIt') }, chosen(find)));
+      else act = row(!fed && button({ cls: 'h-btn main', icon: 'cookie', text: tr('catLifeTreat') }, chosen(() => treat())), button({ cls: `h-btn ${fed ? 'main' : 'mint'}`, icon: 'pet', text: tr('catLifeStroke') }, chosen(stroke)));
+      if (!cat.trusts) more = note(likes(), 'heart');
+      else if (!cat.room) { more = make('div', 'hallct-wait'); more.append(make('strong', '', tr('catLifeWait')), make('p', '', tr('catLifeWaitText', { n: things() })), button({ cls: 'h-btn small main', icon: 'home', text: tr('catLifeToAtelier') }, chosen(toHome))); }
+      open('friend', title(), friend, top(cat.kind, null, feels()), act, more, !cat.trusts && !have.length && !full('treats') && H.ui.games(settings));
+      if (cat.trusts && !cat.room) grown();
+    }
+    // My atelier may have grown since it was last asked.
+    let askedAt = -1e9; function grown() { if (now() - askedAt < 20000) return; askedAt = now(); D.mine(true).then(r => { if (r.ok && r.cat && r.cat.room !== (cat && cat.room)) changed(r.cat); }); }
+
+    // ---------- its name ----------
+    function names() {
+      if (!cat || !cat.trusts) return; let picked = cat.name; const list = make('div', 'hallct-names'), go = button({ cls: 'h-btn main', icon: 'heart', text: '' }, () => { if (picked && picked !== cat.name) call(picked, go); }), foot = row(go);
+      list.setAttribute('role', 'group'); list.setAttribute('aria-label', tr('catLifeNameAsk')); foot.classList.add('stay');
+      const choose = () => { for (const o of list.children) o.setAttribute('aria-pressed', String(o.dataset.key === picked)); go.lastElementChild.textContent = picked ? tr('catLifeNameThis', { name: P.say(P.name(picked)) }) : tr('catLifeNamePick'); if (picked && picked !== cat.name) go.removeAttribute('aria-disabled'); else go.setAttribute('aria-disabled', 'true'); };
+      for (const n of P.NAMES) { const o = button({ cls: 'h-tab', text: P.say(n) }, () => { pop(); picked = n.key; choose(); }); o.dataset.key = n.key; list.append(o); } choose();
+      open('names', tr('catLifeNameAsk'), null, top(cat.kind, dressed(cat), tr(cat.mine ? 'catLifeRenameText' : 'catLifeNameText')), list, foot);
+    }
+    async function call(key, press) {
+      if (busy) return; const first = !cat.mine; busy = true; press.setAttribute('aria-disabled', 'true'); const r = await D.name(key); busy = false; press.removeAttribute('aria-disabled');
+      if (!r.ok) { if (r.reason === 'room') { changed(r.cat); if (shown) friend(); } else toast(tr('catLifeFailed')); return; }
+      changed(r.cat); sound.play('glee'); if (!shown) { say(tr(first ? 'catLifeWelcome' : 'catLifeRenamed', { name: title() }), 6); return; } if (!first) { own(); return; }
+      open('welcome', tr('catLifeWelcome', { name: title() }), null, top(cat.kind, null, tr('catLifeWelcomeText')), row(button({ cls: 'h-btn main', icon: 'home', text: tr('catLifeMeetHome') }, chosen(toHome)), button({ cls: 'h-btn soft', text: tr('catLifeLater') }, chosen())));
+    }
+
+    // ---------- mine ----------
+    function own() {
+      const w = D.walks(settings) ? walks() : null, here = !!mineHere(), wants = w && !w.on && w.offer ? w.offer() : null, learnt = cat.tricks.map(P.trick).filter(Boolean);
+      const stroll = w && (w.on ? button({ cls: 'h-btn main', icon: 'home', text: tr('catLifeWalkEnd') }, chosen(() => w.stop())) : button({ cls: 'h-btn main', icon: 'walk', text: tr('catLifeWalk') }, chosen(() => w.start(wants ? wants.key : null))));
+      const act = row(stroll, here ? button({ cls: 'h-btn mint', icon: 'sparkle', text: tr('catLifePlay') }, chosen(play)) : !(room && room.id === homeId()) && button({ cls: `h-btn ${stroll ? 'mint' : 'main'}`, icon: 'home', text: tr('catLifeMeetHome') }, chosen(toHome)), D.dresses(settings) && button({ cls: 'h-btn pink', icon: 'bow', text: tr('catLifeDress') }, () => { pop(); dress(); }));
+      const care = here && row(stock().length > 0 && !full('treats') && button({ cls: 'h-btn small lilac', icon: 'cookie', text: tr('catLifeTreat') }, chosen(() => treat())), button({ cls: 'h-btn small blue', icon: 'pet', text: tr('catLifeStroke') }, chosen(stroke)));
+      const can = make('section', 'hallct-can'); can.append(make('h3', '', tr('catLifeCan')));
+      for (const sort of ['charm', 'skill']) {
+        const l = learnt.filter(t => t.sort === sort); if (!l.length) continue; const box = make('div', 'hallct-tricks'); box.append(make('small', '', tr(sort === 'charm' ? 'catLifeCharms' : 'catLifeSkills')));
+        for (const t of l) box.append(button({ cls: `h-tab ${sort}`, text: P.say(t) }, chosen(() => show(t.key)))); can.append(box);
+      }
+      can.append(make('p', 'hallct-soft', tr(!learnt.length ? 'catLifeCanNone' : here ? 'catLifeCanTap' : 'catLifeCanFar')));
+      open('mine', title(), own, top(cat.kind, dressed(cat), wants && wants.line ? tr('catLifeWish', { line: wants.line }) : tr(here ? 'catLifeWithMe' : 'catLifeAtHome'), P.say(P.kind(cat.kind))), act, care, can, row(button({ cls: 'h-btn small soft', icon: 'pencil', text: tr('catLifeRename') }, () => { pop(); names(); })));
+    }
+
+    // ---------- which treat ----------
+    function choose(have) {
+      const grid = make('div', 'hallc-grid'); for (const { key, n } of have) { const t = button({ cls: 'h-tile', text: window.hallItemName(key), label: tr('hallPanelSnack', { name: window.hallItemName(key), n }) }, chosen(() => treat(key))); t.dataset.slot = 'cat'; t.prepend(item(key, 66)); t.append(make('span', 'h-badge', `×${n}`)); grid.append(t); }
+      open('treats', tr('hallCatFeedTitle'), null, grid);
+    }
+
+    // ---------- what it wears ----------
+    let place = 'neck', tried = null, step = '';             // tried: looked at and not put on yet · step: 'sure' before fruits are spent
+    function dress() { if (!cat || !cat.mine) return; tried = null; step = ''; draw(); }
+    function draw() {
+      if (!cat.mine) return; const key = tried || cat.wear[place] || null, w = key && P.wear(key), have = H.fruits && H.fruits.have != null ? H.fruits.have : null, wear = { ...dressed(cat), [place]: key };
+      const box = make('div', 'hallct-top'), pic = make('div', 'hallct-photo'), text = make('div', 'hallct-words'); pic.append(photo(cat.kind, wear, 300)); text.append(make('strong', 'hallct-called', w ? P.say(w) : tr('catLifeNothingOn')), action(w, have)); box.append(pic, text);
+      const purse = make('p', 'hallas-purse'), tabs = make('div', 'hallct-tabs'), grid = make('div', 'hallct-things'); purse.append(icon('fruit'), make('b', '', have == null ? '–' : String(have))); purse.setAttribute('role', 'img'); purse.setAttribute('aria-label', have == null ? tr('atelierShopFruitsNone') : tr('atelierShopFruits', { n: have }));
+      tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', tr('catLifeDress'));
+      for (const [p, sign] of PLACES) { const t = button({ cls: 'h-tab', icon: sign, text: tr(`catLifePlace_${p}`) }, () => { if (place === p) return; pop(); place = p; tried = null; step = ''; draw(); }); t.dataset.slot = t.dataset.key = p; t.setAttribute('aria-pressed', String(p === place)); tabs.append(t); } tabs.append(purse);
+      for (const k of P.WEAR.filter(o => o.place === place)) {
+        const has = cat.own.includes(k.key), worn = cat.wear[place] === k.key, tag = make('span', 'hallas-cost'), t = button({ cls: 'h-tile', text: P.say(k) }, () => { pop(); tried = k.key; step = ''; draw(); });
+        if (has) { tag.append(icon(worn ? 'heart' : 'check'), make('b', '', tr(worn ? 'catLifeWorn' : 'catLifeOwn'))); tag.classList.add('own'); } else if (k.price) { tag.append(icon('fruit'), make('b', '', String(k.price))); tag.classList.toggle('dear', have != null && k.price > have); } else { tag.append(icon('gift'), make('b', '', tr('catLifeGift'))); tag.classList.add('gift'); }
+        t.dataset.key = k.key; t.prepend(photo(cat.kind, { [place]: k.key, patches: wear.patches }, 168)); t.append(tag); t.setAttribute('aria-pressed', String(k.key === key)); grid.append(t);
+      }
+      const a = document.activeElement, held = shown && body.contains(a) ? a.dataset.key : null; open('dress', tr('catLifeDressTitle', { name: title() }), draw, box, tabs, grid);
+      const again = held && body.querySelector(`[data-key="${held}"]`); if (again) again.focus({ preventScroll: true });
+    }
+    // What can be done with it: put on, take off, get, or how it is come by.
+    function action(w, have) {
+      const box = make('div', 'hallct-do'), soft = text => make('p', 'hallct-soft', text); if (!w) { box.append(soft(tr('catLifeTry'))); return box; }
+      if (cat.own.includes(w.key)) { const worn = cat.wear[w.place] === w.key; box.append(button({ cls: `h-btn ${worn ? 'soft' : 'main'}`, text: tr(worn ? 'catLifeTakeOff' : 'catLifePutOn') }, e => put(w.place, worn ? null : w.key, e.currentTarget))); }
+      else if (!w.price) box.append(soft(tr('catLifeGiftHow')));
+      else if (have != null && have < w.price) box.append(soft(tr('atelierShopFew', { n: w.price - have })));
+      else if (step !== 'sure') box.append(button({ cls: 'h-btn main', icon: 'fruit', text: tr('atelierShopBuy', { n: w.price }) }, () => { pop(); step = 'sure'; draw(); body.querySelector('.hallct-do .soft').focus({ preventScroll: true }); }));
+      else box.append(soft(tr('atelierShopSure', { n: w.price })), button({ cls: 'h-btn main', text: tr('catLifeGetYes') }, e => get(w, e.currentTarget)), button({ cls: 'h-btn soft', text: tr('catLifeNotNow') }, () => { pop(); step = ''; draw(); }));
+      return box;
+    }
+    const proud = () => { const c = mineHere(); if (c && c.body) c.body.mood('proud'); }, redraw = () => { if (shown && shown.kind === 'dress') draw(); };
+    async function put(at, key, press) {
+      if (busy) return; busy = true; press.setAttribute('aria-disabled', 'true'); pop(); const r = await D.wear(at, key); busy = false; if (!r.ok) { toast(tr('catLifeFailed')); redraw(); return; }
+      tried = null; changed(r.cat); if (key) proud();
+    }
+    async function get(w, press) {
+      if (busy) return; busy = true; press.setAttribute('aria-disabled', 'true'); const r = await D.buy(w.key); step = ''; if (r.fruits != null && H.fruits) H.fruits.set(r.fruits);
+      if (!r.ok && r.reason !== 'has') { busy = false; toast(tr('catLifeFailed')); redraw(); return; }
+      sound.play('glee'); const worn = await D.wear(w.place, w.key); busy = false; if (worn.ok && tried === w.key) tried = null; changed((worn.ok ? worn : r).cat); if (worn.ok) proud();
+    }
+
+    // ==================== coming, going, every frame ====================
+    function enter(to) {
+      room = to; const at = ++turn; if (cat && cat.trusts && !cat.mine && !cat.room) grown();
+      const s = seeking; seeking = null; if (s && to && to.id === s.room && now() - s.at < 20000) setTimeout(() => { if (at !== turn || h.anyOpen()) return; if (!cat) say(tr('catLifeNone'), 7); else if (!cat.mine) lead(); }, 900);
+      if (on()) faceNow();
+    }
+    function leave() { turn++; room = null; toss = beside = null; endMark(); answer(false); if (word) { word = null; cheerEl.classList.remove('on'); } for (const k of Object.values(b)) k.hidden = true; }
+    function update(dt) {
+      if (!on()) return; if ((look -= dt) <= 0) { look = 0.25; faceNow(); }
+      if (toss) hand(); if (word) placeWord(dt); else if (words.length) nextWord(); if (question) placeAsk(dt); if (marked != null) placeMark(dt);
+    }
+    return life;
+  }
+})(window.Hall);

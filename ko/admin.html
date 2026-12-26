@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-222214">
-<link rel="stylesheet" href="/css/kit.css?v=20261226-222214">
-<link rel="stylesheet" href="/css/base.css?v=20261226-222214">
-<link rel="stylesheet" href="/css/admin.css?v=20261226-222214">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-225738">
+<link rel="stylesheet" href="/css/kit.css?v=20261226-225738">
+<link rel="stylesheet" href="/css/base.css?v=20261226-225738">
+<link rel="stylesheet" href="/css/admin.css?v=20261226-225738">
 </head>
 
 <body>
@@ -558,7 +558,7 @@
                 <div class="admin-range"><input id="adminHallPerMinute" type="range" min="240" max="1500" step="60" data-setting="hallPerMinute" disabled><output for="adminHallPerMinute" data-setting-output="hallPerMinute">720</output></div>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallCatEnabled" disabled> <strong>고양이</strong> — 작가 방 4개마다 한 마리씩 생겨(적어도 한 마리) 메인 룸과 작가 방을 돌아다니며 바닥이나 벤치에서 쉽니다. 방문자는 게임에서 받은 고양이 간식을 곁에서 줄 수 있습니다.</label>
+                <label><input type="checkbox" data-setting="hallCatEnabled" disabled> <strong>전시장 고양이</strong> — "고양이 키우기" 카드의 고양이 키우기가 꺼져 있을 때만 쓰입니다. 작가 방 4개마다 한 마리씩 생겨(적어도 한 마리) 메인 룸과 작가 방을 돌아다니며 바닥이나 벤치에서 쉽니다. 방문자는 게임에서 받은 고양이 간식을 곁에서 줄 수 있습니다.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallSoundDefault" disabled> <strong>배경음악 기본 켜기</strong> — 방문자는 전시장 화면에서 언제든 끌 수 있습니다. 브라우저 규칙 때문에 첫 터치·클릭 뒤부터 들립니다.</label>
@@ -654,6 +654,30 @@
               </div>
             </div>
             <div class="admin-option-card">
+              <h3><span class="hi hi-cat" aria-hidden="true"></span>고양이 키우기</h3>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="catsEnabled" disabled> <strong>고양이 키우기</strong> — 전시장을 돌아다니던 고양이 대신, 12종의 고양이가 정원과 마을에 삽니다. 회원은 한 마리를 찜하고 간식과 쓰다듬기로 친해진 뒤, 아뜰리에가 한 번 넓어지면 이름을 짓고 함께 삽니다. 여러 회원이 같은 고양이를 찜해도 저마다 자기 고양이가 됩니다. "3D 전시장", "우리의 정원", "내 아뜰리에" 카드의 사용이 모두 켜져 있어야 합니다. DB 업데이트 <code>cats</code>가 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다. 끄면 예전 전시장 고양이로 돌아가고, 회원의 고양이와 배운 재주는 그대로 남습니다.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="catWalksEnabled" disabled> <strong>고양이와 산책</strong> — 고양이가 가고 싶은 곳을 말하고 바닥의 발자국으로 길을 보여 줍니다. 1분 넘게 함께 걸으면 어느 길이든 산책으로 셉니다. DB 업데이트 <code>cat_walks</code>가 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="catWearEnabled" disabled> <strong>고양이 꾸미기</strong> — 목걸이·모자·날개 같은 꾸미기를 그림열매로 사거나 산책 선물로 받아 입힙니다. DB 업데이트 <code>cat_walks</code>가 적용되면 스스로 켜집니다. 끄면 새로 사거나 갈아입힐 수 없고, 가진 것은 그대로 남습니다.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminCatTreats">고양이가 <strong>나를 믿기까지 필요한 간식 수</strong>: 쓰다듬기도 두 번 필요합니다. 이미 믿게 된 고양이는 그대로입니다. <em>(기본: 5)</em></label>
+                <div class="admin-range"><input id="adminCatTreats" type="range" min="1" max="20" step="1" data-setting="catTreats" disabled><output for="adminCatTreats" data-setting-output="catTreats">5</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminCatTreatsDay">하루에 줄 수 있는 <strong>고양이 간식 수</strong>: 넘으면 간식을 쓰지 않고 "오늘은 충분해요" 라고 답합니다. <em>(기본: 3)</em></label>
+                <div class="admin-range"><input id="adminCatTreatsDay" type="range" min="1" max="10" step="1" data-setting="catTreatsPerDay" disabled><output for="adminCatTreatsDay" data-setting-output="catTreatsPerDay">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminCatGifts">하루에 <strong>산책에서 찾는 선물 수</strong>: 그림열매 2개나 고양이 간식 1개입니다. 산책을 여러 번 해서 받는 특별한 선물은 세지 않습니다. 0 이면 특별한 선물만 나옵니다. <em>(기본: 2)</em></label>
+                <div class="admin-range"><input id="adminCatGifts" type="range" min="0" max="10" step="1" data-setting="catWalkGifts" disabled><output for="adminCatGifts" data-setting-output="catWalkGifts">2</output></div>
+              </div>
+            </div>
+            <div class="admin-option-card">
               <h3><span class="hi hi-g-brick" aria-hidden="true"></span>미니 게임</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="miniGamesEnabled" disabled> <strong>미니 게임 사용</strong> — 끄면 <code>/ko/game</code> 에 안내문만 보이고, 홈·메뉴의 입구와 정원의 놀이판이 숨겨지며, 아이템도 나오지 않습니다.</label>
@@ -685,7 +709,7 @@
                 <div class="admin-range"><input id="adminMiniFruitChance" type="range" min="0" max="100" step="5" data-setting="miniFruitChance" disabled><output for="adminMiniFruitChance" data-setting-output="miniFruitChance">50</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminMiniCatTreat">아이템이 나올 때 <strong>고양이 간식</strong>일 확률(%): 다섯 게임 모두 같습니다. 나머지는 게임마다 정해진 꾸미기 아이템과 간식입니다. 열매가 나온 판은 세지 않으므로, 열매 확률이 50%이면 전체 판에서는 이 값의 절반쯤 나옵니다. 0 이거나 고양이를 꺼 두면 나오지 않습니다. <em>(기본: 20%. "DB 업데이트" 의 0083 을 적용하면 동작합니다)</em></label>
+                <label for="adminMiniCatTreat">아이템이 나올 때 <strong>고양이 간식</strong>일 확률(%): 다섯 게임 모두 같습니다. 나머지는 게임마다 정해진 꾸미기 아이템과 간식입니다. 열매가 나온 판은 세지 않으므로, 열매 확률이 50%이면 전체 판에서는 이 값의 절반쯤 나옵니다. 고양이를 찜한 회원에게는 이 값의 두 배로 나옵니다("DB 업데이트" 의 <code>cats</code> 를 적용한 뒤부터). 0 이거나, 전시장 고양이와 고양이 키우기를 모두 꺼 두면 나오지 않습니다. <em>(기본: 20%. "DB 업데이트" 의 0083 을 적용하면 동작합니다)</em></label>
                 <div class="admin-range"><input id="adminMiniCatTreat" type="range" min="0" max="100" step="5" data-setting="miniCatTreat" disabled><output for="adminMiniCatTreat" data-setting-output="miniCatTreat">20</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
@@ -1073,17 +1097,17 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261226-222214"></script>
-<script src="/js/i18n/ko.js?v=20261226-222214"></script>
-<script src="/js/common.js?v=20261226-222214"></script>
-<script src="/js/auth.js?v=20261226-222214"></script>
-<script src="/js/guest.js?v=20261226-222214"></script>
-<script src="/js/notifications.js?v=20261226-222214"></script>
-<script src="/js/push.js?v=20261226-222214"></script>
-<script src="/js/color-engine.js?v=20261226-222214"></script>
-<script src="/js/matching.js?v=20261226-222214"></script>
-<script src="/js/admin-db.js?v=20261226-222214"></script>
-<script src="/js/admin.js?v=20261226-222214"></script>
+<script src="/js/supabase-client.js?v=20261226-225738"></script>
+<script src="/js/i18n/ko.js?v=20261226-225738"></script>
+<script src="/js/common.js?v=20261226-225738"></script>
+<script src="/js/auth.js?v=20261226-225738"></script>
+<script src="/js/guest.js?v=20261226-225738"></script>
+<script src="/js/notifications.js?v=20261226-225738"></script>
+<script src="/js/push.js?v=20261226-225738"></script>
+<script src="/js/color-engine.js?v=20261226-225738"></script>
+<script src="/js/matching.js?v=20261226-225738"></script>
+<script src="/js/admin-db.js?v=20261226-225738"></script>
+<script src="/js/admin.js?v=20261226-225738"></script>
 
 </body>
 </html>

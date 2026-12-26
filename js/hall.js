@@ -43,7 +43,7 @@
   // the option is on (friends()); otherwise the hall's own cats are all there is, and what follows them below.
   let mates = { mine: null, here: [], c: undefined, busy: false, set() {}, others() {}, heard() {}, tapped() {}, enter() {}, leave() {}, update() {} };
   let walks = { on: false, isOpen: false, enter() {}, leave() {}, update() {}, seen() {}, close() {} };
-  let life = { on: false, isOpen: false, cat: null, load: async () => {}, enter() {}, leave() {}, tap: () => false, offer: () => 0, hint: () => null, bag() {}, update() {}, close() {} };
+  let life = { on: false, isOpen: false, cat: null, load: async () => {}, enter() {}, leave() {}, tap: () => false, offer: () => 0, hint: () => null, bag() {}, resume() {}, update() {}, close() {} };
   const friends = () => !!H.catData && H.catData.has(settings);
   let guide = { on: false, start() {}, update() {}, told() {}, takes: () => false, newcomer() {} };       // until js/hall-guide.js has put it there
   let rooms = [], byId = new Map(), all = [], room = null;      // all: with those of artists I have blocked
@@ -212,6 +212,7 @@
     else if (kind === 'present') toBox(true);
     else if (kind === 'garden') { if ((!garden.zone || (garden.village && want.colors && (garden.home || {}).village !== garden.village)) && garden.on) { goTo(H.gardenPlan.roomId(1)); await pause(400); while (moving) await pause(100); } garden.resume(want); }
     else if (kind === 'lot') await village.resume(want.plot);
+    else if (kind === 'claim') life.resume(want.plot);
     else if (kind === 'letter') { if (atelier.writeLetter) atelier.writeLetter(); }
     else if (kind === 'atelier') goTo('atelier');        // ('polaroid': nothing more to do, I am back in that room)
     else if (kind === 'items' || kind === 'photo') openCloset();
@@ -284,7 +285,7 @@
     if (H.feel && H.feelTray && H.feelingsOn(settings)) { feel = H.feel.create({ stage: root, world, actors, sound, say, send: a => net.act(a) }); tray = H.feelTray.create({ stage: root, sound, onPick: express, pushScreen, popScreen }); }
     actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.resume();
     if (H.magic) { magic = H.magic.create({ stage: root, actors, sound, say }); actors.onTreat = (kind, pair, key) => magic.began(key, pair); }
-    garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, row: can.pet.parentElement, hide, sure, net: () => net, say, ask, walk, goTo, anyOpen, cover, uncover, takes: name => guide.takes(name), filled: gardenFilled, mayVisit: id => (atelier.mayVisit ? atelier.mayVisit(id) : Promise.resolve(false)), view: viewWork, look: () => mine.look, dress: wear,
+    garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, row: can.pet.parentElement, hide, sure, net: () => net, say, ask, walk, goTo, anyOpen, cover, uncover, takes: name => guide.takes(name), filled: gardenFilled, mayVisit: id => (atelier.mayVisit ? atelier.mayVisit(id) : Promise.resolve(false)), view: viewWork, look: () => mine.look, dress: wear, life: () => life,
       workOf: id => { for (const r of rooms) for (const w of r.works) if (String(w.id) === String(id)) return w; return null; } });
     if (H.gardenPads) pads = H.gardenPads.create({ THREE, world, actors, sound, settings, reduced, row: can.pet.parentElement, say, walk, anyOpen, cover, uncover, hide, sure, held: () => garden.holding, putDown: () => { if (garden.putDown) garden.putDown(); }, onWork: seePlayed, onItem: won, onHall: slot => { if (slot) openBag(slot); else openCloset(); } });
     if (H.atelier) atelier = H.atelier.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, net: () => net, row: can.pet.parentElement, say, ask, walk, goTo, toSeat, anyOpen, cover, uncover, hide, sure, calm, pushScreen, popScreen, member, room: () => room, moving: () => moving,
@@ -296,7 +297,7 @@
       over: () => [closet, panels, join, garden, pads, parcel, atelier, village, life, walks].some(p => p.isOpen),
       sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || params.has('letters') || /^(atelier|village)/.test(params.get('room') || ''))),
       fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : soakFor > 0 ? clamp(soakFor / lookFor(), 0, 1) : 0),
-      near: () => (!can.pet.hidden ? 'cat' : beside && !can.snack.hidden && !actors.me.seat ? 'share' : '') });
+      near: () => (!can.pet.hidden || life.strokes ? 'cat' : beside && !can.snack.hidden && !actors.me.seat ? 'share' : '') });
     const toLane = () => { if (H.gardenHomes && atelier.villageOn) lane = H.gardenHomes.create({ world, actors, row: can.pet.parentElement, hide, walk, anyOpen, say, held: () => !!garden.pouring, ready: () => !guide.on && !eating && !moving, village: () => atelier.village(), net: () => net, member, pass: () => { if (guide.pass) guide.pass(); } }); };
     const none = village, lots = !!H.villageLife && atelier.on && !!H.gardenData && !!H.gardenData.hasLots && H.gardenData.hasLots(settings);
     if (lots) village = H.villageLife.create({ THREE, world, actors, sound, settings, reduced, mount, row: can.pet.parentElement, hide, sure, walk, anyOpen, cover, uncover, say, ask, member, garden: () => garden, net: () => net, held: () => !!garden.pouring, ready: () => !guide.on && !eating && !moving, changed: () => joinRooms({ rooms, byId, all }) });
@@ -697,7 +698,7 @@
   function openMenu() {
     if (moving) return; cover();
     const own = atelier.room('atelier'), near = [own, village.home() && byId.get(village.home())].filter(Boolean), others = rooms.filter(r => !near.includes(r)), listed = [others[0], ...near, ...others.slice(1)];       // mine second, right after the main room, and then the village I live in
-    panels.menu({ rooms: byId.has(room.id) ? listed : [...listed, room], current: room.id, count: net.count, signedIn: mine.signedIn, flowers: mine.signedIn && me.memberType === 'artist' ? mine.flowers : null, items: mine.items, ready: mine.ready, gift: gift(), onPeople: watching() ? openPeople : null,
+    panels.menu({ rooms: byId.has(room.id) ? listed : [...listed, room], current: room.id, count: net.count, signedIn: mine.signedIn, flowers: mine.signedIn && me.memberType === 'artist' ? mine.flowers : null, items: mine.items, ready: mine.ready, gift: gift(), cat: life.cat, onCat: life.on ? () => life.find() : null, onPeople: watching() ? openPeople : null,
       onVillage: atelier.villageOn ? atelier.village : null, onRoom: id => goTo(id, true), onCloset: openCloset, onBag: openBag, onSignIn: kind => { ask(typeof kind === 'string' ? kind : 'hello'); }, onHelp: () => { cover(); panels.help({ garden: garden.on, atelier: atelier.on, village: rooms.some(r => r.village), onGuide: settings.hallGuideEnabled === false || !H.guide ? null : kind => { if (room.kind === 'atelier' && kind === 'hall') goTo('main'); guide.start(kind); } }); } });
   }
   // My snacks, or the cat's treats: the one I pick is eaten, or taken to the cat.
@@ -990,7 +991,7 @@
     if (dark > 6) { root.classList.remove('failed'); root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true'); } dark = 0;
     const m = actors.me; if (seen != null) seen += H.util.turnTo(seenTo, seen) * Math.min(1, dt * 7);      // (as fast as the doll turns)
     if (seen != null && front == null && (m.walking || (performance.now() > seenTill && Math.abs(H.util.turnTo(seen, m.yaw)) < 0.005))) seen = null;
-    world.follow({ x: m.x, z: m.z, yaw: seen != null ? seen : m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, along: mate() || garden.beheld, keep: tray && tray.isOpen ? tray.keep(m) : cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : room.kind === 'atelier' && box.on && !can.give.hidden && atBox() ? { ...box.at, y: 0.1, top: above } : m.size < 0.9 && !moving && root.classList.contains('can') ? { x: m.x, y: 0.12 + (m.seat ? m.seat.y : 0), z: m.z, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); box.update(dt); guide.update(dt); actors.closer(world.camera); actors.clearView(world.camera); world.render(); if (greet) greet.update();
+    world.follow({ x: m.x, z: m.z, yaw: seen != null ? seen : m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, along: mate() || garden.beheld, keep: tray && tray.isOpen ? tray.keep(m) : life.keep && life.keep(above) ? life.keep(above) : cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : room.kind === 'atelier' && box.on && !can.give.hidden && atBox() ? { ...box.at, y: 0.1, top: above } : m.size < 0.9 && !moving && root.classList.contains('can') ? { x: m.x, y: 0.12 + (m.seat ? m.seat.y : 0), z: m.z, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); box.update(dt); guide.update(dt); actors.closer(world.camera); actors.clearView(world.camera); world.render(); if (greet) greet.update();
     if (magic) magic.update(!moving && !guide.on && !anyOpen());
     if (feel) { feel.update(); tray.update({ on: !moving && !guide.on && !anyOpen() && !atelier.arranging && $('hallAsk').hidden, near: toTell() != null, walking: m.walking }); }
     treasure.update(dt); lane.update(dt); village.update(dt);

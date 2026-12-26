@@ -5,7 +5,8 @@
 //
 // Hall.panels.create({ mount, sound }) -> panels     one panel is open at a time
 //   panels.menu({ rooms, current, count, signedIn, gift, flowers, items, ready,
-//                 onVillage(), onRoom(id), onCloset(), onBag(slot), onSignIn(kind), onHelp(), onPeople() })
+//                 cat, onCat(), onVillage(), onRoom(id), onCloset(), onBag(slot), onSignIn(kind), onHelp(), onPeople() })
+//        onCat: to the cat I have made friends with, or am going to (js/hall-cat-life.js); null while there are none. cat: that Cat, or null
 //        onPeople: for an admin, who is here; else null · onVillage: to other people's ateliers; null while there is no village
 //        rooms: [Room]; current: id of the room we are in; count: people in it;
 //        flowers: how many my artworks have been given in all (null: not an artist, or signed out);
@@ -86,7 +87,7 @@
     const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
 
     // ---------- the menu ----------
-    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null, onVillage = null }) {
+    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null, onVillage = null, cat = null, onCat = null }) {
       const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
 
       const place = make('div', 'h-card hallp-here'), words = make('div');
@@ -104,6 +105,7 @@
         const f = make('div', 'hallp-flowers'); f.append(icon('flower'), make('span', '', tr('hallPanelFlowers')), make('strong', '', tr('hallPanelFlowersN', { n: flowers.toLocaleString() }))); side.append(f);
       }
       const doing = make('div', 'hallp-doing'); if (onVillage) doing.append(button({ cls: 'h-btn hallp-village', icon: 'home', text: tr('villageTitle') }, chosen(onVillage)));
+      if (onCat) doing.append(friend(cat, chosen(onCat)));
       if (signedIn || H.ui.games(settings)) for (const slot of BAGS) if (slot !== 'cat' || settings.hallCatEnabled !== false) doing.append(signedIn ? bagOf(slot, ready ? items : null, chosen(() => onBag(slot))) : lockedBag(slot, chosen(() => onSignIn(slot))));
       doing.append(button({ cls: 'h-btn hallp-dress', icon: 'hanger', text: tr('hallClosetTitle') }, chosen(onCloset)), button({ cls: 'h-btn hallp-how', icon: 'help', text: tr('hallHelp') }, chosen(onHelp)));
       side.append(doing); H.ui.sheet(el);
@@ -116,6 +118,11 @@
       const away = make('nav', 'hallp-away'); away.setAttribute('aria-label', 'Weavo');
       away.append(link(`/${CURRENT_LANG}/`, 'home', 'hallPanelHome'), link(`/${CURRENT_LANG}/artworks`, 'gallery', 'hallPanelArtworks'));
       show('menu', tr('hallMenu'), side, main, away);
+    }
+    // My cat by its name and face; one I am still making friends with, or none yet: the way to it.
+    function friend(cat, go) {
+      const P = H.catPlan, b = button({ cls: 'h-btn hallp-friend', icon: cat ? null : 'cat', text: cat && cat.mine && cat.name ? P.say(P.name(cat.name)) : tr(cat ? 'catLifeMenuFind' : 'catLifeMenu') }, go);
+      if (cat) b.prepend(H.catBody && H.catBody.picture ? H.catBody.picture(cat.kind, 96, cat.wear) : icon('cat')); return b;
     }
     // The button of a bag: the first thing in it, what it is, how many there are. items null: nobody knows.
     const bagName = slot => tr(slot === 'cat' ? 'hallBagCat' : 'hallBagSnack');
@@ -168,7 +175,9 @@
       if (H.feelingsOn && H.feelingsOn(settings) && H.feelTray) say('feel', 'butter', 'feelHelp', tr('feelHelpText'));
       if (H.presents(settings)) say('gift', 'pink', 'hallHelpPresent', [tr('hallHelpPresentText'), settings.atelierGifts === true && settings.atelierEnabled === true && tr('atelierGiftHelp')].filter(Boolean).join(' '));
       say('flower', 'pink', 'hallHelpFlower', tr('hallHelpFlowerText'));
-      if (settings.hallCatEnabled !== false) say('cat', 'lilac', 'hallHelpCat', tr('hallHelpCatText'));
+      if (H.catData && H.catData.has(settings)) {
+        say('cat', 'lilac', 'catWalkHelpCat', tr('catWalkHelpCatText')); if (H.catWalk && H.catData.walks(settings)) say('walk', 'butter', 'catWalkHelp', tr('catWalkHelpText'));
+      } else if (settings.hallCatEnabled !== false) say('cat', 'lilac', 'hallHelpCat', tr('hallHelpCatText'));
       say('door', 'blue', 'hallHelpDoor', tr('hallHelpDoorText'));
       // Being shown around once more, by doing it (js/hall-guide.js).
       const again = make('div', 'hallp-again');

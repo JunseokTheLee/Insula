@@ -319,7 +319,7 @@
       const here = !!map && !!village(), all = await mineAll(here); if (!all) return; if ((all.length === 1 && !here) || !map) { lead(all[0], all); return; }
       const m = actors.me; h.cover();
       // (what has been poured over them is known of those in this zone only)
-      map.open({ plants: all.map(p => ({ ...p, colors: (list.find(k => k.id === p.id) || {}).colors })), zone, zones, villages, home, me: { x: m.x, z: m.z, yaw: m.yaw }, tour: touring() ? tour : null });
+      map.open({ plants: all.map(p => ({ ...p, colors: (list.find(k => k.id === p.id) || {}).colors })), zone, zones, villages, home, me: { x: m.x, z: m.z, yaw: m.yaw }, tour: touring() ? tour : null, cats: h.life && h.life().map ? h.life().map() : [] });
     }
     // The next: the nearest I have not been led to yet, those in this zone first, and round again after the last.
     // `seen` is kept through the zones, until I leave the garden.
@@ -405,7 +405,7 @@
       if (ui || !H.gardenUi) return;
       bear();
       if (H.gardenMap) {
-        map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, lotsOf: n => D.zone(n).then(r => (r && r.ok && r.lots) || []), onFruits: fruity() ? () => gather({ zone }) : null });
+        map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, onCat: h.life ? () => h.life().find() : null, lotsOf: n => D.zone(n).then(r => (r && r.ok && r.lots) || []), onFruits: fruity() ? () => gather({ zone }) : null });
         map.onClose = () => h.uncover();
       }
       ui = H.gardenUi.create({ root: h.stage, mount: h.mount, sound, onFruit: fruity() ? (p, from) => gather({ plant: p.id }, from) : null, feed: { may: refill, tend: tending, left: () => Math.max(0, paint.need - paint.works.length), full: () => paint.full && !pouring, go: feed }, onCan: () => { if (!(h.takes && h.takes('can'))) onCan(); }, onFind: () => { if (!(h.takes && h.takes('find'))) find(); }, onMap: map ? () => { if (!(h.takes && h.takes('find'))) chart(); } : null, onWork, onWear, onVisit: h.mayVisit ? p => { const id = p.owner.id; ui.card(null); h.goTo(`atelier-${id}`); } : null, picture: id => h.workOf(id) });

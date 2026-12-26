@@ -1,1 +1,95 @@
-/* The cats one can make friends with (js/hall-cat-life.js, js/hall-cat-walk.js; 2026-12-26). Colours and parts: css/kit.css. */
+/* The cats one can make friends with (js/hall-cat-life.js, js/hall-cat-walk.js; 2026-12-26). Colours and parts: css/kit.css.
+   The cards lie on the menu's sheet (.hallp, css/hall-panels.css); what a thing costs looks as in the atelier
+   (.hallas-cost, .hallas-purse, css/hall-atelier-shop.css). */
+
+/* ================= on the hall itself ================= */
+/* All of it is on the page from the start, on a layer it keeps, and only moves and fades (CLAUDE.md §7, Android). */
+.hallct-over{position:absolute;inset:0;overflow:hidden;pointer-events:none;contain:strict;}
+/* Its face: below my number of fruits. */
+.hallct-face{
+  --font:var(--h-cute);position:absolute;top:calc(var(--h-top) + 114px);right:var(--h-edge-r);display:grid;justify-items:center;gap:0;box-sizing:border-box;width:66px;margin:0;padding:3px 3px 5px;border:0;border-radius:26px;
+  background:var(--h-milk);color:var(--h-ink);cursor:pointer;box-shadow:0 4px 0 var(--h-lip),0 8px 18px var(--h-fall);font-size:calc(13.5px * var(--tx));line-height:1.15;text-align:center;-webkit-tap-highlight-color:transparent;
+  opacity:0;visibility:hidden;pointer-events:none;transform:translateZ(0);will-change:transform,opacity;transition:opacity .2s linear,visibility 0s .2s;
+}
+.hallct-face.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .2s linear;}
+.hallct-face:active{transform:translate3d(0,3px,0);} .hallct-face:focus-visible{outline:3px solid var(--h-ring);outline-offset:3px;}
+.hallct-face > span:last-child{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;max-width:100%;word-break:keep-all;overflow-wrap:anywhere;}
+.hallct-pic{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#fff1d2;font-size:36px;overflow:hidden;} .hallct-pic canvas{display:block;width:100%;height:100%;}
+.hall:is(.dressing,.changing,.arranging) :is(.hallct-face,.hallct-over,.hallct-ask){opacity:0;pointer-events:none;}
+.hall:has(:is(.hallg-card,.hallct).on) .hallct-face{opacity:0;pointer-events:none;}
+@media (max-height:480px){ .hallct-face{top:calc(var(--h-top) + 54px);right:calc(var(--h-edge-r) + 92px);width:58px;border-radius:22px;} .hallct-pic{width:42px;height:42px;} }
+
+/* The way to it. */
+.hallct-mark{position:absolute;left:-23px;top:-23px;width:46px;height:46px;display:grid;place-items:center;opacity:0;will-change:transform,opacity;transition:opacity .2s linear;} .hallct-mark.on{opacity:1;}
+.hallct-mark::before{content:'';position:absolute;inset:2px;border-radius:50%;background:var(--h-milk);box-shadow:0 3px 0 var(--h-lip),0 6px 14px var(--h-fall);} .hallct-mark .hi{position:relative;font-size:29px;}
+.hallct-mark i{position:absolute;inset:0;will-change:transform;}
+.hallct-mark i::after{content:'';position:absolute;right:-14px;top:50%;width:17px;height:21px;margin-top:-10.5px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 19 24'><path d='M3 3.5Q13.5 7 16.5 12Q13.5 17 3 20.5Q6 12 3 3.5Z' fill='%23ff9b82' stroke='%235a3f30' stroke-width='2.6' stroke-linejoin='round'/></svg>") center/contain no-repeat;}
+
+/* A word over its head: what it has learnt, what it has brought. */
+.hallct-cheer{
+  --font:var(--h-cute);position:absolute;left:0;top:0;display:flex;align-items:center;gap:8px;box-sizing:border-box;width:max-content;max-width:min(300px,calc(100vw - 20px));padding:8px 18px 7px 12px;border-radius:22px;
+  background:var(--h-butter);box-shadow:0 0 0 3px var(--h-milk),0 5px 0 3px var(--h-butter-lip);color:var(--h-ink);font-size:calc(17px * var(--tx));line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;opacity:0;will-change:transform,opacity;transition:opacity .25s linear;
+}
+.hallct-cheer.on{opacity:1;} .hallct-cheer .hi{flex:none;font-size:30px;}
+
+/* Shall we go for a walk? */
+.hallct-ask{
+  --font:var(--h-cute);position:absolute;left:0;top:0;box-sizing:border-box;width:max-content;max-width:min(290px,calc(100vw - 20px));padding:13px 15px 16px;border-radius:26px;background:var(--h-milk);box-shadow:0 4px 0 var(--h-lip),0 12px 26px rgba(122,80,38,.24);color:var(--h-ink);
+  opacity:0;pointer-events:none;will-change:transform,opacity;transition:opacity .25s linear;
+}
+.hallct-ask.on{opacity:1;pointer-events:auto;} .hallct-ask p{margin:0 4px 10px;font-size:calc(17px * var(--tx));line-height:1.35;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
+.hallct-two{display:flex;justify-content:center;gap:9px;} .hallct-two .h-btn.small{flex:1 1 auto;min-height:44px;padding-inline:14px;font-size:calc(16px * var(--tx));}
+.hallct-ask > i{position:absolute;left:50%;bottom:-15px;width:26px;height:18px;margin-left:-13px;will-change:transform;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 18'><path d='M0 4H26C21 6 17 11 14 17Q13 18.5 12 17C9 11 5 6 0 4Z' fill='%23e8cfa8'/><path d='M1 0H25C20 2 16.5 7 14 13Q13 14.5 12 13C9.5 7 6 2 1 0Z' fill='%23fffdf7'/></svg>") center/contain no-repeat;}
+
+/* ================= the cards ================= */
+/* No veil: what the cat is doing stays to be seen beside it. */
+.hallp.hallct{z-index:1;background:none;}
+.hallct :is(p,h3){margin:0;} .hallct .hallp-sheet{max-height:min(66%,calc(100% - 60px));} .hallct:is([data-kind="dress"],[data-kind="names"]) .hallp-sheet{max-height:min(82%,calc(100% - 60px));}
+.hallct .hallp-body > * + *{margin-top:14px;} .hallct .hallp-body > :last-child{margin-bottom:4px;}
+.hallct-top{display:flex;align-items:center;gap:16px;}
+.hallct-photo{position:relative;display:grid;place-items:center;flex:none;width:132px;height:132px;border-radius:32px;background:#fff1d2;box-shadow:0 4px 0 var(--h-lip);font-size:70px;} .hallct-photo canvas{display:block;width:92%;height:92%;}
+.hallct-photo::after{content:'';position:absolute;inset:6px;border:2px dashed rgba(90,63,48,.18);border-radius:26px;pointer-events:none;}
+.hallct-words{flex:1 1 0;min-width:0;display:grid;gap:9px;justify-items:start;} .hallct-chips{display:flex;flex-wrap:wrap;gap:6px;} .hallct-chips .play-chip{font-size:14.5px;}
+.hallct-lead{--font:var(--h-cute);font-size:19px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
+.hallct-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(138px,100%),1fr));gap:12px 10px;} .hallct-row > :first-child:nth-last-child(3){grid-column:1/-1;} .hallct-row > .small:only-child{justify-self:start;} .hallct-row .h-btn{padding:7px 16px 6px;white-space:normal;word-break:keep-all;line-height:1.2;} .hallct-row .h-btn.small{min-height:44px;font-size:16px;}
+.hallct .h-btn[aria-disabled]{opacity:.5;pointer-events:none;} .hallct .h-btn.butter{--face:#ffe9ae;--lip:var(--h-butter-lip);}
+.hallct-note{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.5;color:#76573f;word-break:keep-all;overflow-wrap:anywhere;} .hallct-note .hi{flex:none;font-size:25px;margin-top:-1px;}
+.hallct-soft{font-size:15px;line-height:1.45;color:#76573f;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty;}
+.hallct-wait{display:grid;gap:7px;justify-items:start;padding:14px 17px 17px;border-radius:22px;background:#ffeccd;} .hallct-wait strong{--font:var(--h-cute);font-size:18px;font-weight:400;line-height:1.3;} .hallct-wait p{font-size:15px;line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;} .hallct-wait .h-btn{min-height:44px;margin-top:4px;}
+
+/* What it can do. */
+.hallct-can{padding:13px 16px 15px;border-radius:24px;background:var(--h-milk);} .hallct-can h3{font-size:18px;line-height:1.3;} .hallct-can .hallct-soft{margin-top:11px;}
+.hallct-tricks{display:flex;flex-wrap:wrap;align-items:center;gap:11px 8px;margin-top:10px;} .hallct-tricks small{flex:1 1 100%;margin-bottom:-4px;font-size:14px;line-height:1.3;color:#76573f;}
+.hallct-tricks .h-tab{min-height:44px;padding:4px 15px 3px;white-space:normal;text-align:center;} .hallct-tricks .charm{--face:var(--h-pink);--lip:var(--h-pink-lip);} .hallct-tricks .skill{--face:var(--h-blue);--lip:var(--h-blue-lip);}
+
+/* Sixty names. The button stays in sight below them. */
+.hallct-names{display:flex;flex-wrap:wrap;gap:12px 8px;padding:2px 0 6px;} .hallct-names .h-tab{flex:1 1 auto;min-width:70px;--face:var(--h-milk);--lip:var(--h-lip);} .hallct-names .h-tab[aria-pressed="true"]{--face:#ffe9ae;box-shadow:inset 0 0 0 3px var(--h-coral),0 1px 0 var(--h-coral-lip);}
+.hallct-row.stay{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));z-index:1;margin-inline:-16px;padding:12px 16px calc(18px + env(safe-area-inset-bottom,0px));background:var(--h-cream);border-top:2px dashed var(--h-stitch);}
+.hallct .hallp-body > .stay:last-child{margin-bottom:calc(-20px - env(safe-area-inset-bottom,0px));}
+
+/* What it wears. */
+.hallct-called{--font:var(--h-cute);font-size:21px;font-weight:400;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;}
+.hallct-do{display:flex;flex-wrap:wrap;gap:10px 8px;width:100%;} .hallct-do .h-btn{flex:0 1 auto;padding:6px 18px 5px;white-space:normal;word-break:keep-all;line-height:1.2;} .hallct-do .hallct-soft{flex:1 1 100%;}
+.hallct[data-kind="dress"] .hallct-top{min-height:136px;}
+.hallct-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;} .hallct-tabs .h-tab{flex:1 1 auto;gap:4px;min-width:0;padding-inline:10px;} .hallct-tabs .h-tab .hi{flex:none;} .hallct-tabs .h-tab[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--h-coral),0 1px 0 var(--h-coral-lip);} .hallct-tabs .hallas-purse{flex:0 0 auto;}
+.hallct-things{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(max(98px,7.4ch),46%),1fr));gap:15px 11px;padding:2px 3px 8px;}
+.hallct-things .h-tile{--face:var(--h-milk);gap:3px;padding:6px 5px 9px;font-size:15px;line-height:1.2;} .hallct-things .h-tile > canvas{width:84px;height:84px;} .hallct-things .h-tile > .hi{font-size:56px;margin:14px 0;} .hallct-things .h-tile > span:not([class]){flex:1 0 auto;max-width:100%;word-break:keep-all;overflow-wrap:anywhere;}
+.hallct-things .hallas-cost{font-size:14.5px;} .hallct-things .own{background:var(--h-mint);} .hallct-things .gift{background:var(--h-pink);}
+
+/* On the right side of a wide screen, or of a phone held sideways: the cat is on the left of it. */
+@media (min-width:700px),(max-height:480px){
+  .hallct .hallp-sheet,.hallct:is([data-kind="dress"],[data-kind="names"]) .hallp-sheet{inset:0 var(--h-edge-r) 0 auto;margin:auto 0;width:min(420px,calc(100% - 200px));height:fit-content;max-height:min(720px,calc(100% - 130px));border-radius:0 0 30px 30px;transform:translate3d(30px,0,0);}
+  .hallct.on .hallp-sheet,.hallct.on:is([data-kind="dress"],[data-kind="names"]) .hallp-sheet{transform:translate3d(0,0,0);} .hallct .hallp-body{padding:4px 20px 22px;border-radius:0 0 30px 30px;}
+  .hallct-row.stay{bottom:-22px;margin-inline:-20px;padding:12px 20px 20px;} .hallct .hallp-body > .stay:last-child{margin-bottom:-22px;}
+}
+@media (max-height:480px){
+  .hallct .hallp-sheet,.hallct:is([data-kind="dress"],[data-kind="names"]) .hallp-sheet{max-height:calc(100% - 34px);margin:22px 0 auto;} .hallct .hallp-head{padding:7px 12px 5px 18px;} .hallct .hallp-head h2{font-size:20px;} .hallct .hallp-body > * + *{margin-top:11px;}
+  .hallct-photo{width:104px;height:104px;border-radius:26px;} .hallct-photo::after{border-radius:20px;} .hallct-lead{font-size:17px;} .hallct[data-kind="dress"] .hallct-top{min-height:108px;}
+}
+@media (max-width:349px){ .hallct-photo{width:104px;height:104px;} .hallct-top{gap:12px;} }
+
+/* ================= on the map of the garden, and in the menu ================= */
+.hallg-pin.cat{width:48px;height:48px;margin:-2px;} .hallg-pin.cat::before{background:#ffe3df;} .hallg-pin.cat canvas{position:relative;width:38px;height:38px;} .hallg-badge canvas{width:50px;height:50px;}
+.hallp-friend{--face:#ffe9ae;--lip:var(--h-butter-lip);} .hallp-friend canvas{flex:none;width:42px;height:42px;margin:-5px -2px -5px -6px;border-radius:50%;background:var(--h-milk);}
+
+@media (prefers-reduced-motion:reduce){ .hallct-face,.hallct-mark,.hallct-cheer,.hallct-ask{transition:none;} }

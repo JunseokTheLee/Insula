@@ -159,7 +159,7 @@
   }
 
   // ================= on the screen =================
-  function create({ root, mount = null, sound = null, settings = {}, onGo, onTour, lotsOf = null, onFruits = null }) {
+  function create({ root, mount = null, sound = null, settings = {}, onGo, onTour, lotsOf = null, onFruits = null, onCat = null }) {
     // How many fruits hang on it (js/hall-garden-fruits.js). onFruits: pick all there are in the zone where I am.
     const ripe = p => (onFruits && H.fruits.of(p.id) || { n: 0 }).n, tend = settings.gardenTendEnabled === true;
     const about = p => (ripe(p) ? tr('gardenFruitHangs', { n: ripe(p) }) : tend && grown(p) ? tr('gardenMapGrownTend') : line(p));
@@ -172,7 +172,7 @@
 
     // Below the map (beside it on a wide screen): what to do, or the plant I have picked.
     const idle = make('div', 'hallg-idle'), tell = make('p', 'hallg-tell'), key = make('p', 'hallg-key'), one = make('div', 'hallg-one'), badge = make('span', 'hallg-badge'), name = make('strong'), more = make('p');
-    const go = button({ cls: 'h-btn main', icon: 'walk', text: tr('gardenMapGo') }, () => { const p = picked; if (!p) return; pop(); close(); onGo(p); }), round = button({ cls: 'h-btn small mint hallg-round', icon: 'next', text: '' }, () => { pop(); close(); onTour(); });
+    const go = button({ cls: 'h-btn main', icon: 'walk', text: tr('gardenMapGo') }, () => { const p = picked; if (!p) return; pop(); close(); if (p.cat) onCat(); else onGo(p); }), round = button({ cls: 'h-btn small mint hallg-round', icon: 'next', text: '' }, () => { pop(); close(); onTour(); });
     name.id = 'hallgMapName'; more.id = 'hallgMapMore'; go.setAttribute('aria-describedby', `${name.id} ${more.id}`);
     const what = make('div'); what.append(name, more); one.append(badge, what, go); idle.append(tell, key); const panel = make('div', 'hallg-panel'); panel.append(idle, one); side.append(panel, round);
     const harvest = onFruits && button({ cls: 'h-btn small coral hallg-round', icon: 'fruit', text: tr('gardenFruitAll') }, () => { pop(); close(); onFruits(); }); if (harvest) round.before(harvest);
@@ -182,6 +182,9 @@
     const me = make('span', 'hallg-me'), nose = make('i'); me.setAttribute('aria-hidden', 'true'); me.append(nose, svg('0 0 50 50', FACE));
     const map = { open: show, close, me: where, get isOpen() { return !!open; }, onClose: null };
     const px = q => ({ x: wide / 2 + q.x * scale, y: tall / 2 + (q.z - MIDDLE) * scale }), here = n => open.plants.filter(p => p.zone === n);
+    // The cat I am making friends with (js/hall-cat-life.js) is among the stickers, where it is just now. onCat: to it.
+    const friends = n => (onCat && H.catBody && H.catBody.picture ? open.cats || [] : []).filter(c => c.zone === n).map(c => ({ id: `cat-${c.kind}`, cat: c.kind, zone: n, x: c.x, z: c.z })), spot = p => (p.cat ? p : P.plot(p.plot));
+    const called = p => (p.cat ? H.catPlan.say(H.catPlan.kind(p.cat)) : words.title(p)), what2 = p => (p.cat ? tr('catLifeOnMap') : about(p)), pic = p => (p.cat ? H.catBody.picture(p.cat, 96) : sticker(p));
     const zones = () => [...Array.from({ length: open.zones }, (_, i) => i + 1), ...Array.from({ length: open.villages }, (_, i) => V.zone(i + 1))];
     // Who lives in a village: asked for when its map is looked at for the first time.
     const lots = n => open.lots.get(n) || [];
@@ -195,21 +198,21 @@
       const held = field.contains(document.activeElement) ? document.activeElement.dataset.id : null;
       if (harvest) { harvest.hidden = zone !== open.zone || !here(zone).some(ripe); el.classList.toggle('ripe', !harvest.hidden); }
       root.style.setProperty('--tall', `${root.clientHeight}px`); const vw = view.clientWidth, vh = view.clientHeight; if (!vw || !vh) return;
-      const mine = here(zone).sort((a, b) => P.plot(a.plot).z - P.plot(b.plot).z || P.plot(a.plot).x - P.plot(b.plot).x), v = villageNo(zone), gates = v ? { next: true, back: v < open.villages } : { next: zone < open.zones, back: zone > 1 || open.villages > 0 }, plan = v ? null : H.gardenLand.plan({ id: P.roomId(zone) }, [], settings);
+      const mine = here(zone).sort((a, b) => P.plot(a.plot).z - P.plot(b.plot).z || P.plot(a.plot).x - P.plot(b.plot).x), all = [...mine, ...friends(zone)], v = villageNo(zone), gates = v ? { next: true, back: v < open.villages } : { next: zone < open.zones, back: zone > 1 || open.villages > 0 }, plan = v ? null : H.gardenLand.plan({ id: P.roomId(zone) }, [], settings);
       const home = v ? (lots(zone).find(l => l.state === 'mine') || (open.home && open.home.village === v ? open.home : { lot: 0 })).lot : 0, oak = zone === 1 && P.LANE && H.atelierRoom && (settings.atelierEnabled === true || H.mockAtelier) ? P.LANE.mine : null, word = n => (v || villageNo(n) ? titleOf(n) : tr('gardenMapZone', { n }));
       const signs = [...(gates.next ? [[word(v ? (v > 1 ? zone - 1 : 1) : zone + 1), 15.9, P.GATES.next.z]] : []), ...(gates.back ? [[word(v ? zone + 1 : zone > 1 ? zone - 1 : V.zone(1)), -15.9, P.GATES.back.z]] : [])];
       title.textContent = v ? tr('lotMap') : tr('gardenMap'); if (v) meet(zone);
       let laid = null;
       for (let k = 1; ; k *= 1.15) {
         scale = Math.min(vw / ACROSS, vh / DOWN) * k; wide = Math.max(vw, Math.floor(ACROSS * scale)); tall = Math.max(vh, Math.floor(DOWN * scale));
-        if (k < 5 && mine.length * GAP * GAP * 0.87 > wide * tall) continue;       // they cannot all find a place, however they move
+        if (k < 5 && all.length * GAP * GAP * 0.87 > wide * tall) continue;       // they cannot all find a place, however they move
         const still = signs.map(([, x, z]) => ({ ...px({ x, z }), r: 17 })); if (zone === open.zone) still.push({ ...px(open.me), r: 17 });
-        laid = spread(v && home ? before(mine.length, home) : mine.map(p => px(P.plot(p.plot))), still, wide, tall); if (laid.fits || k > 5) break;
+        laid = spread([...(v && home ? before(mine.length, home) : mine.map(p => px(spot(p)))), ...friends(zone).map(px)], still, wide, tall); if (laid.fits || k > 5) break;
       }
       field.style.width = `${wide}px`; field.style.height = `${tall}px`; view.classList.toggle('larger', wide > vw || tall > vh);
       const box = { x: -wide / 2 / scale, y: MIDDLE - tall / 2 / scale, w: wide / scale, h: tall / scale }, base = make('div', 'hallg-base'); base.setAttribute('aria-hidden', 'true');
       // Where a sticker had to move away: a stitched line to the place it is about.
-      const ties = mine.map((p, i) => { const q = px(P.plot(p.plot)), a = laid.at[i], far = Math.hypot(a.x - q.x, a.y - q.y); return far > 10 ? { q, a } : null; }).filter(Boolean), tie = more => ties.map(({ q, a }) => `<path d="M${n2(q.x)} ${n2(q.y)}L${n2(a.x)} ${n2(a.y)}" ${more}/>`).join('');
+      const ties = all.map((p, i) => { const q = px(spot(p)), a = laid.at[i], far = Math.hypot(a.x - q.x, a.y - q.y); return far > 10 ? { q, a } : null; }).filter(Boolean), tie = more => ties.map(({ q, a }) => `<path d="M${n2(q.x)} ${n2(q.y)}L${n2(a.x)} ${n2(a.y)}" ${more}/>`).join('');
       base.innerHTML = `<svg viewBox="${[box.x, box.y, box.w, box.h].map(n2).join(' ')}" preserveAspectRatio="none">${v ? hamlet(gates, box, lots(zone), home) : ground(plan, gates, box, oak)}</svg>`;
       heard.textContent = ''; if (v) names(base, home); else for (const k of plan.pads) put(base, icon(`g-${k.key}`), k, 'hallg-toy').style.fontSize = `${n2(Math.max(15, scale * 1.9))}px`;
       put(base, make('span', '', tr('gardenMapSea')), { x: 0, z: -P.D / 2 - 1.95 }, 'hallg-word sea'); if (!v) put(base, make('span', '', tr('gardenMapHall')), { x: 0, z: P.D / 2 + 2.38 }, 'hallg-word');
@@ -218,9 +221,9 @@
       for (const [text, x, z] of signs) put(base, make('span', '', text), { x, z: zone === open.zone && Math.abs(open.me.x - x) < 8 && Math.abs(open.me.z - z) * scale < 32 ? open.me.z + 33 / scale : z }, 'hallg-word gate');
       base.insertAdjacentHTML('beforeend', `<svg class="hallg-ties" viewBox="0 0 ${wide} ${tall}" fill="none" stroke-linecap="round">${tie('stroke="#fffdf7" stroke-width="5"')}${tie('stroke="#86664f" stroke-width="2" stroke-dasharray="4 4.5"')}${ties.map(({ q }) => `<circle cx="${n2(q.x)}" cy="${n2(q.y)}" r="4" fill="#ff9b82" stroke="#5a3f30" stroke-width="2"/>`).join('')}</svg>`);
       for (const n of [...field.children]) if (n !== me) n.remove(); if (!me.parentNode) field.append(me); me.before(base); inSight(base);       // (my marker stays: it has a layer)
-      spots = mine.map((p, i) => {
-        const b = button({ cls: `hallg-pin ${grown(p) ? 'grown' : 'thirsty'}`, label: `${words.title(p)}. ${about(p)}` }, e => { pop(); pick(p, !e.detail); });
-        b.dataset.id = p.id; b.append(sticker(p), icon(ripe(p) ? 'fruit' : grown(p) ? 'sparkle' : 'drop')); b.lastChild.classList.add('hallg-mark'); const q = laid.at[i]; b.style.left = `${n2(q.x - SIZE / 2)}px`; b.style.top = `${n2(q.y - SIZE / 2)}px`; me.before(b);
+      spots = all.map((p, i) => {
+        const b = button({ cls: `hallg-pin ${p.cat ? 'cat' : grown(p) ? 'grown' : 'thirsty'}`, label: `${called(p)}. ${what2(p)}` }, e => { pop(); pick(p, !e.detail); });
+        b.dataset.id = p.id; b.append(pic(p), icon(p.cat ? 'heart' : ripe(p) ? 'fruit' : grown(p) ? 'sparkle' : 'drop')); b.lastChild.classList.add('hallg-mark'); const q = laid.at[i]; b.style.left = `${n2(q.x - SIZE / 2)}px`; b.style.top = `${n2(q.y - SIZE / 2)}px`; me.before(b);
         return { p, ...q, b };
       });
       me.classList.toggle('on', zone === open.zone); where(open.me);
@@ -266,7 +269,7 @@
       for (const s of spots) s.b.setAttribute('aria-pressed', String(!!picked && s.p.id === picked.id));
       if (!picked && one.contains(document.activeElement)) el.focus({ preventScroll: true });
       one.classList.toggle('on', !!picked); idle.classList.toggle('on', !picked); one.inert = !picked; idle.inert = !!picked;
-      if (picked) { badge.replaceChildren(sticker(picked)); name.textContent = words.title(picked); more.textContent = about(picked); return; }
+      if (picked) { badge.replaceChildren(pic(picked)); name.textContent = called(picked); more.textContent = what2(picked); return; }
       const all = here(zone), full = all.filter(ripe).length, done = all.filter(grown).length - full, v = !!villageNo(zone); tell.textContent = tr(v ? (all.length ? 'lotMapTap' : 'lotMapEmpty') : all.length ? 'gardenMapTap' : 'gardenMapEmpty'); key.replaceChildren();
       for (const [n, sign, text] of [[full, 'fruit', 'gardenFruitMap'], [all.length - done - full, 'drop', 'gardenMapThirsty'], [done, 'sparkle', 'gardenMapGrown']]) if (n) { const k = make('span', 'play-chip'); k.append(icon(sign), make('span', '', tr(text, { n }))); key.append(k); }
     }
