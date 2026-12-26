@@ -41,7 +41,7 @@
   const LOST = 8, STUCK = 2.6;            // m and s after which it turns up near its owner instead of walking all the way
   const AHEAD = 3.4, AGAIN = 2.1;         // m: so far ahead it stops and waits; so near and it goes on
   const TELL = 30, SEEN = 7;              // s between two of its own tricks that the others are told of; m from which they could see one
-  const HOME = [24, 46], OUT = [42, 80];  // s from one whim to the next
+  const HOME = [40, 75], OUT = [42, 80];  // s from one whim to the next
   const FINE = 4, SHOWN = 8;              // so many cats are drawn in every detail, so many at all
   const HEARD = 6;                        // m its voice carries
   const HOP = 0.55;                       // s up into my arms, and down
@@ -72,9 +72,10 @@
         nest: null, pop: 0, bye: 0, lost: 0, leads: null, held: 0, eating: false, stroked: false, meal: null, called: 0, nature: NATURE[(P.kind(cat.kind) || {}).character] || 0,
         get state() { const s = this.body ? this.body.state : 'stand'; return this.eating ? 'eat' : s === 'run' ? 'walk' : s === 'curl' || s === 'loaf' ? 'sleep' : s === 'watch' ? 'sit' : s; } };
     }
-    // Its coat is painted in one frame and it is put together in the next: never two in one.
+    // Its coat is painted beforehand, a little at a time, and then it is put together: never two in one frame.
     function embody(m) {
-      if (m.body || made) return; made = true; if (!m.warm) { m.warm = true; if (H.catBody.warm) H.catBody.warm(THREE, m.cat.kind); return; }
+      if (m.body || made || m.warm === 1) return; made = true;
+      if (!m.warm) { m.warm = 1; const go = () => { m.warm = 2; }; if (H.catBody.ready) H.catBody.ready(THREE, m.cat.kind).then(go, go); else { if (H.catBody.warm) H.catBody.warm(THREE, m.cat.kind); go(); } return; }
       m.body = H.catBody.create({ THREE, kind: m.cat.kind }); root.add(m.body.root); dress(m); write(m); m.body.root.scale.setScalar(0.001); m.pop = 0.001;
       m.body.onSound = name => { const n = clamp(1.1 - dist(m, me) / HEARD, 0, 1) * (m.mine ? 0.8 : 0.45); if (n > 0.04) sound.play(name, n); };
     }
@@ -103,7 +104,7 @@
 
     // Where it stands or sits beside somebody: r away, seen by the camera, before no picture and in nobody's way.
     function beside(m, o, r = 0.74, sees = true) {
-      const cam = sees ? heading(o.x, o.z, world.camera.position.x, world.camera.position.z) : null, art = o.art ? heading(o.x, o.z, o.art.x, o.art.z) : null, wild = (h.cats() && h.cats().here) || []; let best = null, least = Infinity;
+      const cam = sees ? heading(o.x, o.z, world.camera.position.x, world.camera.position.z) : null, art = o.art ? heading(o.x, o.z, o.art.x, o.art.z) : null, box = sees && h.box && h.box().at, cam3 = world.camera.position, wild = (h.cats() && h.cats().here) || []; let best = null, least = Infinity;
       for (const d of [r, r + 0.24]) for (let i = 0; i < 16; i++) {
         const yaw = i * TAU / 16, f = forward(yaw), q = { x: o.x + f.x * d, z: o.z + f.z * d }; if (!isFree(q.x, q.z)) continue;
         let bad = dist(q, m) * 0.32 + (d - r) * 1.2; if (cam != null) { const c = Math.cos(yaw - cam); bad += Math.abs(c) * 0.5 + (c < 0 ? -c * 0.9 : 0); }
@@ -111,6 +112,7 @@
         for (const p of crowd()) if (dist(p, o) > 0.1) bad += Math.max(0, 0.7 - dist(p, q)) * 9;
         for (const c of cats()) if (c !== m) bad += Math.max(0, 0.55 - dist(c, q)) * 9; for (const c of wild) bad += Math.max(0, 0.55 - dist(c, q)) * 9;
         for (const k of world.doors) bad += Math.max(0, 1.1 - dist(k, q)) * 4;
+        if (box && dist(q, box) < 1.6 && toLine(box, cam3, q) < 0.42) bad += 1.6;    // not behind the present box
         if (toLine(o, m, q) < 0.34) bad += 0.5;                                     // not straight through whoever it is
         if (bad < least) { least = bad; best = { ...q, yaw: heading(q.x, q.z, o.x, o.z) }; }
       }
@@ -241,6 +243,7 @@
     }
 
     // ---------- beside its owner ----------
+    const moved = m => clock - (m.shy || -99) > 9;             // (where there is no better place it does not look for one all the time)
     function tag(m, o, dt) {
       const d = dist(m, o), moves = o.walking || o.path || Math.hypot(o.vx || 0, o.vz || 0) > 0.2, coming = o.path && o.path.length && dist(o.path[o.path.length - 1], m) < 1.25;
       if (coming) { if (m.path) { m.path = null; m.wait = null; } m.body.look(o.x, 0.7, o.z); face(m, heading(m.x, m.z, o.x, o.z), dt, 3); m.v = 0; m.doing = 'wait'; return; }        // somebody is on their way to it: it stays where it is
@@ -262,8 +265,8 @@
       }
       if (m.path) { m.doing = 'follow'; if (!walk(m, dt)) return; m.wait.t = 0; }
       const q = m.wait, art = o.art; q.t += dt; m.doing = 'wait'; const yaw = art ? heading(m.x, m.z, art.x, art.z) : heading(m.x, m.z, o.x, o.z);
-      if (q.t < 0.7) { face(m, yaw, dt, 3); return; } if (!q.seen && q.t > 1.4) { q.seen = true; if (o === me && !m.pet && inSight(m, o)) { m.wait = null; return; } }      // (the camera has gone round meanwhile: my doll hides it)
-      if (q.t > 1 && !m.pet && crowd().some(p => p.x !== o.x && dist(p, m) < 0.42)) { m.wait = null; return; }
+      if (q.t < 0.7) { face(m, yaw, dt, 3); return; } if (!q.seen && q.t > 1.4) { q.seen = true; if (o === me && !m.pet && moved(m) && inSight(m, o)) { m.wait = null; m.shy = clock; return; } }      // (the camera has gone round meanwhile: my doll hides it)
+      if (q.t > 1 && !m.pet && crowd().some(p => p.x !== o.x && dist(p, m) < 0.42) && moved(m)) { m.wait = null; m.shy = clock; return; }
       m.body.rest(q.t > q.tired && !art ? 'loaf' : 'sit');
       const beat = Math.floor(q.t / 4.5) % 3; if (art && beat < 2) m.body.look(art.x, art.y || 1.4, art.z); else if (beat === 0 || (art && beat === 2)) m.body.look(o.x, 0.7, o.z); else m.body.look(null);
     }
@@ -360,7 +363,7 @@
         if (m.greets != null && (m.greets -= dt) < 0) { m.greets = null; greet(m, person); return; }
         // Nobody has to walk round it.
         const close = !m.down && m.steps.length && m.steps[0].rest && crowd().find(p => p.walking && dist(p, m) < 0.42); if (close) { const q = beside(m, close, 0.95, false); plan(m, 'stroll', [{ go: q, pace: 1.4 }, { rest: 'sit', for: 4 }]); return; }
-        m.whim -= dt; if (m.whim < 0 && m.doing !== 'show' && idle(person) && dist(m, person) < 9) { m.whim = pause(m); whim(m, person); if (m.steps.length) return; }
+        if (m.doing !== 'sleep') m.whim -= dt; if (m.whim < 0 && m.doing !== 'show' && idle(person) && dist(m, person) < 9) { m.whim = pause(m); whim(m, person); if (m.steps.length) return; }
         if (m.steps.length) carryOut(m, dt); else live(m, person); return;
       }
       const d = dist(m, person);
@@ -402,7 +405,7 @@
     }
     function enter(next) {
       room = next; home = null; softAt = 0; ranks = 0; flowers(); if (mine) { mine.bye = 0; mine.leads = null; drop(mine); mine.wait = null; mine.down = null; }
-      if (next.kind === 'atelier') { changed(); if (!next.mine && next.owner && H.catData && H.catData.of) { const id = next.owner.id; H.catData.of(id).then(r => { if (room !== next || !r || !r.ok || !r.cat || r.cat.out) return; const old = others.get(id); if (old) { away(old); others.delete(id); } const m = mate(r.cat, id, () => actors.peers.get(id) || null); hosts.set(id, m); settleIn(m); }).catch(() => {}); } }
+      if (next.kind === 'atelier') { changed(); if (!next.mine && next.owner && H.catData && H.catData.of) { const id = next.owner.id; H.catData.of(id).then(r => { if (room !== next || hosts.has(id) || !r || !r.ok || !r.cat || r.cat.out) return; const old = others.get(id); if (old) { away(old); others.delete(id); } const m = mate(r.cat, id, () => actors.peers.get(id) || null); hosts.set(id, m); settleIn(m); }).catch(() => {}); } }
       if (!here()) { away(mine); mine = null; return; } if (!mine) { appear(); return; } if (mine.body) root.add(mine.body.root);
       if (again && at(me) && me.doll.cradle) { through(mine); cuddle(mine, me, 'arms'); mine.nest.t = HOP; return; }        // carried through the door
       if (atHome(mine)) { if (own.out) through(mine); else settleIn(mine); if (mine.greets == null) mine.whim = pause(mine) * 0.6; } else through(mine);
