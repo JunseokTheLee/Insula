@@ -1,0 +1,98 @@
+// Hall.yard — making the yard before one's house in the ateliers' village one's own (마당 꾸미기, 2026-12-27, by the user's
+// wish: "or your house and mine are all the same"). This file is the agreement between everything about it, and plain numbers:
+// it draws nothing and asks nobody. Needs hall-core.js, hall-atelier-catalog.js and hall-village-plan.js; loaded right after the latter.
+//
+// WHAT IT IS. Whoever has a lot can, in their own yard,
+//   1 put things up       furniture of the atelier that may stand outside (OUT) and things made for a yard (kind 'yard'): chairs, tables,
+//                         a swing, a pond, lamps… dragged and turned as in the atelier. MOST of them. Anybody may sit on what has seats
+//   2 choose colours      of roof, walls and door (COLOURS). They cost nothing
+//   3 choose a fence and stepping stones     (kinds 'fence', 'steps' of the catalog), for fruits, once each
+// Everybody sees it, also on a house that is 'shut': it says nothing about who lives there. No ranks, no likes, no visitor counts, no real money.
+//
+// THE YARD IS LARGER NOW. Hall.village.YARD { w: 4.8, d: 4.9 } (was 4.2 × 3.05): the fence goes round the house, so that there is
+// ground on both sides of it. No lot, house or spot has moved: what has been planted stays where it is. Between two yards there are 0.89 m left.
+//
+// A YARD { things: [Thing], house: { roof, wall, door, fence, steps } }
+//   Thing { key, u, d, yaw }   places as in Hall.village.at(lot, u, d); yaw in quarter turns 0…3; 0 = its front toward the street
+//   house: keys, or null each = as this lot has always looked. An empty yard is { things: [], house: {} }; null from the database = the same
+//
+// WHERE THINGS MAY STAND (Hall.yardPlace, one set of rules for everybody; the database only checks numbers and what one owns)
+//   inside the fence, with a hand's breadth between; not in the house nor against its door; the way from the gap to the door stays free,
+//   WAY wide (flat things may lie on it); not on one another, but small ones on tables, as in the atelier;
+//   not on a spot where something grows. ON A FREE SPOT THEY MAY STAND: then nothing can be planted there until they are moved, and the spot is
+//   not shown. Nobody is ever shut in: every seat and the door can be walked to from the gap
+//
+// WHO DOES WHAT
+//   Hall.yard          hall-yard-plan.js     this file
+//   Hall.yardPlace     hall-yard-place.js    where a thing may stand; plain numbers: fits(yard, i, t, planted) · spot(yard, i, t, planted) → the nearest
+//                                            Thing or null · first(yard, key, planted) · boxOf(thing) · blocks(yard) · seats(yard) → [{ u, d, yaw, thing }] · lift(yard, i) · covered(yard) → [k] the
+//                                            spots (0…5) taken by things. planted: [k], those where something grows
+//   Hall.yardScene     hall-yard-scene.js    all yards' things in the village, and how they become part of the world (hall-world.js):
+//                                            world.setYards([yard|null × 10]) · world.yard = { hold(i|null), show(yard), pick(x, y) → { kind: 'yard-thing', index }, look(on), ground(x, y) → { u, d } | null }, for my own yard while it is arranged
+//   Hall.yardThings    hall-yard-things.js   the 3D models of kind 'yard', by way of Hall.atelierThings.build(THREE, key) like all others
+//   Hall.villageHomes  hall-village-homes.js homes.style(i, house, soft): colours, fence and stepping stones of house i; and the larger yard
+//   Hall.yardData      hall-yard-data.js     the database: hasYards(settings) · mine(anew) → { ok, yard, lot, village, reason } · save(yard) → { ok, yard, reason } · of(lots) reads
+//                                            `yard` out of the rows of village(); and what ?mock has
+//   Hall.yardLife      hall-yard.js          the visitor's side: the button "decorate the yard" in my own yard, arranging, colours, fence and stones; css/hall-yard.css.
+//                                            create(h) → { offer(left) → n, enter(room), leave(), update(dt), tap(hit) → bool, isOpen, arranging, close(), heard(id, act) }
+//   Hall.atelierShop   hall-atelier-shop.js  store({ owned, used, fruits, onOwned(owned, fruits), onPick(key) }): the sheet for getting things, opened outside an
+//                                            atelier with what is for a yard; what stands in the yard counts as used in the atelier too, and cannot be traded for fruits
+//
+// ONE AND THE SAME THING. What is owned (atelier_owned) is shared: a chair stands in the atelier or in the yard. In the atelier's box are owned − up there − up in
+// the yard, and the other way round. Things in the yard do not make the atelier larger. Kind 'yard' cannot stand in the atelier.
+//
+// THE DATABASE (updates/0099_yards.sql; site option yardEnabled, false, which it switches on; needs villageEnabled)
+//   village_yards(owner_id, things, house, at)
+//   yard_me()                     { ok, yard, village, lot, reason: 'signin' | 'none' (no lot) | 'off' }
+//   yard_save(p_things, p_house)  { ok, yard, reason: 'signin' | 'none' | 'missing' (not mine, or it stands in the atelier) | 'place' | 'off' }
+//   village(…)                    each of its lots gets `yard` as well: { things, house } or null
+//   atelier_save, atelier_sell    count what stands in the yard · atelier_buy   one of a fence and of steps
+//   atelier_items                 kinds 'yard', 'fence', 'steps'; column outdoors: true for OUT
+//
+// LIVE. Whoever has saved says { type: 'yard', lot } once; the others in that village read it anew, not more than once in 5 s.
+//
+// LIMITS. A village with ten yards of twelve things may cost at most 12 draw calls and 60,000 triangles more than an empty one on a phone,
+// and no new layers over the canvas (Android). Everything has a form that is right before the database has been updated: then nothing of this is seen.
+//
+// Development: /ko/hall?mock&garden=full&village=full&room=village    &yard=0 mine is empty · &yard=mine only mine is decorated · &yard=full all ten, twelve things each · &noyard as before
+"use strict";
+(function (H) {
+  const MOST = 12, WAY = 1.1;
+  // Of the atelier's things those that may stand outside.
+  const OUT = Object.freeze(['stool_oak', 'stool_mushroom', 'cushion_pile', 'chair_wood', 'rocking_chair', 'swing_chair', 'table_round', 'table_side', 'table_tea', 'cake_stand', 'hammock', 'tent',
+    'mulheobeok', 'yarn_basket', 'easel_painting', 'easel_blank', 'paint_pots', 'brush_jar', 'statue', 'pottery_wheel', 'nambange', 'maetdol', 'hareubang_mini', 'lamp_paper', 'lamp_moon', 'candles',
+    'plant_monstera', 'plant_lemon', 'plant_snake', 'plant_cactus', 'plant_tulips', 'plant_tray', 'guitar', 'gramophone', 'radio', 'telescope', 'rocking_horse', 'blocks', 'bear',
+    'cat_house', 'cat_tower', 'cat_cushion', 'cat_ball', 'cat_tunnel', 'cat_scratcher', 'teu_model']);
+  // Free for everybody. [key, colour, ko, en]
+  const COLOURS = Object.freeze({
+    roof: [['straw', 0xe3b45f, '볏짚색', 'Straw'], ['coral', 0xf08a72, '산호색', 'Coral'], ['mint', 0x8fcfae, '민트색', 'Mint'], ['sky', 0x86bfe0, '하늘색', 'Sky'], ['lilac', 0xb9a3dc, '라일락색', 'Lilac'], ['berry', 0xd9708c, '산딸기색', 'Berry'], ['cocoa', 0x9c6b4c, '코코아색', 'Cocoa'], ['leaf', 0x86b356, '새싹색', 'Leaf']],
+    wall: [['cream', 0xfff3dc, '크림색', 'Cream'], ['butter', 0xffe3a0, '버터색', 'Butter'], ['peach', 0xffd3bd, '복숭아색', 'Peach'], ['rose', 0xf8c9d0, '분홍색', 'Rose'], ['mint', 0xd2ecd9, '민트색', 'Mint'], ['sky', 0xcfe6f2, '하늘색', 'Sky'], ['lilac', 0xe2d8f3, '라일락색', 'Lilac'], ['sand', 0xe6cfa9, '모래색', 'Sand']],
+    door: [['oak', 0xc98b4b, '참나무색', 'Oak'], ['coral', 0xe8735c, '산호색', 'Coral'], ['butter', 0xf6c14b, '노란색', 'Yellow'], ['mint', 0x5fb48e, '초록색', 'Green'], ['sky', 0x5a9fcb, '파란색', 'Blue'], ['lilac', 0x9a80cc, '보라색', 'Purple'], ['rose', 0xe58aa2, '분홍색', 'Pink'], ['milk', 0xfffaf0, '우유색', 'Milk']],
+  });
+  // For the end of js/hall-atelier-catalog.js, in this order (key, kind, group, price, ko, en, w, d, h, more). flat: one walks over it. group 'yard' and 'front' are new.
+  const NEW = Object.freeze([
+    ['parasol_table', 'yard', 'yard', 48, '파라솔 테이블', 'Parasol table', 1.7, 1.1, 2.0, { seats: 2 }], ['swing_bench', 'yard', 'yard', 64, '그네 벤치', 'Swing bench', 1.7, 0.9, 1.8, { seats: 2 }],
+    ['bench_log', 'yard', 'yard', 18, '통나무 벤치', 'Log bench', 1.2, 0.42, 0.44, { seats: 2 }], ['jangdok', 'yard', 'yard', 30, '장독대', 'Jars on a stone ledge', 1.1, 0.8, 0.72, {}],
+    ['pond_small', 'yard', 'yard', 58, '작은 연못', 'Little pond', 1.3, 1.1, 0.2, { low: true }], ['bird_table', 'yard', 'yard', 22, '새 모이대', 'Bird table', 0.44, 0.44, 1.25, {}],
+    ['pinwheel', 'yard', 'yard', 12, '바람개비', 'Pinwheel', 0.3, 0.2, 1.0, {}], ['mailbox', 'yard', 'yard', 20, '우체통', 'Letter box', 0.36, 0.36, 1.1, {}],
+    ['cat_hut', 'yard', 'yard', 36, '마당 고양이 집', 'Cat hut', 0.8, 0.7, 0.75, {}], ['garden_lamp', 'yard', 'yard', 24, '마당 등불', 'Garden lamp', 0.3, 0.3, 1.2, {}],
+    ['campfire', 'yard', 'yard', 40, '모닥불', 'Campfire', 0.9, 0.9, 0.5, { low: true }], ['picnic_mat', 'yard', 'yard', 16, '소풍 돗자리', 'Picnic mat', 1.5, 1.1, 0.06, { flat: true }],
+    ['flower_cart', 'yard', 'yard', 32, '꽃수레', 'Flower cart', 0.6, 1.1, 0.8, {}], ['clothesline', 'yard', 'yard', 28, '빨랫줄', 'Washing line', 1.7, 0.4, 1.5, {}],
+    ['stone_cat', 'yard', 'yard', 26, '돌고양이', 'Stone cat', 0.4, 0.4, 0.6, {}],
+    ['fence_rope', 'fence', 'front', 18, '밧줄 울타리', 'Rope fence', 1, 0.1, 0.42, {}], ['fence_picket', 'fence', 'front', 22, '하얀 나무 울타리', 'White picket fence', 1, 0.1, 0.42, {}], ['fence_log', 'fence', 'front', 26, '통나무 울타리', 'Log fence', 1, 0.1, 0.42, {}],
+    ['fence_stone', 'fence', 'front', 30, '제주 돌담', 'Jeju stone wall', 1, 0.12, 0.42, {}], ['fence_hedge', 'fence', 'front', 30, '초록 산울타리', 'Green hedge', 1, 0.12, 0.42, {}], ['fence_flower', 'fence', 'front', 38, '꽃 울타리', 'Flower fence', 1, 0.12, 0.42, {}],
+    ['steps_round', 'steps', 'front', 14, '둥근 디딤돌', 'Round stepping stones', 1, 0.5, 0.05, {}], ['steps_wood', 'steps', 'front', 14, '나무 발판', 'Wooden steps', 1, 0.5, 0.05, {}], ['steps_petal', 'steps', 'front', 18, '꽃잎 디딤돌', 'Petal stones', 1, 0.5, 0.05, {}],
+    ['steps_brick', 'steps', 'front', 20, '벽돌 길', 'Brick path', 1, 0.5, 0.05, {}], ['steps_paw', 'steps', 'front', 20, '고양이 발자국 돌', 'Paw stones', 1, 0.5, 0.05, {}],
+  ]);
+  const V = H.village, kindOf = key => { const i = window.atelierItem ? window.atelierItem(key) : null; if (i) return i.kind; const n = NEW.find(r => r[0] === key); return n ? n[1] : null; };
+  const may = key => { const k = kindOf(key); return k === 'yard' || (!!k && OUT.includes(key)); }, colour = (part, key) => { const c = (COLOURS[part] || []).find(r => r[0] === key); return c ? c[1] : null; };
+
+  // A yard from anywhere, as a proper one: known keys, inside the fence, no more than MOST.
+  function clean(yard) {
+    const s = yard && typeof yard === 'object' ? yard : {}, h = s.house && typeof s.house === 'object' ? s.house : {}, Y = V ? V.YARD : { w: 4.8, d: 4.9 }, num = (v, a, b) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null), things = [];
+    for (const t of Array.isArray(s.things) ? s.things.slice(0, MOST) : []) { const u = t && num(t.u, -Y.w / 2, Y.w / 2), d = t && num(t.d, 0, Y.d); if (t && typeof t.key === 'string' && may(t.key) && u != null && d != null) things.push({ key: t.key, u, d, yaw: ((t.yaw | 0) % 4 + 4) % 4 }); }
+    const paint = part => (colour(part, h[part]) == null ? null : h[part]), piece = kind => (typeof h[kind] === 'string' && kindOf(h[kind]) === kind ? h[kind] : null);
+    return { things, house: { roof: paint('roof'), wall: paint('wall'), door: paint('door'), fence: piece('fence'), steps: piece('steps') } };
+  }
+  H.yard = Object.freeze({ MOST, WAY, OUT, COLOURS, NEW, may, colour, clean });
+})(window.Hall = window.Hall || {});
