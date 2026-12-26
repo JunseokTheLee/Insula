@@ -49,6 +49,8 @@
 //                      The database of the garden is played here, with the rules of updates/0063_garden.sql, for
 //                      as long as the page is open; js/hall-garden-data.js is the real one. Two tabs share what
 //                      is planted. Without &garden there is no garden, whatever the site option says
+//   ?mock&garden&fruitgift     100 picture fruits are waiting for me, as for every member once (updates/0100_fruit_welcome.sql);
+//                      &fruitgift=N: so many. With &gift, &xmas or &present they come on that card
 //   ?mock&garden&fruit=N   so many picture fruits are mine already (js/hall-garden-fruits.js; 12 without it), with the
 //                      rules of updates/0069_garden_fruits.sql; &nofruit: switched off. Hall.mockFruit({ left, gifts, lose })
 //                      sets what may still be picked and given, and loses the next so many answers. &admin: I give them
@@ -65,8 +67,13 @@
 //                      third stroller has a cat along, and in most of their ateliers one lives. The rules are those of
 //                      updates/0095_cats.sql and 0096_cat_walks.sql; window.Hall.mockCat({ care: 249, walks: 5 }) changes mine, and
 //                      Hall.mockMate('bot-1', 'spin') makes that one's do a trick. Nothing is kept: a new page begins anew
+//                      &cat=new: no cat and no treats for one, my first will bring some (updates/0102_cat_first_treats.sql); &cat=wild&first: I had one before
+//                      there were any, they come now; &first=lost: and the first answer that says so never arrives
 //                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied.
 //                      Hall.mockTreat('bot-1') and Hall.mockTreat('bot-1', null): a stroller here gives the cat of this atelier a treat, or strokes it
+//   ?mock&garden&activity    activity levels (js/hall-activity-data.js), on wherever there is a garden with fruits: I am on level 3 and 12 points are
+//                      missing; =up: seconds after I have come in I rise. &noactivity: there are none; &new: level 1. window.Hall.mockPoints(60)
+//                      gives me points, as if I had done something for them.
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
 // colours lie in this browser; they are shown and stay where they are.
 "use strict";
@@ -86,6 +93,7 @@
     settings.yardEnabled = H.mockYards = !!H.mockLots && !!H.yard && !params.has('noyard');
     settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats'); settings.catGuestTreats = settings.catsEnabled && !params.has('nocatguest');
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
+    settings.activityEnabled = H.mockActivity = !!settings.gardenFruitEnabled && !params.has('noactivity'); if (H.mockActivity) startActivity(params, () => me.id, fresh);
     if (ateliers) {
       await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `/js/hall-atelier-mock.js?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); });
       H.startAtelierMock(params, settings, () => me.id);
@@ -113,7 +121,10 @@
     if (!poor) { for (const i of window.HALL_ITEMS) if (i.slot !== 'snack' && i.slot !== 'cat') items.set(i.key, 1); for (const k of ['cookie', 'lollipop', 'milk_banana', 'donut', 'cat_fish', 'cat_tuna', 'cat_cream']) items.set(k, 3); }
     const ok = o => new Promise(r => setTimeout(() => r({ ok: true, ...o }), 120)), no = reason => Promise.resolve({ ok: false, reason });
     const loadMine = H.data.loadMine;
-    if (!guest) H.data.loadMine = async o => { const own = await loadMine(o); return { ...own, signedIn: true, ready: true, items: new Map(items), flowers: fresh ? 0 : 12, brought: !!(o && o.bring) && own.look.colors.length > 0 }; };
+    if (!guest) H.data.loadMine = async o => { const own = await loadMine(o); return { ...own, signedIn: true, ready: true, items: new Map(items), flowers: fresh ? 0 : 12, fruits: settings.gardenFruitEnabled ? treat : 0, brought: !!(o && o.bring) && own.look.colors.length > 0 }; };
+    let treat = params.has('fruitgift') ? Number(params.get('fruitgift')) || 100 : 0, treated = 0;
+    H.data.fruitGift = async () => { if (!treat || !settings.gardenFruitEnabled) return { ok: false, n: 0, have: null, reason: treat ? 'off' : 'already' }; const have = H.mockFruit({ add: treated ? 0 : treat }); treated++; return ok({ n: treat, have, reason: null }); };
+    H.data.fruitGiftSeen = () => { treat = 0; };
     let gift = params.has('gift');
     H.data.welcome = async () => {
       if (!gift) return { ok: false, items: [], reason: params.has('gift') ? 'already' : 'off' };
@@ -255,12 +266,36 @@
     };
   };
 
+  // ---------- the levels, played (updates/0101_activity.sql) ----------
+  // What this page asks the garden for is counted here, the rest (games, my cat, flowers, presents) only by Hall.mockPoints(n).
+  function startActivity(params, who, fresh) {
+    const NEED = 50, GIVES = 10, looked = new Set(), up = params.get('activity') === 'up', it = fresh ? { points: 0, level: 1 } : { points: 138, level: 3 }; let told = it.level, paid = it.level, news = 0, first = true;
+    const add = n => { it.points += n; it.level = 1 + Math.floor(it.points / NEED); }, look = w => { if (looked.has(w) || looked.size >= 30) return false; looked.add(w); add(1); return true; };
+    H.mockPoints = n => { add(n); H.activityData.stir(); };
+    const member = () => { if (!who()) throw new Error('sign-in required'); }, garden = H.gardenServer;
+    H.gardenServer = async (fn, args) => { const r = await garden(fn, args); if (r && r.ok) { if (fn === 'garden_collect') look(String(args.p_work)); if (fn === 'garden_water') add(args.p_plant ? 3 : 5); } return r; };
+    H.activityServer = async (fn, args) => {
+      await new Promise(go => setTimeout(go, 120)); member();
+      if (fn === 'activity_look') { const ok = look(String(args.p_work)); return { ok, reason: ok ? null : 'already', looks: 30 - looked.size }; }
+      if (fn === 'activity_seen') { if (args.p_level >= it.level) news = 0; told = Math.max(told, Math.min(args.p_level, it.level)); return { ok: true }; }
+      if (paid < it.level) { const n = (it.level - paid) * GIVES; news += n; paid = it.level; H.mockFruit({ add: n }); }
+      if (first && up) setTimeout(() => H.mockPoints(NEED - it.points % NEED + 3), 5000); first = false;
+      return { ok: true, points: it.points, level: it.level, into: it.points % NEED, need: NEED, gives: GIVES, looks: 30 - looked.size, news: it.level > told ? { level: it.level, fruits: news } : null, fruits: H.mockFruit({}) };
+    };
+  }
+
   // ---------- the cats' database, played ----------
   function startCats(params, settings, myId, items, give) {
     const P = H.catPlan, how = params.get('cat'), today = () => Math.floor((Date.now() + 9 * 36e5) / 864e5), num = (key, or, least, most) => { const n = Math.round(Number(settings[key])); return Math.min(most, Math.max(least, settings[key] != null && Number.isFinite(n) ? n : or)); };
     const need = () => num('catTreats', P.NEED.treats, 1, 50), blank = () => ({ treats: 0, pets: 0, plays: 0, walks: 0, gifts: 0 });
     const fresh = kind => ({ kind, name: null, treats: 0, pets: 0, trusted: false, care: 0, out: 0, walks: 0, own: [], wear: {}, day: today(), did: blank() });
-    let c = null;
+    let c = null, had = how !== 'new' && !params.has('first'), told = had, first = null, lose = params.get('first') === 'lost';
+    settings.catFirstTreats = 3; if (how === 'new') for (const i of window.HALL_ITEMS) if (i.slot === 'cat') items.delete(i.key);
+    // The present of 0102: given with the answer that finds a cat, said until told.
+    function present1(say) {
+      if (c && !had) { had = true; first = window.HALL_ITEMS.filter(i => i.slot === 'cat' && !i.season).map(i => [Math.random(), i.key]).sort((a, b) => a[0] - b[0]).slice(0, num('catFirstTreats', 0, 0, 10)).map(p => p[1]); for (const k of first) items.set(k, (items.get(k) || 0) + 1); }
+      else if (say && first) told = true; return { first: first && !told ? { n: first.length, items: first.map(key => ({ key, qty: 1, left: items.get(key) || 0 })) } : null, may: had ? 0 : num('catFirstTreats', 0, 0, 10) };
+    }
     if (how === 'wild') c = { ...fresh('cheese'), treats: need() - 1, pets: P.NEED.pets };
     if (/^(small|mine|all)$/.test(how)) c = { ...fresh(how === 'small' ? 'white' : 'cheese'), treats: need(), pets: P.NEED.pets, trusted: true };
     if (how === 'mine') Object.assign(c, { name: 'nabi', care: 40, walks: 4, own: ['bell', 'tag', 'ribbon'], wear: { neck: 'bell' } });
@@ -289,8 +324,8 @@
       return Math.random() < 0.5 ? { gift: { fruits: 2 }, fruits: have() + 2 } : { gift: { treat: give(any(window.HALL_ITEMS.filter(i => i.slot === 'cat' && !i.season)).key) } };
     }
     const rpc = {
-      cat_me: () => { begin(); return yes(); },
-      cat_claim: ({ p_kind: kind, p_instead: instead }) => { begin(); if (!P.kind(kind)) return no('kind'); if (c && c.kind === kind) return yes(); if (c && c.name) return no('mine'); if (c && c.treats + c.pets > 0 && c.kind !== instead) return no('has'); c = fresh(kind); return yes(); },
+      cat_me: ({ p_told: say }) => { begin(); return yes(present1(say)); },
+      cat_claim: ({ p_kind: kind, p_instead: instead }) => { begin(); if (!P.kind(kind)) return no('kind'); if (c && c.kind === kind) return yes(present1()); if (c && c.name) return no('mine'); if (c && c.treats + c.pets > 0 && c.kind !== instead) return no('has'); c = fresh(kind); return yes(present1()); },
       cat_treat: ({ p_key: key }) => {
         begin(); const left = items.get(key) || 0, i = window.hallItem(key); if (!c) return no('kind', { left }); if (c.did.treats >= mine().most.treats) return no('full', { left }); if (!left || i.slot !== 'cat') return no('none', { left: 0 });
         items.set(key, left - 1); return yes({ ...given('treats', 2), cat: mine(), left: left - 1 });
@@ -318,7 +353,7 @@
       return seen({ kind: id === 'bot-0' ? 'calico' : P.KINDS[n % 12].key, name: P.NAMES[n % P.NAMES.length].key, care: 4 + n % 200, out: 0, wear: { [worn.place]: worn.key } });
     }
     H.mockCats = { along: i => P.write({ ...seen({ kind: P.KINDS[(i * 5) % 12].key, name: P.NAMES[(i * 7) % 60].key, care: 60, out: 1, wear: { neck: ['ribbon', 'scarf', 'citrus'][i % 3], head: i % 2 ? 'beret' : null } }) }) };
-    H.catServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); return JSON.parse(JSON.stringify(rpc[fn](args))); };
+    H.catServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); const r = JSON.parse(JSON.stringify(rpc[fn](args))); if (lose && r.first) { lose = false; throw new Error('lost'); } return r; };
   }
 
   // Before somebody's fence, looking in.
@@ -487,7 +522,7 @@
     const wanted = new URLSearchParams(location.search), CROP = { small: 1, large: 2, bush: 2, tree: 3, big: 5 }; settings.gardenFruitEnabled = !wanted.has('nofruit') && !!H.fruits; settings.gardenFruitRefill = settings.gardenFruitEnabled && !wanted.has('norefill');
     let have = wanted.has('fruit') ? Math.max(0, Math.floor(Number(wanted.get('fruit')) || 0)) : 12, left = Number(settings.gardenFruitDaily) || 40, gifts = Number(settings.gardenFruitGiftDaily) || 10, lose = 0, given = null; const free = wanted.has('admin');
     const picked = new Map(), done = new Map(), hours = () => (Number(settings.gardenFruitHours) || 24) * 36e5;
-    H.mockFruit = o => { if ('left' in o) left = o.left; if ('gifts' in o) gifts = o.gifts; if ('lose' in o) lose = o.lose; };
+    H.mockFruit = o => { if ('left' in o) left = o.left; if ('gifts' in o) gifts = o.gifts; if ('lose' in o) lose = o.lose; if ('add' in o) have += o.add; return have; };
     const bearing = () => plants.filter(p => isMine(p) && p.stage >= p.max).map(p => { const crop = CROP[P.KINDS[p.kind].size], o = picked.get(p.id), wait = o ? o.at + hours() - Date.now() : 0; return { id: p.id, zone: p.zone, crop, n: wait > 0 ? o.rest : crop, wait: wait > 0 ? Math.ceil(wait / 1000) : null }; });
     const basket = () => ({ have, daily: Number(settings.gardenFruitDaily) || 40, left, again: left < 1 ? 5 * 3600 + 1200 : null, gift_left: gifts, ...(free && { gift_free: true, gift_last: given }), plants: bearing() });
     const once = (ticket, f) => { member(); if (!done.has(ticket)) done.set(ticket, f()); return { ...basket(), ...done.get(ticket) }; };

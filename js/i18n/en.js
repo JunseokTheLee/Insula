@@ -254,6 +254,7 @@ const T = {
   catLifeGiftHow: 'It brings you this one from your walks together', catLifeGetYes: 'Yes, please', catLifeGo: 'Yes, let us go', catLifeNotNow: 'Not now', catLifeMenu: 'Find a cat to be friends with', catLifeMenuFind: 'To the cat I have chosen',
   catGuestFull: '{name} is full from your treat today. Come again tomorrow', catGuestNot: '{name} cannot have a treat just now', catGuestGiven: '{name} has seen the treat and comes closer', catGuestCame: 'A visitor has given {name} a treat',
   catGuestOne: '{name} came by and left a treat', catGuestTwo: '{a} and {b} came by and left treats', catGuestMany: '{a}, {b} and others came by and left treats',
+  catFirstMay: 'Your first friend comes with a present: cat treats ×{n}', catFirstClaimed: 'Here are cat treats ×{n} for you. Would it like one?', catFirstCame: 'A present for you: cat treats ×{n}',
   // ---- (cats end)
   hallCatSnackFailed: "The treat couldn't be taken out. Please try again in a moment",
   hallCatPetted: 'The cat is purring happily', hallCatNone: 'There is no cat in this room just now. You can give it when you meet one', hallCatAway: 'The cat has wandered off',
@@ -352,6 +353,7 @@ const T = {
   hallPresentCame: 'A present for you!', hallPresentByNear: 'From someone you met in the hall', hallPresentByRoom: 'From someone who visited your room', hallPresentByBoth: 'From someone you met in the hall and someone who visited your room',
   hallPresentFrom: 'From {name}', hallPresentFromRoom: '{name} left this in your room', hallPresentFromMany: 'From {name} and {n} more', hallPresentNamed: 'They will see your name',
   hallPresentKept: 'You can find it in the menu any time', hallPresentPickOne: 'Choose the one you would like to try on', hallPresentTry: 'Try it on now', hallPresentThanks: 'Thank you!',
+  fruitGiftTitle: 'You got {n} picture fruits!', fruitGiftText: 'Picture fruits bring home furniture for your atelier.', fruitGiftYard: 'Picture fruits bring home furniture for your atelier and things for your yard.', fruitGiftFrom: '{n} picture fruits are from Weavo.', fruitGiftGo: 'Go to my atelier', fruitGiftOk: 'Lovely',
   hallXmasCame: 'A Christmas present for you!', hallXmasFrom: 'Merry Christmas! A little something from Weavo',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: 'Presents\nfor the artist',

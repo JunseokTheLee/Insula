@@ -881,8 +881,24 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   gardenFruitRefill: false, // paint on a grown plant that has been picked: the next ones at once (updates/0072_garden_refill.sql)
   gardenTendEnabled: false, // a grown plant takes paint at any time, a small wild flower stays (updates/0076_garden_tend.sql)
   gardenFruitHours: 24,    // from picking them to the next ones
+  fruitWelcome: 0,         // so many are given to every member once (0: none); updates/0100_fruit_welcome.sql sets it to 100, and decides
   gardenFruitDaily: 40,    // picked within 24 hours, all plants together
   gardenFruitGiftDaily: 10, // given to artists, and left in ateliers, within 24 hours
+  // Activity levels (js/hall-activity-data.js): points for what one does in the hall and the garden, fruits for every level.
+  // Switched on by updates/0101_activity.sql; the database counts, and reads all of these itself. The second number of
+  // each pair: how often a day it counts. They are off, too, while gardenFruitEnabled is.
+  activityEnabled: false,
+  activityLevelPoints: 50,     // from one level to the next
+  activityLevelFruits: 10,     // that each level brings
+  activityDailyPoints: 100,    // at most in a day, all together
+  activityLook: 1, activityLookMax: 30,        // pictures looked at, each once a day
+  activityWater: 3, activityWaterMax: 6,
+  activityPlant: 5, activityPlantMax: 2,       // instead of activityWater, not as well
+  activityGame: 2, activityGameMax: 5,
+  activityTreat: 1, activityTreatMax: 3,       // for my own cat
+  activityWalk: 3, activityWalkMax: 2,
+  activityFlower: 2, activityFlowerMax: 3,
+  activityGift: 2, activityGiftMax: 3,         // presents given, and snacks shared
   // My atelier (js/hall-atelier-plan.js): a room of one's own beside the hall.
   // Switched on by updates/0070_atelier.sql; the database checks it again.
   // atelierPhotos: visitors may hang polaroids in one another's.
@@ -919,6 +935,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   catTreats: 5,
   catTreatsPerDay: 3,
   catWalkGifts: 2,
+  // …and 0102_cat_first_treats.sql sets this to 3: treats for whoever claims their first cat, once an account.
+  catFirstTreats: 0,
 });
 // "#RRGGBB" + opacity in percent → "rgba(r,g,b,a)", or null when the colour
 // is not a valid hex (the caller then keeps its CSS default).

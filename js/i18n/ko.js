@@ -248,6 +248,7 @@ const T = {
   catLifeGift: '선물', catLifeGiftHow: '함께 산책하다 보면 선물로 가져와요', catLifeGetYes: '네, 데려올래요', catLifeGo: '그래, 가자', catLifeNotNow: '다음에', catLifeMenu: '함께할 고양이 찾기', catLifeMenuFind: '찜한 고양이 만나러',
   catGuestFull: '{name}, 오늘 준 간식으로 배가 불러요. 내일 또 놀러 오세요', catGuestNot: '{name}, 지금은 간식을 먹을 수 없어요', catGuestGiven: '{name}, 간식을 보고 살며시 다가와요', catGuestCame: '놀러 온 분이 {name}에게 간식을 주었어요',
   catGuestOne: '{name}님이 간식을 주고 갔어요', catGuestTwo: '{a}님과 {b}님이 간식을 주고 갔어요', catGuestMany: '{a}님, {b}님과 다른 분들이 간식을 주고 갔어요',
+  catFirstMay: '처음 찜하면 고양이 간식 {n}개를 드려요', catFirstClaimed: '간식 {n}개를 드렸어요. 하나 주어 볼까요?', catFirstCame: '고양이 간식 {n}개를 선물로 드렸어요',
   // ---- (cats end)
   hallCatSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
   hallCatPetted: '고양이가 기분 좋게 가르랑거려요', hallCatNone: '지금 이 방에는 고양이가 없어요. 고양이를 만나면 줄 수 있어요', hallCatAway: '고양이가 다른 데로 가 버렸어요',
@@ -346,6 +347,7 @@ const T = {
   hallPresentCame: '선물이 도착했어요!', hallPresentByNear: '전시장에서 만난 분이 주고 갔어요', hallPresentByRoom: '내 방에 다녀간 분이 두고 갔어요', hallPresentByBoth: '전시장에서 만난 분과 내 방에 다녀간 분이 주고 갔어요',
   hallPresentFrom: '{name}님이 주고 갔어요', hallPresentFromRoom: '{name}님이 내 방에 두고 갔어요', hallPresentFromMany: '{name}님 외 {n}명이 주고 갔어요', hallPresentNamed: '받는 분에게 내 이름이 보여요',
   hallPresentKept: '메뉴에서 언제든 꺼낼 수 있어요', hallPresentPickOne: '써 보고 싶은 것을 하나 골라 보세요', hallPresentTry: '바로 써 보기', hallPresentThanks: '고마워요!',
+  fruitGiftTitle: '그림열매 {n}개를 선물로 받았어요!', fruitGiftText: '그림열매로 내 아뜰리에를 꾸밀 가구를 데려올 수 있어요.', fruitGiftYard: '그림열매로 아뜰리에 가구와 마당 소품을 데려올 수 있어요.', fruitGiftFrom: '그림열매 {n}개는 Weavo가 드려요.', fruitGiftGo: '내 아뜰리에로 가기', fruitGiftOk: '좋아요',
   hallXmasCame: '크리스마스 선물이 도착했어요!', hallXmasFrom: '메리 크리스마스! Weavo가 드리는 작은 선물이에요',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: '작가에게\n주는 선물',

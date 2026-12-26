@@ -615,6 +615,10 @@
                 <label><input type="checkbox" data-setting="gardenTendEnabled" disabled> <strong>Paint for a grown plant at any time</strong> — a grown plant of one's own takes a full can of paint even while fruit hangs on it or today's basket is full, and every can leaves a small wild flower beside it in the colors of those pictures. As they add up, pebbles, a butterfly, a bird house and drifting petals come. Switched off, the flowers are hidden but not deleted. <em>(Default: off — the database update <code>0076 garden_tend</code> switches it on)</em></label>
               </div>
               <div class="admin-setting admin-setting-range">
+                <label for="adminFruitWelcome"><strong>Picture fruits given to every member once</strong>: a member who has not had them yet gets them when they come into the hall signed in, once per account; those who joined long ago get them too. 0: none are given. Picture fruits above have to be on. <em>(default: 0; DB update <code>0100 fruit_welcome</code> sets it to 100)</em></label>
+                <div class="admin-range"><input id="adminFruitWelcome" type="range" min="0" max="1000" step="10" data-setting="fruitWelcome" disabled><output for="adminFruitWelcome" data-setting-output="fruitWelcome">0</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
                 <label for="adminGardenFruitHours"><strong>Hours until the next fruits</strong>: how long a plant takes to bear again after its fruits have been picked. <em>(Default: 24 hours)</em></label>
                 <div class="admin-range"><input id="adminGardenFruitHours" type="range" min="1" max="72" step="1" data-setting="gardenFruitHours" disabled><output for="adminGardenFruitHours" data-setting-output="gardenFruitHours">24</output></div>
               </div>
@@ -625,6 +629,61 @@
               <div class="admin-setting admin-setting-range">
                 <label for="adminGardenFruitGiftDaily"><strong>Fruits one member can give</strong> to artists and to the owners of ateliers within 24 hours. Admins can give as many as they like. <em>(Default: 10)</em></label>
                 <div class="admin-range"><input id="adminGardenFruitGiftDaily" type="range" min="1" max="50" step="1" data-setting="gardenFruitGiftDaily" disabled><output for="adminGardenFruitGiftDaily" data-setting-output="gardenFruitGiftDaily">10</output></div>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="activityEnabled" disabled> <strong>Activity levels</strong> — members collect points for what they do in the hall and the garden, and get picture fruits with every level. A level is never taken back, and only oneself sees one’s own. It pauses while picture fruits are switched off. It switches itself on when DB update 0101 is applied; switched on before that, nothing happens. Switching it off keeps the points and the fruits people have.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityLevelPoints"><strong>Points from one level to the next.</strong> Changing it takes no level back and gives no fruits a second time. <em>(Default: 50)</em></label>
+                <div class="admin-range"><input id="adminActivityLevelPoints" type="range" min="20" max="500" step="5" data-setting="activityLevelPoints" disabled><output for="adminActivityLevelPoints" data-setting-output="activityLevelPoints">50</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityLevelFruits"><strong>Picture fruits</strong> that each level brings. <em>(Default: 10)</em></label>
+                <div class="admin-range"><input id="adminActivityLevelFruits" type="range" min="0" max="100" step="1" data-setting="activityLevelFruits" disabled><output for="adminActivityLevelFruits" data-setting-output="activityLevelFruits">10</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityDailyPoints"><strong>Points a member can get in a day</strong> (a day in Korea), all together. <em>(Default: 100)</em></label>
+                <div class="admin-range"><input id="adminActivityDailyPoints" type="range" min="0" max="300" step="5" data-setting="activityDailyPoints" disabled><output for="adminActivityDailyPoints" data-setting-output="activityDailyPoints">100</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityLook"><strong>Activity points · Looking at a picture</strong> — as long as it takes to fill with paint. The same picture counts once a day. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 1, 30 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityLook" type="range" min="0" max="20" step="1" data-setting="activityLook" disabled><output for="adminActivityLook" data-setting-output="activityLook">1</output></div>
+                <div class="admin-range"><input id="adminActivityLookMax" type="range" min="0" max="100" step="1" data-setting="activityLookMax" aria-label="Looking at a picture — how often a day it counts" disabled><output for="adminActivityLookMax" data-setting-output="activityLookMax">30</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityWater"><strong>Activity points · Watering</strong> — giving paint to a plant of one’s own. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 3, 6 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityWater" type="range" min="0" max="20" step="1" data-setting="activityWater" disabled><output for="adminActivityWater" data-setting-output="activityWater">3</output></div>
+                <div class="admin-range"><input id="adminActivityWaterMax" type="range" min="0" max="30" step="1" data-setting="activityWaterMax" aria-label="Watering — how often a day it counts" disabled><output for="adminActivityWaterMax" data-setting-output="activityWaterMax">6</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityPlant"><strong>Activity points · Planting</strong> — instead of the points for watering. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 5, 2 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityPlant" type="range" min="0" max="20" step="1" data-setting="activityPlant" disabled><output for="adminActivityPlant" data-setting-output="activityPlant">5</output></div>
+                <div class="admin-range"><input id="adminActivityPlantMax" type="range" min="0" max="30" step="1" data-setting="activityPlantMax" aria-label="Planting — how often a day it counts" disabled><output for="adminActivityPlantMax" data-setting-output="activityPlantMax">2</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityGame"><strong>Activity points · Mini games</strong> — finishing a round. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 2, 5 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityGame" type="range" min="0" max="20" step="1" data-setting="activityGame" disabled><output for="adminActivityGame" data-setting-output="activityGame">2</output></div>
+                <div class="admin-range"><input id="adminActivityGameMax" type="range" min="0" max="30" step="1" data-setting="activityGameMax" aria-label="Mini games — how often a day it counts" disabled><output for="adminActivityGameMax" data-setting-output="activityGameMax">5</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityTreat"><strong>Activity points · Treats for one’s own cat</strong> — giving it one. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 1, 3 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityTreat" type="range" min="0" max="20" step="1" data-setting="activityTreat" disabled><output for="adminActivityTreat" data-setting-output="activityTreat">1</output></div>
+                <div class="admin-range"><input id="adminActivityTreatMax" type="range" min="0" max="30" step="1" data-setting="activityTreatMax" aria-label="Treats for one’s own cat — how often a day it counts" disabled><output for="adminActivityTreatMax" data-setting-output="activityTreatMax">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityWalk"><strong>Activity points · Walks with the cat</strong> — having been for one. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 3, 2 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityWalk" type="range" min="0" max="20" step="1" data-setting="activityWalk" disabled><output for="adminActivityWalk" data-setting-output="activityWalk">3</output></div>
+                <div class="admin-range"><input id="adminActivityWalkMax" type="range" min="0" max="30" step="1" data-setting="activityWalkMax" aria-label="Walks with the cat — how often a day it counts" disabled><output for="adminActivityWalkMax" data-setting-output="activityWalkMax">2</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityFlower"><strong>Activity points · Flowers</strong> — putting one before an artwork. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 2, 3 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityFlower" type="range" min="0" max="20" step="1" data-setting="activityFlower" disabled><output for="adminActivityFlower" data-setting-output="activityFlower">2</output></div>
+                <div class="admin-range"><input id="adminActivityFlowerMax" type="range" min="0" max="30" step="1" data-setting="activityFlowerMax" aria-label="Flowers — how often a day it counts" disabled><output for="adminActivityFlowerMax" data-setting-output="activityFlowerMax">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityGift"><strong>Activity points · Presents and shared snacks</strong> — counted together. For a shared snack the points go to the one whose snack it was. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 2, 3 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityGift" type="range" min="0" max="20" step="1" data-setting="activityGift" disabled><output for="adminActivityGift" data-setting-output="activityGift">2</output></div>
+                <div class="admin-range"><input id="adminActivityGiftMax" type="range" min="0" max="30" step="1" data-setting="activityGiftMax" aria-label="Presents and shared snacks — how often a day it counts" disabled><output for="adminActivityGiftMax" data-setting-output="activityGiftMax">3</output></div>
               </div>
             </div>
             <div class="admin-option-card">
@@ -676,6 +735,10 @@
               <div class="admin-setting admin-setting-range">
                 <label for="adminCatGifts">How many <strong>presents walks bring in a day</strong>: two picture fruits or one cat treat each. The special ones for having gone on so many walks are not counted. At 0 there are only those. <em>(default: 2)</em></label>
                 <div class="admin-range"><input id="adminCatGifts" type="range" min="0" max="10" step="1" data-setting="catWalkGifts" disabled><output for="adminCatGifts" data-setting-output="catWalkGifts">2</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminCatFirst"><strong>Cat treats for whoever makes friends with a cat for the first time</strong>: once an account; members who already have a cat get them the next time they come. Choosing another cat brings no more. None while this is 0 or items are not handed out. The database update <code>cat_first_treats</code> sets it to 3. <em>(default: 0)</em></label>
+                <div class="admin-range"><input id="adminCatFirst" type="range" min="0" max="10" step="1" data-setting="catFirstTreats" disabled><output for="adminCatFirst" data-setting-output="catFirstTreats">0</output></div>
               </div>
             </div>
             <div class="admin-option-card">
