@@ -123,7 +123,8 @@
       if (state === 'free') { const m = V.at(l, 0, 2.3); return `${at}<rect x="${-w}" y="${-d - 1.6}" width="${2 * w}" height="${n2(d + 1.6)}" rx=".5" fill="#e6f1cc" stroke="#8fab43" stroke-width=".2" stroke-dasharray=".6 .5" stroke-linecap="round"/></g><g transform="translate(${n2(m.x)} ${n2(m.z)})" fill="#8fbf4c" stroke="#5f8a35" stroke-width=".13" stroke-linejoin="round"><path fill="none" stroke-width=".22" d="M0 .9V-.1"/><path d="M0 0C-1 .05 -1.3 -.5 -1.3 -1 -.5 -1.1 0 -.7 0 0ZM0 0C1 .05 1.3 -.5 1.3 -1 .5 -1.1 0 -.7 0 0Z"/></g>`; }
       return `${at}<path d="${fence}" fill="${state === 'mine' ? '#ffe9a8' : '#cfe6a0'}" stroke="#8a6040" stroke-width=".42" stroke-linejoin="round" stroke-linecap="round"/><path d="${fence}" fill="none" stroke="#fffaf0" stroke-width=".2" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 -.2V${-d}" stroke="#fbeacb" stroke-width=".9"/></g>${HOUSE(q, state)}`;
     }).join('');
-    return shore(box) + town + walls(gates, 0) + yards;
+    const well = S.ROUNDS[0] ? `<circle cx="${S.ROUNDS[0].x}" cy="${S.ROUNDS[0].z}" r=".95" fill="#c2ab90" stroke="#a1876b" stroke-width=".16"/><circle cx="${S.ROUNDS[0].x}" cy="${S.ROUNDS[0].z}" r=".55" fill="#bfe3f0"/>` : '';
+    return shore(box) + town + walls(gates, 0) + well + yards;
   }
   // The lane: my big tree with its little door, the neighbours' houses, the sign at the end. Each stands on its own spot, upright.
   // state: of a lot in the village; mine larger and in another colour, one that is shut dim.
@@ -213,7 +214,8 @@
       heard.textContent = ''; if (v) names(base, home); else for (const k of plan.pads) put(base, icon(`g-${k.key}`), k, 'hallg-toy').style.fontSize = `${n2(Math.max(15, scale * 1.9))}px`;
       put(base, make('span', '', tr('gardenMapSea')), { x: 0, z: -P.D / 2 - 1.95 }, 'hallg-word sea'); if (!v) put(base, make('span', '', tr('gardenMapHall')), { x: 0, z: P.D / 2 + 2.38 }, 'hallg-word');
       if (oak) put(base, make('span', '', tr('atelierMine')), { x: oak.x - 0.5, z: oak.z + 2.7 }, 'hallg-word');
-      for (const [text, x, z] of signs) put(base, make('span', '', text), { x, z }, 'hallg-word gate');
+      // (Below my marker, where I have just come in at one.)
+      for (const [text, x, z] of signs) put(base, make('span', '', text), { x, z: zone === open.zone && Math.abs(open.me.x - x) < 8 && Math.abs(open.me.z - z) * scale < 32 ? open.me.z + 33 / scale : z }, 'hallg-word gate');
       base.insertAdjacentHTML('beforeend', `<svg class="hallg-ties" viewBox="0 0 ${wide} ${tall}" fill="none" stroke-linecap="round">${tie('stroke="#fffdf7" stroke-width="5"')}${tie('stroke="#86664f" stroke-width="2" stroke-dasharray="4 4.5"')}${ties.map(({ q }) => `<circle cx="${n2(q.x)}" cy="${n2(q.y)}" r="4" fill="#ff9b82" stroke="#5a3f30" stroke-width="2"/>`).join('')}</svg>`);
       for (const n of [...field.children]) if (n !== me) n.remove(); if (!me.parentNode) field.append(me); me.before(base); inSight(base);       // (my marker stays: it has a layer)
       spots = mine.map((p, i) => {
@@ -232,7 +234,7 @@
       const told = [];
       for (const l of V.LOTS) {
         const k = lots(zone).find(o => o.lot === l.n), text = l.n === home ? tr('lotMapHome') : k && k.state === 'open' && k.person ? k.person.name : ''; if (!text) continue;
-        const near = l.z > 0, q = V.home(l), n = put(base, make('span', '', text), { x: q.x, z: q.z + (near ? 1.75 : -2.3) }, `hallg-word home${near ? '' : ' up'}${l.n === home ? ' mine' : ''}`); n.style.maxWidth = `${Math.floor(5.2 * scale)}px`; told.push(text);
+        const near = l.z > 0, q = V.home(l), n = put(base, make('span', '', text), { x: q.x, z: q.z + (near ? 1.75 : -2.3) }, `hallg-word home${near ? '' : ' up'}${l.n === home ? ' mine' : ''}`); n.style.maxWidth = `${Math.floor(5.7 * scale)}px`; if (/[a-z]{7}/i.test(text)) n.classList.add('long'); told.push(text);
       }
       field.setAttribute('aria-describedby', heard.id); heard.textContent = told.join(', ');
     }
@@ -260,7 +262,7 @@
       if (!picked && one.contains(document.activeElement)) el.focus({ preventScroll: true });
       one.classList.toggle('on', !!picked); idle.classList.toggle('on', !picked); one.inert = !picked; idle.inert = !!picked;
       if (picked) { badge.replaceChildren(sticker(picked)); name.textContent = words.title(picked); more.textContent = about(picked); return; }
-      const all = here(zone), full = all.filter(ripe).length, done = all.filter(grown).length - full; v = !!villageNo(zone); tell.textContent = tr(v ? (all.length ? 'lotMapTap' : 'lotMapEmpty') : all.length ? 'gardenMapTap' : 'gardenMapEmpty'); key.replaceChildren();
+      const all = here(zone), full = all.filter(ripe).length, done = all.filter(grown).length - full, v = !!villageNo(zone); tell.textContent = tr(v ? (all.length ? 'lotMapTap' : 'lotMapEmpty') : all.length ? 'gardenMapTap' : 'gardenMapEmpty'); key.replaceChildren();
       for (const [n, sign, text] of [[full, 'fruit', 'gardenFruitMap'], [all.length - done - full, 'drop', 'gardenMapThirsty'], [done, 'sparkle', 'gardenMapGrown']]) if (n) { const k = make('span', 'play-chip'); k.append(icon(sign), make('span', '', tr(text, { n }))); key.append(k); }
     }
 
@@ -275,7 +277,7 @@
     }
     // The one that is chosen, in sight: scrolled by hand, so that nothing but the row moves.
     function chosen(first) {
-      [...tabs.children].forEach((b, i) => { const on = zones()[i] === zone; b.setAttribute('aria-pressed', String(on)); if (!on) return; const l = b.offsetLeft, r = l + b.offsetWidth; if (first || l < tabs.scrollLeft + 8 || r > tabs.scrollLeft + tabs.clientWidth - 8) tabs.scrollLeft = (l + r - tabs.clientWidth) / 2; });
+      [...tabs.children].forEach((b, i) => { const on = zones()[i] === zone; b.setAttribute('aria-pressed', String(on)); if (!on) return; const l = b.offsetLeft - tabs.offsetLeft, r = l + b.offsetWidth; if (first || l < tabs.scrollLeft + 8 || r > tabs.scrollLeft + tabs.clientWidth - 8) tabs.scrollLeft = (l + r - tabs.clientWidth) / 2; });
     }
 
     // ---------- open and closed ----------
