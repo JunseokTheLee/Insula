@@ -319,8 +319,8 @@ window.Hall = window.Hall || {};
   // all three follow the same order, which moves on every hour, so that
   // everybody's turn comes:
   //   · two of their doors stand in the far wall, beside the garden's gate,
-  //     and next to the first four doors of the hour in a main room hangs one
-  //     picture each, out of the room behind it, another one every day (js/hall-world.js:
+  //     and next to every door of theirs in a main room stands an easel with a
+  //     picture out of the room behind it, another one every day (js/hall-world.js:
   //     art.lead = the id of the artist's room, null for every other picture;
   //     art.work is the same Work as in that room, so it is in world.arts of both);
   //   · in front of such a picture a button leads straight in (js/hall.js);
@@ -334,7 +334,7 @@ window.Hall = window.Hall || {};
   //   H.turn(at) -> whole number for the hour: two more each hour, so that four artists have all been in front within two
   //                 hours, and one more each day, so that whoever comes at the same time every day meets others
   //   H.artistRooms(rooms, turn) -> the artists' rooms in the order of this hour, or in that of another turn
-  //   H.leadOf(room, day) -> the Work of an artist's room that hangs beside its door today, or null
+  //   H.leadOf(room, day) -> the Work of an artist's room that stands beside its door in a main room today, or null
   // ?mock&day=N and &hour=N on a local server: so many days and hours later.
   const korea = at => { const q = H.mock ? new URLSearchParams(location.search) : null, more = k => (q && Number(q.get(k))) || 0; return at + (9 + more('day') * 24 + more('hour')) * 3600000; };
   H.today = (at = Date.now()) => Math.floor(korea(at) / 86400000);

@@ -1,7 +1,7 @@
 // Hall.world — the room itself: walls, floor, light, frames, doors, benches and
 // plants, plus the camera, the walking input and collisions (2026-12-24).
 // Needs hall-core.js. Uses hall-window.js (the windows and the sea outside),
-// hall-intro.js (whose room it is), hall-garden-land.js (the garden, a room of
+// hall-intro.js (whose room it is), hall-garden-easels.js (the easels beside the doors), hall-garden-land.js (the garden, a room of
 // kind 'garden', and its gate in the main room) and hall-atelier-room.js (somebody's
 // atelier, a room of kind 'atelier', and the little doors to it) when they are
 // loaded; no other hall file is called from here.
@@ -24,8 +24,8 @@
 //   world.room      the room that stands (null before the first)
 //   world.spawn     { x, z, yaw }
 //   world.arts      [{ work, lead, x, y, z, yaw, w, h, stand: { x, z, yaw } }] in hanging order;
-//                   lead = the id of the artist's room beside whose door in a main room this picture hangs, one
-//                   of the works in there (js/hall-core.js, "the way to the artists' rooms"); null for the room's own;
+//                   lead = the id of the artist's room beside whose door in a main room this picture stands on an easel,
+//                   one of the works in there (js/hall-core.js, "the way to the artists' rooms"); null for the room's own;
 //                   (x, y, z) = the picture's centre, yaw = heading of somebody LOOKING AT it.
 //                   y, w and h follow the picture's proportions and settle when it has loaded
 //   world.seats     [{ id, x, z, yaw, y, top }]; id: a short string, the same for everybody in the room;
@@ -106,7 +106,11 @@
 //   the number of works and the list of rooms alone, so that people who see each
 //   other live have the same room round them. Never from a picture's size.
 //   Nor does any place in it follow from the time: the hour only says which artist is behind which door, the day which
-//   of their works hangs beside it (js/hall-core.js, "the way to the artists' rooms").
+//   of their works stands beside it (js/hall-core.js, "the way to the artists' rooms").
+//   In a main room there is more wall to each picture than elsewhere (ROOMY), and beside every door to an artist's room
+//   an easel with a picture out of there (STALL; drawn by js/hall-garden-easels.js, all of them together). An easel is a
+//   face of its own before the wall: in plan.faces and plan.stalls, not in plan.walls, and something to walk round. It is
+//   on the far side of its door and turned toward the entrance, or away from the window and the gate in the far wall.
 //   A wall is a group of its own: face, frames, windows, doors. The camera turns
 //   freely round the doll and may end up behind a wall; that wall is then left
 //   out, like the open side of a doll's house.
@@ -122,18 +126,25 @@
 
   // ---------- measurements, in metres ----------
   const WALL = { h: 4.6, t: 0.36, edge: 0.55 };                        // edge: from a corner to the first thing on the wall
-  const CELL = { art: 3.3, lead: 2.9, door: 2.3, window: 1.95, intro: 2.9, gate: 3.2, den: 1.5 };      // the length of wall each thing is given; gate: out into the garden; den: the little door to the artist's atelier; lead: the picture beside a door, out of the room behind it
+  const CELL = { art: 3.3, door: 2.3, window: 1.95, intro: 2.9, gate: 3.2, den: 1.5 };      // the length of wall each thing is given; gate: out into the garden; den: the little door to the artist's atelier
+  const ROOMY = { ...CELL, art: 3.95, lead: 2.5, most: 3.65 };         // in a main room, where there is more air between the pictures; lead: the easel beside a door; most: a picture grows no wider for all that
   const PIC = { gap: 0.64, h: 2.5, area: 5.6, y: 2.24, low: 0.95, mat: 0.095, rim: 0.075 };
   const DOOR = { w: 1.5, spring: 1.75, deep: 1.25 };
   const STAND = { out: 2.05, left: 0.25 };                             // where one stands to look at a picture
   const KEEP = 0.15;                                                   // frames and skirting: bodies stay this much further from a wall
   const PAD = 0.038;                                                   // a seat's cushion rises this much above the wood
-  const SEAT_GAP = 0.76, MAX_DOORS = 8, FRONT = 2, MAX_LEADS = 4, DOOR_BERTH = 1.02;
+  const SEAT_GAP = 0.76, MAX_DOORS = 8, FRONT = 2, DOOR_BERTH = 1.02;
+  // The easel beside a door: so far from the door's middle and from the wall, turned that much toward whoever comes in (at the
+  // far wall, at a side); what it takes of the floor, along the wall and into the room; and where one stands before it: a step
+  // toward the door, so that the camera sees both past the doll. side: no further to a side than this is one before it, so
+  // that whoever comes out by the door is not.
+  const STALL = { off: 2.1, d: 0.78, turn: [0.16, 0.42], w: 1.56, deep: 1.2, out: 2.1, aside: 1.2, side: 1.4, L: 2.2 };
   const MOST = 120;                                                    // pictures in one room, the newest: more would not fit a phone's memory
   const WIN = (H.window && H.window.SIZE) || null;                     // no window file, no windows
 
   const LAND = H.gardenLand || null;                                   // nor this file, no garden
   const HOME = H.atelierRoom || null;                                  // nor this one, no atelier
+  const STANDS = H.gardenEasels && H.gardenEasels.INDOORS ? H.gardenEasels : null;      // nor this one, no pictures beside the doors
   // The ways out of a plan, that little door too, whether it can be opened by this visitor or not.
   const exits = p => (p.den ? [...p.doors, p.den] : p.doors);
   const isDoor = it => it.kind === 'door' || it.kind === 'gate', wider = it => (it.w ? (it.w - DOOR.w) / 2 : 0);      // by how much a gate is wider than a door, to either side
@@ -182,7 +193,7 @@
     if (nook) { if (windows === 1) left.push('den'); else right.unshift('den'); }
     return [left, right];
   }
-  const lengthOf = kinds => kinds.flat().reduce((n, k) => n + CELL[k], 0);
+  const lengthOf = (kinds, C = CELL) => kinds.flat().reduce((n, k) => n + C[k], 0);
   // How many windows each wall gets: far, right, near, left. Two or three to a room, well apart, and always one on the
   // far wall: whoever comes in has the sea before their eyes at once, on a narrow telephone too.
   const WINDOWS = {
@@ -192,7 +203,7 @@
   // What hangs left and right of that window. In an artist's room it is first in the row, next to the words about them;
   // elsewhere it is in the middle, and among free-standing walls exactly at the end of the passage between those.
   // The garden's gate is right beside it: in sight at once, too.
-  // To the left and right of them stand the hour's first two doors to artists' rooms, each with its picture on the far side:
+  // To the left and right of them stand the hour's first two doors to artists' rooms, each with its easel on the far side:
   // window, gate and both doors are in the middle of what one sees on coming in, on a telephone held upright too.
   function besideFar(p, front, intro, gate) {
     if (intro) return [[], ['intro', ...Array(p).fill('art')]];
@@ -200,10 +211,12 @@
     if (front > 1) left.push(['lead', 'door']); if (front) right.unshift(['door', 'lead']);
     return [left, [...Array(gate).fill('gate'), ...right]];
   }
-  // A main room's side wall, from the far corner to the near one: first a door and its picture, if it has such a pair —
-  // the door in the corner, so that no other picture is beside it; then the other doors and the window among the works.
-  function alongSide(p, windows, doors, lead) {
-    return [...(lead ? [['door', 'lead']] : []), ...weave(p, mixed(windows, doors - lead))];
+  // A main room's side wall, from the far corner to the near one: first a door and its easel, if it has such a pair, then
+  // the other doors and the window among the works. An easel stands on the far side of its door, that is in the corner or
+  // where one gets to last: from the entrance the door is seen past nothing, and the easel turned toward one beyond it.
+  function alongSide(p, windows, doors, leads) {
+    let left = leads; const pair = k => (k === 'door' && left-- > 0 ? ['lead', 'door'] : k), first = leads ? [pair('door')] : [];
+    return [...first, ...weave(p, mixed(windows, doors - first.length).map(pair))];
   }
   const turned = line => line.map(k => (Array.isArray(k) ? k.slice().reverse() : k)).reverse();
   // The doors that are not in the far wall go to the two sides in turn, the right one first. The wall behind whoever comes
@@ -223,36 +236,39 @@
     // The first main room has the way out into the garden, once there is one.
     const yard = LAND && room.kind === 'main' && rooms.find(r => r.kind === 'main').id === room.id ? rooms.find(r => r.kind === 'garden') : null, gate = yard ? 1 : 0;
     const n = Math.min(MOST, room.works.length), artist = room.kind === 'artist', now = Date.now(), day = today(now), doors = doorsOf(room, rooms, turnAt(now)), k = doors.length, nook = HOME && artist && k && settings.atelierEnabled === true ? 1 : 0;
-    // A main room's doors to artists' rooms: so many of them in the far wall, and so many with a picture beside them. Those
-    // pictures are none of the room's own, and do not count when it comes to walls in the middle.
-    const heads = artist ? 0 : doors.filter(r => r.kind === 'artist').length, front = Math.min(FRONT, heads), leads = Math.min(MAX_LEADS, heads), beside = [front, leads > front ? 1 : 0, 0, leads > front + 1 ? 1 : 0];
+    // A main room's doors to artists' rooms: so many of them in the far wall, the others in the right side and the left one in
+    // turn (rankDoors). Each has its easel; the pictures on those are none of the room's own, and do not count when it comes
+    // to walls in the middle.
+    const heads = artist ? 0 : doors.filter(r => r.kind === 'artist').length, front = Math.min(FRONT, heads), others = STANDS ? heads - front : 0, beside = [STANDS ? front : 0, Math.ceil(others / 2), 0, Math.floor(others / 2)], C = artist ? CELL : ROOMY;
     const isles = [{ rows: 0, cols: 0, q: 0, hold: 0, w: 0, d: 0 }];
     if (n > 20) {
       // Always two abreast: from the entrance one looks down the passage between them, to the window at its end.
       const cols = 2;
       for (let rows = 1; rows <= 6; rows++) for (let q = 2; q <= 4; q++) {
-        const face = q * CELL.art + 0.5, hold = rows * cols * 2 * q - (artist ? 1 : 0);
+        const face = q * C.art + 0.5, hold = rows * cols * 2 * q - (artist ? 1 : 0);
         if (hold <= n - 6 && hold >= n * 0.25) isles.push({ rows, cols, q, hold, face, w: cols * face + (cols - 1) * 2.7 + 7, d: 10 + rows * WALL.t + (rows - 1) * 5.4 });
       }
     }
-    const round = v => Math.ceil(v * 2 - 0.01) / 2, A = CELL.art, edge = 2 * WALL.edge;
+    const round = v => Math.ceil(v * 2 - 0.01) / 2, A = C.art, edge = 2 * WALL.edge
     const bare = (len, L, things) => (things ? 1.2 * (L - edge - len) * (L - edge - len) / (things + 1) : 60);
     let best = null;
     for (const isle of isles) {
       const out = n - isle.hold, intro = artist && !isle.rows ? 1 : 0;
       for (const win of WINDOWS[artist ? 'artist' : 'main']) for (const ds of artist ? [[0, 0, k, 0]] : doorSplits(k, front)) {
         // What hangs on each wall besides pictures, and about how many of those bring the walls to a pleasant shape.
-        const e = [0, 1, 2, 3].map(i => win[i] * CELL.window + ds[i] * CELL.door + beside[i] * CELL.lead + (i ? 0 : intro * CELL.intro + gate * CELL.gate)), windows = win[0] + win[1] + win[2] + win[3];
+        const e = [0, 1, 2, 3].map(i => win[i] * CELL.window + ds[i] * CELL.door + (beside[i] && beside[i] * C.lead) + (i ? 0 : intro * CELL.intro + gate * CELL.gate)), windows = win[0] + win[1] + win[2] + win[3];
         const half = (out * A + e[0] + e[1] + e[2] + e[3]) / 2, f0 = (half * 0.53 - e[0]) / A, r0 = (half * 0.47 - e[1]) / A;
         const fixed = (isle.rows ? 40 : 0) + (artist ? ds[2] * 3 : ds[2] * 40) + (artist ? 0 : win[2] * 24);
         for (let f = Math.max(intro && out ? 1 : 0, Math.floor(f0 - 1)); f <= Math.min(9, out, Math.max(1, Math.ceil(f0 + 1.5))); f++) {
           for (let r = Math.max(0, Math.floor(r0 - 1)); r <= Math.min(9, out - f, Math.max(1, Math.ceil(r0 + 1.5))); r++) for (let l = Math.max(0, r - 1); l <= Math.min(r + 1, out - f - r); l++) {
             const m = out - f - r - l; if (m > 9) continue;
-            const F = isle.rows ? CELL.window + 2 * Math.max(...besideFar(f, front, 0, gate).map(lengthOf)) : f * A + e[0], R = r * A + e[1], L = l * A + e[3], N = artist && k ? CELL.door + 2 * Math.max(...besideDoor(m, win[2], nook).map((t, i) => lengthOf(t) + (isle.rows ? (i ? -ASIDE : ASIDE) : 0))) : m * A + e[2];
+            const F = isle.rows ? CELL.window + 2 * Math.max(...besideFar(f, front, 0, gate).map(t => lengthOf(t, C))) : f * A + e[0], R = r * A + e[1], L = l * A + e[3], N = artist && k ? CELL.door + 2 * Math.max(...besideDoor(m, win[2], nook).map((t, i) => lengthOf(t) + (isle.rows ? (i ? -ASIDE : ASIDE) : 0))) : m * A + e[2];
             const W = Math.max(9, isle.w, round(Math.max(F, N) + edge)), D = Math.max(isle.rows ? 8 : DEEP[front], isle.d, round(Math.max(R, L) + edge)), area = W * D;
-            const cost = fixed + area + 3 * Math.abs(W - 1.12 * D) + Math.max(0, Math.max(W, D) - 20) * 25 + Math.abs(r - l) * 5 + m * 3 + (front > 1 ? (f % 2) * 9 + Math.max(0, D - 19) * 14 : 0) + Math.abs(windows - (area > 115 ? 3 : 2)) * 14
+            // A main room is rather wide than deep: what is in its far wall must not be far away from whoever comes in.
+            const shape = artist ? 3 * Math.abs(W - 1.12 * D) + Math.max(0, Math.max(W, D) - 20) * 25 : 5 * Math.abs(W - 1.15 * D) + Math.max(0, W - 27) * 45 + Math.max(0, D - 21) * 40 + (front > 1 ? (f % 2) * 45 : 0);
+            const cost = fixed + area + shape + Math.abs(r - l) * 5 + m * 3 + Math.abs(windows - (area > 115 ? 3 : 2)) * 14
               + bare(F, W, f + win[0] + ds[0] + intro + gate + beside[0]) + bare(R, D, r + win[1] + ds[1] + beside[1]) + bare(N, W, m + win[2] + ds[2] + nook) + bare(L, D, l + win[3] + ds[3] + beside[3]);
-            if (!best || cost < best.cost) best = { cost, W, D, P: [f, r, m, l], win, ds, isle, intro, gate, yard, nook, front, beside, day };
+            if (!best || cost < best.cost) best = { cost, W, D, P: [f, r, m, l], win, ds, isle, intro, gate, yard, nook, front, beside, day, C };
           }
         }
       }
@@ -267,43 +283,43 @@
   const face = (x, z, yaw, L, h) => { const f = forward(yaw); return { x, z, yaw, L, h, f, r: { x: -f.z, z: f.x }, items: [] }; };
   const on = (w, u, d) => ({ x: w.x + w.r.x * u - w.f.x * d, z: w.z + w.r.z * u - w.f.z * d });
   // Places things of these kinds side by side in the middle of the stretch from `a` to `b`. What is in a list of its own, a
-  // door and the picture out of the room behind it, stays close together, whatever room there is between the others.
-  function spread(w, kinds, a, b, most = 1.5) {
-    const total = lengthOf(kinds), gap = Math.min(most, (b - a - total) / (kinds.length + 1));
+  // door and the easel before the wall next to it, stays close together, whatever room there is between the others.
+  function spread(w, kinds, a, b, C, most = 1.5) {
+    const total = lengthOf(kinds, C), gap = Math.min(most, (b - a - total) / (kinds.length + 1));
     let u = (a + b) / 2 - (total + gap * (kinds.length - 1)) / 2;
     for (const k of kinds) {
-      const both = [k].flat().map(kind => { const it = { kind, u: u + CELL[kind] / 2, wall: w, span: CELL[kind] + (kind === 'lead' ? 0 : gap) }; u += CELL[kind]; return it; });
+      const both = [k].flat().map(kind => { const it = { kind, u: u + C[kind] / 2, wall: w, span: Math.min(C.most || Infinity, C[kind] + gap) }; u += C[kind]; return it; });
       if (both.length > 1) both.find(it => it.kind === 'lead').beside = both.find(it => it.kind === 'door'); w.items.push(...both); u += gap;
     }
   }
   function hang(b, room, doors) {
-    const { W, D, isle } = b, q = Math.PI / 2;
+    const { W, D, isle, C } = b, q = Math.PI / 2;
     // Clockwise from the wall one faces on entering, each from left to right: the round one walks.
     const walls = [face(0, -D / 2, 0, W, WALL.h), face(W / 2, 0, -q, D, WALL.h), face(0, D / 2, Math.PI, W, WALL.h), face(-W / 2, 0, q, D, WALL.h)];
     walls.forEach((w, i) => {
       const a = -w.L / 2 + WALL.edge, z = -a;
       if (i === 0) {
         const [left, right] = besideFar(b.P[0], b.front, b.intro, b.gate), half = CELL.window / 2;
-        if (isle.rows) { spread(w, left, a, -half); w.items.push({ kind: 'window', u: 0, wall: w }); spread(w, right, half, z); } else spread(w, [...left, 'window', ...right], a, z, b.front ? 0.35 : 1.5);
+        if (isle.rows) { spread(w, left, a, -half, C); w.items.push({ kind: 'window', u: 0, wall: w }); spread(w, right, half, z, C); } else spread(w, [...left, 'window', ...right], a, z, C, b.front ? 0.35 : 1.5);
       } else if (i === 2 && room.kind === 'artist' && b.ds[2]) {
         const [left, right] = besideDoor(b.P[2], b.win[2], b.nook), half = CELL.door / 2, u = isle.rows ? -ASIDE : 0;        // this wall's left is the room's right
-        spread(w, left, a, u - half); w.items.push({ kind: 'door', u, wall: w }); spread(w, right, u + half, z);
-      } else if (room.kind === 'main' && i !== 2) { const line = alongSide(b.P[i], b.win[i], b.ds[i], b.beside[i]); spread(w, i === 1 ? line : turned(line), a, z); }
-      else spread(w, weave(b.P[i], mixed(b.win[i], b.ds[i])), a, z);
+        spread(w, left, a, u - half, C); w.items.push({ kind: 'door', u, wall: w }); spread(w, right, u + half, z, C);
+      } else if (room.kind === 'main' && i !== 2) { const line = alongSide(b.P[i], b.win[i], b.ds[i], b.beside[i]); spread(w, i === 1 ? line : turned(line), a, z, C); }
+      else spread(w, weave(b.P[i], mixed(b.win[i], b.ds[i])), a, z, C);
     });
     const islands = [];
     for (let row = 0; row < isle.rows; row++) for (let col = 0; col < isle.cols; col++) {
       const x = (col - (isle.cols - 1) / 2) * (isle.face + 2.7), z = ((isle.rows - 1) / 2 - row) * (5.4 + WALL.t);      // row 0 is the nearest
       const near = face(x, z + WALL.t / 2, 0, isle.face, WALL.h - 0.45), far = face(x, z - WALL.t / 2, Math.PI, isle.face, WALL.h - 0.45), end = isle.face / 2 - 0.25;
       const first = room.kind === 'artist' && !row && col === 1;        // the words: right of the passage, so that the sea shows beside them
-      spread(near, first ? ['intro', ...Array(isle.q - 1).fill('art')] : Array(isle.q).fill('art'), -end, end); spread(far, Array(isle.q).fill('art'), -end, end);
+      spread(near, first ? ['intro', ...Array(isle.q - 1).fill('art')] : Array(isle.q).fill('art'), -end, end, C); spread(far, Array(isle.q).fill('art'), -end, end, C);
       islands.push({ x, z, w: isle.face, d: WALL.t, row, faces: [near, far] });
     }
     // The newest works are the first ones seen: with walls in the middle, those on the side turned to the entrance.
     const front = islands.filter(k => !k.row); if (room.kind === 'artist') front.reverse();      // beginning beside the words
     const order = [...front.map(k => k.faces[0]), ...walls];
     for (let row = 0; row < isle.rows; row++) { const line = islands.filter(k => k.row === row); if (row) order.push(...line.map(k => k.faces[0])); order.push(...line.reverse().map(k => k.faces[1])); }
-    const p = { W, D, room, walls, islands, faces: [...walls, ...islands.flatMap(k => k.faces)], arts: [], doors: [], windows: [], intro: null };
+    const p = { W, D, room, walls, islands, faces: [...walls, ...islands.flatMap(k => k.faces)], arts: [], doors: [], windows: [], stalls: [], intro: null };
     const works = room.works.slice(); if (room.kind === 'main') p.view = facing(walls[0]);
     // Which door leads where: `rank` is a door's place among doorsOf(room, rooms, turn), and never changes. The far wall's
     // left door is the hour's first artist's, its right one the second's; the next ones' are in the sides, from the far end on,
@@ -313,12 +329,21 @@
       if (it.kind === 'art' && works.length) { it.work = works.shift(); p.arts.push(it); }
       else if (it.kind === 'door' && ranks.has(it)) { it.rank = ranks.get(it); it.room = doors[it.rank]; it.peek = glimpsed(it.room, b.day); if (w === walls[0]) Object.assign(it, FAR_SIGN); p.doors.push(it); }
       else if (it.kind === 'gate') { Object.assign(it, LAND.GATE, { room: b.yard }); p.doors.push(it); }
-      else if (it.kind === 'lead') { it.of = doors[ranks.get(it.beside)]; it.work = leadOf(it.of, b.day); p.arts.push(it); }
+      else if (it.kind === 'lead') { const e = stall(it, doors[ranks.get(it.beside)], b.day); if (e) { p.stalls.push(e); p.arts.push(e); p.faces.push(e.wall); } }
       else if (it.kind === 'window') { if (WIN) p.windows.push(it); } else if (it.kind === 'intro') p.intro = it;
       else if (it.kind === 'den') p.den = Object.assign(it, { half: HOME.DEN.w / 2, spring: HOME.DEN.spring, sign: HOME.DEN.sign, small: 0.74, tint: 2, room: null });
     }
     return p;
   }
+  // The easel beside a door, with the day's picture out of the room behind that. It is a face of its own, before the wall:
+  // in faces, but not in walls. Near the door, whatever length of wall is left empty behind and beyond it.
+  function stall({ wall: w, beside: door }, of, day) {
+    const work = STANDS && of && leadOf(of, day); if (!work) return null; const s = Math.sign(w.items.find(k => k.beside === door).u - door.u), at = on(w, door.u + s * STALL.off, STALL.d);
+    const e = face(at.x, at.z, turnTo(w.yaw - s * STALL.turn[w.yaw === 0 ? 0 : 1], 0), STALL.L, STANDS.INDOORS.tall), it = { kind: 'easel', u: 0, wall: e, span: STALL.L, work, of, door };
+    it.stand = { ...on(e, -s * STALL.aside, STALL.out), yaw: e.yaw }; it.floor = { ...on(w, door.u + s * STALL.off, STALL.deep / 2), w: w.r.x ? STALL.w : STALL.deep, d: w.r.x ? STALL.deep : STALL.w }; e.items.push(it); return it;
+  }
+  // Where one stands to look at a picture.
+  const before = it => it.stand || on(it.wall, it.u - STAND.left, STAND.out);
   // Every door's place in the list of rooms one can go to from here.
   function rankDoors(walls, doors) {
     const of = w => w.items.filter(it => it.kind === 'door'), heads = doors.map((r, i) => i).filter(i => doors[i].kind === 'artist'), out = new Map();
@@ -327,7 +352,7 @@
     order.push(...of(walls[2])); [...heads, ...doors.map((r, i) => i).filter(i => !heads.includes(i))].forEach((rank, i) => { if (order[i]) out.set(order[i], rank); });
     return out;
   }
-  // One of its room's pictures is seen through a door: never the one that hangs beside it.
+  // One of its room's pictures is seen through a door: never the one that stands beside it.
   function glimpsed(room, day) { const lead = room.kind === 'artist' ? leadOf(room, day) : null; return room.works.find(k => k !== lead) || null; }
   // The middle of what is to be in sight at once on coming in: the window to the sea, the gate and the doors beside them.
   function facing(w) {
@@ -360,12 +385,13 @@
       const R = inner >= 6.4 ? 1.22 : 1.02, n = inner >= 6.4 ? 8 : 6;
       benches.push({ kind: 'ring', id: 'c', x: 0, z: 0, r: R, seats: Array.from({ length: n }, (_, k) => { const yaw = turnTo(k * TAU / n, 0), f = forward(yaw); return { id: 'c' + k, x: f.x * R, z: f.z * R, yaw, y: H.SEAT_Y, top: H.SEAT_Y + PAD }; }) });
       blocks.push({ x: 0, z: 0, r: R + 0.27 }); rugs.push({ x: 0, z: 0, r: R + 0.95 });
-      if (W >= 14) for (const s of [-1, 1]) bench(s < 0 ? 'l' : 'r', s * (W / 2 - 3.8), 0, -s * Math.PI / 2, 3);
+      if (W >= 14) for (const s of [-1, 1]) bench(s < 0 ? 'l' : 'r', s * Math.min(W / 2 - 3.8, p.room.kind === 'main' ? W * 0.3 : W), 0, -s * Math.PI / 2, 3);
     } else { bench('c', 0, 0, 0, W >= 9.5 ? 3 : 2); rugs.push({ x: 0, z: 0, r: 1.75 }); }
     // One bench under each window, its back to the sea, looking across the room. Not on the entrance side, where it
     // would stand between the camera and whoever has just come in.
     p.windows.forEach((it, i) => { const at = on(it.wall, it.u, 0.72); if (it.wall !== p.walls[2]) bench('w' + i, at.x, at.z, turnTo(it.wall.yaw + Math.PI, 0), 2); });
     for (const k of p.islands) blocks.push({ x: k.x, z: k.z, w: k.w, d: k.d, wall: true });
+    for (const it of p.stalls) blocks.push(it.floor);
 
     // Only where there is room for them; two doors side by side share the pot between them.
     const kinds = ['orange', 'sprout', 'daisy', 'bush'], from = Math.floor(r() * 4);
@@ -386,7 +412,7 @@
   // and never so near a seat that stopping there would sit the doll down (SIT_RANGE in js/hall-actors.js).
   function besideWords(p) {
     const w = p.intro.wall, r = H.giftbox.R, body = H.BODY_R + 0.02, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-    const stands = p.arts.map(it => on(it.wall, it.u - STAND.left, STAND.out)), feet = p.seats.map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.62, z: q.z + f.z * 0.62 }; });
+    const stands = p.arts.map(before), feet = p.seats.map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.62, z: q.z + f.z * 0.62 }; });
     const inside = (a, k) => Math.abs(a.x) < p.W / 2 - k - KEEP && Math.abs(a.z) < p.D / 2 - k - KEEP;
     for (const u of [-1.15, -1, -0.8, -0.5, -0.2, 0.1, 0.4, 0.7, 0.92]) for (const s of [1, -1]) {
       const at = on(w, p.intro.u + u, 0.6), q = on(w, p.intro.u + u + s * 0.76, 1.22);
@@ -400,7 +426,7 @@
   // from a bench, nor among the flowers. The quietest first; at least six, well apart.
   function restingPlaces(p, corners) {
     const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), of = (w, a) => ({ u: (a.x - w.x) * w.r.x + (a.z - w.z) * w.r.z, d: (w.x - a.x) * w.f.x + (w.z - a.z) * w.f.z });
-    const stands = [...p.arts.map(it => on(it.wall, it.u - STAND.left, STAND.out)), ...(p.gift ? [p.gift.stand] : [])], feet = p.seats.map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; });
+    const stands = [...p.arts.map(before), ...(p.gift ? [p.gift.stand] : [])], feet = p.seats.map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; });
     const room = a => Math.abs(a.x) < p.W / 2 - H.BODY_R - KEEP && Math.abs(a.z) < p.D / 2 - H.BODY_R - KEEP && p.blocks.every(b => gapTo(b, a) > H.BODY_R + 0.01);
     // k: how strictly people's places are kept free. A small room full of doors has to put up with less.
     const quiet = (a, k) => room(a) && stands.every(q => far(q, a) > 1.15 * k) && feet.every(q => far(q, a) > 0.62 * k)
@@ -452,7 +478,7 @@
       scene, camera, renderer, room: null, spawn: { x: 0, z: 0, yaw: 0 }, arts: [], seats: [], doors: [],
       catSpots: [], catWalk: [], gift: null, cats: [], plants: null, onTap: null,
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
-      get busy() { return moving() || fading > 0 || !!(p && p.land && p.land.busy); },
+      get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy))); },
       get hand() { return rig.hand; }, get far() { return rig.want; },
       openRoom, doorTo, setPlants, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
       picture(work) { const a = byWork.get(work.id); return (a && (a.sharp || a.img)) || null; },
@@ -647,8 +673,9 @@
         // round to it at once), nor within reach of a seat, nor on the cat.
         const clear = (x, z) => !artAt(x, z) && Math.hypot(settle(x, z).x - x, settle(x, z).z - z) < 0.01;
         const free = (x, z) => clear(x, z) && p.seats.every(q => Math.hypot(q.x - x, q.z - z) > 1.6) && p.catSpots.every(q => Math.hypot(q.x - x, q.z - z) > 1.2);
-        const line = p.view || 0;
-        let best = null; for (const x of [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) for (const back of [3.3, 2.7, 2.2, 3.9]) if (!best && free(line + x, p.D / 2 - back)) best = { x: line + x, z: p.D / 2 - back };
+        // In a deep one further in: the doors in the far wall are to be read from there.
+        const line = p.view || 0, more = p.room.kind === 'main' ? clamp(p.D - 20.5, 0, 2.2) : 0;
+        let best = null; for (const x of [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1]) for (const back of [3.3 + more, 3.3, 2.7, 2.2, 3.9]) if (!best && free(line + x, p.D / 2 - back)) best = { x: line + x, z: p.D / 2 - back };
         // A small room can be too full for all of that: then the nearest place that is at least not in front of a
         // picture, nor right by a seat if it can be helped.
         if (!best) {
@@ -677,7 +704,7 @@
       const skin = paintWalls();
       for (const w of p.walls) buildFace(w, root, skin, true);
       for (const k of p.islands) buildIsland(k, skin);
-      buildFloor(); buildCeiling(); buildFurniture(); glaze(); still();
+      if (p.stalls.length) buildEasels(); buildFloor(); buildCeiling(); buildFurniture(); glaze(); still();
     }
     const still = () => root.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     // What stands in the garden. Its ways are worked out anew only when there is something new in them.
@@ -710,10 +737,10 @@
     // Plaster: one picture for all walls, a strip each. Soft shade in the corners and along the floor, brightness round the windows.
     const TONES = ['#f0cfa8', '#f4d6ae', '#f0d0aa', '#eecda5'];         // far, right, near, left: apart enough to tell the corners
     function paintWalls() {
-      const long = Math.max(...p.faces.map(w => w.L)), ppm = Math.min(40, 1016 / long), CW = 1024; let x = 0, y = 0, row = 0;
-      for (const w of p.faces) { const a = Math.ceil(w.L * ppm) + 4, b = Math.ceil(w.h * ppm) + 4; if (x + a > CW) { x = 0; y += row; row = 0; } w.px = { x: x + 2, y: y + 2 }; x += a; row = Math.max(row, b); }
+      const faces = p.faces.filter(w => !p.stalls.some(it => it.wall === w)), long = Math.max(...faces.map(w => w.L)), ppm = Math.min(40, 1016 / long), CW = 1024; let x = 0, y = 0, row = 0;
+      for (const w of faces) { const a = Math.ceil(w.L * ppm) + 4, b = Math.ceil(w.h * ppm) + 4; if (x + a > CW) { x = 0; y += row; row = 0; } w.px = { x: x + 2, y: y + 2 }; x += a; row = Math.max(row, b); }
       const c = H.util.canvas(CW, y + row), g = c.getContext('2d', { willReadFrequently: true }), r = rng(5);
-      p.faces.forEach((w, i) => {
+      faces.forEach((w, i) => {
         const a = w.L * ppm, b = w.h * ppm; g.save(); g.translate(w.px.x, w.px.y); g.beginPath(); g.rect(-2, -2, a + 4, b + 4); g.clip();
         g.fillStyle = TONES[i < 4 ? i : w.yaw ? 2 : 0]; g.fillRect(-2, -2, a + 4, b + 4);
         const shade = (x0, y0, x1, y1, color, strength) => { const k = g.createLinearGradient(x0, y0, x1, y1); k.addColorStop(0, `rgba(${color},${strength})`); k.addColorStop(1, `rgba(${color},0)`); g.fillStyle = k; g.fillRect(-2, -2, a + 4, b + 4); };
@@ -733,6 +760,12 @@
       return { mat, uv: (w, u, y2) => [(w.px.x + (u + w.L / 2) * ppm) / CW, 1 - (w.px.y + (w.h - y2) * ppm) / c.height] };
     }
 
+    // The pictures out of the artists' rooms, each beside its door, with a bow in that door's colour.
+    function buildEasels() {
+      const shader = (kind, o) => ownMat(kind, new THREE.ShaderMaterial(o));
+      p.easels = STANDS.build({ THREE, tools, shader, items: p.stalls, root, reduced, shape: STANDS.INDOORS, bow: it => tintOf(it.door.tint)[1] });
+      for (const it of p.stalls) { it.ratio = ratios.get(it.work.id) || 0.8; byWork.set(it.work.id, it); frame(it); it.art.side = STALL.side; }
+    }
     // A wall, or one face of a free-standing one: the plaster with its openings, skirting, frames, doors.
     function buildFace(w, parent, skin, outer) {
       const g = new THREE.Group(); g.position.set(w.x, 0, w.z); g.rotation.y = w.yaw; parent.add(g); w.group = g;
@@ -766,7 +799,7 @@
         g.add(soft, boxes); w.boxes = boxes; w.soft = soft;
         for (const it of hung) {
           const pic = new THREE.Mesh(quad, ownMat('picture', pictureMaterial())); g.add(pic); it.pic = pic; it.ratio = ratios.get((it.work || it.peek).id) || 0.8; it.now = null;
-          if (it.work) { const f = on(w, it.u, 0.14), st = on(w, it.u - STAND.left, STAND.out); it.art = { work: it.work, lead: it.of ? it.of.id : null, x: f.x, y: PIC.y, z: f.z, yaw: w.yaw, w: 2, h: 2.5, stand: { x: st.x, z: st.z, yaw: w.yaw } }; byWork.set(it.work.id, it); }
+          if (it.work) { const f = on(w, it.u, 0.14), st = on(w, it.u - STAND.left, STAND.out); it.art = { work: it.work, lead: null, x: f.x, y: PIC.y, z: f.z, yaw: w.yaw, w: 2, h: 2.5, stand: { x: st.x, z: st.z, yaw: w.yaw } }; byWork.set(it.work.id, it); }
           frame(it);
         }
       }
@@ -910,6 +943,7 @@
         shade(b.x, b.z, (side ? b.d : b.w) * 1.5 + 0.3, (side ? b.w : b.d) * 1.5 + 0.3);
       }
       for (const k of p.pots) { plant(lit, k); shade(k.x, k.z, k.r * 3.6, k.r * 3.6); }
+      for (const { floor: k } of p.stalls) shade(k.x, k.z, k.w * 1.1, k.d * 1.05);
       const m = mesh(); if (m) root.add(m);
       // All their soft shadows in one go.
       const pos = [], uv = [], index = [];
@@ -1165,7 +1199,7 @@
       let best = null, score = 9; if (p && p.pads && p.pads.some(q => Math.hypot(q.x - x, q.z - z) < 0.8)) return null;
       for (const a of world.arts) {
         const dx = x - a.x, dz = z - a.z, f = forward(a.yaw), out = -(dx * f.x + dz * f.z), side = Math.abs(dz * f.x - dx * f.z);
-        if (out < 0.2 || out > 3 || side > 1.55) continue;
+        if (out < 0.2 || out > 3 || side > (a.side || 1.55)) continue;
         // In a corner two pictures are as near: the one whose place this is, or the one a body looks at.
         const s = Math.hypot(x - a.stand.x, z - a.stand.z) - (rig.me && Math.hypot(x - rig.me.x, z - rig.me.z) < 0.3 ? Math.cos(rig.me.yaw - a.yaw) * 0.6 : 0);
         if (s < score) { score = s; best = a; }
@@ -1415,7 +1449,7 @@
     function openSides(x, z, dt) {
       const c = camera.position;
       for (const w of p.walls) { const inside = (w.x - c.x) * w.f.x + (w.z - c.z) * w.f.z; w.group.visible = inside > (w.group.visible ? 0.22 : 0.3); }
-      if (p.land) { p.land.open(c, { x, z }, dt); return; }
+      if (p.land) { p.land.open(c, { x, z }, dt); return; } if (p.easels) p.easels.update(c, { x, z }, dt);
       p.ceiling.visible = c.y < WALL.h - 0.12; p.under.visible = c.y > 0.5;
       for (const k of p.islands) {
         const inWay = c.y < k.faces[0].h + 1.5 && !clears(c, { x, z }, k, 0.12); k.hide = inWay ? 0.3 : Math.max(0, (k.hide || 0) - dt); k.group.visible = !k.hide;
