@@ -14,12 +14,20 @@
 // THE ROOM is a room of the hall like any other (own live channel, same
 // walking, seats, snacks, waving):
 //   { id: 'atelier-<owner id>', kind: 'atelier', title, artist: null, works: [], owner: { id, name }, mine, state }
+// THE VILLAGE (아뜰리에 마을, supabase/updates/0078_atelier_village.sql) is a list of
+// the ateliers one can visit right now, forty at most: those open to all whose
+// owners have said that they may be listed, and, seen by me alone, those open
+// to the people their owner follows, if I am one of them. First the people I
+// follow, then by when a room was last arranged. Nobody is on it without having
+// been told: until they decide (`told`), they are not. No visitor counts, no
+// ranks. It is there only while the site option atelierVillage is on.
+//
 // It is offered only while the site option atelierEnabled is on (off until
 // supabase/updates/0070_atelier.sql has been applied); without it nothing of the hall changes.
 //
 // WHO DOES WHAT (one file, one job; all on window.Hall, called only as said here)
 //   Hall.atelierPlan     hall-atelier-plan.js      this
-//   Hall.atelierData     hall-atelier-data.js      every RPC of 0070_atelier.sql (their double for ?mock&atelier: hall-atelier-mock.js)
+//   Hall.atelierData     hall-atelier-data.js      every RPC of 0070_atelier.sql and 0078_atelier_village.sql (their double for ?mock&atelier: hall-atelier-mock.js)
 //   Hall.atelierRoom     hall-atelier-room.js      walls, floor, windows, door, the walls moving apart; the tree with the
 //                                                  little door in the garden, the little door in an artist's room
 //   Hall.atelier         hall-atelier.js           the visitor's side: coming in, visiting, inviting, who may enter; the
@@ -66,6 +74,13 @@
 //                                    button; the same one again answers the same and takes no fruits twice
 //   …sell(key, ticket)               { ok, owned, fruits, got, reason: 'placed' | 'free' | 'none' | … }   one of it for half its price; not
 //                                    while every one stands in the room as it was saved last
+//   …hasVillage(settings)            is there a village at all; asks nobody, so it may be called for every menu
+//   …village(anew)                   { ok, homes: [{ person: { id, name }, things, level, photos, at, follow }], me: { who, listed, told } | null, missing }
+//                                    things: how many different ones stand in it; at: when it was last arranged, or null;
+//                                    follow: I follow its owner; missing: there is no village. Guests may ask, their me is null
+//   …list(on)                        { ok, me: { who, listed, told }, reason }     whether mine is on the list; open(who) never touches that
+//   …mine().village                  the same { who, listed, told } | null, with no request of its own: who 'all' and not told =
+//                                    its owner still has to be told about the list
 //   …photos(ownerId, all)            [{ id, by: { id, name }, at, scene, mine }]   newest first: WALL_PHOTOS for the wall and
 //                                    .more when there are others; with all, up to ALBUM
 //   …hang(ownerId, { pose, x, z, yaw, camera, flower, paint })   { ok, photo, reason }     the database itself adds what I wear
@@ -96,7 +111,7 @@
 //     room: { level, wall, floor, things } }      everything checked by the database when it is made AND by H.atelierPlan.clean
 //   when it is drawn (other people wrote it). Name and date below the picture come from the row, as text.
 //
-// SITE OPTIONS (js/common.js, admin page)    atelierEnabled false · atelierPhotos true
+// SITE OPTIONS (js/common.js, admin page)    atelierEnabled false · atelierPhotos true · atelierVillage false (0078 switches it on)
 //
 // Development: /ko/hall?mock&atelier   my atelier in memory, 200 fruits; &atelier=full level 5 and full; &room=atelier begins in it
 "use strict";
