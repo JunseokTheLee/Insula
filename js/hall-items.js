@@ -8,6 +8,30 @@
 //                          (radii RIG.head.rx/ry/rz), so a hat sits at about y = +ry
 //                          and glasses at z = about -rz, at the height of RIG.eye.y
 //     slot 'neck'          origin = the centre of the neck ring (radius RIG.neck.r)
+//     slot 'bracelet'      origin = the middle of the RIGHT wrist (RIG.wrist), y up the arm
+//                          toward the shoulder, -z the front, +x away from the body. The skin is
+//                          an oval, RIG.wrist.at(y) = [rx, rz] = about [0.080, 0.091]; stay within
+//                          y -0.022..0.022
+//     slot 'watch'         the same on the LEFT wrist: there -x is away from the body, which is
+//                          where the dial belongs. (Not mirrored: a dial stays a dial.)
+//     slot 'hands'         a glove for the RIGHT hand; the doll makes the left one of it, mirrored.
+//                          origin = the middle of the hand (RIG.hand), y up the arm; the fingertips
+//                          are at y = RIG.hand.tip (-0.06), the skin at RIG.hand.at(y). About 0.012
+//                          thick. Bracelet and watch are worn over it: from y 0.03 up at most 0.008.
+//                          It bends with the arm. k.thumb = its colour where a thumb is put up; null: no
+//                          thumb of its own (a glove without fingers); left out: the colour at the tip
+//     slot 'waist'         origin = the middle of the waist (RIG.waist), a true circle of radius
+//                          RIG.waist.at(y), the buckle toward -z; stay within y -0.035..0.05
+//     slot 'back'          origin = the neck's ring, like 'neck' (RIG.back). A cape: hangs down behind
+//                          (+z), no lower than y = RIG.back.hem, nowhere further round to the sides than
+//                          RIG.back.wide radians from straight behind, or the arms go through it; only
+//                          its collar goes all the way round, at y -0.055..0, at most 0.02 off the body so
+//                          that a scarf lies over it. Cloth 0.015-0.05 off the body (Hall.items.more's onBack
+//                          makes room for the tail). Closed on the side toward the body. It hangs from y -0.05
+//                          and swings below that: the doll does it, the model is made at rest
+//     The five of them are sewn onto the bones, all five of a doll together one mesh for each
+//     material: use k (matt or gloss) and k.glass, no k.food. Aim at 1,200 triangles
+//     (bracelet, watch, one glove), 1,800 (belt, cape).
 //     slot 'snack'         origin = the grip; the snack stands up along +y, 0.16-0.24 m
 //                          tall so that it can be made out from the camera
 //     slot 'cat'           origin = the middle of its underside: it is put down on the
@@ -27,6 +51,8 @@
 //   and the caller's to dispose of.
 // Hall.items.keys() -> the keys that have a model; the sheet tool compares them
 //   with the catalog.
+// Hall.items.more((M, T) => { … })   models from another file (hall-items2.js): M.<key> = k => { … } as
+//   below; T: the shapes and colours of this one. T.picture: true while the picture sheet is made
 //
 // A new item: its line at the END of hall-catalog.js, M.<key> = k => { … }
 // below (k is the kit, whose shapes are described where they are made), then
@@ -496,7 +522,7 @@
   }
   function carve(THREE, make) {
     const k = kit(THREE); make(k);
-    const parts = [{ geometry: k.geometry(), material: material(THREE, k.material), order: 0 }];
+    const parts = [{ geometry: k.geometry(), material: material(THREE, k.material), order: 0 }]; parts[0].geometry.userData.thumb = k.thumb;
     if (k.glass) {
       const g = k.glass.geometry(), name = k.glass.material === 'matt' ? 'glass' : k.glass.material;
       if (name === 'glass') {
@@ -513,6 +539,15 @@
   // ====================================================================
   const M = {};
   const TOP = R.ry;
+  // For the models in hall-items2.js: what this file has to work with, and points on the other places
+  // of the body — a: azimuth from the front (0) to the doll's right; y: from that place; up: metres off the skin.
+  H.items.more = define => {
+    const oval = at => (a, y, up = 0) => { const [rx, rz] = at(y); return [sin(a) * (rx + up), y, -cos(a) * (rz + up)]; }, waist = H.RIG.waist.at;
+    define(M, { get picture() { return picture; }, RIG: H.RIG, C, X, J, ch, mix, tone, fade, soft, dome, ngon, heart, star, petals, away, girth, onHead, kit, twoLeaves, pw, both, prints, crisp, citrus, torso, onBody, band, wear, clasp, holly, frost, hull, chain, paw, kitty,
+      onWrist: oval(H.RIG.wrist.at), onHand: oval(H.RIG.hand.at), onWaist: oval(y => [waist(y), waist(y)]),
+      // behind the neck and the body, out over the tail (at y -0.34, 0.37 behind the middle)
+      onBack: (a, y, up = 0.02) => { const d = abs(away(a) - PI), r = torso(y) + up + 0.085 * smooth((-0.14 - y) / 0.16) * (1 - smooth((d - 0.12) / 0.6)); return [sin(a) * r, y, -cos(a) * r]; } });
+  };
 
   // ---------- sprouts, ribbons, flowers ----------
   // Two leaves on a stalk, one in the light and one in the shade.

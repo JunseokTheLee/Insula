@@ -21,6 +21,7 @@
 //   Hall.world    hall-world.js    room, light, frames, doors, benches; camera, walking input, collisions
 //   Hall.doll     hall-doll.js     the character and everything its body does
 //   Hall.items    hall-items.js    3D models of the wearables, snacks and cat treats in hall-catalog.js
+//                 hall-items2.js   more of them: what goes on the wrists, the hands, round the waist and on the back
 //   Hall.cats     hall-cat.js      a few cats that wander from room to room, rest, nap, eat treats and are stroked
 //   Hall.flowers  hall-flowers.js  flowers standing under the artworks
 //   Hall.window   hall-window.js   the arched windows and the moving sea outside (used by hall-world.js)
@@ -68,19 +69,35 @@ window.Hall = window.Hall || {};
   //   body   a plump egg on two short legs, neither a girl's nor a boy's and
   //          never a skirt: body.at(y) is how far it reaches out at height y
   //   hand   where a snack is held; built round the grip, standing up along +y
+  //   arm    one long egg, leaning out by `turn` radians. hand and wrist are two
+  //          places on it: x is the right one's, the left one's is -x. What goes
+  //          there is built with y up the arm, toward the shoulder, 0 = that
+  //          place, and hand.at(y), wrist.at(y) = how far the skin reaches out
+  //          there: [to either side, to the front and back]
+  //   waist  a ring where the trousers end; waist.at(y) = the body's radius y above it
+  //   back   the neck's ring again, for what hangs down the back: not lower than
+  //          `hem` and not further round to the sides than `wide`
   const EGG = [[0.125, 0], [0.128, 0.100], [0.140, 0.165], [0.165, 0.215], [0.205, 0.255], [0.260, 0.283], [0.320, 0.292], [0.380, 0.287],
     [0.440, 0.272], [0.500, 0.250], [0.560, 0.224], [0.600, 0.204], [0.640, 0.173], [0.680, 0.122], [0.700, 0]];
   const bodyAt = y => {
     const i = EGG.findIndex(p => p[0] >= y); if (i <= 0) return i ? 0 : EGG[0][1];
     const [y0, r0] = EGG[i - 1], [y1, r1] = EGG[i]; return r0 + (r1 - r0) * (y - y0) / (y1 - y0);
   };
+  const ARM = Object.freeze({ x: 0.27, y: 0.46, turn: 0.45, rx: 0.084, ry: 0.165, rz: 0.095 }), HAND = 0.1045, WRIST = 0.055;
+  const upArm = (d, more) => Object.freeze({ x: ARM.x + d * Math.sin(ARM.turn), y: ARM.y - d * Math.cos(ARM.turn), turn: ARM.turn, ...more,      // d: metres down from the middle of the arm
+    at: y => { const k = Math.sqrt(Math.max(0, 1 - ((y - d) / ARM.ry) ** 2)); return [ARM.rx * k, ARM.rz * k]; } });
   H.RIG = Object.freeze({
     head: Object.freeze({ y: 0.90, rx: 0.41, ry: 0.355, rz: 0.372 }),
     eye: Object.freeze({ x: 0.13, y: -0.02, z: -0.348 }),      // relative to the head's centre
     neck: Object.freeze({ y: 0.60, r: 0.225 }),
     body: Object.freeze({ bottom: 0.12, top: 0.70, r: 0.292, cut: Object.freeze(EGG.map(Object.freeze)), at: bodyAt }),
+    arm: ARM, hand: upArm(HAND, { tip: HAND - ARM.ry }), wrist: upArm(HAND - WRIST),      // the hand ends at y = tip
+    waist: Object.freeze({ y: 0.315, r: bodyAt(0.315), at: y => bodyAt(0.315 + y) }),
+    back: Object.freeze({ y: 0.60, r: 0.225, hem: -0.45, wide: 1.05 }),
     height: 1.26,
   });
+  // Where something can be worn, one thing in each place: the slots of hall-catalog.js, and the names in a look.
+  H.WEAR = Object.freeze(['head', 'face', 'neck', 'bracelet', 'watch', 'hands', 'waist', 'back']);
   // Colours pile up in the body from the feet, two for every picture looked
   // at: this many fit, oldest on top. (hall_save_character allows as many.)
   H.MAX_COLORS = 14;
