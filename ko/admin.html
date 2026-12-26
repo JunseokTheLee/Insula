@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-131958">
-<link rel="stylesheet" href="/css/kit.css?v=20261226-131958">
-<link rel="stylesheet" href="/css/base.css?v=20261226-131958">
-<link rel="stylesheet" href="/css/admin.css?v=20261226-131958">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-134245">
+<link rel="stylesheet" href="/css/kit.css?v=20261226-134245">
+<link rel="stylesheet" href="/css/base.css?v=20261226-134245">
+<link rel="stylesheet" href="/css/admin.css?v=20261226-134245">
 </head>
 
 <body>
@@ -649,6 +649,10 @@
                 <div class="admin-range"><input id="adminMiniFruitChance" type="range" min="0" max="100" step="5" data-setting="miniFruitChance" disabled><output for="adminMiniFruitChance" data-setting-output="miniFruitChance">50</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
+                <label for="adminMiniCatTreat">아이템이 나올 때 <strong>고양이 간식</strong>일 확률(%): 다섯 게임 모두 같습니다. 나머지는 게임마다 정해진 꾸미기 아이템과 간식입니다. 열매가 나온 판은 세지 않으므로, 열매 확률이 50%이면 전체 판에서는 이 값의 절반쯤 나옵니다. 0 이거나 고양이를 꺼 두면 나오지 않습니다. <em>(기본: 20%. "DB 업데이트" 의 0083 을 적용하면 동작합니다)</em></label>
+                <div class="admin-range"><input id="adminMiniCatTreat" type="range" min="0" max="100" step="5" data-setting="miniCatTreat" disabled><output for="adminMiniCatTreat" data-setting-output="miniCatTreat">20</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
                 <label for="adminMiniBrickSpecial">그림 벽돌 깨기에서 <strong>특별 아이템</strong>이 나올 확률(%): 왕관·갓·카메라 등 16가지는 벽돌 깨기와 땅따먹기에서만 나옵니다. <em>(기본: 25%)</em></label>
                 <div class="admin-range"><input id="adminMiniBrickSpecial" type="range" min="0" max="100" step="5" data-setting="miniBrickSpecial" disabled><output for="adminMiniBrickSpecial" data-setting-output="miniBrickSpecial">25</output></div>
               </div>
@@ -656,7 +660,7 @@
                 <label for="adminMiniLandSpecial">그림 땅따먹기에서 <strong>특별 아이템</strong>이 나올 확률(%): 가장 어려운 게임이라 더 잘 나오게 했습니다. <em>(기본: 45%)</em></label>
                 <div class="admin-range"><input id="adminMiniLandSpecial" type="range" min="0" max="100" step="5" data-setting="miniLandSpecial" disabled><output for="adminMiniLandSpecial" data-setting-output="miniLandSpecial">45</output></div>
               </div>
-              <p class="admin-help">아이템이 나올 때 같은 그림 맞추기는 언제나 고양이 간식, 조각 자리 바꾸기는 기본 아이템과 간식, 방울 터뜨리기는 기본·중간 아이템과 간식을 줍니다. 저만의 반응이 있는 간식 6가지(솜사탕·쿠키·소다·팝콘·아이스크림·도넛)도 벽돌 깨기와 땅따먹기에서만 나옵니다.</p>
+              <p class="admin-help">아이템이 나올 때 고양이 간식은 모든 게임에서 위 확률로 나옵니다. 그 밖에 같은 그림 맞추기와 조각 자리 바꾸기는 기본 아이템과 간식, 방울 터뜨리기는 기본·중간 아이템과 간식을 줍니다. 저만의 반응이 있는 간식 6가지(솜사탕·쿠키·소다·팝콘·아이스크림·도넛)도 벽돌 깨기와 땅따먹기에서만 나옵니다.</p>
               <p class="admin-help">게임에는 공개된 작품만 나오고, 작가가 "게임에 쓰지 않음"을 고른 작품은 빠집니다. 게임을 끝내면 받는 아이템은 관리자 "DB 업데이트" 의 0064 를 적용해야 나옵니다.</p>
             </div>
             <div class="admin-option-card">
@@ -1032,16 +1036,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261226-131958"></script>
-<script src="/js/i18n/ko.js?v=20261226-131958"></script>
-<script src="/js/common.js?v=20261226-131958"></script>
-<script src="/js/auth.js?v=20261226-131958"></script>
-<script src="/js/notifications.js?v=20261226-131958"></script>
-<script src="/js/push.js?v=20261226-131958"></script>
-<script src="/js/color-engine.js?v=20261226-131958"></script>
-<script src="/js/matching.js?v=20261226-131958"></script>
-<script src="/js/admin-db.js?v=20261226-131958"></script>
-<script src="/js/admin.js?v=20261226-131958"></script>
+<script src="/js/supabase-client.js?v=20261226-134245"></script>
+<script src="/js/i18n/ko.js?v=20261226-134245"></script>
+<script src="/js/common.js?v=20261226-134245"></script>
+<script src="/js/auth.js?v=20261226-134245"></script>
+<script src="/js/notifications.js?v=20261226-134245"></script>
+<script src="/js/push.js?v=20261226-134245"></script>
+<script src="/js/color-engine.js?v=20261226-134245"></script>
+<script src="/js/matching.js?v=20261226-134245"></script>
+<script src="/js/admin-db.js?v=20261226-134245"></script>
+<script src="/js/admin.js?v=20261226-134245"></script>
 
 </body>
 </html>

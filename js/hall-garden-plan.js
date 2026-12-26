@@ -75,7 +75,7 @@
 //   Hall.gardenPlan.lead(room, turn, day) -> Work, or null: a random one of the room's, but not the one that hangs in a main
 //            room on that day (Hall.leadOf), unless there is no other
 //            turn, day: Hall.turn() and Hall.today() if left out
-//   world.doors       has those two as well, side: true: out of an artist's room one still comes back to the main room, and
+//   world.doors       has those two as well, side: true: whoever went into the artist's room from here comes out before the same arch (js/hall.js), and
 //            whoever comes into the garden from anywhere begins before the hall's own door
 //   world.arts        the two pictures, in the shape of those indoors, lead: the id of the artist's room
 //
@@ -184,13 +184,9 @@
   const PADS = [
     { key: 'match', x: 2.2, z: 5.3, yaw: -0.15 }, { key: 'swap', x: -2.85, z: 4.2, yaw: 0.2 }, { key: 'bubble', x: 8.8, z: 3.3, yaw: 0.9 },
     { key: 'brick', x: -9, z: -2.7, yaw: -1.2 }, { key: 'land', x: 2.55, z: -9.3, yaw: -0.3 },
-  ].map(Object.freeze), PAD = { r: 0.62, toy: 0.84, block: 0.17, sign: [0.78, -0.46, 0.09] };       // sign: to the right of the pad, behind its middle; how thick its post is
+  ].map(Object.freeze), PAD = { r: 0.62, toy: 0.84, block: 0.17 };
   // Those that are there: none where the site options have switched the game off (the same rule as Mini.on, js/mini-core.js).
-  // cat: { x, z } the sign in the shape of a cat, beside the pad whose game gives treats for the cats, else null (the same
-  // rule as Mini.gives there; hall_claim_item in the database is what really decides).
-  const treats = (s, key) => key === 'match' && (s.miniRewardsPerDay ?? s.miniItemsPerDay) > 0 && s.hallEnabled !== false && s.hallItemsEnabled !== false && s.hallCatEnabled !== false;
-  const beside = ({ x, z, yaw }) => { const [u, v] = PAD.sign, c = Math.cos(yaw), k = Math.sin(yaw); return { x: x + u * c + v * k, z: z - u * k + v * c }; };
-  const pads = (s, zone) => (zone !== 1 || s.miniGamesEnabled === false ? [] : PADS.filter(p => s[`mini${p.key[0].toUpperCase() + p.key.slice(1)}Enabled`] !== false).map(p => ({ ...p, cat: treats(s, p.key) ? beside(p) : null })));
+  const pads = (s, zone) => (zone !== 1 || s.miniGamesEnabled === false ? [] : PADS.filter(p => s[`mini${p.key[0].toUpperCase() + p.key.slice(1)}Enabled`] !== false).map(p => ({ ...p })));
 
   // What can come up on a plot of each size. 'flower' plots take small and large flowers; a visitor's very first plant
   // is always a small one. hues: the colours that call for it, in degrees; [] = many colours at once.

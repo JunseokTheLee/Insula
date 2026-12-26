@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-131958">
-<link rel="stylesheet" href="/css/kit.css?v=20261226-131958">
-<link rel="stylesheet" href="/css/base.css?v=20261226-131958">
-<link rel="stylesheet" href="/css/admin.css?v=20261226-131958">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-134245">
+<link rel="stylesheet" href="/css/kit.css?v=20261226-134245">
+<link rel="stylesheet" href="/css/base.css?v=20261226-134245">
+<link rel="stylesheet" href="/css/admin.css?v=20261226-134245">
 </head>
 <body>
 
@@ -644,6 +644,10 @@
                 <div class="admin-range"><input id="adminMiniFruitChance" type="range" min="0" max="100" step="5" data-setting="miniFruitChance" disabled><output for="adminMiniFruitChance" data-setting-output="miniFruitChance">50</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
+                <label for="adminMiniCatTreat">Chance that an item is a <strong>cat treat</strong> (%): the same in all five games. The others are what that game gives, things to wear and snacks. Rounds that give a fruit do not count: with fruits at 50% about half of this is what comes out of all rounds. None at 0, or while the cats are off. <em>(default: 20%; works once "DB updates" 0083 is applied)</em></label>
+                <div class="admin-range"><input id="adminMiniCatTreat" type="range" min="0" max="100" step="5" data-setting="miniCatTreat" disabled><output for="adminMiniCatTreat" data-setting-output="miniCatTreat">20</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
                 <label for="adminMiniBrickSpecial">Chance of a <strong>special item</strong> from Picture Bricks (%): the crown, the gat, the camera and 13 more come from Picture Bricks and Land of the Picture only. <em>(default: 25%)</em></label>
                 <div class="admin-range"><input id="adminMiniBrickSpecial" type="range" min="0" max="100" step="5" data-setting="miniBrickSpecial" disabled><output for="adminMiniBrickSpecial" data-setting-output="miniBrickSpecial">25</output></div>
               </div>
@@ -651,7 +655,7 @@
                 <label for="adminMiniLandSpecial">Chance of a <strong>special item</strong> from Land of the Picture (%): higher, because it is the hardest game. <em>(default: 45%)</em></label>
                 <div class="admin-range"><input id="adminMiniLandSpecial" type="range" min="0" max="100" step="5" data-setting="miniLandSpecial" disabled><output for="adminMiniLandSpecial" data-setting-output="miniLandSpecial">45</output></div>
               </div>
-              <p class="admin-help">When it is an item, Same Pictures always gives a cat treat, Change Places plain items and snacks, Picture Bubbles plain and middling items and snacks. The six snacks with a reaction of their own (cotton candy, cookie, soda, popcorn, ice cream, doughnut) come from Picture Bricks and Land of the Picture only, too.</p>
+              <p class="admin-help">Cat treats come from every game as often as set above. Otherwise Same Pictures and Change Places give plain items and snacks, Picture Bubbles plain and middling items and snacks. The six snacks with a reaction of their own (cotton candy, cookie, soda, popcorn, ice cream, doughnut) come from Picture Bricks and Land of the Picture only, too.</p>
               <p class="admin-help">Only public artworks come up, and never one whose artist chose "Don’t use this artwork in games". Items at the end of a game need update 0064 from "DB updates".</p>
             </div>
             <div class="admin-option-card">
@@ -928,15 +932,15 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261226-131958"></script>
-<script src="/js/i18n/en.js?v=20261226-131958"></script>
-<script src="/js/common.js?v=20261226-131958"></script>
-<script src="/js/auth.js?v=20261226-131958"></script>
-<script src="/js/notifications.js?v=20261226-131958"></script>
-<script src="/js/push.js?v=20261226-131958"></script>
-<script src="/js/color-engine.js?v=20261226-131958"></script>
-<script src="/js/matching.js?v=20261226-131958"></script>
-<script src="/js/admin-db.js?v=20261226-131958"></script>
-<script src="/js/admin.js?v=20261226-131958"></script>
+<script src="/js/supabase-client.js?v=20261226-134245"></script>
+<script src="/js/i18n/en.js?v=20261226-134245"></script>
+<script src="/js/common.js?v=20261226-134245"></script>
+<script src="/js/auth.js?v=20261226-134245"></script>
+<script src="/js/notifications.js?v=20261226-134245"></script>
+<script src="/js/push.js?v=20261226-134245"></script>
+<script src="/js/color-engine.js?v=20261226-134245"></script>
+<script src="/js/matching.js?v=20261226-134245"></script>
+<script src="/js/admin-db.js?v=20261226-134245"></script>
+<script src="/js/admin.js?v=20261226-134245"></script>
 </body>
 </html>

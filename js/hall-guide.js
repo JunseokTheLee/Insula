@@ -149,7 +149,7 @@
 
     // Something else that answers to a tap stands before it, or beside it.
     function hidden(q) {
-      const far = Math.hypot(q.x - me.x, q.z - me.z), to = heading(me.x, me.z, q.x, q.z), others = [...world.seats, ...(garden.zone ? world.arts : []), ...(pads.any ? pads.list.flatMap(p => [p, p.cat || p]) : [])];
+      const far = Math.hypot(q.x - me.x, q.z - me.z), to = heading(me.x, me.z, q.x, q.z), others = [...world.seats, ...(garden.zone ? world.arts : []), ...(pads.any ? pads.list : [])];
       return others.some(o => Math.hypot(o.x - q.x, o.z - q.z) < 0.9 || (Math.hypot(o.x - me.x, o.z - me.z) < far && Math.abs(turnTo(heading(me.x, me.z, o.x, o.z), to)) < 0.3));
     }
 
@@ -219,8 +219,8 @@
       find: { icon: 'sprout', tone: 'mint', tell: () => tr(garden.first ? 'hallGuideFind' : 'hallGuideFindMine'), at: () => onElement('.hallg-find') },
       pads: {
         icon: 'puzzle', tone: 'lilac', here: () => pads.any && garden.zone === 1,
-        begin() { const cat = pads.list.find(p => p.cat), n = nearest(pads.list); s.cat = !!cat; s.pad = cat ? { x: cat.cat.x, y: 0.95, z: cat.cat.z } : n && { x: n.a.x, y: 0.2, z: n.a.z }; },
-        tell: () => tr(s.cat ? 'hallGuidePadsCat' : 'hallGuidePads'), at: () => s.pad && inSight(s.pad), far: () => s.pad,
+        begin() { const n = nearest(pads.list); s.pad = n && { x: n.a.x, y: 0.2, z: n.a.z }; },
+        tell: () => tr('hallGuidePads'), at: () => s.pad && inSight(s.pad), far: () => s.pad,
       },
     };
     // Which button of the page is practised in which step.

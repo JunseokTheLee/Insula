@@ -328,7 +328,7 @@ const T = {
   hallGuideCan: '물감이 {have}/{need} 모였어요. 새로운 그림을 볼 때마다 하나씩 차요', hallGuideCanFull: '물감이 가득 찼어요! 그림 {need}점의 색이 모였어요',
   hallGuideSow: '물감이 가득 차면 물뿌리개를 들고 꽃밭에 첫 꽃을 심어요', hallGuideSowMore: '물감이 가득 차면 새로 심거나 내 식물에 물을 줘요', hallGuideSowGuest: '물감이 가득 차면 로그인하고 첫 꽃을 심을 수 있어요',
   hallGuideFind: '꽃을 심은 뒤에 누르면 내 식물 앞으로 데려다줘요', hallGuideFindMine: '내 식물이 있는 곳을 보고, 그 앞까지 바로 갈 수 있어요',
-  hallGuidePads: '놀이판에 올라서면 미니 게임을 할 수 있어요', hallGuidePadsCat: '놀이판에 올라서면 게임을 해요. 고양이 푯말 옆에서는 고양이 간식이 나와요',
+  hallGuidePads: '놀이판에 올라서면 미니 게임을 할 수 있어요',
   hallGuideCat: '고양이를 만났어요! 아래 단추로 쓰다듬어 보세요', hallGuideShare: '곁에 누가 있네요! 아래 단추로 간식 하나를 같이 먹어 보세요',
   hallGuideAgain: '전시장 편 다시 하기', hallGuideAgainGarden: '정원 편 다시 하기',
   // [/hall: being shown around]
@@ -656,7 +656,7 @@ const T = {
   itemRewardDoneHint: '24시간에 {n}개까지 받을 수 있어요. 게임은 계속할 수 있어요!',
   itemRewardSignIn: '로그인하면 게임을 끝낼 때마다 전시장에서 쓸 선물을 하나씩 받아요.',
   // 미니 게임 (js/mini-core.js) — /{lang}/game 과 전시장 정원의 놀이판
-  miniGivesFruit: '열매', miniGivesCat: '고양이 간식', miniGivesPlain: '꾸미기·간식', miniGivesSpecial: '특별 아이템', miniGivesMore: '특별 아이템 듬뿍',
+  miniGivesFruit: '열매', miniGivesPlain: '꾸미기·간식', miniGivesSpecial: '특별 아이템', miniGivesMore: '특별 아이템 듬뿍',
   miniMatch: '같은 그림 맞추기', miniMatchHow: '카드를 두 장씩 뒤집어 같은 작품을 찾아요',
   miniBrick: '그림 벽돌 깨기', miniBrickHow: '공을 튕겨 벽돌 뒤에 숨은 그림을 찾아요',
   miniLand: '그림 땅따먹기', miniLandHow: '선을 그어 먼지를 피해 그림을 차지해요',

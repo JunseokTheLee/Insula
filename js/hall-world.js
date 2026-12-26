@@ -1464,7 +1464,6 @@
       for (const k of p.pads || []) {
         const t = v.y < -1e-4 ? (0.05 - o.y) / v.y : -1; if (t > 0 && Math.hypot(o.x + v.x * t - k.x, o.z + v.z * t - k.z) < 0.66) take(t, { kind: 'pad', pad: k });
         const u = box(k.toy.x - 0.3, 0, k.toy.z - 0.3, k.toy.x + 0.3, 0.5, k.toy.z + 0.3); if (u >= 0) take(u, { kind: 'pad', pad: k });
-        if (k.cat) { const c = box(k.cat.x - 0.33, 0, k.cat.z - 0.33, k.cat.x + 0.33, 1.2, k.cat.z + 0.33); if (c >= 0) take(c, { kind: 'pad', pad: k }); }
       }
       // A cat is a ball about its middle. Without this a tap on one would mean the floor or the wall behind it.
       for (const c of world.cats) {

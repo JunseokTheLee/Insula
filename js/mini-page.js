@@ -26,10 +26,8 @@
       // What it gives, and the stars won so far.
       const gift = Mini.gives(settings, k), tags = gift || n ? put('span', 'tags') : null;
       const tag = (cls, icon, text) => { const e = document.createElement('span'); e.className = cls; e.innerHTML = `<span class="hi hi-${icon}" aria-hidden="true"></span>`; e.append(text); tags.append(e); };
-      if (gift) tag('got gift-' + gift, { cat: 'cat', plain: 'hat' }[gift] || 'gift', tr('miniGives' + gift[0].toUpperCase() + gift.slice(1)));
+      if (gift) tag('got gift-' + gift, gift === 'plain' ? 'hat' : 'gift', tr('miniGives' + gift[0].toUpperCase() + gift.slice(1)));
       if (gift && Mini.fruits && Mini.fruits(settings)) tag('got gift-fruit', 'fruit', tr('miniGivesFruit'));
-      // The game to play for the cats can be told from afar.
-      if (gift === 'cat') put('span', 'hi hi-cat game-cat').setAttribute('aria-hidden', 'true');
       if (n) tag('got', 'sparkle', tr('miniStars', { n }));
       b.onclick = () => play(k); li.append(b); return li;
     }));

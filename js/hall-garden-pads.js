@@ -20,9 +20,7 @@
 //
 // HOW THEY ARE DRAWN. One mesh each, the cushion and the toy behind it: five
 // draw calls when all of them are in sight. Whoever steps on one presses it
-// down a little; it swings back like jelly. Beside the pad whose game gives
-// treats for the cats stands a sign in the shape of one (PADS' `cat`,
-// Hall.gardenProps.catSign): three draw calls more.
+// down a little; it swings back like jelly.
 "use strict";
 (function (H) {
   const P = H.gardenPlan, SRC = (document.currentScript && document.currentScript.src) || location.origin + '/js/hall-garden-pads.js';
@@ -117,13 +115,11 @@
     const root = new THREE.Group();
 
     const button = document.createElement('button'), picture = document.createElement('span'), words = document.createElement('span'); button.type = 'button'; button.hidden = true; button.id = 'hallPlay'; button.dataset.slot = 'play';
-    // The game for the cats says so on its button, as the sign beside its pad does.
-    const gift = document.createElement('span'); gift.className = 'hallg-gift'; gift.innerHTML = '<span class="hi hi-cat" aria-hidden="true"></span>'; gift.append(tr('miniGivesCat')); gift.hidden = true;
-    picture.setAttribute('aria-hidden', 'true'); button.append(picture, words, gift); if (h.row) h.row.prepend(button);
+    picture.setAttribute('aria-hidden', 'true'); button.append(picture, words); if (h.row) h.row.prepend(button);
 
     function enter(n) {
       leave(); zone = P.pads(settings, n).length ? n : 0; if (!zone) { leading = false; return; }
-      for (const p of list) if (!p.mesh) { p.mesh = build(THREE, p.key); p.mesh.position.set(p.x, 0, p.z); p.mesh.rotation.y = p.yaw; root.add(p.mesh); if (p.cat && H.gardenProps && H.gardenProps.catSign) { const s = H.gardenProps.catSign(THREE, tr('miniGivesCat')); s.position.set(p.cat.x, 0, p.cat.z); s.rotation.y = p.yaw; root.add(s); } }
+      for (const p of list) if (!p.mesh) { p.mesh = build(THREE, p.key); p.mesh.position.set(p.x, 0, p.z); p.mesh.rotation.y = p.yaw; root.add(p.mesh); }
       for (const p of list) { p.k = 1; p.v = 0; p.on = false; p.mesh.scale.y = 1; }
       world.scene.add(root); if (leading) { leading = false; const here = turn; setTimeout(() => { if (here === turn && !h.anyOpen()) lead(); }, 600); }
     }
@@ -149,7 +145,7 @@
       const up = !!at && !h.held();
       if (up && button.dataset.key !== at.key) {
         button.dataset.key = at.key; button.className = 'h-btn ' + FACE[at.key]; picture.className = 'hi hi-g-' + at.key;
-        gift.hidden = !at.cat; words.textContent = tr('padPlay', { name: tr('mini' + at.key[0].toUpperCase() + at.key.slice(1)) });
+        words.textContent = tr('padPlay', { name: tr('mini' + at.key[0].toUpperCase() + at.key.slice(1)) });
       }
       if (up && button.hidden) fetchGame(at.key).catch(e => console.warn('pad files:', e.message));         // ready by the time it is pressed
       h.hide(button, !up); return up;

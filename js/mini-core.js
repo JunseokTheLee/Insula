@@ -68,11 +68,10 @@
 "use strict";
 (function () {
   // What a finished round gives: the harder, the better (hall_claim_item in
-  // supabase/updates/0075_game_rewards.sql). → 'cat' | 'plain' | 'special' | 'more', or '' for nothing.
-  // (Which game is the one for the cats is also said by the sign in the garden: treats() in js/hall-garden-plan.js.)
+  // supabase/updates/0083_cat_treat_share.sql). → 'plain' | 'special' | 'more', or '' for nothing.
+  // (Treats for the cats come from all of them alike: miniCatTreat.)
   function gives(s, key) {
     if (!((s.miniRewardsPerDay ?? s.miniItemsPerDay) > 0) || s.hallEnabled === false || s.hallItemsEnabled === false) return '';
-    if (key === 'match') return s.hallCatEnabled === false ? 'plain' : 'cat';
     const n = { brick: s.miniBrickSpecial, land: s.miniLandSpecial }[key] || 0;
     return !n ? 'plain' : key === 'land' && n > s.miniBrickSpecial ? 'more' : 'special';
   }

@@ -740,6 +740,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // the special things to wear. The other games never do. (hall_claim_item)
   miniBrickSpecial: 25,
   miniLandSpecial: 45,
+  // …and in a hundred items of any game, how many are a treat for the hall's cats.
+  miniCatTreat: 20,
   // How far back the admin "New members" list reaches.
   adminNewMemberDays: 5,
   // Costs one interval a second and a few hundred bytes of localStorage.

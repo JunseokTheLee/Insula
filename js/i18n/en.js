@@ -328,7 +328,7 @@ const T = {
   hallGuideCan: 'Your paint: {have}/{need}. Every new picture you look at adds one', hallGuideCanFull: 'Full of paint! The colors of {need} pictures are in it',
   hallGuideSow: 'Once full, plant your first flower in a flower bed', hallGuideSowMore: 'Once full, plant something new or water your own plants', hallGuideSowGuest: 'Once full, sign in and plant your first flower',
   hallGuideFind: 'After planting, this takes you to your plant', hallGuideFindMine: 'See where your plants are, and go straight to one',
-  hallGuidePads: 'Step onto a pad to play a mini game', hallGuidePadsCat: 'Step onto a pad to play. The one by the cat sign gives cat treats',
+  hallGuidePads: 'Step onto a pad to play a mini game',
   hallGuideCat: 'You met a cat! Stroke it with the button below', hallGuideShare: "Somebody's beside you! Share a snack with the button below",
   hallGuideAgain: 'Show me the hall again', hallGuideAgainGarden: 'Show me the garden again',
   // [/hall: being shown around]
@@ -655,7 +655,7 @@ const T = {
   itemRewardDoneHint: 'You can get up to {n} in 24 hours. Feel free to keep playing!',
   itemRewardSignIn: 'Sign in and every game you finish gives you a gift for the exhibition hall.',
   // Mini games (js/mini-core.js) — /{lang}/game and the pads in the hall's garden
-  miniGivesFruit: 'Fruit', miniGivesCat: 'Cat treats', miniGivesPlain: 'Wear & snacks', miniGivesSpecial: 'Special items', miniGivesMore: 'More special items',
+  miniGivesFruit: 'Fruit', miniGivesPlain: 'Wear & snacks', miniGivesSpecial: 'Special items', miniGivesMore: 'More special items',
   miniMatch: 'Same Pictures', miniMatchHow: 'Turn two cards at a time and find the pairs',
   miniBrick: 'Picture Bricks', miniBrickHow: 'Bounce the ball and find the picture behind the bricks',
   miniLand: 'Land of the Picture', miniLandHow: 'Draw lines, mind the dust and win the picture',
