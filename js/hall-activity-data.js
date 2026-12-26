@@ -24,6 +24,7 @@
 //                            mine() itself brings: whoever called that has it already
 //   gaze(work, dt, seconds)  every frame, by js/hall.js: the artwork I stand still before while my colours are full (or have those of
 //                            this picture), else null. A look of so many seconds counts, too. work: { id }
+//   took(work)               its colours have just soaked in: it has been counted by that, and need not be told by gaze() again today
 //   Before mine() has been asked for once, stir() and gaze() do nothing.
 //
 // LOOKING WITH A FULL CAN. Looking is told to the database as paint is gathered (garden_collect); a full can takes no more, but
@@ -34,7 +35,7 @@
   const PATIENCE = 12000;                            // ms; an answer that takes longer counts as lost
   const SELDOM = H.mock ? 8000 : 60000, SOON = 4000;                 // ms at least between two questions of stir(); and after what was done, so that the database knows of it
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  const api = H.activityData = { on, mine, seen, stir, gaze, onNews: null };
+  const api = H.activityData = { on, mine, seen, stir, gaze, took, onNews: null };
 
   // ---------- asking ----------
   // { data }, { off: true }: there is no such thing, or { lost: true }.
@@ -103,10 +104,14 @@
 
   // ---------- looking with a full can ----------
   let before = null, since = 0, had = { day: 0, by: null, works: new Set() };      // had: those that need not be told again today
-  function gaze(work, dt, seconds) {
-    const k = known(), id = work ? String(work.id) : null; if (!id || !k) { before = null; return; }
+  function today(k) {
     if (k.day !== day()) { k.day = day(); k.looks = Infinity; }              // (another day: how many count, the first answer says)
     if (had.day !== k.day || had.by !== k.by) had = { day: k.day, by: k.by, works: new Set() };
+  }
+  function took(work) { const k = known(); if (k && work) { today(k); had.works.add(String(work.id)); } }
+  function gaze(work, dt, seconds) {
+    const k = known(), id = work ? String(work.id) : null; if (!id || !k) { before = null; return; }
+    today(k);
     if (k.looks < 1 || had.works.has(id)) { before = null; return; }
     if (before !== id) { before = id; since = 0; }
     since += dt; if (since >= seconds) { before = null; had.works.add(id); tell(id, had); }

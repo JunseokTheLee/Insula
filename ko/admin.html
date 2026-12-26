@@ -631,6 +631,61 @@
                 <label for="adminGardenFruitGiftDaily">한 사람이 24시간 동안 작가나 아뜰리에의 주인에게 <strong>선물할 수 있는 열매 수</strong>입니다. 관리자는 제한 없이 선물할 수 있습니다. <em>(기본: 10개)</em></label>
                 <div class="admin-range"><input id="adminGardenFruitGiftDaily" type="range" min="1" max="50" step="1" data-setting="gardenFruitGiftDaily" disabled><output for="adminGardenFruitGiftDaily" data-setting-output="gardenFruitGiftDaily">10</output></div>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="activityEnabled" disabled> <strong>활동 레벨</strong> — 켜면 회원이 전시장과 정원에서 한 일에 점수가 쌓이고, 레벨이 오를 때마다 그림열매를 받습니다. 레벨은 내려가지 않고 본인에게만 보입니다. 그림열매를 꺼 두면 함께 멈춥니다. DB 업데이트 0101이 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다. 꺼도 쌓인 점수와 받은 열매는 그대로 남습니다.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityLevelPoints">레벨 하나를 올리는 데 필요한 <strong>점수</strong>입니다. 바꿔도 이미 오른 레벨은 그대로이고 열매가 다시 나가지 않습니다. <em>(기본: 50점)</em></label>
+                <div class="admin-range"><input id="adminActivityLevelPoints" type="range" min="20" max="500" step="5" data-setting="activityLevelPoints" disabled><output for="adminActivityLevelPoints" data-setting-output="activityLevelPoints">50</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityLevelFruits">레벨이 하나 오를 때 받는 <strong>그림열매 수</strong>입니다. <em>(기본: 10개)</em></label>
+                <div class="admin-range"><input id="adminActivityLevelFruits" type="range" min="0" max="100" step="1" data-setting="activityLevelFruits" disabled><output for="adminActivityLevelFruits" data-setting-output="activityLevelFruits">10</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityDailyPoints">한 회원이 <strong>하루에 받는 점수</strong>의 상한입니다(한국 날짜). 모든 활동을 합친 수입니다. <em>(기본: 100점)</em></label>
+                <div class="admin-range"><input id="adminActivityDailyPoints" type="range" min="0" max="300" step="5" data-setting="activityDailyPoints" disabled><output for="adminActivityDailyPoints" data-setting-output="activityDailyPoints">100</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityLook"><strong>활동 점수 · 그림 감상</strong> — 물감이 차오를 만큼 머물렀을 때. 같은 그림은 하루에 한 번만 셉니다. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 1점, 하루 30번)</em></label>
+                <div class="admin-range"><input id="adminActivityLook" type="range" min="0" max="20" step="1" data-setting="activityLook" disabled><output for="adminActivityLook" data-setting-output="activityLook">1</output></div>
+                <div class="admin-range"><input id="adminActivityLookMax" type="range" min="0" max="100" step="1" data-setting="activityLookMax" aria-label="그림 감상 — 하루에 세는 횟수" disabled><output for="adminActivityLookMax" data-setting-output="activityLookMax">30</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityWater"><strong>활동 점수 · 물 주기</strong> — 내 식물에 물감을 주었을 때. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 3점, 하루 6번)</em></label>
+                <div class="admin-range"><input id="adminActivityWater" type="range" min="0" max="20" step="1" data-setting="activityWater" disabled><output for="adminActivityWater" data-setting-output="activityWater">3</output></div>
+                <div class="admin-range"><input id="adminActivityWaterMax" type="range" min="0" max="30" step="1" data-setting="activityWaterMax" aria-label="물 주기 — 하루에 세는 횟수" disabled><output for="adminActivityWaterMax" data-setting-output="activityWaterMax">6</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityPlant"><strong>활동 점수 · 새 식물 심기</strong> — 물 주기 점수 대신 받습니다. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 5점, 하루 2번)</em></label>
+                <div class="admin-range"><input id="adminActivityPlant" type="range" min="0" max="20" step="1" data-setting="activityPlant" disabled><output for="adminActivityPlant" data-setting-output="activityPlant">5</output></div>
+                <div class="admin-range"><input id="adminActivityPlantMax" type="range" min="0" max="30" step="1" data-setting="activityPlantMax" aria-label="새 식물 심기 — 하루에 세는 횟수" disabled><output for="adminActivityPlantMax" data-setting-output="activityPlantMax">2</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityGame"><strong>활동 점수 · 미니 게임</strong> — 한 판을 끝냈을 때. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 2점, 하루 5번)</em></label>
+                <div class="admin-range"><input id="adminActivityGame" type="range" min="0" max="20" step="1" data-setting="activityGame" disabled><output for="adminActivityGame" data-setting-output="activityGame">2</output></div>
+                <div class="admin-range"><input id="adminActivityGameMax" type="range" min="0" max="30" step="1" data-setting="activityGameMax" aria-label="미니 게임 — 하루에 세는 횟수" disabled><output for="adminActivityGameMax" data-setting-output="activityGameMax">5</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityTreat"><strong>활동 점수 · 내 고양이 간식</strong> — 내 고양이에게 간식을 주었을 때. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 1점, 하루 3번)</em></label>
+                <div class="admin-range"><input id="adminActivityTreat" type="range" min="0" max="20" step="1" data-setting="activityTreat" disabled><output for="adminActivityTreat" data-setting-output="activityTreat">1</output></div>
+                <div class="admin-range"><input id="adminActivityTreatMax" type="range" min="0" max="30" step="1" data-setting="activityTreatMax" aria-label="내 고양이 간식 — 하루에 세는 횟수" disabled><output for="adminActivityTreatMax" data-setting-output="activityTreatMax">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityWalk"><strong>활동 점수 · 고양이 산책</strong> — 함께 산책했을 때. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 3점, 하루 2번)</em></label>
+                <div class="admin-range"><input id="adminActivityWalk" type="range" min="0" max="20" step="1" data-setting="activityWalk" disabled><output for="adminActivityWalk" data-setting-output="activityWalk">3</output></div>
+                <div class="admin-range"><input id="adminActivityWalkMax" type="range" min="0" max="30" step="1" data-setting="activityWalkMax" aria-label="고양이 산책 — 하루에 세는 횟수" disabled><output for="adminActivityWalkMax" data-setting-output="activityWalkMax">2</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityFlower"><strong>활동 점수 · 꽃 놓기</strong> — 작품 앞에 꽃을 놓았을 때. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 2점, 하루 3번)</em></label>
+                <div class="admin-range"><input id="adminActivityFlower" type="range" min="0" max="20" step="1" data-setting="activityFlower" disabled><output for="adminActivityFlower" data-setting-output="activityFlower">2</output></div>
+                <div class="admin-range"><input id="adminActivityFlowerMax" type="range" min="0" max="30" step="1" data-setting="activityFlowerMax" aria-label="꽃 놓기 — 하루에 세는 횟수" disabled><output for="adminActivityFlowerMax" data-setting-output="activityFlowerMax">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityGift"><strong>활동 점수 · 선물 주기 · 간식 같이 먹기</strong> — 둘을 합쳐서 셉니다. 간식은 내 간식을 나눠 준 사람만 받습니다. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 2점, 하루 3번)</em></label>
+                <div class="admin-range"><input id="adminActivityGift" type="range" min="0" max="20" step="1" data-setting="activityGift" disabled><output for="adminActivityGift" data-setting-output="activityGift">2</output></div>
+                <div class="admin-range"><input id="adminActivityGiftMax" type="range" min="0" max="30" step="1" data-setting="activityGiftMax" aria-label="선물 주기 · 간식 같이 먹기 — 하루에 세는 횟수" disabled><output for="adminActivityGiftMax" data-setting-output="activityGiftMax">3</output></div>
+              </div>
             </div>
             <div class="admin-option-card">
               <h3><span class="hi hi-home" aria-hidden="true"></span>내 아뜰리에</h3>
