@@ -86,9 +86,9 @@
     const walls = [wall('hall', PI, FRONT.L, FRONT.h, main, GATE, 1), wall('next', -PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, n > 1 ? zone(n - 1) : null, SIDE, 4)];
     // In the first zone the arches to either side are doors, too, and two pictures stand beside the path. The hall's own
     // door stays the first in the list: whoever comes in from anywhere else begins there.
-    const turn = (H.turn || H.today)(), artists = n === 1 ? G.artists(rooms, turn) : [];
+    const at = Date.now(), turn = H.turn ? H.turn(at) : 0, artists = n === 1 ? G.artists(rooms, turn) : [];
     artists.forEach((to, i) => { const w = walls[0], it = { kind: 'gate', u: (i ? -1 : 1) * FRONT.arch, wall: w, room: to, tint: ARCH_TINT[i], ...ARCH }; w.items.push(it); doors.push(it); });      // (that wall is seen from the sea: its right is where x is below 0)
-    const faces = walls.slice(), arts = H.gardenEasels ? H.gardenEasels.place(faces, artists, turn) : [];
+    const faces = walls.slice(), arts = H.gardenEasels ? H.gardenEasels.place(faces, artists, turn, H.today ? H.today(at) : 0) : [];
     const xmas = !!H.xmas && H.xmas.stands(settings, n), stuff = xmas ? [['xmas', 0, 0, H.xmas.BLOCK], ...THINGS.slice(1)] : THINGS;      // (the bed is the first of them)
     const benches = BENCHES.map(b => bench(...b)), pots = stuff.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r }));
     const p = { W, D, room, walls, islands: [], faces, arts, doors, windows: [], intro: null, benches, rugs: [], pots, pads: (G.pads ? G.pads(settings, n) : []).map(k => ({ ...k, toy: beyond(k) })), seats: benches.flatMap(b => b.seats) };

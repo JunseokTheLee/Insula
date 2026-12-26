@@ -32,7 +32,8 @@
 //                   the wall, aside { x, z } from there round the corner, where people in the room no longer
 //                   see it. shown is false while the camera is behind this wall, which is then left out:
 //                   nothing beyond the door may be drawn at that time, it would float in the air. reach: how near
-//                   one is taken through — only a gate of the garden has one, it is wider than a door
+//                   one is taken through — only a gate of the garden has one, it is wider than a door. side: true for the two
+//                   beside the hall's own in the garden: nobody starts there on coming in
 //   world.doorTo(id, at)   the one of world.doors that leads to that room at the moment `at` (ms), or null. On which
 //                   place which artist's door stands changes every hour; a room that stands keeps its own until it is
 //                   opened again. What has to be the same for everybody, whenever they came in, asks this (the cats)
@@ -1133,7 +1134,8 @@
 
     // ==================== places on the floor ====================
     function artAt(x, z) {
-      let best = null, score = 9;
+      // (whoever steps onto a pad of the garden is there for its game)
+      let best = null, score = 9; if (p && p.pads && p.pads.some(q => Math.hypot(q.x - x, q.z - z) < 0.8)) return null;
       for (const a of world.arts) {
         const dx = x - a.x, dz = z - a.z, f = forward(a.yaw), out = -(dx * f.x + dz * f.z), side = Math.abs(dz * f.x - dx * f.z);
         if (out < 0.2 || out > 3 || side > 1.55) continue;

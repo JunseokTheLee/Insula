@@ -4,7 +4,7 @@
 // stand: js/hall-garden-plan.js, THE WAY TO THE ARTISTS' ROOMS. Needs
 // hall-core.js. Used by hall-garden-land.js only.
 //
-// Hall.gardenEasels.place(faces, artists, turn)   puts the easels into the ground plan: a face for each into `faces`, with
+// Hall.gardenEasels.place(faces, artists, turn, day)   puts the easels into the ground plan: a face for each into `faces`, with
 //                             the picture as the one thing on it -> [item], in the shape of a picture indoors
 // Hall.gardenEasels.build({ THREE, tools, shader, items, root, reduced }) -> easels
 //                             tools, shader: those hall-garden-land.js has. Hangs an empty picture (item.pic) and says where
@@ -31,9 +31,9 @@
 
   H.gardenEasels = { place, build };
 
-  function place(faces, artists, turn) {
+  function place(faces, artists, turn, day) {
     return artists.map((of, i) => {
-      const { x, z, yaw } = G.EASELS[i], f = forward(yaw), work = G.lead(of, turn); if (!work) return null;
+      const { x, z, yaw } = G.EASELS[i], f = forward(yaw), work = G.lead(of, turn, day); if (!work) return null;
       const w = { x, z, yaw, L: 2.2, h: TALL, f, r: { x: -f.z, z: f.x }, items: [] }, it = { kind: 'easel', u: 0, wall: w, span: 2.2, work, of, n: i }; w.items.push(it); faces.push(w); return it;
     }).filter(Boolean);
   }
