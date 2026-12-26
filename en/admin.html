@@ -121,6 +121,68 @@
           </div>
         </section>
 
+        <section class="admin-section" id="adminFlowSection">
+          <h2 class="play-kicker"><span class="hi hi-fruit" aria-hidden="true"></span>Picture fruits in and out</h2>
+          <p class="admin-help">Where picture fruits come from, what they are spent on and how many a member earns in a day, for deciding about the balance of the games (Korean time). <strong>Admins are left out of everything</strong>; nobody is named, there are only sums and numbers of people. <strong>If more than one in four members earn over 60 a day</strong>, think about lowering the presents for games (Site options → Mini games) from 60 a day to 30.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminFlowUnavailable" style="display:none;">Not available yet — apply <code>0103 fruit_flow</code> on the "DB updates" tab.</p>
+          <div id="adminFlowBody" style="display:none;">
+            <div class="admin-flow-days" role="group" aria-label="Period">
+              <button type="button" class="h-tab" data-flow-days="7" aria-pressed="true">Last 7 days</button>
+              <button type="button" class="h-tab" data-flow-days="14" aria-pressed="false">Last 14 days</button>
+              <button type="button" class="h-tab" data-flow-days="30" aria-pressed="false">Last 30 days</button>
+            </div>
+            <p class="admin-flow-say" id="adminFlowSay" role="status"></p>
+            <div class="admin-usage">
+              <div class="admin-usage-tile mint"><div class="admin-usage-k">Fruits in</div><div class="admin-usage-v" id="adminFlowIn">—</div><div class="admin-usage-s" id="adminFlowInSub"></div></div>
+              <div class="admin-usage-tile butter"><div class="admin-usage-k">Fruits spent</div><div class="admin-usage-v" id="adminFlowOut">—</div><div class="admin-usage-s" id="adminFlowOutSub"></div></div>
+              <div class="admin-usage-tile lilac"><div class="admin-usage-k">Members earning over 60 a day</div><div class="admin-usage-v" id="adminFlowOver">—</div><div class="admin-usage-s" id="adminFlowOverSub"></div></div>
+              <div class="admin-usage-tile blue"><div class="admin-usage-k">Fruits they have now (median)</div><div class="admin-usage-v" id="adminFlowPurse">—</div><div class="admin-usage-s" id="adminFlowPurseSub"></div></div>
+            </div>
+            <h3 class="admin-flow-h">Where they come from</h3>
+            <div class="admin-chart admin-mini admin-flow"><table>
+              <thead><tr><th scope="col">Where from</th><th scope="col">Amount</th><th scope="col" class="num">Fruits</th><th scope="col" class="num">Members</th></tr></thead>
+              <tbody>
+                <tr class="admin-flow-group"><th colspan="4" scope="rowgroup">Earned by playing</th></tr>
+                <tr data-flow="in pick"><th scope="row">Picked from plants</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in game"><th scope="row">Mini games</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in treasure"><th scope="row">Hidden treasures</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in walk"><th scope="row">Walks with the cat</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in level"><th scope="row">Activity level</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+              </tbody>
+              <tbody>
+                <tr class="admin-flow-group"><th colspan="4" scope="rowgroup">Been given</th></tr>
+                <tr data-flow="in welcome"><th scope="row">First present for members</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in atelier"><th scope="row">First present of the atelier</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in sell"><th scope="row">Furniture traded in</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in present"><th scope="row">Presents from others</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in admin"><th scope="row">Added by an admin</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in other" hidden><th scope="row">Something else<small class="admin-flow-words"></small></th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+              </tbody>
+            </table></div>
+            <h3 class="admin-flow-h">What they are spent on</h3>
+            <div class="admin-chart admin-mini admin-flow"><table>
+              <thead><tr><th scope="col">Spent on</th><th scope="col" class="num">Fruits</th><th scope="col" class="num">Members</th></tr></thead>
+              <tbody>
+                <tr data-flow="out buy"><th scope="row">Furniture and yard things</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="out catwear"><th scope="row">Clothes for the cat</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="out gift"><th scope="row">Presents to others</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="out other" hidden><th scope="row">Something else<small class="admin-flow-words"></small></th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+              </tbody>
+            </table></div>
+            <h3 class="admin-flow-h">How many they earn in a day</h3>
+            <p class="admin-help">The average of the days on which somebody earned any. Only what is earned by playing counts, not what has been given (first presents, trading in, presents, added by an admin); today is left out because it is not over.</p>
+            <div class="admin-chart admin-mini admin-flow"><table>
+              <thead><tr><th scope="col">Earned in a day</th><th scope="col" class="num">Members</th><th scope="col" class="num">Share</th></tr></thead>
+              <tbody>
+                <tr data-earned="b10"><th scope="row">1 to 10</th><td class="num" data-word="Members" data-people>0</td><td class="num" data-word="Share" data-share>—</td></tr>
+                <tr data-earned="b30"><th scope="row">11 to 30</th><td class="num" data-word="Members" data-people>0</td><td class="num" data-word="Share" data-share>—</td></tr>
+                <tr data-earned="b60"><th scope="row">31 to 60</th><td class="num" data-word="Members" data-people>0</td><td class="num" data-word="Share" data-share>—</td></tr>
+                <tr data-earned="over"><th scope="row">Over 60</th><td class="num" data-word="Members" data-people>0</td><td class="num" data-word="Share" data-share>—</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </section>
+
         <section class="admin-section" id="adminUsageSection" style="display:none;">
           <h2 class="play-kicker"><span class="hi hi-drums" aria-hidden="true"></span>Usage</h2>
           <p class="admin-help">Database and Storage (file) usage, and how much of the plan limit each one is. The limits are set under "Site options → Plan limits" below; the defaults match the <strong>Supabase Pro Plan</strong> this project runs on (8 GB database, 100 GB Storage). <strong>Monthly egress cannot be read from the database</strong>, so it is not shown here — see the Supabase dashboard → Reports → Usage (250 GB/mo on Pro).</p>
