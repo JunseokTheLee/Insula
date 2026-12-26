@@ -97,7 +97,7 @@
 // and everybody walks round them (blocks, the cats' places, the way to a spot are the same for all).
 //   world.homes            [{ i, x, z, r, yaw, stand, person }]   [] where there is no lane. person: { id, name } or null = dark, its door leads nowhere
 //   world.setHomes(list)   list[i]: { id, name, … } or null for each place; may be called at any time, any number of times. A house with
-//                          somebody in it gets a door in world.doors: { id: 'atelier-<owner>', side: true, home: i, spot: stand, … }, and hall.js does the
+//                          somebody in it gets a door in world.doors: { id: 'atelier-<owner>', side: true, home: i, stand, … }, and hall.js does the
 //                          rest: walking up to it knocks, coming out one stands before the same house
 //   world.sign             LANE.more or null · world.pick() also answers { kind: 'sign', sign } and { kind: 'home', home } (a dark one)
 //   Hall.gardenHomes.build({ THREE, tools, root, lane, reduced }) -> homes    used by hall-garden-land.js only; made with tools.own, freed with the room
@@ -106,7 +106,7 @@
 //        Four draw calls at most for all of it, nothing made after build() but the letters on the plates. The shadows on the ground are the land's
 //   Hall.gardenHomes.create(h) -> lane      in hall.js: finds the neighbours, calls world.setHomes, has the sign's button
 //        lane.tap(hit) -> bool · lane.offer(rest) -> bool · lane.enter(room) after every change of room
-//        lane.gone(ownerId)       nobody opened (closed meanwhile, or no answer): that house goes dark, or somebody else moves in later; no reason is given
+//        lane.gone(ownerId)       nobody opened (closed meanwhile; not when the network failed): that house goes dark, or somebody else moves in later; no reason is given
 //
 // THE FUNCTIONS
 //   Hall.gardenData.load()                 { ok, paint, first, flower }   ok: the garden's tables answer.
