@@ -367,7 +367,7 @@
   function bringCats() {
     if (cats) { world.scene.remove(cats.root); cats.dispose(); cats = null; world.cats = []; }
     const wild = friends(); if ((settings.hallCatEnabled === false && !wild) || !H.cats) return;
-    cats = H.cats.create({ THREE, rooms: wild ? rooms : all, world, wild }); world.scene.add(cats.root); world.cats = cats.here; actors.reserved = id => cats.sitsOn(id);
+    cats = H.cats.create({ THREE, rooms: !wild ? all : H.gardenLand && H.gardenLand.catLand ? () => rooms : rooms, world, wild }); world.scene.add(cats.root); world.cats = cats.here; actors.reserved = id => cats.sitsOn(id);
     cats.onSound = (name, c) => sound.play(name, clamp(1.15 - Math.hypot(c.x - actors.me.x, c.z - actors.me.z) / CAT_HEARD, 0, 1));
   }
   function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = `${src}?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); }); }
@@ -1077,19 +1077,19 @@
     cat = rest ? catNear() : null;
     const snacks = rest && ((m.seat && !eating) || beside) ? stock('snack') : { n: 0 }, treats = cat && !life.on && !cat.eating && !offered ? stock('cat') : { n: 0 };
     // (In an atelier one of the three places is kept for what can be done there: furnishing it, or a photograph.)
-    // So is one for the way into the room of the artist whose picture I stand before.
+    // So is one for the way into the room of the artist whose picture I stand before, and for building on a free lot of the village.
     const play = pads.offer(rest && !eating && !moving);         // (first: on a pad there is no picture before me)
-    const lead = rest && !eating && !moving && !m.seat ? leadTo() : null, artist = rest && !eating && atBox(), give = artist || (!!friend && mine.ready && !((atelier.here || lead) && pal && snacks.n) && spare()), stray = !!cat && !life.on && !cat.eating && !eating;
+    const lead = rest && !eating && !moving && !m.seat ? leadTo() : null, artist = rest && !eating && atBox(), plot = rest && !eating && !moving && !!village.wants && village.wants(), give = artist || (!!friend && mine.ready && !((atelier.here || lead || plot) && pal && snacks.n) && spare()), stray = !!cat && !life.on && !cat.eating && !eating;
     // There is room for three, saying hello first: that one is gone when it has been pressed. A cat can still be
     // tapped to stroke it, and fed from the menu.
-    let left = 3 - !!pal - !!lead - !!snacks.n - !!give; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
+    let left = 3 - !!pal - !!lead - !!snacks.n - !!give - plot; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
     // (What can be done with a cat, js/hall-cat-life.js: two at most, and in an atelier one place stays free for furnishing it.)
     const kin = life.offer(rest && !eating && !moving && !anyOpen() ? clamp(left - (atelier.here ? 1 : 0), 0, 2) : 0) || 0; left -= kin;
     hide(can.wave, !pal); can.wave.toggleAttribute('data-hail', hail); if (pal) setText(can.wave.lastElementChild, tr(hail ? 'hallGreetBack' : 'hallGreet'));
     hide(can.room, !lead); if (lead) { const n = lead.works.length, words = can.room.lastElementChild; if (words.children.length) { setText(words.firstElementChild, lead.title); setText(words.lastElementChild, tr(n === 1 ? 'hallIntoWork' : 'hallIntoWorks', { n })); } }
     offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !pet); hide(can.give, !give); if (give) setText(can.give.lastElementChild, tr(!artist ? 'hallPresent' : room.kind === 'atelier' ? 'atelierGiftLeave' : 'hallPresentForArtist'));
     if (snacks.n) setText(can.snack.children[1], tr(m.seat ? 'hallSnackEat' : 'hallSnackShare'));
-    const spare1 = rest && !eating && !moving && left - !!treats.n > 0, homes = lane.offer(spare1) || village.offer(spare1), pick = !!garden.offer && garden.offer(rest && !eating && !moving && left - !!treats.n - homes > 0);
+    const spare1 = rest && !eating && !moving && left - !!treats.n > 0, homes = lane.offer(spare1) || village.offer(plot || spare1), pick = !!garden.offer && garden.offer(rest && !eating && !moving && left - !!treats.n - (homes && !plot) > 0);
     // Out in the garden the corner where a flower is left is the watering can's: before a picture there it is one of
     // these. The large view has everything, so that one comes first. Not with the can in my hand.
     const work = garden.zone && rest && !eating && !moving && !m.seat && !garden.holding ? gazing() : null, room3 = work ? 3 - pick - homes - kin - Object.entries(can).filter(([k, b]) => k !== 'view' && k !== 'flower' && !b.hidden).length : 0;

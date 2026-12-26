@@ -69,7 +69,7 @@
   // Those that are there from the first day: before the sea, and by the round place in the middle.
   const BENCHES = [['s', 0, -14.95, 2, 3], ['c', 3.3, 0, 3, 3]];
   // Below a grown big tree, by its plot's number: the bench's middle and the way it looks, the sign beside it.
-  const SHADE = { 1: { x: -4.33, z: 0.7, dir: 1, sign: [-4.42, 2.32] }, 2: { x: 13.2, z: -10.02, dir: 2, sign: [11.55, -10.12] }, 3: { x: -12.5, z: -11.42, dir: 2, sign: [-10.85, -11.52] } };
+  const SHADE = { 1: { x: -6.13, z: -0.2, dir: 1, sign: [-6.15, 1.42] }, 2: { x: 13.2, z: -10.02, dir: 2, sign: [11.55, -10.12] }, 3: { x: -12.5, z: -11.42, dir: 2, sign: [-10.85, -11.52] } };
   // What else stands about: [kind, x, z, radius]. Before the hall all of it is at the piers and beyond the outer two: the ways into its three arches
   // are as wide as the arches.
   const THINGS = [['bed', 0, 0, 0.92], ['guard', -1.74, 15.2, 0.36], ['guard', 1.74, 15.2, 0.36],
