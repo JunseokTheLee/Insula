@@ -86,7 +86,8 @@
 //                                  of that sort; gift: { fruits } | { treat: key } | { wear: key } | { thing: key } that a walk or a new trick has brought, or null
 //   of(owner) -> { ok, cat }       the cat at home in an atelier I may enter (without what only its owner is told)
 //   Cat { kind, mine, name, treats, pets, trusts, room, today: { treats, pets, plays, walks }, tricks: [key], out: bool, walks, own: [WEAR key], wear: {} }
-//                                  room: my atelier is large enough
+//                                  room: my atelier is large enough. need { treats, pets } and most { treats, pets, plays, walks } a day: as the site options have them now
+//   walked() is asked BEFORE out(false): the cat stays out and the next walk begins at once. A present I have already got comes as fruits instead
 //
 // THE DATABASE (needs 0093)
 //   updates/0094_cats.sql          switches catsEnabled on. Table cat_friends: one row a member (rights revoked, functions only)
@@ -152,6 +153,7 @@
     ['vest', 'back', 18, ['뜨개 조끼', 'Knitted vest']], ['ladybird', 'back', 24, ['무당벌레 등껍질', 'Ladybird shell']], ['fishbag', 'back', 22, ['물고기 가방', 'Fish bag']],
   ].map(([key, place, price, name]) => Object.freeze({ key, place, price, name }));
   // New things for the cat in the atelier (js/hall-atelier-catalog.js), besides the cat's house and tower that are there already.
+  // On the floor, in fruits: cushion 14, ball 7, rod 9, tunnel 26, scratcher 20; on the wall: perch 22 (the same in 0095).
   const THINGS = ['cat_cushion', 'cat_ball', 'cat_rod', 'cat_tunnel', 'cat_scratcher', 'cat_perch'];
   // What so many walks in all have brought, once each: [walks, 'wear' | 'thing', key].
   const GIFTS = [[1, 'wear', 'bell'], [3, 'wear', 'tag'], [6, 'thing', 'cat_cushion'], [10, 'wear', 'artscarf'], [15, 'thing', 'cat_ball'], [21, 'wear', 'sprout'], [28, 'thing', 'cat_scratcher'], [36, 'wear', 'wreath'], [45, 'thing', 'cat_tunnel'], [55, 'wear', 'angel'], [70, 'thing', 'cat_tower'], [90, 'wear', 'crown']];
