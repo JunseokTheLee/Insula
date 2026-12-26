@@ -32,6 +32,11 @@
 //   land.showPlots(on, { taken, flowerOnly, lot })    the free places to plant: soil in a
 //                            stitched ring, and a twinkle over it. lot: in a village, those of this one only
 //   land.busy, land.update(dt, camera, me), land.dispose()      me: where my doll is, or null
+//   land.sky(state)          the changing sky (js/hall-sky-plan.js; its colours: js/hall-sky-paint.js) over garden and village, with sea, clouds and
+//                            ships. Uniforms only, each frame if one likes; null: a clear day
+//   land.lamps()             [{ id, x, y, z, r, halo, color, flick }] where there is light already, for js/hall-sky-lamps.js: the arches of the
+//                            hall's front and its round windows. In a village none: there the houses have it
+//   land.lampsNo             another number whenever lamps() gives something else
 //   land.heaps, land.boats   the clouds (js/hall-clouds.js) and the ships and divers (js/hall-ships.js)
 // Hall.gardenLand.catLand(zone) -> { spots, way, clear, played }     where the cats that live out of doors may be (js/hall-cat.js); from
 //      the ground plan alone, the same for everybody, also of a zone one is not in; worked out when it is first asked for
@@ -43,7 +48,8 @@
 //   clear(a, b)              nothing stands or grows between the two, and no pad lies there
 //   played({ x, z }, r)      that is on a pad (gardenPlan.PADS), or within r metres of its rim: no place for a cat to stop
 // Hall.gardenLand.glimpse(tools, item, lit, plain)   the garden as seen through its gate in
-//      the main room; item: the gate in that wall
+//      the main room; item: the gate in that wall. tools.beyond { lit, plain }, where there is one: the garden itself goes into that
+//      instead, to be drawn with Hall.skyPaint.beyond (js/hall-sky-paint.js), so that evening comes there too
 // At Christmas a tree stands in the middle instead of the flower bed: js/hall-xmas.js
 // Hall.gardenLand.GATE       that gate's size: w, spring (where the arch begins), sign (its
 //      height), deep, reach (how near one is taken through), berth (how wide others pass)
@@ -326,26 +332,28 @@
   function glimpse(T, it, lit, plain) {
     const { THREE } = T, u = it.u, a = it.w / 2, wall = it.wall, sp = it.spring, z0 = -T.thick, z1 = z0 - it.deep, x0 = u - 2.05, x1 = u + 1.3, wide = x1 - x0, cx = (x0 + x1) / 2, h = 3.9, r = rng(77);
     const inn = rim(T, lit, u, a, sp, 0.17, 0.08, [0xfff3dc, 0xf0d2a4]); lit.add(T.ribbon(inn, T.arch(a, sp, z0)), 0xfbe6c4, u);
+    // All of the garden itself goes into T.beyond, where there is one: a mesh of its own that has the colours of the changing sky.
+    const { lit: grown, plain: air } = T.beyond || { lit, plain };
     const A = new THREE.Color(), B = new THREE.Color(), blend = (c0, c1, k) => A.set(c0).lerp(B.set(c1), clamp(k, 0, 1));
-    plain.add(new THREE.PlaneGeometry(wide, h - 1.2, 1, 6), null, cx, (h + 1.2) / 2, z1, { paint: (x, y) => blend('#d9f3fb', '#6fc0f3', y / 2.7 + 0.42) });
-    const sea = (x, y) => blend('#7fe0dc', '#3aa6dc', y / 0.5 + 0.5); plain.add(new THREE.PlaneGeometry(wide, 0.5, 1, 3), null, cx, 1.0, z1 + 0.05, { paint: sea });
-    for (const [x, k] of [[x0, 1], [x1, -1]]) { plain.add(new THREE.PlaneGeometry(it.deep, h, 1, 6), null, x, h / 2, (z0 + z1) / 2, { ry: k * PI / 2, paint: (q, y) => blend('#d9f3fb', '#6fc0f3', y / 2.7 + 0.2) }); plain.add(new THREE.PlaneGeometry(it.deep, 0.5, 1, 3), null, x + k * 0.02, 1.0, (z0 + z1) / 2, { ry: k * PI / 2, paint: sea }); }
-    plain.add(new THREE.PlaneGeometry(wide, it.deep), 0x77c4f4, cx, h, (z0 + z1) / 2, { rx: PI / 2 });
+    air.add(new THREE.PlaneGeometry(wide, h - 1.2, 1, 6), null, cx, (h + 1.2) / 2, z1, { paint: (x, y) => blend('#d9f3fb', '#6fc0f3', y / 2.7 + 0.42) });
+    const sea = (x, y) => blend('#7fe0dc', '#3aa6dc', y / 0.5 + 0.5); air.add(new THREE.PlaneGeometry(wide, 0.5, 1, 3), null, cx, 1.0, z1 + 0.05, { paint: sea });
+    for (const [x, k] of [[x0, 1], [x1, -1]]) { air.add(new THREE.PlaneGeometry(it.deep, h, 1, 6), null, x, h / 2, (z0 + z1) / 2, { ry: k * PI / 2, paint: (q, y) => blend('#d9f3fb', '#6fc0f3', y / 2.7 + 0.2) }); air.add(new THREE.PlaneGeometry(it.deep, 0.5, 1, 3), null, x + k * 0.02, 1.0, (z0 + z1) / 2, { ry: k * PI / 2, paint: sea }); }
+    air.add(new THREE.PlaneGeometry(wide, it.deep), 0x77c4f4, cx, h, (z0 + z1) / 2, { rx: PI / 2 });
     // An island on the horizon, clouds, a hedge at the bottom of the garden and a tangerine tree by it.
-    for (const [x, w, y] of [[0.36, 0.5, 0.17], [0.05, 0.34, 0.09]]) lit.ball(u + x, 1.25, z1 + 0.02, w, y, 0.015, 0x7fb79a, { seg: 14 });
-    for (const [x, y, k] of [[-0.62, 2.55, 1], [-0.25, 2.45, 0.8], [-0.95, 2.44, 0.7], [0.72, 2.95, 0.8], [0.98, 2.88, 0.6]]) plain.ball(u + x, y, z1 + 0.06, 0.27 * k, 0.13 * k, 0.03, 0xffffff, { seg: 12 });
-    for (let i = 0; i < 9; i++) { const q = 0.32 + r() * 0.14; lit.ball(x0 + (i + 0.5) / 9 * wide, 0.34 + r() * 0.14, z1 + 0.3 + (i % 2) * 0.14, q, q * 0.92, 0.26, [0x8cc152, 0x9ccb5c, 0x82b94c][i % 3], { seg: 14 }); }
-    lit.cyl(u - 0.86, 0.55, z1 + 0.85, 0.05, 0.07, 1.1, 0x9a6a3e, { seg: 8 });
-    for (const [x, y, z, q] of [[0, 1.42, 0, 0.42], [0.27, 1.22, 0.1, 0.28], [-0.28, 1.25, 0.05, 0.28]]) lit.ball(u - 0.86 + x, y, z1 + 0.85 + z, q, q * 0.92, q, y > 1.4 ? 0x9ccb5c : 0x84b84c, { seg: 14 });
-    for (const [x, y, z] of [[-0.3, 1.3, 0.3], [0.05, 1.18, 0.4], [0.33, 1.33, 0.34], [-0.1, 1.52, 0.4], [0.2, 1.62, 0.33], [-0.32, 1.58, 0.25], [0.44, 1.12, 0.22]]) lit.ball(u - 0.86 + x, y, z1 + 0.85 + z, 0.062, 0.058, 0.062, 0xff9a3c, { seg: 8 });
+    for (const [x, w, y] of [[0.36, 0.5, 0.17], [0.05, 0.34, 0.09]]) grown.ball(u + x, 1.25, z1 + 0.02, w, y, 0.015, 0x7fb79a, { seg: 14 });
+    for (const [x, y, k] of [[-0.62, 2.55, 1], [-0.25, 2.45, 0.8], [-0.95, 2.44, 0.7], [0.72, 2.95, 0.8], [0.98, 2.88, 0.6]]) air.ball(u + x, y, z1 + 0.06, 0.27 * k, 0.13 * k, 0.03, 0xffffff, { seg: 12 });
+    for (let i = 0; i < 9; i++) { const q = 0.32 + r() * 0.14; grown.ball(x0 + (i + 0.5) / 9 * wide, 0.34 + r() * 0.14, z1 + 0.3 + (i % 2) * 0.14, q, q * 0.92, 0.26, [0x8cc152, 0x9ccb5c, 0x82b94c][i % 3], { seg: 14 }); }
+    grown.cyl(u - 0.86, 0.55, z1 + 0.85, 0.05, 0.07, 1.1, 0x9a6a3e, { seg: 8 });
+    for (const [x, y, z, q] of [[0, 1.42, 0, 0.42], [0.27, 1.22, 0.1, 0.28], [-0.28, 1.25, 0.05, 0.28]]) grown.ball(u - 0.86 + x, y, z1 + 0.85 + z, q, q * 0.92, q, y > 1.4 ? 0x9ccb5c : 0x84b84c, { seg: 14 });
+    for (const [x, y, z] of [[-0.3, 1.3, 0.3], [0.05, 1.18, 0.4], [0.33, 1.33, 0.34], [-0.1, 1.52, 0.4], [0.2, 1.62, 0.33], [-0.32, 1.58, 0.25], [0.44, 1.12, 0.22]]) grown.ball(u - 0.86 + x, y, z1 + 0.85 + z, 0.062, 0.058, 0.062, 0xff9a3c, { seg: 8 });
     // Grass with a path that winds away from the threshold.
-    plain.add(new THREE.PlaneGeometry(wide, it.deep + T.thick, 6, 6), null, cx, 0.002, z1 / 2, { rx: -PI / 2, paint: (x, y) => blend('#a9d86c', '#c9e986', 0.5 + 0.5 * Math.sin(x * 2.1 + y * 1.7)) });
+    air.add(new THREE.PlaneGeometry(wide, it.deep + T.thick, 6, 6), null, cx, 0.002, z1 / 2, { rx: -PI / 2, paint: (x, y) => blend('#a9d86c', '#c9e986', 0.5 + 0.5 * Math.sin(x * 2.1 + y * 1.7)) });
     const left = [], right = [], at = k => u + Math.sin(k * 3.4) * 0.42 * k, half = k => lerp(0.82, 0.34, k), deep = k => lerp(0, z1 + 0.42, k);
     for (let i = 0; i <= 14; i++) { const k = i / 14; left.push([at(k) - half(k), 0.006, deep(k)]); right.push([at(k) + half(k), 0.006, deep(k)]); }
-    plain.add(T.ribbon(right, left), 0xf6deb2);
+    air.add(T.ribbon(right, left), 0xf6deb2);
     for (let i = 0; i < 16; i++) {
       const k = 0.12 + r() * 0.8, w = half(k) + 0.1 + r() * 0.3, x = at(k) + (i % 2 ? w : -w), z = deep(k), y = 0.12 + r() * 0.1, turn = r() * 6; if (x < x0 + 0.15 || x > x1 - 0.15) continue;
-      lit.cyl(x, y / 2, z, 0.008, 0.01, y, 0x7fae48, { seg: 4 }); if (i % 3) T.daisy(lit, x, y, z, 0.07, turn); else lit.ball(x, y + 0.02, z, 0.05, 0.06, 0.05, [0xff9ec4, 0xffd24d, 0xc9a7ee][i % 9 / 3], { seg: 8 });
+      grown.cyl(x, y / 2, z, 0.008, 0.01, y, 0x7fae48, { seg: 4 }); if (i % 3) T.daisy(grown, x, y, z, 0.07, turn); else grown.ball(x, y + 0.02, z, 0.05, 0.06, 0.05, [0xff9ec4, 0xffd24d, 0xc9a7ee][i % 9 / 3], { seg: 8 });
     }
     // Its outsides, seen when the room is looked at from above.
     const zm = (z0 + z1) / 2 - 0.04, dp = it.deep + 0.08;
@@ -414,12 +422,13 @@
       g.putImageData(blades, 0, 0);
       const t = own(T.texture(c)); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
     }
+    const mood = H.skyPaint ? H.skyPaint.uniforms(THREE, site.village ? { bow: -33, sun: -45, moon: -43 } : { bow: 4, sun: -9, moon: -8 }) : null;        // the changing sky: the ground, the sky and the clouds share its numbers. Rainbow, sun and moon stand where one looks first on coming in
     const strokes = brush(), rgb = k => `rgb(${k.map(v => v.toFixed(1)).join()})`, SPAN = (CHART.far * 2).toFixed(1);
     const ground = shader('garden ground', {
-      uniforms: { chart: { value: chart() }, brush: { value: strokes }, paved: { value: site.hall ? G.YARD.z : 999 } },       // from where on it is paved
+      uniforms: { chart: { value: chart() }, brush: { value: strokes }, paved: { value: site.hall ? G.YARD.z : 999 }, ...(mood && { mood: mood.mood }) },       // from where on it is paved
       vertexShader: `varying vec3 at; varying float lit;
         void main() { at = position; lit = clamp(dot(normal, normalize(vec3(-.45, 1., .3))), 0., 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-      fragmentShader: `uniform sampler2D chart, brush; uniform float paved; varying vec3 at; varying float lit;
+      fragmentShader: `uniform sampler2D chart, brush; uniform float paved; ${mood ? 'uniform vec4 mood;' : ''} varying vec3 at; varying float lit;
         vec3 rgb(float r, float g, float b) { return vec3(r, g, b) / 255.; }
         void main() {
           vec2 p = at.xz; vec4 c = texture2D(chart, vec2(p.x / ${(CHART.x * 2).toFixed(1)}, p.y / ${(CHART.z * 2).toFixed(1)}) + .5);
@@ -444,9 +453,11 @@
           }
           sand *= mix(.88, 1., smoothstep(.0, .24, path)); col = mix(col, col * .88, smoothstep(-.12, .0, path)); col = mix(col, sand, smoothstep(-edge, edge, path));
           col *= mix(vec3(.62, .66, .74), vec3(1.), c.a) * mix(.72, 1.03, smoothstep(.55, .92, lit));
-          col = mix(col, rgb(206., 236., 226.), .42 * smoothstep(34., 95., away));
+          // The haze far off has the colour of the sky down there. The light of the evening is laid over all this later, and reckoned with.
+          vec3 haze = rgb(206., 236., 226.), shoal = rgb(120., 214., 218.); ${mood ? 'if (mood.x + mood.y > 0.) { haze = mix(mix(haze, vec3(1., .96, .90), mood.x), vec3(1., .98, 1.), mood.y); shoal = mix(mix(shoal, vec3(1., .86, .86), mood.x), vec3(.72, .78, .98), mood.y); }' : ''}
+          col = mix(col, haze, .42 * smoothstep(34., 95., away));
           // Down at the sea: sand, and the edge of the water.
-          float low = -at.y + (near.b - .5) * 1.1; col = mix(col, sand, smoothstep(1.7, 2.3, low)); col = mix(col, rgb(120., 214., 218.), smoothstep(4.6, 5.3, low)); col = mix(col, vec3(1.), .8 * smoothstep(4.2, 4.6, low) * smoothstep(5.1, 4.8, low));
+          float low = -at.y + (near.b - .5) * 1.1; col = mix(col, sand, smoothstep(1.7, 2.3, low)); col = mix(col, shoal, smoothstep(4.6, 5.3, low)); col = mix(col, vec3(1.), .8 * smoothstep(4.2, 4.6, low) * smoothstep(5.1, 4.8, low));
           gl_FragColor = sRGBTransferEOTF(vec4(clamp(col, 0., 1.), 1.));
           #include <colorspace_fragment>
         }`.replaceAll('YARDX', G.YARD.x.toFixed(2)),
@@ -465,14 +476,15 @@
     // front, straight ahead. Degrees, not metres: however far one walks, the sea stays far away.
     // The painted clouds go by with the wind, melting here and gathering there; where one of the clouds that change their
     // shape floats (js/hall-clouds.js) they give way to clear sky. At times a ship or a diver: js/hall-ships.js.
-    const Ships = H.ships, boats = Ships ? Ships.create({ THREE, reach: [-46, 46], clear: 6, low: [0.95, 1.6], size: 5.2, speed: 0.95, first: 9 }) : null, heaps = H.clouds ? H.clouds.create({ THREE, brush: strokes, time, reduced, shader, own }) : null;
+    const Ships = H.ships, Sky = H.skyPaint || null, boats = Ships ? Ships.create({ THREE, reach: [-46, 46], clear: 6, low: [0.95, 1.6], size: 5.2, speed: 0.95, first: 9 }) : null, heaps = H.clouds ? H.clouds.create({ THREE, brush: strokes, time, reduced, shader, own, mood }) : null;
     const GAPS = heaps ? heaps.spots.length : 0;
     const blank = () => { const t = own(new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1)); t.needsUpdate = true; return t; };
     const sky = shader('garden sky', {
-      uniforms: { sea: { value: blank() }, land: { value: blank() }, here: { value: 0 }, coast: { value: 0 }, brush: { value: strokes }, ...(GAPS && { gaps: { value: heaps.spots } }), ...(boats && boats.uniforms), time }, side: THREE.BackSide, depthWrite: false,
+      uniforms: { sea: { value: blank() }, land: { value: blank() }, here: { value: 0 }, coast: { value: 0 }, brush: { value: strokes }, ...(GAPS && { gaps: { value: heaps.spots } }), ...(boats && boats.uniforms), ...mood, time }, side: THREE.BackSide, depthWrite: false,
       vertexShader: 'varying vec3 way; void main() { way = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = vec4(p.xy, p.w * .99999, p.w); }',
       fragmentShader: `uniform sampler2D sea, land, brush; uniform float here, coast, time; varying vec3 way; ${GAPS ? `uniform vec4 gaps[${GAPS}];` : ''}
         ${Ships ? Ships.GLSL : 'vec4 aShip(vec2 at, float time) { return vec4(0.); }'}
+        ${Sky ? Sky.GLSL : ''}
         void main() {
           vec3 d = normalize(way); float az = degrees(atan(d.x, -d.z)), up = degrees(asin(clamp(d.y, -1., 1.))), down = max(-up, 0.), row = 7. * log(down * .06 + .12);
           vec3 high = vec3(.27, .60, .93), low = vec3(.71, .89, .98), deep = vec3(.16, .55, .80), shoal = vec3(.36, .82, .84);
@@ -489,10 +501,24 @@
             pic = mix(pic, blue, gone * smoothstep(.03, .11, pic.r - blue.r));
           }
           col = mix(col, pic, here * (up > 0. ? 1. - smoothstep(34., 43., up) : 1. - smoothstep(15., 25., down)));
-          col = mix(col, vec3(.86, .95, .98), .5 * exp(-abs(up) * (up > 0. ? .16 : .9)));
+          vec3 haze = vec3(.86, .95, .98);
+          ${Sky ? `if (moody()) {
+            // How much of a cloud is painted here: what is less blue than the painting's own sky at this height.
+            float red = mix(.53, mix(.45, mix(.28, .205, smoothstep(22., 44., up)), smoothstep(9., 22., up)), smoothstep(0., 9., up)), n = (texture2D(brush, mat2(.94, .34, -.34, .94) * vec2(az * .011, up * .045)).b - .5) * smoothstep(180., 160., abs(az)), cloud = smoothstep(.07, .30, pic.r - red) * here * (1. - smoothstep(34., 43., up)), px = fwidth(up);
+            if (up > 0.) col = paintSky(col, vec2(az, up), cloud, smoothstep(.76, .92, dot(pic, vec3(.3, .59, .11))), n, px, time);
+            else col = paintSea(col, vec2(az, down), row, texture2D(brush, vec2(az * .043, row * .23 - time * .006)).b - .5, time);
+            haze = paintAir(haze);
+          }` : ''}
+          col = mix(col, haze, .5 * exp(-abs(up) * (up > 0. ? .16 : .9)));
+          ${Sky ? 'if (orb.w > 0.) { vec4 arc = rainbow(vec2(az, up), texture2D(brush, vec2(az * .02, up * .06)).b - .5); col = mix(col, arc.rgb, arc.a); }' : ''}
           vec2 l = vec2((az + 21.) / 44., up / 4.6); float inside = step(0., l.x) * step(l.x, 1.) * step(l.y, 1.);
           vec4 hill = texture2D(land, vec2(l.x, clamp(abs(l.y) * (up > 0. ? 1. : 3.), 0., 1.))) * coast * inside * (up > 0. ? 1. : .25 * exp(-down * .9));      // below the line: its reflection
-          col = col * (1. - hill.a) + hill.rgb; vec4 boat = aShip(vec2(az, up), time); col = col * (1. - boat.a) + boat.rgb; col = mix(col, vec3(1., .97, .88), .06);
+          vec4 boat = aShip(vec2(az, up), time); ${Sky ? `if (moody()) {
+            hill.rgb = mix(hill.rgb * dayLight(), haze * hill.a, .12); boat.rgb *= dayLight();
+            // At night there is light in the villages over there.
+            if (mood.y > 0. && up > 0. && up < .7) { vec2 c = vec2(az, up - .06) / vec2(.62, .30), i = floor(c), k = skyDice(i + 7.); hill.rgb += vec3(1., .80, .42) * mood.y * hill.a * step(k.x, .5) * step(az, -3.) * smoothstep(.17, .03, length((c - i - .3 - .4 * k.yx) * vec2(.62, .30) * 1.6)); }
+          }` : ''}
+          col = col * (1. - hill.a) + hill.rgb; col = col * (1. - boat.a) + boat.rgb; ${Sky && Ships && Ships.LANTERN ? 'if (mood.y > 0.) col += aLantern(vec2(az, up)) * mood.y;' : ''} col = mix(col, vec3(1., .97, .88), .06);
           gl_FragColor = sRGBTransferEOTF(vec4(clamp(col, 0., 1.), 1.));
           #include <colorspace_fragment>
         }`,
@@ -520,10 +546,10 @@
 
     // The four edges: toward the sea, right, the hall, left. The one the camera has gone over is left out, like the walls
     // of a room; so is what grows behind it (hedge: its first and last in the list of leafy things).
-    const edges = [[0, -1, D / 2], [1, 0, W / 2], [0, 1, D / 2], [-1, 0, W / 2]].map(([x, z, far]) => ({ x, z, far, wall: null, hedge: null, open: false })); let leafy = null, rest = null;
+    const edges = [[0, -1, D / 2], [1, 0, W / 2], [0, 1, D / 2], [-1, 0, W / 2]].map(([x, z, far]) => ({ x, z, far, wall: null, hedge: null, open: false })); let leafy = null, rest = null, lampsNo = 1;
     function open(c) {
       let moved = false;
-      for (const e of edges) { const yes = c.x * e.x + c.z * e.z > e.far + (e.open ? -0.1 : 0) && c.y < 7; if (yes === e.open) continue; moved = true; e.open = yes; e.wall.visible = !yes; if (yes) leafy.instanceMatrix.array.fill(0, e.hedge[0] * 16, e.hedge[1] * 16); else leafy.instanceMatrix.array.set(rest.subarray(e.hedge[0] * 16, e.hedge[1] * 16), e.hedge[0] * 16); }
+      for (const e of edges) { const yes = c.x * e.x + c.z * e.z > e.far + (e.open ? -0.1 : 0) && c.y < 7; if (yes === e.open) continue; moved = true; if (e === edges[2]) lampsNo++; e.open = yes; e.wall.visible = !yes; if (yes) leafy.instanceMatrix.array.fill(0, e.hedge[0] * 16, e.hedge[1] * 16); else leafy.instanceMatrix.array.set(rest.subarray(e.hedge[0] * 16, e.hedge[1] * 16), e.hedge[0] * 16); }
       if (moved) leafy.instanceMatrix.needsUpdate = true;
     }
 
@@ -838,6 +864,18 @@
     }
     // The first material of each kind outlives the room for its shader; it must not hold on to this room's pictures.
     function dispose() { gone = true; clearProps(); for (const m of made) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value = null; }
-    return { ready, within, open(eye, me, dt) { open(eye); giveWay(eye, me, dt); if (easels) easels.update(eye, me, dt); if (homes) homes.update(eye, me, dt); }, furnish, showPlots, lots, update, dispose, boats, heaps, tree, homes, get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy) || (!!homes && !!homes.busy) || drawing; } };
+    // The changing sky (js/hall-sky-plan.js): only its own numbers. The colour of evening over everything that is no sky is laid on by js/hall-world.js.
+    function skyNow(state) { if (mood) H.skyPaint.put(mood, state); }
+    // Where there is light already: the three arches of the hall, lit from within, and the round windows in its sides.
+    // None while the hall's front is left out: they would float in the air.
+    function lamps() {
+      const out = [], half = FRONT.L / 2, far = FRONT.arch; if (edges[2].open) return out;
+      for (const w of p.walls) if (w.gate === 'hall') {
+        for (const [u, r] of [[-far, 1.9], [0, 1.7], [far, 1.9]]) out.push({ id: 'arch' + u, ...on(w, u, -0.3), y: 2.5, r, halo: 1.05, color: 0xffcf85, flick: 0.12 });
+        for (const k of [-1, 1]) out.push({ id: 'round' + k, ...on(w, k * (half + 0.12), -FRONT.deep / 2 - 0.1), y: 2.35, r: 1.3, halo: 0.8, color: 0xffd48a, flick: 0.12 });
+      }
+      return out;
+    }
+    return { sky: skyNow, lamps, get lampsNo() { return lampsNo; }, ready, within, open(eye, me, dt) { open(eye); giveWay(eye, me, dt); if (easels) easels.update(eye, me, dt); if (homes) homes.update(eye, me, dt); }, furnish, showPlots, lots, update, dispose, boats, heaps, tree, homes, get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy) || (!!homes && !!homes.busy) || drawing; } };
   }
 })(window.Hall);
