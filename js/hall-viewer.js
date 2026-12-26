@@ -10,8 +10,9 @@
 //       onFlower() => Promise   the flower button; resolves when the flower is placed or refused
 //       onRoom()                "visit this artist's room"; missing when there is none, or we are in it.
 //                               It closes the view itself.
-//       onStep(d)               d = -1 | 1: the previous / next work of the room. Answered by another
-//                               open(), which changes the picture without closing the view.
+//       onStep(d)               d = -1 | 1: the previous / next work, after the room's last one the first of the
+//                               next room. Answered at once by another open(), which changes the
+//                               picture without closing the view.
 //   viewer.setFlowers(flowers)  the numbers changed while it is open
 //   viewer.close() · viewer.isOpen · viewer.onClose = () => {}   called however it was closed
 //   viewer.covers               true while the hall behind cannot be seen at all: it is not drawn then

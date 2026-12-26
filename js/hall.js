@@ -64,7 +64,7 @@
     // Several at once, when somebody held the Back button down and chose.
     let left = own; while (screens.length && screens[screens.length - 1].n > to) { left = true; screens.pop().back(); }
     if (own) { while (later.length) later.shift()(); syncUrl(); return; }
-    if (left) return;
+    if (left) { syncUrl(); return; }                               // (the entry may be older than the room I am in by now)
     // After a reload the entries are still there but their functions are not:
     // on to the first one that shows something else.
     const want = roomOf(new URLSearchParams(location.search));
@@ -329,7 +329,7 @@
   // ---------- rooms ----------
   async function enter(next, { from = null, at = null, first = false } = {}) {
     if (!next) return;
-    const last = room; room = next; moving = true; root.classList.add('changing'); hideAsk();
+    const last = room; room = next; moving = true; root.classList.add('changing'); hideAsk(); if (said === placed) saidUntil = 0;
     const [zones, open] = await Promise.all([garden.before(next), atelier.before(next, last !== next ? last : null), first ? null : new Promise(r => setTimeout(r, reduced ? 0 : 260))]);
     if (room !== next) return;                 // sent somewhere else meanwhile: that call goes on
     if (zones === null) { moving = false; await enter(byId.get('garden') || byId.get('main'), { from, first }); return; }       // no such zone (yet)
@@ -342,8 +342,10 @@
     // that those who stop there do not stand inside one another. Not before a
     // picture, though: the doll would turn its back to the room at once.
     const s = world.spawn, spots = [s];
-    for (let i = 0; i < 12 && !at; i++) { const a = Math.random() * H.util.TAU, r = Math.random() * 0.7; spots.unshift(world.settle(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, H.BODY_R)); }
-    const p = spots.find(q => !world.artAt(q.x, q.z)) || spots[0];
+    // Sent to a picture, everybody comes to stand before that one: a little apart as well, and not by a bench.
+    const aim = at != null ? world.artAt(s.x, s.z) : null, wide = aim ? 0.32 : 0.7;
+    for (let i = 0; i < 12 && (aim || at == null); i++) { const a = Math.random() * H.util.TAU, r = Math.random() * wide; spots.unshift(world.settle(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, H.BODY_R)); }
+    const p = spots.find(q => (aim ? world.artAt(q.x, q.z) === aim && world.seats.every(k => Math.hypot(k.x - q.x, k.z - q.z) > 1) : !world.artAt(q.x, q.z))) || (aim ? s : spots[0]);
     actors.place(p.x, p.z, s.yaw); doorArmed = false; soakFor = 0; bound = faced = craving = wish = null;
     try { box.enter(next); } catch (e) { console.error('hall present box error:', e); }
     if (cats) cats.enter(next.kind === 'garden' || next.kind === 'atelier' ? null : next); garden.enter(next); atelier.enter(next); pads.enter(garden.zone); root.classList.toggle('garden', next.kind === 'garden');
@@ -355,8 +357,9 @@
     root.classList.remove('changing'); moving = false;
   }
   function readFlowers(of) {
-    H.data.loadFlowers(of.works.map(w => w.id)).then(map => {
-      if (room !== of) return; flowerInfo = map;
+    // (Not only the room's own works: beside a door hangs one out of the artist's room.)
+    H.data.loadFlowers([...new Set([...of.works.map(w => w.id), ...world.arts.map(a => a.work.id)])]).then(map => {
+      if (room !== of) return; flowerInfo = map; if (viewer.isOpen && shown) viewer.setFlowers(flowerState(shown.work));
       for (const a of world.arts) { const f = map.get(a.work.id); if (f && f.live) flowers.set(a.work.id, f.live, i => world.flowerSpot(a, i)); }
     });
   }
@@ -374,13 +377,14 @@
     try { if (!await atelier.knock(next, here) || room !== here || moving || anyOpen()) return; } finally { knocking = false; }
     cross(next);
   }
-  function cross(next) {
+  function cross(next, at = null) {
     const from = room.id, home = next.id === 'main'; if (tray) tray.close();      // its step of Back goes first, or the room's would go in its place
     if (covered) { covered = false; popScreen(); }
-    sound.play('door'); enter(next, { from });                   // room is the new one from here on
+    sound.play('door'); const there = enter(next, { from, at });                   // room is the new one from here on
     if (from === 'main') pushScreen(() => enter(byId.get('main'), { from: room.id }));
     else if (home && screens.length) popScreen();
     else syncUrl();
+    return there;
   }
 
   // ---------- the others ----------
@@ -473,7 +477,7 @@
     mute.onclick = () => { sound.setMuted(!sound.muted); sound.unlock(); showMute(); }; showMute();
     $('hallMenu').onclick = () => { if (!guide.takes('menu')) openMenu(); }; $('hallCloset').onclick = () => { if (!guide.takes('closet')) openCloset(); };
     const leaveFlower = once(() => placeFlower(actors.me.art)); $('hallFlower').onclick = () => { if (!guide.takes('flower')) leaveFlower(); };
-    can.snack.onclick = sure(once(snack)); can.give.onclick = sure(once(givePresent)); can.wave.onclick = sure(hello); can.pet.onclick = sure(() => { if (cat) visit(cat); }); can.feed.onclick = sure(once(() => feedCat()));
+    can.room.onclick = sure(() => { const r = leadTo(); if (r) goTo(r.id); }); can.snack.onclick = sure(once(snack)); can.give.onclick = sure(once(givePresent)); can.wave.onclick = sure(hello); can.pet.onclick = sure(() => { if (cat) visit(cat); }); can.feed.onclick = sure(once(() => feedCat()));
     $('hallAskYes').onclick = once(async () => { const p = $('hallAsk').dataset.peer; hideAsk(); if (eating) await share(p); });
     $('hallAskNo').onclick = hideAsk;
     viewer.onClose = () => { const step = overCard; overCard = null; if (step && !step.left) popScreen(); uncover(); };
@@ -499,13 +503,34 @@
   }
   function walkToArt(art) { bound = art; craving = wish = null; world.turnTo(art.stand.yaw); actors.walkTo(actors.spotFor(art) || art.stand, () => { bound = null; }); }
   // The next artwork along the walls, counted from `from`: the one shown
-  // large, the one I am walking to, the one before me, or the nearest.
-  function step(d) { const art = nextArt(d); if (art) walkToArt(art); }
-  function nextArt(d, from) {
+  // large, the one I am walking to, the one before me, or the nearest. After a
+  // room's last one comes the first of the next room, and so on through the
+  // whole hall: the main rooms, the artists' in today's order (js/hall-core.js),
+  // and from the beginning. -> { art } in here, { next: Room, work } in another
+  // one, or null. From the middle of the floor nobody is sent out of the room.
+  const tour = () => [...rooms.filter(r => r.kind === 'main'), ...H.artistRooms(rooms)].filter(r => r.works.length);
+  function onward(d, from) {
     const list = world.arts, m = actors.me; if (!list.length || moving) return null;
-    let i = list.indexOf(from || (m.path && bound) || m.art);
-    if (i < 0) i = list.reduce((b, a, k) => (Math.hypot(a.stand.x - m.x, a.stand.z - m.z) < Math.hypot(list[b].stand.x - m.x, list[b].stand.z - m.z) ? k : b), 0) - (d > 0 ? 1 : 0);
-    return list[(i + d + list.length) % list.length];
+    const i = list.indexOf(from || (m.path && bound) || m.art), round = i < 0 || list[i + d] ? [] : tour(), n = round.length, here = round.findIndex(r => r.id === room.id);
+    if (n > 1 && here >= 0) { const next = round[(here + d + n) % n]; return { next, work: next.works[d > 0 ? 0 : Math.min(120, next.works.length) - 1] }; }      // (a room hangs 120 at most: MOST, js/hall-world.js)
+    const near = i >= 0 ? i : list.reduce((b, a, k) => (Math.hypot(a.stand.x - m.x, a.stand.z - m.z) < Math.hypot(list[b].stand.x - m.x, list[b].stand.z - m.z) ? k : b), 0) - (d > 0 ? 1 : 0);
+    return { art: list[(near + d + list.length) % list.length] };
+  }
+  function step(d) { const to = onward(d); if (!to) return; if (to.art) walkToArt(to.art); else into(to); }
+  // Straight before that picture; where I am now is said once I am there.
+  let placed = null;                // what was said of the room then: not in the one after it
+  async function into({ next, work }) {
+    await cross(next, work.id); if (room !== next || moving || viewer.isOpen) return;
+    const n = next.works.length; say(placed = tr(n === 1 ? 'hallRoomWork' : 'hallRoomWorks', { room: next.title, n }), 5);
+  }
+  // Whether the arrows lead out of the room is seen on them: a small door.
+  let signs = null;
+  function showWay() {
+    signs = signs || [[$('hallPrev'), -1], [$('hallNext'), 1]].map(([el, d]) => { const mark = document.createElement('span'); mark.className = 'hi hi-door hall-beyond'; mark.setAttribute('aria-hidden', 'true'); mark.hidden = true; el.append(mark); return { el, d, mark, usual: el.getAttribute('aria-label'), id: null }; });
+    for (const s of signs) {
+      const to = onward(s.d), next = (to && to.next) || null, id = next && next.id; if (id === s.id) continue;
+      s.id = id; s.mark.hidden = !next; s.el.setAttribute('aria-label', next ? tr(s.d > 0 ? 'hallNextRoom' : 'hallPrevRoom', { room: next.title }) : s.usual);
+    }
   }
 
   function flowerState(work) {
@@ -524,13 +549,28 @@
   }
   function openViewer(art, go = false) {                // go: my doll walks there, too (the large view's ‹ ›)
     if (moving) return; if (!mayView(art.work)) { askView(art, go); return; }
-    if (go) walkToArt(art); cover(); shown = art;
-    const work = art.work, elsewhere = work.artistId && room.id !== work.artistId && byId.has(work.artistId);
+    if (go) walkToArt(art); showLarge(art);
+  }
+  function showLarge(art) {
+    cover(); shown = art;
+    // (Coming from another room it is up before that room is: then it is only known which work it will be.)
+    const work = art.work, elsewhere = work.artistId && room.id !== work.artistId && byId.has(work.artistId), here = () => world.arts.find(a => a.work.id === work.id) || art;
     viewer.open(work, {
-      flowers: flowerState(work), onFlower: once(() => placeFlower(art)), onSew: settings.hallPatternEnabled === false || !H.patches ? undefined : patch => sew(work, patch),
+      flowers: flowerState(work), onFlower: once(() => placeFlower(here())), onSew: settings.hallPatternEnabled === false || !H.patches ? undefined : patch => sew(work, patch),
       onRoom: elsewhere ? () => { viewer.close(); goTo(work.artistId); } : undefined,
-      onStep: d => { const next = nextArt(d, art); if (next) openViewer(next, true); },
+      onStep: d => { const to = onward(d, here()); if (!to) return; if (to.art) openViewer(to.art, true); else largeInto(to); },
     });
+  }
+  // On into the next room without the large view being closed: its first picture
+  // is up at once, and the room is built behind it. The room's step of Back
+  // and the view's come in the same order as ever.
+  async function largeInto(to) {
+    const { work } = to, app = !!window.WeavoAppBridge;
+    if (!mayView(work)) {
+      const seen = seenWorks(); if (app) note('asked', 'view'); await ask(app ? 'viewFree' : seen.length ? 'view' : 'viewFirst', { work, seen });
+      if (!app || moving || !viewer.isOpen) return;
+    }
+    into(to); showLarge({ work });
   }
   // One of the artworks that have gone into a plant, seen from the garden: over
   // its card, which is there again afterwards, with my doll where it stood.
@@ -593,7 +633,7 @@
       if (r.reason === 'already') flowerInfo.set(work.id, { ...(flowerInfo.get(work.id) || { live: 1 }), mine: true });
       const text = tr({ already: 'hallFlowerAlready', own: 'hallFlowerOwn' }[r.reason] || 'hallFlowerFailed'); say(text); if (viewer.isOpen) toast(text);
     }
-    if (viewer.isOpen && shown === art) viewer.setFlowers(flowerState(work));    // (another one may be up by now)
+    if (viewer.isOpen && shown && shown.work.id === work.id) viewer.setFlowers(flowerState(work));    // (another one may be up by now)
   }
 
   // ---------- snacks ----------
@@ -898,7 +938,7 @@
     // The controls.
     const some = offers(m), news = fresh || performance.now() < saidUntil;
     $('hallFlower').classList.toggle('dim', !art || !flowerState(art.work).can);
-    setText($('hallTitleText'), art ? art.work.title : room.title); $('hallTitleBy').hidden = !art; if (art) setText($('hallTitleBy'), art.work.artistName);
+    showWay(); setText($('hallTitleText'), art ? art.work.title : room.title); $('hallTitleBy').hidden = !art; if (art) setText($('hallTitleBy'), art.work.artistName);
     const door = near && near.k < 2.6 && ahead(near.d) ? near.d : null;
     setText(hintText, performance.now() < saidUntil ? said : m.petting ? tr('hallCatPetted') : eating ? tr(settings.hallTreatSeconds > 0 ? 'hallHintEatingTreat' : 'hallHintEating') : m.seat ? tr(stock('snack').n ? 'hallHintSeatSnack' : 'hallHintSeat') : m.path && bound ? tr('hallHintWalk')
       : fresh ? tr('hallHintSoak') : art ? tr('hallHintArt') : door ? tr('hallHintDoor', { title: door.title }) : atelier.hint() || pads.hint() || garden.hint() || (box.on ? tr(room.id === me.id ? 'hallPresentBoxMine' : 'hallPresentBoxHint') : tr('hallHintStart')));
@@ -916,9 +956,11 @@
   // this bench or share one with somebody beside me, stroke the cat, feed it.
   // They come up when I have come to a stop, not for everybody I pass, and stay
   // up until whoever it is has really gone, or they would flicker.
-  const can = { snack: $('hallSnack'), give: $('hallGive') || Object.assign(document.createElement('button'), { hidden: true, innerHTML: '<b></b>' }), pet: $('hallPet'), feed: $('hallFeed'), wave: $('hallGreet') || Object.assign(document.createElement('button'), { hidden: true, innerHTML: '<b></b>' }) };
+  const can = { room: $('hallInto') || Object.assign(document.createElement('button'), { hidden: true, innerHTML: '<b></b><b></b>' }), snack: $('hallSnack'), give: $('hallGive') || Object.assign(document.createElement('button'), { hidden: true, innerHTML: '<b></b>' }), pet: $('hallPet'), feed: $('hallFeed'), wave: $('hallGreet') || Object.assign(document.createElement('button'), { hidden: true, innerHTML: '<b></b>' }) };
   // (They make room for one another: a press meant for the one that stood there a moment ago does not count.)
   function sure(go) { return e => { if (!e.detail || performance.now() - shifted > 320) go(); }; }
+  // The picture before me hangs beside the door of the artist's room it is out of (js/hall-core.js): that room.
+  function leadTo() { const a = actors.me.art, r = a && a.lead && a.lead !== room.id ? byId.get(a.lead) : null; return r && r.works.length ? r : null; }
   let beside = null, friend = null, pal = null, cat = null, shown3 = '', shifted = 0, above = 0;      // above: where the buttons begin, and what is said over them, from the top
   function offers(m) {
     const near = (o, r) => !!o && Math.hypot(o.x - m.x, o.z - m.z) < r, rest = !m.hop && (!!m.seat || m.still > 0.25) && !craving && !wish && !m.petting && !guide.on && performance.now() > handing && $('hallAsk').hidden && !atelier.arranging;
@@ -930,16 +972,18 @@
     cat = rest ? catNear() : null;
     const snacks = rest && ((m.seat && !eating) || beside) ? stock('snack') : { n: 0 }, treats = cat && !cat.eating && !offered ? stock('cat') : { n: 0 };
     // (In an atelier one of the three places is kept for what can be done there: furnishing it, or a photograph.)
-    const artist = rest && !eating && atBox(), give = artist || (!!friend && mine.ready && !(atelier.here && pal && snacks.n) && spare()), stray = !!cat && !cat.eating && !eating;
+    // So is one for the way into the room of the artist whose picture I stand before.
+    const lead = rest && !eating && !moving && !m.seat ? leadTo() : null, artist = rest && !eating && atBox(), give = artist || (!!friend && mine.ready && !((atelier.here || lead) && pal && snacks.n) && spare()), stray = !!cat && !cat.eating && !eating;
     // There is room for three, saying hello first: that one is gone when it has been pressed. A cat can still be
     // tapped to stroke it, and fed from the menu.
-    let left = 3 - !!pal - !!snacks.n - !!give; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
+    let left = 3 - !!pal - !!lead - !!snacks.n - !!give; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
     hide(can.wave, !pal); can.wave.toggleAttribute('data-hail', hail); if (pal) setText(can.wave.lastElementChild, tr(hail ? 'hallGreetBack' : 'hallGreet'));
+    hide(can.room, !lead); if (lead) { const n = lead.works.length, words = can.room.lastElementChild; if (words.children.length) { setText(words.firstElementChild, lead.title); setText(words.lastElementChild, tr(n === 1 ? 'hallIntoWork' : 'hallIntoWorks', { n })); } }
     offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !pet); hide(can.give, !give); if (give) setText(can.give.lastElementChild, tr(artist ? 'hallPresentForArtist' : 'hallPresent'));
     if (snacks.n) setText(can.snack.children[1], tr(m.seat ? 'hallSnackEat' : 'hallSnackShare'));
     const play = pads.offer(rest && !eating && !moving), pick = !!garden.offer && garden.offer(rest && !eating && !moving && left - !!treats.n > 0);
     const more = atelier.offers(rest && !eating && !moving && !anyOpen(), 3 - pick - Object.values(can).filter(b => !b.hidden).length);
-    const some = play || pick || more > 0 || Object.values(can).some(b => !b.hidden), now = [play, pick, more, can.wave.hidden, hail, can.snack.hidden, can.give.hidden, artist, can.pet.hidden, can.feed.hidden, innerWidth, innerHeight].join();
+    const some = play || pick || more > 0 || Object.values(can).some(b => !b.hidden), now = [play, pick, more, lead && lead.id, can.wave.hidden, hail, can.snack.hidden, can.give.hidden, artist, can.pet.hidden, can.feed.hidden, innerWidth, innerHeight].join();
     if (now !== shown3) { shown3 = now; shifted = performance.now(); root.classList.toggle('can', some); const row = can.pet.parentElement; above = row.getBoundingClientRect().top - (parseFloat(getComputedStyle(row).getPropertyValue('--over')) || 0); }
     return some;
   }
