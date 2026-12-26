@@ -238,6 +238,7 @@
     // ---------- in somebody's arms, on their lap ----------
     function cuddle(m, o, which) {
       if (!at(o) || o.walking || !o.doll || !o.doll.cradle || dist(m, o) > 1.5 || (which === 'lap') !== !!o.seat) return false;
+      if (m.meal) { m.meal.model.removeFromParent(); m.meal = null; m.eating = false; } if (m.pet && m.pet.by !== o) { m.pet.over = true; m.pet.to = Math.min(m.pet.to, Date.now() + 300); }      // (what a visitor was about with it is over)
       drop(m); m.body.stop(); m.nest = { which, o, t: 0, back: false, from: { x: m.x, y: m.y, z: m.z, yaw: m.yaw } }; m.down = null; m.doing = which === 'lap' ? 'lap' : 'held'; o.doll.cradle(which); m.body.rest('held'); return true;
     }
     function letGo(m) { const n = m.nest; m.nest = null; if (n && n.o.doll && n.o.doll.cradle) n.o.doll.cradle(null); if (m.body) m.body.rest('stand'); m.y = 0; }

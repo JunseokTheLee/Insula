@@ -139,9 +139,11 @@
     // ---------- the cat of the house I visit ----------
     // One treat a day out of my bag, and as many strokes as one likes. Nothing about the cat changes by it, only its owner reads of the treat on its card.
     const hosted = () => (room && room.kind === 'atelier' && !room.mine && D && D.hosts(settings) && mates() && mates().host) || null;
-    const nearHost = () => { const c = hosted(); return c && away(c) < (b.pet.hidden ? 1.5 : 1.8) ? c : null; }, called = c => P.say(P.name(c.cat.name) || P.kind(c.cat.kind));
+    // (In its owner's arms or on their lap it is not for me to take it: no buttons then, and nothing out of my bag.)
+    const nearHost = () => { const c = hosted(); return c && !c.nest && away(c) < (b.pet.hidden ? 1.5 : 1.8) ? c : null; }, called = c => P.say(P.name(c.cat.name) || P.kind(c.cat.kind));
     const dazed = c => say(tr('catLifeBusy', { name: called(c) }), 4);
     function strokeHost(c) {
+      if (c.nest) { dazed(c); return; }
       const mark = turn; let tries = 0; const lie = () => {
         const k = hosted(); if (!k || k.id !== c.id || mark !== turn) return; if (k.eating) { say(tr('hallCatBusy'), 4); return; } const spot = mates().strokes(k.id);
         if (!spot) { if (++tries < 12) setTimeout(() => { if (mark === turn && !m.walking && !m.petting && !h.anyOpen()) lie(); }, 350); else dazed(k); return; }
@@ -150,7 +152,7 @@
     }
     async function treatHost(key = null) {
       const c = hosted(); if (!c || busy || toss) return; if (!me.id) { h.ask('cat'); return; } if (!h.member()) { say(tr('catLifeSignupFirst'), 5); return; }
-      if (D.fed(c.id)) { say(tr('catGuestFull', { name: called(c) }), 5); return; } if (c.eating) { say(tr('hallCatBusy'), 4); return; }
+      if (D.fed(c.id)) { say(tr('catGuestFull', { name: called(c) }), 5); return; } if (c.eating) { say(tr('hallCatBusy'), 4); return; } if (c.nest) { dazed(c); return; }
       const have = stock(); if (!have.length) { say(tr('catLifeNoTreat'), 5); return; } if (!key) { if (have.length > 1) { choose(have, treatHost); return; } key = have[0].key; }
       busy = true; const mark = turn, r = await D.give(c.id, key); busy = false; if (r.left != null && h.took) h.took(key, r.left);
       if (!r.ok) {
