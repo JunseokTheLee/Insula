@@ -1,7 +1,7 @@
 // The database of the ateliers, played in memory: local development only,
 // loaded by js/hall-mock.js for /ko/hall?mock&atelier and never on the real
-// site. The rules are those of supabase/updates/0070_atelier.sql, 0078_atelier_village.sql, 0082_atelier_village_open.sql and
-// 0085_atelier_letters.sql.
+// site. The rules are those of supabase/updates/0070_atelier.sql, 0078_atelier_village.sql, 0082_atelier_village_open.sql,
+// 0085_atelier_letters.sql and, for the yards of the village, which have the same things, 0099_yards.sql (&yard, &noyard: js/hall-mock.js).
 //   ?mock&garden          as &atelier: the garden has the houses of the neighbours' lane (not with &novillage alone)
 //   ?mock&atelier         an atelier nobody has been in yet, and 200 fruits
 //   ?mock&atelier=2 … 5   as it is on that level, with things in it; =full  level 5 and 60 things; with &cat=mine or =all it is 2 without it
@@ -29,7 +29,8 @@
       ['rug_x', 'rug', 7, 1.6, 1.1, 0.02], ['mat_x', 'rug', 4, 0.8, 0.5, 0.02], ['frame_x', 'wall', 3, 0.5, 0.05, 0.4], ['clock_x', 'wall', 5, 0.35, 0.08, 0.35], ['board_x', 'wall', 6, 0.8, 0.05, 0.6], ['lights_x', 'wall', 6, 1.2, 0.06, 0.25],
     ].map(([key, kind, price, w, d, h, seats = 0]) => ({ key, kind, group: 'play', price, ko: key, en: key, w, d, h, seats }));
     const member0 = myId; let guest = false; myId = () => (guest ? '' : member0());          // guest: this one question is asked without an account
-    const P = H.atelierPlan, how = params.get('atelier') || (/^(mine|all)$/.test(params.get('cat') || '') ? '2' : null), full = how === 'full', items = () => window.ATELIER_ITEMS || [], of = key => items().find(i => i.key === key);
+    const P = H.atelierPlan, how = params.get('atelier') || (/^(mine|all)$/.test(params.get('cat') || '') ? '2' : null), full = how === 'full', items = () => window.ATELIER_ITEMS || [], found = key => items().find(i => i.key === key), of = key => found(key) || forYard.find(i => i.key === key);
+    const forYard = (H.yard ? H.yard.NEW : []).map(([key, kind, group, price, ko, en, w, d, h, more]) => ({ key, kind, group, price, ko, en, w, d, h, ...more }));       // (until they are in js/hall-atelier-catalog.js)
     settings.atelierEnabled = H.mockAtelier = true; if (settings.atelierPhotos == null) settings.atelierPhotos = true;
     settings.atelierVillage = H.mockVillage = !params.has('novillage');
     settings.atelierLetters = H.mockLetters = !params.has('nomail'); settings.atelierGifts = !params.has('noateliergift');
@@ -84,7 +85,41 @@
     }
     const mineOf = id => id === myId(), stateOf = id => (mineOf(id) ? ours() : other(id));
     const owns = key => { const i = of(key); return Math.max(owned.get(key) || 0, i && i.price === 0 ? 1 : 0); };
-    const list = () => Object.fromEntries(items().filter(i => owns(i.key)).map(i => [i.key, owns(i.key)]));
+    // ---- the yards ----
+    // Whose → { things, house }; 'me' is mine. What has been made of one is made up when somebody first looks at it.
+    const yards = new Map(), YARD = params.get('yard') || '', SHARED = ['chair_wood', 'plant_lemon', 'lamp_paper', 'table_side', 'stool_mushroom', 'plant_tulips', 'bear', 'candles', 'brush_jar', 'plant_cactus', 'lamp_moon', 'yarn_basket', 'blocks', 'radio'];
+    // So many things that stand well: the larger ones first, each with its back to the fence if it can.
+    function lay(count, seed, planted) {
+      const q = H.util.rng(seed), V = H.village, big = forYard.filter(i => i.kind === 'yard').sort((a, b) => b.w * b.d - a.w * a.d), things = [], taken = [], shift = Math.floor(q() * big.length);
+      const keys = [...big.map((_, i) => big[(i + shift) % big.length].key).slice(0, Math.ceil(count * 0.6)).sort((a, b) => of(b).w * of(b).d - of(a).w * of(a).d), ...SHARED.map((_, i) => SHARED[(i + shift) % SHARED.length])].filter(k => of(k));
+      const over = (a, b, air) => Math.abs(a.u - b.u) < (a.a + b.a) / 2 + air && Math.abs(a.d - b.d) < (a.b + b.b) / 2 + air, house = { u: 0, d: V.HOUSE.d, a: V.HOUSE.w, b: V.HOUSE.deep }, way = { u: 0, d: (V.HOUSE.d - V.HOUSE.deep / 2) / 2, a: H.yard.WAY, b: V.HOUSE.d - V.HOUSE.deep / 2 };
+      for (const key of keys) {
+        if (things.length >= count) break; const i = of(key);
+        for (let n = 0; n < 160; n++) {
+          const yaw = Math.floor(q() * 4), a = yaw % 2 ? i.d : i.w, b = yaw % 2 ? i.w : i.d, side = q() < 0.5 ? -1 : 1, u = Math.round((q() < 0.6 ? side * (V.YARD.w / 2 - a / 2 - 0.14) : (q() - 0.5) * (V.YARD.w - a - 0.28)) * 100) / 100, d = Math.round((0.14 + b / 2 + q() * (V.YARD.d - b - 0.28)) * 100) / 100, box = { u, d, a, b };
+          if (over(box, house, 0.08) || (!i.flat && over(box, way, 0.02)) || taken.some(t => over(box, t, 0.06)) || planted.some(k => Math.abs(V.SPOTS[k][1] - u) < a / 2 + 0.42 && Math.abs(V.SPOTS[k][2] - d) < b / 2 + 0.42)) continue;
+          const t = { key, u, d, yaw }; if (H.yardPlace && H.yardPlace.fits && !H.yardPlace.fits({ things: [...things, t], house: {} }, things.length, t, planted)) continue;
+          things.push(t); taken.push(box); break;
+        }
+      }
+      return things;
+    }
+    // H.mockYardOf(whose, the spots where something grows, what another tab says of it) → { things, house } | null
+    H.mockYardOf = (id, planted, told) => {
+      if (told !== undefined) { yards.set(id, told); return told; }
+      if (!yards.has(id)) {
+        const n = H.util.hash(String(id) + 'yard'), mine = id === 'me', full = YARD === 'full', C = H.yard.COLOURS, one = (l, k) => l[(n >>> k) % l.length], kind = k => one(forYard.filter(i => i.kind === k), 5).key, spots = planted || (H.mockLot() || { planted: [] }).planted;
+        const does = full || (mine ? YARD === 'mine' : YARD !== 'mine' && n % 2 === 0);
+        const y = !does ? null : { things: lay(full ? H.yard.MOST : mine ? 8 : 2 + n % 6, n, spots), house: { roof: one(C.roof, 0)[0], wall: one(C.wall, 3)[0], door: one(C.door, 6)[0], ...((full || n % 3) && { fence: kind('fence') }), ...((full || n % 5) && { steps: kind('steps') }) } };
+        yards.set(id, y); if (mine && y) { for (const t of y.things) own1(t.key); for (const k of ['fence', 'steps']) if (y.house[k]) own1(y.house[k]); }
+      }
+      return yards.get(id);
+    };
+    const own1 = key => { const i = of(key); if (i && i.price) owned.set(key, (owned.get(key) || 0) + 1); };
+    // Somebody has changed theirs: another one than before.
+    H.mockYardNew = (id, planted) => { const q = Math.floor(Math.random() * 1e9), C = H.yard.COLOURS, one = l => l[q % l.length], y = { things: lay(3 + q % 8, q, planted), house: { roof: one(C.roof)[0], wall: one(C.wall)[0], door: one(C.door)[0], fence: one(forYard.filter(i => i.kind === 'fence')).key } }; yards.set(id, y); return y; };
+    const inYard = H.mockYardUsed = key => { const y = H.mockYards && myId() && H.mockLot && H.mockLot() ? H.mockYardOf('me') : null; return y ? y.things.filter(t => t.key === key).length + (y.house.fence === key || y.house.steps === key) : 0; };
+    const list = () => { inYard(''); return Object.fromEntries([...items(), ...forYard.filter(i => !found(i.key))].filter(i => owns(i.key)).map(i => [i.key, owns(i.key)])); };       // (what stands in the yard is mine from the beginning)
     const member = () => { if (!myId()) throw new Error('sign-in required'); };
     const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' || (id === 'bot-22' && myId()) || (myId() && mail.some(l => l.from === id)) ? '' : 'closed'; };
     H.mockMay = id => !may(id);        // (for a present left there, and for the houses of the village: js/hall-mock.js)
@@ -129,7 +164,7 @@
         member(); const s = ours(), used = new Map(), no = reason => ({ ok: false, state: s, reason });
         if (!Array.isArray(things) || things.length > P.MOST_THINGS) return no('place');
         for (const t of things) used.set(t.key, (used.get(t.key) || 0) + 1);
-        for (const [key, n] of used) if (n > owns(key) || !['floor', 'rug', 'wall'].includes((of(key) || {}).kind)) return no('missing');
+        for (const [key, n] of used) if (n > owns(key) - inYard(key) || !['floor', 'rug', 'wall'].includes((of(key) || {}).kind)) return no('missing');
         if (!owns(wall) || !owns(floor)) return no('missing');
         const most = Math.max(s.most, used.size), next = P.clean({ ...s, things, wall, floor, most, level: P.levelOf(most) }); if (next.things.length !== things.length) return no('place');
         all.set(myId(), next); return { ok: true, state: next, reason: null };
@@ -138,14 +173,26 @@
       atelier_buy: ({ p_key: key, p_ticket: ticket }) => {
         member(); const i = of(key), n = have(), no = reason => ({ ok: false, owned: list(), fruits: n, reason });
         if (paid.has(ticket)) return { ok: true, owned: list(), fruits: n, reason: null };
-        if (!i) return no('none'); if (i.price === 0 || owns(key) >= (i.kind === 'paper' || i.kind === 'boards' ? 1 : P.SAME)) return no('full'); if (n < i.price) return no('fruits');
+        if (!i || (!H.mockYards && ['yard', 'fence', 'steps'].includes(i.kind))) return no('none'); if (i.price === 0 || owns(key) >= (['paper', 'boards', 'fence', 'steps'].includes(i.kind) ? 1 : P.SAME)) return no('full'); if (n < i.price) return no('fruits');
         paid.set(ticket, key); owned.set(key, owns(key) + 1); purse = n - i.price; return { ok: true, owned: list(), fruits: purse, reason: null };
       },
       atelier_sell: ({ p_key: key, p_ticket: ticket }) => {
         member(); const i = of(key), s = ours(), got = Math.max(1, Math.floor(((i || {}).price || 0) / 2)), no = reason => ({ ok: false, owned: list(), fruits: have(), got: 0, reason });
         if (paid.has(ticket)) return { ok: true, owned: list(), fruits: have(), got, reason: null };
-        if (!i || !owns(key)) return no('none'); if (i.price === 0) return no('free'); if (owns(key) <= s.things.filter(t => t.key === key).length + (s.wall === key || s.floor === key)) return no('placed');
+        if (!i || !owns(key)) return no('none'); if (i.price === 0) return no('free'); if (owns(key) <= s.things.filter(t => t.key === key).length + (s.wall === key || s.floor === key) + inYard(key)) return no('placed');
         paid.set(ticket, key); if (owns(key) > 1) owned.set(key, owns(key) - 1); else owned.delete(key); purse = have() + got; return { ok: true, owned: list(), fruits: purse, got, reason: null };
+      },
+      yard_me: () => {
+        member(); const at = H.mockYards && H.mockLot ? H.mockLot() : null; return at ? { ok: true, yard: H.mockYardOf('me'), village: at.village, lot: at.lot, reason: null } : { ok: false, yard: null, village: null, lot: null, reason: H.mockYards ? 'none' : 'off' };
+      },
+      yard_save: ({ p_things: things, p_house: house }) => {
+        member(); const at = H.mockYards && H.mockLot ? H.mockLot() : null, no = reason => ({ ok: false, yard: at ? H.mockYardOf('me') : null, reason }); if (!H.mockYards) return no('off'); if (!at) return no('none');
+        if (!Array.isArray(things) || things.length > H.yard.MOST) return no('place'); H.mockYardOf('me');
+        const up = ours().things, used = new Map(); for (const t of things) used.set(t.key, (used.get(t.key) || 0) + 1);
+        for (const [key, n] of used) if (!H.yard.may(key) || n > owns(key) - up.filter(t => t.key === key).length) return no('missing');
+        const next = H.yard.clean({ things, house }), h = house || {}; for (const k of ['fence', 'steps']) if (h[k] && (!owns(h[k]) || next.house[k] !== h[k])) return no('missing');
+        if (next.things.length !== things.length || ['roof', 'wall', 'door'].some(k => h[k] && next.house[k] !== h[k])) return no('place');
+        const y = { things: next.things, house: Object.fromEntries(Object.entries(next.house).filter(([, k]) => k)) }; yards.set('me', y.things.length || Object.keys(y.house).length ? y : null); if (H.mockYardTold) H.mockYardTold(yards.get('me')); return { ok: true, yard: yards.get('me'), reason: null };
       },
       atelier_photos: ({ p_owner: id, p_all: all }) => (may(id) ? [] : photosOf(id).slice(0, all ? P.ALBUM : P.WALL_PHOTOS + 1).map(p => toPhoto(p, id))),
       atelier_hang: ({ p_owner: id, p_scene: c }) => {

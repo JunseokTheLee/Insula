@@ -28,7 +28,8 @@
 //                    twice: a sweet has made it count twice (updates/0089_snack_powers.sql)
 //   zone(n > 100)    ok: false with villages > 0: there is no such village (yet). lots: always the ten of them, in order:
 //                    { lot, state, person: { id, name, avatar } | null }, name in the page's language, avatar '' without one;
-//                    the person is given with 'open', and with 'mine'. zones: how many the garden has
+//                    the person is given with 'open', and with 'mine'. zones: how many the garden has. A lot also has `yard`, what its
+//                    owner has made of it (js/hall-yard-plan.js), or null (nothing at all before 0099); what I have just saved is in it at once
 //   villages()       villages: 1 at least while hasLots(); mine null for a guest. ok: false: it could not be read, ask again
 //   settle()         reason 'signin' | 'taken' | 'has' (mine: the one I have) | 'place' | 'off' | 'error'. Handing it in again after
 //                    a lost answer does no harm: the lot I have got meanwhile is ok: true
@@ -315,17 +316,22 @@
       if (z.asked && anew) await z.asked;            // that answer may be older than what I want to see
       if (!z.asked && (anew || !z.value || Date.now() - z.at > ZONE_FOR)) z.asked = readZone(n, z).then(() => { z.asked = null; });
       if (z.asked) await z.asked;
-      return z.value ? { ...z.value, plants: [...z.value.plants], ...(z.value.lots && { lots: z.value.lots.map(l => ({ ...l })) }) } : none;       // (an older answer, if there is no new one)
+      return z.value ? { ...z.value, plants: [...z.value.plants], ...(z.value.lots && { lots: z.value.lots.map(l => withYard(l, z)) }) } : none;       // (an older answer, if there is no new one)
     } catch (e) { console.error('garden zone error:', e); return none; }
   }
+  const withYard = (l, z) => { const own = l.state === 'mine' && H.yardData && H.yardData.since ? H.yardData.since({ village: z.value.village, lot: l.lot }, z.began) : undefined; return own !== undefined ? { ...l, yard: own } : l.yard ? { ...l, yard: { things: l.yard.things.map(t => ({ ...t })), house: { ...l.yard.house } } } : { ...l }; };
   async function readZone(n, z) {
     const began = Date.now(), v = inVillage(n), by = me.id, turn = moves, { data } = await (v ? ask('village', { p_village: v }) : ask('garden_zone', { p_zone: n })); if (!data) return;
     if (by === me.id && turn === moves) learn(v ? data : data.village);
     const plants = [], plots = new Set();
     for (const row of Array.isArray(data.plants) ? data.plants : []) { const p = toPlant(row); if (p && p.zone === n && !plots.has(p.plot)) { plots.add(p.plot); plants.push(p); } }
     for (const f of fresh.values()) if (f.at >= began && f.plant.zone === n) put(plants, f.plant);
-    const ok = data.ok !== false, rows = Array.isArray(data.lots) ? data.lots : []; z.value = { ok, zones: whole(data.zones, 1, 99, 1), plants }; z.at = ok ? Date.now() : 0;
+    const ok = data.ok !== false, rows = Array.isArray(data.lots) ? data.lots : []; z.value = { ok, zones: whole(data.zones, 1, 99, 1), plants }; z.at = ok ? Date.now() : 0; z.began = began;
     if (v) Object.assign(z.value, { village: v, villages: whole(data.villages, 1, 99, 1), mine: toMine(data.mine), lots: ok ? Array.from({ length: H.village.PER }, (_, i) => toLot(rows.find(r => r && r.lot === i + 1), i + 1)) : [] });
+    if (v && H.yardData && H.yardData.of && rows.some(l => l && 'yard' in l)) {
+      const yards = H.yardData.of(rows); z.value.lots.forEach((l, i) => { l.yard = l.state === 'free' ? null : yards[i] || null; });
+      const own = z.value.lots.find(l => l.state === 'mine'); if (own && by === me.id) H.yardData.heard({ village: v, lot: own.lot }, own.yard, began);
+    }
   }
 
   // ---------- the village ----------
