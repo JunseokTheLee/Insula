@@ -57,7 +57,7 @@
     function other(id) {
       if (all.has(id)) return all.get(id); if (id === 'bot-4') return null;
       const n = H.util.hash(id); if (!id.startsWith('bot-') && n % 3 === 0) return null;
-      const level = 1 + n % 5, s = { level, most: P.LEVELS[level - 1].most, wall: papers('paper') || 'paper_cream', floor: papers('boards') || 'boards_oak', things: id === 'bot-21' ? [] : furnish(level, COUNT[level], n), who: id === 'bot-1' ? 'me' : id === 'bot-22' ? 'follow' : 'all' };
+      const level = id === 'bot-21' ? 1 : 1 + n % 5, s = { level, most: P.LEVELS[level - 1].most, wall: papers('paper') || 'paper_cream', floor: papers('boards') || 'boards_oak', things: id === 'bot-21' ? [] : furnish(level, COUNT[level], n), who: id === 'bot-1' ? 'me' : id === 'bot-22' ? 'follow' : 'all' };
       all.set(id, s); return s;
     }
     function ours() {
