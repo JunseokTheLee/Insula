@@ -615,6 +615,10 @@
                 <label><input type="checkbox" data-setting="gardenTendEnabled" disabled> <strong>Paint for a grown plant at any time</strong> — a grown plant of one's own takes a full can of paint even while fruit hangs on it or today's basket is full, and every can leaves a small wild flower beside it in the colors of those pictures. As they add up, pebbles, a butterfly, a bird house and drifting petals come. Switched off, the flowers are hidden but not deleted. <em>(Default: off — the database update <code>0076 garden_tend</code> switches it on)</em></label>
               </div>
               <div class="admin-setting admin-setting-range">
+                <label for="adminFruitWelcome"><strong>Picture fruits given to every member once</strong>: a member who has not had them yet gets them when they come into the hall signed in, once per account; those who joined long ago get them too. 0: none are given. Picture fruits above have to be on. <em>(default: 0; DB update <code>0100 fruit_welcome</code> sets it to 100)</em></label>
+                <div class="admin-range"><input id="adminFruitWelcome" type="range" min="0" max="1000" step="10" data-setting="fruitWelcome" disabled><output for="adminFruitWelcome" data-setting-output="fruitWelcome">0</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
                 <label for="adminGardenFruitHours"><strong>Hours until the next fruits</strong>: how long a plant takes to bear again after its fruits have been picked. <em>(Default: 24 hours)</em></label>
                 <div class="admin-range"><input id="adminGardenFruitHours" type="range" min="1" max="72" step="1" data-setting="gardenFruitHours" disabled><output for="adminGardenFruitHours" data-setting-output="gardenFruitHours">24</output></div>
               </div>
