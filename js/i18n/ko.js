@@ -377,6 +377,8 @@ const T = {
   villageWhoAllText: '전시장에 온 누구나 들어올 수 있고, 아뜰리에 마을에도 보여요', villageShow: '아뜰리에 마을에 보이기',
   villageTold: '아뜰리에 마을에도 보이고 있어요', villageToldText: '모두에게 문을 연 아뜰리에를 모아 보여 주는 곳이에요. 내 이름과 프로필 사진도 함께 보여요. ‘공개 범위’에서 언제든 바꿀 수 있어요.', villageToldYes: '좋아요', villageToldNo: '보이지 않기',
   villageNowIn: '이제 아뜰리에 마을에 보여요', villageNowOut: '아뜰리에 마을에는 보이지 않아요', villageNowAll: '이제 누구나 놀러 올 수 있고, 아뜰리에 마을에도 보여요',
+  // The lane of neighbours in the garden: js/hall-garden-lane.js
+  laneMore: '더 많은 집', laneEmpty: '이사 올 이웃을 기다려요', laneEmptyText: '아직 빈집이에요. 아뜰리에를 모두에게 열면 이웃이 될 수 있어요.',
   // [/atelier village]
   // [atelier letters: 초대장 — js/hall-atelier-letters.js, js/hall-atelier.js, js/hall.js]
   letterLeave: '초대장 남기기', letterOpen: '초대장 보기', letterAsk: '초대장을 남길까요?', letterText: '{name}님에게 ‘내 아뜰리에로 놀러 오세요’라고 적힌 초대장을 두고 가요. 내 이름으로 알림이 가고, 다음에 전시장에 오면 바로 놀러 올 수 있어요.', letterOwner: '이 방 주인',

@@ -24,7 +24,7 @@
 // Hall.atelierRoom.place(level, thing) -> { x, y, z, ry }      where a thing stands in the world, and its turn round y:
 //      yaw quarter turns to the left as seen from above, so that 1 looks to the right (+x), 3 to the left
 // Hall.atelierRoom.boxOf(thing) -> { w, d, h }                 its size as it is turned, w along x
-// Hall.atelierRoom.tree(rooms, zone) -> { x, z, r, room, door } or null (hall-world.js adds post: js/hall-garden-post.js), and .growTree({ THREE, tools, at, title }) -> Object3D
+// Hall.atelierRoom.tree(rooms, zone) -> { x, z, r, room, door } or null, and .growTree({ THREE, tools, at, title }) -> Object3D
 // Hall.atelierRoom.DEN           the little door in an artist's room: { w, spring, sign }; .den(tools, item, lit, plain) builds it
 //
 // HOW IT IS DRAWN. As the rest of the hall: nothing that stands still is lit
@@ -439,7 +439,6 @@
     // Toadstools and a few flowers at its foot.
     for (const [x, y, k] of [[-0.86, 0.98, 1], [-1.04, 0.82, 0.7], [1.02, 0.7, 0.8]]) { lit.cyl(x, 0.07 * k, y, 0.035 * k, 0.045 * k, 0.15 * k, 0xfff3dc, { seg: 9 }); lit.ball(x, 0.15 * k, y, 0.1 * k, 0.065 * k, 0.1 * k, 0xf08a74, { seg: 12 }); }
     for (const [x, y] of [[0.84, 1.08], [1.2, 0.4], [-1.22, 0.45], [-0.66, 1.24]]) tools.daisy(lit, x, 0.13, y, 0.055, x * 5);
-    if (at.post) H.gardenPost.build(THREE, lit, at.post.x - at.x, at.post.z - at.z);
     g.add(mesh());
     // Its name over the door.
     const c = H.util.canvas(384, 112), q = c.getContext('2d'), map = tools.own(tools.texture(c)); let gone = false; map.addEventListener('dispose', () => { gone = true; });

@@ -377,6 +377,8 @@ const T = {
   villageWhoAllText: 'Anybody in the hall can come in, and it is shown in the atelier village', villageShow: 'Show it in the atelier village',
   villageTold: 'Your atelier is in the atelier village', villageToldText: 'The village gathers the ateliers that are open to everyone. Your name and profile picture are shown there, too. You can change this at any time under “Who can visit”.', villageToldYes: 'That is fine', villageToldNo: 'Do not show it',
   villageNowIn: 'Your atelier is in the village now', villageNowOut: 'Your atelier is not shown in the village', villageNowAll: 'Everyone can come over now, and it is shown in the village',
+  // The lane of neighbours in the garden: js/hall-garden-lane.js
+  laneMore: 'More homes', laneEmpty: 'Waiting for a neighbour', laneEmptyText: 'Nobody lives here yet. Open your atelier to everyone and you can be a neighbour.',
   // [/atelier village]
   // [atelier letters: letters of invitation — js/hall-atelier-letters.js, js/hall-atelier.js, js/hall.js]
   letterLeave: 'Leave an invitation', letterOpen: 'Open the letters', letterAsk: 'Leave an invitation?', letterText: 'Leave {name} a letter that says “Come and see my atelier”. They are notified in your name, and can come straight over the next time they are in the hall.', letterOwner: 'the owner of this room',

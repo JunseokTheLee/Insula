@@ -23,6 +23,10 @@
 //                    its owner does not know yet; neither: 0082 has not been applied, and it is not shown
 //   village(anew)    missing: true = there is no village (its option is off, or 0078 has not been applied): show nothing of it. An
 //                    answer is remembered for a minute; village(true) asks again. After it look() knows those homes, too
+//   neighbours()     { ok, homes: [{ person: { id, name, avatar } }] }: the ateliers open to all, the same for everybody, my own
+//                    among them (js/hall-garden-lane.js). What a guest is told, so that is how it is asked: with an account the answer
+//                    leaves out my own and has those in it that are open to me alone. Remembered for a quarter of an
+//                    hour: whose turn it is changes with the hour only, and a door that has been shut says so itself
 //   list(on)         reason 'signin' | 'off' | 'error'
 //   leaveLetter(id)  reason 'closed' also for my own atelier and when one of us has blocked the other; 'name': signing up is not finished
 //   letters(anew)    ok: false for a guest, too. What lettersSeen and letterGone have been told counts at once, whatever becomes of the request.
@@ -35,7 +39,7 @@
   const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   const plan = () => H.atelierPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.atelierData = { there, mine, visit, look, save, open, buy, sell, photos, hang, unhang, hasVillage, village, list, hasLetters, leaveLetter, letters, lettersSeen, letterGone };
+  H.atelierData = { there, mine, visit, look, save, open, buy, sell, photos, hang, unhang, hasVillage, village, neighbours, list, hasLetters, leaveLetter, letters, lettersSeen, letterGone };
 
   // ---------- asking ----------
   // { data }, { off: true }: there are no ateliers, or { lost: true }: ask again another time.
@@ -55,6 +59,16 @@
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
     return { lost: true };
   }
+  // The same without my account, whoever is signed in.
+  async function askAsGuest(fn) {
+    if (H.mock) return H.atelierServer ? H.atelierServer(fn, {}, true) : null; if (absent || unknown.has(fn)) return null;
+    const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' }, body: '{}', signal: stop.signal });
+      if (r.ok) return await r.json(); console.error(`${fn} error:`, r.status);
+    } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
+    return null;
+  }
   async function enabled() { const s = await getSiteSettings(); return (s.atelierEnabled === true || !!H.mockAtelier) && s.hallEnabled !== false && !absent && !!plan(); }
   const who = async () => (H.mock || !H.data.who ? (me.id ? 'member' : 'guest') : H.data.who());
   const known = id => typeof id === 'string' && (UUID.test(id) || (!!H.mock && plan().ownerOf(plan().roomId(id)) === id));
@@ -72,6 +86,11 @@
     return { id, name: !id || isUserBlocked(id) ? '' : String(shownName(o) || o.name || '').slice(0, 60) };
   }
   const toListing = d => (d && typeof d === 'object' ? { who: ['all', 'follow', 'me'].includes(d.who) ? d.who : null, listed: d.listed === true, told: d.told === true } : null);
+  // (Whom I have blocked is still somebody here: who comes after them must not depend on it.)
+  function toNeighbour(d) {
+    const o = (d && d.person) || {}, id = known(o.id) ? o.id : null, name = id ? String(shownName(o) || o.name || '').slice(0, 60) : '', face = o.avatar;
+    return name ? { person: { id, name, avatar: typeof face === 'string' && face.length < 2000 && safeHref(face) ? face : '' } } : null;
+  }
   // What the village and the letters both say of somebody else's atelier.
   function toPlace(d) {
     const o = d && typeof d === 'object' ? d : {}, person = toPerson(o.person); if (!person.name || person.id === me.id) return null;
@@ -142,9 +161,19 @@
       return { ...answer, homes: homes.slice() };
     } catch (e) { console.error('atelier village error:', e); return no(); }
   }
+  let public1 = null;                                // { at, homes }
+  async function neighbours() {
+    const no = { ok: false, homes: [] };
+    try {
+      if (!await enabled() || !hasVillage(await getSiteSettings())) return no;
+      if (public1 && Date.now() - public1.at < 900000) return { ok: true, homes: public1.homes.slice() };
+      const at = Date.now(), data = await askAsGuest('atelier_village'); if (!data || data.ok !== true) return no;
+      const homes = (Array.isArray(data.homes) ? data.homes : []).map(toNeighbour).filter(Boolean).slice(0, 40); public1 = { at, homes }; return { ok: true, homes: homes.slice() };
+    } catch (e) { console.error('atelier neighbours error:', e); return no; }
+  }
   async function list(on) {
     if (!hasVillage(await getSiteSettings())) return { ok: false, me: null, reason: 'off' };
-    forget(); const r = await act('atelier_list', { p_on: !!on }, d => ({ me: toListing(d.me) })); forget(); return { ok: r.ok, me: r.me || null, reason: r.reason };
+    forget(); const r = await act('atelier_list', { p_on: !!on }, d => ({ me: toListing(d.me) })); forget(); public1 = null; return { ok: r.ok, me: r.me || null, reason: r.reason };
   }
 
   // ---------- letters of invitation ----------
@@ -189,7 +218,7 @@
   // ---------- my own ----------
   const withState = d => ({ state: toState(d.state) });
   function save({ things, wall, floor }) { return act('atelier_save', { p_things: things, p_wall: wall, p_floor: floor }, withState); }
-  function open(to) { forget(); return act('atelier_open', { p_who: to }, withState).finally(forget); }
+  function open(to) { forget(); public1 = null; return act('atelier_open', { p_who: to }, withState).finally(forget); }
   // The same ticket is never paid twice, so after a lost answer asking again is the way to find out.
   async function buy(key, ticket) {
     const go = () => act('atelier_buy', { p_key: key, p_ticket: ticket }, d => ({ owned: d.owned ? toOwned(d.owned) : null, fruits: whole(d.fruits, null) }));
