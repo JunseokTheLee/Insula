@@ -16,7 +16,7 @@
 //   shop.arranging · shop.isOpen (the sheet) · shop.close() (the sheet)
 //   shop.tap(hit)           a tap on the scene while arranging that did not meet a thing
 //   shop.update(dt)         every frame, after the camera has been put where it belongs
-//   shop.onState = state => {}    once the database has it, never before · shop.onFruits = n => {}
+//   shop.onState = (state, done) => {}    once the database has it, never before; done: by the button "done" · shop.onFruits = n => {}
 //
 // ARRANGING. `work` is a draft; the room shows it (world.atelier.setState) and
 // nothing is sent until "done". A thing that is being dragged is taken out of
@@ -94,7 +94,7 @@
     }
     // The room as the database has it, with everything that belongs to it (seats, ways, where I stand).
     function refresh() { if (!room || !world.atelier) return; const by = world.setAtelier(room.state); if (by) actors.refit(by); }
-    function saved(state) { const s = P.tidy(A.clean(state)); if (room) room.state = s; if (shop.onState) shop.onState(s); }
+    function saved(state, done = false) { const s = P.tidy(A.clean(state)); if (room) room.state = s; if (shop.onState) shop.onState(s, done); }
     async function send(w) { try { return await data.save({ things: w.things, wall: w.wall, floor: w.floor }); } catch (e) { console.error('hall atelier save error:', e); return { ok: false, reason: 'error' }; } }
 
     function begin(from = null) {
@@ -113,7 +113,7 @@
       if (r.ok) forget(); if (mine !== turn || work !== w) { if (r.ok && mine === turn && !work) saved(r.state); return; }
       hud.el.classList.remove('saving'); hud.done.removeAttribute('aria-disabled'); hud.word.textContent = tr('atelierArrangeDone');
       // A moment later: the camera has to be told first that the arranging is over, or it would not stay up there to see the room grow.
-      if (r.ok) { end(); play('gift', 0.6); setTimeout(() => { if (mine === turn) saved(r.state); }, 80); return; }
+      if (r.ok) { end(); play('gift', 0.6); setTimeout(() => { if (mine === turn) saved(r.state, true); }, 80); return; }
       toast(tr(r.reason === 'missing' ? 'atelierArrangeMissing' : 'atelierArrangeFailed')); if (r.reason === 'missing') recount();
     }
     // Something here is no longer mine as far as the database knows: ask what is, and put the rest away.

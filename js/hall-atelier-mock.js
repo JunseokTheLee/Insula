@@ -1,13 +1,14 @@
 // The database of the ateliers, played in memory: local development only,
 // loaded by js/hall-mock.js for /ko/hall?mock&atelier and never on the real
-// site. The rules are those of supabase/updates/0070_atelier.sql and 0078_atelier_village.sql.
+// site. The rules are those of supabase/updates/0070_atelier.sql, 0078_atelier_village.sql and 0082_atelier_village_open.sql.
 //   ?mock&atelier         an atelier nobody has been in yet, and 200 fruits
 //   ?mock&atelier=2 … 5   as it is on that level, with things in it; =full  level 5 and 60 things
 //   &room=atelier         begins in it (atelier-<my id>); &room=atelier-bot-0 … in that of a stroller
 //   &guest                looking on
 //   &village=0            nobody in the village (else eight homes: bot-0 I follow, bot-20 a very long name, every other one without a picture, bot-21 nothing in it,
 //                         bot-22 open only to those it follows, me among them); &novillage as before 0078
-//   &untold               mine is open to all, and I have not been told about the list
+//   &untold               mine is open to all, and I have not been told about the list; =old  as before 0082: not on it, either
+//   &hidden               mine is open to all, and I have taken it off the list
 // Whose may be entered: bot-0, 2, 3 … yes; bot-1 has shut it ('closed'), bot-4 has none. Every artist with a room has
 // one, but for every third.
 "use strict";
@@ -53,7 +54,7 @@
     // The village: who, how long ago it was arranged (hours). bot-21 has never been.
     const VILLAGE = params.get('village') === '0' ? [] : [['bot-0', 700], ['bot-2', 3], ['bot-22', 9], ['bot-20', 26], ['bot-3', 50], ['bot-23', 200], ['bot-24', 2000], ['bot-21', null]];
     const FACES = { 'bot-0': 'cheer', 'bot-2': 'color', 'bot-20': 'find', 'bot-23': 'rest' };       // the others have no picture
-    let listed = params.has('untold') ? null : how ? true : null;
+    let listed = params.has('hidden') ? false : params.has('untold') ? null : how ? true : null;
     const papers = kind => { const l = items().filter(i => i.kind === kind); return l.length ? any(l).key : null; };
     function other(id) {
       if (all.has(id)) return all.get(id); if (id === 'bot-4') return null;
@@ -66,7 +67,7 @@
       const level = full ? 5 : P.levelOf(P.LEVELS[Math.min(5, Math.max(1, how | 0)) - 1].most), s = { ...plain };
       if (full || how > 1) { Object.assign(s, { level, most: P.LEVELS[level - 1].most, things: furnish(level, full ? P.MOST_THINGS : COUNT[level], 7), who: 'all' }); for (const t of s.things) owned.set(t.key, (owned.get(t.key) || 0) + 1); }
       else if (how) s.who = 'all';
-      if (params.has('untold')) { been = true; s.who = 'all'; }
+      if (params.has('untold') || params.has('hidden')) { been = true; s.who = 'all'; }
       all.set(id, s); return s;
     }
     const mineOf = id => id === myId(), stateOf = id => (mineOf(id) ? ours() : other(id));
@@ -74,7 +75,7 @@
     const list = () => Object.fromEntries(items().filter(i => owns(i.key)).map(i => [i.key, owns(i.key)]));
     const member = () => { if (!myId()) throw new Error('sign-in required'); };
     const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' || (id === 'bot-22' && myId()) ? '' : 'closed'; };
-    const listing = () => ({ who: ours().who, listed: listed === true, told: listed !== null }), distinct = s => new Set(s.things.map(t => t.key)).size;
+    const listing = () => ({ who: ours().who, listed: params.get('untold') === 'old' ? listed === true : listed !== false, told: listed !== null }), distinct = s => new Set(s.things.map(t => t.key)).size;
     const names = id => (mineOf(id) ? { id, username: '나', name_en: 'Me' } : { id, username: (PEOPLE[id] || ['도자기굽는밤'])[0], name_en: (PEOPLE[id] || [0, 'Night Potter'])[1] });
     function photosOf(id) {
       if (!album.has(id)) album.set(id, how || !mineOf(id) ? Array.from({ length: id === 'bot-21' ? 0 : full ? 14 : 3 }, (_, i) => {

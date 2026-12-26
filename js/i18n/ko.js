@@ -350,7 +350,7 @@ const T = {
   atelierFit: '꾸미기', atelierPhoto: '사진 찍기', atelierDoorFor: '공개 범위',
   atelierGrown: '아뜰리에가 넓어졌어요!', atelierHintArrange: '가구를 끌어서 옮겨 보세요', atelierHintEmpty: '꾸미기를 눌러 첫 가구를 놓아 보세요', atelierHintMine: '서로 다른 것을 더 놓으면 방이 넓어져요', atelierHintVisit: '편하게 둘러보고 쉬었다 가세요',
   atelierWelcome: '내 아뜰리에가 생겼어요!', atelierWelcomeText: '창가에 바다가 보이는 작은 작업실이에요. 가구와 소품을 놓을수록 방이 조금씩 넓어져요.', atelierGiftFruits: '그림열매 {n}개', atelierGiftStool: '참나무 스툴 하나',
-  atelierWho: '누가 놀러 올 수 있나요?', atelierWhoAll: '모두', atelierWhoAllText: '전시장에 온 누구나 들어올 수 있어요', atelierWhoFollow: '내가 팔로우하는 사람', atelierWhoFollowText: '내가 팔로우하는 작가와 회원만 들어올 수 있어요', atelierWhoMe: '나만', atelierWhoMeText: '문을 닫고 혼자 있을래요', atelierWhoDone: '이렇게 할게요', atelierWhoFailed: '저장하지 못했어요. 조금 뒤에 다시 해 주세요',
+  atelierWho: '누가 놀러 올 수 있나요?', atelierWhoAll: '모두', atelierWhoAllText: '전시장에 온 누구나 들어올 수 있어요', atelierWhoFollow: '내가 팔로우하는 사람', atelierWhoFollowText: '내가 팔로우하는 작가와 회원만 들어올 수 있어요', atelierWhoMe: '나만', atelierWhoMeText: '문을 닫고 혼자 있을래요', atelierWhoYet: '꾸민 방을 저장했어요. 고르기 전까지는 나만 들어올 수 있어요.', atelierWhoDone: '이렇게 할게요', atelierWhoFailed: '저장하지 못했어요. 조금 뒤에 다시 해 주세요',
   atelierNowAll: '이제 누구나 놀러 올 수 있어요', atelierNowFollow: '이제 내가 팔로우하는 사람이 놀러 올 수 있어요', atelierNowMe: '이제 나만 들어올 수 있어요',
   atelierHelp: '내 아뜰리에', atelierHelpText: '메뉴에서, 또는 정원의 큰 나무 밑 작은 문으로 들어가요. 그림열매로 가구를 사서 꾸미고, 서로 다른 것을 더 놓을수록 방이 넓어져요. 인사를 나눈 분을 초대할 수도 있어요.',
   hallJoinPolaroid: '여기서 사진을 남기고 싶다면', hallJoinPolaroidText: '로그인하면 이 방으로 돌아와 내 캐릭터의 폴라로이드를 찍고 벽에 걸 수 있어요.',
@@ -360,10 +360,10 @@ const T = {
   villageTitle: '아뜰리에 놀러 가기', villageText: '문을 활짝 연 아뜰리에들이에요. 편하게 둘러보세요.', villageAny: '아무 데나 놀러 가기', villageGo: '놀러 가기', villageMine: '내 아뜰리에로', villageFollow: '팔로우하는 사람',
   villageThing: '소품 {n}', villageThings: '소품 {n}', villagePhoto: '사진 {n}', villagePhotos: '사진 {n}',
   villageLoading: '문을 연 아뜰리에를 찾고 있어요…', villageFailed: '지금은 목록을 불러오지 못했어요.', villageAgain: '다시 불러오기',
-  villageNone: '아직 문을 연 아뜰리에가 없어요. 내 아뜰리에를 먼저 열어 볼까요?', villageOnlyMine: '아직은 내 아뜰리에만 문을 열었어요. 곧 이웃이 생길 거예요.', villageOnlyThis: '지금은 다른 아뜰리에가 없어요', villageShut: '지금은 문을 닫은 곳이 많아요. 조금 뒤에 다시 가 볼까요?',
+  villageNone: '아직 문을 연 아뜰리에가 없어요. 내 아뜰리에를 먼저 열어 볼까요?', villageHidden: '지금은 놀러 갈 수 있는 다른 아뜰리에가 없어요. 내 아뜰리에는 여기에 보이지 않게 해 두었어요.', villageOnlyMine: '아직은 내 아뜰리에만 문을 열었어요. 곧 이웃이 생길 거예요.', villageOnlyThis: '지금은 다른 아뜰리에가 없어요', villageShut: '지금은 문을 닫은 곳이 많아요. 조금 뒤에 다시 가 볼까요?',
   villageNext: '다음 아뜰리에로: {name}', villagePrev: '앞 아뜰리에로: {name}',
   villageWhoAllText: '전시장에 온 누구나 들어올 수 있고, 아뜰리에 마을에도 보여요', villageShow: '아뜰리에 마을에 보이기',
-  villageAsk: '아뜰리에 마을에 내 아뜰리에를 보일까요?', villageAskText: '문을 연 아뜰리에를 모아 보여 주는 곳이에요. 보이면 더 많은 분이 쉽게 놀러 올 수 있어요. 공개 범위에서 언제든 바꿀 수 있어요.', villageAskYes: '보이기', villageAskNo: '보이지 않기',
+  villageTold: '아뜰리에 마을에도 보이고 있어요', villageToldText: '모두에게 문을 연 아뜰리에를 모아 보여 주는 곳이에요. 내 이름과 프로필 사진도 함께 보여요. ‘공개 범위’에서 언제든 바꿀 수 있어요.', villageToldYes: '좋아요', villageToldNo: '보이지 않기',
   villageNowIn: '이제 아뜰리에 마을에 보여요', villageNowOut: '아뜰리에 마을에는 보이지 않아요', villageNowAll: '이제 누구나 놀러 올 수 있고, 아뜰리에 마을에도 보여요',
   // [/atelier village]
   // [atelier shop: 가구 데려오기와 방 꾸미기 — js/hall-atelier-shop.js]

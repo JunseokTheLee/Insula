@@ -14,20 +14,24 @@
 // THE ROOM is a room of the hall like any other (own live channel, same
 // walking, seats, snacks, waving):
 //   { id: 'atelier-<owner id>', kind: 'atelier', title, artist: null, works: [], owner: { id, name }, mine, state }
-// THE VILLAGE (아뜰리에 마을, supabase/updates/0078_atelier_village.sql) is a list of
-// the ateliers one can visit right now, forty at most: those open to all whose
-// owners have said that they may be listed, and, seen by me alone, those open
-// to the people their owner follows, if I am one of them. First the people I
-// follow, then by when a room was last arranged. Nobody is on it without having
-// been told: until they decide (`told`), they are not. No visitor counts, no
-// ranks. It is there only while the site option atelierVillage is on.
+// THE VILLAGE (아뜰리에 마을, supabase/updates/0078_atelier_village.sql and
+// 0082_atelier_village_open.sql) is a list of the ateliers one can visit right
+// now, forty at most: those open to all, and, seen by me alone, those open to
+// the people their owner follows, if I am one of them. Whoever has said that
+// theirs is not to be shown (`listed` false) is not on it, whatever they choose
+// later. First the people I follow, then by when a room was last arranged. An
+// atelier opened to all before there was a village is on it, too; its owner has
+// not heard of it (`told` false) and is told the next time they come in, with a
+// button to take it off. Until 0082 has been applied it is not on it, and then
+// `listed` is false as well. No visitor counts, no ranks. It is there only while
+// the site option atelierVillage is on.
 //
 // It is offered only while the site option atelierEnabled is on (off until
 // supabase/updates/0070_atelier.sql has been applied); without it nothing of the hall changes.
 //
 // WHO DOES WHAT (one file, one job; all on window.Hall, called only as said here)
 //   Hall.atelierPlan     hall-atelier-plan.js      this
-//   Hall.atelierData     hall-atelier-data.js      every RPC of 0070_atelier.sql and 0078_atelier_village.sql (their double for ?mock&atelier: hall-atelier-mock.js)
+//   Hall.atelierData     hall-atelier-data.js      every RPC of 0070_atelier.sql, 0078_… and 0082_atelier_village_open.sql (their double for ?mock&atelier: hall-atelier-mock.js)
 //   Hall.atelierRoom     hall-atelier-room.js      walls, floor, windows, door, the walls moving apart; the tree with the
 //                                                  little door in the garden, the little door in an artist's room
 //   Hall.atelier         hall-atelier.js           the visitor's side: coming in, visiting, inviting, who may enter; the
@@ -80,8 +84,8 @@
 //                                    things: how many different ones stand in it; at: when it was last arranged, or null;
 //                                    follow: I follow its owner; missing: there is no village. Guests may ask, their me is null
 //   …list(on)                        { ok, me: { who, listed, told }, reason }     whether mine is on the list; open(who) never touches that
-//   …mine().village                  the same { who, listed, told } | null, with no request of its own: who 'all' and not told =
-//                                    its owner still has to be told about the list
+//   …mine().village                  the same { who, listed, told } | null, with no request of its own: who 'all', listed
+//                                    and not told = it is on the list and its owner still has to be told
 //   …photos(ownerId, all)            [{ id, by: { id, name }, at, scene, mine }]   newest first: WALL_PHOTOS for the wall and
 //                                    .more when there are others; with all, up to ALBUM
 //   …hang(ownerId, { pose, x, z, yaw, camera, flower, paint })   { ok, photo, reason }     the database itself adds what I wear
@@ -97,7 +101,7 @@
 //            leave() · tap(hit) · hint() · update(dt) · isOpen · close() · offer(…) which buttons there are · heard(id, act)
 //   Hall.atelierShop.create({ THREE, stage, mount, world, actors, settings, sound, say, data, reduced, cover, uncover }) → shop     open(tab) the sheet · arrange(on) moving things
 //            about in the room itself · tap(hit) → true when it was meant for the shop · update(dt) · isOpen · arranging ·
-//            close() · onState = state => {} after every change · onFruits = n => {}. Optional: enter({ state, owned, fruits,
+//            close() · onState = (state, done) => {} after every change, done: saved by the button "done" · onFruits = n => {}. Optional: enter({ state, owned, fruits,
 //            mine }) when I come in, and again (owned, fruits null: as before) when the room has grown · leave(). While it
 //            is arranging, hall-atelier.js shows the whole room, keeps the doll still and has Back end it (arrange(false))
 //   Hall.atelierPhoto.create({ …the same, look, paint, askSignIn }) → photo     enter({ owner, mine, state }) ·

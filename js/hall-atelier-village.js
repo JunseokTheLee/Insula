@@ -1,6 +1,6 @@
 // Hall.atelierVillage — the atelier village (아뜰리에 마을, 2026-12-26): the
-// ateliers whose owners have opened them to everybody and want them listed, to
-// look through and to go and see. Needs i18n, common.js, auth.js, hall-core.js,
+// ateliers whose owners have opened them to everybody and do not mind being
+// listed, to look through and to go and see. Needs i18n, common.js, auth.js, hall-core.js,
 // hall-viewer.js (Hall.ui). Styles: css/hall-atelier-village.css and the
 // menu's sheet (.hallp, css/hall-panels.css). Made and used by
 // js/hall-atelier.js only.
@@ -87,7 +87,7 @@
       if (!k) { body.replaceChildren(word('villageFailed', button({ cls: 'h-btn main', icon: 'back', text: tr('villageAgain') }, fill))); return; }
       const parts = [];
       if (!k.homes.length) {
-        const listed = !!k.me && k.me.who === 'all' && k.me.listed; parts.push(word(listed ? 'villageOnlyMine' : 'villageNone', button({ cls: 'h-btn main', icon: 'home', text: tr('villageMine') }, chosen(onHome))));
+        const mineOpen = !!k.me && k.me.who === 'all'; parts.push(word(!mineOpen ? 'villageNone' : k.me.listed ? 'villageOnlyMine' : 'villageHidden', button({ cls: 'h-btn main', icon: 'home', text: tr('villageMine') }, chosen(onHome))));
       } else {
         const top = make('div', 'hallvl-top'); top.append(make('p', 'h-text', tr('villageText')));
         if (anywhere(k).length) top.append(button({ cls: 'h-btn main', icon: 'walk', text: tr('villageAny') }, chosen(() => onVisit(anywhere(k))))); parts.push(top);
