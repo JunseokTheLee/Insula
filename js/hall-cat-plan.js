@@ -107,6 +107,7 @@
 //   has(settings) -> bool          there are cats to make friends with: catsEnabled, gardenEnabled, atelierEnabled, hallEnabled
 //   walks(settings) · dresses(settings) -> bool     catWalksEnabled, catWearEnabled as well
 //   mine() -> { ok, cat }          Cat or null; kept, asked for once a visit
+//   first() · told() · may()       treats for whoever has claimed their first cat, once an account (js/hall-cat-data.js)
 //   claim(kind, instead) · treat(key) · pet() · play() · name(key) · out(on) · walked() · wear(slot, key | null) · buy(key)
 //        -> { ok, cat, reason, trusts, learnt, left, gift, fruits }      trusts: it has just come to trust me; learnt: the TRICK it has just learnt, or null; left: treats
 //                                  of that sort; gift: { fruits } | { treat: key } | { wear: key } | { thing: key } that a walk or a new trick has brought, or null
@@ -120,6 +121,7 @@
 //     cat_me() · cat_claim(p_kind, p_instead) · cat_treat(p_key) · cat_pet() · cat_play() · cat_name(p_name) · cat_out(p_on) · cat_of(p_owner)
 //   updates/0096_cat_walks.sql     switches catWalksEnabled and catWearEnabled on, once those screens are there
 //     cat_out notes when it set out · cat_walked() · cat_buy(p_key) · cat_wear(p_slot, p_key) · the things of THINGS in atelier_items
+//   updates/0102_cat_first_treats.sql     sets catFirstTreats to 3; cat_me and cat_claim give that many treats, once an account, and say so (first, may)
 //   A treat is taken out of the bag (hall_items_owned, slot 'cat') in the same transaction. What is over the day's number is
 //   refused with 'full' and NOT taken. A day is a day in Korea. A walk counts once the cat has been out for WALK seconds by the server's
 //   clock; every one counts for care (up to DAY.walks) and for GIFTS, but only the first DAY.gifts of a day bring fruits or a treat, for nobody can know whether somebody has
@@ -131,9 +133,9 @@
 // while their cat is out (write, read). Each browser works out where it walks from its owner's way, so it is near them everywhere but not always on the
 // same spot. Only a trick is a message ({ type: 'mate', do: key }, one, within my share). Everything that comes in is checked against the lists here.
 //
-// SITE OPTIONS   catsEnabled · catWalksEnabled · catWearEnabled false (the SQL switches them on) · catTreats 5 · catTreatsPerDay 3 · catWalkGifts 2
+// SITE OPTIONS   catsEnabled · catWalksEnabled · catWearEnabled false (the SQL switches them on) · catTreats 5 · catTreatsPerDay 3 · catWalkGifts 2 · catFirstTreats 0 (the SQL: 3)
 //
-// TRYING IT OUT   ?mock&garden: no cat yet; &cat=wild (claimed, one treat to go) · &cat=small (trusts me, the atelier too small) · &cat=mine · &cat=all (every trick, everything to wear) ·
+// TRYING IT OUT   ?mock&garden: no cat yet; &cat=new (none, and no treats: the first one brings some) · &first with any other &cat (it was claimed before there were any) · &cat=wild (claimed, one treat to go) · &cat=small (trusts me, the atelier too small) · &cat=mine · &cat=all (every trick, everything to wear) ·
 //                 &course=<key> (that one is proposed, at once) · &nocats (the option is off)
 "use strict";
 (function (H) {

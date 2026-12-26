@@ -917,6 +917,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   catTreats: 5,
   catTreatsPerDay: 3,
   catWalkGifts: 2,
+  // …and 0102_cat_first_treats.sql sets this to 3: treats for whoever claims their first cat, once an account.
+  catFirstTreats: 0,
 });
 // "#RRGGBB" + opacity in percent → "rgba(r,g,b,a)", or null when the colour
 // is not a valid hex (the caller then keeps its CSS default).

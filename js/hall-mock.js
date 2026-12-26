@@ -60,6 +60,8 @@
 //                      third stroller has a cat along, and in most of their ateliers one lives. The rules are those of
 //                      updates/0095_cats.sql and 0096_cat_walks.sql; window.Hall.mockCat({ care: 249, walks: 5 }) changes mine, and
 //                      Hall.mockMate('bot-1', 'spin') makes that one's do a trick. Nothing is kept: a new page begins anew
+//                      &cat=new: no cat and no treats for one, my first will bring some (updates/0102_cat_first_treats.sql); &cat=wild&first: I had one before
+//                      there were any, they come now; &first=lost: and the first answer that says so never arrives
 //                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied.
 //                      Hall.mockTreat('bot-1') and Hall.mockTreat('bot-1', null): a stroller here gives the cat of this atelier a treat, or strokes it
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
@@ -254,7 +256,13 @@
     const P = H.catPlan, how = params.get('cat'), today = () => Math.floor((Date.now() + 9 * 36e5) / 864e5), num = (key, or, least, most) => { const n = Math.round(Number(settings[key])); return Math.min(most, Math.max(least, settings[key] != null && Number.isFinite(n) ? n : or)); };
     const need = () => num('catTreats', P.NEED.treats, 1, 50), blank = () => ({ treats: 0, pets: 0, plays: 0, walks: 0, gifts: 0 });
     const fresh = kind => ({ kind, name: null, treats: 0, pets: 0, trusted: false, care: 0, out: 0, walks: 0, own: [], wear: {}, day: today(), did: blank() });
-    let c = null;
+    let c = null, had = how !== 'new' && !params.has('first'), told = had, first = null, lose = params.get('first') === 'lost';
+    settings.catFirstTreats = 3; if (how === 'new') for (const i of window.HALL_ITEMS) if (i.slot === 'cat') items.delete(i.key);
+    // The present of 0102: given with the answer that finds a cat, said until told.
+    function present1(say) {
+      if (c && !had) { had = true; first = window.HALL_ITEMS.filter(i => i.slot === 'cat' && !i.season).map(i => [Math.random(), i.key]).sort((a, b) => a[0] - b[0]).slice(0, num('catFirstTreats', 0, 0, 10)).map(p => p[1]); for (const k of first) items.set(k, (items.get(k) || 0) + 1); }
+      else if (say && first) told = true; return { first: first && !told ? { n: first.length, items: first.map(key => ({ key, qty: 1, left: items.get(key) || 0 })) } : null, may: had ? 0 : num('catFirstTreats', 0, 0, 10) };
+    }
     if (how === 'wild') c = { ...fresh('cheese'), treats: need() - 1, pets: P.NEED.pets };
     if (/^(small|mine|all)$/.test(how)) c = { ...fresh(how === 'small' ? 'white' : 'cheese'), treats: need(), pets: P.NEED.pets, trusted: true };
     if (how === 'mine') Object.assign(c, { name: 'nabi', care: 40, walks: 4, own: ['bell', 'tag', 'ribbon'], wear: { neck: 'bell' } });
@@ -283,8 +291,8 @@
       return Math.random() < 0.5 ? { gift: { fruits: 2 }, fruits: have() + 2 } : { gift: { treat: give(any(window.HALL_ITEMS.filter(i => i.slot === 'cat' && !i.season)).key) } };
     }
     const rpc = {
-      cat_me: () => { begin(); return yes(); },
-      cat_claim: ({ p_kind: kind, p_instead: instead }) => { begin(); if (!P.kind(kind)) return no('kind'); if (c && c.kind === kind) return yes(); if (c && c.name) return no('mine'); if (c && c.treats + c.pets > 0 && c.kind !== instead) return no('has'); c = fresh(kind); return yes(); },
+      cat_me: ({ p_told: say }) => { begin(); return yes(present1(say)); },
+      cat_claim: ({ p_kind: kind, p_instead: instead }) => { begin(); if (!P.kind(kind)) return no('kind'); if (c && c.kind === kind) return yes(present1()); if (c && c.name) return no('mine'); if (c && c.treats + c.pets > 0 && c.kind !== instead) return no('has'); c = fresh(kind); return yes(present1()); },
       cat_treat: ({ p_key: key }) => {
         begin(); const left = items.get(key) || 0, i = window.hallItem(key); if (!c) return no('kind', { left }); if (c.did.treats >= mine().most.treats) return no('full', { left }); if (!left || i.slot !== 'cat') return no('none', { left: 0 });
         items.set(key, left - 1); return yes({ ...given('treats', 2), cat: mine(), left: left - 1 });
@@ -312,7 +320,7 @@
       return seen({ kind: id === 'bot-0' ? 'calico' : P.KINDS[n % 12].key, name: P.NAMES[n % P.NAMES.length].key, care: 4 + n % 200, out: 0, wear: { [worn.place]: worn.key } });
     }
     H.mockCats = { along: i => P.write({ ...seen({ kind: P.KINDS[(i * 5) % 12].key, name: P.NAMES[(i * 7) % 60].key, care: 60, out: 1, wear: { neck: ['ribbon', 'scarf', 'citrus'][i % 3], head: i % 2 ? 'beret' : null } }) }) };
-    H.catServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); return JSON.parse(JSON.stringify(rpc[fn](args))); };
+    H.catServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); const r = JSON.parse(JSON.stringify(rpc[fn](args))); if (lose && r.first) { lose = false; throw new Error('lost'); } return r; };
   }
 
   // Before somebody's fence, looking in.

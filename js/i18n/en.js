@@ -254,6 +254,7 @@ const T = {
   catLifeGiftHow: 'It brings you this one from your walks together', catLifeGetYes: 'Yes, please', catLifeGo: 'Yes, let us go', catLifeNotNow: 'Not now', catLifeMenu: 'Find a cat to be friends with', catLifeMenuFind: 'To the cat I have chosen',
   catGuestFull: '{name} is full from your treat today. Come again tomorrow', catGuestNot: '{name} cannot have a treat just now', catGuestGiven: '{name} has seen the treat and comes closer', catGuestCame: 'A visitor has given {name} a treat',
   catGuestOne: '{name} came by and left a treat', catGuestTwo: '{a} and {b} came by and left treats', catGuestMany: '{a}, {b} and others came by and left treats',
+  catFirstMay: 'Your first friend comes with a present: cat treats ×{n}', catFirstClaimed: 'Here are cat treats ×{n} for you. Would it like one?', catFirstCame: 'A present for you: cat treats ×{n}',
   // ---- (cats end)
   hallCatSnackFailed: "The treat couldn't be taken out. Please try again in a moment",
   hallCatPetted: 'The cat is purring happily', hallCatNone: 'There is no cat in this room just now. You can give it when you meet one', hallCatAway: 'The cat has wandered off',

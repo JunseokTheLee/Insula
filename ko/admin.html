@@ -679,6 +679,10 @@
                 <label for="adminCatGifts">하루에 <strong>산책에서 찾는 선물 수</strong>: 그림열매 2개나 고양이 간식 1개입니다. 산책을 여러 번 해서 받는 특별한 선물은 세지 않습니다. 0 이면 특별한 선물만 나옵니다. <em>(기본: 2)</em></label>
                 <div class="admin-range"><input id="adminCatGifts" type="range" min="0" max="10" step="1" data-setting="catWalkGifts" disabled><output for="adminCatGifts" data-setting-output="catWalkGifts">2</output></div>
               </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminCatFirst">고양이를 <strong>처음 찜한 회원에게 주는 고양이 간식 수</strong>: 계정마다 한 번이고, 이미 찜한 회원도 다음에 들어올 때 한 번 받습니다. 찜을 바꿔도 더 주지 않습니다. 0 이거나 아이템 지급을 끈 동안에는 주지 않습니다. DB 업데이트 <code>cat_first_treats</code>가 적용되면 스스로 3이 됩니다. <em>(기본: 0)</em></label>
+                <div class="admin-range"><input id="adminCatFirst" type="range" min="0" max="10" step="1" data-setting="catFirstTreats" disabled><output for="adminCatFirst" data-setting-output="catFirstTreats">0</output></div>
+              </div>
             </div>
             <div class="admin-option-card">
               <h3><span class="hi hi-g-brick" aria-hidden="true"></span>미니 게임</h3>

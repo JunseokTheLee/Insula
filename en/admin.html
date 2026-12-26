@@ -674,6 +674,10 @@
                 <label for="adminCatGifts">How many <strong>presents walks bring in a day</strong>: two picture fruits or one cat treat each. The special ones for having gone on so many walks are not counted. At 0 there are only those. <em>(default: 2)</em></label>
                 <div class="admin-range"><input id="adminCatGifts" type="range" min="0" max="10" step="1" data-setting="catWalkGifts" disabled><output for="adminCatGifts" data-setting-output="catWalkGifts">2</output></div>
               </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminCatFirst"><strong>Cat treats for whoever makes friends with a cat for the first time</strong>: once an account; members who already have a cat get them the next time they come. Choosing another cat brings no more. None while this is 0 or items are not handed out. The database update <code>cat_first_treats</code> sets it to 3. <em>(default: 0)</em></label>
+                <div class="admin-range"><input id="adminCatFirst" type="range" min="0" max="10" step="1" data-setting="catFirstTreats" disabled><output for="adminCatFirst" data-setting-output="catFirstTreats">0</output></div>
+              </div>
             </div>
             <div class="admin-option-card">
               <h3><span class="hi hi-g-brick" aria-hidden="true"></span>Mini games</h3>
