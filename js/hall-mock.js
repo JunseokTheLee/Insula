@@ -40,7 +40,7 @@
 //                      rules of updates/0069_garden_fruits.sql; &nofruit: switched off. Hall.mockFruit({ left, gifts, lose })
 //                      sets what may still be picked and given, and loses the next so many answers. &admin: I give them
 //                      without a limit and without having any (0073_admin_fruit_gift.sql)
-//   ?mock&present=fruit        what has arrived is fruit, twice
+//   ?mock&present=fruit        what has arrived is fruit, twice; &present=atelier: a donut and fruit, left in my atelier
 //   ?mock&atelier      ateliers, and 200 fruits (js/hall-atelier-mock.js says which others there are)
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
 // colours lie in this browser; they are shown and stay where they are.
@@ -121,11 +121,14 @@
     const theirs = new Map(), unseen = params.has('present') ? [{ key: 'donut', by: 'room', from: 'bot-0' }, { key: 'crown', by: 'near', from: 'bot-1' }].filter(p => window.hallItem(p.key)) : [];
     const wearable = k => !['snack', 'cat'].includes(window.hallItem(k).slot), receive = (key, by, from = null) => { items.set(key, wearable(key) ? 1 : (items.get(key) || 0) + 1); unseen.push({ key, by, from }); };
     for (const p of unseen.splice(0)) receive(p.key, p.by, p.from);
+    if (params.get('present') === 'atelier') unseen.splice(0, unseen.length, { key: 'donut', by: 'atelier', from: 'bot-0' }, { key: 'fruit', n: 3, by: 'atelier', from: 'bot-1' });
     if (params.get('present') === 'fruit') unseen.splice(0, unseen.length, { key: 'fruit', n: 3, by: 'room', from: 'bot-0' }, { key: 'fruit', n: 5, by: 'room', from: 'bot-1' });
     H.data.nameFor = async id => { await new Promise(r => setTimeout(r, 150)); return params.has('words') ? LONG_NAME : String(id).startsWith('bot-') ? ['달빛수채화', '하늘을 그리는 사람', 'Mellow Kim', '초록고양이'][Number(id.slice(4)) % 4] : '옆 탭'; };
     H.data.people = async ids => Promise.all(ids.map(async (id, i) => ({ id, name: id === me.id ? me.username : await H.data.nameFor(id), avatar: '', type: i % 2 ? 'member' : 'artist', bio: i % 3 ? '바다와 새를 그려요. 색연필과 물감을 좋아하고, 매일 한 장씩 그리고 있어요.' : '', admin: id === me.id })));
-    H.data.givePresent = async (to, key) => {
-      const n = items.get(key) || 0, own = theirs.get(to) || theirs.set(to, new Set()).get(to); if (!n || key === 'sprout') return { ok: false, left: 0, reason: 'none' };
+    // Left in an atelier: only where I may come in.
+    const left = where => !!where && where.atelier === true, shut = (to, where) => left(where) && (to === me.id ? 'own' : !settings.atelierGifts || !settings.hallGiftEnabled ? 'off' : !H.mockMay || !H.mockMay(to) ? 'closed' : '');
+    H.data.givePresent = async (to, key, where) => {
+      const n = items.get(key) || 0, own = theirs.get(to) || theirs.set(to, new Set()).get(to), no = shut(to, where); if (no) return { ok: false, left: n, reason: no }; if (!n || key === 'sprout') return { ok: false, left: 0, reason: 'none' };
       if (wearable(key) && own.has(key)) return { ok: false, left: n, reason: 'has' };
       own.add(key); if (n > 1) items.set(key, n - 1); else items.delete(key);
       return ok({ left: n - 1, reason: null });
@@ -345,7 +348,7 @@
         for (const b of here) { const n = Math.min(b.n, left); if (!n) continue; const o = picked.get(b.id); picked.set(b.id, { at: b.wait == null ? Date.now() : o.at, rest: b.n - n }); left -= n; have += n; got.push({ id: b.id, n }); }
         return got.length ? { ok: true, got, sum: got.reduce((s, g) => s + g.n, 0), reason: null } : { ok: false, got: [], sum: 0, reason: ripe ? 'many' : 'none' };
       }),
-      garden_fruit_gift: ({ p_ticket: t, p_n: n }) => once(t, () => { if (free) { given = (given || 0) + 1; return { ok: true, reason: null }; } if (n > have) return { ok: false, reason: 'none' }; if (n > gifts) return { ok: false, reason: 'many' }; have -= n; gifts -= n; return { ok: true, reason: null }; }),
+      garden_fruit_gift: ({ p_ticket: t, p_to: to, p_n: n, p_atelier: atelier }) => once(t, () => { if (atelier && (!settings.atelierGifts || !H.mockMay || !H.mockMay(to))) return { ok: false, reason: settings.atelierGifts ? 'closed' : 'off' }; if (free) { given = (given || 0) + 1; return { ok: true, reason: null }; } if (n > have) return { ok: false, reason: 'none' }; if (n > gifts) return { ok: false, reason: 'many' }; have -= n; gifts -= n; return { ok: true, reason: null }; }),
     });
     H.gardenServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); const answer = JSON.parse(JSON.stringify(rpc[fn](args))); if (/^garden_(pick|fruit_gift)$/.test(fn) && lose > 0) { lose--; throw new Error('the answer was lost'); } return answer; };
   }

@@ -235,6 +235,7 @@ const T = {
   // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
   notifFlower: 'left a flower in front of your artwork',
   notifPresent: 'sent you a present in the exhibition hall',
+  notifPresentAtelier: 'left a present in your atelier',
   notifAtelierLetter: 'left you an invitation in your atelier',
   notifHallVisit: 'came to the exhibition hall',
   notifNewArtwork: 'uploaded a new artwork',

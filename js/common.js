@@ -890,10 +890,14 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // updates/0078_atelier_village.sql, checked again by the database.
   // atelierLetters: a letter of invitation left in somebody's atelier, switched
   // on by updates/0085_atelier_letters.sql, checked again by the database.
+  // atelierGifts: a present left there for its owner, by the rules of
+  // hallGiftEnabled, which has to be on as well; switched on by
+  // updates/0091_atelier_gifts.sql, checked again by the database.
   atelierEnabled: false,
   atelierPhotos: true,
   atelierVillage: false,
   atelierLetters: false,
+  atelierGifts: false,
   // Being shown around (js/hall-guide.js): somebody new is asked once, in the
   // hall and again in the garden; the menu's "how to look around" begins it anew.
   hallGuideEnabled: true,

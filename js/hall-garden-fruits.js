@@ -22,7 +22,8 @@
 //   .left · .gifts             how many can still be picked, and given away, within 24 hours
 //   .free                      the database lets me give without a limit and without having any: I am an admin
 //   await .pick({ plant } | { zone })     { ok, got: [{ id, n }], sum, reason }
-//   await .give(to, n)         { ok, n, reason: 'none' | 'many' | 'own' | 'off' | 'signin' | 'error' }
+//   await .give(to, n, where)  { ok, n, reason: 'none' | 'many' | 'own' | 'off' | 'signin' | 'closed' | 'error' }; to the artist of the room
+//                              I am in, or where: { atelier: true }, left in to's atelier (updates/0091_atelier_gifts.sql)
 //   .wait(plantId)             "5시간 20분", until its next full crop
 //   .line(plant, { onPick, note, onFeed, hint })  its line on the plant's card; once it is picked, onFeed: a button to
 //                              pour my paint over it, hint: only the words that this can be done
@@ -48,7 +49,7 @@
   const PATIENCE = 12000;                         // ms; an answer that takes longer counts as lost
   const FRESH_FOR = 300000;                       // ms; what is ripe by then is worked out here
   const CROP = { small: 1, large: 2, bush: 2, tree: 3, big: 5 };       // as in the database (garden_fruit_plants)
-  const WHY = ['many', 'none', 'notmine', 'young', 'own', 'off', 'signin'];
+  const WHY = ['many', 'none', 'notmine', 'young', 'own', 'off', 'signin', 'closed'];
   const whole = (v, least, most, or) => { const n = Number(v); return v != null && v !== '' && Number.isInteger(n) && n >= least && n <= most ? n : or; };
   const pause = ms => new Promise(r => setTimeout(r, ms));
 
@@ -114,7 +115,7 @@
     const got = (Array.isArray(data.got) ? data.got : []).map(g => ({ id: g && whole(g.id, 1, Number.MAX_SAFE_INTEGER, 0), n: g && whole(g.n, 1, 99, 0) })).filter(g => g.id && g.n);
     return { ok: true, got, sum: whole(data.sum, 0, 1e6, 0), reason: null };
   }
-  async function give(to, n) {
+  async function give(to, n, where) {
     const id = me.id, no = reason => ({ ok: false, n: 0, reason }); if (!mine()) return no('off');
     const key = `${id} ${to}`; let t = ticket();
     if (unsureGift && unsureGift.key === key) {
@@ -126,7 +127,7 @@
         unsureGift = null; if (state.free ? state.last !== u.last : state.gifts <= u.gifts - u.n) return { ok: true, n: u.n, reason: null };
       }
     }
-    const before = unsureGift && unsureGift.key === key ? unsureGift : state, { data, off } = await handIn('garden_fruit_gift', { p_ticket: t, p_to: to, p_n: n });
+    const before = unsureGift && unsureGift.key === key ? unsureGift : state, { data, off } = await handIn('garden_fruit_gift', { p_ticket: t, p_to: to, p_n: n, ...(where && where.atelier === true && { p_atelier: true }) });
     if (!data) { if (!off) unsureGift = { key, ticket: t, n, gifts: before.gifts, last: before.last, at: Date.now() }; return no(off ? 'off' : 'error'); }
     unsureGift = null; take(id, data);
     return data.ok === true ? { ok: true, n, reason: null } : no(WHY.includes(data.reason) ? data.reason : 'error');

@@ -13,6 +13,7 @@
 //   &mail                 two letters of invitation nobody has shown me yet: from bot-0, and from bot-1, whose door is shut to everybody else;
 //                         =seen  both have been on the card already; =many  I have left ten today; without it (or =0) nobody has written
 //                         to me; &nomail as before 0085. (?letters is the real site's: open the card, seen or not)
+//   &noateliergift        no present can be left in one, as before 0091. (&present=atelier: two that were left in mine, js/hall-mock.js)
 // Whose may be entered: bot-0, 2, 3 … yes; bot-1 has shut it ('closed'; not with &mail), bot-4 has none. Every artist with a room has
 // one, but for every third.
 "use strict";
@@ -28,7 +29,7 @@
     const P = H.atelierPlan, how = params.get('atelier'), full = how === 'full', items = () => window.ATELIER_ITEMS || [], of = key => items().find(i => i.key === key);
     settings.atelierEnabled = H.mockAtelier = true; if (settings.atelierPhotos == null) settings.atelierPhotos = true;
     settings.atelierVillage = H.mockVillage = !params.has('novillage');
-    settings.atelierLetters = H.mockLetters = !params.has('nomail');
+    settings.atelierLetters = H.mockLetters = !params.has('nomail'); settings.atelierGifts = !params.has('noateliergift');
     const r = H.util.rng(20261225), any = l => l[Math.floor(r() * l.length)];
     let purse = 200, been = !!how, lastPhoto = 0; const paid = new Map(), owned = new Map(), all = new Map(), album = new Map();
     const have = () => (H.fruits && H.fruits.have != null ? H.fruits.have : purse);
@@ -83,6 +84,7 @@
     const list = () => Object.fromEntries(items().filter(i => owns(i.key)).map(i => [i.key, owns(i.key)]));
     const member = () => { if (!myId()) throw new Error('sign-in required'); };
     const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' || (id === 'bot-22' && myId()) || (myId() && mail.some(l => l.from === id)) ? '' : 'closed'; };
+    H.mockMay = id => !may(id);        // (for a present left there: js/hall-mock.js)
     const listing = () => ({ who: ours().who, listed: params.get('untold') === 'old' ? listed === true : listed !== false, told: listed !== null }), distinct = s => new Set(s.things.map(t => t.key)).size;
     const names = id => (mineOf(id) ? { id, username: '나', name_en: 'Me' } : { id, username: (PEOPLE[id] || ['도자기굽는밤'])[0], name_en: (PEOPLE[id] || [0, 'Night Potter'])[1] });
     function photosOf(id) {

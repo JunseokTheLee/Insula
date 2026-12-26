@@ -52,13 +52,15 @@
 //   Hall.data.powers()              { ok, powers: ['paint', …], treasures }   what a snack helps me with just now
 //   Hall.data.treasure(ticket)      { ok, kind, key, n, have, left, reason }   a hidden parcel is opened; reason also 'soon', 'late', 'done'
 //   Hall.data.feedCat(key)          { ok, left, reason }   one of my treats for the cat (slot 'cat')
-//   Hall.data.givePresent(to, key, room)   { ok, left, reason }   one of my things becomes somebody else's; to:
-//                                   their user id; room: they are the artist of the room I am in, who need
-//                                   not be there. reason also 'has' (they own it already) | 'many' (enough
-//                                   presents for now)
+//   Hall.data.givePresent(to, key, where)   { ok, left, reason }   one of my things becomes somebody else's; to:
+//                                   their user id. where: false: they are beside me; true: they are the artist
+//                                   of the room I am in; { atelier: true }: I leave it in their atelier (while
+//                                   the site option atelierGifts is on) — for these two they need not be there.
+//                                   reason also 'has' (they own it already) | 'many' (enough presents for now) |
+//                                   'closed' (their atelier is not, or no longer, open to me)
 //   Hall.data.onItems = items => {}   set by the page: my look was refused, for something in it is not mine
 //                                   any more. This is what I own; take the rest off and save again
-//   Hall.data.openPresents()        [{ key, by: 'near' | 'room', from }] what I have been given and not been shown
+//   Hall.data.openPresents()        [{ key, by: 'near' | 'room' | 'atelier', from }] what I have been given and not been shown
 //                                   yet; shown from then on. from: the giver's user id, or null (their account is
 //                                   gone, or updates/0067_hall_present_from.sql has not been applied)
 //   Hall.data.loadItems()           Map<key, qty> all I own by now, or null when it cannot be read
@@ -80,7 +82,8 @@
 //   reason: 'signin' | 'own' | 'already' | 'none' | 'off' | 'error'
 //
 // THE DATABASE SIDE is supabase/supabase_hall.sql, and updates/0060_hall_welcome.sql
-// for the welcome present, updates/0066_hall_present.sql for presents,
+// for the welcome present, updates/0066_hall_present.sql for presents
+// (0091_atelier_gifts.sql for those left in an atelier),
 // updates/0068_christmas.sql for Christmas, updates/0079_hall_visit_push.sql
 // for telling the admins that somebody has come:
 // functions only, and they check everything again.
@@ -235,7 +238,7 @@
   }
   // …for something that needs an account and may be refused. `empty` fills in
   // for an answer that never came.
-  const REASONS = ['own', 'already', 'none', 'off', 'has', 'many', 'soon', 'late', 'done'];
+  const REASONS = ['own', 'already', 'none', 'off', 'has', 'many', 'soon', 'late', 'done', 'closed'];
   async function act(fn, args, empty) {
     if (!me.id) return { ok: false, ...empty, reason: 'signin' };
     const { data, off } = await ask(fn, args);
@@ -524,10 +527,13 @@
   }
   // (hall_give_snack in the database is not used since 2026-12-24: a snack that
   // is shared is eaten by both on the spot, and hall_gift gives anything away.)
-  function givePresent(to, key, room) { return act('hall_gift', { p_to: to, p_key: key, p_room: !!room }, { left: 0 }); }
+  function givePresent(to, key, where) {
+    const atelier = !!where && where.atelier === true;       // (said only then: a database before 0091 does not know the word)
+    return act('hall_gift', { p_to: to, p_key: key, p_room: !!where && !atelier, ...(atelier && { p_atelier: true }) }, { left: 0 });
+  }
   async function openPresents() {
     const { data } = me.id ? await ask('hall_open_presents') : {};
-    return (Array.isArray(data) ? data : []).filter(p => p && (window.hallItem(p.key) || (p.key === 'fruit' && Number.isInteger(p.n) && p.n > 0))).map(p => ({ key: p.key, n: p.key === 'fruit' ? p.n : 1, by: p.by === 'room' ? 'room' : 'near', from: typeof p.from === 'string' ? p.from : null }));
+    return (Array.isArray(data) ? data : []).filter(p => p && (window.hallItem(p.key) || (p.key === 'fruit' && Number.isInteger(p.n) && p.n > 0))).map(p => ({ key: p.key, n: p.key === 'fruit' ? p.n : 1, by: ['room', 'atelier'].includes(p.by) ? p.by : 'near', from: typeof p.from === 'string' ? p.from : null }));
   }
   function feedCat(key) { return act('hall_feed_cat', { p_key: key }, { left: 0 }); }
 

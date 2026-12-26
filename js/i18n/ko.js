@@ -235,6 +235,7 @@ const T = {
   // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
   notifFlower: '님이 회원님의 작품 앞에 꽃을 놓았어요',
   notifPresent: '님이 전시장에서 선물을 보냈어요',
+  notifPresentAtelier: '님이 내 아뜰리에에 선물을 두고 갔어요',
   notifAtelierLetter: '님이 회원님의 아뜰리에에 초대장을 두고 갔어요',
   notifHallVisit: '님이 전시장에 왔어요',
   notifNewArtwork: '님이 새 작품을 올렸어요',
