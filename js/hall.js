@@ -1142,7 +1142,7 @@
   const SKY = { ...(!reduced && { petals: 'hallSkyPetals', rain: 'hallSkyRain' }), bow: 'hallSkyBow', dusk: 'hallSkyDusk', stars: 'hallSkyStars' }, skySaid = new Map();
   let skyKind = null, skyNew = null, skyFor = 0, skyWait = 0;       // skyNew: still to be said; skyFor: for how long it could have been
   function skyNews(dt, busy1) {
-    if (!H.sky || !H.sky.on(settings) || (skyWait -= dt) > 0) return; skyWait = 0.5;
+    if (!world.sky || (skyWait -= dt) > 0) return; skyWait = 0.5;
     const { kind, since, left } = H.sky.at(settings), out = room.kind === 'garden';
     if (kind !== skyKind) { skyNew = kind === 'stars' || (out && skyKind) ? kind : null; skyKind = kind; skyFor = 0; }
     if (!skyNew || !out || since < Math.min(4, (since + left) / 5)) return;                       // (half of the change is still to come)
