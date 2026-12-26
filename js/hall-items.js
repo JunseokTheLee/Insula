@@ -2449,4 +2449,176 @@
     for (const [x, z, a, y] of [[0.004, -0.033, 0.16, 0.0085], [-0.004, 0.031, -0.2, 0.0085], [0.008, 0, 0.0, 0.0195]])
       laid(f, x, z, a, { y, n: 12, seg: 14, L: 0.062, tall: 0.0205, tail: 0.34, blunt: 0.62, fin: 0x85674d, gill: 0x6d533f, spot: 0xfffaf0, paint: (t, w) => mix(mix(0xf0dcb4, 0xa98561, smooth((w + 0.8) / 1.1)), 0x8fb4c4, 0.3 * smooth((cos(t * 40) - 0.2) / 0.6) * smooth((w + 0.3) / 0.6)) });
   };
+
+  // ====================================================================
+  // ---------- wigs (2026-12-26) ----------
+  // Hair as one would knead it: a few thick, round locks with a crease between
+  // two of them, in one plain colour. Worn instead of a hat. None hides the
+  // eyes or the cheeks, and what is long falls behind the shoulders, outside
+  // the scarves and clear of the arms.
+  {
+    const ease = (x, a, b) => smooth((x - a) / (b - a));
+    // The hairline: front(y over the forehead), side, back = heights on the
+    // head's skin, metres from its middle; a0..a1 = where the forehead ends.
+    const line = (front, side, back, a0 = 0.8, a1 = 1.05) => a => { const d = away(a); return d < 1.6 ? lerp(front, side, ease(d, a0, a1)) : lerp(side, back, ease(d, 1.7, 2.6)); };
+    const unit = v => { const l = hypot(...v) || 1; return v.map(c => c / l); };
+
+    // The hair on the head: locks that run from the crown to the hairline.
+    //   color, or (lock) => colour      locks, per  how many, and columns in each
+    //   hem(a)   height of the hairline at azimuth a
+    //   up(w, a, y)  how thick: w 0 at the hairline … 1 where the locks begin
+    //   tip, lean    the crown, radians toward the back and toward the doll's right
+    //   part     radians: the locks begin along a parting this long, front to back · valley  0..1: how soon they sink toward it
+    //   amp      how round a lock is · jag  how much its end sticks out · hang  0..1: below the
+    //   middle of the head it falls straight down instead of following the skin · rnd  uneven locks
+    const mop = (k, o) => {
+      const n = o.locks, m = o.per || 3, rows = o.rows || 9, c = m + 1, nu = n * c, rnd = rng(o.seed || 4), amp = o.amp == null ? 0.014 : o.amp, jag = o.jag == null ? 0.05 : o.jag;
+      const cut = Array.from({ length: n }, (_, i) => (i + (rnd() - 0.5) * (o.rnd == null ? 0.35 : o.rnd) + (o.off || 0)) / n * TAU), up = typeof o.up === 'function' ? o.up : () => o.up;
+      const turn = (x, y, z, tip, lean) => { const y1 = y * cos(tip) - z * sin(tip), z1 = y * sin(tip) + z * cos(tip); return [x * cos(lean) + y1 * sin(lean), y1 * cos(lean) - x * sin(lean), z1]; };
+      const tip = o.tip || 0, lean = o.lean || 0, at = (f, q) => turn(sin(q) * sin(f), cos(q), -sin(q) * cos(f), tip, lean), azi = d => Math.atan2(d[0], -d[2]), over = d => d[1] * R.ry > o.hem((azi(d) + TAU) % TAU);
+      const ends = Array.from({ length: nu }, (_, i) => {
+        const l = Math.floor(i / c), e = (i % c) / m, f = lerp(cut[l], cut[(l + 1) % n] + (l === n - 1 ? TAU : 0), e), round1 = sin(PI * e) ** 0.65; let q = 0.2; while (q < 3 && over(at(f, q))) q += 0.05;
+        let a = q - 0.05, b = q; for (let j = 0; j < 7; j++) { const h = (a + b) / 2; if (over(at(f, h))) a = h; else b = h; }
+        const s = o.part ? turn(0, 1, 0, tip - cos(f) * o.part / 2, lean) : at(0, 0); return { end: at(f, a * (1 - jag * (1 - round1))), s, bump: round1, l };
+      });
+      const LIP = [[0, 0], [0.55, 0.12], [0.9, 0.5], [0.55, 0.9]];
+      const put = (d, u, hang) => { const a = azi(d), t = Math.acos(clamp(d[1], -1, 1)), q = t > PI / 2 ? lerp(sin(t), 1, hang) : sin(t); return [(R.rx + u) * q * sin(a), (R.ry + u) * d[1], -(R.rz + u) * q * cos(a)]; };
+      return k.surf(nu, rows + 4, (u, v) => {
+        const e = ends[round(u * nu) % nu], j = round(v * (rows + 4)), w = j < 4 ? 0 : (j - 4) / rows, d = unit(e.end.map((x, i) => lerp(x, e.s[i], w))), a = (azi(d) + TAU) % TAU;
+        const h = up(w, a, d[1] * R.ry) * (o.part ? 1 - 0.8 * ease(w, o.valley || 0.84, 1) : 1) + amp * (e.bump - 0.5) * (1 - ease(w, 0.72, 1));
+        if (j > 3) return put(d, h, o.hang || 0);
+        const p = put(d, j ? LIP[j][1] * h : -0.006, j ? o.hang || 0 : 0); return [p[0], p[1] - LIP[j][0] * h * 0.7, p[2]];
+      }, typeof o.color === 'function' ? (u, v, i) => o.color(Math.floor(i / c)) : o.color, { loop: true });
+    };
+    // A lock by itself: thick, running out into a round tip. tip: how thin it ends.
+    const lock = (k, pts, r, color, o = {}) => k.rod(pts, t => r * (o.shape ? o.shape(t) : lerp(1, o.tip == null ? 0.25 : o.tip, t ** 1.6) * (0.75 + 0.25 * smooth(t * 5))), color, { seg: 7, ...o });
+    // A plait: two rows of lumps, one leaning over the next, along the points.
+    const plait = (k, pts, r, n, color, o = {}) => {
+      const c = new k.THREE.CatmullRomCurve3(pts.map(p => new k.THREE.Vector3(...p))), side = unit(o.side || [1, 0, 0]);
+      for (let i = 0; i < n; i++) {
+        const t = (i + 0.5) / n, p = c.getPointAt(t), q = r * lerp(1, o.end || 0.72, t), s = i % 2 ? 1 : -1, d = q * 0.36 * s;
+        k.group(p.x + side[0] * d, p.y, p.z + side[2] * d, { ry: Math.atan2(-side[2], side[0]) }, g => g.ball(0, 0, 0, q * 0.86, q * 0.68, q * 0.8, color, { seg: 9, rz: s * 0.62 }));
+      }
+    };
+    // A knot of hair wound round itself, its axis along +y.
+    const bun = (k, r, color, o = {}) => k.surf(o.seg || 24, o.rows || 9, (u, v) => {
+      const t = (1 - v) * PI * 0.94, a = u * TAU, g = 1 + 0.085 * (abs(cos(a * 2.5 + t * 2.6)) ** 0.7 - 0.6) * sin(t) ** 0.6; return [sin(a) * sin(t) * r * g, cos(t) * r * (o.tall || 0.8) * (0.96 + 0.04 * g), -cos(a) * sin(t) * r * g];
+    }, color, { loop: true });
+    const band = (k, r, thick, color) => k.rod(ngon(10, a => [sin(a) * r, 0, -cos(a) * r]), thick, color, { closed: true, along: 18, seg: 6 });
+    const seeds = (n, f) => { for (let i = 0; i < n; i++) f(i * 2.39996, (i + 0.5) / n, i); };
+
+    M.wig_bob = k => mop(k, { color: 0x86583f, locks: 14, per: 5, rows: 12, tip: 0.22, hang: 0.8, jag: 0.035, amp: 0.018, hem: line(0.105, -0.27, -0.28, 0.82, 0.98), up: (w, a, y) => 0.05 + 0.03 * sin(PI * clamp(w * 1.15, 0, 1)) - 0.02 * ease(-y, 0.16, 0.3) });
+    M.wig_bowl = k => {
+      // Cropped close below the rim of the bowl.
+      const A = 0x60483d; k.hood(a => ang(line(0.12, -0.03, -0.2)(a)), 0.024, tone(A, 1.22), { seg: 40, rows: 5 });
+      mop(k, { color: A, locks: 20, per: 3, rows: 9, tip: 0.12, hang: 1, jag: 0.012, amp: 0.009, rnd: 0.2, hem: line(0.088, 0.03, 0.0, 0.9, 1.5), up: w => 0.062 + 0.02 * sin(PI * w) });
+    };
+    M.wig_side = k => {
+      mop(k, { color: 0x6d4a38, locks: 16, per: 4, rows: 11, tip: 0.02, lean: -0.5, part: 0.95, valley: 0.68, jag: 0.02, amp: 0.013, rnd: 0.2, hem: line(0.185, 0.0, -0.17, 0.9, 1.2),
+        up: (w, a, y) => 0.03 + 0.03 * sin(PI * w) + 0.05 * Math.exp(-(((a > PI ? a - TAU : a) - 0.15) ** 2) / 0.55) * smooth((y - 0.12) / 0.12) });
+      // The parting shows, straight as a ruler.
+      k.rod([-0.6, -0.3, 0, 0.3, 0.52].map(b => { const c = cos(b), u = 0.014; return [-(R.rx + u) * sin(0.5) * c, (R.ry + u) * cos(0.5) * c, (R.rz + u) * sin(b)]; }), t => 0.019 * sqrt(sin(PI * lerp(0.1, 0.9, t))), 0xf2d8b6, { along: 14, seg: 6 });
+    };
+    M.wig_spiky = k => {
+      const A = 0xc48a52, rnd = rng(12); mop(k, { color: tone(A, 0.93), locks: 10, per: 2, rows: 5, tip: 0.3, amp: 0.01, hem: line(0.16, -0.05, -0.17), up: 0.03 });
+      // Rows of thick tufts, the upper over the lower, all standing off at the tip.
+      const tuft = (a, t, L, r, s = 0) => lock(k, [onHead(a, max(0.02, t - 0.3), 0.0), onHead(a, t, 0.05), onHead(a + s * 0.5, t + 0.16, 0.06 + L * 0.45), onHead(a + s, t + 0.24, 0.05 + L)], r, A, { along: 5, seg: 7, shape: q => (0.72 + 0.28 * smooth(q * 3)) * (1 - 0.92 * smooth((q - 0.3) / 0.75)) });
+      for (const [n, t, L, r, off] of [[5, 0.32, 0.2, 0.1, 0.3], [8, 0.78, 0.17, 0.105, 0], [10, 1.24, 0.14, 0.1, 0.5], [9, 1.64, 0.1, 0.088, 0]]) for (let i = 0; i < n; i++) {
+        const a = (i + off) / n * TAU, d = away(a); if (d < 0.9 && t > 0.7 || d < 1.35 && t > 1.5) continue; tuft(a, t, L * lerp(0.85, 1.15, rnd()), r, (rnd() - 0.5) * 0.3);
+      }
+      for (const [a, y, s] of [[-0.74, 0.12, -0.12], [-0.42, 0.1, 0.12], [-0.08, 0.115, 0.14], [0.28, 0.1, -0.14], [0.64, 0.11, 0.12]]) lock(k, [onHead(a * 0.7, 0.42, 0.02), onHead(a, ang(0.23), 0.06), onHead(a + s * 0.5, ang(0.155), 0.062), onHead(a + s, ang(y), 0.055)], 0.088, A, { tip: 0.1, along: 6, seg: 7 });
+    };
+    M.wig_curly = k => {
+      const A = 0xb8683f; mop(k, { color: tone(A, 0.92), locks: 10, per: 2, rows: 5, amp: 0, hem: line(0.17, -0.06, -0.19), up: 0.034 });
+      // Plump commas lying close, row over row, each turned in at its end.
+      const curl = (a, t, s, r = 0.098) => { const w = s / max(0.55, sin(t)); return lock(k, [onHead(a, max(0.03, t - 0.24), 0.0), onHead(a - w * 0.04, t - 0.08, 0.042), onHead(a + w * 0.05, t + 0.07, 0.046), onHead(a + w * 0.2, t + 0.09, 0.05), onHead(a + w * 0.27, t - 0.02, 0.066)], r, A, { along: 5, seg: 6, shape: q => (0.62 + 0.38 * smooth(q * 3.5)) * (1 - 0.68 * smooth((q - 0.42) / 0.58)) }); };
+      for (const [n, t, off] of [[4, 0.3, 0.1], [8, 0.7, 0.4], [10, 1.08, 0.1], [10, 1.46, 0.6]]) for (let i = 0; i < n; i++) { const a = (i + off) / n * TAU, d = away(a); if (d < 1.0 && t > 1 || d < 1.35 && t > 1.4) continue; curl(a, t, i % 2 ? 1 : -1); }
+      for (const [a, s] of [[-0.72, -1], [-0.36, 1], [0.02, -1], [0.38, 1], [0.74, 1]]) curl(a, ang(0.2), s * 0.9, 0.086);
+      for (const a of [-1.15, -0.7, -0.24, 0.24, 0.7, 1.15]) curl(PI + a, 1.86, a > 0 ? 1 : -1, 0.09);
+    };
+    M.wig_pony = k => {
+      const A = 0xe6b25e, P = [0, 0.335, 0.3];
+      mop(k, { color: A, locks: 15, per: 3, rows: 8, tip: 0.76, jag: 0, amp: 0.011, rnd: 0.25, hem: line(0.17, 0.0, -0.18, 0.85, 1.2), up: w => 0.026 + 0.026 * smooth(w * 1.4) });
+      // Everything runs to one tie; what hangs from it swings out and down.
+      k.group(...P, { rx: 0.86 }, g => { band(g, 0.066, 0.03, 0xf2857a); });
+      for (const [x, z, r] of [[-0.045, 0.01, 0.075], [0.05, 0.0, 0.078], [0, 0.055, 0.075]]) lock(k, [[P[0] + x * 0.4, P[1], P[2]], [x, P[1] + 0.09, P[2] + 0.13 + z], [x * 1.6, P[1] - 0.02, P[2] + 0.235 + z], [x * 1.7, P[1] - 0.24, P[2] + 0.245 + z], [x * 0.7, P[1] - 0.47, P[2] + 0.2 + z * 0.6]], r, A, { along: 13, seg: 8, shape: t => (0.62 + 0.38 * smooth(t * 3)) * (1 - 0.88 * smooth((t - 0.55) / 0.45)) });
+      for (const s of [-1, 1]) lock(k, [onHead(s * 0.72, ang(0.24), 0.02), onHead(s * 0.98, ang(0.1), 0.04), onHead(s * 1.12, ang(-0.08), 0.034), onHead(s * 1.06, ang(-0.15), 0.05)], 0.03, A, { tip: 0.2, along: 7, seg: 6 });
+    };
+    M.wig_bun = k => {
+      const A = 0x9a6a48; mop(k, { color: A, locks: 16, per: 3, rows: 8, tip: 0.1, jag: 0, amp: 0.011, rnd: 0.25, hem: line(0.17, 0.0, -0.19, 0.85, 1.2), up: w => 0.026 + 0.02 * smooth(w * 1.4) });
+      k.group(0, TOP + 0.05, 0.035, { rx: 0.1 }, g => { band(g, 0.105, 0.03, 0xa4d8c4); g.group(0, 0.1, 0, {}, q => bun(q, 0.172, A, { tall: 0.84 })); });
+      // The hairs that never stay up.
+      const wisp = (pts, r = 0.017) => lock(k, pts, r, A, { tip: 0.2, along: 6, seg: 5 });
+      for (const s of [-1, 1]) { wisp([onHead(s * 0.8, ang(0.2), 0.02), onHead(s * 1.03, ang(0.06), 0.045), onHead(s * 1.1, ang(-0.1), 0.04), onHead(s * 1.02, ang(-0.16), 0.055)], 0.024); if (!picture) wisp([onHead(PI + s * 0.34, ang(-0.15), 0.02), onHead(PI + s * 0.42, ang(-0.23), 0.035), onHead(PI + s * 0.3, ang(-0.28), 0.06)], 0.02); }
+    };
+    M.wig_braids = k => {
+      const A = 0xec8b4c, T = 0x6fb7a6;
+      mop(k, { color: A, locks: 14, per: 3, rows: 9, tip: 0.12, part: 1.5, jag: 0.02, amp: 0.013, hem: line(0.125, -0.13, -0.2, 0.8, 1.05), up: w => 0.034 + 0.02 * sin(PI * w) });
+      for (const s of [-1, 1]) {
+        const p = [[s * 0.39, -0.1, 0.13], [s * 0.455, -0.21, 0.16], [s * 0.465, -0.34, 0.17], [s * 0.445, -0.46, 0.16]]; plait(k, p, 0.088, 8, A, { side: [0.55, 0, -s * 0.8] });
+        k.group(s * 0.442, -0.475, 0.16, {}, g => band(g, 0.034, 0.021, T)); lock(k, [[s * 0.442, -0.47, 0.16], [s * 0.445, -0.53, 0.162], [s * 0.455, -0.585, 0.165]], 0.052, A, { along: 5, shape: t => 0.6 + 0.55 * sin(PI * min(1, t * 1.1)) ** 0.8 - 0.4 * t });
+      }
+    };
+    M.wig_buns = k => {
+      const A = 0x5b6389; mop(k, { color: A, locks: 14, per: 3, rows: 9, tip: 0.05, part: 1.5, jag: 0.03, amp: 0.013, hem: line(0.112, -0.04, -0.19, 0.82, 1.05), up: w => 0.034 + 0.02 * sin(PI * w) });
+      for (const s of [-1, 1]) k.group(s * 0.265, 0.315, 0.03, { rz: -s * 0.66 }, g => { band(g, 0.098, 0.027, 0xf07f76); g.group(0, 0.085, 0, { ry: s }, q => bun(q, 0.15, A, { tall: 0.86, seg: 25 })); });
+    };
+    M.wig_perm = k => {
+      const A = 0x7a5140; mop(k, { color: tone(A, 0.88), locks: 10, per: 2, rows: 5, amp: 0, hem: line(0.17, -0.1, -0.2), up: 0.05 });
+      const puff = (a, t, r, up) => k.ball(...onHead(a, t, up), r, r * 0.95, r, A, { seg: 8 });
+      // A row along the hairline first, then the rest like the seeds of a sunflower.
+      for (let i = 0; i < 11; i++) { const a = lerp(-1.27, 1.27, i / 10); puff(a, ang(lerp(0.2, -0.09, ease(abs(a), 0.62, 1.27))), 0.064, 0.052); }
+      seeds(70, (a, q, i) => { const t = 0.08 + 2.0 * sqrt(q); if (R.ry * cos(t) > line(0.232, -0.1, -0.21, 0.8, 1.3)(a)) puff(a, t, 0.082 + 0.012 * sin(i * 5), 0.074 + 0.016 * sin(i * 3.1)); });
+    };
+    M.wig_wave = k => {
+      const A = 0xcfa27c; mop(k, { color: A, locks: 13, per: 3, rows: 9, tip: 0.1, lean: 0.1, part: 1.2, jag: 0.02, amp: 0.014, hem: line(0.16, -0.12, -0.16, 0.6, 1.0), up: w => 0.04 + 0.026 * sin(PI * w) });
+      // Long locks down the back, each waving a little later than the one before.
+      const n = 9; for (let i = 0; i < n; i++) {
+        const f = lerp(-1, 1, i / (n - 1)), a = PI + f * 1.72, inner = i % 2, L = lerp(0.62, 0.5, f * f) - inner * 0.03, at = (q, up) => { const y = lerp(0.06, -L + 0.06, q), w = 0.032 * sin(q * 9.5 + abs(f) * 2) * smooth(q * 3); const d = lerp(1, 0.94, q); return [sin(a + w * 1.4 * sign(f || 1)) * (R.rx + up + w) * d, y, -cos(a + w * 1.4 * sign(f || 1)) * (R.rz + up + w) * d]; };
+        lock(k, [0, 0.16, 0.32, 0.48, 0.64, 0.8, 0.92, 1].map(q => at(q, (inner ? 0.002 : 0.022) - 0.05 * (1 - smooth(q * 3.4)))), 0.086, A, { along: 13, seg: 7, shape: t => (0.5 + 0.5 * smooth(t * 3.4)) * (1 - 0.8 * smooth((t - 0.62) / 0.38)) });
+      }
+    };
+    M.wig_silver = k => {
+      const A = 0xecdfd8, D = 0xd2bfb8; mop(k, { color: D, locks: 10, per: 2, rows: 5, amp: 0, hem: line(0.18, -0.07, -0.2), up: 0.04 });
+      // Fresh out of the curlers: row upon row of small rolls, laid like bricks.
+      const roller = (a, t, tilt, r = 1) => k.sit(a, t, 0.042, tilt, g => g.ball(0, 0, 0, 0.116 * r, 0.068 * r, 0.074 * r, A, { seg: 9 }));
+      [-0.96, -0.58, -0.2, 0.2, 0.58, 0.96].forEach((a, i) => roller(a, ang(lerp(0.205, 0.1, ease(abs(a), 0.6, 1.1))), i % 2 ? 0.3 : -0.3, 0.98));
+      [[0.02, 1, 0], [0.35, 4, 0], [0.66, 7, 0], [0.98, 8, 0.86], [1.3, 9, 1.16], [1.6, 8, 1.3], [1.88, 7, 1.48]].forEach(([t, n, from], j) => { for (let i = 0; i < n; i++) roller(from ? lerp(from, TAU - from, (i + 0.5) / n) : (i + 0.5) / n * TAU, t, j % 2 ? 0.34 : -0.34); });
+    };
+    M.wig_daenggi = k => {
+      const A = 0x5a4741, S = 0xdc4a45, G = 0xffd27a;
+      mop(k, { color: A, locks: 16, per: 3, rows: 9, tip: 0.0, part: 1.7, jag: 0, amp: 0.009, rnd: 0.2, hem: line(0.175, -0.02, -0.235, 0.6, 1.25), up: w => 0.026 + 0.012 * sin(PI * w) });
+      const p = [[0, -0.11, 0.385], [0, -0.22, 0.42], [0, -0.36, 0.425], [0, -0.505, 0.405]]; plait(k, p, 0.108, 9, A, { end: 0.7 });
+      // The ribbon: tied round the end, its two halves hanging side by side.
+      k.group(0, -0.492, 0.41, {}, g => { g.ball(0, 0, 0, 0.066, 0.036, 0.06, S, { seg: 12 }); g.ball(0, 0.0, 0.05, 0.03, 0.028, 0.022, tone(S, 0.88), { seg: 8 }); });
+      for (const s of [-1, 1]) { const q = [[s * 0.012, -0.495, 0.435], [s * 0.034, -0.565, 0.437], [s * 0.05, -0.655, 0.427]]; k.strap(q, t => 0.07 + 0.03 * t, 0.022, s < 0 ? S : tone(S, 0.92), { along: 7, notch: 0.05, out: () => [0, 0, 1] }); k.ball(s * 0.041, -0.607, 0.446, 0.016, 0.016, 0.006, G, { seg: 8 }); }
+    };
+    M.wig_sangtu = k => {
+      const A = 0x6b554c, N = 0x453833;
+      mop(k, { color: A, locks: 18, per: 2, rows: 8, tip: 0.0, jag: 0, amp: 0.009, rnd: 0.2, hem: line(0.15, -0.02, -0.18, 0.85, 1.25), up: w => 0.024 + 0.014 * smooth(w * 1.4) });
+      // The headband of fine net, a ring on either side for its string.
+      const mid = a => ang(lerp(0.2, 0.06, ease(away(a), 0.6, 1.8))); k.strap(ngon(16, a => onHead(a, mid(a), 0.036)), 0.088, 0.02, N, { closed: true, along: 40, out: (x, y, z) => [x / R.rx ** 2, y / R.ry ** 2, z / R.rz ** 2] });
+      for (const s of [-1, 1]) k.sit(s * 1.42, mid(1.42), 0.048, 0, g => band(g, 0.02, 0.0095, 0xf3b84e));
+      // The topknot, tied at its foot, and the pin that keeps it.
+      k.group(0, TOP + 0.02, 0.01, { rx: 0.05 }, g => {
+        band(g, 0.062, 0.022, N); g.group(0, 0.095, 0, {}, q => bun(q, 0.098, A, { tall: 1.12, seg: 20 }));
+        g.rod([[0.01, 0.16, -0.03], [0.03, 0.212, -0.062]], 0.0135, 0xf3b84e, { along: 2, seg: 7 }); g.ball(0.032, 0.22, -0.066, 0.026, 0.024, 0.026, 0xf3b84e, { seg: 10 });
+      });
+    };
+    M.wig_mohawk = k => {
+      const C7 = [0xf58a8a, 0xf9ab72, 0xfbd46d, 0xa8d684, 0x7fcfc4, 0x82b4ec, 0xa99be6, 0xd896d8, 0xf58fb4], n = C7.length;
+      k.hood(a => ang(line(0.18, 0.0, -0.18, 0.85, 1.2)(a)), 0.014, 0x8a6b5e, { seg: 30, rows: 7 });
+      C7.forEach((c, i) => {
+        // Each a thick flame standing on the middle line of the head, seen from the side.
+        const q = i / (n - 1), L = 0.15 + 0.16 * sin(PI * min(1, q * 0.95 + 0.12)), at = (b, up) => [0, (R.ry + up) * cos(b), (R.rz + up) * sin(b)], b = lerp(-0.86, 1.98, q);
+        const p = at(b, -0.05); k.group(...p, { rx: b + 0.16 }, g => g.group(0, 0, 0, { ry: PI / 2 }, h => h.puff(ngon(20, e => [-0.128 * sin(e) * (1 - 0.3 * cos(e)), (L + 0.08) * (0.5 + 0.5 * cos(e))]), 0.2, c, { cy: (L + 0.08) * 0.42, rows: 6 })));
+      });
+    };
+    M.wig_cloud = k => {
+      const P = 0xffc0d3, S = 0xb4dcf8; mop(k, { color: P, locks: 10, per: 2, rows: 5, amp: 0, hem: line(0.18, -0.1, -0.2), up: 0.05 });
+      const puff = (a, t, r, up, c) => k.ball(...onHead(a, t, up), r, r * 0.94, r, c, { seg: 12 });
+      [-1.16, -0.8, -0.4, 0, 0.4, 0.8, 1.16].forEach((a, i) => puff(a, ang(lerp(0.25, 0.04, ease(abs(a), 0.5, 1.16))), 0.108, 0.06, i % 2 ? S : P));
+      seeds(26, (a, q, i) => { const t = 0.05 + 1.98 * sqrt(q); if (R.ry * cos(t) > line(0.27, -0.12, -0.24, 0.85, 1.35)(a)) puff(a, t, 0.158 + 0.018 * sin(i * 4), 0.09, i % 2 ? P : S); });
+    };
+  }
 })(window.Hall);
