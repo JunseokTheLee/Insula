@@ -7,9 +7,13 @@
 //                        Starts the music unless muted; safe to call again and again.
 //   sound.muted          remembered in this browser; before a choice, the site option hallSoundDefault
 //   sound.setMuted(on)
-//   sound.play(name, gain = 1)
+//   sound.play(name, gain = 1, kind = null)
 //                        'step' 'absorb' 'flower' 'sit' 'eat' 'gift' 'greet' 'door' 'pop'
-//                        and the cat's: 'meow', 'catEat' (one bite), 'purr' (2.3 s).
+//                        and the cat's: 'meow', 'catEat' (one bite), 'purr' (2.3 s), 'trill' (brrr-up?, how glad it
+//                        is), 'chirp' (a bird! a butterfly!), 'pounce' (down it comes, softly). kind: which cat it is
+//                        (Hall.catPlan.KINDS), for each has a voice of its own; the same as ever without it.
+//                        However many cats there are, only one calls at a time, and the more they have
+//                        called lately the quieter they get; one much nearer is let through.
 //                        gain 0-1, less for something further away
 //                        and when somebody says something (hall-feelings.js): 'glee' 'laugh' 'praise' 'clap'
 //                        (as fast as the doll claps) 'wow' 'tender' 'sleepy' 'rumble' (a hungry belly) 'hey'
@@ -56,6 +60,9 @@
   const BACK = 1.8;                  // the music growing again after mute or another tab
   const REST = 700;                  // ms from silence to switching the audio off
   const MAX_VOICES = 10;             // small sounds at a time
+  const CALL_GAP = 0.6, CALL_FOR = 6;            // seconds between two calls of cats, whoever they are · how long a call counts as lately
+  // How high each cat speaks: the small ones higher, the large and the sleepy ones lower.
+  const PITCH = { cheese: 1.04, mackerel: 0.98, calico: 1.07, tuxedo: 1.01, black: 0.92, white: 0.95, siamese: 0.86, persian: 0.89, russian: 1.10, fold: 0.97, munchkin: 1.16, bengal: 0.90 };
   const BITES = 1;                   // eating goes on for a while: this leaves it 5-11 dB under the music, and still clearly there
   const RATE = 24000;                // of the small sounds: nothing in them is above 10 kHz, and it halves work and memory
 
@@ -209,7 +216,7 @@
     }
 
     // ---------- the small sounds ----------
-    const made = new Map(), voices = new Set(), soonest = {};
+    const made = new Map(), voices = new Set(), soonest = {}; let calls = [];     // the cats' lately: { at, gain }
     function sample(name, v) {
       const key = name + v;
       if (!made.has(key)) {
@@ -222,16 +229,21 @@
     // or flower does not cost a frame.
     const ALL = Object.keys(SMALL).flatMap(name => Array.from({ length: SMALL[name].variants || 1 }, (_, v) => [name, v]));
     function warm() {
-      clearTimeout(warming); const next = ALL.find(([name, v]) => !made.has(name + v) && (outside || !SMALL[name].garden)); if (!next) return;
+      clearTimeout(warming); const next = ALL.find(([name, v]) => !made.has(name + v) && (outside || !SMALL[name].garden) && (settings.catsEnabled || !SMALL[name].friend)); if (!next) return;
       warming = setTimeout(() => { if (!playing) return; try { sample(...next); } catch (e) { return; } warm(); }, 150);
     }
-    function play(name, gain = 1) {
+    function play(name, gain = 1, cat = null) {
       if (!playing || !SMALL[name] || !(gain > 0) || SMALL[name].loop || (SMALL[name].garden && !outside)) return;
       try {
         const now = ctx.currentTime, kind = SMALL[name]; if (now < (soonest[name] || 0) || voices.size >= MAX_VOICES) return;
+        gain = Math.min(1, gain);
+        if (kind.call) {
+          calls = calls.filter(c => now - c.at < CALL_FOR); if (calls.some(c => now - c.at < CALL_GAP && gain < c.gain * 1.6)) return;
+          const heard = calls.length; calls.push({ at: now, gain }); gain /= 1 + 0.3 * heard;
+        }
         soonest[name] = now + (kind.gap || 0.08);
-        const src = ctx.createBufferSource(), g = ctx.createGain(), loose = kind.loose || 0;
-        src.buffer = sample(name, Math.floor(Math.random() * (kind.variants || 1))); src.playbackRate.value = 1 + (Math.random() - 0.5) * loose; g.gain.value = Math.min(1, gain) * (1 - Math.random() * loose * 3);
+        const src = ctx.createBufferSource(), g = ctx.createGain(), loose = kind.loose || 0, tone = kind.cat && Object.prototype.hasOwnProperty.call(PITCH, cat) ? PITCH[cat] : 1;
+        src.buffer = sample(name, Math.floor(Math.random() * (kind.variants || 1))); src.playbackRate.value = tone * (1 + (Math.random() - 0.5) * loose); g.gain.value = Math.min(1, gain) * (1 - Math.random() * loose * 3);
         src.connect(g); g.connect((kind.garden ? yard : effects).node); src.start(); voices.add(src);
         src.onended = () => { voices.delete(src); src.disconnect(); g.disconnect(); };
       } catch (e) { /* a small sound is never worth an error */ }
@@ -304,7 +316,9 @@
 
   // seconds · room: how much of the hall's echo · variants to choose from ·
   // gap: not again within · loose: how much pitch and loudness wander ·
-  // garden: only heard out there · loop: goes round without a seam.
+  // garden: only heard out there · loop: goes round without a seam ·
+  // cat: as high as that kind of cat speaks · call: one of the cats' calls, which take turns ·
+  // friend: only cats one can make friends with make it, so it is made ready only while there are any.
   const SMALL = {
     // A felt sole on floorboards. Heard a thousand times, so only just heard.
     step: { seconds: 0.16, room: 0.1, variants: 6, gap: 0.1, loose: 0.08, draw(s, v) {
@@ -362,7 +376,7 @@
 
     // The cat. A kitten's "nya-ong": up from a closed mouth, wide open on A, C
     // or F, and closing again as it falls.
-    meow: { seconds: 0.95, room: 0.3, variants: 3, gap: 0.4, loose: 0.05, draw(s, v) {
+    meow: { seconds: 0.95, room: 0.3, variants: 3, gap: 0.4, loose: 0.05, cat: true, call: true, draw(s, v) {
       const [len, loud, tune] = [[0.5, 0.19, [[0, 10], [0.3, 16.6], [0.58, 16], [1, 11]]], [0.42, 0.145, [[0, 14], [0.34, 19.7], [0.6, 19], [1, 14.5]]], [0.58, 0.17, [[0, 6], [0.28, 12.5], [0.6, 12], [1, 6.5]]]][v];
       s.voice(0, len, loud, tune, [[0, 0, 0.9], [0.1, 0.12, 1], [0.32, 1, 0.65], [0.55, 0.85, 0.48], [0.8, 0.28, 0.08], [1, 0, 0]]);
       s.breath(len * 0.15, len * 0.7, 1800, 5200, 0.012, 0.35);
@@ -375,11 +389,27 @@
       if (v % 2 === 0) s.voice(0.015, 0.15, 0.075, [[0, 8 + v], [0.4, 12 + v], [1, 7 + v]], [[0, 0, 0.5], [0.45, 0.9, 0.4], [1, 0, 0.2]]);
     } },
     // Out, in and out again: each breath is a row of round little beats, 25 a second.
-    purr: { seconds: 2.5, room: 0.2, gap: 2, draw(s) {
+    purr: { seconds: 2.5, room: 0.2, gap: 2, cat: true, draw(s) {
       for (const [from, len, rate, f, loud] of [[0, 0.86, 24.5, 300, 1], [0.9, 0.56, 27.5, 340, 0.7], [1.5, 0.86, 24, 292, 0.9]]) for (let t = 0; t < len; t += (1 + (s.rnd() - 0.5) * 0.08) / rate) {
         const at = from + t, e = loud * Math.sin(Math.PI * Math.min(1, (t + 0.03) / len)) ** 0.6 * smooth(at / 0.35) * smooth((2.36 - at) / 0.7) * (1 - s.rnd() * 0.25); if (e < 0.02) continue;
         s.ring(at, f * (1 + (s.rnd() - 0.5) * 0.06), 0.095 * e, 0.012, { of: PURR, rise: 0.01 }); s.breath(at, 0.036, 500, 2200, 0.037 * e, 0.35);
       }
+    } },
+
+    // "Brrr-up?": the tongue rolls behind a mouth that is all but closed, and the end goes up like a question.
+    trill: { seconds: 0.8, room: 0.3, variants: 3, gap: 0.8, loose: 0.05, friend: true, cat: true, call: true, draw(s, v) {
+      const [len, tune, rate] = [[0.44, [[0, 7], [0.45, 10], [0.75, 14.5], [1, 17]], 25], [0.36, [[0, 9.5], [0.5, 12.5], [1, 18]], 28], [0.52, [[0, 6], [0.35, 10.5], [0.6, 9.5], [1, 15.5]], 23]][v];
+      s.voice(0, len, 0.115, tune, [[0, 0.05, 0.3], [0.6, 0.18, 0.4], [0.85, 0.45, 0.55], [1, 0.1, 0.4]], { rate, deep: 0.8, until: 0.72 });
+    } },
+    // "Eh!": hardly there and over, once or twice. The chatter at a bird, as a small cat would whisper it.
+    chirp: { seconds: 0.55, room: 0.3, variants: 3, gap: 0.7, loose: 0.07, friend: true, cat: true, call: true, draw(s, v) {
+      const one = (t, len, loud, up) => { s.voice(t, len, loud, [[0, 15 + up], [0.3, 20 + up], [1, 13 + up]], [[0, 0.1, 0.8], [0.35, 0.75, 0.7], [1, 0.05, 0.5]]); s.breath(t, 0.03, 2200, 5600, 0.008, 0.2); };
+      [() => one(0, 0.13, 0.105, 0), () => { one(0, 0.1, 0.085, 1); one(0.145, 0.12, 0.1, 2.5); }, () => one(0, 0.16, 0.1, -2)][v]();
+    } },
+    // Four soft paws on grass or floorboards, the front ones first, and the air they push out.
+    pounce: { seconds: 0.45, room: 0.2, variants: 2, gap: 0.35, loose: 0.08, friend: true, draw(s, v) {
+      const f = v ? 1.08 : 0.96; s.breath(0, 0.09, 160, 1300, 0.10, 0.12);
+      s.ring(0, 205 * f, 0.13, 0.028, { of: HUM, bend: 7, slide: 0.02 }); s.ring(0.055, 175 * f, 0.15, 0.036, { of: HUM, bend: 6, slide: 0.022 }); s.breath(0.055, 0.12, 140, 1000, 0.11, 0.1);
     } },
 
     // What somebody says with one press. No voice, no words: a little tune each, whose moments are those of the
@@ -503,7 +533,8 @@
       // hollow of the mouth lets it be.
       // tune: [[moment 0-1, semitones above F4], …]
       // mouth: [[moment, 0 closed - 1 wide open, 0 "oh" - 1 "ee"], …]
-      voice(t, len, loud, tune, mouth) {
+      // roll: { rate, deep, until }    so many times a second the tongue all but shuts it, up to that moment
+      voice(t, len, loud, tune, mouth, roll) {
         const many = Math.round(len * RATE), v = new Float32Array(many), K = 9, a = new Float32Array(K + 1), da = new Float32Array(K + 1); let turn = rnd() * TAU, w = 0, shaky = 0, max = 1e-9;
         for (let i = 0; i < many; i++) {
           if (!(i & 31)) {
@@ -518,6 +549,7 @@
           }
           turn += w; const c = 2 * Math.cos(turn); let was = 0, is = Math.sin(turn), sum = 0;
           for (let h = 1; h <= K; h++) { a[h] += da[h]; sum += a[h] * is; const next = c * is - was; was = is; is = next; }
+          if (roll) sum *= 1 - roll.deep * (0.5 - 0.5 * Math.cos(TAU * roll.rate * i / RATE)) * smooth((roll.until - i / many) / 0.15);
           v[i] = sum; max = Math.max(max, Math.abs(sum));
         }
         for (let i = 0, p = Math.round(t * RATE); i < many && p < n; i++, p++) dry[p] += v[i] * loud / max;
