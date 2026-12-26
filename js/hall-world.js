@@ -646,7 +646,7 @@
     // js/hall.js) keeps its owner until I have left it: behind the door is always whoever's name I walked up to.
     let lodgers = [], inside = [], shut = null, due = false;
     function moveIn(anew) {
-      const homes = p && p.homes || [], had = inside, want = homes.map((_, i) => lodgers[i] || null), kept = homes.map((k, i) => !!world.homeKept && (!!had[i] || shut === i) && !!world.homeKept(k));
+      const homes = p && p.homes || [], had = inside, want = homes.map((_, i) => lodgers[i] || null), kept = homes.map((k, i) => !!world.homeKept && (!!had[i] || shut === i) && !(p.lots && p.lots[i].state === 'free') && !!world.homeKept(k));
       if (shut !== null && !kept[shut]) shut = null;
       kept.forEach((on, i) => {
         const who = had[i] || null, now = want[i]; if (!on || (who && now && who.id === now.id)) return;
@@ -737,6 +737,8 @@
         // In the garden past the stone figures at its gate, which would stand before the camera.
         const f = forward(door.yaw), far = arch ? 2.6 : p.room.kind === 'garden' ? 5 : 1.75, s = settle(door.x - f.x * far, door.z - f.z * far);
         world.spawn = { x: s.x, z: s.z, yaw: turnTo(door.yaw + Math.PI, 0) };
+        // Into the village one looks a little toward the sea: there the first houses are to be seen on a narrow screen, too.
+        if (p.lots) world.spawn.yaw -= Math.sign(door.x) * 0.95;
         if (p.intro) world.spawn.yaw = greeting(s.x, s.z);
       }
       else {
@@ -1358,7 +1360,13 @@
         if (b.r) { const n = b.r > 0.6 ? 12 : 6, k = (b.r + R) / Math.cos(Math.PI / n); for (let i = 0; i < n; i++) add(b.x + Math.cos((i + 0.5) * TAU / n) * k, b.z + Math.sin((i + 0.5) * TAU / n) * k); }
         else for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(b.x + sx * (b.w / 2 + R), b.z + sz * (b.d / 2 + R));
       }
-      const open = (a, b, but) => all.every(k => (but && but.includes(k)) || clears(a, b, k, TIGHT));
+      // Most of what stands about is far from the line between two places: that is seen at once.
+      const reach = all.map(k => { const w = k.a ? Math.abs(k.a.x - k.b.x) / 2 + k.r : k.r || k.w / 2, d = k.a ? Math.abs(k.a.z - k.b.z) / 2 + k.r : k.r || k.d / 2; return [k.x - w - TIGHT, k.x + w + TIGHT, k.z - d - TIGHT, k.z + d + TIGHT]; });
+      const open = (a, b, but) => {
+        const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), z0 = Math.min(a.z, b.z), z1 = Math.max(a.z, b.z);
+        for (let i = 0; i < all.length; i++) { const q = reach[i]; if (q[0] > x1 || q[1] < x0 || q[2] > z1 || q[3] < z0 || (but && but.includes(all[i]))) continue; if (!clears(a, b, all[i], TIGHT)) return false; }
+        return true;
+      };
       const links = nodes.map(() => []);
       nodes.forEach((a, i) => { for (let j = i + 1; j < nodes.length; j++) if (open(a, nodes[j])) { const d = Math.hypot(a.x - nodes[j].x, a.z - nodes[j].z); links[i].push([j, d]); links[j].push([i, d]); } });
       return { nodes, links, open, berths };
