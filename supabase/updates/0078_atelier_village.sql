@@ -101,7 +101,8 @@ $fn$;
 revoke execute on function public.atelier_listing(uuid) from public, anon, authenticated;
 
 -- ── 3. The list ─────────────────────────────────────────────────────────
--- atelier_village() → { ok, homes: [{ person: { id, username, name_en }, things, level, photos, at, follow }], me, reason }
+-- atelier_village() → { ok, homes: [{ person: { id, username, name_en, avatar }, things, level, photos, at, follow }], me, reason }
+--   person   as atelier_person (0070) has it, and avatar: the address of the profile picture, or null
 --   things   how many different things stand or hang in it
 --   photos   polaroids on its wall that I would see there
 --   at       when it was last arranged; null = never yet
@@ -126,7 +127,7 @@ begin
   -- (offset 0 keeps the ordered list apart: atelier_may is asked from the top
   -- down until there are forty, not for every atelier there is.)
   select coalesce(jsonb_agg(jsonb_build_object(
-           'person', public.atelier_person(h.owner_id),
+           'person', public.atelier_person(h.owner_id) || jsonb_build_object('avatar', h.avatar),
            'things', (select count(distinct e ->> 'key') from jsonb_array_elements(h.things) e),
            'level',  (select l.level from public.atelier_level(h.most) l),
            'photos', (select coalesce(sum(f.n), 0)
@@ -139,7 +140,7 @@ begin
   from (
     select c.*
     from (
-      select a.owner_id, a.things, a.most, a.furnished_at,
+      select a.owner_id, a.things, a.most, a.furnished_at, nullif(btrim(p.avatar_url), '') as avatar,
              exists (select 1 from public.user_saves f where f.saver_id = v_uid and f.saved_id = a.owner_id) as follow
       from public.ateliers a
       join public.profiles p on p.id = a.owner_id and btrim(coalesce(p.username, '')) <> ''

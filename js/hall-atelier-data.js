@@ -69,8 +69,8 @@
   const toListing = d => (d && typeof d === 'object' ? { who: ['all', 'follow', 'me'].includes(d.who) ? d.who : null, listed: d.listed === true, told: d.told === true } : null);
   function toHome(d) {
     const o = d && typeof d === 'object' ? d : {}, person = toPerson(o.person); if (!person.name || person.id === me.id) return null;
-    const at = Date.parse(o.at) ? o.at : null;
-    return { person, things: whole(o.things, 0), level: Math.min(plan().LEVELS.length, Math.max(1, whole(o.level, 1))), photos: whole(o.photos, 0), at, follow: o.follow === true };
+    const at = Date.parse(o.at) ? o.at : null, face = o.person.avatar, avatar = typeof face === 'string' && face.length < 2000 && safeHref(face) ? face : '';
+    return { person: { ...person, avatar }, things: whole(o.things, 0), level: Math.min(plan().LEVELS.length, Math.max(1, whole(o.level, 1))), photos: whole(o.photos, 0), at, follow: o.follow === true };
   }
   function toPhoto(d) {
     if (!d || typeof d !== 'object' || !whole(d.id, 0) || !d.scene || typeof d.scene !== 'object' || d.scene.v !== 1) return null;

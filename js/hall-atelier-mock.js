@@ -5,7 +5,7 @@
 //   ?mock&atelier=2 … 5   as it is on that level, with things in it; =full  level 5 and 60 things
 //   &room=atelier         begins in it (atelier-<my id>); &room=atelier-bot-0 … in that of a stroller
 //   &guest                looking on
-//   &village=0            nobody in the village (else eight homes: bot-0 I follow, bot-20 a very long name, bot-21 nothing in it,
+//   &village=0            nobody in the village (else eight homes: bot-0 I follow, bot-20 a very long name, every other one without a picture, bot-21 nothing in it,
 //                         bot-22 open only to those it follows, me among them); &novillage as before 0078
 //   &untold               mine is open to all, and I have not been told about the list
 // Whose may be entered: bot-0, 2, 3 … yes; bot-1 has shut it ('closed'), bot-4 has none. Every artist with a room has
@@ -52,6 +52,7 @@
       'bot-20': ['바람이 머무는 언덕 위의 작은 화실에서 고래를 그리는 수채화가 하늘별', 'Haneulbyeol, Who Paints Whales in a Small Studio on a Windy Hill'], 'bot-21': ['첫눈', null], 'bot-22': ['Lena Park', null], 'bot-23': ['귤따는오후', 'Tangerine Afternoon'], 'bot-24': ['모래알', 'Grain of Sand'] };
     // The village: who, how long ago it was arranged (hours). bot-21 has never been.
     const VILLAGE = params.get('village') === '0' ? [] : [['bot-0', 700], ['bot-2', 3], ['bot-22', 9], ['bot-20', 26], ['bot-3', 50], ['bot-23', 200], ['bot-24', 2000], ['bot-21', null]];
+    const FACES = { 'bot-0': 'cheer', 'bot-2': 'color', 'bot-20': 'find', 'bot-23': 'rest' };       // the others have no picture
     let listed = params.has('untold') ? null : how ? true : null;
     const papers = kind => { const l = items().filter(i => i.kind === kind); return l.length ? any(l).key : null; };
     function other(id) {
@@ -91,7 +92,7 @@
       },
       atelier_village: () => ({
         ok: true, reason: null, me: myId() ? listing() : null,
-        homes: VILLAGE.filter(([id]) => !may(id)).map(([id, h]) => { const s = stateOf(id); return { person: names(id), things: distinct(s), level: s.level, photos: photosOf(id).length, at: h == null ? null : new Date(Date.now() - h * 36e5).toISOString(), follow: id === 'bot-0' && !!myId() }; })
+        homes: VILLAGE.filter(([id]) => !may(id)).map(([id, h]) => { const s = stateOf(id); return { person: { ...names(id), avatar: FACES[id] ? `/hall/play-${FACES[id]}.webp` : null }, things: distinct(s), level: s.level, photos: photosOf(id).length, at: h == null ? null : new Date(Date.now() - h * 36e5).toISOString(), follow: id === 'bot-0' && !!myId() }; })
           .sort((a, b) => b.follow - a.follow || (b.at || '').localeCompare(a.at || '')),
       }),
       atelier_list: ({ p_on: on }) => { member(); listed = on === true; return { ok: true, me: listing(), reason: null }; },

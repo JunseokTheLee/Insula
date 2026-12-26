@@ -75,7 +75,8 @@
 //   …sell(key, ticket)               { ok, owned, fruits, got, reason: 'placed' | 'free' | 'none' | … }   one of it for half its price; not
 //                                    while every one stands in the room as it was saved last
 //   …hasVillage(settings)            is there a village at all; asks nobody, so it may be called for every menu
-//   …village(anew)                   { ok, homes: [{ person: { id, name }, things, level, photos, at, follow }], me: { who, listed, told } | null, missing }
+//   …village(anew)                   { ok, homes: [{ person: { id, name, avatar }, things, level, photos, at, follow }], me: { who, listed, told } | null, missing }
+//                                    avatar: the address of the profile picture as it is stored (show it by way of cdnUrl), or '';
 //                                    things: how many different ones stand in it; at: when it was last arranged, or null;
 //                                    follow: I follow its owner; missing: there is no village. Guests may ask, their me is null
 //   …list(on)                        { ok, me: { who, listed, told }, reason }     whether mine is on the list; open(who) never touches that
