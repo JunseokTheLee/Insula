@@ -51,7 +51,16 @@
 
     // ---------- what is known of it ----------
     // (Signed out, or somebody else now: the last one's cat is not theirs, whatever the answer.)
-    async function load() { if (!on()) return; const by = me.id; if (cat && known !== by) { changed(null); known = null; } const r = await D.mine(); if (r.ok && by === me.id) changed(r.cat); }
+    async function load() { if (!on()) return; const by = me.id; if (cat && known !== by) { changed(null); known = null; } const r = await D.mine(); if (r.ok && by === me.id) { changed(r.cat); tellFirst(); } }
+    // The treats for my first cat: in my bag at once, and told in a line, never in a window. They come when I claim one (claim); to whoever
+    // had one before, here. Told is what nothing has covered.
+    function firstTreats() { const f = D.first ? D.first() : null; if (f && h.took) for (const i of f.items) h.took(i.key, i.left); return f; }
+    let telling = false; const pause = ms => new Promise(go => setTimeout(go, ms));
+    async function tellFirst() {
+      if (!firstTreats() || telling) return; telling = true; const by = me.id, due = () => by === me.id && D.first();
+      while (due()) { await h.calm(); await pause(2500); await h.calm(); if (!due()) break; say(tr('catFirstCame', { n: D.first().n }), 6); await pause(1500); if (due() && !h.anyOpen()) D.told(); }
+      telling = false; if (D.first()) tellFirst();               // (it is somebody else by now)
+    }
     function changed(next) {
       const had = cat; known = me.id; life.cat = cat = next || null; const c = cats(), k = mates();
       if (c && c.mine) c.mine(cat); if (k && k.set) k.set(cat);
@@ -348,7 +357,7 @@
       const k = P.kind(kind); if (!k) return; if (cat && (cat.mine || cat.kind === kind)) { card(); return; }
       const go = button({ cls: 'h-btn main', icon: 'heart', text: tr(cat ? 'catLifeSwap' : 'catLifeClaim') }, () => { if (cat && (cat.treats || cat.pets)) { pop(); sure(kind); } else claim(kind, go); });
       const pet = button({ cls: 'h-btn soft', icon: 'pet', text: tr('catLifeStroke') }, chosen(() => { const c = cats() && cats().here.find(o => o.kind === kind); if (c) h.visit(c); }));
-      open('meet', P.say(k), null, top(kind, null), cat && note(tr('catLifeNow', { cat: title() }), 'heart'), row(go, pet), note(tr('catLifeMany'), 'people'), !(cat && cat.room) && note(tr('catLifeNeeds', { n: things() }), 'home')); shown.about = kind;
+      open('meet', P.say(k), null, top(kind, null), cat && note(tr('catLifeNow', { cat: title() }), 'heart'), row(go, pet), h.member() && !!D.may && D.may() > 0 && note(tr('catFirstMay', { n: D.may() }), 'cookie'), note(tr('catLifeMany'), 'people'), !(cat && cat.room) && note(tr('catLifeNeeds', { n: things() }), 'home')); shown.about = kind;
     }
     // What has grown between me and the first one would be lost: that is asked, here and nowhere else.
     function sure(kind) {
@@ -364,8 +373,9 @@
       // I may have a friend already and not have been told yet (a slow line): never lost without asking.
       if (known !== me.id) { await load(); if (known !== me.id || cat) { busy = false; press.removeAttribute('aria-disabled'); if (!cat) toast(tr('catLifeFailed')); else if (shown) meet(kind); return; } }
       const r = await D.claim(kind, old); busy = false; press.removeAttribute('aria-disabled');
-      if (!r.ok) { if (r.reason === 'signin') guest(); else if (['has', 'mine'].includes(r.reason) && r.cat) { changed(r.cat); if (shown) meet(kind); } else toast(tr('catLifeFailed')); return; }
-      close(); changed(r.cat); cheer(tr('catLifeClaimed'), 'heart', 0.3); say(tr('catLifeClaimedText'), 8);
+      if (!r.ok && !(r.reason === 'error' && r.cat && r.cat.kind === kind)) { if (r.reason === 'signin') guest(); else if (['has', 'mine'].includes(r.reason) && r.cat) { changed(r.cat); if (shown) meet(kind); } else toast(tr('catLifeFailed')); return; }
+      close(); changed(r.cat); cheer(tr('catLifeClaimed'), 'heart', 0.3); const f = firstTreats(), c = claimed(); if (!f) { say(tr('catLifeClaimedText'), 8); return; }
+      const tell = () => say(tr('catFirstClaimed', { n: f.n }), 8); tell(); D.told(); if (c && away(c) >= BESIDE) to(tell);       // up to it: there is the button for a treat
     }
 
     // The one I have claimed, or mine.
