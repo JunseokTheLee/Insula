@@ -334,7 +334,7 @@
   function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = `${src}?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); }); }
 
   // ---------- rooms ----------
-  async function enter(next, { from = null, at = null, first = false } = {}) {
+  async function enter(next, { from = null, at = null, first = false, back = null } = {}) {
     if (!next) return;
     const last = room; room = next; moving = true; root.classList.add('changing'); hideAsk(); if (said === placed) saidUntil = 0;
     const [zones, open] = await Promise.all([garden.before(next), atelier.before(next, last !== next ? last : null), first ? null : new Promise(r => setTimeout(r, reduced ? 0 : 260))]);
@@ -344,7 +344,7 @@
     if (zones) joinRooms({ rooms, byId, all });
     if (tray) { tray.close(); tray.update({}); } net.leave(); actors.clear(); if (greet) greet.leave(); if (feel) feel.leave(); garden.leave(); pads.leave(); box.leave(); atelier.leave(); flowers.clear(); if (eating) stopEating(); if (cats) cats.enter(null);
     if (hour == null || next.kind === 'main') hour = H.turn ? H.turn() : 0;       // (the very moment the doors in there are given their artists)
-    try { await world.openRoom(next, { rooms, from, at }); } catch (e) { console.error('hall room error:', e); fail('hallLoadFailed'); return; }
+    try { await world.openRoom(next, { rooms, from, at, back, out: next.kind === 'artist' ? outside() : null }); } catch (e) { console.error('hall room error:', e); fail('hallLoadFailed'); return; }
     if (room !== next) return;
     // Everybody comes in by the same door: a step to one side or the other, so
     // that those who stop there do not stand inside one another. Not before a
@@ -357,7 +357,7 @@
     actors.place(p.x, p.z, s.yaw); doorArmed = false; soakFor = 0; bound = faced = craving = wish = null;
     try { box.enter(next); } catch (e) { console.error('hall present box error:', e); }
     if (cats) cats.enter(next.kind === 'garden' || next.kind === 'atelier' ? null : next); garden.enter(next); atelier.enter(next); pads.enter(garden.zone); root.classList.toggle('garden', next.kind === 'garden');
-    $('hallRoomName').textContent = next.title; hide($('hallHome'), next.id === 'main');
+    $('hallRoomName').textContent = next.title; hide($('hallHome'), next.id === 'main'); homeName = homeName || $('hallHome').getAttribute('aria-label'); $('hallHome').setAttribute('aria-label', next.kind !== 'garden' && outside() ? tr('gardenCanGo') : homeName);
     document.title = `${next.title} | ${tr('hallTitle')} | Weavo`;
     readFlowers(next);
     if (member() && settings.hallShareEnabled !== false) net.join(next, myState());
@@ -376,9 +376,14 @@
   // from an artist's room one went to out of it, Back means the garden, and
   // from there the main room. So there are never more than two steps, whichever
   // way one goes, and going back to one of the two by oneself takes away what
-  // was stepped over. trail: which rooms Back leads to, the last one first in turn.
-  const trail = [];
-  function stepFrom(id) { trail.push(id); pushScreen(() => { trail.pop(); enter(byId.get(id) || byId.get('main'), { from: room.id }); }); }
+  // was stepped over. trail: which rooms Back leads to, the last one first in turn:
+  // { id, spot }, spot = the arch of the garden that leads to where I went.
+  // Whoever went out of the garden is on a walk from there until the garden or a
+  // main room is entered again: through other artists' rooms and ateliers, too.
+  // outside: that garden. An artist's door and the button above lead there then.
+  const trail = []; let homeName = '';
+  function outside() { const t = trail[trail.length - 1], r = t && byId.get(t.id); return r && r.kind === 'garden' ? r : null; }
+  function stepFrom(id, spot = null) { trail.push({ id, spot }); pushScreen(() => { trail.pop(); const to = byId.get(id); enter(to || byId.get('main'), { from: room.id, back: to ? spot : null }); }); }
   function stepsBack(n) { for (; n > 0; n--) { trail.pop(); popScreen(); } }
   function goTo(id) {
     const next = byId.get(id) || atelier.room(id); if (!next) return false; if (next === room || moving) return;
@@ -395,10 +400,11 @@
   function cross(next, at = null) {
     const from = room.id, yard = room.kind === 'garden', home = next.id === 'main'; if (tray) tray.close();      // its step of Back goes first, or the room's would go in its place
     if (covered) { covered = false; popScreen(); }
-    sound.play('door'); const there = enter(next, { from, at });                   // room is the new one from here on
+    const arch = yard ? world.doors.find(d => d.side && d.id === next.id) : null, garth = outside(), ends = garth && (next.kind === 'garden' || next.kind === 'main'), spot = garth === next ? trail[trail.length - 1].spot : null;
+    sound.play('door'); const there = enter(next, { from, at, back: spot });                   // room is the new one from here on
     if (from === 'main') stepFrom(from);
-    else if (yard && next.kind === 'artist') stepFrom(from);
-    else if (home ? trail.length : next.kind === 'garden' && trail.length && trail[trail.length - 1] !== 'main') stepsBack(home ? trail.length : 1);
+    else if (yard && next.kind === 'artist') stepFrom(from, arch && { x: arch.x, z: arch.z });
+    else if (home ? trail.length : ends) stepsBack(home ? trail.length : 1);
     else syncUrl();
     return there;
   }
@@ -478,7 +484,7 @@
       if (hit.kind === 'art') { if (actors.me.art === hit.art && !actors.me.walking) openViewer(hit.art); else walkToArt(hit.art); }
       else if (hit.kind === 'cat') { const p = actors.me.petting; if (hit.cat.eating || eating) toCat(hit.cat); else if (!p || p.cat !== hit.cat) visit(hit.cat); }      // (my hand is on it already)
       else if (hit.kind === 'seat') toSeat(actors.freeSeat(hit.seat.x, hit.seat.z, 2.2));
-      else if (hit.kind === 'door') { const d = hit.door, f = forward(d.yaw); walk({ x: d.x - f.x * 0.7, z: d.z - f.z * 0.7, yaw: d.yaw }, () => { if (!anyOpen()) goTo(d.id); }); world.turnTo(d.yaw); }      // (the menu may have been opened on the way: not from under it)
+      else if (hit.kind === 'door') { const d = hit.door, f = forward(d.yaw); walk({ x: d.x - f.x * 0.7, z: d.z - f.z * 0.7, yaw: d.yaw }, () => { if (!anyOpen()) goTo(d.to || d.id); }); world.turnTo(d.yaw); }      // (the menu may have been opened on the way: not from under it)
       else if (hit.kind === 'floor') walk({ x: hit.x, z: hit.z });
     };
     // On the window: walking by keys alone leaves the focus outside the hall. A
@@ -486,7 +492,7 @@
     for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => sound.unlock(), { passive: true, capture: true });
     $('hallPrev').onclick = () => step(-1); $('hallNext').onclick = () => step(1);
     $('hallTitle').onclick = () => { const a = gazing(); if (a) openViewer(a); else if (!garden.zone && !atelier.here) step(1); };
-    $('hallHome').onclick = () => goTo('main');
+    $('hallHome').onclick = () => { const yard = room.kind === 'garden' ? null : outside(); goTo(yard ? yard.id : 'main'); };
     const where = $('hallPeople').parentElement; where.onclick = () => { if (where.classList.contains('ask')) openPeople(); };
     where.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && where.classList.contains('ask')) { e.preventDefault(); openPeople(); } };
     const mute = $('hallSound'), showMute = () => { mute.setAttribute('aria-pressed', String(sound.muted)); mute.setAttribute('aria-label', tr(sound.muted ? 'hallSoundOn' : 'hallSoundOff')); mute.firstElementChild.className = `hi hi-sound${sound.muted ? '-off' : ''}`; };
@@ -939,7 +945,7 @@
     // Doors. Going up to a cat that is just by one is not going out.
     const near = world.doors.reduce((b, d) => { const k = Math.hypot(d.x - m.x, d.z - m.z); return !b || k < b.k ? { d, k } : b; }, null);
     const through = near ? near.d.reach || DOOR_RANGE : 0;       // the gates of the garden are wider
-    if (near) { if (!doorArmed) doorArmed = near.k > through + 0.6; else if (near.k < through && m.walking && !open) { if (wish) doorArmed = false; else { goTo(near.d.id); return; } } }
+    if (near) { if (!doorArmed) doorArmed = near.k > through + 0.6; else if (near.k < through && m.walking && !open) { if (wish) doorArmed = false; else { goTo(near.d.to || near.d.id); return; } } }
     if (eating) { eating.left -= dt; if (eating.left <= 0 || (eating.seat ? !m.seat : m.walking || m.hop)) stopEating(); else company(); }
     if (!$('hallAsk').hidden) { const p = actors.peers.get($('hallAsk').dataset.peer); if (!p || Math.hypot(p.x - m.x, p.z - m.z) > COMPANY_RANGE + 0.3) hideAsk(); }
     // Standing behind somebody, as the camera sees it: it goes round a little,

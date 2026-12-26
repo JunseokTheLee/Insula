@@ -11,11 +11,14 @@
 //   stick   { base, knob }: the joystick's two elements in the HUD
 //
 //   world.scene, world.camera, world.renderer
-//   await world.openRoom(room, { rooms, from, at })
+//   await world.openRoom(room, { rooms, from, at, out, back })
 //        takes the old room down and builds `room` (its shape: hall-data.js).
 //        rooms: every room, for the doors and their name plates. from: id of
 //        the room the visitor came out of (spawn at that door). at: id of an
-//        artwork to start in front of. Resolves as soon as the room can be
+//        artwork to start in front of. out: the Room an artist's room is left for when that is not the main room its
+//        door belongs to — the garden, for whoever came from there. Only the door's `to`, its title and what is seen
+//        through it change by that, in this browser alone. back: { x, z } of the arch in the garden one went out by, to
+//        come out of it again. Resolves as soon as the room can be
 //        shown; pictures may still be fading in. May be called again before
 //        it has finished (the visitor went elsewhere): the last call wins.
 //   world.room      the room that stands (null before the first)
@@ -27,13 +30,14 @@
 //                   y, w and h follow the picture's proportions and settle when it has loaded
 //   world.seats     [{ id, x, z, yaw, y, top }]; id: a short string, the same for everybody in the room;
 //                   y = the bench's wood, top = the surface of the cushion on it
-//   world.doors     [{ id, x, z, yaw, title, in, aside, shown, reach }]; id = the room behind it, yaw = heading
+//   world.doors     [{ id, to, x, z, yaw, title, in, aside, shown, reach }]; id = the room behind it, the same for
+//                   everybody; to = the one I get into, if that is another (`out` above); title = that one's; yaw = heading
 //                   walking through. For a cat that walks out: in { x, z } is behind the opening, 0.6 m past
 //                   the wall, aside { x, z } from there round the corner, where people in the room no longer
 //                   see it. shown is false while the camera is behind this wall, which is then left out:
 //                   nothing beyond the door may be drawn at that time, it would float in the air. reach: how near
 //                   one is taken through — only a gate of the garden has one, it is wider than a door. side: true for the two
-//                   beside the hall's own in the garden: nobody starts there on coming in
+//                   beside the hall's own in the garden: only who comes `back` out of it starts there
 //   world.doorTo(id, at)   the one of world.doors that leads to that room at the moment `at` (ms), or null. On which
 //                   place which artist's door stands changes every hour; a room that stands keeps its own until it is
 //                   opened again. What has to be the same for everybody, whenever they came in, asks this (the cats)
@@ -573,16 +577,17 @@
     const arch = (a, spring, d, n = 18) => { const out = [[-a, 0, d]]; for (let i = 0; i <= n; i++) { const t = Math.PI * (1 - i / n); out.push([Math.cos(t) * a, spring + Math.sin(t) * a, d]); } out.push([a, 0, d]); return out; };
 
     // ==================== opening a room ====================
-    async function openRoom(room, { rooms = [], from = null, at = null } = {}) {
+    async function openRoom(room, { rooms = [], from = null, at = null, out = null, back = null } = {}) {
       const turn = ++opening;
       close();
       const next = plan(room, rooms, settings);
+      if (out && room.kind === 'artist') for (const it of next.doors) { it.out = out; it.peek = null; }
       if (WIN && !windows && next.windows.length) {
         // The sea's picture is asked for once. A slow line must not keep the room shut: the windows are then put in later.
         if (!windowsComing) windowsComing = H.window.create({ THREE, reduced }).then(w => { if (gone) { w.dispose(); return; } windows = w; glaze(); }, e => { console.error('hall window error:', e); });
         await Promise.race([windowsComing, wait(1500)]); if (turn !== opening) return;
       }
-      p = next; p.rooms = rooms; build(); tell(); world.catWalk = p.catWalk || strolls(); place(from, at);
+      p = next; p.rooms = rooms; build(); tell(); world.catWalk = p.catWalk || strolls(); place(from, at, back);
       const sizes = hangPictures(); lettering(); introduce();
       // With their sizes known the frames need not change under the visitor's eyes. Not worth waiting long for.
       await Promise.race([p.land ? p.land.ready : sizes, wait(1100)]);
@@ -624,13 +629,14 @@
       return turnTo(yaw, 0);
     }
     // Where the visitor stands at first.
-    function place(from, at) {
-      const art = at != null && world.arts.find(a => String(a.work.id) === String(at)), door = world.doors.find(d => d.id === from && !d.side) || (p.room.kind !== 'main' ? world.doors[0] : null);
+    function place(from, at, back) {
+      const art = at != null && world.arts.find(a => String(a.work.id) === String(at)), off = d => Math.hypot(d.x - back.x, d.z - back.z);
+      const arch = (back && world.doors.filter(d => d.side && off(d) < 3).sort((a, b) => off(a) - off(b))[0]) || null, door = arch || world.doors.find(d => d.id === from && !d.side) || (p.room.kind !== 'main' ? world.doors[0] : null);
       if (art) world.spawn = { ...art.stand };
       else if (p.enter) world.spawn = { ...settle(p.enter.x, p.enter.z), yaw: p.enter.yaw };
       else if (door) {
         // In the garden past the stone figures at its gate, which would stand before the camera.
-        const f = forward(door.yaw), far = p.room.kind === 'garden' ? 5 : 1.75, s = settle(door.x - f.x * far, door.z - f.z * far);
+        const f = forward(door.yaw), far = arch ? 2.6 : p.room.kind === 'garden' ? 5 : 1.75, s = settle(door.x - f.x * far, door.z - f.z * far);
         world.spawn = { x: s.x, z: s.z, yaw: turnTo(door.yaw + Math.PI, 0) };
         if (p.intro) world.spawn.yaw = greeting(s.x, s.z);
       }
@@ -784,17 +790,35 @@
       // the side that fewer people can look into, unless the little room of a door close by is there.
       const beside = s => Math.min(3.9, ...w.items.filter(o => isDoor(o) && o.room && (o.u - u) * s > 0).map(o => Math.abs(o.u - u))), l = beside(-1), r = beside(1), s = l === r ? (u > 0 ? -1 : 1) : l > r ? -1 : 1, more = clamp(Math.max(l, r) - 2.95, 0, 0.45);
       const hw = 1.4, cx = u + s * more / 2, wide = hw * 2 + more, side = k => u + k * (hw + (k === s ? more : 0)), h = 3, z0 = -WALL.t, z1 = -WALL.t - DOOR.deep, glow = (cx, cy, R, c0, c1) => { const A = new THREE.Color(c0), B = new THREE.Color(c1), C = new THREE.Color(); return (x, y) => C.copy(A).lerp(B, clamp(Math.hypot(x - cx, y - cy) / R, 0, 1)); };
-      plain.add(new THREE.PlaneGeometry(wide, h, 7, 6), null, cx, h / 2, z1, { paint: glow(u - cx, 0.1, 1.9, '#fff8e6', '#ffe0ae') });
-      for (const k of [-1, 1]) plain.add(new THREE.PlaneGeometry(DOOR.deep, h), k < 0 ? 0xffe9c6 : 0xf9d9ab, side(k), h / 2, (z0 + z1) / 2, { ry: -k * Math.PI / 2 });
-      plain.add(new THREE.PlaneGeometry(wide, DOOR.deep + WALL.t), 0xeed29d, cx, 0.002, z1 / 2, { rx: -Math.PI / 2 });
-      plain.add(new THREE.PlaneGeometry(wide, DOOR.deep), 0xfff3da, cx, h, (z0 + z1) / 2, { rx: Math.PI / 2 });
-      plain.box(cx, 0.085, z1 + 0.03, wide, 0.17, 0.05, 0xd99b52);
+      if (it.out && it.out.kind === 'garden') outdoors(lit, plain, { u, cx, wide, side, h, z0, z1 });
+      else {
+        plain.add(new THREE.PlaneGeometry(wide, h, 7, 6), null, cx, h / 2, z1, { paint: glow(u - cx, 0.1, 1.9, '#fff8e6', '#ffe0ae') });
+        for (const k of [-1, 1]) plain.add(new THREE.PlaneGeometry(DOOR.deep, h), k < 0 ? 0xffe9c6 : 0xf9d9ab, side(k), h / 2, (z0 + z1) / 2, { ry: -k * Math.PI / 2 });
+        plain.add(new THREE.PlaneGeometry(wide, DOOR.deep + WALL.t), 0xeed29d, cx, 0.002, z1 / 2, { rx: -Math.PI / 2 });
+        plain.add(new THREE.PlaneGeometry(wide, DOOR.deep), 0xfff3da, cx, h, (z0 + z1) / 2, { rx: Math.PI / 2 });
+        plain.box(cx, 0.085, z1 + 0.03, wide, 0.17, 0.05, 0xd99b52);
+      }
       // Its outsides, seen when the room is looked at from above.
       const zm = (z0 + z1) / 2 - 0.04, dp = DOOR.deep + 0.08;
       for (const k of [-1, 1]) plain.add(new THREE.PlaneGeometry(dp, h + 0.4), 0xf3d6ab, side(k) + k * 0.06, h / 2 - 0.13, zm, { ry: k * Math.PI / 2 });
       plain.add(new THREE.PlaneGeometry(wide + 0.12, h + 0.4), 0xeecb9a, cx, h / 2 - 0.13, z1 - 0.08, { ry: Math.PI });
       plain.add(new THREE.PlaneGeometry(wide + 0.12, dp), 0xfff0d2, cx, h + 0.07, zm, { rx: -Math.PI / 2 });
-      const f = on(w, u, 0); it.door = { id: it.room.id, x: f.x, z: f.z, yaw: turnTo(w.yaw, 0), title: it.room.title, in: on(w, u, -WALL.t - 0.6), aside: on(w, side(s) - s * 0.32, -WALL.t - 0.2), get shown() { return !!w.group && w.group.visible; } };
+      const f = on(w, u, 0); it.door = { id: it.room.id, to: (it.out || it.room).id, x: f.x, z: f.z, yaw: turnTo(w.yaw, 0), title: (it.out || it.room).title, in: on(w, u, -WALL.t - 0.6), aside: on(w, side(s) - s * 0.32, -WALL.t - 0.2), get shown() { return !!w.group && w.group.visible; } };
+    }
+    // The garden in the little room behind a door, for whoever goes back out there: sky, a strip of sea, a hedge, grass and a path.
+    function outdoors(lit, plain, { u, cx, wide, side, h, z0, z1 }) {
+      const A = new THREE.Color(), B = new THREE.Color(), blend = (c0, c1, k) => A.set(c0).lerp(B.set(c1), clamp(k, 0, 1)), sky = (x, y) => blend('#d9f3fb', '#6fc0f3', y / 2.7 + 0.35), mid = (z0 + z1) / 2, r = H.util.rng(41);
+      plain.add(new THREE.PlaneGeometry(wide, h, 1, 8), null, cx, h / 2, z1, { paint: sky });
+      plain.add(new THREE.PlaneGeometry(wide, 0.8, 1, 3), null, cx, 0.76, z1 + 0.02, { paint: (x, y) => blend('#7fe0dc', '#3aa6dc', y / 0.4) });
+      for (const k of [-1, 1]) plain.add(new THREE.PlaneGeometry(DOOR.deep, h, 1, 8), null, side(k), h / 2, mid, { ry: -k * Math.PI / 2, paint: sky });
+      plain.add(new THREE.PlaneGeometry(wide, DOOR.deep), 0x77c4f4, cx, h, mid, { rx: Math.PI / 2 });
+      plain.add(new THREE.PlaneGeometry(wide, DOOR.deep + WALL.t, 5, 4), null, cx, 0.002, z1 / 2, { rx: -Math.PI / 2, paint: (x, y) => blend('#a9d86c', '#c9e986', 0.5 + 0.5 * Math.sin(x * 2.1 + y * 1.7)) });
+      for (const [x, y, k] of [[-0.42, 2.2, 1], [-0.12, 2.12, 0.75], [0.48, 1.75, 0.7]]) plain.ball(u + x, y, z1 + 0.05, 0.27 * k, 0.12 * k, 0.03, 0xffffff, { seg: 12 });
+      plain.add(new THREE.PlaneGeometry(wide, 0.44), 0x86bb4e, cx, 0.22, z1 + 0.04);
+      for (let i = 0; i < 8; i++) { const q = 0.27 + r() * 0.12; lit.ball(cx + ((i + 0.5) / 8 - 0.5) * (wide - 0.5), 0.3 + r() * 0.14, z1 + 0.28 + (i % 2) * 0.15, q, q * 0.92, 0.25, [0x8cc152, 0x9ccb5c, 0x82b94c][i % 3], { seg: 14 }); }
+      const left = [], right = []; for (let i = 0; i <= 10; i++) { const k = i / 10, x = u + Math.sin(k * 3) * 0.25 * k, half = 0.5 - 0.24 * k, z = (z1 + 0.42) * k; left.push([x - half, 0.006, z]); right.push([x + half, 0.006, z]); }
+      plain.add(ribbon(right, left), 0xf6deb2);
+      for (let i = 0; i < 8; i++) { const x = u + (i % 2 ? 1 : -1) * (0.5 + r() * 0.35), z = z0 - 0.25 - r() * (DOOR.deep - 0.8), y = 0.12 + r() * 0.08; lit.cyl(x, y / 2, z, 0.008, 0.01, y, 0x7fae48, { seg: 4 }); lit.ball(x, y + 0.02, z, 0.05, 0.05, 0.05, [0xff9ec4, 0xffd24d, 0xfffaf0, 0xc9a7ee][i % 4], { seg: 8 }); }
     }
 
     // ---- the floor ----
@@ -1094,7 +1118,7 @@
         geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(mine.length * 12), 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(index);
         const m = new THREE.Mesh(geo, w.material ? w.material(map) : mat); m.renderOrder = 2; m.frustumCulled = false; (w.group || w.root).add(m); m.updateMatrix(); m.matrixAutoUpdate = false; for (const k of mine) moveLabel(k.it);
       }
-      const text = cells.map(k => (k.it.work ? k.it.work.title + k.it.work.artistName : k.it.words || nameOf(k.it.room))).join(''), turn = opening;
+      const text = cells.map(k => (k.it.work ? k.it.work.title + k.it.work.artistName : k.it.words || nameOf(k.it.out || k.it.room))).join(''), turn = opening;
       const draw = () => { if (turn !== opening) return; g.clearRect(0, 0, c.width, c.height); for (const k of cells) (k.it.work ? drawPlate : drawSign)(g, k); map.needsUpdate = true; };
       draw(); (H.fontReady ? H.fontReady(text) : Promise.resolve()).then(draw, draw);
     }
@@ -1130,7 +1154,7 @@
       g.shadowColor = 'rgba(96,48,12,.32)'; g.shadowBlur = 10; g.shadowOffsetY = 5; g.fillStyle = t[2]; card(g, 18, 20, w - 36, h - 38, 44); g.fill(); g.shadowColor = 'transparent';
       g.fillStyle = '#fffdf7'; card(g, 18, 12, w - 36, h - 38, 44); g.fill();
       g.strokeStyle = t[1]; g.lineWidth = 4; g.setLineDash([11, 9]); card(g, 28, 22, w - 56, h - 58, 34); g.stroke(); g.setLineDash([]);
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#5a3f30'; write(g, k.it.words || nameOf(k.it.room), w / 2, h * 0.455, w - 110, 58, 30, H.FONT || SANS); g.restore();
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#5a3f30'; write(g, k.it.words || nameOf(k.it.out || k.it.room), w / 2, h * 0.455, w - 110, 58, 30, H.FONT || SANS); g.restore();
     }
 
     // ==================== places on the floor ====================
