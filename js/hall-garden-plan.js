@@ -70,8 +70,9 @@
 // artist whose arch is on that side, too. Of whom and which is the same for everybody, from the rooms and the hour alone:
 //   Hall.gardenPlan.artists(rooms, turn) -> [Room], two at most: those whose turn comes next after the two whose doors stand
 //            in the main room's far wall. With three artists the second is one of those two again, with two it is they
-//   Hall.gardenPlan.lead(room, turn) -> Work, or null: a random one of the room's, but not the one that hangs in a main room
-//            in that hour (Hall.leadOf), unless there is no other
+//   Hall.gardenPlan.lead(room, turn, day) -> Work, or null: a random one of the room's, but not the one that hangs in a main
+//            room on that day (Hall.leadOf), unless there is no other
+//            turn, day: Hall.turn() and Hall.today() if left out
 //   world.doors       has those two as well, side: true: out of an artist's room one still comes back to the main room, and
 //            whoever comes into the garden from anywhere begins before the hall's own door
 //   world.arts        the two pictures, in the shape of those indoors, lead: the id of the artist's room
@@ -217,11 +218,16 @@
   const roomId = n => (n > 1 ? `garden-${n}` : 'garden');
 
   // Whose rooms one gets into from here, and what shows them (THE WAY TO THE ARTISTS' ROOMS, above).
-  const now = () => (H.turn || H.today)();
-  function artists(rooms, turn = now()) { const all = H.artistRooms(rooms, turn); return all.length < 3 ? all : [...all.slice(2), ...all.slice(0, 2)].slice(0, 2); }
-  function lead(room, turn = now()) {
-    const hung = H.leadOf(room, turn), free = room.works.filter(w => w !== hung), list = free.length ? free : room.works;
-    return list.length ? list[Math.floor(H.util.rng(H.util.hash(`${room.id}|${turn}`))() * list.length)] : null;
+  // (While a new version arrives, an older hall-core.js may still be the one that answers: then the arches stay as they were.)
+  const now = () => (H.turn ? H.turn() : 0);
+  function artists(rooms, turn = now()) {
+    const all = H.turn && H.artistRooms ? H.artistRooms(rooms, turn) : [], main = rooms.find(r => r.kind === 'main'); if (all.length < 3) return all;
+    const front = (main && H.world && H.world.doorsOf ? H.world.doorsOf(main, rooms, turn).filter(r => r.kind === 'artist') : all).slice(0, 2), next = all.filter(r => !front.includes(r));
+    return [...next, ...front].slice(0, 2);
+  }
+  function lead(room, turn = now(), day = H.today()) {
+    const hung = H.leadOf(room, day), free = room.works.filter(w => w !== hung), list = free.length ? free : room.works;
+    return list.length ? list[Math.floor(H.util.rng(H.util.hash(`${room.id}|${day}|${turn}`))() * list.length)] : null;
   }
 
   const POSIES = 12, TENDED = Object.freeze({ stones: 3, butterfly: 12, house: 20, petals: 35 });      // TENDING, above
