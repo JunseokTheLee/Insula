@@ -11,6 +11,13 @@
 //                                  read it again afterwards instead of writing over it
 //   body.stop()                    a trick is broken off, gently
 //   body.hand()                    where a palm belongs that strokes it, { x, y, z } in the world: its head
+//   body.wear(wear) -> Promise            wear.patches: its owner's (look.patches), for the scarf made of them (artscarf); without any it has
+//                                  a pattern of flowers. Resolved once everything can be seen. It costs no draw call
+//   body.anchor(name)              'head' (over it) 'neck' (under its chin) 'back' 'mouth'; anything else: the whole cat
+//   body.carry('flower' | 'ball' | 'fish' | 'gift' | null)      what it has in its mouth while it walks about
+//   'hold' and 'lap'               whoever holds it writes body.at every frame, after doll.update(): Object.assign(body.at,
+//                                  doll.nest('arms' | 'lap')); doll.cradle(…) puts the arms round it (js/hall-doll.js)
+//   Hall.catBody.picture(kind, size, wear) -> canvas      empty at first; canvas.ready: a promise, once it is drawn
 //   Hall.catBody.warm(THREE, kind) makes a kind ready before it is seen: its coat takes a moment to paint
 //   Hall.catBody.parts             for js/hall-cat.js alone: the cats the hall has had since December, the
 //                                  way they were, while the option is off
@@ -528,7 +535,7 @@
       trunk(x, y, z) {
         let g = Math.pow(1 + y * y, 0.42) * (1 - 0.10 * between(y, -0.2, 0.9) + 0.03 * between(-y, 0, 0.6));
         if (hair) { const a = Math.atan2(x, -z); g *= 1 + hair * (0.030 * Math.sin(a * 7 + y * 9) + 0.10 * between(z, -0.1, 0.9) * (1 - y * y)); }                 // long hair hangs lower at its sides and belly
-        return [x * RX * g, z * -RY * g * (z > 0 ? 1.05 : 1), -y * LEN];
+        return [-x * RX * g, z * -RY * g * (z > 0 ? 1.05 : 1), -y * LEN];      // (x turned as well: its outside stays outside)
       },
       head(x, y, z) {
         const cheeks = Math.exp(-(((z + 0.38) / 0.42) ** 2)), nose = k.snout ? k.snout * between(y, 0.72, 0.98) * between(-z, -0.15, 0.25) : 0;
@@ -674,7 +681,7 @@
     // Down on its side and over on its back, wriggling with pleasure.
     belly: { T: 5.0, say: [[1.4, 'purr'], [3.2, 'purr']], pose(u, { pose, more, ext, k, way }) {
       const q = hill(u, 0.55, 1.35, 4.0, 4.7), w = Math.sin(u * 4.4) * q; blend(pose, POSES.loaf, k); blend(pose, POSES.belly, q); ext.roll = way * (2.62 * q + 0.16 * w); ext.up = 0.030 * q; ext.side = -way * 0.05 * q;
-      pose.bend += 0.55 * w; pose.hroll -= way * 1.70 * q; pose.hyaw += 0.22 * w; pose.hy += 0.020 * q; for (let i = 0; i < 4; i++) { pose.f[i * 4 + 1] += 0.016 * Math.sin(u * 5.2 + i * 1.9) * q; pose.f[i * 4 + 2] += 0.014 * Math.cos(u * 4.1 + i * 2.3) * q; } pose.eye *= 1 - hill(u, 1.8, 2.2, 3.2, 3.6); more.flick = 0.10 * Math.sin(u * 3) * q; } },
+      pose.bend += 0.55 * w; pose.hroll -= way * 2.25 * q; pose.hyaw += 0.22 * w; pose.hpitch -= 0.60 * q; pose.hy += 0.012 * q; for (let i = 0; i < 4; i++) { pose.f[i * 4 + 1] += 0.016 * Math.sin(u * 5.2 + i * 1.9) * q; pose.f[i * 4 + 2] += 0.014 * Math.cos(u * 4.1 + i * 2.3) * q; } pose.eye *= 1 - hill(u, 1.8, 2.2, 3.2, 3.6); more.flick = 0.10 * Math.sin(u * 3) * q; } },
     // Once round after its own tail.
     spin: { T: 1.9, say: [[0.2, 'trill']], pose(u, { P, pose, ext, k, way }) { const q = smooth((u - 0.15) / 1.45); ext.turn = way * TAU * q; const v = hill(u, 0.15, 0.5, 1.2, 1.6); P.paces(q * 3.2, v, TURN_REACH * 1.2, 0, way / TURN_R, P.PHASE); pose.bend += way * 0.9 * v; pose.hyaw += way * 0.45 * v; pose.tcy -= way * 0.10 * v; pose.tpitch += 0.4 * k; } },
     // Left paw, right paw, left paw: like kneading dough.
@@ -764,6 +771,75 @@
   }, PEN2 = 0x5a3f30;
   function propOf(THREE, key) { if (!props.has(key)) { const s = H.sculpt(THREE); THING[key](s); const g = s.geometry(); g.userData.shared = true; props.set(key, g); } return new THREE.Mesh(props.get(key), H.matt(THREE)); }
 
+  // ---------- dressing ----------
+  // Where things go on a cat of this shape, as it is modelled, standing (Hall.catWear.build cuts them to it):
+  //   trunk(a, z, off)   a point on its body: a radians from the middle of its back to its right, z along it, off the fur
+  //   neck(a, off) · tangent(a, u, v, off)      round the crease between chest and head, a from the front to its right; from there u along it and v up
+  //   crown(a, y, off)   round its head, y above the middle · under, top, temple, brow(x, y), over(z)      the places things sit at, their -z to the front
+  const fits = new Map();
+  function fitOf(THREE, made) {
+    if (fits.has(made.key)) return fits.get(made.key); const k = made.k, S = k.shape, P = parts(k), { RX, RY, LEN, R } = P, h = [0, Y + NECK[1] + S.neck, boneZ(SPINE - 1) + NECK[2]], M4 = (x, y, z, rx = 0, ry = 0, rz = 0) => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')).setPosition(x, y, z);
+    const round = (a, z) => { const y = clamp(-z / LEN, -0.985, 0.985), r = Math.sqrt(1 - y * y), p = P.trunk(-Math.sin(a) * r, y, -Math.cos(a) * r); return [p[0], p[1]]; };
+    const trunk = (a, z, off = 0) => { const [x, y] = round(a, z), nx = Math.sin(a) / RX, ny = Math.cos(a) / RY, l = Math.hypot(nx, ny); return [x + nx / l * off, Y + y + ny / l * off, z]; };
+    const inTrunk = (x, y, z) => { if (Math.abs(z) > LEN * 0.98) return false; const dy = y - Y, a = Math.atan2(x / RX, dy / RY), [px, py] = round(a, z); return Math.hypot(x, dy) < Math.hypot(px, py); };
+    const inHead = (x, y, z) => Math.hypot(x / (R[0] * 1.03), (y - h[1]) / R[1], (z - h[2]) / R[2]) < 1, ruff = k.hair > 0.5 ? (x, y, z) => Math.hypot(x / 0.146, (y - Y - 0.014) / 0.118, (z - boneZ(SPINE - 1) - 0.016) / 0.092) < 1 : () => false;
+    // the crease: a plane between chest and head, and in every direction in it as far out as either of them reaches
+    const from = [Y, boneZ(SPINE - 1) + 0.020], dl = Math.hypot(h[1] - from[0], h[2] - from[1]), d = [(h[1] - from[0]) / dl, (h[2] - from[1]) / dl], N = 40; let c = null, ring = null, least = 9;
+    const cut = s => {
+      const m = [from[0] + d[0] * dl * s, from[1] + d[1] * dl * s], out = []; let sum = 0;
+      for (let i = 0; i < N; i++) { const a = i / N * TAU, x = Math.sin(a), f = Math.cos(a); let r = 0.03; while (r < 0.19 && (inTrunk(x * r, m[0] + d[1] * f * r, m[1] - d[0] * f * r) || inHead(x * r, m[0] + d[1] * f * r, m[1] - d[0] * f * r) || ruff(x * r, m[0] + d[1] * f * r, m[1] - d[0] * f * r))) r += 0.002; out.push(r); sum += r; }
+      return { m, out, sum };
+    };
+    let best = 0.25; for (let s = 0.25; s < 0.62; s += 0.03) { const { sum } = cut(s); if (sum < least) { least = sum; best = s; } }
+    ({ m: c, out: ring } = cut(best - 0.10));      // a little down from there, where one sees it under the chin
+    ring = ring.map((_, i) => (ring[(i + N - 1) % N] + 2 * ring[i] + ring[(i + 1) % N]) / 4);
+    const far = a => { const q = ((a / TAU) % 1 + 1) % 1 * N, i = Math.floor(q); return lerp(ring[i % N], ring[(i + 1) % N], q - i); };
+    const neck = (a, off = 0) => { const r = far(a) + off, f = Math.cos(a) * r; return [Math.sin(a) * r, c[0] + d[1] * f, c[1] - d[0] * f]; };
+    const tangent = (a, u, v, off = 0) => { const p = neck(a + u / far(a), off); return [p[0], p[1] + d[0] * v, p[2] + d[1] * v]; };
+    const crown = (a, y, off = 0) => { const z = clamp(y / (R[1] * 0.96), -0.95, 0.95), r = Math.sqrt(1 - z * z), p = P.head(Math.sin(a) * r, Math.cos(a) * r, z), l = Math.hypot(p[0], p[1], p[2]) || 1; return [h[0] + p[0] * (1 + off / l), h[1] + p[1] * (1 + off / l), h[2] + p[2] * (1 + off / l)]; };
+    const chin = neck(0, 0.004), up = crown(0.92, R[1] * 0.62, 0.004), run = z => { const v = clamp(MID - z / k.long / STEP, 0, SPINE - 1.0001), i = Math.floor(v); return [i, i + 1, smooth(v - i)]; };
+    const fit = { RX, RY, LEN, R, trunk, neck, tangent, crown, chest: k.girth[1], headBone: HEAD, chestBone: SPINE - 1, spine: run, headUp: k.head[1],
+      neckSkin: [SPINE - 1, HEAD, 0.6], under: M4(chin[0], chin[1], chin[2] - 0.004), top: M4(0, h[1] + R[1] * 0.955, h[2] + 0.004, 0.06), temple: M4(up[0], up[1], up[2], -0.30, -0.62, -0.30),
+      brow: (x, y) => { const Q0 = Math.sqrt(Math.max(0, 1 - (x / R[0]) ** 2 - (y / R[1]) ** 2)); return M4(x, h[1] + y, h[2] + P.head(x / R[0], Q0, y / R[1])[2] - 0.004, Math.atan2(y / R[1], Q0) * 0.8); },
+      over: z => { const e = 0.01, a = trunk(0, z - e)[1], b = trunk(0, z + e)[1]; return M4(0, trunk(0, z)[1], z, Math.atan2(a - b, 2 * e)); } };
+    fits.set(made.key, fit); return fit;
+  }
+  // The cat's own model with what it wears sewn on: still one mesh, in one go.
+  function sewn(THREE, geo, pieces, own) {
+    const n0 = geo.attributes.position.count, n = pieces.reduce((s, p) => s + p.geo.attributes.position.count, n0), at = { position: 3, normal: 3, color: 3, uv: 2, skinIndex: 4, skinWeight: 4 }, out = {}, index = Array.from(geo.index.array);
+    for (const name in at) { out[name] = name === 'skinIndex' ? new Uint16Array(n * 4) : new Float32Array(n * at[name]); out[name].set(geo.attributes[name].array); }
+    if (own) for (let i = 0; i < n0; i++) out.uv[i * 2 + 1] = 0.5 + out.uv[i * 2 + 1] / 2;      // its coat is the upper half of a sheet of its own
+    let from = n0;
+    for (const { geo: g, skin, pattern } of pieces) {
+      const p = g.attributes.position, m = p.count; for (const name of ['position', 'normal', 'color']) out[name].set(g.attributes[name].array, from * 3);
+      for (let i = 0; i < m; i++) {
+        const [a, b, q] = typeof skin === 'number' ? [skin, 0, 0] : Array.isArray(skin) ? skin : skin(p.getZ(i)), j = from + i; out.skinIndex[j * 4] = a; out.skinIndex[j * 4 + 1] = b; out.skinWeight[j * 4] = 1 - q; out.skinWeight[j * 4 + 1] = q;
+        out.uv[j * 2] = pattern && own ? g.attributes.uv.getX(i) : WHITE[0]; out.uv[j * 2 + 1] = pattern && own ? 0.004 + 0.492 * g.attributes.uv.getY(i) : own ? 0.5 + WHITE[1] / 2 : WHITE[1];
+      }
+      for (const i of g.index.array) index.push(from + i); from += m; g.dispose();
+    }
+    const g = new THREE.BufferGeometry(); for (const name in at) g.setAttribute(name, new THREE.BufferAttribute(out[name], at[name])); g.setIndex(index); return g;
+  }
+  // Its owner's patchwork as a kerchief. Without any pieces (or while they come) small flowers in the hall's colours.
+  function printed(THREE, made, patches) {
+    const c = canvas(SHEET, SHEET * 2), g = c.getContext('2d'); g.drawImage(made.map.image, 0, 0); const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+    const material = made.material.clone(); material.onBeforeCompile = made.material.onBeforeCompile; material.map = map; material.userData = {};
+    const SPOTS = [[128, 100, 58], [52, 60, 42], [204, 60, 42], [128, 196, 34], [128, 20, 26]], C = ['#f4877a', '#ffdc82', '#8cc7e6', '#c9b2ea', '#9fd8bd'];
+    function lay(got) {
+      g.fillStyle = '#fff6e4'; g.fillRect(0, SHEET, SHEET, SHEET); for (let i = 0; i < 60; i++) { g.fillStyle = C[i % 5]; g.globalAlpha = 0.55; g.beginPath(); g.arc((i * 47) % 256, SHEET + (i * 83) % 256, 5, 0, TAU); g.fill(); } g.globalAlpha = 1;
+      SPOTS.forEach(([x, y, r], i) => { const k = got[i % (got.length || 1)]; g.save(); g.translate(x, SHEET + y); if (k) H.patches.sew(g, k.picture, k.shape, r); else { for (let j = 0; j < 5; j++) { const a = j * TAU / 5 + i; g.fillStyle = C[i]; g.beginPath(); g.arc(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * 0.40, 0, TAU); g.fill(); } g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(0, 0, r * 0.3, 0, TAU); g.fill(); } g.restore(); }); map.needsUpdate = true;
+    }
+    lay([]); let gone = false; const list = (patches || []).slice(0, H.MAX_PATCHES || 5), ready = !list.length || !H.patches ? Promise.resolve() : Promise.all(list.map(p => H.patches.piece(p).then(picture => picture && { picture, shape: H.patches.shape(p) }))).then(got => { got = got.filter(Boolean); if (!gone && got.length) lay(got); });
+    return { material, ready, dispose() { gone = true; map.dispose(); material.dispose(); } };
+  }
+  // What a cat of this kind looks like with these things on: { near, far, material, ready, dispose }. What is not on the list is left off.
+  function dressed(THREE, made, wear) {
+    const plan = H.catPlan, keys = ['neck', 'head', 'back'].map(p => wear && wear[p]).filter(k => k && plan && plan.wear(k) && H.catWear && H.catWear.keys.includes(k)); if (!keys.length) return null;
+    const own = keys.includes('artscarf') ? printed(THREE, made, wear.patches) : null, fit = fitOf(THREE, made), all = plain => keys.flatMap(key => H.catWear.build(THREE, key, fit, plain));
+    const near = sewn(THREE, made.near, all(false), !!own); let far = null;
+    return { near, get far() { return far || (far = sewn(THREE, made.far, all(true), !!own)); }, material: own ? own.material : made.material, ready: own ? own.ready : Promise.resolve(), dispose() { near.dispose(); if (far) far.dispose(); if (own) own.dispose(); } };
+  }
+
   // Flat on its belly, chin on its paws, fast asleep.
   POSES.flat = { ...POSES.loaf, y: 0.088, pitch: 0.02, arch: 0.05, fat: 1.14, tall: 0.94, hy: 0.040, hz: -0.112, hpitch: -0.04, hroll: 0.10, eye: 0, f: [-0.050, 0, -0.170, 0, 0.050, 0, -0.170, 0, -0.096, 0, 0.050, 0, 0.096, 0, 0.050, 0] };
   // Sitting very upright, looking out.
@@ -786,7 +862,7 @@
     const at = { x: 0, y: 0, z: 0, yaw: 0 }, last = { x: 0, y: 0, z: 0, yaw: 0, t: -1 };
     let t = 0, how = 'stand', before = 'stand', since = 0, from = -9, takes = 1, speed = 0, going = 0, moving = 0, phase = seed % 1000 / 1000, bend = 0, due = 0, eyes = null, watching = 0, hop = null, far = false, rough = false, state = 'stand';
     const gaze = { on: false, yaw: 0, pitch: 0, vy: 0, vp: 0 };
-    let act = null, feel = null, sign = null, thing = null, thingKey = null, mouth = null, shown = false;      // the trick that is on; what it feels; the sticker; a thing with it, and which; what it carries about
+    let act = null, feel = null, sign = null, thing = null, thingKey = null, mouth = null, shown = false, dress = null, worn = '', bare = made;      // the trick that is on; what it feels; the sticker; a thing with it, and which; what it carries about
     function change(s) { for (const n of FIELDS) old[n] = now[n]; for (let i = 0; i < 16; i++) old.f[i] = now.f[i]; Object.assign(extOld, ext); from = t; takes = s; }
     function rest(next) {
       if (next == null) next = before; if (!RESTS.includes(next) || next === how) return; before = how === 'stretch' ? before : how;
@@ -903,7 +979,7 @@
     // ---------- every frame ----------
     function update(dt, clock, away = 0) {
       dt = clamp(Number.isFinite(dt) ? dt : 0.016, 0, 0.5); t += dt; due += dt; far = away > ((H.catPlan && H.catPlan.FAR) || 14);
-      const plain = away > NEARBY + (rough ? 0 : 0.6); if (plain !== rough) { rough = plain; mesh.geometry = rough ? made.far : made.near; }
+      const plain = away > NEARBY + (rough ? 0 : 0.6); if (plain !== rough) { rough = plain; mesh.geometry = rough ? bare.far : bare.near; }
       if (!hop) { root.position.set(at.x, at.y, at.z); root.rotation.y = at.yaw + ext.turn; } if (far && due < 0.11 && !hop) return;
       const step = due; due = 0; P.seed = seed; shade.visible = !((act && act.A.held) || how === 'held'); if (!shade.visible || (act && act.on)) { Object.assign(last, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, t }); going = moving = bend = 0; } else travel(step); if (moving > 0.05 && how !== 'stand') rest('stand');
       become(pose, POSES.stand); more.breath = more.earL = more.earR = more.flick = 0; Object.assign(extNew, NONE);
@@ -921,19 +997,70 @@
       const curl = clamp(Math.abs(now.bend) / 3, 0, 1), upright = clamp(now.pitch, 0, 1), floor = hop ? Math.min(hop.y, hop.to.y) - at.y : 0, high = clamp((ext.up - floor) / 0.5, 0, 1), wide = 1 + 0.3 * high;
       shade.position.set(ext.side, floor + 0.012, 0.02 * (1 - curl) + ext.ahead); shade.scale.set(lerp(1, 1.18, curl) * wide, lerp(lerp(1, 0.74, upright), 0.84, curl) * wide, 1); shade.material.opacity = 0.8 * (1 - 0.6 * high);
     }
-    const V = new THREE.Vector3();
+    const V = new THREE.Vector3(), anchors = new Map();
     const body = {
       kind: made.key, root, group: root, at, onSound: null, get state() { return state; }, get busy() { return !!(hop || act); },
       go(v) { speed = Math.max(0, Number(v) || 0); }, rest, jump,
-      play, mood, stop() { if (act) finish(true); }, wear() {},
+      play, mood, stop() { if (act) finish(true); },
+      // Resolved once it can be seen. wear.patches: its owner's (look.patches), for the scarf made of them.
+      wear(things) {
+        const w = things || {}, key = [w.neck, w.head, w.back, w.neck === 'artscarf' ? (w.patches || []).join() : ''].join('|'); if (key === worn) return dress ? dress.ready : Promise.resolve();
+        worn = key; const old = dress; dress = dressed(THREE, made, w); bare = dress || made; mesh.geometry = rough ? bare.far : bare.near; mesh.material = bare.material; if (old) old.dispose(); return dress ? dress.ready : Promise.resolve();
+      },
+      // Something of one's own that goes along: 'head' (over it), 'neck' (under its chin), 'back', 'mouth'; anything else: the whole cat.
+      anchor(name) {
+        if (anchors.has(name)) return anchors.get(name); const f = fitOf(THREE, made), spot = { head: [HEAD, f.top], neck: [SPINE - 1, f.under], back: [MID, f.over(0)], mouth: [HEAD, new THREE.Matrix4().setPosition(made.rest[HEAD][0], made.rest[HEAD][1] - 0.074, made.rest[HEAD][2] - 0.150 * look.head[2])] }[name]; if (!spot) return tip;
+        const o = new THREE.Object3D(), r = made.rest[spot[0]]; spot[1].decompose(o.position, o.quaternion, o.scale); o.position.sub(V.set(...r)); bones[spot[0]].add(o); anchors.set(name, o); return o;
+      },
       // Something it carries about in its mouth, one of 'flower' 'ball' 'fish' 'gift', or null.
       carry(key) { mouth = key && THING[key] ? key : null; if (mouth) prop(mouth, 'mouth'); else shown = false; },
       look(x, y, z) { eyes = x == null ? null : { x, y: y || 0, z }; },
       hand() { V.set(0, 0.128 * look.head[1] + 0.03, -0.02).applyMatrix4(bones[HEAD].matrix); root.updateMatrixWorld(); return tip.localToWorld(V); },
-      update, dispose() { mesh.skeleton.dispose(); mood(null); if (root.parent) root.parent.remove(root); shade.geometry.dispose(); shade.material.dispose(); },
+      update, dispose() { mesh.skeleton.dispose(); if (dress) dress.dispose(); mood(null); if (root.parent) root.parent.remove(root); shade.geometry.dispose(); shade.material.dispose(); },
     };
-    draw(); return body;
+    draw(); body.mesh = mesh; return body;
   }
 
-  H.catBody = { create, warm, LOOKS, parts: { model, soft, mix, between, puppet, POSES, FIELDS, CURLED, ROUSED, become, blend, stepTo, COATS, HEAD, CHEST, MID, TURN_R, TURN_REACH, STRIDE } };
+  H.catBody = { create, warm, picture, LOOKS, parts: { model, soft, mix, between, puppet, POSES, FIELDS, CURLED, ROUSED, become, blend, stepTo, COATS, HEAD, CHEST, MID, TURN_R, TURN_REACH, STRIDE } };
+
+  // ==================== its picture ====================
+  // For cards, lists and the map: it sits, a little turned, on nothing at all. Worked out here and not
+  // by the graphics card, so nobody has to hand over a renderer; one after the other, some 40 ms each.
+  const pictures = new Map(), queue = []; let working = false; const PICTURE = 256;
+  // A canvas at once; it is filled as soon as its turn has come (canvas.ready: a promise). The same cat, dressed the same way, is worked out once.
+  function picture(kind, size = 96, wear = null) {
+    const w = wear || {}, key = [LOOKS[kind] ? kind : 'cheese', w.neck, w.head, w.back, w.neck === 'artscarf' ? (w.patches || []).join() : ''].join('|'), N = Math.round(clamp(size, 16, 512)), c = canvas(N, N);
+    if (!pictures.has(key)) {
+      pictures.set(key, new Promise(done => queue.push(async () => { try { done(await taken(kind, w)); } catch (e) { console.error('hall cat picture error:', e); pictures.delete(key); done(null); } }))); if (pictures.size > 60) pictures.delete(pictures.keys().next().value); if (!working) next();
+    }
+    c.ready = pictures.get(key).then(p => { if (p) { const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(p, 0, 0, N, N); } return c; }); return c;
+  }
+  async function next() { working = true; while (queue.length) { await new Promise(r => setTimeout(r, 24)); await queue.shift()(); } working = false; }
+  async function taken(kind, wear) {
+    const THREE = await H.loadThree(), body = create({ THREE, kind }), before = born; body.at.yaw = wear.back ? 1.02 : 0.42; await body.wear(wear); if (!wear.back) body.rest('sit'); const open = () => body.mesh.skeleton.bones[EYES].matrix.elements[5];
+    // (what it has on its back is better seen while it stands sideways; and nobody blinks in a picture)
+    for (let i = 0; i < 4; i++) body.update(0.45, 0, 0); let wide = open(); for (let i = 0; i < 30 && !(open() >= wide && wide > 0.9); i++) { wide = Math.max(wide, open()); body.update(0.1, 0, 0); } const c = drawn(THREE, body); body.dispose(); born = before; return c;
+  }
+  function drawn(THREE, body) {
+    const N = PICTURE * 2, { mesh, root } = body, g = mesh.geometry, p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, col = g.attributes.color, m = p.count, v = new THREE.Vector3(), e = new THREE.Vector3(), sheet = mesh.material.map.image, W = sheet.width, D = sheet.height, coat = sheet.getContext('2d').getImageData(0, 0, W, D).data;
+    root.updateMatrixWorld(true); mesh.skeleton.update(); const eye = new THREE.Matrix4().lookAt(new THREE.Vector3(0, 0.62, -2), new THREE.Vector3(0, 0.22, 0), new THREE.Vector3(0, 1, 0)).invert().multiply(mesh.matrixWorld), turned = new THREE.Matrix4().copy(mesh.matrixWorld), P = new Float32Array(m * 3), Q = new Float32Array(m * 3); let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    for (let i = 0; i < m; i++) {
+      mesh.applyBoneTransform(i, v.fromBufferAttribute(p, i)); mesh.applyBoneTransform(i, e.fromBufferAttribute(p, i).addScaledVector(new THREE.Vector3().fromBufferAttribute(n, i), 0.002)); e.sub(v).transformDirection(turned); Q[i * 3] = e.x; Q[i * 3 + 1] = e.y; Q[i * 3 + 2] = e.z;
+      v.applyMatrix4(eye); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y);
+    }
+    const half = Math.max(x1 - x0, y1 - y0) * 0.53, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, s = N / 2 / half, deep = new Float32Array(N * N).fill(-1e9), img = new ImageData(N, N), out = img.data, lin = Float32Array.from({ length: 256 }, (_, i) => (i / 255 <= 0.04045 ? i / 255 / 12.92 : ((i / 255 + 0.055) / 1.055) ** 2.4)), code = x => 255 * (x <= 0.0031308 ? x * 12.92 : 1.055 * Math.max(x, 0) ** (1 / 2.4) - 0.055);
+    const L = H.LIGHT, rgb = c => { const q = new THREE.Color(c); return [q.r, q.g, q.b]; }, sky = rgb(L.sky), ground = rgb(L.ground), sun = rgb(L.sun), to = new THREE.Vector3(...L.sunAt).normalize(), idx = g.index.array, sx = i => (P[i * 3] - mx + half) * s, sy = i => (half - P[i * 3 + 1] + my) * s;
+    for (let t = 0; t < idx.length; t += 3) {
+      const a = idx[t], b = idx[t + 1], c = idx[t + 2], ax = sx(a), ay = sy(a), bx = sx(b), by = sy(b), cx = sx(c), cy = sy(c), area = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (area >= -1e-6) continue;      // seen from behind
+      const u0 = Math.max(0, Math.ceil(Math.min(ax, bx, cx) - 0.5)), u1 = Math.min(N - 1, Math.floor(Math.max(ax, bx, cx) - 0.5)), v0 = Math.max(0, Math.ceil(Math.min(ay, by, cy) - 0.5)), v1 = Math.min(N - 1, Math.floor(Math.max(ay, by, cy) - 0.5));
+      for (let y = v0; y <= v1; y++) for (let x = u0; x <= u1; x++) {
+        const px = x + 0.5, py = y + 0.5, B = ((px - ax) * (cy - ay) - (py - ay) * (cx - ax)) / area, C = ((bx - ax) * (py - ay) - (by - ay) * (px - ax)) / area, A = 1 - B - C; if (A < 0 || B < 0 || C < 0) continue;
+        const z = A * P[a * 3 + 2] + B * P[b * 3 + 2] + C * P[c * 3 + 2], o = y * N + x; if (z <= deep[o]) continue; deep[o] = z;
+        let nx = A * Q[a * 3] + B * Q[b * 3] + C * Q[c * 3], ny = A * Q[a * 3 + 1] + B * Q[b * 3 + 1] + C * Q[c * 3 + 1], nz = A * Q[a * 3 + 2] + B * Q[b * 3 + 2] + C * Q[c * 3 + 2]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+        const h = ny * 0.5 + 0.5, d = Math.max(0, nx * to.x + ny * to.y + nz * to.z), lit = i => (L.hemi * lerp(ground[i], sky[i], h) + L.sunPower * sun[i] * d) / PI, k = smooth((lit(0) * 0.34 + lit(1) * 0.48 + lit(2) * 0.18 - 0.36) / 0.76), tx = clamp(Math.floor((A * uv.getX(a) + B * uv.getX(b) + C * uv.getX(c)) * W), 0, W - 1), ty = clamp(Math.floor((1 - (A * uv.getY(a) + B * uv.getY(b) + C * uv.getY(c))) * D), 0, D - 1), q = (ty * W + tx) * 4;
+        for (let i = 0; i < 3; i++) { const fur = lin[coat[q + i]] * (A * col.array[a * 3 + i] + B * col.array[b * 3 + i] + C * col.array[c * 3 + i]); out[o * 4 + i] = code(fur * lerp([0.80, 0.62, 0.47][i], [1.03, 1.01, 0.97][i], k)); } out[o * 4 + 3] = 255;
+      }
+    }
+    const big = canvas(N, N), small = canvas(PICTURE, PICTURE), G = small.getContext('2d'); big.getContext('2d').putImageData(img, 0, 0); G.imageSmoothingQuality = 'high'; G.drawImage(big, 0, 0, PICTURE, PICTURE); return small;
+  }
 })(window.Hall = window.Hall || {});
