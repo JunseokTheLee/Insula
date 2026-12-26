@@ -1127,7 +1127,7 @@
   function atDoor(m) {
     const d = room.kind === 'atelier' ? world.doors[0] : null; if (!d || Math.hypot(d.x - m.x, d.z - m.z) > 1.5 || Math.abs(H.util.turnTo(H.util.heading(m.x, m.z, d.x, d.z), m.yaw)) > 1.2) return null;
     const { room: to, how } = wayOut(), home = room.mine && byId.has(village.home()) ? village.front(village.home()) : null, s = how.to || how.back;
-    return { to, more: room.mine ? !!home && !(to.id === village.home() && s && Math.hypot(home.x - s.x, home.z - s.z) < 3) : member() };
+    const own = !!home && to.id === village.home() && !!s && Math.hypot(home.x - s.x, home.z - s.z) < 4.6; return { to, own, more: room.mine ? !!home && !own : member() };      // own: back there is my yard
   }
   // (They make room for one another: a press meant for the one that stood there a moment ago does not count.)
   function sure(go) { return e => { if (!e.detail || performance.now() - shifted > 320) go(); }; }
@@ -1147,15 +1147,16 @@
     // So is one for the way into the room of the artist whose picture I stand before, and for building on a free lot of the village.
     const play = pads.offer(rest && !eating && !moving);         // (first: on a pad there is no picture before me)
     // At the door the ways out come first; beside the cat of the house I visit, that, after saying hello.
-    const exit = rest && !eating && !moving && !m.seat && !anyOpen() ? atDoor(m) : null, tame = !exit && rest && !eating && !moving && !anyOpen() && !!life.host, paws = tame ? life.offer(clamp(3 - !!pal, 0, 2)) || 0 : 0; if (tame && 3 - !!pal - paws < 1) snacks.n = 0;
-    const lead = rest && !eating && !moving && !m.seat ? leadTo() : null, artist = rest && !eating && atBox(), plot = rest && !eating && !moving && !!village.wants && village.wants(), give = tame && 3 - !!pal - paws - !!snacks.n < 1 ? false : artist || (!!friend && mine.ready && !((atelier.here || lead || plot) && pal && snacks.n) && spare()), stray = !!cat && !life.on && !cat.eating && !eating;
+    const exit = rest && !eating && !moving && !m.seat && !anyOpen() ? atDoor(m) : null;
+    if (exit) snacks.n = 0; const tame = !exit && rest && !eating && !moving && !anyOpen() && !!life.host, paws = tame ? life.offer(clamp(3 - !!pal, 0, 2)) || 0 : 0; if (tame && 3 - !!pal - paws < 1) snacks.n = 0;
+    const lead = rest && !eating && !moving && !m.seat ? leadTo() : null, artist = rest && !eating && atBox(), plot = rest && !eating && !moving && !!village.wants && village.wants(), give = exit || (tame && 3 - !!pal - paws - !!snacks.n < 1) ? false : artist || (!!friend && mine.ready && !((atelier.here || lead || plot) && pal && snacks.n) && spare()), stray = !!cat && !life.on && !cat.eating && !eating;
     // There is room for three, saying hello first: that one is gone when it has been pressed. A cat can still be
     // tapped to stroke it, and fed from the menu.
     const exits = exit ? clamp(3 - !!pal - !!snacks.n - !!give, 0, 1 + exit.more) : 0;
     let left = 3 - !!pal - !!lead - !!snacks.n - !!give - plot - exits; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
     // (What can be done with a cat, js/hall-cat-life.js: two at most, and in an atelier one place stays free for furnishing it.)
     const kin = tame ? paws : life.offer(rest && !eating && !moving && !anyOpen() ? clamp(left - (!atelier.here ? 0 : atelier.here.mine && mates.held ? 2 : 1), 0, 2) : 0) || 0; left -= kin;
-    hide(can.out, exits < 1); hide(can.yard, exits < 2); if (exits) { const words = can.out.lastElementChild; setText(words.firstElementChild, toward(exit.to.title)); setText(words.lastElementChild, tr('atelierOut')); setText(can.yard.lastElementChild.lastElementChild, tr(room.mine ? 'atelierToYard' : 'villageMine')); }
+    hide(can.out, exits < 1); hide(can.yard, exits < 2); if (exits) { const words = can.out.lastElementChild; setText(words.firstElementChild, exit.own ? '' : toward(exit.to.title)); setText(words.lastElementChild, tr(exit.own ? 'atelierToYard' : 'atelierOut')); setText(can.yard.lastElementChild.lastElementChild, tr(room.mine ? 'atelierToYard' : 'villageMine')); }
     hide(can.wave, !pal); can.wave.toggleAttribute('data-hail', hail); if (pal) setText(can.wave.lastElementChild, tr(hail ? 'hallGreetBack' : 'hallGreet'));
     hide(can.room, !lead); if (lead) { const n = lead.works.length, words = can.room.lastElementChild; if (words.children.length) { setText(words.firstElementChild, lead.title); setText(words.lastElementChild, tr(n === 1 ? 'hallIntoWork' : 'hallIntoWorks', { n })); } }
     offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !pet); hide(can.give, !give); if (give) setText(can.give.lastElementChild, tr(!artist ? 'hallPresent' : room.kind === 'atelier' ? 'atelierGiftLeave' : 'hallPresentForArtist'));
