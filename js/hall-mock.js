@@ -33,7 +33,7 @@
 //   ?mock&garden&tended=N   every grown plant has been given paint N times already (without it a few have: mine 0, 3, 12, 20,
 //                      35 times in turn); &notend: a grown plant takes paint only once it is picked, as before 0076
 //   ?mock&garden&village=N     the ateliers' village (js/hall-village-plan.js) with N of its lots taken, 5 without it, one of them mine
-//                      (lot 3); from ten on there is a second one, and so on; =full  the first is full, three live in the second.
+//                      (lot 3); =0: the first day, all ten are free and I have none yet; from ten on there is a second one, and so on; =full  the first is full, three live in the second.
 //                      Some may be entered, some are shut (those with a plate have the names of the strollers and of the list
 //                      of ateliers). Their yards have plants, of mine two; with &garden=full all but one place of mine.
 //                      &nolot: I have none yet (nor has &guest); &room=village, village-2 begins there; &nolots: there is no
