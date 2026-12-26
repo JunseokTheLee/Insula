@@ -15,6 +15,8 @@
 //                    treats and pets stop growing when it trusts me. tricks are learnt from then on, also while it waits for a larger room
 //   every answer     a copy: change it as you like. cat is what is true now, also with ok: false
 //   treat(key)       left: null when it is not known. A lost answer ('error') may have taken the treat: ask Hall.data.loadItems()
+//   claim(kind, instead)   instead: the kind of the one I give up for it, once I have been asked. 'has': there is another one that has been given
+//                    something and that this page did not know of, cat says which; nothing has changed
 //   pet, play        'full' is answered without asking: a cat may be stroked as often as one likes, it only counts no more.
 //                    play: 'trust' as long as it does not trust me
 //   name(key)        it moves in with its first name: 'trust', or 'room' while the atelier is too small. Later: another name
@@ -108,7 +110,7 @@
   const WHY = ['signin', 'off', 'none', 'full', 'mine', 'kind', 'room', 'trust', 'fruits', 'has', 'busy'];
   const answer = (reason, d = {}) => ({ ok: !reason, cat: now(), reason: reason || null, trusts: !reason && d.trusts === true, learnt: !reason && plan() && plan().trick(d.learnt) ? d.learnt : null, left: whole(d.left, null), gift: reason ? null : toGift(d.gift), fruits: whole(d.fruits, null) });
   // may: which option it needs. first(): a reason to refuse without asking, or true: it is done already.
-  // again: harmless to hand in twice, so after a lost answer that is how to find out.
+  // again: harmless to hand in twice, so after a lost answer that is how to find out; a word: the refusal that then means the first time has counted.
   function act(fn, args, { may = has, first = () => '', again = false } = {}) {
     return inLine(async () => {
       const no = await closed(may); if (no) return answer(no);
@@ -118,11 +120,11 @@
       if (by !== me.id) return answer('error');
       if (!r.data) { if (r.lost) { kept = null; await read(); } return answer(r.off ? 'off' : 'error'); }      // (what has become of it, that at least)
       const d = r.data; if ('cat' in d) keep(by, toCat(d.cat));
-      return answer(d.ok === true || (twice && d.reason === 'has') ? '' : WHY.includes(d.reason) ? d.reason : 'error', d);
+      return answer(d.ok === true || (twice && d.reason === again) ? '' : WHY.includes(d.reason) ? d.reason : 'error', d);
     }).catch(e => { console.error(`${fn} error:`, e); return answer('error'); });
   }
   const enough = what => cat => (cat && cat.today[what] >= cat.most[what] ? 'full' : '');
-  function claim(kind) { return act('cat_claim', { p_kind: kind }, { again: true, first: cat => (!plan().kind(kind) ? 'kind' : cat && cat.mine && cat.kind !== kind ? 'mine' : '') }); }
+  function claim(kind, instead = null) { return act('cat_claim', { p_kind: kind, p_instead: instead }, { again: true, first: cat => (!plan().kind(kind) ? 'kind' : cat && cat.mine && cat.kind !== kind ? 'mine' : '') }); }
   function treat(key) { return act('cat_treat', { p_key: key }, { first: cat => (cat ? enough('treats')(cat) : 'kind') }); }
   function pet() { return act('cat_pet', {}, { first: cat => (cat ? enough('pets')(cat) : 'kind') }); }
   function play() { return act('cat_play', {}, { first: cat => (!cat ? 'kind' : !cat.trusts ? 'trust' : enough('plays')(cat)) }); }
@@ -131,12 +133,13 @@
     on = !!on; const r = await act('cat_out', { p_on: on }, { again: true, first: cat => (cat && cat.mine && cat.out === on ? true : '') });
     if (r.ok) since = on ? since ?? performance.now() : null; return r;
   }
+  // (Asked again after a lost answer: 'busy' then means that this walk has counted. What it brought is in my things, but goes untold.)
   async function walked() {
-    const r = await act('cat_walked', {}, { may: walks, first: cat => (cat && cat.mine && (!cat.out || (since != null && performance.now() - since < plan().WALK * 1000)) ? 'busy' : '') });
+    const r = await act('cat_walked', {}, { may: walks, again: 'busy', first: cat => (cat && cat.mine && (!cat.out || (since != null && performance.now() - since < plan().WALK * 1000)) ? 'busy' : '') });
     if (r.ok) since = performance.now(); return r;
   }
   function wear(place, key) { return act('cat_wear', { p_slot: place, p_key: key || null }, { may: dresses, again: true, first: cat => { const w = key ? plan().wear(key) : null; return !PLACES.includes(place) || (key && (!w || w.place !== place)) ? 'kind' : cat && (cat.wear[place] || null) === (key || null) ? true : ''; } }); }
-  function buy(key) { return act('cat_buy', { p_key: key }, { may: dresses, again: true, first: cat => { const w = plan().wear(key); return !w ? 'kind' : cat && cat.own.includes(key) ? 'has' : !w.price ? 'none' : ''; } }); }
+  function buy(key) { return act('cat_buy', { p_key: key }, { may: dresses, again: 'has', first: cat => { const w = plan().wear(key); return !w ? 'kind' : cat && cat.own.includes(key) ? 'has' : !w.price ? 'none' : ''; } }); }
 
   // ---------- somebody else's ----------
   const homes = new Map();                           // owner id → { at, by, cat }

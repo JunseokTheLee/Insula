@@ -50,7 +50,8 @@
     };
 
     // ---------- what is known of it ----------
-    async function load() { if (!on()) return; const by = me.id, r = await D.mine(); if (r.ok && by === me.id) changed(r.cat); }
+    // (Signed out, or somebody else now: the last one's cat is not theirs, whatever the answer.)
+    async function load() { if (!on()) return; const by = me.id; if (cat && known !== by) { changed(null); known = null; } const r = await D.mine(); if (r.ok && by === me.id) changed(r.cat); }
     function changed(next) {
       const had = cat; known = me.id; life.cat = cat = next || null; const c = cats(), k = mates();
       if (c && c.mine) c.mine(cat); if (k && k.set) k.set(cat);
@@ -298,18 +299,19 @@
     }
     // What has grown between me and the first one would be lost: that is asked, here and nowhere else.
     function sure(kind) {
-      const yes = button({ cls: 'h-btn main', text: tr('catLifeSwapYes') }, () => claim(kind, yes)), stay = button({ cls: 'h-btn soft', text: tr('catLifeSwapNo') }, () => { pop(); meet(kind); });
+      const old = cat.kind, yes = button({ cls: 'h-btn main', text: tr('catLifeSwapYes') }, () => claim(kind, yes, old)), stay = button({ cls: 'h-btn soft', text: tr('catLifeSwapNo') }, () => { pop(); meet(kind); });
       open('sure', tr('catLifeSwapAsk'), null, top(kind, null, tr('catLifeSwapText', { cat: title() })), row(yes, stay)); shown.about = kind; stay.focus({ preventScroll: true });
     }
     async function resume(n) { await load(); if (P && P.KINDS[n] && on() && zoneOf(room) && !h.anyOpen() && !h.moving()) meet(P.KINDS[n].key); }
-    async function claim(kind, press) {
+    // old: the one I have been asked about and give up for it. Another page of mine may have made friends since: then I am asked first.
+    async function claim(kind, press, old = null) {
       const guest = () => { close(); setTimeout(() => h.ask('claim', { plot: P.KINDS.indexOf(P.kind(kind)) }), 60); };
       if (busy) return; if (!me.id) { guest(); return; } if (!h.member()) { close(); say(tr('catLifeSignupFirst'), 5); return; }
       busy = true; press.setAttribute('aria-disabled', 'true');
       // I may have a friend already and not have been told yet (a slow line): never lost without asking.
       if (known !== me.id) { await load(); if (known !== me.id || cat) { busy = false; press.removeAttribute('aria-disabled'); if (!cat) toast(tr('catLifeFailed')); else if (shown) meet(kind); return; } }
-      const r = await D.claim(kind); busy = false; press.removeAttribute('aria-disabled');
-      if (!r.ok) { if (r.reason === 'signin') guest(); else toast(tr('catLifeFailed')); return; }
+      const r = await D.claim(kind, old); busy = false; press.removeAttribute('aria-disabled');
+      if (!r.ok) { if (r.reason === 'signin') guest(); else if (['has', 'mine'].includes(r.reason) && r.cat) { changed(r.cat); if (shown) meet(kind); } else toast(tr('catLifeFailed')); return; }
       close(); changed(r.cat); cheer(tr('catLifeClaimed'), 'heart', 0.3); say(tr('catLifeClaimedText'), 8);
     }
 

@@ -280,7 +280,7 @@
     }
     const rpc = {
       cat_me: () => { begin(); return yes(); },
-      cat_claim: ({ p_kind: kind }) => { begin(); if (!P.kind(kind)) return no('kind'); if (c && c.kind === kind) return yes(); if (c && c.name) return no('mine'); c = fresh(kind); return yes(); },
+      cat_claim: ({ p_kind: kind, p_instead: instead }) => { begin(); if (!P.kind(kind)) return no('kind'); if (c && c.kind === kind) return yes(); if (c && c.name) return no('mine'); if (c && c.treats + c.pets > 0 && c.kind !== instead) return no('has'); c = fresh(kind); return yes(); },
       cat_treat: ({ p_key: key }) => {
         begin(); const left = items.get(key) || 0, i = window.hallItem(key); if (!c) return no('kind', { left }); if (c.did.treats >= mine().most.treats) return no('full', { left }); if (!left || i.slot !== 'cat') return no('none', { left: 0 });
         items.set(key, left - 1); return yes({ ...given('treats', 2), cat: mine(), left: left - 1 });
