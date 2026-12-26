@@ -881,6 +881,7 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   gardenFruitRefill: false, // paint on a grown plant that has been picked: the next ones at once (updates/0072_garden_refill.sql)
   gardenTendEnabled: false, // a grown plant takes paint at any time, a small wild flower stays (updates/0076_garden_tend.sql)
   gardenFruitHours: 24,    // from picking them to the next ones
+  fruitWelcome: 0,         // so many are given to every member once (0: none); updates/0100_fruit_welcome.sql sets it to 100, and decides
   gardenFruitDaily: 40,    // picked within 24 hours, all plants together
   gardenFruitGiftDaily: 10, // given to artists, and left in ateliers, within 24 hours
   // Activity levels (js/hall-activity-data.js): points for what one does in the hall and the garden, fruits for every level.

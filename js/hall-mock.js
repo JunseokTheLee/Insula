@@ -49,6 +49,8 @@
 //                      The database of the garden is played here, with the rules of updates/0063_garden.sql, for
 //                      as long as the page is open; js/hall-garden-data.js is the real one. Two tabs share what
 //                      is planted. Without &garden there is no garden, whatever the site option says
+//   ?mock&garden&fruitgift     100 picture fruits are waiting for me, as for every member once (updates/0100_fruit_welcome.sql);
+//                      &fruitgift=N: so many. With &gift, &xmas or &present they come on that card
 //   ?mock&garden&fruit=N   so many picture fruits are mine already (js/hall-garden-fruits.js; 12 without it), with the
 //                      rules of updates/0069_garden_fruits.sql; &nofruit: switched off. Hall.mockFruit({ left, gifts, lose })
 //                      sets what may still be picked and given, and loses the next so many answers. &admin: I give them
@@ -117,7 +119,10 @@
     if (!poor) { for (const i of window.HALL_ITEMS) if (i.slot !== 'snack' && i.slot !== 'cat') items.set(i.key, 1); for (const k of ['cookie', 'lollipop', 'milk_banana', 'donut', 'cat_fish', 'cat_tuna', 'cat_cream']) items.set(k, 3); }
     const ok = o => new Promise(r => setTimeout(() => r({ ok: true, ...o }), 120)), no = reason => Promise.resolve({ ok: false, reason });
     const loadMine = H.data.loadMine;
-    if (!guest) H.data.loadMine = async o => { const own = await loadMine(o); return { ...own, signedIn: true, ready: true, items: new Map(items), flowers: fresh ? 0 : 12, brought: !!(o && o.bring) && own.look.colors.length > 0 }; };
+    if (!guest) H.data.loadMine = async o => { const own = await loadMine(o); return { ...own, signedIn: true, ready: true, items: new Map(items), flowers: fresh ? 0 : 12, fruits: settings.gardenFruitEnabled ? treat : 0, brought: !!(o && o.bring) && own.look.colors.length > 0 }; };
+    let treat = params.has('fruitgift') ? Number(params.get('fruitgift')) || 100 : 0, treated = 0;
+    H.data.fruitGift = async () => { if (!treat || !settings.gardenFruitEnabled) return { ok: false, n: 0, have: null, reason: treat ? 'off' : 'already' }; const have = H.mockFruit({ add: treated ? 0 : treat }); treated++; return ok({ n: treat, have, reason: null }); };
+    H.data.fruitGiftSeen = () => { treat = 0; };
     let gift = params.has('gift');
     H.data.welcome = async () => {
       if (!gift) return { ok: false, items: [], reason: params.has('gift') ? 'already' : 'off' };
