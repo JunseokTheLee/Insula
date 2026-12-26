@@ -40,7 +40,8 @@
 //                      rules of updates/0069_garden_fruits.sql; &nofruit: switched off. Hall.mockFruit({ left, gifts, lose })
 //                      sets what may still be picked and given, and loses the next so many answers. &admin: I give them
 //                      without a limit and without having any (0073_admin_fruit_gift.sql)
-//   ?mock&present=fruit        what has arrived is fruit, twice; &present=atelier: a donut and fruit, left in my atelier
+//   ?mock&present=fruit        what has arrived is fruit, twice; &present=atelier: a donut and fruit, left in my atelier.
+//                      window.Hall.mockPresent('bot-0', 'donut', 'atelier') leaves one there while I am in
 //   ?mock&atelier      ateliers, and 200 fruits (js/hall-atelier-mock.js says which others there are)
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
 // colours lie in this browser; they are shown and stay where they are.
@@ -137,7 +138,8 @@
     H.data.loadItems = async () => new Map(items);
     H.mockWave = (from, back = false) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 14); return H.mockAct(from, { type: 'wave', to: me.id, back }); };
     H.mockFeel = (from, key, to = me.id) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 8); return H.mockAct(from, { type: 'feel', key, to }); };
-    H.mockPresent = (from, key) => { receive(key, 'near', from); if (H.mockAct) H.mockAct(from, { type: 'present', to: me.id, key }); };
+    // (by: 'atelier': put into the box in mine, which everybody in the room sees)
+    H.mockPresent = (from, key, by = 'near') => { receive(key, by, from); if (H.mockAct) H.mockAct(from, by === 'near' ? { type: 'present', to: me.id, key } : { type: 'box', key }); };
 
     // ---- Christmas ----
     // Something of it I do not have yet, or null while js/hall-catalog.js has nothing of the kind.
