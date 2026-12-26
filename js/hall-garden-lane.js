@@ -22,7 +22,8 @@
 // Hall.gardenLane.build({ THREE, tools, shader, spots, sign, root, reduced }) -> lane      all of it in ONE draw call
 //      spots: [{ x, z, yaw }], one for each house, MOST of them; sign: the same for the signpost, or null
 //      tools, shader: those js/hall-garden-land.js has
-//   lane.homes([owner | null])   owner: { id, name, avatar }: its name, its picture and its light; null: nobody yet
+//   lane.homes([owner | null])   owner: { id, name, avatar }: its name, its picture and its light; null: nobody yet. lane.homes(null):
+//                                who lives there is not known (not yet, or the server has not answered): no houses, the signpost alone
 //   lane.update(eye, me, dt)     a house (or the signpost) between the camera and my doll dissolves, so that I always see
 //   lane.away(i)                 myself; it is gone: it cannot be pressed (the signpost: i = spots.length)
 //   lane.busy                    something is still changing · lane.dispose()
@@ -30,7 +31,7 @@
 //      held()   a plant is in my hands · ready()   nothing else goes on · village()   opens the whole village
 //      world.lane { spots, sign } | null: where they stand in this room; world.houses: the lane build() has made for it
 //   neighbours.enter()           I have come into a room: who lives in the lane is asked and chosen now, and stays while I am there
-//   neighbours.owner(i)          { id, name, avatar } of a house with a light in it, or null
+//   neighbours.owner(i)          { id, name, avatar } of a house with a light in it, or null · neighbours.known   whether there are houses at all
 //   neighbours.shut(id)          that door did not open: the light goes out, and nothing is said about why
 //   neighbours.tap(hit) -> bool  hit.kind 'lane' (the signpost), 'house' (hit.index) while nobody lives there: it says so, and pressed again the
 //                                village opens, where I can open my own
@@ -59,7 +60,7 @@
     const front = (k, d, u = 0) => { const s = Math.sin(k.yaw), c = Math.cos(k.yaw), x = k.x + s * d + c * u, z = k.z + c * d - s * u; return { x, z, yaw: H.util.heading(x, z, k.x, k.z) }; };
     async function enter() {
       const mark = ++turn, lane = world.lane; owners = []; if (!lane || !lane.spots.length) return;
-      const now = H.turn ? H.turn() : 0, r = await H.atelierData.neighbours(); if (mark !== turn || !world.houses) return;
+      const now = H.turn ? H.turn() : 0, r = await H.atelierData.neighbours(); if (mark !== turn || !world.houses || !r.ok) return;
       owners = choose(r.homes, lane.spots.length, now, me.id, id => closed.has(id) || isUserBlocked(id)).map(p => p && p.person); world.houses.homes(owners);
     }
     function shut(id) { closed.add(id); const i = owners.findIndex(o => o && o.id === id); if (i < 0) return; owners[i] = null; if (world.houses) world.houses.homes(owners); }
@@ -74,7 +75,7 @@
     }
     // (While it is up a little further counts, too: it would flicker.)
     function offer(rest) { const k = sign(); up = !!k && rest && !me0().seat && !h.held() && away(k) < NEAR + (up ? 0.12 : 0); h.hide(button, !up); return up; }
-    return { enter, shut, tap, offer, owner: i => owners[i] || null, get owners() { return owners; } };
+    return { enter, shut, tap, offer, owner: i => owners[i] || null, get known() { return owners.length > 0; } };
   }
 
   // ==================== the houses ====================
@@ -185,7 +186,7 @@
   // ==================== all of it, in one mesh ====================
   function build({ THREE, tools: T, shader, spots, sign = null, root, reduced }) {
     const homes = spots.slice(0, MOST), all = [...homes, ...(sign ? [sign] : [])], N = Math.max(1, all.length), n = homes.length, FADE = 0.28;
-    const state = { value: Array.from({ length: N }, (_, i) => new THREE.Vector2(0, i < n ? 0 : 1)) };      // of each: how far it is gone, how bright its light is
+    const state = { value: Array.from({ length: N }, (_, i) => new THREE.Vector2(i < n ? 1 : 0, i < n ? 0 : 1)) };      // of each: how far it is gone, how bright its light is
     const pos = [], col = [], part = [], index = [], C = new THREE.Color();
     // part: which of them, whether it glows, and where on the sheet it is (x below 0: nowhere)
     const take = (g, i, glows, flat) => { const p = g.attributes.position, c = g.attributes.color, u = g.attributes.uv, base = pos.length / 3; for (let k = 0; k < p.count; k++) { pos.push(p.getX(k), p.getY(k), p.getZ(k)); if (flat) col.push(1, 1, 1); else col.push(c.getX(k), c.getY(k), c.getZ(k)); part.push(i, glows, ...(flat ? [u.getX(k), u.getY(k)] : [-1, 0])); } for (const k of g.index ? g.index.array : p.array.keys()) if (g.index || k < p.count) index.push(base + k); };
@@ -215,7 +216,7 @@
     root.add(mesh);
 
     // ---- what is written ----
-    let owners = homes.map(() => null), turn = 0;
+    let owners = homes.map(() => null), turn = 0, known = false;
     const font = px => { g.font = `400 ${px}px ${H.FONT || 'sans-serif'}`; };
     const clear = ([x, y], cell, color) => { g.fillStyle = color; g.fillRect(x, y, cell.w, cell.h); };
     // One line as large as it fits; a long name in two, and what is longer still ends in dots.
@@ -248,7 +249,7 @@
       try { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = cdnUrl(src); await im.decode(); const c = H.util.canvas(FACE, FACE), s = Math.min(im.naturalWidth, im.naturalHeight); if (!s) return null; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, FACE, FACE); return c; } catch (e) { return null; }
     }
     function set(list) {
-      const mark = ++turn, next = homes.map((_, i) => { const o = (list && list[i]) || null, name = o ? String(o.name || '').replace(/\s+/g, ' ').trim() : ''; if (!o || !name) return null; const old = owners.find(q => q && q.id === o.id && q.avatar === (o.avatar || '')); return { id: o.id, name, avatar: o.avatar || '', face: old ? old.face : null }; });
+      known = !!list; const mark = ++turn, next = homes.map((_, i) => { const o = (list && list[i]) || null, name = o ? String(o.name || '').replace(/\s+/g, ' ').trim() : ''; if (!o || !name) return null; const old = owners.find(q => q && q.id === o.id && q.avatar === (o.avatar || '')); return { id: o.id, name, avatar: o.avatar || '', face: old ? old.face : null }; });
       owners = next; draw(); lane.busy = true; const words = next.map(o => (o ? o.name : '')).join('') + tr('laneMore') + tr('laneEmpty'); if (H.fontReady) H.fontReady(words).then(() => { if (mark === turn) { draw(); lane.busy = true; } }, () => {});
       next.forEach((o, i) => { if (o && !o.face && o.avatar) picture(o.avatar).then(c => { if (!c || gone || mark !== turn) return; o.face = c; plate(i, c); map.needsUpdate = true; lane.busy = true; }); });
     }
@@ -265,11 +266,11 @@
       busy: true, homes: set, get owners() { return owners; }, away: i => !!state.value[i] && state.value[i].x > 0.5,
       update(eye, me, dt) {
         let moving = false; const go = (v, to, over) => (reduced ? to : clamp(v + (to > v ? dt : -dt) / over, Math.min(v, to), Math.max(v, to)));
-        boxes.forEach((b, i) => { const s = state.value[i]; b.to = me && hides(b, eye, me) ? 1 : 0; const light = i < n && !owners[i] ? 0 : 1; if (s.x !== b.to) { s.x = go(s.x, b.to, FADE); moving = true; } if (s.y !== light) { s.y = go(s.y, light, 0.7); moving = true; } });
+        boxes.forEach((b, i) => { const s = state.value[i]; b.to = (i < n && !known) || (me && hides(b, eye, me)) ? 1 : 0; const light = i < n && !owners[i] ? 0 : 1; if (s.x !== b.to) { s.x = go(s.x, b.to, FADE); moving = true; } if (s.y !== light) { s.y = go(s.y, light, 0.7); moving = true; } });
         lane.busy = moving;
       },
       dispose() { gone = true; turn++; },
     };
-    set([]); return lane;
+    set(null); return lane;
   }
 })(window.Hall);
