@@ -227,12 +227,12 @@
   // How much room a grown plant takes: its crown, and the part nobody can walk through.
   const ROOM = { flower: { crown: 0.4, block: 0 }, bush: { crown: 0.9, block: 0.55 }, tree: { crown: 1.5, block: 0.24 }, big: { crown: 3.2, block: 0.5 } };
 
-  // The five pads the mini games are played on (js/hall-garden-pads.js), in the first zone only, spread along the
-  // paths: the first two in sight of whoever comes in, one on either side, the others one by one on the way round the garden, the
-  // last where one looks at the sea. The easiest game is met first, the hardest last. Clear of every crown that can grow, of every seat and of the cats' places. yaw: the way to the toy that stands behind the pad and says which game it is; that one is solid.
+  // The five pads the mini games are played on (js/hall-garden-pads.js), in the first zone only, gathered round the
+  // middle of the garden, none further than some five metres from it (the user's wish, 2026-12-26; for a day they lay all along the paths):
+  // two on this side, one by the bench, two beyond. None in the view kept free before the hall (above). The easiest game is met first, the hardest last. Clear of every crown that can grow, of every seat and of the cats' places. yaw: the way to the toy that stands behind the pad and says which game it is; that one is solid.
   const PADS = [
-    { key: 'match', x: 2.2, z: 5.3, yaw: -0.15 }, { key: 'swap', x: -2.85, z: 4.2, yaw: 0.2 }, { key: 'bubble', x: 8.8, z: 3.3, yaw: 0.9 },
-    { key: 'brick', x: -9, z: -2.7, yaw: -1.2 }, { key: 'land', x: 2.55, z: -9.3, yaw: -0.3 },
+    { key: 'match', x: 1.3, z: 4.7, yaw: -0.15 }, { key: 'swap', x: -2.5, z: 4.4, yaw: 0.2 }, { key: 'bubble', x: 2.5, z: 2.45, yaw: -0.45 },
+    { key: 'brick', x: -2.6, z: -2.5, yaw: 0.35 }, { key: 'land', x: 2.35, z: -2.95, yaw: -0.3 },
   ].map(Object.freeze), PAD = { r: 0.62, toy: 0.84, block: 0.17 };
   // Those that are there: none where the site options have switched the game off (the same rule as Mini.on, js/mini-core.js).
   const pads = (s, zone) => (zone !== 1 || s.miniGamesEnabled === false ? [] : PADS.filter(p => s[`mini${p.key[0].toUpperCase() + p.key.slice(1)}Enabled`] !== false).map(p => ({ ...p })));
