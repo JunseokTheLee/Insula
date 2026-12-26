@@ -54,8 +54,8 @@
 //   world.lots      the ten lots of an ateliers' village (js/hall-village-plan.js), [] anywhere else: [{ n, state, person, x, z, yaw,
 //                   home }], home: the one of world.homes that stands there. world.setLots(lots, { choosing, room }) says whose they
 //                   are, lots: [{ lot, state, person }] as the database has them; room: the id of the village meant, the one I am
-//                   in if left out — so it can be told before that is opened. Until then a house stands on each, dark
-//                   and without a name. A free lot has neither house nor fence nor door, and is no obstacle. choosing: I may take one
+//                   in if left out — so it can be told before that is opened. Until then nothing is
+//                   to be seen there (state ''). Neither such a lot nor a free one has a house, a fence or a door: one walks over it. choosing: I may take one
 //                   of the free ones: then they show, and can be pressed. Returns { x, z }, where my doll has to go because
 //                   there is a fence or a house now where it stands, or null. It does what setHomes does in the lane
 //   world.letter    (in an atelier) where letters of invitation stand by the door: { x, z, w, d, h }, or null. Put there by
@@ -646,7 +646,7 @@
     // js/hall.js) keeps its owner until I have left it: behind the door is always whoever's name I walked up to.
     let lodgers = [], inside = [], shut = null, due = false;
     function moveIn(anew) {
-      const homes = p && p.homes || [], had = inside, want = homes.map((_, i) => lodgers[i] || null), kept = homes.map((k, i) => !!world.homeKept && (!!had[i] || shut === i) && !(p.lots && p.lots[i].state === 'free') && !!world.homeKept(k));
+      const homes = p && p.homes || [], had = inside, want = homes.map((_, i) => lodgers[i] || null), kept = homes.map((k, i) => !!world.homeKept && (!!had[i] || shut === i) && !(p.lots && !built(p.lots[i])) && !!world.homeKept(k));
       if (shut !== null && !kept[shut]) shut = null;
       kept.forEach((on, i) => {
         const who = had[i] || null, now = want[i]; if (!on || (who && now && who.id === now.id)) return;
@@ -672,16 +672,17 @@
     const village = { room: null, lots: [], choosing: false, on: false };
     function readLots() {
       const told = p.lots && village.room === p.room.id ? village.lots : [], home = p.rooms.find(r => r.kind === 'atelier' && r.mine); lodgers = []; if (!p.lots) return false;
-      const was = p.lots.map(k => k.state === 'free').join(); if (village.room !== p.room.id) village.choosing = false;
+      const was = p.lots.map(built).join(); if (village.room !== p.room.id) village.choosing = false;
       for (const k of p.lots) {
-        const q = told.find(o => o && o.lot === k.n), who = q && q.person; k.state = q && /^(mine|open|free)$/.test(q.state) ? q.state : 'shut';
+        const q = told.find(o => o && o.lot === k.n), who = q && q.person; k.state = !q ? '' : /^(mine|open|free)$/.test(q.state) ? q.state : 'shut';
         lodgers.push(k.state === 'mine' && home ? { ...home.owner, ...who, id: home.owner.id, title: home.title } : k.state === 'open' && who ? who : null);
       }
-      if (p.lots.map(k => k.state === 'free').join() === was) return false;
-      const there = p.lots.filter(k => k.state !== 'free'); p.blocks = [...standing(), ...(p.grown || [])]; p.pots = [...p.pots.filter(k => k.kind !== 'house'), ...there.map(k => k.pot)]; return true;
+      if (p.lots.map(built).join() === was) return false;
+      const there = p.lots.filter(built); p.blocks = [...standing(), ...(p.grown || [])]; p.pots = [...p.pots.filter(k => k.kind !== 'house'), ...there.map(k => k.pot)]; return true;
     }
+    const built = k => !!k.state && k.state !== 'free';          // somebody lives there, as far as is known
     // Everything that is in the way but what has grown.
-    const standing = () => (p.lots ? [...p.fixed, ...p.lots.flatMap(k => (k.state === 'free' ? [] : k.blocks))] : p.first.blocks);
+    const standing = () => (p.lots ? [...p.fixed, ...p.lots.flatMap(k => (built(k) ? k.blocks : []))] : p.first.blocks);
     function setLots(list, { choosing = false, room = p && p.room.id } = {}) {
       Object.assign(village, { room, lots: (list || []).slice(), choosing: !!choosing }); if (!p || !p.lots || !root || p.room.id !== room) return null;
       const other = readLots(); moveIn(true); return other ? aside() : null;
@@ -1353,7 +1354,7 @@
     function graph() {
       const berths = world.doors.map(d => ({ x: d.x, z: d.z, r: (d.berth || DOOR_BERTH) - H.BODY_R, door: true })), all = [...p.blocks, ...berths], nodes = [];
       const free = q => { const s = settle(q.x, q.z); return Math.hypot(s.x - q.x, s.z - q.z) < 0.02 && !berths.some(b => Math.hypot(q.x - b.x, q.z - b.z) < b.r + H.BODY_R); };
-      for (const k of p.lots || []) if (k.state !== 'free') for (const q of k.nodes) if (free(q)) nodes.push({ x: q.x, z: q.z });
+      for (const k of p.lots || []) if (built(k)) for (const q of k.nodes) if (free(q)) nodes.push({ x: q.x, z: q.z });
       for (const b of all) {
         if (b.a) continue;                           // one turns at the ends of a fence, which are among those
         const add = (x, z) => { const q = { x, z }; if (free(q)) nodes.push(q); }, R = H.BODY_R + 0.035;
@@ -1579,7 +1580,7 @@
         let from = 0; for (const [q, to] of H.xmas.STEPS) { const t = box(k.x - q, from, k.z - q, k.x + q, to, k.z + q); from = to; if (t < 0) continue; const x = o.x + v.x * t - k.x, z = o.z + v.z * t - k.z, d = Math.hypot(x, z) || 1, far = k.r + H.BODY_R + 0.12; take(t, { kind: 'floor', x: k.x + x / d * far, z: k.z + z / d * far }); }
       }
       const veiled = (kind, i) => !!p.land && !!p.land.homes && p.land.homes.away(kind, i);      // between the camera and me: seen through, and pressed through
-      for (const k of p.homes || []) { if (veiled('home', k.i) || (p.lots && p.lots[k.i].state === 'free')) continue; const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, 2.5, k.z + k.r); if (t >= 0) take(t, k.door ? { kind: 'door', door: k.door } : { kind: 'home', home: k }); }
+      for (const k of p.homes || []) { if (veiled('home', k.i) || (p.lots && !built(p.lots[k.i]))) continue; const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, 2.5, k.z + k.r); if (t >= 0) take(t, k.door ? { kind: 'door', door: k.door } : { kind: 'home', home: k }); }
       for (const k of p.pots) if (k.kind !== 'xmas' && k.kind !== 'house') { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || (k.kind === 'small' ? 0.5 : 1.15), k.z + k.r); if (t >= 0) take(t, null); }
       if (p.level) {
         const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, { kind: 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
