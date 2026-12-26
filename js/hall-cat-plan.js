@@ -103,6 +103,7 @@
 //   mates.home(state)              what stands in the atelier it lives in: it uses it by itself
 //
 // Hall.catData       every function resolves, none rejects; nothing is asked while the option is off or the SQL missing
+//   (somebody else's cat, by who visits its atelier: a treat a day and strokes. Nothing about the cat changes; js/hall-cat-data.js, updates/0098_cat_guest_treat.sql)
 //   has(settings) -> bool          there are cats to make friends with: catsEnabled, gardenEnabled, atelierEnabled, hallEnabled
 //   walks(settings) · dresses(settings) -> bool     catWalksEnabled, catWearEnabled as well
 //   mine() -> { ok, cat }          Cat or null; kept, asked for once a visit

@@ -25,6 +25,12 @@
 //   fruits           how many I have now, or null when that has not changed
 //   of(owner)        ok: true with cat null: none there, or none I am to know of. Remembered for a minute. Its out: true: it is with its owner
 //   'kind'           something that is not on the lists; and any care while I have claimed no cat
+//
+// Treats for the cat of an atelier I visit (updates/0098_cat_guest_treat.sql, site option catGuestTreats):
+//   hosts(settings)  whether there is that
+//   give(owner, key) -> { ok, reason, left }     'full': it has had one of me today; 'closed': it is not at home, or I may not go in; 'none' | 'signin' | 'off' | 'error'
+//   fed(owner)       that I know, in this browser, that it has had one of me today: no button then
+//   guests() -> { ok, who: [name], more }        who has given mine one since I last looked, for its card. Asked anew each time
 "use strict";
 (function (H) {
   const PATIENCE = 12000;                            // ms; an answer that takes longer counts as lost
@@ -33,20 +39,21 @@
   const PLACES = ['neck', 'head', 'back'], COUNTS = ['treats', 'pets', 'plays', 'walks'];
   const plan = () => H.catPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.catData = { has, walks, dresses, mine, claim, treat, pet, play, name, out, walked, wear, buy, of };
+  H.catData = { has, walks, dresses, hosts, mine, claim, treat, pet, play, name, out, walked, wear, buy, of, give, fed, guests };
 
   // ---------- asking ----------
   // { data }, { off: true }: there is no such thing, or { lost: true }: nobody knows whether it was done.
-  let absent = false, early = false;                 // early: 0095 is there, 0096 is not
-  const LATER = ['cat_walked', 'cat_buy', 'cat_wear'];
+  let absent = false, early = false, shut = false;   // early: 0095 is there, 0096 is not; shut: 0098 is not
+  const LATER = ['cat_walked', 'cat_buy', 'cat_wear'], VISITS = ['cat_guest_treat', 'cat_guests'];
   async function ask(fn, args) {
     if (H.mock) { if (!H.catServer) return { off: true }; try { return { data: await H.catServer(fn, args || {}) }; } catch (e) { return { lost: true }; } }
-    if (absent || (early && LATER.includes(fn))) return { off: true };
+    if (absent || (early && LATER.includes(fn)) || (shut && VISITS.includes(fn))) return { off: true };
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
     try {
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
       if (isSchemaMismatchError(error) && LATER.includes(fn)) { console.warn('hall: updates/0096_cat_walks.sql has not been applied, no walks with a cat'); early = true; return { off: true }; }
+      if (isSchemaMismatchError(error) && VISITS.includes(fn)) { console.warn('hall: updates/0098_cat_guest_treat.sql has not been applied, no treats for the cats one visits'); shut = true; return { off: true }; }
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0095_cats.sql has not been applied, no cats to make friends with'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
@@ -56,6 +63,7 @@
   function has(s) { return !!s && !!plan() && (H.mock ? !!H.mockCats : s.catsEnabled === true && s.gardenEnabled === true && s.atelierEnabled === true && s.hallEnabled !== false && !absent); }
   function walks(s) { return has(s) && s.catWalksEnabled === true && !early; }
   function dresses(s) { return has(s) && s.catWearEnabled === true && !early; }
+  function hosts(s) { return has(s) && s.catGuestTreats === true && !shut; }
 
   // ---------- the database's words ----------
   const whole = (v, or) => { const n = Number(v); return v != null && Number.isSafeInteger(n) && n >= 0 ? n : or; };
@@ -150,5 +158,29 @@
       const cat = toCat(data.cat), told = cat && cat.mine ? { kind: cat.kind, mine: true, name: cat.name, tricks: cat.tricks, out: cat.out, wear: cat.wear } : null;
       homes.set(owner, { at: Date.now(), by, cat: told }); return { ok: true, cat: copy(told) };
     } catch (e) { console.error('cat of error:', e); return no; }
+  }
+  // Whom I have given a treat today is remembered here, so that nobody is asked for it; the database knows it as well.
+  const FED = 'weavo.cat.fed'; let given = null;           // { by, day, to: [owner id] }
+  function today() {
+    if (!given) try { given = JSON.parse(localStorage.getItem(FED) || 'null'); } catch (e) { /* private mode: for this visit */ }
+    if (!given || given.by !== me.id || given.day !== day() || !Array.isArray(given.to)) given = { by: me.id, day: day(), to: [] }; return given;
+  }
+  function fed(owner) { return !!me.id && today().to.includes(owner); }
+  function note(owner) { const g = today(); if (!g.to.includes(owner)) g.to.push(owner); if (!H.mock) try { localStorage.setItem(FED, JSON.stringify(g)); } catch (e) { /* as above */ } }
+  // Handed in twice it is one treat: after a lost answer 'full' says that the first time has counted.
+  function give(owner, key) {
+    return inLine(async () => {
+      const no = await closed(hosts); if (no) return { ok: false, reason: no, left: null }; const by = me.id, args = { p_owner: owner, p_key: key };
+      let r = await ask('cat_guest_treat', args), twice = false; if (r.lost) { await pause(1200); if (by === me.id) { r = await ask('cat_guest_treat', args); twice = true; } }
+      if (by !== me.id || !r.data) return { ok: false, reason: r.off ? 'off' : 'error', left: null }; const d = r.data, ok = d.ok === true || (twice && d.reason === 'full');
+      if (ok || d.reason === 'full') note(owner); return { ok, reason: ok ? null : [...WHY, 'closed'].includes(d.reason) ? d.reason : 'error', left: whole(d.left, null) };
+    }).catch(e => { console.error('cat_guest_treat error:', e); return { ok: false, reason: 'error', left: null }; });
+  }
+  async function guests() {
+    const no = { ok: false, who: [], more: false };
+    try {
+      if (await closed(hosts)) return no; const by = me.id, { data } = await ask('cat_guests'); if (!data || data.ok !== true || by !== me.id) return no;
+      const who = (Array.isArray(data.who) ? data.who : []).filter(p => p && !isUserBlocked(p.id)).map(shownName).filter(Boolean); return { ok: true, who, more: data.more === true };
+    } catch (e) { console.error('cat guests error:', e); return no; }
   }
 })(window.Hall);

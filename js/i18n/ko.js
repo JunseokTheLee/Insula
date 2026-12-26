@@ -246,6 +246,8 @@ const T = {
   catLifeAtHome: '지금 내 아뜰리에에 있어요', catLifeCan: '할 줄 아는 것', catLifeCharms: '애교', catLifeSkills: '기술', catLifeCanNone: '함께 지내다 보면 하나씩 보여 줄 거예요', catLifeCanTap: '누르면 보여 줘요', catLifeCanFar: '곁에 있을 때 누르면 보여 줘요', catLifeShowFar: '{name}, 곁에 있을 때 보여 줄 거예요',
   catLifeDressTitle: '{name} 꾸미기', catLifePlace_neck: '목', catLifePlace_head: '머리', catLifePlace_back: '등', catLifeNothingOn: '무엇이 어울릴까요?', catLifeTry: '누르면 입어 볼 수 있어요', catLifePutOn: '입혀 주기', catLifeTakeOff: '벗겨 주기', catLifeWorn: '입었어요', catLifeOwn: '내 것',
   catLifeGift: '선물', catLifeGiftHow: '함께 산책하다 보면 선물로 가져와요', catLifeGetYes: '네, 데려올래요', catLifeGo: '그래, 가자', catLifeNotNow: '다음에', catLifeMenu: '함께할 고양이 찾기', catLifeMenuFind: '찜한 고양이 만나러',
+  catGuestFull: '{name}, 오늘 준 간식으로 배가 불러요. 내일 또 놀러 오세요', catGuestNot: '{name}, 지금은 간식을 먹을 수 없어요', catGuestGiven: '{name}, 간식을 보고 살며시 다가와요', catGuestCame: '놀러 온 분이 {name}에게 간식을 주었어요',
+  catGuestOne: '{name}님이 간식을 주고 갔어요', catGuestTwo: '{a}님과 {b}님이 간식을 주고 갔어요', catGuestMany: '{a}님, {b}님과 다른 분들이 간식을 주고 갔어요',
   // ---- (cats end)
   hallCatSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
   hallCatPetted: '고양이가 기분 좋게 가르랑거려요', hallCatNone: '지금 이 방에는 고양이가 없어요. 고양이를 만나면 줄 수 있어요', hallCatAway: '고양이가 다른 데로 가 버렸어요',

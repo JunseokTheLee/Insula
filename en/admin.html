@@ -659,6 +659,9 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="catWearEnabled" disabled> <strong>Dressing the cat</strong> — collars, hats, wings and more, bought with picture fruits or found on walks. It switches itself on when DB update <code>cat_walks</code> is applied. Switched off, nothing new can be bought or put on, and what members have is kept.</label>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="catGuestTreats" disabled> <strong>Treats for the cat one visits</strong> — in somebody else's atelier a member may give the cat that is at home there one treat a day and stroke it at any time. Its owner reads on the cat's card who came by. No notification is sent, and nothing between the owner and the cat changes. It switches itself on when DB update <code>cat_guest_treat</code> is applied; switched on before that, nothing happens.</label>
+              </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminCatTreats">How many <strong>treats it takes until a cat trusts somebody</strong>: two strokes are needed as well. Cats that trust their member already are not affected. <em>(default: 5)</em></label>
                 <div class="admin-range"><input id="adminCatTreats" type="range" min="1" max="20" step="1" data-setting="catTreats" disabled><output for="adminCatTreats" data-setting-output="catTreats">5</output></div>
