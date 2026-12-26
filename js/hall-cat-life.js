@@ -139,8 +139,7 @@
     // ---------- the cat of the house I visit ----------
     // One treat a day out of my bag, and as many strokes as one likes. Nothing about the cat changes by it, only its owner reads of the treat on its card.
     const hosted = () => (room && room.kind === 'atelier' && !room.mine && D && D.hosts(settings) && mates() && mates().host) || null;
-    // (In its owner's arms or on their lap it is not for me to take it: no buttons then, and nothing out of my bag.)
-    const nearHost = () => { const c = hosted(); return c && !c.nest && away(c) < (b.pet.hidden ? 1.5 : 1.8) ? c : null; }, called = c => P.say(P.name(c.cat.name) || P.kind(c.cat.kind));
+    const nearHost = () => { const c = hosted(); return c && away(c) < (b.pet.hidden ? 1.5 : 1.8) ? c : null; }, called = c => P.say(P.name(c.cat.name) || P.kind(c.cat.kind));
     const dazed = c => say(tr('catLifeBusy', { name: called(c) }), 4);
     function strokeHost(c) {
       if (c.nest) { dazed(c); return; }
@@ -152,7 +151,8 @@
     }
     async function treatHost(key = null) {
       const c = hosted(); if (!c || busy || toss) return; if (!me.id) { h.ask('cat'); return; } if (!h.member()) { say(tr('catLifeSignupFirst'), 5); return; }
-      if (D.fed(c.id)) { say(tr('catGuestFull', { name: called(c) }), 5); return; } if (c.eating) { say(tr('hallCatBusy'), 4); return; } if (c.nest) { dazed(c); return; }
+      if (D.fed(c.id)) { say(tr('catGuestFull', { name: called(c) }), 5); return; } if (c.eating) { say(tr('hallCatBusy'), 4); return; }
+      if (c.nest) { dazed(c); return; }                 // (in its owner's arms: the treat would be gone and not eaten)
       const have = stock(); if (!have.length) { say(tr('catLifeNoTreat'), 5); return; } if (!key) { if (have.length > 1) { choose(have, treatHost); return; } key = have[0].key; }
       busy = true; const mark = turn, r = await D.give(c.id, key); busy = false; if (r.left != null && h.took) h.took(key, r.left);
       if (!r.ok) {
@@ -296,7 +296,7 @@
     }
     // Beside theirs these come first, also when mine is along: mine has them on its card. To a guest the treat is shown as well: it asks them to sign in.
     function offerHost(c, left) {
-      beside = c; const have = h.member() ? stock() : [], may = !c.eating && !D.fed(c.id) && (have.length > 0 || !h.member()), pet = !c.eating && left > (may ? 1 : 0); for (const k of [b.name, b.meet]) h.hide(k, true);
+      beside = c; const have = h.member() ? stock() : [], may = !c.eating && !c.nest && !D.fed(c.id) && (have.length > 0 || !h.member()), pet = !c.eating && !c.nest && left > (may ? 1 : 0); for (const k of [b.name, b.meet]) h.hide(k, true);
       h.hide(b.treat, !may); h.hide(b.pet, !pet); if (may) picture(have); return may + pet;
     }
     // As the hall's own (offer3 in js/hall.js): the thing itself, and how many there are.
