@@ -1,5 +1,5 @@
 -- area: hall
--- ko: 아뜰리에 마을 — 회원마다 정해진 자리의 작은 집과 그 앞의 개인 정원(이미 아뜰리에가 있는 회원은 집터 자동 배정)
+-- ko: 아뜰리에 마을 — 회원마다 정해진 자리의 작은 집과 그 앞의 개인 정원(처음에는 모두 빈터이고, 회원이 직접 고름)
 -- en: The ateliers' village — a small house in a fixed place for every member, with a garden of their own before it
 -- irreversible: no
 --
@@ -37,8 +37,8 @@
 -- atelier yet and not listed all look the same. The plants in its yard have no
 -- name on their card then, either.
 --
--- WHO LIVES THERE FROM THE START (§7): everybody who has an atelier when this
--- file is applied, the oldest first. Whoever has none yet chooses a lot.
+-- NOBODY IS GIVEN A LOT. At first all of them are free, also for those who have
+-- an atelier already; a lot is only ever taken by its owner, in village_settle.
 --
 -- IT SWITCHES ITSELF ON: the site option villageEnabled, unless an admin has
 -- saved it before, "off" included. gardenEnabled and atelierEnabled have to be
@@ -558,22 +558,7 @@ create policy "Members are heard in a hall room"
     and coalesce((select (s.settings ->> 'hallShareEnabled')::boolean from public.site_settings s where s.id = true), true)
   );
 
--- ── 7. The first ones to live there ─────────────────────────────────────
--- The day of the first visit is when an atelier began; one that was opened, or
--- from which a letter was sent, without going in has only the day it was last
--- changed. Only while nobody lives here: whoever comes later chooses.
-select pg_advisory_xact_lock(hashtext('village'));
-insert into public.village_lots (owner_id, village, lot)
-select r.owner_id, (r.n - 1) / 10 + 1, (r.n - 1) % 10 + 1
-from (
-  select a.owner_id, row_number() over (order by coalesce(a.welcomed_at, a.updated_at), a.owner_id)::integer as n
-  from public.ateliers a
-  join public.profiles p on p.id = a.owner_id and btrim(coalesce(p.username, '')) <> ''
-) r
-where r.n <= 990 and not exists (select 1 from public.village_lots)
-on conflict do nothing;
-
--- ── 8. Switch it on ─────────────────────────────────────────────────────
+-- ── 7. Switch it on ─────────────────────────────────────────────────────
 -- Only while nobody has decided about it (see the header).
 update public.site_settings
    set settings = settings || jsonb_build_object('villageEnabled', true), updated_at = now()
