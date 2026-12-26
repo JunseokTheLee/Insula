@@ -291,12 +291,15 @@
       sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || params.has('letters') || /^(atelier|village)/.test(params.get('room') || ''))),
       fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : soakFor > 0 ? clamp(soakFor / lookFor(), 0, 1) : 0),
       near: () => (!can.pet.hidden ? 'cat' : beside && !can.snack.hidden && !actors.me.seat ? 'share' : '') });
-    const lots = !!H.villageLife && atelier.on && !!H.gardenData && !!H.gardenData.hasLots && H.gardenData.hasLots(settings);
+    const toLane = () => { if (H.gardenHomes && atelier.villageOn) lane = H.gardenHomes.create({ world, actors, row: can.pet.parentElement, hide, walk, anyOpen, say, held: () => !!garden.pouring, ready: () => !guide.on && !eating && !moving, village: () => atelier.village(), net: () => net, member, pass: () => { if (guide.pass) guide.pass(); } }); };
+    const none = village, lots = !!H.villageLife && atelier.on && !!H.gardenData && !!H.gardenData.hasLots && H.gardenData.hasLots(settings);
     if (lots) village = H.villageLife.create({ THREE, world, actors, sound, settings, reduced, mount, row: can.pet.parentElement, hide, sure, walk, anyOpen, cover, uncover, say, ask, member, garden: () => garden, net: () => net, held: () => !!garden.pouring, ready: () => !guide.on && !eating && !moving, changed: () => joinRooms({ rooms, byId, all }) });
     // (The lane is where the houses were before there was a village: js/hall-village-plan.js.)
-    else if (H.gardenHomes && atelier.villageOn) lane = H.gardenHomes.create({ world, actors, row: can.pet.parentElement, hide, walk, anyOpen, say, held: () => !!garden.pouring, ready: () => !guide.on && !eating && !moving, village: () => atelier.village(), net: () => net, member, pass: () => { if (guide.pass) guide.pass(); } });
+    else toLane();
     H.ui.toPads = () => (garden.on && pads.any ? toPads : null);
-    actors.paintOf = () => garden.of; await Promise.all([garden.load(), village.load()]); garden.wear(); joinRooms({ rooms, byId, all });
+    actors.paintOf = () => garden.of; await Promise.all([garden.load(), village.load()]);
+    if (lots && !H.gardenData.hasLots(settings)) { const no = r => !r.village; village = { ...none, withRooms: p => ({ ...p, rooms: p.rooms.filter(no), byId: new Map([...p.byId].filter(([, r]) => no(r))) }) }; toLane(); }       // (switched on, but the database does not know it yet: updates/0093_village.sql)
+    garden.wear(); joinRooms({ rooms, byId, all });
     wire();
     await enter(roomOf(params) || rooms[0], { at: params.get('artwork'), first: true });
     if (root.classList.contains('failed')) return;
