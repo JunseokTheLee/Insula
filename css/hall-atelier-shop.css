@@ -58,6 +58,9 @@
 .hallas-list .hallas-more{--face:var(--h-butter);--lip:var(--h-butter-lip);justify-content:center;gap:6px;font-size:15px;} .hallas-more .hi{font-size:40px;}
 .hallas-list .hallas-trade{--face:#ffd6d3;--lip:#f0b0ac;justify-content:center;gap:6px;font-size:15px;} .hallas-trade .hi{font-size:40px;}
 .hallas-none{align-self:center;max-width:230px;padding:0 8px;--font:var(--h-cute);font-size:16px;line-height:1.35;color:var(--h-ink-2);word-break:keep-all;text-wrap:balance;}
+/* It stands in the yard, or belongs there: to be seen, not to be put up. */
+.hallas-list .h-tile.away{--face:var(--h-oat);} .hallas-list .h-tile.away .atelier-item-pic{opacity:.5;}
+.hallas-where{--font:var(--h-cute);position:absolute;left:50%;top:46px;transform:translateX(-50%);padding:2px 9px 1px;border-radius:999px;background:var(--h-mint);font-size:13px;line-height:1.3;white-space:nowrap;}
 /* Let go of over the tray, a thing goes back into the box. */
 .hallas.over .hallas-tray{background:#ffe3dc;} .hallas.over .hallas-tray::before{opacity:0;}
 
@@ -90,7 +93,7 @@
 .hallas-purse{--font:var(--h-cute);display:inline-flex;align-items:center;gap:5px;flex:none;min-height:38px;padding:1px 15px 0 9px;box-sizing:border-box;border-radius:999px;background:#ffe9ae;font-size:19px;line-height:1;font-variant-numeric:tabular-nums;} .hallas-purse .hi{font-size:27px;} .hallas-purse b{font-weight:400;}
 /* Eleven kinds: they go on past the edge, in one row. */
 .hallas-kinds{order:1;flex:1 1 100%;min-width:0;display:flex;gap:8px;margin:0 -14px 0 -20px;padding:4px 14px 9px 20px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;} .hallas-kinds::-webkit-scrollbar{display:none;} .hallas-kinds[hidden]{display:none;}
-.hallas-kinds .h-tab{flex:none;gap:5px;min-height:42px;padding-inline:13px;box-shadow:0 4px 0 var(--lip);} .hallas-kinds .h-tab .hi{font-size:21px;margin-left:-4px;}
+.hallas-kinds .h-tab[hidden]{display:none;} .hallas-kinds .h-tab{flex:none;gap:5px;min-height:42px;padding-inline:13px;box-shadow:0 4px 0 var(--lip);} .hallas-kinds .h-tab .hi{font-size:21px;margin-left:-4px;}
 .hallas-kinds .h-tab[aria-pressed="true"]{--face:#ffe9ae;box-shadow:inset 0 0 0 3px var(--h-coral),0 1px 0 var(--h-coral-lip);}
 .hallas-shop:not([data-step]) .hallp-body{flex-basis:640px;}
 .hallas-shop .hallas-none{max-width:none;padding:22px 20px 34px;font-size:18px;text-align:center;}
