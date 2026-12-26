@@ -1,0 +1,16 @@
+/* What was in a little parcel (js/hall-treasure.js): a small card over my doll
+   for a few seconds. Always there, on a layer of its own: only transform and
+   opacity ever change. Nothing on it can be pressed. */
+.hall-found{
+  position:absolute;left:0;top:0;display:flex;align-items:center;gap:10px;max-width:min(300px,82vw);box-sizing:border-box;padding:9px 18px 9px 10px;border-radius:24px;
+  background:var(--h-milk);box-shadow:0 0 0 3px #ffe08f,0 6px 0 3px #eebd55,0 14px 22px rgba(122,80,38,.22);color:var(--h-ink);
+  pointer-events:none;opacity:0;will-change:transform,opacity;transition:opacity .25s linear;
+}
+.hall-found.on{opacity:1;}
+.hall:is(.dressing,.changing) .hall-found{opacity:0;}
+.hall-found-pic{flex:none;display:grid;place-items:center;width:56px;height:56px;font-size:46px;}
+.hall-found-words{display:grid;min-width:0;line-height:1.25;}
+.hall-found small{font-size:calc(13.5px * var(--tx));color:#7b5a45;white-space:nowrap;}
+.hall-found small:first-child{--font:var(--h-cute);color:#a8641b;}
+.hall-found b{--font:var(--h-cute);font-weight:400;font-size:calc(19px * var(--tx));overflow-wrap:anywhere;}
+@media (prefers-reduced-motion:reduce){.hall-found{transition:none;}}

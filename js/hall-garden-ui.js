@@ -82,9 +82,10 @@
       line2: tr(p.count === 1 ? 'gardenSignWorksOne' : 'gardenSignWorks', { n: Number(p.count || 0).toLocaleString() }),
     }),
     // What is there for the first time comes before one flower more. Short: one line on a phone.
-    poured: (p, gave) => {
-      const n = whole(p.tended, 0, 1e6, 0), first = Object.entries(H.gardenPlan.TENDED).find(([, at]) => at === n);
-      const said = tr(first ? 'gardenPosy_' + first[0] : n > H.gardenPlan.POSIES ? 'gardenPosyAnew' : 'gardenPosy');
+    // twice: after a sweet two flowers have come up at once.
+    poured: (p, gave, twice = false) => {
+      const n = whole(p.tended, 0, 1e6, 0), first = Object.entries(H.gardenPlan.TENDED).find(([, at]) => at === n || (twice && at === n - 1));
+      const said = tr(first ? 'gardenPosy_' + first[0] : twice ? 'gardenPosyTwice' : n > H.gardenPlan.POSIES ? 'gardenPosyAnew' : 'gardenPosy');
       return gave === 'fruits' ? tr('gardenPosyFruits', { said }) : said;
     },
     bloomed: p => tr({ Flower: 'gardenBloomed', Bush: 'gardenBloomedBush', Tree: 'gardenBloomedTree' }[family(p)]),

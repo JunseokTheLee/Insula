@@ -511,6 +511,17 @@
                 <label for="adminHallTreatPair"><strong>같이 먹었을 때</strong>의 효과 시간(초): 곁에서 간식을 같이 먹은 두 사람에게 적용됩니다. <em>(기본: 120초)</em></label>
                 <div class="admin-range"><input id="adminHallTreatPair" type="range" min="0" max="600" step="10" data-setting="hallTreatTogether" disabled><output for="adminHallTreatPair" data-setting-output="hallTreatTogether">120</output></div>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallTreatPowers" disabled> <strong>간식의 힘</strong> — 간식을 먹으면 효과가 보이는 동안 음료는 물감을 두 배로 빨리 담게 하고, 과자·빵·과일은 전시장 곳곳에 숨은 보물이 보이게 하고, 단것은 물을 줄 때 식물이 두 단계씩 자라게 합니다. 함께 먹은 두 사람 모두에게 생깁니다. "DB 업데이트" 탭에서 <code>0089 snack_powers</code> 를 적용하면 저절로 켜지며, 적용하기 전에는 켜지 마세요. 끄면 모습 효과만 남습니다. <em>(기본: 꺼짐)</em></label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallTreasures">간식 하나로 찾는 <strong>숨은 보물 수</strong>: 보물에는 그림열매, 꾸미기 아이템, 아뜰리에 소품 가운데 하나가 들어 있습니다. 함께 먹으면 두 사람 모두 하나씩 더 찾을 수 있습니다. 0 이면 보물이 나오지 않습니다. <em>(기본: 3개)</em></label>
+                <div class="admin-range"><input id="adminHallTreasures" type="range" min="0" max="10" step="1" data-setting="hallTreasurePerSnack" disabled><output for="adminHallTreasures" data-setting-output="hallTreasurePerSnack">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallTreasureDaily">한 사람이 24시간 동안 찾을 수 있는 <strong>숨은 보물 수</strong>: 간식을 더 먹어도 이보다 많이 나오지 않습니다. <em>(기본: 15개)</em></label>
+                <div class="admin-range"><input id="adminHallTreasureDaily" type="range" min="0" max="100" step="1" data-setting="hallTreasureDaily" disabled><output for="adminHallTreasureDaily" data-setting-output="hallTreasureDaily">15</output></div>
+              </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallRoomMin">작가의 방이 생기는 <strong>작품 수</strong>: 공개 작품을 이만큼 올린 작가에게는 개인 룸이 자동으로 생기고, 그보다 적으면 메인 룸에 걸립니다. <em>(기본: 3점)</em></label>
                 <div class="admin-range"><input id="adminHallRoomMin" type="range" min="1" max="10" step="1" data-setting="hallArtistRoomMin" disabled><output for="adminHallRoomMin" data-setting-output="hallArtistRoomMin">3</output></div>

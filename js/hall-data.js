@@ -47,7 +47,10 @@
 //                                   the database that its card was on the screen
 //   Hall.data.saveLook(look)        remembers it: in the account, or in this browser for a guest.
 //                                   Call as often as you like; writes are gathered.
-//   Hall.data.eatSnack(key)         { ok, left, reason }
+//   Hall.data.eatSnack(key, to, half)   { ok, left, reason, power, treasures }   to: whom I share it with; half: it is the
+//                                   one I am eating already. Both only while Hall.powers.on() (updates/0089_snack_powers.sql)
+//   Hall.data.powers()              { ok, powers: ['paint', …], treasures }   what a snack helps me with just now
+//   Hall.data.treasure(ticket)      { ok, kind, key, n, have, left, reason }   a hidden parcel is opened; reason also 'soon', 'late', 'done'
 //   Hall.data.feedCat(key)          { ok, left, reason }   one of my treats for the cat (slot 'cat')
 //   Hall.data.givePresent(to, key, room)   { ok, left, reason }   one of my things becomes somebody else's; to:
 //                                   their user id; room: they are the artist of the room I am in, who need
@@ -101,7 +104,7 @@
   const PATCHES_KEY = 'weavo.hall.patches';     // { id, patches }: an account's, while the database has no place for them
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, christmas, christmasSeen, saveLook, loadItems, eatSnack, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, people, cleanLook, who: whoIsIt, thumbs };
+  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, christmas, christmasSeen, saveLook, loadItems, eatSnack, powers, treasure, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, people, cleanLook, who: whoIsIt, thumbs };
 
   // ---------- rooms ----------
   async function loadRooms(settings) {
@@ -229,7 +232,7 @@
   }
   // …for something that needs an account and may be refused. `empty` fills in
   // for an answer that never came.
-  const REASONS = ['own', 'already', 'none', 'off', 'has', 'many'];
+  const REASONS = ['own', 'already', 'none', 'off', 'has', 'many', 'soon', 'late', 'done'];
   async function act(fn, args, empty) {
     if (!me.id) return { ok: false, ...empty, reason: 'signin' };
     const { data, off } = await ask(fn, args);
@@ -500,7 +503,14 @@
   }
   function christmasSeen() { if (!me.id) return; hadChristmas(me.id); ask('hall_christmas', { p_seen: true }); }
 
-  function eatSnack(key) { return act('hall_eat_snack', { p_key: key }, { left: 0 }); }
+  function eatSnack(key, to = null, half = false) { return act('hall_eat_snack', { p_key: key, ...(to && { p_with: to }), ...(half && { p_half: true }) }, { left: 0 }); }
+  async function powers() { const { data } = me.id ? await ask('hall_powers') : {}; return { ok: !!data, powers: data && Array.isArray(data.powers) ? data.powers : [], treasures: (data && data.treasures) || 0 }; }
+  async function treasure(ticket) {
+    const r = await act('hall_treasure', { p_ticket: ticket }, { kind: null, key: null, n: 0, have: null, left: 0 });
+    // (Something this page does not know yet is mine all the same; there is nothing to show of it.)
+    if (r.ok && !(r.kind === 'fruit' ? r.n > 0 : r.kind === 'item' ? window.hallItem(r.key) : r.kind === 'atelier' && window.atelierItem && window.atelierItem(r.key))) return { ...r, ok: false, reason: 'none' };
+    return r;
+  }
   // (hall_give_snack in the database is not used since 2026-12-24: a snack that
   // is shared is eaten by both on the spot, and hall_gift gives anything away.)
   function givePresent(to, key, room) { return act('hall_gift', { p_to: to, p_key: key, p_room: !!room }, { left: 0 }); }

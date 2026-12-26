@@ -196,9 +196,9 @@
           // Told by the plant that got the paint, not by the one I pressed: after a lost answer it can be the one before.
           const had = r.plant && list.find(p => p.id === r.plant.id && p.stage >= p.max), again = r.gave ? r.gave === 'fruits' : !!had; if (again && F) { if (F.again) F.again(r.plant); else F.load(true); }
           if (here === turn && !r.plant) { const z = await D.zone(zone, true); if (z && z.ok && here === turn) { list = z.plants; settle(); } wear(); }
-          else if (here === turn && (r.gave === 'posy' || (had && r.plant.tended > had.tended))) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say((H.gardenUi.words.poured || H.gardenUi.words.bloomed)(r.plant, again ? 'fruits' : 'posy'), 6); } }
+          else if (here === turn && (r.gave === 'posy' || (had && r.plant.tended > had.tended))) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say((H.gardenUi.words.poured || H.gardenUi.words.bloomed)(r.plant, again ? 'fruits' : 'posy', r.twice), 6); } }
           else if (here === turn && again) { const s = P.plot(r.plant.plot); if (life) life.burst({ x: s.x, y: 0.12, z: s.z, colors, kind: 'grow' }); wear(); actors.gesture(null, 'cheer'); say(tr('gardenFruitAgain'), 6); }
-          else if (here === turn) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say(r.plant.stage >= r.plant.max ? H.gardenUi.words.bloomed(r.plant) : tr(r.plant.stage === 1 ? 'gardenPlanted' : 'gardenGrew'), 6); } } else wear();
+          else if (here === turn) { await up(r.plant, colors); if (here === turn) { wear(); actors.gesture(null, 'cheer'); say(r.plant.stage >= r.plant.max ? (r.twice ? tr('gardenGrewTwice') + ' ' : '') + H.gardenUi.words.bloomed(r.plant) : tr(r.twice ? (r.gave === 'plant' ? 'gardenPlantedTwice' : 'gardenGrewTwice') : r.plant.stage === 1 ? 'gardenPlanted' : 'gardenGrew'), 6); } } else wear();
         } else {
           if (r && r.paint) take(r.paint); await done; if (here !== turn) return elsewhere();
           actors.repaint(); say(tr({ signin: 'gardenNoSignin', paint: 'gardenNoPaint', taken: 'gardenNoTaken', notmine: 'gardenNoMine', grown: 'gardenNoGrown', ripe: 'gardenNoRipe', place: 'gardenNoPlace', off: 'gardenNoOff' }[r && r.reason] || 'gardenNoError'), 6);
@@ -224,7 +224,7 @@
       await up; if (here !== turn) return;
       ground(); if (F && grown && plant.mine) F.grown(plant); alive();
     }
-    // A grown one has been given paint: its newest wild flower opens.
+    // A grown one has been given paint: its newest wild flower opens (or two).
     function tend(was, plant, colors) {
       if (!(plant.tended > was.tended)) return; const q = P.plot(plant.plot), now = { ...was, tended: plant.tended, posies: plant.posies };
       list = list.map(p => (p.id === now.id ? now : p)); if (ring) ring.add(now); if (life) life.burst({ x: q.x, y: 0.12, z: q.z, colors, kind: 'grow' });

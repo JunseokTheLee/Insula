@@ -305,14 +305,16 @@
       const had = recs.get(plant.id), place = (plant.tended - 1) % POSIES; if (had && (plant.tended < had.plant.tended || plant.tended <= had.told)) return;
       if (reduced) { const rec = put(plant); rec.told = plant.tended; write(rec); return; }
       if (had && had.opens) finish(had);
-      if (had && had.sign !== sign(plant) && had.b.pieces.some(p => p.name === 'flower' + place)) { had.opens = { t: 0, place, news: [], next: plant }; had.sign = sign(plant); had.plant = { ...had.plant, tended: plant.tended }; } else open(put(plant), place);
+      // What is there for the first time now. After a sweet it may be two flowers further on (updates/0089_snack_powers.sql).
+      const before = had ? had.plant.tended : plant.tended - 1, born = at => before < at && plant.tended >= at, two = plant.tended - before === 2;
+      if (had && had.sign !== sign(plant) && had.b.pieces.some(p => p.name === 'flower' + place)) { had.opens = { t: 0, place, born, news: [], next: plant }; had.sign = sign(plant); had.plant = { ...had.plant, tended: plant.tended }; } else open(put(plant), place, born, two);
       const rec = recs.get(plant.id), from = pick(plant.seed, plant.tended, 30) * TAU; guests = guests.filter(g => g.rec !== rec); rec.told = plant.tended;
       for (let i = 0; i < GUESTS; i++) guests.push({ rec, place, t: -0.35 * i, a: from + i * 2.2, i, coat: COATS[Math.floor(pick(plant.seed + i, plant.tended, 31) * COATS.length)] });
-      if (plant.tended === PETALS) rec.shower = 0; if (plant.tended === BUTTERFLY) rec.grown = -0.9;
+      if (born(PETALS)) rec.shower = 0; if (born(BUTTERFLY)) rec.grown = -0.9;
     }
     // Which pieces come up now; everything else simply stands.
-    function open(rec, place) {
-      const t = rec.plant.tended, news = rec.b.pieces.filter(p => p.name === 'flower' + place || (t === STONES && p.name === 'pebble') || (t === HOUSE && (p.name === 'house' || p.name === 'bird')));
+    function open(rec, place, born, two = false) {
+      const news = rec.b.pieces.filter(p => p.name === 'flower' + place || (two && p.name === 'flower' + (place + POSIES - 1) % POSIES) || (born(STONES) && p.name === 'pebble') || (born(HOUSE) && (p.name === 'house' || p.name === 'bird')));
       news.forEach((p, i) => { p.k = 0; p.late = p.name === 'pebble' ? 0.25 + 0.75 * i / news.length : p.name === 'house' ? 0.35 : p.name === 'bird' ? 1.15 : 0; }); rec.opens = { t: 0, place, news, next: null }; write(rec);
     }
     // At once to where it was going.
@@ -322,7 +324,7 @@
       const o = rec.opens; o.t += dt;
       if (o.next) {      // the old one goes first
         const p = rec.b.pieces.find(k => k.name === 'flower' + o.place), u = o.t / FADES; if (u < 1) { p.k = 1 - smooth(u); lay(rec, p); return; }
-        open(make(rec, o.next), o.place); return;
+        open(make(rec, o.next), o.place, o.born); return;
       }
       let left = false;
       for (const p of o.news) { const u = (o.t - p.late) / (p.name === 'pebble' ? 0.4 : p.name === 'bird' ? 0.5 : OPENS), k = pop(u); if (k !== p.k) { p.k = k; lay(rec, p); } if (u < 1) left = true; }
