@@ -633,7 +633,7 @@
       if (!p || !p.homes) return;
       for (const k of p.homes) {
         const who = lodgers[k.i] || null, d = k.r - 0.06; k.person = who; const x = k.x + Math.sin(k.yaw) * d, z = k.z + Math.cos(k.yaw) * d;
-        k.door = who && H.atelierPlan ? { id: H.atelierPlan.roomId(who.id), side: true, home: k.i, x, z, yaw: k.yaw, stand: k.stand, title: who.title || who.name, in: { x: k.x, z: k.z }, aside: { x: k.x, z: k.z }, reach: 0.78, berth: 0.86, shown: true } : null;
+        k.door = who && H.atelierPlan ? { id: H.atelierPlan.roomId(who.id), side: true, home: k.i, x, z, yaw: k.yaw, stand: k.stand, title: tr('atelierOf', { name: who.name }), in: { x: k.x, z: k.z }, aside: { x: k.x, z: k.z }, reach: 0.78, berth: 0.86, shown: true } : null;
       }
       if (p.land && p.land.homes) try { p.land.homes.set(lodgers.length ? p.homes.map(k => k.person) : []); } catch (e) { console.error('hall garden homes error:', e); }
     }
