@@ -1868,10 +1868,11 @@
       p.sky = { air: make('air', H.skyAir), lamps: make('lamps', H.skyLamps), told: null };
     }
     function noWeather() { const k = p && p.sky; if (!k) return; p.sky = null; for (const o of [k.air, k.lamps]) if (o) try { o.dispose(); } catch (e) { console.error('hall sky error:', e); } }
-    // All the lamps there are, whenever other houses have been built or other things stand in the yards: those come late, one after the other.
+    // All the lamps there are, whenever other houses have been built, other things stand in the yards (those come late, one after the
+    // other) or the hall's front has come or gone, with the lamps in its arches (land.lampsNo).
     function lampsOf(sky, land, homes, tree, yards) {
-      const mine = yards && yards.lamps ? yards.lamps() : null, no = homes && homes.lampsNo; if (sky.told && sky.told[0] === mine && sky.told[1] === no) return;
-      sky.told = [mine, no]; sky.lamps.set([land, homes, tree].flatMap(o => (o && o.lamps && o.lamps()) || []).concat(mine || []));
+      const mine = yards && yards.lamps ? yards.lamps() : null, now = [mine, homes && homes.lampsNo, land && land.lampsNo]; if (sky.told && now.every((v, i) => v === sky.told[i])) return;
+      sky.told = now; sky.lamps.set([land, homes, tree].flatMap(o => (o && o.lamps && o.lamps()) || []).concat(mine || []));
     }
     const laid = [1, 1, 1];                         // the colour that is laid over it just now
     function changeSky(dt) {
