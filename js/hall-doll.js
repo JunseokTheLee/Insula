@@ -111,8 +111,8 @@
 // skinned as well, all of it in one mesh for each material, so that it stays
 // where it belongs however an arm stretches and bends; the lower part of a cape
 // has two bones of its own to swing on. The skin's colour is one number in the
-// cream material, of which there is one for every colour in use. The can and the water are one draw call each, while
-// they are there.
+// cream material, of which there is one for every colour in use. The can and
+// the water are one draw call each, while they are there.
 "use strict";
 (function (H) {
   // (what is missing in a js/hall-core.js from before it, for the minute after a release)
@@ -309,9 +309,9 @@
       out.push(one);
     });
     // A thumb for the glove, over the doll's own: in the colour the model names, or that of its fingertips.
-    const told = model.geometry.userData.thumb;
-    if (slot === 'hands' && out.length && told !== null) {
-      const g = out[0]; if (told !== undefined) c.set(told); else { let n = 0; c.setRGB(0, 0, 0); const p = model.geometry.attributes; for (let i = 0; i < p.position.count; i++) if (p.position.getY(i) < hand.tip + 0.02) { n++; c.r += p.color.getX(i); c.g += p.color.getY(i); c.b += p.color.getZ(i); } if (n) c.multiplyScalar(1 / n); }
+    const told = model.geometry.userData.thumb, g = slot === 'hands' && out.find(p => p.wide === 3);      // (not of glass)
+    if (g && told !== null) {
+      if (told !== undefined) c.set(told); else { let n = 0; c.setRGB(0, 0, 0); const p = model.geometry.attributes; for (let i = 0; i < p.position.count; i++) if (p.position.getY(i) < hand.tip + 0.02) { n++; c.r += p.color.getX(i); c.g += p.color.getY(i); c.b += p.color.getZ(i); } if (n) c.multiplyScalar(1 / n); }
       const s = H.sculpt(THREE).ball(THUMB.x, THUMB.y, THUMB.z, ...THUMB.r.map(r => r + 0.008), 0xffffff, { seg: 12, rz: THUMB.turn }).geometry(), n = s.attributes.position.count;
       out.push({ material: g.material, at: s.attributes.position.array, normal: s.attributes.normal.array, color: Float32Array.from({ length: n * 3 }, (_, i) => [c.r, c.g, c.b][i % 3]), wide: 3, index: Array.from(s.index.array),
         si: Uint8Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : INDEX.thumb)), sw: Float32Array.from({ length: n * 4 }, (_, i) => (i % 4 ? 0 : 1)) }); s.dispose();
