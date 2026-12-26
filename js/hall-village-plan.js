@@ -27,9 +27,10 @@
 //
 // A LOT { n: 1…10, x, z, yaw }: (x, z) is the gap in its fence, on the street's edge; yaw: the way one looks who goes in. Inside,
 // places are u (to the right) and d (metres in from the gap): at(lot, u, d) -> { x, z }.
-//   YARD  { w, d }           the fenced ground: |u| < w / 2, 0 < d < d; the gap is GAP wide. The fence is low (0.42) and solid
-//   HOUSE { d, w, deep, r, tall, door }   its middle is at u 0, depth d. Small: twice the doll at most, never a mansion. A circle r
-//                            round its middle is what one walks round. The door is in the middle of the front, facing the street
+//   YARD  { w, d, gap }      the fenced ground: |u| < w / 2, 0…d metres in; the fence goes round the house as well and is open only at
+//                            the gap. It is low (0.42) and solid. Until 2026-12-27 it ended at the house (4.2 × 3.05): no lot, house or spot has moved
+//   HOUSE { d, w, deep, r, tall, door }   its middle is at u 0, depth d. Small: twice the doll at most, never a mansion. It is within a
+//                            circle r; one walks on both sides of it (hall-garden-land.js, lotOf), but behind it there is no room. The door is in the middle of the front, facing the street
 //   home(lot) -> { x, z, r, yaw, stand }  in the very shape of a home of the lane (hall-garden-plan.js, THE LANE), so that
 //                            world.homes, setHomes, setInside, homeKept, shutHome do the rest: stand: where one is who has come
 //                            out (whoever builds the land may turn it so that it looks best)
@@ -76,7 +77,7 @@
 (function (H) {
   const G = H.gardenPlan; if (!G) return;
   const FIRST = 101, PER = 10, EACH = 6, PLOT0 = 100;
-  const YARD = Object.freeze({ w: 4.2, d: 3.05, gap: 1.25 }), HOUSE = Object.freeze({ d: 3.95, w: 1.7, deep: 1.25, r: 0.98, tall: 2.1, door: Object.freeze({ w: 0.72, h: 1.34 }) });
+  const YARD = Object.freeze({ w: 4.8, d: 4.9, gap: 1.25 }), HOUSE = Object.freeze({ d: 3.95, w: 1.7, deep: 1.25, r: 0.98, tall: 2.1, door: Object.freeze({ w: 0.72, h: 1.34 }) });
   // Six on the hall's side of the green, four toward the sea with the middle left open: from anywhere on the street one looks out at the water.
   const LOTS = [
     [-14.1, 7.1, Math.PI - 0.3], [-8.6, 8.75, Math.PI - 0.1], [-2.95, 9.35, Math.PI - 0.02], [2.95, 9.35, Math.PI + 0.02], [8.6, 8.75, Math.PI + 0.1], [14.1, 7.1, Math.PI + 0.3],
