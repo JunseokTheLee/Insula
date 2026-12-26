@@ -1,47 +1,70 @@
 // Hall.ships — now and then a small ship crosses the sea (2026-12-25): outside
 // the hall's windows (js/hall-window.js) and in the garden's bay
-// (js/hall-garden-land.js). Needs hall-core.js.
+// (js/hall-garden-land.js). Now and then, too, one of Jeju's haenyeo, the women
+// who dive for shells, comes up beside the orange float she holds on to between
+// two dives, and goes down again (2026-12-26). Needs hall-core.js.
 //
 // Hall.ships.GLSL     put into the fragment shader that paints the sea, before main():
-//        vec4 aShip(vec2 at, float time)      premultiplied colour of whatever of the ship shows at
-//        `at`: x along the horizon, y above it, in the view's own units
+//        vec4 aShip(vec2 at, float time)      premultiplied colour of whatever of the ship or the diver shows
+//        at `at`: x along the horizon, y above it, in the view's own units
 // Hall.ships.create({ THREE, reach, clear, low, size, speed, first }) -> ships
 //        reach [from, to]: the stretch of sea it crosses, one way or the other
 //        clear: it comes out of the haze, and goes into it, over so much of either end
 //        low [a, b]: how far below the horizon it floats; the lower, the nearer and the larger
 //        size: how long one is; speed: units a second; first: seconds until the first, about
-//   ships.uniforms    { ships, ship, hull } for the shader · ships.update(dt), without it none ever sails
-//   ships.call(kind, x)  one at once, from x on, for tests: 0 sailing boat, 1 fishing boat, 2 ferry, 3 rowing boat
+//        A diver comes up in the middle half of that stretch, a little nearer than the ships, a quarter as long as one
+//   ships.uniforms    { ships, ship, hull, diver, dive } for the shader · ships.update(dt), without it none ever sails
+//   ships.call(kind, x)  one at once, from x on, for tests: 0 sailing boat, 1 fishing boat, 2 ferry, 3 rowing boat,
+//                     4 teu, the raft of logs Jeju's fishermen went out on
+//   ships.surface(x, low)  a diver at once, for tests
 //
-// Every ship is one small picture drawn here, so there is nothing to download,
+// Every ship and the diver is one small picture drawn here, so there is nothing to download,
 // and the sea's shader reads it at one spot: no draw call more. Which one comes
 // and when is each visitor's own chance; nothing is sent.
 "use strict";
 (function (H) {
-  const KINDS = 4, CELL = 256, WATER = 40;                // pictures; pixels of each; how far its waterline is from the bottom
-  const WAIT = [18, 50];                                  // seconds of empty sea between two
+  const KINDS = 5, CELL = 256, WATER = 40;                // ships; pixels of each picture; how far its waterline is from the bottom
+  const WAIT = [18, 50], REST = [100, 220];                // seconds of empty sea between two; between two divers
+  const HALF = CELL / 2, FOOT = 14;                       // the diver's own pictures are quarters of one more square, their waterline so far from the bottom
   let sheet = null;
 
   const GLSL = /* glsl */`
     uniform sampler2D ships; uniform vec4 ship; uniform vec2 hull;      // ship: where, which way, which one, how clearly · hull: how low, how long
-    vec4 aShip(vec2 at, float time) {
+    uniform vec4 diver; uniform vec3 dive;      // diver: where, how low, how large, how clearly · dive: how far out of the water her head is, and her feet; which way she looks
+    vec4 aPart(vec2 q, vec2 cell) {
+      vec2 k = q + vec2(.5, ${(FOOT / HALF).toFixed(4)}), c = clamp(k, .02, .98);
+      return texture2D(ships, vec2((${KINDS}. + (cell.x + c.x) * .5) / ${KINDS + 1}., (cell.y + c.y) * .5)) * step(abs(k.x - .5), .48) * step(abs(k.y - .5), .48);
+    }
+    vec4 aDiver(vec2 at, float time) {
+      vec2 p = vec2(at.x - diver.x, at.y + diver.y) / diver.z; if (diver.w <= 0. || abs(p.x) > 1.1 || abs(p.y) > .95) return vec4(0.);
+      p.y -= .025 * sin(time * 1.4); float deep = max(-p.y, 0.), side = p.x * dive.z;
+      vec2 q = p.y > 0. ? vec2(side, p.y) : vec2(side + sin(p.y * 36. + time * 2.6) * (.02 + deep * .1), deep * 1.4);
+      vec4 c = aPart(vec2(q.x - .2, q.y + (1. - dive.x) * .86), vec2(1., 1.)), f = aPart(vec2(q.x - .3, q.y + (1. - dive.y) * .86), vec2(0.)), b = aPart(vec2(q.x + .34, q.y - .012 * sin(time * 1.9)), vec2(0., 1.));
+      c = c * (1. - f.a) + f; c = c * (1. - b.a) + b; if (p.y < 0.) c *= .32 * exp(-deep * 5.);
+      // A ring of ripples that widens round her, and a little foam where float and swimmer lie in the water.
+      float t = fract(time * .24), ring = 1. - smoothstep(0., .05, abs(length(vec2(p.x, p.y * 4.6)) - .45 - t * .5)), near = max(1. - smoothstep(.16, .28, abs(side + .34)), max(dive.x, dive.y) * (1. - smoothstep(.2, .34, abs(side - .22))));
+      float foam = max(ring * (1. - t) * .4 * step(p.y, 0.), near * .7 * (1. - smoothstep(0., .04, abs(p.y + .012 + .012 * sin(p.x * 26. + time * 2.4)))));
+      return (c * (1. - foam) + vec4(foam)) * diver.w;
+    }
+    vec4 oneShip(vec2 at, float time) {
       vec2 p = vec2(at.x - ship.x, at.y + hull.x) / hull.y; if (ship.w <= 0. || abs(p.x) > .72 || p.y > .95 || p.y < -.5) return vec4(0.);
       p.y -= .012 * sin(time * 1.1); float lean = .035 * sin(time * .9 + 1.), deep = max(-p.y, 0.);
       vec2 q = p.y > 0. ? vec2(p.x + p.y * lean, p.y) : vec2(p.x + sin(p.y * 70. + time * 2.4) * (.006 + deep * .05), deep * 1.5);      // below the waterline: its reflection
       float x = q.x * ship.y + .5, y = q.y + ${(WATER / CELL).toFixed(4)}, in1 = step(.005, x) * step(x, .995) * step(y, .995);
-      vec4 c = texture2D(ships, vec2((ship.z + clamp(x, .005, .995)) / ${KINDS}., clamp(y, .005, .995))) * in1;
+      vec4 c = texture2D(ships, vec2((ship.z + clamp(x, .005, .995)) / ${KINDS + 1}., clamp(y, .005, .995))) * in1;
       if (p.y < 0.) c *= .34 * exp(-deep * 5.);
       // Foam along the hull, trailing off behind it.
       float back = -p.x * ship.y, foam = (1. - smoothstep(0., .022, abs(p.y + .004 + .006 * sin(p.x * 60. - time * 3.)))) * smoothstep(-.42, -.3, back) * (1. - smoothstep(.3, .72, back)) * (.6 + .4 * sin(p.x * 34. + time * 2.));
       foam = clamp(foam, 0., 1.) * .85; c = c * (1. - foam) + vec4(foam);
       return c * ship.w;
-    }`;
+    }
+    vec4 aShip(vec2 at, float time) { vec4 d = aDiver(at, time); return oneShip(at, time) * (1. - d.a) + d; }`;
 
   // ---------- the pictures ----------
   // Each looks to the right, its waterline WATER above the bottom of its square. Soft warm outlines and visible strokes
   // of the brush, like the painted sea they sail on.
   function draw() {
-    const c = H.util.canvas(CELL * KINDS, CELL), g = c.getContext('2d'), rand = H.util.rng(7), INK = '#7b5c4b', WOOD = '#b17f53';
+    const c = H.util.canvas(CELL * (KINDS + 1), CELL), g = c.getContext('2d'), rand = H.util.rng(7), INK = '#7b5c4b', WOOD = '#b17f53';
     const L = CELL - WATER;                               // the waterline
     // A form, what is painted inside it, and its outline on top.
     const shape = (fill, form, line = INK, w = 3.4, inside = null) => {
@@ -108,6 +131,26 @@
         doll(90, L - 62, 26, '#ffa48d'); doll(158, L - 62, 26, '#8fc9dd'); hull(34, 230, 36, '#ffc94d', '#fffaf0', '#f4805f');
         rod(INK, 9, [138, L - 46], [104, L + 4]); rod('#c8935f', 5, [138, L - 46], [104, L + 4]); shape('#c8935f', () => g.ellipse(100, L + 8, 7, 15, 0.6, 0, Math.PI * 2), INK, 2.6);
       },
+      // A teu: logs side by side, a low rack to stand on, a sail dyed with persimmons, and an oar at the stern.
+      () => {
+        rod(WOOD, 6, [166, L - 30], [166, 26]);
+        shape('#e2a05c', path([112, 40], [164, 32, 216, 38], [228, 88, 218, 142], [166, 150, 116, 144], [128, 92, 112, 40]), INK, 3.4, () => { for (const y of [66, 92, 118]) rod('rgba(140,82,44,.45)', 3, [108, y], [168, y - 6, 226, y - 1]); strokes(108, 32, 114, 116, 34, 1.3); }); rod(WOOD, 5.5, [106, 40], [164, 32, 222, 38]);
+        rod(INK, 9, [92, L - 62], [14, L + 6]); rod('#c8935f', 5, [92, L - 62], [14, L + 6]);
+        doll(84, L - 74, 23, '#c98a55'); shape('#ecca86', () => g.ellipse(84, L - 90, 36, 8.5, -0.04, 0, Math.PI * 2), INK, 2.8); shape('#f3d79a', path([64, L - 92], [66, L - 118, 84, L - 118], [102, L - 118, 104, L - 92]), INK, 2.8);
+        for (const x of [62, 104, 146, 188]) rod(INK, 8, [x, L - 14], [x, L - 34]), rod(WOOD, 4.5, [x, L - 14], [x, L - 34]); shape('#d9a061', box(48, L - 42, 156, 11, 5), INK, 3, () => strokes(48, L - 42, 156, 11, 10));
+        for (const [y, a, b, tone] of [[L - 12, 26, 238, '#c48c55'], [L + 2, 18, 230, '#b27a47']]) shape(tone, path([a, y - 8], [120, y - 5, b - 34, y - 8], [b - 12, y - 11, b, y - 24], [b + 6, y - 8, b - 20, y + 7], [120, y + 10, a, y + 8], [a - 7, y, a, y - 8]), INK, 3.2, () => strokes(a, y - 10, b - a, 20, 16));
+        for (const [x, y] of [[24, L - 12], [16, L + 2]]) oval(x, y, 6.5, 8.5, '#eecb94', INK, 2.6); for (const x of [70, 150]) rod('#f3dfb4', 5, [x, L - 22], [x - 5, L + 10]);
+      },
+      // Not a ship: the quarters are the float with its net, the diver, and her feet as she goes down.
+      () => {
+        const at = (x, y, f) => { g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, HALF, HALF); g.clip(); f(HALF - FOOT); g.restore(); };
+        at(0, 0, l => { oval(64, l - 14, 34, 31, '#ff8a3c', INK, 5); oval(74, l - 27, 13, 8, 'rgba(255,240,205,.75)', null, 0, 0.4); rod('rgba(255,244,220,.9)', 4, [31, l - 14], [64, l - 1, 97, l - 14]); rod('rgba(255,244,220,.9)', 4, [58, l - 44], [50, l - 14, 57, l + 14]); });
+        at(HALF, 0, l => {
+          oval(66, l + 4, 35, 27, '#fffaf0', INK, 5); shape('#fffaf0', path([48, l - 16], [18, l - 20, 4, l - 6], [2, l + 6, 16, l + 6], [34, l + 2, 50, l + 8]), INK, 4.5); oval(9, l - 4, 8, 8, '#fbe3c6', INK, 3.5);
+          oval(66, l - 48, 33, 31, '#fffaf0', INK, 5); shape('#fffaf0', path([94, l - 56], [114, l - 62, 116, l - 48], [108, l - 40, 94, l - 44]), INK, 4); oval(60, l - 43, 25, 21, '#fbe3c6', INK, 3.5); shape('#5b6f7d', () => g.ellipse(59, l - 48, 21, 12.5, 0, 0, Math.PI * 2), INK, 3.5); shape('#aee3f2', () => g.ellipse(59, l - 48, 15.5, 8, 0, 0, Math.PI * 2), null); oval(65, l - 51, 5, 2.6, 'rgba(255,255,255,.9)');
+        });
+        at(0, HALF, l => { for (const [x, lean] of [[52, -0.16], [76, 0.2]]) { g.save(); g.translate(x, l + 8); g.rotate(lean); shape('#fffaf0', box(-10, -46, 20, 52, 9), INK, 5); shape('#fbe3c6', () => g.ellipse(-3, -56, 15, 11, -0.35, 0, Math.PI * 2), INK, 4.5); g.restore(); } });
+      },
     ];
     pictures.forEach((f, i) => { g.save(); g.translate(i * CELL, 0); g.beginPath(); g.rect(0, 0, CELL, CELL); g.clip(); g.lineJoin = g.lineCap = 'round'; f(); g.restore(); });
     return c;
@@ -115,17 +158,31 @@
 
   function create({ THREE, reach, clear, low, size, speed, first = 8 }) {
     if (!sheet) { sheet = new THREE.CanvasTexture(draw()); sheet.colorSpace = THREE.NoColorSpace; sheet.premultiplyAlpha = true; sheet.anisotropy = 2; }
-    const uniforms = { ships: { value: sheet }, ship: { value: new THREE.Vector4(0, 1, 0, 0) }, hull: { value: new THREE.Vector2(low[0], size) } }, S = uniforms.ship.value;
+    const uniforms = { ships: { value: sheet }, ship: { value: new THREE.Vector4(0, 1, 0, 0) }, hull: { value: new THREE.Vector2(low[0], size) }, diver: { value: new THREE.Vector4(0, 0, 1, 0) }, dive: { value: new THREE.Vector3(0, 0, 1) } }, S = uniforms.ship.value;
     let wait = Math.max(0.01, first * (0.6 + Math.random() * 0.8)), last = -1, pace = speed;
     function set(kind) {
       const way = Math.random() < 0.5 ? 1 : -1, near = Math.random();
       if (kind == null) do kind = Math.floor(Math.random() * KINDS); while (kind === last); last = kind;
-      S.set(way > 0 ? reach[0] : reach[1], way, kind, 0); uniforms.hull.value.set(low[0] + (low[1] - low[0]) * near, size * (0.86 + 0.28 * near) * [1, 1, 1.3, 0.8][kind]); pace = speed * (0.85 + 0.3 * near) * (kind === 3 ? 0.75 : 1);
+      S.set(way > 0 ? reach[0] : reach[1], way, kind, 0); uniforms.hull.value.set(low[0] + (low[1] - low[0]) * near, size * (0.86 + 0.28 * near) * [1, 1, 1.3, 0.8, 0.9][kind]); pace = speed * (0.85 + 0.3 * near) * (kind > 2 ? 0.75 : 1);
+    }
+
+    // The diver: her float comes out of the haze, she comes up beside it, gets her breath back and goes down again, two or
+    // three times, and then both are gone.
+    const D = uniforms.diver.value, V = uniforms.dive.value, mid = (reach[0] + reach[1]) / 2, half = (reach[1] - reach[0]) / 4, deep = low[1] - low[0], some = ([a, b]) => a + Math.random() * (b - a), step1 = (v, to, by) => (v < to ? Math.min(to, v + by) : Math.max(to, v - by));
+    let rest = some([18, 60]), up = false, left = 0, dives = 0, under = 0;
+    function surface(x = some([mid - half, mid + half]), at = low[0] + deep * some([0.75, 1.65])) { D.set(x, at, size * (0.17 + 0.07 * (at - low[0]) / deep), 0); V.set(0, 0, Math.random() < 0.5 ? 1 : -1); rest = 0; up = false; dives = 2 + Math.floor(Math.random() * 2); under = 9; left = 2.5; }
+    function swim(dt) {
+      if (rest > 0) { rest -= dt; if (rest <= 0) surface(); return; }
+      left -= dt; D.w = step1(D.w, dives > 0 || up ? 1 : 0, dt / 2.5); if (!up) under += dt;
+      if (left <= 0) { if (!up && dives > 0) { up = true; dives--; left = some([7, 12]); } else if (up) { up = false; under = 0; left = some([5, 9]); } }
+      V.x = step1(V.x, up ? 1 : 0, dt / (up ? 1.1 : 0.7)); V.y = under > 0.45 && under < 2.25 ? Math.sin((under - 0.45) / 1.8 * Math.PI) : 0;      // head first, then her feet for a moment
+      if (!up && !dives && D.w <= 0) rest = some(REST);
     }
     return {
       uniforms,
-      call(kind, x) { wait = 0; set(kind); if (x != null) S.x = x; },
+      call(kind, x) { wait = 0; set(kind); if (x != null) S.x = x; }, surface,
       update(dt) {
+        swim(dt);
         if (wait > 0) { wait -= dt; if (wait <= 0) set(); return; }
         S.x += S.y * pace * dt; const left = Math.min(S.x - reach[0], reach[1] - S.x); S.w = Math.max(0, Math.min(1, left / clear));
         if ((S.y > 0 ? reach[1] - S.x : S.x - reach[0]) <= 0) { S.w = 0; wait = WAIT[0] + Math.random() * (WAIT[1] - WAIT[0]); }

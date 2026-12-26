@@ -20,13 +20,13 @@
 //   land.ready               the sky's pictures have come, or will not
 //   land.within(x, z, f, d)  how far back from (x, z), against f, the camera may stand if it
 //                            would like to be d away
-//   land.open(eye, me, dt)   leaves out the side of the wall the camera at `eye` stands behind, and an easel that would hide
+//   land.open(eye, me, dt)   leaves out the side of the wall the camera at `eye` stands behind, and an easel or a tower that would hide
 //                            my doll, which is at `me`
 //   land.furnish(grown)      puts up the benches and signs of grown()
 //   land.showPlots(on, { taken, flowerOnly })    the free places to plant: soil in a
 //                            stitched ring, and a twinkle over it
 //   land.busy, land.update(dt, camera, me), land.dispose()      me: where my doll is, or null
-//   land.heaps, land.boats   the clouds (js/hall-clouds.js) and the ships (js/hall-ships.js)
+//   land.heaps, land.boats   the clouds (js/hall-clouds.js) and the ships and divers (js/hall-ships.js)
 // Hall.gardenLand.glimpse(tools, item, lit, plain)   the garden as seen through its gate in
 //      the main room; item: the gate in that wall
 // At Christmas a tree stands in the middle instead of the flower bed: js/hall-xmas.js
@@ -69,12 +69,21 @@
   const THINGS = [['bed', 0, 0, 0.92], ['guard', -1.74, 15.2, 0.36], ['guard', 1.74, 15.2, 0.36],
     ['tub', -2.68, 15.45, 0.34], ['tub', 2.68, 15.45, 0.34], ['tub', -6.8, 15.45, 0.34], ['tub', 6.8, 15.45, 0.34],
     ['rock', -16.7, -13.9, 0.62], ['rock', -15.7, -14.7, 0.42], ['rock', 16.75, 14.1, 0.6], ['rock', 15.85, 14.95, 0.38], ['rock', 6.2, -14.75, 0.5],
-    ['rock', -8.4, -14.7, 0.55], ['rock', -9.35, -14.95, 0.36], ['rock', 16.9, -5.4, 0.45], ['rock', -16.9, -8.4, 0.5]];
+    ['rock', -8.4, -14.7, 0.55], ['rock', -9.35, -14.95, 0.36], ['rock', 16.9, -5.4, 0.45], ['rock', -16.9, -8.4, 0.5],
+    ['tower', -16.7, -11.4, 0.72], ['tower', 16.7, 10.6, 0.72]];      // bangsatap, the round heaps of black stone that keep a Jeju village safe: by the walls, and no higher than the line where sea and sky meet
+  // Jeongnang, what a Jeju house has for a gate, at the ways to the other zones: two stone posts with three holes each, and
+  // three poles. Across the way while it leads nowhere; where it leads on they are drawn out to one side and lie along the
+  // stone wall (side: which, the end toward the sea). u, d: where a post stands, to the side and into the garden.
+  const POST = { u: 1.36, d: 0.44, r: 0.13, tall: 0.98, holes: [0.28, 0.54, 0.8], long: 1.95 }, seaward = w => (w.f.x > 0 ? -1 : 1);
+  function posts(w) {
+    const s = seaward(w), m = on(w, s * (POST.u + POST.long / 2), POST.d + 0.02), a = on(w, -s * POST.u, POST.d), b = on(w, s * POST.u, POST.d);
+    return [{ ...a, r: POST.r }, { ...b, r: POST.r }, { ...m, w: 0.32, d: POST.long }];
+  }
 
   // Where the toy behind a pad stands.
   function beyond(k) { const f = forward(k.yaw); return { x: k.x + f.x * G.PAD.toy, z: k.z + f.z * G.PAD.toy }; }
 
-  const TALL = { bed: 0.45, guard: 1.17, tub: 0.95, xmas: H.xmas ? H.xmas.TALL : 0 };
+  const TALL = { bed: 0.45, guard: 1.17, tub: 0.95, tower: 1.68, xmas: H.xmas ? H.xmas.TALL : 0 };
 
   function plan(room, rooms = [], settings = {}) {
     const n = G.zoneOf(room.id) || 1, zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), main = rooms.find(r => r.kind === 'main'), doors = [];
@@ -92,7 +101,7 @@
     const xmas = !!H.xmas && H.xmas.stands(settings, n), stuff = xmas ? [['xmas', 0, 0, H.xmas.BLOCK], ...THINGS.slice(1)] : THINGS;      // (the bed is the first of them)
     const benches = BENCHES.map(b => bench(...b)), pots = stuff.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r }));
     const p = { W, D, room, walls, islands: [], faces, arts, doors, windows: [], intro: null, benches, rugs: [], pots, pads: (G.pads ? G.pads(settings, n) : []).map(k => ({ ...k, toy: beyond(k) })), seats: benches.flatMap(b => b.seats) };
-    p.blocks = [...benches.map(b => b.block), ...arts.map(it => ({ x: it.wall.x, z: it.wall.z, r: G.EASEL.r })), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block })), ...p.pads.filter(k => k.cat).map(k => ({ ...k.cat, r: G.PAD.sign[2] }))];
+    p.blocks = [...benches.map(b => b.block), ...walls.filter(w => w.gate !== 'hall' && w.items.length).flatMap(posts), ...arts.map(it => ({ x: it.wall.x, z: it.wall.z, r: G.EASEL.r })), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block })), ...p.pads.filter(k => k.cat).map(k => ({ ...k.cat, r: G.PAD.sign[2] }))];
     return Object.assign(p, places());
   }
 
@@ -110,7 +119,7 @@
   function places() {
     if (!known) {
       const fixed = [...BENCHES.map(b => bench(...b)), ...Object.entries(SHADE).map(([n, s]) => bench('t' + n, s.x, s.z, s.dir, 3))];
-      const stuff = [...fixed.map(b => b.block), ...G.EASELS.map(q => ({ x: q.x, z: q.z, r: G.EASEL.r })), ...THINGS.map(([, x, z, r]) => ({ x, z, r })), ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 }))];
+      const stuff = [...fixed.map(b => b.block), ...G.EASELS.map(q => ({ x: q.x, z: q.z, r: G.EASEL.r })), ...THINGS.map(([, x, z, r]) => ({ x, z, r })), ...[['next', -PI / 2], ['back', PI / 2]].flatMap(([k, yaw]) => posts(face(G.GATES[k].x, G.GATES[k].z, yaw, 2.6, 2.9))), ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 }))];
       const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }).concat(G.EASELS.map(G.standAt)), gates = [...Object.values(G.GATES), ...[-1, 1].map(k => ({ x: k * FRONT.arch, z: D / 2 }))];
       const free = (x, z, r) => Math.abs(x) < W / 2 - r - 0.2 && Math.abs(z) < D / 2 - r - 0.2 && stuff.every(b => gapTo(b, x, z) > r + 0.02) && G.PLOTS.every(q => Math.hypot(q.x - x, q.z - z) > Math.max(G.ROOM[q.size].block, 0.25) + r);
       const seen = [];
@@ -343,7 +352,7 @@
     // The picture of sea and sky (js/hall-window.js) stands once round the horizon, four times over; the strip of land in
     // front, straight ahead. Degrees, not metres: however far one walks, the sea stays far away.
     // The painted clouds go by with the wind, melting here and gathering there; where one of the clouds that change their
-    // shape floats (js/hall-clouds.js) they give way to clear sky. A ship at times: js/hall-ships.js.
+    // shape floats (js/hall-clouds.js) they give way to clear sky. At times a ship or a diver: js/hall-ships.js.
     const Ships = H.ships, boats = Ships ? Ships.create({ THREE, reach: [-46, 46], clear: 6, low: [0.95, 1.6], size: 5.2, speed: 0.95, first: 9 }) : null, heaps = H.clouds ? H.clouds.create({ THREE, brush: strokes, time, reduced, shader, own }) : null;
     const GAPS = heaps ? heaps.spots.length : 0;
     const blank = () => { const t = own(new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1)); t.needsUpdate = true; return t; };
@@ -406,6 +415,17 @@
       if (moved) leafy.instanceMatrix.needsUpdate = true;
     }
 
+    // A tower of stones between the camera and my doll draws its stones in, so that I always see myself.
+    const towers = []; let boulders = null, whole = null, drawing = false;
+    function giveWay(c, me, dt) {
+      drawing = false;
+      for (const k of towers) {
+        const dx = me ? me.x - c.x : 0, dz = me ? me.z - c.z : 0, t = clamp(((k.x - c.x) * dx + (k.z - c.z) * dz) / (dx * dx + dz * dz || 1), 0, 1), to = me && Math.hypot(c.x + dx * t - k.x, c.z + dz * t - k.z) < k.r + 0.3 && c.y + (0.6 - c.y) * t < TALL.tower + 0.1 ? 1 : 0;
+        if (k.gone === to) continue; k.gone = reduced ? to : clamp(k.gone + (to ? dt : -dt) / 0.25, 0, 1); drawing = drawing || k.gone !== to; k.pot.tall = to ? 0.01 : TALL.tower;      // (nor is a finger stopped by it)
+        const a = boulders.instanceMatrix.array; for (let i = k.from; i < k.to; i++) for (let j = 0; j < 12; j++) a[i * 16 + j] = whole[i * 16 + j] * (1 - k.gone); boulders.instanceMatrix.needsUpdate = true;
+      }
+    }
+
     // ---- walls of round black stone, as they stand between Jeju's fields ----
     {
       const geo = own(lying(THREE, new THREE.IcosahedronGeometry(1, 1), -0.5)), xyz = geo.attributes.position, v = new THREE.Vector3(), square = a => Math.sign(a) * Math.abs(a) ** 0.78;
@@ -425,9 +445,17 @@
       };
       const X = W / 2 + 0.24, Z = D / 2 + 0.24, gap = 1.12, F = FRONT.L / 2, z1 = G.GATES.back.z, z2 = G.GATES.next.z;
       const rocks = p.pots.filter(k => k.kind === 'rock').map((k, i) => ({ x: k.x, y: k.r * 0.5, z: k.z, ry: i * 1.3, rz: 0.12, s: [k.r * 1.1, k.r * 0.95, k.r * 0.95], c: TONE[i % 5] }));
+      // The towers: ring upon ring of stones, each a little smaller than the one below, and on top one that looks like a bird.
+      for (const k of p.pots) if (k.kind === 'tower') {
+        const q = rng(Math.round(k.x * 10) + 900), from = rocks.length, put = (x, y, z, ry, rz, s, c = TONE[Math.floor(q() * 6)]) => rocks.push({ x: k.x + x, y, z: k.z + z, ry, rz, s, c });
+        for (const [y, w, h] of [[0.3, 0.5, 0.34], [0.72, 0.4, 0.34], [1.08, 0.27, 0.22]]) put(0, y, 0, 0, 0, [w, h, w], 0x5f5855);      // dark between the stones
+        for (let j = 0; j < 6; j++) { const far = lerp(0.56, 0.27, j / 5), n = Math.round(TAU * far / 0.36), from = q() * TAU; for (let i = 0; i < n; i++) { const t = from + (i + (q() - 0.5) * 0.2) * TAU / n; put(Math.cos(t) * far, 0.13 + j * 0.215, Math.sin(t) * far, PI / 2 - t, (q() - 0.5) * 0.2, [TAU * far / n * (0.56 + q() * 0.06), 0.135 + q() * 0.025, 0.17]); } }
+        const turn = k.x > 0 ? 2.5 : 0.4; put(0, 1.3, 0, 1, 0.04, [0.31, 0.09, 0.28]); put(0, 1.42, 0, turn, 0.14, [0.22, 0.12, 0.13]); put(Math.cos(turn) * 0.17, 1.55, -Math.sin(turn) * 0.17, turn, 0, [0.09, 0.08, 0.08]); put(Math.cos(turn) * 0.27, 1.54, -Math.sin(turn) * 0.27, turn, 0, [0.05, 0.026, 0.03], 0xe0a860);
+        k.tall = TALL.tower; towers.push({ x: k.x, z: k.z, r: k.r, pot: k, from, to: rocks.length, gone: 0 });
+      }
       // One mesh a side: from most places two of them are not on the screen.
       edges[0].wall = many(geo, mat, line(-X, X, 'x', -Z)); edges[1].wall = many(geo, mat, [...line(-Z, z2 - gap, 'z', X), ...line(z2 + gap, Z, 'z', X)]);
-      edges[2].wall = many(geo, mat, [...line(-X, -F - 0.1, 'x', Z), ...line(F + 0.1, X, 'x', Z)]); many(geo, mat, rocks); edges[3].wall = many(geo, mat, [...line(-Z, z1 - gap, 'z', -X), ...line(z1 + gap, Z, 'z', -X)]);
+      edges[2].wall = many(geo, mat, [...line(-X, -F - 0.1, 'x', Z), ...line(F + 0.1, X, 'x', Z)]); boulders = many(geo, mat, rocks); whole = boulders.instanceMatrix.array.slice(); edges[3].wall = many(geo, mat, [...line(-Z, z1 - gap, 'z', -X), ...line(z1 + gap, Z, 'z', -X)]);
     }
 
     // ---- leafy things: hedges outside, trees on the hills, tubs of hydrangea ----
@@ -527,18 +555,24 @@
       if (k.kind === 'guard') guard(k.x, k.z, PI + Math.sign(k.x) * 0.25);
       else if (k.kind === 'tub') { lit.lathe([[0.2, 0], [0.23, 0.02], [0.3, 0.38], [0.33, 0.4], [0.33, 0.46], [0.28, 0.46], [0.27, 0.42]], 0xf3dcc0, k.x, 0, k.z, { seg: 14 }); lit.lathe([[0.275, 0.43], [0.001, 0.45]], 0x9c7a4f, k.x, 0, k.z, { seg: 12 }); }
       else if (k.kind === 'bed') { for (let i = 0; i < 15; i++) { const t = i * TAU / 15; lit.add(T.BEAD, [0xa39a92, 0x8f8884, 0xb0a79d][i % 3], k.x + Math.cos(t) * 0.82, 0.09, k.z + Math.sin(t) * 0.82, { ry: -t, scale: [0.12, 0.14, 0.185] }); } }
-      shades.push([k.x, k.z, k.r * 3.2, k.r * 3.2]);
+      const s = k.r * (k.kind === 'tower' ? 2.5 : 3.2); shades.push([k.x, k.z, s, s]);
     }
     // A tree that cannot be made is no reason to keep the garden shut.
     let tree = null; if (xmas) try { tree = H.xmas.build({ THREE, tools: T, shader, time, x: xmas.x, z: xmas.z }); add(tree.root); } catch (e) { console.error('hall christmas tree error:', e); }
     // A row of small stones round every bed, with gaps to step through.
     const PEBBLE = lying(THREE, T.BEAD, -0.35);
     for (const b of G.BEDS) for (let i = 0; i < 21; i++) { const t = (i + r() * 0.4) * TAU / 21; if (r() < 0.2) continue; const q = 0.085 + r() * 0.055; lit.add(PEBBLE, [0xcdbfae, 0xb5a99d, 0xdccdb8][i % 3], b.x + Math.cos(t) * G.BED.rx * 1.02, q * 0.35, b.z + Math.sin(t) * G.BED.rz * 1.02, { ry: r() * 3, scale: [q * 1.25, q * 0.8, q] }); }
-    // A side way that leads nowhere yet: a low white gate, shut.
-    function shut(s) {
-      for (const k of [-1, 1]) { s.box(k * 1.02, 0.5, 0, 0.15, 1, 0.15, 0xf6e6cd); s.ball(k * 1.02, 1.05, 0, 0.1, 0.1, 0.1, 0xffd9a0, { seg: 10 }); }
-      for (let i = 0; i < 7; i++) { const h = 0.62 + 0.14 * Math.cos((i - 3) / 3 * 1.4); s.box((i - 3) * 0.265, 0.09 + h / 2, 0, 0.14, h, 0.05, 0xfff6e4); }
-      for (const y of [0.28, 0.58]) s.box(0, y, -0.05, 1.95, 0.09, 0.05, 0xf3dcb8);
+    // The posts and poles beside a gate, in its own metres (POST, above); side 0: the way leads nowhere yet, and they are across it.
+    function jeongnang(s, side) {
+      const POLE = [0xc18a52, 0xd39d62, 0xb67d48], at = side ? POST.u : 1.03, d = side ? POST.d : 0;
+      for (const k of [-1, 1]) {
+        s.lathe([[0.155, 0], [0.15, 0.1], [0.135, POST.tall - 0.1], [0.1, POST.tall - 0.02], [0.001, POST.tall]], 0xa39a92, k * at, 0, d, { seg: 7, ry: k });
+        for (const y of POST.holes) s.cyl(k * (at - 0.128), y, d, 0.062, 0.062, 0.035, 0x5d5552, { rz: PI / 2, seg: 10 });
+      }
+      POST.holes.forEach((y, i) => {
+        const a = side ? [side * (at - 0.2), y + 0.015, d] : [-at - 0.24, y + 0.012 * (i - 1), d], b = side ? [side * (at + POST.long - i * 0.09), 0.05, d - 0.1 + i * 0.11] : [at + 0.24, y - 0.012 * (i - 1), d];
+        s.tube([a, a.map((v, j) => (v + b[j]) / 2 - (j === 1 ? 0.012 : 0)), b], 0.046, POLE[i], { along: 3, seg: 7 }); for (const q of [a, b]) s.ball(q[0], q[1], q[2], 0.02, 0.046, 0.046, 0xf0cf9a, { seg: 8 });
+      });
     }
     add(stone.mesh());
     {
@@ -551,12 +585,12 @@
     for (const w of p.walls) {
       const g = new THREE.Group(); g.position.set(w.x, 0, w.z); g.rotation.y = w.yaw; root.add(g); w.group = g; const it = w.items[0], out = pair();
       if (w.gate === 'hall') front(w, out);
-      else if (!it) shut(out.lit);
+      else if (!it) jeongnang(out.lit, 0);
       else {
         const a = it.w / 2 + 0.1, line = archLine(0, a, it.spring, 0);
         for (const d of [0.16, -0.16]) out.lit.tube(Array.from({ length: 24 }, (_, i) => { const q = line(i / 23); return [q.x, q.y, d]; }), 0.05, 0xf6e6cd, { along: 40, seg: 6 });
         for (let i = 1; i < 12; i++) { const q = line(i / 12); out.lit.box(q.x, q.y, 0, 0.05, 0.05, 0.36, 0xead2ac); }
-        vine(THREE, out.lit, archLine(0, a, it.spring, 0.17), { n: 145, blooms: 48, thick: 0.17, seed: w.x > 0 ? 31 : 32 }); it.door = door(it, on(w, 0, -0.96), on(w, 1.75, -0.75));
+        jeongnang(out.lit, seaward(w)); vine(THREE, out.lit, archLine(0, a, it.spring, 0.17), { n: 145, blooms: 48, thick: 0.17, seed: w.x > 0 ? 31 : 32 }); it.door = door(it, on(w, 0, -0.96), on(w, 1.75, -0.75));
       }
       const m = out.mesh(); if (m) add(m, g);
     }
@@ -656,6 +690,6 @@
     }
     // The first material of each kind outlives the room for its shader; it must not hold on to this room's pictures.
     function dispose() { gone = true; clearProps(); for (const m of made) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value = null; }
-    return { ready, within, open(eye, me, dt) { open(eye); if (easels) easels.update(eye, me, dt); }, furnish, showPlots, update, dispose, boats, heaps, tree, get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy); } };
+    return { ready, within, open(eye, me, dt) { open(eye); giveWay(eye, me, dt); if (easels) easels.update(eye, me, dt); }, furnish, showPlots, update, dispose, boats, heaps, tree, get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy) || drawing; } };
   }
 })(window.Hall);
