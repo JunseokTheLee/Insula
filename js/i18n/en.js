@@ -385,9 +385,9 @@ const T = {
   villageLoading: 'Looking for open ateliers…', villageFailed: 'The list could not be loaded just now.', villageAgain: 'Try again',
   villageNone: 'No atelier has opened its door yet. How about opening yours first?', villageHidden: 'There is no other atelier to visit just now. You have chosen not to show yours here.', villageOnlyMine: 'Only your own atelier is open so far. Neighbours are sure to come.', villageOnlyThis: 'There is no other atelier to visit just now', villageShut: 'Several doors are closed just now. Try again in a little while?',
   villageNext: 'On to the next atelier: {name}', villagePrev: 'Back to the atelier before: {name}',
-  villageWhoAllText: 'Anybody in the hall can come in, and it is shown in the atelier village', villageShow: 'Show it in the atelier village',
-  villageTold: 'Your atelier is in the atelier village', villageToldText: 'The village gathers the ateliers that are open to everyone. Your name and profile picture are shown there, too. You can change this at any time under “Who can visit”.', villageToldYes: 'That is fine', villageToldNo: 'Do not show it',
-  villageNowIn: 'Your atelier is in the village now', villageNowOut: 'Your atelier is not shown in the village', villageNowAll: 'Everyone can come over now, and it is shown in the village',
+  villageWhoAllText: 'Anybody in the hall can come in, and it is on the list of ateliers to visit', villageShow: 'Show it on the visiting list',
+  villageTold: 'Your atelier is on the visiting list', villageToldText: 'The list gathers the ateliers that are open to everyone. Your name and profile picture are shown there, too. You can change this at any time under “Who can visit”.', villageToldYes: 'That is fine', villageToldNo: 'Do not show it',
+  villageNowIn: 'Your atelier is on the visiting list now', villageNowOut: 'Your atelier is not on the visiting list', villageNowAll: 'Everyone can come over now, and it is on the visiting list',
   // The lane of neighbours in the garden: js/hall-garden-homes.js
   laneFailed: 'The neighbours could not be loaded just now.', laneName: 'Neighbours\' lane', laneMore: 'More homes', laneEmpty: 'Waiting for a neighbour', laneEmptyText: 'Nobody lives here yet. Open your atelier to everyone and you can be a neighbour.',
   lotHere: 'Build my atelier here', lotAsk: 'Build it here?', lotAskText: 'You get a small house and a garden that only you look after. Its door opens to your atelier.', lotForGood: 'Once it is built it cannot be moved to another place.',

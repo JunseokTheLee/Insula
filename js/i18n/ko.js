@@ -385,9 +385,9 @@ const T = {
   villageLoading: '문을 연 아뜰리에를 찾고 있어요…', villageFailed: '지금은 목록을 불러오지 못했어요.', villageAgain: '다시 불러오기',
   villageNone: '아직 문을 연 아뜰리에가 없어요. 내 아뜰리에를 먼저 열어 볼까요?', villageHidden: '지금은 놀러 갈 수 있는 다른 아뜰리에가 없어요. 내 아뜰리에는 여기에 보이지 않게 해 두었어요.', villageOnlyMine: '아직은 내 아뜰리에만 문을 열었어요. 곧 이웃이 생길 거예요.', villageOnlyThis: '지금은 다른 아뜰리에가 없어요', villageShut: '지금은 문을 닫은 곳이 많아요. 조금 뒤에 다시 가 볼까요?',
   villageNext: '다음 아뜰리에로: {name}', villagePrev: '앞 아뜰리에로: {name}',
-  villageWhoAllText: '전시장에 온 누구나 들어올 수 있고, 아뜰리에 마을에도 보여요', villageShow: '아뜰리에 마을에 보이기',
-  villageTold: '아뜰리에 마을에도 보이고 있어요', villageToldText: '모두에게 문을 연 아뜰리에를 모아 보여 주는 곳이에요. 내 이름과 프로필 사진도 함께 보여요. ‘공개 범위’에서 언제든 바꿀 수 있어요.', villageToldYes: '좋아요', villageToldNo: '보이지 않기',
-  villageNowIn: '이제 아뜰리에 마을에 보여요', villageNowOut: '아뜰리에 마을에는 보이지 않아요', villageNowAll: '이제 누구나 놀러 올 수 있고, 아뜰리에 마을에도 보여요',
+  villageWhoAllText: '전시장에 온 누구나 들어올 수 있고, 놀러 가기 목록에도 보여요', villageShow: '놀러 가기 목록에 보이기',
+  villageTold: '놀러 가기 목록에 보이고 있어요', villageToldText: '모두에게 문을 연 아뜰리에를 모아 보여 주는 곳이에요. 내 이름과 프로필 사진도 함께 보여요. ‘공개 범위’에서 언제든 바꿀 수 있어요.', villageToldYes: '좋아요', villageToldNo: '보이지 않기',
+  villageNowIn: '이제 놀러 가기 목록에 보여요', villageNowOut: '놀러 가기 목록에는 보이지 않아요', villageNowAll: '이제 누구나 놀러 올 수 있고, 놀러 가기 목록에도 보여요',
   // The lane of neighbours in the garden: js/hall-garden-homes.js
   laneFailed: '지금은 이웃을 불러오지 못했어요.', laneName: '이웃집 골목', laneMore: '더 많은 집', laneEmpty: '이사 올 이웃을 기다려요', laneEmptyText: '아직 빈집이에요. 아뜰리에를 모두에게 열면 이웃이 될 수 있어요.',
   lotHere: '여기에 내 아뜰리에 짓기', lotAsk: '여기에 지을까요?', lotAskText: '작은 집과 나만 가꾸는 정원이 생겨요. 집 문을 열면 내 아뜰리에가 나와요.', lotForGood: '한 번 지으면 다른 자리로 옮길 수 없어요.',
