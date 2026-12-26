@@ -208,9 +208,9 @@
   // is on them: never reorder, resize or remove one, only add at the end — there and here (tools/garden-plots.js writes the
   // SQL from this list). One may be moved: its plant goes along. The database keeps a copy of x and z that nothing reads;
   // it is told in a new file all the same (4, 10 and 13, moved on 2026-12-26 out of the view of whoever comes in:
-  // supabase/updates/0081_garden_plots_moved.sql; 3, 20 and 21 on the same day out of the way of the lane: 0092_garden_plots_lane.sql). What stands between x -6 and 6, z 7 and 12.7 is in the way of that view.
+  // supabase/updates/0081_garden_plots_moved.sql; 3, 20 and 21 on the same day out of the way of the lane: 0092_garden_plots_lane.sql; 1, the great tree by the middle, two metres further out: 0096_garden_tree_moved.sql). What stands between x -6 and 6, z 7 and 12.7 is in the way of that view.
   const LIST = [
-    ['big', -5.5, 0.7], ['big', 13.2, -11.2], ['big', -12.5, -12.6], ['tree', 6, -0.2], ['tree', 8.16, -10.54], ['tree', -6.81, -10.05],
+    ['big', -7.3, -0.2], ['big', 13.2, -11.2], ['big', -12.5, -12.6], ['tree', 6, -0.2], ['tree', 8.16, -10.54], ['tree', -6.81, -10.05],
     ['tree', 12.32, 7.65], ['tree', 15.93, 2.33], ['tree', -12.32, -6.23], ['tree', -11.8, 5.2], ['tree', -7.23, -4.85], ['bush', 9.81, 8.27],
     ['bush', 10.6, 12.4], ['bush', 3, -5.09], ['bush', 12.78, 3.6], ['bush', 4.85, -9.71], ['bush', 8.98, 0.73], ['bush', -8.27, 8.68],
     ['bush', -3.38, -5.37], ['bush', -16.5, -6.3], ['bush', -14.9, -8.5], ['flower', -7.4, 4.55], ['flower', -8.39, 3.64], ['flower', -7.83, 2.03],
@@ -227,12 +227,12 @@
   // How much room a grown plant takes: its crown, and the part nobody can walk through.
   const ROOM = { flower: { crown: 0.4, block: 0 }, bush: { crown: 0.9, block: 0.55 }, tree: { crown: 1.5, block: 0.24 }, big: { crown: 3.2, block: 0.5 } };
 
-  // The five pads the mini games are played on (js/hall-garden-pads.js), in the first zone only, spread along the
-  // paths: the first two in sight of whoever comes in, one on either side, the others one by one on the way round the garden, the
-  // last where one looks at the sea. The easiest game is met first, the hardest last. Clear of every crown that can grow, of every seat and of the cats' places. yaw: the way to the toy that stands behind the pad and says which game it is; that one is solid.
+  // The five pads the mini games are played on (js/hall-garden-pads.js), in the first zone only, gathered round the
+  // middle of the garden, none further than some five metres from it (the user's wish, 2026-12-26; for a day they lay all along the paths):
+  // two on this side, one by the bench, two beyond. None in the view kept free before the hall (above). The easiest game is met first, the hardest last. Clear of every crown that can grow, of every seat and of the cats' places. yaw: the way to the toy that stands behind the pad and says which game it is; that one is solid.
   const PADS = [
-    { key: 'match', x: 2.2, z: 5.3, yaw: -0.15 }, { key: 'swap', x: -2.85, z: 4.2, yaw: 0.2 }, { key: 'bubble', x: 8.8, z: 3.3, yaw: 0.9 },
-    { key: 'brick', x: -9, z: -2.7, yaw: -1.2 }, { key: 'land', x: 2.55, z: -9.3, yaw: -0.3 },
+    { key: 'match', x: 1.3, z: 4.7, yaw: -0.15 }, { key: 'swap', x: -2.5, z: 4.4, yaw: 0.2 }, { key: 'bubble', x: 2.5, z: 2.45, yaw: -0.45 },
+    { key: 'brick', x: -2.6, z: -2.5, yaw: 0.35 }, { key: 'land', x: 2.35, z: -2.95, yaw: -0.3 },
   ].map(Object.freeze), PAD = { r: 0.62, toy: 0.84, block: 0.17 };
   // Those that are there: none where the site options have switched the game off (the same rule as Mini.on, js/mini-core.js).
   const pads = (s, zone) => (zone !== 1 || s.miniGamesEnabled === false ? [] : PADS.filter(p => s[`mini${p.key[0].toUpperCase() + p.key.slice(1)}Enabled`] !== false).map(p => ({ ...p })));

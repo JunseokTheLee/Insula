@@ -99,6 +99,7 @@
 //   mates.mine                     { body, x, z, yaw, doing } or null; mates.set(cat | null), mates.others(id, Cat | null)
 //   mates.enter(room) · mates.leave() · mates.update(dt, now)
 //   mates.lead({ x, z } | null)    go ahead to there (js/hall-cat-walk.js); null: beside me. mates.call() · mates.trick(key) · mates.near() -> bool
+//   mates.pet({ x, z, at, who }) · mates.feed({ key, x, z, at })     my own cat stroked and fed: the same answers as cats.pet and cats.feed of js/hall-cat.js, null when it cannot
 //   mates.home(state)              what stands in the atelier it lives in: it uses it by itself
 //
 // Hall.catData       every function resolves, none rejects; nothing is asked while the option is off or the SQL missing

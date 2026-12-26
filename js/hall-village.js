@@ -64,9 +64,12 @@
       return { ...plan, rooms: [...rooms.slice(0, last), ...more, ...rooms.slice(last)], byId };
     }
     // What an answer says of all the villages together. → whether the list of rooms is another one now.
-    function learn(r) { const n = Math.max(1, r.villages || 1, r.mine ? r.mine.village : 1), grew = n !== count; count = n; if (r.ok) mine = r.mine || null; return grew; }
+    // (A lot is for good. An answer that has set out before I took mine can come in after that: it does not take it away again.)
+    function learn(r) { if (r.ok) mine = r.mine || mine || null; const n = Math.max(1, r.villages || 1, mine ? mine.village : 1), grew = n !== count; count = n; return grew; }
+    const self = () => ({ id: me.id, name: H.data.myName(), avatar: me.avatar || '' });
+    const withMine = (list, v) => list.map(l => (mine && mine.village === v && mine.lot === l.lot && l.state !== 'mine' ? { ...l, state: 'mine', person: self() } : l));
     async function load() {
-      if (!ours) return; const by = me.id; mine = undefined;
+      if (!ours) return; const by = me.id; mine = undefined; turn++; coming = null;       // (what has been asked for as somebody else is not listened to)
       const asked = D.villages().then(r => { if (by === me.id && r) return learn(r); }).catch(e => { console.error('village error:', e); });
       let early = true; asked.then(grew => { if (!early && grew && on()) h.changed(); }); await Promise.race([asked, pause(LATE)]); early = false;
     }
@@ -78,7 +81,7 @@
       coming = null; if (!next.village) return false; if (!on()) return null;
       const asked = D.zone(next.n); coming = asked; const r = await Promise.race([asked, pause(LATE)]); if (coming !== asked || !r) return false;
       if (next.village > Math.max(1, r.villages || 0) && (r.ok || r.villages > 0)) return null;
-      const grew = r.ok || r.villages > 0 ? learn(r) : false; if (r.ok && r.lots) tellWorld(r.lots, next); return grew;
+      const grew = r.ok || r.villages > 0 ? learn(r) : false; if (r.ok && r.lots) tellWorld(withMine(r.lots, next.village), next); return grew;
     }
     function enter(next, last) {
       leave(); room = next; here = on() && next.village ? next.village : 0; if (!here) { nudge(next, last); return; }
@@ -91,7 +94,7 @@
     function take(r) {
       if (!here) return;
       if (!r || !r.ok || !r.lots || !r.lots.length) { const s = AGAIN[failed++]; if (s) retry = setTimeout(() => read(), s * 1000); return; }
-      const first = !lots; failed = 0; if (learn(r)) h.changed(); lots = r.lots; put(); if (first) dawn();
+      const first = !lots; failed = 0; if (learn(r)) h.changed(); lots = withMine(r.lots, here); put(); if (first) dawn();
     }
     // Nobody has built here yet, as on the village's first day: ten free lots must not look as if something were missing. So it
     // is said on every way in, below, where hints are. Never does anybody get a lot without having chosen it.
@@ -108,14 +111,14 @@
     function gone(id) { const l = here && lots && lots.find(k => k.person && k.person.id === id && k.state === 'open'); if (l) patch(l.lot, { state: 'shut', person: null }); }
     // A house that somebody else has just built comes up before my eyes, too.
     // (Whatever anybody here says, it is not read more than every ten seconds.)
-    let hearing = false, heardAt = -1e9;
+    let hearing = false, again = false, heardAt = -1e9;
     async function heard() {
-      if (!here || hearing) return; hearing = true; const it = turn;
+      if (!here) return; if (hearing) { again = true; return; } hearing = true; const it = turn;
       try {
-        await pause(Math.max(heardAt + 10000 - now(), 900 + Math.random() * 1600)); if (it !== turn) return; heardAt = now();       // (not everybody at once)
+        await pause(Math.max(heardAt + 10000 - now(), 900 + Math.random() * 1600)); if (it !== turn) return; heardAt = now(); again = false;       // (not everybody at once)
         const had = lots, r = await D.zone(room.n, true); if (it !== turn || !r || !r.ok || !r.lots) return;
         const n = had && r.lots.filter(l => l.state !== 'free' && (had.find(k => k.lot === l.lot) || {}).state === 'free')[0]; if (n && !dust) { raise(n.lot, () => take(r)); } else take(r);
-      } finally { hearing = false; }
+      } finally { hearing = false; if (again) { again = false; heard(); } }          // (said while that answer was on its way, or before I came in here)
     }
 
     // ---------- is somebody in ----------
@@ -163,7 +166,12 @@
       if (me.id !== by) return; const why = r && r.ok ? '' : (r && r.reason) || 'error'; if (r && r.mine) mine = r.mine;
       // Gone out by the Back button meanwhile: what has been taken is mine all the same, and said wherever I am.
       if (it !== turn) { if (!why) { h.changed(); say(tr('lotBuilt'), 6); } return; }
-      if (why === 'error' && shown) { toast(tr('lotFailed')); return; }        // the card stays: one more press
+      // The card stays: one more press. Perhaps only the answer was lost, though, and the house is there: so that is looked up.
+      if (why === 'error' && shown === n) {
+        busy = true; yes.setAttribute('aria-disabled', 'true'); await Promise.race([read(), pause(3000)]); busy = false; yes.removeAttribute('aria-disabled'); if (it !== turn) return;
+        if (!mine) { toast(tr('lotFailed')); return; }
+        const got = mine.village === v && mine.lot === n; close(); say(tr(got ? 'lotBuilt' : 'lotHas'), 7); if (got) told(); return;
+      }
       close();
       if (why === 'signin') { setTimeout(() => { if (it === turn && !h.anyOpen()) h.ask('lot', { plot: n }); }, 60); return; }
       if (why) { say(tr({ taken: 'lotTaken', has: 'lotHas' }[why] || 'lotFailed'), 6); read(); return; }
@@ -172,13 +180,14 @@
       if (m.seat) actors.stand(); if (Math.hypot(m.x - to.x, m.z - to.z) > 0.35) h.walk(to); else m.face = to.yaw; world.turnTo(to.yaw);
       await pause(reduced() ? 0 : Math.min(2200, 250 + 520 * Math.hypot(m.x - to.x, m.z - to.z))); if (it !== turn) return;
       raise(n, async () => {
-        patch(n, { state: 'mine', person: { id: me.id, name: H.data.myName(), avatar: me.avatar || '' } });
+        patch(n, { state: 'mine', person: self() });
         const z = await Promise.race([fresh, pause(4000)]); if (it !== turn) return; if (z && z.ok && z.lots && z.lots.some(l => l.state === 'mine')) take(z);
       }, () => {
         if (it !== turn) return; sound.play('gift'); if (!actors.me.walking && !actors.me.petting) actors.gesture(null, 'cheer'); say(tr('lotBuilt'), 7);
-        const net = h.net(); if (net && net.act) net.act({ type: 'fit' });      // (whoever is here reads anew who lives where)
+        told();
       });
     }
+    const told = () => { const net = h.net(); if (net && net.act) net.act({ type: 'fit' }); };      // (whoever is here reads anew who lives where)
     const reduced = () => !!h.reduced;
 
     // ---- a house comes up ---- in a cloud of dust, with a few sparks: put: at its thickest, done: when it has settled.
@@ -228,7 +237,7 @@
     }
     async function resume(n) {
       if (!on()) return; for (let i = 0; i < 20 && here && !lots; i++) await pause(200); if (!here) return;
-      if (mine) { say(tr('lotHas'), 6); return; } if (!lots) return;
+      if (mine) { say(tr('lotHas'), 6); return; } if (!lots) { say(tr('laneFailed'), 5); return; }
       if (lots.some(l => l.lot === n && l.state === 'free')) settle(n); else say(tr('lotTaken'), 6);
     }
 
