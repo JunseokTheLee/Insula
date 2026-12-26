@@ -214,7 +214,8 @@
       heard.textContent = ''; if (v) names(base, home); else for (const k of plan.pads) put(base, icon(`g-${k.key}`), k, 'hallg-toy').style.fontSize = `${n2(Math.max(15, scale * 1.9))}px`;
       put(base, make('span', '', tr('gardenMapSea')), { x: 0, z: -P.D / 2 - 1.95 }, 'hallg-word sea'); if (!v) put(base, make('span', '', tr('gardenMapHall')), { x: 0, z: P.D / 2 + 2.38 }, 'hallg-word');
       if (oak) put(base, make('span', '', tr('atelierMine')), { x: oak.x - 0.5, z: oak.z + 2.7 }, 'hallg-word');
-      for (const [text, x, z] of signs) put(base, make('span', '', text), { x, z }, 'hallg-word gate');
+      // (Below my marker, where I have just come in at one.)
+      for (const [text, x, z] of signs) put(base, make('span', '', text), { x, z: zone === open.zone && Math.abs(open.me.x - x) < 8 && Math.abs(open.me.z - z) * scale < 32 ? open.me.z + 33 / scale : z }, 'hallg-word gate');
       base.insertAdjacentHTML('beforeend', `<svg class="hallg-ties" viewBox="0 0 ${wide} ${tall}" fill="none" stroke-linecap="round">${tie('stroke="#fffdf7" stroke-width="5"')}${tie('stroke="#86664f" stroke-width="2" stroke-dasharray="4 4.5"')}${ties.map(({ q }) => `<circle cx="${n2(q.x)}" cy="${n2(q.y)}" r="4" fill="#ff9b82" stroke="#5a3f30" stroke-width="2"/>`).join('')}</svg>`);
       for (const n of [...field.children]) if (n !== me) n.remove(); if (!me.parentNode) field.append(me); me.before(base); inSight(base);       // (my marker stays: it has a layer)
       spots = mine.map((p, i) => {
@@ -233,7 +234,7 @@
       const told = [];
       for (const l of V.LOTS) {
         const k = lots(zone).find(o => o.lot === l.n), text = l.n === home ? tr('lotMapHome') : k && k.state === 'open' && k.person ? k.person.name : ''; if (!text) continue;
-        const near = l.z > 0, q = V.home(l), n = put(base, make('span', '', text), { x: q.x, z: q.z + (near ? 1.75 : -2.3) }, `hallg-word home${near ? '' : ' up'}${l.n === home ? ' mine' : ''}`); n.style.maxWidth = `${Math.floor(5.2 * scale)}px`; told.push(text);
+        const near = l.z > 0, q = V.home(l), n = put(base, make('span', '', text), { x: q.x, z: q.z + (near ? 1.75 : -2.3) }, `hallg-word home${near ? '' : ' up'}${l.n === home ? ' mine' : ''}`); n.style.maxWidth = `${Math.floor(5.7 * scale)}px`; if (/[a-z]{7}/i.test(text)) n.classList.add('long'); told.push(text);
       }
       field.setAttribute('aria-describedby', heard.id); heard.textContent = told.join(', ');
     }
@@ -276,7 +277,7 @@
     }
     // The one that is chosen, in sight: scrolled by hand, so that nothing but the row moves.
     function chosen(first) {
-      [...tabs.children].forEach((b, i) => { const on = zones()[i] === zone; b.setAttribute('aria-pressed', String(on)); if (!on) return; const l = b.offsetLeft, r = l + b.offsetWidth; if (first || l < tabs.scrollLeft + 8 || r > tabs.scrollLeft + tabs.clientWidth - 8) tabs.scrollLeft = (l + r - tabs.clientWidth) / 2; });
+      [...tabs.children].forEach((b, i) => { const on = zones()[i] === zone; b.setAttribute('aria-pressed', String(on)); if (!on) return; const l = b.offsetLeft - tabs.offsetLeft, r = l + b.offsetWidth; if (first || l < tabs.scrollLeft + 8 || r > tabs.scrollLeft + tabs.clientWidth - 8) tabs.scrollLeft = (l + r - tabs.clientWidth) / 2; });
     }
 
     // ---------- open and closed ----------
