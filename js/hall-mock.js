@@ -45,7 +45,8 @@
 (function (H) {
   H.startMock = async function (params) {
     const bots = Math.min(30, Number(params.get('mock') || 2)), fresh = params.has('new'), poor = params.has('poor') || fresh;
-    const id = 'mock-' + Math.random().toString(36).slice(2, 8);
+    let id = null; try { id = sessionStorage.getItem('weavo.mock.id'); } catch (e) { /* private mode */ }      // (the same one again after a reload)
+    if (!id) { id = 'mock-' + Math.random().toString(36).slice(2, 8); try { sessionStorage.setItem('weavo.mock.id', id); } catch (e) { /* as above */ } }
     const guest = params.has('guest');
     const signIn = () => { if (!guest && me.id !== id) me = { ...me, id, username: '나', memberType: 'artist', isAdmin: params.has('admin') }; };
     signIn(); document.addEventListener('weavo:authchange', signIn);
@@ -131,9 +132,12 @@
     }
 
     // ---- company ----
-    H.net.create = ({ on }) => {
+    H.net.create = ({ on, magic = () => null }) => {
       const channel = window.BroadcastChannel ? new BroadcastChannel('weavo-hall-mock') : null, seen = new Map();
       let room = null, sent = '', sentAt = 0, state = null, walkers = [], timer = 0;
+      // What a snack is doing to me, for the other tab; and to make one do it to a stroller, as if I had come in later.
+      const spell = () => { const m = magic(id); return m ? { magic: { key: m.key, other: m.other, left: m.left, mate: m.mate } } : {}; };
+      H.mockMagic = (who, key, { other = null, mate = null, left = 300 } = {}) => { const w = walkers.find(b => b.id === who); if (w) w.magic({ key, other, mate, left }); };
       H.mockAct = on.act; H.mockWalker = id => walkers.find(w => w.id === id);
       const net = {
         online: true, get count() { return 1 + seen.size + walkers.length; }, get heads() { return this.count + (bots ? 3 : 0); },
@@ -141,10 +145,10 @@
         join(r, s) {
           room = r.id; state = s; sent = ''; seen.clear(); walkers = []; clearInterval(timer);
           setTimeout(() => { if (room === r.id) { for (let i = 0; i < bots; i++) walkers.push(bot(i)); on.status(true, net.count); } }, 600);
-          timer = setInterval(() => walkers.forEach(w => w.think()), 400); post({ hello: true, ...s });
+          timer = setInterval(() => walkers.forEach(w => w.think()), 400); post({ hello: true, ...s, ...spell() });
         },
         leave() { if (room) post({ bye: true }); room = null; clearInterval(timer); walkers = []; seen.clear(); },
-        update(s) { state = s; const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2)]); const now = Date.now(); if (k !== sent || ((s.vx || s.vz) && now - sentAt > 2500)) { sent = k; sentAt = now; post(s); } },
+        update(s) { state = s; const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2)]); const now = Date.now(); if (k !== sent || ((s.vx || s.vz) && now - sentAt > 2500)) { sent = k; sentAt = now; post({ ...s, ...spell() }); } },
         act(a) { post({ act: a }); if (a.type === 'feel') { const w = walkers.find(b => b.id === a.to); if (w && H.feeling(a.key).group === 'praise') { w.wait = Math.max(w.wait, 10); setTimeout(() => { if (walkers.includes(w)) H.mockFeel(a.to, ['thanks', 'shy', 'moved', 'love'][Math.floor(Math.random() * 4)]); }, 1500); } return; } if (a.type === 'wave') { const w = walkers.find(b => b.id === a.to); if (w) { w.wait = Math.max(w.wait, 14); if (!a.back) setTimeout(() => H.mockWave(a.to, true), 1600); } return true; } const got = a.type === 'present' && walkers.find(b => b.id === a.to); if (got) got.wait = Math.max(got.wait, 14); if (got) setTimeout(() => H.mockPresent(a.to, 'lollipop'), 9000); if (a.type === 'share') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
         dispose() { net.leave(); if (channel) channel.close(); },
       };
@@ -166,6 +170,7 @@
         };
         const b = { id: `bot-${i}`, path: [], wait: Math.random() * 4, end: null };
         const tell = isNew => on.peer(b.id, { ...s }, !!isNew); tell(true);
+        b.magic = m => on.peer(b.id, { ...s, magic: m }, false);
         b.treat = key => { if (b.path.length) return; s.eat = key; b.wait = Math.max(b.wait, H.MEAL + 6); tell(); setTimeout(() => { s.eat = null; tell(); }, H.MEAL * 1000); };
         b.think = () => {
           const dt = 0.4;

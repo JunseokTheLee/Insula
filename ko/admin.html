@@ -504,12 +504,12 @@
                 <label><input type="checkbox" data-setting="hallItemsEnabled" disabled> <strong>게임을 끝낼 때마다 아이템 지급</strong> — 미니 게임을 한 판 끝내면 캐릭터 아이템이나 간식을 하나 줍니다. 무엇이 나오는지는 게임마다 다르며, 아래 "미니 게임" 카드에서 정합니다. 같은 판으로 두 번 받을 수 없습니다.</label>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminHallTreat"><strong>간식 효과</strong>가 보이는 시간(초): 간식을 끝까지 먹으면 방울, 통통 걸음, 별과 하트 발자국이 나타납니다. 0 이면 나타나지 않습니다. <em>(기본: 60초)</em></label>
-                <div class="admin-range"><input id="adminHallTreat" type="range" min="0" max="300" step="10" data-setting="hallTreatSeconds" disabled><output for="adminHallTreat" data-setting-output="hallTreatSeconds">60</output></div>
+                <label for="adminHallTreat"><strong>간식 효과</strong>가 이어지는 시간(초): 간식을 절반 넘게 먹으면 간식마다 다른 효과(꽃길, 아기 고양이, 작아지기, 둥둥 구름 등)가 나타납니다. 0 이면 나타나지 않습니다. <em>(기본: 300초)</em></label>
+                <div class="admin-range"><input id="adminHallTreat" type="range" min="0" max="600" step="10" data-setting="hallTreatSeconds" disabled><output for="adminHallTreat" data-setting-output="hallTreatSeconds">300</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminHallTreatPair"><strong>같이 먹었을 때</strong>의 효과 시간(초): 곁에서 간식을 같이 먹은 두 사람에게 적용됩니다. <em>(기본: 120초)</em></label>
-                <div class="admin-range"><input id="adminHallTreatPair" type="range" min="0" max="600" step="10" data-setting="hallTreatTogether" disabled><output for="adminHallTreatPair" data-setting-output="hallTreatTogether">120</output></div>
+                <label for="adminHallTreatPair"><strong>같이 먹었을 때</strong>의 효과 시간(초): 곁에서 간식을 같이 먹은 두 사람에게 적용되며, 가까이 있는 동안 리본이 둘을 잇습니다. <em>(기본: 300초)</em></label>
+                <div class="admin-range"><input id="adminHallTreatPair" type="range" min="0" max="600" step="10" data-setting="hallTreatTogether" disabled><output for="adminHallTreatPair" data-setting-output="hallTreatTogether">300</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallRoomMin">작가의 방이 생기는 <strong>작품 수</strong>: 공개 작품을 이만큼 올린 작가에게는 개인 룸이 자동으로 생기고, 그보다 적으면 메인 룸에 걸립니다. <em>(기본: 3점)</em></label>

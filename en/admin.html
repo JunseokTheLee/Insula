@@ -499,12 +499,12 @@
                 <label><input type="checkbox" data-setting="hallItemsEnabled" disabled> <strong>An item for every finished game</strong> &mdash; finishing a mini game gives one thing to wear or a snack. What it can be depends on the game and is set under &ldquo;Mini games&rdquo; below. The same round never gives twice.</label>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminHallTreat">How long the <strong>effect of a snack</strong> is seen (seconds): bubbles, a springy step, or stars and hearts on the floor, once a snack is eaten up. 0 means none. <em>(default: 60)</em></label>
-                <div class="admin-range"><input id="adminHallTreat" type="range" min="0" max="300" step="10" data-setting="hallTreatSeconds" disabled><output for="adminHallTreat" data-setting-output="hallTreatSeconds">60</output></div>
+                <label for="adminHallTreat">How long the <strong>effect of a snack</strong> lasts (seconds): once more than half of it is eaten, each snack does something of its own (a path of flowers, a kitten, being tiny, riding on a cloud…). 0 means none. <em>(default: 300)</em></label>
+                <div class="admin-range"><input id="adminHallTreat" type="range" min="0" max="600" step="10" data-setting="hallTreatSeconds" disabled><output for="adminHallTreat" data-setting-output="hallTreatSeconds">300</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminHallTreatPair">The same after <strong>eating together</strong> (seconds): for two who ate side by side. <em>(default: 120)</em></label>
-                <div class="admin-range"><input id="adminHallTreatPair" type="range" min="0" max="600" step="10" data-setting="hallTreatTogether" disabled><output for="adminHallTreatPair" data-setting-output="hallTreatTogether">120</output></div>
+                <label for="adminHallTreatPair">The same after <strong>eating together</strong> (seconds): for two who ate side by side; a ribbon joins them while they are close. <em>(default: 300)</em></label>
+                <div class="admin-range"><input id="adminHallTreatPair" type="range" min="0" max="600" step="10" data-setting="hallTreatTogether" disabled><output for="adminHallTreatPair" data-setting-output="hallTreatTogether">300</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallRoomMin">Artworks for a <strong>room of one's own</strong>: an artist with this many public artworks gets a room automatically; the others hang in the main room. <em>(default: 3)</em></label>

@@ -34,7 +34,9 @@
 //   Hall.bites    hall-bites.js    what eating each snack sounds like (used by hall-sound.js)
 //   Hall.sparks   hall-sparks.js   the clover or heart that lights up between two who are close
 //   Hall.patches  hall-patches.js  the pieces of artworks sewn onto the body
-//   Hall.treats   hall-treats.js   what a snack does once it is eaten up: bubbles, a springy step, star prints
+//   Hall.treats   hall-treats.js   what a snack does once it is eaten up, for five minutes: a path of flowers, a kitten that comes
+//                                  along, riding on a cloud…; its models: hall-treat-models.js
+//   Hall.magic    hall-magic.js    the words for it, and the sticker that shows how much of it is left
 //   Hall.actors   hall-actors.js   where everybody stands and what they are doing
 //   Hall.clouds   hall-clouds.js   the garden's clouds that change their shape, into animals too (used by hall-garden-land.js)
 //   Hall.gift     hall-gift.js     giving somebody a present, and the card with one that has arrived
