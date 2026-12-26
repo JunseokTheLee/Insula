@@ -115,7 +115,8 @@
 // they are there.
 "use strict";
 (function (H) {
-  const { RIG } = H, { TAU, clamp, lerp, ease, smooth, turnTo, heading, rng, hash } = H.util;
+  // (what is missing in a js/hall-core.js from before it, for the minute after a release)
+  const RIG = { arm: { x: 0.27, y: 0.46, turn: 0.45, rx: 0.084, ry: 0.165, rz: 0.095 }, ...H.RIG }, SKINS = H.SKINS || [{ key: 'cream', color: '#ffefd7', cheek: '#ffac92' }], cleanSkin = H.cleanSkin || (() => 'cream'), { TAU, clamp, lerp, ease, smooth, turnTo, heading, rng, hash } = H.util;
   const HD = RIG.head, HY = HD.y, EYE = RIG.eye;
   // Somebody who asked their device for less motion gets a calmer doll.
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -284,7 +285,7 @@
   const FITS = ['bracelet', 'watch', 'hands', 'waist', 'back'], fits = new Map();
   function fit(THREE, slot, key) {
     if (fits.has(key)) return fits.get(key);
-    const model = H.items.build(THREE, key), out = []; fits.set(key, out); if (!model) return out;
+    const model = RIG.wrist ? H.items.build(THREE, key) : null, out = []; fits.set(key, out); if (!model) return out;
     const { hand, wrist, waist, back } = RIG, m = new THREE.Matrix4(), v = new THREE.Vector3(), c = new THREE.Color();
     const on = (x, y, turn = 0) => m.makeRotationZ(turn).setPosition(x, y, 0), side = slot === 'watch' ? 'L' : 'R', arm = armBones(side);
     if (slot === 'hands') on(hand.x, hand.y, hand.turn); else if (slot === 'waist') on(0, waist.y); else if (slot === 'back') on(0, back.y);
@@ -756,7 +757,7 @@
     // The cream material in that colour: how much more or less light than the cream one gives back.
     const skinOf = key => {
       if (skins.has(key)) return skins.get(key);
-      const { color, cheek } = H.SKINS.find(s => s.key === key), than = (to, from) => { const a = new THREE.Color(to), b = new THREE.Color(from); return { value: new THREE.Vector3(a.r / b.r, a.g / b.g, a.b / b.b) }; };
+      const { color, cheek } = SKINS.find(s => s.key === key), than = (to, from) => { const a = new THREE.Color(to), b = new THREE.Color(from); return { value: new THREE.Vector3(a.r / b.r, a.g / b.g, a.b / b.b) }; };
       const m = soften(new THREE.MeshLambertMaterial({ vertexColors: true }), null, null, null, { skin: than(color, CREAM), cheek: than(cheek, CORAL) }); m.userData.shared = true; skins.set(key, m); return m;
     };
     shadow.geometry.userData.shared = shadow.material.userData.shared = true;
@@ -1127,7 +1128,7 @@
     }
     function setLook(l, bare) {
       l = l || {}; const now = !dressed || !!stance; dye.set(colorsOf(l), now); ready = cloth.set(l.patches, now); dressed = !bare;
-      wear('head', l.head, onHead); wear('face', l.face, onHead); wear('neck', l.neck, onNeck); dressUp(l); blossom(l.flower); flesh.material = K.skinOf(H.cleanSkin(l.skin));
+      wear('head', l.head, onHead); wear('face', l.face, onHead); wear('neck', l.neck, onNeck); dressUp(l); blossom(l.flower); flesh.material = K.skinOf(cleanSkin(l.skin));
       top = HY + Math.max(HD.ry, worn.head ? worn.head.box.max.y : 0, bloom ? bloom.top : 0);
     }
     // Wrists, hands, waist and back. Under a cape that comes down over it the tail is tucked in.

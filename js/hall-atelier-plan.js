@@ -141,7 +141,7 @@
 //
 // SCENE: what a polaroid is. NEVER A PICTURE FILE: only what stood where, drawn again by every browser, so that
 // nothing but the hall itself can be seen on one, and it takes next to no room.
-//   { v: 1, look: { colors, head, face, neck, patches, flower, paint }, pose, x, z, yaw, camera: { x, y, z, tx, ty, tz },
+//   { v: 1, look: { colors, head, … back (H.WEAR), skin, patches, flower, paint }, pose, x, z, yaw, camera: { x, y, z, tx, ty, tz },
 //     room: { level, wall, floor, things } }      everything checked by the database when it is made AND by H.atelierPlan.clean
 //   when it is drawn (other people wrote it). Name and date below the picture come from the row, as text.
 //

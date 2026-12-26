@@ -206,16 +206,22 @@ a.hallv-artist:hover{text-decoration:underline;text-decoration-color:var(--h-cor
   flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e2c79b transparent;will-change:transform;
   padding:0 max(16px,env(safe-area-inset-right,0px)) calc(60px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
 }
-/* What it wears now: three pockets, a stitch round each. */
-.hallc-now{display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;padding:4px 2px 6px;}
-.hallc-pocket{flex:none;justify-content:center;width:56px;height:56px;padding:0;border-radius:19px;}
+/* What it wears now: two rows of four pockets, a stitch round each, and the
+   camera beside them, as high as both. */
+.hallc-now{display:grid;grid-template-columns:repeat(4,50px) minmax(0,1fr);gap:8px;padding:4px 2px 6px;}
+.hallc-pocket{justify-content:center;width:auto;height:50px;min-height:0;padding:0;border-radius:18px;}
 .hallc-pocket::before{content:'';position:absolute;inset:4px;border:2px dashed rgba(90,63,48,.26);border-radius:15px;}
-.hallc-pocket > .hi{font-size:27px;opacity:.42;}
+.hallc-pocket > .hi{font-size:26px;opacity:.42;}
 .hallc-pocket.empty{box-shadow:none;}
-.hallc-shoot{flex:1 1 auto;--face:#ffd9c9;--lip:#f0ac94;padding-inline:9px;font-size:15.5px;}
+.hallc-shoot{grid-column:5;grid-row:1 / span 2;flex-direction:column;gap:3px;min-width:0;height:auto;--face:#ffd9c9;--lip:#f0ac94;padding:6px 8px;border-radius:24px;font-size:15.5px;line-height:1.2;white-space:normal;text-align:center;word-break:keep-all;}
+.hallc-shoot > .hi{margin:0;font-size:34px;}
 
 .hallc-tabs{position:sticky;top:0;z-index:1;display:flex;flex-wrap:wrap;gap:8px;padding:7px 2px 11px;background:var(--h-cream);}
 .hallc-tabs .h-tab{flex:1 1 auto;gap:5px;padding-inline:9px;}
+/* Seven of them in the wardrobe: the name under the icon, all in one row. */
+.hallc-scroll > .hallc-tabs{gap:6px 5px;} .hallc-scroll > .hallc-tabs .h-tab{flex:1 1 0;min-width:min-content;flex-direction:column;justify-content:center;gap:1px;min-height:52px;padding:5px 3px 6px;border-radius:16px;font-size:calc(14px * var(--tx,1));line-height:1.15;white-space:nowrap;}
+.hallc-scroll > .hallc-tabs .h-tab .hi{margin:0;font-size:23px;}
+.hallc-part{--font:var(--h-cute);display:flex;align-items:center;gap:6px;padding:9px 4px 0;font-size:17px;font-weight:400;line-height:1.3;} .hallc-part .hi{font-size:23px;} .hallc-grid + .hallc-part,.hallc-none + .hallc-part{margin-top:4px;border-top:2px dashed #ead9b8;}
 .hallc-tabs .h-tab .hi{margin-left:-3px;}
 .hallc-tabs .h-tab[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--h-coral),0 1px 0 var(--h-coral-lip);}
 
@@ -246,6 +252,15 @@ a.hallv-artist:hover{text-decoration:underline;text-decoration-color:var(--h-cor
 .hallc-get .hallc-row{flex:1 1 100%;} .hallc .hallc-get .h-btn{flex:1 1 auto;}
 .hallc-get a:first-child{--face:var(--h-mint);--lip:var(--h-mint-lip);} .hallc-get a + a{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
 
+/* Its skin: ten little faces, two rows of five. */
+.hallc-skins{display:grid;gap:9px;margin:4px 4px 6px;padding-bottom:13px;border-bottom:2px dashed #ead9b8;}
+.hallc-skins strong{--font:var(--h-cute);display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 9px;font-size:17px;font-weight:400;line-height:1.3;} .hallc-skins strong span{font-size:15px;color:var(--h-ink-2);}
+.hallc-faces{display:grid;grid-template-columns:repeat(5,44px);justify-content:space-between;gap:10px 4px;max-width:340px;}
+.hallc-face{position:relative;width:44px;height:44px;padding:0;border:3px solid var(--h-milk);border-radius:50%;background:var(--skin);box-shadow:0 0 0 1.5px #d9bf95,0 3px 0 1px var(--h-lip);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.hallc-face::before{content:'';position:absolute;inset:-5px -8px;} .hallc-face i{position:absolute;left:50%;top:55%;width:4px;height:6px;margin:-3px 0 0 -10px;border-radius:50%;background:#423226;box-shadow:16px 0 0 #423226;}
+.hallc-face i::before,.hallc-face i::after{content:'';position:absolute;left:-5px;top:7px;width:7px;height:4px;border-radius:50%;background:var(--cheek);} .hallc-face i::after{left:18px;}
+.hallc-face[aria-pressed="true"]{box-shadow:0 0 0 3.5px var(--h-coral),0 3px 0 4px var(--h-coral-lip);}
+.hallc-face:focus-visible{outline:3px solid #5a3f30;outline-offset:5px;}
 .hallc-patches{display:grid;gap:8px;margin:6px 4px 12px;padding-top:14px;border-top:2px dashed #ead9b8;}
 .hallc-patches strong{--font:var(--h-cute);font-size:17px;font-weight:400;line-height:1.3;word-break:keep-all;}
 .hallc-patches .h-text{font-size:14px;line-height:1.5;color:var(--h-ink-2);word-break:keep-all;}
@@ -303,12 +318,12 @@ a.hallv-artist:hover{text-decoration:underline;text-decoration-color:var(--h-cor
 /* The narrow phones: everything a size smaller, so that the two rows of
    buttons stay two rows and the title one line. */
 @media (max-width:374px){
-  .hallc-head h2{font-size:19px;} .hallc-pocket{width:52px;height:52px;} .hallc-tabs{gap:6px;} .hallc-tabs .h-tab{gap:3px;padding-inline:6px;font-size:15px;} .hallc-tabs .h-tab .hi{font-size:20px;}
+  .hallc-head h2{font-size:19px;} .hallc-now{grid-template-columns:repeat(4,46px) minmax(0,1fr);gap:7px;} .hallc-pocket{height:46px;} .hallc-tabs{gap:6px;} .hallc-tabs .h-tab{gap:3px;padding-inline:6px;font-size:15px;} .hallc-tabs .h-tab .hi{font-size:20px;}
 }
-@media (max-width:339px){ .hallc-shoot > span:last-child{display:none;} .hallc-tabs .h-tab{gap:1px;padding-inline:4px;font-size:14px;} .hallc-tabs .h-tab .hi{font-size:18px;} .hallc-drop{width:86px;} }
+@media (max-width:339px){ .hallc-now{grid-template-columns:repeat(4,44px) minmax(0,1fr);gap:6px;} .hallc-shoot{padding-inline:4px;font-size:14px;} .hallc-tabs .h-tab{gap:1px;padding-inline:4px;font-size:14px;} .hallc-tabs .h-tab .hi{font-size:18px;} .hallc-scroll > .hallc-tabs{gap:6px 3px;} .hallc-scroll > .hallc-tabs .h-tab{padding-inline:1px;font-size:calc(13px * var(--tx,1));} .hallc-drop{width:86px;} }
 /* Room to spare: a computer's window, a tablet held upright. */
 @media (orientation:landscape) and (min-height:560px),(min-width:640px) and (min-height:900px){
-  .hallc-now{padding-block:10px 12px;} .hallc-pocket{width:62px;height:62px;} .hallc-pocket .hallu-item{transform:scale(1.1);}
+  .hallc-now{grid-template-columns:repeat(4,58px) minmax(0,1fr);padding-block:10px 12px;} .hallc-pocket{height:58px;} .hallc-pocket .hallu-item{transform:scale(1.1);}
   .hallc-polaroid{width:212px;padding:14px 14px 10px;} .hallc-round{width:100px;height:100px;} .hallc-drop{width:140px;}
 }
 

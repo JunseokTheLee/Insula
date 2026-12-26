@@ -56,7 +56,8 @@
 .hallj-thing:first-child{transform:rotate(-6deg);} .hallj-thing:last-child{transform:rotate(6deg);}
 :is(.hallj-thing,.hallj-got li)[data-slot="face"]{background:var(--h-blue);box-shadow:0 4px 0 var(--h-blue-lip);}
 :is(.hallj-thing,.hallj-got li)[data-slot="neck"]{background:var(--h-pink);box-shadow:0 4px 0 var(--h-pink-lip);}
-:is(.hallj-thing,.hallj-got li)[data-slot="snack"]{background:var(--h-mint);box-shadow:0 4px 0 var(--h-mint-lip);}
+:is(.hallj-thing,.hallj-got li)[data-slot="waist"]{background:#ffddb5;box-shadow:0 4px 0 #e6b983;} :is(.hallj-thing,.hallj-got li)[data-slot="back"]{background:#ffcdb8;box-shadow:0 4px 0 #eba487;}
+:is(.hallj-thing,.hallj-got li):is([data-slot="snack"],[data-slot="bracelet"],[data-slot="watch"],[data-slot="hands"]){background:var(--h-mint);box-shadow:0 4px 0 var(--h-mint-lip);}
 :is(.hallj-thing,.hallj-got li)[data-slot="cat"]{background:var(--h-lilac);box-shadow:0 4px 0 var(--h-lilac-lip);}
 
 .hallj-drops{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 3px;}
