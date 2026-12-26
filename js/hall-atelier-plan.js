@@ -26,6 +26,27 @@
 // `listed` is false as well. No visitor counts, no ranks. It is there only while
 // the site option atelierVillage is on.
 //
+// LETTERS OF INVITATION (초대장, supabase/updates/0085_atelier_letters.sql;
+// 2026-12-26). Whoever visits somebody's atelier may leave a letter there: "come
+// and see mine". Not to be mixed up with the live invitation after waving
+// ({ type: 'invite' }), which needs both to be there at once and leaves nothing.
+//   · Left only in the atelier of somebody else, by a member with a username,
+//     while they may enter it. One press, no words to write: nothing anybody
+//     typed ever reaches another. One for each person in 7 days, 10 a day.
+//   · The one it is for gets a notification (type 'atelier_letter', with a push;
+//     it opens /hall?letters) and, the next time they come into the hall, a card
+//     with the letters they have not seen: "go there now" beside each, and
+//     "later". A letter shows itself in this way once. Kept for later it lies
+//     in their own atelier, by the door, seen by the owner alone; pressing it
+//     opens the same card. ?letters opens the card whether seen or not.
+//   · A LETTER OPENS THE DOOR, to that one person, for 30 days from when it was
+//     left, whatever `who` of the sender says, null and 'me' included; a block
+//     closes it as ever. Choosing 'me' (anew) takes back every letter one has
+//     left. The sender is told that when they leave one, if theirs is not open
+//     to all; they are never told that a letter was put away or not answered.
+//   · Going there takes the letter away, the door stays open until its day.
+// It is there only while the site option atelierLetters is on (0085 switches it on).
+//
 // It is offered only while the site option atelierEnabled is on (off until
 // supabase/updates/0070_atelier.sql has been applied); without it nothing of the hall changes.
 //
@@ -84,6 +105,12 @@
 //                                    things: how many different ones stand in it; at: when it was last arranged, or null;
 //                                    follow: I follow its owner; missing: there is no village. Guests may ask, their me is null
 //   …list(on)                        { ok, me: { who, listed, told }, reason }     whether mine is on the list; open(who) never touches that
+//   …hasLetters(settings)            are there letters at all; asks nobody
+//   …leaveLetter(ownerId)            { ok, reason: 'already' | 'many' | 'closed' | 'name' | 'signin' | 'off' | 'error' }
+//   …letters(anew)                   { ok, letters: [{ id, person: { id, name, avatar }, things, level, at, seen }] }   those left for me that
+//                                    still open a door, newest first, 20 at most; asked for once per visit to the hall unless anew
+//   …lettersSeen(ids)                { ok }     they have been on the card
+//   …letterGone(id)                  { ok }     I have gone there, or put it away
 //   …mine().village                  the same { who, listed, told } | null, with no request of its own: who 'all', listed
 //                                    and not told = it is on the list and its owner still has to be told
 //   …photos(ownerId, all)            [{ id, by: { id, name }, at, scene, mine }]   newest first: WALL_PHOTOS for the wall and
@@ -116,7 +143,7 @@
 //     room: { level, wall, floor, things } }      everything checked by the database when it is made AND by H.atelierPlan.clean
 //   when it is drawn (other people wrote it). Name and date below the picture come from the row, as text.
 //
-// SITE OPTIONS (js/common.js, admin page)    atelierEnabled false · atelierPhotos true · atelierVillage false (0078 switches it on)
+// SITE OPTIONS (js/common.js, admin page)    atelierEnabled false · atelierPhotos true · atelierVillage false (0078 switches it on) · atelierLetters false (0085)
 //
 // Development: /ko/hall?mock&atelier   my atelier in memory, 200 fruits; &atelier=full level 5 and full; &room=atelier begins in it
 "use strict";
