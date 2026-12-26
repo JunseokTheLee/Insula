@@ -25,7 +25,7 @@
 .hallac .hallp-sheet{width:min(460px,100%);}
 .hallac .hallp-body{display:grid;gap:14px;align-content:start;justify-items:center;text-align:center;}
 .hallac-text{font-size:16px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
-.hallac-text:empty,.hallac-me span:empty{display:none!important;}
+.hallac-text:empty,.hallac-me div > span:empty{display:none!important;}
 .hallac-pic{display:grid;place-items:center;flex:none;border-radius:50%;background:#e3f1d3;}
 .hallac-me{display:flex;align-items:center;gap:15px;width:100%;box-sizing:border-box;padding:14px 18px;border-radius:24px;text-align:left;}
 .hallac-me .hallac-pic{width:74px;height:74px;font-size:56px;} .hallac-me > div{min-width:0;}
