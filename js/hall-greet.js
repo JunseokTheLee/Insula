@@ -17,7 +17,7 @@
 //       say(text, seconds): the line of advice · send(act) → false when the line is down · onMet(id): both have waved
 //   greet.pal(range, now)     whom I could wave to: an actor beside me, or null. Whoever has waved
 //                             to me comes first. now: the one the button is up for already
-//   greet.hailed(id)          they have waved to me and wait for an answer
+//   greet.hailed(id)          they have waved to me and wait for an answer · greet.busy   somebody waits for an answer, or a name is up
 //   greet.wave(id)            the button. → true when both have waved now
 //   greet.heard(id, act, awake)   act { to, back } as it comes from Hall.net; awake: I can answer
 //   greet.given(from, to, within)   something changes hands, null = me: shows the giver's name if it is for me or
@@ -123,6 +123,6 @@
     }
     function leave() { for (const t of tags) drop(t); for (const k of known.values()) k.mine = k.theirs = -1e9; }
 
-    return { pal, hailed, wave, heard, given, name: nameOf, update: place, leave };
+    return { get busy() { const t = now(); return tags.some(lit) || [...known.values()].some(k => t - k.mine < ANSWER || t - k.theirs < ANSWER); }, pal, hailed, wave, heard, given, name: nameOf, update: place, leave };
   }
 })(window.Hall);

@@ -60,7 +60,7 @@
     let pressed = false; el.addEventListener('pointerdown', e => { pressed = e.target === el; }); el.addEventListener('click', e => { if (pressed && e.target === el) close(); });
 
     const badge = level => { const b = make('span', 'hallac-pic'); b.append(icon(picture(level))); return b; };
-    const until = () => tr('activityNext', { n: state.next });
+    const until = () => (state.gives ? tr('activityNext', { n: state.next }) : '');       // (the site may give no fruits for it)
     function about() {
       if (!state || h.anyOpen()) return; h.cover();
       const me1 = make('div', 'h-card hallac-me'), words = make('div'); words.append(make('strong', '', name(state.level)), make('span', '', until())); me1.append(badge(state.level), words);
@@ -68,7 +68,7 @@
       const list = make('ul', 'hallac-list'), garden = settings.gardenEnabled === true, cats = !!(H.catData && H.catData.has(settings));
       for (const [pic, key, is] of [['picture', 'activityLook', true], ['can', 'activityGarden', garden], ['puzzle', 'activityGame', settings.miniGamesEnabled !== false], ['cat', 'activityCat', cats], ['flower', 'activityFlower', true], ['gift', 'activityGive', !!(H.presents && H.presents(settings))]])
         if (is) { const li = make('li'); li.append(icon(pic), make('span', '', tr(key))); list.append(li); }
-      show('about', tr('activityTitle'), me1, make('p', 'h-text hallac-text', tr('activityText', { n: state.gives })), list, make('p', 'hallac-note', tr('activityNote')), button({ cls: 'h-btn main hallac-ok', text: tr('activityOk') }, () => { sound.play('pop'); close(); }));
+      show('about', tr('activityTitle'), me1, make('p', 'h-text hallac-text', state.gives ? tr('activityText', { n: state.gives }) : ''), list, make('p', 'hallac-note', tr('activityNote')), button({ cls: 'h-btn main hallac-ok', text: tr('activityOk') }, () => { sound.play('pop'); close(); }));
     }
     function gift(r) {
       h.cover(); const pics = make('div', 'hallac-got'), fruit = make('span', 'hallac-fruit'); fruit.append(icon('fruit'), make('span', 'h-badge', `×${r.fruits}`)); fruit.setAttribute('role', 'img'); fruit.setAttribute('aria-label', tr('activityFruits', { n: r.fruits }));
@@ -79,7 +79,7 @@
     // ---------- the line in the menu ----------
     function write() {
       if (!rowNow || !rowNow.b.isConnected || !state) return; const { b, pic, words } = rowNow;
-      const line = tr('activityLine', { level: name(state.level) }), then = until(); pic.replaceChildren(icon(picture(state.level))); words.replaceChildren(make('strong', '', line), make('small', '', then)); b.setAttribute('aria-label', `${line}, ${then}`);
+      const line = tr('activityLine', { level: name(state.level) }), then = until(); pic.replaceChildren(icon(picture(state.level))); words.replaceChildren(make('strong', '', line), make('small', '', then)); b.setAttribute('aria-label', [line, then].filter(Boolean).join(', '));
     }
     function row(open) {
       if (!on() || !state) { look(); return null; }
@@ -112,7 +112,7 @@
     for (const kind of ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'keydown']) addEventListener(kind, touched, { capture: true, passive: true });
     let was = null;
     function update() {
-      const at = h.doing(); if (at !== was) { was = at; stir(); }
+      const at = h.doing(); if (at !== was) { was = at; if (at !== 'can' && at !== 'game') stir(); }       // (when it is over, not as it begins)
       if (!h.ready()) busy = now();
       if (h.anyOpen()) { last = now(); return; } if (!news || asking || !on() || !moment()) return;
       // In turn with whatever else waits for a quiet moment, and only if it is one still.
