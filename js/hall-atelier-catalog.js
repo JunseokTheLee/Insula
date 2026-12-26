@@ -174,7 +174,7 @@
   const byKey = new Map(items.map(i => [i.key, i]));
   window.ATELIER_ITEMS = Object.freeze(items);
   // The tabs of the shop, in this order: [group, icon].
-  window.ATELIER_GROUPS = Object.freeze([['seat', 'sit'], ['table', 'drink'], ['bed', 'heart'], ['shelf', 'hanger'], ['art', 'palette'], ['light', 'sun'], ['plant', 'sprout'], ['play', 'puzzle'], ['wall', 'picture'], ['rug', 'flower'], ['surface', 'home']]);
+  window.ATELIER_GROUPS = Object.freeze([['seat', 'sit'], ['table', 'drink'], ['bed', 'heart'], ['shelf', 'hanger'], ['art', 'palette'], ['light', 'sun'], ['plant', 'sprout'], ['play', 'puzzle'], ['wall', 'picture'], ['rug', 'flower'], ['surface', 'home'], ['yard', 'yard']]);
   // Its ?v= is part of the address: raise it when the sheet is made again.
   window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=4', cols: 10, rows: 13, cell: 128 });
   // What the atelier itself can hold.
