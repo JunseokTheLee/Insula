@@ -328,16 +328,16 @@ window.Hall = window.Hall || {};
   // Everybody works this out alone and has to come to the same: from the
   // rooms and the day only. The day is Korea's, for everybody at once. What
   // stands where in a room does not depend on the day, only which door leads to whom.
-  //   H.today() -> whole number, one more each day
-  //   H.artistRooms(rooms) -> the artists' rooms in today's order
-  //   H.leadOf(room) -> the Work of an artist's room that hangs beside its door today, or null
+  //   H.today(at) -> whole number, one more each day; at: a moment (ms) instead of now
+  //   H.artistRooms(rooms, day) -> the artists' rooms in today's order, or in that of another day
+  //   H.leadOf(room, day) -> the Work of an artist's room that hangs beside its door today, or null
   // ?mock&day=N on a local server adds N days.
-  H.today = () => Math.floor((Date.now() + 9 * 3600000) / 86400000) + (H.mock ? Number(new URLSearchParams(location.search).get('day')) || 0 : 0);
-  H.artistRooms = rooms => {
-    const list = rooms.filter(r => r.kind === 'artist'), n = list.length ? H.today() % list.length : 0;
+  H.today = (at = Date.now()) => Math.floor((at + 9 * 3600000) / 86400000) + (H.mock ? Number(new URLSearchParams(location.search).get('day')) || 0 : 0);
+  H.artistRooms = (rooms, day = H.today()) => {
+    const list = rooms.filter(r => r.kind === 'artist'), n = list.length ? day % list.length : 0;
     return [...list.slice(n), ...list.slice(0, n)];
   };
-  H.leadOf = room => (room.works.length ? room.works[H.today() % room.works.length] : null);
+  H.leadOf = (room, day = H.today()) => (room.works.length ? room.works[day % room.works.length] : null);
 
   // ---------- development only ----------
   // On a local server, ?mock pretends a signed-in visitor with every item, a
