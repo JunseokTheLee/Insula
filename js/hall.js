@@ -1080,6 +1080,8 @@
     const fresh = art && art !== given && !m.seat && !!world.picture(art.work) && hasColors(art), look = lookFor();
     soakFor = fresh && m.still > 0.2 && !m.petting ? soakFor + dt : 0;
     if (soakFor >= look) { soakFor = 0; given = art; soak(art); }
+    // With a full can, or a picture whose colours I have: looking still counts, nothing of it is seen (js/hall-activity-data.js).
+    if (H.activityData && garden.on) H.activityData.gaze(art && art !== given && !fresh && !m.seat && m.still > 0.2 && !m.petting && world.picture(art.work) ? art.work : null, dt, look + FLIGHT / 1000);
     // Doors. Going up to a cat that is just by one is not going out.
     const near = world.doors.reduce((b, d) => { const k = Math.hypot(d.x - m.x, d.z - m.z); return !b || k < b.k ? { d, k } : b; }, null);
     const through = near ? near.d.reach || DOOR_RANGE : 0;       // the gates of the garden are wider
