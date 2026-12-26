@@ -452,7 +452,7 @@
     }
     function openSheet(tab) {
       if (sheet.open || (!outside && (!work || work.saving))) return; settle(); select(-1); if (H.fruits && H.fruits.have != null) fruits = H.fruits.have;
-      if (tab && WORD[tab]) sheet.tab = tab; sheet.selling = tab === 'sell'; sheet.title.textContent = tr(sheet.selling ? 'atelierSell' : outside && !outside.only ? 'yardStore' : 'atelierShop'); sheet.open = true; clearTimeout(sheet.timer); sheet.el.hidden = false; sortTabs(); if (outside && outside.only) { purse(); look(outside.only); } else if (sheet.selling) sale(); else browse(); void sheet.el.offsetWidth; sheet.el.classList.add('on'); cover(); dialog(sheet.el, { onEscape: () => { if (sheet.back && !sheet.busy) sheet.back(); else closeSheet(); } }); seeTab();
+      if (tab && WORD[tab]) sheet.tab = tab; sheet.selling = tab === 'sell'; sheet.title.textContent = tr(sheet.selling ? 'atelierSell' : outside ? 'yardStore' : 'atelierShop'); sheet.open = true; clearTimeout(sheet.timer); sheet.el.hidden = false; sortTabs(); if (outside && outside.only) { purse(); look(outside.only); } else if (sheet.selling) sale(); else browse(); void sheet.el.offsetWidth; sheet.el.classList.add('on'); cover(); dialog(sheet.el, { onEscape: () => { if (sheet.back && !sheet.busy) sheet.back(); else closeSheet(); } }); seeTab();
     }
     function closeSheet() {
       if (!sheet.open) return; const o = outside; outside = null; sheet.open = false; sheet.back = null; sheet.el.classList.remove('on'); endDialog(sheet.el); sheet.timer = setTimeout(() => { sheet.el.hidden = true; sheet.body.textContent = ''; }, still() ? 0 : FADE); uncover(); fill(); tell(); if (o && o.onClose) o.onClose();
@@ -508,24 +508,21 @@
       const alone = !!outside && !!outside.only, back = () => { if (alone) { closeSheet(); return; } sheet.calm = performance.now() + CALM; browse(i.key, top); }, no = button({ cls: 'h-btn', text: tr(alone ? 'atelierShopNotNow' : 'atelierShopNo') }, () => { if (!sheet.busy) back(); });
       ask.setAttribute('role', 'status'); ask.id = 'hallasAsk'; note.id = 'hallasNote'; words.append(make('strong', 'hallas-called', named(i.key)), ask, note);
       // What it is, where that is not known to everybody.
-      const about = window.atelierItemSay && window.atelierItemSay(i.key); if (about) { const p = make('p', 'h-text hallas-about', about); p.id = 'hallasAbout'; ask.before(p); } card.append(pic, words, row); pic.append(window.atelierItemPic(i.key, 128)); portrait(i, pic);
+      // And where it stands, or may.
+      const where = outside ? '' : i.kind === 'yard' ? tr(lot === false ? 'atelierForYardNoLot' : 'atelierForYard') : out(i.key) ? tr('atelierInYardN', { n: out(i.key) }) : '', about = [window.atelierItemSay && window.atelierItemSay(i.key), where].filter(Boolean).join(' · '); if (about) { const p = make('p', 'h-text hallas-about', about); p.id = 'hallasAbout'; ask.before(p); } card.append(pic, words, row); pic.append(window.atelierItemPic(i.key, 128)); portrait(i, pic);
       sheet.calm = performance.now() + CALM; sheet.back = back; sheet.tabs.hidden = true; sheet.el.dataset.step = 'one'; sheet.body.textContent = ''; sheet.body.append(card); sheet.body.scrollTop = 0;
       const offer = (...list) => { row.textContent = ''; row.append(...list); list[0].focus({ preventScroll: true }); };
       const btn = (text, go, pic2 = null, cls = 'h-btn main') => { const b = button({ cls, icon: pic2, text }, go); b.setAttribute('aria-describedby', 'hallasAbout hallasAsk hallasNote'); return b; };
       function price() { ask.textContent = ''; const c = make('span', 'hallas-cost large'); c.append(icon('fruit'), make('b', '', tr('atelierShopFruits', { n: i.price }))); ask.append(c); }
       // Put up, wherever that is: in here, or in the yard I am standing in.
       const pick = () => { const o = outside; closeSheet(); if (o) { o.onPick(i.key); return; } work.tab = surface(i) ? i.kind : 'box'; if (surface(i)) dress(i); else put(i.key); };
-      function told(n) {
-        const all = [n && i.price ? tr('atelierShopHave', { n }) : '']; if (outside) { if (n && left(i.key) < 1) all.push(tr('yardAllUp')); } else if (i.kind === 'yard') all.push(tr(lot === false ? 'atelierForYardNoLot' : 'atelierForYard')); else if (out(i.key)) all.push(tr('atelierInYardN', { n: out(i.key) }));
-        return all.filter(Boolean).join(' · ');
-      }
       function first() {
-        const n = owned.get(i.key) || 0, spare = !single(i) && (outside || inHere(i)) && left(i.key) > 0, use = single(i) && n > 0 && (outside || surface(i)), full = n >= most(i); card.classList.remove('sure'); note.textContent = told(n);
+        const n = owned.get(i.key) || 0, spare = !single(i) && (outside || inHere(i)) && left(i.key) > 0, use = single(i) && n > 0 && (outside || surface(i)), full = n >= most(i); card.classList.remove('sure'); const allUp = outside && !single(i) && n && !spare ? tr('yardAllUp') : '', join = (...l) => l.filter(Boolean).join(' · '); note.textContent = join(n && i.price && tr('atelierShopHave', { n }), allUp);
         if (i.price) price(); else ask.textContent = tr('atelierShopFree');
         const put1 = use ? btn(tr('atelierShopUse'), pick, 'check') : spare ? btn(tr(outside ? 'yardPut' : 'atelierShopPut'), pick, outside ? 'sprout' : 'home') : null;
         if (use || !i.price) { offer(...[put1, no].filter(Boolean)); if (use && i.price) ask.textContent = tr('atelierShopMine'); if (use) note.textContent = ''; return; }
         if (full) { ask.textContent = tr('atelierShopFull', { n: most(i) }); offer(...[put1, no].filter(Boolean)); return; }
-        const lack = fruits == null ? 0 : i.price - fruits; if (lack > 0 && !tickets.has(i.key)) { note.textContent = tr('atelierShopFew', { n: lack }); card.classList.add('few'); offer(...[put1, no].filter(Boolean)); return; }
+        const lack = fruits == null ? 0 : i.price - fruits; if (lack > 0 && !tickets.has(i.key)) { note.textContent = join(allUp, tr('atelierShopFew', { n: lack })); card.classList.add('few'); offer(...[put1, no].filter(Boolean)); return; }
         const buy = btn(tr('atelierShopBuy', { n: i.price }), sure, 'fruit'); if (put1) put1.classList.remove('main'); offer(...[buy, put1, no].filter(Boolean));
       }
       function sure() {
