@@ -411,11 +411,12 @@
   }
 
   // ==================== the ways in ====================
-  // In the garden's first zone, to the left of whoever comes in, with the view of the sea free beside it: clear of every plot, bench and pad, and of what can grow there.
-  const TREE = { x: -5.3, z: 6.15, r: 0.92 };
+  // In the garden's first zone, on its left side: the first house of the lane (LANE.mine, js/hall-garden-plan.js), its door
+  // toward whoever comes along the path from the middle.
+  const TREE = (H.gardenPlan && H.gardenPlan.LANE && H.gardenPlan.LANE.mine) || { x: -5.3, z: 6.15, r: 0.92, yaw: 0 };
   function tree(rooms, zone) {
     const home = zone === 1 && rooms.find(r => r.kind === 'atelier' && r.mine); if (!home) return null;
-    const { x, z, r } = TREE; return { x, z, r, room: home, door: { id: home.id, x, z: z + r - 0.06, yaw: 0, title: home.title, in: { x, z }, aside: { x, z }, reach: 0.78, berth: 0.86, shown: true } };
+    const { x, z, r, yaw, stand } = TREE, d = r - 0.06; return { x, z, r, yaw, room: home, door: { id: home.id, x: x + Math.sin(yaw) * d, z: z + Math.cos(yaw) * d, yaw, stand, title: home.title, in: { x, z }, aside: { x, z }, reach: 0.78, berth: 0.86, shown: true } };
   }
   function growTree({ THREE, tools, at, title }) {
     const g = new THREE.Group(), { lit, plain, mesh } = tools.pair(), r = H.util.rng(41), BARK = 0xb98254, PALE = 0xc99263, DARK = 0x97663c;
@@ -451,7 +452,7 @@
     draw(); (H.fontReady ? H.fontReady(title) : Promise.resolve()).then(draw, draw);
     const sign = new THREE.Mesh(tools.own(new THREE.PlaneGeometry(1.16, 0.34)), tools.own(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))); sign.position.set(0, 1.72, z + 0.03); sign.rotation.x = -0.06; sign.renderOrder = 2; g.add(sign);
     const soft = new THREE.Mesh(tools.quad, tools.shadowMat); soft.rotation.x = -Q; soft.position.y = 0.02; soft.scale.set(5.2, 4.6, 1); soft.renderOrder = 1; g.add(soft);
-    g.position.set(at.x, 0, at.z); return g;
+    g.position.set(at.x, 0, at.z); g.rotation.y = at.yaw || 0; return g;
   }
   // A board with a round top, standing on y = 0.
   function plank(THREE, a, spring, thick) {

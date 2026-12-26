@@ -22,6 +22,7 @@
 //                            would like to be d away
 //   land.open(eye, me, dt)   leaves out the side of the wall the camera at `eye` stands behind, and an easel or a tower that would hide
 //                            my doll, which is at `me`
+//   land.homes               the houses of the lane (js/hall-garden-homes.js), or null
 //   land.furnish(grown)      puts up the benches and signs of grown()
 //   land.showPlots(on, { taken, flowerOnly })    the free places to plant: soil in a
 //                            stitched ring, and a twinkle over it
@@ -63,7 +64,7 @@
   // Those that are there from the first day: before the sea, and by the round place in the middle.
   const BENCHES = [['s', 0, -14.95, 2, 3], ['c', 3.3, 0, 3, 3]];
   // Below a grown big tree, by its plot's number: the bench's middle and the way it looks, the sign beside it.
-  const SHADE = { 1: { x: -4.33, z: 0.7, dir: 1, sign: [-4.42, 2.32] }, 2: { x: 13.2, z: -10.02, dir: 2, sign: [11.55, -10.12] }, 3: { x: -13.4, z: 9.72, dir: 0, sign: [-11.75, 9.82] } };
+  const SHADE = { 1: { x: -4.33, z: 0.7, dir: 1, sign: [-4.42, 2.32] }, 2: { x: 13.2, z: -10.02, dir: 2, sign: [11.55, -10.12] }, 3: { x: -12.5, z: -11.42, dir: 2, sign: [-10.85, -11.52] } };
   // What else stands about: [kind, x, z, radius]. Before the hall all of it is at the piers and beyond the outer two: the ways into its three arches
   // are as wide as the arches.
   const THINGS = [['bed', 0, 0, 0.92], ['guard', -1.74, 15.2, 0.36], ['guard', 1.74, 15.2, 0.36],
@@ -101,7 +102,10 @@
     const xmas = !!H.xmas && H.xmas.stands(settings, n), stuff = xmas ? [['xmas', 0, 0, H.xmas.BLOCK], ...THINGS.slice(1)] : THINGS;      // (the bed is the first of them)
     const benches = BENCHES.map(b => bench(...b)), pots = stuff.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r }));
     const p = { W, D, room, walls, islands: [], faces, arts, doors, windows: [], intro: null, benches, rugs: [], pots, pads: (G.pads ? G.pads(settings, n) : []).map(k => ({ ...k, toy: beyond(k) })), seats: benches.flatMap(b => b.seats) };
-    p.blocks = [...benches.map(b => b.block), ...walls.filter(w => w.gate !== 'hall' && w.items.length).flatMap(posts), ...arts.map(it => ({ x: it.wall.x, z: it.wall.z, r: G.EASEL.r })), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block }))];
+    // The lane (js/hall-garden-plan.js): its houses are walked round from the first moment, whoever may live there.
+    const lane = G.lane ? G.lane(settings, n) : null, signs = lane ? [lane.fork, lane.more] : []; p.lane = lane; p.homes = (lane ? lane.homes : []).map((k, i) => ({ i, ...k, person: null }));
+    pots.push(...p.homes.map(k => ({ kind: 'house', x: k.x, z: k.z, r: k.r, tall: 2.5, home: k })));
+    p.blocks = [...signs.map(k => ({ x: k.x, z: k.z, r: k.r })), ...benches.map(b => b.block), ...walls.filter(w => w.gate !== 'hall' && w.items.length).flatMap(posts), ...arts.map(it => ({ x: it.wall.x, z: it.wall.z, r: G.EASEL.r })), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block }))];
     return Object.assign(p, places());
   }
 
@@ -115,12 +119,13 @@
 
   // Where a cat lies down and where it strolls. Worked out once, for a garden in which everything that can grow has
   // grown: the same for everybody whatever is planted, and never in the middle of somebody's flowers.
+  const LANE = G.LANE ? [G.LANE.mine, ...G.LANE.homes, G.LANE.fork, G.LANE.more] : [];       // always, whether there is a lane at the moment or not
   let known = null;
   function places() {
     if (!known) {
       const fixed = [...BENCHES.map(b => bench(...b)), ...Object.entries(SHADE).map(([n, s]) => bench('t' + n, s.x, s.z, s.dir, 3))];
-      const stuff = [...fixed.map(b => b.block), ...G.EASELS.map(q => ({ x: q.x, z: q.z, r: G.EASEL.r })), ...THINGS.map(([, x, z, r]) => ({ x, z, r })), ...[['next', -PI / 2], ['back', PI / 2]].flatMap(([k, yaw]) => posts(face(G.GATES[k].x, G.GATES[k].z, yaw, 2.6, 2.9))), ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 }))];
-      const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }).concat(G.EASELS.map(G.standAt)), gates = [...Object.values(G.GATES), ...[-1, 1].map(k => ({ x: k * FRONT.arch, z: D / 2 }))];
+      const stuff = [...fixed.map(b => b.block), ...G.EASELS.map(q => ({ x: q.x, z: q.z, r: G.EASEL.r })), ...THINGS.map(([, x, z, r]) => ({ x, z, r })), ...[['next', -PI / 2], ['back', PI / 2]].flatMap(([k, yaw]) => posts(face(G.GATES[k].x, G.GATES[k].z, yaw, 2.6, 2.9))), ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 })), ...LANE.map(({ x, z, r }) => ({ x, z, r }))];
+      const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }).concat(G.EASELS.map(G.standAt), LANE.map(k => k.stand), LANE.map(k => ({ x: k.x + Math.sin(k.yaw) * (k.r + 0.9), z: k.z + Math.cos(k.yaw) * (k.r + 0.9) }))), gates = [...Object.values(G.GATES), ...[-1, 1].map(k => ({ x: k * FRONT.arch, z: D / 2 }))];
       const free = (x, z, r) => Math.abs(x) < W / 2 - r - 0.2 && Math.abs(z) < D / 2 - r - 0.2 && stuff.every(b => gapTo(b, x, z) > r + 0.02) && G.PLOTS.every(q => Math.hypot(q.x - x, q.z - z) > Math.max(G.ROOM[q.size].block, 0.25) + r);
       const seen = [];
       for (let x = -17; x <= 17; x += 0.5) for (let z = -15; z <= 15; z += 0.5) {
@@ -557,6 +562,8 @@
       else if (k.kind === 'bed') { for (let i = 0; i < 15; i++) { const t = i * TAU / 15; lit.add(T.BEAD, [0xa39a92, 0x8f8884, 0xb0a79d][i % 3], k.x + Math.cos(t) * 0.82, 0.09, k.z + Math.sin(t) * 0.82, { ry: -t, scale: [0.12, 0.14, 0.185] }); } }
       const s = k.r * (k.kind === 'tower' ? 2.5 : 3.2); shades.push([k.x, k.z, s, s]);
     }
+    if (p.lane) for (const k of [p.lane.fork, p.lane.more]) shades.push([k.x, k.z, 1, 0.85]);
+    let homes = null; if (p.lane) try { homes = H.gardenHomes.build({ THREE, tools: T, root, lane: p.lane, reduced }); } catch (e) { console.error('hall garden homes error:', e); }
     // A tree that cannot be made is no reason to keep the garden shut.
     let tree = null; if (xmas) try { tree = H.xmas.build({ THREE, tools: T, shader, time, x: xmas.x, z: xmas.z }); add(tree.root); } catch (e) { console.error('hall christmas tree error:', e); }
     // A row of small stones round every bed, with gaps to step through.
@@ -690,6 +697,6 @@
     }
     // The first material of each kind outlives the room for its shader; it must not hold on to this room's pictures.
     function dispose() { gone = true; clearProps(); for (const m of made) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value = null; }
-    return { ready, within, open(eye, me, dt) { open(eye); giveWay(eye, me, dt); if (easels) easels.update(eye, me, dt); }, furnish, showPlots, update, dispose, boats, heaps, tree, get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy) || drawing; } };
+    return { ready, within, open(eye, me, dt) { open(eye); giveWay(eye, me, dt); if (easels) easels.update(eye, me, dt); if (homes) homes.update(eye, me, dt); }, furnish, showPlots, update, dispose, boats, heaps, tree, homes, get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy) || (!!homes && !!homes.busy) || drawing; } };
   }
 })(window.Hall);

@@ -86,7 +86,7 @@
 // others (atelier.village()). In the first zone only, and only while there is a village:
 //   Hall.gardenPlan.lane(settings, zone) -> LANE or null      asks nobody; the same for everybody
 //   LANE     { mine, homes: [Home, Home, Home], fork, more }   where things stand, as plain numbers, never changed while the page is open
-//            mine   { x, z, r, yaw }   my big tree: hall-atelier-room.js builds it, there whenever I have an atelier, lane or not
+//            mine   { x, z, r, yaw, stand }   my big tree: hall-atelier-room.js builds it, there whenever I have an atelier, lane or not
 //            Home   { x, z, r, yaw, stand }      r: round (x, z) all of its walls, steps and pots lie within it: that circle is what
 //                   one walks round. The eaves reach 1.4 at most, the roof 2.6 high. The door is in the middle of the front, r - 0.06 before
 //                   (x, z). yaw: the way one looks when going in, as for every door; a model that faces +z is turned by rotation.y = yaw
@@ -187,7 +187,7 @@
   const standAt = ({ x, z, yaw }) => { const c = Math.cos(yaw), s = Math.sin(yaw), u = -Math.sign(x * c) * EASEL.aside; return { x: x + s * EASEL.out + c * u, z: z + c * EASEL.out - s * u, yaw }; };
   // THE LANE, above. From wall to wall three metres and more, each house turned a little another way, all of them clear of whatever can grow.
   const LANE = Object.freeze({
-    mine: Object.freeze({ x: -10.3, z: 11.3, r: 0.92, yaw: 1.95 }),
+    mine: Object.freeze({ x: -10.3, z: 11.3, r: 0.92, yaw: 1.95, stand: { x: -7.19, z: 11.14, yaw: -0.59 } }),
     homes: Object.freeze([
       { x: -15.4, z: 10.3, r: 1.15, yaw: 2.39, stand: { x: -13.15, z: 6.44, yaw: -1.15 } },
       { x: -16.6, z: 4.75, r: 1.15, yaw: 1.28, stand: { x: -13.27, z: 6, yaw: -1.16 } },

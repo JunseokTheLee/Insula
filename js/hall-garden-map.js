@@ -60,7 +60,7 @@
 
   // What lies below everything: x and z are metres, as in the garden. The part that no zone changes is made once.
   let land = '';
-  function ground(plan, gates, box) {
+  function ground(plan, gates, box, mine) {
     const { x: x0, y: y0, w, h } = box, X = P.W / 2, Z = P.D / 2, rect = (x, y, a, b, more) => `<rect x="${n2(x)}" y="${n2(y)}" width="${n2(a)}" height="${n2(b)}" ${more}/>`;
     if (!land) {
       const lines = P.PATHS.map(l => way(P.curve(l))), rounds = more => P.ROUNDS.map(r => `<circle cx="${r.x}" cy="${r.z}" r="${n2(r.r + more)}"/>`).join('');
@@ -89,7 +89,7 @@
     // The sea: its waves as far as the window is wide.
     let waves = ''; for (let y = -Z - 1.75, k = 0; y > y0; y -= 1.15, k++) for (let x = x0 - 1 + (k % 2) * 1.9; x < x0 + w; x += 3.8) waves += `M${n2(x)} ${n2(y)}q.45 -.5 .9 0t.9 0`;
     const half = 7.7, front = Z + 0.1;      // the hall's white front with its three arches
-    const things = plan.pots.map(k => (k.kind === 'xmas' ? TREE : k.kind === 'bed' ? `<circle cx="${k.x}" cy="${k.z}" r="1" fill="#a9c45a" stroke="#8fab43" stroke-width=".16"/>${[[-0.4, -0.3, '#ffd6d3'], [0.42, -0.22, '#ffd97a'], [0, 0.42, '#fffdf7']].map(([x, z, c]) => `<circle cx="${n2(k.x + x)}" cy="${n2(k.z + z)}" r=".26" fill="${c}"/>`).join('')}`
+    const things = plan.pots.map(k => (k.kind === 'house' ? HOUSE(k) : k.kind === 'xmas' ? TREE : k.kind === 'bed' ? `<circle cx="${k.x}" cy="${k.z}" r="1" fill="#a9c45a" stroke="#8fab43" stroke-width=".16"/>${[[-0.4, -0.3, '#ffd6d3'], [0.42, -0.22, '#ffd97a'], [0, 0.42, '#fffdf7']].map(([x, z, c]) => `<circle cx="${n2(k.x + x)}" cy="${n2(k.z + z)}" r=".26" fill="${c}"/>`).join('')}`
       : `<circle cx="${k.x}" cy="${k.z}" r="${n2(k.r + 0.06)}" fill="${k.kind === 'tub' ? '#a9c45a' : '#c2ab90'}" stroke="${k.kind === 'tub' ? '#8fab43' : '#a1876b'}" stroke-width=".13"/>`)).join('');
     const benches = plan.benches.map(b => { const wide = b.block.w + 0.1, deep = b.block.d + 0.25, along = wide > deep; return `<g transform="translate(${b.x} ${b.z})">${rect(-wide / 2 - (along ? 0 : 0.12), -deep / 2 - (along ? 0.12 : 0), wide + (along ? 0 : 0.24), deep + (along ? 0.24 : 0), 'rx=".24" fill="#d39a5f" stroke="#8a6040" stroke-width=".17"')}<path d="${along ? `M${n2(-wide / 2 + 0.3)} 0H${n2(wide / 2 - 0.3)}` : `M0 ${n2(-deep / 2 + 0.3)}V${n2(deep / 2 - 0.3)}`}" stroke="#f0c998" stroke-width=".17"/></g>`; }).join('');
     const pads = plan.pads.map(k => `<circle cx="${k.x}" cy="${k.z}" r="1.12" fill="#e4d9f6" stroke="#bfade1" stroke-width=".2"/>`).join('');
@@ -97,8 +97,12 @@
       + rect(-X, -Z, P.W, P.D, 'rx=".6" fill="#dcebbb"') + land + `<path d="M0 ${Z}V${Z + 1}" stroke="#fbeacb" stroke-width="${P.WIDE}"/>`
       + `<g fill="#b9a187" stroke="#94795f" stroke-width=".13">${stones}</g>` + gate(P.GATES.next, gates.next) + gate(P.GATES.back, gates.back)
       + rect(-half, front, half * 2, 3.05, 'rx=".35" fill="#fffdf7" stroke="#e8cfa8" stroke-width=".2"') + `<g fill="#ffe3a3">${[-4.7, 0, 4.7].map(x => { const a = x ? 0.95 : 1.15; return `<path d="M${n2(x - a)} ${front + 0.1}V${front + 0.7}A${a} .85 0 0 0 ${n2(x + a)} ${front + 0.7}V${front + 0.1}Z"/>`; }).join('')}</g>`
-      + things + benches + pads;
+      + things + (mine ? OAK(mine) : '') + (plan.lane ? SIGN(plan.lane.more) : '') + benches + pads;
   }
+  // The lane: my big tree with its little door, the neighbours' houses, the sign at the end. Each stands on its own spot, upright.
+  const HOUSE = k => `<g transform="translate(${k.x} ${k.z})" stroke="#8a6040" stroke-width=".17" stroke-linejoin="round"><path fill="#fffaf0" d="M-1.15 -.35H1.15V1.35H-1.15Z"/><path fill="#ef9a78" d="M0 -1.75L1.7 -.2H-1.7Z"/><path fill="#d39a5f" d="M-.38 1.35V.5A.38 .38 0 0 1 .38 .5V1.35Z"/></g>`;
+  const OAK = k => `<g transform="translate(${k.x} ${k.z})" stroke-linejoin="round"><circle r="2.3" cy="-.75" fill="#9dd064" stroke="#7dab4c" stroke-width=".18"/><g fill="#b4dd80"><circle cx="-.95" cy="-1.5" r=".62"/><circle cx=".9" cy="-1.75" r=".45"/></g><path fill="#c98f5b" stroke="#8a6040" stroke-width=".17" d="M-1.05 1.75Q-.6 .9 -.7 -.35H.7Q.6 .9 1.05 1.75Z"/><path fill="#ef9a78" stroke="#8a6040" stroke-width=".14" d="M-.42 1.75V.65A.42 .42 0 0 1 .42 .65V1.75Z"/></g>`;
+  const SIGN = k => `<g transform="translate(${k.x} ${k.z})" stroke="#8a6040" stroke-width=".15" stroke-linejoin="round"><path fill="#c98f5b" d="M-.12 -.3H.12V.75H-.12Z"/><path fill="#fffaf0" d="M-.85 -1.05H.55L1 -.62L.55 -.2H-.85Z"/></g>`;
   // At Christmas, in the middle: metres round (0, 0).
   const TREE = '<circle r="1.75" fill="#fffdf7" stroke="#e8cfa8" stroke-width=".14"/><g stroke="#4c7f50" stroke-width=".16" stroke-linejoin="round"><path fill="#c98f5b" d="M-.25 .9H.25V1.45H-.25Z"/><path fill="#6fb573" d="M0 -2.3L.72 -1.15H.42L1.05 -.1H.68L1.4 1.05H-1.4L-.68 -.1H-1.05L-.42 -1.15H-.72Z"/></g><circle cy="-2.3" r=".32" fill="#ffd35c" stroke="#c98f2e" stroke-width=".1"/><g fill="#f0665a"><circle cx="-.5" cy=".6" r=".19"/><circle cx=".3" cy="-.35" r=".17"/></g><g fill="#ffd97a"><circle cx=".52" cy=".55" r=".19"/><circle cx="-.2" cy="-1.1" r=".15"/></g>';
   const FACE = '<circle cx="25" cy="25" r="21" fill="#ffeecb" stroke="#5a3f30" stroke-width="3"/><g fill="#423226"><ellipse cx="17.500" cy="26" rx="2.100" ry="3.200"/><ellipse cx="32.500" cy="26" rx="2.100" ry="3.200"/></g><g fill="#f7a281"><ellipse cx="12" cy="31.500" rx="3.300" ry="2"/><ellipse cx="38" cy="31.500" rx="3.300" ry="2"/></g>';
@@ -157,7 +161,7 @@
       if (harvest) { harvest.hidden = zone !== open.zone || !here(zone).some(ripe); el.classList.toggle('ripe', !harvest.hidden); }
       root.style.setProperty('--tall', `${root.clientHeight}px`); const vw = view.clientWidth, vh = view.clientHeight; if (!vw || !vh) return;
       const mine = here(zone).sort((a, b) => P.plot(a.plot).z - P.plot(b.plot).z || P.plot(a.plot).x - P.plot(b.plot).x), gates = { next: zone < open.zones, back: zone > 1 }, plan = H.gardenLand.plan({ id: P.roomId(zone) }, [], settings);
-      const signs = [...(gates.next ? [[zone + 1, 15.9, P.GATES.next.z]] : []), ...(gates.back ? [[zone - 1, -15.9, P.GATES.back.z]] : [])];
+      const oak = zone === 1 && P.LANE && H.atelierRoom && (settings.atelierEnabled === true || H.mockAtelier) ? P.LANE.mine : null, signs = [...(gates.next ? [[zone + 1, 15.9, P.GATES.next.z]] : []), ...(gates.back ? [[zone - 1, -15.9, P.GATES.back.z]] : [])];
       let laid = null;
       for (let k = 1; ; k *= 1.15) {
         scale = Math.min(vw / ACROSS, vh / DOWN) * k; wide = Math.max(vw, Math.floor(ACROSS * scale)); tall = Math.max(vh, Math.floor(DOWN * scale));
@@ -169,9 +173,10 @@
       const box = { x: -wide / 2 / scale, y: MIDDLE - tall / 2 / scale, w: wide / scale, h: tall / scale }, base = make('div', 'hallg-base'); base.setAttribute('aria-hidden', 'true');
       // Where a sticker had to move away: a stitched line to the place it is about.
       const ties = mine.map((p, i) => { const q = px(P.plot(p.plot)), a = laid.at[i], far = Math.hypot(a.x - q.x, a.y - q.y); return far > 10 ? { q, a } : null; }).filter(Boolean), tie = more => ties.map(({ q, a }) => `<path d="M${n2(q.x)} ${n2(q.y)}L${n2(a.x)} ${n2(a.y)}" ${more}/>`).join('');
-      base.innerHTML = `<svg viewBox="${[box.x, box.y, box.w, box.h].map(n2).join(' ')}" preserveAspectRatio="none">${ground(plan, gates, box)}</svg>`;
+      base.innerHTML = `<svg viewBox="${[box.x, box.y, box.w, box.h].map(n2).join(' ')}" preserveAspectRatio="none">${ground(plan, gates, box, oak)}</svg>`;
       for (const k of plan.pads) put(base, icon(`g-${k.key}`), k, 'hallg-toy').style.fontSize = `${n2(Math.max(15, scale * 1.9))}px`;
       put(base, make('span', '', tr('gardenMapSea')), { x: 0, z: -P.D / 2 - 1.95 }, 'hallg-word sea'); put(base, make('span', '', tr('gardenMapHall')), { x: 0, z: P.D / 2 + 2.38 }, 'hallg-word');
+      if (oak) put(base, make('span', '', tr('atelierMine')), { x: oak.x - 0.5, z: oak.z + 2.7 }, 'hallg-word');
       for (const [n, x, z] of signs) put(base, make('span', '', tr('gardenMapZone', { n })), { x, z }, 'hallg-word gate');
       base.insertAdjacentHTML('beforeend', `<svg class="hallg-ties" viewBox="0 0 ${wide} ${tall}" fill="none" stroke-linecap="round">${tie('stroke="#fffdf7" stroke-width="5"')}${tie('stroke="#86664f" stroke-width="2" stroke-dasharray="4 4.5"')}${ties.map(({ q }) => `<circle cx="${n2(q.x)}" cy="${n2(q.y)}" r="4" fill="#ff9b82" stroke="#5a3f30" stroke-width="2"/>`).join('')}</svg>`);
       for (const n of [...field.children]) if (n !== me) n.remove(); if (!me.parentNode) field.append(me); me.before(base);       // (my marker stays: it has a layer)
