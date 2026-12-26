@@ -5,12 +5,14 @@
 //   node tools/atelier-items.js                    → hall/atelier.webp
 //   node tools/atelier-items.js --check            what is missing, how many triangles
 //   node tools/atelier-items.js --proof proof.png  also the sheet on the colours it is shown on
+//   node tools/atelier-items.js --partial          also when a model is missing: its cell stays empty
 //   node tools/atelier-items.js --sql              the rows (key, kind, price) for supabase/updates; draws nothing
 //
 // Run it again after something was added to js/hall-atelier-catalog.js (at the
-// END of the list) and modelled in js/hall-atelier-things*.js, or after a model
+// END of the list) and modelled in js/hall-atelier-things*.js (for a yard:
+// js/hall-yard-things.js; a fence and stepping stones: js/hall-village-homes.js), or after a model
 // was changed, and raise the ?v= of ATELIER_SHEET.url in the catalog. What was
-// added also needs its row in the database: a new file in supabase/updates.
+// added needs `rows` of ATELIER_SHEET raised when a new row begins, and its row in the database: a new file in supabase/updates.
 // A thing with a better side has its angle in OWN in tools/atelier-items.html.
 //
 // Needs Google Chrome (CHROME=... to point at it) and the internet (three.js
@@ -26,16 +28,17 @@ const K = 4;                                      // drawn this many times large
 const EDGE = 3.2;                                 // the white edge, in cell pixels
 const WHITE = [255, 254, 250], SHADOW = [122, 80, 38], SHADE = 0.28, DROP = 1.6, BLUR = 1.6;
 const LARGE = 2800, SMALL = 1300, YARD = 1300;    // triangles; more is worth a second look (ten yards stand in one picture)
-const LIMIT = 240 * 1024;
+const LIMIT = 300 * 1024;
 
 function fail(msg) { console.error('atelier-items: ' + msg); process.exit(1); }
-const args = process.argv.slice(2), opt = { check: false, sql: false, proof: null, quality: 58 };
+const args = process.argv.slice(2), opt = { check: false, sql: false, partial: false, proof: null, quality: 58 };
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--check') opt.check = true;
   else if (args[i] === '--sql') opt.sql = true;
+  else if (args[i] === '--partial') opt.partial = true;
   else if (args[i] === '--proof' && args[i + 1]) opt.proof = args[++i];
   else if (args[i] === '--quality' && Number(args[i + 1])) opt.quality = Number(args[++i]);
-  else fail('usage: node tools/atelier-items.js [--check] [--sql] [--proof proof.png] [--quality 58]');
+  else fail('usage: node tools/atelier-items.js [--check] [--partial] [--sql] [--proof proof.png] [--quality 58]');
 }
 
 // The catalog is a page script; here it only has a window.
@@ -94,13 +97,14 @@ async function sticker(url, cell) {
 }
 
 (async () => {
-  const { cols, rows, cell } = window.ATELIER_SHEET, W = cols * cell, H = rows * cell, page = draw(opt.check ? 32 : cell * K);
+  const { cols, rows, cell } = window.ATELIER_SHEET; if (rows !== Math.ceil(ITEMS.length / cols)) fail(`ATELIER_SHEET.rows is ${rows}, but ${ITEMS.length} things need ${Math.ceil(ITEMS.length / cols)}`);
+  const W = cols * cell, H = rows * cell, page = draw(opt.check ? 32 : cell * K);
   const things = page.items.filter(i => !/^(paper|boards|tiles)_/.test(i.key)), counts = things.map(i => i.triangles);
   console.log(`${page.items.length} of ${ITEMS.length} have a picture; a model has ${Math.round(counts.reduce((a, b) => a + b, 0) / counts.length)} triangles on average, ${Math.max(...counts)} at most`);
   if (page.missing.length) console.error('NO MODEL (js/hall-atelier-things*.js): ' + page.missing.join(', '));
   if (page.unlisted.length) console.error('modelled but not in js/hall-atelier-catalog.js: ' + page.unlisted.join(', '));
   const heavy = things.filter(i => i.triangles > (window.atelierItem(i.key).kind === 'yard' ? YARD : window.atelierItem(i.key).small ? SMALL : LARGE) || i.calls > 2); if (heavy.length) console.error('heavy: ' + heavy.map(i => `${i.key} ${i.triangles} (${i.calls})`).join(', '));
-  if (opt.check || page.missing.length) process.exit(page.missing.length ? 1 : 0);
+  if (opt.check || (page.missing.length && !opt.partial)) process.exit(page.missing.length ? 1 : 0);
 
   const parts = []; for (const it of page.items) parts.push({ input: await sticker(it.url, cell), left: it.index % cols * cell, top: Math.floor(it.index / cols) * cell });
   const clear = { create: { width: W, height: H, channels: 4, background: { r: 255, g: 254, b: 250, alpha: 0 } } }, flat = await sharp(clear).composite(parts).png().toBuffer(), file = path.join(ROOT, 'hall/atelier.webp');
