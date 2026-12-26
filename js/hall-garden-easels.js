@@ -1,6 +1,6 @@
 // Hall.gardenEasels — pictures out of the artists' rooms, standing on easels of
-// honey-coloured wood in the garden's grass (2026-12-26): who comes out of the
-// hall sees them on either side of the path. Whose they are and where they
+// honey-coloured wood before the hall's front in the garden, each beside the
+// arch into its artist's room (2026-12-26). Whose they are and where they
 // stand: js/hall-garden-plan.js, THE WAY TO THE ARTISTS' ROOMS. Needs
 // hall-core.js. Used by hall-garden-land.js only.
 //
