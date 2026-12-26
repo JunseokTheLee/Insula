@@ -39,7 +39,7 @@
 (function (H) {
   const V = H.village, G = H.gardenPlan;
   H.villageLife = { create };
-  const { make, icon, button, dialog, endDialog, still } = H.ui, { clamp, smooth } = H.util;
+  const { clamp, smooth } = H.util;
   const FADE = 220;                 // as in css/hall-panels.css (.hallp)
   const CLOSE = 9.5, MOST = 4;      // metres to a house whose door is looked through, and how many at once
   const LATE = 2500;                // ms the way into the village waits for who lives there
@@ -47,6 +47,7 @@
   const TOLD = 'weavo.village.told';
 
   function create(h) {
+    const { make, icon, button, dialog, endDialog, still } = H.ui;        // (that file is read after this one)
     const { world, actors, sound, settings, say } = h, D = H.gardenData, now = () => performance.now(), pause = ms => new Promise(r => setTimeout(r, ms));
     const ours = !!V && !!G && !!D && !!D.hasLots && D.hasLots(settings), on = () => ours && h.garden().on;
     // count: how many villages I know of. mine: { village, lot }, null: none, undefined: not known. lots: those of the village I am in, null: not known (yet)
@@ -77,7 +78,7 @@
       coming = null; if (!next.village) return false; if (!on()) return null;
       const asked = D.zone(next.n); coming = asked; const r = await Promise.race([asked, pause(LATE)]); if (coming !== asked || !r) return false;
       if (next.village > Math.max(1, r.villages || 0) && (r.ok || r.villages > 0)) return null;
-      return r.ok || r.villages > 0 ? learn(r) : false;
+      const grew = r.ok || r.villages > 0 ? learn(r) : false; if (r.ok && r.lots) tellWorld(r.lots, next); return grew;
     }
     function enter(next, last) {
       leave(); room = next; here = on() && next.village ? next.village : 0; if (!here) { nudge(next, last); return; }
@@ -95,20 +96,19 @@
     async function read() { const it = turn, r = await D.zone(room.n, true); if (it !== turn) return false; clearTimeout(retry); take(r); return !!r && r.ok; }
     addEventListener('online', () => { if (here) { failed = 0; setTimeout(() => { if (here) read(); }, 1500); } });
     const choosing = () => mine === null;
-    // Told to the world. Where a house or a fence has come up under my feet I step aside.
-    function put() {
-      if (!lots || !world.setLots) return; world.setLots(lots.map(l => ({ ...l })), { choosing: choosing() });
-      const m = actors.me; if (!m.seat && !m.path) { const s = world.settle(m.x, m.z, H.BODY_R); if (Math.hypot(s.x - m.x, s.z - m.z) > 0.03) actors.place(s.x, s.z, m.yaw); }
-      light();
-    }
+    // Told to the world; ahead: the village I am about to enter, so that it is right from the first moment. Where a house or
+    // a fence has come up under my feet I step aside.
+    function tellWorld(list, ahead) { return world.setLots ? world.setLots(list.map(l => ({ ...l })), { choosing: choosing(), room: (ahead || room).id }) : null; }
+    function put() { if (!lots) return; const to = tellWorld(lots), m = actors.me; if (to && !m.seat) actors.place(to.x, to.z, m.yaw); light(); }
     function patch(n, more) { if (!lots) return; lots = lots.map(l => (l.lot === n ? { ...l, ...more } : l)); put(); }
     function gone(id) { const l = here && lots && lots.find(k => k.person && k.person.id === id && k.state === 'open'); if (l) patch(l.lot, { state: 'shut', person: null }); }
     // A house that somebody else has just built comes up before my eyes, too.
-    let hearing = false;
+    // (Whatever anybody here says, it is not read more than every ten seconds.)
+    let hearing = false, heardAt = -1e9;
     async function heard() {
       if (!here || hearing) return; hearing = true; const it = turn;
       try {
-        await pause(900 + Math.random() * 1600); if (it !== turn) return;       // (not everybody at once)
+        await pause(Math.max(heardAt + 10000 - now(), 900 + Math.random() * 1600)); if (it !== turn) return; heardAt = now();       // (not everybody at once)
         const had = lots, r = await D.zone(room.n, true); if (it !== turn || !r || !r.ok || !r.lots) return;
         const n = had && r.lots.filter(l => l.state !== 'free' && (had.find(k => k.lot === l.lot) || {}).state === 'free')[0]; if (n && !dust) { raise(n.lot, () => take(r)); } else take(r);
       } finally { hearing = false; }
