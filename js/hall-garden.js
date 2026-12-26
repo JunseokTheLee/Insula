@@ -160,7 +160,7 @@
     }
     const near = (name, x, z) => { const k = clamp(1.1 - Math.hypot(x - actors.me.x, z - actors.me.z) / 12, 0, 1); if (k > 0) play(name, k); };
     // (In the village every place that is not in my own yard is as good as taken.)
-    const taken = () => { const all = new Set(list.map(p => p.plot)), n = myLot(); if (village()) for (const q of V.PLOTS) if (q.lot !== n) all.add(q.n); return all; };
+    const taken = () => { const all = new Set(list.map(p => p.plot)), n = myLot(); if (village()) for (const q of V.PLOTS) if (q.lot !== n) all.add(q.n); if (village() && world.covered) for (const k of world.covered()) all.add(k); return all; };      // (…nor is one free that has something standing on it)
     const free = (x, z, more) => P.nearest(x, z, taken(), { from: site.PLOTS, ...more });
     // Free places show themselves while I have a full can in my hand.
     function plan(yes) {
