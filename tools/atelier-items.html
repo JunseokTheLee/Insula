@@ -27,6 +27,11 @@
 <script src="../js/hall-atelier-things3.js"></script>
 <script src="../js/hall-atelier-things4.js"></script>
 <script src="../js/hall-atelier-things5.js"></script>
+<script src="../js/hall-yard-things.js"></script>
+<script src="../js/hall-garden-homes.js"></script>
+<script src="../js/hall-village-plan.js"></script>
+<script src="../js/hall-yard-plan.js"></script>
+<script src="../js/hall-village-homes.js"></script>
 </head>
 <body>
 <div id="seen"></div>
@@ -34,10 +39,11 @@
 <script>
 "use strict";
 // [turned, seen from above] in degrees; OWN names the ones with a better side.
-const VIEW = { floor: [-30, 20], wall: [-20, 8], rug: [-14, 52], paper: [-24, 6], boards: [-32, 34] };
+const VIEW = { floor: [-30, 20], wall: [-20, 8], rug: [-14, 52], paper: [-24, 6], boards: [-32, 34], yard: [-30, 20], fence: [-24, 14], steps: [-24, 48] };
 const OWN = { piano: [-32, 16], bed_cozy: [-38, 28], bed_canopy: [-34, 22], hammock: [-24, 22], tent: [-26, 14], toy_train: [-20, 40], easel_painting: [-20, 10], easel_blank: [-20, 10], table_tea: [-26, 30], cake_stand: [-26, 16], rocking_horse: [-58, 16], sewing_machine: [-24, 20],
   clock_wall: [-14, 4], mirror_wall: [-14, 4], garland: [-6, 2], string_lights: [-6, 2], poster_shapes: [-18, 4], poster_waves: [-18, 4], kite_wall: [-14, 4], curtain: [-12, 4], palette_wall: [-14, 6], lamp_moon: [-14, 8], globe: [-20, 10], telescope: [-52, 12], aquarium: [-20, 12], sofa_cloud: [-22, 20], sofa_shell: [-22, 20], brush_jar: [-20, 16],
-  mulheobeok: [-24, 20], aegi_gudeok: [-32, 30], jeju_gwe: [-26, 16], nambange: [-20, 28], maetdol: [-24, 30], hareubang_mini: [-16, 8], teu_model: [-34, 14], tewak_wall: [-14, 6] };
+  mulheobeok: [-24, 20], aegi_gudeok: [-32, 30], jeju_gwe: [-26, 16], nambange: [-20, 28], maetdol: [-24, 30], hareubang_mini: [-16, 8], teu_model: [-34, 14], tewak_wall: [-14, 6],
+  parasol_table: [-24, 12], swing_bench: [-26, 12], pond_small: [-20, 38], pinwheel: [-16, 6], mailbox: [-32, 14], garden_lamp: [-52, 6], campfire: [-20, 24], picnic_mat: [-24, 48], flower_cart: [-42, 22], clothesline: [-18, 10], stone_cat: [-20, 12], cat_hut: [-20, 16], jangdok: [-22, 24] };
 const Q = new URLSearchParams(location.search), SIZE = Number(Q.get('size')) || 512, FILL = Number(Q.get('fill')) || 0.86;
 
 // Wallpaper as a sheet coming off its roll, a floor as a slab of it.

@@ -8,13 +8,14 @@
 // of one's house); they put themselves into Hall.atelierThings.models. A fence
 // and stepping stones come from Hall.villageHomes.piece.
 //
-//   Hall.atelierThings.build(THREE, key, { fine }) → Object3D or null
+//   Hall.atelierThings.build(THREE, key, { fine, far }) → Object3D or null
 //        middle at (0, 0), on y 0, front +z; a wall thing round its middle, its back at z 0. userData.seats
 //        [{ x, z, yaw }] in its own space, the seat at Hall.SEAT_Y. One mesh, and a second one where something is
 //        of glass or alight. No shadow: whoever puts it up lays one, w by d of the catalog. Geometry is made once
-//        for each key and shared; Hall.dispose leaves it alone. fine: nothing yet, a model is the same everywhere
+//        for each key and shared; Hall.dispose leaves it alone. fine: nothing yet, a model is the same everywhere. far: the same thing for
+//        where it is seen from 8 m and more (ten yards in one picture): about a third of the triangles, no small parts
 //   Hall.atelierThings.surface(THREE, key) → { color, map | null, tile } or null
-//   Hall.atelierThings.count(THREE, key)   triangles (for tools/atelier-items.html)
+//   Hall.atelierThings.count(THREE, key, far)   triangles (for tools/atelier-items.html)
 //   Hall.atelierThings.has(key)            whether there is a model
 //
 // THE LOOK: a doll's house. Plump, round-edged, a little too thick; felt,
@@ -83,7 +84,9 @@
   // What the models are drawn with. y of a box, a cushion, a disc or a turned piece is its LOWER edge; balls, rings and flat
   // shapes have their middle at (x, y, z). Options everywhere: rx, ry, rz, s (scale), paint (x, y, z) => colour in the part's
   // own space.
-  function kit(THREE) {
+  function kit(THREE, far) {
+    // From far off: half the corners, and what would be a dot is left out.
+    const less = (n, least) => (far ? min(n, max(least, Math.round(n * 0.5))) : n), dot = (...sizes) => far && max(...sizes) < 0.03;
     const solid = H.sculpt(THREE), glow = H.sculpt(THREE), glass = H.sculpt(THREE), here = new THREE.Matrix4(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), z3 = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     let into = solid; const seats = [];
     const matrix = (x, y, z, o, order = 'XYZ') => m.compose(p.set(x, y, z), q.setFromEuler(e.set(o.rx || 0, o.ry || 0, o.rz || 0, order)), Array.isArray(o.s) ? z3.set(...o.s) : z3.setScalar(o.s || 1));
@@ -98,21 +101,21 @@
       // Everything drawn in fn is placed together: at (x, y, z), turned by o.
       at(x, y, z, o, fn) { const was = here.clone(); here.multiply(matrix(x, y, z, o, 'YXZ')); fn(k); here.copy(was); return k; },
       glow(fn) { into = glow; fn(k); into = solid; return k; }, glass(fn) { into = glass; fn(k); into = solid; return k; },
-      box: (x, y, z, w, h, d, c, o = {}) => put(o.r === 0 ? new THREE.BoxGeometry(w, h, d) : softBox(THREE, w, h, d, o.r || min(0.03, min(w, h, d) * 0.3), o.n || 0), c, x, y + h / 2, z, o),
-      puff: (x, y, z, w, h, d, c, o = {}) => put(stuffed(THREE, w, h, d, o.e == null ? 0.5 : o.e, o.seg || 14, o.rows || 8), c, x, y + h / 2, z, o),
-      ball: (x, y, z, a, b, d, c, o = {}) => put(new THREE.SphereGeometry(1, o.seg || 10, max(5, Math.round((o.seg || 10) * 0.7))), c, x, y, z, { ...o, s: [a, b, d] }),
-      bead: (x, y, z, r, c, o = {}) => { const s = Array.isArray(r) ? r : [r, r, r]; return put(gem(THREE, max(...s) < 0.0145 && c !== C.ink ? 0 : 1), c, x, y, z, { ...o, s }); },
-      turn: (pts, c, x = 0, y = 0, z = 0, o = {}) => put(new THREE.LatheGeometry(pts.map(a => new THREE.Vector2(a[0], a[1])), o.seg || 16, o.from || 0, o.arc || TAU), c, x, y, z, o),
-      disc: (x, y, z, r, h, c, o = {}) => put(new THREE.CylinderGeometry(o.top == null ? r : o.top, r, h, o.seg || 16), c, x, y + h / 2, z, o),
-      ring: (x, y, z, R, r, c, o = {}) => { const g = new THREE.TorusGeometry(R, r, o.tube || 6, o.seg || 18, o.arc || TAU); g.rotateX(-PI / 2); return put(g, c, x, y, z, o); },
-      tube: (pts, r, c, o = {}) => put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(a => new THREE.Vector3(...a)), !!o.closed), o.along || max(6, pts.length * 3), r, o.seg || 6, !!o.closed), c, 0, 0, 0, o),
+      box: (x, y, z, w, h, d, c, o = {}) => (dot(w / 2, h / 2, d / 2) ? k : put(o.r === 0 || far ? new THREE.BoxGeometry(w, h, d) : softBox(THREE, w, h, d, o.r || min(0.03, min(w, h, d) * 0.3), o.n || 0), c, x, y + h / 2, z, o)),
+      puff: (x, y, z, w, h, d, c, o = {}) => put(stuffed(THREE, w, h, d, o.e == null ? 0.5 : o.e, less(o.seg || 14, 6), less(o.rows || 8, 4)), c, x, y + h / 2, z, o),
+      ball: (x, y, z, a, b, d, c, o = {}) => (dot(a, b, d) ? k : put(new THREE.SphereGeometry(1, less(o.seg || 10, 6), far ? 4 : max(5, Math.round((o.seg || 10) * 0.7))), c, x, y, z, { ...o, s: [a, b, d] })),
+      bead: (x, y, z, r, c, o = {}) => { const s = Array.isArray(r) ? r : [r, r, r]; return dot(...s) ? k : put(gem(THREE, far || (max(...s) < 0.0145 && c !== C.ink) ? 0 : 1), c, x, y, z, { ...o, s }); },
+      turn: (pts, c, x = 0, y = 0, z = 0, o = {}) => put(new THREE.LatheGeometry(pts.map(a => new THREE.Vector2(a[0], a[1])), less(o.seg || 16, 7), o.from || 0, o.arc || TAU), c, x, y, z, o),
+      disc: (x, y, z, r, h, c, o = {}) => (dot(r, h / 2) ? k : put(new THREE.CylinderGeometry(o.top == null ? r : o.top, r, h, less(o.seg || 16, 6)), c, x, y + h / 2, z, o)),
+      ring: (x, y, z, R, r, c, o = {}) => { if (far && (r < 0.009 || R < 0.05)) return k; const g = new THREE.TorusGeometry(R, r, far ? 3 : o.tube || 6, less(o.seg || 18, 8), o.arc || TAU); g.rotateX(-PI / 2); return put(g, c, x, y, z, o); },
+      tube: (pts, r, c, o = {}) => (far && r < 0.0065 ? k : put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(a => new THREE.Vector3(...a)), !!o.closed), less(o.along || max(6, pts.length * 3), 5), r, less(o.seg || 6, 3), !!o.closed), c, 0, 0, 0, o)),
       // A straight rod from a to b.
       rod(a, b, r, c, o = {}) {
-        const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(), g = new THREE.CylinderGeometry(o.end == null ? r : o.end, r, l, o.seg || 7, 1, !!o.open);
+        const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length(); if (far && (r < 0.005 || l < 0.05)) return k; const g = new THREE.CylinderGeometry(o.end == null ? r : o.end, r, l, less(o.seg || 7, 4), 1, !!o.open || far);
         g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.normalize())); return put(g, c, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, o);
       },
       // A flat outline looking toward +z; with a depth it is a plate whose back is at z.
-      flat: (pts, x, y, z, c, o = {}) => put(o.deep ? new THREE.ExtrudeGeometry(shape(pts), { depth: o.deep, bevelEnabled: false }) : new THREE.ShapeGeometry(shape(pts)), c, x, y, z, o),
+      flat: (pts, x, y, z, c, o = {}) => (far && pts.every(q => abs(q[0]) < 0.03 && abs(q[1]) < 0.03) ? k : put(o.deep && !(far && o.deep < 0.02) ? new THREE.ExtrudeGeometry(shape(pts), { depth: o.deep, bevelEnabled: false }) : new THREE.ShapeGeometry(shape(pts)), c, x, y, z + (far && o.deep < 0.02 ? o.deep : 0), o)),
       // A cloth: at(u, v) → [x, y, z], u and v from 0 to 1, seen from both sides. dye(u, v) → colour.
       sheet(nu, nv, at, c, o = {}) {
         const pos = [], a = [], b = [], tint = [], w = nv + 1;
@@ -122,12 +125,12 @@
         return k;
       },
       // A plump leaf from (x, y, z): which way it points, how steeply up.
-      leaf(x, y, z, len, wide, turn, rise, c) { const g = gem(THREE, len < 0.125 ? 0 : 1); g.scale(len / 2, max(0.006, wide * 0.16), wide / 2); g.translate(len / 2, 0, 0); g.rotateZ(rise); return put(g, c, x, y, z, { ry: turn }); },
+      leaf(x, y, z, len, wide, turn, rise, c) { if (far && len < 0.06) return k; const g = gem(THREE, len < 0.125 || far ? 0 : 1); g.scale(len / 2, max(0.006, wide * 0.16), wide / 2); g.translate(len / 2, 0, 0); g.rotateZ(rise); return put(g, c, x, y, z, { ry: turn }); },
       // Four legs under a w by d thing.
       legs(w, d, y, r, c, o = {}) { const out = o.out || 0; for (const a of [-1, 1]) for (const b of [-1, 1]) k.rod([a * (w / 2 + out), 0, b * (d / 2 + out)], [a * w / 2, y, b * d / 2], o.foot || r * 0.75, c, { end: r, seg: o.seg }); return k; },
       heart: (x, y, z, s, c, o = {}) => k.flat(heart(s, o.n || 16), x, y, z, c, { ...o, deep: o.deep == null ? s * 0.4 : o.deep }),
       // A flower looking toward +z.
-      flower: (x, y, z, r, c, o = {}) => k.at(x, y, z, o, () => { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.3; k.bead(cos(a) * r * 0.6, sin(a) * r * 0.6, 0, [r * 0.46, r * 0.46, r * 0.2], c); } k.bead(0, 0, r * 0.12, [r * 0.34, r * 0.34, r * 0.2], o.eye || C.sun); }),
+      flower: (x, y, z, r, c, o = {}) => k.at(x, y, z, o, () => { if (far) { if (r > 0.02) put(gem(THREE, 0), c, 0, 0, 0, { s: [r, r, r * 0.3] }); return; } for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + 0.3; k.bead(cos(a) * r * 0.6, sin(a) * r * 0.6, 0, [r * 0.46, r * 0.46, r * 0.2], c); } k.bead(0, 0, r * 0.12, [r * 0.34, r * 0.34, r * 0.2], o.eye || C.sun); }),
       knob: (x, y, z, c = C.gold) => k.bead(x, y, z, 0.017, c),
       done(ground) { return { solid: finish(solid, ground), glow: glow.empty ? null : finish(glow), glass: glass.empty ? null : finish(glass), seats }; },
     };
@@ -140,18 +143,18 @@
   }
 
   // ==================== for everybody ====================
-  function made(THREE, key) {
-    if (!shapesOf.has(key)) { const make = models[key], item = window.atelierItem(key); if (!make || !item) return null; const k = kit(THREE); make(k); shapesOf.set(key, k.done((item.kind === 'floor' || item.kind === 'yard') && !item.small && !item.flat)); }
-    return shapesOf.get(key);
+  function made(THREE, key, far = false) {
+    const id = far ? key + ' far' : key; if (!shapesOf.has(id)) { const make = models[key], item = window.atelierItem(key); if (!make || !item) return null; const k = kit(THREE, far); make(k); shapesOf.set(id, k.done((item.kind === 'floor' || item.kind === 'yard') && !item.small && !item.flat)); }
+    return shapesOf.get(id);
   }
   const skin = (THREE, name) => { if (!skins.has(name)) { const m = new THREE.MeshBasicMaterial(name === 'glow' ? { vertexColors: true } : { vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false }); m.userData.shared = true; skins.set(name, m); } return skins.get(name); };
-  function build(THREE, key) {
-    const s = made(THREE, key); if (!s) { const i = window.atelierItem(key), V = H.villageHomes; return i && (i.kind === 'fence' || i.kind === 'steps') && V && V.piece ? V.piece(THREE, key) : null; }
+  function build(THREE, key, { far = false } = {}) {
+    const s = made(THREE, key, far); if (!s) { const i = window.atelierItem(key), V = H.villageHomes; return i && (i.kind === 'fence' || i.kind === 'steps') && V && V.piece ? V.piece(THREE, key) : null; }
     const out = new THREE.Group(); out.add(new THREE.Mesh(s.solid, H.matt(THREE)));
     for (const name of ['glow', 'glass']) if (s[name]) { const m = new THREE.Mesh(s[name], skin(THREE, name)); if (name === 'glass') m.renderOrder = 3; out.add(m); }
     out.userData = { key, seats: s.seats.map(q => ({ ...q })) }; return out;
   }
-  function count(THREE, key) { const s = made(THREE, key); return s ? ['solid', 'glow', 'glass'].reduce((n, a) => n + (s[a] ? s[a].index.count / 3 : 0), 0) : 0; }
+  function count(THREE, key, far = false) { const s = made(THREE, key, far); return s ? ['solid', 'glow', 'glass'].reduce((n, a) => n + (s[a] ? s[a].index.count / 3 : 0), 0) : 0; }
 
   // ==================== wallpapers and floorings ====================
   const papers = {
