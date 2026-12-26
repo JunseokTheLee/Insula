@@ -11,6 +11,9 @@
 //      indoors. The gates are doors in short walls. pads: those of the mini games that
 //      are there (js/hall-garden-pads.js puts them up). arts: the two pictures on easels
 //      (js/hall-garden-easels.js); each hangs on a face of its own, in faces but not in walls
+//      For an ateliers' village (js/hall-village-plan.js) the same, with its own paths and gates and
+//      without the hall; there also village: Hall.village with n, its number, and homes; and lots: [{ n, blocks, nodes, pot,
+//      home }], what stands on each lot while it is somebody's, and fixed: the blocks without those
 // Hall.gardenLand.grown(plants, gap, benches) -> { blocks, trees, benches, signs }
 //      what the plants of a zone add to it: pure, the same list gives everybody the same
 //      benches. gap: metres between two of them; benches: those that stand there anyway
@@ -22,10 +25,12 @@
 //                            would like to be d away
 //   land.open(eye, me, dt)   leaves out the side of the wall the camera at `eye` stands behind, and an easel or a tower that would hide
 //                            my doll, which is at `me`
-//   land.homes               the houses of the lane (js/hall-garden-homes.js), or null
+//   land.homes               the houses of the lane (js/hall-garden-homes.js) or of the village
+//                            (js/hall-village-homes.js), or null
+//   land.lots(states, choosing)   which of the village's lots are somebody's: the free ones, and those that are '' (not known), have neither house nor fence
 //   land.furnish(grown)      puts up the benches and signs of grown()
-//   land.showPlots(on, { taken, flowerOnly })    the free places to plant: soil in a
-//                            stitched ring, and a twinkle over it
+//   land.showPlots(on, { taken, flowerOnly, lot })    the free places to plant: soil in a
+//                            stitched ring, and a twinkle over it. lot: in a village, those of this one only
 //   land.busy, land.update(dt, camera, me), land.dispose()      me: where my doll is, or null
 //   land.heaps, land.boats   the clouds (js/hall-clouds.js) and the ships and divers (js/hall-ships.js)
 // Hall.gardenLand.glimpse(tools, item, lit, plain)   the garden as seen through its gate in
@@ -84,16 +89,35 @@
   // Where the toy behind a pad stands.
   function beyond(k) { const f = forward(k.yaw); return { x: k.x + f.x * G.PAD.toy, z: k.z + f.z * G.PAD.toy }; }
 
-  const TALL = { bed: 0.45, guard: 1.17, tub: 0.95, tower: 1.68, xmas: H.xmas ? H.xmas.TALL : 0 };
+  const TALL = { bed: 0.45, well: 0.62, jar: 0.62, guard: 1.17, tub: 0.95, tower: 1.68, xmas: H.xmas ? H.xmas.TALL : 0 };
+
+  // ---- the ateliers' village (js/hall-village-plan.js) ----
+  // In the middle of its green a low stone well with a jar beside it, as every village of Jeju had where the water comes up; a bench there
+  // and one before the sea.
+  const V = H.village || null, FENCE = 0.06;      // half as thick as one walks round it
+  const VBENCHES = [['s', 0, -14.95, 2, 3], ['c', 3.3, 0.6, 3, 3]];
+  const VTHINGS = [['well', 0, 0.6, 0.72], ['jar', -0.98, 0.98, 0.24], ['tower', 17, 5.05, 0.72], ['tower', -16.9, -12.4, 0.72],
+    ['rock', 16.9, -11.4, 0.6], ['rock', 16.2, -12.5, 0.4], ['rock', -16.95, 14.3, 0.6], ['rock', -16, 14.95, 0.4], ['rock', 5.6, -14.8, 0.5], ['rock', -4.9, -14.85, 0.42], ['rock', 17.1, 14.2, 0.5], ['rock', -17.05, -3.9, 0.4]];
+  // What stands on a lot as long as somebody lives there: the house, and the fence with its gap. nodes: where one turns on the way in or round it.
+  function lotOf(k, i) {
+    const { YARD, HOUSE } = V, a = YARD.w / 2, g = YARD.gap / 2 + FENCE, h = HOUSE.w / 2, at = (u, d) => V.at(k, u, d), home = V.home(k), out = 0.44;
+    const rail = (u0, d0, u1, d1) => { const p = at(u0, d0), q = at(u1, d1); return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, a: p, b: q, r: FENCE }; };
+    return { n: k.n, i, state: '', home: { i, lot: k.n, ...home, person: null }, pot: { kind: 'house', x: home.x, z: home.z, r: home.r, tall: HOUSE.tall },
+      blocks: [{ x: home.x, z: home.z, r: home.r }, rail(-a, 0, -g, 0), rail(g, 0, a, 0), rail(-a, 0, -a, YARD.d), rail(a, 0, a, YARD.d), rail(-a, YARD.d, -h, YARD.d), rail(h, YARD.d, a, YARD.d)],
+      nodes: [at(-a - out, -out), at(a + out, -out), at(-a - out, YARD.d + out), at(a + out, YARD.d + out), at(0, -0.6), at(0, 0.6)] };
+  }
+  // On somebody's ground or right before it: m metres round the yard and the house behind it.
+  const onLot = (x, z, m) => V.LOTS.some(k => { const c = Math.cos(k.yaw), s = Math.sin(k.yaw), u = c * (x - k.x) - s * (z - k.z), d = -s * (x - k.x) - c * (z - k.z); return Math.abs(u) < V.YARD.w / 2 + m && d > -m && d < V.HOUSE.d + V.HOUSE.deep / 2 + m; });
 
   function plan(room, rooms = [], settings = {}) {
-    const n = G.zoneOf(room.id) || 1, zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), main = rooms.find(r => r.kind === 'main'), doors = [];
+    const n = G.zoneOf(room.id) || 1, zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), main = rooms.find(r => r.kind === 'main'), doors = [], { site } = groundOf(n);
     const wall = (name, yaw, L, h, to, size, tint) => {
-      const at = G.GATES[name], w = face(at.x, at.z, yaw, L, h); w.gate = name;
+      const at = site.GATES[name], w = face(at.x, at.z, yaw, L, h); w.gate = name;
       if (to) { const it = { kind: 'gate', u: 0, wall: w, room: to, tint, ...size }; w.items.push(it); doors.push(it); }
       return w;
     };
-    const walls = [wall('hall', PI, FRONT.L, FRONT.h, main, GATE, 1), wall('next', -PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, n > 1 ? zone(n - 1) : null, SIDE, 4)];
+    if (site.village) return villagePlan(room, n, zone, wall, doors);
+    const walls = [wall('hall', PI, FRONT.L, FRONT.h, main, GATE, 1), wall('next', -PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, zone(n > 1 ? n - 1 : 101), SIDE, 4)];      // (the first zone's left gate leads to the ateliers' village, once there is one)
     // In the first zone the arches to either side are doors, too, and beside each stands a picture. The hall's own
     // door stays the first in the list: whoever comes in from anywhere else begins there.
     const at = Date.now(), turn = H.turn ? H.turn(at) : 0, artists = n === 1 ? G.artists(rooms, turn) : [];
@@ -106,31 +130,47 @@
     const lane = G.lane ? G.lane(settings, n) : null, signs = lane ? [lane.fork, lane.more] : []; p.lane = lane; p.homes = (lane ? lane.homes : []).map((k, i) => ({ i, ...k, person: null }));
     pots.push(...p.homes.map(k => ({ kind: 'house', x: k.x, z: k.z, r: k.r, tall: 2.5, home: k })));
     p.blocks = [...signs.map(k => ({ x: k.x, z: k.z, r: k.r })), ...benches.map(b => b.block), ...walls.filter(w => w.gate !== 'hall' && w.items.length).flatMap(posts), ...arts.map(it => ({ x: it.wall.x, z: it.wall.z, r: G.EASEL.r })), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block }))];
-    return Object.assign(p, places());
+    return Object.assign(p, places(n));
+  }
+  // No hall, no beds, no pads. To the right one goes back to the garden, or to the village before this one; to the left on to the next.
+  function villagePlan(room, n, zone, wall, doors) {
+    const walls = [wall('next', -PI / 2, 2.6, 2.9, zone(n > 101 ? n - 1 : 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 4)];
+    const benches = VBENCHES.map(b => bench(...b)), pots = VTHINGS.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r })), lots = V.LOTS.map(lotOf), homes = lots.map(k => k.home);
+    const fixed = [...benches.map(b => b.block), ...walls.filter(w => w.items.length).flatMap(posts), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r }))];
+    return Object.assign({ W, D, room, walls, islands: [], faces: walls.slice(), arts: [], doors, windows: [], intro: null, benches, rugs: [], pots, pads: [], seats: benches.flatMap(b => b.seats), lane: null, lots, homes, village: { ...V, n: V.of(n), homes },
+      fixed, blocks: fixed }, places(n));                                    // (what stands on the lots comes with world.setLots)
   }
 
   // ---- how far a spot is from things ----
-  const LINES = G.PATHS.map(l => G.curve(l));
   function toLine(x, z, a, b) { const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz, t = l ? clamp(((x - a.x) * dx + (z - a.z) * dz) / l, 0, 1) : 0; return Math.hypot(a.x + dx * t - x, a.z + dz * t - z); }
   // Metres from the nearest path's edge, and from the nearest bed's; below 0 on it.
-  function offPath(x, z) { let d = 99; for (const l of LINES) for (let i = 1; i < l.length; i++) d = Math.min(d, toLine(x, z, l[i - 1], l[i]) - G.WIDE / 2); for (const r of G.ROUNDS) d = Math.min(d, Math.hypot(x - r.x, z - r.z) - r.r); return Math.min(d, G.offYard(x, z)); }
+  const SITE = Object.freeze({ village: false, hall: true, PATHS: G.PATHS, ROUNDS: G.ROUNDS, BEDS: G.BEDS, GATES: G.GATES, PLOTS: G.PLOTS });       // (the garden's own, should an older hall-garden-plan.js still be the one that answers)
+  const grounds = new Map();
+  // The ground of a zone: what is on it (site: gardenPlan.site), its paths as lines, how far a spot is from them.
+  function groundOf(zone) {
+    const site = G.site ? G.site(zone) : SITE; if (grounds.has(site)) return grounds.get(site);
+    const lines = site.PATHS.map(l => G.curve(l));
+    function offPath(x, z) { let d = 99; for (const l of lines) for (let i = 1; i < l.length; i++) d = Math.min(d, toLine(x, z, l[i - 1], l[i]) - G.WIDE / 2); for (const r of site.ROUNDS) d = Math.min(d, Math.hypot(x - r.x, z - r.z) - r.r); return site.hall ? Math.min(d, G.offYard(x, z)) : d; }
+    const it = { site, lines, offPath, offBed: site.BEDS.length ? offBed : () => 99, known: null }; grounds.set(site, it); return it;
+  }
   function offBed(x, z) { let d = 99; for (const b of G.BEDS) d = Math.min(d, (Math.hypot((x - b.x) / G.BED.rx, (z - b.z) / G.BED.rz) - 1) * G.BED.rz); return d; }
-  const gapTo = (b, x, z) => (b.r ? Math.hypot(x - b.x, z - b.z) - b.r : Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2)));
+  const gapTo = (b, x, z) => (b.a ? toLine(x, z, b.a, b.b) - b.r : b.r ? Math.hypot(x - b.x, z - b.z) - b.r : Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2)));
 
   // Where a cat lies down and where it strolls. Worked out once, for a garden in which everything that can grow has
   // grown: the same for everybody whatever is planted, and never in the middle of somebody's flowers.
   const LANE = G.LANE ? [G.LANE.mine, ...G.LANE.homes, G.LANE.fork, G.LANE.more] : [];       // always, whether there is a lane at the moment or not
-  let known = null;
-  function places() {
-    if (!known) {
-      const fixed = [...BENCHES.map(b => bench(...b)), ...Object.entries(SHADE).map(([n, s]) => bench('t' + n, s.x, s.z, s.dir, 3))];
-      const stuff = [...fixed.map(b => b.block), ...G.EASELS.map(q => ({ x: q.x, z: q.z, r: G.EASEL.r })), ...THINGS.map(([, x, z, r]) => ({ x, z, r })), ...[['next', -PI / 2], ['back', PI / 2]].flatMap(([k, yaw]) => posts(face(G.GATES[k].x, G.GATES[k].z, yaw, 2.6, 2.9))), ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 })), ...LANE.map(({ x, z, r }) => ({ x, z, r }))];
-      const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }).concat(G.EASELS.map(G.standAt), LANE.map(k => k.stand), LANE.map(k => ({ x: k.x + Math.sin(k.yaw) * (k.r + 0.9), z: k.z + Math.cos(k.yaw) * (k.r + 0.9) }))), gates = [...Object.values(G.GATES), ...[-1, 1].map(k => ({ x: k * FRONT.arch, z: D / 2 }))];
-      const free = (x, z, r) => Math.abs(x) < W / 2 - r - 0.2 && Math.abs(z) < D / 2 - r - 0.2 && stuff.every(b => gapTo(b, x, z) > r + 0.02) && G.PLOTS.every(q => Math.hypot(q.x - x, q.z - z) > Math.max(G.ROOM[q.size].block, 0.25) + r);
+  function places(zone) {
+    const land = groundOf(zone), { site, lines, offPath, offBed } = land, town = site.village;
+    if (!land.known) {
+      const fixed = town ? VBENCHES.map(b => bench(...b)) : [...BENCHES.map(b => bench(...b)), ...Object.entries(SHADE).map(([n, s]) => bench('t' + n, s.x, s.z, s.dir, 3))];
+      const arches = [['next', -PI / 2], ['back', PI / 2]].flatMap(([k, yaw]) => posts(face(site.GATES[k].x, site.GATES[k].z, yaw, 2.6, 2.9)));
+      const stuff = town ? [...fixed.map(b => b.block), ...VTHINGS.map(([, x, z, r]) => ({ x, z, r })), ...arches, ...V.LOTS.flatMap((k, i) => lotOf(k, i).blocks)] : [...fixed.map(b => b.block), ...G.EASELS.map(q => ({ x: q.x, z: q.z, r: G.EASEL.r })), ...THINGS.map(([, x, z, r]) => ({ x, z, r })), ...arches, ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 })), ...LANE.map(({ x, z, r }) => ({ x, z, r }))];
+      const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }).concat(town ? V.LOTS.map(k => V.at(k, 0, -0.9)) : G.EASELS.map(G.standAt), LANE.map(k => k.stand), LANE.map(k => ({ x: k.x + Math.sin(k.yaw) * (k.r + 0.9), z: k.z + Math.cos(k.yaw) * (k.r + 0.9) }))), gates = [...Object.values(site.GATES), ...(site.hall ? [-1, 1].map(k => ({ x: k * FRONT.arch, z: D / 2 })) : [])];
+      const free = (x, z, r) => Math.abs(x) < W / 2 - r - 0.2 && Math.abs(z) < D / 2 - r - 0.2 && stuff.every(b => gapTo(b, x, z) > r + 0.02) && !(town && onLot(x, z, r)) && site.PLOTS.every(q => Math.hypot(q.x - x, q.z - z) > Math.max(G.ROOM[q.size].block, 0.25) + r);
       const seen = [];
       for (let x = -17; x <= 17; x += 0.5) for (let z = -15; z <= 15; z += 0.5) {
-        const off = offPath(x, z);
-        if (off < 0.45 || offBed(x, z) < 0.3 || !free(x, z, H.BODY_R + 0.04) || feet.some(q => Math.hypot(q.x - x, q.z - z) < 0.75) || gates.some(q => Math.hypot(q.x - x, q.z - z) < 2.6)) continue;
+        if (gates.some(q => Math.hypot(q.x - x, q.z - z) < 2.6) || !free(x, z, H.BODY_R + 0.04) || feet.some(q => Math.hypot(q.x - x, q.z - z) < 0.75) || offBed(x, z) < 0.3) continue;
+        const off = offPath(x, z); if (off < 0.45) continue;           // (last: it takes the longest to find out)
         // Best beside something: a bench, a rock, the edge of a bed, the foot of the wall — but where it is seen from a path.
         const by = Math.min(...stuff.map(b => gapTo(b, x, z))), wall = Math.min(W / 2 - Math.abs(x), D / 2 - Math.abs(z));
         seen.push({ x, z, good: (by < 0.75 ? 2 : 0) + (offBed(x, z) < 0.7 ? 1.4 : 0) + (wall < 1.2 ? 0.8 : 0) - Math.max(0, off - 1.8) * 0.7 });
@@ -143,13 +183,13 @@
       }
       // It strolls along the paths, a little to one side of their middle.
       const walk = [];
-      for (const l of LINES) for (let i = 3; i < l.length - 2; i += 6) {
+      for (const l of lines) for (let i = 3; i < l.length - 2; i += 6) {
         const a = l[i], b = l[i + 1], d = Math.hypot(b.x - a.x, b.z - a.z) || 1, s = (walk.length % 2 ? 1 : -1) * 0.4, x = a.x - (b.z - a.z) / d * s, z = a.z + (b.x - a.x) / d * s;
         if (free(x, z, 0.5) && walk.every(q => Math.hypot(q.x - x, q.z - z) > 1.6)) walk.push({ x, z });
       }
-      known = { spots, walk };
+      land.known = { spots, walk };
     }
-    return { catSpots: known.spots.map(q => ({ ...q })), catWalk: known.walk.map(q => ({ ...q })) };
+    const { known } = land; return { catSpots: known.spots.map(q => ({ ...q })), catWalk: known.walk.map(q => ({ ...q })) };
   }
 
   // ---- what grows ----
@@ -268,7 +308,7 @@
     const { own, ownMat, pair } = T, made = [], time = { value: 0 }, r = rng(4242);
     const add = (mesh, group = root) => { group.add(mesh); return mesh; };
     const shader = (kind, options) => { const m = ownMat(kind, new THREE.ShaderMaterial(options)); made.push(m); return m; };
-    let gone = false; const xmas = p.pots.find(k => k.kind === 'xmas');
+    let gone = false; const xmas = p.pots.find(k => k.kind === 'xmas'), bed = p.pots.find(k => k.kind === 'bed'), { site, lines, offPath, offBed } = groundOf(G.zoneOf(p.room.id) || 1), solid = p.fixed || p.blocks;
 
     // ---------- the ground ----------
     // The chart: r how far inside a path, g how far inside a bed, b how sunny, a how much light reaches it.
@@ -276,18 +316,19 @@
       const { x: X, z: Z, per, far } = CHART, w = X * 2 * per, h = Z * 2 * per, path = new Float32Array(w * h).fill(-far), bed = new Float32Array(w * h).fill(-far), light = new Float32Array(w * h).fill(1), data = new Uint8Array(w * h * 4);
       const each = (x0, z0, x1, z1, f) => { const a = clamp(Math.floor((x0 + X) * per), 0, w), b = clamp(Math.ceil((x1 + X) * per), 0, w), c = clamp(Math.floor((z0 + Z) * per), 0, h), d = clamp(Math.ceil((z1 + Z) * per), 0, h); for (let j = c; j < d; j++) for (let i = a; i < b; i++) f(j * w + i, (i + 0.5) / per - X, (j + 0.5) / per - Z); };
       const half = G.WIDE / 2, m = half + far;
-      LINES.forEach((l, k) => {
-        const line = k === 0 ? [{ x: 0, z: 21 }, ...l] : k === 4 ? [...l, { x: 21, z: 0 }] : k === 5 ? [...l, { x: -21, z: 1 }] : l;      // out of a gate a path runs on a little
+      const ways = Object.values(site.GATES), on1 = q => { const w = ways.find(k => k.x === q.x && k.z === q.z); return w ? [Math.abs(w.x) === W / 2 ? { x: Math.sign(w.x) * 21, z: w.z } : { x: w.x, z: 21 }] : []; };
+      lines.forEach(l => {
+        const line = [...on1(l[0]), ...l, ...on1(l[l.length - 1])];      // out of a gate a path runs on a little
         for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i]; each(Math.min(a.x, b.x) - m, Math.min(a.z, b.z) - m, Math.max(a.x, b.x) + m, Math.max(a.z, b.z) + m, (n, x, z) => { const d = half - toLine(x, z, a, b); if (d > path[n]) path[n] = d; }); }
       });
-      for (const q of G.ROUNDS) each(q.x - q.r - far, q.z - q.r - far, q.x + q.r + far, q.z + q.r + far, (n, x, z) => { path[n] = Math.max(path[n], q.r - Math.hypot(x - q.x, z - q.z)); });
-      each(-G.YARD.x - far, G.YARD.z - far, G.YARD.x + far, D / 2 + 1.5, (n, x, z) => { path[n] = Math.max(path[n], -G.offYard(x, z)); });
-      for (const b of G.BEDS) each(b.x - 3.4, b.z - 3.3, b.x + 3.4, b.z + 3.3, (n, x, z) => { bed[n] = Math.max(bed[n], (1 - Math.hypot((x - b.x) / G.BED.rx, (z - b.z) / G.BED.rz)) * G.BED.rz); });
+      for (const q of site.ROUNDS) each(q.x - q.r - far, q.z - q.r - far, q.x + q.r + far, q.z + q.r + far, (n, x, z) => { path[n] = Math.max(path[n], q.r - Math.hypot(x - q.x, z - q.z)); });
+      if (site.hall) each(-G.YARD.x - far, G.YARD.z - far, G.YARD.x + far, D / 2 + 1.5, (n, x, z) => { path[n] = Math.max(path[n], -G.offYard(x, z)); });
+      for (const b of site.BEDS) each(b.x - 3.4, b.z - 3.3, b.x + 3.4, b.z + 3.3, (n, x, z) => { bed[n] = Math.max(bed[n], (1 - Math.hypot((x - b.x) / G.BED.rx, (z - b.z) / G.BED.rz)) * G.BED.rz); });
       // Soft shade at the foot of the walls, of benches and of what stands about.
       const dim = (x, z, w2, d2, reach, strength) => each(x - w2 - reach, z - d2 - reach, x + w2 + reach, z + d2 + reach, (n, a, b) => { const g = Math.hypot(Math.max(0, Math.abs(a - x) - w2), Math.max(0, Math.abs(b - z) - d2)); light[n] = Math.min(light[n], 1 - strength * (1 - smooth(g / reach))); });
       for (const s of [-1, 1]) { dim(0, s * (D / 2 + 0.15), W / 2 + 0.5, 0.2, 0.75, 0.32); dim(s * (W / 2 + 0.15), 0, 0.2, D / 2 + 0.5, 0.75, 0.32); }
       for (const k of p.pads) dim(k.x, k.z, G.PAD.r * 0.62, G.PAD.r * 0.62, 0.42, 0.3);
-      for (const b of p.blocks) dim(b.x, b.z, b.r ? b.r * 0.7 : b.w / 2, b.r ? b.r * 0.7 : b.d / 2, 0.45, 0.34);
+      for (const b of solid) dim(b.x, b.z, b.r ? b.r * 0.7 : b.w / 2, b.r ? b.r * 0.7 : b.d / 2, 0.45, 0.34);
       for (let n = 0, j = 0; j < h; j++) for (let i = 0; i < w; i++, n++) { data[n * 4] = (clamp(path[n] / far, -1, 1) * 0.5 + 0.5) * 255; data[n * 4 + 1] = (clamp(bed[n] / far, -1, 1) * 0.5 + 0.5) * 255; data[n * 4 + 2] = sunny((i + 0.5) / per - X, (j + 0.5) / per - Z) * 255; data[n * 4 + 3] = light[n] * 255; }
       const t = own(new THREE.DataTexture(data, w, h)); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
     }
@@ -309,10 +350,10 @@
     }
     const strokes = brush(), rgb = k => `rgb(${k.map(v => v.toFixed(1)).join()})`, SPAN = (CHART.far * 2).toFixed(1);
     const ground = shader('garden ground', {
-      uniforms: { chart: { value: chart() }, brush: { value: strokes } },
+      uniforms: { chart: { value: chart() }, brush: { value: strokes }, paved: { value: site.hall ? G.YARD.z : 999 } },       // from where on it is paved
       vertexShader: `varying vec3 at; varying float lit;
         void main() { at = position; lit = clamp(dot(normal, normalize(vec3(-.45, 1., .3))), 0., 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-      fragmentShader: `uniform sampler2D chart, brush; varying vec3 at; varying float lit;
+      fragmentShader: `uniform sampler2D chart, brush; uniform float paved; varying vec3 at; varying float lit;
         vec3 rgb(float r, float g, float b) { return vec3(r, g, b) / 255.; }
         void main() {
           vec2 p = at.xz; vec4 c = texture2D(chart, vec2(p.x / ${(CHART.x * 2).toFixed(1)}, p.y / ${(CHART.z * 2).toFixed(1)}) + .5);
@@ -327,13 +368,13 @@
           // The path: cream sand with pebbles, blades of grass leaning over its edge.
           path += (near.b - .5) * .26 + (near.r - .46) * .16 * fine; vec3 sand = mix(rgb(238., 211., 164.), rgb(250., 231., 192.), smoothstep(.3, .75, wide.b * .6 + near.b * .4)) * (1. + (near.g - .5) * mix(.08, .26, fine));
           // Before the hall it is paved: flat stones of the cream and honey of its walls, no two alike, sand between them.
-          if (p.y > YARDZ && abs(p.x) < YARDX) {
+          if (p.y > paved && abs(p.x) < YARDX) {
             vec2 q = p * vec2(1.28, 1.42), cell = floor(q), off = q - cell; float one = 9., two = 9.; vec2 mine = cell;
             for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), h = fract(sin(vec2(dot(cell + g, vec2(127.1, 311.7)), dot(cell + g, vec2(269.5, 183.3)))) * 437.585) * .56 + .22, v = g + h - off; float d = max(abs(v.x), abs(v.y)) * .62 + length(v) * .38; if (d < one) { two = one; one = d; mine = cell + g; } else two = min(two, d); }
             float gap = two - one, soft = fwidth(q.x) * .9, tone = fract(sin(dot(mine, vec2(41.3, 289.1))) * 951.13), far2 = smoothstep(.75, .25, soft);
             vec3 stone2 = mix(mix(rgb(236., 205., 160.), rgb(252., 234., 202.), tone), rgb(226., 205., 184.), step(.8, tone)) * (1. + (near.g - .5) * .16);
             stone2 *= mix(1., 1.05 - .16 * smoothstep(.20, .05, gap), far2);
-            sand = mix(sand, mix(sand * vec3(.80, .77, .70), stone2, mix(.72, smoothstep(.035 - soft * .5, .075 + soft * .5, gap), far2)), smoothstep(.02, .22, min(path, p.y - YARDZ)) * smoothstep(.0, .3, YARDX - abs(p.x)));
+            sand = mix(sand, mix(sand * vec3(.80, .77, .70), stone2, mix(.72, smoothstep(.035 - soft * .5, .075 + soft * .5, gap), far2)), smoothstep(.02, .22, min(path, p.y - paved)) * smoothstep(.0, .3, YARDX - abs(p.x)));
           }
           sand *= mix(.88, 1., smoothstep(.0, .24, path)); col = mix(col, col * .88, smoothstep(-.12, .0, path)); col = mix(col, sand, smoothstep(-edge, edge, path));
           col *= mix(vec3(.62, .66, .74), vec3(1.), c.a) * mix(.72, 1.03, smoothstep(.55, .92, lit));
@@ -342,7 +383,7 @@
           float low = -at.y + (near.b - .5) * 1.1; col = mix(col, sand, smoothstep(1.7, 2.3, low)); col = mix(col, rgb(120., 214., 218.), smoothstep(4.6, 5.3, low)); col = mix(col, vec3(1.), .8 * smoothstep(4.2, 4.6, low) * smoothstep(5.1, 4.8, low));
           gl_FragColor = sRGBTransferEOTF(vec4(clamp(col, 0., 1.), 1.));
           #include <colorspace_fragment>
-        }`.replaceAll('YARDZ', G.YARD.z.toFixed(2)).replaceAll('YARDX', G.YARD.x.toFixed(2)),
+        }`.replaceAll('YARDX', G.YARD.x.toFixed(2)),
     });
     {
       const X = [-64, -54, -46, -40, -35, -31, -28, -26, -24, -21, -10, 0, 10, 21, 24, 26, 28, 31, 35, 40, 46, 54, 64], Z = [-28.5, -27.5, -26, -24.5, -23, -21.8, -20.6, -19.5, -10, 0, 10, 20, 22, 24, 26, 28, 31, 35, 40, 47, 56], pos = [], nor = [], index = [], v = new THREE.Vector3();
@@ -448,7 +489,7 @@
         }
         return out;
       };
-      const X = W / 2 + 0.24, Z = D / 2 + 0.24, gap = 1.12, F = FRONT.L / 2, z1 = G.GATES.back.z, z2 = G.GATES.next.z;
+      const X = W / 2 + 0.24, Z = D / 2 + 0.24, gap = 1.12, F = FRONT.L / 2, z1 = site.GATES.back.z, z2 = site.GATES.next.z;
       const rocks = p.pots.filter(k => k.kind === 'rock').map((k, i) => ({ x: k.x, y: k.r * 0.5, z: k.z, ry: i * 1.3, rz: 0.12, s: [k.r * 1.1, k.r * 0.95, k.r * 0.95], c: TONE[i % 5] }));
       // The towers: ring upon ring of stones, each a little smaller than the one below, and on top one that looks like a bird.
       for (const k of p.pots) if (k.kind === 'tower') {
@@ -460,7 +501,7 @@
       }
       // One mesh a side: from most places two of them are not on the screen.
       edges[0].wall = many(geo, mat, line(-X, X, 'x', -Z)); edges[1].wall = many(geo, mat, [...line(-Z, z2 - gap, 'z', X), ...line(z2 + gap, Z, 'z', X)]);
-      edges[2].wall = many(geo, mat, [...line(-X, -F - 0.1, 'x', Z), ...line(F + 0.1, X, 'x', Z)]); boulders = many(geo, mat, rocks); whole = boulders.instanceMatrix.array.slice(); edges[3].wall = many(geo, mat, [...line(-Z, z1 - gap, 'z', -X), ...line(z1 + gap, Z, 'z', -X)]);
+      edges[2].wall = many(geo, mat, site.hall ? [...line(-X, -F - 0.1, 'x', Z), ...line(F + 0.1, X, 'x', Z)] : line(-X, X, 'x', Z)); boulders = many(geo, mat, rocks); whole = boulders.instanceMatrix.array.slice(); edges[3].wall = many(geo, mat, [...line(-Z, z1 - gap, 'z', -X), ...line(z1 + gap, Z, 'z', -X)]);
     }
 
     // ---- leafy things: hedges outside, trees on the hills, tubs of hydrangea ----
@@ -474,11 +515,11 @@
       // Low growth just beyond the walls, leaving the sea free.
       const outside = (x, z) => { const q = 0.5 + r() * 0.42; puff(x, q * 0.35, z, q, GREENS[Math.floor(r() * 4)], 0.85); };
       const behind = (i, f) => { const from = list.length; f(); edges[i].hedge = [from, list.length]; };
-      for (const s of [-1, 1]) behind(s > 0 ? 1 : 3, () => { for (let z = -13; z < 15; z += 1.7 + r() * 1.5) if (Math.abs(z - (s > 0 ? G.GATES.next.z : G.GATES.back.z)) > 2) outside(s * (W / 2 + 0.95 + r() * 0.5), z); });
-      behind(2, () => { for (const s of [-1, 1]) for (let x = FRONT.L / 2 + 0.9; x < W / 2; x += 1.5 + r()) outside(s * x, D / 2 + 1 + r() * 0.4); });
+      for (const s of [-1, 1]) behind(s > 0 ? 1 : 3, () => { for (let z = -13; z < 15; z += 1.7 + r() * 1.5) if (Math.abs(z - (s > 0 ? site.GATES.next.z : site.GATES.back.z)) > 2) outside(s * (W / 2 + 0.95 + r() * 0.5), z); });
+      behind(2, () => { for (const s of [-1, 1]) for (let x = site.hall ? FRONT.L / 2 + 0.9 : 0.8; x < W / 2; x += 1.5 + r()) outside(s * x, D / 2 + 1 + r() * 0.4); });
       behind(0, () => { for (const s of [-1, 1]) { outside(s * (W / 2 - 1.5), -D / 2 - 1); outside(s * (W / 2 - 3.6), -D / 2 - 0.9); } });
       // Trees a good way off, so that no camera ever gets into one.
-      const { lit, mesh } = pair(), TREES = [[-26.5, -9.5, 1.1], [-28, 4.8, 1.35], [-25.8, 13.6, 1], [27, -8, 1.2], [26, 6.8, 1.05], [28.6, 14.5, 1.4], [-18, 25.5, 1.25], [-10.8, 27, 1], [11.5, 26.5, 1.3], [19.5, 24.8, 1.05]];
+      const { lit, mesh } = pair(), TREES = [[-26.5, -9.5, 1.1], [-28, 4.8, 1.35], [-25.8, 13.6, 1], [27, -8, 1.2], [26, 6.8, 1.05], [28.6, 14.5, 1.4], [-18, 25.5, 1.25], [-10.8, 27, 1], [11.5, 26.5, 1.3], [19.5, 24.8, 1.05], ...(site.hall ? [] : [[-3.6, 25.2, 1.1], [3.4, 27.6, 1.35]])];
       TREES.forEach(([x, z, k], i) => {
         const y = height(x, z); lit.cyl(x, y + 0.9 * k, z, 0.14 * k, 0.22 * k, 2 * k, 0x9a6c42, { seg: 7 });
         for (const [a, b, c, q] of [[0, 2.7, 0, 1.25], [0.85, 2.15, 0.25, 0.85], [-0.8, 2.2, -0.2, 0.9]]) puff(x + a * k, y + b * k, z + c * k, q * k, i % 3 ? GREENS[i % 4] : 0x86bd52);
@@ -486,7 +527,7 @@
       });
       const HYDRA = [0xc9b6f2, 0xa9c4f6, 0xf6b9d6];
       p.pots.forEach((k, i) => { if (k.kind === 'tub') for (let j = 0; j < 4; j++) { const t = j * 2.4 + i; puff(k.x + (j ? Math.cos(t) * 0.18 : 0), 0.62 + (j ? 0 : 0.16), k.z + (j ? Math.sin(t) * 0.18 : 0), j ? 0.19 : 0.21, HYDRA[(i + j) % 3], 0.92); } });
-      if (!xmas) puff(0, 0.2, 0, 0.8, 0x8fc658, 0.42);                    // the flower bed in the middle
+      if (bed) puff(0, 0.2, 0, 0.8, 0x8fc658, 0.42);                    // the flower bed in the middle
       leafy = many(own(shaded(new THREE.SphereGeometry(1, 10, 6), 1.2, 0.62)), mat, list); rest = leafy.instanceMatrix.array.slice(); add(mesh());
     }
 
@@ -509,15 +550,16 @@
       for (const [pts, colors, o] of tris) pts.forEach((q, i) => { pos.push(...q); if (o) C.setScalar(colors[i]); else C.set(colors[i]); col.push(C.r, C.g, C.b); mine.push(o); });
       const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('own', new THREE.Float32BufferAttribute(mine, 1)); return g;
     }
-    const clear = (x, z, m) => offPath(x, z) > m && offBed(x, z) > m && p.blocks.every(b => gapTo(b, x, z) > 0.02) && p.pads.every(k => Math.hypot(k.x - x, k.z - z) > G.PAD.r + 0.06);
+    // No blade grows on the village's lots: they are somebody's garden, or might be one day.
+    const clear = (x, z, m) => offPath(x, z) > m && offBed(x, z) > m && solid.every(b => gapTo(b, x, z) > 0.02) && !(p.lots && onLot(x, z, 0.05)) && p.pads.every(k => Math.hypot(k.x - x, k.z - z) > G.PAD.r + 0.06);
     {
       const blades = [], list = [];
       for (let i = 0; i < 5; i++) { const a = i * 2.4, w = 0.13, lean = 0.32 + (i % 3) * 0.16, x = Math.cos(a) * 0.16, z = Math.sin(a) * 0.16, px = -Math.sin(a) * w, pz = Math.cos(a) * w; blades.push([[[x - px, -0.05, z - pz], [x + px, -0.05, z + pz], [x + Math.cos(a) * lean, 0.8 + (i % 2) * 0.35, z + Math.sin(a) * lean]], [0.8, 0.8, 1.32], 1]); }
       const tuft = (x, z, k) => { const q = (0.1 + r() * 0.075) * k; list.push({ x, z, ry: r() * TAU, s: [q, q * (0.85 + r() * 0.4), q], c: grass(clamp(sunny(x, z) + (r() - 0.45) * 0.3, 0, 1)) }); };
       // Most of it grows along the paths and beds and at the foot of the walls, where a hard edge would show.
-      for (const l of LINES) for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.round(d * 5.5); for (let j = 0; j < n; j++) { const t = r(), s = (j % 2 ? 1 : -1) * (G.WIDE / 2 + 0.02 + r() * r() * 0.5), x = lerp(a.x, b.x, t) - (b.z - a.z) / d * s, z = lerp(a.z, b.z, t) + (b.x - a.x) / d * s; if (clear(x, z, -0.02)) tuft(x, z, 1.05); } }
-      for (let j = 0; j < 100; j++) { const t = r() * 2 - 1, side = Math.abs(t) > 0.72, s = Math.sign(t), e = 0.03 + r() * r() * 0.4, x = side ? s * (G.YARD.x + e) : t / 0.72 * G.YARD.x, z = side ? lerp(G.YARD.z, D / 2, (Math.abs(t) - 0.72) / 0.28) : G.YARD.z - e; if (clear(x, z, -0.02)) tuft(x, z, 1.05); }
-      for (const b of G.BEDS) for (let j = 0; j < 34; j++) { const t = r() * TAU, k = 1.03 + r() * 0.12, x = b.x + Math.cos(t) * G.BED.rx * k, z = b.z + Math.sin(t) * G.BED.rz * k; if (offPath(x, z) > 0) tuft(x, z, 1.05); }
+      for (const l of lines) for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.round(d * 5.5); for (let j = 0; j < n; j++) { const t = r(), s = (j % 2 ? 1 : -1) * (G.WIDE / 2 + 0.02 + r() * r() * 0.5), x = lerp(a.x, b.x, t) - (b.z - a.z) / d * s, z = lerp(a.z, b.z, t) + (b.x - a.x) / d * s; if (clear(x, z, -0.02)) tuft(x, z, 1.05); } }
+      if (site.hall) for (let j = 0; j < 100; j++) { const t = r() * 2 - 1, side = Math.abs(t) > 0.72, s = Math.sign(t), e = 0.03 + r() * r() * 0.4, x = side ? s * (G.YARD.x + e) : t / 0.72 * G.YARD.x, z = side ? lerp(G.YARD.z, D / 2, (Math.abs(t) - 0.72) / 0.28) : G.YARD.z - e; if (clear(x, z, -0.02)) tuft(x, z, 1.05); }
+      for (const b of site.BEDS) for (let j = 0; j < 34; j++) { const t = r() * TAU, k = 1.03 + r() * 0.12, x = b.x + Math.cos(t) * G.BED.rx * k, z = b.z + Math.sin(t) * G.BED.rz * k; if (offPath(x, z) > 0) tuft(x, z, 1.05); }
       for (let j = 0; j < 190; j++) { const s = r() < 0.5 ? -1 : 1, e = r() * 0.4 + 0.05, side = r() < 0.5, x = side ? s * (W / 2 - e) : (r() - 0.5) * W, z = side ? (r() - 0.5) * D : s * (D / 2 - e); if (clear(x, z, 0.1)) tuft(x, z, 1.35); }
       for (let j = 0; j < 1500 && list.length < 1000; j++) { const x = (r() - 0.5) * (W - 0.6), z = (r() - 0.5) * (D - 0.6); if (noise(x * 0.7 + 3, z * 0.7) + r() * 0.5 > 0.62 && clear(x, z, 0.05)) tuft(x, z, 1); }
       many(strand(blades), sway, list);
@@ -529,7 +571,19 @@
       const wild = [], TINT = [0xffffff, 0xffffff, 0xfff6e0, 0xffc4dc, 0xffe07a, 0xd9c6f7];
       for (let j = 0; j < 46; j++) { const x0 = (r() - 0.5) * (W - 2), z0 = (r() - 0.5) * (D - 2), c = TINT[Math.floor(r() * 6)]; for (let i = 0; i < 4; i++) { const x = x0 + (r() - 0.5) * 1.1, z = z0 + (r() - 0.5) * 1.1, q = 0.13 + r() * 0.05; if (Math.abs(x) < W / 2 - 0.3 && Math.abs(z) < D / 2 - 0.3 && clear(x, z, 0.12)) wild.push({ x, z, ry: r() * 6, rx: (r() - 0.5) * 0.5, rz: (r() - 0.5) * 0.5, s: [q, q, q], c }); } }
       // The bed in the middle: Jeju's yellow rape flowers.
-      if (!xmas) for (let j = 0; j < 58; j++) { const t = j * 2.39996, q = Math.sqrt((j + 0.5) / 58) * 0.72, y = 0.12 + 0.36 * Math.sqrt(1 - (q / 0.8) ** 2); wild.push({ x: Math.cos(t) * q, y, z: Math.sin(t) * q, ry: j, rx: Math.sin(t) * 0.5, rz: -Math.cos(t) * 0.5, s: [0.17, 0.15 + r() * 0.07, 0.17], c: j % 9 === 4 ? 0xffffff : j % 2 ? 0xffd93b : 0xffc82e }); }
+      if (bed) for (let j = 0; j < 58; j++) { const t = j * 2.39996, q = Math.sqrt((j + 0.5) / 58) * 0.72, y = 0.12 + 0.36 * Math.sqrt(1 - (q / 0.8) ** 2); wild.push({ x: Math.cos(t) * q, y, z: Math.sin(t) * q, ry: j, rx: Math.sin(t) * 0.5, rz: -Math.cos(t) * 0.5, s: [0.17, 0.15 + r() * 0.07, 0.17], c: j % 9 === 4 ? 0xffffff : j % 2 ? 0xffd93b : 0xffc82e }); }
+      // On the village's meadows they stand together in drifts, each of its own colour: on the first day, when nobody lives here yet, they
+      // are what makes it a place to come to. One walks through them, and none is on a lot.
+      if (p.lots) {
+        const q = rng(1226), DRIFT = [[0xffd93b, 0xffc82e, 0xffe98a], [0xffa9cb, 0xffc4dc, 0xffffff], [0xc9b3f2, 0xb79fe8, 0xf1eaff], [0xff9b82, 0xffb9a4, 0xfff6e0]], drifts = [];
+        for (let j = 0; j < 900 && drifts.length < 20; j++) { const x = (q() - 0.5) * (W - 3), z = (q() - 0.5) * (D - 3); if (clear(x, z, 0.75) && drifts.every(o => Math.hypot(o.x - x, o.z - z) > 3.4)) drifts.push({ x, z, ry: q() * TAU, c: DRIFT[drifts.length % 4] }); }
+        for (const o of drifts) for (let j = 0; j < 26; j++) {
+          const t = j * 2.39996, k = Math.sqrt((j + 0.5) / 26), u = Math.cos(t) * k * 1.25 + (q() - 0.5) * 0.3, v = Math.sin(t) * k * 0.62 + (q() - 0.5) * 0.24, x = o.x + Math.cos(o.ry) * u + Math.sin(o.ry) * v, z = o.z - Math.sin(o.ry) * u + Math.cos(o.ry) * v, s = 0.2 - 0.05 * k + q() * 0.05;
+          if (clear(x, z, 0.12)) wild.push({ x, z, ry: q() * 6, rx: (q() - 0.5) * 0.4, rz: (q() - 0.5) * 0.4, s: [s, s * (1 + q() * 0.4), s], c: o.c[j % 3] });
+        }
+      }
+      // Round the village's well, too.
+      for (const k of p.pots) if (k.kind === 'well') for (let j = 0; j < 40; j++) { const t = j * 2.39996, q = k.r + 0.02 + r() * 0.14, x = k.x + Math.cos(t) * q, z = k.z + Math.sin(t) * q; if (p.pots.some(o => o.kind === 'jar' && Math.hypot(o.x - x, o.z - z) < 0.36)) continue; wild.push({ x, y: -0.04, z, ry: j, rx: Math.sin(t) * 0.3, rz: -Math.cos(t) * 0.3, s: [0.15, 0.15 + r() * 0.09, 0.15], c: j % 7 === 3 ? 0xffffff : j % 2 ? 0xffd93b : 0xffc82e }); }
       many(strand(f), sway, wild);
     }
 
@@ -556,19 +610,38 @@
       dot(0, 0.71, 0.25, 0.05, 0.064, 0.052, C3); dot(-0.12, 0.42, 0.24, 0.135, 0.062, 0.085, C3, -0.25); dot(0.12, 0.28, 0.27, 0.135, 0.062, 0.085, C3, 0.25);
       const g = s.geometry(), col = g.attributes.color; let i = 0; lit.add(g, null, x, 0, z, { ry: turn, paint: () => C.fromBufferAttribute(col, i++) });
     }
+    // Two rings of black stone, no two alike, a rim one could sit on, water that shows the sky, and a dipper made of a gourd.
+    function well(x, z) {
+      const q = rng(515), TONE = [0xa39a92, 0x8f8884, 0xb0a79d, 0x979088];
+      lit.cyl(x, 0.2, z, 0.6, 0.62, 0.4, 0x655e5a, { seg: 20 });
+      for (const [far, y, n, h] of [[0.62, 0.1, 13, 0.125], [0.6, 0.31, 12, 0.12]]) for (let i = 0; i < n; i++) { const t = (i + (y > 0.2 ? 0.5 : 0) + (q() - 0.5) * 0.12) * TAU / n; lit.add(T.BEAD, TONE[Math.floor(q() * 4)], x + Math.cos(t) * far, y, z + Math.sin(t) * far, { ry: -t, scale: [0.11, h, TAU * far / n * 0.56] }); }
+      lit.lathe([[0.5, 0.36], [0.5, 0.47], [0.54, 0.5], [0.68, 0.5], [0.72, 0.46], [0.7, 0.4], [0.6, 0.39]], 0xcfc6ba, x, 0, z, { seg: 26 });
+      const A = new THREE.Color(0x4fb6cf), B = new THREE.Color(0xbdeef0), K = new THREE.Color(); stone.plain.add(new THREE.CircleGeometry(0.505, 26, 0, TAU), null, x, 0.425, z, { rx: -PI / 2, paint: (a, b) => K.copy(A).lerp(B, clamp(0.45 + (a + b) * 0.8, 0, 1)) });
+      for (const [a, b, s] of [[-0.12, -0.1, 0.09], [0.16, 0.08, 0.055]]) stone.plain.add(new THREE.CircleGeometry(s, 14), 0xeafafa, x + a, 0.428, z + b, { rx: -PI / 2 });
+      lit.lathe([[0, 0.505], [0.075, 0.51], [0.125, 0.545], [0.135, 0.585], [0.115, 0.58], [0.06, 0.53], [0, 0.525]], 0xe9b96b, x + 0.36, 0, z + 0.44, { seg: 14 }); lit.tube([[x + 0.47, 0.565, z + 0.5], [x + 0.57, 0.58, z + 0.56], [x + 0.68, 0.565, z + 0.6]], 0.02, 0xd6a356, { along: 4, seg: 6 });
+    }
+    // Mulheobeok, the round jar the water was carried home in, on its flat stone.
+    function jar(x, z) {
+      lit.cyl(x, 0.05, z, 0.27, 0.3, 0.1, 0xa39a92, { seg: 12 });
+      lit.lathe([[0, 0.1], [0.12, 0.1], [0.21, 0.2], [0.235, 0.32], [0.19, 0.44], [0.085, 0.5], [0.075, 0.54], [0.12, 0.58], [0.115, 0.6], [0.06, 0.57], [0, 0.55]], 0x9a5a3c, x, 0, z, { seg: 18 });
+      lit.lathe([[0.236, 0.33], [0.238, 0.345], [0.23, 0.36]], 0xc98a62, x, 0, z, { seg: 18 });
+    }
     for (const k of p.pots) {
       if (k.kind === 'guard') guard(k.x, k.z, PI + Math.sign(k.x) * 0.25);
       else if (k.kind === 'tub') { lit.lathe([[0.2, 0], [0.23, 0.02], [0.3, 0.38], [0.33, 0.4], [0.33, 0.46], [0.28, 0.46], [0.27, 0.42]], 0xf3dcc0, k.x, 0, k.z, { seg: 14 }); lit.lathe([[0.275, 0.43], [0.001, 0.45]], 0x9c7a4f, k.x, 0, k.z, { seg: 12 }); }
       else if (k.kind === 'bed') { for (let i = 0; i < 15; i++) { const t = i * TAU / 15; lit.add(T.BEAD, [0xa39a92, 0x8f8884, 0xb0a79d][i % 3], k.x + Math.cos(t) * 0.82, 0.09, k.z + Math.sin(t) * 0.82, { ry: -t, scale: [0.12, 0.14, 0.185] }); } }
-      const s = k.r * (k.kind === 'tower' ? 2.5 : 3.2); shades.push([k.x, k.z, s, s]);
+      else if (k.kind === 'well') well(k.x, k.z);
+      else if (k.kind === 'jar') jar(k.x, k.z);
+      if (p.lots && k.kind === 'house') continue; const s = k.r * (k.kind === 'tower' || k.kind === 'well' ? 2.5 : 3.2); shades.push([k.x, k.z, s, s]);
     }
     if (p.lane) for (const k of [p.lane.fork, p.lane.more]) shades.push([k.x, k.z, 1, 0.85]);
     let homes = null; if (p.lane) try { homes = H.gardenHomes.build({ THREE, tools: T, root, lane: p.lane, reduced }); } catch (e) { console.error('hall garden homes error:', e); }
+    if (p.village && H.villageHomes && H.villageHomes.build) try { homes = H.villageHomes.build({ THREE, tools: T, root, village: p.village, reduced }); } catch (e) { console.error('hall village homes error:', e); }
     // A tree that cannot be made is no reason to keep the garden shut.
     let tree = null; if (xmas) try { tree = H.xmas.build({ THREE, tools: T, shader, time, x: xmas.x, z: xmas.z }); add(tree.root); } catch (e) { console.error('hall christmas tree error:', e); }
     // A row of small stones round every bed, with gaps to step through.
     const PEBBLE = lying(THREE, T.BEAD, -0.35);
-    for (const b of G.BEDS) for (let i = 0; i < 21; i++) { const t = (i + r() * 0.4) * TAU / 21; if (r() < 0.2) continue; const q = 0.085 + r() * 0.055; lit.add(PEBBLE, [0xcdbfae, 0xb5a99d, 0xdccdb8][i % 3], b.x + Math.cos(t) * G.BED.rx * 1.02, q * 0.35, b.z + Math.sin(t) * G.BED.rz * 1.02, { ry: r() * 3, scale: [q * 1.25, q * 0.8, q] }); }
+    for (const b of site.BEDS) for (let i = 0; i < 21; i++) { const t = (i + r() * 0.4) * TAU / 21; if (r() < 0.2) continue; const q = 0.085 + r() * 0.055; lit.add(PEBBLE, [0xcdbfae, 0xb5a99d, 0xdccdb8][i % 3], b.x + Math.cos(t) * G.BED.rx * 1.02, q * 0.35, b.z + Math.sin(t) * G.BED.rz * 1.02, { ry: r() * 3, scale: [q * 1.25, q * 0.8, q] }); }
     // The posts and poles beside a gate, in its own metres (POST, above); side 0: the way leads nowhere yet, and they are across it.
     function jeongnang(s, side) {
       const POLE = [0xc18a52, 0xd39d62, 0xb67d48], at = side ? POST.u : 1.03, d = side ? POST.d : 0;
@@ -582,11 +655,15 @@
       });
     }
     add(stone.mesh());
+    // The shade of the village's houses is there only below those that are: theirs are the last in the list.
+    const bare = shades.length; let shadeOf = null; if (p.lots) for (const k of p.homes) shades.push([k.x, k.z, 3.1, 2.8]);
     {
       const pos = [], uv = [], index = [];
       shades.forEach(([x, z, w, d], i) => { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(x + a * w / 2, 0.0115, z + b * d / 2); uv.push((a + 1) / 2, (1 - b) / 2); } index.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2); });
       const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); add(new THREE.Mesh(g, T.shadowMat)).renderOrder = 1;
+      if (p.lots) shadeOf = yes => { yes.forEach((on, i) => { const k = (bare + i) * 6; for (let j = 0; j < 6; j++) g.index.array[k + j] = on ? index[k + j] : 0; }); g.index.needsUpdate = true; };
     }
+    function lots(states, choosing) { if (shadeOf) shadeOf(states.map(s => !!s && s !== 'free')); if (homes && homes.lots) homes.lots(states, choosing); }
 
     // ---- the gates: the hall's front, and the arches of flowers on either side ----
     for (const w of p.walls) {
@@ -651,7 +728,7 @@
         fragmentShader: `uniform sampler2D map; uniform float seen; varying vec2 v; void main() { gl_FragColor = texture2D(map, v); gl_FragColor.a *= seen;
           #include <colorspace_fragment>
           }`,
-      }), G.PLOTS.length);
+      }), site.PLOTS.length);
       const star = new THREE.InstancedMesh(T.quad, shader('garden twinkle', {
         uniforms: { time, seen }, transparent: true, depthWrite: false,
         vertexShader: `varying vec2 v; varying float k; uniform float time;
@@ -660,14 +737,14 @@
           void main() { vec2 a = abs(v); float s = sqrt(a.x) + sqrt(a.y), core = smoothstep(1., .86, s); if (core <= 0.) discard; gl_FragColor = vec4(mix(vec3(1., .72, .16), vec3(1., .98, .82), smoothstep(.86, .5, s)), core * seen * (.45 + .55 * k));
           #include <colorspace_fragment>
           }`,
-      }), G.PLOTS.length * 3);
+      }), site.PLOTS.length * 3);
       soil.renderOrder = 1; star.renderOrder = 3; for (const o of [soil, star]) { own(o); o.frustumCulled = false; o.visible = false; root.add(o); } marks = { soil, star };
     }
-    function showPlots(yes, { taken = null, flowerOnly = false } = {}) {
+    function showPlots(yes, { taken = null, flowerOnly = false, lot = 0 } = {}) {
       shown = !!yes; if (!shown) return; if (!marks) mark();
       const has = taken instanceof Set ? taken : new Set(taken || []); let n = 0, m = 0;
-      for (const q of G.PLOTS) {
-        if (has.has(q.n) || (flowerOnly && q.size !== 'flower')) continue; const s = SPOT[q.size], few = q.size === 'flower', w = few ? 0.24 : 0.34;
+      for (const q of site.PLOTS) {
+        if (has.has(q.n) || (site.village && q.lot !== lot) || (flowerOnly && q.size !== 'flower')) continue; const s = SPOT[q.size], few = q.size === 'flower', w = few ? 0.24 : 0.34;
         M.compose(P.set(q.x, 0.02 + (q.n % 5) * 0.0012, q.z), Q.setFromEuler(E.set(-PI / 2, 0, q.n)), S.set(s, s, 1)); marks.soil.setMatrixAt(n++, M);
         for (let i = 0; i < (few ? 1 : 3); i++) { const t = q.n + i * 2.1, k = s * (few ? 0.18 : 0.36); M.makeScale(w, w, w); M.setPosition(q.x + Math.cos(t) * k, 0.27 + (i % 2) * 0.2, q.z + Math.sin(t) * k); marks.star.setMatrixAt(m++, M); }
       }
@@ -697,6 +774,6 @@
     }
     // The first material of each kind outlives the room for its shader; it must not hold on to this room's pictures.
     function dispose() { gone = true; clearProps(); for (const m of made) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value = null; }
-    return { ready, within, open(eye, me, dt) { open(eye); giveWay(eye, me, dt); if (easels) easels.update(eye, me, dt); if (homes) homes.update(eye, me, dt); }, furnish, showPlots, update, dispose, boats, heaps, tree, homes, get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy) || (!!homes && !!homes.busy) || drawing; } };
+    return { ready, within, open(eye, me, dt) { open(eye); giveWay(eye, me, dt); if (easels) easels.update(eye, me, dt); if (homes) homes.update(eye, me, dt); }, furnish, showPlots, lots, update, dispose, boats, heaps, tree, homes, get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy) || (!!homes && !!homes.busy) || drawing; } };
   }
 })(window.Hall);
