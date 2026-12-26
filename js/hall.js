@@ -289,7 +289,7 @@
       sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || params.has('letters') || /^atelier/.test(params.get('room') || ''))),
       fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : soakFor > 0 ? clamp(soakFor / lookFor(), 0, 1) : 0),
       near: () => (!can.pet.hidden ? 'cat' : beside && !can.snack.hidden && !actors.me.seat ? 'share' : '') });
-    if (H.gardenHomes && atelier.villageOn) lane = H.gardenHomes.create({ world, actors, row: can.pet.parentElement, hide, walk, anyOpen, say, held: () => garden.holding, ready: () => !guide.on && !eating && !moving, village: () => atelier.village(), net: () => net, member });
+    if (H.gardenHomes && atelier.villageOn) lane = H.gardenHomes.create({ world, actors, row: can.pet.parentElement, hide, walk, anyOpen, say, held: () => !!garden.pouring, ready: () => !guide.on && !eating && !moving, village: () => atelier.village(), net: () => net, member, pass: () => { if (guide.pass) guide.pass(); } });
     H.ui.toPads = () => (garden.on && pads.any ? toPads : null);
     actors.paintOf = () => garden.of; await garden.load(); garden.wear(); joinRooms({ rooms, byId, all });
     wire();

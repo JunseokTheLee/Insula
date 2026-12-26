@@ -6,6 +6,7 @@
 // Hall.guide.create({ … what hall.js lends it }) -> guide
 //   guide.on              it has the floor: asking, teaching, or about to ask. Cards that come by themselves
 //                         (signing in, the welcome present, the garden's first word) wait until it is false
+//   guide.pass()          I am after something else: "shall we?" steps aside, and is asked again at the next visit
 //   guide.start(kind)     'hall' | 'garden': that part from the beginning (the menu's "again"); walks into the
 //                         room it belongs to
 //   guide.update(dt)      every frame, also while the large view covers the hall
@@ -336,6 +337,7 @@
     const guide = {
       get on() { return !!wanting || (!!phase && phase !== 'tip' && !away()); },
       start, update,
+      pass() { if (phase === 'ask') finish(); else if (!phase) wanting = ''; },
       told(what, fine) { if (!s) return; if (what === 'soaked') s.soaked = true; else if (what === 'sewn') { s.tried = true; s.ok = s.ok || !!fine; } },
       takes(name) {
         if (!teaching() || !/^(do|good|leave)$/.test(phase)) return false;

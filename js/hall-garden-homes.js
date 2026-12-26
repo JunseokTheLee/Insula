@@ -25,12 +25,14 @@
 //   homes.away('home' | 'sign', i) -> bool      it has: it cannot be pressed. sign: only the one at the end can be
 //   homes.busy                   something is still changing · homes.dispose()
 // Hall.gardenHomes.create({ world, actors, row, hide, walk, anyOpen, held, ready, say, village, net, member }) -> lane      the visitor's side, made once by js/hall.js
-//      held()   a plant is in my hands · ready()   nothing else goes on · village()   opens the whole village
+//      held()   I am pouring just now (the can alone in my hand is no reason: a full one is there from the moment one comes in)
+//      ready()   nothing else goes on · village()   opens the whole village · pass()   the question of the tutorial steps aside
 //   lane.enter()          I have come into a room: who lives in the lane is asked and chosen now
 //   lane.update(dt)       every frame: whose turn it is, and whether somebody is in (js/hall-lane-people.js)
 //   lane.gone(id)         that door did not open: the light goes out, and nothing is said about why
 //   lane.tap(hit) -> bool      hit.kind 'sign'; 'home' (a dark one): it says that nobody lives there, and pressed again the
 //                         village opens, where I can open my own. When the neighbours could not be had it says that, and asks again
+//                         The sign: I walk there, and the village opens by itself
 //   lane.offer(rest) -> bool      its button in the row: at the sign, "more homes"
 // Hall.gardenHomes.choose(homes, n, turn, mine, hidden) -> [home | null] × n      who lives there, as said above. Pure
 "use strict";
@@ -69,15 +71,16 @@
     function update(dt) {
       if (!places().length) return;
       if (!people && H.lanePeople && h.net()) people = H.lanePeople.create({ net: h.net(), ids: () => [...ids().filter(Boolean), ...(h.member() ? [idOf(me.id)] : [])], near, onChange: map => { inside = map; show(); } });
+      if (atSign() && me0().still > 0.6 && !h.anyOpen()) h.pass();
       if (people) people.update(); since += dt; if (since < 0.5) return; since = 0;
       if (ids().join() !== living) look(); if (state === 'ok' && slot !== now10()) again();
     }
     // Ten minutes are over. The list is asked for again only when it is older than a quarter of an hour (neighbours()); if that fails the old one will do.
     async function again() { slot = now10(); const it = mark, r = await H.atelierData.neighbours(); if (it !== mark || !places().length) return; if (r.ok) homes = r.homes; settle(); }
     function open() { if (places().length && !h.held() && !h.anyOpen()) h.village(); }
-    const still = () => !me0().walking && !me0().seat && h.ready();
+    const still = () => !me0().walking && !me0().seat && h.ready(), atSign = () => !!world.sign && !me0().walking && !me0().seat && far(world.sign) < NEAR;
     function tap(hit) {
-      if (hit.kind === 'sign') { const k = world.sign; if (k && still() && far(k) < NEAR) open(); else if (k) { h.walk(k.stand); world.turnTo(k.stand.yaw); } return true; }
+      if (hit.kind === 'sign') { const k = world.sign; if (!k) return true; h.pass(); if (atSign()) open(); else { h.walk(k.stand, open); world.turnTo(k.stand.yaw); } return true; }
       if (hit.kind !== 'home') return false;
       // Before its door, a step off the stone; straight on to it.
       const k = hit.home, at = { x: k.x + Math.sin(k.yaw) * 1.85, z: k.z + Math.cos(k.yaw) * 1.85, yaw: k.yaw };
