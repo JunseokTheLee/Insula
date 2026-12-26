@@ -44,8 +44,8 @@
 //   js/hall-sky-air.js    (new) Hall.skyAir.create({ THREE, own, reduced }) -> { group, update(dt, state, eye, me), dispose() }: rain
 //                         and petals round the camera, one draw call each and none while there is none. Reduced motion: neither falls
 //   js/hall-sky-lamps.js  (new) Hall.skyLamps.create({ THREE, own, tools }) -> { group, set(list), update(dt, state), dispose() }
-//                         list: [{ x, y, z, r, color }] warm light round lamps, additive, all in ONE draw call, after the tint; and a soft pool of light on the
-//                         ground below each. Who has lamps says where: homes.lamps(), yards.lamps() (what stands in the
+//                         list: [{ x, y, z, r, color }] warm light round lamps, additive, after the tint, and a soft pool of light on the
+//                         ground below each: two draw calls, however many. Who has lamps says where: homes.lamps(), yards.lamps() (what stands in the
 //                         yards: Hall.yardLamps[key] = [{ x, y, z, r, color }] in the thing's own metres), land.lamps()
 //   js/hall-village-homes.js   the houses' windows shine: homes.lit(0…1), a uniform
 //   js/hall.js            says in one quiet line that the sky has changed (the first few times, like every hint); the option in the admin page
