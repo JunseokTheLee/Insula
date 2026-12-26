@@ -411,7 +411,7 @@
   let knocking = false;
   async function knock(next) {
     doorArmed = false; if (knocking) return; knocking = true; const here = room;
-    try { const open = await atelier.knock(next, here); if (!open && !next.mine) lane.gone(next.owner.id); if (!open || room !== here || moving || anyOpen()) return; } finally { knocking = false; }
+    try { const open = await atelier.knock(next, here); if (open === null && !next.mine) lane.gone(next.owner.id); if (!open || room !== here || moving || anyOpen()) return; } finally { knocking = false; }
     cross(next);
   }
   function cross(next, at = null) {
