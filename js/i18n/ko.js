@@ -748,6 +748,10 @@ function fmtShortDate(dateStr) {
   const d = new Date(dateStr);
   return d.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
 }
+// The time of day. Written out here: some browsers say "PM 2:15" in Korean.
+function fmtClock(d) {
+  return `${d.getHours() < 12 ? '오전' : '오후'} ${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
 // art_completed_date is a plain date (YYYY-MM-DD, no time/zone) — built from
 // its y/m/d parts directly rather than `new Date(dateStr)`, which parses a
 // bare date string as UTC midnight and can print a day early in any

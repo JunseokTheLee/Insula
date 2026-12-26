@@ -1,7 +1,7 @@
 // Top-nav notification bell + activity feed. Loaded on every page right
 // after js/auth.js, so it can lean on `me`, `window.authReady` and the
 // `weavo:authchange` event from there, plus cdnUrl/profileUrl/artworkUrl/
-// toast from common.js and tr/fmtShortDate/CURRENT_LANG from the i18n file.
+// toast from common.js and tr/fmtShortDate/fmtClock/CURRENT_LANG from the i18n file.
 //
 // Rows are produced server-side by the triggers in supabase_notifications.sql
 // — this file only ever reads them (RLS-scoped select), stamps read_at, and
@@ -162,6 +162,40 @@
     return row.submission_id ? artworkUrl(row.submission_id) : '#';
   }
 
+  // When it came: "3 min ago" within a week, after that the day and the time of
+  // day. The full date is in the tooltip. While the panel is open the words are
+  // kept up to date (tickTimes).
+  // (An i18n file from before 2026-12-26, still in a cache, has no fmtClock.)
+  const clock = d => (typeof fmtClock === 'function' ? ' ' + fmtClock(d) : '');
+  function whenText(iso) {
+    const at = new Date(iso), gone = Math.max(0, Date.now() - at); // the server's clock may be ahead of this one
+    if (isNaN(at)) return '';
+    const min = Math.floor(gone / 60000), hours = Math.floor(min / 60), days = Math.floor(hours / 24);
+    if (min < 1) return tr('agoNow');
+    if (hours < 1) return tr('agoMin', { n: min });
+    if (days < 1) return tr('agoHour', { n: hours });
+    if (days < 7) return tr('agoDay', { n: days });
+    return fmtShortDate(iso) + clock(at);
+  }
+  function timeEl(iso) {
+    const el = document.createElement('time');
+    const at = new Date(iso);
+    if (!isNaN(at)) {
+      el.dateTime = at.toISOString();
+      el.title = at.getFullYear() + ' · ' + fmtShortDate(iso) + clock(at);
+    }
+    el.textContent = whenText(iso);
+    return el;
+  }
+  function tickTimes() {
+    if (!panel.classList.contains('open')) return;
+    listEl.querySelectorAll('time').forEach(el => {
+      const text = whenText(el.dateTime);
+      if (text && text !== el.textContent) el.textContent = text;
+    });
+  }
+  setInterval(tickTimes, 20000);
+
   // Announcements are the one row an admin wrote by hand, so they read
   // differently from the rest: no actor avatar or "{name} did X" sentence —
   // the site's own mark, the headline the admin typed, and the body under
@@ -192,7 +226,7 @@
     }
     const time = document.createElement('div');
     time.className = 'notif-item-time';
-    time.textContent = fmtShortDate(row.created_at);
+    time.appendChild(timeEl(row.created_at));
     body.append(text, time);
     a.appendChild(body);
 
@@ -227,7 +261,7 @@
     // Under an English name (common.js shownName) also the username, which
     // belongs to one person only.
     const username = actor && actor.username && actor.username !== name ? actor.username + ' · ' : '';
-    time.textContent = username + fmtShortDate(row.created_at);
+    time.append(username, timeEl(row.created_at));
     body.append(text, time);
     a.appendChild(body);
 

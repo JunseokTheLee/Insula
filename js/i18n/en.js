@@ -747,6 +747,10 @@ function fmtShortDate(dateStr) {
   const d = new Date(dateStr);
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
+// The time of day.
+function fmtClock(d) {
+  return `${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'AM' : 'PM'}`;
+}
 // art_completed_date is a plain date (YYYY-MM-DD, no time/zone) — built from
 // its y/m/d parts directly rather than `new Date(dateStr)`, which parses a
 // bare date string as UTC midnight and can print a day early in any
