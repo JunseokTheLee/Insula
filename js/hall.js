@@ -336,6 +336,7 @@
     if (open === null) { moving = false; await enter(last && last !== next && last.kind !== 'atelier' ? last : byId.get('main') || rooms[0], { first }); return; }       // an address, and that atelier is shut
     if (zones) joinRooms({ rooms, byId, all });
     if (tray) { tray.close(); tray.update({}); } net.leave(); actors.clear(); if (greet) greet.leave(); if (feel) feel.leave(); garden.leave(); pads.leave(); box.leave(); atelier.leave(); flowers.clear(); if (eating) stopEating(); if (cats) cats.enter(null);
+    if (hour == null || next.kind === 'main') hour = H.turn ? H.turn() : 0;       // (the very moment the doors in there are given their artists)
     try { await world.openRoom(next, { rooms, from, at }); } catch (e) { console.error('hall room error:', e); fail('hallLoadFailed'); return; }
     if (room !== next) return;
     // Everybody comes in by the same door: a step to one side or the other, so
@@ -505,10 +506,13 @@
   // The next artwork along the walls, counted from `from`: the one shown
   // large, the one I am walking to, the one before me, or the nearest. After a
   // room's last one comes the first of the next room, and so on through the
-  // whole hall: the main rooms, the artists' in today's order (js/hall-core.js),
-  // and from the beginning. -> { art } in here, { next: Room, work } in another
+  // whole hall: the main rooms, the artists' (js/hall-core.js), and from the
+  // beginning. The artists' order changes every hour; mine is that of the doors
+  // I saw in the main room last, or a room would be left out, or come twice,
+  // when the clock strikes on the way. -> { art } in here, { next: Room, work } in another
   // one, or null. From the middle of the floor nobody is sent out of the room.
-  const tour = () => [...rooms.filter(r => r.kind === 'main'), ...H.artistRooms(rooms)].filter(r => r.works.length);
+  let hour = null;
+  const tour = () => [...rooms.filter(r => r.kind === 'main'), ...(H.artistRooms ? H.artistRooms(rooms, hour) : [])].filter(r => r.works.length);
   function onward(d, from) {
     const list = world.arts, m = actors.me; if (!list.length || moving) return null;
     const i = list.indexOf(from || (m.path && bound) || m.art), round = i < 0 || list[i + d] ? [] : tour(), n = round.length, here = round.findIndex(r => r.id === room.id);
