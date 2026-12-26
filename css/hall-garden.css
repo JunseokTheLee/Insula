@@ -206,7 +206,7 @@
 .hallg-word.gate{padding:2px 7px 1px;border-radius:10px;background:var(--h-milk);box-shadow:0 2px 0 var(--h-lip);font-size:12px;}
 /* The houses of the village: a name under the roof, in two lines at most; toward the sea it stands above. */
 .hallg-word.home{display:-webkit-box;overflow:hidden;box-sizing:border-box;width:max-content;padding:1px 3px 0;border-radius:9px;background:rgba(255,253,247,.88);-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:12px;line-height:1.15;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;transform:translate(-50%,0);}
-.hallg-word.home.long{font-size:10.5px;} .hallg-word.home.up{transform:translate(-50%,-100%);} .hallg-word.home.mine{background:var(--h-butter);font-size:13px;}
+.hallg-word.home.up{transform:translate(-50%,-100%);} .hallg-word.home.mine{background:var(--h-butter);font-size:13px;}
 .hallg-pin{position:absolute;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--h-ink);cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .hallg-pin::before{content:'';position:absolute;inset:2px;border-radius:50%;background:var(--h-milk);box-shadow:0 0 0 2px var(--h-ink),0 4px 0 1px rgba(90,63,48,.22);}
 .hallg-pin .hallg-svg{position:relative;font-size:31px;} .hallg-pin .hallg-svg .hi{display:block;font-size:1em;}
