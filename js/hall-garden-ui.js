@@ -261,11 +261,13 @@
     // The large view gives the focus back to the card as a whole: on to the artwork it was about.
     el.addEventListener('focus', () => { const n = left; left = null; if (n && n.isConnected) n.focus({ preventScroll: true }); });
 
+    // Whose yard it stands in, in the village (js/hall-village-plan.js). A door that is shut has no name.
+    const yardOf = p => (!(p.zone > 100) ? '' : p.mine ? tr('lotYardMine') : nameOf(p) ? tr('lotYard', { name: nameOf(p) }) : '');
     // What is worn is known by its kind and its first two colours (Look.flower).
     const isWorn = (p, worn) => { if (typeof worn !== 'string') return !!worn; const c = clean(p.colors), hex = i => String(c[i] || c[0] || '').slice(1).toLowerCase(); return worn.toLowerCase() === `${p.kind}.${hex(0)}.${hex(1)}`; };
     function fill({ plant: p, works, failed = false, worn, fruitNote = '', visit = false }) {
-      badge.replaceChildren(emblem(p)); title.textContent = words.title(p); title.classList.toggle('long', title.textContent.length > 26);
-      body.textContent = '';
+      badge.replaceChildren(emblem(p)); title.textContent = p.zone > 100 ? what(p) : words.title(p); title.classList.toggle('long', title.textContent.length > 26);
+      body.textContent = ''; const yard = yardOf(p); if (yard) { const line = make('p', 'hallg-yard'); line.append(icon('home'), make('span', '', yard)); body.append(line); }
       if (!grown(p)) {
         const box = make('div', 'hallg-secret'), text = make('div'), to = Math.max(1, p.max - p.stage);
         text.append(make('strong', '', tr('gardenSecret')), make('p', 'h-text', tr('gardenSecretText')));

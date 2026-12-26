@@ -158,6 +158,8 @@
 .hallg-colors{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;}
 .hallg-colors i{width:20px;height:20px;box-sizing:border-box;border:2.5px solid var(--h-ink);border-radius:58% 42% 55% 45%/48% 56% 44% 52%;} .hallg-colors i:nth-child(even){border-radius:44% 56% 47% 53%/56% 46% 54% 44%;}
 .hallg-wear{display:flex;max-width:100%;margin-inline:auto;white-space:normal;} .hallg-wear[aria-disabled]{cursor:default;}
+/* In the village: whose garden it stands in. */
+.hallg-yard{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:-4px;--font:var(--h-cute);font-size:17px;line-height:1.3;color:var(--h-ink-2);overflow-wrap:anywhere;} .hallg-yard .hi{flex:none;font-size:22px;}
 .hallg-many{--font:var(--h-cute);padding-top:14px;border-top:2px dashed var(--h-stitch);font-size:17px;line-height:1.4;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
 .hallg-card .hallg-some{margin-top:4px;font-size:14px;line-height:1.4;color:var(--h-ink-2);text-align:center;}
 .hallg-note{--font:var(--h-cute);padding:12px 8px 16px;font-size:16px;line-height:1.4;color:var(--h-ink-2);text-align:center;word-break:keep-all;}
@@ -202,6 +204,9 @@
 .hallg-word{position:absolute;transform:translate(-50%,-50%);--font:var(--h-cute);font-size:13px;line-height:1.2;white-space:nowrap;color:var(--h-ink);}
 .hallg-word.sea{padding:1px 9px 0;border-radius:10px;background:#e2f3f8;}
 .hallg-word.gate{padding:2px 7px 1px;border-radius:10px;background:var(--h-milk);box-shadow:0 2px 0 var(--h-lip);font-size:12px;}
+/* The houses of the village: a name under the roof, in two lines at most; toward the sea it stands above. */
+.hallg-word.home{display:-webkit-box;overflow:hidden;box-sizing:border-box;width:max-content;padding:1px 3px 0;border-radius:9px;background:rgba(255,253,247,.88);-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:12px;line-height:1.15;text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;transform:translate(-50%,0);}
+.hallg-word.home.up{transform:translate(-50%,-100%);} .hallg-word.home.mine{background:var(--h-butter);font-size:13px;}
 .hallg-pin{position:absolute;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--h-ink);cursor:pointer;-webkit-tap-highlight-color:transparent;}
 .hallg-pin::before{content:'';position:absolute;inset:2px;border-radius:50%;background:var(--h-milk);box-shadow:0 0 0 2px var(--h-ink),0 4px 0 1px rgba(90,63,48,.22);}
 .hallg-pin .hallg-svg{position:relative;font-size:31px;} .hallg-pin .hallg-svg .hi{display:block;font-size:1em;}

@@ -101,9 +101,9 @@
     // ---------- where ----------
     // Free places on the floor with something beside them. The same for everybody in this room.
     function places() {
-      const out = [], snug = [], wide = { x: world.settle(1e3, 0.01, 0.4).x, z: world.settle(0.01, 1e3, 0.4).z }, W = Math.max(1.2, wide.x), D = Math.max(1.2, wide.z), step = Math.max(0.45, Math.sqrt(4 * W * D / 1300)), G = world.room.kind === 'garden' ? H.gardenPlan : null;
+      const out = [], snug = [], wide = { x: world.settle(1e3, 0.01, 0.4).x, z: world.settle(0.01, 1e3, 0.4).z }, W = Math.max(1.2, wide.x), D = Math.max(1.2, wide.z), step = Math.max(0.45, Math.sqrt(4 * W * D / 1300)), G = world.room.kind === 'garden' ? H.gardenPlan : null, plots = !G ? [] : world.room.village && H.village ? H.village.PLOTS : G.PLOTS;
       const keep = [...world.doors.map(d => ({ x: d.x, z: d.z, r: (d.reach || 0.9) + 1.1 })), ...world.seats.map(s => ({ x: s.x, z: s.z, r: 1.15 })), ...[world.gift, world.sign, world.letter].filter(Boolean).map(k => ({ x: k.x, z: k.z, r: 1.4 })),
-        ...(G ? [...G.PLOTS.map(q => ({ x: q.x, z: q.z, r: G.ROOM[q.size].block + 0.75 })), ...G.PADS.map(q => ({ x: q.x, z: q.z, r: 1.6 }))] : [])];
+        ...plots.map(q => ({ x: q.x, z: q.z, r: G.ROOM[q.size].block + 0.75 })), ...(G && !world.room.village ? G.PADS.map(q => ({ x: q.x, z: q.z, r: 1.6 })) : [])];
       for (let x = -W; x <= W; x += step) for (let z = -D; z <= D; z += step) {
         const s = world.settle(x, z, 0.36); if (Math.hypot(s.x - x, s.z - z) > 0.02 || world.artAt(x, z) || keep.some(k => Math.hypot(k.x - x, k.z - z) < k.r)) continue;
         const b = world.settle(x, z, 0.8), q = { x, z }; out.push(q); if (Math.hypot(b.x - x, b.z - z) > 0.05) snug.push(q);
