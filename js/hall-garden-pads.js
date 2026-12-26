@@ -178,7 +178,7 @@
         if (Math.abs(p.v) + Math.abs(p.k - to) < 0.002) { p.k = to; p.v = 0; } p.mesh.scale.y = p.k;
       }
       // Up onto the cushion, a little into it.
-      for (const a of all) { let y = 0; for (const p of list) { const d = near(p, a.x, a.z); if (d < R + 0.12) y = Math.max(y, (TOP * p.k - 0.006) * smooth((R + 0.12 - d) / 0.2)); } a.doll.root.position.y = y; }
+      for (const a of all) { let y = 0; for (const p of list) { const d = near(p, a.x, a.z); if (d < R + 0.12) y = Math.max(y, (TOP * p.k - 0.006) * smooth((R + 0.12 - d) / 0.2)); } a.doll.root.position.y = (a.lift || 0) + y; }
     }
 
     button.onclick = h.sure(play);

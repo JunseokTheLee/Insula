@@ -1,0 +1,24 @@
+/* The snack whose effect is on just now, in a ring that gets shorter
+   (2026-12-26, js/hall-magic.js). On the page from the start, with a layer of
+   its own: shown and hidden by opacity (CLAUDE.md §7, Android). It stands
+   below the buttons at the top left, out of the way of everything that is
+   pressed while walking. */
+.hall-magic{
+  position:absolute;left:var(--h-edge);top:calc(var(--h-top) + 62px);display:grid;place-items:center;box-sizing:border-box;width:60px;height:60px;margin:0;padding:0;border:0;border-radius:50%;
+  background:var(--h-milk);color:var(--h-ink);cursor:pointer;box-shadow:0 4px 0 var(--h-lip),0 8px 18px var(--h-fall);
+  opacity:0;pointer-events:none;transform:translateZ(0);will-change:opacity;contain:layout style;transition:opacity .3s linear;
+}
+.hall-magic.on{opacity:1;pointer-events:auto;}
+.hall-magic:active > .hallu-item{transform:scale(.93);}
+.hall-magic svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:5;stroke-linecap:round;}
+.hall-magic circle:first-child{stroke:#f6e3c4;} .hall-magic circle:last-child{stroke:var(--h-coral);}
+.hall-magic .hi{position:absolute;right:-7px;bottom:-5px;font-size:25px;}
+.hall-magic:focus-visible{outline:3px solid var(--h-coral-lip);outline-offset:3px;}
+/* A phone: the way back to the main room is there, and the title beside it. */
+@media (max-width:640px) and (min-height:481px){ .hall-magic{top:calc(var(--h-top) + 118px);width:56px;height:56px;} }
+@media (max-height:480px){ .hall-magic{left:calc(var(--h-edge) + 58px);top:calc(var(--h-top) + 54px);width:52px;height:52px;} }
+.hall:is(.dressing,.changing) .hall-magic{opacity:0;pointer-events:none;}
+@media (prefers-reduced-motion:reduce){ .hall-magic{transition:none!important;} }
+
+/* In my bag: what each snack does, below its name. */
+.hallc-grid .h-tile > .hallp-does{display:grid;max-width:100%;margin-top:1px;color:var(--h-ink-2);font-size:12.5px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}

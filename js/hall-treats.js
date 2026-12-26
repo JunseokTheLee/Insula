@@ -1,44 +1,71 @@
-// Hall.treats — what a snack does once it is eaten up (2026-12-24): for a
-// minute, bubbles rise round whoever had a drink, something baked puts a
-// spring in the step, and a sweet leaves stars and hearts on the floor behind.
-// Seven snacks have something of their own (OWN below): cotton candy lifts you
-// off the floor, a cookie comes along as a friend, soda makes you hiccup
-// bubbles in every colour, popcorn goes on popping, ice cream leaves
-// snowflakes, a candy cane leaves canes, a doughnut makes you round and
-// wobbly. Needs hall-core.js and hall-catalog.js; used by hall-actors.js.
+// Hall.treats — what a snack does once it is eaten up (2026-12-24; for five
+// minutes since 2026-12-26). Fourteen looks for the twenty-nine snacks (LOOK
+// below): flowers come up wherever one walks, a kitten trots along behind, one
+// shrinks to half the size or rides on a little cloud, a cookie comes along as
+// a friend, popcorn goes on popping, and so on. Needs hall-core.js,
+// hall-catalog.js and hall-treat-models.js; used by hall-actors.js.
 // And what rises round somebody who has just said something with one press
 // (hall-feelings.js): hearts, stars, notes, sparkles and z's.
 //
-// It is only there to be looked at: nobody gets faster, gains points or
-// changes face. The body's colours are left alone too — they stand for the
-// artworks somebody has seen, never for what they have eaten.
+// Everything HERE is only there to be looked at: nobody walks faster or changes
+// face, and the body's colours are left alone — they stand for the artworks
+// somebody has seen, never for what they have eaten. Five minutes are long:
+// after the first one whatever pops, rises or makes a sound does so less often
+// (QUIET), and the last ten seconds it dies down by itself (LAST).
+//
+//   Hall.treats.of(key) => { look, power } | null       what the snack `key` does; null: no snack of ours
+//       look: how it shows, one of the kinds below (LOOK); different from snack to snack
+//       power: what it helps with meanwhile, by the catalogue's type alone, so that the server can
+//       say the same: 'paint' (drink) paint is gathered twice as fast | 'treasure' (bite) hidden
+//       things can be found | 'grow' (sweet) a watering counts twice. Nothing in this file acts on it.
+//   Hall.treats.helps = power => bool     whether that power is really there (the option is on, the database has it, I am
+//       signed in…). Whoever makes the powers sets it; false as it is, and then nothing on the screen promises one.
+//   actors.magic(id = null) => { key, other, look, power, pair, left, all } | null      (js/hall-actors.js)
+//       what somebody (null: I) has just now; left, all: seconds. actors.onTreat says when mine begins.
 //
 //   const treats = Hall.treats.create({ THREE, alone, together });     scene.add(treats.root)
 //       alone, together: seconds it lasts after eating by oneself, and with somebody (0 = never)
-//   treats.start(id, key, other) => kind | null     somebody has finished snack `key`; other: the snack
-//       of the one they ate with, or null. kind: 'bubbles' | 'steam' | 'bounce' | 'prints' |
-//       'float' | 'friend' | 'hiccup' | 'popcorn' | 'snow' | 'canes' | 'waddle'
-//       (the hall says what it is: hallTreat<Kind> in js/i18n)
+//   treats.start(id, key, other, mate) => kind | null     somebody has finished snack `key`; other: the snack
+//       of the one they ate with, or null; mate: that one's id. kind: 'bubbles' | 'steam' | 'bounce' | 'prints' |
+//       'float' | 'friend' | 'hiccup' | 'popcorn' | 'snow' | 'canes' | 'waddle' | 'flowers' | 'kitten' | 'tiny'
+//       (the hall says what it is: js/hall-magic.js)
+//   treats.resume(id, { key, other, left, mate })      it had begun before: I have come into a room where somebody has one, or
+//       have opened the page again. mate: the first MATE letters of the id are enough. Changes nothing where it is known already
+//       (what I am told may be too short after a lost connection, never too long: the longer of the two is right)
+//   treats.now(id)               { key, other, look, power, pair, left, all, until, mate } | null; until: Date.now() of its end
 //   treats.mood(id)              how that one moves meanwhile, for doll.mood: 'bounce' | 'float' | 'waddle' | null
+//   treats.size(id)              how large it should be: 1, or TINY
 //   treats.onHiccup = id => {}   somebody hiccups now
 //   treats.puff(id, shape, to)   shape: 'heart' | 'star' | 'note' | 'spark' | 'zz'; two seconds of them (z's: until it
 //       wakes) round that one, wherever they walk. to: whom it was said to, or null: some hearts and stars fly
 //       over to them, sparkles come up round them too
 //   treats.stop(id)              they have left the room · treats.clear()  everybody but `keep` has
 //   treats.update(dt, people, camera)
-//       people: [{ id, x, z, yaw, up, walking }] — up: how high a bench lifts them
+//       people: [{ id, x, z, yaw, up, walking, size, air }] — up: how high a bench lifts them; size: of the doll, 1 or
+//       smaller; air: 0 … 1, how far it floats; hidden: not drawn, for it stands before the camera
 //
-// Nothing here is sent. Everybody sees who eats what as it is (js/hall-net.js),
-// so every screen works out the end of a meal, and what follows, by itself.
+// TWO WHO ATE TOGETHER (within a few steps, for a while, js/hall-actors.js)
+// are joined by a ribbon in the colours of both snacks as long as they are
+// within NEAR metres of one another, and leave hearts and flowers behind when
+// they walk side by side. Further apart it lets go, and comes back when they meet.
 //
-// COST. One instanced mesh per shape, drawn only while there is one of it:
-// ten draw calls at most, however many people have eaten or said something, and one for every
-// cookie that has come along. Things grow and
-// shrink instead of fading, so none of them needs a material of its own.
+// No message of its own is sent for any of this. Everybody sees who eats what
+// (js/hall-net.js), so every screen works out the end of a meal, and what
+// follows, by itself; whoever comes in later is told in the greeting that is
+// sent anyway. Time is the clock's, not that of the drawn frames: a tab in the
+// background, or a picture over the hall, does not make it last longer.
+//
+// COST. One instanced mesh per shape, drawn only while there is one of it,
+// however many people have eaten or said something. Things grow and shrink
+// instead of fading, so none of them needs a material of its own.
 "use strict";
 (function (H) {
   const { TAU, clamp, smooth } = H.util;
-  const MOST = 120;            // of one shape at once
+  const MOST = 120, BLOOMS = 420;            // of one shape at once; flowers
+  const TINY = 0.55, QUIET = 60, LAST = 10;  // the size; seconds after which it calms down; seconds before the end in which it dies down
+  const NEAR = [5.6, 6.4], MATE = 8;         // metres: the ribbon joins two again, lets go; letters of an id that are sent
+  const FLOWER_STEP = 0.24;    // metres from one flower to the next, left and right in turn
+  const MEADOW = ['#fffaf0', '#ffd23f', '#ff9db5', '#b79bea'];      // …among those in the snack's own colour
   const STEP = 0.36, SNOW_STEP = 0.46, CANE_STEP = 0.40;       // metres between two prints; snowflakes and canes are larger
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -55,12 +82,19 @@
     omegi_tteok: ['#a5604f', '#8cc276'], bing_tteok: ['#e0c08a', '#a8d8a0'], gwajeul: ['#ffb04a', '#ffe6b0'], bori_gaeyeok: ['#cfa06c', '#f2deba'], dangyuja_tea: ['#ffc63d', '#ffe699'],
   };
   const PLAIN = ['#ffc861', '#fff0cc'], PINK = '#ff8fa3';
+  // A NEW SNACK needs a line in LOOK; without one it is what its type gives.
   const KIND = { drink: 'bubbles', bite: 'bounce', sweet: 'prints' };
-  const OWN = { cocoa: 'steam', cocoa_marsh: 'steam', barley_tea: 'steam', dangyuja_tea: 'steam', candy_cane: 'canes', cotton_candy: 'float', cookie: 'friend', soda: 'hiccup', popcorn: 'popcorn', ice_cream: 'snow', donut: 'waddle' };
-  const MOOD = { bounce: 'bounce', float: 'float', waddle: 'waddle' };
+  const LOOK = {
+    juice_orange: 'bubbles', milk_banana: 'kitten', milk_strawberry: 'flowers', cocoa: 'steam', soda: 'hiccup', barley_tea: 'steam', cocoa_marsh: 'float', bori_gaeyeok: 'bubbles', dangyuja_tea: 'flowers',
+    cookie: 'friend', gingerbread: 'friend', chips: 'bounce', popcorn: 'popcorn', pretzel: 'bounce', donut: 'waddle', omegi_tteok: 'waddle', bungeoppang: 'kitten', tangerine: 'flowers', bing_tteok: 'flowers',
+    macaron: 'float', cotton_candy: 'float', candy: 'tiny', jelly: 'tiny', lollipop: 'prints', chocolate: 'prints', ice_cream: 'snow', candy_cane: 'canes', yule_log: 'kitten', gwajeul: 'popcorn',
+  };
+  const POWER = { drink: 'paint', bite: 'treasure', sweet: 'grow' };
+  function of(key) { const i = window.hallItem(key); return i && POWER[i.type] ? { look: LOOK[key] || KIND[i.type], power: POWER[i.type] } : null; }
+  const MOOD = { bounce: 'bounce', waddle: 'waddle', ...(CALM ? null : { float: 'float' }) };
   const RAINBOW = ['#ff9aa8', '#ffc078', '#ffe27a', '#9fe0a4', '#8fd0f5', '#c9a9f2'];
 
-  H.treats = { create };
+  H.treats = { create, of, helps: () => false, MATE };
 
   // ---------- the shapes, each 1 across ----------
   // A ring of colour with a glint in it; and a puff, a little round cloud. Both
@@ -152,80 +186,121 @@
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); return g;
   }
 
-  // The cookie that comes along: round as a wheel, with the doll's own eyes and
-  // cheeks, on two feet. It looks toward -z, the floor is at y = 0.
-  function friend(THREE) {
-    const s = H.sculpt(THREE), y = 0.19, up = { rx: Math.PI / 2 };
-    s.cyl(0, y, 0, 0.128, 0.128, 0.050, 0xecbd82, up); s.ring(0, y, 0, 0.126, 0.026, 0xdba062, up);
-    for (const [x, h, r] of [[-0.062, 0.082, 0.019], [0.040, 0.092, 0.017], [0.098, 0.050, 0.013], [0.030, -0.088, 0.018], [-0.050, -0.078, 0.014]])
-      for (const z of [-0.026, 0.026]) s.ball(x, y + h, z, r, r, 0.012, 0x6b4129, { seg: 8 });
-    for (const q of [-1, 1]) {
-      s.ball(q * 0.040, y + 0.012, -0.030, 0.014, 0.021, 0.008, 0x3d2a22, { seg: 10 }); s.ball(q * 0.072, y - 0.016, -0.028, 0.017, 0.011, 0.005, 0xff9d8a, { seg: 10 });
-      s.ball(q * 0.050, 0.032, -0.010, 0.032, 0.030, 0.042, 0xdba062, { seg: 10 });
-    }
-    return s.geometry();
-  }
-
-  function create({ THREE, alone = 60, together = 120 }) {
-    const root = new THREE.Group(), meshes = {}, bits = { bubble: [], puff: [], corn: [], flake: [], cane: [], star: [], heart: [], note: [], spark: [], zz: [] }, on = new Map(), says = new Map(), friends = [];
-    let body = null;            // of all cookies
+  function create({ THREE, alone = 300, together = 300 }) {
+    const root = new THREE.Group(), meshes = {}, bits = { bubble: [], puff: [], corn: [], flake: [], cane: [], star: [], heart: [], note: [], spark: [], zz: [], bloom: [] }, on = new Map(), says = new Map(), friends = [], ribbons = new Map();
+    const models = H.treatModels.create({ THREE, root, calm: CALM });
     const M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), T = new THREE.Quaternion(), K = new THREE.Color(), V = new THREE.Vector3();
     const Z = new THREE.Vector3(0, 0, 1), FLAT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), UP = new THREE.Vector3(0, 1, 0);
     const between = (a, b) => a + Math.random() * (b - a), any = list => list[Math.floor(Math.random() * list.length)];
 
     function meshOf(shape) {
       if (meshes[shape]) return meshes[shape];
+      if (shape === 'bloom') {         // the stalk stands where its flower does
+        const { bloom, stalk } = models.flower(), of = g => { const m = new THREE.InstancedMesh(g, models.material(), BLOOMS); m.frustumCulled = false; m.count = 0; root.add(m); return m; };
+        const m = meshes.bloom = of(bloom), k = m.userData.stalk = of(stalk); m.setColorAt(0, K.set(0xffffff)); k.instanceMatrix = m.instanceMatrix; return m;
+      }
       const drawn = shape === 'cane' ? cane : shape === 'flake' ? flake : null, snow = !!drawn, cut = { star, heart, note, spark, zz: zed }[shape], flat = snow || !!cut, geo = snow ? drawn(THREE) : cut ? cut(THREE) : new THREE.PlaneGeometry(1, 1);
       const mat = new THREE.MeshBasicMaterial(snow ? { side: THREE.DoubleSide, vertexColors: true, transparent: true, depthWrite: false } : flat ? { side: THREE.DoubleSide } : { map: picture(THREE, shape), transparent: true, depthWrite: false });
       const m = meshes[shape] = new THREE.InstancedMesh(geo, mat, MOST); m.frustumCulled = false; m.renderOrder = flat && !snow ? 0 : 5; m.count = 0; m.setColorAt(0, K.set(0xffffff)); root.add(m);
       return m;
     }
     // vx, vy, vz: metres a second; spin: how it lies or turns; floor: a print
-    function add(shape, b) { const l = bits[shape]; if (l.length >= MOST) l.shift(); l.push({ t: 0, vx: 0, vy: 0, vz: 0, sway: 0, spin: 0, w: Math.random() * TAU, floor: false, ...b }); }
+    function add(shape, b) { const l = bits[shape]; if (l.length >= (shape === 'bloom' ? BLOOMS : MOST)) l.shift(); l.push({ t: 0, vx: 0, vy: 0, vz: 0, sway: 0, spin: 0, w: Math.random() * TAU, floor: false, ...b }); }
 
-    function start(id, key, other = null) {
-      const item = window.hallItem(key), seconds = other ? together : alone; if (!item || !KIND[item.type] || !(seconds > 0)) return null;
-      const kind = OWN[key] || KIND[item.type], own = COLORS[key] || PLAIN;
-      const e = { kind, left: seconds, pair: !!other, colors: other && other !== key ? [...own, ...(COLORS[other] || PLAIN)] : own, wait: 0, love: 0.4, walked: 0, foot: 1, x: null, z: null, hello: true, pal: null };
+    function start(id, key, other = null, mate = null, left = Infinity) {
+      const what = of(key), all = other ? together : alone; if (!what || !(all > 0)) return null; left = Math.min(all, left); if (!(left > 0)) return null;
+      const kind = what.look, own = COLORS[key] || PLAIN;
+      const e = { kind, key, other, mate: mate ? String(mate).slice(0, MATE) : null, all, until: Date.now() + left * 1000, pair: !!other, colors: other && other !== key ? [...own, ...(COLORS[other] || PLAIN)] : own, wait: 0, love: 0.4, walked: 0, foot: 1, side: 0, x: null, z: null, hello: left > all - 3, pal: null };
+      // The same again only begins anew: what comes along stays.
+      const old = on.get(id); if (old && old.pal && old.kind === kind) { e.pal = old.pal; old.pal = null; }
       treated(id); on.set(id, e); return kind;
     }
+    function resume(id, w) {
+      if (!w || !of(w.key)) return; const other = w.other && of(w.other) ? w.other : null, left = Number(w.left), e = on.get(id); if (!(left > 0)) return;
+      if (e && e.key === w.key && Math.min(e.all, left) - leftOf(e) < 10 && (!other || e.other)) { if (w.mate) e.mate = String(w.mate).slice(0, MATE); return; }
+      start(id, w.key, other, w.mate || null, left);
+    }
+    const leftOf = e => Math.max(0, (e.until - Date.now()) / 1000);
+    // How much of it there still is, at the very end; how lively it is by now.
+    const ebb = e => smooth(leftOf(e) / LAST), lively = e => (e.all - leftOf(e) < QUIET ? 1 : 0.5);
     function stop(id) { says.delete(id); says.delete('for ' + id); treated(id); }
     function treated(id) { const e = on.get(id); if (e) { if (e.pal) e.pal.bye = 0; on.delete(id); } }
     // Somewhere else, all at once: whoever stays has a cookie that comes in with them.
-    function clear(keep) {
+    function clear(keep = null) {
       for (const id of [...on.keys()]) if (id !== keep) on.delete(id); says.clear(); for (const s in bits) bits[s].length = 0;
-      for (const f of friends.splice(0)) root.remove(f.mesh); const e = on.get(keep); if (e) { e.pal = null; e.x = null; } draw(null);
+      friends.length = 0; ribbons.clear(); pals(); models.ribbons([]); models.clouds([]); const e = on.get(keep); if (e) { e.pal = null; e.x = null; } draw(null);
     }
 
-    // ---- the cookie ----
-    // It trots a little behind, to one side, and stands by when its owner
-    // stands. When the time is up it hops, waves with its whole body, and is gone.
+    // ---- who comes along: the cookie, the kitten ----
+    // They trot a little behind, to one side, and stand by when their owner
+    // stands; the kitten sits down then. When the time is up the cookie hops
+    // and waves with its whole body, the kitten trots off, and they are gone.
     function pal(e, p) {
-      if (!body) { body = friend(THREE); body.userData.shared = true; }
-      const mesh = new THREE.Mesh(body, H.matt(THREE)), f = { mesh, x: p.x + 0.5, z: p.z + 0.35, yaw: p.yaw, t: 0, step: 0, go: 0, bye: null };
-      if (!p.up) { const at = behind(p); f.x = at.x; f.z = at.z; } root.add(mesh); friends.push(f); return f;
+      const cat = e.kind === 'kitten', f = { cat, x: p.x + 0.5, z: p.z + 0.35, yaw: p.yaw, t: 0, step: 0, go: 0, sit: 0, rest: 0, bye: null, coat: H.util.hash(p.id) % 3 };
+      if (!p.up) { const at = behind(p, cat); f.x = at.x; f.z = at.z; } friends.push(f); return f;
     }
-    function behind(p) { const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), back = p.walking ? 0.72 : 0.12, side = p.walking ? 0.22 : 0.70; return { x: p.x - fx * back - fz * side, z: p.z - fz * back + fx * side }; }
+    function behind(p, cat) { const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), back = p.walking ? (cat ? 0.80 : 0.72) : cat ? -0.05 : 0.12, side = p.walking ? (cat ? -0.34 : 0.22) : cat ? -0.62 : 0.70; return { x: p.x - fx * back - fz * side, z: p.z - fz * back + fx * side }; }
+    function pals() {
+      const cookies = [], cats = [];
+      for (const f of friends) {
+        if (f.cat) { cats.push({ x: f.x, z: f.z, yaw: f.yaw, size: 1.35 * f.size, step: f.step, go: Math.min(1, f.go / 0.7), sit: f.sit, t: f.t, coat: f.coat }); continue; }
+        const go = Math.min(1, f.go / 0.8), hop = Math.abs(Math.sin(f.step)) * go;
+        cookies.push({ x: f.x, z: f.z, y: (CALM ? 0.35 : 1) * (0.085 * hop + 0.07 * f.wave * Math.abs(Math.sin(f.bye * 9.7))), pitch: -0.10 * go, yaw: f.yaw, roll: (CALM ? 0.4 : 1) * (0.16 * Math.sin(f.step) * go + 0.34 * f.wave * Math.sin(f.bye * 9.7) + 0.05 * Math.sin(f.t * 1.9) * (1 - go)), size: 1.25 * f.size });
+      }
+      models.cookies(cookies); models.kittens(cats);
+    }
     // (standing, it looks at whoever is looking: from behind one would never see its face)
     function trot(f, p, dt, camera) {
       f.t += dt;
       if (p && !p.up) {
-        const to = behind(p), dx = to.x - f.x, dz = to.z - f.z, d = Math.hypot(dx, dz), far = d > (f.go > 0.1 ? 0.06 : 0.30);
+        const to = behind(p, f.cat), dx = to.x - f.x, dz = to.z - f.z, d = Math.hypot(dx, dz), far = d > (f.go > 0.1 ? 0.06 : 0.30);
         if (d > 5) { f.x = to.x; f.z = to.z; }
         f.go = H.util.ease(f.go, far ? Math.min(4.6, 0.7 + d * 3.4) : 0, 0.12, dt); if (d > 0.01) { const k = Math.min(1, f.go * dt / d); f.x += dx * k; f.z += dz * k; }
         const face = f.go > 0.25 ? H.util.heading(0, 0, dx, dz) : H.util.heading(f.x, f.z, camera.position.x, camera.position.z); f.yaw += clamp(H.util.turnTo(face, f.yaw), -7 * dt, 7 * dt);
-      } else f.go = H.util.ease(f.go, 0, 0.12, dt);
-      f.step += dt * (5 + f.go * 3.2);
-      const gone = f.bye == null ? 0 : (f.bye += dt), go = Math.min(1, f.go / 0.8), hop = Math.abs(Math.sin(f.step)) * go, wave = f.bye != null && gone < 1.3 ? 1 : 0, size = smooth(f.t / 0.35) * (f.bye == null ? 1 : 1 - smooth((gone - 1.3) / 0.35));
-      f.mesh.position.set(f.x, (CALM ? 0.35 : 1) * (0.085 * hop + 0.07 * wave * Math.abs(Math.sin(gone * 9.7))), f.z);
-      f.mesh.rotation.set(-0.10 * go, f.yaw, (CALM ? 0.4 : 1) * (0.16 * Math.sin(f.step) * go + 0.34 * wave * Math.sin(gone * 9.7) + 0.05 * Math.sin(f.t * 1.9) * (1 - go)));
-      f.mesh.scale.setScalar(Math.max(1e-3, 1.25 * size)); return f.bye == null || gone < 1.65;
+      } else if (f.cat && f.bye != null) { f.go = H.util.ease(f.go, 1.5, 0.3, dt); f.x -= Math.sin(f.yaw) * f.go * dt; f.z -= Math.cos(f.yaw) * f.go * dt; }
+      else f.go = H.util.ease(f.go, 0, 0.12, dt);
+      f.step += dt * (f.cat ? 2 + f.go * 7.5 : 5 + f.go * 3.2);
+      f.rest = f.go > 0.12 ? 0 : f.rest + dt; f.sit = clamp(f.sit + (f.rest > 0.6 && f.bye == null ? dt : -dt * 2.2) / 0.55, 0, 1);
+      const gone = f.bye == null ? 0 : (f.bye += dt); f.wave = f.bye != null && gone < 1.3 ? 1 : 0; f.size = smooth(f.t / 0.35) * (f.bye == null ? 1 : 1 - smooth((gone - 1.3) / 0.35));
+      return f.bye == null || gone < 1.65;
     }
 
+    // ---- two who have eaten together ----
+    // (each has to be the other's: nobody is tied to somebody who only says so)
+    const mateOf = (e, id, people) => { const o = e && e.pair && e.mate ? people.find(q => q.id !== id && String(q.id).slice(0, MATE) === e.mate) : null, f = o && on.get(o.id); return f && f.mate === String(id).slice(0, MATE) ? o : null; };
+    function together2(dt, people, camera) {
+      const now = new Set();
+      for (const p of people) {
+        const e = on.get(p.id), o = mateOf(e, p.id, people), f = o && on.get(o.id); if (!f || !f.pair) continue;
+        const [a, b, ea, eb] = String(p.id) < String(o.id) ? [p, o, e, f] : [o, p, f, e], id = a.id + '|' + b.id, d = Math.hypot(a.x - b.x, a.z - b.z), r = ribbons.get(id); if (now.has(id)) continue;
+        if (d < NEAR[r && r.on ? 1 : 0]) { now.add(id); if (!r) ribbons.set(id, { on: true, k: 0, t: 0, d, ids: [a.id, b.id], colors: [ea.colors[0], ea.colors[1], eb.colors[0], eb.colors[1]], walked: 0, x: a.x, z: a.z, n: 0, heart: 1.5 }); else r.on = true; }
+      }
+      const list = [];
+      for (const [id, r] of [...ribbons]) {
+        const [a, b] = r.ids.map(i => people.find(q => q.id === i)); if (!a || !b) { ribbons.delete(id); continue; }
+        const e = on.get(a.id), f = on.get(b.id); if (!now.has(id)) r.on = false; r.t += dt; r.d = Math.hypot(a.x - b.x, a.z - b.z);
+        // (side by side there is no room for it: only where some air is between them)
+        const want = r.on && !a.hidden && !b.hidden ? smooth((r.d - 0.85) / 0.4) * (e && f ? Math.min(ebb(e), ebb(f)) : 0) : 0; r.k = clamp(r.k + clamp(want - r.k, -dt / 0.6, dt / 0.6), 0, 1); if (!r.on && r.k <= 0) { ribbons.delete(id); continue; }
+        if (r.k > 0.01) {
+          const ux = (b.x - a.x) / (r.d || 1), uz = (b.z - a.z) / (r.d || 1), end = (p, q) => ({ x: p.x + ux * 0.34 * p.size * q, y: p.up + (p.lift || 0) + 0.50 * p.size, z: p.z + uz * 0.34 * p.size * q }); list.push({ a: end(a, 1), b: end(b, -1), k: r.k, t: r.t, colors: r.colors });
+          if ((r.heart -= dt * (CALM ? 0.5 : 1)) <= 0) { r.heart = between(3, 5); add('heart', { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, y: 0.95 + 0.07 * r.d, vy: 0.26, sway: 0.05, life: 2, size: between(0.15, 0.19), color: PINK, spin: between(-0.2, 0.2) }); }
+        }
+        // Side by side: hearts where the two have walked, a flower between them.
+        const moved = Math.hypot(a.x - r.x, a.z - r.z); r.x = a.x; r.z = a.z;
+        if (!r.on || !a.walking || !b.walking || a.up || b.up || r.d > 2 || moved > 1 || Math.abs(H.util.turnTo(a.yaw, b.yaw)) > 0.7) { r.walked = 0; continue; }
+        if ((r.walked += moved) < 0.42) continue; r.walked = 0; const n = r.n++;
+        for (const p of [a, b]) add('heart', { x: p.x + Math.sin(p.yaw) * 0.1, z: p.z + Math.cos(p.yaw) * 0.1, y: 0.0145, life: 9, size: between(0.19, 0.24), color: n % 2 ? PINK : '#ffb3c0', spin: p.yaw + between(-0.3, 0.3), floor: true });
+        if (r.d > 0.7) grow((a.x + b.x) / 2, (a.z + b.z) / 2, r.colors[n % 4], camera, 12);
+      }
+      models.ribbons(list, camera);
+    }
+    // A flower comes up there, its face more or less toward whoever is looking.
+    function grow(x, z, color, camera, life) { add('bloom', { x, z, y: 0, life: life + between(-2, 2), size: between(0.17, 0.27), color, spin: Math.atan2(camera.position.x - x, camera.position.z - z) + between(-0.7, 0.7), stands: true }); }
+
     // One moment of somebody's treat: what comes into the air, or onto the floor.
-    function live(e, p, dt) {
+    function live(e, p, dt, camera) {
       const moved = e.x == null ? 0 : Math.hypot(p.x - e.x, p.z - e.z); e.x = p.x; e.z = p.z;
-      const rate = (e.pair ? 1.6 : 1) * (CALM ? 0.5 : 1), round = (r, a = Math.random() * TAU) => ({ x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r });
+      const rate = lively(e) * (CALM ? 0.5 : 1) * Math.max(0.05, ebb(e)), round = (r, a = Math.random() * TAU) => ({ x: p.x + Math.cos(a) * r, z: p.z + Math.sin(a) * r });
       // Right after the last bite, a small burst.
       if (e.hello) {
         e.hello = false;
@@ -240,7 +315,7 @@
         e.walked = moved < 1 ? e.walked + moved : 0;             // (put somewhere else at once: no print on the way)
         if (p.walking && !p.up && e.walked >= STEP) {
           e.walked = 0; e.foot = -e.foot; const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), s = e.foot * 0.12;
-          const print = (q, size) => add(q, { x: p.x - fx * 0.1 - fz * s, z: p.z - fz * 0.1 + fx * s, y: 0.0135, life: e.pair ? 7 : 5, size, color: any(e.colors), spin: p.yaw + between(-0.3, 0.3), floor: true });
+          const print = (q, size) => add(q, { x: p.x - fx * 0.1 - fz * s, z: p.z - fz * 0.1 + fx * s, y: 0.0135, life: 7, size, color: any(e.colors), spin: p.yaw + between(-0.3, 0.3), floor: true });
           print(e.foot > 0 ? 'star' : 'heart', between(0.21, 0.26));
         } else if (!p.walking && e.wait <= 0) {
           e.wait = between(0.5, 0.9); add(any(['star', 'heart']), { ...round(between(0.44, 0.60)), y: p.up + between(0.4, 1), vy: 0.26, life: 1.8, size: between(0.09, 0.13), color: any(e.colors), spin: between(-0.4, 0.4) });
@@ -249,27 +324,33 @@
         e.walked = moved < 1 ? e.walked + moved : 0;
         if (p.walking && !p.up && e.walked >= SNOW_STEP) { e.walked = 0; e.foot = -e.foot; const s = e.foot * 0.15; add('flake', { x: p.x + Math.cos(p.yaw) * s, z: p.z - Math.sin(p.yaw) * s, y: 0.0135, life: e.pair ? 8 : 6, size: between(0.36, 0.42), color: '#ffffff', spin: Math.random() * TAU, floor: true }); }
         while (e.wait <= 0) { e.wait += between(0.22, 0.38); add('flake', { ...round(between(0.46, 0.80)), y: p.up + between(1.15, 1.75), vy: -between(0.28, 0.42), sway: 0.09, life: between(2.8, 3.6), size: between(0.13, 0.19), color: '#ffffff', spin: Math.random() * TAU }); }
+      } else if (e.kind === 'flowers') {
+        e.walked = moved < 1 ? e.walked + moved : 0;
+        if (p.walking && !p.up && e.walked >= FLOWER_STEP) { e.walked = 0; e.foot = -e.foot; e.side = (e.side + 1) % 3; const s = e.foot * (0.15 + 0.10 * e.side), back = 0.22, fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw); grow(p.x - fx * back - fz * s, p.z - fz * back + fx * s, Math.random() < 0.55 ? e.colors[0] : any(MEADOW), camera, 20); }
+        else if (!p.walking && e.wait <= 0) { e.wait = between(1.4, 2.4); add('star', { ...round(between(0.44, 0.60)), y: p.up + between(0.3, 0.8), vy: 0.22, sway: 0.05, life: 2, size: between(0.07, 0.10), color: any(e.colors), spin: between(-0.4, 0.4) }); }
+      } else if (e.kind === 'tiny') {                              // now and then a glint, or one would lose sight of so small a doll
+        while (e.wait <= 0) { e.wait += between(0.5, 0.9); add('spark', { ...round(between(0.26, 0.42)), y: p.up + between(0.15, 0.75), vy: 0.10, life: between(0.7, 1), size: between(0.09, 0.15), color: any(e.colors), spin: between(-0.2, 0.2) }); }
       } else if (e.kind === 'canes') {                             // one after every step, its hook ahead
         e.walked = moved < 1 ? e.walked + moved : 0;
         if (p.walking && !p.up && e.walked >= CANE_STEP) { e.walked = 0; e.foot = -e.foot; const s = e.foot * 0.13; add('cane', { x: p.x + Math.cos(p.yaw) * s, z: p.z - Math.sin(p.yaw) * s, y: 0.0135, life: e.pair ? 8 : 6, size: between(0.36, 0.40), color: '#ffffff', spin: p.yaw + e.foot * 0.22, floor: true }); }
         else if (!p.walking && e.wait <= 0) { e.wait = between(0.6, 1); add('cane', { ...round(between(0.46, 0.62)), y: p.up + between(0.4, 1), vy: 0.24, sway: 0.03, life: 1.9, size: between(0.17, 0.21), color: '#ffffff', spin: between(-0.4, 0.4) }); }
       } else if (e.kind === 'popcorn') {
-        while (e.wait <= 0) { e.wait += between(0.5, 1.1); for (let i = Math.random() < 0.35 ? 2 : 1; i--;) { const a = Math.random() * TAU, v = between(0.35, 0.75); add('corn', { ...round(0.16, a), y: p.up + 1.24, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: between(1.5, 2.1), fall: 4.4, floorAt: 0.05, life: between(2, 2.6), size: between(0.15, 0.20), color: '#ffffff', spin: a, turn: between(-7, 7) }); } }
+        while (e.wait <= 0) { e.wait += between(0.6, 1.2) * (lively(e) < 1 ? 1.6 : 1); for (let i = Math.random() < 0.35 ? 2 : 1; i--;) { const a = Math.random() * TAU, v = between(0.35, 0.75); add('corn', { ...round(0.16, a), y: p.up + 1.24, vx: Math.cos(a) * v, vz: Math.sin(a) * v, vy: between(1.5, 2.1), fall: 4.4, floorAt: 0.05, life: between(2, 2.6), size: between(0.15, 0.20), color: '#ffffff', spin: a, turn: between(-7, 7) }); } }
       } else if (e.kind === 'hiccup') {
         if (e.wait <= 0) {
-          e.wait = between(3.6, 5.2); if (treats.onHiccup) treats.onHiccup(p.id); const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), first = Math.floor(Math.random() * 6);
+          e.wait = lively(e) < 1 ? between(9, 13) : between(3.6, 5.2); if (treats.onHiccup) treats.onHiccup(p.id); const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), first = Math.floor(Math.random() * 6);
           for (let i = 0; i < 6; i++) { const s = between(-0.16, 0.16); add('bubble', { x: p.x + fx * 0.46 - fz * s, z: p.z + fz * 0.46 + fx * s, y: p.up + between(0.78, 0.92), vx: fx * between(0.05, 0.28) - fz * s, vz: fz * between(0.05, 0.28) + fx * s, vy: between(0.16, 0.40), sway: 0.06, life: between(2.6, 3.8), size: between(0.10, 0.20), color: RAINBOW[(first + i) % 6], pops: true, late: i * 0.07 }); }
         }
-      } else if (e.kind === 'friend') {
+      } else if (e.kind === 'friend' || e.kind === 'kitten') {
         if (!e.pal) e.pal = pal(e, p);
       } else if (e.kind === 'float') {                             // wisps of candy under the feet
         if (p.walking && !p.up) while (e.wait <= 0) { e.wait += between(0.18, 0.30); add('puff', { ...round(between(0.06, 0.20)), y: 0.07, vy: 0.03, sway: 0.03, life: 1.5, size: between(0.14, 0.22), color: any(e.colors), grows: true }); }
         else if (e.wait <= 0) { e.wait = between(0.5, 0.9); add('puff', { ...round(between(0.20, 0.42)), y: p.up + 0.06, vy: 0.10, sway: 0.05, life: 1.8, size: between(0.10, 0.17), color: any(e.colors), grows: true }); }
       } else if (p.walking && e.wait <= 0) {                       // crumbs of joy, thrown up by every bounce
-        e.wait = 0.30; for (let i = 0; i < 2; i++) { const a = Math.random() * TAU; add('star', { ...round(0.26, a), y: p.up + 0.08, vx: Math.cos(a) * 0.45, vz: Math.sin(a) * 0.45, vy: 0.85, fall: 2.3, life: 0.8, size: between(0.08, 0.11), color: any(e.colors), spin: a }); }
+        e.wait = 0.30; for (let i = 0; i < 3; i++) { const a = Math.random() * TAU; add('star', { ...round(0.26, a), y: p.up + 0.08, vx: Math.cos(a) * 0.45, vz: Math.sin(a) * 0.45, vy: 0.85, fall: 2.3, life: 0.8, size: between(0.11, 0.16), color: any(e.colors), spin: a }); }
       }
       // Whoever has eaten with somebody has hearts about them, whatever it was.
-      if (e.pair && (e.love -= dt * (CALM ? 0.5 : 1)) <= 0) { e.love = between(0.9, 1.5); add('heart', { ...round(between(0.42, 0.55)), y: p.up + between(0.95, 1.25), vy: 0.3, sway: 0.05, life: 2, size: between(0.13, 0.18), color: PINK, spin: between(-0.25, 0.25) }); }
+      if (e.pair && (e.love -= dt * (CALM ? 0.5 : 1)) <= 0 && leftOf(e) > LAST) { e.love = lively(e) < 1 ? between(4, 7) : between(1.6, 2.6); add('heart', { ...round(between(0.42, 0.55)), y: p.up + between(0.95, 1.25), vy: 0.3, sway: 0.05, life: 2, size: between(0.13, 0.18), color: PINK, spin: between(-0.25, 0.25) }); }
     }
     // ---- a feeling ----
     function puff(id, shape, to = null) { if (SAY[shape]) says.set(id, { who: id, shape, to, left: shape === 'zz' ? 3.7 : 2, wait: 0, n: 0, late: 0, sent: false }); }
@@ -298,23 +379,22 @@
       b.x = b.x0 + (p.x - b.x0) * k; b.y = b.y0 + (p.up + 0.80 - b.y0) * k + 0.42 * Math.sin(Math.PI * k); b.z = b.z0 + (p.z - b.z0) * k;
     }
 
-    // The last of it: the cookie waves, everybody else gets a few stars.
-    function farewell(e, p) {
-      treated(p.id); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; add('star', { ...round(0.44, a), y: p.up + 0.55, vx: Math.cos(a) * 0.3, vz: Math.sin(a) * 0.3, vy: 0.5, life: 1.2, size: 0.11, color: any(e.colors), spin: a }); }
-    }
     function update(dt, people, camera) {
-      if (on.size) for (const p of people) { const e = on.get(p.id); if (!e) continue; if ((e.left -= dt) <= 0) farewell(e, p); else live(e, p, dt); }
-      for (let i = friends.length - 1; i >= 0; i--) { const f = friends[i], owner = f.bye == null && people.find(p => { const e = on.get(p.id); return !!e && e.pal === f; }); if (!trot(f, owner, dt, camera)) { root.remove(f.mesh); friends.splice(i, 1); } }
+      if (on.size) for (const [id, e] of [...on]) { if (leftOf(e) <= 0) { treated(id); continue; } const p = people.find(q => q.id === id); if (p) live(e, p, dt, camera); }
+      if (friends.length) { for (let i = friends.length - 1; i >= 0; i--) { const f = friends[i], owner = f.bye == null && people.find(p => { const e = on.get(p.id); return !!e && e.pal === f; }); if (!trot(f, owner, dt, camera)) friends.splice(i, 1); } pals(); }
+      if (on.size > 1 || ribbons.size) together2(dt, people, camera);
+      // (with less motion nobody rises: the cloud lies about their feet)
+      const lies = p => { const e = CALM && on.get(p.id); return e && e.kind === 'float' ? smooth(leftOf(e) / 2) : 0; }, up = people.filter(p => (p.air > 0.02 || lies(p) > 0) && !p.up); if (up.length || aloft) models.clouds(up.map(p => { const e = on.get(p.id); return { x: p.x, y: CALM ? 0.03 : (p.lift || 0) + 0.19 * p.air - 0.085, z: p.z, yaw: p.yaw, size: (CALM ? lies(p) : smooth(p.air)) * (p.size || 1), color: e ? e.colors[0] : '#ffffff' }; })); aloft = up.length > 0;
       if (says.size) for (const [id, e] of [...says]) { const p = people.find(q => q.id === e.who); if (p) tell(e, p, people, camera, dt); if (!p || e.left <= 0) { if (says.get(id) === e) says.delete(id); } }
       let some = false;
       for (const s in bits) { const l = bits[s]; if (!l.length) continue; some = true; for (let i = l.length - 1; i >= 0; i--) { const b = l[i]; if (b.late > 0) { b.late -= dt; continue; } b.t += dt; if (b.to != null) flies(b, people); if (b.turn && !b.lies) b.spin += b.turn * dt; if (b.floorAt && b.y < b.floorAt && b.vy < 0) { b.y = b.floorAt; b.vx = b.vz = b.vy = b.fall = 0; b.lies = true; } if (b.fall) b.vy -= b.fall * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.t >= b.life) l.splice(i, 1); } }
       if (some || drawn) draw(camera);
     }
-    let drawn = false;
+    let drawn = false, aloft = false;
     function draw(camera) {
       if (camera) camera.getWorldQuaternion(R); drawn = false;
       for (const shape in bits) {
-        const l = bits[shape]; if (!l.length) { if (meshes[shape]) { meshes[shape].count = 0; meshes[shape].visible = false; } continue; }
+        const l = bits[shape], stalk = meshes[shape] && meshes[shape].userData.stalk; if (!l.length) { if (meshes[shape]) { meshes[shape].count = 0; meshes[shape].visible = false; } if (stalk) stalk.visible = false; continue; }
         const mesh = meshOf(shape); drawn = true;
         l.forEach((b, i) => {
           const q = b.t / b.life, come = smooth(b.t / 0.22), go = 1 - smooth((q - (b.to != null ? 0.86 : 0.72)) / (b.to != null ? 0.14 : 0.28));
@@ -322,13 +402,16 @@
           if (b.pops && q > 0.93) size *= 1 + (q - 0.93) * 5;                                      // a bubble swells and is gone
           if (b.floor && !CALM) size *= 1 + 0.07 * Math.sin(b.t * 3.4 + b.w);                      // a print twinkles
           P.set(b.x + (CALM ? 0 : b.sway * Math.sin(b.t * 2.6 + b.w)), b.y, b.z);
-          if (b.floor) Q.setFromAxisAngle(UP, b.spin).multiply(FLAT); else Q.copy(R).multiply(T.setFromAxisAngle(Z, b.spin));
+          if (b.stands) { size = b.size * smooth(b.t / 0.55) * (1 + 0.16 * Math.sin(Math.min(1, b.t / 0.8) * Math.PI)) * (1 - smooth((b.t - b.life + 1.2) / 1.2)); Q.setFromAxisAngle(UP, b.spin + (CALM ? 0 : 0.10 * Math.sin(b.t * 1.6 + b.w))); }
+          else if (b.floor) Q.setFromAxisAngle(UP, b.spin).multiply(FLAT); else Q.copy(R).multiply(T.setFromAxisAngle(Z, b.spin));
           mesh.setMatrixAt(i, M.compose(P, Q, S.setScalar(Math.max(1e-4, size)))); mesh.setColorAt(i, K.set(b.color));
         });
-        mesh.count = l.length; mesh.visible = true; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
+        mesh.count = l.length; mesh.visible = true; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; if (mesh.userData.stalk) { mesh.userData.stalk.count = l.length; mesh.userData.stalk.visible = true; }
       }
     }
-    const treats = { root, start, puff, stop, clear, update, onHiccup: null, mood: id => { const e = on.get(id); return (e && MOOD[e.kind]) || null; } };
+    function now(id) { const e = on.get(id), o = e && leftOf(e) > 0 && of(e.key); return o ? { key: e.key, other: e.other, look: o.look, power: o.power, pair: e.pair, left: leftOf(e), all: e.all, until: e.until, mate: e.mate } : null; }
+    const size = id => { const e = on.get(id); return e && e.kind === 'tiny' && leftOf(e) > 1.5 ? TINY : 1; };
+    const treats = { root, now, size, start, resume, puff, stop, clear, update, onHiccup: null, mood: id => { const e = on.get(id); return (e && leftOf(e) > 1.5 && MOOD[e.kind]) || null; } };
     return treats;
   }
 })(window.Hall);

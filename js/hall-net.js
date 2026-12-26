@@ -22,7 +22,8 @@
 // the hall, everybody is also in one channel that carries nothing but that
 // (HEADS); coming and going there costs next to nothing.
 //
-// Hall.net.create({ settings, on, settle }) -> net       settle: world.settle, to know where walls stop somebody
+// Hall.net.create({ settings, on, settle, magic }) -> net       settle: world.settle, to know where walls stop somebody;
+//       magic(id): what a snack is doing to somebody just now (actors.magic, js/hall-actors.js; my own id for me), or null
 //   net.join(room, state)   room: a Room (hall-data.js). Leaves the previous room by itself.
 //   net.leave()
 //   net.update(state)       call every frame with everything that is true of me now; this module
@@ -61,6 +62,7 @@
 //                               that yaw is null when all I know is that they came to a stop: which
 //                               way they turned then is for the doll to work out (the picture
 //                               before it, js/hall-actors.js)
+//                               state.magic: only now and then, { key, other, left, mate } as for Hall.treats.resume
 //   on.gone(id)                 somebody left
 //   on.heads(n)                 net.heads has changed (may be left out)
 //   on.act(id, act)             as given to net.act. A cat's `at` is by MY clock and never in the
@@ -83,6 +85,10 @@
 //   'w'        everybody's state in one message, for somebody who has just
 //              come in: said by ONE of those who were here already
 //   'a'        an act
+// What a snack does to somebody lasts for minutes, and everybody who saw it
+// eaten knows of it. For those who did not, it is written (e, below) beside
+// what is said anyway: my entry, my hello, the recap, and the first thing I
+// say after having eaten. Never a message of its own.
 // Without the SQL, or with sharing switched off, the server refuses and the
 // visitor is simply alone (and asks again after five minutes).
 //
@@ -151,6 +157,11 @@
     const more = extraOf(l), sewn = l.patches || [], out = [l.colors.map(c => c.slice(1)).join(''), l.head || 0, l.face || 0, l.neck || 0];
     if (more) out.push(sewn, l.flower || 0, more); else if (l.flower) out.push(sewn, l.flower); else if (sewn.length) out.push(sewn);
     return out;
+  // The snack, the one it was eaten with, seconds left, the first letters of whom it was eaten with.
+  const spell = m => (m && m.left > 5 ? { e: [m.key, m.other || 0, Math.round(m.left), m.mate || 0] } : null);
+  function unspell(e, ago = 0) {
+    if (!Array.isArray(e) || !within(e[2], 3600)) return null; const text = v => (typeof v === 'string' && v.length < 40 ? v : null), left = e[2] - Math.max(0, ago);
+    return text(e[0]) && left > 5 ? { key: e[0], other: text(e[1]), left, mate: text(e[3]) } : null;
   }
   const within = (v, max) => typeof v === 'number' && Math.abs(v) <= max;         // not for NaN either
   // null when it is not a state. `old`: what the same visitor said before —
@@ -182,7 +193,7 @@
   // Two entries of the same tab: is `a` the later one?
   function later(a, b) { const [tab, n] = a.split('.'), [other, m] = b.split('.'); return tab === other && +n > +m; }
 
-  function create({ settings, on, settle: free = (x, z) => ({ x, z }) }) {
+  function create({ settings, on, settle: free = (x, z) => ({ x, z }), magic = () => null }) {
     const budget = between(settings.hallPerMinute, 200, 3000, 720), most = between(settings.hallPeopleMax, 2, 40, 12);
     const tab = Math.random().toString(36).slice(2, 8);
     const net = { count: 1, online: false, get heads() { return heads; }, join, leave, update, act, whereabouts, dispose };
@@ -307,9 +318,9 @@
       const t = now(), it = turn; while (tracks.length && t - tracks[0] > 30000) tracks.shift();
       if (tracks.length > 3) { after('track', 30100 - (t - tracks[0]), track); return; }
       tracks.push(t); key = `${tab}.${++entries}`; cameAt = t; cameOn = Date.now(); told = null; offAt = 0; log = []; note(t);
-      ch.track({ k: key, at: cameOn, q, s: pack(told), l: packLook(told.look) }).then(r => { if (it === turn && key && r !== 'ok') retry(); });
+      ch.track({ k: key, at: cameOn, q, s: pack(told), l: packLook(told.look), ...spell(magic(self)) }).then(r => { if (it === turn && key && r !== 'ok') retry(); });
       // Presence takes up to three seconds to reach the others. This does not.
-      send('s', { ...mine(), h: 1 }); tick();
+      send('s', { ...mine(), h: 1, ...spell(magic(self)) }); eaten = magic(self); tick();
       if (copy > 1) after('regather', REGATHER * (0.8 + Math.random() * 0.4), regather);
     }
     function nextCopy() { if (copy < COPIES) { copy++; connect(); } else hangUp(); }
@@ -389,7 +400,7 @@
       const p = seen.get(id) || { id, shown: false, said: {}, did: {} };
       if (p.k === m.k) { if (!hello) p.hello = 0; return; }
       if (!hello && p.hello && t - p.hello < VOUCHED && m.k === p.was) return;           // Presence is still at their last entry
-      Object.assign(p, { was: p.k, hello, play: H.trail.player({ settle: free, guess: GUESS }), k: m.k, q: Number.isSafeInteger(m.q) ? m.q : 0, state: unpack(m.s, m.l, p.state), at: t, fresh: settled }); seen.set(id, p);
+      Object.assign(p, { was: p.k, hello, play: H.trail.player({ settle: free, guess: GUESS }), k: m.k, q: Number.isSafeInteger(m.q) ? m.q : 0, state: unpack(m.s, m.l, p.state), magic: unspell(m.e, hello ? 0 : (Date.now() - m.at) / 1000), at: t, fresh: settled }); seen.set(id, p);
       const e = early.get(id); if (e && e.m.k === m.k) { early.delete(id); take(e.m); }
       if (settled) { owed.add(id); show(p); }
     }
@@ -402,14 +413,14 @@
     }
     function show(p) {
       if (!p.fresh || !p.state || isUserBlocked(p.id)) return;
-      const t = now(), s = p.state, isNew = !p.shown; let wait; p.shown = true; clearTimeout(p.bend);
+      const t = now(), s = p.state, isNew = !p.shown, extra = p.magic ? { magic: p.magic } : null; let wait; p.shown = true; p.magic = null; clearTimeout(p.bend);
       if (p.play.on) {
         // While they are still on the way there, they have not yet sat down, taken out a snack, or got up again.
         const a = p.play.at(t), going = !!(a.vx || a.vz), there = a.last || s.seat === p.sat; wait = a.wait; if (a.last) p.sat = s.seat;
-        call(on.peer, p.id, { look: s.look, x: a.x, z: a.z, yaw: going ? Math.atan2(-a.vx, -a.vz) : !a.last || moves(s) || s.turning ? null : s.yaw, vx: a.vx, vz: a.vz, seat: there ? s.seat : p.sat || null, eat: there ? s.eat : null }, isNew);
+        call(on.peer, p.id, { look: s.look, x: a.x, z: a.z, yaw: going ? Math.atan2(-a.vx, -a.vz) : !a.last || moves(s) || s.turning ? null : s.yaw, vx: a.vx, vz: a.vz, seat: there ? s.seat : p.sat || null, eat: there ? s.eat : null, ...extra }, isNew);
       } else {
         const g = since(s, t - p.at); p.sat = s.seat; wait = g.bend && Math.min(g.bend + 5, SAY_AGAIN);
-        call(on.peer, p.id, { look: s.look, x: g.x, z: g.z, yaw: g.turning || s.turning ? null : s.yaw, vx: g.vx, vz: g.vz, seat: s.seat, eat: s.eat }, isNew);
+        call(on.peer, p.id, { look: s.look, x: g.x, z: g.z, yaw: g.turning || s.turning ? null : s.yaw, vx: g.vx, vz: g.vz, seat: s.seat, eat: s.eat, ...extra }, isNew);
       }
       // What comes next is known beforehand: it is passed on when its time comes.
       if (wait) p.bend = setTimeout(() => { if (seen.get(p.id) === p) show(p); }, wait);
@@ -442,6 +453,7 @@
       const late = p.q - m.q;
       if (!Number.isSafeInteger(m.q) || (late > 0 && (recap || late <= LATE)) || (late === 0 && p.fresh)) return;
       const state = unpack(m.s, m.l, p.state); if (!state) return;
+      if (m.e || recap) p.magic = unspell(m.e);
       p.q = m.q; p.state = state; p.at = t; p.fresh = true; p.play.tell(state, t); show(p);
     }
     function hearAct(p, m, t) {
@@ -499,12 +511,16 @@
     function agreed() { upAt = offAt = 0; log = log.slice(-1); }
     function dress(t) { if (cur.look === look) return; look = cur.look; clean = H.data.cleanLook(look); const w = packLook(clean).join(); if (w !== worn) { worn = w; wornAt = t; } }
     const mine = () => ({ i: self, k: key, q, s: pack(told), l: packLook(told.look) });
-    function say(t) { const undo = noted(); note(t); if (send('s', mine())) agreed(); else undo(); }
+    let eaten = null;           // the last of it the others were told
+    function say(t) {
+      const undo = noted(), m = magic(self), news = m && !(eaten && eaten.key === m.key && Math.abs(eaten.until - m.until) < 5000); note(t);
+      if (send('s', news ? { ...mine(), ...spell(m) } : mine())) { agreed(); if (news) eaten = m; } else undo();
+    }
     function noted() { const before = told, was = ghost; return () => { told = before; ghost = was; }; }
     function recap() {
       const t = now(), undo = noted(), p = []; owed.clear(); if (!key) return;
-      note(t); p.push(mine());
-      for (const o of seen.values()) if (o.state && o.fresh) p.push({ i: o.id, k: o.k, q: o.q, s: pack({ ...o.state, ...since(o.state, t - o.at), log: null }), l: packLook(o.state.look) });
+      note(t); p.push({ ...mine(), ...spell(magic(self)) });
+      for (const o of seen.values()) if (o.state && o.fresh) p.push({ i: o.id, k: o.k, q: o.q, s: pack({ ...o.state, ...since(o.state, t - o.at), log: null }), l: packLook(o.state.look), ...spell(magic(o.id)) });
       if (send('w', { p })) agreed(); else undo();
     }
 
