@@ -136,7 +136,7 @@
 .hallj[data-fit~="1"]{--gap:10px;--pic:108px;} .hallj[data-fit~="2"]{--pic:84px;} .hallj[data-fit~="3"]{--pic:62px;}
 .hallj[data-fit~="1"] .hallj-text{max-width:none;line-height:1.5;} .hallj[data-fit~="1"] .hallj-act{gap:10px;}
 .hallj[data-fit~="1"] .hallp-body{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));}
-.hallj[data-fit~="1"] .hallj-got{gap:10px;padding-block:4px 6px;} .hallj[data-fit~="1"] .hallj-got li{padding:7px 8px 8px;}
+.hallj[data-fit~="1"] .hallj-got{gap:10px;padding-block:4px 6px;} .hallj[data-fit~="1"] .hallj-got li{padding:7px 8px 8px;} .hallj[data-fit~="1"] .hallj-got .h-badge{top:-3px;}
 .hallj[data-fit~="2"] .hallj-got .hallu-item{margin:-9px;transform:scale(.76);}
 .hallj:lang(en){--go:13.5px;}
 .hallj[data-fit~="2"] .hallj-act{grid-template-columns:repeat(2,minmax(0,1fr));max-width:440px;}
