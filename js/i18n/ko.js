@@ -317,6 +317,10 @@ const T = {
   hallXmasCame: '크리스마스 선물이 도착했어요!', hallXmasFrom: '메리 크리스마스! Weavo가 드리는 작은 선물이에요',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: '작가에게\n주는 선물',
+  // … and in an atelier (js/hall-giftbox.js, js/hall-gift.js, js/hall.js):
+  atelierGiftBox: '선물\n상자', atelierGiftLeave: '선물 남기기', atelierGiftTo: '{name}님에게 선물 남기기', atelierGiftLeft: '{name}님에게 선물을 남겼어요 · {item}', atelierGiftMine: '놀러 온 분이 이 상자에 선물을 남길 수 있어요', atelierGiftClosed: '지금은 이 아뜰리에에 선물을 남길 수 없어요',
+  atelierGiftFrom: '{name}님이 아뜰리에에 선물을 남겼어요', atelierGiftBy: '아뜰리에에 놀러 온 분이 선물을 남겼어요', atelierGiftByMany: '여러 분이 선물을 주고 갔어요', atelierGiftHelp: '아뜰리에에 놀러 가면 문 곁의 상자에 그 방 주인을 위한 선물을 남길 수 있어요.',
+  hallJoinPresentHome: '선물을 남기고 싶다면', hallJoinPresentHomeText: '로그인하면 이 방으로 돌아와 선물을 남길 수 있어요. 게임을 끝낼 때마다 받는 간식이나 꾸미기 아이템이 선물이 돼요.',
   // Presents. What js/hall.js says about them:
   hallPresent: '선물하기', hallPresentForArtist: '작가에게 선물하기', hallPresentBoxHint: '선물 상자 앞에 서면 이 방의 작가에게 선물할 수 있어요', hallPresentBoxMine: '다녀간 분들의 선물이 이 상자로 들어와요',
   hallPresentGiven: '곁에 있는 분에게 선물했어요 · {item}', hallPresentSent: '{name} 작가에게 선물을 전했어요 · {item}',

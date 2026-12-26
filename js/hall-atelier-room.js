@@ -5,7 +5,8 @@
 // hall-window.js and Hall.atelierThings when they are there; without the
 // latter things are plain boxes. Used by hall-world.js, and by the polaroids.
 //
-// Hall.atelierRoom.plan(room, rooms) -> the ground plan in the shape hall-world.js gives a room
+// Hall.atelierRoom.plan(room, rooms, settings) -> the ground plan in the shape hall-world.js gives a room
+//      .gift: where the box for presents stands (js/hall-giftbox.js), or null while the site option atelierGifts is off
 //      room.back: id of the room behind the door; else the garden, else the first room
 // Hall.atelierRoom.build({ THREE, p, root, tools, reduced }) -> land       tools: hall-world.js's, as for the garden
 //   land.setState(state)         puts other things, wallpaper, boards into the room as it stands (the level stays)
@@ -53,24 +54,33 @@
     const { w, d } = A.size(level); if (!t.wall) return { x: t.x - w / 2, y: 0, z: t.z - d / 2, ry: (t.yaw | 0) * Q };
     return t.wall === 'n' ? { x: t.u - w / 2, y: t.y, z: -d / 2, ry: 0 } : { x: t.wall === 'w' ? -w / 2 : w / 2, y: t.y, z: t.u - d / 2, ry: t.wall === 'w' ? Q : -Q };
   }
+  // The box for presents: against the left wall just inside the door, on the floor that is kept free of furniture (HALL in
+  // js/hall-atelier-place.js) in a room of any size, and past it one still gets everywhere. It looks a little toward the
+  // door, whose side the camera is on. One stands to its right, so that my doll is not before it.
+  const GIFT = { x: 0.32, z: 0.86, size: 0.66, yaw: PI + 0.3, reach: 1.25, stand: { x: 1.0, z: 0.9 }, view: 0.3 };       // x from the left wall, z from the near one
+  function giftSpot(w, d, s) {
+    if (!s || s.atelierGifts !== true || !H.presents || !H.presents(s) || !H.giftbox) return null;
+    const at = q => ({ x: q.x - w / 2, z: d / 2 - q.z }), a = at(GIFT), b = at(GIFT.stand);
+    return { ...a, r: H.giftbox.R * GIFT.size, tall: H.giftbox.TALL * GIFT.size, low: true, size: GIFT.size, yaw: turnTo(GIFT.yaw, 0), reach: GIFT.reach, view: GIFT.view, stand: { ...b, yaw: H.util.heading(b.x, b.z, a.x, a.z) } };
+  }
   // The four walls clockwise from the far one, as hall-world.js wants them. WAY: how a metre along the wall from its
   // corner nearest to the far left one counts on the x of the wall's own group, which begins in that corner.
   const SIDES = [['n', 0], ['e', -Q], ['s', PI], ['w', Q]], WAY = { n: 1, e: 1, s: -1, w: -1 };
   function facesOf(w, d) {
     return SIDES.map(([side, yaw]) => { const f = forward(yaw), L = side === 'n' || side === 's' ? w : d; return { side, x: f.x * w / 2, z: f.z * d / 2, yaw, L, h: TOP, f, r: { x: -f.z, z: f.x }, items: [], group: null }; });
   }
-  function plan(room, rooms = []) {
+  function plan(room, rooms = [], settings = null) {
     const s = clean(room.state), { w, d, windows } = A.size(s.level), walls = facesOf(w, d), by = side => walls.find(k => k.side === side), near = by('s');
     const back = rooms.find(r => r.id === room.back && r.id !== room.id) || rooms.find(r => r.kind === 'garden') || rooms.find(r => r.kind === 'main'), doors = [];
     if (back) { const it = { kind: 'den', u: w / 2 - DOOR.from, at: -DOOR.from, wall: near, room: back, sign: 2.6, small: 0.7, tint: 2 }; near.items.push(it); doors.push(it); }
     const wins = WIN ? windows.map(([side, at]) => { const wall = by(side), L = wall.L, it = { kind: 'window', u: WAY[side] * (at * L - L / 2), at: WAY[side] * at * L, scale: PANE, wall }; wall.items.push(it); return it; }) : [];
     // One comes in by the door and looks into the middle of the room, to the window.
-    const x = DOOR.from - w / 2, z = d / 2 - 1.25, enter = { x, z, yaw: turnTo(H.util.heading(x, z, w * 0.08, -d / 2), 0) };
-    return { W: w, D: d, room, level: s.level, state: s, walls, islands: [], faces: walls, arts: [], doors, windows: wins, intro: null, pots: [], rugs: [], catSpots: [], catWalk: [{ x: 0, z: 0 }], enter, board: { wall: near, u: w / 2 - BOARD.x, y: BOARD.y, w: BOARD.w, h: BOARD.h }, ...furnish(s) };
+    const gift = giftSpot(w, d, settings), x = DOOR.from - w / 2, z = d / 2 - 1.25, enter = { x, z, yaw: turnTo(H.util.heading(x, z, w * 0.08, -d / 2), 0) };
+    return { W: w, D: d, room, level: s.level, state: s, walls, islands: [], faces: walls, arts: [], doors, windows: wins, intro: null, pots: [], rugs: [], catSpots: [], catWalk: [{ x: 0, z: 0 }], enter, board: { wall: near, u: w / 2 - BOARD.x, y: BOARD.y, w: BOARD.w, h: BOARD.h }, gift, ...furnish(s, undefined, gift) };
   }
   // What stands in the way and what one can sit on. seatsAt: where the seats of a thing are, from its model, once that is known.
-  function furnish(s, seatsAt = () => null) {
-    const benches = [], blocks = [];
+  function furnish(s, seatsAt = () => null, gift = null) {
+    const benches = [], blocks = gift ? [{ x: gift.x, z: gift.z, r: gift.r }] : [];
     s.things.forEach((t, n) => {
       const i = itemOf(t.key); if (!i || i.kind !== 'floor' || highOf(s.things, n)) return; const p = place(s.level, t), b = boxOf(t), c = Math.cos(p.ry), k = Math.sin(p.ry);
       blocks.push({ x: p.x, z: p.z, w: Math.max(0.08, b.w - 0.04), d: Math.max(0.08, b.d - 0.04), h: i.h, thing: n });
@@ -345,7 +355,7 @@
     }
     function put(skip = -1) {
       if (inside) inside.clear(); if (lifted) { lifted.removeFromParent(); for (const m of lifted.children) m.geometry.dispose(); lifted = null; }
-      inside = fill(THREE, room, state, models, skip); if (skip < 0) Object.assign(p, furnish(state, seatsOf(models)));
+      inside = fill(THREE, room, state, models, skip); if (skip < 0) Object.assign(p, furnish(state, seatsOf(models), p.gift));
     }
     put();
     function setState(next) {

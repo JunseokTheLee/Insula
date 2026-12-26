@@ -22,8 +22,8 @@
 //
 // THE RULES. Two things never take up the same room (a shelf may hang above a
 // sofa, a lamp may stand on a desk). Rugs lie under everything but one another.
-// What stands keeps clear of the door, and of the near wall, along which one
-// gets to the polaroids. Nothing hangs in front of a window but curtains, and
+// What stands keeps clear of the door, beside which the box for presents has
+// its place, and of the near wall, along which one gets to the polaroids. Nothing hangs in front of a window but curtains, and
 // those only there. Things stand on a grid of 25 cm, small ones of 12.5, and
 // flush against a wall when they are close to one.
 "use strict";

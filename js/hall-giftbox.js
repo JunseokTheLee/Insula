@@ -1,10 +1,11 @@
-// Hall.giftbox — the present box in an artist's own room (2026-12-25): what
-// is put into it is for that artist. Needs hall-core.js, hall-items.js,
+// Hall.giftbox — the present box in an artist's own room (2026-12-25), and a
+// smaller one by the door of an atelier (2026-12-26): what is put into it is
+// for that artist, or for whoever the atelier belongs to. Needs hall-core.js, hall-items.js,
 // common.js (tr); used by js/hall.js, and by js/hall-world.js for R and TALL.
 //
 //   const box = Hall.giftbox.create({ THREE, world, settings, reduced })
-//   box.enter(room)      after world.openRoom: puts it up in a room of kind 'artist',
-//                        and nothing anywhere else or while presents are switched off
+//   box.enter(room)      after world.openRoom: puts it up in a room of kind 'artist' or 'atelier' that has a place
+//                        for it (world.gift), and nothing anywhere else or while presents are switched off
 //   box.leave()          before the room is changed
 //   box.on               true while there is one in this room
 //   box.stand            { x, z, yaw }: where to stand to use it (null without a box)
@@ -19,11 +20,14 @@
 //   box.update(dt) · box.lively    true while something moves on it
 //
 // Where it stands is part of the room's ground plan (besideWords in
-// js/hall-world.js), so that everybody, the cats too, walks round the same
-// box. It is put there only while the site option hallGiftEnabled is on.
+// js/hall-world.js, giftSpot in js/hall-atelier-room.js), so that everybody,
+// the cats too, walks round the same box. It is put there only while the site
+// option hallGiftEnabled is on, in an atelier atelierGifts as well. When the
+// walls of an atelier move apart it is there again once they have stopped.
 //
-// HOW IT IS DRAWN. Four draw calls: the wooden stand with its board, the box,
-// its lid, and one picture with the soft shadow and the words. The present on
+// HOW IT IS DRAWN. Two draw calls while nothing moves: all of the wood and the
+// box in one piece, and one picture with the soft shadow and the words. While
+// something moves the stand, the box and its lid are apart. The present on
 // its way and the hearts and ribbons flying out come on top for a moment. All
 // of it is made once and moves from room to room.
 "use strict";
@@ -107,7 +111,7 @@
     const m = PX.words + 128, k = g.createRadialGradient(128, m, 2, 128, m, 126); k.addColorStop(0, 'rgba(72,35,8,.62)'); k.addColorStop(1, 'rgba(72,35,8,0)'); g.fillStyle = k; g.fillRect(0, PX.words, 256, 256);
   }
   function decals(THREE) {
-    const c = H.util.canvas(PX.w, PX.h), map = new THREE.CanvasTexture(c), text = tr('hallGiftBox'), B = BOARD, pos = [], uv = [];
+    const c = H.util.canvas(PX.w, PX.h), map = new THREE.CanvasTexture(c), B = BOARD, pos = [], uv = []; let text = tr('hallGiftBox');
     map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
     const quad = (points, x, y, w, h) => { pos.push(...points.flat()); const a = x / PX.w, b = (x + w) / PX.w, t = 1 - y / PX.h, l = 1 - (y + h) / PX.h; uv.push(a, l, b, l, b, t, a, t); };
     const q = 0.62; quad([[-q, 0.011, q], [q, 0.011, q], [q, 0.011, -q], [-q, 0.011, -q]], 0, PX.words, 256, 256);
@@ -117,31 +121,41 @@
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false })); mesh.renderOrder = 1;
     // Text on a canvas is drawn once: now with what is there, and again when the round letters have come.
     const draw = () => { paint(c, text); map.needsUpdate = true; };
-    draw(); H.fontReady(text).then(draw); if (document.fonts) document.fonts.load('20px Jua', text).then(draw, () => {});
+    draw(); H.fontReady(text).then(draw); if (document.fonts) document.fonts.load('20px Jua', text + tr('atelierGiftBox')).then(draw, () => {});
+    mesh.words = t => { if (t === text) return; text = t; draw(); H.fontReady(t).then(draw); };
     return mesh;
+  }
+  // The meshes with where they stand, as one: they share their material.
+  function joined(THREE, parts) {
+    const g = new THREE.BufferGeometry(), index = []; let base = 0;
+    for (const name of ['position', 'normal', 'color']) g.setAttribute(name, new THREE.Float32BufferAttribute(parts.flatMap(([m, ...at]) => Array.from(m.geometry.attributes[name].array, (v, i) => (name === 'position' ? v + at[i % 3] : v))), 3));
+    for (const [m] of parts) { for (const i of m.geometry.index.array) index.push(base + i); base += m.geometry.attributes.position.count; }
+    g.setIndex(index); return new THREE.Mesh(g, parts[0][0].material);
   }
 
   // ==================== in the room ====================
   function create({ THREE, world, settings, reduced }) {
     const root = new THREE.Group(), moving = new THREE.Group(), hinge = new THREE.Group();
-    let built = false, spot = null, bits = null;
+    let built = false, spot = null, bits = null, wood = null, whole = null, words = null, k0 = 1;      // whole: all of it in one piece, while nothing moves; k0: how large it is in this room
     let shake = 0, wait = REST[0];                  // how far into a little shake (0: none), and until the next one
     let now = null; const queue = [];               // the present on its way, { key, from, t, model, … }, and those after it
 
     function build() {
       built = true; moving.position.y = STAND; hinge.position.set(0, BOX, -LID / 2);
-      hinge.add(lid(THREE)); moving.add(body(THREE), hinge); root.add(stand(THREE), moving, decals(THREE));
+      const top = lid(THREE), box = body(THREE); wood = stand(THREE); whole = joined(THREE, [[wood, 0, 0, 0], [box, 0, STAND, 0], [top, 0, STAND + BOX, -LID / 2]]);
+      hinge.add(top); moving.add(box, hinge); words = decals(THREE); root.add(wood, moving, whole, words); quiet(true);
     }
+    function quiet(on) { whole.visible = on; wood.visible = moving.visible = !on; }
     function enter(room) {
-      leave(); if (!room || room.kind !== 'artist' || !H.presents(settings) || world.room !== room || !world.gift) return;
-      if (!built) build();
-      spot = world.gift; root.position.set(spot.x, 0, spot.z); root.rotation.y = spot.yaw + Math.PI; pose(0, 0); wait = REST[0]; world.scene.add(root);
+      leave(); if (!room || !['artist', 'atelier'].includes(room.kind) || !H.presents(settings) || world.room !== room || !world.gift) return;
+      if (!built) build(); words.words(tr(room.kind === 'atelier' ? 'atelierGiftBox' : 'hallGiftBox')); put(); wait = REST[0]; world.scene.add(root);
     }
+    function put() { spot = world.gift; k0 = spot.size || 1; root.position.set(spot.x, 0, spot.z); root.rotation.y = spot.yaw + Math.PI; root.scale.setScalar(k0); pose(0, 0); quiet(true); }
     function leave() { queue.length = 0; finish(); shake = 0; spot = null; root.removeFromParent(); }
 
     function near(x, z) {
       if (!spot) return false; const f = forward(spot.yaw), dx = x - spot.x, dz = z - spot.z;
-      return Math.hypot(dx, dz) < REACH && dx * f.x + dz * f.z > -0.3;          // (not from behind a free-standing wall)
+      return Math.hypot(dx, dz) < (spot.reach || REACH) && (spot.low || dx * f.x + dz * f.z > -0.3);          // (not from behind a free-standing wall; an atelier has none)
     }
     const tap = hit => !!spot && !!hit && hit.kind === 'gift';
 
@@ -153,7 +167,7 @@
       const model = p.key === 'fruit' ? H.fruits && H.fruits.model(THREE) : H.items && H.items.build(THREE, p.key); if (!model) return;            // an item this page does not know yet: the lid opens all the same
       // Hats, glasses and snacks are built round very different points: its own middle counts here, and one size for all.
       const size = new THREE.Box3().setFromObject(model), mid = size.getCenter(new THREE.Vector3()), big = size.getSize(new THREE.Vector3());
-      model.position.sub(mid); now.size = Math.min(1.5, 0.32 / Math.max(0.05, big.x, big.y, big.z));
+      model.position.sub(mid); now.size = Math.min(1.5, 0.32 * k0 / Math.max(0.05, big.x, big.y, big.z));
       now.model = new THREE.Group(); now.model.add(model); now.model.scale.setScalar(1e-3); world.scene.add(now.model);
     }
     function finish() { if (now && now.model) H.dispose(now.model); now = null; if (bits) for (const b of bits) b.visible = false; if (built) pose(0, 0); }
@@ -191,6 +205,11 @@
     // ---------- every picture ----------
     function update(dt) {
       if (!spot) return;
+      // An atelier that has grown is built anew, and the box with it; on the way there the walls would leave it outside.
+      if (world.gift !== spot) { if (!world.gift) return; queue.length = 0; finish(); shake = 0; put(); }
+      root.visible = !(world.atelier && world.atelier.busy); live(dt); quiet(!now && !shake);
+    }
+    function live(dt) {
       if (now) { present(dt); return; }
       if (reduced) return;
       if (!shake) { wait -= dt; if (wait > 0) return; wait = lerp(...REST, Math.random()); shake = 1e-4; }
@@ -203,7 +222,7 @@
       if (reduced) {
         // Nothing flies: the lid is open, the present is seen above it, then it is in.
         pose(t < LANDS + 0.15 ? 1 : 0, 0);
-        if (k.model) { k.model.visible = t < LANDS; k.model.scale.setScalar(k.size); k.model.position.set(spot.x, 1.12, spot.z); face(k.model); }
+        if (k.model) { k.model.visible = t < LANDS; k.model.scale.setScalar(k.size); k.model.position.set(spot.x, 1.12 * k0, spot.z); face(k.model); }
         if (t > LANDS + 0.4) { finish(); next(); } return;
       }
       const land = t - LANDS, open = smooth(t / 0.26) * (1 - smooth((land - 0.06) / 0.16)), clap = land - 0.22;
@@ -212,7 +231,7 @@
         // Out of somebody's hands, up over the open box, and down into it.
         const go = smooth((t - 0.08) / 0.55), fall = clamp((t - 0.63) / (LANDS - 0.63), 0, 1), f = { x: spot.x - k.from.x, z: spot.z - k.from.z }, d = Math.hypot(f.x, f.z) || 1, hand = Math.min(0.35, d * 0.4);
         k.model.visible = land < 0; k.model.scale.setScalar(k.size * smooth(t / 0.16) * (1 - 0.3 * fall * fall));
-        k.model.position.set(lerp(k.from.x + f.x / d * hand, spot.x, go), lerp(0.62, 1.16, go) + 0.14 * Math.sin(Math.PI * go) - 0.62 * fall * fall, lerp(k.from.z + f.z / d * hand, spot.z, go)); face(k.model, (1 - go) * 1.6);
+        k.model.position.set(lerp(k.from.x + f.x / d * hand, spot.x, go), lerp(0.62, 1.16 * k0, go) + 0.14 * Math.sin(Math.PI * go) - 0.62 * k0 * fall * fall, lerp(k.from.z + f.z / d * hand, spot.z, go)); face(k.model, (1 - go) * 1.6);
       }
       if (land > 0) { if (!k.burst) { k.burst = true; burst(); } scatter(land, WHOLE - LANDS); }
       if (t > WHOLE) { finish(); wait = REST[1]; next(); }
@@ -222,7 +241,7 @@
 
     return {
       enter, leave, near, tap, drop, update,
-      get on() { return !!spot; }, get stand() { return spot && spot.stand; }, get view() { return spot && H.util.turnTo(spot.yaw + Math.PI, 0); }, get at() { return spot && { x: spot.x, y: 0, z: spot.z }; },
+      get on() { return !!spot; }, get stand() { return spot && spot.stand; }, get view() { return spot && (spot.view != null ? spot.view : H.util.turnTo(spot.yaw + Math.PI, 0)); }, get at() { return spot && { x: spot.x, y: 0, z: spot.z }; },
       get lively() { return !!spot && (!!now || shake > 0); },
     };
   }

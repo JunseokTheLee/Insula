@@ -5,7 +5,7 @@
 // (.hallj), on top of the menu's sheet (.hallp, css/hall-panels.css).
 //
 // Hall.join.create({ mount, sound }) -> join     one card is open at a time
-//   join.ask({ kind, work, seen, colors, gift }) => Promise<'later' | null>
+//   join.ask({ kind, work, seen, colors, gift, home }) => Promise<'later' | null>
 //        kind:   what they were about to do —
 //                'hello'      nothing in particular (the button in the top row, the menu)
 //                'flower'     leave a flower in front of `work`
@@ -18,7 +18,7 @@
 //                'atelier'    go into an atelier of my own
 //                'polaroid'   take a photo in the atelier I am visiting
 //                'letter'     leave a letter of invitation in it
-//                'present'    give the artist whose room this is a present
+//                'present'    give the artist whose room this is a present; `home`: whoever this atelier belongs to
 //                'snack' 'cat' 'items' 'photo'    open that bag, come by things to wear, use my doll as profile photo
 //        gift:   the welcome present may be promised
 //        →       'later' when they would rather look around some more, null when the card went away any other way
@@ -91,6 +91,7 @@
     letter: ['hallJoinLetter', 'hallJoinLetterText', () => [plate('letter', 'pink'), plate('home', 'butter')]],
     look: ['hallJoinLook', 'hallJoinLookText', a => [drops(a.colors)]],
     present: ['hallJoinPresent', 'hallJoinPresentText', () => [thing(i => i.slot === 'snack'), thing(i => i.slot === 'head' && i.key !== 'sprout'), thing(i => i.slot === 'neck')]],
+    presentHome: ['hallJoinPresentHome', 'hallJoinPresentHomeText', () => CARDS.present[2]()],
     snack: ['hallJoinSnack', 'hallJoinSnackText', () => ['drink', 'bite', 'sweet'].map(type => thing(i => i.type === type))],
     cat: ['hallJoinCat', 'hallJoinCatText', () => [thing(i => i.slot === 'cat' && i.index % 2), plate('cat', 'butter'), thing(i => i.slot === 'cat' && !(i.index % 2))]],
     items: ['hallJoinItems', 'hallClosetSignIn', () => [wear('face'), wear('head'), wear('neck')]],
@@ -184,12 +185,12 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden) going(false); });
 
     // ---------- the cards ----------
-    function ask({ kind, work = null, seen = [], colors = [], gift: promised = false } = {}) {
+    function ask({ kind, work = null, seen = [], colors = [], gift: promised = false, home = false } = {}) {
       // The site's own two buttons, logo and wording, in the hall's shape.
       const own = ['google', 'apple'].map(name => [name, document.getElementById(`${name}-signin-btn`)]);
       if (typeof signIn !== 'function' || own.some(([, b]) => !b)) { openAuthModal(); if (!shown && join.onClose) join.onClose(); return Promise.resolve(null); }
       if (!CARDS[kind]) kind = 'hello'; else if (kind === 'view' && !seen.length) kind = 'viewFirst';
-      const [name, text, picture] = CARDS[kind], card = make('div', 'hallj-card'), say = make('div', 'hallj-say'), act = make('div', 'hallj-act');
+      const [name, text, picture] = CARDS[kind === 'present' && home ? 'presentHome' : kind], card = make('div', 'hallj-card'), say = make('div', 'hallj-say'), act = make('div', 'hallj-act');
 
       const pic = make('div', 'hallj-pic'), words = make('p', 'h-text hallj-text', tr(text)); words.id = 'halljText';
       pic.append(...picture({ work, seen, colors })); say.append(pic, words);

@@ -36,7 +36,7 @@
   let greet = null;                 // waving to one another, and the names seen then (js/hall-greet.js)
   let magic = null;                 // what a snack I have eaten is doing, in words and on a sticker (js/hall-magic.js)
   let feel = null, tray = null;     // a bubble over my head, and choosing what it says (js/hall-feelings.js says who does what)
-  let box = { on: false, stand: null, at: null, view: null, enter() {}, leave() {}, near: () => false, tap: () => false, drop() {}, update() {}, lively: false };      // the present box in an artist's room (js/hall-giftbox.js)
+  let box = { on: false, stand: null, at: null, view: null, enter() {}, leave() {}, near: () => false, tap: () => false, drop() {}, update() {}, lively: false };      // the present box in an artist's room, and by the door of an atelier (js/hall-giftbox.js)
   let treasure = { busy: false, enter() {}, leave() {}, update() {} };       // little parcels only I can see (js/hall-treasure.js)
   let guide = { on: false, start() {}, update() {}, told() {}, takes: () => false, newcomer() {} };       // until js/hall-guide.js has put it there
   let rooms = [], byId = new Map(), all = [], room = null;      // all: with those of artists I have blocked
@@ -440,7 +440,7 @@
     } else if (act.type === 'pet') {
       const spot = cats && cats.pet({ ...act, who: id }); if (spot) actors.pet(id, spot);
     } else if (act.type === 'water') garden.heard(id, act);
-    else if (act.type === 'box') { if (!moving && box.on && room.id !== id) { const p = actors.peers.get(id); actors.offer(id, box.at); intoBox(act.key, p); if (room.id === me.id) { named(id, null, 12); unpack(greet ? 4200 : 2200); } } }
+    else if (act.type === 'box') { if (!moving && box.on && boxFor().id !== id) { const p = actors.peers.get(id); actors.offer(id, box.at); intoBox(act.key, p); if (boxMine()) { named(id, null, 12); unpack(greet ? 4200 : 2200); } } }
     // What they say is only shown. Whether something is mine now the database knows.
     else if (act.type === 'present') { if (moving) return; const forMe = act.to === me.id; actors.present(id, forMe ? null : act.to, act.key); if (forMe) { named(id, null); unpack(greet ? 4200 : 1800); } }
     else if (act.type === 'invite' || act.type === 'fit') { if (!moving) atelier.heard(id, act); }
@@ -456,7 +456,7 @@
     }
   }
   // Who it is from is seen by whoever gets something, and the giver sees their own name.
-  // within: metres; the box in an artist's room may be far from where they stand.
+  // within: metres; the box may be far from where they stand.
   function named(from, to, within) { if (greet) greet.given(from, to, within); }
   // We have both waved: the buttons make room for a moment, and the camera shows us both.
   function facing(id) {
@@ -750,40 +750,42 @@
   }
   // ---------- presents ----------
   // One of my things becomes somebody else's: whoever stands beside me, or the
-  // artist whose room this is, at the box there and whether they are in or not.
+  // artist whose room this is, or whoever this atelier belongs to, at the box
+  // there and whether they are in or not.
   // (Somebody without a room of their own has no box; the database sees to it.)
   const presents = () => H.presents(settings);
-  const atBox = () => box.on && room.kind === 'artist' && room.id !== me.id && !actors.me.seat && box.near(actors.me.x, actors.me.z);
+  const boxFor = () => (room.kind === 'atelier' ? room.owner : room.artist) || {}, boxMine = () => (room.kind === 'atelier' ? room.mine : room.id === me.id);       // { id, name } whose box it is
+  const atBox = () => box.on && !boxMine() && !actors.me.seat && box.near(actors.me.x, actors.me.z);
   function toBox(open = false) {
-    if (!box.on) return; const here = room; if (box.view != null) world.turnTo(box.view);
-    walk(box.stand, () => { if (open && room === here && room.id !== me.id && !moving && !anyOpen()) once(givePresent)(); });
+    if (!box.on) return; const here = room; if (box.view != null) world.turnTo(box.view); if (boxMine() && atelier.here) say(tr('atelierGiftMine'), 5);
+    walk(box.stand, () => { if (open && room === here && !boxMine() && !moving && !anyOpen()) once(givePresent)(); });
   }
   function intoBox(key, from) { box.drop(key, from ? { x: from.x, z: from.z } : undefined); setTimeout(() => sound.play('gift'), 1000 * ((H.giftbox && H.giftbox.LANDS) || 0.9)); }
   const spare = () => window.HALL_ITEMS.some(i => i.key !== 'sprout' && mine.items.get(i.key) > 0);
   let unsure = null;                // { key, to, had }: whether this one has been given nobody could tell me; had: how many I owned before
   let handing = 0;                  // until when a present is on its way: no button stands before the two, and what was said stays
   async function givePresent() {
-    const here = room, artist = atBox() ? room.artist : null, to = artist ? artist.id : friend && friend.id; if (!to) return;
-    if (!me.id) { ask('present'); return; }
+    const here = room, home = room.kind === 'atelier', artist = atBox() ? boxFor() : null, where = artist && home ? { atelier: true } : !!artist, to = artist ? artist.id : friend && friend.id; if (!to) return;
+    if (!me.id) { ask('present', { home }); return; }
     const there = () => { const p = actors.peers.get(to), m = actors.me; return !!artist || (!!p && Math.hypot(p.x - m.x, p.z - m.z) < 6); };
     cover(); let fruits = 0;          // so many of the garden's fruits it was (js/hall-garden-fruits.js): only an artist is given these
-    const key = await parcel.open({ to: artist ? 'artist' : 'near', name: artist ? artist.name : '', items: mine.items, look: mine.look, fruits: artist && H.fruits && H.fruits.on ? { have: H.fruits.have, left: H.fruits.gifts, free: H.fruits.free } : null, give: async k => {
+    const key = await parcel.open({ to: !artist ? 'near' : home ? 'atelier' : 'artist', name: artist ? artist.name : '', items: mine.items, look: mine.look, fruits: artist && H.fruits && H.fruits.on ? { have: H.fruits.have, left: H.fruits.gifts, free: H.fruits.free } : null, give: async k => {
       if (room !== here || moving || !there()) return { ok: false, left: mine.items.get(k) || 0, reason: 'away' };
-      if (k.startsWith('fruit:')) { const r = await H.fruits.give(to, Number(k.slice(6))); fruits = r.n; return { ok: r.ok, reason: r.reason }; }
+      if (k.startsWith('fruit:')) { const r = await H.fruits.give(to, Number(k.slice(6)), where); fruits = r.n; return { ok: r.ok, reason: r.reason }; }
       // An answer that never came may have been a yes: what I own by now tells. It is looked up before anything is given once more.
       const left = () => mine.items.get(k) || 0, lost = async had => { if (!await recount()) { unsure = { key: k, to, had }; return false; } unsure = null; return left() < had; };
       if (unsure) {
         const u = unsure, same = u.key === k && u.to === to; if (!await recount()) return { ok: false, left: left(), reason: 'error' };
         unsure = null; if (same && left() < u.had) return { ok: true, left: left(), reason: null };
       }
-      const had = left(), r = await H.data.givePresent(to, k, !!artist);
+      const had = left(), r = await H.data.givePresent(to, k, where);
       if (r.ok) { gave(k, r.left); return r; }
       if (r.reason === 'none') { if (!await recount()) gave(k, 0); } else if (r.reason === 'error' && await lost(had)) return { ok: true, left: left(), reason: null };
       return { ...r, left: left() };
     } });
     uncover(); if (!key || room !== here || moving) return; handing = performance.now() + 2600;
     const m = actors.me, item = fruits ? tr('hallPresentFruits', { n: fruits }) : window.hallItemName(key), thing = fruits ? 'fruit' : key;
-    if (artist) { actors.offer(null, box.at); intoBox(thing, m); net.act({ type: 'box', key: thing }); if (actors.peers.has(to)) named(null, to, 12); say(tr('hallPresentSent', { name: artist.name, item }), 5); return; }
+    if (artist) { actors.offer(null, box.at); intoBox(thing, m); net.act({ type: 'box', key: thing }); if (actors.peers.has(to)) named(null, to, 12); say(tr(home ? 'atelierGiftLeft' : 'hallPresentSent', { name: artist.name || tr('letterOwner'), item }), 5); return; }
     const p = actors.peers.get(to); net.act({ type: 'present', to, key }); say(tr('hallPresentGiven', { item }), 5); if (!p) return;
     actors.present(null, to, key); named(null, to); if (world.hand > 1.5) world.across(m, p, m.seat ? m.seat.yaw : null, [...actors.peers.values()].filter(o => o !== p), true);
   }
@@ -955,7 +957,7 @@
     if (dark > 6) { root.classList.remove('failed'); root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true'); } dark = 0;
     const m = actors.me; if (seen != null) seen += H.util.turnTo(seenTo, seen) * Math.min(1, dt * 7);      // (as fast as the doll turns)
     if (seen != null && front == null && (m.walking || (performance.now() > seenTill && Math.abs(H.util.turnTo(seen, m.yaw)) < 0.005))) seen = null;
-    world.follow({ x: m.x, z: m.z, yaw: seen != null ? seen : m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, along: mate() || garden.beheld, keep: tray && tray.isOpen ? tray.keep(m) : cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : m.size < 0.9 && !moving && root.classList.contains('can') ? { x: m.x, y: 0.12 + (m.seat ? m.seat.y : 0), z: m.z, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); box.update(dt); guide.update(dt); actors.closer(world.camera); actors.clearView(world.camera); world.render(); if (greet) greet.update();
+    world.follow({ x: m.x, z: m.z, yaw: seen != null ? seen : m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, along: mate() || garden.beheld, keep: tray && tray.isOpen ? tray.keep(m) : cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : room.kind === 'atelier' && box.on && !can.give.hidden && atBox() ? { ...box.at, y: 0.1, top: above } : m.size < 0.9 && !moving && root.classList.contains('can') ? { x: m.x, y: 0.12 + (m.seat ? m.seat.y : 0), z: m.z, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); box.update(dt); guide.update(dt); actors.closer(world.camera); actors.clearView(world.camera); world.render(); if (greet) greet.update();
     if (magic) magic.update(!moving && !guide.on && !anyOpen());
     if (feel) { feel.update(); tray.update({ on: !moving && !guide.on && !anyOpen() && !atelier.arranging && $('hallAsk').hidden, near: toTell() != null, walking: m.walking }); }
     treasure.update(dt);
@@ -1010,7 +1012,7 @@
     showWay(); setText($('hallTitleText'), art ? art.work.title : room.title); $('hallTitleBy').hidden = !art; if (art) setText($('hallTitleBy'), art.work.artistName);
     const door = near && near.k < 2.6 && ahead(near.d) ? near.d : null;
     setText(hintText, performance.now() < saidUntil ? said : m.petting ? tr('hallCatPetted') : eating ? tr(settings.hallTreatSeconds > 0 ? 'hallHintEatingTreat' : 'hallHintEating') : m.seat ? tr(stock('snack').n ? 'hallHintSeatSnack' : 'hallHintSeat') : m.path && bound ? tr('hallHintWalk')
-      : fresh ? tr('hallHintSoak') : art && !garden.holding ? tr('hallHintArt') : door ? tr('hallHintDoor', { title: door.title }) : atelier.hint() || pads.hint() || garden.hint() || (box.on ? tr(room.id === me.id ? 'hallPresentBoxMine' : 'hallPresentBoxHint') : tr('hallHintStart')));
+      : fresh ? tr('hallHintSoak') : art && !garden.holding ? tr('hallHintArt') : door ? tr('hallHintDoor', { title: door.title }) : atelier.hint() || pads.hint() || garden.hint() || (box.on && room.kind !== 'atelier' ? tr(room.id === me.id ? 'hallPresentBoxMine' : 'hallPresentBoxHint') : tr('hallHintStart')));
     hintLine.style.transform = `scaleX(${fresh ? clamp(soakFor / look, 0, 1) : 0})`; hintText.parentElement.classList.toggle('quiet', some && !news);
     hintText.parentElement.classList.toggle('idle', !news && known3(hintText.textContent));
   }
@@ -1050,7 +1052,7 @@
     let left = 3 - !!pal - !!lead - !!snacks.n - !!give; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
     hide(can.wave, !pal); can.wave.toggleAttribute('data-hail', hail); if (pal) setText(can.wave.lastElementChild, tr(hail ? 'hallGreetBack' : 'hallGreet'));
     hide(can.room, !lead); if (lead) { const n = lead.works.length, words = can.room.lastElementChild; if (words.children.length) { setText(words.firstElementChild, lead.title); setText(words.lastElementChild, tr(n === 1 ? 'hallIntoWork' : 'hallIntoWorks', { n })); } }
-    offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !pet); hide(can.give, !give); if (give) setText(can.give.lastElementChild, tr(artist ? 'hallPresentForArtist' : 'hallPresent'));
+    offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !pet); hide(can.give, !give); if (give) setText(can.give.lastElementChild, tr(!artist ? 'hallPresent' : room.kind === 'atelier' ? 'atelierGiftLeave' : 'hallPresentForArtist'));
     if (snacks.n) setText(can.snack.children[1], tr(m.seat ? 'hallSnackEat' : 'hallSnackShare'));
     const mail = !!post && post.offer(rest && !eating && !moving && left - !!treats.n > 0), pick = !!garden.offer && garden.offer(rest && !eating && !moving && left - !!treats.n - mail > 0);
     // Out in the garden the corner where a flower is left is the watering can's: before a picture there it is one of

@@ -165,7 +165,7 @@
       if (settings.hallShareEnabled !== false) say('cookie', 'butter', 'hallHelpShare', tr('hallHelpShareText'));
       if (H.namesShown && H.namesShown(settings)) say('wave', 'lilac', 'hallHelpGreet', tr('hallHelpGreetText'));
       if (H.feelingsOn && H.feelingsOn(settings) && H.feelTray) say('feel', 'butter', 'feelHelp', tr('feelHelpText'));
-      if (H.presents(settings)) say('gift', 'pink', 'hallHelpPresent', tr('hallHelpPresentText'));
+      if (H.presents(settings)) say('gift', 'pink', 'hallHelpPresent', [tr('hallHelpPresentText'), settings.atelierGifts === true && settings.atelierEnabled === true && tr('atelierGiftHelp')].filter(Boolean).join(' '));
       say('flower', 'pink', 'hallHelpFlower', tr('hallHelpFlowerText'));
       if (settings.hallCatEnabled !== false) say('cat', 'lilac', 'hallHelpCat', tr('hallHelpCatText'));
       say('door', 'blue', 'hallHelpDoor', tr('hallHelpDoorText'));

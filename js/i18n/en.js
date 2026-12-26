@@ -317,6 +317,10 @@ const T = {
   hallXmasCame: 'A Christmas present for you!', hallXmasFrom: 'Merry Christmas! A little something from Weavo',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: 'Presents\nfor the artist',
+  // … and in an atelier (js/hall-giftbox.js, js/hall-gift.js, js/hall.js):
+  atelierGiftBox: 'Present\nbox', atelierGiftLeave: 'Leave a present', atelierGiftTo: 'Leave a present for {name}', atelierGiftLeft: 'You left a present for {name} · {item}', atelierGiftMine: 'Visitors can leave you presents in this box', atelierGiftClosed: "Presents can't be left in this atelier right now",
+  atelierGiftFrom: '{name} left this in your atelier', atelierGiftBy: 'From someone who visited your atelier', atelierGiftByMany: 'From several people', atelierGiftHelp: 'When you visit an atelier, you can leave a present for its owner in the box by the door.',
+  hallJoinPresentHome: 'Would you like to leave a present?', hallJoinPresentHomeText: 'Sign in and you come back to this room, where you can leave a present. The snacks and things to wear you get for every game you finish make good ones.',
   // Presents. What js/hall.js says about them:
   hallPresent: 'Give a present', hallPresentForArtist: 'A present for the artist', hallPresentBoxHint: 'Stand at the present box to give this artist something', hallPresentBoxMine: 'Presents from your visitors arrive in this box',
   hallPresentGiven: 'Your present is theirs now · {item}', hallPresentSent: 'Your present is on its way to {name} · {item}',

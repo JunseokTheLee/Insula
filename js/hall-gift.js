@@ -8,7 +8,7 @@
 //
 //   const gift = Hall.gift.create({ mount, sound })
 //   gift.open({ to, name, items, look, give })  -> Promise<key | null>
-//       to: 'near' (somebody beside me: never named) | 'artist' (name: whose room this is)
+//       to: 'near' (somebody beside me: never named) | 'artist' (name: whose room this is) | 'atelier' (name: whose)
 //       items: Map<key, qty>, all I own; look: what I wear ({ head, face, neck, … }, H.WEAR)
 //       fruits: { have, left, free }, optional: how many picture fruits (js/hall-garden-fruits.js) I have, and may still
 //       give away for now; free: neither matters, any number can be given. Then one, three or five of them can be the
@@ -16,13 +16,13 @@
 //       give(key): async () => { ok, left, reason }, asks the database. Refused, the
 //       sheet stays open and says why; reason: 'has' (they own it already) | 'none' |
 //       'many' (too many presents for now) | 'off' | 'away' (they have left: nothing to
-//       choose again, only to close) | 'error'
+//       choose again, only to close) | 'closed' (that atelier is not open to me any more) | 'error'
 //       Resolves to the key once it has been given, to null when the sheet is closed.
 //       Closed while give() is still at work — by the visitor, or by gift.close() — the
 //       sheet goes at once and the answer waits for give(): the key if it was given after
 //       all, null (and a toast that says why) if not.
 //       (a present of fruits, below: { key: 'fruit', n, … })
-//   gift.arrived(list, { title, line })  -> Promise<key | null>   list: [{ key, by: 'near' | 'room', from, who }]; from, who: the giver's id and
+//   gift.arrived(list, { title, line })  -> Promise<key | null>   list: [{ key, by: 'near' | 'room' | 'atelier', from, who }]; from, who: the giver's id and
 //       name, as far as they are known
 //       title, line: what the card says instead of who it is from (the Christmas present)
 //       Resolves to the key of something to be put on at once, or null.
@@ -53,7 +53,7 @@
   // Refused: what is said, and whether choosing something else, or trying once more, makes sense.
   const REFUSED = {
     __proto__: null, has: ['hallPresentHas', 'back'], none: ['hallPresentGone', 'back'], many: ['hallPresentMany', 'back close'],
-    off: ['hallPresentOff', 'back close'], away: ['hallPresentAway', 'close'], error: ['hallPresentFailed', 'give back'], own: ['hallPresentOff', 'back close'],
+    off: ['hallPresentOff', 'back close'], away: ['hallPresentAway', 'close'], closed: ['atelierGiftClosed', 'close'], error: ['hallPresentFailed', 'give back'], own: ['hallPresentOff', 'back close'],
   };
 
   function create({ mount, sound }) {
@@ -103,7 +103,7 @@
 
     // ---------- choosing, and giving ----------
     function open({ to, name, items, look, give, fruits = null }) {
-      const { mine, answered } = show('give', to === 'artist' ? tr('hallPresentArtist', { name: name || tr('anonymous') }) : tr('hallPresentNear'));
+      const { mine, answered } = show('give', to === 'artist' ? tr('hallPresentArtist', { name: name || tr('anonymous') }) : to === 'atelier' ? tr('atelierGiftTo', { name: name || tr('letterOwner') }) : tr('hallPresentNear'));
       const have = new Map(items || []), stock = fruits ? [...window.HALL_ITEMS, ...HANDFULS] : window.HALL_ITEMS, wears = i => wearable(i) && !!look && look[i.slot] === i.key;
       let tab = null, top = 0;
       // Everybody has the sprout, so it is no present; without a cat in the hall neither is its food.
@@ -197,7 +197,7 @@
     function arrived(list, { title: heading = null, line = null } = {}) {
       const got = (list || []).filter(g => g && g.key), count = new Map(); for (const { key, n } of got) count.set(key, (count.get(key) || 0) + (key === 'fruit' && n || 1));
       if (!count.size) { if (!now && gift.onClose) gift.onClose(); return Promise.resolve(null); }
-      const { answered } = show('got', heading || tr('hallPresentCame')), from = by => got.some(g => (g.by === 'room' ? 'room' : 'near') === by); title.prepend(icon('gift'));
+      const { answered } = show('got', heading || tr('hallPresentCame')), ways = new Set(got.map(g => (['room', 'atelier'].includes(g.by) ? g.by : 'near'))), way = ways.size === 1 ? [...ways][0] : ways.has('atelier') ? 'many' : 'both'; title.prepend(icon('gift'));
       // Things to wear first: one of them can be tried on at once.
       const keys = [...count.keys()], wear = keys.filter(k => wearable(window.hallItem(k))), all = [...wear, ...keys.filter(k => !wear.includes(k))];
       let chosen = wear[0] || null; const picking = wear.length > 1, picks = [];
@@ -216,7 +216,7 @@
       tiles.dataset.n = Math.min(all.length, FEW); if (all.length > FEW) tiles.classList.add('many');
       // By name when that is known: the first of them, and how many more there are.
       const givers = [...new Map(got.map(g => [g.from || '', g.who || ''])).values()], name = givers.find(Boolean), rest = givers.length - 1;
-      const who = make('p', 'hallpr-who', line || (name ? tr(rest ? 'hallPresentFromMany' : from('near') ? 'hallPresentFrom' : 'hallPresentFromRoom', { name, n: rest }) : tr(from('near') && from('room') ? 'hallPresentByBoth' : from('room') ? 'hallPresentByRoom' : 'hallPresentByNear'))), more = make('p', 'h-text hallj-text', tr(picking ? 'hallPresentPickOne' : 'hallPresentKept'));
+      const who = make('p', 'hallpr-who', line || (name ? tr(rest ? 'hallPresentFromMany' : { room: 'hallPresentFromRoom', atelier: 'atelierGiftFrom' }[way] || 'hallPresentFrom', { name, n: rest }) : tr({ near: 'hallPresentByNear', room: 'hallPresentByRoom', atelier: 'atelierGiftBy', both: 'hallPresentByBoth', many: 'atelierGiftByMany' }[way]))), more = make('p', 'h-text hallj-text', tr(picking ? 'hallPresentPickOne' : 'hallPresentKept'));
       if (all.every(k => k === 'fruit')) more.textContent = tr('hallPresentFruitKept');
       if (chosen) row.append(button({ cls: 'h-btn main', icon: 'hanger', text: tr('hallPresentTry') }, () => { sound.play('pop'); close(chosen); }));
       row.append(button({ cls: `h-btn${chosen ? '' : ' main'}`, icon: chosen ? null : 'heart', text: tr('hallPresentThanks') }, () => { sound.play('pop'); close(); }));

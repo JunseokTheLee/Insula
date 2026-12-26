@@ -42,7 +42,7 @@
 //   Hall.actors   hall-actors.js   where everybody stands and what they are doing
 //   Hall.clouds   hall-clouds.js   the garden's clouds that change their shape, into animals too (used by hall-garden-land.js)
 //   Hall.gift     hall-gift.js     giving somebody a present, and the card with one that has arrived
-//   Hall.giftbox  hall-giftbox.js  the box for presents in an artist's room
+//   Hall.giftbox  hall-giftbox.js  the box for presents in an artist's room, and by the door of an atelier
 //   Hall.greet    hall-greet.js    waving to somebody, and the names that are seen for a moment then
 //   Hall.FEELINGS hall-feelings.js  what can be said with one press, and who does what then
 //   Hall.feel     hall-feel.js     saying it and hearing it: the bubble over a doll's head

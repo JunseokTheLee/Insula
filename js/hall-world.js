@@ -44,8 +44,9 @@
 //   world.catSpots  [{ x, z, yaw }] 6 to 12 places on the floor to lie down for a while, the quietest first, away from
 //                   where people stand, come in and sit down; yaw looks into the room. route() ends right on them
 //   world.catWalk   [{ x, z }, …] 6+ free floor points
-//   world.gift      where the box for presents stands in an artist's room (js/hall-giftbox.js): { x, z, r, yaw,
-//                   stand: { x, z, yaw } }, yaw = the way its front looks, stand = where one uses it; null anywhere else
+//   world.gift      where the box for presents stands in an artist's room or an atelier (js/hall-giftbox.js): { x, z, r, yaw,
+//                   stand: { x, z, yaw } }, yaw = the way its front looks, stand = where one uses it; null anywhere else.
+//                   An atelier's (js/hall-atelier-room.js) is smaller: also { size, tall, low, reach, view }
 //   world.post      where the letter box stands in the garden (js/hall-garden-post.js): { x, z, r, stand }, or null
 //   world.letter    (in an atelier) where letters of invitation stand by the door: { x, z, w, d, h }, or null. Put there by
 //                   js/hall-atelier-letters.js; gone with the room, and whenever that is built anew
@@ -228,7 +229,7 @@
   // the middle) and keeps the best: small, not too long, no bare stretches, windows and doors well spread.
   // settings: the site options; only the garden's pads and the box for presents ask.
   function plan(room, rooms = [], settings = {}) {
-    if (room.kind === 'atelier' && HOME) return HOME.plan(room, rooms);
+    if (room.kind === 'atelier' && HOME) return HOME.plan(room, rooms, settings);
     if (room.kind === 'garden' && LAND) {
       const g = LAND.plan(room, rooms, settings), tree = HOME && HOME.tree(rooms, H.gardenPlan.zoneOf(room.id));      // the tree with the door to my own
       if (tree) { g.tree = tree; g.pots.push({ kind: 'home', x: tree.x, z: tree.z, r: tree.r, tall: 2.4 }); g.blocks.push({ x: tree.x, z: tree.z, r: tree.r }); const post = H.gardenPost && H.gardenPost.plan(settings); if (post) { tree.post = g.post = post; g.blocks.push({ x: post.x, z: post.z, r: post.r }); } } return g;
@@ -1352,7 +1353,7 @@
       let best = rig.yaw, least = Infinity;
       for (let i = 0; i < yaws.length; i++) {
         const yaw = turnTo(yaws[i], 0), f = forward(yaw), c = { x: at.x - f.x * d, z: at.z - f.z * d };
-        const out = Math.max(0, Math.abs(c.x) + 0.3 - p.W / 2) + Math.max(0, Math.abs(c.z) + 0.3 - p.D / 2), hidden = p.pots.some(k => k.kind !== 'small' && !clears(c, at, k, 0.35)) || p.benches.some(k => k.kind === 'ring' && !k.seats.includes(seat) && !clears(c, at, k, 0.1)) || (!!p.gift && !clears(c, at, p.gift, 0.1));
+        const out = Math.max(0, Math.abs(c.x) + 0.3 - p.W / 2) + Math.max(0, Math.abs(c.z) + 0.3 - p.D / 2), hidden = p.pots.some(k => k.kind !== 'small' && !clears(c, at, k, 0.35)) || p.benches.some(k => k.kind === 'ring' && !k.seats.includes(seat) && !clears(c, at, k, 0.1)) || (!!p.gift && !p.gift.low && !clears(c, at, p.gift, 0.1));
         const cost = (hidden ? 10 : 0) + out * shy + Math.abs(turnTo(yaw, rig.yaw)) * 0.5 + also(yaw, i, c); if (cost < least) { least = cost; best = yaw; }
       }
       return best;
@@ -1494,7 +1495,7 @@
         const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, { kind: 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
       if (p.tree) { const k = p.tree, t = box(k.x - k.r - 0.05, 0, k.z - k.r - 0.05, k.x + k.r + 0.05, 2.45, k.z + k.r + 0.05); if (t >= 0) take(t, { kind: 'door', door: k.door }); }
-      if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
+      if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
       if (p.post) { const k = p.post, t = box(k.x - 0.34, 0, k.z - 0.3, k.x + 0.34, H.gardenPost.TALL, k.z + 0.36); if (t >= 0) take(t, { kind: 'post', post: k }); }
       if (world.letter) { const k = world.letter, t = box(k.x - k.w / 2, 0, k.z - k.d / 2, k.x + k.w / 2, k.h, k.z + k.d / 2); if (t >= 0) take(t, { kind: 'letter' }); }
       // A pad of the garden: its flat top, and the toy behind it.
