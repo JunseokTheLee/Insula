@@ -411,8 +411,8 @@
   }
 
   // ==================== the ways in ====================
-  // In the garden's first zone, beside the path one comes in by: clear of every plot, bench and pad, and of what can grow there.
-  const TREE = { x: -4.1, z: 6.15, r: 0.92 };
+  // In the garden's first zone, to the left of whoever comes in, with the view of the sea free beside it: clear of every plot, bench and pad, and of what can grow there.
+  const TREE = { x: -5.3, z: 6.15, r: 0.92 };
   function tree(rooms, zone) {
     const home = zone === 1 && rooms.find(r => r.kind === 'atelier' && r.mine); if (!home) return null;
     const { x, z, r } = TREE; return { x, z, r, room: home, door: { id: home.id, x, z: z + r - 0.06, yaw: 0, title: home.title, in: { x, z }, aside: { x, z }, reach: 0.78, berth: 0.86, shown: true } };

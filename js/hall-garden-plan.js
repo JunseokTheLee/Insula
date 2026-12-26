@@ -25,7 +25,7 @@
 //   Hall.gardenLand   hall-garden-land.js     ground, paths, walls, sea, benches; the gate in the main room
 //   Hall.plantKinds   hall-plants-flowers.js, hall-plants-bushes.js, hall-plants-trees.js     what each kind looks like
 //   Hall.plants       hall-plants.js          draws every plant of a zone: growing, wind, few draw calls
-//   Hall.gardenEasels hall-garden-easels.js   two pictures out of artists' rooms, on easels beside the path
+//   Hall.gardenEasels hall-garden-easels.js   two pictures out of artists' rooms, on easels beside those rooms' doors
 //   Hall.gardenProps  hall-garden-props.js    the bench and the wooden sign below a grown big tree
 //   Hall.gardenLife   hall-garden-life.js     butterflies, birds, petals, light
 //   Hall.gardenFlower hall-garden-flower.js   a flower I have grown, worn on the head
@@ -38,7 +38,8 @@
 //   the doll (paint in waves, watering can)   hall-doll.js        the visitor's clicks and all joins   hall.js
 //
 // SHAPES
-//   Plot     { n, size, x, z }     a place to plant; n: 1…, size: 'flower' | 'bush' | 'tree' | 'big'
+//   Plot     { n, size, x, z }     a place to plant; n: 1…, size: 'flower' | 'bush' | 'tree' | 'big'. Where a plant stands is
+//            read from here by its plot's number, never from the database, so that a plot can be moved (LIST, below)
 //   Plant    { id, zone, plot, kind, stage, max, colors: ['#rrggbb', …], seed, mine, owner: { id, name }, count }
 //            stage 1 = seedling … max = grown. colors: what was poured over it, oldest first, at most 14.
 //            seed: a whole number, the same for everybody. count: how many different artworks are in it.
@@ -65,9 +66,10 @@
 //   Hall.gardenRing.next(tended) → { what: 'stones' | 'butterfly' | 'house' | 'petals', left } | null, for the plant card
 //
 // THE WAY TO THE ARTISTS' ROOMS (2026-12-26; what it is for: js/hall-core.js, the part of the same name). In the first
-// zone only. The two arches beside the hall's door lead straight into two artists' rooms, and on either side of the path
-// down to the sea stands an easel with a picture out of one of them: on the left as one looks at the sea that of the
-// artist whose arch is on that side, too. Of whom and which is the same for everybody, from the rooms and the hour alone:
+// zone only. The two arches beside the hall's door lead straight into two artists' rooms, and on the far side of each,
+// before the hall's front, stands an easel with a picture out of the very room behind that arch. Coming out one has the
+// whole garden open before one; the pictures are there for whoever turns round. Of whom and which is the same for
+// everybody, from the rooms and the hour alone:
 //   Hall.gardenPlan.artists(rooms, turn) -> [Room], two at most: those whose turn comes next after the two whose doors stand
 //            in the main room's far wall. With three artists the second is one of those two again, with two it is they
 //   Hall.gardenPlan.lead(room, turn, day) -> Work, or null: a random one of the room's, but not the one that hangs in a main
@@ -148,17 +150,20 @@
   // far outside it a spot is, in metres (below 0 on it).
   const YARD = Object.freeze({ x: 7.5, z: 12.75, r: 1.3 });
   const offYard = (x, z) => { const a = Math.abs(x) - YARD.x + YARD.r, b = YARD.z + YARD.r - z; return Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - YARD.r; };
-  // The two easels: in sight on coming in, on a telephone held upright too, between my doll and the pads and hiding none of
-  // them; clear of every crown that can grow. yaw: the way one looks at the picture. r: how thick it is to walk round;
-  // out, aside: where one stands to look, that far before it and that far toward the path, so that my doll does not hide it.
-  const EASELS = [{ x: -2, z: 3.2, yaw: 0.26 }, { x: 1.2, z: 4.6, yaw: -0.3 }].map(Object.freeze), EASEL = Object.freeze({ r: 0.42, out: 1.6, aside: 0.85 });
-  const standAt = ({ x, z, yaw }) => { const u = -Math.sign(x) * EASEL.aside, c = Math.cos(yaw), s = Math.sin(yaw); return { x: x + s * EASEL.out + c * u, z: z + c * EASEL.out - s * u, yaw }; };
-  // Where something can be planted. The numbers (n = place in this list, from 1) are in the database: never reorder,
-  // move or remove one, only add at the end — there and here (tools/garden-plots.js writes the SQL from this list).
+  // The two easels, before the hall's front beyond the arch of the same artist, turned a little toward the middle: none of
+  // them reaches over the way into its arch. yaw: the way one looks at the picture. r: how thick it is to walk round;
+  // out, aside: where one stands to look, that far before it and that far toward the arch, so that my doll does not hide it.
+  const EASELS = [{ x: -7.2, z: 14.9, yaw: -Math.PI + 0.12 }, { x: 7.2, z: 14.9, yaw: Math.PI - 0.12 }].map(Object.freeze), EASEL = Object.freeze({ r: 0.42, out: 1.6, aside: 1.15 });
+  const standAt = ({ x, z, yaw }) => { const c = Math.cos(yaw), s = Math.sin(yaw), u = -Math.sign(x * c) * EASEL.aside; return { x: x + s * EASEL.out + c * u, z: z + c * EASEL.out - s * u, yaw }; };
+  // Where something can be planted. The numbers (n = place in this list, from 1) are in the database, and somebody's plant
+  // is on them: never reorder, resize or remove one, only add at the end — there and here (tools/garden-plots.js writes the
+  // SQL from this list). One may be moved: its plant goes along. The database keeps a copy of x and z that nothing reads;
+  // it is told in a new file all the same (4, 10 and 13, moved on 2026-12-26 out of the view of whoever comes in:
+  // supabase/updates/0081_garden_plots_moved.sql). What stands between x -6 and 6, z 7 and 12.7 is in the way of that view.
   const LIST = [
-    ['big', -5.5, 0.7], ['big', 13.2, -11.2], ['big', -13.4, 10.9], ['tree', 3.34, 4.89], ['tree', 8.16, -10.54], ['tree', -6.81, -10.05],
-    ['tree', 12.32, 7.65], ['tree', 15.93, 2.33], ['tree', -12.32, -6.23], ['tree', -2.83, 10.7], ['tree', -7.23, -4.85], ['bush', 9.81, 8.27],
-    ['bush', 3.31, 10.78], ['bush', 3, -5.09], ['bush', 12.78, 3.6], ['bush', 4.85, -9.71], ['bush', 8.98, 0.73], ['bush', -8.27, 8.68],
+    ['big', -5.5, 0.7], ['big', 13.2, -11.2], ['big', -13.4, 10.9], ['tree', 6, -0.2], ['tree', 8.16, -10.54], ['tree', -6.81, -10.05],
+    ['tree', 12.32, 7.65], ['tree', 15.93, 2.33], ['tree', -12.32, -6.23], ['tree', -11.8, 5.2], ['tree', -7.23, -4.85], ['bush', 9.81, 8.27],
+    ['bush', 10.6, 12.4], ['bush', 3, -5.09], ['bush', 12.78, 3.6], ['bush', 4.85, -9.71], ['bush', 8.98, 0.73], ['bush', -8.27, 8.68],
     ['bush', -3.38, -5.37], ['bush', -15.05, 4.1], ['bush', -13.69, -1.97], ['flower', -7.4, 4.55], ['flower', -8.39, 3.64], ['flower', -7.83, 2.03],
     ['flower', -6.96, 3.22], ['flower', -8.68, 2.5], ['flower', -6.61, 2.37], ['flower', -6.31, 3.93], ['flower', -9.26, -7.3], ['flower', -11.2, -7.94],
     ['flower', -8.93, -8.79], ['flower', -11.26, -9.05], ['flower', -10.29, -8.09], ['flower', -10.36, -9.07], ['flower', -10.14, -7.1], ['flower', 7.98, -3.55],
@@ -173,12 +178,12 @@
   // How much room a grown plant takes: its crown, and the part nobody can walk through.
   const ROOM = { flower: { crown: 0.4, block: 0 }, bush: { crown: 0.9, block: 0.55 }, tree: { crown: 1.5, block: 0.24 }, big: { crown: 3.2, block: 0.5 } };
 
-  // The five pads the mini games are played on (js/hall-garden-pads.js), in the first zone only: the first two in sight
-  // of whoever comes in, the others round the place in the middle. The easiest game is met first, the hardest last. Beside the paths, clear of every crown that can grow
-  // and of every seat. yaw: the way to the toy that stands behind the pad and says which game it is; that one is solid.
+  // The five pads the mini games are played on (js/hall-garden-pads.js), in the first zone only, spread along the
+  // paths: the first two in sight of whoever comes in, one on either side, the others one by one on the way round the garden, the
+  // last where one looks at the sea. The easiest game is met first, the hardest last. Clear of every crown that can grow, of every seat and of the cats' places. yaw: the way to the toy that stands behind the pad and says which game it is; that one is solid.
   const PADS = [
-    { key: 'match', x: 1.35, z: 6.65, yaw: -0.15 }, { key: 'swap', x: -2.55, z: 4.6, yaw: 0.2 }, { key: 'bubble', x: 2.4, z: 2.75, yaw: -0.45 },
-    { key: 'brick', x: -2.6, z: -2.5, yaw: 0.35 }, { key: 'land', x: 2.35, z: -2.95, yaw: -0.3 },
+    { key: 'match', x: 2.2, z: 5.3, yaw: -0.15 }, { key: 'swap', x: -2.85, z: 4.2, yaw: 0.2 }, { key: 'bubble', x: 8.8, z: 3.3, yaw: 0.9 },
+    { key: 'brick', x: -9, z: -2.7, yaw: -1.2 }, { key: 'land', x: 2.55, z: -9.3, yaw: -0.3 },
   ].map(Object.freeze), PAD = { r: 0.62, toy: 0.84, block: 0.17, sign: [0.78, -0.46, 0.09] };       // sign: to the right of the pad, behind its middle; how thick its post is
   // Those that are there: none where the site options have switched the game off (the same rule as Mini.on, js/mini-core.js).
   // cat: { x, z } the sign in the shape of a cat, beside the pad whose game gives treats for the cats, else null (the same

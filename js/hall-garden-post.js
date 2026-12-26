@@ -15,7 +15,7 @@
 "use strict";
 (function (H) {
   // Between the tree and the path: away from the plants, the cats and where one stands before the door.
-  const AT = Object.freeze({ x: -2.55, z: 6.98, r: 0.2 }), NEAR = 1.1, TALL = 1.36;
+  const AT = Object.freeze({ x: -3.75, z: 6.98, r: 0.2 }), NEAR = 1.1, TALL = 1.36;
   H.gardenPost = { plan, build, create, TALL };
 
   function plan(settings) {

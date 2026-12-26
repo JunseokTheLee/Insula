@@ -64,10 +64,10 @@
   const BENCHES = [['s', 0, -14.95, 2, 3], ['c', 3.3, 0, 3, 3]];
   // Below a grown big tree, by its plot's number: the bench's middle and the way it looks, the sign beside it.
   const SHADE = { 1: { x: -4.33, z: 0.7, dir: 1, sign: [-4.42, 2.32] }, 2: { x: 13.2, z: -10.02, dir: 2, sign: [11.55, -10.12] }, 3: { x: -13.4, z: 9.72, dir: 0, sign: [-11.75, 9.82] } };
-  // What else stands about: [kind, x, z, radius]. Before the hall all of it is at the piers: the ways into its three arches
+  // What else stands about: [kind, x, z, radius]. Before the hall all of it is at the piers and beyond the outer two: the ways into its three arches
   // are as wide as the arches.
   const THINGS = [['bed', 0, 0, 0.92], ['guard', -1.74, 15.2, 0.36], ['guard', 1.74, 15.2, 0.36],
-    ['tub', -2.68, 15.45, 0.34], ['tub', 2.68, 15.45, 0.34], ['tub', -6.8, 15.45, 0.34], ['tub', 6.8, 15.45, 0.34],
+    ['tub', -2.68, 15.45, 0.34], ['tub', 2.68, 15.45, 0.34], ['tub', -8.75, 15.3, 0.34], ['tub', 8.75, 15.3, 0.34],
     ['rock', -16.7, -13.9, 0.62], ['rock', -15.7, -14.7, 0.42], ['rock', 16.75, 14.1, 0.6], ['rock', 15.85, 14.95, 0.38], ['rock', 6.2, -14.75, 0.5],
     ['rock', -8.4, -14.7, 0.55], ['rock', -9.35, -14.95, 0.36], ['rock', 16.9, -5.4, 0.45], ['rock', -16.9, -8.4, 0.5],
     ['tower', -16.7, -11.4, 0.72], ['tower', 16.7, 10.6, 0.72]];      // bangsatap, the round heaps of black stone that keep a Jeju village safe: by the walls, and no higher than the line where sea and sky meet
@@ -93,7 +93,7 @@
       return w;
     };
     const walls = [wall('hall', PI, FRONT.L, FRONT.h, main, GATE, 1), wall('next', -PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, n > 1 ? zone(n - 1) : null, SIDE, 4)];
-    // In the first zone the arches to either side are doors, too, and two pictures stand beside the path. The hall's own
+    // In the first zone the arches to either side are doors, too, and beside each stands a picture. The hall's own
     // door stays the first in the list: whoever comes in from anywhere else begins there.
     const at = Date.now(), turn = H.turn ? H.turn(at) : 0, artists = n === 1 ? G.artists(rooms, turn) : [];
     artists.forEach((to, i) => { const w = walls[0], it = { kind: 'gate', u: (i ? -1 : 1) * FRONT.arch, wall: w, room: to, tint: ARCH_TINT[i], ...ARCH }; w.items.push(it); doors.push(it); });      // (that wall is seen from the sea: its right is where x is below 0)
