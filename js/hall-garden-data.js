@@ -7,6 +7,12 @@
 // is off nothing is asked at all; while the SQL has not been applied it is
 // asked once, and then everything says ok: false.
 //
+// THE ATELIERS' VILLAGE (js/hall-village-plan.js, supabase/updates/0093_village.sql): its lots and yards are read and
+// written here, too. While hasLots() says no, not one question is asked about it, and nothing of zones above 100 is
+// answered. How many villages there are and which lot is mine comes along with every zone of the garden and every
+// village: villages() asks only if neither has been read yet. An older database, which does not know the village, is
+// asked once.
+//
 // Beyond the agreement
 //   load()           also signedIn, for members too
 //   zone(n, fresh)   remembered for a minute; fresh true asks again (somebody has planted there). ok: false
@@ -20,6 +26,12 @@
 //                    gave: what the paint has become, 'plant' | 'step' | 'fruits' | 'posy' (updates/0076_garden_tend.sql), or
 //                    null: the database does not say so yet
 //                    twice: a sweet has made it count twice (updates/0089_snack_powers.sql)
+//   zone(n > 100)    ok: false with villages > 0: there is no such village (yet). lots: always the ten of them, in order:
+//                    { lot, state, person: { id, name, avatar } | null }, name in the page's language, avatar '' without one;
+//                    the person is given with 'open', and with 'mine'. zones: how many the garden has
+//   villages()       villages: 1 at least while hasLots(); mine null for a guest. ok: false: it could not be read, ask again
+//   settle()         reason 'signin' | 'taken' | 'has' (mine: the one I have) | 'place' | 'off' | 'error'. Handing it in again after
+//                    a lost answer does no harm: the lot I have got meanwhile is ok: true
 //   wear()           reason also 'young' (not grown yet), 'kind' (nobody wears a tree)
 //   onPaint = paint => {}     set by hall.js: the paint has changed without collect or water being called — the
 //                    database refused an artwork, another tab has poured, a guest's paint is in the account now
@@ -44,7 +56,7 @@
   const plan = () => H.gardenPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
 
-  const api = H.gardenData = { load, zone, collect, water, card, plant, mine, wear, rooms, onPaint: null };
+  const api = H.gardenData = { load, zone, collect, water, card, plant, mine, wear, rooms, hasLots, villages, settle: settleOn, onPaint: null };
 
   // ---------- the database's words ----------
   // Everything that knows how an answer is written is in this block. Much of
@@ -60,10 +72,13 @@
     const works = ids(d.works), need = whole(d.need, 1, 50, own.need);
     return { works, colors: hexes(d.colors, 40), need, seconds: Number(d.seconds) > 0 ? Number(d.seconds) : own.seconds, full: d.full == null ? works.length >= need : d.full === true, charge: d.charge == null ? null : d.charge };
   }
+  // A place to plant: the garden's in its zones, the yards' in the villages. (Without H.village: an older js/hall-village-plan.js.)
+  const inVillage = zone => (H.village && zone > 100 ? H.village.of(zone) : 0), zoneNo = v => whole(v, 1, 99, 0) || (inVillage(whole(v, 101, 199, 0)) ? Number(v) : 0);
+  const spot = (zone, n) => { const z = zoneNo(zone), q = z ? plan().plot(whole(n, 1, 999, 0)) : null; return q && (z > 100) === (q.n > 100) ? q : null; };
   function toPlant(d) {
     if (!d || typeof d !== 'object') return null;
-    const id = idOf(d.id), zone = whole(d.zone, 1, 99, 0), plot = whole(d.plot, 1, plan().PLOTS.length, 0), kind = typeof d.kind === 'string' ? plan().KINDS[d.kind] : null;
-    if (!id || !zone || !plot || !kind || plan().ON[kind.size] !== plan().plot(plot).size) return null;
+    const id = idOf(d.id), zone = zoneNo(d.zone), at = spot(d.zone, d.plot), kind = typeof d.kind === 'string' ? plan().KINDS[d.kind] : null;
+    if (!id || !at || !kind || plan().ON[kind.size] !== at.size) return null; const plot = at.n;
     const max = whole(d.max, 2, 50, 2), o = d.owner && typeof d.owner === 'object' ? d.owner : {}, whose = typeof o.id === 'string' ? o.id : null;
     // Whom I have blocked is known here, too: the database may have answered before I did it.
     const name = !whose || isUserBlocked(whose) ? '' : shownName(o) || o.name || '';
@@ -75,6 +90,13 @@
   }
   // One that makes no sense must not move the others out of their places.
   const posiesOf = list => (Array.isArray(list) ? list : []).slice(0, 12).map(t => (typeof t === 'string' && /^[0-9a-f]{6}\.[0-9a-f]{6}$/i.test(t) ? t.toLowerCase() : 'f6c6d4.f2c14e'));
+  // Lots. Somebody without a name, or whom I have blocked: a closed door like any other, whatever the database says.
+  function toLot(d, n) {
+    const o = d && typeof d === 'object' && d.lot === n ? d : {}, state = ['mine', 'open', 'free'].includes(o.state) ? o.state : 'shut', p = o.person && typeof o.person === 'object' ? o.person : {}, face = p.avatar;
+    const id = typeof p.id === 'string' ? p.id : null, name = !id || isUserBlocked(id) ? '' : String(shownName(p) || p.name || '').trim().slice(0, 60), shows = !!name && (state === 'open' || state === 'mine');
+    return { lot: n, state: state === 'open' && !shows ? 'shut' : state, person: shows ? { id, name, avatar: typeof face === 'string' && face.length < 2000 && safeHref(face) ? face : '' } : null };
+  }
+  const toMine = d => { const village = d ? whole(d.village, 1, 99, 0) : 0, lot = d ? whole(d.lot, 1, H.village.PER, 0) : 0; return village && lot ? { village, lot } : null; };
   const flowerOf = text => H.data.cleanLook({ flower: text }).flower || null;
   const WHY = ['signin', 'paint', 'taken', 'notmine', 'ripe', 'grown', 'place', 'off', 'young', 'kind'], why = r => (WHY.includes(r) ? r : 'error'), GAVE = ['plant', 'step', 'fruits', 'posy'];
 
@@ -82,14 +104,16 @@
   // { data }, { off: true }: there is no garden, { refused: true }: the
   // question itself is wrong, or { lost: true }: ask again another time (no
   // answer, or a sign-in that is just being renewed).
-  let absent = false;
+  let absent = false, lotless = false;               // lotless: the garden is there, the village is not
+  const LOTS = ['village', 'village_settle'];
   async function ask(fn, args) {
     if (H.mock) { if (!H.gardenServer) return { off: true }; try { return { data: await H.gardenServer(fn, args || {}) }; } catch (e) { return { lost: true }; } }
-    if (absent) return { off: true };
+    if (absent || (lotless && LOTS.includes(fn))) return { off: true };
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
     try {
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
+      if (isSchemaMismatchError(error) && LOTS.includes(fn)) { console.warn('hall: updates/0093_village.sql has not been applied, no village'); lotless = true; return { off: true }; }
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0063_garden.sql has not been applied, no garden'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
       if (/^2[23]...$/.test(String(error.code))) return { refused: true };
@@ -250,7 +274,7 @@
     if (!current()) await load();
     const a = current(); if (!a) return no(me.id ? 'off' : 'signin');
     const id = plantId == null ? null : idOf(plantId);
-    if (plantId != null ? !id : !whole(z, 1, 99, 0) || !plan().plot(plot)) return no('place');
+    if (plantId != null ? !id : !spot(z, plot)) return no('place');
     if (!a.unsure) {                                 // (else the paint may be gone already, and only the old ticket can tell)
       if (!a.known) await refresh(a);
       if (waiting(a.id).length) await Promise.race([drain(), pause(PATIENCE)]);
@@ -258,7 +282,7 @@
       if (!a.known || waiting(a.id).length) return no('error');
       if (!a.paint.full) return no('paint');
     }
-    const args = { p_charge: a.paint.charge, p_zone: whole(z, 1, 99, null), p_plot: whole(plot, 1, plan().PLOTS.length, null), p_plant: id };
+    const args = { p_charge: a.paint.charge, p_zone: zoneNo(z) || null, p_plot: (spot(z, plot) || { n: null }).n, p_plant: id };
     // The same ticket waters once, however often it is handed in. So when the
     // answer is lost, asking again is the way to find out.
     let r = await ask('garden_water', args);
@@ -283,23 +307,57 @@
     cards.delete(p.id);
   }
   async function zone(n, anew = false) {
-    const none = { ok: false, zones: 0, plants: [] };
+    const none = { ok: false, zones: 0, plants: [], ...(n > 100 && { village: n % 100, villages: 0, lots: [], mine: null }) };
     try {
-      n = whole(n, 1, 99, 0); if (!n || !await options()) return none;
+      n = zoneNo(n); const s = n ? await options() : null; if (!s || (n > 100 && !hasLots(s))) return none;
       let z = zones.get(n); if (z && z.by !== me.id) { zones.delete(n); z = null; }
       if (!z) zones.set(n, z = { at: 0, by: me.id, value: null, asked: null });
       if (z.asked && anew) await z.asked;            // that answer may be older than what I want to see
       if (!z.asked && (anew || !z.value || Date.now() - z.at > ZONE_FOR)) z.asked = readZone(n, z).then(() => { z.asked = null; });
       if (z.asked) await z.asked;
-      return z.value ? { ...z.value, plants: [...z.value.plants] } : none;       // (an older answer, if there is no new one)
+      return z.value ? { ...z.value, plants: [...z.value.plants], ...(z.value.lots && { lots: z.value.lots.map(l => ({ ...l })) }) } : none;       // (an older answer, if there is no new one)
     } catch (e) { console.error('garden zone error:', e); return none; }
   }
   async function readZone(n, z) {
-    const began = Date.now(), { data } = await ask('garden_zone', { p_zone: n }); if (!data) return;
+    const began = Date.now(), v = inVillage(n), by = me.id, turn = moves, { data } = await (v ? ask('village', { p_village: v }) : ask('garden_zone', { p_zone: n })); if (!data) return;
+    if (by === me.id && turn === moves) learn(v ? data : data.village);
     const plants = [], plots = new Set();
     for (const row of Array.isArray(data.plants) ? data.plants : []) { const p = toPlant(row); if (p && p.zone === n && !plots.has(p.plot)) { plots.add(p.plot); plants.push(p); } }
     for (const f of fresh.values()) if (f.at >= began && f.plant.zone === n) put(plants, f.plant);
-    const ok = data.ok !== false; z.value = { ok, zones: whole(data.zones, 1, 99, 1), plants }; z.at = ok ? Date.now() : 0;
+    const ok = data.ok !== false, rows = Array.isArray(data.lots) ? data.lots : []; z.value = { ok, zones: whole(data.zones, 1, 99, 1), plants }; z.at = ok ? Date.now() : 0;
+    if (v) Object.assign(z.value, { village: v, villages: whole(data.villages, 1, 99, 1), mine: toMine(data.mine), lots: ok ? Array.from({ length: H.village.PER }, (_, i) => toLot(rows.find(r => r && r.lot === i + 1), i + 1)) : [] });
+  }
+
+  // ---------- the village ----------
+  // Asks nobody: 0093 switches the option on itself.
+  function hasLots(s) { return !!s && !!H.village && (H.mock ? !!H.mockLots : s.villageEnabled === true && s.gardenEnabled === true && s.atelierEnabled === true && s.hallEnabled !== false && !absent && !lotless); }
+  let known = null, asking = null, moves = 0;        // known: { by, villages, mine }, from whatever answer came last; moves: how often I have (tried to) settle: an answer from before that is not learnt from
+  function learn(d) { if (!d || typeof d !== 'object' || !H.village || !whole(d.villages, 1, 99, 0)) return; known = { by: me.id, villages: d.villages, mine: toMine(d.mine) }; }
+  const heard = () => (known && known.by === me.id ? { ok: true, villages: known.villages, mine: known.mine && { ...known.mine } } : null);
+  async function villages() {
+    const none = { ok: false, villages: 0, mine: null };
+    try {
+      if (!hasLots(await options())) return none;
+      for (const z of zones.values()) if (z.asked && !heard()) await z.asked;       // a zone is on its way, and says it as well
+      while (!heard() && asking) await asking;
+      if (!heard()) {
+        const by = me.id, turn = moves; asking = ask('village', { p_village: null }).then(({ data }) => { if (data && by === me.id && turn === moves) learn(data); }).finally(() => { asking = null; }); await asking;
+      }
+      return heard() || { ...none, villages: hasLots(await options()) ? 1 : 0 };
+    } catch (e) { console.error('village error:', e); return none; }
+  }
+  async function settleOn(village, lot) {
+    const no = reason => ({ ok: false, mine: known && known.by === me.id && known.mine ? { ...known.mine } : null, reason });
+    try {
+      if (!hasLots(await options())) return no('off');
+      if (!me.id || await who() !== 'member') return no('signin');
+      const v = whole(village, 1, 99, 0), n = whole(lot, 1, H.village.PER, 0), by = me.id; if (!v || !n) return no('place');
+      moves++; const { data, off } = await ask('village_settle', { p_village: v, p_lot: n }); moves++;
+      for (const k of [...zones.keys()]) if (k > 100) zones.delete(k);          // whatever came of it, what I knew of the lots is out of date
+      if (by !== me.id) return no('error'); if (!data) return no(off ? 'off' : 'error');
+      const mine = toMine(data.mine); if (mine || data.ok === true) known = { by, villages: Math.max(known && known.by === by ? known.villages : 1, mine ? mine.village : 1), mine };
+      return data.ok === true && mine ? { ok: true, mine: { ...mine }, reason: null } : no(['signin', 'taken', 'has', 'place', 'off'].includes(data.reason) ? data.reason : 'error');
+    } catch (e) { console.error('village settle error:', e); return no('error'); }
   }
 
   const cards = new Map();                           // plant id → { at, by, value }
@@ -324,9 +382,10 @@
   }
   async function mine() {
     try {
-      if (!me.id || !await options() || await who() !== 'member') return [];
+      const s = await options(); if (!me.id || !s || await who() !== 'member') return [];
       const { data } = await ask('garden_mine');
-      return (Array.isArray(data) ? data : []).map(toPlant).filter(Boolean).map(({ id, zone: z, plot, kind, stage, max }) => ({ id, zone: z, plot, kind, stage, max }));
+      // (Those in my yard: only while one can go there.)
+      return (Array.isArray(data) ? data : []).map(toPlant).filter(p => p && (p.zone < 100 || hasLots(s))).map(({ id, zone: z, plot, kind, stage, max }) => ({ id, zone: z, plot, kind, stage, max }));
     } catch (e) { console.error('garden mine error:', e); return []; }
   }
   async function wear(plantId) {
@@ -343,7 +402,8 @@
     } catch (e) { console.error('garden wear error:', e); return no('error'); }
   }
 
-  function rooms(n) {
-    return Array.from({ length: whole(n, 0, 99, 0) }, (_, i) => ({ id: plan().roomId(i + 1), kind: 'garden', n: i + 1, title: i ? tr('hallGardenN', { n: i + 1 }) : tr('hallGarden'), artist: null, works: [] }));
+  function rooms(n, more = 0) {
+    const lots = H.village ? Array.from({ length: whole(more, 0, 99, 0) }, (_, i) => ({ id: plan().roomId(H.village.zone(i + 1)), kind: 'garden', n: H.village.zone(i + 1), village: i + 1, title: i ? tr('lotVillageN', { n: i + 1 }) : tr('lotVillage'), artist: null, works: [] })) : [];
+    return Array.from({ length: whole(n, 0, 99, 0) }, (_, i) => ({ id: plan().roomId(i + 1), kind: 'garden', n: i + 1, title: i ? tr('hallGardenN', { n: i + 1 }) : tr('hallGarden'), artist: null, works: [] })).concat(lots);
   }
 })(window.Hall);
