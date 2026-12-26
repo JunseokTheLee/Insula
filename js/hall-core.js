@@ -316,28 +316,34 @@ window.Hall = window.Hall || {};
   // ---------- the way to the artists' rooms (2026-12-26) ----------
   // Most works hang in the artists' rooms, and hardly anybody went there: no
   // door of theirs was in sight on coming in. Three things lead to them, and
-  // all three follow the same order, which moves on by one every day, so that
+  // all three follow the same order, which moves on every hour, so that
   // everybody's turn comes:
   //   · two of their doors stand in the far wall, beside the garden's gate,
-  //     and next to a door hangs one picture out of that room (js/hall-world.js:
+  //     and next to the first four doors of the hour in a main room hangs one
+  //     picture each, out of the room behind it, another one every day (js/hall-world.js:
   //     art.lead = the id of the artist's room, null for every other picture;
   //     art.work is the same Work as in that room, so it is in world.arts of both);
   //   · in front of such a picture a button leads straight in (js/hall.js);
   //   · the arrows go on into the next room after a room's last picture: the
   //     main rooms, then the artists' in this order, then from the beginning (js/hall.js).
   // Everybody works this out alone and has to come to the same: from the
-  // rooms and the day only. The day is Korea's, for everybody at once. What
-  // stands where in a room does not depend on the day, only which door leads to whom.
-  //   H.today() -> whole number, one more each day
-  //   H.artistRooms(rooms) -> the artists' rooms in today's order
-  //   H.leadOf(room) -> the Work of an artist's room that hangs beside its door today, or null
-  // ?mock&day=N on a local server adds N days.
-  H.today = () => Math.floor((Date.now() + 9 * 3600000) / 86400000) + (H.mock ? Number(new URLSearchParams(location.search).get('day')) || 0 : 0);
-  H.artistRooms = rooms => {
-    const list = rooms.filter(r => r.kind === 'artist'), n = list.length ? H.today() % list.length : 0;
+  // rooms and the time only. Day and hour are Korea's, for everybody at once. What
+  // stands where in a room does not depend on the time, only which door leads to
+  // whom, and that only when one comes into the room: nothing changes round a visitor.
+  //   H.today(at) -> whole number, one more each day; at: a moment (ms) instead of now
+  //   H.turn(at) -> whole number for the hour: two more each hour, so that four artists have all been in front within two
+  //                 hours, and one more each day, so that whoever comes at the same time every day meets others
+  //   H.artistRooms(rooms, turn) -> the artists' rooms in the order of this hour, or in that of another turn
+  //   H.leadOf(room, day) -> the Work of an artist's room that hangs beside its door today, or null
+  // ?mock&day=N and &hour=N on a local server: so many days and hours later.
+  const korea = at => { const q = H.mock ? new URLSearchParams(location.search) : null, more = k => (q && Number(q.get(k))) || 0; return at + (9 + more('day') * 24 + more('hour')) * 3600000; };
+  H.today = (at = Date.now()) => Math.floor(korea(at) / 86400000);
+  H.turn = (at = Date.now()) => Math.floor(korea(at) / 3600000) % 24 * 2 + H.today(at);
+  H.artistRooms = (rooms, turn = H.turn()) => {
+    const list = rooms.filter(r => r.kind === 'artist'), n = list.length ? turn % list.length : 0;
     return [...list.slice(n), ...list.slice(0, n)];
   };
-  H.leadOf = room => (room.works.length ? room.works[H.today() % room.works.length] : null);
+  H.leadOf = (room, day = H.today()) => (room.works.length ? room.works[day % room.works.length] : null);
 
   // ---------- development only ----------
   // On a local server, ?mock pretends a signed-in visitor with every item, a
