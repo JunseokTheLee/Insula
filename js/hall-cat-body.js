@@ -650,7 +650,120 @@
     const m = { key, k, S: k.shape, near: fine.geo, far: rough.geo, rest: fine.rest, material, map }; wardrobe.set(key, m); return m;
   }
 
-  // ---------- poses only the new cats have ----------
+  // ---------- tricks and events ----------
+  // Up on its hind legs, front paws before its chest.
+  POSES.tall = { ...POSES.stand, y: 0.265, mz: 0.030, pitch: 1.30, arch: 0.35, pear: 0.18, hy: 0.128, hz: -0.036, f: [-0.044, 0.270, -0.115, -0.7, 0.044, 0.270, -0.115, -0.7, -0.066, 0, 0.040, 0, 0.066, 0, 0.040, 0], tpitch: -0.75, tcp: 0.17, tip: 0, ears: 0 };
+  // Lying on its back once it is rolled over: paws in the air, the head as low as the body.
+  POSES.belly = { ...POSES.loaf, y: 0.100, pitch: 0, arch: -0.25, bend: 0.35, fat: 1.10, hy: 0.016, hz: -0.120, hpitch: 0.10, f: [-0.060, -0.050, -0.105, 0.9, 0.060, -0.030, -0.120, 0.9, -0.085, -0.045, 0.085, -0.9, 0.085, -0.030, 0.100, -0.9], tyaw: 0.3, tpitch: 0.05, tcy: 0.10, tcp: 0.02, tip: 0, eye: 1 };
+  // In somebody's arms: over their forearms, the legs hanging down before them, looking about contentedly.
+  POSES.held = { ...POSES.stand, y: 0.100, pitch: 0.16, arch: 0.45, bend: 0.30, fat: 1.06, hx: -0.012, hy: 0.104, hz: -0.066, hyaw: 0.80, f: [-0.052, -0.060, -0.110, -0.5, 0.030, -0.075, -0.115, -0.5, -0.060, -0.080, 0.085, -0.6, 0.044, -0.090, 0.090, -0.6], tyaw: 0.5, tpitch: -0.95, tcy: 0.10, tcp: 0.12, tip: 0.02 };
+  const lifted = (f, i, k, x, y, z, toe = 0) => { const j = i * 4; f[j] = lerp(f[j], x, k); f[j + 1] = lerp(f[j + 1], y, k); f[j + 2] = lerp(f[j + 2], z, k); f[j + 3] = lerp(f[j + 3], toe, k); };
+  // T: s it takes. then: the rest it is in afterwards. say: [[s, sound]]. held: whoever carries it writes at. side: radians it
+  // stands turned away from whom it does it for. pose(u, c) puts the moment u into c.pose, c.more and c.ext, over a cat
+  // that stands (or takes the rest `over`); c.k comes up in the first moments and goes down in the last. c.prop(key, place) shows a thing for this frame.
+  const ACTS = {
+    // Here I am: the tail straight up, bouncing on its paws.
+    come: { T: 1.7, say: [[0.1, 'trill']], pose(u, { pose, more, ext, k }) { blend(pose, POSES.glad, k); const h = Math.abs(Math.sin(u * TAU * 1.25)) * k; ext.up = 0.045 * h; for (let i = 0; i < 4; i++) pose.f[i * 4 + 3] -= 0.35 * h; pose.y -= 0.012 * (1 - h) * k; more.flick = 0.05 * Math.sin(u * 13) * k; pose.hpitch += 0.16 * k; } },
+    sit: { T: 2.4, over: 'sit', then: 'sit', say: [[0.8, 'chirp']], pose(u, { pose, more, k }) { pose.hpitch += 0.20 * k; pose.eye = 1 - hill(u, 1.3, 1.5, 1.6, 1.85); pose.hy += 0.010 * k; more.flick = 0.14 * Math.sin(u * 3) * k; } },
+    // Along their legs and back again, leaning on them with its cheek first, then its whole side.
+    rub: { T: 4.0, side: 1.25, say: [[0.5, 'purr']], pose(u, c) {
+      const { P, pose, more, ext, k, way } = c, a = Math.sin(u * TAU / 4.0), v = Math.cos(u * TAU / 4.0); blend(pose, POSES.glad, k); ext.ahead = -0.15 * a * k; ext.side = -way * 0.05 * k;
+      P.paces(1.1 * Math.sin(u * TAU / 4.0), 0.8 * k * Math.abs(v), 0.055, v < 0 ? -1 : 1, 0, P.PHASE); pose.bend += way * -0.30 * k * v; pose.twist += way * -0.08 * k; pose.hroll += way * -0.34 * k * hill(u % 2, 0.1, 0.6, 1.4, 1.9); pose.hyaw += way * -0.35 * k * Math.abs(v); pose.hz -= 0.012 * k;
+      pose.eye *= 1 - hill(u, 0.4, 0.8, 3.0, 3.5); more.flick = 0.07 * Math.sin(u * 4) * k; more.earL = more.earR = 0.12 * k; } },
+    paw: { T: 2.8, over: 'sit', then: 'sit', say: [[0.5, 'chirp']], pose(u, { pose, k, S }) { const q = hill(u, 0.35, 0.75, 2.0, 2.45), w = Math.sin(u * 9) * hill(u, 0.8, 1.0, 1.7, 1.9); lifted(pose.f, 1, q, 0.036, 0.165 + S.leg + 0.012 * w, -0.215, 0.55); pose.hroll -= 0.16 * q; pose.hpitch += 0.14 * k; pose.twist -= 0.10 * q; } },
+    // Down on its side and over on its back, wriggling with pleasure.
+    belly: { T: 5.0, say: [[1.4, 'purr'], [3.2, 'purr']], pose(u, { pose, more, ext, k, way }) {
+      const q = hill(u, 0.55, 1.35, 4.0, 4.7), w = Math.sin(u * 4.4) * q; blend(pose, POSES.loaf, k); blend(pose, POSES.belly, q); ext.roll = way * (2.62 * q + 0.16 * w); ext.up = 0.030 * q; ext.side = -way * 0.05 * q;
+      pose.bend += 0.55 * w; pose.hroll -= way * 1.70 * q; pose.hyaw += 0.22 * w; pose.hy += 0.020 * q; for (let i = 0; i < 4; i++) { pose.f[i * 4 + 1] += 0.016 * Math.sin(u * 5.2 + i * 1.9) * q; pose.f[i * 4 + 2] += 0.014 * Math.cos(u * 4.1 + i * 2.3) * q; } pose.eye *= 1 - hill(u, 1.8, 2.2, 3.2, 3.6); more.flick = 0.10 * Math.sin(u * 3) * q; } },
+    // Once round after its own tail.
+    spin: { T: 1.9, say: [[0.2, 'trill']], pose(u, { P, pose, ext, k, way }) { const q = smooth((u - 0.15) / 1.45); ext.turn = way * TAU * q; const v = hill(u, 0.15, 0.5, 1.2, 1.6); P.paces(q * 3.2, v, TURN_REACH * 1.2, 0, way / TURN_R, P.PHASE); pose.bend += way * 0.9 * v; pose.hyaw += way * 0.45 * v; pose.tcy -= way * 0.10 * v; pose.tpitch += 0.4 * k; } },
+    // Left paw, right paw, left paw: like kneading dough.
+    knead: { T: 5.0, say: [[0.4, 'purr'], [2.6, 'purr']], pose(u, { pose, more, k }) {
+      blend(pose, POSES.crouch, 0.8 * k); pose.pitch -= 0.10 * k; pose.hpitch -= 0.20 * k; const a = Math.sin(u * TAU * 0.9);
+      for (const i of [0, 1]) { const up = Math.max(0, i ? a : -a) * k; pose.f[i * 4 + 1] += 0.050 * up; pose.f[i * 4 + 2] -= 0.030 * k + 0.012 * up; pose.f[i * 4 + 3] += 0.5 * up; } pose.twist += 0.06 * a * k; pose.hroll += 0.07 * a * k; pose.hy += 0.006 * Math.abs(a) * k; pose.eye *= 1 - 0.95 * k; pose.tpitch += 0.7 * k; more.flick = 0.06 * Math.sin(u * 2.4) * k; } },
+    highfive: { T: 2.2, over: 'sit', then: 'sit', say: [[0.85, 'chirp']], pose(u, { pose, k, S }) { const q = hill(u, 0.35, 0.75, 1.25, 1.7), hit = hill(u, 0.75, 0.85, 0.9, 1.05); pose.pitch += 0.22 * q; pose.y += 0.030 * q; lifted(pose.f, 1, q, 0.060, 0.325 + S.leg, -0.205 - 0.040 * hit, 1.35); lifted(pose.f, 0, q * 0.6, -0.040, 0.09, -0.10, -0.4); pose.hpitch += 0.26 * k; pose.hroll -= 0.12 * q; } },
+    lap: { T: 12, held: true, over: 'curl', then: 'curl', say: [[1.2, 'purr'], [5, 'purr'], [8.8, 'purr']], pose() {} },
+    // Lays a flower down before them and looks up: is that not nice?
+    bring: { T: 3.8, say: [[2.0, 'meow']], then: 'sit', pose(u, c) { const { pose, k } = c, d = hill(u, 0.5, 1.1, 1.3, 1.9), q = smooth((u - 1.9) / 0.8); blend(pose, POSES.eat, d, 0); blend(pose, POSES.sit, q, 0); stepTo(pose, POSES.sit, (u - 1.9) / 0.9); pose.hpitch += 0.26 * q; pose.hroll += 0.20 * hill(u, 2.5, 2.8, 3.3, 3.7); pose.tpitch += 0.6 * k * (1 - q); c.prop('flower', u < 1.2 ? 'mouth' : 'floor', 0.33); } },
+    jump: { T: 1.8, say: [[0.55, 'pounce']], pose(u, { P, pose, ext }) { const low = hill(u, 0, 0.45, 0.50, 0.60), q = clamp((u - 0.55) / 0.72, 0, 1), h = 4 * q * (1 - q), land = hill(u, 1.22, 1.30, 1.34, 1.7); blend(pose, POSES.crouch, Math.max(low, 0.8 * land)); pose.twist += 0.08 * Math.sin(u * 26) * low; ext.up = 0.62 * h; blend(pose, POSES.leap, 0.85 * Math.min(1, h * 2.2)); P.tilt(lerp(0.95, -0.45, q) * Math.min(1, h * 2.2)); pose.hpitch += 0.4 * low; } },
+    hold: { T: 12, held: true, over: 'held', then: 'stand', say: [[0.8, 'purr'], [5, 'purr'], [9, 'purr']], pose() {} },
+    // Its forehead against them, once, eyes shut.
+    bump: { T: 2.3, say: [[0.9, 'purr']], pose(u, { P, pose, more, ext, k }) { const q = hill(u, 0.35, 0.80, 1.35, 1.8), hit = hill(u, 0.74, 0.84, 0.90, 1.1); ext.ahead = -0.11 * q; P.paces(0.5 * q, 0.7 * hill(u, 0.3, 0.5, 0.7, 0.9), 0.055, 1, 0, P.PHASE); blend(pose, POSES.glad, 0.8 * k); pose.hpitch -= 0.42 * q; pose.hz -= 0.026 * q + 0.018 * hit; pose.hy -= 0.010 * q; pose.pitch += 0.05 * q; pose.eye *= 1 - q; more.earL = more.earR = 0.25 * q; } },
+    // After the ball, caught, and back with it.
+    fetch: { T: 5.2, say: [[1.15, 'pounce'], [4.4, 'chirp']], pose(u, c) {
+      const { P, pose, ext, k, way } = c, out = smooth((u - 0.45) / 1.0), back = smooth((u - 2.45) / 1.05), half = smooth((u - 0.05) / 0.45), round = smooth((u - 1.95) / 0.5), far = 0.95, go = far * (out - back); ext.turn = way * PI * (half + round); ext.ahead = go;
+      const v = hill(u, 0.45, 0.65, 1.2, 1.4) + hill(u, 2.45, 2.65, 3.2, 3.5), spins = hill(u, 0.05, 0.15, 0.4, 0.5) + hill(u, 1.95, 2.05, 2.35, 2.45); if (v > 0.01) { P.paces((out + back) * 3.4, Math.min(1, v), 0.13, 1, 0, RUNNING); pose.tpitch -= 0.2 * v; } else P.paces((half + round) * 1.8, spins, TURN_REACH, 0, way / TURN_R, P.PHASE);
+      const pounce = hill(u, 1.15, 1.35, 1.4, 1.6), grab = hill(u, 1.4, 1.6, 1.8, 1.95), drop = hill(u, 3.5, 3.9, 4.0, 4.4); pose.y += 0.05 * pounce; pose.pitch -= 0.35 * pounce; blend(pose, POSES.eat, Math.max(grab, drop), 0); pose.tpitch += 0.7 * k * (u > 1.9 ? 1 : 0.2); pose.hpitch += 0.25 * smooth((u - 4.3) / 0.4);
+      c.prop('ball', u < 1.6 ? 'out' : u < 3.95 ? 'mouth' : 'floor', u < 1.6 ? 1.30 * smooth(u / 1.15) : 0.33, u); } },
+    stand: { T: 3.2, say: [[0.9, 'meow']], pose(u, { pose, more, k }) { const q = hill(u, 0.15, 0.85, 2.3, 2.9); blend(pose, POSES.tall, q, 0); for (let i = 0; i < 16; i++) pose.f[i] = lerp(pose.f[i], POSES.tall.f[i], q); pose.twist += 0.05 * Math.sin(u * 5) * q; pose.pitch += 0.03 * Math.sin(u * 7) * q; pose.hpitch += 0.18 * q; pose.f[1] += 0.012 * Math.sin(u * 8) * q; pose.f[5] -= 0.012 * Math.sin(u * 8) * q; more.flick = 0.14 * Math.sin(u * 5) * q; } },
+    // From one hind paw to the other, front paws waving, once round.
+    dance: { T: 5.2, say: [[0.6, 'trill'], [3.0, 'trill']], pose(u, { pose, ext, k, way }) {
+      const q = hill(u, 0.15, 0.8, 4.4, 5.0), a = Math.sin(u * TAU * 1.1), b = Math.abs(a); blend(pose, POSES.tall, q, 0); for (let i = 0; i < 16; i++) pose.f[i] = lerp(pose.f[i], POSES.tall.f[i], q);
+      ext.turn = way * TAU * smooth((u - 1.9) / 1.7) * (q > 0 ? 1 : 0); ext.up = 0.030 * (1 - b) * q; pose.mx += 0.030 * a * q; pose.hroll += 0.20 * a * q; pose.twist += 0.14 * a * q; pose.f[9] += 0.045 * Math.max(0, a) * q; pose.f[13] += 0.045 * Math.max(0, -a) * q;
+      pose.f[0] -= 0.030 * q; pose.f[4] += 0.030 * q; pose.f[1] += 0.055 * a * q; pose.f[5] -= 0.055 * a * q; pose.hpitch += 0.14 * k; pose.eye *= 1 - q * smooth(Math.sin(u * 2.2) * 2 - 1); } },
+    // ---- on a walk ----
+    // Something flutters over its head: it follows it with its eyes and bats at it twice.
+    butterfly: { T: 5.4, say: [[1.5, 'chirp'], [2.0, 'pounce'], [3.5, 'pounce']], pose(u, c) {
+      const { pose, k, way, ext } = c, x = way * 0.20 * Math.sin(u * 1.7), y = 0.47 + 0.06 * Math.sin(u * 2.9), z = -0.34 - 0.05 * Math.cos(u * 1.3), leave = smooth((u - 4.0) / 1.4), q = hill(u, 1.7, 1.95, 2.2, 2.6) + hill(u, 3.2, 3.45, 3.7, 4.1), side = u < 2.8 ? 1 : 0;
+      pose.hyaw += clamp(-x * 3, -0.7, 0.7) * k; pose.hpitch += 0.42 * k; blend(pose, POSES.sit, 0.0); pose.pitch += 0.55 * q; pose.y += 0.045 * q; pose.mz += 0.03 * q; ext.up = 0.03 * q; lifted(pose.f, side, q, (side ? 1 : -1) * 0.05 + x * 0.3, 0.31, -0.20, 1.1); lifted(pose.f, 1 - side, q, (side ? -1 : 1) * 0.045, 0.16, -0.15, 0); pose.tpitch += 0.4 * k; c.more.flick = 0.12 * Math.sin(u * 6) * k;
+      c.prop('butterfly', 'air', [x + way * 0.9 * leave, y + 0.9 * leave, z - 0.6 * leave], u, smooth(u / 0.4) * (1 - smooth((u - 4.9) / 0.5))); } },
+    roll: { T: 3.6, say: [[0.9, 'purr']], pose(u, { pose, ext, k, way }) { const q = smooth((u - 0.6) / 2.0), on = hill(u, 0.5, 1.0, 2.2, 2.75); blend(pose, POSES.loaf, k); blend(pose, POSES.belly, on); ext.roll = way * TAU * q; ext.side = -way * 0.30 * Math.sin(PI * q) * 0.6; ext.up = 0.034 * on; pose.hroll -= way * 0.5 * Math.sin(TAU * q) * on; for (let i = 0; i < 4; i++) pose.f[i * 4 + 1] += 0.02 * Math.sin(u * 7 + i * 1.7) * on; pose.eye *= 1 - 0.95 * on; } },
+    // Before a picture: the head to one side, then to the other.
+    admire: { T: 5.0, over: 'sit', then: 'sit', say: [[2.6, 'chirp']], pose(u, { pose, more, k }) { pose.hroll += (0.34 * hill(u, 0.8, 1.3, 2.1, 2.6) - 0.34 * hill(u, 2.7, 3.2, 4.0, 4.5)) * k; pose.hy += 0.012 * k; pose.hz -= 0.010 * k; more.earL = more.earR = -0.12 * k; more.flick = 0.12 * Math.sin(u * 1.8) * k; } },
+    // Nose to nose with another cat.
+    hello: { T: 2.8, say: [[0.5, 'trill']], pose(u, { pose, more, k }) { const q = hill(u, 0.4, 0.9, 1.7, 2.2), s = Math.sin(u * 20) * q; blend(pose, POSES.glad, k); pose.hz -= 0.034 * q; pose.hy -= 0.018 * q; pose.hpitch += 0.05 * q + 0.03 * s; pose.eye *= 1 - hill(u, 1.1, 1.3, 1.5, 1.7); more.flick = 0.06 * Math.sin(u * 5) * k; } },
+    // It has found something: sniffs, scrapes with both paws, and looks up proudly.
+    find: { T: 4.4, say: [[1.2, 'pounce'], [3.0, 'meow']], pose(u, { pose, more, k }) { const q = hill(u, 0.1, 0.6, 2.4, 2.9), dig = hill(u, 1.0, 1.2, 2.2, 2.4), a = Math.sin(u * TAU * 2.6); blend(pose, POSES.eat, q, 0); pose.hpitch += 0.05 * Math.sin(u * 21) * q * (1 - dig); for (const i of [0, 1]) { const s = (i ? 1 : -1) * a * dig; pose.f[i * 4 + 1] += 0.030 * Math.max(0, s); pose.f[i * 4 + 2] -= 0.030 * dig + 0.040 * s; pose.f[i * 4 + 3] += 0.5 * s; } pose.tpitch += (0.5 * q + 0.8 * smooth((u - 2.7) / 0.5)) * k; pose.hpitch += 0.30 * smooth((u - 2.8) / 0.5) * k; more.flick = 0.10 * Math.sin(u * 7) * k; } },
+    lapsit: { T: 14, held: true, over: 'curl', then: 'curl', say: [[1.2, 'purr'], [6, 'purr'], [10.5, 'purr']], pose() {} },
+    // For a photograph: chest out, chin up, one paw before the other.
+    pose: { T: 4.0, over: 'sit', then: 'sit', say: [[0.9, 'chirp']], pose(u, { pose, more, k, S }) { const q = hill(u, 0.3, 0.9, 3.2, 3.8); pose.pitch += 0.12 * q; pose.hy += 0.014 * q; pose.hpitch += 0.22 * q; pose.hroll += 0.14 * q; pose.hyaw += 0.18 * q; lifted(pose.f, 1, q, 0.040, 0.070 + 0.5 * S.leg, -0.135, 0.2); pose.eye *= 1 - hill(u, 1.4, 1.7, 2.6, 2.9); more.earL = more.earR = -0.10 * k; } },
+  };
+  const hill = (t, a, b, c, d) => smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c)));
+
+  // ---------- what it feels ----------
+  // e: 0 … 1 … 0 while it lasts, s: seconds into it; up: whether it stands. The sticker over its head says it once more.
+  const FEEL = {
+    glad(e, s, { pose, more, up }) { if (up) blend(pose, POSES.glad, e); pose.eye *= 1 - hill(s, 0.6, 1.0, 1.5, 2.0); more.flick += 0.06 * Math.sin(s * 5) * e; pose.hpitch += 0.08 * e; },
+    excited(e, s, { pose, more, ext, up }) { const h = Math.abs(Math.sin(s * TAU * 1.5)) * e * (1 - smooth((s - 1.4) / 0.6)); if (up) { blend(pose, POSES.glad, e); ext.up += 0.035 * h; } pose.hy += 0.008 * h; more.earL -= 0.12 * e; more.earR -= 0.12 * e; more.flick += 0.10 * Math.sin(s * 22) * e; pose.hpitch += 0.12 * e; },
+    sleepy(e, s, { pose, P }) { pose.eye *= 1 - 0.62 * e; pose.hpitch -= 0.20 * e * (0.7 + 0.3 * Math.sin(s * 1.6)); pose.hy -= 0.012 * e; P.yawn(hill(s, 0.5, 1.0, 1.4, 1.9)); },
+    curious(e, s, { pose, more }) { pose.hroll += 0.36 * e; pose.hz -= 0.014 * e; pose.hy += 0.008 * e; more.earL -= 0.16 * e; more.earR -= 0.05 * e; more.flick += 0.08 * Math.sin(s * 3) * e; },
+    // It turns its head away, ears low, and thumps its tail; one eye is on you all the same.
+    sulky(e, s, { pose, more, way }) { pose.hyaw += way * 0.75 * e * (1 - 0.8 * hill(s, 1.4, 1.6, 2.0, 2.2)); pose.hpitch -= 0.10 * e; pose.ears += 0.85 * e; pose.eye *= 1 - 0.45 * e; more.flick += 0.22 * Math.sin(s * 9) * e; },
+    love(e, s, { pose, more, up }) { if (up) blend(pose, POSES.glad, 0.8 * e); pose.eye *= 1 - e; pose.hroll += 0.16 * Math.sin(s * 2.6) * e; pose.hpitch += 0.10 * e; more.flick += 0.07 * Math.sin(s * 4) * e; },
+    surprised(e, s, { pose, more, ext, up }) { const h = hill(s, 0, 0.10, 0.12, 0.30); if (up) { ext.up += 0.085 * h; pose.arch -= 0.35 * e; pose.tpitch += 0.8 * e; } pose.hy += 0.016 * e; more.earL -= 0.2 * e; more.earR -= 0.2 * e; pose.eye = Math.max(pose.eye, e); },
+    proud(e, s, { pose, up }) { if (up) { pose.tpitch += 0.7 * e; pose.pitch += 0.08 * e; } pose.hpitch += 0.30 * e; pose.hy += 0.012 * e; pose.eye *= 1 - 0.65 * e; },
+  };
+
+  // The stickers: drawn once, in the hall's own hand (css/hall-icons.css): a cocoa pen, cream paper.
+  const PEN = '#5a3f30', stickers = new Map(), DRAW = {
+    glad(g) { note(g, 34, 60, '#ffb44d'); note(g, 62, 52, '#f58f84'); }, excited(g) { spark(g, 48, 42, 20, '#ffcf5a'); spark(g, 26, 62, 9, '#f58f84'); spark(g, 70, 64, 9, '#8fd0b0'); },
+    sleepy(g) { zed(g, 24, 62, 20); zed(g, 46, 46, 16); zed(g, 63, 32, 12); }, curious(g) { word(g, '?', '#7fb6d8'); }, surprised(g) { word(g, '!', '#f58f5a'); },
+    sulky(g) { g.beginPath(); g.moveTo(48, 48); for (let i = 1; i < 44; i++) { const a = i * 0.34, r = 1.4 + i * 0.50; g.lineTo(48 + Math.cos(a) * r, 48 + Math.sin(a) * r); } g.lineWidth = 6; g.stroke(); },
+    love(g) { g.beginPath(); g.moveTo(48, 72); g.bezierCurveTo(10, 46, 26, 20, 48, 36); g.bezierCurveTo(70, 20, 86, 46, 48, 72); fill(g, '#ff8f96'); },
+    proud(g) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -PI / 2 + i * PI / 5, r = i % 2 ? 12 : 26; g.lineTo(48 + Math.cos(a) * r, 50 + Math.sin(a) * r); } g.closePath(); fill(g, '#ffcf5a'); },
+  };
+  function fill(g, color) { g.fillStyle = color; g.fill(); g.lineWidth = 4.5; g.stroke(); }
+  function note(g, x, y, color) { g.beginPath(); g.ellipse(x, y, 8.5, 6.5, -0.35, 0, TAU); fill(g, color); g.beginPath(); g.moveTo(x + 8, y - 2); g.lineTo(x + 8, y - 27); g.quadraticCurveTo(x + 12, y - 18, x + 18, y - 17); g.stroke(); }
+  function spark(g, x, y, r, color) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * PI / 4 - PI / 2, q = i % 2 ? r * 0.36 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); fill(g, color); }
+  function zed(g, x, y, s) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + s, y); g.lineTo(x, y + s); g.lineTo(x + s, y + s); g.lineWidth = 5.5; g.strokeStyle = '#7fa6c9'; g.stroke(); g.strokeStyle = PEN; }
+  function word(g, s, color) { g.font = '800 56px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.strokeText(s, 48, 51); g.fillStyle = color; g.fillText(s, 48, 51); }
+  function stickerOf(THREE, key) {
+    if (stickers.has(key)) return stickers.get(key); const c = canvas(96, 108), g = c.getContext('2d'); g.lineJoin = g.lineCap = 'round'; g.strokeStyle = PEN;
+    g.beginPath(); g.ellipse(48, 47, 43, 41, 0, PI * 0.60, PI * 2.42); g.lineTo(48, 104); g.closePath(); g.fillStyle = '#fffaf0'; g.fill(); g.lineWidth = 3.5; g.stroke(); DRAW[key](g);
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; const m = new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false }); m.userData = { shared: true }; map.userData = { shared: true }; stickers.set(key, m); return m;
+  }
+
+  // ---------- small things in its mouth or before it ----------
+  const props = new Map(), THING = {
+    flower(s) { for (let i = 0; i < 6; i++) { const a = i * TAU / 6; s.ball(Math.cos(a) * 0.026, Math.sin(a) * 0.026, 0, 0.019, 0.019, 0.007, 0xfffaf0, { seg: 8 }); } s.ball(0, 0, -0.004, 0.015, 0.015, 0.010, 0xffc53d, { seg: 8 }); s.tube([[0, -0.02, 0.004], [0.004, -0.06, 0.006], [0.018, -0.10, 0.004]], 0.0042, 0x7bb661, { seg: 5, along: 6 }); },
+    ball(s) { s.ball(0, 0, 0, 0.036, 0.036, 0.036, 0xf58f84, { seg: 14, paint: (x, y, z) => (Math.abs(y + x * 0.4) < 0.22 ? 0xfff3dd : 0xf07f76) }); },
+    fish(s) { s.ball(0, 0, 0, 0.050, 0.024, 0.016, 0x8fc7de, { seg: 12 }); s.cone(-0.058, 0, 0, 0.024, 0.034, 0x6fb0cc, { seg: 4, rz: -PI / 2, scale: [1, 1, 0.5] }); s.ball(0.030, 0.007, -0.013, 0.005, 0.005, 0.004, INK, { seg: 6 }); },
+    gift(s) { s.box(0, 0, 0, 0.066, 0.054, 0.066, 0xffd3c4); s.box(0, 0.001, 0, 0.014, 0.056, 0.068, 0xf58f84); s.box(0, 0.001, 0, 0.068, 0.056, 0.014, 0xf58f84); for (const q of [-1, 1]) s.ball(q * 0.014, 0.036, 0, 0.015, 0.010, 0.009, 0xf58f84, { seg: 8, rz: q * 0.5 }); },
+    // Its wings lie flat; whoever shows it folds them by its width.
+    butterfly(s) { for (const q of [-1, 1]) { s.ball(q * 0.027, 0.004, -0.010, 0.026, 0.0022, 0.021, 0xffb44d, { seg: 10, ry: q * 0.5 }); s.ball(q * 0.020, 0.003, 0.017, 0.017, 0.0022, 0.015, 0xff9a86, { seg: 8, ry: -q * 0.5 }); s.ball(q * 0.032, 0.007, -0.012, 0.009, 0.0016, 0.008, 0xfff3dd, { seg: 6 }); } s.ball(0, 0.004, 0, 0.005, 0.005, 0.026, PEN2, { seg: 7 }); },
+  }, PEN2 = 0x5a3f30;
+  function propOf(THREE, key) { if (!props.has(key)) { const s = H.sculpt(THREE); THING[key](s); const g = s.geometry(); g.userData.shared = true; props.set(key, g); } return new THREE.Mesh(props.get(key), H.matt(THREE)); }
+
   // Flat on its belly, chin on its paws, fast asleep.
   POSES.flat = { ...POSES.loaf, y: 0.088, pitch: 0.02, arch: 0.05, fat: 1.14, tall: 0.94, hy: 0.040, hz: -0.112, hpitch: -0.04, hroll: 0.10, eye: 0, f: [-0.050, 0, -0.170, 0, 0.050, 0, -0.170, 0, -0.096, 0, 0.050, 0, 0.096, 0, 0.050, 0] };
   // Sitting very upright, looking out.
@@ -658,7 +771,7 @@
 
   // ==================== one cat ====================
   const NEARBY = 5.5, LEAST = 0.05;          // m: from where on the plainer model does; m/s that count as walking
-  const RUNNING = [0.55, 0.45, 0, 0.12], RESTS = ['stand', 'sit', 'loaf', 'sleep', 'curl', 'stretch', 'watch'], CHANGE = { stand: 0.65, sit: 0.9, loaf: 1.1, sleep: 1.3, curl: 1.7, stretch: 0.8, watch: 0.9 };
+  const RUNNING = [0.55, 0.45, 0, 0.12], RESTS = ['stand', 'sit', 'loaf', 'sleep', 'curl', 'stretch', 'watch', 'held'], CHANGE = { held: 0.6, stand: 0.65, sit: 0.9, loaf: 1.1, sleep: 1.3, curl: 1.7, stretch: 0.8, watch: 0.9 };
   let hands = null; const puppetOf = THREE => (hands = hands || puppet(THREE));      // one for all: cats are drawn one after the other
   const EXTRA = ['roll', 'up', 'side', 'ahead', 'turn'], NONE = { roll: 0, up: 0, side: 0, ahead: 0, turn: 0 };      // of the whole cat: rolled on its side (radians); m it is off the floor and beside its place; radians round
   let born = 0;
@@ -672,7 +785,8 @@
     const now = clone(POSES.stand), old = clone(POSES.stand), ext = { ...NONE }, extOld = { ...NONE }, extNew = { ...NONE };
     const at = { x: 0, y: 0, z: 0, yaw: 0 }, last = { x: 0, y: 0, z: 0, yaw: 0, t: -1 };
     let t = 0, how = 'stand', before = 'stand', since = 0, from = -9, takes = 1, speed = 0, going = 0, moving = 0, phase = seed % 1000 / 1000, bend = 0, due = 0, eyes = null, watching = 0, hop = null, far = false, rough = false, state = 'stand';
-    const gaze = { on: false, yaw: 0, pitch: 0, vy: 0, vp: 0 }, sticker = null;
+    const gaze = { on: false, yaw: 0, pitch: 0, vy: 0, vp: 0 };
+    let act = null, feel = null, sign = null, thing = null, thingKey = null, mouth = null, shown = false;      // the trick that is on; what it feels; the sticker; a thing with it, and which; what it carries about
     function change(s) { for (const n of FIELDS) old[n] = now[n]; for (let i = 0; i < 16; i++) old.f[i] = now.f[i]; Object.assign(extOld, ext); from = t; takes = s; }
     function rest(next) {
       if (next == null) next = before; if (!RESTS.includes(next) || next === how) return; before = how === 'stretch' ? before : how;
@@ -697,6 +811,7 @@
       },
       loaf(u) { become(pose, POSES.loaf); P.asleep(t, side, 0.6); const dozes = smooth((u - 3) / 2) * (1 - smooth(moment(5, 13, 0.6, 3) >= 0 ? 1 : 0)); pose.eye = blink(t + seed % 7) * (1 - dozes); P.wander(seed, u, 0.35 * (1 - dozes)); },
       sleep(u) { become(pose, POSES.flat); if (side < 0) { pose.hroll *= -1; } P.asleep(t, side, smooth(u - 0.8)); },
+      held(u) { become(pose, POSES.held); pose.eye = blink(t + seed % 7) * (1 - 0.9 * smooth(moment(5, 8, 0.7, 3) >= 0 ? 1 : 0)); more.breath = 0.022 * Math.sin(t * 1.9); more.flick = 0.10 * Math.sin(t * 1.6); P.wander(seed, u, 0.45); P.twitch(t, side, 1); },
       curl(u) { become(pose, CURLED[side]); P.asleep(t, side, smooth(u - 1)); if (u < 1.2) pose.eye = 1 - smooth(u / 1.2); },
       stretch(u) {
         const T = 3.4, k = smooth(Math.min(u / 0.9, (T - u) / 0.9)), back = smooth((u - 2.0) / 0.6), shiver = Math.sin(t * 46) * k; pose.eye = blink(t); blend(pose, POSES.stretch, k); pose.y += 0.0012 * shiver; more.flick = 0.05 * Math.sin(t * 5) * k;
@@ -708,7 +823,7 @@
       const g = gaze, turn = at.yaw + ext.turn, body = turn + pose.twist + pose.bend / 2, d = Math.hypot(eyes.x - at.x, eyes.z - at.z); let yaw = d < 0.05 ? 0 : turnTo(heading(at.x, at.z, eyes.x, eyes.z), body);
       if (g.on && Math.abs(yaw) > 2.2 && yaw * turnTo(g.yaw, body) < 0) yaw = -yaw; yaw = clamp(yaw, -1.2, 1.2); const pitch = clamp(Math.atan2(eyes.y - at.y - pose.y - 0.15, Math.max(0.25, d)), -0.75, 0.70);
       if (g.on) { dt = Math.min(dt, 0.05); g.vy += (turnTo(body + yaw, g.yaw) * 110 - g.vy * 21) * dt; g.vp += ((pitch - g.pitch) * 110 - g.vp * 21) * dt; g.yaw += g.vy * dt; g.pitch += g.vp * dt; } else { g.on = true; g.yaw = body + yaw; g.pitch = pitch; g.vy = g.vp = 0; }
-      const by = clamp(turnTo(g.yaw, body), -1.3, 1.3); pose.hyaw += (by - pose.hyaw) * w; pose.hpitch += (g.pitch - pose.hpitch) * w; pose.hroll *= 1 - 0.7 * w; if (state !== 'sleep' && state !== 'curl') pose.eye = Math.max(pose.eye, 0);
+      const by = clamp(turnTo(g.yaw, body), -1.3, 1.3); const own = (act && act.on) || feel; w *= own ? 0.4 : 1; pose.hyaw += (by - pose.hyaw) * w; pose.hpitch += (g.pitch - pose.hpitch) * w; if (!own) pose.hroll *= 1 - 0.7 * w; if (state !== 'sleep' && state !== 'curl') pose.eye = Math.max(pose.eye, 0);
     }
 
     // ---------- on its feet ----------
@@ -738,8 +853,51 @@
       if (u >= h.dur) { at.x = h.to.x; at.y = h.to.y; at.z = h.to.z; hop = null; Object.assign(last, at, { t }); }
     }
     function jump(to) {
-      if (hop || !to) return 0; if (how !== 'stand') { rest('stand'); from = t; takes = 0.3; } const d = Math.hypot(to.x - at.x, to.z - at.z), y = Number.isFinite(to.y) ? to.y : 0, air = clamp(0.36 + 0.16 * d + 0.12 * Math.abs(y - at.y), 0.4, 0.85), ready = y > at.y + 0.05 ? 0.6 : 0.36;
+      if (hop || !to) return 0; if (act) finish(true); if (how !== 'stand') { rest('stand'); from = t; takes = 0.3; } const d = Math.hypot(to.x - at.x, to.z - at.z), y = Number.isFinite(to.y) ? to.y : 0, air = clamp(0.36 + 0.16 * d + 0.12 * Math.abs(y - at.y), 0.4, 0.85), ready = y > at.y + 0.05 ? 0.6 : 0.36;
       hop = { from: t, x: at.x, y: at.y, z: at.z, yaw: at.yaw, by: d > 0.05 ? turnTo(heading(at.x, at.z, to.x, to.z), at.yaw) : 0, to: { x: to.x, y, z: to.z }, high: 0.10 + 0.06 * d, ready, air, dur: ready + air + 0.3 }; return hop.dur;
+    }
+
+    // ---------- tricks, moods ----------
+    const ctx = { P, pose, more, ext: extNew, S, k: 0, way: 1, up: true, prop };
+    // Turns to whoever asked for it first, on its own feet.
+    function play(key, to) {
+      const A = Object.prototype.hasOwnProperty.call(ACTS, key) ? ACTS[key] : null; if (!A || hop) return 0; finish(true);
+      const yaw = to && !A.held ? heading(at.x, at.z, to.x, to.z) : at.yaw, near = to ? Math.hypot(to.x - at.x, to.z - at.z) : 1, away = turnTo(yaw, at.yaw), way = A.side ? (away > 0 ? -1 : 1) : side, by = near < 0.03 ? 0 : turnTo(yaw + (A.side ? way * A.side : 0), at.yaw), aim = Math.abs(by) < 0.12 ? 0 : 0.18 + Math.abs(by) / 5;
+      if (A.over !== how && !(how === 'stand' && !A.over)) { rest(aim && !A.held ? 'stand' : A.over || 'stand'); }
+      act = { key, A, from: t, aim, yaw: at.yaw, by, way, said: 0, look: to && Number.isFinite(to.y) ? { x: to.x, y: to.y, z: to.z } : null, was: eyes }; if (act.look) eyes = act.look; return aim + A.T;
+    }
+    function finish(quick) { if (!act) return; const a = act; act = null; eyes = a.look && eyes === a.look ? a.was : eyes; if (!quick || extNew.turn || ext.turn) { at.yaw += ext.turn; ext.turn = extNew.turn = 0; last.yaw = at.yaw; } settle(a, quick); }
+    // Where the trick has brought it is where it is now.
+    function settle(a, quick) {
+      const f = forward(at.yaw), out = ext.ahead, off = ext.side; if (out || off) { at.x -= f.x * out - -f.z * off; at.z -= f.z * out - f.x * off; ext.ahead = ext.side = extNew.ahead = extNew.side = 0; last.x = at.x; last.z = at.z; }
+      const how0 = a.A.then || 'stand'; if (how !== how0 && !quick) { before = how; how = how0; since = t; } change(quick ? 0.3 : 0.5); shown = false;
+    }
+    function perform() {
+      const a = act, u = t - a.from - a.aim; if (u < 0) { at.yaw = a.yaw + a.by * smooth((t - a.from) / a.aim); return false; }
+      if (!a.on) { a.on = true; at.yaw = a.yaw + a.by; if (a.A.over && how !== a.A.over) rest(a.A.over); else if (!a.A.over) change(0.3); }
+      while (a.A.say && a.said < a.A.say.length && u >= a.A.say[a.said][0]) { const name = a.A.say[a.said++][1]; if (body.onSound) body.onSound(name); }
+      if (u >= a.A.T) { finish(false); return false; }
+      ctx.k = smooth(Math.min(u / 0.45, (a.A.T - u) / 0.45)); ctx.way = a.way; a.A.pose(u, ctx); return true;
+    }
+    function mood(key) { if (key == null || !Object.prototype.hasOwnProperty.call(FEEL, key)) { feel = null; if (sign) sign.visible = false; return; } feel = { key, from: t }; if (!sign) { sign = new THREE.Sprite(stickerOf(THREE, key)); sign.center.set(0.5, 0); root.add(sign); } sign.material = stickerOf(THREE, key); }
+    const LASTS = (H.catPlan && H.catPlan.STICKER) || 2.6;
+    function feels() { const s = t - feel.from; if (s > LASTS + 0.5) { feel = null; return; } ctx.way = side; ctx.up = how === 'stand' && !hop && !act; FEEL[feel.key](smooth(Math.min(s / 0.35, (LASTS + 0.4 - s) / 0.45)), s, ctx); }
+    // The sticker pops up over its ears, sways a little and is gone.
+    function stick() {
+      const s = feel ? t - feel.from : 9, k = s < LASTS ? smooth(s / 0.16) * (1 + 0.18 * hill(s, 0.08, 0.16, 0.18, 0.32)) * (1 - smooth((s - LASTS + 0.18) / 0.18)) : 0; if (!sign) return; sign.visible = k > 0.01; if (!sign.visible) return;
+      V.set(0, 0.20 * look.head[1] + 0.04, 0).applyMatrix4(bones[HEAD].matrix); tip.updateMatrix(); V.applyMatrix4(tip.matrix); sign.position.set(V.x, V.y + 0.008 * Math.sin(s * 3), V.z); sign.scale.set(0.19 * k, 0.214 * k, 1);
+    }
+    // A thing for this frame: in its mouth, on the floor `d` m before it, rolling away from it ('out'), or at a place in the air.
+    function prop(key, where, d, u = 0, size = 1) {
+      if (thingKey !== key) { if (thing) tip.parent.remove(thing); thing = propOf(THREE, key); thingKey = key; root.add(thing); } shown = true; thing.visible = size > 0.01; thing.userData.at = [where, d, u, size];
+    }
+    function place() {
+      if (!thing) return; if (mouth && !(shown && act)) prop(mouth, 'mouth'); if (!shown) { thing.visible = false; return; } const [where, d, u, size] = thing.userData.at; thing.rotation.set(0, 0, 0); thing.scale.setScalar(Math.max(size, 0.001));
+      if (where === 'mouth') { V.set(0, -0.074, -0.150 * look.head[2]).applyMatrix4(bones[HEAD].matrix); tip.updateMatrix(); thing.position.copy(V.applyMatrix4(tip.matrix)); thing.rotation.set(0, now.hyaw, thingKey === 'flower' ? -1.35 : 0); }
+      else if (where === 'air') { const flap = 0.35 + 0.65 * Math.abs(Math.sin(u * 17)); thing.position.set(...d); thing.rotation.set(1.0, 0.5 * Math.sin(u * 2.1), 0.4 * Math.sin(u * 1.3), 'YXZ'); thing.scale.set(size * flap * 2, size * 2, size * 2); }
+      // `out`: thrown over its back, before it has turned round
+      else { const c = Math.cos(ext.turn), n = Math.sin(ext.turn), z = where === 'out' ? d : -d; thing.position.set(where === 'out' ? -n * z : 0, thingKey === 'ball' ? 0.036 + (where === 'out' ? 0.10 * Math.abs(Math.sin(u * 5)) * Math.max(0, 1 - u) : 0) : 0.014, where === 'out' ? c * z : z); thing.rotation.set(thingKey === 'flower' ? -PI / 2 : where === 'out' ? d / 0.036 : 0, 0, thingKey === 'flower' ? 0.5 : 0); }
+      if (!act) shown = false;
     }
 
     // ---------- every frame ----------
@@ -747,14 +905,15 @@
       dt = clamp(Number.isFinite(dt) ? dt : 0.016, 0, 0.5); t += dt; due += dt; far = away > ((H.catPlan && H.catPlan.FAR) || 14);
       const plain = away > NEARBY + (rough ? 0 : 0.6); if (plain !== rough) { rough = plain; mesh.geometry = rough ? made.far : made.near; }
       if (!hop) { root.position.set(at.x, at.y, at.z); root.rotation.y = at.yaw + ext.turn; } if (far && due < 0.11 && !hop) return;
-      const step = due; due = 0; P.seed = seed; travel(step); if (moving > 0.05 && how !== 'stand') rest('stand');
+      const step = due; due = 0; P.seed = seed; shade.visible = !((act && act.A.held) || how === 'held'); if (!shade.visible || (act && act.on)) { Object.assign(last, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, t }); going = moving = bend = 0; } else travel(step); if (moving > 0.05 && how !== 'stand') rest('stand');
       become(pose, POSES.stand); more.breath = more.earL = more.earR = more.flick = 0; Object.assign(extNew, NONE);
-      if (hop) { state = 'hop'; leap(); } else { state = moving > 0.05 ? (going > 1.3 ? 'run' : 'walk') : how; REST[how](t - since); if (moving > 0) { const m = moving; walk(); pose.hpitch *= 1 - 0.6 * m; } }
+      if (hop) { state = 'hop'; leap(); } else if (act && act.on && t - act.from - act.aim < act.A.T) { state = act.key; if (act.A.over) REST[act.A.over](t - since); else pose.eye = blink(t + seed % 7); perform(); } else { if (act) perform(); state = moving > 0.05 ? (going > 1.3 ? 'run' : 'walk') : how; REST[how](t - since); if (moving > 0) { const m = moving; walk(); pose.hpitch *= 1 - 0.6 * m; } }
+      if (feel) feels();
       watching = lerp(watching, eyes && state !== 'sleep' && state !== 'curl' && state !== 'hop' ? 1 : 0, 1 - Math.exp(-step * 7)); if (eyes && watching > 0.01) regard(watching, step); else gaze.on = false;
       // out of what it was doing into what it does now
       const u = clamp((t - from) / takes, 0, 1);
       if (u < 1) { const k = smooth(u); for (const n of FIELDS) now[n] = old[n] + (pose[n] - old[n]) * k; for (let i = 0; i < 16; i++) now.f[i] = old.f[i]; stepTo(now, pose, u); for (const n of EXTRA) ext[n] = lerp(extOld[n], extNew[n], k); } else { become(now, pose); Object.assign(ext, extNew); }
-      draw();
+      if (act && !(act.A.over)) { for (const n of EXTRA) ext[n] = extNew[n]; } draw(); place(); stick();
     }
     function draw() {
       root.position.set(at.x, at.y, at.z); root.rotation.y = at.yaw + ext.turn; P.apply(bones, now, S);
@@ -764,12 +923,14 @@
     }
     const V = new THREE.Vector3();
     const body = {
-      kind: made.key, root, group: root, at, onSound: null, get state() { return state; }, get busy() { return !!hop; },
+      kind: made.key, root, group: root, at, onSound: null, get state() { return state; }, get busy() { return !!(hop || act); },
       go(v) { speed = Math.max(0, Number(v) || 0); }, rest, jump,
-      play: () => 0, mood() {}, stop() {}, wear() {},
+      play, mood, stop() { if (act) finish(true); }, wear() {},
+      // Something it carries about in its mouth, one of 'flower' 'ball' 'fish' 'gift', or null.
+      carry(key) { mouth = key && THING[key] ? key : null; if (mouth) prop(mouth, 'mouth'); else shown = false; },
       look(x, y, z) { eyes = x == null ? null : { x, y: y || 0, z }; },
       hand() { V.set(0, 0.128 * look.head[1] + 0.03, -0.02).applyMatrix4(bones[HEAD].matrix); root.updateMatrixWorld(); return tip.localToWorld(V); },
-      update, dispose() { mesh.skeleton.dispose(); if (root.parent) root.parent.remove(root); shade.geometry.dispose(); shade.material.dispose(); },
+      update, dispose() { mesh.skeleton.dispose(); mood(null); if (root.parent) root.parent.remove(root); shade.geometry.dispose(); shade.material.dispose(); },
     };
     draw(); return body;
   }
