@@ -25,6 +25,7 @@
 //   Hall.gardenLand   hall-garden-land.js     ground, paths, walls, sea, benches; the gate in the main room
 //   Hall.plantKinds   hall-plants-flowers.js, hall-plants-bushes.js, hall-plants-trees.js     what each kind looks like
 //   Hall.plants       hall-plants.js          draws every plant of a zone: growing, wind, few draw calls
+//   Hall.gardenHomes  hall-garden-homes.js    the little houses of the lane, whose they are, and its two signs (THE LANE, below)
 //   Hall.gardenEasels hall-garden-easels.js   two pictures out of artists' rooms, on easels beside those rooms' doors
 //   Hall.gardenProps  hall-garden-props.js    the bench and the wooden sign below a grown big tree
 //   Hall.gardenLife   hall-garden-life.js     butterflies, birds, petals, light
@@ -78,6 +79,34 @@
 //   world.doors       has those two as well, side: true: whoever went into the artist's room from here comes out before the same arch (js/hall.js), and
 //            whoever comes into the garden from anywhere begins before the hall's own door
 //   world.arts        the two pictures, in the shape of those indoors, lead: the id of the artist's room
+//
+// THE LANE (2026-12-26). On the garden's left side a path of its own leaves the round one, passes my own big tree with the
+// little door and then three small houses, and comes back to the round path. Each house is the atelier of a real neighbour,
+// open to visitors at this moment: one walks in through its door, without any list. At the end a sign leads to all the
+// others (atelier.village()). In the first zone only, and only while there is a village:
+//   Hall.gardenPlan.lane(settings, zone) -> LANE or null      asks nobody; the same for everybody
+//   LANE     { mine, homes: [Home, Home, Home], fork, more }   where things stand, as plain numbers, never changed while the page is open
+//            mine   { x, z, r, yaw }   my big tree: hall-atelier-room.js builds it, there whenever I have an atelier, lane or not
+//            Home   { x, z, r, yaw, stand }      r: round (x, z) all of its walls, steps and pots lie within it: that circle is what
+//                   one walks round. The eaves reach 1.4 at most, the roof 2.6 high. The door is in the middle of the front, r - 0.06 before
+//                   (x, z). yaw: the way one looks when going in, as for every door; a model that faces +z is turned by rotation.y = yaw
+//                   stand: where one is who has come out of it, and which way one looks (along the lane, the house not before the camera)
+//            fork, more  { x, z, r, yaw, stand }   the two signs, at most 1.4 high: where the lane begins; where it ends. yaw as above
+// WHO LIVES THERE is only known when the network has answered, and differs from visitor to visitor. Nothing waits for it,
+// and nothing but lights and names depends on it: the houses stand there from the first moment, dark and without a name,
+// and everybody walks round them (blocks, the cats' places, the way to a spot are the same for all).
+//   world.homes            [{ i, x, z, r, yaw, stand, person }]   [] where there is no lane. person: { id, name } or null = dark, its door leads nowhere
+//   world.setHomes(list)   list[i]: { id, name, … } or null for each place; may be called at any time, any number of times. A house with
+//                          somebody in it gets a door in world.doors: { id: 'atelier-<owner>', side: true, home: i, spot: stand, … }, and hall.js does the
+//                          rest: walking up to it knocks, coming out one stands before the same house
+//   world.sign             LANE.more or null · world.pick() also answers { kind: 'sign', sign } and { kind: 'home', home } (a dark one)
+//   Hall.gardenHomes.build({ THREE, tools, root, lane, reduced }) -> homes    used by hall-garden-land.js only; made with tools.own, freed with the room
+//        homes.set(list)          as world.setHomes: lights, names. Is called again after every build with what was last set
+//        homes.update(eye, me, dt)   one that stands between the camera and my doll gives way · homes.busy: something is still moving
+//        Four draw calls at most for all of it, nothing made after build() but the letters on the plates. The shadows on the ground are the land's
+//   Hall.gardenHomes.create(h) -> lane      in hall.js: finds the neighbours, calls world.setHomes, has the sign's button
+//        lane.tap(hit) -> bool · lane.offer(rest) -> bool · lane.enter(room) after every change of room
+//        lane.gone(ownerId)       nobody opened (closed meanwhile, or no answer): that house goes dark, or somebody else moves in later; no reason is given
 //
 // THE FUNCTIONS
 //   Hall.gardenData.load()                 { ok, paint, first, flower }   ok: the garden's tables answer.
@@ -140,6 +169,7 @@
     [[0, 8.6], [6.8, 7.2], [11.4, 0.4], [8.4, -6.6], [0.7, -7.4]],
     [[11.4, 0.4], [18, 0]],
     [[-11.2, 1.2], [-18, 1]],
+    [[-7.3, 7.25], [-10.2, 7.0], [-12.9, 6.4], [-14.15, 3.4], [-14.05, -1.4], [-12.6, -4.3], [-9.4, -4.9]],      // the lane; new ones at the end: hall-garden-land.js knows the others by their place in the list
   ];
   const ROUNDS = [{ x: 0, z: 0, r: 2.7 }, { x: 0, z: -12, r: 1.9 }];       // two round places: the middle, and where one looks at the sea
   // Beds of open earth, oval: every 'flower' plot lies in one of them.
@@ -155,16 +185,28 @@
   // out, aside: where one stands to look, that far before it and that far toward the arch, so that my doll does not hide it.
   const EASELS = [{ x: -7.2, z: 14.9, yaw: -Math.PI + 0.12 }, { x: 7.2, z: 14.9, yaw: Math.PI - 0.12 }].map(Object.freeze), EASEL = Object.freeze({ r: 0.42, out: 1.6, aside: 1.15 });
   const standAt = ({ x, z, yaw }) => { const c = Math.cos(yaw), s = Math.sin(yaw), u = -Math.sign(x * c) * EASEL.aside; return { x: x + s * EASEL.out + c * u, z: z + c * EASEL.out - s * u, yaw }; };
+  // THE LANE, above. From wall to wall three metres and more, each house turned a little another way, all of them clear of whatever can grow.
+  const LANE = Object.freeze({
+    mine: Object.freeze({ x: -10.3, z: 11.3, r: 0.92, yaw: 1.95 }),
+    homes: Object.freeze([
+      { x: -15.4, z: 10.3, r: 1.15, yaw: 2.39, stand: { x: -13.15, z: 6.44, yaw: -1.15 } },
+      { x: -16.6, z: 4.75, r: 1.15, yaw: 1.28, stand: { x: -13.27, z: 6, yaw: -1.16 } },
+      { x: -16.35, z: -2.8, r: 1.15, yaw: 0.92, stand: { x: -14.14, z: -0.17, yaw: -1.62 } },
+    ].map(Object.freeze)),
+    fork: Object.freeze({ x: -10.15, z: 5.7, r: 0.16, yaw: 1.29, stand: { x: -8.9, z: 6.6, yaw: 0.95 } }),
+    more: Object.freeze({ x: -14.4, z: -5, r: 0.2, yaw: 0.22, stand: { x: -13.65, z: -4.15, yaw: 0.72 } }),
+  });
+  const lane = (s, zone) => (zone === 1 && !!s && H.gardenHomes && H.atelierVillage && H.atelierData && H.atelierData.hasVillage && H.atelierData.hasVillage(s) ? LANE : null);
   // Where something can be planted. The numbers (n = place in this list, from 1) are in the database, and somebody's plant
   // is on them: never reorder, resize or remove one, only add at the end — there and here (tools/garden-plots.js writes the
   // SQL from this list). One may be moved: its plant goes along. The database keeps a copy of x and z that nothing reads;
   // it is told in a new file all the same (4, 10 and 13, moved on 2026-12-26 out of the view of whoever comes in:
-  // supabase/updates/0081_garden_plots_moved.sql). What stands between x -6 and 6, z 7 and 12.7 is in the way of that view.
+  // supabase/updates/0081_garden_plots_moved.sql; 3, 20 and 21 on the same day out of the way of the lane: 0092_garden_plots_lane.sql). What stands between x -6 and 6, z 7 and 12.7 is in the way of that view.
   const LIST = [
-    ['big', -5.5, 0.7], ['big', 13.2, -11.2], ['big', -13.4, 10.9], ['tree', 6, -0.2], ['tree', 8.16, -10.54], ['tree', -6.81, -10.05],
+    ['big', -5.5, 0.7], ['big', 13.2, -11.2], ['big', -12.5, -12.6], ['tree', 6, -0.2], ['tree', 8.16, -10.54], ['tree', -6.81, -10.05],
     ['tree', 12.32, 7.65], ['tree', 15.93, 2.33], ['tree', -12.32, -6.23], ['tree', -11.8, 5.2], ['tree', -7.23, -4.85], ['bush', 9.81, 8.27],
     ['bush', 10.6, 12.4], ['bush', 3, -5.09], ['bush', 12.78, 3.6], ['bush', 4.85, -9.71], ['bush', 8.98, 0.73], ['bush', -8.27, 8.68],
-    ['bush', -3.38, -5.37], ['bush', -15.05, 4.1], ['bush', -13.69, -1.97], ['flower', -7.4, 4.55], ['flower', -8.39, 3.64], ['flower', -7.83, 2.03],
+    ['bush', -3.38, -5.37], ['bush', -16.5, -6.3], ['bush', -14.9, -8.5], ['flower', -7.4, 4.55], ['flower', -8.39, 3.64], ['flower', -7.83, 2.03],
     ['flower', -6.96, 3.22], ['flower', -8.68, 2.5], ['flower', -6.61, 2.37], ['flower', -6.31, 3.93], ['flower', -9.26, -7.3], ['flower', -11.2, -7.94],
     ['flower', -8.93, -8.79], ['flower', -11.26, -9.05], ['flower', -10.29, -8.09], ['flower', -10.36, -9.07], ['flower', -10.14, -7.1], ['flower', 7.98, -3.55],
     ['flower', 7.05, -5.3], ['flower', 6.18, -4.95], ['flower', 8.13, -5.05], ['flower', 7.21, -3.1], ['flower', 6.53, -4.1], ['flower', 8.88, -3.74],
@@ -232,5 +274,5 @@
   }
 
   const POSIES = 12, TENDED = Object.freeze({ stones: 3, butterfly: 12, house: 20, petals: 35 });      // TENDING, above
-  H.gardenPlan = Object.freeze({ POSIES, TENDED, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, KINDS, ON, curve, nearest, zoneOf, roomId, plot: n => PLOTS[n - 1] || null });
+  H.gardenPlan = Object.freeze({ POSIES, TENDED, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, LANE, lane, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, KINDS, ON, curve, nearest, zoneOf, roomId, plot: n => PLOTS[n - 1] || null });
 })(window.Hall);
