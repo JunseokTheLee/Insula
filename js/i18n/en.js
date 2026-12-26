@@ -203,6 +203,7 @@ const T = {
   hallHintWalk: 'Walking over to the artwork', hallHintSoak: 'Stay a moment to take on its colors', hallHintArt: 'Tap the picture to see it large',
   // the ateliers' village (js/hall-village-plan.js): keys begin with lot
   lotVillage: 'Atelier Village', lotVillageN: 'Atelier Village {n}', lotFree: 'A free lot', lotShut: 'The door is closed at the moment', lotYard: '{name}’s garden', lotYardMine: 'My garden',
+  lotRoom: 'Small houses and gardens', lotHelp: 'The atelier village', lotHelpText: 'It lies beyond the left gate of the garden. Choose a free lot, and you get a small house and a garden that only you look after. Look round the others, and go in wherever the door is open.',
   hallHintDoor: '{title} — walk in through the door', hallHintDoorIn: '{title} — somebody is in', hallHintSeat: 'Resting on the bench. Move to get up', hallHintSeatSnack: 'While you rest, you can have a snack', hallGarden: 'Our Garden', hallGardenN: 'Our Garden {n}', hallHintEating: 'Enjoying a snack', hallHintEatingTreat: 'Enjoying a snack. Something fun happens when you finish',
   hallSoaked: "The picture's colors have soaked into you",
   hallNeedSignIn: 'Sign in to leave flowers, eat snacks together and meet other visitors',

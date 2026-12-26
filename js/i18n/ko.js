@@ -203,6 +203,7 @@ const T = {
   hallHintWalk: '작품으로 걸어가는 중', hallHintSoak: '잠시 머물러 색을 담아 보세요', hallHintArt: '그림을 누르면 크게 볼 수 있어요',
   // the ateliers' village (js/hall-village-plan.js): keys begin with lot
   lotVillage: '아뜰리에 마을', lotVillageN: '아뜰리에 마을 {n}', lotFree: '빈 집터', lotShut: '지금은 문이 닫혀 있어요', lotYard: '{name}의 정원', lotYardMine: '내 정원',
+  lotRoom: '작은 집과 정원이 모인 곳', lotHelp: '아뜰리에 마을', lotHelpText: '정원의 왼쪽 문 너머에 있어요. 빈 집터를 고르면 작은 집과 나만 가꾸는 정원이 생겨요. 다른 집은 구경하고, 문이 열려 있으면 들어가 볼 수 있어요.',
   hallHintDoor: '{title} — 문으로 걸어 들어가세요', hallHintDoorIn: '{title} — 지금 누가 있어요', hallHintSeat: '벤치에서 쉬는 중이에요. 움직이면 일어나요', hallHintSeatSnack: '쉬는 동안 간식을 꺼내 먹을 수 있어요', hallGarden: '우리의 정원', hallGardenN: '우리의 정원 {n}', hallHintEating: '간식을 먹는 중이에요', hallHintEatingTreat: '간식을 먹는 중이에요. 다 먹으면 재미있는 일이 생겨요',
   hallSoaked: '몸에 그림의 색이 스며들었어요',
   hallNeedSignIn: '로그인하면 꽃을 놓고, 간식을 같이 먹고, 다른 관람객을 만날 수 있어요',

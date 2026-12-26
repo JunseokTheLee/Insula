@@ -229,7 +229,8 @@
 
     // ---------- the course of it ----------
     let phase = '', run = null, clock = 0, aside = null, tip = null, tipRest = 0;      // clock: seconds the present card has been read
-    const placeOf = () => (garden.zone ? 'garden' : 'hall'), away = () => !!run && run.kind !== placeOf();
+    // (The ateliers' village is neither: nothing is practised there, and a part that has begun waits until I am back.)
+    const placeOf = () => (!garden.zone ? 'hall' : P.isVillage && P.isVillage(garden.zone) ? 'village' : 'garden'), away = () => !!run && run.kind !== placeOf();
     const teaching = () => !!run && !away();
 
     function start(kind) {
@@ -252,7 +253,7 @@
     const settled = {}; let wanting = '', looked = 0, still = 0;
     function decide(now) {
       if (phase && !(phase === 'tip' || away())) { wanting = ''; return; }
-      const kind = placeOf(); if (wanting && wanting !== kind) wanting = '';
+      const kind = placeOf(); if (wanting && wanting !== kind) wanting = ''; if (kind === 'village') return;
       if (wanting || settled[kind] || now - looked < 300 || !h.sure() || h.busy()) return; looked = now;
       settled[kind] = true; const n = recall();        // looked at once: who empties the wardrobe later on is no newcomer
       if (off || n.never || !(n[kind] === undefined || n[kind] === 'later') || h.errand(kind)) return;
