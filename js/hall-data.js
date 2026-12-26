@@ -12,7 +12,7 @@
 //          and what hangs where come from ids and dates alone, or two people in one room would not see the same.
 //   Room   { id, kind: 'main' | 'artist', n, title, artist: Artist | null, works: [Work] }
 //          id: 'main', 'main-2', … or the artist's user id. A room's live channel is named after it.
-//   Look   { colors: ['#rrggbb', …], head, face, neck, flower }   (js/hall-doll.js)
+//   Look   { colors: ['#rrggbb', …], head, face, neck, bracelet, watch, hands, waist, back, skin, flower }   (js/hall-doll.js)
 //          flower: a flower I have grown in the garden, 'kind.rrggbb.rrggbb', or null. Hall.gardenData.wear()
 //          puts it on and takes it off; saveLook() does not touch it, and a guest never has one
 //
@@ -83,7 +83,8 @@
 // functions only, and they check everything again.
 // Pieces of artworks on the clothes (look.patches, js/hall-patches.js) go into
 // the account with updates/0062_hall_patches.sql; without it they stay in this
-// browser.
+// browser. The same goes for what is worn on wrists, hands, waist and back,
+// and for the colour of the skin, with updates/0087_new_places.sql.
 // While the first has not been applied they do not exist: loadMine() says
 // ready: false, a signed-in visitor is treated like a guest whose clothes this
 // browser remembers, and nothing breaks. Without the second there is no
@@ -91,14 +92,16 @@
 "use strict";
 (function (H) {
   const cleanPatches = H.cleanPatches || (() => []);      // (a js/hall-core.js from before it, for the minute after a release)
+  const PLACES = (H.WEAR || []).slice(3), cleanSkin = H.cleanSkin || (() => 'cream');      // (likewise)
   const LOOK_KEY = 'weavo.hall.look';           // a guest's clothes
   const UNSAVED_KEY = 'weavo.hall.unsaved';     // { id, look, at, brought }: on their way to an account
   const CHRISTMAS_KEY = 'weavo.hall.christmas'; // [user id]: accounts that have seen their Christmas present
   const WELCOMED_KEY = 'weavo.hall.welcomed';   // [user id]: accounts that have had their welcome present
   const SAVE_EVERY = 8000;                      // at most one write in this many ms
   const MAX_COLORS = H.MAX_COLORS || 14;        // no more than hall_save_character takes
-  const EMPTY_LOOK = { colors: [], patches: [], head: 'sprout', face: null, neck: null, flower: null };
+  const EMPTY_LOOK = { colors: [], patches: [], head: 'sprout', face: null, neck: null, ...Object.fromEntries(PLACES.map(p => [p, null])), skin: 'cream', flower: null };
   const PATCHES_KEY = 'weavo.hall.patches';     // { id, patches }: an account's, while the database has no place for them
+  const PLACES_KEY = 'weavo.hall.places';       // { id, bracelet, … back, skin }: likewise
   const artists = new Map(), stories = new Map();
 
   H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, christmas, christmasSeen, saveLook, loadItems, eatSnack, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, people, cleanLook, who: whoIsIt, thumbs };
@@ -245,8 +248,10 @@
       return item && item.slot === slot && (!owned || owned.has(item.key)) ? item.key : null;
     };
     const colors = (Array.isArray(l.colors) ? l.colors : []).filter(c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c));
-    return { colors: colors.slice(-MAX_COLORS).map(c => c.toLowerCase()), patches: cleanPatches(l.patches), head: worn('head'), face: worn('face'), neck: worn('neck'), flower: cleanFlower(l.flower) };
+    return { colors: colors.slice(-MAX_COLORS).map(c => c.toLowerCase()), patches: cleanPatches(l.patches), head: worn('head'), face: worn('face'), neck: worn('neck'), ...Object.fromEntries(PLACES.map(p => [p, worn(p)])), skin: cleanSkin(l.skin), flower: cleanFlower(l.flower) };
   }
+  // The part of a look that updates/0087_new_places.sql has made room for: what is said about it in there, no more.
+  const placesOf = look => Object.fromEntries([...PLACES, 'skin'].filter(p => look && p in look).map(p => [p, look[p]]));
   // Only flowers and bushes are worn (js/hall-garden-plan.js).
   function cleanFlower(text) {
     const m = typeof text === 'string' ? /^([a-z]{2,20})(\.[0-9a-f]{6}){2}$/.exec(text) : null, kind = m && H.gardenPlan && H.gardenPlan.KINDS[m[1]];
@@ -366,19 +371,20 @@
   // The account's look, together with what this browser still has for it. No
   // waiting in here: another tab must not come in between reading and taking.
   function myLook(id, data, items) {
-    let look = cleanLook(data.look, items), more = [];
+    const own = data.look || {}, laid = read(PLACES_KEY), near = laid && laid.id === id ? placesOf(laid) : null; placed = typeof own.skin === 'string';
+    let look = cleanLook({ ...own, ...(!placed && near) }, items), more = [];
     // Changed here but not in the database yet (the tab was closed too soon,
     // the network was gone) — unless another device has saved since. Its
     // clock may be a little off: five minutes are forgiven.
     const mine = [pending, read(UNSAVED_KEY)].filter(l => l && l.id === id).sort((a, b) => b.at - a.at)[0];
     const old = mine && Date.parse(data.saved_at) > mine.at + 300000, brought = mine ? hexes(mine.brought) : [];
-    if (mine && !old) look = cleanLook(mine.look, items);
+    if (mine && !old) look = cleanLook({ ...placesOf(look), ...mine.look }, items);      // (one that an older page has left behind says nothing of the newer places)
     // Clothes that are out of date can go, a guest's colours were promised a place.
     else if (brought.length && !holds(look.colors, brought)) more = brought;
     // The first time with this account, or straight from signing in in the
     // hall: the colours of this browser's guest come along, and are the
     // guest's no longer.
-    const left = cleanLook(read(LOOK_KEY)), guest = left.colors, move = guest.length + left.patches.length > 0 && (toBring(id) || (!data.saved_at && !mine));
+    const left = cleanLook(read(LOOK_KEY)), guest = left.colors, move = (guest.length + left.patches.length > 0 || left.skin !== 'cream') && (toBring(id) || (!data.saved_at && !mine));
     if (move) more = [...more, ...guest];
     if (more.length) look = { ...look, colors: [...look.colors, ...more].slice(-MAX_COLORS) };
     look = { ...look, flower: cleanFlower(data.look && data.look.flower) };       // (what waited in this browser may still wear an old one)
@@ -388,10 +394,15 @@
     if (!sewable && !(mine && !old)) look = { ...look, patches: here };
     if (sewn.length) look = { ...look, patches: cleanPatches([...look.patches, ...sewn]) };
     if (sewable && here.length) keep(PATCHES_KEY, null);
+    // The same for the newer places: where the account has nothing yet, this browser's goes in; and a guest's skin.
+    const was = JSON.stringify(placesOf(look)), blank = (p, v) => !v || (p === 'skin' && v === 'cream');
+    if (placed && near) { const here = placesOf(cleanLook(near, items)); for (const p in here) if (blank(p, look[p])) look = { ...look, [p]: here[p] }; keep(PLACES_KEY, null); }
+    if (move && look.skin === 'cream') look = { ...look, skin: left.skin };
+    const dressed = was !== JSON.stringify(placesOf(look));
     if (account !== id) graft = null;
     account = id; bringing = false; bringFor(null); run = taken = []; worn = look;
     if (old) keep(UNSAVED_KEY, null);                        // looked at once, or a colour washed out later would keep coming back
-    if ((mine && !old) || more.length || sewn.length) put(look, old || !brought.length ? more : more.length ? [...brought, ...more] : brought);
+    if ((mine && !old) || more.length || sewn.length || dressed) put(look, old || !brought.length ? more : more.length ? [...brought, ...more] : brought);
     if (move) { keep(LOOK_KEY, null); moves++; send(); }
     return look;
   }
@@ -400,7 +411,7 @@
   // Gathered: the first change starts the clock, later ones only replace what
   // will be sent. Until the database has it the look also lies in this
   // browser, so leaving the page loses nothing.
-  let pending = null, timer = 0, sending = false, tries = 0, sewable = false;      // sewable: the database has a place for patches
+  let pending = null, timer = 0, sending = false, tries = 0, sewable = false, placed = false;      // sewable: the database has a place for patches; placed: for the newer places
   function saveLook(look) {
     look = cleanLook(look);
     if (!me.id || account !== me.id) { keepGuest(look); return; }
@@ -411,7 +422,7 @@
   function put(look, brought) {
     brought = (brought || []).slice(-MAX_COLORS); worn = look;
     pending = { id: account, look, at: Date.now(), brought: holds(look.colors, brought) ? brought : [] };
-    keep(UNSAVED_KEY, pending); if (!sewable) keep(PATCHES_KEY, { id: account, patches: look.patches }); later();
+    keep(UNSAVED_KEY, pending); if (!sewable) keep(PATCHES_KEY, { id: account, patches: look.patches }); if (!placed) keep(PLACES_KEY, { id: account, ...placesOf(look) }); later();
   }
   function later() { if (!timer && !sending) timer = setTimeout(send, Math.min(300000, SAVE_EVERY * 2 ** tries)); }
   async function send() {
@@ -419,7 +430,7 @@
     if (!pending || sending) return;
     if (pending.id !== me.id) { pending = null; return; }     // somebody else is signed in: it waits in this browser
     const it = pending; sending = true;
-    const { data, off } = await ask('hall_save_character', { p_colors: it.look.colors, p_head: it.look.head, p_face: it.look.face, p_neck: it.look.neck, ...(sewable && { p_patches: it.look.patches }) });
+    const { data, off } = await ask('hall_save_character', { p_colors: it.look.colors, p_head: it.look.head, p_face: it.look.face, p_neck: it.look.neck, ...(sewable && { p_patches: it.look.patches }), ...(placed && { p_places: Object.fromEntries(PLACES.map(p => [p, it.look[p]])), p_skin: it.look.skin }) });
     // Something in it is not mine any more: given away on another device. The
     // hall takes that off and saves the rest, or all of it would be lost.
     const gone = !!data && !data.ok && data.reason === 'item' && !!H.data.onItems, items = gone ? await loadItems() : null;

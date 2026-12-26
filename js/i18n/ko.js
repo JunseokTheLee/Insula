@@ -254,7 +254,7 @@ const T = {
 
   // 꾸미기·메뉴·간식 고르기 문구는 아래 두 줄 사이에
   // [hall: wardrobe, menu, snack picker — js/hall-closet.js, js/hall-panels.js]
-  hallClosetHead: '머리', hallClosetFace: '얼굴', hallClosetNeck: '목', hallClosetColors: '몸 색', hallClosetKinds: '꾸밀 곳', hallClosetWorn: '지금 꾸민 것',
+  hallClosetHead: '머리', hallClosetFace: '얼굴', hallClosetNeck: '목', hallClosetHands: '손', hallClosetWaist: '허리', hallClosetBack: '등', hallClosetBracelet: '팔찌', hallClosetWatch: '시계', hallClosetGloves: '장갑', hallClosetSkin: '피부색', hallClosetSkinNow: '피부색을 {name}으로 바꿨어요', hallClosetColors: '몸 색', hallClosetKinds: '꾸밀 곳', hallClosetWorn: '지금 꾸민 것',
   hallClosetCount: '아이템 {total}개 가운데 {n}개를 모았어요', hallClosetPick: '{kind} 고르기', hallClosetTakeOff: '{item} 벗기', hallClosetPutOn: '{item} — 했어요', hallClosetTookOff: '{item} — 벗었어요',
   hallClosetNone: '아직 가진 것이 없어요', hallClosetAll: '모두 모았어요!', hallClosetMissing: '아직 없는 아이템 {n}개', hallClosetEarn: '게임을 하면 받을 수 있어요', hallClosetLocked: '{item} — 아직 없는 아이템이에요',
   hallClosetSignIn: '로그인하면 게임에서 받은 아이템으로 꾸밀 수 있어요', hallClosetNotReady: '내 아이템을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요',

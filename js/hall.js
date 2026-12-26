@@ -38,6 +38,7 @@
   let box = { on: false, stand: null, at: null, view: null, enter() {}, leave() {}, near: () => false, tap: () => false, drop() {}, update() {}, lively: false };      // the present box in an artist's room (js/hall-giftbox.js)
   let guide = { on: false, start() {}, update() {}, told() {}, takes: () => false, newcomer() {} };       // until js/hall-guide.js has put it there
   let rooms = [], byId = new Map(), all = [], room = null;      // all: with those of artists I have blocked
+  const WEAR = H.WEAR || ['head', 'face', 'neck'];
   let mine = { signedIn: false, ready: false, look: { colors: [], head: 'sprout', face: null, neck: null }, items: new Map(), flowers: 0 };
   let flowerInfo = new Map(), totals = null;
   let moving = true;                // between rooms: nothing may start
@@ -321,7 +322,7 @@
   // Nothing here is known of me yet: whether to offer to show me around (js/hall-guide.js).
   function blank() {
     const l = mine.look, n = recall(), own = [...mine.items].some(([key, qty]) => qty > 0 && key !== 'sprout');
-    return !own && !mine.flowers && !l.colors.length && !(l.patches || []).length && (!l.head || l.head === 'sprout') && !l.face && !l.neck && !l.flower && !n.seen.length && !n.asked.length
+    return !own && !mine.flowers && !l.colors.length && !(l.patches || []).length && (!l.head || l.head === 'sprout') && !WEAR.some(p => p !== 'head' && l[p]) && (!l.skin || l.skin === 'cream') && !l.flower && !n.seen.length && !n.asked.length
       && (!garden.on || (garden.first && !garden.quilt.length && !garden.paint.works.length));
   }
   const wardrobe = () => ({ look: mine.look, items: mine.items, signedIn: mine.signedIn, ready: mine.ready, paint: garden.on });
@@ -771,7 +772,7 @@
   // What I really own by now. What I wear of it no more is taken off.
   async function recount(items = null) {
     items = items || await H.data.loadItems(); if (!items) return false;
-    mine.items = items; for (const slot of ['head', 'face', 'neck']) if (mine.look[slot] && mine.look[slot] !== 'sprout' && !items.has(mine.look[slot])) gave(mine.look[slot], 0);
+    mine.items = items; for (const slot of WEAR) if (mine.look[slot] && mine.look[slot] !== 'sprout' && !items.has(mine.look[slot])) gave(mine.look[slot], 0);
     return true;
   }
   H.data.onItems = recount;         // (what I wear could not be saved: something of it is gone)
