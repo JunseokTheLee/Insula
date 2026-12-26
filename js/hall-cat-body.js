@@ -18,6 +18,7 @@
 //   body.carry('flower' | 'ball' | 'fish' | 'gift' | null)      what it has in its mouth while it walks about
 //   'hold' and 'lap'               whoever holds it writes body.at every frame, after doll.update(): Object.assign(body.at,
 //                                  doll.nest('arms' | 'lap')); doll.cradle(…) puts the arms round it (js/hall-doll.js)
+//   body.rest('eat')               a treat 0.35 m before it: 0.7 s of sniffing, then a bite every 0.55 s until the next rest
 //   Hall.catBody.picture(kind, size, wear) -> canvas      empty at first; canvas.ready: a promise, once it is drawn
 //   Hall.catBody.ready(THREE, kind) -> Promise    its coat and its shape beforehand, in portions of a few ms: await it, then create()
 //   Hall.catBody.warm(THREE, kind) makes a kind ready before it is seen: its coat takes a moment to paint
@@ -876,7 +877,8 @@
 
   // ==================== one cat ====================
   const NEARBY = 5.5, LEAST = 0.05;          // m: from where on the plainer model does; m/s that count as walking
-  const RUNNING = [0.55, 0.45, 0, 0.12], RESTS = ['stand', 'sit', 'loaf', 'sleep', 'curl', 'stretch', 'watch', 'held'], CHANGE = { held: 0.6, stand: 0.65, sit: 0.9, loaf: 1.1, sleep: 1.3, curl: 1.7, stretch: 0.8, watch: 0.9 };
+  const SNIFF = 0.7, BITE = 0.55;     // s: a treat is sniffed at first · from one bite to the next
+  const RUNNING = [0.55, 0.45, 0, 0.12], RESTS = ['stand', 'sit', 'loaf', 'sleep', 'curl', 'stretch', 'watch', 'held', 'eat'], CHANGE = { held: 0.6, eat: 0.45, stand: 0.65, sit: 0.9, loaf: 1.1, sleep: 1.3, curl: 1.7, stretch: 0.8, watch: 0.9 };
   let hands = null; const puppetOf = THREE => (hands = hands || puppet(THREE));      // one for all: cats are drawn one after the other
   const EXTRA = ['roll', 'up', 'side', 'ahead', 'turn'], NONE = { roll: 0, up: 0, side: 0, ahead: 0, turn: 0 };      // of the whole cat: rolled on its side (radians); m it is off the floor and beside its place; radians round
   let born = 0;
@@ -894,13 +896,14 @@
     let act = null, feel = null, sign = null, thing = null, thingKey = null, mouth = null, shown = false, dress = null, worn = '', bare = made;      // the trick that is on; what it feels; the sticker; a thing with it, and which; what it carries about
     function change(s) { for (const n of FIELDS) old[n] = now[n]; for (let i = 0; i < 16; i++) old.f[i] = now.f[i]; Object.assign(extOld, ext); from = t; takes = s; }
     function rest(next) {
-      if (next == null) next = before; if (!RESTS.includes(next) || next === how) return; before = how === 'stretch' ? before : how;
-      const up = how === 'stand' || how === 'stretch' || next === 'stretch' || next === 'stand'; change(up ? CHANGE[next] : CHANGE[next] * 1.2); how = next; since = t;
+      if (next == null) next = before; if (!RESTS.includes(next) || next === how) return; before = how === 'stretch' || how === 'eat' ? before : how;
+      const up = how === 'stand' || how === 'stretch' || how === 'eat' || next === 'stretch' || next === 'stand'; change(up ? CHANGE[next] : CHANGE[next] * 1.2); how = next; since = t;
     }
 
     // ---------- resting ----------
     // Now and then in between: `every` seconds it may, `odds` of the times it does, for `dur` seconds → 0 … dur, or -1.
     function moment(own, every, odds, dur) { const cell = Math.floor((t + own * 0.37) / every), into = (t + own * 0.37) - cell * every - (every - dur) * 0.8 * dice(seed + own, cell); return into > 0 && into < dur && dice(seed + own + 1, cell) < odds ? into : -1; }
+    const DOWN = clamp(S.leg + S.neck, -0.031, 0.034);      // m its head has to come down further than the plain cat's to reach the floor
     const REST = {
       stand(u) { P.wander(seed, u + P.LOOKS, 1); pose.eye = blink(t + seed % 7); more.flick = 0.05 * Math.sin(t * 2.1); P.twitch(t, side, 1); },
       sit(u) {
@@ -917,6 +920,13 @@
       loaf(u) { become(pose, POSES.loaf); P.asleep(t, side, 0.6); const dozes = smooth((u - 3) / 2) * (1 - smooth(moment(5, 13, 0.6, 3) >= 0 ? 1 : 0)); pose.eye = blink(t + seed % 7) * (1 - dozes); P.wander(seed, u, 0.35 * (1 - dozes)); },
       sleep(u) { become(pose, POSES.flat); if (side < 0) { pose.hroll *= -1; } P.asleep(t, side, smooth(u - 0.8)); },
       held(u) { become(pose, POSES.held); pose.eye = blink(t + seed % 7) * (1 - 0.9 * smooth(moment(5, 8, 0.7, 3) >= 0 ? 1 : 0)); more.breath = 0.022 * Math.sin(t * 1.9); more.flick = 0.10 * Math.sin(t * 1.6); P.wander(seed, u, 0.45); P.twitch(t, side, 1); },
+      // What lies 0.35 m before it, on what it stands on: it sniffs at it for SNIFF s, then takes a bite every BITE s, lifting its head a little to chew.
+      eat(u) {
+        const v = u - SNIFF, on = smooth(v / 0.25), k = v > 0 ? v / BITE % 1 : 0, dip = Math.sin(PI * clamp(k / 0.45, 0, 1)) * on, chew = k > 0.45 ? Math.abs(Math.sin((k - 0.45) * PI * 5.4)) : 0, nose = Math.sin(u * 21) * smooth(u / 0.45) * (1 - on);
+        become(pose, POSES.eat); for (let i = 0; i < 16; i++) pose.f[i] = POSES.stand.f[i];
+        pose.hpitch += lerp(0.20, 0.06, on) + 0.05 * nose - 0.20 * dip + 0.05 * chew; pose.hy += lerp(0.030, 0.016, on) - 0.030 * dip - DOWN; pose.hz -= 0.006 * nose; pose.mouth = 0.30 * dip + 0.10 * chew; pose.hroll = 0.09 * Math.sin(v * 2.3) * on;
+        pose.eye = blink(t + seed % 7) * (1 - smooth(v / 0.16)); more.earL = more.earR = 0.06 * chew; more.flick = 0.07 * Math.sin(t * 3.1); pose.tyaw += 0.16 * Math.sin(t * 1.5);
+      },
       curl(u) { become(pose, CURLED[side]); P.asleep(t, side, smooth(u - 1)); if (u < 1.2) pose.eye = 1 - smooth(u / 1.2); },
       stretch(u) {
         const T = 3.4, k = smooth(Math.min(u / 0.9, (T - u) / 0.9)), back = smooth((u - 2.0) / 0.6), shiver = Math.sin(t * 46) * k; pose.eye = blink(t); blend(pose, POSES.stretch, k); pose.y += 0.0012 * shiver; more.flick = 0.05 * Math.sin(t * 5) * k;
@@ -1014,7 +1024,7 @@
       become(pose, POSES.stand); more.breath = more.earL = more.earR = more.flick = 0; Object.assign(extNew, NONE);
       if (hop) { state = 'hop'; leap(); } else if (act && act.on && t - act.from - act.aim < act.A.T) { state = act.key; if (act.A.over) REST[act.A.over](t - since); else pose.eye = blink(t + seed % 7); perform(); } else { if (act) perform(); state = moving > 0.05 ? (going > 1.3 ? 'run' : 'walk') : how; REST[how](t - since); if (moving > 0) { const m = moving; walk(); pose.hpitch *= 1 - 0.6 * m; } }
       if (feel) feels();
-      watching = lerp(watching, eyes && state !== 'sleep' && state !== 'curl' && state !== 'hop' ? 1 : 0, 1 - Math.exp(-step * 7)); if (eyes && watching > 0.01) regard(watching, step); else gaze.on = false;
+      watching = lerp(watching, eyes && state !== 'sleep' && state !== 'curl' && state !== 'eat' && state !== 'hop' ? 1 : 0, 1 - Math.exp(-step * 7)); if (eyes && watching > 0.01) regard(watching, step); else gaze.on = false;
       // out of what it was doing into what it does now
       const u = clamp((t - from) / takes, 0, 1);
       if (u < 1) { const k = smooth(u); for (const n of FIELDS) now[n] = old[n] + (pose[n] - old[n]) * k; for (let i = 0; i < 16; i++) now.f[i] = old.f[i]; stepTo(now, pose, u); for (const n of EXTRA) ext[n] = lerp(extOld[n], extNew[n], k); } else { become(now, pose); Object.assign(ext, extNew); }
