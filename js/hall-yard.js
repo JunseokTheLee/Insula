@@ -96,7 +96,7 @@
       look();
     }
     // From above; how much of the screen the tray covers, below or at the right.
-    function look() { const { w, h: tall, side, room: r } = size; world.yard.look(true, side || !tall ? 0 : r / tall, side && w ? r / w : 0); }
+    function look() { const { w, h: tall, side, room: r } = size; const all = side ? w : tall; world.yard.look(true, all ? r / all : 0); }
     function quiet(is) { hud.el.classList.toggle('saving', is); if (is) hud.done.setAttribute('aria-disabled', 'true'); else hud.done.removeAttribute('aria-disabled'); hud.word.textContent = tr(is ? 'atelierArrangeSaving' : 'atelierArrangeDone'); }
     function end() {
       if (sheetOpen()) closeSheet(); drop(true); if (held) unhold();
