@@ -56,6 +56,11 @@
 //   net.whereabouts(ids)    who is in the whole hall, and in which of these rooms: Promise<Map<user id, room id | null>>,
 //                           null: in none of them. Looks into each room for a moment, without being seen there and
 //                           without costing the others anything. For admins (js/hall.js, openPeople)
+//   net.inside(ids)         how many people are in each of these rooms, not counting me: Promise<Map<room id, number>>,
+//                           never rejected. Looks in as above, but anybody may ask, so it tells HOW MANY AND NEVER WHO:
+//                           keep it so. A room that is shut to me (the database decides that) or that did not answer is
+//                           not in it; nothing is while I am a guest, off the line, or have hardly any messages left —
+//                           each look costs me one. For the houses of the lane (js/hall-lane-people.js)
 //   net.online              true while connected
 //   net.dispose()
 //   on.peer(id, state, isNew)   somebody arrived (isNew) or changed; always the full state, except
@@ -121,6 +126,7 @@
   const REGATHER = 120000;     // ms after which somebody in a later copy looks whether the first has room again
   const VOUCHED = 5000;        // ms Presence has to confirm somebody who has already said hello
   const ASLEEP = 5000;         // ms in a hidden tab after which the others are put where they are by now, not walked there
+  const GLANCES = 8;           // rooms looked into at once for net.inside
   const MEMBER = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
   const BENDS = 12;            // of a path, told at once
@@ -197,7 +203,7 @@
   function create({ settings, on, settle: free = (x, z) => ({ x, z }), magic = () => null }) {
     const budget = between(settings.hallPerMinute, 200, 3000, 720), most = between(settings.hallPeopleMax, 2, 40, 12);
     const tab = Math.random().toString(36).slice(2, 8);
-    const net = { count: 1, online: false, get heads() { return heads; }, join, leave, update, act, whereabouts, dispose };
+    const net = { count: 1, online: false, get heads() { return heads; }, join, leave, update, act, whereabouts, inside, dispose };
 
     let room = null, cur = null, curAt = 0, stillAt = 0;      // where the page has me, what it said last and when
     let ch = null, turn = 0, copy = 1, self = '';             // the connection
@@ -237,15 +243,16 @@
       if (now() < shut) { again = setTimeout(knock, shut - now()); return; }
       const it = turn;           // what an earlier connection still calls back is not for us
       try { await sb.realtime.setAuth(); } catch (e) { /* then the server will say so */ }
-      // A room I am only looking into has the same channel: that one goes first.
-      if (peeks.size) { stopPeeks(); await Promise.all([...peeks].map(p => p.gone)); }
+      // A room I am only looking into has the same channel: that one goes first. The others need not be waited for.
+      const name = topic(copy); stopPeeks(); if (peeks.has(name)) await peeks.get(name).gone;
       if (it !== turn) return;
       count(); ch = open(copy);
       ch.on('broadcast', { event: '*' }, m => { if (it === turn) hear(m.event, m.payload); })
         .on('presence', { event: 'sync' }, () => { if (it === turn) sync(); })
         .subscribe((state, err) => { if (it === turn) news(state, err); });
     }
-    const open = n => sb.channel(`hall:${room.id}:${n}`, { config: { private: true, broadcast: { self: false, ack: false }, presence: { key: self } } });
+    const topic = n => `hall:${room.id}:${n}`;
+    const open = n => sb.channel(topic(n), { config: { private: true, broadcast: { self: false, ack: false }, presence: { key: self } } });
     // How many are in the hall, all rooms together. Whatever goes wrong here
     // only means that I do not know: the next door tries again.
     function count() {
@@ -339,10 +346,9 @@
     // Nobody says where they are; but whoever may enter a room sees who is in
     // it. So this looks through each door, and closes it again.
     async function whereabouts(ids) {
-      const it = turn; if (peeks.size) { stopPeeks(); await Promise.all([...peeks].map(p => p.gone)); }       // (the list was closed and opened again)
-      const at = new Map(); if (!self || !room || it !== turn) return at; const mine = room.id, own = copy;
+      const it = turn, at = new Map(); if (!self || !room) return at; const mine = room.id, own = copy;
       const look = async (id, n) => {
-        if (it !== turn) return; const list = await peekInto(`hall:${id}:${n}`); for (const who of list) if (!at.has(who)) at.set(who, id);
+        if (it !== turn) return; const list = await peekInto(`hall:${id}:${n}`) || []; for (const who of list) if (!at.has(who)) at.set(who, id);
         if (list.length >= most && n < COPIES && !(id === mine && n + 1 === own)) await look(id, n + 1);
       };
       at.set(self, mine); for (const id of [...seen.keys(), ...(ch ? Object.keys(ch.presenceState()).filter(k => MEMBER.test(k)) : [])]) at.set(id, mine);
@@ -351,16 +357,35 @@
       if (hall) for (const id of Object.keys(hall.presenceState())) if (MEMBER.test(id) && !at.has(id)) at.set(id, null);
       return at;
     }
-    const peeks = new Set(); function stopPeeks() { for (const p of peeks) p.stop(); }
-    function peekInto(topic) {
-      return new Promise(done => {
-        const p = { gone: null, stop: () => shut(false) }; peeks.add(p);
-        let peek = sb.channel(topic, { config: { private: true, presence: { key: self } } });
-        const shut = got => { if (!peek) return; const old = peek, list = got ? Object.keys(old.presenceState()).filter(id => MEMBER.test(id)) : []; peek = null; clearTimeout(late); p.gone = Promise.resolve(sb.removeChannel(old)).catch(() => {}).then(() => { peeks.delete(p); }); done(list); };
-        const late = setTimeout(() => shut(true), 6000);
-        try { peek.on('presence', { event: 'sync' }, () => shut(true)).subscribe(state => { if (state === 'SUBSCRIBED') setTimeout(() => shut(true), 1500); else shut(false); }); }      // (an empty room may say nothing)
-        catch (e) { peek = null; clearTimeout(late); peeks.delete(p); done([]); }              // the room I have only just left: its channel is still closing. Next time
-      });
+    async function inside(ids) {
+      const it = turn, found = new Map(), all = [...new Set(ids)].slice(0, GLANCES); if (!self || !room || !net.online || !sb.realtime.isConnected()) return found;
+      coins(now()); if (purse < all.length) return found;
+      await Promise.all(all.map(async id => {
+        if (id === room.id) { found.set(id, net.count - 1); return; }
+        purse--; const who = await peekInto(`hall:${id}:1`, 3500); if (who && it === turn) found.set(id, who.filter(p => p !== self && !isUserBlocked(p)).length);
+      }));
+      return found;
+    }
+    // Through one door: the ids of who is there, or null when I was not let in
+    // or it was broken off. The library has one channel for a name, so two who
+    // want to look through the same door at once look together.
+    const peeks = new Map();    // name of the channel -> { list, gone, open, stop }
+    function stopPeeks() { for (const p of peeks.values()) p.stop(); }
+    async function peekInto(name, patience = 6000) {
+      const was = peeks.get(name), it = turn; if (was && was.open) return was.list;
+      if (was) { await was.gone; return it === turn ? peekInto(name, patience) : null; }
+      const p = { open: true, gone: null, list: null, stop: () => shut(false) }; let peek = null, inn = false, late = 0, tell = null; peeks.set(name, p); p.list = new Promise(r => { tell = r; });
+      const shut = got => {
+        if (!p.open) return; p.open = false; clearTimeout(late); let list = null;
+        try { if (got && inn) list = Object.keys(peek.presenceState()).filter(id => MEMBER.test(id)); } catch (e) { /* not known, then */ }
+        p.gone = Promise.resolve(peek && sb.removeChannel(peek)).catch(() => {}).then(() => { peeks.delete(name); }); tell(list);
+      };
+      late = setTimeout(() => shut(true), patience);
+      try {
+        peek = sb.channel(name, { config: { private: true, presence: { key: self } } });
+        peek.on('presence', { event: 'sync' }, () => { inn = true; shut(true); }).subscribe(state => { if (state === 'SUBSCRIBED') { inn = true; setTimeout(() => shut(true), 1500); } else shut(false); });      // (an empty room may say nothing)
+      } catch (e) { peek = null; shut(false); }              // the room I have only just left: its channel is still closing. Next time
+      return p.list;
     }
 
     // ---------- who is here ----------
