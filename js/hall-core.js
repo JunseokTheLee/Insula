@@ -319,7 +319,8 @@ window.Hall = window.Hall || {};
   // all three follow the same order, which moves on by one every day, so that
   // everybody's turn comes:
   //   · two of their doors stand in the far wall, beside the garden's gate,
-  //     and next to a door hangs one picture out of that room (js/hall-world.js:
+  //     and next to the first four doors of the day in a main room hangs one
+  //     picture each, out of the room behind it (js/hall-world.js:
   //     art.lead = the id of the artist's room, null for every other picture;
   //     art.work is the same Work as in that room, so it is in world.arts of both);
   //   · in front of such a picture a button leads straight in (js/hall.js);

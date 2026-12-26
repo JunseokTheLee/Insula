@@ -410,11 +410,12 @@
 
   // ---------- which room when ----------
   // All cats go the same round through the whole hall, each at another place of it: through the doors there are, into
-  // every artist's room equally often, in an order that looks like none.
+  // every artist's room equally often, in an order that looks like none. The doors are those of day 0, not of today: the
+  // round must be the same for somebody who has had the page open since yesterday.
   function tour(rooms) {
     const mains = rooms.filter(r => r.kind === 'main').map(r => r.id), next = new Map(rooms.map(r => [r.id, new Set()])), main = mains[0] ?? rooms[0].id;
     const link = (a, b) => { if (a !== b && next.has(a) && next.has(b)) { next.get(a).add(b); next.get(b).add(a); } };
-    for (const r of rooms) if (r.kind === 'main') { let doors = []; try { doors = H.world.plan(r, rooms).doors; } catch (e) { console.error('hall cat plan error:', e); } for (const it of doors) link(r.id, it.room.id); }
+    for (const r of rooms) if (r.kind === 'main') { let doors = []; try { doors = H.world.doorsOf(r, rooms, 0); } catch (e) { console.error('hall cat doors error:', e); } for (const to of doors) link(r.id, to.id); }
     for (const [id, to] of next) if (!to.size) link(main, id);               // only the menu leads there
     // The rooms after a as far as b; from a to a: out and in again.
     function way(a, b) {
@@ -739,7 +740,8 @@
     // begins where the last one ended.
     function gate(id, n, other) {
       const q = hash(`${id}|${n}`); if (other === room.id || !doors.length) return spots[q % spots.length];
-      return doors.find(k => k.id === other) || doors[q % doors.length];
+      // The door that leads there when the n-th stay begins: whoever came in before midnight has other names over the doors.
+      const to = world.doorTo ? world.doorTo(other, stayFrom(id, n) * 1000) : world.doors.find(d => d.id === other); return doors.find(k => k.door === to) || doors[q % doors.length];
     }
     // It takes aim first. The seat counts as its own from then on; if somebody sits there, it does not jump (makeWay).
     function onto(sc, q) { sc.seat = q.seat.id; sc.turn(q.yaw + PI); sc.watch({ x: q.seat.x, y: q.top, z: q.seat.z }); sc.add('still', 0.7); sc.watch(null); sc.hop(q.seat, q.top); sc.bench = q; }
