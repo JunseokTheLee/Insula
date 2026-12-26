@@ -111,6 +111,12 @@ const TEXT: Record<string, Record<string, NotifText>> = {
       title: withArtwork("새 작품"),
       body: (a) => `${a}님이 새 작품을 올렸어요`,
     },
+    // And: somebody has finished signing up (announce_new_member). preview is
+    // 'artist' or 'member'.
+    new_member: {
+      title: () => "새 회원",
+      body: (a, p) => (p === "artist" ? `${a}님이 작가로 가입했어요` : `${a}님이 새로 가입했어요`),
+    },
   },
   en: {
     submission_like: {
@@ -152,6 +158,10 @@ const TEXT: Record<string, Record<string, NotifText>> = {
     new_artwork: {
       title: withArtwork("New artwork"),
       body: (a) => `${a} uploaded a new artwork`,
+    },
+    new_member: {
+      title: () => "New member",
+      body: (a, p) => (p === "artist" ? `${a} joined Weavo as an artist` : `${a} joined Weavo`),
     },
   },
 };

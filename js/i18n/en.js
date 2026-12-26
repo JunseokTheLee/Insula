@@ -235,6 +235,8 @@ const T = {
   notifPresent: 'sent you a present in the exhibition hall',
   notifHallVisit: 'came to the exhibition hall',
   notifNewArtwork: 'uploaded a new artwork',
+  notifNewMember: 'joined Weavo',
+  notifNewArtist: 'joined Weavo as an artist',
   // [/hall: live]
 
   // The large view: between the next two lines

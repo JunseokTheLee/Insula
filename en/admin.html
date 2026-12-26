@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-134509">
-<link rel="stylesheet" href="/css/kit.css?v=20261226-134509">
-<link rel="stylesheet" href="/css/base.css?v=20261226-134509">
-<link rel="stylesheet" href="/css/admin.css?v=20261226-134509">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-135243">
+<link rel="stylesheet" href="/css/kit.css?v=20261226-135243">
+<link rel="stylesheet" href="/css/base.css?v=20261226-135243">
+<link rel="stylesheet" href="/css/admin.css?v=20261226-135243">
 </head>
 <body>
 
@@ -702,6 +702,7 @@
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="newArtworkPush" disabled> <strong>Tell admins when a new artwork is uploaded</strong> &mdash; when a member who is not an admin uploads an artwork, every admin gets a notification, and a push on the apps and browsers they allowed it on. Once for each artwork; one uploaded as private is announced when it is made public. Applying <code>0080 new_artwork_push</code> on the "DB updates" tab switches this on. Switched on here before that, nothing is sent. Visits to the hall are on the "Exhibition hall" card.</label>
+                <label><input type="checkbox" data-setting="newMemberPush" disabled> <strong>Tell admins when somebody joins</strong> &mdash; once, at the moment the sign-up is finished with a username and a country, saying whether as an artist or as a member. Somebody who only signs in and leaves is not announced. Applying <code>0084 new_member_push</code> on the "DB updates" tab switches this on. Switched on here before that, nothing is sent.</label>
               </div>
             </div>
 
@@ -932,15 +933,15 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261226-134509"></script>
-<script src="/js/i18n/en.js?v=20261226-134509"></script>
-<script src="/js/common.js?v=20261226-134509"></script>
-<script src="/js/auth.js?v=20261226-134509"></script>
-<script src="/js/notifications.js?v=20261226-134509"></script>
-<script src="/js/push.js?v=20261226-134509"></script>
-<script src="/js/color-engine.js?v=20261226-134509"></script>
-<script src="/js/matching.js?v=20261226-134509"></script>
-<script src="/js/admin-db.js?v=20261226-134509"></script>
-<script src="/js/admin.js?v=20261226-134509"></script>
+<script src="/js/supabase-client.js?v=20261226-135243"></script>
+<script src="/js/i18n/en.js?v=20261226-135243"></script>
+<script src="/js/common.js?v=20261226-135243"></script>
+<script src="/js/auth.js?v=20261226-135243"></script>
+<script src="/js/notifications.js?v=20261226-135243"></script>
+<script src="/js/push.js?v=20261226-135243"></script>
+<script src="/js/color-engine.js?v=20261226-135243"></script>
+<script src="/js/matching.js?v=20261226-135243"></script>
+<script src="/js/admin-db.js?v=20261226-135243"></script>
+<script src="/js/admin.js?v=20261226-135243"></script>
 </body>
 </html>

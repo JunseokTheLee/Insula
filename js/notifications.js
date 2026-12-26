@@ -148,6 +148,8 @@
       case 'hall_visit': return tr('notifHallVisit');
       // To admins only as well: a member has uploaded it (announce_new_artwork).
       case 'new_artwork': return tr('notifNewArtwork');
+      // …or somebody has finished signing up; preview is their member type (announce_new_member).
+      case 'new_member': return tr(row.preview === 'artist' ? 'notifNewArtist' : 'notifNewMember');
       default: return '';
     }
   }
@@ -158,7 +160,7 @@
     // The hall shows what has been given, on a card, as soon as it is open;
     // and a visitor is met there.
     if (row.type === 'present' || row.type === 'hall_visit') return `/${CURRENT_LANG}/hall`;
-    if (row.type === 'follow') return row.actor_id ? profileUrl(row.actor_id) : '#';
+    if (row.type === 'follow' || row.type === 'new_member') return row.actor_id ? profileUrl(row.actor_id) : '#';
     return row.submission_id ? artworkUrl(row.submission_id) : '#';
   }
 

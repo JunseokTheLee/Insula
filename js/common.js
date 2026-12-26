@@ -768,6 +768,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // uploads an artwork, or makes a private one public. Read by the database
   // only; switched on by updates/0080_new_artwork_push.sql.
   newArtworkPush: false,
+  // The same when somebody finishes signing up. updates/0084_new_member_push.sql.
+  newMemberPush: false,
   // The mobile app (2026-10-01): the footer's "Get the Weavo app" button,
   // /app (functions/app.js — opens the app if installed, else the right
   // store) and /.well-known/apple-app-site-association (iPhone universal

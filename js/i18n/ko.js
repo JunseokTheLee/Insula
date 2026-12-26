@@ -235,6 +235,8 @@ const T = {
   notifPresent: '님이 전시장에서 선물을 보냈어요',
   notifHallVisit: '님이 전시장에 왔어요',
   notifNewArtwork: '님이 새 작품을 올렸어요',
+  notifNewMember: '님이 새로 가입했어요',
+  notifNewArtist: '님이 작가로 가입했어요',
   // [/hall: live]
 
   // 그림 크게 보기 문구는 아래 두 줄 사이에
