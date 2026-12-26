@@ -411,7 +411,7 @@
   let knocking = false;
   async function knock(next) {
     doorArmed = false; if (knocking) return; knocking = true; const here = room;
-    try { const open = await atelier.knock(next, here); if (open === null && !next.mine) lane.gone(next.owner.id); if (!open || room !== here || moving || anyOpen()) return; } finally { knocking = false; }
+    try { const open = await atelier.knock(next, here); if (open === null && !next.mine) { if (world.shutHome) world.shutHome(next.owner.id); lane.gone(next.owner.id); } if (!open || room !== here || moving || anyOpen()) return; } finally { knocking = false; }
     cross(next);
   }
   function cross(next, at = null) {
@@ -495,6 +495,8 @@
   let busy = false;
   const once = f => async () => { if (busy) return; busy = true; try { await f(); } finally { busy = false; } };
   function wire() {
+    // While I am on my way to one of the lane's houses or before it, nobody else moves in (js/hall-world.js).
+    world.homeKept = k => { const m = actors.me, to = m.path && m.path[m.path.length - 1], off = q => Math.hypot(q.x - k.x, q.z - k.z); return off(m) < 3.2 || (!!to && off(to) < 2.3); };
     world.onTap = hit => {
       sound.unlock(); if (!hit || moving || garden.tap(hit) || atelier.tap(hit) || pads.tap(hit) || lane.tap(hit)) return;
       if (box.tap(hit)) { if (atBox() && !actors.me.walking) once(givePresent)(); else toBox(true); return; }
