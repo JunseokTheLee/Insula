@@ -1061,17 +1061,17 @@
     cat = rest ? catNear() : null;
     const snacks = rest && ((m.seat && !eating) || beside) ? stock('snack') : { n: 0 }, treats = cat && !cat.eating && !offered ? stock('cat') : { n: 0 };
     // (In an atelier one of the three places is kept for what can be done there: furnishing it, or a photograph.)
-    // So is one for the way into the room of the artist whose picture I stand before.
+    // So is one for the way into the room of the artist whose picture I stand before, and for building on a free lot of the village.
     const play = pads.offer(rest && !eating && !moving);         // (first: on a pad there is no picture before me)
-    const lead = rest && !eating && !moving && !m.seat ? leadTo() : null, artist = rest && !eating && atBox(), give = artist || (!!friend && mine.ready && !((atelier.here || lead) && pal && snacks.n) && spare()), stray = !!cat && !cat.eating && !eating;
+    const lead = rest && !eating && !moving && !m.seat ? leadTo() : null, artist = rest && !eating && atBox(), plot = rest && !eating && !moving && !!village.wants && village.wants(), give = artist || (!!friend && mine.ready && !((atelier.here || lead || plot) && pal && snacks.n) && spare()), stray = !!cat && !cat.eating && !eating;
     // There is room for three, saying hello first: that one is gone when it has been pressed. A cat can still be
     // tapped to stroke it, and fed from the menu.
-    let left = 3 - !!pal - !!lead - !!snacks.n - !!give; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
+    let left = 3 - !!pal - !!lead - !!snacks.n - !!give - plot; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
     hide(can.wave, !pal); can.wave.toggleAttribute('data-hail', hail); if (pal) setText(can.wave.lastElementChild, tr(hail ? 'hallGreetBack' : 'hallGreet'));
     hide(can.room, !lead); if (lead) { const n = lead.works.length, words = can.room.lastElementChild; if (words.children.length) { setText(words.firstElementChild, lead.title); setText(words.lastElementChild, tr(n === 1 ? 'hallIntoWork' : 'hallIntoWorks', { n })); } }
     offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !pet); hide(can.give, !give); if (give) setText(can.give.lastElementChild, tr(!artist ? 'hallPresent' : room.kind === 'atelier' ? 'atelierGiftLeave' : 'hallPresentForArtist'));
     if (snacks.n) setText(can.snack.children[1], tr(m.seat ? 'hallSnackEat' : 'hallSnackShare'));
-    const spare1 = rest && !eating && !moving && left - !!treats.n > 0, homes = lane.offer(spare1) || village.offer(spare1), pick = !!garden.offer && garden.offer(rest && !eating && !moving && left - !!treats.n - homes > 0);
+    const spare1 = rest && !eating && !moving && left - !!treats.n > 0, homes = lane.offer(spare1) || village.offer(plot || spare1), pick = !!garden.offer && garden.offer(rest && !eating && !moving && left - !!treats.n - (homes && !plot) > 0);
     // Out in the garden the corner where a flower is left is the watering can's: before a picture there it is one of
     // these. The large view has everything, so that one comes first. Not with the can in my hand.
     const work = garden.zone && rest && !eating && !moving && !m.seat && !garden.holding ? gazing() : null, room3 = work ? 3 - pick - homes - Object.entries(can).filter(([k, b]) => k !== 'view' && k !== 'flower' && !b.hidden).length : 0;

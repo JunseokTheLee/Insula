@@ -53,7 +53,7 @@
   const WORD = { seat: 'Seat', table: 'Table', bed: 'Bed', shelf: 'Shelf', art: 'Art', light: 'Light', plant: 'Plant', play: 'Play', wall: 'Wall', rug: 'Rug', surface: 'Surface' };
   const Q = Math.PI / 2;
 
-  function create({ THREE, stage, mount, world, actors, sound, say, data, reduced, cover, uncover, anyOpen = () => false }) {
+  function create({ THREE, stage, mount, world, actors, settings, sound, say, data, reduced, cover, uncover, anyOpen = () => false }) {
     const { make, icon, button, dialog, endDialog, still } = H.ui, A = H.atelierPlan, P = H.atelierPlace, M = H.atelierThings;
     const itemOf = window.atelierItem, named = window.atelierItemName, { clamp, ease } = H.util, play = (name, gain) => sound.play(name, gain);
     let room = null, owned = new Map(), fruits = null, turn = 0;          // room: { state }, my atelier as the database has it, while I am in it
@@ -409,11 +409,13 @@
       if (!sheet.open) return; sheet.open = false; sheet.back = null; sheet.el.classList.remove('on'); endDialog(sheet.el); sheet.timer = setTimeout(() => { sheet.el.hidden = true; sheet.body.textContent = ''; }, still() ? 0 : FADE); uncover(); fill(); tell();
     }
     function seeTab() { const b = sheet.tabs.querySelector('[aria-pressed="true"]'); if (b) sheet.tabs.scrollLeft = b.offsetLeft - (sheet.tabs.clientWidth - b.offsetWidth) / 2; }
+    // The things for a cat of one's own can be had once the walks with it are there (js/hall-cat-plan.js): until then the database does not know them.
+    const later = key => !!H.catPlan && H.catPlan.THINGS.includes(key) && !(H.catData && H.catData.walks(settings));
     function browse(focus = null, top = 0) {
       sheet.back = null; delete sheet.el.dataset.step; sheet.tabs.hidden = false; purse(); const grid = make('div', 'hallas-grid');
       for (const b of sheet.tabs.children) b.setAttribute('aria-pressed', String(b.dataset.group === sheet.tab)); seeTab();
       for (const i of window.ATELIER_ITEMS) {
-        if (i.group !== sheet.tab) continue; const n = owned.get(i.key) || 0, says = [i.price ? tr('atelierShopFruits', { n: i.price }) : tr('atelierShopFree'), n && i.price ? tr('atelierShopHave', { n }) : ''].filter(Boolean).join(', ');
+        const n = owned.get(i.key) || 0; if (i.group !== sheet.tab || (!n && later(i.key))) continue; const says = [i.price ? tr('atelierShopFruits', { n: i.price }) : tr('atelierShopFree'), n && i.price ? tr('atelierShopHave', { n }) : ''].filter(Boolean).join(', ');
         const b = button({ cls: 'h-tile', text: named(i.key), label: `${named(i.key)}, ${says}` }, () => { play('pop'); look(i); }); b.dataset.key = i.key; b.prepend(window.atelierItemPic(i.key, 84));
         const cost = make('span', 'hallas-cost'); if (i.price) cost.append(icon('fruit'), make('b', '', String(i.price))); else cost.append(make('b', '', tr('atelierShopBasic'))); if (fruits != null && i.price > fruits) cost.classList.add('dear'); b.append(cost);
         if (n && i.price) { const h = make('span', 'h-badge'); if (surface(i)) h.append(icon('check')); else h.textContent = `×${n}`; b.append(h); } grid.append(b);

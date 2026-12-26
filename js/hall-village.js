@@ -24,6 +24,7 @@
 //   village.resume(lot)      back from signing in: the same once more, if it still can be had
 //   village.gone(ownerId)    that door did not open: the house is dark from now on. Why is not said
 //   village.heard()          somebody here says that they have put up something: who lives where is read anew
+//   village.wants() -> bool  I stand where the button to build belongs: a place is kept for it, whoever else is near
 //   village.tap(hit) -> bool · village.offer(rest) -> bool · village.hint() -> text | null · village.update(dt)
 //   village.isOpen · village.close()
 //
@@ -138,6 +139,7 @@
     }
     const before1 = (n, d = -0.7) => { const q = V.LOTS[n - 1]; return { ...V.at(q, 0, d), yaw: q.yaw }; };
     const build = button({ cls: 'h-btn', icon: 'home', text: tr('lotHere') }, h.sure(() => settle(up || at()))); build.id = 'hallLot'; build.dataset.slot = 'visit'; build.hidden = true; if (ours && h.row) h.row.prepend(build);
+    const wants = () => !!(here && choosing() && !dust && !h.held() && !actors.me.seat && at());
     function offer(rest) { up = here && rest && choosing() && !dust && !h.held() && !actors.me.seat ? at() : 0; h.hide(build, !up); return !!up; }
 
     let shown = 0, busy = false, el = null, title = null, body = null, fade = 0;       // shown: the lot the card is about
@@ -247,7 +249,7 @@
       since += dt; if (since < 0.25) return; since = 0; if (people) people.update();
     }
     return {
-      load, withRooms, room: roomIn, before, enter, leave, home, front, settle, resume, gone, heard, tap, offer, hint, update, close,
+      load, withRooms, room: roomIn, before, enter, leave, home, front, settle, resume, gone, heard, tap, wants, offer, hint, update, close,
       get on() { return on(); }, get here() { return here; }, get isOpen() { return !!shown; }, get lots() { return lots; }, get mine() { return mine; },
     };
   }
