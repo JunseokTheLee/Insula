@@ -1393,9 +1393,9 @@
   const prints = (k, d, make) => both(ry => k.group(0, 0, 0, { ry }, g => g.group(0, 0, -d, { ry: PI }, make)));
   const straw = (k, pts, a, b, r = 0.0088) => k.rod(pts, r, (u, v, i, j) => ((j >> 1) % 2 ? a : b), { along: 22, seg: 7 });
   // A slice of citrus standing in the plane z = 0.
-  const citrus = (k, r, th, peel, flesh) => {
+  const citrus = (k, r, th, peel, flesh, n = 40) => {
     const Q = [0, 0.2, 0.74, 0.84, 1, 1, 0.84, 0.74, 0.2, 0];
-    k.surf(40, 9, (u, v) => {
+    k.surf(n, 9, (u, v) => {
       const j = round(v * 9), a = u * TAU; return [cos(a) * Q[j] * r, sin(a) * Q[j] * r, (j < 5 ? -1 : 1) * th / 2 * (j === 4 || j === 5 ? 0.6 : 1)];
     }, (u, v, i, j) => { const m = min(j, 8 - j); return m > 2 ? peel : m === 2 || (i % 5 === 0 && m < 2) ? 0xfff3d6 : flesh; }, { loop: true, flip: true });
   };
@@ -2218,5 +2218,235 @@
     tier(0.0005, 0.055, 0.04, 0.01, 9, 0); tier(0.03, 0.042, 0.036, 0.008, 8, 0.3); tier(0.057, 0.029, 0.034, 0.003, 7, 0.1);
     for (const [y, d, n, o] of [[0.012, 0.0545, 5, 0.35], [0.041, 0.041, 4, 0.9], [0.068, 0.028, 3, 0.2]]) for (let i = 0; i < n; i++) { const a = i / n * TAU + o; f.bead(sin(a) * d, y, -cos(a) * d, 0.0058, i % 2 ? 0x9ccb5a : C.yellow, { seg: 6 }); }
     f.group(0, 0.0985, 0, {}, g => g.puff(star(0.0175, 0.52, 5, 2), 0.011, C.yellow, { rows: 5 }));
+  };
+
+  // ---------- Jeju (2026-12-26) ----------
+  // Things of the island, in the colours they have there: sun-bleached cotton,
+  // persimmon-dyed cloth, brown vine, basalt, camellias and tangerines.
+  const J = { basalt: 0xa19a96, pit: 0x6a6361, vine: 0xb98f56, vineDeep: 0x94703f, persimmon: 0xb8733f, float: 0xff8a3d, camellia: 0xe0383f, millet: 0xe6c18c };
+
+  // The divers' cotton cloth: wound round the brow and tied at the back.
+  M.haenyeo_scarf = k => {
+    const W = 0xfffefa, S = 0xcfdfe8, T = a => ang(lerp(0.13, -0.17, smooth((away(a) - 0.6) / 1.9)));
+    // Its folds all run to the knot.
+    const fold = (a, w) => cos(a * 9) * smooth((away(a) - 1.1) / 1.6) * sin(PI * min(1, w * 1.25));
+    k.hood(T, (a, w) => 0.026 + 0.02 * sin(w * PI * 0.5) + 0.006 * fold(a, w), null, { seg: 54, rows: 9, tint: (u, v) => mix(S, W, clamp(0.78 + 0.42 * fold(u * TAU, max(0, v * 13 - 4) / 9), 0, 1)) });
+    // The edge, folded over twice: a flat band with a crease, one end of it laid across the other.
+    k.surf(12, 60, (u, v) => {
+      const a = v * TAU, b = -u * TAU, t = T(a) - 0.085, wave = 0.004 * sin(a * 7 + 1) + 0.003 * sin(a * 13);
+      return onHead(a, t + pw(cos(b), 0.7) * (0.036 + wave) / R.ry, 0.036 + pw(sin(b), 0.8) * 0.017 - 0.007 * Math.exp(-(((cos(b) - 0.15) / 0.2) ** 2)));
+    }, null, { loop: true, closed: true, tint: (u, v) => mix(S, W, clamp(0.3 + 0.8 * abs(cos(-u * TAU) - 0.15), 0, 1)) });
+    k.group(0, -0.115, 0.402, { rx: 0.1 }, q => {
+      q.ball(0, 0, 0.014, 0.05, 0.043, 0.04, 0xeaf2f6, { seg: 12 });
+      for (const [s, L] of [[-1, 0.24], [1, 0.2]]) q.group(s * 0.026, -0.012, 0.012, { rz: s * 0.5 }, g => g.tail(L, 0.128, W, { out: 0.05, wave: 0.018 }));
+      for (const s of [-1, 1]) q.group(s * 0.036, 0.016, 0.004, { rz: s * -0.45 }, g => g.ball(s * 0.03, 0, 0, 0.05, 0.03, 0.022, W, { seg: 10 }));
+    });
+  };
+  // Plaited from the stems of a creeper, close enough to keep the rain out.
+  M.jeongdong_hat = k => k.group(0, 0, 0, { rx: 0.08, rz: 0.03 }, g => {
+    const A = J.vine, D = J.vineDeep, L = tone(A, 1.13), seg = 50;
+    // Stems out from the middle, others round them: over one, under the next.
+    g.hat({ y: 0.185, crown: [[1, 0.03], [1.0, 0.065], [0.985, 0.1], [0.955, 0.135], [0.9, 0.168], [0.82, 0.196], [0.7, 0.219], [0.55, 0.236], [0.38, 0.247], [0.2, 0.252], [0, 0.253]], brim: 0.285, thick: 0.024, seg, steps: 1, round: 0.012,
+      color: (u, v, i, j) => (j < 3 ? D : (i + j) % 2 ? (j % 5 === 0 ? D : A) : L), lift: (a, q) => -0.085 * q * q + 0.006 * sin(a * 3 + 1) * q });
+    const r = girth(0.185) + 0.014;
+    // The rim is bound with a double stem, and so is the edge of the top.
+    for (const [d, y, w] of [[r + 0.283, 0.101, 0.0125], [r + 0.01, 0.221, 0.0125], [r * 0.71, 0.413, 0.0085]])
+      g.surf(5, 50, (u, v) => {
+        const a = v * TAU, b = -u * TAU, wob = d > r + 0.1 ? 0.006 * sin(a * 3 + 1) * (d - r) / 0.285 : 0; return [sin(a) * (d + cos(b) * w) * EX, y + wob + sin(b) * w, -cos(a) * (d + cos(b) * w) * EZ];
+      }, (u, v, i, j) => ((j >> 1) % 2 ? D : tone(D, 1.16)), { loop: true, closed: true });
+  });
+  // The round hat of the stone grandfathers: basalt, full of little holes.
+  M.hareubang_hat = k => k.group(0, 0, 0, { rx: 0.05 }, g => {
+    const rnd = rng(23), r = girth(0.15) + 0.016, A = J.basalt;
+    const pts = soft([[r - 0.03, 0.128, 0], [r + 0.05, 0.12, 0.02], [r + 0.082, 0.146, 0.022], [r + 0.052, 0.178, 0.02], [r + 0.006, 0.19, 0.02], [r + 0.004, 0.26], [r - 0.01, 0.34], [r - 0.04, 0.41], [r - 0.09, 0.47], [r - 0.17, 0.512], [r - 0.27, 0.53], [0, 0.534]], 0.02, 2);
+    // Hewn, not turned: nowhere quite round, lighter where the sun has bleached it.
+    const rough = (a, y) => 0.006 * sin(a * 5 + y * 23) + 0.0045 * sin(a * 11 - y * 31) + 0.003 * cos(a * 17 + y * 57);
+    g.turn(pts, null, { seg: 37, warp: (x, y, z, a) => { const q = 1 + rough(a, y) * min(1, hypot(x, z) / 0.2) / 0.36; return [x * q, y + rough(a + 2, y) * 0.5, z * q]; },
+      paint: (x, y, z) => { const a = Math.atan2(x, -z); return tone(A, clamp(0.97 + 9 * rough(a + 1, y * 1.7) + 0.16 * (y - 0.3), 0.86, 1.14)); } });
+    // The holes: dark hollows, spread like seeds over the crown and the rim.
+    const pit = (a, i, q, size) => {
+      const p = pts[i], n = pts[i + 1], d = lerp(p[0], n[0], q), y = lerp(p[1], n[1], q), k1 = 1 + rough(a, y) * min(1, d / 0.2) / 0.36, m = hypot(n[0] - p[0], n[1] - p[1]) || 1;
+      g.ball(sin(a) * d * EX * k1, y + rough(a + 2, y) * 0.5, -cos(a) * d * EZ * k1, size, 0.0032, size * lerp(0.7, 1, rnd()), J.pit, { seg: 6, ...g.aim([sin(a) * (n[1] - p[1]) / m, (p[0] - n[0]) / m, -cos(a) * (n[1] - p[1]) / m], rnd() * 3) });
+    };
+    const from = pts.findIndex(p => p[1] > 0.2);
+    for (let i = 0; i < 40; i++) {
+      const h = lerp(0.225, 0.52, rnd()), j = max(from, pts.findIndex(p => p[1] > h) - 1), q = clamp((h - pts[j][1]) / (pts[j + 1][1] - pts[j][1] || 1), 0, 1);
+      pit(i * 2.4, j, q, lerp(0.008, 0.023, rnd() ** 1.8));
+    }
+    for (let i = 0; i < 9; i++) pit(i * 0.7 + rnd() * 0.4, 5, rnd(), lerp(0.007, 0.011, rnd()));
+  });
+  // One red camellia with its leaves, over the ear.
+  M.camellia_pin = k => {
+    k.material = 'gloss';
+    k.sit(0.78, 0.8, 0.004, 0.5, g => {
+      const shine = (x, v) => mix(0x3f7d46, 0x6fae5c, clamp(v / 0.16 * 0.7 + (abs(x) < 0.006 ? 0.5 : 0), 0, 1));
+      for (const [ry, L] of [[2.35, 0.155], [-2.5, 0.145], [0.35, 0.125]]) g.group(0, 0.014, 0, { ry }, q => q.group(0, 0, -0.045, { rx: -PI / 2 + 0.16 }, w => w.leaf(L, 0.048, null, { fold: 0.22, bend: -0.06, paint: shine })));
+      // Five broad petals, four smaller ones inside, cupped round the stamens.
+      const petal = (n, r, up, lean, c, off) => { for (let i = 0; i < n; i++) g.group(0, up, 0, { ry: i / n * TAU + off }, q => q.group(0, 0, -r * 0.52, { rx: lean }, w =>
+        w.surf(16, 4, (u, v) => { const a = u * TAU, d = sin(v * PI), x = cos(a), z = sin(a), notch = 1 - 0.13 * max(0, -z) ** 12; return [x * r * 0.56 * d, -cos(v * PI) * 0.0085 + 0.24 * (x * x * 0.55 + z * z * 0.4) * r * d * d, z * r * 0.6 * d * notch]; }, null, { loop: true, flip: true, paint: (x, y, z) => mix(tone(c, 0.8), c, smooth((-z / r + 0.5) / 0.7)) }))); };
+      petal(5, 0.108, 0.018, 0.2, J.camellia, 0); petal(4, 0.082, 0.032, 0.5, 0xf04c50, 0.6);
+      g.turn([[0.024, 0.018], [0.022, 0.05], [0.029, 0.066], [0.014, 0.068], [0, 0.058]], 0xfff0c4, { circle: true, seg: 16 });
+      for (let i = 0; i < 13; i++) { const a = i / 13 * TAU, d = i % 2 ? 0.03 : 0.0235; g.ball(sin(a) * d, 0.071 + (i % 2 ? 0 : 0.004), cos(a) * d, 0.0078, 0.0068, 0.0078, i % 3 ? 0xffc832 : 0xffdc62, { seg: 6 }); }
+      for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; g.bead(sin(a) * 0.011, 0.07, cos(a) * 0.011, 0.0068, 0xffb928, { seg: 6 }); }
+    });
+  };
+
+  // One big round glass, brass round it and black rubber round that.
+  M.mask_haenyeo = k => {
+    k.material = 'gloss'; optician(k); const K = 0x57514f, B = 0xe6b257;
+    const oval = (w, h) => ngon(34, a => [w * pw(sin(a), 0.86), 0.004 + h * pw(cos(a), 0.9)]), pts = oval(0.236, 0.122);
+    k.rim(pts, 0.031, K, { along: 48, seg: 8 }); k.rod(oval(0.226, 0.112).map(([x, y]) => onFace(x, y, 0.0225)), 0.0125, B, { closed: true, along: 48, seg: 6 });
+    const T = a => 1.6 - 0.1 * smooth((away(a) - 1) / 1.6);
+    if (picture) for (const s of [-1, 1]) k.strap([[s * 0.262, E.y, -0.34], [s * 0.36, E.y, -0.2], [s * 0.375, E.y + 0.02, 0.02], [s * 0.27, E.y + 0.035, 0.24], [0, E.y + 0.04, 0.33]], 0.056, 0.016, K, { along: 20 });
+    else k.strap(Array.from({ length: 13 }, (_, i) => { const a = lerp(0.66, TAU - 0.66, i / 12); return onHead(a, T(a), 0.01 + 0.03 * smooth((1.05 - away(a)) / 0.4)); }), 0.056, 0.015, K, { along: 36 });
+    // The brass screw on either side.
+    for (const s of [-1, 1]) k.group(...onFace(s * 0.266, 0.004, 0.012), { ry: -s * 0.72 }, g => { g.block(0, 0, 0, 0.034, 0.062, 0.03, 0.009, B); g.ball(0, 0, -0.018, 0.0095, 0.0095, 0.006, 0xfff0c0, { seg: 8 }); });
+    const g = k.glass = optician(kit(k.THREE)); g.pane(oval(0.224, 0.11), null, { rows: 4, cx: 0, cy: 0.004, bulge: 0.034, alpha: 0.17, paint: fade(0xbfe8f4, 0x8fd2ee, E.y - 0.1, E.y + 0.1) });
+    g.glint(-0.135, 0.044, 0.075, 0.024, { d: 0.03, alpha: 0.85 }); g.glint(-0.1, 0.052, 0.048, 0.011, { d: 0.034, alpha: 0.85 }); g.glint(0.165, -0.05, 0.04, 0.012, { d: 0.02, alpha: 0.6 });
+  };
+
+  // The float the divers rest on between two dives, small enough for a cord.
+  M.tewak_neck = k => {
+    k.material = 'gloss'; const rope = 0xf4e3bd;
+    k.surf(6, 84, (u, v) => { const a = v * TAU, b = -u * TAU, y = -0.036 - 0.014 * max(0, cos(a)) ** 4, r = 0.0145, d = torso(y) + 0.018; return [sin(a) * (d + cos(b) * r), y + sin(b) * r, -cos(a) * (d + cos(b) * r)]; }, null,
+      { loop: true, closed: true, tint: (u, v) => mix(0xd9bd85, rope, 0.5 + 0.5 * cos((v * 42 - u * 2) * TAU)) });
+    wear(k, 0, -0.132, 0.058, g => {
+      const r = 0.078, h = 0.054, on = (a, t, up = 0) => [sin(t) * sin(a) * (r + up), sin(t) * cos(a) * (r + up), -cos(t) * (h + up)];
+      g.ball(0, 0, 0, r, r, h, null, { seg: 24, paint: (x, y) => mix(0xf4701f, 0xffa256, smooth((y + 0.05) / 0.11)) });
+      // A rope round it, and the cords it is tied with, two this way and two that.
+      g.rod(ngon(16, a => on(a, PI / 2, 0.002)), 0.0105, rope, { closed: true, along: 28, seg: 6 });
+      for (const c of [-0.4, 0.4]) for (const m of [0, 1]) g.rod([-1, -0.6, -0.2, 0.2, 0.6, 1].map(t => { const w = t * sqrt(1 - c * c), z = -(h + 0.0015) * sqrt(max(0, 1 - w * w - c * c)); return m ? [w * r, c * r, z] : [c * r, w * r, z]; }), 0.0056, rope, { along: 12, seg: 5 });
+      g.rod(ngon(8, a => [sin(a) * 0.0155, r + 0.014 + cos(a) * 0.0165, 0]), 0.0066, rope, { closed: true, along: 14, seg: 5 });
+      g.ball(-0.012, 0.012, -h, 0.0115, 0.0085, 0.003, 0xffd9b8, { seg: 8, rz: 0.7 });
+    });
+    wear(k, PI, -0.036, 0.024, g => { g.ball(0, 0, 0, 0.022, 0.02, 0.018, rope, { seg: 10 }); for (const s of [-1, 1]) g.rod([[s * 0.008, -0.01, 0], [s * 0.022, -0.036, 0.002], [s * 0.026, -0.06, 0.006]], 0.0078, rope, { along: 5, seg: 5 }); });
+  };
+  // A long piece of cloth dyed with green persimmons, wound once round.
+  M.galcheon_scarf = k => {
+    const A = J.persimmon, D = 0x8f5227, L = 0xd39a62, r = 0.054;
+    // The dye never takes evenly: that is what it is loved for.
+    const dye = (u, v) => sin(u * 7 + v * 13) * 0.5 + sin(u * 17 - v * 9 + 2) * 0.35;
+    k.surf(12, 96, (u, v) => {
+      const a = v * TAU, b = -u * TAU, y = -0.04 - 0.014 * cos(a), q = r * (1 + 0.1 * cos(b * 3 + a * 2) + 0.045 * cos(b * 5 - a * 3)), d = torso(y) + 0.028 + cos(b) * q; return [sin(a) * d, y + sin(b) * q * 0.96, -cos(a) * d];
+    }, null, { loop: true, closed: true, tint: (u, v) => mix(D, mix(A, L, clamp(0.3 + 0.3 * dye(v * TAU, u * 3), 0, 1)), clamp(0.62 + 0.5 * cos(-u * TAU * 3 + v * TAU * 2), 0, 1)) });
+    const end = (a0, a1, y1, w) => {
+      const n = 5, pts = Array.from({ length: n }, (_, i) => { const q = i / (n - 1); return onBody(lerp(a0, a1, q), lerp(-0.05, y1, q), 0.046 - 0.018 * q); });
+      k.strap(pts, t => w * lerp(0.72, 1, smooth(t * 1.4)), t => 0.026 + 0.006 * cos(t * 9), null, { along: 14, tint: (u, v) => (v > 0.76 && v < 0.84 ? L : mix(A, D, clamp(0.35 + 0.4 * dye(u * 5, v * 5) + (v > 0.84 ? 0.25 : 0), 0, 1))) });
+    };
+    end(0.62, 0.72, -0.27, 0.118); end(PI - 0.36, PI - 0.44, -0.28, 0.124);
+    // The knot over the shoulder.
+    wear(k, 0.6, -0.052, 0.074, g => g.ball(0, 0, 0, 0.05, 0.045, 0.036, null, { seg: 14, paint: (x, y) => mix(D, A, 0.6 + 0.4 * cos(x * 90 + y * 40)) }));
+  };
+
+  // Round cakes of glutinous millet, rolled in crushed red beans.
+  M.omegi_tteok = k => {
+    const rnd = rng(31), G = 0xa9d48a;
+    // They sit on a broad leaf.
+    k.turn(soft([[0, -0.054], [0.05, -0.054, 0.02], [0.1, -0.03, 0.01], [0.103, -0.022, 0.003], [0.052, -0.045, 0.02], [0, -0.046]], 0.012, 2), null, { circle: true, seg: 30, warp: (x, y, z, a) => { const q = 1 + 0.07 * cos(a * 5) * smooth((hypot(x, z) - 0.05) / 0.05); return [x * q, y, z * q]; }, paint: (x, y, z) => mix(0x7fb566, G, smooth(hypot(x, z) / 0.09)) });
+    const cake = (x, y, z, r, n) => {
+      k.fluff(x, y, z, r, null, { seg: 14, rows: 9, amp: 0.06, squash: 0.86, seed: 3 + round(x * 900), paint: () => mix(0x8d4a3f, 0xc4806a, rnd()) });
+      for (let i = 0; i < n; i++) { const a = i * 2.4, t = Math.acos(1 - 1.7 * (i + 0.5) / n), d = r * 0.93; k.ball(x + sin(t) * sin(a) * d, y + cos(t) * d * 0.86, z + sin(t) * cos(a) * d, 0.0125, 0.0088, 0.0088, [0x9a4a40, 0x833c37, 0xb06555][i % 3], { seg: 5, rz: i, ry: a }); }
+    };
+    cake(-0.05, 0.004, 0.018, 0.051, 13); cake(0.05, 0.004, 0.018, 0.051, 13); cake(0, 0.004, -0.05, 0.05, 13); cake(0, 0.082, 0, 0.053, 17);
+  };
+  // A thin buckwheat pancake rolled round seasoned radish.
+  M.bing_tteok = k => {
+    const A = 0xf0e2c4, W = 0xfffdf2, r = 0.042, y0 = -0.05, y1 = 0.15, rnd = rng(8);
+    k.group(0, 0, 0, { rz: -0.1 }, g => {
+      // The sheet: once and a half round, its edge standing proud down one side.
+      const wrap = (u, v) => { const a = u * TAU * 1.42 + 0.35, y = lerp(y0, y1, v), q = r + 0.0085 * u + 0.0022 * sin(a * 3 + v * 7), pinch = 1 - 0.2 * (1 - smooth(v / 0.1)); return [sin(a) * q * 1.12 * pinch, y + 0.003 * sin(a * 2), -cos(a) * q * 0.92 * pinch]; };
+      const fleck = (u, v) => { const n = sin(u * 41 + v * 17) * sin(v * 47 - u * 23) + 0.5 * sin(u * 83 + v * 71); return mix(A, 0xbd8a50, smooth((n - 0.3) / 0.6) * 0.8); };
+      g.surf(44, 14, wrap, null, { tint: fleck }); g.surf(36, 8, (u, v) => { const p = wrap(u, v), d = hypot(p[0], p[2]); return [p[0] * (1 - 0.0052 / d), p[1], p[2] * (1 - 0.0052 / d)]; }, 0xe6d3ab, { flip: true });
+      const rim = Array.from({ length: 24 }, (_, i) => { const p = wrap(i / 23, 1), d = hypot(p[0], p[2]); return [p[0] * (1 - 0.0026 / d), p[1], p[2] * (1 - 0.0026 / d)]; });
+      g.rod(rim, 0.0038, 0xf8edd4, { along: 30, seg: 5 }); g.rod(Array.from({ length: 6 }, (_, i) => wrap(1, i / 5)), 0.0042, 0xf8edd4, { along: 10, seg: 5 });
+      // Radish, cut into sticks, with a little spring onion.
+      g.turn([[0.038, 0.126], [0.036, 0.14], [0, 0.146]], 0xf3efdc, { circle: true, seg: 14 });
+      for (let i = 0; i < 12; i++) { const a = i * 2.4, d = 0.031 * sqrt((i + 0.5) / 12), h = 0.16 + rnd() * 0.02 - d * 0.3; g.rod([[sin(a) * d, 0.13, cos(a) * d], [sin(a) * d * 1.12, h, cos(a) * d * 1.12], [sin(a + 0.4) * d * 1.5, h + 0.008, cos(a + 0.4) * d * 1.5]], 0.0052, i % 5 === 2 ? 0x8cc26a : i % 2 ? W : 0xf2eed8, { along: 4, seg: 5 }); }
+      // A paper napkin round the lower half, a wave of sea printed on it.
+      const paper = (u, v) => { const a = u * TAU, y = lerp(y0 - 0.008, 0.022 + 0.022 * cos(a + 0.7), v), q = r + lerp(0.0115, 0.0185, v); return [sin(a) * q * 1.1, y, -cos(a) * q * 0.95]; };
+      g.surf(33, 6, paper, (u, v, i, j) => (j === 4 ? 0xffffff : 0x8fd3cf), { loop: true }); g.surf(33, 6, (u, v) => { const p = paper(u, v); return [p[0] * 0.95, p[1], p[2] * 0.95]; }, 0xd9f1ee, { loop: true, flip: true });
+      g.turn([[0, y0 - 0.008], [r + 0.012, y0 - 0.008]], 0x7cc4c0, { circle: true, seg: 24 });
+    });
+  };
+  // Fried dough brushed with tangerine syrup, puffed rice all over it.
+  M.gwajeul = k => {
+    const rnd = rng(17), S = 0.082, sq = (s, e = 0.42) => ngon(36, a => [pw(cos(a), e) * s, pw(sin(a), e) * s]);
+    const sheet = (x, y, z, o, c, face) => k.group(x, y, z, o, g => {
+      g.puff(sq(S), 0.03, null, { rows: 5, edge: 0.5, paint: (px, py) => mix(c, tone(c, 0.86), smooth((max(abs(px), abs(py)) / S - 0.7) / 0.3)), bend: (px, py) => 0.4 * px * py });
+      for (const s of [-1, 1]) for (let i = 0; i < 24; i++) {
+        if (s !== face && i < 19) continue;        // nobody sees between the two
+        const q = sqrt((i + 0.5) / 24), a = i * 2.4 + s, px = pw(cos(a), 0.7) * q * S * 0.93, py = pw(sin(a), 0.7) * q * S * 0.93, w = lerp(0.0095, 0.0135, rnd());
+        g.ball(px, py, 0.4 * px * py + s * 0.0148 * sqrt(max(0.1, 1 - q ** 5)), w, w * 0.72, w * 0.72, [0xfffaf0, 0xfff1d6, 0xffe2ae][i % 3], { seg: 5, rz: rnd() * 6 });
+      }
+    });
+    sheet(0.018, 0.03, 0.026, { rz: -0.14 }, 0xf7ae4c, 1); sheet(-0.01, 0.036, -0.018, { rz: 0.12 }, 0xffbd5e, -1);
+    // A dried slice of tangerine stuck to it on either side.
+    for (const [x, y, z, ry] of [[-0.03, 0.062, -0.042, 0], [0.034, 0.058, 0.05, PI]]) k.group(x, y, z, { ry, rz: 0.4 }, g => citrus(g, 0.035, 0.0105, 0xf47f24, 0xffa53c, 30));
+  };
+  // Roasted barley, ground, stirred into cold water.
+  M.bori_gaeyeok = k => {
+    const r = y => lerp(0.06, 0.077, (y + 0.058) / 0.186), y1 = 0.128, A = 0xc99a68;
+    k.turn(soft([[0, -0.047], [r(-0.047) - 0.006, -0.047, 0.012], [r(0.094) - 0.006, 0.094, 0.004], [0, 0.094]], 0.01, 2), null, { circle: true, seg: 28, paint: (x, y) => (y > 0.08 ? mix(A, 0xf4e0bd, smooth((y - 0.08) / 0.008)) : mix(0xb98553, 0xdab283, smooth((y + 0.05) / 0.12))) });
+    for (const [x, z, ry, rz] of [[-0.026, 0.02, 0.3, 0.3], [0.024, -0.024, 1, -0.24], [0.0, 0.034, 2, 0.5]]) k.group(x, 0.099, z, { ry, rz }, g => g.block(0, 0, 0, 0.037, 0.034, 0.035, 0.008, 0xf6fbff));
+    // Flour that has not gone under yet, and a wooden spoon.
+    for (let i = 0; i < 9; i++) { const a = i * 2.4, d = 0.018 + 0.036 * (i / 9); k.ball(sin(a) * d, 0.095, cos(a) * d, 0.006, 0.0026, 0.006, 0xb07c49, { seg: 6 }); }
+    k.rod([[0.008, 0.03, 0.01], [0.034, 0.12, 0.012], [0.062, 0.212, 0.014]], t => lerp(0.0062, 0.0092, t), 0xa9713f, { along: 8, seg: 6 }); k.ball(0.0625, 0.214, 0.014, 0.0125, 0.0145, 0.008, 0xa9713f, { seg: 9, rz: -0.3 });
+    // An ear of barley on either side of the glass.
+    prints(k, r(0.03) + 0.0015, g => g.group(0, 0.002, 0, { rx: -0.09, rz: -0.12 }, q => {
+      q.rod([[0, -0.034, 0], [0.002, 0.0, 0.0015], [0, 0.05, 0.001]], 0.0026, 0xb98a35, { along: 5, seg: 4 });
+      for (let i = 0; i < 9; i++) { const s = i % 2 ? 1 : -1, top = i === 8; q.ball(s * (top ? 0 : 0.0115), 0.004 + i * 0.0066, 0.0015, 0.0074, 0.0112, 0.0048, i % 3 ? 0xf4c04a : 0xffd676, { seg: 6, rz: -s * 0.5 * (top ? 0 : 1) }); q.rod([[s * (top ? 0 : 0.015), 0.012 + i * 0.0066, 0.002], [s * (top ? 0.002 : 0.026), 0.034 + i * 0.0072, 0.003]], 0.0012, 0xeec05c, { along: 2, seg: 3 }); }
+    }));
+    const g = k.glass = kit(k.THREE); g.turn(soft([[0, -0.059], [r(-0.057), -0.059, 0.016], [r(y1), y1, 0]], 0.016, 3), 0xffffff, { circle: true, seg: 28, alpha: 0.2 });
+    g.rod(ngon(14, a => [sin(a) * r(y1), y1, -cos(a) * r(y1)]), 0.0052, 0xffffff, { closed: true, along: 28, seg: 5, alpha: 0.75 });
+    both(ry => g.group(0, 0, 0, { ry: ry + 0.75 }, q => q.surf(2, 6, (u, v) => { const y = lerp(-0.03, 0.09, v), a = (u - 0.5) * 0.28 * sin(PI * lerp(0.08, 0.92, v)) ** 0.5; return [sin(a) * (r(y) + 0.002), y, -cos(a) * (r(y) + 0.002)]; }, 0xffffff, { alpha: 0.55 })));
+  };
+  // Slices of the island's old big citrus, kept in honey, in hot water.
+  M.dangyuja_tea = k => {
+    k.material = 'gloss'; const A = 0xfdf6e6, y1 = 0.076, r = y => 0.05 + 0.036 * smooth((y + 0.06) / 0.1) ** 0.8, P = 0xffc93b, F = 0xffe27d;
+    k.turn(soft([[0, -0.062], [0.036, -0.062, 0.004], [0.036, -0.05, 0.004], [0.056, -0.042, 0.012], [r(-0.01), -0.01], [r(0.03), 0.03], [r(y1), y1, 0.005], [r(y1) - 0.009, y1, 0.005], [r(y1) - 0.012, 0.05, 0]], 0.012, 2), null, { circle: true, seg: 28, paint: (x, y, z) => (hypot(x, z) < r(y1) - 0.006 && y > 0.045 ? 0xfffaf0 : y > y1 - 0.012 ? 0xf2b53a : A) });
+    k.turn([[r(y1) - 0.011, 0.06], [0, 0.0615]], 0xf3b23c, { circle: true, seg: 24 });
+    k.rod([[0.078, 0.052, 0], [0.112, 0.05, 0], [0.126, 0.02, 0], [0.11, -0.008, 0], [0.07, -0.012, 0]], 0.0115, A, { along: 14, seg: 7 });
+    // Afloat: two slices and some peel. One more sits on the rim.
+    for (const [x, z, q, ry] of [[-0.026, -0.016, 0.034, 0.3], [0.028, 0.022, 0.03, 1.1]]) k.group(x, 0.0655, z, { ry }, g => g.group(0, 0, 0, { rx: PI / 2 + 0.06 }, w => citrus(w, q, 0.009, P, F, 20)));
+    for (const [x, z, a] of [[0.03, -0.03, 0.4], [-0.03, 0.036, 2], [-0.056, 0.012, 1.2]]) k.group(x, 0.065, z, { ry: a }, g => g.rod([[-0.014, 0, 0], [0, 0.003, 0.004], [0.014, 0, 0]], 0.004, 0xf59f2a, { along: 4, seg: 5 }));
+    k.group(-0.062, y1 + 0.02, 0.004, { rz: 0.3, ry: 0.2 }, g => citrus(g, 0.04, 0.012, P, F, 30));
+    // The fruit itself, with a leaf, painted on both sides.
+    prints(k, r(0.004) + 0.001, g => g.group(0, 0.004, 0, { rx: 0.24 }, q => { q.ball(0, -0.002, 0, 0.0235, 0.0215, 0.006, P, { seg: 14 }); q.ball(0, 0.0165, 0.001, 0.009, 0.009, 0.005, P, { seg: 9 }); q.group(0.002, 0.022, 0.002, { rz: -1.0 }, w => w.leaf(0.026, 0.0085, 0x6fa851, { thick: 0.004, seg: 8, rows: 6 })); q.ball(-0.009, 0.005, 0.0052, 0.0042, 0.003, 0.0014, 0xfff1b8, { seg: 6, rz: 0.6 }); }));
+  };
+
+  // A fish on its side on a dish. o: L long from nose to the root of the tail,
+  // tall: half its height, eye, fin colour; paint(q, w): q 0 at the nose … 1 at
+  // the tail, w -1 belly … 1 back.
+  const laid = (f, x, z, turn, o) => f.group(x, 0, z, { ry: turn }, g => g.group(0, o.y || 0, 0, { rx: -PI / 2 }, q => {
+    const { L, tall, fin, tail = 0.3, blunt = 0.55 } = o, n = o.n || 20, half = t => tall * max(0.001, sin(PI * t ** blunt)) ** 0.72 * (t > 0.6 ? lerp(1, 0.86, (t - 0.6) / 0.4) : 1) + tall * 0.17 * smooth((t - 0.7) / 0.3), X = t => L / 2 - t * L;
+    const T = Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return t ** 1.7; });
+    const thick = t => lerp(0.62, 0.42, t) * half(t);
+    // Fins under the body, the tail behind it.
+    q.puff(soft([[X(0.24), half(0.24) * 0.8], [X(0.95), half(0.95) * 0.7], [X(0.93), half(0.93) + tall * 0.36, 0.006], [X(0.6), half(0.6) + tall * 0.3, 0.01], [X(0.34), half(0.34) + tall * 0.34, 0.008], [X(0.24), half(0.24) * 0.8]], 0.004, 2).slice(1).reverse(), 0.006, fin, { rows: 4, cx: X(0.6), cy: half(0.6) });
+    q.puff(soft([[X(0.95), -half(0.95) * 0.7], [X(0.6), -half(0.6) * 0.8], [X(0.62), -half(0.62) - tall * 0.28, 0.006], [X(0.9), -half(0.9) - tall * 0.3, 0.006], [X(0.95), -half(0.95) * 0.7]], 0.004, 2).slice(1).reverse(), 0.006, fin, { rows: 4, cx: X(0.78), cy: -half(0.78) });
+    const e = X(1), w = half(1); q.puff(soft([[e + 0.004, w], [e + 0.004, -w, 0.002], [e - L * tail, -tall * 0.86, 0.006], [e - L * tail * 0.66, 0, 0.006], [e - L * tail, tall * 0.86, 0.006], [e + 0.004, w]], 0.004, 3).slice(1), 0.007, o.tailColor || fin, { rows: 4, cx: e - L * tail * 0.4 });
+    q.surf(o.seg || 18, n, (u, v) => { const t = T[round(v * n)], a = u * TAU; return [X(t), sin(a) * half(t), -cos(a) * thick(t)]; }, null, { loop: true, paint: (px, py) => { const t = clamp((L / 2 - px) / L, 0, 1); return o.paint(t, clamp(py / half(t), -1, 1)); } });
+    const face = (px, py) => { const t = clamp((L / 2 - px) / L, 0, 1), c = clamp(py / half(t), -1, 1); return thick(t) * sqrt(1 - c * c); };
+    const ex = X(0.17), ey = half(0.17) * 0.3, er = tall * 0.17; q.ball(ex, ey, face(ex, ey), er, er, er * 0.5, 0xfffdf6, { seg: 10 }); q.ball(ex, ey, face(ex, ey) + er * 0.35, er * 0.6, er * 0.6, er * 0.4, C.ink, { seg: 8 });
+    if (o.spot) { const sx = X(0.86), sy = half(0.86) * 0.45; q.ball(sx, sy, face(sx, sy), er * 0.95, er * 0.8, er * 0.3, o.spot, { seg: 8 }); }
+    const gx = X(0.33); q.rod([0.55, 0.2, -0.2, -0.55].map(c => { const d = gx - L * 0.045 * (1 - c * c * 2), py = half(0.33) * c; return [d, py, face(d, py) + 0.0002]; }), tall * 0.045, o.gill, { along: 8, seg: 4 });
+    const px = X(0.47), py = -half(0.47) * 0.12; q.group(px, py, face(px, py) + 0.001, { rz: PI / 2 + 0.3 }, h => h.leaf(L * 0.17, tall * 0.2, fin, { thick: tall * 0.09, seg: 8, rows: 5 }));
+  }));
+  // Rose-pink with bands of gold: the fish that is saved for special days.
+  M.cat_okdom = k => {
+    k.material = 'gloss'; dish(k, 0x7fb6e8, 0xe4f1fb); kitty(pen(k, onDish), 0, 0.002, 0.025);
+    const f = meal(k, 0, DISH, 0);
+    laid(f, 0.012, 0, 0.35, { y: 0.0125, L: 0.108, tall: 0.0275, tail: 0.26, blunt: 0.46, fin: 0xffd06a, tailColor: 0xff9f86, gill: 0xe76f72, paint: (t, w) => {
+      const body = mix(0xffe3da, 0xf6808a, smooth((w + 0.65) / 1.2)), band = t > 0.36 && t < 0.93 ? smooth((cos((t - 0.42) * TAU * 5.4) - 0.3) / 0.4) * smooth((w + 0.75) / 0.5) : 0; return mix(body, 0xffd45e, band * 0.9);
+    } });
+    // A little parsley beside it.
+    f.group(-0.036, 0.0045, 0.034, { ry: 0.6 }, g => { for (const a of [-0.7, 0, 0.7]) g.group(0, 0, 0, { ry: a }, q => q.group(0, 0, 0, { rx: -PI / 2 }, w => w.leaf(0.024, 0.0075, 0x7dbb5c, { thick: 0.004, seg: 8, rows: 5 }))); });
+  };
+  // Three little damselfish, brown with a pale spot by the tail.
+  M.cat_jaridom = k => {
+    k.material = 'gloss'; dish(k, 0x9fdcc0, 0xeefaf2); kitty(pen(k, onDish), 0, 0.002, 0.025);
+    const f = meal(k, 0, DISH, 0);
+    for (const [x, z, a, y] of [[0.004, -0.033, 0.16, 0.0085], [-0.004, 0.031, -0.2, 0.0085], [0.008, 0, 0.0, 0.0195]])
+      laid(f, x, z, a, { y, n: 12, seg: 14, L: 0.062, tall: 0.0205, tail: 0.34, blunt: 0.62, fin: 0x85674d, gill: 0x6d533f, spot: 0xfffaf0, paint: (t, w) => mix(mix(0xf0dcb4, 0xa98561, smooth((w + 0.8) / 1.1)), 0x8fb4c4, 0.3 * smooth((cos(t * 40) - 0.2) / 0.6) * smooth((w + 0.3) / 0.6)) });
   };
 })(window.Hall);

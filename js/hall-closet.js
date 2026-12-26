@@ -30,7 +30,7 @@
 // profile shows it — and becomes the profile picture only when confirmed.
 "use strict";
 (function (H) {
-  const { make, icon, button, item, still } = H.ui, { lerp } = H.util;
+  const { make, icon, button, item, still } = H.ui, { lerp } = H.util, noteOf = key => (window.hallItemNote ? window.hallItemNote(key) : '');
   H.closet = { create };
 
   // slot, its icon, its name
@@ -55,14 +55,15 @@
         <div class="hallc-body"></div>
       </div>
       <div class="hallc-photo" hidden></div>
+      <p class="hallc-note" aria-hidden="true"></p>
       <p class="hallu-sr" role="status"></p>`;
     mount.append(el);
     const $ = s => el.querySelector(s);
     const scroller = $('.hallc-scroll'), nowRow = $('.hallc-now'), tabRow = $('.hallc-tabs'), body = $('.hallc-body');
-    const photo = $('.hallc-photo'), back = $('.hallc-back'), title = $('#hallcTitle'), count = $('.hallc-count'), live = $('.hallu-sr');
+    const photo = $('.hallc-photo'), back = $('.hallc-back'), title = $('#hallcTitle'), count = $('.hallc-count'), live = $('.hallu-sr'), note = $('.hallc-note');
 
     let my = null;                  // what is open: { look, items, signedIn, ready }
-    let tab = 'head', settings = {}, hideTimer = 0;
+    let tab = 'head', settings = {}, hideTimer = 0, noteTimer = 0;
     let snap = null;                // the portrait being looked at: { blob, url, saving }
     getSiteSettings().then(s => { settings = s; });
 
@@ -85,7 +86,7 @@
     }
     function close() {
       if (!my) return;
-      my = null; el.classList.remove('on'); H.ui.endDialog(el);
+      my = null; tell(''); el.classList.remove('on'); H.ui.endDialog(el);
       hideTimer = setTimeout(() => { el.hidden = true; dropPhoto(); body.textContent = ''; }, still() ? 0 : SLIDE);
       if (closet.onClose) closet.onClose();
     }
@@ -115,7 +116,7 @@
       drawBody();
     }
     function choose(slot, byPocket) {
-      if (tab !== slot) { tab = slot; drawBody(); }
+      if (tab !== slot) { tab = slot; tell(''); drawBody(); }
       // The choice starts right under the tabs, however far down the last one was.
       const top = Math.max(0, body.offsetTop - tabRow.offsetHeight);
       if (scroller.scrollTop > top || byPocket) scroller.scrollTo({ top, behavior: byPocket && !still() ? 'smooth' : 'auto' });
@@ -147,11 +148,19 @@
     }
     function hop(n) { n.classList.remove('hop'); void n.offsetWidth; n.classList.add('hop'); }
     function press() { for (const b of body.querySelectorAll('button.h-tile')) b.setAttribute('aria-pressed', String(b.dataset.key === my.look[b.dataset.slot])); }
+    // What the thing just put on is, for the few of which there is something to
+    // tell: a strip that lies over the end of the sheet for a while, so that
+    // nothing moves away from under the finger.
+    function tell(text) {
+      clearTimeout(noteTimer); note.classList.toggle('on', !!text); if (!text) return;
+      note.textContent = text; noteTimer = setTimeout(() => tell(''), 7000);
+    }
     function wear(slot, key) {
       const on = my.look[slot] === key ? null : key; my.look = { ...my.look, [slot]: on }; press();
       const chosen = on && body.querySelector(`button.h-tile[data-key="${key}"]`); if (chosen) hop(chosen);
       drawPocket(slot); hop(pockets[slot]);
-      live.textContent = on ? tr('hallClosetPutOn', { item: window.hallItemName(key) }) : tr('hallClosetTookOff', { item: window.hallItemName(key) });
+      const about = on ? noteOf(key) : ''; tell(about);
+      live.textContent = on ? [tr('hallClosetPutOn', { item: window.hallItemName(key) }), about].filter(Boolean).join(' ') : tr('hallClosetTookOff', { item: window.hallItemName(key) });
       sound.play('pop'); changed();
     }
     function askSignIn(kind) {
@@ -225,6 +234,7 @@
     // ---------- the portrait ----------
     function dropPhoto() { if (snap && snap.url) URL.revokeObjectURL(snap.url); snap = null; }
     function showPhoto(on) {
+      tell('');
       photo.hidden = !on; scroller.hidden = on; back.hidden = !on; count.style.display = on ? 'none' : ''; if (!on) photo.textContent = '';
       title.textContent = tr(on ? 'hallClosetPhotoTitle' : 'hallClosetTitle');
     }

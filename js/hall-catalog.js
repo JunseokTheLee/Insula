@@ -13,6 +13,9 @@
 //   type  snacks only: 'drink' | 'bite' | 'sweet'
 //   season  'xmas' for what is only handed out round Christmas, else null. It
 //         says where a thing came from, no more: whoever has it keeps it.
+//   note  [ko, en] for what not everybody knows, else null: one short line on
+//         what the thing is. Shown on the reward card, in the wardrobe and in
+//         the bags. Only what a source worth trusting says.
 //
 // ORDER MATTERS: an item's position in this list is its cell in the picture
 // sheet /hall/items.webp (HALL_SHEET.cols per row, left to right, top to
@@ -145,19 +148,36 @@
     ['cat_snowman', 'cat', '눈사람 쿠키', 'Snowman cookie', null, 'xmas'],
     ['cat_stocking', 'cat', '산타 양말 간식', 'Christmas-stocking treat', null, 'xmas'],
     ['cat_tree', 'cat', '트리 모양 연어', 'Salmon Christmas tree', null, 'xmas'],
+    // ---- Jeju (2026-12-26) ---- the island's own words come first, what they mean after them
+    ['haenyeo_scarf', 'head', '해녀 물수건', 'Haenyeo diver’s headcloth', null, null, ['물질할 때 머리를 감싸던 하얀 수건', 'The white cloth Jeju’s women divers tied round their heads']],
+    ['jeongdong_hat', 'head', '정동벌립', 'Jeong\u00ADdong hat, woven of vines', null, null, ['댕댕이덩굴을 촘촘히 엮은, 챙 넓은 제주 모자', 'A broad Jeju hat, closely woven from creeper vines']],
+    ['hareubang_hat', 'head', '돌하르방 모자', 'Stone grand\u00ADfather’s hat', null, null, ['돌하르방은 제주말로 ‘돌할아버지’, 마을을 지키는 석상', 'Dol hareubang, ‘stone grandfather’, keeps a Jeju village safe']],
+    ['camellia_pin', 'head', '동백꽃 머리핀', 'Camellia hairpin', null, null, ['추운 겨울에 붉게 피는 꽃, 동백', 'The camellia blooms red in the cold of winter']],
+    ['mask_haenyeo', 'face', '왕눈 물안경', 'Wangnun, a diver’s big goggles', null, null, ['알이 하나인 해녀의 큰 물안경, ‘큰눈’이라고도 해요', 'The haenyeo divers’ goggles with one big glass: ‘big eye’']],
+    ['tewak_neck', 'neck', '테왁 목걸이', 'Tewak necklace, a diver’s float', null, null, ['테왁은 해녀가 물 위에서 몸을 기대는 둥근 부표', 'A tewak is the round float a haenyeo diver rests on']],
+    ['galcheon_scarf', 'neck', '갈천 목도리', 'Galcheon scarf, persim\u00ADmon-dyed', null, null, ['갈천은 풋감 즙으로 물들인 제주의 갈색 천', 'Galcheon is Jeju cloth dyed brown with green persimmons']],
+    ['omegi_tteok', 'snack', '오메기떡', 'Omegi-tteok, a Jeju rice cake', 'bite', null, ['차조로 빚어 팥고물을 묻힌 제주 떡', 'Made from millet and rolled in red beans']],
+    ['bing_tteok', 'snack', '빙떡', 'Bing-tteok, a buck\u00ADwheat roll', 'bite', null, ['얇은 메밀전에 무나물을 넣고 돌돌 만 떡', 'A thin buckwheat pancake rolled round seasoned radish']],
+    ['gwajeul', 'snack', '감귤과즐', 'Gwajeul, a tan\u00ADgerine crisp', 'sweet', null, ['튀긴 반죽에 감귤 시럽과 튀밥을 입힌 한과', 'Fried dough in tangerine syrup and puffed rice']],
+    ['bori_gaeyeok', 'snack', '보리개역', 'Bori-gaeyeok, a barley drink', 'drink', null, ['볶은 보리를 갈아 물에 타 먹는 제주의 여름 음식', 'Roasted barley, ground and stirred into water: summer on Jeju']],
+    ['dangyuja_tea', 'snack', '댕유지차', 'Daeng\u00ADyuji, a Jeju citrus tea', 'drink', null, ['댕유지는 제주 감귤류 ‘당유자’의 제주말', 'Daengyuji is the island’s word for dangyuja, a big Jeju citrus']],
+    ['cat_okdom', 'cat', '옥돔', 'Okdom, a tilefish', null, null, ['제주 차례상에 오르는 귀한 분홍빛 생선', 'A pink fish for the table on Jeju’s feast days']],
+    ['cat_jaridom', 'cat', '자리돔', 'Jaridom, little damsel\u00ADfish', null, null, ['제주에서 ‘자리’라고 부르는 작은 물고기', 'A little fish the island simply calls ‘jari’']],
   ];
-  const items = list.map(([key, slot, ko, en, type, season], index) => Object.freeze({ key, slot, ko, en, type: type || null, season: season || null, index }));
+  const items = list.map(([key, slot, ko, en, type, season, note], index) => Object.freeze({ key, slot, ko, en, type: type || null, season: season || null, note: note || null, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
 
   window.HALL_ITEMS = Object.freeze(items);
   // The picture sheet. Its ?v= is part of the address: raise it when the
   // sheet is made again (/hall/* is cached for a week).
-  window.HALL_SHEET = Object.freeze({ url: '/hall/items.webp?v=2', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
+  window.HALL_SHEET = Object.freeze({ url: '/hall/items.webp?v=3', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
   window.hallItem = key => byKey.get(key) || null;
   window.hallItemName = key => {
     const i = byKey.get(key);
     return i ? (window.CURRENT_LANG === 'ko' ? i.ko : i.en) : '';
   };
+  // What it is, in one line; '' for the things that need no telling.
+  window.hallItemNote = key => { const i = byKey.get(key); return i && i.note ? i.note[window.CURRENT_LANG === 'ko' ? 0 : 1] : ''; };
   // A <span> showing one item's picture, `size` CSS pixels square. Decorative:
   // the caller writes the name beside it or labels the button.
   window.hallItemPic = (key, size = 64) => {

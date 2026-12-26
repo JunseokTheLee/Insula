@@ -1,10 +1,13 @@
 // The database of the ateliers, played in memory: local development only,
 // loaded by js/hall-mock.js for /ko/hall?mock&atelier and never on the real
-// site. The rules are those of supabase/updates/0070_atelier.sql.
+// site. The rules are those of supabase/updates/0070_atelier.sql and 0078_atelier_village.sql.
 //   ?mock&atelier         an atelier nobody has been in yet, and 200 fruits
 //   ?mock&atelier=2 … 5   as it is on that level, with things in it; =full  level 5 and 60 things
 //   &room=atelier         begins in it (atelier-<my id>); &room=atelier-bot-0 … in that of a stroller
 //   &guest                looking on
+//   &village=0            nobody in the village (else eight homes: bot-0 I follow, bot-20 a very long name, every other one without a picture, bot-21 nothing in it,
+//                         bot-22 open only to those it follows, me among them); &novillage as before 0078
+//   &untold               mine is open to all, and I have not been told about the list
 // Whose may be entered: bot-0, 2, 3 … yes; bot-1 has shut it ('closed'), bot-4 has none. Every artist with a room has
 // one, but for every third.
 "use strict";
@@ -19,6 +22,7 @@
     ].map(([key, kind, price, w, d, h, seats = 0]) => ({ key, kind, group: 'play', price, ko: key, en: key, w, d, h, seats }));
     const P = H.atelierPlan, how = params.get('atelier'), full = how === 'full', items = () => window.ATELIER_ITEMS || [], of = key => items().find(i => i.key === key);
     settings.atelierEnabled = H.mockAtelier = true; if (settings.atelierPhotos == null) settings.atelierPhotos = true;
+    settings.atelierVillage = H.mockVillage = !params.has('novillage');
     const r = H.util.rng(20261225), any = l => l[Math.floor(r() * l.length)];
     let purse = 200, been = !!how, lastPhoto = 0; const paid = new Map(), owned = new Map(), all = new Map(), album = new Map();
     const have = () => (H.fruits && H.fruits.have != null ? H.fruits.have : purse);
@@ -44,12 +48,17 @@
       }
       return things;
     }
-    const COUNT = [0, 3, 8, 16, 24, 34], PEOPLE = { 'bot-0': ['달빛수채화', 'Moonlight Watercolour'], 'bot-1': ['하늘을 그리는 사람', null], 'bot-2': ['Mellow Kim', null], 'bot-3': ['초록고양이', 'Green Cat'] };
+    const COUNT = [0, 3, 8, 16, 24, 34], PEOPLE = { 'bot-0': ['달빛수채화', 'Moonlight Watercolour'], 'bot-1': ['하늘을 그리는 사람', null], 'bot-2': ['Mellow Kim', null], 'bot-3': ['초록고양이', 'Green Cat'],
+      'bot-20': ['바람이 머무는 언덕 위의 작은 화실에서 고래를 그리는 수채화가 하늘별', 'Haneulbyeol, Who Paints Whales in a Small Studio on a Windy Hill'], 'bot-21': ['첫눈', null], 'bot-22': ['Lena Park', null], 'bot-23': ['귤따는오후', 'Tangerine Afternoon'], 'bot-24': ['모래알', 'Grain of Sand'] };
+    // The village: who, how long ago it was arranged (hours). bot-21 has never been.
+    const VILLAGE = params.get('village') === '0' ? [] : [['bot-0', 700], ['bot-2', 3], ['bot-22', 9], ['bot-20', 26], ['bot-3', 50], ['bot-23', 200], ['bot-24', 2000], ['bot-21', null]];
+    const FACES = { 'bot-0': 'cheer', 'bot-2': 'color', 'bot-20': 'find', 'bot-23': 'rest' };       // the others have no picture
+    let listed = params.has('untold') ? null : how ? true : null;
     const papers = kind => { const l = items().filter(i => i.kind === kind); return l.length ? any(l).key : null; };
     function other(id) {
       if (all.has(id)) return all.get(id); if (id === 'bot-4') return null;
       const n = H.util.hash(id); if (!id.startsWith('bot-') && n % 3 === 0) return null;
-      const level = 1 + n % 5, s = { level, most: P.LEVELS[level - 1].most, wall: papers('paper') || 'paper_cream', floor: papers('boards') || 'boards_oak', things: furnish(level, COUNT[level], n), who: id === 'bot-1' ? 'me' : 'all' };
+      const level = id === 'bot-21' ? 1 : 1 + n % 5, s = { level, most: P.LEVELS[level - 1].most, wall: papers('paper') || 'paper_cream', floor: papers('boards') || 'boards_oak', things: id === 'bot-21' ? [] : furnish(level, COUNT[level], n), who: id === 'bot-1' ? 'me' : id === 'bot-22' ? 'follow' : 'all' };
       all.set(id, s); return s;
     }
     function ours() {
@@ -57,16 +66,18 @@
       const level = full ? 5 : P.levelOf(P.LEVELS[Math.min(5, Math.max(1, how | 0)) - 1].most), s = { ...plain };
       if (full || how > 1) { Object.assign(s, { level, most: P.LEVELS[level - 1].most, things: furnish(level, full ? P.MOST_THINGS : COUNT[level], 7), who: 'all' }); for (const t of s.things) owned.set(t.key, (owned.get(t.key) || 0) + 1); }
       else if (how) s.who = 'all';
+      if (params.has('untold')) { been = true; s.who = 'all'; }
       all.set(id, s); return s;
     }
     const mineOf = id => id === myId(), stateOf = id => (mineOf(id) ? ours() : other(id));
     const owns = key => { const i = of(key); return Math.max(owned.get(key) || 0, i && i.price === 0 ? 1 : 0); };
     const list = () => Object.fromEntries(items().filter(i => owns(i.key)).map(i => [i.key, owns(i.key)]));
     const member = () => { if (!myId()) throw new Error('sign-in required'); };
-    const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' ? '' : 'closed'; };
+    const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' || (id === 'bot-22' && myId()) ? '' : 'closed'; };
+    const listing = () => ({ who: ours().who, listed: listed === true, told: listed !== null }), distinct = s => new Set(s.things.map(t => t.key)).size;
     const names = id => (mineOf(id) ? { id, username: '나', name_en: 'Me' } : { id, username: (PEOPLE[id] || ['도자기굽는밤'])[0], name_en: (PEOPLE[id] || [0, 'Night Potter'])[1] });
     function photosOf(id) {
-      if (!album.has(id)) album.set(id, how || !mineOf(id) ? Array.from({ length: full ? 14 : 3 }, (_, i) => {
+      if (!album.has(id)) album.set(id, how || !mineOf(id) ? Array.from({ length: id === 'bot-21' ? 0 : full ? 14 : 3 }, (_, i) => {
         const s = stateOf(id), { w, d } = P.size(s.level), tint = () => '#' + ['f2a48f', 'f7dc8c', 'b9b4ec', 'b9d8a0', '8ec5e6', 'e98fb0'][Math.floor(r() * 6)];
         return { id: ++lastPhoto, by: `bot-${i % 4}`, at: new Date(Date.now() - (i + 1) * 7.3e7).toISOString(), scene: { v: 1, look: { colors: [tint(), tint(), tint()], head: any((window.HALL_ITEMS || []).filter(k => k.slot === 'head').map(k => k.key)) || 'sprout', face: null, neck: null, patches: [], flower: null, paint: null }, pose: P.POSES[i % P.POSES.length], x: w / 2, z: d / 2, yaw: Math.PI, camera: { x: w / 2 + 0.5, y: 1.3, z: d - 0.4, tx: w / 2, ty: 0.8, tz: d / 2 }, room: { level: s.level, wall: s.wall, floor: s.floor, things: s.things } } };
       }) : []);
@@ -77,8 +88,14 @@
       atelier_look: ({ p_owners: ids }) => ids.filter(id => !may(id)),
       atelier_me: ({ p_enter: enter }) => {
         member(); const first = !been, gift = first && enter; if (gift) { been = true; purse = have() + 10; }
-        return { ok: true, state: ours(), owned: list(), fruits: gift ? purse : have(), first, gift: gift ? { fruits: 10, key: 'stool_oak' } : null };
+        return { ok: true, state: ours(), owned: list(), fruits: gift ? purse : have(), first, village: H.mockVillage ? listing() : null, gift: gift ? { fruits: 10, key: 'stool_oak' } : null };
       },
+      atelier_village: () => ({
+        ok: true, reason: null, me: myId() ? listing() : null,
+        homes: VILLAGE.filter(([id]) => !may(id)).map(([id, h]) => { const s = stateOf(id); return { person: { ...names(id), avatar: FACES[id] ? `/hall/play-${FACES[id]}.webp` : null }, things: distinct(s), level: s.level, photos: photosOf(id).length, at: h == null ? null : new Date(Date.now() - h * 36e5).toISOString(), follow: id === 'bot-0' && !!myId() }; })
+          .sort((a, b) => b.follow - a.follow || (b.at || '').localeCompare(a.at || '')),
+      }),
+      atelier_list: ({ p_on: on }) => { member(); listed = on === true; return { ok: true, me: listing(), reason: null }; },
       atelier_visit: ({ p_owner: id }) => { const no = may(id); return no ? { ok: false, state: null, reason: no } : { ok: true, state: stateOf(id), owner: names(id), reason: null }; },
       atelier_save: ({ p_things: things, p_wall: wall, p_floor: floor }) => {
         member(); const s = ours(), used = new Map(), no = reason => ({ ok: false, state: s, reason });

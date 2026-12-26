@@ -865,8 +865,11 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // My atelier (js/hall-atelier-plan.js): a room of one's own beside the hall.
   // Switched on by updates/0070_atelier.sql; the database checks it again.
   // atelierPhotos: visitors may hang polaroids in one another's.
+  // atelierVillage: the list of ateliers one can visit, switched on by
+  // updates/0078_atelier_village.sql, checked again by the database.
   atelierEnabled: false,
   atelierPhotos: true,
+  atelierVillage: false,
   // Being shown around (js/hall-guide.js): somebody new is asked once, in the
   // hall and again in the garden; the menu's "how to look around" begins it anew.
   hallGuideEnabled: true,
