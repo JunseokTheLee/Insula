@@ -97,7 +97,7 @@
     listEl.innerHTML = '';
     for (const row of rows) {
       const el = rowEl(row, actors[row.actor_id]);
-      if (row.type === 'hall_visit') el.dataset.visitor = row.actor_id;
+      if (oneEach(row)) el.dataset.one = oneEach(row);
       listEl.appendChild(el);
     }
     emptyEl.classList.toggle('show', rows.length === 0);
@@ -144,6 +144,8 @@
       case 'flower': return tr('notifFlower');
       // Put into the present box of the recipient's own room (hall_gift).
       case 'present': return tr('notifPresent');
+      // Left in the recipient's own atelier: come and see mine (atelier_letter_leave).
+      case 'atelier_letter': return tr('notifAtelierLetter');
       // To admins only: a member has come into the hall (hall_visit).
       case 'hall_visit': return tr('notifHallVisit');
       // To admins only as well: a member has uploaded it (announce_new_artwork).
@@ -154,12 +156,20 @@
     }
   }
 
+  // Of these the newest from somebody has taken the place of the one before:
+  // the database keeps one of them for each person (hall_visit, atelier_letter_leave).
+  function oneEach(row) {
+    return row.type === 'hall_visit' || row.type === 'atelier_letter' ? `${row.type}:${row.actor_id}` : '';
+  }
+
   function rowHref(row) {
     // An announcement is about the site, not about one artwork or person.
     if (row.type === 'announcement') return `/${CURRENT_LANG}/`;
     // The hall shows what has been given, on a card, as soon as it is open;
     // and a visitor is met there.
     if (row.type === 'present' || row.type === 'hall_visit') return `/${CURRENT_LANG}/hall`;
+    // The card with the letters of invitation, from which one goes there.
+    if (row.type === 'atelier_letter') return `/${CURRENT_LANG}/hall?letters`;
     if (row.type === 'follow' || row.type === 'new_member') return row.actor_id ? profileUrl(row.actor_id) : '#';
     return row.submission_id ? artworkUrl(row.submission_id) : '#';
   }
@@ -286,10 +296,10 @@
     }
     emptyEl.classList.remove('show');
     const el = rowEl(row, actor);
-    // The newest visit of a member has taken the place of the one before.
-    if (row.type === 'hall_visit') {
-      el.dataset.visitor = row.actor_id;
-      listEl.querySelectorAll('[data-visitor]').forEach(o => { if (o.dataset.visitor === row.actor_id) o.remove(); });
+    const one = oneEach(row);
+    if (one) {
+      el.dataset.one = one;
+      listEl.querySelectorAll('[data-one]').forEach(o => { if (o.dataset.one === one) o.remove(); });
     }
     listEl.insertBefore(el, listEl.firstChild);
   }
@@ -329,8 +339,8 @@
         event: 'INSERT', schema: 'public', table: 'notifications',
         filter: 'recipient_id=eq.' + me.id,
       }, payload => {
-        // A visit to the hall has replaced a row that may have been unread.
-        const counted = payload.new.type === 'hall_visit' ? loadUnreadCount() : setBadge(unread + 1);
+        // One of those has replaced a row that may have been unread.
+        const counted = oneEach(payload.new) ? loadUnreadCount() : setBadge(unread + 1);
         if (panel.classList.contains('open')) {
           Promise.all([prependLive(payload.new), counted]).then(() => markAllRead());
         }

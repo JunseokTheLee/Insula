@@ -10,10 +10,10 @@
 //                         bot-22 open only to those it follows, me among them); &novillage as before 0078
 //   &untold               mine is open to all, and I have not been told about the list; =old  as before 0082: not on it, either
 //   &hidden               mine is open to all, and I have taken it off the list
-//   &letters              two letters of invitation nobody has shown me yet: from bot-0, and from bot-1, whose door is shut to everybody else;
+//   &mail                 two letters of invitation nobody has shown me yet: from bot-0, and from bot-1, whose door is shut to everybody else;
 //                         =seen  both have been on the card already; =many  I have left ten today; without it (or =0) nobody has written
-//                         to me; &noletters as before 0085
-// Whose may be entered: bot-0, 2, 3 … yes; bot-1 has shut it ('closed'; not with &letters), bot-4 has none. Every artist with a room has
+//                         to me; &nomail as before 0085. (?letters is the real site's: open the card, seen or not)
+// Whose may be entered: bot-0, 2, 3 … yes; bot-1 has shut it ('closed'; not with &mail), bot-4 has none. Every artist with a room has
 // one, but for every third.
 "use strict";
 (function (H) {
@@ -28,7 +28,7 @@
     const P = H.atelierPlan, how = params.get('atelier'), full = how === 'full', items = () => window.ATELIER_ITEMS || [], of = key => items().find(i => i.key === key);
     settings.atelierEnabled = H.mockAtelier = true; if (settings.atelierPhotos == null) settings.atelierPhotos = true;
     settings.atelierVillage = H.mockVillage = !params.has('novillage');
-    settings.atelierLetters = H.mockLetters = !params.has('noletters');
+    settings.atelierLetters = H.mockLetters = !params.has('nomail');
     const r = H.util.rng(20261225), any = l => l[Math.floor(r() * l.length)];
     let purse = 200, been = !!how, lastPhoto = 0; const paid = new Map(), owned = new Map(), all = new Map(), album = new Map();
     const have = () => (H.fruits && H.fruits.have != null ? H.fruits.have : purse);
@@ -61,7 +61,7 @@
     const FACES = { 'bot-0': 'cheer', 'bot-2': 'color', 'bot-20': 'find', 'bot-23': 'rest' };       // the others have no picture
     let listed = params.has('hidden') ? false : params.has('untold') ? null : how ? true : null;
     // The letters: those for me, and to whom I have left one (when).
-    const LETTERS = params.get('letters'), DAY = 864e5, left = new Map(LETTERS === 'many' ? Array.from({ length: 10 }, (_, i) => [`bot-${40 + i}`, Date.now() - i * 36e5]) : []);
+    const LETTERS = params.get('mail'), DAY = 864e5, left = new Map(LETTERS === 'many' ? Array.from({ length: 10 }, (_, i) => [`bot-${40 + i}`, Date.now() - i * 36e5]) : []);
     const mail = !H.mockLetters || LETTERS == null || LETTERS === '0' || LETTERS === 'many' ? [] : [['bot-0', 5], ['bot-1', 40]].map(([from, h], i) => ({ id: i + 1, from, at: Date.now() - h * 36e5, seen: LETTERS === 'seen', gone: false }));
     const papers = kind => { const l = items().filter(i => i.kind === kind); return l.length ? any(l).key : null; };
     function other(id) {
