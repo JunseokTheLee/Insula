@@ -218,7 +218,7 @@
         const n = items.get(i.key), name = window.hallItemName(i.key), b = button({ cls: 'h-tile', text: name, label: tr('hallPanelSnack', { name, n }) }, () => { sound.play('pop'); close(i.key); });
         b.dataset.slot = slot; b.prepend(item(i.key, 66)); b.append(make('span', 'h-badge', `×${n}`)); grid.append(b);
         // What it will do is known before it is chosen (js/hall-magic.js).
-        const does = slot === 'snack' && H.magic && settings.hallTreatSeconds > 0 ? H.magic.short(i.key) : ''; if (does) { b.setAttribute('aria-label', `${b.getAttribute('aria-label')}. ${does}`); b.append(make('span', 'hallp-does', does)); }
+        const does = slot === 'snack' && H.magic && settings.hallTreatSeconds > 0 ? H.magic.tags(i.key) : []; if (does.length) { const box = make('span', 'hallp-does'); box.append(...does.map(d => make('span', '', d))); b.append(box); b.setAttribute('aria-label', `${b.getAttribute('aria-label')}. ${does.join(', ')}`); }
       }
       return grid;
     }

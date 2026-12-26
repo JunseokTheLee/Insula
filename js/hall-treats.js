@@ -31,6 +31,7 @@
 //       (the hall says what it is: js/hall-magic.js)
 //   treats.resume(id, { key, other, left, mate })      it had begun before: I have come into a room where somebody has one, or
 //       have opened the page again. mate: the first MATE letters of the id are enough. Changes nothing where it is known already
+//       (what I am told may be too short after a lost connection, never too long: the longer of the two is right)
 //   treats.now(id)               { key, other, look, power, pair, left, all, until, mate } | null; until: Date.now() of its end
 //   treats.mood(id)              how that one moves meanwhile, for doll.mood: 'bounce' | 'float' | 'waddle' | null
 //   treats.size(id)              how large it should be: 1, or TINY
@@ -216,7 +217,7 @@
     }
     function resume(id, w) {
       if (!w || !of(w.key)) return; const other = w.other && of(w.other) ? w.other : null, left = Number(w.left), e = on.get(id); if (!(left > 0)) return;
-      if (e && e.key === w.key && Math.abs(leftOf(e) - Math.min(e.all, left)) < 10 && (!other || e.other)) { if (w.mate) e.mate = String(w.mate).slice(0, MATE); return; }
+      if (e && e.key === w.key && Math.min(e.all, left) - leftOf(e) < 10 && (!other || e.other)) { if (w.mate) e.mate = String(w.mate).slice(0, MATE); return; }
       start(id, w.key, other, w.mate || null, left);
     }
     const leftOf = e => Math.max(0, (e.until - Date.now()) / 1000);
@@ -382,7 +383,8 @@
       if (on.size) for (const [id, e] of [...on]) { if (leftOf(e) <= 0) { treated(id); continue; } const p = people.find(q => q.id === id); if (p) live(e, p, dt, camera); }
       if (friends.length) { for (let i = friends.length - 1; i >= 0; i--) { const f = friends[i], owner = f.bye == null && people.find(p => { const e = on.get(p.id); return !!e && e.pal === f; }); if (!trot(f, owner, dt, camera)) friends.splice(i, 1); } pals(); }
       if (on.size > 1 || ribbons.size) together2(dt, people, camera);
-      const up = people.filter(p => p.air > 0.02 && !p.up); if (up.length || aloft) models.clouds(up.map(p => { const e = on.get(p.id); return { x: p.x, y: (p.lift || 0) + 0.19 * p.air - 0.085, z: p.z, yaw: p.yaw, size: smooth(p.air) * (p.size || 1), color: e ? e.colors[0] : '#ffffff' }; })); aloft = up.length > 0;
+      // (with less motion nobody rises: the cloud lies about their feet)
+      const lies = p => { const e = CALM && on.get(p.id); return e && e.kind === 'float' ? smooth(leftOf(e) / 2) : 0; }, up = people.filter(p => (p.air > 0.02 || lies(p) > 0) && !p.up); if (up.length || aloft) models.clouds(up.map(p => { const e = on.get(p.id); return { x: p.x, y: CALM ? 0.03 : (p.lift || 0) + 0.19 * p.air - 0.085, z: p.z, yaw: p.yaw, size: (CALM ? lies(p) : smooth(p.air)) * (p.size || 1), color: e ? e.colors[0] : '#ffffff' }; })); aloft = up.length > 0;
       if (says.size) for (const [id, e] of [...says]) { const p = people.find(q => q.id === e.who); if (p) tell(e, p, people, camera, dt); if (!p || e.left <= 0) { if (says.get(id) === e) says.delete(id); } }
       let some = false;
       for (const s in bits) { const l = bits[s]; if (!l.length) continue; some = true; for (let i = l.length - 1; i >= 0; i--) { const b = l[i]; if (b.late > 0) { b.late -= dt; continue; } b.t += dt; if (b.to != null) flies(b, people); if (b.turn && !b.lies) b.spin += b.turn * dt; if (b.floorAt && b.y < b.floorAt && b.vy < 0) { b.y = b.floorAt; b.vx = b.vz = b.vy = b.fall = 0; b.lies = true; } if (b.fall) b.vy -= b.fall * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.t >= b.life) l.splice(i, 1); } }

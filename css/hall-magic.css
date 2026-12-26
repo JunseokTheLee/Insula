@@ -6,9 +6,9 @@
 .hall-magic{
   position:absolute;left:var(--h-edge);top:calc(var(--h-top) + 62px);display:grid;place-items:center;box-sizing:border-box;width:60px;height:60px;margin:0;padding:0;border:0;border-radius:50%;
   background:var(--h-milk);color:var(--h-ink);cursor:pointer;box-shadow:0 4px 0 var(--h-lip),0 8px 18px var(--h-fall);
-  opacity:0;visibility:hidden;pointer-events:none;transform:translateZ(0);will-change:opacity;contain:layout style;transition:opacity .3s linear,visibility 0s .3s;
+  opacity:0;pointer-events:none;transform:translateZ(0);will-change:opacity;contain:layout style;transition:opacity .3s linear;
 }
-.hall-magic.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .3s linear;}
+.hall-magic.on{opacity:1;pointer-events:auto;}
 .hall-magic:active > .hallu-item{transform:scale(.93);}
 .hall-magic svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-width:5;stroke-linecap:round;}
 .hall-magic circle:first-child{stroke:#f6e3c4;} .hall-magic circle:last-child{stroke:var(--h-coral);}
@@ -21,4 +21,4 @@
 @media (prefers-reduced-motion:reduce){ .hall-magic{transition:none!important;} }
 
 /* In my bag: what each snack does, below its name. */
-.hallc-grid .h-tile > .hallp-does{display:block;max-width:100%;margin-top:1px;color:var(--h-ink-2);font-size:12.5px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
+.hallc-grid .h-tile > .hallp-does{display:grid;max-width:100%;margin-top:1px;color:var(--h-ink-2);font-size:12.5px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
