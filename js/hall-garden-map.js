@@ -234,9 +234,14 @@
       const told = [];
       for (const l of V.LOTS) {
         const k = lots(zone).find(o => o.lot === l.n), text = l.n === home ? tr('lotMapHome') : k && k.state === 'open' && k.person ? k.person.name : ''; if (!text) continue;
-        const near = l.z > 0, q = V.home(l), n = put(base, make('span', '', text), { x: q.x, z: q.z + (near ? 1.75 : -2.3) }, `hallg-word home${near ? '' : ' up'}${l.n === home ? ' mine' : ''}`); n.style.maxWidth = `${Math.floor(5.7 * scale)}px`; if (/[a-z]{7}/i.test(text)) n.classList.add('long'); told.push(text);
+        const near = l.z > 0, q = V.home(l), wide = Math.floor(5.7 * scale), short = fitting(text, wide - 6), n = put(base, make('span', '', short.text), { x: q.x, z: q.z + (near ? 1.75 : -2.3) }, `hallg-word home${near ? '' : ' up'}${l.n === home ? ' mine' : ''}`); n.style.maxWidth = `${wide}px`; if (short.size) n.style.fontSize = `${short.size}px`; told.push(text);
       }
       field.setAttribute('aria-describedby', heard.id); heard.textContent = told.join(', ');
+    }
+    // A name between its neighbours': Latin words are not to be broken in two, so they get smaller, and are cut short at last.
+    function fitting(text, room) {
+      const long = Math.max(0, ...(text.match(/[a-z'’.-]+/gi) || []).map(w => w.length)), size = room / (long * 0.56 || 1); if (size >= 12) return { text, size: 0 };
+      const most = Math.max(3, Math.floor(room / 5.32) - 1), cut = size < 9.5 ? text.split(' ').map(w => (w.length > most + 1 && /^[a-z]/i.test(w) ? `${w.slice(0, most)}…` : w)).join(' ') : text; return { text: cut, size: n2(Math.max(9.5, size)) };
     }
     // In a yard they would lie on top of each other: in rows of three before its gate, on the green.
     function before(many, n) {
