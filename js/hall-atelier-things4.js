@@ -103,8 +103,50 @@
     for (const a of [-1, 1]) k.flat([[-0.045, 0], [0.045, 0], [0, 0.085]], 0.22 + a * 0.11, 1.43, 0.065, C.coral, { deep: 0.025, rz: -a * 0.2, ry: a * 0.5 });
     k.rod([-0.05, 1.0, 0.1], [-0.05, 0.92, 0.13], 0.003, C.ink, { seg: 3 }); k.ball(-0.05, 0.89, 0.13, 0.032, 0.032, 0.032, C.rose, { seg: 8 }); k.at(0.34, 0.2, 0.26, { rz: 0 }, () => { k.rod([0, 0.22, 0], [0, 0.05, 0], 0.003, C.ink, { seg: 3 }); k.ball(0, 0, 0, 0.022, 0.045, 0.022, C.lilac, { seg: 8 }); k.flat([[-0.025, 0], [0.025, 0], [0, 0.035]], 0, -0.075, -0.004, C.lilac, { deep: 0.008 }); });
   };
+  M.cat_cushion = k => {
+    // A round bed with a rim to put the chin on, two ears behind, and a paw on it.
+    k.puff(0, 0, 0, 0.62, 0.075, 0.62, C.coral, { e: 0.9, seg: 18, rows: 5 }); k.ring(0, 0.092, 0, 0.248, 0.062, C.coral, { seg: 22, tube: 8, s: [1, 0.95, 1] }); k.puff(0, 0.055, 0, 0.42, 0.055, 0.42, C.milk, { e: 0.92, seg: 16, rows: 5 });
+    for (const a of [-1, 1]) k.at(a * 0.155, 0.105, -0.225, { ry: a * -0.45, rx: -0.12 }, () => { k.flat([[-0.075, 0], [0.075, 0], [0.012, 0.125], [-0.012, 0.125]], 0, 0, -0.02, C.coral, { deep: 0.04 }); k.flat([[-0.045, 0.018], [0.045, 0.018], [0, 0.092]], 0, 0, 0.0205, C.pink, { deep: 0.003 }); });
+    k.at(0, 0.1095, 0.02, { rx: -PI / 2 }, () => { k.puff(0, -0.05, -0.004, 0.09, 0.07, 0.014, C.pink, { e: 1, seg: 10, rows: 5 }); for (const [x, y] of [[-0.058, 0.028], [-0.021, 0.055], [0.021, 0.055], [0.058, 0.028]]) k.bead(x, y, 0, [0.016, 0.02, 0.007], C.pink); });
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; k.bead(sin(a) * 0.292, 0.105, cos(a) * 0.292, [0.0125, 0.006, 0.0125], C.blush); }
+  };
+  M.cat_ball = k => {
+    // A ball of felt, one of willow with a bell inside, and a mouse of cloth.
+    const R = 0.082; k.ball(-0.055, R, -0.02, R, R, R, C.sky, { seg: 15, rz: 0.5, rx: 0.3, paint: (x, y) => (abs(y) < 0.16 ? C.milk : abs(y) < 0.30 ? C.coral : C.sky) }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; k.bead(-0.055 + sin(a) * 0.045, R + 0.052, -0.02 + cos(a) * 0.045, 0.011, C.butter); }
+    k.at(0.105, 0.052, -0.045, {}, () => { for (let i = 0; i < 4; i++) k.ring(0, 0, 0, 0.049, 0.0052, i % 2 ? C.oak : C.honey, { rx: 0.4 + i * 0.7, rz: i * 0.9, seg: 13, tube: 3 }); k.bead(0, -0.012, 0, 0.022, C.gold); });
+    k.at(0.075, 0, 0.085, { ry: -0.5 }, () => { k.puff(0, 0, 0, 0.075, 0.062, 0.125, C.lilac, { e: 0.95, seg: 12, rows: 7 }); for (const a of [-1, 1]) { k.disc(a * 0.024, 0.055, 0.024, 0.02, 0.007, C.pink, { rx: PI / 2, seg: 10 }); k.bead(a * 0.018, 0.038, 0.052, 0.0055, C.ink); } k.bead(0, 0.028, 0.064, 0.007, C.rose); k.tube([[0, 0.02, -0.058], [0.02, 0.012, -0.09], [-0.012, 0.01, -0.12], [0.014, 0.012, -0.145]], 0.0045, C.pink, { along: 9, seg: 5 }); });
+  };
+  M.cat_rod = k => {
+    // It stands by itself: a rod that bends, a string, feathers and a bell at its end.
+    k.turn([[0, 0], [0.15, 0], [0.162, 0.018], [0.15, 0.045], [0.075, 0.062], [0.04, 0.09], [0, 0.092]], C.mint, -0.09, 0, 0, { seg: 18 }); k.heart(-0.09, 0.045, 0.127, 0.02, C.milk, { rx: -0.9, deep: 0.006 });
+    k.tube([[-0.09, 0.08, 0], [-0.1, 0.42, 0], [-0.05, 0.74, 0], [0.06, 0.9, 0], [0.19, 0.89, 0]], 0.011, C.honey, { along: 16, seg: 6 }); for (const [x, y] of [[-0.098, 0.2], [-0.1, 0.245]]) k.ring(x, y, 0, 0.0135, 0.006, C.coral, { seg: 9, tube: 4 }); k.bead(0.192, 0.89, 0, 0.018, C.coral);
+    k.tube([[0.192, 0.885, 0], [0.198, 0.7, 0.006], [0.192, 0.52, 0]], 0.0034, C.ink, { along: 6, seg: 4 }); k.bead(0.192, 0.505, 0, 0.022, C.gold);
+    for (const [a, c, l] of [[0, C.coral, 0.17], [1.6, C.butter, 0.15], [3.1, C.sky, 0.165], [4.6, C.rose, 0.145]]) k.at(0.192, 0.495, 0, { ry: a, rz: 0.24 }, () => { k.puff(0, -l, 0, 0.052, l, 0.012, c, { e: 0.95, seg: 8, rows: 6 }); k.rod([0, 0, 0], [0, -l * 0.9, 0.0], 0.0026, C.milk, { seg: 4 }); });
+  };
+  M.cat_tunnel = k => {
+    // Cloth over hoops, open at both ends, with a hole on top to look out of.
+    const L = 0.56, R = 0.235, Y = 0.25, N = 9; const at = (o, r) => (u, v) => { const x = (u - 0.5) * 2 * L, b = r + 0.013 * abs(sin(u * PI * N)) - 0.006, a = v * TAU; return [x, max(0.006, Y + cos(a) * b * 1.02), sin(a) * b + o]; };
+    k.sheet(18, 14, at(0, R), null, { dye: u => (Math.floor(u * N - 1e-6) % 2 ? C.milk : C.mint) }); for (const s of [-1, 1]) k.ring(s * L, Y, 0, R + 0.003, 0.02, C.coral, { rz: PI / 2, seg: 22, tube: 6, s: [1, 1, 1] });
+    k.at(0.02, Y + R + 0.004, 0, {}, () => { k.disc(0, 0, 0, 0.098, 0.007, 0x6f9c88, { seg: 18 }); k.ring(0, 0.009, 0, 0.1, 0.014, C.coral, { seg: 18, tube: 6 }); });
+    for (const [x, a] of [[-0.31, 0.75], [0.34, -0.8]]) k.at(x, Y + cos(a) * R, sin(a) * R, { rx: a }, () => { k.at(0, 0.011, 0, { rx: -PI / 2 }, () => k.flat([[-0.05, 0], [-0.085, 0.032], [-0.085, -0.032]].concat(Array.from({ length: 11 }, (_, i) => { const t = (i / 10 - 0.5) * PI * 1.7; return [cos(t) * 0.058 + 0.005, sin(t) * 0.032]; })), 0, 0, 0, C.sky, { deep: 0.007 })); k.bead(0.04, 0.0195, -0.006, 0.007, C.ink); });
+    k.rod([L + 0.01, Y + R, 0.0], [L + 0.018, Y + R - 0.11, 0.0], 0.003, C.ink, { seg: 4 }); k.ball(L + 0.018, Y + R - 0.135, 0, 0.03, 0.03, 0.03, C.butter, { seg: 10 });
+  };
+  M.cat_scratcher = k => {
+    // A post wound with rope to put one's claws in, with ears, a tail and something to bat at.
+    k.box(0, 0, 0, 0.46, 0.05, 0.46, C.cream, { r: 0.022, n: 1 }); k.box(0, 0.05, 0, 0.36, 0.008, 0.36, C.mint, { r: 0.004 }); k.disc(0, 0.055, 0, 0.066, 0.5, C.pale, { seg: 14 }); for (let i = 0; i < 11; i++) k.ring(0, 0.08 + i * 0.044, 0, 0.064, 0.02, i % 4 === 3 ? C.honey : C.oat, { seg: 12, tube: 5, rx: 0.05 });
+    k.ball(0, 0.635, 0, 0.125, 0.105, 0.115, C.butter, { seg: 16 }); for (const a of [-1, 1]) { k.at(a * 0.072, 0.705, 0, { rz: -a * 0.32 }, () => { k.flat([[-0.045, 0], [0.045, 0], [0.006, 0.085], [-0.006, 0.085]], 0, 0, -0.018, C.butter, { deep: 0.036 }); k.flat([[-0.026, 0.012], [0.026, 0.012], [0, 0.062]], 0, 0, 0.0185, C.pink, { deep: 0.003 }); }); k.bead(a * 0.046, 0.645, 0.105, [0.0115, 0.0155, 0.008], C.ink); k.bead(a * 0.078, 0.61, 0.092, [0.018, 0.012, 0.007], C.coral); } k.bead(0, 0.622, 0.114, [0.011, 0.008, 0.007], C.rose);
+    k.tube([[0.06, 0.6, -0.07], [0.15, 0.62, -0.09], [0.185, 0.56, -0.07]], 0.009, C.honey, { along: 8, seg: 5 }); k.rod([0.185, 0.56, -0.07], [0.185, 0.36, -0.06], 0.003, C.ink, { seg: 4 }); k.ball(0.185, 0.33, -0.06, 0.034, 0.034, 0.034, C.coral, { seg: 10 }); for (const a of [0, 2.1, 4.2]) k.bead(0.185 + sin(a) * 0.026, 0.292, -0.06 + cos(a) * 0.026, [0.009, 0.022, 0.009], C.sky);
+  };
 
   // ==================== for the wall ====================
+  M.cat_perch = k => {
+    // A shelf by the window, just large enough for one cat and the sun.
+    const W = 0.33, D = 0.34, out = [[-W, 0]].concat(Array.from({ length: 13 }, (_, i) => { const a = PI - i / 12 * PI, p = (v, e) => Math.sign(v) * abs(v) ** e; return [p(cos(a), 0.62) * W, 0.07 + p(sin(a), 0.62) * (D - 0.07)]; }), [[W, 0]]).reverse();
+    k.at(0, 0.03, 0, { rx: PI / 2 }, () => k.flat(out, 0, 0, 0, C.honey, { deep: 0.035 })); k.puff(0, 0.028, 0.172, 0.58, 0.062, 0.285, C.sky, { e: 0.62, seg: 18, rows: 6 }); for (const a of [-1, 1]) k.puff(a * 0.13, 0.078, 0.17, 0.045, 0.014, 0.21, C.milk, { e: 0.8, seg: 8, rows: 4 });
+    k.box(0, 0.03, 0, 0.6, 0.11, 0.026, C.honey, { r: 0.012 }); for (const a of [-1, 1]) { k.tube([[a * 0.22, -0.16, 0.012], [a * 0.22, -0.14, 0.09], [a * 0.22, -0.07, 0.19], [a * 0.22, -0.006, 0.23]], 0.015, C.walnut, { along: 9, seg: 6 }); k.box(a * 0.22, -0.18, 0, 0.05, 0.18, 0.02, C.walnut, { r: 0.008 }); }
+    k.rod([0, -0.004, 0.3], [0, -0.085, 0.3], 0.0028, C.ink, { seg: 4 }); k.at(0, -0.12, 0.3, { rz: PI / 2 }, () => { k.ball(0, 0, 0, 0.04, 0.02, 0.013, C.coral, { seg: 10 }); k.flat([[0.03, 0], [0.062, -0.022], [0.062, 0.022]], 0, 0, -0.005, C.coral, { deep: 0.01 }); k.bead(-0.024, 0.004, 0.012, 0.0042, C.ink); });
+    k.heart(0, 0.09, 0.026, 0.02, C.milk, { deep: 0.006 });
+  };
   M.clock_wall = k => {
     const F = C.butter; k.disc(0, 0, 0, 0.21, 0.05, F, { rx: PI / 2, seg: 24 }); k.disc(0, 0, 0.05, 0.165, 0.008, C.milk, { rx: PI / 2, seg: 24 }); k.ring(0, 0, 0.056, 0.17, 0.009, C.honey, { rx: PI / 2, seg: 24, tube: 4 });
     for (const a of [-1, 1]) { k.flat([[-0.075, -0.04], [0.075, -0.04], [0, 0.11]], a * 0.135, 0.165, 0, F, { deep: 0.045, rz: -a * 0.45 }); k.flat([[-0.04, -0.02], [0.04, -0.02], [0, 0.065]], a * 0.135, 0.165, 0.046, C.pink, { rz: -a * 0.45, deep: 0.004 }); k.bead(a * 0.055, 0.035, 0.06, [0.014, 0.022, 0.008], C.ink); k.bead(a * 0.1, -0.02, 0.06, [0.024, 0.015, 0.006], C.coral); }

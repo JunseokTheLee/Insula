@@ -40,6 +40,11 @@
 //                    pouring is over
 //   doll.can(on)     a little watering can in its right hand, on its lap when it sits. Put away while the
 //                    hands are needed for something else.
+//   doll.cradle(which)   'arms': both its arms go round a cat before its chest, standing or walking; 'lap': its hands lie
+//                    on one that sleeps on its lap, one of them stroking it; null: they are free again. The watering
+//                    can is put away meanwhile.
+//   doll.nest(which, out) -> { x, y, z, yaw }      where that cat is just now (body.at, js/hall-cat-body.js), whatever the
+//                    doll does: ask after doll.update()
 //   doll.setMotion({ speed, seat })   every frame before update(). speed in m/s (0 = standing);
 //                    seat: height of the bench it sits on, or 0. Sitting, it swings its feet.
 //                    The hop on and off the bench is the doll's own (0.42 s, like Hall.actors').
@@ -1094,11 +1099,13 @@
     // hold one, the model, how much of it is there (0..1); the pouring that is going on
     let stance = posed ? { name: 'stand', seat: 0, k: 1, from: { ...REST } } : null;      // held for a photograph: where it comes from, how far it has got
     let paint = null, said = null, carries = false, pail = null, there = 0, watering = null, bloom = null;
+    let nestling = null, snug = 0, wasNest = 'arms';      // whether it holds a cat, how much its arms are where that takes them, and which way
 
     const doll = {
       root, onBite: null, setLook: look => setLook(look), setPaint, play, hold, lookAt, update,
       repaint() { if (!said) return; paint = said; if (watering) watering.told = true; else dye.fill(paint, false); },
       can(on) { carries = !!on; },
+      cradle(which) { nestling = which === 'arms' || which === 'lap' ? which : null; if (nestling) wasNest = nestling; }, nest,
       setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; },
       eat(on) { eating = !!on; if (!on) course = false; },
       mood(name) { mood = name; },
@@ -1331,6 +1338,7 @@
       const to = target ? clamp(turnTo(heading(root.position.x, root.position.z, target.x, target.z), root.rotation.y), -0.96, 0.96) : 0;
       turning = ease(turning, to, 0.25, dt); look = ease(look, turning, 0.25, dt); P.look += look; P.tilt -= look * 0.10; P.turn += look * 0.14;
 
+      snug = clamp(snug + (nestling ? dt : -dt) / 0.4, 0, 1); if (snug) cuddle(smooth(snug));
       body(hop); face(); if (held) carry(); if (there) tote(); for (const g of acts) if (g.on) reach(g); limbs(); for (const g of acts) if (g.rain) g.rain.flow(rose(), g.t - g.from, g.until - g.from, smooth(g.fade)); trailing(dt); dye.update(dt); cloth.update(dt);
       const glow = paint && paint.shine && !CALM && !watering ? dye.full : 0; shine.value.set(glow && Math.max(0, glow * 4 - 3), t % 600);
     }
@@ -1369,7 +1377,7 @@
     // The watering can: whether it is there at all, and where. In the right hand beside the body,
     // before the chest in both hands to pour, or on the lap.
     function bucket(dt) {
-      const pours = acts.some(g => g.G === GESTURES.water && !g.cut && g.T - g.t > (carries ? 0 : 0.22)), wants = pours || (carries && !wanted && !held && !acts.some(g => FULLHANDED.has(g.G) && !g.cut && g.T - g.t > 0.2));
+      const pours = acts.some(g => g.G === GESTURES.water && !g.cut && g.T - g.t > (carries ? 0 : 0.22)), wants = pours || (carries && !nestling && !wanted && !held && !acts.some(g => FULLHANDED.has(g.G) && !g.cut && g.T - g.t > 0.2));
       there = clamp(there + (wants ? dt : -dt) / 0.22, 0, 1); if (!there && !pail) return;
       if (!pail) { pail = new THREE.Mesh(K.can || (K.can = canGeometry(THREE)), H.matt(THREE)); pail.rotation.order = 'YXZ'; bone.body.add(pail); }
       pail.visible = there > 0;
@@ -1385,6 +1393,16 @@
     // Where the water comes out, seen from the doll's feet.
     const nose = new THREE.Vector3();
     function rose() { bone.body.updateMatrix(); pail.updateMatrix(); return nose.set(...ROSE).applyMatrix4(pail.matrix).applyMatrix4(bone.body.matrix).add(rig.position); }
+    // A cat in its arms lies across its chest, a hand under it at either end; asleep on its lap it has a hand on its back.
+    const NEST = { arms: { y: 0.262, z: -0.425 }, lap: { y: 0.262, z: -0.430 } }, seat = new THREE.Vector3();
+    function cuddle(k) {
+      if (wasNest === 'lap') { const s = Math.sin(t * 1.5) * (CALM ? 0.2 : 1); left(k, -0.225, 0.345, -0.360); right(k, 0.150 + 0.050 * s, 0.440 + 0.010 * Math.cos(t * 3), -0.395); P.bow += 0.10 * k; P.look -= 0.05 * s * k; return; }
+      P.lean -= 0.055 * k; hands(k, 0.190, 0.292, -0.450); elbows(k, 0.035, -0.01, 0); P.bow += 0.05 * k * (1 - walk);
+    }
+    function nest(which, out = {}) {
+      const n = NEST[which] || NEST.arms, a = root.rotation.y; bone.body.updateMatrix(); seat.set(0, n.y - HIP + rise, n.z).applyMatrix4(bone.body.matrix).add(rig.position); if (which === 'lap') seat.y = rig.position.y + n.y;
+      out.x = root.position.x + seat.x * Math.cos(a) + seat.z * Math.sin(a); out.y = root.position.y + seat.y; out.z = root.position.z - seat.x * Math.sin(a) + seat.z * Math.cos(a); out.yaw = a + P.turn - Math.PI / 2; return out;
+    }
     // A hand goes to its place in the room, whatever the body does meanwhile, as far as an arm will stretch.
     function reach(g) {
       bone.body.updateMatrix(); v.set(g.x, g.y, g.z).applyMatrix4(into.copy(bone.body.matrix).invert());
