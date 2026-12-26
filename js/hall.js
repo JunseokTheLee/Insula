@@ -360,7 +360,7 @@
     const aim = at != null ? world.artAt(s.x, s.z) : null, wide = aim ? 0.32 : 0.7;
     for (let i = 0; i < 12 && (aim || at == null); i++) { const a = Math.random() * H.util.TAU, r = Math.random() * wide; spots.unshift(world.settle(s.x + Math.cos(a) * r, s.z + Math.sin(a) * r, H.BODY_R)); }
     const p = spots.find(q => (aim ? world.artAt(q.x, q.z) === aim && world.seats.every(k => Math.hypot(k.x - q.x, k.z - q.z) > 1) : !world.artAt(q.x, q.z))) || (aim ? s : spots[0]);
-    actors.place(p.x, p.z, s.yaw); doorArmed = false; soakFor = 0; bound = faced = craving = wish = null;
+    actors.place(p.x, p.z, s.yaw); doorArmed = false; soakFor = 0; bound = faced = front = seen = craving = wish = null;
     try { box.enter(next); } catch (e) { console.error('hall present box error:', e); }
     if (cats) cats.enter(next.kind === 'garden' || next.kind === 'atelier' ? null : next); garden.enter(next); atelier.enter(next); pads.enter(garden.zone); root.classList.toggle('garden', next.kind === 'garden');
     $('hallRoomName').textContent = next.title; hide($('hallHome'), next.id === 'main'); homeName = homeName || $('hallHome').getAttribute('aria-label'); $('hallHome').setAttribute('aria-label', next.kind !== 'garden' && outside() ? tr('gardenCanGo') : homeName);
@@ -511,7 +511,7 @@
     $('hallAskNo').onclick = hideAsk;
     viewer.onClose = () => { const step = overCard; overCard = null; if (step && !step.left) popScreen(); uncover(); };
     closet.onLook = look => { mine.look = look; if (garden.on) garden.wear(); else actors.dress(look); keep(); };
-    closet.onClose = () => { unpose(); uncover(); }; closet.onSignIn = kind => { ask(kind); };
+    closet.onTurn = turnAway; closet.onClose = () => { unpose(); uncover(); }; closet.onSignIn = kind => { ask(kind); };
     panels.onClose = join.onClose = uncover; if ($('hallLogin')) $('hallLogin').onclick = () => { ask('hello'); };
     addEventListener('keydown', e => { if (e.key === 'Escape' && !anyOpen() && !$('hallAsk').hidden) hideAsk(); });
   }
@@ -632,12 +632,21 @@
 
   // My doll close up, turned to where nothing hides it, in the part of the
   // screen the wardrobe leaves free (or the card about the colours on it).
-  let faced = null;                 // the way it looked before
+  // faced: the way it looked before; front: the way to the camera, once it has shown its back; seen: the way the camera
+  // is told it looks, as long as that is not so — the camera would go round with it — and until it is back or there
+  // (it goes half a turn round the doll: the least change on the way could send it round the other side).
+  let faced = null, front = null, seen = null, seenTo = 0, seenTill = 0;
   function pose() {
-    bound = craving = wish = null; actors.stop(); actors.stand(); cover(); root.classList.add('dressing');
-    const m = actors.me, yaw = world.closeUp({ x: m.x, z: m.z, yaw: m.yaw }); if (yaw != null && !m.hop) { faced = m.yaw; m.face = yaw; }
+    bound = craving = wish = front = null; actors.stop(); actors.stand(); cover(); root.classList.add('dressing');
+    const m = actors.me, was = seen != null ? seenTo : m.yaw, yaw = world.closeUp({ x: m.x, z: m.z, yaw: was }); if (yaw != null && !m.hop) { faced = was; m.face = yaw; if (seen != null) { seenTo = yaw; seenTill = performance.now() + 900; } }
   }
-  function unpose() { world.closeUp(null); if (faced != null) actors.me.face = faced; faced = null; root.classList.remove('dressing'); }
+  // A cape is seen from behind: its back, and a little of its face.
+  function turnAway(away) {
+    const m = actors.me; if (!away && front == null) return;
+    if (front == null) { seenTo = front = m.hop ? m.hop.to.yaw : m.face != null ? m.face : m.yaw; if (seen == null) seen = m.yaw; }
+    m.face = away ? front + 2.5 : front; if (m.hop) m.hop.to = { ...m.hop.to, yaw: m.face };      // (still getting up from a bench)
+  }
+  function unpose() { world.closeUp(null); const to = faced != null ? faced : front; if (to != null) actors.me.face = to; if (seen != null) { seenTo = to; seenTill = performance.now() + 900; } faced = front = null; root.classList.remove('dressing'); }
   function openCloset() { if (moving) return; pose(); closet.open(wardrobe()); }
   function openMenu() {
     if (moving) return; cover();
@@ -928,7 +937,9 @@
     // draws everything anew once they are back; if that never happens, say so.
     if (world.renderer.getContext().isContextLost()) { if ((dark += dt) > 6 && dark - dt <= 6) fail('hallLoadFailed'); return; }
     if (dark > 6) { root.classList.remove('failed'); root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true'); } dark = 0;
-    const m = actors.me; world.follow({ x: m.x, z: m.z, yaw: m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, along: mate() || garden.beheld, keep: tray && tray.isOpen ? tray.keep(m) : cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); box.update(dt); guide.update(dt); actors.clearView(world.camera); world.render(); if (greet) greet.update();
+    const m = actors.me; if (seen != null) seen += H.util.turnTo(seenTo, seen) * Math.min(1, dt * 7);      // (as fast as the doll turns)
+    if (seen != null && front == null && (m.walking || (performance.now() > seenTill && Math.abs(H.util.turnTo(seen, m.yaw)) < 0.005))) seen = null;
+    world.follow({ x: m.x, z: m.z, yaw: seen != null ? seen : m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, along: mate() || garden.beheld, keep: tray && tray.isOpen ? tray.keep(m) : cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); box.update(dt); guide.update(dt); actors.clearView(world.camera); world.render(); if (greet) greet.update();
     if (feel) { feel.update(); tray.update({ on: !moving && !guide.on && !anyOpen() && !atelier.arranging && $('hallAsk').hidden, near: toTell() != null, walking: m.walking }); }
   }
   // Whether a door is before me as the camera sees it, not the one I have just come through.

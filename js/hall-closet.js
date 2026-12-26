@@ -15,6 +15,7 @@
 //                                screen, or the right 400 px of a wide one (width > height; more by the
 //                                strip beside a notch). The world puts the doll in the middle of what
 //                                is left.
+//   closet.onTurn = away => {}   whether the doll is to show its back: under the tab of what hangs there
 //   closet.onClose = () => {}
 //   closet.onSignIn = null | kind => {}   a guest wants what takes signing in: 'items' (the button
 //                                beside the way to more of them), 'photo' (my doll as profile picture).
@@ -23,8 +24,8 @@
 //
 // A page of a sticker book: on top what is worn now, under it one coloured tab
 // per place to dress (bracelets, watches and gloves share one) and one for the
-// colour of its skin and those it has soaked up, then big pictures to choose from. A tap puts something on, another takes it
-// off. What is not mine yet follows as pale outlines, after a word on how to
+// colour of its skin and those it has soaked up, then big pictures to choose
+// from. A tap puts something on, another takes it off. What is not mine yet follows as pale outlines, after a word on how to
 // get it: play one of the two games.
 // The portrait is shown first — the whole of it as a snapshot, and round as a
 // profile shows it — and becomes the profile picture only when confirmed.
@@ -73,7 +74,7 @@
     getSiteSettings().then(s => { settings = s; });
 
     const closet = {
-      onLook: null, onClose: null, onSignIn: null, get isOpen() { return !!my; }, open, close,
+      onLook: null, onTurn: null, onClose: null, onSignIn: null, get isOpen() { return !!my; }, open, close,
       setLook(look) {
         if (!my) return; my.look = { ...look }; for (const [slot] of WEAR) drawPocket(slot);
         if (tab !== 'color') { press(); return; }
@@ -132,7 +133,7 @@
     // ---------- choosing ----------
     function drawBody() {
       for (const [slot] of KINDS) tabs[slot].setAttribute('aria-pressed', String(slot === tab));
-      body.textContent = ''; body.dataset.slot = tab;
+      body.textContent = ''; body.dataset.slot = tab; if (closet.onTurn) closet.onTurn(tab === 'back');
       if (tab === 'color') { drawColors(); return; }
       const slots = KINDS.find(k => k[0] === tab)[3], rest = [];
       for (const [slot, picture, name] of slots) {
