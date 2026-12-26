@@ -163,6 +163,23 @@
     ['dangyuja_tea', 'snack', '댕유지차', 'Daeng\u00ADyuji, a Jeju citrus tea', 'drink', null, ['댕유지는 제주 감귤류 ‘당유자’의 제주말', 'Daengyuji is the island’s word for dangyuja, a big Jeju citrus']],
     ['cat_okdom', 'cat', '옥돔', 'Okdom, a tilefish', null, null, ['제주 차례상에 오르는 귀한 분홍빛 생선', 'A pink fish for the table on Jeju’s feast days']],
     ['cat_jaridom', 'cat', '자리돔', 'Jaridom, little damsel\u00ADfish', null, null, ['제주에서 ‘자리’라고 부르는 작은 물고기', 'A little fish the island simply calls ‘jari’']],
+    // ---- wigs (2026-12-26) ---- worn instead of a hat
+    ['wig_bob', 'head', '단발머리 가발', 'Bob wig'],
+    ['wig_bowl', 'head', '바가지머리 가발', 'Bowl-cut wig'],
+    ['wig_side', 'head', '이대팔 가발', 'Side-parting wig'],
+    ['wig_spiky', 'head', '삐죽머리 가발', 'Spiky wig'],
+    ['wig_curly', 'head', '짧은 곱슬 가발', 'Short curly wig'],
+    ['wig_pony', 'head', '포니테일 가발', 'Ponytail wig'],
+    ['wig_bun', 'head', '똥머리 가발', 'Top-bun wig'],
+    ['wig_braids', 'head', '양갈래 땋은 머리 가발', 'Pigtail-braids wig'],
+    ['wig_buns', 'head', '만두머리 가발', 'Double-bun wig'],
+    ['wig_perm', 'head', '뽀글파마 가발', 'Tight-perm wig'],
+    ['wig_wave', 'head', '긴 웨이브 가발', 'Long wavy wig'],
+    ['wig_silver', 'head', '은빛 파마 가발', 'Silver curls wig'],
+    ['wig_daenggi', 'head', '댕기머리 가발', 'Daenggi braid wig', null, null, ['댕기는 땋은 머리 끝에 드리는 장식 헝겊', 'A daenggi is the ribbon at the end of a Korean braid']],
+    ['wig_sangtu', 'head', '상투 가발', 'Topknot wig', null, null, ['머리를 정수리에 틀고 동곳을 꽂아 망건을 두른 모양', 'A Korean topknot, with its pin and a band of net']],
+    ['wig_mohawk', 'head', '무지개 모히칸 가발', 'Rainbow mohawk wig'],
+    ['wig_cloud', 'head', '솜사탕 구름 가발', 'Cotton-candy cloud wig'],
   ];
   const items = list.map(([key, slot, ko, en, type, season, note], index) => Object.freeze({ key, slot, ko, en, type: type || null, season: season || null, note: note || null, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
@@ -170,7 +187,7 @@
   window.HALL_ITEMS = Object.freeze(items);
   // The picture sheet. Its ?v= is part of the address: raise it when the
   // sheet is made again (/hall/* is cached for a week).
-  window.HALL_SHEET = Object.freeze({ url: '/hall/items.webp?v=3', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
+  window.HALL_SHEET = Object.freeze({ url: '/hall/items.webp?v=4', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
   window.hallItem = key => byKey.get(key) || null;
   window.hallItemName = key => {
     const i = byKey.get(key);
