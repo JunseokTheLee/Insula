@@ -572,6 +572,16 @@
       for (let j = 0; j < 46; j++) { const x0 = (r() - 0.5) * (W - 2), z0 = (r() - 0.5) * (D - 2), c = TINT[Math.floor(r() * 6)]; for (let i = 0; i < 4; i++) { const x = x0 + (r() - 0.5) * 1.1, z = z0 + (r() - 0.5) * 1.1, q = 0.13 + r() * 0.05; if (Math.abs(x) < W / 2 - 0.3 && Math.abs(z) < D / 2 - 0.3 && clear(x, z, 0.12)) wild.push({ x, z, ry: r() * 6, rx: (r() - 0.5) * 0.5, rz: (r() - 0.5) * 0.5, s: [q, q, q], c }); } }
       // The bed in the middle: Jeju's yellow rape flowers.
       if (bed) for (let j = 0; j < 58; j++) { const t = j * 2.39996, q = Math.sqrt((j + 0.5) / 58) * 0.72, y = 0.12 + 0.36 * Math.sqrt(1 - (q / 0.8) ** 2); wild.push({ x: Math.cos(t) * q, y, z: Math.sin(t) * q, ry: j, rx: Math.sin(t) * 0.5, rz: -Math.cos(t) * 0.5, s: [0.17, 0.15 + r() * 0.07, 0.17], c: j % 9 === 4 ? 0xffffff : j % 2 ? 0xffd93b : 0xffc82e }); }
+      // On the village's meadows they stand together in drifts, each of its own colour: on the first day, when nobody lives here yet, they
+      // are what makes it a place to come to. One walks through them, and none is on a lot.
+      if (p.lots) {
+        const q = rng(1226), DRIFT = [[0xffd93b, 0xffc82e, 0xffe98a], [0xffa9cb, 0xffc4dc, 0xffffff], [0xc9b3f2, 0xb79fe8, 0xf1eaff], [0xff9b82, 0xffb9a4, 0xfff6e0]], drifts = [];
+        for (let j = 0; j < 900 && drifts.length < 20; j++) { const x = (q() - 0.5) * (W - 3), z = (q() - 0.5) * (D - 3); if (clear(x, z, 0.75) && drifts.every(o => Math.hypot(o.x - x, o.z - z) > 3.4)) drifts.push({ x, z, ry: q() * TAU, c: DRIFT[drifts.length % 4] }); }
+        for (const o of drifts) for (let j = 0; j < 26; j++) {
+          const t = j * 2.39996, k = Math.sqrt((j + 0.5) / 26), u = Math.cos(t) * k * 1.25 + (q() - 0.5) * 0.3, v = Math.sin(t) * k * 0.62 + (q() - 0.5) * 0.24, x = o.x + Math.cos(o.ry) * u + Math.sin(o.ry) * v, z = o.z - Math.sin(o.ry) * u + Math.cos(o.ry) * v, s = 0.2 - 0.05 * k + q() * 0.05;
+          if (clear(x, z, 0.12)) wild.push({ x, z, ry: q() * 6, rx: (q() - 0.5) * 0.4, rz: (q() - 0.5) * 0.4, s: [s, s * (1 + q() * 0.4), s], c: o.c[j % 3] });
+        }
+      }
       // Round the village's well, too.
       for (const k of p.pots) if (k.kind === 'well') for (let j = 0; j < 40; j++) { const t = j * 2.39996, q = k.r + 0.02 + r() * 0.14, x = k.x + Math.cos(t) * q, z = k.z + Math.sin(t) * q; if (p.pots.some(o => o.kind === 'jar' && Math.hypot(o.x - x, o.z - z) < 0.36)) continue; wild.push({ x, y: -0.04, z, ry: j, rx: Math.sin(t) * 0.3, rz: -Math.cos(t) * 0.3, s: [0.15, 0.15 + r() * 0.09, 0.15], c: j % 7 === 3 ? 0xffffff : j % 2 ? 0xffd93b : 0xffc82e }); }
       many(strand(f), sway, wild);
