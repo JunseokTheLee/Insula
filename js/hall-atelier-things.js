@@ -4,8 +4,9 @@
 // are made with and the wallpapers and floorings. The models are in
 // hall-atelier-things2.js (to sit on, tables, beds, to keep things in),
 // -things3.js (for making things, light, plants), -things4.js (play, for the
-// wall, rugs) and -things5.js (of old Jeju); they put themselves into
-// Hall.atelierThings.models.
+// wall, rugs), -things5.js (of old Jeju) and hall-yard-things.js (for the yard
+// of one's house); they put themselves into Hall.atelierThings.models. A fence
+// and stepping stones come from Hall.villageHomes.piece.
 //
 //   Hall.atelierThings.build(THREE, key, { fine }) → Object3D or null
 //        middle at (0, 0), on y 0, front +z; a wall thing round its middle, its back at z 0. userData.seats
@@ -140,12 +141,12 @@
 
   // ==================== for everybody ====================
   function made(THREE, key) {
-    if (!shapesOf.has(key)) { const make = models[key], item = window.atelierItem(key); if (!make || !item) return null; const k = kit(THREE); make(k); shapesOf.set(key, k.done(item.kind === 'floor' && !item.small)); }
+    if (!shapesOf.has(key)) { const make = models[key], item = window.atelierItem(key); if (!make || !item) return null; const k = kit(THREE); make(k); shapesOf.set(key, k.done((item.kind === 'floor' || item.kind === 'yard') && !item.small && !item.flat)); }
     return shapesOf.get(key);
   }
   const skin = (THREE, name) => { if (!skins.has(name)) { const m = new THREE.MeshBasicMaterial(name === 'glow' ? { vertexColors: true } : { vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false }); m.userData.shared = true; skins.set(name, m); } return skins.get(name); };
   function build(THREE, key) {
-    const s = made(THREE, key); if (!s) return null;
+    const s = made(THREE, key); if (!s) { const i = window.atelierItem(key), V = H.villageHomes; return i && (i.kind === 'fence' || i.kind === 'steps') && V && V.piece ? V.piece(THREE, key) : null; }
     const out = new THREE.Group(); out.add(new THREE.Mesh(s.solid, H.matt(THREE)));
     for (const name of ['glow', 'glass']) if (s[name]) { const m = new THREE.Mesh(s[name], skin(THREE, name)); if (name === 'glass') m.renderOrder = 3; out.add(m); }
     out.userData = { key, seats: s.seats.map(q => ({ ...q })) }; return out;
