@@ -3,8 +3,9 @@
 // Needs hall-core.js and hall-atelier-catalog.js. This file has the kit they
 // are made with and the wallpapers and floorings. The models are in
 // hall-atelier-things2.js (to sit on, tables, beds, to keep things in),
-// -things3.js (for making things, light, plants) and -things4.js (play, for
-// the wall, rugs); they put themselves into Hall.atelierThings.models.
+// -things3.js (for making things, light, plants), -things4.js (play, for the
+// wall, rugs) and -things5.js (of old Jeju); they put themselves into
+// Hall.atelierThings.models.
 //
 //   Hall.atelierThings.build(THREE, key, { fine }) → Object3D or null
 //        middle at (0, 0), on y 0, front +z; a wall thing round its middle, its back at z 0. userData.seats

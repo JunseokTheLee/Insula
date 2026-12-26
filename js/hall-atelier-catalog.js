@@ -8,6 +8,8 @@
 //   top     the height of the surface small things may stand on, as large as w by d
 //   low     0.5 m or lower: nothing to look over
 //   over    a wall thing that goes round a window (nothing else may cover one)
+//   say     [ko, en] a line on what it is, for things not everybody knows; shown
+//           where one looks at it alone. Only what is sure
 //
 // The names sit here in both languages, as in js/hall-catalog.js.
 //
@@ -117,16 +119,27 @@
     ['boards_herring', 'boards', 'surface', 32, '헤링본 마루', 'Herringbone floor', 0, 0, 0, {}],
     ['tiles_check', 'boards', 'surface', 28, '체크 타일', 'Chequered tiles', 0, 0, 0, {}],
     ['tiles_terra', 'boards', 'surface', 28, '테라코타 타일', 'Terracotta tiles', 0, 0, 0, {}],
+    // ---- of old Jeju (updates/0077_jeju_items.sql) ----
+    ['mulheobeok', 'floor', 'shelf', 18, '물허벅', 'Jeju water jar', 0.41, 0.41, 0.4, { say: ['제주에서 물을 길어 나르던 항아리예요. 대바구니에 담아 등에 졌어요', 'A jar for fetching water on Jeju, carried on the back in a bamboo basket'] }],
+    ['aegi_gudeok', 'floor', 'bed', 34, '애기구덕', 'Jeju bamboo cradle', 0.99, 0.43, 0.44, { say: ['아기를 눕히고 흔들어 재우던 제주의 대나무 요람이에요', 'The bamboo cradle babies were rocked to sleep in on Jeju'] }],
+    ['jeju_gwe', 'floor', 'shelf', 38, '제주궤', 'Jeju wooden chest', 0.88, 0.46, 0.6, { top: 0.6, say: ['옷이나 책을 넣어 두던 제주의 나무 궤예요. 앞이 반만 열려요', 'A wooden chest of Jeju for clothes and books; the upper half of its front opens'] }],
+    ['nambange', 'floor', 'art', 36, '남방애', 'Jeju wooden mortar', 1.08, 1.08, 1.08, { say: ['여럿이 둘러서서 곡식을 찧던 제주의 커다란 나무 방아예요', 'A great wooden mortar of Jeju, where several people pounded grain together'] }],
+    ['maetdol', 'floor', 'art', 16, '맷돌', 'Basalt hand mill', 0.44, 0.44, 0.32, { small: true, say: ['윗돌을 돌려 곡식을 갈아요. 제주에서는 현무암으로 만들었어요', 'Turn the upper stone and it grinds grain. On Jeju they were made of basalt'] }],
+    ['hareubang_mini', 'floor', 'art', 24, '작은 돌하르방', 'Little stone grandfather', 0.27, 0.25, 0.42, { small: true, say: ['옛 제주의 성문 앞에 서 있던 돌하르방을 작게 만들었어요', 'A small dol hareubang, the stone figure that stood before the old town gates of Jeju'] }],
+    ['teu_model', 'floor', 'play', 20, '테우 모형', 'Model of a Jeju raft', 0.48, 0.24, 0.44, { small: true, say: ['통나무를 엮어 만든 제주의 뗏목 배, 테우의 모형이에요', 'A model of a teu, the log raft people of Jeju went fishing on'] }],
+    ['tewak_wall', 'wall', 'wall', 15, '테왁과 망사리', "Haenyeo's float and net", 0.4, 0.27, 0.88, { say: ['해녀가 안고 헤엄치는 테왁과, 딴 것을 담는 그물 망사리예요', 'The float a haenyeo holds on to as she swims, and the net for what she gathers'] }],
+    ['galcheon_rug', 'rug', 'rug', 24, '갈천 조각 러그', 'Persimmon-dyed patchwork rug', 1.9, 1.3, 0.02, { say: ['풋감 물을 들인 제주의 갈색 천, 갈천을 조각조각 이었어요', 'Pieced together from galcheon, the brown cloth of Jeju dyed with green persimmons'] }],
   ];
-  const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, ...more, index }));
+  const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, say: null, ...more, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
   window.ATELIER_ITEMS = Object.freeze(items);
   // The tabs of the shop, in this order: [group, icon].
   window.ATELIER_GROUPS = Object.freeze([['seat', 'sit'], ['table', 'drink'], ['bed', 'heart'], ['shelf', 'hanger'], ['art', 'palette'], ['light', 'sun'], ['plant', 'sprout'], ['play', 'puzzle'], ['wall', 'picture'], ['rug', 'flower'], ['surface', 'home']]);
   // Its ?v= is part of the address: raise it when the sheet is made again.
-  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=1', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
+  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=2', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
   window.atelierItem = key => byKey.get(key) || null;
   window.atelierItemName = key => { const i = byKey.get(key); return i ? (window.CURRENT_LANG === 'ko' ? i.ko : i.en) : ''; };
+  window.atelierItemSay = key => { const i = byKey.get(key); return i && i.say ? i.say[window.CURRENT_LANG === 'ko' ? 0 : 1] : ''; };
   // Its picture, `size` css pixels square. Decorative: the caller writes the name beside it or labels the button.
   window.atelierItemPic = (key, size = 64) => {
     const el = document.createElement('span'), i = byKey.get(key), S = window.ATELIER_SHEET;
