@@ -88,18 +88,21 @@
     // ---- the yards ----
     // Whose → { things, house }; 'me' is mine. What has been made of one is made up when somebody first looks at it.
     const yards = new Map(), YARD = params.get('yard') || '', SHARED = ['chair_wood', 'plant_lemon', 'lamp_paper', 'table_side', 'stool_mushroom', 'plant_tulips', 'bear', 'candles', 'brush_jar', 'plant_cactus', 'lamp_moon', 'yarn_basket', 'blocks', 'radio'];
-    // So many things that stand well: the larger ones first, each with its back to the fence if it can.
+    // So many things that stand well: one or two to sit on, for which there is no room later on, then the larger ones first, each with
+    // its back to the fence if it can.
     function lay(count, seed, planted) {
       const q = H.util.rng(seed), V = H.village, big = forYard.filter(i => i.kind === 'yard').sort((a, b) => b.w * b.d - a.w * a.d), things = [], taken = [], shift = Math.floor(q() * big.length);
       const keys = [...big.map((_, i) => big[(i + shift) % big.length].key).slice(0, Math.ceil(count * 0.6)).sort((a, b) => of(b).w * of(b).d - of(a).w * of(a).d), ...SHARED.map((_, i) => SHARED[(i + shift) % SHARED.length])].filter(k => of(k));
+      const sit = [...big.filter(i => i.seats).map(i => i.key), 'chair_wood', 'stool_mushroom'].filter(k => of(k)), from = Math.floor(q() * sit.length), wanted = count > 3 ? 2 : 1; let sat = 0;
+      const order = [...sit.map((_, i) => sit[(i + from) % sit.length]), ...keys];
       const over = (a, b, air) => Math.abs(a.u - b.u) < (a.a + b.a) / 2 + air && Math.abs(a.d - b.d) < (a.b + b.b) / 2 + air, house = { u: 0, d: V.HOUSE.d, a: V.HOUSE.w, b: V.HOUSE.deep }, way = { u: 0, d: (V.HOUSE.d - V.HOUSE.deep / 2) / 2, a: H.yard.WAY, b: V.HOUSE.d - V.HOUSE.deep / 2 };
-      for (const key of keys) {
-        if (things.length >= count) break; const i = of(key);
+      for (const [turn, key] of order.entries()) {
+        if (things.length >= count) break; const i = of(key), first = turn < sit.length; if (first ? sat >= wanted : things.some(t => t.key === key)) continue;
         for (let n = 0; n < 160; n++) {
           const yaw = Math.floor(q() * 4), a = yaw % 2 ? i.d : i.w, b = yaw % 2 ? i.w : i.d, side = q() < 0.5 ? -1 : 1, u = Math.round((q() < 0.6 ? side * (V.YARD.w / 2 - a / 2 - 0.14) : (q() - 0.5) * (V.YARD.w - a - 0.28)) * 100) / 100, d = Math.round((0.14 + b / 2 + q() * (V.YARD.d - b - 0.28)) * 100) / 100, box = { u, d, a, b };
           if (over(box, house, 0.08) || (!i.flat && over(box, way, 0.02)) || taken.some(t => over(box, t, 0.06)) || planted.some(k => Math.abs(V.SPOTS[k][1] - u) < a / 2 + 0.42 && Math.abs(V.SPOTS[k][2] - d) < b / 2 + 0.42)) continue;
           const t = { key, u, d, yaw }; if (H.yardPlace && H.yardPlace.fits && !H.yardPlace.fits({ things: [...things, t], house: {} }, things.length, t, planted)) continue;
-          things.push(t); taken.push(box); break;
+          things.push(t); taken.push(box); if (first) sat++; break;
         }
       }
       return things;
