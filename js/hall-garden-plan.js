@@ -96,7 +96,8 @@
 // and nothing but lights and names depends on it: the houses stand there from the first moment, dark and without a name,
 // and everybody walks round them (blocks, the cats' places, the way to a spot are the same for all).
 //   world.homes            [{ i, x, z, r, yaw, stand, person }]   [] where there is no lane. person: { id, name } or null = dark, its door leads nowhere
-//   world.setHomes(list)   list[i]: { id, name, … } or null for each place; may be called at any time, any number of times. A house with
+//   world.setHomes(list)   list[i]: { id, name, … } or null for each place; may be called at any time, any number of times: a house I am walking to or stand
+//                          before keeps its owner until I am away from it (homes[i].person is who is there now). A house with
 //                          somebody in it gets a door in world.doors: { id: 'atelier-<owner>', side: true, home: i, stand, … }, and hall.js does the
 //                          rest: walking up to it knocks, coming out one stands before the same house
 //   world.sign             LANE.more or null · world.pick() also answers { kind: 'sign', sign } and { kind: 'home', home } (a dark one)

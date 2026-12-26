@@ -47,8 +47,9 @@
 //   world.gift      where the box for presents stands in an artist's room (js/hall-giftbox.js): { x, z, r, yaw,
 //                   stand: { x, z, yaw } }, yaw = the way its front looks, stand = where one uses it; null anywhere else
 //   world.homes     the houses of the garden's lane, [] where there is none; world.setHomes(list) says who lives there, world.setInside(list, mine)
-//                   whether somebody is in there now; world.sign: the
-//                   sign at its end, { x, z, r, stand }, or null (THE LANE, js/hall-garden-plan.js)
+//                   whether somebody is in there now (gone again with every new owner); world.sign: the
+//                   sign at its end, { x, z, r, stand }, or null (THE LANE, js/hall-garden-plan.js). world.homeKept = home => bool:
+//                   set by js/hall.js, nobody else moves in there now; world.shutHome(owner's id): its door did not open
 //   world.letter    (in an atelier) where letters of invitation stand by the door: { x, z, w, d, h }, or null. Put there by
 //                   js/hall-atelier-letters.js; gone with the room, and whenever that is built anew
 //   world.artAt(x, z)            the art somebody standing there is looking at, or null
@@ -482,7 +483,7 @@
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy))); },
       get hand() { return rig.hand; }, get far() { return rig.want; },
-      openRoom, doorTo, setPlants, setHomes, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
+      openRoom, doorTo, setPlants, setHomes, shutHome, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
       picture(work) { const a = byWork.get(work.id); return (a && (a.sharp || a.img)) || null; },
     };
 
@@ -617,7 +618,7 @@
         if (!windowsComing) windowsComing = H.window.create({ THREE, reduced }).then(w => { if (gone) { w.dispose(); return; } windows = w; glaze(); }, e => { console.error('hall window error:', e); });
         await Promise.race([windowsComing, wait(1500)]); if (turn !== opening) return;
       }
-      p = next; p.rooms = rooms; build(); lodge(); tell(); world.catWalk = p.catWalk || strolls(); place(from, at, back);
+      p = next; p.rooms = rooms; if (p.homes && p.homes.length) { inside = lodgers.slice(); shut = null; due = false; } build(); lodge(); tell(); world.catWalk = p.catWalk || strolls(); place(from, at, back);
       const sizes = hangPictures(); lettering(); introduce();
       // With their sizes known the frames need not change under the visitor's eyes. Not worth waiting long for.
       await Promise.race([p.land ? p.land.ready : sizes, wait(1100)]);
@@ -629,16 +630,30 @@
       world.arts = p.arts.map(it => it.art); world.doors = [...p.doors, p.den, p.tree, ...world.homes].filter(it => it && it.door).map(it => it.door); ways = graph();
     }
     // Who lives in the houses of the garden's lane, as far as is known: remembered here, for the garden is built anew each time.
-    let lodgers = [];
+    // lodgers: whom I was last told; inside: who is there now. A house I am on my way to or stand before (world.homeKept, set by
+    // js/hall.js) keeps its owner until I have left it: behind the door is always whoever's name I walked up to.
+    let lodgers = [], inside = [], shut = null, due = false;
+    function moveIn(anew) {
+      const homes = p && p.homes || [], had = inside, want = homes.map((_, i) => lodgers[i] || null), kept = homes.map((k, i) => !!world.homeKept && (!!had[i] || shut === i) && !!world.homeKept(k));
+      if (shut !== null && !kept[shut]) shut = null;
+      kept.forEach((on, i) => {
+        const who = had[i] || null, now = want[i]; if (!on || (who && now && who.id === now.id)) return;
+        const j = who ? want.findIndex(o => o && o.id === who.id) : -1; if (j >= 0) want[j] = now; want[i] = who;       // nobody lives in two houses
+      });
+      inside = homes.length ? want : lodgers.slice(); due = homes.some((_, i) => (inside[i] || null) !== (lodgers[i] || null));
+      if (homes.length && (anew || inside.some((o, i) => o !== (had[i] || null)))) { lodge(); tell(); }
+    }
+    // Nobody opened: dark at once, and so it stays while I am there.
+    function shutHome(id) { const i = p && p.homes ? inside.findIndex(o => o && o.id === id) : -1; lodgers = lodgers.map(o => (o && o.id === id ? null : o)); if (i < 0) return; inside = inside.slice(); inside[i] = null; shut = i; due = true; lodge(); tell(); }
     function lodge() {
       if (!p || !p.homes) return;
       for (const k of p.homes) {
-        const who = lodgers[k.i] || null, d = k.r - 0.06; k.person = who; const x = k.x + Math.sin(k.yaw) * d, z = k.z + Math.cos(k.yaw) * d;
+        const who = inside[k.i] || null, d = k.r - 0.06; k.person = who; const x = k.x + Math.sin(k.yaw) * d, z = k.z + Math.cos(k.yaw) * d;
         k.door = who && H.atelierPlan ? { id: H.atelierPlan.roomId(who.id), side: true, home: k.i, x, z, yaw: k.yaw, stand: k.stand, title: tr('atelierOf', { name: who.name }), in: { x: k.x, z: k.z }, aside: { x: k.x, z: k.z }, reach: 0.78, berth: 0.86, shown: true } : null;
       }
-      if (p.land && p.land.homes) try { p.land.homes.set(lodgers.length ? p.homes.map(k => k.person) : []); } catch (e) { console.error('hall garden homes error:', e); }
+      if (p.land && p.land.homes) try { p.land.homes.set(inside.length ? p.homes.map(k => k.person) : []); } catch (e) { console.error('hall garden homes error:', e); }
     }
-    function setHomes(list) { lodgers = (list || []).slice(); if (!p || !p.homes || !p.homes.length) return; lodge(); tell(); }
+    function setHomes(list) { lodgers = (list || []).slice(); moveIn(true); }
     // Whether somebody is in there at the moment: in each house, and in my own atelier.
     function setInside(list, mine) {
       if (!p || !p.homes || !p.homes.length) return;
@@ -1471,7 +1486,7 @@
     function openSides(x, z, dt) {
       const c = camera.position;
       for (const w of p.walls) { const inside = (w.x - c.x) * w.f.x + (w.z - c.z) * w.f.z; w.group.visible = inside > (w.group.visible ? 0.22 : 0.3); }
-      if (p.land) { p.land.open(c, { x, z }, dt); return; } if (p.easels) p.easels.update(c, { x, z }, dt);
+      if (p.land) { if (due) moveIn(); p.land.open(c, { x, z }, dt); return; } if (p.easels) p.easels.update(c, { x, z }, dt);
       p.ceiling.visible = c.y < WALL.h - 0.12; p.under.visible = c.y > 0.5;
       for (const k of p.islands) {
         const inWay = c.y < k.faces[0].h + 1.5 && !clears(c, { x, z }, k, 0.12); k.hide = inWay ? 0.3 : Math.max(0, (k.hide || 0) - dt); k.group.visible = !k.hide;

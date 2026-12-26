@@ -50,46 +50,32 @@
   const NEAR = 1.45, TURN = 600000;
   function create(h) {
     const { world, actors } = h, me0 = () => actors.me, button = H.ui.button({ cls: 'h-btn', icon: 'home', text: tr('laneMore') }, () => open()); button.type = 'button'; button.id = 'hallLane'; button.dataset.slot = 'visit'; button.hidden = true; if (h.row) h.row.prepend(button);
-    // state: '' nothing known yet · 'ok' · 'failed'. owners stay while I am elsewhere: coming out of a house one stands before the same one.
-    let owners = [], homes = [], state = '', mark = 0, up = false, slot = -1, to = null, people = null, since = 0, inside = new Map(), due = false; const closed = new Set();
-    const places = () => world.homes || [], far = k => Math.hypot(k.x - me0().x, k.z - me0().z), idOf = id => H.atelierPlan.roomId(id);
-    const now10 = () => Math.floor(Date.now() / TURN);
+    // state: '' nothing known yet · 'ok' · 'failed'. living: who is behind the doors now, as text. Whose turn it is is told to the
+    // world, and that lets nobody move in where I stand or walk to (world.setHomes): so who is there is read from world.homes.
+    let homes = [], state = '', mark = 0, up = false, slot = -1, living = '', people = null, since = 0, inside = new Map(); const closed = new Set();
+    const places = () => world.homes || [], far = k => Math.hypot(k.x - me0().x, k.z - me0().z), idOf = id => H.atelierPlan.roomId(id), now10 = () => Math.floor(Date.now() / TURN);
+    const ids = () => places().map(k => (k.person ? idOf(k.person.id) : null));
     async function enter() {
-      const it = ++mark; to = null; inside = new Map(); if (people) people.leave(); if (!places().length) return; if (state === 'failed') state = '';
+      const it = ++mark; inside = new Map(); living = ''; if (people) people.leave(); if (!places().length) return; if (state === 'failed') state = '';
       const ask = H.atelierData.neighbours, r = ask ? await ask() : { ok: false }; if (it !== mark || !places().length) return;
-      if (!r.ok) { if (state !== 'ok') state = 'failed'; return; }
-      homes = r.homes; settle(state !== 'ok'); state = 'ok';
+      if (r.ok) { homes = r.homes; state = 'ok'; settle(); } else if (state !== 'ok') state = 'failed';
     }
-    // Whose turn it is now. A house I stand before or walk to keeps whom it has until I have left, and nobody lives in two.
-    const kept = i => (to === i && me0().walking) || far(places()[i]) < 4.8;      // (where one stands who has come out of it is up to 4.5 away)
-    function settle(first) {
-      slot = now10(); due = false; const n = places().length, want = choose(homes, n, slot, me.id, id => closed.has(id) || isUserBlocked(id)).map(p => p && p.person), out = owners.slice(0, n), used = new Set(), hold = [];
-      if (first) out.splice(0, n, ...want);
-      else {
-        for (let i = 0; i < n; i++) { hold[i] = kept(i); if (hold[i] && out[i]) used.add(out[i].id); if (hold[i] && (out[i] || {}).id !== (want[i] || {}).id) due = true; }
-        for (let i = 0; i < n; i++) if (!hold[i]) { const p = [want[i], out[i]].find(p => p && !used.has(p.id) && !closed.has(p.id)) || null; if ((p || {}).id !== (want[i] || {}).id) due = true; if (p) used.add(p.id); out[i] = p; }
-      }
-      tell(out);
-    }
-    function tell(list) {
-      if (list.length === owners.length && list.every((p, i) => (p ? !!owners[i] && p.id === owners[i].id : !owners[i]))) { show(); return; }
-      owners = list; world.setHomes(owners); if (people) people.leave(); show();      // (new doors: they are looked through anew)
-    }
-    function show() { if (world.setInside) world.setInside(owners.map(o => !!o && inside.get(idOf(o.id)) > 0), !!me.id && inside.get(idOf(me.id)) > 0); }
-    function gone(id) { closed.add(id); if (owners.some(o => o && o.id === id)) tell(owners.map(o => (o && o.id === id ? null : o))); }
+    function settle() { slot = now10(); world.setHomes(choose(homes, places().length, slot, me.id, id => closed.has(id) || isUserBlocked(id)).map(p => p && p.person)); look(); }
+    // Other people live there now: whether they are at home is not known yet.
+    function look() { const now = ids().join(); if (now !== living) { living = now; if (people) people.leave(); } show(); }
+    function show() { if (world.setInside) world.setInside(ids().map(id => !!id && inside.get(id) > 0), !!me.id && inside.get(idOf(me.id)) > 0); }
+    function gone(id) { closed.add(id); if (state === 'ok' && places().length) settle(); }
     function update(dt) {
       if (!places().length) return;
-      if (!people && H.lanePeople && h.net()) people = H.lanePeople.create({ net: h.net(), ids: () => [...owners.filter(Boolean).map(o => idOf(o.id)), ...(h.member() ? [idOf(me.id)] : [])], near: () => h.ready() && !h.anyOpen() && [...places(), world.sign, H.gardenPlan.LANE.mine].some(k => k && far(k) < 14), onChange: map => { inside = map; show(); } });
-      if (people) people.update(); if (!me0().walking) to = null; since += dt; if (since < 0.5) return; since = 0;
-      if (state !== 'ok' || document.hidden) return;
-      if (slot !== now10()) { slot = now10(); again(); } else if (due) settle(false);
+      if (!people && H.lanePeople && h.net()) people = H.lanePeople.create({ net: h.net(), ids: () => [...ids().filter(Boolean), ...(h.member() ? [idOf(me.id)] : [])], near: () => h.ready() && !h.anyOpen() && [...places(), world.sign, H.gardenPlan.LANE.mine].some(k => k && far(k) < 14), onChange: map => { inside = map; show(); } });
+      if (people) people.update(); since += dt; if (since < 0.5) return; since = 0;
+      if (ids().join() !== living) look(); if (state === 'ok' && slot !== now10()) again();
     }
     // Ten minutes are over. The list is asked for again only when it is older than a quarter of an hour (neighbours()); if that fails the old one will do.
-    async function again() { const it = mark, r = await H.atelierData.neighbours(); if (it !== mark || !places().length) return; if (r.ok) homes = r.homes; settle(false); }
+    async function again() { slot = now10(); const it = mark, r = await H.atelierData.neighbours(); if (it !== mark || !places().length) return; if (r.ok) homes = r.homes; settle(); }
     function open() { if (places().length && !h.held() && !h.anyOpen()) h.village(); }
     const still = () => !me0().walking && !me0().seat && h.ready();
     function tap(hit) {
-      to = hit.kind === 'door' && hit.door.home != null ? hit.door.home : null;
       if (hit.kind === 'sign') { const k = world.sign; if (k && still() && far(k) < NEAR) open(); else if (k) { h.walk(k.stand); world.turnTo(k.stand.yaw); } return true; }
       if (hit.kind !== 'home') return false;
       // Before its door, a step off the stone; straight on to it.
