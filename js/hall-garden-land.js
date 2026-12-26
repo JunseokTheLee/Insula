@@ -33,6 +33,15 @@
 //                            stitched ring, and a twinkle over it. lot: in a village, those of this one only
 //   land.busy, land.update(dt, camera, me), land.dispose()      me: where my doll is, or null
 //   land.heaps, land.boats   the clouds (js/hall-clouds.js) and the ships and divers (js/hall-ships.js)
+// Hall.gardenLand.catLand(zone) -> { spots, way, clear, played }     where the cats that live out of doors may be (js/hall-cat.js); from
+//      the ground plan alone, the same for everybody, also of a zone one is not in; worked out when it is first asked for
+//   spots                    [{ x, z, yaw, kind, sun, open, look, seat, top }]   kind 'bench': seat is one of the plan's seats, x and z the floor before it ·
+//                            'look': there is something to see at look { x, y, z, what } · 'path': by the wayside · 'grass'. sun: no crown will ever be
+//                            over it; open: there is room to romp. Never on a path, where something can be planted, in a bed or a yard, before a door,
+//                            a bench, an easel or a pad, nor in the view of whoever comes in from the hall
+//   way(a, b)                the points on the way from a to b, b the last: straight over the grass if it is near, else along the paths; null: none
+//   clear(a, b)              nothing stands or grows between the two, and no pad lies there
+//   played({ x, z }, r)      that is on a pad (gardenPlan.PADS), or within r metres of its rim: no place for a cat to stop
 // Hall.gardenLand.glimpse(tools, item, lit, plain)   the garden as seen through its gate in
 //      the main room; item: the gate in that wall
 // At Christmas a tree stands in the middle instead of the flower bed: js/hall-xmas.js
@@ -54,7 +63,7 @@
   const ARCH = Object.freeze({ ...GATE, w: 2.7, spring: 1.7, sign: 3.53, side: true }), ARCH_TINT = [0, 3];      // those two lead into two artists' rooms (js/hall-garden-plan.js, THE WAY TO THE ARTISTS' ROOMS); the colour of each
   const VERGE = 5.5;                                           // metres of even ground beyond the stone walls: the camera may stand there
   const PAD = 0.038, GAP = 0.76;                                // cushions and places of a bench, as in hall-world.js
-  H.gardenLand = { plan, grown, build, glimpse, GATE };
+  H.gardenLand = { plan, grown, build, glimpse, GATE, catLand };
 
   // ==================== the plan ====================
   const on = (w, u, d) => ({ x: w.x + w.r.x * u - w.f.x * d, z: w.z + w.r.z * u - w.f.z * d });
@@ -107,7 +116,7 @@
       nodes: [at(-a - out, -out), at(a + out, -out), at(-a - out, YARD.d + out), at(a + out, YARD.d + out), at(0, -0.6), at(0, 0.6)] };
   }
   // On somebody's ground or right before it: m metres round the yard and the house behind it.
-  const onLot = (x, z, m) => V.LOTS.some(k => { const c = Math.cos(k.yaw), s = Math.sin(k.yaw), u = c * (x - k.x) - s * (z - k.z), d = -s * (x - k.x) - c * (z - k.z); return Math.abs(u) < V.YARD.w / 2 + m && d > -m && d < V.HOUSE.d + V.HOUSE.deep / 2 + m; });
+  const onOne = (k, x, z, m) => { const ex = x - k.x, ez = z - k.z, far = 5.6 + 1.5 * Math.max(0, m); if (ex * ex + ez * ez > far * far) return false; const c = Math.cos(k.yaw), s = Math.sin(k.yaw), u = c * (x - k.x) - s * (z - k.z), d = -s * (x - k.x) - c * (z - k.z); return Math.abs(u) < V.YARD.w / 2 + m && d > -m && d < V.HOUSE.d + V.HOUSE.deep / 2 + m; }, onLot = (x, z, m) => V.LOTS.some(k => onOne(k, x, z, m));
 
   function plan(room, rooms = [], settings = {}) {
     const n = G.zoneOf(room.id) || 1, zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), main = rooms.find(r => r.kind === 'main'), doors = [], { site } = groundOf(n);
@@ -150,7 +159,9 @@
   function groundOf(zone) {
     const site = G.site ? G.site(zone) : SITE; if (grounds.has(site)) return grounds.get(site);
     const lines = site.PATHS.map(l => G.curve(l));
-    function offPath(x, z) { let d = 99; for (const l of lines) for (let i = 1; i < l.length; i++) d = Math.min(d, toLine(x, z, l[i - 1], l[i]) - G.WIDE / 2); for (const r of site.ROUNDS) d = Math.min(d, Math.hypot(x - r.x, z - r.z) - r.r); return site.hall ? Math.min(d, G.offYard(x, z)) : d; }
+    // (asked some ten thousand times: what is surely further off than the nearest so far is not worked out)
+    const pieces = lines.flatMap(l => l.slice(1).map((b, i) => { const a = l[i]; return { a, b, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, r: Math.hypot(b.x - a.x, b.z - a.z) / 2 + G.WIDE / 2 }; }));
+    function offPath(x, z) { let d = 99; for (const q of pieces) { const ex = x - q.x, ez = z - q.z, most = d + q.r + 1e-6; if (ex * ex + ez * ez < most * most) d = Math.min(d, toLine(x, z, q.a, q.b) - G.WIDE / 2); } for (const r of site.ROUNDS) d = Math.min(d, Math.hypot(x - r.x, z - r.z) - r.r); return site.hall ? Math.min(d, G.offYard(x, z)) : d; }
     const it = { site, lines, offPath, offBed: site.BEDS.length ? offBed : () => 99, known: null }; grounds.set(site, it); return it;
   }
   function offBed(x, z) { let d = 99; for (const b of G.BEDS) d = Math.min(d, (Math.hypot((x - b.x) / G.BED.rx, (z - b.z) / G.BED.rz) - 1) * G.BED.rz); return d; }
@@ -159,15 +170,19 @@
   // Where a cat lies down and where it strolls. Worked out once, for a garden in which everything that can grow has
   // grown: the same for everybody whatever is planted, and never in the middle of somebody's flowers.
   const LANE = G.LANE ? [G.LANE.mine, ...G.LANE.homes, G.LANE.fork, G.LANE.more] : [];       // always, whether there is a lane at the moment or not
+  function around(land) {
+    const { site } = land, town = site.village;
+    const fixed = town ? VBENCHES.map(b => bench(...b)) : [...BENCHES.map(b => bench(...b)), ...Object.entries(SHADE).map(([n, s]) => bench('t' + n, s.x, s.z, s.dir, 3))];
+    const arches = [['next', -PI / 2], ['back', PI / 2]].flatMap(([k, yaw]) => posts(face(site.GATES[k].x, site.GATES[k].z, yaw, 2.6, 2.9)));
+    const stuff = town ? [...fixed.map(b => b.block), ...VTHINGS.map(([, x, z, r]) => ({ x, z, r })), ...arches, ...V.LOTS.flatMap((k, i) => lotOf(k, i).blocks)] : [...fixed.map(b => b.block), ...G.EASELS.map(q => ({ x: q.x, z: q.z, r: G.EASEL.r })), ...THINGS.map(([, x, z, r]) => ({ x, z, r })), ...arches, ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 })), ...LANE.map(({ x, z, r }) => ({ x, z, r }))];
+    const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }).concat(town ? V.LOTS.map(k => V.at(k, 0, -0.9)) : G.EASELS.map(G.standAt), LANE.map(k => k.stand), LANE.map(k => ({ x: k.x + Math.sin(k.yaw) * (k.r + 0.9), z: k.z + Math.cos(k.yaw) * (k.r + 0.9) }))), gates = [...Object.values(site.GATES), ...(site.hall ? [-1, 1].map(k => ({ x: k * FRONT.arch, z: D / 2 })) : [])];
+    const free = (x, z, r) => Math.abs(x) < W / 2 - r - 0.2 && Math.abs(z) < D / 2 - r - 0.2 && stuff.every(b => gapTo(b, x, z) > r + 0.02) && !(town && onLot(x, z, r)) && site.PLOTS.every(q => Math.hypot(q.x - x, q.z - z) > Math.max(G.ROOM[q.size].block, 0.25) + r);
+    return { fixed, stuff, feet, gates, free };
+  }
   function places(zone) {
-    const land = groundOf(zone), { site, lines, offPath, offBed } = land, town = site.village;
+    const land = groundOf(zone), { lines, offPath, offBed } = land;
     if (!land.known) {
-      const fixed = town ? VBENCHES.map(b => bench(...b)) : [...BENCHES.map(b => bench(...b)), ...Object.entries(SHADE).map(([n, s]) => bench('t' + n, s.x, s.z, s.dir, 3))];
-      const arches = [['next', -PI / 2], ['back', PI / 2]].flatMap(([k, yaw]) => posts(face(site.GATES[k].x, site.GATES[k].z, yaw, 2.6, 2.9)));
-      const stuff = town ? [...fixed.map(b => b.block), ...VTHINGS.map(([, x, z, r]) => ({ x, z, r })), ...arches, ...V.LOTS.flatMap((k, i) => lotOf(k, i).blocks)] : [...fixed.map(b => b.block), ...G.EASELS.map(q => ({ x: q.x, z: q.z, r: G.EASEL.r })), ...THINGS.map(([, x, z, r]) => ({ x, z, r })), ...arches, ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 })), ...LANE.map(({ x, z, r }) => ({ x, z, r }))];
-      const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }).concat(town ? V.LOTS.map(k => V.at(k, 0, -0.9)) : G.EASELS.map(G.standAt), LANE.map(k => k.stand), LANE.map(k => ({ x: k.x + Math.sin(k.yaw) * (k.r + 0.9), z: k.z + Math.cos(k.yaw) * (k.r + 0.9) }))), gates = [...Object.values(site.GATES), ...(site.hall ? [-1, 1].map(k => ({ x: k * FRONT.arch, z: D / 2 })) : [])];
-      const free = (x, z, r) => Math.abs(x) < W / 2 - r - 0.2 && Math.abs(z) < D / 2 - r - 0.2 && stuff.every(b => gapTo(b, x, z) > r + 0.02) && !(town && onLot(x, z, r)) && site.PLOTS.every(q => Math.hypot(q.x - x, q.z - z) > Math.max(G.ROOM[q.size].block, 0.25) + r);
-      const seen = [];
+      const { stuff, feet, gates, free } = around(land), seen = [];
       for (let x = -17; x <= 17; x += 0.5) for (let z = -15; z <= 15; z += 0.5) {
         if (gates.some(q => Math.hypot(q.x - x, q.z - z) < 2.6) || !free(x, z, H.BODY_R + 0.04) || feet.some(q => Math.hypot(q.x - x, q.z - z) < 0.75) || offBed(x, z) < 0.3) continue;
         const off = offPath(x, z); if (off < 0.45) continue;           // (last: it takes the longest to find out)
@@ -190,6 +205,55 @@
       land.known = { spots, walk };
     }
     const { known } = land; return { catSpots: known.spots.map(q => ({ ...q })), catWalk: known.walk.map(q => ({ ...q })) };
+  }
+
+  // What a cat that wants to know everything goes to see: [what it is, x, height, z, how thick it is].
+  const SIGHTS = town => (town ? [['tower', 17, 0.9, 5.05, 0.72], ['tower', -16.9, 0.9, -12.4, 0.72]]
+    : [...G.EASELS.map(q => ['picture', q.x, 1.1, q.z, G.EASEL.r]), ...G.PADS.map(k => { const q = beyond(k); return ['toy', q.x, 0.35, q.z, G.PAD.block]; }), ['tower', -16.7, 0.9, -11.4, 0.72], ['tower', 16.7, 0.9, 10.6, 0.72]]);
+  // The view from the hall's door over the paths and the bed in the middle to the sea stays as it is.
+  const inView = (x, z) => Math.abs(x) < 6.2 && z > 6.8 && z < 12.9;
+  function catLand(zone) {
+    const land = groundOf(zone); if (land.cats) return land.cats;
+    const { site, lines, offPath, offBed } = land, town = site.village, { fixed, stuff, feet, gates, free } = around(land), pads = town ? [] : G.PADS, solid = [...stuff, ...pads.map(k => ({ ...beyond(k), r: G.PAD.block }))];
+    const room = site.PLOTS.map(q => ({ x: q.x, z: q.z, r: Math.max(G.ROOM[q.size].block, 0.2) })), big = site.PLOTS.filter(q => G.ROOM[q.size].crown > 1).map(q => ({ x: q.x, z: q.z, r: G.ROOM[q.size].crown + 0.2 })), near = (l, x, z, d) => l.some(q => Math.hypot(q.x - x, q.z - z) < d);
+    // Where a cat may not tread, a hand's breadth to a square: looked up many thousand times.
+    const CELL = 0.1, NX = Math.round(W / CELL), NZ = Math.round(D / CELL), shut = new Uint8Array(NX * NZ);
+    const paint = (x, z, r, inside) => { for (let j = Math.max(0, Math.floor((z - r + D / 2) / CELL)); j <= Math.min(NZ - 1, (z + r + D / 2) / CELL); j++) for (let i = Math.max(0, Math.floor((x - r + W / 2) / CELL)); i <= Math.min(NX - 1, (x + r + W / 2) / CELL); i++) if (inside((i + 0.5) * CELL - W / 2, (j + 0.5) * CELL - D / 2)) shut[j * NX + i] = 1; };
+    for (const b of solid) paint(b.x, b.z, (b.r || Math.hypot(b.w, b.d) / 2) + (b.a ? Math.hypot(b.a.x - b.b.x, b.a.z - b.b.z) / 2 : 0) + 0.2, (x, z) => gapTo(b, x, z) < 0.16);
+    for (const q of room) paint(q.x, q.z, q.r + 0.16, (x, z) => Math.hypot(q.x - x, q.z - z) < q.r + 0.15);
+    // Round the pads as well, though one could walk over them: there people play.
+    for (const k of pads) paint(k.x, k.z, G.PAD.r + 0.2, (x, z) => Math.hypot(k.x - x, k.z - z) < G.PAD.r + 0.12);
+    if (town) for (const k of V.LOTS) { const m = V.at(k, 0, 2.28); paint(m.x, m.z, 3.4, (x, z) => onOne(k, x, z, 0.15)); } else for (const b of site.BEDS) paint(b.x, b.z, G.BED.rx + 0.1, (x, z) => offBed(x, z) < 0.08);
+    const walks = (x, z) => Math.abs(x) < W / 2 - 0.3 && Math.abs(z) < D / 2 - 0.3 && !shut[Math.floor((z + D / 2) / CELL) * NX + Math.floor((x + W / 2) / CELL)];
+    const clear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.16); for (let i = 1; i < n; i++) if (!walks(lerp(a.x, b.x, i / n), lerp(a.z, b.z, i / n))) return false; return true; };
+
+    // ---- the ways: the middle of the paths, and round the two round places ----
+    const nodes = []; for (const l of lines) for (const q of l) if (walks(q.x, q.z) && !near(nodes, q.x, q.z, 0.45)) nodes.push({ x: q.x, z: q.z });
+    for (let i = 0; i < 14; i++) { const r = site.ROUNDS[0], a = i * TAU / 14, x = r.x + Math.cos(a) * 1.85, z = r.z + Math.sin(a) * 1.85; if (walks(x, z)) nodes.push({ x, z }); }
+    const links = nodes.map((a, i) => nodes.flatMap((b, j) => { const d = Math.hypot(a.x - b.x, a.z - b.z); return i !== j && d < 1.5 && clear(a, b) ? [[j, d]] : []; }));
+    // The nodes one gets to from a spot: the nearest few with nothing in between.
+    function doors(q) { const out = []; for (const [i, d] of nodes.map((k, i) => [i, Math.hypot(k.x - q.x, k.z - q.z)]).filter(k => k[1] < 7).sort((a, b) => a[1] - b[1])) if (clear(q, nodes[i])) { out.push([i, d]); if (out.length > 3) break; } return out; }
+    function way(a, b) {
+      if (Math.hypot(a.x - b.x, a.z - b.z) < 7 && clear(a, b)) return [{ x: b.x, z: b.z }];
+      const n = nodes.length, best = Array(n).fill(Infinity), last = Array(n).fill(Infinity), prev = Array(n).fill(-1), done = Array(n).fill(false); for (const [i, d] of doors(a)) best[i] = d * 1.2; for (const [i, d] of doors(b)) last[i] = d * 1.2;
+      let end = -1, total = Infinity;
+      for (;;) { let i = -1; for (let j = 0; j < n; j++) if (!done[j] && best[j] < total && (i < 0 || best[j] < best[i])) i = j; if (i < 0) break; done[i] = true; if (best[i] + last[i] < total) { total = best[i] + last[i]; end = i; } for (const [j, d] of links[i]) if (best[i] + d < best[j]) { best[j] = best[i] + d; prev[j] = i; } }
+      if (end < 0) return null; const out = [{ x: b.x, z: b.z }]; for (let i = end; i >= 0; i = prev[i]) out.unshift({ x: nodes[i].x, z: nodes[i].z }); return out;
+    }
+
+    // ---- the places ----
+    const played = (p, r = 0) => near(pads, p.x, p.z, G.PAD.r + r), fits = (x, z) => !(!town && inView(x, z)) && free(x, z, 0.3) && !near(gates, x, z, 2.6) && !near(feet, x, z, 0.8) && !played({ x, z }, 0.4) && offBed(x, z) > 0.2;
+    const kind = (x, z) => ({ sun: !big.some(q => Math.hypot(q.x - x, q.z - z) < q.r), open: free(x, z, 0.85) && offBed(x, z) > 0.7 }), spots = [];
+    for (const b of fixed) if (b.id[0] !== 't') for (const q of b.seats) { const f = forward(q.yaw), x = q.x + f.x * 0.62, z = q.z + f.z * 0.62; if (doors({ x, z }).length) spots.push({ x, z, yaw: q.yaw, kind: 'bench', sun: true, open: false, look: null, seat: q, top: q.top }); }
+    const add = (x, z, kindOf, look, yaw) => { if (!near(spots, x, z, 1.1) && fits(x, z) && offPath(x, z) > 0.22 && doors({ x, z }).length) { spots.push({ x, z, yaw, kind: kindOf, ...kind(x, z), look, seat: null, top: 0 }); return true; } return false; };
+    for (const [what, x, y, z, r] of SIGHTS(town)) for (let i = 0, had = 0; i < 36 && had < 2; i++) { const a = (i % 12) * TAU / 12, d = r + 0.75 + 0.35 * Math.floor(i / 12), sx = x + Math.sin(a) * d, sz = z + Math.cos(a) * d; if (add(sx, sz, 'look', { x, y, z, what }, heading(sx, sz, x, z))) had++; }
+    // Along the wall on the sea's side: from there one sees the ships.
+    for (let x = -13; x <= 13; x += 2.6) add(x, -14.3, 'look', { x: x * 1.6, y: 0.2, z: -60, what: 'sea' }, 0);
+    const list = []; for (let x = -17; x <= 17; x += 0.5) for (let z = -15; z <= 15; z += 0.5) list.push({ x, z });
+    // By the wayside first, then everywhere else; each as far from the others as there is room, always in the same order.
+    const r = rng(zone * 7919 + 17); for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    for (const [name, gap, from, to] of [['path', 2.6, 0, 0.62], ['grass', 2.4, 0.5, 3.6]]) for (const q of list) if (walks(q.x, q.z) && !near(spots, q.x, q.z, gap) && (q.off ??= offPath(q.x, q.z)) >= from && q.off < to) add(q.x, q.z, name, null, heading(q.x, q.z, q.x * 0.3, q.z * 0.3));
+    return (land.cats = { spots, way, clear, played });
   }
 
   // ---- what grows ----
