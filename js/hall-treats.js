@@ -13,6 +13,16 @@
 // changes face. The body's colours are left alone too — they stand for the
 // artworks somebody has seen, never for what they have eaten.
 //
+//   Hall.treats.of(key) => { look, power } | null       what the snack `key` does; null: no snack of ours
+//       look: how it shows, one of the kinds below (LOOK); different from snack to snack
+//       power: what it helps with meanwhile, by the catalogue's type alone, so that the server can
+//       say the same: 'paint' (drink) paint is gathered twice as fast | 'treasure' (bite) hidden
+//       things can be found | 'grow' (sweet) a watering counts twice. Nothing in this file acts on it.
+//   Hall.treats.helps = power => bool     whether that power is really there (the option is on, the database has it, I am
+//       signed in…). Whoever makes the powers sets it; false as it is, and then nothing on the screen promises one.
+//   actors.magic(id = null) => { key, other, look, power, pair, left, all } | null      (js/hall-actors.js)
+//       what somebody (null: I) has just now; left, all: seconds. actors.onTreat says when mine begins.
+//
 //   const treats = Hall.treats.create({ THREE, alone, together });     scene.add(treats.root)
 //       alone, together: seconds it lasts after eating by oneself, and with somebody (0 = never)
 //   treats.start(id, key, other) => kind | null     somebody has finished snack `key`; other: the snack
@@ -57,10 +67,17 @@
   const PLAIN = ['#ffc861', '#fff0cc'], PINK = '#ff8fa3';
   const KIND = { drink: 'bubbles', bite: 'bounce', sweet: 'prints' };
   const OWN = { cocoa: 'steam', cocoa_marsh: 'steam', barley_tea: 'steam', dangyuja_tea: 'steam', candy_cane: 'canes', cotton_candy: 'float', cookie: 'friend', soda: 'hiccup', popcorn: 'popcorn', ice_cream: 'snow', donut: 'waddle' };
+  const LOOK = {
+    juice_orange: 'bubbles', milk_banana: 'kitten', milk_strawberry: 'flowers', cocoa: 'steam', soda: 'hiccup', barley_tea: 'steam', cocoa_marsh: 'float', bori_gaeyeok: 'bubbles', dangyuja_tea: 'flowers',
+    cookie: 'friend', gingerbread: 'friend', chips: 'bounce', popcorn: 'popcorn', pretzel: 'bounce', donut: 'waddle', omegi_tteok: 'waddle', bungeoppang: 'kitten', tangerine: 'flowers', bing_tteok: 'flowers',
+    macaron: 'float', cotton_candy: 'float', candy: 'tiny', jelly: 'tiny', lollipop: 'prints', chocolate: 'prints', ice_cream: 'snow', candy_cane: 'canes', yule_log: 'kitten', gwajeul: 'popcorn',
+  };
+  const POWER = { drink: 'paint', bite: 'treasure', sweet: 'grow' };
+  function of(key) { const i = window.hallItem(key); return i && POWER[i.type] ? { look: LOOK[key] || KIND[i.type], power: POWER[i.type] } : null; }
   const MOOD = { bounce: 'bounce', float: 'float', waddle: 'waddle' };
   const RAINBOW = ['#ff9aa8', '#ffc078', '#ffe27a', '#9fe0a4', '#8fd0f5', '#c9a9f2'];
 
-  H.treats = { create };
+  H.treats = { create, of, helps: () => false };
 
   // ---------- the shapes, each 1 across ----------
   // A ring of colour with a glint in it; and a puff, a little round cloud. Both
@@ -186,7 +203,7 @@
     function start(id, key, other = null) {
       const item = window.hallItem(key), seconds = other ? together : alone; if (!item || !KIND[item.type] || !(seconds > 0)) return null;
       const kind = OWN[key] || KIND[item.type], own = COLORS[key] || PLAIN;
-      const e = { kind, left: seconds, pair: !!other, colors: other && other !== key ? [...own, ...(COLORS[other] || PLAIN)] : own, wait: 0, love: 0.4, walked: 0, foot: 1, x: null, z: null, hello: true, pal: null };
+      const e = { kind, key, other, all: seconds, left: seconds, pair: !!other, colors: other && other !== key ? [...own, ...(COLORS[other] || PLAIN)] : own, wait: 0, love: 0.4, walked: 0, foot: 1, x: null, z: null, hello: true, pal: null };
       treated(id); on.set(id, e); return kind;
     }
     function stop(id) { says.delete(id); says.delete('for ' + id); treated(id); }
@@ -328,7 +345,9 @@
         mesh.count = l.length; mesh.visible = true; mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true;
       }
     }
-    const treats = { root, start, puff, stop, clear, update, onHiccup: null, mood: id => { const e = on.get(id); return (e && MOOD[e.kind]) || null; } };
+    // (key, other, all: kept by start)
+    function now(id) { const e = on.get(id), o = e && of(e.key); return o ? { key: e.key, other: e.other, look: o.look, power: o.power, pair: e.pair, left: e.left, all: e.all } : null; }
+    const treats = { root, now, start, puff, stop, clear, update, onHiccup: null, mood: id => { const e = on.get(id); return (e && MOOD[e.kind]) || null; } };
     return treats;
   }
 })(window.Hall);

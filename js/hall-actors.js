@@ -28,7 +28,8 @@
 //   actors.eat(key | null)         a snack in my hand, eaten while I sit or stand still. Whoever has eaten for
 //                                  at least half of H.MEAL seconds gets its treat (Hall.treats), which lasts longer
 //                                  when somebody close by was eating too
-//   actors.onTreat = (kind, pair) => {}  I have finished a snack; kind: see treats.start
+//   actors.onTreat = (kind, pair, key) => {}  I have finished the snack `key`; kind: see treats.start
+//   actors.magic(id = null)        what a snack does for somebody just now (null: for me): see js/hall-treats.js, or null
 //   actors.gesture(id | null, name)      null = me
 //   actors.nearest(range)          the visitor closest to me: { id, d, actor } or null
 //   actors.share(fromId, toId, key)      the two turn to one another to eat the same snack together, from
@@ -111,6 +112,7 @@
       get lively() { return said > 0 || me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.pop || p.petting); },
       dress(look) { me.look = look; clothe(me.doll, look); },
       paintOf: null, can(on) { if (me.doll.can) me.doll.can(on); }, repaint() { if (me.doll.repaint) me.doll.repaint(); },
+      magic: (id = null) => treats.now(id == null ? actors.selfId : id),
       place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, present, wave, feel, offer, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
@@ -222,7 +224,7 @@
     function finished(a) {
       const pair = !!a.along && a.along.t >= ALONG, kind = treats.start(idOf(a), a.eat, pair ? a.along.key : null); if (!kind) return;
       a.patIn = 0.9; if (!a.busy) gesture(a.id, 'absorb');
-      if (a === me) { sound.play(pair ? 'gift' : 'pop'); if (actors.onTreat) actors.onTreat(kind, pair); }
+      if (a === me) { sound.play(pair ? 'gift' : 'pop'); if (actors.onTreat) actors.onTreat(kind, pair, a.eat); }
     }
     const idOf = a => (a === me ? actors.selfId : a.id);
     // How long everybody has been eating, and with whom.
