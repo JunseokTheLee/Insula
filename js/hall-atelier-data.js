@@ -24,7 +24,7 @@
 //   village(anew)    missing: true = there is no village (its option is off, or 0078 has not been applied): show nothing of it. An
 //                    answer is remembered for a minute; village(true) asks again. After it look() knows those homes, too
 //   neighbours()     { ok, homes: [{ person: { id, name, avatar } }] }: the ateliers open to all, the same for everybody, my own
-//                    among them (js/hall-garden-lane.js). What a guest is told, so that is how it is asked: with an account the answer
+//                    among them (js/hall-garden-homes.js). What a guest is told, so that is how it is asked: with an account the answer
 //                    leaves out my own and has those in it that are open to me alone. Remembered for a quarter of an
 //                    hour: whose turn it is changes with the hour only, and a door that has been shut says so itself
 //   list(on)         reason 'signin' | 'off' | 'error'
