@@ -30,8 +30,11 @@
 // WHO MAY COME IN is the owner's choice, made on a card the first time they
 // are inside; until then nobody can. Somebody who is refused learns only that
 // it is shut, never why. An invitation opens no door: whoever is asked round
-// gets the button only when the database lets them in anyway. In the village are
-// those open to everybody whose owners have been told and did not mind.
+// gets the button only when the database lets them in anyway. Whoever closes the
+// card without choosing is asked once more on this browser, after they have
+// furnished the room and saved it (askLater). In the village are those open to
+// everybody, unless their owner would rather not; whoever opened theirs before
+// there was a village is told so once, and can take it off there and then.
 "use strict";
 (function (H) {
   H.atelier = { create };
@@ -42,7 +45,8 @@
   const FRESH = 6000;               // ms the answer at the door is good for
   const KNOWN = 300000;             // ms it is remembered which artists' little doors are there for me
   const TRIES = 4;                  // doors knocked at in a row, when some have been shut meanwhile
-  const ASKED = 'weavo.hall.village.asked.';             // + my id: I have been asked whether mine may be in the village
+  // + my id: what has come up by itself once on this browser and does not again.
+  const ONCE = { told: 'weavo.hall.village.told.', who: 'weavo.hall.atelier.asked.' };       // mine is in the village · who may come in, after saving
   const WHO = [['all', 'people', 'atelierWhoAll', 'atelierWhoAllText'], ['follow', 'heart', 'atelierWhoFollow', 'atelierWhoFollowText'], ['me', 'lock', 'atelierWhoMe', 'atelierWhoMeText']];
 
   function create(h) {
@@ -117,7 +121,7 @@
       if (!photo && H.atelierPhoto) photo = guard(() => H.atelierPhoto.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, look: h.look, paint: h.paint, askSignIn: () => h.ask('polaroid') }));
       if (here.mine && !shop && H.atelierShop) {
         shop = guard(() => H.atelierShop.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, anyOpen: h.anyOpen }));
-        if (shop) { shop.onState = refit; shop.onFruits = n => { if (own) own.fruits = n; if (h.fruits && n != null) h.fruits(n); }; }
+        if (shop) { shop.onState = (state, done) => { const was = here && here.state.level; refit(state); if (done && here) askLater(turn, here.state.level > was); }; shop.onFruits = n => { if (own) own.fruits = n; if (h.fruits && n != null) h.fruits(n); }; }
       }
       if (shop && shop.enter) guard(() => shop.enter({ state: here.state, owned: own && own.owned, fruits: own && own.fruits, mine: here.mine }));
       hang();
@@ -162,17 +166,25 @@
       if (!ids) say(tr('atelierFailed'), 5); else if (!ids.length) say(tr('villageOnlyThis'), 5); else await visitOne(ids);
       if (mine === turn) strolls();
     }
-    // Mine has been open to everybody since before there was a village: may it be in there? Asked once.
+    // Mine has been open to everybody since before there was a village, and is in there: its owner is told once.
     // Closed without an answer it does not come again on this browser: the card of who may come in has it, too.
-    const asks = new Set(), wasAsked = () => { try { return asks.has(me.id) || !!localStorage.getItem(ASKED + me.id); } catch (e) { return asks.has(me.id); } };
-    function setAsked() { asks.add(me.id); try { localStorage.setItem(ASKED + me.id, '1'); } catch (e) { /* once per visit, then */ } }
-    async function putUp(on2) { const r = await village.list(on2); if (r.ok && own) own.village = r.me || { who: 'all', listed: on2, told: true }; return r.ok; }
+    const ups = new Set(), wasUp = what => { try { return ups.has(what + me.id) || !!localStorage.getItem(ONCE[what] + me.id); } catch (e) { return ups.has(what + me.id); } };
+    function isUp(what) { ups.add(what + me.id); try { localStorage.setItem(ONCE[what] + me.id, '1'); } catch (e) { /* once per visit, then */ } }
+    async function putUp(on2) { const r = await village.list(on2); if (r.ok && own) own.village = r.me || { who: 'all', listed: on2, told: true }; return r; }
+    // It is shown there, and its owner does not know. (Not before 0082 has been applied: until then it is not listed.)
+    const untold = () => !!village && !!own && !!own.village && own.village.listed && !own.village.told;
     async function inVillage(mine) {
       const gone = () => mine !== turn || !here || !here.mine; if (!village) return;
-      if (here.state.who !== 'all') { if (opening) { await new Promise(r => setTimeout(r, 1200)); await h.calm(); if (!gone()) askWho(); } return; }
-      if (!own || !own.village || own.village.told || wasAsked()) return;
-      await new Promise(r => setTimeout(r, reduced ? 300 : 1400)); if (gone()) return; await h.calm(); if (gone() || here.state.who !== 'all' || own.village.told || wasAsked()) return;
-      setAsked(); askVillage();
+      if (here.state.who !== 'all' || (opening && own && own.village && !own.village.listed)) { if (opening) { await new Promise(r => setTimeout(r, 1200)); await h.calm(); if (!gone()) askWho(); } return; }
+      if (!untold() || wasUp('told')) return;
+      await new Promise(r => setTimeout(r, reduced ? 300 : 1400)); if (gone()) return; await h.calm(); if (gone() || card.open || here.state.who !== 'all' || !untold() || wasUp('told')) return;
+      isUp('told'); tellVillage();
+    }
+    // Furnished and saved, and nobody can come to see it, for it has not been said who may. Once the room has grown.
+    async function askLater(mine, grew) {
+      const gone = () => mine !== turn || !here || !here.mine || !!here.state.who || wasUp('who'); if (gone()) return;
+      await new Promise(r => setTimeout(r, grew ? 4600 : 1600)); if (gone()) return; await h.calm(); if (gone() || card.open) return;
+      isUp('who'); askWho(null, true);
     }
 
     // ---------- something has been put up ----------
@@ -199,13 +211,13 @@
 
     // ---------- the card: whose door it is open to ----------
     const card = { el: null, open: false, wants: null, timer: 0 };
-    function askWho(gift = null) {
+    function askWho(gift = null, saved = false) {
       if (!here || !here.mine || card.open) return; if (!card.el) build();
       // (whether it is to be in the village: a no from before stays one)
-      const { title, body } = card, now3 = here.state.who; card.wants = now3; card.listed = now3 === 'all' && own && own.village ? own.village.listed : null; const v = own && own.village; card.shows = !v || v.listed || (!v.told && now3 !== 'all'); title.textContent = tr(gift || !now3 ? 'atelierWelcome' : 'atelierWho'); body.textContent = '';
+      const { title, body } = card, now3 = here.state.who, begins = !now3 && !saved; card.wants = now3; card.listed = now3 === 'all' && own && own.village ? own.village.listed : null; const v = own && own.village; card.shows = !v || v.listed || (!v.told && now3 !== 'all'); title.textContent = tr(gift || begins ? 'atelierWelcome' : 'atelierWho'); body.textContent = '';
       if (gift) {
         const box = U.make('div', 'hallhm-gift'); box.append(chip('fruit', tr('atelierGiftFruits', { n: gift.fruits })), chip('sit', tr('atelierGiftStool'))); body.append(U.make('p', 'h-text', tr('atelierWelcomeText')), box);
-      } else if (!now3) body.append(U.make('p', 'h-text', tr('atelierWelcomeText')));
+      } else if (!now3) body.append(U.make('p', 'h-text', tr(saved ? 'atelierWhoYet' : 'atelierWelcomeText')));
       const q = U.make('div', 'hallhm-who'), done = U.button({ cls: 'h-btn main hallhm-done', icon: 'check', text: tr('atelierWhoDone') }, choose); q.setAttribute('role', 'radiogroup'); q.setAttribute('aria-label', tr('atelierWho'));
       const show = () => { for (const b of q.children) b.setAttribute('aria-checked', String(b.dataset.who === card.wants)); done.disabled = !card.wants; if (list) showList(); };
       for (const [who, picture, name, text] of WHO) {
@@ -219,14 +231,15 @@
         q.querySelector('[data-who="all"] small').textContent = tr(known && card.shows ? 'villageWhoAllText' : 'atelierWhoAllText');
       }
       if (list) list.setAttribute('role', 'checkbox');
-      if (gift || !now3) body.append(U.make('h3', '', tr('atelierWho'))); body.append(q, ...(list ? [list] : []), done); show(); showCard(); if (gift) play('gift');
+      if (gift || begins) body.append(U.make('h3', '', tr('atelierWho'))); body.append(q, ...(list ? [list] : []), done); show(); showCard(); if (gift) play('gift');
     }
     function showCard() { const { el, body } = card; clearTimeout(card.timer); el.hidden = false; body.scrollTop = 0; void el.offsetWidth; el.classList.add('on'); card.open = true; cover(); U.dialog(el, { onEscape: closeCard }); }
-    function askVillage() {
+    function tellVillage() {
       if (!here || !here.mine || card.open) return; if (!card.el) build(); const { title, body } = card, row = U.make('div', 'hallhm-two');
-      const say2 = on2 => async () => { if (saving) return; const mine = turn; saving = true; const ok = await putUp(on2); saving = false; if (mine !== turn) return; if (!ok) { toast(tr('atelierWhoFailed')); return; } closeCard(); play('pop'); say(tr(on2 ? 'villageNowIn' : 'villageNowOut'), 5); };
-      title.textContent = tr('villageAsk'); row.append(U.button({ cls: 'h-btn main', icon: 'home', text: tr('villageAskYes') }, say2(true)), U.button({ cls: 'h-btn soft', text: tr('villageAskNo') }, say2(false)));
-      body.replaceChildren(U.make('p', 'h-text', tr('villageAskText')), row); showCard();
+      const fine = () => { if (saving) return; closeCard(); play('pop'); putUp(true); };       // (nothing changes by it: no need to wait, nor to hear that it failed)
+      const off = async () => { if (saving) return; const mine = turn; saving = true; const r = await putUp(false); saving = false; if (mine !== turn) return; if (!r.ok) { toast(tr('atelierWhoFailed')); return; } closeCard(); play('pop'); say(tr('villageNowOut'), 5); };
+      title.textContent = tr('villageTold'); row.append(U.button({ cls: 'h-btn main', icon: 'check', text: tr('villageToldYes') }, fine), U.button({ cls: 'h-btn soft', text: tr('villageToldNo') }, off));
+      body.replaceChildren(U.make('p', 'h-text', tr('villageToldText')), row); showCard();
     }
     function chip(picture, text) { const c = U.make('span', 'hallhm-chip'); c.append(U.icon(picture), U.make('span', '', text)); return c; }
     function build() {
@@ -241,11 +254,12 @@
     let saving = false;
     async function choose() {
       const who = card.wants, mine = turn; if (!who || saving) return; const same = here && here.state.who === who, shows = card.shows, tell = !!village && who === 'all' && (!same || (card.listed !== null && card.listed !== shows));
-      if (same) { if (tell) { saving = true; const ok = await putUp(shows); saving = false; if (mine !== turn || !here) return; if (!ok) { toast(tr('atelierWhoFailed')); return; } play('pop'); say(tr(shows ? 'villageNowIn' : 'villageNowOut'), 5); } closeCard(); return; }
-      saving = true; const r = await D.open(who), listed = r.ok && tell && await putUp(shows); saving = false; if (mine !== turn || !here) return;
+      if (same) { if (tell) { saving = true; const { ok } = await putUp(shows); saving = false; if (mine !== turn || !here) return; if (!ok) { toast(tr('atelierWhoFailed')); return; } play('pop'); say(tr(shows ? 'villageNowIn' : 'villageNowOut'), 5); } else if (who === 'all' && untold()) putUp(true); closeCard(); return; }        // (it has just been read there)
+      // What is not to be in the village is kept out of it before the door opens: an open one is in there by itself.
+      saving = true; const no = tell && !shows ? await putUp(false) : null, r = no && !no.ok && no.reason !== 'off' ? no : await D.open(who), listed = r.ok && tell && shows && (await putUp(true)).ok; saving = false; if (mine !== turn || !here) return;
       if (!r.ok) { toast(tr('atelierWhoFailed')); return; } if (village) village.stale();
       const had = here.state.who; here.state = { ...here.state, who }; if (own) own.state = here.state; closeCard(); if (had) net().act({ type: 'fit' });        // whoever may not be here any more is seen out
-      play('pop'); say(tr({ all: listed && shows ? 'villageNowAll' : 'atelierNowAll', follow: 'atelierNowFollow', me: 'atelierNowMe' }[who]), 5);
+      play('pop'); say(tr({ all: listed ? 'villageNowAll' : 'atelierNowAll', follow: 'atelierNowFollow', me: 'atelierNowMe' }[who]), 5);
     }
 
     // ---------- asking one another round ----------

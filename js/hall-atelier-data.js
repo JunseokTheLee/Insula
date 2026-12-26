@@ -1,7 +1,7 @@
 // Hall.atelierData — ateliers as the database knows them (2026-12-25): what
 // js/hall-atelier-plan.js, "THE FUNCTIONS", promises, got from the functions
-// of supabase/updates/0070_atelier.sql and 0078_atelier_village.sql. No drawing. Needs supabase-client.js,
-// common.js, auth.js, i18n, hall-core.js, hall-atelier-plan.js, hall-data.js.
+// of supabase/updates/0070_atelier.sql, 0078_atelier_village.sql and 0082_atelier_village_open.sql. No
+// drawing. Needs supabase-client.js, common.js, auth.js, i18n, hall-core.js, hall-atelier-plan.js, hall-data.js.
 //
 // Every function resolves, none rejects. While the site option atelierEnabled
 // is off nothing is asked at all; while the SQL has not been applied it is
@@ -19,7 +19,8 @@
 //   buy              reason 'fruits' (too few) | 'full' (H.atelierPlan.SAME of it, or it is free: everybody has just one) |
 //                    'none' (there is no such thing)
 //   hang             reason 'signin' | 'closed' | 'today' (enough for one day in this atelier) | 'full' (the album) | 'off' | 'error'
-//   mine()           also village: { who, listed, told }, or null while there is no village
+//   mine()           also village: { who, listed, told }, or null while there is no village. listed and not told: it is shown there and
+//                    its owner does not know yet; neither: 0082 has not been applied, and it is not shown
 //   village(anew)    missing: true = there is no village (its option is off, or 0078 has not been applied): show nothing of it. An
 //                    answer is remembered for a minute; village(true) asks again. After it look() knows those homes, too
 //   list(on)         reason 'signin' | 'off' | 'error'
