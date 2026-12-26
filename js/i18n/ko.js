@@ -449,7 +449,7 @@ const T = {
   atelierSellNone: '보관함에 바꿀 것이 없어요. 방에서 치우고 완료를 누르면 바꿀 수 있어요', atelierSellPlaced: '완료를 눌러 치운 모습을 저장한 다음에 바꿀 수 있어요', atelierSellLost: '답이 오지 않았어요. 한 번 더 눌러 주세요. 두 번 바뀌지는 않아요', atelierSellFailed: '지금은 바꾸지 못했어요. 잠시 뒤에 다시 해 주세요',
   atelierGroupSeat: '앉을 곳', atelierGroupTable: '탁자', atelierGroupBed: '쉴 곳', atelierGroupShelf: '수납', atelierGroupArt: '작업 도구', atelierGroupLight: '조명', atelierGroupPlant: '식물', atelierGroupPlay: '놀이', atelierGroupWall: '벽 장식', atelierGroupRug: '러그', atelierGroupSurface: '벽지·바닥',
   atelierArrange: '방 꾸미기', atelierArrangeDone: '완료', atelierArrangeCancel: '취소', atelierArrangeTurn: '돌리기', atelierArrangeAway: '치우기', atelierArrangeSaving: '저장 중',
-  atelierArrangeFailed: '저장하지 못했어요. 꾸민 모습은 그대로 있으니 완료를 다시 눌러 주세요', atelierArrangeMissing: '가지고 있지 않은 것이 있어 보관함을 다시 정리했어요. 완료를 다시 눌러 주세요', atelierArrangeLost: '저장하지 못했어요. 꾸미기를 다시 열면 이어서 할 수 있어요', atelierResumed: '꾸미던 모습에서 이어서 해요',
+  atelierArrangeFailed: '저장하지 못했어요. 꾸민 모습은 그대로 있으니 완료를 다시 눌러 주세요', atelierArrangeMissing: '지금 놓을 수 없는 것이 있어 보관함을 다시 정리했어요. 완료를 다시 눌러 주세요', atelierArrangeLost: '저장하지 못했어요. 꾸미기를 다시 열면 이어서 할 수 있어요', atelierResumed: '꾸미던 모습에서 이어서 해요',
   atelierGrowCount: '서로 다른 소품 {n}/{most}', atelierGrowHow: '놓으면 방이 넓어져요', atelierGrowReady: '완료하면 방이 넓어져요!', atelierGrowAll: '서로 다른 소품 {n}가지',
   atelierTray: '무엇을 볼까요', atelierTrayBox: '보관함', atelierTrayUp: '놓은 것', atelierTrayPaper: '벽지', atelierTrayBoards: '바닥', atelierTrayMore: '새로 데려오기', atelierTrayEmpty: '가진 것을 모두 놓았어요', atelierTrayNone: '아직 놓은 것이 없어요',
   atelierNoRoom: '여기에는 빈자리가 없어요', atelierNoRoomFor: '빈자리가 없어요. 다른 것을 조금 치워 주세요: {name}', atelierNoTurn: '돌릴 자리가 모자라요', atelierMostThings: '한 방에는 {n}개까지 놓을 수 있어요',
