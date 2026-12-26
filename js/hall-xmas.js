@@ -1,6 +1,7 @@
 // Hall.xmas — Christmas in the garden (2026-12-25): a tree in the round place
 // in the middle of the first zone, where the yellow flowers grow the rest of
 // the year. Needs hall-core.js (Hall.christmas says whether it is Christmas).
+// Low enough that the sea is seen past it from the way in (SIZE).
 // Used by hall-garden-land.js, hall-world.js (a finger on the tree) and
 // hall-garden-map.js.
 //
@@ -19,11 +20,13 @@
 "use strict";
 (function (H) {
   const { TAU, clamp, lerp, smooth, rng } = H.util;
-  const BLOCK = 1.5, TALL = 4.35;
-  const STEPS = Object.freeze([[1.05, 1.1], [0.85, 2], [0.55, 3], [0.25, TALL]].map(Object.freeze));
+  // It is drawn 4.35 high and put up at SIZE of that, with all that hangs on it and lies round it: every number from
+  // reach down to the lights is as drawn, those said to others and those about the camera are metres in the garden.
+  const SIZE = 0.5, DRAWN = 4.35, BLOCK = 1.5 * SIZE, TALL = DRAWN * SIZE;
+  const STEPS = Object.freeze([[1.05, 1.1], [0.85, 2], [0.55, 3], [0.25, DRAWN]].map(s => Object.freeze(s.map(v => v * SIZE))));
   H.xmas = Object.freeze({ BLOCK, TALL, STEPS, stands: (settings, zone) => zone === 1 && !!H.christmas && H.christmas(settings), build });
 
-  // The outline: how far the tips of the boughs reach at height y. No head of a doll beside it (1.84 m from the middle,
+  // The outline: how far the tips of the boughs reach at height y. No head of a doll beside it (1.09 m from the middle,
   // 0.41 wide) ever touches one.
   const FOOT = 0.72, TOP = 3.72, reach = y => lerp(1.32, 0.2, Math.pow((y - FOOT) / (TOP - FOOT), 0.92));
   const FIR = [0x3f9a5c, 0x37905a, 0x4aa562, 0x449c55], SNOW = 0xf4f6f2;
@@ -32,7 +35,7 @@
 
   function build({ THREE, tools: T, shader, time, x, z }) {
     const root = new THREE.Group(), r = rng(1225), both = T.pair(), { lit } = both, C = new THREE.Color(), A = new THREE.Color(), B = new THREE.Color();
-    root.position.set(x, 0, z);
+    root.position.set(x, 0, z); root.scale.setScalar(SIZE);
     const pick = l => l[Math.floor(r() * l.length)], out = (t, d) => ({ x: Math.sin(t) * d, z: Math.cos(t) * d });
     // Something made on its own, looking toward +z, put up at height y looking outward at angle t and leaning back by `back`.
     function hang(s, t, y, d, back = 0) {
@@ -96,7 +99,7 @@
     {
       const pos = [], index = [], n = 10; for (const d of [1, -1]) { const b = pos.length / 3; pos.push(0, 0, d * 0.1); for (let i = 0; i < n; i++) { const t = i * TAU / n, q = i % 2 ? 0.125 : 0.275; pos.push(Math.sin(t) * q, Math.cos(t) * q, 0); } for (let i = 0; i < n; i++) index.push(b, ...(d > 0 ? [b + 1 + (i + 1) % n, b + 1 + i] : [b + 1 + i, b + 1 + (i + 1) % n])); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(index); const sharp = g.toNonIndexed(); sharp.computeVertexNormals();
-      for (const ry of [0, Math.PI / 2]) lit.add(sharp, null, 0, TALL - 0.27, 0, { ry, paint: (u, v) => C.set(0xffc52e).lerp(A.set(0xfff0a8), Math.max(0, v * 1.6 + 0.35)) });
+      for (const ry of [0, Math.PI / 2]) lit.add(sharp, null, 0, DRAWN - 0.27, 0, { ry, paint: (u, v) => C.set(0xffc52e).lerp(A.set(0xfff0a8), Math.max(0, v * 1.6 + 0.35)) });
     }
 
     // ---- presents at its foot ----
@@ -130,13 +133,13 @@
     root.add(body);
 
     // ---- the lights: a string of them going round and up, each with a rhythm of its own ----
-    // In the matrix of each: where it is; [0].x its size, [1].x where in its rhythm it begins, [2].x how fast it goes.
+    // In the matrix of each: where it is; [0].x its size (in metres), [1].x where in its rhythm it begins, [2].x how fast it goes.
     const N = 84, glow = new THREE.InstancedMesh(T.quad, shader('xmas light', {
       uniforms: { time, uMe, uIn }, transparent: true, depthWrite: false,
       vertexShader: `varying vec2 v; varying float k; varying vec3 tint, at; uniform float time;
         void main() {
           float beat = .5 + .5 * sin(time * instanceMatrix[2].x + instanceMatrix[1].x); k = .3 + .7 * beat * beat; tint = instanceColor; v = uv * 2. - 1.;
-          vec4 e = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); e.xy += position.xy * instanceMatrix[0].x * (.82 + .3 * k); e.z += .07; at = e.xyz; gl_Position = projectionMatrix * e;
+          vec4 e = modelViewMatrix * vec4(instanceMatrix[3].xyz, 1.); e.xy += position.xy * instanceMatrix[0].x * (.82 + .3 * k); e.z += ${(0.07 * SIZE).toFixed(3)}; at = e.xyz; gl_Position = projectionMatrix * e;
         }`,
       fragmentShader: `varying vec2 v; varying float k; varying vec3 tint, at; ${GAP}
         void main() {
@@ -146,18 +149,19 @@
         }`,
     }), N), M = new THREE.Matrix4();
     for (let i = 0; i < N; i++) {
-      const top = i === N - 1, k = i / (N - 2), y = top ? TALL - 0.27 : lerp(0.86, 3.6, k ** 0.86), t = k * TAU * 6.3 + r() * 0.1, d = top ? 0 : reach(y) + 0.03, q = out(t, d), size = top ? 1.25 : 0.25 + r() * 0.07;
-      M.set(size, r() * TAU, top ? 0.9 : 0.9 + r() * 1.7, q.x, 0, 0, 0, y + (top ? 0 : (r() - 0.5) * 0.08), 0, 0, 0, q.z, 0, 0, 0, 1); glow.setMatrixAt(i, M); glow.setColorAt(i, C.set(top ? 0xffdd70 : LIGHTS[i % LIGHTS.length]));
+      const top = i === N - 1, k = i / (N - 2), y = top ? DRAWN - 0.27 : lerp(0.86, 3.6, k ** 0.86), t = k * TAU * 6.3 + r() * 0.1, d = top ? 0 : reach(y) + 0.03, q = out(t, d), size = top ? 1.25 : 0.25 + r() * 0.07;
+      M.set(size * SIZE, r() * TAU, top ? 0.9 : 0.9 + r() * 1.7, q.x, 0, 0, 0, y + (top ? 0 : (r() - 0.5) * 0.08), 0, 0, 0, q.z, 0, 0, 0, 1); glow.setMatrixAt(i, M); glow.setColorAt(i, C.set(top ? 0xffdd70 : LIGHTS[i % LIGHTS.length]));
     }
     T.own(glow); glow.renderOrder = 3; glow.frustumCulled = false; root.add(glow);
 
     // Asked just before drawing, when the camera has its place for this frame.
     let me = null; const chest = new THREE.Vector3();
     body.onBeforeRender = (renderer, scene, camera) => {
-      const e = camera.position; uIn.value = 1 - smooth((Math.hypot(e.x - x, e.z - z) - reach(clamp(e.y, FOOT, TOP)) - 0.45) / 0.6);
+      const e = camera.position, side = Math.max(0, Math.hypot(e.x - x, e.z - z) - reach(clamp(e.y / SIZE, FOOT, TOP)) * SIZE); uIn.value = 1 - smooth((Math.hypot(side, Math.max(0, e.y - TALL)) - 0.45) / 0.6);
       if (me) {
         const u = me.x - e.x, w = me.z - e.z, s = clamp(((x - e.x) * u + (z - e.z) * w) / (u * u + w * w || 1), 0, 1);
-        uIn.value = Math.max(uIn.value, 1 - smooth((Math.hypot(e.x + u * s - x, e.z + w * s - z) - 0.95) / 0.75));      // (a doll beside it is 1.84 from the middle)
+        // (a doll beside it is 1.09 from the middle; and from high above one looks over it)
+        uIn.value = Math.max(uIn.value, (1 - smooth((Math.hypot(e.x + u * s - x, e.z + w * s - z) - 0.95 * SIZE) / (0.75 * SIZE))) * (1 - smooth((e.y + (0.72 - e.y) * s - TALL) / 0.3)));
         chest.set(me.x, 0.72, me.z).applyMatrix4(camera.matrixWorldInverse); uMe.value.set(chest.x, chest.y, -chest.z);
       } else uMe.value.set(0, 0, 0);
     };
