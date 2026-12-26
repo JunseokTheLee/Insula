@@ -200,6 +200,7 @@ const T = {
   hallNextRoom: 'On to the next room: {room}', hallPrevRoom: 'Back to the room before: {room}', hallRoomWork: '{room} · {n} artwork', hallRoomWorks: '{room} · {n} artworks', hallIntoWork: 'See {n} artwork', hallIntoWorks: 'See {n} artworks',
   hallUnzoom: 'Pinch in with two fingers to go back to the usual size',
   hallHintStart: 'Tap to walk there, drag to look around',
+  hallSkyPetals: 'Petals are drifting by', hallSkyRain: 'Rain and sunshine at once', hallSkyBow: 'A rainbow is out', hallSkyDusk: 'The sun is going down', hallSkyStars: 'The stars are out',
   hallHintWalk: 'Walking over to the artwork', hallHintSoak: 'Stay a moment to take on its colors', hallHintArt: 'Tap the picture to see it large',
   // the ateliers' village (js/hall-village-plan.js): keys begin with lot
   lotVillage: 'Atelier Village', lotVillageN: 'Atelier Village {n}', lotFree: 'A free lot', lotShut: 'The door is closed at the moment', lotYard: '{name}’s garden', lotYardMine: 'My garden',

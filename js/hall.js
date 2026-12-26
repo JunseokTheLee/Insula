@@ -1126,6 +1126,7 @@
     if (Math.hypot(world.walk().x, world.walk().z) > 0.08) craving = wish = null;
     if (craving && !m.path && !m.hop && !m.walking && !busy) { const { key, tries } = craving; craving = null; haveSnack(key, tries); }
     if (wish) seek();
+    skyNews(dt, open || moving || guide.on || arranging() || fresh || !!m.petting || !!eating || !!m.hop || garden.holding || activity.resting || performance.now() < saidUntil);
     // The controls.
     const some = offers(m), news = fresh || performance.now() < saidUntil;
     $('hallFlower').classList.toggle('dim', !art || !flowerState(art.work).can);
@@ -1135,6 +1136,18 @@
       : fresh ? tr('hallHintSoak') : art && !garden.holding ? tr('hallHintArt') : door ? tr(door.inside ? 'hallHintDoorIn' : 'hallHintDoor', { title: door.title }) : life.hint() || atelier.hint() || pads.hint() || village.hint() || garden.hint() || (box.on && room.kind !== 'atelier' ? tr(room.id === me.id ? 'hallPresentBoxMine' : 'hallPresentBoxHint') : tr('hallHintStart')));
     hintLine.style.transform = `scaleX(${fresh ? clamp(soakFor / look, 0, 1) : 0})`; hintText.parentElement.classList.toggle('quiet', some && !news);
     hintText.parentElement.classList.toggle('idle', !news && known3(hintText.textContent));
+  }
+  // The sky has changed (js/hall-sky-plan.js): one line while I am out there and at nothing else, or never. That the stars are out is also said to whoever comes
+  // out later. Of rain and petals nothing is said where neither falls. The plain sky and the morning come unannounced.
+  const SKY = { ...(!reduced && { petals: 'hallSkyPetals', rain: 'hallSkyRain' }), bow: 'hallSkyBow', dusk: 'hallSkyDusk', stars: 'hallSkyStars' }, skySaid = new Map();
+  let skyKind = null, skyNew = null, skyFor = 0, skyWait = 0;       // skyNew: still to be said; skyFor: for how long it could have been
+  function skyNews(dt, busy1) {
+    if (!H.sky || !H.sky.on(settings) || (skyWait -= dt) > 0) return; skyWait = 0.5;
+    const { kind, since, left } = H.sky.at(settings), out = room.kind === 'garden';
+    if (kind !== skyKind) { skyNew = kind === 'stars' || (out && skyKind) ? kind : null; skyKind = kind; skyFor = 0; }
+    if (!skyNew || !out || since < Math.min(4, (since + left) / 5)) return;                       // (half of the change is still to come)
+    const key = SKY[skyNew], n = skySaid.get(key) || 0; if (!key || n >= 3 || (skyFor += 0.5) > 15) { skyNew = null; return; }
+    if (busy1 || skyFor < 2.5) return; skySaid.set(key, n + 1); skyNew = null; say(tr(key), 5);
   }
   // What is always said has been read after a few seconds, and need not come up
   // a fourth time: on an upright phone it then makes room (css/hall.css).
