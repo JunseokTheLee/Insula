@@ -3,9 +3,10 @@
 // and then one before the visitor's eyes is an animal for a while. Needs
 // hall-core.js. Used by js/hall-garden-land.js only.
 //
-// Hall.clouds.create({ THREE, brush, time, reduced, shader, own }) -> clouds
+// Hall.clouds.create({ THREE, brush, time, reduced, shader, own, mood }) -> clouds
 //      brush: the garden's tile of brushwork (b: soft noise, g: grains) · time: its uniform
 //      shader(kind, options), own(thing): the garden's ways of making a material and freeing things
+//      mood: { mood, orb }, the uniforms of the changing sky (js/hall-sky-paint.js), shared with the sky; without it they stay as by day
 //   clouds.group              to be drawn after the sky, which lies behind everything
 //   clouds.spots              Vector4 each: direction, height, half width, half height, in degrees.
 //                             The painted clouds give way there (the sky's shader)
@@ -68,7 +69,8 @@
       vec3 out0 = vec3(sin(a) * cos(u), sin(u), -cos(a) * cos(u)), right = vec3(cos(a), 0., sin(a)), upward = vec3(-sin(a) * sin(u), cos(u), cos(a) * sin(u));
       vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * (out0 + (right * p.x + upward * p.y) * size.x) * 100., 1.); gl_Position = vec4(q.xy, q.w * .9999, q.w);
     }`;
-  const FRAGMENT = `uniform sampler2D brush; uniform vec3 puffs[${PUFFS}]; uniform vec3 face[5]; uniform float rough, shown, seed, time; varying vec2 p;
+  const FRAGMENT = `${H.skyPaint ? H.skyPaint.GLSL : ''}
+    uniform sampler2D brush; uniform vec3 puffs[${PUFFS}]; uniform vec3 face[5]; uniform float rough, shown, seed, time; varying vec2 p;
     float mark(vec2 q, vec3 m) { return m.z > 0. ? smoothstep(1.12, .88, length((q - m.xy) / m.z)) : 0.; }
     void main() {
       vec2 w = p * .21 + seed; float t = time * .0035;
@@ -86,6 +88,7 @@
       float dabs = texture2D(brush, p * vec2(.42, .62) + seed).b - .5, light = dot(n, normalize(vec3(.32, .8, .42))) * .62 + .3 + p.y * .2 + dabs * .42 + fine.x * .22;
       vec3 col = mix(vec3(.63, .73, .95), vec3(.76, .80, .96), smoothstep(.10, .20, light)); col = mix(col, vec3(.90, .89, .955), smoothstep(.34, .42, light)); col = mix(col, vec3(.965, .945, .945), smoothstep(.54, .62, light)); col = mix(col, vec3(1., .985, .965), smoothstep(.78, .86, light));
       col *= 1. + (texture2D(brush, p * vec2(.9, 1.5) + seed).b - .5) * .07;
+      ${H.skyPaint ? 'if (moody()) col = paintCloud(col, smoothstep(.08, .9, light)) * (1. + dabs * .12);' : ''}
       if (shown > 0.) {
         vec2 f = p + fine * .02;
         col = mix(col, vec3(1., .72, .72), .62 * shown * max(mark(f, face[2]), mark(f, face[3]))); col = mix(col, face[4].z > .07 ? vec3(1., .78, .47) : vec3(.55, .54, .72), .85 * shown * mark(f, face[4]));
@@ -95,12 +98,13 @@
       #include <colorspace_fragment>
     }`;
 
-  function create({ THREE, brush, time, reduced, shader, own }) {
+  function create({ THREE, brush, time, reduced, shader, own, mood }) {
+    if (!mood && H.skyPaint) mood = H.skyPaint.uniforms(THREE);
     const half = c => [0, 1].map(i => lerp(c.from.half[i], c.to.half[i], smooth(c.t)));
     const group = new THREE.Group(), square = own(new THREE.PlaneGeometry(2.7, 2.2)), list = [], spots = [], dir = new THREE.Vector3(), bag = []; let wait = any(FIRST), look = 0;
     for (let i = 0; i < COUNT; i++) {
       const s = plain(), c = { az: -168 + i * 360 / COUNT + (Math.random() - 0.5) * 12, up: 9.7 + Math.random() * 1.4, size: 7.6 + Math.random() * 1.6, from: s, to: s, t: 1, left: any(DRIFT) * Math.random(), beast: false, turn: Math.random() * TAU, spot: new THREE.Vector4() };
-      const u = { brush: { value: brush }, puffs: { value: s.balls.map(b => new THREE.Vector3(...b)) }, face: { value: Array.from({ length: 5 }, () => new THREE.Vector3()) }, rough: { value: 1 }, shown: { value: 0 }, seed: { value: Math.random() }, time, at: { value: new THREE.Vector2(c.az, c.up) }, size: { value: new THREE.Vector2(Math.tan(c.size * DEG), 0) } };
+      const u = { brush: { value: brush }, puffs: { value: s.balls.map(b => new THREE.Vector3(...b)) }, face: { value: Array.from({ length: 5 }, () => new THREE.Vector3()) }, rough: { value: 1 }, shown: { value: 0 }, seed: { value: Math.random() }, time, ...mood, at: { value: new THREE.Vector2(c.az, c.up) }, size: { value: new THREE.Vector2(Math.tan(c.size * DEG), 0) } };
       c.u = u; c.mesh = new THREE.Mesh(square, shader('garden cloud', { uniforms: u, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false })); c.mesh.frustumCulled = false; c.mesh.renderOrder = 10; group.add(c.mesh); list.push(c); spots.push(c.spot); shape(c, 0);
     }
     function become(c, s, beast) { c.from = { balls: c.u.puffs.value.map(v => [v.x, v.y, v.z]), half: half(c) }; c.to = { ...s, balls: matched(c.from.balls, s.balls) }; c.was = c.beast; c.beast = beast; c.t = 0; if (beast) s.face.forEach((f, i) => c.u.face.value[i].set(...f)); c.left = beast ? STAY + CHANGE : CHANGE + any(DRIFT); }

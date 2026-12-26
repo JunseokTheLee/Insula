@@ -7,6 +7,7 @@
 // Hall.ships.GLSL     put into the fragment shader that paints the sea, before main():
 //        vec4 aShip(vec2 at, float time)      premultiplied colour of whatever of the ship or the diver shows
 //        at `at`: x along the horizon, y above it, in the view's own units
+//        vec3 aLantern(vec2 at)     to be added after dark: the ship's lantern and its light on the water
 // Hall.ships.create({ THREE, reach, clear, low, size, speed, first }) -> ships
 //        reach [from, to]: the stretch of sea it crosses, one way or the other
 //        clear: it comes out of the haze, and goes into it, over so much of either end
@@ -58,7 +59,12 @@
       foam = clamp(foam, 0., 1.) * .85; c = c * (1. - foam) + vec4(foam);
       return c * ship.w;
     }
-    vec4 aShip(vec2 at, float time) { vec4 d = aDiver(at, time); return oneShip(at, time) * (1. - d.a) + d; }`;
+    vec4 aShip(vec2 at, float time) { vec4 d = aDiver(at, time); return oneShip(at, time) * (1. - d.a) + d; }
+    vec3 aLantern(vec2 at) {
+      vec2 p = vec2((at.x - ship.x) * ship.y, at.y + hull.x) / hull.y; if (ship.w <= 0. || abs(p.x) > 1.2 || abs(p.y) > 1.2) return vec3(0.);
+      vec2 d = p.y > 0. ? p - vec2(.16, .24) : vec2(p.x - .16, (p.y + .20) * .55); float l = dot(d, d);
+      return vec3(1., .80, .45) * (p.y > 0. ? .85 * exp(-l * 260.) + .30 * exp(-l * 14.) : .34 * exp(-l * 34.)) * ship.w;
+    }`;
 
   // ---------- the pictures ----------
   // Each looks to the right, its waterline WATER above the bottom of its square. Soft warm outlines and visible strokes
@@ -189,5 +195,5 @@
       },
     };
   }
-  H.ships = { GLSL, KINDS, create, draw };
+  H.ships = { GLSL, LANTERN: true, KINDS, create, draw };
 })(window.Hall);

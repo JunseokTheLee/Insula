@@ -1,6 +1,7 @@
 // Hall.window — the arched windows in the hall's walls and the sea of Jeju
 // outside them, always moving a little (2026-12-24). Needs hall-core.js. Uses
-// hall-ships.js, when it is there: now and then a small ship sails past.
+// hall-ships.js, when it is there: now and then a small ship sails past; and
+// hall-sky-paint.js for the changing sky.
 //
 // Hall.window.SIZE   { w: 1.3, h: 2.99, sill: 0.66, depth: 0.36 } metres: the opening's width, its
 //                    height up to the top of the arch, how high its bottom edge is above the
@@ -16,6 +17,8 @@
 //                    wall's inner face; the room is at +z, the outside at -z. The sill stands
 //                    0.16 out into the room and 0.14 past the opening on either side.
 //   windows.update(dt)   moves the sea, the clouds, the glints and the ship in every window at once
+//   windows.sky(state)   the same sky as outdoors (js/hall-sky-plan.js, js/hall-sky-paint.js), in every window at once: evening, stars,
+//                    rainbow. Uniforms only, each frame if one likes; null: a clear day
 //   windows.dispose()
 //
 // A window is two draw calls: the frame (flat baked colours — which side of
@@ -143,10 +146,14 @@
   // The ship keeps to the coast's own metres (`x + vSpot.y`), which run on from window to window: the one that leaves
   // this window comes into the next. They reach from about 3.3 to 9.4 in the outermost windows, seen as aslant as can be.
   const SAILS = { reach: [3, 9.7], clear: 0.5, low: [0.10, 0.22], size: 0.64, speed: 0.07, first: 10 };
+  // The changing sky is measured in degrees, as the garden's is (17.07 px each in the same painting), along the coast's own metres.
+  const DEG = 175 / 17.07, ORBS = { bow: 5.3 * DEG, sun: 6.55 * DEG, moon: 6.6 * DEG };
   const FRAGMENT = /* glsl */`
     uniform sampler2D sky, sea, land, front, dabs;
     uniform float time, drift;
     ${H.ships ? H.ships.GLSL : ''}
+    #define SUN_UP 8.8      // over the hills of this coast
+    ${H.skyPaint ? H.skyPaint.GLSL : ''}
     varying vec2 vAt, vSlope;
     varying vec3 vSpot;
     const float FAR = 2.5, SHORE = 1.1, NEAR = 0.6;    // how far behind the pane things stand, metres
@@ -194,11 +201,25 @@
       float turn = sin(time * 0.85 + dab.b * 25.0 + seaX * 0.8);
       water += vec3(1.0, 0.97, 0.86) * dab.g * smoothstep(0.70, 1.0, turn) * (1.0 - 0.3 * near);
 
-      col = mix(water * (1.0 - hill.a * 0.30 * exp(-down * 7.0)), mix(col, vec3(0.80, 0.93, 0.99), 0.35 * exp(-max(up, 0.0) * 5.0)) * (1.0 - hill.a) + hill.rgb, isSky);
+      vec3 haze = vec3(0.80, 0.93, 0.99);
+${H.skyPaint ? `
+      if (moody()) {
+        vec2 at = vec2(x + vSpot.y, up) * ${DEG.toFixed(3)}; float px = fwidth(at.y);
+        // How much of what is painted here is cloud: whatever is less blue than the painting's own sky at this height.
+        float red = mix(.53, mix(.45, mix(.28, .205, smoothstep(22., 44., at.y)), smoothstep(9., 22., at.y)), smoothstep(0., 9., at.y)), lum = dot(col, vec3(.3, .59, .11));
+        col = paintSky(col, vec2(at.x, max(at.y, 0.)), smoothstep(.07, .30, col.r - red), smoothstep(.76, .92, lum), dab.r - .5, px, time);
+        vec4 arc = rainbow(at, 0.); col = mix(col, arc.rgb, arc.a);
+        water = paintSea(water, vec2(at.x, down * ${DEG.toFixed(3)}), row, texture2D(dabs, vec2(seaAt.x * .9, row * .21)).r - .5, time);
+        haze = paintAir(haze); hill.rgb = mix(hill.rgb * dayLight(), haze * hill.a, .12); wall.rgb *= dayLight();
+      }` : ''}
+
+      col = mix(water * (1.0 - hill.a * 0.30 * exp(-down * 7.0)), mix(col, haze, 0.35 * exp(-max(up, 0.0) * 5.0)) * (1.0 - hill.a) + hill.rgb, isSky);
 ${H.ships ? `
       // A ship, in front of the coast; the air between takes a little of its colour.
       vec4 boat = aShip(vec2(x + vSpot.y, up), time);
-      col = col * (1.0 - boat.a) + mix(boat.rgb, vec3(0.80, 0.93, 0.99) * boat.a, 0.06);` : ''}
+      ${H.skyPaint ? 'if (moody()) boat.rgb *= dayLight();' : ''}
+      col = col * (1.0 - boat.a) + mix(boat.rgb, haze * boat.a, 0.06);
+      ${H.skyPaint && H.ships.LANTERN ? 'if (mood.y > 0.) col += aLantern(vec2(x + vSpot.y, up)) * mood.y;' : ''}` : ''}
       col = col * (1.0 - wall.a) + wall.rgb * 1.08;
       col += (dab.r - 0.5) * mix(0.17, 0.12, wall.a);
       col = mix(col, vec3(1.0, 0.95, 0.84), 0.05);   // the room's warm light in the air between
@@ -273,6 +294,7 @@ ${H.ships ? `
     };
     const ships = H.ships ? H.ships.create({ THREE, ...SAILS }) : null;
     if (ships) Object.assign(uniforms, ships.uniforms);
+    const mood = H.skyPaint ? H.skyPaint.uniforms(THREE, ORBS) : null; if (mood) Object.assign(uniforms, mood);
     const view = new THREE.ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: FRAGMENT, toneMapped: false });
     const wood = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
     view.userData.shared = wood.userData.shared = true;
@@ -301,6 +323,7 @@ ${H.ships ? `
         uniforms.drift.value = (uniforms.drift.value + dt * 0.012) % (PIC.w / 175);
         if (ships) ships.update(dt);
       },
+      sky(state) { if (mood) H.skyPaint.put(mood, state); },
       dispose() {
         if (gone) return;
         gone = true;
