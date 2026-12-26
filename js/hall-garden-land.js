@@ -12,7 +12,7 @@
 //      are there (js/hall-garden-pads.js puts them up). arts: the two pictures on easels
 //      (js/hall-garden-easels.js); each hangs on a face of its own, in faces but not in walls
 //      For an ateliers' village (js/hall-village-plan.js) the same, with its own paths and gates and
-//      without the hall; there also village: { n, homes, lots } and lots: [{ n, blocks, nodes, pot,
+//      without the hall; there also village: Hall.village with n, its number, and homes; and lots: [{ n, blocks, nodes, pot,
 //      home }], what stands on each lot while it is somebody's, and fixed: the blocks without those
 // Hall.gardenLand.grown(plants, gap, benches) -> { blocks, trees, benches, signs }
 //      what the plants of a zone add to it: pure, the same list gives everybody the same
@@ -96,8 +96,8 @@
   // and one before the sea.
   const V = H.village || null, FENCE = 0.06;      // half as thick as one walks round it
   const VBENCHES = [['s', 0, -14.95, 2, 3], ['c', 3.3, 0.6, 3, 3]];
-  const VTHINGS = [['well', 0, 0.6, 0.72], ['jar', -0.98, 0.98, 0.24], ['tower', 16.95, 4.75, 0.72], ['tower', -16.9, -12.4, 0.72],
-    ['rock', 16.9, -11.4, 0.6], ['rock', 16.2, -12.5, 0.4], ['rock', -16.95, 14.3, 0.6], ['rock', -16, 14.95, 0.4], ['rock', 5.6, -14.8, 0.5], ['rock', -4.9, -14.85, 0.42], ['rock', 17.1, 14.2, 0.5], ['rock', -16.95, -2.5, 0.4]];
+  const VTHINGS = [['well', 0, 0.6, 0.72], ['jar', -0.98, 0.98, 0.24], ['tower', 17, 5.05, 0.72], ['tower', -16.9, -12.4, 0.72],
+    ['rock', 16.9, -11.4, 0.6], ['rock', 16.2, -12.5, 0.4], ['rock', -16.95, 14.3, 0.6], ['rock', -16, 14.95, 0.4], ['rock', 5.6, -14.8, 0.5], ['rock', -4.9, -14.85, 0.42], ['rock', 17.1, 14.2, 0.5], ['rock', -17.05, -3.9, 0.4]];
   // What stands on a lot as long as somebody lives there: the house, and the fence with its gap. nodes: where one turns on the way in or round it.
   function lotOf(k, i) {
     const { YARD, HOUSE } = V, a = YARD.w / 2, g = YARD.gap / 2 + FENCE, h = HOUSE.w / 2, at = (u, d) => V.at(k, u, d), home = V.home(k), out = 0.44;
@@ -137,7 +137,7 @@
     const walls = [wall('next', -PI / 2, 2.6, 2.9, zone(n > 101 ? n - 1 : 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 4)];
     const benches = VBENCHES.map(b => bench(...b)), pots = VTHINGS.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r })), lots = V.LOTS.map(lotOf), homes = lots.map(k => k.home);
     const fixed = [...benches.map(b => b.block), ...walls.filter(w => w.items.length).flatMap(posts), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r }))];
-    return Object.assign({ W, D, room, walls, islands: [], faces: walls.slice(), arts: [], doors, windows: [], intro: null, benches, rugs: [], pots: [...pots, ...lots.map(k => k.pot)], pads: [], seats: benches.flatMap(b => b.seats), lane: null, lots, homes, village: { n: V.of(n), homes, lots: V.LOTS },
+    return Object.assign({ W, D, room, walls, islands: [], faces: walls.slice(), arts: [], doors, windows: [], intro: null, benches, rugs: [], pots: [...pots, ...lots.map(k => k.pot)], pads: [], seats: benches.flatMap(b => b.seats), lane: null, lots, homes, village: { ...V, n: V.of(n), homes },
       fixed, blocks: [...fixed, ...lots.flatMap(k => k.blocks)] }, places(n));
   }
 
@@ -169,8 +169,8 @@
       const free = (x, z, r) => Math.abs(x) < W / 2 - r - 0.2 && Math.abs(z) < D / 2 - r - 0.2 && stuff.every(b => gapTo(b, x, z) > r + 0.02) && !(town && onLot(x, z, r)) && site.PLOTS.every(q => Math.hypot(q.x - x, q.z - z) > Math.max(G.ROOM[q.size].block, 0.25) + r);
       const seen = [];
       for (let x = -17; x <= 17; x += 0.5) for (let z = -15; z <= 15; z += 0.5) {
-        const off = offPath(x, z);
-        if (off < 0.45 || offBed(x, z) < 0.3 || !free(x, z, H.BODY_R + 0.04) || feet.some(q => Math.hypot(q.x - x, q.z - z) < 0.75) || gates.some(q => Math.hypot(q.x - x, q.z - z) < 2.6)) continue;
+        if (gates.some(q => Math.hypot(q.x - x, q.z - z) < 2.6) || !free(x, z, H.BODY_R + 0.04) || feet.some(q => Math.hypot(q.x - x, q.z - z) < 0.75) || offBed(x, z) < 0.3) continue;
+        const off = offPath(x, z); if (off < 0.45) continue;           // (last: it takes the longest to find out)
         // Best beside something: a bench, a rock, the edge of a bed, the foot of the wall — but where it is seen from a path.
         const by = Math.min(...stuff.map(b => gapTo(b, x, z))), wall = Math.min(W / 2 - Math.abs(x), D / 2 - Math.abs(z));
         seen.push({ x, z, good: (by < 0.75 ? 2 : 0) + (offBed(x, z) < 0.7 ? 1.4 : 0) + (wall < 1.2 ? 0.8 : 0) - Math.max(0, off - 1.8) * 0.7 });

@@ -59,9 +59,11 @@
 // side; from there on every further village lies beyond the left gate of the one before. While there is a village the lane's
 // three houses and both its signs are gone from the garden (gardenPlan.lane() -> null): the houses are here. My big tree stays, as a short cut.
 //
-// IN hall-world.js. p.homes are the ten houses; world.lots = [{ n, state, person, yard… }] as set with world.setLots(lots): what
-// it means for the houses (names, lights, doors: through setHomes) and for the lots (free ones show a small seedling in a stitched
-// ring while I may choose). world.pick() also answers { kind: 'lot', lot } on a free lot, and 'home' as in the lane.
+// IN hall-world.js. p.homes are the ten houses; world.lots = [{ n, state, person, x, z, yaw, home }]. world.setLots(lots, { choosing,
+// room }) says whose they are (it can be told before that room is opened): names, lights and doors of the houses, what is in the way,
+// and that free ones show a small seedling in a stitched ring while I may choose. Until then all ten are as 'shut', so that the
+// ground is the same for everybody. world.pick() also answers { kind: 'lot', lot, x, z } on a free lot while I may choose, and 'home'
+// or 'door' as in the lane. One goes in and out of a yard through its gap only: the fence is rails in p.lots[i].blocks { a, b, r }.
 //
 // Hall.villageHomes.build({ THREE, tools, root, village, reduced }) -> homes      the interface of Hall.gardenHomes.build
 //        (set, inside, update, away, busy, dispose), and lots([state × 10], choosing): the fence and house of each: 'free' = only stitched
