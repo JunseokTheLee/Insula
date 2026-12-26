@@ -198,16 +198,35 @@
   let arrival = 0;
   async function arrive() {
     if (!member()) return;
-    const turn = ++arrival, gone = () => turn !== arrival || !member(), first = /^(flower|view)/;
+    const turn = ++arrival, gone = () => turn !== arrival || !member(), first = /^(flower|view)/, gave = giveFruits(); fruits = null;
     await calm(); if (gone()) return;
     if (back) say(tr('hallBack', { name: H.data.myName() }), 4);
     await pause(back ? 900 : 1800); if (gone()) return;
     if (back && back.want && first.test(back.want.kind)) { await calm(); if (gone()) return; await resume(pickUp()); await pause(2600); if (gone()) return; }
+    const got = await gave; if (gone()) return; fruits = got;
     await present(gone); if (gone()) return; await christmas(gone); if (gone()) return; const opened = new Promise(r => unpack(0, r));
+    if (fruits) { await opened; if (gone()) return; await calm(); if (gone()) return; const f = fruitCard(); if (f.fruits) { cover(); await toAtelier(await join.gift([], f)); if (gone()) return; } }
     if (back) { await calm(); if (gone()) return; await resume(pickUp()); }
     // Last of all who would like me to come and see them: it leads away from here.
     await opened; await pause(700); if (gone()) return; const all = letters; letters = false; if (atelier.lettersCame) await atelier.lettersCame(gone, all);
   }
+  // The picture fruits everybody gets once (updates/0100_fruit_welcome.sql). They are mine as soon as I am here; what is said
+  // about them goes on the first card that comes anyway — the welcome present, Christmas, what others have given me — and
+  // only when there is none it is a card of its own.
+  let fruits = null;                // { n, have }: they are mine, and their card has not been up
+  async function giveFruits() {
+    if (!mine.ready || !mine.fruits || !H.data.fruitGift) return null;
+    const r = await H.data.fruitGift(); if (!r.ok) return null; if (r.have != null && H.fruits) H.fruits.set(r.have); return r;
+  }
+  // Asked for as a card opens: what it says of them. That is their card, then.
+  // others: that card is about what others have given me, so it says whom these are from.
+  function fruitCard(others = false) {
+    const f = fruits; if (!f) return {}; fruits = null; H.data.fruitGiftSeen(); mine.fruits = 0;
+    if (H.fruits && f.have != null && H.fruits.have === f.have - f.n) H.fruits.set(f.have);       // (an answer from before has come in between)
+    const use = tr(!atelier.on ? 'hallPresentFruitKept' : H.yardData && H.yardData.hasYards(settings) ? 'fruitGiftYard' : 'fruitGiftText');
+    return { fruits: f.n, use: others ? `${tr('fruitGiftFrom', { n: f.n })} ${use}` : use, go: !!atelier.on && !(back && back.want) && !(room.kind === 'atelier' && room.mine) };
+  }
+  async function toAtelier(way) { if (way !== 'atelier') return; goTo('atelier'); for (let i = 0; i < 60 && (moving || !(room.kind === 'atelier' && room.mine)); i++) await pause(100); }       // (its door asks the database first)
   let letters = params.has('letters');      // that is what I have come for: also those I have seen
   async function resume(want) {
     if (!want) return;
@@ -231,7 +250,7 @@
     const items = [...(kept ? [kept] : []), ...(r && r.ok ? r.items : [])]; if (!items.length || gone()) return;
     for (const { key, qty } of items) mine.items.set(key, (mine.items.get(key) || 0) + qty);
     await calm(); if (gone()) return;
-    cover(); await join.gift(items, { kept: !!kept });
+    cover(); await toAtelier(await join.gift(items, { kept: !!kept, ...fruitCard() }));
   }
 
   // The Christmas present (js/hall-xmas.js), after the welcome present. It is told that it has been seen once the card
@@ -242,7 +261,7 @@
     const r = await H.data.christmas(); if (!r || !r.ok || !r.items.length || gone()) return;
     if (!await recount()) for (const { key } of r.items) mine.items.set(key, mine.items.get(key) || 1);
     await pause(500); if (gone()) return; await calm(); if (gone()) return;
-    cover(); const answer = parcel.arrived(r.items, { title: tr('hallXmasCame'), line: tr('hallXmasFrom') }); H.data.christmasSeen(); tryOn(await answer);
+    cover(); const answer = parcel.arrived(r.items, { title: tr('hallXmasCame'), line: tr('hallXmasFrom'), ...fruitCard() }); H.data.christmasSeen(); tryOn(await answer);
   }
 
   // ---------- boot ----------
@@ -912,7 +931,7 @@
         if (H.fruits && list.some(p => p.key === 'fruit')) H.fruits.load(true);
         if (greet) await Promise.race([pause(2500), Promise.all(list.map(async p => { if (p.from && !isUserBlocked(p.from)) p.who = await greet.name(p.from); }))]);
         await calm(); if (me.id !== id) return;
-        cover(); const answer = parcel.arrived(list); seen(); tryOn(await answer);
+        cover(); const answer = parcel.arrived(list, fruitCard(true)); seen(); tryOn(await answer);
       }
       seen(); await pause(4000);
     } catch (e) { console.error('hall presents error:', e); } finally { unpacking = false; seen(); if (again) { again = false; unpack(); } }

@@ -22,9 +22,10 @@
 //       sheet goes at once and the answer waits for give(): the key if it was given after
 //       all, null (and a toast that says why) if not.
 //       (a present of fruits, below: { key: 'fruit', n, … })
-//   gift.arrived(list, { title, line })  -> Promise<key | null>   list: [{ key, by: 'near' | 'room' | 'atelier', from, who }]; from, who: the giver's id and
+//   gift.arrived(list, { title, line, fruits, use })  -> Promise<key | null>   list: [{ key, by: 'near' | 'room' | 'atelier', from, who }]; from, who: the giver's id and
 //       name, as far as they are known
 //       title, line: what the card says instead of who it is from (the Christmas present)
+//       fruits, use: so many picture fruits of Weavo's come on the same card, and what it says about them
 //       Resolves to the key of something to be put on at once, or null.
 //   gift.isOpen · gift.close()
 //   gift.onClose = () => {}   whenever the sheet or the card goes away, before its promise is
@@ -194,10 +195,11 @@
     let width = 0; addEventListener('resize', () => { if (width === innerWidth) return; width = innerWidth; if (now && now.fit) now.fit(); });
 
     // ---------- something has been given to me ----------
-    function arrived(list, { title: heading = null, line = null } = {}) {
+    function arrived(list, { title: heading = null, line = null, fruits = 0, use = '' } = {}) {
       const got = (list || []).filter(g => g && g.key), count = new Map(); for (const { key, n } of got) count.set(key, (count.get(key) || 0) + (key === 'fruit' && n || 1));
       if (!count.size) { if (!now && gift.onClose) gift.onClose(); return Promise.resolve(null); }
       const { answered } = show('got', heading || tr('hallPresentCame')), ways = new Set(got.map(g => (['room', 'atelier'].includes(g.by) ? g.by : 'near'))), way = ways.size === 1 ? [...ways][0] : ways.has('atelier') ? 'many' : 'both'; title.prepend(icon('gift'));
+      if (fruits) count.set('fruit', (count.get('fruit') || 0) + fruits);
       // Things to wear first: one of them can be tried on at once.
       const keys = [...count.keys()], wear = keys.filter(k => wearable(window.hallItem(k))), all = [...wear, ...keys.filter(k => !wear.includes(k))];
       let chosen = wear[0] || null; const picking = wear.length > 1, picks = [];
@@ -217,7 +219,7 @@
       // By name when that is known: the first of them, and how many more there are.
       const givers = [...new Map(got.map(g => [g.from || '', g.who || ''])).values()], name = givers.find(Boolean), rest = givers.length - 1;
       const who = make('p', 'hallpr-who', line || (name ? tr(rest ? 'hallPresentFromMany' : { room: 'hallPresentFromRoom', atelier: 'atelierGiftFrom' }[way] || 'hallPresentFrom', { name, n: rest }) : tr({ near: 'hallPresentByNear', room: 'hallPresentByRoom', atelier: 'atelierGiftBy', both: 'hallPresentByBoth', many: 'atelierGiftByMany' }[way]))), more = make('p', 'h-text hallj-text', tr(picking ? 'hallPresentPickOne' : 'hallPresentKept'));
-      if (all.every(k => k === 'fruit')) more.textContent = tr('hallPresentFruitKept');
+      if (all.every(k => k === 'fruit')) more.textContent = tr('hallPresentFruitKept'); if (fruits) more.append(make('span', 'hallj-use', use));
       if (chosen) row.append(button({ cls: 'h-btn main', icon: 'hanger', text: tr('hallPresentTry') }, () => { sound.play('pop'); close(chosen); }));
       row.append(button({ cls: `h-btn${chosen ? '' : ' main'}`, icon: chosen ? null : 'heart', text: tr('hallPresentThanks') }, () => { sound.play('pop'); close(); }));
       // However many there are, the answers to them are never a scroll away.

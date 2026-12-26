@@ -42,6 +42,9 @@
 //                                   account; qty: how many were given just now. Asks the database only while
 //                                   this browser does not know the answer and the present is switched on.
 //                                   reason: also 'profile', signing up is not finished
+//   Hall.data.fruitGift()           { ok, n, have, reason } the present of picture fruits, once per account (updates/0100_fruit_welcome.sql);
+//                                   have: how many I have now. Asked for only when loadMine() has said that some are waiting (fruits > 0).
+//                                   The same comes again, without more fruits, until fruitGiftSeen() has told that their card was up
 //   Hall.data.christmas()           the same for the Christmas present: one thing, once per account, while
 //                                   Hall.christmas says so. The same one comes again until christmasSeen() has told
 //                                   the database that its card was on the screen
@@ -110,7 +113,7 @@
   const PLACES_KEY = 'weavo.hall.places';       // { id, bracelet, … back, skin }: likewise
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, christmas, christmasSeen, saveLook, loadItems, eatSnack, powers, treasure, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, people, cleanLook, who: whoIsIt, thumbs };
+  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, fruitGift, fruitGiftSeen, christmas, christmasSeen, saveLook, loadItems, eatSnack, powers, treasure, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, people, cleanLook, who: whoIsIt, thumbs };
 
   // ---------- rooms ----------
   async function loadRooms(settings) {
@@ -342,7 +345,7 @@
   async function loadMine({ bring } = {}) {
     if (bring) { bringing = true; bringFor(me.id); }
     const began = moves, sprout = new Map([['sprout', 1]]);
-    const asGuest = signedIn => ({ signedIn, ready: false, look: guestLook(), items: sprout, flowers: 0, brought: false });
+    const asGuest = signedIn => ({ signedIn, ready: false, look: guestLook(), items: sprout, flowers: 0, fruits: 0, brought: false });
     for (;;) {
       const id = me.id, before = saves, who = await whoIsIt();
       if (me.id !== id) continue;                           // signed in or out while waiting
@@ -353,7 +356,7 @@
       if (me.id !== id || saves !== before) continue;
       if (!data) return { ...asGuest(true), ...(account === id && { look: worn }) };      // known since before: not a guest's clothes
       const items = itemsOf(data);
-      return { signedIn: true, ready: true, look: myLook(id, data, items), items, flowers: Number(data.flowers) || 0, brought: moves !== began };
+      return { signedIn: true, ready: true, look: myLook(id, data, items), items, flowers: Number(data.flowers) || 0, fruits: fruited.has(id) ? 0 : Math.max(0, Math.floor(Number(data.fruit_gift)) || 0), brought: moves !== began };
     }
   }
   // The admins hear that a member has come into the hall. Nobody waits for it, and nothing is said when it does not
@@ -496,6 +499,16 @@
     if (!data.ok) return no(['already', 'off', 'profile'].includes(data.reason) ? data.reason : 'error');
     return { ok: true, items: (data.items || []).filter(i => window.hallItem(i.key) && i.qty > 0).map(i => ({ key: i.key, qty: i.qty })), reason: null };
   }
+
+  // ---------- the present of picture fruits ----------
+  const fruited = new Set();     // accounts whose card has been up on this page
+  async function fruitGift() {
+    const id = me.id, no = reason => ({ ok: false, n: 0, have: null, reason }); if (!id || fruited.has(id)) return no(id ? 'already' : 'signin');
+    const { data, off } = await ask('fruit_welcome'); if (me.id !== id || !data) return no(off ? 'off' : 'error');
+    const n = Math.floor(Number(data.n)) || 0; if (data.ok !== true || n < 1) return no(['already', 'off', 'signin'].includes(data.reason) ? data.reason : 'error');
+    return { ok: true, n, have: Number.isInteger(data.have) ? data.have : null, reason: null };
+  }
+  function fruitGiftSeen() { if (!me.id) return; fruited.add(me.id); ask('fruit_welcome', { p_seen: true }); }
 
   // ---------- the Christmas present ----------
   const christmassed = new Set(Array.isArray(read(CHRISTMAS_KEY)) ? read(CHRISTMAS_KEY) : []);
