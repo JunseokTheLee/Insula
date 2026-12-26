@@ -354,6 +354,16 @@ const T = {
   hallJoinPolaroid: '여기서 사진을 남기고 싶다면', hallJoinPolaroidText: '로그인하면 이 방으로 돌아와 내 캐릭터의 폴라로이드를 찍고 벽에 걸 수 있어요.',
   hallJoinAtelier: '내 작업실을 갖고 싶다면', hallJoinAtelierText: '로그인하면 창가에 바다가 보이는 작은 아뜰리에가 생겨요. 가구를 놓아 꾸밀수록 방이 넓어져요.',
   // [/atelier]
+  // [atelier village: 아뜰리에 마을 — js/hall-atelier-village.js, js/hall-atelier.js]
+  villageTitle: '아뜰리에 놀러 가기', villageText: '문을 활짝 연 아뜰리에들이에요. 편하게 둘러보세요.', villageAny: '아무 데나 놀러 가기', villageGo: '놀러 가기', villageMine: '내 아뜰리에로', villageFollow: '팔로우하는 사람',
+  villageThing: '소품 {n}', villageThings: '소품 {n}', villagePhoto: '사진 {n}', villagePhotos: '사진 {n}',
+  villageLoading: '문을 연 아뜰리에를 찾고 있어요…', villageFailed: '지금은 목록을 불러오지 못했어요.', villageAgain: '다시 불러오기',
+  villageNone: '아직 문을 연 아뜰리에가 없어요. 내 아뜰리에를 먼저 열어 볼까요?', villageOnlyMine: '아직은 내 아뜰리에만 문을 열었어요. 곧 이웃이 생길 거예요.', villageOnlyThis: '지금은 다른 아뜰리에가 없어요', villageShut: '지금은 문을 닫은 곳이 많아요. 조금 뒤에 다시 가 볼까요?',
+  villageNext: '다음 아뜰리에로: {name}', villagePrev: '앞 아뜰리에로: {name}',
+  villageWhoAllText: '전시장에 온 누구나 들어올 수 있고, 아뜰리에 마을에도 보여요', villageShow: '아뜰리에 마을에 보이기',
+  villageAsk: '아뜰리에 마을에 내 아뜰리에를 보일까요?', villageAskText: '문을 연 아뜰리에를 모아 보여 주는 곳이에요. 보이면 더 많은 분이 쉽게 놀러 올 수 있어요. 공개 범위에서 언제든 바꿀 수 있어요.', villageAskYes: '보이기', villageAskNo: '보이지 않기',
+  villageNowIn: '이제 아뜰리에 마을에 보여요', villageNowOut: '아뜰리에 마을에는 보이지 않아요', villageNowAll: '이제 누구나 놀러 올 수 있고, 아뜰리에 마을에도 보여요',
+  // [/atelier village]
   // [atelier shop: 가구 데려오기와 방 꾸미기 — js/hall-atelier-shop.js]
   atelierShop: '가구 데려오기', atelierShopKinds: '종류', atelierShopFruits: '그림열매 {n}개', atelierShopFruitsNone: '그림열매', atelierShopHave: '{n}개 있어요', atelierShopFree: '처음부터 내 것이에요', atelierShopBasic: '기본', atelierShopMine: '이미 내 것이에요',
   atelierShopBuy: '열매 {n}개로 데려오기', atelierShopSure: '그림열매 {n}개를 쓸까요?', atelierShopLeft: '데려오면 {n}개가 남아요', atelierShopYes: '데려올래요', atelierShopNotNow: '아니요', atelierShopNo: '더 둘러보기', atelierShopPut: '방에 놓기', atelierShopUse: '이것으로 바꾸기',

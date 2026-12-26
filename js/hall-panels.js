@@ -5,8 +5,8 @@
 //
 // Hall.panels.create({ mount, sound }) -> panels     one panel is open at a time
 //   panels.menu({ rooms, current, count, signedIn, gift, flowers, items, ready,
-//                 onRoom(id), onCloset(), onBag(slot), onSignIn(kind), onHelp(), onPeople() })
-//        onPeople: for an admin, who is here; else null
+//                 onVillage(), onRoom(id), onCloset(), onBag(slot), onSignIn(kind), onHelp(), onPeople() })
+//        onPeople: for an admin, who is here; else null · onVillage: to other people's ateliers; null while there is no village
 //        rooms: [Room]; current: id of the room we are in; count: people in it;
 //        flowers: how many my artworks have been given in all (null: not an artist, or signed out);
 //        items: Map<key, qty> of what I have; ready: it could be read;
@@ -86,7 +86,7 @@
     const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
 
     // ---------- the menu ----------
-    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null }) {
+    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null, onVillage = null }) {
       const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
 
       const place = make('div', 'h-card hallp-here'), words = make('div');
@@ -103,7 +103,7 @@
       if (typeof flowers === 'number') {
         const f = make('div', 'hallp-flowers'); f.append(icon('flower'), make('span', '', tr('hallPanelFlowers')), make('strong', '', tr('hallPanelFlowersN', { n: flowers.toLocaleString() }))); side.append(f);
       }
-      const doing = make('div', 'hallp-doing');
+      const doing = make('div', 'hallp-doing'); if (onVillage) doing.append(button({ cls: 'h-btn hallp-village', icon: 'home', text: tr('villageTitle') }, chosen(onVillage)));
       if (signedIn || H.ui.games(settings)) for (const slot of BAGS) if (slot !== 'cat' || settings.hallCatEnabled !== false) doing.append(signedIn ? bagOf(slot, ready ? items : null, chosen(() => onBag(slot))) : lockedBag(slot, chosen(() => onSignIn(slot))));
       doing.append(button({ cls: 'h-btn hallp-dress', icon: 'hanger', text: tr('hallClosetTitle') }, chosen(onCloset)), button({ cls: 'h-btn hallp-how', icon: 'help', text: tr('hallHelp') }, chosen(onHelp)));
       side.append(doing); H.ui.sheet(el);

@@ -354,6 +354,16 @@ const T = {
   hallJoinPolaroid: 'Would you like a photo here?', hallJoinPolaroidText: 'Sign in and you come back to this room, where you can take a polaroid of your character and hang it on the wall.',
   hallJoinAtelier: 'Would you like a workroom?', hallJoinAtelierText: 'Sign in and you get a small atelier with the sea in its window. It grows as you furnish it.',
   // [/atelier]
+  // [atelier village — js/hall-atelier-village.js, js/hall-atelier.js]
+  villageTitle: 'Visit an atelier', villageText: 'These ateliers have their doors wide open. Come in and look around.', villageAny: 'Take me anywhere', villageGo: 'Visit', villageMine: 'To my atelier', villageFollow: 'Someone I follow',
+  villageThing: '{n} thing', villageThings: '{n} things', villagePhoto: '{n} photo', villagePhotos: '{n} photos',
+  villageLoading: 'Looking for open ateliers…', villageFailed: 'The list could not be loaded just now.', villageAgain: 'Try again',
+  villageNone: 'No atelier has opened its door yet. How about opening yours first?', villageOnlyMine: 'Only your own atelier is open so far. Neighbours are sure to come.', villageOnlyThis: 'There is no other atelier to visit just now', villageShut: 'Several doors are closed just now. Try again in a little while?',
+  villageNext: 'On to the next atelier: {name}', villagePrev: 'Back to the atelier before: {name}',
+  villageWhoAllText: 'Anybody in the hall can come in, and it is shown in the atelier village', villageShow: 'Show it in the atelier village',
+  villageAsk: 'Show your atelier in the atelier village?', villageAskText: 'The village gathers the ateliers that are open to everyone, so more people can drop by easily. You can change this at any time under “Who can visit”.', villageAskYes: 'Show it', villageAskNo: 'Do not show it',
+  villageNowIn: 'Your atelier is in the village now', villageNowOut: 'Your atelier is not shown in the village', villageNowAll: 'Everyone can come over now, and it is shown in the village',
+  // [/atelier village]
   // [atelier shop: getting furniture and arranging the room — js/hall-atelier-shop.js]
   atelierShop: 'New things', atelierShopKinds: 'Kinds', atelierShopFruits: '{n} picture fruits', atelierShopFruitsNone: 'Picture fruits', atelierShopHave: 'You have {n}', atelierShopFree: 'Yours from the start', atelierShopBasic: 'Yours', atelierShopMine: 'It is yours already',
   atelierShopBuy: 'Bring it home for {n} fruits', atelierShopSure: 'Use {n} picture fruits?', atelierShopLeft: 'You will have {n} left', atelierShopYes: 'Yes, please', atelierShopNotNow: 'Not now', atelierShopNo: 'Keep looking', atelierShopPut: 'Put it up', atelierShopUse: 'Use this one',

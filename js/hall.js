@@ -258,7 +258,7 @@
     garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, row: can.pet.parentElement, hide, sure, net: () => net, say, ask, walk, goTo, anyOpen, cover, uncover, takes: name => guide.takes(name), mayVisit: id => (atelier.mayVisit ? atelier.mayVisit(id) : Promise.resolve(false)), view: viewWork, look: () => mine.look, dress: wear,
       workOf: id => { for (const r of rooms) for (const w of r.works) if (String(w.id) === String(id)) return w; return null; } });
     if (H.gardenPads) pads = H.gardenPads.create({ THREE, world, actors, sound, settings, reduced, row: can.pet.parentElement, say, walk, anyOpen, cover, uncover, hide, sure, held: () => garden.holding, putDown: () => { if (garden.putDown) garden.putDown(); }, onWork: seePlayed, onItem: won, onHall: slot => { if (slot) openBag(slot); else openCloset(); } });
-    if (H.atelier) atelier = H.atelier.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, net: () => net, row: can.pet.parentElement, say, ask, walk, goTo, toSeat, anyOpen, cover, uncover, hide, sure, calm, pushScreen, popScreen, member,
+    if (H.atelier) atelier = H.atelier.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, net: () => net, row: can.pet.parentElement, say, ask, walk, goTo, toSeat, anyOpen, cover, uncover, hide, sure, calm, pushScreen, popScreen, member, room: () => room, moving: () => moving,
       look: () => mine.look, paint: () => (garden.on ? { of: garden.of, colors: garden.paint.colors } : null), artists: () => rooms.filter(r => r.kind === 'artist').map(r => r.artist.id), fruits: n => { if (H.fruits && H.fruits.set) H.fruits.set(n); } });
     if (H.guide) guide = H.guide.create({ THREE, world, actors, sound, settings, stage: root, mount, viewer, garden, pads, guest, canView, goTo, toSeat, openArt: openViewer, toArt: walkToArt, walk,
       busy: () => moving || !root.classList.contains('ready') || root.classList.contains('failed') || document.hidden || !!document.querySelector('.modal-overlay.open'),
@@ -470,7 +470,7 @@
     // finger counts as a tap for the browser only when it is lifted.
     for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => sound.unlock(), { passive: true, capture: true });
     $('hallPrev').onclick = () => step(-1); $('hallNext').onclick = () => step(1);
-    $('hallTitle').onclick = () => { const a = actors.me.art; if (a) openViewer(a); else step(1); };
+    $('hallTitle').onclick = () => { const a = actors.me.art; if (a) openViewer(a); else if (!atelier.here) step(1); };
     $('hallHome').onclick = () => goTo('main');
     const where = $('hallPeople').parentElement; where.onclick = () => { if (where.classList.contains('ask')) openPeople(); };
     where.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && where.classList.contains('ask')) { e.preventDefault(); openPeople(); } };
@@ -520,7 +520,7 @@
     const near = i >= 0 ? i : list.reduce((b, a, k) => (Math.hypot(a.stand.x - m.x, a.stand.z - m.z) < Math.hypot(list[b].stand.x - m.x, list[b].stand.z - m.z) ? k : b), 0) - (d > 0 ? 1 : 0);
     return { art: list[(near + d + list.length) % list.length] };
   }
-  function step(d) { const to = onward(d); if (!to) return; if (to.art) walkToArt(to.art); else into(to); }
+  function step(d) { if (atelier.here) { if (!moving && !anyOpen() && atelier.stroll) atelier.stroll(d); return; } const to = onward(d); if (!to) return; if (to.art) walkToArt(to.art); else into(to); }
   // Straight before that picture; where I am now is said once I am there.
   let placed = null;                // what was said of the room then: not in the one after it
   async function into({ next, work }) {
@@ -532,8 +532,8 @@
   function showWay() {
     signs = signs || [[$('hallPrev'), -1], [$('hallNext'), 1]].map(([el, d]) => { const mark = document.createElement('span'); mark.className = 'hi hi-door hall-beyond'; mark.setAttribute('aria-hidden', 'true'); mark.hidden = true; el.append(mark); return { el, d, mark, usual: el.getAttribute('aria-label'), id: null }; });
     for (const s of signs) {
-      const to = onward(s.d), next = (to && to.next) || null, id = next && next.id; if (id === s.id) continue;
-      s.id = id; s.mark.hidden = !next; s.el.setAttribute('aria-label', next ? tr(s.d > 0 ? 'hallNextRoom' : 'hallPrevRoom', { room: next.title }) : s.usual);
+      const den = atelier.way ? atelier.way(s.d) : null, to = den ? null : onward(s.d), next = (to && to.next) || null, id = den ? `den ${den.name}` : next && next.id; if (id === s.id) continue;      // (in somebody else's atelier: to the next one in the village)
+      s.id = id; s.mark.hidden = !next && !den; s.mark.className = `hi hi-${den ? 'home' : 'door'} hall-beyond`; s.el.setAttribute('aria-label', den ? tr(s.d > 0 ? 'villageNext' : 'villagePrev', { name: den.name }).replace(/:\s*$/, '') : next ? tr(s.d > 0 ? 'hallNextRoom' : 'hallPrevRoom', { room: next.title }) : s.usual);
     }
   }
 
@@ -615,7 +615,7 @@
     if (moving) return; cover();
     const own = atelier.room('atelier'), others = rooms.filter(r => r !== own), listed = own ? [others[0], own, ...others.slice(1)] : others;       // mine second: right after the main room
     panels.menu({ rooms: byId.has(room.id) ? listed : [...listed, room], current: room.id, count: net.count, signedIn: mine.signedIn, flowers: mine.signedIn && me.memberType === 'artist' ? mine.flowers : null, items: mine.items, ready: mine.ready, gift: gift(), onPeople: watching() ? openPeople : null,
-      onRoom: goTo, onCloset: openCloset, onBag: openBag, onSignIn: kind => { ask(typeof kind === 'string' ? kind : 'hello'); }, onHelp: () => { cover(); panels.help({ garden: garden.on, atelier: atelier.on, onGuide: settings.hallGuideEnabled === false || !H.guide ? null : kind => { if (room.kind === 'atelier' && kind === 'hall') goTo('main'); guide.start(kind); } }); } });
+      onVillage: atelier.villageOn ? atelier.village : null, onRoom: goTo, onCloset: openCloset, onBag: openBag, onSignIn: kind => { ask(typeof kind === 'string' ? kind : 'hello'); }, onHelp: () => { cover(); panels.help({ garden: garden.on, atelier: atelier.on, onGuide: settings.hallGuideEnabled === false || !H.guide ? null : kind => { if (room.kind === 'atelier' && kind === 'hall') goTo('main'); guide.start(kind); } }); } });
   }
   // My snacks, or the cat's treats: the one I pick is eaten, or taken to the cat.
   async function openBag(slot) {
