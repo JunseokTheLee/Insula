@@ -102,7 +102,7 @@
     // Free places on the floor with something beside them. The same for everybody in this room.
     function places() {
       const out = [], snug = [], wide = { x: world.settle(1e3, 0.01, 0.4).x, z: world.settle(0.01, 1e3, 0.4).z }, W = Math.max(1.2, wide.x), D = Math.max(1.2, wide.z), step = Math.max(0.45, Math.sqrt(4 * W * D / 1300)), G = world.room.kind === 'garden' ? H.gardenPlan : null, zone = G && G.zoneOf(world.room.id), site = G && (G.site ? G.site(zone) : G), V = site && site.village ? H.village : null;
-      const keep = [...world.doors.map(d => ({ x: d.x, z: d.z, r: (d.reach || 0.9) + 1.1 })), ...world.seats.map(s => ({ x: s.x, z: s.z, r: 1.15 })), ...[world.gift, world.sign, world.letter].filter(Boolean).map(k => ({ x: k.x, z: k.z, r: 1.4 })),
+      const keep = [...world.doors.map(d => ({ x: d.x, z: d.z, r: (d.reach || 0.9) + 1.1 })), ...world.seats.map(s => ({ x: s.x, z: s.z, r: 1.15 })), ...[world.gift, world.post, world.sign, world.letter].filter(Boolean).map(k => ({ x: k.x, z: k.z, r: 1.4 })),
         ...(G ? [...(V ? [] : G.PLOTS.map(q => ({ x: q.x, z: q.z, r: G.ROOM[q.size].block + 0.75 }))), ...(V ? [] : G.PADS.map(q => ({ x: q.x, z: q.z, r: 1.6 })))] : [])];
       // In the ateliers' village never on somebody's lot, nor between a house and the wall behind it. The same for a
       // lot that is free: another visitor may see it taken already.
