@@ -201,8 +201,9 @@
     fork: Object.freeze({ x: -10.15, z: 5.7, r: 0.16, yaw: 1.29, stand: { x: -8.9, z: 6.6, yaw: 0.95 } }),
     more: Object.freeze({ x: -14.4, z: -5, r: 0.2, yaw: 0.22, stand: { x: -13.65, z: -4.15, yaw: 0.72 } }),
   });
-  // (Once there is the ateliers' village the houses are there, and none here: js/hall-village-plan.js.)
-  const lane = (s, zone) => (zone === 1 && !!s && !(H.village && H.gardenData && H.gardenData.hasLots && H.gardenData.hasLots(s)) && H.gardenHomes && H.atelierVillage && H.atelierData && H.atelierData.hasVillage && H.atelierData.hasVillage(s) ? LANE : null);
+  // The three houses and both signs were taken out of the garden again (2026-12-26): the neighbours live in the
+  // ateliers' village (js/hall-village-plan.js). What is left of the lane here is its path and my own tree (LANE.mine).
+  const lane = () => null;
   // Where something can be planted. The numbers (n = place in this list, from 1) are in the database, and somebody's plant
   // is on them: never reorder, resize or remove one, only add at the end — there and here (tools/garden-plots.js writes the
   // SQL from this list). One may be moved: its plant goes along. The database keeps a copy of x and z that nothing reads;
