@@ -77,7 +77,7 @@
       if (m.body || made || m.warm === 1) return; made = true;
       if (!m.warm) { m.warm = 1; const go = () => { m.warm = 2; }; if (H.catBody.ready) H.catBody.ready(THREE, m.cat.kind).then(go, go); else { if (H.catBody.warm) H.catBody.warm(THREE, m.cat.kind); go(); } return; }
       m.body = H.catBody.create({ THREE, kind: m.cat.kind }); root.add(m.body.root); dress(m); write(m); m.body.root.scale.setScalar(0.001); m.pop = 0.001;
-      m.body.onSound = name => { const n = clamp(1.1 - dist(m, me) / HEARD, 0, 1) * (m.mine ? 0.8 : 0.45); if (n > 0.04) sound.play(name, n); };
+      m.body.onSound = name => { const n = clamp(1.1 - dist(m, me) / HEARD, 0, 1) * (m.mine ? 0.8 : 0.45); if (n > 0.04) sound.play(name, n, m.cat.kind); };
     }
     function dress(m) { if (m.body) m.body.wear({ ...(m.cat.wear || {}), patches: m.mine ? (h.look() || {}).patches : ((m.who() || {}).look || {}).patches }); }
     function away(m) { if (!m) return; if (m.nest) letGo(m); if (m.meal) m.meal.model.removeFromParent(); if (m.body) m.body.dispose(); m.body = null; }
@@ -99,6 +99,15 @@
     }
     const eye = new THREE.Vector3();
     function hidden(q) { eye.set(q.x, 0.2, q.z).project(world.camera); return eye.z > 1 || Math.abs(eye.x) > 1.12 || Math.abs(eye.y) > 1.15; }
+    // Under the round button for what one feels (js/hall-feel-tray.js), which on a phone held upright lies right beside my doll.
+    let veil = null, veilAt = -9;
+    function veiled(q) {
+      if (clock - veilAt > 0.5) { veilAt = clock; const el = document.querySelector('.hallf'), r = el && el.offsetWidth ? el.getBoundingClientRect() : null, b = r && world.renderer.domElement.getBoundingClientRect(); veil = r && b.width ? { l: r.left - b.left, r: r.right - b.left, t: r.top - b.top, b: r.bottom - b.top, w: b.width, h: b.height } : null; }
+      if (!veil) return false; const cam = world.camera, far = Math.hypot(cam.position.x - q.x, cam.position.y - 0.2, cam.position.z - q.z), half = 0.36 / far * cam.projectionMatrix.elements[5] * veil.h / 2;
+      eye.set(q.x, 0.2, q.z).project(cam); const x = (eye.x + 1) / 2 * veil.w, y = (1 - eye.y) / 2 * veil.h; return eye.z < 1 && x > veil.l - half && x < veil.r + half && y > veil.t - half && y < veil.b + half;
+    }
+    // On such a screen that whole side is narrow: rather to the left of me.
+    function tight(q) { if (!veil || veil.h <= veil.w || veil.l < veil.w / 2) return false; const a = eye.set(me.x, 0.2, me.z).project(world.camera).x; return eye.set(q.x, 0.2, q.z).project(world.camera).x > a + 0.05; }
     const crowd = () => actors.people;
     const cats = () => list;
 
@@ -112,6 +121,7 @@
         for (const p of crowd()) if (dist(p, o) > 0.1) bad += Math.max(0, 0.7 - dist(p, q)) * 9;
         for (const c of cats()) if (c !== m) bad += Math.max(0, 0.55 - dist(c, q)) * 9; for (const c of wild) bad += Math.max(0, 0.55 - dist(c, q)) * 9;
         for (const k of world.doors) bad += Math.max(0, 1.1 - dist(k, q)) * 4;
+        if (sees && o === me) bad += veiled(q) ? 1.8 : tight(q) ? 0.75 : 0;
         if (box && dist(q, box) < 1.6 && toLine(box, cam3, q) < 0.42) bad += 1.6;    // not behind the present box
         if (toLine(o, m, q) < 0.34) bad += 0.5;                                     // not straight through whoever it is
         if (bad < least) { least = bad; best = { ...q, yaw: heading(q.x, q.z, o.x, o.z) }; }
@@ -236,7 +246,9 @@
         if (n.which === 'arms' && o.hop && !o.eat && !o.petting) { if (o.seat) n.sits = true; } else put(m);
       }
       if (!n.back && n.which === 'arms' && o.seat && !o.hop) { n.which = 'lap'; o.doll.cradle('lap'); n.t = 0; n.from = { x: m.x, y: m.y, z: m.z, yaw: m.yaw }; m.doing = 'lap'; }
-      const k = ease(n.t / HOP), to = n.back ? { ...n.to, y: 0 } : o.doll.nest(n.which, NEST); m.v = 0;
+      const k = ease(n.t / HOP); let to = n.back ? { ...n.to, y: 0 } : o.doll.nest(n.which, NEST); m.v = 0;
+      // Asleep on a lap it does not go along with every sway of the shoulders above it, or its feet would be walking.
+      if (!n.back && n.which === 'lap') { const s = n.lies, u = 1 - Math.exp(-dt * 1.5); n.lies = s && k === 1 ? { x: lerp(s.x, to.x, u), y: to.y, z: lerp(s.z, to.z, u) } : { x: to.x, y: to.y, z: to.z }; to = n.lies; to.yaw = o.yaw - Math.PI / 2; }
       m.x = lerp(n.from.x, to.x, k); m.z = lerp(n.from.z, to.z, k); m.y = lerp(n.from.y, to.y, k) + 0.16 * Math.sin(Math.PI * k) * (k < 1 ? 1 : 0); m.yaw = n.from.yaw + turnTo(to.yaw, n.from.yaw) * k;
       if (n.back) { if (n.t >= HOP) { letGo(m); m.whim = Math.max(m.whim, 20); } return; }
       m.body.rest(k < 1 || n.which === 'arms' ? 'held' : 'curl'); n.purr = (n.purr || 1.2) - dt; if (n.purr < 0 && m.body.onSound) { n.purr = 5 + Math.random() * 4; m.body.onSound('purr'); }
@@ -251,6 +263,7 @@
         m.wait = null; m.doing = 'follow'; m.body.look(null); m.t -= dt;
         if (m.t <= 0 || !m.path) {
           m.t = 0.16; const speed = Math.hypot(o.vx || 0, o.vz || 0), yaw = speed > 0.3 ? heading(0, 0, o.vx, o.vz) : o.yaw, f = forward(yaw), lead = [0.35, 0.95, -0.3, 0.8][m.nature] + speed * 0.12; let to = null;
+          if (o === me && veiled({ x: o.x - f.z * m.side * 0.62 + f.x * lead, z: o.z + f.x * m.side * 0.62 + f.z * lead })) m.side = -m.side;
           for (const s of [m.side, -m.side]) { const q = { x: o.x - f.z * s * 0.62 + f.x * lead, z: o.z + f.x * s * 0.62 + f.z * lead }, k = keep(q.x, q.z); if (dist(k, q) < 0.3) { to = k; if (s !== m.side) m.side = s; break; } }
           if (!to) to = keep(o.x - f.x * 0.75, o.z - f.z * 0.75); const gap = dist(m, to), pace = clamp(speed * (gap > 0.25 ? 1 : 0.92) + gap * 1.5, 0.35, 4.6);
           if (gap > 0.12) { m.body.rest('stand'); if (gap < 2.4 && clear(m, to)) { m.path = [to]; m.pace = pace; } else if (!m.path || !m.goal || dist(m.goal, to) > 0.9) aim(m, to, pace); else m.pace = pace; } else if (m.path) m.path = null;
@@ -260,12 +273,12 @@
       }
       const w = m.wait, seat = o.seat ? o.seat.id || true : null;
       if (!w || dist(w.of, o) > 0.8 || w.art !== (o.art || null) || w.seat !== seat || w.r !== (o.seat ? 1 : 0)) {
-        const stays = w && dist(m, o) < 1.35 && dist(m, o) > 0.5 && !o.art && w.seat === seat, to = stays ? { x: m.x, z: m.z } : beside(m, o, o.seat ? 0.85 : 0.76);
+        const stays = w && dist(m, o) < 1.35 && dist(m, o) > 0.5 && !o.art && w.seat === seat && !(o === me && veiled(m)), to = stays ? { x: m.x, z: m.z } : beside(m, o, o.seat ? 0.85 : 0.76);
         m.wait = { ...to, of: { x: o.x, z: o.z }, art: o.art || null, seat, r: o.seat ? 1 : 0, t: 0, tired: 12 + Math.random() * 14 - (m.nature === 2 ? 7 : 0) }; if (!stays) { m.body.rest('stand'); aim(m, to, clamp(d * 1.1, 0.8, 2.6)); }
       }
       if (m.path) { m.doing = 'follow'; if (!walk(m, dt)) return; m.wait.t = 0; }
       const q = m.wait, art = o.art; q.t += dt; m.doing = 'wait'; const yaw = art ? heading(m.x, m.z, art.x, art.z) : heading(m.x, m.z, o.x, o.z);
-      if (q.t < 0.7) { face(m, yaw, dt, 3); return; } if (!q.seen && q.t > 1.4) { q.seen = true; if (o === me && !m.pet && moved(m) && inSight(m, o)) { m.wait = null; m.shy = clock; return; } }      // (the camera has gone round meanwhile: my doll hides it)
+      if (q.t < 0.7) { face(m, yaw, dt, 3); return; } if (!q.seen && q.t > 1.4) { q.seen = true; if (o === me && !m.pet && moved(m) && (veiled(m) || inSight(m, o))) { m.wait = null; m.shy = clock; return; } }      // (the camera has gone round meanwhile: my doll hides it)
       if (q.t > 1 && !m.pet && crowd().some(p => p.x !== o.x && dist(p, m) < 0.42) && moved(m)) { m.wait = null; m.shy = clock; return; }
       m.body.rest(q.t > q.tired && !art ? 'loaf' : 'sit');
       const beat = Math.floor(q.t / 4.5) % 3; if (art && beat < 2) m.body.look(art.x, art.y || 1.4, art.z); else if (beat === 0 || (art && beat === 2)) m.body.look(o.x, 0.7, o.z); else m.body.look(null);
@@ -279,7 +292,7 @@
     }
     function inSight(m, o) {
       const cam = world.camera.position, f = forward(heading(cam.x, cam.z, o.x, o.z)), need = wide(m, o), off = (m.x - o.x) * -f.z + (m.z - o.z) * f.x; if (Math.abs(off) > need || (m.x - o.x) * f.x + (m.z - o.z) * f.z < 0.1) return null;
-      for (const s of off < 0 ? [-1, 1] : [1, -1]) for (const by of [need + 0.12 - off * s, need + 0.4 - off * s]) { const q = { x: m.x - f.z * s * by, z: m.z + f.x * s * by }; if (isFree(q.x, q.z) && clear(m, q)) return q; } return null;
+      for (const s of off < 0 ? [-1, 1] : [1, -1]) for (const by of [need + 0.12 - off * s, need + 0.4 - off * s]) { const q = { x: m.x - f.z * s * by, z: m.z + f.x * s * by }; if (isFree(q.x, q.z) && clear(m, q) && !veiled(q)) return q; } return null;
     }
     // Ahead of me to where it wants to go: it waits when I fall behind, and walks with me when I would rather go elsewhere.
     function lead(m, o, dt) {
@@ -445,13 +458,13 @@
     function down() { if (!mine || !mine.nest || mine.nest.back) return; put(mine); tell(mine, 'come', true); }
     // A hand on it: one that sleeps or lies up on something stays as it is, any other comes to my knee.
     function pet() {
-      const m = ready(); if (!m || m.nest || m.meal || m.body.busy || dist(m, me) > 1.9) return null; const rests = m.y > 0.05 || ['sleep', 'curl', 'loaf'].includes(m.body.state), to = rests ? m : beside(m, me, 0.56), t = Date.now(), wait = rests ? 0 : dist(m, to) / 1.0 + 0.45; if (rests && dist(m, me) > 1.25) return null;
+      const m = ready(); if (m && m.nest) { down(); return null; } if (!m || m.meal || m.body.busy || dist(m, me) > 1.9) return null; const rests = m.y > 0.05 || ['sleep', 'curl', 'loaf'].includes(m.body.state), to = rests ? m : beside(m, me, 0.56), t = Date.now(), wait = rests ? 0 : dist(m, to) / 1.0 + 0.45; if (rests && dist(m, me) > 1.25) return null;
       if (rests) { m.steps = m.steps.slice(0, 1); if (m.steps[0]) m.steps[0].for = Math.max(m.steps[0].for || 0, (m.steps[0].t || 0) + 9); } else { drop(m); m.body.rest('stand'); aim(m, to, 1.2); }
       const p = m.pet = { from: t + wait * 1000 + 350, to: t + wait * 1000 + 6350, over: false, yaw: () => heading(m.x, m.z, me.x, me.z) + 1.15 * m.side }; m.stroked = true; m.wait = null; setTimeout(() => { if (m.pet === p && m.body && !p.over) { m.body.mood('love'); if (m.body.onSound) m.body.onSound('purr'); } }, wait * 1000 + 900);
       return { x: to.x, y: m.y, z: to.z, from: p.from, to: p.to, cat: m, hand: () => (m.body && !p.over && Date.now() < p.to + 50 ? m.body.hand() : null), stop() { p.over = true; p.to = Math.min(p.to, Date.now() + 300); } };
     }
     function feed({ key } = {}) {
-      const m = ready(); if (!m || m.nest || m.meal || m.body.busy || dist(m, me) > 3) return null; const model = H.items && H.items.build(THREE, key); if (!model) return null;
+      const m = ready(); if (m && m.nest) { down(); return null; } if (!m || m.meal || m.body.busy || dist(m, me) > 3) return null; const model = H.items && H.items.build(THREE, key); if (!model) return null;
       if (m.down) { const q = m.down; m.body.stop(); m.x = q.x; m.y = 0; m.z = q.z; m.down = null; } drop(m); m.body.rest('stand'); const yaw = heading(m.x, m.z, me.x, me.z), f = forward(yaw), at1 = { x: m.x + f.x * 0.35, y: 0.01, z: m.z + f.z * 0.35 };
       m.meal = { model, at: at1, yaw, t: 0, bites: 0, size: model.scale.x || 1 }; m.eating = true; m.wait = null; return at1;
     }
