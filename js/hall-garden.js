@@ -53,14 +53,14 @@
     // My lot in the village I am in, or 0. One I have just chosen is in the world before anybody asks for it again.
     function myLot() {
       const v = village(); if (!v) return 0; if (home) return home.village === v ? home.lot : 0;
-      const l = signedIn && (world.lots || []).find(k => k.state === 'mine'); if (l) home = { village: v, lot: l.n || l.lot }; return l ? home.lot : 0;
+      const l = signedIn && (world.lots || []).find(k => k.state === 'mine'); if (l) home = { village: v, lot: l.n }; return l ? home.lot : 0;
     }
     // Whose yard (x, z) is in, and where there: { n, u, d } (u to the right, d in from the gap), or null.
     function yardAt(x, z, more = 0) {
       for (const l of V.LOTS) { const a = x - l.x, b = z - l.z, c = Math.cos(l.yaw), s = Math.sin(l.yaw), u = a * c - b * s, d = -a * s - b * c; if (Math.abs(u) < V.YARD.w / 2 + more && d > -more && d < V.YARD.d + more) return { n: l.n, u, d }; }
       return null;
     }
-    const stateOf = n => (((world.lots || []).find(k => (k.n || k.lot) === n) || lots.find(k => k.lot === n) || {}).state || '');
+    const stateOf = n => ((lots.find(k => k.lot === n) || {}).state || '');
     // Nobody's name where a door is shut.
     const veiled = p => (villageNo(p.zone) && !p.mine && p.zone === zone && stateOf(V.lotOf(p.plot)) === 'shut' ? { ...p, owner: null } : p);
     // Coming to my yard with a full can, and leaving it.
@@ -189,7 +189,7 @@
       if (hit.kind === 'floor' && planting && !(village() ? notHere(hit.x, hit.z) : onPath(hit.x, hit.z))) {
         const q = free(hit.x, hit.z, { flowerOnly: first });
         if (q) { go(q.n, null); return true; }
-        if (first && free(hit.x, hit.z)) { say(tr('gardenFirstFlower'), 4); return true; }
+        if (first && free(hit.x, hit.z)) { say(tr(village() ? 'lotFirstFlower' : 'gardenFirstFlower'), 4); return true; }
       }
       return false;
     }
@@ -199,10 +199,10 @@
       if (y && /^(open|shut)$/.test(stateOf(y.n))) say(tr('lotNotMine'), 4); return true;
     }
     // Where one stands before a plot, on my side of it if there is room; not so near a bench that I would sit down on it.
-    // In a yard: on the way to the door, within the fence, and on nobody's flowers.
+    // In a yard: on the way to the door but not in at it, within the fence, and on nobody's flowers.
     function beside(q) {
       const lot = q.lot && V ? V.LOTS[q.lot - 1] : null, m = lot ? V.at(lot, 0, V.SPOTS[(q.n - 1 - V.PLOT0) % V.EACH][2]) : actors.me, d = REACH + P.ROOM[q.size].block, a = Math.atan2(m.x - q.x, m.z - q.z);
-      const cramped = s => { if (!lot) return 0; const y = yardAt(s.x, s.z); return (y && y.n === lot.n && Math.abs(y.u) < V.YARD.w / 2 - 0.3 ? 0 : 3) + (V.spots(lot.n).some(k => k !== q && Math.hypot(k.x - s.x, k.z - s.z) < 0.6) ? 1 : 0); }; let to = null, least = Infinity;
+      const cramped = s => { if (!lot) return 0; const y = yardAt(s.x, s.z); return (y && y.n === lot.n && Math.abs(y.u) < V.YARD.w / 2 - 0.3 ? 0 : 3) + (V.spots(lot.n).some(k => k !== q && Math.hypot(k.x - s.x, k.z - s.z) < 0.6) ? 1 : 0) + (world.doors.some(k => Math.hypot(k.x - s.x, k.z - s.z) < (k.reach || 0.9) + 0.3) ? 2 : 0); }; let to = null, least = Infinity;
       for (const by of [0, 0.5, -0.5, 1, -1, 1.7, -1.7, 2.5, -2.5, Math.PI]) {
         const s = world.settle(q.x + Math.sin(a + by) * d, q.z + Math.cos(a + by) * d, H.BODY_R);
         const off = Math.abs(Math.hypot(s.x - q.x, s.z - q.z) - d) + Math.abs(by) * 0.05 + cramped(s) + (world.seats.some(k => Math.hypot(k.x - s.x, k.z - s.z) < 1) ? 1 : 0); if (off < least) { least = off; to = s; }
@@ -420,7 +420,7 @@
       get beheld() { return beheld; }, offer(may) { return !!bears && bears.offer(may && !!zone && !planting && !pouring && !gathering); },
       get busy() { return !!pouring || !!trip || (!!zone && ((!!life && !!life.lively) || (!!ring && !!ring.lively))); }, get isOpen() { return (!!ui && ui.isOpen) || (!!map && map.isOpen); }, get map() { return map; },
       close() { card = null; if (ui) ui.card(null); if (map) map.close(); },
-      hint() { return !zone ? null : pouring ? tr('gardenHintPour') : planting ? tr(first ? 'gardenHintFirst' : village() ? 'lotHintPlant' : 'gardenHintPlant') : tr(paint.full && !(village() && !myLot()) ? 'gardenHintFull' : 'gardenHint'); },
+      hint() { return !zone ? null : pouring ? tr('gardenHintPour') : planting ? tr(village() ? (first ? 'lotHintFirst' : 'lotHintPlant') : first ? 'gardenHintFirst' : 'gardenHintPlant') : tr(paint.full && !(village() && !myLot()) ? 'gardenHintFull' : 'gardenHint'); },
       update(dt) { if (!zone) return; homeward(); plants.update(dt, { me: actors.me, camera: world.camera }); if (life) life.update(dt, { camera: world.camera, wall: Date.now() }); if (ring) ring.update(dt, { camera: world.camera, wall: Date.now() }); if (bears) bears.update(dt); mark(dt); if (map && map.isOpen) map.me(actors.me); if (beheld && (actors.me.walking || actors.me.seat || actors.me.path || world.far !== beheld.far)) beheld = null; },
       resume,
     };
