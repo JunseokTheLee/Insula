@@ -12,7 +12,10 @@
 //   scene.thingAt(o, v) -> { yard, index, thing, t } | null      what a ray meets first. Not what has just given way
 //   scene.onReady = i => {}     yard i stands there now: where the seats of its things are is known from now on (yardPlace.know)
 //   scene.first = i | -1        that yard is drawn as finely as can be: it is looked at
+//   scene.lamps() -> [lamp]      the lights in what stands there now, in the room (Hall.yardLamps, js/hall-sky-lamps.js), and in what is in
+//                               the hand. The same array until something has changed
 //   scene.update(eye, me, dt)   me: { x, z } or null · scene.busy · scene.dispose()
+// Hall.yardScene.inHand = THREE.Object3D | null    what somebody has taken out of their yard and moves about (js/hall-yard.js): models made by Hall.atelierThings
 // Hall.yardScene.stand(i, thing, y = 0) -> { x, y, z, ry }      where a thing stands in the world
 // Hall.yardScene.solid(i, yard) -> { blocks, benches }          what is in the way there and what one can sit on, as hall-world.js
 //                               has them for a room. A block of a yard is turned: { x, z, w, d, c, s, yard } (c, s: cosine and sine of its turn)
@@ -26,7 +29,7 @@
 (function (H) {
   const V = H.village, Y = H.yard, P = H.yardPlace; if (!V || !Y || !P) return;
   const { clamp, turnTo } = H.util, Q = Math.PI / 2, N = Y.MOST, LOTS = V.LOTS, PAD = 0.038, itemOf = key => (window.atelierItem ? window.atelierItem(key) : null);
-  H.yardScene = { create, stand, solid, shapeOf };
+  H.yardScene = { create, stand, solid, shapeOf, inHand: null };
 
   // ==================== numbers ====================
   function stand(i, t, y = 0) { const lot = LOTS[i], q = V.at(lot, t.u, t.d); return { x: q.x, y, z: q.z, ry: lot.yaw + (t.yaw | 0) * Q }; }
@@ -157,7 +160,17 @@
         const g = k.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(made.pos, 3)); g.setAttribute('hue', new THREE.BufferAttribute(made.col, 4, true)); g.setAttribute('info', new THREE.BufferAttribute(made.info, 4)); g.setIndex(new THREE.BufferAttribute(new made.index.constructor(corners), 1)); g.computeBoundingSphere();
         k.mesh = new THREE.Mesh(g, mats[k.i]); k.mesh.matrixAutoUpdate = false; root.add(k.mesh);
       }
-      shadows(); clock = 1; if (yard && scene.onReady) scene.onReady(k.i);
+      shadows(); clock = 1; stale = true; if (yard && scene.onReady) scene.onReady(k.i);
+    }
+    // ---- the lights in them ----
+    let lights = [], stale = true, handAt = '';
+    function lamps() {
+      const all = H.yardLamps || {}, held = H.yardScene.inHand, hand = held && held.children.some(m => all[m.userData.key]) ? held : null, at = hand ? hand.uuid + [hand.position.x, hand.position.y, hand.position.z, ...hand.children.map(m => m.rotation.y)].join() : ''; if (dead || (!stale && at === handAt)) return lights;
+      stale = false; handAt = at; lights = [];
+      const add = (key, id, x, y, z, ry) => { const c = Math.cos(ry), s = Math.sin(ry); (all[key] || []).forEach((o, j) => lights.push({ ...o, id: `${id}-${j}`, x: x + c * o.x + s * o.z, y: y + o.y, z: z - s * o.x + c * o.z, floor: Math.max(0, y) })); };
+      for (const k of yards) if (k.put && k.next) k.things.forEach((t, n) => { if (!all[t.key] || !k.boxes[n]) return; const q = stand(k.i, t, P.lift(k.put, n)); add(t.key, `y${k.i}-${t.key}@${t.u},${t.d},${t.yaw}`, q.x, q.y, q.z, q.ry); });
+      if (hand) hand.children.forEach((m, n) => add(m.userData.key, `yhand${hand.id}-${n}`, hand.position.x + m.position.x, hand.position.y + m.position.y, hand.position.z + m.position.z, m.rotation.y));
+      return lights;
     }
     function drop(k) { if (k.mesh) k.mesh.removeFromParent(); if (k.geo) k.geo.dispose(); k.mesh = k.geo = null; }
     // Their soft shadows, all in one. Nothing flat has one, nor what stands on a table.
@@ -178,7 +191,7 @@
     }
     function step(k) { try { if (waiting.get(k.i).next().done) waiting.delete(k.i); } catch (e) { waiting.delete(k.i); console.error('hall yard error:', e); } }
     function set(i, yard, now = false) {
-      const k = yards[i]; if (!k || dead) return; k.next = yard && yard.things.length ? yard : null; if (!k.next && k.mesh && !now) { waiting.delete(i); return; }      // (it goes softly first: update)
+      const k = yards[i]; if (!k || dead) return; k.next = yard && yard.things.length ? yard : null; stale = true; if (!k.next && k.mesh && !now) { waiting.delete(i); return; }      // (it goes softly first: update)
       waiting.set(i, assemble(k, k.next, now)); if (now) { while (waiting.has(i)) step(k); if (k.things.length) k.there = 1; }
     }
 
@@ -245,8 +258,8 @@
       return best;
     }
     const scene = {
-      set, hold, thingAt, update, first: -1, busy: true, get triangles() { return count; }, get nearer() { return near; },
-      dispose() { dead = true; waiting.clear(); if (held) for (const m of held.group.children) { m.geometry.dispose(); m.material.dispose(); } held = null; for (const k of yards) drop(k); if (floor) floor.geometry.dispose(); floor = null; },
+      set, hold, thingAt, update, lamps, first: -1, busy: true, get triangles() { return count; }, get nearer() { return near; },
+      dispose() { dead = true; lights = []; waiting.clear(); if (held) for (const m of held.group.children) { m.geometry.dispose(); m.material.dispose(); } held = null; for (const k of yards) drop(k); if (floor) floor.geometry.dispose(); floor = null; },
     };
     return scene;
   }

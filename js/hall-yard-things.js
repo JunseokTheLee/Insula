@@ -215,4 +215,16 @@
     // Moss, a flower in the hat, a tangerine for luck.
     k.bead(-0.115, 0.012, -0.1, [0.08, 0.03, 0.07], C.moss); bloom(k, 0.075, 0.505, 0.075, 0.042, C.milk, { rx: 1.1, ry: 0.6 }); k.bead(-0.15, 0.036, 0.13, [0.04, 0.036, 0.04], 0xffa552); k.leaf(-0.15, 0.07, 0.13, 0.045, 0.025, 0.7, 0.3, C.fern);
   };
+
+  // Where the light is in what may stand in a yard, in the thing's own metres (js/hall-sky-lamps.js has the fields). Lit when evening comes; by day
+  // nothing of it is seen. Only what holds a light, or has one inside: a yard full of glowing chairs would be no yard.
+  H.yardLamps = Object.freeze({
+    garden_lamp: [{ x: 0, y: 0.79, z: 0.08, r: 1.5, halo: 0.46, color: 0xffd27a }],
+    campfire: [{ x: 0, y: 0.3, z: 0, r: 2, halo: 0.68, color: 0xffa95c, flick: 1 }],
+    lamp_paper: [{ x: 0, y: 0.34, z: 0, r: 1.35, halo: 0.44, color: 0xffcf85 }, { x: 0, y: 0.66, z: 0, r: 1, halo: 0.42, color: 0xffcf85, pool: false }],
+    lamp_moon: [{ x: 0, y: 0.24, z: 0, r: 0.7, halo: 0.32, color: 0xffe07f }],
+    candles: [{ x: 0.003, y: 0.25, z: 0, r: 0.6, halo: 0.27, color: 0xffb765, flick: 0.8 }],
+    tent: [{ x: 0, y: 0.55, z: 0.1, r: 0.95, halo: 0.5, color: 0xffcf85, flick: 0.2 }],
+    cat_house: [{ x: 0, y: 0.26, z: 0.16, r: 0.6, halo: 0.2, color: 0xffcf85, flick: 0.2 }],
+  });
 })(window.Hall);
