@@ -87,7 +87,8 @@
 //                                big tree has its bench (more places in world.seats) and its sign. Returns { x, z },
 //                                where my doll has to go because something has come up where it stands, or null.
 //                                The benches there are follow from the plants alone, the same for everybody
-//   world.showPlots(on, { taken, flowerOnly })   the free places to plant show themselves; in a village those on my own lot
+//   world.showPlots(on, { taken, flowerOnly })   the free places to plant show themselves; in a village those on my own lot;
+//                                               world.pick goes through the things of a yard to them
 //   world.setAtelier(state, { grow })   the atelier one is in looks like this from now on. When it has gone up a level it
 //                                is built anew, with grow: the walls glide there. Returns { x, z, up }: by how much
 //                                everything in the room has got other coordinates (the room is centred; move the dolls by
@@ -522,7 +523,7 @@
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy) || (p.yards && p.yards.busy))); },
       get hand() { return rig.hand; }, get far() { return rig.look ? yardDist(rig.look) * rig.lz : rig.want; },
-      openRoom, doorTo, setPlants, setHomes, setLots, setYards, covered: coveredPlots, get yard() { return ownLot() ? yard : null; }, shutHome, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, p.lots ? { ...how, taken: [...((how && how.taken) || []), ...coveredPlots()], lot: (ownLot() || { n: 0 }).n } : how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
+      openRoom, doorTo, setPlants, setHomes, setLots, setYards, covered: coveredPlots, get yard() { return ownLot() ? yard : null; }, shutHome, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
       picture(work) { const a = byWork.get(work.id); return (a && (a.sharp || a.img)) || null; },
     };
 
@@ -743,6 +744,15 @@
     function replan() { ways = graph(); }
     const growsIn = k => yards.grown.map(n => n - V.PLOT0 - (k.n - 1) * V.EACH - 1).filter(n => n >= 0 && n < V.EACH);
     function coveredPlots() { const k = ownLot(), y = k && yardOf(k); return y && y.things.length && H.yardPlace ? H.yardPlace.covered(y, growsIn(k)).map(n => V.PLOT0 + (k.n - 1) * V.EACH + n + 1) : []; }
+    // The places to plant that show themselves: whoever presses one means it, also through the box round a thing in front of it (pick).
+    // By room: whoever leaves with the can in their hand leaves these behind.
+    let rings = null; const RING = { flower: 0.37, bush: 0.68, tree: 0.8 }, RIM = 0.25;           // as drawn by js/hall-garden-land.js (SPOT), and a finger's breadth, or a sparkle's
+    function showPlots(on, how = {}) {
+      rings = null; if (!p || !p.land) return; if (!p.lots) { p.land.showPlots(on, how); return; }
+      const lot = (ownLot() || { n: 0 }).n, taken = new Set([...(how.taken || []), ...coveredPlots()]); p.land.showPlots(on, { ...how, taken, lot });
+      if (on) rings = { room: p, spots: V.PLOTS.filter(q => q.lot === lot && !taken.has(q.n) && (!how.flowerOnly || q.size === 'flower')) };
+    }
+    const onRing = (x, z) => !!rings && rings.room === p && rings.spots.some(q => Math.hypot(q.x - x, q.z - z) < RING[q.size] + RIM);
     // My own, while I arrange it.
     const yard = {
       show(next) { const k = ownLot(); if (!k || !H.yard) return null; if (yards.room !== p.room.id) { yards.room = p.room.id; yards.list = []; } yards.list[k.i] = H.yard.clean(next); if (!furnishYards(true, true)) return null; replan(); return aside(); },
@@ -1717,7 +1727,7 @@
         const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, { kind: 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
       // Something in a yard. x, z: its middle; seat: the place to sit on it that is nearest to the finger, or null.
-      if (p.yards) {
+      if (p.yards && !(v.y < -1e-4 && onRing(o.x - v.x * o.y / v.y, o.z - v.z * o.y / v.y))) {
         const k = p.yards.thingAt(o, v), b = k && p.benches.find(q => q.yard === k.yard && q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t, t = k.thing, m = V.at(V.LOTS[k.yard], t.u, t.d); take(k.t, { kind: 'yard-thing', lot: k.yard + 1, index: k.index, key: t.key, x: m.x, z: m.z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
       if (p.tree) { const k = p.tree, t = box(k.x - k.r - 0.05, 0, k.z - k.r - 0.05, k.x + k.r + 0.05, 2.45, k.z + k.r + 0.05); if (t >= 0) take(t, { kind: 'door', door: k.door }); }
