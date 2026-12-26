@@ -89,18 +89,24 @@
       planted = (h.garden().plants || []).map(p => p.plot - V.PLOT0 - (k.lot - 1) * V.EACH - 1).filter(n => n >= 0 && n < V.EACH);
       work = { things: s.things, house: s.house, was: sign(s), sel: -1, tab: 'things', saving: false, by: me.id };
       const old = recall(); if (old) Object.assign(work, old); say(old ? tr('atelierResumed') : hint(), 4);
-      actors.stop(); if (m.seat) actors.stand(); stage.classList.add('arranging'); hud.el.inert = false; hud.el.classList.add('on'); quiet(false); measure(); select(-1); fill(); tell(); paint(); h.hide(go, true); play('pop');
+      actors.stop(); if (m.seat) actors.stand(); stage.classList.add('arranging'); hud.el.inert = false; hud.el.classList.add('on'); quiet(false); measure(); select(-1); fill(); tell(); paint(); h.hide(go, true); aside(true); play('pop'); hud.kinds[0].focus({ preventScroll: true });
       screen = true; h.pushScreen(() => { screen = false; if (work) finish(); });
       // My doll waits in the gap of the fence, where nothing can be put, and looks on.
       const to = { ...V.at(lot, 0, -0.55), yaw: lot.yaw }; setTimeout(() => { if (work && !m.seat && !m.hop) h.walk(to); }, 120);
       look();
     }
+    // What cannot be seen while I arrange cannot be reached with the keyboard either.
+    let away = [];
+    function aside(is) {
+      for (const e of away) e.inert = false;
+      away = is ? [...stage.querySelectorAll('.hall-top,.hall-stick,.hall-can,.hall-acts,.hallg-purse,.hallf')].filter(e => !e.inert) : []; for (const e of away) e.inert = true;
+    }
     // From above; how much of the screen the tray covers, below or at the right.
-    function look() { const { w, h: tall, side, room: r } = size; const all = side ? w : tall; world.yard.look(true, all ? r / all : 0); }
+    function look() { const { w, h: tall, side, room: r } = size; world.yard.look(true, side || !tall ? 0 : r / tall, side && w ? r / w : 0); }
     function quiet(is) { hud.el.classList.toggle('saving', is); if (is) hud.done.setAttribute('aria-disabled', 'true'); else hud.done.removeAttribute('aria-disabled'); hud.word.textContent = tr(is ? 'atelierArrangeSaving' : 'atelierArrangeDone'); }
     function end() {
       if (sheetOpen()) closeSheet(); drop(true); if (held) unhold();
-      work = null; press = null; hidePad(); hud.el.classList.remove('on', 'chosen', 'moving', 'over'); hud.el.inert = true; stage.classList.remove('arranging');
+      work = null; press = null; hidePad(); hud.el.classList.remove('on', 'chosen', 'moving', 'over'); hud.el.inert = true; stage.classList.remove('arranging'); delete stage.dataset.yard; aside(false);
       if (document.activeElement && hud.el.contains(document.activeElement)) document.activeElement.blur();
       if (world.yard) world.yard.look(false);
       if (screen) { screen = false; h.popScreen(); }
@@ -155,7 +161,7 @@
       const no = button({ cls: 'h-btn small', text: tr('atelierArrangeCancel') }, cancel), yes = button({ cls: 'h-btn main small', icon: 'check', text: tr('atelierArrangeDone') }, done);
       const round = button({ cls: 'h-btn small blue', icon: 'turn', text: tr('atelierArrangeTurn') }, () => turnIt()), away = button({ cls: 'h-btn small pink', icon: 'box', text: tr('atelierArrangeAway') }, () => putAway());
       const kinds = [['things', 'yardTabThings', 'box'], ['colours', 'yardTabColours', 'palette'], ['front', 'yardTabFront', 'yard']].map(([id, word1, pic]) => {
-        const b = button({ cls: 'h-tab', icon: pic, text: tr(word1) }, () => { if (!work || work.saving || work.tab === id) return; settle(); if (id !== 'things') select(-1); work.tab = id; play('pop', 0.6); fill(); list.scrollTo(0, 0); });
+        const b = button({ cls: 'h-tab', icon: pic, text: tr(word1) }, () => { if (!work || work.saving || work.tab === id) return; settle(); if (id !== 'things') select(-1); work.tab = id; play('pop', 0.6); fill(); list.scrollTo(0, 0); say(hint(), 3); });
         b.dataset.tab = id; return b;
       });
       pill.append(count); top.append(no, pill, yes); tabs.append(...kinds); tools.append(name, round, away); tray.append(tabs, list); el.append(top, tools, tray, live); if (ours) mount.append(el);
@@ -173,7 +179,7 @@
     function fill() {
       if (!work) return;
       const { list } = hud, focus = list.contains(document.activeElement) ? document.activeElement.dataset.at || document.activeElement.dataset.key : null, at = [list.scrollLeft, list.scrollTop];
-      for (const b of hud.kinds) b.setAttribute('aria-pressed', String(b.dataset.tab === work.tab)); list.dataset.tab = work.tab;
+      for (const b of hud.kinds) b.setAttribute('aria-pressed', String(b.dataset.tab === work.tab)); list.dataset.tab = stage.dataset.yard = work.tab;
       list.replaceChildren(...(work.tab === 'things' ? things() : work.tab === 'colours' ? colours() : front())); list.scrollTo(...at);
       if (focus) { const b = list.querySelector(`[data-at="${focus}"],[data-key="${focus}"]`) || list.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
     }
