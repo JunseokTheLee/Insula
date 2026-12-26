@@ -51,7 +51,7 @@
       const mark = ++turn; owners = []; failed = false; if (!places().length) return;
       const now = H.turn ? H.turn() : 0, ask = H.atelierData.neighbours, r = ask ? await ask() : { ok: false }; if (mark !== turn || !places().length) return;
       if (!r.ok) { failed = true; return; }
-      owners = choose(r.homes, places().length, now, me.id, id => closed.has(id) || isUserBlocked(id)).map(p => p && p.person); world.setHomes(owners);
+      owners = choose(r.homes, places().length, now, me.id, id => closed.has(id) || isUserBlocked(id)).map(p => p && { ...p.person, title: tr('atelierOf', { name: p.person.name }) }); world.setHomes(owners);
     }
     function gone(id) { closed.add(id); if (!owners.some(o => o && o.id === id)) return; owners = owners.map(o => (o && o.id === id ? null : o)); if (places().length) world.setHomes(owners); }
     function open() { if (places().length && !h.held() && !h.anyOpen()) h.village(); }
