@@ -208,7 +208,7 @@
   // is on them: never reorder, resize or remove one, only add at the end — there and here (tools/garden-plots.js writes the
   // SQL from this list). One may be moved: its plant goes along. The database keeps a copy of x and z that nothing reads;
   // it is told in a new file all the same (4, 10 and 13, moved on 2026-12-26 out of the view of whoever comes in:
-  // supabase/updates/0081_garden_plots_moved.sql; 3, 20 and 21 on the same day out of the way of the lane: 0092_garden_plots_lane.sql; 1, the great tree by the middle, two metres further out: 0096_garden_tree_moved.sql). What stands between x -6 and 6, z 7 and 12.7 is in the way of that view.
+  // supabase/updates/0081_garden_plots_moved.sql; 3, 20 and 21 on the same day out of the way of the lane: 0092_garden_plots_lane.sql; 1, the great tree by the middle, two metres further out: 0094_garden_tree_moved.sql). What stands between x -6 and 6, z 7 and 12.7 is in the way of that view.
   const LIST = [
     ['big', -7.3, -0.2], ['big', 13.2, -11.2], ['big', -12.5, -12.6], ['tree', 6, -0.2], ['tree', 8.16, -10.54], ['tree', -6.81, -10.05],
     ['tree', 12.32, 7.65], ['tree', 15.93, 2.33], ['tree', -12.32, -6.23], ['tree', -11.8, 5.2], ['tree', -7.23, -4.85], ['bush', 9.81, 8.27],
