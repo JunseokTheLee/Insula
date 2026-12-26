@@ -1,6 +1,7 @@
 // The database of the ateliers, played in memory: local development only,
 // loaded by js/hall-mock.js for /ko/hall?mock&atelier and never on the real
-// site. The rules are those of supabase/updates/0070_atelier.sql, 0078_atelier_village.sql and 0082_atelier_village_open.sql.
+// site. The rules are those of supabase/updates/0070_atelier.sql, 0078_atelier_village.sql, 0082_atelier_village_open.sql and
+// 0085_atelier_letters.sql.
 //   ?mock&atelier         an atelier nobody has been in yet, and 200 fruits
 //   ?mock&atelier=2 … 5   as it is on that level, with things in it; =full  level 5 and 60 things
 //   &room=atelier         begins in it (atelier-<my id>); &room=atelier-bot-0 … in that of a stroller
@@ -9,7 +10,10 @@
 //                         bot-22 open only to those it follows, me among them); &novillage as before 0078
 //   &untold               mine is open to all, and I have not been told about the list; =old  as before 0082: not on it, either
 //   &hidden               mine is open to all, and I have taken it off the list
-// Whose may be entered: bot-0, 2, 3 … yes; bot-1 has shut it ('closed'), bot-4 has none. Every artist with a room has
+//   &letters              two letters of invitation nobody has shown me yet: from bot-0, and from bot-1, whose door is shut to everybody else;
+//                         =seen  both have been on the card already; =many  I have left ten today; without it (or =0) nobody has written
+//                         to me; &noletters as before 0085
+// Whose may be entered: bot-0, 2, 3 … yes; bot-1 has shut it ('closed'; not with &letters), bot-4 has none. Every artist with a room has
 // one, but for every third.
 "use strict";
 (function (H) {
@@ -24,6 +28,7 @@
     const P = H.atelierPlan, how = params.get('atelier'), full = how === 'full', items = () => window.ATELIER_ITEMS || [], of = key => items().find(i => i.key === key);
     settings.atelierEnabled = H.mockAtelier = true; if (settings.atelierPhotos == null) settings.atelierPhotos = true;
     settings.atelierVillage = H.mockVillage = !params.has('novillage');
+    settings.atelierLetters = H.mockLetters = !params.has('noletters');
     const r = H.util.rng(20261225), any = l => l[Math.floor(r() * l.length)];
     let purse = 200, been = !!how, lastPhoto = 0; const paid = new Map(), owned = new Map(), all = new Map(), album = new Map();
     const have = () => (H.fruits && H.fruits.have != null ? H.fruits.have : purse);
@@ -55,6 +60,9 @@
     const VILLAGE = params.get('village') === '0' ? [] : [['bot-0', 700], ['bot-2', 3], ['bot-22', 9], ['bot-20', 26], ['bot-3', 50], ['bot-23', 200], ['bot-24', 2000], ['bot-21', null]];
     const FACES = { 'bot-0': 'cheer', 'bot-2': 'color', 'bot-20': 'find', 'bot-23': 'rest' };       // the others have no picture
     let listed = params.has('hidden') ? false : params.has('untold') ? null : how ? true : null;
+    // The letters: those for me, and to whom I have left one (when).
+    const LETTERS = params.get('letters'), DAY = 864e5, left = new Map(LETTERS === 'many' ? Array.from({ length: 10 }, (_, i) => [`bot-${40 + i}`, Date.now() - i * 36e5]) : []);
+    const mail = !H.mockLetters || LETTERS == null || LETTERS === '0' || LETTERS === 'many' ? [] : [['bot-0', 5], ['bot-1', 40]].map(([from, h], i) => ({ id: i + 1, from, at: Date.now() - h * 36e5, seen: LETTERS === 'seen', gone: false }));
     const papers = kind => { const l = items().filter(i => i.kind === kind); return l.length ? any(l).key : null; };
     function other(id) {
       if (all.has(id)) return all.get(id); if (id === 'bot-4') return null;
@@ -74,7 +82,7 @@
     const owns = key => { const i = of(key); return Math.max(owned.get(key) || 0, i && i.price === 0 ? 1 : 0); };
     const list = () => Object.fromEntries(items().filter(i => owns(i.key)).map(i => [i.key, owns(i.key)]));
     const member = () => { if (!myId()) throw new Error('sign-in required'); };
-    const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' || (id === 'bot-22' && myId()) ? '' : 'closed'; };
+    const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' || (id === 'bot-22' && myId()) || (myId() && mail.some(l => l.from === id)) ? '' : 'closed'; };
     const listing = () => ({ who: ours().who, listed: params.get('untold') === 'old' ? listed === true : listed !== false, told: listed !== null }), distinct = s => new Set(s.things.map(t => t.key)).size;
     const names = id => (mineOf(id) ? { id, username: '나', name_en: 'Me' } : { id, username: (PEOPLE[id] || ['도자기굽는밤'])[0], name_en: (PEOPLE[id] || [0, 'Night Potter'])[1] });
     function photosOf(id) {
@@ -84,6 +92,7 @@
       }) : []);
       return album.get(id);
     }
+    const faced = id => ({ ...names(id), avatar: FACES[id] ? `/hall/play-${FACES[id]}.webp` : null });
     const toPhoto = (p, owner) => ({ id: p.id, by: names(p.by), at: p.at, scene: p.scene, mine: p.by === myId(), owner });
     const rpc = {
       atelier_look: ({ p_owners: ids }) => ids.filter(id => !may(id)),
@@ -93,10 +102,21 @@
       },
       atelier_village: () => ({
         ok: true, reason: null, me: myId() ? listing() : null,
-        homes: VILLAGE.filter(([id]) => !may(id)).map(([id, h]) => { const s = stateOf(id); return { person: { ...names(id), avatar: FACES[id] ? `/hall/play-${FACES[id]}.webp` : null }, things: distinct(s), level: s.level, photos: photosOf(id).length, at: h == null ? null : new Date(Date.now() - h * 36e5).toISOString(), follow: id === 'bot-0' && !!myId() }; })
+        homes: VILLAGE.filter(([id]) => !may(id)).map(([id, h]) => { const s = stateOf(id); return { person: faced(id), things: distinct(s), level: s.level, photos: photosOf(id).length, at: h == null ? null : new Date(Date.now() - h * 36e5).toISOString(), follow: id === 'bot-0' && !!myId() }; })
           .sort((a, b) => b.follow - a.follow || (b.at || '').localeCompare(a.at || '')),
       }),
       atelier_list: ({ p_on: on }) => { member(); listed = on === true; return { ok: true, me: listing(), reason: null }; },
+      atelier_letters: () => {
+        member(); return { ok: true, letters: mail.filter(l => !l.gone && !may(l.from)).map(l => { const s = stateOf(l.from); return { id: l.id, person: faced(l.from), things: distinct(s), level: s.level, at: new Date(l.at).toISOString(), seen: l.seen }; }), reason: null };
+      },
+      // (Choosing 'me' takes mine back, which nobody here notices: the seven days go on all the same.)
+      atelier_letter_leave: ({ p_owner: id }) => {
+        member(); const no = reason => ({ ok: false, reason }), t = Date.now();
+        if (mineOf(id) || may(id)) return no('closed'); if (t - (left.get(id) || 0) < 7 * DAY) return no('already'); if ([...left.values()].filter(at => t - at < DAY).length >= 10) return no('many');
+        ours(); left.set(id, t); return { ok: true, reason: null };
+      },
+      atelier_letters_seen: ({ p_ids: ids }) => { member(); for (const l of mail) if (ids.includes(l.id)) l.seen = true; return { ok: true }; },
+      atelier_letter_gone: ({ p_id: id }) => { member(); const l = mail.find(m => m.id === id); if (l) l.gone = l.seen = true; return { ok: !!l }; },
       atelier_visit: ({ p_owner: id }) => { const no = may(id); return no ? { ok: false, state: null, reason: no } : { ok: true, state: stateOf(id), owner: names(id), reason: null }; },
       atelier_save: ({ p_things: things, p_wall: wall, p_floor: floor }) => {
         member(); const s = ours(), used = new Map(), no = reason => ({ ok: false, state: s, reason });

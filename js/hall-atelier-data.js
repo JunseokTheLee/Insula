@@ -1,7 +1,7 @@
 // Hall.atelierData — ateliers as the database knows them (2026-12-25): what
 // js/hall-atelier-plan.js, "THE FUNCTIONS", promises, got from the functions
-// of supabase/updates/0070_atelier.sql, 0078_atelier_village.sql and 0082_atelier_village_open.sql. No
-// drawing. Needs supabase-client.js, common.js, auth.js, i18n, hall-core.js, hall-atelier-plan.js, hall-data.js.
+// of supabase/updates/0070_atelier.sql, 0078_atelier_village.sql, 0082_atelier_village_open.sql
+// and 0085_atelier_letters.sql. No drawing. Needs supabase-client.js, common.js, auth.js, i18n, hall-core.js, hall-atelier-plan.js, hall-data.js.
 //
 // Every function resolves, none rejects. While the site option atelierEnabled
 // is off nothing is asked at all; while the SQL has not been applied it is
@@ -24,6 +24,9 @@
 //   village(anew)    missing: true = there is no village (its option is off, or 0078 has not been applied): show nothing of it. An
 //                    answer is remembered for a minute; village(true) asks again. After it look() knows those homes, too
 //   list(on)         reason 'signin' | 'off' | 'error'
+//   leaveLetter(id)  reason 'closed' also for my own atelier and when one of us has blocked the other; 'name': signing up is not finished
+//   letters(anew)    ok: false for a guest, too. What lettersSeen and letterGone have been told counts at once, whatever becomes of the request.
+//                    After it look() knows those homes, too
 //   photos(id, all)  those for the wall, and .more: there are others; with all, every one. null when they could not be read. Not those of people I have blocked
 "use strict";
 (function (H) {
@@ -32,12 +35,13 @@
   const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   const plan = () => H.atelierPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.atelierData = { there, mine, visit, look, save, open, buy, sell, photos, hang, unhang, hasVillage, village, list };
+  H.atelierData = { there, mine, visit, look, save, open, buy, sell, photos, hang, unhang, hasVillage, village, list, hasLetters, leaveLetter, letters, lettersSeen, letterGone };
 
   // ---------- asking ----------
   // { data }, { off: true }: there are no ateliers, or { lost: true }: ask again another time.
   let absent = false;
-  const LATER = ['atelier_sell', 'atelier_village', 'atelier_list'], unknown = new Set();       // came with later files: without them there are ateliers all the same
+  const LETTERS = ['atelier_letter_leave', 'atelier_letters', 'atelier_letters_seen', 'atelier_letter_gone'];
+  const LATER = ['atelier_sell', 'atelier_village', 'atelier_list', ...LETTERS], unknown = new Set();       // came with later files: without them there are ateliers all the same
   async function ask(fn, args) {
     if (H.mock) { if (!H.atelierServer) return { off: true }; try { return { data: await H.atelierServer(fn, args || {}) }; } catch (e) { console.error('atelier mock error:', e); return { lost: true }; } }
     if (absent || unknown.has(fn)) return { off: true };
@@ -68,17 +72,20 @@
     return { id, name: !id || isUserBlocked(id) ? '' : String(shownName(o) || o.name || '').slice(0, 60) };
   }
   const toListing = d => (d && typeof d === 'object' ? { who: ['all', 'follow', 'me'].includes(d.who) ? d.who : null, listed: d.listed === true, told: d.told === true } : null);
-  function toHome(d) {
+  // What the village and the letters both say of somebody else's atelier.
+  function toPlace(d) {
     const o = d && typeof d === 'object' ? d : {}, person = toPerson(o.person); if (!person.name || person.id === me.id) return null;
     const at = Date.parse(o.at) ? o.at : null, face = o.person.avatar, avatar = typeof face === 'string' && face.length < 2000 && safeHref(face) ? face : '';
-    return { person: { ...person, avatar }, things: whole(o.things, 0), level: Math.min(plan().LEVELS.length, Math.max(1, whole(o.level, 1))), photos: whole(o.photos, 0), at, follow: o.follow === true };
+    return { person: { ...person, avatar }, things: whole(o.things, 0), level: Math.min(plan().LEVELS.length, Math.max(1, whole(o.level, 1))), at };
   }
+  const toHome = d => { const p = toPlace(d); return p && { ...p, photos: whole(d.photos, 0), follow: d.follow === true }; };
+  const toLetter = d => { const p = toPlace(d), id = whole(d && d.id, 0); return p && id ? { id, ...p, seen: d.seen === true } : null; };
   function toPhoto(d) {
     if (!d || typeof d !== 'object' || !whole(d.id, 0) || !d.scene || typeof d.scene !== 'object' || d.scene.v !== 1) return null;
     const by = toPerson(d.by); if (by.id && isUserBlocked(by.id)) return null;
     return { id: whole(d.id, 0), by, at: d.at || null, scene: d.scene, mine: d.mine === true };
   }
-  const WHY = ['signin', 'closed', 'none', 'off', 'missing', 'place', 'fruits', 'full', 'today', 'placed', 'free'], why = r => (WHY.includes(r) ? r : 'error');
+  const WHY = ['signin', 'closed', 'none', 'off', 'missing', 'place', 'fruits', 'full', 'today', 'placed', 'free', 'already', 'many', 'name'], why = r => (WHY.includes(r) ? r : 'error');
   // One of the functions that need an account and may say no.
   async function act(fn, args, more = () => ({})) {
     try {
@@ -138,6 +145,45 @@
   async function list(on) {
     if (!hasVillage(await getSiteSettings())) return { ok: false, me: null, reason: 'off' };
     forget(); const r = await act('atelier_list', { p_on: !!on }, d => ({ me: toListing(d.me) })); forget(); return { ok: r.ok, me: r.me || null, reason: r.reason };
+  }
+
+  // ---------- letters of invitation ----------
+  // Known without asking the database: 0085 switches the option on itself.
+  function hasLetters(settings) { return !!settings && (H.mock ? !!H.mockLetters : settings.atelierLetters === true && settings.atelierEnabled === true && settings.hallEnabled !== false && !absent && !LETTERS.some(fn => unknown.has(fn))); }
+  async function leaveLetter(ownerId) {
+    try {
+      if (!hasLetters(await getSiteSettings())) return { ok: false, reason: 'off' };
+      if (!known(ownerId) || ownerId === me.id) return { ok: false, reason: 'closed' };
+      if (me.id && await who() === 'unfinished') return { ok: false, reason: 'name' };
+      const r = await act('atelier_letter_leave', { p_owner: ownerId }); return { ok: r.ok, reason: r.reason };
+    } catch (e) { console.error('atelier letter error:', e); return { ok: false, reason: 'error' }; }
+  }
+  let post = null;                                   // { by, way }: the letters for me, on their way or here
+  const read = new Set(), gone = new Set();          // ids; a letter left anew has a new one
+  async function letters(anew = false) {
+    const no = { ok: false, letters: [] };
+    try {
+      if (!me.id || !await enabled() || !hasLetters(await getSiteSettings())) return no;
+      const by = me.id; if (!by) return no;
+      if (anew || !post || post.by !== by) post = { by, way: fetchLetters(by) };
+      const mail = post, all = await mail.way; if (!all) { if (post === mail) post = null; return no; }
+      if (by !== me.id) return no;
+      return { ok: true, letters: all.filter(l => !gone.has(l.id) && !isUserBlocked(l.person.id)).map(l => ({ ...l, seen: l.seen || read.has(l.id) })) };
+    } catch (e) { console.error('atelier letters error:', e); post = null; return no; }
+  }
+  async function fetchLetters(by) {
+    if (await who() !== 'member') return null;
+    const t = Date.now(), { data } = await ask('atelier_letters'); if (!data || data.ok !== true || by !== me.id) return null;
+    const all = (Array.isArray(data.letters) ? data.letters : []).map(toLetter).filter(Boolean).slice(0, 20);
+    for (const l of all) told.set(l.person.id, { at: t, by, may: true }); return all;
+  }
+  async function lettersSeen(ids) {
+    const l = [...new Set(ids || [])].filter(id => whole(id, 0)).slice(0, 60); if (!l.length) return { ok: true };
+    for (const id of l) read.add(id); return { ok: (await act('atelier_letters_seen', { p_ids: l })).ok };
+  }
+  async function letterGone(id) {
+    if (!whole(id, 0)) return { ok: false };
+    gone.add(id); return { ok: (await act('atelier_letter_gone', { p_id: id })).ok };
   }
 
   // ---------- my own ----------
