@@ -83,7 +83,7 @@
   .hallct-row.stay{bottom:-22px;margin-inline:-20px;padding:12px 20px 20px;} .hallct .hallp-body > .stay:last-child{margin-bottom:-22px;}
 }
 @media (max-height:480px){
-  .hallct .hallp-sheet,.hallct:is([data-kind="dress"],[data-kind="names"]) .hallp-sheet{max-height:calc(100% - 34px);margin:22px 0 auto;} .hallct .hallp-head{padding:7px 12px 5px 18px;} .hallct .hallp-head h2{font-size:20px;} .hallct .hallp-body > * + *{margin-top:11px;}
+  .hallct .hallp-sheet,.hallct:is([data-kind="dress"],[data-kind="names"]) .hallp-sheet{width:min(376px,calc(100% - 200px));max-height:calc(100% - 34px);margin:22px 0 auto;} .hallct .hallp-head{padding:7px 12px 5px 18px;} .hallct .hallp-head h2{font-size:20px;} .hallct .hallp-body > * + *{margin-top:11px;}
   .hallct-photo{width:104px;height:104px;border-radius:26px;} .hallct-photo::after{border-radius:20px;} .hallct-lead{font-size:17px;} .hallct[data-kind="dress"] .hallct-top{min-height:108px;}
 }
 @media (max-width:349px){ .hallct-photo{width:104px;height:104px;} .hallct-top{gap:12px;} }

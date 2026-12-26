@@ -64,7 +64,17 @@
     const claimed = () => { const c = cats(); return (cat && !cat.mine && c && c.here.find(k => k.kind === cat.kind)) || null; };
     const it = () => mineHere() || claimed();
     // Up to it, and then. (As the hall knows it: mine is among the cats that belong to somebody.)
-    function to(then, key = true) { const c = mineHere() ? mates().here.find(k => k.mine) : claimed(); if (!c) { say(tr('hallCatAway'), 4); return; } h.visit(c, key, () => { const k = it(); if (k) then(k); }); }
+    // Mine is called when it is not beside me: it comes, and I do not run after it.
+    let awaited = null;              // { then, key, until }: what is to be done once it is here
+    function to(then, key = true) {
+      if (mineHere()) { awaited = { then, key, until: now() + 9000 }; if (mates().near()) arrived(); else mates().call(); return; }
+      const c = claimed(); if (!c) { say(tr('hallCatAway'), 4); return; } h.visit(c, key, () => { const k = it(); if (k) then(k); });
+    }
+    function arrived() {
+      const a = awaited, c = mineHere() && mates().here.find(k => k.mine); if (!c || now() > a.until) { awaited = null; if (c) tooBusy(); return; } if (!mates().near() || h.anyOpen() || h.moving()) return;
+      awaited = null; if (a.key === null) h.visit(c, null, () => { const k = it(); if (k) a.then(k); }); else a.then(mineHere());
+    }
+    const tooBusy = () => say(tr('catLifeBusy', { name: title() }), 4);
 
     // How it stands between us, in words; and what it might like next.
     function feels() { const t = P.trust(cat); return tr(cat.trusts ? 'catLifeTrusts' : t < 0.25 ? 'catLifeShy' : t < 0.65 ? 'catLifeNearer' : 'catLifeAlmost'); }
@@ -86,15 +96,17 @@
     const stock = () => { const items = of(h.items); return items ? window.HALL_ITEMS.filter(i => i.slot === 'cat' && items.get(i.key) > 0).map(i => ({ key: i.key, n: items.get(i.key) })) : []; };
     let busy = false, toss = null;  // toss: a treat the database has taken out of my bag and the cat has not got yet { key, until, told }
     function stroke() {
-      if (!cat || busy) return; to(c => {
+      if (!cat || busy) return; const mark = turn; let tries = 0; const lay = c => {
         const at = Date.now(), k = mates(), own = !!mineHere(), who = { x: m.x, z: m.z, at, who: actors.selfId }; let spot = null;
         if (!own) { spot = cats().pet({ cat: c.id, ...who }); if (spot) h.net().act({ type: 'pet', cat: c.id, x: m.x, z: m.z, at }); }
         else if (k.pet) spot = k.pet(who); else { c.body.mood('love'); spot = { x: c.x, y: c.y || 0, z: c.z, from: at + 350, to: at + 5200, cat: c, hand: () => c.body.hand(), stop() {} }; }
+        // (it may be in the middle of a leap, or just looking round for me)
+        if (!spot && own) { if (++tries < 12) setTimeout(() => { const k2 = mineHere(); if (k2 && mark === turn && !m.walking && !h.anyOpen()) lay(k2); }, 350); else tooBusy(); return; }
         if (!spot) { say(tr(c.eating ? 'hallCatBusy' : P.trust(cat) > 0.5 ? 'hallCatAway' : 'catLifeNotYet'), 4); return; }
         actors.pet(null, spot); world.across(m, spot, m.seat ? m.seat.yaw : null, [...actors.peers.values()]);
         const purrs = () => say(own ? tr('catLifePurrs', { name: title() }) : tr('hallCatPetted'), 4); if (full('pets')) { purrs(); return; }
         D.pet().then(r => { heard(r, 3); if (r.ok && cat && !r.trusts && !r.learnt) { if (cat.mine) purrs(); else say(feels(), 5); } });
-      }, null);
+      }; to(lay, null);
     }
     async function treat(key = null) {
       if (!cat || busy || toss) return; if (full('treats')) { say(tr('catLifeFull'), 5); return; }
@@ -125,13 +137,13 @@
     }
     // As often as one likes: only so many of them a day count.
     function play() {
-      if (!mineHere() || busy) return; if (away(mineHere()) > 4) mates().call();
+      if (!mineHere() || busy) return;
       to(c => {
         const k = mates(), p = { x: m.x, z: m.z }; if (k.play) k.play(p); else c.body.play(Math.random() < 0.5 ? 'butterfly' : 'roll', p);
         actors.gesture(null, 'cheer'); say(tr('catLifePlays', { name: title() }), 4); if (!full('plays')) D.play().then(r => heard(r, 3));
       });
     }
-    function show(key) { if (!mineHere()) { say(tr('catLifeShowFar', { name: title() }), 5); return; } if (away(mineHere()) > 3.5) mates().call(); to(() => mates().trick(key)); }
+    function show(key) { if (!mineHere()) { say(tr('catLifeShowFar', { name: title() }), 5); return; } to(() => { if (mates().trick(key) === false) tooBusy(); }); }
 
     // ---------- finding it, calling it ----------
     let seeking = null, marked = null, idle = 0;             // seeking: { room, at } where I am being taken to · marked: seconds the mark over it still stays · idle: I have thought better of it
@@ -396,10 +408,10 @@
       const s = seeking; seeking = null; if (s && to && to.id === s.room && now() - s.at < 20000) setTimeout(() => { if (at !== turn || h.anyOpen()) return; if (!cat) say(tr('catLifeNone'), 7); else if (!cat.mine) lead(); }, 900);
       if (on()) faceNow();
     }
-    function leave() { turn++; room = null; toss = beside = null; endMark(); answer(false); if (word) { word = null; cheerEl.classList.remove('on'); } for (const k of Object.values(b)) k.hidden = true; }
+    function leave() { turn++; room = null; toss = beside = awaited = null; endMark(); answer(false); if (word) { word = null; cheerEl.classList.remove('on'); } for (const k of Object.values(b)) k.hidden = true; }
     function update(dt) {
       if (!on()) return; if ((look -= dt) <= 0) { look = 0.25; faceNow(); }
-      if (toss) hand(); if (word) placeWord(dt); else if (words.length) nextWord(); if (question) placeAsk(dt); if (marked != null) placeMark(dt);
+      if (toss) hand(); if (awaited) arrived(); if (word) placeWord(dt); else if (words.length) nextWord(); if (question) placeAsk(dt); if (marked != null) placeMark(dt);
     }
     return life;
   }
