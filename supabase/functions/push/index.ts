@@ -99,6 +99,12 @@ const TEXT: Record<string, Record<string, NotifText>> = {
       title: () => "선물",
       body: (a) => `${a}님이 전시장에서 선물을 보냈어요`,
     },
+    // Someone who came to see the recipient's atelier has left a letter there:
+    // come and see mine (atelier_letter_leave).
+    atelier_letter: {
+      title: () => "초대장",
+      body: (a) => `${a}님이 내 아뜰리에에 초대장을 두고 갔어요`,
+    },
     // To the admins: a member has come into the hall (hall_visit). preview is
     // the member's user id: not for reading.
     hall_visit: {
@@ -150,6 +156,10 @@ const TEXT: Record<string, Record<string, NotifText>> = {
     present: {
       title: () => "Present",
       body: (a) => `${a} sent you a present in the exhibition hall`,
+    },
+    atelier_letter: {
+      title: () => "Invitation",
+      body: (a) => `${a} left you an invitation in your atelier`,
     },
     hall_visit: {
       title: () => "Hall visit",
@@ -207,13 +217,14 @@ function messageFor(claim: Claim, lang: string) {
   const title = text ? text.title(claim.artwork || "") : "Weavo";
   const body = text ? text.body(actor, claim.preview || "") : "";
   // A present is found in the hall, on the card that opens there; a visitor is
-  // met there.
-  const url = claim.type === "present" || claim.type === "hall_visit" ? `${SITE_URL}/${l}/hall` : claim.submission_id
+  // met there. So are letters of invitation, on a card of their own.
+  const url = claim.type === "atelier_letter" ? `${SITE_URL}/${l}/hall?letters`
+    : claim.type === "present" || claim.type === "hall_visit" ? `${SITE_URL}/${l}/hall` : claim.submission_id
     ? `${SITE_URL}/${l}/artworks/${claim.submission_id}`
     : (claim.actor ? `${SITE_URL}/${l}/artists/${encodeURIComponent(claim.actor)}` : `${SITE_URL}/${l}/`);
   // One notification per subject per type: a second like on the same
-  // artwork replaces the first instead of stacking. (A follow and a present
-  // are about no artwork: one for each person they come from. So is a visit,
+  // artwork replaces the first instead of stacking. (A follow, a present and a
+  // letter are about no artwork: one for each person they come from. So is a visit,
   // by the person's id: two members may never replace one another.)
   const about = claim.type === "hall_visit" ? claim.preview || claim.actor : claim.submission_id ?? claim.actor;
   const tag = `${claim.type}:${about ?? ""}`;
