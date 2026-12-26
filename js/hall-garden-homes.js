@@ -17,7 +17,7 @@
 // Hall.gardenHomes.build({ THREE, tools, root, lane, reduced }) -> homes      houses and signs in ONE draw call; lane: Hall.gardenPlan.lane()
 //   homes.set([person | null])   { id, name, avatar }: the name, the picture and the light; null: nobody yet. Until it has been
 //                                called (or with nothing in the list) who lives there is not known: dark, and the boards are empty
-//   homes.update(eye, me, dt)    a house (or a sign) between the camera and my doll dissolves, so that I always see myself
+//   homes.update(eye, me, dt)    a house (or a sign) between the camera and my doll dissolves, so that I always see myself; a sign that is right before the camera, too
 //   homes.away('home' | 'sign', i) -> bool      it has: it cannot be pressed. sign: only the one at the end can be
 //   homes.busy                   something is still changing · homes.dispose()
 // Hall.gardenHomes.create({ world, actors, row, hide, walk, anyOpen, held, ready, say, village }) -> lane      the visitor's side, made once by js/hall.js
@@ -242,6 +242,7 @@
     const boxes = all.map((at, i) => ({ at, c: Math.cos(at.yaw), s: Math.sin(at.yaw), w: i < n ? HW + OVER : 0.62, z0: i < n ? -HD - OVER : -0.2, z1: i < n ? SIGN.z + 0.05 : 0.2, tall: i < n ? 2.3 : SIZE.sign, to: 0 }));
     function hides(b, eye, me) {
       if (Math.hypot(me.x - b.at.x, me.z - b.at.z) > 12) return false;      // (the camera is never that far from me)
+      if (b.tall === SIZE.sign && Math.hypot(eye.x - b.at.x, eye.z - b.at.z) < 1.5) return true;      // right before the camera a board would fill a corner of the screen
       const own = (x, z) => { const u = x - b.at.x, v = z - b.at.z; return [u * b.c - v * b.s, u * b.s + v * b.c]; }, [ax, az] = own(eye.x, eye.z), [bx, bz] = own(me.x, me.z), ay = eye.y, by = 0.62; let t0 = 0, t1 = 1;
       if (Math.abs(ax) < b.w + 0.45 && az > b.z0 - 0.45 && az < b.z1 + 0.45 && ay < b.tall + 0.45) return true;
       for (const [p, q, lo, hi] of [[ax, bx, -b.w, b.w], [ay, by, 0, b.tall], [az, bz, b.z0, b.z1]]) { const d = q - p; if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; } const m = (lo - p) / d, k = (hi - p) / d; t0 = Math.max(t0, Math.min(m, k)); t1 = Math.min(t1, Math.max(m, k)); }
