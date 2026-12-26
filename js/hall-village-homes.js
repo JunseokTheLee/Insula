@@ -16,13 +16,15 @@
 // The arch is there once and is put before my house by the shader. A house between the camera and my doll goes as a whole; of a
 // fence or the arch only what covers the doll.
 //
-// Hall.villageHomes.build({ THREE, tools, root, village, reduced }) -> homes      tools: those of js/hall-garden-land.js; village: Hall.village
+// Hall.villageHomes.build({ THREE, tools, root, village, reduced }) -> homes      tools: those of js/hall-garden-land.js; village: { homes }, as the land
+//                                has them ({ x, z, yaw } each, from Hall.village.home); without them they are asked for here
 //   homes.lots([state × 10], choosing)      'mine' | 'open' | 'shut' | 'free'; anything else: not known, nothing is seen there. Before
 //                                the first update() it is so at once, after that it changes softly
 //   homes.set([person | null × 10])      { id, name, avatar }: name plate and picture, of those that are 'open' or 'mine'
 //   homes.inside([bool × 10], mine)      somebody is in there now; mine: in my own
 //   homes.update(eye, me, dt) · homes.busy · homes.dispose()
-//   homes.away('home', i) -> bool      there is no house to press there now: it has given way, or there is none
+//                                (while a free lot may be chosen its seedling moves with dt; busy is not on for that)
+//   homes.away('home', i) -> bool      i from 0: there is no house to press there now: it has given way, or there is none
 "use strict";
 (function (H) {
   const V = H.village, P = H.gardenHomes && H.gardenHomes.parts; if (!V || !P) return;
@@ -58,8 +60,8 @@
     geo.computeVertexNormals(); return geo;
   }
   const out = (t, n) => 1 / Math.pow(Math.pow(Math.abs(Math.sin(t)), n) + Math.pow(Math.abs(Math.cos(t)), n), 1 / n);
-  // Something round of only twenty faces.
-  const lump = THREE => { const g = new THREE.IcosahedronGeometry(1, 0), p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) n.setXYZ(i, p.getX(i), p.getY(i), p.getZ(i)); return g; };
+  // Something round of only twenty faces (or eighty).
+  const lump = (THREE, d = 0) => { const g = new THREE.IcosahedronGeometry(1, d), p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) n.setXYZ(i, p.getX(i), p.getY(i), p.getZ(i)); return g; };
   const height = (rings, k) => { for (let i = 1; i < rings.length; i++) { const [a, y] = rings[i - 1], [b, z] = rings[i]; if (k <= a && k >= b) return a === b ? z : y + (z - y) * (a - k) / (a - b); } return rings[rings.length - 1][1]; };
   const wall = (THREE, s, k, tall, n = 4) => s.lit.add(spun(THREE, [[1, 0], [1, tall]], HW, HD, n), k.wall);
 
@@ -68,13 +70,13 @@
     s.lit.add(spun(THREE, [[0.8, 1.39], [1, 1.36]], a, b, n), k.tones[1]); s.lit.add(spun(THREE, R, a, b, n), k.tones[0]);
     // Ropes hold it down against the wind.
     const edge = (x, w, d) => d * Math.pow(1 - Math.pow(Math.abs(x / w), n), 1 / n);
-    const rope = at => s.lit.tube(Array.from({ length: 9 }, (_, i) => { const [x, z] = at((i / 8 - 0.5) * 1.98), q = Math.pow(Math.pow(Math.abs(x / a), n) + Math.pow(Math.abs(z / b), n), 1 / n); return [x, height(R, Math.min(1, q)) + 0.012, z]; }), 0.016, 0xb98a4a, { seg: 4, along: 10 });
+    const rope = at => s.lit.tube(Array.from({ length: 9 }, (_, i) => { const [x, z] = at((i / 8 - 0.5) * 1.98), q = Math.pow(Math.pow(Math.abs(x / a), n) + Math.pow(Math.abs(z / b), n), 1 / n); return [x, height(R, Math.min(1, q)) + 0.012, z]; }), 0.016, 0xb98a4a, { seg: 3, along: 9 });
     for (const x of [-0.66, -0.22, 0.22, 0.66]) rope(t => [x, edge(x, a, b) * t]); for (const z of [-0.36, 0, 0.36]) rope(t => [edge(z, b, a) * t, z]);
   }
   function mushroom(THREE, s, k) {
     const a = 0.98, b = 0.72, n = 2.5, R = [[0.98, 1.35], [1.02, 1.42], [0.99, 1.54], [0.88, 1.74], [0.68, 1.92], [0.4, 2.04], [0, 2.09]]; wall(THREE, s, k, 1.46, 3.4);
     s.lit.add(spun(THREE, [[0.78, 1.45], [0.98, 1.35]], a, b, n), 0xf6dcae); s.lit.add(spun(THREE, R, a, b, n, 28), k.tones[0]);
-    for (const [t, q, r] of [[0.95, 0.8, 0.1], [-0.95, 0.82, 0.12], [1.75, 0.86, 0.12], [-1.8, 0.8, 0.09], [2.6, 0.8, 0.12], [-2.6, 0.84, 0.1], [0.35, 0.5, 0.12], [-1.2, 0.42, 0.09], [1.5, 0.45, 0.08], [2.9, 0.4, 0.11]]) { const e = q * out(t, n); s.lit.ball(Math.sin(t) * e * a, height(R, q), Math.cos(t) * e * b, r, r * 0.8, r, k.tones[1], { seg: 7 }); }
+    for (const [t, q, r] of [[0.95, 0.8, 0.1], [-0.95, 0.82, 0.12], [1.75, 0.86, 0.12], [-1.8, 0.8, 0.09], [2.6, 0.8, 0.12], [-2.6, 0.84, 0.1], [0.35, 0.5, 0.12], [-1.2, 0.42, 0.09], [1.5, 0.45, 0.08], [2.9, 0.4, 0.11]]) { const e = q * out(t, n); s.lit.add(lump(THREE, r > 0.1 ? 1 : 0), k.tones[1], Math.sin(t) * e * a, height(R, q), Math.cos(t) * e * b, { scale: [r, r * 0.8, r] }); }
   }
   function cottage(THREE, s, k) {
     const E = 1.3, top = 2.0, over = 0.13, rows = 4, rise = top - E, lean = Math.atan2(rise, HW), full = Math.hypot(HW, rise) + 0.12, long = HD * 2 + over * 2;
@@ -106,7 +108,7 @@
     lit.add(arched(THREE, a + 0.055, spring, 0.06), CREAM, 0, 0.02, F - 0.02); lit.add(arched(THREE, a - 0.02, spring, 0.05), k.door, 0, 0.05, F + 0.015);
     const dark = shade(k.door); for (const x of [-0.16, 0.16]) lit.box(x, 0.52, F + 0.067, 0.013, 0.9, 0.006, dark);
     lit.cyl(0, 0.92, F + 0.07, 0.135, 0.135, 0.02, CREAM, { rx: Q, seg: 18 }); light.cyl(0, 0.92, F + 0.08, 0.1, 0.1, 0.02, GLOW, { rx: Q, seg: 16 }); lit.box(0, 0.92, F + 0.093, 0.018, 0.2, 0.01, CREAM); lit.box(0, 0.92, F + 0.093, 0.2, 0.018, 0.01, CREAM);
-    lit.ball(0.24, 0.56, F + 0.085, 0.032, 0.032, 0.032, 0xffcf5a, { seg: 8 }); lit.cyl(0, 0.035, F + 0.17, 0.42, 0.46, 0.07, SAND, { seg: 18, scale: [1, 1, 0.58] });
+    lit.add(lump(THREE), 0xffcf5a, 0.24, 0.56, F + 0.085, { scale: [0.034, 0.034, 0.034] }); lit.cyl(0, 0.035, F + 0.17, 0.42, 0.46, 0.07, SAND, { seg: 18, scale: [1, 1, 0.58] });
     // A window on either side: the light, then the cross; before it whoever is in; or its shutters.
     for (const q of [-1, 1]) {
       const x = q * 0.6, y = 0.86, z = F - 0.035; lit.box(x, y, z, 0.31, 0.47, 0.1, CREAM); light.box(x, y, z + 0.007, 0.235, 0.39, 0.1, GLOW); shown(s, new THREE.PlaneGeometry(0.235, 0.39), 0.235, 0.39, CELLS.shadow, x, y, z + 0.0645, PEOPLE); lit.box(x, y, z + 0.013, 0.02, 0.39, 0.1, CREAM); lit.box(x, y, z + 0.013, 0.235, 0.02, 0.1, CREAM);
@@ -115,7 +117,7 @@
     }
     // Flowers: a box below one window, a pot below the other.
     const L = i % 2 ? 1 : -1, px = -L * 0.6, pz = F + 0.13; lit.box(L * 0.6, 0.55, F + 0.07, 0.36, 0.11, 0.13, WOOD); for (let n = 0; n < 4; n++) { const x = L * 0.6 + (n - 1.5) * 0.09, y = 0.635 + (n % 2) * 0.03; bead(lit, x, y - 0.02, F + 0.08, 0.06, GREEN[n % 2]); bead(s.plain, x, y + 0.035, F + 0.115, 0.04, k.bloom[n % 2], 0.8); }
-    lit.lathe([[0.08, 0], [0.12, 0.15], [0.135, 0.155], [0.135, 0.185], [0.1, 0.185], [0.001, 0.17]], k.tones[0], px, 0.01, pz, { seg: 12 }); lit.ball(px, 0.27, pz, 0.135, 0.115, 0.125, GREEN[1], { seg: 9 }); for (const [x, y, z, n] of [[-0.07, 0.33, 0.09, 0], [0.07, 0.36, 0.07, 1], [0.01, 0.26, 0.13, 0]]) bead(s.plain, px + x, y, pz + z, 0.042, k.bloom[n]);
+    lit.lathe([[0.08, 0], [0.12, 0.15], [0.135, 0.155], [0.135, 0.185], [0.1, 0.185], [0.001, 0.17]], k.tones[0], px, 0.01, pz, { seg: 12 }); lit.add(lump(THREE, 1), GREEN[1], px, 0.27, pz, { scale: [0.135, 0.115, 0.125] }); for (const [x, y, z, n] of [[-0.07, 0.33, 0.09, 0], [0.07, 0.36, 0.07, 1], [0.01, 0.26, 0.13, 0]]) bead(s.plain, px + x, y, pz + z, 0.042, k.bloom[n]);
     // The name plate over the door, on two small brackets.
     for (const q of [-1, 1]) lit.box(q * 0.5, PLATE.y - 0.1, (PLATE.z + F) / 2 - 0.05, 0.045, 0.045, PLATE.z - F + 0.1, BARK);
     lit.add(thick(THREE, rounded(THREE, PLATE.w + 0.08, PLATE.h + 0.08, 0.2), 0.05, 5), WOOD, 0, PLATE.y, PLATE.z - 0.035); shown(s, new THREE.ShapeGeometry(rounded(THREE, PLATE.w, PLATE.h, 0.165), 6), PLATE.w, PLATE.h, plateAt(i), 0, PLATE.y, PLATE.z + 0.021, SOLID);
@@ -145,7 +147,7 @@
   // Little boards on two rails.
   function pickets(THREE, o, line) {
     let k = 0; for (let i = 1; i < line.length; i++) { const [a, b] = line[i - 1], [c, d] = line[i]; for (const y of [0.13, 0.27]) o.box((a + c) / 2, y, OUT - (b + d) / 2, Math.hypot(c - a, d - b), 0.035, 0.03, 0xeed3a4, { ry: Math.atan2(d - b, c - a) }); }
-    walk(line, 0.255, (x, z, turn, w, end) => { const h = end ? 0.42 : 0.33 + (k++ % 2) * 0.035; o.box(x, h / 2 - 0.02, z, end ? 0.1 : 0.115, h, end ? 0.1 : 0.045, end ? WOOD : CREAM, { ry: turn }); if (!end) o.cyl(x, h - 0.02, z, 0.0575, 0.0575, 0.045, CREAM, { seg: 6, rx: Q, rz: -turn }); });
+    walk(line, 0.255, (x, z, turn, w, end) => { const h = end ? 0.42 : 0.35 + (k++ % 2) * 0.035; if (end) { o.box(x, h / 2 - 0.02, z, 0.1, h, 0.1, WOOD, { ry: turn }); return; } const p = new THREE.Shape(); p.moveTo(-0.058, 0); p.lineTo(0.058, 0); p.lineTo(0.058, h - 0.05); p.lineTo(0.028, h); p.lineTo(-0.028, h); p.lineTo(-0.058, h - 0.05); p.closePath(); o.add(new THREE.ExtrudeGeometry(p, { depth: 0.045, bevelEnabled: false }).translate(0, 0, -0.0225), CREAM, x, -0.01, z, { ry: turn }); });
   }
 
   // ---- an empty lot ---- stitches in its corners, no more
@@ -154,19 +156,19 @@
     for (const q of [-1, 1]) for (const [z, e] of [[z0, -1], [z1, 1]]) { const x = q * (A - 0.08); for (let n = 0; n < 3; n++) { stitch(s.free, x - q * (0.36 + n * 0.38), z, 0); stitch(s.free, x, z + e * (0.36 + n * 0.38), Q); } stitch(s.free, x - q * 0.1, z + e * 0.1, -q * e * Q / 2, 0.2); }
     // While it may be chosen: a seedling in a stitched ring, in the middle of where the yard would be.
     const z = OUT - 1.7, o = s.choose; for (let n = 0; n < 12; n++) { const t = n * TAU / 12; stitch(o, Math.sin(t) * 0.62, z + Math.cos(t) * 0.62, t, 0.2); }
-    o.lathe([[0.3, 0], [0.24, 0.07], [0.12, 0.11], [0, 0.12]], 0xc79a68, 0, 0, z, { seg: 14 }); o.cyl(0, 0.24, z, 0.022, 0.028, 0.28, GREEN[0], { seg: 6 }); for (const q of [-1, 1]) o.ball(q * 0.15, 0.43, z, 0.165, 0.04, 0.09, GREEN[q > 0 ? 1 : 2], { seg: 10, rz: q * 0.5 });
+    o.lathe([[0.3, 0], [0.24, 0.07], [0.12, 0.11], [0, 0.12]], 0xc79a68, 0, 0, z, { seg: 14 }); o.cyl(0, 0.24, z, 0.022, 0.028, 0.28, GREEN[0], { seg: 6 }); for (const q of [-1, 1]) o.add(lump(THREE, 1), GREEN[q > 0 ? 1 : 2], q * 0.15, 0.43, z, { rz: q * 0.5, scale: [0.165, 0.04, 0.09] });
     for (const [x, y, d, r] of [[-0.44, 0.66, 0.1, 0.085], [0.42, 0.84, -0.12, 0.105], [0.08, 1.06, 0.16, 0.075]]) for (const [w, h] of [[r, r * 0.3], [r * 0.3, r]]) s.star.add(new THREE.OctahedronGeometry(1, 0), 0xffe27a, x, y, z + d, { scale: [w, h, r * 0.3] });
   }
 
-  // ---- my arch ---- over the gap of my fence, and a sprout on top of it. Made round the middle of the house, like all the rest
+  // ---- my arch ---- over the gap of my fence, and a sprout on top of it: high enough to read the name plate through it from the street. Made round the middle of the house, like all the rest
   function arch(THREE, o, plain) {
-    const r = rng(77), R = GAP + 0.05, up = 1.22, z = OUT, bend = 0.86; for (const q of [-1, 1]) o.cyl(q * R, up / 2, z, 0.04, 0.05, up, WOOD, { seg: 8 });
+    const r = rng(77), R = GAP + 0.05, up = 1.5, z = OUT, bend = 0.86; for (const q of [-1, 1]) o.cyl(q * R, up / 2, z, 0.04, 0.05, up, WOOD, { seg: 8 });
     o.tube(Array.from({ length: 9 }, (_, i) => [Math.cos(Math.PI * i / 8) * R, up + Math.sin(Math.PI * i / 8) * R * bend, z]), 0.04, WOOD, { seg: 7, along: 18 });
-    const PETAL = [0xffb3c7, 0xfffaf0, 0xffd76e, 0xf49a86, 0xcdb6ee], n = 27, long = up * 2 + Math.PI * R * 0.93, flower = (d, c, x, y, z, w, h) => plain.add(new THREE.OctahedronGeometry(1, d), c, x, y, z, { scale: [w, w, h] });
+    const PETAL = [0xffb3c7, 0xfffaf0, 0xffd76e, 0xf49a86, 0xcdb6ee], n = 31, long = up * 2 + Math.PI * R * 0.93, flower = (d, c, x, y, z, w, h) => plain.add(new THREE.OctahedronGeometry(1, d), c, x, y, z, { scale: [w, w, h] });
     const spot = m => { if (m < up) return [-R, m]; if (m > long - up) return [R, long - m]; const a = Math.PI * (1 - (m - up) / (long - up * 2)); return [Math.cos(a) * R, up + Math.sin(a) * R * bend]; };
     for (let i = 0; i < n; i++) {
-      const [x, y] = spot((0.06 + 0.88 * i / (n - 1)) * long); o.add(new THREE.OctahedronGeometry(1, 1), GREEN[i % 3], x + (r() - 0.5) * 0.05, y, z + (i % 2 ? 0.03 : -0.03), { scale: [0.105, 0.09, 0.095] });
-      for (const e of [-1, 1]) { const fx = x + (r() - 0.5) * 0.11, fy = y + (r() - 0.5) * 0.08; flower(0, PETAL[(i + (e > 0 ? 2 : 0)) % 5], fx, fy, z + e * 0.112, 0.062, 0.035); flower(0, 0xf4a83c, fx, fy, z + e * 0.145, 0.02, 0.012); }
+      const [x, y] = spot((0.06 + 0.88 * i / (n - 1)) * long); o.add(new THREE.IcosahedronGeometry(1, 1), GREEN[i % 3], x + (r() - 0.5) * 0.05, y, z + (i % 2 ? 0.03 : -0.03), { scale: [0.105, 0.09, 0.095] });
+      for (const e of [-1, 1]) { const fx = x + (r() - 0.5) * 0.11, fy = y + (r() - 0.5) * 0.08; flower(1, PETAL[(i + (e > 0 ? 2 : 0)) % 5], fx, fy, z + e * 0.112, 0.062, 0.035); flower(0, 0xf4a83c, fx, fy, z + e * 0.145, 0.02, 0.012); }
     }
     const top = up + R * bend; o.cyl(0, top + 0.09, z, 0.022, 0.03, 0.16, GREEN[0], { seg: 7 }); for (const q of [-1, 1]) o.ball(q * 0.14, top + 0.19, z, 0.16, 0.045, 0.085, GREEN[q > 0 ? 1 : 2], { seg: 12, rz: q * 0.42 });
   }
@@ -180,8 +182,8 @@
   }
 
   // ==================== all of it ====================
-  function build({ THREE, tools: T, root, village = V, reduced }) {
-    const lots = (village.LOTS || LOTS).slice(0, N), FADE = 0.28, state = lots.map(() => ''), inside = lots.map(() => false), four = () => ({ value: lots.map(() => new THREE.Vector4()) });
+  function build({ THREE, tools: T, root, village, reduced }) {
+    const lots = LOTS.slice(0, N), places = lots.map((lot, i) => (village && village.homes && village.homes[i]) || V.home(lot)), FADE = 0.28, state = lots.map(() => ''), inside = lots.map(() => false), four = () => ({ value: lots.map(() => new THREE.Vector4()) });
     // a: the house has given way · its light · somebody is in · its plate is blank.   b: it is there · it is free · it may be chosen · it is at rest
     const a = four(), b = four(), mine = { value: new THREE.Vector4(0, 0, 0, 1) }, up = { value: 0 }, my = { value: new THREE.Vector3(0, -50, 0) }, time = { value: 0 };
     const pos = [], col = [], part = [], index = [], C = new THREE.Color();
@@ -190,7 +192,7 @@
     // Put in its place first, then lit: the sun comes from the same side for all of them.
     function lay(s, kind, i, at, sun) { if (s.empty) return; const o = T.pair(), g = s.geometry(), c = g.attributes.color; let k = 0; (sun ? o.lit : o.plain).add(g, null, at.x, 0, at.z, { ry: at.yaw, paint: () => C.fromBufferAttribute(c, k++) }); take(o.mesh().geometry, i, kind, false); }
     lots.forEach((lot, i) => {
-      const at = village.home(lot), s = { words: [] }, WHAT = [['lit', SOLID, 1], ['plain', SOLID], ['light', LIGHT], ['people', PEOPLE], ['shut', SHUT, 1], ['fence', FENCE, 1], ['free', FREE], ['choose', CHOOSE, 1], ['star', STAR]]; for (const [name] of WHAT) s[name] = H.sculpt(THREE);
+      const at = places[i], s = { words: [] }, WHAT = [['lit', SOLID, 1], ['plain', SOLID], ['light', LIGHT], ['people', PEOPLE], ['shut', SHUT, 1], ['fence', FENCE, 1], ['free', FREE], ['choose', CHOOSE, 1], ['star', STAR]]; for (const [name] of WHAT) s[name] = H.sculpt(THREE);
       house(THREE, s, i); yard(THREE, s, i); empty(THREE, s); for (const [name, kind, sun] of WHAT) lay(s[name], kind, i, at, sun);
       for (const [g, kind] of s.words) { g.rotateY(at.yaw); g.translate(at.x, 0, at.z); take(g, i, kind, true); g.dispose(); }
     });
@@ -228,7 +230,7 @@
             float w = wave(at.xy * 1.4 + spot.xz), fine = wave(at.xy * 9. + spot.zx), bed = 9.; ${beds}
             bed += w * .035 + fine * .012; c = mix(vec3(.62, .71, .27), vec3(.70, .76, .33), smoothstep(-.1, .25, w)); c = mix(vec3(.80, .70, .42), c, smoothstep(.3, .62, abs(at.x) + w * .1)); c *= 1. + .035 * fine;
             c *= mix(.82, 1., smoothstep(.0, .07, bed)); if (bed < 0.) c = mix(vec3(.47, .28, .14), vec3(.55, .34, .18), smoothstep(-.12, -.02, bed + fine * .03)) * (1. + .08 * fine);
-            c *= mix(.8, 1., smoothstep(.0, .3, ${num(A)} - abs(at.x))) * mix(1., .78, smoothstep(2.95, 3.35, at.y));
+            c *= mix(.8, 1., smoothstep(.0, .3, ${num(A)} - abs(at.x))) * mix(1., .86, smoothstep(2.95, 3.35, at.y));
           } else if (at.z > .5) c = mix(texture2D(map, at.xy).rgb, vec3(1., .955, .871), at.w);
           gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>
@@ -266,7 +268,7 @@
     }
     cell(CELLS.badge, PAPER, (x, y) => P.doll(g, x, y + 2, 70, '#e98b6d', '#6fae45')); cell(CELLS.shadow, '#ffec9c', (x, y) => P.doll(g, x, y + 30, 74, '#9a6a48')); lots.forEach((_, i) => plate(i));
 
-    const boxes = lots.map(lot => { const at = village.home(lot); return { at, c: Math.cos(at.yaw), s: Math.sin(at.yaw), w: 0.95, z0: -0.68, z1: PLATE.z + 0.05, tall: HOUSE.tall }; });
+    const boxes = places.map(at => ({ at, c: Math.cos(at.yaw), s: Math.sin(at.yaw), w: 0.95, z0: -0.68, z1: PLATE.z + 0.05, tall: HOUSE.tall }));
     const hides = (k, eye, me) => Math.hypot(me.x - k.at.x, me.z - k.at.z) < 12 && P.between(k.at, k, eye, me);      // (the camera is never that far from me)
     let choosing = false, home = -1; const lives = i => state[i] === 'open' || state[i] === 'mine' || state[i] === 'shut';
     const homes = {
