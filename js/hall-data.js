@@ -78,7 +78,8 @@
 //
 // THE DATABASE SIDE is supabase/supabase_hall.sql, and updates/0060_hall_welcome.sql
 // for the welcome present, updates/0066_hall_present.sql for presents,
-// updates/0068_christmas.sql for Christmas:
+// updates/0068_christmas.sql for Christmas, updates/0079_hall_visit_push.sql
+// for telling the admins that somebody has come:
 // functions only, and they check everything again.
 // Pieces of artworks on the clothes (look.patches, js/hall-patches.js) go into
 // the account with updates/0062_hall_patches.sql; without it they stay in this
@@ -218,6 +219,7 @@
       if (isSchemaMismatchError(error)) {
         if (fn === 'hall_welcome') console.warn('hall: updates/0060_hall_welcome.sql has not been applied, no welcome present');
         else if (/^hall_christmas/.test(fn)) console.warn('hall: updates/0068_christmas.sql has not been applied, no Christmas present');
+        else if (fn === 'hall_visit') console.warn('hall: updates/0079_hall_visit_push.sql has not been applied, admins are not told about visitors');
         else if (!missing.size) console.warn('hall: supabase_hall.sql has not been applied, accounts stay out of it');
         missing.add(fn); return { off: true };
       }
@@ -334,6 +336,7 @@
       const id = me.id, before = saves, who = await whoIsIt();
       if (me.id !== id) continue;                           // signed in or out while waiting
       if (who !== 'member') { account = ''; return asGuest(who === 'unfinished'); }
+      arrived();
       const { data } = await ask('hall_me');
       // A look saved in the meantime may be missing from this answer.
       if (me.id !== id || saves !== before) continue;
@@ -341,6 +344,15 @@
       const items = itemsOf(data);
       return { signedIn: true, ready: true, look: myLook(id, data, items), items, flowers: Number(data.flowers) || 0, brought: moves !== began };
     }
+  }
+  // The admins hear that a member has come into the hall. Nobody waits for it, and nothing is said when it does not
+  // work. Once per page and account; the database lets it through once in ten minutes and leaves admins out as well.
+  // The hall's own page only: others ask for my look too (js/profile-photo.js).
+  let told = '';
+  async function arrived() {
+    const id = me.id; if (told === id || !document.getElementById('hall')) return;
+    told = id; if (me.isAdmin) return;
+    const s = await getSiteSettings(); if (s.hallVisitPush === true && s.hallEnabled !== false && me.id === id) ask('hall_visit');
   }
   function itemsOf(data) {
     const items = new Map([['sprout', 1]]);

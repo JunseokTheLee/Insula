@@ -478,6 +478,13 @@
                 <label><input type="checkbox" data-setting="hallFeelingsEnabled" disabled> <strong>Express yourself</strong> &mdash; with the button at the bottom of the hall a visitor picks one of 24 moods, kind words or things they are up to; it shows in a bubble over their doll's head, and the doll acts it out. Everybody in the same room can see it. The words are fixed, so nobody can type anything of their own. Off: no button and no bubbles. <em>(default: on)</em></label>
               </div>
               <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallVisitPush" disabled> <strong>Tell admins when a member comes to the hall</strong> &mdash; when a member who is not an admin comes into the hall, every admin gets a notification, and a push on the apps and browsers they allowed it on. The bell keeps only the latest one for each member. Visitors who are not signed in are not announced. Applying <code>0079 hall_visit_push</code> on the "DB updates" tab switches this on. Switched on here before that, nothing is sent.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallVisitMinutes">Minutes before the <strong>same member is announced again</strong>: coming back sooner than that after the last notification sends nothing. 1 to 240. <em>(default: 10)</em></label>
+                <div class="admin-range"><input id="adminHallVisitMinutes" type="number" min="1" max="240" step="1" data-setting="hallVisitMinutes" disabled></div>
+              </div>
+              <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallChristmas" disabled> <strong>Christmas</strong> &mdash; a Christmas tree stands in the middle of the garden, members who come to the hall or the garden get one Christmas item as a present, once per account, and the mini games give Christmas items too. Applying <code>0068 christmas</code> on the "DB updates" tab switches this on. Switched on here before that, there is only the tree. When it is switched off or over, items already given can still be used and given away.</label>
               </div>
               <div class="admin-setting">

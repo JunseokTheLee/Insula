@@ -842,6 +842,11 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // the doll's head, one of the 24 in js/hall-feelings.js. Off: no button, and
   // nobody's bubbles are shown.
   hallFeelingsEnabled: true,
+  // A notification and a push for every admin when a member who is not one
+  // comes into the hall (js/hall-data.js); the same member once in so many
+  // minutes. Switched on by updates/0079_hall_visit_push.sql, which reads both.
+  hallVisitPush: false,
+  hallVisitMinutes: 10,
   // The garden (js/hall-garden-plan.js). Off until its database update has been
   // applied and an admin switches it on; the database checks all of these again.
   gardenEnabled: false,

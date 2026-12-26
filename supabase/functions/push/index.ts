@@ -99,6 +99,12 @@ const TEXT: Record<string, Record<string, NotifText>> = {
       title: () => "선물",
       body: (a) => `${a}님이 전시장에서 선물을 보냈어요`,
     },
+    // To the admins: a member has come into the hall (hall_visit). preview is
+    // the member's user id: not for reading.
+    hall_visit: {
+      title: () => "전시장 방문",
+      body: (a) => `${a}님이 전시장에 왔어요`,
+    },
   },
   en: {
     submission_like: {
@@ -132,6 +138,10 @@ const TEXT: Record<string, Record<string, NotifText>> = {
     present: {
       title: () => "Present",
       body: (a) => `${a} sent you a present in the exhibition hall`,
+    },
+    hall_visit: {
+      title: () => "Hall visit",
+      body: (a) => `${a} is in the exhibition hall`,
     },
   },
 };
@@ -176,14 +186,17 @@ function messageFor(claim: Claim, lang: string) {
   // the piece it all happened on. Each TEXT entry words itself around both.
   const title = text ? text.title(claim.artwork || "") : "Weavo";
   const body = text ? text.body(actor, claim.preview || "") : "";
-  // A present is found in the hall, on the card that opens there.
-  const url = claim.type === "present" ? `${SITE_URL}/${l}/hall` : claim.submission_id
+  // A present is found in the hall, on the card that opens there; a visitor is
+  // met there.
+  const url = claim.type === "present" || claim.type === "hall_visit" ? `${SITE_URL}/${l}/hall` : claim.submission_id
     ? `${SITE_URL}/${l}/artworks/${claim.submission_id}`
     : (claim.actor ? `${SITE_URL}/${l}/artists/${encodeURIComponent(claim.actor)}` : `${SITE_URL}/${l}/`);
   // One notification per subject per type: a second like on the same
   // artwork replaces the first instead of stacking. (A follow and a present
-  // are about no artwork: one for each person they come from.)
-  const tag = `${claim.type}:${claim.submission_id ?? claim.actor ?? ""}`;
+  // are about no artwork: one for each person they come from. So is a visit,
+  // by the person's id: two members may never replace one another.)
+  const about = claim.type === "hall_visit" ? claim.preview || claim.actor : claim.submission_id ?? claim.actor;
+  const tag = `${claim.type}:${about ?? ""}`;
   return { title, body, url, tag };
 }
 
@@ -279,7 +292,12 @@ async function fcmAccessToken(sa: ServiceAccount) {
 // Values under "data" must be strings; aps.badge and notification_count must
 // be numbers. The Android channel and icon are the app's own defaults — not
 // set here.
-async function sendFcm(token: string, msg: ReturnType<typeof messageFor>, unread: number, sa: ServiceAccount) {
+//
+// `replaces` is for a visit to the hall only: the same key again takes the
+// place of the last one on the phone instead of lying under it (the app reads
+// neither field; APNs takes at most 64 bytes, which "hall_visit:" and a user id
+// are well within).
+async function sendFcm(token: string, msg: ReturnType<typeof messageFor>, unread: number, sa: ServiceAccount, replaces: string | null = null) {
   const bearer = await fcmAccessToken(sa);
   const res = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, {
     method: "POST",
@@ -289,8 +307,8 @@ async function sendFcm(token: string, msg: ReturnType<typeof messageFor>, unread
         token,
         notification: { title: msg.title, body: msg.body },
         data: { url: msg.url, badge: String(unread) },
-        apns: { payload: { aps: { badge: unread } } },
-        android: { notification: { notification_count: unread } },
+        apns: { ...(replaces && { headers: { "apns-collapse-id": replaces } }), payload: { aps: { badge: unread } } },
+        android: { notification: { notification_count: unread, ...(replaces && { tag: replaces }) } },
       },
     }),
   });
@@ -351,7 +369,8 @@ Deno.serve(async (req) => {
   if (serviceAccount) {
     for (const t of claim.tokens ?? []) {
       try {
-        const res = await sendFcm(t.token, messageFor(claim, t.lang), unread, serviceAccount);
+        const msg = messageFor(claim, t.lang);
+        const res = await sendFcm(t.token, msg, unread, serviceAccount, claim.type === "hall_visit" && claim.preview ? msg.tag : null);
         if (res.ok) { appSent++; continue; }
         if (res.gone) {
           try { await rpc("drop_push_token", { p_token: t.token }); dropped++; }
