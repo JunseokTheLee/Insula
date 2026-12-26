@@ -33,14 +33,15 @@
 //                            stitched ring, and a twinkle over it. lot: in a village, those of this one only
 //   land.busy, land.update(dt, camera, me), land.dispose()      me: where my doll is, or null
 //   land.heaps, land.boats   the clouds (js/hall-clouds.js) and the ships and divers (js/hall-ships.js)
-// Hall.gardenLand.catLand(zone) -> { spots, way, clear }     where the cats that live out of doors may be (js/hall-cat.js); from
+// Hall.gardenLand.catLand(zone) -> { spots, way, clear, played }     where the cats that live out of doors may be (js/hall-cat.js); from
 //      the ground plan alone, the same for everybody, also of a zone one is not in; worked out when it is first asked for
 //   spots                    [{ x, z, yaw, kind, sun, open, look, seat, top }]   kind 'bench': seat is one of the plan's seats, x and z the floor before it ·
 //                            'look': there is something to see at look { x, y, z, what } · 'path': by the wayside · 'grass'. sun: no crown will ever be
 //                            over it; open: there is room to romp. Never on a path, where something can be planted, in a bed or a yard, before a door,
 //                            a bench, an easel or a pad, nor in the view of whoever comes in from the hall
 //   way(a, b)                the points on the way from a to b, b the last: straight over the grass if it is near, else along the paths; null: none
-//   clear(a, b)              nothing stands or grows between the two
+//   clear(a, b)              nothing stands or grows between the two, and no pad lies there
+//   played({ x, z }, r)      that is on a pad (gardenPlan.PADS), or within r metres of its rim: no place for a cat to stop
 // Hall.gardenLand.glimpse(tools, item, lit, plain)   the garden as seen through its gate in
 //      the main room; item: the gate in that wall
 // At Christmas a tree stands in the middle instead of the flower bed: js/hall-xmas.js
@@ -220,6 +221,8 @@
     const paint = (x, z, r, inside) => { for (let j = Math.max(0, Math.floor((z - r + D / 2) / CELL)); j <= Math.min(NZ - 1, (z + r + D / 2) / CELL); j++) for (let i = Math.max(0, Math.floor((x - r + W / 2) / CELL)); i <= Math.min(NX - 1, (x + r + W / 2) / CELL); i++) if (inside((i + 0.5) * CELL - W / 2, (j + 0.5) * CELL - D / 2)) shut[j * NX + i] = 1; };
     for (const b of solid) paint(b.x, b.z, (b.r || Math.hypot(b.w, b.d) / 2) + (b.a ? Math.hypot(b.a.x - b.b.x, b.a.z - b.b.z) / 2 : 0) + 0.2, (x, z) => gapTo(b, x, z) < 0.16);
     for (const q of room) paint(q.x, q.z, q.r + 0.16, (x, z) => Math.hypot(q.x - x, q.z - z) < q.r + 0.15);
+    // Round the pads as well, though one could walk over them: there people play.
+    for (const k of pads) paint(k.x, k.z, G.PAD.r + 0.2, (x, z) => Math.hypot(k.x - x, k.z - z) < G.PAD.r + 0.12);
     if (town) for (const k of V.LOTS) { const m = V.at(k, 0, 2.28); paint(m.x, m.z, 3.4, (x, z) => onOne(k, x, z, 0.15)); } else for (const b of site.BEDS) paint(b.x, b.z, G.BED.rx + 0.1, (x, z) => offBed(x, z) < 0.08);
     const walks = (x, z) => Math.abs(x) < W / 2 - 0.3 && Math.abs(z) < D / 2 - 0.3 && !shut[Math.floor((z + D / 2) / CELL) * NX + Math.floor((x + W / 2) / CELL)];
     const clear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.16); for (let i = 1; i < n; i++) if (!walks(lerp(a.x, b.x, i / n), lerp(a.z, b.z, i / n))) return false; return true; };
@@ -239,7 +242,7 @@
     }
 
     // ---- the places ----
-    const fits = (x, z) => !(!town && inView(x, z)) && free(x, z, 0.3) && !near(gates, x, z, 2.6) && !near(feet, x, z, 0.8) && !near(pads, x, z, G.PAD.r + 0.4) && offBed(x, z) > 0.2;
+    const played = (p, r = 0) => near(pads, p.x, p.z, G.PAD.r + r), fits = (x, z) => !(!town && inView(x, z)) && free(x, z, 0.3) && !near(gates, x, z, 2.6) && !near(feet, x, z, 0.8) && !played({ x, z }, 0.4) && offBed(x, z) > 0.2;
     const kind = (x, z) => ({ sun: !big.some(q => Math.hypot(q.x - x, q.z - z) < q.r), open: free(x, z, 0.85) && offBed(x, z) > 0.7 }), spots = [];
     for (const b of fixed) if (b.id[0] !== 't') for (const q of b.seats) { const f = forward(q.yaw), x = q.x + f.x * 0.62, z = q.z + f.z * 0.62; if (doors({ x, z }).length) spots.push({ x, z, yaw: q.yaw, kind: 'bench', sun: true, open: false, look: null, seat: q, top: q.top }); }
     const add = (x, z, kindOf, look, yaw) => { if (!near(spots, x, z, 1.1) && fits(x, z) && offPath(x, z) > 0.22 && doors({ x, z }).length) { spots.push({ x, z, yaw, kind: kindOf, ...kind(x, z), look, seat: null, top: 0 }); return true; } return false; };
@@ -250,7 +253,7 @@
     // By the wayside first, then everywhere else; each as far from the others as there is room, always in the same order.
     const r = rng(zone * 7919 + 17); for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
     for (const [name, gap, from, to] of [['path', 2.6, 0, 0.62], ['grass', 2.4, 0.5, 3.6]]) for (const q of list) if (walks(q.x, q.z) && !near(spots, q.x, q.z, gap) && (q.off ??= offPath(q.x, q.z)) >= from && q.off < to) add(q.x, q.z, name, null, heading(q.x, q.z, q.x * 0.3, q.z * 0.3));
-    return (land.cats = { spots, way, clear });
+    return (land.cats = { spots, way, clear, played });
   }
 
   // ---- what grows ----

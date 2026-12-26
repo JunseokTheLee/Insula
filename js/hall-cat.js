@@ -303,7 +303,7 @@
       const l = H.gardenLand.catLand(z), own = all.filter(c => c.zone === z), of = neighbourhoods(own, l.spots); lands.set(z, l);
       for (const c of own) c.places = of.get(c.n).map(q => {
         // Where one that likes to romp dashes to and back again.
-        const dash = c.character === 'playful' && q.open ? Array.from({ length: 12 }, (_, i) => { const f = forward((c.n + i) * TAU / 12 + q.yaw), d = i < 8 ? 2.6 : 1.8; return { x: q.x + f.x * d, z: q.z + f.z * d }; }).find(o => l.clear(q, o)) : null; return { ...q, dash };
+        const dash = c.character === 'playful' && q.open ? Array.from({ length: 12 }, (_, i) => { const f = forward((c.n + i) * TAU / 12 + q.yaw), d = i < 8 ? 2.6 : 1.8; return { x: q.x + f.x * d, z: q.z + f.z * d }; }).find(o => l.clear(q, o) && !l.played(o, 0.4)) : null; return { ...q, dash };
       });
       return l;
     }
@@ -390,6 +390,8 @@
       l.from = t; l.who = who || null; l.was = s.kind === 'rest' ? s.how : null; if (l.p.y > 0.05) { l.seat = s.seat; l.bench = c.places.find(q => q.seat && q.seat.id === s.seat) || null; }
       if (s.kind === 'walk') l.halt(s, t - s.from); return l;
     }
+    // Somebody on one of the pads is about to play: no cat comes to sit there of its own accord, nor stops there on its way.
+    const played = p => landOf(zone).played(p, 0.25);
     function follow(c, l) { c.script = l; c.look = null; c.next = Math.max(c.next, l.care); if (c.body && c.body.busy) c.body.stop(); }       // (a leap is not to be stopped)
     const rouse = l => { if (l.was && l.was !== 'stand') l.add('rest', LYING.has(l.was) ? 1.2 : 0.7, { how: 'stand', at: true }); };
     // Whether nothing stands between two places, and from one to the other.
@@ -398,9 +400,9 @@
       if (!far(l.p, to, 0.04)) return; let path = [to]; if (!straight(l.p, to)) try { path = world.route(l.p.x, l.p.z, to.x, to.z); if (!path || !path.length) path = [to]; } catch (e) { console.error('hall cat route error:', e); path = [to]; }
       l.go(trace([{ x: l.p.x, z: l.p.z }, ...path]), v);
     }
-    // Where it stands before somebody: on the side it comes from, or as near to that as there is room.
+    // Where it stands before somebody: on the side it comes from, or as near to that as there is room; beside a pad rather than on it.
     function knee(from, who) {
-      const yaw = heading(from.x, from.z, who.x, who.z); return [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6].map(by => { const f = forward(yaw + by); return { x: who.x - f.x * KNEE, z: who.z - f.z * KNEE }; }).find(q => free(q.x, q.z, 0.13));
+      const yaw = heading(from.x, from.z, who.x, who.z); const list = [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9, 2.6, -2.6].map(by => { const f = forward(yaw + by); return { x: who.x - f.x * KNEE, z: who.z - f.z * KNEE }; }).filter(q => free(q.x, q.z, 0.13)); return list.find(q => !landOf(zone).played(q)) || list[0];
     }
     const facing = (l, who) => { const yaw = heading(l.p.x, l.p.z, who.x, who.z); if (far(l.p, who, 0.05) && Math.abs(turnTo(yaw, l.p.yaw)) > 0.4) l.turn(yaw, 1.2); };
     // Up to whoever it is, against their legs, and it stays with them for a while. there: when it gets there, at: where they were.
@@ -412,12 +414,12 @@
     // Two steps back, and from there it looks at them. It is not afraid; it only does not know them yet.
     function shy(c, who, t) {
       const l = interrupt(c, t, who), away = heading(who.x, who.z, l.p.x, l.p.z);
-      const to = l.bench ? null : [0, 0.5, -0.5, 1, -1, 1.5, -1.5].map(by => { const f = forward(away + by); return { x: l.p.x + f.x * 1.05, z: l.p.z + f.z * 1.05 }; }).find(q => free(q.x, q.z, 0.2) && straight(l.p, q));
+      const to = l.bench ? null : [0, 0.5, -0.5, 1, -1, 1.5, -1.5].map(by => { const f = forward(away + by); return { x: l.p.x + f.x * 1.05, z: l.p.z + f.z * 1.05 }; }).find(q => free(q.x, q.z, 0.2) && !played(q) && straight(l.p, q));
       if (!l.bench) { rouse(l); if (to) goTo(l, to, 0.62); facing(l, who); } l.add('rest', 8, { how: 'sit', mood: 'curious', at: true }); follow(c, back(l, c));
     }
     // It has noticed somebody and does not mind: it looks up; one that was on its way stops for them.
     function stays(c, who, t, s, seconds, mood) {
-      if (s.kind === 'walk') { const l = interrupt(c, t, who); facing(l, who); l.add('rest', seconds, { how: 'sit', mood, at: true }); follow(c, back(l, c)); }
+      if (s.kind === 'walk' && !played(c.at)) { const l = interrupt(c, t, who); facing(l, who); l.add('rest', seconds, { how: 'sit', mood, at: true }); follow(c, back(l, c)); }
       else { c.look = { who, to: t + seconds }; if (mood && c.body && c.seen && !c.body.busy && !LYING.has(s.how)) c.body.mood(mood); }
     }
     // Whoever comes near. Whether it gets up for them follows from who they are, from the spell and from its character.
@@ -428,7 +430,7 @@
         const d = Math.hypot(p.x - c.at.x, p.z - c.at.z), m = c.met.get(p.id), sweet = c.character === 'sweet'; if (m && d > (sweet ? 4.4 : FAR)) m.near = false;
         if (d > (sweet && !p.walking ? 3.4 : NEAR) || (friend(c) && p === me)) continue; if (m && (m.near || t - m.at < AGAIN)) { m.near = true; continue; }
         c.met.set(p.id, { near: true, at: t }); const roll = hash(`${c.kind}.${cellAt(c, t)}.${p.id}`) % 100, asleep = s.kind === 'rest' && LYING.has(s.how);
-        if (sweet && !asleep && roll < 70) greet(c, p, t, { does: roll < 40 ? 'rub' : 'bump' });
+        if (sweet && !asleep && roll < 70 && !played(p)) greet(c, p, t, { does: roll < 40 ? 'rub' : 'bump' });
         else if (c.character === 'playful' && s.kind === 'rest' && roll < 40 && !s.seat) { const l = interrupt(c, t, p), key = roll < 20 ? 'spin' : 'jump'; rouse(l); l.add('play', DOES[key], { key, then: 'stand', sure: true }); l.add('rest', 3, { how: 'sit', at: true }); follow(c, back(l, c)); }
         else if (!asleep) stays(c, p, t, s, 4.5, sweet ? 'glad' : c.character === 'curious' ? 'curious' : null);
         return;
@@ -441,7 +443,7 @@
     function known(c, me, s, t) {
       const d = Math.hypot(me.x - c.at.x, me.z - c.at.z);
       if (pal.trust >= 1) {
-        if (d > KNOWS || s.kind === 'turn' || (me.walking && d < 1.2)) return false;
+        if (d > KNOWS || played(me) || s.kind === 'turn' || (me.walking && d < 1.2)) return false;
         const does = ['rub', 'belly', 'bump', 'rub', 'knead'][c.calls++ % 5]; if (c.body && c.seen && !c.body.busy) c.body.mood(d > 3 ? 'excited' : 'glad'); if (cats.onSound) cats.onSound('meow', c.out);
         const l = greet(c, me, t, { v: d > 3.2 ? RUN : TROT, does, stay: 12 }); l.runs = 0; c.next = l.care + 24; return true;
       }
@@ -450,7 +452,7 @@
     }
     // I have walked on while it was on its way to me: it comes after me.
     function after(c, t) {
-      const l = c.script, me = crowd[0]; if (!l || l.runs == null || !me || l.runs > 5 || Math.abs(t - l.there) > 0.4 || !far(me, l.at, 0.7)) return;
+      const l = c.script, me = crowd[0]; if (!l || l.runs == null || !me || l.runs > 5 || Math.abs(t - l.there) > 0.4 || !far(me, l.at, 0.7) || played(me)) return;
       const g = greet(c, me, t, { v: far(me, c.at, 3) ? RUN : 1, stay: 12 }); g.runs = l.runs + 1; c.next = g.care + 24;
     }
 
