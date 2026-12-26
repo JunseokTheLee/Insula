@@ -32,7 +32,20 @@
 //                                such key) each = as it has always been; null = all of them. soft: it is seen to change. The same once more costs nothing
 //   homes.update(eye, me, dt) · homes.busy · homes.dispose()
 //                                (while a free lot may be chosen its seedling moves with dt; busy is not on for that)
+//   homes.lit(k, tint)      k 0…1: evening comes, the lights are lit; tint: [r, g, b], what the picture is multiplied with afterwards (Hall.sky's
+//                                state.tint, white if left out). As often as every frame; 0: everything is as it is by day. LIGHT, below
+//   homes.lamps() -> [{ x, y, z, r, color, late }]      where that light is, in the metres of the room, for js/hall-sky-lamps.js; color 0xRRGGBB. Its
+//                                brightness is smoothstep(late, late + 0.35, k) × k. homes.lampsNo: another number whenever the list has become another
 //   homes.away('home', i) -> bool      i from 0: there is no house to press there now: it has given way, or there is none
+// LIGHT. When evening comes the lights go on one house after the other (late: by the number of the lot, the same for everybody). What a house
+// says stays what it is by day:
+//   somebody lives there     the windows are honey, as from a lamp that was left on for whoever comes; name and picture stay readable
+//   somebody is in now       theirs are the bright ones, nearly white, with the doll's shadow; and the small lamps round the plate shine
+//   'shut'                   no light in a window: only the hearts in the closed shutters glow. At home, and at rest
+//   'free'                   nothing
+// The veil of the sky's colours lies over everything that has depth (js/hall-sky-plan.js): what shines is divided by it beforehand, as far as the
+// screen can show it, its hue kept; the light of homes.lamps() round it, drawn after the veil, does the rest. No draw call for any of it.
+//
 // Hall.villageHomes.piece(THREE, key) -> Object3D | null      a metre of a fence or of a path, for its picture in the shop
 "use strict";
 (function (H) {
@@ -45,6 +58,8 @@
   const OUT = HOUSE.d, HW = 0.79, HD = 0.5, F = HD, DOOR = HOUSE.door, PLATE = { w: 1.4, h: 0.35, y: 1.545, z: F + 0.24 };
   const WOOD = 0xc98b4b, BARK = 0xa8703f, CREAM = 0xfffaf0, GLOW = 0xffdf85, SAND = 0xf0dcbb, INK = '#5a3f30', PAPER = '#fffaf0';
   const GREEN = [0x7dba4c, 0x8cc556, 0xa3d168];
+  // How the lights go on: LATE from the first house to the last, each within RISE. HONEY, BRIGHT, HEART: how they are to look on the screen.
+  const LATE = 0.35, RISE = 0.35, late = i => (i * 7 % 10) / 9 * LATE, HONEY = 0xffc766, BRIGHT = 0xffe9a6, HEART = 0xffb45e;
   // What a corner of the mesh is. The shader knows them by these numbers.
   const SOLID = 0, LIGHT = 1, PEOPLE = 2, SHUT = 3, MINE = 4, FENCE = 5, GROUND = 6, FREE = 7, CHOOSE = 8, STAR = 9, STEP = 10;
   // What an owner may colour is given one of these instead of a colour; which of the PAINTS it then has is the shader's business.
@@ -286,11 +301,14 @@
     geo.translate(x, y, z); s.words.push([geo, kind]);
   }
 
+  // A colour as the shader has them.
+  const glsl = (THREE, c) => `vec3(${new THREE.Color(c).toArray().map(v => v.toFixed(4)).join(', ')})`;
+
   // ==================== all of it ====================
   function build({ THREE, tools: T, root, village, reduced }) {
     const lots = LOTS.slice(0, N), places = lots.map((lot, i) => (village && village.homes && village.homes[i]) || V.home(lot)), FADE = 0.28, state = lots.map(() => ''), inside = lots.map(() => false), four = () => ({ value: lots.map(() => new THREE.Vector4()) });
     // a: the house has given way · its light · somebody is in · its plate is blank.   b: it is there · it is free · it may be chosen · it is at rest
-    const a = four(), b = four(), mine = { value: new THREE.Vector4(0, 0, 0, 1) }, up = { value: 0 }, my = { value: new THREE.Vector3(0, -50, 0) }, time = { value: 0 };
+    const a = four(), b = four(), mine = { value: new THREE.Vector4(0, 0, 0, 1) }, up = { value: 0 }, lit = { value: 0 }, veil = { value: new THREE.Vector3(1, 1, 1) }, my = { value: new THREE.Vector3(0, -50, 0) }, time = { value: 0 };
     // paint: the PAINTS of each lot, one after the other; front: how much of its fence and of its stones is there
     const chosen = lots.map(() => ({})), paint = { value: lots.flatMap((_, i) => paints(i).map(c => new THREE.Vector3(...new THREE.Color(c).toArray()))) }, front = { value: lots.map(() => new THREE.Vector2(1, 1)) };
     const C = new THREE.Color(), sheaf = () => ({ pos: [], col: [], part: [], index: [] }), all = sheaf();
@@ -322,18 +340,22 @@
       const q = edge.index; for (let k = 0; k < N0; k++) q.array[i * N0 + k] = k < to.index.length ? to.index[k] + i * V0 : 0; q.addUpdateRange(i * N0, N0); q.needsUpdate = true;
     }
     // Lot i anew. One that needs more room than there is makes it larger for all of them; what the others have is kept as it is.
-    function fresh(i) {
-      const to = made(i), need = [to.pos.length / 3, to.index.length]; if (need[0] <= stretch[0] && need[1] <= stretch[1]) { put(i, to); return; }
+    const sizeOf = to => [to.pos.length / 3, to.index.length];
+    function fresh(i) { const to = made(i), need = sizeOf(to); if (need[0] > stretch[0] || need[1] > stretch[1]) widen(need); put(i, to); }
+    function widen(need) {
       const had = stretch, was = {}; for (const [name] of LISTS) was[name] = edge.attributes[name]; const order = edge.index; stretch = need.map((n, k) => Math.max(had[k], Math.ceil(n * 1.1 / 3) * 3)); edge.dispose();
       for (const [name, , n] of LISTS) { const q = new THREE.BufferAttribute(new Float32Array(stretch[0] * n * lots.length), n); if (was[name]) for (let j = 0; j < lots.length; j++) q.array.set(was[name].array.subarray(j * had[0] * n, (j + 1) * had[0] * n), j * stretch[0] * n); edge.setAttribute(name, q); }
-      const q = new THREE.BufferAttribute(new Uint32Array(stretch[1] * lots.length), 1); if (order) for (let j = 0; j < lots.length; j++) for (let k = 0; k < had[1]; k++) q.array[j * stretch[1] + k] = order.array[j * had[1] + k] - j * had[0] + j * stretch[0]; edge.setIndex(q); put(i, to);
+      const q = new THREE.BufferAttribute(new Uint32Array(stretch[1] * lots.length), 1); if (order) for (let j = 0; j < lots.length; j++) for (let k = 0; k < had[1]; k++) q.array[j * stretch[1] + k] = order.array[j * had[1] + k] - j * had[0] + j * stretch[0]; edge.setIndex(q);
     }
+    // All of them for the first time: not until they are about to be seen. What the owners have chosen is told in between (js/hall-world.js),
+    // so that no fence is made that nobody ever sees: that took a third of the time in which one comes in.
+    function raise() { const all = lots.map((_, i) => { for (const part of ['fence', 'steps']) stands[i][part] = chosen[i][part] || null; return made(i); }), need = all.map(sizeOf); widen([0, 1].map(k => Math.max(...need.map(n => n[k])))); all.forEach((to, i) => put(i, to)); edges.visible = true; }
     const canvas = H.util.canvas(SHEET.w, SHEET.h), g = canvas.getContext('2d'), map = T.own(T.texture(canvas)); let gone = false; map.addEventListener('dispose', () => { gone = true; });
     const num = x => x.toFixed(3), beds = SPOTS.map(([size, u, d]) => `bed = min(bed, length(vec2(${num(u)}, ${num(d)}) - at.xy) - ${size === 'flower' ? '.33' : '.42'});`).join(' ');
     const material = T.ownMat('village homes', new THREE.ShaderMaterial({
-      uniforms: { a, b, paint, front, mine, up, my, time, map: { value: map } }, vertexColors: true,
-      vertexShader: `attribute vec4 part; uniform vec4 a[${lots.length}]; uniform vec4 b[${lots.length}]; uniform vec3 paint[${lots.length * PAINTS}]; uniform vec2 front[${lots.length}]; uniform vec4 mine; uniform float up; uniform float time;
-        varying vec3 tint; varying vec4 at; varying vec4 spot; varying float gone;
+      uniforms: { a, b, paint, front, mine, up, lit, veil, my, time, map: { value: map } }, vertexColors: true,
+      vertexShader: `attribute vec4 part; uniform vec4 a[${lots.length}]; uniform vec4 b[${lots.length}]; uniform vec3 paint[${lots.length * PAINTS}]; uniform vec2 front[${lots.length}]; uniform vec4 mine; uniform float up; uniform float time; uniform float lit; uniform vec3 veil;
+        varying float shine; varying vec3 tint; varying vec4 at; varying vec4 spot; varying float gone;
         void main() {
           int i = int(part.x + .5); vec4 s = a[i], k = b[i]; float kind = part.y; vec3 p = position; tint = color; float no = 1. - k.x; int own = part.z < -8. ? int(part.w + .5) : 0; if (own > 0) tint = min(vec3(1.), color * paint[i * PAINTS + own - 1]);
           if (kind < .5) gone = max(s.x, no);
@@ -346,10 +368,18 @@
           else if (kind < 7.5) gone = 1. - k.y;
           else if (kind > 9.5) gone = max(no, 1. - front[i].y);
           else { gone = 1. - k.z; float beat = sin(time * 2.6 + part.x * 1.7); if (kind < 8.5) { p.y *= 1. + .07 * beat; tint *= 1. + .1 * beat; } else gone = max(gone, .5 + .5 * sin(time * 3.1 + position.y * 23. + part.x)); }
+          shine = 0.;
+          if (lit > 0. && kind < 3.5) {
+            float late = mod(part.x * 7. + .5, 10.); late = floor(late) / 9. * ${LATE}; float on = smoothstep(late, late + ${RISE}, lit);
+            if (kind < .5) shine = part.z > -8. ? .8 * on * s.y * smoothstep(.12, .3, 1. - veil.g) : 0.;
+            else if (kind < 1.5) { shine = on * s.y; tint = mix(tint, mix(${glsl(THREE, HONEY)}, ${glsl(THREE, BRIGHT)}, s.z), shine); }
+            else if (kind < 2.5) shine = on;
+            else if (own == 6) { shine = on; tint = mix(tint, ${glsl(THREE, HEART)}, shine); }
+          }
           at = vec4(part.zw, step(-8., part.z), kind < .5 ? s.w : 0.); vec4 eye = modelViewMatrix * vec4(p, 1.);
           spot = vec4((modelMatrix * vec4(p, 1.)).xyz, kind); if (kind < 5.5 || (kind > 6.5 && kind < 9.5)) gone = max(gone, 1. - smoothstep(1.2, 1.9, -eye.z)); gl_Position = projectionMatrix * eye;
         }`.replaceAll('PAINTS', PAINTS),
-      fragmentShader: `uniform sampler2D map; uniform vec3 my; varying vec3 tint; varying vec4 at; varying vec4 spot; varying float gone;
+      fragmentShader: `uniform sampler2D map; uniform vec3 my; uniform vec3 veil; varying float shine; varying vec3 tint; varying vec4 at; varying vec4 spot; varying float gone;
         float two(vec2 q) { q = floor(q); return fract(q.x * .5 + q.y * q.y * .75); }
         float dots(vec2 q) { q = mod(floor(q), 4.); return two(q * .5) * .25 + two(q) + .03125; }
         float wave(vec2 q) { return sin(q.x * 3.1 + sin(q.y * 2.3) * 1.3) * sin(q.y * 2.7 + sin(q.x * 1.9) * 1.7); }
@@ -364,11 +394,13 @@
             c *= mix(.82, 1., smoothstep(.0, .07, bed)); if (bed < 0.) c = mix(vec3(.47, .28, .14), vec3(.55, .34, .18), smoothstep(-.12, -.02, bed + fine * .03)) * (1. + .08 * fine);
             vec2 off2 = max(abs(at.xy - vec2(0., ${num(OUT)})) - vec2(${num(HW)}, ${num(HD)}), 0.); c *= mix(.8, 1., smoothstep(.0, .3, min(${num(A)} - abs(at.x), ${num(YARD.d)} - at.y))) * mix(.74, 1., smoothstep(-.05, .5, length(off2)));
           } else if (at.z > .5) c = mix(texture2D(map, at.xy).rgb, vec3(1., .955, .871), at.w);
+          if (shine > 0. && kind > 1.5 && at.z > .5) c = mix(c, c * c, .75 * shine);
           gl_FragColor = vec4(c, 1.);
           #include <colorspace_fragment>
+          if (shine > 0.) { vec3 v = gl_FragColor.rgb / veil, w = v / max(1., max(v.r, max(v.g, v.b))); v = kind < .5 ? mix(w, min(v, 1.), .5) : w; gl_FragColor.rgb = mix(gl_FragColor.rgb, v, shine); }
         }`,
     }));
-    root.add(new THREE.Mesh(body, material)); const edges = new THREE.Mesh(edge, material); edges.frustumCulled = false; root.add(edges);
+    root.add(new THREE.Mesh(body, material)); const edges = new THREE.Mesh(edge, material); edges.frustumCulled = edges.visible = false; root.add(edges);
 
     // ---- the plates ---- on[i]: what is written there now { id, name, avatar, face, mine } or { rest } (a sprig) or null; next[i]: what is to come
     const on = lots.map(() => null), next = lots.map(() => undefined), mark = lots.map(() => 0); let people = [], begun = false;
@@ -398,7 +430,7 @@
         Promise.race([Promise.all([face, font]), new Promise(r => setTimeout(r, 1500))]).then(() => { if (still()) { next[i] = o; homes.busy = true; } });
       });
     }
-    lots.forEach((_, i) => fresh(i)); cell(CELLS.badge, PAPER, (x, y) => P.doll(g, x, y + 2, 70, '#e98b6d', '#6fae45')); cell(CELLS.shadow, '#ffec9c', (x, y) => P.doll(g, x, y + 30, 74, '#9a6a48')); lots.forEach((_, i) => plate(i));
+    cell(CELLS.badge, PAPER, (x, y) => P.doll(g, x, y + 2, 70, '#e98b6d', '#6fae45')); cell(CELLS.shadow, '#ffec9c', (x, y) => P.doll(g, x, y + 30, 74, '#9a6a48')); lots.forEach((_, i) => plate(i));
 
     const boxes = places.map(at => ({ at, c: Math.cos(at.yaw), s: Math.sin(at.yaw), w: 0.95, z0: -0.68, z1: PLATE.z + 0.05, tall: HOUSE.tall }));
     const hides = (k, eye, me) => Math.hypot(me.x - k.at.x, me.z - k.at.z) < 12 && P.between(k.at, k, eye, me);      // (the camera is never that far from me)
@@ -407,18 +439,27 @@
     const to = lots.map(() => null), stale = (i, part) => stands[i][part] !== (chosen[i][part] || null), known = { fence: FENCES, steps: STEPS };
     function dye(i, k) { let still = true; to[i].forEach((c, n) => { const v = paint.value[i * PAINTS + n]; if (k >= 1) v.set(c.r, c.g, c.b); else { v.x += (c.r - v.x) * k; v.y += (c.g - v.y) * k; v.z += (c.b - v.z) * k; if (Math.abs(c.r - v.x) + Math.abs(c.g - v.y) + Math.abs(c.b - v.z) > 0.006) still = false; else v.set(c.r, c.g, c.b); } }); if (still) to[i] = null; }
     function rebuild(i) { for (const part of ['fence', 'steps']) stands[i][part] = chosen[i][part] || null; fresh(i); }
+    // Where the light of house i is: its two windows (or the hearts in their shutters) and the round one in its door.
+    function lampsOf(i) {
+      const { at, c, s } = boxes[i], put = (x, y, z, r, color) => ({ x: at.x + x * c + z * s, y, z: at.z - x * s + z * c, r, color, late: late(i) }), pair = (y, z, r, color) => [-0.6, 0.6].map(x => put(x, y, z, r, color));
+      if (!lives(i) || a.value[i].x > 0.5) return []; if (state[i] === 'shut') return pair(0.935, F + 0.09, 0.15, 0x8f6535);
+      const color = inside[i] ? BRIGHT : HONEY; return [...pair(0.86, F + 0.05, inside[i] ? 0.45 : 0.38, color), put(0, 0.92, F + 0.1, inside[i] ? 0.3 : 0.25, color)];
+    }
+    let shown1 = ''; const relight = () => { const now = state.map((k, i) => (!lives(i) || a.value[i].x > 0.5 ? '-' : k === 'shut' ? 's' : inside[i] ? 'i' : 'o')).join(''); if (now !== shown1) { shown1 = now; homes.lampsNo++; } };
     const homes = {
+      lampsNo: 0, lamps: () => boxes.flatMap((_, i) => lampsOf(i)),
+      lit(k, over) { lit.value = clamp(Number(k) || 0, 0, 1); veil.value.set(...[0, 1, 2].map(n => clamp(over && over[n] > 0 ? over[n] : 1, 0.2, 1))); },
       busy: true, away: (kind, i = 0) => kind === 'home' && (!b.value[i] || a.value[i].x > 0.5 || b.value[i].x < 0.5),
-      lots(list, may) { state.forEach((_, i) => { state[i] = (list && list[i]) || ''; }); choosing = !!may; write(); homes.busy = true; },
+      lots(list, may) { state.forEach((_, i) => { state[i] = (list && list[i]) || ''; }); choosing = !!may; write(); relight(); homes.busy = true; },
       set(list) { people = list || []; write(); homes.busy = true; },
       style(i, house, soft) {
         if (!lots[i]) return; const h = {}; for (const part of ['roof', 'wall', 'door', 'fence', 'steps']) { const key = house && house[part]; h[part] = typeof key === 'string' && (known[part] ? Object.hasOwn(known[part], key) : H.yard && H.yard.colour(part, key) != null) ? key : null; }
         const was = chosen[i]; if (Object.keys(h).every(part => (was[part] || null) === h[part])) return; chosen[i] = h; to[i] = paints(i, h).map(c => new THREE.Color(c));
-        if (!soft || reduced || !begun) { dye(i, 1); if (stale(i, 'fence') || stale(i, 'steps')) rebuild(i); front.value[i].set(1, 1); } homes.busy = true;
+        if (!soft || reduced || !begun) { dye(i, 1); if (begun && (stale(i, 'fence') || stale(i, 'steps'))) rebuild(i); front.value[i].set(1, 1); } homes.busy = true;
       },
-      inside(list, own) { state.forEach((k, i) => { inside[i] = !!(list && list[i]) || (k === 'mine' && !!own); }); homes.busy = true; },
+      inside(list, own) { state.forEach((k, i) => { inside[i] = !!(list && list[i]) || (k === 'mine' && !!own); }); relight(); homes.busy = true; },
       update(eye, me, dt) {
-        let moving = false; const first = !begun; begun = true; if (me) my.value.set(me.x, 0.62, me.z); if (!reduced) time.value = (time.value + dt) % 1000;
+        let moving = false; const first = !begun; begun = true; if (first) try { raise(); } catch (e) { console.error('hall village fences error:', e); } if (me) my.value.set(me.x, 0.62, me.z); if (!reduced) time.value = (time.value + dt) % 1000;
         const go = (s, k, to, over) => { const v = s[k]; if (v === to) return; s[k] = reduced || first ? to : clamp(v + (to > v ? dt : -dt) / over, Math.min(v, to), Math.max(v, to)); moving = true; };
         boxes.forEach((box, i) => {
           const s = a.value[i], k = b.value[i], here = lives(i), lit = here && state[i] !== 'shut';
@@ -430,7 +471,7 @@
           go(k, 'x', here ? 1 : 0, 0.9); go(k, 'y', state[i] === 'free' ? 1 : 0, 0.6); go(k, 'z', state[i] === 'free' && choosing ? 1 : 0, 0.6); go(k, 'w', state[i] === 'shut' ? 1 : 0, 0.7);
         });
         const i = state.indexOf('mine'); if (i >= 0 && i !== home) { home = i; const k = boxes[i]; mine.value.set(k.at.x, k.at.z, k.s, k.c); up.value = 0; } go(up, 'value', i >= 0 ? 1 : 0, 0.9);
-        homes.busy = moving;
+        relight(); homes.busy = moving;
       },
       dispose() { gone = true; },
     };
