@@ -236,8 +236,9 @@
     }
 
     // ---------- in somebody's arms, on their lap ----------
-    function cuddle(m, o, which) {
-      if (!at(o) || o.walking || !o.doll || !o.doll.cradle || dist(m, o) > 1.5 || (which === 'lap') !== !!o.seat) return false;
+    // going: whoever it is may be on their way (as they came through the door, they still are).
+    function cuddle(m, o, which, going = false) {
+      if (!at(o) || (o.walking && !going) || !o.doll || !o.doll.cradle || dist(m, o) > 1.5 || (which === 'lap') !== !!o.seat) return false;
       drop(m); m.body.stop(); m.nest = { which, o, t: 0, back: false, from: { x: m.x, y: m.y, z: m.z, yaw: m.yaw } }; m.down = null; m.doing = which === 'lap' ? 'lap' : 'held'; o.doll.cradle(which); m.body.rest('held'); return true;
     }
     function letGo(m) { const n = m.nest; m.nest = null; if (n && n.o.doll && n.o.doll.cradle) n.o.doll.cradle(null); if (m.body) m.body.rest('stand'); m.y = 0; }
@@ -431,7 +432,7 @@
       room = next; home = null; softAt = 0; ranks = 0; flowers(); if (mine) { mine.bye = 0; mine.leads = null; drop(mine); mine.wait = null; mine.down = null; }
       if (next.kind === 'atelier') { changed(); if (!next.mine && next.owner && H.catData && H.catData.of) { const id = next.owner.id; H.catData.of(id).then(r => { if (room !== next || hosts.has(id) || !r || !r.ok || !r.cat || r.cat.out) return; const old = others.get(id); if (old) { away(old); others.delete(id); } const m = mate(r.cat, id, () => actors.peers.get(id) || null); hosts.set(id, m); settleIn(m); }).catch(() => {}); } }
       if (!here()) { away(mine); mine = null; return; } if (!mine) { appear(); return; } if (mine.body) root.add(mine.body.root);
-      if (again && at(me) && me.doll.cradle) { through(mine); cuddle(mine, me, 'arms'); mine.nest.t = HOP; return; }        // carried through the door
+      if (again && at(me) && me.doll.cradle) { through(mine); if (cuddle(mine, me, 'arms', true)) { mine.nest.t = HOP; return; } }        // carried through the door
       if (atHome(mine)) { if (own.out) through(mine); else settleIn(mine); if (mine.greets == null) mine.whim = pause(mine) * 0.6; } else through(mine);
     }
     // It has gone in before me.
