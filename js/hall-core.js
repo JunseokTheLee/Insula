@@ -98,6 +98,17 @@ window.Hall = window.Hall || {};
   });
   // Where something can be worn, one thing in each place: the slots of hall-catalog.js, and the names in a look.
   H.WEAR = Object.freeze(['head', 'face', 'neck', 'bracelet', 'watch', 'hands', 'waist', 'back']);
+  // The colour of its head, arms, feet and tail: only these, and only the key is stored and sent ('cream' is how it
+  // always was). Named after colours, never after people. The cheeks go along so that they can be seen on each of
+  // them; the eyes are the same for everybody, so the darkest is still lighter than they are.
+  H.SKINS = Object.freeze([
+    ['milk', '#fffaf2', '#ffb3a0', '우유색', 'Milk white'], ['cream', '#ffefd7', '#ffac92', '크림색', 'Cream'],
+    ['peach', '#ffe0c9', '#ff9f86', '연한 복숭아색', 'Pale peach'], ['apricot', '#fbd0ab', '#f98f74', '살구색', 'Apricot'],
+    ['sand', '#eec59d', '#f3866b', '모래색', 'Sand'], ['honey', '#e0b182', '#ee7a5e', '꿀색', 'Honey'],
+    ['caramel', '#cf9a6e', '#ea7257', '캐러멜색', 'Caramel'], ['tan', '#bd865f', '#ea7359', '연한 갈색', 'Light brown'],
+    ['chestnut', '#aa7452', '#ee7e65', '밤색', 'Chestnut'], ['brown', '#976549', '#f0866e', '짙은 갈색', 'Deep brown'],
+  ].map(([key, color, cheek, ko, en]) => Object.freeze({ key, color, cheek, ko, en })));
+  H.cleanSkin = key => (typeof key === 'string' && H.SKINS.some(s => s.key === key) ? key : 'cream');
   // Colours pile up in the body from the feet, two for every picture looked
   // at: this many fit, oldest on top. (hall_save_character allows as many.)
   H.MAX_COLORS = 14;
