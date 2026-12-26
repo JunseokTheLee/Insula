@@ -2,6 +2,7 @@
 // loaded by js/hall-mock.js for /ko/hall?mock&atelier and never on the real
 // site. The rules are those of supabase/updates/0070_atelier.sql, 0078_atelier_village.sql, 0082_atelier_village_open.sql and
 // 0085_atelier_letters.sql.
+//   ?mock&garden          as &atelier: the garden has the houses of the neighbours' lane (not with &novillage alone)
 //   ?mock&atelier         an atelier nobody has been in yet, and 200 fruits
 //   ?mock&atelier=2 … 5   as it is on that level, with things in it; =full  level 5 and 60 things
 //   &room=atelier         begins in it (atelier-<my id>); &room=atelier-bot-0 … in that of a stroller

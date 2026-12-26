@@ -1504,14 +1504,15 @@
       for (const k of p.pots) if (k.kind === 'xmas' && p.land.tree && !p.land.tree.away() && Math.hypot(o.x - k.x, o.z - k.z) > k.r + 0.3) {
         let from = 0; for (const [q, to] of H.xmas.STEPS) { const t = box(k.x - q, from, k.z - q, k.x + q, to, k.z + q); from = to; if (t < 0) continue; const x = o.x + v.x * t - k.x, z = o.z + v.z * t - k.z, d = Math.hypot(x, z) || 1, far = k.r + H.BODY_R + 0.12; take(t, { kind: 'floor', x: k.x + x / d * far, z: k.z + z / d * far }); }
       }
-      for (const k of p.homes || []) { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, 2.5, k.z + k.r); if (t >= 0) take(t, k.door ? { kind: 'door', door: k.door } : { kind: 'home', home: k }); }
+      const veiled = (kind, i) => !!p.land && !!p.land.homes && p.land.homes.away(kind, i);      // between the camera and me: seen through, and pressed through
+      for (const k of p.homes || []) { if (veiled('home', k.i)) continue; const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, 2.5, k.z + k.r); if (t >= 0) take(t, k.door ? { kind: 'door', door: k.door } : { kind: 'home', home: k }); }
       for (const k of p.pots) if (k.kind !== 'xmas' && k.kind !== 'house') { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || (k.kind === 'small' ? 0.5 : 1.15), k.z + k.r); if (t >= 0) take(t, null); }
       if (p.level) {
         const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, { kind: 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
       if (p.tree) { const k = p.tree, t = box(k.x - k.r - 0.05, 0, k.z - k.r - 0.05, k.x + k.r + 0.05, 2.45, k.z + k.r + 0.05); if (t >= 0) take(t, { kind: 'door', door: k.door }); }
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
-      if (world.sign) { const k = world.sign, t = box(k.x - 0.42, 0, k.z - 0.42, k.x + 0.42, 1.4, k.z + 0.42); if (t >= 0) take(t, { kind: 'sign', sign: k }); }
+      if (world.sign && !veiled('sign')) { const k = world.sign, t = box(k.x - 0.42, 0, k.z - 0.42, k.x + 0.42, 1.4, k.z + 0.42); if (t >= 0) take(t, { kind: 'sign', sign: k }); }
       if (world.letter) { const k = world.letter, t = box(k.x - k.w / 2, 0, k.z - k.d / 2, k.x + k.w / 2, k.h, k.z + k.d / 2); if (t >= 0) take(t, { kind: 'letter' }); }
       // A pad of the garden: its flat top, and the toy behind it.
       for (const k of p.pads || []) {

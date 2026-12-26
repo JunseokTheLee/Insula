@@ -49,7 +49,7 @@
     const places = () => world.homes || [], far = k => Math.hypot(k.x - me0().x, k.z - me0().z);
     async function enter() {
       const mark = ++turn; owners = []; failed = false; if (!places().length) return;
-      const now = H.turn ? H.turn() : 0, r = await H.atelierData.neighbours(); if (mark !== turn || !places().length) return;
+      const now = H.turn ? H.turn() : 0, ask = H.atelierData.neighbours, r = ask ? await ask() : { ok: false }; if (mark !== turn || !places().length) return;
       if (!r.ok) { failed = true; return; }
       owners = choose(r.homes, places().length, now, me.id, id => closed.has(id) || isUserBlocked(id)).map(p => p && p.person); world.setHomes(owners);
     }
@@ -241,6 +241,7 @@
     // ---- between the camera and my doll ----
     const boxes = all.map((at, i) => ({ at, c: Math.cos(at.yaw), s: Math.sin(at.yaw), w: i < n ? HW + OVER : 0.62, z0: i < n ? -HD - OVER : -0.2, z1: i < n ? SIGN.z + 0.05 : 0.2, tall: i < n ? 2.3 : SIZE.sign, to: 0 }));
     function hides(b, eye, me) {
+      if (Math.hypot(me.x - b.at.x, me.z - b.at.z) > 12) return false;      // (the camera is never that far from me)
       const own = (x, z) => { const u = x - b.at.x, v = z - b.at.z; return [u * b.c - v * b.s, u * b.s + v * b.c]; }, [ax, az] = own(eye.x, eye.z), [bx, bz] = own(me.x, me.z), ay = eye.y, by = 0.62; let t0 = 0, t1 = 1;
       if (Math.abs(ax) < b.w + 0.45 && az > b.z0 - 0.45 && az < b.z1 + 0.45 && ay < b.tall + 0.45) return true;
       for (const [p, q, lo, hi] of [[ax, bx, -b.w, b.w], [ay, by, 0, b.tall], [az, bz, b.z0, b.z1]]) { const d = q - p; if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; } const m = (lo - p) / d, k = (hi - p) / d; t0 = Math.max(t0, Math.min(m, k)); t1 = Math.min(t1, Math.max(m, k)); }
