@@ -302,6 +302,12 @@ const T = {
   hallPeopleAll: '전체 {n}명', hallWhoTitle: '지금 전시장에 있는 사람 {n}명', hallWhoSeek: '찾고 있어요…', hallWhoAway: '아뜰리에에 있거나 방을 옮기는 중', hallWhoOpen: '누가 있는지 보기', hallWhoMe: '나', hallWhoNoName: '이름 없음', hallWhoFail: '지금은 불러오지 못했어요. 조금 뒤에 다시 열어 주세요', hallWhoNote: '관리자에게만 보이는 목록이에요. 로그인하지 않은 방문자는 나오지 않아요. 누르면 프로필이 새 탭에서 열려요.',
   hallPanelHere: '지금 여기', hallPanelHereShort: '여기', hallPanelAlone: '혼자 둘러보고 있어요', hallPanelTogether: '{n}명이 함께 있어요', hallPanelSignIn: '회원가입 · 로그인',
   hallPanelFlowers: '지금까지 받은 꽃', hallPanelFlowersN: '{n}송이', hallPanelRooms: '전시장의 방', hallPanelWorks: '작품 {n}점', hallPanelHome: 'Weavo 홈', hallPanelArtworks: '작품 탐색', hallPanelSnack: '{name}, {n}개 있음',
+  // What I do in the hall adds up (js/hall-activity.js). Never a task, never a hurry: see there.
+  activityTitle: '나의 활동', activityLine: '나의 활동: {level}', activityNext: '다음 선물까지 {n}점', activityOk: '좋아요',
+  activityLevel1: '새싹', activityLevel2: '잎새', activityLevel3: '꽃봉오리', activityLevel4: '꽃', activityLevel5: '나무', activityLevel6: '큰 나무', activityLevelMore: '큰 나무 {n}',
+  activityText: '전시장과 정원에서 보낸 시간이 조금씩 쌓여요. 한 단계 자랄 때마다 그림열매 {n}개를 드려요.', activityNote: '나에게만 보여요. 천천히 즐겨도 줄어들지 않아요.',
+  activityLook: '그림 감상', activityGarden: '물 주기와 심기', activityGame: '미니 게임', activityCat: '고양이 간식과 산책', activityFlower: '꽃 놓기', activityGive: '선물하기',
+  activityGiftTitle: '어느새 이만큼 자랐어요', activityGiftText: '정원을 잘 돌봐 주셔서 열매 {n}개를 드려요.', activityFruits: '그림열매 {n}개',
   hallBagSnack: '내 간식', hallBagSnackText: '먹고 싶은 간식을 눌러 주세요. 가까운 벤치에 앉아서 먹어요.', hallBagCat: '고양이 간식', hallBagCatText: '주고 싶은 간식을 눌러 주세요. 고양이에게 다가가서 줘요.',
   hallBagMore: '더 받고 싶다면', hallBagEarn: '간식은 이렇게 받아요', hallBagHow: '게임을 끝낼 때마다 선물을 하나씩 받아요. 간식과 고양이 간식도 그 안에 있어요.',
   hallHelpDone: '알겠어요',

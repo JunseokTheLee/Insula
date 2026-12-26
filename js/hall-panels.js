@@ -7,6 +7,7 @@
 //   panels.menu({ rooms, current, count, signedIn, gift, flowers, items, ready,
 //                 cat, onCat(), onVillage(), onRoom(id), onCloset(), onBag(slot), onSignIn(kind), onHelp(), onPeople() })
 //        onCat: to the cat I have made friends with, or am going to (js/hall-cat-life.js); null while there are none. cat: that Cat, or null
+//        activity(chosen): the line about what I have done here (js/hall-activity.js), or null; chosen(go) => what a press on it does
 //        onPeople: for an admin, who is here; else null · onVillage: to other people's ateliers; null while there is no village
 //        rooms: [Room]; current: id of the room we are in; count: people in it;
 //        flowers: how many my artworks have been given in all (null: not an artist, or signed out);
@@ -87,7 +88,7 @@
     const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
 
     // ---------- the menu ----------
-    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null, onVillage = null, cat = null, onCat = null }) {
+    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null, onVillage = null, cat = null, onCat = null, activity = null }) {
       const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
 
       const place = make('div', 'h-card hallp-here'), words = make('div');
@@ -108,7 +109,7 @@
       if (onCat) doing.append(friend(cat, chosen(onCat)));
       if (signedIn || H.ui.games(settings)) for (const slot of BAGS) if (slot !== 'cat' || settings.hallCatEnabled !== false || (H.catData && H.catData.has(settings))) doing.append(signedIn ? bagOf(slot, ready ? items : null, chosen(() => onBag(slot))) : lockedBag(slot, chosen(() => onSignIn(slot))));
       doing.append(button({ cls: 'h-btn hallp-dress', icon: 'hanger', text: tr('hallClosetTitle') }, chosen(onCloset)), button({ cls: 'h-btn hallp-how', icon: 'help', text: tr('hallHelp') }, chosen(onHelp)));
-      side.append(doing); H.ui.sheet(el);
+      side.append(doing); const mine = activity && activity(chosen); if (mine) side.append(mine); H.ui.sheet(el);
 
       const h = make('h3', '', tr('hallPanelRooms')); h.append(make('span', 'h-badge', String(rooms.length)));
       const plates = make('div', 'hallp-rooms'); let n = 0;

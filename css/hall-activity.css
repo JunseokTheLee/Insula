@@ -1,0 +1,51 @@
+/* My activity (나의 활동, js/hall-activity.js, 2026-12-27): the quiet line in the
+   menu, the card that says what it is, and the one with the picture fruits.
+   The sheet itself is the menu's (.hallp, css/hall-panels.css). */
+/* How far I have grown: a sprout, leaves, a bud, a flower, a tree, a great tree. By the pen of css/hall-icons.css. */
+.hi-lv1{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='4.4' d='M24 37V27'/%3E%3Cpath fill='%239dbb52' d='M24 28C14 29 9.5 23.5 10 15.5C19 14.6 24.4 19.5 24 28ZM24 28C24 19.5 29.5 14 38.4 15.2C38.4 23.4 33.6 28.6 24 28Z'/%3E%3Cpath stroke='%23fffdf7' stroke-width='2.8' d='M15 19.6Q17 20 18.4 21.4'/%3E%3Cpath fill='%23e2b083' d='M9.5 43Q12 36.2 24 36.2T38.5 43Z'/%3E%3C/g%3E%3C/svg%3E");}
+.hi-lv2{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='4.4' d='M24 38V15'/%3E%3Cpath fill='%23b9d174' d='M24 17C18.4 13.8 18.4 7.4 24 3.8C29.6 7.4 29.6 13.8 24 17Z'/%3E%3Cpath fill='%239dbb52' d='M24 24.5C15 25 10.4 20.4 10.4 13.4C18.6 12.4 24 17 24 24.5ZM24 24.5C24 17 29.4 12.4 37.6 13.4C37.6 20.4 33 25 24 24.5ZM24 35C13.6 36 7.6 31 7 23.4C16.4 22 24 26.6 24 35ZM24 35C24 26.6 31.6 22 41 23.4C40.4 31 34.4 36 24 35Z'/%3E%3Cpath stroke='%23fffdf7' stroke-width='2.8' d='M12.4 27.4Q15 27.6 16.8 29'/%3E%3Cpath fill='%23e2b083' d='M9.5 43Q12 36.2 24 36.2T38.5 43Z'/%3E%3C/g%3E%3C/svg%3E");}
+.hi-lv3{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='4.4' d='M24 38V24'/%3E%3Cpath fill='%239dbb52' d='M24 37C14 38 9 33.6 8.6 26.4C17.6 25 24 29.4 24 37ZM24 37C24 29.4 30.4 25 39.4 26.4C39 33.6 34 38 24 37Z'/%3E%3Cpath fill='%23ffb9bd' d='M24 25.6C15.4 25.6 13 18.6 15.2 12.4L20 9.4L24 4L28 9.4L32.8 12.4C35 18.6 32.6 25.6 24 25.6Z'/%3E%3Cpath stroke-width='2.4' d='M20 9.8Q17.8 17 24 22.4Q30.2 17 28 9.8'/%3E%3Cpath fill='%23b9d174' d='M15 20.4Q17.6 27.6 24 27.6T33 20.4Q28.6 24.6 24 21.4Q19.4 24.6 15 20.4Z'/%3E%3Cpath fill='%23e2b083' d='M9.5 43Q12 36.2 24 36.2T38.5 43Z'/%3E%3C/g%3E%3C/svg%3E");}
+.hi-lv4{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='4.4' d='M24 39V26'/%3E%3Cpath fill='%239dbb52' d='M24 38C15.6 38.8 11.4 35 11 29C18.6 28 24 31.6 24 38ZM24 38C24 31.6 29.4 28 37 29C36.6 35 32.4 38.8 24 38Z'/%3E%3Cpath stroke-width='12.4' d='M24 16V8.6M24 16L31 13.8M24 16L28.4 22M24 16L19.6 22M24 16L17 13.8'/%3E%3Cpath stroke='%23ffb9bd' stroke-width='6.6' d='M24 16V8.6M24 16L31 13.8M24 16L28.4 22M24 16L19.6 22M24 16L17 13.8'/%3E%3Ccircle cx='24' cy='16' r='4.4' fill='%23ffbe3d' stroke-width='2.4'/%3E%3Cpath fill='%23e2b083' d='M9.5 43Q12 36.2 24 36.2T38.5 43Z'/%3E%3C/g%3E%3C/svg%3E");}
+.hi-lv5{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23c98f5c' d='M20.6 43.6L21.6 27H26.4L27.4 43.6Z'/%3E%3Cpath fill='%239dbb52' d='M24 4.4C31 4.4 35.4 8.8 35.6 14C39.6 16.4 40.6 21.8 38 25.6C35.6 29.4 30.6 30.6 24 30.4C17.4 30.6 12.4 29.4 10 25.6C7.4 21.8 8.4 16.4 12.4 14C12.6 8.8 17 4.4 24 4.4Z'/%3E%3Cpath stroke='%23fffdf7' stroke-width='2.8' d='M17.4 12.8Q18.8 10 22 9.4'/%3E%3C/g%3E%3C/svg%3E");}
+.hi-lv6{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23c98f5c' d='M17.6 44C20.4 40.4 20.8 36 20.4 29H27.6C27.2 36 27.6 40.4 30.4 44Z'/%3E%3Cpath fill='%239dbb52' d='M24 2.8C30.2 2.8 34 6 34.6 10.4C40 9.8 45 14 44.6 19.4C46.8 24 44.6 30.4 38.4 31.4C35 35 28 35 24 32C20 35 13 35 9.6 31.4C3.4 30.4 1.2 24 3.4 19.4C3 14 8 9.8 13.4 10.4C14 6 17.8 2.8 24 2.8Z'/%3E%3Cg stroke-width='2.2'%3E%3Ccircle cx='13' cy='21.6' r='3.4' fill='%23ff9b82'/%3E%3Ccircle cx='25' cy='25.4' r='3.4' fill='%23ffbe3d'/%3E%3Ccircle cx='35.4' cy='20' r='3.4' fill='%23ffb9bd'/%3E%3Ccircle cx='27.4' cy='13.6' r='3.2' fill='%23ff9b82'/%3E%3C/g%3E%3Cpath stroke='%23fffdf7' stroke-width='2.8' d='M17.6 11.4Q18.8 8.6 22 8'/%3E%3C/g%3E%3C/svg%3E");}
+
+/* ---- in the menu: a line, not a button that asks to be pressed ---- */
+.hallac-row{
+  display:flex;align-items:center;gap:11px;width:100%;min-height:54px;margin:0;padding:7px 16px 6px 9px;box-sizing:border-box;border:0;border-radius:22px;
+  background:#ffeccd;color:var(--h-ink);font:inherit;text-align:left;cursor:pointer;
+}
+.hallac-row:focus-visible{outline:3px solid var(--h-coral);outline-offset:2px;}
+@media (hover:hover){ .hallac-row:hover{background:#ffe6bd;} }
+.hallac-dot{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:var(--h-milk);font-size:32px;}
+.hallac-words{display:block;min-width:0;} .hallac-words > *{display:block;overflow-wrap:anywhere;word-break:keep-all;}
+.hallac-words strong{--font:var(--h-cute);font-size:16px;font-weight:400;line-height:1.25;}
+.hallac-words small{margin-top:1px;font-size:13px;line-height:1.35;color:var(--h-ink-2);}
+
+/* ---- the cards ---- */
+.hallac .hallp-sheet{width:min(460px,100%);}
+.hallac .hallp-body{display:grid;gap:14px;align-content:start;justify-items:center;text-align:center;}
+.hallac-text{font-size:16px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
+.hallac-pic{display:grid;place-items:center;flex:none;border-radius:50%;background:#e3f1d3;}
+.hallac-me{display:flex;align-items:center;gap:15px;width:100%;box-sizing:border-box;padding:14px 18px;border-radius:24px;text-align:left;}
+.hallac-me .hallac-pic{width:74px;height:74px;font-size:56px;} .hallac-me > div{min-width:0;}
+.hallac-me strong{--font:var(--h-cute);display:block;font-size:23px;font-weight:400;line-height:1.2;overflow-wrap:anywhere;}
+.hallac-me div > span{display:block;margin-top:3px;font-size:15px;line-height:1.35;color:var(--h-ink-2);word-break:keep-all;}
+.hallac-list{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 8px;padding:0;list-style:none;}
+.hallac-list li{--font:var(--h-cute);display:flex;align-items:center;gap:6px;padding:6px 14px 5px 9px;border-radius:999px;background:#ffeccd;font-size:15px;line-height:1.3;word-break:keep-all;text-align:left;}
+.hallac-list .hi{font-size:25px;}
+.hallac-note{font-size:14px;line-height:1.5;color:var(--h-ink-2);word-break:keep-all;text-wrap:balance;}
+.hallac-ok{min-width:min(200px,100%);}
+.hallac-got{display:flex;align-items:center;justify-content:center;gap:18px;padding-top:4px;}
+.hallac-got .hallac-pic{width:124px;height:124px;font-size:94px;}
+.hallac-fruit{position:relative;font-size:64px;line-height:1;} .hallac-fruit .h-badge{position:absolute;right:-16px;bottom:-4px;font-size:16px;background:var(--h-butter);}
+.hallac-name{--font:var(--h-cute);font-size:25px;font-weight:400;line-height:1.2;overflow-wrap:anywhere;}
+@media (prefers-reduced-motion:no-preference){
+  .hallac.on[data-kind="gift"] .hallac-got > *{animation:hallacPop .46s var(--h-spring) both;} .hallac.on[data-kind="gift"] .hallac-fruit{animation-delay:.2s;}
+}
+@keyframes hallacPop{from{transform:scale(.4);opacity:0;}to{transform:none;opacity:1;}}
+/* A phone on its side: the picture beside the words. */
+@media (max-height:480px) and (min-width:560px){
+  .hallac .hallp-sheet{width:min(600px,calc(100% - 48px));} .hallac .hallp-body{gap:9px;} .hallac-got .hallac-pic{width:84px;height:84px;font-size:64px;} .hallac-fruit{font-size:50px;}
+  .hallac[data-kind="gift"] .hallp-body{grid-template-columns:auto minmax(0,1fr);gap:6px 24px;align-items:center;} .hallac[data-kind="gift"] .hallac-got{grid-row:1/4;}
+  .hallac-me .hallac-pic{width:54px;height:54px;font-size:42px;} .hallac-me{padding-block:9px;}
+}

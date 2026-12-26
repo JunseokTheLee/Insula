@@ -308,6 +308,12 @@ const T = {
   hallPeopleAll: '{n} in all', hallWhoTitle: 'People in the hall: {n}', hallWhoSeek: 'Looking…', hallWhoAway: 'In an atelier, or on the way to another room', hallWhoOpen: 'See who is here', hallWhoMe: 'Me', hallWhoNoName: 'No name', hallWhoFail: 'This could not be loaded. Please open it again shortly', hallWhoNote: 'Only admins see this list. Visitors who are not signed in are not on it. A profile opens in a new tab.',
   hallPanelHere: 'You are here', hallPanelHereShort: 'Here', hallPanelAlone: 'Looking around on your own', hallPanelTogether: '{n} people here together', hallPanelSignIn: 'Sign up · Sign in',
   hallPanelFlowers: 'Flowers received so far', hallPanelFlowersN: '{n}', hallPanelRooms: 'Rooms', hallPanelWorks: 'Artworks: {n}', hallPanelHome: 'Weavo home', hallPanelArtworks: 'Browse artworks', hallPanelSnack: '{name}, you have {n}',
+  // What I do in the hall adds up (js/hall-activity.js). Never a task, never a hurry: see there.
+  activityTitle: 'My activity', activityLine: 'My activity: {level}', activityNext: 'Points to the next present: {n}', activityOk: 'Lovely',
+  activityLevel1: 'Sprout', activityLevel2: 'Leaf', activityLevel3: 'Bud', activityLevel4: 'Flower', activityLevel5: 'Tree', activityLevel6: 'Great tree', activityLevelMore: 'Great tree {n}',
+  activityText: 'The time you spend in the hall and the garden adds up little by little. Each time you grow, there are {n} picture fruits for you.', activityNote: 'Only you can see this. Take your time: it never goes down.',
+  activityLook: 'Looking at art', activityGarden: 'Watering and planting', activityGame: 'Mini games', activityCat: 'Treats and walks for cats', activityFlower: 'Leaving flowers', activityGive: 'Giving presents',
+  activityGiftTitle: 'Look how you have grown', activityGiftText: 'Thank you for looking after the garden. Here are {n} picture fruits for you.', activityFruits: 'Picture fruits: {n}',
   hallBagSnack: 'My snacks', hallBagSnackText: 'Press the one you would like. You sit down on the nearest bench to eat it.', hallBagCat: 'Cat treats', hallBagCatText: 'Press the one you would like to give. You walk up to the cat with it.',
   hallBagMore: 'Want more?', hallBagEarn: 'How to get some', hallBagHow: 'Every game you finish gives you a gift. Snacks and cat treats are among them.',
   hallHelpDone: 'Got it',
