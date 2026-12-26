@@ -12,7 +12,7 @@
 //   atelier.room(id)                the Room of an id, 'atelier' (mine) or 'atelier-<owner>'; null when it is none, or while they are off
 //   await atelier.knock(room, from) → true: I may go in now. Else it has been said why not: null, that door is shut; false, it could not be asked. from: the room I come from
 //   await atelier.before(room, from) → before any room is built: null, one cannot go in there. An artist's room learns in here
-//                                   whether the little door to their atelier is there for me
+//                                   whether the signpost to their atelier is there for me (room.den)
 //   atelier.enter(room) · atelier.leave() · atelier.update(dt) · atelier.tap(hit) -> bool · atelier.hint() -> text | null
 //   atelier.offers(may, left) -> n  its buttons in the row: may, my doll stands still with its hands free; left, how many still fit
 //   atelier.met(id)                 we have both waved (js/hall-greet.js): I may ask them round, and they me
@@ -305,7 +305,7 @@
     const bs = {};
     function mountButtons() {
       const add = (key, slot, picture, text, go) => { const b = bs[key] = U.button({ cls: 'h-btn', icon: picture, text: tr(text) }, h.sure(go)); b.dataset.slot = slot; b.hidden = true; h.row.append(b); };
-      add('go', 'visit', 'home', 'atelierGo', () => { if (!invited) return; const r = room(P.roomId(invited.id)); invited = null; if (r) h.goTo(r.id); });
+      add('go', 'visit', 'home', 'atelierGo', () => { if (!invited) { if (atPost()) follow(world.post); return; } const r = room(P.roomId(invited.id)); invited = null; if (r) h.goTo(r.id); });
       add('invite', 'visit', 'home', 'atelierInvite', invite);
       add('letter', 'letter', 'letter', 'letterLeave', () => { if (letters) letters.write(); });
       add('fit', 'fit', 'sit', 'atelierFit', () => { if (shop) guard(() => shop.open()); });
@@ -318,7 +318,7 @@
       if (!on) return 0; const t = now(), beside = g => { const p = g && actors.peers.get(g.id), m = actors.me; return !!p && Math.hypot(p.x - m.x, p.z - m.z) < NEAR; }, up = {};
       if (guest && (t > guest.until || !actors.peers.has(guest.id))) guest = null; if (invited && t > invited.until) invited = null;
       let n = 0; const take = (key, wants) => { up[key] = may && wants && n < left && !arranging; if (up[key]) n++; };
-      take('go', !!invited); take('invite', !invited && !!guest && beside(guest));
+      take('go', !!invited || (atPost() && !world.post.mine)); take('invite', !up.go && !invited && !!guest && beside(guest));
       const inside = here && t > ready, shoots = !!photo && photo.can !== false; take('fit', inside && here.mine && !!shop);
       // (A photograph keeps its place beside the letter. At my own rack that takes the one of who may come in.)
       take('letter', inside && !!letters && letters.can && left - n > (shoots ? 1 : 0)); take('photo', inside && shoots);
@@ -334,7 +334,14 @@
       if (is) { screen = true; actors.stop(); actors.stand(); h.pushScreen(() => { screen = false; if (shop && shop.arranging) guard(() => shop.arrange(false)); }); } else if (screen) { screen = false; h.popScreen(); }
       if (world.overview) world.overview(is);
     }
+    // The signpost beside the present box in an artist's room (js/hall-atelier-sign.js): one tap, I walk there and go in.
+    const atPost = () => { const k = world.post, m = actors.me; return !!k && !here && !m.seat && Math.hypot(k.x - m.x, k.z - m.z) < 1.45; };
+    function follow(k) {
+      const go = () => { if (world.post === k && !h.moving() && !h.anyOpen()) h.goTo(k.id); };
+      if (atPost() && !actors.me.walking) go(); else { world.turnTo(k.stand.yaw); h.walk(k.stand, go); }
+    }
     function tap(hit) {
+      if (hit.kind === 'post') { if (on) follow(hit.post); return true; }
       if (!here) return false; if (shop && here.mine && shop.arranging) { guard(() => shop.tap(hit)); return true; }
       if (letters && guard(() => letters.tap(hit))) return true;
       if (hit.kind === 'board') { if (!photo || !guard(() => photo.tap(hit))) walkUp(hit); return true; }
