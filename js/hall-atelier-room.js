@@ -26,7 +26,6 @@
 //      yaw quarter turns to the left as seen from above, so that 1 looks to the right (+x), 3 to the left
 // Hall.atelierRoom.boxOf(thing) -> { w, d, h }                 its size as it is turned, w along x
 // Hall.atelierRoom.tree(rooms, zone) -> { x, z, r, room, door } or null, and .growTree({ THREE, tools, at, title }) -> Object3D
-// Hall.atelierRoom.DEN           the little door in an artist's room: { w, spring, sign }; .den(tools, item, lit, plain) builds it
 //
 // HOW IT IS DRAWN. As the rest of the hall: nothing that stands still is lit
 // while drawing. Walls and floor carry their light in one small painted map, so
@@ -42,8 +41,7 @@
   const PANE = 0.8, WIN = H.window ? { w: H.window.SIZE.w * PANE, h: H.window.SIZE.h * PANE, sill: H.window.SIZE.sill * PANE } : null;      // the hall's window, smaller
   const TALL = 0.95, HUG = 0.3;                      // higher than this hides somebody; nearer to a wall than this stands against it
   const BOARD = { w: 1.7, h: 1.2, x: 2.88, y: 1.62 }, GROW = 1.9, PAD = 0.038;
-  const DEN = Object.freeze({ w: 0.92, spring: 1.12, sign: 2.0 });
-  H.atelierRoom = { plan, build, still, place, boxOf, tree, growTree, den, DEN, WINDOW: WIN };
+  H.atelierRoom = { plan, build, still, place, boxOf, tree, growTree, WINDOW: WIN };
 
   // ==================== numbers ====================
   const itemOf = key => (window.ATELIER_ITEMS || []).find(i => i.key === key) || null;
@@ -478,6 +476,4 @@
     const s = new THREE.Shape(arch(a, spring, 0, 16).map(k => new THREE.Vector2(k[0], k[1]))); return new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: false, curveSegments: 1 });
   }
 
-  // In an artist's room: like the hall's own doors, only small, and the garden's light behind it. it: { u, wall }.
-  function den(tools, it, lit, plain) { doorway(tools.THREE, lit, plain, it.u, DEN.w / 2, DEN.spring, 0.1, ['#f3c98d', '#d99a55', '#b97a3c'], 0.7); }
 })(window.Hall);

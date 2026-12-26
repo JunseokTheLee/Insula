@@ -363,7 +363,7 @@ const T = {
   // [/atelier photo]
 
   // [atelier: my atelier — js/hall-atelier.js, js/hall-world.js, js/hall-panels.js, js/hall-garden-ui.js]
-  atelierMine: 'My Atelier', atelierOf: '{name}’s Atelier', atelierRoom: 'Atelier', atelierDoor: 'Atelier', atelierPlate: 'A small workroom of my own',
+  atelierMine: 'My Atelier', atelierOf: '{name}’s Atelier', atelierRoom: 'Atelier', atelierSign: 'To the atelier', atelierPlate: 'A small workroom of my own',
   atelierKnock: 'Knock, knock…', atelierClosed: 'The door is closed right now. Please come again', atelierNone: 'This atelier has not opened yet', atelierFailed: 'You cannot go in right now. Please try again in a little while', atelierSignupFirst: 'Finish signing up and you get an atelier of your own',
   atelierGo: 'Visit the atelier', atelierInvite: 'Come over', atelierInvited: 'You asked them over to your atelier', atelierInvitation: 'You are invited to an atelier! Tap the button to go',
   atelierFit: 'Decorate', atelierPhoto: 'Take a photo', atelierDoorFor: 'Who can visit',
