@@ -200,6 +200,7 @@ const T = {
   hallNextRoom: '다음 방으로: {room}', hallPrevRoom: '앞 방으로: {room}', hallRoomWork: '{room} · 그림 {n}점', hallRoomWorks: '{room} · 그림 {n}점', hallIntoWork: '그림 {n}점 보기', hallIntoWorks: '그림 {n}점 보기',
   hallUnzoom: '두 손가락으로 오므리면 원래 크기로 돌아와요',
   hallHintStart: '그림이나 바닥을 눌러 걸어가세요. 화면을 끌면 둘러볼 수 있어요',
+  hallSkyPetals: '꽃잎이 바람에 날려요', hallSkyRain: '햇빛 속에 여우비가 내려요', hallSkyBow: '무지개가 떴어요', hallSkyDusk: '노을이 지고 있어요', hallSkyStars: '별이 떴어요',
   hallHintWalk: '작품으로 걸어가는 중', hallHintSoak: '잠시 머물러 색을 담아 보세요', hallHintArt: '그림을 누르면 크게 볼 수 있어요',
   // the ateliers' village (js/hall-village-plan.js): keys begin with lot
   lotVillage: '아뜰리에 마을', lotVillageN: '아뜰리에 마을 {n}', lotFree: '빈 집터', lotShut: '지금은 문이 닫혀 있어요', lotYard: '{name}의 정원', lotYardMine: '내 정원',
