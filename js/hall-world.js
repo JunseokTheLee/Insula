@@ -50,6 +50,14 @@
 //                   An atelier's (js/hall-atelier-room.js) is smaller: also { size, tall, low, reach, view }
 //   world.post      the signpost to the artist's atelier beside it (js/hall-atelier-sign.js): { x, z, r, yaw, stand, id, title, mine },
 //                   id = the atelier's room; null where there is none, or none I may go into
+//   world.setYards([yard | null × 10], room)   what stands in the yards of a village (js/hall-yard-plan.js) and how its houses look; room: the id
+//                   of the village meant, the one I am in if left out — so it can be told before that is opened. Things are something to walk
+//                   round and to sit on, for everybody. Returns { x, z } or null, as setLots does. world.covered() -> [plot]: the places in my
+//                   yard where nothing can be planted because of them
+//   world.yard      my own yard, while it is arranged; null where I have none: show(yard) it looks like this from now on, at once (returns what setYards
+//                   returns) · hold(i | null) -> THREE.Group, thing i and what stands on it taken out to be moved about · place(thing, y) -> { x, y, z, ry }
+//                   · pick(x, y) -> { kind: 'yard-thing', index } | null · ground(x, y) -> { u, d } | null, both from a pointer's place ·
+//                   look(on, part) the camera looks down at all of it; that part (0.4) of the screen is covered: the lower one, on a wide screen the right one
 //   world.homes     the houses of the garden's lane, [] where there is none; world.setHomes(list) says who lives there, world.setInside(list, mine)
 //                   whether somebody is in there now (gone again with every new owner); world.sign: the
 //                   sign at its end, { x, z, r, stand }, or null (THE LANE, js/hall-garden-plan.js). world.homeKept = home => bool:
@@ -485,7 +493,9 @@
   // How far a point is from the edge of something on the floor.
   // b: round { x, z, r }, square to the room { x, z, w, d }, or a rail from a to b, r thick on either side.
   const toLine = (px, pz, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz, t = l ? clamp(((px - a.x) * dx + (pz - a.z) * dz) / l, 0, 1) : 0; return Math.hypot(a.x + dx * t - px, a.z + dz * t - pz); };
-  const gapTo = (b, a) => (b.a ? toLine(a.x, a.z, b.a, b.b) - b.r : b.r ? Math.hypot(a.x - b.x, a.z - b.z) - b.r : Math.hypot(Math.max(0, Math.abs(a.x - b.x) - b.w / 2), Math.max(0, Math.abs(a.z - b.z) - b.d / 2)));
+  // …or square to a yard of the village, turned by the angle whose cosine and sine are c and s: seen from the block itself it is a square one.
+  const seenFrom = (b, a) => { const x = a.x - b.x, z = a.z - b.z; return { x: b.c * x - b.s * z, z: b.s * x + b.c * z }; }, outOf = (b, q) => ({ x: b.x + b.c * q.x + b.s * q.z, z: b.z - b.s * q.x + b.c * q.z });
+  const gapTo = (b, a) => (b.c != null ? Math.hypot(Math.max(0, Math.abs(seenFrom(b, a).x) - b.w / 2), Math.max(0, Math.abs(seenFrom(b, a).z) - b.d / 2)) : b.a ? toLine(a.x, a.z, b.a, b.b) - b.r : b.r ? Math.hypot(a.x - b.x, a.z - b.z) - b.r : Math.hypot(Math.max(0, Math.abs(a.x - b.x) - b.w / 2), Math.max(0, Math.abs(a.z - b.z) - b.d / 2)));
 
   // ==================== the world ====================
   function create({ THREE, canvas, stage, stick, settings = {}, reduced }) {
@@ -507,9 +517,9 @@
       scene, camera, renderer, room: null, spawn: { x: 0, z: 0, yaw: 0 }, arts: [], seats: [], doors: [],
       catSpots: [], catWalk: [], homes: [], lots: [], sign: null, gift: null, cats: [], plants: null, onTap: null,
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
-      get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy))); },
-      get hand() { return rig.hand; }, get far() { return rig.want; },
-      openRoom, doorTo, setPlants, setHomes, setLots, shutHome, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, p.lots ? { ...how, lot: (p.lots.find(k => k.state === 'mine') || { n: 0 }).n } : how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
+      get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy) || (p.yards && p.yards.busy))); },
+      get hand() { return rig.hand; }, get far() { return rig.look ? yardDist(rig.look.part) * rig.lz : rig.want; },
+      openRoom, doorTo, setPlants, setHomes, setLots, setYards, covered: coveredPlots, get yard() { return ownLot() ? yard : null; }, shutHome, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, p.lots ? { ...how, taken: [...((how && how.taken) || []), ...coveredPlots()], lot: (ownLot() || { n: 0 }).n } : how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
       picture(work) { const a = byWork.get(work.id); return (a && (a.sharp || a.img)) || null; },
     };
 
@@ -644,7 +654,7 @@
         if (!windowsComing) windowsComing = H.window.create({ THREE, reduced }).then(w => { if (gone) { w.dispose(); return; } windows = w; glaze(); }, e => { console.error('hall window error:', e); });
         await Promise.race([windowsComing, wait(1500)]); if (turn !== opening) return;
       }
-      p = next; p.rooms = rooms; if (p.lots || village.on) { village.on = !!p.lots; readLots(); } if (p.homes && p.homes.length) { inside = lodgers.slice(); shut = null; due = false; } build(); lodge(); tell(); world.catWalk = p.catWalk || strolls(); place(from, at, back, to);
+      p = next; p.rooms = rooms; if (p.lots || village.on) { village.on = !!p.lots; readLots(); } if (p.homes && p.homes.length) { inside = lodgers.slice(); shut = null; due = false; } build(); if (p.lots) furnishYards(false); lodge(); tell(); world.catWalk = p.catWalk || strolls(); place(from, at, back, to);
       const sizes = hangPictures(); lettering(); introduce();
       // With their sizes known the frames need not change under the visitor's eyes. Not worth waiting long for.
       await Promise.race([p.land ? p.land.ready : sizes, wait(1100)]);
@@ -697,10 +707,51 @@
     }
     const built = k => !!k.state && k.state !== 'free';          // somebody lives there, as far as is known
     // Everything that is in the way but what has grown.
-    const standing = () => (p.lots ? [...p.fixed, ...p.lots.flatMap(k => (built(k) ? k.blocks : []))] : p.first.blocks);
+    const standing = () => (p.lots ? [...p.fixed, ...p.lots.flatMap(k => (built(k) ? [...k.blocks, ...(k.solid ? k.solid.blocks : [])] : []))] : p.first.blocks);
+    // What stands in the yards, as far as I have been told; remembered like whose they are.
+    const yards = { room: null, list: [], grown: [] }, ownLot = () => (p && p.lots && p.lots.find(k => k.state === 'mine')) || null, yardOf = k => (built(k) && yards.room === p.room.id && yards.list[k.i]) || null;
+    function setYards(list, room = p && p.room.id) {
+      if (room && typeof room === 'object') room = room.room; if (!H.yard || !V) return null;
+      yards.room = room; yards.list = V.LOTS.map((_, i) => (list && list[i] ? H.yard.clean(list[i]) : null)); if (!p || !p.lots || !root || p.room.id !== room) return null;
+      if (!furnishYards(true)) return null; replan(); return aside();
+    }
+    // Each lot gets what is to stand there. soft: what has changed comes and goes slowly; now: at once, for whoever is arranging it.
+    // → whether one has to walk another way than before.
+    function furnishYards(soft, now = false) {
+      if (!H.yardScene || !H.yard) return false; let other = false;
+      for (const k of p.lots) {
+        const y = yardOf(k), look = y ? JSON.stringify(y.house) : '', things = y && y.things.length ? JSON.stringify(y.things) : ''; if (k.look === look && k.things === things) continue;
+        try {
+          if (k.look !== look && (look || k.look)) { const homes = p.land && p.land.homes; if (homes && homes.style) homes.style(k.i, (y || H.yard.clean(null)).house, soft); }
+          if (k.things !== things && (things || k.things)) { if (!p.yards) { p.yards = H.yardScene.create({ THREE, tools, root, reduced }); p.yards.onReady = sitting; } p.yards.set(k.i, y, now); k.solid = y ? H.yardScene.solid(k.i, y) : null; other = true; }
+        } catch (e) { console.error('hall yard error:', e); k.solid = null; }
+        k.look = look; k.things = things;
+      }
+      if (other) { p.blocks = [...standing(), ...(p.grown || [])]; seatsNow(); } return other;
+    }
+    // Everything there is to sit on. A seat that was there before stays the object it is.
+    function seatsNow() {
+      if (!p.bare) p.bare = p.benches; const old = new Map(p.seats.map(q => [q.id, q])), all = [...p.bare];
+      for (const k of p.lots || []) if (k.solid) for (const b of k.solid.benches) all.push({ ...b, seats: b.seats.map(q => { const was = old.get(q.id); return was && Math.hypot(was.x - q.x, was.z - q.z) < 0.01 && was.yaw === q.yaw ? Object.assign(was, q) : q; }) });
+      p.benches = all; world.seats = p.seats = all.flatMap(b => b.seats);
+    }
+    // Where the seats of a thing are is known once its model is there.
+    function sitting(i) { const k = p && p.lots && p.lots[i], y = k && yardOf(k); if (!y || !k.solid || !k.solid.benches.length) return; k.solid = H.yardScene.solid(i, y); seatsNow(); }
+    function replan() { ways = graph(); }
+    const growsIn = k => yards.grown.map(n => n - V.PLOT0 - (k.n - 1) * V.EACH - 1).filter(n => n >= 0 && n < V.EACH);
+    function coveredPlots() { const k = ownLot(), y = k && yardOf(k); return y && y.things.length && H.yardPlace ? H.yardPlace.covered(y, growsIn(k)).map(n => V.PLOT0 + (k.n - 1) * V.EACH + n + 1) : []; }
+    // My own, while I arrange it.
+    const yard = {
+      show(next) { const k = ownLot(); if (!k || !H.yard) return null; if (yards.room !== p.room.id) { yards.room = p.room.id; yards.list = []; } yards.list[k.i] = H.yard.clean(next); if (!furnishYards(true, true)) return null; replan(); return aside(); },
+      hold(i) { const k = ownLot(); if (!k || !p.yards) return null; return p.yards.hold(i == null ? null : k.i, i); },
+      place(t, y = 0) { const k = ownLot(); return k ? H.yardScene.stand(k.i, t, y) : null; },
+      pick(x, y) { const k = ownLot(); if (!k || !p.yards) return null; aim(x, y); const hit = p.yards.thingAt(caster.ray.origin, caster.ray.direction); return hit && hit.yard === k.i ? { kind: 'yard-thing', index: hit.index } : null; },
+      ground(x, y) { const k = ownLot(); if (!k) return null; aim(x, y); const o = caster.ray.origin, v = caster.ray.direction; if (v.y > -0.01) return null; const t = -o.y / v.y, l = V.LOTS[k.i], c = Math.cos(l.yaw), s = Math.sin(l.yaw), dx = o.x + v.x * t - l.x, dz = o.z + v.z * t - l.z; return { u: c * dx - s * dz, d: -s * dx - c * dz }; },
+      look(on, part = 0.4) { const k = ownLot(), to = on && k ? { i: k.i, part } : null; halt(); if (to && !rig.look) { rig.ly = rig.lp = 0; rig.lz = 1; } rig.vy = rig.vp = 0; if (to) rig.over = to; rig.look = to; if (p && p.yards) p.yards.first = to ? to.i : -1; },
+    };
     function setLots(list, { choosing = false, room = p && p.room.id } = {}) {
       Object.assign(village, { room, lots: (list || []).slice(), choosing: !!choosing }); if (!p || !p.lots || !root || p.room.id !== room) return null;
-      const other = readLots(); moveIn(true); return other ? aside() : null;
+      const other = readLots(), more = furnishYards(true); if (more) replan(); moveIn(true); return other || more ? aside() : null;
     }
     // Where my doll has to go when something stands where it does.
     function aside() { if (!rig.me || rig.me.seated || rig.fresh) return null; const s = settle(rig.me.x, rig.me.z); return Math.hypot(s.x - rig.me.x, s.z - rig.me.z) > 0.03 ? s : null; }
@@ -719,12 +770,12 @@
       if (!root) return;
       for (const it of p.windows) if (it.pane) { it.pane.parent.remove(it.pane); panes.push(it.pane); it.pane = null; }
       if (p.words) { p.words.group.removeFromParent(); p.words.dispose(); }
-      if (p.land) p.land.dispose(); scene.background = INDOORS;
+      if (p.land) p.land.dispose(); if (p.yards) p.yards.dispose(); rig.look = rig.over = null; rig.lk = 0; scene.background = INDOORS;
       dropPictures(); scene.remove(root);
       // Canvases count against a tight limit on iPhones until the collector comes round: emptied at once.
       for (const x of trash) { x.dispose(); if (x.isCanvasTexture) x.image.width = x.image.height = 0; }
       for (const m of kept.values()) if (m.map) m.map = m.lightMap = null;
-      trash = []; root = null; p = null; byWork.clear(); ways = null;
+      trash = []; root = null; p = null; byWork.clear(); ways = bare = null;
       world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.homes = []; world.lots = []; world.gift = world.post = world.sign = world.letter = world.room = null;
     }
     const farWindow = () => p.windows.find(it => it.wall === p.walls[0]);
@@ -801,10 +852,10 @@
     // What stands in the garden. Its ways are worked out anew only when there is something new in them.
     function setPlants(plants) {
       if (!p || !p.land || p.room.kind !== 'garden') return null;
-      if (!p.first) p.first = { benches: p.benches, blocks: p.blocks, ways: '', props: '' };
+      yards.grown = p.lots ? (plants || []).map(k => k.plot) : []; if (!p.first) p.first = { benches: p.bare || p.benches, blocks: p.blocks, ways: '', props: '' };
       const first = p.first, g = LAND.grown(plants, Number(settings.gardenBenchGap) || 6, first.benches), way = JSON.stringify(g.blocks), props = JSON.stringify([g.benches.map(b => b.id), g.signs.map(s => [s.x, s.plant.count, s.plant.owner])]);
       // Whoever sits below a tree goes on sitting on the same place, whatever grows elsewhere.
-      if (first.props !== props) { first.props = props; const old = p.benches; p.benches = [...first.benches, ...g.benches.map(b => old.find(o => o.id === b.id) || b)]; world.seats = p.seats = p.benches.flatMap(b => b.seats); p.land.furnish(g); }
+      if (first.props !== props) { first.props = props; const old = p.benches; p.bare = p.benches = [...first.benches, ...g.benches.map(b => old.find(o => o.id === b.id) || b)]; if (p.lots) seatsNow(); else world.seats = p.seats = p.benches.flatMap(b => b.seats); p.land.furnish(g); }
       if (first.ways === way) return null; first.ways = way; p.grown = g.blocks; p.blocks = [...standing(), ...g.blocks]; ways = graph();
       return aside();
     }
@@ -1319,6 +1370,14 @@
             const lx = b.b.x - b.a.x, lz = b.b.z - b.a.z, l = lx * lx + lz * lz, t = clamp(((x - b.a.x) * lx + (z - b.a.z) * lz) / l, 0, 1), cx = b.a.x + lx * t, cz = b.a.z + lz * t, dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz), need = b.r + r; if (d >= need - 1e-4) continue;
             const k = Math.sqrt(l), nx = d > 1e-4 ? dx / d : -lz / k, nz = d > 1e-4 ? dz / d : lx / k; x = cx + nx * need; z = cz + nz * need; pushed = true; continue;
           }
+          if (b.c != null) {
+            const dx = x - b.x, dz = z - b.z, far = (b.w + b.d) / 2 + r; if (dx > far || dx < -far || dz > far || dz < -far) continue;
+            const q = seenFrom(b, { x, z }), hw = b.w / 2, hd = b.d / 2; if (Math.abs(q.x) >= hw + r || Math.abs(q.z) >= hd + r) continue;
+            const nx = clamp(q.x, -hw, hw), nz = clamp(q.z, -hd, hd), ex = q.x - nx, ez = q.z - nz, d = Math.hypot(ex, ez);
+            if (d > 1e-4) { if (d >= r - 1e-4) continue; q.x = nx + ex * r / d; q.z = nz + ez * r / d; }
+            else if (hw - Math.abs(q.x) < hd - Math.abs(q.z)) q.x = (q.x < 0 ? -1 : 1) * (hw + r); else q.z = (q.z < 0 ? -1 : 1) * (hd + r);
+            ({ x, z } = outOf(b, q)); pushed = true; continue;
+          }
           if (b.r) {
             const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz), need = b.r + r; if (d >= need - 1e-4) continue;
             const k = d > 1e-4 ? need / d : 0; x = k ? b.x + dx * k : b.x + need; z = k ? b.z + dz * k : b.z; pushed = true; continue;
@@ -1347,6 +1406,7 @@
     let ways = null;
     const pointToSegment = toLine, turns = (a, b, c) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
     function clears(a, b, block, r) {
+      if (block.c != null) return clears(seenFrom(block, a), seenFrom(block, b), { x: 0, z: 0, w: block.w, d: block.d }, r);
       if (block.a) {
         const { a: c, b: d } = block, need = block.r + r; if (turns(a, b, c) * turns(a, b, d) < 0 && turns(c, d, a) * turns(c, d, b) < 0) return false;
         return pointToSegment(a.x, a.z, c, d) >= need && pointToSegment(b.x, b.z, c, d) >= need && pointToSegment(c.x, c.z, a, b) >= need && pointToSegment(d.x, d.z, a, b) >= need;
@@ -1365,25 +1425,62 @@
     }
     const TIGHT = H.BODY_R - 0.015;
     function graph() {
-      const berths = world.doors.map(d => ({ x: d.x, z: d.z, r: (d.berth || DOOR_BERTH) - H.BODY_R, door: true })), all = [...p.blocks, ...berths], nodes = [];
-      const free = q => { const s = settle(q.x, q.z); return Math.hypot(s.x - q.x, s.z - q.z) < 0.02 && !berths.some(b => Math.hypot(q.x - b.x, q.z - b.z) < b.r + H.BODY_R); };
-      for (const k of p.lots || []) if (built(k)) for (const q of k.nodes) if (free(q)) nodes.push({ x: q.x, z: q.z });
-      for (const b of all) {
-        if (b.a) continue;                           // one turns at the ends of a fence, which are among those
-        const add = (x, z) => { const q = { x, z }; if (free(q)) nodes.push(q); }, R = H.BODY_R + 0.035;
-        if (b.r) { const n = b.r > 0.6 ? 12 : 6, k = (b.r + R) / Math.cos(Math.PI / n); for (let i = 0; i < n; i++) add(b.x + Math.cos((i + 0.5) * TAU / n) * k, b.z + Math.sin((i + 0.5) * TAU / n) * k); }
-        else for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(b.x + sx * (b.w / 2 + R), b.z + sz * (b.d / 2 + R));
-      }
-      // Most of what stands about is far from the line between two places: that is seen at once.
-      const reach = all.map(k => { const w = k.a ? Math.abs(k.a.x - k.b.x) / 2 + k.r : k.r || k.w / 2, d = k.a ? Math.abs(k.a.z - k.b.z) / 2 + k.r : k.r || k.d / 2; return [k.x - w - TIGHT, k.x + w + TIGHT, k.z - d - TIGHT, k.z + d + TIGHT]; });
-      const open = (a, b, but) => {
+      const berths = world.doors.map(d => ({ x: d.x, z: d.z, r: (d.berth || DOOR_BERTH) - H.BODY_R, door: true })), things = p.blocks.filter(b => b.c != null), rest = things.length ? p.blocks.filter(b => b.c == null) : p.blocks;
+      const key = JSON.stringify([...rest, ...berths].map(b => [b.x, b.z, b.r, b.w, b.d, b.a, b.b])), open = between([...p.blocks, ...berths]);
+      // The ways without what stands in the yards take the longest, and are the same whatever is moved about there.
+      if (!bare || bare.of !== p || bare.key !== key) { const now = p.blocks; p.blocks = rest; try { bare = { of: p, key, ...bareWays(berths) }; } finally { p.blocks = now; } }
+      if (!things.length) return { nodes: bare.nodes, links: bare.links, open, berths };
+      const nodes = [...bare.nodes], clear = between(things), shut = nodes.map(q => things.some(b => gapTo(b, q) < H.BODY_R - 0.012)), links = nodes.map(() => []), link = (i, j, d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].z - nodes[j].z)) => { links[i].push([j, d]); links[j].push([i, d]); };
+      bare.links.forEach((list, i) => { if (!shut[i]) for (const [j, d] of list) if (j > i && !shut[j] && clear(nodes[i], nodes[j])) link(i, j, d); });
+      yardWays([...p.blocks, ...berths], nodes, links, link); return { nodes, links, open, berths };
+    }
+    // Most of what stands about is far from the line between two places: that is seen at once.
+    const reachOf = k => { if (k.c != null) { const c = Math.abs(k.c), s = Math.abs(k.s), w = (c * k.w + s * k.d) / 2, d = (s * k.w + c * k.d) / 2; return [k.x - w - TIGHT, k.x + w + TIGHT, k.z - d - TIGHT, k.z + d + TIGHT]; } const w = k.a ? Math.abs(k.a.x - k.b.x) / 2 + k.r : k.r || k.w / 2, d = k.a ? Math.abs(k.a.z - k.b.z) / 2 + k.r : k.r || k.d / 2; return [k.x - w - TIGHT, k.x + w + TIGHT, k.z - d - TIGHT, k.z + d + TIGHT]; };
+    // → (a, b, but) => whether one can walk straight from a to b between these, leaving out those in but
+    function between(all) {
+      const reach = all.map(reachOf);
+      return (a, b, but) => {
         const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), z0 = Math.min(a.z, b.z), z1 = Math.max(a.z, b.z);
         for (let i = 0; i < all.length; i++) { const q = reach[i]; if (q[0] > x1 || q[1] < x0 || q[2] > z1 || q[3] < z0 || (but && but.includes(all[i]))) continue; if (!clears(a, b, all[i], TIGHT)) return false; }
         return true;
       };
-      const links = nodes.map(() => []);
-      nodes.forEach((a, i) => { for (let j = i + 1; j < nodes.length; j++) if (open(a, nodes[j])) { const d = Math.hypot(a.x - nodes[j].x, a.z - nodes[j].z); links[i].push([j, d]); links[j].push([i, d]); } });
-      return { nodes, links, open, berths };
+    }
+    let bare = null;
+    function bareWays(berths) {
+      const all = [...p.blocks, ...berths], nodes = [];
+      const free = q => { const s = settle(q.x, q.z); return Math.hypot(s.x - q.x, s.z - q.z) < 0.02 && !berths.some(b => Math.hypot(q.x - b.x, q.z - b.z) < b.r + H.BODY_R); };
+      for (const k of p.lots || []) if (built(k)) for (const q of k.nodes) if (free(q)) nodes.push({ x: q.x, z: q.z });
+      for (const b of all) {
+        if (b.a) continue;                                          // one turns at the ends of a fence, which are among those
+        const add = (x, z) => { const q = { x, z }; if (free(q)) nodes.push(q); }, R = H.BODY_R + 0.035;
+        if (b.r) { const n = b.r > 0.6 ? 12 : 6, k = (b.r + R) / Math.cos(Math.PI / n); for (let i = 0; i < n; i++) add(b.x + Math.cos((i + 0.5) * TAU / n) * k, b.z + Math.sin((i + 0.5) * TAU / n) * k); }
+        else for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(b.x + sx * (b.w / 2 + R), b.z + sz * (b.d / 2 + R));
+      }
+      const open = between(all);
+      const links = nodes.map(() => []), link = (i, j) => { const a = nodes[i], b = nodes[j], d = Math.hypot(a.x - b.x, a.z - b.z); links[i].push([j, d]); links[j].push([i, d]); };
+      nodes.forEach((a, i) => { for (let j = i + 1; j < nodes.length; j++) if (open(a, nodes[j])) link(i, j); });
+      return { nodes, links };
+    }
+    // The ways round the things in the yards, one yard at a time: with ten of them full there are four hundred corners more, and none can be
+    // seen from another yard. Each belongs to its yard (node.yard), and is not asked about by whoever only goes past.
+    function yardWays(all, nodes, links, link) {
+      const { YARD } = V || {}, first = nodes.length, reach = all.map(b => [b, reachOf(b)]);
+      for (const k of p.lots || []) {
+        if (!built(k) || !k.solid || !k.solid.blocks.length) continue; const m = V.at(V.LOTS[k.i], 0, YARD.d / 2), wide = Math.hypot(YARD.w, YARD.d) / 2 + 0.7, from = nodes.length;
+        const near = reach.filter(([, q]) => q[0] < m.x + wide && q[1] > m.x - wide && q[2] < m.z + wide && q[3] > m.z - wide);
+        const free = q => near.every(([b]) => gapTo(b, q) > H.BODY_R - 0.012) && inYard(k.i, q), R = H.BODY_R + 0.035;
+        const add = q => { if (!free(q)) return false; nodes.push({ x: q.x, z: q.z, yard: k.i }); links.push([]); return true; };
+        // Where something else is close to a corner, one still gets past right round it.
+        for (const b of k.solid.blocks) for (const sx of [-1, 1]) for (const sz of [-1, 1]) if (!add(outOf(b, { x: sx * (b.w / 2 + R), z: sz * (b.d / 2 + R) }))) for (const [e, f] of [[1, 0], [0.92, 0.39], [0.71, 0.71], [0.39, 0.92], [0, 1]]) add(outOf(b, { x: sx * (b.w / 2 + R * e), z: sz * (b.d / 2 + R * f) }));
+        const old = []; for (let i = 0; i < first; i++) { const q = nodes[i]; if (Math.abs(q.x - m.x) < wide && Math.abs(q.z - m.z) < wide) old.push(i); }
+        const open = (a, b) => { const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), z0 = Math.min(a.z, b.z), z1 = Math.max(a.z, b.z); return near.every(([o, q]) => q[0] > x1 || q[1] < x0 || q[2] > z1 || q[3] < z0 || clears(a, b, o, TIGHT)); };
+        for (let i = from; i < nodes.length; i++) { for (let j = i + 1; j < nodes.length; j++) if (open(nodes[i], nodes[j])) link(i, j); for (const j of old) if (open(nodes[i], nodes[j])) link(i, j); }
+      }
+    }
+    // Whether q is within the fence of yard i.
+    function inYard(i, q) {
+      const l = V.LOTS[i], c = Math.cos(l.yaw), s = Math.sin(l.yaw), dx = q.x - l.x, dz = q.z - l.z, d = -s * dx - c * dz; return Math.abs(c * dx - s * dz) < V.YARD.w / 2 && d > 0 && d < V.YARD.d;
+
     }
     function route(ax, az, bx, bz) {
       if (!ways) return [{ x: bx, z: bz }];
@@ -1391,8 +1488,9 @@
       // The door one is standing at, or going to, is no obstacle.
       const but = ways.berths.filter(k => [a, b].some(q => Math.hypot(q.x - k.x, q.z - k.z) < k.r + H.BODY_R));
       if (ways.open(a, b, but)) return [...out, b];
-      const { nodes, links } = ways, n = nodes.length, best = nodes.map(q => (ways.open(a, q, but) ? Math.hypot(q.x - a.x, q.z - a.z) : Infinity)), prev = Array(n).fill(-1), done = Array(n).fill(false);
-      const last = nodes.map(q => (ways.open(q, b, but) ? Math.hypot(q.x - b.x, q.z - b.z) : Infinity)); let end = -1, total = Infinity;
+      const mine = p.lots ? p.lots.filter(k => k.solid && (inYard(k.i, a) || inYard(k.i, b))).map(k => k.i) : [], far = q => q.yard != null && !mine.includes(q.yard);
+      const { nodes, links } = ways, n = nodes.length, best = nodes.map(q => (!far(q) && ways.open(a, q, but) ? Math.hypot(q.x - a.x, q.z - a.z) : Infinity)), prev = Array(n).fill(-1), done = Array(n).fill(false);
+      const last = nodes.map(q => (!far(q) && ways.open(q, b, but) ? Math.hypot(q.x - b.x, q.z - b.z) : Infinity)); let end = -1, total = Infinity;
       for (;;) {
         let i = -1; for (let j = 0; j < n; j++) if (!done[j] && best[j] < total && (i < 0 || best[j] < best[i])) i = j;
         if (i < 0) break;
@@ -1416,7 +1514,7 @@
     // ==================== the camera ====================
     // It turns round a point just above my doll. `want` is the distance asked for, `goal` and `tilt` the angles it is
     // gliding to (`told`: because the page asked for it), `face` the way the seat faces that I am on or have just left.
-    const rig = { x: 0, z: 0, yaw: 0, pitch: 0.12, dist: 4.5, want: 4.5, max: 14, goal: null, tilt: 0, glide: 0, pace: 4.4, told: false, rising: false, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, face: 0, pet: 0, cat: null, up: 0, rises: false, dwell: 0, duo: 0, mate: null, before: null, close: null, k: 0, cy: 0, cp: 0, fresh: false, greet: false, me: null, saved: null };
+    const rig = { x: 0, z: 0, yaw: 0, pitch: 0.12, dist: 4.5, want: 4.5, max: 14, goal: null, tilt: 0, glide: 0, pace: 4.4, told: false, rising: false, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, face: 0, pet: 0, cat: null, up: 0, rises: false, dwell: 0, duo: 0, mate: null, before: null, close: null, k: 0, cy: 0, cp: 0, fresh: false, greet: false, me: null, saved: null, look: null, over: null, lk: 0, ly: 0, lp: 0, lz: 1 };
     // From this far on, drawing back begins to show the whole room; and how steeply one looks down at the doll.
     const wideFrom = b => (p && p.level ? b.dist * 1.1 : 6.6), tilt = b => (p && p.land && p.land.tilt) || b.pitch;
     const SIT = { turn: 2.5, near: 0.78, pitch: 0.075 };           // turned this far from the way the seat faces
@@ -1432,7 +1530,7 @@
       return camera.aspect < 1 ? { dist: Math.min(6, Math.max(2.35 / camera.aspect, 3.45 / Math.max(0.1, 1 - 330 / high) - 1.2, below(4.48, 1.62))), y: 1.34 - Math.max(0, 780 - high) * 0.0013, sit: 0.62, pitch: 0.085, fov: 60 }
         : { dist: Math.min(6, Math.max(4.5 + 0.6 * clamp((560 - high) / 170, 0, 1), below(4.77, 1.56))), y: 1.48 + 0.16 * (two ? 1 : clamp((800 - high) / 200, 0, 1)), sit: 0.9, pitch: 0.122, fov: 52 };
     };
-    const moving = () => held.size > 0 || rig.goal != null || Math.abs(rig.vy) + Math.abs(rig.vp) + Math.abs(rig.vk) + Math.abs(rig.align) > 0.004 || Math.abs(rig.want - rig.dist) > 0.01 || (rig.pet > 0.004 && rig.pet < 0.996) || (rig.duo > 0.004 && rig.duo < 0.996) || rig.rises || (rig.close ? rig.k < 0.999 : rig.k > 0.001);
+    const moving = () => held.size > 0 || rig.goal != null || Math.abs(rig.vy) + Math.abs(rig.vp) + Math.abs(rig.vk) + Math.abs(rig.align) > 0.004 || Math.abs(rig.want - rig.dist) > 0.01 || (rig.pet > 0.004 && rig.pet < 0.996) || (rig.duo > 0.004 && rig.duo < 0.996) || rig.rises || (rig.close ? rig.k < 0.999 : rig.k > 0.001) || (rig.look ? rig.lk < 1 : rig.lk > 0);
     // From how far away the whole room fits the screen.
     function reach() {
       if (!p) return;
@@ -1487,6 +1585,16 @@
     }
     function closeUp(target) { if (target && !rig.close) { rig.cy = rig.cp = 0; } rig.close = target || null; rig.vy = rig.vp = 0; return target && p ? openView(target) : null; }
 
+    // From how far away the whole yard with its house fits the free part of the screen; BAR: css pixels of buttons above.
+    const ASLANT = 0.82, BAR = 58; let fits = null;
+    function yardDist(part) {
+      const w0 = stage.clientWidth, h0 = stage.clientHeight, side = w0 > h0, id = [w0, h0, part, camera.fov].join(); if (fits && fits.id === id) return fits.d;
+      const v = Math.tan(camera.fov * Math.PI / 360), h = v * w0 / Math.max(1, h0) * (side ? 1 - part : 1), tall = Math.max(0.2, 1 - (side ? 0 : part) - BAR / h0), s = Math.sin(ASLANT), c = Math.cos(ASLANT), { YARD, HOUSE } = V, half = YARD.d * 0.5, at = []; let d = 4;
+      for (const u of [-YARD.w / 2, YARD.w / 2]) at.push([u, 0.4, 0], [u, 0.4, YARD.d]); at.push([-0.9, HOUSE.tall, HOUSE.d], [0.9, HOUSE.tall, HOUSE.d]);
+      for (; d < 30; d += 0.2) if (at.every(([u, y, z]) => { const a = y - 0.35 - d * s, b = half - z - d * c, deep = -a * s - b * c; return deep > 0.5 && Math.abs(u) < 0.96 * h * deep && Math.abs(a * c - b * s) < 0.95 * tall * v * deep; })) break;
+      fits = { id, d }; return d;
+    }
+
     const spot = new THREE.Vector3();
     function follow(me, dt) {
       rig.me = me;
@@ -1499,7 +1607,7 @@
       const turn = !enabled ? 0 : (keys.has('ArrowLeft') || keys.has('KeyQ') ? 1 : 0) - (keys.has('ArrowRight') || keys.has('KeyE') ? 1 : 0);
       if (turn) { halt(); rig.hand = 0; } rig.vk = ease(rig.vk, turn * 1.9, reduced ? 0.01 : 0.28, dt); if (!turn && Math.abs(rig.vk) < 0.004) rig.vk = 0;
       // What a finger threw keeps turning for a moment.
-      if (!held0) { rig.hand += dt; if (reduced) rig.vy = rig.vp = 0; const drag = Math.exp(-dt * 7); if (rig.k < 0.5) { rig.yaw += rig.vy * dt; rig.pitch += rig.vp * dt; } else { rig.cy += rig.vy * dt; rig.cp += rig.vp * dt; } rig.vy *= drag; rig.vp *= drag; if (Math.abs(rig.vy) + Math.abs(rig.vp) < 0.004) rig.vy = rig.vp = 0; }
+      if (!held0) { rig.hand += dt; if (reduced) rig.vy = rig.vp = 0; const drag = Math.exp(-dt * 7); if (rig.look) { rig.ly += rig.vy * dt; rig.lp += rig.vp * dt; } else if (rig.k < 0.5) { rig.yaw += rig.vy * dt; rig.pitch += rig.vp * dt; } else { rig.cy += rig.vy * dt; rig.cp += rig.vp * dt; } rig.vy *= drag; rig.vp *= drag; if (Math.abs(rig.vy) + Math.abs(rig.vp) < 0.004) rig.vy = rig.vp = 0; }
       // Walking brings the camera round behind the doll, slowly; walking toward it does not, and a hand that has just
       // turned the camera is left its way for a while.
       const lag = steering && !held0 && !turn && rig.hand > 2.2 && !reduced ? Math.sin(turnTo(Math.atan2(-w.x, -w.z), rig.yaw)) * 0.85 : 0;
@@ -1534,8 +1642,14 @@
         yaw += turnTo(me.yaw + Math.PI + rig.cy, yaw) * q; pitch = lerp(pitch, 0.07 + rig.cp, q); dist = lerp(dist, closeDist(), q); x = lerp(x, me.x, q); z = lerp(z, me.z, q); y = lerp(y, 0.74, q);
         ox = upright ? 0 : 200 * q; oy = upright ? (h0 / 2 - (56 + room / 2)) * q : -8 * q;
       }
+      rig.lk = reduced ? +!!rig.look : clamp(rig.lk + (rig.look ? dt : -dt) / 0.8, 0, 1);
+      if (rig.lk > 0 && rig.over && p && p.lots) {
+        // My yard, all of it, from over the street and aslant from above, in the part of the screen that is left free.
+        const q = smooth(rig.lk), lot = V.LOTS[rig.over.i], m = V.at(lot, 0, V.YARD.d * 0.5), h0 = stage.clientHeight; rig.ly = clamp(rig.ly, -1.2, 1.2); rig.lp = clamp(rig.lp, -0.35, 0.45);
+        yaw += turnTo(lot.yaw + rig.ly, yaw) * q; pitch = lerp(pitch, ASLANT + rig.lp, q); dist = lerp(dist, yardDist(rig.over.part) * rig.lz, q); x = lerp(x, m.x, q); z = lerp(z, m.z, q); y = lerp(y, 0.35, q); if (stage.clientWidth > h0) ox += stage.clientWidth * rig.over.part / 2 * q; else oy += (h0 / 2 - (BAR + h0 * (1 - rig.over.part)) / 2) * q;
+      }
       const f = forward(yaw), c = Math.cos(pitch);
-      if (p && p.land) dist = lerp(p.land.within(x, z, f, dist * c) / c, dist, Math.max(wide, smooth(rig.k)));      // under the open sky: not far beyond the stone wall, which is left out while it is there (openSides)
+      if (p && p.land) dist = lerp(p.land.within(x, z, f, dist * c) / c, dist, Math.max(wide, smooth(rig.k), smooth(rig.lk)));      // under the open sky: not far beyond the stone wall, which is left out while it is there (openSides)
       camera.position.set(x - f.x * dist * c, Math.max(0.3, y + dist * Math.sin(pitch)), z - f.z * dist * c); camera.lookAt(x, y, z);
       const up = me.keep && !rig.close && wide < 0.5 ? covered(me.keep, f) : 0;
       rig.up = reduced ? up : ease(rig.up, up, 0.45, dt); rig.rises = Math.abs(rig.up - up) > 0.5; if (!rig.rises) rig.up = up; oy += rig.up * (1 - smooth(rig.k));
@@ -1552,7 +1666,7 @@
     function openSides(x, z, dt) {
       const c = camera.position;
       for (const w of p.walls) { const inside = (w.x - c.x) * w.f.x + (w.z - c.z) * w.f.z; w.group.visible = inside > (w.group.visible ? 0.22 : 0.3); }
-      if (p.land) { if (due) moveIn(); p.land.open(c, { x, z }, dt); return; } if (p.easels) p.easels.update(c, { x, z }, dt);
+      if (p.land) { if (due) moveIn(); p.land.open(c, { x, z }, dt); if (p.yards) try { p.yards.update(c, { x, z }, dt); } catch (e) { console.error('hall yard error:', e); p.yards.dispose(); p.yards = null; } return; } if (p.easels) p.easels.update(c, { x, z }, dt);
       p.ceiling.visible = c.y < WALL.h - 0.12; p.under.visible = c.y > 0.5;
       for (const k of p.islands) {
         const inWay = c.y < k.faces[0].h + 1.5 && !clears(c, { x, z }, k, 0.12); k.hide = inWay ? 0.3 : Math.max(0, (k.hide || 0) - dt); k.group.visible = !k.hide;
@@ -1562,9 +1676,9 @@
     // ==================== what is under the finger ====================
     const caster = new THREE.Raycaster(), ndc = new THREE.Vector2();
     // Worked out by hand rather than on the meshes: those are merged, and a frame should be easy to hit.
+    function aim(cx, cy) { const b = canvas.getBoundingClientRect(); ndc.set((cx - b.left) / b.width * 2 - 1, 1 - (cy - b.top) / b.height * 2); caster.setFromCamera(ndc, camera); }
     function pick(cx, cy) {
-      if (!p) return null;
-      const b = canvas.getBoundingClientRect(); ndc.set((cx - b.left) / b.width * 2 - 1, 1 - (cy - b.top) / b.height * 2); caster.setFromCamera(ndc, camera);
+      if (!p) return null; aim(cx, cy);
       const o = caster.ray.origin, v = caster.ray.direction; let near = Infinity, hit = null;
       const take = (t, what) => { if (t > 0.05 && t < near) { near = t; hit = what; } };
       for (const w of p.faces) {
@@ -1598,6 +1712,10 @@
       if (p.level) {
         const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, { kind: 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
+      // Something in a yard: to sit on it, or to walk up to it.
+      if (p.yards) {
+        const k = p.yards.thingAt(o, v), b = k && p.benches.find(q => q.yard === k.yard && q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, b ? { kind: 'seat', seat: b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) } : { kind: 'floor', x, z }); }
+      }
       if (p.tree) { const k = p.tree, t = box(k.x - k.r - 0.05, 0, k.z - k.r - 0.05, k.x + k.r + 0.05, 2.45, k.z + k.r + 0.05); if (t >= 0) take(t, { kind: 'door', door: k.door }); }
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
       if (world.post) { const k = world.post, t = box(k.x - 0.48, 0, k.z - 0.48, k.x + 0.48, H.atelierSign.TALL, k.z + 0.48); if (t >= 0) take(t, { kind: 'post', post: k }); }
@@ -1629,11 +1747,11 @@
     let enabled = true;
     const keys = new Set(), held = new Map(), stickAt = { id: null, x: 0, y: 0 };
     let press = null, pinch = 0;                     // the press that may turn out to be a tap; the fingers' last distance
-    const canTurn = () => enabled || !!rig.close;
+    const canTurn = () => enabled || !!rig.close || !!rig.look;
     function letGo() { keys.clear(); held.clear(); press = null; stickOff(); canvas.style.cursor = ''; }
     const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '') || e.target.isContentEditable;
     function walk() {
-      if (!enabled) return { x: 0, z: 0, run: false };
+      if (!enabled || rig.look) return { x: 0, z: 0, run: false };
       const on1 = (...k) => (k.some(c => keys.has(c)) ? 1 : 0), side = on1('KeyD') - on1('KeyA') + stickAt.x, ahead = on1('KeyW', 'ArrowUp') - on1('KeyS', 'ArrowDown') - stickAt.y;
       const len = Math.max(1, Math.hypot(side, ahead)), f = forward(rig.sat || rig.rising ? rig.face : rig.yaw);      // off a bench, ahead is where the bench faces
       return { x: (f.x * ahead - f.z * side) / len, z: (f.z * ahead + f.x * side) / len, run: on1('ShiftLeft', 'ShiftRight') > 0 || Math.hypot(stickAt.x, stickAt.y) > 0.95 };
@@ -1646,7 +1764,7 @@
       else if (/^(Equal|NumpadAdd)$/.test(e.code)) zoom(0.85); else if (/^(Minus|NumpadSubtract)$/.test(e.code)) zoom(1.18);
     };
     const offKey = e => keys.delete(e.code), away = () => letGo(), hidden = () => { if (document.hidden) letGo(); };
-    function zoom(k) { if (rig.close) return; rig.want = clamp(rig.want * k, NEAR, rig.max); }
+    function zoom(k) { if (rig.close) return; if (rig.look) { rig.lz = clamp(rig.lz * k, 0.5, 1.2); return; } rig.want = clamp(rig.want * k, NEAR, rig.max); }
 
     const SLIP = e => (e.pointerType === 'mouse' ? 5 : 10);        // further than this and it is a drag, not a tap
     const down = e => {
@@ -1665,7 +1783,7 @@
       const part = 1 / held.size, ty = dx * 0.0052 * part, tp = dy * 0.0036 * part;
       if (held.size > 1) { const d = apart(); if (pinch > 0 && d > 0) zoom(pinch / d); pinch = d; }
       halt(); rig.hand = 0;
-      if (rig.close) { rig.cy += ty; rig.cp += tp; } else { rig.yaw += ty; rig.pitch += tp; }
+      if (rig.close) { rig.cy += ty; rig.cp += tp; } else if (rig.look) { rig.ly += ty; rig.lp += tp; } else { rig.yaw += ty; rig.pitch += tp; }
       const mix = Math.min(1, dt * 14); rig.vy = lerp(rig.vy, clamp(ty / dt, -4.5, 4.5), mix); rig.vp = lerp(rig.vp, clamp(tp / dt, -2, 2), mix);
     };
     const up = e => {
