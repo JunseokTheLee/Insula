@@ -3,11 +3,11 @@
 // The agreement is in js/hall-cat-plan.js ("walks", "who makes what", "THE SCREENS").
 // Needs hall-core.js, hall-cat-plan.js, hall-cat-data.js; h is what js/hall.js lends every screen of the cats.
 //
-//   walks.on                        we are on our way
+//   walks.on                        we are out: on a course, or simply together since the last one
 //   walks.offer() -> { key, line }  today's wish: drawn once, and the same until we have set out; null while there is no cat to walk with
 //   await walks.start(key | null)   takes the cat out if it is not, and sets out. null: wherever we like. -> bool
-//   await walks.stop()              breaks off without a word. A walk that has lasted long enough counts all the same, so ask this
-//                                   BEFORE Hall.catData.out(false)
+//   await walks.stop()              enough for today: a walk that has lasted long enough counts, and the cat goes home (it asks
+//                                   Hall.catData.out(false) by itself, afterwards)
 //   walks.seen(work)                I have looked at it (noticed here by itself, too: whoever stands before a picture for a moment)
 //   walks.steps(dt)                 draws the paw prints; walks.update does it already
 //   walks.enter(room) · walks.leave() · walks.update(dt, now) · walks.isOpen (never) · walks.close()
@@ -190,29 +190,29 @@
       if (walk || setting || !cat() || !D.walks(settings)) return false; setting = true;
       try {
         const name = P.course(key) ? key : null; if (name === 'colour' && !hue) await readColour();
-        if (!cat()) return false; if (!cat().out) { const r = await D.out(true); if (r.cat && h.life().changed) h.life().changed(r.cat); if (!r.ok) { say(tr('catWalkNotNow'), 4); return false; } }
-        turn = Math.floor(Math.random() * 4); loose = 0; wait = 8 + Math.random() * 10; wish = null; if (name) store.set(LAST_KEY, name);
+        if (!cat()) return false; if (!cat().out) { const r = await D.out(true); tell(r); if (!r.ok) { say(tr('catWalkNotNow'), 4); return false; } }
+        asked = true; turn = Math.floor(Math.random() * 4); loose = 0; wait = 8 + Math.random() * 10; wish = null; if (name) store.set(LAST_KEY, name);
         walk = { key: name, legs: name && !h.moving() ? plan(name) : [], i: 0, t: 0, goal: null, n: 0, route: null, best: Infinity, off: false, strays: 0, there: false, stay: 0, told: false, idle: 0, last: null, aiming: false, sought: null };
         say(walk.legs.length ? words(name) : tr('catWalkAnywhere'), 5); sound.play('meow', 0.7); aim(); return true;
       } catch (e) { console.error('cat walk error:', e); return false; } finally { setting = false; }
     }
+    // What the database has answered; a present and a new trick are told over the cat's head.
+    const tell = (r, wait) => { const l = h.life(); if (l.heard) l.heard(r, wait); else if (r.cat && l.changed) l.changed(r.cat); };
     // The database says whether it has counted, and what it has brought.
     async function finish(quiet = false) {
       if (ending) return false; ending = true;
       try {
-        const r = await D.walked(); if (r.cat && h.life().changed) h.life().changed(r.cat); if (r.reason === 'busy') { if (walk) walk.t = Math.min(walk.t, P.WALK - 8); loose = Math.min(loose, LOOSE - 20); return false; }
-        walk = null; loose = 0; wish = null; lead(null); hush(); if (r.fruits != null && H.fruits) H.fruits.set(r.fruits);
-        const g = r.ok ? r.gift : null; let what = '';
-        if (g) {
-          what = g.fruits ? tr(g.fruits === 1 ? 'catWalkFruit' : 'catWalkFruits', { n: g.fruits }) : g.treat ? window.hallItemName(g.treat) : g.wear ? P.say(P.wear(g.wear)) : window.atelierItemName(g.thing);
-          if (g.treat && h.won) h.won({ key: g.treat }); if (g.thing && h.atelier().found) h.atelier().found(g.thing);
-        }
-        if (g || !quiet) { mood(g ? 'proud' : 'love'); sound.play(g ? 'found' : 'purr'); say(what ? tr('catWalkGift', { item: what }) : tr(`catWalkNice${1 + Math.floor(Math.random() * 4)}`), 6); }
-        const k = P.trick(r.learnt); if (k) setTimeout(() => { say(tr('catWalkLearnt', { trick: P.say(k) }), 6); if (!h.moving() && h.mates().trick) h.mates().trick(k.key); }, g || !quiet ? 6500 : 0);
+        const r = await D.walked(); if (r.reason === 'busy') { tell(r); if (walk) walk.t = Math.min(walk.t, P.WALK - 8); loose = Math.min(loose, LOOSE - 20); return false; }
+        walk = null; loose = 0; wish = null; lead(null); hush(); tell(r, 0.8); if (r.gift || !quiet) mood(r.gift ? 'proud' : 'love');
+        if (!quiet) { if (!r.gift) sound.play('purr'); say(tr(`catWalkNice${1 + Math.floor(Math.random() * 4)}`), 6); }
         return true;
       } catch (e) { console.error('cat walk error:', e); walk = null; loose = 0; return false; } finally { ending = false; }
     }
-    async function stop() { const long = walk ? walk.t : loose; if (long >= P.WALK) await finish(true); walk = null; loose = 0; lead(null); hush(); }
+    // Enough for today: it goes home. A walk that was long enough counts first, for that is only possible while it is out.
+    async function stop() {
+      const long = walk ? walk.t : loose; if (long >= P.WALK) await finish(true); walk = null; loose = 0; wish = null; lead(null); hush();
+      if (!cat() || !cat().out) return; const r = await D.out(false); tell(r); const r0 = h.room(), home = r0 && r0.kind === 'atelier' && r0.mine; if (r.ok) say(tr(home ? 'catWalkNice1' : 'catWalkHome'), 6);
+    }
 
     // ---------- the way ----------
     // Where the next place is, as seen from this room: { x, z, look, art, seat } in here, or the door that leads there.
@@ -292,18 +292,18 @@
     let inside = 0, asked = false;
     async function suggest(dt) {
       inside += dt; if (asked || walk || setting || inside < (forced ? 2 : ASK)) return; const c = cat(), m = mate(), me = actors.me; if (!D.walks(settings) || !h.life().ask || (!forced && c.today.walks > 0)) return;
-      if (forced && !c.out && calm()) { inside = -2; const r = await D.out(true); if (r.cat && h.life().changed) h.life().changed(r.cat); return; }          // (?course: it need not be fetched from home first)
+      if (forced && !c.out && calm()) { inside = -2; tell(await D.out(true)); return; }          // (?course: it need not be fetched from home first)
       if (!m) return;
       if (!calm() || me.still < 1.2 || me.petting || me.hop || away(m.body.at, me) > 3.5 || m.body.busy || world.artAt(me.x, me.z)) return;
       const w = offer(); if (!w) return; asked = true; try { if (await h.life().ask(w.line)) await start(w.key); } catch (e) { console.error('cat walk error:', e); }
     }
 
     // ---------- every frame ----------
-    let tick = 0, looked = 0, lookedAt = null;
+    let tick = 0, looked = 0, lookedAt = null, recalled = false;
     function update(dt) {
       steps(dt); shown += dt; const m = actors.me, art = world.artAt(m.x, m.z);
       if (art !== lookedAt) { lookedAt = art; looked = 0; } if (art && m.still > 0.3 && (looked += dt) > LOOKED) { seen(art.work); looked = -Infinity; }
-      const c = D.walks(settings) ? cat() : null; if (!c || (!c.out && !(walk && walk.t < 3))) { if (walk) { walk = null; hush(); lead(null); } loose = 0; if (c) { if (inside > 3) ahead(); suggest(dt); } return; }
+      const c = D.walks(settings) ? cat() : null; if (!c || (!c.out && !(walk && walk.t < 3))) { if (walk) { walk = null; hush(); lead(null); } loose = 0; if (c) { if (inside > 3) ahead(); suggest(dt); } else if (!recalled && cat() && cat().out && !h.moving()) { recalled = true; D.out(false).then(r => tell(r)); } return; }          // (walks have been switched off while it was out)
       if (inside > 3) ahead(); suggest(dt); if (h.moving()) return;
       if (!walk) { loose += dt; if (loose > LOOSE && c.today.walks < c.most.walks && free() && m.still > 1.5 && !art) finish(); return; }
       const w = walk; w.t += dt; if (w.aiming) return; events(dt);
@@ -325,7 +325,7 @@
     }
 
     return {
-      get on() { return !!walk; }, isOpen: false, start, stop, offer, seen, steps, update, close() {},
+      get on() { const c = cat(); return !!walk || !!(c && c.out); }, isOpen: false, start, stop, offer, seen, steps, update, close() {},
       enter(room) {
         const w = walk; looked = 0; lookedAt = null; if (!w) return;
         // (A moment later: the doll has come to stand, and the cat is in.)

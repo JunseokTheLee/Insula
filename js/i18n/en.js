@@ -262,7 +262,7 @@ const T = {
   catWalkFresh: 'Here is a picture you had not seen yet!', catWalkColour: 'Here is something {color}!',
   catWalkColour_yellow: 'yellow', catWalkColour_blue: 'blue', catWalkColour_pink: 'pink', catWalkColour_green: 'green', catWalkColour_orange: 'orange', catWalkColour_sky: 'sky blue', catWalkColour_red: 'red', catWalkColour_purple: 'purple',
   catWalkNice1: 'It was lovely to walk with you', catWalkNice2: 'That was a nice walk', catWalkNice3: 'Your cat looks happy. Let us do that again', catWalkNice4: 'Walking together makes the way feel short',
-  catWalkGift: 'What a nice walk! A present · {item}', catWalkFruit: '1 picture fruit', catWalkFruits: '{n} picture fruits', catWalkLearnt: 'It has learnt something new · {trick}',
+  catWalkHome: 'That was a lovely walk. Your cat is off home for a rest',
   catWalkHelpCat: 'A cat of your own', catWalkHelpCatText: 'Take one of the cats in the garden and the village to your heart, and make friends with treats and strokes. Once it trusts you and your atelier has grown for the first time, you can give it a name and live together.',
   catWalkHelp: 'Walks with your cat', catWalkHelpText: 'The small paw prints on the floor show where your cat would like to go. Another way is just as good. Now and then you find a present together.',
   hallIntroWork: '{n} work', hallIntroWorks: '{n} works',   // js/hall-intro.js
