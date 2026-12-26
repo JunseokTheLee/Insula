@@ -8,6 +8,7 @@
 //   top     the height of the surface small things may stand on, as large as w by d
 //   low     0.5 m or lower: nothing to look over
 //   over    a wall thing that goes round a window (nothing else may cover one)
+//   cat     [x, y, z] where a cat lies on it, in the thing's own space (front +z)
 //   say     [ko, en] a line on what it is, for things not everybody knows; shown
 //           where one looks at it alone. Only what is sure
 //
@@ -90,8 +91,8 @@
     ['toy_train', 'floor', 'play', 30, '장난감 기차', 'Toy train', 1.18, 0.86, 0.28, { low: true }],
     ['blocks', 'floor', 'play', 7, '나무 블록', 'Building blocks', 0.38, 0.28, 0.32, { small: true }],
     ['bear', 'floor', 'play', 12, '곰 인형', 'Teddy bear', 0.36, 0.34, 0.42, { small: true }],
-    ['cat_house', 'floor', 'play', 44, '고양이 집', 'House for the cat', 0.84, 0.74, 0.82, {}],
-    ['cat_tower', 'floor', 'play', 58, '캣타워', 'Cat tower', 0.82, 0.6, 1.52, {}],
+    ['cat_house', 'floor', 'play', 44, '고양이 집', 'House for the cat', 0.84, 0.74, 0.82, { cat: [0, 0.12, 0.06] }],
+    ['cat_tower', 'floor', 'play', 58, '캣타워', 'Cat tower', 0.82, 0.6, 1.52, { cat: [0.22, 1.40, -0.05] }],
     // ---- for the wall ----
     ['clock_wall', 'wall', 'wall', 14, '고양이 벽시계', 'Cat wall clock', 0.42, 0.1, 0.56, {}],
     ['mirror_wall', 'wall', 'wall', 26, '물결 거울', 'Wavy mirror', 0.62, 0.08, 0.9, {}],
@@ -129,14 +130,21 @@
     ['teu_model', 'floor', 'play', 20, '테우 모형', 'Model of a Jeju raft', 0.48, 0.24, 0.44, { small: true, say: ['통나무를 엮어 만든 제주의 뗏목 배, 테우의 모형이에요', 'A model of a teu, the log raft people of Jeju went fishing on'] }],
     ['tewak_wall', 'wall', 'wall', 15, '테왁과 망사리', "Haenyeo's float and net", 0.4, 0.27, 0.88, { say: ['해녀가 안고 헤엄치는 테왁과, 딴 것을 담는 그물 망사리예요', 'The float a haenyeo holds on to as she swims, and the net for what she gathers'] }],
     ['galcheon_rug', 'rug', 'rug', 24, '갈천 조각 러그', 'Persimmon-dyed patchwork rug', 1.9, 1.3, 0.02, { say: ['풋감 물을 들인 제주의 갈색 천, 갈천을 조각조각 이었어요', 'Pieced together from galcheon, the brown cloth of Jeju dyed with green persimmons'] }],
+    // ---- for the cat (js/hall-cat-plan.js THINGS; updates/0095_cat_walks.sql) ----
+    ['cat_cushion', 'floor', 'play', 14, '고양이 방석', 'Cat cushion', 0.64, 0.64, 0.23, { cat: [0, 0.10, 0] }],
+    ['cat_ball', 'floor', 'play', 7, '고양이 공', 'Balls for the cat', 0.32, 0.3, 0.16, { small: true }],
+    ['cat_rod', 'floor', 'play', 9, '고양이 낚싯대', 'Feather on a rod', 0.52, 0.34, 0.92, {}],
+    ['cat_tunnel', 'floor', 'play', 26, '고양이 터널', 'Cat tunnel', 1.2, 0.54, 0.52, { cat: [0, 0.035, 0] }],
+    ['cat_scratcher', 'floor', 'play', 20, '긁는 기둥', 'Scratching post', 0.46, 0.46, 0.79, {}],
+    ['cat_perch', 'wall', 'wall', 22, '창가 고양이 선반', 'Window perch for the cat', 0.66, 0.34, 0.34, { cat: [0, 0.09, 0.17] }],
   ];
-  const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, say: null, ...more, index }));
+  const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, cat: null, say: null, ...more, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
   window.ATELIER_ITEMS = Object.freeze(items);
   // The tabs of the shop, in this order: [group, icon].
   window.ATELIER_GROUPS = Object.freeze([['seat', 'sit'], ['table', 'drink'], ['bed', 'heart'], ['shelf', 'hanger'], ['art', 'palette'], ['light', 'sun'], ['plant', 'sprout'], ['play', 'puzzle'], ['wall', 'picture'], ['rug', 'flower'], ['surface', 'home']]);
   // Its ?v= is part of the address: raise it when the sheet is made again.
-  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=2', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
+  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=3', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
   window.atelierItem = key => byKey.get(key) || null;
   window.atelierItemName = key => { const i = byKey.get(key); return i ? (window.CURRENT_LANG === 'ko' ? i.ko : i.en) : ''; };
   window.atelierItemSay = key => { const i = byKey.get(key); return i && i.say ? i.say[window.CURRENT_LANG === 'ko' ? 0 : 1] : ''; };
