@@ -61,13 +61,14 @@
       if (r.ok) { homes = r.homes; state = 'ok'; settle(); } else if (state !== 'ok') state = 'failed';
     }
     function settle() { slot = now10(); world.setHomes(choose(homes, places().length, slot, me.id, id => closed.has(id) || isUserBlocked(id)).map(p => p && p.person)); look(); }
-    // Other people live there now: whether they are at home is not known yet.
-    function look() { const now = ids().join(); if (now !== living) { living = now; if (people) people.leave(); } show(); }
+    const near = () => h.ready() && !h.anyOpen() && [...places(), world.sign, H.gardenPlan.LANE.mine].some(k => k && far(k) < 14);
+    // Other people live there now: it is looked through their doors at once. Where that cannot be, nothing known before may stay either.
+    function look() { const now = ids().join(), net = h.net(); if (now !== living) { living = now; if (people) people.leave(); if (!net || !net.online || !near()) inside = new Map(); } show(); }
     function show() { if (world.setInside) world.setInside(ids().map(id => !!id && inside.get(id) > 0), !!me.id && inside.get(idOf(me.id)) > 0); }
     function gone(id) { closed.add(id); if (state === 'ok' && places().length) settle(); }
     function update(dt) {
       if (!places().length) return;
-      if (!people && H.lanePeople && h.net()) people = H.lanePeople.create({ net: h.net(), ids: () => [...ids().filter(Boolean), ...(h.member() ? [idOf(me.id)] : [])], near: () => h.ready() && !h.anyOpen() && [...places(), world.sign, H.gardenPlan.LANE.mine].some(k => k && far(k) < 14), onChange: map => { inside = map; show(); } });
+      if (!people && H.lanePeople && h.net()) people = H.lanePeople.create({ net: h.net(), ids: () => [...ids().filter(Boolean), ...(h.member() ? [idOf(me.id)] : [])], near, onChange: map => { inside = map; show(); } });
       if (people) people.update(); since += dt; if (since < 0.5) return; since = 0;
       if (ids().join() !== living) look(); if (state === 'ok' && slot !== now10()) again();
     }
