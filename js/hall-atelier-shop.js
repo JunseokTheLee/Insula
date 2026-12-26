@@ -37,7 +37,8 @@
 //
 // FRUITS ARE TAKEN BY THE DATABASE. Every purchase has a ticket; it is kept
 // until there is an answer, so that pressing again after a lost one can never
-// take them twice.
+// take them twice. What has come with the page but not yet with the database
+// (its row in updates/ has not been applied) answers 'none': "not ready yet".
 "use strict";
 (function (H) {
   H.atelierShop = { create };
@@ -453,10 +454,12 @@
     function look(i) {
       const top = sheet.body.scrollTop, card = make('div', 'hallas-one'), pic = make('div', 'hallas-pic'), words = make('div', 'hallas-say'), ask = make('p', 'hallas-ask'), note = make('p', 'h-text hallas-note'), row = make('div', 'hallc-row hallas-row');
       const back = () => { sheet.calm = performance.now() + CALM; browse(i.key, top); }, no = button({ cls: 'h-btn', text: tr('atelierShopNo') }, () => { if (!sheet.busy) back(); });
-      ask.setAttribute('role', 'status'); ask.id = 'hallasAsk'; note.id = 'hallasNote'; words.append(make('strong', 'hallas-called', named(i.key)), ask, note); card.append(pic, words, row); pic.append(window.atelierItemPic(i.key, 128)); portrait(i, pic);
+      ask.setAttribute('role', 'status'); ask.id = 'hallasAsk'; note.id = 'hallasNote'; words.append(make('strong', 'hallas-called', named(i.key)), ask, note);
+      // What it is, where that is not known to everybody.
+      const about = window.atelierItemSay && window.atelierItemSay(i.key); if (about) { const p = make('p', 'h-text hallas-about', about); p.id = 'hallasAbout'; ask.before(p); } card.append(pic, words, row); pic.append(window.atelierItemPic(i.key, 128)); portrait(i, pic);
       sheet.calm = performance.now() + CALM; sheet.back = back; sheet.tabs.hidden = true; sheet.el.dataset.step = 'one'; sheet.body.textContent = ''; sheet.body.append(card); sheet.body.scrollTop = 0;
       const offer = (...list) => { row.textContent = ''; row.append(...list); list[0].focus({ preventScroll: true }); };
-      const btn = (text, go, pic2 = null, cls = 'h-btn main') => { const b = button({ cls, icon: pic2, text }, go); b.setAttribute('aria-describedby', 'hallasAsk hallasNote'); return b; };
+      const btn = (text, go, pic2 = null, cls = 'h-btn main') => { const b = button({ cls, icon: pic2, text }, go); b.setAttribute('aria-describedby', 'hallasAbout hallasAsk hallasNote'); return b; };
       function price() { ask.textContent = ''; const c = make('span', 'hallas-cost large'); c.append(icon('fruit'), make('b', '', tr('atelierShopFruits', { n: i.price }))); ask.append(c); }
       function first() {
         const n = owned.get(i.key) || 0, spare = !surface(i) && left(i.key) > 0, use = surface(i) && n > 0, full = n >= most(i); card.classList.remove('sure'); note.textContent = n && i.price ? tr('atelierShopHave', { n }) : '';
@@ -476,8 +479,8 @@
           sheet.busy = false; if (!r.lost) tickets.delete(i.key); if (r.owned) owned = keepOrder(r.owned, r.ok ? i.key : null); if (r.fruits != null) { fruits = r.fruits; if (shop.onFruits) shop.onFruits(fruits); }
           const here = sheet.open && card.isConnected && mine === turn; card.classList.remove('busy'); for (const b of row.children) b.removeAttribute('aria-disabled'); if (here) purse();
           if (r.ok) { play('gift', 0.8); if (here) { closeSheet(); work.tab = surface(i) ? i.kind : 'box'; if (surface(i)) dress(i); else put(i.key); } else { toast(tr('atelierShopCame', { name: named(i.key) })); if (work) fill(); } return; }
-          const word = tr(r.lost ? 'atelierShopLost' : r.reason === 'full' ? 'atelierShopFull' : 'atelierShopFailed', { n: most(i) }); if (!here) { toast(word); return; }
-          sheet.calm = performance.now() + CALM; if (r.reason === 'fruits') { sheet.back = back; first(); return; } ask.textContent = word; note.textContent = ''; if (r.reason === 'full') { sheet.back = back; offer(no); }
+          const word = tr(r.lost ? 'atelierShopLost' : r.reason === 'full' ? 'atelierShopFull' : r.reason === 'none' ? 'atelierShopSoon' : 'atelierShopFailed', { n: most(i) }); if (!here) { toast(word); return; }
+          sheet.calm = performance.now() + CALM; if (r.reason === 'fruits') { sheet.back = back; first(); return; } ask.textContent = word; note.textContent = ''; if (r.reason === 'full' || r.reason === 'none') { sheet.back = back; offer(no); }
         }
       }
       first();

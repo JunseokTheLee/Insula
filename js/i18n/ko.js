@@ -358,7 +358,7 @@ const T = {
   atelierShop: '가구 데려오기', atelierShopKinds: '종류', atelierShopFruits: '그림열매 {n}개', atelierShopFruitsNone: '그림열매', atelierShopHave: '{n}개 있어요', atelierShopFree: '처음부터 내 것이에요', atelierShopBasic: '기본', atelierShopMine: '이미 내 것이에요',
   atelierShopBuy: '열매 {n}개로 데려오기', atelierShopSure: '그림열매 {n}개를 쓸까요?', atelierShopLeft: '데려오면 {n}개가 남아요', atelierShopYes: '데려올래요', atelierShopNotNow: '아니요', atelierShopNo: '더 둘러보기', atelierShopPut: '방에 놓기', atelierShopUse: '이것으로 바꾸기',
   atelierShopFew: '열매가 {n}개 더 필요해요 · 정원에서 딸 수 있어요', atelierShopFull: '같은 것은 {n}개까지 데려올 수 있어요', atelierShopWait: '데려오고 있어요', atelierShopCame: '{name} 데려왔어요. 보관함에 있어요',
-  atelierShopLost: '답이 오지 않았어요. 한 번 더 눌러 주세요. 열매가 두 번 쓰이지는 않아요', atelierShopFailed: '지금은 데려오지 못했어요. 잠시 뒤에 다시 해 주세요',
+  atelierShopLost: '답이 오지 않았어요. 한 번 더 눌러 주세요. 열매가 두 번 쓰이지는 않아요', atelierShopFailed: '지금은 데려오지 못했어요. 잠시 뒤에 다시 해 주세요', atelierShopSoon: '아직 준비 중이에요. 조금 뒤에 데려올 수 있어요 · 열매는 그대로예요',
   atelierSell: '열매로 바꾸기', atelierSellGet: '그림열매 {n}개를 받아요', atelierSellAsk: '그림열매 {n}개로 바꿀까요?', atelierSellNote: '데려올 때의 절반이에요 · {have}개 있어요', atelierSellYes: '바꿀래요', atelierSellNo: '그대로 둘래요', atelierSellWait: '바꾸고 있어요', atelierSellDone: '그림열매 {n}개를 받았어요',
   atelierSellNone: '보관함에 바꿀 것이 없어요. 방에서 치우고 완료를 누르면 바꿀 수 있어요', atelierSellPlaced: '완료를 눌러 치운 모습을 저장한 다음에 바꿀 수 있어요', atelierSellLost: '답이 오지 않았어요. 한 번 더 눌러 주세요. 두 번 바뀌지는 않아요', atelierSellFailed: '지금은 바꾸지 못했어요. 잠시 뒤에 다시 해 주세요',
   atelierGroupSeat: '앉을 곳', atelierGroupTable: '탁자', atelierGroupBed: '쉴 곳', atelierGroupShelf: '수납', atelierGroupArt: '작업 도구', atelierGroupLight: '조명', atelierGroupPlant: '식물', atelierGroupPlay: '놀이', atelierGroupWall: '벽 장식', atelierGroupRug: '러그', atelierGroupSurface: '벽지·바닥',

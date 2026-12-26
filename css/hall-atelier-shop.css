@@ -106,6 +106,7 @@
 .hallas-pic::after{content:'';position:absolute;inset:8px;border:2px dashed rgba(90,63,48,.2);border-radius:35px;pointer-events:none;}
 .hallas-say{display:grid;justify-items:center;gap:8px;min-width:0;max-width:100%;}
 .hallas-called{--font:var(--h-cute);font-size:23px;font-weight:400;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;} .hallas-ask{--font:var(--h-cute);font-size:19px;line-height:1.35;word-break:keep-all;text-wrap:balance;}
+.hallas-about{max-width:340px;font-size:15px;line-height:1.45;color:#76573f;word-break:keep-all;text-wrap:balance;}
 .hallas-note{font-size:15px;line-height:1.5;color:#76573f;word-break:keep-all;text-wrap:balance;} .hallas-note:empty{display:none;} .hallas-one.few .hallas-note{padding:7px 15px;border-radius:16px;background:var(--h-oat);color:var(--h-ink);}
 .hallas-row{justify-content:center;width:100%;max-width:420px;} .hallas-row .h-btn{flex:1 1 auto;white-space:normal;word-break:keep-all;} .hallas-shop .hallas-row .h-btn.main{flex:1.4 1 auto;} .hallas-row .h-btn:only-child{flex:0 1 240px;} .hallas-row .h-btn[aria-disabled]{opacity:.5;pointer-events:none;}
 
