@@ -9,7 +9,7 @@
 //                               comes softly; what stood there before stays until then. now: at once, for whoever is arranging it
 //   scene.hold(i, n) -> THREE.Group      thing n of yard i and what stands on it leave the yard, to be moved about: the group stands
 //                               where they stood, its rotation.y is theirs. scene.hold(null): it is gone, and they are back
-//   scene.thingAt(o, v) -> { yard, index, t } | null      what a ray meets first. Not what has just given way
+//   scene.thingAt(o, v) -> { yard, index, thing, t } | null      what a ray meets first. Not what has just given way
 //   scene.onReady = i => {}     yard i stands there now: where the seats of its things are is known from now on (yardPlace.know)
 //   scene.first = i | -1        that yard is drawn as finely as can be: it is looked at
 //   scene.update(eye, me, dt)   me: { x, z } or null · scene.busy · scene.dispose()
@@ -240,7 +240,7 @@
       for (const k of yards) if (k.mesh || k.boxes.length) k.boxes.forEach((b, index) => {
         if (!b || k.state[index].y > 0.5) return; const ox = o.x - b.x, oz = o.z - b.z; let t0 = 0, t1 = Infinity;
         for (const [a, d, lo, hi] of [[b.c * ox - b.s * oz, b.c * v.x - b.s * v.z, -b.w - soft, b.w + soft], [b.s * ox + b.c * oz, b.s * v.x + b.c * v.z, -b.l - soft, b.l + soft], [o.y, v.y, b.y0, Math.max(b.y1, b.y0 + 0.03)]]) { const m = (lo - a) / d, n = (hi - a) / d; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n)); }
-        if (t0 <= t1 && t0 > 0.05 && (!best || t0 < best.t)) best = { yard: k.i, index, t: t0 };
+        if (t0 <= t1 && t0 > 0.05 && (!best || t0 < best.t)) best = { yard: k.i, index, thing: k.things[index], t: t0 };
       });
       return best;
     }

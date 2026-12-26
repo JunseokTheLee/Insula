@@ -33,7 +33,7 @@
   // The house: its walls with the flowers before the windows, and its roof, below which something low may stand.
   const WALLS = { u0: -0.88, u1: 0.88, d0: HOUSE.d - 0.8, d1: HOUSE.d + 0.58, y0: 0, y1: 1.3 }, ROOF = { u0: -1.03, u1: 1.03, d0: HOUSE.d - 0.78, d1: HOUSE.d + 0.76, y0: 1.3, y1: 9 };
   const BED = { flower: 0.3, bush: 0.6, tree: 0.42 };                 // how much room what grows on a spot needs
-  const TRUNK = { flower: 0, bush: 0.55, tree: 0.24 };                // …and how far one walks round it (ROOM in js/hall-garden-plan.js)
+  const TRUNK = { flower: 0, bush: 0.25, tree: 0.19 };                // …and how far one walks round it (SMALL in js/hall-garden-land.js)
   const itemOf = key => window.atelierItem(key), round = v => Math.round(v * 1000) / 1000 + 0, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), thingsOf = yard => (yard && yard.things) || [];
   H.yardPlace = { GRID, FINE, fits, spot, first, move, riders, lift, boxOf, blocks, seats, covered, know };
 
@@ -104,7 +104,7 @@
   function groundOf(all) {
     if (!bare) {
       bare = new Uint8Array(NU * ND); const rail = 0.06 + BODY; for (let i = 0; i < NU; i++) for (let j = 0; j < ND; j++) { const u = Math.abs(uOf(i)), d = j * STEP; if (u > A - rail || d > YARD.d - rail || (d < rail && u > 0.2)) bare[cell(i, j)] = 1; }
-      shut(bare, 0, 0, HOUSE.d, HOUSE.d, HOUSE.r + BODY); shut(bare, 0, 0, HOUSE.d - HOUSE.r + 0.06, HOUSE.d - HOUSE.r + 0.06, 0.86);      // (not in at the door on the way past it)
+      shut(bare, -0.34, 0.34, HOUSE.d, HOUSE.d, 0.59 + BODY); shut(bare, 0, 0, HOUSE.d - HOUSE.r + 0.06, HOUSE.d - HOUSE.r + 0.06, 0.86);      // (the house as in lotOf, js/hall-garden-land.js; and not in at its door on the way past it)
     }
     const on = bare.slice(); for (const k of all.solid) shut(on, k.b.u0, k.b.u1, k.b.d0, k.b.d1, BODY); for (const k of all.grows) trunk(on, k); return on;
   }
