@@ -142,6 +142,7 @@
     const nearHost = () => { const c = hosted(); return c && away(c) < (b.pet.hidden ? 1.5 : 1.8) ? c : null; }, called = c => P.say(P.name(c.cat.name) || P.kind(c.cat.kind));
     const dazed = c => say(tr('catLifeBusy', { name: called(c) }), 4);
     function strokeHost(c) {
+      if (c.nest) { dazed(c); return; }
       const mark = turn; let tries = 0; const lie = () => {
         const k = hosted(); if (!k || k.id !== c.id || mark !== turn) return; if (k.eating) { say(tr('hallCatBusy'), 4); return; } const spot = mates().strokes(k.id);
         if (!spot) { if (++tries < 12) setTimeout(() => { if (mark === turn && !m.walking && !m.petting && !h.anyOpen()) lie(); }, 350); else dazed(k); return; }
