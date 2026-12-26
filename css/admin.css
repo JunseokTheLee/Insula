@@ -217,6 +217,22 @@ a.admin-target-label:hover{text-decoration:underline;text-underline-offset:3px;}
   .admin-mini td.num{text-align:left;white-space:normal;} .admin-mini td.num::before{content:attr(data-word);--font:'Pretendard','Noto Sans KR',sans-serif;display:block;font-family:var(--font);font-size:12.5px;line-height:1.35;color:var(--h-ink-2);word-break:keep-all;}
 }
 
+/* Picture fruits in and out: tables with one bar per row, in one colour. */
+.admin-flow-days{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px;}
+.admin-flow-days .h-tab[aria-pressed="true"]{--face:#ffe9ae;--lip:#edc668;}
+.admin-flow-say{--font:var(--h-cute);margin:0 0 12px;padding:13px 18px;border-radius:20px;background:var(--h-mint);color:var(--h-ink);font-size:18px;line-height:1.45;word-break:keep-all;}
+.admin-flow-say.many{background:var(--h-pink);}
+.admin-flow-h{margin:28px 0 0;font-size:20px;color:var(--h-ink);}
+.admin-flow{max-width:760px;margin-top:8px;} .admin-flow thead .num{width:17%;} #adminFlowBody.waiting > :not(.admin-flow-days){opacity:.45;} #adminFlowBody.waiting > .admin-flow-say{opacity:1;}
+.admin-flow .bars{width:34%;} .admin-flow .bars i{display:block;min-width:2px;height:14px;border-radius:7px;background:#84c492;}
+.admin-flow tr.none > *{opacity:.55;} .admin-flow tr.none .bars i{visibility:hidden;}
+.admin-flow-group th{--font:'Pretendard','Noto Sans KR',sans-serif!important;padding-top:16px!important;font-size:13.5px!important;font-weight:700!important;color:var(--h-ink-2);}
+.admin-flow-words{display:block;font-size:13px;color:var(--h-ink-2);overflow-wrap:anywhere;}
+@media (max-width:760px){
+  .admin-flow.admin-mini tbody tr{grid-template-columns:minmax(0,1.5fr) 1fr 1fr;align-items:end;padding:10px 0;} .admin-flow.admin-mini tbody tr[hidden]{display:none;}
+  .admin-flow.admin-mini tbody th{grid-column:auto;} .admin-flow.admin-mini .bars{order:9;margin-top:4px;} .admin-flow.admin-mini .admin-flow-group{display:block;} .admin-flow tr.none .bars{display:none!important;}
+}
+
 /* ---------- options ----------
    Grouped into cards so that, in particular, the three open-cell grey controls
    and their preview read as one thing instead of being mistaken for

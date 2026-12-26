@@ -117,7 +117,8 @@
     }
     function repaint() { if (here) put(); }
     function mineYard(yard, still1) {
-      if (!yard) { own = null; if (here) read(); return; } own = { by: me.id, yard, until: now() + 75000 }; repaint();
+      if (!yard) { own = null; if (here) read(); return; } own = { by: me.id, yard, until: now() + 75000 };
+      if (!still1 && lots && mine && here === mine.village) lots = lots.map(l => (l.lot === mine.lot ? { ...l, yard } : l)); repaint();       // (it has been saved: true for longer than that, too)
       if (!still1 && mine && here === mine.village) { const net = h.net(); if (net && net.act) net.act({ type: 'yard', lot: mine.lot }); }
     }
     function put() { if (!lots) return; const to = tellWorld(lots), m = actors.me; if (to && !m.seat) actors.place(to.x, to.z, m.yaw); light(); }

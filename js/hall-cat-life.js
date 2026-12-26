@@ -17,6 +17,7 @@
 //   life.stroke() · life.treat(key | null)   go to the one I have claimed, or mine, then do so · life.play()   play with mine
 //   life.heard(answer, wait)    whoever else gets an answer of Hall.catData (a walk) hands it in here instead of life.changed: my
 //                               number of fruits, what it has learnt and what it has brought are told over its head, wait seconds from now
+//   life.waiting                the bubble is up, or a cat I have called is on its way: no moment for a card that comes by itself
 //   life.cheer(text, icon)      a word over its head for a moment
 //   life.map() -> [{ zone, x, z, kind }]    for the map of the garden: the one I have claimed
 //   life.keep(above) -> { x, y, z, top } | null    for world.follow: the cat a card is about, or the buttons are for, is to be seen above them
@@ -46,7 +47,7 @@
     const says = pair => pair[window.CURRENT_LANG === 'ko' ? 0 : 1], pop = () => sound.play('pop', 0.7), away = c => (c ? Math.hypot(c.x - m.x, c.z - m.z) : 1e9);
     let cat = null, room = null, turn = 0, known = null;      // known: whose cat it is known of, if any
     const life = {
-      cat: null, get host() { return !!nearHost(); }, visitor, get on() { return on(); }, get strokes() { return !b.pet.hidden; }, resume, load, changed, heard, tap, offer, hint: () => null, find, bag, ask, map, stroke, treat, play, cheer, keep, enter, leave, update, close, get isOpen() { return !!shown; },
+      cat: null, get host() { return !!nearHost(); }, visitor, get on() { return on(); }, get strokes() { return !b.pet.hidden; }, get waiting() { return !!question || !!awaited; }, resume, load, changed, heard, tap, offer, hint: () => null, find, bag, ask, map, stroke, treat, play, cheer, keep, enter, leave, update, close, get isOpen() { return !!shown; },
     };
 
     // ---------- what is known of it ----------

@@ -1018,6 +1018,62 @@ function adminMiniBars(g, days, max) {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(tr('adminMiniBars', { game: g.name, n: days.length }))}">${parts.join('')}</svg>`;
 }
 
+// ---------- picture fruits in and out (fruit_ledger) ----------
+// admin_fruit_flow(p_days) (supabase/updates/0103_fruit_flow.sql): sums and
+// numbers of people, nobody by name. The tables are in the page (a row per
+// kind: data-flow, data-earned); this fills in the numbers. Asked once when
+// the tab is opened, and once for each other period that is chosen.
+const ADMIN_FLOW_FEW = 10, ADMIN_FLOW_MANY = 0.25;      // members below which nothing can be said; the share that is too many
+const adminFlowKnown = new Map(); let adminFlowDays = 7;
+async function loadAdminFlow() {
+  const body = document.getElementById('adminFlowBody'); if (!body) return;
+  for (const b of body.querySelectorAll('[data-flow-days]')) b.onclick = () => showAdminFlow(Number(b.dataset.flowDays));
+  await showAdminFlow(adminFlowDays);
+}
+async function showAdminFlow(days) {
+  const body = document.getElementById('adminFlowBody'), say = document.getElementById('adminFlowSay');
+  adminFlowDays = days; for (const b of body.querySelectorAll('[data-flow-days]')) b.setAttribute('aria-pressed', String(Number(b.dataset.flowDays) === days));
+  let data = adminFlowKnown.get(days);
+  if (!data) {
+    body.classList.add('waiting');
+    const answer = await sb.rpc('admin_fruit_flow', { p_days: days }); data = answer.data;
+    if (answer.error && !isSchemaMismatchError(answer.error)) console.error('admin_fruit_flow error:', answer.error);
+    if (data) adminFlowKnown.set(days, data);
+    if (adminFlowDays !== days) return;                 // another period has been chosen meanwhile
+    if (!data) {                                        // (the numbers of the period before stay faint: they are not of this one)
+      adminShow('adminFlowUnavailable', !adminFlowKnown.size); adminShow('adminFlowBody', !!adminFlowKnown.size);
+      say.textContent = tr('adminFlowFailed'); say.classList.remove('many');
+      return;
+    }
+  }
+  body.classList.remove('waiting'); adminShow('adminFlowUnavailable', false); adminShow('adminFlowBody', true);
+  const flow = new Map((data.flow || []).map(f => [`${f.way} ${f.kind}`, { n: Number(f.n || 0), people: Number(f.people || 0) }])), none = { n: 0, people: 0 };
+  const total = way => [...flow].reduce((sum, [k, f]) => sum + (k.startsWith(way) ? f.n : 0), 0), most = Math.max(1, ...[...flow].filter(([k]) => k.startsWith('in ')).map(([, f]) => f.n));
+  const put = (id, text) => { document.getElementById(id).textContent = text; };
+  for (const list of body.querySelectorAll('.admin-flow tbody')) {
+    const rows = [...list.querySelectorAll('[data-flow]')];
+    for (const row of rows) {
+      const f = flow.get(row.dataset.flow) || none, bar = row.querySelector('.bars i');
+      row.querySelector('[data-n]').textContent = adminNum(f.n); row.querySelector('[data-people]').textContent = adminNum(f.people); row.classList.toggle('none', !f.n);
+      if (bar) bar.style.width = `${(100 * f.n / most).toFixed(1)}%`;
+      if (row.dataset.flow.endsWith(' other')) { row.hidden = !f.n; row.querySelector('.admin-flow-words').textContent = (data.other || []).filter(o => row.dataset.flow.startsWith(o.way)).map(o => o.word).join(', '); }
+    }
+    // The largest first; 'other' stays at the end.
+    list.append(...rows.sort((a, b) => a.dataset.flow.endsWith(' other') - b.dataset.flow.endsWith(' other') || (flow.get(b.dataset.flow) || none).n - (flow.get(a.dataset.flow) || none).n));
+  }
+  const e = data.earned || {}, people = Number(e.people || 0), over = Number(e.over || 0), share = n => (people ? `${Math.round(100 * n / people)}%` : '—');
+  for (const row of body.querySelectorAll('[data-earned]')) { const n = Number(e[row.dataset.earned] || 0); row.querySelector('[data-people]').textContent = adminNum(n); row.querySelector('[data-share]').textContent = share(n); }
+  const words = [people ? tr('adminFlowSay', { people: adminNum(people), over: adminNum(over) }) : tr('adminFlowNobody')];
+  if (people && people < ADMIN_FLOW_FEW) words.push(tr('adminFlowFew'));
+  else if (people) words.push(tr(over / people > ADMIN_FLOW_MANY ? 'adminFlowMany' : 'adminFlowFine'));
+  say.textContent = words.join(' '); say.classList.toggle('many', people >= ADMIN_FLOW_FEW && over / people > ADMIN_FLOW_MANY);
+  const purse = data.purse || {}, first = new Date(Date.parse(data.today + 'T00:00:00Z') - (days - 1) * 864e5).toISOString().slice(0, 10);     // (in UTC so that no clock change matters)
+  put('adminFlowIn', adminNum(total('in '))); put('adminFlowInSub', data.since ? tr('adminJoinSince', { day: data.since > first ? data.since : first }) : '');
+  put('adminFlowOut', adminNum(total('out '))); put('adminFlowOutSub', total('in ') ? tr('adminFlowSpent', { n: Math.round(100 * total('out ') / total('in ')) }) : '');
+  put('adminFlowOver', share(over)); put('adminFlowOverSub', tr('adminFlowOnce', { n: adminNum(e.once) }));
+  put('adminFlowPurse', purse.median == null ? '—' : adminNum(Math.round(purse.median))); put('adminFlowPurseSub', tr('adminFlowPurseAll', { most: adminNum(purse.most), sum: adminNum(purse.sum), people: adminNum(purse.people) }));
+}
+
 // ---------- what makes guests sign up (join_days) ----------
 // admin_join_stats(p_days) (supabase/updates/0090_guest_join.sql): one row per
 // invitation (js/guest.js says which there are), those that have brought in
@@ -1889,7 +1945,7 @@ async function loadAdminReportsBadge() {
 // fire nine requests before showing anything. The hash keeps a tab across a
 // refresh and makes it linkable.
 const ADMIN_TAB_LOADERS = {
-  dashboard: () => Promise.all([loadAdminVisits(), loadAdminJoin(), loadAdminMini(), loadAdminUsage()]),
+  dashboard: () => Promise.all([loadAdminVisits(), loadAdminJoin(), loadAdminMini(), loadAdminFlow(), loadAdminUsage()]),
   reports:   () => loadAdminReports(),
   artworks:  () => resetAdminArtworks(),
   comments:  () => resetAdminComments(),

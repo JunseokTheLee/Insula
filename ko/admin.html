@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-010202">
-<link rel="stylesheet" href="/css/kit.css?v=20261227-010202">
-<link rel="stylesheet" href="/css/base.css?v=20261227-010202">
-<link rel="stylesheet" href="/css/admin.css?v=20261227-010202">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-031411">
+<link rel="stylesheet" href="/css/kit.css?v=20261227-031411">
+<link rel="stylesheet" href="/css/base.css?v=20261227-031411">
+<link rel="stylesheet" href="/css/admin.css?v=20261227-031411">
 </head>
 
 <body>
@@ -123,6 +123,68 @@
             <div class="admin-usage" id="adminMiniTiles"></div>
             <div class="admin-chart admin-mini" id="adminMiniGames"></div>
             <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-members"></i>회원</span><span><i class="admin-chart-swatch admin-bar-guests"></i>게스트</span></div>
+          </div>
+        </section>
+
+        <section class="admin-section" id="adminFlowSection">
+          <h2 class="play-kicker"><span class="hi hi-fruit" aria-hidden="true"></span>그림열매 흐름</h2>
+          <p class="admin-help">그림열매가 어디서 들어오고 어디에 쓰이는지, 회원이 하루에 얼마나 버는지를 보고 게임의 균형을 정할 때 씁니다(한국 시간 기준). <strong>관리자는 모두 빼고</strong> 세며, 누구인지는 보이지 않고 합계와 사람 수만 보입니다. <strong>하루 60개 넘게 번 회원이 4명 중 1명을 넘으면</strong> 게임 보상(사이트 옵션 → 미니 게임)을 하루 60번에서 30번으로 낮추는 것을 생각해 보세요.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminFlowUnavailable" style="display:none;">아직 사용할 수 없습니다 — "DB 업데이트" 탭에서 <code>0103 fruit_flow</code> 를 적용하세요.</p>
+          <div id="adminFlowBody" style="display:none;">
+            <div class="admin-flow-days" role="group" aria-label="기간">
+              <button type="button" class="h-tab" data-flow-days="7" aria-pressed="true">최근 7일</button>
+              <button type="button" class="h-tab" data-flow-days="14" aria-pressed="false">최근 14일</button>
+              <button type="button" class="h-tab" data-flow-days="30" aria-pressed="false">최근 30일</button>
+            </div>
+            <p class="admin-flow-say" id="adminFlowSay" role="status"></p>
+            <div class="admin-usage">
+              <div class="admin-usage-tile mint"><div class="admin-usage-k">들어온 열매</div><div class="admin-usage-v" id="adminFlowIn">—</div><div class="admin-usage-s" id="adminFlowInSub"></div></div>
+              <div class="admin-usage-tile butter"><div class="admin-usage-k">쓴 열매</div><div class="admin-usage-v" id="adminFlowOut">—</div><div class="admin-usage-s" id="adminFlowOutSub"></div></div>
+              <div class="admin-usage-tile lilac"><div class="admin-usage-k">하루 60개 넘게 번 회원</div><div class="admin-usage-v" id="adminFlowOver">—</div><div class="admin-usage-s" id="adminFlowOverSub"></div></div>
+              <div class="admin-usage-tile blue"><div class="admin-usage-k">지금 가진 열매(중간값)</div><div class="admin-usage-v" id="adminFlowPurse">—</div><div class="admin-usage-s" id="adminFlowPurseSub"></div></div>
+            </div>
+            <h3 class="admin-flow-h">어디서 들어오나</h3>
+            <div class="admin-chart admin-mini admin-flow"><table>
+              <thead><tr><th scope="col">들어온 곳</th><th scope="col">양</th><th scope="col" class="num">열매</th><th scope="col" class="num">회원</th></tr></thead>
+              <tbody>
+                <tr class="admin-flow-group"><th colspan="4" scope="rowgroup">놀이로 번 열매</th></tr>
+                <tr data-flow="in pick"><th scope="row">식물에서 따기</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in game"><th scope="row">미니 게임</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in treasure"><th scope="row">숨은 보물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in walk"><th scope="row">고양이 산책</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in level"><th scope="row">활동 레벨</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+              </tbody>
+              <tbody>
+                <tr class="admin-flow-group"><th colspan="4" scope="rowgroup">받은 열매</th></tr>
+                <tr data-flow="in welcome"><th scope="row">회원 첫 선물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in atelier"><th scope="row">아뜰리에 첫 선물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in sell"><th scope="row">가구 되팔기</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in present"><th scope="row">다른 사람의 선물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in admin"><th scope="row">관리자가 추가</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in other" hidden><th scope="row">그 밖<small class="admin-flow-words"></small></th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+              </tbody>
+            </table></div>
+            <h3 class="admin-flow-h">어디에 쓰나</h3>
+            <div class="admin-chart admin-mini admin-flow"><table>
+              <thead><tr><th scope="col">나간 곳</th><th scope="col" class="num">열매</th><th scope="col" class="num">회원</th></tr></thead>
+              <tbody>
+                <tr data-flow="out buy"><th scope="row">아뜰리에·마당 가구</th><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="out catwear"><th scope="row">고양이 옷</th><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="out gift"><th scope="row">다른 사람에게 선물</th><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="out other" hidden><th scope="row">그 밖<small class="admin-flow-words"></small></th><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+              </tbody>
+            </table></div>
+            <h3 class="admin-flow-h">하루에 얼마나 버나</h3>
+            <p class="admin-help">열매를 번 날만 골라 하루 평균을 냅니다. 받은 열매(첫 선물·되팔기·선물·관리자 추가)는 빼고 놀이로 번 것만 세며, 오늘은 아직 끝나지 않아 뺍니다.</p>
+            <div class="admin-chart admin-mini admin-flow"><table>
+              <thead><tr><th scope="col">하루에 번 열매</th><th scope="col" class="num">회원 수</th><th scope="col" class="num">비율</th></tr></thead>
+              <tbody>
+                <tr data-earned="b10"><th scope="row">1~10개</th><td class="num" data-word="회원 수" data-people>0</td><td class="num" data-word="비율" data-share>—</td></tr>
+                <tr data-earned="b30"><th scope="row">11~30개</th><td class="num" data-word="회원 수" data-people>0</td><td class="num" data-word="비율" data-share>—</td></tr>
+                <tr data-earned="b60"><th scope="row">31~60개</th><td class="num" data-word="회원 수" data-people>0</td><td class="num" data-word="비율" data-share>—</td></tr>
+                <tr data-earned="over"><th scope="row">60개 넘게</th><td class="num" data-word="회원 수" data-people>0</td><td class="num" data-word="비율" data-share>—</td></tr>
+              </tbody>
+            </table></div>
           </div>
         </section>
 
@@ -1166,17 +1228,17 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261227-010202"></script>
-<script src="/js/i18n/ko.js?v=20261227-010202"></script>
-<script src="/js/common.js?v=20261227-010202"></script>
-<script src="/js/auth.js?v=20261227-010202"></script>
-<script src="/js/guest.js?v=20261227-010202"></script>
-<script src="/js/notifications.js?v=20261227-010202"></script>
-<script src="/js/push.js?v=20261227-010202"></script>
-<script src="/js/color-engine.js?v=20261227-010202"></script>
-<script src="/js/matching.js?v=20261227-010202"></script>
-<script src="/js/admin-db.js?v=20261227-010202"></script>
-<script src="/js/admin.js?v=20261227-010202"></script>
+<script src="/js/supabase-client.js?v=20261227-031411"></script>
+<script src="/js/i18n/ko.js?v=20261227-031411"></script>
+<script src="/js/common.js?v=20261227-031411"></script>
+<script src="/js/auth.js?v=20261227-031411"></script>
+<script src="/js/guest.js?v=20261227-031411"></script>
+<script src="/js/notifications.js?v=20261227-031411"></script>
+<script src="/js/push.js?v=20261227-031411"></script>
+<script src="/js/color-engine.js?v=20261227-031411"></script>
+<script src="/js/matching.js?v=20261227-031411"></script>
+<script src="/js/admin-db.js?v=20261227-031411"></script>
+<script src="/js/admin.js?v=20261227-031411"></script>
 
 </body>
 </html>
