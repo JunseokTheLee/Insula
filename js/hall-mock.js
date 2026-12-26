@@ -60,6 +60,8 @@
 //                      third stroller has a cat along, and in most of their ateliers one lives. The rules are those of
 //                      updates/0095_cats.sql and 0096_cat_walks.sql; window.Hall.mockCat({ care: 249, walks: 5 }) changes mine, and
 //                      Hall.mockMate('bot-1', 'spin') makes that one's do a trick. Nothing is kept: a new page begins anew
+//                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied.
+//                      Hall.mockTreat('bot-1') and Hall.mockTreat('bot-1', null): a stroller here gives the cat of this atelier a treat, or strokes it
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
 // colours lie in this browser; they are shown and stay where they are.
 "use strict";
@@ -76,7 +78,7 @@
     settings.hallChristmas = params.has('xmas'); settings.hallChristmasUntil = params.get('xmas') === 'over' ? '2020-01-06' : '2099-01-06';
     const ateliers = !!H.atelierPlan && (params.has('atelier') || (settings.gardenEnabled && !params.has('novillage')) || /^atelier/.test(params.get('room') || ''));
     settings.villageEnabled = H.mockLots = !!settings.gardenEnabled && ateliers && !!H.village && !params.has('nolots');
-    settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats');
+    settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats'); settings.catGuestTreats = settings.catsEnabled && !params.has('nocatguest');
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
     if (ateliers) {
       await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `/js/hall-atelier-mock.js?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); });
@@ -259,6 +261,8 @@
     if (how === 'all') Object.assign(c, { name: 'nabi', care: 999, walks: 200, own: P.WEAR.map(w => w.key), wear: { neck: 'ribbon', head: 'beret', back: 'beewings' } });
     H.mockCat = o => { if (c) Object.assign(c, o); return c; };
     H.mockMate = (from, key) => H.mockAct(from, { type: 'mate', do: key });
+    H.mockTreat = (from, key = 'cat_fish') => { const r = window.__hall.room; H.mockAct(from, { type: key ? 'cat' : 'pet', cat: r.mine ? myId() : r.owner.id, key, at: Date.now() }); };
+    const served = new Set(), callers = [['민서', 'Minseo'], ['가람', 'Garam'], ['하늘빛 작은 화실', 'The Little Sky Blue Studio']].slice(0, Math.max(0, Number(params.get('visited')) || 0));
     const any = l => l[Math.floor(Math.random() * l.length)], room = () => !!H.mockLevel && H.mockLevel() >= P.ROOM.level, have = () => (H.fruits && H.fruits.have) || 0;
     const begin = () => { if (!myId()) throw new Error('sign-in required'); if (c && c.day !== today()) { c.day = today(); c.did = blank(); } };
     const seen = o => ({ kind: o.kind, mine: !!o.name, name: o.name, tricks: P.TRICKS.filter(t => t.care <= o.care).map(t => t.key), out: !!o.out, wear: { ...o.wear } });
@@ -280,7 +284,7 @@
     }
     const rpc = {
       cat_me: () => { begin(); return yes(); },
-      cat_claim: ({ p_kind: kind }) => { begin(); if (!P.kind(kind)) return no('kind'); if (c && c.kind === kind) return yes(); if (c && c.name) return no('mine'); c = fresh(kind); return yes(); },
+      cat_claim: ({ p_kind: kind, p_instead: instead }) => { begin(); if (!P.kind(kind)) return no('kind'); if (c && c.kind === kind) return yes(); if (c && c.name) return no('mine'); if (c && c.treats + c.pets > 0 && c.kind !== instead) return no('has'); c = fresh(kind); return yes(); },
       cat_treat: ({ p_key: key }) => {
         begin(); const left = items.get(key) || 0, i = window.hallItem(key); if (!c) return no('kind', { left }); if (c.did.treats >= mine().most.treats) return no('full', { left }); if (!left || i.slot !== 'cat') return no('none', { left: 0 });
         items.set(key, left - 1); return yes({ ...given('treats', 2), cat: mine(), left: left - 1 });
@@ -295,6 +299,11 @@
       },
       cat_buy: ({ p_key: key }) => { begin(); const r = home(), w = P.wear(key), n = have(); if (r) return no(r); if (!w) return no('kind'); if (c.own.includes(key)) return no('has'); if (!w.price) return no('none'); if (n < w.price) return no('fruits', { fruits: n }); c.own.push(key); return yes({ fruits: n - w.price }); },
       cat_wear: ({ p_slot: slot, p_key: key }) => { begin(); const r = home(); if (r) return no(r); if (key && !c.own.includes(key)) return no('none'); if (key) c.wear[slot] = key; else delete c.wear[slot]; return yes(); },
+      cat_guest_treat: ({ p_owner: id, p_key: key }) => {
+        begin(); const left = items.get(key) || 0, i = window.hallItem(key), no2 = reason => ({ ok: false, reason, left }); if (id === myId() || !H.mockMay || !H.mockMay(id) || !theirs(id)) return no2('closed');
+        if (served.has(id)) return no2('full'); if (!left || i.slot !== 'cat') return no2('none'); served.add(id); items.set(key, left - 1); return { ok: true, reason: null, left: left - 1 };
+      },
+      cat_guests: () => ({ ok: true, reason: null, who: callers.slice(0, 2).map(([username, name_en], n) => ({ id: `caller-${n}`, username, name_en })), more: callers.length > 2 }),
       cat_of: ({ p_owner: id }) => ({ ok: true, reason: null, cat: !H.mockMay || !H.mockMay(id) ? null : id === myId() ? (c && c.name ? seen(c) : null) : theirs(id) }),
     };
     // Who lives with a stroller, and whom one of them takes along.

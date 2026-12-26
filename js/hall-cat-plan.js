@@ -103,10 +103,11 @@
 //   mates.home(state)              what stands in the atelier it lives in: it uses it by itself
 //
 // Hall.catData       every function resolves, none rejects; nothing is asked while the option is off or the SQL missing
+//   (somebody else's cat, by who visits its atelier: a treat a day and strokes. Nothing about the cat changes; js/hall-cat-data.js, updates/0098_cat_guest_treat.sql)
 //   has(settings) -> bool          there are cats to make friends with: catsEnabled, gardenEnabled, atelierEnabled, hallEnabled
 //   walks(settings) · dresses(settings) -> bool     catWalksEnabled, catWearEnabled as well
 //   mine() -> { ok, cat }          Cat or null; kept, asked for once a visit
-//   claim(kind) · treat(key) · pet() · play() · name(key) · out(on) · walked() · wear(slot, key | null) · buy(key)
+//   claim(kind, instead) · treat(key) · pet() · play() · name(key) · out(on) · walked() · wear(slot, key | null) · buy(key)
 //        -> { ok, cat, reason, trusts, learnt, left, gift, fruits }      trusts: it has just come to trust me; learnt: the TRICK it has just learnt, or null; left: treats
 //                                  of that sort; gift: { fruits } | { treat: key } | { wear: key } | { thing: key } that a walk or a new trick has brought, or null
 //   of(owner) -> { ok, cat }       the cat at home in an atelier I may enter (without what only its owner is told)
@@ -116,7 +117,7 @@
 //
 // THE DATABASE (needs 0093)
 //   updates/0095_cats.sql          switches catsEnabled on. Table cat_friends: one row a member (rights revoked, functions only)
-//     cat_me() · cat_claim(p_kind) · cat_treat(p_key) · cat_pet() · cat_play() · cat_name(p_name) · cat_out(p_on) · cat_of(p_owner)
+//     cat_me() · cat_claim(p_kind, p_instead) · cat_treat(p_key) · cat_pet() · cat_play() · cat_name(p_name) · cat_out(p_on) · cat_of(p_owner)
 //   updates/0096_cat_walks.sql     switches catWalksEnabled and catWearEnabled on, once those screens are there
 //     cat_out notes when it set out · cat_walked() · cat_buy(p_key) · cat_wear(p_slot, p_key) · the things of THINGS in atelier_items
 //   A treat is taken out of the bag (hall_items_owned, slot 'cat') in the same transaction. What is over the day's number is
@@ -196,7 +197,7 @@
   const by = list => new Map(list.map(k => [k.key, k])), kinds = by(KINDS), tricks = by(TRICKS), names = by(NAMES), wears = by(WEAR), characters = by(CHARACTERS), courses = by(COURSES);
   const say = k => (k ? k.name[window.CURRENT_LANG === 'ko' ? 0 : 1] : '');
   // How far it trusts me, 0 … 1, from what it has been given: how near it lets me come and whether it comes itself.
-  const trust = cat => (!cat ? 0 : cat.mine || cat.trusts ? 1 : Math.min(1, 0.8 * Math.min(1, cat.treats / NEED.treats) + 0.2 * Math.min(1, cat.pets / NEED.pets)));
+  const trust = cat => { if (!cat) return 0; const n = cat.need || NEED; return cat.mine || cat.trusts ? 1 : Math.min(1, 0.8 * Math.min(1, cat.treats / (n.treats || NEED.treats)) + 0.2 * Math.min(1, cat.pets / (n.pets || NEED.pets))); };
   // 'cheese.kong.bell-beret' as others send it → { kind, name, wear } or null. What is not on the lists is left out.
   function read(text) {
     const m = /^([a-z]{2,12})(?:\.([a-z]{0,12}))?(?:\.([a-z]{2,12}(?:-[a-z]{2,12}){0,2}))?$/.exec(typeof text === 'string' && text.length < 70 ? text : ''); if (!m || !kinds.has(m[1])) return null;

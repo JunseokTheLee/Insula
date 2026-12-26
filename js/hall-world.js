@@ -11,14 +11,15 @@
 //   stick   { base, knob }: the joystick's two elements in the HUD
 //
 //   world.scene, world.camera, world.renderer
-//   await world.openRoom(room, { rooms, from, at, out, back })
+//   await world.openRoom(room, { rooms, from, at, out, back, to })
 //        takes the old room down and builds `room` (its shape: hall-data.js).
 //        rooms: every room, for the doors and their name plates. from: id of
 //        the room the visitor came out of (spawn at that door). at: id of an
 //        artwork to start in front of. out: the Room an artist's room is left for when that is not the main room its
 //        door belongs to — the garden, for whoever came from there. Only the door's `to`, its title and what is seen
 //        through it change by that, in this browser alone. back: { x, z } of the arch in the garden one went out by, to
-//        come out of it again. Resolves as soon as the room can be
+//        come out of it again. to: { x, z, yaw } where one stood in there before; with `at` as well, the picture one
+//        looked at: should that hang somewhere else by now, one starts in front of it. Resolves as soon as the room can be
 //        shown; pictures may still be fading in. May be called again before
 //        it has finished (the visitor went elsewhere): the last call wins.
 //   world.room      the room that stands (null before the first)
@@ -633,7 +634,7 @@
     const arch = (a, spring, d, n = 18) => { const out = [[-a, 0, d]]; for (let i = 0; i <= n; i++) { const t = Math.PI * (1 - i / n); out.push([Math.cos(t) * a, spring + Math.sin(t) * a, d]); } out.push([a, 0, d]); return out; };
 
     // ==================== opening a room ====================
-    async function openRoom(room, { rooms = [], from = null, at = null, out = null, back = null } = {}) {
+    async function openRoom(room, { rooms = [], from = null, at = null, out = null, back = null, to = null } = {}) {
       const turn = ++opening;
       close();
       const next = plan(room, rooms, settings);
@@ -643,7 +644,7 @@
         if (!windowsComing) windowsComing = H.window.create({ THREE, reduced }).then(w => { if (gone) { w.dispose(); return; } windows = w; glaze(); }, e => { console.error('hall window error:', e); });
         await Promise.race([windowsComing, wait(1500)]); if (turn !== opening) return;
       }
-      p = next; p.rooms = rooms; if (p.lots || village.on) { village.on = !!p.lots; readLots(); } if (p.homes && p.homes.length) { inside = lodgers.slice(); shut = null; due = false; } build(); lodge(); tell(); world.catWalk = p.catWalk || strolls(); place(from, at, back);
+      p = next; p.rooms = rooms; if (p.lots || village.on) { village.on = !!p.lots; readLots(); } if (p.homes && p.homes.length) { inside = lodgers.slice(); shut = null; due = false; } build(); lodge(); tell(); world.catWalk = p.catWalk || strolls(); place(from, at, back, to);
       const sizes = hangPictures(); lettering(); introduce();
       // With their sizes known the frames need not change under the visitor's eyes. Not worth waiting long for.
       await Promise.race([p.land ? p.land.ready : sizes, wait(1100)]);
@@ -740,12 +741,14 @@
       return turnTo(yaw, 0);
     }
     // Where the visitor stands at first.
-    function place(from, at, back) {
+    function place(from, at, back, to) {
       const art = at != null && world.arts.find(a => String(a.work.id) === String(at)), off = d => Math.hypot(d.x - back.x, d.z - back.z);
       const arch = (back && world.doors.filter(d => d.side && !d.stand && off(d) < 3).sort((a, b) => off(a) - off(b))[0]) || null, door = arch || world.doors.find(d => d.id === from && !d.side) || (p.room.kind !== 'main' ? world.doors[0] : null);
       // Out of a house of the garden's lane, or back from where its sign has led: before the same one, even if nobody is at home any more.
       const near = back && [...world.homes, world.sign].filter(k => k && off(k) < 1.3).sort((a, b) => off(a) - off(b))[0], stand = (near && near.stand) || (world.post && world.post.id === from && world.post.stand) || (door && door.stand);
-      if (art) world.spawn = { ...art.stand };
+      const again = to && (!art || artAt(to.x, to.z) === art) ? { ...settle(to.x, to.z), yaw: to.yaw } : null;
+      if (again) world.spawn = again;
+      else if (art) world.spawn = { ...art.stand };
       else if (stand) world.spawn = { ...settle(stand.x, stand.z), yaw: stand.yaw };
       else if (p.enter) world.spawn = { ...settle(p.enter.x, p.enter.z), yaw: p.enter.yaw };
       else if (door) {
@@ -775,7 +778,7 @@
         }
         world.spawn = { ...(best || settle(line, p.D / 2 - 2.1)), yaw: 0 };
       }
-      Object.assign(rig, { x: world.spawn.x, z: world.spawn.z, yaw: world.spawn.yaw, pitch: tilt(base()), saved: null, want: base().dist, dist: base().dist, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, pet: 0, cat: null, duo: 0, mate: null, up: 0, dwell: 0, fresh: false, greet: !art && !!p.intro }); halt();
+      Object.assign(rig, { x: world.spawn.x, z: world.spawn.z, yaw: world.spawn.yaw, pitch: tilt(base()), saved: null, want: base().dist, dist: base().dist, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, pet: 0, cat: null, duo: 0, mate: null, up: 0, dwell: 0, fresh: false, greet: !art && !again && !!p.intro }); halt();
       reach();
     }
 

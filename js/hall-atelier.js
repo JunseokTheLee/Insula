@@ -6,12 +6,13 @@
 //
 // Hall.atelier.create({ … what hall.js lends it }) -> atelier
 //      besides what the garden gets: row (the buttons of what can be done here), hide, sure, calm, pushScreen, popScreen,
-//      paint, room() the room I am in, member() whether I have an account that is filled in, fruits(n)
+//      paint, room() the room I am in, member() whether I have an account that is filled in, fruits(n),
+//      goOut() out to where I was before (where that is only js/hall.js knows)
 //   atelier.on                      there are ateliers at all
 //   atelier.withRooms(plan)         { rooms, byId, all } with my own added: the tree in the garden and the menu lead to it
 //   atelier.room(id)                the Room of an id, 'atelier' (mine) or 'atelier-<owner>'; null when it is none, or while they are off
-//   await atelier.knock(room, from) → true: I may go in now. Else it has been said why not: null, that door is shut; false, it could not be asked. from: the room I come from
-//   await atelier.before(room, from) → before any room is built: null, one cannot go in there. An artist's room learns in here
+//   await atelier.knock(room) → true: I may go in now. Else it has been said why not: null, that door is shut; false, it could not be asked
+//   await atelier.before(room) → before any room is built: null, one cannot go in there. An artist's room learns in here
 //                                   whether the signpost to their atelier is there for me (room.den)
 //   atelier.enter(room) · atelier.leave() · atelier.update(dt) · atelier.tap(hit) -> bool · atelier.hint() -> text | null
 //   atelier.offers(may, left) -> n  its buttons in the row: may, my doll stands still with its hands free; left, how many still fit
@@ -88,22 +89,20 @@
       answer = { room: r, r: got, at: now() }; return got;
     }
     const refuse = reason => say(tr({ closed: 'atelierClosed', none: 'atelierNone', signin: 'atelierClosed' }[reason] || 'atelierFailed'), 5);
-    async function knock(r, from) {
+    async function knock(r) {
       if (r.mine && !h.member()) { if (me.id) say(tr('atelierSignupFirst'), 5); else h.ask('atelier'); return false; }
       // (standing in it already: nothing to ask)
       const slow = setTimeout(() => say(tr('atelierKnock'), 5), 350), got = await ask(r); clearTimeout(slow);
-      if (got.ok) { r.back = wayBack(r, from); return true; } answer = null; if (letters && !r.mine && ['closed', 'none'].includes(got.reason)) letters.shut(r.owner.id); refuse(got.reason); return ['closed', 'none'].includes(got.reason) ? null : false;
+      if (got.ok) return true; answer = null; if (letters && !r.mine && ['closed', 'none'].includes(got.reason)) letters.shut(r.owner.id); refuse(got.reason); return ['closed', 'none'].includes(got.reason) ? null : false;
     }
-    // Out again to where I came from; with an address straight into it, to my house in the village or the garden, or to the owner's pictures.
-    const wayBack = (r, from) => (from && from.kind === 'atelier' ? (from.back && from.back !== r.id ? from.back : r.back) : from ? from.id : r.back || (r.mine ? (h.homeOf && h.homeOf()) || 'garden' : r.owner.id));
     let late = null;                // what is to be said in the room one finds oneself in instead
-    async function before(next, from) {
+    async function before(next) {
       if (!on) return next.kind === 'atelier' ? null : false;
       if (next.kind === 'artist') { await doors(next); return false; }
       if (next.kind !== 'atelier') return false;
       if (next.mine && !h.member()) { late = () => (me.id ? say(tr('atelierSignupFirst'), 5) : h.calm().then(() => h.ask('atelier'))); return null; }
       const got = await ask(next); answer = null; if (!got.ok) { late = () => refuse(got.reason); return null; }
-      if (!next.back) next.back = wayBack(next, from); return false;
+      return false;
     }
     // Which artists' ateliers are there for me: asked for all of them at once, when I first go to see one of them.
     let told = { at: -1e9, by: null, open: new Set() };
@@ -221,7 +220,7 @@
     const play = (name, ...how) => { if (sound.play) guard(() => sound.play(name, ...how)); };
     async function again() {
       if (reading || !here || here.mine) return; reading = true; const r = here, mine = turn;
-      try { const got = await D.visit(r.owner.id); if (mine !== turn) return; if (got.ok) refit(got.state); else if (got.reason === 'closed') { const word = late = () => refuse('closed'); if (h.goTo(r.back || 'main') === false) h.goTo('main'); setTimeout(() => { if (late === word) late = null; }, 4000); } } finally { reading = false; }
+      try { const got = await D.visit(r.owner.id); if (mine !== turn) return; if (got.ok) refit(got.state); else if (got.reason === 'closed') { const word = late = () => refuse('closed'); if (h.goOut() === false) h.goTo('main'); setTimeout(() => { if (late === word) late = null; }, 4000); } } finally { reading = false; }
     }
 
     // ---------- the card: whose door it is open to ----------

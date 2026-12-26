@@ -15,6 +15,8 @@
 //                    treats and pets stop growing when it trusts me. tricks are learnt from then on, also while it waits for a larger room
 //   every answer     a copy: change it as you like. cat is what is true now, also with ok: false
 //   treat(key)       left: null when it is not known. A lost answer ('error') may have taken the treat: ask Hall.data.loadItems()
+//   claim(kind, instead)   instead: the kind of the one I give up for it, once I have been asked. 'has': there is another one that has been given
+//                    something and that this page did not know of, cat says which; nothing has changed
 //   pet, play        'full' is answered without asking: a cat may be stroked as often as one likes, it only counts no more.
 //                    play: 'trust' as long as it does not trust me
 //   name(key)        it moves in with its first name: 'trust', or 'room' while the atelier is too small. Later: another name
@@ -25,6 +27,12 @@
 //   fruits           how many I have now, or null when that has not changed
 //   of(owner)        ok: true with cat null: none there, or none I am to know of. Remembered for a minute. Its out: true: it is with its owner
 //   'kind'           something that is not on the lists; and any care while I have claimed no cat
+//
+// Treats for the cat of an atelier I visit (updates/0098_cat_guest_treat.sql, site option catGuestTreats):
+//   hosts(settings)  whether there is that
+//   give(owner, key) -> { ok, reason, left }     'full': it has had one of me today; 'closed': it is not at home, or I may not go in; 'none' | 'signin' | 'off' | 'error'
+//   fed(owner)       that I know, in this browser, that it has had one of me today: no button then
+//   guests() -> { ok, who: [name], more }        who has given mine one since I last looked, for its card. Asked anew each time
 "use strict";
 (function (H) {
   const PATIENCE = 12000;                            // ms; an answer that takes longer counts as lost
@@ -33,20 +41,21 @@
   const PLACES = ['neck', 'head', 'back'], COUNTS = ['treats', 'pets', 'plays', 'walks'];
   const plan = () => H.catPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.catData = { has, walks, dresses, mine, claim, treat, pet, play, name, out, walked, wear, buy, of };
+  H.catData = { has, walks, dresses, hosts, mine, claim, treat, pet, play, name, out, walked, wear, buy, of, give, fed, guests };
 
   // ---------- asking ----------
   // { data }, { off: true }: there is no such thing, or { lost: true }: nobody knows whether it was done.
-  let absent = false, early = false;                 // early: 0095 is there, 0096 is not
-  const LATER = ['cat_walked', 'cat_buy', 'cat_wear'];
+  let absent = false, early = false, shut = false;   // early: 0095 is there, 0096 is not; shut: 0098 is not
+  const LATER = ['cat_walked', 'cat_buy', 'cat_wear'], VISITS = ['cat_guest_treat', 'cat_guests'];
   async function ask(fn, args) {
     if (H.mock) { if (!H.catServer) return { off: true }; try { return { data: await H.catServer(fn, args || {}) }; } catch (e) { return { lost: true }; } }
-    if (absent || (early && LATER.includes(fn))) return { off: true };
+    if (absent || (early && LATER.includes(fn)) || (shut && VISITS.includes(fn))) return { off: true };
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
     try {
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
       if (isSchemaMismatchError(error) && LATER.includes(fn)) { console.warn('hall: updates/0096_cat_walks.sql has not been applied, no walks with a cat'); early = true; return { off: true }; }
+      if (isSchemaMismatchError(error) && VISITS.includes(fn)) { console.warn('hall: updates/0098_cat_guest_treat.sql has not been applied, no treats for the cats one visits'); shut = true; return { off: true }; }
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0095_cats.sql has not been applied, no cats to make friends with'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
@@ -56,6 +65,7 @@
   function has(s) { return !!s && !!plan() && (H.mock ? !!H.mockCats : s.catsEnabled === true && s.gardenEnabled === true && s.atelierEnabled === true && s.hallEnabled !== false && !absent); }
   function walks(s) { return has(s) && s.catWalksEnabled === true && !early; }
   function dresses(s) { return has(s) && s.catWearEnabled === true && !early; }
+  function hosts(s) { return has(s) && s.catGuestTreats === true && !shut; }
 
   // ---------- the database's words ----------
   const whole = (v, or) => { const n = Number(v); return v != null && Number.isSafeInteger(n) && n >= 0 ? n : or; };
@@ -108,7 +118,7 @@
   const WHY = ['signin', 'off', 'none', 'full', 'mine', 'kind', 'room', 'trust', 'fruits', 'has', 'busy'];
   const answer = (reason, d = {}) => ({ ok: !reason, cat: now(), reason: reason || null, trusts: !reason && d.trusts === true, learnt: !reason && plan() && plan().trick(d.learnt) ? d.learnt : null, left: whole(d.left, null), gift: reason ? null : toGift(d.gift), fruits: whole(d.fruits, null) });
   // may: which option it needs. first(): a reason to refuse without asking, or true: it is done already.
-  // again: harmless to hand in twice, so after a lost answer that is how to find out.
+  // again: harmless to hand in twice, so after a lost answer that is how to find out; a word: the refusal that then means the first time has counted.
   function act(fn, args, { may = has, first = () => '', again = false } = {}) {
     return inLine(async () => {
       const no = await closed(may); if (no) return answer(no);
@@ -118,11 +128,11 @@
       if (by !== me.id) return answer('error');
       if (!r.data) { if (r.lost) { kept = null; await read(); } return answer(r.off ? 'off' : 'error'); }      // (what has become of it, that at least)
       const d = r.data; if ('cat' in d) keep(by, toCat(d.cat));
-      return answer(d.ok === true || (twice && d.reason === 'has') ? '' : WHY.includes(d.reason) ? d.reason : 'error', d);
+      return answer(d.ok === true || (twice && d.reason === again) ? '' : WHY.includes(d.reason) ? d.reason : 'error', d);
     }).catch(e => { console.error(`${fn} error:`, e); return answer('error'); });
   }
   const enough = what => cat => (cat && cat.today[what] >= cat.most[what] ? 'full' : '');
-  function claim(kind) { return act('cat_claim', { p_kind: kind }, { again: true, first: cat => (!plan().kind(kind) ? 'kind' : cat && cat.mine && cat.kind !== kind ? 'mine' : '') }); }
+  function claim(kind, instead = null) { return act('cat_claim', { p_kind: kind, p_instead: instead }, { again: true, first: cat => (!plan().kind(kind) ? 'kind' : cat && cat.mine && cat.kind !== kind ? 'mine' : '') }); }
   function treat(key) { return act('cat_treat', { p_key: key }, { first: cat => (cat ? enough('treats')(cat) : 'kind') }); }
   function pet() { return act('cat_pet', {}, { first: cat => (cat ? enough('pets')(cat) : 'kind') }); }
   function play() { return act('cat_play', {}, { first: cat => (!cat ? 'kind' : !cat.trusts ? 'trust' : enough('plays')(cat)) }); }
@@ -131,12 +141,13 @@
     on = !!on; const r = await act('cat_out', { p_on: on }, { again: true, first: cat => (cat && cat.mine && cat.out === on ? true : '') });
     if (r.ok) since = on ? since ?? performance.now() : null; return r;
   }
+  // (Asked again after a lost answer: 'busy' then means that this walk has counted. What it brought is in my things, but goes untold.)
   async function walked() {
-    const r = await act('cat_walked', {}, { may: walks, first: cat => (cat && cat.mine && (!cat.out || (since != null && performance.now() - since < plan().WALK * 1000)) ? 'busy' : '') });
+    const r = await act('cat_walked', {}, { may: walks, again: 'busy', first: cat => (cat && cat.mine && (!cat.out || (since != null && performance.now() - since < plan().WALK * 1000)) ? 'busy' : '') });
     if (r.ok) since = performance.now(); return r;
   }
   function wear(place, key) { return act('cat_wear', { p_slot: place, p_key: key || null }, { may: dresses, again: true, first: cat => { const w = key ? plan().wear(key) : null; return !PLACES.includes(place) || (key && (!w || w.place !== place)) ? 'kind' : cat && (cat.wear[place] || null) === (key || null) ? true : ''; } }); }
-  function buy(key) { return act('cat_buy', { p_key: key }, { may: dresses, again: true, first: cat => { const w = plan().wear(key); return !w ? 'kind' : cat && cat.own.includes(key) ? 'has' : !w.price ? 'none' : ''; } }); }
+  function buy(key) { return act('cat_buy', { p_key: key }, { may: dresses, again: 'has', first: cat => { const w = plan().wear(key); return !w ? 'kind' : cat && cat.own.includes(key) ? 'has' : !w.price ? 'none' : ''; } }); }
 
   // ---------- somebody else's ----------
   const homes = new Map();                           // owner id → { at, by, cat }
@@ -150,5 +161,29 @@
       const cat = toCat(data.cat), told = cat && cat.mine ? { kind: cat.kind, mine: true, name: cat.name, tricks: cat.tricks, out: cat.out, wear: cat.wear } : null;
       homes.set(owner, { at: Date.now(), by, cat: told }); return { ok: true, cat: copy(told) };
     } catch (e) { console.error('cat of error:', e); return no; }
+  }
+  // Whom I have given a treat today is remembered here, so that nobody is asked for it; the database knows it as well.
+  const FED = 'weavo.cat.fed'; let given = null;           // { by, day, to: [owner id] }
+  function today() {
+    if (!given) try { given = JSON.parse(localStorage.getItem(FED) || 'null'); } catch (e) { /* private mode: for this visit */ }
+    if (!given || given.by !== me.id || given.day !== day() || !Array.isArray(given.to)) given = { by: me.id, day: day(), to: [] }; return given;
+  }
+  function fed(owner) { return !!me.id && today().to.includes(owner); }
+  function note(owner) { const g = today(); if (!g.to.includes(owner)) g.to.push(owner); if (!H.mock) try { localStorage.setItem(FED, JSON.stringify(g)); } catch (e) { /* as above */ } }
+  // Handed in twice it is one treat: after a lost answer 'full' says that the first time has counted.
+  function give(owner, key) {
+    return inLine(async () => {
+      const no = await closed(hosts); if (no) return { ok: false, reason: no, left: null }; const by = me.id, args = { p_owner: owner, p_key: key };
+      let r = await ask('cat_guest_treat', args), twice = false; if (r.lost) { await pause(1200); if (by === me.id) { r = await ask('cat_guest_treat', args); twice = true; } }
+      if (by !== me.id || !r.data) return { ok: false, reason: r.off ? 'off' : 'error', left: null }; const d = r.data, ok = d.ok === true || (twice && d.reason === 'full');
+      if (ok || d.reason === 'full') note(owner); return { ok, reason: ok ? null : [...WHY, 'closed'].includes(d.reason) ? d.reason : 'error', left: whole(d.left, null) };
+    }).catch(e => { console.error('cat_guest_treat error:', e); return { ok: false, reason: 'error', left: null }; });
+  }
+  async function guests() {
+    const no = { ok: false, who: [], more: false };
+    try {
+      if (await closed(hosts)) return no; const by = me.id, { data } = await ask('cat_guests'); if (!data || data.ok !== true || by !== me.id) return no;
+      const who = (Array.isArray(data.who) ? data.who : []).filter(p => p && !isUserBlocked(p.id)).map(shownName).filter(Boolean); return { ok: true, who, more: data.more === true };
+    } catch (e) { console.error('cat guests error:', e); return no; }
   }
 })(window.Hall);

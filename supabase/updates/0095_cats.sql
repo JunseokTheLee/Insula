@@ -13,7 +13,7 @@
 -- atelier_level, atelier_may).
 --
 --   cat_me()          my cat, or that I have none
---   cat_claim(kind)   this one shall be mine; also another one, as long as it has not moved in
+--   cat_claim(kind, instead)   this one shall be mine; also another one, as long as it has not moved in
 --   cat_treat(key)    a treat out of my bag
 --   cat_pet() · cat_play()
 --   cat_name(name)    it moves in with its first name, and may be given another later
@@ -221,7 +221,7 @@ as $fn$
     'trusts', f.trusted_at is not null,
     'room',   public.cat_room(p_user),
     'need',   jsonb_build_object('treats', public.cat_need(), 'pets', 2),
-    'today',  case when f.day = public.cat_day()
+    'today',  case when f.day >= public.cat_day()
                    then jsonb_build_object('treats', f.day_treats, 'pets', f.day_pets, 'plays', f.day_plays, 'walks', f.day_walks)
                    else jsonb_build_object('treats', 0, 'pets', 0, 'plays', 0, 'walks', 0) end,
     'most',   public.cat_most(),
@@ -233,7 +233,8 @@ revoke execute on function public.cat_mine(uuid) from public, anon, authenticate
 
 -- What every function that changes something begins with. null: go on. It holds
 -- everybody else of mine back until the end (the lock is that of all functions
--- that hand out or take items), and begins a new day.
+-- that hand out or take items), and begins a new day. (Never an old one again:
+-- whoever has waited for the lock over midnight still has yesterday's clock.)
 create or replace function public.cat_begin(p_user uuid)
 returns text
 language plpgsql
@@ -251,7 +252,7 @@ begin
   perform pg_advisory_xact_lock(hashtext('hall'), hashtext(p_user::text));
   update public.cat_friends f
      set day = public.cat_day(), day_treats = 0, day_pets = 0, day_plays = 0, day_walks = 0, day_gifts = 0
-   where f.owner_id = p_user and f.day <> public.cat_day();
+   where f.owner_id = p_user and f.day < public.cat_day();
   return null;
 end;
 $fn$;
@@ -339,10 +340,12 @@ revoke execute on function public.cat_me() from public, anon;
 grant execute on function public.cat_me() to authenticated;
 
 -- (All below also say 'signin', signing up is not finished, and 'off'.)
--- cat_claim(kind) → { ok, cat, reason }   'kind' | 'mine' (one lives with me already)
+-- cat_claim(kind, instead) → { ok, cat, reason }   'kind' | 'mine' (one lives with me already) | 'has'
 -- The one I have claimed already is ok: true, and nothing changes. Another one
--- begins from nothing, today's numbers too.
-create or replace function public.cat_claim(p_kind text)
+-- begins from nothing, today's numbers too. So what the old one has been given
+-- is only given up when I was asked about that very one: instead is its kind.
+-- Else 'has' — a page that was opened before knows nothing of it.
+create or replace function public.cat_claim(p_kind text, p_instead text default null)
 returns jsonb
 language plpgsql
 security definer
@@ -359,6 +362,8 @@ begin
   if v_reason is null and not exists (select 1 from public.cat_friends f where f.owner_id = v_uid and f.kind = p_kind) then
     if exists (select 1 from public.cat_friends f where f.owner_id = v_uid and f.name is not null) then
       v_reason := 'mine';
+    elsif exists (select 1 from public.cat_friends f where f.owner_id = v_uid and f.treats + f.pets > 0 and f.kind is distinct from p_instead) then
+      v_reason := 'has';
     else
       delete from public.cat_friends f where f.owner_id = v_uid;
       insert into public.cat_friends (owner_id, kind, day) values (v_uid, p_kind, public.cat_day());
@@ -367,8 +372,8 @@ begin
   return jsonb_build_object('ok', v_reason is null, 'cat', public.cat_mine(v_uid), 'reason', v_reason);
 end;
 $fn$;
-revoke execute on function public.cat_claim(text) from public, anon;
-grant execute on function public.cat_claim(text) to authenticated;
+revoke execute on function public.cat_claim(text, text) from public, anon;
+grant execute on function public.cat_claim(text, text) to authenticated;
 
 -- cat_treat(key) → { ok, cat, reason, trusts, learnt, left }
 --   left    treats of that sort I have now
@@ -521,6 +526,8 @@ grant execute on function public.cat_out(boolean) to authenticated;
 -- ── 5. Somebody else's ──────────────────────────────────────────────────
 -- cat_of(owner) → { ok, cat, reason }   guests, too. cat null: there is none, or
 -- I may not go in there; nobody is told which. reason 'off'
+-- out only for an hour after its owner set out, or last ended a walk: most people
+-- just close the page, and it would never be seen at home again.
 create or replace function public.cat_of(p_owner uuid)
 returns jsonb
 language sql
@@ -529,7 +536,7 @@ security definer
 set search_path = public
 as $fn$
   select case when public.cats_on() then jsonb_build_object('ok', true, 'reason', null, 'cat', (
-      select public.cat_seen(f) from public.cat_friends f
+      select public.cat_seen(f) || jsonb_build_object('out', coalesce(f.out_at > now() - interval '1 hour', false)) from public.cat_friends f
       where f.owner_id = p_owner and f.name is not null and public.atelier_may(p_owner, auth.uid())))
     else jsonb_build_object('ok', false, 'reason', 'off', 'cat', null) end;
 $fn$;

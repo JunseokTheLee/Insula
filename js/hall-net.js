@@ -42,6 +42,7 @@
 //                           one (0 … 63), x, z: where I stood, at: Date.now() of it ·
 //                           { type: 'pet', cat, x, z, at }  I stroke it (not told when I have nearly
 //                           used up my messages: nothing else holds these back) ·
+//                           cat may also be somebody's id: then it is the cat that lives in the atelier we are in ·
 //                           { type: 'water', zone, plot, plant, colors }  I have watered a plant of the garden;
 //                           what has become of it everybody reads from the database ·
 //                           { type: 'invite', to }  come and see my atelier, after we have both waved · { type: 'fit' }  I
@@ -503,7 +504,7 @@
       if (m.t === 'feel' && H.feeling && H.feeling(m.f) && (m.to == null || m.to === 0 || (m.to !== p.id && (m.to === self || (to && to.shown))))) call(on.act, p.id, { type: 'feel', key: m.f, to: m.to || null });
       if (m.t === 'mate' && H.catPlan && typeof m.d === 'string' && H.catPlan.trick(m.d)) call(on.act, p.id, { type: 'mate', do: m.d });
       if (m.t === 'box' && ((item && item.key !== 'sprout') || m.g === 'fruit')) call(on.act, p.id, { type: 'box', key: m.g });
-      if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && Number.isInteger(m.c) && m.c >= 0 && m.c < CATS && within(m.x, 200) && within(m.z, 200)) {
+      if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && ((Number.isInteger(m.c) && m.c >= 0 && m.c < CATS) || (typeof m.c === 'string' && /^[0-9a-f-]{36}$/i.test(m.c) && m.c !== p.id)) && within(m.x, 200) && within(m.z, 200)) {
         const at = Date.now(); call(on.act, p.id, { type: m.t, cat: m.c, key: m.t === 'cat' ? item.key : undefined, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
       }
     }

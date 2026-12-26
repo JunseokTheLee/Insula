@@ -108,7 +108,7 @@
       let tab = null, top = 0;
       // Everybody has the sprout, so it is no present; without a cat in the hall neither is its food.
       const kinds = () => KINDS.map(([id, picture, word, fits]) => ({ id, picture, word, list: stock.filter(i => fits(i) && i.key !== 'sprout' && (i.n ? fruits.free || fruits.have > 0 : have.get(i.key) > 0)) }))
-        .filter(k => k.list.length && (k.id !== 'cat' || settings.hallCatEnabled !== false));
+        .filter(k => k.list.length && (k.id !== 'cat' || settings.hallCatEnabled !== false || (H.catData && H.catData.has(settings))));
 
       function handful(i) {
         const may = fruits.free || i.n <= Math.min(fruits.have, fruits.left), b = button({ cls: `h-tile${may ? '' : ' locked'}`, text: nameOf(i) }, () => { if (!may) return; sound.play('pop'); ask(i); });
