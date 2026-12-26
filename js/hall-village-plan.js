@@ -47,7 +47,7 @@
 //                                   villages: how many there are: one more as soon as the last one is full. reason 'place' | 'off'. Guests, too
 //   village_settle(p_village, p_lot)   { ok, mine, reason }   reason 'signin' | 'taken' | 'has' (I have one: mine says which) | 'place' | 'off'
 //   garden_water(…)                 zone 101… and plot 101…: only in my own lot, else 'place'. A visitor's very first plant is a small flower there, too
-//   Whoever has an atelier when the file is applied gets a lot by itself, the oldest atelier first; everybody else chooses
+//   Nobody is given a lot: at first all of them are free, and everybody chooses their own, also those who have an atelier already
 // AND ITS BROWSER SIDE, Hall.gardenData
 //   hasLots(settings) -> bool   the option is on (or the mock's); while it is not, the garden is what it was, lane and all
 //   zone(n) for n > 100             as for the garden { ok, zones, plants }, and { village, villages, lots, mine }
