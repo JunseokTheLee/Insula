@@ -10,6 +10,7 @@
 //   body.at                        while body.busy the body itself turns it (at.yaw) and may move it a step (at.x, at.z);
 //                                  read it again afterwards instead of writing over it
 //   body.stop()                    a trick is broken off, gently
+//   body.play('fetch')             runs a metre away from whom it plays with, and back: see that nothing is in its way there
 //   body.hand()                    where a palm belongs that strokes it, { x, y, z } in the world: its head
 //   body.wear(wear) -> Promise            wear.patches: its owner's (look.patches), for the scarf made of them (artscarf); without any it has
 //                                  a pattern of flowers. Resolved once everything can be seen. It costs no draw call
@@ -698,7 +699,8 @@
     bump: { T: 2.3, say: [[0.9, 'purr']], pose(u, { P, pose, more, ext, k }) { const q = hill(u, 0.35, 0.80, 1.35, 1.8), hit = hill(u, 0.74, 0.84, 0.90, 1.1); ext.ahead = -0.11 * q; P.paces(0.5 * q, 0.7 * hill(u, 0.3, 0.5, 0.7, 0.9), 0.055, 1, 0, P.PHASE); blend(pose, POSES.glad, 0.8 * k); pose.hpitch -= 0.42 * q; pose.hz -= 0.026 * q + 0.018 * hit; pose.hy -= 0.010 * q; pose.pitch += 0.05 * q; pose.eye *= 1 - q; more.earL = more.earR = 0.25 * q; } },
     // After the ball, caught, and back with it.
     fetch: { T: 5.2, say: [[1.15, 'pounce'], [4.4, 'chirp']], pose(u, c) {
-      const { P, pose, ext, k, way } = c, out = smooth((u - 0.45) / 1.0), back = smooth((u - 2.45) / 1.05), half = smooth((u - 0.05) / 0.45), round = smooth((u - 1.95) / 0.5), far = 0.95, go = far * (out - back); ext.turn = way * PI * (half + round); ext.ahead = go;
+      const { P, pose, ext, k, way } = c, out = smooth((u - 0.45) / 1.0), back = smooth((u - 2.45) / 1.05), half = smooth((u - 0.05) / 0.45), round = smooth((u - 1.95) / 0.5), far = 0.95, go = far * (out - back); const spun = ext.turn = way * PI * (half + round); ext.ahead = go * Math.cos(spun); ext.side = -go * Math.sin(spun);      // away from them, whichever way it looks
+      
       const v = hill(u, 0.45, 0.65, 1.2, 1.4) + hill(u, 2.45, 2.65, 3.2, 3.5), spins = hill(u, 0.05, 0.15, 0.4, 0.5) + hill(u, 1.95, 2.05, 2.35, 2.45); if (v > 0.01) { P.paces((out + back) * 3.4, Math.min(1, v), 0.13, 1, 0, RUNNING); pose.tpitch -= 0.2 * v; } else P.paces((half + round) * 1.8, spins, TURN_REACH, 0, way / TURN_R, P.PHASE);
       const pounce = hill(u, 1.15, 1.35, 1.4, 1.6), grab = hill(u, 1.4, 1.6, 1.8, 1.95), drop = hill(u, 3.5, 3.9, 4.0, 4.4); pose.y += 0.05 * pounce; pose.pitch -= 0.35 * pounce; blend(pose, POSES.eat, Math.max(grab, drop), 0); pose.tpitch += 0.7 * k * (u > 1.9 ? 1 : 0.2); pose.hpitch += 0.25 * smooth((u - 4.3) / 0.4);
       c.prop('ball', u < 1.6 ? 'out' : u < 3.95 ? 'mouth' : 'floor', u < 1.6 ? 1.30 * smooth(u / 1.15) : 0.33, u); } },
@@ -829,7 +831,7 @@
       g.fillStyle = '#fff6e4'; g.fillRect(0, SHEET, SHEET, SHEET); for (let i = 0; i < 60; i++) { g.fillStyle = C[i % 5]; g.globalAlpha = 0.55; g.beginPath(); g.arc((i * 47) % 256, SHEET + (i * 83) % 256, 5, 0, TAU); g.fill(); } g.globalAlpha = 1;
       SPOTS.forEach(([x, y, r], i) => { const k = got[i % (got.length || 1)]; g.save(); g.translate(x, SHEET + y); if (k) H.patches.sew(g, k.picture, k.shape, r); else { for (let j = 0; j < 5; j++) { const a = j * TAU / 5 + i; g.fillStyle = C[i]; g.beginPath(); g.arc(Math.cos(a) * r * 0.5, Math.sin(a) * r * 0.5, r * 0.40, 0, TAU); g.fill(); } g.fillStyle = '#fffaf0'; g.beginPath(); g.arc(0, 0, r * 0.3, 0, TAU); g.fill(); } g.restore(); }); map.needsUpdate = true;
     }
-    lay([]); let gone = false; const list = (patches || []).slice(0, H.MAX_PATCHES || 5), ready = !list.length || !H.patches ? Promise.resolve() : Promise.all(list.map(p => H.patches.piece(p).then(picture => picture && { picture, shape: H.patches.shape(p) }))).then(got => { got = got.filter(Boolean); if (!gone && got.length) lay(got); });
+    lay([]); let gone = false; const list = H.cleanPatches(patches), ready = !list.length || !H.patches ? Promise.resolve() : Promise.all(list.map(p => H.patches.piece(p).then(picture => picture && { picture, shape: H.patches.shape(p) }))).then(got => { got = got.filter(Boolean); if (!gone && got.length) lay(got); });
     return { material, ready, dispose() { gone = true; map.dispose(); material.dispose(); } };
   }
   // What a cat of this kind looks like with these things on: { near, far, material, ready, dispose }. What is not on the list is left off.
@@ -942,11 +944,11 @@
       if (A.over !== how && !(how === 'stand' && !A.over)) { rest(aim && !A.held ? 'stand' : A.over || 'stand'); }
       act = { key, A, from: t, aim, yaw: at.yaw, by, way, said: 0, look: to && Number.isFinite(to.y) ? { x: to.x, y: to.y, z: to.z } : null, was: eyes }; if (act.look) eyes = act.look; return aim + A.T;
     }
-    function finish(quick) { if (!act) return; const a = act; act = null; eyes = a.look && eyes === a.look ? a.was : eyes; if (!quick || extNew.turn || ext.turn) { at.yaw += ext.turn; ext.turn = extNew.turn = 0; last.yaw = at.yaw; } settle(a, quick); }
+    function finish(quick) { if (!act) return; const a = act; act = null; ext.roll = extNew.roll = turnTo(ext.roll, 0); eyes = a.look && eyes === a.look ? a.was : eyes; if (!quick || extNew.turn || ext.turn) { at.yaw += ext.turn; ext.turn = extNew.turn = 0; last.yaw = at.yaw; } settle(a, quick); }
     // Where the trick has brought it is where it is now.
     function settle(a, quick) {
       const f = forward(at.yaw), out = ext.ahead, off = ext.side; if (out || off) { at.x -= f.x * out - -f.z * off; at.z -= f.z * out - f.x * off; ext.ahead = ext.side = extNew.ahead = extNew.side = 0; last.x = at.x; last.z = at.z; }
-      const how0 = a.A.then || 'stand'; if (how !== how0 && !quick) { before = how; how = how0; since = t; } change(quick ? 0.3 : 0.5); shown = false;
+      const how0 = a.A.then || 'stand'; if (how !== how0 && !quick) { before = how; how = how0; since = t; } change(quick ? 0.3 + 0.15 * Math.abs(ext.roll) : 0.5); shown = false;
     }
     function perform() {
       const a = act, u = t - a.from - a.aim; if (u < 0) { at.yaw = a.yaw + a.by * smooth((t - a.from) / a.aim); return false; }
@@ -989,7 +991,7 @@
       // out of what it was doing into what it does now
       const u = clamp((t - from) / takes, 0, 1);
       if (u < 1) { const k = smooth(u); for (const n of FIELDS) now[n] = old[n] + (pose[n] - old[n]) * k; for (let i = 0; i < 16; i++) now.f[i] = old.f[i]; stepTo(now, pose, u); for (const n of EXTRA) ext[n] = lerp(extOld[n], extNew[n], k); } else { become(now, pose); Object.assign(ext, extNew); }
-      if (act && !(act.A.over)) { for (const n of EXTRA) ext[n] = extNew[n]; } draw(); place(); stick();
+      if (act && !act.A.over) for (const n of EXTRA) ext[n] = extNew[n] + (u < 1 ? extOld[n] * (1 - smooth(u)) : 0); draw(); place(); stick();
     }
     function draw() {
       root.position.set(at.x, at.y, at.z); root.rotation.y = at.yaw + ext.turn; P.apply(bones, now, S);
@@ -1037,9 +1039,9 @@
   }
   async function next() { working = true; while (queue.length) { await new Promise(r => setTimeout(r, 24)); await queue.shift()(); } working = false; }
   async function taken(kind, wear) {
-    const THREE = await H.loadThree(), body = create({ THREE, kind }), before = born; body.at.yaw = wear.back ? 1.02 : 0.42; await body.wear(wear); if (!wear.back) body.rest('sit'); const open = () => body.mesh.skeleton.bones[EYES].matrix.elements[5];
+    const THREE = await H.loadThree(), body = create({ THREE, kind }); body.at.yaw = wear.back ? 1.02 : 0.42; await body.wear(wear); if (!wear.back) body.rest('sit'); const open = () => body.mesh.skeleton.bones[EYES].matrix.elements[5];
     // (what it has on its back is better seen while it stands sideways; and nobody blinks in a picture)
-    for (let i = 0; i < 4; i++) body.update(0.45, 0, 0); let wide = open(); for (let i = 0; i < 30 && !(open() >= wide && wide > 0.9); i++) { wide = Math.max(wide, open()); body.update(0.1, 0, 0); } const c = drawn(THREE, body); body.dispose(); born = before; return c;
+    for (let i = 0; i < 4; i++) body.update(0.45, 0, 0); let wide = open(); for (let i = 0; i < 30 && !(open() >= wide && wide > 0.9); i++) { wide = Math.max(wide, open()); body.update(0.1, 0, 0); } const c = drawn(THREE, body); body.dispose(); return c;
   }
   function drawn(THREE, body) {
     const N = PICTURE * 2, { mesh, root } = body, g = mesh.geometry, p = g.attributes.position, n = g.attributes.normal, uv = g.attributes.uv, col = g.attributes.color, m = p.count, v = new THREE.Vector3(), e = new THREE.Vector3(), sheet = mesh.material.map.image, W = sheet.width, D = sheet.height, coat = sheet.getContext('2d').getImageData(0, 0, W, D).data;
