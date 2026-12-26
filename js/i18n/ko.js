@@ -386,6 +386,10 @@ const T = {
   villageNowIn: '이제 아뜰리에 마을에 보여요', villageNowOut: '아뜰리에 마을에는 보이지 않아요', villageNowAll: '이제 누구나 놀러 올 수 있고, 아뜰리에 마을에도 보여요',
   // The lane of neighbours in the garden: js/hall-garden-homes.js
   laneFailed: '지금은 이웃을 불러오지 못했어요.', laneName: '이웃집 골목', laneMore: '더 많은 집', laneEmpty: '이사 올 이웃을 기다려요', laneEmptyText: '아직 빈집이에요. 아뜰리에를 모두에게 열면 이웃이 될 수 있어요.',
+  lotHere: '여기에 내 아뜰리에 짓기', lotAsk: '여기에 지을까요?', lotAskText: '작은 집과 나만 가꾸는 정원이 생겨요. 집 문을 열면 내 아뜰리에가 나와요.', lotForGood: '한 번 지으면 다른 자리로 옮길 수 없어요.',
+  lotYes: '여기에 짓기', lotNo: '더 둘러볼래요', lotBuilt: '내 집이 생겼어요! 문을 열면 내 아뜰리에예요', lotTaken: '방금 다른 분이 고른 자리예요. 다른 빈 집터를 골라 주세요', lotHas: '이미 마을에 내 집이 있어요', lotFailed: '지금은 지을 수 없어요. 잠시 뒤에 다시 눌러 주세요',
+  lotHint: '집마다 다른 분의 아뜰리에가 있어요', lotHintChoose: '마음에 드는 빈 집터로 가 보세요', lotHintHere: '여기에 내 집을 지을 수 있어요', lotTell: '마을에 내 집을 지을 수 있어요. 정원 왼쪽 문으로 가 보세요',
+  lotJoin: '여기에 내 집을 짓고 싶다면', lotJoinText: '로그인하면 이 자리에 작은 집과 나만의 정원이 생겨요. 집 문을 열면 내 아뜰리에가 나와요.',
   // [/atelier village]
   // [atelier letters: 초대장 — js/hall-atelier-letters.js, js/hall-atelier.js, js/hall.js]
   letterLeave: '초대장 남기기', letterOpen: '초대장 보기', letterAsk: '초대장을 남길까요?', letterText: '{name}님에게 ‘내 아뜰리에로 놀러 오세요’라고 적힌 초대장을 두고 가요. 내 이름으로 알림이 가고, 다음에 전시장에 오면 바로 놀러 올 수 있어요.', letterOwner: '이 방 주인',

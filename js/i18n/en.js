@@ -386,6 +386,10 @@ const T = {
   villageNowIn: 'Your atelier is in the village now', villageNowOut: 'Your atelier is not shown in the village', villageNowAll: 'Everyone can come over now, and it is shown in the village',
   // The lane of neighbours in the garden: js/hall-garden-homes.js
   laneFailed: 'The neighbours could not be loaded just now.', laneName: 'Neighbours\' lane', laneMore: 'More homes', laneEmpty: 'Waiting for a neighbour', laneEmptyText: 'Nobody lives here yet. Open your atelier to everyone and you can be a neighbour.',
+  lotHere: 'Build my atelier here', lotAsk: 'Build it here?', lotAskText: 'You get a small house and a garden that only you look after. Its door opens to your atelier.', lotForGood: 'Once it is built it cannot be moved to another place.',
+  lotYes: 'Build it here', lotNo: 'Keep looking', lotBuilt: 'Your house is ready! Its door opens to your atelier', lotTaken: 'Somebody has just chosen this place. Please pick another free one', lotHas: 'You already have a house in the village', lotFailed: 'It cannot be built right now. Please press again in a moment',
+  lotHint: 'Behind every door is somebody’s atelier', lotHintChoose: 'Walk to a free place you like', lotHintHere: 'You can build your house here', lotTell: 'You can build a house in the village. Go through the left gate of the garden',
+  lotJoin: 'Would you like a house here?', lotJoinText: 'Sign in and you get a small house here, with a garden of your own. Its door opens to your atelier.',
   // [/atelier village]
   // [atelier letters: letters of invitation — js/hall-atelier-letters.js, js/hall-atelier.js, js/hall.js]
   letterLeave: 'Leave an invitation', letterOpen: 'Open the letters', letterAsk: 'Leave an invitation?', letterText: 'Leave {name} a letter that says “Come and see my atelier”. They are notified in your name, and can come straight over the next time they are in the hall.', letterOwner: 'the owner of this room',

@@ -16,6 +16,7 @@
 //                             the part of the screen the wardrobe leaves free: this card keeps to the wardrobe's place
 //                'garden'     plant something, or grow it: with the `colors` they have gathered, which stay theirs
 //                'atelier'    go into an atelier of my own
+//                'lot'        build a house in the ateliers' village
 //                'polaroid'   take a photo in the atelier I am visiting
 //                'letter'     leave a letter of invitation in it
 //                'present'    give the artist whose room this is a present; `home`: whoever this atelier belongs to
@@ -87,6 +88,7 @@
     viewFree: ['hallJoinViewFree', 'hallJoinViewFreeText', a => [framed(a.work, 'heart')]],
     garden: ['gardenJoinTitle', 'gardenJoinText', a => (a.colors.length ? [drops(a.colors), plate('sprout', 'mint')] : [plate('sprout', 'mint'), plate('drop', 'butter'), plate('flower', 'pink')])],
     atelier: ['hallJoinAtelier', 'hallJoinAtelierText', () => [plate('sit', 'mint'), plate('home', 'butter'), plate('people', 'pink')]],
+    lot: ['lotJoin', 'lotJoinText', () => [plate('home', 'butter'), plate('sprout', 'mint'), plate('people', 'pink')]],
     polaroid: ['hallJoinPolaroid', 'hallJoinPolaroidText', () => [plate('camera', 'lilac'), plate('heart', 'pink')]],
     letter: ['hallJoinLetter', 'hallJoinLetterText', () => [plate('letter', 'pink'), plate('home', 'butter')]],
     look: ['hallJoinLook', 'hallJoinLookText', a => [drops(a.colors)]],
