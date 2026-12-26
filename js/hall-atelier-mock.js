@@ -9,6 +9,7 @@
 //   &guest                looking on
 //   &village=0            nobody in the village (=1, 2 …: only the first so many of the eight homes: bot-0 I follow, bot-20 a very long name, every other one without a picture, bot-21 nothing in it,
 //                         bot-22 open only to those it follows, me among them); &novillage as before 0078
+//                         (=N is as well how many lots of the village itself are taken: js/hall-mock.js)
 //   &untold               mine is open to all, and I have not been told about the list; =old  as before 0082: not on it, either
 //   &hidden               mine is open to all, and I have taken it off the list
 //   &mail                 two letters of invitation nobody has shown me yet: from bot-0, and from bot-1, whose door is shut to everybody else;
@@ -86,7 +87,8 @@
     const list = () => Object.fromEntries(items().filter(i => owns(i.key)).map(i => [i.key, owns(i.key)]));
     const member = () => { if (!myId()) throw new Error('sign-in required'); };
     const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' || (id === 'bot-22' && myId()) || (myId() && mail.some(l => l.from === id)) ? '' : 'closed'; };
-    H.mockMay = id => !may(id);        // (for a present left there: js/hall-mock.js)
+    H.mockMay = id => !may(id);        // (for a present left there, and for the houses of the village: js/hall-mock.js)
+    H.mockPerson = id => (PEOPLE[id] ? faced(id) : null);
     const listing = () => ({ who: ours().who, listed: params.get('untold') === 'old' ? listed === true : listed !== false, told: listed !== null }), distinct = s => new Set(s.things.map(t => t.key)).size;
     const names = id => (id === member0() ? { id, username: '나', name_en: 'Me' } : { id, username: (PEOPLE[id] || ['도자기굽는밤'])[0], name_en: (PEOPLE[id] || [0, 'Night Potter'])[1] });
     function photosOf(id) {

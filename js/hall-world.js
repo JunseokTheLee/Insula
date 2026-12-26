@@ -51,6 +51,13 @@
 //                   whether somebody is in there now (gone again with every new owner); world.sign: the
 //                   sign at its end, { x, z, r, stand }, or null (THE LANE, js/hall-garden-plan.js). world.homeKept = home => bool:
 //                   set by js/hall.js, nobody else moves in there now; world.shutHome(owner's id): its door did not open
+//   world.lots      the ten lots of an ateliers' village (js/hall-village-plan.js), [] anywhere else: [{ n, state, person, x, z, yaw,
+//                   home }], home: the one of world.homes that stands there. world.setLots(lots, { choosing, room }) says whose they
+//                   are, lots: [{ lot, state, person }] as the database has them; room: the id of the village meant, the one I am
+//                   in if left out — so it can be told before that is opened. Until then a house stands on each, dark
+//                   and without a name. A free lot has neither house nor fence nor door, and is no obstacle. choosing: I may take one
+//                   of the free ones: then they show, and can be pressed. Returns { x, z }, where my doll has to go because
+//                   there is a fence or a house now where it stands, or null. It does what setHomes does in the lane
 //   world.letter    (in an atelier) where letters of invitation stand by the door: { x, z, w, d, h }, or null. Put there by
 //                   js/hall-atelier-letters.js; gone with the room, and whenever that is built anew
 //   world.artAt(x, z)            the art somebody standing there is looking at, or null
@@ -60,13 +67,13 @@
 //                                It keeps clear of doors it is not meant for
 //   world.pick(clientX, clientY) { kind: 'art', art } | { kind: 'seat', seat } | { kind: 'door', door }
 //                                | { kind: 'floor', x, z } | { kind: 'cat', cat } | { kind: 'plant', plant }
-//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'sign', sign } | { kind: 'home', home } | { kind: 'letter' } | null
+//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'sign', sign } | { kind: 'home', home } | { kind: 'lot', lot, x, z } | { kind: 'letter' } | null
 //   world.plants = null          the garden's Hall.plants, while one is in it: what else a tap may hit
 //   world.setPlants([Plant])     what stands in this zone of the garden: from now on one walks round it, and a grown
 //                                big tree has its bench (more places in world.seats) and its sign. Returns { x, z },
 //                                where my doll has to go because something has come up where it stands, or null.
 //                                The benches there are follow from the plants alone, the same for everybody
-//   world.showPlots(on, { taken, flowerOnly })   the free places to plant show themselves
+//   world.showPlots(on, { taken, flowerOnly })   the free places to plant show themselves; in a village those on my own lot
 //   world.setAtelier(state, { grow })   the atelier one is in looks like this from now on. When it has gone up a level it
 //                                is built anew, with grow: the walls glide there. Returns { x, z, up }: by how much
 //                                everything in the room has got other coordinates (the room is centred; move the dolls by
@@ -146,6 +153,7 @@
   const MOST = 120;                                                    // pictures in one room, the newest: more would not fit a phone's memory
   const WIN = (H.window && H.window.SIZE) || null;                     // no window file, no windows
 
+  const V = H.village || null;                                         // nor hall-village-plan.js, no ateliers' village
   const LAND = H.gardenLand || null;                                   // nor this file, no garden
   const HOME = H.atelierRoom || null;                                  // nor this one, no atelier
   const STANDS = H.gardenEasels && H.gardenEasels.INDOORS ? H.gardenEasels : null;      // nor this one, no pictures beside the doors
@@ -460,7 +468,9 @@
     return out;
   }
   // How far a point is from the edge of something on the floor.
-  const gapTo = (b, a) => (b.r ? Math.hypot(a.x - b.x, a.z - b.z) - b.r : Math.hypot(Math.max(0, Math.abs(a.x - b.x) - b.w / 2), Math.max(0, Math.abs(a.z - b.z) - b.d / 2)));
+  // b: round { x, z, r }, square to the room { x, z, w, d }, or a rail from a to b, r thick on either side.
+  const toLine = (px, pz, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz, t = l ? clamp(((px - a.x) * dx + (pz - a.z) * dz) / l, 0, 1) : 0; return Math.hypot(a.x + dx * t - px, a.z + dz * t - pz); };
+  const gapTo = (b, a) => (b.a ? toLine(a.x, a.z, b.a, b.b) - b.r : b.r ? Math.hypot(a.x - b.x, a.z - b.z) - b.r : Math.hypot(Math.max(0, Math.abs(a.x - b.x) - b.w / 2), Math.max(0, Math.abs(a.z - b.z) - b.d / 2)));
 
   // ==================== the world ====================
   function create({ THREE, canvas, stage, stick, settings = {}, reduced }) {
@@ -480,11 +490,11 @@
 
     const world = {
       scene, camera, renderer, room: null, spawn: { x: 0, z: 0, yaw: 0 }, arts: [], seats: [], doors: [],
-      catSpots: [], catWalk: [], gift: null, cats: [], plants: null, onTap: null,
+      catSpots: [], catWalk: [], homes: [], lots: [], sign: null, gift: null, cats: [], plants: null, onTap: null,
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy))); },
       get hand() { return rig.hand; }, get far() { return rig.want; },
-      openRoom, doorTo, setPlants, setHomes, shutHome, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
+      openRoom, doorTo, setPlants, setHomes, setLots, shutHome, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, p.lots ? { ...how, lot: (p.lots.find(k => k.state === 'mine') || { n: 0 }).n } : how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
       picture(work) { const a = byWork.get(work.id); return (a && (a.sharp || a.img)) || null; },
     };
 
@@ -619,7 +629,7 @@
         if (!windowsComing) windowsComing = H.window.create({ THREE, reduced }).then(w => { if (gone) { w.dispose(); return; } windows = w; glaze(); }, e => { console.error('hall window error:', e); });
         await Promise.race([windowsComing, wait(1500)]); if (turn !== opening) return;
       }
-      p = next; p.rooms = rooms; if (p.homes && p.homes.length) { inside = lodgers.slice(); shut = null; due = false; } build(); lodge(); tell(); world.catWalk = p.catWalk || strolls(); place(from, at, back);
+      p = next; p.rooms = rooms; if (p.lots || village.on) { village.on = !!p.lots; readLots(); } if (p.homes && p.homes.length) { inside = lodgers.slice(); shut = null; due = false; } build(); lodge(); tell(); world.catWalk = p.catWalk || strolls(); place(from, at, back);
       const sizes = hangPictures(); lettering(); introduce();
       // With their sizes known the frames need not change under the visitor's eyes. Not worth waiting long for.
       await Promise.race([p.land ? p.land.ready : sizes, wait(1100)]);
@@ -628,6 +638,7 @@
     // What stands is there for the others to ask for.
     function tell() {
       world.room = p.room; world.seats = p.seats; world.catSpots = p.catSpots; world.gift = p.gift || null; world.homes = p.homes || []; world.sign = p.lane ? p.lane.more : null;
+      world.lots = (p.lots || []).map(k => ({ n: k.n, state: k.state, person: k.home.person, x: V.LOTS[k.i].x, z: V.LOTS[k.i].z, yaw: V.LOTS[k.i].yaw, home: k.home }));
       world.arts = p.arts.map(it => it.art); world.doors = [...p.doors, p.den, p.tree, ...world.homes].filter(it => it && it.door).map(it => it.door); ways = graph();
     }
     // Who lives in the houses of the garden's lane, as far as is known: remembered here, for the garden is built anew each time.
@@ -650,11 +661,33 @@
       if (!p || !p.homes) return;
       for (const k of p.homes) {
         const who = inside[k.i] || null, d = k.r - 0.06; k.person = who; const x = k.x + Math.sin(k.yaw) * d, z = k.z + Math.cos(k.yaw) * d;
-        k.door = who && H.atelierPlan ? { id: H.atelierPlan.roomId(who.id), side: true, home: k.i, x, z, yaw: k.yaw, stand: k.stand, title: tr('atelierOf', { name: who.name }), in: { x: k.x, z: k.z }, aside: { x: k.x, z: k.z }, reach: 0.78, berth: 0.86, shown: true } : null;
+        k.door = who && H.atelierPlan ? { id: H.atelierPlan.roomId(who.id), side: true, home: k.i, x, z, yaw: k.yaw, stand: k.stand, title: who.title || tr('atelierOf', { name: who.name }), in: { x: k.x, z: k.z }, aside: { x: k.x, z: k.z }, reach: 0.78, berth: 0.86, shown: true } : null;
       }
+      if (p.lots) try { p.land.lots(p.lots.map(k => k.state), village.choosing); } catch (e) { console.error('hall village homes error:', e); }
       if (p.land && p.land.homes) try { p.land.homes.set(inside.length ? p.homes.map(k => k.person) : []); } catch (e) { console.error('hall garden homes error:', e); }
     }
-    function setHomes(list) { lodgers = (list || []).slice(); moveIn(true); }
+    function setHomes(list) { if (p && p.lots) return; lodgers = (list || []).slice(); moveIn(true); }       // (in a village: setLots)
+    // Whose lots those of the village are, as far as I have been told: remembered here, so that it can be said before the village
+    // is opened. What that means for the ground I walk on and for who is at home.
+    const village = { room: null, lots: [], choosing: false, on: false };
+    function readLots() {
+      const told = p.lots && village.room === p.room.id ? village.lots : [], home = p.rooms.find(r => r.kind === 'atelier' && r.mine); lodgers = []; if (!p.lots) return false;
+      const was = p.lots.map(k => k.state === 'free').join(); if (village.room !== p.room.id) village.choosing = false;
+      for (const k of p.lots) {
+        const q = told.find(o => o && o.lot === k.n), who = q && q.person; k.state = q && /^(mine|open|free)$/.test(q.state) ? q.state : 'shut';
+        lodgers.push(k.state === 'mine' && home ? { ...home.owner, ...who, id: home.owner.id, title: home.title } : k.state === 'open' && who ? who : null);
+      }
+      if (p.lots.map(k => k.state === 'free').join() === was) return false;
+      const there = p.lots.filter(k => k.state !== 'free'); p.blocks = [...standing(), ...(p.grown || [])]; p.pots = [...p.pots.filter(k => k.kind !== 'house'), ...there.map(k => k.pot)]; return true;
+    }
+    // Everything that is in the way but what has grown.
+    const standing = () => (p.lots ? [...p.fixed, ...p.lots.flatMap(k => (k.state === 'free' ? [] : k.blocks))] : p.first.blocks);
+    function setLots(list, { choosing = false, room = p && p.room.id } = {}) {
+      Object.assign(village, { room, lots: (list || []).slice(), choosing: !!choosing }); if (!p || !p.lots || !root || p.room.id !== room) return null;
+      const other = readLots(); moveIn(true); return other ? aside() : null;
+    }
+    // Where my doll has to go when something stands where it does.
+    function aside() { if (!rig.me || rig.me.seated || rig.fresh) return null; const s = settle(rig.me.x, rig.me.z); return Math.hypot(s.x - rig.me.x, s.z - rig.me.z) > 0.03 ? s : null; }
     // Whether somebody is in there at the moment: in each house, and in my own atelier.
     function setInside(list, mine) {
       if (!p || !p.homes || !p.homes.length) return;
@@ -676,7 +709,7 @@
       for (const x of trash) { x.dispose(); if (x.isCanvasTexture) x.image.width = x.image.height = 0; }
       for (const m of kept.values()) if (m.map) m.map = m.lightMap = null;
       trash = []; root = null; p = null; byWork.clear(); ways = null;
-      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.homes = []; world.gift = world.sign = world.letter = world.room = null;
+      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.homes = []; world.lots = []; world.gift = world.sign = world.letter = world.room = null;
     }
     const farWindow = () => p.windows.find(it => it.wall === p.walls[0]);
     // Into an artist's room one comes looking at whose room it is: at the edge between the words on the wall and the
@@ -752,9 +785,8 @@
       const first = p.first, g = LAND.grown(plants, Number(settings.gardenBenchGap) || 6, first.benches), way = JSON.stringify(g.blocks), props = JSON.stringify([g.benches.map(b => b.id), g.signs.map(s => [s.x, s.plant.count, s.plant.owner])]);
       // Whoever sits below a tree goes on sitting on the same place, whatever grows elsewhere.
       if (first.props !== props) { first.props = props; const old = p.benches; p.benches = [...first.benches, ...g.benches.map(b => old.find(o => o.id === b.id) || b)]; world.seats = p.seats = p.benches.flatMap(b => b.seats); p.land.furnish(g); }
-      if (first.ways === way) return null; first.ways = way; p.blocks = [...first.blocks, ...g.blocks]; ways = graph();
-      if (!rig.me || rig.me.seated || rig.fresh) return null;
-      const s = settle(rig.me.x, rig.me.z); return Math.hypot(s.x - rig.me.x, s.z - rig.me.z) > 0.03 ? s : null;
+      if (first.ways === way) return null; first.ways = way; p.grown = g.blocks; p.blocks = [...standing(), ...g.blocks]; ways = graph();
+      return aside();
     }
 
     // An atelier in which something has been put up, moved or taken away; and one that has grown.
@@ -1266,6 +1298,11 @@
       for (let turn = 0; turn < 6; turn++) {
         let pushed = false; x = clamp(x, -mx, mx); z = clamp(z, -mz, mz);
         for (const b of p.blocks) {
+          if (b.a) {
+            // A rail: straight away from it; whoever stands right on it, to the side it is on already.
+            const lx = b.b.x - b.a.x, lz = b.b.z - b.a.z, l = lx * lx + lz * lz, t = clamp(((x - b.a.x) * lx + (z - b.a.z) * lz) / l, 0, 1), cx = b.a.x + lx * t, cz = b.a.z + lz * t, dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz), need = b.r + r; if (d >= need - 1e-4) continue;
+            const k = Math.sqrt(l), nx = d > 1e-4 ? dx / d : -lz / k, nz = d > 1e-4 ? dz / d : lx / k; x = cx + nx * need; z = cz + nz * need; pushed = true; continue;
+          }
           if (b.r) {
             const dx = x - b.x, dz = z - b.z, d = Math.hypot(dx, dz), need = b.r + r; if (d >= need - 1e-4) continue;
             const k = d > 1e-4 ? need / d : 0; x = k ? b.x + dx * k : b.x + need; z = k ? b.z + dz * k : b.z; pushed = true; continue;
@@ -1292,8 +1329,12 @@
     // Corners to walk round, and which of them see each other: worked out once a room. A door is walked round too, or
     // somebody on the way to a picture would be swept into the next room.
     let ways = null;
-    function pointToSegment(px, pz, a, b) { const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz, t = l ? clamp(((px - a.x) * dx + (pz - a.z) * dz) / l, 0, 1) : 0; return Math.hypot(a.x + dx * t - px, a.z + dz * t - pz); }
+    const pointToSegment = toLine, turns = (a, b, c) => (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
     function clears(a, b, block, r) {
+      if (block.a) {
+        const { a: c, b: d } = block, need = block.r + r; if (turns(a, b, c) * turns(a, b, d) < 0 && turns(c, d, a) * turns(c, d, b) < 0) return false;
+        return pointToSegment(a.x, a.z, c, d) >= need && pointToSegment(b.x, b.z, c, d) >= need && pointToSegment(c.x, c.z, a, b) >= need && pointToSegment(d.x, d.z, a, b) >= need;
+      }
       if (block.r) return pointToSegment(block.x, block.z, a, b) >= block.r + r;
       const hw = block.w / 2, hd = block.d / 2; let t0 = 0, t1 = 1, hit = true;
       for (const [o, d, h] of [[a.x - block.x, b.x - a.x, hw], [a.z - block.z, b.z - a.z, hd]]) {
@@ -1310,7 +1351,9 @@
     function graph() {
       const berths = world.doors.map(d => ({ x: d.x, z: d.z, r: (d.berth || DOOR_BERTH) - H.BODY_R, door: true })), all = [...p.blocks, ...berths], nodes = [];
       const free = q => { const s = settle(q.x, q.z); return Math.hypot(s.x - q.x, s.z - q.z) < 0.02 && !berths.some(b => Math.hypot(q.x - b.x, q.z - b.z) < b.r + H.BODY_R); };
+      for (const k of p.lots || []) if (k.state !== 'free') for (const q of k.nodes) if (free(q)) nodes.push({ x: q.x, z: q.z });
       for (const b of all) {
+        if (b.a) continue;                           // one turns at the ends of a fence, which are among those
         const add = (x, z) => { const q = { x, z }; if (free(q)) nodes.push(q); }, R = H.BODY_R + 0.035;
         if (b.r) { const n = b.r > 0.6 ? 12 : 6, k = (b.r + R) / Math.cos(Math.PI / n); for (let i = 0; i < n; i++) add(b.x + Math.cos((i + 0.5) * TAU / n) * k, b.z + Math.sin((i + 0.5) * TAU / n) * k); }
         else for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(b.x + sx * (b.w / 2 + R), b.z + sz * (b.d / 2 + R));
@@ -1528,7 +1571,7 @@
         let from = 0; for (const [q, to] of H.xmas.STEPS) { const t = box(k.x - q, from, k.z - q, k.x + q, to, k.z + q); from = to; if (t < 0) continue; const x = o.x + v.x * t - k.x, z = o.z + v.z * t - k.z, d = Math.hypot(x, z) || 1, far = k.r + H.BODY_R + 0.12; take(t, { kind: 'floor', x: k.x + x / d * far, z: k.z + z / d * far }); }
       }
       const veiled = (kind, i) => !!p.land && !!p.land.homes && p.land.homes.away(kind, i);      // between the camera and me: seen through, and pressed through
-      for (const k of p.homes || []) { if (veiled('home', k.i)) continue; const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, 2.5, k.z + k.r); if (t >= 0) take(t, k.door ? { kind: 'door', door: k.door } : { kind: 'home', home: k }); }
+      for (const k of p.homes || []) { if (veiled('home', k.i) || (p.lots && p.lots[k.i].state === 'free')) continue; const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, 2.5, k.z + k.r); if (t >= 0) take(t, k.door ? { kind: 'door', door: k.door } : { kind: 'home', home: k }); }
       for (const k of p.pots) if (k.kind !== 'xmas' && k.kind !== 'house') { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || (k.kind === 'small' ? 0.5 : 1.15), k.z + k.r); if (t >= 0) take(t, null); }
       if (p.level) {
         const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, { kind: 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
@@ -1548,8 +1591,15 @@
         if (in2 >= 0) take(along - Math.sqrt(in2), { kind: 'cat', cat: c });
       }
       if (p.land && world.plants) { const k = world.plants.pick(o, v); if (k && k.plant) take(k.t, { kind: 'plant', plant: k.plant }); }
-      if (v.y < -1e-4) { const t = -o.y / v.y, x = o.x + v.x * t, z = o.z + v.z * t; if (Math.abs(x) < p.W / 2 && Math.abs(z) < p.D / 2) take(t, { kind: 'floor', x, z }); }
+      if (v.y < -1e-4) { const t = -o.y / v.y, x = o.x + v.x * t, z = o.z + v.z * t; if (Math.abs(x) < p.W / 2 && Math.abs(z) < p.D / 2) take(t, freeLot(x, z) || { kind: 'floor', x, z }); }
       return hit;
+    }
+
+    // A free lot of the village, while I am looking for one.
+    function freeLot(x, z) {
+      if (!p.lots || !village.choosing) return null; const { YARD, HOUSE } = V;
+      const i = p.lots.findIndex((k, j) => { const l = V.LOTS[j], c = Math.cos(l.yaw), s = Math.sin(l.yaw), dx = x - l.x, dz = z - l.z, d = -s * dx - c * dz; return k.state === 'free' && Math.abs(c * dx - s * dz) < YARD.w / 2 && d > 0 && d < HOUSE.d + HOUSE.deep / 2; });
+      return i < 0 ? null : { kind: 'lot', lot: world.lots[i], x, z };
     }
 
     // ==================== input ====================

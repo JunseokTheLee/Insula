@@ -32,6 +32,14 @@
 //   ?mock&garden&poor  none of the plants is mine: the next one is my first
 //   ?mock&garden&tended=N   every grown plant has been given paint N times already (without it a few have: mine 0, 3, 12, 20,
 //                      35 times in turn); &notend: a grown plant takes paint only once it is picked, as before 0076
+//   ?mock&garden&village=N     the ateliers' village (js/hall-village-plan.js) with N of its lots taken, 5 without it, one of them mine
+//                      (lot 3); from ten on there is a second one, and so on; =full  the first is full, three live in the second.
+//                      Some may be entered, some are shut (those with a plate have the names of the strollers and of the list
+//                      of ateliers). Their yards have plants, of mine two; with &garden=full all but one place of mine.
+//                      &nolot: I have none yet (nor has &guest); &room=village, village-2 begins there; &nolots: there is no
+//                      village, the garden has its lane. The village needs ateliers: with &novillage, which means that there is
+//                      no list of them (js/hall-atelier-mock.js), it is there with &atelier only
+//                      The rules are those of updates/0093_village.sql
 //   ?mock&garden&guest I am not signed in: paint in this browser, looking on, no planting
 //                      The database of the garden is played here, with the rules of updates/0063_garden.sql, for
 //                      as long as the page is open; js/hall-garden-data.js is the real one. Two tabs share what
@@ -60,8 +68,10 @@
     // The page has read its options by now, and holds the very object that is changed here.
     const settings = await getSiteSettings(); H.mockGarden = settings.gardenEnabled = params.has('garden') && !!H.gardenPlan;
     settings.hallChristmas = params.has('xmas'); settings.hallChristmasUntil = params.get('xmas') === 'over' ? '2020-01-06' : '2099-01-06';
+    const ateliers = !!H.atelierPlan && (params.has('atelier') || (settings.gardenEnabled && !params.has('novillage')) || /^atelier/.test(params.get('room') || ''));
+    settings.villageEnabled = H.mockLots = !!settings.gardenEnabled && ateliers && !!H.village && !params.has('nolots');
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
-    if (H.atelierPlan && (params.has('atelier') || (settings.gardenEnabled && !params.has('novillage')) || /^atelier/.test(params.get('room') || ''))) {
+    if (ateliers) {
       await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `/js/hall-atelier-mock.js?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); });
       H.startAtelierMock(params, settings, () => me.id);
     }
@@ -217,7 +227,7 @@
           }
           if ((b.wait -= dt) > 0) return;
           if (s.seat) { s.seat = null; s.eat = null; tell(); }
-          const seat = Math.random() < 0.25 ? any(w.seats) : null, art = ((w.room.kind !== 'garden' || Math.random() < 0.4) && any(w.arts)) || (settings.gardenEnabled && beside(any(H.gardenPlan.PLOTS))); if (!art && !seat) return;
+          const seat = Math.random() < 0.25 ? any(w.seats) : null, art = ((w.room.kind !== 'garden' || Math.random() < 0.4) && any(w.arts)) || (settings.gardenEnabled && (w.room.village ? before(any(H.village.LOTS)) : beside(any(H.gardenPlan.PLOTS)))); if (!art && !seat) return;
           b.end = seat ? { x: seat.x, z: seat.z + 0.6, seat: seat.id } : { x: art.stand.x + (Math.random() - 0.5) * 1.2, z: art.stand.z + (Math.random() - 0.5) * 0.6, yaw: art.stand.yaw };
           b.path = w.route(s.x, s.z, b.end.x, b.end.z);
         };
@@ -227,6 +237,8 @@
     };
   };
 
+  // Before somebody's fence, looking in.
+  const before = lot => ({ stand: { ...H.village.at(lot, 0, -0.8), yaw: lot.yaw } });
   // A place to stand by a plot, looking at it.
   function beside(q) { const a = Math.random() * 6.28, r = H.gardenPlan.ROOM[q.size].block + 0.9, x = q.x + Math.cos(a) * r, z = q.z + Math.sin(a) * r; return { stand: { x, z, yaw: H.util.heading(x, z, q.x, q.z) } }; }
 
@@ -269,14 +281,39 @@
       const free = [...P.PLOTS], put = (size, kind, stage, i) => { const at = free.findIndex(q => q.size === size); if (at >= 0) stand(2, free.splice(at, 1)[0].n, kind, stage, i % PEOPLE.length); };
       put('big', 'rainbow', 99, 0); put('big', 'cherry', 3, 1); put('big', 'zelkova', 5, 2); KINDS.filter(k => k.size !== 'big').forEach((k, i) => put(P.ON[k.size], k.key, 99, i));
     } else [[1, 'cherry', 99, 0], [4, 'tangerine', 3, 'me'], [8, 'apple', 99, 3], [11, 'lemon', 2, 4], [13, 'hydrangea', 99, 1], [18, 'rose', 2, 6], [22, 'daisy', 99, 'me'], [23, 'violet', 1, 2], [25, 'tulip', 99, 5], [27, 'dandelion', 99, 7], [37, 'sunflower', 2, 8], [40, 'poppy', 99, 0], [57, 'forgetmenot', 1, 'me'], [59, 'lavender', 2, 4], [64, 'clover', 99, 1]].forEach(([plot, kind, stage, who]) => stand(1, plot, kind, stage, who));
+
+    // ---- the village ----
+    // Who lives where: lot number (through all villages, from 0) → 'me', somebody of js/hall-atelier-mock.js, or my id in another tab.
+    const V = H.village, homes = new Map(), asks = asked.get('village') || '', many = asks === 'full' ? 13 : /^\d+$/.test(asks) ? Math.min(60, Number(asks)) : 5;
+    const NEIGHBOURS = ['bot-0', 'bot-1', 'bot-2', 'bot-20', 'bot-22', 'bot-4', 'bot-3', 'bot-23', 'bot-24', 'bot-21'], ORDER = [2, 3, 1, 6, 8, 0, 4, 7, 9, 5];
+    if (H.mockLots) {
+      const alone = asked.has('nolot') || asked.has('guest') || fresh; let who = 0;
+      for (let i = 0; i < many; i++) homes.set(Math.floor(i / 10) * 10 + ORDER[i % 10], !i && !alone ? 'me' : NEIGHBOURS[who++] || `bot-${29 + who}`);
+      for (const [no, owner] of homes) V.spots(no % 10 + 1).forEach((q, k) => {
+        if (owner === 'me' ? poor || (whole ? k === 3 : k !== 0 && k !== 4) : !whole && (no + k) % 3 === 0) return;
+        const [kind, stage] = next(q.size); stand(V.zone(Math.floor(no / 10) + 1), q.n, kind, owner === 'me' && !whole ? (k ? 2 : 99) : stage, owner);
+      });
+    }
+    const lotAt = (village, lot) => (village - 1) * 10 + lot - 1, ownLot = () => { for (const [no, o] of homes) if (myId() && (o === 'me' || o === me0())) return { village: Math.floor(no / 10) + 1, lot: no % 10 + 1 }; return null; };
+    const villages = () => { const last = Math.max(0, ...[...homes.keys()].map(no => Math.floor(no / 10))); return last + 1 + (Array.from({ length: 10 }, (_, i) => last * 10 + i).every(no => homes.has(no)) ? 1 : 0); };
+    // Every fifth of those further on would rather not be on a list.
+    const mayGo = id => !!H.mockMay && H.mockMay(id) && !(Number(id.slice(4)) >= 30 && Number(id.slice(4)) % 5 === 0);
+    const person = id => (H.mockPerson && H.mockPerson(id)) || { id, username: PEOPLE[Number(id.slice(4)) % PEOPLE.length][0], name_en: PEOPLE[Number(id.slice(4)) % PEOPLE.length][1], avatar: null };
+    function lotOf(village, lot) {
+      const o = homes.get(lotAt(village, lot)), mine = !!o && !!myId() && (o === 'me' || o === me0());
+      const state = !o ? 'free' : mine ? 'mine' : o.startsWith('bot-') && mayGo(o) ? 'open' : 'shut'; return { lot, state, person: mine ? { id: me0(), username: '나', name_en: 'Me', avatar: null } : state === 'open' ? person(o) : null };
+    }
+
     // All but full: what the last few artworks would have given.
     if (!fresh) for (let i = 0; i < need() - 1; i++) { paint.works.push(FAKE + i); paint.colors.push(PALETTES[4][i % 6], PALETTES[(i * 3) % 8][1]); }
 
     // ---- other tabs ----
     const me0 = () => myId() || '', line = window.BroadcastChannel ? new BroadcastChannel('weavo-garden-mock') : null, isMine = p => !!myId() && (p.owner === 'me' || p.owner === me0());
     const send = p => { if (line) line.postMessage({ plant: { ...p, owner: p.owner === 'me' ? me0() : p.owner }, works: works.get(p.id) }); };
+    let chose = null;                              // the lot I have chosen in this tab: the others find it taken
     if (line) line.onmessage = ({ data: m }) => {
-      if (m.hello) { for (const p of plants) if (p.id > 1000) send(p); return; }
+      if (m.hello) { for (const p of plants) if (p.id > 1000) send(p); if (chose != null) line.postMessage({ lot: chose, owner: me0() }); return; }
+      if (m.owner) { if (!homes.has(m.lot)) homes.set(m.lot, m.owner); return; }
       const p = m.plant, i = plants.findIndex(o => o.zone === p.zone && o.plot === p.plot);
       if (i < 0) plants.push(p); else if (plants[i].id === p.id && (plants[i].stage < p.stage || plants[i].tended < p.tended)) plants[i] = { ...p, owner: plants[i].owner }; else return;
       works.set(p.id, m.works);
@@ -284,12 +321,12 @@
     if (line) line.postMessage({ hello: true });
 
     // ---- its functions ----
-    const zones = () => { const last = Math.max(1, ...plants.map(p => p.zone)); return Math.min(99, last + (full(last) ? 1 : 0)); };
+    const zones = () => { const last = Math.max(1, ...plants.map(p => p.zone).filter(z => z < 100)); return Math.min(99, last + (full(last) ? 1 : 0)); };
     const full = n => { const here = plants.filter(p => p.zone === n), beds = P.PLOTS.filter(q => q.size === 'flower'); return here.length * 5 >= P.PLOTS.length * 4 || here.filter(p => P.plot(p.plot).size === 'flower').length * 5 >= beds.length * 4 || here.filter(p => /^(tree|big)$/.test(P.plot(p.plot).size)).length * 5 >= P.PLOTS.filter(q => /^(tree|big)$/.test(q.size)).length * 4; };
     const state = () => ({ paint: { works: [...paint.works], colors: [...paint.colors], need: need(), seconds: seconds(), full: paint.works.length >= need(), charge: paint.charge }, first: !plants.some(isMine) });
     const json = p => {
       if (!p) return null;
-      const who = isMine(p) ? { id: me0(), username: '나', name_en: 'Me' } : typeof p.owner === 'number' ? { id: `mock-person-${p.owner}`, username: PEOPLE[p.owner][0], name_en: PEOPLE[p.owner][1] } : { id: String(p.owner), username: '옆 탭의 나', name_en: 'Me next door' };
+      const who = isMine(p) ? { id: me0(), username: '나', name_en: 'Me' } : typeof p.owner === 'number' ? { id: `mock-person-${p.owner}`, username: PEOPLE[p.owner][0], name_en: PEOPLE[p.owner][1] } : p.zone > 100 && !(String(p.owner).startsWith('bot-') && mayGo(p.owner)) ? { id: null, username: null, name_en: null } : String(p.owner).startsWith('bot-') ? (({ avatar, ...o }) => o)(person(p.owner)) : { id: String(p.owner), username: '옆 탭의 나', name_en: 'Me next door' };
       return { id: p.id, zone: p.zone, plot: p.plot, kind: p.kind, stage: p.stage, max: p.max, colors: [...p.colors], seed: p.seed, mine: isMine(p), owner: who, count: new Set(works.get(p.id)).size, ...(p.tended && { tended: p.tended, posies: [...p.posies] }) };
     };
     const byId = id => plants.find(p => p.id === id);
@@ -301,8 +338,19 @@
       return KINDS.filter(k => sizes.includes(k.size)).map(k => [(score(k) + 0.08) * (0.4 + Math.random()), k]).sort((a, b) => b[0] - a[0])[0][1];
     }
     const refuse = (reason, more) => ({ ...state(), ok: false, reason, ...more }), member = () => { if (!myId()) throw new Error('sign-in required'); };
+    const there = () => ({ villages: villages(), mine: ownLot() });
     const rpc = {
-      garden_zone: ({ p_zone: n }) => (n >= 1 && n <= zones() ? { ok: true, zone: n, zones: zones(), plants: plants.filter(p => p.zone === n).map(json), reason: null } : { ok: false, zone: n, zones: zones(), plants: [], reason: 'place' }),
+      village: ({ p_village: n }) => {
+        const more = { ...there(), zones: zones(), village: n }, none = { ...more, lots: [], plants: [] }; if (!H.mockLots) return { ok: false, villages: 0, mine: null, zones: zones(), village: n, lots: [], plants: [], reason: 'off' };
+        return n == null ? { ...none, ok: true, reason: null } : n < 1 || n > more.villages ? { ...none, ok: false, reason: 'place' } : { ...more, ok: true, lots: V.LOTS.map(l => lotOf(n, l.n)), plants: plants.filter(p => p.zone === V.zone(n)).map(json), reason: null };
+      },
+      village_settle: ({ p_village: n, p_lot: lot }) => {
+        member(); const had = ownLot(), no = reason => ({ ok: false, mine: ownLot(), reason }); if (!H.mockLots) return no('off');
+        if (had) return had.village === n && had.lot === lot ? { ok: true, mine: had, reason: null } : no('has');
+        if (!(n >= 1 && n <= villages() && lot >= 1 && lot <= 10)) return no('place'); if (homes.has(lotAt(n, lot))) return no('taken');
+        chose = lotAt(n, lot); homes.set(chose, 'me'); if (line) line.postMessage({ lot: chose, owner: me0() }); return { ok: true, mine: ownLot(), reason: null };
+      },
+      garden_zone: ({ p_zone: n }) => (n >= 1 && n <= zones() ? { ok: true, zone: n, zones: zones(), plants: plants.filter(p => p.zone === n).map(json), reason: null, ...(H.mockLots && { village: there() }) } : { ok: false, zone: n, zones: zones(), plants: [], reason: 'place' }),
       garden_plant: ({ p_id: id }) => json(byId(id)),
       garden_card: ({ p_plant: id }) => { const p = byId(id); return p ? { ok: true, plant: json(p), works: [...new Set([...works.get(id)].reverse().map(w => (w >= FAKE ? real[w % real.length] : w)))].filter(Boolean), reason: null } : { ok: false, plant: null, works: [], reason: 'none' }; },
       garden_me: () => { member(); return { ...state(), ok: true, flower }; },
@@ -328,8 +376,8 @@
           }
           twice = twice && p.stage + 1 < p.max; p.stage += twice ? 2 : 1; p.colors = [...p.colors, ...paint.colors].slice(-14);
         } else {
-          const q = P.plot(plot), first = state().first;
-          if (!q || !(zone >= 1 && zone <= zones()) || (first && q.size !== 'flower')) return refuse('place', { plant: null });
+          const q = P.plot(plot), first = state().first, home = zone > 100 && H.mockLots ? ownLot() : null;
+          if (!q || !(zone > 100 ? home && V.zone(home.village) === zone && q.lot === home.lot : zone >= 1 && zone <= zones() && plot <= 100) || (first && q.size !== 'flower')) return refuse('place', { plant: null });
           if (plants.some(o => o.zone === zone && o.plot === plot)) return refuse('taken', { plant: null });
           const k = kindFor(q.size !== 'flower' ? [q.size] : first ? ['small'] : ['small', 'large'], paint.colors);
           p = { id: 1001 + Math.floor(Math.random() * 9e8), zone, plot, kind: k.key, stage: (twice = twice && steps(k.size) > 2) ? 2 : 1, max: steps(k.size), colors: paint.colors.slice(-14), seed: Math.floor(Math.random() * 2147483647), owner: 'me', tended: 0, posies: [] };
