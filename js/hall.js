@@ -1146,12 +1146,12 @@
     // (In an atelier one of the three places is kept for what can be done there: furnishing it, or a photograph.)
     // So is one for the way into the room of the artist whose picture I stand before, and for building on a free lot of the village.
     const play = pads.offer(rest && !eating && !moving);         // (first: on a pad there is no picture before me)
-    // Beside the cat of the house I visit it comes first, after saying hello.
-    const tame = rest && !eating && !moving && !anyOpen() && !!life.host, paws = tame ? life.offer(clamp(3 - !!pal, 0, 2)) || 0 : 0; if (tame && 3 - !!pal - paws < 1) snacks.n = 0;
+    // At the door the ways out come first; beside the cat of the house I visit, that, after saying hello.
+    const exit = rest && !eating && !moving && !m.seat && !anyOpen() ? atDoor(m) : null, tame = !exit && rest && !eating && !moving && !anyOpen() && !!life.host, paws = tame ? life.offer(clamp(3 - !!pal, 0, 2)) || 0 : 0; if (tame && 3 - !!pal - paws < 1) snacks.n = 0;
     const lead = rest && !eating && !moving && !m.seat ? leadTo() : null, artist = rest && !eating && atBox(), plot = rest && !eating && !moving && !!village.wants && village.wants(), give = tame && 3 - !!pal - paws - !!snacks.n < 1 ? false : artist || (!!friend && mine.ready && !((atelier.here || lead || plot) && pal && snacks.n) && spare()), stray = !!cat && !life.on && !cat.eating && !eating;
     // There is room for three, saying hello first: that one is gone when it has been pressed. A cat can still be
     // tapped to stroke it, and fed from the menu.
-    const exit = rest && !eating && !moving && !m.seat && !anyOpen() ? atDoor(m) : null, exits = exit ? clamp(3 - !!pal - !!snacks.n - !!give, 0, 1 + exit.more) : 0;
+    const exits = exit ? clamp(3 - !!pal - !!snacks.n - !!give, 0, 1 + exit.more) : 0;
     let left = 3 - !!pal - !!lead - !!snacks.n - !!give - plot - exits; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
     // (What can be done with a cat, js/hall-cat-life.js: two at most, and in an atelier one place stays free for furnishing it.)
     const kin = tame ? paws : life.offer(rest && !eating && !moving && !anyOpen() ? clamp(left - (atelier.here ? 1 : 0), 0, 2) : 0) || 0; left -= kin;
