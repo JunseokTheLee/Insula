@@ -121,6 +121,8 @@
 //   world.enabled = true|false   false: ignore input (a panel is open)
 //   world.picture(work)          the loaded picture of a work, an <img> or a <canvas>, or null (for picking colours)
 //   world.busy                   true while the room still moves by itself (camera glide, picture fading in)
+//   world.sky                    what the changing sky (js/hall-sky-plan.js) is like at this moment, or null where that is switched off.
+//                                The same object every frame: read it, do not keep it
 //   world.update(dt), world.render(), world.resize(), world.dispose()
 //
 // Hall.world.plan(room, rooms, settings) -> the ground plan alone, plain numbers (used here and by tests)
@@ -144,6 +146,10 @@
 //   into its colours, equally bright on every wall. The scene's lamps are for
 //   what moves (dolls, cat, flowers), and the sun turns with the camera so that
 //   those are sunlit from whichever side one looks.
+//   Outdoors evening, night and rain are one colour laid over the finished picture (THE CHANGING SKY, below), which costs a draw
+//   call and leaves every model as it is. What is see-through is drawn after it and keeps its own colours: such a thing
+//   leaves no depth, so a speech bubble before the horizon would be dark only as far as there is land behind it. The
+//   pictures on the easels come after it as well, being works of art.
 //   A wall and everything on it are measured in the wall's own space: u to the
 //   right along it as seen from the room, y up, d into the room.
 "use strict";
@@ -167,6 +173,7 @@
   const STALL = { off: 2.1, d: 0.78, turn: [0.16, 0.42], w: 1.56, deep: 1.2, out: 2.1, aside: 1.2, side: 1.4, L: 2.2 };
   const MOST = 120;                                                    // pictures in one room, the newest: more would not fit a phone's memory
   const WIN = (H.window && H.window.SIZE) || null;                     // no window file, no windows
+  const AT = H.sky ? H.sky.TINT_AT : -20;                              // when in a frame the colour of the sky is laid over the rest
 
   const V = H.village || null;                                         // nor hall-village-plan.js, no ateliers' village
   const LAND = H.gardenLand || null;                                   // nor this file, no garden
@@ -519,7 +526,7 @@
 
     const world = {
       scene, camera, renderer, room: null, spawn: { x: 0, z: 0, yaw: 0 }, arts: [], seats: [], doors: [],
-      catSpots: [], catWalk: [], homes: [], lots: [], sign: null, gift: null, cats: [], plants: null, onTap: null,
+      catSpots: [], catWalk: [], homes: [], lots: [], sign: null, gift: null, cats: [], plants: null, onTap: null, sky: null,
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy) || (p.yards && p.yards.busy))); },
       get hand() { return rig.hand; }, get far() { return rig.look ? yardDist(rig.look) * rig.lz : rig.want; },
@@ -784,7 +791,7 @@
       if (!root) return;
       for (const it of p.windows) if (it.pane) { it.pane.parent.remove(it.pane); panes.push(it.pane); it.pane = null; }
       if (p.words) { p.words.group.removeFromParent(); p.words.dispose(); }
-      if (p.land) p.land.dispose(); if (p.yards) p.yards.dispose(); rig.look = rig.over = null; rig.lk = 0; scene.background = INDOORS;
+      noWeather(); if (p.land) p.land.dispose(); if (p.yards) p.yards.dispose(); rig.look = rig.over = null; rig.lk = 0; scene.background = INDOORS;
       dropPictures(); scene.remove(root);
       // Canvases count against a tight limit on iPhones until the collector comes round: emptied at once.
       for (const x of trash) { x.dispose(); if (x.isCanvasTexture) x.image.width = x.image.height = 0; }
@@ -855,7 +862,7 @@
     function build() {
       world.post = p.post && p.room.den ? { ...p.post, id: p.room.den.id, mine: !!p.room.den.mine, title: p.room.den.title } : null;        // (before `tell`: the signpost is built with the room)
       root = new THREE.Group(); scene.add(root);
-      if (p.room.kind === 'garden') { scene.background = SKY; p.land = LAND.build({ THREE, p, root, tools, reduced }); for (const it of p.arts) { it.ratio = ratios.get(it.work.id) || 0.8; byWork.set(it.work.id, it); frame(it); } if (p.tree) root.add(HOME.growTree({ THREE, tools, at: p.tree, title: p.tree.room.title })); still(); return; }
+      if (p.room.kind === 'garden') { scene.background = SKY; p.land = LAND.build({ THREE, p, root, tools, reduced }); for (const it of p.arts) { it.ratio = ratios.get(it.work.id) || 0.8; byWork.set(it.work.id, it); frame(it); it.pic.renderOrder = UNVEILED; } if (p.tree) root.add(p.trunk = HOME.growTree({ THREE, tools, at: p.tree, title: p.tree.room.title })); still(); weather(); return; }
       if (p.room.kind === 'atelier') { p.land = HOME.build({ THREE, p, root, tools, reduced }); glaze(); still(); return; }
       const skin = paintWalls();
       for (const w of p.walls) buildFace(w, root, skin, true);
@@ -919,7 +926,7 @@
     function buildEasels() {
       const shader = (kind, o) => ownMat(kind, new THREE.ShaderMaterial(o));
       p.easels = STANDS.build({ THREE, tools, shader, items: p.stalls, root, reduced, shape: STANDS.INDOORS, bow: it => tintOf(it.door.tint)[1] });
-      for (const it of p.stalls) { it.ratio = ratios.get(it.work.id) || 0.8; byWork.set(it.work.id, it); frame(it); it.art.side = STALL.side; }
+      for (const it of p.stalls) { it.ratio = ratios.get(it.work.id) || 0.8; byWork.set(it.work.id, it); frame(it); it.art.side = STALL.side; it.pic.renderOrder = UNVEILED; }
     }
     // A wall, or one face of a free-standing one: the plaster with its openings, skirting, frames, doors.
     function buildFace(w, parent, skin, outer) {
@@ -933,7 +940,7 @@
       for (let i = 0; i < xy.count; i++) uv.setXY(i, ...skin.uv(w, xy.getX(i), xy.getY(i)));
       g.add(new THREE.Mesh(plaster, skin.mat));
 
-      const { lit, plain, mesh } = pair();
+      const { lit, plain, mesh } = pair(), far = tools.beyond = doors.length ? pair() : null;
       // Skirting, broken by the doors.
       let from = -half; for (const it of [...doors, null]) { const to = it ? it.u - wide(it) - 0.13 : half; if (to - from > 0.05) { lit.box((from + to) / 2, 0.085, 0.045, to - from, 0.17, 0.09, 0xcb8d47); lit.box((from + to) / 2, 0.182, 0.035, to - from, 0.024, 0.07, 0xe0a55c); } if (it) from = it.u + wide(it) + 0.13; }
       if (outer) {
@@ -944,7 +951,7 @@
         for (const k of [-1, 1]) plain.box(k * (half + over - 0.01), w.h / 2, -WALL.t / 2, 0.02, w.h, WALL.t, 0xf3d6ab);
       }
       for (const it of doors) if (it.kind === 'gate') LAND.glimpse(tools, it, lit, plain); else buildDoor(it, g, lit, plain);
-      const m = mesh(); if (m) g.add(m);
+      const m = mesh(); if (m) g.add(m); const view = far && far.mesh(); if (view) { if (H.skyPaint) view.material = p.beyond || (p.beyond = ownMat('beyond', H.skyPaint.beyond(THREE))); g.add(view); }
 
       // Frames (frameMaterial). A door shows one picture of the room behind it.
       const hung = [...arts, ...doors.filter(it => it.peek)];
@@ -976,7 +983,7 @@
       // the side that fewer people can look into, unless the little room of a door close by is there.
       const beside = s => Math.min(3.9, ...w.items.filter(o => isDoor(o) && o.room && (o.u - u) * s > 0).map(o => Math.abs(o.u - u))), l = beside(-1), r = beside(1), s = l === r ? (u > 0 ? -1 : 1) : l > r ? -1 : 1, more = clamp(Math.max(l, r) - 2.95, 0, 0.45);
       const hw = 1.4, cx = u + s * more / 2, wide = hw * 2 + more, side = k => u + k * (hw + (k === s ? more : 0)), h = 3, z0 = -WALL.t, z1 = -WALL.t - DOOR.deep, glow = (cx, cy, R, c0, c1) => { const A = new THREE.Color(c0), B = new THREE.Color(c1), C = new THREE.Color(); return (x, y) => C.copy(A).lerp(B, clamp(Math.hypot(x - cx, y - cy) / R, 0, 1)); };
-      if (it.out && it.out.kind === 'garden') outdoors(lit, plain, { u, cx, wide, side, h, z0, z1 });
+      if (it.out && it.out.kind === 'garden') outdoors(tools.beyond.lit, tools.beyond.plain, { u, cx, wide, side, h, z0, z1 });
       else {
         plain.add(new THREE.PlaneGeometry(wide, h, 7, 6), null, cx, h / 2, z1, { paint: glow(u - cx, 0.1, 1.9, '#fff8e6', '#ffe0ae') });
         for (const k of [-1, 1]) plain.add(new THREE.PlaneGeometry(DOOR.deep, h), k < 0 ? 0xffe9c6 : 0xf9d9ab, side(k), h / 2, (z0 + z1) / 2, { ry: -k * Math.PI / 2 });
@@ -1194,10 +1201,11 @@
     let fading = 0, queue = [], uploads = [], sharpened = [];
     // Opaque, so nothing has to be sorted: the plate's colour gives way to the thumbnail, that to the sharp copy.
     // What is see-through in a picture shows white paper.
-    // gone, dots: one in the garden that dissolves where it would hide my doll (js/hall-garden-easels.js).
+    // gone, dots: one on an easel, that dissolves where it would hide my doll (js/hall-garden-easels.js). It counts as see-through, or it
+    // could not be drawn after the colour of the evening (UNVEILED); what comes out is the same to the last bit.
     function pictureMaterial(gone = null, dots = '') {
       return new THREE.ShaderMaterial({
-        uniforms: { a: { value: null }, b: { value: null }, ka: { value: 0 }, kb: { value: 0 }, plate: { value: new THREE.Color(WOOD.plate) }, ...(gone && { gone }) },
+        uniforms: { a: { value: null }, b: { value: null }, ka: { value: 0 }, kb: { value: 0 }, plate: { value: new THREE.Color(WOOD.plate) }, ...(gone && { gone }) }, transparent: !!gone,
         vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
         fragmentShader: `uniform sampler2D a, b; uniform float ka, kb; uniform vec3 plate; varying vec2 v; ${gone ? `uniform float gone; ${dots}` : ''}
           void main() {
@@ -1842,9 +1850,48 @@
       if (!on) { clearTimeout(tipTimer); tip.classList.remove('on'); } else if (!told) { clearTimeout(tipTimer); tipTimer = setTimeout(sayHow, 600, eye); } else placeTip(eye);
     });
 
+    // ==================== the changing sky ====================
+    // js/hall-sky-plan.js says what it is like; here everybody who draws something of it is told, once a frame, and its colour is
+    // laid over what is no sky. The veil lies at the far end of space and is drawn where something is nearer than that:
+    // nothing of the sky has left any depth. The numbers are the screen's own, as those of what it covers are by then.
+    const UNVEILED = AT + 3;                       // the pictures on the easels: after the light of the lamps as well, which comes right behind the veil
+    const veil = new THREE.Mesh(quad, keepAll(new THREE.ShaderMaterial({
+      uniforms: { tint: { value: new THREE.Vector3(1, 1, 1) } }, transparent: true, depthWrite: false, depthFunc: THREE.GreaterDepth,
+      blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+      vertexShader: 'void main() { gl_Position = vec4(position.xy * 2., 1., 1.); }', fragmentShader: 'uniform vec3 tint; void main() { gl_FragColor = vec4(tint, 1.); }',
+    })));
+    veil.frustumCulled = veil.matrixAutoUpdate = false; veil.renderOrder = AT; veil.visible = false; scene.add(veil); let warm = 2;
+    // What belongs to a room under the open sky: rain and petals round the camera, the light of the lamps.
+    function weather() {
+      if (!H.sky || !H.sky.on(settings)) return;
+      const make = (name, file) => { try { const o = file && file.create({ THREE, own, tools, reduced }); if (o) root.add(o.group); return o || null; } catch (e) { console.error('hall sky ' + name + ' error:', e); return null; } };
+      p.sky = { air: make('air', H.skyAir), lamps: make('lamps', H.skyLamps), told: null };
+    }
+    function noWeather() { const k = p && p.sky; if (!k) return; p.sky = null; for (const o of [k.air, k.lamps]) if (o) try { o.dispose(); } catch (e) { console.error('hall sky error:', e); } }
+    // All the lamps there are, whenever other houses have been built or other things stand in the yards: those come late, one after the other.
+    function lampsOf(sky, land, homes, tree, yards) {
+      const mine = yards && yards.lamps ? yards.lamps() : null, no = homes && homes.lampsNo; if (sky.told && sky.told[0] === mine && sky.told[1] === no) return;
+      sky.told = [mine, no]; sky.lamps.set([land, homes, tree].flatMap(o => (o && o.lamps && o.lamps()) || []).concat(mine || []));
+    }
+    const laid = [1, 1, 1];                         // the colour that is laid over it just now
+    function changeSky(dt) {
+      const s = world.sky = H.sky && H.sky.on(settings) ? H.sky.at(settings) : null, out = !!p && p.room.kind === 'garden'; veil.visible = false; if (!s || !p) return;
+      const { land, yards, sky } = p, homes = land && land.homes, tree = p.trunk && p.trunk.userData;
+      // Before the wardrobe's mirror it is as light as ever: there one chooses colours.
+      const k = 1 - smooth(rig.k); for (let i = 0; i < 3; i++) laid[i] = lerp(1, s.tint[i], k);
+      // Whoever fails at it is asked no more: the hall goes on without.
+      if (!p.mute) try { if (!out) { if (windows && windows.sky) windows.sky(s); if (p.beyond) p.beyond.sky(s); } else { if (land.sky) land.sky(s); if (homes && homes.lit) homes.lit(s.lamps, laid); if (tree && tree.lit) tree.lit(s.lamps, laid); } } catch (e) { console.error('hall sky error:', e); p.mute = true; }
+      if (!out) return;
+      if (sky) try {
+        if (sky.lamps) { lampsOf(sky, land, homes, tree, yards); sky.lamps.update(dt, s); } if (sky.air) sky.air.update(dt, s, camera.position, rig.me);
+      } catch (e) { console.error('hall sky error:', e); noWeather(); }
+      // Drawn once at the start in any case, which changes nothing: so its shader is made while the room opens.
+      veil.material.uniforms.tint.value.fromArray(laid); veil.visible = laid.some(v => v !== 1) || (warm > 0 && warm-- > 0);
+    }
+
     // ==================== every frame ====================
     function update(dt) {
-      if (windows) windows.update(dt);
+      if (windows) windows.update(dt); changeSky(dt);
       if (p) { if (p.land) p.land.update(dt, camera, rig.me); updatePictures(dt); showHover(); }
     }
     // A telephone that cannot keep up gets fewer pixels, step by step. Only frames drawn while something moves count
@@ -1870,7 +1917,7 @@
     }
     function dispose() {
       gone = true; opening++; for (const [el, type, fn, o] of listeners) el.removeEventListener(type, fn, o);
-      unwatch(); clearTimeout(tipTimer); tip.remove(); close(); if (windows) windows.dispose(); for (const x of [flat, quad, shadowMat, planks, softMat.map, softMat, block, ...kept.values()]) x.dispose(); renderer.dispose();
+      unwatch(); clearTimeout(tipTimer); tip.remove(); close(); if (windows) windows.dispose(); for (const x of [flat, quad, shadowMat, planks, softMat.map, softMat, block, veil.material, ...kept.values()]) x.dispose(); renderer.dispose();
     }
 
     resize();
