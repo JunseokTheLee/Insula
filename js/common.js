@@ -882,7 +882,7 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   gardenTendEnabled: false, // a grown plant takes paint at any time, a small wild flower stays (updates/0076_garden_tend.sql)
   gardenFruitHours: 24,    // from picking them to the next ones
   gardenFruitDaily: 40,    // picked within 24 hours, all plants together
-  gardenFruitGiftDaily: 10, // given to artists within 24 hours
+  gardenFruitGiftDaily: 10, // given to artists, and left in ateliers, within 24 hours
   // My atelier (js/hall-atelier-plan.js): a room of one's own beside the hall.
   // Switched on by updates/0070_atelier.sql; the database checks it again.
   // atelierPhotos: visitors may hang polaroids in one another's.
