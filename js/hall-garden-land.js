@@ -27,7 +27,7 @@
 //                            my doll, which is at `me`
 //   land.homes               the houses of the lane (js/hall-garden-homes.js) or of the village
 //                            (js/hall-village-homes.js), or null
-//   land.lots(states, choosing)   which of the village's lots are somebody's: the free ones have neither house nor fence
+//   land.lots(states, choosing)   which of the village's lots are somebody's: the free ones, and those that are '' (not known), have neither house nor fence
 //   land.furnish(grown)      puts up the benches and signs of grown()
 //   land.showPlots(on, { taken, flowerOnly, lot })    the free places to plant: soil in a
 //                            stitched ring, and a twinkle over it. lot: in a village, those of this one only
@@ -102,7 +102,7 @@
   function lotOf(k, i) {
     const { YARD, HOUSE } = V, a = YARD.w / 2, g = YARD.gap / 2 + FENCE, h = HOUSE.w / 2, at = (u, d) => V.at(k, u, d), home = V.home(k), out = 0.44;
     const rail = (u0, d0, u1, d1) => { const p = at(u0, d0), q = at(u1, d1); return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, a: p, b: q, r: FENCE }; };
-    return { n: k.n, i, state: 'shut', home: { i, lot: k.n, ...home, person: null }, pot: { kind: 'house', x: home.x, z: home.z, r: home.r, tall: HOUSE.tall },
+    return { n: k.n, i, state: '', home: { i, lot: k.n, ...home, person: null }, pot: { kind: 'house', x: home.x, z: home.z, r: home.r, tall: HOUSE.tall },
       blocks: [{ x: home.x, z: home.z, r: home.r }, rail(-a, 0, -g, 0), rail(g, 0, a, 0), rail(-a, 0, -a, YARD.d), rail(a, 0, a, YARD.d), rail(-a, YARD.d, -h, YARD.d), rail(h, YARD.d, a, YARD.d)],
       nodes: [at(-a - out, -out), at(a + out, -out), at(-a - out, YARD.d + out), at(a + out, YARD.d + out), at(0, -0.6), at(0, 0.6)] };
   }
@@ -137,8 +137,8 @@
     const walls = [wall('next', -PI / 2, 2.6, 2.9, zone(n > 101 ? n - 1 : 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 4)];
     const benches = VBENCHES.map(b => bench(...b)), pots = VTHINGS.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r })), lots = V.LOTS.map(lotOf), homes = lots.map(k => k.home);
     const fixed = [...benches.map(b => b.block), ...walls.filter(w => w.items.length).flatMap(posts), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r }))];
-    return Object.assign({ W, D, room, walls, islands: [], faces: walls.slice(), arts: [], doors, windows: [], intro: null, benches, rugs: [], pots: [...pots, ...lots.map(k => k.pot)], pads: [], seats: benches.flatMap(b => b.seats), lane: null, lots, homes, village: { ...V, n: V.of(n), homes },
-      fixed, blocks: [...fixed, ...lots.flatMap(k => k.blocks)] }, places(n));
+    return Object.assign({ W, D, room, walls, islands: [], faces: walls.slice(), arts: [], doors, windows: [], intro: null, benches, rugs: [], pots, pads: [], seats: benches.flatMap(b => b.seats), lane: null, lots, homes, village: { ...V, n: V.of(n), homes },
+      fixed, blocks: fixed }, places(n));                                    // (what stands on the lots comes with world.setLots)
   }
 
   // ---- how far a spot is from things ----
@@ -550,9 +550,8 @@
       for (const [pts, colors, o] of tris) pts.forEach((q, i) => { pos.push(...q); if (o) C.setScalar(colors[i]); else C.set(colors[i]); col.push(C.r, C.g, C.b); mine.push(o); });
       const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('own', new THREE.Float32BufferAttribute(mine, 1)); return g;
     }
-    // Nothing grows where a house of the village stands, or could, nor on the way from the gap in its fence to the door.
-    const underfoot = (x, z) => p.homes.some(k => Math.hypot(x - k.x, z - k.z) < k.r) || V.LOTS.some(k => toLine(x, z, k, V.at(k, 0, V.HOUSE.d)) < 0.42);
-    const clear = (x, z, m) => offPath(x, z) > m && offBed(x, z) > m && solid.every(b => gapTo(b, x, z) > 0.02) && !(p.lots && underfoot(x, z)) && p.pads.every(k => Math.hypot(k.x - x, k.z - z) > G.PAD.r + 0.06);
+    // No blade grows on the village's lots: they are somebody's garden, or might be one day.
+    const clear = (x, z, m) => offPath(x, z) > m && offBed(x, z) > m && solid.every(b => gapTo(b, x, z) > 0.02) && !(p.lots && onLot(x, z, 0.05)) && p.pads.every(k => Math.hypot(k.x - x, k.z - z) > G.PAD.r + 0.06);
     {
       const blades = [], list = [];
       for (let i = 0; i < 5; i++) { const a = i * 2.4, w = 0.13, lean = 0.32 + (i % 3) * 0.16, x = Math.cos(a) * 0.16, z = Math.sin(a) * 0.16, px = -Math.sin(a) * w, pz = Math.cos(a) * w; blades.push([[[x - px, -0.05, z - pz], [x + px, -0.05, z + pz], [x + Math.cos(a) * lean, 0.8 + (i % 2) * 0.35, z + Math.sin(a) * lean]], [0.8, 0.8, 1.32], 1]); }
@@ -654,7 +653,7 @@
       const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); add(new THREE.Mesh(g, T.shadowMat)).renderOrder = 1;
       if (p.lots) shadeOf = yes => { yes.forEach((on, i) => { const k = (bare + i) * 6; for (let j = 0; j < 6; j++) g.index.array[k + j] = on ? index[k + j] : 0; }); g.index.needsUpdate = true; };
     }
-    function lots(states, choosing) { if (shadeOf) shadeOf(states.map(s => s !== 'free')); if (homes && homes.lots) homes.lots(states, choosing); }
+    function lots(states, choosing) { if (shadeOf) shadeOf(states.map(s => !!s && s !== 'free')); if (homes && homes.lots) homes.lots(states, choosing); }
 
     // ---- the gates: the hall's front, and the arches of flowers on either side ----
     for (const w of p.walls) {

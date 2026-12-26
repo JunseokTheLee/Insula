@@ -28,11 +28,13 @@
 //   net.leave()
 //   net.update(state)       call every frame with everything that is true of me now; this module
 //                           works out whether, what and when to send. state:
-//                           { look, x, z, yaw, vx, vz, seat, eat, path }
+//                           { look, x, z, yaw, vx, vz, seat, eat, path, c }
 //                           vx, vz: velocity in m/s; seat: seat id or null; eat: snack key or null.
 //                           path: [{ x, z }, …] the way still ahead of a visitor who is walking to
 //                           a place of their choice, else null. Worth giving: such a walk costs one
 //                           message instead of three or four, and ends exactly where it should.
+//                           c: my cat while it is out with me, as Hall.catPlan.write says it, or nothing. It is told
+//                           like clothes: with what there is to say anyway
 //   net.act(act)            something that happens once, for everybody in the room to see:
 //                           { type: 'flower', work } · { type: 'share', to, key, half } ·
 //                           (to: whom I share my snack with; half: the one I am eating already)
@@ -50,7 +52,8 @@
 //                           { type: 'wave', to, back }  I wave to them; back: they have waved to me before (js/hall-greet.js).
 //                           For this one act says false when the line is down ·
 //                           { type: 'feel', key, to }  what I say with one press (js/hall-feelings.js); to: whom it
-//                           is for, or null. Not told when I have nearly used up my messages, as with 'pet'
+//                           is for, or null. Not told when I have nearly used up my messages, as with 'pet' ·
+//                           { type: 'mate', do }  my cat does one of its tricks (Hall.catPlan.TRICKS). Likewise
 //   net.count               people in the room, me included (1 when alone or not connected)
 //   net.heads               people in the whole hall, all rooms together (0: not known)
 //   net.whereabouts(ids)    who is in the whole hall, and in which of these rooms: Promise<Map<user id, room id | null>>,
@@ -68,6 +71,8 @@
 //                               way they turned then is for the doll to work out (the picture
 //                               before it, js/hall-actors.js)
 //                               state.magic: only now and then, { key, other, left, mate } as for Hall.treats.resume
+//                               state.cat: the cat that is out with them, { kind, name, wear } (Hall.catPlan.read), or null. The
+//                               same object for as long as it is the same cat in the same clothes
 //   on.gone(id)                 somebody left
 //   on.heads(n)                 net.heads has changed (may be left out)
 //   on.act(id, act)             as given to net.act. A cat's `at` is by MY clock and never in the
@@ -172,8 +177,9 @@
   }
   const within = (v, max) => typeof v === 'number' && Math.abs(v) <= max;         // not for NaN either
   // null when it is not a state. `old`: what the same visitor said before —
-  // unchanged clothes stay the same object, so the doll is not dressed again.
-  function unpack(s, l, old) {
+  // unchanged clothes stay the same object, so the doll is not dressed again;
+  // the same goes for c, their cat.
+  function unpack(s, l, old, c) {
     if (!Array.isArray(s) || !within(s[0], 200) || !within(s[1], 200) || !within(s[2], 100) || !within(s[3], 6) || !within(s[4], 6)) return null;
     if (!Array.isArray(l) || typeof l[0] !== 'string') return null;
     const patches = cleanPatches(l[4]), plain = l.slice(0, 4).map(v => (typeof v === 'string' ? v : '')).join(), flower = typeof l[5] === 'string' && l[5].length < 40 ? l[5] : null, more = typeof l[6] === 'string' && l[6].length < 200 ? l[6] : '', worn = [plain, ...patches, ...(flower ? [flower] : []), ...(more ? ['+' + more] : [])].join(), snack = typeof s[6] === 'string' ? window.hallItem(s[6]) : null, way = Array.isArray(s[8]) ? s[8] : [], path = [];
@@ -181,8 +187,9 @@
     for (let i = 0; i + 1 < way.length; i += 2) path.push({ x: way[i], z: way[i + 1] });
     const was = Array.isArray(s[9]) ? s[9] : [], trail = [], ms = Number.isFinite(s[10]) ? s[10] : null; if (was.length > 3 * (H.trail.KNOTS + 2) || !was.every(v => within(v, 60000))) return null;
     for (let i = 0; i + 2 < was.length; i += 3) if (was[i] >= 0 && within(was[i + 1], 200) && within(was[i + 2], 200) && (!i || was[i] < was[i - 3])) trail.push({ ago: was[i], x: was[i + 1], z: was[i + 2] });
+    const pet = typeof c === 'string' && H.catPlan ? (old && old.c === c ? old.cat : H.catPlan.read(c)) : null;
     return {
-      trail, ms, lag: H.util.clamp(Number(s[11]) || 0, 0, LOG),
+      c: pet ? c : null, cat: pet, trail, ms, lag: H.util.clamp(Number(s[11]) || 0, 0, LOG),
       x: s[0], z: s[1], yaw: s[2], vx: s[3], vz: s[4], turning: !!s[7], worn, path: path.length ? path : null,
       seat: typeof s[5] === 'string' && /^[\w-]{1,16}$/.test(s[5]) ? s[5] : null, eat: snack && snack.slot === 'snack' ? snack.key : null,
       look: old && old.worn === worn ? old.look : H.data.cleanLook({ colors: (l[0].match(/.{6}/g) || []).map(c => '#' + c), head: l[1], face: l[2], neck: l[3], patches, flower, ...Object.fromEntries(more.split(',').slice(0, EXTRA.length).map((v, i) => [EXTRA[i], v])) }),
@@ -219,7 +226,7 @@
     let told = null, q = 0, upAt = 0;                         // what the others know of me
     let ghost = null, ghostAt = 0;                            // where that makes them take me to be, wall by wall
     let log = [], offAt = 0;                                  // my way [{ t, x, z }, …], and since when it is not what they think
-    let look = {}, clean = null, worn = '', wornAt = 0;       // my clothes as they are sent
+    let look = {}, clean = null, pet = null, worn = '', wornAt = 0;       // my clothes and my cat as they are sent
     let crowd = 1, purse = PURSE, pot = 0, countedAt = now(); // what may still be said
 
     // Everything timed belongs to one connection and ends with it.
@@ -326,7 +333,7 @@
       const t = now(), it = turn; while (tracks.length && t - tracks[0] > 30000) tracks.shift();
       if (tracks.length > 3) { after('track', 30100 - (t - tracks[0]), track); return; }
       tracks.push(t); key = `${tab}.${++entries}`; cameAt = t; cameOn = Date.now(); told = null; offAt = 0; log = []; note(t);
-      ch.track({ k: key, at: cameOn, q, s: pack(told), l: packLook(told.look), ...spell(magic(self)) }).then(r => { if (it === turn && key && r !== 'ok') retry(); });
+      ch.track({ k: key, at: cameOn, q, s: pack(told), l: packLook(told.look), ...withCat(told), ...spell(magic(self)) }).then(r => { if (it === turn && key && r !== 'ok') retry(); });
       // Presence takes up to three seconds to reach the others. This does not.
       send('s', { ...mine(), h: 1, ...spell(magic(self)) }); eaten = magic(self); tick();
       if (copy > 1) after('regather', REGATHER * (0.8 + Math.random() * 0.4), regather);
@@ -426,7 +433,7 @@
       const p = seen.get(id) || { id, shown: false, said: {}, did: {} };
       if (p.k === m.k) { if (!hello) p.hello = 0; return; }
       if (!hello && p.hello && t - p.hello < VOUCHED && m.k === p.was) return;           // Presence is still at their last entry
-      Object.assign(p, { was: p.k, hello, play: H.trail.player({ settle: free, guess: GUESS }), k: m.k, q: Number.isSafeInteger(m.q) ? m.q : 0, state: unpack(m.s, m.l, p.state), magic: unspell(m.e, hello ? 0 : (Date.now() - m.at) / 1000), at: t, fresh: settled }); seen.set(id, p);
+      Object.assign(p, { was: p.k, hello, play: H.trail.player({ settle: free, guess: GUESS }), k: m.k, q: Number.isSafeInteger(m.q) ? m.q : 0, state: unpack(m.s, m.l, p.state, m.c), magic: unspell(m.e, hello ? 0 : (Date.now() - m.at) / 1000), at: t, fresh: settled }); seen.set(id, p);
       const e = early.get(id); if (e && e.m.k === m.k) { early.delete(id); take(e.m); }
       if (settled) { owed.add(id); show(p); }
     }
@@ -443,10 +450,10 @@
       if (p.play.on) {
         // While they are still on the way there, they have not yet sat down, taken out a snack, or got up again.
         const a = p.play.at(t), going = !!(a.vx || a.vz), there = a.last || s.seat === p.sat; wait = a.wait; if (a.last) p.sat = s.seat;
-        call(on.peer, p.id, { look: s.look, x: a.x, z: a.z, yaw: going ? Math.atan2(-a.vx, -a.vz) : !a.last || moves(s) || s.turning ? null : s.yaw, vx: a.vx, vz: a.vz, seat: there ? s.seat : p.sat || null, eat: there ? s.eat : null, ...extra }, isNew);
+        call(on.peer, p.id, { look: s.look, x: a.x, z: a.z, yaw: going ? Math.atan2(-a.vx, -a.vz) : !a.last || moves(s) || s.turning ? null : s.yaw, vx: a.vx, vz: a.vz, seat: there ? s.seat : p.sat || null, eat: there ? s.eat : null, cat: s.cat, ...extra }, isNew);
       } else {
         const g = since(s, t - p.at); p.sat = s.seat; wait = g.bend && Math.min(g.bend + 5, SAY_AGAIN);
-        call(on.peer, p.id, { look: s.look, x: g.x, z: g.z, yaw: g.turning || s.turning ? null : s.yaw, vx: g.vx, vz: g.vz, seat: s.seat, eat: s.eat, ...extra }, isNew);
+        call(on.peer, p.id, { look: s.look, x: g.x, z: g.z, yaw: g.turning || s.turning ? null : s.yaw, vx: g.vx, vz: g.vz, seat: s.seat, eat: s.eat, cat: s.cat, ...extra }, isNew);
       }
       // What comes next is known beforehand: it is passed on when its time comes.
       if (wait) p.bend = setTimeout(() => { if (seen.get(p.id) === p) show(p); }, wait);
@@ -478,7 +485,7 @@
       // I have heard of them is not: that number was a lie, told to silence them.
       const late = p.q - m.q;
       if (!Number.isSafeInteger(m.q) || (late > 0 && (recap || late <= LATE)) || (late === 0 && p.fresh)) return;
-      const state = unpack(m.s, m.l, p.state); if (!state) return;
+      const state = unpack(m.s, m.l, p.state, m.c); if (!state) return;
       if (m.e || recap) p.magic = unspell(m.e);
       p.q = m.q; p.state = state; p.at = t; p.fresh = true; p.play.tell(state, t); show(p);
     }
@@ -494,6 +501,7 @@
       if (m.t === 'invite' && m.to !== p.id && m.to === self) call(on.act, p.id, { type: 'invite', to: m.to });
       if (m.t === 'fit') call(on.act, p.id, { type: 'fit' });
       if (m.t === 'feel' && H.feeling && H.feeling(m.f) && (m.to == null || m.to === 0 || (m.to !== p.id && (m.to === self || (to && to.shown))))) call(on.act, p.id, { type: 'feel', key: m.f, to: m.to || null });
+      if (m.t === 'mate' && H.catPlan && typeof m.d === 'string' && H.catPlan.trick(m.d)) call(on.act, p.id, { type: 'mate', do: m.d });
       if (m.t === 'box' && ((item && item.key !== 'sprout') || m.g === 'fruit')) call(on.act, p.id, { type: 'box', key: m.g });
       if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && Number.isInteger(m.c) && m.c >= 0 && m.c < CATS && within(m.x, 200) && within(m.z, 200)) {
         const at = Date.now(); call(on.act, p.id, { type: m.t, cat: m.c, key: m.t === 'cat' ? item.key : undefined, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
@@ -530,13 +538,14 @@
     function note(t) {
       dress(t); const hop = told && (cur.seat || null) !== told.seat, up = hop && !!told.seat, steered = !(cur.path && cur.path.length), still = hop || !moves(cur) || (steered && coins(t) < 3);
       if (!log.length || log[log.length - 1].t < t) log.push({ t, x: cur.x, z: cur.z });
-      told = { x: cur.x, z: cur.z, yaw: cur.yaw, vx: still ? 0 : cur.vx, vz: still ? 0 : cur.vz, path: still || !cur.path || !cur.path.length ? null : cur.path.slice(0, BENDS).map(p => ({ x: p.x, z: p.z })), seat: cur.seat || null, eat: cur.eat || null, look: clean, worn, turning: still && !hop && !cur.seat && (moves(cur) || t - stillAt < 700), t, lag: patience(t), log: offAt && !up ? H.trail.fit(log).slice(0, -1) : [] }; q++;
+      told = { x: cur.x, z: cur.z, yaw: cur.yaw, vx: still ? 0 : cur.vx, vz: still ? 0 : cur.vz, path: still || !cur.path || !cur.path.length ? null : cur.path.slice(0, BENDS).map(p => ({ x: p.x, z: p.z })), seat: cur.seat || null, eat: cur.eat || null, look: clean, c: pet, worn, turning: still && !hop && !cur.seat && (moves(cur) || t - stillAt < 700), t, lag: patience(t), log: offAt && !up ? H.trail.fit(log).slice(0, -1) : [] }; q++;
       ghost = { x: cur.x, z: cur.z }; ghostAt = t;
     }
     // Said: from here on it is as they think again.
     function agreed() { upAt = offAt = 0; log = log.slice(-1); }
-    function dress(t) { if (cur.look === look) return; look = cur.look; clean = H.data.cleanLook(look); const w = packLook(clean).join(); if (w !== worn) { worn = w; wornAt = t; } }
-    const mine = () => ({ i: self, k: key, q, s: pack(told), l: packLook(told.look) });
+    function dress(t) { const c = typeof cur.c === 'string' && cur.c ? cur.c : null; if (cur.look === look && c === pet) return; look = cur.look; pet = c; clean = H.data.cleanLook(look); const w = packLook(clean).join() + (c ? '|' + c : ''); if (w !== worn) { worn = w; wornAt = t; } }
+    const withCat = s => (s.c ? { c: s.c } : null);
+    const mine = () => ({ i: self, k: key, q, s: pack(told), l: packLook(told.look), ...withCat(told) });
     let eaten = null;           // the last of it the others were told
     function say(t) {
       const undo = noted(), m = magic(self), news = m && !(eaten && eaten.key === m.key && Math.abs(eaten.until - m.until) < 5000); note(t);
@@ -546,7 +555,7 @@
     function recap() {
       const t = now(), undo = noted(), p = []; owed.clear(); if (!key) return;
       note(t); p.push({ ...mine(), ...spell(magic(self)) });
-      for (const o of seen.values()) if (o.state && o.fresh) p.push({ i: o.id, k: o.k, q: o.q, s: pack({ ...o.state, ...since(o.state, t - o.at), log: null }), l: packLook(o.state.look), ...spell(magic(o.id)) });
+      for (const o of seen.values()) if (o.state && o.fresh) p.push({ i: o.id, k: o.k, q: o.q, s: pack({ ...o.state, ...since(o.state, t - o.at), log: null }), l: packLook(o.state.look), ...withCat(o.state), ...spell(magic(o.id)) });
       if (send('w', { p })) agreed(); else undo();
     }
 
@@ -588,13 +597,14 @@
       if (worn !== told.worn && t - wornAt > (left > 32 ? 1500 : 20000) && left >= 3) say(t);
     }
     // Not held back when the purse is empty: the database has already said how
-    // many of these there may be. All but stroking a cat, saying how I feel and
-    // furnishing, which it knows nothing of.
+    // many of these there may be. All but stroking a cat, a trick of my own, saying
+    // how I feel and furnishing, which it knows nothing of.
     function act(a) {
       if (!key || !seen.size) return false;
       if (a.type === 'wave') return send('a', { i: self, k: key, t: 'wave', to: a.to, b: a.back ? 1 : 0 });
       if (a.type === 'invite') return send('a', { i: self, k: key, t: 'invite', to: a.to });
       if (a.type === 'fit') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'fit' }); return; }
+      if (a.type === 'mate') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'mate', d: a.do }); return; }
       if (a.type === 'feel') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'feel', f: a.key, to: a.to || 0 }); return; }
       if (a.type === 'water') send('a', { i: self, k: key, t: 'water', z: a.zone, n: a.plot, p: Number(a.plant), c: a.colors.map(c => c.slice(1)).join('') });
       else if (a.type === 'flower') send('a', { i: self, k: key, t: 'flower', w: Number(a.work) });

@@ -380,7 +380,7 @@
     // With `want` it is planted without a further word: that is what they have signed in for. The paint comes over a
     // picture at a time, so it can take half a minute; whoever does something else meanwhile finds the can in their hand.
     function resume(want = null) {
-      ready = zone > 0 && !paint.full && enough(); if (zone && paint.full) plan(true);
+      ready = zone > 0 && !paint.full && enough(); if (village()) atHome = false; else if (zone && paint.full) plan(true);
       if (!want || !zone || !signedIn || !enough() || (village() && !myLot())) return;
       if (ready) say(tr('gardenBringing'), 8); sow(want.plot);
     }

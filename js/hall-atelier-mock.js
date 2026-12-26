@@ -4,7 +4,7 @@
 // 0085_atelier_letters.sql.
 //   ?mock&garden          as &atelier: the garden has the houses of the neighbours' lane (not with &novillage alone)
 //   ?mock&atelier         an atelier nobody has been in yet, and 200 fruits
-//   ?mock&atelier=2 … 5   as it is on that level, with things in it; =full  level 5 and 60 things
+//   ?mock&atelier=2 … 5   as it is on that level, with things in it; =full  level 5 and 60 things; with &cat=mine or =all it is 2 without it
 //   &room=atelier         begins in it (atelier-<my id>); &room=atelier-bot-0 … in that of a stroller
 //   &guest                looking on
 //   &village=0            nobody in the village (=1, 2 …: only the first so many of the eight homes: bot-0 I follow, bot-20 a very long name, every other one without a picture, bot-21 nothing in it,
@@ -29,7 +29,7 @@
       ['rug_x', 'rug', 7, 1.6, 1.1, 0.02], ['mat_x', 'rug', 4, 0.8, 0.5, 0.02], ['frame_x', 'wall', 3, 0.5, 0.05, 0.4], ['clock_x', 'wall', 5, 0.35, 0.08, 0.35], ['board_x', 'wall', 6, 0.8, 0.05, 0.6], ['lights_x', 'wall', 6, 1.2, 0.06, 0.25],
     ].map(([key, kind, price, w, d, h, seats = 0]) => ({ key, kind, group: 'play', price, ko: key, en: key, w, d, h, seats }));
     const member0 = myId; let guest = false; myId = () => (guest ? '' : member0());          // guest: this one question is asked without an account
-    const P = H.atelierPlan, how = params.get('atelier'), full = how === 'full', items = () => window.ATELIER_ITEMS || [], of = key => items().find(i => i.key === key);
+    const P = H.atelierPlan, how = params.get('atelier') || (/^(mine|all)$/.test(params.get('cat') || '') ? '2' : null), full = how === 'full', items = () => window.ATELIER_ITEMS || [], of = key => items().find(i => i.key === key);
     settings.atelierEnabled = H.mockAtelier = true; if (settings.atelierPhotos == null) settings.atelierPhotos = true;
     settings.atelierVillage = H.mockVillage = !params.has('novillage');
     settings.atelierLetters = H.mockLetters = !params.has('nomail'); settings.atelierGifts = !params.has('noateliergift');
@@ -89,6 +89,7 @@
     const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' || (id === 'bot-22' && myId()) || (myId() && mail.some(l => l.from === id)) ? '' : 'closed'; };
     H.mockMay = id => !may(id);        // (for a present left there, and for the houses of the village: js/hall-mock.js)
     H.mockPerson = id => (PEOPLE[id] ? faced(id) : null);
+    H.mockLevel = () => ours().level; H.mockThing = key => { if (owns(key) >= P.SAME) return false; owned.set(key, owns(key) + 1); return true; };       // (for my cat: js/hall-mock.js)
     const listing = () => ({ who: ours().who, listed: params.get('untold') === 'old' ? listed === true : listed !== false, told: listed !== null }), distinct = s => new Set(s.things.map(t => t.key)).size;
     const names = id => (id === member0() ? { id, username: '나', name_en: 'Me' } : { id, username: (PEOPLE[id] || ['도자기굽는밤'])[0], name_en: (PEOPLE[id] || [0, 'Night Potter'])[1] });
     function photosOf(id) {

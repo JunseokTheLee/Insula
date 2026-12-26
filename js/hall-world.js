@@ -47,6 +47,8 @@
 //   world.gift      where the box for presents stands in an artist's room or an atelier (js/hall-giftbox.js): { x, z, r, yaw,
 //                   stand: { x, z, yaw } }, yaw = the way its front looks, stand = where one uses it; null anywhere else.
 //                   An atelier's (js/hall-atelier-room.js) is smaller: also { size, tall, low, reach, view }
+//   world.post      the signpost to the artist's atelier beside it (js/hall-atelier-sign.js): { x, z, r, yaw, stand, id, title, mine },
+//                   id = the atelier's room; null where there is none, or none I may go into
 //   world.homes     the houses of the garden's lane, [] where there is none; world.setHomes(list) says who lives there, world.setInside(list, mine)
 //                   whether somebody is in there now (gone again with every new owner); world.sign: the
 //                   sign at its end, { x, z, r, stand }, or null (THE LANE, js/hall-garden-plan.js). world.homeKept = home => bool:
@@ -54,8 +56,8 @@
 //   world.lots      the ten lots of an ateliers' village (js/hall-village-plan.js), [] anywhere else: [{ n, state, person, x, z, yaw,
 //                   home }], home: the one of world.homes that stands there. world.setLots(lots, { choosing, room }) says whose they
 //                   are, lots: [{ lot, state, person }] as the database has them; room: the id of the village meant, the one I am
-//                   in if left out — so it can be told before that is opened. Until then a house stands on each, dark
-//                   and without a name. A free lot has neither house nor fence nor door, and is no obstacle. choosing: I may take one
+//                   in if left out — so it can be told before that is opened. Until then nothing is
+//                   to be seen there (state ''). Neither such a lot nor a free one has a house, a fence or a door: one walks over it. choosing: I may take one
 //                   of the free ones: then they show, and can be pressed. Returns { x, z }, where my doll has to go because
 //                   there is a fence or a house now where it stands, or null. It does what setHomes does in the lane
 //   world.letter    (in an atelier) where letters of invitation stand by the door: { x, z, w, d, h }, or null. Put there by
@@ -67,7 +69,7 @@
 //                                It keeps clear of doors it is not meant for
 //   world.pick(clientX, clientY) { kind: 'art', art } | { kind: 'seat', seat } | { kind: 'door', door }
 //                                | { kind: 'floor', x, z } | { kind: 'cat', cat } | { kind: 'plant', plant }
-//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'sign', sign } | { kind: 'home', home } | { kind: 'lot', lot, x, z } | { kind: 'letter' } | null
+//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'post', post } | { kind: 'sign', sign } | { kind: 'home', home } | { kind: 'lot', lot, x, z } | { kind: 'letter' } | null
 //   world.plants = null          the garden's Hall.plants, while one is in it: what else a tap may hit
 //   world.setPlants([Plant])     what stands in this zone of the garden: from now on one walks round it, and a grown
 //                                big tree has its bench (more places in world.seats) and its sign. Returns { x, z },
@@ -137,7 +139,7 @@
 
   // ---------- measurements, in metres ----------
   const WALL = { h: 4.6, t: 0.36, edge: 0.55 };                        // edge: from a corner to the first thing on the wall
-  const CELL = { art: 3.3, door: 2.3, window: 1.95, intro: 2.9, gate: 3.2, den: 1.5 };      // the length of wall each thing is given; gate: out into the garden; den: the little door to the artist's atelier
+  const CELL = { art: 3.3, door: 2.3, window: 1.95, intro: 2.9, gate: 3.2 };      // the length of wall each thing is given; gate: out into the garden
   const ROOMY = { ...CELL, art: 3.95, lead: 2.5, most: 3.65 };         // in a main room, where there is more air between the pictures; lead: the easel beside a door; most: a picture grows no wider for all that
   const PIC = { gap: 0.64, h: 2.5, area: 5.6, y: 2.24, low: 0.95, mat: 0.095, rim: 0.075 };
   const DOOR = { w: 1.5, spring: 1.75, deep: 1.25 };
@@ -158,7 +160,6 @@
   const HOME = H.atelierRoom || null;                                  // nor this one, no atelier
   const STANDS = H.gardenEasels && H.gardenEasels.INDOORS ? H.gardenEasels : null;      // nor this one, no pictures beside the doors
   // The ways out of a plan, that little door too, whether it can be opened by this visitor or not.
-  const exits = p => (p.den ? [...p.doors, p.den] : p.doors);
   const isDoor = it => it.kind === 'door' || it.kind === 'gate', wider = it => (it.w ? (it.w - DOOR.w) / 2 : 0);      // by how much a gate is wider than a door, to either side
 
   // While a new version arrives, an older hall-core.js may still be the one that answers.
@@ -199,10 +200,9 @@
   // the words about the artist: from there the words and the window at the end of the passage beside them are both in
   // sight, even on a telephone); what else hangs there is shared out to its two sides.
   const ASIDE = 2.2;
-  function besideDoor(p, windows, nook) {
+  function besideDoor(p, windows) {
     const left = Array(Math.ceil(p / 2)).fill('art'), right = Array(Math.floor(p / 2)).fill('art');
     if (windows) right.unshift('window'); if (windows > 1) left.push('window');
-    if (nook) { if (windows === 1) left.push('den'); else right.unshift('den'); }
     return [left, right];
   }
   const lengthOf = (kinds, C = CELL) => kinds.flat().reduce((n, k) => n + C[k], 0);
@@ -247,7 +247,7 @@
     }
     // The first main room has the way out into the garden, once there is one.
     const yard = LAND && room.kind === 'main' && rooms.find(r => r.kind === 'main').id === room.id ? rooms.find(r => r.kind === 'garden') : null, gate = yard ? 1 : 0;
-    const n = Math.min(MOST, room.works.length), artist = room.kind === 'artist', now = Date.now(), day = today(now), doors = doorsOf(room, rooms, turnAt(now)), k = doors.length, nook = HOME && artist && k && settings.atelierEnabled === true ? 1 : 0;
+    const n = Math.min(MOST, room.works.length), artist = room.kind === 'artist', now = Date.now(), day = today(now), doors = doorsOf(room, rooms, turnAt(now)), k = doors.length;
     // A main room's doors to artists' rooms: so many of them in the far wall, the others in the right side and the left one in
     // turn (rankDoors). Each has its easel; the pictures on those are none of the room's own, and do not count when it comes
     // to walls in the middle.
@@ -274,13 +274,13 @@
         for (let f = Math.max(intro && out ? 1 : 0, Math.floor(f0 - 1)); f <= Math.min(9, out, Math.max(1, Math.ceil(f0 + 1.5))); f++) {
           for (let r = Math.max(0, Math.floor(r0 - 1)); r <= Math.min(9, out - f, Math.max(1, Math.ceil(r0 + 1.5))); r++) for (let l = Math.max(0, r - 1); l <= Math.min(r + 1, out - f - r); l++) {
             const m = out - f - r - l; if (m > 9) continue;
-            const F = isle.rows ? CELL.window + 2 * Math.max(...besideFar(f, front, 0, gate).map(t => lengthOf(t, C))) : f * A + e[0], R = r * A + e[1], L = l * A + e[3], N = artist && k ? CELL.door + 2 * Math.max(...besideDoor(m, win[2], nook).map((t, i) => lengthOf(t) + (isle.rows ? (i ? -ASIDE : ASIDE) : 0))) : m * A + e[2];
+            const F = isle.rows ? CELL.window + 2 * Math.max(...besideFar(f, front, 0, gate).map(t => lengthOf(t, C))) : f * A + e[0], R = r * A + e[1], L = l * A + e[3], N = artist && k ? CELL.door + 2 * Math.max(...besideDoor(m, win[2]).map((t, i) => lengthOf(t) + (isle.rows ? (i ? -ASIDE : ASIDE) : 0))) : m * A + e[2];
             const W = Math.max(9, isle.w, round(Math.max(F, N) + edge)), D = Math.max(isle.rows ? 8 : DEEP[front], isle.d, round(Math.max(R, L) + edge)), area = W * D;
             // A main room is rather wide than deep: what is in its far wall must not be far away from whoever comes in.
             const shape = artist ? 3 * Math.abs(W - 1.12 * D) + Math.max(0, Math.max(W, D) - 20) * 25 : 5 * Math.abs(W - 1.15 * D) + Math.max(0, W - 27) * 45 + Math.max(0, D - 21) * 40 + (front > 1 ? (f % 2) * 45 : 0);
             const cost = fixed + area + shape + Math.abs(r - l) * 5 + m * 3 + Math.abs(windows - (area > 115 ? 3 : 2)) * 14
-              + bare(F, W, f + win[0] + ds[0] + intro + gate + beside[0]) + bare(R, D, r + win[1] + ds[1] + beside[1]) + bare(N, W, m + win[2] + ds[2] + nook) + bare(L, D, l + win[3] + ds[3] + beside[3]);
-            if (!best || cost < best.cost) best = { cost, W, D, P: [f, r, m, l], win, ds, isle, intro, gate, yard, nook, front, beside, day, C };
+              + bare(F, W, f + win[0] + ds[0] + intro + gate + beside[0]) + bare(R, D, r + win[1] + ds[1] + beside[1]) + bare(N, W, m + win[2] + ds[2]) + bare(L, D, l + win[3] + ds[3] + beside[3]);
+            if (!best || cost < best.cost) best = { cost, W, D, P: [f, r, m, l], win, ds, isle, intro, gate, yard, front, beside, day, C };
           }
         }
       }
@@ -314,7 +314,7 @@
         const [left, right] = besideFar(b.P[0], b.front, b.intro, b.gate), half = CELL.window / 2;
         if (isle.rows) { spread(w, left, a, -half, C); w.items.push({ kind: 'window', u: 0, wall: w }); spread(w, right, half, z, C); } else spread(w, [...left, 'window', ...right], a, z, C, b.front ? 0.35 : 1.5);
       } else if (i === 2 && room.kind === 'artist' && b.ds[2]) {
-        const [left, right] = besideDoor(b.P[2], b.win[2], b.nook), half = CELL.door / 2, u = isle.rows ? -ASIDE : 0;        // this wall's left is the room's right
+        const [left, right] = besideDoor(b.P[2], b.win[2]), half = CELL.door / 2, u = isle.rows ? -ASIDE : 0;        // this wall's left is the room's right
         spread(w, left, a, u - half, C); w.items.push({ kind: 'door', u, wall: w }); spread(w, right, u + half, z, C);
       } else if (room.kind === 'main' && i !== 2) { const line = alongSide(b.P[i], b.win[i], b.ds[i], b.beside[i]); spread(w, i === 1 ? line : turned(line), a, z, C); }
       else spread(w, weave(b.P[i], mixed(b.win[i], b.ds[i])), a, z, C);
@@ -343,7 +343,6 @@
       else if (it.kind === 'gate') { Object.assign(it, LAND.GATE, { room: b.yard }); p.doors.push(it); }
       else if (it.kind === 'lead') { const e = stall(it, doors[ranks.get(it.beside)], b.day); if (e) { p.stalls.push(e); p.arts.push(e); p.faces.push(e.wall); } }
       else if (it.kind === 'window') { if (WIN) p.windows.push(it); } else if (it.kind === 'intro') p.intro = it;
-      else if (it.kind === 'den') p.den = Object.assign(it, { half: HOME.DEN.w / 2, spring: HOME.DEN.spring, sign: HOME.DEN.sign, small: 0.74, tint: 2, room: null });
     }
     return p;
   }
@@ -416,6 +415,7 @@
     for (const it of p.doors) for (const s of [-1, 1]) pot('small', on(it.wall, it.u + s * (1.12 + wider(it)), 0.26), 0.14, it.tint);
     Object.assign(p, { benches, blocks, pots, rugs, seats: benches.flatMap(b => b.seats) });
     p.gift = H.presents && H.presents(settings) && H.giftbox && p.intro ? besideWords(p) : null; if (p.gift) blocks.push(p.gift);
+    p.post = H.atelierSign && settings.atelierEnabled === true && p.intro ? besideBox(p) : null; if (p.post) blocks.push(p.post);
     p.catSpots = restingPlaces(p, corners); return p;
   }
   // The box for presents stands below the words about the artist, where they begin: further to the right my own doll and
@@ -429,7 +429,21 @@
     for (const u of [-1.15, -1, -0.8, -0.5, -0.2, 0.1, 0.4, 0.7, 0.92]) for (const s of [1, -1]) {
       const at = on(w, p.intro.u + u, 0.6), q = on(w, p.intro.u + u + s * 0.76, 1.22);
       if (inside(at, r) && inside(q, body) && p.blocks.every(b => b.wall || (gapTo(b, at) > r + 0.1 && gapTo(b, q) > body)) && stands.every(a => far(a, at) > r + 0.8 && far(a, q) > 0.8)
-        && feet.every(a => far(a, at) > r + body && far(a, q) > 0.7) && p.seats.every(a => far(a, q) > 1) && exits(p).every(it => { const d = on(it.wall, it.u, 0); return far(d, at) > DOOR_BERTH + r && far(d, q) > DOOR_BERTH + body; })) return { ...at, r, yaw: turnTo(w.yaw + Math.PI, 0), stand: { ...q, yaw: H.util.heading(q.x, q.z, at.x, at.z) } };
+        && feet.every(a => far(a, at) > r + body && far(a, q) > 0.7) && p.seats.every(a => far(a, q) > 1) && p.doors.every(it => { const d = on(it.wall, it.u, 0); return far(d, at) > DOOR_BERTH + r && far(d, q) > DOOR_BERTH + body; })) return { ...at, r, yaw: turnTo(w.yaw + Math.PI, 0), stand: { ...q, yaw: H.util.heading(q.x, q.z, at.x, at.z) } };
+    }
+    return null;
+  }
+  // The signpost to the artist's atelier (js/hall-atelier-sign.js) stands beside that box, on whichever side there is room:
+  // so far from it that whoever has just come in sees both, one on each side of their own doll; not before a picture and,
+  // if it can be helped, not before a window. In every artist's room, so that everybody walks round the same.
+  function besideBox(p) {
+    const w = p.intro.wall, r = H.atelierSign.R, body = H.BODY_R + 0.02, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), along = a => (a.x - w.x) * w.r.x + (a.z - w.z) * w.r.z, u0 = p.gift ? along(p.gift) : p.intro.u - 0.8;
+    const stands = p.arts.map(before), feet = p.seats.map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.62, z: q.z + f.z * 0.62 }; }), inside = (a, k) => Math.abs(a.x) < p.W / 2 - k - KEEP && Math.abs(a.z) < p.D / 2 - k - KEEP;
+    for (const strict of [true, false]) for (const k of [1.8, 1.65, 1.95, 1.5, 2.1, 1.35, 1.15, 0.95, 2.4, 2.8, 3.2]) for (const s of [1, -1]) for (const t of [0, 0.35, -0.35, 0.7, -0.7]) {
+      const u = u0 + s * k, at = on(w, u, 0.48), q = on(w, u + t, 1.36);
+      if (inside(at, r) && inside(q, body) && p.blocks.every(b => b.wall || (gapTo(b, at) > r + 0.28 && gapTo(b, q) > body)) && w.items.every(it => (it.kind === 'art' ? Math.abs(it.u - u) > 1.25 : it.kind !== 'window' || !strict || Math.abs(it.u - u) > 1.1))
+        && stands.every(a => far(a, at) > r + 0.5 && far(a, q) > 0.6) && feet.every(a => far(a, at) > r + body && far(a, q) > 0.6) && p.seats.every(a => far(a, q) > 1) && p.doors.every(it => { const d = on(it.wall, it.u, 0); return far(d, at) > DOOR_BERTH + r && far(d, q) > DOOR_BERTH + body; }))
+        return { ...at, r, yaw: turnTo(w.yaw + Math.PI, 0), stand: { ...q, yaw: H.util.heading(q.x, q.z, at.x, at.z) } };
     }
     return null;
   }
@@ -442,7 +456,7 @@
     const room = a => Math.abs(a.x) < p.W / 2 - H.BODY_R - KEEP && Math.abs(a.z) < p.D / 2 - H.BODY_R - KEEP && p.blocks.every(b => gapTo(b, a) > H.BODY_R + 0.01);
     // k: how strictly people's places are kept free. A small room full of doors has to put up with less.
     const quiet = (a, k) => room(a) && stands.every(q => far(q, a) > 1.15 * k) && feet.every(q => far(q, a) > 0.62 * k)
-      && exits(p).every(it => { const q = of(it.wall, a); return q.d > 2.3 * k || Math.abs(q.u - it.u) > 0.35 + wider(it) + 0.8 * k; })
+      && p.doors.every(it => { const q = of(it.wall, a); return q.d > 2.3 * k || Math.abs(q.u - it.u) > 0.35 + wider(it) + 0.8 * k; })
       && p.arts.every(it => { const q = of(it.wall, a); return q.d < 0 || q.d > 0.9 || Math.abs(q.u - it.u) > 1.2 + 0.25 * k; });
     const seen = [], add = (good, yaw, ...places) => seen.push({ good, yaw, places });
     const calm = c => (c.kinds.includes('window') || c.kinds.includes('door') ? 0 : 2) + (c.kinds.includes('intro') ? 1 : 0) + (c.i < 2 ? 0.5 : 0);
@@ -639,14 +653,14 @@
     function tell() {
       world.room = p.room; world.seats = p.seats; world.catSpots = p.catSpots; world.gift = p.gift || null; world.homes = p.homes || []; world.sign = p.lane ? p.lane.more : null;
       world.lots = (p.lots || []).map(k => ({ n: k.n, state: k.state, person: k.home.person, x: V.LOTS[k.i].x, z: V.LOTS[k.i].z, yaw: V.LOTS[k.i].yaw, home: k.home }));
-      world.arts = p.arts.map(it => it.art); world.doors = [...p.doors, p.den, p.tree, ...world.homes].filter(it => it && it.door).map(it => it.door); ways = graph();
+      world.arts = p.arts.map(it => it.art); world.doors = [...p.doors, p.tree, ...world.homes].filter(it => it && it.door).map(it => it.door); ways = graph();
     }
     // Who lives in the houses of the garden's lane, as far as is known: remembered here, for the garden is built anew each time.
     // lodgers: whom I was last told; inside: who is there now. A house I am on my way to or stand before (world.homeKept, set by
     // js/hall.js) keeps its owner until I have left it: behind the door is always whoever's name I walked up to.
     let lodgers = [], inside = [], shut = null, due = false;
     function moveIn(anew) {
-      const homes = p && p.homes || [], had = inside, want = homes.map((_, i) => lodgers[i] || null), kept = homes.map((k, i) => !!world.homeKept && (!!had[i] || shut === i) && !(p.lots && p.lots[i].state === 'free') && !!world.homeKept(k));
+      const homes = p && p.homes || [], had = inside, want = homes.map((_, i) => lodgers[i] || null), kept = homes.map((k, i) => !!world.homeKept && (!!had[i] || shut === i) && !(p.lots && !built(p.lots[i])) && !!world.homeKept(k));
       if (shut !== null && !kept[shut]) shut = null;
       kept.forEach((on, i) => {
         const who = had[i] || null, now = want[i]; if (!on || (who && now && who.id === now.id)) return;
@@ -672,16 +686,17 @@
     const village = { room: null, lots: [], choosing: false, on: false };
     function readLots() {
       const told = p.lots && village.room === p.room.id ? village.lots : [], home = p.rooms.find(r => r.kind === 'atelier' && r.mine); lodgers = []; if (!p.lots) return false;
-      const was = p.lots.map(k => k.state === 'free').join(); if (village.room !== p.room.id) village.choosing = false;
+      const was = p.lots.map(built).join(); if (village.room !== p.room.id) village.choosing = false;
       for (const k of p.lots) {
-        const q = told.find(o => o && o.lot === k.n), who = q && q.person; k.state = q && /^(mine|open|free)$/.test(q.state) ? q.state : 'shut';
+        const q = told.find(o => o && o.lot === k.n), who = q && q.person; k.state = !q ? '' : /^(mine|open|free)$/.test(q.state) ? q.state : 'shut';
         lodgers.push(k.state === 'mine' && home ? { ...home.owner, ...who, id: home.owner.id, title: home.title } : k.state === 'open' && who ? who : null);
       }
-      if (p.lots.map(k => k.state === 'free').join() === was) return false;
-      const there = p.lots.filter(k => k.state !== 'free'); p.blocks = [...standing(), ...(p.grown || [])]; p.pots = [...p.pots.filter(k => k.kind !== 'house'), ...there.map(k => k.pot)]; return true;
+      if (p.lots.map(built).join() === was) return false;
+      const there = p.lots.filter(built); p.blocks = [...standing(), ...(p.grown || [])]; p.pots = [...p.pots.filter(k => k.kind !== 'house'), ...there.map(k => k.pot)]; return true;
     }
+    const built = k => !!k.state && k.state !== 'free';          // somebody lives there, as far as is known
     // Everything that is in the way but what has grown.
-    const standing = () => (p.lots ? [...p.fixed, ...p.lots.flatMap(k => (k.state === 'free' ? [] : k.blocks))] : p.first.blocks);
+    const standing = () => (p.lots ? [...p.fixed, ...p.lots.flatMap(k => (built(k) ? k.blocks : []))] : p.first.blocks);
     function setLots(list, { choosing = false, room = p && p.room.id } = {}) {
       Object.assign(village, { room, lots: (list || []).slice(), choosing: !!choosing }); if (!p || !p.lots || !root || p.room.id !== room) return null;
       const other = readLots(); moveIn(true); return other ? aside() : null;
@@ -709,7 +724,7 @@
       for (const x of trash) { x.dispose(); if (x.isCanvasTexture) x.image.width = x.image.height = 0; }
       for (const m of kept.values()) if (m.map) m.map = m.lightMap = null;
       trash = []; root = null; p = null; byWork.clear(); ways = null;
-      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.homes = []; world.lots = []; world.gift = world.sign = world.letter = world.room = null;
+      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.homes = []; world.lots = []; world.gift = world.post = world.sign = world.letter = world.room = null;
     }
     const farWindow = () => p.windows.find(it => it.wall === p.walls[0]);
     // Into an artist's room one comes looking at whose room it is: at the edge between the words on the wall and the
@@ -729,7 +744,7 @@
       const art = at != null && world.arts.find(a => String(a.work.id) === String(at)), off = d => Math.hypot(d.x - back.x, d.z - back.z);
       const arch = (back && world.doors.filter(d => d.side && !d.stand && off(d) < 3).sort((a, b) => off(a) - off(b))[0]) || null, door = arch || world.doors.find(d => d.id === from && !d.side) || (p.room.kind !== 'main' ? world.doors[0] : null);
       // Out of a house of the garden's lane, or back from where its sign has led: before the same one, even if nobody is at home any more.
-      const near = back && [...world.homes, world.sign].filter(k => k && off(k) < 1.3).sort((a, b) => off(a) - off(b))[0], stand = (near && near.stand) || (door && door.stand);
+      const near = back && [...world.homes, world.sign].filter(k => k && off(k) < 1.3).sort((a, b) => off(a) - off(b))[0], stand = (near && near.stand) || (world.post && world.post.id === from && world.post.stand) || (door && door.stand);
       if (art) world.spawn = { ...art.stand };
       else if (stand) world.spawn = { ...settle(stand.x, stand.z), yaw: stand.yaw };
       else if (p.enter) world.spawn = { ...settle(p.enter.x, p.enter.z), yaw: p.enter.yaw };
@@ -770,14 +785,14 @@
     const tintOf = i => TINTS[i % TINTS.length];
 
     function build() {
+      world.post = p.post && p.room.den ? { ...p.post, id: p.room.den.id, mine: !!p.room.den.mine, title: p.room.den.title } : null;        // (before `tell`: the signpost is built with the room)
       root = new THREE.Group(); scene.add(root);
       if (p.room.kind === 'garden') { scene.background = SKY; p.land = LAND.build({ THREE, p, root, tools, reduced }); for (const it of p.arts) { it.ratio = ratios.get(it.work.id) || 0.8; byWork.set(it.work.id, it); frame(it); } if (p.tree) root.add(HOME.growTree({ THREE, tools, at: p.tree, title: p.tree.room.title })); still(); return; }
       if (p.room.kind === 'atelier') { p.land = HOME.build({ THREE, p, root, tools, reduced }); glaze(); still(); return; }
-      if (p.den) p.den.room = p.room.den || null;        // whether this visitor may go in, js/hall-atelier.js knows
       const skin = paintWalls();
       for (const w of p.walls) buildFace(w, root, skin, true);
       for (const k of p.islands) buildIsland(k, skin);
-      if (p.stalls.length) buildEasels(); buildFloor(); buildCeiling(); buildFurniture(); glaze(); still();
+      if (p.stalls.length) buildEasels(); buildFloor(); buildCeiling(); buildFurniture(); if (world.post) root.add(H.atelierSign.build({ THREE, own, at: world.post })); glaze(); still();
     }
     const still = () => root.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     // What stands in the garden. Its ways are worked out anew only when there is something new in them.
@@ -841,7 +856,7 @@
     // A wall, or one face of a free-standing one: the plaster with its openings, skirting, frames, doors.
     function buildFace(w, parent, skin, outer) {
       const g = new THREE.Group(); g.position.set(w.x, 0, w.z); g.rotation.y = w.yaw; parent.add(g); w.group = g;
-      const doors = w.items.filter(it => (isDoor(it) || it.kind === 'den') && it.room), arts = w.items.filter(it => it.art !== null && it.work), half = w.L / 2, wide = it => it.half || DOOR.w / 2 + wider(it);
+      const doors = w.items.filter(it => isDoor(it) && it.room), arts = w.items.filter(it => it.art !== null && it.work), half = w.L / 2, wide = it => it.half || DOOR.w / 2 + wider(it);
       const s = new THREE.Shape(); s.moveTo(-half, 0);
       for (const it of doors) { const a = wide(it), y = it.spring || DOOR.spring; s.lineTo(it.u - a, 0); s.lineTo(it.u - a, y); s.absarc(it.u, y, a, Math.PI, 0, true); s.lineTo(it.u + a, 0); }
       s.lineTo(half, 0); s.lineTo(half, w.h); s.lineTo(-half, w.h); s.closePath();
@@ -860,7 +875,7 @@
         plain.box(0, w.h + 0.03, -WALL.t / 2, w.L + 2 * over, 0.06, WALL.t, 0xfff0d2);
         for (const k of [-1, 1]) plain.box(k * (half + over - 0.01), w.h / 2, -WALL.t / 2, 0.02, w.h, WALL.t, 0xf3d6ab);
       }
-      for (const it of doors) if (it.kind === 'gate') LAND.glimpse(tools, it, lit, plain); else if (it.kind === 'den') openDen(it, lit, plain); else buildDoor(it, g, lit, plain);
+      for (const it of doors) if (it.kind === 'gate') LAND.glimpse(tools, it, lit, plain); else buildDoor(it, g, lit, plain);
       const m = mesh(); if (m) g.add(m);
 
       // Frames (frameMaterial). A door shows one picture of the room behind it.
@@ -884,10 +899,6 @@
       g.add(mesh());
     }
 
-    function openDen(it, lit, plain) {
-      const w = it.wall, beyond = on(w, it.u, -WALL.t - 0.4); HOME.den(tools, it, lit, plain); it.words = tr('atelierDoor');
-      it.door = { id: it.room.id, ...on(w, it.u, 0), yaw: turnTo(w.yaw, 0), title: it.room.title, in: beyond, aside: beyond, reach: 0.7, berth: 0.8, get shown() { return !!w.group && w.group.visible; } };
-    }
     // An arch in the wall and a glimpse of the bright room behind it, one of its pictures on the far side.
     function buildDoor(it, g, lit, plain) {
       const u = it.u, a = DOOR.w / 2, rim = 0.14, tint = tintOf(it.tint), w = it.wall;
@@ -1214,7 +1225,7 @@
     // All the room's writing is on one picture, drawn once its letters have arrived.
     const PLATE = { w: 0.66, h: 0.29 }, SIGN = { w: 1.86, h: 0.5, y: 3.02 };        // a door's may be of another size (small) and height (sign)
     function lettering() {
-      const named = exits(p).filter(it => it.room), small = p.arts.length > 40, pw = small ? 200 : 256, ph = Math.round(pw * PLATE.h / PLATE.w), sw = 512, sh = Math.round(sw * SIGN.h / SIGN.w), per = Math.floor(1024 / pw), signs = Math.ceil(named.length / 2) * sh;
+      const named = p.doors.filter(it => it.room), small = p.arts.length > 40, pw = small ? 200 : 256, ph = Math.round(pw * PLATE.h / PLATE.w), sw = 512, sh = Math.round(sw * SIGN.h / SIGN.w), per = Math.floor(1024 / pw), signs = Math.ceil(named.length / 2) * sh;
       const c = H.util.canvas(1024, Math.max(4, signs + Math.ceil(p.arts.length / per) * ph)), g = c.getContext('2d'), map = own(texture(c)), mat = ownMat('label', new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
       const cells = [...named.map((it, i) => ({ it, x: (i % 2) * sw, y: Math.floor(i / 2) * sh, w: sw, h: sh })), ...p.arts.map((it, i) => ({ it, x: (i % per) * pw, y: signs + Math.floor(i / per) * ph, w: pw, h: ph }))];
       // (what hangs on easels is one mesh together, js/hall-garden-easels.js)
@@ -1353,7 +1364,7 @@
     function graph() {
       const berths = world.doors.map(d => ({ x: d.x, z: d.z, r: (d.berth || DOOR_BERTH) - H.BODY_R, door: true })), all = [...p.blocks, ...berths], nodes = [];
       const free = q => { const s = settle(q.x, q.z); return Math.hypot(s.x - q.x, s.z - q.z) < 0.02 && !berths.some(b => Math.hypot(q.x - b.x, q.z - b.z) < b.r + H.BODY_R); };
-      for (const k of p.lots || []) if (k.state !== 'free') for (const q of k.nodes) if (free(q)) nodes.push({ x: q.x, z: q.z });
+      for (const k of p.lots || []) if (built(k)) for (const q of k.nodes) if (free(q)) nodes.push({ x: q.x, z: q.z });
       for (const b of all) {
         if (b.a) continue;                           // one turns at the ends of a fence, which are among those
         const add = (x, z) => { const q = { x, z }; if (free(q)) nodes.push(q); }, R = H.BODY_R + 0.035;
@@ -1464,7 +1475,7 @@
     // The way the doll should look for it: as it does now, or the least turn away from that with neither the flowers
     // in the middle nor a large plant nor the box for presents (nor, in the garden, the back of a bench it is not sitting on or the toy of a game's pad) between it and the camera.
     function openView(t) {
-      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small'), ...(p.gift ? [p.gift] : []), ...(p.lane ? [p.lane.fork, p.lane.more] : []), ...(p.land ? p.benches.map(k => k.block).filter(k => k && Math.hypot(k.x - t.x, k.z - t.z) > 1) : []), ...(p.pads || []).flatMap(k => [k.toy, k.cat]).filter(Boolean).map(k => ({ ...k, r: 0.25 }))];
+      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small'), ...(p.gift ? [p.gift] : []), ...(world.post ? [{ ...world.post, r: 0.4 }] : []), ...(p.lane ? [p.lane.fork, p.lane.more] : []), ...(p.land ? p.benches.map(k => k.block).filter(k => k && Math.hypot(k.x - t.x, k.z - t.z) > 1) : []), ...(p.pads || []).flatMap(k => [k.toy, k.cat]).filter(Boolean).map(k => ({ ...k, r: 0.25 }))];
       for (let i = 0; i <= 24; i++) {
         const yaw = turnTo(t.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 24, 0), f = forward(yaw), c = { x: t.x + f.x * d, z: t.z + f.z * d };
         if (high.every(k => clears(c, t, k, k.r ? Math.min(0.3, Math.hypot(t.x - k.x, t.z - k.z) - k.r - 0.02) : 0.12))) return yaw;      // it may be standing right beside one
@@ -1579,13 +1590,14 @@
         let from = 0; for (const [q, to] of H.xmas.STEPS) { const t = box(k.x - q, from, k.z - q, k.x + q, to, k.z + q); from = to; if (t < 0) continue; const x = o.x + v.x * t - k.x, z = o.z + v.z * t - k.z, d = Math.hypot(x, z) || 1, far = k.r + H.BODY_R + 0.12; take(t, { kind: 'floor', x: k.x + x / d * far, z: k.z + z / d * far }); }
       }
       const veiled = (kind, i) => !!p.land && !!p.land.homes && p.land.homes.away(kind, i);      // between the camera and me: seen through, and pressed through
-      for (const k of p.homes || []) { if (veiled('home', k.i) || (p.lots && p.lots[k.i].state === 'free')) continue; const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, 2.5, k.z + k.r); if (t >= 0) take(t, k.door ? { kind: 'door', door: k.door } : { kind: 'home', home: k }); }
+      for (const k of p.homes || []) { if (veiled('home', k.i) || (p.lots && !built(p.lots[k.i]))) continue; const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, 2.5, k.z + k.r); if (t >= 0) take(t, k.door ? { kind: 'door', door: k.door } : { kind: 'home', home: k }); }
       for (const k of p.pots) if (k.kind !== 'xmas' && k.kind !== 'house') { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || (k.kind === 'small' ? 0.5 : 1.15), k.z + k.r); if (t >= 0) take(t, null); }
       if (p.level) {
         const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, { kind: 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
       if (p.tree) { const k = p.tree, t = box(k.x - k.r - 0.05, 0, k.z - k.r - 0.05, k.x + k.r + 0.05, 2.45, k.z + k.r + 0.05); if (t >= 0) take(t, { kind: 'door', door: k.door }); }
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
+      if (world.post) { const k = world.post, t = box(k.x - 0.48, 0, k.z - 0.48, k.x + 0.48, H.atelierSign.TALL, k.z + 0.48); if (t >= 0) take(t, { kind: 'post', post: k }); }
       if (world.sign && !veiled('sign')) { const k = world.sign, t = box(k.x - 0.8, 0, k.z - 0.45, k.x + 0.8, 1.7, k.z + 0.45); if (t >= 0) take(t, { kind: 'sign', sign: k }); }      // (all of the board, the little houses on it, and a finger's breadth)
       if (world.letter) { const k = world.letter, t = box(k.x - k.w / 2, 0, k.z - k.d / 2, k.x + k.w / 2, k.h, k.z + k.d / 2); if (t >= 0) take(t, { kind: 'letter' }); }
       // A pad of the garden: its flat top, and the toy behind it.

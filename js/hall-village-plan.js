@@ -61,8 +61,8 @@
 //
 // IN hall-world.js. p.homes are the ten houses; world.lots = [{ n, state, person, x, z, yaw, home }]. world.setLots(lots, { choosing,
 // room }) says whose they are (it can be told before that room is opened): names, lights and doors of the houses, what is in the way,
-// and that free ones show a small seedling in a stitched ring while I may choose. Until then all ten are as 'shut', so that the
-// ground is the same for everybody. world.pick() also answers { kind: 'lot', lot, x, z } on a free lot while I may choose, and 'home'
+// and that free ones show a small seedling in a stitched ring while I may choose. Until then they are '': nothing is to be
+// seen there, and one walks over them as over free ones. world.pick() also answers { kind: 'lot', lot, x, z } on a free lot while I may choose, and 'home'
 // or 'door' as in the lane. One goes in and out of a yard through its gap only: the fence is rails in p.lots[i].blocks { a, b, r }.
 //
 // Hall.villageHomes.build({ THREE, tools, root, village, reduced }) -> homes      the interface of Hall.gardenHomes.build
