@@ -32,7 +32,8 @@
 //                   the wall, aside { x, z } from there round the corner, where people in the room no longer
 //                   see it. shown is false while the camera is behind this wall, which is then left out:
 //                   nothing beyond the door may be drawn at that time, it would float in the air. reach: how near
-//                   one is taken through — only a gate of the garden has one, it is wider than a door
+//                   one is taken through — only a gate of the garden has one, it is wider than a door. side: true for the two
+//                   beside the hall's own in the garden: nobody starts there on coming in
 //   world.doorTo(id, at)   the one of world.doors that leads to that room at the moment `at` (ms), or null. On which
 //                   place which artist's door stands changes every hour; a room that stands keeps its own until it is
 //                   opened again. What has to be the same for everybody, whenever they came in, asks this (the cats)
@@ -623,7 +624,7 @@
     }
     // Where the visitor stands at first.
     function place(from, at) {
-      const art = at != null && world.arts.find(a => String(a.work.id) === String(at)), door = world.doors.find(d => d.id === from) || (p.room.kind !== 'main' ? world.doors[0] : null);
+      const art = at != null && world.arts.find(a => String(a.work.id) === String(at)), door = world.doors.find(d => d.id === from && !d.side) || (p.room.kind !== 'main' ? world.doors[0] : null);
       if (art) world.spawn = { ...art.stand };
       else if (p.enter) world.spawn = { ...settle(p.enter.x, p.enter.z), yaw: p.enter.yaw };
       else if (door) {
@@ -661,7 +662,7 @@
 
     function build() {
       root = new THREE.Group(); scene.add(root);
-      if (p.room.kind === 'garden') { scene.background = SKY; p.land = LAND.build({ THREE, p, root, tools, reduced }); if (p.tree) root.add(HOME.growTree({ THREE, tools, at: p.tree, title: p.tree.room.title })); still(); return; }
+      if (p.room.kind === 'garden') { scene.background = SKY; p.land = LAND.build({ THREE, p, root, tools, reduced }); for (const it of p.arts) { it.ratio = ratios.get(it.work.id) || 0.8; byWork.set(it.work.id, it); frame(it); } if (p.tree) root.add(HOME.growTree({ THREE, tools, at: p.tree, title: p.tree.room.title })); still(); return; }
       if (p.room.kind === 'atelier') { p.land = HOME.build({ THREE, p, root, tools, reduced }); glaze(); still(); return; }
       if (p.den) p.den.room = p.room.den || null;        // whether this visitor may go in, js/hall-atelier.js knows
       const skin = paintWalls();
@@ -956,7 +957,7 @@
     }
 
     // What the garden's file borrows from here.
-    const tools = { THREE, own, ownMat, pair, ribbon, arch, slab, cushion, daisy, texture, quad, shadowMat, BEAD, thick: WALL.t };
+    const tools = { THREE, own, ownMat, pair, ribbon, arch, slab, cushion, daisy, texture, quad, shadowMat, BEAD, thick: WALL.t, tintOf, pictureMaterial };
 
     // ---- windows ----
     const panes = [];                              // windows are built once and move from room to room
@@ -981,13 +982,14 @@
     let fading = 0, queue = [], uploads = [], sharpened = [];
     // Opaque, so nothing has to be sorted: the plate's colour gives way to the thumbnail, that to the sharp copy.
     // What is see-through in a picture shows white paper.
-    function pictureMaterial() {
+    // gone, dots: one in the garden that dissolves where it would hide my doll (js/hall-garden-easels.js).
+    function pictureMaterial(gone = null, dots = '') {
       return new THREE.ShaderMaterial({
-        uniforms: { a: { value: null }, b: { value: null }, ka: { value: 0 }, kb: { value: 0 }, plate: { value: new THREE.Color(WOOD.plate) } },
+        uniforms: { a: { value: null }, b: { value: null }, ka: { value: 0 }, kb: { value: 0 }, plate: { value: new THREE.Color(WOOD.plate) }, ...(gone && { gone }) },
         vertexShader: 'varying vec2 v; void main() { v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: `uniform sampler2D a, b; uniform float ka, kb; uniform vec3 plate; varying vec2 v;
+        fragmentShader: `uniform sampler2D a, b; uniform float ka, kb; uniform vec3 plate; varying vec2 v; ${gone ? `uniform float gone; ${dots}` : ''}
           void main() {
-            vec3 c = plate;
+            ${gone ? 'if (dots(gl_FragCoord.xy) < gone) discard;' : ''} vec3 c = plate;
             if (ka > 0.0) { vec4 t = texture2D(a, v); c = mix(c, mix(vec3(1.0), t.rgb, t.a), ka); }
             if (kb > 0.0) { vec4 t = texture2D(b, v); c = mix(c, mix(vec3(1.0), t.rgb, t.a), kb); }
             gl_FragColor = vec4(c, 1.0);
@@ -1001,11 +1003,13 @@
       let w = Math.min(3.3, span - PIC.gap, Math.sqrt(PIC.area * ratio)), h = w / ratio; if (h > PIC.h) { h = PIC.h; w = h * ratio; }
       return { w, h, m: PIC.mat, e: PIC.rim, d: 0, y: Math.max(PIC.y, PIC.low + h / 2 + PIC.mat + PIC.rim) };
     }
+    const sizeOf = it => (it.wall.easel ? it.wall.easel.size(it.ratio) : fit(it.ratio, !it.work, it.span));
     const M = new THREE.Matrix4();
     function putBox(mesh, i, x, y, z, w, h, d) { M.makeScale(w, h, d); M.setPosition(x, y, z); mesh.setMatrixAt(i, M); mesh.instanceMatrix.needsUpdate = true; }
     // Builds the frame round the size the picture has just now (it.now eases toward it).
     function frame(it, size) {
-      const s = size || fit(it.ratio, !it.work, it.span), w = it.wall, i = it.slot * 5, u = it.u, big = 2 * (s.m + s.e), d = s.d; it.now = s;
+      const s = size || sizeOf(it), w = it.wall, i = it.slot * 5, u = it.u, big = 2 * (s.m + s.e), d = s.d; it.now = s;
+      if (w.easel) { w.easel.fit(s); it.pic.updateMatrix(); it.art.y = s.y; it.art.w = s.w; it.art.h = s.h; return; }
       putBox(w.boxes, i, u + 0.012, s.y - 0.022, d + 0.028, s.w + big + 0.05, s.h + big + 0.05, 0.056); putBox(w.boxes, i + 1, u, s.y, d + 0.08, s.w + big, s.h + big, 0.11);
       putBox(w.boxes, i + 2, u, s.y, d + 0.1, s.w + s.m * 2 + 0.026, s.h + s.m * 2 + 0.026, 0.0745); putBox(w.boxes, i + 3, u, s.y, d + 0.1, s.w + s.m * 2, s.h + s.m * 2, 0.0795); putBox(w.boxes, i + 4, u, s.y, d + 0.1, s.w, s.h, 0.0835);
       putBox(w.soft, it.slot, u + 0.05, s.y - 0.1, d + 0.004, (s.w + big) * 1.6 * 0.86, (s.h + big) * 1.6 * 0.86, 1);
@@ -1053,7 +1057,7 @@
       if (uploads.length) { const u = uploads.shift(); show(u.it, u.img, u.key); if (u.key === 'b') u.it.sharp = u.img; }
       fading = uploads.length;
       for (const it of [...p.arts, ...p.doors]) {
-        if (!it.pic) continue; const k = it.pic.material.uniforms, goal = fit(it.ratio, !it.work, it.span), now = it.now;
+        if (!it.pic) continue; const k = it.pic.material.uniforms, goal = sizeOf(it), now = it.now;
         if (Math.abs(now.w - goal.w) + Math.abs(now.h - goal.h) > 0.004) { const e = (a, b) => (reduced ? b : ease(a, b, 0.4, dt)); frame(it, { ...goal, w: e(now.w, goal.w), h: e(now.h, goal.h), y: e(now.y, goal.y) }); fading++; }
         if (k.a.value && k.ka.value < 1) { k.ka.value = Math.min(1, k.ka.value + dt / FADE); fading++; }
         if (k.b.value && k.kb.value < 1) { k.kb.value = Math.min(1, k.kb.value + dt / FADE); fading++; }
@@ -1080,12 +1084,14 @@
       const named = exits(p).filter(it => it.room), small = p.arts.length > 40, pw = small ? 200 : 256, ph = Math.round(pw * PLATE.h / PLATE.w), sw = 512, sh = Math.round(sw * SIGN.h / SIGN.w), per = Math.floor(1024 / pw), signs = Math.ceil(named.length / 2) * sh;
       const c = H.util.canvas(1024, Math.max(4, signs + Math.ceil(p.arts.length / per) * ph)), g = c.getContext('2d'), map = own(texture(c)), mat = ownMat('label', new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
       const cells = [...named.map((it, i) => ({ it, x: (i % 2) * sw, y: Math.floor(i / 2) * sh, w: sw, h: sh })), ...p.arts.map((it, i) => ({ it, x: (i % per) * pw, y: signs + Math.floor(i / per) * ph, w: pw, h: ph }))];
-      for (const w of p.faces) {
-        const mine = cells.filter(k => k.it.wall === w); if (!mine.length) continue;
+      // (what hangs on easels is one mesh together, js/hall-garden-easels.js)
+      const sheets = [...new Set(p.faces.map(w => (w.easel ? w.easel.sheet : w)))];
+      for (const w of sheets) {
+        const mine = cells.filter(k => k.it.wall === w || (k.it.wall.easel && k.it.wall.easel.sheet === w)); if (!mine.length) continue;
         const geo = own(new THREE.BufferGeometry()), uv = [], index = [];
         mine.forEach((k, i) => { k.it.label = { geo, i }; const a = k.x / c.width, b = (k.x + k.w) / c.width, t = 1 - k.y / c.height, l = 1 - (k.y + k.h) / c.height; uv.push(a, l, b, l, b, t, a, t); index.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
         geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(mine.length * 12), 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(index);
-        const m = new THREE.Mesh(geo, mat); m.renderOrder = 2; m.frustumCulled = false; w.group.add(m); m.updateMatrix(); m.matrixAutoUpdate = false; for (const k of mine) moveLabel(k.it);
+        const m = new THREE.Mesh(geo, w.material ? w.material(map) : mat); m.renderOrder = 2; m.frustumCulled = false; (w.group || w.root).add(m); m.updateMatrix(); m.matrixAutoUpdate = false; for (const k of mine) moveLabel(k.it);
       }
       const text = cells.map(k => (k.it.work ? k.it.work.title + k.it.work.artistName : k.it.words || nameOf(k.it.room))).join(''), turn = opening;
       const draw = () => { if (turn !== opening) return; g.clearRect(0, 0, c.width, c.height); for (const k of cells) (k.it.work ? drawPlate : drawSign)(g, k); map.needsUpdate = true; };
@@ -1093,7 +1099,8 @@
     }
     const nameOf = room => (room.artist && room.artist.name) || room.title || '';
     function moveLabel(it) {
-      if (!it.label) return;
+      if (!it.label) return; const q = it.wall.easel && it.wall.easel.plate;
+      if (q) { const at = it.label.geo.attributes.position; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], k) => { spot.set(q.u + a * q.w / 2, q.y + b * q.h / 2, q.d).applyMatrix4(it.wall.group.matrix); at.setXYZ(it.label.i * 4 + k, spot.x, spot.y, spot.z); }); at.needsUpdate = true; return; }
       const at = it.label.geo.attributes.position, s = it.now, door = !it.work, k0 = it.small || 1, w = door ? SIGN.w * k0 : PLATE.w, h = door ? SIGN.h * k0 : PLATE.h;
       const u = door ? (it.at == null ? it.u : it.at) : it.u + s.w / 2 + s.m + s.e - w / 2 + 0.02, y = door ? it.sign || SIGN.y : s.y - s.h / 2 - s.m - s.e - 0.05 - h / 2, d = door ? 0.075 : 0.012;
       [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([a, b], k) => at.setXYZ(it.label.i * 4 + k, u + a * w / 2, y + b * h / 2, d)); at.needsUpdate = true;
@@ -1127,7 +1134,8 @@
 
     // ==================== places on the floor ====================
     function artAt(x, z) {
-      let best = null, score = 9;
+      // (whoever steps onto a pad of the garden is there for its game)
+      let best = null, score = 9; if (p && p.pads && p.pads.some(q => Math.hypot(q.x - x, q.z - z) < 0.8)) return null;
       for (const a of world.arts) {
         const dx = x - a.x, dz = z - a.z, f = forward(a.yaw), out = -(dx * f.x + dz * f.z), side = Math.abs(dz * f.x - dx * f.z);
         if (out < 0.2 || out > 3 || side > 1.55) continue;

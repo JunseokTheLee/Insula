@@ -25,6 +25,7 @@
 //   Hall.gardenLand   hall-garden-land.js     ground, paths, walls, sea, benches; the gate in the main room
 //   Hall.plantKinds   hall-plants-flowers.js, hall-plants-bushes.js, hall-plants-trees.js     what each kind looks like
 //   Hall.plants       hall-plants.js          draws every plant of a zone: growing, wind, few draw calls
+//   Hall.gardenEasels hall-garden-easels.js   two pictures out of artists' rooms, on easels beside the path
 //   Hall.gardenProps  hall-garden-props.js    the bench and the wooden sign below a grown big tree
 //   Hall.gardenLife   hall-garden-life.js     butterflies, birds, petals, light
 //   Hall.gardenFlower hall-garden-flower.js   a flower I have grown, worn on the head
@@ -62,6 +63,19 @@
 //            butterflies come and circle) · update(dt, { camera, wall: ms }) · dispose()
 //            The same for everybody from id, seed, tended and posies alone. Three draw calls at most for the whole zone
 //   Hall.gardenRing.next(tended) → { what: 'stones' | 'butterfly' | 'house' | 'petals', left } | null, for the plant card
+//
+// THE WAY TO THE ARTISTS' ROOMS (2026-12-26; what it is for: js/hall-core.js, the part of the same name). In the first
+// zone only. The two arches beside the hall's door lead straight into two artists' rooms, and on either side of the path
+// down to the sea stands an easel with a picture out of one of them: on the left as one looks at the sea that of the
+// artist whose arch is on that side, too. Of whom and which is the same for everybody, from the rooms and the hour alone:
+//   Hall.gardenPlan.artists(rooms, turn) -> [Room], two at most: those whose turn comes next after the two whose doors stand
+//            in the main room's far wall. With three artists the second is one of those two again, with two it is they
+//   Hall.gardenPlan.lead(room, turn, day) -> Work, or null: a random one of the room's, but not the one that hangs in a main
+//            room on that day (Hall.leadOf), unless there is no other
+//            turn, day: Hall.turn() and Hall.today() if left out
+//   world.doors       has those two as well, side: true: out of an artist's room one still comes back to the main room, and
+//            whoever comes into the garden from anywhere begins before the hall's own door
+//   world.arts        the two pictures, in the shape of those indoors, lead: the id of the artist's room
 //
 // THE FUNCTIONS
 //   Hall.gardenData.load()                 { ok, paint, first, flower }   ok: the garden's tables answer.
@@ -130,6 +144,15 @@
   const BEDS = [{ x: -7.66, z: 3.31 }, { x: -10.05, z: -8.13 }, { x: 7.44, z: -4.27 }, { x: 13.5, z: -2.89 }, { x: 6.4, z: 10.08 }, { x: 6.11, z: 4.35 }, { x: -3.17, z: -9.7 }], BED = { rx: 2.05, rz: 1.9 };
   // Ways out: to the hall, and to the zones before and after this one.
   const GATES = { hall: { x: 0, z: D / 2 }, next: { x: W / 2, z: 0 }, back: { x: -W / 2, z: 1 } };
+  // The paved place before the hall, from arch to arch: half its width, where it begins, how round its corners are; and how
+  // far outside it a spot is, in metres (below 0 on it).
+  const YARD = Object.freeze({ x: 7.5, z: 12.75, r: 1.3 });
+  const offYard = (x, z) => { const a = Math.abs(x) - YARD.x + YARD.r, b = YARD.z + YARD.r - z; return Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - YARD.r; };
+  // The two easels: in sight on coming in, on a telephone held upright too, between my doll and the pads and hiding none of
+  // them; clear of every crown that can grow. yaw: the way one looks at the picture. r: how thick it is to walk round;
+  // out, aside: where one stands to look, that far before it and that far toward the path, so that my doll does not hide it.
+  const EASELS = [{ x: -2, z: 3.2, yaw: 0.26 }, { x: 1.2, z: 4.6, yaw: -0.3 }].map(Object.freeze), EASEL = Object.freeze({ r: 0.42, out: 1.6, aside: 0.85 });
+  const standAt = ({ x, z, yaw }) => { const u = -Math.sign(x) * EASEL.aside, c = Math.cos(yaw), s = Math.sin(yaw); return { x: x + s * EASEL.out + c * u, z: z + c * EASEL.out - s * u, yaw }; };
   // Where something can be planted. The numbers (n = place in this list, from 1) are in the database: never reorder,
   // move or remove one, only add at the end — there and here (tools/garden-plots.js writes the SQL from this list).
   const LIST = [
@@ -194,6 +217,19 @@
   const zoneOf = id => { const m = /^garden(?:-([2-9]|[1-9]\d))?$/.exec(String(id)); return m ? Number(m[1] || 1) : 0; };
   const roomId = n => (n > 1 ? `garden-${n}` : 'garden');
 
+  // Whose rooms one gets into from here, and what shows them (THE WAY TO THE ARTISTS' ROOMS, above).
+  // (While a new version arrives, an older hall-core.js may still be the one that answers: then the arches stay as they were.)
+  const now = () => (H.turn ? H.turn() : 0);
+  function artists(rooms, turn = now()) {
+    const all = H.turn && H.artistRooms ? H.artistRooms(rooms, turn) : [], main = rooms.find(r => r.kind === 'main'); if (all.length < 3) return all;
+    const front = (main && H.world && H.world.doorsOf ? H.world.doorsOf(main, rooms, turn).filter(r => r.kind === 'artist') : all).slice(0, 2), next = all.filter(r => !front.includes(r));
+    return [...next, ...front].slice(0, 2);
+  }
+  function lead(room, turn = now(), day = H.today()) {
+    const hung = H.leadOf(room, day), free = room.works.filter(w => w !== hung), list = free.length ? free : room.works;
+    return list.length ? list[Math.floor(H.util.rng(H.util.hash(`${room.id}|${day}|${turn}`))() * list.length)] : null;
+  }
+
   const POSIES = 12, TENDED = Object.freeze({ stones: 3, butterfly: 12, house: 20, petals: 35 });      // TENDING, above
-  H.gardenPlan = Object.freeze({ POSIES, TENDED, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, PLOTS, ROOM, PADS, PAD, pads, KINDS, ON, curve, nearest, zoneOf, roomId, plot: n => PLOTS[n - 1] || null });
+  H.gardenPlan = Object.freeze({ POSIES, TENDED, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, KINDS, ON, curve, nearest, zoneOf, roomId, plot: n => PLOTS[n - 1] || null });
 })(window.Hall);

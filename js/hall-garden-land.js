@@ -9,7 +9,8 @@
 //      hall-world.js gives a room (W, D, walls, doors, benches, blocks, seats, catSpots,
 //      catWalk …), so that walking, finding a way and sitting work out here as they do
 //      indoors. The gates are doors in short walls. pads: those of the mini games that
-//      are there (js/hall-garden-pads.js puts them up)
+//      are there (js/hall-garden-pads.js puts them up). arts: the two pictures on easels
+//      (js/hall-garden-easels.js); each hangs on a face of its own, in faces but not in walls
 // Hall.gardenLand.grown(plants, gap, benches) -> { blocks, trees, benches, signs }
 //      what the plants of a zone add to it: pure, the same list gives everybody the same
 //      benches. gap: metres between two of them; benches: those that stand there anyway
@@ -19,7 +20,8 @@
 //   land.ready               the sky's pictures have come, or will not
 //   land.within(x, z, f, d)  how far back from (x, z), against f, the camera may stand if it
 //                            would like to be d away
-//   land.open(eye)           leaves out the side of the wall the camera at `eye` stands behind
+//   land.open(eye, me, dt)   leaves out the side of the wall the camera at `eye` stands behind, and an easel that would hide
+//                            my doll, which is at `me`
 //   land.furnish(grown)      puts up the benches and signs of grown()
 //   land.showPlots(on, { taken, flowerOnly })    the free places to plant: soil in a
 //                            stitched ring, and a twinkle over it
@@ -43,6 +45,7 @@
   const { W, D } = G, PI = Math.PI;
   const GATE = Object.freeze({ w: 2.2, spring: 1.85, sign: 3.52, deep: 2.6, reach: 1.25, berth: 1.32 }), SIDE = Object.freeze({ ...GATE, w: 1.9, spring: 1.6, sign: 2.98 });
   const FRONT = { L: 15.4, h: 4.3, deep: 3.4, arch: 4.7 };      // the hall's front; arch: how far to each side its other two are
+  const ARCH = Object.freeze({ ...GATE, w: 2.7, spring: 1.7, sign: 3.53, side: true }), ARCH_TINT = [0, 3];      // those two lead into two artists' rooms (js/hall-garden-plan.js, THE WAY TO THE ARTISTS' ROOMS); the colour of each
   const VERGE = 5.5;                                           // metres of even ground beyond the stone walls: the camera may stand there
   const PAD = 0.038, GAP = 0.76;                                // cushions and places of a bench, as in hall-world.js
   H.gardenLand = { plan, grown, build, glimpse, GATE };
@@ -57,13 +60,14 @@
     return { kind: 'bench', id, x, z, yaw, w, d: 0.5, block: { x, z, w: side ? 0.5 : w, d: side ? w : 0.5 },
       seats: Array.from({ length: n }, (_, k) => { const u = (k - (n - 1) / 2) * GAP; return { id: id + k, x: x - f.z * u, z: z + f.x * u, yaw, y: H.SEAT_Y, top: H.SEAT_Y + PAD }; }) };
   }
-  // Those that are there from the first day: before the sea, by the round place in the middle, and beside the way in.
-  const BENCHES = [['s', 0, -14.95, 2, 3], ['c', 3.3, 0, 3, 3], ['h', 1.6, 11.45, 3, 2]];
+  // Those that are there from the first day: before the sea, and by the round place in the middle.
+  const BENCHES = [['s', 0, -14.95, 2, 3], ['c', 3.3, 0, 3, 3]];
   // Below a grown big tree, by its plot's number: the bench's middle and the way it looks, the sign beside it.
   const SHADE = { 1: { x: -4.33, z: 0.7, dir: 1, sign: [-4.42, 2.32] }, 2: { x: 13.2, z: -10.02, dir: 2, sign: [11.55, -10.12] }, 3: { x: -13.4, z: 9.72, dir: 0, sign: [-11.75, 9.82] } };
-  // What else stands about: [kind, x, z, radius].
-  const THINGS = [['bed', 0, 0, 0.92], ['guard', -1.95, 14.55, 0.36], ['guard', 1.95, 14.55, 0.36],
-    ['tub', -3.05, 15.4, 0.34], ['tub', 3.05, 15.4, 0.34], ['tub', -6.75, 15.4, 0.34], ['tub', 6.75, 15.4, 0.34],
+  // What else stands about: [kind, x, z, radius]. Before the hall all of it is at the piers: the ways into its three arches
+  // are as wide as the arches.
+  const THINGS = [['bed', 0, 0, 0.92], ['guard', -1.74, 15.2, 0.36], ['guard', 1.74, 15.2, 0.36],
+    ['tub', -2.68, 15.45, 0.34], ['tub', 2.68, 15.45, 0.34], ['tub', -6.8, 15.45, 0.34], ['tub', 6.8, 15.45, 0.34],
     ['rock', -16.7, -13.9, 0.62], ['rock', -15.7, -14.7, 0.42], ['rock', 16.75, 14.1, 0.6], ['rock', 15.85, 14.95, 0.38], ['rock', 6.2, -14.75, 0.5],
     ['rock', -8.4, -14.7, 0.55], ['rock', -9.35, -14.95, 0.36], ['rock', 16.9, -5.4, 0.45], ['rock', -16.9, -8.4, 0.5]];
 
@@ -80,10 +84,15 @@
       return w;
     };
     const walls = [wall('hall', PI, FRONT.L, FRONT.h, main, GATE, 1), wall('next', -PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, n > 1 ? zone(n - 1) : null, SIDE, 4)];
+    // In the first zone the arches to either side are doors, too, and two pictures stand beside the path. The hall's own
+    // door stays the first in the list: whoever comes in from anywhere else begins there.
+    const at = Date.now(), turn = H.turn ? H.turn(at) : 0, artists = n === 1 ? G.artists(rooms, turn) : [];
+    artists.forEach((to, i) => { const w = walls[0], it = { kind: 'gate', u: (i ? -1 : 1) * FRONT.arch, wall: w, room: to, tint: ARCH_TINT[i], ...ARCH }; w.items.push(it); doors.push(it); });      // (that wall is seen from the sea: its right is where x is below 0)
+    const faces = walls.slice(), arts = H.gardenEasels ? H.gardenEasels.place(faces, artists, turn, H.today ? H.today(at) : 0) : [];
     const xmas = !!H.xmas && H.xmas.stands(settings, n), stuff = xmas ? [['xmas', 0, 0, H.xmas.BLOCK], ...THINGS.slice(1)] : THINGS;      // (the bed is the first of them)
     const benches = BENCHES.map(b => bench(...b)), pots = stuff.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r }));
-    const p = { W, D, room, walls, islands: [], faces: walls, arts: [], doors, windows: [], intro: null, benches, rugs: [], pots, pads: (G.pads ? G.pads(settings, n) : []).map(k => ({ ...k, toy: beyond(k) })), seats: benches.flatMap(b => b.seats) };
-    p.blocks = [...benches.map(b => b.block), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block })), ...p.pads.filter(k => k.cat).map(k => ({ ...k.cat, r: G.PAD.sign[2] }))];
+    const p = { W, D, room, walls, islands: [], faces, arts, doors, windows: [], intro: null, benches, rugs: [], pots, pads: (G.pads ? G.pads(settings, n) : []).map(k => ({ ...k, toy: beyond(k) })), seats: benches.flatMap(b => b.seats) };
+    p.blocks = [...benches.map(b => b.block), ...arts.map(it => ({ x: it.wall.x, z: it.wall.z, r: G.EASEL.r })), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block })), ...p.pads.filter(k => k.cat).map(k => ({ ...k.cat, r: G.PAD.sign[2] }))];
     return Object.assign(p, places());
   }
 
@@ -91,7 +100,7 @@
   const LINES = G.PATHS.map(l => G.curve(l));
   function toLine(x, z, a, b) { const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz, t = l ? clamp(((x - a.x) * dx + (z - a.z) * dz) / l, 0, 1) : 0; return Math.hypot(a.x + dx * t - x, a.z + dz * t - z); }
   // Metres from the nearest path's edge, and from the nearest bed's; below 0 on it.
-  function offPath(x, z) { let d = 99; for (const l of LINES) for (let i = 1; i < l.length; i++) d = Math.min(d, toLine(x, z, l[i - 1], l[i]) - G.WIDE / 2); for (const r of G.ROUNDS) d = Math.min(d, Math.hypot(x - r.x, z - r.z) - r.r); return d; }
+  function offPath(x, z) { let d = 99; for (const l of LINES) for (let i = 1; i < l.length; i++) d = Math.min(d, toLine(x, z, l[i - 1], l[i]) - G.WIDE / 2); for (const r of G.ROUNDS) d = Math.min(d, Math.hypot(x - r.x, z - r.z) - r.r); return Math.min(d, G.offYard(x, z)); }
   function offBed(x, z) { let d = 99; for (const b of G.BEDS) d = Math.min(d, (Math.hypot((x - b.x) / G.BED.rx, (z - b.z) / G.BED.rz) - 1) * G.BED.rz); return d; }
   const gapTo = (b, x, z) => (b.r ? Math.hypot(x - b.x, z - b.z) - b.r : Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2)));
 
@@ -101,8 +110,8 @@
   function places() {
     if (!known) {
       const fixed = [...BENCHES.map(b => bench(...b)), ...Object.entries(SHADE).map(([n, s]) => bench('t' + n, s.x, s.z, s.dir, 3))];
-      const stuff = [...fixed.map(b => b.block), ...THINGS.map(([, x, z, r]) => ({ x, z, r })), ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 }))];
-      const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }), gates = Object.values(G.GATES);
+      const stuff = [...fixed.map(b => b.block), ...G.EASELS.map(q => ({ x: q.x, z: q.z, r: G.EASEL.r })), ...THINGS.map(([, x, z, r]) => ({ x, z, r })), ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 }))];
+      const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }).concat(G.EASELS.map(G.standAt)), gates = [...Object.values(G.GATES), ...[-1, 1].map(k => ({ x: k * FRONT.arch, z: D / 2 }))];
       const free = (x, z, r) => Math.abs(x) < W / 2 - r - 0.2 && Math.abs(z) < D / 2 - r - 0.2 && stuff.every(b => gapTo(b, x, z) > r + 0.02) && G.PLOTS.every(q => Math.hypot(q.x - x, q.z - z) > Math.max(G.ROOM[q.size].block, 0.25) + r);
       const seen = [];
       for (let x = -17; x <= 17; x += 0.5) for (let z = -15; z <= 15; z += 0.5) {
@@ -189,7 +198,7 @@
     s.add(ribbon(out, inn), colors[0], u); s.add(ribbon(foot, out), colors[1], u); return inn;
   }
   // What the page is told of a gate. A wall is not drawn from behind: nothing beyond the gate may be then, either.
-  function door(it, inn, aside) { const w = it.wall, f = on(w, it.u, 0); return { id: it.room.id, x: f.x, z: f.z, yaw: turnTo(w.yaw, 0), title: it.room.title, in: inn, aside, reach: it.reach, berth: it.berth, get shown() { return !!w.group && w.group.visible; } }; }
+  function door(it, inn, aside) { const w = it.wall, f = on(w, it.u, 0); return { id: it.room.id, x: f.x, z: f.z, yaw: turnTo(w.yaw, 0), title: it.room.title, in: inn, aside, reach: it.reach, berth: it.berth, side: !!it.side, get shown() { return !!w.group && w.group.visible; } }; }
 
   // ---- the gate in the main room ----
   // Behind the opening a little box of garden: grass, a winding path, the sea and an island. Like the rooms behind the
@@ -258,6 +267,7 @@
         for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i]; each(Math.min(a.x, b.x) - m, Math.min(a.z, b.z) - m, Math.max(a.x, b.x) + m, Math.max(a.z, b.z) + m, (n, x, z) => { const d = half - toLine(x, z, a, b); if (d > path[n]) path[n] = d; }); }
       });
       for (const q of G.ROUNDS) each(q.x - q.r - far, q.z - q.r - far, q.x + q.r + far, q.z + q.r + far, (n, x, z) => { path[n] = Math.max(path[n], q.r - Math.hypot(x - q.x, z - q.z)); });
+      each(-G.YARD.x - far, G.YARD.z - far, G.YARD.x + far, D / 2 + 1.5, (n, x, z) => { path[n] = Math.max(path[n], -G.offYard(x, z)); });
       for (const b of G.BEDS) each(b.x - 3.4, b.z - 3.3, b.x + 3.4, b.z + 3.3, (n, x, z) => { bed[n] = Math.max(bed[n], (1 - Math.hypot((x - b.x) / G.BED.rx, (z - b.z) / G.BED.rz)) * G.BED.rz); });
       // Soft shade at the foot of the walls, of benches and of what stands about.
       const dim = (x, z, w2, d2, reach, strength) => each(x - w2 - reach, z - d2 - reach, x + w2 + reach, z + d2 + reach, (n, a, b) => { const g = Math.hypot(Math.max(0, Math.abs(a - x) - w2), Math.max(0, Math.abs(b - z) - d2)); light[n] = Math.min(light[n], 1 - strength * (1 - smooth(g / reach))); });
@@ -302,6 +312,15 @@
           col = mix(col, col * .84, smoothstep(-.16, .0, bed)); col = mix(col, soil, smoothstep(-rim, rim, bed));
           // The path: cream sand with pebbles, blades of grass leaning over its edge.
           path += (near.b - .5) * .26 + (near.r - .46) * .16 * fine; vec3 sand = mix(rgb(238., 211., 164.), rgb(250., 231., 192.), smoothstep(.3, .75, wide.b * .6 + near.b * .4)) * (1. + (near.g - .5) * mix(.08, .26, fine));
+          // Before the hall it is paved: flat stones of the cream and honey of its walls, no two alike, sand between them.
+          if (p.y > YARDZ && abs(p.x) < YARDX) {
+            vec2 q = p * vec2(1.28, 1.42), cell = floor(q), off = q - cell; float one = 9., two = 9.; vec2 mine = cell;
+            for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), h = fract(sin(vec2(dot(cell + g, vec2(127.1, 311.7)), dot(cell + g, vec2(269.5, 183.3)))) * 437.585) * .56 + .22, v = g + h - off; float d = max(abs(v.x), abs(v.y)) * .62 + length(v) * .38; if (d < one) { two = one; one = d; mine = cell + g; } else two = min(two, d); }
+            float gap = two - one, soft = fwidth(q.x) * .9, tone = fract(sin(dot(mine, vec2(41.3, 289.1))) * 951.13), far2 = smoothstep(.75, .25, soft);
+            vec3 stone2 = mix(mix(rgb(236., 205., 160.), rgb(252., 234., 202.), tone), rgb(226., 205., 184.), step(.8, tone)) * (1. + (near.g - .5) * .16);
+            stone2 *= mix(1., 1.05 - .16 * smoothstep(.20, .05, gap), far2);
+            sand = mix(sand, mix(sand * vec3(.80, .77, .70), stone2, mix(.72, smoothstep(.035 - soft * .5, .075 + soft * .5, gap), far2)), smoothstep(.02, .22, min(path, p.y - YARDZ)) * smoothstep(.0, .3, YARDX - abs(p.x)));
+          }
           sand *= mix(.88, 1., smoothstep(.0, .24, path)); col = mix(col, col * .88, smoothstep(-.12, .0, path)); col = mix(col, sand, smoothstep(-edge, edge, path));
           col *= mix(vec3(.62, .66, .74), vec3(1.), c.a) * mix(.72, 1.03, smoothstep(.55, .92, lit));
           col = mix(col, rgb(206., 236., 226.), .42 * smoothstep(34., 95., away));
@@ -309,7 +328,7 @@
           float low = -at.y + (near.b - .5) * 1.1; col = mix(col, sand, smoothstep(1.7, 2.3, low)); col = mix(col, rgb(120., 214., 218.), smoothstep(4.6, 5.3, low)); col = mix(col, vec3(1.), .8 * smoothstep(4.2, 4.6, low) * smoothstep(5.1, 4.8, low));
           gl_FragColor = sRGBTransferEOTF(vec4(clamp(col, 0., 1.), 1.));
           #include <colorspace_fragment>
-        }`,
+        }`.replaceAll('YARDZ', G.YARD.z.toFixed(2)).replaceAll('YARDX', G.YARD.x.toFixed(2)),
     });
     {
       const X = [-64, -54, -46, -40, -35, -31, -28, -26, -24, -21, -10, 0, 10, 21, 24, 26, 28, 31, 35, 40, 46, 54, 64], Z = [-28.5, -27.5, -26, -24.5, -23, -21.8, -20.6, -19.5, -10, 0, 10, 20, 22, 24, 26, 28, 31, 35, 40, 47, 56], pos = [], nor = [], index = [], v = new THREE.Vector3();
@@ -464,6 +483,7 @@
       const tuft = (x, z, k) => { const q = (0.1 + r() * 0.075) * k; list.push({ x, z, ry: r() * TAU, s: [q, q * (0.85 + r() * 0.4), q], c: grass(clamp(sunny(x, z) + (r() - 0.45) * 0.3, 0, 1)) }); };
       // Most of it grows along the paths and beds and at the foot of the walls, where a hard edge would show.
       for (const l of LINES) for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.round(d * 5.5); for (let j = 0; j < n; j++) { const t = r(), s = (j % 2 ? 1 : -1) * (G.WIDE / 2 + 0.02 + r() * r() * 0.5), x = lerp(a.x, b.x, t) - (b.z - a.z) / d * s, z = lerp(a.z, b.z, t) + (b.x - a.x) / d * s; if (clear(x, z, -0.02)) tuft(x, z, 1.05); } }
+      for (let j = 0; j < 100; j++) { const t = r() * 2 - 1, side = Math.abs(t) > 0.72, s = Math.sign(t), e = 0.03 + r() * r() * 0.4, x = side ? s * (G.YARD.x + e) : t / 0.72 * G.YARD.x, z = side ? lerp(G.YARD.z, D / 2, (Math.abs(t) - 0.72) / 0.28) : G.YARD.z - e; if (clear(x, z, -0.02)) tuft(x, z, 1.05); }
       for (const b of G.BEDS) for (let j = 0; j < 34; j++) { const t = r() * TAU, k = 1.03 + r() * 0.12, x = b.x + Math.cos(t) * G.BED.rx * k, z = b.z + Math.sin(t) * G.BED.rz * k; if (offPath(x, z) > 0) tuft(x, z, 1.05); }
       for (let j = 0; j < 190; j++) { const s = r() < 0.5 ? -1 : 1, e = r() * 0.4 + 0.05, side = r() < 0.5, x = side ? s * (W / 2 - e) : (r() - 0.5) * W, z = side ? (r() - 0.5) * D : s * (D / 2 - e); if (clear(x, z, 0.1)) tuft(x, z, 1.35); }
       for (let j = 0; j < 1500 && list.length < 1000; j++) { const x = (r() - 0.5) * (W - 0.6), z = (r() - 0.5) * (D - 0.6); if (noise(x * 0.7 + 3, z * 0.7) + r() * 0.5 > 0.62 && clear(x, z, 0.05)) tuft(x, z, 1); }
@@ -491,6 +511,7 @@
       shades.push([b.x, b.z, (side ? 0.62 : b.w) * 1.5 + 0.2, (side ? b.w : 0.62) * 1.5 + 0.2]);
     }
     for (const b of p.benches) benchOf(lit, b);
+    const easels = p.arts.length ? H.gardenEasels.build({ THREE, tools: T, shader, items: p.arts, root, reduced }) : null; for (const { wall: w } of p.arts) shades.push([w.x, w.z, 1.9, 1.7]);
     // Two of Jeju's stone grandfathers greet at the hall's door, small and round. Rough stone, so they are shaped together
     // first and then placed with the colours they have.
     function guard(x, z, turn) {
@@ -529,7 +550,7 @@
     // ---- the gates: the hall's front, and the arches of flowers on either side ----
     for (const w of p.walls) {
       const g = new THREE.Group(); g.position.set(w.x, 0, w.z); g.rotation.y = w.yaw; root.add(g); w.group = g; const it = w.items[0], out = pair();
-      if (w.gate === 'hall') front(w, it, out);
+      if (w.gate === 'hall') front(w, out);
       else if (!it) shut(out.lit);
       else {
         const a = it.w / 2 + 0.1, line = archLine(0, a, it.spring, 0);
@@ -539,11 +560,11 @@
       }
       const m = out.mesh(); if (m) add(m, g);
     }
-    function front(w, it, { lit, plain }) {
-      const { L, h, deep, arch: far } = FRONT, half = L / 2, z0 = -T.thick, z1 = -deep, gates = [[-far, 1.35, 1.7], [0, GATE.w / 2, GATE.spring], [far, 1.35, 1.7]];
+    function front(w, { lit, plain }) {
+      const { L, h, deep, arch: far } = FRONT, half = L / 2, z0 = -T.thick, z1 = -deep, gates = [[-far, ARCH.w / 2, ARCH.spring], [0, GATE.w / 2, GATE.spring], [far, ARCH.w / 2, ARCH.spring]], doorAt = u => w.items.find(it => it.side && it.u === u);
       const s = new THREE.Shape(); s.moveTo(-half, 0); for (const [u, a, sp] of gates) { s.lineTo(u - a, 0); s.lineTo(u - a, sp); s.absarc(u, sp, a, PI, 0, true); s.lineTo(u + a, 0); } s.lineTo(half, 0); s.lineTo(half, h); s.lineTo(-half, h); s.closePath();
       plain.add(new THREE.ShapeGeometry(s, 20), 0xfff1da);
-      for (const [u, a, sp] of gates) lit.add(T.ribbon(rim(T, lit, u, a, sp, 0.15, 0.06, [0xfffaf0, 0xf1d8b4]), T.arch(a, sp, z0)), 0xf7dfba, u);
+      for (const [u, a, sp] of gates) { const it = doorAt(u), t = it && T.tintOf(it.tint); lit.add(T.ribbon(rim(T, lit, u, a, sp, 0.15, 0.06, t ? [t[0], t[1]] : [0xfffaf0, 0xf1d8b4]), T.arch(a, sp, z0)), t ? t[0] : 0xf7dfba, u); }
       // Piers, a cornice and a flat roof with a little depth, for whoever looks from the sea or from above.
       lit.box(0, h + 0.06, z0 / 2 + 0.04, L + 0.3, 0.16, 0.5, 0xfff6e6); lit.box(0, h - 0.12, 0.05, L, 0.08, 0.1, 0xf5dcb8); plain.add(new THREE.PlaneGeometry(L, deep), 0xf6dfc0, 0, h + 0.02, z1 / 2, { rx: -PI / 2 });
       for (const k of [-1, 1]) { lit.box(k * (half - 0.09), h / 2, z1 / 2 - 0.01, 0.18, h - 0.02, deep - 0.02, 0xf3dbb6); lit.box(k * 2.225, 0.13, 0.05, 1.95, 0.26, 0.1, 0xecd0a6); lit.box(k * 6.95, 0.13, 0.05, 1.5, 0.26, 0.1, 0xecd0a6); }
@@ -556,7 +577,12 @@
       hung(0.05, 1.95, 1.5, 1.05, seaside); hung(-far - 0.35, 1.9, 1.05, 1.3, meadow); hung(-far + 0.95, 1.9, 0.7, 0.9, evening); hung(far - 0.55, 1.9, 0.95, 1.2, evening); hung(far + 0.65, 1.95, 1.05, 0.8, seaside);
       for (const [x, y, c] of [[-0.25, 0.1, 0xff8a7a], [0.1, 0.32, 0xffc53d], [0.24, 0, 0xff9ec4], [-0.1, -0.15, 0xffffff]]) plain.add(new THREE.CircleGeometry(0.11, 12), c, -far - 0.35 + x, 1.95 + y, z1 + 0.12);
       plain.add(new THREE.CircleGeometry(0.16, 16), 0xfff3c4, far - 0.55, 2.1, z1 + 0.12);
-      for (const u of [-far, far]) { lit.box(u, 0.4, z1 + 1.1, 1.3, 0.08, 0.4, 0xb9683a); for (const k of [-1, 1]) lit.box(u + k * 0.5, 0.18, z1 + 1.1, 0.08, 0.36, 0.34, 0x8f5027); }
+      // Into an artist's room: a runner in the colour of the arch, from out on the stones to the end of what one sees; where
+      // there is no such room, a bench.
+      for (const u of [-far, far]) if (doorAt(u)) {
+        const t = T.tintOf(doorAt(u).tint), run = (k, y, c) => plain.add(new THREE.PlaneGeometry(1.7 * k, deep + 0.35 - 0.3 * (1 - k)), c, u, y, z1 / 2 + 0.35, { rx: -PI / 2 });
+        run(1, 0.012, t[1]); run(0.84, 0.016, 0xfff3da); run(0.72, 0.02, t[0]);
+      } else { lit.box(u, 0.4, z1 + 1.1, 1.3, 0.08, 0.4, 0xb9683a); for (const k of [-1, 1]) lit.box(u + k * 0.5, 0.18, z1 + 1.1, 0.08, 0.36, 0.34, 0x8f5027); }
       // Bougainvillea over all of it: along the roof, hanging down between the arches and at the corners.
       vine(THREE, lit, t => ({ x: (t - 0.5) * (L - 0.4), y: h - 0.02 - 0.16 * Math.abs(Math.sin(t * 23)), z: 0.07 }), { n: 260, blooms: 92, thick: 0.3, seed: 11, size: 1.3 });
       for (const [u, seed] of [[-2.25, 12], [2.25, 13], [-half + 0.35, 14], [half - 0.35, 15]]) vine(THREE, lit, t => ({ x: u + Math.sin(t * 5 + seed) * 0.24, y: h - 0.1 - t * (2.1 + (seed % 3) * 0.35), z: 0.07 }), { n: 78, blooms: 29, thick: 0.28, seed, size: 1.25 });
@@ -567,7 +593,7 @@
         vine(THREE, lit, t => ({ x: x + k * 0.03, y: h - 0.05 - 0.14 * Math.abs(Math.sin(t * 9)), z: -t * deep }), { n: 62, blooms: 22, thick: 0.26, seed: 20 + k, size: 1.3, side: k });
         vine(THREE, lit, t => ({ x: x + k * 0.03, y: h - 0.2 - t * 2.3, z: -0.4 - Math.sin(t * 4) * 0.2 }), { n: 50, blooms: 18, thick: 0.24, seed: 23 + k, size: 1.25, side: k });
       }
-      if (it) it.door = door(it, on(w, 0, z0 - 0.6), on(w, 2.05, z0 - 0.35));      // the way back in; a cat goes on behind the pier beside it
+      for (const it of w.items) it.door = door(it, on(w, it.u, z0 - 0.6), on(w, it.u + (it.u < 0 ? -2.05 : 2.05), z0 - 0.35));      // the ways in; a cat goes on behind the pier beside it
     }
 
     // ---------- where something can be planted ----------
@@ -630,6 +656,6 @@
     }
     // The first material of each kind outlives the room for its shader; it must not hold on to this room's pictures.
     function dispose() { gone = true; clearProps(); for (const m of made) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value = null; }
-    return { ready, within, open, furnish, showPlots, update, dispose, boats, heaps, tree, get busy() { return !!marks && seen.value !== +shown; } };
+    return { ready, within, open(eye, me, dt) { open(eye); if (easels) easels.update(eye, me, dt); }, furnish, showPlots, update, dispose, boats, heaps, tree, get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy); } };
   }
 })(window.Hall);

@@ -64,17 +64,20 @@
     const { x: x0, y: y0, w, h } = box, X = P.W / 2, Z = P.D / 2, rect = (x, y, a, b, more) => `<rect x="${n2(x)}" y="${n2(y)}" width="${n2(a)}" height="${n2(b)}" ${more}/>`;
     if (!land) {
       const lines = P.PATHS.map(l => way(P.curve(l))), rounds = more => P.ROUNDS.map(r => `<circle cx="${r.x}" cy="${r.z}" r="${n2(r.r + more)}"/>`).join('');
-      const paths = (color, wide, more) => `<g fill="none" stroke="${color}" stroke-width="${wide}" stroke-linejoin="round" stroke-linecap="round">${lines.map(d => `<path d="${d}"/>`).join('')}</g><g fill="${color}">${rounds(more)}</g>`;
+      const yard = more => { const { x, z: z0, r: q } = P.YARD, a = x + more, k = q + more; return `<path d="M${n2(-a)} ${n2(Z + 0.2)}V${n2(z0 - more + k)}A${n2(k)} ${n2(k)} 0 0 1 ${n2(k - a)} ${n2(z0 - more)}H${n2(a - k)}A${n2(k)} ${n2(k)} 0 0 1 ${n2(a)} ${n2(z0 - more + k)}V${n2(Z + 0.2)}Z"/>`; };      // before the hall
+      const paths = (color, wide, more) => `<g fill="none" stroke="${color}" stroke-width="${wide}" stroke-linejoin="round" stroke-linecap="round">${lines.map(d => `<path d="${d}"/>`).join('')}</g><g fill="${color}">${rounds(more)}${yard(more)}</g>`;
+      // Its paving: rows of flat stones, each row set off against the last.
+      let slabs = ''; for (let j = 0; j < 3; j++) { const z = P.YARD.z + 0.62 + j * 0.98; for (let i = 0; i < 9 - (j % 2); i++) { const x = (i - (8 - (j % 2)) / 2) * 1.62; if (Math.abs(x) < P.YARD.x - (j ? 0.6 : 1.1)) slabs += `<rect x="${n2(x - 0.68)}" y="${n2(z - 0.36)}" width="1.36" height=".72" rx=".26"/>`; } }
       // Tufts of grass and little flowers, wherever neither a path nor a bed is.
       const r = rng(12), spots = P.PATHS.flatMap(l => P.curve(l)); let tufts = '', dots = '';
       for (let i = 0; i < 90; i++) {
         const x = (r() - 0.5) * (P.W - 2.4), z = (r() - 0.5) * (P.D - 2.4), kind = r();
-        if (spots.some(q => Math.hypot(q.x - x, q.z - z) < 1.7) || P.ROUNDS.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 0.8) || P.BEDS.some(q => Math.hypot(q.x - x, q.z - z) < 2.8)) continue;
+        if (P.offYard(x, z) < 0.7 || spots.some(q => Math.hypot(q.x - x, q.z - z) < 1.7) || P.ROUNDS.some(q => Math.hypot(q.x - x, q.z - z) < q.r + 0.8) || P.BEDS.some(q => Math.hypot(q.x - x, q.z - z) < 2.8)) continue;
         if (kind < 0.7) tufts += `M${n2(x - 0.34)} ${n2(z - 0.3)}L${n2(x - 0.1)} ${n2(z)}L${n2(x + 0.04)} ${n2(z - 0.46)}M${n2(x - 0.02)} ${n2(z)}L${n2(x + 0.32)} ${n2(z - 0.28)}`;
         else dots += `<circle cx="${n2(x)}" cy="${n2(z)}" r=".2" fill="${kind < 0.85 ? '#fffdf7' : '#ffd6d3'}"/>`;
       }
       land = `<path d="${tufts}" fill="none" stroke="#b3cd83" stroke-width=".17" stroke-linecap="round" stroke-linejoin="round"/>${dots}${paths('#e3c591', P.WIDE + 0.34, 0.17)}${paths('#fbeacb', P.WIDE, 0)}`
-        + `<g fill="none" stroke="#e8cfa8" stroke-width=".13" stroke-dasharray=".5 .42" stroke-linecap="round">${lines.map(d => `<path d="${d}"/>`).join('')}</g>`
+        + `<g fill="none" stroke="#e8cfa8" stroke-width=".13" stroke-dasharray=".5 .42" stroke-linecap="round">${lines.map(d => `<path d="${d}"/>`).join('')}</g><g fill="#fff6e2" stroke="#e3c591" stroke-width=".1">${slabs}</g>`
         + P.BEDS.map(b => `<ellipse cx="${b.x}" cy="${b.z}" rx="${P.BED.rx}" ry="${P.BED.rz}" fill="#d5ab7c" stroke="#b98c5e" stroke-width=".18"/><ellipse cx="${b.x}" cy="${b.z}" rx="${P.BED.rx - 0.3}" ry="${P.BED.rz - 0.3}" fill="none" stroke="#fbeacb" stroke-width=".13" stroke-dasharray=".42 .36" stroke-linecap="round"/>`).join('');
     }
     // The wall round it, with its gaps.

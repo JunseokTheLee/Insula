@@ -149,7 +149,7 @@
 
     // Something else that answers to a tap stands before it, or beside it.
     function hidden(q) {
-      const far = Math.hypot(q.x - me.x, q.z - me.z), to = heading(me.x, me.z, q.x, q.z), others = [...world.seats, ...(pads.any ? pads.list.flatMap(p => [p, p.cat || p]) : [])];
+      const far = Math.hypot(q.x - me.x, q.z - me.z), to = heading(me.x, me.z, q.x, q.z), others = [...world.seats, ...(garden.zone ? world.arts : []), ...(pads.any ? pads.list.flatMap(p => [p, p.cat || p]) : [])];
       return others.some(o => Math.hypot(o.x - q.x, o.z - q.z) < 0.9 || (Math.hypot(o.x - me.x, o.z - me.z) < far && Math.abs(turnTo(heading(me.x, me.z, o.x, o.z), to)) < 0.3));
     }
 
@@ -205,7 +205,7 @@
 
       plant: {
         icon: 'sprout', tone: 'mint', good: 'hallGuidePlantGood', text: () => tr('hallGuidePlant'), tell: () => tr('hallGuidePlantTell'),
-        // The nearest: before the camera rather than behind it, and none that a bench or a sign may hide.
+        // The nearest: before the camera rather than behind it, and none that a bench, a sign or an easel may hide.
         able() {
           if (garden.isOpen) return true; const all = garden.plants, y = camYaw();
           if (!s.plant || !all.some(p => p.id === s.plant.id)) s.plant = all.map(p => { const q = P.plot(p.plot); return { p, d: q ? Math.hypot(q.x - me.x, q.z - me.z) + 3 * Math.abs(turnTo(heading(me.x, me.z, q.x, q.z), y)) + (hidden(q) ? 6 : 0) : 1e9 }; }).sort((a, b) => a.d - b.d).map(k => k.p)[0] || null;

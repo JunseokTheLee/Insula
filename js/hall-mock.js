@@ -177,7 +177,7 @@
           }
           if ((b.wait -= dt) > 0) return;
           if (s.seat) { s.seat = null; s.eat = null; tell(); }
-          const seat = Math.random() < 0.25 ? any(w.seats) : null, art = any(w.arts) || (settings.gardenEnabled && beside(any(H.gardenPlan.PLOTS))); if (!art && !seat) return;
+          const seat = Math.random() < 0.25 ? any(w.seats) : null, art = ((w.room.kind !== 'garden' || Math.random() < 0.4) && any(w.arts)) || (settings.gardenEnabled && beside(any(H.gardenPlan.PLOTS))); if (!art && !seat) return;
           b.end = seat ? { x: seat.x, z: seat.z + 0.6, seat: seat.id } : { x: art.stand.x + (Math.random() - 0.5) * 1.2, z: art.stand.z + (Math.random() - 0.5) * 0.6, yaw: art.stand.yaw };
           b.path = w.route(s.x, s.z, b.end.x, b.end.z);
         };
