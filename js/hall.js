@@ -203,7 +203,7 @@
     else if (/^view/.test(kind)) { if (art) openViewer(art); }
     else if (kind === 'snack' || kind === 'cat') openBag(kind);
     else if (kind === 'present') toBox(true);
-    else if (kind === 'garden') { if (!garden.zone && garden.on) { goTo(H.gardenPlan.roomId(1)); await pause(400); while (moving) await pause(100); } garden.resume(want); }
+    else if (kind === 'garden') { if ((!garden.zone || (garden.village && want.colors && (garden.home || {}).village !== garden.village)) && garden.on) { goTo(H.gardenPlan.roomId(1)); await pause(400); while (moving) await pause(100); } garden.resume(want); }
     else if (kind === 'letter') { if (atelier.writeLetter) atelier.writeLetter(); }
     else if (kind === 'atelier') goTo('atelier');        // ('polaroid': nothing more to do, I am back in that room)
     else if (kind === 'items' || kind === 'photo') openCloset();
