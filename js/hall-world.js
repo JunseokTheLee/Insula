@@ -47,6 +47,8 @@
 //   world.gift      where the box for presents stands in an artist's room (js/hall-giftbox.js): { x, z, r, yaw,
 //                   stand: { x, z, yaw } }, yaw = the way its front looks, stand = where one uses it; null anywhere else
 //   world.post      where the letter box stands in the garden (js/hall-garden-post.js): { x, z, r, stand }, or null
+//   world.letter    (in an atelier) where letters of invitation stand by the door: { x, z, w, d, h }, or null. Put there by
+//                   js/hall-atelier-letters.js; gone with the room, and whenever that is built anew
 //   world.artAt(x, z)            the art somebody standing there is looking at, or null
 //   world.flowerSpot(art, i)     { x, z, yaw, s } place, turn and size of the i-th flower under an artwork
 //   world.settle(x, z, r)        { x, z } the nearest free place for a body of radius r
@@ -54,7 +56,7 @@
 //                                It keeps clear of doors it is not meant for
 //   world.pick(clientX, clientY) { kind: 'art', art } | { kind: 'seat', seat } | { kind: 'door', door }
 //                                | { kind: 'floor', x, z } | { kind: 'cat', cat } | { kind: 'plant', plant }
-//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'post', post } | null
+//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'post', post } | { kind: 'letter' } | null
 //   world.plants = null          the garden's Hall.plants, while one is in it: what else a tap may hit
 //   world.setPlants([Plant])     what stands in this zone of the garden: from now on one walks round it, and a grown
 //                                big tree has its bench (more places in world.seats) and its sign. Returns { x, z },
@@ -613,7 +615,7 @@
       for (const x of trash) { x.dispose(); if (x.isCanvasTexture) x.image.width = x.image.height = 0; }
       for (const m of kept.values()) if (m.map) m.map = m.lightMap = null;
       trash = []; root = null; p = null; byWork.clear(); ways = null;
-      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.gift = world.post = world.room = null;
+      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.gift = world.post = world.letter = world.room = null;
     }
     const farWindow = () => p.windows.find(it => it.wall === p.walls[0]);
     // Into an artist's room one comes looking at whose room it is: at the edge between the words on the wall and the
@@ -1460,6 +1462,7 @@
       if (p.tree) { const k = p.tree, t = box(k.x - k.r - 0.05, 0, k.z - k.r - 0.05, k.x + k.r + 0.05, 2.45, k.z + k.r + 0.05); if (t >= 0) take(t, { kind: 'door', door: k.door }); }
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
       if (p.post) { const k = p.post, t = box(k.x - 0.34, 0, k.z - 0.3, k.x + 0.34, H.gardenPost.TALL, k.z + 0.36); if (t >= 0) take(t, { kind: 'post', post: k }); }
+      if (world.letter) { const k = world.letter, t = box(k.x - k.w / 2, 0, k.z - k.d / 2, k.x + k.w / 2, k.h, k.z + k.d / 2); if (t >= 0) take(t, { kind: 'letter' }); }
       // A pad of the garden: its flat top, and the toy behind it.
       for (const k of p.pads || []) {
         const t = v.y < -1e-4 ? (0.05 - o.y) / v.y : -1; if (t > 0 && Math.hypot(o.x + v.x * t - k.x, o.z + v.z * t - k.z) < 0.66) take(t, { kind: 'pad', pad: k });

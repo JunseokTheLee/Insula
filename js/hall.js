@@ -4,7 +4,8 @@
 //
 // Addresses: ?room=<artist id | main-2> opens that room, ?artwork=<id> starts
 // in front of that artwork (in whichever room it hangs), ?closet opens the
-// wardrobe on arrival (where a game's reward sends its winner).
+// wardrobe on arrival (where a game's reward sends its winner), ?letters shows
+// the letters of invitation left in my atelier (where their notification leads).
 //
 // A guest may walk about freely. Signing in is asked for at the moment they
 // want something that needs it (ask), and brings them back to where they were
@@ -28,7 +29,7 @@
   const CAT_STOP = 0.85, PET_STOP = 0.62;        // how near I go to it with a treat, and to stroke it
 
   let THREE, settings, world, actors, flowers, cats, sound, net, viewer, closet, panels, join, garden;
-  let atelier = { on: false, isOpen: false, busy: false, arranging: false, covers: false, here: null, withRooms: p => p, room: () => null, before: async () => false, knock: async () => false, enter() {}, leave() {}, update() {}, tap: () => false, offers: () => 0, heard() {}, met() {}, hint: () => null, close() {} };      // until js/hall-atelier.js has put it there
+  let atelier = { on: false, isOpen: false, busy: false, arranging: false, covers: false, here: null, withRooms: p => p, room: () => null, before: async () => false, knock: async () => false, enter() {}, leave() {}, update() {}, tap: () => false, offers: () => 0, heard() {}, met() {}, async lettersCame() {}, writeLetter() {}, hint: () => null, close() {} };      // until js/hall-atelier.js has put it there
   let post = null;                  // the letter box beside the door to my atelier (js/hall-garden-post.js), if there is a village
   let pads = { isOpen: false, any: false, busy: false, enter() {}, leave() {}, tap: () => false, offer: () => false, hint: () => null, lead() {}, update() {}, close() {} };      // until js/hall-garden-pads.js has put them there
   let parcel = { isOpen: false, open: async () => null, arrived: async () => null, close() {} };       // choosing a present, and finding one (js/hall-gift.js)
@@ -87,7 +88,7 @@
     return named || (art ? rooms.find(r => r.works.some(w => String(w.id) === art)) : null);
   }
   function roomUrl(id, artwork) {
-    const q = new URLSearchParams(location.search), own = byId.get(id), away = !!artwork && !!own && !own.works.some(w => String(w.id) === String(artwork)); for (const k of ['artwork', 'room', 'closet']) q.delete(k);
+    const q = new URLSearchParams(location.search), own = byId.get(id), away = !!artwork && !!own && !own.works.some(w => String(w.id) === String(artwork)); for (const k of ['artwork', 'room', 'closet', 'letters']) q.delete(k);
     if (artwork) q.set('artwork', artwork); if (id && (away || (!artwork && id !== 'main'))) q.set('room', id);
     return location.pathname + (String(q) ? '?' + q : '');
   }
@@ -182,9 +183,12 @@
     if (back) say(tr('hallBack', { name: H.data.myName() }), 4);
     await pause(back ? 900 : 1800); if (gone()) return;
     if (back && back.want && first.test(back.want.kind)) { await calm(); if (gone()) return; await resume(pickUp()); await pause(2600); if (gone()) return; }
-    await present(gone); if (gone()) return; await christmas(gone); if (gone()) return; unpack(); if (!back) return;
-    await calm(); if (!gone()) await resume(pickUp());
+    await present(gone); if (gone()) return; await christmas(gone); if (gone()) return; const opened = new Promise(r => unpack(0, r));
+    if (back) { await calm(); if (gone()) return; await resume(pickUp()); }
+    // Last of all who would like me to come and see them: it leads away from here.
+    await opened; await pause(700); if (gone()) return; const all = letters; letters = false; if (atelier.lettersCame) await atelier.lettersCame(gone, all);
   }
+  let letters = params.has('letters');      // that is what I have come for: also those I have seen
   async function resume(want) {
     if (!want) return;
     const { kind, work } = want, art = world.arts.find(a => String(a.work.id) === String(work));
@@ -193,6 +197,7 @@
     else if (kind === 'snack' || kind === 'cat') openBag(kind);
     else if (kind === 'present') toBox(true);
     else if (kind === 'garden') garden.resume();
+    else if (kind === 'letter') { if (atelier.writeLetter) atelier.writeLetter(); }
     else if (kind === 'atelier') goTo('atelier');        // ('polaroid': nothing more to do, I am back in that room)
     else if (kind === 'items' || kind === 'photo') openCloset();
     else if (kind === 'look' && mine.brought) say(tr('hallLookKept'), 5);
@@ -269,7 +274,7 @@
     if (H.guide) guide = H.guide.create({ THREE, world, actors, sound, settings, stage: root, mount, viewer, garden, pads, guest, canView, goTo, toSeat, openArt: openViewer, toArt: walkToArt, walk,
       busy: () => moving || !root.classList.contains('ready') || root.classList.contains('failed') || document.hidden || !!document.querySelector('.modal-overlay.open'),
       over: () => [closet, panels, join, garden, pads, parcel, atelier].some(p => p.isOpen),
-      sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || /^atelier/.test(params.get('room') || ''))),
+      sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || params.has('letters') || /^atelier/.test(params.get('room') || ''))),
       fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : soakFor > 0 ? clamp(soakFor / lookFor(), 0, 1) : 0),
       near: () => (!can.pet.hidden ? 'cat' : beside && !can.snack.hidden && !actors.me.seat ? 'share' : '') });
     if (H.gardenPost && atelier.villageOn) post = H.gardenPost.create({ world, actors, row: can.pet.parentElement, hide, sure, walk, anyOpen, held: () => garden.holding, ready: () => !guide.on && !eating && !moving, on: true, open: () => atelier.village() });
@@ -284,7 +289,7 @@
     if (params.has('closet')) openCloset();
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
     window.signInReturn = comeBack; up = true; document.addEventListener('weavo:authchange', whoAmI); document.addEventListener('weavo:authchange', showPeople);
-    Promise.resolve(window.authReady).catch(() => {}).then(() => { known = true; showLogin(); });
+    Promise.resolve(window.authReady).catch(() => {}).then(() => { known = true; showLogin(); if (letters && guest() && atelier.letters) { letters = false; say(tr('letterSignIn'), 7); } });
     if (saved && !mine.ready) readMe(); else { whoAmI(); arrive(); }          // the news may have come while the room was being built
   }
   // The sign-up form is filled in (js/auth.js): this account is a member's from
@@ -773,8 +778,9 @@
   // Something may have been given to me: the database is asked, at most every
   // few seconds, however often somebody says so.
   let unpacking = false, again = false;
-  async function unpack(wait = 0) {
-    if (!presents() || !member()) return; if (unpacking) { again = true; return; }
+  // seen: called when their card is up, or there is none.
+  async function unpack(wait = 0, seen = () => {}) {
+    if (!presents() || !member()) { seen(); return; } if (unpacking) { again = true; seen(); return; }
     unpacking = true;
     try {
       await pause(wait); const id = me.id, list = await H.data.openPresents();
@@ -784,10 +790,10 @@
         if (H.fruits && list.some(p => p.key === 'fruit')) H.fruits.load(true);
         if (greet) await Promise.race([pause(2500), Promise.all(list.map(async p => { if (p.from && !isUserBlocked(p.from)) p.who = await greet.name(p.from); }))]);
         await calm(); if (me.id !== id) return;
-        cover(); tryOn(await parcel.arrived(list));
+        cover(); const answer = parcel.arrived(list); seen(); tryOn(await answer);
       }
-      await pause(4000);
-    } catch (e) { console.error('hall presents error:', e); } finally { unpacking = false; if (again) { again = false; unpack(); } }
+      seen(); await pause(4000);
+    } catch (e) { console.error('hall presents error:', e); } finally { unpacking = false; seen(); if (again) { again = false; unpack(); } }
   }
   // The card has gone away; key: something on it that I want to wear at once, or null.
   function tryOn(key) {

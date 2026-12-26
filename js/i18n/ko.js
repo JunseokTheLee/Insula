@@ -368,6 +368,16 @@ const T = {
   villageTold: '아뜰리에 마을에도 보이고 있어요', villageToldText: '모두에게 문을 연 아뜰리에를 모아 보여 주는 곳이에요. 내 이름과 프로필 사진도 함께 보여요. ‘공개 범위’에서 언제든 바꿀 수 있어요.', villageToldYes: '좋아요', villageToldNo: '보이지 않기',
   villageNowIn: '이제 아뜰리에 마을에 보여요', villageNowOut: '아뜰리에 마을에는 보이지 않아요', villageNowAll: '이제 누구나 놀러 올 수 있고, 아뜰리에 마을에도 보여요',
   // [/atelier village]
+  // [atelier letters: 초대장 — js/hall-atelier-letters.js, js/hall-atelier.js, js/hall.js]
+  letterLeave: '초대장 남기기', letterOpen: '초대장 보기', letterAsk: '초대장을 남길까요?', letterText: '{name}님에게 ‘내 아뜰리에로 놀러 오세요’라고 적힌 초대장을 두고 가요. 내 이름으로 알림이 가고, 다음에 전시장에 오면 바로 놀러 올 수 있어요.', letterOwner: '이 방 주인',
+  letterDoor: '내 아뜰리에가 모두에게 열려 있지 않아도, 이분에게는 {n}일 동안 문이 열려요.', letterYes: '두고 갈래요', letterNo: '다음에 할게요',
+  letterLeft: '문 곁에 초대장을 두었어요', letterAlready: '얼마 전에 초대장을 남긴 방이에요. 일주일이 지나면 또 남길 수 있어요', letterMany: '오늘은 초대장을 많이 남겼어요. 내일 또 남겨 주세요', letterClosed: '지금은 초대장을 남길 수 없어요', letterNotLeft: '초대장을 남기지 못했어요. 조금 뒤에 다시 해 주세요',
+  letterHere: '내가 두고 가는 초대장이에요', letterHintLeft: '문 곁에 내 초대장을 두었어요', letterHintMine: '문 곁에 받은 초대장이 있어요',
+  letterCame: '초대장이 왔어요', letterCameMany: '초대장이 왔어요', letterTitle: '받은 초대장', letterGo: '지금 놀러 가기', letterDay: '하루 더 열려 있어요', letterDays: '{n}일 동안 열려 있어요',
+  letterLater: '나중에 갈래요', letterLaterText: '내 아뜰리에 문 곁에 놓아 둘게요.', letterKeep: '그대로 둘게요', letterAway: '치우기', letterAwayFor: '{name}님의 초대장 치우기', letterAwayAsk: '이 초대장을 치울까요?', letterStay: '그대로 두기', letterAllAway: '초대장을 모두 치웠어요',
+  letterNone: '지금은 받은 초대장이 없어요', letterFailed: '초대장을 불러오지 못했어요. 조금 뒤에 다시 와 주세요', letterSignIn: '로그인하면 받은 초대장을 볼 수 있어요', letterWhoMeText: '문을 닫고 혼자 있을래요. 남겨 둔 초대장도 모두 거두어요',
+  hallJoinLetter: '초대장을 남기고 싶다면', hallJoinLetterText: '로그인하면 이 방으로 돌아와, 내 아뜰리에로 놀러 오라는 초대장을 두고 갈 수 있어요.',
+  // [/atelier letters]
   // [atelier shop: 가구 데려오기와 방 꾸미기 — js/hall-atelier-shop.js]
   atelierShop: '가구 데려오기', atelierShopKinds: '종류', atelierShopFruits: '그림열매 {n}개', atelierShopFruitsNone: '그림열매', atelierShopHave: '{n}개 있어요', atelierShopFree: '처음부터 내 것이에요', atelierShopBasic: '기본', atelierShopMine: '이미 내 것이에요',
   atelierShopBuy: '열매 {n}개로 데려오기', atelierShopSure: '그림열매 {n}개를 쓸까요?', atelierShopLeft: '데려오면 {n}개가 남아요', atelierShopYes: '데려올래요', atelierShopNotNow: '아니요', atelierShopNo: '더 둘러보기', atelierShopPut: '방에 놓기', atelierShopUse: '이것으로 바꾸기',

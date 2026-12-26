@@ -1,0 +1,40 @@
+/* Letters of invitation (2026-12-26, js/hall-atelier-letters.js): the card
+   that asks whether to leave one, and the one with those that have come. On
+   the menu's sheet (.hallp, css/hall-panels.css). base.css is loaded after this
+   file and wins a tie. */
+.hall-can .h-btn[data-slot="letter"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+
+.halllt .hallp-body{display:grid;gap:14px;align-content:start;}
+.halllt h2{word-break:keep-all;text-wrap:balance;} .halllt .h-text{word-break:keep-all;text-wrap:pretty;}
+
+/* ================= may I leave one? ================= */
+.halllt[data-kind="write"] .hallp-body{justify-items:center;text-align:center;}
+.halllt-pic{display:grid;place-items:center;width:108px;height:92px;border-radius:28px;background:var(--h-lilac);} .halllt-pic .hi{font-size:72px;transform:rotate(-5deg);}
+.halllt[data-kind="write"] .h-text{max-width:26em;font-size:17px;}
+.halllt-note{display:flex;align-items:center;gap:10px;max-width:27em;padding:9px 16px 9px 11px;border-radius:20px;background:#ffe9ae;color:var(--h-ink);font-size:15.5px;line-height:1.4;text-align:left;word-break:keep-all;} .halllt-note .hi{flex:none;font-size:32px;}
+.halllt-two{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%;padding:4px 0;} .halllt-two .h-btn.h-btn{flex:1 1 150px;max-width:260px;min-height:54px;white-space:normal;word-break:keep-all;}
+.halllt-two [aria-disabled="true"]{opacity:.55;}
+
+/* ================= those for me ================= */
+.halllt-list{display:grid;gap:13px;margin:0;padding:0;list-style:none;}
+/* Each is a sheet of letter paper: a stitched edge, and the flap's rose along the top. */
+.halllt-one{
+  position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px 12px;min-width:0;box-sizing:border-box;padding:17px 13px 14px;border-radius:24px;
+  background:linear-gradient(var(--h-pink),var(--h-pink)) top/100% 7px no-repeat,var(--h-milk);box-shadow:0 4px 0 var(--h-lip);color:var(--h-ink);overflow:hidden;
+}
+.halllt-one .hallu-face{width:52px;height:52px;font-size:23px;box-shadow:none;}
+.halllt-words{display:grid;gap:3px;min-width:0;}
+.halllt-words strong{--font:var(--h-cute);font-size:18px;font-weight:400;line-height:1.25;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+.halllt-words small{font-size:13.5px;line-height:1.4;color:#76573f;word-break:keep-all;overflow-wrap:anywhere;}
+.halllt-one .halllt-x.halllt-x{align-self:start;width:44px;height:44px;min-width:0;min-height:0;font-size:20px;}
+.halllt-one .halllt-go.halllt-go{grid-column:1/-1;min-height:48px;white-space:normal;word-break:keep-all;}
+.halllt-sure{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:11px;min-height:112px;text-align:center;} .halllt-sure p{flex:1 1 100%;font-size:17px;} .halllt-sure .h-btn.h-btn{flex:0 1 150px;min-height:46px;white-space:normal;word-break:keep-all;}
+.halllt-foot{display:grid;justify-items:center;gap:9px;padding-top:2px;text-align:center;} .halllt-foot .h-btn{min-width:min(220px,100%);min-height:50px;white-space:normal;word-break:keep-all;} .halllt-foot p{font-size:14.5px;}
+@media (min-width:700px),(min-aspect-ratio:1/1){ .halllt .hallp-sheet{width:min(520px,calc(100% - max(48px,calc(env(safe-area-inset-left,0px) + env(safe-area-inset-right,0px)))));} }
+@media (min-width:500px){
+  .halllt-one{grid-template-columns:auto minmax(0,1fr) auto auto;} .halllt-one .halllt-x.halllt-x{order:2;align-self:center;} .halllt-one .halllt-go.halllt-go{grid-column:auto;order:1;} .halllt-sure{min-height:52px;}
+}
+@media (min-width:560px) and (max-height:480px){
+  .halllt .hallp-sheet{width:min(640px,calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 24px));max-height:calc(100% - 20px);} .halllt .hallp-head{padding-block:7px 3px;} .halllt .hallp-body{gap:10px;padding-bottom:14px;}
+  .halllt-pic{display:none;} .halllt-two .h-btn.h-btn,.halllt-foot .h-btn{min-height:46px;} .halllt-foot{grid-template-columns:auto auto;justify-content:center;align-items:center;gap:14px;}
+}

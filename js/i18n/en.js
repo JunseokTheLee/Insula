@@ -368,6 +368,16 @@ const T = {
   villageTold: 'Your atelier is in the atelier village', villageToldText: 'The village gathers the ateliers that are open to everyone. Your name and profile picture are shown there, too. You can change this at any time under “Who can visit”.', villageToldYes: 'That is fine', villageToldNo: 'Do not show it',
   villageNowIn: 'Your atelier is in the village now', villageNowOut: 'Your atelier is not shown in the village', villageNowAll: 'Everyone can come over now, and it is shown in the village',
   // [/atelier village]
+  // [atelier letters: letters of invitation — js/hall-atelier-letters.js, js/hall-atelier.js, js/hall.js]
+  letterLeave: 'Leave an invitation', letterOpen: 'Open the letters', letterAsk: 'Leave an invitation?', letterText: 'Leave {name} a letter that says “Come and see my atelier”. They are notified in your name, and can come straight over the next time they are in the hall.', letterOwner: 'the owner of this room',
+  letterDoor: 'Even though your atelier is not open to everyone, its door will open for them for {n} days.', letterYes: 'Leave it here', letterNo: 'Not now',
+  letterLeft: 'Your invitation is by the door', letterAlready: 'You left an invitation here not long ago. After a week you can leave another', letterMany: 'You have left many invitations today. Please come again tomorrow', letterClosed: 'You cannot leave an invitation right now', letterNotLeft: 'Your invitation could not be left. Please try again in a moment',
+  letterHere: 'This is the invitation you are leaving', letterHintLeft: 'Your invitation is by the door', letterHintMine: 'There are invitations for you by the door',
+  letterCame: 'You have an invitation', letterCameMany: 'You have invitations', letterTitle: 'Your invitations', letterGo: 'Go there now', letterDay: 'open for one more day', letterDays: 'open for {n} days',
+  letterLater: 'Maybe later', letterLaterText: 'They will wait by the door of your atelier.', letterKeep: 'Leave them here', letterAway: 'Put it away', letterAwayFor: 'Put away the invitation from {name}', letterAwayAsk: 'Put this invitation away?', letterStay: 'Keep it', letterAllAway: 'All the invitations are put away',
+  letterNone: 'There are no invitations for you just now', letterFailed: 'Your invitations could not be loaded. Please come again in a moment', letterSignIn: 'Sign in to see your invitations', letterWhoMeText: 'I keep the door closed, and take back the invitations I have left',
+  hallJoinLetter: 'Would you like to invite them?', hallJoinLetterText: 'Sign in and you come back to this room, where you can leave an invitation to an atelier of your own.',
+  // [/atelier letters]
   // [atelier shop: getting furniture and arranging the room — js/hall-atelier-shop.js]
   atelierShop: 'New things', atelierShopKinds: 'Kinds', atelierShopFruits: '{n} picture fruits', atelierShopFruitsNone: 'Picture fruits', atelierShopHave: 'You have {n}', atelierShopFree: 'Yours from the start', atelierShopBasic: 'Yours', atelierShopMine: 'It is yours already',
   atelierShopBuy: 'Bring it home for {n} fruits', atelierShopSure: 'Use {n} picture fruits?', atelierShopLeft: 'You will have {n} left', atelierShopYes: 'Yes, please', atelierShopNotNow: 'Not now', atelierShopNo: 'Keep looking', atelierShopPut: 'Put it up', atelierShopUse: 'Use this one',

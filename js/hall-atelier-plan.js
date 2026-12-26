@@ -60,6 +60,8 @@
 //   window.ATELIER_ITEMS hall-atelier-catalog.js   what there is, with prices (also for tools/atelier-items.js)
 //   Hall.atelierThings   hall-atelier-things*.js   the 3D models
 //   Hall.atelierShop     hall-atelier-shop.js      buying, and arranging the room; css/hall-atelier-shop.css
+//   Hall.atelierLetters  hall-atelier-letters.js   leaving a letter of invitation, the card with those for me, the rack by the door;
+//                                                  css/hall-atelier-letters.css
 //   Hall.atelierPhoto    hall-atelier-photo.js     the camera, the polaroids on the wall, the album; css/hall-atelier-photo.css
 //
 // COORDINATES of what stands in the room. Measured from the corner that never
