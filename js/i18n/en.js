@@ -277,7 +277,7 @@ const T = {
   hallHelpPicture: 'See a picture large', hallHelpPictureText: "Tap a picture to walk up to it. Tap once more to see it large, with the artist's words below.",
   hallHelpColor: 'Take on colors', hallHelpColorText: 'Stand in front of a picture for a moment and you soak up its colors. Come back to it, and you soak them up again.',
   hallHelpSit: 'Sit down', hallHelpSitText: 'Walk up to a bench and stop to sit down. A button to have a snack then comes up in the middle. You can also pick one from My snacks in the menu.',
-  hallHelpShare: 'Eat a snack together', hallHelpShareText: 'Stand next to somebody and a button to eat a snack together comes up. The two of you eat it at the same time. Each snack then does something of its own for a while, and as long as you two stay close, a ribbon joins you.',
+  hallHelpShare: 'Eat a snack together', hallHelpShareText: 'Stand next to somebody and a button to eat a snack together comes up. The two of you eat it at the same time. Each snack then does something of its own for a while, and when you two walk side by side, hearts and flowers stay behind you.',
   hallHelpFlower: 'Leave a flower', hallHelpFlowerText: 'In front of an artwork you like, press the flower button to leave one.',
   hallHelpDoor: "Artists' rooms", hallHelpDoorText: "Walk through a door into that artist's room, or pick one from the menu.",
   // [/hall: wardrobe]

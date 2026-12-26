@@ -1,7 +1,7 @@
 // Hall.treatModels — what js/hall-treats.js puts into the room that has a body
 // of its own (2026-12-26): the cookie and the kitten that come along, the cloud
-// under somebody who floats, the flowers that come up where somebody walks, and
-// the ribbon between two who have eaten together. Needs hall-core.js.
+// under somebody who floats, and the flowers that come up where somebody walks.
+// Needs hall-core.js.
 //
 //   const models = Hall.treatModels.create({ THREE, root, calm })
 //   models.cookies(list) · models.kittens(list) · models.clouds(list)       every frame, whoever is there now
@@ -11,14 +11,12 @@
 //       cloud:  [{ x, y, z, size, color }]
 //   models.flower() -> { bloom, stalk }     two geometries for instanced meshes, one metre high; the bloom is white, to be
 //       tinted. Its face looks up and toward +z
-//   models.ribbons(list, camera)            [{ a, b, k, t, colors }]    a, b: { x, y, z }; k: how much of it is there (0 … 1);
-//       colors: two of the one's snack, two of the other's
 //
 // COST. Everything is instanced: a cookie, a cloud or four parts of a kitten
-// are as many draw calls for twelve people as for one, and all ribbons are one.
+// are as many draw calls for twelve people as for one.
 "use strict";
 (function (H) {
-  const { TAU, clamp, lerp, smooth } = H.util;
+  const { TAU, lerp, smooth } = H.util;
   const MOST = 24;                     // of each at once: more people than a room holds
   H.treatModels = { create };
 
@@ -86,8 +84,6 @@
     return { bloom, stalk: m.geometry() };
   }
 
-  const SEGMENTS = 24, STRIPES = 5, WIDTH = 0.17, LINES = 8;      // of a ribbon; how many of them at once
-
   function create({ THREE, root, calm }) {
     const M = new THREE.Matrix4(), N = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), K = new THREE.Color(), WHITE = new THREE.Color('#ffffff');
     // Not H.matt itself: that one is drawn uninstanced all over the room, and would change its program at every turn.
@@ -142,34 +138,7 @@
       seen(m, n);
     }
 
-    // ---- the ribbon ----
-    // Five stripes: the one's two colours, cream between, the other's two. It
-    // hangs in a bow over the way between the two, turned so that its broad
-    // side is always seen, and ripples.
-    let line = null; const A = new THREE.Vector3(), B = new THREE.Vector3(), T = new THREE.Vector3(), V = new THREE.Vector3(), W = new THREE.Vector3();
-    function band() {
-      const g = new THREE.BufferGeometry(), n = LINES * (SEGMENTS + 1) * STRIPES * 2, index = [];
-      for (let l = 0; l < LINES; l++) for (let i = 0; i < SEGMENTS; i++) for (let s = 0; s < STRIPES; s++) { const o = (l * (SEGMENTS + 1) + i) * STRIPES * 2 + s * 2, u = o + STRIPES * 2; index.push(o, u, o + 1, o + 1, u, u + 1); }
-      for (const k of ['position', 'color']) { const a = new THREE.BufferAttribute(new Float32Array(n * 3), 3); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); }
-      g.setIndex(index); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.frustumCulled = false; root.add(m); return m;
-    }
-    function ribbons(list, camera) {
-      const n = Math.min(LINES, list.length); if (!n) { if (line) line.visible = false; return; }
-      if (!line) line = band(); const at = line.geometry.attributes.position, tint = line.geometry.attributes.color;
-      const point = (r, u, out) => { const h = Math.sin(Math.PI * u); return out.set(lerp(r.a.x, r.b.x, u), lerp(r.a.y, r.b.y, u) + h * r.high + (calm ? 0 : 0.045 * h * Math.sin(u * 9 - r.t * 2.6)), lerp(r.a.z, r.b.z, u)); };
-      for (let l = 0; l < n; l++) {
-        const r = list[l]; r.high = (0.16 + 0.07 * Math.min(4, Math.hypot(r.a.x - r.b.x, r.a.z - r.b.z))) * smooth(r.k); const wide = WIDTH * smooth(r.k), stripes = [r.colors[0], r.colors[1], '#fff6e4', r.colors[3], r.colors[2]].map(c => { K.set(c); return [K.r, K.g, K.b]; });
-        for (let i = 0; i <= SEGMENTS; i++) {
-          const u = i / SEGMENTS; point(r, u, A); point(r, u < 1 ? u + 0.02 : 0.98, B); T.copy(B).sub(A);
-          V.copy(camera.position).sub(A); W.crossVectors(T, V).normalize(); if (W.y < 0) W.negate();
-          const w = wide * (0.45 + 0.55 * smooth(Math.min(u, 1 - u) * 6));
-          for (let s = 0; s < STRIPES; s++) for (const e of [0, 1]) {
-            const o = ((l * (SEGMENTS + 1)) + i) * STRIPES * 2 + s * 2 + e, off = (0.5 - (s + e) / STRIPES) * w; at.setXYZ(o, A.x + W.x * off, A.y + W.y * off, A.z + W.z * off); tint.setXYZ(o, ...stripes[s]);
-          }
-        }
-      }
-      at.needsUpdate = tint.needsUpdate = true; line.geometry.setDrawRange(0, n * SEGMENTS * STRIPES * 6); line.visible = true;
-    }
-    return { cookies, kittens, clouds, ribbons, flower: () => flower(THREE), material: matt };
+    // (ribbons: gone since 2026-12-26; an older hall-treats.js that is still in some cache asks for it in every new room)
+    return { cookies, kittens, clouds, flower: () => flower(THREE), material: matt, ribbons() {} };
   }
 })(window.Hall);
