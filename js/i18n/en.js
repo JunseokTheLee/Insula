@@ -400,6 +400,7 @@ const T = {
   atelierMine: 'My Atelier', atelierOf: '{name}’s Atelier', atelierRoom: 'Atelier', atelierSign: 'To the atelier', atelierPlate: 'A small workroom of my own',
   atelierKnock: 'Knock, knock…', atelierClosed: 'The door is closed right now. Please come again', atelierNone: 'This atelier has not opened yet', atelierFailed: 'You cannot go in right now. Please try again in a little while', atelierSignupFirst: 'Finish signing up and you get an atelier of your own',
   atelierGo: 'Visit the atelier', atelierInvite: 'Come over', atelierInvited: 'You asked them over to your atelier', atelierInvitation: 'You are invited to an atelier! Tap the button to go',
+  atelierOut: 'Go back', atelierToYard: 'To my yard',
   atelierFit: 'Decorate', atelierPhoto: 'Take a photo', atelierDoorFor: 'Who can visit',
   atelierGrown: 'Your atelier has grown!', atelierHintArrange: 'Drag a thing to move it', atelierHintEmpty: 'Tap Decorate to put up your first thing', atelierHintMine: 'More different things make the room grow', atelierHintVisit: 'Look around and rest as long as you like',
   atelierWelcome: 'You have an atelier!', atelierWelcomeText: 'A small workroom with the sea in its window. The more you put into it, the larger it grows.', atelierGiftFruits: '{n} picture fruits', atelierGiftStool: 'An oak stool',

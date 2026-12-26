@@ -128,6 +128,11 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
    on one line, however long the name, and how many there are below it. */
 .hall-can .h-btn[data-slot="room"]{--face:#ffcdb8;--lip:#eba487;flex-basis:146px;}
 .hall-into{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:100%;} .hall-into small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.88em;color:var(--h-ink-2);}
+/* Out by the door of an atelier: to where, on two lines where it is narrow — “to the garden” cut short says nothing. */
+@media (orientation:portrait){
+  .hall-can .h-btn[data-way] .hall-into small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;}
+  .hall-can .h-btn[data-way] .hi{font-size:44px;}
+}
 .hall-can .h-btn[data-slot="view"]{--face:#ffe39a;--lip:var(--h-butter-lip);} .hall-can .h-btn[data-slot="flower"]{--face:var(--h-pink);--lip:var(--h-pink-lip);}
 .hall-can .h-btn[data-slot="snack"]{--face:var(--h-mint);--lip:var(--h-mint-lip);}
 .hall-can .h-btn[data-slot="gift"]{--face:var(--h-pink);--lip:var(--h-pink-lip);}

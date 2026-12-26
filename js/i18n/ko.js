@@ -394,6 +394,7 @@ const T = {
   atelierMine: '내 아뜰리에', atelierOf: '{name}의 아뜰리에', atelierRoom: '아뜰리에', atelierSign: '아뜰리에 가기', atelierPlate: '내가 꾸미는 작은 작업실',
   atelierKnock: '똑똑, 문을 두드리고 있어요', atelierClosed: '지금은 문이 닫혀 있어요. 다음에 또 와 주세요', atelierNone: '아직 문을 열지 않은 아뜰리에예요', atelierFailed: '지금은 들어갈 수 없어요. 조금 뒤에 다시 와 주세요', atelierSignupFirst: '가입을 마치면 내 아뜰리에가 생겨요',
   atelierGo: '아뜰리에 놀러 가기', atelierInvite: '놀러 오세요', atelierInvited: '내 아뜰리에에 놀러 오라고 했어요', atelierInvitation: '아뜰리에에 놀러 오래요! 단추를 누르면 함께 가요',
+  atelierOut: '돌아가기', atelierToYard: '내 마당으로',
   atelierFit: '꾸미기', atelierPhoto: '사진 찍기', atelierDoorFor: '공개 범위',
   atelierGrown: '아뜰리에가 넓어졌어요!', atelierHintArrange: '가구를 끌어서 옮겨 보세요', atelierHintEmpty: '꾸미기를 눌러 첫 가구를 놓아 보세요', atelierHintMine: '서로 다른 것을 더 놓으면 방이 넓어져요', atelierHintVisit: '편하게 둘러보고 쉬었다 가세요',
   atelierWelcome: '내 아뜰리에가 생겼어요!', atelierWelcomeText: '창가에 바다가 보이는 작은 작업실이에요. 가구와 소품을 놓을수록 방이 조금씩 넓어져요.', atelierGiftFruits: '그림열매 {n}개', atelierGiftStool: '참나무 스툴 하나',
