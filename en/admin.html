@@ -121,6 +121,68 @@
           </div>
         </section>
 
+        <section class="admin-section" id="adminFlowSection">
+          <h2 class="play-kicker"><span class="hi hi-fruit" aria-hidden="true"></span>Picture fruits in and out</h2>
+          <p class="admin-help">Where picture fruits come from, what they are spent on and how many a member earns in a day, for deciding about the balance of the games (Korean time). <strong>Admins are left out of everything</strong>; nobody is named, there are only sums and numbers of people. <strong>If more than one in four members earn over 60 a day</strong>, think about lowering the presents for games (Site options → Mini games) from 60 a day to 30.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminFlowUnavailable" style="display:none;">Not available yet — apply <code>0103 fruit_flow</code> on the "DB updates" tab.</p>
+          <div id="adminFlowBody" style="display:none;">
+            <div class="admin-flow-days" role="group" aria-label="Period">
+              <button type="button" class="h-tab" data-flow-days="7" aria-pressed="true">Last 7 days</button>
+              <button type="button" class="h-tab" data-flow-days="14" aria-pressed="false">Last 14 days</button>
+              <button type="button" class="h-tab" data-flow-days="30" aria-pressed="false">Last 30 days</button>
+            </div>
+            <p class="admin-flow-say" id="adminFlowSay" role="status"></p>
+            <div class="admin-usage">
+              <div class="admin-usage-tile mint"><div class="admin-usage-k">Fruits in</div><div class="admin-usage-v" id="adminFlowIn">—</div><div class="admin-usage-s" id="adminFlowInSub"></div></div>
+              <div class="admin-usage-tile butter"><div class="admin-usage-k">Fruits spent</div><div class="admin-usage-v" id="adminFlowOut">—</div><div class="admin-usage-s" id="adminFlowOutSub"></div></div>
+              <div class="admin-usage-tile lilac"><div class="admin-usage-k">Members earning over 60 a day</div><div class="admin-usage-v" id="adminFlowOver">—</div><div class="admin-usage-s" id="adminFlowOverSub"></div></div>
+              <div class="admin-usage-tile blue"><div class="admin-usage-k">Fruits they have now (median)</div><div class="admin-usage-v" id="adminFlowPurse">—</div><div class="admin-usage-s" id="adminFlowPurseSub"></div></div>
+            </div>
+            <h3 class="admin-flow-h">Where they come from</h3>
+            <div class="admin-chart admin-mini admin-flow"><table>
+              <thead><tr><th scope="col">Where from</th><th scope="col">Amount</th><th scope="col" class="num">Fruits</th><th scope="col" class="num">Members</th></tr></thead>
+              <tbody>
+                <tr class="admin-flow-group"><th colspan="4" scope="rowgroup">Earned by playing</th></tr>
+                <tr data-flow="in pick"><th scope="row">Picked from plants</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in game"><th scope="row">Mini games</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in treasure"><th scope="row">Hidden treasures</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in walk"><th scope="row">Walks with the cat</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in level"><th scope="row">Activity level</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+              </tbody>
+              <tbody>
+                <tr class="admin-flow-group"><th colspan="4" scope="rowgroup">Been given</th></tr>
+                <tr data-flow="in welcome"><th scope="row">First present for members</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in atelier"><th scope="row">First present of the atelier</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in sell"><th scope="row">Furniture traded in</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in present"><th scope="row">Presents from others</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in admin"><th scope="row">Added by an admin</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in other" hidden><th scope="row">Something else<small class="admin-flow-words"></small></th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+              </tbody>
+            </table></div>
+            <h3 class="admin-flow-h">What they are spent on</h3>
+            <div class="admin-chart admin-mini admin-flow"><table>
+              <thead><tr><th scope="col">Spent on</th><th scope="col" class="num">Fruits</th><th scope="col" class="num">Members</th></tr></thead>
+              <tbody>
+                <tr data-flow="out buy"><th scope="row">Furniture and yard things</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="out catwear"><th scope="row">Clothes for the cat</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="out gift"><th scope="row">Presents to others</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="out other" hidden><th scope="row">Something else<small class="admin-flow-words"></small></th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+              </tbody>
+            </table></div>
+            <h3 class="admin-flow-h">How many they earn in a day</h3>
+            <p class="admin-help">The average of the days on which somebody earned any. Only what is earned by playing counts, not what has been given (first presents, trading in, presents, added by an admin); today is left out because it is not over.</p>
+            <div class="admin-chart admin-mini admin-flow"><table>
+              <thead><tr><th scope="col">Earned in a day</th><th scope="col" class="num">Members</th><th scope="col" class="num">Share</th></tr></thead>
+              <tbody>
+                <tr data-earned="b10"><th scope="row">1 to 10</th><td class="num" data-word="Members" data-people>0</td><td class="num" data-word="Share" data-share>—</td></tr>
+                <tr data-earned="b30"><th scope="row">11 to 30</th><td class="num" data-word="Members" data-people>0</td><td class="num" data-word="Share" data-share>—</td></tr>
+                <tr data-earned="b60"><th scope="row">31 to 60</th><td class="num" data-word="Members" data-people>0</td><td class="num" data-word="Share" data-share>—</td></tr>
+                <tr data-earned="over"><th scope="row">Over 60</th><td class="num" data-word="Members" data-people>0</td><td class="num" data-word="Share" data-share>—</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </section>
+
         <section class="admin-section" id="adminUsageSection" style="display:none;">
           <h2 class="play-kicker"><span class="hi hi-drums" aria-hidden="true"></span>Usage</h2>
           <p class="admin-help">Database and Storage (file) usage, and how much of the plan limit each one is. The limits are set under "Site options → Plan limits" below; the defaults match the <strong>Supabase Pro Plan</strong> this project runs on (8 GB database, 100 GB Storage). <strong>Monthly egress cannot be read from the database</strong>, so it is not shown here — see the Supabase dashboard → Reports → Usage (250 GB/mo on Pro).</p>
@@ -630,6 +692,61 @@
                 <label for="adminGardenFruitGiftDaily"><strong>Fruits one member can give</strong> to artists and to the owners of ateliers within 24 hours. Admins can give as many as they like. <em>(Default: 10)</em></label>
                 <div class="admin-range"><input id="adminGardenFruitGiftDaily" type="range" min="1" max="50" step="1" data-setting="gardenFruitGiftDaily" disabled><output for="adminGardenFruitGiftDaily" data-setting-output="gardenFruitGiftDaily">10</output></div>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="activityEnabled" disabled> <strong>Activity levels</strong> — members collect points for what they do in the hall and the garden, and get picture fruits with every level. A level is never taken back, and only oneself sees one’s own. It pauses while picture fruits are switched off. It switches itself on when DB update 0101 is applied; switched on before that, nothing happens. Switching it off keeps the points and the fruits people have.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityLevelPoints"><strong>Points from one level to the next.</strong> Changing it takes no level back and gives no fruits a second time. <em>(Default: 50)</em></label>
+                <div class="admin-range"><input id="adminActivityLevelPoints" type="range" min="20" max="500" step="5" data-setting="activityLevelPoints" disabled><output for="adminActivityLevelPoints" data-setting-output="activityLevelPoints">50</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityLevelFruits"><strong>Picture fruits</strong> that each level brings. <em>(Default: 10)</em></label>
+                <div class="admin-range"><input id="adminActivityLevelFruits" type="range" min="0" max="100" step="1" data-setting="activityLevelFruits" disabled><output for="adminActivityLevelFruits" data-setting-output="activityLevelFruits">10</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityDailyPoints"><strong>Points a member can get in a day</strong> (a day in Korea), all together. <em>(Default: 100)</em></label>
+                <div class="admin-range"><input id="adminActivityDailyPoints" type="range" min="0" max="300" step="5" data-setting="activityDailyPoints" disabled><output for="adminActivityDailyPoints" data-setting-output="activityDailyPoints">100</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityLook"><strong>Activity points · Looking at a picture</strong> — as long as it takes to fill with paint. The same picture counts once a day. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 1, 30 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityLook" type="range" min="0" max="20" step="1" data-setting="activityLook" disabled><output for="adminActivityLook" data-setting-output="activityLook">1</output></div>
+                <div class="admin-range"><input id="adminActivityLookMax" type="range" min="0" max="100" step="1" data-setting="activityLookMax" aria-label="Looking at a picture — how often a day it counts" disabled><output for="adminActivityLookMax" data-setting-output="activityLookMax">30</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityWater"><strong>Activity points · Watering</strong> — giving paint to a plant of one’s own. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 3, 6 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityWater" type="range" min="0" max="20" step="1" data-setting="activityWater" disabled><output for="adminActivityWater" data-setting-output="activityWater">3</output></div>
+                <div class="admin-range"><input id="adminActivityWaterMax" type="range" min="0" max="30" step="1" data-setting="activityWaterMax" aria-label="Watering — how often a day it counts" disabled><output for="adminActivityWaterMax" data-setting-output="activityWaterMax">6</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityPlant"><strong>Activity points · Planting</strong> — instead of the points for watering. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 5, 2 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityPlant" type="range" min="0" max="20" step="1" data-setting="activityPlant" disabled><output for="adminActivityPlant" data-setting-output="activityPlant">5</output></div>
+                <div class="admin-range"><input id="adminActivityPlantMax" type="range" min="0" max="30" step="1" data-setting="activityPlantMax" aria-label="Planting — how often a day it counts" disabled><output for="adminActivityPlantMax" data-setting-output="activityPlantMax">2</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityGame"><strong>Activity points · Mini games</strong> — finishing a round. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 2, 5 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityGame" type="range" min="0" max="20" step="1" data-setting="activityGame" disabled><output for="adminActivityGame" data-setting-output="activityGame">2</output></div>
+                <div class="admin-range"><input id="adminActivityGameMax" type="range" min="0" max="30" step="1" data-setting="activityGameMax" aria-label="Mini games — how often a day it counts" disabled><output for="adminActivityGameMax" data-setting-output="activityGameMax">5</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityTreat"><strong>Activity points · Treats for one’s own cat</strong> — giving it one. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 1, 3 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityTreat" type="range" min="0" max="20" step="1" data-setting="activityTreat" disabled><output for="adminActivityTreat" data-setting-output="activityTreat">1</output></div>
+                <div class="admin-range"><input id="adminActivityTreatMax" type="range" min="0" max="30" step="1" data-setting="activityTreatMax" aria-label="Treats for one’s own cat — how often a day it counts" disabled><output for="adminActivityTreatMax" data-setting-output="activityTreatMax">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityWalk"><strong>Activity points · Walks with the cat</strong> — having been for one. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 3, 2 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityWalk" type="range" min="0" max="20" step="1" data-setting="activityWalk" disabled><output for="adminActivityWalk" data-setting-output="activityWalk">3</output></div>
+                <div class="admin-range"><input id="adminActivityWalkMax" type="range" min="0" max="30" step="1" data-setting="activityWalkMax" aria-label="Walks with the cat — how often a day it counts" disabled><output for="adminActivityWalkMax" data-setting-output="activityWalkMax">2</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityFlower"><strong>Activity points · Flowers</strong> — putting one before an artwork. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 2, 3 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityFlower" type="range" min="0" max="20" step="1" data-setting="activityFlower" disabled><output for="adminActivityFlower" data-setting-output="activityFlower">2</output></div>
+                <div class="admin-range"><input id="adminActivityFlowerMax" type="range" min="0" max="30" step="1" data-setting="activityFlowerMax" aria-label="Flowers — how often a day it counts" disabled><output for="adminActivityFlowerMax" data-setting-output="activityFlowerMax">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityGift"><strong>Activity points · Presents and shared snacks</strong> — counted together. For a shared snack the points go to the one whose snack it was. Above: the points for one; below: how often a day it counts. 0: not at all. <em>(Default: 2, 3 a day)</em></label>
+                <div class="admin-range"><input id="adminActivityGift" type="range" min="0" max="20" step="1" data-setting="activityGift" disabled><output for="adminActivityGift" data-setting-output="activityGift">2</output></div>
+                <div class="admin-range"><input id="adminActivityGiftMax" type="range" min="0" max="30" step="1" data-setting="activityGiftMax" aria-label="Presents and shared snacks — how often a day it counts" disabled><output for="adminActivityGiftMax" data-setting-output="activityGiftMax">3</output></div>
+              </div>
             </div>
             <div class="admin-option-card">
               <h3><span class="hi hi-home" aria-hidden="true"></span>My atelier</h3>
@@ -680,6 +797,10 @@
               <div class="admin-setting admin-setting-range">
                 <label for="adminCatGifts">How many <strong>presents walks bring in a day</strong>: two picture fruits or one cat treat each. The special ones for having gone on so many walks are not counted. At 0 there are only those. <em>(default: 2)</em></label>
                 <div class="admin-range"><input id="adminCatGifts" type="range" min="0" max="10" step="1" data-setting="catWalkGifts" disabled><output for="adminCatGifts" data-setting-output="catWalkGifts">2</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminCatFirst"><strong>Cat treats for whoever makes friends with a cat for the first time</strong>: once an account; members who already have a cat get them the next time they come. Choosing another cat brings no more. None while this is 0 or items are not handed out. The database update <code>cat_first_treats</code> sets it to 3. <em>(default: 0)</em></label>
+                <div class="admin-range"><input id="adminCatFirst" type="range" min="0" max="10" step="1" data-setting="catFirstTreats" disabled><output for="adminCatFirst" data-setting-output="catFirstTreats">0</output></div>
               </div>
             </div>
             <div class="admin-option-card">

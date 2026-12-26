@@ -26,6 +26,10 @@
 //   buy(key)         'none': it only comes as a gift; 'has': mine already. wear(place, key) 'none': not mine
 //   fruits           how many I have now, or null when that has not changed
 //   of(owner)        ok: true with cat null: none there, or none I am to know of. Remembered for a minute. Its out: true: it is with its owner
+//   first()          -> { n, items: [{ key, left }] } | null     the treats I was given for my first cat (updates/0102_cat_first_treats.sql, site option
+//                    catFirstTreats), until told(): said again the next time if I was not told. They come with an answer of mine or claim;
+//                    items: how many of each I have by that answer, said once only, or it would undo what I have given since
+//   may()            how many I would be given if I claimed a cat now; 0 also when I have had them, or nothing is known yet
 //   'kind'           something that is not on the lists; and any care while I have claimed no cat
 //
 // Treats for the cat of an atelier I visit (updates/0098_cat_guest_treat.sql, site option catGuestTreats):
@@ -41,7 +45,7 @@
   const PLACES = ['neck', 'head', 'back'], COUNTS = ['treats', 'pets', 'plays', 'walks'];
   const plan = () => H.catPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.catData = { has, walks, dresses, hosts, mine, claim, treat, pet, play, name, out, walked, wear, buy, of, give, fed, guests };
+  H.catData = { has, walks, dresses, hosts, mine, first, told, may, claim, treat, pet, play, name, out, walked, wear, buy, of, give, fed, guests };
 
   // ---------- asking ----------
   // { data }, { off: true }: there is no such thing, or { lost: true }: nobody knows whether it was done.
@@ -102,11 +106,23 @@
   const inLine = f => { const p = line.then(f); line = p.catch(() => {}); return p; };
   const who = async () => (H.mock || !H.data.who ? (me.id ? 'member' : 'guest') : H.data.who());
   async function closed(may = has) { return !may(await getSiteSettings()) ? 'off' : !me.id || await who() !== 'member' ? 'signin' : ''; }
+  // ---------- the treats for my first cat ----------
+  // That I have been told is kept here and handed in with the next question about my cat: no question of its own.
+  const TOLD = 'weavo.cat.first'; let gift = null, knows = '';           // gift: { by, may, n, items } as last answered; knows: who has been told on this page
+  const heard = by => { if (knows === by) return true; try { return !H.mock && localStorage.getItem(TOLD) === by; } catch (e) { return false; } };
+  function learnGift(by, d, said = false) {
+    if (by !== me.id || !d || !('may' in d)) return; const f = d.first, items = (f && Array.isArray(f.items) ? f.items : []).filter(i => i && (window.hallItem(i.key) || {}).slot === 'cat' && whole(i.left, null) != null).map(i => ({ key: i.key, left: whole(i.left, 0) }));
+    if (said && !f) { knows = ''; try { localStorage.removeItem(TOLD); } catch (e) { /* private mode */ } }        // (the database knows it now)
+    gift = { by, may: whole(d.may, 0), n: items.length ? whole(f.n, 0) : 0, items };
+  }
+  function first() { if (!gift || gift.by !== me.id || !gift.n || heard(me.id)) return null; const items = gift.items; gift.items = []; return { n: gift.n, items }; }
+  function told() { if (!gift || gift.by !== me.id || !gift.n) return; gift.n = 0; knows = me.id; if (!H.mock) try { localStorage.setItem(TOLD, me.id); } catch (e) { /* as above */ } }
+  function may() { return gift && gift.by === me.id && !known()?.cat ? gift.may : 0; }
   // '' when it has been read.
   async function read() {
-    const by = me.id, { data, off } = await ask('cat_me');
+    const by = me.id, said = heard(by), { data, off } = await ask('cat_me', said ? { p_told: true } : undefined);
     if (by !== me.id) return 'error'; if (!data || data.ok !== true) return off || (data && data.reason === 'off') ? 'off' : data && data.reason === 'signin' ? 'signin' : 'error';
-    keep(by, toCat(data.cat)); return '';
+    keep(by, toCat(data.cat)); learnGift(by, data, said); return '';
   }
   function mine(anew = false) {
     return inLine(async () => {
@@ -127,7 +143,7 @@
       const by = me.id; let r = await ask(fn, args), twice = false; if (r.lost && again) { await pause(1200); if (by === me.id) { r = await ask(fn, args); twice = true; } }
       if (by !== me.id) return answer('error');
       if (!r.data) { if (r.lost) { kept = null; await read(); } return answer(r.off ? 'off' : 'error'); }      // (what has become of it, that at least)
-      const d = r.data; if ('cat' in d) keep(by, toCat(d.cat));
+      const d = r.data; if ('cat' in d) keep(by, toCat(d.cat)); learnGift(by, d);
       return answer(d.ok === true || (twice && d.reason === again) ? '' : WHY.includes(d.reason) ? d.reason : 'error', d);
     }).catch(e => { console.error(`${fn} error:`, e); return answer('error'); });
   }

@@ -248,6 +248,7 @@ const T = {
   catLifeGift: '선물', catLifeGiftHow: '함께 산책하다 보면 선물로 가져와요', catLifeGetYes: '네, 데려올래요', catLifeGo: '그래, 가자', catLifeNotNow: '다음에', catLifeMenu: '함께할 고양이 찾기', catLifeMenuFind: '찜한 고양이 만나러',
   catGuestFull: '{name}, 오늘 준 간식으로 배가 불러요. 내일 또 놀러 오세요', catGuestNot: '{name}, 지금은 간식을 먹을 수 없어요', catGuestGiven: '{name}, 간식을 보고 살며시 다가와요', catGuestCame: '놀러 온 분이 {name}에게 간식을 주었어요',
   catGuestOne: '{name}님이 간식을 주고 갔어요', catGuestTwo: '{a}님과 {b}님이 간식을 주고 갔어요', catGuestMany: '{a}님, {b}님과 다른 분들이 간식을 주고 갔어요',
+  catFirstMay: '처음 찜하면 고양이 간식 {n}개를 드려요', catFirstClaimed: '간식 {n}개를 드렸어요. 하나 주어 볼까요?', catFirstCame: '고양이 간식 {n}개를 선물로 드렸어요',
   // ---- (cats end)
   hallCatSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
   hallCatPetted: '고양이가 기분 좋게 가르랑거려요', hallCatNone: '지금 이 방에는 고양이가 없어요. 고양이를 만나면 줄 수 있어요', hallCatAway: '고양이가 다른 데로 가 버렸어요',
@@ -573,6 +574,8 @@ const T = {
   adminJoinShown: '본 횟수', adminJoinPressed: '누름', adminJoinJoined: '가입', adminJoinAll: '지금까지 가입', adminJoinKind: '권유', adminJoinRate: '누른 비율', adminJoinTileShown: '최근 30일에 본 권유', adminJoinTilePressed: '로그인 단추를 누름', adminJoinTileJoined: '권유를 보고 가입', adminJoinTileGifts: '전해 준 맡아 둔 선물', adminJoinSince: '{day}부터', adminJoinNone: '아직 센 것이 없습니다.',
   adminJoin_top: '상단의 회원가입·로그인', adminJoin_other: '그 밖의 화면', adminJoin_game: '게임 선물 맡아 두기', adminJoin_inapp: '앱 안 브라우저 안내', adminJoin_hello: '전시장 메뉴·로그인 단추', adminJoin_flower: '꽃 놓기', adminJoin_view: '그림 크게 보기', adminJoin_garden: '새싹 심기', adminJoin_atelier: '내 아뜰리에', adminJoin_polaroid: '폴라로이드', adminJoin_letter: '초대장', adminJoin_look: '옷 색 간직하기', adminJoin_present: '선물하기', adminJoin_snack: '내 간식', adminJoin_cat: '고양이 간식', adminJoin_items: '꾸미기 아이템', adminJoin_photo: '프로필 사진', adminJoin_lot: '마을에 집 짓기', adminJoin_claim: '고양이 찜하기',
   adminMiniToday: '오늘', adminMiniTen: '최근 {n}일', adminMiniTenShort: '{n}일', adminMiniAll: '지금까지', adminMiniBest: '최근 {n}일에 가장 많이 한 게임', adminMiniRate: '끝까지 한 비율', adminMiniGame: '게임', adminMiniDays: '최근 {n}일',
+  adminFlowSay: '하루 60개 넘게 번 회원은 {people}명 중 {over}명입니다.', adminFlowNobody: '아직 놀이로 열매를 번 회원이 없습니다.', adminFlowFew: '아직 사람이 적어 판단하기 이릅니다.', adminFlowMany: '4명 중 1명을 넘었습니다. 게임 보상을 하루 30번으로 낮추는 것을 생각해 보세요.', adminFlowFine: '4명 중 1명을 넘지 않아 지금 그대로 두어도 됩니다.', adminFlowFailed: '이 기간은 읽지 못했습니다. 잠시 뒤에 다시 눌러 주세요.',
+  adminFlowSpent: '들어온 열매의 {n}%', adminFlowOnce: '하루라도 60개를 넘긴 회원 {n}명', adminFlowPurseAll: '가장 많은 회원 {most}개 · {people}명 합계 {sum}개',
   adminMiniSplit: '회원 {members} · 게스트 {guests}', adminMiniPeople: '회원 {n}명이 했어요', adminMiniRounds: '{n}판', adminMiniTip: '{game} {date}: {total}판 — 회원 {members}, 게스트 {guests}', adminMiniBars: '{game}: 최근 {n}일 동안 하루에 끝낸 판 수',
   adminVisitsTip: '{date}: 방문 {total} — 회원 {members}, 게스트 {guests}', adminVisitsChartLabel: '최근 {n}일 일별 방문자 수 (회원·게스트)',
   adminEditLabel: '수정', adminCampaignUpdated: '캠페인을 수정했습니다', adminCouldNotUpdateCampaign: '캠페인을 수정할 수 없습니다',

@@ -126,6 +126,68 @@
           </div>
         </section>
 
+        <section class="admin-section" id="adminFlowSection">
+          <h2 class="play-kicker"><span class="hi hi-fruit" aria-hidden="true"></span>그림열매 흐름</h2>
+          <p class="admin-help">그림열매가 어디서 들어오고 어디에 쓰이는지, 회원이 하루에 얼마나 버는지를 보고 게임의 균형을 정할 때 씁니다(한국 시간 기준). <strong>관리자는 모두 빼고</strong> 세며, 누구인지는 보이지 않고 합계와 사람 수만 보입니다. <strong>하루 60개 넘게 번 회원이 4명 중 1명을 넘으면</strong> 게임 보상(사이트 옵션 → 미니 게임)을 하루 60번에서 30번으로 낮추는 것을 생각해 보세요.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminFlowUnavailable" style="display:none;">아직 사용할 수 없습니다 — "DB 업데이트" 탭에서 <code>0103 fruit_flow</code> 를 적용하세요.</p>
+          <div id="adminFlowBody" style="display:none;">
+            <div class="admin-flow-days" role="group" aria-label="기간">
+              <button type="button" class="h-tab" data-flow-days="7" aria-pressed="true">최근 7일</button>
+              <button type="button" class="h-tab" data-flow-days="14" aria-pressed="false">최근 14일</button>
+              <button type="button" class="h-tab" data-flow-days="30" aria-pressed="false">최근 30일</button>
+            </div>
+            <p class="admin-flow-say" id="adminFlowSay" role="status"></p>
+            <div class="admin-usage">
+              <div class="admin-usage-tile mint"><div class="admin-usage-k">들어온 열매</div><div class="admin-usage-v" id="adminFlowIn">—</div><div class="admin-usage-s" id="adminFlowInSub"></div></div>
+              <div class="admin-usage-tile butter"><div class="admin-usage-k">쓴 열매</div><div class="admin-usage-v" id="adminFlowOut">—</div><div class="admin-usage-s" id="adminFlowOutSub"></div></div>
+              <div class="admin-usage-tile lilac"><div class="admin-usage-k">하루 60개 넘게 번 회원</div><div class="admin-usage-v" id="adminFlowOver">—</div><div class="admin-usage-s" id="adminFlowOverSub"></div></div>
+              <div class="admin-usage-tile blue"><div class="admin-usage-k">지금 가진 열매(중간값)</div><div class="admin-usage-v" id="adminFlowPurse">—</div><div class="admin-usage-s" id="adminFlowPurseSub"></div></div>
+            </div>
+            <h3 class="admin-flow-h">어디서 들어오나</h3>
+            <div class="admin-chart admin-mini admin-flow"><table>
+              <thead><tr><th scope="col">들어온 곳</th><th scope="col">양</th><th scope="col" class="num">열매</th><th scope="col" class="num">회원</th></tr></thead>
+              <tbody>
+                <tr class="admin-flow-group"><th colspan="4" scope="rowgroup">놀이로 번 열매</th></tr>
+                <tr data-flow="in pick"><th scope="row">식물에서 따기</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in game"><th scope="row">미니 게임</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in treasure"><th scope="row">숨은 보물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in walk"><th scope="row">고양이 산책</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in level"><th scope="row">활동 레벨</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+              </tbody>
+              <tbody>
+                <tr class="admin-flow-group"><th colspan="4" scope="rowgroup">받은 열매</th></tr>
+                <tr data-flow="in welcome"><th scope="row">회원 첫 선물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in atelier"><th scope="row">아뜰리에 첫 선물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in sell"><th scope="row">가구 되팔기</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in present"><th scope="row">다른 사람의 선물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in admin"><th scope="row">관리자가 추가</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in other" hidden><th scope="row">그 밖<small class="admin-flow-words"></small></th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+              </tbody>
+            </table></div>
+            <h3 class="admin-flow-h">어디에 쓰나</h3>
+            <div class="admin-chart admin-mini admin-flow"><table>
+              <thead><tr><th scope="col">나간 곳</th><th scope="col" class="num">열매</th><th scope="col" class="num">회원</th></tr></thead>
+              <tbody>
+                <tr data-flow="out buy"><th scope="row">아뜰리에·마당 가구</th><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="out catwear"><th scope="row">고양이 옷</th><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="out gift"><th scope="row">다른 사람에게 선물</th><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="out other" hidden><th scope="row">그 밖<small class="admin-flow-words"></small></th><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+              </tbody>
+            </table></div>
+            <h3 class="admin-flow-h">하루에 얼마나 버나</h3>
+            <p class="admin-help">열매를 번 날만 골라 하루 평균을 냅니다. 받은 열매(첫 선물·되팔기·선물·관리자 추가)는 빼고 놀이로 번 것만 세며, 오늘은 아직 끝나지 않아 뺍니다.</p>
+            <div class="admin-chart admin-mini admin-flow"><table>
+              <thead><tr><th scope="col">하루에 번 열매</th><th scope="col" class="num">회원 수</th><th scope="col" class="num">비율</th></tr></thead>
+              <tbody>
+                <tr data-earned="b10"><th scope="row">1~10개</th><td class="num" data-word="회원 수" data-people>0</td><td class="num" data-word="비율" data-share>—</td></tr>
+                <tr data-earned="b30"><th scope="row">11~30개</th><td class="num" data-word="회원 수" data-people>0</td><td class="num" data-word="비율" data-share>—</td></tr>
+                <tr data-earned="b60"><th scope="row">31~60개</th><td class="num" data-word="회원 수" data-people>0</td><td class="num" data-word="비율" data-share>—</td></tr>
+                <tr data-earned="over"><th scope="row">60개 넘게</th><td class="num" data-word="회원 수" data-people>0</td><td class="num" data-word="비율" data-share>—</td></tr>
+              </tbody>
+            </table></div>
+          </div>
+        </section>
+
         <section class="admin-section" id="adminUsageSection" style="display:none;">
           <h2 class="play-kicker"><span class="hi hi-drums" aria-hidden="true"></span>사용량</h2>
           <p class="admin-help">DB 용량과 Storage(파일) 사용량, 그리고 요금제 한도 대비 사용률입니다. 한도는 아래 "사이트 옵션 → 용량 한도" 에서 바꾸며, 기본값은 현재 쓰는 <strong>Supabase Pro Plan</strong> 기준(DB 8GB · Storage 100GB)입니다. <strong>월 전송량(egress)은 DB 에서 알 수 없어</strong> 여기에 표시하지 못합니다 — Supabase 대시보드 → Reports → Usage 에서 확인하세요(Pro 250GB/월).</p>
@@ -635,6 +697,61 @@
                 <label for="adminGardenFruitGiftDaily">한 사람이 24시간 동안 작가나 아뜰리에의 주인에게 <strong>선물할 수 있는 열매 수</strong>입니다. 관리자는 제한 없이 선물할 수 있습니다. <em>(기본: 10개)</em></label>
                 <div class="admin-range"><input id="adminGardenFruitGiftDaily" type="range" min="1" max="50" step="1" data-setting="gardenFruitGiftDaily" disabled><output for="adminGardenFruitGiftDaily" data-setting-output="gardenFruitGiftDaily">10</output></div>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="activityEnabled" disabled> <strong>활동 레벨</strong> — 켜면 회원이 전시장과 정원에서 한 일에 점수가 쌓이고, 레벨이 오를 때마다 그림열매를 받습니다. 레벨은 내려가지 않고 본인에게만 보입니다. 그림열매를 꺼 두면 함께 멈춥니다. DB 업데이트 0101이 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다. 꺼도 쌓인 점수와 받은 열매는 그대로 남습니다.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityLevelPoints">레벨 하나를 올리는 데 필요한 <strong>점수</strong>입니다. 바꿔도 이미 오른 레벨은 그대로이고 열매가 다시 나가지 않습니다. <em>(기본: 50점)</em></label>
+                <div class="admin-range"><input id="adminActivityLevelPoints" type="range" min="20" max="500" step="5" data-setting="activityLevelPoints" disabled><output for="adminActivityLevelPoints" data-setting-output="activityLevelPoints">50</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityLevelFruits">레벨이 하나 오를 때 받는 <strong>그림열매 수</strong>입니다. <em>(기본: 10개)</em></label>
+                <div class="admin-range"><input id="adminActivityLevelFruits" type="range" min="0" max="100" step="1" data-setting="activityLevelFruits" disabled><output for="adminActivityLevelFruits" data-setting-output="activityLevelFruits">10</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityDailyPoints">한 회원이 <strong>하루에 받는 점수</strong>의 상한입니다(한국 날짜). 모든 활동을 합친 수입니다. <em>(기본: 100점)</em></label>
+                <div class="admin-range"><input id="adminActivityDailyPoints" type="range" min="0" max="300" step="5" data-setting="activityDailyPoints" disabled><output for="adminActivityDailyPoints" data-setting-output="activityDailyPoints">100</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityLook"><strong>활동 점수 · 그림 감상</strong> — 물감이 차오를 만큼 머물렀을 때. 같은 그림은 하루에 한 번만 셉니다. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 1점, 하루 30번)</em></label>
+                <div class="admin-range"><input id="adminActivityLook" type="range" min="0" max="20" step="1" data-setting="activityLook" disabled><output for="adminActivityLook" data-setting-output="activityLook">1</output></div>
+                <div class="admin-range"><input id="adminActivityLookMax" type="range" min="0" max="100" step="1" data-setting="activityLookMax" aria-label="그림 감상 — 하루에 세는 횟수" disabled><output for="adminActivityLookMax" data-setting-output="activityLookMax">30</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityWater"><strong>활동 점수 · 물 주기</strong> — 내 식물에 물감을 주었을 때. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 3점, 하루 6번)</em></label>
+                <div class="admin-range"><input id="adminActivityWater" type="range" min="0" max="20" step="1" data-setting="activityWater" disabled><output for="adminActivityWater" data-setting-output="activityWater">3</output></div>
+                <div class="admin-range"><input id="adminActivityWaterMax" type="range" min="0" max="30" step="1" data-setting="activityWaterMax" aria-label="물 주기 — 하루에 세는 횟수" disabled><output for="adminActivityWaterMax" data-setting-output="activityWaterMax">6</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityPlant"><strong>활동 점수 · 새 식물 심기</strong> — 물 주기 점수 대신 받습니다. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 5점, 하루 2번)</em></label>
+                <div class="admin-range"><input id="adminActivityPlant" type="range" min="0" max="20" step="1" data-setting="activityPlant" disabled><output for="adminActivityPlant" data-setting-output="activityPlant">5</output></div>
+                <div class="admin-range"><input id="adminActivityPlantMax" type="range" min="0" max="30" step="1" data-setting="activityPlantMax" aria-label="새 식물 심기 — 하루에 세는 횟수" disabled><output for="adminActivityPlantMax" data-setting-output="activityPlantMax">2</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityGame"><strong>활동 점수 · 미니 게임</strong> — 한 판을 끝냈을 때. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 2점, 하루 5번)</em></label>
+                <div class="admin-range"><input id="adminActivityGame" type="range" min="0" max="20" step="1" data-setting="activityGame" disabled><output for="adminActivityGame" data-setting-output="activityGame">2</output></div>
+                <div class="admin-range"><input id="adminActivityGameMax" type="range" min="0" max="30" step="1" data-setting="activityGameMax" aria-label="미니 게임 — 하루에 세는 횟수" disabled><output for="adminActivityGameMax" data-setting-output="activityGameMax">5</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityTreat"><strong>활동 점수 · 내 고양이 간식</strong> — 내 고양이에게 간식을 주었을 때. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 1점, 하루 3번)</em></label>
+                <div class="admin-range"><input id="adminActivityTreat" type="range" min="0" max="20" step="1" data-setting="activityTreat" disabled><output for="adminActivityTreat" data-setting-output="activityTreat">1</output></div>
+                <div class="admin-range"><input id="adminActivityTreatMax" type="range" min="0" max="30" step="1" data-setting="activityTreatMax" aria-label="내 고양이 간식 — 하루에 세는 횟수" disabled><output for="adminActivityTreatMax" data-setting-output="activityTreatMax">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityWalk"><strong>활동 점수 · 고양이 산책</strong> — 함께 산책했을 때. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 3점, 하루 2번)</em></label>
+                <div class="admin-range"><input id="adminActivityWalk" type="range" min="0" max="20" step="1" data-setting="activityWalk" disabled><output for="adminActivityWalk" data-setting-output="activityWalk">3</output></div>
+                <div class="admin-range"><input id="adminActivityWalkMax" type="range" min="0" max="30" step="1" data-setting="activityWalkMax" aria-label="고양이 산책 — 하루에 세는 횟수" disabled><output for="adminActivityWalkMax" data-setting-output="activityWalkMax">2</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityFlower"><strong>활동 점수 · 꽃 놓기</strong> — 작품 앞에 꽃을 놓았을 때. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 2점, 하루 3번)</em></label>
+                <div class="admin-range"><input id="adminActivityFlower" type="range" min="0" max="20" step="1" data-setting="activityFlower" disabled><output for="adminActivityFlower" data-setting-output="activityFlower">2</output></div>
+                <div class="admin-range"><input id="adminActivityFlowerMax" type="range" min="0" max="30" step="1" data-setting="activityFlowerMax" aria-label="꽃 놓기 — 하루에 세는 횟수" disabled><output for="adminActivityFlowerMax" data-setting-output="activityFlowerMax">3</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminActivityGift"><strong>활동 점수 · 선물 주기 · 간식 같이 먹기</strong> — 둘을 합쳐서 셉니다. 간식은 내 간식을 나눠 준 사람만 받습니다. 위는 한 번의 점수, 아래는 하루에 세는 횟수입니다. 0이면 세지 않습니다. <em>(기본: 2점, 하루 3번)</em></label>
+                <div class="admin-range"><input id="adminActivityGift" type="range" min="0" max="20" step="1" data-setting="activityGift" disabled><output for="adminActivityGift" data-setting-output="activityGift">2</output></div>
+                <div class="admin-range"><input id="adminActivityGiftMax" type="range" min="0" max="30" step="1" data-setting="activityGiftMax" aria-label="선물 주기 · 간식 같이 먹기 — 하루에 세는 횟수" disabled><output for="adminActivityGiftMax" data-setting-output="activityGiftMax">3</output></div>
+              </div>
             </div>
             <div class="admin-option-card">
               <h3><span class="hi hi-home" aria-hidden="true"></span>내 아뜰리에</h3>
@@ -685,6 +802,10 @@
               <div class="admin-setting admin-setting-range">
                 <label for="adminCatGifts">하루에 <strong>산책에서 찾는 선물 수</strong>: 그림열매 2개나 고양이 간식 1개입니다. 산책을 여러 번 해서 받는 특별한 선물은 세지 않습니다. 0 이면 특별한 선물만 나옵니다. <em>(기본: 2)</em></label>
                 <div class="admin-range"><input id="adminCatGifts" type="range" min="0" max="10" step="1" data-setting="catWalkGifts" disabled><output for="adminCatGifts" data-setting-output="catWalkGifts">2</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminCatFirst">고양이를 <strong>처음 찜한 회원에게 주는 고양이 간식 수</strong>: 계정마다 한 번이고, 이미 찜한 회원도 다음에 들어올 때 한 번 받습니다. 찜을 바꿔도 더 주지 않습니다. 0 이거나 아이템 지급을 끈 동안에는 주지 않습니다. DB 업데이트 <code>cat_first_treats</code>가 적용되면 스스로 3이 됩니다. <em>(기본: 0)</em></label>
+                <div class="admin-range"><input id="adminCatFirst" type="range" min="0" max="10" step="1" data-setting="catFirstTreats" disabled><output for="adminCatFirst" data-setting-output="catFirstTreats">0</output></div>
               </div>
             </div>
             <div class="admin-option-card">
