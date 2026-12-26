@@ -19,7 +19,7 @@
   font-size:calc(14px * var(--tx));line-height:1.25;color:var(--h-ink-2);word-break:keep-all;text-wrap:balance;
 }
 .hallas-list > .hallyd-word:first-child{border-left:0;padding-left:0;}
-.hallyd .h-tile.hallyd-first{--face:var(--h-butter);--lip:var(--h-butter-lip);justify-content:center;gap:6px;font-size:calc(15px * var(--tx));} .hallyd-first .hi{font-size:40px;}
+.hallyd .h-tile.hallyd-first{justify-content:center;gap:6px;font-size:calc(15px * var(--tx));} .hallyd-first .hi{font-size:40px;}
 .hallyd .hallas-list .h-tile[aria-pressed="true"]{--face:#ffe9ae;box-shadow:inset 0 0 0 3px var(--h-coral),0 1px 0 var(--h-coral-lip);}
 /* Up in the atelier just now: it can be seen, and says so when it is pressed. */
 .hallyd-off{--face:var(--h-oat);} .hallyd-off > :not(.h-badge){opacity:.62;}

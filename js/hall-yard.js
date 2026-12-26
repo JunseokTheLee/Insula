@@ -40,7 +40,7 @@
     const mine = () => { const v = h.village(), k = v.mine; return room && k && v.here === k.village && v.lots ? V.LOTS[k.lot - 1] : null; };
     const inside = (q, x, z) => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.yaw), s = Math.sin(q.yaw); return { u: c * dx - s * dz, d: -s * dx - c * dz }; };
     function wants() {
-      if (!on() || work || busy) return false;
+      if (!on() || work || busy || h.garden().holding) return false;       // (with the can in my hand I am choosing a place for a plant)
       const q = mine(); if (!q) return false;
       const k = inside(q, actors.me.x, actors.me.z), more = go.hidden ? 0 : 0.25;
       return Math.abs(k.u) < V.YARD.w / 2 + more && k.d > -0.15 - more && k.d < V.YARD.d + more;
@@ -56,7 +56,7 @@
       }
       return 1;
     }
-    function enter(next) { leave(); room = on() && next.village ? next : null; }
+    function enter(next) { leave(); room = ours && next.village ? next : null; }       // (a lot may be chosen only when I am here)
     function leave() {
       if (work) finish(); if (sheetOpen()) closeSheet();
       if (shown) { shown = 0; world.camera.clearViewOffset(); }
@@ -161,7 +161,7 @@
       const no = button({ cls: 'h-btn small', text: tr('atelierArrangeCancel') }, cancel), yes = button({ cls: 'h-btn main small', icon: 'check', text: tr('atelierArrangeDone') }, done);
       const round = button({ cls: 'h-btn small blue', icon: 'turn', text: tr('atelierArrangeTurn') }, () => turnIt()), away = button({ cls: 'h-btn small pink', icon: 'box', text: tr('atelierArrangeAway') }, () => putAway());
       const kinds = [['things', 'yardTabThings', 'box'], ['colours', 'yardTabColours', 'palette'], ['front', 'yardTabFront', 'yard']].map(([id, word1, pic]) => {
-        const b = button({ cls: 'h-tab', icon: pic, text: tr(word1) }, () => { if (!work || work.saving || work.tab === id) return; settle(); if (id !== 'things') select(-1); work.tab = id; play('pop', 0.6); fill(); list.scrollTo(0, 0); say(hint(), 3); });
+        const b = button({ cls: 'h-tab', icon: pic, text: tr(word1) }, () => { if (!work || work.saving || work.tab === id) return; settle(); if (id !== 'things') select(-1); work.tab = id; play('pop', 0.6); fill(); list.scrollTo(0, 0); reveal(FRONT); say(hint(), 3); });
         b.dataset.tab = id; return b;
       });
       pill.append(count); top.append(no, pill, yes); tabs.append(...kinds); tools.append(name, round, away); tray.append(tabs, list); el.append(top, tools, tray, live); if (ours) mount.append(el);
@@ -224,7 +224,9 @@
       }
       return out;
     }
-    function dress(more) { settle(); work.house = { ...work.house, ...more }; paint(); play('pop'); fill(); }
+    function dress(more) { settle(); work.house = { ...work.house, ...more }; paint(); play('pop'); fill(); reveal(Object.keys(more)); }
+    // The fence or the stones that have been chosen are to be seen in the tray.
+    function reveal(kinds) { if (work.tab !== 'front') return; const key = kinds.map(k => work.house[k]).find(Boolean), b = key && hud.list.querySelector(`[data-key="${key}"]`); if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     function tell() { if (work) hud.count.textContent = tr('yardCount', { n: work.things.length, most: Y.MOST }); hud.el.classList.toggle('full', !!work && work.things.length >= Y.MOST); }
     function select(i) {
       if (!work) return; work.sel = i; const t = work.things[i]; hud.el.classList.toggle('chosen', !!t); hud.tools.inert = !t;
@@ -261,7 +263,7 @@
     function hold(i) {
       if (held) unhold(); const group = [i, ...riders(i)], t = work.things[i], at = spotOf(t, lift(i)), root = new THREE.Group();
       for (const n of group) { const o = work.things[n], m = M.build(THREE, o.key, { fine: true }), q = n === i ? at : spotOf(o, lift(n)); if (!m) continue; m.position.set(q.x - at.x, q.y - at.y, q.z - at.z); m.rotation.y = q.ry; root.add(m); }
-      root.position.set(at.x, at.y, at.z); held = { i, root, at, thing: t, want: null, goal: null, from: null, time: 0, main: root.children[0] }; world.scene.add(root); paint(work.things.filter((_, n) => !group.includes(n)));
+      root.position.set(at.x, at.y, at.z); held = { i, group, root, at, thing: t, want: null, goal: null, from: null, time: 0, main: root.children[0] }; world.scene.add(root); paint(work.things.filter((_, n) => !group.includes(n)));
     }
     function unhold() { if (held) held.root.removeFromParent(); held = null; }
     function fly(i, t) {
@@ -419,7 +421,7 @@
     }
     return {
       enter, leave, update, tap, wants, offer, hint,
-      get on() { return on(); }, get arranging() { return !!work; }, get draft() { return work ? draft() : null; }, get busy() { return !!work || !!shown; },
+      get on() { return on(); }, get arranging() { return !!work; }, get draft() { return work ? draft(held ? work.things.filter((_, n) => !held.group.includes(n)) : work.things) : null; }, get busy() { return !!work || !!shown; },
       debug: { start, put, select, dress, turnIt, putAway, done, cancel, get work() { return work; }, get up() { return up; }, get owned() { return owned; } },
     };
   }
