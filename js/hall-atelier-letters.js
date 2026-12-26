@@ -18,6 +18,7 @@
 //                            word when there is none. gone(): I have left, or am somebody else by now
 //   letters.near()           I stand at my own rack, with something in it · letters.show()   the card with all of them
 //   letters.tap(hit) -> bool · letters.update(dt) · letters.hint() -> text | null · letters.isOpen · letters.close()
+//   letters.shut(owner)      their door did not open to me: the letter has been taken back, or its days are over
 //   letters.recalled()       I have chosen to be alone: what I had left is taken back
 //
 // THE RACK stands between the door and the cork board, where no furniture may
@@ -63,7 +64,7 @@
   function create(h) {
     const { THREE, world, actors, sound, mount, data: D, say, cover, uncover } = h, P = H.atelierPlan, now = () => performance.now(), pause = ms => new Promise(r => setTimeout(r, ms));
     let here = null, turn = 0, off = false;                // turn: another room, another number
-    const shut = new Set();                                // owners with whom there is nothing to be left just now, for this visit
+    const none = new Set();                                // owners with whom there is nothing to be left just now, for this visit
 
     // ---------- those I have left ----------
     const notes = () => { try { const k = JSON.parse(localStorage.getItem(NOTES + me.id)); return k && typeof k === 'object' ? k : {}; } catch (e) { return mem; } }; let mem = {};
@@ -71,7 +72,7 @@
     function noted(id) { const list = Object.fromEntries(Object.entries(notes()).filter(([, at]) => Date.now() - at < REST * DAY)); list[id] = Date.now(); keep(list); }
     const left = id => !!me.id && Date.now() - (Number(notes()[id]) || 0) < REST * DAY;
     function recalled() { keep({}); }
-    const can = () => !!here && !here.mine && !off && !shut.has(here.owner.id) && !left(here.owner.id);
+    const can = () => !!here && !here.mine && !off && !none.has(here.owner.id) && !left(here.owner.id);
 
     // ---------- those for me ----------
     let mail = [], by = null;                              // by: whose they are
@@ -82,8 +83,9 @@
     }
     const mine = () => (by && by === me.id ? mail : []);
     function drop(id) { mail = mail.filter(l => l.id !== id); try { D.letterGone(id); } catch (e) { console.error('atelier letters error:', e); } place(); }
-    // I have come to see them: the letter has done its work.
-    function been() { if (here && !here.mine) for (const l of mine().filter(k => k.person.id === here.owner.id)) drop(l.id); }
+    // I have come to see them: the letter has done its work. Or there is no going there any more.
+    const dropFrom = owner => { for (const l of mine().filter(k => k.person.id === owner)) drop(l.id); };
+    function been() { if (here && !here.mine) dropFrom(here.owner.id); }
 
     // ---------- the rack ----------
     const root = new THREE.Group(); let model = null, holds = -1, spot = null, grow = 1, nod = 3;
@@ -173,7 +175,7 @@
       if (sending || !here) return; sending = true; b.setAttribute('aria-disabled', 'true'); const mark = turn, id = here.owner.id, by3 = me.id;
       let r = null; try { r = await D.leaveLetter(id); } catch (e) { console.error('atelier letter error:', e); } sending = false; b.removeAttribute('aria-disabled');
       const why = r && r.ok ? '' : (r && r.reason) || 'error'; if (me.id !== by3) return;
-      if (!why) noted(id); else if (why === 'already' || why === 'closed') shut.add(id); else if (why === 'off') off = true;
+      if (!why) noted(id); else if (why === 'already' || why === 'closed') none.add(id); else if (why === 'off') off = true;
       if (mark !== turn) return;
       if (why === 'error') { toast(tr('letterNotLeft')); return; }         // the card stays: one more press
       if (shown === 'write') close();
@@ -186,7 +188,7 @@
     function list(l, news = false) {
       if (shown || !l.length) return; const ul = make('ul', 'halllt-list'), foot = make('div', 'halllt-foot'); ul.append(...l.map(one));
       foot.append(button({ cls: 'h-btn soft', text: tr(news ? 'letterLater' : 'letterKeep') }, () => { sound.play('pop'); close(); })); if (news) foot.append(make('p', 'h-text', tr('letterLaterText')));
-      open('list', tr(news ? (l.length === 1 ? 'letterCame' : 'letterCameMany') : 'letterTitle'), ul, foot); if (news) sound.play('gift');
+      open('list', tr(news && l.some(k => !k.seen) ? (l.length === 1 ? 'letterCame' : 'letterCameMany') : 'letterTitle'), ul, foot); if (news) sound.play('gift');
       const fresh = l.filter(k => !k.seen).map(k => k.id); if (fresh.length) { D.lettersSeen(fresh); mail = mail.map(k => (fresh.includes(k.id) ? { ...k, seen: true } : k)); }
     }
     function one(l) {
@@ -204,7 +206,7 @@
     function visit(l) { sound.play('pop'); close(); if (here && here.owner.id === l.person.id) { drop(l.id); return; } h.goTo(P.roomId(l.person.id)); }        // (the letter goes when I am inside)
 
     return {
-      enter, leave, place, write, came, show, near, tap, update, close, recalled, get can() { return can(); }, get isOpen() { return !!shown; }, get lively() { return !!flight || (!!spot && grow < 1); },
+      enter, leave, place, write, came, show, near, tap, update, close, recalled, shut: dropFrom, get can() { return can(); }, get isOpen() { return !!shown; }, get lively() { return !!flight || (!!spot && grow < 1); },
       hint: () => (!here || off ? null : here.mine ? (mine().length ? tr('letterHintMine') : null) : left(here.owner.id) ? tr('letterHintLeft') : null),
     };
   }

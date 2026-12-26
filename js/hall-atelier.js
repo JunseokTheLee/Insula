@@ -91,7 +91,7 @@
       if (r.mine && !h.member()) { if (me.id) say(tr('atelierSignupFirst'), 5); else h.ask('atelier'); return false; }
       // (standing in it already: nothing to ask)
       const slow = setTimeout(() => say(tr('atelierKnock'), 5), 350), got = await ask(r); clearTimeout(slow);
-      if (got.ok) { r.back = wayBack(r, from); return true; } answer = null; refuse(got.reason); return false;
+      if (got.ok) { r.back = wayBack(r, from); return true; } answer = null; if (letters && !r.mine && ['closed', 'none'].includes(got.reason)) letters.shut(r.owner.id); refuse(got.reason); return false;
     }
     // Out again to where I came from; with an address straight into it, to the garden, or to the owner's pictures.
     const wayBack = (r, from) => (from && from.kind === 'atelier' ? (from.back && from.back !== r.id ? from.back : r.back) : from ? from.id : r.back || (r.mine ? 'garden' : r.owner.id));
