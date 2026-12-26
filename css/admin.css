@@ -208,6 +208,8 @@ a.admin-target-label:hover{text-decoration:underline;text-underline-offset:3px;}
 .admin-mini .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;} .admin-mini td.num{--font:var(--h-cute);font-size:19px;font-weight:400;}
 .admin-mini .bars{width:290px;} .admin-mini .bars svg{max-width:270px;margin:0;} .admin-mini .bars rect{rx:3px;stroke-width:1;} .admin-mini .bars .admin-chart-day{font-size:10.5px;}
 .admin-mini-hit{fill:transparent;}
+@media (min-width:641px){.admin-join thead .num{width:14%;}}
+@media (max-width:640px){.admin-join.admin-mini tbody tr{grid-template-columns:repeat(3,1fr);}}
 @media (max-width:760px){
   .admin-mini thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
   .admin-mini :is(table,tbody){display:block;} .admin-mini tbody tr{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 6px;padding:13px 0;}

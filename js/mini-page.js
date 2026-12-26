@@ -36,6 +36,12 @@
     const { data } = await sb.from('mosaic_submissions').select('id,art_title,author_id,author_name,thumb_url,image_url').eq('id', artwork).maybeSingle(); if (!data || !artwork || playing) return;
     $('gameWithImg').src = cdnUrl(data.thumb_url || data.image_url); $('gameWithTitle').textContent = data.art_title || tr('miniUntitled'); $('gameWith').hidden = false; $('gameWithDrop').onclick = () => { artwork = null; $('gameWith').hidden = true; };
   }
+  // The gift that was kept for a guest: signed up now, it is theirs (js/guest.js).
+  async function handOver() {
+    const got = window.Guest ? await Guest.collect() : null; if (!got || !window.hallItem || !hallItem(got.key) || document.querySelector('.game-kept')) return;      // (asked twice at once: told once)
+    const box = document.createElement('div'); box.className = 'item-reward game-kept'; itemRewardLettering(); itemRewardKept(box, got.key, true); tiles.before(box);
+  }
+  document.addEventListener('weavo:authchange', handOver); document.addEventListener('weavo:profilesaved', handOver); Promise.resolve(window.authReady).then(handOver, () => {});
   if (!/^\d+$/.test(artwork || '')) artwork = null;
   draw();
   getSiteSettings().then(s => {

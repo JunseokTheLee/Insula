@@ -282,6 +282,13 @@ const T = {
 
   // [hall: asking a guest to sign in — js/hall-join.js, js/hall-panels.js]
   // The numbers in hallGiftOffer are those of hall_welcome() in updates/0060_hall_welcome.sql.
+  // From guest to member (js/guest.js)
+  outsideTitle: 'Open it in your browser', outsideText: 'This page is open inside {app}, where Google does not allow it. Open it in your phone’s browser and carry on where you are.',
+  outsideChrome: 'Open in Chrome', outsideSafari: 'Open in Safari', outsideStep1: 'Press ⋯ or the share button in a corner of the screen.', outsideStep2: 'Choose “Open in browser” or “Open in Safari”.',
+  outsideCopy: 'Copy the address', outsideCopied: 'Copied. Paste it into your browser', outsideCopyFailed: 'It could not be copied', outsideStay: 'Let me try it here anyway',
+  itemKept: 'We will keep this for you', itemKeptHint: 'Sign up now and it is yours at once, for your character to wear in the exhibition hall.', itemKeptGo: 'Sign up and get it', itemKeptGot: 'Your gift is here',
+  hallGiftTextKept: 'The gift we kept from your game is in here, too. The snacks are under My snacks in the menu, things to wear in Dress my character.', hallGiftTextOnlyKept: 'The gift we kept from your game. It is waiting in Dress my character.',
+  gardenBringing: 'Bringing your paint over. Your seedling comes in a moment',
   hallJoin: 'Sign in', hallJoinLater: "I'll look around some more", hallLocked: 'Opens when you sign in',
   hallJoinBoth: 'The first time signs you up, every time after signs you in.', hallJoinGoing: 'Opening the sign-in page', hallJoinFailed: "The sign-in page didn't open. Please try again in a moment",
   hallJoinHello: 'Look around together?',
@@ -422,7 +429,7 @@ const T = {
   gardenWorksShown: 'On view right now: {n}', gardenWorksNone: 'None of its artworks can be seen right now', gardenWorksLoading: 'Fetching its artworks', gardenWorksFailed: "Its artworks didn't load", gardenWorkLabel: '{title}, by {name}. See it large',
   gardenWear: 'Wear it', gardenWearOff: 'Take it off', gardenWorn: 'The flower is on your head now', gardenUnworn: 'You took the flower off', gardenWearFailed: "That didn't work. Please try again in a moment",
   gardenSignBy: 'Grown by {name}', gardenSignByNobody: 'A tree we grow together', gardenSignWorks: '{n} artworks have become part of this tree.', gardenSignWorksOne: '1 artwork has become part of this tree.',
-  gardenJoinTitle: 'Shall we plant it?', gardenJoinText: 'Your paint is kept just as it is. Sign in and you can plant; what you plant stays in the garden everybody strolls through.',
+  gardenJoinTitle: 'Plant a seedling in your name?', gardenJoinText: 'It grows in the very colors you have gathered. Sign up, come back, and it is planted right away, in the garden everybody strolls through.',
   gardenHelp: 'Our Garden', gardenHelpText: 'Take your time with different pictures and your body fills with paint. Once it is full, go out into the garden to plant a sprout or water your own plant.',
   gardenMap: 'My Plants', gardenMapOpen: 'Open the map of my plants', gardenMapZones: 'Choose a garden', gardenMapZone: 'Garden {n}', gardenMapZoneLabel: 'Garden {n}, my plants: {count}', gardenMapHere: 'You are here',
   gardenMapSea: 'Sea', gardenMapHall: 'Hall', gardenMapTap: 'Tap a plant to go there', gardenMapEmpty: 'You have no plants in this garden yet',
@@ -499,6 +506,8 @@ const T = {
   adminCampaignDeleted: "Campaign deleted — its artworks are back in their artists' pools", adminCouldNotDeleteCampaign: 'Could not delete the campaign',
   adminUsageShare: '{pct}% of {limit}',
   adminSettingSaved: 'Option saved', adminSettingSaveFailed: 'Could not save the option',
+  adminJoinShown: 'Seen', adminJoinPressed: 'Pressed', adminJoinJoined: 'Signed up', adminJoinAll: 'Signed up so far', adminJoinKind: 'Invitation', adminJoinRate: 'Pressed, of those seen', adminJoinTileShown: 'Invitations seen, last 30 days', adminJoinTilePressed: 'Sign-in button pressed', adminJoinTileJoined: 'Signed up after one', adminJoinTileGifts: 'Kept gifts handed out', adminJoinSince: 'since {day}', adminJoinNone: 'Nothing has been counted yet.',
+  adminJoin_top: 'Sign up / sign in at the top', adminJoin_other: 'Other pages', adminJoin_game: 'A gift kept from a game', adminJoin_inapp: 'Inside another app', adminJoin_hello: 'Hall menu and sign-in button', adminJoin_flower: 'Leaving a flower', adminJoin_view: 'Seeing a picture large', adminJoin_garden: 'Planting a seedling', adminJoin_atelier: 'My atelier', adminJoin_polaroid: 'Polaroid', adminJoin_letter: 'Invitation letter', adminJoin_look: 'Keeping the colors', adminJoin_present: 'Giving a present', adminJoin_snack: 'My snacks', adminJoin_cat: 'Cat treats', adminJoin_items: 'Things to wear', adminJoin_photo: 'Profile photo',
   adminMiniToday: 'Today', adminMiniTen: 'Last {n} days', adminMiniTenShort: '{n} days', adminMiniAll: 'So far', adminMiniBest: 'Most played in {n} days', adminMiniRate: 'Finished', adminMiniGame: 'Game', adminMiniDays: 'Last {n} days',
   adminMiniSplit: '{members} members · {guests} guests', adminMiniPeople: 'Played by {n} members', adminMiniRounds: '{n} rounds', adminMiniTip: '{game} {date}: {total} rounds — {members} members, {guests} guests', adminMiniBars: '{game}: rounds finished per day for the last {n} days',
   adminVisitsTip: '{date}: {total} visitors — {members} members, {guests} guests', adminVisitsChartLabel: 'Visitors per day for the last {n} days, members and guests',

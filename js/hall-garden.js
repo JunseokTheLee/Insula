@@ -15,7 +15,7 @@
 //   garden.tap(hit) -> bool         a tap in the garden that is not just walking there
 //   garden.heard(id, act)           somebody else watered something
 //   garden.hint() -> text | null · garden.update(dt, camera) · garden.busy
-//   garden.resume(want)             back from signing in
+//   garden.resume(want)             back from signing in: what they wanted to plant is planted, on want.plot or near by
 //   garden.beheld                   { x, z } the plant of mine I have been led to and stand before: the camera has us both in view
 //   garden.map                      the map of my plants (js/hall-garden-map.js), or null · garden.isOpen, close()  it or a plant's card
 //   garden.offer(may) -> bool       the button to pick the fruit of the plant beside me (js/hall-garden-fruits.js)
@@ -62,7 +62,7 @@
       paint = { ...paint, works: [...paint.works, String(work.id)], colors: [...paint.colors, ...add] }; paint.full = paint.works.length >= paint.need;
       wear(); show();
       D.collect(work.id, add).then(r => { if (r && r.ok && r.paint && r.paint.works.length >= paint.works.length) { take(r.paint); show(); } });
-      if (paint.full && !told) { told = true; play('gardenFull'); say(tr('gardenFull'), 6); }
+      if (paint.full && !told) { told = true; play('gardenFull'); say(tr('gardenFull'), 6); if (!signedIn && h.filled) h.filled(); }
       return true;
     }
 
@@ -168,7 +168,7 @@
     // To the plot and pour. A guest is asked to sign in first: what they have gathered stays theirs.
     function go(n, plant) {
       const q = P.plot(n); if (!q) return;
-      if (!signedIn) { h.ask('garden'); return; }
+      if (!signedIn) { h.ask('garden', { plot: plant ? null : n, colors: paint.colors }); return; }
       endTrip(); beheld = null; h.walk(beside(q), () => { if (planting && !h.anyOpen()) pour(n, plant); });       // unless I have put the can away meanwhile
     }
     // From its card, with the can still put away.
@@ -326,7 +326,23 @@
       plan(!planting); say(tr(planting ? 'gardenChoose' : 'gardenLater'), 5);
     }
     // Back from signing in with a full can: it is in my hand again, once all of the paint has come over.
-    function resume() { ready = zone > 0 && !paint.full && enough(); if (zone && paint.full) plan(true); }
+    // With `want` it is planted without a further word: that is what they have signed in for. The paint comes over a
+    // picture at a time, so it can take half a minute; whoever does something else meanwhile finds the can in their hand.
+    function resume(want = null) {
+      ready = zone > 0 && !paint.full && enough(); if (zone && paint.full) plan(true);
+      if (!want || !zone || !signedIn || !enough()) return;
+      if (ready) say(tr('gardenBringing'), 8); sow(want.plot);
+    }
+    async function sow(plot) {
+      const here = turn, until = performance.now() + 60000, m = actors.me, x = m.x, z = m.z; let calm = 0;
+      while (performance.now() < until) {
+        await new Promise(r => setTimeout(r, 250)); if (here !== turn || pouring || Math.hypot(m.x - x, m.z - z) > 1.5) return;       // they have walked on by themselves
+        if (!paint.full || !planting || h.anyOpen() || m.walking || m.seat || document.querySelector('.modal-overlay.open')) { calm = 0; continue; }
+        if (++calm < 4) continue;
+        const wish = plot ? P.plot(plot) : null, free = wish && !taken().has(plot) && (!first || wish.size === 'flower') ? wish : P.nearest(m.x, m.z, taken(), { flowerOnly: first, reach: 60 });
+        if (free) go(free.n, null); return;
+      }
+    }
     // Whoever came in as a guest can turn out to be a member later on: so this is tried again whenever there is news.
     const fruity = () => !!F && settings.gardenFruitEnabled === true && !!h.row;
     function bear() {

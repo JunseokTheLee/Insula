@@ -1018,6 +1018,34 @@ function adminMiniBars(g, days, max) {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(tr('adminMiniBars', { game: g.name, n: days.length }))}">${parts.join('')}</svg>`;
 }
 
+// ---------- what makes guests sign up (join_days) ----------
+// admin_join_stats(p_days) (supabase/updates/0090_guest_join.sql): one row per
+// invitation (js/guest.js says which there are), those that have brought in
+// most members first.
+async function loadAdminJoin() {
+  const table = document.getElementById('adminJoinKinds'), tiles = document.getElementById('adminJoinTiles');
+  if (!table || !tiles) return;
+  const { data, error } = await sb.rpc('admin_join_stats', { p_days: 30 });
+  if (error && !isSchemaMismatchError(error)) console.error('admin_join_stats error:', error);
+  adminShow('adminJoinUnavailable', !!error || !data);
+  adminShow('adminJoinBody', !error && !!data);
+  if (error || !data) return;
+  const kinds = data.kinds || [], sum = k => kinds.reduce((n, r) => n + Number(r[k] || 0), 0);
+  // The window for other apps comes on top of another invitation: it is no second one.
+  const own = kinds.filter(r => r.kind !== 'inapp'), of = k => own.reduce((n, r) => n + Number(r[k] || 0), 0);
+  const tile = (look, k, v, s = '') => `<div class="admin-usage-tile ${look}"><div class="admin-usage-k">${escapeHtml(k)}</div><div class="admin-usage-v">${escapeHtml(v)}</div><div class="admin-usage-s">${escapeHtml(s)}</div></div>`;
+  const rate = (a, b) => (b > 0 ? `${Math.min(100, Math.round(100 * a / b))}%` : '—');
+  tiles.innerHTML = tile('butter', tr('adminJoinTileShown'), adminNum(of('shown')), data.since ? tr('adminJoinSince', { day: data.since }) : '')
+    + tile('butter', tr('adminJoinTilePressed'), adminNum(of('pressed')), rate(of('pressed'), of('shown')))
+    + tile('mint', tr('adminJoinTileJoined'), adminNum(sum('joined')))
+    + tile('blue', tr('adminJoinTileGifts'), adminNum(data.gifts || 0));
+  if (!kinds.length) { table.innerHTML = `<p class="admin-help">${escapeHtml(tr('adminJoinNone'))}</p>`; return; }
+  const cols = [['adminJoinShown', r => adminNum(r.shown)], ['adminJoinPressed', r => adminNum(r.pressed)], ['adminJoinRate', r => rate(r.pressed, r.shown)], ['adminJoinJoined', r => adminNum(r.joined)], ['adminJoinAll', r => adminNum(r.all_joined)]];
+  table.innerHTML = `<table><thead><tr><th scope="col">${escapeHtml(tr('adminJoinKind'))}</th>${cols.map(([w]) => `<th scope="col" class="num">${escapeHtml(tr(w))}</th>`).join('')}</tr></thead><tbody>`
+    + kinds.map(r => `<tr><th scope="row">${escapeHtml(tr('adminJoin_' + r.kind))}</th>${cols.map(([w, f]) => `<td class="num" data-word="${escapeHtml(tr(w))}">${escapeHtml(f(r))}</td>`).join('')}</tr>`).join('')
+    + '</tbody></table>';
+}
+
 // ---------- site options (site_settings) ----------
 // The checkboxes are static HTML (en/ko admin.html) tagged
 // data-setting="<key>"; this binds each one to the site_settings row
@@ -1861,7 +1889,7 @@ async function loadAdminReportsBadge() {
 // fire nine requests before showing anything. The hash keeps a tab across a
 // refresh and makes it linkable.
 const ADMIN_TAB_LOADERS = {
-  dashboard: () => Promise.all([loadAdminVisits(), loadAdminMini(), loadAdminUsage()]),
+  dashboard: () => Promise.all([loadAdminVisits(), loadAdminJoin(), loadAdminMini(), loadAdminUsage()]),
   reports:   () => loadAdminReports(),
   artworks:  () => resetAdminArtworks(),
   comments:  () => resetAdminComments(),

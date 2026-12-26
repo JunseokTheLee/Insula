@@ -37,6 +37,16 @@ async function itemRewardFruit(session, s, r) {
   } catch (e) { console.error('mini_fruit threw:', e); return null; }
 }
 
+// The thing that is kept for a guest: got: they have signed up, and it is theirs now.
+function itemRewardKept(box, key, got = false) {
+  const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = hallItem(key).slot; pic.append(hallItemPic(key, innerWidth <= 640 ? 88 : 108));
+  const body = document.createElement('div'), line = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; body.append(p); };
+  line('item-reward-kicker', tr(got ? 'itemKeptGot' : 'itemKept')); line('item-reward-name', hallItemName(key)); line('item-reward-hint', tr(got ? 'itemRewardWearHint' : 'itemKeptHint'));
+  const go = document.createElement(got ? 'a' : 'button'); go.className = 'item-reward-link'; go.textContent = tr(got ? 'itemRewardWear' : 'itemKeptGo');
+  if (got) go.href = `/${CURRENT_LANG}/hall?closet`; else { go.type = 'button'; go.onclick = () => openAuthModal('game'); }
+  body.append(go); box.append(pic, body); box.hidden = false;
+}
+
 // box    the empty .item-reward element of the result screen
 // claim  { game: 'mini', session }, or null for a visitor who is not signed in
 // → the server's answer when there is an item on the card, else null
@@ -52,9 +62,12 @@ async function showItemReward(box, claim) {
   if (!mine() || s.hallEnabled === false || s.hallItemsEnabled === false || !((s.miniRewardsPerDay ?? s.miniItemsPerDay) > 0)) return null;
 
   if (!claim) {
+    // One thing is kept for whoever signs up (js/guest.js); without that a line says what one would get.
+    const kept = window.Guest ? await Guest.gift().catch(() => null) : null; if (!mine()) return null;
+    if (kept) { itemRewardKept(box, kept); return null; }
     const text = document.createElement('p'); text.className = 'item-reward-hint'; text.textContent = tr('itemRewardSignIn');
     const go = document.createElement('button'); go.type = 'button'; go.className = 'item-reward-link'; go.textContent = tr('signIn');
-    go.onclick = () => openAuthModal();
+    go.onclick = () => openAuthModal('game');
     const body = document.createElement('div'); body.append(text, go);
     box.append(body); box.hidden = false;
     return null;

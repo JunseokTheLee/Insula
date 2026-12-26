@@ -14,7 +14,7 @@
 //                'viewFree'   the same inside the Weavo app, where nothing is held back: only a suggestion
 //                'look'       keep the colours soaked up so far (`colors`). My doll has turned round and stands in
 //                             the part of the screen the wardrobe leaves free: this card keeps to the wardrobe's place
-//                'garden'     plant something, or grow it (the paint they have gathered stays theirs)
+//                'garden'     plant something, or grow it: with the `colors` they have gathered, which stay theirs
 //                'atelier'    go into an atelier of my own
 //                'polaroid'   take a photo in the atelier I am visiting
 //                'letter'     leave a letter of invitation in it
@@ -85,7 +85,7 @@
     view: ['hallJoinView', 'hallJoinViewText', a => [...a.seen.slice(-SEEN).map(w => small(w, 'check')), small(a.work, 'lock', true)]],
     viewFirst: ['hallJoinViewFirst', 'hallJoinViewText', a => [small(a.work, 'lock', true)]],
     viewFree: ['hallJoinViewFree', 'hallJoinViewFreeText', a => [framed(a.work, 'heart')]],
-    garden: ['gardenJoinTitle', 'gardenJoinText', () => [plate('sprout', 'mint'), plate('drop', 'butter'), plate('flower', 'pink')]],
+    garden: ['gardenJoinTitle', 'gardenJoinText', a => (a.colors.length ? [drops(a.colors), plate('sprout', 'mint')] : [plate('sprout', 'mint'), plate('drop', 'butter'), plate('flower', 'pink')])],
     atelier: ['hallJoinAtelier', 'hallJoinAtelierText', () => [plate('sit', 'mint'), plate('home', 'butter'), plate('people', 'pink')]],
     polaroid: ['hallJoinPolaroid', 'hallJoinPolaroidText', () => [plate('camera', 'lilac'), plate('heart', 'pink')]],
     letter: ['hallJoinLetter', 'hallJoinLetterText', () => [plate('letter', 'pink'), plate('home', 'butter')]],
@@ -178,7 +178,7 @@
     function go(provider) {
       if (held) return;
       going(true); const card = word;
-      new Promise(r => r(signIn(provider))).catch(e => { console.error('hall sign-in error:', e); if (word === card) going(false, 'hallJoinFailed'); });
+      new Promise(r => r(signIn(provider))).then(off => { if (off === false && word === card) going(false); }).catch(e => { console.error('hall sign-in error:', e); if (word === card) going(false, 'hallJoinFailed'); });
     }
     addEventListener('pageshow', e => { if (e.persisted) going(false); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) going(false); });
@@ -204,7 +204,7 @@
       act.append(...buttons, both, button({ cls: 'hallj-later', text: tr('hallJoinLater') }, () => close('later')));
       card.append(say, act);
 
-      const answered = show(kind, tr(name, { n: seen.length }), card);
+      const answered = show(kind, tr(name, { n: seen.length }), card); if (window.Guest) Guest.shown(kind);
       word = both; providers = buttons; sound.play('pop', 0.7);
       return answered;
     }
@@ -212,10 +212,11 @@
     // The present. Its sound is four rising notes, 0.2 s after it has begun
     // and 0.18 s apart (js/hall-sound.js): each thing comes with one
     // (css/hall-join.css).
-    function gift(items) {
+    // kept: one of them was kept for them while they were a guest (js/guest.js).
+    function gift(items, { kept = false } = {}) {
       const got = (items || []).filter(i => i && i.key);
       if (!got.length) { if (!shown && join.onClose) join.onClose(); return Promise.resolve(); }
-      const list = make('ul', 'hallj-got'), card = make('div', 'hallj-card'), words = make('p', 'h-text hallj-text', tr('hallGiftText')); words.id = 'halljText';
+      const list = make('ul', 'hallj-got'), card = make('div', 'hallj-card'), words = make('p', 'h-text hallj-text', tr(kept ? got.length > 1 ? 'hallGiftTextKept' : 'hallGiftTextOnlyKept' : 'hallGiftText')); words.id = 'halljText';
       got.forEach(({ key, qty }, i) => {
         // Something this page has not heard of yet is still a present.
         const known = window.hallItem(key), li = make('li'); li.style.setProperty('--i', i); if (known) li.dataset.slot = known.slot;
@@ -226,7 +227,7 @@
       list.dataset.n = Math.min(got.length, 5);
       card.append(list, words, button({ cls: 'h-btn main hallj-ok', text: tr('hallGiftOk') }, () => { sound.play('pop'); close(); }));
       word = null; providers = [];
-      const answered = show('gift', tr('hallGiftTitle'), card);
+      const answered = show('gift', tr(kept && got.length < 2 ? 'itemKeptGot' : 'hallGiftTitle'), card);
       sound.play('gift');
       return answered.then(() => {});
     }

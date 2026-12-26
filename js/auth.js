@@ -154,7 +154,13 @@ const signInTrip = (() => {
   return { set, follow, stayed, get came() { return came; } };
 })();
 
-async function signIn(provider = 'google') {
+// → false when the visitor stays on this page: inside another app Google
+// signs nobody in, and a window says how to get out of there (js/guest.js).
+// here: they want to try it all the same.
+async function signIn(provider = 'google', here = false) {
+  const guests = window.Guest;           // (missing for a moment while a release comes in)
+  if (guests && !here) guests.pressed();
+  if (guests && guests.app && provider === 'google' && !here) { guests.outside(); return false; }
   // Land on the home page of the current language after the OAuth round
   // trip (2026-09-10; it used to return to whichever page the button was
   // on). Supabase only honours this when the address matches its Redirect
@@ -171,7 +177,7 @@ async function signIn(provider = 'google') {
   try {
     const { error } = await sb.auth.signInWithOAuth({ provider, options }) || {};
     if (error) console.error('sign-in error:', error);
-    off = !error;
+    off = !error; return off;
   } finally { if (!off) dropSignInTicket(); }
 }
 async function signOut() {
@@ -320,21 +326,22 @@ function updateIdentityUI() {
   const deleteAcctCta = document.getElementById('deleteAcctCta');
   if (deleteAcctCta) deleteAcctCta.textContent = me.id ? tr('myProfile') : tr('signIn');
 }
-document.getElementById('loginBtn').onclick = openAuthModal;
+document.getElementById('loginBtn').onclick = () => openAuthModal('top');
 document.getElementById('logoutBtn').onclick = signOut;
 
-function openAuthModal() { document.getElementById('auth-modal').classList.add('open'); }
+// kind: which invitation has opened it (js/guest.js).
+function openAuthModal(kind) { if (window.Guest) Guest.shown(typeof kind === 'string' ? kind : 'other'); document.getElementById('auth-modal').classList.add('open'); }
 function closeAuthModal() { document.getElementById('auth-modal').classList.remove('open'); }
 document.getElementById('google-signin-btn').onclick = () => signIn('google');
 document.getElementById('apple-signin-btn').onclick = () => signIn('apple');
 document.getElementById('auth-close').onclick = closeAuthModal;
 document.getElementById('auth-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeAuthModal(); });
 
-function goToMyProfile() { me.id ? (location.href = profileUrl(me.id)) : openAuthModal(); }
+function goToMyProfile() { me.id ? (location.href = profileUrl(me.id)) : openAuthModal('top'); }
 document.getElementById('myAvatar').onclick = goToMyProfile;
 document.getElementById('myName').onclick = goToMyProfile;
 document.getElementById('myName').addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && !me.id) { e.preventDefault(); openAuthModal(); }
+  if ((e.key === 'Enter' || e.key === ' ') && !me.id) { e.preventDefault(); openAuthModal('top'); }
 });
 const deleteAcctCtaEl = document.getElementById('deleteAcctCta');
 if (deleteAcctCtaEl) deleteAcctCtaEl.onclick = goToMyProfile;
@@ -1097,6 +1104,7 @@ document.getElementById('ep-submit').onclick = async () => {
   document.getElementById('ep-cancel').style.display = '';
   closeEditProfileModal();
   toast(englishLost ? tr('englishNotSavedToast') : wasRequired ? tr('welcomeToast') : tr('profileSavedToast'));
+  document.dispatchEvent(new CustomEvent('weavo:profilesaved'));
   if (typeof window.onProfileSaved === 'function') window.onProfileSaved();
   if (payload.member_type) document.dispatchEvent(new CustomEvent('weavo:membertype'));
   // A new artist with nothing uploaded yet is asked for a first artwork now,

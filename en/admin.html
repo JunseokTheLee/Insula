@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-141351">
-<link rel="stylesheet" href="/css/kit.css?v=20261226-141351">
-<link rel="stylesheet" href="/css/base.css?v=20261226-141351">
-<link rel="stylesheet" href="/css/admin.css?v=20261226-141351">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-154057">
+<link rel="stylesheet" href="/css/kit.css?v=20261226-154057">
+<link rel="stylesheet" href="/css/base.css?v=20261226-154057">
+<link rel="stylesheet" href="/css/admin.css?v=20261226-154057">
 </head>
 <body>
 
@@ -97,6 +97,16 @@
             </div>
             <div class="admin-chart" id="adminVisitsChart"></div>
             <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-members"></i>Members</span><span><i class="admin-chart-swatch admin-bar-guests"></i>Guests</span></div>
+          </div>
+        </section>
+
+        <section class="admin-section" id="adminJoinSection">
+          <h2 class="play-kicker"><span class="hi hi-people" aria-hidden="true"></span>What makes guests sign up</h2>
+          <p class="admin-help">For each invitation a guest comes across: how often it was seen, how often its sign-in button was pressed, and how many new members came of it (last 30 days, by day in Korea). Seen and pressed count once per invitation and visit, and never say who it was. Signed up counts a new account once, when its username has been chosen. For <strong>Inside another app</strong>, "pressed" is opening the page outside or copying its address.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminJoinUnavailable" style="display:none;">Not available yet — apply <code>0090 guest_join</code> on the "DB updates" tab.</p>
+          <div id="adminJoinBody" style="display:none;">
+            <div class="admin-usage" id="adminJoinTiles"></div>
+            <div class="admin-chart admin-mini admin-join" id="adminJoinKinds"></div>
           </div>
         </section>
 
@@ -467,6 +477,12 @@
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallWelcomeGift" disabled> <strong>Welcome present</strong> &mdash; 3 snacks and 1 item to wear, once per account, for a member's first visit to the hall. Applying <code>0060 hall_welcome</code> on the "DB updates" tab switches this on. Switched on here before that, it is promised but never arrives.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="guestGift" disabled> <strong>Keep a gift for guests</strong> &mdash; a guest who finishes a mini game is shown one thing to wear, and gets it on signing up. Once per account, and never a special item. Applying <code>0090 guest_join</code> on the "DB updates" tab switches this on.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="joinStats" disabled> <strong>Count what makes guests sign up</strong> &mdash; how often each invitation is seen, pressed and followed, for "What makes guests sign up" on the dashboard. It never says who. Applying <code>0090 guest_join</code> switches this on.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>Presents</strong> &mdash; visitors can give a snack, a cat treat or something to wear of their own to somebody close by or, in an artist's room, to that artist. A present for an artist needs a room of their own to be left in; it cannot be sent to artists whose works hang in the main room. One person can give 6 a minute and 30 a day. Switching off the items for finished games below switches this off too. Applying <code>0066 hall_present</code> on the "DB updates" tab switches this on. Switched on here before that, the buttons show but nothing can be given.</label>
@@ -936,15 +952,16 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261226-141351"></script>
-<script src="/js/i18n/en.js?v=20261226-141351"></script>
-<script src="/js/common.js?v=20261226-141351"></script>
-<script src="/js/auth.js?v=20261226-141351"></script>
-<script src="/js/notifications.js?v=20261226-141351"></script>
-<script src="/js/push.js?v=20261226-141351"></script>
-<script src="/js/color-engine.js?v=20261226-141351"></script>
-<script src="/js/matching.js?v=20261226-141351"></script>
-<script src="/js/admin-db.js?v=20261226-141351"></script>
-<script src="/js/admin.js?v=20261226-141351"></script>
+<script src="/js/supabase-client.js?v=20261226-154057"></script>
+<script src="/js/i18n/en.js?v=20261226-154057"></script>
+<script src="/js/common.js?v=20261226-154057"></script>
+<script src="/js/auth.js?v=20261226-154057"></script>
+<script src="/js/guest.js?v=20261226-154057"></script>
+<script src="/js/notifications.js?v=20261226-154057"></script>
+<script src="/js/push.js?v=20261226-154057"></script>
+<script src="/js/color-engine.js?v=20261226-154057"></script>
+<script src="/js/matching.js?v=20261226-154057"></script>
+<script src="/js/admin-db.js?v=20261226-154057"></script>
+<script src="/js/admin.js?v=20261226-154057"></script>
 </body>
 </html>

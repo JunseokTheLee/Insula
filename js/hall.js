@@ -126,17 +126,17 @@
   // The card that asks them to sign in (js/hall-join.js). Over the large view
   // or the wardrobe it is a step of Back of its own: that takes the card away,
   // not what lies below it.
-  let about = null;                 // what the card that is up is about: { kind, work }
+  let about = null;                 // what the card that is up is about: { kind, work, plot }
   async function ask(kind, { work = null, ...more } = {}) {
     if (join.isOpen || moving) return null;
     const over = anyOpen(); let left = false;
     if (over) pushScreen(() => { left = true; join.close(); }); else cover();
-    about = { kind, work: work && work.id };
+    about = { kind, work: work && work.id, plot: more.plot };
     try { return await join.ask({ kind, work, gift: gift(), ...more }); }
     finally { about = null; if (over && !left) popScreen(); }
   }
   // Where signing in brings me back to, and what I was about to do there.
-  function comeBack() { const at = (about && about.work) || (gazing() || { work: {} }).work.id; return { to: roomUrl(room.id, at), want: about }; }
+  function comeBack() { const at = (about && about.work) || (gazing() || { work: {} }).work.id; return { to: roomUrl(room.id, at), want: about || (window.Guest && Guest.want) || null }; }
   function showLogin() { if ($('hallLogin')) hide($('hallLogin'), !guest()); }
 
   // So many pictures may a guest see large (hallGuestViews, js/common.js);
@@ -159,11 +159,15 @@
 
   // Three pictures' colours on me: would I like to keep them? Asked once, at a
   // quiet moment, with my doll turned round to show them.
+  // Where there is a garden the colours are paint: then it is asked when the
+  // can is full, whether they would like to plant them (gardenFilled).
   const soaked = new Set(); let showAt = 0;
   function dyed(work) {
-    if (!guest()) return; soaked.add(work.id);
+    if (!guest() || garden.on) return; soaked.add(work.id);
     if ((soaked.size >= 3 || mine.look.colors.length >= 3 * PER_PICTURE) && !recall().asked.includes('look')) showAt = performance.now() + 1900;
   }
+  function gardenFilled() { if (guest() && !recall().asked.includes('garden')) showAt = performance.now() + 2600; }
+  async function askSow() { note('asked', 'garden'); await ask('garden', { colors: garden.paint.colors }); }
   async function askLook() { note('asked', 'look'); pose(); try { await ask('look', { colors: mine.look.colors }); } finally { unpose(); } }
 
   // ---------- back from signing in ----------
@@ -196,18 +200,20 @@
     else if (/^view/.test(kind)) { if (art) openViewer(art); }
     else if (kind === 'snack' || kind === 'cat') openBag(kind);
     else if (kind === 'present') toBox(true);
-    else if (kind === 'garden') garden.resume();
+    else if (kind === 'garden') { if (!garden.zone && garden.on) { goTo(H.gardenPlan.roomId(1)); await pause(400); while (moving) await pause(100); } garden.resume(want); }
     else if (kind === 'letter') { if (atelier.writeLetter) atelier.writeLetter(); }
     else if (kind === 'atelier') goTo('atelier');        // ('polaroid': nothing more to do, I am back in that room)
     else if (kind === 'items' || kind === 'photo') openCloset();
     else if (kind === 'look' && mine.brought) say(tr('hallLookKept'), 5);
   }
   async function present(gone) {
-    if (!gift() || !mine.ready || !H.data.welcome) return;
-    const r = await H.data.welcome(); if (!r || !r.ok || !r.items.length || gone()) return;
-    for (const { key, qty } of r.items) mine.items.set(key, (mine.items.get(key) || 0) + qty);
+    if (!mine.ready) return;
+    // What was kept for them while they were a guest comes in the same parcel (js/guest.js).
+    const kept = window.Guest ? await Guest.collect() : null, r = gift() && H.data.welcome ? await H.data.welcome() : null;
+    const items = [...(kept ? [kept] : []), ...(r && r.ok ? r.items : [])]; if (!items.length || gone()) return;
+    for (const { key, qty } of items) mine.items.set(key, (mine.items.get(key) || 0) + qty);
     await calm(); if (gone()) return;
-    cover(); await join.gift(r.items);
+    cover(); await join.gift(items, { kept: !!kept });
   }
 
   // The Christmas present (js/hall-xmas.js), after the welcome present. It is told that it has been seen once the card
@@ -266,7 +272,7 @@
     if (H.greet && H.namesShown(settings)) greet = H.greet.create({ stage: root, world, actors, sound, say, send: a => net.act(a), onMet: id => atelier.met(id) });
     if (H.feel && H.feelTray && H.feelingsOn(settings)) { feel = H.feel.create({ stage: root, world, actors, sound, say, send: a => net.act(a) }); tray = H.feelTray.create({ stage: root, sound, onPick: express, pushScreen, popScreen }); }
     actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.onTreat = (kind, pair) => say(tr(pair ? 'hallTreatPair' : 'hallTreat', { what: tr('hallTreat' + kind[0].toUpperCase() + kind.slice(1)) }), 6);
-    garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, row: can.pet.parentElement, hide, sure, net: () => net, say, ask, walk, goTo, anyOpen, cover, uncover, takes: name => guide.takes(name), mayVisit: id => (atelier.mayVisit ? atelier.mayVisit(id) : Promise.resolve(false)), view: viewWork, look: () => mine.look, dress: wear,
+    garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, row: can.pet.parentElement, hide, sure, net: () => net, say, ask, walk, goTo, anyOpen, cover, uncover, takes: name => guide.takes(name), filled: gardenFilled, mayVisit: id => (atelier.mayVisit ? atelier.mayVisit(id) : Promise.resolve(false)), view: viewWork, look: () => mine.look, dress: wear,
       workOf: id => { for (const r of rooms) for (const w of r.works) if (String(w.id) === String(id)) return w; return null; } });
     if (H.gardenPads) pads = H.gardenPads.create({ THREE, world, actors, sound, settings, reduced, row: can.pet.parentElement, say, walk, anyOpen, cover, uncover, hide, sure, held: () => garden.holding, putDown: () => { if (garden.putDown) garden.putDown(); }, onWork: seePlayed, onItem: won, onHall: slot => { if (slot) openBag(slot); else openCloset(); } });
     if (H.atelier) atelier = H.atelier.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, net: () => net, row: can.pet.parentElement, say, ask, walk, goTo, toSeat, anyOpen, cover, uncover, hide, sure, calm, pushScreen, popScreen, member, room: () => room, moving: () => moving,
@@ -939,7 +945,11 @@
     if (guide.on) { if (showAt) showAt = Math.max(showAt, performance.now() + 2500); }
     else if (!open && !atelier.arranging && (quiet.length || showAt) && !document.querySelector('.modal-overlay.open')) {
       if (quiet.length) quiet.shift()();
-      if (showAt && performance.now() > showAt) { const late = performance.now() > showAt + 3000; showAt = 0; if (!late && guest() && m.still > 1 && !m.hop && !m.seat && !m.petting) { askLook(); return; } }
+      if (showAt && performance.now() > showAt) {
+        const late = performance.now() > showAt + 3000, may = guest() && m.still > 1 && !m.hop && !m.seat && !m.petting && !garden.holding, sow = garden.on; showAt = 0;
+        if (!late && may) { if (sow) askSow(); else askLook(); return; }
+        if (sow && guest()) showAt = performance.now() + (late ? 500 : 0);        // the can stays full: whenever they stand still next
+      }
     }
     // Colours soak in while standing still in front of a picture (once it has
     // loaded) — and do so again whenever I come back to it. A step to the side

@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-141351">
-<link rel="stylesheet" href="/css/kit.css?v=20261226-141351">
-<link rel="stylesheet" href="/css/base.css?v=20261226-141351">
-<link rel="stylesheet" href="/css/admin.css?v=20261226-141351">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261226-154057">
+<link rel="stylesheet" href="/css/kit.css?v=20261226-154057">
+<link rel="stylesheet" href="/css/base.css?v=20261226-154057">
+<link rel="stylesheet" href="/css/admin.css?v=20261226-154057">
 </head>
 
 <body>
@@ -102,6 +102,16 @@
             </div>
             <div class="admin-chart" id="adminVisitsChart"></div>
             <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-members"></i>회원</span><span><i class="admin-chart-swatch admin-bar-guests"></i>게스트</span></div>
+          </div>
+        </section>
+
+        <section class="admin-section" id="adminJoinSection">
+          <h2 class="play-kicker"><span class="hi hi-people" aria-hidden="true"></span>가입 효과</h2>
+          <p class="admin-help">손님에게 보인 가입 권유마다 본 횟수, 로그인 단추를 누른 횟수, 그 권유로 새로 가입한 회원 수입니다(최근 30일, 한국 시간 기준). 본 횟수와 누른 횟수는 한 번 방문에 권유마다 한 번씩만 세고 누구인지는 남기지 않습니다. 가입은 사용자 이름까지 정한 새 계정만 한 번 셉니다. <strong>앱 안 브라우저 안내</strong>의 "누름"은 바깥 브라우저로 열기나 주소 복사를 누른 횟수입니다.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminJoinUnavailable" style="display:none;">아직 사용할 수 없습니다 — "DB 업데이트" 탭에서 <code>0090 guest_join</code> 을 적용하세요.</p>
+          <div id="adminJoinBody" style="display:none;">
+            <div class="admin-usage" id="adminJoinTiles"></div>
+            <div class="admin-chart admin-mini admin-join" id="adminJoinKinds"></div>
           </div>
         </section>
 
@@ -472,6 +482,12 @@
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallWelcomeGift" disabled> <strong>가입 선물</strong> — 전시장에 처음 로그인한 회원에게 간식 3개와 꾸미기 아이템 1개를 계정마다 한 번 줍니다. "DB 업데이트" 탭에서 <code>0060 hall_welcome</code> 을 적용하면 저절로 켜집니다. 적용하기 전에 여기서 켜면 안내만 나가고 선물은 가지 않습니다.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="guestGift" disabled> <strong>게임 선물 맡아 두기</strong> — 로그인하지 않고 미니 게임을 끝낸 손님에게 꾸미기 아이템 하나를 보여 주고, 가입하면 그 아이템을 줍니다. 계정마다 한 번이고 특별 아이템은 나오지 않습니다. "DB 업데이트" 탭에서 <code>0090 guest_join</code> 을 적용하면 저절로 켜집니다.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="joinStats" disabled> <strong>가입 효과 세기</strong> — 가입 권유마다 본 횟수·누른 횟수·가입 수를 세어 대시보드의 "가입 효과" 에 보여 줍니다. 누구인지는 남기지 않습니다. <code>0090 guest_join</code> 을 적용하면 저절로 켜집니다.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>선물하기</strong> — 내 간식·고양이 간식·꾸미기 아이템을 가까이 있는 관람객에게, 작가의 방에서는 그 방의 작가에게 선물할 수 있습니다. 작가에게 보내는 선물은 자기 방이 있는 작가만 받으며, 작품이 메인 룸에 걸린 작가에게는 보낼 수 없습니다. 한 사람이 1분에 6개, 하루에 30개까지 줄 수 있습니다. 아래 "아이템 지급" 을 끄면 선물하기도 함께 꺼집니다. "DB 업데이트" 탭에서 <code>0066 hall_present</code> 를 적용하면 저절로 켜집니다. 적용하기 전에 여기서 켜면 단추만 보이고 선물은 가지 않습니다.</label>
@@ -1040,16 +1056,17 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261226-141351"></script>
-<script src="/js/i18n/ko.js?v=20261226-141351"></script>
-<script src="/js/common.js?v=20261226-141351"></script>
-<script src="/js/auth.js?v=20261226-141351"></script>
-<script src="/js/notifications.js?v=20261226-141351"></script>
-<script src="/js/push.js?v=20261226-141351"></script>
-<script src="/js/color-engine.js?v=20261226-141351"></script>
-<script src="/js/matching.js?v=20261226-141351"></script>
-<script src="/js/admin-db.js?v=20261226-141351"></script>
-<script src="/js/admin.js?v=20261226-141351"></script>
+<script src="/js/supabase-client.js?v=20261226-154057"></script>
+<script src="/js/i18n/ko.js?v=20261226-154057"></script>
+<script src="/js/common.js?v=20261226-154057"></script>
+<script src="/js/auth.js?v=20261226-154057"></script>
+<script src="/js/guest.js?v=20261226-154057"></script>
+<script src="/js/notifications.js?v=20261226-154057"></script>
+<script src="/js/push.js?v=20261226-154057"></script>
+<script src="/js/color-engine.js?v=20261226-154057"></script>
+<script src="/js/matching.js?v=20261226-154057"></script>
+<script src="/js/admin-db.js?v=20261226-154057"></script>
+<script src="/js/admin.js?v=20261226-154057"></script>
 
 </body>
 </html>

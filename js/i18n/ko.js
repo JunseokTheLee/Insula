@@ -282,6 +282,13 @@ const T = {
 
   // [hall: asking a guest to sign in — js/hall-join.js, js/hall-panels.js]
   // The numbers in hallGiftOffer are those of hall_welcome() in updates/0060_hall_welcome.sql.
+  // From guest to member (js/guest.js)
+  outsideTitle: '브라우저로 열어 주세요', outsideText: '{app} 안에서는 Google이 로그인을 막아요. 휴대폰의 브라우저로 열면 보던 곳에서 바로 이어서 가입할 수 있어요.',
+  outsideChrome: '크롬으로 열기', outsideSafari: 'Safari로 열기', outsideStep1: '화면 모서리의 ⋯ 또는 공유 단추를 누르세요.', outsideStep2: '‘브라우저로 열기’나 ‘Safari로 열기’를 고르세요.',
+  outsideCopy: '주소 복사하기', outsideCopied: '복사했어요. 브라우저에 붙여 넣으세요', outsideCopyFailed: '복사하지 못했어요', outsideStay: '그래도 여기서 해 볼게요',
+  itemKept: '이 선물을 맡아 둘게요', itemKeptHint: '지금 가입하면 바로 내 것이 돼요. 전시장에서 내 캐릭터가 입을 수 있어요.', itemKeptGo: '가입하고 받기', itemKeptGot: '맡아 둔 선물을 받았어요',
+  hallGiftTextKept: '게임하고 맡아 둔 선물도 함께 왔어요. 간식은 메뉴의 내 간식에, 꾸미기 아이템은 내 캐릭터 꾸미기에 있어요.', hallGiftTextOnlyKept: '게임하고 맡아 둔 선물이에요. 내 캐릭터 꾸미기에 넣어 두었어요.',
+  gardenBringing: '담아 온 물감을 옮기고 있어요. 곧 새싹을 심을게요',
   hallJoin: '로그인', hallJoinLater: '조금 더 둘러볼게요', hallLocked: '로그인하면 열려요',
   hallJoinBoth: '처음이면 바로 가입되고, 이미 회원이면 로그인돼요', hallJoinGoing: '로그인 화면으로 가고 있어요', hallJoinFailed: '로그인 화면을 열지 못했어요. 조금 뒤에 다시 눌러 주세요',
   hallJoinHello: '로그인하고 함께 둘러볼까요?',
@@ -423,7 +430,7 @@ const T = {
   gardenWorksShown: '지금 볼 수 있는 작품 {n}점', gardenWorksNone: '지금은 볼 수 있는 작품이 없어요', gardenWorksLoading: '함께한 작품을 불러오고 있어요', gardenWorksFailed: '함께한 작품을 불러오지 못했어요', gardenWorkLabel: '{title}, {name}. 크게 보기',
   gardenWear: '머리에 달기', gardenWearOff: '머리에서 떼기', gardenWorn: '꽃을 머리에 달았어요', gardenUnworn: '꽃을 머리에서 뗐어요', gardenWearFailed: '꽃을 달지 못했어요. 조금 뒤에 다시 해 주세요',
   gardenSignBy: '{name}{iga} 키운 나무', gardenSignByNobody: '함께 가꾸는 나무', gardenSignWorks: '{n}개의 작품이 이 나무의 일부가 되었습니다.', gardenSignWorksOne: '작품 하나가 이 나무의 일부가 되었습니다.',
-  gardenJoinTitle: '정원에 심어 볼까요?', gardenJoinText: '모은 물감은 그대로 둘게요. 로그인하면 정원에 심을 수 있고, 심은 식물은 모두가 함께 거니는 정원에 남아요.',
+  gardenJoinTitle: '내 이름으로 새싹을 심을까요?', gardenJoinText: '그림에서 담은 이 색들로 자라나요. 가입하고 돌아오면 바로 심어지고, 모두가 함께 거니는 정원에 남아요.',
   gardenHelp: '우리의 정원', gardenHelpText: '서로 다른 그림을 천천히 보면 몸에 물감이 모여요. 가득 차면 정원에 나가 새싹을 심거나 내 식물에 물을 줘요.',
   gardenMap: '내 식물 지도', gardenMapOpen: '내 식물 지도 열기', gardenMapZones: '정원 고르기', gardenMapZone: '정원 {n}', gardenMapZoneLabel: '정원 {n}, 내 식물 {count}개', gardenMapHere: '지금 있는 곳',
   gardenMapSea: '바다', gardenMapHall: '전시장', gardenMapTap: '식물을 누르면 그 앞까지 갈 수 있어요', gardenMapEmpty: '이 정원에는 아직 심은 식물이 없어요',
@@ -500,6 +507,8 @@ const T = {
   adminCampaignDeleted: '캠페인을 삭제했습니다 — 작품은 작가의 풀로 돌아갔습니다', adminCouldNotDeleteCampaign: '캠페인을 삭제할 수 없습니다',
   adminUsageShare: '{limit} 중 {pct}%',
   adminSettingSaved: '옵션을 저장했습니다', adminSettingSaveFailed: '옵션을 저장할 수 없습니다',
+  adminJoinShown: '본 횟수', adminJoinPressed: '누름', adminJoinJoined: '가입', adminJoinAll: '지금까지 가입', adminJoinKind: '권유', adminJoinRate: '누른 비율', adminJoinTileShown: '최근 30일에 본 권유', adminJoinTilePressed: '로그인 단추를 누름', adminJoinTileJoined: '권유를 보고 가입', adminJoinTileGifts: '전해 준 맡아 둔 선물', adminJoinSince: '{day}부터', adminJoinNone: '아직 센 것이 없습니다.',
+  adminJoin_top: '상단의 회원가입·로그인', adminJoin_other: '그 밖의 화면', adminJoin_game: '게임 선물 맡아 두기', adminJoin_inapp: '앱 안 브라우저 안내', adminJoin_hello: '전시장 메뉴·로그인 단추', adminJoin_flower: '꽃 놓기', adminJoin_view: '그림 크게 보기', adminJoin_garden: '새싹 심기', adminJoin_atelier: '내 아뜰리에', adminJoin_polaroid: '폴라로이드', adminJoin_letter: '초대장', adminJoin_look: '옷 색 간직하기', adminJoin_present: '선물하기', adminJoin_snack: '내 간식', adminJoin_cat: '고양이 간식', adminJoin_items: '꾸미기 아이템', adminJoin_photo: '프로필 사진',
   adminMiniToday: '오늘', adminMiniTen: '최근 {n}일', adminMiniTenShort: '{n}일', adminMiniAll: '지금까지', adminMiniBest: '최근 {n}일에 가장 많이 한 게임', adminMiniRate: '끝까지 한 비율', adminMiniGame: '게임', adminMiniDays: '최근 {n}일',
   adminMiniSplit: '회원 {members} · 게스트 {guests}', adminMiniPeople: '회원 {n}명이 했어요', adminMiniRounds: '{n}판', adminMiniTip: '{game} {date}: {total}판 — 회원 {members}, 게스트 {guests}', adminMiniBars: '{game}: 최근 {n}일 동안 하루에 끝낸 판 수',
   adminVisitsTip: '{date}: 방문 {total} — 회원 {members}, 게스트 {guests}', adminVisitsChartLabel: '최근 {n}일 일별 방문자 수 (회원·게스트)',

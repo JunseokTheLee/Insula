@@ -561,6 +561,20 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
 #auth-close{--font:var(--h-cute);min-height:44px;margin-top:2px;padding:1px 20px 0;border:0;border-radius:999px;background:none;cursor:pointer;color:var(--h-ink-2);font-size:16px;}
 #auth-close:hover{background:var(--h-oat);color:var(--h-ink);}
 
+/* Inside another app Google signs nobody in: how to get out of there
+   (js/guest.js). Over the hall's cards and a finished game, too. */
+.outside-modal{z-index:1200;}
+.outside-dialog{display:flex;flex-direction:column;align-items:center;max-width:380px;padding:26px 22px 14px;text-align:center;}
+.outside-dialog h3{margin:0;word-break:keep-all;}
+.outside-dialog p{margin:10px 0 18px;font-size:15px;line-height:1.65;color:var(--h-ink-2);word-break:keep-all;}
+.outside-steps{counter-reset:s;width:100%;margin:0 0 18px;padding:0;list-style:none;text-align:left;}
+.outside-steps li{counter-increment:s;display:flex;gap:10px;align-items:flex-start;margin-top:8px;font-size:15px;line-height:1.55;color:var(--h-ink);word-break:keep-all;}
+.outside-steps li::before{content:counter(s);--font:var(--h-cute);flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--h-butter,#ffd97a);font-size:15px;}
+.outside-act{display:grid;gap:9px;width:100%;}
+.outside-stay{--font:var(--h-cute);min-height:44px;padding:1px 16px 0;border:0;border-radius:999px;background:none;cursor:pointer;color:var(--h-ink-2);font-size:15.5px;}
+.outside-stay + .outside-stay{margin-top:-9px;}
+.outside-stay:hover{background:var(--h-oat);color:var(--h-ink);}
+
 /* The home page, on its way to where somebody has just signed in from
    (signInTrip in js/auth.js): the same cream as the hall they arrive in. */
 .signin-cover{
@@ -1446,6 +1460,8 @@ html[lang] .item-reward .item-reward-hint{font-family:'Pretendard','Noto Sans KR
   border:0;border-radius:999px;background:#ffd97a;color:#5a3f30;font-size:17px;line-height:1.2;white-space:nowrap;cursor:pointer;text-decoration:none;
   box-shadow:0 4px 0 #e9b548;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s cubic-bezier(.34,1.56,.64,1);
 }
+button.item-reward-link{border:0;cursor:pointer;}
+.game-kept{max-width:560px;margin:0 auto 22px;}
 .item-reward-link:active{transform:translateY(3px);box-shadow:0 1px 0 #e9b548;}
 .item-reward-link:focus-visible{outline:3px solid #ff9b82;outline-offset:3px;}
 @keyframes item-reward-in{from{transform:scale(.3) rotate(-14deg);opacity:0;}to{transform:none;opacity:1;}}
