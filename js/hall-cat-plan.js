@@ -66,12 +66,36 @@
 //   body.wear({ neck, head, back })            keys of WEAR or null; body.anchor(name) -> THREE.Object3D that goes along
 //   body.onSound = name => {}      'meow' | 'purr' | 'trill' | 'chirp' | 'pounce'
 //   body.update(dt, now, far)      far: metres from the camera; beyond 5.5 it is a lighter model, beyond FAR it moves in bigger steps as well. Always pass it
+//   body.carry('flower' | 'ball' | 'fish' | 'gift' | null)     in its mouth · body.wear's patches: my look.patches, for 'artscarf' only
+//   fetch runs some 1 m out and back: whoever asks for it sees to it that there is room. picture() is filled a moment later (canvas.ready)
+//   doll.cradle('arms' | 'lap' | null), then every frame after doll.update: Object.assign(body.at, doll.nest('arms' | 'lap')) (js/hall-doll.js)
+//   in the atelier: cat: [x, y, z] in js/hall-atelier-catalog.js is where it lies on a thing
 //   body.dispose()
 //   Hall.catBody.picture(kind, size, wear) -> canvas      for cards, lists and the map; made once for each kind
 //   hall-cat.js draws its cats with the same bodies: nothing about how a cat looks is anywhere else.
 //   'hold' is the doll's as well (js/hall-doll.js): the cat lies in both its arms; 'lap' only while it sits.
 //
-// Hall.catMate.create({ THREE, world, actors, reduced }) -> mates
+// THE SCREENS are made once by js/hall.js, each with the same h (as the village's and the atelier's), and are left out if the file or the option is not there:
+//   h = { THREE, world, actors, sound, settings, reduced, stage, mount, row, hide, sure, say, ask, walk, goTo, anyOpen, cover, uncover, member, look, wear, moving(), ready(), room(), rooms(),
+//         garden(), atelier(), village(), net(), cats(), mates(), walks(), life() }        the last ones are functions, for they may come after one another; ready(): nothing else goes on
+//   each has enter(room, last) · leave() · update(dt, now) · isOpen · close(), whichever it needs; only js/hall.js calls them
+//
+// Hall.cats.create({ THREE, rooms, world, wild: true }) -> cats       as in js/hall-cat.js (here, nearest, feed, pet, sitsOn, onSound), and
+//   each cat in here has kind; which cat is where follows from the clock as before: KINDS[n].village in the village's first zone, all in the garden's while there is no village
+//   cats.mine(cat | null)          the Cat I have claimed: gone from there for me alone once cat.mine; before that it keeps its distance or comes to me by trust(cat), and returns to its plan
+//   cats.where(kind) -> { zone, x, z }     now, also in a zone I am not in: for finding it and for the map
+//
+// Hall.catLife.create(h) -> life
+//   await life.load() · life.cat  the Cat or null · life.changed(cat)    called by whoever got a new answer from Hall.catData: it tells cats.mine, mates.set and the net
+//   life.tap(cat) -> bool         a cat out of doors or my own was tapped (cat as in cats.here, or 'mine')
+//   life.offer(left) -> n         puts up to left buttons into the row, as garden.offer · life.find()   goes to the cat I have claimed · life.bag(key)   a cat treat was chosen in the menu
+//   life.ask(line) -> Promise<bool>     the bubble over my cat's head with "yes, let us go" and "not now"
+//
+// Hall.catWalk.create(h) -> walks
+//   walks.on                      we are out · walks.start(key | null) · walks.stop() · walks.offer() -> { key, line }   today's wish
+//   walks.steps(dt)               the paw prints; walks.seen(work)   I have looked at it
+//
+// Hall.catMate.create(h) -> mates
 //   mates.mine                     { body, x, z, yaw, doing } or null; mates.set(cat | null), mates.others(id, Cat | null)
 //   mates.enter(room) · mates.leave() · mates.update(dt, now)
 //   mates.lead({ x, z } | null)    go ahead to there (js/hall-cat-walk.js); null: beside me. mates.call() · mates.trick(key) · mates.near() -> bool
