@@ -907,9 +907,9 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   hallMusicVolume: 60,
   hallWaveVolume: 25,
   hallCatEnabled: true,
-  // Cats to make friends with (js/hall-cat-plan.js). Off until supabase/updates/0094_cats.sql is applied, which switches it on.
+  // Cats to make friends with (js/hall-cat-plan.js). Off until supabase/updates/0095_cats.sql is applied, which switches it on.
   catsEnabled: false,
-  // …and 0095_cat_walks.sql these two: going for a walk with it, and what it can wear.
+  // …and 0096_cat_walks.sql these two: going for a walk with it, and what it can wear.
   catWalksEnabled: false,
   catWearEnabled: false,
   catTreats: 5,

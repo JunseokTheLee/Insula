@@ -58,7 +58,7 @@
 //                      it trusts me and waits for a larger atelier; =mine  it lives with me; =all  it knows every trick and has everything to
 //                      wear; without it I have none yet. &nocats: the option is off. &course=<key> is for js/hall-cat-walk.js. Every
 //                      third stroller has a cat along, and in most of their ateliers one lives. The rules are those of
-//                      updates/0094_cats.sql and 0095_cat_walks.sql; window.Hall.mockCat({ care: 249, walks: 5 }) changes mine, and
+//                      updates/0095_cats.sql and 0096_cat_walks.sql; window.Hall.mockCat({ care: 249, walks: 5 }) changes mine, and
 //                      Hall.mockMate('bot-1', 'spin') makes that one's do a trick. Nothing is kept: a new page begins anew
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
 // colours lie in this browser; they are shown and stay where they are.

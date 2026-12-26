@@ -130,7 +130,7 @@
     ['teu_model', 'floor', 'play', 20, '테우 모형', 'Model of a Jeju raft', 0.48, 0.24, 0.44, { small: true, say: ['통나무를 엮어 만든 제주의 뗏목 배, 테우의 모형이에요', 'A model of a teu, the log raft people of Jeju went fishing on'] }],
     ['tewak_wall', 'wall', 'wall', 15, '테왁과 망사리', "Haenyeo's float and net", 0.4, 0.27, 0.88, { say: ['해녀가 안고 헤엄치는 테왁과, 딴 것을 담는 그물 망사리예요', 'The float a haenyeo holds on to as she swims, and the net for what she gathers'] }],
     ['galcheon_rug', 'rug', 'rug', 24, '갈천 조각 러그', 'Persimmon-dyed patchwork rug', 1.9, 1.3, 0.02, { say: ['풋감 물을 들인 제주의 갈색 천, 갈천을 조각조각 이었어요', 'Pieced together from galcheon, the brown cloth of Jeju dyed with green persimmons'] }],
-    // ---- for the cat (js/hall-cat-plan.js THINGS; updates/0095_cat_walks.sql) ----
+    // ---- for the cat (js/hall-cat-plan.js THINGS; updates/0096_cat_walks.sql) ----
     ['cat_cushion', 'floor', 'play', 14, '고양이 방석', 'Cat cushion', 0.64, 0.64, 0.23, { cat: [0, 0.10, 0] }],
     ['cat_ball', 'floor', 'play', 7, '고양이 공', 'Balls for the cat', 0.32, 0.3, 0.16, { small: true }],
     ['cat_rod', 'floor', 'play', 9, '고양이 낚싯대', 'Feather on a rod', 0.52, 0.34, 0.92, {}],

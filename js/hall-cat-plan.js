@@ -115,9 +115,9 @@
 //   walked() is asked BEFORE out(false): the cat stays out and the next walk begins at once. A present I have already got comes as fruits instead
 //
 // THE DATABASE (needs 0093)
-//   updates/0094_cats.sql          switches catsEnabled on. Table cat_friends: one row a member (rights revoked, functions only)
+//   updates/0095_cats.sql          switches catsEnabled on. Table cat_friends: one row a member (rights revoked, functions only)
 //     cat_me() · cat_claim(p_kind) · cat_treat(p_key) · cat_pet() · cat_play() · cat_name(p_name) · cat_out(p_on) · cat_of(p_owner)
-//   updates/0095_cat_walks.sql     switches catWalksEnabled and catWearEnabled on, once those screens are there
+//   updates/0096_cat_walks.sql     switches catWalksEnabled and catWearEnabled on, once those screens are there
 //     cat_out notes when it set out · cat_walked() · cat_buy(p_key) · cat_wear(p_slot, p_key) · the things of THINGS in atelier_items
 //   A treat is taken out of the bag (hall_items_owned, slot 'cat') in the same transaction. What is over the day's number is
 //   refused with 'full' and NOT taken. A day is a day in Korea. A walk counts once the cat has been out for WALK seconds by the server's
@@ -178,7 +178,7 @@
     ['vest', 'back', 18, ['뜨개 조끼', 'Knitted vest']], ['ladybird', 'back', 24, ['무당벌레 등껍질', 'Ladybird shell']], ['fishbag', 'back', 22, ['물고기 가방', 'Fish bag']],
   ].map(([key, place, price, name]) => Object.freeze({ key, place, price, name }));
   // New things for the cat in the atelier (js/hall-atelier-catalog.js), besides the cat's house and tower that are there already.
-  // On the floor, in fruits: cushion 14, ball 7, rod 9, tunnel 26, scratcher 20; on the wall: perch 22 (the same in 0095).
+  // On the floor, in fruits: cushion 14, ball 7, rod 9, tunnel 26, scratcher 20; on the wall: perch 22 (the same in 0096).
   const THINGS = ['cat_cushion', 'cat_ball', 'cat_rod', 'cat_tunnel', 'cat_scratcher', 'cat_perch'];
   // What so many walks in all have brought, once each: [walks, 'wear' | 'thing', key].
   const GIFTS = [[1, 'wear', 'bell'], [3, 'wear', 'tag'], [6, 'thing', 'cat_cushion'], [10, 'wear', 'artscarf'], [15, 'thing', 'cat_ball'], [21, 'wear', 'sprout'], [28, 'thing', 'cat_scratcher'], [36, 'wear', 'wreath'], [45, 'thing', 'cat_tunnel'], [55, 'wear', 'angel'], [70, 'thing', 'cat_tower'], [90, 'wear', 'crown']];

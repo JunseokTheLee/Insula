@@ -1,5 +1,5 @@
-// Writes the cats' lists (js/hall-cat-plan.js) as SQL, for supabase/updates/0094_cats.sql and
-// 0095_cat_walks.sql and whatever adds to them later:
+// Writes the cats' lists (js/hall-cat-plan.js) as SQL, for supabase/updates/0095_cats.sql and
+// 0096_cat_walks.sql and whatever adds to them later:
 //   node tools/cat-lists.js
 "use strict";
 const fs = require('fs'), path = require('path');

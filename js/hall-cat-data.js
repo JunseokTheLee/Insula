@@ -1,10 +1,10 @@
 // Hall.catData — a cat of one's own, as the database knows it (2026-12-26): what
 // js/hall-cat-plan.js, "Hall.catData", promises, got from the functions of
-// supabase/updates/0094_cats.sql and 0095_cat_walks.sql. No drawing. Needs supabase-client.js,
+// supabase/updates/0095_cats.sql and 0096_cat_walks.sql. No drawing. Needs supabase-client.js,
 // common.js, auth.js, hall-core.js, hall-catalog.js, hall-cat-plan.js, hall-data.js.
 //
 // Every function resolves, none rejects. While the option catsEnabled is off nothing is asked at all; while
-// 0094 has not been applied it is asked once, and then everything says ok: false. Without 0095 alone only
+// 0095 has not been applied it is asked once, and then everything says ok: false. Without 0096 alone only
 // walks and dressing are off. My cat is asked for once a visit, everything else answers with it anew. With ?mock on a local server
 // js/hall-mock.js answers instead of the database (H.catServer).
 //
@@ -37,7 +37,7 @@
 
   // ---------- asking ----------
   // { data }, { off: true }: there is no such thing, or { lost: true }: nobody knows whether it was done.
-  let absent = false, early = false;                 // early: 0094 is there, 0095 is not
+  let absent = false, early = false;                 // early: 0095 is there, 0096 is not
   const LATER = ['cat_walked', 'cat_buy', 'cat_wear'];
   async function ask(fn, args) {
     if (H.mock) { if (!H.catServer) return { off: true }; try { return { data: await H.catServer(fn, args || {}) }; } catch (e) { return { lost: true }; } }
@@ -46,8 +46,8 @@
     try {
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
-      if (isSchemaMismatchError(error) && LATER.includes(fn)) { console.warn('hall: updates/0095_cat_walks.sql has not been applied, no walks with a cat'); early = true; return { off: true }; }
-      if (isSchemaMismatchError(error)) { console.warn('hall: updates/0094_cats.sql has not been applied, no cats to make friends with'); absent = true; return { off: true }; }
+      if (isSchemaMismatchError(error) && LATER.includes(fn)) { console.warn('hall: updates/0096_cat_walks.sql has not been applied, no walks with a cat'); early = true; return { off: true }; }
+      if (isSchemaMismatchError(error)) { console.warn('hall: updates/0095_cats.sql has not been applied, no cats to make friends with'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
     return { lost: true };
