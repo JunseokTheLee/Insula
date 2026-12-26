@@ -229,8 +229,8 @@
 
     // ---------- the course of it ----------
     let phase = '', run = null, clock = 0, aside = null, tip = null, tipRest = 0;      // clock: seconds the present card has been read
-    // (The ateliers' village is neither: nothing is practised there, and a part that has begun waits until I am back.)
-    const placeOf = () => (!garden.zone ? 'hall' : P.isVillage && P.isVillage(garden.zone) ? 'village' : 'garden'), away = () => !!run && run.kind !== placeOf();
+    // The ateliers' village is neither: nothing is taught there, and what has been begun waits.
+    const placeOf = () => (garden.village ? 'village' : garden.zone ? 'garden' : 'hall'), away = () => !!run && run.kind !== placeOf();
     const teaching = () => !!run && !away();
 
     function start(kind) {

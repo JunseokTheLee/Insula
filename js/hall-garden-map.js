@@ -5,10 +5,11 @@
 // and drawings). Used by js/hall-garden.js only. Styles: css/hall-garden.css
 // (.hallg-map …), on top of the menu's sheet (.hallp, css/hall-panels.css).
 //
-// Hall.gardenMap.create({ root, mount, sound, settings, onGo, onTour }) -> map
+// Hall.gardenMap.create({ root, mount, sound, settings, onGo, onTour, lotsOf }) -> map
 //        onGo(plant)   "take me there": the map is closed already
 //        onTour()      "one after the other": so it is then, too
-//   map.open({ plants, zone, zones, me, tour })
+//        lotsOf(zone)  -> Promise of the lots of a village [{ lot, state, person }] (Hall.gardenData.zone), for its map
+//   map.open({ plants, zone, zones, villages, home, me, tour })      villages: how many there are, home { village, lot } or null: my lot
 //                      plants: [{ id, zone, plot, kind, stage, max, colors? }], only my own, of every zone; colors
 //                      where they are known. zone: where I am; zones: how many there are. me { x, z, yaw }.
 //                      tour: { n, of } while I am being led from one to the next, else null
@@ -20,6 +21,9 @@
 // pads of Hall.gardenLand.plan), so it cannot disagree with it. Up is the sea,
 // as one comes in from the hall. Other people's plants are not on it. What a
 // plant of mine will be stays a secret until it is grown (words.what).
+// The village's map (js/hall-village-plan.js) has its streets and the ten lots: mine in butter yellow, the names of those
+// whose door is open, darker houses without a name where it is shut, a seedling where nobody lives yet. All of my plants
+// there stand in one small yard: their stickers are set out before its gate.
 // A plant that wants water has a drop, one that is grown a sparkle: never a
 // matter of colour alone.
 //
@@ -40,6 +44,7 @@
   const FAR = 96;                                         // px a sticker may stand from where its plant is
   const ACROSS = P.W + 3.6, DOWN = P.D + 6.4, MIDDLE = 0.25;      // metres the map shows: a little sea above, the hall's front below
   H.gardenMap = { create, spread };
+  const V = H.village && P.site ? H.village : null, villageNo = n => (V ? V.of(n) : 0), titleOf = n => (villageNo(n) ? (villageNo(n) > 1 ? tr('lotVillageN', { n: villageNo(n) }) : tr('lotVillage')) : n > 1 ? tr('hallGardenN', { n }) : tr('hallGarden'));
 
   const grown = p => p.stage >= p.max, sizeOf = p => P.plot(p.plot).size;
   const line = p => (grown(p) ? tr('gardenMapGrownLine') : p.max - p.stage === 1 ? tr('gardenLeftOne') : tr('gardenLeft', { n: p.max - p.stage }));
@@ -59,9 +64,10 @@
   const n2 = v => String(Math.round(v * 100) / 100), way = l => 'M' + l.map(q => `${n2(q.x)} ${n2(q.z)}`).join('L');
 
   // What lies below everything: x and z are metres, as in the garden. The part that no zone changes is made once.
-  let land = '';
+  let land = '', town = '';
+  const rect = (x, y, a, b, more) => `<rect x="${n2(x)}" y="${n2(y)}" width="${n2(a)}" height="${n2(b)}" ${more}/>`;
   function ground(plan, gates, box, mine) {
-    const { x: x0, y: y0, w, h } = box, X = P.W / 2, Z = P.D / 2, rect = (x, y, a, b, more) => `<rect x="${n2(x)}" y="${n2(y)}" width="${n2(a)}" height="${n2(b)}" ${more}/>`;
+    const X = P.W / 2, Z = P.D / 2;
     if (!land) {
       const lines = P.PATHS.map(l => way(P.curve(l))), rounds = more => P.ROUNDS.map(r => `<circle cx="${r.x}" cy="${r.z}" r="${n2(r.r + more)}"/>`).join('');
       const yard = more => { const { x, z: z0, r: q } = P.YARD, a = x + more, k = q + more; return `<path d="M${n2(-a)} ${n2(Z + 0.2)}V${n2(z0 - more + k)}A${n2(k)} ${n2(k)} 0 0 1 ${n2(k - a)} ${n2(z0 - more)}H${n2(a - k)}A${n2(k)} ${n2(k)} 0 0 1 ${n2(a)} ${n2(z0 - more + k)}V${n2(Z + 0.2)}Z"/>`; };      // before the hall
@@ -80,27 +86,48 @@
         + `<g fill="none" stroke="#e8cfa8" stroke-width=".13" stroke-dasharray=".5 .42" stroke-linecap="round">${lines.map(d => `<path d="${d}"/>`).join('')}</g><g fill="#fff6e2" stroke="#e3c591" stroke-width=".1">${slabs}</g>`
         + P.BEDS.map(b => `<ellipse cx="${b.x}" cy="${b.z}" rx="${P.BED.rx}" ry="${P.BED.rz}" fill="#d5ab7c" stroke="#b98c5e" stroke-width=".18"/><ellipse cx="${b.x}" cy="${b.z}" rx="${P.BED.rx - 0.3}" ry="${P.BED.rz - 0.3}" fill="none" stroke="#fbeacb" stroke-width=".13" stroke-dasharray=".42 .36" stroke-linecap="round"/>`).join('');
     }
-    // The wall round it, with its gaps.
-    let stones = ''; const stone = (x, z, i) => { stones += `<circle cx="${n2(x)}" cy="${n2(z)}" r="${i % 3 ? 0.36 : 0.44}"/>`; };
-    for (let x = -X, i = 0; x <= X + 0.01; x += 0.75, i++) { stone(x, -Z, i); if (Math.abs(x) > 7.9) stone(x, Z, i); }
-    for (let z = -Z + 0.75, i = 0; z < Z; z += 0.75, i++) for (const [side, g] of [[-1, P.GATES.back], [1, P.GATES.next]]) if (Math.abs(z - g.z) > 1.35) stone(side * X, z, i);
-    // A gate that leads on is an arch of flowers, one that does not yet a low white one.
-    const gate = (g, open) => { const x = g.x, a = g.z - 1.2, b = g.z + 1.2; return open ? `<path d="M${x} ${a}V${b}" stroke="#f0b0ac" stroke-width="1.05"/><path d="M${x} ${a}V${b}" stroke="#ffd6d3" stroke-width=".68"/>${[a, g.z, b].map(z => `<circle cx="${x}" cy="${n2(z)}" r=".34" fill="#fffdf7"/>`).join('')}` : `<path d="M${x} ${a}V${b}" stroke="#d9bd92" stroke-width=".72"/><path d="M${x} ${a}V${b}" stroke="#fffdf7" stroke-width=".42"/>`; };
-    // The sea: its waves as far as the window is wide.
-    let waves = ''; for (let y = -Z - 1.75, k = 0; y > y0; y -= 1.15, k++) for (let x = x0 - 1 + (k % 2) * 1.9; x < x0 + w; x += 3.8) waves += `M${n2(x)} ${n2(y)}q.45 -.5 .9 0t.9 0`;
     const half = 7.7, front = Z + 0.1;      // the hall's white front with its three arches
     const things = plan.pots.map(k => (k.kind === 'house' ? HOUSE(k) : k.kind === 'xmas' ? TREE : k.kind === 'bed' ? `<circle cx="${k.x}" cy="${k.z}" r="1" fill="#a9c45a" stroke="#8fab43" stroke-width=".16"/>${[[-0.4, -0.3, '#ffd6d3'], [0.42, -0.22, '#ffd97a'], [0, 0.42, '#fffdf7']].map(([x, z, c]) => `<circle cx="${n2(k.x + x)}" cy="${n2(k.z + z)}" r=".26" fill="${c}"/>`).join('')}`
       : `<circle cx="${k.x}" cy="${k.z}" r="${n2(k.r + 0.06)}" fill="${k.kind === 'tub' ? '#a9c45a' : '#c2ab90'}" stroke="${k.kind === 'tub' ? '#8fab43' : '#a1876b'}" stroke-width=".13"/>`)).join('');
     const benches = plan.benches.map(b => { const wide = b.block.w + 0.1, deep = b.block.d + 0.25, along = wide > deep; return `<g transform="translate(${b.x} ${b.z})">${rect(-wide / 2 - (along ? 0 : 0.12), -deep / 2 - (along ? 0.12 : 0), wide + (along ? 0 : 0.24), deep + (along ? 0.24 : 0), 'rx=".24" fill="#d39a5f" stroke="#8a6040" stroke-width=".17"')}<path d="${along ? `M${n2(-wide / 2 + 0.3)} 0H${n2(wide / 2 - 0.3)}` : `M0 ${n2(-deep / 2 + 0.3)}V${n2(deep / 2 - 0.3)}`}" stroke="#f0c998" stroke-width=".17"/></g>`; }).join('');
     const pads = plan.pads.map(k => `<circle cx="${k.x}" cy="${k.z}" r="1.12" fill="#e4d9f6" stroke="#bfade1" stroke-width=".2"/>`).join('');
-    return rect(x0, y0, w, h, 'fill="#cfe3a8"') + rect(x0, y0, w, -Z - 0.9 - y0, 'fill="#bfe3f0"') + `<path d="${waves}" fill="none" stroke="#fffdf7" stroke-width=".2" stroke-linecap="round"/>` + rect(x0, -Z - 1, w, 1.05, 'fill="#f8e8cc"')
-      + rect(-X, -Z, P.W, P.D, 'rx=".6" fill="#dcebbb"') + land + `<path d="M0 ${Z}V${Z + 1}" stroke="#fbeacb" stroke-width="${P.WIDE}"/>`
-      + `<g fill="#b9a187" stroke="#94795f" stroke-width=".13">${stones}</g>` + gate(P.GATES.next, gates.next) + gate(P.GATES.back, gates.back)
+    return shore(box) + land + `<path d="M0 ${Z}V${Z + 1}" stroke="#fbeacb" stroke-width="${P.WIDE}"/>`
+      + walls(gates, 7.9)
       + rect(-half, front, half * 2, 3.05, 'rx=".35" fill="#fffdf7" stroke="#e8cfa8" stroke-width=".2"') + `<g fill="#ffe3a3">${[-4.7, 0, 4.7].map(x => { const a = x ? 0.95 : 1.15; return `<path d="M${n2(x - a)} ${front + 0.1}V${front + 0.7}A${a} .85 0 0 0 ${n2(x + a)} ${front + 0.7}V${front + 0.1}Z"/>`; }).join('')}</g>`
       + things + (mine ? OAK(mine) : '') + (plan.lane ? SIGN(plan.lane.more) : '') + benches + pads;
   }
+  // The sea with its waves, as wide as the window, the beach, the lawn.
+  function shore({ x: x0, y: y0, w, h }) {
+    const X = P.W / 2, Z = P.D / 2; let waves = ''; for (let y = -Z - 1.75, k = 0; y > y0; y -= 1.15, k++) for (let x = x0 - 1 + (k % 2) * 1.9; x < x0 + w; x += 3.8) waves += `M${n2(x)} ${n2(y)}q.45 -.5 .9 0t.9 0`;
+    return rect(x0, y0, w, h, 'fill="#cfe3a8"') + rect(x0, y0, w, -Z - 0.9 - y0, 'fill="#bfe3f0"') + `<path d="${waves}" fill="none" stroke="#fffdf7" stroke-width=".2" stroke-linecap="round"/>` + rect(x0, -Z - 1, w, 1.05, 'fill="#f8e8cc"') + rect(-X, -Z, P.W, P.D, 'rx=".6" fill="#dcebbb"');
+  }
+  // The wall round it, with its gaps. hall: how far from the middle it begins on the near side, where the hall stands; 0 in the village.
+  function walls(gates, hall) {
+    const X = P.W / 2, Z = P.D / 2; let stones = ''; const stone = (x, z, i) => { stones += `<circle cx="${n2(x)}" cy="${n2(z)}" r="${i % 3 ? 0.36 : 0.44}"/>`; };
+    for (let x = -X, i = 0; x <= X + 0.01; x += 0.75, i++) { stone(x, -Z, i); if (Math.abs(x) >= hall) stone(x, Z, i); }
+    for (let z = -Z + 0.75, i = 0; z < Z; z += 0.75, i++) for (const [side, g] of [[-1, P.GATES.back], [1, P.GATES.next]]) if (Math.abs(z - g.z) > 1.35) stone(side * X, z, i);
+    // A gate that leads on is an arch of flowers, one that does not yet a low white one.
+    const gate = (g, open) => { const x = g.x, a = g.z - 1.2, b = g.z + 1.2; return open ? `<path d="M${x} ${a}V${b}" stroke="#f0b0ac" stroke-width="1.05"/><path d="M${x} ${a}V${b}" stroke="#ffd6d3" stroke-width=".68"/>${[a, g.z, b].map(z => `<circle cx="${x}" cy="${n2(z)}" r=".34" fill="#fffdf7"/>`).join('')}` : `<path d="M${x} ${a}V${b}" stroke="#d9bd92" stroke-width=".72"/><path d="M${x} ${a}V${b}" stroke="#fffdf7" stroke-width=".42"/>`; };
+    return `<g fill="#b9a187" stroke="#94795f" stroke-width=".13">${stones}</g>` + gate(P.GATES.next, gates.next) + gate(P.GATES.back, gates.back);
+  }
+  // The village: its streets, and the ten lots as far as they are known already (lots may still be on its way: [] ). mine: my lot's number.
+  function hamlet(gates, box, lots, mine) {
+    const S = V.site;
+    if (!town) {
+      const lines = S.PATHS.map(l => way(P.curve(l))), paths = (color, wide, more) => `<g fill="none" stroke="${color}" stroke-width="${n2(wide)}" stroke-linejoin="round" stroke-linecap="round">${lines.map(d => `<path d="${d}"/>`).join('')}</g><g fill="${color}">${S.ROUNDS.map(r => `<circle cx="${r.x}" cy="${r.z}" r="${n2(r.r + more)}"/>`).join('')}</g>`;
+      town = paths('#e3c591', S.WIDE + 0.34, 0.17) + paths('#fbeacb', S.WIDE, 0) + `<g fill="none" stroke="#e8cfa8" stroke-width=".13" stroke-dasharray=".5 .42" stroke-linecap="round">${lines.map(d => `<path d="${d}"/>`).join('')}</g>`;
+    }
+    const w = V.YARD.w / 2, d = V.YARD.d, g = V.YARD.gap / 2, fence = `M${-g} 0H${-w}V${-d}H${w}V0H${g}`;
+    const yards = V.LOTS.map(l => {
+      const state = l.n === mine ? 'mine' : (lots.find(k => k.lot === l.n) || {}).state || '', c = Math.cos(l.yaw), s = Math.sin(l.yaw), q = V.home(l), at = `<g transform="matrix(${[c, -s, s, c, l.x, l.z].map(v => +v.toFixed(4)).join(' ')})">`;
+      if (state === 'free') { const m = V.at(l, 0, 2.3); return `${at}<rect x="${-w}" y="${-d - 1.6}" width="${2 * w}" height="${n2(d + 1.6)}" rx=".5" fill="#e6f1cc" stroke="#8fab43" stroke-width=".2" stroke-dasharray=".6 .5" stroke-linecap="round"/></g><g transform="translate(${n2(m.x)} ${n2(m.z)})" fill="#8fbf4c" stroke="#5f8a35" stroke-width=".13" stroke-linejoin="round"><path fill="none" stroke-width=".22" d="M0 .9V-.1"/><path d="M0 0C-1 .05 -1.3 -.5 -1.3 -1 -.5 -1.1 0 -.7 0 0ZM0 0C1 .05 1.3 -.5 1.3 -1 .5 -1.1 0 -.7 0 0Z"/></g>`; }
+      return `${at}<path d="${fence}" fill="${state === 'mine' ? '#ffe9a8' : '#cfe6a0'}" stroke="#8a6040" stroke-width=".42" stroke-linejoin="round" stroke-linecap="round"/><path d="${fence}" fill="none" stroke="#fffaf0" stroke-width=".2" stroke-linejoin="round" stroke-linecap="round"/><path d="M0 -.2V${-d}" stroke="#fbeacb" stroke-width=".9"/></g>${HOUSE(q, state)}`;
+    }).join('');
+    return shore(box) + town + walls(gates, 0) + yards;
+  }
   // The lane: my big tree with its little door, the neighbours' houses, the sign at the end. Each stands on its own spot, upright.
-  const HOUSE = k => `<g transform="translate(${k.x} ${k.z})" stroke="#8a6040" stroke-width=".17" stroke-linejoin="round"><path fill="#fffaf0" d="M-1.15 -.35H1.15V1.35H-1.15Z"/><path fill="#ef9a78" d="M0 -1.75L1.7 -.2H-1.7Z"/><path fill="#d39a5f" d="M-.38 1.35V.5A.38 .38 0 0 1 .38 .5V1.35Z"/></g>`;
+  // state: of a lot in the village; mine larger and in another colour, one that is shut dim.
+  const HOUSE = (k, state = '') => `<g transform="translate(${n2(k.x)} ${n2(k.z)})${state === 'mine' ? ' scale(1.25)' : ''}" stroke="#8a6040" stroke-width=".17" stroke-linejoin="round"><path fill="${state === 'shut' ? '#eadfce' : '#fffaf0'}" d="M-1.15 -.35H1.15V1.35H-1.15Z"/><path fill="${{ shut: '#c9a48d', mine: '#ff9b82' }[state] || '#ef9a78'}" d="M0 -1.75L1.7 -.2H-1.7Z"/>${state === 'open' || state === 'mine' ? '<path fill="#ffd97a" d="M.55 .15H.95V.55H.55Z"/>' : ''}<path fill="${state === 'shut' ? '#b99a7f' : '#d39a5f'}" d="M-.38 1.35V.5A.38 .38 0 0 1 .38 .5V1.35Z"/></g>`;
   const OAK = k => `<g transform="translate(${k.x} ${k.z})" stroke-linejoin="round"><circle r="2.3" cy="-.75" fill="#9dd064" stroke="#7dab4c" stroke-width=".18"/><g fill="#b4dd80"><circle cx="-.95" cy="-1.5" r=".62"/><circle cx=".9" cy="-1.75" r=".45"/></g><path fill="#c98f5b" stroke="#8a6040" stroke-width=".17" d="M-1.05 1.75Q-.6 .9 -.7 -.35H.7Q.6 .9 1.05 1.75Z"/><path fill="#ef9a78" stroke="#8a6040" stroke-width=".14" d="M-.42 1.75V.65A.42 .42 0 0 1 .42 .65V1.75Z"/></g>`;
   const SIGN = k => `<g transform="translate(${k.x} ${k.z})" stroke="#8a6040" stroke-width=".15" stroke-linejoin="round"><path fill="#c98f5b" d="M-.12 -.3H.12V.75H-.12Z"/><path fill="#fffaf0" d="M-.85 -1.05H.55L1 -.62L.55 -.2H-.85Z"/></g>`;
   // At Christmas, in the middle: round (0, 0), taking up as much room as the flower bed does otherwise.
@@ -131,14 +158,14 @@
   }
 
   // ================= on the screen =================
-  function create({ root, mount = null, sound = null, settings = {}, onGo, onTour, onFruits = null }) {
+  function create({ root, mount = null, sound = null, settings = {}, onGo, onTour, lotsOf = null, onFruits = null }) {
     // How many fruits hang on it (js/hall-garden-fruits.js). onFruits: pick all there are in the zone where I am.
     const ripe = p => (onFruits && H.fruits.of(p.id) || { n: 0 }).n, tend = settings.gardenTendEnabled === true;
     const about = p => (ripe(p) ? tr('gardenFruitHangs', { n: ripe(p) }) : tend && grown(p) ? tr('gardenMapGrownTend') : line(p));
     const pop = () => { if (sound) sound.play('pop'); };
     const el = make('section', 'hallp hallg-map'), sheet = make('div', 'h-sheet hallp-sheet'), head = make('header', 'hallp-head'), title = make('h2', '', tr('gardenMap')), body = make('div', 'hallp-body');
-    const tabs = make('div', 'hallg-zones'), view = make('div', 'hallg-land'), field = make('div', 'hallg-ground'), side = make('div', 'hallg-side'), said = make('p', 'hallu-sr');
-    el.hidden = true; el.tabIndex = -1; title.id = 'hallgMapTitle'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', title.id); said.setAttribute('role', 'status');
+    const tabs = make('div', 'hallg-zones'), view = make('div', 'hallg-land'), field = make('div', 'hallg-ground'), side = make('div', 'hallg-side'), said = make('p', 'hallu-sr'), heard = make('p', 'hallu-sr');
+    el.hidden = true; el.tabIndex = -1; title.id = 'hallgMapTitle'; heard.id = 'hallgMapHeard'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', title.id); said.setAttribute('role', 'status');
     tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', tr('gardenMapZones')); field.setAttribute('role', 'group'); field.setAttribute('aria-labelledby', title.id);
     head.append(icon('map'), title, button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => close())); view.append(field);
 
@@ -148,38 +175,47 @@
     name.id = 'hallgMapName'; more.id = 'hallgMapMore'; go.setAttribute('aria-describedby', `${name.id} ${more.id}`);
     const what = make('div'); what.append(name, more); one.append(badge, what, go); idle.append(tell, key); const panel = make('div', 'hallg-panel'); panel.append(idle, one); side.append(panel, round);
     const harvest = onFruits && button({ cls: 'h-btn small coral hallg-round', icon: 'fruit', text: tr('gardenFruitAll') }, () => { pop(); close(); onFruits(); }); if (harvest) round.before(harvest);
-    body.append(tabs, view, side, said); sheet.append(head, body); el.append(sheet); (mount || root.querySelector('.hall-panels') || root).append(el);
+    body.append(tabs, view, side, said, heard); sheet.append(head, body); el.append(sheet); (mount || root.querySelector('.hall-panels') || root).append(el);
 
     let open = null, zone = 1, picked = null, hideTimer = 0, scale = 1, wide = 0, tall = 0, spots = [];      // spots: what is on the map now, { p, x, y, b }
     const me = make('span', 'hallg-me'), nose = make('i'); me.setAttribute('aria-hidden', 'true'); me.append(nose, svg('0 0 50 50', FACE));
     const map = { open: show, close, me: where, get isOpen() { return !!open; }, onClose: null };
     const px = q => ({ x: wide / 2 + q.x * scale, y: tall / 2 + (q.z - MIDDLE) * scale }), here = n => open.plants.filter(p => p.zone === n);
+    const zones = () => [...Array.from({ length: open.zones }, (_, i) => i + 1), ...Array.from({ length: open.villages }, (_, i) => V.zone(i + 1))];
+    // Who lives in a village: asked for when its map is looked at for the first time.
+    const lots = n => open.lots.get(n) || [];
+    function meet(n) {
+      const mine = open; if (!lotsOf || open.lots.has(n)) return; open.lots.set(n, []);
+      Promise.resolve(lotsOf(n)).then(l => { if (open !== mine) return; open.lots.set(n, l || []); if (zone === n) paint(); }, () => {});
+    }
 
     // ---------- the map of one zone ----------
     function paint() {
       const held = field.contains(document.activeElement) ? document.activeElement.dataset.id : null;
       if (harvest) { harvest.hidden = zone !== open.zone || !here(zone).some(ripe); el.classList.toggle('ripe', !harvest.hidden); }
       root.style.setProperty('--tall', `${root.clientHeight}px`); const vw = view.clientWidth, vh = view.clientHeight; if (!vw || !vh) return;
-      const mine = here(zone).sort((a, b) => P.plot(a.plot).z - P.plot(b.plot).z || P.plot(a.plot).x - P.plot(b.plot).x), gates = { next: zone < open.zones, back: zone > 1 }, plan = H.gardenLand.plan({ id: P.roomId(zone) }, [], settings);
-      const oak = zone === 1 && P.LANE && H.atelierRoom && (settings.atelierEnabled === true || H.mockAtelier) ? P.LANE.mine : null, signs = [...(gates.next ? [[zone + 1, 15.9, P.GATES.next.z]] : []), ...(gates.back ? [[zone - 1, -15.9, P.GATES.back.z]] : [])];
+      const mine = here(zone).sort((a, b) => P.plot(a.plot).z - P.plot(b.plot).z || P.plot(a.plot).x - P.plot(b.plot).x), v = villageNo(zone), gates = v ? { next: true, back: v < open.villages } : { next: zone < open.zones, back: zone > 1 || open.villages > 0 }, plan = v ? null : H.gardenLand.plan({ id: P.roomId(zone) }, [], settings);
+      const home = v ? (lots(zone).find(l => l.state === 'mine') || (open.home && open.home.village === v ? open.home : { lot: 0 })).lot : 0, oak = zone === 1 && P.LANE && H.atelierRoom && (settings.atelierEnabled === true || H.mockAtelier) ? P.LANE.mine : null, word = n => (v || villageNo(n) ? titleOf(n) : tr('gardenMapZone', { n }));
+      const signs = [...(gates.next ? [[word(v ? (v > 1 ? zone - 1 : 1) : zone + 1), 15.9, P.GATES.next.z]] : []), ...(gates.back ? [[word(v ? zone + 1 : zone > 1 ? zone - 1 : V.zone(1)), -15.9, P.GATES.back.z]] : [])];
+      title.textContent = v ? tr('lotMap') : tr('gardenMap'); if (v) meet(zone);
       let laid = null;
       for (let k = 1; ; k *= 1.15) {
         scale = Math.min(vw / ACROSS, vh / DOWN) * k; wide = Math.max(vw, Math.floor(ACROSS * scale)); tall = Math.max(vh, Math.floor(DOWN * scale));
         if (k < 5 && mine.length * GAP * GAP * 0.87 > wide * tall) continue;       // they cannot all find a place, however they move
         const still = signs.map(([, x, z]) => ({ ...px({ x, z }), r: 17 })); if (zone === open.zone) still.push({ ...px(open.me), r: 17 });
-        laid = spread(mine.map(p => px(P.plot(p.plot))), still, wide, tall); if (laid.fits || k > 5) break;
+        laid = spread(v && home ? before(mine.length, home) : mine.map(p => px(P.plot(p.plot))), still, wide, tall); if (laid.fits || k > 5) break;
       }
       field.style.width = `${wide}px`; field.style.height = `${tall}px`; view.classList.toggle('larger', wide > vw || tall > vh);
       const box = { x: -wide / 2 / scale, y: MIDDLE - tall / 2 / scale, w: wide / scale, h: tall / scale }, base = make('div', 'hallg-base'); base.setAttribute('aria-hidden', 'true');
       // Where a sticker had to move away: a stitched line to the place it is about.
       const ties = mine.map((p, i) => { const q = px(P.plot(p.plot)), a = laid.at[i], far = Math.hypot(a.x - q.x, a.y - q.y); return far > 10 ? { q, a } : null; }).filter(Boolean), tie = more => ties.map(({ q, a }) => `<path d="M${n2(q.x)} ${n2(q.y)}L${n2(a.x)} ${n2(a.y)}" ${more}/>`).join('');
-      base.innerHTML = `<svg viewBox="${[box.x, box.y, box.w, box.h].map(n2).join(' ')}" preserveAspectRatio="none">${ground(plan, gates, box, oak)}</svg>`;
-      for (const k of plan.pads) put(base, icon(`g-${k.key}`), k, 'hallg-toy').style.fontSize = `${n2(Math.max(15, scale * 1.9))}px`;
-      put(base, make('span', '', tr('gardenMapSea')), { x: 0, z: -P.D / 2 - 1.95 }, 'hallg-word sea'); put(base, make('span', '', tr('gardenMapHall')), { x: 0, z: P.D / 2 + 2.38 }, 'hallg-word');
+      base.innerHTML = `<svg viewBox="${[box.x, box.y, box.w, box.h].map(n2).join(' ')}" preserveAspectRatio="none">${v ? hamlet(gates, box, lots(zone), home) : ground(plan, gates, box, oak)}</svg>`;
+      heard.textContent = ''; if (v) names(base, home); else for (const k of plan.pads) put(base, icon(`g-${k.key}`), k, 'hallg-toy').style.fontSize = `${n2(Math.max(15, scale * 1.9))}px`;
+      put(base, make('span', '', tr('gardenMapSea')), { x: 0, z: -P.D / 2 - 1.95 }, 'hallg-word sea'); if (!v) put(base, make('span', '', tr('gardenMapHall')), { x: 0, z: P.D / 2 + 2.38 }, 'hallg-word');
       if (oak) put(base, make('span', '', tr('atelierMine')), { x: oak.x - 0.5, z: oak.z + 2.7 }, 'hallg-word');
-      for (const [n, x, z] of signs) put(base, make('span', '', tr('gardenMapZone', { n })), { x, z }, 'hallg-word gate');
+      for (const [text, x, z] of signs) put(base, make('span', '', text), { x, z }, 'hallg-word gate');
       base.insertAdjacentHTML('beforeend', `<svg class="hallg-ties" viewBox="0 0 ${wide} ${tall}" fill="none" stroke-linecap="round">${tie('stroke="#fffdf7" stroke-width="5"')}${tie('stroke="#86664f" stroke-width="2" stroke-dasharray="4 4.5"')}${ties.map(({ q }) => `<circle cx="${n2(q.x)}" cy="${n2(q.y)}" r="4" fill="#ff9b82" stroke="#5a3f30" stroke-width="2"/>`).join('')}</svg>`);
-      for (const n of [...field.children]) if (n !== me) n.remove(); if (!me.parentNode) field.append(me); me.before(base);       // (my marker stays: it has a layer)
+      for (const n of [...field.children]) if (n !== me) n.remove(); if (!me.parentNode) field.append(me); me.before(base); inSight(base);       // (my marker stays: it has a layer)
       spots = mine.map((p, i) => {
         const b = button({ cls: `hallg-pin ${grown(p) ? 'grown' : 'thirsty'}`, label: `${words.title(p)}. ${about(p)}` }, e => { pop(); pick(p, !e.detail); });
         b.dataset.id = p.id; b.append(sticker(p), icon(ripe(p) ? 'fruit' : grown(p) ? 'sparkle' : 'drop')); b.lastChild.classList.add('hallg-mark'); const q = laid.at[i]; b.style.left = `${n2(q.x - SIZE / 2)}px`; b.style.top = `${n2(q.y - SIZE / 2)}px`; me.before(b);
@@ -191,6 +227,22 @@
       // Larger than the window: first the part where I am, or the plant that is picked, or the first of them.
       const to = spots.find(s => picked && s.p.id === picked.id) || (zone === open.zone ? px(open.me) : spots[0]) || { x: wide / 2, y: tall / 2 }; view.scrollLeft = to.x - vw / 2; view.scrollTop = to.y - vh / 2;
     }
+    // Of the houses: mine, and whose door is open. Below them on the near side, above them toward the sea.
+    function names(base, home) {
+      const told = [];
+      for (const l of V.LOTS) {
+        const k = lots(zone).find(o => o.lot === l.n), text = l.n === home ? tr('lotMapHome') : k && k.state === 'open' && k.person ? k.person.name : ''; if (!text) continue;
+        const near = l.z > 0, q = V.home(l), n = put(base, make('span', '', text), { x: q.x, z: q.z + (near ? 1.75 : -2.3) }, `hallg-word home${near ? '' : ' up'}${l.n === home ? ' mine' : ''}`); n.style.maxWidth = `${Math.floor(5.2 * scale)}px`; told.push(text);
+      }
+      field.setAttribute('aria-describedby', heard.id); heard.textContent = told.join(', ');
+    }
+    // In a yard they would lie on top of each other: in rows of three before its gate, on the green.
+    function before(many, n) {
+      const g = px(V.at(V.LOTS[n - 1], 0, 0)), way = V.LOTS[n - 1].z > 0 ? -1 : 1;
+      return Array.from({ length: many }, (_, i) => { const row = Math.floor(i / 3), of = Math.min(3, many - row * 3); return { x: clamp(g.x, GAP * 1.5, Math.max(GAP * 1.5, wide - GAP * 1.5)) + (i % 3 - (of - 1) / 2) * GAP, y: g.y + way * (SIZE * 0.72 + row * GAP) }; });
+    }
+    // A long word at the edge of the map moves in.
+    function inSight(base) { for (const n of base.querySelectorAll('.hallg-word')) { const half = n.offsetWidth / 2 + 3, x = parseFloat(n.style.left); if (half > 3) n.style.left = `${n2(clamp(x, half, Math.max(half, wide - half)))}px`; } }
     function put(box, n, at, cls) { const q = px(at); n.classList.add(...cls.split(' ')); n.style.left = `${n2(q.x)}px`; n.style.top = `${n2(Math.max(11, q.y))}px`; box.append(n); return n; }
     function where(at) {
       if (!open) return; open.me = at; if (zone !== open.zone) return; const q = px(at);
@@ -208,30 +260,30 @@
       if (!picked && one.contains(document.activeElement)) el.focus({ preventScroll: true });
       one.classList.toggle('on', !!picked); idle.classList.toggle('on', !picked); one.inert = !picked; idle.inert = !!picked;
       if (picked) { badge.replaceChildren(sticker(picked)); name.textContent = words.title(picked); more.textContent = about(picked); return; }
-      const all = here(zone), full = all.filter(ripe).length, done = all.filter(grown).length - full; tell.textContent = tr(all.length ? 'gardenMapTap' : 'gardenMapEmpty'); key.replaceChildren();
+      const all = here(zone), full = all.filter(ripe).length, done = all.filter(grown).length - full; v = !!villageNo(zone); tell.textContent = tr(v ? (all.length ? 'lotMapTap' : 'lotMapEmpty') : all.length ? 'gardenMapTap' : 'gardenMapEmpty'); key.replaceChildren();
       for (const [n, sign, text] of [[full, 'fruit', 'gardenFruitMap'], [all.length - done - full, 'drop', 'gardenMapThirsty'], [done, 'sparkle', 'gardenMapGrown']]) if (n) { const k = make('span', 'play-chip'); k.append(icon(sign), make('span', '', tr(text, { n }))); key.append(k); }
     }
 
     // ---------- the zones ----------
     function zonesRow() {
-      tabs.hidden = open.zones < 2; el.classList.toggle('zoned', open.zones > 1); tabs.replaceChildren(); if (open.zones < 2) return;
-      for (let n = 1; n <= open.zones; n++) {
-        const count = here(n).length, b = button({ cls: 'h-tab', label: `${tr('gardenMapZoneLabel', { n, count })}${n === open.zone ? `. ${tr('gardenMapHere')}` : ''}` }, () => { if (zone === n) return; pop(); zone = n; picked = null; chosen(); paint(); said.textContent = tell.textContent; });
-        if (n === open.zone) b.append(svg('0 0 50 50', FACE)); b.append(make('span', '', tr('gardenMapZone', { n })), make('span', 'h-badge', String(count))); tabs.append(b);
+      const all = zones(); tabs.hidden = all.length < 2; el.classList.toggle('zoned', all.length > 1); tabs.replaceChildren(); if (all.length < 2) return;
+      for (const n of all) {
+        const count = here(n).length, b = button({ cls: 'h-tab', label: `${villageNo(n) ? tr('lotMapLabel', { title: titleOf(n), count }) : tr('gardenMapZoneLabel', { n, count })}${n === open.zone ? `. ${tr('gardenMapHere')}` : ''}` }, () => { if (zone === n) return; pop(); zone = n; picked = null; chosen(); paint(); said.textContent = tell.textContent; });
+        if (n === open.zone) b.append(svg('0 0 50 50', FACE)); b.append(make('span', '', villageNo(n) ? titleOf(n) : tr('gardenMapZone', { n })), make('span', 'h-badge', String(count))); tabs.append(b);
       }
       chosen(true);
     }
     // The one that is chosen, in sight: scrolled by hand, so that nothing but the row moves.
     function chosen(first) {
-      [...tabs.children].forEach((b, i) => { const on = i + 1 === zone; b.setAttribute('aria-pressed', String(on)); if (!on) return; const l = b.offsetLeft, r = l + b.offsetWidth; if (first || l < tabs.scrollLeft + 8 || r > tabs.scrollLeft + tabs.clientWidth - 8) tabs.scrollLeft = (l + r - tabs.clientWidth) / 2; });
+      [...tabs.children].forEach((b, i) => { const on = zones()[i] === zone; b.setAttribute('aria-pressed', String(on)); if (!on) return; const l = b.offsetLeft, r = l + b.offsetWidth; if (first || l < tabs.scrollLeft + 8 || r > tabs.scrollLeft + tabs.clientWidth - 8) tabs.scrollLeft = (l + r - tabs.clientWidth) / 2; });
     }
 
     // ---------- open and closed ----------
     function show(data) {
       const plants = data.plants.filter(p => P.plot(p.plot)).map(p => ({ ...p, mine: true }));
-      open = { ...data, plants, zones: Math.max(1, data.zones, data.zone) }; picked = null;
+      open = { ...data, plants, zones: Math.max(1, data.zones, data.zone > 100 ? 1 : data.zone), villages: V ? Math.max(data.villages || 0, villageNo(data.zone)) : 0, lots: new Map() }; picked = null;
       // Where I am; and if nothing of mine grows there, the nearest zone where something does.
-      const near = plants.map(p => p.zone).filter(n => n <= open.zones).sort((a, b) => Math.abs(a - open.zone) - Math.abs(b - open.zone))[0]; zone = near || open.zone;
+      const all = zones(), near = villageNo(open.zone) ? 0 : plants.map(p => p.zone).filter(n => all.includes(n)).sort((a, b) => Math.abs(a - open.zone) - Math.abs(b - open.zone))[0]; zone = near || open.zone;
       round.lastElementChild.textContent = data.tour ? tr('gardenMapTourOn', data.tour) : tr('gardenMapTour');
       clearTimeout(hideTimer); el.hidden = false; root.style.setProperty('--tall', `${root.clientHeight}px`); said.textContent = ''; body.scrollTop = 0; zonesRow(); paint(); void el.offsetWidth; el.classList.add('on');
       H.ui.dialog(el, { onEscape: close, onKey: step });
