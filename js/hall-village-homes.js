@@ -16,7 +16,8 @@
 // The arch is there once and is put before my house by the shader. A house between the camera and my doll goes as a whole; of a
 // fence or the arch only what covers the doll.
 //
-// Hall.villageHomes.build({ THREE, tools, root, village, reduced }) -> homes      tools: those of js/hall-garden-land.js; village: Hall.village
+// Hall.villageHomes.build({ THREE, tools, root, village, reduced }) -> homes      tools: those of js/hall-garden-land.js; village: { homes }, as the land
+//                                has them ({ x, z, yaw } each, from Hall.village.home); without them they are asked for here
 //   homes.lots([state × 10], choosing)      'mine' | 'open' | 'shut' | 'free'; anything else: not known, nothing is seen there. Before
 //                                the first update() it is so at once, after that it changes softly
 //   homes.set([person | null × 10])      { id, name, avatar }: name plate and picture, of those that are 'open' or 'mine'
@@ -181,8 +182,8 @@
   }
 
   // ==================== all of it ====================
-  function build({ THREE, tools: T, root, village = V, reduced }) {
-    const lots = (village.LOTS || LOTS).slice(0, N), FADE = 0.28, state = lots.map(() => ''), inside = lots.map(() => false), four = () => ({ value: lots.map(() => new THREE.Vector4()) });
+  function build({ THREE, tools: T, root, village, reduced }) {
+    const lots = LOTS.slice(0, N), places = lots.map((lot, i) => (village && village.homes && village.homes[i]) || V.home(lot)), FADE = 0.28, state = lots.map(() => ''), inside = lots.map(() => false), four = () => ({ value: lots.map(() => new THREE.Vector4()) });
     // a: the house has given way · its light · somebody is in · its plate is blank.   b: it is there · it is free · it may be chosen · it is at rest
     const a = four(), b = four(), mine = { value: new THREE.Vector4(0, 0, 0, 1) }, up = { value: 0 }, my = { value: new THREE.Vector3(0, -50, 0) }, time = { value: 0 };
     const pos = [], col = [], part = [], index = [], C = new THREE.Color();
@@ -191,7 +192,7 @@
     // Put in its place first, then lit: the sun comes from the same side for all of them.
     function lay(s, kind, i, at, sun) { if (s.empty) return; const o = T.pair(), g = s.geometry(), c = g.attributes.color; let k = 0; (sun ? o.lit : o.plain).add(g, null, at.x, 0, at.z, { ry: at.yaw, paint: () => C.fromBufferAttribute(c, k++) }); take(o.mesh().geometry, i, kind, false); }
     lots.forEach((lot, i) => {
-      const at = village.home(lot), s = { words: [] }, WHAT = [['lit', SOLID, 1], ['plain', SOLID], ['light', LIGHT], ['people', PEOPLE], ['shut', SHUT, 1], ['fence', FENCE, 1], ['free', FREE], ['choose', CHOOSE, 1], ['star', STAR]]; for (const [name] of WHAT) s[name] = H.sculpt(THREE);
+      const at = places[i], s = { words: [] }, WHAT = [['lit', SOLID, 1], ['plain', SOLID], ['light', LIGHT], ['people', PEOPLE], ['shut', SHUT, 1], ['fence', FENCE, 1], ['free', FREE], ['choose', CHOOSE, 1], ['star', STAR]]; for (const [name] of WHAT) s[name] = H.sculpt(THREE);
       house(THREE, s, i); yard(THREE, s, i); empty(THREE, s); for (const [name, kind, sun] of WHAT) lay(s[name], kind, i, at, sun);
       for (const [g, kind] of s.words) { g.rotateY(at.yaw); g.translate(at.x, 0, at.z); take(g, i, kind, true); g.dispose(); }
     });
@@ -267,7 +268,7 @@
     }
     cell(CELLS.badge, PAPER, (x, y) => P.doll(g, x, y + 2, 70, '#e98b6d', '#6fae45')); cell(CELLS.shadow, '#ffec9c', (x, y) => P.doll(g, x, y + 30, 74, '#9a6a48')); lots.forEach((_, i) => plate(i));
 
-    const boxes = lots.map(lot => { const at = village.home(lot); return { at, c: Math.cos(at.yaw), s: Math.sin(at.yaw), w: 0.95, z0: -0.68, z1: PLATE.z + 0.05, tall: HOUSE.tall }; });
+    const boxes = places.map(at => ({ at, c: Math.cos(at.yaw), s: Math.sin(at.yaw), w: 0.95, z0: -0.68, z1: PLATE.z + 0.05, tall: HOUSE.tall }));
     const hides = (k, eye, me) => Math.hypot(me.x - k.at.x, me.z - k.at.z) < 12 && P.between(k.at, k, eye, me);      // (the camera is never that far from me)
     let choosing = false, home = -1; const lives = i => state[i] === 'open' || state[i] === 'mine' || state[i] === 'shut';
     const homes = {
