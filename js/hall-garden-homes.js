@@ -8,7 +8,9 @@
 // Where things stand, and who calls what: js/hall-garden-plan.js, THE LANE.
 //
 // WHO LIVES THERE is the same for everybody: of the ateliers open to all, in the
-// order of their ids, those whose turn it is (Hall.turn: others every hour). My
+// order of their ids, those whose turn it is (others every ten minutes, by the
+// clock alone, also while one is in the garden: but never a house one stands
+// before or is on the way to). My
 // own and those of people I have blocked are not shown to me: in their place
 // stands the next one in turn, and every other house keeps the owner it has for
 // everybody else. While fewer are open than there are houses, the rest is dark
@@ -17,12 +19,15 @@
 // Hall.gardenHomes.build({ THREE, tools, root, lane, reduced }) -> homes      houses and signs in ONE draw call; lane: Hall.gardenPlan.lane()
 //   homes.set([person | null])   { id, name, avatar }: the name, the picture and the light; null: nobody yet. Until it has been
 //                                called (or with nothing in the list) who lives there is not known: dark, and the boards are empty
+//   homes.inside([bool], bool)   somebody is in there now: each house, and my own tree. Then its light is warmer, a doll's shadow is in
+//                                the window, small lamps burn round the board, and a badge says so without colour: never who or how many
 //   homes.update(eye, me, dt)    a house (or a sign) between the camera and my doll dissolves, so that I always see myself; a sign that is right before the camera, too
 //   homes.away('home' | 'sign', i) -> bool      it has: it cannot be pressed. sign: only the one at the end can be
 //   homes.busy                   something is still changing · homes.dispose()
-// Hall.gardenHomes.create({ world, actors, row, hide, walk, anyOpen, held, ready, say, village }) -> lane      the visitor's side, made once by js/hall.js
+// Hall.gardenHomes.create({ world, actors, row, hide, walk, anyOpen, held, ready, say, village, net, member }) -> lane      the visitor's side, made once by js/hall.js
 //      held()   a plant is in my hands · ready()   nothing else goes on · village()   opens the whole village
-//   lane.enter()          I have come into a room: who lives in the lane is asked and chosen now, and stays while I am there
+//   lane.enter()          I have come into a room: who lives in the lane is asked and chosen now
+//   lane.update(dt)       every frame: whose turn it is, and whether somebody is in (js/hall-lane-people.js)
 //   lane.gone(id)         that door did not open: the light goes out, and nothing is said about why
 //   lane.tap(hit) -> bool      hit.kind 'sign'; 'home' (a dark one): it says that nobody lives there, and pressed again the
 //                         village opens, where I can open my own. When the neighbours could not be had it says that, and asks again
@@ -36,37 +41,65 @@
   H.gardenHomes = { build, create, choose };
 
   function choose(homes, n, turn, mine, hidden = () => false) {
-    const all = [...homes].sort((a, b) => (a.person.id < b.person.id ? -1 : a.person.id > b.person.id ? 1 : 0)), k = all.length, start = k ? ((turn % k) + k) % k : 0;
+    const all = [...homes].sort((a, b) => (a.person.id < b.person.id ? -1 : a.person.id > b.person.id ? 1 : 0)), k = all.length, start = k ? (turn * (k > n ? n : 1)) % k : 0;
     const line = all.map((_, i) => all[(start + i) % k]), may = h => h.person.id !== mine && !hidden(h.person.id), rest = line.slice(n).filter(may);
     return Array.from({ length: n }, (_, i) => { const h = line[i]; return h && may(h) ? h : (h && rest.shift()) || null; });
   }
 
   // ==================== the visitor's side ====================
-  const NEAR = 1.45;
+  const NEAR = 1.45, TURN = 600000;
   function create(h) {
     const { world, actors } = h, me0 = () => actors.me, button = H.ui.button({ cls: 'h-btn', icon: 'home', text: tr('laneMore') }, () => open()); button.type = 'button'; button.id = 'hallLane'; button.dataset.slot = 'visit'; button.hidden = true; if (h.row) h.row.prepend(button);
-    let owners = [], turn = 0, up = false, failed = false; const closed = new Set();
-    const places = () => world.homes || [], far = k => Math.hypot(k.x - me0().x, k.z - me0().z);
+    // state: '' nothing known yet · 'ok' · 'failed'. owners stay while I am elsewhere: coming out of a house one stands before the same one.
+    let owners = [], homes = [], state = '', mark = 0, up = false, slot = -1, to = null, people = null, since = 0, inside = new Map(), due = false; const closed = new Set();
+    const places = () => world.homes || [], far = k => Math.hypot(k.x - me0().x, k.z - me0().z), idOf = id => H.atelierPlan.roomId(id);
+    const now10 = () => Math.floor(Date.now() / TURN);
     async function enter() {
-      const mark = ++turn; owners = []; failed = false; if (!places().length) return;
-      const now = H.turn ? H.turn() : 0, ask = H.atelierData.neighbours, r = ask ? await ask() : { ok: false }; if (mark !== turn || !places().length) return;
-      if (!r.ok) { failed = true; return; }
-      owners = choose(r.homes, places().length, now, me.id, id => closed.has(id) || isUserBlocked(id)).map(p => p && { ...p.person, title: tr('atelierOf', { name: p.person.name }) }); world.setHomes(owners);
+      const it = ++mark; to = null; inside = new Map(); if (people) people.leave(); if (!places().length) return; if (state === 'failed') state = '';
+      const ask = H.atelierData.neighbours, r = ask ? await ask() : { ok: false }; if (it !== mark || !places().length) return;
+      if (!r.ok) { if (state !== 'ok') state = 'failed'; return; }
+      homes = r.homes; settle(state !== 'ok'); state = 'ok';
     }
-    function gone(id) { closed.add(id); if (!owners.some(o => o && o.id === id)) return; owners = owners.map(o => (o && o.id === id ? null : o)); if (places().length) world.setHomes(owners); }
+    // Whose turn it is now. A house I stand before or walk to keeps whom it has until I have left, and nobody lives in two.
+    const kept = i => (to === i && me0().walking) || far(places()[i]) < 4.8;      // (where one stands who has come out of it is up to 4.5 away)
+    function settle(first) {
+      slot = now10(); due = false; const n = places().length, want = choose(homes, n, slot, me.id, id => closed.has(id) || isUserBlocked(id)).map(p => p && p.person), out = owners.slice(0, n), used = new Set(), hold = [];
+      if (first) out.splice(0, n, ...want);
+      else {
+        for (let i = 0; i < n; i++) { hold[i] = kept(i); if (hold[i] && out[i]) used.add(out[i].id); if (hold[i] && (out[i] || {}).id !== (want[i] || {}).id) due = true; }
+        for (let i = 0; i < n; i++) if (!hold[i]) { const p = [want[i], out[i]].find(p => p && !used.has(p.id) && !closed.has(p.id)) || null; if ((p || {}).id !== (want[i] || {}).id) due = true; if (p) used.add(p.id); out[i] = p; }
+      }
+      tell(out);
+    }
+    function tell(list) {
+      if (list.length === owners.length && list.every((p, i) => (p ? !!owners[i] && p.id === owners[i].id : !owners[i]))) { show(); return; }
+      owners = list; world.setHomes(owners); if (people) people.leave(); show();      // (new doors: they are looked through anew)
+    }
+    function show() { if (world.setInside) world.setInside(owners.map(o => !!o && inside.get(idOf(o.id)) > 0), !!me.id && inside.get(idOf(me.id)) > 0); }
+    function gone(id) { closed.add(id); if (owners.some(o => o && o.id === id)) tell(owners.map(o => (o && o.id === id ? null : o))); }
+    function update(dt) {
+      if (!places().length) return;
+      if (!people && H.lanePeople && h.net()) people = H.lanePeople.create({ net: h.net(), ids: () => [...owners.filter(Boolean).map(o => idOf(o.id)), ...(h.member() ? [idOf(me.id)] : [])], near: () => h.ready() && !h.anyOpen() && [...places(), world.sign, H.gardenPlan.LANE.mine].some(k => k && far(k) < 14), onChange: map => { inside = map; show(); } });
+      if (people) people.update(); if (!me0().walking) to = null; since += dt; if (since < 0.5) return; since = 0;
+      if (state !== 'ok' || document.hidden) return;
+      if (slot !== now10()) { slot = now10(); again(); } else if (due) settle(false);
+    }
+    // Ten minutes are over. The list is asked for again only when it is older than a quarter of an hour (neighbours()); if that fails the old one will do.
+    async function again() { const it = mark, r = await H.atelierData.neighbours(); if (it !== mark || !places().length) return; if (r.ok) homes = r.homes; settle(false); }
     function open() { if (places().length && !h.held() && !h.anyOpen()) h.village(); }
     const still = () => !me0().walking && !me0().seat && h.ready();
     function tap(hit) {
+      to = hit.kind === 'door' && hit.door.home != null ? hit.door.home : null;
       if (hit.kind === 'sign') { const k = world.sign; if (k && still() && far(k) < NEAR) open(); else if (k) { h.walk(k.stand); world.turnTo(k.stand.yaw); } return true; }
       if (hit.kind !== 'home') return false;
       // Before its door, a step off the stone; straight on to it.
       const k = hit.home, at = { x: k.x + Math.sin(k.yaw) * 1.85, z: k.z + Math.cos(k.yaw) * 1.85, yaw: k.yaw };
-      const tell = () => { if (h.anyOpen()) return; if (failed) { h.say(tr('laneFailed'), 5); enter(); } else if (owners.length) h.say(tr('laneEmptyText'), 5); };
-      if (still() && far(at) < 0.5) { if (owners.length) open(); else tell(); } else { h.walk(at, tell); world.turnTo(at.yaw); } return true;
+      const said = () => { if (h.anyOpen()) return; if (state === 'failed') { h.say(tr('laneFailed'), 5); enter(); } else if (state === 'ok') h.say(tr('laneEmptyText'), 5); };
+      if (still() && far(at) < 0.5) { if (state === 'ok') open(); else said(); } else { h.walk(at, said); world.turnTo(at.yaw); } return true;
     }
     // (While it is up a little further counts, too: it would flicker.)
     function offer(rest) { const k = world.sign; up = !!k && rest && !me0().seat && !h.held() && far(k) < NEAR + (up ? 0.12 : 0); h.hide(button, !up); return up; }
-    return { enter, gone, tap, offer };
+    return { enter, gone, tap, offer, update };
   }
 
   // ==================== the houses ====================
@@ -137,7 +170,7 @@
     for (const q of [-1, 1]) pane(0, 0.84, HW, q);
     function pane(u, y, out, side) {
       const put = (o, w, h, d, z, c) => (side ? o.box(side * (out + z), y, u, d, h, w, c) : o.box(u, y, out + z, w, h, d, c));
-      put(lit, 0.44, 0.5, 0.05, 0.015, CREAM); put(glow, 0.34, 0.4, 0.05, 0.022, GLOW); put(lit, 0.024, 0.4, 0.05, 0.03, CREAM); put(lit, 0.34, 0.024, 0.05, 0.03, CREAM);
+      put(lit, 0.44, 0.5, 0.05, 0.015, CREAM); put(glow, 0.34, 0.4, 0.05, 0.022, GLOW); seen(THREE, s, new THREE.PlaneGeometry(0.36, 0.42), 0.36, 0.42, 1, side ? 0 : u, y, out + 0.062, side); put(lit, 0.024, 0.4, 0.05, 0.03, CREAM); put(lit, 0.34, 0.024, 0.05, 0.03, CREAM);
     }
     // Two brackets carry the board with the name over the way in.
     for (const q of [-1, 1]) { const x = q * (SIGN.w / 2 - 0.1); lit.box(x, 1.27, (SIGN.z + F) / 2 - 0.02, 0.05, 0.05, SIGN.z - F + 0.04, WOOD); lit.box(x, 1.2, F + 0.07, 0.04, 0.2, 0.04, BARK, { rx: 0.75 }); }
@@ -146,9 +179,26 @@
     // Whose it is, beside the door.
     lit.cyl(PLATE.x, PLATE.y, F + 0.025, PLATE.r + 0.045, PLATE.r + 0.045, 0.05, WOOD, { rx: Q, seg: 26 }); lit.cyl(PLATE.x, PLATE.y, F + 0.032, PLATE.r + 0.02, PLATE.r + 0.02, 0.05, CREAM, { rx: Q, seg: 26 });
     written(THREE, s, new THREE.CircleGeometry(PLATE.r, 28), PLATE.r * 2, PLATE.r * 2, faceAt(i), { w: FACE, h: FACE }, PLATE.x, PLATE.y, F + 0.064);
+    kit(THREE, T, s, { y: SIGN.y, z: SIGN.z + 0.02, w: SIGN.w + 0.1, h: SIGN.h + 0.1 }, [0, F + 0.17, 0.44, 0.56]);
     // A pot with flowers below it.
     lit.lathe([[0.085, 0], [0.1, 0.02], [0.13, 0.17], [0.145, 0.18], [0.145, 0.21], [0.11, 0.21], [0.1, 0.18]], k.tones[1], 0.66, 0.01, F + 0.15, { seg: 14 }); lit.ball(0.66, 0.3, F + 0.15, 0.15, 0.13, 0.14, 0x8cc556, { seg: 12 });
     for (const [x, y, z, n] of [[-0.08, 0.36, 0.1, 0], [0.07, 0.4, 0.09, 1], [0.0, 0.29, 0.14, 0], [0.12, 0.31, 0.06, 1]]) plain.add(T.BEAD.clone(), k.bloom[n], 0.66 + x, y, F + 0.15 + z, { scale: [0.04, 0.036, 0.04] });
+  }
+  // ---- somebody is in ---- shown only while there is: a small doll's shadow in the windows, no face and nobody in particular,
+  // a row of little lamps round the board, a badge on its corner, light on the step. Never how many.
+  // Windows and badge are cells of the sheet (they are drawn in build()).
+  const cellOf = k => faceAt(3 + k), CELL = { w: FACE, h: FACE };
+  function seen(THREE, s, geo, w, h, k, x, y, z, side = 0) { written(THREE, { words: s.shown }, geo, w, h, cellOf(k), CELL, x, y, z); if (side) s.shown[s.shown.length - 1].rotateY(side * Q); }
+  function kit(THREE, T, s, { y, z, w, h }, [x, step, r, flat]) {
+    const nx = Math.round(w / 0.17), ny = Math.max(2, Math.round(h / 0.15)), lamp = (a, b) => s.only.add(T.BEAD.clone(), 0xffe066, a, y + b, z, { scale: [0.043, 0.043, 0.043] });
+    for (let i = 0; i <= nx; i++) for (const q of [-1, 1]) lamp((i / nx - 0.5) * w, q * h / 2); for (let i = 1; i < ny; i++) for (const q of [-1, 1]) lamp(q * w / 2, (i / ny - 0.5) * h);
+    const bx = w / 2 + 0.02, by = y + h / 2 + 0.03; s.only.cyl(bx, by, z + 0.045, 0.205, 0.205, 0.02, WOOD, { rx: Q, seg: 24 }); seen(THREE, s, new THREE.CircleGeometry(0.18, 26), 0.36, 0.36, 0, bx, by, z + 0.06);
+    s.only.cyl(x, 0.073, step, r, r, 0.008, 0xffeaa6, { seg: 24, scale: [1, 1, flat] });
+  }
+  // The same at my own tree (growTree, js/hall-atelier-room.js): round its board, in the window of its door, on its step.
+  function atTree(THREE, T, s) {
+    kit(THREE, T, s, { y: 1.72, z: 1.0, w: 1.2, h: 0.38 }, [0, 1.25, 0.5, 0.62]);
+    seen(THREE, s, new THREE.CircleGeometry(0.122, 22), 0.244, 0.244, 1, 0, 0.98, 1.065);
   }
   const shade = c => ((c >> 16 & 255) * 0.86 << 16) | ((c >> 8 & 255) * 0.84 << 8) | (c & 255) * 0.82;
   // A flat shape round (0, 0), w × h metres, that shows a cell of the sheet.
@@ -168,39 +218,40 @@
   }
 
   // ==================== all of it, in one mesh ====================
+  const faces = new Map();      // the pictures that have been read: the garden is built anew each time one comes into it
   function build({ THREE, tools: T, root, lane, reduced }) {
-    const places = lane.homes.slice(0, MOST), all = [...places, lane.fork, lane.more], N = all.length, n = places.length, FADE = 0.28;
-    const state = { value: Array.from({ length: N }, (_, i) => new THREE.Vector2(0, i < n ? 0 : 1)) };      // of each: how far it is gone, how bright its light is
+    const places = lane.homes.slice(0, MOST), all = [...places, lane.fork, lane.more, ...(lane.mine ? [lane.mine] : [])], N = all.length, n = places.length, FADE = 0.28;
+    const state = { value: Array.from({ length: N }, (_, i) => new THREE.Vector4(0, i < n ? 0 : 1, 0, 0)) };      // of each: how far it is gone, whether its light is on, whether somebody is in, how blank its board is
     const pos = [], col = [], part = [], index = [], C = new THREE.Color();
-    // part: which of them, whether it glows, and where on the sheet it is (x below 0: nowhere)
+    // part: which of them, what it is (1 a light, 2 there only while somebody is in), and where on the sheet it is (x below 0: nowhere)
     const take = (g, i, glows, flat) => { const p = g.attributes.position, c = g.attributes.color, u = g.attributes.uv, base = pos.length / 3; for (let k = 0; k < p.count; k++) { pos.push(p.getX(k), p.getY(k), p.getZ(k)); if (flat) col.push(1, 1, 1); else col.push(c.getX(k), c.getY(k), c.getZ(k)); part.push(i, glows, ...(flat ? [u.getX(k), u.getY(k)] : [-1, 0])); } for (const k of g.index ? g.index.array : p.array.keys()) if (g.index || k < p.count) index.push(base + k); };
     all.forEach((at, i) => {
-      const s = { lit: H.sculpt(THREE), plain: H.sculpt(THREE), glow: H.sculpt(THREE), words: [] }; if (i < n) house(THREE, T, s, i); else signpost(THREE, s, i - n);
+      const s = { lit: H.sculpt(THREE), plain: H.sculpt(THREE), glow: H.sculpt(THREE), only: H.sculpt(THREE), words: [], shown: [] }; if (i < n) house(THREE, T, s, i); else if (i < n + 2) signpost(THREE, s, i - n); else atTree(THREE, T, s);
       // Put in its place first, then lit: the sun comes from the same side for all of them.
-      for (const kind of ['lit', 'plain', 'glow']) {
+      for (const kind of ['lit', 'plain', 'glow', 'only']) {
         if (s[kind].empty) continue; const out = T.pair(), g = s[kind].geometry(), c = g.attributes.color; let k = 0; (kind === 'lit' ? out.lit : out.plain).add(g, null, at.x, 0, at.z, { ry: at.yaw, paint: () => C.fromBufferAttribute(c, k++) });
-        take(out.mesh().geometry, i, kind === 'glow' ? 1 : 0, false);
+        take(out.mesh().geometry, i, kind === 'glow' ? 1 : kind === 'only' ? 2 : 0, false);
       }
-      for (const g of s.words) { g.rotateY(at.yaw); g.translate(at.x, 0, at.z); take(g, i, 0, true); g.dispose(); }
+      for (const [list, what] of [[s.words, 0], [s.shown, 2]]) for (const g of list) { g.rotateY(at.yaw); g.translate(at.x, 0, at.z); take(g, i, what, true); g.dispose(); }
     });
     const body = T.own(new THREE.BufferGeometry()); body.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); body.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); body.setAttribute('part', new THREE.Float32BufferAttribute(part, 4)); body.setIndex(index);
 
     const canvas = H.util.canvas(SHEET.w, SHEET.h), g = canvas.getContext('2d'), map = T.own(T.texture(canvas)); let gone = false; map.addEventListener('dispose', () => { gone = true; });
     const mesh = new THREE.Mesh(body, T.ownMat('garden homes ' + N, new THREE.ShaderMaterial({
       uniforms: { state, map: { value: map } }, vertexColors: true,
-      vertexShader: `attribute vec4 part; uniform vec2 state[${N}]; varying vec3 tint; varying vec3 at; varying float gone;
-        void main() { vec2 s = state[int(part.x + .5)]; tint = mix(color, mix(vec3(.36, .235, .15), color, s.y), part.y); at = vec3(max(part.z, 0.), part.w, step(0., part.z)); gone = s.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-      fragmentShader: `uniform sampler2D map; varying vec3 tint; varying vec3 at; varying float gone;
+      vertexShader: `attribute vec4 part; uniform vec4 state[${N}]; varying vec3 tint; varying vec4 at; varying float gone;
+        void main() { vec4 s = state[int(part.x + .5)]; vec3 lit = mix(color * vec3(.8, .74, 1.05), color * vec3(1., 1.13, 1.18), s.z); tint = part.y > .5 && part.y < 1.5 ? mix(vec3(.36, .235, .15), lit, s.y) : color; at = vec4(max(part.z, 0.), part.w, step(0., part.z), part.y > 1.5 ? 0. : s.w); gone = part.y > 1.5 ? max(s.x, 1. - s.z) : s.x; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+      fragmentShader: `uniform sampler2D map; varying vec3 tint; varying vec4 at; varying float gone;
         float two(vec2 a) { a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
         float dots(vec2 a) { a = mod(floor(a), 4.); return two(a * .5) * .25 + two(a) + .03125; }
-        void main() { if (dots(gl_FragCoord.xy) < gone) discard; vec3 w = texture2D(map, at.xy).rgb; gl_FragColor = vec4(at.z > .5 ? w : tint, 1.);
+        void main() { if (dots(gl_FragCoord.xy) < gone) discard; vec3 w = mix(texture2D(map, at.xy).rgb, vec3(1., .955, .871), at.w); gl_FragColor = vec4(at.z > .5 ? w : tint, 1.);
           #include <colorspace_fragment>
         }`,
     })));
     root.add(mesh);
 
     // ---- what is written ----
-    let owners = places.map(() => null), turn = 0, known = false;
+    const owners = places.map(() => null); let known = false;
     const font = px => { g.font = `400 ${px}px ${H.FONT || 'sans-serif'}`; };
     const clear = ([x, y], cell, color) => { g.fillStyle = color; g.fillRect(x, y, cell.w, cell.h); };
     // One line as large as it fits; a long name in two, and what is longer still ends in dots.
@@ -225,18 +276,40 @@
     // A small house, drawn flat.
     function house2(x, y, s, c, door) { g.fillStyle = c; g.strokeStyle = c; g.lineJoin = 'round'; g.lineWidth = s * 0.22; g.beginPath(); g.moveTo(x - s * 0.82, y - s * 0.05); g.lineTo(x, y - s * 0.8); g.lineTo(x + s * 0.82, y - s * 0.05); g.closePath(); g.fill(); g.stroke(); g.fillRect(x - s * 0.62, y - s * 0.05, s * 1.24, s * 0.82); g.fillStyle = door; g.fillRect(x - s * 0.19, y + s * 0.25, s * 0.38, s * 0.52); }
     function post(i, text) { const [x, y] = postAt(i); clear([x, y], POST, PAPER); g.fillStyle = INK; put(fit(text, 560, 104, 66, 66), x + POST.w / 2, y + POST.h / 2); }
-    function draw() { if (gone) return; for (let i = 0; i < n; i++) { board(i); plate(i, owners[i] && owners[i].face); } post(0, tr('laneName')); post(1, tr('laneMore')); map.needsUpdate = true; }
 
     // The owner's picture; where it cannot be had (or must not be read) the first letter of the name stays.
     async function picture(url) {
-      const src = url ? safeHref(url) : null; if (!src) return null;
-      try { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = cdnUrl(src); await im.decode(); const c = H.util.canvas(FACE, FACE), s = Math.min(im.naturalWidth, im.naturalHeight); if (!s) return null; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, FACE, FACE); return c; } catch (e) { return null; }
+      const src = url ? safeHref(url) : null; if (!src) return null; if (faces.has(src)) return faces.get(src);
+      try { const im = new Image(); im.crossOrigin = 'anonymous'; im.decoding = 'async'; im.src = cdnUrl(src); await im.decode(); const c = H.util.canvas(FACE, FACE), s = Math.min(im.naturalWidth, im.naturalHeight); if (!s) return null; const q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, FACE, FACE); if (faces.size > 11) faces.delete(faces.keys().next().value); faces.set(src, c); return c; } catch (e) { return null; }
     }
+    // Somebody else moves in: the name and the picture fade to paper, the new ones come out of it. The picture is waited for a
+    // moment, so that not the letter comes first and then the face. (Not when the garden has just been made: there it is at once.)
+    const next = places.map(() => undefined), mark = places.map(() => 0); let begun = false;
+    const written1 = i => { board(i); plate(i, owners[i] && owners[i].face); map.needsUpdate = true; };
     function set(list) {
-      known = !!list && list.length > 0; const mark = ++turn, next = places.map((_, i) => { const o = (list && list[i]) || null, name = o ? String(o.name || '').replace(/\s+/g, ' ').trim() : ''; if (!o || !name) return null; const old = owners.find(q => q && q.id === o.id && q.avatar === (o.avatar || '')); return { id: o.id, name, avatar: o.avatar || '', face: old ? old.face : null }; });
-      owners = next; draw(); homes.busy = true; const words = next.map(o => (o ? o.name : '')).join('') + tr('laneName') + tr('laneMore') + tr('laneEmpty'); if (H.fontReady) H.fontReady(words).then(() => { if (mark === turn) { draw(); homes.busy = true; } }, () => {});
-      next.forEach((o, i) => { if (o && !o.face && o.avatar) picture(o.avatar).then(c => { if (!c || gone || mark !== turn) return; o.face = c; plate(i, c); map.needsUpdate = true; homes.busy = true; }); });
+      const was = known; known = !!list && list.length > 0;
+      places.forEach((_, i) => {
+        const p = (list && list[i]) || null, name = p ? String(p.name || '').replace(/\s+/g, ' ').trim() : '', o = p && name ? { id: p.id, name, avatar: p.avatar || '', face: null } : null, now = next[i] !== undefined ? next[i] : owners[i];
+        if (was === known && (now ? !!o && o.id === now.id && o.name === now.name && o.avatar === now.avatar : !o)) return;
+        const m = ++mark[i], it = () => !gone && m === mark[i], late = c => { if (c && it()) { o.face = c; if (owners[i] === o) { plate(i, c); map.needsUpdate = true; homes.busy = true; } } };
+        const face = o && o.avatar ? picture(o.avatar).then(late) : Promise.resolve(), font = H.fontReady ? H.fontReady((o ? o.name : '') + tr('laneEmpty')).catch(() => {}) : Promise.resolve();
+        if (!begun) { owners[i] = o; written1(i); state.value[i].y = o ? 1 : 0; font.then(() => { if (it()) { written1(i); homes.busy = true; } }); return; }
+        Promise.race([Promise.all([face, font]), new Promise(r => setTimeout(r, 1500))]).then(() => { if (it()) { next[i] = o; homes.busy = true; } });
+      });
     }
+    // One of us, as a shadow: a large round head with its sprout, a small body. s: half the height, about.
+    function doll(x, y, s, color, green = color) {
+      const top = y - s * 0.66, leaf = q => { g.beginPath(); g.moveTo(x, top - s * 0.06); g.bezierCurveTo(x + q * s * 0.06, top - s * 0.3, x + q * s * 0.3, top - s * 0.36, x + q * s * 0.46, top - s * 0.24); g.bezierCurveTo(x + q * s * 0.38, top - s * 0.02, x + q * s * 0.16, top + s * 0.02, x, top - s * 0.06); g.fill(); };
+      const egg = (a, b, w, h) => { g.beginPath(); g.ellipse(x + a * s, y + b * s, w * s, h * s, 0, 0, Math.PI * 2); g.fill(); };
+      g.fillStyle = green; leaf(-1); leaf(1); g.fillRect(x - s * 0.03, top - s * 0.08, s * 0.06, s * 0.2);
+      g.fillStyle = color; egg(0, -0.08, 0.66, 0.54); egg(0, 0.62, 0.36, 0.38); egg(-0.4, 0.56, 0.12, 0.2); egg(0.4, 0.56, 0.12, 0.2); egg(-0.18, 0.96, 0.15, 0.12); egg(0.18, 0.96, 0.15, 0.12);
+    }
+    function guests() {
+      const m = FACE / 2, cell = (k, color, f) => { const [x, y] = cellOf(k); g.save(); g.beginPath(); g.rect(x, y, FACE, FACE); g.clip(); clear([x, y], CELL, color); f(x + m, y + m); g.restore(); };
+      cell(0, PAPER, (x, y) => doll(x, y + 2, 70, '#e98b6d', '#6fae45')); cell(1, '#ffec9c', (x, y) => doll(x, y + 30, 84, '#9a6a48'));
+    }
+    guests(); const words = tr('laneName') + tr('laneMore'), posts = () => { if (gone) return; post(0, tr('laneName')); post(1, tr('laneMore')); map.needsUpdate = true; };
+    posts(); places.forEach((_, i) => written1(i)); if (H.fontReady) H.fontReady(words).then(posts, () => {});
 
     // ---- between the camera and my doll ----
     const boxes = all.map((at, i) => ({ at, c: Math.cos(at.yaw), s: Math.sin(at.yaw), w: i < n ? HW + OVER : 0.62, z0: i < n ? -HD - OVER : -0.2, z1: i < n ? SIGN.z + 0.05 : 0.2, tall: i < n ? 2.3 : SIZE.sign, to: 0 }));
@@ -248,15 +321,22 @@
       for (const [p, q, lo, hi] of [[ax, bx, -b.w, b.w], [ay, by, 0, b.tall], [az, bz, b.z0, b.z1]]) { const d = q - p; if (Math.abs(d) < 1e-6) { if (p < lo || p > hi) return false; continue; } const m = (lo - p) / d, k = (hi - p) / d; t0 = Math.max(t0, Math.min(m, k)); t1 = Math.min(t1, Math.max(m, k)); }
       return t0 <= t1 && t0 < 0.97;
     }
+    const inside = all.map(() => false);
     const homes = {
       busy: true, set, away: (kind, i = 0) => state.value[kind === 'sign' ? n + 1 : i].x > 0.5,
+      inside(list, mine) { places.forEach((_, i) => { inside[i] = !!(list && list[i]); }); if (N > n + 2) inside[n + 2] = !!mine; homes.busy = true; },
       update(eye, me, dt) {
-        let moving = false; const go = (v, to, over) => (reduced ? to : clamp(v + (to > v ? dt : -dt) / over, Math.min(v, to), Math.max(v, to)));
-        boxes.forEach((b, i) => { const s = state.value[i]; b.to = me && hides(b, eye, me) ? 1 : 0; const light = i < n && !owners[i] ? 0 : 1; if (s.x !== b.to) { s.x = go(s.x, b.to, FADE); moving = true; } if (s.y !== light) { s.y = go(s.y, light, 0.7); moving = true; } });
+        let moving = false; begun = true;
+        const go = (s, k, to, over) => { const v = s[k]; if (v === to) return; s[k] = reduced ? to : clamp(v + (to > v ? dt : -dt) / over, Math.min(v, to), Math.max(v, to)); moving = true; };
+        boxes.forEach((b, i) => {
+          const s = state.value[i]; go(s, 'x', i < n + 2 && me && hides(b, eye, me) ? 1 : 0, FADE);
+          if (i < n) { if (next[i] !== undefined && s.w === 1) { owners[i] = next[i]; next[i] = undefined; written1(i); } go(s, 'w', next[i] !== undefined ? 1 : 0, 0.45); go(s, 'y', owners[i] ? 1 : 0, 0.7); }
+          go(s, 'z', inside[i] && (i >= n || !!owners[i]) ? 1 : 0, 0.8);
+        });
         homes.busy = moving;
       },
-      dispose() { gone = true; turn++; },
+      dispose() { gone = true; },
     };
-    set(null); return homes;
+    return homes;
   }
 })(window.Hall);

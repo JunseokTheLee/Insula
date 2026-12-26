@@ -88,7 +88,7 @@
   const toListing = d => (d && typeof d === 'object' ? { who: ['all', 'follow', 'me'].includes(d.who) ? d.who : null, listed: d.listed === true, told: d.told === true } : null);
   // (Whom I have blocked is still somebody here: who comes after them must not depend on it.)
   function toNeighbour(d) {
-    const o = (d && d.person) || {}, id = known(o.id) ? o.id : null, name = id ? String(shownName(o) || o.name || '').slice(0, 60) : '', face = o.avatar;
+    const o = (d && d.person) || {}, id = known(o.id) ? o.id : null, name = id ? String(shownName(o) || o.name || '').slice(0, 60).trim() : '', face = o.avatar;
     return name ? { person: { id, name, avatar: typeof face === 'string' && face.length < 2000 && safeHref(face) ? face : '' } } : null;
   }
   // What the village and the letters both say of somebody else's atelier.

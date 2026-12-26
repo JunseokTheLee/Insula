@@ -46,7 +46,8 @@
 //   world.catWalk   [{ x, z }, …] 6+ free floor points
 //   world.gift      where the box for presents stands in an artist's room (js/hall-giftbox.js): { x, z, r, yaw,
 //                   stand: { x, z, yaw } }, yaw = the way its front looks, stand = where one uses it; null anywhere else
-//   world.homes     the houses of the garden's lane, [] where there is none; world.setHomes(list) says who lives there; world.sign: the
+//   world.homes     the houses of the garden's lane, [] where there is none; world.setHomes(list) says who lives there, world.setInside(list, mine)
+//                   whether somebody is in there now; world.sign: the
 //                   sign at its end, { x, z, r, stand }, or null (THE LANE, js/hall-garden-plan.js)
 //   world.letter    (in an atelier) where letters of invitation stand by the door: { x, z, w, d, h }, or null. Put there by
 //                   js/hall-atelier-letters.js; gone with the room, and whenever that is built anew
@@ -481,7 +482,7 @@
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy))); },
       get hand() { return rig.hand; }, get far() { return rig.want; },
-      openRoom, doorTo, setPlants, setHomes, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
+      openRoom, doorTo, setPlants, setHomes, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots(on, how) { if (p && p.land) p.land.showPlots(on, how); }, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
       picture(work) { const a = byWork.get(work.id); return (a && (a.sharp || a.img)) || null; },
     };
 
@@ -638,6 +639,12 @@
       if (p.land && p.land.homes) try { p.land.homes.set(lodgers.length ? p.homes.map(k => k.person) : []); } catch (e) { console.error('hall garden homes error:', e); }
     }
     function setHomes(list) { lodgers = (list || []).slice(); if (!p || !p.homes || !p.homes.length) return; lodge(); tell(); }
+    // Whether somebody is in there at the moment: in each house, and in my own atelier.
+    function setInside(list, mine) {
+      if (!p || !p.homes || !p.homes.length) return;
+      for (const k of p.homes) if (k.door) k.door.inside = !!list[k.i]; if (p.tree && p.tree.door) p.tree.door.inside = !!mine;
+      if (p.land && p.land.homes && p.land.homes.inside) p.land.homes.inside(list, !!mine);
+    }
     function doorTo(id, at) {
       const rank = p ? doorsOf(p.room, p.rooms, turnAt(at)).findIndex(r => r.id === id) : -1, it = rank < 0 ? null : p.doors.find(d => d.rank === rank); return (it && it.door) || null;
     }
