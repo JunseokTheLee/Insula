@@ -28,7 +28,7 @@
 "use strict";
 (function (H) {
   const V = H.village, P = H.gardenHomes && H.gardenHomes.parts; if (!V || !P) return;
-  H.villageHomes = { build };
+  H.villageHomes = { build, piece };
   const { clamp, rng } = H.util, { rounded, thick, arched, wedge, shade } = P, Q = Math.PI / 2, TAU = Math.PI * 2, N = V.PER;
   const { YARD, HOUSE, SPOTS, LOTS } = V;
 
@@ -138,16 +138,99 @@
     // Out of the gap, round the yard and up to the house, on both sides.
     for (const q of [-1, 1]) KINDS[i % KINDS.length].fence(THREE, s.fence, [[q * GAP, 0], [q * A, 0], [q * A, YARD.d], [q * 1.0, YARD.d], [q * 0.86, DOORWAY]], r);
   }
-  const walk = (line, step, f) => { for (let i = 1; i < line.length; i++) { const [a, b] = line[i - 1], [c, d] = line[i], long = Math.hypot(c - a, d - b), n = Math.max(1, Math.round(long / step)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; f(a + (c - a) * t, OUT - (b + (d - b) * t), Math.atan2(d - b, c - a), long / n, i === 1 && !k); } } };
-  // A low wall of field stones, warm ones.
+  // Along a line of [u, d], in steps of about `step`. f(x, z, turn, how long the step is, end: the first or last of all, front: along the street)
+  const walk = (line, step, f) => { for (let i = 1; i < line.length; i++) { const [a, b] = line[i - 1], [c, d] = line[i], long = Math.hypot(c - a, d - b), last = line.length - 1, front = i === 1 || i === last, one = typeof step === 'function' ? step(front) : step, n = Math.max(1, Math.round(long / one)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; f(a + (c - a) * t, OUT - (b + (d - b) * t), Math.atan2(d - b, c - a), long / n, (i === 1 && !k) || (i === last && k === n - 1), front); } } };
+  // Where the posts of a fence stand, about `every` metres, and one in each corner: [x, z].
+  const posts = (line, every) => { const out = []; line.forEach(([c, d], i) => { if (i) { const [a, b] = line[i - 1], n = Math.max(1, Math.round(Math.hypot(c - a, d - b) / every)); for (let k = 1; k < n; k++) out.push([a + (c - a) * k / n, OUT - (b + (d - b) * k / n)]); } out.push([c, OUT - d]); }); return out; };
+  // From one post to the next: f(x, z of the middle, turn, how far, from, to)
+  const spans = (list, f) => { for (let i = 1; i < list.length; i++) { const [a, b] = list[i - 1], [c, d] = list[i]; f((a + c) / 2, (b + d) / 2, Math.atan2(b - d, c - a), Math.hypot(c - a, d - b), list[i - 1], list[i]); } };
+  // What a yard has that nobody has chosen a fence for: a low wall of field stones, warm ones, …
   function stones(THREE, o, line, r) {
     const TONE = [0xdcc6a6, 0xcfb691, 0xe6d4b8, 0xc9ae8b, 0xd6bfa6]; let k = 0;
     walk(line, 0.31, (x, z, turn, w, end) => { const h = end ? 0.23 : 0.17 + r() * 0.03, put = (x, y, z, a, b, c) => o.add(lump(THREE), TONE[k++ % 5], x, y, z, { ry: turn, rz: (r() - 0.5) * 0.3, scale: [a, b, c] }); put(x, h * 0.72, z, w * 0.62, h, 0.15); if (!end) put(x + Math.cos(turn) * w * 0.5, 0.31 + r() * 0.02, z - Math.sin(turn) * w * 0.5, w * (0.4 + r() * 0.12), 0.095, 0.12); });
   }
-  // Little boards on two rails.
+  // … or little boards on two rails.
   function pickets(THREE, o, line) {
     let k = 0; for (let i = 1; i < line.length; i++) { const [a, b] = line[i - 1], [c, d] = line[i]; for (const y of [0.13, 0.27]) o.box((a + c) / 2, y, OUT - (b + d) / 2, Math.hypot(c - a, d - b), 0.035, 0.03, 0xeed3a4, { ry: Math.atan2(d - b, c - a) }); }
     walk(line, 0.255, (x, z, turn, w, end) => { const h = end ? 0.42 : 0.35 + (k++ % 2) * 0.035; if (end) { o.box(x, h / 2 - 0.02, z, 0.1, h, 0.1, WOOD, { ry: turn }); return; } const p = new THREE.Shape(); p.moveTo(-0.058, 0); p.lineTo(0.058, 0); p.lineTo(0.058, h - 0.05); p.lineTo(0.028, h); p.lineTo(-0.028, h); p.lineTo(-0.058, h - 0.05); p.closePath(); o.add(new THREE.ExtrudeGeometry(p, { depth: 0.045, bevelEnabled: false }).translate(0, 0, -0.0225), CREAM, x, -0.01, z, { ry: turn }); });
+  }
+
+  // ---- the six fences and five paths one can choose (kinds 'fence' and 'steps' of js/hall-yard-plan.js) ---- none higher than 0.45
+  // They are as light as can be, for a village has 180 m of fence: some 90 to 260 triangles a metre, more of them along the street.
+  const board = (THREE, a, spring, depth) => { const p = new THREE.Shape(); p.moveTo(-a, 0); p.lineTo(a, 0); p.lineTo(a, spring); p.absarc(0, spring, a, 0, 2 * Q, false); p.lineTo(-a, 0); return thick(THREE, p, depth, 4); };
+  // A flower of five round petals that looks out over the street (turn) and up a little; from behind it is not there.
+  function flower(THREE, o, petal, heart, x, y, z, r, turn) {
+    const g = new THREE.BufferGeometry(), at = [0, 0, 0.12], index = []; for (let i = 0; i < 15; i++) { const t = (i / 3 | 0) * TAU / 5 + [-0.63, -0.3, 0.3][i % 3], k = i % 3 ? 1 : 0.58; at.push(Math.sin(t) * k, Math.cos(t) * k, i % 3 ? 0.1 : 0); index.push(0, (i + 1) % 15 + 1, i + 1); }
+    g.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(at.map((_, i) => (i % 3 === 2 ? 1 : 0)), 3)); g.setIndex(index); const how = { rx: -0.5, ry: turn, scale: [r, r, r] }; o.add(g, petal, x, y, z, how);
+    o.add(new THREE.CircleGeometry(0.33, 6), heart, x + Math.sin(turn) * r * 0.2, y + r * 0.12, z + Math.cos(turn) * r * 0.2, how);
+  }
+  const FENCES = {
+    // Two slack ropes from post to post, with a knot at each.
+    fence_rope(THREE, o, line) {
+      const list = posts(line, 0.86); for (const [x, z] of list) { o.cyl(x, 0.2, z, 0.045, 0.056, 0.4, WOOD, { seg: 8, open: true }); o.add(lump(THREE), 0xdca566, x, 0.4, z, { scale: [0.056, 0.04, 0.056] }); for (const y of [0.17, 0.32]) o.cyl(x, y, z, 0.063, 0.063, 0.035, 0xf7e8cb, { seg: 7, open: true }); }
+      spans(list, (x, z, turn, w, [a, b], [c, d]) => { for (const [y, low] of [[0.32, 0.075], [0.17, 0.06]]) o.tube([[a, y, b], [(a * 3 + c) / 4, y - low * 0.75, (b * 3 + d) / 4], [x, y - low, z], [(a + c * 3) / 4, y - low * 0.75, (b + d * 3) / 4], [c, y, d]], 0.017, 0xf3dfba, { seg: 4, along: 7 }); });
+    },
+    // Boards with round heads that rise and fall like small waves.
+    fence_picket(THREE, o, line) {
+      const list = posts(line, 1.16); for (const [x, z] of list) { o.box(x, 0.2, z, 0.085, 0.4, 0.085, 0xfffaf2); o.add(lump(THREE), 0xffffff, x, 0.425, z, { scale: [0.055, 0.05, 0.055] }); }
+      spans(list, (x, z, turn, w) => {
+        for (const y of [0.115, 0.25]) o.box(x, y, z, w - 0.06, 0.036, 0.026, 0xf6e8d2, { ry: turn }); const n = Math.max(1, Math.round((w - 0.1) / 0.165));
+        for (let k = 0; k < n; k++) { const e = (k + 0.5) / n - 0.5, u = e * (w - 0.08), h = 0.295 + 0.075 * Math.cos(e * TAU); o.add(board(THREE, 0.052, h - 0.052, 0.022), 0xffffff, x + Math.cos(turn) * u + Math.sin(turn) * 0.013, 0, z - Math.sin(turn) * u + Math.cos(turn) * 0.013, { ry: turn }); }
+      });
+    },
+    // Two logs lie between short thick ones; where they are cut the wood is light.
+    fence_log(THREE, o, line) {
+      const BROWN = [0xb87f4c, 0xc68d58, 0xab7443], list = posts(line, 0.98); let k = 0;
+      const log = (x, y, z, r, long, c, how) => { o.cyl(x, y, z, r, r, long, c, { seg: 8, open: true, ...how }); };
+      list.forEach(([x, z], i) => { const h = 0.37 + (i % 2) * 0.05; log(x, h / 2, z, 0.075, h, BROWN[i % 3]); o.cyl(x, h - 0.004, z, 0.052, 0.076, 0.022, 0xf3d6a4, { seg: 8 }); });
+      spans(list, (x, z, turn, w) => { for (const [y, r] of [[0.115, 0.05], [0.255, 0.043]]) log(x, y, z, r, w - 0.1, BROWN[k++ % 3], { ry: turn, rz: Q }); });
+    },
+    // As round the fields of Jeju: black stones laid upon each other with nothing between them but the wind, and something green at their foot.
+    fence_stone(THREE, o, line, r) {
+      const TONE = [0x8a7f78, 0x786d67, 0x9a8e85, 0x6f655f]; let k = 0;
+      walk(line, 0.27, (x, z, turn, w, end, front) => {
+        const c = Math.cos(turn), s = Math.sin(turn), put = (u, y, a, b, d) => o.add(lump(THREE), TONE[(k++ * 5 + (r() * 2 | 0)) % 4], x + c * u, y, z - s * u, { ry: turn + (r() - 0.5) * 0.3, rz: (r() - 0.5) * 0.5, scale: [a, b, d] });
+        put(0, 0.12, w * 0.57, 0.14 + r() * 0.025, 0.14); if (!end || w < 0.2) put(w * 0.5, 0.315, w * (0.46 + r() * 0.1), 0.108 + r() * 0.012, 0.115); else put(0, 0.32, w * 0.44, 0.1, 0.115);
+        if (k % (front ? 3 : 7) === 0) o.add(lump(THREE), GREEN[k % 3], x + s * 0.13 + c * 0.06, 0.05, z + c * 0.13 - s * 0.06, { scale: [0.075, 0.075, 0.05] });
+      });
+    },
+    // Small round bushes shoulder to shoulder, with white and yellow flowers in them.
+    fence_hedge(THREE, o, line, r) {
+      const LEAF = [0x8fc45a, 0x7fb84e, 0x9dcf66, 0x88bf54]; let k = 0;
+      walk(line, front => (front ? 0.26 : 0.31), (x, z, turn, w, end, front) => {
+        const c = Math.cos(turn), s = Math.sin(turn), h = 1 + (r() - 0.5) * 0.14 + (end ? 0.08 : 0), low = LEAF[k % 4], top = LEAF[(k + 2) % 4];
+        o.lathe([[0.8, 0], [1, 0.14], [0.86, 0.27], [0.42, 0.365], [0.001, 0.385]], null, x, 0, z, { seg: front ? 9 : 8, ry: turn, scale: [w * 0.66, h, 0.165], paint: (a, y) => (y > 0.25 ? top : low) });
+        for (let n = 0; n < (front ? 2 : k % 2); n++) { const e = n || (!front && k % 4 === 1) ? 1 : -1, u = (r() - 0.5) * w * 0.8, y = 0.13 + r() * 0.14; flower(THREE, o, (k + n) % 3 ? 0xfffaf0 : 0xffd76e, (k + n) % 3 ? 0xf4b83c : 0xf49a5c, x + c * u + s * e * 0.165, y, z - s * u + c * e * 0.165, 0.047, turn + (e < 0 ? 2 * Q : 0)); } k++;
+      });
+    },
+    // A white rail that one hardly sees for all the flowers on it.
+    fence_flower(THREE, o, line, r) {
+      const PETAL = [0xff9ec4, 0xffd76e, 0xfffaf0, 0xf49a86, 0xc9b0ea], list = posts(line, 0.9); let k = 0;
+      for (const [x, z] of list) { o.box(x, 0.17, z, 0.06, 0.34, 0.06, CREAM); o.add(lump(THREE), 0xffffff, x, 0.36, z, { scale: [0.045, 0.04, 0.045] }); }
+      spans(list, (x, z, turn, w) => { o.box(x, 0.26, z, w, 0.04, 0.035, CREAM, { ry: turn }); o.box(x, 0.12, z, w, 0.035, 0.03, 0xf6e8d2, { ry: turn }); });
+      walk(line, front => (front ? 0.17 : 0.28), (x, z, turn, w, end, front) => {
+        const c = Math.cos(turn), s = Math.sin(turn), sway = Math.sin(k * 1.35) * 0.03, bed = (u, y, e, color, size) => { const p = PETAL[color % 5]; flower(THREE, o, p, color % 5 === 1 ? 0xfffaf0 : 0xffc24a, x + c * u + s * e, y, z - s * u + c * e, size, turn + (e < 0 ? 2 * Q : 0)); };
+        o.add(lump(THREE), GREEN[k % 3], x, 0.265 + sway, z, { ry: turn, scale: [w * 0.66, 0.085, 0.09] }); if (front || k % 2) bed((r() - 0.5) * w * 0.6, 0.285 + sway + r() * 0.05, 0.095, k, 0.078); if (front || k % 2 === 0) bed((r() - 0.5) * w * 0.6, 0.285 + sway + r() * 0.05, -0.09, k + 2, 0.074); if (front && k % 2 === 0) bed(0, 0.13 + r() * 0.05, 0.03, k / 2 + 3 | 0, 0.055); k++;
+      });
+    },
+  };
+  // On the way to a door, from `a` metres behind the gap to `b`: flat, at most 0.05 high, 0.9 wide. put(side, d) as in a yard.
+  const STEPS = {
+    steps_round(THREE, o, a, b, r) { along(a, b, 0.56, (d, n) => { const w = 0.25 + r() * 0.03, x = (n % 2 ? 0.07 : -0.07); o.lathe([[w * 1.08, 0], [w * 1.04, 0.03], [w * 0.9, 0.046], [0.001, 0.046]], [0xf6e0c0, 0xf3cdb4, 0xefe3cb][n % 3], x, 0, OUT - d, { seg: 15, ry: r() * 6, scale: [1.1, 1, 0.9] }); o.lathe([[w * 0.62, 0.046], [w * 0.55, 0.0495], [0.001, 0.0495]], [0xfff0d8, 0xfbdfca, 0xfbf3e0][n % 3], x, 0, OUT - d, { seg: 13, scale: [1.1, 1, 0.9] }); }); },
+    steps_wood(THREE, o, a, b, r) { for (const q of [-1, 1]) o.box(q * 0.25, 0.012, OUT - (a + b) / 2, 0.06, 0.024, b - a, BARK); along(a, b, 0.235, (d, n) => { const w = 0.72 + (r() - 0.5) * 0.07; o.box(0, 0.032, OUT - d, w, 0.028, 0.185, [0xd9a263, 0xcf9455, 0xe2b074][n % 3], { ry: (r() - 0.5) * 0.06 }); for (const q of [-1, 1]) o.cyl(q * 0.25, 0.048, OUT - d, 0.014, 0.014, 0.004, 0x9a6a3e, { seg: 6 }); }); },
+    steps_petal(THREE, o, a, b, r) { along(a, b, 0.56, (d, n) => { const p = new THREE.Shape(), x = n % 2 ? 0.07 : -0.07, w = 0.215; for (let i = 0; i < 30; i++) { const t = i * TAU / 30, k = w * (1 + 0.24 * Math.abs(Math.cos(t * 2.5)) ** 0.8 * 1.35 - 0.1); p[i ? 'lineTo' : 'moveTo'](Math.cos(t) * k, Math.sin(t) * k); } p.closePath(); o.add(new THREE.ExtrudeGeometry(p, { depth: 0.04, bevelEnabled: false }).rotateX(-Q), [0xffc4d3, 0xfff3dc, 0xdccbf3][n % 3], x, 0.002, OUT - d, { ry: n * 0.6 + r() * 0.3 }); o.cyl(x, 0.042, OUT - d, 0.066, 0.075, 0.014, 0xffd76e, { seg: 11 }); }); },
+    // Two lie side by side, the next row is moved by half a brick.
+    steps_brick(THREE, o, a, b, r) { const W = 0.78, TONE = [0xe59a7c, 0xd98869, 0xeeb196, 0xdf9072]; o.box(0, 0.01, OUT - (a + b) / 2, W + 0.05, 0.02, b - a, 0xf3dfc2); let k = 0; along(a, b, 0.148, (d, n) => { const cut = n % 2 ? [[-0.325, 0.13], [-0.13, 0.26], [0.13, 0.26], [0.325, 0.13]] : [[-0.26, 0.26], [0, 0.26], [0.26, 0.26]]; for (const [x, w] of cut) o.box(x, 0.022, OUT - d, w - 0.02, 0.036, 0.126, TONE[(k++ * 7 + (r() * 2 | 0)) % 4]); }); },
+    // Pale stones with a paw pressed into each, left and right, on the way to the door.
+    steps_paw(THREE, o, a, b, r) { along(a, b, 0.5, (d, n) => { const q = n % 2 ? 1 : -1, x = q * 0.115, z = OUT - d, turn = -q * 0.12, c = Math.cos(turn), s = Math.sin(turn), pad = (u, v, w, h) => o.cyl(x + c * u + s * v, 0.044, z - s * u + c * v, w * 0.86, w, 0.012, 0xe39a86, { seg: 9, ry: turn, scale: [1, 1, h] }); o.lathe([[0.235, 0], [0.225, 0.03], [0.195, 0.042], [0.001, 0.042]], n % 2 ? 0xfaeacf : 0xf5dfc4, x, 0, z, { seg: 14, ry: r() * 6 }); pad(0, 0.055, 0.085, 0.8); for (const [u, v] of [[-0.115, -0.025], [-0.043, -0.1], [0.043, -0.1], [0.115, -0.025]]) pad(u, v, 0.036, 1.15); }); },
+  };
+  const along = (a, b, step, f) => { const n = Math.max(1, Math.round((b - a) / step)); for (let k = 0; k < n; k++) f(a + (b - a) * (k + 0.5) / n, k); };
+
+  // One metre of a fence or of a path, by itself, for its picture in the shop: along x, front toward +z, standing on y 0.
+  function piece(THREE, key) {
+    const s = H.sculpt(THREE), g = new THREE.Group(); let m = null;
+    if (FENCES[key]) { FENCES[key](THREE, s, [[-0.5, OUT], [0.5, OUT]], rng(41)); m = s.mesh(); } else if (STEPS[key]) { STEPS[key](THREE, s, OUT - 0.5, OUT + 0.5, rng(41)); m = s.mesh(); m.rotation.y = -Q; } else return null;
+    g.add(m); return g;
   }
 
   // ---- an empty lot ---- stitches in its corners, no more
