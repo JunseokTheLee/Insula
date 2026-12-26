@@ -1,6 +1,6 @@
 // Hall.atelierData — ateliers as the database knows them (2026-12-25): what
 // js/hall-atelier-plan.js, "THE FUNCTIONS", promises, got from the functions
-// of supabase/updates/0070_atelier.sql. No drawing. Needs supabase-client.js,
+// of supabase/updates/0070_atelier.sql and 0078_atelier_village.sql. No drawing. Needs supabase-client.js,
 // common.js, auth.js, i18n, hall-core.js, hall-atelier-plan.js, hall-data.js.
 //
 // Every function resolves, none rejects. While the site option atelierEnabled
@@ -19,6 +19,10 @@
 //   buy              reason 'fruits' (too few) | 'full' (H.atelierPlan.SAME of it, or it is free: everybody has just one) |
 //                    'none' (there is no such thing)
 //   hang             reason 'signin' | 'closed' | 'today' (enough for one day in this atelier) | 'full' (the album) | 'off' | 'error'
+//   mine()           also village: { who, listed, told }, or null while there is no village
+//   village(anew)    missing: true = there is no village (its option is off, or 0078 has not been applied): show nothing of it. An
+//                    answer is remembered for a minute; village(true) asks again. After it look() knows those homes, too
+//   list(on)         reason 'signin' | 'off' | 'error'
 //   photos(id, all)  those for the wall, and .more: there are others; with all, every one. null when they could not be read. Not those of people I have blocked
 "use strict";
 (function (H) {
@@ -27,20 +31,20 @@
   const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   const plan = () => H.atelierPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.atelierData = { there, mine, visit, look, save, open, buy, sell, photos, hang, unhang };
+  H.atelierData = { there, mine, visit, look, save, open, buy, sell, photos, hang, unhang, hasVillage, village, list };
 
   // ---------- asking ----------
   // { data }, { off: true }: there are no ateliers, or { lost: true }: ask again another time.
   let absent = false;
+  const LATER = ['atelier_sell', 'atelier_village', 'atelier_list'], unknown = new Set();       // came with later files: without them there are ateliers all the same
   async function ask(fn, args) {
     if (H.mock) { if (!H.atelierServer) return { off: true }; try { return { data: await H.atelierServer(fn, args || {}) }; } catch (e) { console.error('atelier mock error:', e); return { lost: true }; } }
-    if (absent) return { off: true };
+    if (absent || unknown.has(fn)) return { off: true };
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
     try {
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
-      // Selling came later (updates/0071_game_fruits.sql): without it there are ateliers all the same.
-      if (isSchemaMismatchError(error) && fn === 'atelier_sell') return { off: true };
+      if (isSchemaMismatchError(error) && LATER.includes(fn)) { unknown.add(fn); return { off: true }; }
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0070_atelier.sql has not been applied, no ateliers'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
@@ -62,6 +66,12 @@
     const o = d && typeof d === 'object' ? d : {}, id = known(o.id) ? o.id : null;
     return { id, name: !id || isUserBlocked(id) ? '' : String(shownName(o) || o.name || '').slice(0, 60) };
   }
+  const toListing = d => (d && typeof d === 'object' ? { who: ['all', 'follow', 'me'].includes(d.who) ? d.who : null, listed: d.listed === true, told: d.told === true } : null);
+  function toHome(d) {
+    const o = d && typeof d === 'object' ? d : {}, person = toPerson(o.person); if (!person.name || person.id === me.id) return null;
+    const at = Date.parse(o.at) ? o.at : null, face = o.person.avatar, avatar = typeof face === 'string' && face.length < 2000 && safeHref(face) ? face : '';
+    return { person: { ...person, avatar }, things: whole(o.things, 0), level: Math.min(plan().LEVELS.length, Math.max(1, whole(o.level, 1))), photos: whole(o.photos, 0), at, follow: o.follow === true };
+  }
   function toPhoto(d) {
     if (!d || typeof d !== 'object' || !whole(d.id, 0) || !d.scene || typeof d.scene !== 'object' || d.scene.v !== 1) return null;
     const by = toPerson(d.by); if (by.id && isUserBlocked(by.id)) return null;
@@ -82,7 +92,7 @@
   // ---------- ateliers ----------
   async function there() { try { return !!await enabled() && !(await ask('atelier_look', { p_owners: [] })).off; } catch (e) { return false; } }
   async function mine({ enter = false } = {}) {
-    const r = await act('atelier_me', { p_enter: enter }, d => ({ state: toState(d.state), owned: toOwned(d.owned), fruits: whole(d.fruits, null), first: d.first === true, gift: d.gift && whole(d.gift.fruits, 0) ? { fruits: whole(d.gift.fruits, 0), key: String(d.gift.key || '') } : null }));
+    const r = await act('atelier_me', { p_enter: enter }, d => ({ state: toState(d.state), owned: toOwned(d.owned), fruits: whole(d.fruits, null), first: d.first === true, village: toListing(d.village), gift: d.gift && whole(d.gift.fruits, 0) ? { fruits: whole(d.gift.fruits, 0), key: String(d.gift.key || '') } : null }));
     return { ...r, ok: r.ok && !!r.state, signedIn: r.reason !== 'signin', off: r.reason === 'off' };
   }
   async function visit(ownerId) {
@@ -106,10 +116,33 @@
     return out;
   }
 
+  // ---------- the village ----------
+  // Known without asking the database: 0078 switches the option on itself.
+  function hasVillage(settings) { return !!settings && (H.mock ? !!H.mockVillage : settings.atelierVillage === true && settings.atelierEnabled === true && settings.hallEnabled !== false && !absent && !unknown.has('atelier_village')); }
+  let seen = null, turn = 0;                         // seen: { at, by, answer }. turn: one more whenever what is on its way is out of date
+  const forget = () => { seen = null; turn++; };
+  async function village(anew = false) {
+    const no = more => ({ ok: false, homes: [], me: null, missing: false, ...more });
+    try {
+      if (!await enabled() || !hasVillage(await getSiteSettings())) return no({ missing: true });
+      const by = me.id, t = Date.now(), n = turn, own = l => l.filter(h => !isUserBlocked(h.person.id));
+      if (!anew && seen && seen.by === by && t - seen.at < LOOK_FOR) return { ...seen.answer, homes: own(seen.answer.homes) };
+      const { data, off } = await ask('atelier_village'); if (!data) return no({ missing: !!off });
+      if (data.ok !== true) return no({ missing: data.reason === 'off' });
+      const homes = (Array.isArray(data.homes) ? data.homes : []).map(toHome).filter(Boolean).slice(0, 40), answer = { ok: true, homes, me: toListing(data.me), missing: false };
+      if (by !== me.id) return no(); if (n === turn) { seen = { at: t, by, answer }; for (const h of homes) told.set(h.person.id, { at: t, by, may: true }); }
+      return { ...answer, homes: homes.slice() };
+    } catch (e) { console.error('atelier village error:', e); return no(); }
+  }
+  async function list(on) {
+    if (!hasVillage(await getSiteSettings())) return { ok: false, me: null, reason: 'off' };
+    forget(); const r = await act('atelier_list', { p_on: !!on }, d => ({ me: toListing(d.me) })); forget(); return { ok: r.ok, me: r.me || null, reason: r.reason };
+  }
+
   // ---------- my own ----------
   const withState = d => ({ state: toState(d.state) });
   function save({ things, wall, floor }) { return act('atelier_save', { p_things: things, p_wall: wall, p_floor: floor }, withState); }
-  function open(to) { return act('atelier_open', { p_who: to }, withState); }
+  function open(to) { forget(); return act('atelier_open', { p_who: to }, withState).finally(forget); }
   // The same ticket is never paid twice, so after a lost answer asking again is the way to find out.
   async function buy(key, ticket) {
     const go = () => act('atelier_buy', { p_key: key, p_ticket: ticket }, d => ({ owned: d.owned ? toOwned(d.owned) : null, fruits: whole(d.fruits, null) }));
