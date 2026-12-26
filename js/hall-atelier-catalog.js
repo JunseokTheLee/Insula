@@ -9,8 +9,12 @@
 //   low     0.5 m or lower: nothing to look over
 //   over    a wall thing that goes round a window (nothing else may cover one)
 //   cat     [x, y, z] where a cat lies on it, in the thing's own space (front +z)
+//   flat    one walks over it
 //   say     [ko, en] a line on what it is, for things not everybody knows; shown
 //           where one looks at it alone. Only what is sure
+//
+// Kinds 'yard', 'fence' and 'steps' are for the yard of one's house and cannot
+// stand in the atelier (window.atelierIndoors).
 //
 // The names sit here in both languages, as in js/hall-catalog.js.
 //
@@ -137,6 +141,34 @@
     ['cat_tunnel', 'floor', 'play', 26, '고양이 터널', 'Cat tunnel', 1.2, 0.54, 0.52, { cat: [0, 0.035, 0] }],
     ['cat_scratcher', 'floor', 'play', 20, '긁는 기둥', 'Scratching post', 0.46, 0.46, 0.79, {}],
     ['cat_perch', 'wall', 'wall', 22, '창가 고양이 선반', 'Window perch for the cat', 0.66, 0.34, 0.34, { cat: [0, 0.09, 0.17] }],
+    // ---- for the yard before one's house in the village (js/hall-yard-plan.js; updates/0099_yards.sql) ----
+    ['parasol_table', 'yard', 'yard', 48, '파라솔 테이블', 'Parasol table', 1.7, 1.1, 2, { seats: 2 }],
+    ['swing_bench', 'yard', 'yard', 64, '그네 벤치', 'Swing bench', 1.7, 0.9, 1.8, { seats: 2 }],
+    ['bench_log', 'yard', 'yard', 18, '통나무 벤치', 'Log bench', 1.2, 0.42, 0.44, { seats: 2 }],
+    ['jangdok', 'yard', 'yard', 30, '장독대', 'Jars on a stone ledge', 1.1, 0.8, 0.72, {}],
+    ['pond_small', 'yard', 'yard', 58, '작은 연못', 'Little pond', 1.3, 1.1, 0.2, { low: true }],
+    ['bird_table', 'yard', 'yard', 22, '새 모이대', 'Bird table', 0.44, 0.44, 1.25, {}],
+    ['pinwheel', 'yard', 'yard', 12, '바람개비', 'Pinwheel', 0.3, 0.2, 1, {}],
+    ['mailbox', 'yard', 'yard', 20, '우체통', 'Letter box', 0.36, 0.36, 1.1, {}],
+    ['cat_hut', 'yard', 'yard', 36, '마당 고양이 집', 'Cat hut', 0.8, 0.7, 0.75, {}],
+    ['garden_lamp', 'yard', 'yard', 24, '마당 등불', 'Garden lamp', 0.3, 0.3, 1.2, {}],
+    ['campfire', 'yard', 'yard', 40, '모닥불', 'Campfire', 0.9, 0.9, 0.5, { low: true }],
+    ['picnic_mat', 'yard', 'yard', 16, '소풍 돗자리', 'Picnic mat', 1.5, 1.1, 0.06, { flat: true }],
+    ['flower_cart', 'yard', 'yard', 32, '꽃수레', 'Flower cart', 0.6, 1.1, 0.8, {}],
+    ['clothesline', 'yard', 'yard', 28, '빨랫줄', 'Washing line', 1.7, 0.4, 1.5, {}],
+    ['stone_cat', 'yard', 'yard', 26, '돌고양이', 'Stone cat', 0.4, 0.4, 0.6, {}],
+    // its fence and its stepping stones: one each, drawn by js/hall-village-homes.js; w is a metre of it
+    ['fence_rope', 'fence', 'front', 18, '밧줄 울타리', 'Rope fence', 1, 0.1, 0.42, {}],
+    ['fence_picket', 'fence', 'front', 22, '하얀 나무 울타리', 'White picket fence', 1, 0.1, 0.42, {}],
+    ['fence_log', 'fence', 'front', 26, '통나무 울타리', 'Log fence', 1, 0.1, 0.42, {}],
+    ['fence_stone', 'fence', 'front', 30, '제주 돌담', 'Jeju stone wall', 1, 0.12, 0.42, {}],
+    ['fence_hedge', 'fence', 'front', 30, '초록 산울타리', 'Green hedge', 1, 0.12, 0.42, {}],
+    ['fence_flower', 'fence', 'front', 38, '꽃 울타리', 'Flower fence', 1, 0.12, 0.42, {}],
+    ['steps_round', 'steps', 'front', 14, '둥근 디딤돌', 'Round stepping stones', 1, 0.5, 0.05, {}],
+    ['steps_wood', 'steps', 'front', 14, '나무 발판', 'Wooden steps', 1, 0.5, 0.05, {}],
+    ['steps_petal', 'steps', 'front', 18, '꽃잎 디딤돌', 'Petal stones', 1, 0.5, 0.05, {}],
+    ['steps_brick', 'steps', 'front', 20, '벽돌 길', 'Brick path', 1, 0.5, 0.05, {}],
+    ['steps_paw', 'steps', 'front', 20, '고양이 발자국 돌', 'Paw stones', 1, 0.5, 0.05, {}],
   ];
   const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, cat: null, say: null, ...more, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
@@ -144,7 +176,9 @@
   // The tabs of the shop, in this order: [group, icon].
   window.ATELIER_GROUPS = Object.freeze([['seat', 'sit'], ['table', 'drink'], ['bed', 'heart'], ['shelf', 'hanger'], ['art', 'palette'], ['light', 'sun'], ['plant', 'sprout'], ['play', 'puzzle'], ['wall', 'picture'], ['rug', 'flower'], ['surface', 'home']]);
   // Its ?v= is part of the address: raise it when the sheet is made again.
-  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=3', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
+  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=3', cols: 10, rows: 11, cell: 128 });
+  // What the atelier itself can hold.
+  window.atelierIndoors = item => !!item && ['floor', 'wall', 'rug', 'paper', 'boards'].includes(item.kind);
   window.atelierItem = key => byKey.get(key) || null;
   window.atelierItemName = key => { const i = byKey.get(key); return i ? (window.CURRENT_LANG === 'ko' ? i.ko : i.en) : ''; };
   window.atelierItemSay = key => { const i = byKey.get(key); return i && i.say ? i.say[window.CURRENT_LANG === 'ko' ? 0 : 1] : ''; };
