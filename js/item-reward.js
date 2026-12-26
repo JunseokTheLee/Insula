@@ -93,7 +93,8 @@ async function showItemReward(box, claim) {
   const line = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; body.append(p); };
   line('item-reward-kicker', tr(r.already ? 'itemRewardAlready' : { snack: r.tier === 3 ? 'itemRewardSnackSpecial' : 'itemRewardSnack', cat: 'itemRewardCat' }[slot] || (r.tier === 3 ? 'itemRewardSpecial' : 'itemRewardNew')));
   line('item-reward-name', hallItemName(r.key));
-  line('item-reward-hint', tr({ snack: 'itemRewardSnackHint', cat: 'itemRewardCatHint' }[slot] || 'itemRewardWearHint'));
+  // What the thing is, where that is worth a word, instead of what to do with it: the button says that.
+  line('item-reward-hint', (window.hallItemNote && hallItemNote(r.key)) || tr({ snack: 'itemRewardSnackHint', cat: 'itemRewardCatHint' }[slot] || 'itemRewardWearHint'));
   const go = document.createElement('a'); go.className = 'item-reward-link';
   // ?closet opens the wardrobe on arrival (js/hall.js).
   go.href = `/${CURRENT_LANG}/hall${wear ? '?closet' : ''}`;

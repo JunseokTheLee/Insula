@@ -103,6 +103,17 @@
     yule_log:        [0.74, b => { puff(b, 0, 390, 0.2); lick(b, 0.15, 520, 0.14); pop(b, 0.32, 880, 0.08); }],
     // Blown on, sipped, and a marshmallow bumps against the lip.
     cocoa_marsh:     [0.75, b => { b.grain(0, 0.15, [1000, 1600], 0.11, 1.1, 0.05); gulp(b, 0.15, 560, 0.2); puff(b, 0.31, 640, 0.09); pop(b, 0.41, 1050, 0.06); }],
+    // ---- Jeju ----
+    // Chewy: a soft bite, then it stretches and lets go.
+    omegi_tteok:     [0.7, b => { puff(b, 0, 400, 0.18); b.note(0.13, 0.19, [420, 620, 480], 0.15, 0.03); pop(b, 0.36, 760, 0.09); }],
+    // Through the thin pancake to the radish.
+    bing_tteok:      [0.8, b => { puff(b, 0, 470, 0.17); crumbs(b, 0.1, 4, 0.05, 1900, 0.17, 0.044); pop(b, 0.35, 900, 0.07); }],
+    // A light crackle of puffed rice, sweet at the end.
+    gwajeul:         [1.18, b => { crumbs(b, 0, 7, 0.038, 2900, 0.27, 0.04); b.note(0.31, 0.1, [1175, 1320], 0.08, 0.01); pop(b, 0.42, 1320, 0.05); }],
+    // Ice against the glass, then a long cool swallow.
+    bori_gaeyeok:    [0.72, b => { b.note(0, 0.06, [1976, 1950], 0.07, 0.002, 'triangle'); b.note(0.055, 0.06, [2349, 2320], 0.05, 0.002, 'triangle'); gulp(b, 0.12, 470, 0.2); gulp(b, 0.29, 410, 0.17); pop(b, 0.46, 700, 0.06); }],
+    // Blown on first: it is hot.
+    dangyuja_tea:    [0.74, b => { b.grain(0, 0.17, [900, 1500], 0.12, 1.1, 0.06); gulp(b, 0.18, 590, 0.19); b.note(0.34, 0.16, [784, 988], 0.07, 0.03); }],
   };
   const TYPE_SOUND = { drink: 'milk_banana', bite: 'cookie', sweet: 'ice_cream' };
   const has = key => typeof key === 'string' && Object.prototype.hasOwnProperty.call(RECIPES, key);

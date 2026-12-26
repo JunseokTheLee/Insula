@@ -52,10 +52,11 @@
     macaron: ['#b9a2ec', '#ffb3c7'], lollipop: ['#ff7f93', '#7fcdf0'], candy: ['#6fc7e8', '#ff9fb4'], cotton_candy: ['#ffa9cf', '#a9d8ff'],
     jelly: ['#7fd08a', '#ff8f8f'], chocolate: ['#a9714c', '#ffc2a8'], ice_cream: ['#ffb7c4', '#a8e0cf'],
     gingerbread: ['#d9954f', '#f4604f'], candy_cane: ['#f0524f', '#ffc4c0'], yule_log: ['#a9714c', '#6fbf7a'], cocoa_marsh: ['#c08a62', '#7cc48a'],
+    omegi_tteok: ['#a5604f', '#8cc276'], bing_tteok: ['#e0c08a', '#a8d8a0'], gwajeul: ['#ffb04a', '#ffe6b0'], bori_gaeyeok: ['#cfa06c', '#f2deba'], dangyuja_tea: ['#ffc63d', '#ffe699'],
   };
   const PLAIN = ['#ffc861', '#fff0cc'], PINK = '#ff8fa3';
   const KIND = { drink: 'bubbles', bite: 'bounce', sweet: 'prints' };
-  const OWN = { cocoa: 'steam', cocoa_marsh: 'steam', barley_tea: 'steam', candy_cane: 'canes', cotton_candy: 'float', cookie: 'friend', soda: 'hiccup', popcorn: 'popcorn', ice_cream: 'snow', donut: 'waddle' };
+  const OWN = { cocoa: 'steam', cocoa_marsh: 'steam', barley_tea: 'steam', dangyuja_tea: 'steam', candy_cane: 'canes', cotton_candy: 'float', cookie: 'friend', soda: 'hiccup', popcorn: 'popcorn', ice_cream: 'snow', donut: 'waddle' };
   const MOOD = { bounce: 'bounce', float: 'float', waddle: 'waddle' };
   const RAINBOW = ['#ff9aa8', '#ffc078', '#ffe27a', '#9fe0a4', '#8fd0f5', '#c9a9f2'];
 
