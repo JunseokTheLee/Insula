@@ -1,7 +1,7 @@
 // The database of the ateliers, played in memory: local development only,
 // loaded by js/hall-mock.js for /ko/hall?mock&atelier and never on the real
 // site. The rules are those of supabase/updates/0070_atelier.sql, 0078_atelier_village.sql, 0082_atelier_village_open.sql and
-// 0085_atelier_letters.sql; what stands in my yard is counted with it, as in 0099.
+// 0085_atelier_letters.sql.
 //   ?mock&garden          as &atelier: the garden has the houses of the neighbours' lane (not with &novillage alone)
 //   ?mock&atelier         an atelier nobody has been in yet, and 200 fruits
 //   ?mock&atelier=2 … 5   as it is on that level, with things in it; =full  level 5 and 60 things; with &cat=mine or =all it is 2 without it
@@ -87,12 +87,9 @@
     const list = () => Object.fromEntries(items().filter(i => owns(i.key)).map(i => [i.key, owns(i.key)]));
     const member = () => { if (!myId()) throw new Error('sign-in required'); };
     const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' || (id === 'bot-22' && myId()) || (myId() && mail.some(l => l.from === id)) ? '' : 'closed'; };
-    // One and the same thing stands in here or in my yard (js/hall-yard-data.js counts what is out there).
-    const single = i => ['paper', 'boards', 'fence', 'steps'].includes(i.kind), inYard = key => (H.mockYardUsed ? H.mockYardUsed(key) || 0 : 0), inRoom = (s, key) => s.things.filter(t => t.key === key).length + Number(s.wall === key || s.floor === key);
-    H.mockOwned = key => owns(key); H.mockAtelierUsed = key => inRoom(ours(), key);
     H.mockMay = id => !may(id);        // (for a present left there, and for the houses of the village: js/hall-mock.js)
     H.mockPerson = id => (PEOPLE[id] ? faced(id) : null);
-    H.mockLevel = () => ours().level; H.mockThing = key => { if (owns(key) >= (single(of(key) || {}) ? 1 : P.SAME)) return false; owned.set(key, owns(key) + 1); return true; };       // (for my cat: js/hall-mock.js)
+    H.mockLevel = () => ours().level; H.mockThing = key => { if (owns(key) >= P.SAME) return false; owned.set(key, owns(key) + 1); return true; };       // (for my cat: js/hall-mock.js)
     const listing = () => ({ who: ours().who, listed: params.get('untold') === 'old' ? listed === true : listed !== false, told: listed !== null }), distinct = s => new Set(s.things.map(t => t.key)).size;
     const names = id => (id === member0() ? { id, username: '나', name_en: 'Me' } : { id, username: (PEOPLE[id] || ['도자기굽는밤'])[0], name_en: (PEOPLE[id] || [0, 'Night Potter'])[1] });
     function photosOf(id) {
@@ -132,7 +129,7 @@
         member(); const s = ours(), used = new Map(), no = reason => ({ ok: false, state: s, reason });
         if (!Array.isArray(things) || things.length > P.MOST_THINGS) return no('place');
         for (const t of things) used.set(t.key, (used.get(t.key) || 0) + 1);
-        for (const [key, n] of used) if (n > owns(key) - inYard(key) || !['floor', 'rug', 'wall'].includes((of(key) || {}).kind)) return no('missing');
+        for (const [key, n] of used) if (n > owns(key) || !['floor', 'rug', 'wall'].includes((of(key) || {}).kind)) return no('missing');
         if (!owns(wall) || !owns(floor)) return no('missing');
         const most = Math.max(s.most, used.size), next = P.clean({ ...s, things, wall, floor, most, level: P.levelOf(most) }); if (next.things.length !== things.length) return no('place');
         all.set(myId(), next); return { ok: true, state: next, reason: null };
@@ -141,13 +138,13 @@
       atelier_buy: ({ p_key: key, p_ticket: ticket }) => {
         member(); const i = of(key), n = have(), no = reason => ({ ok: false, owned: list(), fruits: n, reason });
         if (paid.has(ticket)) return { ok: true, owned: list(), fruits: n, reason: null };
-        if (!i) return no('none'); if (i.price === 0 || owns(key) >= (single(i) ? 1 : P.SAME)) return no('full'); if (n < i.price) return no('fruits');
+        if (!i) return no('none'); if (i.price === 0 || owns(key) >= (i.kind === 'paper' || i.kind === 'boards' ? 1 : P.SAME)) return no('full'); if (n < i.price) return no('fruits');
         paid.set(ticket, key); owned.set(key, owns(key) + 1); purse = n - i.price; return { ok: true, owned: list(), fruits: purse, reason: null };
       },
       atelier_sell: ({ p_key: key, p_ticket: ticket }) => {
         member(); const i = of(key), s = ours(), got = Math.max(1, Math.floor(((i || {}).price || 0) / 2)), no = reason => ({ ok: false, owned: list(), fruits: have(), got: 0, reason });
         if (paid.has(ticket)) return { ok: true, owned: list(), fruits: have(), got, reason: null };
-        if (!i || !owns(key)) return no('none'); if (i.price === 0) return no('free'); if (owns(key) <= inRoom(s, key) + inYard(key)) return no('placed');
+        if (!i || !owns(key)) return no('none'); if (i.price === 0) return no('free'); if (owns(key) <= s.things.filter(t => t.key === key).length + (s.wall === key || s.floor === key)) return no('placed');
         paid.set(ticket, key); if (owns(key) > 1) owned.set(key, owns(key) - 1); else owned.delete(key); purse = have() + got; return { ok: true, owned: list(), fruits: purse, got, reason: null };
       },
       atelier_photos: ({ p_owner: id, p_all: all }) => (may(id) ? [] : photosOf(id).slice(0, all ? P.ALBUM : P.WALL_PHOTOS + 1).map(p => toPhoto(p, id))),
