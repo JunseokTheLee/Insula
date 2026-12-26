@@ -376,7 +376,7 @@
     root.classList.remove('changing'); moving = false;
   }
   function readFlowers(of) {
-    // (Not only the room's own works: beside a door hangs one out of the artist's room.)
+    // (Not only the room's own works: beside a door stands one out of the artist's room.)
     H.data.loadFlowers([...new Set([...of.works.map(w => w.id), ...world.arts.map(a => a.work.id)])]).then(map => {
       if (room !== of) return; flowerInfo = map; if (viewer.isOpen && shown) viewer.setFlowers(flowerState(shown.work));
       for (const a of world.arts) { const f = map.get(a.work.id); if (f && f.live) flowers.set(a.work.id, f.live, i => world.flowerSpot(a, i)); }
@@ -1005,7 +1005,7 @@
   const can = { view: $('hallView') || none('<b></b>'), flower: $('hallLeave') || none('<b></b>'), room: $('hallInto') || Object.assign(document.createElement('button'), { hidden: true, innerHTML: '<b></b><b></b>' }), snack: $('hallSnack'), give: $('hallGive') || Object.assign(document.createElement('button'), { hidden: true, innerHTML: '<b></b>' }), pet: $('hallPet'), feed: $('hallFeed'), wave: $('hallGreet') || Object.assign(document.createElement('button'), { hidden: true, innerHTML: '<b></b>' }) };
   // (They make room for one another: a press meant for the one that stood there a moment ago does not count.)
   function sure(go) { return e => { if (!e.detail || performance.now() - shifted > 320) go(); }; }
-  // The picture before me hangs beside the door of the artist's room it is out of (js/hall-core.js): that room.
+  // The picture before me stands beside the door of the artist's room it is out of (js/hall-core.js): that room.
   function leadTo() { const a = garden.holding ? null : gazing(), r = a && a.lead && a.lead !== room.id ? byId.get(a.lead) : null; return r && r.works.length ? r : null; }
   let beside = null, friend = null, pal = null, cat = null, shown3 = '', shifted = 0, above = 0;      // above: where the buttons begin, and what is said over them, from the top
   function offers(m) {

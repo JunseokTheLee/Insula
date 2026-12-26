@@ -72,7 +72,7 @@
 // everybody, from the rooms and the hour alone:
 //   Hall.gardenPlan.artists(rooms, turn) -> [Room], two at most: those whose turn comes next after the two whose doors stand
 //            in the main room's far wall. With three artists the second is one of those two again, with two it is they
-//   Hall.gardenPlan.lead(room, turn, day) -> Work, or null: a random one of the room's, but not the one that hangs in a main
+//   Hall.gardenPlan.lead(room, turn, day) -> Work, or null: a random one of the room's, but not the one on its easel in a main
 //            room on that day (Hall.leadOf), unless there is no other
 //            turn, day: Hall.turn() and Hall.today() if left out
 //   world.doors       has those two as well, side: true: whoever went into the artist's room from here comes out before the same arch (js/hall.js), and
