@@ -122,12 +122,9 @@
     const list = () => { inYard(''); return Object.fromEntries([...items(), ...forYard.filter(i => !found(i.key))].filter(i => owns(i.key)).map(i => [i.key, owns(i.key)])); };       // (what stands in the yard is mine from the beginning)
     const member = () => { if (!myId()) throw new Error('sign-in required'); };
     const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' || (id === 'bot-22' && myId()) || (myId() && mail.some(l => l.from === id)) ? '' : 'closed'; };
-    // One and the same thing stands in here or in my yard (js/hall-yard-data.js counts what is out there).
-    const single = i => ['paper', 'boards', 'fence', 'steps'].includes(i.kind), inRoom = (s, key) => s.things.filter(t => t.key === key).length + Number(s.wall === key || s.floor === key);
-    H.mockOwned = key => owns(key); H.mockAtelierUsed = key => inRoom(ours(), key);
     H.mockMay = id => !may(id);        // (for a present left there, and for the houses of the village: js/hall-mock.js)
     H.mockPerson = id => (PEOPLE[id] ? faced(id) : null);
-    H.mockLevel = () => ours().level; H.mockThing = key => { if (owns(key) >= (single(of(key) || {}) ? 1 : P.SAME)) return false; owned.set(key, owns(key) + 1); return true; };       // (for my cat: js/hall-mock.js)
+    H.mockLevel = () => ours().level; H.mockThing = key => { if (owns(key) >= P.SAME) return false; owned.set(key, owns(key) + 1); return true; };       // (for my cat: js/hall-mock.js)
     const listing = () => ({ who: ours().who, listed: params.get('untold') === 'old' ? listed === true : listed !== false, told: listed !== null }), distinct = s => new Set(s.things.map(t => t.key)).size;
     const names = id => (id === member0() ? { id, username: '나', name_en: 'Me' } : { id, username: (PEOPLE[id] || ['도자기굽는밤'])[0], name_en: (PEOPLE[id] || [0, 'Night Potter'])[1] });
     function photosOf(id) {
@@ -182,7 +179,7 @@
       atelier_sell: ({ p_key: key, p_ticket: ticket }) => {
         member(); const i = of(key), s = ours(), got = Math.max(1, Math.floor(((i || {}).price || 0) / 2)), no = reason => ({ ok: false, owned: list(), fruits: have(), got: 0, reason });
         if (paid.has(ticket)) return { ok: true, owned: list(), fruits: have(), got, reason: null };
-        if (!i || !owns(key)) return no('none'); if (i.price === 0) return no('free'); if (owns(key) <= inRoom(s, key) + inYard(key)) return no('placed');
+        if (!i || !owns(key)) return no('none'); if (i.price === 0) return no('free'); if (owns(key) <= s.things.filter(t => t.key === key).length + (s.wall === key || s.floor === key) + inYard(key)) return no('placed');
         paid.set(ticket, key); if (owns(key) > 1) owned.set(key, owns(key) - 1); else owned.delete(key); purse = have() + got; return { ok: true, owned: list(), fruits: purse, got, reason: null };
       },
       yard_me: () => {

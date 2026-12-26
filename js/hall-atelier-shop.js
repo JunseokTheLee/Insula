@@ -196,7 +196,7 @@
         if (window.ATELIER_ITEMS.some(i => i.price && owned.get(i.key) > out(i.key) && (tab === 'box' ? !surface(i) : i.kind === tab))) { const trade = button({ cls: 'h-tile hallas-trade', text: tr('atelierSell') }, () => { play('pop'); openSheet('sell'); }); trade.prepend(icon('fruit')); trade.dataset.key = 'trade'; list1.push(trade); }
         if (tab === 'box') {
           // What has come last stands first.
-          const have = [...owned.keys()].reverse().filter(k => { const i = itemOf(k); return i && inHere(i) && left(k) > 0; }), away = [...owned.keys()].reverse().filter(k => { const i = itemOf(k); return i && (i.kind === 'yard' || (inHere(i) && out(k) > 0)); }); for (const k of have) list1.push(tile(k, { n: left(k), label: left(k) > 1 ? tr('atelierShopHave', { n: left(k) }) : '' }, () => put(k)));
+          const have = [...owned.keys()].reverse().filter(k => { const i = itemOf(k); return i && inHere(i) && left(k) > 0; }), away = [...owned.keys()].reverse().filter(k => { const i = itemOf(k); return i && ((i.kind === 'yard' && yards()) || (inHere(i) && out(k) > 0)); }); for (const k of have) list1.push(tile(k, { n: left(k), label: left(k) > 1 ? tr('atelierShopHave', { n: left(k) }) : '' }, () => put(k)));
           if (!have.length && !away.length) list1.push(make('p', 'hallas-none', tr('atelierTrayEmpty')));
           // What stands in the yard, or can stand nowhere else: here to be seen, not to be put up.
           for (const k of away) {
@@ -440,7 +440,7 @@
     function purse() { sheet.many.textContent = fruits == null ? '–' : String(fruits); sheet.purse.setAttribute('role', 'img'); sheet.purse.setAttribute('aria-label', fruits == null ? tr('atelierShopFruitsNone') : tr('atelierShopFruits', { n: fruits })); }
     const tabNow = () => (outside ? sheet.outTab : sheet.tab);
     // What is to be seen in the sheet: outside whatever may stand in a yard, in here everything but a fence and stepping stones.
-    const offered = i => !front(i) && (outside ? H.yard.may(i.key) : i.kind !== 'yard' || yards() || owned.get(i.key) > 0) && (owned.get(i.key) > 0 || !later(i.key));
+    const offered = i => !front(i) && (outside ? H.yard.may(i.key) : i.kind !== 'yard' || yards()) && (owned.get(i.key) > 0 || !later(i.key));
     function sortTabs() {
       const groups = window.ATELIER_GROUPS.map(g => g[0]), order = outside ? ['yard', ...groups.filter(g => g !== 'yard')] : groups, kinds = new Set(window.ATELIER_ITEMS.filter(offered).map(i => i.group));
       for (const id of order) { const b = sheet.tabs.querySelector(`[data-group="${id}"]`); if (b) { b.hidden = !kinds.has(id); sheet.tabs.append(b); } } if (!kinds.has(tabNow())) sheet[outside ? 'outTab' : 'tab'] = order.find(id => WORD[id] && kinds.has(id)) || groups[0];
