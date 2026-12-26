@@ -7,7 +7,7 @@
 //
 // Hall.atelierRoom.plan(room, rooms, settings) -> the ground plan in the shape hall-world.js gives a room
 //      .gift: where the box for presents stands (js/hall-giftbox.js), or null while the site option atelierGifts is off
-//      room.back: id of the room behind the door; else the garden, else the first room
+//      room.back: id of the room behind the door, set by js/hall.js each time one comes in; else the garden, else the first room
 // Hall.atelierRoom.build({ THREE, p, root, tools, reduced }) -> land       tools: hall-world.js's, as for the garden
 //   land.setState(state)         puts other things, wallpaper, boards into the room as it stands (the level stays)
 //   land.grow(level)             the walls glide from where they were on that lower level to where they are; 1.9 s
