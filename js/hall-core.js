@@ -22,6 +22,7 @@
 //   Hall.doll     hall-doll.js     the character and everything its body does
 //   Hall.items    hall-items.js    3D models of the wearables, snacks and cat treats in hall-catalog.js
 //                 hall-items2.js   more of them: what goes on the wrists, the hands, round the waist and on the back
+//   Hall.catBody  hall-cat-body.js what a cat looks like and how it moves: twelve kinds (js/hall-cat-plan.js)
 //   Hall.cats     hall-cat.js      a few cats that wander from room to room, rest, nap, eat treats and are stroked
 //   Hall.flowers  hall-flowers.js  flowers standing under the artworks
 //   Hall.powers   hall-treasure.js what a snack helps with meanwhile; Hall.treasure: the little parcels it lets one find
