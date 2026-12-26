@@ -42,12 +42,11 @@
 //   treats.stop(id)              they have left the room · treats.clear()  everybody but `keep` has
 //   treats.update(dt, people, camera)
 //       people: [{ id, x, z, yaw, up, walking, size, air }] — up: how high a bench lifts them; size: of the doll, 1 or
-//       smaller; air: 0 … 1, how far it floats; hidden: not drawn, for it stands before the camera
+//       smaller; air: 0 … 1, how far it floats
 //
 // TWO WHO ATE TOGETHER (within a few steps, for a while, js/hall-actors.js)
-// are joined by a ribbon in the colours of both snacks as long as they are
-// within NEAR metres of one another, and leave hearts and flowers behind when
-// they walk side by side. Further apart it lets go, and comes back when they meet.
+// have the colours of both snacks and hearts about them, and leave hearts and
+// flowers behind when they walk side by side.
 //
 // No message of its own is sent for any of this. Everybody sees who eats what
 // (js/hall-net.js), so every screen works out the end of a meal, and what
@@ -63,7 +62,7 @@
   const { TAU, clamp, smooth } = H.util;
   const MOST = 120, BLOOMS = 420;            // of one shape at once; flowers
   const TINY = 0.55, QUIET = 60, LAST = 10;  // the size; seconds after which it calms down; seconds before the end in which it dies down
-  const NEAR = [5.6, 6.4], MATE = 8;         // metres: the ribbon joins two again, lets go; letters of an id that are sent
+  const BESIDE = 2, MATE = 8;                // metres between two who walk side by side; letters of an id that are sent
   const FLOWER_STEP = 0.24;    // metres from one flower to the next, left and right in turn
   const MEADOW = ['#fffaf0', '#ffd23f', '#ff9db5', '#b79bea'];      // …among those in the snack's own colour
   const STEP = 0.36, SNOW_STEP = 0.46, CANE_STEP = 0.40;       // metres between two prints; snowflakes and canes are larger
@@ -187,7 +186,7 @@
   }
 
   function create({ THREE, alone = 300, together = 300 }) {
-    const root = new THREE.Group(), meshes = {}, bits = { bubble: [], puff: [], corn: [], flake: [], cane: [], star: [], heart: [], note: [], spark: [], zz: [], bloom: [] }, on = new Map(), says = new Map(), friends = [], ribbons = new Map();
+    const root = new THREE.Group(), meshes = {}, bits = { bubble: [], puff: [], corn: [], flake: [], cane: [], star: [], heart: [], note: [], spark: [], zz: [], bloom: [] }, on = new Map(), says = new Map(), friends = [];
     const models = H.treatModels.create({ THREE, root, calm: CALM });
     const M = new THREE.Matrix4(), P = new THREE.Vector3(), S = new THREE.Vector3(), Q = new THREE.Quaternion(), R = new THREE.Quaternion(), T = new THREE.Quaternion(), K = new THREE.Color(), V = new THREE.Vector3();
     const Z = new THREE.Vector3(0, 0, 1), FLAT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), UP = new THREE.Vector3(0, 1, 0);
@@ -210,7 +209,7 @@
     function start(id, key, other = null, mate = null, left = Infinity) {
       const what = of(key), all = other ? together : alone; if (!what || !(all > 0)) return null; left = Math.min(all, left); if (!(left > 0)) return null;
       const kind = what.look, own = COLORS[key] || PLAIN;
-      const e = { kind, key, other, mate: mate ? String(mate).slice(0, MATE) : null, all, until: Date.now() + left * 1000, pair: !!other, colors: other && other !== key ? [...own, ...(COLORS[other] || PLAIN)] : own, wait: 0, love: 0.4, walked: 0, foot: 1, side: 0, x: null, z: null, hello: left > all - 3, pal: null };
+      const e = { kind, key, other, mate: mate ? String(mate).slice(0, MATE) : null, all, until: Date.now() + left * 1000, pair: !!other, colors: other && other !== key ? [...own, ...(COLORS[other] || PLAIN)] : own, wait: 0, love: 0.4, walked: 0, foot: 1, side: 0, x: null, z: null, hello: left > all - 3, pal: null, stroll: null };
       // The same again only begins anew: what comes along stays.
       const old = on.get(id); if (old && old.pal && old.kind === kind) { e.pal = old.pal; old.pal = null; }
       treated(id); on.set(id, e); return kind;
@@ -228,7 +227,7 @@
     // Somewhere else, all at once: whoever stays has a cookie that comes in with them.
     function clear(keep = null) {
       for (const id of [...on.keys()]) if (id !== keep) on.delete(id); says.clear(); for (const s in bits) bits[s].length = 0;
-      friends.length = 0; ribbons.clear(); pals(); models.ribbons([]); models.clouds([]); const e = on.get(keep); if (e) { e.pal = null; e.x = null; } draw(null);
+      friends.length = 0; pals(); models.clouds([]); const e = on.get(keep); if (e) { e.pal = null; e.x = null; } draw(null);
     }
 
     // ---- who comes along: the cookie, the kitten ----
@@ -266,33 +265,18 @@
     }
 
     // ---- two who have eaten together ----
-    // (each has to be the other's: nobody is tied to somebody who only says so)
-    const mateOf = (e, id, people) => { const o = e && e.pair && e.mate ? people.find(q => q.id !== id && String(q.id).slice(0, MATE) === e.mate) : null, f = o && on.get(o.id); return f && f.mate === String(id).slice(0, MATE) ? o : null; };
-    function together2(dt, people, camera) {
-      const now = new Set();
-      for (const p of people) {
-        const e = on.get(p.id), o = mateOf(e, p.id, people), f = o && on.get(o.id); if (!f || !f.pair) continue;
-        const [a, b, ea, eb] = String(p.id) < String(o.id) ? [p, o, e, f] : [o, p, f, e], id = a.id + '|' + b.id, d = Math.hypot(a.x - b.x, a.z - b.z), r = ribbons.get(id); if (now.has(id)) continue;
-        if (d < NEAR[r && r.on ? 1 : 0]) { now.add(id); if (!r) ribbons.set(id, { on: true, k: 0, t: 0, d, ids: [a.id, b.id], colors: [ea.colors[0], ea.colors[1], eb.colors[0], eb.colors[1]], walked: 0, x: a.x, z: a.z, n: 0, heart: 1.5 }); else r.on = true; }
-      }
-      const list = [];
-      for (const [id, r] of [...ribbons]) {
-        const [a, b] = r.ids.map(i => people.find(q => q.id === i)); if (!a || !b) { ribbons.delete(id); continue; }
-        const e = on.get(a.id), f = on.get(b.id); if (!now.has(id)) r.on = false; r.t += dt; r.d = Math.hypot(a.x - b.x, a.z - b.z);
-        // (side by side there is no room for it: only where some air is between them)
-        const want = r.on && !a.hidden && !b.hidden ? smooth((r.d - 0.85) / 0.4) * (e && f ? Math.min(ebb(e), ebb(f)) : 0) : 0; r.k = clamp(r.k + clamp(want - r.k, -dt / 0.6, dt / 0.6), 0, 1); if (!r.on && r.k <= 0) { ribbons.delete(id); continue; }
-        if (r.k > 0.01) {
-          const ux = (b.x - a.x) / (r.d || 1), uz = (b.z - a.z) / (r.d || 1), end = (p, q) => ({ x: p.x + ux * 0.34 * p.size * q, y: p.up + (p.lift || 0) + 0.50 * p.size, z: p.z + uz * 0.34 * p.size * q }); list.push({ a: end(a, 1), b: end(b, -1), k: r.k, t: r.t, colors: r.colors });
-          if ((r.heart -= dt * (CALM ? 0.5 : 1)) <= 0) { r.heart = between(3, 5); add('heart', { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, y: 0.95 + 0.07 * r.d, vy: 0.26, sway: 0.05, life: 2, size: between(0.15, 0.19), color: PINK, spin: between(-0.2, 0.2) }); }
-        }
-        // Side by side: hearts where the two have walked, a flower between them.
-        const moved = Math.hypot(a.x - r.x, a.z - r.z); r.x = a.x; r.z = a.z;
-        if (!r.on || !a.walking || !b.walking || a.up || b.up || r.d > 2 || moved > 1 || Math.abs(H.util.turnTo(a.yaw, b.yaw)) > 0.7) { r.walked = 0; continue; }
-        if ((r.walked += moved) < 0.42) continue; r.walked = 0; const n = r.n++;
+    // Side by side: hearts where the two have walked, a flower between them. (Each
+    // has to be the other's: nobody is paired with somebody who only says so.)
+    const mateOf = (e, id, people) => { const o = e && e.pair && e.mate ? people.find(q => q.id !== id && String(q.id).slice(0, MATE) === e.mate) : null, f = o && on.get(o.id); return f && f.pair && f.mate === String(id).slice(0, MATE) ? o : null; };
+    function strolls(people, camera) {
+      for (const a of people) {
+        const e = on.get(a.id), b = mateOf(e, a.id, people); if (!b || String(a.id) > String(b.id)) continue;        // (once for the two of them)
+        const w = e.stroll || (e.stroll = { x: a.x, z: a.z, walked: 0, n: 0 }), d = Math.hypot(a.x - b.x, a.z - b.z), moved = Math.hypot(a.x - w.x, a.z - w.z); w.x = a.x; w.z = a.z;
+        if (!a.walking || !b.walking || a.up || b.up || d > BESIDE || moved > 1 || Math.abs(H.util.turnTo(a.yaw, b.yaw)) > 0.7) { w.walked = 0; continue; }
+        if ((w.walked += moved) < 0.42) continue; w.walked = 0; const n = w.n++, f = on.get(b.id);
         for (const p of [a, b]) add('heart', { x: p.x + Math.sin(p.yaw) * 0.1, z: p.z + Math.cos(p.yaw) * 0.1, y: 0.0145, life: 9, size: between(0.19, 0.24), color: n % 2 ? PINK : '#ffb3c0', spin: p.yaw + between(-0.3, 0.3), floor: true });
-        if (r.d > 0.7) grow((a.x + b.x) / 2, (a.z + b.z) / 2, r.colors[n % 4], camera, 12);
+        if (d > 0.7) grow((a.x + b.x) / 2, (a.z + b.z) / 2, (n % 4 < 2 ? e : f).colors[n % 2], camera, 12);
       }
-      models.ribbons(list, camera);
     }
     // A flower comes up there, its face more or less toward whoever is looking.
     function grow(x, z, color, camera, life) { add('bloom', { x, z, y: 0, life: life + between(-2, 2), size: between(0.17, 0.27), color, spin: Math.atan2(camera.position.x - x, camera.position.z - z) + between(-0.7, 0.7), stands: true }); }
@@ -382,7 +366,7 @@
     function update(dt, people, camera) {
       if (on.size) for (const [id, e] of [...on]) { if (leftOf(e) <= 0) { treated(id); continue; } const p = people.find(q => q.id === id); if (p) live(e, p, dt, camera); }
       if (friends.length) { for (let i = friends.length - 1; i >= 0; i--) { const f = friends[i], owner = f.bye == null && people.find(p => { const e = on.get(p.id); return !!e && e.pal === f; }); if (!trot(f, owner, dt, camera)) friends.splice(i, 1); } pals(); }
-      if (on.size > 1 || ribbons.size) together2(dt, people, camera);
+      if (on.size > 1) strolls(people, camera);
       // (with less motion nobody rises: the cloud lies about their feet)
       const lies = p => { const e = CALM && on.get(p.id); return e && e.kind === 'float' ? smooth(leftOf(e) / 2) : 0; }, up = people.filter(p => (p.air > 0.02 || lies(p) > 0) && !p.up); if (up.length || aloft) models.clouds(up.map(p => { const e = on.get(p.id); return { x: p.x, y: CALM ? 0.03 : (p.lift || 0) + 0.19 * p.air - 0.085, z: p.z, yaw: p.yaw, size: (CALM ? lies(p) : smooth(p.air)) * (p.size || 1), color: e ? e.colors[0] : '#ffffff' }; })); aloft = up.length > 0;
       if (says.size) for (const [id, e] of [...says]) { const p = people.find(q => q.id === e.who); if (p) tell(e, p, people, camera, dt); if (!p || e.left <= 0) { if (says.get(id) === e) says.delete(id); } }

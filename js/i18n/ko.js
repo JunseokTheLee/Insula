@@ -278,7 +278,7 @@ const T = {
   hallHelpPicture: '그림 크게 보기', hallHelpPictureText: '그림을 누르면 그 앞으로 걸어가요. 한 번 더 누르면 그림이 커지고, 아래에서 작가의 이야기를 읽을 수 있어요.',
   hallHelpColor: '색 담기', hallHelpColorText: '그림 앞에 잠시 서 있으면 그림의 색이 몸에 스며들어요. 본 그림도 다시 찾아가면 또 스며들어요.',
   hallHelpSit: '앉아서 쉬기', hallHelpSitText: '벤치에 다가가 멈추면 앉아요. 앉으면 가운데에 간식 먹기 단추가 나와요. 메뉴의 내 간식에서 골라도 돼요.',
-  hallHelpShare: '간식 같이 먹기', hallHelpShareText: '다른 관람객 곁에 서면 간식 같이 먹기 단추가 나와요. 간식 하나를 둘이 동시에 먹어요. 다 먹으면 간식마다 다른 효과가 한동안 이어지고, 같이 먹은 두 분은 가까이 있는 동안 리본으로 이어져요.',
+  hallHelpShare: '간식 같이 먹기', hallHelpShareText: '다른 관람객 곁에 서면 간식 같이 먹기 단추가 나와요. 간식 하나를 둘이 동시에 먹어요. 다 먹으면 간식마다 다른 효과가 한동안 이어지고, 같이 먹은 두 분이 나란히 걸으면 지나간 자리에 하트와 꽃이 남아요.',
   hallHelpFlower: '꽃 놓기', hallHelpFlowerText: '마음에 드는 작품 앞에서 꽃 단추를 누르면 꽃 한 송이를 놓아요.',
   hallHelpDoor: '작가의 방', hallHelpDoorText: '문으로 걸어 들어가면 그 작가의 방이에요. 메뉴에서 골라 갈 수도 있어요.',
   // [/hall: wardrobe]
