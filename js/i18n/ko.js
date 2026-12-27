@@ -86,6 +86,12 @@ const T = {
   englishUnsavedNote: '한국어 페이지에서 적은 영어 이름과 소개가 아직 저장되지 않았습니다. 한국어로 바꾼 뒤 저장해 주세요.',
   englishNotSavedToast: '영어 이름과 소개는 저장하지 못했습니다. 나머지는 저장되었습니다.',
   welcomeToast: '환영합니다!', profileSavedToast: '프로필이 저장되었습니다',
+  // 사진을 휴대폰 사진 앱·PC 에 저장하기 (js/save-image.js)
+  saveImageTitle: '사진으로 저장', saveImageButton: '저장하기', saveImageMaking: '사진을 만들고 있어요…', saveImageReady: '이 사진을 저장할까요?',
+  saveImageShareHint: '다음 화면에서 ‘이미지 저장’을 누르면 사진 앱에 들어가요.', saveImageHold: '‘이미지 저장’이 보이지 않으면 위 사진을 길게 눌러 보세요.',
+  saveImageInPhotos: '사진 앱에 저장했어요.', saveImageOnPhone: '휴대폰에 내려받았어요. 갤러리나 파일 앱의 다운로드 폴더를 봐 주세요.', saveImageOnPc: '내려받았어요. 다운로드 폴더를 봐 주세요.', saveImageShared: '다 됐어요.',
+  saveImageDenied: '휴대폰 설정에서 Weavo에 사진 권한을 허용하면 저장할 수 있어요.', saveImageFailed: '사진을 저장하지 못했어요. 잠시 뒤 다시 해 주세요.', saveImageNoPicture: '사진을 만들지 못했어요. 잠시 뒤 다시 해 주세요.',
+  characterSaveTitle: '내 캐릭터 사진', characterSaveAlt: '지금 모습의 내 캐릭터', epPhotoKeep: '내 기기에 저장', hallClosetPhotoKeep: '사진으로 저장',
   // 프로필 사진을 내 캐릭터·내 작품에서 고르기 (js/auth.js, js/profile-photo.js)
   epPhotoLabel: '프로필 사진 고르기', epPhotoCharacter: '내 캐릭터', epPhotoArtwork: '내 작품',
   epPhotoMaking: '캐릭터 사진을 찍고 있어요…', epPhotoNote: '전시장에서 색과 아이템을 모으면 사진이 달라져요.', epPhotoHall: '전시장 가기',

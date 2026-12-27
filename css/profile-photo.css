@@ -9,6 +9,8 @@
   --font:var(--h-cute);font-size:15px;line-height:1.2;
 }
 .ep-photo-undo:active{transform:scale(.97);}
+.ep-photo-keep{background:var(--h-mint);}
+.ep-photo-line:has(.ep-photo-keep:not([hidden])) .ep-photo-say{flex:1 1 100%;}
 .ep-photo-note{margin:6px 0 0;font-size:13.5px;line-height:1.65;color:var(--h-ink-2);word-break:keep-all;}
 .ep-photo-note a{display:inline-block;padding:3px 0;color:var(--h-ink);font-weight:600;text-decoration:underline;text-decoration-color:var(--h-coral);text-decoration-thickness:2px;text-underline-offset:4px;}
 
