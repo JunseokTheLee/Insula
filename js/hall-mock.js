@@ -10,6 +10,9 @@
 //                      Somebody I wave to waves back, and window.Hall.mockWave('bot-0') makes one wave to me
 //                Something kind said to a stroller beside me (js/hall-feel.js) is answered a moment later, and
 //                window.Hall.mockFeel('bot-0', 'cool') makes one say that to me; a third value: to whom, null for nobody
+//                With a stroller before the same picture (js/hall-spot.js) Hall.mockSpot('bot-0', .3, .4) is the place they
+//                pick in it, a fourth value the picture; whom I pick for picks a moment later, Hall.mockSpots = 'near' or 'far'
+//                from mine (in turn without it), or 'no': never
 //   ?mock&present      two presents have arrived while I was away
 //   ?mock&new    somebody of whom nothing is known: as &poor, and with &garden no paint either
 //                (js/hall-guide.js asks them whether to show them around)
@@ -219,6 +222,7 @@
     H.data.loadItems = async () => new Map(items);
     H.mockWave = (from, back = false) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 14); return H.mockAct(from, { type: 'wave', to: me.id, back }); };
     H.mockFeel = (from, key, to = me.id) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 8); return H.mockAct(from, { type: 'feel', key, to }); };
+    H.mockSpot = (from, x, y, work = null) => { const w = H.mockWalker && H.mockWalker(from), a = window.__hall && window.__hall.actors.me.art; if (w) w.wait = Math.max(w.wait, 40); return H.mockAct(from, { type: 'spot', to: me.id, work: work != null ? work : a && a.work.id, x, y }); };
     // (by: 'atelier': put into the box in mine, which everybody in the room sees)
     H.mockPresent = (from, key, by = 'near', n = 3) => { receive(key, by, from, n); if (H.mockAct) H.mockAct(from, by === 'near' ? { type: 'present', to: me.id, key } : { type: 'box', key }); };
 
@@ -239,7 +243,7 @@
     // ---- company ----
     H.net.create = ({ on, magic = () => null }) => {
       const channel = window.BroadcastChannel ? new BroadcastChannel('weavo-hall-mock') : null, seen = new Map();
-      let room = null, sent = '', sentAt = 0, state = null, walkers = [], timer = 0;
+      let spots = 0, room = null, sent = '', sentAt = 0, state = null, walkers = [], timer = 0;
       // What a snack is doing to me, for the other tab; and to make one do it to a stroller, as if I had come in later.
       const spell = () => { const m = magic(id); return m ? { magic: { key: m.key, other: m.other, left: m.left, mate: m.mate } } : {}; };
       H.mockMagic = (who, key, { other = null, mate = null, left = 300 } = {}) => { const w = walkers.find(b => b.id === who); if (w) w.magic({ key, other, mate, left }); };
@@ -264,7 +268,7 @@
         },
         leave() { if (room) post({ bye: true }); room = null; clearInterval(timer); walkers = []; seen.clear(); },
         update(s) { state = s; const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2), s.c]); const now = Date.now(); if (k !== sent || ((s.vx || s.vz) && now - sentAt > 2500)) { sent = k; sentAt = now; post({ ...s, ...spell() }); } },
-        act(a) { post({ act: a, n: a.key === 'fruit' ? H.mockHanded : undefined }); if (a.type === 'feel') { const w = walkers.find(b => b.id === a.to); if (w && H.feeling(a.key).group === 'praise') { w.wait = Math.max(w.wait, 10); setTimeout(() => { if (walkers.includes(w)) H.mockFeel(a.to, ['thanks', 'shy', 'moved', 'love'][Math.floor(Math.random() * 4)]); }, 1500); } return; } if (a.type === 'wave') { const w = walkers.find(b => b.id === a.to); if (w) { w.wait = Math.max(w.wait, 14); if (!a.back) setTimeout(() => H.mockWave(a.to, true), 1600); } return true; } const got = a.type === 'present' && walkers.find(b => b.id === a.to); if (got) got.wait = Math.max(got.wait, 14); if (got) setTimeout(() => H.mockPresent(a.to, 'lollipop'), 9000); if (a.type === 'share') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
+        act(a) { if (a.type === 'spot') { post({ act: a }); const w = walkers.find(b => b.id === a.to), far = H.mockSpots ? H.mockSpots === 'far' : (spots++ % 2); if (w) { w.wait = Math.max(w.wait, 40); const by = v => (far ? (v > 0.5 ? v - 0.42 : v + 0.42) : Math.max(0, Math.min(1, v + 0.04))); if (H.mockSpots !== 'no') setTimeout(() => { if (walkers.includes(w)) H.mockSpot(a.to, by(a.x), by(a.y), a.work); }, 2600); } return !!w || seen.has(a.to); } post({ act: a, n: a.key === 'fruit' ? H.mockHanded : undefined }); if (a.type === 'feel') { const w = walkers.find(b => b.id === a.to); if (w && H.feeling(a.key).group === 'praise') { w.wait = Math.max(w.wait, 10); setTimeout(() => { if (walkers.includes(w)) H.mockFeel(a.to, ['thanks', 'shy', 'moved', 'love'][Math.floor(Math.random() * 4)]); }, 1500); } return; } if (a.type === 'wave') { const w = walkers.find(b => b.id === a.to); if (w) { w.wait = Math.max(w.wait, 14); if (!a.back) setTimeout(() => H.mockWave(a.to, true), 1600); } return true; } const got = a.type === 'present' && walkers.find(b => b.id === a.to); if (got) got.wait = Math.max(got.wait, 14); if (got) setTimeout(() => H.mockPresent(a.to, 'lollipop'), 9000); if (a.type === 'share') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
         dispose() { net.leave(); if (channel) channel.close(); },
       };
       function post(m) { if (channel && room) channel.postMessage({ from: id, room, ...m }); }
@@ -273,7 +277,7 @@
       if (channel) channel.onmessage = ({ data: m }) => {
         if (m.bye) where.delete(m.from); else where.set(m.from, m.room);
         if (m.room !== room) { if (seen.has(m.from)) { seen.delete(m.from); on.gone(m.from); on.status(true, net.count); } return; }
-        if (m.bye) { seen.delete(m.from); on.gone(m.from); } else if (m.act) { if (m.act.type === 'present' && m.act.to === id) receive(m.act.key, 'near', m.from, m.n); on.act(m.from, m.act); }
+        if (m.bye) { seen.delete(m.from); on.gone(m.from); } else if (m.act) { if (m.act.type === 'spot' && m.act.to !== id) return; if (m.act.type === 'present' && m.act.to === id) receive(m.act.key, 'near', m.from, m.n); on.act(m.from, m.act); }
         else { const isNew = !seen.has(m.from); seen.set(m.from, 1); on.peer(m.from, { ...m, cat: petOf(m.c) }, isNew); if (m.hello && state) { sent = ''; net.update(state); } }
         on.status(true, net.count);
       };
