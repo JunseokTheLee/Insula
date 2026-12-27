@@ -28,7 +28,9 @@
   const { TAU, clamp, smooth } = H.util, { r: R, toy: TOY } = P.PAD;
   const TOP = 0.075, PRESSED = 0.74;                  // metres of cushion · what is left of it below somebody's feet
   const FACE = { match: 'pink', brick: 'main', land: 'mint', bubble: 'blue', swap: 'lilac' };        // the buttons' colours, as in js/mini-core.js
-  H.gardenPads = { create, build };
+  // How high one stands on the cushions of these pads there (nobody else has pressed them down).
+  const rise = (list, x, z) => list.reduce((y, p) => { const d = Math.hypot(p.x - x, p.z - z); return d < R + 0.12 ? Math.max(y, (TOP - 0.006) * smooth((R + 0.12 - d) / 0.2)) : y; }, 0);
+  H.gardenPads = { create, build, rise };
 
   // ==================== the shapes ====================
   // Something flat with soft edges on y 0, of any outline [[x, z], …].
@@ -182,6 +184,8 @@
     }
 
     button.onclick = h.sure(play);
+    // On photos (js/hall-backdrop.js) nobody is there to press them down.
+    root.userData.still = { kind: 'pads', of: { get keys() { return zone ? list.map(p => p.key) : []; }, bare(on) { for (const p of list) if (p.mesh) p.mesh.scale.y = on ? 1 : p.k; } } };
     return {
       enter, leave, tap, offer, lead, update, button,
       hint: () => (at && h.held() ? tr('padHands') : null),

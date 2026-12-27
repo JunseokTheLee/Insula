@@ -477,7 +477,7 @@
       for (let s = 50; s > 20; s -= 2) { q.font = `400 ${s}px ${H.FONT || 'sans-serif'}`; if (q.measureText(title).width <= 316) break; } q.fillText(title, 192, 53); map.needsUpdate = true;
     };
     draw(); (H.fontReady ? H.fontReady(title) : Promise.resolve()).then(draw, draw);
-    const sign = new THREE.Mesh(tools.own(new THREE.PlaneGeometry(1.16, 0.34)), tools.own(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))); sign.position.set(0, 1.72, z + 0.03); sign.rotation.x = -0.06; sign.renderOrder = 2; g.add(sign);
+    const sign = new THREE.Mesh(tools.own(new THREE.PlaneGeometry(1.16, 0.34)), tools.own(new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }))); sign.position.set(0, 1.72, z + 0.03); sign.rotation.x = -0.06; sign.renderOrder = 2; sign.userData.unseen = true; g.add(sign);          // (unseen on a photo: js/hall-world.js)
     const soft = new THREE.Mesh(tools.quad, tools.shadowMat); soft.rotation.x = -Q; soft.position.y = 0.02; soft.scale.set(5.2, 4.6, 1); soft.renderOrder = 1; g.add(soft);
     g.position.set(at.x, 0, at.z); g.rotation.y = at.yaw || 0;
     g.userData.lit = (k, over) => { light.value = Math.min(1, Math.max(0, Number(k) || 0)); veil.value.set(...[0, 1, 2].map(n => Math.min(1, Math.max(0.2, over && over[n] > 0 ? over[n] : 1)))); };

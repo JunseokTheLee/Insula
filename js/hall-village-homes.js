@@ -36,6 +36,8 @@
 //                                state.tint, white if left out). As often as every frame; 0: everything is as it is by day. LIGHT, below
 //   homes.lamps() -> [{ x, y, z, r, color, late }]      where that light is, in the metres of the room, for js/hall-sky-lamps.js; color 0xRRGGBB. Its
 //                                brightness is smoothstep(late, late + 0.35, k) × k. homes.lampsNo: another number whenever the list has become another
+//   homes.bare(on)          for as long as a photo of it is drawn: nobody's name or picture on a plate, nobody's shadow in a window, neither my arch
+//                                nor the marks on free lots. bare(false) afterwards: as it was
 //   homes.away('home', i) -> bool      i from 0: there is no house to press there now: it has given way, or there is none
 // LIGHT. When evening comes the lights go on one house after the other (late: by the number of the lot, the same for everybody). What a house
 // says stays what it is by day:
@@ -50,7 +52,7 @@
 "use strict";
 (function (H) {
   const V = H.village, P = H.gardenHomes && H.gardenHomes.parts; if (!V || !P) return;
-  H.villageHomes = { build, piece };
+  H.villageHomes = { build, building, piece };
   const { clamp, rng } = H.util, { rounded, thick, arched, wedge, shade } = P, Q = Math.PI / 2, TAU = Math.PI * 2, N = V.PER;
   const { YARD, HOUSE, SPOTS, LOTS } = V;
 
@@ -305,7 +307,9 @@
   const glsl = (THREE, c) => `vec3(${new THREE.Color(c).toArray().map(v => v.toFixed(4)).join(', ')})`;
 
   // ==================== all of it ====================
-  function build({ THREE, tools: T, root, village, reduced }) {
+  // building: the same, house by house, a generator that returns homes in the end (js/hall-garden-land.js, for photos).
+  function build(all) { for (const steps = building(all); ;) { const k = steps.next(); if (k.done) return k.value; } }
+  function* building({ THREE, tools: T, root, village, reduced }) {
     const lots = LOTS.slice(0, N), places = lots.map((lot, i) => (village && village.homes && village.homes[i]) || V.home(lot)), FADE = 0.28, state = lots.map(() => ''), inside = lots.map(() => false), four = () => ({ value: lots.map(() => new THREE.Vector4()) });
     // a: the house has given way · its light · somebody is in · its plate is blank.   b: it is there · it is free · it may be chosen · it is at rest
     const a = four(), b = four(), mine = { value: new THREE.Vector4(0, 0, 0, 1) }, up = { value: 0 }, lit = { value: 0 }, veil = { value: new THREE.Vector3(1, 1, 1) }, my = { value: new THREE.Vector3(0, -50, 0) }, time = { value: 0 };
@@ -322,11 +326,12 @@
       (sun ? o.lit : o.plain).add(g, null, at.x, 0, at.z, { ry: at.yaw, paint: () => { const slot = slotOf(C.fromBufferAttribute(c, k++).getHex()); slots.push(slot); return slot ? C.setRGB(PALE, PALE, PALE, THREE.LinearSRGBColorSpace) : C; } });
       const m = o.mesh(); take(to, m.geometry, i, kind, false, slots); m.geometry.dispose();
     }
-    lots.forEach((lot, i) => {
-      const at = places[i], s = { words: [] }, WHAT = [['lit', SOLID, 1], ['plain', SOLID], ['light', LIGHT], ['people', PEOPLE], ['shut', SHUT, 1], ['free', FREE], ['choose', CHOOSE, 1], ['star', STAR]]; for (const [name] of WHAT) s[name] = H.sculpt(THREE);
+    for (let i = 0; i < lots.length; i++) {
+      yield; const at = places[i], s = { words: [] }, WHAT = [['lit', SOLID, 1], ['plain', SOLID], ['light', LIGHT], ['people', PEOPLE], ['shut', SHUT, 1], ['free', FREE], ['choose', CHOOSE, 1], ['star', STAR]]; for (const [name] of WHAT) s[name] = H.sculpt(THREE);
       house(THREE, s, i); yard(THREE, s); empty(THREE, s); for (const [name, kind, sun] of WHAT) lay(all, s[name], kind, i, at, sun);
       for (const [g, kind] of s.words) { g.rotateY(at.yaw); g.translate(at.x, 0, at.z); take(all, g, i, kind, true); g.dispose(); }
-    });
+    }
+    yield;
     { const o = H.sculpt(THREE), plain = H.sculpt(THREE), at = { x: 0, z: 0, yaw: 0 }; arch(THREE, o, plain); lay(all, o, MINE, 0, at, 1); lay(all, plain, MINE, 0, at); }
     const body = T.own(new THREE.BufferGeometry()); body.setAttribute('position', new THREE.Float32BufferAttribute(all.pos, 3)); body.setAttribute('color', new THREE.Float32BufferAttribute(all.col, 3)); body.setAttribute('part', new THREE.Float32BufferAttribute(all.part, 4)); body.setIndex(all.index);
 
@@ -349,7 +354,9 @@
     }
     // All of them for the first time: not until they are about to be seen. What the owners have chosen is told in between (js/hall-world.js),
     // so that no fence is made that nobody ever sees: that took a third of the time in which one comes in.
-    function raise() { const all = lots.map((_, i) => { for (const part of ['fence', 'steps']) stands[i][part] = chosen[i][part] || null; return made(i); }), need = all.map(sizeOf); widen([0, 1].map(k => Math.max(...need.map(n => n[k])))); all.forEach((to, i) => put(i, to)); edges.visible = true; }
+    // raising(): the same lot by lot, for photos.
+    let raised = false; function raise() { for (const step of raising()); }        // eslint-disable-line no-unused-vars
+    function* raising() { if (raised) return; raised = true; const all = []; for (let i = 0; i < lots.length; i++) { for (const part of ['fence', 'steps']) stands[i][part] = chosen[i][part] || null; all.push(made(i)); yield; } const need = all.map(sizeOf); widen([0, 1].map(k => Math.max(...need.map(n => n[k])))); all.forEach((to, i) => put(i, to)); edges.visible = true; }
     const canvas = H.util.canvas(SHEET.w, SHEET.h), g = canvas.getContext('2d'), map = T.own(T.texture(canvas)); let gone = false; map.addEventListener('dispose', () => { gone = true; });
     const num = x => x.toFixed(3), beds = SPOTS.map(([size, u, d]) => `bed = min(bed, length(vec2(${num(u)}, ${num(d)}) - at.xy) - ${size === 'flower' ? '.33' : '.42'});`).join(' ');
     const material = T.ownMat('village homes', new THREE.ShaderMaterial({
@@ -459,7 +466,7 @@
       },
       inside(list, own) { state.forEach((k, i) => { inside[i] = !!(list && list[i]) || (k === 'mine' && !!own); }); relight(); homes.busy = true; },
       update(eye, me, dt) {
-        let moving = false; const first = !begun; begun = true; if (first) try { raise(); } catch (e) { console.error('hall village fences error:', e); } if (me) my.value.set(me.x, 0.62, me.z); if (!reduced) time.value = (time.value + dt) % 1000;
+        let moving = false; const first = !begun; begun = true; if (first) try { raise(); } catch (e) { console.error('hall village fences error:', e); } if (me) my.value.set(me.x, 0.62, me.z); else my.value.set(0, -50, 0); if (!reduced) time.value = (time.value + dt) % 1000;
         const go = (s, k, to, over) => { const v = s[k]; if (v === to) return; s[k] = reduced || first ? to : clamp(v + (to > v ? dt : -dt) / over, Math.min(v, to), Math.max(v, to)); moving = true; };
         boxes.forEach((box, i) => {
           const s = a.value[i], k = b.value[i], here = lives(i), lit = here && state[i] !== 'shut';
@@ -473,8 +480,13 @@
         const i = state.indexOf('mine'); if (i >= 0 && i !== home) { home = i; const k = boxes[i]; mine.value.set(k.at.x, k.at.z, k.s, k.c); up.value = 0; } go(up, 'value', i >= 0 ? 1 : 0, 0.9);
         relight(); homes.busy = moving;
       },
+      raising,
+      bare(yes) {
+        if (yes && !worn) { worn = [up.value, a.value.map(v => [v.z, v.w]), b.value.map(v => [v.y, v.z])]; up.value = 0; a.value.forEach((v, i) => { v.z = 0; if (on[i] && !on[i].rest) v.w = 1; }); for (const v of b.value) v.y = v.z = 0; }
+        else if (!yes && worn) { up.value = worn[0]; a.value.forEach((v, i) => { [v.z, v.w] = worn[1][i]; }); b.value.forEach((v, i) => { [v.y, v.z] = worn[2][i]; }); worn = null; }
+      },
       dispose() { gone = true; },
     };
-    return homes;
+    let worn = null; return homes;
   }
 })(window.Hall);

@@ -230,7 +230,8 @@ ${H.ships ? `
     }`;
 
   // A square of brushwork that repeats: see "One read" in the shader.
-  function brushwork() {
+  let worked = null; const brushwork = () => worked || (worked = paintBrushwork());          // always the same one
+  function paintBrushwork() {
     const N = 512, c = H.util.canvas(N, N), g = c.getContext('2d', { willReadFrequently: true }), rand = H.util.rng(41);
     const wrap = (x, y, r, draw) => { for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) if (x + ox > -r && x + ox < N + r && y + oy > -r && y + oy < N + r) { g.save(); g.translate(x + ox, y + oy); draw(); g.restore(); } };
     g.fillStyle = 'rgb(128,0,0)'; g.fillRect(0, 0, N, N);
@@ -310,8 +311,10 @@ ${H.ships ? `
     clearTimeout(late);
 
     return {
+      // For photos (js/hall-backdrop.js): the numbers the view follows, and the ships on it; which of its cut-outs the next window gets.
+      uniforms, ships, arriving, get next() { return next; }, set next(n) { next = n; }, PANES: panes.length,
       build() {
-        const g = new THREE.Group(), pane = new THREE.Mesh(panes[next++ % panes.length], view);
+        const n = next++ % panes.length, g = new THREE.Group(), pane = new THREE.Mesh(panes[n], view); g.userData.pane = n;
         pane.position.z = -SIZE.depth;
         g.add(new THREE.Mesh(frame, wood), pane);
         return g;
