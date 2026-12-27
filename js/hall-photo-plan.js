@@ -16,7 +16,7 @@
 // has written may be in a scene, and the database refuses whatever is none of { number, true/false, null, a short key }.
 // A picture that has been drawn may be remembered IN THIS BROWSER (Hall.backdrop.kept, below), nowhere else.
 //
-// WHO IS ON IT: I, my own cat if it is with me, and whichever other cats the camera sees at that moment (since 2026-12-27, by the user's
+// WHO IS ON IT: I, my own cat, also when it has been left at home, and whichever other cats the camera sees at that moment (since 2026-12-27, by the user's
 // wish): those that live out of doors, and those of other people, of which only the kind, the pose and what they wear is
 // written down, neither the name nor whose they are. NO OTHER PERSON, ever: they are left out while it is taken, for nobody has asked them. Pictures on the walls are there by their id, and show for as long as they are public.
 //
