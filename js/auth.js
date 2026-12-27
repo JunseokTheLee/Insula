@@ -507,8 +507,11 @@ function normalizeProfileUrl(raw) {
 })();
 (function buildEditProfileCountryOptions() {
   const select = document.getElementById('ep-country');
+  // Where most members are from comes first — South Korea, then the United
+  // States (2026-12-27) — and the rest by name.
+  const first = ['410', '840'], rank = id => (first.indexOf(id) + 1) || first.length + 1;
   const countries = Object.entries(COUNTRY_NAMES)
-    .sort((a, b) => a[1].localeCompare(b[1], CURRENT_LANG === 'ko' ? 'ko' : 'en'));
+    .sort((a, b) => rank(a[0]) - rank(b[0]) || a[1].localeCompare(b[1], CURRENT_LANG === 'ko' ? 'ko' : 'en'));
   for (const [id, name] of countries) {
     const opt = document.createElement('option');
     opt.value = id; opt.textContent = name;
