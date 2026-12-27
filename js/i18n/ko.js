@@ -232,6 +232,8 @@ const T = {
   feel_looking: '구경하고 있어요', feel_lost: '그림에 푹 빠졌어요', feel_resting: '쉬고 있어요', feel_hungry: '배고파요', feel_sleepy: '졸려요', feel_together: '같이 걸어요', feel_first: '처음 왔어요', feel_bye: '또 만나요',
   hallGreet: '인사하기', hallGreetBack: '나도 인사하기', hallGreetSent: '손을 흔들었어요. 그분도 인사하면 서로 이름이 보여요', hallGreetCame: '곁에서 손을 흔들어요. 나도 인사하면 서로 이름이 보여요',
   hallGreetMet: '반가워요! 서로 인사를 나눴어요', hallGreetName: '{name}님과 인사를 나눴어요', hallGreetFrom: '{name}님이 주었어요', hallGreetLost: '연결이 잠시 끊겼어요. 조금 뒤에 다시 해 주세요',
+  hallHands: '손잡고 걷기', hallHandsYes: '같이 걸을까요?', hallHandsLet: '손 놓기', hallHandsSent: '손을 내밀었어요. 잡아 주면 함께 걸어요', hallHandsCame: '곁의 사람이 손을 내밀었어요', hallHandsLead: '손을 잡았어요. 걸으면 곁에서 함께 걸어요', hallHandsLed: '손을 잡았어요. 혼자 걷고 싶으면 그냥 걸어가면 돼요', hallHandsLater: '지금은 손을 내밀 수 없어요. 조금 뒤에 다시 해 주세요',
+  hallHandsHelp: '손잡고 함께 걷기', hallHandsHelpText: '곁의 사람에게 손을 내밀어 보세요. 손을 잡으면 나란히 걸으며 같은 그림을 보고, 문도 함께 지나가요. 따라가던 사람이 스스로 걸으면 손이 풀려요.',
   hallSpot: '마음에 든 곳 고르기', hallSpotToo: '나도 골라 보기', hallSpotSee: '두 하트 보기', hallSpotCame: '곁의 사람이 이 그림에서 마음에 든 곳을 골랐어요', hallSpotBack: '곁의 사람도 골랐어요. 두 하트를 함께 볼까요?',
   hallSpotPress: '이 그림에서 어디가 가장 좋아요?', hallSpotPressText: '마음에 드는 곳을 누르면 하트가 놓여요', hallSpotSure: '여기가 마음에 들어요?', hallSpotMove: '다른 곳을 누르면 하트가 옮겨 가요', hallSpotTheyHave: '곁의 사람은 벌써 골랐어요. 내가 고르면 함께 보여요', hallSpotHere: '여기예요',
   hallSpotSet: '하트를 놓았어요', hallSpotWait: '곁의 사람도 고르면 두 하트가 함께 보여요', hallSpotSetText: '마음에 든 곳을 천천히 더 보아도 좋아요', hallSpotDone: '그림 앞으로 돌아가기', hallSpotOne: '두 하트가 한곳에서 만났어요', hallSpotOneText: '같은 곳을 좋아했네요', hallSpotTwo: '좋아하는 곳이 둘이 되었어요', hallSpotTwoText: '덕분에 그림을 한 번 더 보게 되네요', hallSpotMine: '내가 고른 곳', hallSpotTheirs: '곁의 사람이 고른 곳',

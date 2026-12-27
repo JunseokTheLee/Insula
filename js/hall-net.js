@@ -30,13 +30,15 @@
 //   net.leave()
 //   net.update(state)       call every frame with everything that is true of me now; this module
 //                           works out whether, what and when to send. state:
-//                           { look, x, z, yaw, vx, vz, seat, eat, path, c }
+//                           { look, x, z, yaw, vx, vz, seat, eat, path, c, hand }
 //                           vx, vz: velocity in m/s; seat: seat id or null; eat: snack key or null.
 //                           path: [{ x, z }, …] the way still ahead of a visitor who is walking to
 //                           a place of their choice, else null. Worth giving: such a walk costs one
 //                           message instead of three or four, and ends exactly where it should.
 //                           c: my cat while it is out with me, as Hall.catPlan.write says it, or nothing. It is told
 //                           like clothes: with what there is to say anyway
+//                           hand: whose hand I hold, { id, lead, side } or null (js/hall-hands.js). Told at once. As long as somebody
+//                           else leads me, nothing is said of my way: the others see me beside that one. (Guests are told of it as ever)
 //   net.act(act)            something that happens once, for everybody in the room to see:
 //                           { type: 'flower', work } · { type: 'share', to, key, half } ·
 //                           (to: whom I share my snack with; half: the one I am eating already)
@@ -61,7 +63,9 @@
 //                           is for, or null. Not told when I have nearly used up my messages, as with 'pet' ·
 //                           { type: 'mate', do }  my cat does one of its tricks (Hall.catPlan.TRICKS). Likewise ·
 //                           { type: 'spot', to, work, x, y }  for them alone: the place I love in the picture before us, 0 … 1 across
-//                           and down it (js/hall-spot.js). Says false when it was not sent: hardly any messages left, or no line
+//                           and down it (js/hall-spot.js). Says false when it was not sent: hardly any messages left, or no line ·
+//                           { type: 'hand', to }  I hold out a hand to them (js/hall-hands.js). Likewise · { type: 'hand', to, room }  for them
+//                           alone, who hold mine: I am going into that room
 //   net.count               people in the room, me included (1 when alone or not connected)
 //   net.heads               people in the whole hall, all rooms together (0: not known)
 //   net.whereabouts(ids)    who is in the whole hall, and in which of these rooms: Promise<Map<user id, room id | null>>,
@@ -82,6 +86,8 @@
 //                               state.magic: only now and then, { key, other, left, mate } as for Hall.treats.resume
 //                               state.cat: the cat that is out with them, { kind, name, wear } (Hall.catPlan.read), or null. The
 //                               same object for as long as it is the same cat in the same clothes
+//                               state.hand: whose hand they say they hold, { id, lead, side }, or null · state.way: the path they have
+//                               told, when it is a walk to a place of their choice. The same object until they say something else
 //   on.gone(id)                 somebody left
 //   on.heads(n)                 net.heads has changed (may be left out)
 //   on.act(id, act)             as given to net.act. A cat's `at` is by MY clock and never in the
@@ -108,6 +114,7 @@
 // eaten knows of it. For those who did not, it is written (e, below) beside
 // what is said anyway: my entry, my hello, the recap, and the first thing I
 // say after having eaten. Never a message of its own.
+// Whose hand somebody holds is written there too (hd), as long as they do.
 // Without the SQL, or with sharing switched off, the server refuses and the
 // visitor is simply alone (and asks again after five minutes).
 //
@@ -153,6 +160,7 @@
   const OFF_BY = 0.6;          // …and on the way there
   const SAY_AGAIN = 4500;      // ms of walking straight on; the others give up on me after GUESS
   const GUESS = 6000;          // = LOST_AFTER in js/hall-actors.js
+  const HELD = 12000;          // ms between two words about where I am while somebody leads me
   const GET_UP = 450;          // ms: the hop off a bench there takes a little less
   const AWAY = 60000;          // ms in a hidden tab before I leave
   const SHUT = 300000;         // ms before I ask again where I was not let in
@@ -179,6 +187,7 @@
 
   const now = () => performance.now();
   const between = (v, min, max, usual) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? H.util.clamp(Number(v), min, max) : usual);
+  const follows = s => !!s && !!s.hand && !s.hand.lead;
   const moves = s => !s.seat && Math.hypot(s.vx, s.vz) > 0.06;
   // What has become of `s` some time after it was said: on along its path to
   // the end, or straight ahead for as long as anybody would think so. bend: ms
@@ -218,7 +227,7 @@
   // null when it is not a state. `old`: what the same visitor said before —
   // unchanged clothes stay the same object, so the doll is not dressed again;
   // the same goes for c, their cat.
-  function unpack(s, l, old, c) {
+  function unpack(s, l, old, c, h) {
     if (!Array.isArray(s) || !within(s[0], 200) || !within(s[1], 200) || !within(s[2], 100) || !within(s[3], 6) || !within(s[4], 6)) return null;
     if (!Array.isArray(l) || typeof l[0] !== 'string') return null;
     const patches = cleanPatches(l[4]), plain = l.slice(0, 4).map(v => (typeof v === 'string' ? v : '')).join(), flower = typeof l[5] === 'string' && l[5].length < 40 ? l[5] : null, more = typeof l[6] === 'string' && l[6].length < 200 ? l[6] : '', worn = [plain, ...patches, ...(flower ? [flower] : []), ...(more ? ['+' + more] : [])].join(), snack = typeof s[6] === 'string' ? window.hallItem(s[6]) : null, way = Array.isArray(s[8]) ? s[8] : [], path = [];
@@ -228,7 +237,7 @@
     for (let i = 0; i + 2 < was.length; i += 3) if (was[i] >= 0 && within(was[i + 1], 200) && within(was[i + 2], 200) && (!i || was[i] < was[i - 3])) trail.push({ ago: was[i], x: was[i + 1], z: was[i + 2] });
     const pet = typeof c === 'string' && H.catPlan ? (old && old.c === c ? old.cat : H.catPlan.read(c)) : null;
     return {
-      c: pet ? c : null, cat: pet, trail, ms, lag: H.util.clamp(Number(s[11]) || 0, 0, LOG),
+      hand: Array.isArray(h) && typeof h[0] === 'string' && MEMBER.test(h[0]) ? { id: h[0], lead: !!h[1], side: h[2] < 0 ? -1 : 1 } : null, c: pet ? c : null, cat: pet, trail, ms, lag: H.util.clamp(Number(s[11]) || 0, 0, LOG),
       x: s[0], z: s[1], yaw: s[2], vx: s[3], vz: s[4], turning: !!s[7], worn, path: path.length ? path : null,
       seat: typeof s[5] === 'string' && /^[\w-]{1,16}$/.test(s[5]) ? s[5] : null, eat: snack && snack.slot === 'snack' ? snack.key : null,
       look: old && old.worn === worn ? old.look : H.data.cleanLook({ colors: (l[0].match(/.{6}/g) || []).map(c => '#' + c), head: l[1], face: l[2], neck: l[3], patches, flower, ...Object.fromEntries(more.split(',').slice(0, EXTRA.length).map((v, i) => [EXTRA[i], v])) }),
@@ -249,8 +258,8 @@
   // What a visitor to an open channel may be, whatever they say they are: a guest is colours and a sprout, a member's cat has no name.
   const nameless = c => (typeof c === 'string' ? c.replace(/^([a-z]+)\.[a-z]*(\.|$)/, (all, kind, dot) => kind + (dot ? '..' : '')) : undefined);
   function fair(id, m) {
-    if (id[0] !== 'g') return { ...m, c: nameless(m.c), e: Array.isArray(m.e) ? m.e.slice(0, 3) : undefined };
-    return { ...m, s: Array.isArray(m.s) ? m.s.map((v, i) => (i === 6 ? 0 : v)) : null, l: [Array.isArray(m.l) && typeof m.l[0] === 'string' ? m.l[0] : '', 'sprout'], c: undefined, e: undefined };
+    if (id[0] !== 'g') return { ...m, c: nameless(m.c), e: Array.isArray(m.e) ? m.e.slice(0, 3) : undefined, hd: undefined };
+    return { ...m, s: Array.isArray(m.s) ? m.s.map((v, i) => (i === 6 ? 0 : v)) : null, l: [Array.isArray(m.l) && typeof m.l[0] === 'string' ? m.l[0] : '', 'sprout'], c: undefined, e: undefined, hd: undefined };
   }
 
   function create({ settings, on, settle: free = (x, z) => ({ x, z }), magic: snack = () => null, pass = null, server = sb }) {
@@ -528,7 +537,7 @@
       const p = seen.get(id) || { id, shown: false, said: {}, did: {} };
       if (p.k === m.k) { if (!hello) p.hello = 0; return; }
       if (!hello && p.hello && t - p.hello < VOUCHED && m.k === p.was) return;           // Presence is still at their last entry
-      Object.assign(p, { was: p.k, hello, play: H.trail.player({ settle: free, guess: GUESS }), k: m.k, q: Number.isSafeInteger(m.q) ? m.q : 0, state: unpack(m.s, m.l, p.state, m.c), magic: unspell(m.e, hello ? 0 : (Date.now() - m.at) / 1000), at: t, fresh: settled }); seen.set(id, p);
+      Object.assign(p, { was: p.k, hello, play: H.trail.player({ settle: free, guess: GUESS }), k: m.k, q: Number.isSafeInteger(m.q) ? m.q : 0, state: unpack(m.s, m.l, p.state, m.c, m.hd), magic: unspell(m.e, hello ? 0 : (Date.now() - m.at) / 1000), at: t, fresh: settled }); seen.set(id, p);
       const e = early.get(id); if (e && e.m.k === m.k) { early.delete(id); take(e.m); }
       if (settled) { owed.add(id); show(p); }
     }
@@ -545,10 +554,10 @@
       if (p.play.on) {
         // While they are still on the way there, they have not yet sat down, taken out a snack, or got up again.
         const a = p.play.at(t), going = !!(a.vx || a.vz), there = a.last || s.seat === p.sat; wait = a.wait; if (a.last) p.sat = s.seat;
-        call(on.peer, p.id, { look: s.look, x: a.x, z: a.z, yaw: going ? Math.atan2(-a.vx, -a.vz) : !a.last || moves(s) || s.turning ? null : s.yaw, vx: a.vx, vz: a.vz, seat: there ? s.seat : p.sat || null, eat: there ? s.eat : null, cat: s.cat, ...extra }, isNew);
+        call(on.peer, p.id, { look: s.look, x: a.x, z: a.z, yaw: going ? Math.atan2(-a.vx, -a.vz) : !a.last || moves(s) || s.turning ? null : s.yaw, vx: a.vx, vz: a.vz, seat: there ? s.seat : p.sat || null, eat: there ? s.eat : null, cat: s.cat, hand: s.hand, way: s.path, ...extra }, isNew);
       } else {
         const g = since(s, t - p.at); p.sat = s.seat; wait = g.bend && Math.min(g.bend + 5, SAY_AGAIN);
-        call(on.peer, p.id, { look: s.look, x: g.x, z: g.z, yaw: g.turning || s.turning ? null : s.yaw, vx: g.vx, vz: g.vz, seat: s.seat, eat: s.eat, cat: s.cat, ...extra }, isNew);
+        call(on.peer, p.id, { look: s.look, x: g.x, z: g.z, yaw: g.turning || s.turning ? null : s.yaw, vx: g.vx, vz: g.vz, seat: s.seat, eat: s.eat, cat: s.cat, hand: s.hand, way: s.path, ...extra }, isNew);
       }
       // What comes next is known beforehand: it is passed on when its time comes.
       if (wait) p.bend = setTimeout(() => { if (seen.get(p.id) === p) show(p); }, wait);
@@ -588,7 +597,8 @@
       // I have heard of them is not: that number was a lie, told to silence them.
       const late = p.q - m.q;
       if (!Number.isSafeInteger(m.q) || (late > 0 && (recap || late <= LATE)) || (late === 0 && p.fresh)) return;
-      const state = unpack(m.s, m.l, p.state, m.c); if (!state) return;
+      const state = unpack(m.s, m.l, p.state, m.c, m.hd); if (!state) return;
+      if (follows(state) !== follows(p.state)) p.play = H.trail.player({ settle: free, guess: GUESS });       // of the way at somebody's hand nothing has been told
       if (m.e || recap) p.magic = unspell(m.e);
       p.q = m.q; p.state = state; p.at = t; p.fresh = true; p.play.tell(state, t); show(p);
     }
@@ -612,6 +622,7 @@
       if (m.t === 'feel' && H.feeling && H.feeling(m.f) && (m.to == null || m.to === 0 || (m.to !== p.id && (m.to === self || (to && to.shown))))) call(on.act, p.id, { type: 'feel', key: m.f, to: m.to || null });
       if (m.t === 'mate' && H.catPlan && typeof m.d === 'string' && H.catPlan.trick(m.d)) call(on.act, p.id, { type: 'mate', do: m.d });
       if (m.t === 'spot' && m.to === self && Number.isSafeInteger(m.w) && m.x >= 0 && m.x <= 1 && m.y >= 0 && m.y <= 1 && typeof m.x === 'number' && typeof m.y === 'number') call(on.act, p.id, { type: 'spot', to: self, work: m.w, x: m.x, y: m.y });
+      if (m.t === 'hand' && m.to !== p.id && (m.to === self || (to && to.shown && !m.o)) && (!m.o || (typeof m.o === 'string' && /^[\w-]{1,60}$/.test(m.o)))) call(on.act, p.id, { type: 'hand', to: m.to, room: m.o || null });
       if (m.t === 'box' && ((item && item.key !== 'sprout') || m.g === 'fruit' || m.g === 'photo')) call(on.act, p.id, { type: 'box', key: m.g });
       if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && ((Number.isInteger(m.c) && m.c >= 0 && m.c < CATS) || (typeof m.c === 'string' && /^[0-9a-f-]{36}$/i.test(m.c) && m.c !== p.id)) && within(m.x, 200) && within(m.z, 200)) {
         const at = Date.now(); call(on.act, p.id, { type: m.t, cat: m.c, key: m.t === 'cat' ? item.key : undefined, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
@@ -664,15 +675,15 @@
     // about to run out of words says "here I stand": better than a doll that
     // walks on where nobody went.
     function note(t) {
-      dress(t); const hop = told && (cur.seat || null) !== told.seat, up = hop && !!told.seat, steered = !(cur.path && cur.path.length), still = hop || !moves(cur) || (steered && coins(t) < 3);
+      dress(t); const hop = told && (cur.seat || null) !== told.seat, up = hop && !!told.seat, steered = !(cur.path && cur.path.length), still = hop || !moves(cur) || (follows(cur) && !pass) || (steered && coins(t) < 3);
       if (!log.length || log[log.length - 1].t < t) log.push({ t, x: cur.x, z: cur.z });
-      told = { x: cur.x, z: cur.z, yaw: cur.yaw, vx: still ? 0 : cur.vx, vz: still ? 0 : cur.vz, path: still || !cur.path || !cur.path.length ? null : cur.path.slice(0, BENDS).map(p => ({ x: p.x, z: p.z })), seat: cur.seat || null, eat: cur.eat || null, look: clean, c: pet, worn, turning: still && !hop && !cur.seat && (moves(cur) || t - stillAt < 700), t, lag: patience(t), log: offAt && !up ? H.trail.fit(log).slice(0, -1) : [] }; q++;
+      told = { x: cur.x, z: cur.z, yaw: cur.yaw, vx: still ? 0 : cur.vx, vz: still ? 0 : cur.vz, path: still || !cur.path || !cur.path.length ? null : cur.path.slice(0, BENDS).map(p => ({ x: p.x, z: p.z })), seat: cur.seat || null, eat: cur.eat || null, look: clean, c: pet, hand: pass ? null : cur.hand || null, worn, turning: still && !hop && !cur.seat && (moves(cur) || t - stillAt < 700), t, lag: patience(t), log: offAt && !up ? H.trail.fit(log).slice(0, -1) : [] }; q++;
       ghost = { x: cur.x, z: cur.z }; ghostAt = t;
     }
     // Said: from here on it is as they think again.
     function agreed() { upAt = offAt = 0; log = log.slice(-1); }
     function dress(t) { const c = typeof cur.c === 'string' && cur.c ? cur.c : null; if (cur.look === look && c === petWas) return; petWas = c; look = cur.look; pet = c; clean = H.data.cleanLook(look); if (pass) { if (pass.guest) clean = { colors: clean.colors, head: 'sprout' }; pet = pass.guest ? null : nameless(c) || null; } const w = packLook(clean).join() + (pet ? '|' + pet : ''); if (w !== worn) { worn = w; wornAt = t; } }
-    const withCat = s => (s.c ? { c: s.c } : null);
+    const withCat = s => ({ ...(s.c && { c: s.c }), ...(s.hand && { hd: [s.hand.id, s.hand.lead ? 1 : 0, s.hand.side] }) });      // …and whose hand
     const mine = () => ({ i: self, k: key, q, s: pack(told), l: packLook(told.look), ...withCat(told) });
     let eaten = null;           // the last of it the others were told
     function say(t) {
@@ -704,15 +715,23 @@
       const age = t - told.t, g = since(told, age), at = told.path || !ghost ? g : ghost, off = Math.hypot(cur.x - at.x, cur.z - at.z), left = coins(t);
       const walking = moves(cur), going = !!(g.vx || g.vz), seat = cur.seat || null, begin = () => { if (!offAt) { offAt = t; log = log.slice(-2); } };
       dress(t);
+      const hand = pass ? null : cur.hand || null, had = told.hand; if (hand ? !had || hand.id !== had.id || hand.lead !== had.lead : had) { begin(); if (purse > -DEBT) say(t); return; }
       // Off the bench: what counts is where the hop ends.
       if (told.seat && !seat) { if (!upAt) upAt = t; if (t - upAt < GET_UP) return; } else upAt = 0;
       const to = cur.path && cur.path.length ? cur.path[cur.path.length - 1] : null, end = told.path && told.path[told.path.length - 1];
-      const there = end && Math.hypot(cur.x - end.x, cur.z - end.z) < NUDGED;       // they will arrive by themselves
+      const near = follows(cur) ? 0.6 : NUDGED, there = end && Math.hypot(cur.x - end.x, cur.z - end.z) < near;       // they will arrive by themselves
       // At once, whatever is left: sitting down, a snack, breaking off a walk.
       if (seat !== told.seat || (cur.eat || null) !== told.eat || (end && going && !walking && !there)) { begin(); if ((!pass && purse > -DEBT) || left > 0) say(t); return; }
-      if (to || end) {
+      if (follows(cur) && !pass) {
+        // At somebody's hand. Where we have come to is worth a word now and then, for whoever cannot see the other one.
+        offAt = 0; if (off > 1 && age > HELD && (walking || t - stillAt > 1500) && left >= 3) { say(t); return; }
+      } else if (follows(cur) && to) {
+        // The same among guests, who do not know of it: beside somebody the way is only roughly what I say, and that is near enough.
+        const news = walking && (!end || Math.hypot(to.x - end.x, to.z - end.z) > 0.5 || (off > 1.5 && age > 2500)); if (!news) offAt = 0; else if (!offAt) offAt = t;
+        if (news && t - offAt > 700 && left >= 1) say(t); return;       // (not while the two are still turning round)
+      } else if (to || end) {
         // To a place of my choice: all of it at once. Or away from such a walk, steering.
-        const news = to ? !end || Math.hypot(to.x - end.x, to.z - end.z) > 0.05 || (off > OFF_BY && age > 1000) : off > (walking ? ASTRAY : NUDGED);
+        const news = to ? !end || Math.hypot(to.x - end.x, to.z - end.z) > 0.05 || (off > OFF_BY && age > 1000) : off > (walking ? ASTRAY : near);
         if (news) { begin(); if (left >= 1 && (to || t - offAt >= LOW(crowd))) say(t); return; }
         offAt = 0; if (to) return;
       } else if (!seat) {
@@ -733,6 +752,7 @@
       if (a.type === 'wave') return send('a', { i: self, k: key, t: 'wave', to: a.to, b: a.back ? 1 : 0 });
       if (a.type === 'invite') return send('a', { i: self, k: key, t: 'invite', to: a.to });
       if (a.type === 'spot') return coins(now()) >= 3 && send('a', { i: self, k: key, t: 'spot', to: a.to, w: Number(a.work), x: a.x, y: a.y });
+      if (a.type === 'hand') return (!!a.room || coins(now()) >= 3) && send('a', { i: self, k: key, t: 'hand', to: a.to, ...(a.room && { o: a.room }) });
       if (a.type === 'fit') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'fit' }); return; }
       if (a.type === 'yard') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'yard', l: a.lot }); return; }
       if (a.type === 'mate') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'mate', d: a.do }); return; }

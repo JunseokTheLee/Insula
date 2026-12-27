@@ -54,6 +54,7 @@
 //   Hall.gift     hall-gift.js     giving somebody a present, and the card with one that has arrived
 //   Hall.giftbox  hall-giftbox.js  the box for presents in an artist's room, and by the door of an atelier
 //   Hall.greet    hall-greet.js    waving to somebody, and the names that are seen for a moment then
+//   Hall.hands    hall-hands.js    two members walk hand in hand: one leads, the other follows
 //   Hall.spot     hall-spot.js     two before the same picture show each other the place in it that they love
 //   Hall.FEELINGS hall-feelings.js  what can be said with one press, and who does what then
 //   Hall.feel     hall-feel.js     saying it and hearing it: the bubble over a doll's head

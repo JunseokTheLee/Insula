@@ -56,6 +56,10 @@
 //   actors.update(dt) · actors.lively    true while something moves quickly
 //   actors.clearView(camera)       leaves out whoever stands right before the lens
 //   actors.onSit = seat | null => {}     I sat down / got up
+//   actors.unbench()               not onto the bench I happen to stand by: only after I have been away from it
+//   actors.lead = (actor, dt) => { x, z, vx, vz } | null     whoever walks at somebody's hand goes there instead of their own way, vx, vz: how fast
+//                                  that place moves (js/hall-hands.js). a.says: whose hand they say they hold; a.way: the path they have told; a.led: who leads them; a.heads: which way
+//                                  the two look; a.grip: the hand is taken; me.pair: I lead, and they are to my right (1) or left (-1)
 //   actors.selfId                  my user id, to settle who keeps a seat two people took at once
 //   actors.pass                    as a guest: my number of today, by which the others know me (js/hall-together.js); else null
 "use strict";
@@ -103,6 +107,7 @@
         // Visitors: where they said they are, and how long ago; how fast the doll itself is going; whether
         // it is still on its last steps; under way without walking { t, there }; seconds of getting nowhere.
         sx: 0, sz: 0, news: 0, ux: 0, uz: 0, off: false, pop: null, slow: 0,
+        says: null, way: null, led: null, heads: 0, grip: null, pair: 0,       // hand in hand (Hall.hands)
       };
       doll.height = () => tall() * a.size + a.lift + 0.19 * a.air + (a.seat ? H.RIG.body.bottom * (1 - a.size) : 0);
       // Every bite can be heard: mine clearly, somebody else's only from nearby.
@@ -124,17 +129,17 @@
 
     const me = actor(null);
     const actors = {
-      me, peers, people: [], reserved: null, before: 0, onSit: null, onTreat: null, selfId: '', pass: null,
+      me, peers, people: [], reserved: null, before: 0, onSit: null, onTreat: null, selfId: '', pass: null, lead: null,
       get lively() { return said > 0 || me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.pop || p.petting); },
       dress(look) { me.look = look; clothe(me.doll, look); },
-      paintOf: null, can(on, what) { if (me.doll.can) me.doll.can(on, what); }, repaint() { if (me.doll.repaint) me.doll.repaint(); },
+      paintOf: null, can(on, what) { if (me.doll.can) me.doll.can(on, what); }, repaint() { if (me.doll.repaint) me.doll.repaint(); }, unbench() { armed = false; },
       magic: (id = null) => treats.now(id == null ? actors.selfId : id),
       plain: false, closer, resume,
       place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, present, wave, feel, offer, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
-      me.x = x; me.z = z; me.yaw = yaw; me.vx = me.vz = 0; me.seat = null; me.path = null; me.then = null; me.face = null; me.hop = null; me.still = 0;
+      me.x = x; me.z = z; me.yaw = yaw; me.vx = me.vz = 0; me.seat = null; me.path = null; me.then = null; me.face = null; me.hop = null; me.pop = null; me.still = 0;
       me.art = world.artAt(x, z); armed = false; if (me.eat) eat(null); if (me.petting) calmDown(me);
       pose(me);
     }
@@ -161,10 +166,11 @@
     // nor so near a bench that they would sit down on it instead of looking.
     function spotFor(art) {
       const s = art.stand, f = forward(s.yaw);
-      for (const side of [0, 0.8, -0.8, 1.6, -1.6]) {
+      // (Somebody at my hand: the two of us stand there, the picture between us.)
+      for (const side of [...(me.pair ? [me.pair * -0.45] : []), 0, 0.8, -0.8, 1.6, -1.6]) {
         const x = s.x - f.z * side, z = s.z + f.x * side, p = world.settle(x, z, H.BODY_R);
         if (Math.hypot(p.x - x, p.z - z) > 0.1 || (side && (world.artAt(x, z) !== art || world.seats.some(k => Math.hypot(k.x - x, k.z - z) < SIT_RANGE + 0.05)))) continue;
-        if (![...peers.values()].some(o => !o.walking && Math.hypot(o.x - x, o.z - z) < 0.6)) return { x, z, yaw: side ? heading(x, z, art.x, art.z) : s.yaw };
+        if (![...peers.values()].some(o => !o.walking && o.led !== me && Math.hypot(o.x - x, o.z - z) < 0.6)) return { x, z, yaw: side ? heading(x, z, art.x, art.z) : s.yaw };
       }
       return null;
     }
@@ -172,7 +178,7 @@
     // one whose id sorts later then steps aside — only one, or both would.
     function aside() { if (me.path) me.path.aside = true; }          // not where I chose to go
     function makeRoom() {
-      if (me.seat || me.hop || me.path || me.walking || me.busy || me.eat || me.still < 0.7) return;
+      if (me.seat || me.hop || me.path || me.walking || me.busy || me.eat || me.led || me.still < 0.7) return;
       const off = offCat(); if (off) { me.still = 0; walkTo(off); aside(); return; }
       for (const p of peers.values()) {
         if (p.seat || p.hop || p.walking || p.still < 0.7 || String(p.id) > myId()) continue;
@@ -365,9 +371,9 @@
       // (also somebody I already know, when this tab was hidden for a while: they are simply where they are by now)
       if (isNew) { p.x = s.x; p.z = s.z; p.ux = p.uz = 0; p.off = false; p.hop = null; p.pop = null; }
       if (s.look && s.look !== p.look) { p.look = s.look; clothe(p.doll, s.look); }
-      p.sx = s.x; p.sz = s.z; p.vx = s.vx || 0; p.vz = s.vz || 0; p.news = 0;
+      p.sx = s.x; p.sz = s.z; p.vx = s.vx || 0; p.vz = s.vz || 0; p.news = 0; p.says = s.hand || null; p.way = s.way || null;
       // (yaw null: it has just stopped and is still turning; the picture before it will settle which way)
-      if (!p.vx && !p.vz && s.yaw != null) p.face = s.yaw;
+      if (!p.vx && !p.vz && s.yaw != null && !p.led) p.face = s.yaw;
       const seat = s.seat ? world.seats.find(k => k.id === s.seat) || null : null;
       if ((seat && seat.id) !== (p.seat && p.seat.id)) {
         p.seat = seat;
@@ -425,6 +431,7 @@
     }
     function moveMe(dt) {
       if (me.hop || me.seat) return;
+      const to = actors.lead && actors.lead(me, dt); if (to) { beside(me, to, dt); me.vx = me.ux; me.vz = me.uz; return; } me.pop = null;
       if (me.path) {
         const to = me.path[0], dx = to.x - me.x, dz = to.z - me.z, d = Math.hypot(dx, dz), v = H.WALK * 1.1;
         if (d <= v * dt + 0.01) { me.x = to.x; me.z = to.z; me.path.shift(); if (!me.path.length) arrive(); return; }
@@ -440,6 +447,7 @@
       p.news += dt; if (p.soon && (p.soon.t -= dt) <= 0) { p.soon = null; setEat(p, null); }
       if (p.seat || p.hop) { p.ux = p.uz = 0; p.off = false; popped(p, dt); }
       if (p.seat) return;
+      const to = !p.hop && actors.lead ? actors.lead(p, dt) : null; if (to) { beside(p, to, dt); return; }
       // Where they are by now, going on as they said (also while the doll is
       // still hopping off its bench: what is heard meanwhile must not be lost).
       if (p.news > LOST_AFTER) p.vx = p.vz = 0;
@@ -448,6 +456,15 @@
       if (popped(p, dt)) { if (p.pop && p.pop.there) { p.ux = tx; p.uz = tz; p.x += tx * dt; p.z += tz * dt; } return; }
       const gx = p.sx - tx * BEHIND - p.x, gz = p.sz - tz * BEHIND - p.z, d = Math.hypot(gx, gz);
       if (d > ADRIFT) { p.pop = { t: 0, there: false }; return; }
+      stride(p, tx, tz, gx, gz, d, dt);
+    }
+    // At somebody's hand: there, on its own feet as well.
+    function beside(a, to, dt) {
+      a.sx = to.x; a.sz = to.z; if (popped(a, dt)) return; const gx = to.x - a.x, gz = to.z - a.z, d = Math.hypot(gx, gz);
+      if (d > ADRIFT && a !== me) { a.pop = { t: 0, there: false }; return; }
+      stride(a, to.vx, to.vz, gx, gz, d, dt);
+    }
+    function stride(p, tx, tz, gx, gz, d, dt) {
       const w = pace(p, tx, tz, gx, gz, d, dt), ax = w.x - p.ux, az = w.z - p.uz, a = Math.hypot(ax, az), k = a > 1e-6 ? Math.min(1, PULL * dt / a) : 0;
       p.ux += ax * k; p.uz += az * k;
       const q = world.settle(p.x + p.ux * dt, p.z + p.uz * dt, H.BODY_R), got = Math.hypot(q.x - p.x, q.z - p.z) / dt; p.x = q.x; p.z = q.z;
@@ -495,17 +512,18 @@
       // (a visitor's legs go as fast as its doll does, not as fast as it was said to)
       const mine = a === me, wx = mine ? a.vx : a.ux, wz = mine ? a.vz : a.uz; let v = a.hop || a.seat ? 0 : Math.hypot(wx, wz); if (!mine && v < 0.15) v = 0; a.walking = v > 0.06;
       a.still = a.walking || a.hop ? 0 : a.still + dt;
-      if (a.walking) { if (mine || v > 0.3) a.yaw += turnTo(Math.atan2(-wx, -wz), a.yaw) * Math.min(1, dt * 12); a.art = null; if (!mine && (a.vx || a.vz)) a.face = null; }
+      if (a.walking) { if ((mine && !a.led) || v > 0.3) a.yaw += turnTo(Math.atan2(-wx, -wz), a.yaw) * Math.min(1, dt * 12); a.art = null; if (a.led || (!mine && (a.vx || a.vz))) a.face = null; }
       else if (!a.hop && !a.seat) {
         a.art = world.artAt(a.x, a.z);
         // Standing before a picture means looking at it.
-        const to = a.face != null ? a.face : a.art && a.still > 0.35 ? heading(a.x, a.z, a.art.x, a.art.z) : null;
+        const to = a.face != null ? a.face : a.art && a.still > 0.35 ? heading(a.x, a.z, a.art.x, a.art.z) : a.led ? a.heads : null;
         if (to != null) a.yaw += turnTo(to, a.yaw) * Math.min(1, dt * 7);
       }
       if (a.looking > 0) { if ((a.looking -= dt) <= 0) { a.doll.lookAt(null); a.watch = null; } else if (a.watch) a.doll.lookAt(a.watch.x, a.watch.z); }
       if (a.walking && a === me) { steps += v * dt; if (steps > 0.62) { steps = 0; sound.play('step'); } }
       // (the doll hears first that it stands still: walking, it strokes nothing)
       // (its legs are shorter when it is tiny, and take more steps; the bench is as high as ever)
+      if (a.grip) pose(a);                  // (its hand is to be in a place of the room: so the doll has to know where it stands by now)
       shape(a, dt); a.doll.setMotion({ speed: v / Math.sqrt(a.size), seat: a.seat ? a.seat.y / a.size : 0 }); a.doll.mood(treats.mood(idOf(a))); if (a.petting) caress(a); habits(a, dt);
       a.doll.update(dt); pose(a);
       if (mine) { if (me.seat && !me.hop && world.room && !world.seats.some(s => s.id === me.seat.id)) stand(); maybeSit(); }      // (what I sat on has been taken away)
@@ -520,7 +538,7 @@
       a.idle = 4 + Math.random() * 6; gesture(a.id, Math.random() < 0.62 ? 'nod' : 'tiptoe');
     }
     function maybeSit() {
-      if (me.seat || me.hop) return;
+      if (me.seat || me.hop || me.led || me.pair) return;
       if (!armed) { if (!world.seats.some(s => Math.hypot(s.x - me.x, s.z - me.z) < SIT_REARM)) armed = true; return; }
       if (me.path || me.busy || me.still < 0.3) return;
       const s = freeSeat(me.x, me.z); if (s) sit(s);
