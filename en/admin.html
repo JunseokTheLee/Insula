@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-170217">
-<link rel="stylesheet" href="/css/kit.css?v=20261227-170217">
-<link rel="stylesheet" href="/css/base.css?v=20261227-170217">
-<link rel="stylesheet" href="/css/admin.css?v=20261227-170217">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-180054">
+<link rel="stylesheet" href="/css/kit.css?v=20261227-180054">
+<link rel="stylesheet" href="/css/base.css?v=20261227-180054">
+<link rel="stylesheet" href="/css/admin.css?v=20261227-180054">
 </head>
 <body>
 
@@ -156,6 +156,7 @@
                 <tr data-flow="in atelier"><th scope="row">First present of the atelier</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in sell"><th scope="row">Furniture traded in</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in present"><th scope="row">Presents from others</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in stay"><th scope="row">Surprise boxes</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in admin"><th scope="row">Given by an admin</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in other" hidden><th scope="row">Something else<small class="admin-flow-words"></small></th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
               </tbody>
@@ -676,6 +677,17 @@
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallTreasureDaily"><strong>Hidden treasures</strong> one person can find within 24 hours, however much they eat. <em>(default: 15)</em></label>
                 <div class="admin-range"><input id="adminHallTreasureDaily" type="range" min="0" max="100" step="1" data-setting="hallTreasureDaily" disabled><output for="adminHallTreasureDaily" data-setting-output="hallTreasureDaily">15</output></div>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="stayGifts" disabled> <strong>Surprise boxes</strong> &mdash; twice a day a present box appears beside members who have spent time in the hall. Applying <code>0114 stay_gifts</code> in the "DB updates" tab switches this on. <em>(default: off)</em></label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminStayMinutes"><strong>Time until the first box</strong> (minutes): the second one (something to wear or for the atelier) comes after twice as long. <em>(default: 20)</em></label>
+                <div class="admin-range"><input id="adminStayMinutes" type="range" min="5" max="60" step="5" data-setting="stayMinutes" disabled><output for="adminStayMinutes" data-setting-output="stayMinutes">20</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminStayFruits"><strong>Picture fruits in the first box</strong>. 0: there is no first box. <em>(default: 5)</em></label>
+                <div class="admin-range"><input id="adminStayFruits" type="range" min="0" max="50" step="1" data-setting="stayFruits" disabled><output for="adminStayFruits" data-setting-output="stayFruits">5</output></div>
               </div>
             </div>
 
@@ -1258,18 +1270,18 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261227-170217"></script>
-<script src="/js/i18n/en.js?v=20261227-170217"></script>
-<script src="/js/common.js?v=20261227-170217"></script>
-<script src="/js/auth.js?v=20261227-170217"></script>
-<script src="/js/guest.js?v=20261227-170217"></script>
-<script src="/js/notifications.js?v=20261227-170217"></script>
-<script src="/js/push.js?v=20261227-170217"></script>
-<script src="/js/color-engine.js?v=20261227-170217"></script>
-<script src="/js/matching.js?v=20261227-170217"></script>
-<script src="/js/admin-fruits.js?v=20261227-170217"></script>
-<script src="/js/admin-db.js?v=20261227-170217"></script>
-<script src="/js/admin-cats.js?v=20261227-170217"></script>
-<script src="/js/admin.js?v=20261227-170217"></script>
+<script src="/js/supabase-client.js?v=20261227-180054"></script>
+<script src="/js/i18n/en.js?v=20261227-180054"></script>
+<script src="/js/common.js?v=20261227-180054"></script>
+<script src="/js/auth.js?v=20261227-180054"></script>
+<script src="/js/guest.js?v=20261227-180054"></script>
+<script src="/js/notifications.js?v=20261227-180054"></script>
+<script src="/js/push.js?v=20261227-180054"></script>
+<script src="/js/color-engine.js?v=20261227-180054"></script>
+<script src="/js/matching.js?v=20261227-180054"></script>
+<script src="/js/admin-fruits.js?v=20261227-180054"></script>
+<script src="/js/admin-db.js?v=20261227-180054"></script>
+<script src="/js/admin-cats.js?v=20261227-180054"></script>
+<script src="/js/admin.js?v=20261227-180054"></script>
 </body>
 </html>

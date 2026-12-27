@@ -54,6 +54,9 @@
 //                                   one I am eating already. Both only while Hall.powers.on() (updates/0089_snack_powers.sql)
 //   Hall.data.powers()              { ok, powers: ['paint', …], treasures }   what a snack helps me with just now
 //   Hall.data.treasure(ticket)      { ok, kind, key, n, have, left, reason }   a hidden parcel is opened; reason also 'soon', 'late', 'done'
+//   Hall.data.stay(did)             { ok, boxes, all, reason }   surprise boxes (js/hall-stay.js, updates/0114_stay_gifts.sql): did: I have been
+//                                   doing something for five minutes; boxes: so many wait for me; all: today brings no more. reason also 'signin'
+//   Hall.data.openStay(ticket)      { ok, kind, key, n, have, boxes, already, reason }   the oldest of them is opened
 //   Hall.data.feedCat(key)          { ok, left, reason }   one of my treats for the cat (slot 'cat')
 //   Hall.data.givePresent(to, key, where)   { ok, left, reason }   one of my things becomes somebody else's; to:
 //                                   their user id. where: false: they are beside me; true: they are the artist
@@ -114,7 +117,7 @@
   const PLACES_KEY = 'weavo.hall.places';       // { id, bracelet, … back, skin }: likewise
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, fruitGift, fruitGiftSeen, christmas, christmasSeen, saveLook, loadItems, eatSnack, powers, treasure, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, people, cleanLook, who: whoIsIt, thumbs, works };
+  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, fruitGift, fruitGiftSeen, christmas, christmasSeen, saveLook, loadItems, eatSnack, powers, treasure, stay, openStay, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, people, cleanLook, who: whoIsIt, thumbs, works };
 
   // ---------- rooms ----------
   const COLS = 'id,author_id,author_name,art_title,art_material,art_completed_date,image_url,thumb_url,created_at', seen = new Map();       // seen: work id → Work, all that have been read
@@ -248,6 +251,7 @@
         if (fn === 'hall_welcome') console.warn('hall: updates/0060_hall_welcome.sql has not been applied, no welcome present');
         else if (/^hall_christmas/.test(fn)) console.warn('hall: updates/0068_christmas.sql has not been applied, no Christmas present');
         else if (fn === 'hall_visit') console.warn('hall: updates/0079_hall_visit_push.sql has not been applied, admins are not told about visitors');
+        else if (/^hall_stay/.test(fn)) console.warn('hall: updates/0114_stay_gifts.sql has not been applied, no surprise boxes');
         else if (!missing.size) console.warn('hall: supabase_hall.sql has not been applied, accounts stay out of it');
         missing.add(fn); return { off: true };
       }
@@ -552,6 +556,17 @@
     const r = await act('hall_treasure', { p_ticket: ticket }, { kind: null, key: null, n: 0, have: null, left: 0 });
     // (Something this page does not know yet is mine all the same; there is nothing to show of it.)
     if (r.ok && !(r.kind === 'fruit' ? r.n > 0 : r.kind === 'item' ? window.hallItem(r.key) : r.kind === 'atelier' && window.atelierItem && window.atelierItem(r.key))) return { ...r, ok: false, reason: 'none' };
+    return r;
+  }
+  async function stay(did) {
+    if (!me.id) return { ok: false, boxes: 0, all: false, reason: 'signin' };
+    const { data, off } = await ask('hall_stay', { p_did: did === true }), n = data && Number(data.boxes);
+    if (!data) return { ok: false, boxes: 0, all: false, reason: off ? 'off' : 'error' };
+    return { ok: data.ok === true, boxes: Number.isSafeInteger(n) && n > 0 ? n : 0, all: data.all === true, reason: data.ok ? null : data.reason || 'error' };
+  }
+  async function openStay(ticket) {
+    const r = await act('hall_stay_open', { p_ticket: ticket }, { kind: null, key: null, n: 0, have: null, boxes: 0, already: false });
+    if (r.ok && !(r.kind === 'fruit' ? r.n > 0 : r.kind === 'item' ? window.hallItem(r.key) : r.kind === 'atelier' && window.atelierItem && window.atelierItem(r.key))) return { ...r, ok: false, reason: 'none' };      // (as above)
     return r;
   }
   // (hall_give_snack in the database is not used since 2026-12-24: a snack that

@@ -528,6 +528,7 @@ const T = {
   gardenCarrying: 'Your paint is on its way. Just a moment', gardenHintPour: 'Sharing the colors you gathered', gardenHint: 'Tap a plant to see the artworks in it', gardenHintFull: 'Tap the watering can to plant or water', gardenHintFirst: 'Tap the flower bed to plant your first flower', gardenHintPlant: 'Tap a free spot to plant, or your own plant to water it',
   treasureFound: 'A hidden treasure!', treasureFruit: '1 picture fruit', treasureFruits: '{n} picture fruits',
   treasureToBasket: 'It is in your basket', treasureToCloset: 'It is in your wardrobe', treasureToAtelier: 'It is in the box of your atelier',
+  stayCame: 'A surprise box is here! Press it to open it', stayOpen: 'Open the surprise box', stayWas: 'A surprise for you!', stayLater: 'It will not open just now. Please try again in a moment',
   gardenGrewTwice: 'It has grown twice as much!', gardenPlantedTwice: 'A sprout has come up, twice as tall!', gardenPosyTwice: 'Twice as much! Two wild flowers have come up',
   gardenPlanted: 'A sprout has come up! What it will be is still a secret', gardenGrew: 'It has grown a little!',
   gardenBloomed: 'The artworks you discovered have blossomed into a flower.', gardenBloomedBush: 'The artworks you discovered have blossomed into a bush.', gardenBloomedTree: 'The artworks you discovered have grown into a tree.',

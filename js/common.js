@@ -839,6 +839,11 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   hallTreatPowers: false,
   hallTreasurePerSnack: 3,
   hallTreasureDaily: 15,
+  // Surprise boxes (js/hall-stay.js): off until updates/0114_stay_gifts.sql switches them on; minutes until the first one (the second
+  // after twice that) and how many picture fruits are in it. The database reads all three.
+  stayGifts: false,
+  stayMinutes: 20,
+  stayFruits: 5,
   hallGuestLimit: true,
   hallGuestViews: 3,
   // The welcome present, once per account. Off here because it is promised to

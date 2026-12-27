@@ -26,6 +26,7 @@
 //   give({ kind, key, n, have })   it is mine now: into the wardrobe, the basket, the atelier's box
 //   treasure.enter() · leave()     the room has been opened · is about to go
 //   treasure.update(dt) · treasure.busy
+//   treasure.tell(r, line)  the card over my head for something else that has been given: r as in give, line: what it was
 //
 // THE PARCELS are seen by whoever has eaten, and by nobody else. One at a time
 // lies beside a bench, a wall or a bush where one can walk, away from pictures,
@@ -173,9 +174,10 @@
     // ---------- what was in it ----------
     // Made with the page, so that no layer is added when it comes up: only transform and opacity change.
     const card = H.ui.make('div', 'hall-found'), pic = H.ui.make('span', 'hall-found-pic'), words = H.ui.make('span', 'hall-found-words'), over = H.ui.make('small'), name = H.ui.make('b'), where = H.ui.make('small'); let until = 0, size = null;
-    const spoken = H.ui.make('p', 'hallu-sr'); spoken.setAttribute('role', 'status'); card.setAttribute('aria-hidden', 'true'); words.append(over, name, where); card.append(pic, words); over.textContent = tr('treasureFound');
+    const spoken = H.ui.make('p', 'hallu-sr'); spoken.setAttribute('role', 'status'); card.setAttribute('aria-hidden', 'true'); words.append(over, name, where); card.append(pic, words);
     (stage.querySelector('.hall-ask') || stage.querySelector('.hall-panels')).before(card, spoken);
-    function show(r) {
+    function show(r, line = tr('treasureFound')) {
+      over.textContent = line;
       const fruit = r.kind === 'fruit', el = fruit ? H.ui.icon('fruit') : r.kind === 'item' ? H.ui.item(r.key, 52) : window.atelierItemPic(r.key, 52);
       name.textContent = fruit ? tr(r.n === 1 ? 'treasureFruit' : 'treasureFruits', { n: r.n }) : r.kind === 'item' ? window.hallItemName(r.key) : window.atelierItemName(r.key);
       where.textContent = tr(fruit ? 'treasureToBasket' : r.kind === 'item' ? 'treasureToCloset' : 'treasureToAtelier'); pic.replaceChildren(el); if (r.kind === 'item' && H.ui.sheet) H.ui.sheet(pic);
@@ -189,7 +191,7 @@
     }
 
     return {
-      update,
+      update, tell: show,
       enter() { shut = false; if (quest) { quest.next = Math.max(quest.next, now() + FIRST); quest.from = null; } },
       leave() { shut = true; gone(); until = 0; card.classList.remove('on'); },
       get busy() { return !!here && (here.going !== 0 || here.t < 0.6 || here.near > 0.02); }, get here() { return here && { x: here.x, z: here.z }; }, places,

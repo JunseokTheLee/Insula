@@ -1,0 +1,10 @@
+/* The surprise boxes (js/hall-stay.js). What one sees is drawn in 3D; this is
+   the part that is pressed, over it: always there, on a layer of its own, only
+   its transform changes. Every other button lies on top of it. */
+.hall-stay{
+  position:absolute;left:0;top:0;width:64px;height:64px;margin:0;padding:0;border:0;border-radius:22px;background:none;appearance:none;cursor:pointer;
+  transform-origin:0 0;transform:translate3d(-200px,0,0);will-change:transform;pointer-events:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+.hall-stay.on{pointer-events:auto;}
+.hall-stay:focus{outline:none;} .hall-stay.on:focus-visible{outline:3px solid var(--h-ring);outline-offset:2px;}
+.hall:is(.dressing,.changing,.arranging) .hall-stay{pointer-events:none;}
