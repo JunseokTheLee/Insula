@@ -86,6 +86,12 @@ const T = {
   englishUnsavedNote: 'The English name or bio you typed on the Korean page is not saved yet. Switch back to Korean and save it there.',
   englishNotSavedToast: 'Your English name and bio could not be saved. Everything else was.',
   welcomeToast: 'Welcome!', profileSavedToast: 'Profile saved',
+  // A picture into the phone's photos, or onto the computer (js/save-image.js)
+  saveImageTitle: 'Save as a photo', saveImageButton: 'Save', saveImageMaking: 'Making the photo…', saveImageReady: 'Save this photo?',
+  saveImageShareHint: 'On the next screen, tap “Save Image” to put it in Photos.', saveImageHold: 'No “Save Image” there? Touch and hold the photo above.',
+  saveImageInPhotos: 'Saved to your photos.', saveImageOnPhone: 'Downloaded. Look in the Download folder of your gallery or files app.', saveImageOnPc: 'Downloaded. Look in your downloads folder.', saveImageShared: 'All done.',
+  saveImageDenied: 'Allow Weavo to use your photos in the phone settings to save this.', saveImageFailed: "The photo couldn't be saved. Please try again in a moment.", saveImageNoPicture: "The photo couldn't be made. Please try again in a moment.",
+  characterSaveTitle: 'My character', characterSaveAlt: 'My character as it looks now', epPhotoKeep: 'Save to my device', hallClosetPhotoKeep: 'Save as a photo',
   // A profile photo from my character or my artworks (js/auth.js, js/profile-photo.js)
   epPhotoLabel: 'Choose a profile photo', epPhotoCharacter: 'My character', epPhotoArtwork: 'My artworks',
   epPhotoMaking: 'Taking a photo of your character…', epPhotoNote: 'Collect colors and items in the exhibition hall and the photo changes with you.', epPhotoHall: 'Visit the hall',

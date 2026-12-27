@@ -305,7 +305,7 @@
     if (!friends()) bringCats();
     net = H.net.create({ settings, settle: world.settle, magic: id => actors.magic(id), on: { peer: onPeer, gone: id => { actors.gone(id); mates.others(id, null); if (panels) panels.recount(); }, act: onAct, status: showPeople, heads: showPeople } });
     const mount = $('hallPanels');
-    viewer = H.viewer.create({ mount, sound }); closet = H.closet.create({ mount, sound, portrait: (look, size) => H.doll.portrait({ THREE, renderer: world.renderer, look, size, paint: painted() }) }); panels = H.panels.create({ mount, sound });
+    viewer = H.viewer.create({ mount, sound }); closet = H.closet.create({ mount, sound, portrait: (look, size, cream) => H.doll.portrait({ THREE, renderer: world.renderer, look, size, cream, paint: painted() }) }); panels = H.panels.create({ mount, sound });
     join = H.join ? H.join.create({ mount, sound }) : { isOpen: false, ask() { openAuthModal(); uncover(); return Promise.resolve(null); }, gift() { uncover(); return Promise.resolve(); }, close() {} };
     if (H.gift && (presents() || xmas())) { parcel = H.gift.create({ mount, sound }); parcel.onClose = uncover; }
     if (presents()) { if (H.giftbox) box = H.giftbox.create({ THREE, world, settings, reduced }); }

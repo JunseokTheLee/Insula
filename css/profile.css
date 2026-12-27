@@ -53,7 +53,7 @@
 .profile-flowers{background:var(--h-pink);}
 
 .profile-head-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:13px 10px;width:226px;padding-top:4px;}
-.profile-head-actions .h-btn.main,#profileEditBtn{flex:1 1 100%;}
+.profile-head-actions .h-btn.main,#profileEditBtn,#profileKeepBtn{flex:1 1 100%;}
 #profileReportBtn,#profileBlockBtn{flex:1 1 0;min-height:40px;}
 /* Following already: no longer the one thing to do here. */
 #profileFollowBtn.following{--face:var(--h-mint);--lip:var(--h-mint-lip);}
@@ -209,7 +209,7 @@
   .profile-head{grid-template-columns:auto minmax(0,1fr);gap:20px 26px;padding:30px;}
   #profileAvatarWrap{width:128px;height:128px;}
   .profile-head-actions{grid-column:1/-1;width:auto;justify-content:flex-start;padding:0;}
-  .profile-head-actions .h-btn.main,#profileEditBtn{flex:none;}
+  .profile-head-actions .h-btn.main,#profileEditBtn,#profileKeepBtn{flex:none;}
   #profileReportBtn,#profileBlockBtn{flex:none;min-height:44px;}
 }
 @media (max-width:640px){
@@ -221,7 +221,7 @@
   #profileBio{margin-inline:auto;font-size:15.5px;text-align:left;}
   .profile-link-chip,.profile-follow-count-btn{min-height:44px;}
   .profile-head-actions{width:100%;justify-content:center;}
-  .profile-head-actions .h-btn.main,#profileEditBtn{flex:1 1 100%;min-height:52px;font-size:18px;}
+  .profile-head-actions .h-btn.main,#profileEditBtn,#profileKeepBtn{flex:1 1 100%;min-height:52px;font-size:18px;}
   #profileReportBtn,#profileBlockBtn{flex:1 1 0;}
 
   .profile-section{margin-top:34px;}

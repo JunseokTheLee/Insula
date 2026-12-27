@@ -99,7 +99,7 @@
 //   doll.pose(name, { seat, now })    'stand' 'wave' 'cheer' 'shy' 'sit' (H.atelierPlan.POSES); seat: height of the chair
 //                    it is on, or 0: then 'sit' is on the floor. A new one is taken up in 0.28 s, or now
 //   doll.ready()     Promise: its patchwork can be seen
-// Hall.doll.portrait({ THREE, renderer, look, paint, size }) -> Promise<Blob>      paint: { of } as for setPaint, of look.colors if it names none
+// Hall.doll.portrait({ THREE, renderer, look, paint, size, cream }) -> Promise<Blob>      paint: { of } as for setPaint, of look.colors if it names none
 //                    a square JPEG of the whole doll, from its feet to the tip of its hat, for the
 //                    profile picture: it fits into the circle such pictures are cut to. Works with any
 //                    WebGLRenderer, in the hall or elsewhere, and leaves it as it was. Rejects when
@@ -1452,13 +1452,14 @@
   // ---------- the portrait ----------
   // Behind it: a pastel that goes with the wool. The head is cream, so
   // yellows and oranges, and no colour at all, are answered with a pale sky.
-  function backdrop(THREE, colors) {
+  function backdrop(THREE, colors, cream) {
     const [, a, b] = colors.map(oklab).reduce((x, y) => (Math.hypot(y[1], y[2]) >= Math.hypot(x[1], x[2]) ? y : x), [0, 0, 0]);
     let hue = Math.atan2(b, a), vivid = Math.min(0.075, Math.hypot(a, b) * 0.62);
     if (vivid < 0.02 || (hue > 0.62 && hue < 2.0)) { hue = -2.3; vivid = 0.05; }
     const pastel = (light, k) => { const c = [0, 0, 0]; toBytes(light, vivid * k * Math.cos(hue), vivid * k * Math.sin(hue), c, 0); return `rgb(${c})`; };
     const c = H.util.canvas(256, 256), g = c.getContext('2d'), glow = g.createRadialGradient(128, 118, 20, 128, 128, 182);
-    glow.addColorStop(0, pastel(0.955, 0.45)); glow.addColorStop(0.55, pastel(0.90, 0.85)); glow.addColorStop(1, pastel(0.845, 1.1));
+    if (cream) { glow.addColorStop(0, '#fffaf0'); glow.addColorStop(0.55, '#fdf0da'); glow.addColorStop(1, '#f7e2c0'); }
+    else { glow.addColorStop(0, pastel(0.955, 0.45)); glow.addColorStop(0.55, pastel(0.90, 0.85)); glow.addColorStop(1, pastel(0.845, 1.1)); }
     g.fillStyle = glow; g.fillRect(0, 0, 256, 256);
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, depthTest: false, depthWrite: false })); mesh.renderOrder = -10;
@@ -1478,15 +1479,15 @@
     return [x, y, far];
   }
 
-  async function portrait({ THREE, renderer, look, paint = null, size = 512 }) {
-    // Drawn twice as big on the hall's own renderer, which gets everything back
+  async function portrait({ THREE, renderer, look, paint = null, size = 512, cream = false }) {
+    // Drawn twice as big (a large one less: a phone has to hold it four times over) on the hall's own renderer, which gets everything back
     // as it was. The target is marked the way three.js marks a headset's: then
     // the very shaders of the canvas are used, encoding and blending included,
     // and the colours come out the same as in the hall.
-    const N = size * 2, px = new Uint8Array(N * N * 4), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 12);
+    const N = Math.round(size * (size > 700 ? 1.25 : 2)), px = new Uint8Array(N * N * 4), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 12);
     const target = new THREE.WebGLRenderTarget(N, N, { samples: 4, colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' }); target.isXRRenderTarget = true;
     const pot = paint && { of: paint.of, colors: colorsOf(Array.isArray(paint.colors) ? paint : look), shine: false };
-    const { doll, shadow, ready } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(pot || look)), before = renderer.getRenderTarget(), auto = renderer.autoClear;
+    const { doll, shadow, ready } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(pot || look), cream), before = renderer.getRenderTarget(), auto = renderer.autoClear;
     try {
       doll.setLook(look); if (pot) doll.setPaint(pot); await ready(); doll.update(0); doll.root.rotation.y = Math.PI - 0.12;      // its face to the camera
       shadow.material = shadow.material.clone(); shadow.material.userData = {}; shadow.material.opacity = 0.5;
