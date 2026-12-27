@@ -13,7 +13,11 @@
 //      visit(cat, key | null, then)   up to a cat, after it if it walks on, and there: then(cat); without it, it is stroked or
 //      thrown that treat as anybody's cat is · homeOf()   the id of my atelier
 //   Beyond the agreement
-//   life.on                     there are cats to make friends with: all buttons beside a cat out of doors, or beside mine, are then those of life.offer
+//   life.on                     there are cats to make friends with: all buttons beside a cat out of doors, or for mine, are then those of life.offer
+//   life.chosen                 mine, while I am with it because I have pressed it, or null. IT GOES WITH ME EVERYWHERE, so there are buttons for it only
+//                               then (2026-12-27); any other cat has them as soon as I stop beside it. They are gone when I walk off or it does, press
+//                               anything else (life.unpick), open a window or leave the room
+//   life.by                     mine, when it is beside me and could be pressed, or null: for the hint, and for the Enter key · life.called: its name
 //   life.stroke() · life.treat(key | null)   go to the one I have claimed, or mine, then do so · life.play()   play with mine
 //   life.heard(answer, wait)    whoever else gets an answer of Hall.catData (a walk) hands it in here instead of life.changed: my
 //                               number of fruits, what it has learnt and what it has brought are told over its head, wait seconds from now
@@ -22,7 +26,10 @@
 //   life.map() -> [{ zone, x, z, kind }]    for the map of the garden: the one I have claimed
 //   life.keep(above) -> { x, y, z, top } | null    for world.follow: the cat a card is about, or the buttons are for, is to be seen above them
 //   life.resume(n)              signed in and back: the card of the cat I was about to claim, its place in KINDS · life.strokes   the button to stroke one is up
-//   life.bag(key)               to the one I have claimed, or mine; if it is not about, to the nearest cat
+//   life.whom() -> { own | host | cat, line } | null    who would get a treat out of the menu now: the nearest of those beside me, or else the one I
+//                               have claimed, or mine; and if that one has had enough for today, the nearest strange cat. line: that, for the bag
+//   life.bag(key, whom)         takes it there
+//   A STRANGE CAT (neither the one I have claimed nor mine) takes as many treats as I have: nothing is counted, nothing is kept
 //
 // NO NUMBERS. How far a cat trusts me is told in words, how much it has learnt
 // only by what it can do: neither how much there still is to learn nor how
@@ -47,7 +54,7 @@
     const says = pair => pair[window.CURRENT_LANG === 'ko' ? 0 : 1], pop = () => sound.play('pop', 0.7), away = c => (c ? Math.hypot(c.x - m.x, c.z - m.z) : 1e9);
     let cat = null, room = null, turn = 0, known = null;      // known: whose cat it is known of, if any
     const life = {
-      cat: null, get host() { return !!nearHost(); }, visitor, get on() { return on(); }, get strokes() { return !b.pet.hidden; }, get waiting() { return !!question || !!awaited; }, resume, load, changed, heard, tap, offer, hint: () => null, find, bag, ask, map, stroke, treat, play, cheer, keep, enter, leave, update, close, get isOpen() { return !!shown; },
+      cat: null, get host() { return !!nearHost(); }, visitor, get on() { return on(); }, get chosen() { return picked ? mineHere() : null; }, get by() { return on() && !question && mineHere() && mates().near() ? mineHere() : null; }, get called() { return title(); }, unpick, get strokes() { return !b.pet.hidden; }, get waiting() { return !!question || !!awaited; }, resume, load, changed, heard, tap, offer, hint: () => null, find, whom, bag, ask, map, stroke, treat, play, cheer, keep, enter, leave, update, close, get isOpen() { return !!shown; },
     };
 
     // ---------- what is known of it ----------
@@ -74,6 +81,17 @@
     const mineHere = () => { const k = mates(); return (cat && cat.mine && k && k.mine) || null; };
     const claimed = () => { const c = cats(); return (cat && !cat.mine && c && c.here.find(k => k.kind === cat.kind)) || null; };
     const it = () => mineHere() || claimed();
+    // Why it takes no treat now, or null. The button for one stays all the same, pale, and says so when it is pressed: gone without a word it looked broken.
+    const unfed = () => (full('treats') ? 'catLifeFull' : !stock().length ? 'catLifeNoTreat' : null);
+    // A new day begins at midnight in Korea, on a page left open too (js/hall-cat-data.js counts the same way).
+    const korea = () => Math.floor((Date.now() + 9 * 36e5) / 864e5); let day = korea();
+    function newDay() { if (day === korea()) return; day = korea(); if (cat) { for (const k of Object.keys(cat.today)) cat.today[k] = 0; changed(cat); } }
+    // Full as far as this page knows: somebody asking for it anyway may know better (a clock that is wrong, another phone). Asked once a minute at most, and then it gets its treat.
+    let checkedAt = -1e9;
+    function check(then) {
+      if (!full('treats') || now() - checkedAt < 60000) return; checkedAt = now(); const by = me.id, mark = turn;
+      D.mine(true).then(r => { if (!r.ok || by !== me.id || !r.cat || JSON.stringify(r.cat) === JSON.stringify(cat)) return; changed(r.cat); if (mark === turn && !full('treats')) then(); });
+    }
     // Up to it, and then. (As the hall knows it: mine is among the cats that belong to somebody.)
     // Mine is called when it is not beside me: it comes, and I do not run after it.
     let awaited = null;              // { then, key, until }: what is to be done once it is here
@@ -120,7 +138,7 @@
       }; to(lay, null);
     }
     async function treat(key = null) {
-      if (!cat || busy || toss) return; if (full('treats')) { say(tr('catLifeFull'), 5); return; }
+      if (!cat || busy || toss) return; if (full('treats')) { say(tr('catLifeFull'), 5); if (!key) check(() => { if (beside && beside === it() && !h.anyOpen()) treat(); }); return; }
       const have = stock(); if (!have.length) { say(tr('catLifeNoTreat'), 5); return; }
       if (!key) { if (have.length > 1) { choose(have); return; } key = have[0].key; }
       const c = it(); if (!c) { find(); return; } if (c.eating) { say(tr('hallCatBusy')); return; }
@@ -139,7 +157,7 @@
     }
     // It may be just turning round, or eating what somebody else has thrown.
     function hand() {
-      if (toss.host) { lay(); return; } const t = toss, c = it(), at = Date.now(); if (!c || now() > t.until) { toss = null; return; } if (c.eating) return;
+      if (toss.host) { lay(); return; } if (toss.wild) { throwIt(); return; } const t = toss, c = it(), at = Date.now(); if (!c || now() > t.until) { toss = null; return; } if (c.eating) return;
       const own = !!mineHere(), k = mates(), d = Math.max(0.01, away(c)); let spot;
       if (!own) { spot = cats().feed({ cat: c.id, key: t.key, x: m.x, z: m.z, at }); if (!spot) return; h.net().act({ type: 'cat', cat: c.id, key: t.key, x: m.x, z: m.z, at }); }
       else if (k.feed) { spot = k.feed({ key: t.key, x: m.x, z: m.z, at }); if (!spot) return; }
@@ -175,6 +193,32 @@
     function lay() {
       const t = toss, c = hosted(); if (!c || c.id !== t.host || now() > t.until) { toss = null; return; } const spot = mates().brought(c.id, t.key); if (!spot) return; toss = null;
       actors.treat(null, t.key, spot); world.across(m, spot, m.seat ? m.seat.yaw : null, [...actors.peers.values()]); h.net().act({ type: 'cat', cat: c.id, key: t.key, x: m.x, z: m.z, at: Date.now() }); say(tr('catGuestGiven', { name: called(c) }), 5);
+    }
+    // ---------- a strange cat ----------
+    // It eats whenever it is given something, one after the other: only my bag runs empty. (The treat goes the way of the hall's own cats, hall_feed_cat.)
+    const strange = k => !!k.kind && !(cat && !cat.mine && k.kind === cat.kind), feeds = () => settings.hallCatEnabled !== false, breed = c => P.say(P.kind(c.kind));
+    function nearestStrange() { let best = null, d = 1e9; const c = cats(); if (c) for (const k of c.here) if (strange(k) && away(k) < d) { d = away(k); best = k; } return best; }
+    function treatStrange(c, key = null) {
+      if (busy || toss) return; const have = stock(); if (!have.length) { say(tr('catLifeNoTreat'), 5); return; }
+      if (!key) { if (have.length > 1) { choose(have, k => treatStrange(c, k)); return; } key = have[0].key; }
+      if (c.eating) { say(tr('hallCatBusy'), 4); return; }
+      if (away(c) > 2.5) say(tr('catTreatGoing', { cat: breed(c) }), 5); h.visit(c, key, k => { giveStrange(k, key); });
+    }
+    async function giveStrange(c, key) {
+      if (busy || toss) return; if (c.eating) { say(tr('hallCatBusy'), 4); return; }
+      busy = true; const mark = turn, r = await H.data.feedCat(key); busy = false; if ((r.ok || r.reason === 'none') && h.took) h.took(key, r.left);
+      if (!r.ok) {
+        say(tr(r.reason === 'none' ? 'catLifeNoTreat' : 'hallCatSnackFailed'), 5);
+        if (r.reason === 'error' && h.took) { const l = await H.data.loadItems(); if (l) h.took(key, l.get(key) || 0); } return;
+      }
+      if (mark !== turn) return; toss = { key, until: now() + 20000, wild: c }; throwIt();
+    }
+    // (It may be eating somebody else's by now, or have walked on: then it is for the one that is about.)
+    function throwIt() {
+      const t = toss, at = Date.now(); if (now() > t.until) { toss = null; return; } const c = cats().here.includes(t.wild) && away(t.wild) < THROWN ? t.wild : nearestStrange(); if (!c || c.eating) return;
+      const spot = cats().feed({ cat: c.id, key: t.key, x: m.x, z: m.z, at }); if (!spot) return; toss = null;
+      actors.treat(null, t.key, spot); h.net().act({ type: 'cat', cat: c.id, key: t.key, x: m.x, z: m.z, at }); say(tr('catTreatAte', { cat: breed(c), item: window.hallItemName(t.key) }), 4);
+      world.across(m, spot, m.seat ? m.seat.yaw : null, [...actors.peers.values()]);
     }
     // Somebody here does so, as they say; act: { type: 'cat' | 'pet', cat: whose, key, at }. true: it was mine that was given something.
     function visitor(id, act) {
@@ -221,7 +265,14 @@
     function endMark() { marked = null; mark.classList.remove('on'); }
     function map() { if (!on() || !cat || cat.mine) return []; const c = cats(), at = c && c.where && c.where(cat.kind); return at ? [{ ...at, kind: cat.kind }] : []; }
     const homeId = () => (me.id && h.homeOf()) || '', toHome = () => { if (homeId()) h.goTo(homeId()); };
-    function bag(key) { const c = hosted(); if (c && (nearHost() || !it())) { treatHost(key); return; } if (it()) { treat(key); return; } const n = cats() && cats().nearest(m.x, m.z); if (n) h.visit(n.cat, key); else say(tr('hallCatNone'), 5); }
+    function whom() {
+      const host = hosted(); if (host && (nearHost() || !it())) return { host, line: D.fed(host.id) ? tr('catGuestFull', { name: called(host) }) : tr('catBagTo', { name: called(host) }) };
+      const own = it(), other = feeds() ? nearestStrange() : null, d = own ? away(own) : 1e9, first = other && (!own || full('treats') || (away(other) < BESIDE && away(other) < d));
+      return first ? { cat: other, line: tr('catBagTo', { name: breed(other) }) } : own ? { own, line: tr(full('treats') ? 'catBagFull' : 'catBagTo', { name: title() }) } : null;
+    }
+    function bag(key, to = whom()) {
+      if (!to) say(tr('hallCatNone'), 5); else if (to.host) treatHost(key); else if (to.own) treat(key); else treatStrange(to.cat, key);
+    }
 
     // ==================== what is on the hall ====================
     const over = make('div', 'hallct-over'), face = button({ cls: 'hallct-face', text: '' }, () => { pop(); if (h.anyOpen() || h.moving()) return; if (mode === 'card') card(); else find(); }), facePic = make('span', 'hallct-pic'), faceText = face.lastElementChild;
@@ -292,31 +343,53 @@
 
     // ==================== the buttons beside it ====================
     const b = {
-      name: button({ cls: 'h-btn', icon: 'heart', text: tr('catLifeName') }, h.sure(() => names())), treat: button({ cls: 'h-btn', icon: 'cookie', text: tr('catLifeTreat') }, h.sure(() => { if (beside && beside === hosted()) treatHost(); else treat(); })),
+      name: button({ cls: 'h-btn', icon: 'heart', text: tr('catLifeName') }, h.sure(() => names())), treat: button({ cls: 'h-btn', icon: 'cookie', text: tr('catLifeTreat') }, h.sure(() => { if (beside && beside === hosted()) treatHost(); else if (!beside || beside === it()) treat(); else treatStrange(beside); })),
       pet: button({ cls: 'h-btn', icon: 'pet', text: tr('catLifeStroke') }, h.sure(() => { if (beside && beside === hosted()) strokeHost(beside); else if (it() && beside === it()) stroke(); else if (beside) h.visit(beside); })), meet: button({ cls: 'h-btn', icon: 'cat', text: tr('catLifeMeet') }, h.sure(() => { if (beside) meet(beside.kind); })),
     };
     b.name.dataset.slot = 'wave'; b.treat.dataset.slot = 'cat'; b.pet.dataset.slot = 'pet'; b.meet.dataset.slot = 'wave'; b.treat.append(make('span', 'h-badge')); for (const k of Object.values(b)) { k.hidden = true; h.row.append(k); }
     let beside = null, first = false;              // the cat the buttons are for; first: they stand before all others
+    // Mine walks at my heels: nobody wants to be asked at every stop whether to stroke it. I press it, and then there they are.
+    // It walks about: pressed from afar it is called too, and once we are beside each other, whoever has done the walking, that is it.
+    let picked = null, coming = 0;                 // picked: { from }: I have pressed mine · from: where I began to walk off · coming: until when I wait for the two of us to meet
+    function unpick() { coming = 0; if (picked && mates()) mates().stay(false); picked = null; }
+    function pick() { coming = 0; if (!mineHere()) return; picked = { from: null }; mates().stay(true); }
+    function pickMine() {
+      const c = mineHere(); unpick(); if (!c) return; if (c.nest || (mates().near() && m.seat)) { pick(); return; }       // (in my arms, on my lap, beside the bench I sit on)
+      if (mates().near()) pick(); else if (!c.down && !m.seat && !['sleep', 'curl', 'loaf'].includes(c.state)) mates().call(); if (!picked) coming = now() + 9000; h.visit(c, true, pick);      // (on my way to a cat I do not go out by a door I pass)
+    }
+    // Every frame: am I still with it? (Going up to it to stroke it is not walking off, steering away is.)
+    function stay() {
+      const c = mineHere(), w = world.walk(), steers = Math.hypot(w.x, w.z) > 0.08;
+      if (coming) { if (!c || steers || h.moving() || h.anyOpen()) coming = 0; else if (now() > coming) { coming = 0; tooBusy(); } else if (mates().near()) pick(); } if (!picked) return; if (steers) picked.from = picked.from || { x: m.x, z: m.z }; else if (!m.walking) picked.from = null;
+      if (!c || h.moving() || h.arranging() || away(c) > 2.3 || (h.anyOpen() && !(shown && shown.kind === 'treats')) || (picked.from && Math.hypot(m.x - picked.from.x, m.z - picked.from.z) > 0.9)) unpick();
+    }
     function offer(left) {
-      const free = left > 0 && on() && !toss && !question, theirs = free ? nearHost() : null; if (first !== !!theirs) { first = !!theirs; b.treat.style.order = b.pet.style.order = first ? -1 : ''; } if (theirs) return offerHost(theirs, left); const c = free ? it() : null, mine = !!c && (mineHere() ? mates().near() : away(c) < BESIDE + (b.pet.hidden ? 0 : 0.3)); let n = 0, other = null;
-      if (free && !mine && cats()) { const near = cats().nearest(m.x, m.z); if (near && near.d < (b.pet.hidden ? 1.5 : 1.8)) other = near.cat; }
-      beside = mine ? c : other; const have = mine ? stock() : [], put = (k, may) => { may = may && n < left; h.hide(k, !may); if (may) n++; };
-      put(b.name, mine && !cat.mine && cat.trusts && cat.room); put(b.treat, mine && !c.eating && !full('treats') && have.length > 0); put(b.meet, !!other && !cat && !!other.kind); put(b.pet, !!beside && !beside.eating);
-      if (!b.treat.hidden) picture(have); return n;
+      const free = left > 0 && on() && !toss && !question, own = free && picked ? mineHere() : null, theirs = free && !own ? nearHost() : null; if (first !== !!theirs) { first = !!theirs; b.treat.style.order = b.pet.style.order = first ? -1 : ''; } if (theirs) return offerHost(theirs, left); const c = own || (free ? claimed() : null); let mine = !!c && (!!own || away(c) < BESIDE + (b.pet.hidden ? 0 : 0.3)), n = 0, other = null;
+      // (The one I have claimed keeps close to me: full for today, it is not to stand in the way of one that is closer still.)
+      if (mine && !own && full('treats')) { const k = nearestStrange(); if (k && away(k) < (k === beside ? 1.8 : 1.5) && away(k) < away(c) + (k === beside ? 0.3 : -0.3)) { mine = false; other = k; } }
+      if (free && !mine && !other && cats()) { const near = cats().nearest(m.x, m.z); if (near && near.d < (b.pet.hidden ? 1.5 : 1.8)) other = near.cat; }
+      const alone = !!other && !cat && !!other.kind, feed = !!other && h.member() && feeds() && strange(other); if (!alone) left = Math.min(left, 2);       // (three only where it can be claimed as well)
+      beside = mine ? c : other; const have = mine || feed ? stock() : [], put = (k, may) => { may = may && n < left; h.hide(k, !may); if (may) n++; };
+      put(b.name, mine && !cat.mine && cat.trusts && cat.room); const why = mine && unfed(), may = mine && !c.eating && h.ready();
+      if (mine && !why) put(b.treat, may); put(b.meet, alone); put(b.pet, !!beside && !beside.eating); if (why || !mine) put(b.treat, may || (feed && !other.eating && h.ready()));         // (where there is room for one only, not for the one that does nothing)
+      if (!b.treat.hidden) picture(have, !!why || !have.length); return n;
     }
     // Beside theirs these come first, also when mine is along: mine has them on its card. To a guest the treat is shown as well: it asks them to sign in.
     function offerHost(c, left) {
-      beside = c; const have = h.member() ? stock() : [], may = !c.eating && !c.nest && !D.fed(c.id) && (have.length > 0 || !h.member()), pet = !c.eating && !c.nest && left > (may ? 1 : 0); for (const k of [b.name, b.meet]) h.hide(k, true);
-      h.hide(b.treat, !may); h.hide(b.pet, !pet); if (may) picture(have); return may + pet;
+      beside = c; const have = h.member() ? stock() : [], no = h.member() && (D.fed(c.id) || !have.length), free = !c.eating && !c.nest, may = free && (!h.member() || h.ready()) && (!no || left > 1), pet = free && left > (may ? 1 : 0); for (const k of [b.name, b.meet]) h.hide(k, true);
+      h.hide(b.treat, !may); h.hide(b.pet, !pet); if (may) picture(have, no); return may + pet;
     }
+    // Not disabled: it is to be pressed, and to say why.
+    function pale(k, no) { if (k.classList.contains('pale') === no) return; k.classList.toggle('pale', no); if (no) k.setAttribute('aria-disabled', 'true'); else k.removeAttribute('aria-disabled'); }
     // As the hall's own (offer3 in js/hall.js): the thing itself, and how many there are.
-    function picture(have) {
+    function picture(have, no) {
+      pale(b.treat, no);
       const badge0 = b.treat.lastElementChild; if (badge0.hidden !== !have.length) badge0.hidden = !have.length; if (!have.length) { if (b.treat.dataset.face !== '') { b.treat.dataset.face = ''; b.treat.firstElementChild.replaceWith(icon('cookie')); } return; }
       const size = innerHeight <= 480 ? (innerWidth < 600 ? 30 : 38) : innerHeight <= 640 ? 46 : 60, key = have[0].key, f = key + size, n = `×${have.reduce((s, i) => s + i.n, 0)}`, badge = b.treat.lastElementChild;
       if (b.treat.dataset.face !== f) { b.treat.dataset.face = f; b.treat.firstElementChild.replaceWith(item(key, size)); H.ui.sheet(b.treat); } if (badge.textContent !== n) badge.textContent = n;
     }
     function tap(c) {
-      if (!on()) return false; if (c.mate) { if (c !== hosted()) return false; if (!m.petting || m.petting.cat !== c) strokeHost(c); return true; } if (c === 'mine') { if (!cat || !cat.mine) return false; card(); return true; }
+      if (!on()) return false; const again = !!picked; unpick(); if (c.mate) { if (c !== hosted()) return false; if (!m.petting || m.petting.cat !== c) strokeHost(c); return true; } if (c === 'mine') { if (!cat || !cat.mine) return false; if (again || question) card(); else pickMine(); return true; }      // (once more on mine: its card)
       if (!c.kind || (cat && cat.mine)) h.visit(c); else if (cat && cat.kind === c.kind) card(); else meet(c.kind); return true;      // (living with mine already: strange ones are stroked, as ever)
     }
 
@@ -330,7 +403,7 @@
     }
     function open(kind, text, redraw, ...parts) {
       if (!el) build(); const fresh = !shown, same = shown && shown.kind === kind, held = !fresh && body.contains(document.activeElement), top = body.scrollTop; clearTimeout(timer);
-      shown = { kind, redraw }; el.dataset.kind = kind; name.textContent = text; body.replaceChildren(...parts.filter(Boolean)); H.ui.sheet(el);
+      shown = { kind, redraw, why: same ? shown.why : null }; el.dataset.kind = kind; name.textContent = text; body.replaceChildren(...parts.filter(Boolean)); H.ui.sheet(el);
       if (fresh) { el.hidden = false; void el.offsetWidth; el.classList.add('on'); h.cover(); dialog(el, { onEscape: close }); } else if (held) el.focus({ preventScroll: true });
       body.scrollTop = same ? top : 0; shown.top = sheet.offsetLeft < 8 ? sheet.offsetTop - 8 : 0;
     }
@@ -352,6 +425,14 @@
       const box = make('div', 'hallct-top'), pic = make('div', 'hallct-photo'), text = make('div', 'hallct-words'), c = P.character(P.kind(kind).character), chips = make('p', 'hallct-chips');
       pic.append(photo(kind, wear, 300)); if (more) chips.append(make('span', 'play-chip', more)); chips.append(make('span', 'play-chip', says(c.name))); text.append(chips, make('p', 'hallct-lead', lead || says(c.text))); box.append(pic, text); return box;
     }
+
+    // The button for a treat on a card. line: where it says why it cannot be had, on the card itself: the hint lies under it.
+    function treats(cls, line) {
+      const why = unfed(), k = button({ cls, icon: 'cookie', text: tr('catLifeTreat') }, why ? () => { if (!shown) return; pop(); shown.why = why; tellWhy(line, why); check(() => {}); } : chosen(() => treat())); if (why) pale(k, true);
+      line.setAttribute('role', 'status'); if (why && shown && shown.why === why) tellWhy(line, why); return k;
+    }
+    function tellWhy(line, why) { line.classList.remove('again'); void line.offsetWidth; line.classList.add('again'); line.replaceChildren(icon('cookie'), make('span', '', tr(why))); }
+    const blank = () => make('p', 'hallct-note hallct-why');
 
     // One nobody has made friends with yet, as far as I am concerned.
     function meet(kind) {
@@ -382,13 +463,13 @@
     // The one I have claimed, or mine.
     function card() { if (!cat) return; if (cat.mine) own(); else friend(); }
     function friend() {
-      if (cat.mine) { own(); return; } const c = claimed(), have = stock(), fed = !have.length || full('treats'); let act, more = null;
+      if (cat.mine) { own(); return; } const c = claimed(), have = stock(), fed = !!unfed(), line = cat.trusts ? blank() : note(likes(), 'heart'); let act, more = null;       // (what it says there already is not said twice)
       if (cat.trusts && cat.room) act = row(button({ cls: 'h-btn main', icon: 'heart', text: tr('catLifeName') }, () => { pop(); names(); }));
       else if (!c || away(c) > 7) act = row(button({ cls: 'h-btn main', icon: 'walk', text: tr('catLifeFindIt') }, chosen(find)));
-      else act = row(!fed && button({ cls: 'h-btn main', icon: 'cookie', text: tr('catLifeTreat') }, chosen(() => treat())), button({ cls: `h-btn ${fed ? 'main' : 'mint'}`, icon: 'pet', text: tr('catLifeStroke') }, chosen(stroke)));
-      if (!cat.trusts) more = note(likes(), 'heart');
+      else act = row(h.ready() && treats('h-btn main', line), button({ cls: `h-btn ${fed ? 'main' : 'mint'}`, icon: 'pet', text: tr('catLifeStroke') }, chosen(stroke)));
+      if (!cat.trusts) more = line;
       else if (!cat.room) { more = make('div', 'hallct-wait'); more.append(make('strong', '', tr('catLifeWait')), make('p', '', tr('catLifeWaitText', { n: things() })), button({ cls: 'h-btn small main', icon: 'home', text: tr('catLifeToAtelier') }, chosen(toHome))); }
-      open('friend', title(), friend, top(cat.kind, null, feels()), act, more, !cat.trusts && !have.length && !full('treats') && H.ui.games(settings));
+      open('friend', title(), friend, top(cat.kind, null, feels()), act, cat.trusts && line, more, !cat.trusts && !have.length && !full('treats') && H.ui.games(settings));
       if (cat.trusts && !cat.room) grown();
     }
     // My atelier may have grown since it was last asked.
@@ -411,17 +492,17 @@
 
     // ---------- mine ----------
     function own() {
-      const w = D.walks(settings) ? walks() : null, here = !!mineHere(), wants = w && !w.on && w.offer ? w.offer() : null, learnt = cat.tricks.map(P.trick).filter(Boolean);
+      const line = blank(), w = D.walks(settings) ? walks() : null, here = !!mineHere(), wants = w && !w.on && w.offer ? w.offer() : null, learnt = cat.tricks.map(P.trick).filter(Boolean);
       const stroll = w && (w.on ? button({ cls: 'h-btn main', icon: 'home', text: tr('catLifeWalkEnd') }, chosen(() => w.stop())) : button({ cls: 'h-btn main', icon: 'walk', text: tr('catLifeWalk') }, chosen(() => w.start(wants ? wants.key : null))));
       const act = row(stroll, here ? button({ cls: 'h-btn mint', icon: 'sparkle', text: tr('catLifePlay') }, chosen(play)) : !(room && room.id === homeId()) && button({ cls: `h-btn ${stroll ? 'mint' : 'main'}`, icon: 'home', text: tr('catLifeMeetHome') }, chosen(toHome)), D.dresses(settings) && button({ cls: 'h-btn pink', icon: 'bow', text: tr('catLifeDress') }, () => { pop(); dress(); }));
-      const care = here && row(stock().length > 0 && !full('treats') && button({ cls: 'h-btn small lilac', icon: 'cookie', text: tr('catLifeTreat') }, chosen(() => treat())), button({ cls: 'h-btn small blue', icon: 'pet', text: tr('catLifeStroke') }, chosen(stroke)));
+      const care = here && row(h.ready() && treats('h-btn small lilac', line), button({ cls: 'h-btn small blue', icon: 'pet', text: tr('catLifeStroke') }, chosen(stroke)));
       const can = make('section', 'hallct-can'); can.append(make('h3', '', tr('catLifeCan')));
       for (const sort of ['charm', 'skill']) {
         const l = learnt.filter(t => t.sort === sort); if (!l.length) continue; const box = make('div', 'hallct-tricks'); box.append(make('small', '', tr(sort === 'charm' ? 'catLifeCharms' : 'catLifeSkills')));
         for (const t of l) box.append(button({ cls: `h-tab ${sort}`, text: P.say(t) }, chosen(() => show(t.key)))); can.append(box);
       }
       can.append(make('p', 'hallct-soft', tr(!learnt.length ? 'catLifeCanNone' : here ? 'catLifeCanTap' : 'catLifeCanFar')));
-      open('mine', title(), own, top(cat.kind, dressed(cat), wants && wants.line ? tr('catLifeWish', { line: wants.line }) : tr(here ? 'catLifeWithMe' : 'catLifeAtHome'), P.say(P.kind(cat.kind))), act, visits(), care, can, row(button({ cls: 'h-btn small soft', icon: 'pencil', text: tr('catLifeRename') }, () => { pop(); names(); })));
+      open('mine', title(), own, top(cat.kind, dressed(cat), wants && wants.line ? tr('catLifeWish', { line: wants.line }) : tr(here ? 'catLifeWithMe' : 'catLifeAtHome'), P.say(P.kind(cat.kind))), act, visits(), care, care && line, can, row(button({ cls: 'h-btn small soft', icon: 'pencil', text: tr('catLifeRename') }, () => { pop(); names(); })));
     }
 
     // ---------- which treat ----------
@@ -474,9 +555,9 @@
       const s = seeking; seeking = null; if (s && to && to.id === s.room && now() - s.at < 20000) setTimeout(() => { if (at !== turn || h.anyOpen()) return; if (!cat) say(tr('catLifeNone'), 7); else if (!cat.mine) lead(); }, 900);
       if (on()) faceNow();
     }
-    function leave() { turn++; room = null; toss = beside = awaited = null; endMark(); answer(false); if (word) { word = null; cheerEl.classList.remove('on'); } for (const k of Object.values(b)) k.hidden = true; }
+    function leave() { turn++; room = null; toss = beside = awaited = null; unpick(); endMark(); answer(false); if (word) { word = null; cheerEl.classList.remove('on'); } for (const k of Object.values(b)) k.hidden = true; }
     function update(dt) {
-      if (!on()) return; if ((look -= dt) <= 0) { look = 0.25; faceNow(); }
+      if (!on()) return; if (picked || coming) stay(); if ((look -= dt) <= 0) { look = 0.25; newDay(); faceNow(); }
       if (toss) hand(); if (awaited) arrived(); if (word) placeWord(dt); else if (words.length) nextWord(); if (question) placeAsk(dt); if (marked != null) placeMark(dt);
     }
     return life;

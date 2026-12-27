@@ -98,8 +98,10 @@
 //                    above it has setLook (at once), setPaint, update and dispose; and
 //   doll.pose(name, { seat, now })    'stand' 'wave' 'cheer' 'shy' 'sit' (H.atelierPlan.POSES); seat: height of the chair
 //                    it is on, or 0: then 'sit' is on the floor. A new one is taken up in 0.28 s, or now
+//   doll.cradle(which), doll.nest(which)    as above; say cradle before pose. With a cat in its arms it waves with one
+//                    hand only and jumps with both round the cat; one on its lap leaves the hands free for that
 //   doll.ready()     Promise: its patchwork can be seen
-// Hall.doll.portrait({ THREE, renderer, look, paint, size }) -> Promise<Blob>      paint: { of } as for setPaint, of look.colors if it names none
+// Hall.doll.portrait({ THREE, renderer, look, paint, size, cream }) -> Promise<Blob>      paint: { of } as for setPaint, of look.colors if it names none
 //                    a square JPEG of the whole doll, from its feet to the tip of its hat, for the
 //                    profile picture: it fits into the circle such pictures are cut to. Works with any
 //                    WebGLRenderer, in the hall or elsewhere, and leaves it as it was. Rejects when
@@ -1309,10 +1311,17 @@
     function hold4photo(dt) {
       const chair = stance.seat > 0, low = chair ? 1 : 0; Object.assign(P, REST);
       sit = chair || stance.name === 'sit' ? 1 : 0; seatY = chair ? stance.seat : RIG.body.bottom; walk = run = airy = bouncy = tubby = jump = 0;
-      if (sit) sitting(1); POSED[stance.name](low);
+      if (sit) sitting(1); POSED[stance.name](low); if (nestling) nursing(stance.name);
       if (stance.k < 1) { stance.k = Math.min(1, stance.k + dt / 0.28); const k = smooth(stance.k); for (const q in P) P[q] = lerp(stance.from[q], P[q], k); }
       stance.at = { ...P }; body(0); if (!chair) shadow.position.y = K.shadow.position.y;
       face(); limbs(); bone.tail.position.x = 0; bone.tail.rotation.set(0, 0, 0); dye.update(dt); cloth.update(dt); shine.value.set(0, 0);
+    }
+
+    // The same, with a cat: the hands it takes to hold one, or to lay on it.
+    function nursing(name) {
+      const free = { ...P }, lap = nestling === 'lap', up = name === 'cheer' && lap; if (up) return;
+      cuddle(1); if (name !== 'wave') return;
+      for (const q of ['rx', 'ry', 'rz', 'erx', 'ery', 'erz']) P[q] = free[q];
     }
 
     // ---- every frame ----
@@ -1396,7 +1405,7 @@
     // A cat in its arms lies across its chest, a hand under it at either end; asleep on its lap it has a hand on its back.
     const NEST = { arms: { y: 0.262, z: -0.425 }, lap: { y: 0.262, z: -0.430 } }, seat = new THREE.Vector3();
     function cuddle(k) {
-      if (wasNest === 'lap') { const s = Math.sin(t * 1.5) * (CALM ? 0.2 : 1); left(k, -0.225, 0.345, -0.360); right(k, 0.150 + 0.050 * s, 0.440 + 0.010 * Math.cos(t * 3), -0.395); P.bow += 0.10 * k; P.look -= 0.05 * s * k; return; }
+      if (wasNest === 'lap') { const s = stance ? 0 : Math.sin(t * 1.5) * (CALM ? 0.2 : 1); left(k, -0.225, 0.345, -0.360); right(k, 0.150 + 0.050 * s, 0.440 + (stance ? 0 : 0.010 * Math.cos(t * 3)), -0.395); P.bow += 0.10 * k; P.look -= 0.05 * s * k; return; }
       P.lean -= 0.055 * k; hands(k, 0.190, 0.292, -0.450); elbows(k, 0.035, -0.01, 0); P.bow += 0.05 * k * (1 - walk);
     }
     function nest(which, out = {}) {
@@ -1452,13 +1461,14 @@
   // ---------- the portrait ----------
   // Behind it: a pastel that goes with the wool. The head is cream, so
   // yellows and oranges, and no colour at all, are answered with a pale sky.
-  function backdrop(THREE, colors) {
+  function backdrop(THREE, colors, cream) {
     const [, a, b] = colors.map(oklab).reduce((x, y) => (Math.hypot(y[1], y[2]) >= Math.hypot(x[1], x[2]) ? y : x), [0, 0, 0]);
     let hue = Math.atan2(b, a), vivid = Math.min(0.075, Math.hypot(a, b) * 0.62);
     if (vivid < 0.02 || (hue > 0.62 && hue < 2.0)) { hue = -2.3; vivid = 0.05; }
     const pastel = (light, k) => { const c = [0, 0, 0]; toBytes(light, vivid * k * Math.cos(hue), vivid * k * Math.sin(hue), c, 0); return `rgb(${c})`; };
     const c = H.util.canvas(256, 256), g = c.getContext('2d'), glow = g.createRadialGradient(128, 118, 20, 128, 128, 182);
-    glow.addColorStop(0, pastel(0.955, 0.45)); glow.addColorStop(0.55, pastel(0.90, 0.85)); glow.addColorStop(1, pastel(0.845, 1.1));
+    if (cream) { glow.addColorStop(0, '#fffaf0'); glow.addColorStop(0.55, '#fdf0da'); glow.addColorStop(1, '#f7e2c0'); }
+    else { glow.addColorStop(0, pastel(0.955, 0.45)); glow.addColorStop(0.55, pastel(0.90, 0.85)); glow.addColorStop(1, pastel(0.845, 1.1)); }
     g.fillStyle = glow; g.fillRect(0, 0, 256, 256);
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.generateMipmaps = false; map.minFilter = THREE.LinearFilter;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, depthTest: false, depthWrite: false })); mesh.renderOrder = -10;
@@ -1478,15 +1488,15 @@
     return [x, y, far];
   }
 
-  async function portrait({ THREE, renderer, look, paint = null, size = 512 }) {
-    // Drawn twice as big on the hall's own renderer, which gets everything back
+  async function portrait({ THREE, renderer, look, paint = null, size = 512, cream = false }) {
+    // Drawn twice as big (a large one less: a phone has to hold it four times over) on the hall's own renderer, which gets everything back
     // as it was. The target is marked the way three.js marks a headset's: then
     // the very shaders of the canvas are used, encoding and blending included,
     // and the colours come out the same as in the hall.
-    const N = size * 2, px = new Uint8Array(N * N * 4), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 12);
+    const N = Math.round(size * (size > 700 ? 1.25 : 2)), px = new Uint8Array(N * N * 4), scene = new THREE.Scene(), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 12);
     const target = new THREE.WebGLRenderTarget(N, N, { samples: 4, colorSpace: THREE.SRGBColorSpace, internalFormat: 'RGBA8' }); target.isXRRenderTarget = true;
     const pot = paint && { of: paint.of, colors: colorsOf(Array.isArray(paint.colors) ? paint : look), shine: false };
-    const { doll, shadow, ready } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(pot || look)), before = renderer.getRenderTarget(), auto = renderer.autoClear;
+    const { doll, shadow, ready } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(pot || look), cream), before = renderer.getRenderTarget(), auto = renderer.autoClear;
     try {
       doll.setLook(look); if (pot) doll.setPaint(pot); await ready(); doll.update(0); doll.root.rotation.y = Math.PI - 0.12;      // its face to the camera
       shadow.material = shadow.material.clone(); shadow.material.userData = {}; shadow.material.opacity = 0.5;

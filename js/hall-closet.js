@@ -4,7 +4,7 @@
 // (.hallc).
 //
 // Hall.closet.create({ mount, sound, portrait }) -> closet
-//   portrait(look, size) => Promise<Blob>   a square JPEG of the doll (Hall.doll.portrait)
+//   portrait(look, size, cream) => Promise<Blob>   a square JPEG of the doll (Hall.doll.portrait); cream: before plain cream
 //   closet.open({ look, items, signedIn, ready })   items: Map<key, qty> (hall-data.js)
 //   closet.close() · closet.isOpen
 //   closet.setLook(look)         the look changed by itself while it is open (a colour soaked in)
@@ -29,6 +29,7 @@
 // get it: play one of the two games.
 // The portrait is shown first — the whole of it as a snapshot, and round as a
 // profile shows it — and becomes the profile picture only when confirmed.
+// A larger one before cream can be kept as a photo instead, or as well (js/save-image.js).
 "use strict";
 (function (H) {
   const { make, icon, button, item, still } = H.ui, { lerp } = H.util, noteOf = key => (window.hallItemNote ? window.hallItemNote(key) : '');
@@ -42,7 +43,7 @@
   const KINDS = [['head', 'hat', 'hallClosetHead'], ['face', 'glasses', 'hallClosetFace'], ['neck', 'bow', 'hallClosetNeck'], ['arm', 'glove', 'hallClosetHands'], ['waist', 'belt', 'hallClosetWaist'], ['back', 'cape', 'hallClosetBack'], ['color', 'drop', 'hallClosetColors']]
     .map(k => [...k, WEAR.filter(([slot]) => tabOf(slot) === k[0])]).filter(k => k[0] === 'color' || k[3].length);
   const SLIDE = 280;           // SLIDE: as in css/hall-panels.css (.hallc)
-  const HEX = /^#[0-9a-f]{6}$/i, PHOTO = 512;
+  const HEX = /^#[0-9a-f]{6}$/i, PHOTO = 512, KEPT = 1080;
 
   function create({ mount, sound, portrait }) {
     const t = key => escapeHtml(tr(key));
@@ -70,7 +71,7 @@
 
     let my = null;                  // what is open: { look, items, signedIn, ready }
     let tab = 'head', settings = {}, hideTimer = 0, noteTimer = 0;
-    let snap = null;                // the portrait being looked at: { blob, url, saving }
+    let snap = null;                // the portrait being looked at: { blob, url, saving, large }
     getSiteSettings().then(s => { settings = s; });
 
     const closet = {
@@ -274,7 +275,8 @@
       asMe.append(round, make('strong', '', H.data.myName() || me.name || tr('anonymous')));
       const words = make('p', 'hallc-ask', tr('hallClosetPhotoMaking')); words.setAttribute('role', 'status');
       const yes = button({ cls: 'h-btn main', icon: 'heart', text: tr('hallClosetPhotoYes') }, () => save(mine, yes, words)), no = button({ cls: 'h-btn', text: tr('hallClosetPhotoNo') }, leavePhoto);
-      yes.disabled = true; photo.append(card, asMe, words, row(yes, no)); el.focus({ preventScroll: true });
+      const keep = window.SaveImage && SaveImage.can() ? button({ cls: 'h-btn mint', icon: 'save', text: tr('hallClosetPhotoKeep') }, () => keepPhoto(mine)) : null; if (keep) keep.disabled = true;
+      yes.disabled = true; photo.append(card, asMe, words, row(...[yes, keep, no].filter(Boolean))); el.focus({ preventScroll: true });
       try {
         const blob = await portrait(my.look, PHOTO); if (!blob) throw new Error('no picture'); if (gone()) return;
         mine.blob = blob; mine.url = URL.createObjectURL(blob);
@@ -282,10 +284,20 @@
         await Promise.all([im.decode(), small.decode()]); if (gone()) return;
         pane.textContent = ''; pane.append(im); round.append(small); card.classList.add('taken'); sound.play('pop');
         words.textContent = tr('hallClosetPhotoAsk'); yes.disabled = false; yes.focus({ preventScroll: true });
+        // Made before it is asked for: a phone takes it from a fresh press only.
+        if (keep) { keep.disabled = false; setTimeout(() => { if (!gone()) largeOf(mine).catch(() => {}); }, 400); }
       } catch (e) {
         console.error('hall portrait error:', e); if (gone()) return;
         toast(tr('hallClosetPhotoFailed')); leavePhoto();
       }
+    }
+    function largeOf(mine) {
+      if (!mine.large) { mine.large = portrait(my.look, KEPT, true); mine.large.catch(() => { mine.large = null; }); }
+      return mine.large;
+    }
+    async function keepPhoto(mine) {
+      if (mine.saving || snap !== mine) return;
+      SaveImage.tell(await SaveImage.save(() => largeOf(mine), SaveImage.name('weavo-character'), { title: tr('characterSaveTitle'), alt: tr('characterSaveAlt') }));
     }
     async function save(mine, yes, words) {
       if (mine.saving || snap !== mine) return;

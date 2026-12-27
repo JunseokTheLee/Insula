@@ -88,7 +88,8 @@
 // Hall.catLife.create(h) -> life
 //   await life.load() · life.cat  the Cat or null · life.changed(cat)    called by whoever got a new answer from Hall.catData: it tells cats.mine, mates.set and the net
 //   life.tap(cat) -> bool         a cat out of doors or my own was tapped (cat as in cats.here, or 'mine')
-//   life.offer(left) -> n         puts up to left buttons into the row, as garden.offer · life.find()   goes to the cat I have claimed · life.bag(key)   a cat treat was chosen in the menu
+//   life.chosen · life.by · life.unpick()   MINE HAS BUTTONS ONLY ONCE IT IS PRESSED (pressed again: its card), any other cat as soon as I stop beside it, js/hall-cat-life.js
+//   life.offer(left) -> n         puts up to left buttons into the row, as garden.offer. A treat it cannot have now: the button is pale and says why · life.find()   goes to the cat I have claimed · life.whom()   who would get a cat treat out of the menu · life.bag(key, whom)   one was chosen there
 //   life.ask(line) -> Promise<bool>     the bubble over my cat's head with "yes, let us go" and "not now"
 //
 // Hall.catWalk.create(h) -> walks

@@ -936,6 +936,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   catWearEnabled: false,
   // …and 0098_cat_guest_treat.sql this: a treat a day for the cat of an atelier one visits, and strokes.
   catGuestTreats: false,
+  // …and 0107_cat_photos.sql this: my cat on the polaroids of me, when it is with me.
+  catPhotos: false,
   catTreats: 5,
   catTreatsPerDay: 3,
   catWalkGifts: 2,

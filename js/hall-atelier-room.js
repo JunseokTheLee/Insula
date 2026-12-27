@@ -14,6 +14,7 @@
 //   land.grow(level)             the walls glide from where they were on that lower level to where they are; 1.9 s
 //   land.thingAt(o, v)           { index, t } of the thing a ray meets first, or null. What hangs on a wall that is left out
 //                                just now is not met
+//   land.covers(caster, far)     whether something that can really be seen lies on the caster's ray before far metres (thingAt goes by boxes)
 //   land.lift(index)             takes one thing out of the room for moving it about: an Object3D of its own in the room's
 //                                root, standing where the thing stood; .index says which. The next setState, or lift(null),
 //                                puts it back
@@ -332,7 +333,7 @@
       const m = new THREE.Mesh(g, soft.material); m.renderOrder = 1; room.root.add(m); put.push(m);
     }
     for (const o of put) { o.updateMatrix(); o.matrixAutoUpdate = false; }
-    return { tall, cast: () => cast(), clear() { for (const o of put) o.removeFromParent(); for (const x of trash) x.dispose(); } };
+    return { tall, cast: () => cast(), solid: put.filter(o => !o.renderOrder), clear() { for (const o of put) o.removeFromParent(); for (const x of trash) x.dispose(); } };
   }
   // Whether a box on the floor, a little larger than it is, lies on the way from a to b.
   function between(k, a, b) {
@@ -383,6 +384,10 @@
       return best;
     }
 
+    function covers(caster, far) {
+      const was = caster.far; caster.far = far; try { return !!inside && inside.solid.some(o => o.visible && o.parent && o.parent.visible && caster.intersectObject(o, true).length > 0); } finally { caster.far = was; }
+    }
+
     // ---- growing ----
     // Each window glides from the nearest one its wall had before; one that is new opens like a flower.
     function grow(level) {
@@ -407,7 +412,7 @@
     }
 
     return {
-      ready: Promise.resolve(), board: room.board, tilt: 0.27, setState, grow, lift, thingAt, open, get state() { return state; }, get busy() { return !!growing; },
+      ready: Promise.resolve(), board: room.board, tilt: 0.27, setState, grow, lift, thingAt, covers, open, get state() { return state; }, get busy() { return !!growing; },
       within: (x, z, f, d) => d, furnish() {}, showPlots() {}, update(dt) { if (growing) step(Math.min(dt || 0, 0.05)); },
       dispose() { if (inside) { inside.clear(); inside = null; } room.dispose(); },
     };

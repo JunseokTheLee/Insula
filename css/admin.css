@@ -149,17 +149,47 @@ a.admin-target-label:hover{text-decoration:underline;text-underline-offset:3px;}
 .admin-member .admin-target-label{flex:1 1 auto;min-width:0;padding-block:3px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .admin-member-date{flex:0 0 auto;margin-left:auto;color:var(--h-ink-2);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap;}
 
-/* ---------- fruits for an admin ---------- */
-.admin-fruit-pick{display:flex;flex-wrap:wrap;gap:14px 12px;margin:4px 0 20px;}
+/* ---------- picture fruits for a member (js/admin-fruits.js) ---------- */
+.admin-fruit-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px 12px;margin:4px 0 8px;}
 .admin-fruit-pick:empty{display:none;}
-.admin-fruit-pick .admin-select{width:100%;max-width:420px;}
-.admin-fruit-who.admin-fruit-who{--face:#fdeed2;gap:11px;min-width:0;max-width:100%;min-height:58px;padding:7px 20px 7px 9px;border-radius:20px;text-align:left;}
-.admin-fruit-who[aria-pressed="true"]{--face:var(--h-butter);--lip:var(--h-butter-lip);}
+.admin-fruit-for{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:4px 0 8px;outline-offset:6px;border-radius:20px;}
+.admin-fruit-for:focus:not(:focus-visible){outline:none;}
+.admin-fruit-card{display:flex;align-items:center;gap:13px;min-width:0;max-width:100%;padding:12px 24px 12px 14px;border-radius:20px;background:var(--h-butter);box-shadow:0 3px 0 var(--h-butter-lip);color:var(--h-ink);}
+.admin-fruit-card .mini-avatar{flex:none;width:52px;height:52px;font-size:21px;background:var(--h-milk);}
+.admin-fruit-card .admin-fruit-name{font-size:18px;}
+.admin-fruit-count{display:flex;flex-wrap:wrap;gap:12px 10px;margin:4px 0 24px;}
+.admin-fruit-count .h-tab{min-width:74px;justify-content:center;font-variant-numeric:tabular-nums;}
+.admin-fruit-count .h-tab[aria-pressed="true"]{--face:var(--h-butter);--lip:var(--h-butter-lip);}
+.admin-fruit-count .h-tab:disabled{opacity:.5;cursor:default;pointer-events:none;}
+@media (max-width:640px){.admin-fruit-count{display:grid;grid-template-columns:repeat(3,1fr);}}
+.admin-fruit-top{display:flex;align-items:center;gap:6px;min-width:0;}
+.admin-fruit-top .admin-badge{flex:none;}
+.admin-fruit-who.admin-fruit-who{--face:#fdeed2;justify-content:flex-start;gap:11px;min-width:0;max-width:100%;min-height:58px;padding:7px 20px 7px 9px;border-radius:20px;text-align:left;}
 .admin-fruit-who:disabled{opacity:.6;cursor:default;pointer-events:none;}
 .admin-fruit-who .mini-avatar{width:40px;height:40px;font-size:17px;background:var(--h-milk);}
 .admin-fruit-words{display:flex;flex-direction:column;gap:3px;min-width:0;}
-.admin-fruit-name{--font:var(--h-plain);overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:600;}
+.admin-fruit-words > .admin-fruit-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.admin-fruit-name{--font:var(--h-plain);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600;}
 .admin-fruit-n{--font:var(--h-plain);font-size:13.5px;font-variant-numeric:tabular-nums;}
+
+/* ---------- claimed cats ---------- */
+.admin-row.admin-cat{align-items:center;gap:12px 16px;}
+.admin-cat-who{flex:0 1 210px;display:flex;align-items:center;gap:11px;min-width:0;}
+.admin-cat-who .admin-target-label{min-width:0;font-size:15px;}
+.admin-cat-face{flex:none;display:grid;place-items:center;width:58px;height:58px;font-size:34px;border-radius:18px;background:var(--h-stage);}
+.admin-cat-face canvas{width:54px;height:54px;}
+.admin-cat-words{flex:1 1 0;min-width:0;}
+.admin-cat-kind{font-size:15px;font-weight:600;line-height:1.6;}
+.admin-cat .admin-btn{flex:none;}
+#admin-cat-dialog{width:410px;max-width:calc(100vw - 40px);padding:26px 30px 28px;text-align:center;}
+#admin-cat-dialog h3{margin:0;}
+#admin-cat-pic{display:grid;place-items:center;margin-bottom:8px;}
+#admin-cat-pic .admin-cat-face{width:104px;height:104px;font-size:60px;border-radius:30px;}
+#admin-cat-pic canvas{width:98px;height:98px;}
+#admin-cat-says{margin:8px 0 14px;font-size:15px;line-height:1.55;overflow-wrap:anywhere;word-break:keep-all;}
+#admin-cat-dialog .field{text-align:left;}
+#admin-cat-dialog .modal-actions{flex-wrap:nowrap;margin-top:18px;}
+#admin-cat-dialog .modal-actions button{flex:1 1 0;min-width:0;min-height:52px;padding:4px 12px 3px;font-size:17px;line-height:1.2;white-space:normal;word-break:keep-all;}
 
 /* ---------- action log ---------- */
 .admin-log-action{font-weight:600;}
@@ -238,6 +268,10 @@ a.admin-target-label:hover{text-decoration:underline;text-underline-offset:3px;}
    and their preview read as one thing instead of being mistaken for
    neighbouring unrelated options. */
 .admin-settings{display:flex;flex-direction:column;gap:16px;margin-top:14px;}
+/* One kind of options at a time: all the buttons in sight, never a row to swipe. */
+.admin-groups{display:flex;flex-wrap:wrap;gap:12px 9px;margin:16px 0 20px;}
+.admin-groups .h-tab{padding-inline:12px 16px;}
+.admin-groups .h-tab[aria-pressed="true"]{--face:var(--h-butter);--lip:var(--h-butter-lip);}
 .admin-option-card{display:flex;flex-direction:column;gap:16px;padding:19px 22px 22px;border-radius:22px;background:var(--h-cream);}
 .admin-option-card > h3{display:flex;align-items:center;gap:9px;margin:0;font-size:19px;line-height:1.3;color:var(--h-ink);}
 .admin-option-card > h3 .hi{font-size:26px;}
@@ -408,6 +442,11 @@ label.admin-setting,.admin-setting > label:has(> input[type=checkbox]){position:
   .admin-grey-figure{max-width:260px;}
 }
 @media (max-width:640px){
+  .admin-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px 7px;}
+  .admin-groups .h-tab{gap:5px;padding-inline:5px;font-size:15px;}
+  .admin-groups .h-tab .hi{font-size:19px;}
+}
+@media (max-width:640px){
   .admin-doll{right:0;top:-79px;width:84px;}
   .admin-section{margin-top:18px;padding:20px 16px 22px;border-radius:24px;}
   .admin-btn.admin-btn{min-height:44px;}
@@ -444,6 +483,13 @@ label.admin-setting,.admin-setting > label:has(> input[type=checkbox]){position:
   .admin-row.admin-admin > .admin-meta{flex:0 0 auto;font-size:14px;}
   .admin-row.admin-member{flex-direction:row;gap:10px;}
   .admin-member-date{font-size:12.5px;}
+  /* The member above; below them the cat, and the button under what is said about it. */
+  .admin-row.admin-cat{flex-direction:row;flex-wrap:wrap;gap:10px 12px;}
+  .admin-cat-who{flex:1 0 100%;}
+  .admin-cat-words{flex:1 0 calc(100% - 70px);max-width:calc(100% - 70px);}
+  .admin-cat .admin-btn{margin-left:70px;}
+  #admin-cat-dialog{padding:22px 20px 24px;}
+  #admin-cat-name{font-size:16px;}
   .admin-app-preview{flex-direction:column;}
   .design-row{grid-template-columns:62px minmax(0,1fr) 62px;gap:9px;}
   #admin-edit-campaign-dialog{padding:26px 20px 22px;}
