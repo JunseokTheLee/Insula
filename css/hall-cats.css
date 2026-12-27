@@ -77,6 +77,8 @@
 .hallct-called{--font:var(--h-cute);font-size:21px;font-weight:400;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;}
 .hallct-do{display:flex;flex-wrap:wrap;gap:10px 8px;width:100%;} .hallct-do .h-btn{flex:0 1 auto;padding:6px 18px 5px;white-space:normal;word-break:keep-all;line-height:1.2;} .hallct-do .hallct-soft{flex:1 1 100%;}
 .hallct[data-kind="dress"] .hallct-top{min-height:136px;}
+/* Twenty things for its back: it and the button stay in sight while one looks further down. */
+.hallct[data-kind="dress"] .hallct-top{position:sticky;top:0;z-index:2;margin-inline:-16px;padding:4px 16px 12px;background:var(--h-cream);border-bottom:2px dashed var(--h-stitch);box-shadow:0 -4px 0 var(--h-cream);} .hallct[data-kind="dress"] .hallp-body{padding-top:0;scroll-padding-top:176px;}
 .hallct-tabs{display:flex;flex-wrap:wrap;align-items:center;gap:10px 8px;} .hallct-tabs .h-tab{flex:1 1 auto;gap:4px;min-width:0;padding-inline:10px;} .hallct-tabs .h-tab .hi{flex:none;} .hallct-tabs .h-tab[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--h-coral),0 1px 0 var(--h-coral-lip);} .hallct-tabs .hallas-purse{flex:0 0 auto;}
 .hallct-things{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(max(98px,7.4ch),46%),1fr));gap:15px 11px;padding:2px 3px 8px;}
 .hallct-things .h-tile{--face:var(--h-milk);gap:3px;padding:6px 5px 9px;font-size:15px;line-height:1.2;} .hallct-things .h-tile > canvas{width:84px;height:84px;} .hallct-things .h-tile > .hi{font-size:56px;margin:14px 0;} .hallct-things .h-tile > span:not([class]){flex:1 0 auto;max-width:100%;word-break:keep-all;overflow-wrap:anywhere;}
@@ -86,11 +88,12 @@
 @media (min-width:700px),(max-height:480px){
   .hallct .hallp-sheet,.hallct:is([data-kind="dress"],[data-kind="names"]) .hallp-sheet{inset:0 var(--h-edge-r) 0 auto;margin:auto 0;width:min(420px,calc(100% - 200px));height:fit-content;max-height:min(720px,calc(100% - 130px));border-radius:0 0 30px 30px;transform:translate3d(30px,0,0);}
   .hallct.on .hallp-sheet,.hallct.on:is([data-kind="dress"],[data-kind="names"]) .hallp-sheet{transform:translate3d(0,0,0);} .hallct .hallp-body{padding:4px 20px 22px;border-radius:0 0 30px 30px;}
+  .hallct[data-kind="dress"] .hallct-top{margin-inline:-20px;padding-inline:20px;} .hallct[data-kind="dress"] .hallp-body{padding-top:0;}
   .hallct-row.stay{bottom:-22px;margin-inline:-20px;padding:12px 20px 20px;} .hallct .hallp-body > .stay:last-child{margin-bottom:-22px;}
 }
 @media (max-height:480px){
   .hallct .hallp-sheet,.hallct:is([data-kind="dress"],[data-kind="names"]) .hallp-sheet{width:min(376px,calc(100% - 200px));max-height:calc(100% - 34px);margin:22px 0 auto;} .hallct .hallp-head{padding:7px 12px 5px 18px;} .hallct .hallp-head h2{font-size:20px;} .hallct .hallp-body > * + *{margin-top:11px;}
-  .hallct-photo{width:104px;height:104px;border-radius:26px;} .hallct-photo::after{border-radius:20px;} .hallct-lead{font-size:17px;} .hallct[data-kind="dress"] .hallct-top{min-height:108px;}
+  .hallct-photo{width:104px;height:104px;border-radius:26px;} .hallct-photo::after{border-radius:20px;} .hallct-lead{font-size:17px;} .hallct[data-kind="dress"] .hallct-top{min-height:0;padding-bottom:9px;} .hallct[data-kind="dress"] .hallct-photo{width:88px;height:88px;} .hallct[data-kind="dress"] .hallp-body{scroll-padding-top:112px;}
 }
 @media (max-width:349px){ .hallct-photo{width:104px;height:104px;} .hallct-top{gap:12px;} }
 

@@ -1107,11 +1107,11 @@
   // by the graphics card, so nobody has to hand over a renderer; one after the other and in small portions,
   // so that a phone does not stop for it.
   const pictures = new Map(), queue = []; let working = false; const PICTURE = 256;
-  // A canvas at once; it is filled as soon as its turn has come (canvas.ready: a promise). The same cat, dressed the same way, is worked out once.
+  // A canvas at once; it is filled as soon as its turn has come, a large one before all the small ones of a list (canvas.ready: a promise). The same cat, dressed the same way, is worked out once.
   function picture(kind, size = 96, wear = null) {
     const w = wear || {}, key = [LOOKS[kind] ? kind : 'cheese', w.neck, w.head, w.back, w.neck === 'artscarf' ? (w.patches || []).join() : ''].join('|'), N = Math.round(clamp(size, 16, 512)), c = canvas(N, N);
     if (!pictures.has(key)) {
-      pictures.set(key, new Promise(done => queue.push(async () => { try { done(await taken(kind, w)); } catch (e) { console.error('hall cat picture error:', e); pictures.delete(key); done(null); } }))); if (pictures.size > 60) pictures.delete(pictures.keys().next().value); if (!working) next();
+      pictures.set(key, new Promise(done => queue[size > 255 ? 'unshift' : 'push'](async () => { try { done(await taken(kind, w)); } catch (e) { console.error('hall cat picture error:', e); pictures.delete(key); done(null); } }))); if (pictures.size > 60) pictures.delete(pictures.keys().next().value); if (!working) next();
     }
     c.ready = pictures.get(key).then(p => { if (p) { const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(p, 0, 0, N, N); } return c; }); return c;
   }

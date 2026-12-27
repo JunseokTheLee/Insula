@@ -581,7 +581,7 @@
     }
     async function get(w, press) {
       if (busy) return; busy = true; press.setAttribute('aria-disabled', 'true'); const r = await D.buy(w.key); step = ''; if (r.fruits != null && H.fruits) H.fruits.set(r.fruits);
-      if (!r.ok && r.reason !== 'has') { busy = false; toast(tr('catLifeFailed')); redraw(); return; }
+      if (!r.ok && r.reason !== 'has') { busy = false; toast(tr(r.reason === 'kind' ? 'atelierShopSoon' : 'catLifeFailed')); redraw(); return; }      // ('kind': the database has not heard of it yet)
       sound.play('glee'); const worn = await D.wear(w.place, w.key); busy = false; if (worn.ok && tried === w.key) tried = null; changed((worn.ok ? worn : r).cat); if (worn.ok) proud();
     }
 
