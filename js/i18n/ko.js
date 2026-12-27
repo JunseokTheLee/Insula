@@ -554,6 +554,21 @@ const T = {
   gardenFruitHelpNear: '곁에 있는 분에게도 선물할 수 있어요.', gardenFruitHelp: '다 자란 내 식물에는 그림열매가 열려요. 곁에 서서 따면 시간이 지난 뒤 다시 열려요. 작가의 방에 있는 선물 상자에서 작가에게 선물할 수도 있어요.',
   hallPresentFruits: '그림열매 {n}개', hallPresentFruitPick: '몇 개를 선물할까요? 지금 {n}개를 가지고 있어요', hallPresentFruitFree: '몇 개를 선물할까요? 관리자는 제한 없이 선물할 수 있어요', hallPresentFruitMany: '그림열매를 많이 선물했어요. 조금 쉬었다가 다시 선물할 수 있어요', hallPresentFruitKept: '모아 둔 그림열매와 함께 담아 두었어요',
   // [/garden fruits]
+  // [garden pots: 식물을 화분에 담아 두고 다시 심기 — js/hall-garden-pots.js, js/hall-garden-ui.js, js/hall-garden.js]
+  gardenBox: '화분 보관함', gardenBoxShort: '보관함', gardenBoxLabel: '화분 보관함 열기. 화분 {n}개', gardenBoxBack: '모두 보기', gardenBoxLoading: '화분을 꺼내고 있어요', gardenBoxFailed: '화분을 꺼내지 못했어요. 조금 뒤에 다시 열어 주세요',
+  gardenBoxEmpty: '아직 비어 있어요. 내 식물을 눌러 화분에 옮겨 담으면 여기에서 기다려요', gardenBoxPick: '다시 심을 식물을 골라 주세요',
+  gardenPotLift: '화분에 옮겨 담기', gardenPotLiftText: '담아 두었다가 다른 곳에 다시 심을 수 있어요', gardenPotLiftYard: '자리를 비워 가구를 놓거나, 다른 곳에 다시 심을 수 있어요', gardenPotLiftGo: '옮겨 담기', gardenPotLiftNo: '그대로 두기',
+  gardenPotFull: '보관함이 가득 찼어요', gardenPotFullText: '보관함의 식물을 먼저 심어 주세요', gardenPotSure: '화분에 담을까요?', gardenPotSureText: '이 자리는 비고, 누구나 새로 심을 수 있게 돼요', gardenPotSureYard: '이 자리는 비고, 식물은 보관함에서 기다려요',
+  gardenPotSureFruit: '달려 있는 그림열매 {n}개는 사라져요. 먼저 따 주세요', gardenPotSureLater: '그림열매는 다시 심은 뒤 처음부터 익어요',
+  gardenPotted: '화분에 담았어요. 지도의 보관함에 있어요', gardenPotFailed: '연결이 고르지 않아요. 한 번 더 눌러 주세요', gardenPotMoved: '벌써 옮겨진 식물이에요', gardenPotOff: '지금은 화분을 쓸 수 없어요',
+  gardenPotSize_flower: '꽃 자리에 심을 수 있어요', gardenPotSize_bush: '덤불 자리에 심을 수 있어요', gardenPotSize_tree: '나무 자리에 심을 수 있어요', gardenPotSize_big: '큰 나무 자리에 심을 수 있어요',
+  gardenPotLooking: '빈자리를 찾고 있어요', gardenPotHereGo: '여기에 심기', gardenPotThere: '{title}에 가서 심기', gardenPotYard: '내 정원', gardenPotFree: '빈자리 {n}곳', gardenPotFreeOne: '빈자리 한 곳',
+  gardenPotFull0: '{title}에는 알맞은 빈자리가 없어요', gardenPotNowhere: '지금은 알맞은 빈자리가 없어요. 자리가 날 때까지 보관함에서 기다릴게요',
+  gardenPotHint: '반짝이는 자리에 심어요', gardenPotHintDown: '조심조심 심고 있어요', gardenPotNoneHere: '여기에는 알맞은 빈자리가 없어요', gardenPotHere: '여기에 심기', gardenPotDown: '화분 넣어 두기', gardenPotBack: '화분을 보관함에 넣어 두었어요',
+  gardenReplanted: '새 자리에 심었어요!', gardenReplantedFruit: '새 자리에 심었어요! 그림열매도 다시 익기 시작해요', gardenPotTaken: '다른 식물이 먼저 자리를 잡았어요. 다른 자리를 골라 주세요', gardenPotNoPlace: '여기에는 심을 수 없어요. 다른 자리를 골라 주세요',
+  gardenPotRid: '완전히 없애기', gardenPotRidSure: '이 식물을 완전히 없앨까요?', gardenPotRidText: '없앤 식물은 되돌릴 수 없어요. 담긴 그림과 들꽃도 함께 사라져요', gardenPotRidYes: '없애기', gardenPotRidNo: '그대로 두기', gardenPotRidDone: '식물을 없앴어요',
+  gardenPotHelp: '내 식물은 화분에 옮겨 담아 두었다가 알맞은 빈자리에 다시 심을 수도 있어요.', yardPlantHere: '식물이 자라는 자리예요. 식물을 화분에 옮겨 담으면 놓을 수 있어요',
+  // [/garden pots]
   // [garden tending: 다 자란 식물에 물감 주기 — js/hall-garden-ui.js, js/hall-garden-map.js, js/hall-panels.js]
   gardenTendGave: '물감을 {n}번 주었어요', gardenTendGaveOnce: '물감을 한 번 주었어요', gardenTendGot: '물감을 {n}번 받았어요', gardenTendGotOnce: '물감을 한 번 받았어요', gardenTendPosies: '그림의 색으로 핀 들꽃 {n}송이', gardenTendPosiesOne: '그림의 색으로 핀 들꽃 한 송이',
   gardenTendFirst: '물감을 또 줄 수 있어요', gardenTendFirstText: '줄 때마다 그림 색의 들꽃이 피어요', gardenTendLater: '물감이 가득 차면 언제든 줄 수 있어요', gardenTendBare: '지금 주면 열매도 바로 열려요',

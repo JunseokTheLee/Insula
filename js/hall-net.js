@@ -43,6 +43,7 @@
 //                           { type: 'pet', cat, x, z, at }  I stroke it (not told when I have nearly
 //                           used up my messages: nothing else holds these back) ·
 //                           cat may also be somebody's id: then it is the cat that lives in the atelier we are in ·
+//                           { type: 'pot', zone, plot, plant }  I have lifted a plant of mine there into a pot, or planted it again;
 //                           { type: 'water', zone, plot, plant, colors }  I have watered a plant of the garden;
 //                           what has become of it everybody reads from the database ·
 //                           { type: 'invite', to }  come and see my atelier, after we have both waved · { type: 'fit' }  I
@@ -496,6 +497,7 @@
       if (m.t !== 'feel' && tooMany(p.did, t, 8, 5000)) return;          // (js/hall-feel.js counts those itself: whoever says a lot can still give flowers)
       if (m.t === 'water' && H.gardenPlan && Number.isInteger(m.z) && m.z > 0 && m.z < 200 && H.gardenPlan.plot(m.n) && m.z > 100 === m.n > 100 && Number.isSafeInteger(m.p) && typeof m.c === 'string' && /^([0-9a-f]{6}){0,14}$/i.test(m.c))
         call(on.act, p.id, { type: 'water', zone: m.z, plot: m.n, plant: m.p, colors: (m.c.match(/.{6}/g) || []).map(c => '#' + c) });
+      if (m.t === 'pot' && H.gardenPlan && Number.isInteger(m.z) && m.z > 0 && m.z < 200 && H.gardenPlan.plot(m.n) && m.z > 100 === m.n > 100 && Number.isSafeInteger(m.p)) call(on.act, p.id, { type: 'pot', zone: m.z, plot: m.n, plant: m.p });
       if (m.t === 'flower' && Number.isSafeInteger(m.w)) call(on.act, p.id, { type: 'flower', work: m.w });
       const item = typeof m.g === 'string' ? window.hallItem(m.g) : null, to = seen.get(m.to);
       if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'share', to: m.to, key: item.key, half: !!m.h, deal: Number.isInteger(m.s) && m.s > 0 && m.s < 2147483648 && within(m.x, 200) && within(m.z, 200) ? { seed: m.s, x: m.x, z: m.z } : null });
@@ -612,6 +614,7 @@
       if (a.type === 'mate') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'mate', d: a.do }); return; }
       if (a.type === 'feel') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'feel', f: a.key, to: a.to || 0 }); return; }
       if (a.type === 'water') send('a', { i: self, k: key, t: 'water', z: a.zone, n: a.plot, p: Number(a.plant), c: a.colors.map(c => c.slice(1)).join('') });
+      else if (a.type === 'pot') send('a', { i: self, k: key, t: 'pot', z: a.zone, n: a.plot, p: Number(a.plant) });
       else if (a.type === 'flower') send('a', { i: self, k: key, t: 'flower', w: Number(a.work) });
       else if (a.type === 'share') send('a', { i: self, k: key, t: 'gift', to: a.to, g: a.key, h: a.half ? 1 : 0, ...(a.deal && { s: a.deal.seed, x: a.deal.x, z: a.deal.z }) });
       else if (a.type === 'present') send('a', { i: self, k: key, t: 'present', to: a.to, g: a.key });

@@ -235,10 +235,12 @@
     }
 
     // ==================== putting up, turning, putting away ====================
+    // It would stand at t if nothing grew there (got: where it stands instead): a plant can be moved into a pot meanwhile.
+    const growing = (i, t, got) => { if (settings.gardenPots !== true || !planted.length) return false; const q = P.spot(draft(), i, t, []); return !!q && (!got || Math.hypot(q.u - got.u, q.d - got.d) > 0.3); };
     function put(key) {
       if (!work || work.saving) return; settle(); const it = itemOf(key); if (!it || left(key) < 1) return;
       if (work.things.length >= Y.MOST) { say(tr('yardMost', { n: Y.MOST }), 6); return; }
-      const t = P.first(draft(), key, planted); if (!t) { say(tr('atelierNoRoomFor', { name: named(key) }), 6); return; }
+      const t = P.first(draft(), key, planted); if (!t) { say(settings.gardenPots === true && planted.length && P.first(draft(), key, []) ? tr('yardPlantHere') : tr('atelierNoRoomFor', { name: named(key) }), 6); return; }
       work.things = [...work.things, t]; const i = work.things.length - 1; hold(i); held.from = { x: held.at.x, y: held.at.y + 0.55, z: held.at.z }; if (held.root) held.root.position.y += 0.55; fill(); tell(); fly(i, t); play('sit', 0.8);
     }
     function turnIt() {
@@ -247,7 +249,7 @@
         const to = P.spot(draft(), i, { ...t, yaw: (t.yaw + by) % 4 }, planted);
         if (to && Math.hypot(to.u - t.u, to.d - t.d) < 1.6) { work.things = moved(i, to); paint(); select(i); play('pop'); return; }
       }
-      say(tr('atelierNoTurn'), 4);
+      say(tr(settings.gardenPots === true && [1, 2, 3].some(by => { const t2 = { ...t, yaw: (t.yaw + by) % 4 }, q = P.spot(draft(), i, t2, []); return q && Math.hypot(q.u - t.u, q.d - t.d) < 1.6; }) ? 'yardPlantHere' : 'atelierNoTurn'), 4);
     }
     function putAway(i = work ? work.sel : -1) {
       if (!work || !work.things[i] || work.saving) return; settle();
@@ -336,7 +338,7 @@
     function drop(still = false) {
       const p = press; press = null; hud.el.classList.remove('moving', 'over'); if (!held || held.goal) return;
       const i = held.i; if (p && p.away && !still) { unhold(); paint(); putAway(i); return; }
-      const to = held.want ? P.spot(draft(), i, held.want, planted) : held.thing; if (held.want && !to && !still) say(tr('atelierNoRoom'), 4);
+      const to = held.want ? P.spot(draft(), i, held.want, planted) : held.thing; if (held.want && !still) { if (growing(i, held.want, to)) say(tr('yardPlantHere'), 6); else if (!to) say(tr('atelierNoRoom'), 4); }
       if (still) { work.things = moved(i, to || held.thing); unhold(); paint(); return; }
       fly(i, to || held.thing); tell(); play('sit', 0.7);
     }

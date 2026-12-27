@@ -56,6 +56,9 @@
 //                      The database of the garden is played here, with the rules of updates/0063_garden.sql, for
 //                      as long as the page is open; js/hall-garden-data.js is the real one. Two tabs share what
 //                      is planted. Without &garden there is no garden, whatever the site option says
+//   ?mock&garden&pots=N    so many plants of mine are in pots already (js/hall-garden-pots.js, the rules of updates/0113_garden_pots.sql);
+//                      &nopots: switched off, as before that file. Hall.mockPot(id) somebody else's plant goes into a pot and the
+//                      others here are told of it; Hall.mockPot(id, zone, plot) it is planted again
 //   ?mock&garden&fruitgift     100 picture fruits are waiting for me, as for every member once (updates/0100_fruit_welcome.sql);
 //                      &fruitgift=N: so many. With &gift, &xmas or &present they come on that card
 //   ?mock&garden&fruit=N   so many picture fruits are mine already (js/hall-garden-fruits.js; 12 without it), with the
@@ -472,14 +475,14 @@
       if (m.hello) { for (const p of plants) if (p.id > 1000) send(p); if (chose != null) { line.postMessage({ lot: chose, owner: me0() }); if (H.mockYardOf) H.mockYardTold(H.mockYardOf('me')); } return; }
       if (m.of) { if (H.mockYardOf) H.mockYardOf(m.of, null, m.yard); return; }
       if (m.owner) { if (!homes.has(m.lot)) homes.set(m.lot, m.owner); return; }
-      const p = m.plant, i = plants.findIndex(o => o.zone === p.zone && o.plot === p.plot);
-      if (i < 0) plants.push(p); else if (plants[i].id === p.id && (plants[i].stage < p.stage || plants[i].tended < p.tended)) plants[i] = { ...p, owner: plants[i].owner }; else return;
+      const p = m.plant, i = plants.findIndex(o => o.id === p.id || (p.zone && o.zone === p.zone && o.plot === p.plot)); if (m.gone) { plants.splice(plants.findIndex(o => o.id === m.gone), 1); return; }
+      if (i < 0) plants.push(p); else if (plants[i].id === p.id && (plants[i].stage < p.stage || plants[i].tended < p.tended || plants[i].zone !== p.zone || plants[i].plot !== p.plot)) plants[i] = { ...p, owner: plants[i].owner }; else return;
       works.set(p.id, m.works);
     };
     if (line) line.postMessage({ hello: true });
 
     // ---- its functions ----
-    const zones = () => { const last = Math.max(1, ...plants.map(p => p.zone).filter(z => z < 100)); return Math.min(99, last + (full(last) ? 1 : 0)); };
+    const zones = () => { const last = Math.max(1, ...plants.map(p => p.zone).filter(z => z && z < 100)); return Math.min(99, last + (full(last) ? 1 : 0)); };
     const full = n => { const here = plants.filter(p => p.zone === n), beds = P.PLOTS.filter(q => q.size === 'flower'); return here.length * 5 >= P.PLOTS.length * 4 || here.filter(p => P.plot(p.plot).size === 'flower').length * 5 >= beds.length * 4 || here.filter(p => /^(tree|big)$/.test(P.plot(p.plot).size)).length * 5 >= P.PLOTS.filter(q => /^(tree|big)$/.test(q.size)).length * 4; };
     const state = () => ({ paint: { works: [...paint.works], colors: [...paint.colors], need: need(), seconds: seconds(), full: paint.works.length >= need(), charge: paint.charge }, first: !plants.some(isMine) });
     const json = p => {
@@ -512,7 +515,7 @@
       garden_plant: ({ p_id: id }) => json(byId(id)),
       garden_card: ({ p_plant: id }) => { const p = byId(id); return p ? { ok: true, plant: json(p), works: [...new Set([...works.get(id)].reverse().map(w => (w >= FAKE ? real[w % real.length] : w)))].filter(Boolean), reason: null } : { ok: false, plant: null, works: [], reason: 'none' }; },
       garden_me: () => { member(); return { ...state(), ok: true, flower }; },
-      garden_mine: () => { member(); return plants.filter(isMine).sort((a, b) => b.id - a.id).map(({ id, zone, plot, kind, stage, max }) => ({ id, zone, plot, kind, stage, max })); },
+      garden_mine: () => { member(); return plants.filter(p => isMine(p) && p.zone).sort((a, b) => b.id - a.id).map(({ id, zone, plot, kind, stage, max }) => ({ id, zone, plot, kind, stage, max })); },
       garden_collect: ({ p_work: w, p_colors: colors }) => {
         member();
         if (paint.works.includes(w)) return refuse('already');
@@ -524,6 +527,7 @@
         member();
         if (poured.has(charge)) return { ...state(), ok: true, plant: json(byId(poured.get(charge).id)), reason: null, gave: poured.get(charge).gave, twice: poured.get(charge).twice };
         if (charge !== paint.charge || paint.works.length < need()) return refuse('paint', { plant: null });
+        if (id != null && byId(id) && !byId(id).zone) throw new Error('it is in a pot');
         let p = id == null ? null : byId(id), gave = id == null ? 'plant' : 'step', twice = !!H.mockHas && H.mockHas('grow');
         if (id != null) {
           const no = !p ? 'place' : !isMine(p) ? 'notmine' : p.stage < p.max || settings.gardenTendEnabled ? '' : !settings.gardenFruitRefill ? 'grown' : bearing().find(b => b.id === p.id).n ? 'ripe' : ''; if (no) return refuse(no, { plant: null });
@@ -556,7 +560,7 @@
     let have = wanted.has('fruit') ? Math.max(0, Math.floor(Number(wanted.get('fruit')) || 0)) : 12, left = Number(settings.gardenFruitDaily) || 40, gifts = Number(settings.gardenFruitGiftDaily) || 10, lose = 0, given = null; const free = wanted.has('admin');
     const picked = new Map(), done = new Map(), hours = () => (Number(settings.gardenFruitHours) || 24) * 36e5;
     H.mockFruit = o => { if ('left' in o) left = o.left; if ('gifts' in o) gifts = o.gifts; if ('lose' in o) lose = o.lose; if ('add' in o) have += o.add; return have; };
-    const bearing = () => plants.filter(p => isMine(p) && p.stage >= p.max).map(p => { const crop = CROP[P.KINDS[p.kind].size], o = picked.get(p.id), wait = o ? o.at + hours() - Date.now() : 0; return { id: p.id, zone: p.zone, crop, n: wait > 0 ? o.rest : crop, wait: wait > 0 ? Math.ceil(wait / 1000) : null }; });
+    const bearing = () => plants.filter(p => isMine(p) && p.zone && p.stage >= p.max).map(p => { const crop = CROP[P.KINDS[p.kind].size], o = picked.get(p.id), wait = o ? o.at + hours() - Date.now() : 0; return { id: p.id, zone: p.zone, crop, n: wait > 0 ? o.rest : crop, wait: wait > 0 ? Math.ceil(wait / 1000) : null }; });
     const basket = () => ({ have, daily: Number(settings.gardenFruitDaily) || 40, left, again: left < 1 ? 5 * 3600 + 1200 : null, gift_left: gifts, ...(free && { gift_free: true, gift_last: given }), plants: bearing() });
     const once = (ticket, f) => { member(); if (!done.has(ticket)) done.set(ticket, f()); return { ...basket(), ...done.get(ticket) }; };
     Object.assign(rpc, {
@@ -568,6 +572,23 @@
       }),
       garden_fruit_gift: ({ p_ticket: t, p_to: to, p_n: n, p_atelier: atelier }) => once(t, () => { H.mockHanded = n; if (atelier && (!settings.atelierGifts || !H.mockMay || !H.mockMay(to))) return { ok: false, reason: settings.atelierGifts ? 'closed' : 'off' }; if (free) { given = (given || 0) + 1; return { ok: true, reason: null }; } if (n > have) return { ok: false, reason: 'none' }; if (n > gifts) return { ok: false, reason: 'many' }; have -= n; gifts -= n; return { ok: true, reason: null }; }),
     });
+    // ---- in pots ----
+    settings.gardenPots = !wanted.has('nopots'); settings.gardenPotsMax = Number(settings.gardenPotsMax) || 10; let order = 1;
+    const potted = () => plants.filter(p => isMine(p) && !p.zone).sort((a, b) => b.potted - a.potted), inBox = (reason, more) => ({ max: settings.gardenPotsMax, pots: potted().map(json), first: !plants.some(isMine), ok: !reason, reason: reason || null, ...more }), sizeOf = p => P.ON[P.KINDS[p.kind].size];
+    for (let i = 0; i < (Number(wanted.get('pots')) || 0); i++) { const [kind, stage] = next(['flower', 'tree', 'bush', 'flower', 'big'][i % 5]); stand(null, null, kind, i % 3 === 1 ? Math.max(1, stage - 2) : 99, 'me'); plants[plants.length - 1].potted = order++; }
+    function toPot(p) { p.zone = p.plot = null; p.potted = order++; picked.delete(p.id); send(p); }
+    function plantAgain(p, zone, plot) { p.zone = zone; p.plot = plot; if (p.stage >= p.max) picked.set(p.id, { at: Date.now(), rest: 0 }); send(p); }
+    Object.assign(rpc, {
+      garden_pots: () => { member(); return inBox(''); },
+      garden_pot: ({ p_plant: id }) => { member(); const p = byId(id); if (!p || !isMine(p)) return inBox('notmine'); if (!p.zone) return inBox(''); if (potted().length >= settings.gardenPotsMax) return inBox('full'); toPot(p); return inBox(''); },
+      garden_replant: ({ p_plant: id, p_zone: zone, p_plot: plot }) => {
+        member(); const p = byId(id), q = P.plot(plot), home = zone > 100 && H.mockLots ? ownLot() : null, no = r => inBox(r, { plant: null }); if (!p || !isMine(p)) return no('notmine'); if (p.zone) return p.zone === zone && p.plot === plot ? inBox('', { plant: json(p) }) : no('planted');
+        if (!q || q.size !== sizeOf(p) || !(zone > 100 ? home && V.zone(home.village) === zone && q.lot === home.lot : zone >= 1 && zone <= zones() && plot <= 100)) return no('place');
+        if (plants.some(o => o.zone === zone && o.plot === plot)) return no('taken'); plantAgain(p, zone, plot); return inBox('', { plant: json(p) });
+      },
+      garden_pot_gone: ({ p_plant: id }) => { member(); const p = byId(id); if (!p) return inBox(''); if (!isMine(p)) return inBox('notmine'); if (p.zone) return inBox('planted'); plants.splice(plants.indexOf(p), 1); if (line) line.postMessage({ gone: id, plant: { id } }); return inBox(''); },
+    });
+    H.mockPot = (id, zone, plot, who = 'bot-0') => { const p = byId(id), at = p && { zone: p.zone || zone, plot: p.plot || plot }; if (!p) return null; if (zone) plantAgain(p, zone, plot); else toPot(p); if (window.__hall) window.__hall.garden.moved(who, { type: 'pot', ...at, plant: id }); return at; };
     H.gardenServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); const answer = JSON.parse(JSON.stringify(rpc[fn](args))); if (/^garden_(pick|fruit_gift)$/.test(fn) && lose > 0) { lose--; throw new Error('the answer was lost'); } return answer; };
   }
 })(window.Hall);
