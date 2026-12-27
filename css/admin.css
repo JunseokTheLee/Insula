@@ -456,6 +456,7 @@ label.admin-setting,.admin-setting > label:has(> input[type=checkbox]){position:
   .admin-actions{flex-shrink:1;justify-content:flex-start;}
   .admin-usage{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
   .admin-usage-tile{padding:12px 14px;}
+  .admin-usage-wide{grid-column:1/-1;}
   .admin-usage-v{font-size:25px;}
   /* The drawing is 640 wide whatever the screen: here it comes out at half size. */
   .admin-chart-total{font-size:21px;} .admin-chart-day{font-size:19px;}

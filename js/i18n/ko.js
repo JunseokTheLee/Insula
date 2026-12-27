@@ -46,7 +46,7 @@ const T = {
   artistNudgeOk: '작품 올리기',
   laterLabel: '나중에',
   adminAllMembersCount: '전체 회원 {n}명 (최근 가입순, 최대 500명)',
-  adminMemberTypeSummary: '가입을 마친 회원 — 작가 {a}명 · 일반 회원 {m}명',
+  adminMemberTypeSummary: '가입을 마친 회원 {n}명 — 작가 {a}명 · 일반 회원 {m}명',
   adminMemberTypeUnavailable: '회원 유형은 supabase_member_type.sql 을 실행한 뒤 볼 수 있습니다',
   g3dLabel: '3D 전시장',
   g3dExit: '2D로 보기',

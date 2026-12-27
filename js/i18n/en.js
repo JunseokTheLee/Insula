@@ -46,7 +46,7 @@ const T = {
   artistNudgeOk: 'Upload an artwork',
   laterLabel: 'Later',
   adminAllMembersCount: 'All members: {n} (newest first, up to 500)',
-  adminMemberTypeSummary: 'Signed-up members — {a} artists · {m} members',
+  adminMemberTypeSummary: '{n} members in all — {a} artists · {m} members',
   adminMemberTypeUnavailable: 'Member types appear once supabase_member_type.sql has been run',
   g3dLabel: '3D exhibition hall',
   g3dExit: 'Back to 2D',
