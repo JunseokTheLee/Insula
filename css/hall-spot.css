@@ -1,0 +1,66 @@
+/* Two who pick the place they love in the same picture (2026-12-28,
+   js/hall-spot.js): a screen of its own with the picture on its mount, as in
+   the large view (.hallv, css/hall-panels.css), and a card that says what is
+   going on. base.css is loaded after this file and wins a tie.
+
+   The hearts differ in more than their colour: mine is plain and leans to the
+   left, the other one has a seam and leans to the right. The one they become is
+   sewn together from both.
+
+   Hearts, thread, stars and card are layers from the start, and only transform
+   and opacity ever change (Android: CLAUDE.md §7). */
+.hallsp{
+  --mine:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><g fill='none' stroke-linecap='round' stroke-linejoin='round'><g transform='rotate(-7 24 41)'><path d='M24 41C16 36 5.8 28.5 6 18.5C6.2 11.5 11 7.5 16 7.7C20 7.8 22.8 10 24.2 13C25.8 9.8 29 7.5 33 7.8C38.500 8.200 42.300 12.500 42 18.500C41.400 28.500 32 36 24 41Z' stroke='%23fffdf7' stroke-width='7'/><path d='M24 41C16 36 5.8 28.5 6 18.5C6.2 11.5 11 7.5 16 7.7C20 7.8 22.8 10 24.2 13C25.8 9.8 29 7.5 33 7.8C38.500 8.200 42.300 12.500 42 18.500C41.400 28.500 32 36 24 41Z' fill='%23ff8f74' stroke='%235a3f30' stroke-width='3'/><path d='M12.500 19Q12.500 14.500 16.300 13.800' stroke='%23fffdf7' stroke-width='3.200'/></g></g></svg>");
+  --theirs:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><g fill='none' stroke-linecap='round' stroke-linejoin='round'><g transform='rotate(7 24 41)'><path d='M24 41C16 36 5.8 28.5 6 18.5C6.2 11.5 11 7.5 16 7.7C20 7.8 22.8 10 24.2 13C25.8 9.8 29 7.5 33 7.8C38.500 8.200 42.300 12.500 42 18.500C41.400 28.500 32 36 24 41Z' stroke='%23fffdf7' stroke-width='7'/><path d='M24 41C16 36 5.8 28.5 6 18.5C6.2 11.5 11 7.5 16 7.7C20 7.8 22.8 10 24.2 13C25.8 9.8 29 7.5 33 7.8C38.500 8.200 42.300 12.500 42 18.500C41.400 28.500 32 36 24 41Z' fill='%23cbb6f0' stroke='%235a3f30' stroke-width='3'/><path d='M24 35.500C18.500 31.800 11.200 26.300 11.300 18.800C11.400 15.200 13.500 13 16.200 13C19.500 13 21.500 15 24.100 18.800C26.500 15 29 13 32.500 13C35.200 13 36.900 15.200 36.700 18.800C36.300 26.300 29.500 31.800 24 35.500Z' stroke='%23fffdf7' stroke-width='2.400' stroke-dasharray='3.200 3.900'/></g></g></svg>");
+  position:absolute;inset:0;z-index:2;box-sizing:border-box;overflow:hidden;outline:none;color:var(--h-ink);opacity:0;pointer-events:none;will-change:opacity;transition:opacity .22s linear;
+  background:#fdf3df radial-gradient(circle,#f5e3c3 1.4px,transparent 1.6px) 0 0/22px 22px;
+}
+.hallsp.on{opacity:1;pointer-events:auto;}
+.hallsp :is(h2,p,ul){margin:0;} .hallsp ul{padding:0;}
+.hallsp-room{position:absolute;inset:0 0 var(--card) 0;box-sizing:border-box;padding:calc(var(--h-top) + 74px) max(24px,env(safe-area-inset-right,0px)) 34px max(24px,env(safe-area-inset-left,0px));}
+.hallsp-pic{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity;transition:opacity .2s linear;cursor:pointer;} .hallsp-pic.in{opacity:1;}
+.hallsp-pic img{position:absolute;inset:0;width:100%;height:100%;border-radius:2px;-webkit-user-drag:none;} .hallsp-pic img:not([src]){visibility:hidden;}
+.hallsp-hi{opacity:0;will-change:opacity;transition:opacity .25s linear;} .hallsp-hi.in{opacity:1;}
+.hallsp-mat{position:absolute;inset:-9px;border-radius:7px;background:var(--h-milk);box-shadow:0 3px 0 #ead5b0,0 14px 30px rgba(122,80,38,.2);}
+.hallsp-wait{position:absolute;left:0;right:0;top:44%;--font:var(--h-cute);font-size:17px;text-align:center;}
+
+/* ---- the hearts ---- */
+.hallsp-marks{position:absolute;inset:0;pointer-events:none;}
+.hallsp-marks > *{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity;transition:opacity .2s linear;}
+.hallsp-marks > .in{opacity:1;} .hallsp-marks > .slow{transition:transform .42s var(--h-spring),opacity .2s linear;}
+/* (the point of a heart is on the place itself: js/hall-spot.js knows how far down it is) */
+.hallsp-heart{width:54px;height:54px;transform-origin:50% 85.4%;background:var(--mine) center/contain no-repeat;} .hallsp-heart.theirs{background-image:var(--theirs);}
+.hallsp-heart.one{width:96px;height:96px;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><g fill='none' stroke-linecap='round' stroke-linejoin='round'><path d='M24 41C16 36 5.8 28.5 6 18.5C6.2 11.5 11 7.5 16 7.7C20 7.8 22.8 10 24.2 13C25.8 9.8 29 7.5 33 7.8C38.500 8.200 42.300 12.500 42 18.500C41.400 28.500 32 36 24 41Z' stroke='%23fffdf7' stroke-width='6'/><path d='M24 41C16 36 5.8 28.5 6 18.5C6.2 11.5 11 7.5 16 7.7C20 7.8 22.8 10 24.2 13C25.8 9.8 29 7.5 33 7.8C38.500 8.200 42.300 12.500 42 18.500C41.400 28.500 32 36 24 41Z' fill='%23ff8f74'/><path d='M24 41C32 36 41.400 28.500 42 18.500C42.300 12.500 38.500 8.200 33 7.800C29 7.500 25.800 9.800 24.200 13Z' fill='%23cbb6f0'/><path d='M24 41C16 36 5.8 28.5 6 18.5C6.2 11.5 11 7.5 16 7.7C20 7.8 22.8 10 24.2 13C25.8 9.8 29 7.5 33 7.8C38.500 8.200 42.300 12.500 42 18.500C41.400 28.500 32 36 24 41Z' stroke='%235a3f30' stroke-width='2.200'/><path d='M24.100 17V37' stroke='%23fffdf7' stroke-width='1.900' stroke-dasharray='2.600 2.900'/><path d='M12 18.500Q12 14.300 15.600 13.500' stroke='%23fffdf7' stroke-width='2.400'/></g></svg>");}
+.hallsp-thread{height:10px;transform-origin:0 50%;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 10'><g stroke-linecap='round'><path d='M4 5H11' stroke='%23fffdf7' stroke-width='6.500'/><path d='M4 5H11' stroke='%235a3f30' stroke-width='2.800'/></g></svg>") 0 50%/15px 10px repeat-x;}
+.hallsp-marks > .hallsp-thread{transition:opacity .45s linear;}
+.hallsp-burst{--at:none;width:190px;height:190px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 190 190'><path d='M168.7 52.8L171.6 60.9L179.7 63.8L171.6 66.8L168.7 74.8L165.7 66.8L157.7 63.8L165.7 60.9Z' fill='%23ffbe3d' stroke='%23fffdf7' stroke-width='2.500' stroke-linejoin='round'/><path d='M160.0 108.0L161.9 113.1L167.0 115.0L161.9 116.9L160.0 122.0L158.1 116.9L153.0 115.0L158.1 113.1Z' fill='%23ff9b82' stroke='%23fffdf7' stroke-width='2.500' stroke-linejoin='round'/><path d='M138.5 151.2L141.4 159.2L149.5 162.2L141.4 165.1L138.5 173.2L135.5 165.1L127.5 162.2L135.5 159.2Z' fill='%23bfade1' stroke='%23fffdf7' stroke-width='2.500' stroke-linejoin='round'/><path d='M86.6 155.5L88.5 160.6L93.6 162.5L88.5 164.4L86.6 169.5L84.7 164.4L79.6 162.5L84.7 160.6Z' fill='%23ffbe3d' stroke='%23fffdf7' stroke-width='2.500' stroke-linejoin='round'/><path d='M36.4 138.5L39.4 146.5L47.4 149.5L39.4 152.4L36.4 160.5L33.5 152.4L25.4 149.5L33.5 146.5Z' fill='%23ffbe3d' stroke='%23fffdf7' stroke-width='2.500' stroke-linejoin='round'/><path d='M27.1 91.5L29.0 96.6L34.1 98.5L29.0 100.3L27.1 105.5L25.2 100.3L20.1 98.5L25.2 96.6Z' fill='%23ff9b82' stroke='%23fffdf7' stroke-width='2.500' stroke-linejoin='round'/><path d='M31.2 35.8L34.1 43.8L42.2 46.8L34.1 49.7L31.2 57.8L28.2 49.7L20.2 46.8L28.2 43.8Z' fill='%23bfade1' stroke='%23fffdf7' stroke-width='2.500' stroke-linejoin='round'/><path d='M79.8 21.7L81.7 26.8L86.8 28.7L81.7 30.6L79.8 35.7L77.9 30.6L72.8 28.7L77.9 26.8Z' fill='%23ffbe3d' stroke='%23fffdf7' stroke-width='2.500' stroke-linejoin='round'/><path d='M131.4 12.8L134.4 20.8L142.4 23.8L134.4 26.7L131.4 34.8L128.5 26.7L120.4 23.8L128.5 20.8Z' fill='%23ffbe3d' stroke='%23fffdf7' stroke-width='2.500' stroke-linejoin='round'/></svg>") center/contain no-repeat;}
+.hallsp-marks > .hallsp-burst{transition:none;} .hallsp-burst.go{animation:hallspStars 1.5s ease-out backwards;}
+@keyframes hallspStars{0%{transform:var(--at) scale(.35);opacity:0;}22%{opacity:1;}55%{transform:var(--at) scale(1) rotate(9deg);opacity:1;}100%{transform:var(--at) scale(1.12) rotate(14deg);opacity:0;}}
+
+/* ---- round it ---- */
+.hallsp-x{position:absolute;top:var(--h-top);right:var(--h-edge-r);will-change:transform;}
+.hallsp-name{--font:var(--h-cute);position:absolute;top:var(--h-top);left:var(--h-edge);max-width:calc(100% - var(--h-edge) - var(--h-edge-r) - 60px);padding:0 18px;box-sizing:border-box;border-radius:999px;background:var(--h-milk);box-shadow:0 4px 0 var(--h-lip);font-size:17px;line-height:46px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.hallsp{--card:calc(max(220px,var(--tall,0px)) + env(safe-area-inset-bottom,0px));}
+.hallsp-card.h-card{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(430px,calc(100% - 28px));min-height:194px;margin:0 auto;padding:16px 18px 18px;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;will-change:transform;}
+.hallsp-card h2{font-size:20px;line-height:1.3;word-break:keep-all;text-wrap:balance;}
+.hallsp-note{font-size:15px;line-height:1.45;color:var(--h-ink-2);word-break:keep-all;text-wrap:balance;}
+/* Which of them is mine: its place is kept, so that nothing jumps when they meet. */
+.hallsp-key{display:flex;flex-wrap:wrap;justify-content:center;gap:0 16px;margin:auto 0 0!important;list-style:none;opacity:0;will-change:opacity;transition:opacity .25s linear;} .hallsp.met .hallsp-key{opacity:1;}
+.hallsp-key li{display:flex;align-items:center;gap:5px;--font:var(--h-cute);font-size:15px;line-height:1.3;} .hallsp-key i{flex:none;width:25px;height:25px;background:var(--mine) center/contain no-repeat;} .hallsp-key .theirs{background-image:var(--theirs);}
+.hallsp .hallsp-yes{flex:none;min-width:168px;min-height:46px;margin-top:3px;} .hallsp-yes[aria-disabled]{opacity:.5;cursor:default;pointer-events:none;} .hallsp-yes.done .hi{display:none;}
+.hallsp .hallsp-yes.done{--face:var(--h-oat);--lip:var(--h-lip);}
+@media (hover:none){ .hallsp .h-btn,.hallsp .h-round{transition:none;} }
+/* Low: the card stands beside the picture. */
+@media (max-height:480px){
+  .hallsp{--card:0px;}
+  .hallsp-room{right:calc(256px + env(safe-area-inset-right,0px));padding:calc(var(--h-top) + 62px) 24px 24px max(24px,env(safe-area-inset-left,0px));}
+  .hallsp-name{max-width:calc(100% - 256px - var(--h-edge) - env(safe-area-inset-right,0px));}
+  .hallsp-card.h-card{left:auto;right:var(--h-edge-r);top:calc(var(--h-top) + 60px);bottom:16px;width:236px;min-height:0;padding:14px 14px 16px;overflow-y:auto;touch-action:pan-y;}
+  .hallsp-card h2{font-size:18px;} .hallsp-key{flex-direction:column;align-items:flex-start;gap:3px;}
+}
+@media (min-width:1000px) and (min-height:700px){ .hallsp-card h2{font-size:23px;} .hallsp-note{font-size:16px;} }
+
+/* The button below my doll. */
+.hall-can .h-btn[data-slot="spot"]{--face:#ffd9cf;--lip:#efad9c;}
+.hall-can .h-btn[data-slot="spot"][data-hail]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+@media (prefers-reduced-motion:reduce){ .hallsp-burst.go{animation:none;} }
