@@ -106,6 +106,28 @@
           </div>
         </section>
 
+        <section class="admin-section" id="adminHallVisitsSection">
+          <h2 class="play-kicker"><span class="hi hi-gallery" aria-hidden="true"></span>전시장 방문</h2>
+          <p class="admin-help">위 방문자 가운데 전시장을 연 기기를 하루 한 번 셉니다. 앱에서 연 전시장도 들어 있고, 같은 휴대폰이라도 앱과 브라우저는 따로 셉니다.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminHallVisitsUnavailable" style="display:none;">아직 사용할 수 없습니다 — "DB 업데이트" 탭에서 <code>hall_app_visits</code> 를 적용하세요.</p>
+          <div id="adminHallVisitsBody" style="display:none;">
+            <div class="admin-usage" id="adminHallVisitsTiles"></div>
+            <div class="admin-chart" id="adminHallVisitsChart"></div>
+            <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-members"></i>회원</span><span><i class="admin-chart-swatch admin-bar-guests"></i>게스트</span></div>
+          </div>
+        </section>
+
+        <section class="admin-section" id="adminInAppVisitsSection">
+          <h2 class="play-kicker"><span class="hi hi-home" aria-hidden="true"></span>앱으로 온 방문</h2>
+          <p class="admin-help">위 방문자 가운데 Weavo 앱 안에서 사이트를 연 기기를 하루 한 번 셉니다. 같은 휴대폰이라도 앱과 브라우저는 따로 셉니다.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminInAppVisitsUnavailable" style="display:none;">아직 사용할 수 없습니다 — "DB 업데이트" 탭에서 <code>hall_app_visits</code> 를 적용하세요.</p>
+          <div id="adminInAppVisitsBody" style="display:none;">
+            <div class="admin-usage" id="adminInAppVisitsTiles"></div>
+            <div class="admin-chart" id="adminInAppVisitsChart"></div>
+            <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-ios"></i>아이폰</span><span><i class="admin-chart-swatch admin-bar-android"></i>안드로이드</span><span><i class="admin-chart-swatch admin-bar-other"></i>그 밖</span></div>
+          </div>
+        </section>
+
         <section class="admin-section" id="adminAppVisitsSection">
           <h2 class="play-kicker"><span class="hi hi-tap" aria-hidden="true"></span>앱 다운로드 주소 방문</h2>
           <p class="admin-help"><code>weavo.art/app</code> 을 연 기기를 하루 한 번 셉니다 (한국 시간). 앱이 이미 있어 바로 앱이 열린 사람은 셀 수 없고, 광고에 나오는 클릭 수보다 적을 수 있습니다. 위의 방문 통계와는 따로 셉니다.</p>
@@ -577,7 +599,7 @@
             <div data-group="basic" class="admin-option-card">
               <h3><span class="hi hi-home" aria-hidden="true"></span>일반</h3>
               <label class="admin-setting"><input type="checkbox" data-setting="showCampaignPreview" disabled><span>캠페인 페이지 오른쪽에 "미리보기"(기준 색상) 썸네일 표시 <em>(기본: 끔)</em></span></label>
-              <label class="admin-setting"><input type="checkbox" data-setting="countVisits" disabled><span>방문자 수 집계 — 브라우저마다 하루(한국 시간) 한 번, 회원·게스트를 구분해 "대시보드" 의 방문 통계에 표시하고, 앱 다운로드 주소 방문도 셈 <em>(기본 켜짐; 끄면 서버도 기록하지 않음)</em></span></label>
+              <label class="admin-setting"><input type="checkbox" data-setting="countVisits" disabled><span>방문자 수 집계 — 브라우저마다 하루(한국 시간) 한 번, 회원·게스트를 구분해 "대시보드" 의 방문 통계에 표시하고, 전시장 방문·앱으로 온 방문·앱 다운로드 주소 방문도 셈 <em>(기본 켜짐; 끄면 서버도 기록하지 않음)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="freezeWatchdog" disabled><span>멈춤 진단 기록 — 페이지가 응답하지 않게 된 직전 상태(화면·마지막 동작·메모리)를 1초마다 남겨, 다음 접속 때 콘솔에서 <code>weavoFreezeReport()</code> 로 확인 <em>(기본 켜짐)</em></span></label>
               <div class="admin-setting admin-setting-range">
                 <label for="adminNewMemberDays">신규 회원 <strong>기간</strong>: "회원" 탭의 신규 회원 목록이 며칠 전까지 보여줄지. <em>(기본: 5일)</em></label>
