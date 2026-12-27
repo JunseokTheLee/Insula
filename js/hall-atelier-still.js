@@ -68,7 +68,7 @@
     try {
       if (!scene || typeof scene !== 'object' || ![1, 2].includes(scene.v)) return null; const two = scene.v === 2, P = H.atelierPlan;
       if (two ? !H.backdrop : !scene.room || typeof scene.room !== 'object') return null;
-      const room = two ? null : P.clean(scene.room), place = two ? H.backdrop.clean(scene.place) : null; if (two && !place) return null;
+      const room = two ? null : P.clean(scene.room), place = two && H.backdrop.clean(scene.place) ? scene.place : null; if (two && !place) return null;          // (as it came: the stage cleans it itself, and does so only once)
       const { w, d } = two ? { w: WIDE, d: WIDE } : P.size(room.level), low = two ? -WIDE : 0, c = scene.camera || {}, camera = {};
       const x = num(scene.x, low, w), z = num(scene.z, low, d), yaw = num(scene.yaw, -7, 7); if (x === null || z === null || yaw === null || !P.POSES.includes(scene.pose)) return null;
       for (const k of ['x', 'z', 'tx', 'tz']) if ((camera[k] = num(c[k], low - 8, two ? WIDE + 10 : 20)) === null) return null;
