@@ -339,7 +339,7 @@
         </section>
         <section class="admin-section" id="adminIncompleteSection">
           <h2 class="play-kicker"><span class="hi hi-door" aria-hidden="true"></span>Incomplete sign-ups</h2>
-          <p class="admin-help">Accounts that signed in with Google or Apple and left before choosing a username. Only an account with no username, no artworks and no comments, created <strong>more than 24 hours ago</strong>, can be deleted (so nobody is removed while filling in the form). The server re-checks the same conditions, deletes one account at a time, and each deletion is kept in the "Log" tab. A deleted person can sign in again with the same account and sign up from the start.</p>
+          <p class="admin-help">Accounts that signed in (with Google, Apple or Kakao) and left before choosing a username. Only an account with no username, no artworks and no comments, created <strong>more than 24 hours ago</strong>, can be deleted (so nobody is removed while filling in the form). The server re-checks the same conditions, deletes one account at a time, and each deletion is kept in the "Log" tab. A deleted person can sign in again with the same account and sign up from the start.</p>
           <p class="admin-help" id="adminIncompleteCount"></p>
           <div class="admin-list" id="adminIncomplete"></div>
           <p class="empty-note admin-empty" id="adminIncompleteEmpty" style="display:none;">No incomplete sign-ups.</p>
@@ -530,6 +530,12 @@
                 <label for="adminNewMemberDays">New member <strong>window</strong>: how many days back the New members list on the Members tab reaches. <em>(default: 5 days)</em></label>
                 <div class="admin-range"><input id="adminNewMemberDays" type="range" min="1" max="30" step="1" data-setting="adminNewMemberDays" disabled><output for="adminNewMemberDays" data-setting-output="adminNewMemberDays">5</output></div>
               </div>
+            </div>
+
+            <div data-group="basic" class="admin-option-card">
+              <h3><span class="hi hi-login" aria-hidden="true"></span>Signing in</h3>
+              <label class="admin-setting"><input type="checkbox" data-setting="kakaoSignIn" disabled><span>Use Kakao Login — shows a "Login with Kakao" button beside Google and Apple in the sign-in window and on the hall's sign-in cards <em>(default: off)</em></span></label>
+              <p class="admin-help">Try it before switching it on: open <code>/en/?kakao</code> in a private window, and the Kakao button is there in that window only, even while this is off. If it signs you in, switch it on. If Kakao answers <strong>KOE205</strong>, not all of the consent items e-mail, nickname and profile image are set on Kakao Developers (e-mail can only be set for a Biz App).</p>
             </div>
 
             <div data-group="hall" class="admin-option-card" hidden>

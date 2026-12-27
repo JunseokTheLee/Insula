@@ -154,6 +154,74 @@ const signInTrip = (() => {
   return { set, follow, stayed, get came() { return came; } };
 })();
 
+// ---------- which way in, and what became of it (2026-12-27) ----------
+// Whoever signs in one day with Google and another with Kakao has two
+// accounts, unless both have the same address. So this browser remembers the
+// way that worked last, and that button says so (markLastSignIn, below).
+// `trying` is written down as they leave and becomes the last one when they
+// are signed in: the button they pressed, not app_metadata.provider, which is
+// the first an account was ever opened with. Nothing about who it was is kept.
+const signInMethod = (() => {
+  const TRYING = 'weavo.signin.trying', LAST = 'weavo.signin.last', WAYS = ['google', 'apple', 'kakao'], LIFE = 30 * 60 * 1000;
+  const get = key => { try { return localStorage.getItem(key); } catch (e) { return null; } };
+  const put = (key, value) => { try { if (value) localStorage.setItem(key, value); else localStorage.removeItem(key); } catch (e) { /* storage blocked: no mark, that is all */ } };
+  const last = () => { const way = get(LAST); return WAYS.includes(way) ? way : ''; };
+  return {
+    last,
+    trying: way => put(TRYING, way && `${way} ${Date.now()}`),
+    // Asked whenever a page has found out who is here.
+    settle(user) {
+      const [way, at] = (get(TRYING) || '').split(' ');
+      if (way) put(TRYING, null);
+      if (WAYS.includes(way) && Math.abs(Date.now() - at) < LIFE) put(LAST, way);
+      // Signed in since before this was remembered: with only one way into the
+      // account there is no doubt which it was.
+      else if (!last()) { const ways = (user.app_metadata || {}).providers; if (Array.isArray(ways) && ways.length === 1 && WAYS.includes(ways[0])) put(LAST, ways[0]); }
+      markLastSignIn();
+    },
+  };
+})();
+
+// A sign-in that went wrong comes back to the home page with ?error=… in the
+// address (and again after the #). Nothing used to be said about it. Now the
+// sign-in window opens once more with a sentence on top — on the page where
+// they end up: the home page may be about to take them back to the hall, so
+// the sentence travels in sessionStorage. Whoever pressed "Cancel" knows that,
+// and hears nothing.
+const signInProblem = (() => {
+  const KEY = 'weavo.signin.problem', LIFE = 60 * 1000, NAMES = ['error', 'error_code', 'error_description'];
+  let mine = '';
+  if (typeof SIGN_IN_ANSWER === 'string' && SIGN_IN_ANSWER === 'error') {
+    const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+    const [error, code, text] = NAMES.map(name => q.get(name) || h.get(name) || '');
+    signInMethod.trying(null);
+    // Google and Kakao: access_denied. Apple: user_cancelled_authorize. What
+    // Supabase itself refuses with access_denied has an error_code.
+    const cancelled = (error === 'access_denied' && !code) || /cancel/i.test(error + code);
+    mine = cancelled ? '' : /confirmation email|needs_verification/i.test(text + code) ? 'signInCheckMail' : /user email/i.test(text) ? 'signInNoEmail' : 'signInFailed';
+    if (mine) {
+      console.warn('sign-in came back with:', error, code, text);
+      try { sessionStorage.setItem(KEY, `${mine} ${Date.now()}`); } catch (e) { /* storage blocked: told here, if they stay here */ }
+    }
+  }
+  function clean() {
+    const q = new URLSearchParams(location.search); for (const name of NAMES) q.delete(name);
+    const hash = /[#&]error(_code|_description)?=/.test(location.hash) ? '' : location.hash, rest = q.toString();
+    try { history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + hash); } catch (e) { /* it stays in the address */ }
+  }
+  // Once this page is known to stay: said once, and never again on a reload.
+  return function tell() {
+    let key = mine; mine = '';
+    if (typeof SIGN_IN_ANSWER === 'string' && SIGN_IN_ANSWER === 'error') clean();
+    try {
+      const [kept, at] = (sessionStorage.getItem(KEY) || '').split(' '); sessionStorage.removeItem(KEY);
+      if (!key && ['signInCheckMail', 'signInNoEmail', 'signInFailed'].includes(kept) && Math.abs(Date.now() - at) < LIFE) key = kept;
+    } catch (e) { /* storage blocked */ }
+    if (!key || me.id || tr(key) === key) return;
+    showAuthModal(tr(key));
+  };
+})();
+
 // → false when the visitor stays on this page: inside another app Google
 // signs nobody in, and a window says how to get out of there (js/guest.js).
 // here: they want to try it all the same.
@@ -171,14 +239,16 @@ async function signIn(provider = 'google', here = false) {
   // the account of its current browser session, so someone who signed out
   // to switch accounts (or to leave onboarding — see renderSetupExits)
   // landed straight back in the same one (2026-09-10).
-  if (provider === 'google') options.queryParams = { prompt: 'select_account' };
-  signInTrip.set();
+  // Kakao knows the same word. Inside KakaoTalk it is their own account and
+  // no other: one tap less.
+  if (provider === 'google' || (provider === 'kakao' && !IN_KAKAOTALK)) options.queryParams = { prompt: 'select_account' };
+  signInTrip.set(); signInMethod.trying(provider);
   let off = false;        // whether the browser is on its way there
   try {
     const { error } = await sb.auth.signInWithOAuth({ provider, options }) || {};
     if (error) console.error('sign-in error:', error);
     off = !error; return off;
-  } finally { if (!off) dropSignInTicket(); }
+  } finally { if (!off) { dropSignInTicket(); signInMethod.trying(null); } }
 }
 async function signOut() {
   dropSignInTicket();     // whatever they had signed in to do is off
@@ -193,7 +263,8 @@ async function signOut() {
 function meFromUser(u) {
   const name = u.user_metadata.full_name || u.user_metadata.name || (u.email ? u.email.split('@')[0] : tr('anonymous'));
   return {
-    id: u.id, name, avatar: u.user_metadata.avatar_url || '',
+    // Kakao hands out its pictures by http://; its server has them by https too.
+    id: u.id, name, avatar: (u.user_metadata.avatar_url || '').replace(/^http:\/\//i, 'https://'),
     isAdmin: false, username: '', bio: '', links: {}, countryId: null, disabilities: [], memberType: '', nameEn: '', bioEn: '', englishFields: false
   };
 }
@@ -247,7 +318,7 @@ async function loadMyProfile() {
   me.disabilities = (data && data.disabilities) || [];
   myProfileRowExists = !!data;
   // Once a profile row exists, ITS avatar wins — including when it is empty.
-  // meFromUser() seeded me.avatar from the Google/Apple photo, and the old
+  // meFromUser() seeded me.avatar from the sign-in account's photo, and the old
   // rule here ("use the stored one only if there is one") meant deleting
   // your picture silently came back: the row said null, so me.avatar stayed
   // the OAuth photo, and upsertBaseProfile() below wrote that photo straight
@@ -277,7 +348,7 @@ function maybeRequireProfileSetup() {
 }
 // Deliberately does NOT store the OAuth account name (me.name) any more: the
 // site identifies people by their chosen username everywhere, and profiles is
-// publicly readable, so persisting the Google/Apple real name only ever leaked
+// publicly readable, so persisting that account's real name only ever leaked
 // it through the API. Only the avatar is kept in sync here.
 async function upsertBaseProfile() {
   if (!me.id) return;
@@ -296,7 +367,7 @@ function updateIdentityUI() {
   // only during onboarding before one has been set.
   // Signed out, the name slot is a "Sign up" button (2026-10-01): newcomers
   // could not tell that "Sign in" also creates the account. Both open the
-  // same Google/Apple dialog — the first sign-in IS the sign-up.
+  // same sign-in dialog — the first sign-in IS the sign-up.
   nameEl.textContent = me.id ? (myShownName() || me.name) : (tr('signUp') || tr('guest'));
   nameEl.classList.toggle('guest', !me.id);
   if (me.id) { nameEl.removeAttribute('role'); nameEl.removeAttribute('tabindex'); }
@@ -330,11 +401,70 @@ document.getElementById('loginBtn').onclick = () => openAuthModal('top');
 document.getElementById('logoutBtn').onclick = signOut;
 
 // kind: which invitation has opened it (js/guest.js).
-function openAuthModal(kind) { if (window.Guest) Guest.shown(typeof kind === 'string' ? kind : 'other'); document.getElementById('auth-modal').classList.add('open'); }
+function openAuthModal(kind) { if (window.Guest) Guest.shown(typeof kind === 'string' ? kind : 'other'); showAuthModal(); }
+// problem: a sentence about the sign-in that has just gone wrong.
+function showAuthModal(problem = '') {
+  const say = document.getElementById('signin-problem');
+  say.textContent = problem; say.hidden = !problem;
+  markLastSignIn();                    // (another tab may have signed in and out meanwhile)
+  document.getElementById('auth-modal').classList.add('open');
+}
 function closeAuthModal() { document.getElementById('auth-modal').classList.remove('open'); }
 document.getElementById('google-signin-btn').onclick = () => signIn('google');
 document.getElementById('apple-signin-btn').onclick = () => signIn('apple');
 document.getElementById('auth-close').onclick = closeAuthModal;
+
+// ---------- the sign-in window: Kakao, and which way it was last time (2026-12-27) ----------
+// Everything here is added to the dialog by this file rather than in the 34
+// page copies of it. Its buttons are .oauth-signin-btn with the id
+// <provider>-signin-btn; the cards of the hall show the very same ones, in the
+// same order (js/hall-join.js).
+//
+// KAKAO is there when the site option kakaoSignIn is on. Before that it can be
+// tried out: opening any page with ?kakao shows the button in this tab, also
+// after coming back from Kakao. Its colours, symbol, wording and corners are
+// not ours to choose (developers.kakao.com, Kakao Login design guide): the
+// words are "카카오 로그인" or "Login with Kakao" and nothing else.
+const IN_KAKAOTALK = /KAKAOTALK/i.test(navigator.userAgent);
+let kakaoOn = false;
+function kakaoSignInOn() { return kakaoOn; }          // also asked by js/guest.js
+function makeKakaoButton() {
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'oauth-signin-btn kakao'; btn.onclick = () => signIn('kakao');
+  btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="#000" d="M9 .6C4.03.6 0 3.713 0 7.552c0 2.388 1.558 4.493 3.932 5.745l-.999 3.648c-.088.322.28.579.563.392l4.377-2.889c.37.036.745.057 1.127.057 4.97 0 9-3.113 9-6.953C18 3.713 13.97.6 9 .6"/></svg><span></span>';
+  btn.querySelector('span').textContent = tr('kakaoLogin');
+  return btn;
+}
+(function setUpAuthDialog() {
+  const dialog = document.getElementById('auth-dialog'), intro = dialog.querySelector('p'), google = document.getElementById('google-signin-btn'), apple = document.getElementById('apple-signin-btn');
+  const problem = document.createElement('p'); problem.id = 'signin-problem'; problem.className = 'signin-problem'; problem.hidden = true; problem.setAttribute('role', 'alert');
+  intro.after(problem);
+  if (tr('signInSameWay') !== 'signInSameWay') {      // (an i18n file older than this one)
+    const same = document.createElement('p'); same.className = 'signin-note'; same.textContent = tr('signInSameWay');
+    document.getElementById('auth-close').before(same);
+  }
+  function addKakao() {
+    if (kakaoOn || tr('kakaoLogin') === 'kakaoLogin') return;
+    kakaoOn = true;
+    const btn = makeKakaoButton(); btn.id = 'kakao-signin-btn';
+    if (CURRENT_LANG === 'ko' || IN_KAKAOTALK) google.before(btn); else apple.after(btn);
+    intro.textContent = tr('signInIntroKakao');
+    markLastSignIn();
+  }
+  let trying = new URLSearchParams(location.search).has('kakao');
+  try { if (trying) sessionStorage.setItem('weavo.kakao.try', '1'); else trying = sessionStorage.getItem('weavo.kakao.try') === '1'; } catch (e) { /* storage blocked: on this page only */ }
+  if (trying) addKakao(); else getSiteSettings().then(s => { if (s.kakaoSignIn === true) addKakao(); }).catch(() => {});
+  markLastSignIn();
+})();
+// The small label on the button that worked last time.
+function markLastSignIn() {
+  const last = signInMethod.last(), word = tr('signInLastWay');
+  for (const btn of document.querySelectorAll('#auth-dialog .oauth-signin-btn')) {
+    let mark = btn.querySelector('.signin-last');
+    if (btn.id !== `${last}-signin-btn` || word === 'signInLastWay') { if (mark) mark.remove(); continue; }
+    if (!mark) { mark = document.createElement('span'); mark.className = 'signin-last'; mark.textContent = word; btn.append(mark); }
+  }
+}
 document.getElementById('auth-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeAuthModal(); });
 
 function goToMyProfile() { me.id ? (location.href = profileUrl(me.id)) : openAuthModal('top'); }
@@ -1284,6 +1414,7 @@ sb.auth.onAuthStateChange(async (_event, session) => {
   if (signInTrip.follow(!!session)) return;     // on the way back to where they signed in from
   me = session ? meFromUser(session.user) : { id: '', name: '', avatar: '', isAdmin: false, username: '', bio: '', links: {}, countryId: null, disabilities: [], memberType: '', nameEn: '', bioEn: '', englishFields: false };
   if (!me.id) myBlockedIds = new Set();
+  if (session) signInMethod.settle(session.user);
   if (me.id) { await loadMyProfile(); upsertBaseProfile(); }
   updateIdentityUI();
   maybeRequireProfileSetup();
@@ -1304,7 +1435,7 @@ window.authReady = (async () => {
   const { data: { session } } = await sb.auth.getSession();
   // This page is being left: nothing on it starts, unless it never is.
   if (signInTrip.follow(!!session)) await signInTrip.stayed;
-  if (session) me = meFromUser(session.user);
+  if (session) { me = meFromUser(session.user); signInMethod.settle(session.user); }
   if (me.id) { await loadMyProfile(); upsertBaseProfile(); }
   else myBlockedIds = new Set();
   updateIdentityUI();
@@ -1312,4 +1443,5 @@ window.authReady = (async () => {
   maybeNudgeArtist();
   document.dispatchEvent(new CustomEvent('weavo:authchange'));
   recordVisitOnce(); // after the session is known, so a member is not counted as a guest
+  signInProblem();
 })();

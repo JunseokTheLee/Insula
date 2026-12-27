@@ -764,6 +764,11 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   pushEnabled: false,
   pushPublicKey: '',
   pushEndpoint: '',
+  // Sign in with Kakao, beside Google and Apple (js/auth.js). Off until the
+  // Kakao app may ask for the e-mail address: Supabase always asks for it, and
+  // without that consent item Kakao answers KOE205. ?kakao on any page shows
+  // the button to whoever wants to try it before switching this on.
+  kakaoSignIn: false,
   // A notification and a push for every admin when a member who is not one
   // uploads an artwork, or makes a private one public. Read by the database
   // only; switched on by updates/0080_new_artwork_push.sql.
