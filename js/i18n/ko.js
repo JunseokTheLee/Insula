@@ -220,7 +220,7 @@ const T = {
   lotMap: '마을 지도', lotMapHome: '내 집', lotMapTap: '내 식물을 누르면 그 앞까지 갈 수 있어요', lotMapEmpty: '이 마을에는 아직 심은 식물이 없어요', lotMapLabel: '{title}, 내 식물 {count}개',
   hallHintDoor: '{title} — 문으로 걸어 들어가세요', hallHintDoorIn: '{title} — 지금 누가 있어요', hallHintSeat: '벤치에서 쉬는 중이에요. 움직이면 일어나요', hallHintSeatSnack: '쉬는 동안 간식을 꺼내 먹을 수 있어요', hallGarden: '우리의 정원', hallGardenN: '우리의 정원 {n}', hallHintEating: '간식을 먹는 중이에요', hallHintEatingTreat: '간식을 먹는 중이에요. 다 먹으면 재미있는 일이 생겨요',
   hallSoaked: '몸에 그림의 색이 스며들었어요',
-  hallNeedSignIn: '로그인하면 꽃을 놓고, 간식을 같이 먹고, 다른 관람객을 만날 수 있어요',
+  hallNeedSignIn: '로그인하면 꽃을 놓고, 간식을 같이 먹고, 다른 관람객과 인사할 수 있어요',
   hallFlowerPlaced: '작품 앞에 꽃 한 송이를 놓았어요', hallFlowerAlready: '이미 꽃을 놓은 작품이에요', hallFlowerOwn: '내 작품에는 꽃을 놓을 수 없어요',
   hallFlowerNear: '작품 앞으로 가면 꽃을 놓을 수 있어요', hallFlowerFailed: '꽃을 놓지 못했어요. 잠시 뒤 다시 해 주세요',
   hallSnackEat: '간식 먹기', hallSnackShare: '간식 같이 먹기', hallSnackEatTitle: '어떤 간식을 먹을까요?', hallSnackShareTitle: '곁에 있는 분과 무엇을 같이 먹을까요?',
