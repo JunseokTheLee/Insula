@@ -30,11 +30,17 @@
 // Hall.backdrop
 //   .live({ THREE, world }) -> stage       the room that stands, borrowed while a photo is taken (nothing is built twice). While it draws,
 //                                          other people, cats, signs that are there for me only, bubbles and glowing rings are out of it
-//   .create({ THREE, renderer }) -> stage  one of its own, for a photo from anywhere: await stage.put(place)
+//   .create({ THREE, renderer }) -> stage  one of its own, for a photo from anywhere: await stage.put(place) -> true, or false when there is no
+//                                          such place. Put the camera where it will be before that: what it sees is made ready first
 //   .note(world, camera) -> place          what is there now, for a scene · .clean(place) -> place | null: others have written it
 //   stage   scene, camera: what to put the doll and the cat into, and what to look through · draw(target | null, box): draws all of it, with the sky's
 //           colours as they were; pictures on easels and walls keep their true ones · free(x, z) · seatAt(x, z) -> { x, z, yaw, y } | null ·
-//           hidden(at, eye) · reach(at, az, up) -> how far off the camera may be there · floor(x, z) -> the height of the ground · dispose()
+//           hidden(at, eye, y) y: how high above the floor is looked at · reach(at, az, up) -> how far off the camera may be there, az and up as
+//           in js/hall-atelier-photo.js · floor(x, z) -> the height of the ground · open: walls the camera is behind are left out, always true ·
+//           update(dt) -> true while something is on its way still (what is near is drawn finely, what is far coarsely): draw once more then.
+//           Before a draw(target) that is done by itself · dispose(). The camera's fov is 44 (Hall.backdrop.FOV) unless it is given another.
+//           draw(null, box) uses the canvas: { x, y, side } in CSS pixels from its top left. Call no render of the hall's own between a live
+//           stage's draws without need; whatever it changes it puts back at dispose()
 //   .kept(id) -> Promise<canvas | null> · .keep(id, canvas)      pictures drawn once, in this browser (the newest 60, smaller than BIG);
 //           a garden is not built again to look at the same photo twice. Gone with .forget(id)
 //

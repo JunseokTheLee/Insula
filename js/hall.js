@@ -46,7 +46,7 @@
   let mates = { mine: null, here: [], c: undefined, busy: false, set() {}, others() {}, heard() {}, tapped() {}, enter() {}, leave() {}, update() {} };
   let walks = { on: false, isOpen: false, enter() {}, leave() {}, update() {}, seen() {}, close() {} };
   let activity = { isOpen: false, resting: false, row: () => null, about() {}, stir() {}, arrived() {}, leave() {}, update() {}, close() {} };       // what I do adds up, quietly (js/hall-activity.js)
-  let life = { on: false, isOpen: false, cat: null, load: async () => {}, enter() {}, leave() {}, tap: () => false, offer: () => 0, hint: () => null, chosen: null, by: null, called: '', unpick() {}, bag() {}, resume() {}, update() {}, close() {} };
+  let life = { on: false, isOpen: false, cat: null, load: async () => {}, enter() {}, leave() {}, tap: () => false, offer: () => 0, hint: () => null, chosen: null, by: null, called: '', unpick() {}, whom: () => null, bag() {}, resume() {}, update() {}, close() {} };
   const friends = () => !!H.catData && H.catData.has(settings);
   let guide = { on: false, start() {}, update() {}, told() {}, takes: () => false, newcomer() {} };       // until js/hall-guide.js has put it there
   let rooms = [], byId = new Map(), all = [], room = null;      // all: with those of artists I have blocked
@@ -836,8 +836,9 @@
   }
   // My snacks, or the cat's treats: the one I pick is eaten, or taken to the cat.
   async function openBag(slot) {
-    cover(); const key = await panels.bag({ slot, items: mine.items, ready: mine.ready }); uncover(); if (!key || moving) return;
-    if (slot !== 'cat') { haveSnack(key); return; } if (life.on) { life.bag(key); return; }
+    const whom = slot === 'cat' && life.on && life.whom ? life.whom() : null;            // (named in the bag, and so it stays that one)
+    cover(); const key = await panels.bag({ slot, items: mine.items, ready: mine.ready, line: whom && whom.line }); uncover(); if (!key || moving) return;
+    if (slot !== 'cat') { haveSnack(key); return; } if (life.on) { life.bag(key, whom || undefined); return; }
     const n = cats && cats.nearest(actors.me.x, actors.me.z); if (n) visit(n.cat, key); else say(tr('hallCatNone'), 5);
   }
 
@@ -927,17 +928,18 @@
     walk(box.stand, () => { if (open && room === here && !boxMine() && !moving && !anyOpen()) once(givePresent)(); });
   }
   function intoBox(key, from) { box.drop(key, from ? { x: from.x, z: from.z } : undefined); setTimeout(() => sound.play('gift'), 1000 * ((H.giftbox && H.giftbox.LANDS) || 0.9)); }
-  const spare = () => window.HALL_ITEMS.some(i => i.key !== 'sprout' && mine.items.get(i.key) > 0);
+  const spare = () => window.HALL_ITEMS.some(i => i.key !== 'sprout' && mine.items.get(i.key) > 0) || (nearFruits() && (H.fruits.free || Math.min(H.fruits.have, H.fruits.gifts) > 0));
+  const nearFruits = () => !!H.fruits && H.fruits.near;       // fruits can be given to somebody beside me, too
   let unsure = null;                // { key, to, had }: whether this one has been given nobody could tell me; had: how many I owned before
   let handing = 0;                  // until when a present is on its way: no button stands before the two, and what was said stays
   async function givePresent() {
     const here = room, home = room.kind === 'atelier', artist = atBox() ? boxFor() : null, where = artist && home ? { atelier: true } : !!artist, to = artist ? artist.id : friend && friend.id; if (!to) return;
     if (!me.id) { ask('present', { home }); return; }
     const there = () => { const p = actors.peers.get(to), m = actors.me; return !!artist || (!!p && Math.hypot(p.x - m.x, p.z - m.z) < 6); };
-    cover(); let fruits = 0;          // so many of the garden's fruits it was (js/hall-garden-fruits.js): only an artist is given these
-    const key = await parcel.open({ to: !artist ? 'near' : home ? 'atelier' : 'artist', name: artist ? artist.name : '', items: mine.items, look: mine.look, fruits: artist && H.fruits && H.fruits.on ? { have: H.fruits.have, left: H.fruits.gifts, free: H.fruits.free } : null, give: async k => {
+    cover(); let fruits = 0;          // so many of the garden's fruits it was (js/hall-garden-fruits.js)
+    const key = await parcel.open({ to: !artist ? 'near' : home ? 'atelier' : 'artist', name: artist ? artist.name : '', items: mine.items, look: mine.look, fruits: (artist || nearFruits()) && H.fruits && H.fruits.on ? { have: H.fruits.have, left: H.fruits.gifts, free: H.fruits.free } : null, give: async k => {
       if (room !== here || moving || !there()) return { ok: false, left: mine.items.get(k) || 0, reason: 'away' };
-      if (k.startsWith('fruit:')) { const r = await H.fruits.give(to, Number(k.slice(6)), where); fruits = r.n; return { ok: r.ok, reason: r.reason }; }
+      if (k.startsWith('fruit:')) { const r = await H.fruits.give(to, Number(k.slice(6)), artist ? where : { near: true }); fruits = r.n; return { ok: r.ok, reason: r.reason }; }
       // An answer that never came may have been a yes: what I own by now tells. It is looked up before anything is given once more.
       const left = () => mine.items.get(k) || 0, lost = async had => { if (!await recount()) { unsure = { key: k, to, had }; return false; } unsure = null; return left() < had; };
       if (unsure) {
@@ -952,8 +954,8 @@
     uncover(); if (key) activity.stir(); if (!key || room !== here || moving) return; handing = performance.now() + 2600;
     const m = actors.me, item = fruits ? tr('hallPresentFruits', { n: fruits }) : window.hallItemName(key), thing = fruits ? 'fruit' : key;
     if (artist) { actors.offer(null, box.at); intoBox(thing, m); net.act({ type: 'box', key: thing }); if (actors.peers.has(to)) named(null, to, 12); say(tr(home ? 'atelierGiftLeft' : 'hallPresentSent', { name: artist.name || tr('letterOwner'), item }), 5); return; }
-    const p = actors.peers.get(to); net.act({ type: 'present', to, key }); say(tr('hallPresentGiven', { item }), 5); if (!p) return;
-    actors.present(null, to, key); named(null, to); if (world.hand > 1.5) world.across(m, p, m.seat ? m.seat.yaw : null, [...actors.peers.values()].filter(o => o !== p), true);
+    const p = actors.peers.get(to); net.act({ type: 'present', to, key: thing }); say(tr('hallPresentGiven', { item }), 5); if (!p) return;
+    actors.present(null, to, thing); named(null, to); if (world.hand > 1.5) world.across(m, p, m.seat ? m.seat.yaw : null, [...actors.peers.values()].filter(o => o !== p), true);
   }
   // Out of my things. Something I was wearing and have no second one of comes off.
   function gave(key, left) {
@@ -1246,8 +1248,8 @@
     // There is room for three, saying hello first: that one is gone when it has been pressed. A cat can still be
     // tapped to stroke it, and fed from the menu.
     let left = 3 - !!pal - !!lead - !!snacks.n - !!give - plot - deco; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
-    // (What can be done with a cat, js/hall-cat-life.js: two at most, and in an atelier one place stays free for furnishing it.)
-    const kin = tame ? paws : life.offer(calmly ? clamp(left - (!atelier.here ? 0 : atelier.here.mine && mates.held ? 2 : 1), 0, 2) : 0) || 0; left -= kin;
+    // (What can be done with a cat, js/hall-cat-life.js: two at most, three beside one that can be claimed, and in an atelier one place stays free for furnishing it.)
+    const kin = tame ? paws : life.offer(calmly ? clamp(left - (!atelier.here ? 0 : atelier.here.mine && mates.held ? 2 : 1), 0, 3) : 0) || 0; left -= kin;
     hide(can.wave, !pal); can.wave.toggleAttribute('data-hail', hail); if (pal) setText(can.wave.lastElementChild, tr(hail ? 'hallGreetBack' : 'hallGreet'));
     hide(can.room, !lead); if (lead) { const n = lead.works.length, words = can.room.lastElementChild; if (words.children.length) { setText(words.firstElementChild, lead.title); setText(words.lastElementChild, tr(n === 1 ? 'hallIntoWork' : 'hallIntoWorks', { n })); } }
     offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !pet); hide(can.give, !give); if (give) setText(can.give.lastElementChild, tr(!artist ? 'hallPresent' : room.kind === 'atelier' ? 'atelierGiftLeave' : 'hallPresentForArtist'));

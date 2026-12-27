@@ -764,6 +764,11 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   pushEnabled: false,
   pushPublicKey: '',
   pushEndpoint: '',
+  // Sign in with Kakao, beside Google and Apple (js/auth.js). Off until the
+  // Kakao app may ask for the e-mail address: Supabase always asks for it, and
+  // without that consent item Kakao answers KOE205. ?kakao on any page shows
+  // the button to whoever wants to try it before switching this on.
+  kakaoSignIn: false,
   // A notification and a push for every admin when a member who is not one
   // uploads an artwork, or makes a private one public. Read by the database
   // only; switched on by updates/0080_new_artwork_push.sql.
@@ -920,7 +925,7 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   villageEnabled: false,
   // …and what one makes of one's yard there (js/hall-yard-plan.js); updates/0099_yards.sql switches it on, and checks it again.
   yardEnabled: false,
-  // …and what its members put up on its common ground (js/hall-commons-plan.js), so many each; updates/0109_village_gifts.sql
+  // …and what its members put up on its common ground (js/hall-commons-plan.js), so many each; updates/0110_village_gifts.sql
   // switches it on, and checks both again.
   villageGifts: false,
   villageGiftsEach: 2,

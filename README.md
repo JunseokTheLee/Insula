@@ -30,7 +30,7 @@ without distinction — every piece is an equal part of the whole.
 |---|---|
 | Frontend | Plain static HTML / CSS / JS — **no build step, no bundler** |
 | Hosting | Cloudflare Pages (`_headers`, `_redirects`, `functions/`) |
-| Backend | Supabase — Postgres (RLS), Auth (Google / Apple sign-in), Storage (`artwork` bucket) |
+| Backend | Supabase — Postgres (RLS), Auth (Google / Apple sign-in, and Kakao when the site option `kakaoSignIn` is on), Storage (`artwork` bucket) |
 | Libraries (CDN) | `@supabase/supabase-js@2`, `d3@7`, `topojson-client@3` |
 | Languages | English `/en/` and Korean `/ko/` as fully separate page trees + `js/i18n/{en,ko}.js` |
 | Android | `.well-known/assetlinks.json` → `art.weavo.app` (TWA) |

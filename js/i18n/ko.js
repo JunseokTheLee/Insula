@@ -12,6 +12,10 @@ const T = {
   notifMedalChanged: '님이 기록을 경신해 내 순위가 {rank}위로 바뀌었습니다',
   notifFollowedYou: '님이 회원님을 팔로우하기 시작했습니다',
   guest: '게스트', signUp: '회원가입', signIn: '로그인', myProfile: '내 프로필', signInReturning: '하던 곳으로 돌아가고 있어요',
+  kakaoLogin: '카카오 로그인', signInLastWay: '최근에 쓴 방법', signInSameWay: '전에 가입했다면 그때 쓴 방법으로 로그인해 주세요.',
+  signInIntroKakao: '카카오, Google, Apple 계정으로 바로 가입할 수 있어요. 처음이면 자동으로 회원가입되고, 이미 가입했다면 로그인됩니다.',
+  signInFailed: '로그인하지 못했어요. 잠시 뒤에 다시 해 주세요.', signInNoEmail: '이메일을 받지 못해 로그인하지 못했어요. 다시 누르고 이메일 제공에 동의하거나, 다른 방법을 골라 주세요.',
+  signInCheckMail: '이메일 확인이 필요해요. 방금 보내 드린 메일의 링크를 누르면 로그인돼요.',
   loading: '불러오는 중…', anonymous: '익명', optionalHint: '(선택)', requiredHint: '(필수)',
   moreLabel: '더보기', deleteLabel: '삭제', replyLabel: '답글',
   writeAReplyPlaceholder: '답글을 입력하세요…',
@@ -253,6 +257,7 @@ const T = {
   catLifeAtHome: '지금 내 아뜰리에에 있어요', catLifeCan: '할 줄 아는 것', catLifeCharms: '애교', catLifeSkills: '기술', catLifeCanNone: '함께 지내다 보면 하나씩 보여 줄 거예요', catLifeCanTap: '누르면 보여 줘요', catLifeCanFar: '곁에 있을 때 누르면 보여 줘요', catLifeShowFar: '{name}, 곁에 있을 때 보여 줄 거예요',
   catLifeDressTitle: '{name} 꾸미기', catLifePlace_neck: '목', catLifePlace_head: '머리', catLifePlace_back: '등', catLifeNothingOn: '무엇이 어울릴까요?', catLifeTry: '누르면 입어 볼 수 있어요', catLifePutOn: '입혀 주기', catLifeTakeOff: '벗겨 주기', catLifeWorn: '입었어요', catLifeOwn: '내 것',
   catLifeGift: '선물', catLifeGiftHow: '함께 산책하다 보면 선물로 가져와요', catLifeGetYes: '네, 데려올래요', catLifeGo: '그래, 가자', catLifeNotNow: '다음에', catLifeMenu: '함께할 고양이 찾기', catLifeMenuFind: '찜한 고양이 만나러',
+  catTreatGoing: '{cat}에게 간식을 주러 가고 있어요', catTreatAte: '{cat}, 맛있게 먹어요 · {item}', catBagTo: '{name}에게 줄 간식을 눌러 주세요', catBagFull: '{name}, 오늘은 배가 불러요. 간식은 내일 또 주세요',
   catGuestFull: '{name}, 오늘 준 간식으로 배가 불러요. 내일 또 놀러 오세요', catGuestNot: '{name}, 지금은 간식을 먹을 수 없어요', catGuestGiven: '{name}, 간식을 보고 살며시 다가와요', catGuestCame: '놀러 온 분이 {name}에게 간식을 주었어요',
   catGuestOne: '{name}님이 간식을 주고 갔어요', catGuestTwo: '{a}님과 {b}님이 간식을 주고 갔어요', catGuestMany: '{a}님, {b}님과 다른 분들이 간식을 주고 갔어요',
   catFirstMay: '처음 찜하면 고양이 간식 {n}개를 드려요', catFirstClaimed: '간식 {n}개를 드렸어요. 하나 주어 볼까요?', catFirstCame: '고양이 간식 {n}개를 선물로 드렸어요',
@@ -267,7 +272,7 @@ const T = {
   catWalkColour_yellow: '노란', catWalkColour_blue: '파란', catWalkColour_pink: '분홍빛', catWalkColour_green: '초록빛', catWalkColour_orange: '주황빛', catWalkColour_sky: '하늘빛', catWalkColour_red: '빨간', catWalkColour_purple: '보랏빛',
   catWalkNice1: '함께 걸어서 참 좋았어요', catWalkNice2: '오늘 산책도 즐거웠어요', catWalkNice3: '고양이가 기분 좋은가 봐요. 또 같이 걸어요', catWalkNice4: '같이 걸으니 발걸음이 가벼워요',
   catWalkHome: '함께 걸어서 참 좋았어요. 고양이는 집에 가서 쉴 거예요',
-  catWalkHelpCat: '나만의 고양이', catWalkHelpCatText: '정원과 마을에 사는 고양이 가운데 한 마리를 찜하고 간식과 쓰다듬기로 친해져 보세요. 나를 믿게 되고 아뜰리에가 한 번 넓어지면 이름을 짓고 함께 살 수 있어요. 함께 사는 고양이는 누르면 간식을 주거나 쓰다듬을 수 있어요.',
+  catWalkHelpCat: '나만의 고양이', catWalkHelpCatText: '정원과 마을에 사는 고양이 가운데 한 마리를 찜하고 간식과 쓰다듬기로 친해져 보세요. 찜하지 않은 고양이에게도 간식을 얼마든지 줄 수 있어요. 찜한 고양이가 나를 믿게 되고 아뜰리에가 한 번 넓어지면 이름을 짓고 함께 살 수 있어요. 함께 사는 고양이는 누르면 간식을 주거나 쓰다듬을 수 있어요.',
   catWalkHelp: '고양이와 산책', catWalkHelpText: '바닥의 작은 발자국이 고양이가 가고 싶은 길이에요. 다른 길로 가도 괜찮아요. 함께 걷다 보면 선물을 찾기도 해요.',
   hallIntroWork: '작품 {n}점', hallIntroWorks: '작품 {n}점',   // js/hall-intro.js
 
@@ -335,6 +340,7 @@ const T = {
   // The numbers in hallGiftOffer are those of hall_welcome() in updates/0060_hall_welcome.sql.
   // From guest to member (js/guest.js)
   outsideTitle: '브라우저로 열어 주세요', outsideText: '{app} 안에서는 Google이 로그인을 막아요. 휴대폰의 브라우저로 열면 보던 곳에서 바로 이어서 가입할 수 있어요.',
+  outsideTextKakao: '{app} 안에서는 Google이 로그인을 막아요. 휴대폰의 브라우저로 열면 보던 곳에서 바로 이어서 가입할 수 있어요. 카카오로는 여기서 바로 해 볼 수 있어요.',
   outsideChrome: '크롬으로 열기', outsideSafari: 'Safari로 열기', outsideStep1: '화면 모서리의 ⋯ 또는 공유 단추를 누르세요.', outsideStep2: '‘브라우저로 열기’나 ‘Safari로 열기’를 고르세요.',
   outsideCopy: '주소 복사하기', outsideCopied: '복사했어요. 브라우저에 붙여 넣으세요', outsideCopyFailed: '복사하지 못했어요', outsideStay: '그래도 여기서 해 볼게요',
   itemKept: '이 선물을 맡아 둘게요', itemKeptHint: '지금 가입하면 바로 내 것이 돼요. 전시장에서 내 캐릭터가 입을 수 있어요.', itemKeptFruits: '가입하면 그림열매 {n}개도 드려요', itemKeptGo: '가입하고 받기', itemKeptGot: '맡아 둔 선물을 받았어요',
@@ -342,7 +348,7 @@ const T = {
   hallGiftTextKept: '게임하고 맡아 둔 선물도 함께 왔어요. 간식은 메뉴의 내 간식에, 꾸미기 아이템은 내 캐릭터 꾸미기에 있어요.', hallGiftTextOnlyKept: '게임하고 맡아 둔 선물이에요. 내 캐릭터 꾸미기에 넣어 두었어요.',
   gardenBringing: '담아 온 물감을 옮기고 있어요. 곧 새싹을 심을게요',
   hallJoin: '로그인', hallJoinLater: '조금 더 둘러볼게요', hallLocked: '로그인하면 열려요',
-  hallJoinBoth: '처음이면 바로 가입되고, 이미 회원이면 로그인돼요', hallJoinGoing: '로그인 화면으로 가고 있어요', hallJoinFailed: '로그인 화면을 열지 못했어요. 조금 뒤에 다시 눌러 주세요',
+  hallJoinBoth: '처음이면 바로 가입돼요. 전에 가입했다면 그때 쓴 방법을 골라 주세요', hallJoinGoing: '로그인 화면으로 가고 있어요', hallJoinFailed: '로그인 화면을 열지 못했어요. 조금 뒤에 다시 눌러 주세요',
   hallJoinHello: '로그인하고 함께 둘러볼까요?',
   hallJoinFlower: '이 그림에 꽃을 놓을까요?', hallJoinFlowerText: '로그인하고 돌아오면 이 자리에 바로 꽃이 놓이고, 작가에게도 알려 줘요.',
   hallJoinView: '그림 {n}점을 크게 봤어요', hallJoinViewText: '로그인하면 모든 그림을 크게 보고 작가의 이야기도 읽을 수 있어요. 전시장은 지금처럼 계속 돌아다닐 수 있어요.',
@@ -531,7 +537,7 @@ const T = {
   gardenFruitGot: '그림열매 {n}개를 땄어요!', gardenFruitSome: '바구니가 가득 차서 {n}개만 땄어요. 나머지는 그대로 기다리고 있어요', gardenFruitMany: '바구니가 가득 찼어요. 열매는 그대로 기다리고 있을게요', gardenFruitManyWait: '바구니가 가득 찼어요. {time} 뒤에 또 딸 수 있어요. 열매는 그대로 기다려요',
   gardenFruitNone: '아직 열매가 열리지 않았어요', gardenFruitOff: '지금은 열매를 딸 수 없어요', gardenFruitFailed: '연결이 고르지 않아요. 한 번 더 눌러 주세요. 두 번 따지지는 않아요',
   gardenFruitFeed: '물감 주기', gardenFruitFeedHint: '물감을 주면 바로 열려요', gardenFruitFeedLater: '물감을 가득 모아 주면 바로 열려요', gardenFruitAgain: '그림열매가 다시 열렸어요!', gardenNoRipe: '열매가 아직 달려 있어요. 따고 나서 물감을 주세요. 물감은 그대로예요', gardenFruitHelpFeed: '열매를 딴 식물에 물감을 주면 기다리지 않아도 바로 다시 열려요.',
-  gardenFruitHelp: '다 자란 내 식물에는 그림열매가 열려요. 곁에 서서 따면 시간이 지난 뒤 다시 열려요. 작가의 방에 있는 선물 상자에서 작가에게 선물할 수도 있어요.',
+  gardenFruitHelpNear: '곁에 있는 분에게도 선물할 수 있어요.', gardenFruitHelp: '다 자란 내 식물에는 그림열매가 열려요. 곁에 서서 따면 시간이 지난 뒤 다시 열려요. 작가의 방에 있는 선물 상자에서 작가에게 선물할 수도 있어요.',
   hallPresentFruits: '그림열매 {n}개', hallPresentFruitPick: '몇 개를 선물할까요? 지금 {n}개를 가지고 있어요', hallPresentFruitFree: '몇 개를 선물할까요? 관리자는 제한 없이 선물할 수 있어요', hallPresentFruitMany: '그림열매를 많이 선물했어요. 조금 쉬었다가 다시 선물할 수 있어요', hallPresentFruitKept: '모아 둔 그림열매와 함께 담아 두었어요',
   // [/garden fruits]
   // [garden tending: 다 자란 식물에 물감 주기 — js/hall-garden-ui.js, js/hall-garden-map.js, js/hall-panels.js]
@@ -672,7 +678,7 @@ const T = {
   adminIncompleteCount: '{n}개 — 사용자 이름을 정하지 않은 계정', adminIncompleteDelete: '삭제',
   adminIncompleteTooNew: '가입 진행 중일 수 있음 — {h}시간 뒤 삭제 가능',
   adminIncompleteTitle: '가입 미완료 계정 삭제',
-  adminIncompleteMessage: '{when}에 로그인만 하고 사용자 이름을 정하지 않은 계정입니다. 계정을 삭제할까요? 이 사람은 같은 Google·Apple 계정으로 다시 로그인하면 처음부터 가입할 수 있습니다.',
+  adminIncompleteMessage: '{when}에 로그인만 하고 사용자 이름을 정하지 않은 계정입니다. 계정을 삭제할까요? 이 사람은 같은 계정으로 다시 로그인하면 처음부터 가입할 수 있습니다.',
   adminIncompleteDone: '가입 미완료 계정을 삭제했습니다.', adminIncompleteFailed: '삭제하지 못했습니다. 잠시 후 다시 시도해 주세요.',
   adminIncompleteUnavailable: '삭제 기능이 아직 준비되지 않았습니다 — supabase_admin_delete_incomplete.sql 을 실행해 주세요.',
   adminIncompleteRefusedNew: '가입한 지 24시간이 지나지 않아 삭제할 수 없습니다.', adminIncompleteRefusedActive: '이름을 정했거나 작품·댓글이 있는 계정이라 삭제할 수 없습니다.',

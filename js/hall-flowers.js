@@ -10,7 +10,9 @@
 //                                i-th (world.flowerSpot), 0 <= i < 40; its face turns toward forward(yaw)
 //   flowers.plant(id, spot)      one more: it grows, buds and opens in front of everybody, with a few sparkles
 //   flowers.count(id)            how many are standing there
+//   flowers.total(id)            how many there have been, as set() and plant() were told
 //   flowers.update(dt, now)      they sway a little
+//   flowers.clock                seconds since the room was opened; may be set (js/hall-backdrop.js)
 //
 // One artwork shows at most 40; the numbers are told in the large view. Beyond
 // that a new flower takes the place of the oldest, so that whoever leaves one
@@ -337,8 +339,8 @@
     }
     function take(bed, place) { const one = bed.places[place]; kinds[one.kind].drop(one); shades.drop(one.shade); bed.places[place] = null; bed.standing--; }
 
-    return {
-      root,
+    const flowers = {
+      root, total: id => (beds.has(String(id)) ? beds.get(String(id)).total : 0), get clock() { return clock; }, set clock(s) { clock = s; },
       clear() {
         beds.clear(); for (const name in kinds) kinds[name].clear(); shades.clear(); clock = uClock.value = 0;
         stars.instanceCount = 0; stars.attributes.glow.array.fill(0);                // or the old ones would shine again when the new clock gets there
@@ -358,5 +360,7 @@
         if (stars.instanceCount && clock > dark) stars.instanceCount = 0;
       },
     };
+    root.userData.still = { kind: 'flowers', of: flowers };            // it is on photos: js/hall-backdrop.js
+    return flowers;
   }
 })(window.Hall);

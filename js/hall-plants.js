@@ -18,6 +18,9 @@
 //   plants.spots()                   [{ plant, bloom: { x, y, z, r } | null, perches: [{ x, y, z }] }]   grown ones, in the world
 //   plants.twigs(id, n)              n places in the world, { x, y, z, a }, where something can hang from a grown bush or tree:
 //                                    its outermost leaves, evenly round it (js/hall-garden-fruits.js). a: which way out
+//   plants.clock                     seconds, by which they sway; may be set. plants.settle(): none is on its way to anything any more: no flower
+//                                    of mine looks at me, near and far are where they will be (js/hall-backdrop.js)
+//   plants.all()                     the plants that stand there, [Plant]
 //   plants.dispose()
 // Hall.plants.fit(plot) -> 0…1       how large a plant is there: in the yards of the village (js/hall-village-plan.js), where
 //                                    places are close together, bushes and trees stay smaller
@@ -485,7 +488,12 @@
       if (root.parent) root.parent.remove(root); root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); root.clear(); shadows.material.dispose(); matt.dispose(); state.dispose(); plants.clear(); at.fill(null); shining = []; marks = null;
     }
 
-    const api = { root, set, grow, shine, update, pick, spots, of, twigs, dispose };
+    function settle() {
+      for (const r of plants.values()) if (r.twist || r.lx || r.lz) { r.twist = r.lx = r.lz = 0; if (r.standing && !r.grows) show(r, r.slot); }
+      for (const r of plants.values()) if (r.standing && r.shown < 1 && !r.grows) { r.shown = 1; show(r, r.slot); }
+    }
+    const api = { get clock() { return clock; }, set clock(s) { clock = s; }, get resting() { return !fading && !growing.size && groups.every(g => g.built[g.goal] === g.version && g.near === g.goal); }, settle, all: () => [...plants.values()].map(r => r.plant), root, set, grow, shine, update, pick, spots, of, twigs, dispose };
+    root.userData.still = { kind: 'plants', of: api };                 // it is on photos: js/hall-backdrop.js
     if (H.isLocal) api.debug = { groups, plants, growing, get busy() { return groups.some(g => g.built[g.goal] !== g.version || g.near !== g.goal); }, uniforms };       // for trying things out on one's own computer
     return api;
   }

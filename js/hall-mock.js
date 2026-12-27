@@ -49,8 +49,8 @@
 //                      Whoever has chosen a lot in another tab (&nolot) is seen here with their yard.
 //                      Hall.mockYard(2): whoever lives on lot 2 changes theirs; then Hall.mockAct('bot-0', { type: 'yard', lot: 2 }) says so
 //   ?mock&garden&village=full&room=village    what its members have given to the village (js/hall-commons-plan.js, the rules of
-//                      updates/0109_village_gifts.sql; js/hall-atelier-mock.js plays them): some of the twenty places are taken, none of
-//                      them by me; &gifts=0 none is, &gifts=full all of them, two by me; &nogifts as before 0109
+//                      updates/0110_village_gifts.sql; js/hall-atelier-mock.js plays them): some of the twenty places are taken, none of
+//                      them by me; &gifts=0 none is, &gifts=full all of them, two by me; &nogifts as before 0110
 //                      Hall.mockGift(7, 'pinwheel'): a neighbour puts that on place 7; then Hall.mockAct('bot-0', { type: 'yard', lot: 2 }) says so
 //   ?mock&garden&guest I am not signed in: paint in this browser, looking on, no planting
 //                      The database of the garden is played here, with the rules of updates/0063_garden.sql, for
@@ -61,7 +61,8 @@
 //   ?mock&garden&fruit=N   so many picture fruits are mine already (js/hall-garden-fruits.js; 12 without it), with the
 //                      rules of updates/0069_garden_fruits.sql; &nofruit: switched off. Hall.mockFruit({ left, gifts, lose })
 //                      sets what may still be picked and given, and loses the next so many answers. &admin: I give them
-//                      without a limit and without having any (0073_admin_fruit_gift.sql)
+//                      without a limit and without having any (0073_admin_fruit_gift.sql). &nofruitnear: 0109 has not been
+//                      applied; Hall.mockPresent('bot-0', 'fruit', 'near', 5) gives me five
 //   ?mock&present=fruit        what has arrived is fruit, twice; &present=atelier: a donut and fruit, left in my atelier.
 //                      window.Hall.mockPresent('bot-0', 'donut', 'atelier') leaves one there while I am in
 //   ?mock&atelier      ateliers, and 200 fruits (js/hall-atelier-mock.js says which others there are)
@@ -177,7 +178,7 @@
     // ---- presents ----
     settings.hallGiftEnabled = !params.has('nogift');
     const theirs = new Map(), unseen = params.has('present') ? [{ key: 'donut', by: 'room', from: 'bot-0' }, { key: 'crown', by: 'near', from: 'bot-1' }].filter(p => window.hallItem(p.key)) : [];
-    const wearable = k => !['snack', 'cat'].includes(window.hallItem(k).slot), receive = (key, by, from = null) => { items.set(key, wearable(key) ? 1 : (items.get(key) || 0) + 1); unseen.push({ key, by, from }); };
+    const wearable = k => !['snack', 'cat'].includes(window.hallItem(k).slot), receive = (key, by, from = null, n = 1) => { if (key === 'fruit') { unseen.push({ key, n, by, from }); if (H.mockFruit) H.mockFruit({ add: n }); return; } items.set(key, wearable(key) ? 1 : (items.get(key) || 0) + 1); unseen.push({ key, by, from }); };
     for (const p of unseen.splice(0)) receive(p.key, p.by, p.from);
     if (params.get('present') === 'atelier') unseen.splice(0, unseen.length, { key: 'donut', by: 'atelier', from: 'bot-0' }, { key: 'fruit', n: 3, by: 'atelier', from: 'bot-1' });
     if (params.get('present') === 'fruit') unseen.splice(0, unseen.length, { key: 'fruit', n: 3, by: 'room', from: 'bot-0' }, { key: 'fruit', n: 5, by: 'room', from: 'bot-1' });
@@ -196,7 +197,7 @@
     H.mockWave = (from, back = false) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 14); return H.mockAct(from, { type: 'wave', to: me.id, back }); };
     H.mockFeel = (from, key, to = me.id) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 8); return H.mockAct(from, { type: 'feel', key, to }); };
     // (by: 'atelier': put into the box in mine, which everybody in the room sees)
-    H.mockPresent = (from, key, by = 'near') => { receive(key, by, from); if (H.mockAct) H.mockAct(from, by === 'near' ? { type: 'present', to: me.id, key } : { type: 'box', key }); };
+    H.mockPresent = (from, key, by = 'near', n = 3) => { receive(key, by, from, n); if (H.mockAct) H.mockAct(from, by === 'near' ? { type: 'present', to: me.id, key } : { type: 'box', key }); };
 
     // ---- Christmas ----
     // Something of it I do not have yet, or null while js/hall-catalog.js has nothing of the kind.
@@ -240,7 +241,7 @@
         },
         leave() { if (room) post({ bye: true }); room = null; clearInterval(timer); walkers = []; seen.clear(); },
         update(s) { state = s; const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2), s.c]); const now = Date.now(); if (k !== sent || ((s.vx || s.vz) && now - sentAt > 2500)) { sent = k; sentAt = now; post({ ...s, ...spell() }); } },
-        act(a) { post({ act: a }); if (a.type === 'feel') { const w = walkers.find(b => b.id === a.to); if (w && H.feeling(a.key).group === 'praise') { w.wait = Math.max(w.wait, 10); setTimeout(() => { if (walkers.includes(w)) H.mockFeel(a.to, ['thanks', 'shy', 'moved', 'love'][Math.floor(Math.random() * 4)]); }, 1500); } return; } if (a.type === 'wave') { const w = walkers.find(b => b.id === a.to); if (w) { w.wait = Math.max(w.wait, 14); if (!a.back) setTimeout(() => H.mockWave(a.to, true), 1600); } return true; } const got = a.type === 'present' && walkers.find(b => b.id === a.to); if (got) got.wait = Math.max(got.wait, 14); if (got) setTimeout(() => H.mockPresent(a.to, 'lollipop'), 9000); if (a.type === 'share') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
+        act(a) { post({ act: a, n: a.key === 'fruit' ? H.mockHanded : undefined }); if (a.type === 'feel') { const w = walkers.find(b => b.id === a.to); if (w && H.feeling(a.key).group === 'praise') { w.wait = Math.max(w.wait, 10); setTimeout(() => { if (walkers.includes(w)) H.mockFeel(a.to, ['thanks', 'shy', 'moved', 'love'][Math.floor(Math.random() * 4)]); }, 1500); } return; } if (a.type === 'wave') { const w = walkers.find(b => b.id === a.to); if (w) { w.wait = Math.max(w.wait, 14); if (!a.back) setTimeout(() => H.mockWave(a.to, true), 1600); } return true; } const got = a.type === 'present' && walkers.find(b => b.id === a.to); if (got) got.wait = Math.max(got.wait, 14); if (got) setTimeout(() => H.mockPresent(a.to, 'lollipop'), 9000); if (a.type === 'share') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
         dispose() { net.leave(); if (channel) channel.close(); },
       };
       function post(m) { if (channel && room) channel.postMessage({ from: id, room, ...m }); }
@@ -249,7 +250,7 @@
       if (channel) channel.onmessage = ({ data: m }) => {
         if (m.bye) where.delete(m.from); else where.set(m.from, m.room);
         if (m.room !== room) { if (seen.has(m.from)) { seen.delete(m.from); on.gone(m.from); on.status(true, net.count); } return; }
-        if (m.bye) { seen.delete(m.from); on.gone(m.from); } else if (m.act) { if (m.act.type === 'present' && m.act.to === id) receive(m.act.key, 'near', m.from); on.act(m.from, m.act); }
+        if (m.bye) { seen.delete(m.from); on.gone(m.from); } else if (m.act) { if (m.act.type === 'present' && m.act.to === id) receive(m.act.key, 'near', m.from, m.n); on.act(m.from, m.act); }
         else { const isNew = !seen.has(m.from); seen.set(m.from, 1); on.peer(m.from, { ...m, cat: petOf(m.c) }, isNew); if (m.hello && state) { sent = ''; net.update(state); } }
         on.status(true, net.count);
       };
@@ -557,13 +558,13 @@
     const basket = () => ({ have, daily: Number(settings.gardenFruitDaily) || 40, left, again: left < 1 ? 5 * 3600 + 1200 : null, gift_left: gifts, ...(free && { gift_free: true, gift_last: given }), plants: bearing() });
     const once = (ticket, f) => { member(); if (!done.has(ticket)) done.set(ticket, f()); return { ...basket(), ...done.get(ticket) }; };
     Object.assign(rpc, {
-      garden_fruits: () => { member(); return { ok: true, ...basket(), reason: null }; },
+      garden_fruits: () => { member(); return { ok: true, ...basket(), reason: null, ...(!wanted.has('nofruitnear') && { gift_near: true }) }; },
       garden_pick: ({ p_ticket: t, p_plant: id, p_zone: zone }) => once(t, () => {
         const got = [], here = bearing().filter(b => (id != null ? b.id === id : b.zone === zone)), ripe = here.some(b => b.n > 0);
         for (const b of here) { const n = Math.min(b.n, left); if (!n) continue; const o = picked.get(b.id); picked.set(b.id, { at: b.wait == null ? Date.now() : o.at, rest: b.n - n }); left -= n; have += n; got.push({ id: b.id, n }); }
         return got.length ? { ok: true, got, sum: got.reduce((s, g) => s + g.n, 0), reason: null } : { ok: false, got: [], sum: 0, reason: ripe ? 'many' : 'none' };
       }),
-      garden_fruit_gift: ({ p_ticket: t, p_to: to, p_n: n, p_atelier: atelier }) => once(t, () => { if (atelier && (!settings.atelierGifts || !H.mockMay || !H.mockMay(to))) return { ok: false, reason: settings.atelierGifts ? 'closed' : 'off' }; if (free) { given = (given || 0) + 1; return { ok: true, reason: null }; } if (n > have) return { ok: false, reason: 'none' }; if (n > gifts) return { ok: false, reason: 'many' }; have -= n; gifts -= n; return { ok: true, reason: null }; }),
+      garden_fruit_gift: ({ p_ticket: t, p_to: to, p_n: n, p_atelier: atelier }) => once(t, () => { H.mockHanded = n; if (atelier && (!settings.atelierGifts || !H.mockMay || !H.mockMay(to))) return { ok: false, reason: settings.atelierGifts ? 'closed' : 'off' }; if (free) { given = (given || 0) + 1; return { ok: true, reason: null }; } if (n > have) return { ok: false, reason: 'none' }; if (n > gifts) return { ok: false, reason: 'many' }; have -= n; gifts -= n; return { ok: true, reason: null }; }),
     });
     H.gardenServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); const answer = JSON.parse(JSON.stringify(rpc[fn](args))); if (/^garden_(pick|fruit_gift)$/.test(fn) && lose > 0) { lose--; throw new Error('the answer was lost'); } return answer; };
   }

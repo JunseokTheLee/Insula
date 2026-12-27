@@ -122,7 +122,7 @@
     const own1 = key => { const i = of(key); if (i && i.price) owned.set(key, (owned.get(key) || 0) + 1); };
     // Somebody has changed theirs: another one than before.
     H.mockYardNew = (id, planted) => { const q = Math.floor(Math.random() * 1e9), C = H.yard.COLOURS, one = l => l[q % l.length], y = { things: lay(3 + q % 8, q, planted), house: { roof: one(C.roof)[0], wall: one(C.wall)[0], door: one(C.door)[0], fence: one(forYard.filter(i => i.kind === 'fence')).key } }; yards.set(id, y); return y; };
-    // ---- what has been given to the village (js/hall-commons-plan.js, the rules of updates/0109_village_gifts.sql) ----
+    // ---- what has been given to the village (js/hall-commons-plan.js, the rules of updates/0110_village_gifts.sql) ----
     // village → Map(place → { key, lot }); whose it is, is who lives on that lot. One of them is made up when somebody first looks at it.
     const presents = new Map(), GIFTS = params.get('gifts'), here1 = () => (H.mockGifts && myId() && H.mockLot ? H.mockLot() : null);
     // lots: those somebody lives on

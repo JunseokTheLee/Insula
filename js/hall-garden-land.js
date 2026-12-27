@@ -38,6 +38,10 @@
 //                            hall's front and its round windows. In a village none: there the houses have it
 //   land.lampsNo             another number whenever lamps() gives something else
 //   land.heaps, land.boats   the clouds (js/hall-clouds.js) and the ships and divers (js/hall-ships.js)
+//   land.time                seconds, by which the grass nods and the painted clouds go by; may be set (js/hall-backdrop.js)
+// Hall.gardenLand.building(…)   the same as build, bit by bit: a generator that rests between two of its steps and returns land in the end
+//      For a photo (room.drawn, js/hall-world.js) the plan has the artists, the tree of Christmas and the pads it had then, and
+//      nothing is written on the signs under the trees
 // Hall.gardenLand.catLand(zone) -> { spots, way, clear, played }     where the cats that live out of doors may be (js/hall-cat.js); from
 //      the ground plan alone, the same for everybody, also of a zone one is not in; worked out when it is first asked for
 //   spots                    [{ x, z, yaw, kind, sun, open, look, seat, top }]   kind 'bench': seat is one of the plan's seats, x and z the floor before it ·
@@ -69,7 +73,7 @@
   const ARCH = Object.freeze({ ...GATE, w: 2.7, spring: 1.7, sign: 3.53, side: true }), ARCH_TINT = [0, 3];      // those two lead into two artists' rooms (js/hall-garden-plan.js, THE WAY TO THE ARTISTS' ROOMS); the colour of each
   const VERGE = 5.5;                                           // metres of even ground beyond the stone walls: the camera may stand there
   const PAD = 0.038, GAP = 0.76;                                // cushions and places of a bench, as in hall-world.js
-  H.gardenLand = { plan, grown, build, glimpse, GATE, catLand };
+  H.gardenLand = { plan, grown, build, building, glimpse, GATE, catLand };
 
   // ==================== the plan ====================
   const on = (w, u, d) => ({ x: w.x + w.r.x * u - w.f.x * d, z: w.z + w.r.z * u - w.f.z * d });
@@ -127,7 +131,7 @@
   const onOne = (k, x, z, m) => { const ex = x - k.x, ez = z - k.z, far = 5.6 + 1.5 * Math.max(0, m); if (ex * ex + ez * ez > far * far) return false; const c = Math.cos(k.yaw), s = Math.sin(k.yaw), u = c * (x - k.x) - s * (z - k.z), d = -s * (x - k.x) - c * (z - k.z); return Math.abs(u) < V.YARD.w / 2 + m && d > -m && d < V.YARD.d + m; }, onLot = (x, z, m) => V.LOTS.some(k => onOne(k, x, z, m));
 
   function plan(room, rooms = [], settings = {}) {
-    const n = G.zoneOf(room.id) || 1, zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), main = rooms.find(r => r.kind === 'main'), doors = [], { site } = groundOf(n);
+    const { drawn } = room, n = G.zoneOf(room.id) || 1, zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), main = rooms.find(r => r.kind === 'main'), doors = [], { site } = groundOf(n);
     const wall = (name, yaw, L, h, to, size, tint) => {
       const at = site.GATES[name], w = face(at.x, at.z, yaw, L, h); w.gate = name;
       if (to) { const it = { kind: 'gate', u: 0, wall: w, room: to, tint, ...size }; w.items.push(it); doors.push(it); }
@@ -137,14 +141,14 @@
     const walls = [wall('hall', PI, FRONT.L, FRONT.h, main, GATE, 1), wall('next', -PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, zone(n > 1 ? n - 1 : 101), SIDE, 4)];      // (the first zone's left gate leads to the ateliers' village, once there is one)
     // In the first zone the arches to either side are doors, too, and beside each stands a picture. The hall's own
     // door stays the first in the list: whoever comes in from anywhere else begins there.
-    const at = Date.now(), turn = H.turn ? H.turn(at) : 0, artists = n === 1 ? G.artists(rooms, turn) : [];
+    const at = Date.now(), turn = H.turn ? H.turn(at) : 0, artists = drawn ? drawn.artists : n === 1 ? G.artists(rooms, turn) : [];
     artists.forEach((to, i) => { const w = walls[0], it = { kind: 'gate', u: (i ? -1 : 1) * FRONT.arch, wall: w, room: to, tint: ARCH_TINT[i], ...ARCH }; w.items.push(it); doors.push(it); });      // (that wall is seen from the sea: its right is where x is below 0)
     const faces = walls.slice(), arts = H.gardenEasels ? H.gardenEasels.place(faces, artists, turn, H.today ? H.today(at) : 0) : [];
-    const xmas = !!H.xmas && H.xmas.stands(settings, n), stuff = xmas ? [['xmas', 0, 0, H.xmas.BLOCK], ...THINGS.slice(1)] : THINGS;      // (the bed is the first of them)
+    const xmas = !!H.xmas && (drawn ? drawn.xmas : H.xmas.stands(settings, n)), stuff = xmas ? [['xmas', 0, 0, H.xmas.BLOCK], ...THINGS.slice(1)] : THINGS;      // (the bed is the first of them)
     const benches = BENCHES.map(b => bench(...b)), pots = stuff.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r }));
-    const p = { W, D, room, walls, islands: [], faces, arts, doors, windows: [], intro: null, benches, rugs: [], pots, pads: (G.pads ? G.pads(settings, n) : []).map(k => ({ ...k, toy: beyond(k) })), seats: benches.flatMap(b => b.seats) };
+    const p = { W, D, room, walls, islands: [], faces, arts, doors, windows: [], intro: null, benches, rugs: [], pots, pads: (drawn ? G.PADS.filter(k => drawn.pads.includes(k.key)) : G.pads ? G.pads(settings, n) : []).map(k => ({ ...k, toy: beyond(k) })), seats: benches.flatMap(b => b.seats) };
     // The lane (js/hall-garden-plan.js): its houses are walked round from the first moment, whoever may live there.
-    const lane = G.lane ? G.lane(settings, n) : null, signs = lane ? [lane.fork, lane.more] : []; p.lane = lane; p.homes = (lane ? lane.homes : []).map((k, i) => ({ i, ...k, person: null }));
+    const lane = G.lane && !drawn ? G.lane(settings, n) : null, signs = lane ? [lane.fork, lane.more] : []; p.lane = lane; p.homes = (lane ? lane.homes : []).map((k, i) => ({ i, ...k, person: null }));
     pots.push(...p.homes.map(k => ({ kind: 'house', x: k.x, z: k.z, r: k.r, tall: 2.5, home: k })));
     p.blocks = [...signs.map(k => ({ x: k.x, z: k.z, r: k.r })), ...benches.map(b => b.block), ...walls.filter(w => w.gate !== 'hall' && w.items.length).flatMap(posts), ...arts.map(it => ({ x: it.wall.x, z: it.wall.z, r: G.EASEL.r })), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block }))];
     return Object.assign(p, places(n));
@@ -380,7 +384,10 @@
     return up - 6 * smooth((-z - D / 2 - 4.5) / 7);
   }
 
-  function build({ THREE, p, root, tools: T, reduced }) {
+  // In one go. (A photo's is put together bit by bit, or the page would stand still for as long as it takes.)
+  function build(all) { for (const steps = building(all); ;) { const k = steps.next(); if (k.done) return k.value; } }
+  let painted = null;
+  function* building({ THREE, p, root, tools: T, reduced }) {
     const { own, ownMat, pair } = T, made = [], time = { value: 0 }, r = rng(4242);
     const add = (mesh, group = root) => { group.add(mesh); return mesh; };
     const shader = (kind, options) => { const m = ownMat(kind, new THREE.ShaderMaterial(options)); made.push(m); return m; };
@@ -408,8 +415,10 @@
       for (let n = 0, j = 0; j < h; j++) for (let i = 0; i < w; i++, n++) { data[n * 4] = (clamp(path[n] / far, -1, 1) * 0.5 + 0.5) * 255; data[n * 4 + 1] = (clamp(bed[n] / far, -1, 1) * 0.5 + 0.5) * 255; data[n * 4 + 2] = sunny((i + 0.5) / per - X, (j + 0.5) / per - Z) * 255; data[n * 4 + 3] = light[n] * 255; }
       const t = own(new THREE.DataTexture(data, w, h)); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
     }
-    // Brushwork that repeats: r blades of grass, g grains and pebbles, b soft clouds.
-    function brush() {
+    // Brushwork that repeats: r blades of grass, g grains and pebbles, b soft clouds. It is painted once: always the same one.
+    // (no CanvasTexture: js/hall-world.js empties the canvas of such a one when the room is closed)
+    function brush() { const like = T.texture(painted || (painted = paintBrush())), t = own(new THREE.Texture(painted)); t.anisotropy = like.anisotropy; t.needsUpdate = true; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+    function paintBrush() {
       const N = 512, c = canvas(N, N), g = c.getContext('2d', { willReadFrequently: true }), q = rng(8);
       const wrap = (x, y, m, f) => { for (const a of [-N, 0, N]) for (const b of [-N, 0, N]) if (x + a > -m && x + a < N + m && y + b > -m && y + b < N + m) { g.save(); g.translate(x + a, y + b); f(); g.restore(); } };
       const spot = (rx, ry, turn, fill, x = 0, y = 0) => { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, rx, ry, turn, 0, TAU); g.fill(); };
@@ -421,13 +430,12 @@
       const grains = g.getImageData(0, 0, N, N).data, at = n => (x, y) => LATTICE[((x + n) % n) + ((y + n) % n) * 64], big = at(8), small = at(32);
       const soft = (x, y, s, f) => { const i = Math.floor(x / s), j = Math.floor(y / s), u = smooth(x / s - i), v = smooth(y / s - j); return lerp(lerp(f(i, j), f(i + 1, j), u), lerp(f(i, j + 1), f(i + 1, j + 1), u), v); };
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; d[i + 1] = grains[i]; d[i + 2] = 255 * (0.62 * soft(x, y, N / 8, big) + 0.38 * soft(x, y, N / 32, small)); }
-      g.putImageData(blades, 0, 0);
-      const t = own(T.texture(c)); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+      g.putImageData(blades, 0, 0); return c;
     }
     const mood = H.skyPaint ? H.skyPaint.uniforms(THREE, site.village ? { bow: -33, sun: -45, moon: -43 } : { bow: 4, sun: -9, moon: -8 }) : null;        // the changing sky: the ground, the sky and the clouds share its numbers. Rainbow, sun and moon stand where one looks first on coming in
-    const strokes = brush(), rgb = k => `rgb(${k.map(v => v.toFixed(1)).join()})`, SPAN = (CHART.far * 2).toFixed(1);
+    yield; const strokes = brush(); yield; const charted = chart(); yield; const rgb = k => `rgb(${k.map(v => v.toFixed(1)).join()})`, SPAN = (CHART.far * 2).toFixed(1);
     const ground = shader('garden ground', {
-      uniforms: { chart: { value: chart() }, brush: { value: strokes }, paved: { value: site.hall ? G.YARD.z : 999 }, ...(mood && { mood: mood.mood }) },       // from where on it is paved
+      uniforms: { chart: { value: charted }, brush: { value: strokes }, paved: { value: site.hall ? G.YARD.z : 999 }, ...(mood && { mood: mood.mood }) },       // from where on it is paved
       vertexShader: `varying vec3 at; varying float lit;
         void main() { at = position; lit = clamp(dot(normal, normalize(vec3(-.45, 1., .3))), 0., 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
       fragmentShader: `uniform sampler2D chart, brush; uniform float paved; ${mood ? 'uniform vec4 mood;' : ''} varying vec3 at; varying float lit;
@@ -474,6 +482,7 @@
     }
 
     // ---------- the sky, the sea, the island ----------
+    yield;
     // The picture of sea and sky (js/hall-window.js) stands once round the horizon, four times over; the strip of land in
     // front, straight ahead. Degrees, not metres: however far one walks, the sea stays far away.
     // The painted clouds go by with the wind, melting here and gathering there; where one of the clouds that change their
@@ -534,6 +543,7 @@
     const ready = Promise.all([put(FILES[0], 1208, 'sea', 'here'), put(FILES[1], 160, 'land', 'coast')]);
 
     // ---------- many small things ----------
+    yield;
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
     // list: [{ x, y, z, rx, ry, rz, s: [x, y, z], c }]; c: a hex colour, or [r, g, b] from 0 to 1.
     function many(geo, mat, list) {
@@ -567,6 +577,7 @@
     }
 
     // ---- walls of round black stone, as they stand between Jeju's fields ----
+    yield;
     {
       const geo = own(lying(THREE, new THREE.IcosahedronGeometry(1, 1), -0.5)), xyz = geo.attributes.position, v = new THREE.Vector3(), square = a => Math.sign(a) * Math.abs(a) ** 0.78;
       for (let i = 0; i < xyz.count; i++) { v.fromBufferAttribute(xyz, i); const k = 0.94 * (1 + 0.07 * Math.sin(v.x * 3.7 + 1) * Math.sin(v.y * 4.1 + 2) + 0.05 * Math.sin(v.z * 5.3 + v.x * 2)); xyz.setXYZ(i, square(v.x) * k, square(v.y) * k, square(v.z) * k); }
@@ -599,6 +610,7 @@
     }
 
     // ---- leafy things: hedges outside, trees on the hills, tubs of hydrangea ----
+    yield;
     {
       const map = print(256, (g, n, q) => {
         g.fillStyle = '#c9cfbd'; g.fillRect(0, 0, n, n);
@@ -626,6 +638,7 @@
     }
 
     // ---- grass and small wild flowers, nodding ----
+    yield;
     const sway = shader('garden sway', {
       uniforms: { time }, side: THREE.DoubleSide, vertexColors: true,
       vertexShader: `attribute float own; varying vec3 col; uniform float time;
@@ -682,6 +695,7 @@
     }
 
     // ---------- what is built ----------
+    yield;
     const shades = [], stone = pair(), { lit } = stone;
     function benchOf(s, b) {
       const f = forward(b.yaw), side = Math.abs(f.x) > 0.5, put = (u, y, d, w, h, dep, c) => s.box(b.x - f.z * u + f.x * d, y, b.z + f.x * u + f.z * d, w, h, dep, c, { ry: b.yaw });
@@ -729,10 +743,10 @@
       if (p.lots && k.kind === 'house') continue; const s = k.r * (k.kind === 'tower' || k.kind === 'well' ? 2.5 : 3.2); shades.push([k.x, k.z, s, s]);
     }
     if (p.lane) for (const k of [p.lane.fork, p.lane.more]) shades.push([k.x, k.z, 1, 0.85]);
-    let homes = null; if (p.lane) try { homes = H.gardenHomes.build({ THREE, tools: T, root, lane: p.lane, reduced }); } catch (e) { console.error('hall garden homes error:', e); }
-    if (p.village && H.villageHomes && H.villageHomes.build) try { homes = H.villageHomes.build({ THREE, tools: T, root, village: p.village, reduced }); } catch (e) { console.error('hall village homes error:', e); }
+    yield; let homes = null; if (p.lane) try { homes = H.gardenHomes.build({ THREE, tools: T, root, lane: p.lane, reduced }); } catch (e) { console.error('hall garden homes error:', e); }
+    if (p.village && H.villageHomes && H.villageHomes.build) try { const all = { THREE, tools: T, root, village: p.village, reduced }; homes = H.villageHomes.building ? yield* H.villageHomes.building(all) : H.villageHomes.build(all); } catch (e) { console.error('hall village homes error:', e); }
     // A tree that cannot be made is no reason to keep the garden shut.
-    let tree = null; if (xmas) try { tree = H.xmas.build({ THREE, tools: T, shader, time, x: xmas.x, z: xmas.z }); add(tree.root); } catch (e) { console.error('hall christmas tree error:', e); }
+    yield; let tree = null; if (xmas) try { tree = H.xmas.build({ THREE, tools: T, shader, time, x: xmas.x, z: xmas.z }); add(tree.root); } catch (e) { console.error('hall christmas tree error:', e); }
     // A row of small stones round every bed, with gaps to step through.
     const PEBBLE = lying(THREE, T.BEAD, -0.35);
     for (const b of site.BEDS) for (let i = 0; i < 21; i++) { const t = (i + r() * 0.4) * TAU / 21; if (r() < 0.2) continue; const q = 0.085 + r() * 0.055; lit.add(PEBBLE, [0xcdbfae, 0xb5a99d, 0xdccdb8][i % 3], b.x + Math.cos(t) * G.BED.rx * 1.02, q * 0.35, b.z + Math.sin(t) * G.BED.rz * 1.02, { ry: r() * 3, scale: [q * 1.25, q * 0.8, q] }); }
@@ -748,7 +762,7 @@
         s.tube([a, a.map((v, j) => (v + b[j]) / 2 - (j === 1 ? 0.012 : 0)), b], 0.046, POLE[i], { along: 3, seg: 7 }); for (const q of [a, b]) s.ball(q[0], q[1], q[2], 0.02, 0.046, 0.046, 0xf0cf9a, { seg: 8 });
       });
     }
-    add(stone.mesh());
+    yield; add(stone.mesh()); yield;
     // (The shade of the village's houses is on the ground of their yards: js/hall-village-homes.js.)
     {
       const pos = [], uv = [], index = [];
@@ -768,7 +782,7 @@
         for (let i = 1; i < 12; i++) { const q = line(i / 12); out.lit.box(q.x, q.y, 0, 0.05, 0.05, 0.36, 0xead2ac); }
         jeongnang(out.lit, seaward(w)); vine(THREE, out.lit, archLine(0, a, it.spring, 0.17), { n: 145, blooms: 48, thick: 0.17, seed: w.x > 0 ? 31 : 32 }); it.door = door(it, on(w, 0, -0.96), on(w, 1.75, -0.75));
       }
-      const m = out.mesh(); if (m) add(m, g);
+      yield; const m = out.mesh(); if (m) add(m, g); yield;
     }
     function front(w, { lit, plain }) {
       const { L, h, deep, arch: far } = FRONT, half = L / 2, z0 = -T.thick, z1 = -deep, gates = [[-far, ARCH.w / 2, ARCH.spring], [0, GATE.w / 2, GATE.spring], [far, ARCH.w / 2, ARCH.spring]], doorAt = u => w.items.find(it => it.side && it.u === u);
@@ -830,7 +844,7 @@
           #include <colorspace_fragment>
           }`,
       }), site.PLOTS.length * 3);
-      soil.renderOrder = 1; star.renderOrder = 3; for (const o of [soil, star]) { own(o); o.frustumCulled = false; o.visible = false; root.add(o); } marks = { soil, star };
+      soil.renderOrder = 1; star.renderOrder = 3; for (const o of [soil, star]) { own(o); o.frustumCulled = false; o.visible = false; o.userData.unseen = true; root.add(o); } marks = { soil, star };
     }
     function showPlots(yes, { taken = null, flowerOnly = false, lot = 0 } = {}) {
       shown = !!yes; if (!shown) return; if (!marks) mark();
@@ -850,7 +864,7 @@
     function furnish(g) {
       const K = H.gardenProps, words = H.gardenUi && H.gardenUi.words, wanted = new Map(); if (!K) return;      // what a sign says: hall-garden-ui.js
       if (K.bench) for (const b of g.benches) wanted.set(b.id + b.seed, [b, () => K.bench(THREE, b.seed)]);
-      if (K.sign && words) for (const q of g.signs) { const text = words.sign(q.plant); wanted.set(JSON.stringify([q.x, text]), [q, () => K.sign(THREE, text)]); }
+      if (K.sign && words) for (const q of g.signs) { const text = p.room.drawn ? { line1: '', line2: '' } : words.sign(q.plant); wanted.set(JSON.stringify([q.x, text]), [q, () => K.sign(THREE, text)]); }
       for (const [key, o] of props) if (!wanted.has(key)) { H.dispose(o); props.delete(key); }
       for (const [key, [q, make]] of wanted) if (!props.has(key)) try { const o = make(); if (!o) continue; o.position.set(q.x, 0, q.z); o.rotation.y = q.yaw + PI; root.add(o); props.set(key, o); } catch (e) { console.error('hall garden props error:', e); }      // they are made to face +z
     }
@@ -878,6 +892,6 @@
       }
       return out;
     }
-    return { sky: skyNow, lamps, get lampsNo() { return lampsNo; }, ready, within, open(eye, me, dt) { open(eye); giveWay(eye, me, dt); if (easels) easels.update(eye, me, dt); if (homes) homes.update(eye, me, dt); }, furnish, showPlots, lots, update, dispose, boats, heaps, tree, homes, get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy) || (!!homes && !!homes.busy) || drawing; } };
+    return { get time() { return time.value; }, set time(s) { time.value = s; }, sky: skyNow, lamps, get lampsNo() { return lampsNo; }, ready, within, open(eye, me, dt) { open(eye); giveWay(eye, me, dt); if (easels) easels.update(eye, me, dt); if (homes) homes.update(eye, me, dt); }, furnish, showPlots, lots, update, dispose, boats, heaps, tree, homes, get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy) || (!!homes && !!homes.busy) || drawing; } };
   }
 })(window.Hall);

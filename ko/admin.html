@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-141900">
-<link rel="stylesheet" href="/css/kit.css?v=20261227-141900">
-<link rel="stylesheet" href="/css/base.css?v=20261227-141900">
-<link rel="stylesheet" href="/css/admin.css?v=20261227-141900">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-144748">
+<link rel="stylesheet" href="/css/kit.css?v=20261227-144748">
+<link rel="stylesheet" href="/css/base.css?v=20261227-144748">
+<link rel="stylesheet" href="/css/admin.css?v=20261227-144748">
 </head>
 
 <body>
@@ -344,7 +344,7 @@
         </section>
         <section class="admin-section" id="adminIncompleteSection">
           <h2 class="play-kicker"><span class="hi hi-door" aria-hidden="true"></span>가입 미완료 계정</h2>
-          <p class="admin-help">Google·Apple 로그인만 하고 사용자 이름을 정하지 않은 채 나간 계정입니다. 이름이 없고 작품·댓글이 하나도 없으며 가입한 지 <strong>24시간이 지난</strong> 계정만 삭제할 수 있습니다(가입 창을 작성 중인 사람을 지우지 않도록). 서버가 같은 조건을 다시 검사하고, 한 번에 한 계정씩 지우며, 지운 내역은 "기록" 탭에 남습니다. 지워진 사람도 같은 계정으로 다시 로그인하면 처음부터 가입할 수 있습니다.</p>
+          <p class="admin-help">Google·Apple·카카오 같은 계정으로 로그인만 하고 사용자 이름을 정하지 않은 채 나간 계정입니다. 이름이 없고 작품·댓글이 하나도 없으며 가입한 지 <strong>24시간이 지난</strong> 계정만 삭제할 수 있습니다(가입 창을 작성 중인 사람을 지우지 않도록). 서버가 같은 조건을 다시 검사하고, 한 번에 한 계정씩 지우며, 지운 내역은 "기록" 탭에 남습니다. 지워진 사람도 같은 계정으로 다시 로그인하면 처음부터 가입할 수 있습니다.</p>
           <p class="admin-help" id="adminIncompleteCount"></p>
           <div class="admin-list" id="adminIncomplete"></div>
           <p class="empty-note admin-empty" id="adminIncompleteEmpty" style="display:none;">가입 미완료 계정이 없습니다.</p>
@@ -572,6 +572,12 @@
               </div>
             </div>
 
+            <div data-group="basic" class="admin-option-card">
+              <h3><span class="hi hi-login" aria-hidden="true"></span>로그인</h3>
+              <label class="admin-setting"><input type="checkbox" data-setting="kakaoSignIn" disabled><span>카카오 로그인 사용 — 가입 창과 전시장의 로그인 카드에 Google·Apple 과 함께 "카카오 로그인" 단추를 보입니다. <em>(기본: 끔)</em></span></label>
+              <p class="admin-help">켜기 전에 먼저 시험하세요. 시크릿 창에서 <code>/ko/?kakao</code> 를 열면 꺼져 있어도 그 창에서만 카카오 단추가 보입니다. 눌러서 로그인까지 되면 켜도 됩니다. 카카오 화면에 <strong>KOE205</strong> 가 나오면 카카오 개발자 사이트의 동의항목에 이메일·닉네임·프로필 사진이 모두 설정되지 않은 것입니다(이메일은 비즈 앱에서만 설정할 수 있습니다).</p>
+            </div>
+
             <div data-group="hall" class="admin-option-card" hidden>
               <h3><span class="hi hi-door" aria-hidden="true"></span>전시장</h3>
               <p class="admin-help">홈의 "전시장 입장" 으로 들어가는 3D 전시장(<code>/ko/hall</code>)입니다. 캐릭터·아이템·꽃·실시간 위치 공유는 Supabase SQL 에디터에서 <code>supabase_hall.sql</code> 을 실행한 뒤부터 동작합니다.</p>
@@ -613,7 +619,7 @@
             <div data-group="guests" class="admin-option-card" hidden>
               <h3><span class="hi hi-gift" aria-hidden="true"></span>만남과 선물</h3>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>선물하기</strong> — 내 간식·고양이 간식·꾸미기 아이템을 가까이 있는 관람객에게, 작가의 방에서는 그 방의 작가에게 선물할 수 있습니다. 작가에게 보내는 선물은 자기 방이 있는 작가만 받으며, 작품이 메인 룸에 걸린 작가에게는 보낼 수 없습니다. 한 사람이 1분에 6개, 하루에 30개까지 줄 수 있습니다. 아래 "아이템 지급" 을 끄면 선물하기도 함께 꺼집니다. "DB 업데이트" 탭에서 <code>0066 hall_present</code> 를 적용하면 저절로 켜집니다. 적용하기 전에 여기서 켜면 단추만 보이고 선물은 가지 않습니다.</label>
+                <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>선물하기</strong> — 내 간식·고양이 간식·꾸미기 아이템·그림열매를 가까이 있는 관람객에게, 작가의 방에서는 그 방의 작가에게 선물할 수 있습니다. 작가에게 보내는 선물은 자기 방이 있는 작가만 받으며, 작품이 메인 룸에 걸린 작가에게는 보낼 수 없습니다. 한 사람이 1분에 6개, 하루에 30개까지 줄 수 있습니다. 아래 "아이템 지급" 을 끄면 선물하기도 함께 꺼집니다. "DB 업데이트" 탭에서 <code>0066 hall_present</code> 를 적용하면 저절로 켜집니다. 적용하기 전에 여기서 켜면 단추만 보이고 선물은 가지 않습니다.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallNamesEnabled" disabled> <strong>손 인사와 이름 보이기</strong> — 전시장에서는 이름이 보이지 않지만, 가까이 있는 두 사람이 손 인사를 주고받으면 서로의 이름이 두 사람에게만 5초쯤 보입니다. 간식이나 선물을 받은 사람에게도 준 사람의 이름이 잠깐 보입니다. 끄면 인사하기 단추가 사라지고 이름은 보이지 않습니다. 받은 선물 카드에 준 사람의 이름을 적으려면 "DB 업데이트" 탭에서 <code>0067 hall_present_from</code> 을 적용하세요. <em>(기본: 켜짐)</em></label>
@@ -700,7 +706,7 @@
             <div data-group="hall" class="admin-option-card" hidden>
               <h3><span class="hi hi-sound" aria-hidden="true"></span>고양이와 소리</h3>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallCatEnabled" disabled> <strong>전시장 고양이</strong> — "고양이 키우기" 카드의 고양이 키우기가 꺼져 있을 때만 쓰입니다. 작가 방 4개마다 한 마리씩 생겨(적어도 한 마리) 메인 룸과 작가 방을 돌아다니며 바닥이나 벤치에서 쉽니다. 방문자는 게임에서 받은 고양이 간식을 곁에서 줄 수 있습니다.</label>
+                <label><input type="checkbox" data-setting="hallCatEnabled" disabled> <strong>전시장 고양이</strong> — "고양이 키우기" 카드의 고양이 키우기가 켜져 있으면, 찜하지 않은 정원·마을 고양이에게 간식을 줄 수 있는지만 정합니다. 꺼져 있을 때는 작가 방 4개마다 한 마리씩 생겨(적어도 한 마리) 메인 룸과 작가 방을 돌아다니며 바닥이나 벤치에서 쉽니다. 방문자는 게임에서 받은 고양이 간식을 곁에서 줄 수 있습니다.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallSoundDefault" disabled> <strong>배경음악 기본 켜기</strong> — 방문자는 전시장 화면에서 언제든 끌 수 있습니다. 브라우저 규칙 때문에 첫 터치·클릭 뒤부터 들립니다.</label>
@@ -759,7 +765,7 @@
             <div data-group="fruit" class="admin-option-card" hidden>
               <h3><span class="hi hi-fruit" aria-hidden="true"></span>그림열매</h3>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="gardenFruitEnabled" disabled> <strong>그림열매</strong> — 다 자란 내 식물에 열매가 열리고, 따서 모으거나 작가의 방 선물 상자에서 작가에게 선물합니다. 실제 돈으로는 살 수 없습니다. 끄면 열매와 개수가 보이지 않고, 모아 둔 열매는 그대로 남습니다. <em>(기본: 끔 — DB 업데이트 <code>0069 garden_fruits</code> 가 적용되며 켜집니다)</em></label>
+                <label><input type="checkbox" data-setting="gardenFruitEnabled" disabled> <strong>그림열매</strong> — 다 자란 내 식물에 열매가 열리고, 따서 모으거나, 곁에 있는 회원이나 선물 상자의 주인에게 선물합니다. 실제 돈으로는 살 수 없습니다. 끄면 열매와 개수가 보이지 않고, 모아 둔 열매는 그대로 남습니다. <em>(기본: 끔 — DB 업데이트 <code>0069 garden_fruits</code> 가 적용되며 켜집니다)</em></label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="gardenFruitRefill" disabled> <strong>물감으로 열매 다시 열기</strong> — 열매를 딴 다 자란 내 식물에 가득 모은 물감을 주면, 기다리지 않아도 열매가 바로 다시 열립니다. 하루에 딸 수 있는 개수는 그대로입니다. <em>(기본: 끔 — DB 업데이트 <code>0072 garden_refill</code> 이 적용되며 켜집니다)</em></label>
@@ -778,7 +784,7 @@
                 <div class="admin-range"><input id="adminGardenFruitDaily" type="range" min="1" max="100" step="1" data-setting="gardenFruitDaily" disabled><output for="adminGardenFruitDaily" data-setting-output="gardenFruitDaily">40</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminGardenFruitGiftDaily">한 사람이 24시간 동안 작가나 아뜰리에의 주인에게 <strong>선물할 수 있는 열매 수</strong>입니다. 관리자는 제한 없이 선물할 수 있습니다. <em>(기본: 10개)</em></label>
+                <label for="adminGardenFruitGiftDaily">한 사람이 24시간 동안 다른 회원에게 <strong>선물할 수 있는 열매 수</strong>입니다. 관리자는 제한 없이 선물할 수 있습니다. <em>(기본: 10개)</em></label>
                 <div class="admin-range"><input id="adminGardenFruitGiftDaily" type="range" min="1" max="50" step="1" data-setting="gardenFruitGiftDaily" disabled><output for="adminGardenFruitGiftDaily" data-setting-output="gardenFruitGiftDaily">10</output></div>
               </div>
             </div>
@@ -859,7 +865,7 @@
                 <label><input type="checkbox" data-setting="yardEnabled" disabled> <strong>마당 꾸미기</strong> — 마을에 집이 있는 회원이 자기 집 앞마당에 의자·연못·등불 같은 물건을 놓고, 지붕·벽·문의 색과 울타리·디딤돌을 고릅니다. 색은 무료이고, 물건과 울타리·디딤돌은 그림열매로 데려옵니다. 한 물건은 아뜰리에와 마당 가운데 한 곳에만 놓을 수 있습니다. 꾸민 모습은 모든 방문자에게 보입니다. 위의 마을이 켜져 있어야 합니다. DB 업데이트 0099가 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다. 끄면 모든 집이 처음 모습으로 보이고, 꾸며 둔 마당과 가진 물건은 그대로 남습니다.</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="villageGifts" disabled> <strong>마을에 선물하기</strong> — 마을에 집이 있는 회원이 마을의 공용 공간 20곳에 가로등·벤치·꽃수레 같은 물건을 놓아 모두가 함께 쓰게 합니다. 놓을 수 있는 물건은 15가지이고 그림열매로 데려옵니다. 빈자리는 놓을 수 있는 회원에게만 보입니다. 놓은 것은 놓은 회원만 바꾸거나 거둘 수 있고, 거두면 다시 그 회원의 물건이 됩니다. 한 물건은 아뜰리에·마당·마을 가운데 한 곳에만 놓을 수 있습니다. 순위와 알림은 없습니다. 위의 마당 꾸미기가 켜져 있어야 합니다. DB 업데이트 0109가 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다. 끄면 마을의 물건이 보이지 않고, 그동안 주인은 그 물건을 다른 곳에 쓸 수 있습니다.</label>
+                <label><input type="checkbox" data-setting="villageGifts" disabled> <strong>마을에 선물하기</strong> — 마을에 집이 있는 회원이 마을의 공용 공간 20곳에 가로등·벤치·꽃수레 같은 물건을 놓아 모두가 함께 쓰게 합니다. 놓을 수 있는 물건은 15가지이고 그림열매로 데려옵니다. 빈자리는 놓을 수 있는 회원에게만 보입니다. 놓은 것은 놓은 회원만 바꾸거나 거둘 수 있고, 거두면 다시 그 회원의 물건이 됩니다. 한 물건은 아뜰리에·마당·마을 가운데 한 곳에만 놓을 수 있습니다. 순위와 알림은 없습니다. 위의 마당 꾸미기가 켜져 있어야 합니다. DB 업데이트 0110가 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다. 끄면 마을의 물건이 보이지 않고, 그동안 주인은 그 물건을 다른 곳에 쓸 수 있습니다.</label>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminVillageGifts">한 사람이 <strong>마을에 놓을 수 있는 개수</strong>: 0이면 새로 놓을 수 없습니다. 줄여도 이미 놓은 것은 그대로 있습니다. <em>(기본: 2)</em></label>
@@ -1344,19 +1350,19 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261227-141900"></script>
-<script src="/js/i18n/ko.js?v=20261227-141900"></script>
-<script src="/js/common.js?v=20261227-141900"></script>
-<script src="/js/auth.js?v=20261227-141900"></script>
-<script src="/js/guest.js?v=20261227-141900"></script>
-<script src="/js/notifications.js?v=20261227-141900"></script>
-<script src="/js/push.js?v=20261227-141900"></script>
-<script src="/js/color-engine.js?v=20261227-141900"></script>
-<script src="/js/matching.js?v=20261227-141900"></script>
-<script src="/js/admin-fruits.js?v=20261227-141900"></script>
-<script src="/js/admin-db.js?v=20261227-141900"></script>
-<script src="/js/admin-cats.js?v=20261227-141900"></script>
-<script src="/js/admin.js?v=20261227-141900"></script>
+<script src="/js/supabase-client.js?v=20261227-144748"></script>
+<script src="/js/i18n/ko.js?v=20261227-144748"></script>
+<script src="/js/common.js?v=20261227-144748"></script>
+<script src="/js/auth.js?v=20261227-144748"></script>
+<script src="/js/guest.js?v=20261227-144748"></script>
+<script src="/js/notifications.js?v=20261227-144748"></script>
+<script src="/js/push.js?v=20261227-144748"></script>
+<script src="/js/color-engine.js?v=20261227-144748"></script>
+<script src="/js/matching.js?v=20261227-144748"></script>
+<script src="/js/admin-fruits.js?v=20261227-144748"></script>
+<script src="/js/admin-db.js?v=20261227-144748"></script>
+<script src="/js/admin-cats.js?v=20261227-144748"></script>
+<script src="/js/admin.js?v=20261227-144748"></script>
 
 </body>
 </html>

@@ -6,7 +6,7 @@
 //
 // WHO DOES WHAT
 //   Hall.commons        hall-commons-plan.js    the places, what may stand there, the checks (this file)
-//   Hall.commonsData    hall-commons-data.js    the database (updates/0109_village_gifts.sql), or the mock
+//   Hall.commonsData    hall-commons-data.js    the database (updates/0110_village_gifts.sql), or the mock
 //   Hall.commonsLife    hall-commons.js         the visitor's side: the rings on free places, the button, the cards. Made by js/hall-village.js
 //   Hall.yardScene      hall-yard-scene.js      draws them: two more "yards" (GROUPS) beside the ten, the same models in the same three makings
 //   Hall.world          hall-world.js           setCommons(gifts, room): what is in the way, what one can sit on, what a tap meets
@@ -22,7 +22,7 @@
 // WHAT MAY STAND THERE (KEYS): fifteen of the things for a yard (kind 'yard' of js/hall-atelier-catalog.js; atelier_items.commons in the
 // database), each 'small' or 'large'. They cost fruits as ever and can stand in one's yard instead.
 //   fits(key, spot) -> bool
-//   NEW     those that have come with it: the database knows them since 0109, so until then they are not offered anywhere
+//   NEW     those that have come with it: the database knows them since 0110, so until then they are not offered anywhere
 //
 // A GIFT, as the village's answer has it: { spot, key, lot, mine }     lot: whose it is, given only where the houses say who lives
 // there ('open'); the name is that of the lot. null: "a neighbour", and nothing about why. Nobody is told how many somebody has given.
@@ -38,7 +38,7 @@
 //   With the account everything that was given goes.
 //   No ranking, no sums, no hearts, no notifications: a present to everybody, not a contest.
 //
-// THE DATABASE (site options villageGifts, which 0109 switches on, and villageGiftsEach; yardEnabled has to be on as well)
+// THE DATABASE (site options villageGifts, which 0110 switches on, and villageGiftsEach; yardEnabled has to be on as well)
 //   village(…)                               also `gifts`: [{ spot, key, lot?, mine? }]
 //   yard_me()                                also `gifts`: { key: n }, mine
 //   village_gift(p_village, p_spot, p_key)   { ok, gifts, reason }   put up, or exchanged for what I have there. gifts: that village's, as
@@ -49,7 +49,7 @@
 // Whoever else is here is told with one { type: 'yard' } as for a yard (js/hall-village.js, heard), and reads the village anew.
 //
 // Development: /ko/hall?mock&garden&village=N&room=village   a few places are taken; &gifts=0 none, &gifts=full all twenty (two of them mine),
-//        &nogifts as before 0109. Hall.mockGift(7, 'pinwheel'): somebody else puts one there.
+//        &nogifts as before 0110. Hall.mockGift(7, 'pinwheel'): somebody else puts one there.
 "use strict";
 (function (H) {
   const V = H.village, PI = Math.PI; if (!V) return;

@@ -1,5 +1,5 @@
 // Hall.commonsData — what has been given to the ateliers' village, as the database knows it (2026-12-27): what
-// js/hall-commons-plan.js promises, got from the functions of supabase/updates/0109_village_gifts.sql. No drawing. Needs
+// js/hall-commons-plan.js promises, got from the functions of supabase/updates/0110_village_gifts.sql. No drawing. Needs
 // supabase-client.js, common.js, auth.js, hall-core.js, hall-commons-plan.js, hall-data.js, hall-garden-data.js, hall-yard-data.js.
 //
 // Every function resolves, none rejects. While the site option villageGifts is off nothing is asked at all; while the SQL has not
@@ -33,12 +33,12 @@
     try {
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
-      if (isSchemaMismatchError(error)) { console.warn('hall: updates/0109_village_gifts.sql has not been applied, no presents to the village'); absent = true; return { off: true }; }
+      if (isSchemaMismatchError(error)) { console.warn('hall: updates/0110_village_gifts.sql has not been applied, no presents to the village'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
     return { lost: true };
   }
-  // Asks nobody: 0109 switches the option on itself.
+  // Asks nobody: 0110 switches the option on itself.
   function has(s) { return !!s && !!C && !!H.yardData && H.yardData.hasYards(s) && (H.mock ? !!H.mockGifts : s.villageGifts === true && !absent); }
   const who = async () => (H.mock || !H.data.who ? (me.id ? 'member' : 'guest') : H.data.who());
   async function stop() { return !has(await getSiteSettings()) ? 'off' : !me.id || await who() !== 'member' ? 'signin' : ''; }

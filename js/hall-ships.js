@@ -18,6 +18,7 @@
 //   ships.call(kind, x)  one at once, from x on, for tests: 0 sailing boat, 1 fishing boat, 2 ferry, 3 rowing boat,
 //                     4 teu, the raft of logs Jeju's fishermen went out on
 //   ships.surface(x, low)  a diver at once, for tests
+//   ships.now() -> [number] | null       what is to be seen of them just now, null: nothing. ships.be(numbers) makes it so again (js/hall-backdrop.js)
 //
 // Every ship and the diver is one small picture drawn here, so there is nothing to download,
 // and the sea's shader reads it at one spot: no draw call more. Which one comes
@@ -186,6 +187,8 @@
     }
     return {
       uniforms,
+      now() { const H1 = uniforms.hull.value; return S.w > 0 || D.w > 0 ? [S.x, S.y, S.z, S.w, H1.x, H1.y, D.x, D.y, D.z, D.w, V.x, V.y, V.z] : null; },
+      be(n) { if (!n) { S.w = D.w = 0; return; } S.set(...n.slice(0, 4)); uniforms.hull.value.set(n[4], n[5]); D.set(...n.slice(6, 10)); V.set(...n.slice(10, 13)); },
       call(kind, x) { wait = 0; set(kind); if (x != null) S.x = x; }, surface,
       update(dt) {
         swim(dt);

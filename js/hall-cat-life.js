@@ -26,7 +26,10 @@
 //   life.map() -> [{ zone, x, z, kind }]    for the map of the garden: the one I have claimed
 //   life.keep(above) -> { x, y, z, top } | null    for world.follow: the cat a card is about, or the buttons are for, is to be seen above them
 //   life.resume(n)              signed in and back: the card of the cat I was about to claim, its place in KINDS · life.strokes   the button to stroke one is up
-//   life.bag(key)               to the one I have claimed, or mine; if it is not about, to the nearest cat
+//   life.whom() -> { own | host | cat, line } | null    who would get a treat out of the menu now: the nearest of those beside me, or else the one I
+//                               have claimed, or mine; and if that one has had enough for today, the nearest strange cat. line: that, for the bag
+//   life.bag(key, whom)         takes it there
+//   A STRANGE CAT (neither the one I have claimed nor mine) takes as many treats as I have: nothing is counted, nothing is kept
 //
 // NO NUMBERS. How far a cat trusts me is told in words, how much it has learnt
 // only by what it can do: neither how much there still is to learn nor how
@@ -51,7 +54,7 @@
     const says = pair => pair[window.CURRENT_LANG === 'ko' ? 0 : 1], pop = () => sound.play('pop', 0.7), away = c => (c ? Math.hypot(c.x - m.x, c.z - m.z) : 1e9);
     let cat = null, room = null, turn = 0, known = null;      // known: whose cat it is known of, if any
     const life = {
-      cat: null, get host() { return !!nearHost(); }, visitor, get on() { return on(); }, get chosen() { return picked ? mineHere() : null; }, get by() { return on() && !question && mineHere() && mates().near() ? mineHere() : null; }, get called() { return title(); }, unpick, get strokes() { return !b.pet.hidden; }, get waiting() { return !!question || !!awaited; }, resume, load, changed, heard, tap, offer, hint: () => null, find, bag, ask, map, stroke, treat, play, cheer, keep, enter, leave, update, close, get isOpen() { return !!shown; },
+      cat: null, get host() { return !!nearHost(); }, visitor, get on() { return on(); }, get chosen() { return picked ? mineHere() : null; }, get by() { return on() && !question && mineHere() && mates().near() ? mineHere() : null; }, get called() { return title(); }, unpick, get strokes() { return !b.pet.hidden; }, get waiting() { return !!question || !!awaited; }, resume, load, changed, heard, tap, offer, hint: () => null, find, whom, bag, ask, map, stroke, treat, play, cheer, keep, enter, leave, update, close, get isOpen() { return !!shown; },
     };
 
     // ---------- what is known of it ----------
@@ -154,7 +157,7 @@
     }
     // It may be just turning round, or eating what somebody else has thrown.
     function hand() {
-      if (toss.host) { lay(); return; } const t = toss, c = it(), at = Date.now(); if (!c || now() > t.until) { toss = null; return; } if (c.eating) return;
+      if (toss.host) { lay(); return; } if (toss.wild) { throwIt(); return; } const t = toss, c = it(), at = Date.now(); if (!c || now() > t.until) { toss = null; return; } if (c.eating) return;
       const own = !!mineHere(), k = mates(), d = Math.max(0.01, away(c)); let spot;
       if (!own) { spot = cats().feed({ cat: c.id, key: t.key, x: m.x, z: m.z, at }); if (!spot) return; h.net().act({ type: 'cat', cat: c.id, key: t.key, x: m.x, z: m.z, at }); }
       else if (k.feed) { spot = k.feed({ key: t.key, x: m.x, z: m.z, at }); if (!spot) return; }
@@ -190,6 +193,32 @@
     function lay() {
       const t = toss, c = hosted(); if (!c || c.id !== t.host || now() > t.until) { toss = null; return; } const spot = mates().brought(c.id, t.key); if (!spot) return; toss = null;
       actors.treat(null, t.key, spot); world.across(m, spot, m.seat ? m.seat.yaw : null, [...actors.peers.values()]); h.net().act({ type: 'cat', cat: c.id, key: t.key, x: m.x, z: m.z, at: Date.now() }); say(tr('catGuestGiven', { name: called(c) }), 5);
+    }
+    // ---------- a strange cat ----------
+    // It eats whenever it is given something, one after the other: only my bag runs empty. (The treat goes the way of the hall's own cats, hall_feed_cat.)
+    const strange = k => !!k.kind && !(cat && !cat.mine && k.kind === cat.kind), feeds = () => settings.hallCatEnabled !== false, breed = c => P.say(P.kind(c.kind));
+    function nearestStrange() { let best = null, d = 1e9; const c = cats(); if (c) for (const k of c.here) if (strange(k) && away(k) < d) { d = away(k); best = k; } return best; }
+    function treatStrange(c, key = null) {
+      if (busy || toss) return; const have = stock(); if (!have.length) { say(tr('catLifeNoTreat'), 5); return; }
+      if (!key) { if (have.length > 1) { choose(have, k => treatStrange(c, k)); return; } key = have[0].key; }
+      if (c.eating) { say(tr('hallCatBusy'), 4); return; }
+      if (away(c) > 2.5) say(tr('catTreatGoing', { cat: breed(c) }), 5); h.visit(c, key, k => { giveStrange(k, key); });
+    }
+    async function giveStrange(c, key) {
+      if (busy || toss) return; if (c.eating) { say(tr('hallCatBusy'), 4); return; }
+      busy = true; const mark = turn, r = await H.data.feedCat(key); busy = false; if ((r.ok || r.reason === 'none') && h.took) h.took(key, r.left);
+      if (!r.ok) {
+        say(tr(r.reason === 'none' ? 'catLifeNoTreat' : 'hallCatSnackFailed'), 5);
+        if (r.reason === 'error' && h.took) { const l = await H.data.loadItems(); if (l) h.took(key, l.get(key) || 0); } return;
+      }
+      if (mark !== turn) return; toss = { key, until: now() + 20000, wild: c }; throwIt();
+    }
+    // (It may be eating somebody else's by now, or have walked on: then it is for the one that is about.)
+    function throwIt() {
+      const t = toss, at = Date.now(); if (now() > t.until) { toss = null; return; } const c = cats().here.includes(t.wild) && away(t.wild) < THROWN ? t.wild : nearestStrange(); if (!c || c.eating) return;
+      const spot = cats().feed({ cat: c.id, key: t.key, x: m.x, z: m.z, at }); if (!spot) return; toss = null;
+      actors.treat(null, t.key, spot); h.net().act({ type: 'cat', cat: c.id, key: t.key, x: m.x, z: m.z, at }); say(tr('catTreatAte', { cat: breed(c), item: window.hallItemName(t.key) }), 4);
+      world.across(m, spot, m.seat ? m.seat.yaw : null, [...actors.peers.values()]);
     }
     // Somebody here does so, as they say; act: { type: 'cat' | 'pet', cat: whose, key, at }. true: it was mine that was given something.
     function visitor(id, act) {
@@ -236,7 +265,14 @@
     function endMark() { marked = null; mark.classList.remove('on'); }
     function map() { if (!on() || !cat || cat.mine) return []; const c = cats(), at = c && c.where && c.where(cat.kind); return at ? [{ ...at, kind: cat.kind }] : []; }
     const homeId = () => (me.id && h.homeOf()) || '', toHome = () => { if (homeId()) h.goTo(homeId()); };
-    function bag(key) { const c = hosted(); if (c && (nearHost() || !it())) { treatHost(key); return; } if (it()) { treat(key); return; } const n = cats() && cats().nearest(m.x, m.z); if (n) h.visit(n.cat, key); else say(tr('hallCatNone'), 5); }
+    function whom() {
+      const host = hosted(); if (host && (nearHost() || !it())) return { host, line: D.fed(host.id) ? tr('catGuestFull', { name: called(host) }) : tr('catBagTo', { name: called(host) }) };
+      const own = it(), other = feeds() ? nearestStrange() : null, d = own ? away(own) : 1e9, first = other && (!own || full('treats') || (away(other) < BESIDE && away(other) < d));
+      return first ? { cat: other, line: tr('catBagTo', { name: breed(other) }) } : own ? { own, line: tr(full('treats') ? 'catBagFull' : 'catBagTo', { name: title() }) } : null;
+    }
+    function bag(key, to = whom()) {
+      if (!to) say(tr('hallCatNone'), 5); else if (to.host) treatHost(key); else if (to.own) treat(key); else treatStrange(to.cat, key);
+    }
 
     // ==================== what is on the hall ====================
     const over = make('div', 'hallct-over'), face = button({ cls: 'hallct-face', text: '' }, () => { pop(); if (h.anyOpen() || h.moving()) return; if (mode === 'card') card(); else find(); }), facePic = make('span', 'hallct-pic'), faceText = face.lastElementChild;
@@ -307,7 +343,7 @@
 
     // ==================== the buttons beside it ====================
     const b = {
-      name: button({ cls: 'h-btn', icon: 'heart', text: tr('catLifeName') }, h.sure(() => names())), treat: button({ cls: 'h-btn', icon: 'cookie', text: tr('catLifeTreat') }, h.sure(() => { if (beside && beside === hosted()) treatHost(); else treat(); })),
+      name: button({ cls: 'h-btn', icon: 'heart', text: tr('catLifeName') }, h.sure(() => names())), treat: button({ cls: 'h-btn', icon: 'cookie', text: tr('catLifeTreat') }, h.sure(() => { if (beside && beside === hosted()) treatHost(); else if (!beside || beside === it()) treat(); else treatStrange(beside); })),
       pet: button({ cls: 'h-btn', icon: 'pet', text: tr('catLifeStroke') }, h.sure(() => { if (beside && beside === hosted()) strokeHost(beside); else if (it() && beside === it()) stroke(); else if (beside) h.visit(beside); })), meet: button({ cls: 'h-btn', icon: 'cat', text: tr('catLifeMeet') }, h.sure(() => { if (beside) meet(beside.kind); })),
     };
     b.name.dataset.slot = 'wave'; b.treat.dataset.slot = 'cat'; b.pet.dataset.slot = 'pet'; b.meet.dataset.slot = 'wave'; b.treat.append(make('span', 'h-badge')); for (const k of Object.values(b)) { k.hidden = true; h.row.append(k); }
@@ -328,12 +364,15 @@
       if (!c || h.moving() || h.arranging() || away(c) > 2.3 || (h.anyOpen() && !(shown && shown.kind === 'treats')) || (picked.from && Math.hypot(m.x - picked.from.x, m.z - picked.from.z) > 0.9)) unpick();
     }
     function offer(left) {
-      const free = left > 0 && on() && !toss && !question, own = free && picked ? mineHere() : null, theirs = free && !own ? nearHost() : null; if (first !== !!theirs) { first = !!theirs; b.treat.style.order = b.pet.style.order = first ? -1 : ''; } if (theirs) return offerHost(theirs, left); const c = own || (free ? claimed() : null), mine = !!c && (!!own || away(c) < BESIDE + (b.pet.hidden ? 0 : 0.3)); let n = 0, other = null;
-      if (free && !mine && cats()) { const near = cats().nearest(m.x, m.z); if (near && near.d < (b.pet.hidden ? 1.5 : 1.8)) other = near.cat; }
-      beside = mine ? c : other; const have = mine ? stock() : [], put = (k, may) => { may = may && n < left; h.hide(k, !may); if (may) n++; };
+      const free = left > 0 && on() && !toss && !question, own = free && picked ? mineHere() : null, theirs = free && !own ? nearHost() : null; if (first !== !!theirs) { first = !!theirs; b.treat.style.order = b.pet.style.order = first ? -1 : ''; } if (theirs) return offerHost(theirs, left); const c = own || (free ? claimed() : null); let mine = !!c && (!!own || away(c) < BESIDE + (b.pet.hidden ? 0 : 0.3)), n = 0, other = null;
+      // (The one I have claimed keeps close to me: full for today, it is not to stand in the way of one that is closer still.)
+      if (mine && !own && full('treats')) { const k = nearestStrange(); if (k && away(k) < (k === beside ? 1.8 : 1.5) && away(k) < away(c) + (k === beside ? 0.3 : -0.3)) { mine = false; other = k; } }
+      if (free && !mine && !other && cats()) { const near = cats().nearest(m.x, m.z); if (near && near.d < (b.pet.hidden ? 1.5 : 1.8)) other = near.cat; }
+      const alone = !!other && !cat && !!other.kind, feed = !!other && h.member() && feeds() && strange(other); if (!alone) left = Math.min(left, 2);       // (three only where it can be claimed as well)
+      beside = mine ? c : other; const have = mine || feed ? stock() : [], put = (k, may) => { may = may && n < left; h.hide(k, !may); if (may) n++; };
       put(b.name, mine && !cat.mine && cat.trusts && cat.room); const why = mine && unfed(), may = mine && !c.eating && h.ready();
-      if (!why) put(b.treat, may); put(b.meet, !!other && !cat && !!other.kind); put(b.pet, !!beside && !beside.eating); if (why) put(b.treat, may);         // (where there is room for one only, not for the one that does nothing)
-      if (!b.treat.hidden) picture(have, !!why); return n;
+      if (mine && !why) put(b.treat, may); put(b.meet, alone); put(b.pet, !!beside && !beside.eating); if (why || !mine) put(b.treat, may || (feed && !other.eating && h.ready()));         // (where there is room for one only, not for the one that does nothing)
+      if (!b.treat.hidden) picture(have, !!why || !have.length); return n;
     }
     // Beside theirs these come first, also when mine is along: mine has them on its card. To a guest the treat is shown as well: it asks them to sign in.
     function offerHost(c, left) {
