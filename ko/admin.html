@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-162315">
-<link rel="stylesheet" href="/css/kit.css?v=20261227-162315">
-<link rel="stylesheet" href="/css/base.css?v=20261227-162315">
-<link rel="stylesheet" href="/css/admin.css?v=20261227-162315">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-164431">
+<link rel="stylesheet" href="/css/kit.css?v=20261227-164431">
+<link rel="stylesheet" href="/css/base.css?v=20261227-164431">
+<link rel="stylesheet" href="/css/admin.css?v=20261227-164431">
 </head>
 
 <body>
@@ -623,7 +623,7 @@
                 <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>선물하기</strong> — 내 간식·고양이 간식·꾸미기 아이템·그림열매를 가까이 있는 관람객에게, 작가의 방에서는 그 방의 작가에게 선물할 수 있습니다. 작가에게 보내는 선물은 자기 방이 있는 작가만 받으며, 작품이 메인 룸에 걸린 작가에게는 보낼 수 없습니다. 한 사람이 1분에 6개, 하루에 30개까지 줄 수 있습니다. 아래 "아이템 지급" 을 끄면 선물하기도 함께 꺼집니다. "DB 업데이트" 탭에서 <code>0066 hall_present</code> 를 적용하면 저절로 켜집니다. 적용하기 전에 여기서 켜면 단추만 보이고 선물은 가지 않습니다.</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallPhotos" disabled> <strong>어디서든 사진 찍기와 내 사진첩</strong> — 전시장·정원·마을·아뜰리에에서 찍은 내 캐릭터의 사진을 사진첩에 100장까지 간직하고, 아뜰리에 벽에 걸거나 곁에 있는 사람에게 건네줄 수 있습니다(찍기 하루 30장, 건네주기 하루 20번). 사진에는 본인과 본인의 고양이만 나오고, 내가 찍힌 사진만 남에게 건네거나 남의 아뜰리에에 걸 수 있습니다. 끄면 사진첩이 보이지 않을 뿐 사진은 지워지지 않으며, 이미 벽에 걸린 사진은 그대로 보입니다. 건네주려면 위의 "선물하기" 도, 아뜰리에 안에서 찍고 걸려면 "폴라로이드 사진" 도 켜져 있어야 합니다. <code>0111 photo_album</code> 을 적용하면 저절로 켜집니다.</label>
+                <label><input type="checkbox" data-setting="hallPhotos" disabled> <strong>어디서든 사진 찍기와 내 사진첩</strong> — 전시장·정원·마을·아뜰리에에서 찍은 내 캐릭터의 사진을 사진첩에 100장까지 간직하고, 아뜰리에 벽에 걸거나 곁에 있는 사람에게 건네줄 수 있습니다(찍기 하루 30장, 건네주기 하루 20번). 사진에는 본인과, 찍는 순간 그 자리에 보이는 고양이들이 나옵니다(다른 사람은 나오지 않습니다). 내가 찍힌 사진만 남에게 건네거나 남의 아뜰리에에 걸 수 있습니다. 끄면 사진첩이 보이지 않을 뿐 사진은 지워지지 않으며, 이미 벽에 걸린 사진은 그대로 보입니다. 건네주려면 위의 "선물하기" 도, 아뜰리에 안에서 찍고 걸려면 "폴라로이드 사진" 도 켜져 있어야 합니다. <code>0111 photo_album</code> 을 적용하면 저절로 켜집니다.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallNamesEnabled" disabled> <strong>손 인사와 이름 보이기</strong> — 전시장에서는 이름이 보이지 않지만, 가까이 있는 두 사람이 손 인사를 주고받으면 서로의 이름이 두 사람에게만 5초쯤 보입니다. 간식이나 선물을 받은 사람에게도 준 사람의 이름이 잠깐 보입니다. 끄면 인사하기 단추가 사라지고 이름은 보이지 않습니다. 받은 선물 카드에 준 사람의 이름을 적으려면 "DB 업데이트" 탭에서 <code>0067 hall_present_from</code> 을 적용하세요. <em>(기본: 켜짐)</em></label>
@@ -897,7 +897,10 @@
                 <label><input type="checkbox" data-setting="catGuestTreats" disabled> <strong>놀러 간 집 고양이에게 간식</strong> — 남의 아뜰리에에서 그 집에 있는 고양이에게 하루 한 번 간식을 주고, 언제든 쓰다듬을 수 있습니다. 주인은 고양이 카드에서 누가 다녀갔는지 봅니다. 알림은 보내지 않고, 주인과의 정과 기술은 바뀌지 않습니다. DB 업데이트 <code>cat_guest_treat</code>가 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다.</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="catPhotos" disabled> <strong>폴라로이드에 내 고양이도 찍기</strong> — 아뜰리에에서 사진을 찍을 때 내 고양이가 함께 있으면 안은 모습이나 곁에 앉은 모습으로 같이 찍힙니다. 찍을 때마다 뺄 수 있습니다. 이미 걸린 사진은 그대로입니다. "폴라로이드 사진"이 켜져 있어야 하고, DB 업데이트 <code>cat_photos</code>가 적용되면 스스로 켜집니다. 그 전에 켜면 벽에 걸린 사진에는 고양이가 빠집니다.</label>
+                <label><input type="checkbox" data-setting="catPhotos" disabled> <strong>사진에 고양이도 함께 찍기</strong> — 내 고양이가 함께 있으면 안은 모습이나 곁에 앉은 모습으로 같이 찍히고, 찍을 때마다 뺄 수 있습니다. 돌아다니는 고양이와 다른 회원의 고양이도 렌즈에 보이면 저절로 찍히며, 이때 고양이의 이름과 주인은 사진에 남지 않습니다. 이미 걸린 사진은 그대로입니다. "폴라로이드 사진"이 켜져 있어야 하고, DB 업데이트 <code>cat_photos</code>가 적용되면 스스로 켜집니다. 그 전에 켜면 벽에 걸린 사진에는 고양이가 빠집니다.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="atelierPhotoCats" disabled> <strong>아뜰리에 사진에 주변 고양이도</strong> — 아뜰리에에서 찍은 사진에도 놀러 간 집의 고양이와 다른 방문자의 고양이가 함께 나옵니다. 전시실·정원·마을에서는 이 옵션과 상관없이 나옵니다. "사진에 고양이도 함께 찍기"와 "어디서든 사진 찍기와 내 사진첩"이 켜져 있어야 하고, DB 업데이트 <code>photo_cats</code>가 적용되면 스스로 켜집니다. 그 전에 켜면 찍을 때는 보여도 간직한 사진에서는 빠집니다.</label>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminCatTreats">고양이가 <strong>나를 믿기까지 필요한 간식 수</strong>: 쓰다듬기도 두 번 필요합니다. 이미 믿게 된 고양이는 그대로입니다. <em>(기본: 5)</em></label>
@@ -1354,19 +1357,19 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261227-162315"></script>
-<script src="/js/i18n/ko.js?v=20261227-162315"></script>
-<script src="/js/common.js?v=20261227-162315"></script>
-<script src="/js/auth.js?v=20261227-162315"></script>
-<script src="/js/guest.js?v=20261227-162315"></script>
-<script src="/js/notifications.js?v=20261227-162315"></script>
-<script src="/js/push.js?v=20261227-162315"></script>
-<script src="/js/color-engine.js?v=20261227-162315"></script>
-<script src="/js/matching.js?v=20261227-162315"></script>
-<script src="/js/admin-fruits.js?v=20261227-162315"></script>
-<script src="/js/admin-db.js?v=20261227-162315"></script>
-<script src="/js/admin-cats.js?v=20261227-162315"></script>
-<script src="/js/admin.js?v=20261227-162315"></script>
+<script src="/js/supabase-client.js?v=20261227-164431"></script>
+<script src="/js/i18n/ko.js?v=20261227-164431"></script>
+<script src="/js/common.js?v=20261227-164431"></script>
+<script src="/js/auth.js?v=20261227-164431"></script>
+<script src="/js/guest.js?v=20261227-164431"></script>
+<script src="/js/notifications.js?v=20261227-164431"></script>
+<script src="/js/push.js?v=20261227-164431"></script>
+<script src="/js/color-engine.js?v=20261227-164431"></script>
+<script src="/js/matching.js?v=20261227-164431"></script>
+<script src="/js/admin-fruits.js?v=20261227-164431"></script>
+<script src="/js/admin-db.js?v=20261227-164431"></script>
+<script src="/js/admin-cats.js?v=20261227-164431"></script>
+<script src="/js/admin.js?v=20261227-164431"></script>
 
 </body>
 </html>

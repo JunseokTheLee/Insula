@@ -16,8 +16,9 @@
 // has written may be in a scene, and the database refuses whatever is none of { number, true/false, null, a short key }.
 // A picture that has been drawn may be remembered IN THIS BROWSER (Hall.backdrop.kept, below), nowhere else.
 //
-// WHO IS ON IT: I, and my own cat if it is with me. Nobody else, ever: other visitors and other people's cats are left out while
-// it is taken, for nobody has asked them. Pictures on the walls are there by their id, and show for as long as they are public.
+// WHO IS ON IT: I, my own cat if it is with me, and whichever other cats the camera sees at that moment (since 2026-12-27, by the user's
+// wish): those that live out of doors, and those of other people, of which only the kind, the pose and what they wear is
+// written down, neither the name nor whose they are. NO OTHER PERSON, ever: they are left out while it is taken, for nobody has asked them. Pictures on the walls are there by their id, and show for as long as they are public.
 //
 // SCENE   v 1: js/hall-atelier-plan.js, "SCENE": taken in an atelier. It stays as it is.
 //   v 2: { v: 2, look, pose, x, z, yaw, seat, cat, camera: { x, y, z, tx, ty, tz }, place }      metres of the world, not of a room's corner
@@ -25,6 +26,8 @@
 //     seat        how high I sit (H.SEAT_Y on a bench), or 0
 //     place       { kind: 'hall' | 'garden' | 'village', … }   made by Hall.backdrop.note and read by nobody but Hall.backdrop: whatever it takes
 //                 to draw what was round me then — plants as they stood, houses and yards, which works hung where, the sky.
+//                 place.cats is the one thing in it that is not the backdrop's: the other cats, CATS at most, [[kind, pose, x, y, z, yaw, neck, head,
+//                 back], …], written, checked and drawn by js/hall-atelier-still.js (rows, cleanCats). In v 1 they are scene.cats (0112).
 //                 Only what the camera saw, 4 KB at most (PLACE_BYTES), 6 KB for the whole scene (SCENE_BYTES)
 //
 // Hall.backdrop
@@ -32,7 +35,8 @@
 //                                          other people, cats, signs that are there for me only, bubbles and glowing rings are out of it
 //   .create({ THREE, renderer }) -> stage  one of its own, for a photo from anywhere: await stage.put(place) -> true, or false when there is no
 //                                          such place. Put the camera where it will be before that: what it sees is made ready first
-//   .note(world, camera) -> place          what is there now, for a scene · .clean(place) -> place | null: others have written it
+//   .note(world, camera, cats) -> place    what is there now, for a scene; cats: rows as above, the nearest first. When there is no room
+//                                          for everything the four nearest cats come before the furthest plants, the others after them · .clean(place) -> place | null: others have written it
 //   stage   scene, camera: what to put the doll and the cat into, and what to look through · draw(target | null, box): draws all of it, with the sky's
 //           colours as they were; pictures on easels and walls keep their true ones · free(x, z) · seatAt(x, z) -> { x, z, yaw, y } | null ·
 //           hidden(at, eye, y) y: how high above the floor is looked at · reach(at, az, up) -> how far off the camera may be there, az and up as
@@ -69,5 +73,5 @@
 // SITE OPTION hallPhotos (default off; 0111 switches it on, and checks it). atelierPhotos goes on deciding about ateliers.
 "use strict";
 (function (H) {
-  H.photoPlan = Object.freeze({ ALBUM: 100, TAKEN: 30, GIVEN: 20, PAGE: 24, SCENE_BYTES: 6144, PLACE_BYTES: 4096, PLACES: Object.freeze(['hall', 'garden', 'village']) });
+  H.photoPlan = Object.freeze({ ALBUM: 100, TAKEN: 30, GIVEN: 20, PAGE: 24, SCENE_BYTES: 6144, PLACE_BYTES: 4096, CATS: 8, PLACES: Object.freeze(['hall', 'garden', 'village']) });
 })(window.Hall);

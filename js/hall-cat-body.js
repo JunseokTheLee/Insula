@@ -21,7 +21,11 @@
 //   body.rest('eat')               a treat 0.35 m before it: 0.7 s of sniffing, then a bite every 0.55 s until the next rest
 //   create({ THREE, kind, posed: true })          one that keeps still for a photograph (js/hall-atelier-still.js): the same picture for everybody, every
 //                                  time. Of the above it has root, at, look (its head turns there at once), wear, update, dispose; and
-//   body.pose(name, now)           'sit' | 'stand' | 'held' (in somebody's arms) | 'lap', taken up in 0.3 s, or now
+//   body.pose(name, now)           'sit' | 'stand' | 'held' (in somebody's arms) | 'lap', taken up in 0.3 s, or now; for a cat that happens to be
+//                                  there one of Hall.catBody.STILLS. It looks at nobody while it sleeps. update(dt, clock, away) with `away`:
+//                                  the plainer model from as far as ever
+//   body.still                     for one that is not posed: which of STILLS comes nearest to what it is doing now
+//   Hall.catBody.knows(kind)       there is such a cat: one of the kinds, or 'hall0' … 'hall7', the hall's cats of December
 //   Hall.catBody.picture(kind, size, wear) -> canvas      empty at first; canvas.ready: a promise, once it is drawn
 //   Hall.catBody.ready(THREE, kind) -> Promise    its coat and its shape beforehand, in portions of a few ms: await it, then create()
 //   Hall.catBody.warm(THREE, kind) makes a kind ready before it is seen: its coat takes a moment to paint
@@ -658,12 +662,18 @@
   // Everything that is made once of a kind and kept: two models, a coat.
   const wardrobe = new Map();
   function* making(THREE, key) {
+    if (OLD.includes(key)) {
+      const { mesh, bones } = model(THREE, COATS[OLD.indexOf(key)]), geo = mesh.geometry; mesh.skeleton.dispose(); geo.userData.shared = true;
+      return { key, k: SHAPE, S: PLAIN, near: geo, far: geo, rest: bones.map(b => b.position.toArray()), material: mesh.material, map: null };
+    }
     const k = LOOKS[key], coat = yield* paint(k); yield; const fine = shaped(THREE, k, FINE); yield; const rough = shaped(THREE, k, ROUGH); yield;
     const map = new THREE.CanvasTexture(coat); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; map.userData = { shared: true };
     const material = fluff(THREE).clone(); material.onBeforeCompile = fluff(THREE).onBeforeCompile; material.map = map; material.userData = { shared: true };
     return { key, k, S: k.shape, near: fine.geo, far: rough.geo, rest: fine.rest, material, map };
   }
-  const known = kind => (LOOKS[kind] ? kind : 'cheese');
+  // The hall's cats of December are kinds as well, for photographs only: 'hall' and the number of their coat.
+  const OLD = COATS.map((_, i) => 'hall' + i), knows = kind => typeof kind === 'string' && (Object.prototype.hasOwnProperty.call(LOOKS, kind) || OLD.includes(kind));
+  const known = kind => (knows(kind) ? kind : 'cheese');
   // At once, in one go: a phone needs some 100 ms for it.
   function warm(THREE, kind) {
     const key = known(kind); if (!wardrobe.has(key)) { const g = making(THREE, key); let r = g.next(); while (!r.done) r = g.next(); wardrobe.set(key, r.value); } return wardrobe.get(key);
@@ -887,7 +897,12 @@
   let born = 0;
 
   // How it holds still for a photograph: awake, and pleased with whoever it stands beside.
-  const STILL = { __proto__: null, sit: POSES.sit, stand: POSES.glad, held: POSES.held, lap: { ...POSES.loaf, tyaw: 0.6 } };
+  const STILL = { __proto__: null, sit: POSES.sit, stand: POSES.glad, held: POSES.held, lap: { ...POSES.loaf, tyaw: 0.6 },
+    // …and one that happens to be there, just as it is:
+    loaf: POSES.loaf, sleep: POSES.flat, curl: CURLED[1], stretch: POSES.stretch, watch: POSES.watch, eat: POSES.eat, walk: POSES.stand, leap: POSES.leap, belly: POSES.belly, tall: POSES.tall, paw: POSES.sit };
+  const STILLS = Object.freeze(Object.keys(STILL).filter(k => k !== 'held' && k !== 'lap')), SHUT = new Set(['sleep', 'curl', 'stretch', 'eat']);
+  // In the middle of a trick: which, and how many seconds into it. Tricks that look like one of these, or like nothing in particular.
+  const MIDST = { belly: ['belly', 2.6], tall: ['stand', 1.6], paw: ['paw', 1.4] }, ALIKE = { belly: 'belly', stand: 'tall', dance: 'tall', paw: 'paw', highfive: 'paw' };
 
   function create({ THREE, kind, posed = false }) {
     const made = warm(THREE, kind), { S, k: look } = made, P = puppetOf(THREE), { pose, more, blink } = P, seed = 977 * (hash(made.key + '|' + born++) % 9973 + 1), side = seed & 1 ? 1 : -1;
@@ -1025,7 +1040,10 @@
     // Nothing left to chance: no breath, no blink, and its head where it looks.
     let stance = posed ? { name: 'sit', k: 1 } : null;
     function still(dt) {
-      const s = stance; become(pose, STILL[s.name]); pose.eye = 1; more.breath = more.earL = more.earR = more.flick = 0; shade.visible = s.name === 'sit' || s.name === 'stand';
+      const s = stance; become(pose, STILL[s.name]); more.breath = more.earL = more.earR = more.flick = 0; shade.visible = s.name !== 'held' && s.name !== 'lap' && s.name !== 'leap'; Object.assign(extNew, NONE);
+      if (s.name === 'walk') { pose.hy -= 0.008; pose.tpitch += 0.15; P.paces(0.2, 1, STRIDE * short, 1, 0, P.PHASE); } else if (s.name === 'eat') REST.eat(1.2);
+      const m = MIDST[s.name]; if (m) { const A = ACTS[m[0]]; become(pose, A.over ? POSES.sit : POSES.stand); ctx.k = ctx.way = 1; A.pose(m[1], ctx); }
+      Object.assign(ext, extNew); pose.eye = SHUT.has(s.name) ? 0 : 1;
       if (eyes) {
         const body = at.yaw + pose.twist + pose.bend / 2, d = Math.hypot(eyes.x - at.x, eyes.z - at.z); pose.hroll *= 0.3;
         pose.hyaw = clamp(turnTo(d < 0.05 ? body : heading(at.x, at.z, eyes.x, eyes.z), body), -1.1, 1.1); pose.hpitch = clamp(Math.atan2(eyes.y - at.y - pose.y - 0.15, Math.max(0.25, d)), -0.6, 0.55) * 0.8;
@@ -1036,7 +1054,7 @@
 
     // ---------- every frame ----------
     function update(dt, clock, away = 0) {
-      if (stance) { still(clamp(dt || 0, 0, 0.1)); return; }
+      if (stance) { if (away > NEARBY !== rough) { rough = !rough; mesh.geometry = rough ? bare.far : bare.near; } still(clamp(dt || 0, 0, 0.1)); return; }
       dt = clamp(Number.isFinite(dt) ? dt : 0.016, 0, 0.5); t += dt; due += dt; far = away > ((H.catPlan && H.catPlan.FAR) || 14);
       const plain = away > NEARBY + (rough ? 0 : 0.6); if (plain !== rough) { rough = plain; mesh.geometry = rough ? bare.far : bare.near; }
       if (!hop) { root.position.set(at.x, at.y, at.z); root.rotation.y = at.yaw + ext.turn; } if (far && due < 0.11 && !hop) return;
@@ -1059,6 +1077,7 @@
     const V = new THREE.Vector3(), anchors = new Map();
     const body = {
       kind: made.key, root, group: root, at, onSound: null, get state() { return state; }, get busy() { return !!(hop || act); },
+      get still() { const on = act && act.on && act.key; return on ? ALIKE[on] || (STILL[act.A.over] ? act.A.over : 'stand') : hop ? 'leap' : moving > 0.05 ? 'walk' : how; },
       go(v) { speed = Math.max(0, Number(v) || 0); }, rest, jump,
       play, mood, stop() { if (act) finish(true); },
       pose(name, quick = false) { if (!stance || !STILL[name] || (name === stance.name && (stance.k === 1 || !quick))) return; change(1); stance = { name, k: quick ? 1 : 0 }; },
@@ -1081,7 +1100,7 @@
     draw(); body.mesh = mesh; return body;
   }
 
-  H.catBody = { create, warm, ready, picture, LOOKS, parts: { model, soft, mix, between, puppet, POSES, FIELDS, CURLED, ROUSED, become, blend, stepTo, COATS, HEAD, CHEST, MID, TURN_R, TURN_REACH, STRIDE } };
+  H.catBody = { create, warm, ready, picture, knows, STILLS, LOOKS, parts: { model, soft, mix, between, puppet, POSES, FIELDS, CURLED, ROUSED, become, blend, stepTo, COATS, HEAD, CHEST, MID, TURN_R, TURN_REACH, STRIDE } };
 
   // ==================== its picture ====================
   // For cards, lists and the map: it sits, a little turned, on nothing at all. Worked out here and not
