@@ -149,16 +149,27 @@ a.admin-target-label:hover{text-decoration:underline;text-underline-offset:3px;}
 .admin-member .admin-target-label{flex:1 1 auto;min-width:0;padding-block:3px;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .admin-member-date{flex:0 0 auto;margin-left:auto;color:var(--h-ink-2);font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap;}
 
-/* ---------- fruits for an admin ---------- */
-.admin-fruit-pick{display:flex;flex-wrap:wrap;gap:14px 12px;margin:4px 0 20px;}
+/* ---------- picture fruits for a member (js/admin-fruits.js) ---------- */
+.admin-fruit-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px 12px;margin:4px 0 8px;}
 .admin-fruit-pick:empty{display:none;}
-.admin-fruit-pick .admin-select{width:100%;max-width:420px;}
-.admin-fruit-who.admin-fruit-who{--face:#fdeed2;gap:11px;min-width:0;max-width:100%;min-height:58px;padding:7px 20px 7px 9px;border-radius:20px;text-align:left;}
-.admin-fruit-who[aria-pressed="true"]{--face:var(--h-butter);--lip:var(--h-butter-lip);}
+.admin-fruit-for{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin:4px 0 8px;outline-offset:6px;border-radius:20px;}
+.admin-fruit-for:focus:not(:focus-visible){outline:none;}
+.admin-fruit-card{display:flex;align-items:center;gap:13px;min-width:0;max-width:100%;padding:12px 24px 12px 14px;border-radius:20px;background:var(--h-butter);box-shadow:0 3px 0 var(--h-butter-lip);color:var(--h-ink);}
+.admin-fruit-card .mini-avatar{flex:none;width:52px;height:52px;font-size:21px;background:var(--h-milk);}
+.admin-fruit-card .admin-fruit-name{font-size:18px;}
+.admin-fruit-count{display:flex;flex-wrap:wrap;gap:12px 10px;margin:4px 0 24px;}
+.admin-fruit-count .h-tab{min-width:74px;justify-content:center;font-variant-numeric:tabular-nums;}
+.admin-fruit-count .h-tab[aria-pressed="true"]{--face:var(--h-butter);--lip:var(--h-butter-lip);}
+.admin-fruit-count .h-tab:disabled{opacity:.5;cursor:default;pointer-events:none;}
+@media (max-width:640px){.admin-fruit-count{display:grid;grid-template-columns:repeat(3,1fr);}}
+.admin-fruit-top{display:flex;align-items:center;gap:6px;min-width:0;}
+.admin-fruit-top .admin-badge{flex:none;}
+.admin-fruit-who.admin-fruit-who{--face:#fdeed2;justify-content:flex-start;gap:11px;min-width:0;max-width:100%;min-height:58px;padding:7px 20px 7px 9px;border-radius:20px;text-align:left;}
 .admin-fruit-who:disabled{opacity:.6;cursor:default;pointer-events:none;}
 .admin-fruit-who .mini-avatar{width:40px;height:40px;font-size:17px;background:var(--h-milk);}
 .admin-fruit-words{display:flex;flex-direction:column;gap:3px;min-width:0;}
-.admin-fruit-name{--font:var(--h-plain);overflow:hidden;text-overflow:ellipsis;font-size:15px;font-weight:600;}
+.admin-fruit-words > .admin-fruit-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.admin-fruit-name{--font:var(--h-plain);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:600;}
 .admin-fruit-n{--font:var(--h-plain);font-size:13.5px;font-variant-numeric:tabular-nums;}
 
 /* ---------- claimed cats ---------- */

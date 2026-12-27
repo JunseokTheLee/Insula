@@ -746,97 +746,8 @@ async function loadAdminAdmins() {
   for (const p of data || []) {
     list.appendChild(adminMemberRow(p, { badge: p.id === me.id ? tr('adminYou') : '' }));
   }
-  adminFruits.admins = data || [];
-  await loadAdminFruits();
+  if (typeof loadAdminFruits === 'function') await loadAdminFruits(data || []); // admin-fruits.js
 }
-
-// ---------- picture fruits for an admin (supabase/updates/0074_admin_add_fruits.sql) ----------
-// One admin is chosen, a press adds 100. Who may, for whom, and how many is
-// decided by admin_add_fruits; nothing is counted here.
-// tickets: for each admin the ticket of a press whose answer never came. The
-// next press for them sends the same one, so it cannot add a second hundred.
-const ADMIN_FRUIT_BUTTONS = 6; // up to so many faces side by side, more in a list
-const adminFruits = { admins: [], have: new Map(), chosen: null, by: null, busy: false, ready: false, tickets: new Map() };
-function adminFruitTicket() {
-  if (crypto.randomUUID) return crypto.randomUUID();
-  const b = crypto.getRandomValues(new Uint8Array(16)); b[6] = b[6] & 15 | 64; b[8] = b[8] & 63 | 128;
-  return [...b].map(x => x.toString(16).padStart(2, '0')).join('').replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5');
-}
-async function loadAdminFruits() {
-  const { data, error } = await sb.rpc('admin_fruit_wallets');
-  const missing = isSchemaMismatchError(error);
-  if (error && !missing) { console.error('admin_fruit_wallets error:', error); toast(tr('adminLoadError')); }
-  adminFruits.ready = !error && !!data.on;
-  adminFruits.have = new Map(((data && data.admins) || []).map(a => [a.id, a.have]));
-  adminShow('adminFruitsUnavailable', missing);
-  adminShow('adminFruitsOff', !error && !data.on);
-  // Oneself to begin with; a choice stays when the page is only refreshed.
-  if (adminFruits.by !== me.id || !adminFruits.have.has(adminFruits.chosen)) {
-    adminFruits.by = me.id;
-    const first = adminFruits.admins.find(p => p.id === me.id) || adminFruits.admins[0];
-    adminFruits.chosen = first ? first.id : null;
-  }
-  renderAdminFruits();
-}
-function renderAdminFruits() {
-  const { admins, have, chosen, busy, ready } = adminFruits;
-  const pick = document.getElementById('adminFruitsPick'), rows = admins.filter(p => have.has(p.id));
-  if (!pick) return;
-  const nameOfAdmin = p => p.username || p.name || tr('adminNoUsername');
-  const choose = id => { adminFruits.chosen = id; document.getElementById('adminFruitsDone').textContent = ''; renderAdminFruits(); };
-  const focused = pick.contains(document.activeElement);
-  pick.innerHTML = '';
-  if (rows.length > ADMIN_FRUIT_BUTTONS) {
-    const sel = document.createElement('select');
-    sel.className = 'admin-select'; sel.disabled = busy; sel.setAttribute('aria-label', pick.getAttribute('aria-label'));
-    for (const p of rows) sel.add(new Option(`${nameOfAdmin(p)} — ${tr('adminFruitsHave', { n: adminNum(have.get(p.id)) })}`, p.id, false, p.id === chosen));
-    sel.onchange = () => choose(sel.value);
-    pick.appendChild(sel);
-    if (focused) sel.focus();
-  } else {
-    for (const p of rows) {
-      const b = document.createElement('button'), face = document.createElement('span'), words = document.createElement('span');
-      const name = document.createElement('span'), n = document.createElement('span');
-      b.type = 'button'; b.className = 'h-tab admin-fruit-who'; b.disabled = busy; b.setAttribute('aria-pressed', String(p.id === chosen));
-      face.className = 'mini-avatar'; face.setAttribute('aria-hidden', 'true');
-      if (p.avatar_url) { const img = document.createElement('img'); img.src = cdnUrl(p.avatar_url); img.alt = ''; face.appendChild(img); }
-      else face.textContent = nameOfAdmin(p).trim().charAt(0).toUpperCase();
-      name.className = 'admin-fruit-name'; name.textContent = nameOfAdmin(p) + (p.id === me.id ? ` (${tr('adminYou')})` : '');
-      n.className = 'admin-fruit-n'; n.textContent = tr('adminFruitsHave', { n: adminNum(have.get(p.id)) });
-      words.className = 'admin-fruit-words'; words.append(name, n);
-      b.append(face, words);
-      b.onclick = () => choose(p.id);
-      pick.appendChild(b);
-      if (focused && p.id === chosen) b.focus();
-    }
-  }
-  document.getElementById('adminFruitsAddBtn').disabled = busy || !ready || !have.has(chosen);
-}
-async function addAdminFruits() {
-  const id = adminFruits.chosen, p = adminFruits.admins.find(a => a.id === id), said = document.getElementById('adminFruitsDone');
-  if (adminFruits.busy || !adminFruits.ready || !p) return;
-  const add = document.getElementById('adminFruitsAddBtn'), focused = document.activeElement === add;
-  adminFruits.busy = true; said.textContent = tr('adminFruitsWorking'); renderAdminFruits();
-  if (!adminFruits.tickets.has(id)) adminFruits.tickets.set(id, adminFruitTicket());
-  let data = null, error = null;
-  try { ({ data, error } = await sb.rpc('admin_add_fruits', { p_ticket: adminFruits.tickets.get(id), p_user: id })); } catch (e) { error = e; }
-  adminFruits.busy = false;
-  if (error) console.error('admin_add_fruits error:', error);
-  else adminFruits.tickets.delete(id);
-  if (data && data.ok) {
-    adminFruits.have.set(id, data.have);
-    said.textContent = tr('adminFruitsDone', { name: p.username || p.name || tr('adminNoUsername'), added: adminNum(data.added), n: adminNum(data.have) });
-    renderAdminFruits();
-    if (adminTabsLoaded.has('log')) loadAdminLog();
-  } else {
-    // An error with a code is the database's own: it has undone everything.
-    said.textContent = tr(error ? (error.code ? 'adminFruitsFailed' : 'adminFruitsUnsure') : data.reason === 'notadmin' ? 'adminFruitsNotAdmin' : 'adminFruitsFailed');
-    // Switched off, no admin any more …: show how things are now.
-    if (error) renderAdminFruits(); else await loadAdminAdmins();
-  }
-  if (focused && document.activeElement === document.body) add.focus(); // a locked button loses it
-}
-document.getElementById('adminFruitsAddBtn')?.addEventListener('click', () => addAdminFruits().catch(err => console.error('admin add fruits error:', err)));
 
 // ---------- usage (DB / Storage) ----------
 // admin_usage_stats() (supabase_mosaic_server_matching.sql §5) reads the
@@ -1981,9 +1892,8 @@ function showAdminTab(name) {
   document.querySelectorAll('.admin-panel').forEach(panel => { panel.hidden = panel.dataset.panel !== name; });
   if (name === 'settings') showAdminGroup((location.hash || '').split('/')[1]);
   if (adminTabsLoaded.has(name)) {
-    // 0074 may have been applied, or fruits switched on, on another tab meanwhile.
-    if (name === 'members' && adminFruits.admins.length && !adminFruits.ready && !adminFruits.busy) loadAdminFruits().catch(err => console.error('admin fruits load error:', err));
-    if (name === 'members' && typeof loadAdminCats === 'function' && !adminCats.ready) loadAdminCats().catch(err => console.error('admin cats load error:', err)); // (the same for 0106)
+    if (name === 'members' && typeof recheckAdminFruits === 'function') recheckAdminFruits();
+    if (name === 'members' && typeof loadAdminCats === 'function' && !adminCats.ready) loadAdminCats().catch(err => console.error('admin cats load error:', err)); // 0106 may have been applied on another tab meanwhile.
     return;
   }
   adminTabsLoaded.add(name);

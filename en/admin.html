@@ -155,7 +155,7 @@
                 <tr data-flow="in atelier"><th scope="row">First present of the atelier</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in sell"><th scope="row">Furniture traded in</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in present"><th scope="row">Presents from others</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
-                <tr data-flow="in admin"><th scope="row">Added by an admin</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in admin"><th scope="row">Given by an admin</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in other" hidden><th scope="row">Something else<small class="admin-flow-words"></small></th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
               </tbody>
             </table></div>
@@ -170,7 +170,7 @@
               </tbody>
             </table></div>
             <h3 class="admin-flow-h">How many they earn in a day</h3>
-            <p class="admin-help">The average of the days on which somebody earned any. Only what is earned by playing counts, not what has been given (first presents, trading in, presents, added by an admin); today is left out because it is not over.</p>
+            <p class="admin-help">The average of the days on which somebody earned any. Only what is earned by playing counts, not what has been given (first presents, trading in, presents, given by an admin); today is left out because it is not over.</p>
             <div class="admin-chart admin-mini admin-flow"><table>
               <thead><tr><th scope="col">Earned in a day</th><th scope="col" class="num">Members</th><th scope="col" class="num">Share</th></tr></thead>
               <tbody>
@@ -352,13 +352,36 @@
         </section>
 
         <section class="admin-section" id="adminFruitsSection">
-          <h2 class="play-kicker"><span class="hi hi-fruit" aria-hidden="true"></span>Add picture fruits</h2>
-          <p class="admin-help">Choose one admin and add picture fruits, <strong>100 at a time</strong>. You can choose yourself; other members cannot be given any here. They buy atelier furniture like any others, and the "Log" tab keeps who added them for whom.</p>
-          <p class="admin-help admin-settings-unavailable" id="adminFruitsUnavailable" style="display:none;">Not available yet — apply <code>0074 admin_add_fruits</code> on the "DB updates" tab.</p>
-          <p class="admin-help admin-settings-unavailable" id="adminFruitsOff" style="display:none;">Picture fruits are switched off, so none can be added — turn on the garden and picture fruits under <strong>Our Garden</strong> in "Site options".</p>
-          <div class="admin-fruit-pick" id="adminFruitsPick" role="group" aria-label="The admin who gets them"></div>
+          <h2 class="play-kicker"><span class="hi hi-fruit" aria-hidden="true"></span>Give picture fruits</h2>
+          <p class="admin-help">Choose one member and give them picture fruits: an artist, a member, or yourself. An admin’s own fruits stay as they are. The member gets a notification, and the next time they enter the hall a present card with the admin’s name. The "Log" tab keeps who gave how many to whom.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminFruitsUnavailable" style="display:none;">Members cannot be given any yet — apply <code>0108 admin_fruit_gift_member</code> on the "DB updates" tab.<span id="adminFruitsOld" style="display:none;"> Until then admins can be given 100 at a time.</span></p>
+          <p class="admin-help admin-settings-unavailable" id="adminFruitsOff" style="display:none;">Picture fruits are switched off, so none can be given — turn on the garden and picture fruits under <strong>Our Garden</strong> in "Site options".</p>
+          <h3 class="admin-subhead">Who gets them</h3>
+          <div id="adminFruitsFind" hidden>
+            <div class="admin-toolbar" id="adminFruitsSearchRow">
+              <label class="admin-field admin-field-grow"><span class="sr-only">Find a member by name</span>
+                <input type="search" class="hi-search" id="adminFruitsSearch" placeholder="Find a member by name" maxlength="60" autocomplete="off">
+              </label>
+            </div>
+            <div class="admin-fruit-pick" id="adminFruitsPick" role="group" aria-label="Choose who gets them"></div>
+            <p class="empty-note admin-empty" id="adminFruitsEmpty" style="display:none;">No member with a name like that.</p>
+            <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminFruitsMoreBtn" style="display:none;">Show more</button></div>
+          </div>
+          <div class="admin-fruit-for" id="adminFruitsFor" tabindex="-1" hidden>
+            <div class="admin-fruit-card" id="adminFruitsForWho"></div>
+            <button type="button" class="h-btn small admin-btn" id="adminFruitsOtherBtn">Choose somebody else</button>
+          </div>
+          <h3 class="admin-subhead">How many</h3>
+          <div class="admin-fruit-count" id="adminFruitsCount" role="group" aria-label="How many">
+            <button type="button" class="h-tab" data-n="5" aria-pressed="false" disabled>5</button>
+            <button type="button" class="h-tab" data-n="10" aria-pressed="true" disabled>10</button>
+            <button type="button" class="h-tab" data-n="30" aria-pressed="false" disabled>30</button>
+            <button type="button" class="h-tab" data-n="50" aria-pressed="false" disabled>50</button>
+            <button type="button" class="h-tab" data-n="100" aria-pressed="false" disabled>100</button>
+            <button type="button" class="h-tab" data-n="300" aria-pressed="false" disabled>300</button>
+          </div>
           <div class="admin-toolbar">
-            <button type="button" class="h-btn small main admin-btn" id="adminFruitsAddBtn" disabled><span class="hi hi-fruit" aria-hidden="true"></span>Add 100 picture fruits</button>
+            <button type="button" class="h-btn main" id="adminFruitsGiveBtn" disabled><span class="hi hi-gift" aria-hidden="true"></span>Give them</button>
             <span class="admin-help" id="adminFruitsDone" role="status"></span>
           </div>
         </section>
@@ -1219,6 +1242,7 @@
 <script src="/js/push.js?v=20261227-140949"></script>
 <script src="/js/color-engine.js?v=20261227-140949"></script>
 <script src="/js/matching.js?v=20261227-140949"></script>
+<script src="/js/admin-fruits.js?v=20261227-140949"></script>
 <script src="/js/admin-db.js?v=20261227-140949"></script>
 <script src="/js/admin-cats.js?v=20261227-140949"></script>
 <script src="/js/admin.js?v=20261227-140949"></script>
