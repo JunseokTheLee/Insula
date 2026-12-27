@@ -26,6 +26,7 @@
 //   Hall.catNose  hall-cat-nose.js my own cat scents the parcels of Hall.treasure and goes ahead to them
 //   Hall.catWear  hall-cat-wear.js what a cat can wear: thirty things, for hall-cat-body.js alone
 //   Hall.cats     hall-cat.js      a few cats that wander from room to room, rest, nap, eat treats and are stroked
+//   Hall.catFruits hall-cat-fruits.js my cat fetches ripe picture fruits from my plants once a day; its other files: js/hall-cat-plan.js
 //   Hall.flowers  hall-flowers.js  flowers standing under the artworks
 //   Hall.powers   hall-treasure.js what a snack helps with meanwhile; Hall.treasure: the little parcels it lets one find
 //   Hall.stay     hall-stay.js     the surprise boxes for whoever has spent a while here today

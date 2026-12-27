@@ -971,6 +971,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   catHungrySteps: 0,
   // A cat that has learnt enough goes ahead to the little parcels a snack lets one find (js/hall-cat-nose.js). Needs no SQL
   catNose: true,
+  // …and 0118_cat_fruits.sql this: once a day my cat brings ripe picture fruits from my plants.
+  catFruits: false,
 });
 // "#RRGGBB" + opacity in percent → "rgba(r,g,b,a)", or null when the colour
 // is not a valid hex (the caller then keeps its CSS default).

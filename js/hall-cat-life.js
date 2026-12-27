@@ -537,7 +537,7 @@
         const l = learnt.filter(t => t.sort === sort); if (!l.length) continue; const box = make('div', 'hallct-tricks'); box.append(make('small', '', tr(sort === 'charm' ? 'catLifeCharms' : 'catLifeSkills')));
         for (const t of l) box.append(button({ cls: `h-tab ${sort}`, text: P.say(t) }, chosen(() => show(t.key)))); can.append(box);
       }
-      can.append(make('p', 'hallct-soft', tr(!learnt.length ? 'catLifeCanNone' : here ? 'catLifeCanTap' : 'catLifeCanFar')));
+      can.append(make('p', 'hallct-soft', tr(!learnt.length ? 'catLifeCanNone' : here ? 'catLifeCanTap' : 'catLifeCanFar'))); if (H.catFruits && H.catFruits.on(settings)) can.append(make('p', 'hallct-soft', tr('catFruitsCan')));
       if (H.catNose && H.catNose.can(cat, settings)) can.append(note(tr('catNoseCan'), 'sparkle'));
       open('mine', title(), own, top(cat.kind, dressed(cat), wants && wants.line ? tr('catLifeWish', { line: wants.line }) : tr(here ? 'catLifeWithMe' : 'catLifeAtHome'), P.say(P.kind(cat.kind))), act, hungers() && note(belly(), 'cookie'), visits(), care, care && line, can, row(button({ cls: 'h-btn small soft', icon: 'pencil', text: tr('catLifeRename') }, () => { pop(); names(); })));
     }

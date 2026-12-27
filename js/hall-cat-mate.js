@@ -19,6 +19,9 @@
 //   mates.task · mates.take(name) -> bool · mates.free(name)      who is moving it just now: 'walk' (js/hall-cat-walk.js shows a way), 'nose' (js/hall-cat-nose.js),
 //                           'fetch', or null. take: true, and it is mine to move until mates.task says another name: then hands off, lead(null) included
 //   mates.sniff({ x, z }) -> bool     its nose to the floor, then up toward there: on its own feet, when it is doing nothing else
+//   mates.errand(steps) -> bool   it is off for something of its own (js/hall-cat-fruits.js), if it has nothing else in mind: steps as below, carried out
+//                           wherever I go meanwhile. mates.mine.doing is 'errand' as long as nothing has come between
+//   mates.beside(r) · mates.stands(x, z) · mates.unseen({ x, z })      a place for it beside me; whether a cat can stand there; whether it is off my screen
 //   mates.host              the cat that lives in the atelier I am visiting, or null
 //   mates.still()           how the cats of the others are just now, for a photograph (as cats.still in js/hall-cat.js). One that is in somebody's
 //                           arms or on their lap sits where they are: they themselves are on no picture but their own
@@ -391,8 +394,8 @@
         if (m.steps.length) carryOut(m, dt); else if (!calmed || !m.mine) live(m, person); else if (!m.down) { m.doing = 'wait'; m.v = 0; b.rest('sit'); b.look(person.x, 0.7, person.z); } return;
       }
       const d = dist(m, person);
-      if (d > LOST + (m.leads && !m.leads.astray ? 4 : 0) || m.lost > STUCK) { m.lost = 0; turnUp(m, person); m.t = 0; return; }
-      if (m.steps.length) { if ((person.walking && dist(m, person) > 1.7 && m.doing !== 'call') || (m.doing === 'show' && !at(person))) { drop(m); b.rest('stand'); } else { carryOut(m, dt); return; } }
+      if (d > LOST + (m.doing === 'errand' ? 40 : m.leads && !m.leads.astray ? 4 : 0) || m.lost > STUCK) { m.lost = 0; turnUp(m, person); m.t = 0; return; }
+      if (m.steps.length) { if ((person.walking && dist(m, person) > 1.7 && m.doing !== 'call' && m.doing !== 'errand') || (m.doing === 'show' && !at(person))) { drop(m); b.rest('stand'); } else { carryOut(m, dt); return; } }
       if (m.leads) { lead(m, person, dt); return; }
       tag(m, person, dt); m.whim -= dt; if (m.whim < 0 && m.doing === 'wait' && !m.path) { m.whim = pause(m); if (idle(person)) { if (m.mine) whim(m, person); else if (Math.random() < 0.5) b.mood(any(['glad', 'curious', 'sleepy'])); } }
     }
@@ -478,6 +481,7 @@
       if (key === 'hello') { const other = nextCat(m, me); if (!other) return false; show(m, me, key, { other }); return true; } if ((key === 'admire' || key === 'pose') && !me.art) { plan(m, 'show', [{ play: key, at: () => faceOf(me) }]); return true; }
       show(m, me, lapsit ? 'lap' : key, { then: () => { m.whim = Math.max(m.whim, 25); tell(m, lapsit ? 'lap' : key, true); } }); return true;
     }
+    function errand(steps) { const m = ready(); if (!m || m.nest || m.meal || m.pet || m.leads || m.down || m.body.busy || m.steps.length || m.doing !== 'wait' || atHome(m)) return false; plan(m, 'errand', steps); return true; }
     function down() { if (!mine || !mine.nest || mine.nest.back) return; put(mine); tell(mine, 'come', true); }
     // A hand on it: one that sleeps or lies up on something stays as it is, any other comes to my knee.
     // For somebody else it may be anywhere as I see it: then it comes all the way. A second hand joins the first, and it stays for both.
@@ -530,7 +534,7 @@
         const o = m.nest && !m.nest.back ? m.nest.o : null, b = m.body.at, wear = { ...(m.cat.wear || {}) }; if (!o) return { kind: m.cat.kind, pose: m.body.still === 'held' ? 'stand' : m.body.still, x: b.x, y: b.y, z: b.z, yaw: b.yaw, wear };
         return o === me ? null : { kind: m.cat.kind, pose: 'sit', x: o.x, y: o.seat ? H.SEAT_Y : 0, z: o.z, yaw: o.yaw, wear };
       }).filter(Boolean),
-      set, others: of, heard, tapped, enter, leave, update, call, trick, pet, feed, play, put: down, near: () => !!ready() && dist(mine, me) < NEAR, stay, mood(key) { const m = ready(); if (m) m.body.mood(key); },
+      errand, beside: r => beside(mine, me, r), stands: (x, z) => isFree(x, z), unseen: q => hidden(q), set, others: of, heard, tapped, enter, leave, update, call, trick, pet, feed, play, put: down, near: () => !!ready() && dist(mine, me) < NEAR, stay, mood(key) { const m = ready(); if (m) m.body.mood(key); },
       lead(to) { if (!mine) return; const l = mine.leads; if (!to) { mine.leads = null; mine.wait = null; if (!mine.pet && !mine.steps.length) mine.path = null; return; } if (l && Math.hypot(l.x - to.x, l.z - to.z) < 0.05) return; const q = keep(to.x, to.z); mine.leads = { x: q.x, z: q.z, firm: !!to.firm, there: false, waits: 0, astray: false }; if (mine.steps.length && mine.doing !== 'call') drop(mine); mine.path = null; },
       home() { home = null; },
       get debug() { return { others, hosts, get own() { return own; }, get home() { return home; }, whim(key) { if (mine) { if (key) show(mine, me, key, { own: true, other: nextCat(mine, me) }); else mine.whim = 0; } }, clear, isFree, root, live: (m, what) => live(m, me, what) }; },

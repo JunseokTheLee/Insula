@@ -543,6 +543,7 @@
       load, moved, withRooms, room: id => (on && P.zoneOf(id) ? roomNo(P.zoneOf(id)) : null), before, enter, leave, wants, soak, tap, heard, onCan, find,
       wear() { if (on) wear(); },
       get on() { return on; }, get quilt() { return quilt; }, get zone() { return zone; }, get village() { return village(); }, get home() { return home; }, get seconds() { return clamp(Number(paint.seconds) || 5, 1, 60); }, get of() { return on ? of() : 0; }, get paint() { return paint; }, get first() { return first; }, get plants() { return list; },
+      get bears() { return bears; }, get lot() { return myLot(); }, restock() { if (card) showCard(); },          // (js/hall-cat-fruits.js)
       get carrying() { return carry; }, get box() { return box; }, get holding() { return planting || !!carry || !!pouring; }, get pouring() { return !!pouring; }, putDown() { if (carry) carrying(null); if (planting) plan(false); },
       get beheld() { return beheld; }, offer(may) { if (hereGo) { const q = may && carry && !pouring ? here2() : null; h.hide(hereGo, !q); if (carry) { if (bears) bears.offer(false); return !!q; } } return !!bears && bears.offer(may && !!zone && !planting && !pouring && !gathering); },
       get busy() { return !!pouring || !!trip || (!!zone && ((!!life && !!life.lively) || (!!ring && !!ring.lively))); }, get isOpen() { return (!!ui && ui.isOpen) || (!!map && map.isOpen) || (!!box && box.isOpen); }, get map() { return map; },

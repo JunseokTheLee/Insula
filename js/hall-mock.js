@@ -85,6 +85,7 @@
 //                      &fullcat: mine is out with me and has had all its treats; it takes &hungry=20 steps instead of 300 until it can have one more
 //                      (updates/0117_cat_hungry.sql); &nohungry: that has not been applied
 //                      &nonose: it scents no parcels (js/hall-cat-nose.js); otherwise from three tricks on: Hall.mockCat({ care: 10 }) is two of them, 20 three, 80 eight
+//                      &nocatfruits: 0118 has not been applied (js/hall-cat-fruits.js; __hall.fetcher.soon() sends mine off as soon as I stand still)
 //                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied; &nocatphotos: 0107 has not been.
 //                      Hall.mockTreat('bot-1') and Hall.mockTreat('bot-1', null): a stroller here gives the cat of this atelier a treat, or strokes it
 //   ?mock&garden&activity    activity levels (js/hall-activity-data.js), on wherever there is a garden with fruits: I am on level 3 and 12 points are
@@ -115,7 +116,7 @@
     settings.yardEnabled = H.mockYards = !!H.mockLots && !!H.yard && !params.has('noyard'); H.mockGates = !!H.mockYards && !!H.yard.WAYS && !params.has('nogate');
     settings.villageGifts = H.mockGifts = !!H.mockYards && !!H.commons && !params.has('nogifts');
     settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats'); settings.catGuestTreats = settings.catsEnabled && !params.has('nocatguest'); settings.catPhotos = settings.catsEnabled && !params.has('nocatphotos'); settings.atelierPhotoCats = !params.has('noatcats');
-    if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
+    settings.catFruits = settings.catsEnabled && !params.has('nocatfruits'); if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
     settings.activityEnabled = H.mockActivity = !!settings.gardenFruitEnabled && !params.has('noactivity'); if (H.mockActivity) startActivity(params, () => me.id, fresh);
     if (ateliers) {
       await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `/js/hall-atelier-mock.js?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); });
@@ -593,6 +594,13 @@
         for (const b of here) { const n = Math.min(b.n, left); if (!n) continue; const o = picked.get(b.id); picked.set(b.id, { at: b.wait == null ? Date.now() : o.at, rest: b.n - n }); left -= n; have += n; got.push({ id: b.id, n }); }
         return got.length ? { ok: true, got, sum: got.reduce((s, g) => s + g.n, 0), reason: null } : { ok: false, got: [], sum: 0, reason: ripe ? 'many' : 'none' };
       }),
+      cat_fruits: ({ p_ticket: t, p_plant: id }) => {
+        member(); if (done.has(t)) return once(t); const c = H.mockCat && H.mockCat(), day = Math.floor((Date.now() + 9 * 36e5) / 864e5), no = reason => ({ ...basket(), ok: false, got: [], sum: 0, reason }); if (!settings.catFruits || !settings.gardenFruitEnabled) return no('off');
+        if (!c || !c.name) return no(c ? 'trust' : 'kind'); if (!c.out) return no('busy'); if (c.fetched === day) return no('done'); const all = bearing().filter(b => b.n > 0), zone = (all.find(b => b.id === id) || {}).zone, rank = b => (b.id === id ? 0 : b.zone === zone ? 1 : 2), got = [];
+        let most = H.catPlan.FRUITS.filter(([n]) => n <= H.catPlan.TRICKS.filter(k => k.care <= c.care).length).pop()[1]; if (!all.length || !left) return no(all.length ? 'many' : 'none'); c.fetched = day;
+        for (const b of all.sort((x, y) => rank(x) - rank(y))) { const n = Math.min(b.n, left, most); if (!n) break; const o = picked.get(b.id); picked.set(b.id, { at: b.wait == null ? Date.now() : o.at, rest: b.n - n }); left -= n; most -= n; have += n; got.push({ id: b.id, n }); }
+        return once(t, () => ({ ok: true, got, sum: got.reduce((s, g) => s + g.n, 0), reason: null }));
+      },
       garden_fruit_gift: ({ p_ticket: t, p_to: to, p_n: n, p_atelier: atelier }) => once(t, () => { H.mockHanded = n; if (atelier && (!settings.atelierGifts || !H.mockMay || !H.mockMay(to))) return { ok: false, reason: settings.atelierGifts ? 'closed' : 'off' }; if (free) { given = (given || 0) + 1; return { ok: true, reason: null }; } if (n > have) return { ok: false, reason: 'none' }; if (n > gifts) return { ok: false, reason: 'many' }; have -= n; gifts -= n; return { ok: true, reason: null }; }),
     });
     // ---- in pots ----
@@ -612,6 +620,6 @@
       garden_pot_gone: ({ p_plant: id }) => { member(); const p = byId(id); if (!p) return inBox(''); if (!isMine(p)) return inBox('notmine'); if (p.zone) return inBox('planted'); plants.splice(plants.indexOf(p), 1); if (line) line.postMessage({ gone: id, plant: { id } }); return inBox(''); },
     });
     H.mockPot = (id, zone, plot, who = 'bot-0') => { const p = byId(id), at = p && { zone: p.zone || zone, plot: p.plot || plot }; if (!p) return null; if (zone) plantAgain(p, zone, plot); else toPot(p); if (window.__hall) window.__hall.garden.moved(who, { type: 'pot', ...at, plant: id }); return at; };
-    H.gardenServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); const answer = JSON.parse(JSON.stringify(rpc[fn](args))); if (/^garden_(pick|fruit_gift)$/.test(fn) && lose > 0) { lose--; throw new Error('the answer was lost'); } return answer; };
+    H.gardenServer = async (fn, args) => { await new Promise(go => setTimeout(go, 120)); const answer = JSON.parse(JSON.stringify(rpc[fn](args))); if (/^(garden_(pick|fruit_gift)|cat_fruits)$/.test(fn) && lose > 0) { lose--; throw new Error('the answer was lost'); } return answer; };
   }
 })(window.Hall);
