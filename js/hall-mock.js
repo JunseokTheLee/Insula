@@ -14,6 +14,9 @@
 //                fourth value is by how many ms their beat is off. &dance=N (1 without N): N stand round me and dance; &nodance: the option is off
 //                Hall.mockAct('bot-0', { type: 'jump', n: 5 }) makes one jump; &nojump: that option is off
 //                window.Hall.mockFeel('bot-0', 'cool') makes one say that to me; a third value: to whom, null for nobody
+//                With a stroller before the same picture (js/hall-spot.js) Hall.mockSpot('bot-0', .3, .4) is the place they
+//                pick in it, a fourth value the picture; whom I pick for picks a moment later, Hall.mockSpots = 'near' or 'far'
+//                from mine (in turn without it), or 'no': never
 //   ?mock&present      two presents have arrived while I was away
 //   ?mock&new    somebody of whom nothing is known: as &poor, and with &garden no paint either
 //                (js/hall-guide.js asks them whether to show them around)
@@ -89,6 +92,8 @@
 //                      &fullcat: mine is out with me and has had all its treats; it takes &hungry=20 steps instead of 300 until it can have one more
 //                      (updates/0117_cat_hungry.sql); &nohungry: that has not been applied
 //                      &nonose: it scents no parcels (js/hall-cat-nose.js); otherwise from three tricks on: Hall.mockCat({ care: 10 }) is two of them, 20 three, 80 eight
+//                      &pals=N: seconds after I have come in, the first N strollers stand round me with a cat each, for good (js/hall-cat-pals.js); Hall.mockPals(N) does so
+//                      where I am now. &nopals: the cats do not play with one another
 //                      &nocatfruits: 0118 has not been applied (js/hall-cat-fruits.js; __hall.fetcher.soon() sends mine off as soon as I stand still)
 //                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied; &nocatphotos: 0107 has not been.
 //                      Hall.mockTreat('bot-1') and Hall.mockTreat('bot-1', null): a stroller here gives the cat of this atelier a treat, or strokes it
@@ -223,6 +228,7 @@
     H.data.loadItems = async () => new Map(items);
     H.mockWave = (from, back = false) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 14); return H.mockAct(from, { type: 'wave', to: me.id, back }); };
     H.mockFeel = (from, key, to = me.id) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 8); return H.mockAct(from, { type: 'feel', key, to }); };
+    H.mockSpot = (from, x, y, work = null) => { const w = H.mockWalker && H.mockWalker(from), a = window.__hall && window.__hall.actors.me.art; if (w) w.wait = Math.max(w.wait, 40); return H.mockAct(from, { type: 'spot', to: me.id, work: work != null ? work : a && a.work.id, x, y }); };
     // (by: 'atelier': put into the box in mine, which everybody in the room sees)
     H.mockPresent = (from, key, by = 'near', n = 3) => { receive(key, by, from, n); if (H.mockAct) H.mockAct(from, by === 'near' ? { type: 'present', to: me.id, key } : { type: 'box', key }); };
 
@@ -245,7 +251,7 @@
     if (params.has('nodance')) settings.hallDanceEnabled = false;
     H.net.create = ({ on, magic = () => null, dance = () => null }) => {
       const channel = window.BroadcastChannel ? new BroadcastChannel('weavo-hall-mock') : null, seen = new Map();
-      let room = null, sent = '', sentAt = 0, state = null, walkers = [], timer = 0;
+      let spots = 0, room = null, sent = '', sentAt = 0, state = null, walkers = [], timer = 0;
       // What a snack is doing to me, for the other tab; and to make one do it to a stroller, as if I had come in later.
       const spell = () => { const m = magic(id); return m ? { magic: { key: m.key, other: m.other, left: m.left, mate: m.mate } } : {}; }, step = () => ({ step: dance(id) }), landed = d => H.dance && H.dance.land(d, 0);
       H.mockMagic = (who, key, { other = null, mate = null, left = 300 } = {}) => { const w = walkers.find(b => b.id === who); if (w) w.magic({ key, other, mate, left }); };
@@ -256,6 +262,7 @@
         w.wait = Math.max(w.wait, 62); on.act(who, { type: 'dance', to, yaw: null, ...landed(other || { key: key || 'sway', ms: ((Date.now() + off) % 20000 + 20000) % 20000, left: 60 }) });
       };
       H.mockAct = on.act; H.mockWalker = id => walkers.find(w => w.id === id);
+      H.mockPals = (n = 1) => { const w = window.__hall.world, m = window.__hall.actors.me, front = H.util.heading(w.camera.position.x, w.camera.position.z, m.x, m.z); return walkers.slice(0, n).map((b, i) => { const a = front + [1.1, -1.1, 0.4, -0.4, 2.2, -2.2][i % 6], r = [1.5, 1.7, 2.2, 2.4, 1.6, 1.8][i % 6], q = w.settle(m.x - Math.sin(a) * r, m.z - Math.cos(a) * r); b.put({ x: q.x, z: q.z, yaw: H.util.heading(q.x, q.z, m.x, m.z), cat: petOf(H.mockCats.along(i + 1)) }); return b.id; }); };
       const net = {
         online: true, get count() { return 1 + seen.size + walkers.length; }, get heads() { return this.count + (bots ? 3 : 0); },
         async whereabouts(ids) {
@@ -269,13 +276,13 @@
         },
         join(r, s) {
           room = r.id; state = s; sent = ''; seen.clear(); walkers = []; clearInterval(timer);
-          setTimeout(() => { if (room === r.id) { for (let i = 0; i < bots; i++) walkers.push(bot(i)); for (const [who, at] of lone) if (at === r.id && !hides.has(who)) walkers.push(bot(Number(who.slice(4)))); on.status(true, net.count); } }, 600);
+          setTimeout(() => { if (room === r.id) { for (let i = 0; i < bots; i++) walkers.push(bot(i)); for (const [who, at] of lone) if (at === r.id && !hides.has(who)) walkers.push(bot(Number(who.slice(4)))); on.status(true, net.count); } }, 600); if (H.mockCats && params.has('pals')) setTimeout(() => { if (room === r.id) H.mockPals(Number(params.get('pals')) || 1); }, 3000);
           if (params.has('dance')) setTimeout(() => { if (room !== r.id) return; const n = Number(params.get('dance')) || 1, a = window.__hall.actors.me, W = window.__hall.world; walkers.slice(0, n).forEach((w, i) => { const k = (i + 0.5) / n * 6.283, R = n > 2 ? 1.7 : 1.4, p = W.settle(a.x + Math.sin(k) * R, a.z + Math.cos(k) * R, H.BODY_R); w.put({ x: p.x, z: p.z, yaw: 0 }); H.mockDance(w.id, i ? null : 'sway', i ? 'bot-0' : null); w.wait = 1e9; }); }, 1800);
           timer = setInterval(() => walkers.forEach(w => w.think()), 400); post({ hello: true, ...s, ...spell(), ...step() });
         },
         leave() { if (room) post({ bye: true }); room = null; clearInterval(timer); walkers = []; seen.clear(); },
         update(s) { state = s; const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2), s.c]); const now = Date.now(); if (k !== sent || ((s.vx || s.vz) && now - sentAt > 2500)) { sent = k; sentAt = now; post({ ...s, ...spell(), ...step() }); } },
-        act(a) { if (a.type === 'dance') { post({ act: a }); if (a.key) for (const w of walkers) { const p = window.__hall.actors.peers.get(w.id), m = window.__hall.actors.me; if (p && !p.seat && !p.walking && Math.hypot(p.x - m.x, p.z - m.z) < 4 && !dance(w.id)) { w.wait = Math.max(w.wait, 62); setTimeout(() => { if (walkers.includes(w) && dance(id)) H.mockDance(w.id, null, id); }, 1200 + Math.random() * 900); } } return true; } post({ act: a, n: a.key === 'fruit' ? H.mockHanded : undefined }); if (a.type === 'feel') { const w = walkers.find(b => b.id === a.to); if (w && H.feeling(a.key).group === 'praise') { w.wait = Math.max(w.wait, 10); setTimeout(() => { if (walkers.includes(w)) H.mockFeel(a.to, ['thanks', 'shy', 'moved', 'love'][Math.floor(Math.random() * 4)]); }, 1500); } return; } if (a.type === 'wave') { const w = walkers.find(b => b.id === a.to); if (w) { w.wait = Math.max(w.wait, 14); if (!a.back) setTimeout(() => H.mockWave(a.to, true), 1600); } return true; } const got = a.type === 'present' && walkers.find(b => b.id === a.to); if (got) got.wait = Math.max(got.wait, 14); if (got) setTimeout(() => H.mockPresent(a.to, 'lollipop'), 9000); if (a.type === 'share') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
+        act(a) { if (a.type === 'spot') { post({ act: a }); const w = walkers.find(b => b.id === a.to), far = H.mockSpots ? H.mockSpots === 'far' : (spots++ % 2); if (w) { w.wait = Math.max(w.wait, 40); const by = v => (far ? (v > 0.5 ? v - 0.42 : v + 0.42) : Math.max(0, Math.min(1, v + 0.04))); if (H.mockSpots !== 'no') setTimeout(() => { if (walkers.includes(w)) H.mockSpot(a.to, by(a.x), by(a.y), a.work); }, 2600); } return !!w || seen.has(a.to); } if (a.type === 'dance') { post({ act: a }); if (a.key) for (const w of walkers) { const p = window.__hall.actors.peers.get(w.id), m = window.__hall.actors.me; if (p && !p.seat && !p.walking && Math.hypot(p.x - m.x, p.z - m.z) < 4 && !dance(w.id)) { w.wait = Math.max(w.wait, 62); setTimeout(() => { if (walkers.includes(w) && dance(id)) H.mockDance(w.id, null, id); }, 1200 + Math.random() * 900); } } return true; } post({ act: a, n: a.key === 'fruit' ? H.mockHanded : undefined }); if (a.type === 'feel') { const w = walkers.find(b => b.id === a.to); if (w && H.feeling(a.key).group === 'praise') { w.wait = Math.max(w.wait, 10); setTimeout(() => { if (walkers.includes(w)) H.mockFeel(a.to, ['thanks', 'shy', 'moved', 'love'][Math.floor(Math.random() * 4)]); }, 1500); } return; } if (a.type === 'wave') { const w = walkers.find(b => b.id === a.to); if (w) { w.wait = Math.max(w.wait, 14); if (!a.back) setTimeout(() => H.mockWave(a.to, true), 1600); } return true; } const got = a.type === 'present' && walkers.find(b => b.id === a.to); if (got) got.wait = Math.max(got.wait, 14); if (got) setTimeout(() => H.mockPresent(a.to, 'lollipop'), 9000); if (a.type === 'share') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
         dispose() { net.leave(); if (channel) channel.close(); },
       };
       function post(m) { if (channel && room) channel.postMessage({ from: id, room, ...m }); }
@@ -284,7 +291,7 @@
       if (channel) channel.onmessage = ({ data: m }) => {
         if (m.bye) where.delete(m.from); else where.set(m.from, m.room);
         if (m.room !== room) { if (seen.has(m.from)) { seen.delete(m.from); on.gone(m.from); on.status(true, net.count); } return; }
-        if (m.bye) { seen.delete(m.from); on.gone(m.from); } else if (m.act) { if (m.act.type === 'present' && m.act.to === id) receive(m.act.key, 'near', m.from, m.n); on.act(m.from, m.act.type === 'dance' && m.act.key ? { ...m.act, ...landed(m.act) } : m.act); }
+        if (m.bye) { seen.delete(m.from); on.gone(m.from); } else if (m.act) { if (m.act.type === 'spot' && m.act.to !== id) return; if (m.act.type === 'present' && m.act.to === id) receive(m.act.key, 'near', m.from, m.n); on.act(m.from, m.act.type === 'dance' && m.act.key ? { ...m.act, ...landed(m.act) } : m.act); }
         else { const isNew = !seen.has(m.from); seen.set(m.from, 1); on.peer(m.from, { ...m, cat: petOf(m.c), dance: m.step ? landed(m.step) : null }, isNew); if (m.hello && state) { sent = ''; net.update(state); } }
         on.status(true, net.count);
       };
@@ -357,7 +364,7 @@
     if (/^(small|mine|all)$/.test(how)) c = { ...fresh(how === 'small' ? 'white' : 'cheese'), treats: need(), pets: P.NEED.pets, trusted: true };
     if (how === 'mine') Object.assign(c, { name: 'nabi', care: 40, walks: 4, own: ['bell', 'tag', 'ribbon'], wear: { neck: 'bell' } });
     if (how === 'all') Object.assign(c, { name: 'nabi', care: 999, walks: 200, own: P.WEAR.map(w => w.key), wear: { neck: 'ribbon', head: 'beret', back: 'beewings' } });
-    if (params.has('nonose')) settings.catNose = false;
+    if (params.has('nonose')) settings.catNose = false; if (params.has('nopals')) settings.catFriends = false;
     settings.catHungrySteps = params.has('nohungry') ? 0 : Number(params.get('hungry')) || 300; if (c && params.has('fullcat')) { c.did.treats = num('catTreatsPerDay', P.DAY.treats, 1, 50); if (c.name) c.out = Date.now(); }
     // What 0107 puts on a polaroid: of my cat as it is now, and of what was asked only how it sits, inside the room.
     H.mockCatPhoto = (k, { w, d }) => {

@@ -890,6 +890,7 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   hallFeelingsEnabled: true,
   hallDanceEnabled: true,     // dancing in the hall, alone or together (js/hall-dance.js); from the tray of the option above
   hallJumpEnabled: true,      // the space bar, or a tap on one's own doll, makes it jump (js/hall-jump.js)
+  hallSpotEnabled: true,      // two before the same picture each pick the place they love, and see the other's then (js/hall-spot.js)
   hallAutoLight: true,        // a lighter hall by itself on a phone that cannot keep up (js/hall-pace.js)
   hallSkyEnabled: true,       // the changing sky: petals, a shower and a rainbow, sunset, stars (js/hall-sky-plan.js)
   // A notification and a push for every admin when a member who is not one
@@ -980,6 +981,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   catHungrySteps: 0,
   // A cat that has learnt enough goes ahead to the little parcels a snack lets one find (js/hall-cat-nose.js). Needs no SQL
   catNose: true,
+  // Two cats whose owners stand near one another play together (js/hall-cat-pals.js). Needs no SQL
+  catFriends: true,
   // …and 0118_cat_fruits.sql this: once a day my cat brings ripe picture fruits from my plants.
   catFruits: false,
 });

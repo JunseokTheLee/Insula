@@ -53,7 +53,7 @@
     }
     function along(id, n) { if (hash(`${id == null ? actors.selfId : id}:${n}`) % CAT === 0) late.push({ at: performance.now() + AFTER, id }); }
     function hop(id) {
-      const m = cats().find(c => (id == null ? c.mine : c.owner === id)), b = m && m.body; if (!b || !b.at || b.busy || m.nest || m.meal || m.v > 0.05 || m.bye || (m.steps && m.steps.length)) return;
+      const m = cats().find(c => (id == null ? c.mine : c.owner === id)), b = m && m.body; if (!b || !b.at || b.busy || m.nest || m.meal || m.pal || m.v > 0.05 || m.bye || (m.steps && m.steps.length)) return;
       if (/^(stand|sit|watch)$/.test(b.still)) b.jump({ x: b.at.x, y: b.at.y, z: b.at.z });
     }
 

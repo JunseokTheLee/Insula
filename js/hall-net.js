@@ -60,7 +60,9 @@
 //                           { type: 'dance', key, ms, left, to, yaw }  I begin to dance (js/hall-dance.js), along with `to`, or null;
 //                           { type: 'dance', key: null }  I stop. It is heard as { type, key, zero, until, to, yaw }. Likewise ·
 //                           { type: 'jump', n }  I jump (js/hall-jump.js); n: 0 … 999. Likewise ·
-//                           { type: 'mate', do }  my cat does one of its tricks (Hall.catPlan.TRICKS). Likewise
+//                           { type: 'mate', do }  my cat does one of its tricks (Hall.catPlan.TRICKS). Likewise ·
+//                           { type: 'spot', to, work, x, y }  for them alone: the place I love in the picture before us, 0 … 1 across
+//                           and down it (js/hall-spot.js). Says false when it was not sent: hardly any messages left, or no line
 //   net.count               people in the room, me included (1 when alone or not connected)
 //   net.heads               people in the whole hall, all rooms together (0: not known)
 //   net.whereabouts(ids)    who is in the whole hall, and in which of these rooms: Promise<Map<user id, room id | null>>,
@@ -520,6 +522,7 @@
       if (m.t === 'mate' && H.catPlan && typeof m.d === 'string' && H.catPlan.trick(m.d)) call(on.act, p.id, { type: 'mate', do: m.d });
       if (m.t === 'jump' && Number.isInteger(m.n) && m.n >= 0 && m.n < 1000) call(on.act, p.id, { type: 'jump', n: m.n });
       if (m.t === 'dance' && H.dance) { const d = m.d === 0 ? null : unstep(m.d, lag(p, m.u, t)); if ((d || m.d === 0) && m.to !== p.id) call(on.act, p.id, { type: 'dance', key: null, ...d, to: m.to === self || (to && to.shown) ? m.to : null, yaw: within(m.y, 100) ? m.y : null }); }
+      if (m.t === 'spot' && m.to === self && Number.isSafeInteger(m.w) && m.x >= 0 && m.x <= 1 && m.y >= 0 && m.y <= 1 && typeof m.x === 'number' && typeof m.y === 'number') call(on.act, p.id, { type: 'spot', to: self, work: m.w, x: m.x, y: m.y });
       if (m.t === 'box' && ((item && item.key !== 'sprout') || m.g === 'fruit' || m.g === 'photo')) call(on.act, p.id, { type: 'box', key: m.g });
       if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && ((Number.isInteger(m.c) && m.c >= 0 && m.c < CATS) || (typeof m.c === 'string' && /^[0-9a-f-]{36}$/i.test(m.c) && m.c !== p.id)) && within(m.x, 200) && within(m.z, 200)) {
         const at = Date.now(); call(on.act, p.id, { type: m.t, cat: m.c, key: m.t === 'cat' ? item.key : undefined, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
@@ -621,6 +624,7 @@
       if (!key || !seen.size) return false;
       if (a.type === 'wave') return send('a', { i: self, k: key, t: 'wave', to: a.to, b: a.back ? 1 : 0 });
       if (a.type === 'invite') return send('a', { i: self, k: key, t: 'invite', to: a.to });
+      if (a.type === 'spot') return coins(now()) >= 3 && send('a', { i: self, k: key, t: 'spot', to: a.to, w: Number(a.work), x: a.x, y: a.y });
       if (a.type === 'fit') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'fit' }); return; }
       if (a.type === 'yard') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'yard', l: a.lot }); return; }
       if (a.type === 'mate') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'mate', d: a.do }); return; }

@@ -852,6 +852,28 @@ async function loadAdminVisits() {
   set('adminVisitsNewMembersAll', adminNum(sum('new_members')));
   const chart = document.getElementById('adminVisitsChart');
   if (chart) chart.innerHTML = adminDaysChartSvg(rows, ['guests', 'members'], 'adminVisitsTip', 'adminVisitsChartLabel');
+  return today;
+}
+
+// ---------- the hall and the app among those visitors (hall_app_visit_days) ----------
+// admin_hall_app_visits(p_days) (supabase/updates/…_hall_app_visits.sql), one
+// request for two sections: the devices that opened the exhibition hall and
+// those that came in the Weavo app (js/auth.js recordPlacesOnce). `visitors`
+// is the promise of today's row above, for the share of them seen in the
+// hall. No share on the day the counting began, which has only a part of the
+// hall's visits, and none above 100%.
+async function loadAdminHallAppVisits(visitors) {
+  if (!document.getElementById('adminHallVisitsSection')) return;
+  const [{ data, error }, all] = await Promise.all([sb.rpc('admin_hall_app_visits', { p_days: ADMIN_VISIT_DAYS }), visitors]);
+  if (error && !isSchemaMismatchError(error)) console.error('admin_hall_app_visits error:', error);
+  const ok = !error && !!data, days = (ok && data.days) || [], total = (ok && data.total) || {};
+  const hall = d => ({ day: d.day, guests: d.hall_guests, members: d.hall_members }), app = d => ({ day: d.day, ios: d.app_ios, android: d.app_android, other: d.app_other });
+  const today = days[days.length - 1], came = Number((all && all.guests) || 0) + Number((all && all.members) || 0);
+  const share = today && all && all.day === today.day && data.hall_since && data.hall_since < today.day && came
+    ? (Number(today.hall_guests || 0) + Number(today.hall_members || 0)) / came * 100 : 0;
+  adminDevicesSection('adminHallVisits', ok && { rows: days.map(hall), total: hall(total), since: data.hall_since }, ['guests', 'members'], 'adminHallVisitsSplit', 'adminVisitsTip',
+    share > 0 && share <= 100 ? tr('adminHallVisitsShare', { n: share < 1 ? share.toFixed(1) : Math.round(share) }) : '');
+  adminDevicesSection('adminInAppVisits', ok && { rows: days.map(app), total: app(total), since: data.app_since }, ['ios', 'android', 'other'], 'adminAppVisitsSplit', 'adminAppVisitsTip');
 }
 
 // ---------- visits to the app download address (app_visit_days) ----------
@@ -859,20 +881,30 @@ async function loadAdminVisits() {
 // opened weavo.art/app (functions/app.js), the address advertisements point
 // at. Not part of the visitors above.
 async function loadAdminAppVisits() {
-  const tiles = document.getElementById('adminAppVisitsTiles'), chart = document.getElementById('adminAppVisitsChart');
-  if (!tiles || !chart) return;
+  if (!document.getElementById('adminAppVisitsSection')) return;
   const { data, error } = await sb.rpc('admin_app_visits', { p_days: ADMIN_VISIT_DAYS });
   if (error && !isSchemaMismatchError(error)) console.error('admin_app_visits error:', error);
-  adminShow('adminAppVisitsUnavailable', !!error || !data);
-  adminShow('adminAppVisitsBody', !error && !!data);
-  if (error || !data) return;
-  const kinds = ['ios', 'android', 'other'], rows = data.days || [], sum = d => kinds.reduce((n, k) => n + Number(d[k] || 0), 0);
-  const ten = Object.fromEntries(kinds.map(k => [k, rows.reduce((n, r) => n + Number(r[k] || 0), 0)])), total = data.total || {};
-  const split = d => tr('adminAppVisitsSplit', { ios: adminNum(d.ios), android: adminNum(d.android), other: adminNum(d.other) });
+  adminDevicesSection('adminAppVisits', !error && data && { rows: data.days || [], total: data.total || {}, since: data.since }, ['ios', 'android', 'other'], 'adminAppVisitsSplit', 'adminAppVisitsTip');
+}
+
+// One section of devices counted per day: today, the last days, all there ever
+// were, and the days as bars. `id` is what the elements' ids begin with (…Tiles,
+// …Chart, …Body, …Unavailable) and the name of the chart's label (js/i18n);
+// data: { rows, total, since }, or nothing while the update has not been
+// applied. words: how the kinds are told, tip: a bar, share: one more line under today.
+function adminDevicesSection(id, data, kinds, words, tip, share = '') {
+  const tiles = document.getElementById(id + 'Tiles'), chart = document.getElementById(id + 'Chart');
+  if (!tiles || !chart) return;
+  adminShow(id + 'Unavailable', !data);
+  adminShow(id + 'Body', !!data);
+  if (!data) return;
+  const { rows, total, since } = data, sum = d => kinds.reduce((n, k) => n + Number(d[k] || 0), 0);
+  const ten = Object.fromEntries(kinds.map(k => [k, rows.reduce((n, r) => n + Number(r[k] || 0), 0)]));
+  const split = d => tr(words, Object.fromEntries(kinds.map(k => [k, adminNum(d[k])])));
   const tile = (look, k, d, more = '') => `<div class="admin-usage-tile ${look}"><div class="admin-usage-k">${escapeHtml(k)}</div><div class="admin-usage-v">${escapeHtml(adminNum(sum(d)))}</div><div class="admin-usage-s">${escapeHtml(split(d))}${more && `<br>${escapeHtml(more)}`}</div></div>`;
-  tiles.innerHTML = tile('butter', tr('adminMiniToday'), rows[rows.length - 1] || {}) + tile('butter', tr('adminMiniTen', { n: rows.length }), ten)
-    + tile('blue admin-usage-wide', tr('adminMiniAll'), total, data.since ? tr('adminJoinSince', { day: data.since }) : '');
-  chart.innerHTML = adminDaysChartSvg(rows, kinds, 'adminAppVisitsTip', 'adminAppVisitsChartLabel');
+  tiles.innerHTML = tile('butter', tr('adminMiniToday'), rows[rows.length - 1] || {}, share) + tile('butter', tr('adminMiniTen', { n: rows.length }), ten)
+    + tile('blue admin-usage-wide', tr('adminMiniAll'), total, since ? tr('adminJoinSince', { day: since }) : '');
+  chart.innerHTML = adminDaysChartSvg(rows, kinds, tip, id + 'ChartLabel');
 }
 
 // Stacked bars — one colour per kind, the first at the bottom — with the
@@ -1897,7 +1929,7 @@ async function loadAdminReportsBadge() {
 // fire nine requests before showing anything. The hash keeps a tab across a
 // refresh and makes it linkable.
 const ADMIN_TAB_LOADERS = {
-  dashboard: () => Promise.all([loadAdminMemberTotal(), loadAdminVisits(), loadAdminAppVisits(), loadAdminJoin(), loadAdminMini(), loadAdminFlow(), loadAdminUsage()]),
+  dashboard: () => { const visitors = loadAdminVisits(); return Promise.all([loadAdminMemberTotal(), visitors, loadAdminHallAppVisits(visitors), loadAdminAppVisits(), loadAdminJoin(), loadAdminMini(), loadAdminFlow(), loadAdminUsage()]); },
   reports:   () => loadAdminReports(),
   artworks:  () => resetAdminArtworks(),
   comments:  () => resetAdminComments(),

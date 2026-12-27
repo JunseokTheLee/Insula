@@ -236,6 +236,10 @@ const T = {
   danceOn: '걸어 나가면 춤이 끝나요', danceTogether: '같이 춤춰요! 걸어 나가면 끝나요', danceSeat: '일어서면 춤출 수 있어요', danceBusy: '하던 일을 마치면 춤출 수 있어요', danceHelp: '춤추기', danceHelpText: '표현하기 창에서 춤을 골라요. 누가 곁에서 춤추고 있으면 “같이 춤추기”를 눌러 같은 박자로 함께 출 수 있어요.',
   hallGreet: '인사하기', hallGreetBack: '나도 인사하기', hallGreetSent: '손을 흔들었어요. 그분도 인사하면 서로 이름이 보여요', hallGreetCame: '곁에서 손을 흔들어요. 나도 인사하면 서로 이름이 보여요',
   hallGreetMet: '반가워요! 서로 인사를 나눴어요', hallGreetName: '{name}님과 인사를 나눴어요', hallGreetFrom: '{name}님이 주었어요', hallGreetLost: '연결이 잠시 끊겼어요. 조금 뒤에 다시 해 주세요',
+  hallSpot: '마음에 든 곳 고르기', hallSpotToo: '나도 골라 보기', hallSpotSee: '두 하트 보기', hallSpotCame: '곁의 사람이 이 그림에서 마음에 든 곳을 골랐어요', hallSpotBack: '곁의 사람도 골랐어요. 두 하트를 함께 볼까요?',
+  hallSpotPress: '이 그림에서 어디가 가장 좋아요?', hallSpotPressText: '마음에 드는 곳을 누르면 하트가 놓여요', hallSpotSure: '여기가 마음에 들어요?', hallSpotMove: '다른 곳을 누르면 하트가 옮겨 가요', hallSpotTheyHave: '곁의 사람은 벌써 골랐어요. 내가 고르면 함께 보여요', hallSpotHere: '여기예요',
+  hallSpotSet: '하트를 놓았어요', hallSpotWait: '곁의 사람도 고르면 두 하트가 함께 보여요', hallSpotSetText: '마음에 든 곳을 천천히 더 보아도 좋아요', hallSpotDone: '그림 앞으로 돌아가기', hallSpotOne: '두 하트가 한곳에서 만났어요', hallSpotOneText: '같은 곳을 좋아했네요', hallSpotTwo: '좋아하는 곳이 둘이 되었어요', hallSpotTwoText: '덕분에 그림을 한 번 더 보게 되네요', hallSpotMine: '내가 고른 곳', hallSpotTheirs: '곁의 사람이 고른 곳',
+  hallSpotHelp: '마음에 든 곳 함께 고르기', hallSpotHelpText: '곁의 사람과 같은 그림 앞에 서면 단추가 나와요. 각자 마음에 드는 곳을 누르면 서로의 하트가 보여요.',
   hallHelpGreet: '인사하기', hallHelpGreetText: '전시장에서는 서로 이름이 보이지 않아요. 곁에 있는 분과 손을 흔들어 인사를 주고받으면 두 분에게만 서로의 이름이 잠깐 보여요. 간식이나 선물을 주면 받는 분에게 내 이름이 잠깐 보여요.',
   hallGave: '곁에 있는 분과 같이 먹고 있어요 · {item}', hallGot: '곁에 있는 분이 간식을 꺼냈어요. 같이 먹어요 · {item}', hallAskShare: '누가 곁에 왔어요. 간식을 같이 먹을까요? · {item}',
   hallMagicAte: '잘 먹었어요! {what}', hallMagicPair: '둘이 함께', hallMagic: '{n}분 동안 {what}', hallMagicOne: '1분 동안 {what}', hallMagicSoon: '잠시 동안 {what}', hallMagicNow: '간식 덕분에 {what}', hallMagicLabel: '{item}의 효과: {what}',
@@ -276,6 +280,7 @@ const T = {
   hallCatPetted: '고양이가 기분 좋게 가르랑거려요', hallCatNone: '지금 이 방에는 고양이가 없어요. 고양이를 만나면 줄 수 있어요', hallCatAway: '고양이가 다른 데로 가 버렸어요',
   hallSnackOne: '먹던 간식을 다 먹은 다음에 꺼낼 수 있어요', hallSnackToSeat: '벤치에 앉아서 먹을게요 · {item}', hallSnackNoSeat: '지금은 빈 벤치가 없어요. 자리가 나면 다시 해 주세요',
   hallHelpCat: '고양이', hallHelpCatText: '이 방 저 방 돌아다니다 바닥이나 벤치에서 쉬어요. 고양이를 누르면 다가가서 쓰다듬고, 곁에서 고양이 간식을 줄 수 있어요.',
+  catPalsNow: '{name}, 친구를 만나서 함께 놀아요',          // js/hall-cat-pals.js
   // [my cat: walks — js/hall-cat-walk.js; help — js/hall-panels.js]
   catWalkAnywhere: '발길 닿는 대로 함께 걸어요', catWalkNotNow: '지금은 산책을 나갈 수 없어요. 잠시 뒤 다시 해 주세요',
   catWalkFresh: '아직 안 본 그림을 찾았어요!', catWalkColour: '{color} 그림을 찾았어요!',
@@ -671,7 +676,8 @@ const T = {
   adminFlowSay: '하루 60개 넘게 번 회원은 {people}명 중 {over}명입니다.', adminFlowNobody: '아직 놀이로 열매를 번 회원이 없습니다.', adminFlowFew: '아직 사람이 적어 판단하기 이릅니다.', adminFlowMany: '4명 중 1명을 넘었습니다. 게임 보상을 하루 30번으로 낮추는 것을 생각해 보세요.', adminFlowFine: '4명 중 1명을 넘지 않아 지금 그대로 두어도 됩니다.', adminFlowFailed: '이 기간은 읽지 못했습니다. 잠시 뒤에 다시 눌러 주세요.',
   adminFlowSpent: '들어온 열매의 {n}%', adminFlowOnce: '하루라도 60개를 넘긴 회원 {n}명', adminFlowPurseAll: '가장 많은 회원 {most}개 · {people}명 합계 {sum}개',
   adminMiniSplit: '회원 {members} · 게스트 {guests}', adminMiniPeople: '회원 {n}명이 했어요', adminMiniRounds: '{n}판', adminMiniTip: '{game} {date}: {total}판 — 회원 {members}, 게스트 {guests}', adminMiniBars: '{game}: 최근 {n}일 동안 하루에 끝낸 판 수',
-  adminAppVisitsSplit: '아이폰\u00a0{ios} · 안드로이드\u00a0{android} · 그\u00a0밖\u00a0{other}', adminAppVisitsTip: '{date}: {total} — 아이폰 {ios}, 안드로이드 {android}, 그 밖 {other}', adminAppVisitsChartLabel: '최근 {n}일 동안 하루에 앱 다운로드 주소를 연 기기 수 (아이폰·안드로이드·그 밖)',
+  adminHallVisitsSplit: '회원\u00a0{members}\u00a0· 게스트\u00a0{guests}', adminHallVisitsShare: '오늘 방문자의 {n}%', adminHallVisitsChartLabel: '최근 {n}일 동안 하루에 전시장을 연 기기 수 (회원·게스트)', adminInAppVisitsChartLabel: '최근 {n}일 동안 하루에 Weavo 앱으로 온 기기 수 (아이폰·안드로이드·그 밖)',
+  adminAppVisitsSplit: '아이폰\u00a0{ios}\u00a0· 안드로이드\u00a0{android}\u00a0· 그\u00a0밖\u00a0{other}', adminAppVisitsTip: '{date}: {total} — 아이폰 {ios}, 안드로이드 {android}, 그 밖 {other}', adminAppVisitsChartLabel: '최근 {n}일 동안 하루에 앱 다운로드 주소를 연 기기 수 (아이폰·안드로이드·그 밖)',
   adminVisitsTip: '{date}: 방문 {total} — 회원 {members}, 게스트 {guests}', adminVisitsChartLabel: '최근 {n}일 일별 방문자 수 (회원·게스트)',
   adminEditLabel: '수정', adminCampaignUpdated: '캠페인을 수정했습니다', adminCouldNotUpdateCampaign: '캠페인을 수정할 수 없습니다',
   adminGridImageBtn: '격자 이미지 생성', adminGridImageWorking: '격자 이미지를 만드는 중…', adminGridImageDone: '격자 이미지를 만들었습니다 — 캠페인 페이지가 캐시에서 읽습니다', adminGridImageFailed: '격자 이미지를 만들 수 없습니다 (변경된 것 없음)',

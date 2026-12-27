@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-230656">
-<link rel="stylesheet" href="/css/kit.css?v=20261227-230656">
-<link rel="stylesheet" href="/css/base.css?v=20261227-230656">
-<link rel="stylesheet" href="/css/admin.css?v=20261227-230656">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261228-022833">
+<link rel="stylesheet" href="/css/kit.css?v=20261228-022833">
+<link rel="stylesheet" href="/css/base.css?v=20261228-022833">
+<link rel="stylesheet" href="/css/admin.css?v=20261228-022833">
 </head>
 <body>
 
@@ -98,6 +98,28 @@
             </div>
             <div class="admin-chart" id="adminVisitsChart"></div>
             <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-members"></i>Members</span><span><i class="admin-chart-swatch admin-bar-guests"></i>Guests</span></div>
+          </div>
+        </section>
+
+        <section class="admin-section" id="adminHallVisitsSection">
+          <h2 class="play-kicker"><span class="hi hi-gallery" aria-hidden="true"></span>Exhibition hall visits</h2>
+          <p class="admin-help">The devices among the visitors above that opened the exhibition hall, once a day each. The hall opened in the app is in here too; the app and the browser of one phone count separately.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminHallVisitsUnavailable" style="display:none;">Not available yet — apply <code>hall_app_visits</code> on the "DB updates" tab.</p>
+          <div id="adminHallVisitsBody" style="display:none;">
+            <div class="admin-usage" id="adminHallVisitsTiles"></div>
+            <div class="admin-chart" id="adminHallVisitsChart"></div>
+            <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-members"></i>Members</span><span><i class="admin-chart-swatch admin-bar-guests"></i>Guests</span></div>
+          </div>
+        </section>
+
+        <section class="admin-section" id="adminInAppVisitsSection">
+          <h2 class="play-kicker"><span class="hi hi-home" aria-hidden="true"></span>Visits from the app</h2>
+          <p class="admin-help">The devices among the visitors above that opened the site inside the Weavo app, once a day each. The app and the browser of one phone count separately.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminInAppVisitsUnavailable" style="display:none;">Not available yet — apply <code>hall_app_visits</code> on the "DB updates" tab.</p>
+          <div id="adminInAppVisitsBody" style="display:none;">
+            <div class="admin-usage" id="adminInAppVisitsTiles"></div>
+            <div class="admin-chart" id="adminInAppVisitsChart"></div>
+            <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-ios"></i>iPhone</span><span><i class="admin-chart-swatch admin-bar-android"></i>Android</span><span><i class="admin-chart-swatch admin-bar-other"></i>Other</span></div>
           </div>
         </section>
 
@@ -572,7 +594,7 @@
             <div data-group="basic" class="admin-option-card">
               <h3><span class="hi hi-home" aria-hidden="true"></span>General</h3>
               <label class="admin-setting"><input type="checkbox" data-setting="showCampaignPreview" disabled><span>Show the "Preview" thumbnail (the reference colors) in the corner of campaign pages <em>(default: off)</em></span></label>
-              <label class="admin-setting"><input type="checkbox" data-setting="countVisits" disabled><span>Count visitors — once a day per browser (Asia/Seoul), members and guests separately, for the Visitors section on "Dashboard", and visits to the app download address <em>(default on; when off, the server records nothing either)</em></span></label>
+              <label class="admin-setting"><input type="checkbox" data-setting="countVisits" disabled><span>Count visitors — once a day per browser (Asia/Seoul), members and guests separately, for the Visitors section on "Dashboard", and visits to the exhibition hall, from the app and to the app download address <em>(default on; when off, the server records nothing either)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="freezeWatchdog" disabled><span>Freeze diagnostics — records the state just before a page stops responding (page, last action, memory) once a second, readable on the next visit with <code>weavoFreezeReport()</code> in the console <em>(default: on)</em></span></label>
               <div class="admin-setting admin-setting-range">
                 <label for="adminNewMemberDays">New member <strong>window</strong>: how many days back the New members list on the Members tab reaches. <em>(default: 5 days)</em></label>
@@ -640,6 +662,9 @@
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallFeelingsEnabled" disabled> <strong>Express yourself</strong> &mdash; with the button at the bottom of the hall a visitor picks one of 24 moods, kind words or things they are up to; it shows in a bubble over their doll's head, and the doll acts it out. Everybody in the same room can see it. The words are fixed, so nobody can type anything of their own. Off: no button and no bubbles. <em>(default: on)</em></label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallSpotEnabled" disabled> <strong>Pick a spot together</strong> &mdash; when two members stand side by side before the same picture, a button offers to pick the part of it they love. Once both have picked, each sees the other's heart; close together, the two hearts become one. No points, no records, nothing is stored, and no names are shown. Off: no button. <em>(default: on)</em></label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallDanceEnabled" disabled> <strong>Dancing together</strong> &mdash; in the tray of &ldquo;Express yourself&rdquo; a visitor picks one of four dances, and their doll dances to the background music for about a minute. A member close by can join with one press, on the same beat, and so can several. There are no points and nothing is kept. The dance button is in that tray, so nobody can start a dance while &ldquo;Express yourself&rdquo; is off. <em>(default: on)</em></label>
@@ -925,6 +950,9 @@
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="catWearEnabled" disabled> <strong>Dressing the cat</strong> — collars, hats, wings and more, bought with picture fruits or found on walks. It switches itself on when DB update <code>cat_walks</code> is applied. Switched off, nothing new can be bought or put on, and what members have is kept.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="catFriends" disabled> <strong>Cats make friends</strong> &mdash; when two people who have their cats along stand or sit near one another, the cats touch noses, put up their tails and play (chasing, a ball, rolling over, paw play, sitting side by side). There is no button; it happens by itself. <em>(default: on)</em></label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="catNose" disabled> <strong>Scenting treasure</strong> &mdash; a cat that has learnt at least 3 tricks goes ahead to the little parcels that turn up while a snack helps its owner; with 8 or more it leads right up to them. How many there are and what is in them stays the same. Needs the powers of snacks to be on. <em>(default: on)</em></label>
@@ -1306,18 +1334,18 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261227-230656"></script>
-<script src="/js/i18n/en.js?v=20261227-230656"></script>
-<script src="/js/common.js?v=20261227-230656"></script>
-<script src="/js/auth.js?v=20261227-230656"></script>
-<script src="/js/guest.js?v=20261227-230656"></script>
-<script src="/js/notifications.js?v=20261227-230656"></script>
-<script src="/js/push.js?v=20261227-230656"></script>
-<script src="/js/color-engine.js?v=20261227-230656"></script>
-<script src="/js/matching.js?v=20261227-230656"></script>
-<script src="/js/admin-fruits.js?v=20261227-230656"></script>
-<script src="/js/admin-db.js?v=20261227-230656"></script>
-<script src="/js/admin-cats.js?v=20261227-230656"></script>
-<script src="/js/admin.js?v=20261227-230656"></script>
+<script src="/js/supabase-client.js?v=20261228-022833"></script>
+<script src="/js/i18n/en.js?v=20261228-022833"></script>
+<script src="/js/common.js?v=20261228-022833"></script>
+<script src="/js/auth.js?v=20261228-022833"></script>
+<script src="/js/guest.js?v=20261228-022833"></script>
+<script src="/js/notifications.js?v=20261228-022833"></script>
+<script src="/js/push.js?v=20261228-022833"></script>
+<script src="/js/color-engine.js?v=20261228-022833"></script>
+<script src="/js/matching.js?v=20261228-022833"></script>
+<script src="/js/admin-fruits.js?v=20261228-022833"></script>
+<script src="/js/admin-db.js?v=20261228-022833"></script>
+<script src="/js/admin-cats.js?v=20261228-022833"></script>
+<script src="/js/admin.js?v=20261228-022833"></script>
 </body>
 </html>

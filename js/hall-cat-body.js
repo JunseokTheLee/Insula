@@ -17,6 +17,9 @@
 //   body.anchor(name)              'head' (over it) 'neck' (under its chin) 'back' 'mouth'; anything else: the whole cat
 //   body.carry('flower' | 'ball' | 'fish' | 'gift' | 'fruit1' … 'fruit3' | null)      what it has in its mouth while it walks about
 //   body.brings = 'fruit2'         what it lays down in its next 'bring' instead of a flower; 'none': it is not there any more. For that one time
+//   'tails' 'tap' 'pat' 'wiggle'   with another cat (js/hall-cat-pals.js): side by side, tails swaying · one paw at what lies before it · both paws, one after the other ·
+//                                  low, before it dashes off. body.play(key, to, side): -1 or 1, which paw, or which way it leans; without it as it comes
+//   Hall.catBody.toy(THREE, 'ball')      one of those things by itself, a mesh: whoever asks for it moves it and takes it away again
 //   'hold' and 'lap'               whoever holds it writes body.at every frame, after doll.update(): Object.assign(body.at,
 //                                  doll.nest('arms' | 'lap')); doll.cradle(…) puts the arms round it (js/hall-doll.js)
 //   body.rest('eat')               a treat 0.35 m before it: 0.7 s of sniffing, then a bite every 0.55 s until the next rest
@@ -763,6 +766,17 @@
     find: { T: 4.4, say: [[1.2, 'pounce'], [3.0, 'meow']], pose(u, { pose, more, k }) { const q = hill(u, 0.1, 0.6, 2.4, 2.9), dig = hill(u, 1.0, 1.2, 2.2, 2.4), a = Math.sin(u * TAU * 2.6); blend(pose, POSES.eat, q, 0); pose.hpitch += 0.05 * Math.sin(u * 21) * q * (1 - dig); for (const i of [0, 1]) { const s = (i ? 1 : -1) * a * dig; pose.f[i * 4 + 1] += 0.030 * Math.max(0, s); pose.f[i * 4 + 2] -= 0.030 * dig + 0.040 * s; pose.f[i * 4 + 3] += 0.5 * s; } pose.tpitch += (0.5 * q + 0.8 * smooth((u - 2.7) / 0.5)) * k; pose.hpitch += 0.30 * smooth((u - 2.8) / 0.5) * k; more.flick = 0.10 * Math.sin(u * 7) * k; } },
     // A scent (js/hall-cat-nose.js): the nose along the floor to one side and the other, then up, ears and tail up as well: over there.
     sniff: { T: 3.0, say: [[2.15, 'chirp']], pose(u, { pose, more, k }) { const q = hill(u, 0.1, 0.55, 1.75, 2.2), up = hill(u, 1.95, 2.3, 2.7, 3.0); blend(pose, POSES.eat, q, 0); pose.hpitch += 0.045 * Math.sin(u * 24) * q + 0.24 * up; pose.hyaw += 0.42 * Math.sin((u - 0.35) * 3.9) * q; pose.hy += 0.020 * q + 0.010 * up; pose.hz -= 0.012 * up; pose.tpitch += 0.7 * k; more.earL = more.earR = -0.14 * up; more.flick = 0.09 * Math.sin(u * 9) * k; } },
+    // ---- with another cat ----
+    // Side by side: a little toward the other one, the tail up behind and swaying, eyes half shut.
+    tails: { T: 6.2, over: 'sit', then: 'sit', say: [[1.2, 'purr']], pose(u, { pose, more, k, way }) { const q = hill(u, 0.2, 1.1, 5.2, 6.0), a = Math.sin(u * 2.3), late = Math.sin(u * 2.3 - 0.9); pose.hroll -= way * 0.24 * q; pose.hyaw -= way * 0.16 * q; pose.twist -= way * 0.05 * q; pose.tyaw = lerp(pose.tyaw, 0.42 * a, q); pose.tpitch = lerp(pose.tpitch, 1.05, q); pose.tcy = lerp(pose.tcy, 0.10 * late, q); pose.tcp = lerp(pose.tcp, 0.04, q); pose.tip = lerp(pose.tip, -0.10, q); pose.eye *= 1 - 0.95 * hill(u, 2.0, 2.5, 4.2, 4.7); more.flick *= 1 - q; } },
+    // One paw at what lies before it.
+    tap: { T: 1.0, over: 'sit', then: 'sit', pose(u, { pose, k, way, S }) { const q = hill(u, 0.08, 0.30, 0.40, 0.75), j = way < 0 ? 0 : 1; lifted(pose.f, j, q, (j ? 1 : -1) * 0.026, 0.050, -0.235, 0.35); pose.pitch -= 0.14 * q; pose.hpitch -= 0.10 * k; pose.hz -= 0.014 * q; } },
+    // Paw play: up they go, left and right, and it leans back from the other's.
+    pat: { T: 3.4, over: 'sit', then: 'sit', say: [[0.6, 'chirp'], [2.2, 'chirp']], pose(u, { pose, more, k, way, S }) {
+      const q = hill(u, 0.25, 0.6, 2.7, 3.2), a = Math.sin(u * TAU * 0.95) * way; pose.pitch += 0.16 * q; pose.y += 0.018 * q; for (const j of [0, 1]) { const up = Math.max(0, j ? a : -a); lifted(pose.f, j, q * (0.35 + 0.65 * up), (j ? 1 : -1) * 0.040, 0.10 + 0.105 * up + 0.6 * S.leg, -0.135 - 0.085 * up, 0.5 * up); }
+      pose.hz += 0.016 * Math.abs(a) * q; pose.hroll += 0.12 * a * q; pose.hpitch += 0.12 * k; more.earL = more.earR = 0.14 * Math.abs(a) * q; more.flick = 0.16 * Math.sin(u * 6) * k; } },
+    // Low, its hindquarters swinging: now!
+    wiggle: { T: 1.5, say: [[1.15, 'chirp']], pose(u, { pose, more, k }) { blend(pose, POSES.crouch, k); pose.twist += 0.11 * Math.sin(u * 21) * hill(u, 0.35, 0.6, 1.1, 1.35); pose.pitch -= 0.12 * k; pose.hpitch += 0.30 * k; more.flick = 0.16 * Math.sin(u * 12) * k; } },
     lapsit: { T: 14, held: true, over: 'curl', then: 'curl', say: [[1.2, 'purr'], [6, 'purr'], [10.5, 'purr']], pose() {} },
     // For a photograph: chest out, chin up, one paw before the other.
     pose: { T: 4.0, over: 'sit', then: 'sit', say: [[0.9, 'chirp']], pose(u, { pose, more, k, S }) { const q = hill(u, 0.3, 0.9, 3.2, 3.8); pose.pitch += 0.12 * q; pose.hy += 0.014 * q; pose.hpitch += 0.22 * q; pose.hroll += 0.14 * q; pose.hyaw += 0.18 * q; lifted(pose.f, 1, q, 0.040, 0.070 + 0.5 * S.leg, -0.135, 0.2); pose.eye *= 1 - hill(u, 1.4, 1.7, 2.6, 2.9); more.earL = more.earR = -0.10 * k; } },
@@ -915,7 +929,7 @@
     loaf: POSES.loaf, sleep: POSES.flat, curl: CURLED[1], stretch: POSES.stretch, watch: POSES.watch, eat: POSES.eat, walk: POSES.stand, leap: POSES.leap, belly: POSES.belly, tall: POSES.tall, paw: POSES.sit };
   const STILLS = Object.freeze(Object.keys(STILL).filter(k => k !== 'held' && k !== 'lap')), SHUT = new Set(['sleep', 'curl', 'stretch', 'eat']);
   // In the middle of a trick: which, and how many seconds into it. Tricks that look like one of these, or like nothing in particular.
-  const MIDST = { belly: ['belly', 2.6], tall: ['stand', 1.6], paw: ['paw', 1.4] }, ALIKE = { belly: 'belly', stand: 'tall', dance: 'tall', paw: 'paw', highfive: 'paw' };
+  const MIDST = { belly: ['belly', 2.6], tall: ['stand', 1.6], paw: ['paw', 1.4] }, ALIKE = { belly: 'belly', stand: 'tall', dance: 'tall', paw: 'paw', highfive: 'paw', pat: 'paw', tap: 'paw', roll: 'belly' };
 
   function create({ THREE, kind, posed = false }) {
     const made = warm(THREE, kind), { S, k: look } = made, P = puppetOf(THREE), { pose, more, blink } = P, seed = 977 * (hash(made.key + '|' + born++) % 9973 + 1), side = seed & 1 ? 1 : -1;
@@ -1009,9 +1023,9 @@
     // ---------- tricks, moods ----------
     const ctx = { P, pose, more, ext: extNew, S, k: 0, way: 1, up: true, prop, brings: null };
     // Turns to whoever asked for it first, on its own feet.
-    function play(key, to) {
+    function play(key, to, turn = 0) {
       const A = Object.prototype.hasOwnProperty.call(ACTS, key) ? ACTS[key] : null; if (!A || hop) return 0; finish(true);
-      const yaw = to && !A.held ? heading(at.x, at.z, to.x, to.z) : at.yaw, near = to ? Math.hypot(to.x - at.x, to.z - at.z) : 1, away = turnTo(yaw, at.yaw), way = A.side ? (away > 0 ? -1 : 1) : side, by = near < 0.03 ? 0 : turnTo(yaw + (A.side ? way * A.side : 0), at.yaw), aim = Math.abs(by) < 0.12 ? 0 : 0.18 + Math.abs(by) / 5;
+      const yaw = to && !A.held ? heading(at.x, at.z, to.x, to.z) : at.yaw, near = to ? Math.hypot(to.x - at.x, to.z - at.z) : 1, away = turnTo(yaw, at.yaw), way = turn || (A.side ? (away > 0 ? -1 : 1) : side), by = near < 0.03 ? 0 : turnTo(yaw + (A.side ? way * A.side : 0), at.yaw), aim = Math.abs(by) < 0.12 ? 0 : 0.18 + Math.abs(by) / 5;
       if (A.over !== how && !(how === 'stand' && !A.over)) { rest(aim && !A.held ? 'stand' : A.over || 'stand'); }
       act = { key, A, from: t, aim, yaw: at.yaw, by, way, said: 0, look: to && Number.isFinite(to.y) ? { x: to.x, y: to.y, z: to.z } : null, was: eyes }; if (act.look) eyes = act.look; return aim + A.T;
     }
@@ -1115,7 +1129,7 @@
     draw(); body.mesh = mesh; return body;
   }
 
-  H.catBody = { create, warm, ready, picture, knows, STILLS, LOOKS, parts: { model, soft, mix, between, puppet, POSES, FIELDS, CURLED, ROUSED, become, blend, stepTo, COATS, HEAD, CHEST, MID, TURN_R, TURN_REACH, STRIDE } };
+  H.catBody = { create, warm, ready, picture, knows, STILLS, LOOKS, toy: propOf, parts: { model, soft, mix, between, puppet, POSES, FIELDS, CURLED, ROUSED, become, blend, stepTo, COATS, HEAD, CHEST, MID, TURN_R, TURN_REACH, STRIDE } };
 
   // ==================== its picture ====================
   // For cards, lists and the map: it sits, a little turned, on nothing at all. Worked out here and not

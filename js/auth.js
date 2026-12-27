@@ -1380,6 +1380,46 @@ async function recordVisitOnce() {
   } catch (e) { /* statistics never break a page */ }
 }
 
+// ---------- the hall and the app among those visitors ----------
+// Two further counts of the same devices, once a day each (supabase/updates/
+// …_hall_app_visits.sql): whether this one opened the exhibition hall, as a
+// member or as a guest, and whether it came in the Weavo app, whose WebView
+// adds "WeavoApp/<version> (ios|android)" to the user agent. Next to
+// recordVisitOnce(), which knows nothing of it, and after the same rules: a
+// guest of the hall who is found signed in later that day, on whatever page,
+// is moved over to the members.
+// With nothing to count there is no request, and the hall and the app go
+// together in one. What has been counted is kept under a key of its own and
+// written down before it is sent. It is never sent again that day: an answer
+// that says no (the update has not been applied yet) ends it for the day,
+// and a request that got lost may well have arrived.
+const placeKindsTried = new Set();
+let placesKept = null;        // the same mark for this page alone, where storage is blocked
+async function recordPlacesOnce() {
+  const KEY = 'weavoVisitPlaces', ua = navigator.userAgent;
+  const read = day => {
+    let mark = placesKept;
+    try { mark = JSON.parse(localStorage.getItem(KEY)) || mark; } catch (e) { /* storage blocked */ }
+    return mark && mark.day === day ? mark : { day };
+  };
+  const save = mark => { placesKept = mark; try { localStorage.setItem(KEY, JSON.stringify(mark)); } catch (e) { /* private mode: at most one call per page instead */ } };
+  try {
+    if (navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse/i.test(ua)) return;
+    const kind = me.id ? 'member' : 'guest';
+    if (placeKindsTried.has(kind) || placeKindsTried.has('member')) return;
+    placeKindsTried.add(kind);
+    const day = visitDayKst(), mark = read(day);
+    if (mark.off) return;
+    const moved = kind === 'member' && !!mark.guest && !mark.member;
+    const hall = moved || (!mark.guest && !mark.member && /^\/(ko|en)\/hall(\.html)?\/?$/.test(location.pathname));
+    const app = mark.app || !/WeavoApp/.test(ua) ? null : (ua.match(/WeavoApp\/[^\s()]* \((ios|android)\)/i) || [, 'other'])[1].toLowerCase();
+    if (!hall && !app) return;
+    save({ ...mark, ...(hall && { [kind]: true }), ...(app && { app: true }) });
+    const { error, status } = await sb.rpc('record_hall_app_visit', { p_hall: hall, p_was_guest: moved, p_app: app });
+    if (error && status) save({ ...read(day), off: true });      // (no status: the connection was lost, or the page left)
+  } catch (e) { /* statistics never break a page */ }
+}
+
 // ---------- today's visitors beside the logo (admins only) ----------
 // So that an admin need not open /{lang}/admin for it (2026-12-25). The same
 // numbers as there (admin_visit_stats, which refuses everybody else), for
@@ -1434,7 +1474,7 @@ sb.auth.onAuthStateChange(async (_event, session) => {
   updateIdentityUI();
   maybeRequireProfileSetup();
   maybeNudgeArtist();
-  if (_event === 'SIGNED_IN') recordVisitOnce(); // a guest who signs in now counts as a member instead
+  if (_event === 'SIGNED_IN') { recordVisitOnce(); recordPlacesOnce(); } // a guest who signs in now counts as a member instead
   // Lets anything already on screen that keys off `me` (e.g. the lightbox's
   // owner-only Edit/Delete buttons) re-evaluate now that it may have flipped.
   document.dispatchEvent(new CustomEvent('weavo:authchange'));
@@ -1458,5 +1498,6 @@ window.authReady = (async () => {
   maybeNudgeArtist();
   document.dispatchEvent(new CustomEvent('weavo:authchange'));
   recordVisitOnce(); // after the session is known, so a member is not counted as a guest
+  recordPlacesOnce();
   signInProblem();
 })();

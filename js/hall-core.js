@@ -25,6 +25,7 @@
 //                 hall-items2.js   more of them: what goes on the wrists, the hands, round the waist and on the back
 //   Hall.catBody  hall-cat-body.js what a cat looks like and how it moves: twelve kinds (js/hall-cat-plan.js)
 //   Hall.catNose  hall-cat-nose.js my own cat scents the parcels of Hall.treasure and goes ahead to them
+//   Hall.catPals  hall-cat-pals.js the cats of two who stand near one another touch noses and play
 //   Hall.catWear  hall-cat-wear.js what a cat can wear, for hall-cat-body.js alone
 //   Hall.cats     hall-cat.js      a few cats that wander from room to room, rest, nap, eat treats and are stroked
 //   Hall.catFruits hall-cat-fruits.js my cat fetches ripe picture fruits from my plants once a day; its other files: js/hall-cat-plan.js
@@ -51,6 +52,7 @@
 //   Hall.gift     hall-gift.js     giving somebody a present, and the card with one that has arrived
 //   Hall.giftbox  hall-giftbox.js  the box for presents in an artist's room, and by the door of an atelier
 //   Hall.greet    hall-greet.js    waving to somebody, and the names that are seen for a moment then
+//   Hall.spot     hall-spot.js     two before the same picture show each other the place in it that they love
 //   Hall.FEELINGS hall-feelings.js  what can be said with one press, and who does what then
 //   Hall.feel     hall-feel.js     saying it and hearing it: the bubble over a doll's head
 //   Hall.feelTray hall-feel-tray.js  the button for it, and the tray it opens
