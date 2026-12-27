@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-151103">
-<link rel="stylesheet" href="/css/kit.css?v=20261227-151103">
-<link rel="stylesheet" href="/css/base.css?v=20261227-151103">
-<link rel="stylesheet" href="/css/admin.css?v=20261227-151103">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-153655">
+<link rel="stylesheet" href="/css/kit.css?v=20261227-153655">
+<link rel="stylesheet" href="/css/base.css?v=20261227-153655">
+<link rel="stylesheet" href="/css/admin.css?v=20261227-153655">
 </head>
 
 <body>
@@ -865,6 +865,13 @@
                 <label><input type="checkbox" data-setting="yardEnabled" disabled> <strong>마당 꾸미기</strong> — 마을에 집이 있는 회원이 자기 집 앞마당에 의자·연못·등불 같은 물건을 놓고, 지붕·벽·문의 색과 울타리·디딤돌을 고릅니다. 색은 무료이고, 물건과 울타리·디딤돌은 그림열매로 데려옵니다. 한 물건은 아뜰리에와 마당 가운데 한 곳에만 놓을 수 있습니다. 꾸민 모습은 모든 방문자에게 보입니다. 위의 마을이 켜져 있어야 합니다. DB 업데이트 0099가 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다. 끄면 모든 집이 처음 모습으로 보이고, 꾸며 둔 마당과 가진 물건은 그대로 남습니다.</label>
               </div>
               <div class="admin-setting">
+                <label><input type="checkbox" data-setting="villageGifts" disabled> <strong>마을에 선물하기</strong> — 마을에 집이 있는 회원이 마을의 공용 공간 20곳에 가로등·벤치·꽃수레 같은 물건을 놓아 모두가 함께 쓰게 합니다. 놓을 수 있는 물건은 15가지이고 그림열매로 데려옵니다. 빈자리는 놓을 수 있는 회원에게만 보입니다. 놓은 것은 놓은 회원만 바꾸거나 거둘 수 있고, 거두면 다시 그 회원의 물건이 됩니다. 한 물건은 아뜰리에·마당·마을 가운데 한 곳에만 놓을 수 있습니다. 순위와 알림은 없습니다. 위의 마당 꾸미기가 켜져 있어야 합니다. DB 업데이트 0110가 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다. 끄면 마을의 물건이 보이지 않고, 그동안 주인은 그 물건을 다른 곳에 쓸 수 있습니다.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminVillageGifts">한 사람이 <strong>마을에 놓을 수 있는 개수</strong>: 0이면 새로 놓을 수 없습니다. 줄여도 이미 놓은 것은 그대로 있습니다. <em>(기본: 2)</em></label>
+                <div class="admin-range"><input id="adminVillageGifts" type="range" min="0" max="10" step="1" data-setting="villageGiftsEach" disabled><output for="adminVillageGifts" data-setting-output="villageGiftsEach">2</output></div>
+              </div>
+              <div class="admin-setting">
                 <label><input type="checkbox" data-setting="atelierLetters" disabled> <strong>아뜰리에 초대장</strong> — 남의 아뜰리에에 놀러 간 회원이 "내 아뜰리에에도 놀러 오세요"라는 초대장을 남길 수 있습니다. 받은 사람에게 알림이 가고, 그 사람은 30일 동안 초대한 아뜰리에에 들어갈 수 있습니다. 같은 사람에게는 7일에 한 장, 하루에 모두 열 장까지입니다. DB 업데이트 0085가 적용되면 스스로 켜지며, 그 전에 켜면 아무 일도 일어나지 않습니다. 끄면 초대장으로 열린 문도 닫히고, 다시 켜면 30일이 지나지 않은 초대장은 다시 쓸 수 있습니다.</label>
               </div>
               <div class="admin-setting">
@@ -1343,19 +1350,19 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261227-151103"></script>
-<script src="/js/i18n/ko.js?v=20261227-151103"></script>
-<script src="/js/common.js?v=20261227-151103"></script>
-<script src="/js/auth.js?v=20261227-151103"></script>
-<script src="/js/guest.js?v=20261227-151103"></script>
-<script src="/js/notifications.js?v=20261227-151103"></script>
-<script src="/js/push.js?v=20261227-151103"></script>
-<script src="/js/color-engine.js?v=20261227-151103"></script>
-<script src="/js/matching.js?v=20261227-151103"></script>
-<script src="/js/admin-fruits.js?v=20261227-151103"></script>
-<script src="/js/admin-db.js?v=20261227-151103"></script>
-<script src="/js/admin-cats.js?v=20261227-151103"></script>
-<script src="/js/admin.js?v=20261227-151103"></script>
+<script src="/js/supabase-client.js?v=20261227-153655"></script>
+<script src="/js/i18n/ko.js?v=20261227-153655"></script>
+<script src="/js/common.js?v=20261227-153655"></script>
+<script src="/js/auth.js?v=20261227-153655"></script>
+<script src="/js/guest.js?v=20261227-153655"></script>
+<script src="/js/notifications.js?v=20261227-153655"></script>
+<script src="/js/push.js?v=20261227-153655"></script>
+<script src="/js/color-engine.js?v=20261227-153655"></script>
+<script src="/js/matching.js?v=20261227-153655"></script>
+<script src="/js/admin-fruits.js?v=20261227-153655"></script>
+<script src="/js/admin-db.js?v=20261227-153655"></script>
+<script src="/js/admin-cats.js?v=20261227-153655"></script>
+<script src="/js/admin.js?v=20261227-153655"></script>
 
 </body>
 </html>

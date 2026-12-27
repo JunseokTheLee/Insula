@@ -13,7 +13,7 @@
 //                        village itself; whoever is known to have no lot is not asked about. mine(true) asks again: after atelier_save
 //                        or atelier_sell has said 'missing' or 'placed' for no reason one can see (another tab, another device)
 //   save(yard)           { ok, yard, reason }. yard: what the database has now, also when it has refused; null when that is not
-//                        known. reason also 'missing' (not mine, or it stands in the atelier) | 'place'. Safe to be sent again: a lost answer
+//                        known. reason also 'missing' (not mine, or it stands in the atelier or on the village's common ground) | 'place'. Safe to be sent again: a lost answer
 //                        is asked for once more by itself, and one save waits for the one before it
 //   of(lots)             [yard | null × 10], by the number of the lot, out of the rows of village() or the lots of zone(). null: as in the beginning
 // For js/hall-garden-data.js
@@ -84,7 +84,7 @@
     const began = Date.now(), { data, off } = await ask('yard_me'); if (!data) return off ? 'off' : 'error'; if (by !== me.id) return 'error';
     const place = { village: whole(data.village, 99), lot: whole(data.lot, H.village.PER) };
     if (data.ok !== true || !place.village || !place.lot) return data.ok === true ? 'error' : why(data.reason);
-    heard(place, data.yard, began); return true;
+    heard(place, data.yard, began); if (H.commonsData) H.commonsData.heard(data.gifts || {}, began); return true;
   }
   function save(yard) { const by = me.id, y = PLAN ? PLAN.clean(yard) : null, turn = line.then(() => send(y, by)); line = turn.catch(() => {}); return turn; }
   async function send(y, by) {

@@ -54,6 +54,8 @@
 //                   of the village meant, the one I am in if left out — so it can be told before that is opened. Things are something to walk
 //                   round and to sit on, for everybody. Returns { x, z } or null, as setLots does. world.covered() -> [plot]: the places in my
 //                   yard where nothing can be planted because of them
+//   world.setCommons(gifts, room)   what has been given to the village (js/hall-commons-plan.js): as setYards, and it returns the same.
+//                   world.pick then also answers { kind: 'given', spot, key, seat, x, z, index }
 //   world.yard      my own yard, while it is arranged; null where I have none: show(yard) it looks like this from now on, at once (returns what setYards
 //                   returns) · hold(i | null) -> THREE.Group, thing i and what stands on it taken out to be moved about · place(thing, y) -> { x, y, z, ry }
 //                   · pick(x, y) -> { kind: 'yard-thing', index } | null · ground(x, y) -> { u, d } | null, both from a pointer's place ·
@@ -130,7 +132,7 @@
 //                                for nobody is there · back(): as the hall's own camera has it again · bare(draw): draw() while whatever is there for me alone is gone (names, the way to an
 //                                atelier, my arch of flowers, free lots: everything whose userData.unseen is set), whatever happens in it ·
 //                                pictures() -> Promise: all that are to come have come; hung: they are where they belong · labels() -> Promise: the
-//                                letters are there · yard(i): what stands on lot i, or null · windows, root, gapTo
+//                                letters are there · yard(i): what stands on lot i, or null · gifts(): what stands on the village's common ground · windows, root, gapTo
 //
 // ONCE MORE, SMALL (js/hall-backdrop.js)
 //   A photo is drawn again wherever it is looked at: Hall.world.create({ THREE, lent: renderer, settings, reduced }) is a world without a page.
@@ -566,7 +568,7 @@
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy) || (p.yards && p.yards.busy))); },
       get hand() { return rig.hand; }, get far() { return rig.look ? yardDist(rig.look) * rig.lz : rig.want; },
-      openRoom, doorTo, setPlants, setHomes, setLots, setYards, covered: coveredPlots, get yard() { return ownLot() ? yard : null; }, shutHome, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
+      openRoom, doorTo, setPlants, setHomes, setLots, setYards, setCommons, covered: coveredPlots, get yard() { return ownLot() ? yard : null; }, shutHome, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
       picture(work) { const a = byWork.get(work.id); return (a && (a.sharp || a.img)) || null; },
     };
 
@@ -703,7 +705,7 @@
       }
       p = next; p.rooms = rooms; if (p.lots || village.on) { village.on = !!p.lots; readLots(); } if (p.homes && p.homes.length) { inside = lodgers.slice(); shut = null; due = false; }
       if (rest) for (const step of building()) { await rest(); if (turn !== opening) return; } else build();        // eslint-disable-line no-unused-vars
-      if (p.lots) furnishYards(false); lodge(); tell(); if (!lent) { world.catWalk = p.catWalk || strolls(); place(from, at, back, to); }
+      if (p.lots) { furnishYards(false); furnishCommons(); } lodge(); tell(); if (!lent) { world.catWalk = p.catWalk || strolls(); place(from, at, back, to); }
       const sizes = hangPictures(); lettering(); introduce();
       // With their sizes known the frames need not change under the visitor's eyes. Not worth waiting long for.
       await Promise.race([p.land ? p.land.ready : sizes, wait(1100)]);
@@ -756,7 +758,7 @@
     }
     const built = k => !!k.state && k.state !== 'free';          // somebody lives there, as far as is known
     // Everything that is in the way but what has grown.
-    const standing = () => (p.lots ? [...p.fixed, ...p.lots.flatMap(k => (built(k) ? [...k.blocks, ...(k.solid ? k.solid.blocks : [])] : []))] : p.first.blocks);
+    const standing = () => (p.lots ? [...p.fixed, ...given().flatMap(k => k.solid.blocks), ...p.lots.flatMap(k => (built(k) ? [...k.blocks, ...(k.solid ? k.solid.blocks : [])] : []))] : p.first.blocks);
     // What stands in the yards, as far as I have been told; remembered like whose they are.
     const yards = { room: null, list: [], grown: [] }, ownLot = () => (p && p.lots && p.lots.find(k => k.state === 'mine')) || null, yardOf = k => (built(k) && yards.room === p.room.id && yards.list[k.i]) || null;
     function setYards(list, room = p && p.room.id) {
@@ -764,6 +766,24 @@
       yards.room = room; yards.list = V.LOTS.map((_, i) => (list && list[i] ? H.yard.clean(list[i]) : null)); if (!p || !p.lots || !root || p.room.id !== room) return null;
       if (!furnishYards(true)) return null; replan(); return aside();
     }
+    // What has been given to the village (js/hall-commons-plan.js), as far as I have been told: remembered like the yards. For the
+    // scene and for sitting it is two more yards; p.given: { i, things, look, solid } of each of them.
+    const commons = { room: null, list: [] }, given = () => (p && p.given) || [];
+    function setCommons(list, room = p && p.room.id) {
+      if (!H.commons) return null; commons.room = room; commons.list = H.commons.clean(list); if (!p || !p.lots || !root || p.room.id !== room || !furnishCommons()) return null;
+      replan(); return aside();
+    }
+    function furnishCommons() {
+      const C = H.commons; if (!C || !H.yardScene) return false; const all = commons.room === p.room.id ? commons.list : [], { first, count } = C.GROUPS; let other = false;
+      if (!p.given) p.given = Array.from({ length: count }, (_, n) => ({ i: first + n, things: [], look: '', solid: { blocks: [], benches: [] } }));
+      for (const k of p.given) {
+        const things = all.filter(g => C.groupOf(g.spot) === k.i).map(C.thing), look = things.length ? JSON.stringify(things) : ''; if (k.look === look) continue;
+        try { scenery().set(k.i, things.length ? { things } : null); k.solid = C.solid(k.i, things); } catch (e) { console.error('hall commons error:', e); k.solid = { blocks: [], benches: [] }; }
+        k.look = look; k.things = things; other = true;
+      }
+      if (other) { p.blocks = [...standing(), ...(p.grown || [])]; seatsNow(); } return other;
+    }
+    function scenery() { if (!p.yards) { p.yards = H.yardScene.create({ THREE, tools, root, reduced }); p.yards.onReady = sitting; } return p.yards; }
     // Each lot gets what is to stand there. soft: what has changed comes and goes slowly; now: at once, for whoever is arranging it.
     // → whether one has to walk another way than before.
     function furnishYards(soft, now = false) {
@@ -772,7 +792,7 @@
         const y = yardOf(k), look = y ? JSON.stringify(y.house) : '', things = y && y.things.length ? JSON.stringify(y.things) : ''; if (k.look === look && k.things === things) continue;
         try {
           if (k.look !== look && (look || k.look)) { const homes = p.land && p.land.homes; if (homes && homes.style) homes.style(k.i, (y || H.yard.clean(null)).house, soft); }
-          if (k.things !== things && (things || k.things)) { if (!p.yards) { p.yards = H.yardScene.create({ THREE, tools, root, reduced }); p.yards.onReady = sitting; } p.yards.set(k.i, y, now); k.solid = y ? H.yardScene.solid(k.i, y) : null; other = true; }
+          if (k.things !== things && (things || k.things)) { scenery().set(k.i, y, now); k.solid = y ? H.yardScene.solid(k.i, y) : null; other = true; }
         } catch (e) { console.error('hall yard error:', e); k.solid = null; }
         k.look = look; k.things = things;
       }
@@ -781,11 +801,14 @@
     // Everything there is to sit on. A seat that was there before stays the object it is.
     function seatsNow() {
       if (!p.bare) p.bare = p.benches; const old = new Map(p.seats.map(q => [q.id, q])), all = [...p.bare];
-      for (const k of p.lots || []) if (k.solid) for (const b of k.solid.benches) all.push({ ...b, seats: b.seats.map(q => { const was = old.get(q.id); return was && Math.hypot(was.x - q.x, was.z - q.z) < 0.01 && was.yaw === q.yaw ? Object.assign(was, q) : q; }) });
+      for (const k of [...(p.lots || []), ...given()]) if (k.solid) for (const b of k.solid.benches) all.push({ ...b, seats: b.seats.map(q => { const was = old.get(q.id); return was && Math.hypot(was.x - q.x, was.z - q.z) < 0.01 && was.yaw === q.yaw ? Object.assign(was, q) : q; }) });
       p.benches = all; world.seats = p.seats = all.flatMap(b => b.seats);
     }
     // Where the seats of a thing are is known once its model is there.
-    function sitting(i) { const k = p && p.lots && p.lots[i], y = k && yardOf(k); if (!y || !k.solid || !k.solid.benches.length) return; k.solid = H.yardScene.solid(i, y); seatsNow(); }
+    function sitting(i) {
+      const g = given().find(o => o.i === i); if (g) { if (g.solid.benches.length) { g.solid = H.commons.solid(i, g.things); seatsNow(); } return; }
+      const k = p && p.lots && p.lots[i], y = k && yardOf(k); if (!y || !k.solid || !k.solid.benches.length) return; k.solid = H.yardScene.solid(i, y); seatsNow();
+    }
     function replan() { ways = lent ? null : graph(); }
     const growsIn = k => yards.grown.map(n => n - V.PLOT0 - (k.n - 1) * V.EACH - 1).filter(n => n >= 0 && n < V.EACH);
     function coveredPlots() { const k = ownLot(), y = k && yardOf(k); return y && y.things.length && H.yardPlace ? H.yardPlace.covered(y, growsIn(k)).map(n => V.PLOT0 + (k.n - 1) * V.EACH + n + 1) : []; }
@@ -1502,7 +1525,7 @@
       if (!things.length) return { nodes: bare.nodes, links: bare.links, open, berths };
       const nodes = [...bare.nodes], clear = between(things), shut = nodes.map(q => things.some(b => gapTo(b, q) < H.BODY_R - 0.012)), links = nodes.map(() => []), link = (i, j, d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].z - nodes[j].z)) => { links[i].push([j, d]); links[j].push([i, d]); };
       bare.links.forEach((list, i) => { if (!shut[i]) for (const [j, d] of list) if (j > i && !shut[j] && clear(nodes[i], nodes[j])) link(i, j, d); });
-      yardWays([...p.blocks, ...berths], nodes, links, link); return { nodes, links, open, berths };
+      yardWays([...p.blocks, ...berths], nodes, links, link); if (given().some(k => k.things.length)) commonWays([...p.blocks, ...berths], nodes, links, link, bare.nodes.length); return { nodes, links, open, berths };
     }
     // Most of what stands about is far from the line between two places: that is seen at once.
     const reachOf = k => { if (k.c != null) { const c = Math.abs(k.c), s = Math.abs(k.s), w = (c * k.w + s * k.d) / 2, d = (s * k.w + c * k.d) / 2; return [k.x - w - TIGHT, k.x + w + TIGHT, k.z - d - TIGHT, k.z + d + TIGHT]; } const w = k.a ? Math.abs(k.a.x - k.b.x) / 2 + k.r : k.r || k.w / 2, d = k.a ? Math.abs(k.a.z - k.b.z) / 2 + k.r : k.r || k.d / 2; return [k.x - w - TIGHT, k.x + w + TIGHT, k.z - d - TIGHT, k.z + d + TIGHT]; };
@@ -1545,6 +1568,20 @@
         const old = []; for (let i = 0; i < first; i++) { const q = nodes[i]; if (Math.abs(q.x - m.x) < wide && Math.abs(q.z - m.z) < wide) old.push(i); }
         const open = (a, b) => { const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), z0 = Math.min(a.z, b.z), z1 = Math.max(a.z, b.z); return near.every(([o, q]) => q[0] > x1 || q[1] < x0 || q[2] > z1 || q[3] < z0 || clears(a, b, o, TIGHT)); };
         for (let i = from; i < nodes.length; i++) { for (let j = i + 1; j < nodes.length; j++) if (open(nodes[i], nodes[j])) link(i, j); for (const j of old) if (open(nodes[i], nodes[j])) link(i, j); }
+      }
+    }
+    // The ways round what stands on the common ground: its corners, joined to one another and to what else one turns at nearby. They are
+    // everybody's (no node.yard). first: so many of the nodes are the village's own, those of the yards come after them.
+    function commonWays(all, nodes, links, link, first) {
+      const reach = all.map(b => [b, reachOf(b)]), R = H.BODY_R + 0.035, FAR = 7, from = nodes.length;
+      for (const k of given()) for (const b of k.solid.blocks) {
+        const near = reach.filter(([, q]) => q[0] < b.x + 2 && q[1] > b.x - 2 && q[2] < b.z + 2 && q[3] > b.z - 2);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const q = outOf(b, { x: sx * (b.w / 2 + R), z: sz * (b.d / 2 + R) }); if (near.every(([o]) => gapTo(o, q) > H.BODY_R - 0.012) && Math.abs(q.x) < p.W / 2 - R && Math.abs(q.z) < p.D / 2 - R) { nodes.push({ x: q.x, z: q.z }); links.push([]); } }
+      }
+      const open = between(all);
+      for (let i = from; i < nodes.length; i++) {
+        const a = nodes[i], try1 = j => { const b = nodes[j]; if (Math.abs(a.x - b.x) < FAR && Math.abs(a.z - b.z) < FAR && open(a, b)) link(i, j); };
+        for (let j = 0; j < first; j++) try1(j); for (let j = i + 1; j < nodes.length; j++) try1(j);
       }
     }
     // Whether q is within the fence of yard i.
@@ -1784,7 +1821,7 @@
       }
       // Something in a yard. x, z: its middle; seat: the place to sit on it that is nearest to the finger, or null.
       if (p.yards && !(v.y < -1e-4 && onRing(o.x - v.x * o.y / v.y, o.z - v.z * o.y / v.y))) {
-        const k = p.yards.thingAt(o, v), b = k && p.benches.find(q => q.yard === k.yard && q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t, t = k.thing, m = V.at(V.LOTS[k.yard], t.u, t.d); take(k.t, { kind: 'yard-thing', lot: k.yard + 1, index: k.index, key: t.key, x: m.x, z: m.z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
+        const k = p.yards.thingAt(o, v), b = k && p.benches.find(q => q.yard === k.yard && q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t, t = k.thing, m = t.spot ? t : V.at(V.LOTS[k.yard], t.u, t.d); take(k.t, { ...(t.spot ? { kind: 'given', spot: t.spot } : { kind: 'yard-thing', lot: k.yard + 1 }), index: k.index, key: t.key, x: m.x, z: m.z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
       if (p.tree) { const k = p.tree, t = box(k.x - k.r - 0.05, 0, k.z - k.r - 0.05, k.x + k.r + 0.05, 2.45, k.z + k.r + 0.05); if (t >= 0) take(t, { kind: 'door', door: k.door }); }
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
@@ -1801,7 +1838,7 @@
         const x = c.x - o.x, y = c.y + 0.17 - o.y, z = c.z - o.z, along = x * v.x + y * v.y + z * v.z, in2 = 0.28 * 0.28 - (x * x + y * y + z * z - along * along);
         if (in2 < 0) continue; const t = along - Math.sqrt(in2);
         // Furniture is taken by a box about it, larger than what is seen of it: the cat one sees past its edge is still the one that is meant.
-        if (hit && t > near && /^(thing|yard-thing|seat)$/.test(hit.kind) && (!world.catsWide || world.catsWide(c)) && (hit.kind === 'thing' && p.land.covers ? !p.land.covers(caster, t) : t - near < 0.5)) near = t + 0.001;
+        if (hit && t > near && /^(thing|yard-thing|given|seat)$/.test(hit.kind) && (!world.catsWide || world.catsWide(c)) && (hit.kind === 'thing' && p.land.covers ? !p.land.covers(caster, t) : t - near < 0.5)) near = t + 0.001;
         take(t, { kind: 'cat', cat: c });
       }
       if (p.land && world.plants) { const k = world.plants.pick(o, v); if (k && k.plant) take(k.t, { kind: 'plant', plant: k.plant }); }
@@ -1954,7 +1991,7 @@
     // Through js/hall-backdrop.js. What is changed here the hall's own next frame puts right again: it says each time what is to be seen.
     const AT_ONCE = 1000;                          // seconds: whatever comes or goes softly has come or gone
     world.photo = {
-      get plan() { return p; }, get root() { return root; }, get windows() { return windows; }, gapTo, pictures: () => coming, get hung() { return !uploads.length && !fading; }, labels: () => lettered, yard: i => (p && p.lots && yardOf(p.lots[i])) || null,
+      get plan() { return p; }, get root() { return root; }, get windows() { return windows; }, gapTo, pictures: () => coming, get hung() { return !uploads.length && !fading; }, labels: () => lettered, yard: i => (p && p.lots && yardOf(p.lots[i])) || null, gifts: () => given().flatMap(k => k.things),
       see(cam) {
         if (!p || !root) return; cam.updateMatrixWorld(); const e = cam.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, c = cam.position, s = world.sky; sunFor({ x: -e[8] / l, z: -e[10] / l });
         openSides(c, null, AT_ONCE); if (p.land) p.land.update(0, cam, null);

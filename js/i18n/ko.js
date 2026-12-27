@@ -484,6 +484,14 @@ const T = {
   yardHintThings: '소품을 끌어서 옮겨 보세요', yardHintFirst: '소품을 눌러 마당에 놓아 보세요', yardHintColours: '색을 누르면 집이 바로 바뀌어요', yardHintFront: '마음에 드는 울타리와 길을 골라 보세요',
   yardMovedLeft: '{name}: 가운데에서 왼쪽으로 {u}미터, 길에서 {d}미터', yardMovedRight: '{name}: 가운데에서 오른쪽으로 {u}미터, 길에서 {d}미터', yardThingMine: '내 마당에 있는 것이에요: {thing}', yardThingOf: '{name}님의 마당: {thing}', yardSeatTaken: '지금은 다른 분이 앉아 있어요',
   // [/yard]
+  // [commons: 마을에 선물하기 — js/hall-commons.js; 아래 네 줄은 js/hall-atelier-shop.js·js/hall-yard.js 도 쓴다]
+  commonsUp: '마을에 놓았어요', commonsChip: '마을', commonsUpN: '마을에 {n}개 놓았어요', commonsUpHow: '마을에 놓은 것이에요. 마을에서 거두면 다시 쓸 수 있어요: {name}',
+  commonsSellUp: '마을에 놓은 것이에요. 마을에서 거둔 다음에 바꿀 수 있어요',
+  commonsGive: '마을에 선물하기', commonsHint: '이 자리에 이웃과 함께 쓸 것을 놓을 수 있어요', commonsStore: '마을에 놓을 것 고르기', commonsPut: '마을에 놓기', commonsAllUp: '모두 다른 곳에 놓여 있어요',
+  commonsWait: '내 물건을 살펴보고 있어요', commonsSending: '자리를 확인하고 있어요', commonsThanks: '마을에 선물했어요! 이제 모두가 함께 써요', commonsTaken: '다시 내 보관함에 있어요: {thing}',
+  commonsGone: '방금 다른 이웃이 놓은 자리예요. 다른 자리를 골라 주세요', commonsMany: '한 사람이 {n}개까지 놓을 수 있어요. 하나를 거두면 새로 놓을 수 있어요', commonsMissing: '지금 다른 곳에 놓여 있는 물건이에요', commonsFailed: '지금은 할 수 없었어요. 잠시 뒤에 다시 눌러 주세요',
+  commonsOf: '{name}님이 마을에 놓은 {thing}', commonsNeighbour: '이웃이 놓은 {thing}', commonsMine: '내가 마을에 놓은 {thing}', commonsMineText: '이웃과 방문한 분들이 함께 쓰고 있어요.', commonsSit: '앉기', commonsSwap: '다른 것으로 바꾸기', commonsBack: '거두기',
+  // [/commons]
   // [garden: 우리의 정원 — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   // {iga}: 이 or 가, whichever the name before it takes (words.iga); English leaves it out.
   gardenKindDaisy: '데이지', gardenKindDandelion: '민들레', gardenKindViolet: '제비꽃', gardenKindClover: '토끼풀', gardenKindForgetmenot: '물망초',

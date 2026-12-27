@@ -216,10 +216,62 @@
     k.bead(-0.115, 0.012, -0.1, [0.08, 0.03, 0.07], C.moss); bloom(k, 0.075, 0.505, 0.075, 0.042, C.milk, { rx: 1.1, ry: 0.6 }); k.bead(-0.15, 0.036, 0.13, [0.04, 0.036, 0.04], 0xffa552); k.leaf(-0.15, 0.07, 0.13, 0.045, 0.025, 0.7, 0.3, C.fern);
   };
 
+  // ---- made for the village's common ground (js/hall-commons-plan.js), and good for a yard as well ----
+  const IRON = C.sea, GLOW = 0xfffbe6;
+  // A street lamp as tall as a door: a globe on a painted post, and somebody small on its crossbar.
+  M.lamp_globe = k => {
+    k.turn([[0.17, 0], [0.165, 0.045], [0.1, 0.075], [0.062, 0.17], [0.036, 0.24]], IRON, 0, 0, 0, { seg: 12 }); k.rod([0, 0.2, 0], [0, 1.46, 0], 0.03, IRON, { seg: 8 });
+    for (const y of [0.3, 1.2]) k.ring(0, y, 0, 0.034, 0.014, C.butter, { seg: 9, tube: 4 }); k.heart(0, 0.72, 0.028, 0.045, C.coral, { n: 12, deep: 0.018 });
+    k.rod([-0.2, 1.3, 0], [0.2, 1.3, 0], 0.016, IRON, { seg: 6 }); for (const s of [-1, 1]) k.bead(s * 0.205, 1.3, 0, 0.026, C.butter);
+    k.turn([[0.03, 1.42], [0.095, 1.475], [0.105, 1.51], [0.07, 1.525]], IRON, 0, 0, 0, { seg: 12 }); k.ball(0, 1.64, 0, 0.142, 0.142, 0.142, GLOW, { seg: 14 });
+    k.turn([[0.1, 1.735], [0.062, 1.785], [0, 1.8]], IRON, 0, 0, 0, { seg: 12 }); k.bead(0, 1.82, 0, 0.026, C.coral);
+    bird(k, 0.12, 1.314, 0, C.butter, { ry: 0.35 }); tuft(k, -0.12, 0.1, 0.8); tuft(k, 0.14, 0.06, 0.65);
+  };
+  // Two round lanterns on one wooden post, a little roof over each.
+  M.lamp_twin = k => {
+    k.turn([[0.16, 0], [0.15, 0.05], [0, 0.08]], STONE[0], 0, 0, 0, { seg: 12 }); k.rod([0, 0.05, 0], [0, 1.68, 0], 0.036, C.honey, { seg: 8 }); k.bead(0, 1.71, 0, 0.046, C.coral);
+    k.rod([-0.25, 1.52, 0], [0.25, 1.52, 0], 0.022, C.honey, { seg: 6 }); for (const s of [-1, 1]) {
+      k.rod([s * 0.15, 1.52, 0], [s * 0.02, 1.36, 0], 0.014, C.honey, { seg: 5 }); k.bead(s * 0.25, 1.52, 0, 0.03, C.butter); k.rod([s * 0.185, 1.52, 0], [s * 0.185, 1.4, 0], 0.008, C.walnut, { seg: 4 });
+      const c = s < 0 ? C.coral : C.butter; k.turn([[0, 1.42], [0.1, 1.372], [0.106, 1.355], [0.06, 1.35]].reverse(), c, s * 0.185, 0, 0, { seg: 12 }); k.ball(s * 0.185, 1.262, 0, 0.086, 0.1, 0.086, GLOW, { seg: 12 }); k.ring(s * 0.185, 1.262, 0, 0.086, 0.007, c, { seg: 14, tube: 3 }); k.disc(s * 0.185, 1.148, 0, 0.045, 0.024, c, { seg: 10 }); k.bead(s * 0.185, 1.13, 0, 0.016, c);
+    }
+    // Ivy that has got half way up.
+    k.tube([[0.045, 0.04, 0.03], [0.0, 0.2, 0.045], [-0.045, 0.36, 0.01], [0.0, 0.52, -0.045], [0.045, 0.68, 0.0], [0.01, 0.82, 0.042]], 0.008, C.fern, { along: 11, seg: 3 }); for (const [x, y, z, t] of [[0.0, 0.2, 0.05, 0.5], [-0.05, 0.36, 0.01, 2.6], [0.05, 0.68, 0.01, 0.1], [0.01, 0.82, 0.05, 3.6], [0.04, 0.09, 0.05, 5]]) k.leaf(x, y, z, 0.1, 0.06, t, 0.35, C.leaf); bloom(k, 0.01, 0.8, 0.062, 0.045, C.pink, { rx: 1.35 });
+    tuft(k, 0.11, 0.09, 0.8);
+  };
+  // A lantern of stone, warm and round, with moss on its roof and a tangerine left for whoever comes by.
+  M.lamp_stone = k => {
+    k.turn([[0.215, 0], [0.22, 0.05], [0.16, 0.09], [0.1, 0.13]], STONE[1], 0, 0, 0, { seg: 12 }); k.turn([[0.095, 0.1], [0.078, 0.2], [0.092, 0.32]], STONE[0], 0, 0, 0, { seg: 10 }); k.turn([[0.09, 0.3], [0.18, 0.34], [0.185, 0.375], [0.1, 0.385]], STONE[1], 0, 0, 0, { seg: 12 });
+    k.ball(0, 0.475, 0, 0.115, 0.105, 0.115, GLOW, { seg: 10 }); for (let i = 0; i < 4; i++) { const t = i / 4 * TAU + PI / 4; k.box(cos(t) * 0.125, 0.378, sin(t) * 0.125, 0.052, 0.2, 0.052, STONE[0], { r: 0.014, ry: -t }); }
+    k.turn([[0.1, 0.565], [0.25, 0.555], [0.262, 0.585], [0.2, 0.65], [0.1, 0.715], [0, 0.735]], STONE[2], 0, 0, 0, { seg: 13 }); k.bead(0, 0.76, 0, [0.042, 0.05, 0.042], STONE[1]);
+    k.bead(-0.09, 0.675, 0.07, [0.085, 0.026, 0.07], C.moss, { rz: 0.45, rx: 0.3 }); bloom(k, -0.1, 0.705, 0.09, 0.04, C.milk, { rx: 0.7, rz: 0.4 });
+    k.bead(0.19, 0.036, 0.15, [0.042, 0.037, 0.042], 0xffa552); k.leaf(0.19, 0.07, 0.15, 0.045, 0.025, 0.7, 0.3, C.fern); tuft(k, -0.19, 0.11, 0.8); tuft(k, 0.02, -0.2, 0.7);
+  };
+  // Hydrangeas, as they line the roads of Jeju in June, in a tub with a ribbon round it.
+  M.planter_round = k => {
+    k.turn([[0.15, 0], [0.185, 0.04], [0.225, 0.2], [0.235, 0.27], [0.2, 0.275]], C.terra, 0, 0, 0, { seg: 14 }); k.turn([[0.232, 0.225], [0.255, 0.24], [0.255, 0.285], [0.2, 0.295]], C.cream, 0, 0, 0, { seg: 14 }); k.heart(0, 0.14, 0.207, 0.05, C.cream, { n: 12, deep: 0.014, rx: 0.2 });
+    k.puff(0, 0.24, 0, 0.42, 0.2, 0.42, C.fern, { e: 1, seg: 10, rows: 5 }); for (let i = 0; i < 7; i++) { const t = i / 7 * TAU + 0.3; k.leaf(cos(t) * 0.13, 0.3, sin(t) * 0.13, 0.15, 0.085, -t, 0.1, i % 2 ? C.leaf : C.moss); }
+    // A head of flowers is a ball with stars all over it.
+    const head = (x, y, z, r, c, light) => { k.bead(x, y, z, [r, r * 0.86, r], c); for (let i = 0; i < 9; i++) { const v = 1 - (i + 0.5) / 9 * 1.35, w = Math.sqrt(max0(1 - v * v)), t = i * 2.4 + x * 9; k.at(x + cos(t) * w * r, y + v * r * 0.86, z + sin(t) * w * r, { ry: PI / 2 - t, rx: Math.acos(v) }, () => k.flat(petals(r * 0.44, 4, 3, 0.34), 0, 0, 0, i % 3 ? light : c, { rx: -PI / 2 })); } }, max0 = v => Math.max(0, v);
+    head(-0.1, 0.45, 0.08, 0.125, 0x8fb4ea, 0xb9d3f7); head(0.115, 0.46, 0.05, 0.12, C.lilac, 0xe9dffa); head(0.0, 0.455, -0.12, 0.12, 0xa9c4f0, 0xd3e2fb); head(0.01, 0.56, 0.01, 0.12, C.pink, 0xffe0dd);
+  };
+  // A bench that has been painted by hand: every slat another colour of the sea.
+  M.bench_painted = k => {
+    const slat = [C.mint, C.milk, C.sky], W = 1.5;
+    for (let i = 0; i < 3; i++) k.box(0, 0.375, -0.14 + i * 0.145, W, 0.045, 0.13, slat[i], { r: 0.016 });
+    k.at(0, 0.44, -0.235, { rx: -0.16 }, () => { for (let i = 0; i < 3; i++) k.box(0, 0.06 + i * 0.145, 0, W, 0.125, 0.04, slat[(i + 1) % 3], { r: 0.016 }); for (const s of [-1, 1]) k.box(s * 0.56, -0.07, -0.032, 0.06, 0.55, 0.03, C.honey, { r: 0.01 }); k.heart(0, 0.265, 0.024, 0.05, C.coral, { n: 12, deep: 0.01 }); for (const s of [-1, 1]) bloom(k, s * 0.3, 0.27, 0.024, 0.045, s < 0 ? C.butter : C.pink, { rx: PI / 2 }); });
+    for (const s of [-1, 1]) {
+      for (const [z, t] of [[0.15, 0.05], [-0.17, -0.09]]) k.rod([s * 0.6, 0, z + t], [s * 0.6, 0.38, z], 0.028, C.honey, { seg: 6 }); k.rod([s * 0.6, 0.14, -0.2], [s * 0.6, 0.14, 0.18], 0.016, C.honey, { seg: 5 });
+      k.rod([s * 0.71, 0.4, 0.15], [s * 0.71, 0.6, 0.15], 0.02, C.honey, { seg: 6 }); k.box(s * 0.71, 0.59, -0.04, 0.07, 0.035, 0.44, C.honey, { r: 0.014 }); k.seat(s * 0.34, 0.03); tuft(k, s * 0.62, 0.24, 0.8);
+    }
+  };
+
   // Where the light is in what may stand in a yard, in the thing's own metres (js/hall-sky-lamps.js has the fields). Lit when evening comes; by day
   // nothing of it is seen. Only what holds a light, or has one inside: a yard full of glowing chairs would be no yard.
   H.yardLamps = Object.freeze({
     garden_lamp: [{ x: 0, y: 0.79, z: 0.08, r: 1.5, halo: 0.46, color: 0xffd27a }],
+    lamp_globe: [{ x: 0, y: 1.64, z: 0, r: 2.1, halo: 0.6, color: 0xffd98a }],
+    lamp_twin: [-1, 1].map(s => ({ x: s * 0.185, y: 1.262, z: 0, r: 1.8, halo: 0.42, color: 0xffcf85, pool: s < 0 })),
+    lamp_stone: [{ x: 0, y: 0.475, z: 0, r: 1.1, halo: 0.4, color: 0xffc46f, flick: 0.35 }],
     campfire: [{ x: 0, y: 0.3, z: 0, r: 2, halo: 0.68, color: 0xffa95c, flick: 1 }],
     lamp_paper: [{ x: 0, y: 0.34, z: 0, r: 1.35, halo: 0.44, color: 0xffcf85 }, { x: 0, y: 0.66, z: 0, r: 1, halo: 0.42, color: 0xffcf85, pool: false }],
     lamp_moon: [{ x: 0, y: 0.24, z: 0, r: 0.7, halo: 0.32, color: 0xffe07f }],

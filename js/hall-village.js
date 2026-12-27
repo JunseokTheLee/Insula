@@ -32,6 +32,8 @@
 //   village.wants() -> bool  I stand where the button to build belongs: a place is kept for it, whoever else is near
 //   village.tap(hit) -> bool · village.offer(rest) -> bool · village.hint() -> text | null · village.update(dt)
 //   village.isOpen · village.close()
+// What is given to the village, on its common ground, is js/hall-commons.js: made here, and part of wants, offer, tap, hint, isOpen
+// and close. For it h also has toSeat, fruits(n) and closeShop, as Hall.yardLife.
 //
 // NOBODY IS ASKED ANYTHING ON COMING IN. The free lots show themselves, and the
 // button to build comes up before one of them, or in it. A lot is for good: that
@@ -59,6 +61,8 @@
     // count: how many villages I know of. mine: { village, lot }, null: none, undefined: not known. lots: those of the village I am in, null: not known (yet)
     let count = 1, mine, here = 0, room = null, lots = null, coming = null, turn = 0, failed = 0, retry = 0, people = null, inside = new Map(), up = 0, since = 0, dust = null;
     let own = null;                 // { by, yard, until } my yard as I have just saved it: for a minute an answer may still be from before
+
+    const gift = ours && H.commonsLife && H.commons ? H.commonsLife.create(h, { here: () => here, mine: () => mine, lots: () => lots, read: () => { if (here) read(); }, tell: () => { const net = h.net(); if (net && net.act && mine) net.act({ type: 'yard', lot: mine.lot }); } }) : null;
 
     // ---------- the villages as rooms ----------
     const kept = new Map();         // the same object for the same village, always: rooms are compared by it
@@ -102,20 +106,20 @@
       coming = null; if (!next.village) return false; if (!on()) return null;
       const asked = D.zone(next.n); coming = asked; const r = await Promise.race([asked, pause(LATE)]); if (coming !== asked || !r) return false;
       if (next.village > Math.max(1, r.villages || 0) && (r.ok || r.villages > 0)) return null;
-      const grew = r.ok || r.villages > 0 ? learn(r) : false; if (r.ok && r.lots) tellWorld(withMine(r.lots, next.village), next); return grew;
+      const grew = r.ok || r.villages > 0 ? learn(r) : false; if (r.ok && r.lots) { tellWorld(withMine(r.lots, next.village), next); if (gift && gift.on && r.gifts) world.setCommons(r.gifts, next.id); } return grew;
     }
     function enter(next, last) {
       leave(); room = next; here = on() && next.village ? next.village : 0; if (!here) { nudge(next, last); return; }
       const it = turn, asked = coming || D.zone(next.n); coming = null; asked.then(r => { if (it === turn) take(r); }).catch(e => console.error('village error:', e));
     }
     function leave() {
-      turn++; here = 0; lots = null; failed = 0; inside = new Map(); clearTimeout(retry); if (people) people.leave(); if (shown) close(); if (up) { up = 0; h.hide(build, true); }
+      turn++; here = 0; lots = null; failed = 0; inside = new Map(); clearTimeout(retry); if (gift) gift.leave(); if (people) people.leave(); if (shown) close(); if (up) { up = 0; h.hide(build, true); }
       if (dust) { H.dispose(dust.root); dust = null; }
     }
     function take(r) {
       if (!here) return;
       if (!r || !r.ok || !r.lots || !r.lots.length) { const s = AGAIN[failed++]; if (s) retry = setTimeout(() => read(), s * 1000); return; }
-      const first = !lots; failed = 0; if (learn(r)) h.changed(); lots = withMine(r.lots, here); put(); if (first) dawn();
+      const first = !lots; failed = 0; if (learn(r)) h.changed(); lots = withMine(r.lots, here); put(); if (gift) gift.show(r.gifts || [], room); if (first) dawn();
     }
     // Nobody has built here yet, as on the village's first day: ten free lots must not look as if something were missing. So it
     // is said on every way in, below, where hints are. Never does anybody get a lot without having chosen it.
@@ -169,8 +173,10 @@
     }
     const before1 = (n, d = -0.7) => { const q = V.LOTS[n - 1]; return { ...V.at(q, 0, d), yaw: q.yaw }; };
     const build = button({ cls: 'h-btn', icon: 'home', text: tr('lotHere') }, h.sure(() => settle(up || at()))); build.id = 'hallLot'; build.dataset.slot = 'visit'; build.hidden = true; if (ours && h.row) h.row.prepend(build);
-    const wants = () => !!(here && choosing() && !dust && !h.held() && !actors.me.seat && at());
-    function offer(rest) { up = here && rest && choosing() && !dust && !h.held() && !actors.me.seat ? at() : 0; h.hide(build, !up); return !!up; }
+    const wants = () => !!(here && choosing() && !dust && !h.held() && !actors.me.seat && at()) || (!!gift && !dust && gift.wants());
+    function offer(rest) {
+      const has = !!gift && gift.offer(rest && !dust); up = here && rest && choosing() && !dust && !h.held() && !actors.me.seat ? at() : 0; h.hide(build, !up); return !!up || has;
+    }
 
     let shown = 0, busy = false, el = null, title = null, body = null, fade = 0;       // shown: the lot the card is about
     function settle(n) {
@@ -254,11 +260,12 @@
       setTimeout(() => { if (it !== turn || mine !== null || h.anyOpen() || !h.ready()) return; try { localStorage.setItem(TOLD, '1'); } catch (e) { return; } say(tr('lotTell'), 7); }, 1400);
     }
     function hint() {
-      if (!here) return null; const m = actors.me, shut = (lots || []).find(l => { if (l.state !== 'shut') return false; const k = V.at(V.LOTS[l.lot - 1], 0, V.HOUSE.d - V.HOUSE.deep / 2); return Math.hypot(k.x - m.x, k.z - m.z) < 1.2; });
+      if (!here) return null; if (gift && gift.hint()) return gift.hint(); const m = actors.me, shut = (lots || []).find(l => { if (l.state !== 'shut') return false; const k = V.at(V.LOTS[l.lot - 1], 0, V.HOUSE.d - V.HOUSE.deep / 2); return Math.hypot(k.x - m.x, k.z - m.z) < 1.2; });
       if (shut) return tr('lotShut'); if (lots && choosing() && lots.some(l => l.state === 'free')) return tr(up ? 'lotHintHere' : 'lotHintChoose'); const g = h.garden(); if (mine && mine.village === here && (g.holding || (g.paint && g.paint.full))) return null;
       return vacant() ? tr('lotEmpty') : lots && !lots.some(l => l.state === 'open' || l.state === 'shut') ? tr('lotHintMine') : tr('lotHint');        // (mine is the only house)
     }
     function tap(hit) {
+      if (gift && gift.tap(hit)) return true;
       if (!here || (hit.kind !== 'lot' && hit.kind !== 'home')) return false; if (h.held()) return true;
       const i = hit.kind === 'home' ? hit.home.i + 1 : typeof hit.lot === 'object' && hit.lot ? hit.lot.n || hit.lot.lot : hit.lot, l = (lots || []).find(k => k.lot === i), m = actors.me; if (!(i >= 1 && i <= V.PER)) return true;
       if (l && l.state !== 'free') {                          // nobody opens: up to the door, and nothing about why
@@ -274,13 +281,13 @@
     }
 
     function update(dt) {
-      if (dust) swirl(Math.min(dt, 0.06)); if (!here || !lots) return;
+      if (dust) swirl(Math.min(dt, 0.06)); if (!here || !lots) return; if (gift) gift.update(dt);
       if (!people && H.lanePeople && h.net()) people = H.lanePeople.create({ net: h.net(), ids: close4, near: () => h.ready() && !h.anyOpen(), each: true, onChange: map => { inside = map; light(); } });
       since += dt; if (since < 0.25) return; since = 0; if (people) people.update();
     }
     return {
-      load, withRooms, room: roomIn, before, enter, leave, home, front, seek, of: owner => (on() && theirs.get(owner)) || null, settle, resume, gone, heard, repaint, mineYard, tap, wants, offer, hint, update, close,
-      get on() { return on(); }, get here() { return here; }, get isOpen() { return !!shown; }, get lots() { return lots; }, get mine() { return mine; },
+      load, withRooms, room: roomIn, before, enter, leave, home, front, seek, of: owner => (on() && theirs.get(owner)) || null, settle, resume, gone, heard, repaint, mineYard, tap, wants, offer, hint, update, close: () => { close(); if (gift) gift.close(); }, gift,
+      get on() { return on(); }, get here() { return here; }, get isOpen() { return !!shown || (!!gift && gift.isOpen); }, get lots() { return lots; }, get mine() { return mine; },
     };
   }
 })(window.Hall);
