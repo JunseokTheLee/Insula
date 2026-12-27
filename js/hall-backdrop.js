@@ -138,7 +138,14 @@
 
   // ==================== what others have written ====================
   const KEY = /^[a-z0-9_-]{1,40}$/i;
+  // What has been cleaned looks different from what was written (houses and presents of a village), and a scene is cleaned
+  // by whoever gets it and once more by whoever draws it: so it is remembered, and given back as it is.
+  const CLEAN = new WeakSet();
   function clean(raw) {
+    if (raw && typeof raw === 'object' && CLEAN.has(raw)) return raw;
+    const p = read(raw); if (p) CLEAN.add(p); return p;
+  }
+  function read(raw) {
     try {
       if (!raw || typeof raw !== 'object' || !B.PLACES.includes(raw.kind) || JSON.stringify(raw).length > B.PLACE_BYTES * 1.5) return null;
       const num = (v, a, b) => { if (typeof v !== 'number' || !Number.isFinite(v)) throw new Error('not a number'); return clamp(v, a, b); }, int = (v, a, b) => Math.round(num(v, a, b));
