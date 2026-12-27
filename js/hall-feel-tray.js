@@ -4,14 +4,16 @@
 // hall-core.js, hall-feelings.js. Styles: css/hall-feel-tray.css (.hallf…).
 // Used by js/hall.js. hall.html knows nothing of it: everything is made here.
 //
-//   const tray = Hall.feelTray.create({ stage, sound, onPick, pushScreen, popScreen })
+//   const tray = Hall.feelTray.create({ stage, sound, onPick, dances, onDance, pushScreen, popScreen })
 //       stage       the hall (#hall): the button and the tray are put into it, and it has the class
 //                   .feeling while the tray is open (what the tray lies over then makes room)
 //       sound       optional (Hall.sound)
 //       onPick(key) one of them has been pressed: the tray closes. → false: not now (too soon after
 //                   the last one); then it stays open and says so
+//       dances · onDance(key | null)   optional: the dances of js/hall-dance.js, one press each, and a large button for any of
+//                   them, which ends the one I dance. The tray closes
 //       pushScreen(back) · popScreen()   optional (js/hall.js): Back closes the tray and nothing else
-//   tray.update({ on, near, walking })   every frame
+//   tray.update({ on, near, walking, dance })   every frame. dance: the one I dance, or null
 //       on          the button may be used now. false: it is gone, and the tray closes
 //       near        somebody is beside me. When that begins the button hops, and what opens is the kind
 //                   words, not what was looked at last
@@ -33,7 +35,7 @@
   const CHIN = 0.7;                 // metres: a doll's face is above this
   const WAIT = 1800;                // ms the tray says that it is too soon
 
-  function create({ stage, sound = null, onPick, pushScreen = null, popScreen = null }) {
+  function create({ stage, sound = null, onPick, dances = null, onDance = null, pushScreen = null, popScreen = null }) {
     const make = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text) el.textContent = text; return el; };
     const press = (cls, icon, label, go) => { const b = make('button', cls), i = make('span', 'hi hi-' + icon); b.type = 'button'; i.setAttribute('aria-hidden', 'true'); b.append(i); if (label) { b.setAttribute('aria-label', label); b.title = label; } b.onclick = go; return b; };
     const pop = () => { if (sound && sound.play) sound.play('pop'); };
@@ -51,7 +53,11 @@
       const ones = H.FEELINGS.filter(f => f.group === group).map(f => { const b = press('hallf-one', 'f-' + f.key, '', e => pick(f.key, e)); b.append(make('span', '', tr('feel_' + f.key))); b.dataset.key = f.key; page.append(b); return b; });
       tabs.append(tab); pages.append(page); return { group, tab, page, ones };
     });
-    head.append(tabs, wait, press('h-round hallf-close', 'close', tr('hallClose'), () => { close(); swallow(); })); inner.append(head, pages); el.append(inner);
+    // Dancing is no word but goes on for a while: a row of its own.
+    const ball = make('div', 'hallf-dance'), twirl = press('hallf-go', 'dance', '', e => step1(null, e)), steps = (dances || []).map(key => { const b = make('button', 'hallf-step', tr('dance_' + key)); b.type = 'button'; b.dataset.key = key; b.setAttribute('aria-label', tr('danceThis', { dance: tr('dance_' + key) })); b.onclick = e => step1(key, e); return b; });
+    let dancing = null; const said = make('span', '', tr('danceGo')); twirl.append(said); ball.append(twirl, ...steps); ball.setAttribute('role', 'group'); ball.setAttribute('aria-label', tr('danceGo'));
+    function step1(key, e) { if (!isOpen || (e && e.detail && performance.now() - since < TWICE)) return; close(); swallow(); onDance(key || dancing); }
+    head.append(tabs, wait, ...(dances ? [ball] : []), press('h-round hallf-close', 'close', tr('hallClose'), () => { close(); swallow(); })); inner.append(head, pages); el.append(inner);
     // Hidden by opacity alone, or its layer would come and go: what cannot be seen must not be reached with the
     // keyboard either. (Not on the tray itself: a card of the hall makes its neighbours inert, and undoes that.)
     const reach = yes => { inner.inert = !yes; el.setAttribute('aria-hidden', String(!yes)); }; reach(false); button.disabled = true;
@@ -100,9 +106,10 @@
       if (/^Key[WASDQE]$/.test(e.code)) { close(); return; }                      // these walk, tray or not
       if (!/^(Arrow(Up|Down|Left|Right)|Home|End)$/.test(e.key)) { if (/^[-+=]$/.test(e.key)) e.stopPropagation(); return; }
       e.preventDefault(); e.stopPropagation();
-      const at = document.activeElement, t = groups.findIndex(g => g.tab === at), { ones } = page(), i = ones.indexOf(at), side = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      const at = document.activeElement, t = groups.findIndex(g => g.tab === at), row = [twirl, ...steps], d = row.indexOf(at), { ones } = page(), i = ones.indexOf(at), side = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
       const go = b => { if (!b) return; if (ones.includes(b)) for (const o of ones) o.tabIndex = o === b ? 0 : -1; b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); };
-      if (t >= 0) {
+      if (d >= 0 && side) go(row[(d + side + row.length) % row.length]);
+      else if (t >= 0) {
         const n = groups.length, to = side ? (t + side + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
         if (to >= 0) { show(groups[to].group); go(groups[to].tab); } else if (e.key === 'ArrowDown') go(ones.find(b => b.tabIndex === 0));
       } else if (i >= 0) {
@@ -127,7 +134,8 @@
     addEventListener('resize', () => { if (isOpen) lie(); });
     button.firstElementChild.addEventListener('animationend', () => button.classList.remove('hop'));
 
-    function update({ on: may = false, near: by = false, walking: gone = false } = {}) {
+    function update({ on: may = false, near: by = false, walking: gone = false, dance = null } = {}) {
+      if (dance !== dancing) { dancing = dance; said.textContent = tr(dance ? 'danceStop' : 'danceGo'); twirl.toggleAttribute('data-stop', !!dance); for (const b of steps) b.setAttribute('aria-pressed', String(b.dataset.key === dance)); }
       if (!!may !== on) { on = !!may; const held = document.activeElement === button; button.classList.toggle('on', on); if (on) button.disabled = false; else { close(); if (held) leave(); button.disabled = true; } }
       if (!!gone !== walking) { walking = !!gone; if (walking) close(); }
       if (!!by !== near) {

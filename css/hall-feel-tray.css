@@ -79,6 +79,17 @@
 }
 .hallf-tray.wait .hallf-wait{opacity:1;} .hallf-tray.wait .hallf-tabs{opacity:0;pointer-events:none;}
 
+/* ---- dancing (js/hall-dance.js): any of them, large, and each by its name ---- */
+.hallf-head:has(.hallf-dance){flex-wrap:wrap;} .hallf-head:has(.hallf-dance) .hallf-wait{bottom:auto;height:42px;}
+.hallf-dance{order:3;flex:1 0 100%;display:flex;gap:6px;min-width:0;margin-top:3px;}
+.hallf-go,.hallf-step{--font:var(--h-cute);min-width:0;min-height:44px;margin:0;border:0;border-radius:22px;color:var(--h-ink);cursor:pointer;font-size:calc(16px * var(--tx));line-height:1.1;white-space:nowrap;box-shadow:0 3px 0 var(--h-lilac-lip);}
+.hallf-go{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 10px 0 7px;background:var(--h-lilac);}
+.hallf-go > .hi{font-size:32px;vertical-align:0;} .hallf-go[data-stop]{background:var(--h-butter);box-shadow:0 3px 0 var(--h-butter-lip);}
+.hallf-step{flex:0 1 54px;padding:1px 3px 0;background:#f1eafc;font-size:calc(14.5px * var(--tx));}
+.hallf-step[aria-pressed="true"]{background:var(--h-lilac);}
+:is(.hallf-go,.hallf-step):active{transform:translateY(2px);box-shadow:0 1px 0 var(--h-lilac-lip);}
+:is(.hallf-go,.hallf-step):focus-visible{outline:3px solid var(--h-ring);outline-offset:1px;}
+
 /* ---- eight of them ---- */
 /* All three pages lie in one place, so the tray is always as high as the highest. */
 .hallf-pages{display:grid;}
@@ -95,13 +106,15 @@
 @media (hover:hover){ .hallf-tab:not([aria-selected="true"]):hover{background:var(--h-oat);} .hallf-one:hover{box-shadow:0 3px 0 var(--lip),0 0 0 3px var(--h-milk);} }
 
 /* A small phone, upright: a size smaller, or it would reach my doll's chin. */
-@media (min-height:481px) and (max-height:680px){ .hallf-tray{--tile:70px;--pic:32px;padding:8px 9px 12px;} .hallf-head{margin-bottom:6px;} .hallf-tab{min-height:38px;} .hallf-one{padding:5px 2px 4px;gap:2px;font-size:calc(13.5px * var(--tx));} .hallf-page{gap:7px 6px;} }
+@media (min-height:481px) and (max-height:680px){ .hallf-tray{--tile:70px;--pic:32px;padding:8px 9px 12px;} .hallf-head{margin-bottom:6px;} .hallf-tab{min-height:38px;} :is(.hallf-go,.hallf-step){min-height:38px;} .hallf-one{padding:5px 2px 4px;gap:2px;font-size:calc(13.5px * var(--tx));} .hallf-page{gap:7px 6px;} }
 /* A wide screen: on the left, where its button is, and beside my doll instead of before it. */
 @media (min-width:1000px) and (min-height:481px){ .hallf-tray{--tile:88px;--pic:46px;left:var(--h-edge);right:auto;bottom:var(--h-bottom);width:430px;} .hallf-one{font-size:calc(15px * var(--tx));} }
 /* A phone on its side: all eight in one row, along the lower edge. */
 @media (max-height:480px){
   .hallf-tray{--tile:68px;--pic:32px;bottom:8px;width:min(720px,calc(100% - var(--h-edge) - var(--h-edge-r)));padding:6px 9px 10px;border-radius:24px;}
   .hallf-head{margin-bottom:5px;} .hallf-tab{min-height:36px;font-size:calc(15px * var(--tx));} .hallf-close{width:36px;height:36px;font-size:20px;}
+  .hallf-head:has(.hallf-dance){flex-wrap:nowrap;} .hallf-dance{order:0;flex:0 1 auto;gap:5px;margin:0;} :is(.hallf-go,.hallf-step){min-height:36px;font-size:calc(14px * var(--tx));} .hallf-step{flex-basis:auto;padding-inline:9px;} .hallf-go > .hi{font-size:26px;}
+  .hallf-tray.wait .hallf-dance{opacity:0;}
   .hallf-page{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;} .hallf-one{padding:4px 1px 4px;gap:1px;border-radius:17px;font-size:calc(12.5px * var(--tx));line-height:1.1;}
 }
 @media (prefers-reduced-motion:reduce){ .hallf.hop > .hi{animation:none;} .hallf-tray{transform:translateZ(0);} }

@@ -895,6 +895,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // the doll's head, one of the 24 in js/hall-feelings.js. Off: no button, and
   // nobody's bubbles are shown.
   hallFeelingsEnabled: true,
+  hallDanceEnabled: true,     // dancing in the hall, alone or together (js/hall-dance.js); from the tray of the option above
+  hallJumpEnabled: true,      // the space bar, or a tap on one's own doll, makes it jump (js/hall-jump.js)
   hallSpotEnabled: true,      // two before the same picture each pick the place they love, and see the other's then (js/hall-spot.js)
   hallAutoLight: true,        // a lighter hall by itself on a phone that cannot keep up (js/hall-pace.js)
   hallSkyEnabled: true,       // the changing sky: petals, a shower and a rainbow, sunset, stars (js/hall-sky-plan.js)
