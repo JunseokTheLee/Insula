@@ -179,21 +179,26 @@ const TEXT: Record<string, Record<string, NotifText>> = {
 const ANON = { ko: "누군가", en: "Someone" };
 
 // Cheers for an artist (art_cheer): people have taken the colours of their
-// pictures into the garden, so and so many times. Nobody is named, there is no
-// actor. preview is 'pictures|artwork:times' and, of two or more, '|artwork:times'
-// of the second one (art_cheer_tell). Which words it gets follows from the number,
-// so one notification says the same on every device and in the bell
+// pictures into the garden, or finished games made from them, so and so many
+// times. Nobody is named, there is no actor. preview is '1c|12:50:0': how many
+// pictures, c for colours, g games or b both, then the artwork, how often its
+// colours were taken and how often it was played; of two or more also '|…' of the
+// second one (art_cheer_tell). Which words it gets follows from the numbers, so
+// one notification says the same on every device and in the bell
 // (js/i18n/{ko,en}.js, notifCheer…: keep the two alike).
 type Cheer = {
   label: string; quote: (t: string) => string; untitled: string;
+  picture: (t: string) => string;   // in Korean what follows depends on the last letter of a title
   one: ((t: string, n: number) => string)[];
+  game: ((t: string, p: string, n: number) => string)[];
+  mix: ((t: string, p: string, n: number, m: number) => string)[];
   both: (a: string, b: string) => string; more: (a: string, n: number) => string; all: (n: number) => string;
-  many: ((names: string) => string)[];
+  many: Record<string, ((names: string) => string)[]>;
   titleMore: (a: string, n: number) => string; titleAll: (n: number) => string;
 };
 const CHEER: Record<string, Cheer> = {
   ko: {
-    label: "응원", quote: (t) => `〈${t}〉`, untitled: "작가님 그림",
+    label: "응원", quote: (t) => `〈${t}〉`, untitled: "작가님 그림", picture: (t) => `${t} 그림`,
     one: [
       (t, n) => `${t}의 색을 사람들이 ${n}번 담아 갔어요. 그 색이 정원의 꽃이 되고 있어요.`,
       (t, n) => `${t}의 색이 ${n}번이나 누군가의 물감이 되었어요. 정원이 그 색으로 물들고 있어요.`,
@@ -201,15 +206,35 @@ const CHEER: Record<string, Cheer> = {
       (t, n) => `${t}의 색으로 정원에 꽃이 피고 있어요. 벌써 ${n}번째 발걸음이에요.`,
       (t, n) => `${t} 앞에 ${n}번이나 발걸음이 머물렀어요. 작가님의 그림을 응원합니다!`,
     ],
-    both: (a, b) => `${a}, ${b} 두 작품`, more: (a, n) => `${a} 외 ${n}점`, all: (n) => `작가님의 작품 ${n}점`,
-    many: [
-      (names) => `${names}이 많은 사랑을 받았어요. 작가님의 색이 정원 곳곳에서 꽃이 되고 있어요.`,
-      (names) => `사람들이 ${names} 앞에 머물며 색을 담아 갔어요. 작가님의 그림을 응원합니다!`,
+    game: [
+      (_t, p, n) => `${p}으로 만든 게임을 사람들이 ${n}번 즐겼어요. 작가님의 그림이 누군가의 즐거운 시간이 되었어요.`,
+      (_t, p, n) => `사람들이 ${p}으로 ${n}번이나 게임을 끝까지 했어요. 그만큼 오래 바라본 그림이에요.`,
+      (t, _p, n) => `${t}의 색과 모양이 게임이 되어 ${n}번 즐거움을 주었어요. 작가님의 그림을 응원합니다!`,
     ],
+    mix: [
+      (_t, p, n, m) => `${p}이 사랑받고 있어요. 사람들이 색을 ${n}번 담아 갔고, 게임으로 ${m}번 즐겼어요.`,
+      (t, _p, n, m) => `${t} 앞이 북적여요. 색을 ${n}번 담아 갔고 게임도 ${m}번 했어요. 작가님의 그림을 응원합니다!`,
+      (t, _p, n, m) => `사람들이 ${t}의 색을 ${n}번 담아 가고 게임으로도 ${m}번 즐겼어요. 정원에도 게임에도 작가님의 그림이 있어요.`,
+    ],
+    both: (a, b) => `${a}, ${b} 두 작품`, more: (a, n) => `${a} 외 ${n}점`, all: (n) => `작가님의 작품 ${n}점`,
+    many: {
+      c: [
+        (names) => `${names}이 많은 사랑을 받았어요. 작가님의 색이 정원 곳곳에서 꽃이 되고 있어요.`,
+        (names) => `사람들이 ${names} 앞에 머물며 색을 담아 갔어요. 작가님의 그림을 응원합니다!`,
+      ],
+      g: [
+        (names) => `${names}이 게임으로 많은 사랑을 받았어요. 작가님의 그림이 누군가의 즐거운 시간이 되었어요.`,
+        (names) => `사람들이 ${names}으로 만든 게임을 즐겼어요. 작가님의 그림을 응원합니다!`,
+      ],
+      b: [
+        (names) => `${names}이 많은 사랑을 받았어요. 정원의 꽃이 되고, 즐거운 게임도 되고 있어요.`,
+        (names) => `사람들이 ${names}의 색을 담아 가고 게임으로도 즐겼어요. 작가님의 그림을 응원합니다!`,
+      ],
+    },
     titleMore: (a, n) => `${a} 외 ${n}점`, titleAll: (n) => `작품 ${n}점`,
   },
   en: {
-    label: "Cheers", quote: (t) => `“${t}”`, untitled: "your artwork",
+    label: "Cheers", quote: (t) => `“${t}”`, untitled: "your artwork", picture: (t) => t,
     one: [
       (t, n) => `People have taken the colors of ${t} with them ${n} times. Those colors are turning into flowers in the garden.`,
       (t, n) => `The colors of ${t} have become somebody’s paint ${n} times. They are brightening up the garden.`,
@@ -217,28 +242,56 @@ const CHEER: Record<string, Cheer> = {
       (t, n) => `Flowers are growing in the garden in the colors of ${t}. People have come for them ${n} times already.`,
       (t, n) => `People have stopped in front of ${t} ${n} times. We are cheering for your art!`,
     ],
-    both: (a, b) => `${a} and ${b}`, more: (a, n) => `${a} and ${n} more`, all: (n) => `${n} of your artworks`,
-    many: [
-      (names) => `People have been loving ${names}. Your colors are turning into flowers all over the garden.`,
-      (names) => `People keep coming to ${names} for the colors. We are cheering for your art!`,
+    game: [
+      (t, _p, n) => `People have enjoyed games made from ${t} ${n} times. Your art has been part of somebody’s happy moment.`,
+      (t, _p, n) => `Games with ${t} have been played to the end ${n} times. That is a lot of time spent looking at your art.`,
+      (t, _p, n) => `The colors and shapes of ${t} have turned into a game ${n} times. We are cheering for your art!`,
     ],
+    mix: [
+      (t, _p, n, m) => `People love ${t}. They have taken its colors ${n} times and enjoyed it in games ${m} times.`,
+      (t, _p, n, m) => `It is busy around ${t}: its colors have been taken ${n} times, and it has been played in games ${m} times. We are cheering for your art!`,
+      (t, _p, n, m) => `People have taken the colors of ${t} ${n} times and enjoyed games with it ${m} times. Your art is in the garden and in the games.`,
+    ],
+    both: (a, b) => `${a} and ${b}`, more: (a, n) => `${a} and ${n} more`, all: (n) => `${n} of your artworks`,
+    many: {
+      c: [
+        (names) => `People have been loving ${names}. Your colors are turning into flowers all over the garden.`,
+        (names) => `People keep coming to ${names} for the colors. We are cheering for your art!`,
+      ],
+      g: [
+        (names) => `People have been loving games with ${names}. Your art has been part of somebody’s happy moment.`,
+        (names) => `People have been enjoying games made from ${names}. We are cheering for your art!`,
+      ],
+      b: [
+        (names) => `People have been loving ${names}, in the garden and in the games.`,
+        (names) => `People have been taking the colors of ${names} and enjoying games with them. We are cheering for your art!`,
+      ],
+    },
     titleMore: (a, n) => `${a} and ${n} more`, titleAll: (n) => `${n} artworks`,
   },
 };
 function cheerOf(preview: string | null) {
-  const m = /^(\d+)\|(\d+):(\d+)(?:\|(\d+):\d+)?$/.exec(preview || "");
-  return m && { pictures: +m[1], times: +m[3], second: m[4] || "" };
+  const m = /^(\d+)([cgb])\|(\d+):(\d+):(\d+)(?:\|(\d+):\d+:\d+)?$/.exec(preview || "");
+  return m && { pictures: +m[1], kind: m[2], colors: +m[4], games: +m[5], second: m[6] || "" };
 }
 function cheerWords(claim: Claim, l: string) {
   const w = CHEER[l], c = cheerOf(claim.preview);
   const lead = (claim.artwork || "").trim(), other = (claim.second || "").trim();
   if (!c) return { title: withArtwork(w.label)(lead), body: "" };
-  const turn = Math.max(0, Math.ceil(c.times / 10) - 1), t = lead && w.quote(lead);
-  if (c.pictures < 2) return { title: withArtwork(w.label)(lead), body: w.one[turn % w.one.length](t || w.untitled, c.times) };
+  const turn = Math.max(0, Math.ceil(Math.max(c.colors, c.games) / 10) - 1), t = lead && w.quote(lead);
+  if (c.pictures < 2) {
+    const it = t || w.untitled, p = t ? w.picture(t) : w.untitled;
+    return {
+      title: withArtwork(w.label)(lead),
+      body: c.kind === "g" ? w.game[turn % w.game.length](it, p, c.games)
+        : c.kind === "b" ? w.mix[turn % w.mix.length](it, p, c.colors, c.games)
+        : w.one[turn % w.one.length](it, c.colors),
+    };
+  }
   const names = !t ? w.all(c.pictures) : c.pictures === 2 && other ? w.both(t, w.quote(other)) : w.more(t, c.pictures - 1);
   return {
     title: withArtwork(w.label)(lead ? w.titleMore(lead, c.pictures - 1) : w.titleAll(c.pictures)),
-    body: w.many[turn % w.many.length](names),
+    body: w.many[c.kind][turn % w.many[c.kind].length](names),
   };
 }
 

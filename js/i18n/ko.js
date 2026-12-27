@@ -298,9 +298,20 @@ const T = {
   notifCheer3: '사람들이 {t}의 색을 {n}번 정원으로 가져갔어요. 그림을 나눠 주셔서 고마워요.',
   notifCheer4: '{t}의 색으로 정원에 꽃이 피고 있어요. 벌써 {n}번째 발걸음이에요.',
   notifCheer5: '{t} 앞에 {n}번이나 발걸음이 머물렀어요. 작가님의 그림을 응원합니다!',
+  notifCheerPicture: '{t} 그림',
+  notifCheerGame1: '{p}으로 만든 게임을 사람들이 {n}번 즐겼어요. 작가님의 그림이 누군가의 즐거운 시간이 되었어요.',
+  notifCheerGame2: '사람들이 {p}으로 {n}번이나 게임을 끝까지 했어요. 그만큼 오래 바라본 그림이에요.',
+  notifCheerGame3: '{t}의 색과 모양이 게임이 되어 {n}번 즐거움을 주었어요. 작가님의 그림을 응원합니다!',
+  notifCheerMix1: '{p}이 사랑받고 있어요. 사람들이 색을 {n}번 담아 갔고, 게임으로 {m}번 즐겼어요.',
+  notifCheerMix2: '{t} 앞이 북적여요. 색을 {n}번 담아 갔고 게임도 {m}번 했어요. 작가님의 그림을 응원합니다!',
+  notifCheerMix3: '사람들이 {t}의 색을 {n}번 담아 가고 게임으로도 {m}번 즐겼어요. 정원에도 게임에도 작가님의 그림이 있어요.',
   notifCheerBoth: '{a}, {b} 두 작품', notifCheerAndMore: '{a} 외 {n}점', notifCheerAll: '작가님의 작품 {n}점',
   notifCheerMany1: '{names}이 많은 사랑을 받았어요. 작가님의 색이 정원 곳곳에서 꽃이 되고 있어요.',
   notifCheerMany2: '사람들이 {names} 앞에 머물며 색을 담아 갔어요. 작가님의 그림을 응원합니다!',
+  notifCheerManyGame1: '{names}이 게임으로 많은 사랑을 받았어요. 작가님의 그림이 누군가의 즐거운 시간이 되었어요.',
+  notifCheerManyGame2: '사람들이 {names}으로 만든 게임을 즐겼어요. 작가님의 그림을 응원합니다!',
+  notifCheerManyMix1: '{names}이 많은 사랑을 받았어요. 정원의 꽃이 되고, 즐거운 게임도 되고 있어요.',
+  notifCheerManyMix2: '사람들이 {names}의 색을 담아 가고 게임으로도 즐겼어요. 작가님의 그림을 응원합니다!',
   // [/hall: live]
 
   // 그림 크게 보기 문구는 아래 두 줄 사이에

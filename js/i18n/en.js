@@ -304,9 +304,20 @@ const T = {
   notifCheer3: 'People have carried the colors of {t} into the garden {n} times. Thank you for sharing your art.',
   notifCheer4: 'Flowers are growing in the garden in the colors of {t}. People have come for them {n} times already.',
   notifCheer5: 'People have stopped in front of {t} {n} times. We are cheering for your art!',
+  notifCheerPicture: '{t}',
+  notifCheerGame1: 'People have enjoyed games made from {t} {n} times. Your art has been part of somebody’s happy moment.',
+  notifCheerGame2: 'Games with {t} have been played to the end {n} times. That is a lot of time spent looking at your art.',
+  notifCheerGame3: 'The colors and shapes of {t} have turned into a game {n} times. We are cheering for your art!',
+  notifCheerMix1: 'People love {t}. They have taken its colors {n} times and enjoyed it in games {m} times.',
+  notifCheerMix2: 'It is busy around {t}: its colors have been taken {n} times, and it has been played in games {m} times. We are cheering for your art!',
+  notifCheerMix3: 'People have taken the colors of {t} {n} times and enjoyed games with it {m} times. Your art is in the garden and in the games.',
   notifCheerBoth: '{a} and {b}', notifCheerAndMore: '{a} and {n} more', notifCheerAll: '{n} of your artworks',
   notifCheerMany1: 'People have been loving {names}. Your colors are turning into flowers all over the garden.',
   notifCheerMany2: 'People keep coming to {names} for the colors. We are cheering for your art!',
+  notifCheerManyGame1: 'People have been loving games with {names}. Your art has been part of somebody’s happy moment.',
+  notifCheerManyGame2: 'People have been enjoying games made from {names}. We are cheering for your art!',
+  notifCheerManyMix1: 'People have been loving {names}, in the garden and in the games.',
+  notifCheerManyMix2: 'People have been taking the colors of {names} and enjoying games with them. We are cheering for your art!',
   // [/hall: live]
 
   // The large view: between the next two lines

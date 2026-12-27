@@ -213,14 +213,16 @@
   setInterval(tickTimes, 20000);
 
   // ---------- cheers ----------
-  // People have taken the colours of the recipient's own pictures into the garden
-  // (art_cheer_tell, supabase/updates: every tenth time). There is no actor. preview
-  // is 'pictures|artwork:times', of two or more also '|artwork:times' of the second;
-  // the titles are read here, as they are now. The words follow the number, so that
-  // one notification always says the same; supabase/functions/push has them too.
+  // People have taken the colours of the recipient's own pictures into the garden, or
+  // finished games made from them (art_cheer_tell, supabase/updates: every tenth
+  // time). There is no actor. preview is '1c|12:50:0': how many pictures, c for
+  // colours, g games or b both, then the artwork, how often its colours were taken
+  // and how often it was played; of two or more also '|…' of the second. The titles
+  // are read here, as they are now. The words follow the numbers, so that one
+  // notification always says the same; supabase/functions/push has them too.
   function cheerOf(row) {
-    const m = /^(\d+)\|(\d+):(\d+)(?:\|(\d+):\d+)?$/.exec(row.preview || '');
-    return m && { pictures: +m[1], first: m[2], times: +m[3], second: m[4] || '' };
+    const m = /^(\d+)([cgb])\|(\d+):(\d+):(\d+)(?:\|(\d+):\d+:\d+)?$/.exec(row.preview || '');
+    return m && { pictures: +m[1], kind: m[2], first: m[3], colors: +m[4], games: +m[5], second: m[6] || '' };
   }
   // → { artwork id: title }
   async function cheerTitles(rows) {
@@ -237,14 +239,19 @@
   function cheerText(row, titles) {
     const c = cheerOf(row);
     if (!c) return tr('notifCheer');
-    const turn = Math.max(0, Math.ceil(c.times / 10) - 1);
+    const turn = Math.max(0, Math.ceil(Math.max(c.colors, c.games) / 10) - 1);
+    // Which words: of colours, of games, of both.
+    const about = c.kind === 'g' ? 'Game' : c.kind === 'b' ? 'Mix' : '';
     const quoted = id => (titles[id] ? tr('notifCheerTitle', { title: titles[id] }) : '');
     const first = quoted(c.first), second = quoted(c.second);
-    if (c.pictures < 2) return tr('notifCheer' + (turn % 5 + 1), { n: c.times, t: first || tr('notifCheerUntitled') });
+    if (c.pictures < 2) return tr('notifCheer' + about + (turn % (about ? 3 : 5) + 1), {
+      n: about === 'Game' ? c.games : c.colors, m: c.games,
+      t: first || tr('notifCheerUntitled'), p: first ? tr('notifCheerPicture', { t: first }) : tr('notifCheerUntitled'),
+    });
     const names = !first ? tr('notifCheerAll', { n: c.pictures })
       : c.pictures === 2 && second ? tr('notifCheerBoth', { a: first, b: second })
       : tr('notifCheerAndMore', { n: c.pictures - 1, a: first });
-    return tr('notifCheerMany' + (turn % 2 + 1), { names });
+    return tr('notifCheerMany' + about + (turn % 2 + 1), { names });
   }
   function cheerEl(row, titles) {
     const a = document.createElement('a');
