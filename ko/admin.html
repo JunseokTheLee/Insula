@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-141554">
-<link rel="stylesheet" href="/css/kit.css?v=20261227-141554">
-<link rel="stylesheet" href="/css/base.css?v=20261227-141554">
-<link rel="stylesheet" href="/css/admin.css?v=20261227-141554">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-141900">
+<link rel="stylesheet" href="/css/kit.css?v=20261227-141900">
+<link rel="stylesheet" href="/css/base.css?v=20261227-141900">
+<link rel="stylesheet" href="/css/admin.css?v=20261227-141900">
 </head>
 
 <body>
@@ -160,7 +160,7 @@
                 <tr data-flow="in atelier"><th scope="row">아뜰리에 첫 선물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="in sell"><th scope="row">가구 되팔기</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="in present"><th scope="row">다른 사람의 선물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
-                <tr data-flow="in admin"><th scope="row">관리자가 추가</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in admin"><th scope="row">관리자의 선물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="in other" hidden><th scope="row">그 밖<small class="admin-flow-words"></small></th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
               </tbody>
             </table></div>
@@ -175,7 +175,7 @@
               </tbody>
             </table></div>
             <h3 class="admin-flow-h">하루에 얼마나 버나</h3>
-            <p class="admin-help">열매를 번 날만 골라 하루 평균을 냅니다. 받은 열매(첫 선물·되팔기·선물·관리자 추가)는 빼고 놀이로 번 것만 세며, 오늘은 아직 끝나지 않아 뺍니다.</p>
+            <p class="admin-help">열매를 번 날만 골라 하루 평균을 냅니다. 받은 열매(첫 선물·되팔기·선물·관리자의 선물)는 빼고 놀이로 번 것만 세며, 오늘은 아직 끝나지 않아 뺍니다.</p>
             <div class="admin-chart admin-mini admin-flow"><table>
               <thead><tr><th scope="col">하루에 번 열매</th><th scope="col" class="num">회원 수</th><th scope="col" class="num">비율</th></tr></thead>
               <tbody>
@@ -357,13 +357,36 @@
         </section>
 
         <section class="admin-section" id="adminFruitsSection">
-          <h2 class="play-kicker"><span class="hi hi-fruit" aria-hidden="true"></span>그림열매 추가</h2>
-          <p class="admin-help">관리자 한 명을 골라 그림열매를 <strong>100개씩</strong> 더합니다. 본인에게도 줄 수 있고, 일반 회원에게는 줄 수 없습니다. 더한 열매로 아뜰리에 가구를 데려올 수 있고, 누가 누구에게 더했는지 "기록" 탭에 남습니다.</p>
-          <p class="admin-help admin-settings-unavailable" id="adminFruitsUnavailable" style="display:none;">아직 사용할 수 없습니다 — "DB 업데이트" 탭에서 <code>0074 admin_add_fruits</code> 를 적용하세요.</p>
-          <p class="admin-help admin-settings-unavailable" id="adminFruitsOff" style="display:none;">지금은 그림열매 기능이 꺼져 있어 더할 수 없습니다 — "사이트 옵션"의 <strong>우리의 정원</strong>에서 정원과 그림열매를 켜 주세요.</p>
-          <div class="admin-fruit-pick" id="adminFruitsPick" role="group" aria-label="열매를 받을 관리자"></div>
+          <h2 class="play-kicker"><span class="hi hi-fruit" aria-hidden="true"></span>그림열매 선물</h2>
+          <p class="admin-help">회원 한 명을 골라 그림열매를 선물합니다. 작가와 일반 회원, 관리자 본인까지 누구에게나 줄 수 있고, 관리자의 열매는 줄지 않습니다. 받은 회원에게는 알림이 가고, 다음에 전시장에 들어올 때 관리자의 이름이 적힌 선물 카드가 나옵니다. 누가 누구에게 몇 개를 주었는지 "기록" 탭에 남습니다.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminFruitsUnavailable" style="display:none;">아직 회원에게 선물할 수 없습니다 — "DB 업데이트" 탭에서 <code>0108 admin_fruit_gift_member</code> 를 적용하세요.<span id="adminFruitsOld" style="display:none;"> 그동안은 관리자에게 100개씩만 더할 수 있습니다.</span></p>
+          <p class="admin-help admin-settings-unavailable" id="adminFruitsOff" style="display:none;">지금은 그림열매 기능이 꺼져 있어 선물할 수 없습니다 — "사이트 옵션"의 <strong>우리의 정원</strong>에서 정원과 그림열매를 켜 주세요.</p>
+          <h3 class="admin-subhead">받을 회원</h3>
+          <div id="adminFruitsFind" hidden>
+            <div class="admin-toolbar" id="adminFruitsSearchRow">
+              <label class="admin-field admin-field-grow"><span class="sr-only">이름으로 회원 찾기</span>
+                <input type="search" class="hi-search" id="adminFruitsSearch" placeholder="이름으로 회원 찾기" maxlength="60" autocomplete="off">
+              </label>
+            </div>
+            <div class="admin-fruit-pick" id="adminFruitsPick" role="group" aria-label="받을 회원 고르기"></div>
+            <p class="empty-note admin-empty" id="adminFruitsEmpty" style="display:none;">그런 이름의 회원이 없습니다.</p>
+            <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminFruitsMoreBtn" style="display:none;">더 보기</button></div>
+          </div>
+          <div class="admin-fruit-for" id="adminFruitsFor" tabindex="-1" hidden>
+            <div class="admin-fruit-card" id="adminFruitsForWho"></div>
+            <button type="button" class="h-btn small admin-btn" id="adminFruitsOtherBtn">다른 회원 고르기</button>
+          </div>
+          <h3 class="admin-subhead">선물할 개수</h3>
+          <div class="admin-fruit-count" id="adminFruitsCount" role="group" aria-label="선물할 개수">
+            <button type="button" class="h-tab" data-n="5" aria-pressed="false" disabled>5개</button>
+            <button type="button" class="h-tab" data-n="10" aria-pressed="true" disabled>10개</button>
+            <button type="button" class="h-tab" data-n="30" aria-pressed="false" disabled>30개</button>
+            <button type="button" class="h-tab" data-n="50" aria-pressed="false" disabled>50개</button>
+            <button type="button" class="h-tab" data-n="100" aria-pressed="false" disabled>100개</button>
+            <button type="button" class="h-tab" data-n="300" aria-pressed="false" disabled>300개</button>
+          </div>
           <div class="admin-toolbar">
-            <button type="button" class="h-btn small main admin-btn" id="adminFruitsAddBtn" disabled><span class="hi hi-fruit" aria-hidden="true"></span>그림열매 100개 추가</button>
+            <button type="button" class="h-btn main" id="adminFruitsGiveBtn" disabled><span class="hi hi-gift" aria-hidden="true"></span>선물하기</button>
             <span class="admin-help" id="adminFruitsDone" role="status"></span>
           </div>
         </section>
@@ -1314,18 +1337,19 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261227-141554"></script>
-<script src="/js/i18n/ko.js?v=20261227-141554"></script>
-<script src="/js/common.js?v=20261227-141554"></script>
-<script src="/js/auth.js?v=20261227-141554"></script>
-<script src="/js/guest.js?v=20261227-141554"></script>
-<script src="/js/notifications.js?v=20261227-141554"></script>
-<script src="/js/push.js?v=20261227-141554"></script>
-<script src="/js/color-engine.js?v=20261227-141554"></script>
-<script src="/js/matching.js?v=20261227-141554"></script>
-<script src="/js/admin-db.js?v=20261227-141554"></script>
-<script src="/js/admin-cats.js?v=20261227-141554"></script>
-<script src="/js/admin.js?v=20261227-141554"></script>
+<script src="/js/supabase-client.js?v=20261227-141900"></script>
+<script src="/js/i18n/ko.js?v=20261227-141900"></script>
+<script src="/js/common.js?v=20261227-141900"></script>
+<script src="/js/auth.js?v=20261227-141900"></script>
+<script src="/js/guest.js?v=20261227-141900"></script>
+<script src="/js/notifications.js?v=20261227-141900"></script>
+<script src="/js/push.js?v=20261227-141900"></script>
+<script src="/js/color-engine.js?v=20261227-141900"></script>
+<script src="/js/matching.js?v=20261227-141900"></script>
+<script src="/js/admin-fruits.js?v=20261227-141900"></script>
+<script src="/js/admin-db.js?v=20261227-141900"></script>
+<script src="/js/admin-cats.js?v=20261227-141900"></script>
+<script src="/js/admin.js?v=20261227-141900"></script>
 
 </body>
 </html>
