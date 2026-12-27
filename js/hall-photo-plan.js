@@ -18,11 +18,19 @@
 //
 // WHO IS ON IT: I, my own cat, also when it has been left at home, and whichever other cats the camera sees at that moment (since 2026-12-27, by the user's
 // wish): those that live out of doors, and those of other people, of which only the kind, the pose and what they wear is
-// written down, neither the name nor whose they are. NO OTHER PERSON, ever: they are left out while it is taken, for nobody has asked them. Pictures on the walls are there by their id, and show for as long as they are public.
+// written down, neither the name nor whose they are. OTHER PEOPLE, too (since 2026-12-27, by the user's decision; before, nobody else ever was): the members
+// beside me, within three metres as the camera opens, four at most. On MY photo they stand facing the camera, a step aside when one hides another;
+// they notice nothing of it, and no message is sent. I can leave anybody out. Nobody is named, neither in the picture nor in what is read out, and that
+// they are who they are only the database knows: nobody's id is ever in a scene. Whoever does not want to be on other people's photos says so in the
+// hall's menu and is gone from those there are as well; so is whoever has been blocked, by either, and whoever has deleted the account.
+// On photos only once the database keeps them (site option photoPeople, supabase/updates/0115_photo_people.sql). Pictures on the walls are there by their id, and show for as long as they are public.
 //
 // SCENE   v 1: js/hall-atelier-plan.js, "SCENE": taken in an atelier. It stays as it is.
 //   v 2: { v: 2, look, pose, x, z, yaw, seat, cat, camera: { x, y, z, tx, ty, tz }, place }      metres of the world, not of a room's corner
 //     look, cat   as in v 1: what I wear and what my cat is like is put in by the database, not by the browser
+//     people      [{ look, pose, x, z, yaw, seat }, …] or not there: the others, the nearest first; also in v 1, in its metres. The browser sends
+//                 { id, pose, x, z, yaw, seat, flower, paint } of each; the database looks at who may be on it, puts in what they wear and keeps
+//                 the ids to itself. Too much for a wall (8 KB): first the other cats go, then the furthest plants, people last
 //     seat        how high I sit (H.SEAT_Y on a bench), or 0
 //     place       { kind: 'hall' | 'garden' | 'village', … }   made by Hall.backdrop.note and read by nobody but Hall.backdrop: whatever it takes
 //                 to draw what was round me then — plants as they stood, houses and yards, which works hung where, the sky.
@@ -39,6 +47,7 @@
 //                                          for everything the four nearest cats come before the furthest plants, the others after them · .clean(place) -> place | null: others have written it
 //   stage   scene, camera: what to put the doll and the cat into, and what to look through · draw(target | null, box): draws all of it, with the sky's
 //           colours as they were; pictures on easels and walls keep their true ones · free(x, z) · seatAt(x, z) -> { x, z, yaw, y } | null ·
+//           inside(x, z, r) whether that is in the room at all ·
 //           hidden(at, eye, y) y: how high above the floor is looked at · reach(at, az, up) -> how far off the camera may be there, az and up as
 //           in js/hall-atelier-photo.js · floor(x, z) -> the height of the ground · open: walls the camera is behind are left out, always true ·
 //           update(dt) -> true while something is on its way still (what is near is drawn finely, what is far coarsely): draw once more then.
@@ -70,8 +79,11 @@
 // HANDED OVER, a photo is a present like any other: it shows on the card of what I have been given (hall_open_presents: { key: 'photo', photo }),
 // and those near see the present being given ({ type: 'present', key: 'photo' }, nothing of the photo itself in the message).
 //
+// THE CAMERA CAN BE MOVED (2026-12-27), alone or with others: two fingers, the buttons beside the shutter, the right mouse button, the arrow keys;
+// with Shift they turn it, as one finger does. It stays in the room, and I stay in the picture.
+//
 // SITE OPTION hallPhotos (default off; 0111 switches it on, and checks it). atelierPhotos goes on deciding about ateliers.
 "use strict";
 (function (H) {
-  H.photoPlan = Object.freeze({ ALBUM: 100, TAKEN: 30, GIVEN: 20, PAGE: 24, SCENE_BYTES: 6144, PLACE_BYTES: 4096, CATS: 8, PLACES: Object.freeze(['hall', 'garden', 'village']) });
+  H.photoPlan = Object.freeze({ ALBUM: 100, TAKEN: 30, GIVEN: 20, PAGE: 24, SCENE_BYTES: 6144, PLACE_BYTES: 4096, CATS: 8, PEOPLE: 4, PLACES: Object.freeze(['hall', 'garden', 'village']) });
 })(window.Hall);

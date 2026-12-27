@@ -11,6 +11,7 @@
 //   Hall.atelierStill.clean(scene) → a proper SCENE, or null: other people wrote it, so nothing of it is trusted
 //   Hall.atelierStill.rows(cats, of) → how such a list is written in a scene: [kind, pose, x, y, z, yaw, neck, head, back], 0 for nothing there. In
 //                           scene.cats of an atelier, in scene.place.cats of any other place. of(x, z): in what metres
+//   Hall.atelierStill.keyOf(kind, { id, scene }) → the name a drawn photo is remembered by: a photo that loses somebody who no longer wants to be on it is another picture
 //   Hall.atelierStill.studio({ THREE, renderer, stage }) → one place, one doll, a cat, one camera. stage: one of Hall.backdrop's; without it: an atelier
 //       put(scene)          Promise<bool>: everything of a clean scene is in its place, textures and patchwork too; false: there is no such place.
 //                           A scene of v 2 needs a stage, one of v 1 must have none
@@ -22,6 +23,8 @@
 //                           in the world; 'held': in the doll's arms, or on its lap when it sits; null: it is not on the picture. It hops to a new place
 //       crowd(list, live)   Promise: the other cats that happen to be there, each { kind, pose, x, y, z, yaw, wear } in the world, and nobody's name
 //                           with any of them. live: while the camera goes about, one that is in the way is not drawn (inTheWay)
+//       people(list) → Promise: the other people, dolls as mine: [{ look (with .paint), pose, x, z, yaw, seat }] in the world. While there are any, everybody turns their
+//                           head to the camera · stand(i, { x, z, yaw, on }) one of them moves; on: false, it is not drawn
 //       seen()              those of them that the camera sees now, the nearest first, NEARBY at most
 //       aim({ x, y, z, tx, ty, tz })   in the world; the cats look there, too
 //       screen(box)         draws the photo onto the canvas itself, into the square { x, y, side } (CSS pixels from its top
@@ -49,9 +52,10 @@
   const KEEP = 4;                   // seconds the small ones' studio stays after the last of them
   const KEPT = 640;                 // px of a photo that is remembered in this browser
   const WIDE = 90;                  // metres from the middle of the world: nobody is further away than that
+  const PEOPLE = (H.photoPlan && H.photoPlan.PEOPLE) || 4;            // others on a photo, at most
   const NEARBY = (H.photoPlan && H.photoPlan.CATS) || 8, FAR = 26;      // so many other cats are on a photo at most; metres from which one is a dot
   const BLANK = 'vec3(0.965,0.905,0.800)';
-  H.atelierStill = { FOV, clean, rows, studio, wall };
+  H.atelierStill = { FOV, clean, rows, studio, wall, keyOf };
 
   // ---------- what others have written ----------
   // A cat that is not right is no reason not to show the rest.
@@ -77,6 +81,15 @@
       return { kind: k[0], pose: k[1], x: k[2], y: k[3], z: k[4], yaw: H.util.turnTo(k[5], 0), wear };
     }).filter(Boolean);
   }
+  // The people beside whoever has taken it: what they wear the database has put in, and it has left out who they are.
+  function cleanPeople(list, low, w, d) {
+    if (!Array.isArray(list)) return []; const is = (v, a, b) => typeof v === 'number' && v >= a && v <= b;
+    return list.slice(0, PEOPLE).map(p => {
+      if (!p || typeof p !== 'object' || !H.atelierPlan.POSES.includes(p.pose) || !is(p.x, low, w) || !is(p.z, low, d) || !is(p.yaw, -7, 7)) return null; const look = p.look && typeof p.look === 'object' ? p.look : {};
+      return { look: { ...H.data.cleanLook(look), paint: cleanPaint(look.paint) }, pose: p.pose, x: p.x, z: p.z, yaw: p.yaw, seat: is(p.seat, 0, 3) ? p.seat : 0 };
+    }).filter(Boolean);
+  }
+  function keyOf(kind, photo) { const l = photo.scene && photo.scene.people; return `${kind}${photo.id}${Array.isArray(l) && l.length ? `p${H.util.hash(JSON.stringify(l))}` : ''}`; }
   const num = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : null);
   // No colours yet is a cream body, and not the quilt that the look has kept from before the garden.
   function cleanPaint(p) {
@@ -94,7 +107,7 @@
       for (const k of ['x', 'z', 'tx', 'tz']) if ((camera[k] = num(c[k], low - 8, two ? WIDE + 10 : 20)) === null) return null;
       for (const k of ['y', 'ty']) if ((camera[k] = num(c[k], two ? -4 : 0, two ? 24 : 6)) === null) return null;
       if (Math.hypot(camera.x - camera.tx, camera.z - camera.tz) < 0.2) return null;      // straight down: no way is up
-      const both = { v: scene.v, look: { ...H.data.cleanLook(scene.look), paint: cleanPaint(scene.look && scene.look.paint) }, pose: scene.pose, x, z, yaw, cat: cleanCat(scene.cat, low, w, d), cats: cleanCats(two ? scene.place.cats : scene.cats, low, w, d), camera };
+      const both = { v: scene.v, look: { ...H.data.cleanLook(scene.look), paint: cleanPaint(scene.look && scene.look.paint) }, pose: scene.pose, x, z, yaw, cat: cleanCat(scene.cat, low, w, d), cats: cleanCats(two ? scene.place.cats : scene.cats, low, w, d), people: cleanPeople(scene.people, low, w, d), camera };
       return two ? { ...both, seat: num(scene.seat, 0, 3) || 0, place } : { ...both, room: { level: room.level, wall: room.wall, floor: room.floor, things: room.things } };
     } catch (e) { console.error('atelier photo: an unreadable scene', e); return null; }
   }
@@ -128,7 +141,7 @@
   function cast({ THREE, scene, fine, floor }) {
     const doll = H.doll.create({ THREE, fine, posed: true }); scene.add(doll.root);
     let kitty = null, pet = null, said = null, hop = null, turn = 0, gone = false, moving = 0;            // the cat; where it should be; the doll's last pose; the cat on its way there; whose turn it is to come
-    const dress = (look, paint) => { doll.setLook(paint ? { ...look, colors: paint.colors } : look); doll.setPaint(paint ? { ...paint, shine: false } : null); return soon(doll.ready()); };
+    const clothe = (who, look, paint) => { who.setLook(paint ? { ...look, colors: paint.colors } : look); who.setPaint(paint ? { ...paint, shine: false } : null); return soon(who.ready()); }, dress = (look, paint) => clothe(doll, look, paint);
     const place = ({ x, z, yaw }) => { doll.root.position.set(x, floor(x, z), z); doll.root.rotation.y = yaw; };
     function pose(name, spot, now) {
       const { seat = 0 } = spot; said = { name, spot, low: seat > 0 || name === 'sit' }; hug(now); place(spot); doll.pose(name, { seat, now }); moving = now ? 0 : 0.4; nestle(0);
@@ -161,6 +174,28 @@
       kitty.update(dt);
     }
 
+    // ---- the other people ----
+    const dolls = []; let group = [], asks = 0;            // their bodies, { doll, key: what it wears, ready }; who is there now
+    const drop = b => { dolls.splice(dolls.indexOf(b), 1); scene.remove(b.doll.root); b.doll.dispose(); };
+    async function people(list) {
+      const mine = ++asks, left = dolls.slice(), next = list.map(p => { const key = JSON.stringify(p.look), i = left.findIndex(b => b.key === key); return { ...p, on: p.on !== false, key, body: i < 0 ? null : left.splice(i, 1)[0] }; });
+      group = []; for (const b of dolls) b.doll.root.visible = false;
+      for (const p of next) {
+        if (p.body) continue; let b = left.shift(); if (!b) { b = { doll: H.doll.create({ THREE, fine, posed: true }) }; b.doll.root.visible = false; dolls.push(b); scene.add(b.doll.root); }
+        b.key = p.key; b.ready = clothe(b.doll, p.look, p.look.paint); p.body = b;
+      }
+      for (const b of left) drop(b);
+      await Promise.all(next.map(p => p.body.ready)); if (gone || mine !== asks) return false;
+      for (const p of next) { p.body.doll.pose(p.pose, { seat: p.seat || 0, now: true }); put(p); } group = next; watch(); return true;
+    }
+    function put(p) { const r = p.body.doll.root; r.position.set(p.x, floor(p.x, p.z), p.z); r.rotation.y = p.yaw; r.visible = p.on; }
+    function stand(i, at) { const p = group[i]; if (p) put(Object.assign(p, at)); }
+    // Nobody's neck turns further than that; who sits with their back to it looks ahead.
+    function glances() {
+      const at = (who, x, z, yaw) => { if (!who.glance) return; const a = group.length ? H.util.turnTo(H.util.heading(x, z, lens.x, lens.z), yaw) : 0; who.glance(clamp(a, -0.9, 0.9) * (1 - H.util.smooth((Math.abs(a) - 1.7) / 0.7))); };
+      at(doll, doll.root.position.x, doll.root.position.z, doll.root.rotation.y); for (const p of group) if (p.on) at(p.body.doll, p.x, p.z, p.yaw);
+    }
+
     // ---- the other cats ----
     const pool = []; let there = [], calls = 0, lens = null, minding = false;            // their bodies; who is there now; where the camera is
     async function crowd(list, live = false) {
@@ -179,7 +214,7 @@
     // Whoever is awake looks into the camera when that takes no more than a turn of the head, the less the further away it is.
     const DOZES = new Set(['sleep', 'curl', 'stretch', 'eat', 'walk', 'leap', 'belly']);
     function watch() {
-      if (!lens) return; const { heading, turnTo, smooth, forward } = H.util;
+      if (!lens) return; const { heading, turnTo, smooth, forward } = H.util; glances();
       for (const c of there) {
         const b = c.body, d = Math.hypot(lens.x - c.x, lens.z - c.z), off = turnTo(heading(c.x, c.z, lens.x, lens.z), c.yaw), keen = (1 - smooth((Math.abs(off) - 1.1) / 0.6)) * (1 - smooth((d - 4.5) / 2.5));
         if (DOZES.has(c.pose) || keen < 0.01) b.look(null); else { const f = forward(c.yaw + off * keen), y = c.y + 0.3; b.look(c.x + f.x * d, y + (lens.y - y) * keen, c.z + f.z * d); }
@@ -188,7 +223,7 @@
     }
     // Right before the lens, between it and the doll, or where my doll, my cat or another one is already.
     function inTheWay(c) {
-      const p = doll.root.position, y = c.y + 0.16, near = (q, r) => Math.hypot(c.x - q.x, c.z - q.z) < r && Math.abs(c.y - q.y) < 0.5; if (near(p, 0.34) || (kitty && pet && pet.pose !== 'held' && near({ x: pet.x, y: floor(pet.x, pet.z), z: pet.z }, 0.36))) return true;
+      const p = doll.root.position, y = c.y + 0.16, near = (q, r) => Math.hypot(c.x - q.x, c.z - q.z) < r && Math.abs(c.y - q.y) < 0.5; if (near(p, 0.34) || (kitty && pet && pet.pose !== 'held' && near({ x: pet.x, y: floor(pet.x, pet.z), z: pet.z }, 0.36)) || group.some(k => k.on && near(k.body.doll.root.position, 0.34))) return true;
       if (Math.hypot(c.x - lens.x, y - lens.y, c.z - lens.z) < 0.85) return true;
       const dx = p.x - lens.x, dy = p.y + 0.6 - lens.y, dz = p.z - lens.z, t = clamp(((c.x - lens.x) * dx + (y - lens.y) * dy + (c.z - lens.z) * dz) / (dx * dx + dy * dy + dz * dz || 1), 0, 0.88);
       if (t < 0.88 && Math.hypot(lens.x + dx * t - c.x, lens.y + dy * t - y, lens.z + dz * t - c.z) < 0.26) return true;
@@ -202,9 +237,9 @@
     }
 
     return {
-      dress, pose, place, bring, cat, crowd, seen, settle() { doll.update(0); nestle(0); }, look(x, y, z) { lens = { x, y, z }; if (kitty) { kitty.look(x, y, z); nestle(0); } watch(); },
+      dress, pose, place, bring, cat, crowd, people, stand, seen, settle() { doll.update(0); nestle(0); }, look(x, y, z) { lens = { x, y, z }; if (kitty) { kitty.look(x, y, z); nestle(0); } watch(); },
       update(dt) { doll.update(dt); nestle(dt); if (moving > 0) moving -= dt; return moving > 0 || !!hop; },
-      dispose() { gone = true; there = []; for (const b of pool.splice(0)) b.dispose(); if (kitty) { scene.remove(kitty.root); kitty.dispose(); } scene.remove(doll.root); doll.dispose(); },
+      dispose() { gone = true; there = []; group = []; for (const b of dolls.slice()) drop(b); for (const b of pool.splice(0)) b.dispose(); if (kitty) { scene.remove(kitty.root); kitty.dispose(); } scene.remove(doll.root); doll.dispose(); },
     };
   }
 
@@ -232,7 +267,7 @@
   // ---------- one place, one doll, one camera ----------
   function studio({ THREE, renderer, fine = false, stage = null }) {
     const scene = stage ? stage.scene : new THREE.Scene(), cam = stage ? null : new THREE.PerspectiveCamera(FOV, 1, 0.05, 60), sun = stage ? null : H.addLight(THREE, scene);
-    const floor = (x, z) => (stage ? stage.floor(x, z) : 0), who = cast({ THREE, scene, fine, floor }), { dress, pose, place, bring, cat, crowd } = who; if (!stage) scene.background = new THREE.Color(BACK);
+    const floor = (x, z) => (stage ? stage.floor(x, z) : 0), who = cast({ THREE, scene, fine, floor }), { dress, pose, place, bring, cat, crowd, people, stand } = who; if (!stage) scene.background = new THREE.Color(BACK);
     let still = null, view = null, water = null, key = '', seats = [], boxes = [], gone = false;
 
     function room(state) {
@@ -270,7 +305,7 @@
       const two = s.v === 2, P = H.atelierPlan, w = two ? (x, z) => ({ x, z }) : (x, z) => P.toWorld(s.room.level, x, z), at = w(s.x, s.z), from = w(s.camera.x, s.camera.z), to = w(s.camera.tx, s.camera.tz), eye = { x: from.x, y: s.camera.y, z: from.z, tx: to.x, ty: s.camera.ty, tz: to.z };
       // (What the camera will see is made ready first: so it is there before the place.)
       if (two) aim(eye);
-      const c = s.cat, built = two ? (stage.put ? stage.put(s.place) : true) : room(s.room), dressed = dress(s.look, s.look.paint), come = bring(c, s.look.patches), others = crowd((s.cats || []).map(k => ({ ...k, ...w(k.x, k.z) }))), seat = two || s.pose === 'stand' ? null : seatAt(at.x, at.z), spot = { x: at.x, z: at.z, yaw: s.yaw, seat: two ? s.seat : seat ? seat.y || H.SEAT_Y : 0 };
+      const c = s.cat, built = two ? (stage.put ? stage.put(s.place) : true) : room(s.room), dressed = dress(s.look, s.look.paint), come = bring(c, s.look.patches), others = Promise.all([crowd((s.cats || []).map(k => ({ ...k, ...w(k.x, k.z) }))), people((s.people || []).map(k => ({ ...k, ...w(k.x, k.z) })))]), seat = two || s.pose === 'stand' ? null : seatAt(at.x, at.z), spot = { x: at.x, z: at.z, yaw: s.yaw, seat: two ? s.seat : seat ? seat.y || H.SEAT_Y : 0 };
       if (!two) { pose(s.pose, spot, true); aim(eye); }
       const stands = await built; await dressed; const there = await come; await others; if (gone) return false; if (two && !stands) return false;
       if (two) { pose(s.pose, spot, true); aim(eye); }
@@ -295,7 +330,7 @@
       g.putImageData(im, 0, 0); return c;
     }
     return {
-      room, dress, pose, place, bring, cat, crowd, seen: () => who.seen(stage ? stage.camera : cam), aim, put, screen, print, picture, seatAt, free, hidden, floor, stage, get open() { return stage ? !!stage.open : !!(still && still.open); },
+      room, dress, pose, place, bring, cat, crowd, people, stand, seen: () => who.seen(stage ? stage.camera : cam), aim, put, screen, print, picture, seatAt, free, hidden, floor, stage, get open() { return stage ? !!stage.open : !!(still && still.open); },
       update(dt) { const moves = who.update(dt), finer = !!stage && !!stage.update && stage.update(dt); return moves || finer; },
       dispose() { if (gone) return; gone = true; who.dispose(); if (still) still.dispose(); if (view) { view.geometry.dispose(); view.material.dispose(); } if (water) water.dispose(); if (stage) stage.dispose(); },
     };
@@ -319,7 +354,7 @@
     // done[cell]: 0 to be drawn, 1 there, -1 cannot be (stays an empty one)
     let order = [];
     function set(list) {
-      const next = list.slice(0, cells), at = next.map(p => photos.findIndex(o => o && o.id === p.id));
+      const next = list.slice(0, cells), at = next.map(p => photos.findIndex(o => o && o.id === p.id && keyOf('', o) === keyOf('', p)));
       for (let i = 0; i < cells; i++) if (!at.includes(i)) { photos[i] = null; done[i] = 0; lit[i] = 0; }
       next.forEach((p, n) => { if (at[n] < 0) at[n] = photos.findIndex((o, i) => !o && !at.includes(i)); photos[at[n]] = p; });
       order = at; return at;
@@ -338,7 +373,7 @@
     }
     // Those from anywhere else: as a picture, out of this browser if it has been drawn before.
     async function far(photo, scene, size) {
-      const id = typeof photo.id === 'number' && size === KEPT ? 'w' + photo.id : null, was = id ? await H.backdrop.kept(id) : null; if (was || gone) return was;
+      const id = typeof photo.id === 'number' && size === KEPT ? keyOf('w', photo) : null, was = id ? await H.backdrop.kept(id) : null; if (was || gone) return was;
       const c = await make(photo, scene, s => s.picture(size)); if (c && id) H.backdrop.keep(id, c); return c || null;
     }
     // Such a picture into its cell of the texture.
@@ -365,7 +400,7 @@
       run({ photo, use(s) { if (photos[i] !== photo) return null; s.print(cell); copy(i); return true; }, far(c) { if (gone || photos[i] !== photo) return null; if (c) paste(c, i); return !!c; }, end(ok) { if (photos[i] === photo && ok !== null) done[i] = ok && !lost() ? 1 : lost() ? 0 : -1; } });
     }
     function big(photo, size) {
-      const k = `${photo.id}.${size}`; if (cache.has(k)) { const c = cache.get(k); cache.delete(k); cache.set(k, c); return Promise.resolve(c); }
+      const k = `${keyOf('', photo)}.${size}`; if (cache.has(k)) { const c = cache.get(k); cache.delete(k); cache.set(k, c); return Promise.resolve(c); }
       return new Promise(r => {
         wants.push({ photo, size, use: s => s.picture(size), far: c => c, end(c) { if (c) { cache.set(k, c); if (cache.size > 5) cache.delete(cache.keys().next().value); } r(c || null); } });
       });

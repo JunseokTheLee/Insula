@@ -15,6 +15,9 @@
 //   hang             reason also 'error': not my photo any more, or not of me and not my atelier
 //   give             reason also 'own' | 'has': they have this one already
 //   mine             the photos of people I have blocked are left out
+//   withPeople(settings)       other members can be on my photos, and I on theirs (site option photoPeople, updates/0115_photo_people.sql); also without albums, in ateliers
+//   people(ids) → { ok, may }  which of those beside me may be on it. Why somebody may not is not said
+//   shown(on) → { ok, on }     whether I am on other people's photos; without on: only asked, and once a page
 //   clean(d)         a Photo out of what the database says, or null; of a present's, too (js/hall-data.js, openPresents)
 "use strict";
 (function (H) {
@@ -22,18 +25,21 @@
   const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   const WHY = ['signin', 'off', 'today', 'full', 'closed', 'up', 'many', 'own', 'has'], why = r => (WHY.includes(r) ? r : 'error');
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.photoData = { has, take, mine, drop, hang, give, clean };
+  H.photoData = { has, take, mine, drop, hang, give, withPeople, people, shown, clean };
 
-  let absent = false;                                // 0111 has not been applied
+  let absent = false, alone = false;                 // 0111 has not been applied; 0115 has not
   function has(settings) { return !!settings && !absent && (H.mock ? !!H.mockPhotos : settings.hallPhotos === true && settings.hallEnabled !== false); }
 
+  function withPeople(s) { return !!s && !alone && (H.mock ? !!H.mockPhotoPeople : s.photoPeople === true && s.hallEnabled !== false && (has(s) || (s.atelierEnabled === true && s.atelierPhotos !== false))); }
+
   // { data }, { off: true }: there is no album, or { lost: true }: ask again another time.
-  async function ask(fn, args) {
+  async function ask(fn, args, late = false) {
     if (H.mock) { if (!H.photoServer) return { off: true }; try { return { data: await H.photoServer(fn, args || {}) }; } catch (e) { console.error('photo mock error:', e); return { lost: true }; } }
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
     try {
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
+      if (late && isSchemaMismatchError(error)) { console.warn('hall: updates/0115_photo_people.sql has not been applied, nobody else on photos'); alone = true; return { off: true }; }
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0111_photo_album.sql has not been applied, no photo album'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
@@ -49,6 +55,17 @@
       if (!data || by !== me.id) return { ...no(off ? 'off' : 'error'), lost: !off };
       return { ok: data.ok === true, ...more(data), reason: data.ok === true ? null : why(data.reason) };
     } catch (e) { console.error(`${fn} error:`, e); return no('error'); }
+  }
+
+  // The same for what 0115 has brought, with an option of its own.
+  async function late(fn, args) {
+    try { if (!withPeople(await getSiteSettings()) || !me.id || await who() !== 'member') return null; const by = me.id, { data } = await ask(fn, args, true); return data && data.ok === true && by === me.id ? data : null; } catch (e) { console.error(`${fn} error:`, e); return null; }
+  }
+  async function people(ids) { const d = await late('photo_people', { p_ids: ids }); return { ok: !!d, may: d && Array.isArray(d.may) ? d.may.filter(known) : [] }; }
+  let mine1 = null;                                  // { by, on }: what I have said, as far as I know
+  async function shown(on = null) {
+    if (on === null && mine1 && mine1.by === me.id) return { ok: true, on: mine1.on };
+    const d = await late('photo_shown', on === null ? {} : { p_on: on }); if (!d) return { ok: false, on: null }; mine1 = { by: me.id, on: d.on !== false }; return { ok: true, on: mine1.on };
   }
 
   // ---------- the database's words ----------

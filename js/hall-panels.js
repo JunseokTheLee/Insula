@@ -9,6 +9,7 @@
 //        onCat: to the cat I have made friends with, or am going to (js/hall-cat-life.js); null while there are none. cat: that Cat, or null
 //        activity(chosen): the line about what I have done here (js/hall-activity.js), or null; chosen(go) => what a press on it does
 //        onPeople: for an admin, who is here; else null · onVillage: to other people's ateliers; null while there is no village
+//        onShown: on => Promise<{ ok, on }>, whether I am on other people's photos (js/hall-photo-data.js, shown); null while nobody is
 //        rooms: [Room]; current: id of the room we are in; count: people in it;
 //        flowers: how many my artworks have been given in all (null: not an artist, or signed out);
 //        items: Map<key, qty> of what I have; ready: it could be read;
@@ -92,7 +93,7 @@
     const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
 
     // ---------- the menu ----------
-    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null, onVillage = null, cat = null, onCat = null, activity = null, onPhotos = null }) {
+    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null, onVillage = null, cat = null, onCat = null, activity = null, onPhotos = null, onShown = null }) {
       const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
 
       const place = make('div', 'h-card hallp-here'), words = make('div');
@@ -113,6 +114,7 @@
       if (onCat) doing.append(friend(cat, chosen(onCat)));
       if (signedIn || H.ui.games(settings)) for (const slot of BAGS) if (slot !== 'cat' || settings.hallCatEnabled !== false || (H.catData && H.catData.has(settings))) doing.append(signedIn ? bagOf(slot, ready ? items : null, chosen(() => onBag(slot))) : lockedBag(slot, chosen(() => onSignIn(slot))));
       if (onPhotos) doing.append(button({ cls: 'h-btn hallp-photos', icon: 'camera', text: tr('photoBook') }, chosen(onPhotos)));
+      if (onShown) doing.append(shownOnPhotos(onShown));
       doing.append(button({ cls: 'h-btn hallp-dress', icon: 'hanger', text: tr('hallClosetTitle') }, chosen(onCloset)), button({ cls: 'h-btn hallp-how', icon: 'help', text: tr('hallHelp') }, chosen(onHelp)));
       side.append(doing); const mine = activity && activity(chosen); if (mine) side.append(mine); H.ui.sheet(el);
 
@@ -124,6 +126,14 @@
       const away = make('nav', 'hallp-away'); away.setAttribute('aria-label', 'Weavo');
       away.append(link(`/${CURRENT_LANG}/`, 'home', 'hallPanelHome'), link(`/${CURRENT_LANG}/artworks`, 'gallery', 'hallPanelArtworks'));
       show('menu', tr('hallMenu'), side, main, away);
+    }
+    // A switch: whether I may be on the photos other people take.
+    function shownOnPhotos(ask) {
+      const says = make('span', 'h-badge'), b = button({ cls: 'h-btn hallp-shown', icon: 'people', text: tr('photoShown') }, async () => {
+        if (on === null || b.getAttribute('aria-busy')) return; sound.play('pop'); b.setAttribute('aria-busy', 'true'); const r = await ask(!on); b.removeAttribute('aria-busy'); if (r.ok) set(r.on); else toast(tr('photoShownFailed'));
+      });
+      let on = null; const set = v => { on = v; b.setAttribute('aria-checked', String(v)); says.textContent = tr(v ? 'photoShownOn' : 'photoShownOff'); }; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', 'false'); says.textContent = '…'; says.setAttribute('aria-hidden', 'true'); b.append(says);
+      ask(null).then(r => { if (r.ok) set(r.on); else b.remove(); }); return b;
     }
     // My cat by its name and face; one I am still making friends with, or none yet: the way to it.
     function friend(cat, go) {

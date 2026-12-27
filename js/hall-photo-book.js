@@ -72,12 +72,12 @@
     const dayOf = (at, long) => { const d = new Date(at || NaN); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(CURRENT_LANG === 'ko' ? 'ko-KR' : 'en-US', long ? { year: 'numeric', month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric' }); };
 
     // ================= the pictures, one after the other =================
-    const queue = [], large = new Map(), blank = new Set(), there = new Set();       // queue: { photo, ends, seen: () => bool }; large: id → canvas; blank: cannot be drawn; there: 'id owner', hung in that one's atelier just now
+    const queue = [], large = new Map(), blank = new Set(), there = new Set();       // queue: { photo, ends, seen: () => bool }; large: keyOf → canvas; blank: cannot be drawn; there: 'id owner', hung in that one's atelier just now
     let still = null, job = null, idle = 0, paper = null;         // paper: { id, sheet: canvas | null, coming: Promise<canvas | null>, asked }, what would be saved
-    const kept = () => H.backdrop && H.backdrop.kept ? H.backdrop : null, keyOf = p => `a${p.id}`;
+    const kept = () => H.backdrop && H.backdrop.kept ? H.backdrop : null, keyOf = p => (H.atelierStill && H.atelierStill.keyOf ? H.atelierStill.keyOf('a', p) : `a${p.id}`);
     // fine: at the size it is saved in, never remembered.
     function pictureOf(photo, { first = false, seen = null, fine = false } = {}) {
-      if (!fine && large.has(photo.id)) { const c = large.get(photo.id); large.delete(photo.id); large.set(photo.id, c); return Promise.resolve(c); }
+      if (!fine && large.has(keyOf(photo))) { const k = keyOf(photo), c = large.get(k); large.delete(k); large.set(k, c); return Promise.resolve(c); }
       if (blank.has(photo.id)) return Promise.resolve(null);
       return new Promise(end => {
         const is = q => q.photo.id === photo.id && q.fine === fine, same = queue.find(is) || (job && is(job) ? job : null);
@@ -95,7 +95,7 @@
           // (No picture while the graphics are away is no reason to give it up.)
           if (!c && !q.fine && still === s && !world.renderer.getContext().isContextLost()) blank.add(p.id);
         }
-        if (c && !q.fine) { large.set(p.id, c); if (large.size > LARGE) large.delete(large.keys().next().value); }
+        if (c && !q.fine) { large.set(keyOf(p), c); if (large.size > LARGE) large.delete(large.keys().next().value); }
       } catch (e) { console.error('photo album picture error:', e); }
       job = null; idle = 0; for (const end of q.ends) end(c);
     }
@@ -241,7 +241,7 @@
       busy(async (p, tell, mine) => {
         if (!await confirmDialog(tr('photoDropAsk'), { title: tr('photoDrop'), okLabel: tr('photoDrop') })) return;
         const r = await D.drop(p.id); if (!r.ok) { tell(tr('photoDropFailed')); await load(); if (now === mine) { if (mine.id && here()) page(); else overview(); } return; }        // (it may be gone all the same, or have been before)
-        const i = photos.indexOf(p); photos = photos.filter(k => k.id !== p.id); all = Math.max(0, all - 1); large.delete(p.id); const K = kept(); if (K) K.forget(keyOf(p)); sound.play('pop');
+        const i = photos.indexOf(p); photos = photos.filter(k => k.id !== p.id); all = Math.max(0, all - 1); large.delete(keyOf(p)); const K = kept(); if (K) K.forget(keyOf(p)); sound.play('pop');
         if (now !== mine) return; if (mine.id === p.id) { const to = photos[Math.min(i, photos.length - 1)]; mine.id = to ? to.id : null; } if (mine.id) page(); else overview();
       });
     }

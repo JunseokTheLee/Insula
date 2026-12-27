@@ -34,7 +34,7 @@
 //   photo.count                      how many hang here, as far as I know
 //
 // WHAT IS SENT. Six numbers of the camera, where the doll is, how it stands,
-// the flower and the paint; of my cat how it sits, and where: about 300 bytes; outside of ateliers also what the camera
+// the flower and the paint; of my cat how it sits, and where: about 300 bytes; the same of everybody else who is on it, with their id: 200 each; outside of ateliers also what the camera
 // saw (Hall.backdrop.note, 4 KB at most). Never a picture. What is asked
 // for: data.photos(owner, all) once on entering, for the wall; and with all
 // when the album is opened, if that first list said there are more (list.more).
@@ -49,6 +49,15 @@
 // stay where they are and as they are, and whichever is in the picture at the click is on the photo. One that would be right before the lens, or where my
 // doll or my cat stands, is left out. Of somebody's cat its kind, what it wears and how it sits, nothing else: neither its name nor whose it is.
 // On photos from an atelier only once the database keeps them (site option atelierPhotoCats, supabase/updates/0112_photo_cats.sql).
+//
+// THE OTHERS (2026-12-27, by the user's decision; site option photoPeople, updates/0115_photo_people.sql): the members within three metres
+// as the camera opens, four at most, if they may be on photos (asked once, then, and only when there is somebody). Those on seats stay there, the
+// others stand still, face the camera and step aside when one hides another. All of that is here on my screen only. A press on somebody leaves them out;
+// what is there of them then is a sign with a plus, which never leaves the picture. "All of us" keeps everybody in the picture, "Me" looks at me as ever;
+// whoever is in the picture at the click is on the photo, either way.
+//
+// MOVING THE CAMERA. One finger or the left mouse button turns it, two fingers, the right button or the buttons beside the shutter move it, a pinch,
+// the wheel, + and - bring it nearer. Arrow keys move, with Shift they turn. I am always in the picture (holdIn); it goes through no wall and no trunk.
 //
 // AFTER THE CLICK. While photos can be kept: "keep it", into my album, and in an atelier "hang it up", which keeps it first. Else, as before,
 // an atelier's are only hung up. Either way it can be saved as a picture on this device; the paper for that is made while one still looks at it, for
@@ -74,6 +83,13 @@
   const WHY = { __proto__: null, signin: 'atelierPhotoSignin', closed: 'atelierPhotoClosed', today: 'atelierPhotoToday', full: 'atelierPhotoFull', off: 'atelierPhotoRest', error: 'atelierPhotoFailed' };
   const KEEP = { __proto__: null, signin: 'atelierPhotoSignin', closed: 'atelierPhotoClosed', today: 'cameraToday', full: 'cameraFull', off: 'cameraOff', error: 'cameraFailed' };
   const FINAL = ['closed', 'today', 'full', 'off'];               // trying the same again makes no sense
+  const WITHIN = 3, STEP = 1.1;     // metres from me to somebody who is on it, too; how much further away they may step
+  const WAIT = 1500;                // ms the camera waits to hear who may be on it; whoever comes later joins then
+  const HALF = Math.tan(22 * Math.PI / 180), ROOMY = 0.86;       // half of what it sees, one metre away; how much of that people may fill
+  const TALL = 1.24, EAVES = 0.6, WIDTH = 0.40;  // metres: somebody with a hat on, and half of how broad they are
+  const FACES = 0.74, APART = 0.62; // metres: so far to the side of another one's whole face is to be seen; nobody stands closer than that
+  const TIP = 5200;                 // ms
+  const PEOPLE = (H.photoPlan && H.photoPlan.PEOPLE) || 4, NONE = Object.freeze({ x: 0, y: 0, z: 0 });
   const mm = v => Math.round(v * 1000) / 1000;
 
   function create({ THREE, stage, mount = stage, world, actors, settings = {}, sound, say, data, reduced = false, cover = () => {}, uncover = () => {}, look = () => actors.me.look, paint = () => null, pet = () => null, cats = null, art = () => null, took = () => {}, member = () => !!me.id, askSignIn = null }) {
@@ -213,14 +229,21 @@
     const five = make('div', 'hallat-five'), out = make('div', 'hallat-out'), print = make('div', 'hallat-print'), card = polaroid(), dev = make('span', 'hallat-dev'), ask = make('div', 'hallat-ask'), words = make('p', 'hallat-words'), row = make('div', 'hallat-row');
     const bClose = button({ cls: 'h-round hallat-x', icon: 'close', label: tr('atelierPhotoStop') }, () => close());
     const bOut = button({ cls: 'h-round', icon: 'minus', label: tr('atelierPhotoFar') }, () => zoom(1.22)), bIn = button({ cls: 'h-round', icon: 'plus', label: tr('atelierPhotoNear') }, () => zoom(1 / 1.22));
+    const bLeft = button({ cls: 'h-round hallat-go', icon: 'prev', label: tr('atelierPhotoLeft') }, e => nudge(-1, e)), bRight = button({ cls: 'h-round hallat-go', icon: 'next', label: tr('atelierPhotoRight') }, e => nudge(1, e));
     const bShot = button({ cls: 'hallat-shutter', icon: 'camera', label: tr('atelierPhotoShutter') }, () => shutter());
     const bKeep = button({ cls: 'h-btn main', icon: 'heart', text: tr('cameraKeep') }, () => keep()), bHang = button({ cls: 'h-btn main', icon: 'home', text: tr('atelierPhotoHang') }, () => hang()), bAgain = button({ cls: 'h-btn', icon: 'camera', text: tr('atelierPhotoAgain') }, () => again()), bStop = button({ cls: 'h-btn soft', text: tr('atelierPhotoStop') }, () => close());
     const saves = () => !!window.SaveImage && SaveImage.can(), bSave = button({ cls: 'h-btn mint', icon: 'save', text: tr('cameraSave') }, () => { const s = shoot; if (s && s.stage === 'out') save(s); });
     el.hidden = true; el.tabIndex = -1; title.id = 'hallatTitle'; el.dataset.stage = 'aim'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'hallatTitle');
     const bCat = button({ cls: 'h-tab hallat-pose hallat-cat', icon: 'cat', text: tr('atelierPhotoCat') }, () => withCat()); bCat.hidden = true;
+    const bMe = button({ cls: 'h-tab hallat-mode', icon: 'pose-stand', text: tr('atelierPhotoMe') }, () => aimAt('me')), bAll = button({ cls: 'h-tab hallat-mode', icon: 'people', text: tr('atelierPhotoAll') }, () => aimAt('all')), modes = make('div', 'hallat-modes'), choose = make('div', 'hallat-with');
+    modes.setAttribute('role', 'group'); modes.setAttribute('aria-label', tr('atelierPhotoWho')); modes.append(bMe, bAll); modes.hidden = true; choose.append(modes, bCat);
+    // One for each of the others, over where they stand: there from the start, so that none gets a layer of its own later.
+    const spots = make('div', 'hallat-spots'), tip = make('p', 'hallat-tip');
+    const marks = Array.from({ length: PEOPLE }, (_, i) => { const b = make('button', 'hallat-spot'), sign = make('span', 'hallat-plus'); b.type = 'button'; b.style.visibility = 'hidden'; sign.append(icon('plus')); b.append(sign); b.onclick = e => { if (!e.detail) flip(i); }; spots.append(b); return b; });
+    tip.setAttribute('role', 'status'); frame.append(spots, tip);
     five.setAttribute('role', 'group'); five.setAttribute('aria-label', tr('atelierPhotoPoses')); words.setAttribute('role', 'status'); flash.setAttribute('aria-hidden', 'true');
     const poseTabs = plan.POSES.map(name => { const b = button({ cls: 'h-tab hallat-pose', icon: PICS[name], text: tr(`atelierPose_${name}`) }, () => take(name)); b.dataset.pose = name; return b; });
-    five.append(...poseTabs); poses.append(bCat, five); keys.append(bOut, bShot, bIn); desk.append(poses, keys); mid.append(frame); top.append(title, bClose);
+    five.append(...poseTabs); poses.append(choose, five); keys.append(bLeft, bOut, bShot, bIn, bRight); desk.append(poses, keys); mid.append(frame); top.append(title, bClose);
     card.pane.append(dev); print.append(card.el); row.append(bKeep, bHang, bSave, bAgain, bStop); ask.append(words, row); out.append(print, ask); el.append(mid, top, desk, out, flash); mount.append(el);
     out.inert = true;
 
@@ -239,7 +262,7 @@
       if (shoot || !place || !photo.can) return;
       if (!member()) { if (askSignIn) { close(); askSignIn(); } else say(tr('atelierPhotoSignin')); return; }
       if (album) closeAlbum(true);
-      const a = actors.me, mine = shoot = { ready: false, stage: 'aim', studio: null, pose: 'stand', spot: { x: a.x, z: a.z, yaw: a.yaw, seat: 0 }, seated: null, az: 0, up: 0.22, dist: 3, want: 3, most: 3, lift: 0, dirty: true, turning: false, size: '', scene: null, hanging: false, cat: null, mid: null, pic: null, paper: null, kept: null, timer: 0 };
+      const a = actors.me, mine = shoot = { ready: false, stage: 'aim', studio: null, pose: 'stand', spot: { x: a.x, z: a.z, yaw: a.yaw, seat: 0 }, seated: null, az: 0, up: 0.22, dist: 3, want: 3, most: 3, lift: 0, dirty: true, turning: false, size: '', scene: null, hanging: false, cat: null, mid: null, pic: null, paper: null, kept: null, timer: 0, folk: [], mode: 'me', fit: false, pan: { ...NONE }, go: { x: 0, y: 0 }, back: false, stood: null };
       const k = H.catData && H.catData.photos && H.catData.photos(settings) ? pet() : null; if (k) mine.cat = { ...k, wear: { ...k.wear }, on: true, spot: null };
       mine.around = around(mine); bCat.hidden = !mine.cat; clearTimeout(hideTimer); el.hidden = false; step('aim'); bShot.disabled = true; el.classList.remove('ready'); mark(); void el.offsetWidth; el.classList.add('on');
       cover(); H.ui.dialog(el, { onEscape: () => { if (shoot && shoot.stage === 'out') { if (!shoot.hanging) again(); } else close(); }, onKey }); if (wall) wall.rest(true);
@@ -247,8 +270,9 @@
         mine.studio = S.studio({ THREE, renderer, fine: true, stage: home() ? null : H.backdrop.live({ THREE, world }) });
         const built = home() ? mine.studio.room(place.state) : null, dressed = mine.studio.dress(look(), paint()), come = mine.cat ? mine.studio.bring && mine.studio.bring(mine.cat, look().patches) : null, on = a.seat && (mine.studio.seatAt(a.seat.x, a.seat.z) || (home() ? null : a.seat));
         if (on) { mine.seated = { x: on.x, z: on.z, yaw: on.yaw, seat: on.y || H.SEAT_Y }; mine.spot = { ...mine.seated }; mine.pose = 'sit'; } else keepIn(mine.spot);
-        apart(mine); first(mine); mark(); crowd(mine); await built; await dressed; const there = await come; if (shoot !== mine) return; if (mine.cat && !there) { mine.cat = null; bCat.hidden = true; mine.mid = middle(mine); }
-        mine.studio.pose(mine.pose, mine.spot, true); if (mine.cat) mine.studio.cat(shown(mine), true); mine.ready = true; mine.dirty = true; bShot.disabled = false; el.classList.add('ready'); stage.classList.add('dressing');      // nothing of the hall's own over the picture
+        const asked = folks(mine); if (asked) { mine.folk = await Promise.race([asked, new Promise(r => setTimeout(r, WAIT))]) || []; if (shoot !== mine) return; if (mine.folk.length) mine.mode = 'all'; else asked.then(l => join(mine, l)); }
+        apart(mine); first(mine); mark(); crowd(mine); const folk = people(mine); await built; await dressed; const there = await come; await folk; if (shoot !== mine) return; if (mine.cat && !there) { mine.cat = null; bCat.hidden = true; mine.mid = middle(mine); mark(); }
+        mine.studio.pose(mine.pose, mine.spot, true); if (mine.cat) mine.studio.cat(shown(mine), true); mine.ready = true; mine.dirty = true; bShot.disabled = false; el.classList.add('ready'); if (mine.folk.length) hint('atelierPhotoTap'); stage.classList.add('dressing');      // nothing of the hall's own over the picture
       } catch (e) { console.error('atelier photo error:', e); if (shoot === mine) { close(); say(tr('atelierPhotoFailedTake')); } }
     }
     function step(name) { el.dataset.stage = name; out.inert = name !== 'out'; desk.inert = bClose.inert = name === 'out'; }
@@ -261,14 +285,155 @@
     // Elsewhere from where one is looking already: with the picture I stand before behind me, or, outside, a house, the sea and what is in flower.
     function first(s) {
       const inside = home(), b = inside && half(), pic = !inside && !s.seated ? art() : null, garden = !inside && place.room && place.room.kind === 'garden', e = world.camera.position;
-      s.most = !inside ? 8 : s.studio.open ? Math.max(3.4, Math.hypot(b.x, b.z) * 1.7) : 9; s.lift = pic ? LIFT : 0;
+      const all = s.mode === 'all'; s.most = Math.max(!inside ? 8 : s.studio.open ? Math.max(3.4, Math.hypot(b.x, b.z) * 1.7) : 9, all ? (inside ? 7 : 11) : 0); s.lift = pic ? LIFT : 0;
       const front = s.seated ? s.seated.yaw + Math.PI : inside ? 0 : pic ? Math.atan2(s.spot.x - pic.x, s.spot.z - pic.z) : Math.atan2(e.x - s.spot.x, e.z - s.spot.z), beds = garden ? blooming() : [], house = garden && place.room.village ? houses(s.spot) : []; let best = -99;
       for (const off of [...(inside ? [] : [0]), 0.3, -0.3, 0.75, -0.75, 1.2, -1.2, 1.7, -1.7, ...(s.seated ? [] : [2.3, -2.3, 2.9])]) for (const up of inside ? [0.22, 0.5] : pic ? [0.07, 0.3] : [0.14, 0.4]) {
-        const az = turnTo(front + off, 0), near = s.cat && !s.cat.held ? beside(s, az, up) : null, cat = s.cat && { ...s.cat, spot: near }, r = begin(s, az, up), eye = eyeOf({ ...s, cat, mid: null, az, up, dist: r }), behind = Math.min(5, indoors(s, az + Math.PI, 0)), worth = r + behind * (inside ? 0.35 : 0.1) - Math.abs(off) * (pic ? 0.9 : 0.25) - up * 1.2 - (r > indoors(s, az, up) ? 0.3 : 0) - (s.studio.hidden(s.spot, eye) ? 2 : 0) - (s.cat && !s.cat.held && !near ? 1.2 : 0) - (s.cat && s.seated && !near ? Math.abs(off) * 0.6 : 0)
-          + (garden ? Math.cos(az) * 0.5 + bloom(beds, s.spot, az) + (house.some(a => Math.abs(turnTo(a, az)) < 0.42) ? 1.1 : 0) : 0) + company(s, eye) - (!inside && !s.studio.free(eye.x, eye.z, 0.3) ? 0.6 : 0) - (pic && !off ? 0.35 : 0); if (worth > best) { best = worth; s.az = az; s.up = up; }
+        const az = turnTo(front + off, 0), near = s.cat && !s.cat.held ? beside(s, az, up) : null, cat = s.cat && { ...s.cat, spot: near }, m = all ? centre({ ...s, cat }) : null, wide = all ? need(s, az, up, m, cat) : 0, r = all ? Math.min(wide, reach({ ...s, mid: m }, az, up)) : begin(s, az, up), eye = eyeOf({ ...s, cat, mid: m, az, up, dist: r }), behind = Math.min(5, indoors(s, az + Math.PI, 0)), worth = Math.min(r, 3.1) - (all ? (wide - r) * 1.2 + jam(s, eye) : 0) + behind * (inside ? 0.35 : 0.1) - Math.abs(off) * (pic ? 0.9 : 0.25) - up * 1.2 - (r > indoors(s, az, up) ? 0.3 : 0) - (s.studio.hidden(s.spot, eye) ? 2 : 0) - (s.cat && !s.cat.held && !near ? 1.2 : 0) - (s.cat && s.seated && !near ? Math.abs(off) * 0.6 : 0)
+          + (garden ? Math.cos(az) * 0.5 + bloom(beds, s.spot, az) + (house.some(a => Math.abs(turnTo(a, az)) < 0.42) ? 1.1 : 0) : 0) + company(s, eye) - (!inside && !s.studio.free(eye.x, eye.z, 0.3) ? 0.6 : 0) - (all && !inside && !s.studio.free(eye.x, eye.z, 0.9) ? 1.2 : 0) - (pic && !off ? 0.35 : 0); if (worth > best) { best = worth; s.az = az; s.up = up; }
       }
-      s.want = s.dist = begin(s, s.az, s.up); face(s, 1, true); settle(s); s.mid = middle(s);
+      face(s, 1, true); if (all) arrange(s, true); settle(s); s.fit = all; s.mid = middle(s); s.want = s.dist = all ? Math.min(need(s, s.az, s.up), reach(s, s.az, s.up)) : begin(s, s.az, s.up);
     }
+
+    // ---- the others beside me ----
+    // Everybody who stood within three metres as the camera opened. A promise of those who may be on it; null: nobody is there.
+    function folks(s) {
+      const D = H.photoData; if (!D || !D.withPeople || !D.withPeople(settings) || !S.keyOf || !s.studio.people) return null;
+      const a = actors.me, far = p => Math.hypot(p.x - a.x, p.z - a.z), of = actors.paintOf ? actors.paintOf() : 0;
+      const near = [...actors.peers].filter(([id, p]) => p.look && !isUserBlocked(id) && far(p) <= WITHIN).sort((x, y) => far(x[1]) - far(y[1])).slice(0, 8).map(([id, p]) => {
+        const k = p.seat && (s.studio.seatAt(p.seat.x, p.seat.z) || (home() ? null : p.seat)), at = { x: k ? k.x : p.x, z: k ? k.z : p.z }; if (!k) keepIn(at);
+        return { id, look: { ...p.look, paint: of ? { of, colors: (p.look.colors || []).slice(-of) } : null }, home: at, to: { ...at }, ...at, yaw: k ? k.yaw : p.yaw, seat: k ? k.y || H.SEAT_Y : 0, pose: k ? 'sit' : 'stand', on: true };
+      });
+      return near.length ? D.people(near.map(p => p.id)).then(r => near.filter(p => r.may.includes(p.id)).slice(0, PEOPLE)).catch(() => []) : null;
+    }
+    const on = s => s.folk.filter(p => p.on);
+    // The answer came late: they join while one is looking.
+    function join(s, l) { if (!l.length || shoot !== s || s.stage !== 'aim' || s.folk.length) return; s.folk = l; s.mode = 'all'; s.fit = true; s.most = Math.max(s.most, home() ? 7 : 11); mark(); arrange(s, true); settle(s); people(s).then(() => { if (shoot === s && s.stage === 'aim') hint('atelierPhotoTap'); }); }
+    function people(s) {
+      if (!s.studio.people) return Promise.resolve(); const at = p => ({ x: p.x, z: p.z, yaw: p.yaw, on: p.on });
+      return s.studio.people(s.folk.map(p => ({ look: p.look, pose: p.pose, seat: p.seat, ...at(p) }))).then(() => { if (shoot !== s || s.stage !== 'aim') return; s.folk.forEach((p, i) => s.studio.stand(i, at(p))); s.dirty = true; }).catch(e => console.error('atelier photo error:', e));
+    }
+    // How much of one of the two is behind the other, seen from there: 0…1.
+    function veil(eye, a, b, wide = FACES) { const da = Math.hypot(a.x - eye.x, a.z - eye.z), db = Math.hypot(b.x - eye.x, b.z - eye.z); return Math.max(0, 1 - Math.abs(turnTo(Math.atan2(a.x - eye.x, a.z - eye.z), Math.atan2(b.x - eye.x, b.z - eye.z))) * Math.min(da, db) / wide); }
+    // How badly one would see everybody from there, before anybody has stepped aside: who stands does so, who sits does not.
+    function jam(s, eye) {
+      const l = [s.spot, ...on(s).map(p => ({ ...p.to, seat: p.seat, yaw: p.yaw }))]; let n = 0;
+      l.forEach((a, i) => {
+        for (const b of l.slice(i + 1)) n += veil(eye, a, b) * (b.seat && !i ? 3.2 : b.seat && a.seat ? 1.8 : 0.5);
+        if (i) { if (s.studio.hidden(a, eye, 0.5, EAVES)) n += 1.4; if (a.seat) n -= 0.7 * Math.cos(turnTo(H.util.heading(a.x, a.z, eye.x, eye.z), a.yaw)); }
+      });
+      return n;
+    }
+    // The middle of us all, and of my cat.
+    function centre(s) {
+      const l = [s.spot, ...on(s).map(p => p.to)], c = shown(s); if (c && c.pose !== 'held') l.push(c); const mid = k => (Math.min(...l.map(p => p[k])) + Math.max(...l.map(p => p[k]))) / 2; return { x: mid('x'), z: mid('z') };
+    }
+    // From how far away all of us are in the picture.
+    function need(s, az, up, m = centre(s), cat = s.cat) {
+      const g = ground(s), c = Math.cos(up), n = Math.sin(up), T = HALF * ROOMY, k = shown({ ...s, cat }); let r = 2.5;
+      for (const [q, wide, tall] of [[s.spot, WIDTH, TALL], ...on(s).map(p => [{ ...p.to, seat: p.seat }, WIDTH, TALL]), ...(k && k.pose !== 'held' ? [[k, 0.2, 0.4]] : [])]) {
+        const dx = q.x - m.x, dz = q.z - m.z, side = Math.abs(dx * Math.cos(az) - dz * Math.sin(az)) + wide, near = dx * Math.sin(az) + dz * Math.cos(az), low = (s.studio ? s.studio.floor(q.x, q.z) : 0) - g - EYE - s.lift;
+        for (const h of [low, low + tall + (q.seat || 0) * 0.55]) r = Math.max(r, Math.max(side, Math.abs(h * c - near * n)) / T + near * c + h * n);
+      }
+      return r;
+    }
+    // Where everybody stands: where they are, or a step or two from there when one hides another, there is no room, or, with all of us
+    // wanted, the camera would have to go too far away: then they come closer together.
+    function arrange(s, now = false) {
+      const l = on(s); if (!l.length) return; const all = { ...s, pan: NONE, mode: 'all' }, far = m => { const at = { ...all, mid: m }; return Math.min(reach(at, s.az, s.up), home() ? Math.max(5.2, indoors(at, s.az, s.up)) : 6); };
+      for (const [k, wide] of [[1, FACES], [0.7, FACES], [0.45, FACES], [0.35, 0.62], [0.3, 0.5]]) { group(s, l, k, wide); const m = centre(s); if (s.mode !== 'all' || need(s, s.az, s.up, m) <= far(m)) break; }
+      s.stood = s.az; if (now) for (const p of l) { p.x = p.to.x; p.z = p.to.z; }
+      if (now) turnAll(s, 1);
+    }
+    // One after the other looks for the best place among all the others, a few times over: when somebody has moved, the camera looks elsewhere, too.
+    // k: so much of their distance from me is left; wide: so far to the side of another one they want to be.
+    function group(s, l, k, wide) {
+      const near = l.map(p => (p.seat ? p.home : { x: s.spot.x + (p.home.x - s.spot.x) * k, z: s.spot.z + (p.home.z - s.spot.z) * k })), g = ground(s), cat = shown(s), paws = [...(cat && cat.pose !== 'held' ? [cat] : []), ...s.around]; l.forEach((p, i) => { p.to = { ...near[i] }; });
+      for (let n = 0; n < 4; n++) {
+        const m = middle(s), eye = eyeOf({ ...s, mid: m, pan: NONE, dist: s.mode === 'me' ? 3.1 : Math.min(Math.max(2.8, need(s, s.az, s.up, m)), 7) }); let moved = false;
+        l.forEach((p, i) => {
+          if (p.seat) return; const others = [s.spot, ...l.filter(q => q !== p).map(q => q.to)]; let best = null, most = -99;
+          for (const r of [0, 0.2, 0.4, 0.6, 0.85, 1.1, 1.4, 1.7]) {
+            if (most > -r) break;                                  // no step that long is worth it
+            for (let q = 0; q < (r ? 14 : 1); q++) {
+              const x = near[i].x + Math.sin(q * Math.PI / 7) * r, z = near[i].z + Math.cos(q * Math.PI / 7) * r; let worth = -r;
+              for (const o of others) worth -= (o === s.spot ? veil(eye, o, { x, z }, FACES) * 4.5 : veil(eye, o, { x, z }, wide) * 3) + Math.max(0, Math.min(APART, wide) - Math.hypot(o.x - x, o.z - z)) * 20;
+              if (worth <= most || Math.hypot(x - s.spot.x, z - s.spot.z) > WITHIN + STEP - 0.05 || !fits(s, x, z, 0.26) || Math.abs(s.studio.floor(x, z) - g) > 0.3) continue;
+              // (Right before the lens; behind something; on a cat.)
+              if (Math.hypot(eye.x - x, eye.z - z) < 1.7) worth -= 2; if (s.studio.hidden({ x, z }, eye, 0.5, EAVES)) worth -= 1.4; if (paws.some(c => Math.hypot(c.x - x, c.z - z) < 0.36)) worth -= 0.4; if (worth > most) { most = worth; best = { x, z }; }
+            }
+          }
+          if (!best) best = { x: p.home.x, z: p.home.z }; if (Math.hypot(best.x - p.to.x, best.z - p.to.z) > 0.05) moved = true; p.to = best;
+        });
+        if (!moved) break;
+      }
+    }
+    // The camera has gone round: when now one hides another they step aside again.
+    function again1(s) {
+      if (s.stood === null || Math.abs(turnTo(s.az, s.stood)) < 0.4) return; const c = eyeOf(s), l = [s.spot, ...on(s).map(p => p.to)]; let v = 0; l.forEach((a, i) => { for (const b of l.slice(i + 1)) v = Math.max(v, veil(c, a, b)); });
+      if (v > 0.35) { arrange(s); settle(s); } else if (Math.abs(turnTo(s.az, s.stood)) > 1.2) s.stood = s.az;
+    }
+    // Those who stand turn after the camera, and walk to where they should be. → true while somebody still does.
+    function turnAll(s, k) {
+      const c = eyeOf(s); let busy = false;
+      s.folk.forEach((p, i) => {
+        if (!p.on) return; let moved = false; const dx = p.to.x - p.x, dz = p.to.z - p.z; if (Math.hypot(dx, dz) > 2e-3) { p.x += dx * k; p.z += dz * k; moved = true; } else if (dx || dz) { p.x = p.to.x; p.z = p.to.z; }
+        if (!p.seat) { const off = turnTo(H.util.heading(p.x, p.z, c.x, c.z), p.yaw), d = Math.abs(off) > 0.2 ? off - Math.sign(off) * 0.14 : 0; if (Math.abs(d) > 1e-3) { p.yaw = turnTo(p.yaw + d * k, 0); moved = true; } }
+        if (moved) { busy = true; if (s.ready) s.studio.stand(i, { x: p.x, z: p.z, yaw: p.yaw }); }
+      });
+      return busy;
+    }
+    // Left out, or back again.
+    function flip(i) {
+      const s = shoot, p = s && s.folk[i]; if (!p || s.stage !== 'aim' || !s.ready) return; p.on = !p.on; sound.play('pop', 0.6);
+      if (p.on) { p.to = { ...p.home }; if (!p.seat) { p.x = p.home.x; p.z = p.home.z; } if (s.mode === 'all') { s.fit = true; s.back = true; } } arrange(s); settle(s); if (s.cat) s.studio.cat(shown(s), calm());
+      s.studio.stand(i, { x: p.x, z: p.z, yaw: p.yaw, on: p.on }); hint(p.on ? null : 'atelierPhotoBack'); mark(); s.dirty = true;
+    }
+    function aimAt(mode) {
+      const s = shoot; if (!s || s.stage !== 'aim' || !s.folk.length) return; s.mode = mode; s.back = true; s.go.x = s.go.y = 0; s.fit = mode === 'all'; mark(); sound.play('pop', 0.6);
+      arrange(s); settle(s); if (s.ready && s.cat) s.studio.cat(shown(s), calm()); if (mode === 'me') s.want = begin({ ...s, mid: middle(s), pan: NONE }, s.az, s.up); s.dirty = true;
+    }
+    let tipTimer = 0; function hint(key) { clearTimeout(tipTimer); if (key) tip.textContent = tr(key); tip.classList.toggle('on', !!key); if (key) tipTimer = setTimeout(() => tip.classList.remove('on'), TIP); }
+
+    // ---- what the camera sees, and where in the picture it is ----
+    // → { u, v } from -1 to 1 across the picture, and how far away; e: as from eyeOf.
+    function seen(e, x, y, z) {
+      const fx = e.tx - e.x, fy = e.ty - e.y, fz = e.tz - e.z, l = Math.hypot(fx, fy, fz) || 1, a = fx / l, b = fy / l, c = fz / l, h = Math.hypot(a, c) || 1, dx = x - e.x, dy = y - e.y, dz = z - e.z, deep = dx * a + dy * b + dz * c, w = Math.max(0.05, Math.abs(deep)) * HALF;
+      return { u: (-dx * c + dz * a) / h / w, v: (dy * h - (dx * a + dz * c) * b / h) / w, deep };
+    }
+    const bodyAt = (s, e, p) => { const k = seen(e, p.x, s.studio.floor(p.x, p.z) + (p.seat ? p.seat + 0.32 : 0.56), p.z), w = Math.max(0.05, k.deep) * HALF; return { ...k, w: 0.33 / w, h: 0.62 / w }; };
+    const within = k => k.deep > 0.3 && Math.abs(k.u) < 1 + k.w && Math.abs(k.v) < 1 + k.h;
+    function markAll(s, e, side) {
+      const l = s.folk.map((p, i) => ({ p, k: bodyAt(s, e, p), b: marks[i] })), signs = [];
+      for (const { p, k, b } of l) {
+        const to = (x, y, w, h) => { b.style.width = `${w}px`; b.style.height = `${h}px`; b.style.transform = `translate3d(${x - w / 2}px,${y - h / 2}px,0)`; b.style.zIndex = p.on ? 50 - Math.round(clamp(k.deep, 0, 20) * 2) : 60; b.style.visibility = ''; };
+        if (p.on) { if (!within(k)) { b.style.visibility = 'hidden'; continue; } const x0 = Math.max(0, (k.u - k.w + 1) / 2 * side), x1 = Math.min(side, (k.u + k.w + 1) / 2 * side), y0 = Math.max(0, (1 - k.v - k.h) / 2 * side), y1 = Math.min(side, (1 - k.v + k.h) / 2 * side); to((x0 + x1) / 2, (y0 + y1) / 2, Math.max(40, x1 - x0), Math.max(40, y1 - y0)); continue; }
+        // Out of the picture, or behind the camera: on the edge that is nearest.
+        const u = k.deep > 0.1 ? k.u : Math.sign(k.u || 1) * 9, q = { x: clamp((u + 1) / 2 * side, 34, side - 34), y: clamp((1 - k.v) / 2 * side, 34, side - 34) }; for (let n = 0; n < 5 && signs.some(o => Math.hypot(o.x - q.x, o.y - q.y) < 54); n++) q.y = q.y > 90 ? q.y - 56 : side - 34;
+        signs.push(q); to(q.x, q.y, 56, 56);
+      }
+    }
+
+    // ---- moving it ----
+    const width = s => 2 * s.dist * HALF;                         // metres across the picture, where it looks
+    const focus = s => { const m = s.mid || s.spot, p = s.pan || NONE; return { x: m.x + p.x, z: m.z + p.z }; };
+    const top2 = () => (home() ? plan.H_WALL - 0.55 - EYE : 2.4);
+    // Sideways and up, in metres of the picture. Not out of the room, and not behind something I stand before.
+    function shift(s, sx, sy) {
+      s.fit = s.back = false; const f = focus(s), x = f.x + Math.cos(s.az) * sx, z = f.z - Math.sin(s.az) * sx, y = ground(s) + EYE + s.pan.y, shut = p => s.studio.hidden(s.spot, { ...p, y }, EYE), b = home() && half();
+      if (sx && (b ? Math.abs(x) < b.x - 0.2 && Math.abs(z) < b.z - 0.2 : !s.studio.stage.inside || s.studio.stage.inside(x, z)) && (!shut({ x, z }) || shut(f))) { s.pan.x += x - f.x; s.pan.z += z - f.z; }
+      s.pan.y = clamp(s.pan.y + sy, -0.5, top2()); holdIn(s); s.dirty = true;
+    }
+    // I am never quite out of the picture, however it is moved, turned and brought nearer.
+    function holdIn(s) {
+      const e = eyeOf(s), k = seen(e, s.spot.x, ground(s) + (s.spot.seat ? s.spot.seat + 0.3 : 0.6), s.spot.z), w = k.deep * HALF, most = 0.9;
+      if (k.deep < 0.5) { const m = s.mid || s.spot; s.pan.x = s.spot.x - m.x; s.pan.z = s.spot.z - m.z; return; }
+      if (Math.abs(k.u) > most) { const d = (k.u - Math.sign(k.u) * most) * w; s.pan.x += Math.cos(s.az) * d; s.pan.z -= Math.sin(s.az) * d; } if (Math.abs(k.v) > most) s.pan.y = clamp(s.pan.y + (k.v - Math.sign(k.v) * most) * w / Math.max(0.5, Math.cos(s.up)), -0.5, top2());
+    }
+    let press = null;                                               // one of the two buttons is down: { by, at }
+    function push(x, y) { const s = shoot; if (!s || s.stage !== 'aim') return; s.go.x += x * width(s); s.go.y += y * width(s); s.back = false; s.dirty = true; }
+    function nudge(by, e) { if (e && e.detail && performance.now() - pressed0 > 320) return; push(by * 0.14, 0); }
+    let pressed0 = 0;
+    for (const [b, by] of [[bLeft, -1], [bRight, 1]]) { b.addEventListener('pointerdown', () => { pressed0 = performance.now(); press = { by, at: pressed0 }; }); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, () => { press = null; }); }
     // From where a house of the village is behind me, for each I stand before: rather that than the sea.
     function houses(at) {
       const V = H.village, lots = V && world.photo && world.photo.plan && world.photo.plan.lots; if (!lots) return [];
@@ -313,8 +478,8 @@
     function beside(s, az, up) {
       const eye = { x: s.spot.x + Math.sin(az) * 2.8 * Math.cos(up), y: EYE + Math.sin(up) * 2.8, z: s.spot.z + Math.cos(az) * 2.8 * Math.cos(up) }, now = s.cat.spot || s.cat, was = turnTo(Math.atan2(now.x - s.spot.x, now.z - s.spot.z), az); let best = null, most = -99;
       for (const far of s.spot.seat ? [0.7, 0.82, 0.96, 1.1] : [0.64, 0.74, 0.86]) for (const round of [BESIDE, 1.4, 0.95, 1.65, 1.9]) for (const q of [1, -1]) {
-        const x = s.spot.x + Math.sin(az + q * round) * far, z = s.spot.z + Math.cos(az + q * round) * far, worth = -(far - 0.64) * 2 - Math.abs(round - BESIDE) + (q * was > 0 ? 0.35 : 0) - (s.around.some(c => Math.hypot(c.x - x, c.z - z) < 0.42) ? 0.8 : s.around.some(c => covers(eye, { x, z }, c)) ? 0.6 : 0);
-        if (worth <= most || !fits(s, x, z, PAW) || (!home() && Math.abs(s.studio.floor(x, z) - ground(s)) > 0.12) || s.studio.hidden({ x, z }, eye, 0.12)) continue;
+        const x = s.spot.x + Math.sin(az + q * round) * far, z = s.spot.z + Math.cos(az + q * round) * far, worth = -(far - 0.64) * 2 - (s.folk.some(p => p.on && covers(eye, p.to, { x, z })) ? 0.8 : 0) - Math.abs(round - BESIDE) + (q * was > 0 ? 0.35 : 0) - (s.around.some(c => Math.hypot(c.x - x, c.z - z) < 0.42) ? 0.8 : s.around.some(c => covers(eye, { x, z }, c)) ? 0.6 : 0);
+        if (worth <= most || s.folk.some(p => p.on && Math.hypot(p.to.x - x, p.to.z - z) < 0.42) || !fits(s, x, z, PAW) || (!home() && Math.abs(s.studio.floor(x, z) - ground(s)) > 0.12) || s.studio.hidden({ x, z }, eye, 0.12)) continue;
         most = worth; best = { x, z, yaw: turnTo(az + Math.PI + q * 0.3, 0) };
       }
       return best;
@@ -335,34 +500,38 @@
     }
     // What the camera looks at: the doll, or between the two; from close by the doll again.
     function middle(s) {
+      if (s.mode === 'all') return centre(s);
       const c = shown(s), k = c && c.pose !== 'held' ? 0.38 * clamp((s.dist - 1.4) / 1.1, 0, 1) : 0; return { x: s.spot.x + (k && (c.x - s.spot.x) * k), z: s.spot.z + (k && (c.z - s.spot.z) * k) };
     }
     // At first it stays in the room, if there is space for all of the doll: from outside one sees the edge of the floor.
     const begin = (s, az, up) => Math.min(3.1, Math.max(2.7, indoors(s, az, up)), reach(s, az, up));
     function indoors(s, az, up) {
-      if (!home()) return s.studio.stage.reach(s.mid || s.spot, turnTo(az, 0), up); const b = half(), m = s.mid || s.spot, c = Math.cos(up), dx = Math.sin(az) * c, dz = Math.cos(az) * c; let r = 99;
+      if (!home()) return s.studio.stage.reach(focus(s), turnTo(az, 0), up, s.pan.y); const b = half(), m = focus(s), c = Math.cos(up), dx = Math.sin(az) * c, dz = Math.cos(az) * c; let r = 99;
       if (dx) r = Math.min(r, ((dx > 0 ? b.x : -b.x) - m.x) / dx - 0.25 / Math.abs(dx)); if (dz) r = Math.min(r, ((dz > 0 ? b.z : -b.z) - m.z) / dz - 0.25 / Math.abs(dz));
       return r;
     }
     // How far away the camera can be in that direction: as far as it likes where walls make way for it, else up to the wall.
     function reach(s, az, up) {
-      if (!home()) return clamp(indoors(s, az, up), 0.8, s.most); let r = (plan.H_WALL - 0.12 - EYE) / Math.max(1e-3, Math.sin(up));
+      if (!home()) return clamp(indoors(s, az, up), 0.8, s.most); let r = (plan.H_WALL - 0.12 - EYE - s.pan.y) / Math.max(1e-3, Math.sin(up));
       if (!s.studio.open) r = Math.min(r, indoors(s, az, up));
       return clamp(r, 0.8, s.most);
     }
     // It looks into the camera, and turns after it when it goes too far round. On a chair it stays as the chair stands.
     function face(s, k = 1, now = false) {
       if (s.spot.seat) return false;
-      const to = s.az + Math.PI, off = turnTo(to, s.spot.yaw), want = now ? to - 0.22 : Math.abs(off) > ASKEW ? to - Math.sign(off) * ASKEW : s.spot.yaw, d = turnTo(want, s.spot.yaw);
+      const skew = on(s).length ? 0.24 : ASKEW, to = s.az + Math.PI, off = turnTo(to, s.spot.yaw), want = now ? to - 0.22 : Math.abs(off) > skew ? to - Math.sign(off) * skew : s.spot.yaw, d = turnTo(want, s.spot.yaw);
       if (Math.abs(d) < 1e-3) return false;
       s.spot.yaw = turnTo(s.spot.yaw + d * k, 0); return true;
     }
     const ground = s => (s.studio ? s.studio.floor(s.spot.x, s.spot.z) : 0);
     function eyeOf(s) {
-      const g = ground(s), c = Math.cos(s.up), y = g + EYE + (FACE - EYE) * clamp(2.4 - s.dist, 0, 1) + s.spot.seat * 0.55 + s.lift * clamp((s.dist - 1.7) / 0.9, 0, 1);
-      const m = s.mid || middle(s); return { x: m.x + Math.sin(s.az) * c * s.dist, y: Math.max(g + 0.1, y + Math.sin(s.up) * s.dist), z: m.z + Math.cos(s.az) * c * s.dist, tx: m.x, ty: y, tz: m.z };
+      const g = ground(s), c = Math.cos(s.up), y = g + EYE + (FACE - EYE) * clamp(2.4 - s.dist, 0, 1) + s.spot.seat * 0.55 + s.lift * clamp((s.dist - 1.7) / 0.9, 0, 1) + s.pan.y;
+      const m = s.mid || s.pan !== NONE && (s.pan.x || s.pan.z) ? focus(s) : middle(s); return { x: m.x + Math.sin(s.az) * c * s.dist, y: Math.max(g + 0.1, y + Math.sin(s.up) * s.dist), z: m.z + Math.cos(s.az) * c * s.dist, tx: m.x, ty: y, tz: m.z };
     }
-    function mark() { for (const b of poseTabs) b.setAttribute('aria-pressed', String(!!shoot && b.dataset.pose === shoot.pose)); bCat.setAttribute('aria-pressed', String(!!shoot && !!shoot.cat && shoot.cat.on)); }
+    function mark() { for (const b of poseTabs) b.setAttribute('aria-pressed', String(!!shoot && b.dataset.pose === shoot.pose)); bCat.setAttribute('aria-pressed', String(!!shoot && !!shoot.cat && shoot.cat.on));
+      const l = shoot ? shoot.folk : []; modes.hidden = !l.length; choose.hidden = modes.hidden && bCat.hidden; bMe.setAttribute('aria-pressed', String(!!shoot && shoot.mode === 'me')); bAll.setAttribute('aria-pressed', String(!!shoot && shoot.mode === 'all'));
+      marks.forEach((b, i) => { const p = l[i]; if (!p) { b.style.visibility = 'hidden'; return; } b.classList.toggle('out', !p.on); b.setAttribute('aria-label', tr(p.on ? 'atelierPhotoLeaveOut' : 'atelierPhotoBring', { n: i + 1 })); });
+    }
     function take(name) {
       const s = shoot; if (!s || s.stage !== 'aim' || s.pose === name) return; s.pose = name; mark(); sound.play('pop', 0.6);
       // Off the chair to stand, and back onto it for anything else.
@@ -371,7 +540,7 @@
         else if (!s.spot.seat) Object.assign(s.spot, s.seated);
       }
       if (s.cat && !s.cat.held && (!s.cat.spot || Math.hypot(s.cat.spot.x - s.spot.x, s.cat.spot.z - s.spot.z) < 0.6 || s.seated)) settle(s);
-      if (s.ready) { s.studio.pose(name, s.spot, false); if (s.cat) s.studio.cat(shown(s), calm()); } s.dirty = true;
+      if (s.ready) { s.studio.pose(name, s.spot, false); if (s.cat) s.studio.cat(shown(s), calm()); } if (s.folk.length) { arrange(s); settle(s); if (s.ready && s.cat) s.studio.cat(shown(s), calm()); } s.dirty = true;
     }
     // Where it steps to from the chair: before it, or beside it when something is in the way.
     function before(s) {
@@ -379,29 +548,36 @@
       for (const far of [0.58, 0.8]) for (const off of [0, 0.7, -0.7, 1.5, -1.5]) { const f = H.util.forward(s.seated.yaw + off), p = { x: s.seated.x + f.x * far, z: s.seated.z + f.z * far }; keepIn(p); first = first || p; if (fits(s, p.x, p.z, 0.26)) return p; }
       return first;
     }
-    function zoom(k) { const s = shoot; if (!s || s.stage !== 'aim') return; s.want = clamp(s.want * k, NEAR, Math.max(NEAR, reach(s, s.az, s.up))); if (calm()) s.dist = s.want; s.dirty = true; }
+    // Never past me: with others round me what it looks at is not where I am.
+    const closest = s => { const f = focus(s); return Math.max(NEAR, ((s.spot.x - f.x) * Math.sin(s.az) + (s.spot.z - f.z) * Math.cos(s.az)) * Math.cos(s.up) + 0.95); };
+    function zoom(k) { const s = shoot; if (!s || s.stage !== 'aim') return; s.fit = false; s.want = clamp(s.want * k, closest(s), Math.max(closest(s), reach(s, s.az, s.up))); if (calm()) s.dist = s.want; s.dirty = true; }
     function swing(dx, dy) { const s = shoot; if (!s || s.stage !== 'aim') return; s.az = turnTo(s.az - dx * TURN, 0); s.up = clamp(s.up + dy * NOD, LOW, HIGH); s.dirty = true; }
     function onKey(e) {
       if (!shoot || shoot.stage !== 'aim') return false; const far = 24;
+      const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (way) { if (e.shiftKey) swing(way[0] * far, way[1] * far); else push(way[0] * 0.07, way[1] * 0.07); return true; }
       switch (e.key) {
-        case 'ArrowLeft': swing(-far, 0); return true; case 'ArrowRight': swing(far, 0); return true; case 'ArrowUp': swing(0, far); return true; case 'ArrowDown': swing(0, -far); return true;
         case '+': case '=': zoom(1 / 1.15); return true; case '-': zoom(1.15); return true;
         case ' ': case 'Enter': if (document.activeElement && document.activeElement.closest('button')) return false; shutter(); return true;
         default: return false;
       }
     }
-    // One finger turns, two come nearer or go back.
-    const fingers = new Map(); let gap = 0;
+    // One finger turns; two move it, and come nearer or go back; the right button of a mouse moves it, too. A press that goes nowhere is meant for whoever stands there.
+    const fingers = new Map(); let gap = 0, touch = null;
     el.addEventListener('pointerdown', e => {
-      if (!shoot || shoot.stage !== 'aim' || e.target.closest('button') || (e.pointerType === 'mouse' && e.button)) return;
-      try { el.setPointerCapture(e.pointerId); } catch (x) { /* it has been lifted already */ } fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); gap = 0;
+      if (!shoot || shoot.stage !== 'aim' || (e.target.closest('button') && !e.target.closest('.hallat-spot')) || (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2)) return;
+      const spot = e.target.closest('.hallat-spot'); touch = spot && !fingers.size && e.button !== 2 ? { i: marks.indexOf(spot), x: e.clientX, y: e.clientY, at: performance.now() } : null;
+      try { el.setPointerCapture(e.pointerId); } catch (x) { /* it has been lifted already */ } fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, move: e.pointerType === 'mouse' && e.button === 2 }); gap = 0;
     });
     el.addEventListener('pointermove', e => {
       const f = fingers.get(e.pointerId); if (!f) return; const dx = e.clientX - f.x, dy = e.clientY - f.y; f.x = e.clientX; f.y = e.clientY;
-      if (fingers.size === 1) { swing(dx, dy); return; }
-      const [a, b] = [...fingers.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (gap > 10 && d > 10 && shoot && !el.closest('.magnified')) { zoom(gap / d); shoot.dist = shoot.want; } gap = d;
+      if (touch) { if (Math.hypot(e.clientX - touch.x, e.clientY - touch.y) < 9) { f.x = touch.x; f.y = touch.y; return; } touch = null; }
+      if (fingers.size === 1) { if (f.move) drag(dx, dy); else swing(dx, dy); return; } if (el.closest('.magnified')) return; drag(dx / fingers.size, dy / fingers.size);
+      const [a, b] = [...fingers.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (gap > 10 && d > 10 && shoot) { zoom(gap / d); shoot.dist = shoot.want; } gap = d;
     });
-    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, e => { fingers.delete(e.pointerId); gap = 0; });
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(n, e => { const t = touch; if (fingers.delete(e.pointerId)) touch = null; gap = 0; if (n === 'pointerup' && t && !touch && performance.now() - t.at < 700) flip(t.i); });
+    el.addEventListener('contextmenu', e => { if (shoot && shoot.stage === 'aim') e.preventDefault(); });
+    // What is under the finger stays there.
+    function drag(dx, dy) { const s = shoot; if (!s || s.stage !== 'aim' || !s.ready) return; const k = width(s) / (frame.clientWidth || 300); s.go.x = s.go.y = 0; shift(s, -dx * k, dy * k); }
     el.addEventListener('wheel', e => { if (!shoot || (e.ctrlKey && el.closest('.magnified'))) return; e.preventDefault(); zoom(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016)); }, { passive: false });
     renderer.domElement.addEventListener('webglcontextrestored', () => { if (shoot) shoot.dirty = true; });
 
@@ -411,21 +587,23 @@
       s.stage = 'click'; fingers.clear(); const inside = home(), l = look(), p = paint(), c = eyeOf(s), of = inside ? (x, z) => plan.toRoom(place.state.level, x, z) : (x, z) => ({ x, z }), at = of(s.spot.x, s.spot.z), from = of(c.x, c.z), to = of(c.tx, c.tz);
       const k = shown(s), sits = k && k.pose !== 'held' ? of(k.x, k.z) : null, cat = k && (sits ? { pose: k.pose, x: mm(sits.x), z: mm(sits.z), yaw: mm(k.yaw) } : { pose: 'held' });
       s.scene = { v: inside ? 1 : 2, ...(cat && { cat }), pose: s.pose, x: mm(at.x), z: mm(at.z), yaw: mm(s.spot.yaw), ...(!inside && { seat: mm(s.spot.seat) }), camera: { x: mm(from.x), y: mm(c.y), z: mm(from.z), tx: mm(to.x), ty: mm(c.ty), tz: mm(to.z) }, flower: l.flower || null, paint: p && p.of ? { of: p.of, colors: (p.colors || []).slice(-p.of) } : null };
+      const group = on(s).filter(p => within(bodyAt(s, c, p))), row = p => { const q = of(p.x, p.z); return { pose: p.pose, x: mm(q.x), z: mm(q.z), yaw: mm(turnTo(p.yaw, 0)), seat: mm(p.seat) }; }, about = p => { const k = p.look.paint; return { flower: p.look.flower || null, paint: k && { of: k.of, colors: k.colors } }; };
+      if (group.length) s.scene.people = group.map(p => ({ id: p.id, ...row(p), ...about(p) })); hint(null);
       sound.play('shutter'); if (!calm() && flash.animate) flash.animate([{ opacity: 0 }, { opacity: 0.94, offset: 0.16 }, { opacity: 0 }], { duration: 620, easing: 'ease-out' });
       try {
         s.studio.aim(c); const others = s.studio.seen && S.rows ? S.rows(s.studio.seen(), of) : [];
         if (!inside) { s.scene.place = H.backdrop.note(world, s.studio.stage.camera, others); if (!s.scene.place) throw new Error('no place to remember'); } else if (others.length) s.scene.cats = others;
-        const full = S.clean({ ...s.scene, cat: cat && { ...cat, kind: s.cat.kind, wear: s.cat.wear }, look: { ...l, paint: s.scene.paint }, ...(inside && { room: place.state }) }); if (!full) throw new Error('not a scene');
+        const full = S.clean({ ...s.scene, cat: cat && { ...cat, kind: s.cat.kind, wear: s.cat.wear }, look: { ...l, paint: s.scene.paint }, people: group.map(p => ({ ...row(p), look: p.look })), ...(inside && { room: place.state }) }); if (!full) throw new Error('not a scene');
         if (!await s.studio.put(full)) { if (shoot !== s) return; throw new Error('no such place'); } if (shoot !== s) return;
         const pic = s.pic = s.studio.picture(FINE) || s.studio.picture(BIG); if (!pic) throw new Error('nothing came back');
         s.at = Date.now(); s.name = H.data.myName() || me.name || tr('anonymous'); s.kept = null; s.paper = null; card.set(s.name, dayOf(s.at)); card.show(pic); words.textContent = tr(keeps() ? 'cameraTell' : 'atelierPhotoTell'); choices(s);
         if (saves()) { clearTimeout(s.timer); s.timer = setTimeout(() => { if (shoot === s && s.pic === pic) paperOf(s); }, SOON); }
         s.stage = 'out'; el.classList.toggle('calm', calm()); step('out'); (bKeep.hidden ? bHang : bKeep).focus({ preventScroll: true });
-      } catch (e) { console.error('atelier photo error:', e); if (shoot === s) { s.stage = 'aim'; s.dirty = true; crowd(s); say(tr('atelierPhotoFailedTake')); } }
+      } catch (e) { console.error('atelier photo error:', e); if (shoot === s) { s.stage = 'aim'; s.dirty = true; crowd(s); people(s); say(tr('atelierPhotoFailedTake')); } }
     }
     function again() {
       const s = shoot; if (!s || s.stage !== 'out' || s.hanging) return;
-      s.stage = 'aim'; s.scene = s.pic = s.paper = s.kept = null; clearTimeout(s.timer); s.dirty = true; crowd(s); step('aim'); bShot.focus({ preventScroll: true });
+      s.stage = 'aim'; s.scene = s.pic = s.paper = s.kept = null; clearTimeout(s.timer); s.dirty = true; crowd(s); people(s); step('aim'); bShot.focus({ preventScroll: true });
     }
     // What can be done with it now. over: trying again makes no sense.
     function choices(s, over = false) {
@@ -437,7 +615,8 @@
     async function putAway(s) {
       if (s.kept) return { ok: true }; const owner = home() ? place.owner.id : null; let r = null;
       try { r = await H.photoData.take(s.scene, { atelier: owner }); } catch (e) { console.error('photo error:', e); }
-      if (r && r.ok && r.photo) { s.kept = r.photo; if (s.pic) H.backdrop.keep('a' + r.photo.id, small(s.pic)); try { took(r.photo); } catch (e) { console.error('photo error:', e); } }
+      if (r && r.ok && r.photo) { s.kept = r.photo; // (Unless the database has left somebody out.)
+        const n = o => (o.people || []).length; if (s.pic && n(r.photo.scene) === n(s.scene)) H.backdrop.keep(S.keyOf ? S.keyOf('a', r.photo) : 'a' + r.photo.id, small(s.pic)); try { took(r.photo); } catch (e) { console.error('photo error:', e); } }
       return r && r.ok ? r : { ok: false, reason: (r && r.reason) || 'error' };
     }
     function small(pic) { if (pic.width <= BIG) return pic; const c = H.util.canvas(BIG, BIG), g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(pic, 0, 0, BIG, BIG); return c; }
@@ -476,7 +655,7 @@
       try { SaveImage.tell(await SaveImage.save(() => paperOf(it), SaveImage.name('weavo-photo'), { title: tr('cameraSave'), alt: tr('atelierPhotoAlt', { name: it.name }) })); } catch (e) { console.error('photo save error:', e); } finally { it.saving = false; }
     }
     function closeShoot() {
-      const s = shoot; shoot = null; clearTimeout(s.timer); fingers.clear(); stage.classList.remove('dressing'); if (wall) wall.rest(false); if (s.studio) s.studio.dispose();
+      const s = shoot; shoot = null; clearTimeout(s.timer); fingers.clear(); touch = press = null; hint(null); for (const b of marks) b.style.visibility = 'hidden'; stage.classList.remove('dressing'); if (wall) wall.rest(false); if (s.studio) s.studio.dispose();
       el.classList.remove('on'); H.ui.endDialog(el); hideTimer = setTimeout(() => { if (shoot) return; el.hidden = true; step('aim'); el.classList.remove('ready'); card.show(null); }, calm() ? 0 : FADE);
     }
 
@@ -528,7 +707,7 @@
         if (!await confirmDialog(tr('atelierPhotoOffAsk'), { title: tr('atelierPhotoOff'), okLabel: tr('atelierPhotoOff') })) return;
         const here = visit; if (!(await data.unhang(p.id)).ok) { say(tr('atelierPhotoOffFailed')); return; }
         if (visit !== here) return;
-        const i = photos.findIndex(k => k.id === p.id); photos = photos.filter(k => k.id !== p.id); hangUp(); if (H.backdrop) H.backdrop.forget('w' + p.id); sound.play('pop');
+        const i = photos.findIndex(k => k.id === p.id); photos = photos.filter(k => k.id !== p.id); hangUp(); if (H.backdrop) H.backdrop.forget(S.keyOf ? S.keyOf('w', p) : 'w' + p.id); sound.play('pop');
         if (album === mine) { if (mine.id === p.id) mine.id = (photos[Math.min(i, photos.length - 1)] || {}).id || null; page(); }
       } catch (e) { console.error('atelier photo error:', e); say(tr('atelierPhotoOffFailed')); }
       finally { mine.off = false; bOff.disabled = false; if (album === mine && (document.activeElement === document.body || bOff.hidden)) book.focus({ preventScroll: true }); }
@@ -547,13 +726,18 @@
       const s = shoot;
       if (s && s.ready && s.stage === 'aim') {
         const canvas = renderer.domElement, size = `${canvas.width}x${canvas.height}`; if (size !== s.size) { s.size = size; s.dirty = true; }
-        const to = Math.min(s.want, reach(s, s.az, s.up)); if (Math.abs(to - s.dist) > 1e-3) { s.dist = calm() ? to : ease(s.dist, to, 0.22, dt); s.dirty = true; }
+        if (press && performance.now() - press.at > 320) push(press.by * dt * 0.75, 0);
+        if (Math.abs(s.go.x) + Math.abs(s.go.y) > 2e-3) { const k = calm() ? 1 : 1 - Math.exp(-dt * 13), x = s.go.x * k, y = s.go.y * k; s.go.x -= x; s.go.y -= y; shift(s, x, y); }
+        if (s.back) { const p = s.pan, k = calm() ? 1 : 1 - Math.exp(-dt * 8); for (const q of ['x', 'y', 'z']) p[q] = Math.abs(p[q]) < 2e-3 ? 0 : p[q] * (1 - k); if (!p.x && !p.y && !p.z) s.back = false; s.dirty = true; }
+        if (s.dirty && s.folk.length) again1(s); if (s.fit && s.dirty) s.want = need(s, s.az, s.up);
+        if (s.dirty && (s.pan.x || s.pan.y || s.pan.z || s.folk.length)) holdIn(s);
+        const to = Math.max(Math.min(s.want, reach(s, s.az, s.up)), s.folk.length || s.pan.x || s.pan.z ? Math.min(closest(s), reach(s, s.az, s.up)) : 0); if (Math.abs(to - s.dist) > 1e-3) { s.dist = calm() ? to : ease(s.dist, to, 0.22, dt); s.dirty = true; }
         const quick = calm() ? 1 : 1 - Math.exp(-dt * 9), goes = s.dirty && follow(s, quick); if (goes) s.studio.cat(shown(s), calm());
         const m = middle(s), on = Math.hypot(m.x - s.mid.x, m.z - s.mid.z) > 1e-3; if (on) { s.mid = calm() ? m : { x: ease(s.mid.x, m.x, 0.2, dt), z: ease(s.mid.z, m.z, 0.2, dt) }; s.dirty = true; }
-        const turning = s.dirty && face(s, quick), moving = s.studio.update(dt);
+        const turning = s.dirty && face(s, quick) | (s.folk.length ? turnAll(s, quick) : 0), moving = s.studio.update(dt);
         if (s.dirty || moving) {
-          s.dirty = turning || goes; s.studio.place(s.spot); s.studio.aim(eyeOf(s));
-          const f = frame.getBoundingClientRect(), c = canvas.getBoundingClientRect(); if (f.width > 20) s.studio.screen({ x: f.left - c.left, y: f.top - c.top, side: f.width });
+          s.dirty = !!turning || goes; s.studio.place(s.spot); const e = eyeOf(s); s.studio.aim(e);
+          const f = frame.getBoundingClientRect(), c = canvas.getBoundingClientRect(); if (f.width > 20) s.studio.screen({ x: f.left - c.left, y: f.top - c.top, side: f.width }); if (s.folk.length) markAll(s, e, f.width);
         }
       }
       if (wall) wall.tick(dt);
