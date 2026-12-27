@@ -278,6 +278,7 @@ const T = {
   hallCatPetted: 'The cat is purring happily', hallCatNone: 'There is no cat in this room just now. You can give it when you meet one', hallCatAway: 'The cat has wandered off',
   hallSnackOne: 'You can take the next one out when you have finished this one', hallSnackToSeat: 'Off to a bench to eat it · {item}', hallSnackNoSeat: 'Every bench is taken just now. Please try again when one is free',
   hallHelpCat: 'The cat', hallHelpCatText: 'It wanders from room to room and rests on the floor or a bench. Tap it to walk up and pet it. Next to it, you can also give it cat treats.',
+  catPalsNow: '{name} has met a friend and they are playing',          // js/hall-cat-pals.js
   // [my cat: walks — js/hall-cat-walk.js; help — js/hall-panels.js]
   catWalkAnywhere: 'Off we go, wherever we like', catWalkNotNow: 'You cannot set out just now. Please try again in a moment',
   catWalkFresh: 'Here is a picture you had not seen yet!', catWalkColour: 'Here is something {color}!',

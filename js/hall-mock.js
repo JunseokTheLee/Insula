@@ -85,6 +85,8 @@
 //                      &fullcat: mine is out with me and has had all its treats; it takes &hungry=20 steps instead of 300 until it can have one more
 //                      (updates/0117_cat_hungry.sql); &nohungry: that has not been applied
 //                      &nonose: it scents no parcels (js/hall-cat-nose.js); otherwise from three tricks on: Hall.mockCat({ care: 10 }) is two of them, 20 three, 80 eight
+//                      &pals=N: seconds after I have come in, the first N strollers stand round me with a cat each, for good (js/hall-cat-pals.js); Hall.mockPals(N) does so
+//                      where I am now. &nopals: the cats do not play with one another
 //                      &nocatfruits: 0118 has not been applied (js/hall-cat-fruits.js; __hall.fetcher.soon() sends mine off as soon as I stand still)
 //                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied; &nocatphotos: 0107 has not been.
 //                      Hall.mockTreat('bot-1') and Hall.mockTreat('bot-1', null): a stroller here gives the cat of this atelier a treat, or strokes it
@@ -246,6 +248,7 @@
       // Those who are elsewhere in the hall. Hall.mockAway('bot-41', room id | null, unseen): from now on there (null: in no room), and not to be seen there; without a room: gone.
       let told = false; const lone = new Map(), hides = new Set(); H.mockAway = (who, at, unseen = false) => { told = true; const i = walkers.findIndex(w => w.id === who); if (i >= 0) { walkers.splice(i, 1); on.gone(who); } if (at === undefined) lone.delete(who); else lone.set(who, at); if (unseen) hides.add(who); else hides.delete(who); };
       H.mockAct = on.act; H.mockWalker = id => walkers.find(w => w.id === id);
+      H.mockPals = (n = 1) => { const w = window.__hall.world, m = window.__hall.actors.me, front = H.util.heading(w.camera.position.x, w.camera.position.z, m.x, m.z); return walkers.slice(0, n).map((b, i) => { const a = front + [1.1, -1.1, 0.4, -0.4, 2.2, -2.2][i % 6], r = [1.5, 1.7, 2.2, 2.4, 1.6, 1.8][i % 6], q = w.settle(m.x - Math.sin(a) * r, m.z - Math.cos(a) * r); b.put({ x: q.x, z: q.z, yaw: H.util.heading(q.x, q.z, m.x, m.z), cat: petOf(H.mockCats.along(i + 1)) }); return b.id; }); };
       const net = {
         online: true, get count() { return 1 + seen.size + walkers.length; }, get heads() { return this.count + (bots ? 3 : 0); },
         async whereabouts(ids) {
@@ -259,7 +262,7 @@
         },
         join(r, s) {
           room = r.id; state = s; sent = ''; seen.clear(); walkers = []; clearInterval(timer);
-          setTimeout(() => { if (room === r.id) { for (let i = 0; i < bots; i++) walkers.push(bot(i)); for (const [who, at] of lone) if (at === r.id && !hides.has(who)) walkers.push(bot(Number(who.slice(4)))); on.status(true, net.count); } }, 600);
+          setTimeout(() => { if (room === r.id) { for (let i = 0; i < bots; i++) walkers.push(bot(i)); for (const [who, at] of lone) if (at === r.id && !hides.has(who)) walkers.push(bot(Number(who.slice(4)))); on.status(true, net.count); } }, 600); if (H.mockCats && params.has('pals')) setTimeout(() => { if (room === r.id) H.mockPals(Number(params.get('pals')) || 1); }, 3000);
           timer = setInterval(() => walkers.forEach(w => w.think()), 400); post({ hello: true, ...s, ...spell() });
         },
         leave() { if (room) post({ bye: true }); room = null; clearInterval(timer); walkers = []; seen.clear(); },
@@ -346,7 +349,7 @@
     if (/^(small|mine|all)$/.test(how)) c = { ...fresh(how === 'small' ? 'white' : 'cheese'), treats: need(), pets: P.NEED.pets, trusted: true };
     if (how === 'mine') Object.assign(c, { name: 'nabi', care: 40, walks: 4, own: ['bell', 'tag', 'ribbon'], wear: { neck: 'bell' } });
     if (how === 'all') Object.assign(c, { name: 'nabi', care: 999, walks: 200, own: P.WEAR.map(w => w.key), wear: { neck: 'ribbon', head: 'beret', back: 'beewings' } });
-    if (params.has('nonose')) settings.catNose = false;
+    if (params.has('nonose')) settings.catNose = false; if (params.has('nopals')) settings.catFriends = false;
     settings.catHungrySteps = params.has('nohungry') ? 0 : Number(params.get('hungry')) || 300; if (c && params.has('fullcat')) { c.did.treats = num('catTreatsPerDay', P.DAY.treats, 1, 50); if (c.name) c.out = Date.now(); }
     // What 0107 puts on a polaroid: of my cat as it is now, and of what was asked only how it sits, inside the room.
     H.mockCatPhoto = (k, { w, d }) => {
