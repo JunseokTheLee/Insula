@@ -24,8 +24,9 @@
 //                                       snacks I have, with their numbers (slot 'cat': the treats for
 //                                       the cat instead); null when dismissed. Answers at once when
 //                                       there is only one kind.
-//   panels.ways([{ id, icon, text }]) => Promise<id | null>    where to, out of an atelier: a big button for
-//                                       each, the first of them the likeliest; null when dismissed
+//   panels.ways([{ id, icon, text, note, was }]) => Promise<id | null>    where to, out of an atelier: a big button for
+//                                       each, note: where that is, in small letters; the one with `was`, else the first, stands
+//                                       out and has the focus; null when dismissed
 //   panels.people({ find })             everybody in the hall, with photo, name and the room they are in; for admins only.
 //                                       find(quick) => Promise<[{ id, place, here }]>, me first; quick: what is known at once
 //                                       (place null: not known yet, '' : in none of the rooms) · panels.recount()  somebody
@@ -257,8 +258,12 @@
       show('snack', tr(cat ? 'hallBagCat' : 'hallBagSnack'), ...parts); return asked();
     }
     function ways(list) {
-      const box = make('div', 'hallp-ways'); list.forEach((w, i) => box.append(button({ cls: `h-btn${i ? '' : ' main'}`, icon: w.icon, text: w.text }, () => { sound.play('pop'); close(w.id); })));
-      show('ways', tr('atelierWhere'), box); box.firstElementChild.focus({ preventScroll: true }); return asked();
+      const box = make('div', 'hallp-ways'), likely = list.find(w => w.was) || list[0]; let first = null;
+      for (const w of list) {
+        const b = button({ cls: `h-btn${w === likely ? ' main' : ''}`, icon: w.icon, text: w.text }, () => { sound.play('pop'); close(w.id); });
+        b.dataset.way = w.id; if (w.note) b.lastElementChild.append(make('small', '', w.note)); if (w === likely) first = b; box.append(b);
+      }
+      show('ways', tr('atelierWhere'), box); first.focus({ preventScroll: true }); return asked();
     }
 
     return panels;

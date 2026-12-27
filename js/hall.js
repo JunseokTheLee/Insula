@@ -463,9 +463,9 @@
     pushScreen(() => { const t = trail.pop(), to = byId.get(t.id); if (t.den) { const way = wayOut(); enter(way.room, { from: room.id, ...way.how }); } else enter(to || byId.get('main'), { from: room.id, back: to ? t.spot : null }); });
   }
   function stepsBack(n) { if (n > 0 && inDen()) unlatch(); for (; n > 0; n--) { trail.pop(); popScreen(); } }
-  // OUT OF AN ATELIER ONE IS ASKED WHERE TO (askOut): at its door, by Back and by the button above alike. First comes
-  // where one was before, however one has come in: before the tree, the house or the signpost one went in by; else where
-  // one stood, before the same picture. From one atelier to the next that stays what it was, so they never lead round in a
+  // OUT OF AN ATELIER ONE IS ASKED WHERE TO (askOut): at its door, by Back and by the button above alike.
+  // Where one was before (wayOut) is before the tree, the house or the signpost one went in by; else where one
+  // stood, before the same picture. From one atelier to the next that stays what it was, so they never lead round in a
   // circle. It is one step of Back more, always the last one, and gone as soon as I am in any other room.
   // On top of it lies one for the question (latch): Back takes that away and asks, Back once more goes where one was
   // before. It is put there on the way in, not when Back is pressed: a browser passes over what a page adds by itself.
@@ -501,31 +501,27 @@
     for (const type of ['pointerup', 'keydown']) addEventListener(type, on, true);
   }
   function unlatch() { if (latch) { latch = false; popScreen(); } }
-  // Where one can go from this atelier: [{ id, icon, text, go() }], where I was before first; each place once.
+  // Where one can go from an atelier, mine or not, always in this order: my yard in the village, before my tree in the
+  // garden, the hall — there into the room I came from, else the main room. [{ id, icon, text, note, go(), was }]; was: that is where
+  // I was before. What is not there for me (no lot yet, a guest) is left out.
   function waysOut() {
-    const { room: to, how } = wayOut(), home = room.mine && byId.has(village.home()) ? village.front(village.home()) : null, s = how.to || how.back, zone = to.kind === 'garden' && !to.village;
-    const own = !!home && to.id === village.home() && !!s && Math.hypot(home.x - s.x, home.z - s.z) < 4.6;            // back there is my yard
-    const list = [{ id: 'back', icon: own ? 'home' : to.village ? 'village' : zone ? 'sprout' : to.kind === 'main' ? 'gallery' : 'door', text: own ? tr('atelierBackYard') : tr('atelierOut', { room: toward(to.title) }), go: goOut }];
-    if (room.mine ? !!home && !own : member()) list.push(room.mine ? { id: 'yard', icon: 'home', text: tr('atelierToYard'), go: () => goTo(village.home(), true) } : { id: 'mine', icon: 'home', text: tr('villageMine'), go: () => goTo('atelier') });
-    if (!zone && byId.has('garden')) list.push({ id: 'garden', icon: 'sprout', text: tr('gardenCanGo'), go: () => goTo('garden') });
-    if (to.kind !== 'main' && byId.has('main')) list.push({ id: 'main', icon: 'gallery', text: tr('atelierToHall'), go: () => goTo('main') });
+    const { room: to, how } = wayOut(), front = byId.has(village.home()) ? village.front(village.home()) : null, s = how.to || how.back, list = [], back = to.kind === 'main' || to.kind === 'artist', hall = back ? to : byId.get('main');
+    if (front) list.push({ id: 'yard', icon: 'home', text: tr('atelierWayYard'), note: tr('atelierWayYardAt'), was: to.id === village.home() && !!s && Math.hypot(front.x - s.x, front.z - s.z) < 4.6, go: () => goTo(village.home(), true) });
+    const lane = H.gardenPlan && H.gardenPlan.LANE;
+    if (byId.has('garden') && lane) list.push({ id: 'garden', icon: 'sprout', text: tr('atelierWayGarden'), note: tr(member() ? 'atelierWayGardenAt' : 'atelierWayGardenGuest'), was: to.kind === 'garden' && !to.village, go: () => { if (!moving) cross(byId.get('garden'), null, false, { ...lane.mine.stand, wide: true }); } });
+    if (hall) list.push({ id: 'hall', icon: 'gallery', text: tr('atelierWayHall'), note: hall.title, was: back, go: back ? goOut : () => goTo('main') });
     return list;
   }
   // back: asked by Back, so that what it took away is laid there anew if I stay. door: I have walked up to it, and step away from it again then.
   async function askOut({ back = false, door = null } = {}) {
     if (back ? moving || room.kind !== 'atelier' : moving || knocking || anyOpen() || room.kind !== 'atelier') { if (back) history.back(); return; }
-    const list = waysOut(); doorArmed = false; if (list.length < 2 || !panels.ways) { if (back) history.back(); else goOut(); return; }
+    const list = waysOut(); doorArmed = false; if (list.length < 2 || !panels.ways) { if (back) history.back(); else if (list[0]) list[0].go(); else goOut(); return; }
     if (back) { if (tray) tray.close(); world.enabled = false; } else cover();
     const here = room, card = leaving = {}, id = await panels.ways(list); if (leaving !== card) return;            // (gone meanwhile)
-    leaving = null; const way = room === here && !moving ? list.find(w => w.id === id) : null; if (back && (!way || way.id === 'mine')) latchAgain();
+    leaving = null; const way = room === here && !moving ? list.find(w => w.id === id) : null; if (back && !way) latchAgain();
     if (way) way.go(); else if (door && room === here && !moving) stepIn(door);
   }
   function stepIn(d) { const f = forward(d.yaw), k = (d.reach || DOOR_RANGE) + 0.75, p = world.settle(d.x - f.x * k, d.z - f.z * k, H.BODY_R); walk({ x: p.x, z: p.z, yaw: H.util.turnTo(d.yaw + Math.PI, 0) }); }
-  // The name of a room with what Korean puts after it to mean “to”.
-  function toward(title) {
-    if (window.CURRENT_LANG !== 'ko') return title; const c = title.charCodeAt(title.length - 1), end = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : '036'.includes(title.slice(-1)) ? 1 : 0;
-    return title + (end && end !== 8 ? '으로' : '로');
-  }
   // menu: chosen from the list of rooms, not by a door. Then the village I live in is entered before my house.
   function goTo(id, menu = false) {
     const next = byId.get(id) || atelier.room(id); if (!next) return false; if (next === room || moving) return;
@@ -539,10 +535,11 @@
     try { const open = await atelier.knock(next); if (open === null && !next.mine) { if (world.shutHome) world.shutHome(next.owner.id); lane.gone(next.owner.id); village.gone(next.owner.id); } if (!open || room !== here || moving || anyOpen()) return; } finally { knocking = false; }
     cross(next, null, menu);
   }
-  function cross(next, at = null, menu = false) {
+  // spot: out of an atelier, the place in there where to stand: { x, z, yaw, wide }.
+  function cross(next, at = null, menu = false, spot0 = null) {
     const from = room.id, yard = room.kind === 'garden', home = next.id === 'main'; if (tray) tray.close();      // its step of Back goes first, or the room's would go in its place
     if (covered) { covered = false; popScreen(); }
-    if (next.kind === 'atelier' || room.kind === 'atelier') return through(next, at, menu);
+    if (next.kind === 'atelier' || room.kind === 'atelier') return through(next, at, menu, spot0);
     const arch = yard && world.doors.find(d => d.side && d.id === next.id), garth = outside(), ends = garth && (next.kind === 'garden' || next.kind === 'main'), spot = (menu && village.front(next.id)) || (garth === next ? trail[trail.length - 1].spot : null);
     sound.play('door'); const there = enter(next, { from, at, back: spot });                   // room is the new one from here on
     if (from === 'main') stepFrom(from);
@@ -553,7 +550,7 @@
   }
   // Into an atelier, out of one, or from one to the next. Out to any other room than the one I came from is, for the steps
   // of Back, like going there from that one.
-  function through(next, at, menu) {
+  function through(next, at, menu, spot = null) {
     const from = room.id, inn = room.kind === 'atelier'; sound.play('door');
     if (next.kind === 'atelier') { if (!inn) came = hereNow(next, menu); const there = enter(next, { from }); if (inn) syncUrl(); else { stepFrom(from, null, true); latch = false; latchOn(); } return there; }
     const way = wayOut(), was = way.room, step = inDen() ? 1 : 0, last = trail[trail.length - 1 - step], garth = last && (byId.get(last.id) || {}).kind === 'garden' ? byId.get(last.id) : null, front = menu || (room.mine && was !== next) ? village.front(next.id) : null;
@@ -565,6 +562,7 @@
       else if (next.id === 'main') n = trail.length;
       else if (garth && next.kind === 'garden') n++;
     }
+    if (spot) how = { to: spot };
     const there = enter(next, { from, ...how }); unlatch(); if (n) stepsBack(n); else syncUrl();
     return there;
   }
