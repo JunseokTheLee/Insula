@@ -39,7 +39,7 @@
 //   'garden'  z: zone · nx, bk: there is a gate to the next, back · art: the works on the easels · pad: [key, …] · xm: the tree of
 //             Christmas · me: the tree with the door to my own · t: the land's time · w: the clock's · pc: the plants' clock ·
 //             cl: clouds · pl: [[plot, kind, stage, max, seed, how many colours, [three colours a number], how often tended, [one posy a number]], …]
-//   'village' as the garden, and lot: [0, or [1: shut, roof, wall, door, fence, steps, [[key, u, d, yaw], …]], …] ·
+//   'village' as the garden, and lot: [0, or [1: shut, roof, wall, door, fence, steps, [[key, u, d, yaw], …], the way in], …] ·
 //             gf: [[spot, key], …] what has been given to the village (js/hall-commons-plan.js), and by whom is not told
 "use strict";
 (function (H) {
@@ -128,7 +128,7 @@
       p.lots.forEach((k, i) => {
         const o = V.at(V.LOTS[i], 0, V.YARD.d / 2), d = k.state && k.state !== 'free' ? sees(o.x, 1, o.z, 3.9) : null; if (d === null) return;
         const y = world.photo.yard(i) || { house: {}, things: [] }, h = y.house, look = [k.state === 'shut' ? 1 : 0, h.roof || null, h.wall || null, h.door || null, h.fence || null, h.steps || null];
-        more.push({ d, lot: i, home: lean => [...look, lean ? [] : y.things.map(t => [t.key, cm(t.u), cm(t.d), t.yaw | 0])] });
+        more.push({ d, lot: i, home: lean => [...look, lean ? [] : y.things.map(t => [t.key, cm(t.u), cm(t.d), t.yaw | 0]), ...(h.gate ? [h.gate] : [])] });
       });
     }
     // Whatever there is room for: the nearest in full, then some with less of them, then none.
@@ -184,7 +184,7 @@
         p.gf = H.commons ? H.commons.clean(list(raw.gf, 20).map(k => ({ spot: int(k[0], 1, 20), key: key(k[1]) }))) : [];
         p.art = []; p.lot = Array.from({ length: V.PER }, (_, i) => {
           const k = Array.isArray(raw.lot) ? raw.lot[i] : 0; if (!Array.isArray(k)) return null;
-          return { shut: k[0] === 1, yard: H.yard ? H.yard.clean({ house: { roof: k[1], wall: k[2], door: k[3], fence: k[4], steps: k[5] }, things: list(k[6], 40).map(t => ({ key: key(t[0]), u: num(t[1], -9, 9), d: num(t[2], -9, 9), yaw: int(t[3], 0, 3) })) }) : null };
+          return { shut: k[0] === 1, yard: H.yard ? H.yard.clean({ house: { roof: k[1], wall: k[2], door: k[3], fence: k[4], steps: k[5], gate: k[7] }, things: list(k[6], 40).map(t => ({ key: key(t[0]), u: num(t[1], -9, 9), d: num(t[2], -9, 9), yaw: int(t[3], 0, 3) })) }) : null };
         });
         return p;
       }

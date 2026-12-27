@@ -495,9 +495,9 @@ const T = {
   atelierSellInYard: '방이나 마당에 놓여 있어요. 치우고 완료를 누른 다음에 바꿀 수 있어요',
   yardFit: '마당 꾸미기', yardTell: '여기는 내 마당이에요. 집 색도 바꾸고 소품도 놓아 보세요', yardWait: '마당을 꾸밀 준비를 하고 있어요', yardFailed: '지금은 열지 못했어요. 잠시 뒤에 다시 눌러 주세요',
   yardSaved: '내 마당이 새로워졌어요', yardLost: '저장하지 못했어요. 마당 꾸미기를 다시 열면 이어서 할 수 있어요', yardCount: '소품 {n}/{most}', yardMost: '마당에는 {n}개까지 놓을 수 있어요. 하나를 치우면 새로 놓을 수 있어요',
-  yardTabThings: '소품', yardTabColours: '집 색', yardTabFront: '울타리와 길', yardNothing: '아직 놓을 것이 없어요. 소품을 데려와 보세요', yardUp: '마당에 놓은 것', yardUpstairs: '아뜰리에에 있어요', yardUpstairsHow: '아뜰리에에 놓여 있어요. 방에서 치우면 마당에 놓을 수 있어요: {name}',
+  yardTabThings: '소품', yardTabColours: '집 색', yardTabFront: '울타리와 길', yardTabGate: '입구', yardNothing: '아직 놓을 것이 없어요. 소품을 데려와 보세요', yardUp: '마당에 놓은 것', yardUpstairs: '아뜰리에에 있어요', yardUpstairsHow: '아뜰리에에 놓여 있어요. 방에서 치우면 마당에 놓을 수 있어요: {name}',
   yardFirstLook: '처음 모습으로', yardRoof: '지붕', yardWall: '벽', yardDoor: '문', yardFence: '울타리', yardSteps: '디딤돌', yardPlainFence: '원래 울타리', yardPlainSteps: '원래 길',
-  yardHintThings: '소품을 끌어서 옮겨 보세요', yardHintFirst: '소품을 눌러 마당에 놓아 보세요', yardHintColours: '색을 누르면 집이 바로 바뀌어요', yardHintFront: '마음에 드는 울타리와 길을 골라 보세요',
+  yardHintThings: '소품을 끌어서 옮겨 보세요', yardHintFirst: '소품을 눌러 마당에 놓아 보세요', yardHintColours: '색을 누르면 집이 바로 바뀌어요', yardHintFront: '마음에 드는 울타리와 길을 골라 보세요', yardHintGate: '입구를 누르면 바로 바뀌어요',
   yardMovedLeft: '{name}: 가운데에서 왼쪽으로 {u}미터, 길에서 {d}미터', yardMovedRight: '{name}: 가운데에서 오른쪽으로 {u}미터, 길에서 {d}미터', yardThingMine: '내 마당에 있는 것이에요: {thing}', yardThingOf: '{name}님의 마당: {thing}', yardSeatTaken: '지금은 다른 분이 앉아 있어요',
   // [/yard]
   // [commons: 마을에 선물하기 — js/hall-commons.js; 아래 네 줄은 js/hall-atelier-shop.js·js/hall-yard.js 도 쓴다]

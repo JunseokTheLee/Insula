@@ -501,9 +501,9 @@ const T = {
   atelierSellInYard: 'It is up in the room or in the yard. Put it away and press Done, then it can be traded',
   yardFit: 'Decorate my yard', yardTell: 'This is your yard. Choose colors for the house and put things up', yardWait: 'Getting your yard ready', yardFailed: 'That did not open just now. Please try again in a moment',
   yardSaved: 'Your yard has a new look', yardLost: 'That could not be saved. Decorate your yard again to go on where you were', yardCount: 'Things {n}/{most}', yardMost: 'A yard holds up to {n} things. Put one away to make room',
-  yardTabThings: 'Things', yardTabColours: 'Colors', yardTabFront: 'Fence, path', yardNothing: 'Nothing to put up yet. Bring something for your yard', yardUp: 'In the yard', yardUpstairs: 'In your atelier', yardUpstairsHow: 'It stands in your atelier. Put it away there and it can stand here: {name}',
+  yardTabThings: 'Things', yardTabColours: 'Colors', yardTabFront: 'Fence, path', yardTabGate: 'Entrance', yardNothing: 'Nothing to put up yet. Bring something for your yard', yardUp: 'In the yard', yardUpstairs: 'In your atelier', yardUpstairsHow: 'It stands in your atelier. Put it away there and it can stand here: {name}',
   yardFirstLook: 'As it was at first', yardRoof: 'Roof', yardWall: 'Walls', yardDoor: 'Door', yardFence: 'Fence', yardSteps: 'Path', yardPlainFence: 'First fence', yardPlainSteps: 'First path',
-  yardHintThings: 'Drag a thing to move it', yardHintFirst: 'Tap a thing to put it in your yard', yardHintColours: 'Tap a color and the house changes at once', yardHintFront: 'Choose a fence and a path you like',
+  yardHintThings: 'Drag a thing to move it', yardHintFirst: 'Tap a thing to put it in your yard', yardHintColours: 'Tap a color and the house changes at once', yardHintFront: 'Choose a fence and a path you like', yardHintGate: 'Tap one and the entrance changes at once',
   yardMovedLeft: '{name}: {u} metres left of the middle, {d} from the street', yardMovedRight: '{name}: {u} metres right of the middle, {d} from the street', yardThingMine: 'In your yard: {thing}', yardThingOf: '{name}’s yard: {thing}', yardSeatTaken: 'Somebody is sitting there just now',
   // [/yard]
   // [commons: presents to the village — js/hall-commons.js; js/hall-atelier-shop.js and js/hall-yard.js use the first lines, too]

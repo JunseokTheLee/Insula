@@ -1,5 +1,5 @@
 // Hall.yardLife — decorating the yard before one's own house in the ateliers' village (2026-12-27): the button for it, moving
-// things about in the yard itself, the colours of the house, its fence and stepping stones; and what is said to whoever taps a
+// things about in the yard itself, the colours of the house, its fence and stepping stones, the way in; and what is said to whoever taps a
 // thing in somebody's yard. The agreement: js/hall-yard-plan.js. Needs i18n, common.js, auth.js, hall-core.js, hall-viewer.js
 // (Hall.ui), hall-atelier-catalog.js, hall-atelier-things*.js (the models), hall-village-plan.js, hall-yard-plan.js, -place.js
 // (where things may stand) and -data.js. Styles: the tray is the atelier's (css/hall-atelier-shop.css, .hallas), the rest is
@@ -22,12 +22,15 @@
 // pad below it is always a place where it fits. Ended from outside (Back, a change of room) what has been done is saved. By
 // keyboard: Tab to a thing in the tray, arrows move it, R turns it, Delete puts it away, Escape lets go of it.
 //
+// THE WAY IN is there to be chosen once the database has said so (Hall.yardData.gates). As long as nobody has chosen, the arch that only I see is
+// shown as the chosen one, and "done" makes it so: from then on everybody sees it.
+//
 // A thing that stands in the atelier or on the village's common ground cannot stand here as well: it is in the tray all the same and says where it is.
 "use strict";
 (function (H) {
   H.yardLife = { create };
   const SLIP = { mouse: 4, other: 8 }, AIR = 0.1, FALL = 0.2, NEAR = 26, Q = Math.PI / 2, GRID = 0.25;      // as in js/hall-atelier-shop.js
-  const KEPT = 'weavo.yard.draft', TOLD = 'weavo.yard.told', PARTS = ['roof', 'wall', 'door'], FRONT = ['fence', 'steps'];
+  const KEPT = 'weavo.yard.draft', TOLD = 'weavo.yard.told', PARTS = ['roof', 'wall', 'door'], FRONT = ['fence', 'steps'], GATE = 'gate', BUILT = [...FRONT, GATE];
 
   function create(h) {
     const { make, icon, button } = H.ui, { THREE, stage, mount, world, actors, sound, settings, say } = h, V = H.village, Y = H.yard, P = H.yardPlace, D = H.yardData, M = H.atelierThings;
@@ -66,7 +69,10 @@
     // ==================== what I have ====================
     const counts = list => list.reduce((n, t) => n.set(t.key, (n.get(t.key) || 0) + 1), new Map());
     const placed = key => (work ? work.things.reduce((n, t) => n + (t.key === key), 0) : 0), left = key => (owned.get(key) || 0) - (up.get(key) || 0) - (given.get(key) || 0) - placed(key);
-    const sign = w => JSON.stringify([w.things.map(t => [t.key, t.u, t.d, t.yaw]), [...PARTS, ...FRONT].map(k => w.house[k] || null)]);
+    const sign = w => JSON.stringify([w.things.map(t => [t.key, t.u, t.d, t.yaw]), [...PARTS, ...BUILT].map(k => w.house[k] || null)]);
+    const ways = () => !!(D.gates && D.gates()), free = key => (Y.WAYS || []).some(w => w[0] === key), mineStill = key => free(key) || !!owned.get(key);
+    // What is sent: what is shown as chosen is.
+    const meant = w => ({ things: w.things, house: ways() && !w.house.gate ? { ...w.house, gate: 'arch' } : w.house });
     const draft = (things = work.things) => ({ things, house: work.house }), changed = () => !!work && sign(work) !== work.was;
     const paint = things => { if (world.yard) world.yard.show(draft(things)); };
     const riders = i => (P.riders ? P.riders(draft(), i) : []), moved = (i, t) => (P.move ? P.move(draft(), i, t) : work.things.map((o, n) => (n === i ? t : o)));
@@ -108,17 +114,17 @@
       if (sheetOpen()) closeSheet(); drop(true); if (held) unhold();
       work = null; press = null; hidePad(); hud.el.classList.remove('on', 'chosen', 'moving', 'over'); hud.el.inert = true; stage.classList.remove('arranging'); delete stage.dataset.yard; aside(false);
       if (document.activeElement && hud.el.contains(document.activeElement)) document.activeElement.blur();
-      if (world.yard) world.yard.look(false);
+      if (world.yard) { world.yard.look(false); if (world.yard.airy) world.yard.airy(false); }
       if (screen) { screen = false; h.popScreen(); }
     }
     const refresh = () => h.village().repaint();
-    async function send(w) { try { return await D.save({ things: w.things, house: w.house }); } catch (e) { console.error('hall yard save error:', e); return { ok: false, reason: 'error' }; } }
+    async function send(w) { try { return await D.save(w); } catch (e) { console.error('hall yard save error:', e); return { ok: false, reason: 'error' }; } }
     // Kept with the lots I know, and told to whoever is here.
     function saved(yard) { h.village().mineYard(Y.clean(yard)); }
     // Ended from outside. What has been done is saved on the way out; should that fail, the draft is still there next time.
     function finish() {
       settle(); if (work.by !== me.id) { end(); return; } if (!changed()) { forget(); end(); refresh(); return; }       // (signed in as somebody else meanwhile: this is not their yard)
-      const w = { things: work.things, house: work.house }, it = turn, by = me.id; keep(); end(); busy = true; h.village().mineYard(w, true);
+      const w = meant(work), it = turn, by = me.id; keep(); end(); busy = true; h.village().mineYard(w, true);
       send(w).then(r => {
         if (it === turn) busy = false; if (by !== me.id) return;
         if (r.ok) { forget(); saved(r.yard || w); } else { h.village().mineYard(null); toast(tr('yardLost')); }
@@ -126,19 +132,19 @@
     }
     function cancel() { if (!work || work.saving) return; forget(); end(); refresh(); play('pop', 0.7); }
     async function done() {
-      if (!work || work.saving) return; settle(); if (!changed()) { forget(); end(); refresh(); play('pop'); return; }
-      const w = work, by = me.id; select(-1); w.saving = true; quiet(true); const r = await send(w); w.saving = false;
+      if (!work || work.saving) return; settle(); if (!changed() && (!ways() || work.house.gate)) { forget(); end(); refresh(); play('pop'); return; }
+      const w = work, by = me.id, sent = meant(w); select(-1); w.saving = true; quiet(true); const r = await send(sent); w.saving = false;
       if (by !== me.id) return; if (r.ok) forget();
-      if (work !== w) { if (r.ok) saved(r.yard || w); return; }
+      if (work !== w) { if (r.ok) saved(r.yard || sent); return; }
       quiet(false);
-      if (r.ok) { end(); play('gift', 0.6); saved(r.yard || w); say(tr('yardSaved'), 5); if (!actors.me.walking && !actors.me.seat) actors.gesture(null, 'cheer'); return; }
+      if (r.ok) { end(); play('gift', 0.6); saved(r.yard || sent); say(tr('yardSaved'), 5); if (!actors.me.walking && !actors.me.seat) actors.gesture(null, 'cheer'); return; }
       toast(tr(r.reason === 'missing' ? 'atelierArrangeMissing' : 'atelierArrangeFailed')); if (r.reason === 'missing') recount();
     }
     // Something here is not mine as far as the database knows, or has been put up in the atelier meanwhile, on another device.
     async function recount() {
       const w = work; let r = null; try { [r] = await Promise.all([H.atelierData.mine(), D.mine(true)]); } catch (e) { console.error('hall yard error:', e); }
       if (!r || !r.ok || work !== w) return;
-      learn(r); settle(); w.things = keepOwn(w.things); for (const k of FRONT) if (w.house[k] && !owned.get(w.house[k])) w.house = { ...w.house, [k]: null };
+      learn(r); settle(); w.things = keepOwn(w.things); for (const k of BUILT) if (w.house[k] && !mineStill(w.house[k])) w.house = { ...w.house, [k]: null };
       select(-1); paint(); fill(); tell();
     }
     // A page that is thrown away in the middle of it finds the draft again.
@@ -148,7 +154,7 @@
     function recall() {
       const d = session(s => JSON.parse(s.getItem(KEPT) || 'null')); if (!d || d.me !== (me.id || '') || d.was !== work.was) return null;
       const c = Y.clean(d), mine1 = keepOwn(c.things), house = { ...c.house };
-      for (const k of FRONT) if (house[k] && !owned.get(house[k])) house[k] = null;
+      for (const k of BUILT) if (house[k] && !mineStill(house[k])) house[k] = null;
       // (something may have been planted since)
       return { things: mine1.filter((t, i) => P.fits({ things: mine1, house }, i, t, planted)), house };
     }
@@ -160,8 +166,8 @@
       el.inert = true; el.setAttribute('aria-label', tr('yardFit')); pill.setAttribute('role', 'status'); live.setAttribute('role', 'status'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', tr('atelierTray')); tools.setAttribute('role', 'group');
       const no = button({ cls: 'h-btn small', text: tr('atelierArrangeCancel') }, cancel), yes = button({ cls: 'h-btn main small', icon: 'check', text: tr('atelierArrangeDone') }, done);
       const round = button({ cls: 'h-btn small blue', icon: 'turn', text: tr('atelierArrangeTurn') }, () => turnIt()), away = button({ cls: 'h-btn small pink', icon: 'box', text: tr('atelierArrangeAway') }, () => putAway());
-      const kinds = [['things', 'yardTabThings', 'box'], ['colours', 'yardTabColours', 'palette'], ['front', 'yardTabFront', 'yard']].map(([id, word1, pic]) => {
-        const b = button({ cls: 'h-tab', icon: pic, text: tr(word1) }, () => { if (!work || work.saving || work.tab === id) return; settle(); if (id !== 'things') select(-1); work.tab = id; play('pop', 0.6); fill(); list.scrollTo(0, 0); reveal(FRONT); say(hint(), 3); });
+      const kinds = [['things', 'yardTabThings', 'box'], ['colours', 'yardTabColours', 'palette'], ['front', 'yardTabFront', 'yard'], [GATE, 'yardTabGate', 'gate']].map(([id, word1, pic]) => {
+        const b = button({ cls: 'h-tab', icon: pic, text: tr(word1) }, () => { if (!work || work.saving || work.tab === id) return; settle(); if (id !== 'things') select(-1); work.tab = id; play('pop', 0.6); fill(); list.scrollTo(0, 0); reveal(BUILT); say(hint(), 3); });
         b.dataset.tab = id; return b;
       });
       pill.append(count); top.append(no, pill, yes); tabs.append(...kinds); tools.append(name, round, away); tray.append(tabs, list); el.append(top, tools, tray, live); if (ours) mount.append(el);
@@ -178,9 +184,9 @@
     const word = text => make('p', 'hallyd-word', text), canGet = () => !!(H.atelierShop && H.atelierShop.store);
     function fill() {
       if (!work) return;
-      const { list } = hud, focus = list.contains(document.activeElement) ? document.activeElement.dataset.at || document.activeElement.dataset.key : null, at = [list.scrollLeft, list.scrollTop];
+      const { list } = hud; hud.kinds.find(b => b.dataset.tab === GATE).hidden = !ways(); hud.el.classList.toggle('four', ways()); const focus = list.contains(document.activeElement) ? document.activeElement.dataset.at || document.activeElement.dataset.key : null, at = [list.scrollLeft, list.scrollTop];
       for (const b of hud.kinds) b.setAttribute('aria-pressed', String(b.dataset.tab === work.tab)); list.dataset.tab = stage.dataset.yard = work.tab;
-      list.replaceChildren(...(work.tab === 'things' ? things() : work.tab === 'colours' ? colours() : front())); list.scrollTo(...at);
+      list.replaceChildren(...(work.tab === 'things' ? things() : work.tab === 'colours' ? colours() : work.tab === GATE ? gates() : front())); list.scrollTo(...at);
       if (focus) { const b = list.querySelector(`[data-at="${focus}"],[data-key="${focus}"]`) || list.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
     }
     function things() {
@@ -198,9 +204,9 @@
       }
       return out;
     }
-    const plainOf = (key, pic, press1) => { const b = button({ cls: 'h-tile hallyd-first', text: tr(key) }, press1); b.prepend(icon(pic)); b.dataset.key = key; return b; };
+    const plainOf = (word1, pic, press1) => { const b = button({ cls: 'h-tile hallyd-first', text: word1 }, press1); b.prepend(icon(pic)); return b; };
     function colours() {
-      const now = work.house, ko = window.CURRENT_LANG === 'ko', plain = plainOf('yardFirstLook', 'home', () => { if (!work.saving) dress({ roof: null, wall: null, door: null }); }); plain.setAttribute('aria-pressed', String(!PARTS.some(p => now[p])));
+      const now = work.house, ko = window.CURRENT_LANG === 'ko', plain = plainOf(tr('yardFirstLook'), 'home', () => { if (!work.saving) dress({ roof: null, wall: null, door: null }); }); plain.dataset.key = 'first'; plain.setAttribute('aria-pressed', String(!PARTS.some(p => now[p])));
       return [plain, ...PARTS.map(part => {
         const box = make('div', 'hallyd-paint'), dots = make('div', 'hallyd-dots'), title = make('strong', '', tr({ roof: 'yardRoof', wall: 'yardWall', door: 'yardDoor' }[part])); title.id = `hallyd-${part}`; dots.setAttribute('role', 'group'); dots.setAttribute('aria-labelledby', title.id);
         for (const [key, colour, nameKo, nameEn] of Y.COLOURS[part]) {
@@ -213,23 +219,33 @@
     function front() {
       const out = [];
       for (const kind of FRONT) {
-        const plain = plainOf(kind === 'fence' ? 'yardPlainFence' : 'yardPlainSteps', kind === 'fence' ? 'yard' : 'walk', () => { if (!work.saving) dress({ [kind]: null }); }); plain.setAttribute('aria-pressed', String(!work.house[kind]));
+        const plain = plainOf(tr(kind === 'fence' ? 'yardPlainFence' : 'yardPlainSteps'), kind === 'fence' ? 'yard' : 'walk', () => { if (!work.saving) dress({ [kind]: null }); }); plain.dataset.key = `plain ${kind}`; plain.setAttribute('aria-pressed', String(!work.house[kind]));
         out.push(word(tr(kind === 'fence' ? 'yardFence' : 'yardSteps')), plain);
-        for (const i of window.ATELIER_ITEMS.filter(k => k.kind === kind)) {
-          const have = (owned.get(i.key) || 0) > 0; if (!have && !canGet()) continue;
-          const b = tile(i.key, { label: have ? '' : tr('atelierShopFruits', { n: i.price }), pressed: work.house[kind] === i.key }, () => { if (work.saving) return; if (owned.get(i.key)) dress({ [kind]: i.key }); else { play('pop'); openSheet({ key: i.key }); } });
-          if (!have) { const cost = make('span', 'hallas-cost'); cost.append(icon('fruit'), make('b', '', String(i.price))); if (fruits != null && i.price > fruits) cost.classList.add('dear'); b.append(cost); b.classList.add('hallyd-get'); }
-          out.push(b);
-        }
+        out.push(...choices(kind));
       }
       return out;
     }
+    // All there are of a kind of which one has one of each: those that are not mine yet say what they cost, and open their card.
+    function choices(kind) {
+      const out = [];
+      for (const i of window.ATELIER_ITEMS.filter(k => k.kind === kind)) {
+        const have = (owned.get(i.key) || 0) > 0; if (!have && !canGet()) continue;
+        const b = tile(i.key, { label: have ? '' : tr('atelierShopFruits', { n: i.price }), pressed: work.house[kind] === i.key }, () => { if (work.saving) return; if (owned.get(i.key)) dress({ [kind]: i.key }); else { play('pop'); openSheet({ key: i.key }); } });
+        if (!have) { const cost = make('span', 'hallas-cost'); cost.append(icon('fruit'), make('b', '', String(i.price))); if (fruits != null && i.price > fruits) cost.classList.add('dear'); b.append(cost); b.classList.add('hallyd-get'); }
+        out.push(b);
+      }
+      return out;
+    }
+    function gates() {
+      const now = work.house.gate || 'arch', ko = window.CURRENT_LANG === 'ko';
+      return [...Y.WAYS.map(([key, nameKo, nameEn]) => { const b = plainOf(ko ? nameKo : nameEn, key === 'none' ? 'nogate' : 'gate', () => { if (!work.saving) dress({ gate: key }); }); b.dataset.key = key; b.setAttribute('aria-pressed', String(now === key)); return b; }), ...choices(GATE)];
+    }
     function dress(more) { settle(); work.house = { ...work.house, ...more }; paint(); play('pop'); fill(); reveal(Object.keys(more)); }
-    // The fence or the stones that have been chosen are to be seen in the tray.
-    function reveal(kinds) { if (work.tab !== 'front') return; const key = kinds.map(k => work.house[k]).find(Boolean), b = key && hud.list.querySelector(`[data-key="${key}"]`); if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+    // What has been chosen is to be seen in the tray.
+    function reveal(kinds) { if (work.tab !== 'front' && work.tab !== GATE) return; kinds = kinds.filter(k => (k === GATE) === (work.tab === GATE)); const key = kinds.map(k => work.house[k]).find(Boolean), b = key && hud.list.querySelector(`[data-key="${key}"]`); if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
     function tell() { if (work) hud.count.textContent = tr('yardCount', { n: work.things.length, most: Y.MOST }); hud.el.classList.toggle('full', !!work && work.things.length >= Y.MOST); }
     function select(i) {
-      if (!work) return; work.sel = i; const t = work.things[i]; hud.el.classList.toggle('chosen', !!t); hud.tools.inert = !t;
+      if (!work) return; work.sel = i; const t = work.things[i]; if (world.yard.airy) world.yard.airy(!!t); hud.el.classList.toggle('chosen', !!t); hud.tools.inert = !t;
       if (t) { hud.name.textContent = named(t.key); hud.tools.setAttribute('aria-label', named(t.key)); showPad(t, itemOf(t.key), lift(i)); } else hidePad();
       if (work.tab === 'things') hud.list.querySelectorAll('[data-at]').forEach(b => { const is = b.dataset.at === `at${i}`; b.setAttribute('aria-pressed', String(is)); if (is) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
     }
@@ -405,13 +421,13 @@
       sheet = H.atelierShop.store({
         owned: new Map(owned), used: used(), fruits, ...more, onClose: () => { sheet = false; fill(); tell(); },
         onOwned: (next, n) => { owned = new Map(next); if (n != null) { fruits = n; if (h.fruits) h.fruits(n); } fill(); },
-        onPick: key => { if (!work) return; const i = itemOf(key); if (i && FRONT.includes(i.kind)) { if (owned.get(key)) dress({ [i.kind]: key }); } else { work.tab = 'things'; fill(); put(key); } },
+        onPick: key => { if (!work) return; const i = itemOf(key); if (i && BUILT.includes(i.kind)) { if (owned.get(key)) dress({ [i.kind]: key }); } else { work.tab = 'things'; fill(); put(key); } },
       });
       if (!sheet) say(tr('yardFailed'), 5);
     }
 
     // ==================== in somebody's yard, and in mine ====================
-    const hint = () => (!work ? null : tr({ things: work.things.length ? 'yardHintThings' : 'yardHintFirst', colours: 'yardHintColours', front: 'yardHintFront' }[work.tab]));
+    const hint = () => (!work ? null : tr({ things: work.things.length ? 'yardHintThings' : 'yardHintFirst', colours: 'yardHintColours', front: 'yardHintFront', gate: 'yardHintGate' }[work.tab]));
     function tap(hit) {
       if (work) { if (!held) select(-1); return true; }
       if (!room || hit.kind !== 'yard-thing') return false; if (h.garden().pouring) return true;

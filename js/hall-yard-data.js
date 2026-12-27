@@ -15,6 +15,7 @@
 //   save(yard)           { ok, yard, reason }. yard: what the database has now, also when it has refused; null when that is not
 //                        known. reason also 'missing' (not mine, or it stands in the atelier or on the village's common ground) | 'place'. Safe to be sent again: a lost answer
 //                        is asked for once more by itself, and one save waits for the one before it
+//   gates()              whether one may choose the way in (updates/0116_yard_gate.sql): known once mine(true) has been answered; false before
 //   of(lots)             [yard | null × 10], by the number of the lot, out of the rows of village() or the lots of zone(). null: as in the beginning
 // For js/hall-garden-data.js
 //   heard(place, yard, began)   mine has come along with the village { village, lot }, asked for at `began` (Date.now())
@@ -23,7 +24,8 @@
 (function (H) {
   const PATIENCE = 12000;                            // ms; an answer that takes longer counts as lost
   const PLAN = H.yard, pause = ms => new Promise(r => setTimeout(r, ms));
-  H.yardData = { hasYards, mine, save, of, heard, since };
+  let ways = false;
+  H.yardData = { hasYards, mine, save, of, heard, since, gates: () => ways };
 
   // ---------- asking ----------
   // { data }, { off: true }: there are no yards, or { lost: true }: ask again another time.
@@ -84,7 +86,7 @@
     const began = Date.now(), { data, off } = await ask('yard_me'); if (!data) return off ? 'off' : 'error'; if (by !== me.id) return 'error';
     const place = { village: whole(data.village, 99), lot: whole(data.lot, H.village.PER) };
     if (data.ok !== true || !place.village || !place.lot) return data.ok === true ? 'error' : why(data.reason);
-    heard(place, data.yard, began); if (H.commonsData) H.commonsData.heard(data.gifts || {}, began); return true;
+    ways = data.gates === true && !!PLAN.WAYS; heard(place, data.yard, began); if (H.commonsData) H.commonsData.heard(data.gifts || {}, began); return true;
   }
   function save(yard) { const by = me.id, y = PLAN ? PLAN.clean(yard) : null, turn = line.then(() => send(y, by)); line = turn.catch(() => {}); return turn; }
   async function send(y, by) {

@@ -277,6 +277,7 @@
     lamp_moon: [{ x: 0, y: 0.24, z: 0, r: 0.7, halo: 0.32, color: 0xffe07f }],
     candles: [{ x: 0.003, y: 0.25, z: 0, r: 0.6, halo: 0.27, color: 0xffb765, flick: 0.8 }],
     tent: [{ x: 0, y: 0.55, z: 0.1, r: 0.95, halo: 0.5, color: 0xffcf85, flick: 0.2 }],
+    gate_lamps: [-1, 1].map(s => ({ x: s * 0.77, y: 1.315, z: 0, r: 1.5, halo: 0.42, color: 0xffcf85 })),      // (js/hall-village-homes.js: beside the way in)
     cat_house: [{ x: 0, y: 0.26, z: 0.16, r: 0.6, halo: 0.2, color: 0xffcf85, flick: 0.2 }],
   });
 })(window.Hall);

@@ -148,9 +148,9 @@
     return shapesOf.get(id);
   }
   const skin = (THREE, name) => { if (!skins.has(name)) { const m = new THREE.MeshBasicMaterial(name === 'glow' ? { vertexColors: true } : { vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false }); m.userData.shared = true; skins.set(name, m); } return skins.get(name); };
-  // A metre of a fence or of a path, made once as well.
+  // A metre of a fence or of a path, or a way in, made once as well.
   function front(THREE, key) {
-    const i = window.atelierItem(key), V = H.villageHomes; if (!i || (i.kind !== 'fence' && i.kind !== 'steps') || !V || !V.piece) return null;
+    const i = window.atelierItem(key), V = H.villageHomes; if (!i || !['fence', 'steps', 'gate'].includes(i.kind) || !V || !V.piece) return null;
     if (!shapesOf.has(key)) { const g = V.piece(THREE, key); if (!g) return null; g.traverse(m => { if (m.isMesh) m.geometry.userData.shared = true; }); shapesOf.set(key, g); }
     const out = shapesOf.get(key).clone(); out.userData = { key, seats: [] }; return out;
   }

@@ -46,6 +46,8 @@
 //   ?mock&garden=full&village=full&room=village    what has been made of the yards (js/hall-yard-plan.js, the rules of updates/0099_yards.sql;
 //                      js/hall-atelier-mock.js plays them). Without more, or with &yard=0, mine is empty and every other neighbour has done something;
 //                      &yard=mine only mine is decorated, eight things; &yard=full all of them, with as much as fits (twelve at most); &noyard as before 0099.
+//                      The way into them (updates/0116_yard_gate.sql): some have chosen one, I have not; &gate=none, arch, wood, jeongnang, hareubang or
+//                      lamps: this one before every house, mine too, and I have it; &gate=all: each house another; &gate=0: nobody has chosen; &nogate as before 0116
 //                      Whoever has chosen a lot in another tab (&nolot) is seen here with their yard.
 //                      Hall.mockYard(2): whoever lives on lot 2 changes theirs; then Hall.mockAct('bot-0', { type: 'yard', lot: 2 }) says so
 //   ?mock&garden&village=full&room=village    what its members have given to the village (js/hall-commons-plan.js, the rules of
@@ -107,7 +109,7 @@
     settings.hallChristmas = params.has('xmas'); settings.hallChristmasUntil = params.get('xmas') === 'over' ? '2020-01-06' : '2099-01-06';
     const ateliers = !!H.atelierPlan && (params.has('atelier') || (settings.gardenEnabled && !params.has('novillage')) || /^atelier/.test(params.get('room') || ''));
     settings.villageEnabled = H.mockLots = !!settings.gardenEnabled && ateliers && !!H.village && !params.has('nolots');
-    settings.yardEnabled = H.mockYards = !!H.mockLots && !!H.yard && !params.has('noyard');
+    settings.yardEnabled = H.mockYards = !!H.mockLots && !!H.yard && !params.has('noyard'); H.mockGates = !!H.mockYards && !!H.yard.WAYS && !params.has('nogate');
     settings.villageGifts = H.mockGifts = !!H.mockYards && !!H.commons && !params.has('nogifts');
     settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats'); settings.catGuestTreats = settings.catsEnabled && !params.has('nocatguest'); settings.catPhotos = settings.catsEnabled && !params.has('nocatphotos'); settings.atelierPhotoCats = !params.has('noatcats');
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
@@ -174,7 +176,7 @@
     H.data.treasure = async ticket => {
       if (found.done.has(ticket)) return ok({ ...found.done.get(ticket), left: found.left, already: true, reason: null }); if (!H.mockHas('treasure')) return no('late'); if (!found.left) return no('done');
       found.left--; found.day--; const kind = params.get('find') || ['fruit', 'item', 'atelier'][found.n++ % 3], any = l => l[Math.floor(Math.random() * l.length)], r = { kind, key: null, n: 1, have: ((H.fruits && H.fruits.have) || 0) };
-      if (kind === 'fruit') { r.n = 1 + (found.n % 2); r.have += r.n; } else r.key = kind === 'item' ? own(any(window.HALL_ITEMS.filter(i => wearable(i.key) && i.key !== 'sprout' && !i.season)).key) : any(window.ATELIER_ITEMS.filter(i => i.price > 0 && i.price <= 20 && !['yard', 'fence', 'steps'].includes(i.kind))).key;
+      if (kind === 'fruit') { r.n = 1 + (found.n % 2); r.have += r.n; } else r.key = kind === 'item' ? own(any(window.HALL_ITEMS.filter(i => wearable(i.key) && i.key !== 'sprout' && !i.season)).key) : any(window.ATELIER_ITEMS.filter(i => i.price > 0 && i.price <= 20 && !['yard', 'fence', 'steps', 'gate'].includes(i.kind))).key;
       found.done.set(ticket, r); return ok({ ...r, left: found.left, reason: null });
     };
     settings.stayGifts = !!settings.gardenFruitEnabled && !params.has('nostay'); const boxes = [], opened = new Map(); let stayed = 0, losing = params.has('staylost');
@@ -183,7 +185,7 @@
     H.data.openStay = async ticket => {
       const again = opened.get(ticket); if (again) return ok({ ...again, boxes: boxes.length, already: true, reason: null }); if (!boxes.length) return no('none');
       const kind = boxes.shift() === 1 ? 'fruit' : params.get('find') === 'item' || (params.get('find') !== 'atelier' && Math.random() < 0.5) ? 'item' : 'atelier', any = l => l[Math.floor(Math.random() * l.length)], r = { kind, key: null, n: 1, have: null };
-      if (kind === 'fruit') { r.n = settings.stayFruits; H.mockFruit({ add: r.n }); } else r.key = kind === 'item' ? own((any(window.HALL_ITEMS.filter(i => wearable(i.key) && i.key !== 'sprout' && !i.season && !items.has(i.key))) || window.hallItem('crown')).key) : any(window.ATELIER_ITEMS.filter(i => i.price > 0 && i.price <= 20 && !['yard', 'fence', 'steps'].includes(i.kind))).key;
+      if (kind === 'fruit') { r.n = settings.stayFruits; H.mockFruit({ add: r.n }); } else r.key = kind === 'item' ? own((any(window.HALL_ITEMS.filter(i => wearable(i.key) && i.key !== 'sprout' && !i.season && !items.has(i.key))) || window.hallItem('crown')).key) : any(window.ATELIER_ITEMS.filter(i => i.price > 0 && i.price <= 20 && !['yard', 'fence', 'steps', 'gate'].includes(i.kind))).key;
       r.have = H.mockFruit({}); opened.set(ticket, r); if (losing) { losing = false; return { ok: false, kind: null, key: null, n: 0, have: null, boxes: 0, already: false, reason: 'error' }; } return ok({ ...r, boxes: boxes.length, already: false, reason: null });
     };
     H.data.loadFlowers = async ids => new Map(ids.map(k => [k, flowers.get(k) || { live: (k * 7) % 5, mine: false, until: null }]));
