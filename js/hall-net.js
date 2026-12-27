@@ -1,7 +1,8 @@
 // Hall.net — who else is in the room, live (2026-12-24, Supabase Realtime).
 // Needs supabase-client.js, i18n, common.js, auth.js, hall-core.js,
-// hall-catalog.js, hall-data.js, hall-trail.js. Only signed-in visitors take part: they see
-// each other, a guest sees nobody and is seen by nobody.
+// hall-catalog.js, hall-data.js, hall-trail.js. Members see each other in here; a guest is never let
+// into these channels. Members and guests see each other in channels of their own, see OPEN TO GUESTS
+// below: js/hall-together.js has one of each and is what the rest of the hall talks to.
 //
 // THE BUDGET DECIDES THE DESIGN. Supabase counts a broadcast once for the
 // sender and once for every receiver, so N people in a room cost N per
@@ -22,8 +23,9 @@
 // the hall, everybody is also in one channel that carries nothing but that
 // (HEADS); coming and going there costs next to nothing.
 //
-// Hall.net.create({ settings, on, settle, magic }) -> net       settle: world.settle, to know where walls stop somebody;
-//       magic(id): what a snack is doing to somebody just now (actors.magic, js/hall-actors.js; my own id for me), or null
+// Hall.net.create({ settings, on, settle, magic, pass, server }) -> net       settle: world.settle, to know where walls stop somebody;
+//       magic(id): what a snack is doing to somebody just now (actors.magic, js/hall-actors.js; my own id for me), or null ·
+//       pass: this is about the channels guests share (OPEN TO GUESTS) · server: what to talk to instead of `sb`, for trying things out
 //   net.join(room, state)   room: a Room (hall-data.js). Leaves the previous room by itself.
 //   net.leave()
 //   net.update(state)       call every frame with everything that is true of me now; this module
@@ -71,6 +73,7 @@
 //                           not in it; nothing is while I am a guest, off the line, or have hardly any messages left —
 //                           each look costs me one. For the houses of the lane (js/hall-lane-people.js)
 //   net.online              true while connected
+//   net.first               false while another tab of mine is the one the others see
 //   net.dispose()
 //   on.peer(id, state, isNew)   somebody arrived (isNew) or changed; always the full state, except
 //                               that yaw is null when all I know is that they came to a stop: which
@@ -108,6 +111,27 @@
 // Without the SQL, or with sharing switched off, the server refuses and the
 // visitor is simply alone (and asks again after five minutes).
 //
+// OPEN TO GUESTS (2026-12-28, updates/0123_hall_guests.sql, site option hallGuestShare). Beside every
+// channel of a room there is another, `open:<room id>:<copy>`, for everybody. A member's channel could
+// not simply be opened: whoever is in it is known there by their user id, so anybody at all could have
+// seen which member is in which room. In an open channel everybody goes by a number made up for this
+// visit: 'g…' a guest, 'a…' a member; which member that is nobody is told, nor are cats called by their
+// names there. create({ pass }) makes a net for these channels:
+//   pass: { id, guest, per, max }   my number; whether I am a guest; the site options hallGuestPerMinute and hallGuestMax
+// What is different then, everything else is as above:
+//   - Members look on. They do not see one another here (they do in their own channel), and say
+//     nothing, not even that they are here, until a guest is in the room.
+//   - A guest is their colours and a sprout, whatever the message says: fair().
+//   - No act but 'feel' is said or heard. No hello either: Presence is quick enough.
+//   - At most `max` guests in the whole hall: one too many is alone, and looks again after five minutes.
+//     In `open:main-0:1` guests are counted, members only read the number (net.heads: guests, here).
+//   - Their own limit, `per` messages a minute for all rooms together. A room's part of it goes by how
+//     many of the guests are in it, and everybody in a room hears all that is said there, so everybody
+//     keeps the same account of what is left (till). Whoever has had more than their share waits first.
+//   - Anybody on earth can write here. Whoever talks too much is not listened to any more, and where
+//     there is a flood everybody leaves for five minutes.
+//   net.rest()    the room I am in now has no such channel (an atelier), but I am still in the hall
+//
 // WHAT CANNOT BE TRUSTED. Members talk to each other directly, so whatever
 // arrives was written by somebody's browser and may be a lie, even about who
 // is speaking. Everything is checked for shape and size, and nothing that
@@ -116,7 +140,7 @@
 "use strict";
 (function (H) {
   const cleanPatches = H.cleanPatches || (() => []);      // (a js/hall-core.js from before it, for the minute after a release)
-  H.net = { create };
+  H.net = { create, open: true };         // open: knows of `pass`
 
   const MOST = 200, LEAST = 30, PURSE = 240, DEBT = 40;   // messages: earned a minute at most and at least, kept at most, owed at most
   const HEADS = 'hall:main-0:1';                    // (main rooms are main, main-2, …; supabase_hall.sql lets this name in as well)
@@ -139,6 +163,15 @@
   const ASLEEP = 5000;         // ms in a hidden tab after which the others are put where they are by now, not walked there
   const GLANCES = 8;           // rooms looked into at once for net.inside
   const MEMBER = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+  // In the open channels:
+  const PASS = /^[ag][0-9a-z]{14}$/, OPEN_HEADS = 'open:main-0:1';
+  const TOGETHER = 8;          // guests in one copy of a room, before the next one opens
+  const SIGHT = 24;            // visitors who are drawn there: more than there can honestly be
+  const KEPT = 0.2;            // of a room's part of the limit may be saved up; so much less flows in, and no minute goes over it
+  const SOME = 2;              // …but at least so many times what one message costs, or nobody could ever speak
+  const AGREE = 30000;         // ms: everybody has come in at another time and heard something else, but after a while their accounts agree. (Whoever's stayed lower would never speak.)
+  const TIRED = 40, DEAF = 400; // messages too many: from one visitor before nobody listens to them any more, from all before I leave
+  const NEWCOMER = 10000;      // ms after coming in during which it may turn out that I was one too many
 
   const BENDS = 12;            // of a path, told at once
   const CATS = 64;             // more than there will ever be
@@ -213,10 +246,20 @@
   // Two entries of the same tab: is `a` the later one?
   function later(a, b) { const [tab, n] = a.split('.'), [other, m] = b.split('.'); return tab === other && +n > +m; }
 
-  function create({ settings, on, settle: free = (x, z) => ({ x, z }), magic = () => null }) {
+  // What a visitor to an open channel may be, whatever they say they are: a guest is colours and a sprout, a member's cat has no name.
+  const nameless = c => (typeof c === 'string' ? c.replace(/^([a-z]+)\.[a-z]*(\.|$)/, (all, kind, dot) => kind + (dot ? '..' : '')) : undefined);
+  function fair(id, m) {
+    if (id[0] !== 'g') return { ...m, c: nameless(m.c), e: Array.isArray(m.e) ? m.e.slice(0, 3) : undefined };
+    return { ...m, s: Array.isArray(m.s) ? m.s.map((v, i) => (i === 6 ? 0 : v)) : null, l: [Array.isArray(m.l) && typeof m.l[0] === 'string' ? m.l[0] : '', 'sprout'], c: undefined, e: undefined };
+  }
+
+  function create({ settings, on, settle: free = (x, z) => ({ x, z }), magic: snack = () => null, pass = null, server = sb }) {
+    // (whom somebody has eaten with is told by the first letters of a user id: not there)
+    const magic = !pass ? snack : id => { const m = snack(id); return m && { ...m, mate: null }; };
     const budget = between(settings.hallPerMinute, 200, 3000, 720), most = between(settings.hallPeopleMax, 2, 40, 12);
     const tab = Math.random().toString(36).slice(2, 8);
-    const net = { count: 1, online: false, get heads() { return heads; }, join, leave, update, act, whereabouts, inside, dispose };
+    const net = { count: 1, online: false, get heads() { return heads; }, get first() { return first; }, join, leave, rest, update, act, whereabouts, inside, dispose };
+    const WHO = pass ? PASS : MEMBER, who = () => (pass ? pass.id : me.id), aside = id => !!pass && !pass.guest && id !== self && id[0] === 'a';      // aside: another member, whom I see elsewhere
 
     let room = null, cur = null, curAt = 0, stillAt = 0;      // where the page has me, what it said last and when
     let ch = null, turn = 0, copy = 1, self = '';             // the connection
@@ -232,8 +275,10 @@
     let told = null, q = 0, upAt = 0;                         // what the others know of me
     let ghost = null, ghostAt = 0;                            // where that makes them take me to be, wall by wall
     let log = [], offAt = 0;                                  // my way [{ t, x, z }, …], and since when it is not what they think
-    let look = {}, clean = null, pet = null, worn = '', wornAt = 0;       // my clothes and my cat as they are sent
+    let look = {}, clean = null, pet = null, petWas = null, worn = '', wornAt = 0;       // my clothes and my cat as they are sent
     let crowd = 1, purse = PURSE, pot = 0, countedAt = now(); // what may still be said
+    let counted = false, countedIn = 0, guests = 0, folk = 0, known = new Set(), entryQ = 0;       // open channels: I am one of the guests, since when; guests and all who speak in this room; whose entries I have seen; what my entry says
+    let till = 0, spent = 0, lot = 0, spokeAt = 0, talk = {}, noise = 0; const deaf = new Set();      // …what the room has left, and I have had of it; too much talk; whom I do not listen to
 
     // Everything timed belongs to one connection and ends with it.
     function after(name, ms, f) { clearTimeout(timers[name]); timers[name] = setTimeout(() => { timers[name] = 0; f(); }, ms); }
@@ -248,14 +293,16 @@
     }
     // (Signed out, or somebody else by now: what kept us out may be over.)
     // (The count of the hall outlasts the way through a door.)
-    function leave() { stopPeeks(); if (me.id !== self) { shut = 0; uncount(); } room = null; clearTimeout(again); clearTimeout(homeAt); homeAt = setTimeout(uncount, 5000); hangUp(); }
+    function leave() { stopPeeks(); if (who() !== self) { shut = 0; uncount(); } room = null; clearTimeout(again); clearTimeout(homeAt); homeAt = setTimeout(uncount, 5000); hangUp(); }
+    function rest() { stopPeeks(); room = null; clearTimeout(again); clearTimeout(homeAt); hangUp(); self = who(); if (self && !document.hidden && now() >= shut) count(); }
     function dispose() { leave(); clearTimeout(homeAt); uncount(); clearTimeout(away); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('online', probe); }
 
     async function connect() {
-      hangUp(); clearTimeout(again); self = me.id; if (!room || !self) return;
+      hangUp(); clearTimeout(again); self = who(); if (!room || !self) return;
       if (now() < shut) { again = setTimeout(knock, shut - now()); return; }
+      if (pass && pass.guest && !counted) { count(); return; }       // (goes on there, once there is room for me)
       const it = turn;           // what an earlier connection still calls back is not for us
-      try { await sb.realtime.setAuth(); } catch (e) { /* then the server will say so */ }
+      try { await server.realtime.setAuth(); } catch (e) { /* then the server will say so */ }
       // A room I am only looking into has the same channel: that one goes first. The others need not be waited for.
       const name = topic(copy); stopPeeks(); if (peeks.has(name)) await peeks.get(name).gone;
       if (it !== turn) return;
@@ -264,24 +311,41 @@
         .on('presence', { event: 'sync' }, () => { if (it === turn) sync(); })
         .subscribe((state, err) => { if (it === turn) news(state, err); });
     }
-    const topic = n => `hall:${room.id}:${n}`;
-    const open = n => sb.channel(topic(n), { config: { private: true, broadcast: { self: false, ack: false }, presence: { key: self } } });
+    const topic = n => `${pass ? 'open' : 'hall'}:${room.id}:${n}`;
+    const open = n => server.channel(topic(n), { config: { private: true, broadcast: { self: false, ack: false }, presence: { key: self } } });
     // How many are in the hall, all rooms together. Whatever goes wrong here
     // only means that I do not know: the next door tries again.
     function count() {
-      if (hall) return;
-      const it = hall = sb.channel(HEADS, { config: { private: true, presence: { key: self } } });
+      if (hall) return; if (pass) { countGuests(); return; }
+      const it = hall = server.channel(HEADS, { config: { private: true, presence: { key: self } } });
       it.on('presence', { event: 'sync' }, () => { if (hall !== it) return; const was = heads; heads = Object.values(it.presenceState()).reduce((n, l) => n + l.length, 0); if (heads !== was && on.heads) call(on.heads, heads); })
         .subscribe(state => { if (hall !== it) return; if (state === 'SUBSCRIBED') Promise.resolve(it.track({})).catch(() => {}); else if (state === 'CHANNEL_ERROR') heads = 0; else uncount(); });
     }
-    function uncount() { const old = hall; hall = null; heads = 0; if (old) Promise.resolve(sb.removeChannel(old)).catch(() => {}); }
+    // The same for guests; members only look on. A guest goes no further before it is known that there is room for one more.
+    function countGuests() {
+      const it = hall = server.channel(OPEN_HEADS, { config: { private: true, presence: { key: self } } });
+      const look = () => {
+        if (hall !== it) return; const was = heads, all = it.presenceState(), list = Object.keys(all).filter(id => PASS.test(id) && id[0] === 'g').map(id => ({ id, at: Math.min(...all[id].map(m => (m && Number.isFinite(m.at) ? m.at : 0))) }));
+        heads = list.length; if (heads !== was && on.heads) call(on.heads, heads); if (!pass.guest) return;
+        const ahead = list.filter(g => g.id !== self && (!counted || g.at < countedIn || (g.at === countedIn && g.id < self))).length;
+        if (ahead >= pass.max && (!counted || Date.now() - countedIn < NEWCOMER)) { shut = now() + SHUT; uncount(); connect(); }
+        else if (!counted) { counted = true; countedIn = Date.now(); Promise.resolve(it.track({ at: countedIn })).catch(() => {}); if (room && !ch) connect(); }
+      };
+      let inn = false; it.on('presence', { event: 'sync' }, () => { if (inn) look(); }).subscribe((state, err) => {
+        if (hall !== it) return;
+        if (state === 'SUBSCRIBED') { inn = true; counted = false; setTimeout(look, 1200); return; }        // (nobody there may say nothing)
+        if (refused(err)) { if (!shut) console.warn('hall: guests are not let in (updates/0123_hall_guests.sql not applied, or switched off)'); shut = now() + SHUT; uncount(); connect(); } else if (state === 'CHANNEL_ERROR') heads = 0; else { uncount(); if (pass.guest && !ch) retry(); }
+      });
+    }
+    const refused = err => /unauthori[sz]ed|permission/i.test(String((err && err.cause && err.cause.reason) || (err && err.message) || ''));
+    function uncount() { const old = hall; hall = null; heads = 0; counted = false; if (old) Promise.resolve(server.removeChannel(old)).catch(() => {}); }
     function hangUp() {
       turn++; for (const name in timers) cancel(name);
       const old = ch; ch = null; key = null; looking = settled = false;
-      if (old) Promise.resolve(sb.removeChannel(old)).catch(() => {});
+      if (old) Promise.resolve(server.removeChannel(old)).catch(() => {});
       forget(); status(false);
     }
-    function forget() { for (const p of [...seen.values()]) if (p.shown) call(on.gone, p.id); seen.clear(); early.clear(); owed.clear(); crowd = 1; first = true; }
+    function forget() { for (const p of [...seen.values()]) if (p.shown) call(on.gone, p.id); seen.clear(); early.clear(); owed.clear(); crowd = 1; first = true; guests = folk = 0; known.clear(); }
     function knock() { if (!document.hidden) connect(); }
     function retry() {
       hangUp(); clearTimeout(again);
@@ -304,7 +368,7 @@
     function probe() {
       if (!room || document.hidden) return;
       if (!ch) { clearTimeout(again); tries = 0; connect(); return; }
-      const r = sb.realtime;
+      const r = server.realtime;
       if (!r.isConnected()) { if (r.disconnect && r.connect) Promise.resolve(r.disconnect()).then(() => r.connect()).catch(() => {}); return; }
       if (!r.sendHeartbeat) return;
       if (!r.pendingHeartbeatRef) r.sendHeartbeat();
@@ -322,7 +386,7 @@
       const cause = (err && err.cause) || {}, why = String(cause.reason || (err && err.message) || '');
       if (/unauthori[sz]ed|permission/i.test(why)) {
         // Or it was only that my sign-in had just run out: so not for good.
-        if (!shut) console.warn('hall: visitors cannot see each other (supabase_hall.sql not applied, or sharing switched off):', why);
+        if (!shut) console.warn(pass ? 'hall: guests are not let in:' : 'hall: visitors cannot see each other (supabase_hall.sql not applied, or sharing switched off):', why);
         shut = now() + SHUT; connect();
       } else if (state === 'CHANNEL_ERROR' && !(cause.reason && typeof cause.code !== 'number')) {
         // The line is down. The library dials again and comes back in by
@@ -341,7 +405,7 @@
       tracks.push(t); key = `${tab}.${++entries}`; cameAt = t; cameOn = Date.now(); told = null; offAt = 0; log = []; note(t);
       ch.track({ k: key, at: cameOn, q, s: pack(told), l: packLook(told.look), ...withCat(told), ...spell(magic(self)) }).then(r => { if (it === turn && key && r !== 'ok') retry(); });
       // Presence takes up to three seconds to reach the others. This does not.
-      send('s', { ...mine(), h: 1, ...spell(magic(self)) }); eaten = magic(self); tick();
+      if (pass) { entryQ = q; spend(); } else send('s', { ...mine(), h: 1, ...spell(magic(self)) }); eaten = magic(self); tick();
       if (copy > 1) after('regather', REGATHER * (0.8 + Math.random() * 0.4), regather);
     }
     function nextCopy() { if (copy < COPIES) { copy++; connect(); } else hangUp(); }
@@ -350,8 +414,8 @@
     function regather() {
       if (peeks.size) { after('regather', 5000, regather); return; }
       const it = turn; let peek = open(1);
-      const shutDoor = go => { if (!peek) return; const old = peek; peek = null; Promise.resolve(sb.removeChannel(old)).catch(() => {}).then(() => { if (it !== turn) return; if (go) { copy = 1; connect(); } else after('regather', REGATHER, regather); }); };
-      const lookIn = () => { if (peek) shutDoor(it === turn && Object.keys(peek.presenceState()).length < most); };
+      const shutDoor = go => { if (!peek) return; const old = peek; peek = null; Promise.resolve(server.removeChannel(old)).catch(() => {}).then(() => { if (it !== turn) return; if (go) { copy = 1; connect(); } else after('regather', REGATHER, regather); }); };
+      const lookIn = () => { if (peek) shutDoor(it === turn && Object.keys(peek.presenceState()).filter(id => !pass || id[0] === 'g').length < (pass ? TOGETHER : most)); };
       peek.on('presence', { event: 'sync' }, lookIn).subscribe(state => { if (state === 'SUBSCRIBED') setTimeout(lookIn, 1500); else shutDoor(false); });      // (an empty room may say nothing)
       setTimeout(shutDoor, 8000);
     }
@@ -371,7 +435,7 @@
       return at;
     }
     async function inside(ids) {
-      const it = turn, found = new Map(), all = [...new Set(ids)].slice(0, GLANCES); if (!self || !room || !net.online || !sb.realtime.isConnected()) return found;
+      const it = turn, found = new Map(), all = [...new Set(ids)].slice(0, GLANCES); if (!self || !room || !net.online || !server.realtime.isConnected()) return found;
       coins(now()); if (purse < all.length) return found;
       await Promise.all(all.map(async id => {
         if (id === room.id) { found.set(id, net.count - 1); return; }
@@ -391,11 +455,11 @@
       const shut = got => {
         if (!p.open) return; p.open = false; clearTimeout(late); let list = null;
         try { if (got && inn) list = Object.keys(peek.presenceState()).filter(id => MEMBER.test(id)); } catch (e) { /* not known, then */ }
-        p.gone = Promise.resolve(peek && sb.removeChannel(peek)).catch(() => {}).then(() => { peeks.delete(name); }); tell(list);
+        p.gone = Promise.resolve(peek && server.removeChannel(peek)).catch(() => {}).then(() => { peeks.delete(name); }); tell(list);
       };
       late = setTimeout(() => shut(true), patience);
       try {
-        peek = sb.channel(name, { config: { private: true, presence: { key: self } } });
+        peek = server.channel(name, { config: { private: true, presence: { key: self } } });
         peek.on('presence', { event: 'sync' }, () => { inn = true; shut(true); }).subscribe(state => { if (state === 'SUBSCRIBED') { inn = true; setTimeout(() => shut(true), 1500); } else shut(false); });      // (an empty room may say nothing)
       } catch (e) { peek = null; shut(false); }              // the room I have only just left: its channel is still closing. Next time
       return p.list;
@@ -403,9 +467,10 @@
 
     // ---------- who is here ----------
     function sync() {
-      const t = now(), all = ch.presenceState(), here = new Map(); crowd = 0;
+      const t = now(), all = ch.presenceState(), here = new Map(), before = guests; if (pass) { roll(t, Object.keys(all)); if (looking) { countedAt = t; till = floor(); } } crowd = 0;
       for (const id of Object.keys(all)) {
-        if (!MEMBER.test(id)) continue;
+        if (!WHO.test(id) || deaf.has(id)) continue;
+        if (aside(id) || (pass && id !== self && !seen.has(id) && Math.max(here.size, seen.size) >= SIGHT)) { crowd++; continue; }
         // Two tabs are two entries; the one opened last is the visitor.
         for (const m of all[id]) {
           if (!m || typeof m.k !== 'string' || m.k.length > 24 || !Number.isFinite(m.at)) continue;
@@ -416,7 +481,8 @@
       // Another tab of mine has closed, and it is this one again they see: from where it was left.
       const top = here.get(self), was = first; first = !top || top.k === key; here.delete(self);
       if (first && !was) after('mine', 300, () => { if (key && told) say(now()); });
-      if (looking) { looking = false; cancel('look'); if (here.size >= most) { nextCopy(); return; } track(); after('settle', 2800, settle); }
+      if (pass) { if (!key) crowd++; if (!greetGuests(here, before, t)) return; }
+      else if (looking) { looking = false; cancel('look'); if (here.size >= most) { nextCopy(); return; } track(); after('settle', 2800, settle); }
       // Several came through the door at once: the last ones go on.
       else if (key && t - cameAt < 4000 && [...here].filter(([id, m]) => m.at < cameOn || (m.at === cameOn && id < self)).length >= most) { nextCopy(); return; }
 
@@ -425,17 +491,40 @@
       if (!settled && !seen.size) settle();
       status(true); brief();
     }
+    // An open channel: who is in it, and what it cost that they came or went.
+    function roll(t, ids) {
+      const list = ids.filter(id => PASS.test(id)), now1 = new Set(list); coins(t);
+      guests = list.filter(id => id[0] === 'g').length; folk = list.length; const n = looking ? 0 : list.filter(id => !known.has(id)).length + [...known].filter(id => !now1.has(id)).length; known = now1; till = Math.max(-debt(), till - n * folk);
+    }
+    // There, a member says nothing before there is a guest to hear it; a guest goes on to the next copy when there are many. False: gone there.
+    function greetGuests(here, before, t) {
+      const others = [...here].filter(([id]) => id[0] === 'g');
+      if (pass.guest) {
+        if (looking) { looking = false; cancel('look'); if (others.length >= TOGETHER) { nextCopy(); return false; } track(); after('settle', 2800, settle); }
+        else if (key && t - cameAt < 4000 && others.filter(([id, m]) => m.at < cameOn || (m.at === cameOn && id < self)).length >= TOGETHER) { nextCopy(); return false; }
+        return true;
+      }
+      if (looking) { looking = false; cancel('look'); after('settle', 2800, settle); }
+      if (!guests) return true;
+      // (Not all of us in the same moment, and no more of us than there can be in a room.)
+      // Where many come in at once they are seen one after the other, as far as there is something left for it.
+      const first1 = (n = 0) => { if (!guests || key || folk - guests >= most) return; coins(now()); if (n < 5 && till <= 0) after('greet', 1500 + Math.random() * 1500, () => first1(n + 1)); else track(); };
+      if (!key) { if (!timers.greet && folk - guests < most) after('greet', 150 + Math.random() * 1000, () => first1()); }
+      else if (!before && q !== entryQ) after('greet', 150 + Math.random() * 1000, () => { if (guests && key && told && coins(now()) >= 1) say(now()); });      // what my entry says is old
+      return true;
+    }
     // Whoever came in knows where the others stood on entering, not where
     // they are now. One of us says it: the first by id, or the second should
     // that one be asleep, and so on.
     function brief() {
-      if (!key) owed.clear(); else if (owed.size && !timers.recap) {
-        const rank = [self, ...[...seen.keys()].filter(id => !owed.has(id))].sort().indexOf(self);
+      if (!key || (pass && !pass.guest)) owed.clear(); else if (owed.size && !timers.recap) {
+        const rank = [self, ...[...seen.keys()].filter(id => !owed.has(id) && (!pass || id[0] === 'g'))].sort().indexOf(self);
         if (rank < 6) after('recap', 250 + rank * 400, recap); else owed.clear();
       }
     }
     // hello: they have said so themselves, and Presence has not yet.
     function meet(id, m, t, hello = 0) {
+      if (pass) m = fair(id, m);
       const p = seen.get(id) || { id, shown: false, said: {}, did: {} };
       if (p.k === m.k) { if (!hello) p.hello = 0; return; }
       if (!hello && p.hello && t - p.hello < VOUCHED && m.k === p.was) return;           // Presence is still at their last entry
@@ -468,25 +557,33 @@
     // ---------- listening ----------
     function hear(event, m) {
       if (!m || typeof m !== 'object') return;
-      pot--;
+      if (pass) { if (!heardFair(m)) return; } else pot--;
       if (event === 'w') {
         if (!Array.isArray(m.p) || tooMany(recaps, now(), 6, 1000)) return;
-        for (const e of m.p.slice(0, 60)) if (e && typeof e === 'object') { call(take, e, true); owed.delete(e.i); }
+        for (const e of m.p.slice(0, 60)) if (e && typeof e === 'object' && !(pass && typeof e.i === 'string' && (aside(e.i) || deaf.has(e.i)))) { call(take, e, true); owed.delete(e.i); }
         if (!owed.size) cancel('recap');
         if (key && !settled) settle();
         return;
       }
       // Nobody has more to say than a few things a second.
       const p = seen.get(m.i), t = now();
-      if (p && tooMany(p.said, t, 12, 250)) return;
+      if (p && tooMany(p.said, t, pass ? 8 : 12, pass ? 400 : 250)) { if (pass && (p.over = (p.over || 0) + 1) > TIRED) ignore(p); return; }
       if (event === 's') take(m); else if (event === 'a' && p && p.shown && p.k === m.k) hearAct(p, m, t);
     }
+    // Every message costs the room something, whoever has sent it. When there is no end to them it is better to go.
+    function heardFair(m) {
+      const t = now(); coins(t); till = Math.max(-debt(), till - crowd); draw(t);
+      if (tooMany(talk, t, 40, 60)) { if (++noise > DEAF) { console.warn('hall: too much talk among the guests, leaving for a while'); shut = t + SHUT; noise = 0; uncount(); connect(); } return false; }
+      return typeof m.i !== 'string' ? Array.isArray(m.p) : !aside(m.i) && !deaf.has(m.i);
+    }
+    function ignore(p) { if (deaf.size < 500) deaf.add(p.id); seen.delete(p.id); owed.delete(p.id); clearTimeout(p.bend); if (p.shown) call(on.gone, p.id); status(true); }
     // recap: somebody else's word for it, which counts only for what I missed.
     function take(m, recap) {
+      if (pass) { if (typeof m.i !== 'string' || !PASS.test(m.i)) return; m = fair(m.i, m); }
       // (h: they have just come in. Anything else from somebody I do not know may be the last word of one who has left.)
-      const p = seen.get(m.i), t = now(), hello = m.h && !recap && key && m.i !== self && typeof m.i === 'string' && MEMBER.test(m.i) && typeof m.k === 'string' && m.k.length <= 24 && (p ? p.k !== m.k && later(m.k, p.k) : seen.size < 60);
+      const p = seen.get(m.i), t = now(), hello = !pass && m.h && !recap && key && m.i !== self && typeof m.i === 'string' && WHO.test(m.i) && typeof m.k === 'string' && m.k.length <= 24 && (p ? p.k !== m.k && later(m.k, p.k) : seen.size < 60);
       if (hello) { meet(m.i, m, t, t); after('vouch', VOUCHED + 200, sync); status(true); brief(); return; }
-      if (!p || p.k !== m.k) { if (!recap && m.i !== self && typeof m.i === 'string' && MEMBER.test(m.i) && early.size < 60) early.set(m.i, { m, t }); return; }
+      if (!p || p.k !== m.k) { if (!recap && m.i !== self && typeof m.i === 'string' && WHO.test(m.i) && early.size < 60) early.set(m.i, { m, t }); return; }
       // Overtaken on the way: old news. But somebody who seems far behind what
       // I have heard of them is not: that number was a lie, told to silence them.
       const late = p.q - m.q;
@@ -496,6 +593,10 @@
       p.q = m.q; p.state = state; p.at = t; p.fresh = true; p.play.tell(state, t); show(p);
     }
     function hearAct(p, m, t) {
+      if (pass) {        // (whom it is for may be somebody I know under another name: then it is for nobody in particular)
+        const to = typeof m.to === 'string' && m.to !== p.id && (m.to === self || (seen.get(m.to) || {}).shown) ? m.to : null;
+        if (m.t === 'feel' && typeof m.f === 'string' && H.feeling && H.feeling(m.f)) call(on.act, p.id, { type: 'feel', key: m.f, to }); return;
+      }
       if (m.t !== 'feel' && tooMany(p.did, t, 8, 5000)) return;          // (js/hall-feel.js counts those itself: whoever says a lot can still give flowers)
       if (m.t === 'water' && H.gardenPlan && Number.isInteger(m.z) && m.z > 0 && m.z < 200 && H.gardenPlan.plot(m.n) && m.z > 100 === m.n > 100 && Number.isSafeInteger(m.p) && typeof m.c === 'string' && /^([0-9a-f]{6}){0,14}$/i.test(m.c))
         call(on.act, p.id, { type: 'water', zone: m.z, plot: m.n, plant: m.p, colors: (m.c.match(/.{6}/g) || []).map(c => '#' + c) });
@@ -525,19 +626,37 @@
     // so that a restless visitor may use what the quiet ones do not need; once
     // it is empty everybody still has their own share, and no more.
     function coins(t) {
+      if (pass) {
+        // The till: what the room may still say. Whoever has had more than their share leaves half of it to the others.
+        const ms = t - countedAt, most1 = floor(); countedAt = t; const usual = set(); till = Math.min(most1, usual + (till - usual) * Math.exp(-ms / AGREE) + ms * flow() / 60000); spent *= Math.exp(-ms / 60000);
+        return (till - set() - (spent > flow() / Math.max(1, folk) ? 1 : lot) * turns()) / Math.max(1, crowd);
+      }
       const gain = (t - countedAt) * share() / 60000; countedAt = t;
       purse = Math.min(PURSE, purse + gain); pot = Math.min(PURSE / 2, pot + gain); return Math.max(purse / Math.max(1, crowd), pot / 3);
     }
+    // An open channel's part of the limit, messages a minute; how much of that flows in, how much is kept at most (and owed).
+    const part = () => (pass.per * guests) / Math.max(heads, guests, 1), floor = () => Math.max(part() * KEPT, crowd * SOME), flow = () => Math.max(part() * 0.5, part() - floor());
+    // Set aside for what somebody wants to say with js/hall-feelings.js: walking about would use up everything, and nobody were ever heard.
+    const set = () => Math.min(crowd, floor() / 4);
+    // What has been said beyond it is made up for later. And not everybody at once when there is something again: everybody has
+    // drawn a lot (0…1), and there must be so much more before they speak (whoever has had more than their share: all of it). Never more than can be there, or all would wait for that.
+    const turns = () => Math.max(0, Math.min(floor() * 0.45, floor() - set() - crowd * 1.02));
+    const debt = () => Math.max(part(), 3 * floor());
+    // Lots are drawn again whenever somebody has spoken, or whoever has drawn a bad one would never have their turn. It is better the longer I have waited.
+    function draw(t) { lot = Math.random() * Math.min(1, 8000 / Math.max(1, t - spokeAt)); }
+    function spend() { till = Math.max(-debt(), till - crowd); spent += crowd; spokeAt = now(); draw(spokeAt); }
+    // Rich enough for something that could wait.
+    const spare = () => (pass ? Math.min(3, floor() / Math.max(1, crowd) * 0.6) : 3);
     // The fewer I have left, the longer I collect: at the latest until I can afford to speak.
     function patience(t) {
       const left = coins(t), c = H.util.clamp(1 - left / PLENTY, 0, 1), low = LOW(crowd);
-      return Math.min(LOG, Math.max(low + (HIGH - low) * c * c * c, (2.2 - left) * 60000 * Math.max(1, crowd) / share()));
+      return Math.min(LOG, Math.max(low + (HIGH - low) * c * c * c, (2.2 - left) * 60000 * Math.max(1, crowd) / (pass ? Math.max(1, flow()) : share())));
     }
     // False when the line is down: then nothing was said. (Off the line the
     // library would send it as a web request instead, one by one.)
     function send(event, payload) {
-      if (!ch || ch.state !== 'joined' || !sb.realtime.isConnected()) return false;
-      coins(now()); purse = Math.max(-DEBT, purse - crowd); pot--; ch.send({ type: 'broadcast', event, payload }); return true;
+      if (!ch || ch.state !== 'joined' || !server.realtime.isConnected()) return false;
+      coins(now()); if (pass) spend(); else { purse = Math.max(-DEBT, purse - crowd); pot--; } ch.send({ type: 'broadcast', event, payload }); return true;
     }
     // From here on this is what the others know. Whoever has just come to a
     // stop is still turning: that heading is not worth anything. A change of
@@ -552,7 +671,7 @@
     }
     // Said: from here on it is as they think again.
     function agreed() { upAt = offAt = 0; log = log.slice(-1); }
-    function dress(t) { const c = typeof cur.c === 'string' && cur.c ? cur.c : null; if (cur.look === look && c === pet) return; look = cur.look; pet = c; clean = H.data.cleanLook(look); const w = packLook(clean).join() + (c ? '|' + c : ''); if (w !== worn) { worn = w; wornAt = t; } }
+    function dress(t) { const c = typeof cur.c === 'string' && cur.c ? cur.c : null; if (cur.look === look && c === petWas) return; petWas = c; look = cur.look; pet = c; clean = H.data.cleanLook(look); if (pass) { if (pass.guest) clean = { colors: clean.colors, head: 'sprout' }; pet = pass.guest ? null : nameless(c) || null; } const w = packLook(clean).join() + (pet ? '|' + pet : ''); if (w !== worn) { worn = w; wornAt = t; } }
     const withCat = s => (s.c ? { c: s.c } : null);
     const mine = () => ({ i: self, k: key, q, s: pack(told), l: packLook(told.look), ...withCat(told) });
     let eaten = null;           // the last of it the others were told
@@ -590,7 +709,7 @@
       const to = cur.path && cur.path.length ? cur.path[cur.path.length - 1] : null, end = told.path && told.path[told.path.length - 1];
       const there = end && Math.hypot(cur.x - end.x, cur.z - end.z) < NUDGED;       // they will arrive by themselves
       // At once, whatever is left: sitting down, a snack, breaking off a walk.
-      if (seat !== told.seat || (cur.eat || null) !== told.eat || (end && going && !walking && !there)) { begin(); if (purse > -DEBT || left > 0) say(t); return; }
+      if (seat !== told.seat || (cur.eat || null) !== told.eat || (end && going && !walking && !there)) { begin(); if ((!pass && purse > -DEBT) || left > 0) say(t); return; }
       if (to || end) {
         // To a place of my choice: all of it at once. Or away from such a walk, steering.
         const news = to ? !end || Math.hypot(to.x - end.x, to.z - end.z) > 0.05 || (off > OFF_BY && age > 1000) : off > (walking ? ASTRAY : NUDGED);
@@ -603,13 +722,14 @@
       } else offAt = 0;
       // New clothes wait for the last touch — or, when there is not much left,
       // for the next thing there is to say anyway.
-      if (worn !== told.worn && t - wornAt > (left > 32 ? 1500 : 20000) && left >= 3) say(t);
+      if (worn !== told.worn && t - wornAt > (left > (pass ? 8 : 32) ? 1500 : 20000) && left >= spare()) say(t);
     }
     // Not held back when the purse is empty: the database has already said how
     // many of these there may be. All but stroking a cat, a trick of my own, saying
     // how I feel and furnishing, which it knows nothing of.
     function act(a) {
       if (!key || !seen.size) return false;
+      if (pass) { if (a.type !== 'feel') return false; feel(a, now() + 3000); return true; }
       if (a.type === 'wave') return send('a', { i: self, k: key, t: 'wave', to: a.to, b: a.back ? 1 : 0 });
       if (a.type === 'invite') return send('a', { i: self, k: key, t: 'invite', to: a.to });
       if (a.type === 'spot') return coins(now()) >= 3 && send('a', { i: self, k: key, t: 'spot', to: a.to, w: Number(a.work), x: a.x, y: a.y });
@@ -625,6 +745,11 @@
       else if (a.type === 'box') send('a', { i: self, k: key, t: 'box', g: a.key });
       else if (a.type === 'cat') send('a', { i: self, k: key, t: 'cat', c: a.cat, g: a.key, x: r2(a.x), z: r2(a.z), at: a.at });
       else if (a.type === 'pet' && coins(now()) >= 3) send('a', { i: self, k: key, t: 'pet', c: a.cat, x: r2(a.x), z: r2(a.z), at: a.at });
+    }
+    // In an open channel: as soon as there is something left, if that is soon.
+    function feel(a, until) {
+      if (!key || !seen.size) return; coins(now());
+      if (till > 0) send('a', { i: self, k: key, t: 'feel', f: a.key, to: a.to || 0 }); else if (now() < until) after('feel', 300, () => feel(a, until));
     }
     // For what happens while the page does not call update(): a picture covers
     // the hall, or the tab is hidden. Whoever was walking has stopped.
