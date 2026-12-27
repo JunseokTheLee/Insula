@@ -269,6 +269,8 @@ const T = {
   catHungryWalk: 'It is full just now. After a little walk with you it can eat again (about {n} steps)', catHungryOut: 'It is full just now. Take it out for a little walk and it can eat again (about {n} steps)', catBagWalk: '{name} · {line}',
   catHungryLess: 'The walk has made a little room, so {name} can have a treat again', catHungryNow: 'All that walking has made {name} hungry',
   catHungry0: 'Hungry', catHungry1: 'A little peckish', catHungry2: 'Comfortably full', catHungry3: 'Full', catHungryHelp: 'When it is full, walk with it for a while. That makes it hungry again, and it can have another treat.',
+  catFruitsOne: '{name} has brought you a picture fruit', catFruitsSome: '{name} has brought you {n} picture fruits', catFruitsCan: 'Out in the garden with you, it fetches ripe fruit from your plants once a day',
+  catFruitsFirstOne: '{name} has brought you a ripe fruit from your plants. It does so once a day', catFruitsFirstSome: '{name} has brought you {n} ripe fruits from your plants. It does so once a day',
   catFirstMay: 'Your first friend comes with a present: cat treats ×{n}', catFirstClaimed: 'Here are cat treats ×{n} for you. Would it like one?', catFirstCame: 'A present for you: cat treats ×{n}',
   // ---- (cats end)
   hallCatSnackFailed: "The treat couldn't be taken out. Please try again in a moment",

@@ -305,7 +305,7 @@
       if (art !== lookedAt) { lookedAt = art; looked = 0; } if (art && m.still > 0.3 && (looked += dt) > LOOKED) { seen(art.work); looked = -Infinity; }
       const c = D.walks(settings) ? cat() : null; if (!c || (!c.out && !(walk && walk.t < 3))) { if (walk) { walk = null; hush(); lead(null); } loose = 0; if (c) { if (inside > 3) ahead(); suggest(dt); } else if (!recalled && cat() && cat().out && !h.moving()) { recalled = true; D.out(false).then(r => tell(r)); } return; }          // (walks have been switched off while it was out)
       if (inside > 3) ahead(); suggest(dt); if (h.moving()) return;
-      if (!walk) { loose += dt; if (loose > LOOSE && c.today.walks < c.most.walks && free() && m.still > 1.5 && !art) finish(); return; }
+      if (!walk) { loose += dt; if (loose > LOOSE && !(mate() && mate().doing === 'errand') && c.today.walks < c.most.walks && free() && m.still > 1.5 && !art) finish(); return; }
       const w = walk; w.t += dt; if (w.aiming) return; events(dt);
       if (!w.goal || w.t > LONGEST) { if (w.t > P.WALK + 2 && free() && m.still > 1 && !(mate() && mate().body.busy)) finish(); return; }
       if (!w.there && !w.goal.door && (away(m, w.goal) < (w.goal.seat ? 1.1 : NEAR) || (w.goal.art && art === w.goal.art) || (w.goal.seat && m.seat && m.seat.id === w.goal.seat.id))) arrived();

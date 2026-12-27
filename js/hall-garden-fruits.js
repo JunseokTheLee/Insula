@@ -23,6 +23,8 @@
 //   .near                      they can be given to somebody beside me, too (updates/0109_fruit_gift_near.sql)
 //   .free                      the database lets me give without a limit and without having any: I am an admin
 //   await .pick({ plant } | { zone })     { ok, got: [{ id, n }], sum, reason }
+//   .ripe()                    the ids of my plants, wherever they stand, on which something hangs now
+//   await .fetched(plant)      my cat has been to that one (js/hall-cat-fruits.js, updates/0118_cat_fruits.sql): as .pick; reason 'done': it has been today
 //   await .give(to, n, where)  { ok, n, reason: 'none' | 'many' | 'own' | 'off' | 'signin' | 'closed' | 'error' }; to the artist of the room
 //                              I am in, or where: { atelier: true }, left in to's atelier (updates/0091_atelier_gifts.sql); { near: true }, beside me (0109)
 //   .wait(plantId)             "5시간 20분", until its next full crop
@@ -41,6 +43,7 @@
 //   scene.starts({ plant } | { zone }, from) -> places   where they will fly from: the button on a card, else the plants;
 //                              asked for before they are picked, since they are gone afterwards
 //   scene.hold()               my number waits, until: scene.fly(sum, places)  they hop up and fly to it · scene.let()  nothing came
+//   scene.from(at)             that place in the garden as fly wants it, or the middle of the screen
 //   scene.badge(on) · scene.update(dt)
 //   Two draw calls: fruit hanging from trees and bushes, and fruit on a little stalk of its own beside a flower. Nobody
 //   else sees them, and nothing is said about them over the live channel.
@@ -64,6 +67,7 @@
     try {
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
+      if (isSchemaMismatchError(error) && fn === 'cat_fruits') return { off: true };
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0069_garden_fruits.sql has not been applied, no fruits'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
@@ -105,7 +109,7 @@
 
   // The last thing nobody could tell me the end of: { key, ticket } or, of a present, { key, ticket, n, gifts: what I could still give before,
   // last: the number of my last present before, all that moves when giving is free }.
-  let unsurePick = null, unsureGift = null;
+  let unsurePick = null, unsureGift = null, unsureCat = null;
   async function pick({ plant = null, zone = null }) {
     const id = me.id, no = reason => ({ ok: false, got: [], sum: 0, reason }); if (!mine()) return no('off');
     const key = `${id} ${plant} ${zone}`, t = unsurePick && unsurePick.key === key ? unsurePick.ticket : ticket(); unsurePick = null;
@@ -115,6 +119,13 @@
     if (data.ok !== true) return no(WHY.includes(data.reason) ? data.reason : 'error');
     const got = (Array.isArray(data.got) ? data.got : []).map(g => ({ id: g && whole(g.id, 1, Number.MAX_SAFE_INTEGER, 0), n: g && whole(g.n, 1, 99, 0) })).filter(g => g.id && g.n);
     return { ok: true, got, sum: whole(data.sum, 0, 1e6, 0), reason: null };
+  }
+  function ripe() { return mine() ? [...state.plants.keys()].filter(id => of(id).n > 0) : []; }
+  async function fetched(plant) {
+    const id = me.id, no = reason => ({ ok: false, got: [], sum: 0, reason }); if (!mine()) return no('off');
+    const t = unsureCat && unsureCat.id === id ? unsureCat.ticket : ticket(); unsureCat = null; const { data, off } = await handIn('cat_fruits', { p_ticket: t, p_plant: Number(plant) });
+    if (!data) { if (!off) unsureCat = { id, ticket: t }; return no(off ? 'off' : 'error'); }
+    take(id, data); const sum = whole(data.sum, 0, 99, 0); return data.ok === true && sum ? { ok: true, got: Array.isArray(data.got) ? data.got : [], sum, reason: null } : no(typeof data.reason === 'string' ? data.reason : 'error');
   }
   async function give(to, n, where) {
     const id = me.id, no = reason => ({ ok: false, n: 0, reason }); if (!mine()) return no('off');
@@ -151,7 +162,7 @@
     onChange(f) { heard.add(f); return () => heard.delete(f); },
     get on() { return !!mine(); }, get left() { return mine() ? state.left : 0; }, get gifts() { return mine() ? state.gifts : 0; }, get free() { return !!mine() && state.free; }, get near() { return !!mine() && state.near; },
     lifted(id) { if (state) state.plants.delete(String(id)); },                     // into a pot with it: what hung there is gone
-    load, of, count, pick, give, wait, told, line, model, create,
+    load, of, count, pick, ripe, fetched, give, wait, told, line, model, create,
     // It bears its first crop at once: the database says the same when it is asked.
     grown(p) { if (mine() && !state.plants.has(String(p.id))) api.again(p); },
     again(p) { if (!mine() || !P.KINDS[p.kind]) return; const crop = CROP[P.KINDS[p.kind].size]; state.plants.set(String(p.id), { n: crop, crop, ripe: null }); tell(); },
@@ -286,7 +297,7 @@
     }
 
     return {
-      starts, fly,
+      starts, fly, from: at => [(at && seenAt(at)) || { x: stage.clientWidth / 2, y: stage.clientHeight * 0.55 }],
       hold() { flying = flying || 1; }, let() { flying = 0; show(); },      // between the answer and the landing the old number stays
       hang(list) { bearing = list; build(); }, badge(on) { up = on; if (on && !root.parent) world.scene.add(root); show(); },
       clear() { up = false; bearing = []; shown = ''; had.clear(); hung = []; near = null; flying = 0; for (const m of meshes) if (m) { m.count = 0; m.visible = false; } root.removeFromParent(); hide(go, true); show(); },

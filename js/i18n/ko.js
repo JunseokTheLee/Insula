@@ -263,6 +263,8 @@ const T = {
   catHungryWalk: '지금은 배가 불러요. 함께 조금 걸으면 다시 먹을 수 있어요 (약 {n}걸음)', catHungryOut: '지금은 배가 불러요. 함께 나가 조금 걸으면 다시 먹을 수 있어요 (약 {n}걸음)', catBagWalk: '{name}, {line}',
   catHungryLess: '{name}, 걸었더니 배가 조금 꺼졌어요. 간식을 먹을 수 있어요', catHungryNow: '{name}, 많이 걸어서 배가 고파졌어요',
   catHungry0: '배고파요', catHungry1: '조금 출출해요', catHungry2: '적당히 배불러요', catHungry3: '배불러요', catHungryHelp: '배가 부르면 함께 걸어 보세요. 걷다 보면 배가 꺼져서 간식을 또 먹을 수 있어요.',
+  catFruitsOne: '{name}, 열매 1개를 물어 왔어요', catFruitsSome: '{name}, 열매 {n}개를 물어 왔어요', catFruitsCan: '정원에 함께 나가면 하루 한 번, 내 식물에 익은 열매를 물어다 줘요',
+  catFruitsFirstOne: '{name}, 내 식물에 익은 열매 1개를 물어 왔어요. 하루 한 번 이렇게 다녀와요', catFruitsFirstSome: '{name}, 내 식물에 익은 열매 {n}개를 물어 왔어요. 하루 한 번 이렇게 다녀와요',
   catFirstMay: '처음 찜하면 고양이 간식 {n}개를 드려요', catFirstClaimed: '간식 {n}개를 드렸어요. 하나 주어 볼까요?', catFirstCame: '고양이 간식 {n}개를 선물로 드렸어요',
   // ---- (cats end)
   hallCatSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',

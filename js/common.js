@@ -969,6 +969,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   catFirstTreats: 0,
   // Steps with me until my cat takes one more treat (supabase/updates/0117_cat_hungry.sql sets it to 300); 0: a full cat stays full until tomorrow
   catHungrySteps: 0,
+  // …and 0118_cat_fruits.sql this: once a day my cat brings ripe picture fruits from my plants.
+  catFruits: false,
 });
 // "#RRGGBB" + opacity in percent → "rgba(r,g,b,a)", or null when the colour
 // is not a valid hex (the caller then keeps its CSS default).

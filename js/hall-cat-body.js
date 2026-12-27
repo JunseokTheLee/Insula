@@ -15,7 +15,8 @@
 //   body.wear(wear) -> Promise            wear.patches: its owner's (look.patches), for the scarf made of them (artscarf); without any it has
 //                                  a pattern of flowers. Resolved once everything can be seen. It costs no draw call
 //   body.anchor(name)              'head' (over it) 'neck' (under its chin) 'back' 'mouth'; anything else: the whole cat
-//   body.carry('flower' | 'ball' | 'fish' | 'gift' | null)      what it has in its mouth while it walks about
+//   body.carry('flower' | 'ball' | 'fish' | 'gift' | 'fruit1' … 'fruit3' | null)      what it has in its mouth while it walks about
+//   body.brings = 'fruit2'         what it lays down in its next 'bring' instead of a flower; 'none': it is not there any more. For that one time
 //   'hold' and 'lap'               whoever holds it writes body.at every frame, after doll.update(): Object.assign(body.at,
 //                                  doll.nest('arms' | 'lap')); doll.cradle(…) puts the arms round it (js/hall-doll.js)
 //   body.rest('eat')               a treat 0.35 m before it: 0.7 s of sniffing, then a bite every 0.55 s until the next rest
@@ -729,7 +730,7 @@
     highfive: { T: 2.2, over: 'sit', then: 'sit', say: [[0.85, 'chirp']], pose(u, { pose, k, S }) { const q = hill(u, 0.35, 0.75, 1.25, 1.7), hit = hill(u, 0.75, 0.85, 0.9, 1.05); pose.pitch += 0.22 * q; pose.y += 0.030 * q; lifted(pose.f, 1, q, 0.060, 0.325 + S.leg, -0.205 - 0.040 * hit, 1.35); lifted(pose.f, 0, q * 0.6, -0.040, 0.09, -0.10, -0.4); pose.hpitch += 0.26 * k; pose.hroll -= 0.12 * q; } },
     lap: { T: 12, held: true, over: 'curl', then: 'curl', say: [[1.2, 'purr'], [5, 'purr'], [8.8, 'purr']], pose() {} },
     // Lays a flower down before them and looks up: is that not nice?
-    bring: { T: 3.8, say: [[2.0, 'meow']], then: 'sit', pose(u, c) { const { pose, k } = c, d = hill(u, 0.5, 1.1, 1.3, 1.9), q = smooth((u - 1.9) / 0.8); blend(pose, POSES.eat, d, 0); blend(pose, POSES.sit, q, 0); stepTo(pose, POSES.sit, (u - 1.9) / 0.9); pose.hpitch += 0.26 * q; pose.hroll += 0.20 * hill(u, 2.5, 2.8, 3.3, 3.7); pose.tpitch += 0.6 * k * (1 - q); c.prop('flower', u < 1.2 ? 'mouth' : 'floor', 0.33); } },
+    bring: { T: 3.8, say: [[2.0, 'meow']], then: 'sit', pose(u, c) { const { pose, k } = c, d = hill(u, 0.5, 1.1, 1.3, 1.9), q = smooth((u - 1.9) / 0.8); blend(pose, POSES.eat, d, 0); blend(pose, POSES.sit, q, 0); stepTo(pose, POSES.sit, (u - 1.9) / 0.9); pose.hpitch += 0.26 * q; pose.hroll += 0.20 * hill(u, 2.5, 2.8, 3.3, 3.7); pose.tpitch += 0.6 * k * (1 - q); c.prop(THING[c.brings] ? c.brings : 'flower', u < 1.2 ? 'mouth' : 'floor', 0.33, 0, c.brings === 'none' ? 0 : 1); } },
     jump: { T: 1.8, say: [[0.55, 'pounce']], pose(u, { P, pose, ext }) { const low = hill(u, 0, 0.45, 0.50, 0.60), q = clamp((u - 0.55) / 0.72, 0, 1), h = 4 * q * (1 - q), land = hill(u, 1.22, 1.30, 1.34, 1.7); blend(pose, POSES.crouch, Math.max(low, 0.8 * land)); pose.twist += 0.08 * Math.sin(u * 26) * low; ext.up = 0.62 * h; blend(pose, POSES.leap, 0.85 * Math.min(1, h * 2.2)); P.tilt(lerp(0.95, -0.45, q) * Math.min(1, h * 2.2)); pose.hpitch += 0.4 * low; } },
     hold: { T: 12, held: true, over: 'held', then: 'stand', say: [[0.8, 'purr'], [5, 'purr'], [9, 'purr']], pose() {} },
     // Its forehead against them, once, eyes shut.
@@ -805,9 +806,19 @@
     ball(s) { s.ball(0, 0, 0, 0.036, 0.036, 0.036, 0xf58f84, { seg: 14, paint: (x, y, z) => (Math.abs(y + x * 0.4) < 0.22 ? 0xfff3dd : 0xf07f76) }); },
     fish(s) { s.ball(0, 0, 0, 0.050, 0.024, 0.016, 0x8fc7de, { seg: 12 }); s.cone(-0.058, 0, 0, 0.024, 0.034, 0x6fb0cc, { seg: 4, rz: -PI / 2, scale: [1, 1, 0.5] }); s.ball(0.030, 0.007, -0.013, 0.005, 0.005, 0.004, INK, { seg: 6 }); },
     gift(s) { s.box(0, 0, 0, 0.066, 0.054, 0.066, 0xffd3c4); s.box(0, 0.001, 0, 0.014, 0.056, 0.068, 0xf58f84); s.box(0, 0.001, 0, 0.068, 0.056, 0.014, 0xf58f84); for (const q of [-1, 1]) s.ball(q * 0.014, 0.036, 0, 0.015, 0.010, 0.009, 0xf58f84, { seg: 8, rz: q * 0.5 }); },
+    // Picture fruits (js/hall-garden-fruits.js), by their stems.
+    fruit1(s) { fruits(s, 1); }, fruit2(s) { fruits(s, 2); }, fruit3(s) { fruits(s, 3); },
     // Its wings lie flat; whoever shows it folds them by its width.
     butterfly(s) { for (const q of [-1, 1]) { s.ball(q * 0.027, 0.004, -0.010, 0.026, 0.0022, 0.021, 0xffb44d, { seg: 10, ry: q * 0.5 }); s.ball(q * 0.020, 0.003, 0.017, 0.017, 0.0022, 0.015, 0xff9a86, { seg: 8, ry: -q * 0.5 }); s.ball(q * 0.032, 0.007, -0.012, 0.009, 0.0016, 0.008, 0xfff3dd, { seg: 6 }); } s.ball(0, 0.004, 0, 0.005, 0.005, 0.026, PEN2, { seg: 7 }); },
   }, PEN2 = 0x5a3f30;
+  function fruits(s, n) {
+    const R = n > 1 ? 0.037 : 0.046, SKIN = [[0xffb3a1, 0xffd97a, 0xa5d9e8], [0xffd97a, 0xf58f84, 0xa8d8b9], [0xb9b4ec, 0xffd97a, 0xffb3a1]];
+    for (let i = 0; i < n; i++) {
+      const x = (i - (n - 1) / 2) * R * 1.9, z = i === 1 && n === 3 ? -0.022 : 0, [a, b, c] = SKIN[i];
+      s.ball(x, 0, z, R, R * 0.93, R, a, { seg: 14, paint: (u, v, w) => { const q = Math.sin(u * 3.1 + 0.6 + i) + Math.sin(v * 3.6 + 1.1) * Math.cos(w * 3); return q > 0.75 ? b : q < -0.85 ? c : a; } }).tube([[x, R * 0.8, z], [x * 0.6, R * 1.5, z * 0.6], [0, R * 2.1, 0]], 0.0034, 0x8a6a45, { seg: 5, along: 5 });
+    }
+    s.ball(0.020, R * 2.1, 0, 0.023, 0.006, 0.013, 0x9cc65a, { rz: -0.35, seg: 8 });
+  }
   function propOf(THREE, key) { if (!props.has(key)) { const s = H.sculpt(THREE); THING[key](s); const g = s.geometry(); g.userData.shared = true; props.set(key, g); } return new THREE.Mesh(props.get(key), H.matt(THREE)); }
 
   // ---------- dressing ----------
@@ -994,7 +1005,7 @@
     }
 
     // ---------- tricks, moods ----------
-    const ctx = { P, pose, more, ext: extNew, S, k: 0, way: 1, up: true, prop };
+    const ctx = { P, pose, more, ext: extNew, S, k: 0, way: 1, up: true, prop, brings: null };
     // Turns to whoever asked for it first, on its own feet.
     function play(key, to) {
       const A = Object.prototype.hasOwnProperty.call(ACTS, key) ? ACTS[key] : null; if (!A || hop) return 0; finish(true);
@@ -1005,6 +1016,7 @@
     function finish(quick) { if (!act) return; const a = act; act = null; ext.roll = extNew.roll = turnTo(ext.roll, 0); eyes = a.look && eyes === a.look ? a.was : eyes; if (!quick || extNew.turn || ext.turn) { at.yaw += ext.turn; ext.turn = extNew.turn = 0; last.yaw = at.yaw; } settle(a, quick); }
     // Where the trick has brought it is where it is now.
     function settle(a, quick) {
+      ctx.brings = null;
       const f = forward(at.yaw), out = ext.ahead, off = ext.side; if (out || off) { at.x -= f.x * out - -f.z * off; at.z -= f.z * out - f.x * off; ext.ahead = ext.side = extNew.ahead = extNew.side = 0; last.x = at.x; last.z = at.z; }
       const how0 = a.A.then || 'stand'; if (how !== how0 && !quick) { before = how; how = how0; since = t; } change(quick ? 0.3 + 0.15 * Math.abs(ext.roll) : 0.5); shown = false;
     }
@@ -1029,10 +1041,10 @@
     }
     function place() {
       if (!thing) return; if (mouth && !(shown && act)) prop(mouth, 'mouth'); if (!shown) { thing.visible = false; return; } const [where, d, u, size] = thing.userData.at; thing.rotation.set(0, 0, 0); thing.scale.setScalar(Math.max(size, 0.001));
-      if (where === 'mouth') { V.set(0, -0.074, -0.150 * look.head[2]).applyMatrix4(bones[HEAD].matrix); tip.updateMatrix(); thing.position.copy(V.applyMatrix4(tip.matrix)); thing.rotation.set(0, now.hyaw, thingKey === 'flower' ? -1.35 : 0); }
+      if (where === 'mouth') { V.set(0, /^fruit/.test(thingKey) ? -0.120 : -0.074, -0.150 * look.head[2]).applyMatrix4(bones[HEAD].matrix); tip.updateMatrix(); thing.position.copy(V.applyMatrix4(tip.matrix)); thing.rotation.set(0, now.hyaw, thingKey === 'flower' ? -1.35 : 0); }
       else if (where === 'air') { const flap = 0.35 + 0.65 * Math.abs(Math.sin(u * 17)); thing.position.set(...d); thing.rotation.set(1.0, 0.5 * Math.sin(u * 2.1), 0.4 * Math.sin(u * 1.3), 'YXZ'); thing.scale.set(size * flap * 2, size * 2, size * 2); }
       // `out`: thrown over its back, before it has turned round
-      else { const c = Math.cos(ext.turn), n = Math.sin(ext.turn), z = where === 'out' ? d : -d; thing.position.set(where === 'out' ? -n * z : 0, thingKey === 'ball' ? 0.036 + (where === 'out' ? 0.10 * Math.abs(Math.sin(u * 5)) * Math.max(0, 1 - u) : 0) : 0.014, where === 'out' ? c * z : z); thing.rotation.set(thingKey === 'flower' ? -PI / 2 : where === 'out' ? d / 0.036 : 0, 0, thingKey === 'flower' ? 0.5 : 0); }
+      else { const c = Math.cos(ext.turn), n = Math.sin(ext.turn), z = where === 'out' ? d : -d; thing.position.set(where === 'out' ? -n * z : 0, /^fruit/.test(thingKey) ? (thingKey === 'fruit1' ? 0.044 : 0.035) : thingKey === 'ball' ? 0.036 + (where === 'out' ? 0.10 * Math.abs(Math.sin(u * 5)) * Math.max(0, 1 - u) : 0) : 0.014, where === 'out' ? c * z : z); thing.rotation.set(thingKey === 'flower' ? -PI / 2 : where === 'out' ? d / 0.036 : 0, 0, thingKey === 'flower' ? 0.5 : 0); }
       if (!act) shown = false;
     }
 
@@ -1092,6 +1104,7 @@
         const o = new THREE.Object3D(), r = made.rest[spot[0]]; spot[1].decompose(o.position, o.quaternion, o.scale); o.position.sub(V.set(...r)); bones[spot[0]].add(o); anchors.set(name, o); return o;
       },
       // Something it carries about in its mouth, one of 'flower' 'ball' 'fish' 'gift', or null.
+      get brings() { return ctx.brings; }, set brings(key) { ctx.brings = key; },
       carry(key) { mouth = key && THING[key] ? key : null; if (mouth) prop(mouth, 'mouth'); else shown = false; },
       look(x, y, z) { eyes = x == null ? null : { x, y: y || 0, z }; },
       hand() { V.set(0, 0.128 * look.head[1] + 0.03, -0.02).applyMatrix4(bones[HEAD].matrix); root.updateMatrixWorld(); return tip.localToWorld(V); },

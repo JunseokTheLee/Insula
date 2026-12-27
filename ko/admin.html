@@ -934,6 +934,9 @@
                 <label for="adminCatHungry">배부른 고양이가 <strong>간식 하나를 더 먹게 되는 걸음 수</strong>: 함께 사는 고양이를 데리고 이만큼 걸을 때마다 배부름이 한 단계씩 풀립니다. 0 이면 다음 날에야 풀립니다. DB 업데이트 <code>cat_hungry</code>가 적용되면 스스로 300이 됩니다. <em>(기본: 0)</em></label>
                 <div class="admin-range"><input id="adminCatHungry" type="number" min="0" max="3000" step="1" data-setting="catHungrySteps" disabled></div>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="catFruits" disabled> <strong>고양이가 열매 따 오기</strong> — 함께 나온 고양이가 하루 한 번, 주인의 식물에 이미 익은 그림열매를 1~3개 물어다 줍니다(재주 5개부터 2개, 10개부터 3개). 새로 생기는 열매가 아니며 하루에 딸 수 있는 수에 함께 셉니다. DB 업데이트 <code>cat_fruits</code>가 적용되면 스스로 켜집니다.</label>
+              </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminCatGifts">하루에 <strong>산책에서 찾는 선물 수</strong>: 그림열매 2개나 고양이 간식 1개입니다. 산책을 여러 번 해서 받는 특별한 선물은 세지 않습니다. 0 이면 특별한 선물만 나옵니다. <em>(기본: 2)</em></label>
                 <div class="admin-range"><input id="adminCatGifts" type="range" min="0" max="10" step="1" data-setting="catWalkGifts" disabled><output for="adminCatGifts" data-setting-output="catWalkGifts">2</output></div>

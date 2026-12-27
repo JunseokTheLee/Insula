@@ -53,6 +53,7 @@
 //   Hall.cats       hall-cat.js         the cats out of doors (wild). While the option is off: the hall's cats, as ever
 //   Hall.catMate    hall-cat-mate.js    a cat that belongs to somebody: at home in an atelier, and beside or ahead of its owner; others' cats, too
 //   Hall.catWalk    hall-cat-walk.js    walks: the courses, the paw prints, the events, what has been seen
+//   Hall.catFruits  hall-cat-fruits.js  once a day it fetches ripe picture fruits from my plants
 //   Hall.catLife    hall-cat-life.js    the visitor's side: card, buttons, finding, naming, bubble, what it has learnt, dressing
 //
 // Hall.catBody.create({ THREE, kind }) -> body           one skinned mesh and a soft shadow; at most 2 draw calls
@@ -131,6 +132,7 @@
 //   updates/0102_cat_first_treats.sql     sets catFirstTreats to 3; cat_me and cat_claim give that many treats, once an account, and say so (first, may)
 //   updates/0117_cat_hungry.sql    sets catHungrySteps to 300; cat_hungry(p_from). The steps are counted by the page (js/hall-cat-life.js), the
 //                                  database only knows how long they take whoever runs, and that the cat is out
+//   updates/0118_cat_fruits.sql    switches catFruits on; cat_fruits(p_ticket, p_plant), asked by js/hall-garden-fruits.js. How many: FRUITS
 //   A treat is taken out of the bag (hall_items_owned, slot 'cat') in the same transaction. What is over the day's number is
 //   refused with 'full' and NOT taken. A day is a day in Korea. A walk counts once the cat has been out for WALK seconds by the server's
 //   clock; every one counts for care (up to DAY.walks) and for GIFTS, but only the first DAY.gifts of a day bring fruits or a treat, for nobody can know whether somebody has
@@ -142,10 +144,10 @@
 // while their cat is out (write, read). Each browser works out where it walks from its owner's way, so it is near them everywhere but not always on the
 // same spot. Only a trick is a message ({ type: 'mate', do: key }, one, within my share). Everything that comes in is checked against the lists here.
 //
-// SITE OPTIONS   catsEnabled · catWalksEnabled · catWearEnabled false (the SQL switches them on) · catTreats 5 · catTreatsPerDay 3 · catWalkGifts 2 · catFirstTreats 0 (the SQL: 3) · catHungrySteps 0 (the SQL: 300)
+// SITE OPTIONS   catsEnabled · catWalksEnabled · catWearEnabled false (the SQL switches them on) · catTreats 5 · catTreatsPerDay 3 · catWalkGifts 2 · catFirstTreats 0 (the SQL: 3) · catHungrySteps 0 (the SQL: 300) · catFruits false (the SQL switches it on)
 //
 // TRYING IT OUT   ?mock&garden: no cat yet; &cat=new (none, and no treats: the first one brings some) · &first with any other &cat (it was claimed before there were any) · &cat=wild (claimed, one treat to go) · &cat=small (trusts me, the atelier too small) · &cat=mine · &cat=all (every trick, everything to wear) ·
-//                 &fullcat (mine is out with me and full) · &hungry=20 (so many steps instead of 300) · &nohungry (without 0117) ·
+//                 &fullcat (mine is out with me and full) · &hungry=20 (so many steps instead of 300) · &nohungry (without 0117) · &nocatfruits (without 0118) ·
 //                 &course=<key> (that one is proposed, at once) · &nocats (the option is off)
 "use strict";
 (function (H) {
@@ -206,6 +208,8 @@
     ['picasso', '피카소', 'Picasso'], ['monet', '모네', 'Monet'], ['palette', '팔레트', 'Palette'], ['crayon', '크레용', 'Crayon'],
   ].map(([key, ko, en]) => Object.freeze({ key, name: [ko, en] }));
   const NEED = Object.freeze({ treats: 5, pets: 2 }), ROOM = Object.freeze({ level: 2 }), DAY = Object.freeze({ treats: 3, pets: 1, plays: 2, walks: 3, gifts: 2 }), WALK = 60, STEPS = Object.freeze({ second: 1.9, metre: 1.64 }), FAR = 14, STICKER = 2.6;
+  // [tricks learnt, fruits it brings]: the last that applies. The same in updates/0118_cat_fruits.sql.
+  const FRUITS = Object.freeze([[0, 1], [5, 2], [10, 3]]);
   // STEPS: how many the doll takes in a second of walking, and how many more for each metre (js/hall-doll.js, stride: two steps a turn).
   // 5.8 a second at H.WALK, 8.1 at H.RUN; updates/0117_cat_hungry.sql reckons with 9 at most.
   const by = list => new Map(list.map(k => [k.key, k])), kinds = by(KINDS), tricks = by(TRICKS), names = by(NAMES), wears = by(WEAR), characters = by(CHARACTERS), courses = by(COURSES);
@@ -223,6 +227,6 @@
     const name = names.has(cat.name) ? cat.name : '', worn = ['neck', 'head', 'back'].map(p => cat.wear && cat.wear[p]).filter(k => wears.has(k)).join('-');
     return cat.kind + (name || worn ? '.' + name : '') + (worn ? '.' + worn : '');
   }
-  H.catPlan = Object.freeze({ CHARACTERS, KINDS, TRICKS, MOODS, COURSES, EVENTS, NAMES, WEAR, THINGS, GIFTS, NEED, ROOM, DAY, WALK, STEPS, FAR, STICKER,
+  H.catPlan = Object.freeze({ CHARACTERS, KINDS, TRICKS, MOODS, COURSES, EVENTS, NAMES, WEAR, THINGS, GIFTS, NEED, ROOM, DAY, WALK, STEPS, FRUITS, FAR, STICKER,
     kind: k => kinds.get(k) || null, trick: k => tricks.get(k) || null, name: k => names.get(k) || null, wear: k => wears.get(k) || null, character: k => characters.get(k) || null, course: k => courses.get(k) || null, say, trust, read, write });
 })(window.Hall = window.Hall || {});
