@@ -1,9 +1,9 @@
 // Hall.photoBook — my album (내 사진첩, 2026-12-27): the photos of myself I have
 // taken, and those others have handed to me. Small polaroids side by side; one
 // of them pressed is shown large, and can be hung on a wall, handed over or
-// thrown away. The agreement is js/hall-photo-plan.js. Needs i18n, common.js
+// thrown away, or saved as a picture. The agreement is js/hall-photo-plan.js. Needs i18n, common.js
 // (confirmDialog), hall-core.js, hall-photo-plan.js, hall-photo-data.js,
-// hall-atelier-still.js, hall-viewer.js (Hall.ui); Hall.backdrop, when it is there.
+// hall-atelier-still.js, hall-viewer.js (Hall.ui); Hall.backdrop and SaveImage (js/save-image.js), when they are there.
 // Styles: css/hall-photo-book.css (.hallpb), on top of the menu's sheet (.hallp,
 // css/hall-panels.css). Used by js/hall.js and js/hall-gift.js.
 //
@@ -23,6 +23,8 @@
 //
 // THE PICTURES. Each is drawn from its scene (Hall.atelierStill), only when it can be seen, one after the other, once: Hall.backdrop.kept
 // remembers them in this browser (by 'a' and the photo's id: those on a wall have numbers of their own). What cannot be drawn is an empty polaroid.
+// SAVING ONE (2026-12-27, asked for). Safari opens its share sheet only for a press that is fresh: so the paper to be saved is made as soon as a
+// large one has been looked at for a moment, drawn anew at 1080, and is at hand when the button is pressed. One at a time is kept.
 // Every canvas is on the page before anything is on it, and is painted where it is: no new layers while one leafs (CLAUDE.md §7, Android).
 "use strict";
 (function (H) {
@@ -31,6 +33,7 @@
 
   const FADE = 220;                 // as in css/hall-panels.css (.hallp)
   const SIZE = 640, TINY = 260;     // px: a photo as it is drawn, and in the overview
+  const FINE = 1080, LOOKED = 500;  // px: as it is saved; ms one is looked at before that is drawn
   const STALE = 60000;              // ms after which it is asked again what is in it
   const REST = 8;                   // seconds what draws them is kept after the last one
   const LARGE = 6;                  // so many large ones are remembered here
@@ -49,10 +52,10 @@
     const back = button({ cls: 'h-round', icon: 'back', label: tr('photoBookBack') }, () => overview());
     const note = make('p', 'h-text hallpb-note'), grid = make('div', 'hallpb-grid'), more = button({ cls: 'h-btn hallpb-more', text: tr('photoBookMore') }, () => next()), none = make('div', 'hallpb-none'), empty = make('p', 'hallpb-empty'), how = make('p', 'h-text');
     const one = make('div', 'hallpb-one'), stand = make('div', 'hallpb-stand'), prev = button({ cls: 'h-round', icon: 'prev', label: tr('atelierPhotoPrev') }, () => leaf(-1)), after = button({ cls: 'h-round', icon: 'next', label: tr('atelierPhotoNext') }, () => leaf(1)), view = polaroid(SIZE), words = make('div', 'hallpb-words'), told = make('p', 'hallpb-told');
-    const foot = make('div', 'hallpb-foot'), bHang = button({ cls: 'h-btn main', icon: 'home', text: tr('atelierPhotoHang') }, () => hang(me.id)), bHere = button({ cls: 'h-btn', icon: 'heart', text: tr('photoHangHere') }, () => { const w = wall(); if (w && !w.mine) hang(w.id); }), bGive = button({ cls: 'h-btn', icon: 'gift', text: tr('photoGive') }, () => handOver()), bDrop = button({ cls: 'h-btn soft', text: tr('photoDrop') }, () => drop());
+    const foot = make('div', 'hallpb-foot'), bHang = button({ cls: 'h-btn main', icon: 'home', text: tr('atelierPhotoHang') }, () => hang(me.id)), bHere = button({ cls: 'h-btn', icon: 'heart', text: tr('photoHangHere') }, () => { const w = wall(); if (w && !w.mine) hang(w.id); }), bGive = button({ cls: 'h-btn', icon: 'gift', text: tr('photoGive') }, () => handOver()), bSave = button({ cls: 'h-btn hallpb-save', icon: 'save', text: tr('photoSave') }, () => save()), bDrop = button({ cls: 'h-btn soft', text: tr('photoDrop') }, () => drop());
     el.hidden = true; el.tabIndex = -1; title.id = 'hallpbTitle'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'hallpbTitle'); empty.setAttribute('role', 'status'); told.setAttribute('role', 'status'); grid.setAttribute('role', 'list');
     const top = make('div', 'hallpb-top'); top.append(title, count); head.append(back, top, button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => close())); none.append(icon('camera'), empty, how); stand.append(prev, view.el, after); one.append(stand, words, told); body.append(note, grid, more, none, one);
-    foot.append(bHang, bHere, bGive, bDrop); sheet.append(head, body, foot); el.append(sheet); mount.append(el);
+    foot.append(bHang, bHere, bGive, bSave, bDrop); sheet.append(head, body, foot); el.append(sheet); mount.append(el);
 
     let photos = [], all = 0, last = 0, rest = false, read = 0, by = null, reading = null, lost = false;      // what I know: newest first; all: how many there are; last: where to go on; rest: there are more; by: whose
     let now = null, hideTimer = 0;  // what is open: { pick: answer | null, id: the one shown large | null, top, busy }
@@ -70,28 +73,29 @@
 
     // ================= the pictures, one after the other =================
     const queue = [], large = new Map(), blank = new Set(), there = new Set();       // queue: { photo, ends, seen: () => bool }; large: id → canvas; blank: cannot be drawn; there: 'id owner', hung in that one's atelier just now
-    let still = null, job = null, idle = 0;
+    let still = null, job = null, idle = 0, paper = null;         // paper: { id, sheet: canvas | null, coming: Promise<canvas | null>, asked }, what would be saved
     const kept = () => H.backdrop && H.backdrop.kept ? H.backdrop : null, keyOf = p => `a${p.id}`;
-    function pictureOf(photo, { first = false, seen = null } = {}) {
-      if (large.has(photo.id)) { const c = large.get(photo.id); large.delete(photo.id); large.set(photo.id, c); return Promise.resolve(c); }
+    // fine: at the size it is saved in, never remembered.
+    function pictureOf(photo, { first = false, seen = null, fine = false } = {}) {
+      if (!fine && large.has(photo.id)) { const c = large.get(photo.id); large.delete(photo.id); large.set(photo.id, c); return Promise.resolve(c); }
       if (blank.has(photo.id)) return Promise.resolve(null);
       return new Promise(end => {
-        const same = queue.find(q => q.photo.id === photo.id) || (job && job.photo.id === photo.id ? job : null);
+        const is = q => q.photo.id === photo.id && q.fine === fine, same = queue.find(is) || (job && is(job) ? job : null);
         if (same) { same.ends.push(end); if (seen) same.seen.push(seen); if (first && same !== job) { queue.splice(queue.indexOf(same), 1); queue.unshift(same); } return; }
-        queue[first ? 'unshift' : 'push']({ photo, ends: [end], seen: [seen || (() => true)] });
+        queue[first ? 'unshift' : 'push']({ photo, fine, ends: [end], seen: [seen || (() => true)] });
       });
     }
     async function draw(q) {
       job = q; let c = null; const p = q.photo;
       try {
-        const K = kept(); if (K) c = await K.kept(keyOf(p));
+        const K = q.fine ? null : kept(); if (K) c = await K.kept(keyOf(p));
         if (!c && H.atelierStill) {
           if (!still) still = H.atelierStill.wall({ THREE, renderer: world.renderer, cells: 1, small: 16 });
-          const s = still; c = await s.big({ id: keyOf(p), scene: p.scene }, SIZE); if (c && K) K.keep(keyOf(p), c);
+          const s = still; c = await s.big({ id: keyOf(p), scene: p.scene }, q.fine ? FINE : SIZE); if (c && K) K.keep(keyOf(p), c);
           // (No picture while the graphics are away is no reason to give it up.)
-          if (!c && still === s && !world.renderer.getContext().isContextLost()) blank.add(p.id);
+          if (!c && !q.fine && still === s && !world.renderer.getContext().isContextLost()) blank.add(p.id);
         }
-        if (c) { large.set(p.id, c); if (large.size > LARGE) large.delete(large.keys().next().value); }
+        if (c && !q.fine) { large.set(p.id, c); if (large.size > LARGE) large.delete(large.keys().next().value); }
       } catch (e) { console.error('photo album picture error:', e); }
       job = null; idle = 0; for (const end of q.ends) end(c);
     }
@@ -138,7 +142,7 @@
     function close(value = null) {
       if (!now) return; const { pick } = now; now = null; el.classList.remove('on'); H.ui.endDialog(el); watcher.disconnect(); queue.splice(0).forEach(q => { for (const end of q.ends) end(null); });
       hideTimer = setTimeout(() => { if (now) return; el.hidden = true; grid.textContent = ''; tiles.clear(); view.show(null); }, calm() ? 0 : FADE);
-      uncover(); if (pick) pick(value);
+      paper = null; uncover(); if (pick) pick(value);
     }
     // A press beside the sheet closes it: begun and ended there, and no drag.
     let pressed = null, sweep = null;
@@ -185,14 +189,15 @@
       prev.disabled = !i; after.disabled = i === photos.length - 1 && !rest; if (held && held.disabled) el.focus({ preventScroll: true }); offers();
       if (rest && i >= photos.length - 2 && !reading) load(true).then(() => { if (now === mine && mine.id) page(); });
       if (mine.shown === p.id) return; mine.shown = p.id; view.set(nameOf(p.by), dayOf(p.at, true)); view.name(tr('atelierPhotoAlt', { name: nameOf(p.by) })); view.show(null);
-      const pic = await pictureOf(p, { first: true, seen: () => now === mine && mine.id === p.id }); if (now !== mine || mine.id !== p.id) return; if (pic) view.show(pic);
+      const pic = await pictureOf(p, { first: true, seen: () => now === mine && mine.id === p.id }); if (now !== mine || mine.id !== p.id) return; if (pic) view.show(pic); offers();
       const to = photos[at() + 1]; if (to) pictureOf(to, { seen: () => now === mine && !!mine.id });        // the next one is ready when it is wanted
+      if (pic && saves()) ready(p, pic, mine);
     }
     // What can be done with it, here and now.
     function offers() {
       const p = here(), w = wall(), to = p && p.mine && give ? target() : null; if (!p) return;
       const show = (b, on) => { if (b.hidden === !on) return; if (!on && b === document.activeElement) el.focus({ preventScroll: true }); b.hidden = !on; };
-      show(bHang, !p.hung && walls()); show(bHere, p.mine && walls() && !!w && !w.mine && !there.has(`${p.id} ${w.id}`)); show(bGive, !!to); bHang.classList.toggle('main', !to); bGive.classList.toggle('main', !!to);
+      show(bHang, !p.hung && walls()); show(bHere, p.mine && walls() && !!w && !w.mine && !there.has(`${p.id} ${w.id}`)); show(bGive, !!to); show(bSave, saves() && !blank.has(p.id)); bHang.classList.toggle('main', !to); bGive.classList.toggle('main', !!to);
       const lines = [p.hung && tr('photoHung'), !p.mine && tr('photoFrom', { name: nameOf(p.from || p.by) }), p.mine && !to && give && tr('photoGiveHow')].filter(Boolean), key = lines.join('\n');
       if (words.dataset.key !== key) { words.dataset.key = key; words.textContent = ''; words.append(...lines.map(l => make('p', 'h-text', l))); }
     }
@@ -214,6 +219,22 @@
       busy(async (p, tell, mine) => {
         if (!await confirmDialog(tr('photoGiveTell'), { title: tr(to.atelier ? 'photoGiveAskHome' : 'photoGiveAsk', { name: to.name || tr('letterOwner') }), okLabel: tr('photoGive') })) return;
         const r = await give(p, to, () => { if (now === mine) close(); }); if (!r.ok) tell(tr(GIVE[r.reason] || GIVE.error));
+      });
+    }
+    // ---------- as a picture, into the photos of this phone ----------
+    const saves = () => { try { return !!window.SaveImage && SaveImage.can(); } catch (e) { return false; } };
+    const paperOf = (p, picture) => SaveImage.polaroid({ picture, name: nameOf(p.by), date: p.at || '' });
+    // pic: as it is shown, should it not come any finer.
+    function ready(p, pic, mine) {
+      if (paper && paper.id === p.id) return; const since = performance.now(), own = paper = { id: p.id, sheet: null, asked: false, coming: null };
+      own.coming = pictureOf(p, { fine: true, seen: () => own.asked || (now === mine && mine.id === p.id && performance.now() - since > LOOKED) }).then(c => { if (paper !== own && !own.asked) return null; own.sheet = paperOf(p, c || pic); return own.sheet; }).catch(e => { console.error('photo album paper error:', e); return null; });
+    }
+    // (Nothing may be waited for before SaveImage.save: the press would be over. Its window has the words for whatever takes longer.)
+    function save() {
+      busy(async p => {
+        const own = paper && paper.id === p.id ? paper : null; if (own) own.asked = true;
+        const what = own ? own.sheet || own.coming : pictureOf(p, { first: true }).then(c => c && paperOf(p, c));
+        SaveImage.tell(await SaveImage.save(what, SaveImage.name('weavo-photo'), { title: tr('photoSave'), alt: tr('atelierPhotoAlt', { name: nameOf(p.by) }) }));
       });
     }
     function drop() {

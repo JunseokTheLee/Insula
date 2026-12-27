@@ -853,7 +853,7 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // which nothing can be handed over; the database checks it again.
   hallGiftEnabled: false,
   // Photos taken anywhere, and an album to keep them in (js/hall-photo-plan.js).
-  // Switched on by updates/0107_photo_album.sql, which reads it as well.
+  // Switched on by updates/0106_photo_album.sql, which reads it as well.
   hallPhotos: false,
   // Christmas (js/hall-xmas.js): the tree in the garden, one present per
   // account, and the Christmas things among what the games give, up to the end

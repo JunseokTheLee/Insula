@@ -8,7 +8,7 @@
 //   Hall.atelierPhoto   js/hall-atelier-photo.js   the camera, now in every room, and the board on an atelier's wall
 //   Hall.atelierStill   js/hall-atelier-still.js   draws a photo from its SCENE: doll and cat, before an atelier (v 1) or a backdrop (v 2)
 //   Hall.backdrop       js/hall-backdrop.js        (new) the hall, the garden and the village as they were, for photos
-//   Hall.photoData      js/hall-photo-data.js      (new) the database's side of the album (updates/0107_photo_album.sql)
+//   Hall.photoData      js/hall-photo-data.js      (new) the database's side of the album (updates/0106_photo_album.sql)
 //   Hall.photoBook      js/hall-photo-book.js      (new) the album itself: looking, hanging, handing over, throwing away
 //
 // NEVER A PICTURE FILE. As with the polaroids of the ateliers only NUMBERS, KEYS AND IDS are kept, and every browser draws the
@@ -60,7 +60,7 @@
 // HANDED OVER, a photo is a present like any other: it shows on the card of what I have been given (hall_open_presents: { key: 'photo', photo }),
 // and those near see the present being given ({ type: 'present', key: 'photo' }, nothing of the photo itself in the message).
 //
-// SITE OPTION hallPhotos (default off; 0107 switches it on, and checks it). atelierPhotos goes on deciding about ateliers.
+// SITE OPTION hallPhotos (default off; 0106 switches it on, and checks it). atelierPhotos goes on deciding about ateliers.
 "use strict";
 (function (H) {
   H.photoPlan = Object.freeze({ ALBUM: 100, TAKEN: 30, GIVEN: 20, PAGE: 24, SCENE_BYTES: 6144, PLACE_BYTES: 4096, PLACES: Object.freeze(['hall', 'garden', 'village']) });
