@@ -37,13 +37,13 @@
     const { clamp, ease } = H.util, itemOf = window.atelierItem, named = window.atelierItemName, play = (name, gain) => sound.play(name, gain), reduced = !!h.reduced;
     const ours = !!(V && Y && P && D && M && D.hasYards && D.hasYards(settings)), on = () => ours && !!world.yard && h.village().on;
     let room = null, turn = 0, busy = false, told = false, work = null, held = null, press = null, owned = new Map(), up = new Map(), given = new Map(), fruits = null, planted = [], lot = null;
-    let shown = 0, eye = null, screen = false;           // up: key → how many of it stand in my atelier; given: on the village's common ground; shown 0…1: how far the picture has moved over for the tray
+    let shown = 0, eye = null, screen = false, can = false;           // up: key → how many of it stand in my atelier; given: on the village's common ground; shown 0…1: how far the picture has moved over for the tray
 
     // ==================== where I am ====================
     const mine = () => { const v = h.village(), k = v.mine; return room && k && v.here === k.village && v.lots ? V.LOTS[k.lot - 1] : null; };
     const inside = (q, x, z) => { const dx = x - q.x, dz = z - q.z, c = Math.cos(q.yaw), s = Math.sin(q.yaw); return { u: c * dx - s * dz, d: -s * dx - c * dz }; };
     function wants() {
-      if (!on() || work || busy || h.garden().holding) return false;       // (with the can in my hand I am choosing a place for a plant)
+      if (!on() || work || busy || h.garden().pouring || h.garden().carrying) return false;       // (the watering can is no reason: with a full one it is in my hand by itself as soon as I come here)
       const q = mine(); if (!q) return false;
       const k = inside(q, actors.me.x, actors.me.z), more = go.hidden ? 0 : 0.25;
       return Math.abs(k.u) < V.YARD.w / 2 + more && k.d > -0.15 - more && k.d < V.YARD.d + more;
@@ -91,7 +91,7 @@
       learn(a); begin(r.yard);
     }
     function begin(yard) {
-      const s = Y.clean(yard), k = h.village().mine, m = actors.me; lot = V.LOTS[k.lot - 1]; if (h.garden().putDown) h.garden().putDown();
+      const s = Y.clean(yard), k = h.village().mine, m = actors.me; lot = V.LOTS[k.lot - 1]; can = !!h.garden().holding; if (h.garden().putDown) h.garden().putDown();
       planted = (h.garden().plants || []).map(p => p.plot - V.PLOT0 - (k.lot - 1) * V.EACH - 1).filter(n => n >= 0 && n < V.EACH);
       work = { things: s.things, house: s.house, was: sign(s), sel: -1, tab: 'things', saving: false, by: me.id };
       const old = recall(); if (old) Object.assign(work, old); say(old ? tr('atelierResumed') : hint(), 4);
@@ -111,11 +111,12 @@
     function look() { const { w, h: tall, side, room: r } = size; world.yard.look(true, side || !tall ? 0 : r / tall, side && w ? r / w : 0); }
     function quiet(is) { hud.el.classList.toggle('saving', is); if (is) hud.done.setAttribute('aria-disabled', 'true'); else hud.done.removeAttribute('aria-disabled'); hud.word.textContent = tr(is ? 'atelierArrangeSaving' : 'atelierArrangeDone'); }
     function end() {
-      if (sheetOpen()) closeSheet(); drop(true); if (held) unhold();
+      if (sheetOpen()) closeSheet(); drop(true); if (held) unhold(); const again = can && !h.moving() && work.by === me.id; can = false;
       work = null; press = null; hidePad(); hud.el.classList.remove('on', 'chosen', 'moving', 'over'); hud.el.inert = true; stage.classList.remove('arranging'); delete stage.dataset.yard; aside(false);
       if (document.activeElement && hud.el.contains(document.activeElement)) document.activeElement.blur();
       if (world.yard) { world.yard.look(false); if (world.yard.airy) world.yard.airy(false); }
       if (screen) { screen = false; h.popScreen(); }
+      if (again && h.garden().takeUp) h.garden().takeUp();            // the can I had to put away for it
     }
     const refresh = () => h.village().repaint();
     async function send(w) { try { return await D.save(w); } catch (e) { console.error('hall yard save error:', e); return { ok: false, reason: 'error' }; } }
