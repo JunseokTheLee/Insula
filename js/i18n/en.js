@@ -201,7 +201,7 @@ const T = {
   hallUnzoom: 'Pinch in with two fingers to go back to the usual size',
   hallHintStart: 'Tap to walk there, drag to look around',
   hallSkyPetals: 'Petals are drifting by', hallSkyRain: 'Rain and sunshine at once', hallSkyBow: 'A rainbow is out', hallSkyDusk: 'The sun is going down', hallSkyStars: 'The stars are out',
-  hallHintWalk: 'Walking over to the artwork', hallHintSoak: 'Stay a moment to take on its colors', hallHintArt: 'Tap the picture to see it large',
+  hallHintWalk: 'Walking over to the artwork', hallHintSoak: 'Stay a moment to take on its colors', hallHintMyCat: 'Tap {name} to give a treat or a stroke', hallHintArt: 'Tap the picture to see it large',
   // the ateliers' village (js/hall-village-plan.js): keys begin with lot
   lotVillage: 'Atelier Village', lotVillageN: 'Atelier Village {n}', lotFree: 'A free lot', lotShut: 'The door is closed at the moment', lotYard: '{name}’s garden', lotYardMine: 'My garden',
   lotRoom: 'Small houses and gardens', lotHelp: 'The atelier village', lotHelpText: 'It lies beyond the left gate of the garden. Choose a free lot, and you get a small house and a garden that only you look after. Look round the others, and go in wherever the door is open.',
@@ -267,7 +267,7 @@ const T = {
   catWalkColour_yellow: 'yellow', catWalkColour_blue: 'blue', catWalkColour_pink: 'pink', catWalkColour_green: 'green', catWalkColour_orange: 'orange', catWalkColour_sky: 'sky blue', catWalkColour_red: 'red', catWalkColour_purple: 'purple',
   catWalkNice1: 'It was lovely to walk with you', catWalkNice2: 'That was a nice walk', catWalkNice3: 'Your cat looks happy. Let us do that again', catWalkNice4: 'Walking together makes the way feel short',
   catWalkHome: 'That was a lovely walk. Your cat is off home for a rest',
-  catWalkHelpCat: 'A cat of your own', catWalkHelpCatText: 'Take one of the cats in the garden and the village to your heart, and make friends with treats and strokes. Once it trusts you and your atelier has grown for the first time, you can give it a name and live together.',
+  catWalkHelpCat: 'A cat of your own', catWalkHelpCatText: 'Take one of the cats in the garden and the village to your heart, and make friends with treats and strokes. Once it trusts you and your atelier has grown for the first time, you can give it a name and live together. Tap your own cat to give it a treat or stroke it.',
   catWalkHelp: 'Walks with your cat', catWalkHelpText: 'The small paw prints on the floor show where your cat would like to go. Another way is just as good. Now and then you find a present together.',
   hallIntroWork: '{n} work', hallIntroWorks: '{n} works',   // js/hall-intro.js
 
