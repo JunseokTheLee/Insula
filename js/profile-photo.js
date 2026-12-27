@@ -13,9 +13,11 @@
 //   ProfilePhoto.press(kind)   'character' | 'artwork'. Resolves to whether a photo came into the box
 //   ProfilePhoto.stop()        the dialog was closed: whatever is still on its way is dropped
 //   ProfilePhoto.reset()       the dialog opens: nothing chosen, nothing shown
+//   ProfilePhoto.large()       Promise<Blob>, my character 1080 px wide before cream: to be kept as a photo (js/save-image.js).
+//                              Has nothing to do with what is in the box
 "use strict";
 window.ProfilePhoto = window.ProfilePhoto || (() => {
-  const SIZE = 512;
+  const SIZE = 512, LARGE = 1080;
   const PATIENCE = 25000;     // ms; what takes longer is given up
   const box = document.getElementById('ep-photo'), said = box.querySelector('.ep-photo-say');
   const picker = document.getElementById('ep-avatar-picker');
@@ -37,6 +39,10 @@ window.ProfilePhoto = window.ProfilePhoto || (() => {
     epAvatarPicker.setExisting(epPhotoBefore);
     paint(); from.focus();
   };
+  // The character as a photo on this device, whether it becomes the profile photo or not.
+  const keep = el('button', 'ep-photo-undo ep-photo-keep', tr('epPhotoKeep'));
+  keep.type = 'button';
+  keep.onclick = () => saveMyCharacter();
   const note = el('p', 'ep-photo-note', tr('epPhotoNote') + ' '), hall = el('a', '', tr('epPhotoHall'));
   hall.href = `/${CURRENT_LANG}/hall`;
   // In a tab of its own, so that what has been typed into the form stays. The
@@ -51,7 +57,7 @@ window.ProfilePhoto = window.ProfilePhoto || (() => {
   // overscroll-behavior only while there is something to scroll: on a box whose
   // content fits it would swallow the wheel (see the top of css/base.css).
   if (window.ResizeObserver) new ResizeObserver(() => arts.classList.toggle('scrolls', arts.scrollHeight > arts.clientHeight + 1)).observe(grid);
-  box.querySelector('.ep-photo-line').append(undo);
+  box.querySelector('.ep-photo-line').append(keep, undo);
   box.append(note, arts);
 
   // Everything on screen follows from the few variables above.
@@ -67,6 +73,7 @@ window.ProfilePhoto = window.ProfilePhoto || (() => {
     note.hidden = !(open === 'character' && mine === 'character');
     hall.hidden = profileEditRequired || document.body.classList.contains('hall-page');   // half signed up, or there already
     undo.hidden = !(chosen && epPhotoBefore);
+    keep.hidden = !(open === 'character' && mine === 'character' && window.SaveImage && SaveImage.can());
     const on = busy === 'pick' ? wanted : chosen && chosen.row;
     for (const r of grid.querySelectorAll('input')) r.checked = !!on && r.value === String(on.id);
     const text = trouble
@@ -154,6 +161,7 @@ window.ProfilePhoto = window.ProfilePhoto || (() => {
   let shot = null;            // the last photo taken, and of whom in which clothes: { key, file }
   async function takeCharacter(live) {
     if (typeof WebGL2RenderingContext === 'undefined') throw no3d(new Error('no WebGL2'));
+    if (!window.SaveImage) loadLateAsset('/js/save-image.js').then(paint, () => {});      // (without it one button is missing, no more)
     await loadHall();
     const [THREE, { look }] = await Promise.all([Hall.loadThree(), Hall.data.loadMine()]);
     if (!live()) return false;
@@ -163,10 +171,18 @@ window.ProfilePhoto = window.ProfilePhoto || (() => {
     use({ kind: 'character', file: shot.file });
     return true;
   }
-  async function photograph(THREE, look) {
+  let big = null;             // the same for the large one: { key, blob }
+  async function large() {
+    if (typeof WebGL2RenderingContext === 'undefined') throw no3d(new Error('no WebGL2'));
+    await loadHall();
+    const [THREE, { look }] = await Promise.all([Hall.loadThree(), Hall.data.loadMine()]), key = me.id + JSON.stringify(look);
+    if (!big || big.key !== key) big = { key, blob: await photograph(THREE, look, LARGE, true) };
+    return big.blob;
+  }
+  async function photograph(THREE, look, size = SIZE, cream = false) {
     let renderer;
     try { renderer = new THREE.WebGLRenderer(); } catch (e) { throw no3d(e); }
-    try { return await Hall.doll.portrait({ THREE, renderer, look, size: SIZE }); }
+    try { return await Hall.doll.portrait({ THREE, renderer, look, size, cream }); }
     // A page may only have a handful of these: give it back at once.
     finally { renderer.dispose(); try { renderer.forceContextLoss(); } catch (e) { /* lost already */ } }
   }
@@ -235,5 +251,5 @@ window.ProfilePhoto = window.ProfilePhoto || (() => {
   }
 
   paint();
-  return { press, stop, reset };
+  return { press, stop, reset, large };
 })();

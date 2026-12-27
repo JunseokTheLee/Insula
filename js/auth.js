@@ -741,6 +741,18 @@ async function pressEpPhoto(btn) {
     return false;
   }
 }
+// My character as a photo on this device (js/save-image.js): the button of my
+// own profile page, and the one in the dialog. Nothing about the profile changes.
+async function saveMyCharacter() {
+  try {
+    if (!window.SaveImage) await loadLateAsset('/js/save-image.js');
+    SaveImage.tell(await SaveImage.show(async () => {
+      ensureEpPhotoRow();
+      await Promise.all([loadLateAsset('/css/profile-photo.css'), loadLateAsset('/js/profile-photo.js')]);
+      return ProfilePhoto.large();
+    }, SaveImage.name('weavo-character'), { title: tr('characterSaveTitle'), alt: tr('characterSaveAlt') }));
+  } catch (e) { console.error('save character error:', e); toast(tr('saveImageFailed')); }
+}
 function resetEpPhotoRow() {
   const box = ensureEpPhotoRow();
   if (window.ProfilePhoto) ProfilePhoto.reset(); else markEpPhotoBusy(null);

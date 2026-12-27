@@ -86,6 +86,12 @@ const T = {
   englishUnsavedNote: '한국어 페이지에서 적은 영어 이름과 소개가 아직 저장되지 않았습니다. 한국어로 바꾼 뒤 저장해 주세요.',
   englishNotSavedToast: '영어 이름과 소개는 저장하지 못했습니다. 나머지는 저장되었습니다.',
   welcomeToast: '환영합니다!', profileSavedToast: '프로필이 저장되었습니다',
+  // 사진을 휴대폰 사진 앱·PC 에 저장하기 (js/save-image.js)
+  saveImageTitle: '사진으로 저장', saveImageButton: '저장하기', saveImageMaking: '사진을 만들고 있어요…', saveImageReady: '이 사진을 저장할까요?',
+  saveImageShareHint: '다음 화면에서 ‘이미지 저장’을 누르면 사진 앱에 들어가요.', saveImageHold: '‘이미지 저장’이 보이지 않으면 위 사진을 길게 눌러 보세요.',
+  saveImageInPhotos: '사진 앱에 저장했어요.', saveImageOnPhone: '휴대폰에 내려받았어요. 갤러리나 파일 앱의 다운로드 폴더를 봐 주세요.', saveImageOnPc: '내려받았어요. 다운로드 폴더를 봐 주세요.', saveImageShared: '다 됐어요.',
+  saveImageDenied: '휴대폰 설정에서 Weavo에 사진 권한을 허용하면 저장할 수 있어요.', saveImageFailed: '사진을 저장하지 못했어요. 잠시 뒤 다시 해 주세요.', saveImageNoPicture: '사진을 만들지 못했어요. 잠시 뒤 다시 해 주세요.',
+  characterSaveTitle: '내 캐릭터 사진', characterSaveAlt: '지금 모습의 내 캐릭터', epPhotoKeep: '내 기기에 저장', hallClosetPhotoKeep: '사진으로 저장',
   // 프로필 사진을 내 캐릭터·내 작품에서 고르기 (js/auth.js, js/profile-photo.js)
   epPhotoLabel: '프로필 사진 고르기', epPhotoCharacter: '내 캐릭터', epPhotoArtwork: '내 작품',
   epPhotoMaking: '캐릭터 사진을 찍고 있어요…', epPhotoNote: '전시장에서 색과 아이템을 모으면 사진이 달라져요.', epPhotoHall: '전시장 가기',
@@ -201,7 +207,7 @@ const T = {
   hallUnzoom: '두 손가락으로 오므리면 원래 크기로 돌아와요',
   hallHintStart: '그림이나 바닥을 눌러 걸어가세요. 화면을 끌면 둘러볼 수 있어요',
   hallSkyPetals: '꽃잎이 바람에 날려요', hallSkyRain: '햇빛 속에 여우비가 내려요', hallSkyBow: '무지개가 떴어요', hallSkyDusk: '노을이 지고 있어요', hallSkyStars: '별이 떴어요',
-  hallHintWalk: '작품으로 걸어가는 중', hallHintSoak: '잠시 머물러 색을 담아 보세요', hallHintArt: '그림을 누르면 크게 볼 수 있어요',
+  hallHintWalk: '작품으로 걸어가는 중', hallHintSoak: '잠시 머물러 색을 담아 보세요', hallHintMyCat: '{name}, 누르면 간식을 주거나 쓰다듬을 수 있어요', hallHintArt: '그림을 누르면 크게 볼 수 있어요',
   // the ateliers' village (js/hall-village-plan.js): keys begin with lot
   lotVillage: '아뜰리에 마을', lotVillageN: '아뜰리에 마을 {n}', lotFree: '빈 집터', lotShut: '지금은 문이 닫혀 있어요', lotYard: '{name}의 정원', lotYardMine: '내 정원',
   lotRoom: '작은 집과 정원이 모인 곳', lotHelp: '아뜰리에 마을', lotHelpText: '정원의 왼쪽 문 너머에 있어요. 빈 집터를 고르면 작은 집과 나만 가꾸는 정원이 생겨요. 다른 집은 구경하고, 문이 열려 있으면 들어가 볼 수 있어요.',
@@ -261,7 +267,7 @@ const T = {
   catWalkColour_yellow: '노란', catWalkColour_blue: '파란', catWalkColour_pink: '분홍빛', catWalkColour_green: '초록빛', catWalkColour_orange: '주황빛', catWalkColour_sky: '하늘빛', catWalkColour_red: '빨간', catWalkColour_purple: '보랏빛',
   catWalkNice1: '함께 걸어서 참 좋았어요', catWalkNice2: '오늘 산책도 즐거웠어요', catWalkNice3: '고양이가 기분 좋은가 봐요. 또 같이 걸어요', catWalkNice4: '같이 걸으니 발걸음이 가벼워요',
   catWalkHome: '함께 걸어서 참 좋았어요. 고양이는 집에 가서 쉴 거예요',
-  catWalkHelpCat: '나만의 고양이', catWalkHelpCatText: '정원과 마을에 사는 고양이 가운데 한 마리를 찜하고 간식과 쓰다듬기로 친해져 보세요. 나를 믿게 되고 아뜰리에가 한 번 넓어지면 이름을 짓고 함께 살 수 있어요.',
+  catWalkHelpCat: '나만의 고양이', catWalkHelpCatText: '정원과 마을에 사는 고양이 가운데 한 마리를 찜하고 간식과 쓰다듬기로 친해져 보세요. 나를 믿게 되고 아뜰리에가 한 번 넓어지면 이름을 짓고 함께 살 수 있어요. 함께 사는 고양이는 누르면 간식을 주거나 쓰다듬을 수 있어요.',
   catWalkHelp: '고양이와 산책', catWalkHelpText: '바닥의 작은 발자국이 고양이가 가고 싶은 길이에요. 다른 길로 가도 괜찮아요. 함께 걷다 보면 선물을 찾기도 해요.',
   hallIntroWork: '작품 {n}점', hallIntroWorks: '작품 {n}점',   // js/hall-intro.js
 
@@ -394,7 +400,7 @@ const T = {
   hallGuideAgain: '전시장 편 다시 하기', hallGuideAgainGarden: '정원 편 다시 하기',
   // [/hall: being shown around]
   // [atelier photo] js/hall-atelier-photo.js
-  atelierPhotoTake: '사진 찍기', atelierPhotoPoses: '자세 고르기', atelierPose_stand: '서기', atelierPose_wave: '손 흔들기', atelierPose_cheer: '만세', atelierPose_shy: '수줍게', atelierPose_sit: '앉기',
+  atelierPhotoTake: '사진 찍기', atelierPhotoPoses: '자세 고르기', atelierPhotoCat: '고양이와 함께', atelierPose_stand: '서기', atelierPose_wave: '손 흔들기', atelierPose_cheer: '만세', atelierPose_shy: '수줍게', atelierPose_sit: '앉기',
   atelierPhotoShutter: '찰칵, 찍기', atelierPhotoNear: '가까이', atelierPhotoFar: '멀리', atelierPhotoHang: '벽에 걸기', atelierPhotoAgain: '다시 찍기', atelierPhotoStop: '그만두기',
   atelierPhotoTell: '벽에 걸면 이 방에 오는 사람들에게 내 이름과 날짜가 보여요.', atelierPhotoHanging: '벽에 걸고 있어요…', atelierPhotoHung: '사진을 벽에 걸었어요',
   atelierPhotoFailedTake: '사진을 찍지 못했어요. 조금 뒤에 다시 해 주세요', atelierPhotoFailed: '사진을 걸지 못했어요. 조금 뒤에 다시 해 주세요.', atelierPhotoSignin: '로그인하면 사진을 찍어 벽에 걸 수 있어요.',
@@ -666,6 +672,14 @@ const T = {
   adminLogAction_upload_block: '업로드 차단', adminLogAction_upload_unblock: '업로드 차단 해제',
   adminLogAction_db_update: 'DB 업데이트 적용',
   adminLogAction_fruit_add: '그림열매 추가', adminLogFruits: '{name}님에게 {added}개를 더해 {n}개가 됨',
+  adminCatsCount: '모두 {n}명', adminCatsLatest: '최근 {n}명만 보임', adminCatsSince: '{when} 찜함', adminCatsCare: '간식 {t}/{tn} · 쓰다듬기 {p}/{pn}',
+  adminCatsTrusts: '친해짐', adminCatsSmall: '아뜰리에가 아직 작음', adminCatsAdopt: '반려묘로 만들기',
+  adminCatsAsk: '{name}님이 찜한 {kind} — 바로 함께 살게 할까요?',
+  adminCatsDone: '반려묘로 만들었습니다: {name}님 — {kind} "{cat}"',
+  adminCatsMine: '{name}님은 이미 고양이와 함께 살고 있어 바꾸지 않았습니다.', adminCatsChanged: '{name}님이 그사이 다른 고양이를 찜해 바꾸지 않았습니다.',
+  adminCatsNone: '{name}님이 찜한 고양이가 이제 없습니다.', adminCatsOffNow: '고양이 키우기가 꺼져 있어 바꾸지 않았습니다.',
+  adminCatsFailed: '바꾸지 못했습니다. 달라진 것은 없습니다.', adminCatsUnsure: '답을 받지 못했습니다. 목록에 남아 있으면 아직 바뀌지 않은 것입니다.',
+  adminLogAction_cat_adopt: '반려묘로 만들기', adminLogCat: '{name}님의 {kind} — 이름 "{cat}"',
   adminFruitsHave: '열매 {n}개', adminFruitsWorking: '더하는 중…', adminFruitsDone: '{name}님에게 그림열매 {added}개를 더했습니다. 이제 {n}개입니다.',
   adminFruitsNotAdmin: '지금은 관리자가 아니라서 더하지 않았습니다.', adminFruitsFailed: '더하지 못했습니다. 바뀐 것은 없습니다.',
   adminFruitsUnsure: '답을 받지 못했습니다. 다시 눌러 주세요 — 이미 더해졌다면 두 번 더해지지 않습니다.',

@@ -86,6 +86,12 @@ const T = {
   englishUnsavedNote: 'The English name or bio you typed on the Korean page is not saved yet. Switch back to Korean and save it there.',
   englishNotSavedToast: 'Your English name and bio could not be saved. Everything else was.',
   welcomeToast: 'Welcome!', profileSavedToast: 'Profile saved',
+  // A picture into the phone's photos, or onto the computer (js/save-image.js)
+  saveImageTitle: 'Save as a photo', saveImageButton: 'Save', saveImageMaking: 'Making the photo…', saveImageReady: 'Save this photo?',
+  saveImageShareHint: 'On the next screen, tap “Save Image” to put it in Photos.', saveImageHold: 'No “Save Image” there? Touch and hold the photo above.',
+  saveImageInPhotos: 'Saved to your photos.', saveImageOnPhone: 'Downloaded. Look in the Download folder of your gallery or files app.', saveImageOnPc: 'Downloaded. Look in your downloads folder.', saveImageShared: 'All done.',
+  saveImageDenied: 'Allow Weavo to use your photos in the phone settings to save this.', saveImageFailed: "The photo couldn't be saved. Please try again in a moment.", saveImageNoPicture: "The photo couldn't be made. Please try again in a moment.",
+  characterSaveTitle: 'My character', characterSaveAlt: 'My character as it looks now', epPhotoKeep: 'Save to my device', hallClosetPhotoKeep: 'Save as a photo',
   // A profile photo from my character or my artworks (js/auth.js, js/profile-photo.js)
   epPhotoLabel: 'Choose a profile photo', epPhotoCharacter: 'My character', epPhotoArtwork: 'My artworks',
   epPhotoMaking: 'Taking a photo of your character…', epPhotoNote: 'Collect colors and items in the exhibition hall and the photo changes with you.', epPhotoHall: 'Visit the hall',
@@ -201,7 +207,7 @@ const T = {
   hallUnzoom: 'Pinch in with two fingers to go back to the usual size',
   hallHintStart: 'Tap to walk there, drag to look around',
   hallSkyPetals: 'Petals are drifting by', hallSkyRain: 'Rain and sunshine at once', hallSkyBow: 'A rainbow is out', hallSkyDusk: 'The sun is going down', hallSkyStars: 'The stars are out',
-  hallHintWalk: 'Walking over to the artwork', hallHintSoak: 'Stay a moment to take on its colors', hallHintArt: 'Tap the picture to see it large',
+  hallHintWalk: 'Walking over to the artwork', hallHintSoak: 'Stay a moment to take on its colors', hallHintMyCat: 'Tap {name} to give a treat or a stroke', hallHintArt: 'Tap the picture to see it large',
   // the ateliers' village (js/hall-village-plan.js): keys begin with lot
   lotVillage: 'Atelier Village', lotVillageN: 'Atelier Village {n}', lotFree: 'A free lot', lotShut: 'The door is closed at the moment', lotYard: '{name}’s garden', lotYardMine: 'My garden',
   lotRoom: 'Small houses and gardens', lotHelp: 'The atelier village', lotHelpText: 'It lies beyond the left gate of the garden. Choose a free lot, and you get a small house and a garden that only you look after. Look round the others, and go in wherever the door is open.',
@@ -267,7 +273,7 @@ const T = {
   catWalkColour_yellow: 'yellow', catWalkColour_blue: 'blue', catWalkColour_pink: 'pink', catWalkColour_green: 'green', catWalkColour_orange: 'orange', catWalkColour_sky: 'sky blue', catWalkColour_red: 'red', catWalkColour_purple: 'purple',
   catWalkNice1: 'It was lovely to walk with you', catWalkNice2: 'That was a nice walk', catWalkNice3: 'Your cat looks happy. Let us do that again', catWalkNice4: 'Walking together makes the way feel short',
   catWalkHome: 'That was a lovely walk. Your cat is off home for a rest',
-  catWalkHelpCat: 'A cat of your own', catWalkHelpCatText: 'Take one of the cats in the garden and the village to your heart, and make friends with treats and strokes. Once it trusts you and your atelier has grown for the first time, you can give it a name and live together.',
+  catWalkHelpCat: 'A cat of your own', catWalkHelpCatText: 'Take one of the cats in the garden and the village to your heart, and make friends with treats and strokes. Once it trusts you and your atelier has grown for the first time, you can give it a name and live together. Tap your own cat to give it a treat or stroke it.',
   catWalkHelp: 'Walks with your cat', catWalkHelpText: 'The small paw prints on the floor show where your cat would like to go. Another way is just as good. Now and then you find a present together.',
   hallIntroWork: '{n} work', hallIntroWorks: '{n} works',   // js/hall-intro.js
 
@@ -400,7 +406,7 @@ const T = {
   hallGuideAgain: 'Show me the hall again', hallGuideAgainGarden: 'Show me the garden again',
   // [/hall: being shown around]
   // [atelier photo] js/hall-atelier-photo.js
-  atelierPhotoTake: 'Take a photo', atelierPhotoPoses: 'Choose a pose', atelierPose_stand: 'Stand', atelierPose_wave: 'Wave', atelierPose_cheer: 'Hooray', atelierPose_shy: 'Shy', atelierPose_sit: 'Sit',
+  atelierPhotoTake: 'Take a photo', atelierPhotoPoses: 'Choose a pose', atelierPhotoCat: 'With my cat', atelierPose_stand: 'Stand', atelierPose_wave: 'Wave', atelierPose_cheer: 'Hooray', atelierPose_shy: 'Shy', atelierPose_sit: 'Sit',
   atelierPhotoShutter: 'Click: take the photo', atelierPhotoNear: 'Closer', atelierPhotoFar: 'Farther away', atelierPhotoHang: 'Hang it up', atelierPhotoAgain: 'Take another', atelierPhotoStop: 'Never mind',
   atelierPhotoTell: 'Once it hangs on the wall, everybody who comes here can see your name and the date.', atelierPhotoHanging: 'Hanging it up…', atelierPhotoHung: 'Your photo is on the wall',
   atelierPhotoFailedTake: 'The photo did not come out. Please try again in a moment', atelierPhotoFailed: 'The photo could not be hung up. Please try again in a moment.', atelierPhotoSignin: 'Sign in to take a photo and hang it on the wall.',
@@ -671,6 +677,14 @@ const T = {
   adminLogAction_upload_block: 'Uploads blocked', adminLogAction_upload_unblock: 'Uploads unblocked',
   adminLogAction_db_update: 'Database update applied',
   adminLogAction_fruit_add: 'Picture fruits added', adminLogFruits: '{added} for {name}, who now has {n}',
+  adminCatsCount: '{n} in all', adminCatsLatest: 'the latest {n} shown', adminCatsSince: 'Claimed {when}', adminCatsCare: 'Treats {t}/{tn} · strokes {p}/{pn}',
+  adminCatsTrusts: 'Won over', adminCatsSmall: 'Atelier still small', adminCatsAdopt: 'Let it move in',
+  adminCatsAsk: '{kind}, claimed by {name}. Let it move in with them now?',
+  adminCatsDone: '{kind} "{cat}" now lives with {name}.',
+  adminCatsMine: '{name} lives with a cat already, so nothing was changed.', adminCatsChanged: '{name} has claimed another cat meanwhile, so nothing was changed.',
+  adminCatsNone: '{name} has no claimed cat any more.', adminCatsOffNow: 'Keeping cats is switched off, so nothing was changed.',
+  adminCatsFailed: 'Could not change it. Everything is as it was.', adminCatsUnsure: 'No answer came back. If the cat is still in the list, nothing has changed yet.',
+  adminLogAction_cat_adopt: 'Let a cat move in', adminLogCat: '{kind} of {name}, called "{cat}"',
   adminFruitsHave: 'Fruits: {n}', adminFruitsWorking: 'Adding…', adminFruitsDone: 'Added {added} picture fruits for {name}, who now has {n}.',
   adminFruitsNotAdmin: 'That account is no longer an admin, so nothing was added.', adminFruitsFailed: 'Could not add them. Nothing has changed.',
   adminFruitsUnsure: 'No answer came back. Press again — if they were already added, they will not be added twice.',

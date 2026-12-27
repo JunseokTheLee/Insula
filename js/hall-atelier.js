@@ -121,7 +121,7 @@
       if (late) { setTimeout(late, 1100); late = null; }
       here = on && next.kind === 'atelier' ? next : null; turn++; answer = null; stage.classList.toggle('in-atelier', !!here); if (!here) return;
       ready = now() + 900; if (!here.mine && village) village.been(here.owner.id); strolls();
-      if (!photo && H.atelierPhoto) photo = guard(() => H.atelierPhoto.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, look: h.look, paint: h.paint, askSignIn: () => h.ask('polaroid') }));
+      if (!photo && H.atelierPhoto) photo = guard(() => H.atelierPhoto.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, look: h.look, paint: h.paint, pet: h.pet, askSignIn: () => h.ask('polaroid') }));
       if (here.mine) theShop();
       if (shop && shop.enter) guard(() => shop.enter({ state: here.state, owned: own && own.owned, fruits: own && own.fruits, mine: here.mine }));
       hang(); if (letters) guard(() => letters.enter(here));
