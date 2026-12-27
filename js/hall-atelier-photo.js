@@ -10,10 +10,10 @@
 // sheet (.hallp, css/hall-panels.css). Used by js/hall-atelier.js.
 //
 //   const photo = Hall.atelierPhoto.create({ THREE, stage, mount, world, actors, settings, sound, say, data, reduced,
-//                     cover, uncover, look, paint, pet, art, took, member, askSignIn })
+//                     cover, uncover, look, paint, pet, cats, art, took, member, askSignIn })
 //       mount: #hallPanels · cover, uncover: hall.js's own, one step back in the browser · look() what I wear ·
 //       paint() → { of, colors } when my body is filled with paint, or null ·
-//       pet() → { kind, wear, x, z, held } my cat when it is with me in this room, or null · art() → { x, z } the picture I stand before, or null ·
+//       pet() → { kind, wear, x, z, held } my cat when it is with me in this room, or null · cats() → all the others there are in it, [{ kind, pose, x, y, z, yaw, wear }] · art() → { x, z } the picture I stand before, or null ·
 //       took(photo) one has been put into my album (js/hall-photo-book.js) · member() signed up to the end · askSignIn() for a guest who wants a photo
 //   photo.enter({ owner: { id, name }, mine, state, board })   I am in this atelier, or something in it has changed;
 //                 board: land.board, userData { w, h } metres, its middle at (0, 0), the pictures at z 0, the room at +z
@@ -44,6 +44,12 @@
 // can be seen, never in furniture or in my doll, and in my arms again where there is no such place. As the camera goes
 // round it goes after it. Whose cat it is, what kind, what it wears: that the database looks up itself.
 //
+// THE OTHER CATS (2026-12-27, by the user's wish): those that live out of doors, those of other visitors, the one at home where I am visiting, and the
+// hall's own while there are none to make friends with. They are not chosen, they happen to be there: as the camera opens they
+// stay where they are and as they are, and whichever is in the picture at the click is on the photo. One that would be right before the lens, or where my
+// doll or my cat stands, is left out. Of somebody's cat its kind, what it wears and how it sits, nothing else: neither its name nor whose it is.
+// On photos from an atelier only once the database keeps them (site option atelierPhotoCats, supabase/updates/0112_photo_cats.sql).
+//
 // AFTER THE CLICK. While photos can be kept: "keep it", into my album, and in an atelier "hang it up", which keeps it first. Else, as before,
 // an atelier's are only hung up. Either way it can be saved as a picture on this device; the paper for that is made while one still looks at it, for
 // Safari wants an answer to a fresh press.
@@ -57,6 +63,7 @@
   const SOON = 1700, LOOKED = 500;  // ms after which the paper to be saved is made: when the photo has come out; when one in the album has been looked at
   const TURN = 0.0062, NOD = 0.0045;             // radians a pixel of dragging turns the camera
   const LOW = 0.03, HIGH = 0.98, NEAR = 1.25;    // radians above the floor; metres from the doll
+  const AROUND = 12, REACH = 26;    // so many other cats at most stand there while the camera is open; metres
   const ASKEW = 0.85;               // the doll follows the camera with its face from this far round
   const EYE = 0.64, FACE = 0.80;    // metres: what the camera looks at, and from close by
   const LIFT = 0.30;                // so much higher before a picture on the wall: it is to be seen, too
@@ -69,7 +76,7 @@
   const FINAL = ['closed', 'today', 'full', 'off'];               // trying the same again makes no sense
   const mm = v => Math.round(v * 1000) / 1000;
 
-  function create({ THREE, stage, mount = stage, world, actors, settings = {}, sound, say, data, reduced = false, cover = () => {}, uncover = () => {}, look = () => actors.me.look, paint = () => null, pet = () => null, art = () => null, took = () => {}, member = () => !!me.id, askSignIn = null }) {
+  function create({ THREE, stage, mount = stage, world, actors, settings = {}, sound, say, data, reduced = false, cover = () => {}, uncover = () => {}, look = () => actors.me.look, paint = () => null, pet = () => null, cats = null, art = () => null, took = () => {}, member = () => !!me.id, askSignIn = null }) {
     const S = H.atelierStill, plan = H.atelierPlan, renderer = world.renderer, calm = () => reduced || H.ui.still();
     let place = null, wall = null, onWall = null, photos = [], read = 0, more = false, reading = null, visit = 0;
     let shoot = null, album = null;
@@ -234,13 +241,13 @@
       if (album) closeAlbum(true);
       const a = actors.me, mine = shoot = { ready: false, stage: 'aim', studio: null, pose: 'stand', spot: { x: a.x, z: a.z, yaw: a.yaw, seat: 0 }, seated: null, az: 0, up: 0.22, dist: 3, want: 3, most: 3, lift: 0, dirty: true, turning: false, size: '', scene: null, hanging: false, cat: null, mid: null, pic: null, paper: null, kept: null, timer: 0 };
       const k = H.catData && H.catData.photos && H.catData.photos(settings) ? pet() : null; if (k) mine.cat = { ...k, wear: { ...k.wear }, on: true, spot: null };
-      bCat.hidden = !mine.cat; clearTimeout(hideTimer); el.hidden = false; step('aim'); bShot.disabled = true; el.classList.remove('ready'); mark(); void el.offsetWidth; el.classList.add('on');
+      mine.around = around(mine); bCat.hidden = !mine.cat; clearTimeout(hideTimer); el.hidden = false; step('aim'); bShot.disabled = true; el.classList.remove('ready'); mark(); void el.offsetWidth; el.classList.add('on');
       cover(); H.ui.dialog(el, { onEscape: () => { if (shoot && shoot.stage === 'out') { if (!shoot.hanging) again(); } else close(); }, onKey }); if (wall) wall.rest(true);
       try {
         mine.studio = S.studio({ THREE, renderer, fine: true, stage: home() ? null : H.backdrop.live({ THREE, world }) });
         const built = home() ? mine.studio.room(place.state) : null, dressed = mine.studio.dress(look(), paint()), come = mine.cat ? mine.studio.bring && mine.studio.bring(mine.cat, look().patches) : null, on = a.seat && (mine.studio.seatAt(a.seat.x, a.seat.z) || (home() ? null : a.seat));
         if (on) { mine.seated = { x: on.x, z: on.z, yaw: on.yaw, seat: on.y || H.SEAT_Y }; mine.spot = { ...mine.seated }; mine.pose = 'sit'; } else keepIn(mine.spot);
-        first(mine); mark(); await built; await dressed; const there = await come; if (shoot !== mine) return; if (mine.cat && !there) { mine.cat = null; bCat.hidden = true; mine.mid = middle(mine); }
+        apart(mine); first(mine); mark(); crowd(mine); await built; await dressed; const there = await come; if (shoot !== mine) return; if (mine.cat && !there) { mine.cat = null; bCat.hidden = true; mine.mid = middle(mine); }
         mine.studio.pose(mine.pose, mine.spot, true); if (mine.cat) mine.studio.cat(shown(mine), true); mine.ready = true; mine.dirty = true; bShot.disabled = false; el.classList.add('ready'); stage.classList.add('dressing');      // nothing of the hall's own over the picture
       } catch (e) { console.error('atelier photo error:', e); if (shoot === mine) { close(); say(tr('atelierPhotoFailedTake')); } }
     }
@@ -258,7 +265,7 @@
       const front = s.seated ? s.seated.yaw + Math.PI : inside ? 0 : pic ? Math.atan2(s.spot.x - pic.x, s.spot.z - pic.z) : Math.atan2(e.x - s.spot.x, e.z - s.spot.z), beds = garden ? blooming() : [], house = garden && place.room.village ? houses(s.spot) : []; let best = -99;
       for (const off of [...(inside ? [] : [0]), 0.3, -0.3, 0.75, -0.75, 1.2, -1.2, 1.7, -1.7, ...(s.seated ? [] : [2.3, -2.3, 2.9])]) for (const up of inside ? [0.22, 0.5] : pic ? [0.07, 0.3] : [0.14, 0.4]) {
         const az = turnTo(front + off, 0), near = s.cat && !s.cat.held ? beside(s, az, up) : null, cat = s.cat && { ...s.cat, spot: near }, r = begin(s, az, up), eye = eyeOf({ ...s, cat, mid: null, az, up, dist: r }), behind = Math.min(5, indoors(s, az + Math.PI, 0)), worth = r + behind * (inside ? 0.35 : 0.1) - Math.abs(off) * (pic ? 0.9 : 0.25) - up * 1.2 - (r > indoors(s, az, up) ? 0.3 : 0) - (s.studio.hidden(s.spot, eye) ? 2 : 0) - (s.cat && !s.cat.held && !near ? 1.2 : 0) - (s.cat && s.seated && !near ? Math.abs(off) * 0.6 : 0)
-          + (garden ? Math.cos(az) * 0.5 + bloom(beds, s.spot, az) + (house.some(a => Math.abs(turnTo(a, az)) < 0.42) ? 1.1 : 0) : 0) - (pic && !off ? 0.35 : 0); if (worth > best) { best = worth; s.az = az; s.up = up; }
+          + (garden ? Math.cos(az) * 0.5 + bloom(beds, s.spot, az) + (house.some(a => Math.abs(turnTo(a, az)) < 0.42) ? 1.1 : 0) : 0) + company(s, eye) - (!inside && !s.studio.free(eye.x, eye.z, 0.3) ? 0.6 : 0) - (pic && !off ? 0.35 : 0); if (worth > best) { best = worth; s.az = az; s.up = up; }
       }
       s.want = s.dist = begin(s, s.az, s.up); face(s, 1, true); settle(s); s.mid = middle(s);
     }
@@ -271,6 +278,34 @@
     function blooming() { const o = world.scene.children.find(k => k.userData.still && k.userData.still.kind === 'plants'), of = o && o.userData.still.of; try { return of && of.all ? of.all().map(k => H.gardenPlan.plot(k.plot)).filter(Boolean) : []; } catch (x) { return []; } }
     function bloom(beds, at, az) { const n = beds.filter(p => { const x = p.x - at.x, z = p.z - at.z, d = Math.hypot(x, z); return d > 0.9 && d < 7 && Math.abs(turnTo(Math.atan2(-x, -z), az)) < 0.36; }).length; return Math.min(4, n) * 0.12; }
 
+    // ---- the other cats ----
+    function around(s) {
+      const inside = home(); if (!S.rows || !cats || !H.catBody || !H.catBody.STILLS || (H.catData && H.catData.has(settings) && settings.catPhotos !== true) || (inside && !(settings.atelierPhotoCats === true && keeps()))) return [];
+      const far = c => Math.hypot(c.x - s.spot.x, c.z - s.spot.z); let list = []; try { list = cats() || []; } catch (e) { console.error('atelier photo error:', e); }
+      return list.filter(c => H.catBody.STILLS.includes(c.pose) && far(c) < REACH).sort((a, b) => far(a) - far(b)).slice(0, AROUND);
+    }
+    // One that rubs against my leg makes a little room, for it would stand in my doll.
+    function apart(s) {
+      for (const c of s.around) {
+        const dx = c.x - s.spot.x, dz = c.z - s.spot.z, d = Math.hypot(dx, dz); if (d > 0.46 || c.y > 0.1) continue; const way = d > 0.02 ? Math.atan2(dx, dz) : c.yaw;
+        for (const off of [0, 0.6, -0.6, 1.2, -1.2, 2, -2]) { const x = s.spot.x + Math.sin(way + off) * 0.52, z = s.spot.z + Math.cos(way + off) * 0.52; if (fits(s, x, z, PAW)) { c.x = x; c.z = z; break; } }
+      }
+    }
+    // Back as they were, after what has been taken has stood in for them, too.
+    function crowd(s) { if (s.studio.crowd) s.studio.crowd(s.around, true).then(() => { if (shoot === s) s.dirty = true; }).catch(e => console.error('atelier photo error:', e)); }
+    // Those of them one would see well from there, beside my doll and not behind it: two are company enough.
+    function company(s, eye) {
+      const dx = s.spot.x - eye.x, dz = s.spot.z - eye.z, far = Math.hypot(dx, dz) || 1; let n = 0;
+      for (const c of s.around) {
+        const x = c.x - eye.x, z = c.z - eye.z, on = (x * dx + z * dz) / far, off = Math.abs(x * dz - z * dx) / far; if (on < 1 || on > 7.5 || off > on * 0.34 || (on > far && off < on * 0.34 / far + 0.12) || s.studio.hidden(c, eye, 0.2)) continue;
+        n += on < 5 ? 1 : 0.5;
+      }
+      return Math.min(2, n) * 0.5;
+    }
+
+    // Seen from there the one at `a` sits right before c.
+    function covers(eye, a, c) { const x = a.x - eye.x, z = a.z - eye.z, d = Math.hypot(x, z) || 1, on = ((c.x - eye.x) * x + (c.z - eye.z) * z) / d; return on > d && on < 6 && Math.abs((c.x - eye.x) * z - (c.z - eye.z) * x) / d < 0.3 * on / d; }
+
     // ---- my cat ----
     // As the studio should show it. Without a place for it on the floor it is in my arms.
     const shown = s => (!s.cat || !s.cat.on ? null : s.cat.held || !s.cat.spot ? { pose: 'held' } : { pose: WITH[s.pose] || 'sit', ...s.cat.spot });
@@ -278,7 +313,7 @@
     function beside(s, az, up) {
       const eye = { x: s.spot.x + Math.sin(az) * 2.8 * Math.cos(up), y: EYE + Math.sin(up) * 2.8, z: s.spot.z + Math.cos(az) * 2.8 * Math.cos(up) }, now = s.cat.spot || s.cat, was = turnTo(Math.atan2(now.x - s.spot.x, now.z - s.spot.z), az); let best = null, most = -99;
       for (const far of s.spot.seat ? [0.7, 0.82, 0.96, 1.1] : [0.64, 0.74, 0.86]) for (const round of [BESIDE, 1.4, 0.95, 1.65, 1.9]) for (const q of [1, -1]) {
-        const x = s.spot.x + Math.sin(az + q * round) * far, z = s.spot.z + Math.cos(az + q * round) * far, worth = -(far - 0.64) * 2 - Math.abs(round - BESIDE) + (q * was > 0 ? 0.35 : 0);
+        const x = s.spot.x + Math.sin(az + q * round) * far, z = s.spot.z + Math.cos(az + q * round) * far, worth = -(far - 0.64) * 2 - Math.abs(round - BESIDE) + (q * was > 0 ? 0.35 : 0) - (s.around.some(c => Math.hypot(c.x - x, c.z - z) < 0.42) ? 0.8 : s.around.some(c => covers(eye, { x, z }, c)) ? 0.6 : 0);
         if (worth <= most || !fits(s, x, z, PAW) || (!home() && Math.abs(s.studio.floor(x, z) - ground(s)) > 0.12) || s.studio.hidden({ x, z }, eye, 0.12)) continue;
         most = worth; best = { x, z, yaw: turnTo(az + Math.PI + q * 0.3, 0) };
       }
@@ -378,18 +413,19 @@
       s.scene = { v: inside ? 1 : 2, ...(cat && { cat }), pose: s.pose, x: mm(at.x), z: mm(at.z), yaw: mm(s.spot.yaw), ...(!inside && { seat: mm(s.spot.seat) }), camera: { x: mm(from.x), y: mm(c.y), z: mm(from.z), tx: mm(to.x), ty: mm(c.ty), tz: mm(to.z) }, flower: l.flower || null, paint: p && p.of ? { of: p.of, colors: (p.colors || []).slice(-p.of) } : null };
       sound.play('shutter'); if (!calm() && flash.animate) flash.animate([{ opacity: 0 }, { opacity: 0.94, offset: 0.16 }, { opacity: 0 }], { duration: 620, easing: 'ease-out' });
       try {
-        if (!inside) { s.studio.aim(c); s.scene.place = H.backdrop.note(world, s.studio.stage.camera); if (!s.scene.place) throw new Error('no place to remember'); }
+        s.studio.aim(c); const others = s.studio.seen && S.rows ? S.rows(s.studio.seen(), of) : [];
+        if (!inside) { s.scene.place = H.backdrop.note(world, s.studio.stage.camera, others); if (!s.scene.place) throw new Error('no place to remember'); } else if (others.length) s.scene.cats = others;
         const full = S.clean({ ...s.scene, cat: cat && { ...cat, kind: s.cat.kind, wear: s.cat.wear }, look: { ...l, paint: s.scene.paint }, ...(inside && { room: place.state }) }); if (!full) throw new Error('not a scene');
         if (!await s.studio.put(full)) { if (shoot !== s) return; throw new Error('no such place'); } if (shoot !== s) return;
         const pic = s.pic = s.studio.picture(FINE) || s.studio.picture(BIG); if (!pic) throw new Error('nothing came back');
         s.at = Date.now(); s.name = H.data.myName() || me.name || tr('anonymous'); s.kept = null; s.paper = null; card.set(s.name, dayOf(s.at)); card.show(pic); words.textContent = tr(keeps() ? 'cameraTell' : 'atelierPhotoTell'); choices(s);
         if (saves()) { clearTimeout(s.timer); s.timer = setTimeout(() => { if (shoot === s && s.pic === pic) paperOf(s); }, SOON); }
         s.stage = 'out'; el.classList.toggle('calm', calm()); step('out'); (bKeep.hidden ? bHang : bKeep).focus({ preventScroll: true });
-      } catch (e) { console.error('atelier photo error:', e); if (shoot === s) { s.stage = 'aim'; s.dirty = true; say(tr('atelierPhotoFailedTake')); } }
+      } catch (e) { console.error('atelier photo error:', e); if (shoot === s) { s.stage = 'aim'; s.dirty = true; crowd(s); say(tr('atelierPhotoFailedTake')); } }
     }
     function again() {
       const s = shoot; if (!s || s.stage !== 'out' || s.hanging) return;
-      s.stage = 'aim'; s.scene = s.pic = s.paper = s.kept = null; clearTimeout(s.timer); s.dirty = true; step('aim'); bShot.focus({ preventScroll: true });
+      s.stage = 'aim'; s.scene = s.pic = s.paper = s.kept = null; clearTimeout(s.timer); s.dirty = true; crowd(s); step('aim'); bShot.focus({ preventScroll: true });
     }
     // What can be done with it now. over: trying again makes no sense.
     function choices(s, over = false) {

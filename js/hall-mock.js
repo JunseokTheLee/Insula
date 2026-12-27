@@ -56,7 +56,7 @@
 //                      The database of the garden is played here, with the rules of updates/0063_garden.sql, for
 //                      as long as the page is open; js/hall-garden-data.js is the real one. Two tabs share what
 //                      is planted. Without &garden there is no garden, whatever the site option says
-//   ?mock&garden&pots=N    so many plants of mine are in pots already (js/hall-garden-pots.js, the rules of updates/0112_garden_pots.sql);
+//   ?mock&garden&pots=N    so many plants of mine are in pots already (js/hall-garden-pots.js, the rules of updates/0113_garden_pots.sql);
 //                      &nopots: switched off, as before that file. Hall.mockPot(id) somebody else's plant goes into a pot and the
 //                      others here are told of it; Hall.mockPot(id, zone, plot) it is planted again
 //   ?mock&garden&fruitgift     100 picture fruits are waiting for me, as for every member once (updates/0100_fruit_welcome.sql);
@@ -106,7 +106,7 @@
     settings.villageEnabled = H.mockLots = !!settings.gardenEnabled && ateliers && !!H.village && !params.has('nolots');
     settings.yardEnabled = H.mockYards = !!H.mockLots && !!H.yard && !params.has('noyard');
     settings.villageGifts = H.mockGifts = !!H.mockYards && !!H.commons && !params.has('nogifts');
-    settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats'); settings.catGuestTreats = settings.catsEnabled && !params.has('nocatguest'); settings.catPhotos = settings.catsEnabled && !params.has('nocatphotos');
+    settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats'); settings.catGuestTreats = settings.catsEnabled && !params.has('nocatguest'); settings.catPhotos = settings.catsEnabled && !params.has('nocatphotos'); settings.atelierPhotoCats = !params.has('noatcats');
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
     settings.activityEnabled = H.mockActivity = !!settings.gardenFruitEnabled && !params.has('noactivity'); if (H.mockActivity) startActivity(params, () => me.id, fresh);
     if (ateliers) {

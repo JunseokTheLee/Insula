@@ -34,7 +34,7 @@
 //   settle()         reason 'signin' | 'taken' | 'has' (mine: the one I have) | 'place' | 'off' | 'error'. Handing it in again after
 //                    a lost answer does no harm: the lot I have got meanwhile is ok: true
 //   wear()           reason also 'young' (not grown yet), 'kind' (nobody wears a tree)
-//   POTS (updates/0112_garden_pots.sql; without it hasPots() is false, and nothing is asked)
+//   POTS (updates/0113_garden_pots.sql; without it hasPots() is false, and nothing is asked)
 //   pots(fresh)      { ok, max, pots }: remembered for a minute; potsNow() what is remembered, at once. A Plant in there has zone and plot 0
 //   pot(id), potGone(id)     { ok, reason, max, pots }   reason 'full' | 'notmine' | 'planted' | 'off' | 'signin' | 'error'
 //   replant(id, zone, plot)  the same and plant, as it stands there now. reason also 'taken' | 'place'; 'planted': it stands
@@ -104,7 +104,7 @@
     return { lot: n, state: state === 'open' && !shows ? 'shut' : state, person: shows ? { id, name, avatar: typeof face === 'string' && face.length < 2000 && safeHref(face) ? face : '' } : null };
   }
   const toMine = d => { const village = d ? whole(d.village, 1, 99, 0) : 0, lot = d ? whole(d.lot, 1, H.village.PER, 0) : 0; return village && lot ? { village, lot } : null; };
-  // One in a pot (0112): a plant that stands nowhere, always mine.
+  // One in a pot (0113): a plant that stands nowhere, always mine.
   function toPotted(d) {
     const id = d && typeof d === 'object' ? idOf(d.id) : null; if (!id || d.zone != null || d.mine !== true || typeof d.kind !== 'string' || !Object.prototype.hasOwnProperty.call(plan().KINDS, d.kind)) return null; const max = whole(d.max, 2, 50, 2);
     return { id, zone: 0, plot: 0, kind: d.kind, stage: Math.min(max, whole(d.stage, 1, 50, 1)), max, colors: hexes(d.colors, 14), seed: whole(d.seed, -2147483648, 4294967295, 0) >>> 0, mine: true, owner: { id: null, name: null }, count: whole(d.count, 0, 1e6, 0), tended: whole(d.tended, 0, 1e6, 0), posies: posiesOf(d.posies) };
@@ -126,7 +126,7 @@
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
       if (isSchemaMismatchError(error) && LOTS.includes(fn)) { console.warn('hall: updates/0093_village.sql has not been applied, no village'); lotless = true; return { off: true }; }
-      if (isSchemaMismatchError(error) && POTS.includes(fn)) { console.warn('hall: updates/0112_garden_pots.sql has not been applied, no pots'); potless = true; return { off: true }; }
+      if (isSchemaMismatchError(error) && POTS.includes(fn)) { console.warn('hall: updates/0113_garden_pots.sql has not been applied, no pots'); potless = true; return { off: true }; }
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0063_garden.sql has not been applied, no garden'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
       if (/^2[23]...$/.test(String(error.code))) return { refused: true };
@@ -418,7 +418,7 @@
   }
 
   // ---------- in pots (js/hall-garden-plan.js, POTS) ----------
-  // Asks nobody: 0112 switches the option on itself.
+  // Asks nobody: 0113 switches the option on itself.
   function hasPots(s) { return !!s && s.gardenPots === true && s.gardenEnabled === true && !absent && !potless; }
   let box = null, boxing = null; const WHY_POT = ['full', 'notmine', 'off', 'signin', 'taken', 'place', 'planted'];       // box: { by, at, max, pots }
   function boxed(d, by) { if (by !== me.id || !d || !Array.isArray(d.pots)) return; box = { by, at: Date.now(), max: whole(d.max, 1, 1000, 10), pots: d.pots.map(toPotted).filter(Boolean) }; }

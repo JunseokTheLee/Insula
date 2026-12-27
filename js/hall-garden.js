@@ -353,9 +353,10 @@
         } else {
           await done; if (here !== turn) return; const why = r.ok ? 'planted' : r.reason; await zoneAnew(); if (here !== turn) return;
           // Planted after all, and only the answer was lost.
-          if (why === 'error' && list.some(k => k.id === p.id && k.plot === n)) { mineNow = null; D.pots(true); if (F) F.load(true).then(() => { if (here === turn) hang(); }); say(tr('gardenReplanted'), 6); return; }
-          say(tr({ taken: 'gardenPotTaken', place: 'gardenPotNoPlace', planted: 'gardenPotMoved', notmine: 'gardenPotMoved', off: 'gardenPotOff', signin: 'gardenPotOff' }[why] || 'gardenPotFailed'), 6);
-          if (/^(taken|place|error)$/.test(why)) { pouring = false; carrying(p); }
+          const stands = why === 'error' && list.some(k => k.id === p.id && k.plot === n);
+          if (stands) { mineNow = null; net().act({ type: 'pot', zone, plot: n, plant: p.id }); D.pots(true); if (F) F.load(true).then(() => { if (here === turn) hang(); }); say(tr('gardenReplanted'), 6); }
+          else say(tr({ taken: 'gardenPotTaken', place: 'gardenPotNoPlace', planted: 'gardenPotMoved', notmine: 'gardenPotMoved', off: 'gardenPotOff', signin: 'gardenPotOff' }[why] || 'gardenPotFailed'), 6);
+          if (!stands && /^(taken|place|error)$/.test(why)) { pouring = false; carrying(p); }
         }
       } catch (e) { console.error('garden replant error:', e); } finally { setting = false; if (here === turn) pouring = false; }
       if (!carry && paint.full && !village()) plan(true); show();
@@ -387,11 +388,15 @@
     // ---------- the card of a plant, and its artworks ----------
     async function open(plant) {
       endTrip(); h.cover(); plant = veiled(plant); card = { plant, works: null }; ui.card({ plant, works: null }); const mine = card;
-      const r = await D.card(plant.id); if (card !== mine) return;
+      const here = turn, r = await D.card(plant.id); if (card !== mine) return;
       const ids = r && r.ok ? r.works.map(String) : []; card.works = ids.map(k => h.workOf(k)).filter(Boolean);
       if (r && r.ok && r.plant) card.plant = veiled(r.plant); card.failed = !r || !r.ok; card.read = true; showCard();
-      // Gone from here since I last heard?
-      if (card.failed) D.seek(card.plant.id).then(s => { if (s.ok && zone && (!s.plant || s.plant.zone !== zone) && list.includes(mine.plant)) { if (card === mine) ui.card(null); mineNow = null; off(mine.plant.id); } });
+      // Gone from here since I last heard, into a pot or to another place?
+      const elsewhere = now => {
+        if (here !== turn || (now && now.zone === zone && now.plot === plant.plot) || !list.some(k => k.id === plant.id && k.plot === plant.plot)) return false;
+        if (card === mine) ui.card(null); mineNow = null; off(plant.id); if (now && now.zone === zone) up(veiled(now), now.colors, true); return true;
+      };
+      if (card.failed) D.seek(plant.id).then(s => { if (s.ok) elsewhere(s.plant); }); else if (r.plant && elsewhere(r.plant)) return;
       if (card.plant.mine && potsOn()) D.pots().then(() => { if (card === mine) showCard(); });
       // Whether its owner has an atelier I may see (js/hall-atelier.js): a button more, a moment later.
       const owner = card.plant.owner && card.plant.owner.id; if (h.mayVisit && !card.plant.mine && owner && await h.mayVisit(owner) && card === mine) { card.visit = true; showCard(); }

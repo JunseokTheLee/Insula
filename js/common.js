@@ -892,7 +892,7 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   gardenFruitEnabled: false,
   gardenFruitRefill: false, // paint on a grown plant that has been picked: the next ones at once (updates/0072_garden_refill.sql)
   gardenTendEnabled: false, // a grown plant takes paint at any time, a small wild flower stays (updates/0076_garden_tend.sql)
-  gardenPots: false,       // a plant of mine can be lifted into a pot and planted again (updates/0112_garden_pots.sql switches it on)
+  gardenPots: false,       // a plant of mine can be lifted into a pot and planted again (updates/0113_garden_pots.sql switches it on)
   gardenPotsMax: 10,       // so many one may keep; the database reads it
   gardenFruitHours: 24,    // from picking them to the next ones
   fruitWelcome: 0,         // so many are given to every member once (0: none); updates/0100_fruit_welcome.sql sets it to 100, and decides
@@ -952,6 +952,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   catGuestTreats: false,
   // …and 0107_cat_photos.sql this: my cat on the polaroids of me, when it is with me.
   catPhotos: false,
+  // …and 0112_photo_cats.sql this: whichever other cats are there, on photos taken in ateliers too. (Anywhere else they need no SQL.)
+  atelierPhotoCats: false,
   catTreats: 5,
   catTreatsPerDay: 3,
   catWalkGifts: 2,
