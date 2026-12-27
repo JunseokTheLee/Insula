@@ -112,6 +112,12 @@
 }
 .hallj-got li > .hi{font-size:62px;}
 .hallj-got .h-badge{position:absolute;top:-7px;right:-4px;}
+/* Up to ten and more: what was kept for a guest comes with the welcome present. The button stays in sight whatever happens. */
+.hallj .hallj-got[data-n="many"]{gap:8px;padding-inline:0;} .hallj .hallj-got[data-n="many"] li{flex-basis:calc(25% - 6px);padding:7px 3px 8px;border-radius:19px;font-size:13.5px;line-height:1.2;} .hallj:lang(en) .hallj-got[data-n="many"] li{font-size:12.5px;}
+.hallj-got[data-n="many"] .hallu-item{margin:-9px;transform:scale(.76);} .hallj-got[data-n="many"] li > .hi{font-size:52px;}
+.hallj[data-fit~="1"] .hallj-got[data-n="many"]{gap:8px;} .hallj[data-fit~="1"] .hallj-got[data-n="many"] li{padding:6px 2px 7px;font-size:13px;} .hallj[data-fit~="1"]:lang(en) .hallj-got[data-n="many"] li{font-size:12px;} .hallj[data-fit~="3"] .hallj-got[data-n="many"] li{padding-block:4px 5px;}
+.hallj-card:has([data-n="many"]) .hallj-ends{position:sticky;bottom:0;z-index:1;justify-content:center;width:100%;max-width:none;padding-top:8px;background:var(--h-cream);box-shadow:0 44px 0 var(--h-cream);}      /* the shadow: the sheet's own edge below it */
+.hallj[data-fit~="2"] .hallj-card:has([data-n="many"]) .hallj-ends:has(> :nth-child(2)){grid-template-columns:repeat(2,minmax(0,220px));max-width:none;}
 .hallj-got[data-n="1"] li{flex-basis:190px;max-width:190px;} .hallj-got:is([data-n="3"],[data-n="5"]) li{flex-basis:calc(33.3% - 8px);padding-inline:6px;font-size:15px;}
 .hallj-ok{min-width:min(240px,100%);} .hallj-ends{display:grid;gap:12px;max-width:100%;}
 .hallj-use{display:block;margin-top:5px;text-wrap:balance;}
@@ -156,7 +162,7 @@
   .hallj:not([data-ask="look"]) .hallp-sheet{width:min(760px,calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:calc(100% - 24px);margin-inline:auto;}
   .hallj:not([data-ask="look"],[data-ask="gift"]) .hallj-card{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:center;}
   .hallj:not([data-ask="look"]) .hallj-act{grid-template-columns:minmax(0,1fr);} .hallj:not([data-ask="look"]) .hallj-go{gap:10px;padding-inline:18px;font-size:16px;}
-  .hallj[data-ask="gift"] .hallj-got li{flex-basis:calc(25% - 9px);} .hallj[data-ask="gift"] .hallj-got[data-n="5"] li{flex-basis:calc(20% - 10px);}
+  .hallj[data-ask="gift"] .hallj-got li{flex-basis:calc(25% - 9px);} .hallj[data-ask="gift"] .hallj-got:is([data-n="5"],[data-n="many"]) li{flex-basis:calc(20% - 10px);}
 }
 @media (max-width:374px){ .hallj .hallp-head h2{font-size:21px;} .hallj-text{font-size:15px;} .hallj-offer{font-size:14.5px;} .hallj-got li{padding-inline:4px;} }
 @media (min-width:700px){

@@ -1455,6 +1455,10 @@ html[lang] .item-reward .item-reward-hint{font-family:'Pretendard','Noto Sans KR
 .item-reward-pic>*{animation:item-reward-in .55s cubic-bezier(.34,1.56,.64,1) both;}
 .item-reward-kicker{display:inline-block;margin:0 0 6px;padding:4px 13px 2px;border-radius:999px;background:#ffb7a4;font-size:14.500px;line-height:1.4;transform:rotate(-1.500deg);word-break:keep-all;}
 .item-reward-name{margin:0 0 4px;font-size:25px;line-height:1.25;word-break:keep-all;}
+/* Those that were kept before it (js/item-reward.js): small, in one row. */
+.item-reward-row{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 5px;padding:0;list-style:none;} .item-reward-row li{display:grid;place-items:center;width:33px;height:33px;border-radius:11px;background:#ffe9ae;}
+.item-reward-row li[data-slot="face"]{background:#cde9f3;} .item-reward-row li[data-slot="neck"]{background:#ffd6d3;} .item-reward-row li[data-slot="waist"]{background:#ffddb5;} .item-reward-row li[data-slot="back"]{background:#ffcdb8;}
+.item-reward-row li:is([data-slot="bracelet"],[data-slot="watch"],[data-slot="hands"]){background:#cfecd2;}
 .item-reward-hint{margin:0;font-size:13.500px;line-height:1.55;color:#86664f;word-break:keep-all;}
 .item-reward-plus{display:flex;align-items:center;gap:7px;margin:9px 0 0;font-size:15.5px;line-height:1.35;word-break:keep-all;text-align:left;text-wrap:balance;} .item-reward-plus .hi{flex:none;font-size:26px;}
 .item-reward-link{
@@ -1474,7 +1478,8 @@ button.item-reward-link{border:0;cursor:pointer;}
 }
 /* A narrow phone: beside the picture the button's words would break apart. */
 @media (max-width:380px){
-  .item-reward{flex-direction:column;gap:14px;text-align:center;} .item-reward-plus{justify-content:center;}
+  .item-reward{flex-direction:column;gap:14px;text-align:center;} :is(.item-reward-plus,.item-reward-row){justify-content:center;}
+  .item-reward:has(.item-reward-row) .item-reward-pic{width:76px;height:76px;} .item-reward:has(.item-reward-row) .item-reward-pic > *{zoom:.82;} .item-reward:has(.item-reward-row) .item-reward-pic::before{inset:-14px;}      /* (the row's own height is saved here) */
   .item-reward:has([data-slot="done"],[data-slot="fruit"]){flex-direction:row;gap:12px;text-align:left;}      /* no button in it, and it comes after every round */
 }
 @media (prefers-reduced-motion:reduce){.item-reward-pic>*,.item-reward-pic::before{animation:none;}}

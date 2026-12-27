@@ -48,7 +48,7 @@
 .mini-card strong{display:block;--font:var(--h-cute);font-weight:400;font-size:22px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere;}
 .mini-by{display:block;margin-top:3px;font-size:15px;line-height:1.5;color:var(--h-ink-2);word-break:keep-all;}
 .mini-stars{display:flex;justify-content:center;gap:4px;margin:8px 0 0;font-size:37px;}
-.mini-card .item-reward{margin:14px 0 0;padding:14px;gap:12px;box-shadow:none;background:var(--h-cream);}
+.mini-card .item-reward{margin:14px auto 0;padding:14px;gap:12px;box-shadow:none;background:var(--h-cream);} .mini-card .item-reward-pic::before{inset:-11px;}      /* its dots end where the words begin */
 .mini-card .item-reward-pic{width:92px;height:92px;}
 .mini-card .item-reward:not(:has(.item-reward-pic)){order:1;margin-top:18px;}      /* only the line for a guest: below the buttons */
 .mini-card > .h-btn{margin-top:12px;} .mini-card > [data-next]{min-height:56px;margin-top:18px;font-size:20px;}

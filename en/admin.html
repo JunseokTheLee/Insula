@@ -543,6 +543,10 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="guestGift" disabled> <strong>Keep a gift for guests</strong> &mdash; a guest who finishes a mini game is shown one thing to wear, and gets it on signing up. Once per account, and never a special item. Applying <code>0090 guest_join</code> on the "DB updates" tab switches this on.</label>
               </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGuestGiftMax"><strong>Most gifts kept</strong> &mdash; every game a guest finishes keeps one more item, all different, up to this many, and signing up brings all of them. At 1 it stays one, however many games. Applying <code>0104 guest_gifts</code> sets this to 5; before that, only one is kept whatever it says here. <em>(default: 1)</em></label>
+                <div class="admin-range"><input id="adminGuestGiftMax" type="range" min="1" max="10" step="1" data-setting="guestGiftMax" disabled><output for="adminGuestGiftMax" data-setting-output="guestGiftMax">1</output></div>
+              </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="joinStats" disabled> <strong>Count what makes guests sign up</strong> &mdash; how often each invitation is seen, pressed and followed, for "What makes guests sign up" on the dashboard. It never says who. Applying <code>0090 guest_join</code> switches this on.</label>
               </div>

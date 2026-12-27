@@ -248,11 +248,11 @@
   async function present(gone) {
     if (!mine.ready) return;
     // What was kept for them while they were a guest comes in the same parcel (js/guest.js).
-    const kept = window.Guest ? await Guest.collect() : null, r = gift() && H.data.welcome ? await H.data.welcome() : null;
-    const items = [...(kept ? [kept] : []), ...(r && r.ok ? r.items : [])]; if (!items.length || gone()) return;
+    const kept = [].concat((window.Guest && await Guest.collect()) || []), r = gift() && H.data.welcome ? await H.data.welcome() : null;
+    const items = [...kept, ...(r && r.ok ? r.items : [])]; if (!items.length || gone()) return;
     for (const { key, qty } of items) mine.items.set(key, (mine.items.get(key) || 0) + qty);
     await calm(); if (gone()) return;
-    cover(); await toAtelier(await join.gift(items, { kept: !!kept, ...fruitCard() }));
+    cover(); await toAtelier(await join.gift(items, { kept: kept.length, ...fruitCard() }));
   }
 
   // The Christmas present (js/hall-xmas.js), after the welcome present. It is told that it has been seen once the card

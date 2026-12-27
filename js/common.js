@@ -843,6 +843,9 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // For guests (js/guest.js); updates/0090_guest_join.sql switches both on.
   // A thing to wear is kept for whoever finishes a game without an account…
   guestGift: false,
+  // …one more with every game, up to so many (1 to 10). 1: as it was before
+  // updates/0104_guest_gifts.sql, which sets it to 5 and reads it as well.
+  guestGiftMax: 1,
   // …and how often each invitation to sign in is seen, pressed and followed.
   joinStats: false,
   // Presents: to somebody close by, and to an artist in their own room

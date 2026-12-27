@@ -1,21 +1,26 @@
 // From guest to member (2026-12-26), on every page, right after js/auth.js:
 // what a visitor who is not signed in would lose on the way, and which
 // invitation to sign in works. Needs supabase-client.js, i18n, common.js and
-// auth.js. Its database side is supabase/updates/0090_guest_join.sql.
+// auth.js. Its database side is supabase/updates/0090_guest_join.sql and
+// 0104_guest_gifts.sql.
 //
 // 1. INSIDE ANOTHER APP. Google refuses to sign anybody in inside the browser
 //    of KakaoTalk, Instagram, NAVER and the like, and that is where whoever
 //    follows a link from there lands. Guest.app is that app, or null; pressing
 //    "Continue with Google" there brings up a window that opens this very page
 //    in the phone's own browser (Guest.outside). What that browser cannot know
-//    travels along in ?keep=: the kept gift, the paint for the garden, and
+//    travels along in ?keep=: the kept gifts, the paint for the garden, and
 //    what they were about to do.
 //    (The Weavo app is not one of them: it signs in by itself.)
 //
-// 2. A KEPT GIFT. Guest.gift() -> Promise<key | null>: something to wear that
-//    is kept in this browser for whoever signs up; the same one every time.
-//    Guest.collect() -> Promise<{ key, qty } | null>: signed in, it is theirs.
-//    The database decides; it gives one to an account, once.
+// 2. KEPT GIFTS. Guest.gifts() -> Promise<{ keys, max } | null>, asked once for
+//    each finished game: things to wear that are kept in this browser for
+//    whoever signs up, one more every time, the newest last. max: so many can
+//    be kept (the site option guestGiftMax), or 0 when no more will come.
+//    Guest.collect() -> Promise<[{ key, qty }] | null>: signed in, they are
+//    theirs. The database decides; it gives them to an account once.
+//    While guestGiftMax is 1 (0104 has not been applied) it is one gift, and
+//    the same one every time.
 //
 // 3. WHICH INVITATION WORKS. Guest.shown(kind) an invitation is on the screen,
 //    Guest.pressed() its button has been pressed, and a new account that comes
@@ -27,11 +32,16 @@
 window.Guest = (() => {
   const GIFT = 'weavo.guest.gift', FROM = 'weavo.guest.from', MEMBER = 'weavo.guest.member', PAINT = 'weavo.garden.paint';
   const KINDS = ['top', 'other', 'game', 'inapp', 'hello', 'flower', 'view', 'garden', 'atelier', 'polaroid', 'letter', 'look', 'present', 'snack', 'cat', 'items', 'photo', 'lot', 'claim'];
-  const DAYS = 3 * 86400000, KEY = /^[a-z][a-z0-9_]{1,40}$/;
+  const DAYS = 3 * 86400000, KEY = /^[a-z][a-z0-9_]{1,40}$/, MOST = 10;      // MOST: as in the database, whatever the option says
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
   const keep = (key, value) => { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } };
   const plain = kind => (KINDS.includes(kind) ? kind : /^view/.test(kind) ? 'view' : 'other');
   const complete = () => !!(me.id && me.username && me.countryId);
+  // The kept gifts as they lie in this browser: { key, keys }, or { key } from before there were several. key goes on being
+  // written, the first of them: a page that has been open since then reads that.
+  const only = keys => [...new Set(keys.filter(k => typeof k === 'string' && KEY.test(k)))].slice(0, MOST);
+  const stored = () => { const g = read(GIFT); return g ? only(Array.isArray(g.keys) ? g.keys : [g.key]) : []; };
+  const store = keys => { const k = only(keys); keep(GIFT, k.length ? { key: k[0], keys: k } : null); };
 
   // ---------- 1. inside another app ----------
   const UA = navigator.userAgent, IOS = /iPhone|iPad|iPod/.test(UA), ANDROID = /Android/.test(UA);
@@ -51,8 +61,8 @@ window.Guest = (() => {
   function address() {
     let to = '', going = null;
     try { const r = typeof window.signInReturn === 'function' ? window.signInReturn() || {} : {}; to = r.to || ''; going = r.want || null; } catch (e) { console.error('guest address error:', e); }
-    const u = new URL(to || location.pathname + location.search + location.hash, location.origin), gift = read(GIFT), paint = read(PAINT), bag = { k: now };
-    if (gift && KEY.test(gift.key)) bag.g = gift.key;
+    const u = new URL(to || location.pathname + location.search + location.hash, location.origin), gifts = stored(), paint = read(PAINT), bag = { k: now };
+    if (gifts.length) bag.g = gifts.length > 1 ? gifts : gifts[0];
     if (going && typeof going.kind === 'string') bag.w = { kind: going.kind, work: going.work, plot: going.plot };
     if (Array.isArray(paint) && paint.length) bag.p = paint.slice(0, 12);
     u.searchParams.set('keep', pack(bag));
@@ -60,6 +70,7 @@ window.Guest = (() => {
   }
   // …and arriving there. Whoever wrote the address may have written anything:
   // the kinds are known ones, and the garden looks over its paint by itself.
+  // The gifts (one key, or several) join those that are kept here already.
   let opened = null;
   (function arrive() {
     const q = new URLSearchParams(location.search), bag = q.get('keep'); if (bag == null) return;
@@ -67,7 +78,7 @@ window.Guest = (() => {
     try { history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash); } catch (e) { /* it stays in the address */ }
     try {
       const b = unpack(bag.slice(0, 4000));
-      if (typeof b.g === 'string' && KEY.test(b.g) && !read(GIFT) && !read(MEMBER)) keep(GIFT, { key: b.g });
+      const came = only([].concat(b.g).slice(0, MOST)); if (came.length && !read(MEMBER)) store([...stored(), ...came]);
       if (Array.isArray(b.p) && !read(PAINT)) keep(PAINT, b.p.slice(0, 12));
       if (b.w && /^[a-zA-Z]{2,12}$/.test(b.w.kind)) want = { kind: b.w.kind, work: /^\d{1,12}$/.test(b.w.work) ? b.w.work : undefined, plot: Number.isInteger(b.w.plot) ? b.w.plot : undefined };
       opened = plain(b.k);
@@ -115,32 +126,48 @@ window.Guest = (() => {
     let ok = false; try { ok = document.execCommand('copy'); } catch (e) { /* no */ } t.remove(); return ok;
   }
 
-  // ---------- 2. the kept gift ----------
-  const kept = () => { const g = read(GIFT); return g && KEY.test(g.key) && window.hallItem && hallItem(g.key) ? g.key : null; };
-  async function gift() {
+  // ---------- 2. the kept gifts ----------
+  // Those that can be shown: known here, and of the kind that is kept (somebody may have made up the address they came by).
+  const fits = key => { const i = window.hallItem && hallItem(key); return !!i && i.slot !== 'snack' && i.slot !== 'cat' && i.key !== 'sprout' && !i.season; };
+  const kept = () => stored().filter(fits), most = s => Math.min(MOST, Math.max(1, Math.round(Number(s.guestGiftMax)) || 1));
+  let adding = Promise.resolve();                    // one after the other: each has to know what the one before has brought
+  const gifts = () => (adding = adding.then(oneMore, oneMore));
+  async function oneMore() {
     if (me.id || read(MEMBER)) return null;            // somebody here has an account: what is new is not promised to them
     const s = await getSiteSettings(); if (s.guestGift !== true || s.hallEnabled === false || s.hallItemsEnabled === false) return null;
-    if (kept()) return kept();
+    const max = most(s); let more = max > 1;
     // One this page has not heard of yet cannot be shown: another, then.
-    for (let i = 0; i < 3; i++) {
-      const { data, error } = await sb.rpc('guest_gift_pick'); if (error) { if (!isSchemaMismatchError(error)) console.error('guest_gift_pick error:', error); return null; }
-      if (typeof data !== 'string' || !data) return null;
-      if (hallItem(data)) { keep(GIFT, { key: data }); return kept(); }      // (null where nothing can be kept: then nothing is promised)
+    for (let i = 0; i < 3 && kept().length < max; i++) {
+      const { key, last } = await pick(kept(), max); if (last) more = false; if (!key) break;
+      if (fits(key) && !kept().includes(key)) { store([...kept(), key]); break; }      // (another tab may have brought some meanwhile)
     }
-    return null;
+    const keys = kept().slice(0, max);               // (none where nothing can be kept: then nothing is promised)
+    return keys.length ? { keys, max: more && keys.length < max ? max : 0 } : null;
+  }
+  // → { key, last }: one more, if there is an answer; last: another game would bring none.
+  async function pick(have, max) {
+    let r = max > 1 ? await sb.rpc('guest_gift_more', { p_have: have }) : null;
+    const old = !r || (!!r.error && isSchemaMismatchError(r.error)); if (old && !have.length) r = await sb.rpc('guest_gift_pick');
+    if (r.error) { if (!isSchemaMismatchError(r.error)) console.error('guest gift error:', r.error); return { key: null, last: old }; }
+    const key = typeof r.data === 'string' && r.data ? r.data : null; return { key, last: old || !key };
   }
   let collecting = null;
   function collect() {
     if (!complete() || !read(GIFT)) return Promise.resolve(null);
-    if (!collecting) collecting = claim().catch(e => { console.error('guest_gift_claim threw:', e); return null; }).finally(() => { collecting = null; });
+    if (!collecting) collecting = claim().catch(e => { console.error('guest gift claim threw:', e); return null; }).finally(() => { collecting = null; });
     return collecting;
   }
   async function claim() {
-    const g = read(GIFT), { data, error } = await sb.rpc('guest_gift_claim', { p_key: String(g.key) });
-    if (error) { if (!isSchemaMismatchError(error)) console.error('guest_gift_claim error:', error); return null; }      // it stays, for the next time
+    // An account is given this once. So several are never handed to the old function, which gives one, unless there is to be only one
+    // (0104 has been taken back); the new one keeps to the option by itself.
+    const keys = stored(), one = most(await getSiteSettings()) < 2; let r = null;
+    if (!one || keys.length > 1) r = await sb.rpc('guest_gifts_claim', { p_keys: keys });
+    if (!r || (r.error && isSchemaMismatchError(r.error) && (one || keys.length < 2))) r = await sb.rpc('guest_gift_claim', { p_key: keys[0] || '' });
+    const { data, error } = r;
+    if (error) { if (!isSchemaMismatchError(error)) console.error('guest gift claim error:', error); return null; }      // they stay, for the next time
     if (data && !data.ok && (data.reason === 'profile' || data.reason === 'off')) return null;
     keep(GIFT, null);
-    return data && data.ok ? { key: data.key, qty: data.qty || 1 } : null;
+    return data && data.ok ? (Array.isArray(data.items) ? data.items : [data]).map(i => ({ key: i.key, qty: i.qty || 1 })) : null;
   }
 
   // ---------- 3. which invitation works ----------
@@ -170,5 +197,5 @@ window.Guest = (() => {
   // Opened from another app in order to sign in: that window is what they expect.
   if (opened) Promise.resolve(window.authReady).then(() => { if (!me.id) { now = opened; openAuthModal(opened); } });
 
-  return { app, outside, gift, collect, shown, pressed, get want() { return me.id ? null : want; } };
+  return { app, outside, gifts, collect, shown, pressed, get want() { return me.id ? null : want; } };
 })();

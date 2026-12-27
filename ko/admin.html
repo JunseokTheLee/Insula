@@ -548,6 +548,10 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="guestGift" disabled> <strong>게임 선물 맡아 두기</strong> — 로그인하지 않고 미니 게임을 끝낸 손님에게 꾸미기 아이템 하나를 보여 주고, 가입하면 그 아이템을 줍니다. 계정마다 한 번이고 특별 아이템은 나오지 않습니다. "DB 업데이트" 탭에서 <code>0090 guest_join</code> 을 적용하면 저절로 켜집니다.</label>
               </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGuestGiftMax"><strong>맡아 두는 최대 개수</strong> — 게임을 한 판 끝낼 때마다 서로 다른 아이템이 하나씩 늘어나 이 개수까지 모이고, 가입하면 모두 받습니다. 1 이면 몇 판을 해도 하나입니다. <code>0104 guest_gifts</code> 를 적용하면 5 로 바뀌며, 적용하기 전에는 올려도 하나만 맡아 둡니다. <em>(기본: 1)</em></label>
+                <div class="admin-range"><input id="adminGuestGiftMax" type="range" min="1" max="10" step="1" data-setting="guestGiftMax" disabled><output for="adminGuestGiftMax" data-setting-output="guestGiftMax">1</output></div>
+              </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="joinStats" disabled> <strong>가입 효과 세기</strong> — 가입 권유마다 본 횟수·누른 횟수·가입 수를 세어 대시보드의 "가입 효과" 에 보여 줍니다. 누구인지는 남기지 않습니다. <code>0090 guest_join</code> 을 적용하면 저절로 켜집니다.</label>
               </div>

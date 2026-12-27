@@ -219,28 +219,29 @@
     // The present. Its sound is four rising notes, 0.2 s after it has begun
     // and 0.18 s apart (js/hall-sound.js): each thing comes with one
     // (css/hall-join.css).
-    // kept: one of them was kept for them while they were a guest (js/guest.js).
-    function gift(items, { kept = false, fruits = 0, use = '', go: leads = false } = {}) {
+    // kept: so many of them, the first ones, were kept for them while they were a guest (js/guest.js).
+    function gift(items, { kept = 0, fruits = 0, use = '', go: leads = false } = {}) {
       const got = (items || []).filter(i => i && i.key);
       if (!got.length && !fruits) { if (!shown && join.onClose) join.onClose(); return Promise.resolve(null); }
-      const list = make('ul', 'hallj-got'), card = make('div', 'hallj-card'), told = got.length ? tr(kept ? got.length > 1 ? 'hallGiftTextKept' : 'hallGiftTextOnlyKept' : 'hallGiftText') : use, words = make('p', 'h-text hallj-text', told); words.id = 'halljText';
+      const onlyKept = kept > 0 && got.length <= kept, all = got.length + (fruits ? 1 : 0), step = Math.min(1, 4 / all);       // step: however many they are, they come while the sound does
+      const list = make('ul', 'hallj-got'), card = make('div', 'hallj-card'), told = got.length ? tr(onlyKept ? 'hallGiftTextOnlyKept' : kept ? 'hallGiftTextKept' : 'hallGiftText') : use, words = make('p', 'h-text hallj-text', told); words.id = 'halljText';
       got.forEach(({ key, qty }, i) => {
         // Something this page has not heard of yet is still a present.
-        const known = window.hallItem(key), li = make('li'); li.style.setProperty('--i', i); if (known) li.dataset.slot = known.slot;
+        const known = window.hallItem(key), li = make('li'); li.style.setProperty('--i', i * step); if (known) li.dataset.slot = known.slot;
         li.append(known ? item(key, 76) : icon('gift'), make('span', 'hallj-name', window.hallItemName(key)));
         if (qty > 1) li.append(make('span', 'h-badge', `×${qty}`));
         list.append(li);
       });
       if (fruits) {
-        const li = make('li'); li.style.setProperty('--i', got.length); li.dataset.slot = 'fruit'; li.append(icon('fruit'), make('span', 'hallj-name', tr('gardenFruit')), make('span', 'h-badge', `×${fruits}`)); list.append(li);
+        const li = make('li'); li.style.setProperty('--i', got.length * step); li.dataset.slot = 'fruit'; li.append(icon('fruit'), make('span', 'hallj-name', tr('gardenFruit')), make('span', 'h-badge', `×${fruits}`)); list.append(li);
         if (got.length) words.append(make('span', 'hallj-use', use));
       }
-      list.dataset.n = Math.min(got.length + (fruits ? 1 : 0), 5);
+      list.dataset.n = all > 5 ? 'many' : all;
       const ends = make('div', 'hallj-ends'); ends.append(button({ cls: 'h-btn main hallj-ok', text: tr(got.length ? 'hallGiftOk' : 'fruitGiftOk') }, () => { sound.play('pop'); close(); }));
       if (fruits && leads) ends.append(button({ cls: 'h-btn hallj-ok', icon: 'home', text: tr('fruitGiftGo') }, () => { sound.play('pop'); close('atelier'); }));
       card.append(list, words, ends);
       word = null; providers = [];
-      const answered = show('gift', got.length ? tr(kept && got.length < 2 && !fruits ? 'itemKeptGot' : 'hallGiftTitle') : tr('fruitGiftTitle', { n: fruits }), card);
+      const answered = show('gift', got.length ? onlyKept && !fruits ? tr(got.length > 1 ? 'itemKeptGotMany' : 'itemKeptGot', { n: got.length }) : tr('hallGiftTitle') : tr('fruitGiftTitle', { n: fruits }), card);
       sound.play('gift');
       return answered;
     }

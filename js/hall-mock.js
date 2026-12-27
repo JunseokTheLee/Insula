@@ -13,6 +13,7 @@
 //   ?mock&present      two presents have arrived while I was away
 //   ?mock&new    somebody of whom nothing is known: as &poor, and with &garden no paint either
 //                (js/hall-guide.js asks them whether to show them around)
+//   ?mock&kept=5 so many gifts were kept for me while I was a guest (js/guest.js), and come with &gift and &fruitgift on one card
 //   ?mock&gift   the welcome present has not been given yet: Hall.data.welcome()
 //                hands out three snacks and one thing to wear, once per page
 //                (with &poor something new to wear). Without it: reason 'off'
@@ -128,7 +129,12 @@
     let treat = params.has('fruitgift') ? Number(params.get('fruitgift')) || 100 : 0, treated = 0;
     H.data.fruitGift = async () => { if (!treat || !settings.gardenFruitEnabled) return { ok: false, n: 0, have: null, reason: treat ? 'off' : 'already' }; const have = H.mockFruit({ add: treated ? 0 : treat }); treated++; return ok({ n: treat, have, reason: null }); };
     H.data.fruitGiftSeen = () => { treat = 0; };
-    let gift = params.has('gift');
+    let gift = params.has('gift'), keptGifts = params.has('kept') ? Math.min(10, Number(params.get('kept')) || 1) : 0;
+    if (window.Guest) Guest.collect = async () => {
+      if (!keptGifts || guest) return null;
+      const keys = window.HALL_ITEMS.filter(i => i.slot !== 'snack' && i.slot !== 'cat' && i.key !== 'sprout' && !i.season).map(i => [Math.random(), i.key]).sort((a, b) => a[0] - b[0]).slice(0, keptGifts).map(p => p[1]); keptGifts = 0;
+      return keys.map(key => ({ key, qty: 1 }));
+    };
     H.data.welcome = async () => {
       if (!gift) return { ok: false, items: [], reason: params.has('gift') ? 'already' : 'off' };
       gift = false;

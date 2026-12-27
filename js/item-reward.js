@@ -44,17 +44,26 @@ function itemRewardWelcomeFruits(s) {
   return s.hallEnabled !== false && s.gardenEnabled === true && s.gardenFruitEnabled === true ? Math.floor(Number(s.fruitWelcome)) || 0 : 0;
 }
 
-// The thing that is kept for a guest: got: they have signed up, and it is theirs now.
-// fruits: so many picture fruits come with signing up.
-function itemRewardKept(box, key, got = false, fruits = 0) {
+// The things that are kept for a guest, the newest last: that one large, those from
+// before in a row of small ones. got: they have signed up, and they are theirs now.
+// fruits: so many picture fruits come with signing up. max: the next game brings
+// one more, up to so many; 0: no more will come.
+function itemRewardKept(box, keys, got = false, fruits = 0, max = 0) {
+  const all = [].concat(keys), n = all.length, many = n > 1, key = all[n - 1];
   const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = hallItem(key).slot; pic.append(hallItemPic(key, innerWidth <= 640 ? 88 : 108));
   const body = document.createElement('div'), line = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; body.append(p); };
-  line('item-reward-kicker', tr(got ? 'itemKeptGot' : 'itemKept')); line('item-reward-name', hallItemName(key)); line('item-reward-hint', tr(got ? 'itemRewardWearHint' : 'itemKeptHint'));
+  line('item-reward-kicker', tr((got ? 'itemKeptGot' : 'itemKept') + (many ? 'Many' : ''), { n })); line('item-reward-name', hallItemName(key));
+  if (many) {
+    const row = document.createElement('ul'); row.className = 'item-reward-row';
+    for (const k of all.slice(0, -1)) { const li = document.createElement('li'); li.dataset.slot = hallItem(k).slot; li.title = hallItemName(k); li.setAttribute('aria-label', li.title); li.append(hallItemPic(k, 30)); row.append(li); }
+    body.append(row);
+  }
+  line('item-reward-hint', tr(got ? 'itemRewardWearHint' : max > n ? 'itemKeptNext' : many ? 'itemKeptAll' : 'itemKeptHint', { n, max }));
   if (fruits > 0 && !got) {
     line('item-reward-plus', tr('itemKeptFruits', { n: fruits }));
     const fruit = document.createElement('span'); fruit.className = 'hi hi-fruit'; fruit.setAttribute('aria-hidden', 'true'); body.lastChild.prepend(fruit);
   }
-  const go = document.createElement(got ? 'a' : 'button'); go.className = 'item-reward-link'; go.textContent = tr(got ? 'itemRewardWear' : 'itemKeptGo');
+  const go = document.createElement(got ? 'a' : 'button'); go.className = 'item-reward-link'; go.textContent = tr(got ? 'itemRewardWear' : many ? 'itemKeptGoAll' : 'itemKeptGo');
   if (got) go.href = `/${CURRENT_LANG}/hall?closet`; else { go.type = 'button'; go.onclick = () => openAuthModal('game'); }
   body.append(go); box.append(pic, body); box.hidden = false;
 }
@@ -74,9 +83,9 @@ async function showItemReward(box, claim) {
   if (!mine() || s.hallEnabled === false || s.hallItemsEnabled === false || !((s.miniRewardsPerDay ?? s.miniItemsPerDay) > 0)) return null;
 
   if (!claim) {
-    // One thing is kept for whoever signs up (js/guest.js); without that a line says what one would get.
-    const kept = window.Guest ? await Guest.gift().catch(() => null) : null; if (!mine()) return null;
-    if (kept) { itemRewardKept(box, kept, false, itemRewardWelcomeFruits(s)); return null; }
+    // Each game keeps one thing more for whoever signs up (js/guest.js); without that a line says what one would get.
+    const kept = window.Guest && Guest.gifts ? await Guest.gifts().catch(() => null) : null; if (!mine()) return null;
+    if (kept) { itemRewardKept(box, kept.keys, false, itemRewardWelcomeFruits(s), kept.max); return null; }
     const text = document.createElement('p'); text.className = 'item-reward-hint'; text.textContent = tr('itemRewardSignIn');
     const go = document.createElement('button'); go.type = 'button'; go.className = 'item-reward-link'; go.textContent = tr('signIn');
     go.onclick = () => openAuthModal('game');
