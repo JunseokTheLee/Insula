@@ -744,6 +744,13 @@ async function loadProfileView(userId) {
   editBtn.style.display = isOwner ? '' : 'none';
   editBtn.onclick = () => openEditProfileModal(profile);
 
+  // My own character as a photo on this device (js/auth.js). No hall, no character (site option).
+  const keepBtn = document.getElementById('profileKeepBtn');
+  if (keepBtn) {
+    keepBtn.style.display = 'none'; keepBtn.onclick = () => saveMyCharacter();
+    if (isOwner && window.SaveImage && SaveImage.can()) getSiteSettings().then(s => { if (pvView && pvView.isOwner && pvView.userId === userId && s.hallEnabled !== false) keepBtn.style.display = ''; });
+  }
+
   const uploadBtn = document.getElementById('profileUploadBtn');
   uploadBtn.style.display = isOwner ? '' : 'none';
   pvView = { userId, isOwner: !!isOwner, memberType: profile.member_type || '', hasArtwork: artwork.length > 0 };

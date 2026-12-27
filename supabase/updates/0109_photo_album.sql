@@ -35,15 +35,14 @@
 -- REFUSED without saying why ('error'): one of the two has blocked the other, an
 -- account without a user name, a scene that is none.
 --
--- Builds on 0066, 0070, 0085 (atelier_may), 0087 (what one wears), 0091. Two
+-- Builds on 0066, 0070, 0085 (atelier_may), 0087 (what one wears), 0091, 0107, 0108. Two
 -- functions are defined again here, each as it is in the file named but for what
 -- is said:
---   hall_open_presents   0091_atelier_gifts.sql: photos that have been handed over, too
+--   hall_open_presents   0108_admin_fruit_gift_member.sql: photos that have been handed over, too
 --   atelier_photos       0070_atelier.sql: the day a photo was taken, not hung
--- THIS FILE HAS THE NEWEST OF THEM. If any of 0066, 0067, 0069, 0070 or 0091 is
--- ever run again, this one has to be run after it.
--- The cat that is on it: cat_on_photo of the update cat_photos, whichever of the two comes
--- first. As long as that has not been applied photos have none.
+-- THIS FILE HAS THE NEWEST OF THEM. If any of 0066, 0067, 0069, 0070, 0091 or
+-- 0108 is ever run again, this one has to be run after it.
+-- The cat that is on it: cat_on_photo of 0107_cat_photos.sql.
 --
 -- IT SWITCHES ITSELF ON (§6): the site option hallPhotos, off until then — not if an
 -- admin has saved it before, "off" included. TO TAKE IT BACK: switch it off on the
@@ -82,9 +81,6 @@ create unique index if not exists photo_album_once_idx on public.photo_album (ow
 alter table public.atelier_photos add column if not exists root_id  bigint;
 alter table public.atelier_photos add column if not exists taken_at timestamptz;
 alter table public.atelier_photos add column if not exists by_host  boolean not null default false;
-
--- Fruits an admin has given (the update admin_fruit_gift_member adds this as well): hall_open_presents, §5, says so.
-alter table public.fruit_presents add column if not exists by_admin boolean not null default false;
 
 -- ── 2. What a scene may be ──────────────────────────────────────────────
 -- A missing key is a no.
@@ -186,7 +182,7 @@ begin
             order by x.n
             limit v_of) c));
   end if;
-  -- My cat (the update cat_photos). That function counts from the corner of a room, a scene of v 2 from the middle of the world.
+  -- My cat (0107). That function counts from the corner of a room, a scene of v 2 from the middle of the world.
   v_cat := p_scene -> 'cat';
   if jsonb_typeof(v_cat) = 'object' and to_regprocedure('public.cat_on_photo(uuid, jsonb, numeric, numeric)') is not null then
     if v_two and jsonb_typeof(v_cat -> 'x') = 'number' and jsonb_typeof(v_cat -> 'z') = 'number' then
@@ -547,7 +543,7 @@ $fn$;
 revoke execute on function public.atelier_photos(uuid, boolean) from public;
 grant execute on function public.atelier_photos(uuid, boolean) to anon, authenticated;
 
--- (As 0091 has it, what an admin has given, and the photos: { key: 'photo', by, at, from, photo }. They are in my
+-- (As 0108 has it, and the photos: { key: 'photo', by, at, from, photo }. They are in my
 -- album already; a page from before this file leaves them out of the card.)
 create or replace function public.hall_open_presents()
 returns jsonb
@@ -584,7 +580,7 @@ begin
        order by t.at, t.id
        limit 20
      )
-    returning g.id, g.qty, g.by_atelier, g.by_admin, g.at, g.from_id
+    returning g.id, g.qty, g.by_atelier, g.by_admin, g.by_near, g.at, g.from_id
   ), photos as (
     update public.photo_album g
        set seen_at = now()
@@ -602,7 +598,7 @@ begin
     select t.id, t.at, jsonb_build_object('key', t.item_key, 'by', case when t.by_atelier then 'atelier' when t.by_room then 'room' else 'near' end, 'at', t.at, 'from', t.from_id) as gift
     from things t
     union all
-    select f.id, f.at, jsonb_build_object('key', 'fruit', 'n', f.qty, 'by', case when f.by_admin then 'admin' when f.by_atelier then 'atelier' else 'room' end, 'at', f.at, 'from', f.from_id)
+    select f.id, f.at, jsonb_build_object('key', 'fruit', 'n', f.qty, 'by', case when f.by_admin then 'admin' when f.by_near then 'near' when f.by_atelier then 'atelier' else 'room' end, 'at', f.at, 'from', f.from_id)
     from fruits f
     union all
     select a.id, a.got_at, jsonb_build_object('key', 'photo', 'by', case when a.by_atelier then 'atelier' else 'near' end, 'at', a.got_at, 'from', a.by_id, 'photo', a.told)

@@ -1,9 +1,9 @@
 // The database of the photo album, played in memory: local development only,
 // loaded by js/hall-mock.js for /ko/hall?mock and never on the real site. The
-// rules are those of supabase/updates/0106_photo_album.sql.
+// rules are those of supabase/updates/0109_photo_album.sql.
 //   ?mock                 an album with three photos of mine and one from bot-0
 //   &photos=0             nothing in it yet; =30 so many (every fourth from a stroller); =full  a hundred
-//   &nophotos             as before 0106, or with the option off
+//   &nophotos             as before 0109, or with the option off
 //   &photos=today         no more can be taken today; =many  no more handed over today; =lost  every second answer does not come
 //   &present=photo        bot-0 has given me one, bot-1 left one in my atelier: the card on arriving
 //   &words                everybody has a very long name (js/hall-mock.js)

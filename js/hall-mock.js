@@ -23,6 +23,8 @@
 //   ?mock&xmas   it is Christmas (js/hall-xmas.js): the tree in the garden (&garden&room=garden), one present that waits
 //                for me, and every game I finish on a pad of the garden gives something of Christmas; &xmas=over: it
 //                was, until the 6th. Without it there is no Christmas, whatever the site options say
+//                Hall.mockWalker('bot-0').put({ x, z, yaw, seat }) makes one stand there for good; Hall.mockAway puts those the
+//                admin's list (&admin) has in other rooms somewhere else (js/hall-seek.js)
 //   ?mock&words  what artists may write about themselves, at its longest: in
 //                turn an English name and an English bio, the name alone, the
 //                bio alone, neither (they are seen on /en); every bio in the
@@ -70,7 +72,7 @@
 //                      Hall.mockMate('bot-1', 'spin') makes that one's do a trick. Nothing is kept: a new page begins anew
 //                      &cat=new: no cat and no treats for one, my first will bring some (updates/0102_cat_first_treats.sql); &cat=wild&first: I had one before
 //                      there were any, they come now; &first=lost: and the first answer that says so never arrives
-//                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied.
+//                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied; &nocatphotos: 0107 has not been.
 //                      Hall.mockTreat('bot-1') and Hall.mockTreat('bot-1', null): a stroller here gives the cat of this atelier a treat, or strokes it
 //   ?mock&garden&activity    activity levels (js/hall-activity-data.js), on wherever there is a garden with fruits: I am on level 3 and 12 points are
 //                      missing; =up: seconds after I have come in I rise. &noactivity: there are none; &new: level 1. window.Hall.mockPoints(60)
@@ -95,7 +97,7 @@
     const ateliers = !!H.atelierPlan && (params.has('atelier') || (settings.gardenEnabled && !params.has('novillage')) || /^atelier/.test(params.get('room') || ''));
     settings.villageEnabled = H.mockLots = !!settings.gardenEnabled && ateliers && !!H.village && !params.has('nolots');
     settings.yardEnabled = H.mockYards = !!H.mockLots && !!H.yard && !params.has('noyard');
-    settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats'); settings.catGuestTreats = settings.catsEnabled && !params.has('nocatguest');
+    settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats'); settings.catGuestTreats = settings.catsEnabled && !params.has('nocatguest'); settings.catPhotos = settings.catsEnabled && !params.has('nocatphotos');
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
     settings.activityEnabled = H.mockActivity = !!settings.gardenFruitEnabled && !params.has('noactivity'); if (H.mockActivity) startActivity(params, () => me.id, fresh);
     if (ateliers) {
@@ -214,10 +216,15 @@
       // What a snack is doing to me, for the other tab; and to make one do it to a stroller, as if I had come in later.
       const spell = () => { const m = magic(id); return m ? { magic: { key: m.key, other: m.other, left: m.left, mate: m.mate } } : {}; };
       H.mockMagic = (who, key, { other = null, mate = null, left = 300 } = {}) => { const w = walkers.find(b => b.id === who); if (w) w.magic({ key, other, mate, left }); };
+      // Those who are elsewhere in the hall. Hall.mockAway('bot-41', room id | null, unseen): from now on there (null: in no room), and not to be seen there; without a room: gone.
+      let told = false; const lone = new Map(), hides = new Set(); H.mockAway = (who, at, unseen = false) => { told = true; const i = walkers.findIndex(w => w.id === who); if (i >= 0) { walkers.splice(i, 1); on.gone(who); } if (at === undefined) lone.delete(who); else lone.set(who, at); if (unseen) hides.add(who); else hides.delete(who); };
       H.mockAct = on.act; H.mockWalker = id => walkers.find(w => w.id === id);
       const net = {
         online: true, get count() { return 1 + seen.size + walkers.length; }, get heads() { return this.count + (bots ? 3 : 0); },
-        async whereabouts(ids) { await new Promise(r => setTimeout(r, 900)); const other = ids.filter(i => i !== room); return new Map([[id, room], ...[...seen.keys(), ...walkers.map(w => w.id)].map(i => [i, room]), ...(bots ? [['bot-41', other[0] || null], ['bot-42', other[other.length - 1] || null], ['bot-43', null]] : [])]); },
+        async whereabouts(ids) {
+          await new Promise(r => setTimeout(r, 900)); const other = ids.filter(i => i !== room); if (bots && !told) { told = true; for (const [w, r] of [['bot-41', other[0] || null], ['bot-42', other[other.length - 1] || null], ['bot-43', null]]) if (!lone.has(w)) lone.set(w, r); }
+          return new Map([[id, room], ...[...where].map(([i, r]) => [i, ids.includes(r) ? r : null]), ...lone, ...[...seen.keys(), ...walkers.map(w => w.id)].map(i => [i, room])]);
+        },
         async inside(ids) {
           await new Promise(r => setTimeout(r, 400)); const found = new Map(); if (!room) return found;
           const turns = Math.floor(Date.now() / 20000), tabs = id => [...where.values()].filter(r => r === id).length;
@@ -225,7 +232,7 @@
         },
         join(r, s) {
           room = r.id; state = s; sent = ''; seen.clear(); walkers = []; clearInterval(timer);
-          setTimeout(() => { if (room === r.id) { for (let i = 0; i < bots; i++) walkers.push(bot(i)); on.status(true, net.count); } }, 600);
+          setTimeout(() => { if (room === r.id) { for (let i = 0; i < bots; i++) walkers.push(bot(i)); for (const [who, at] of lone) if (at === r.id && !hides.has(who)) walkers.push(bot(Number(who.slice(4)))); on.status(true, net.count); } }, 600);
           timer = setInterval(() => walkers.forEach(w => w.think()), 400); post({ hello: true, ...s, ...spell() });
         },
         leave() { if (room) post({ bye: true }); room = null; clearInterval(timer); walkers = []; seen.clear(); },
@@ -255,6 +262,7 @@
         };
         const b = { id: `bot-${i}`, path: [], wait: Math.random() * 4, end: null };
         const tell = isNew => on.peer(b.id, { ...s }, !!isNew); tell(true);
+        b.put = o => { Object.assign(s, { seat: null, vx: 0, vz: 0 }, o); b.path = []; b.wait = 1e9; tell(true); };      // stands there from now on
         b.magic = m => on.peer(b.id, { ...s, magic: m }, false);
         b.treat = key => { if (b.path.length) return; s.eat = key; b.wait = Math.max(b.wait, H.MEAL + 6); tell(); setTimeout(() => { s.eat = null; tell(); }, H.MEAL * 1000); };
         b.think = () => {
@@ -311,6 +319,11 @@
     if (/^(small|mine|all)$/.test(how)) c = { ...fresh(how === 'small' ? 'white' : 'cheese'), treats: need(), pets: P.NEED.pets, trusted: true };
     if (how === 'mine') Object.assign(c, { name: 'nabi', care: 40, walks: 4, own: ['bell', 'tag', 'ribbon'], wear: { neck: 'bell' } });
     if (how === 'all') Object.assign(c, { name: 'nabi', care: 999, walks: 200, own: P.WEAR.map(w => w.key), wear: { neck: 'ribbon', head: 'beret', back: 'beewings' } });
+    // What 0107 puts on a polaroid: of my cat as it is now, and of what was asked only how it sits, inside the room.
+    H.mockCatPhoto = (k, { w, d }) => {
+      if (!settings.catPhotos || !c || !c.name || !k || typeof k !== 'object' || !['sit', 'stand', 'held'].includes(k.pose)) return null; const it = { kind: c.kind, wear: { ...c.wear }, pose: k.pose }; if (k.pose === 'held') return it;
+      const n = v => typeof v === 'number' && Number.isFinite(v), r = v => Math.round(v * 1000) / 1000; return n(k.x) && n(k.z) && n(k.yaw) && k.x >= 0 && k.x <= w && k.z >= 0 && k.z <= d && Math.abs(k.yaw) <= 7 ? { ...it, x: r(k.x), z: r(k.z), yaw: r(k.yaw) } : null;
+    };
     H.mockCat = o => { if (c) Object.assign(c, o); return c; };
     H.mockMate = (from, key) => H.mockAct(from, { type: 'mate', do: key });
     H.mockTreat = (from, key = 'cat_fish') => { const r = window.__hall.room; H.mockAct(from, { type: key ? 'cat' : 'pet', cat: r.mine ? myId() : r.owner.id, key, at: Date.now() }); };

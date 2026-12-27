@@ -99,6 +99,7 @@
 //                                where it was hit; and { kind: 'board' }
 //   world.cats = []              the cats in the room, { x, y, z } each: what a tap may hit besides
 //   world.onTap = (hit, event) => {}   a tap or click on the scene that was not a drag
+//   world.catsWide = cat => bool       may a finger just beside this one mean the cat? (Not while the floor itself is what is pressed.)
 //   world.walk()                 { x, z, run } the direction being steered, in world space, length 0..1
 //   world.follow({ x, z, yaw, moving, seated, petting, along, keep }, dt)   keeps the camera on my doll; dragging
 //                                turns the camera all the way round it. petting: { x, z } the cat I am stroking
@@ -163,6 +164,7 @@
   const PIC = { gap: 0.64, h: 2.5, area: 5.6, y: 2.24, low: 0.95, mat: 0.095, rim: 0.075 };
   const DOOR = { w: 1.5, spring: 1.75, deep: 1.25 };
   const STAND = { out: 2.05, left: 0.25 };                             // where one stands to look at a picture
+  const FINGER = 24;                                                   // px about a cat that count as the cat
   const KEEP = 0.15;                                                   // frames and skirting: bodies stay this much further from a wall
   const PAD = 0.038;                                                   // a seat's cushion rises this much above the wood
   const SEAT_GAP = 0.76, MAX_DOORS = 8, FRONT = 2, DOOR_BERTH = 1.02;
@@ -1751,10 +1753,21 @@
       // A cat is a ball about its middle. Without this a tap on one would mean the floor or the wall behind it.
       for (const c of world.cats) {
         const x = c.x - o.x, y = c.y + 0.17 - o.y, z = c.z - o.z, along = x * v.x + y * v.y + z * v.z, in2 = 0.28 * 0.28 - (x * x + y * y + z * z - along * along);
-        if (in2 >= 0) take(along - Math.sqrt(in2), { kind: 'cat', cat: c });
+        if (in2 < 0) continue; const t = along - Math.sqrt(in2);
+        // Furniture is taken by a box about it, larger than what is seen of it: the cat one sees past its edge is still the one that is meant.
+        if (hit && t > near && /^(thing|yard-thing|seat)$/.test(hit.kind) && (!world.catsWide || world.catsWide(c)) && (hit.kind === 'thing' && p.land.covers ? !p.land.covers(caster, t) : t - near < 0.5)) near = t + 0.001;
+        take(t, { kind: 'cat', cat: c });
       }
       if (p.land && world.plants) { const k = world.plants.pick(o, v); if (k && k.plant) take(k.t, { kind: 'plant', plant: k.plant }); }
       if (v.y < -1e-4) { const t = -o.y / v.y, x = o.x + v.x * t, z = o.z + v.z * t; if (Math.abs(x) < p.W / 2 && Math.abs(z) < p.D / 2) take(t, freeLot(x, z) || { kind: 'floor', x, z }); }
+      // Far off a cat is smaller than a fingertip: on the bare floor or wall beside it the cat is meant. Whatever else can be pressed there comes first.
+      if (!hit || hit.kind === 'floor') {
+        const f = canvas.clientHeight / 2 / Math.tan(camera.fov * Math.PI / 360), wall = !hit; let best = FINGER;
+        for (const c of world.cats) {
+          const x = c.x - o.x, y = c.y + 0.17 - o.y, z = c.z - o.z, along = x * v.x + y * v.y + z * v.z; if (along < 0.5 || (wall && along > near) || (world.catsWide && !world.catsWide(c))) continue;
+          const px = Math.sqrt(Math.max(0, x * x + y * y + z * z - along * along)) * f / along; if (px < best) { best = px; hit = { kind: 'cat', cat: c }; }
+        }
+      }
       return hit;
     }
 

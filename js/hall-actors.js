@@ -169,9 +169,10 @@
     }
     // Two who set off for the same spot at the same moment both get there. The
     // one whose id sorts later then steps aside — only one, or both would.
+    function aside() { if (me.path) me.path.aside = true; }          // not where I chose to go
     function makeRoom() {
       if (me.seat || me.hop || me.path || me.walking || me.busy || me.eat || me.still < 0.7) return;
-      const off = offCat(); if (off) { me.still = 0; walkTo(off); return; }
+      const off = offCat(); if (off) { me.still = 0; walkTo(off); aside(); return; }
       for (const p of peers.values()) {
         if (p.seat || p.hop || p.walking || p.still < 0.7 || String(p.id) > String(actors.selfId)) continue;
         const d = Math.hypot(me.x - p.x, me.z - p.z); if (d >= TOO_CLOSE) continue;
@@ -180,7 +181,7 @@
           const a = d > 0.05 ? Math.atan2(me.z - p.z, me.x - p.x) : H.util.hash(actors.selfId) % 7;
           to = world.settle(p.x + Math.cos(a) * 0.75, p.z + Math.sin(a) * 0.75, H.BODY_R); to.yaw = me.yaw;
         }
-        if (Math.hypot(to.x - me.x, to.z - me.z) > 0.25) walkTo(to); else me.still = 0;     // no room at all: try again shortly
+        if (Math.hypot(to.x - me.x, to.z - me.z) > 0.25) { walkTo(to); aside(); } else me.still = 0;     // no room at all: try again shortly
         return;
       }
     }

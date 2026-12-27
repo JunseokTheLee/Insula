@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-130648">
-<link rel="stylesheet" href="/css/kit.css?v=20261227-130648">
-<link rel="stylesheet" href="/css/base.css?v=20261227-130648">
-<link rel="stylesheet" href="/css/admin.css?v=20261227-130648">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-141900">
+<link rel="stylesheet" href="/css/kit.css?v=20261227-141900">
+<link rel="stylesheet" href="/css/base.css?v=20261227-141900">
+<link rel="stylesheet" href="/css/admin.css?v=20261227-141900">
 </head>
 <body>
 
@@ -155,7 +155,7 @@
                 <tr data-flow="in atelier"><th scope="row">First present of the atelier</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in sell"><th scope="row">Furniture traded in</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in present"><th scope="row">Presents from others</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
-                <tr data-flow="in admin"><th scope="row">Added by an admin</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in admin"><th scope="row">Given by an admin</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in other" hidden><th scope="row">Something else<small class="admin-flow-words"></small></th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
               </tbody>
             </table></div>
@@ -170,7 +170,7 @@
               </tbody>
             </table></div>
             <h3 class="admin-flow-h">How many they earn in a day</h3>
-            <p class="admin-help">The average of the days on which somebody earned any. Only what is earned by playing counts, not what has been given (first presents, trading in, presents, added by an admin); today is left out because it is not over.</p>
+            <p class="admin-help">The average of the days on which somebody earned any. Only what is earned by playing counts, not what has been given (first presents, trading in, presents, given by an admin); today is left out because it is not over.</p>
             <div class="admin-chart admin-mini admin-flow"><table>
               <thead><tr><th scope="col">Earned in a day</th><th scope="col" class="num">Members</th><th scope="col" class="num">Share</th></tr></thead>
               <tbody>
@@ -352,15 +352,50 @@
         </section>
 
         <section class="admin-section" id="adminFruitsSection">
-          <h2 class="play-kicker"><span class="hi hi-fruit" aria-hidden="true"></span>Add picture fruits</h2>
-          <p class="admin-help">Choose one admin and add picture fruits, <strong>100 at a time</strong>. You can choose yourself; other members cannot be given any here. They buy atelier furniture like any others, and the "Log" tab keeps who added them for whom.</p>
-          <p class="admin-help admin-settings-unavailable" id="adminFruitsUnavailable" style="display:none;">Not available yet — apply <code>0074 admin_add_fruits</code> on the "DB updates" tab.</p>
-          <p class="admin-help admin-settings-unavailable" id="adminFruitsOff" style="display:none;">Picture fruits are switched off, so none can be added — turn on the garden and picture fruits under <strong>Our Garden</strong> in "Site options".</p>
-          <div class="admin-fruit-pick" id="adminFruitsPick" role="group" aria-label="The admin who gets them"></div>
+          <h2 class="play-kicker"><span class="hi hi-fruit" aria-hidden="true"></span>Give picture fruits</h2>
+          <p class="admin-help">Choose one member and give them picture fruits: an artist, a member, or yourself. An admin’s own fruits stay as they are. The member gets a notification, and the next time they enter the hall a present card with the admin’s name. The "Log" tab keeps who gave how many to whom.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminFruitsUnavailable" style="display:none;">Members cannot be given any yet — apply <code>0108 admin_fruit_gift_member</code> on the "DB updates" tab.<span id="adminFruitsOld" style="display:none;"> Until then admins can be given 100 at a time.</span></p>
+          <p class="admin-help admin-settings-unavailable" id="adminFruitsOff" style="display:none;">Picture fruits are switched off, so none can be given — turn on the garden and picture fruits under <strong>Our Garden</strong> in "Site options".</p>
+          <h3 class="admin-subhead">Who gets them</h3>
+          <div id="adminFruitsFind" hidden>
+            <div class="admin-toolbar" id="adminFruitsSearchRow">
+              <label class="admin-field admin-field-grow"><span class="sr-only">Find a member by name</span>
+                <input type="search" class="hi-search" id="adminFruitsSearch" placeholder="Find a member by name" maxlength="60" autocomplete="off">
+              </label>
+            </div>
+            <div class="admin-fruit-pick" id="adminFruitsPick" role="group" aria-label="Choose who gets them"></div>
+            <p class="empty-note admin-empty" id="adminFruitsEmpty" style="display:none;">No member with a name like that.</p>
+            <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminFruitsMoreBtn" style="display:none;">Show more</button></div>
+          </div>
+          <div class="admin-fruit-for" id="adminFruitsFor" tabindex="-1" hidden>
+            <div class="admin-fruit-card" id="adminFruitsForWho"></div>
+            <button type="button" class="h-btn small admin-btn" id="adminFruitsOtherBtn">Choose somebody else</button>
+          </div>
+          <h3 class="admin-subhead">How many</h3>
+          <div class="admin-fruit-count" id="adminFruitsCount" role="group" aria-label="How many">
+            <button type="button" class="h-tab" data-n="5" aria-pressed="false" disabled>5</button>
+            <button type="button" class="h-tab" data-n="10" aria-pressed="true" disabled>10</button>
+            <button type="button" class="h-tab" data-n="30" aria-pressed="false" disabled>30</button>
+            <button type="button" class="h-tab" data-n="50" aria-pressed="false" disabled>50</button>
+            <button type="button" class="h-tab" data-n="100" aria-pressed="false" disabled>100</button>
+            <button type="button" class="h-tab" data-n="300" aria-pressed="false" disabled>300</button>
+          </div>
           <div class="admin-toolbar">
-            <button type="button" class="h-btn small main admin-btn" id="adminFruitsAddBtn" disabled><span class="hi hi-fruit" aria-hidden="true"></span>Add 100 picture fruits</button>
+            <button type="button" class="h-btn main" id="adminFruitsGiveBtn" disabled><span class="hi hi-gift" aria-hidden="true"></span>Give them</button>
             <span class="admin-help" id="adminFruitsDone" role="status"></span>
           </div>
+        </section>
+
+        <section class="admin-section" id="adminCatsSection">
+          <div class="admin-section-head">
+            <h2 class="play-kicker"><span class="hi hi-cat" aria-hidden="true"></span>Claimed cats</h2>
+            <span class="admin-help" id="adminCatsCount"></span>
+          </div>
+          <p class="admin-help">Members who have claimed a cat that does not live with them yet. <strong>Let it move in</strong> counts as all the treats and strokes it takes, and the cat lives in the member's atelier from then on — also if the atelier is small, or not there yet. The member gets no notification and sees it the next time they come into the hall. The "Log" tab keeps who did it.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminCatsUnavailable" style="display:none;">Not available yet — apply <code>0106 admin_cat_adopt</code> on the "DB updates" tab.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminCatsOff" style="display:none;">Keeping cats is switched off, so nothing can be changed — turn it on under <strong>Cats</strong> in "Site options".</p>
+          <div class="admin-list" id="adminCats"></div>
+          <p class="empty-note admin-empty" id="adminCatsEmpty" style="display:none;">No cat is only claimed at the moment.</p>
         </section>
 
         <section class="admin-section" id="adminBlockSection">
@@ -505,9 +540,23 @@
           <h2 class="play-kicker"><span class="hi hi-menu" aria-hidden="true"></span>Site options</h2>
           <p class="admin-help">Apply to every visitor from their next page load (within about a minute). Stored in the single <code>site_settings</code> row (<code>supabase_site_settings.sql</code>); every site option is set here and only here.</p>
           <p class="admin-help admin-settings-unavailable" id="adminSettingsUnavailable" style="display:none;">Not available yet — run <code>supabase_site_settings.sql</code> in the Supabase SQL editor first. Until then every option uses its default.</p>
+          <div class="admin-groups" id="adminSettingGroups" role="group" aria-label="Kinds of options">
+            <button type="button" class="h-tab" data-group="basic" aria-pressed="true"><span class="hi hi-home" aria-hidden="true"></span>General</button>
+            <button type="button" class="h-tab" data-group="hall" aria-pressed="false"><span class="hi hi-door" aria-hidden="true"></span>Hall</button>
+            <button type="button" class="h-tab" data-group="guests" aria-pressed="false"><span class="hi hi-wave" aria-hidden="true"></span>Guests</button>
+            <button type="button" class="h-tab" data-group="treats" aria-pressed="false"><span class="hi hi-cookie" aria-hidden="true"></span>Treats</button>
+            <button type="button" class="h-tab" data-group="garden" aria-pressed="false"><span class="hi hi-can" aria-hidden="true"></span>Garden</button>
+            <button type="button" class="h-tab" data-group="fruit" aria-pressed="false"><span class="hi hi-fruit" aria-hidden="true"></span>Fruits</button>
+            <button type="button" class="h-tab" data-group="activity" aria-pressed="false"><span class="hi hi-trophy" aria-hidden="true"></span>Levels</button>
+            <button type="button" class="h-tab" data-group="atelier" aria-pressed="false"><span class="hi hi-palette" aria-hidden="true"></span>Atelier</button>
+            <button type="button" class="h-tab" data-group="cats" aria-pressed="false"><span class="hi hi-cat" aria-hidden="true"></span>Cats</button>
+            <button type="button" class="h-tab" data-group="games" aria-pressed="false"><span class="hi hi-g-brick" aria-hidden="true"></span>Games</button>
+            <button type="button" class="h-tab" data-group="push" aria-pressed="false"><span class="hi hi-sound" aria-hidden="true"></span>Push</button>
+            <button type="button" class="h-tab" data-group="art" aria-pressed="false"><span class="hi hi-puzzle" aria-hidden="true"></span>Artworks</button>
+          </div>
           <div class="admin-settings" id="adminSettings">
 
-            <div class="admin-option-card">
+            <div data-group="basic" class="admin-option-card">
               <h3><span class="hi hi-home" aria-hidden="true"></span>General</h3>
               <label class="admin-setting"><input type="checkbox" data-setting="showCampaignPreview" disabled><span>Show the "Preview" thumbnail (the reference colors) in the corner of campaign pages <em>(default: off)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="countVisits" disabled><span>Count visitors — once a day per browser (Asia/Seoul), members and guests separately, for the Visitors section on "Dashboard" <em>(default on; when off, record_visit() refuses on the server as well)</em></span></label>
@@ -518,7 +567,7 @@
               </div>
             </div>
 
-            <div class="admin-option-card">
+            <div data-group="hall" class="admin-option-card" hidden>
               <h3><span class="hi hi-door" aria-hidden="true"></span>Exhibition hall</h3>
               <p class="admin-help">The 3D hall behind "Enter the exhibition hall" on the home page (<code>/en/hall</code>). Characters, items, flowers and live positions work once <code>supabase_hall.sql</code> has been run in the Supabase SQL editor.</p>
               <div class="admin-setting">
@@ -530,6 +579,10 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallPatternEnabled" disabled> <strong>Pieces of pictures on clothes</strong> &mdash; the spot pressed in a large picture is sewn onto the character's clothes (the last 5). Off hides them on everybody; saved pieces are kept. Artists can leave an artwork out in its editor. <em>(default: on)</em></label>
               </div>
+            </div>
+
+            <div data-group="guests" class="admin-option-card" hidden>
+              <h3><span class="hi hi-sprout" aria-hidden="true"></span>Guests and joining</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallGuestLimit" disabled> <strong>Limit how many pictures guests see large</strong> &mdash; after the number below, the next picture asks them to sign in first. Off lets everybody see every picture large without signing in. Inside the iPhone and Android apps nothing is held back; there the card only asks, once (app review rules).</label>
               </div>
@@ -550,11 +603,15 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="joinStats" disabled> <strong>Count what makes guests sign up</strong> &mdash; how often each invitation is seen, pressed and followed, for "What makes guests sign up" on the dashboard. It never says who. Applying <code>0090 guest_join</code> switches this on.</label>
               </div>
+            </div>
+
+            <div data-group="guests" class="admin-option-card" hidden>
+              <h3><span class="hi hi-gift" aria-hidden="true"></span>Meeting others</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>Presents</strong> &mdash; visitors can give a snack, a cat treat or something to wear of their own to somebody close by or, in an artist's room, to that artist. A present for an artist needs a room of their own to be left in; it cannot be sent to artists whose works hang in the main room. One person can give 6 a minute and 30 a day. Switching off the items for finished games below switches this off too. Applying <code>0066 hall_present</code> on the "DB updates" tab switches this on. Switched on here before that, the buttons show but nothing can be given.</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallPhotos" disabled> <strong>Photos anywhere, and an album</strong> &mdash; members keep the photos of their character taken in the hall, the garden, the village and in ateliers in an album (up to 100), hang them on the wall of an atelier or hand them to somebody close by (30 taken and 20 handed over a day). Only the member and their own cat are on them, and only photos of oneself can be handed over or hung in somebody else's atelier. When off, the album is not shown, but no photo is deleted and those on a wall stay there. Handing over needs "Presents" above as well; taking and hanging them in ateliers needs "Polaroids". Applying <code>0106 photo_album</code> switches this on.</label>
+                <label><input type="checkbox" data-setting="hallPhotos" disabled> <strong>Photos anywhere, and an album</strong> &mdash; members keep the photos of their character taken in the hall, the garden, the village and in ateliers in an album (up to 100), hang them on the wall of an atelier or hand them to somebody close by (30 taken and 20 handed over a day). Only the member and their own cat are on them, and only photos of oneself can be handed over or hung in somebody else's atelier. When off, the album is not shown, but no photo is deleted and those on a wall stay there. Handing over needs "Presents" above as well; taking and hanging them in ateliers needs "Polaroids". Applying <code>0109 photo_album</code> switches this on.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallNamesEnabled" disabled> <strong>Waving, and names</strong> &mdash; nobody sees names in the hall, but when two visitors close by wave to each other, the two of them see each other's name for about five seconds. Whoever is given a snack or a present sees who it is from for a moment, too. Off: no button to say hello, and no names. For the giver's name on the card of a present, apply <code>0067 hall_present_from</code> on the "DB updates" tab. <em>(default: on)</em></label>
@@ -569,6 +626,10 @@
                 <label for="adminHallVisitMinutes">Minutes before the <strong>same member is announced again</strong>: coming back sooner than that after the last notification sends nothing. 1 to 240. <em>(default: 10)</em></label>
                 <div class="admin-range"><input id="adminHallVisitMinutes" type="number" min="1" max="240" step="1" data-setting="hallVisitMinutes" disabled></div>
               </div>
+            </div>
+
+            <div data-group="hall" class="admin-option-card" hidden>
+              <h3><span class="hi hi-sun" aria-hidden="true"></span>Sky and Christmas</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallSkyEnabled" disabled> <strong>Changing sky</strong> &mdash; over the garden and the village, and outside the windows, there come in turn petals on the wind, a short sunshower with a rainbow after it, sunset, and a night full of stars, all within 50 minutes. Everybody sees the same at the same time, and at night the lamps in the yards and the windows of the houses are lit. The light inside the rooms and the colors of the artworks do not change. When it is off, it is always a clear day. <em>(default: on)</em></label>
               </div>
@@ -579,6 +640,10 @@
                 <label for="adminHallChristmasUntil"><strong>Last day</strong> of Christmas: until the end of that day in Korea. Write it as year-month-day, like <code>2027-01-06</code>. Anything that is not a date counts as Christmas being off. <em>(default: 2027-01-06)</em></label>
                 <input id="adminHallChristmasUntil" type="text" class="admin-text" data-setting="hallChristmasUntil" placeholder="2027-01-06" maxlength="10" autocomplete="off" spellcheck="false" disabled>
               </div>
+            </div>
+
+            <div data-group="treats" class="admin-option-card" hidden>
+              <h3><span class="hi hi-flower" aria-hidden="true"></span>Flowers, items and snacks</h3>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallFlowerHours">How long a <strong>flower stands</strong>, in hours (1&ndash;168): after that it is gone from in front of the artwork. The total its artist sees keeps counting it. <em>(default: 24 hours)</em></label>
                 <div class="admin-range"><input id="adminHallFlowerHours" type="range" min="1" max="168" step="1" data-setting="hallFlowerHours" disabled><output for="adminHallFlowerHours" data-setting-output="hallFlowerHours">24</output></div>
@@ -605,6 +670,10 @@
                 <label for="adminHallTreasureDaily"><strong>Hidden treasures</strong> one person can find within 24 hours, however much they eat. <em>(default: 15)</em></label>
                 <div class="admin-range"><input id="adminHallTreasureDaily" type="range" min="0" max="100" step="1" data-setting="hallTreasureDaily" disabled><output for="adminHallTreasureDaily" data-setting-output="hallTreasureDaily">15</output></div>
               </div>
+            </div>
+
+            <div data-group="hall" class="admin-option-card" hidden>
+              <h3><span class="hi hi-people" aria-hidden="true"></span>Rooms and people</h3>
               <div class="admin-setting admin-setting-range">
                 <label for="adminHallRoomMin">Artworks for a <strong>room of one's own</strong>: an artist with this many public artworks gets a room automatically; the others hang in the main room. <em>(default: 3)</em></label>
                 <div class="admin-range"><input id="adminHallRoomMin" type="range" min="1" max="10" step="1" data-setting="hallArtistRoomMin" disabled><output for="adminHallRoomMin" data-setting-output="hallArtistRoomMin">3</output></div>
@@ -624,6 +693,10 @@
                 <label for="adminHallPerMinute">Most <strong>realtime messages a minute</strong> for the whole hall, shared equally by everybody in it: smaller uses less, and when many walk without a pause they are seen later. 720, used up for an hour every day, is about 26% of the monthly limit. <em>(default: 720)</em></label>
                 <div class="admin-range"><input id="adminHallPerMinute" type="range" min="240" max="1500" step="60" data-setting="hallPerMinute" disabled><output for="adminHallPerMinute" data-setting-output="hallPerMinute">720</output></div>
               </div>
+            </div>
+
+            <div data-group="hall" class="admin-option-card" hidden>
+              <h3><span class="hi hi-sound" aria-hidden="true"></span>Cat and sound</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallCatEnabled" disabled> <strong>Cats of the hall</strong> &mdash; used only while “Cats to make friends with” is off in the card of that name. One for every four artist rooms (at least one). They wander between the main room and the artists' rooms and rest on the floor or on a bench. Visitors next to one can give it the cat treats they got from games.</label>
               </div>
@@ -640,7 +713,7 @@
               </div>
             </div>
 
-            <div class="admin-option-card" id="adminGardenCard">
+            <div data-group="garden" class="admin-option-card" id="adminGardenCard" hidden>
               <h3><span class="hi hi-can" aria-hidden="true"></span>Our Garden</h3>
               <p class="admin-help">Colors gathered from artworks fill a watering can, and everybody grows plants together in the garden beside the hall. <strong>Apply database updates 0062 and 0063 first, one after the other, then switch this on.</strong></p>
               <div class="admin-setting">
@@ -679,6 +752,10 @@
                 <label for="adminGardenBenchGap"><strong>Distance between benches (m)</strong>: a bench appears below a grown tree, unless there is one within this distance. <em>(Default: 6 m)</em></label>
                 <div class="admin-range"><input id="adminGardenBenchGap" type="range" min="3" max="20" step="1" data-setting="gardenBenchGap" disabled><output for="adminGardenBenchGap" data-setting-output="gardenBenchGap">6</output></div>
               </div>
+            </div>
+
+            <div data-group="fruit" class="admin-option-card" hidden>
+              <h3><span class="hi hi-fruit" aria-hidden="true"></span>Picture fruits</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="gardenFruitEnabled" disabled> <strong>Picture fruits</strong> — a member’s grown plants bear fruits, which they pick and collect, or give to an artist at the present box in the artist’s room. They cannot be bought with real money. When off, neither the fruits nor their number are shown, and what has been collected is kept. <em>(Default: off — the database update <code>0069 garden_fruits</code> switches it on)</em></label>
               </div>
@@ -702,6 +779,10 @@
                 <label for="adminGardenFruitGiftDaily"><strong>Fruits one member can give</strong> to artists and to the owners of ateliers within 24 hours. Admins can give as many as they like. <em>(Default: 10)</em></label>
                 <div class="admin-range"><input id="adminGardenFruitGiftDaily" type="range" min="1" max="50" step="1" data-setting="gardenFruitGiftDaily" disabled><output for="adminGardenFruitGiftDaily" data-setting-output="gardenFruitGiftDaily">10</output></div>
               </div>
+            </div>
+
+            <div data-group="activity" class="admin-option-card" hidden>
+              <h3><span class="hi hi-trophy" aria-hidden="true"></span>Activity levels</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="activityEnabled" disabled> <strong>Activity levels</strong> — members collect points for what they do in the hall and the garden, and get picture fruits with every level. A level is never taken back, and only oneself sees one’s own. It pauses while picture fruits are switched off. It switches itself on when DB update 0101 is applied; switched on before that, nothing happens. Switching it off keeps the points and the fruits people have.</label>
               </div>
@@ -758,7 +839,7 @@
                 <div class="admin-range"><input id="adminActivityGiftMax" type="range" min="0" max="30" step="1" data-setting="activityGiftMax" aria-label="Presents and shared snacks — how often a day it counts" disabled><output for="adminActivityGiftMax" data-setting-output="activityGiftMax">3</output></div>
               </div>
             </div>
-            <div class="admin-option-card">
+            <div data-group="atelier" class="admin-option-card" hidden>
               <h3><span class="hi hi-home" aria-hidden="true"></span>My atelier</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="atelierEnabled" disabled> <strong>Ateliers enabled</strong> — gives every member a studio of their own, to furnish with things bought for picture fruits and to visit one another in. The ways in are the large tree in the garden, the menu, the signpost in an artist’s room and the profile. It switches itself on when DB update 0070 is applied; switched on before that, the doors stay shut. Switching it off keeps everything people have bought and arranged.</label>
@@ -782,7 +863,7 @@
                 <label><input type="checkbox" data-setting="atelierGifts" disabled> <strong>Presents left in an atelier</strong> — a member who visits somebody’s atelier can leave its owner a snack, a cat’s treat, something to wear or some picture fruits. The owner need not be there: they are notified, and see it on the present card the next time they come into the hall. The limits are those of the present box in an artist’s room. Presents have to be on in the “3D exhibition hall” card as well. It switches itself on when DB update 0091 is applied; switched on before that, nothing happens.</label>
               </div>
             </div>
-            <div class="admin-option-card">
+            <div data-group="cats" class="admin-option-card" hidden>
               <h3><span class="hi hi-cat" aria-hidden="true"></span>Cats to make friends with</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="catsEnabled" disabled> <strong>Cats to make friends with</strong> — instead of the cats that wander through the hall, twelve kinds of cats live in the garden and the village. A member takes one to their heart, wins it over with treats and strokes, and once their atelier has grown for the first time, gives it a name and lives with it. Several members may choose the same cat: each has one of their own in the end. The hall, the garden and the ateliers have to be on in their own cards. It switches itself on when DB update <code>cats</code> is applied; switched on before that, nothing happens. Switched off, the cats of the hall are back, and members’ cats and what they have learnt are kept.</label>
@@ -795,6 +876,9 @@
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="catGuestTreats" disabled> <strong>Treats for the cat one visits</strong> — in somebody else's atelier a member may give the cat that is at home there one treat a day and stroke it at any time. Its owner reads on the cat's card who came by. No notification is sent, and nothing between the owner and the cat changes. It switches itself on when DB update <code>cat_guest_treat</code> is applied; switched on before that, nothing happens.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="catPhotos" disabled> <strong>One's own cat on polaroids</strong> — when a member takes a photo of themselves in an atelier while their cat is with them, it is on the picture too: in their arms, or beside them. They can switch it off for each photo. Photos that hang already stay as they are. It needs "Polaroids" to be on, and switches itself on when DB update <code>cat_photos</code> is applied; switched on before that, the cat would be missing from the photo that hangs.</label>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminCatTreats">How many <strong>treats it takes until a cat trusts somebody</strong>: two strokes are needed as well. Cats that trust their member already are not affected. <em>(default: 5)</em></label>
@@ -813,7 +897,7 @@
                 <div class="admin-range"><input id="adminCatFirst" type="range" min="0" max="10" step="1" data-setting="catFirstTreats" disabled><output for="adminCatFirst" data-setting-output="catFirstTreats">0</output></div>
               </div>
             </div>
-            <div class="admin-option-card">
+            <div data-group="games" class="admin-option-card" hidden>
               <h3><span class="hi hi-g-brick" aria-hidden="true"></span>Mini games</h3>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="miniGamesEnabled" disabled> <strong>Mini games enabled</strong> — when off, <code>/en/game</code> shows a notice only, the ways in from the home page and the menu and the pads in the garden are hidden, and no items are given.</label>
@@ -859,7 +943,7 @@
               <p class="admin-help">Cat treats come from every game as often as set above. Otherwise Same Pictures and Change Places give plain items and snacks, Picture Bubbles plain and middling items and snacks. The six snacks with a reaction of their own (cotton candy, cookie, soda, popcorn, ice cream, doughnut) come from Picture Bricks and Land of the Picture only, too.</p>
               <p class="admin-help">Only public artworks come up, and never one whose artist chose "Don’t use this artwork in games". Items at the end of a game need update 0064 from "DB updates".</p>
             </div>
-            <div class="admin-option-card">
+            <div data-group="basic" class="admin-option-card">
               <h3><span class="hi hi-people" aria-hidden="true"></span>Network</h3>
               <div class="admin-setting admin-setting-range">
                 <label for="adminNetworkOrbitSpeed">How fast the artist icons <strong>drift</strong>: 1 is one turn every 5 minutes, 3 is one turn every 100 seconds. Higher feels alive; too high and the names are hard to read. <em>(default: 3)</em></label>
@@ -868,7 +952,7 @@
               </div>
             </div>
 
-            <div class="admin-option-card">
+            <div data-group="basic" class="admin-option-card">
               <h3><span class="hi hi-drums" aria-hidden="true"></span>Plan limits</h3>
               <p class="admin-help">The limits the "Usage" section above measures against. Changing plan means changing these two numbers — no deploy needed. They do not change actual usage.</p>
               <div class="admin-setting admin-setting-range">
@@ -879,7 +963,7 @@
               </div>
             </div>
 
-            <div class="admin-option-card">
+            <div data-group="basic" class="admin-option-card">
               <h3><span class="hi hi-lock" aria-hidden="true"></span>Upload limits</h3>
               <div class="admin-setting admin-setting-range">
                 <label for="adminUploadLimitCount">Upload limit — <strong>count</strong>: how many artworks one account may upload within the window below. The pieces an artwork is cut into don’t count. Enforced by an insert trigger on the server, so a script cannot route around it. <em>(default: 20)</em></label>
@@ -890,7 +974,7 @@
               </div>
             </div>
 
-            <div class="admin-option-card">
+            <div data-group="push" class="admin-option-card" hidden>
               <h3><span class="hi hi-sound" aria-hidden="true"></span>Push notifications</h3>
               <p class="admin-help">Delivers like / comment / reply / follow notifications while the app or browser is closed. Before switching it on: run <code>supabase_push.sql</code>, generate a key pair with <code>node tools/generate-vapid-keys.js</code>, paste the <strong>public</strong> key below, register the <strong>private</strong> one as a Supabase secret, and deploy the <code>push</code> Edge Function. While either field is empty no "Get notifications" button appears in the notification panel.</p>
               <label class="admin-setting"><input type="checkbox" data-setting="pushEnabled" disabled><span>Use push notifications <em>(default: off — both fields below must be filled in for anything to be delivered)</em></span></label>
@@ -907,7 +991,7 @@
               </div>
             </div>
 
-            <div class="admin-option-card">
+            <div data-group="art" class="admin-option-card" hidden>
               <h3><span class="hi hi-puzzle" aria-hidden="true"></span>Artwork pieces</h3>
               <div class="admin-setting admin-setting-range">
                 <label for="adminPieceGrid">Artwork pieces — <strong>grid</strong>: how many pieces across and down an artwork is cut into for the mosaic; 7 makes 49. Applies to new uploads; existing artwork changes with "Recut all" under "Artwork pieces" below. <em>(default: 7)</em></label>
@@ -918,7 +1002,7 @@
               </div>
             </div>
 
-            <div class="admin-option-card admin-option-card-grey">
+            <div data-group="art" class="admin-option-card admin-option-card-grey" hidden>
               <h3><span class="hi hi-drop" aria-hidden="true"></span>Grey of open cells</h3>
               <p class="admin-help">The grey a campaign’s still-empty cells are drawn in. The home hero, campaign cards, the campaign grid and share cards all use these three values; the preview below shows a live campaign with the current settings.</p>
               <div class="admin-grey-split">
@@ -1132,18 +1216,38 @@
   </div>
 </div>
 
+<!-- Letting a claimed cat move in (admin-cats.js) -->
+<div id="admin-cat-modal" class="modal-overlay">
+  <div id="admin-cat-dialog" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="admin-cat-heading" aria-describedby="admin-cat-says">
+    <div id="admin-cat-pic"></div>
+    <h3 id="admin-cat-heading">Let it move in</h3>
+    <p id="admin-cat-says"></p>
+    <div class="field">
+      <label for="admin-cat-name">The cat's name</label>
+      <select id="admin-cat-name"></select>
+      <div class="field-note">The member can give it another name at any time.</div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" id="admin-cat-cancel" class="h-btn soft">Cancel</button>
+      <button type="button" id="admin-cat-ok" class="h-btn main">Let it move in</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261227-130648"></script>
-<script src="/js/i18n/en.js?v=20261227-130648"></script>
-<script src="/js/common.js?v=20261227-130648"></script>
-<script src="/js/auth.js?v=20261227-130648"></script>
-<script src="/js/guest.js?v=20261227-130648"></script>
-<script src="/js/notifications.js?v=20261227-130648"></script>
-<script src="/js/push.js?v=20261227-130648"></script>
-<script src="/js/color-engine.js?v=20261227-130648"></script>
-<script src="/js/matching.js?v=20261227-130648"></script>
-<script src="/js/admin-db.js?v=20261227-130648"></script>
-<script src="/js/admin.js?v=20261227-130648"></script>
+<script src="/js/supabase-client.js?v=20261227-141900"></script>
+<script src="/js/i18n/en.js?v=20261227-141900"></script>
+<script src="/js/common.js?v=20261227-141900"></script>
+<script src="/js/auth.js?v=20261227-141900"></script>
+<script src="/js/guest.js?v=20261227-141900"></script>
+<script src="/js/notifications.js?v=20261227-141900"></script>
+<script src="/js/push.js?v=20261227-141900"></script>
+<script src="/js/color-engine.js?v=20261227-141900"></script>
+<script src="/js/matching.js?v=20261227-141900"></script>
+<script src="/js/admin-fruits.js?v=20261227-141900"></script>
+<script src="/js/admin-db.js?v=20261227-141900"></script>
+<script src="/js/admin-cats.js?v=20261227-141900"></script>
+<script src="/js/admin.js?v=20261227-141900"></script>
 </body>
 </html>

@@ -638,6 +638,19 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;}
   .ep-photo-btn .ui-ico{font-size:16px;}
 }
 
+/* ---------- a picture to keep (js/save-image.js) ---------- */
+.save-image{z-index:1200;}
+.save-image-dialog{display:flex;flex-direction:column;align-items:center;width:400px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:26px 22px 24px;text-align:center;outline:none;}
+.save-image-dialog h3{margin:0 0 14px;}
+.save-image-frame{display:grid;place-items:center;flex:none;width:min(100%,300px,44vh);min-height:min(300px,44vh);border-radius:22px;background:var(--h-stage,#fffaf0);box-shadow:0 0 0 2px var(--h-stitch);overflow:hidden;}
+.save-image-frame .hi{font-size:60px;opacity:.5;}
+/* (held down on a phone, the browser offers to save it) */
+.save-image-frame img{display:block;max-width:100%;max-height:44vh;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;}
+.save-image-say{margin:14px 0 0;font-size:15px;line-height:1.6;color:var(--h-ink-2);word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
+.save-image-row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 10px;width:100%;margin-top:18px;}
+.save-image-row .h-btn{flex:1 1 118px;}
+@media (max-height:460px){ .save-image-dialog{padding-block:16px 18px;} .save-image-dialog h3{margin-bottom:9px;} .save-image-say{margin-top:9px;} .save-image-row{margin-top:11px;} }
+
 /* ---------- mini avatar (used anywhere a user's name/avatar links to their profile) ---------- */
 .mini-avatar{
   width:20px;height:20px;border-radius:50%;overflow:hidden;flex-shrink:0;
