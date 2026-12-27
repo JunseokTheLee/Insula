@@ -409,7 +409,7 @@
     if (!next) return;
     if (leaving) { leaving = null; panels.close(); }       // the card that asks where to: I am going already
     const last = room; room = next; moving = true; root.classList.add('changing'); hideAsk(); if (said === placed) saidUntil = 0;
-    const [zones, open, lots] = await Promise.all([garden.before(next), atelier.before(next), village.before(next), first ? null : new Promise(r => setTimeout(r, reduced ? 0 : 260))]);
+    const [zones, open, lots] = await Promise.all([garden.before(next), atelier.before(next), village.before(next), next.kind === 'atelier' && !next.mine && next.owner && village.seek ? Promise.race([village.seek(next.owner.id), new Promise(r => setTimeout(r, 1500))]) : null, first ? null : new Promise(r => setTimeout(r, reduced ? 0 : 260))]);
     if (room !== next) return;                 // sent somewhere else meanwhile: that call goes on
     if (lots === null) { moving = false; const other = byId.get('village'); await enter((other !== next && other) || byId.get('garden') || byId.get('main'), { from, first }); return; }       // no such village (yet)
     if (zones === null && !next.village) { moving = false; await enter(byId.get('garden') || byId.get('main'), { from, first }); return; }       // no such zone (yet)
@@ -501,12 +501,12 @@
     for (const type of ['pointerup', 'keydown']) addEventListener(type, on, true);
   }
   function unlatch() { if (latch) { latch = false; popScreen(); } }
-  // Where one can go from an atelier, mine or not, always in this order: my yard in the village, before my tree in the
-  // garden, the hall — there into the room I came from, else the main room. [{ id, icon, text, note, go(), was }]; was: that is where
-  // I was before. What is not there for me (no lot yet, a guest) is left out.
+  // Where one can go from an atelier, always in this order: the yard in the village of whose atelier it is, mine or theirs; before my
+  // tree in the garden; the hall — there into the room I came from, else the main room. [{ id, icon, text, note, go(), was }]; was: that
+  // is where I was before. What is not there (no lot yet, a guest, somebody who is not to be listed) is left out.
   function waysOut() {
-    const { room: to, how } = wayOut(), front = byId.has(village.home()) ? village.front(village.home()) : null, s = how.to || how.back, list = [], back = to.kind === 'main' || to.kind === 'artist', hall = back ? to : byId.get('main');
-    if (front) list.push({ id: 'yard', icon: 'home', text: tr('atelierWayYard'), note: tr('atelierWayYardAt'), was: to.id === village.home() && !!s && Math.hypot(front.x - s.x, front.z - s.z) < 4.6, go: () => goTo(village.home(), true) });
+    const { room: to, how } = wayOut(), own = room.mine, yard = own ? village.home() && { id: village.home(), ...village.front(village.home()) } : room.owner && village.of ? village.of(room.owner.id) : null, name = !own && room.owner && room.owner.name, s = how.to || how.back, list = [], back = to.kind === 'main' || to.kind === 'artist', hall = back ? to : byId.get('main');
+    if (yard && byId.has(yard.id)) list.push({ id: 'yard', icon: 'home', text: own ? tr('atelierWayYard') : name ? tr('atelierWayTheirs', { name }) : tr('atelierWayTheirsNoName'), note: tr(own ? 'atelierWayYardAt' : 'atelierWayTheirsAt'), was: to.id === yard.id && !!s && Math.hypot(yard.x - s.x, yard.z - s.z) < 4.6, go: () => { if (!moving) cross(byId.get(yard.id), null, false, { back: { x: yard.x, z: yard.z } }); } });
     const lane = H.gardenPlan && H.gardenPlan.LANE;
     if (byId.has('garden') && lane) list.push({ id: 'garden', icon: 'sprout', text: tr('atelierWayGarden'), note: tr(member() ? 'atelierWayGardenAt' : 'atelierWayGardenGuest'), was: to.kind === 'garden' && !to.village, go: () => { if (!moving) cross(byId.get('garden'), null, false, { ...lane.mine.stand, wide: true }); } });
     if (hall) list.push({ id: 'hall', icon: 'gallery', text: tr('atelierWayHall'), note: hall.title, was: back, go: back ? goOut : () => goTo('main') });
@@ -535,7 +535,7 @@
     try { const open = await atelier.knock(next); if (open === null && !next.mine) { if (world.shutHome) world.shutHome(next.owner.id); lane.gone(next.owner.id); village.gone(next.owner.id); } if (!open || room !== here || moving || anyOpen()) return; } finally { knocking = false; }
     cross(next, null, menu);
   }
-  // spot: out of an atelier, the place in there where to stand: { x, z, yaw, wide }.
+  // spot: out of an atelier, the place in there where to stand: { x, z, yaw, wide }; or { back: { x, z } }: before the house that is there.
   function cross(next, at = null, menu = false, spot0 = null) {
     const from = room.id, yard = room.kind === 'garden', home = next.id === 'main'; if (tray) tray.close();      // its step of Back goes first, or the room's would go in its place
     if (covered) { covered = false; popScreen(); }
@@ -562,7 +562,7 @@
       else if (next.id === 'main') n = trail.length;
       else if (garth && next.kind === 'garden') n++;
     }
-    if (spot) how = { to: spot };
+    if (spot) how = spot.back ? spot : { to: spot };
     const there = enter(next, { from, ...how }); unlatch(); if (n) stepsBack(n); else syncUrl();
     return there;
   }

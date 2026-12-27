@@ -21,6 +21,8 @@
 //   village.leave()
 //   village.home()           the id of the village I live in, or null · village.front(id)   { x, z } my house, if it is in that one: where
 //                            one is before it who comes out of my atelier, or whom the menu sends to the village
+//   await village.seek(ownerId)  looks up where somebody lives, whose atelier I am going into · village.of(ownerId)   { id, x, z } their house as known,
+//                            or null: they have none, or are not to be listed (the database gives no name then, and nor do we)
 //   village.settle(lot)      asks whether to build here, or asks a guest to sign in (lot: its number)
 //   village.resume(lot)      back from signing in: the same once more, if it still can be had
 //   village.gone(ownerId)    that door did not open: the house is dark from now on. Why is not said
@@ -74,12 +76,26 @@
     const self = () => ({ id: me.id, name: H.data.myName(), avatar: me.avatar || '' });
     const withMine = (list, v) => list.map(l => (mine && mine.village === v && mine.lot === l.lot && l.state !== 'mine' ? { ...l, state: 'mine', person: self() } : l));
     async function load() {
-      if (!ours) return; const by = me.id; mine = undefined; turn++; coming = null;       // (what has been asked for as somebody else is not listened to)
+      if (!ours) return; const by = me.id; mine = undefined; turn++; coming = null; theirs.clear();       // (what has been asked for as somebody else is not listened to)
       const asked = D.villages().then(r => { if (by === me.id && r) return learn(r); }).catch(e => { console.error('village error:', e); });
       let early = true; asked.then(grew => { if (!early && grew && on()) h.changed(); }); await Promise.race([asked, pause(LATE)]); early = false;
     }
     const home = () => (on() && mine ? G.roomId(V.zone(mine.village)) : null);
     function front(id) { if (!mine || id !== home()) return null; const k = V.home(V.LOTS[mine.lot - 1]); return { x: k.x, z: k.z }; }
+
+    // Somebody else's house. The villages are read one by one until it is found, the one I come from first (all are kept for a minute).
+    const theirs = new Map();       // owner id → { id, x, z }
+    async function seek(owner) {
+      if (!on() || !owner) return; const by = me.id, was = theirs.get(owner), first = was ? V.of(G.zoneOf(was.id)) : here || 1; let sure = true;
+      try {
+        for (const v of [first, ...Array.from({ length: count }, (_, i) => i + 1).filter(n => n !== first)]) {
+          const r = await D.zone(V.zone(v)); if (by !== me.id) return; if (!r || !r.ok || !r.lots) { sure = false; continue; }
+          const l = r.lots.find(k => k.state === 'open' && k.person && k.person.id === owner); if (!l) continue;
+          const k = V.home(V.LOTS[l.lot - 1]); theirs.set(owner, { id: G.roomId(V.zone(v)), x: k.x, z: k.z }); return;
+        }
+        if (sure) theirs.delete(owner);
+      } catch (e) { console.error('village error:', e); }
+    }
 
     // ---------- coming in ----------
     async function before(next) {
@@ -263,7 +279,7 @@
       since += dt; if (since < 0.25) return; since = 0; if (people) people.update();
     }
     return {
-      load, withRooms, room: roomIn, before, enter, leave, home, front, settle, resume, gone, heard, repaint, mineYard, tap, wants, offer, hint, update, close,
+      load, withRooms, room: roomIn, before, enter, leave, home, front, seek, of: owner => (on() && theirs.get(owner)) || null, settle, resume, gone, heard, repaint, mineYard, tap, wants, offer, hint, update, close,
       get on() { return on(); }, get here() { return here; }, get isOpen() { return !!shown; }, get lots() { return lots; }, get mine() { return mine; },
     };
   }
