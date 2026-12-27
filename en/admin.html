@@ -608,7 +608,7 @@
             <div data-group="guests" class="admin-option-card" hidden>
               <h3><span class="hi hi-gift" aria-hidden="true"></span>Meeting others</h3>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>Presents</strong> &mdash; visitors can give a snack, a cat treat or something to wear of their own to somebody close by or, in an artist's room, to that artist. A present for an artist needs a room of their own to be left in; it cannot be sent to artists whose works hang in the main room. One person can give 6 a minute and 30 a day. Switching off the items for finished games below switches this off too. Applying <code>0066 hall_present</code> on the "DB updates" tab switches this on. Switched on here before that, the buttons show but nothing can be given.</label>
+                <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>Presents</strong> &mdash; visitors can give a snack, a cat treat, something to wear or picture fruits of their own to somebody close by or, in an artist's room, to that artist. A present for an artist needs a room of their own to be left in; it cannot be sent to artists whose works hang in the main room. One person can give 6 a minute and 30 a day. Switching off the items for finished games below switches this off too. Applying <code>0066 hall_present</code> on the "DB updates" tab switches this on. Switched on here before that, the buttons show but nothing can be given.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallNamesEnabled" disabled> <strong>Waving, and names</strong> &mdash; nobody sees names in the hall, but when two visitors close by wave to each other, the two of them see each other's name for about five seconds. Whoever is given a snack or a present sees who it is from for a moment, too. Off: no button to say hello, and no names. For the giver's name on the card of a present, apply <code>0067 hall_present_from</code> on the "DB updates" tab. <em>(default: on)</em></label>
@@ -754,7 +754,7 @@
             <div data-group="fruit" class="admin-option-card" hidden>
               <h3><span class="hi hi-fruit" aria-hidden="true"></span>Picture fruits</h3>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="gardenFruitEnabled" disabled> <strong>Picture fruits</strong> — a member’s grown plants bear fruits, which they pick and collect, or give to an artist at the present box in the artist’s room. They cannot be bought with real money. When off, neither the fruits nor their number are shown, and what has been collected is kept. <em>(Default: off — the database update <code>0069 garden_fruits</code> switches it on)</em></label>
+                <label><input type="checkbox" data-setting="gardenFruitEnabled" disabled> <strong>Picture fruits</strong> — a member’s grown plants bear fruits, which they pick and collect, or give to a member beside them or to whoever a present box belongs to. They cannot be bought with real money. When off, neither the fruits nor their number are shown, and what has been collected is kept. <em>(Default: off — the database update <code>0069 garden_fruits</code> switches it on)</em></label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="gardenFruitRefill" disabled> <strong>Paint brings the fruits back</strong> — a full can of paint over a grown plant that has been picked makes it bear again at once, without the wait. How many can be picked a day stays the same. <em>(Default: off — the database update <code>0072 garden_refill</code> switches it on)</em></label>
@@ -773,7 +773,7 @@
                 <div class="admin-range"><input id="adminGardenFruitDaily" type="range" min="1" max="100" step="1" data-setting="gardenFruitDaily" disabled><output for="adminGardenFruitDaily" data-setting-output="gardenFruitDaily">40</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminGardenFruitGiftDaily"><strong>Fruits one member can give</strong> to artists and to the owners of ateliers within 24 hours. Admins can give as many as they like. <em>(Default: 10)</em></label>
+                <label for="adminGardenFruitGiftDaily"><strong>Fruits one member can give</strong> to other members within 24 hours. Admins can give as many as they like. <em>(Default: 10)</em></label>
                 <div class="admin-range"><input id="adminGardenFruitGiftDaily" type="range" min="1" max="50" step="1" data-setting="gardenFruitGiftDaily" disabled><output for="adminGardenFruitGiftDaily" data-setting-output="gardenFruitGiftDaily">10</output></div>
               </div>
             </div>

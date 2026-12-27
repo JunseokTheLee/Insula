@@ -20,10 +20,11 @@
 //   .count(plants)             how many hang on all of these · .grown(plant)  this one of mine has just been finished
 //   .again(plant)              it has been given paint, and bears a full crop at once (updates/0072_garden_refill.sql)
 //   .left · .gifts             how many can still be picked, and given away, within 24 hours
+//   .near                      they can be given to somebody beside me, too (updates/0109_fruit_gift_near.sql)
 //   .free                      the database lets me give without a limit and without having any: I am an admin
 //   await .pick({ plant } | { zone })     { ok, got: [{ id, n }], sum, reason }
 //   await .give(to, n, where)  { ok, n, reason: 'none' | 'many' | 'own' | 'off' | 'signin' | 'closed' | 'error' }; to the artist of the room
-//                              I am in, or where: { atelier: true }, left in to's atelier (updates/0091_atelier_gifts.sql)
+//                              I am in, or where: { atelier: true }, left in to's atelier (updates/0091_atelier_gifts.sql); { near: true }, beside me (0109)
 //   .wait(plantId)             "5시간 20분", until its next full crop
 //   .line(plant, { onPick, note, onFeed, hint })  its line on the plant's card; once it is picked, onFeed: a button to
 //                              pour my paint over it, hint: only the words that this can be done
@@ -84,7 +85,7 @@
       plants.set(String(k), { n: whole(p.n, 0, crop, 0), crop, ripe: wait == null ? null : now + wait * 1000 });
     }
     const again = whole(d.again, 1, 1e8, null);
-    state = { id, at: now, plants, left: whole(d.left, 0, 1e6, 0), gifts: whole(d.gift_left, 0, 1e6, 0), free: d.gift_free === true, last: whole(d.gift_last, 1, Number.MAX_SAFE_INTEGER, null), again: again == null ? null : now + again * 1000 };
+    state = { id, at: now, plants, left: whole(d.left, 0, 1e6, 0), gifts: whole(d.gift_left, 0, 1e6, 0), free: d.gift_free === true, near: d.gift_near === true || (!!mine() && state.near), last: whole(d.gift_last, 1, Number.MAX_SAFE_INTEGER, null), again: again == null ? null : now + again * 1000 };
     purse = { id, n: whole(d.have, 0, 1e9, 0) }; tell(); return true;
   }
   async function load(fresh = false) {
@@ -127,7 +128,7 @@
         unsureGift = null; if (state.free ? state.last !== u.last : state.gifts <= u.gifts - u.n) return { ok: true, n: u.n, reason: null };
       }
     }
-    const before = unsureGift && unsureGift.key === key ? unsureGift : state, { data, off } = await handIn('garden_fruit_gift', { p_ticket: t, p_to: to, p_n: n, ...(where && where.atelier === true && { p_atelier: true }) });
+    const before = unsureGift && unsureGift.key === key ? unsureGift : state, { data, off } = await handIn('garden_fruit_gift', { p_ticket: t, p_to: to, p_n: n, ...(where && where.atelier === true && { p_atelier: true }), ...(where && where.near === true && { p_near: true }) });
     if (!data) { if (!off) unsureGift = { key, ticket: t, n, gifts: before.gifts, last: before.last, at: Date.now() }; return no(off ? 'off' : 'error'); }
     unsureGift = null; take(id, data);
     return data.ok === true ? { ok: true, n, reason: null } : no(WHY.includes(data.reason) ? data.reason : 'error');
@@ -148,7 +149,7 @@
   const api = H.fruits = {
     get have() { return have(); }, set(n) { n = whole(n, 0, 1e9, null); if (n == null || !me.id || n === have()) return; purse = { id: me.id, n }; tell(); },
     onChange(f) { heard.add(f); return () => heard.delete(f); },
-    get on() { return !!mine(); }, get left() { return mine() ? state.left : 0; }, get gifts() { return mine() ? state.gifts : 0; }, get free() { return !!mine() && state.free; },
+    get on() { return !!mine(); }, get left() { return mine() ? state.left : 0; }, get gifts() { return mine() ? state.gifts : 0; }, get free() { return !!mine() && state.free; }, get near() { return !!mine() && state.near; },
     load, of, count, pick, give, wait, told, line, model, create,
     // It bears its first crop at once: the database says the same when it is asked.
     grown(p) { if (mine() && !state.plants.has(String(p.id))) api.again(p); },

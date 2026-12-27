@@ -613,7 +613,7 @@
             <div data-group="guests" class="admin-option-card" hidden>
               <h3><span class="hi hi-gift" aria-hidden="true"></span>만남과 선물</h3>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>선물하기</strong> — 내 간식·고양이 간식·꾸미기 아이템을 가까이 있는 관람객에게, 작가의 방에서는 그 방의 작가에게 선물할 수 있습니다. 작가에게 보내는 선물은 자기 방이 있는 작가만 받으며, 작품이 메인 룸에 걸린 작가에게는 보낼 수 없습니다. 한 사람이 1분에 6개, 하루에 30개까지 줄 수 있습니다. 아래 "아이템 지급" 을 끄면 선물하기도 함께 꺼집니다. "DB 업데이트" 탭에서 <code>0066 hall_present</code> 를 적용하면 저절로 켜집니다. 적용하기 전에 여기서 켜면 단추만 보이고 선물은 가지 않습니다.</label>
+                <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>선물하기</strong> — 내 간식·고양이 간식·꾸미기 아이템·그림열매를 가까이 있는 관람객에게, 작가의 방에서는 그 방의 작가에게 선물할 수 있습니다. 작가에게 보내는 선물은 자기 방이 있는 작가만 받으며, 작품이 메인 룸에 걸린 작가에게는 보낼 수 없습니다. 한 사람이 1분에 6개, 하루에 30개까지 줄 수 있습니다. 아래 "아이템 지급" 을 끄면 선물하기도 함께 꺼집니다. "DB 업데이트" 탭에서 <code>0066 hall_present</code> 를 적용하면 저절로 켜집니다. 적용하기 전에 여기서 켜면 단추만 보이고 선물은 가지 않습니다.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallNamesEnabled" disabled> <strong>손 인사와 이름 보이기</strong> — 전시장에서는 이름이 보이지 않지만, 가까이 있는 두 사람이 손 인사를 주고받으면 서로의 이름이 두 사람에게만 5초쯤 보입니다. 간식이나 선물을 받은 사람에게도 준 사람의 이름이 잠깐 보입니다. 끄면 인사하기 단추가 사라지고 이름은 보이지 않습니다. 받은 선물 카드에 준 사람의 이름을 적으려면 "DB 업데이트" 탭에서 <code>0067 hall_present_from</code> 을 적용하세요. <em>(기본: 켜짐)</em></label>
@@ -759,7 +759,7 @@
             <div data-group="fruit" class="admin-option-card" hidden>
               <h3><span class="hi hi-fruit" aria-hidden="true"></span>그림열매</h3>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="gardenFruitEnabled" disabled> <strong>그림열매</strong> — 다 자란 내 식물에 열매가 열리고, 따서 모으거나 작가의 방 선물 상자에서 작가에게 선물합니다. 실제 돈으로는 살 수 없습니다. 끄면 열매와 개수가 보이지 않고, 모아 둔 열매는 그대로 남습니다. <em>(기본: 끔 — DB 업데이트 <code>0069 garden_fruits</code> 가 적용되며 켜집니다)</em></label>
+                <label><input type="checkbox" data-setting="gardenFruitEnabled" disabled> <strong>그림열매</strong> — 다 자란 내 식물에 열매가 열리고, 따서 모으거나, 곁에 있는 회원이나 선물 상자의 주인에게 선물합니다. 실제 돈으로는 살 수 없습니다. 끄면 열매와 개수가 보이지 않고, 모아 둔 열매는 그대로 남습니다. <em>(기본: 끔 — DB 업데이트 <code>0069 garden_fruits</code> 가 적용되며 켜집니다)</em></label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="gardenFruitRefill" disabled> <strong>물감으로 열매 다시 열기</strong> — 열매를 딴 다 자란 내 식물에 가득 모은 물감을 주면, 기다리지 않아도 열매가 바로 다시 열립니다. 하루에 딸 수 있는 개수는 그대로입니다. <em>(기본: 끔 — DB 업데이트 <code>0072 garden_refill</code> 이 적용되며 켜집니다)</em></label>
@@ -778,7 +778,7 @@
                 <div class="admin-range"><input id="adminGardenFruitDaily" type="range" min="1" max="100" step="1" data-setting="gardenFruitDaily" disabled><output for="adminGardenFruitDaily" data-setting-output="gardenFruitDaily">40</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminGardenFruitGiftDaily">한 사람이 24시간 동안 작가나 아뜰리에의 주인에게 <strong>선물할 수 있는 열매 수</strong>입니다. 관리자는 제한 없이 선물할 수 있습니다. <em>(기본: 10개)</em></label>
+                <label for="adminGardenFruitGiftDaily">한 사람이 24시간 동안 다른 회원에게 <strong>선물할 수 있는 열매 수</strong>입니다. 관리자는 제한 없이 선물할 수 있습니다. <em>(기본: 10개)</em></label>
                 <div class="admin-range"><input id="adminGardenFruitGiftDaily" type="range" min="1" max="50" step="1" data-setting="gardenFruitGiftDaily" disabled><output for="adminGardenFruitGiftDaily" data-setting-output="gardenFruitGiftDaily">10</output></div>
               </div>
             </div>
