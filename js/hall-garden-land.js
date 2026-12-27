@@ -71,6 +71,12 @@
   const GATE = Object.freeze({ w: 2.2, spring: 1.85, sign: 3.52, deep: 2.6, reach: 1.25, berth: 1.32 }), SIDE = Object.freeze({ ...GATE, w: 1.9, spring: 1.6, sign: 2.98 });
   const FRONT = { L: 15.4, h: 4.3, deep: 3.4, arch: 4.7 };      // the hall's front; arch: how far to each side its other two are
   const ARCH = Object.freeze({ ...GATE, w: 2.7, spring: 1.7, sign: 3.53, side: true }), ARCH_TINT = [0, 3];      // those two lead into two artists' rooms (js/hall-garden-plan.js, THE WAY TO THE ARTISTS' ROOMS); the colour of each
+  // In the first zone, where one goes in and out, the middle arch is plainly the hall's own: larger than the two into the artists' rooms, as far as the guards
+  // before it and the roof allow, and its name larger, too. Only what one sees: where the doors are, how near one goes in, what a cat keeps clear of
+  // (reach, berth, THINGS) are the same in every zone. vine: where flowers hang between the arches; crown: how much higher they lie over the middle one's name;
+  // sea: how much larger the picture behind it is; lamps: [height, radius] of the light in the middle one and in the others.
+  const FRONTS = [{ main: Object.freeze({ ...GATE, w: 2.6, spring: 2.05, sign: 3.81, small: 1.12 }), arch: Object.freeze({ ...ARCH, w: 2.1, spring: 1.45, sign: 3, small: 0.92 }), vine: 2.45, crown: 0.28, sea: 1.2, lamps: [[2.65, 2], [2.15, 1.55]] },
+    { main: GATE, arch: ARCH, vine: 2.25, crown: 0, sea: 1, lamps: [[2.5, 1.7], [2.5, 1.9]] }], frontOf = n => FRONTS[n === 1 ? 0 : 1];
   const VERGE = 5.5;                                           // metres of even ground beyond the stone walls: the camera may stand there
   const PAD = 0.038, GAP = 0.76;                                // cushions and places of a bench, as in hall-world.js
   H.gardenLand = { plan, grown, build, building, glimpse, GATE, catLand };
@@ -131,18 +137,18 @@
   const onOne = (k, x, z, m) => { const ex = x - k.x, ez = z - k.z, far = 5.6 + 1.5 * Math.max(0, m); if (ex * ex + ez * ez > far * far) return false; const c = Math.cos(k.yaw), s = Math.sin(k.yaw), u = c * (x - k.x) - s * (z - k.z), d = -s * (x - k.x) - c * (z - k.z); return Math.abs(u) < V.YARD.w / 2 + m && d > -m && d < V.YARD.d + m; }, onLot = (x, z, m) => V.LOTS.some(k => onOne(k, x, z, m));
 
   function plan(room, rooms = [], settings = {}) {
-    const { drawn } = room, n = G.zoneOf(room.id) || 1, zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), main = rooms.find(r => r.kind === 'main'), doors = [], { site } = groundOf(n);
+    const { drawn } = room, n = G.zoneOf(room.id) || 1, zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), looks = frontOf(n), main = rooms.find(r => r.kind === 'main'), doors = [], { site } = groundOf(n);
     const wall = (name, yaw, L, h, to, size, tint) => {
       const at = site.GATES[name], w = face(at.x, at.z, yaw, L, h); w.gate = name;
       if (to) { const it = { kind: 'gate', u: 0, wall: w, room: to, tint, ...size }; w.items.push(it); doors.push(it); }
       return w;
     };
     if (site.village) return villagePlan(room, n, zone, wall, doors);
-    const walls = [wall('hall', PI, FRONT.L, FRONT.h, main, GATE, 1), wall('next', -PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, zone(n > 1 ? n - 1 : 101), SIDE, 4)];      // (the first zone's left gate leads to the ateliers' village, once there is one)
+    const walls = [wall('hall', PI, FRONT.L, FRONT.h, main, looks.main, 1), wall('next', -PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, zone(n > 1 ? n - 1 : 101), SIDE, 4)];      // (the first zone's left gate leads to the ateliers' village, once there is one)
     // In the first zone the arches to either side are doors, too, and beside each stands a picture. The hall's own
     // door stays the first in the list: whoever comes in from anywhere else begins there.
     const at = Date.now(), turn = H.turn ? H.turn(at) : 0, artists = drawn ? drawn.artists : n === 1 ? G.artists(rooms, turn) : [];
-    artists.forEach((to, i) => { const w = walls[0], it = { kind: 'gate', u: (i ? -1 : 1) * FRONT.arch, wall: w, room: to, tint: ARCH_TINT[i], ...ARCH }; w.items.push(it); doors.push(it); });      // (that wall is seen from the sea: its right is where x is below 0)
+    artists.forEach((to, i) => { const w = walls[0], it = { kind: 'gate', u: (i ? -1 : 1) * FRONT.arch, wall: w, room: to, tint: ARCH_TINT[i], ...looks.arch }; w.items.push(it); doors.push(it); });      // (that wall is seen from the sea: its right is where x is below 0)
     const faces = walls.slice(), arts = H.gardenEasels ? H.gardenEasels.place(faces, artists, turn, H.today ? H.today(at) : 0) : [];
     const xmas = !!H.xmas && (drawn ? drawn.xmas : H.xmas.stands(settings, n)), stuff = xmas ? [['xmas', 0, 0, H.xmas.BLOCK], ...THINGS.slice(1)] : THINGS;      // (the bed is the first of them)
     const benches = BENCHES.map(b => bench(...b)), pots = stuff.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r }));
@@ -389,7 +395,7 @@
     const { own, ownMat, pair } = T, made = [], time = { value: 0 }, r = rng(4242);
     const add = (mesh, group = root) => { group.add(mesh); return mesh; };
     const shader = (kind, options) => { const m = ownMat(kind, new THREE.ShaderMaterial(options)); made.push(m); return m; };
-    let gone = false; const xmas = p.pots.find(k => k.kind === 'xmas'), bed = p.pots.find(k => k.kind === 'bed'), { site, lines, offPath, offBed } = groundOf(G.zoneOf(p.room.id) || 1), solid = p.fixed || p.blocks;
+    let gone = false; const xmas = p.pots.find(k => k.kind === 'xmas'), bed = p.pots.find(k => k.kind === 'bed'), zone = G.zoneOf(p.room.id) || 1, facade = frontOf(zone), { site, lines, offPath, offBed } = groundOf(zone), solid = p.fixed || p.blocks;
 
     // ---------- the ground ----------
     // The chart: r how far inside a path, g how far inside a bed, b how sunny, a how much light reaches it.
@@ -783,31 +789,32 @@
       yield; const m = out.mesh(); if (m) add(m, g); yield;
     }
     function front(w, { lit, plain }) {
-      const { L, h, deep, arch: far } = FRONT, half = L / 2, z0 = -T.thick, z1 = -deep, gates = [[-far, ARCH.w / 2, ARCH.spring], [0, GATE.w / 2, GATE.spring], [far, ARCH.w / 2, ARCH.spring]], doorAt = u => w.items.find(it => it.side && it.u === u);
+      const { L, h, deep, arch: far } = FRONT, half = L / 2, z0 = -T.thick, z1 = -deep, { main, arch, vine: hang, crown, sea } = facade, ma = main.w / 2, aa = arch.w / 2, gates = [[-far, aa, arch.spring], [0, ma, main.spring], [far, aa, arch.spring]], doorAt = u => w.items.find(it => it.side && it.u === u);
       const s = new THREE.Shape(); s.moveTo(-half, 0); for (const [u, a, sp] of gates) { s.lineTo(u - a, 0); s.lineTo(u - a, sp); s.absarc(u, sp, a, PI, 0, true); s.lineTo(u + a, 0); } s.lineTo(half, 0); s.lineTo(half, h); s.lineTo(-half, h); s.closePath();
       plain.add(new THREE.ShapeGeometry(s, 20), 0xfff1da);
       for (const [u, a, sp] of gates) { const it = doorAt(u), t = it && T.tintOf(it.tint); lit.add(T.ribbon(rim(T, lit, u, a, sp, 0.15, 0.06, t ? [t[0], t[1]] : [0xfffaf0, 0xf1d8b4]), T.arch(a, sp, z0)), t ? t[0] : 0xf7dfba, u); }
       // Piers, a cornice and a flat roof with a little depth, for whoever looks from the sea or from above.
       lit.box(0, h + 0.06, z0 / 2 + 0.04, L + 0.3, 0.16, 0.5, 0xfff6e6); lit.box(0, h - 0.12, 0.05, L, 0.08, 0.1, 0xf5dcb8); plain.add(new THREE.PlaneGeometry(L, deep), 0xf6dfc0, 0, h + 0.02, z1 / 2, { rx: -PI / 2 });
-      for (const k of [-1, 1]) { lit.box(k * (half - 0.09), h / 2, z1 / 2 - 0.01, 0.18, h - 0.02, deep - 0.02, 0xf3dbb6); lit.box(k * 2.225, 0.13, 0.05, 1.95, 0.26, 0.1, 0xecd0a6); lit.box(k * 6.95, 0.13, 0.05, 1.5, 0.26, 0.1, 0xecd0a6); }
+      const foot = (k, a, b) => lit.box(k * (a + b) / 2, 0.13, 0.05, b - a, 0.26, 0.1, 0xecd0a6);      // along the wall, from arch to arch
+      for (const k of [-1, 1]) { lit.box(k * (half - 0.09), h / 2, z1 / 2 - 0.01, 0.18, h - 0.02, deep - 0.02, 0xf3dbb6); foot(k, ma + 0.15, far - aa - 0.15); foot(k, far + aa + 0.15, half); }
       // Inside, in the light of the lamps: paintings on a warm wall, benches, wooden boards.
       const A = new THREE.Color(0xfff3dc), B = new THREE.Color(0xffdcaa), K = new THREE.Color(), N = new THREE.Color();
       plain.add(new THREE.PlaneGeometry(L - 0.3, h, 20, 6), null, 0, h / 2, z1, { paint: (x, y) => K.copy(A).lerp(B, clamp(0.35 + 0.4 * Math.abs(Math.sin(x * 0.67)) - y * 0.1, 0, 1)) });
       plain.add(new THREE.PlaneGeometry(L - 0.3, deep), 0xe9c48c, 0, 0.004, z1 / 2, { rx: -PI / 2 }); plain.add(new THREE.PlaneGeometry(L - 0.3, deep), 0xfbe7c6, 0, h - 0.2, z1 / 2, { rx: PI / 2 }); plain.box(0, 0.09, z1 + 0.03, L - 0.3, 0.18, 0.05, 0xd2a064);
       const hung = (u, y, a, b, paint) => { lit.box(u, y, z1 + 0.05, a + 0.2, b + 0.2, 0.08, 0xd9a55c); plain.box(u, y, z1 + 0.07, a + 0.06, b + 0.06, 0.07, 0xfffaf0); plain.add(new THREE.PlaneGeometry(a, b, 1, 6), null, u, y, z1 + 0.115, { paint: (x, q) => paint(q / b + 0.5) }); };
       const seaside = k => (k > 0.5 ? K.set('#8fd0f3').lerp(N.set('#ddf3fa'), (1 - k) * 2) : K.set('#2f9fcf').lerp(N.set('#66d0d2'), 1 - k * 2)), meadow = k => K.set(k > 0.45 ? '#ffe7ae' : '#a9d56e'), evening = k => K.set('#ffc6a8').lerp(N.set('#cdb6ee'), k);
-      hung(0.05, 1.95, 1.5, 1.05, seaside); hung(-far - 0.35, 1.9, 1.05, 1.3, meadow); hung(-far + 0.95, 1.9, 0.7, 0.9, evening); hung(far - 0.55, 1.9, 0.95, 1.2, evening); hung(far + 0.65, 1.95, 1.05, 0.8, seaside);
+      hung(0.05, 1.95 + (sea - 1) * 0.7, 1.5 * sea, 1.05 * sea, seaside); hung(-far - 0.35, 1.9, 1.05, 1.3, meadow); hung(-far + 0.95, 1.9, 0.7, 0.9, evening); hung(far - 0.55, 1.9, 0.95, 1.2, evening); hung(far + 0.65, 1.95, 1.05, 0.8, seaside);
       for (const [x, y, c] of [[-0.25, 0.1, 0xff8a7a], [0.1, 0.32, 0xffc53d], [0.24, 0, 0xff9ec4], [-0.1, -0.15, 0xffffff]]) plain.add(new THREE.CircleGeometry(0.11, 12), c, -far - 0.35 + x, 1.95 + y, z1 + 0.12);
       plain.add(new THREE.CircleGeometry(0.16, 16), 0xfff3c4, far - 0.55, 2.1, z1 + 0.12);
       // Into an artist's room: a runner in the colour of the arch, from out on the stones to the end of what one sees; where
       // there is no such room, a bench.
       for (const u of [-far, far]) if (doorAt(u)) {
-        const t = T.tintOf(doorAt(u).tint), run = (k, y, c) => plain.add(new THREE.PlaneGeometry(1.7 * k, deep + 0.35 - 0.3 * (1 - k)), c, u, y, z1 / 2 + 0.35, { rx: -PI / 2 });
+        const t = T.tintOf(doorAt(u).tint), run = (k, y, c) => plain.add(new THREE.PlaneGeometry((arch.w - 1) * k, deep + 0.35 - 0.3 * (1 - k)), c, u, y, z1 / 2 + 0.35, { rx: -PI / 2 });
         run(1, 0.012, t[1]); run(0.84, 0.016, 0xfff3da); run(0.72, 0.02, t[0]);
       } else { lit.box(u, 0.4, z1 + 1.1, 1.3, 0.08, 0.4, 0xb9683a); for (const k of [-1, 1]) lit.box(u + k * 0.5, 0.18, z1 + 1.1, 0.08, 0.36, 0.34, 0x8f5027); }
       // Bougainvillea over all of it: along the roof, hanging down between the arches and at the corners.
-      vine(THREE, lit, t => ({ x: (t - 0.5) * (L - 0.4), y: h - 0.02 - 0.16 * Math.abs(Math.sin(t * 23)), z: 0.07 }), { n: 260, blooms: 92, thick: 0.3, seed: 11, size: 1.3 });
-      for (const [u, seed] of [[-2.25, 12], [2.25, 13], [-half + 0.35, 14], [half - 0.35, 15]]) vine(THREE, lit, t => ({ x: u + Math.sin(t * 5 + seed) * 0.24, y: h - 0.1 - t * (2.1 + (seed % 3) * 0.35), z: 0.07 }), { n: 78, blooms: 29, thick: 0.28, seed, size: 1.25 });
+      vine(THREE, lit, t => ({ x: (t - 0.5) * (L - 0.4), y: h - 0.02 - 0.16 * Math.abs(Math.sin(t * 23)) + crown * smooth(clamp((1.9 - Math.abs((t - 0.5) * L)) / 0.9, 0, 1)), z: 0.07 }), { n: 260, blooms: 92, thick: 0.3, seed: 11, size: 1.3 });
+      for (const [u, seed] of [[-hang, 12], [hang, 13], [-half + 0.35, 14], [half - 0.35, 15]]) vine(THREE, lit, t => ({ x: u + Math.sin(t * 5 + seed) * 0.24, y: h - 0.1 - t * (2.1 + (seed % 3) * 0.35), z: 0.07 }), { n: 78, blooms: 29, thick: 0.28, seed, size: 1.25 });
       // Its sides, seen from the corners of the garden: a round window, and flowers here too.
       for (const k of [-1, 1]) {
         const x = k * half, z = z1 / 2 - 0.1; for (const [a, d, c] of [[0.62, 0.05, 0xfffaf0], [0.5, 0.07, 0x9ed6ee]]) lit.cyl(x + k * d / 2, 2.35, z, a, a, d, c, { rz: PI / 2, seg: 24 });
@@ -885,7 +892,7 @@
     function lamps() {
       const out = [], half = FRONT.L / 2, far = FRONT.arch; if (edges[2].open) return out;
       for (const w of p.walls) if (w.gate === 'hall') {
-        for (const [u, r] of [[-far, 1.9], [0, 1.7], [far, 1.9]]) out.push({ id: 'arch' + u, ...on(w, u, -0.3), y: 2.5, r, halo: 1.05, color: 0xffcf85, flick: 0.12 });
+        const [mid, side] = facade.lamps; for (const [u, [y, r]] of [[-far, side], [0, mid], [far, side]]) out.push({ id: 'arch' + u, ...on(w, u, -0.3), y, r, halo: 1.05, color: 0xffcf85, flick: 0.12 });
         for (const k of [-1, 1]) out.push({ id: 'round' + k, ...on(w, k * (half + 0.12), -FRONT.deep / 2 - 0.1), y: 2.35, r: 1.3, halo: 0.8, color: 0xffd48a, flick: 0.12 });
       }
       return out;
