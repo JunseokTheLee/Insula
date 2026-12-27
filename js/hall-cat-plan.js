@@ -192,7 +192,11 @@
     ['beret', 'head', 14, ['베레모', 'Beret']], ['straw', 'head', 14, ['밀짚모자', 'Straw hat']], ['wreath', 'head', 16, ['꽃 화관', 'Flower wreath']], ['crown', 'head', 40, ['왕관', 'Crown']], ['tangerine', 'head', 18, ['감귤 모자', 'Tangerine hat']],
     ['goggles', 'head', 20, ['해녀 물안경', 'Haenyeo goggles']], ['santa', 'head', 16, ['산타 모자', 'Santa hat']], ['bow', 'head', 8, ['작은 리본', 'Little bow']], ['sprout', 'head', 0, ['새싹', 'Sprout']], ['mushroom', 'head', 16, ['버섯 모자', 'Mushroom hat']],
     ['beewings', 'back', 24, ['꿀벌 날개', 'Bee wings']], ['angel', 'back', 30, ['천사 날개', 'Angel wings']], ['backpack', 'back', 22, ['작은 배낭', 'Little backpack']], ['cape', 'back', 20, ['망토', 'Cape']], ['raincoat', 'back', 22, ['우비', 'Raincoat']],
-    ['vest', 'back', 18, ['뜨개 조끼', 'Knitted vest']], ['ladybird', 'back', 24, ['무당벌레 등껍질', 'Ladybird shell']], ['fishbag', 'back', 22, ['물고기 가방', 'Fish bag']],
+    ['ladybird', 'back', 24, ['무당벌레 등껍질', 'Ladybird shell']], ['fishbag', 'back', 22, ['물고기 가방', 'Fish bag']],
+    // the vests last and side by side, in the order of the rainbow (2026-12-27)
+    ['vest', 'back', 18, ['뜨개 조끼', 'Knitted vest']], ['vest_red', 'back', 18, ['빨강 조끼', 'Red vest']], ['vest_orange', 'back', 18, ['주황 조끼', 'Orange vest']], ['vest_yellow', 'back', 18, ['노랑 조끼', 'Yellow vest']], ['vest_green', 'back', 18, ['초록 조끼', 'Green vest']],
+    ['vest_sky', 'back', 18, ['하늘색 조끼', 'Sky blue vest']], ['vest_navy', 'back', 18, ['남색 조끼', 'Navy vest']], ['vest_purple', 'back', 18, ['보라 조끼', 'Purple vest']], ['vest_pink', 'back', 18, ['분홍 조끼', 'Pink vest']],
+    ['vest_cream', 'back', 18, ['크림색 조끼', 'Cream vest']], ['vest_choco', 'back', 18, ['초코색 조끼', 'Chocolate vest']], ['vest_rainbow', 'back', 24, ['무지개 조끼', 'Rainbow vest']], ['vest_flower', 'back', 24, ['꽃무늬 조끼', 'Flowery vest']],
   ].map(([key, place, price, name]) => Object.freeze({ key, place, price, name }));
   // New things for the cat in the atelier (js/hall-atelier-catalog.js), besides the cat's house and tower that are there already.
   // On the floor, in fruits: cushion 14, ball 7, rod 9, tunnel 26, scratcher 20; on the wall: perch 22 (the same in 0096).
@@ -220,15 +224,17 @@
   const say = k => (k ? k.name[window.CURRENT_LANG === 'ko' ? 0 : 1] : '');
   // How far it trusts me, 0 … 1, from what it has been given: how near it lets me come and whether it comes itself.
   const trust = cat => { if (!cat) return 0; const n = cat.need || NEED; return cat.mine || cat.trusts ? 1 : Math.min(1, 0.8 * Math.min(1, cat.treats / (n.treats || NEED.treats)) + 0.2 * Math.min(1, cat.pets / (n.pets || NEED.pets))); };
-  // 'cheese.kong.bell-beret' as others send it → { kind, name, wear } or null. What is not on the lists is left out.
+  // 'cheese.kong.bell-beret' as others send it → { kind, name, wear } or null. What is not on the lists is left out. A key goes without its
+  // '_' ('vestred'): a page from before the vests would take the whole text for nonsense and not show the cat at all.
+  const sent = key => key.replace(/_/g, ''), told = new Map(WEAR.map(k => [sent(k.key), k]));
   function read(text) {
     const m = /^([a-z]{2,12})(?:\.([a-z]{0,12}))?(?:\.([a-z]{2,12}(?:-[a-z]{2,12}){0,2}))?$/.exec(typeof text === 'string' && text.length < 70 ? text : ''); if (!m || !kinds.has(m[1])) return null;
-    const wear = {}; for (const key of (m[3] || '').split('-')) { const k = wears.get(key); if (k) wear[k.place] = key; }
+    const wear = {}; for (const key of (m[3] || '').split('-')) { const k = told.get(key); if (k) wear[k.place] = k.key; }
     return { kind: m[1], name: names.has(m[2]) ? m[2] : null, wear };
   }
   function write(cat) {
     if (!cat || !cat.mine || !cat.out || !kinds.has(cat.kind)) return undefined;
-    const name = names.has(cat.name) ? cat.name : '', worn = ['neck', 'head', 'back'].map(p => cat.wear && cat.wear[p]).filter(k => wears.has(k)).join('-');
+    const name = names.has(cat.name) ? cat.name : '', worn = ['neck', 'head', 'back'].map(p => cat.wear && cat.wear[p]).filter(k => wears.has(k)).map(sent).join('-');
     return cat.kind + (name || worn ? '.' + name : '') + (worn ? '.' + worn : '');
   }
   H.catPlan = Object.freeze({ CHARACTERS, KINDS, TRICKS, MOODS, COURSES, EVENTS, NAMES, WEAR, THINGS, GIFTS, NEED, ROOM, DAY, WALK, STEPS, FRUITS, FAR, STICKER, NOSE,

@@ -1,4 +1,4 @@
-// Hall.catWear — what a cat can wear (2026-12-26): the thirty things of WEAR in
+// Hall.catWear — what a cat can wear (2026-12-26): the things of WEAR in
 // js/hall-cat-plan.js, one round its neck, one on its head, one on its back. Asked
 // for by js/hall-cat-body.js alone, which sews them into the cat's own mesh, so that
 // a dressed cat costs no draw call more. Needs hall-core.js, hall-cat-plan.js.
@@ -95,12 +95,40 @@
       w.back(0.040, s => { s.ball(0, 0.012, 0, 0.0085, 0.0040, 0.0085, CREAM, { seg: 8 }); s.ball(0, 0.013, -0.045, 0.0085, 0.0040, 0.0085, CREAM, { seg: 8 }); s.ball(0, 0.012, 0.045, 0.0085, 0.0040, 0.0085, CREAM, { seg: 8 }); });
     },
     vest(w) {
-      const C = [0x7ea8cf, 0xfff3df, 0xe98d7c, 0xfff3df]; w.cloth(cloth(w.T, w.fit, 36, 16, (u, v) => { const a = lerp(-1, 1, u) * 2.75, rib = Math.sin(u * PI * 34); return [a, lerp(-0.112, 0.086, v), 0.0085 + 0.0016 * rib + (v < 0.07 || v > 0.93 ? 0.003 : 0), v < 0.09 || v > 0.91 ? 0x5f8fbd : C[Math.floor(v * 7.99) % 4]]; }, 0.004));
-      w.back(-0.012, s => { for (const z of [-0.055, -0.015, 0.025]) { s.ball(0, 0.010, z, 0.0075, 0.0040, 0.0075, GOLD, { seg: 8 }); } });
+      const C = [0x7ea8cf, 0xfff3df, 0xe98d7c, 0xfff3df]; knit(w, (u, v) => (v < 0.09 || v > 0.91 ? 0x5f8fbd : C[Math.floor(v * 7.99) % 4]), GOLD);
     },
     ladybird(w) { w.back(0, s => { const { RX, RY, LEN } = w.fit, spots = [[0.45, -0.35], [-0.45, -0.35], [0.62, 0.15], [-0.62, 0.15], [0.35, 0.55], [-0.35, 0.55]]; s.add(new w.T.SphereGeometry(1, 44, 20, 0, TAU, 0, PI * 0.56), 0xe85f52, 0, -RY * 0.66, 0.012, { scale: [RX * 1.18, RY * 1.12, LEN * 0.92], paint: (x, y, z) => (Math.abs(x) < 0.045 || spots.some(([a, b]) => Math.hypot(x - a, z - b) < 0.17) ? 0x4a342c : 0xe85f52) }); }); w.back(-0.128, s => { for (const q of [-1, 1]) s.ball(q * 0.030, 0.004, 0.018, 0.0085, 0.0085, 0.0050, CREAM, { seg: 7 }); }); band(w, -0.045, 0x4a342c, 0.0050); },
     fishbag(w) { for (const z of [-0.055, 0.015]) band(w, z, 0xf6d9a8, 0.0048); w.back(-0.018, s => { s.ball(0, 0.034, 0, 0.032, 0.037, 0.066, 0x8bc3de, { seg: 16, paint: (x, y, z) => (y < -0.25 ? 0xf3fafb : 0x8bc3de) }); s.ball(0, 0.036, 0.080, 0.0065, 0.030, 0.022, 0x5fa3c6, { seg: 9, rx: 0.5 }); s.ball(0, 0.022, 0.082, 0.0062, 0.024, 0.018, 0x5fa3c6, { seg: 9, rx: -0.7 }); s.ball(0, 0.072, -0.004, 0.0060, 0.014, 0.026, 0x5fa3c6, { seg: 8 }); for (const q of [-1, 1]) { s.ball(q * 0.026, 0.044, -0.040, 0.0088, 0.0098, 0.0088, 0xffffff, { seg: 9 }); s.ball(q * 0.032, 0.044, -0.043, 0.0048, 0.0060, 0.0048, 0x3f2c22, { seg: 7 }); s.ball(q * 0.032, 0.026, 0.004, 0.0060, 0.014, 0.018, 0x5fa3c6, { seg: 7, rz: q * 0.5 }); } }); },
   };
+  // A knitted vest, its buttons along the back. look(u, v): the colour of the wool, round it and from the neck to the tail.
+  function knit(w, look, buttons) {
+    w.cloth(cloth(w.T, w.fit, 36, 16, (u, v) => { const a = lerp(-1, 1, u) * 2.75, rib = Math.sin(u * PI * 34); return [a, lerp(-0.112, 0.086, v), 0.0085 + 0.0016 * rib + (v < 0.07 || v > 0.93 ? 0.003 : 0), look(u, v)]; }, 0.004));
+    if (buttons != null) w.back(-0.012, s => { for (const z of [-0.055, -0.015, 0.025]) s.ball(0, 0.010, z, 0.0075, 0.0040, 0.0075, buttons, { seg: 8 }); });
+  }
+  // The vests of one colour (js/hall-cat-plan.js, vest_…): the wool, its edges, the buttons, and for a few a pair of stripes. The edges
+  // are always much lighter or darker than the wool: that is what shows a vest on a cat of its own colour.
+  const VESTS = {
+    red: [0xdb4a40, 0xfff0d6, GOLD], orange: [0xf78a2c, 0x5f9f4c, 0xfff0d6], yellow: [0xffd043, 0xfffaf0, 0xa8693c], green: [0x4c9a5c, 0xffe9a8, WOOD], sky: [0x74c4ef, 0xfffdf6, 0xfffdf6, 0xfffdf6],
+    navy: [0x314a80, 0xfff6e4, GOLD, 0xfff6e4], purple: [0x8a5fc6, 0xe3d2f8, 0xffdc82], pink: [0xf995b8, 0xd9527f, 0xfffaf0], cream: [0xfffaf0, 0xc98a54, 0xc98a54], choco: [0x6a432f, 0xf6d9b4, 0x9fe0c4],
+  };
+  for (const key in VESTS) {
+    const [wool, edge, buttons, stripe] = VESTS[key], shade = shaded(wool);
+    M['vest_' + key] = w => knit(w, (u, v) => (v < 0.09 || v > 0.91 ? edge : stripe && v > 0.16 && v < 0.34 && Math.round(v * 16) % 2 ? stripe : Math.round(u * 36) % 2 ? shade : wool), buttons);
+  }
+  M.vest_rainbow = w => { const C = [0xe8564c, 0xf99a3c, 0xffd54a, 0x63b566, 0x55aee6, 0x8f6bd0]; knit(w, (u, v) => (v < 0.09 || v > 0.91 ? 0xfffaf0 : C[Math.min(5, Math.floor((v - 0.09) / 0.82 * 6))]), 0xfffaf0); };
+  M.vest_flower = w => {
+    knit(w, (u, v) => (v < 0.09 || v > 0.91 ? 0xf28aa4 : Math.round(u * 36) % 2 ? 0xaee0c6 : 0xbcead3), null); const C = [0xfffdf6, 0xff8f9f, 0xffd257, 0xfffdf6, 0xb596e8];
+    for (let row = 0, n = 0; row < 4; row++) for (let i = 0; i < 7; i++, n++) w.cloth(blossom(w, lerp(-2.25, 2.25, (i + (row % 2 ? 0.75 : 0.25)) / 7), lerp(-0.080, 0.054, row / 3), 0.0165, C[(n * 2 + row) % 5], C[(n * 2 + row) % 5] === 0xffd257 ? 0xf08a4a : GOLD));
+  };
+  // The same wool a little darker, for every other rib.
+  function shaded(color) { return [16, 8, 0].reduce((s, k) => s + (Math.round(((color >> k) & 255) * 0.90) << k), 0); }
+  // A flat flower on the cloth, five petals, r across.
+  function blossom(w, a, z, r, color, heart) {
+    const pos = [], col = [], index = [], c = new w.T.Color(), wide = (w.fit.RX + w.fit.RY) / 2; let from = 0;
+    const disc = (n, off, hue, R) => { pos.push(...w.fit.trunk(a, z, off)); for (let i = 0; i < n; i++) { const t = i / n * TAU, q = R(t); pos.push(...w.fit.trunk(a + Math.sin(t) * q / wide, z - Math.cos(t) * q, off)); index.push(from, from + 1 + (i + 1) % n, from + 1 + i); } c.set(hue); for (let i = 0; i <= n; i++) col.push(c.r, c.g, c.b); from += n + 1; };
+    disc(20, 0.0135, color, t => r * (0.74 + 0.26 * Math.cos(5 * t))); disc(8, 0.0148, heart, () => r * 0.32);
+    const g = new w.T.BufferGeometry(); g.setAttribute('position', new w.T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new w.T.Float32BufferAttribute(col, 3)); g.setIndex(index); g.computeVertexNormals(); return g;
+  }
   // A neckerchief: its band and a corner of it hanging before the chest, over the fur.
   function kerchief(w, look, pattern = false) {
     const F = w.fit; w.neck(s => { const pts = []; for (let i = 0; i < 20; i++) pts.push(F.neck(i / 20 * TAU, 0.006)); s.tube(pts, 0.0088, pattern ? 0xfff0d6 : 0x5f9d80, { closed: true, along: 26, seg: 6 }); });
