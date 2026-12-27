@@ -53,6 +53,7 @@
 //                                  whoever it is stands or sits by it; walking off ends it
 //   actors.soak(art, colors)       colours fly out of an artwork into my body
 //   actors.peer(id, state, isNew) · actors.gone(id) · actors.clear()   from Hall.net
+//   actors.puff(id | null, shape)      two seconds of what rises round somebody (Hall.treats.puff)
 //   actors.update(dt) · actors.lively    true while something moves quickly
 //   actors.clearView(camera)       leaves out whoever stands right before the lens
 //   actors.onSit = seat | null => {}     I sat down / got up
@@ -129,7 +130,7 @@
       paintOf: null, can(on, what) { if (me.doll.can) me.doll.can(on, what); }, repaint() { if (me.doll.repaint) me.doll.repaint(); },
       magic: (id = null) => treats.now(id == null ? actors.selfId : id),
       plain: false, closer, resume,
-      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, present, wave, feel, offer, treat, pet, soak, peer, gone, clear, update, clearView,
+      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, present, wave, feel, puff: (id, shape) => { const a = find(id); if (a) treats.puff(idOf(a), shape); }, offer, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {

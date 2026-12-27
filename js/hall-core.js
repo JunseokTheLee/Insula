@@ -54,6 +54,7 @@
 //   Hall.FEELINGS hall-feelings.js  what can be said with one press, and who does what then
 //   Hall.feel     hall-feel.js     saying it and hearing it: the bubble over a doll's head
 //   Hall.feelTray hall-feel-tray.js  the button for it, and the tray it opens
+//   Hall.dance    hall-dance.js    dancing, alone or together: the beat, the steps, who dances with whom
 //   Hall.xmas     hall-xmas.js     the Christmas tree in the garden (used by hall-garden-land.js); Hall.christmas below: is it Christmas?
 //   Hall.guide    hall-guide.js    being shown around: one thing at a time, tried out, with a finger that points at it
 //   Hall.garden…, Hall.plants      the garden everybody grows together: hall-garden-plan.js says who does what

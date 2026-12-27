@@ -230,6 +230,9 @@ const T = {
   feel_joy: '기뻐요', feel_laugh: '웃겨요', feel_excited: '신나요', feel_moved: '감동이에요', feel_wow: '놀라워요', feel_shy: '부끄러워요', feel_thanks: '고마워요', feel_love: '정말 좋아요',
   feel_cool: '멋지네요', feel_cute: '귀여워요', feel_suits: '잘 어울려요', feel_best: '최고예요', feel_style: '센스 있어요', feel_colors: '색이 고와요', feel_kind: '다정하시네요', feel_cheerup: '응원해요',
   feel_looking: '구경하고 있어요', feel_lost: '그림에 푹 빠졌어요', feel_resting: '쉬고 있어요', feel_hungry: '배고파요', feel_sleepy: '졸려요', feel_together: '같이 걸어요', feel_first: '처음 왔어요', feel_bye: '또 만나요',
+  // Dancing (js/hall-dance.js):
+  danceGo: '춤추기', danceStop: '그만 추기', danceJoin: '같이 춤추기', danceThis: '{dance} 춤 추기', dance_sway: '살랑', dance_hop: '콩콩', dance_cheer: '번쩍', dance_spin: '빙글',
+  danceOn: '걸어 나가면 춤이 끝나요', danceTogether: '같이 춤춰요! 걸어 나가면 끝나요', danceSeat: '일어서면 춤출 수 있어요', danceBusy: '하던 일을 마치면 춤출 수 있어요', danceHelp: '춤추기', danceHelpText: '표현하기 창에서 춤을 골라요. 누가 곁에서 춤추고 있으면 “같이 춤추기”를 눌러 같은 박자로 함께 출 수 있어요.',
   hallGreet: '인사하기', hallGreetBack: '나도 인사하기', hallGreetSent: '손을 흔들었어요. 그분도 인사하면 서로 이름이 보여요', hallGreetCame: '곁에서 손을 흔들어요. 나도 인사하면 서로 이름이 보여요',
   hallGreetMet: '반가워요! 서로 인사를 나눴어요', hallGreetName: '{name}님과 인사를 나눴어요', hallGreetFrom: '{name}님이 주었어요', hallGreetLost: '연결이 잠시 끊겼어요. 조금 뒤에 다시 해 주세요',
   hallHelpGreet: '인사하기', hallHelpGreetText: '전시장에서는 서로 이름이 보이지 않아요. 곁에 있는 분과 손을 흔들어 인사를 주고받으면 두 분에게만 서로의 이름이 잠깐 보여요. 간식이나 선물을 주면 받는 분에게 내 이름이 잠깐 보여요.',

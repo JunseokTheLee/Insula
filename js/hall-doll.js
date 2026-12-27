@@ -78,6 +78,8 @@
 //                    'stretch' a long stretch · 'tummy' rubs its belly · 'beckon' come here!
 //                    'doze'   nods off, three times, and wakes with a start
 //                    'glad'   something kind was said to it: two small bounces
+//                    'steps'  dances one of js/hall-dance.js: play('steps', { key, beat, seconds }). beat() is where the
+//                             music is at this moment, or null when it is over; standing only
 //                    One gesture at a time: a new one takes over from the old. Setting off cuts all of
 //                    them short but 'absorb'. A gesture that cannot be done sitting ('tiptoe',
 //                    'flower') is skipped while seated, one that needs a standstill while walking.
@@ -818,8 +820,8 @@
     keep: 0, gy: 0.405, gz: -0.400, ga: 0, near: 0, pat: 0,
     // the watering can: how far it has been lifted before the chest, where that is, how far its nose is down
     lift: 0, cy: 0.50, cz: -0.415, dip: 0,
-    // how much the arms belong to a gesture alone, whatever it has eaten
-    own: 0,
+    // how much the arms belong to a gesture alone, whatever it has eaten; all of it, feet too, turned round (a dance)
+    own: 0, spin: 0,
   };
   const P = { ...REST }, WAS = { ...REST };
   // Up between a and b, there until c, down again by d.
@@ -1020,6 +1022,10 @@
     } },
   };
 
+  // As long as it goes on; the steps are those of js/hall-dance.js, from the beat alone. (own: here, for it does not come and go with the length.)
+  if (H.dance) GESTURES.steps = { T: 60, vary: (g, how) => { g.beat = how.beat; g.key = how.key; g.T = how.seconds; g.at = 0; }, pose(p, k, s, g) { const on = smooth(s / 0.45) * k; H.dance.pose(g.key, g.at, on, P, HAND); P.own = Math.max(P.own, on); } };
+  const HAND = { left, right, hands, elbows };
+
   const SAID = ['laugh', 'dance', 'moved', 'gasp', 'shy', 'thanks', 'heart', 'thumb', 'clap', 'look', 'gaze', 'stretch', 'tummy', 'doze', 'beckon', 'glad'].map(name => GESTURES[name]); for (const G of SAID) G.own = true;
 
   // For a polaroid: held, the same on every screen. low: 1 on a chair.
@@ -1037,7 +1043,7 @@
   };
 
   // What needs the hands so much that a watering can is put away for it.
-  const FULLHANDED = new Set(['flower', 'give', 'take', 'pat', 'pet', 'cheer', 'wave'].map(name => GESTURES[name]).concat(SAID));
+  const FULLHANDED = new Set(['flower', 'give', 'take', 'pat', 'pet', 'cheer', 'wave'].map(name => GESTURES[name]).concat(SAID, GESTURES.steps || []));
 
   // How a snack is eaten, by its type (hall-catalog.js): one round lasts T
   // seconds, `touch` are the moments it meets the place where the mouth would
@@ -1244,7 +1250,7 @@
     }
     function gestures(dt) {
       for (let i = acts.length - 1; i >= 0; i--) {
-        const g = acts[i]; if (!may(g.G)) cut(g); if (g.hand && !aimed(g)) { cut(g); if (!g.arm) g.fade = 0; }
+        const g = acts[i]; if (!may(g.G)) cut(g); if (g.beat) { const b = g.cut ? null : g.beat(); if (b == null) cut(g); else g.at = b; } if (g.hand && !aimed(g)) { cut(g); if (!g.arm) g.fade = 0; }
         g.t += dt; if (g.cut) g.fade -= dt / 0.22;
         if (g.G === GESTURES.water) pour(g);
         if (g.t >= g.T || g.fade <= 0) { acts.splice(i, 1); cut(g); poured(g); } else { g.G.pose(g.t / g.T, smooth(g.fade), g.t, g); if (g.G.own) P.own = Math.max(P.own, hill(g.t / g.T, 0, 0.10, 0.88, 1) * smooth(g.fade)); }
@@ -1369,7 +1375,7 @@
     function body(hop) {
       const slim = 1 / Math.sqrt(P.tall), down = smooth(sit); rise = (P.tall - 1) * (BONES.armL[2] - HIP);
       rig.position.y = (seatY - RIG.body.bottom) * down + 0.15 * hop + 0.13 * jump + airy * (0.19 + (CALM ? 0.01 : 0.035) * Math.sin(t * 1.8)) * (1 - down);
-      bone.body.position.set(P.x, HIP + P.y, P.z); bone.body.rotation.set(-P.lean, P.turn, P.roll, 'YXZ');
+      rig.rotation.y = P.spin; bone.body.position.set(P.x, HIP + P.y, P.z); bone.body.rotation.set(-P.lean, P.turn, P.roll, 'YXZ');
       bone.trunk.scale.set(slim * (1 + 0.19 * tubby), P.tall, slim * (1 + 0.19 * tubby)); onNeck.position.y = (RIG.neck.y - HIP) * P.tall;
       bone.head.position.set(P.hx, (NECK - HIP) * P.tall + P.hy, P.hz); bone.head.rotation.set(-P.bow, P.look, P.tilt, 'YXZ');
       // the shadow: on the floor, or on the bench, where there is less room for it
@@ -1422,7 +1428,7 @@
       P.lean -= 0.055 * k; hands(k, 0.190, 0.292, -0.450); elbows(k, 0.035, -0.01, 0); P.bow += 0.05 * k * (1 - walk);
     }
     function nest(which, out = {}) {
-      const n = NEST[which] || NEST.arms, a = root.rotation.y; bone.body.updateMatrix(); seat.set(0, n.y - HIP + rise, n.z).applyMatrix4(bone.body.matrix).add(rig.position); if (which === 'lap') seat.y = rig.position.y + n.y;
+      const n = NEST[which] || NEST.arms, a = root.rotation.y + rig.rotation.y; bone.body.updateMatrix(); seat.set(0, n.y - HIP + rise, n.z).applyMatrix4(bone.body.matrix).add(rig.position); if (which === 'lap') seat.y = rig.position.y + n.y;
       out.x = root.position.x + seat.x * Math.cos(a) + seat.z * Math.sin(a); out.y = root.position.y + seat.y; out.z = root.position.z - seat.x * Math.sin(a) + seat.z * Math.cos(a); out.yaw = a + P.turn - Math.PI / 2; return out;
     }
     // A hand goes to its place in the room, whatever the body does meanwhile, as far as an arm will stretch.
