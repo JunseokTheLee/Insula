@@ -13,7 +13,7 @@
 //   say     [ko, en] a line on what it is, for things not everybody knows; shown
 //           where one looks at it alone. Only what is sure
 //
-// Kinds 'yard', 'fence' and 'steps' are for the yard of one's house and cannot
+// Kinds 'yard', 'fence', 'steps' and 'gate' are for the yard of one's house and cannot
 // stand in the atelier (window.atelierIndoors).
 //
 // The names sit here in both languages, as in js/hall-catalog.js.
@@ -175,6 +175,11 @@
     ['lamp_stone', 'yard', 'yard', 34, '돌 등불', 'Stone lantern', 0.54, 0.54, 0.82, {}],
     ['planter_round', 'yard', 'yard', 16, '수국 화분', 'Tub of hydrangeas', 0.52, 0.52, 0.68, {}],
     ['bench_painted', 'yard', 'yard', 26, '바다색 벤치', 'Sea-coloured bench', 1.52, 0.62, 0.88, { seats: 2 }],
+    // ---- the way into a yard (js/hall-yard-plan.js); more than 20 fruits each, so that none is ever found ----
+    ['gate_wood', 'gate', 'front', 32, '나무 대문', 'Wooden gate', 2, 0.6, 2.35, {}],
+    ['gate_jeongnang', 'gate', 'front', 28, '정낭', 'Jeongnang', 2.9, 0.6, 1.02, { say: ['제주 집 입구에 걸쳐 두던 나무 막대예요. 모두 내려 두면 집에 사람이 있다는 뜻이에요', 'The poles across the way into a Jeju home. All of them down means: somebody is in'] }],
+    ['gate_hareubang', 'gate', 'front', 40, '돌하르방 한 쌍', 'Stone grandfathers', 2.2, 0.5, 1, { say: ['제주에서 성문 앞을 지키던 돌 할아버지예요', 'Stone grandfathers stood before the town gates of Jeju'] }],
+    ['gate_lamps', 'gate', 'front', 36, '등불 기둥', 'Lantern posts', 1.8, 0.35, 1.6, {}],
   ];
   const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, cat: null, say: null, ...more, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
@@ -182,7 +187,7 @@
   // The tabs of the shop, in this order: [group, icon].
   window.ATELIER_GROUPS = Object.freeze([['seat', 'sit'], ['table', 'drink'], ['bed', 'heart'], ['shelf', 'hanger'], ['art', 'palette'], ['light', 'sun'], ['plant', 'sprout'], ['play', 'puzzle'], ['wall', 'picture'], ['rug', 'flower'], ['surface', 'home'], ['yard', 'yard']]);
   // Its ?v= is part of the address: raise it when the sheet is made again.
-  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=5', cols: 10, rows: 14, cell: 128 });
+  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=6', cols: 10, rows: 14, cell: 128 });
   // What the atelier itself can hold.
   window.atelierIndoors = item => !!item && ['floor', 'wall', 'rug', 'paper', 'boards'].includes(item.kind);
   window.atelierItem = key => byKey.get(key) || null;

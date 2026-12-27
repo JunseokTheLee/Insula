@@ -27,7 +27,7 @@
 //   onOwned(owned, fruits)    after a purchase, a new Map; also when the sheet has been closed meanwhile
 //   onPick(key)               this one is to be put up. The sheet is closed by then. It comes after onOwned
 //   onClose()                 the sheet has been closed, before onPick
-//   key       only the card of this one thing: the way to get a fence or stepping stones (they are not in the sheet). Closing the
+//   key       only the card of this one thing: the way to get a fence, stepping stones or a gate (they are not in the sheet). Closing the
 //             card closes the sheet; onPick(key) for one that is mine already, or has just been got
 //   Back, Escape and Hall.atelier's isOpen and close() know it like the sheet in the atelier.
 //
@@ -98,13 +98,13 @@
       if (fitting(work.things).length !== work.things.length) { settle(); work.things = fitting(work.things); select(-1); paint(); tell(); } if (!press) fill();
     }
     // So many of it stand in my yard.
-    const inYard = key => (yard ? yard.things.reduce((n, t) => n + (t.key === key), 0) + Number(yard.house.fence === key || yard.house.steps === key) : 0);
+    const inYard = key => (yard ? yard.things.reduce((n, t) => n + (t.key === key), 0) + Number(yard.house.fence === key || yard.house.steps === key || yard.house.gate === key) : 0);
     // So many have been given to the village (js/hall-commons-plan.js), and so many are out there in all.
     const given = key => (yard && H.commonsData && H.commonsData.has(settings) ? H.commonsData.count(key) : 0), out = key => inYard(key) + given(key);
     // Of these things those that can be up in here at the same time as what stands in the yard.
     function fitting(things) { const n = new Map(); return things.filter(t => { n.set(t.key, (n.get(t.key) || 0) + 1); return n.get(t.key) <= (owned.get(t.key) || 0) - out(t.key); }); }
     const placed = key => (work ? work.things.reduce((n, t) => n + (t.key === key), 0) : 0), left = key => (owned.get(key) || 0) - (outside ? outside.used(key) : placed(key) + out(key));
-    const surface = i => i.kind === 'paper' || i.kind === 'boards', front = i => i.kind === 'fence' || i.kind === 'steps', single = i => surface(i) || front(i), most = i => (single(i) || i.price === 0 ? 1 : A.SAME);
+    const surface = i => i.kind === 'paper' || i.kind === 'boards', front = i => i.kind === 'fence' || i.kind === 'steps' || i.kind === 'gate', single = i => surface(i) || front(i), most = i => (single(i) || i.price === 0 ? 1 : A.SAME);
     const inHere = i => i.kind === 'floor' || i.kind === 'wall' || i.kind === 'rug';
     // To be given back for half: whatever has a price and is not up in the draft. saved: not in the room as it was saved, either.
     const worth = i => Math.max(1, Math.floor(i.price / 2)), inUse = (i, s) => (surface(i) ? Number(s.wall === i.key || s.floor === i.key) : s.things.reduce((n, t) => n + (t.key === i.key), 0));

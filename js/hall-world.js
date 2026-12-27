@@ -59,6 +59,7 @@
 //   world.yard      my own yard, while it is arranged; null where I have none: show(yard) it looks like this from now on, at once (returns what setYards
 //                   returns) · hold(i | null) -> THREE.Group, thing i and what stands on it taken out to be moved about · place(thing, y) -> { x, y, z, ry }
 //                   · pick(x, y) -> { kind: 'yard-thing', index } | null · ground(x, y) -> { u, d } | null, both from a pointer's place ·
+//                   airy(yes) what is above the way in gives way ·
 //                   look(on, part, side) the camera looks down at all of it, with the lower part (0.4) of the screen and that much of its right
 //                   side (0) covered · zoom: how near it has been brought since, 1: as at first
 //                   world.pick then also answers { kind: 'yard-thing', lot, index, key, seat, x, z }: x, z its middle; seat: one of
@@ -829,6 +830,8 @@
       pick(x, y) { const k = ownLot(); if (!k || !p.yards) return null; aim(x, y); const hit = p.yards.thingAt(caster.ray.origin, caster.ray.direction); return hit && hit.yard === k.i ? { kind: 'yard-thing', index: hit.index } : null; },
       ground(x, y) { const k = ownLot(); if (!k) return null; aim(x, y); const o = caster.ray.origin, v = caster.ray.direction; if (v.y > -0.01) return null; const t = -o.y / v.y, l = V.LOTS[k.i], c = Math.cos(l.yaw), s = Math.sin(l.yaw), dx = o.x + v.x * t - l.x, dz = o.z + v.z * t - l.z; return { u: c * dx - s * dz, d: -s * dx - c * dz }; },
       get zoom() { return rig.look ? rig.lz : 1; },
+      // While something in it is being moved: what is over the way in (Hall.villageHomes) hides nothing of the ground.
+      airy(yes) { const k = ownLot(), homes = p && p.land && p.land.homes; if (homes && homes.airy) homes.airy(yes && k ? k.i : -1); },
       look(on, part = 0.4, side = 0) { const k = ownLot(), to = on && k ? { i: k.i, part: clamp(part, 0, 0.7), side: clamp(side, 0, 0.6) } : null; halt(); if (to && !rig.look) { rig.ly = rig.lp = 0; rig.lz = 1; } rig.vy = rig.vp = 0; if (to) rig.over = to; rig.look = to; if (p && p.yards) p.yards.first = to ? to.i : -1; },
     };
     function setLots(list, { choosing = false, room = p && p.room.id } = {}) {

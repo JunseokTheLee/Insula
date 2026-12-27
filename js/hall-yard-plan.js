@@ -7,14 +7,17 @@
 //                         a swing, a pond, lamps… dragged and turned as in the atelier. MOST of them. Anybody may sit on what has seats
 //   2 choose colours      of roof, walls and door (COLOURS). They cost nothing
 //   3 choose a fence and stepping stones     (kinds 'fence', 'steps' of the catalog), for fruits, once each
+//   4 choose the way in (입구 꾸미기, by the user's wish), what stands in the gap of the fence: WAYS, nothing at all or an arch of flowers, for nothing; or
+//                         one of kind 'gate', for fruits, once each. As long as nobody has chosen, only the owner sees the arch before their house: so one
+//                         finds it. Whoever has chosen 'none' knows it by the name plate; there is no other sign
 // Everybody sees it, also on a house that is 'shut': it says nothing about who lives there. No ranks, no likes, no visitor counts, no real money.
 //
 // THE YARD IS LARGER NOW. Hall.village.YARD { w: 4.8, d: 4.9 } (was 4.2 × 3.05): the fence goes round the house, so that there is
 // ground on both sides of it. No lot, house or spot has moved: what has been planted stays where it is. Between two yards there are 0.89 m left.
 //
-// A YARD { things: [Thing], house: { roof, wall, door, fence, steps } }
+// A YARD { things: [Thing], house: { roof, wall, door, fence, steps, gate } }
 //   Thing { key, u, d, yaw }   places as in Hall.village.at(lot, u, d); yaw in quarter turns 0…3; 0 = its front toward the street
-//   house: keys, or null each = as this lot has always looked. An empty yard is { things: [], house: {} }; null from the database = the same
+//   house: keys, or null each = as this lot has always looked; gate also 'none' or 'arch'. An empty yard is { things: [], house: {} }; null from the database = the same
 //
 // WHERE THINGS MAY STAND (Hall.yardPlace, one set of rules for everybody; the database only checks numbers and what one owns)
 //   inside the fence, with a hand's breadth between; not in the house nor against its door; the way from the gap to the door stays free,
@@ -30,8 +33,8 @@
 //   Hall.yardScene     hall-yard-scene.js    all yards' things in the village, and how they become part of the world (hall-world.js):
 //                                            world.setYards([yard|null × 10]) · world.yard = { hold(i|null), show(yard), pick(x, y) → { kind: 'yard-thing', index }, look(on), ground(x, y) → { u, d } | null }, for my own yard while it is arranged
 //   Hall.yardThings    hall-yard-things.js   the 3D models of kind 'yard', by way of Hall.atelierThings.build(THREE, key) like all others
-//   Hall.villageHomes  hall-village-homes.js homes.style(i, house, soft): colours, fence and stepping stones of house i; and the larger yard
-//   Hall.yardData      hall-yard-data.js     the database: hasYards(settings) · mine(anew) → { ok, yard, lot, village, reason } · save(yard) → { ok, yard, reason } · of(lots) reads
+//   Hall.villageHomes  hall-village-homes.js homes.style(i, house, soft): colours, fence, stepping stones and way in of house i; and the larger yard
+//   Hall.yardData      hall-yard-data.js     the database: hasYards(settings) · mine(anew) → { ok, yard, lot, village, reason } · save(yard) → { ok, yard, reason } · gates() whether there is a way in to choose · of(lots) reads
 //                                            `yard` out of the rows of village(); and what ?mock has
 //   Hall.yardLife      hall-yard.js          the visitor's side: the button "decorate the yard" in my own yard, arranging, colours, fence and stones; css/hall-yard.css.
 //                                            create(h) → { offer(left) → n, enter(room), leave(), update(dt), tap(hit) → bool, isOpen, arranging, close(), heard(id, act) }
@@ -48,13 +51,16 @@
 //   village(…)                    each of its lots gets `yard` as well: { things, house } or null
 //   atelier_save, atelier_sell    count what stands in the yard · atelier_buy   one of a fence and of steps
 //   atelier_items                 kinds 'yard', 'fence', 'steps'; column outdoors: true for OUT
+//   updates/0116_yard_gate.sql    kind 'gate' and house.gate; yard_me answers `gates`: true as well. Before it nothing is said of a way in. Every gate costs MORE THAN
+//                                 20 fruits: cheaper things are found as treasures and given in surprise boxes (0099, 0114), and a gate must not be
 //
 // LIVE. Whoever has saved says { type: 'yard', lot } once; the others in that village read it anew, not more than once in 5 s.
 //
-// LIMITS. A village with ten yards of twelve things may cost at most 12 draw calls and 60,000 triangles more than an empty one on a phone,
-// and no new layers over the canvas (Android). Everything has a form that is right before the database has been updated: then nothing of this is seen.
+// LIMITS. A village with ten yards of twelve things may cost at most 12 draw calls and 60,000 triangles more than an empty one on a phone
+// (and at most 22,000 triangles for ten ways in, should every one of them be the heaviest), and no new layers over the canvas (Android). Everything has a form that is right before the database has been updated: then nothing of this is seen.
 //
-// Development: /ko/hall?mock&garden=full&village=full&room=village    &yard=0 mine is empty · &yard=mine only mine is decorated · &yard=full all ten, twelve things each · &noyard as before
+// Development: /ko/hall?mock&garden=full&village=full&room=village    &yard=0 mine is empty · &yard=mine only mine is decorated · &yard=full all ten, twelve things each · &noyard as before ·
+//              &gate=none|arch|wood|jeongnang|hareubang|lamps the way into every yard, mine too, and I have it · &gate=all each another one · &gate=0 nobody has chosen · &nogate as before 0116
 "use strict";
 (function (H) {
   const MOST = 12, WAY = 1.1;
@@ -83,7 +89,11 @@
     ['fence_stone', 'fence', 'front', 30, '제주 돌담', 'Jeju stone wall', 1, 0.12, 0.42, {}], ['fence_hedge', 'fence', 'front', 30, '초록 산울타리', 'Green hedge', 1, 0.12, 0.42, {}], ['fence_flower', 'fence', 'front', 38, '꽃 울타리', 'Flower fence', 1, 0.12, 0.42, {}],
     ['steps_round', 'steps', 'front', 14, '둥근 디딤돌', 'Round stepping stones', 1, 0.5, 0.05, {}], ['steps_wood', 'steps', 'front', 14, '나무 발판', 'Wooden steps', 1, 0.5, 0.05, {}], ['steps_petal', 'steps', 'front', 18, '꽃잎 디딤돌', 'Petal stones', 1, 0.5, 0.05, {}],
     ['steps_brick', 'steps', 'front', 20, '벽돌 길', 'Brick path', 1, 0.5, 0.05, {}], ['steps_paw', 'steps', 'front', 20, '고양이 발자국 돌', 'Paw stones', 1, 0.5, 0.05, {}],
+    ['gate_wood', 'gate', 'front', 32, '나무 대문', 'Wooden gate', 2, 0.6, 2.35, {}], ['gate_jeongnang', 'gate', 'front', 28, '정낭', 'Jeongnang', 2.9, 0.6, 1.02, { say: ['제주 집 입구에 걸쳐 두던 나무 막대예요. 모두 내려 두면 집에 사람이 있다는 뜻이에요', 'The poles across the way into a Jeju home. All of them down means: somebody is in'] }],
+    ['gate_hareubang', 'gate', 'front', 40, '돌하르방 한 쌍', 'Stone grandfathers', 2.2, 0.5, 1, { say: ['제주에서 성문 앞을 지키던 돌 할아버지예요', 'Stone grandfathers stood before the town gates of Jeju'] }], ['gate_lamps', 'gate', 'front', 36, '등불 기둥', 'Lantern posts', 1.8, 0.35, 1.6, {}],
   ]);
+  // The ways in that are for nothing: [key, ko, en]. Then come those of kind 'gate'.
+  const WAYS = Object.freeze([['none', '없음', 'None'], ['arch', '꽃 아치', 'Flower arch']]);
   const V = H.village, kindOf = key => { const i = window.atelierItem ? window.atelierItem(key) : null; if (i) return i.kind; const n = NEW.find(r => r[0] === key); return n ? n[1] : null; };
   const may = key => { const k = kindOf(key); return k === 'yard' || (!!k && OUT.includes(key)); }, colour = (part, key) => { const c = (COLOURS[part] || []).find(r => r[0] === key); return c ? c[1] : null; };
 
@@ -91,8 +101,8 @@
   function clean(yard) {
     const s = yard && typeof yard === 'object' ? yard : {}, h = s.house && typeof s.house === 'object' ? s.house : {}, Y = V ? V.YARD : { w: 4.8, d: 4.9 }, num = (v, a, b) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null), things = [];
     for (const t of Array.isArray(s.things) ? s.things.slice(0, MOST) : []) { const u = t && num(t.u, -Y.w / 2, Y.w / 2), d = t && num(t.d, 0, Y.d); if (t && typeof t.key === 'string' && may(t.key) && u != null && d != null) things.push({ key: t.key, u, d, yaw: ((t.yaw | 0) % 4 + 4) % 4 }); }
-    const paint = part => (colour(part, h[part]) == null ? null : h[part]), piece = kind => (typeof h[kind] === 'string' && kindOf(h[kind]) === kind ? h[kind] : null);
-    return { things, house: { roof: paint('roof'), wall: paint('wall'), door: paint('door'), fence: piece('fence'), steps: piece('steps') } };
+    const paint = part => (colour(part, h[part]) == null ? null : h[part]), piece = kind => (typeof h[kind] === 'string' && kindOf(h[kind]) === kind ? h[kind] : null), gate = WAYS.some(r => r[0] === h.gate) ? h.gate : piece('gate');
+    return { things, house: { roof: paint('roof'), wall: paint('wall'), door: paint('door'), fence: piece('fence'), steps: piece('steps'), gate } };
   }
-  H.yard = Object.freeze({ MOST, WAY, OUT, COLOURS, NEW, may, colour, clean });
+  H.yard = Object.freeze({ MOST, WAY, OUT, COLOURS, NEW, WAYS, may, colour, clean });
 })(window.Hall = window.Hall || {});

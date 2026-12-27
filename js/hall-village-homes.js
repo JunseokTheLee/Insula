@@ -8,19 +8,20 @@
 //   somebody lives there and I may go in    light in the windows, name and picture on the plate
 //   somebody is in now     as in the lane: a doll's shadow in the windows, small lamps round the plate, a badge. Never who, never how many
 //   'shut'                 at rest, not forsaken: shutters with a heart in them, a wreath on the door, a sprig on the plate, no light
-//   'mine'                 over the gap of my fence stands an arch of flowers with a sprout on top, as on my own head. Only I see it
+//   'mine'                 over the gap of my fence stands an arch of flowers with a sprout on top, as on my own head. Only I see it. Once I have
+//                          chosen a way in (below) everybody sees that instead; of the arch the sprout stays mine, the others have none
 //   'free'                 only stitched corners on the grass; while I may choose a seedling in a stitched ring as well, which twinkles
 //
-// WHAT AN OWNER HAS CHOSEN (마당 꾸미기, js/hall-yard-plan.js): the colours of roof, walls and door, a fence, stepping stones. Where nobody
+// WHAT AN OWNER HAS CHOSEN (마당 꾸미기, js/hall-yard-plan.js): the colours of roof, walls and door, a fence, stepping stones, the way in (GATES). Where nobody
 // has chosen anything everything is as it has always been: the colours and the fence of KINDS, and a few small flat stones.
 //
 // TWO MESHES, TWO DRAW CALLS, for all ten together. In the first are the houses, the ground of the yards, the arch and the empty lots:
 // everything that may be seen is in it from the beginning; what is seen now is in the uniforms (a, b: four numbers a lot each; paint: the
-// colours, which the light on them is multiplied with), so nothing of it is ever built anew. In the second are the fences and the stones, each
+// colours, which the light on them is multiplied with), so nothing of it is ever built anew. In the second are the fences, the ways in and the stones, each
 // lot in a stretch of its own: whoever chooses another fence has only their own stretch written anew, once the old one has faded.
 // Things come and go in dots (as in js/hall-garden-homes.js), never half clear.
-// The arch is there once and is put before my house by the shader. A house between the camera and my doll goes as a whole; of a
-// fence or the arch only what covers the doll.
+// The arch that only I see is there once and is put before my house by the shader. A house between the camera and my doll goes as a whole; of a
+// fence or a way in only what covers the doll.
 //
 // Hall.villageHomes.build({ THREE, tools, root, village, reduced }) -> homes      tools: those of js/hall-garden-land.js; village: { homes }, as the land
 //                                has them ({ x, z, yaw } each, from Hall.village.home); without them they are asked for here
@@ -28,16 +29,17 @@
 //                                the first update() it is so at once, after that it changes softly
 //   homes.set([person | null × 10])      { id, name, avatar }: name plate and picture, of those that are 'open' or 'mine'
 //   homes.inside([bool × 10], mine)      somebody is in there now; mine: in my own
-//   homes.style(i, house, soft)      i from 0; house: { roof, wall, door, fence, steps }, the keys of Hall.yard.COLOURS and NEW, null (or no
+//   homes.style(i, house, soft)      i from 0; house: { roof, wall, door, fence, steps, gate }, the keys of Hall.yard.COLOURS, NEW and WAYS, null (or no
 //                                such key) each = as it has always been; null = all of them. soft: it is seen to change. The same once more costs nothing
 //   homes.update(eye, me, dt) · homes.busy · homes.dispose()
 //                                (while a free lot may be chosen its seedling moves with dt; busy is not on for that)
 //   homes.lit(k, tint)      k 0…1: evening comes, the lights are lit; tint: [r, g, b], what the picture is multiplied with afterwards (Hall.sky's
 //                                state.tint, white if left out). As often as every frame; 0: everything is as it is by day. LIGHT, below
 //   homes.lamps() -> [{ x, y, z, r, color, late }]      where that light is, in the metres of the room, for js/hall-sky-lamps.js; color 0xRRGGBB. Its
-//                                brightness is smoothstep(late, late + 0.35, k) × k. homes.lampsNo: another number whenever the list has become another
-//   homes.bare(on)          for as long as a photo of it is drawn: nobody's name or picture on a plate, nobody's shadow in a window, neither my arch
+//                                brightness is smoothstep(late, late + 0.35, k) × k. Lanterns beside a way in (Hall.yardLamps) are among them, without late. homes.lampsNo: another number whenever the list has become another
+//   homes.bare(on)          for as long as a photo of it is drawn: nobody's name or picture on a plate, nobody's shadow in a window, neither my arch (of a chosen one: my sprout)
 //                                nor the marks on free lots. bare(false) afterwards: as it was
+//   homes.airy(i)          the upper part of the way into yard i gives way, for as long as something in it is being moved about, seen from above; -1: of none
 //   homes.away('home', i) -> bool      i from 0: there is no house to press there now: it has given way, or there is none
 // LIGHT. When evening comes the lights go on one house after the other (late: by the number of the lot, the same for everybody). What a house
 // says stays what it is by day:
@@ -48,7 +50,7 @@
 // The veil of the sky's colours lies over everything that has depth (js/hall-sky-plan.js): what shines is divided by it beforehand, as far as the
 // screen can show it, its hue kept; the light of homes.lamps() round it, drawn after the veil, does the rest. No draw call for any of it.
 //
-// Hall.villageHomes.piece(THREE, key) -> Object3D | null      a metre of a fence or of a path, for its picture in the shop
+// Hall.villageHomes.piece(THREE, key) -> Object3D | null      a metre of a fence or of a path, or a way in, for its picture in the shop
 "use strict";
 (function (H) {
   const V = H.village, P = H.gardenHomes && H.gardenHomes.parts; if (!V || !P) return;
@@ -63,7 +65,7 @@
   // How the lights go on: LATE from the first house to the last, each within RISE. HONEY, BRIGHT, HEART: how they are to look on the screen.
   const LATE = 0.35, RISE = 0.35, late = i => (i * 7 % 10) / 9 * LATE, HONEY = 0xffc766, BRIGHT = 0xffe9a6, HEART = 0xffb45e;
   // What a corner of the mesh is. The shader knows them by these numbers.
-  const SOLID = 0, LIGHT = 1, PEOPLE = 2, SHUT = 3, MINE = 4, FENCE = 5, GROUND = 6, FREE = 7, CHOOSE = 8, STAR = 9, STEP = 10;
+  const SOLID = 0, LIGHT = 1, PEOPLE = 2, SHUT = 3, MINE = 4, FENCE = 5, GROUND = 6, FREE = 7, CHOOSE = 8, STAR = 9, STEP = 10, SPROUT = 4.3, GATE = 5.3;      // (the last two are the arch's and the fence's, but come and go by themselves)
   // What an owner may colour is given one of these instead of a colour; which of the PAINTS it then has is the shader's business.
   const PAINTS = 6, TINT = { roof: 0x000101, second: 0x000201, wall: 0x000301, door: 0x000401, dark: 0x000501, rim: 0x000601 }, slotOf = c => (c & 0xff00ff) === 1 && c >> 8 <= PAINTS ? c >> 8 : 0;
 
@@ -162,7 +164,7 @@
     // Nobody is to come in now: a wreath on the door.
     for (let n = 0; n < 12; n++) { const t = n * TAU / 12; bead(shut, Math.cos(t) * 0.135, 0.92 + Math.sin(t) * 0.135, F + 0.11, 0.05, GREEN[n % 3], 0.7); if (n % 3 === 0) bead(shut, Math.cos(t) * 0.14, 0.92 + Math.sin(t) * 0.14, F + 0.145, 0.032, k.bloom[n % 2]); }
   }
-  function heart(THREE, o, x, y, z, r, c) { const p = new THREE.Shape(); p.moveTo(0, -r); p.bezierCurveTo(-r * 1.7, r * 0.25, -r * 0.75, r * 1.35, 0, r * 0.45); p.bezierCurveTo(r * 0.75, r * 1.35, r * 1.7, r * 0.25, 0, -r); o.add(new THREE.ShapeGeometry(p, 5), c, x, y, z); }
+  function heart(THREE, o, x, y, z, r, c, how) { const p = new THREE.Shape(); p.moveTo(0, -r); p.bezierCurveTo(-r * 1.7, r * 0.25, -r * 0.75, r * 1.35, 0, r * 0.45); p.bezierCurveTo(r * 0.75, r * 1.35, r * 1.7, r * 0.25, 0, -r); o.add(new THREE.ShapeGeometry(p, 5), c, x, y, z, how); }
 
   // ---- the yard ---- the ground of it (its colours are the shader's), the way to the door, the fence
   const A = YARD.w / 2, GAP = YARD.gap / 2;
@@ -265,10 +267,75 @@
   };
   const along = (a, b, step, f) => { const n = Math.max(1, Math.round((b - a) / step)); for (let k = 0; k < n; k++) f(a + (b - a) * (k + 0.5) / n, k); };
 
-  // One metre of a fence or of a path, by itself, for its picture in the shop: along x, front toward +z, standing on y 0.
+  // ---- the ways in one can choose ---- (kind 'gate' of js/hall-yard-plan.js, and its WAYS) in the gap at z, front toward +z. o lies in the light, plain does not.
+  // One walks through every one of them: nothing is in the way (Hall.yard.WAY) below 1.95 m, where the name plate is read through it, and what stands
+  // there keeps to the ends of the fence, which nobody walks through anyway (blocks of js/hall-garden-land.js): 0.17 at most behind it, where things may stand,
+  // and 0.34 before it. k: the colours of the house, so that the gate goes with it.
+  const HOUSED = { roof: TINT.roof, second: TINT.second, door: TINT.door, dark: TINT.dark };
+  // The same thing on either side; turn: a little toward whoever comes
+  function pairOf(THREE, o, make, x, z, turn, scale) {
+    for (const q of [-1, 1]) { const s = H.sculpt(THREE), c = new THREE.Color(); make(s, q); const g = s.geometry(), a = g.attributes.color; let k = 0; o.add(g, null, q * x, 0, z, { ry: -q * turn, scale, paint: () => c.fromBufferAttribute(a, k++) }); }
+  }
+  const GATES = {
+    none() {},
+    arch(THREE, o, plain, z) { arch(THREE, o, plain, z, true); },
+    // Two posts under a small roof, and a door on either side that stands open.
+    gate_wood(THREE, o, plain, z, k) {
+      const W = 0.5, lean = 0.24, c = Math.cos(lean), s = Math.sin(lean);
+      for (const q of [-1, 1]) {
+        const x = q * 0.725; o.box(x, 1.02, z, 0.125, 2.04, 0.125, WOOD); o.box(x, 0.05, z, 0.19, 0.1, 0.19, 0xd8bd98); o.box(q * 0.61, 1.965, z, 0.05, 0.2, 0.07, BARK, { rz: q * 0.75 });
+        const leaf = (u, y, w, h, d, color, out = 0) => o.box(q * (0.75 + (u + 0.02) * c) + q * s * out, y, z + 0.155 + (u + 0.02) * s + out * c, w, h, d, color, { ry: -q * lean });
+        for (let i = 0; i < 4; i++) leaf((i + 0.5) * W / 4, 0.5 + (i % 3 ? 0.03 : 0), W / 4 - 0.012, 0.8 + (i % 3 ? 0.06 : 0), 0.035, k.door); for (const y of [0.24, 0.74]) leaf(W / 2, y, W, 0.06, 0.03, k.dark, 0.026);
+        const u = W / 2 + 0.02; heart(THREE, o, q * (0.75 + u * c + 0.021 * s), 0.49, z + 0.155 + u * s + 0.021 * c, 0.062, CREAM, { ry: -q * lean });
+      }
+      o.box(0, 2.07, z, 1.68, 0.1, 0.13, BARK);
+      for (const q of [-1, 1]) for (let i = 0; i < 2; i++) o.box(0, 2.255 - i * 0.075, z + q * (0.075 + i * 0.14), 1.8 + i * 0.03, 0.045, 0.175, i ? k.second : k.roof, { rx: q * 0.46 });
+      o.cyl(0, 2.3, z, 0.05, 0.05, 1.84, k.roof, { rz: Q, seg: 8 });
+    },
+    // As before the houses of Jeju: two stone posts with holes for three poles. All of them are down, which means there: come in, somebody is at home.
+    gate_jeongnang(THREE, o, plain, z) {
+      const HOLES = [0.3, 0.55, 0.8], POLE = [0xc18a52, 0xd39d62, 0xb67d48], x = 0.695;
+      for (const q of [-1, 1]) {
+        o.lathe([[0.158, 0], [0.155, 0.12], [0.145, 0.9], [0.11, 1], [0.001, 1.02]], q < 0 ? 0x978c84 : 0x8d827b, q * x, 0, z, { seg: 7, ry: q });
+        for (const y of HOLES) { o.cyl(q * (x - 0.138), y, z, 0.058, 0.058, 0.03, 0x5d5552, { rz: Q, seg: 9 }); o.cyl(q * x, y, z + 0.139, 0.05, 0.05, 0.03, 0x5d5552, { rx: Q, seg: 9 }); }
+        for (const [u, d, w] of [[0.13, 0.1, 0.075], [-0.02, 0.15, 0.06]]) o.add(lump(THREE), GREEN[w > 0.07 ? 0 : 1], q * (x + u), 0.04, z + d, { scale: [w, w, w * 0.8] });
+      }
+      HOLES.forEach((y, i) => {
+        const a = [x - 0.02, y, z + 0.16], b = [1.96 - i * 0.12, 0.05, z + 0.21 + i * 0.055]; o.tube([a, a.map((v, j) => (v + b[j]) / 2 - (j === 1 ? 0.012 : 0)), b], 0.042, POLE[i], { along: 3, seg: 7 }); for (const q of [a, b]) o.ball(q[0], q[1], q[2], 0.02, 0.042, 0.042, 0xf0cf9a, { seg: 7 });
+      });
+    },
+    // The stone grandfathers who have always stood before the gates of Jeju, with the face they have there (hareubang_mini of js/hall-atelier-things5.js).
+    gate_hareubang(THREE, o, plain, z) {
+      const TONE = [0xaaa29b, 0x958d87, 0xb8b0a8], L = TONE[2], r = rng(19), rough = { paint: () => TONE[r() < 0.3 ? 1 : 0] };
+      pairOf(THREE, o, (s, q) => {
+        const bit = (d, x, y, z1, a, b, c, dye, how = {}) => s.add(lump(THREE, d), dye, x, y, z1, { ...how, scale: [a, b, c] });
+        s.lathe([[0.108, 0], [0.118, 0.022], [0.115, 0.108], [0.09, 0.187], [0.07, 0.21]], null, 0, 0, 0, { seg: 12, ...rough }); s.ball(0, 0.268, 0, 0.097, 0.094, 0.09, null, { seg: 12, ...rough });
+        s.lathe([[0.118, 0.308], [0.124, 0.323], [0.112, 0.338], [0.09, 0.345], [0.079, 0.388], [0.047, 0.412], [0.001, 0.42]], TONE[1], 0, 0, 0, { seg: 12 });
+        for (const e of [-1, 1]) { bit(1, e * 0.036, 0.28, 0.077, 0.023, 0.023, 0.019, L); bit(1, e * 0.036, 0.28, 0.095, 0.0125, 0.0148, 0.0055, 0x5e5856); bit(0, e * 0.063, 0.251, 0.069, 0.017, 0.012, 0.012, 0xf0a593); }
+        bit(1, 0, 0.255, 0.09, 0.018, 0.024, 0.019, L); bit(1, -q * 0.043, 0.15, 0.09, 0.048, 0.022, 0.03, L, { rz: -q * 0.25 }); bit(1, q * 0.043, 0.1, 0.1, 0.048, 0.022, 0.03, L, { rz: q * 0.25 });
+      }, 0.765, z - 0.04, 0.14, [1.74, 2.35, 1.74]);
+      // A tangerine somebody has left one of them.
+      o.ball(1.02, 0.055, z + 0.15, 0.06, 0.054, 0.06, 0xffa552, { seg: 9 }); o.add(lump(THREE), GREEN[0], 1.035, 0.115, z + 0.15, { rz: 0.4, scale: [0.045, 0.012, 0.024] });
+    },
+    // A lantern on a post on either side, with a small roof in the colour of the house's. Where their light is: Hall.yardLamps.
+    gate_lamps(THREE, o, plain, z, k) {
+      pairOf(THREE, o, s => {
+        s.lathe([[0.15, 0], [0.145, 0.06], [0.09, 0.1], [0.001, 0.11]], 0xd8bd98, 0, 0, 0, { seg: 10 }); s.cyl(0, 0.62, 0, 0.038, 0.046, 1.08, WOOD, { seg: 8 }); s.cyl(0, 1.17, 0, 0.1, 0.055, 0.06, BARK, { seg: 10 });
+        for (let i = 0; i < 4; i++) { const t = (i + 0.5) * Q; s.box(Math.cos(t) * 0.105, 1.32, Math.sin(t) * 0.105, 0.022, 0.25, 0.022, BARK, { ry: t }); }
+        s.lathe([[0.1, 1.435], [0.175, 1.43], [0.17, 1.46], [0.06, 1.55], [0.001, 1.565]], k.roof, 0, 0, 0, { seg: 10 }); s.add(lump(THREE), k.second, 0, 1.585, 0, { scale: [0.034, 0.034, 0.034] });
+        for (let i = 0; i < 5; i++) { const t = i * 2.2 + 0.4; s.add(lump(THREE), GREEN[i % 3], Math.cos(t) * 0.11, 0.09, Math.sin(t) * 0.1, { scale: [0.07, 0.06, 0.06] }); }
+        for (const [t, c] of [[0.5, 0xff9ec4], [2, 0xfffaf0], [3.5, 0xffd76e]]) flower(THREE, s, c, 0xf4a83c, Math.cos(t) * 0.12, 0.155, 0.075, 0.046, 0);
+      }, 0.77, z, 0, [1, 1, 1]);
+      for (const q of [-1, 1]) plain.ball(q * 0.77, 1.315, z, 0.088, 0.108, 0.088, 0xfffbe6, { seg: 10 });
+    },
+  };
+
+  // One metre of a fence or of a path, by itself, for its picture in the shop: along x, front toward +z, standing on y 0. Of the ways in all there is, but its two
+  // sides nearer to one another where nothing joins them, or they would be too small to be recognized.
   function piece(THREE, key) {
     const s = H.sculpt(THREE), g = new THREE.Group(); let m = null;
-    if (FENCES[key]) { FENCES[key](THREE, s, [[-0.5, OUT], [0.5, OUT]], rng(41)); m = s.mesh(); } else if (STEPS[key]) { STEPS[key](THREE, s, OUT - 0.5, OUT + 0.5, rng(41)); m = s.mesh(); m.rotation.y = -Q; } else return null;
+    if (Object.hasOwn(GATES, key) && key !== 'none') { GATES[key](THREE, s, s, 0, { roof: 0xf08a72, second: 0xf7b09c, door: 0x8fcbb8, dark: 0x74b09d }); m = s.mesh(); if (!/^(arch|gate_wood)$/.test(key)) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) - Math.sign(p.getX(i)) * 0.4); } }
+    else if (FENCES[key]) { FENCES[key](THREE, s, [[-0.5, OUT], [0.5, OUT]], rng(41)); m = s.mesh(); } else if (STEPS[key]) { STEPS[key](THREE, s, OUT - 0.5, OUT + 0.5, rng(41)); m = s.mesh(); m.rotation.y = -Q; } else return null;
     g.add(m); return g;
   }
 
@@ -283,16 +350,20 @@
   }
 
   // ---- my arch ---- over the gap of my fence, and a sprout on top of it: high enough to read the name plate through it from the street. Made round the middle of the house, like all the rest
-  function arch(THREE, o, plain) {
-    const r = rng(77), R = GAP + 0.05, up = 1.5, z = OUT, bend = 0.86; for (const q of [-1, 1]) o.cyl(q * R, up / 2, z, 0.04, 0.05, up, WOOD, { seg: 8 });
-    o.tube(Array.from({ length: 9 }, (_, i) => [Math.cos(Math.PI * i / 8) * R, up + Math.sin(Math.PI * i / 8) * R * bend, z]), 0.04, WOOD, { seg: 7, along: 18 });
-    const PETAL = [0xffb3c7, 0xfffaf0, 0xffd76e, 0xf49a86, 0xcdb6ee], n = 31, long = up * 2 + Math.PI * R * 0.93, flower = (d, c, x, y, z, w, h) => plain.add(new THREE.OctahedronGeometry(1, d), c, x, y, z, { scale: [w, w, h] });
+  const ARCH = { R: GAP + 0.05, up: 1.5, bend: 0.86 };
+  // light: of a third as many triangles, for there may be ten of them
+  function arch(THREE, o, plain, z, light = false) {
+    const r = rng(77), { R, up, bend } = ARCH; for (const q of [-1, 1]) o.cyl(q * R, up / 2, z, 0.04, 0.05, up, WOOD, { seg: light ? 6 : 8 });
+    o.tube(Array.from({ length: 9 }, (_, i) => [Math.cos(Math.PI * i / 8) * R, up + Math.sin(Math.PI * i / 8) * R * bend, z]), 0.04, WOOD, light ? { seg: 5, along: 12 } : { seg: 7, along: 18 });
+    const PETAL = [0xffb3c7, 0xfffaf0, 0xffd76e, 0xf49a86, 0xcdb6ee], n = 31, long = up * 2 + Math.PI * R * 0.93, flower = (d, c, x, y, z, w, h, e) => (light ? plain.add(new THREE.ConeGeometry(1, 1, d ? 8 : 3, 1, true).translate(0, 0.5, 0).rotateX(e * Q), c, x, y, z, { scale: [w, w, h] }) : plain.add(new THREE.OctahedronGeometry(1, d), c, x, y, z, { scale: [w, w, h] }));
     const spot = m => { if (m < up) return [-R, m]; if (m > long - up) return [R, long - m]; const a = Math.PI * (1 - (m - up) / (long - up * 2)); return [Math.cos(a) * R, up + Math.sin(a) * R * bend]; };
     for (let i = 0; i < n; i++) {
-      const [x, y] = spot((0.06 + 0.88 * i / (n - 1)) * long); o.add(new THREE.IcosahedronGeometry(1, 1), GREEN[i % 3], x + (r() - 0.5) * 0.05, y, z + (i % 2 ? 0.03 : -0.03), { scale: [0.105, 0.09, 0.095] });
-      for (const e of [-1, 1]) { const fx = x + (r() - 0.5) * 0.11, fy = y + (r() - 0.5) * 0.08; flower(1, PETAL[(i + (e > 0 ? 2 : 0)) % 5], fx, fy, z + e * 0.112, 0.062, 0.035); flower(0, 0xf4a83c, fx, fy, z + e * 0.145, 0.02, 0.012); }
+      const [x, y] = spot((0.06 + 0.88 * i / (n - 1)) * long); o.add(light ? new THREE.SphereGeometry(1, 6, 4).rotateX(i * 1.3).rotateZ(i * 0.8) : new THREE.IcosahedronGeometry(1, 1), GREEN[i % 3], x + (r() - 0.5) * 0.05, y, z + (i % 2 ? 0.03 : -0.03), { scale: [0.105, 0.09, 0.095] });
+      for (const e of [-1, 1]) { const fx = x + (r() - 0.5) * 0.11, fy = y + (r() - 0.5) * 0.08; flower(1, PETAL[(i + (e > 0 ? 2 : 0)) % 5], fx, fy, z + e * 0.112, 0.062, 0.035, e); flower(0, 0xf4a83c, fx, fy, z + e * 0.145, 0.02, 0.012, e); }
     }
-    const top = up + R * bend; o.cyl(0, top + 0.09, z, 0.022, 0.03, 0.16, GREEN[0], { seg: 7 }); for (const q of [-1, 1]) o.ball(q * 0.14, top + 0.19, z, 0.16, 0.045, 0.085, GREEN[q > 0 ? 1 : 2], { seg: 12, rz: q * 0.42 });
+  }
+  function sprout(THREE, o, z) {
+    const top = ARCH.up + ARCH.R * ARCH.bend; o.cyl(0, top + 0.09, z, 0.022, 0.03, 0.16, GREEN[0], { seg: 7 }); for (const q of [-1, 1]) o.ball(q * 0.14, top + 0.19, z, 0.16, 0.045, 0.085, GREEN[q > 0 ? 1 : 2], { seg: 12, rz: q * 0.42 });
   }
 
   // ==================== what is written ==================== a plate for each house, and two small pictures. In pixels
@@ -312,9 +383,9 @@
   function* building({ THREE, tools: T, root, village, reduced }) {
     const lots = LOTS.slice(0, N), places = lots.map((lot, i) => (village && village.homes && village.homes[i]) || V.home(lot)), FADE = 0.28, state = lots.map(() => ''), inside = lots.map(() => false), four = () => ({ value: lots.map(() => new THREE.Vector4()) });
     // a: the house has given way · its light · somebody is in · its plate is blank.   b: it is there · it is free · it may be chosen · it is at rest
-    const a = four(), b = four(), mine = { value: new THREE.Vector4(0, 0, 0, 1) }, up = { value: 0 }, lit = { value: 0 }, veil = { value: new THREE.Vector3(1, 1, 1) }, my = { value: new THREE.Vector3(0, -50, 0) }, time = { value: 0 };
-    // paint: the PAINTS of each lot, one after the other; front: how much of its fence and of its stones is there
-    const chosen = lots.map(() => ({})), paint = { value: lots.flatMap((_, i) => paints(i).map(c => new THREE.Vector3(...new THREE.Color(c).toArray()))) }, front = { value: lots.map(() => new THREE.Vector2(1, 1)) };
+    const a = four(), b = four(), mine = { value: new THREE.Vector4(0, 0, 0, 1) }, up = { value: new THREE.Vector2() }, air = { value: new THREE.Vector2(-1, 0) }, lit = { value: 0 }, veil = { value: new THREE.Vector3(1, 1, 1) }, my = { value: new THREE.Vector3(0, -50, 0) }, time = { value: 0 };
+    // paint: the PAINTS of each lot, one after the other; front: how much of its fence, of its stones and of its way in is there; up: of the arch that only I see, and of the sprout
+    const chosen = lots.map(() => ({})), paint = { value: lots.flatMap((_, i) => paints(i).map(c => new THREE.Vector3(...new THREE.Color(c).toArray()))) }, front = { value: lots.map(() => new THREE.Vector3(1, 1, 1)) };
     const C = new THREE.Color(), sheaf = () => ({ pos: [], col: [], part: [], index: [] }), all = sheaf();
     // part: which lot, what it is, and where on the sheet (or in the yard) it is; below -8: nowhere, but which of its PAINTS it has: then
     // its colour is only the light on it
@@ -332,18 +403,19 @@
       for (const [g, kind] of s.words) { g.rotateY(at.yaw); g.translate(at.x, 0, at.z); take(all, g, i, kind, true); g.dispose(); }
     }
     yield;
-    { const o = H.sculpt(THREE), plain = H.sculpt(THREE), at = { x: 0, z: 0, yaw: 0 }; arch(THREE, o, plain); lay(all, o, MINE, 0, at, 1); lay(all, plain, MINE, 0, at); }
+    { const o = H.sculpt(THREE), plain = H.sculpt(THREE), at = { x: 0, z: 0, yaw: 0 }; const leaf = H.sculpt(THREE); arch(THREE, o, plain, OUT); sprout(THREE, leaf, OUT); lay(all, o, MINE, 0, at, 1); lay(all, plain, MINE, 0, at); lay(all, leaf, SPROUT, 0, at, 1); }
     const body = T.own(new THREE.BufferGeometry()); body.setAttribute('position', new THREE.Float32BufferAttribute(all.pos, 3)); body.setAttribute('color', new THREE.Float32BufferAttribute(all.col, 3)); body.setAttribute('part', new THREE.Float32BufferAttribute(all.part, 4)); body.setIndex(all.index);
 
-    // ---- the fences and the stones ---- edge: what they are made of; stretch: how many corners and how many triangles' ends each lot has room for
-    const stands = lots.map(() => ({ fence: null, steps: null })), edge = T.own(new THREE.BufferGeometry()), LISTS = [['position', 'pos', 3], ['color', 'col', 3], ['part', 'part', 4]]; let stretch = [0, 0];
+    // ---- the fences, the stones and the ways in ---- edge: what they are made of; stretch: how many corners and how many triangles' ends each lot has room for
+    const stands = lots.map(() => ({ fence: null, steps: null, gate: null })), edge = T.own(new THREE.BufferGeometry()), LISTS = [['position', 'pos', 3], ['color', 'col', 3], ['part', 'part', 4]]; let stretch = [0, 0];
     function made(i) {
-      const s = H.sculpt(THREE), t = H.sculpt(THREE), to = sheaf(); fence(THREE, s, i, stands[i].fence); steps(THREE, t, i, stands[i].steps); lay(to, s, FENCE, i, places[i], 1); lay(to, t, STEP, i, places[i], 1); return to;
+      const s = H.sculpt(THREE), t = H.sculpt(THREE), o = H.sculpt(THREE), plain = H.sculpt(THREE), to = sheaf(), way = GATES[stands[i].gate]; fence(THREE, s, i, stands[i].fence); steps(THREE, t, i, stands[i].steps); lay(to, s, FENCE, i, places[i], 1); lay(to, t, STEP, i, places[i], 1); if (way) { way(THREE, o, plain, OUT, HOUSED); lay(to, o, GATE, i, places[i], 1); lay(to, plain, GATE, i, places[i]); } return to;
     }
     function put(i, to) {
       const [V0, N0] = stretch; for (const [name, list, n] of LISTS) { const q = edge.attributes[name]; q.array.set(to[list], i * V0 * n); q.addUpdateRange(i * V0 * n, to[list].length); q.needsUpdate = true; }
       const q = edge.index; for (let k = 0; k < N0; k++) q.array[i * N0 + k] = k < to.index.length ? to.index[k] + i * V0 : 0; q.addUpdateRange(i * N0, N0); q.needsUpdate = true;
     }
+    const FRONT = ['fence', 'steps', 'gate'];
     // Lot i anew. One that needs more room than there is makes it larger for all of them; what the others have is kept as it is.
     const sizeOf = to => [to.pos.length / 3, to.index.length];
     function fresh(i) { const to = made(i), need = sizeOf(to); if (need[0] > stretch[0] || need[1] > stretch[1]) widen(need); put(i, to); }
@@ -356,12 +428,12 @@
     // so that no fence is made that nobody ever sees: that took a third of the time in which one comes in.
     // raising(): the same lot by lot, for photos.
     let raised = false; function raise() { for (const step of raising()); }        // eslint-disable-line no-unused-vars
-    function* raising() { if (raised) return; raised = true; const all = []; for (let i = 0; i < lots.length; i++) { for (const part of ['fence', 'steps']) stands[i][part] = chosen[i][part] || null; all.push(made(i)); yield; } const need = all.map(sizeOf); widen([0, 1].map(k => Math.max(...need.map(n => n[k])))); all.forEach((to, i) => put(i, to)); edges.visible = true; }
+    function* raising() { if (raised) return; raised = true; const all = []; for (let i = 0; i < lots.length; i++) { for (const part of FRONT) stands[i][part] = chosen[i][part] || null; all.push(made(i)); yield; } const need = all.map(sizeOf); widen([0, 1].map(k => Math.max(...need.map(n => n[k])))); all.forEach((to, i) => put(i, to)); edges.visible = true; }
     const canvas = H.util.canvas(SHEET.w, SHEET.h), g = canvas.getContext('2d'), map = T.own(T.texture(canvas)); let gone = false; map.addEventListener('dispose', () => { gone = true; });
     const num = x => x.toFixed(3), beds = SPOTS.map(([size, u, d]) => `bed = min(bed, length(vec2(${num(u)}, ${num(d)}) - at.xy) - ${size === 'flower' ? '.33' : '.42'});`).join(' ');
     const material = T.ownMat('village homes', new THREE.ShaderMaterial({
-      uniforms: { a, b, paint, front, mine, up, lit, veil, my, time, map: { value: map } }, vertexColors: true,
-      vertexShader: `attribute vec4 part; uniform vec4 a[${lots.length}]; uniform vec4 b[${lots.length}]; uniform vec3 paint[${lots.length * PAINTS}]; uniform vec2 front[${lots.length}]; uniform vec4 mine; uniform float up; uniform float time; uniform float lit; uniform vec3 veil;
+      uniforms: { a, b, paint, front, mine, up, air, lit, veil, my, time, map: { value: map } }, vertexColors: true,
+      vertexShader: `attribute vec4 part; uniform vec4 a[${lots.length}]; uniform vec4 b[${lots.length}]; uniform vec3 paint[${lots.length * PAINTS}]; uniform vec3 front[${lots.length}]; uniform vec4 mine; uniform vec2 up; uniform vec2 air; uniform float time; uniform float lit; uniform vec3 veil;
         varying float shine; varying vec3 tint; varying vec4 at; varying vec4 spot; varying float gone;
         void main() {
           int i = int(part.x + .5); vec4 s = a[i], k = b[i]; float kind = part.y; vec3 p = position; tint = color; float no = 1. - k.x; int own = part.z < -8. ? int(part.w + .5) : 0; if (own > 0) tint = min(vec3(1.), color * paint[i * PAINTS + own - 1]);
@@ -369,8 +441,8 @@
           else if (kind < 1.5) { gone = max(s.x, no); tint = mix(vec3(.8, .6, .4), mix(color * vec3(.94, .89, 1.), color * vec3(1., 1.13, 1.18), s.z), s.y); }
           else if (kind < 2.5) gone = max(max(s.x, no), 1. - s.z);
           else if (kind < 3.5) gone = max(max(s.x, no), 1. - k.w);
-          else if (kind < 4.5) { gone = 1. - up; p = vec3(p.x * mine.w + p.z * mine.z + mine.x, p.y, p.z * mine.w - p.x * mine.z + mine.y); }
-          else if (kind < 5.5) gone = max(no, 1. - front[i].x);
+          else if (kind < 4.5) { gone = 1. - (kind > 4.2 ? up.y : up.x); p = vec3(p.x * mine.w + p.z * mine.z + mine.x, p.y, p.z * mine.w - p.x * mine.z + mine.y); }
+          else if (kind < 5.5) gone = max(max(no, 1. - (kind > 5.2 ? front[i].z : front[i].x)), kind > 5.2 && p.y > 1.7 && abs(part.x - air.x) < .5 ? air.y : 0.);
           else if (kind < 6.5) gone = no;
           else if (kind < 7.5) gone = 1. - k.y;
           else if (kind > 9.5) gone = max(no, 1. - front[i].y);
@@ -392,7 +464,7 @@
         float wave(vec2 q) { return sin(q.x * 3.1 + sin(q.y * 2.3) * 1.3) * sin(q.y * 2.7 + sin(q.x * 1.9) * 1.7); }
         void main() {
           float off = gone, kind = spot.w; vec3 c = tint;
-          // Of the fence and the arch: what stands before my doll.
+          // Of the fence and the way in: what stands before my doll.
           if (kind > 3.5 && kind < 5.5 && spot.y > .06) { vec3 way = my - cameraPosition, to = spot.xyz - cameraPosition; float t = dot(to, way) / max(dot(way, way), .01); if (t > .02 && t < .96) off = max(off, 1. - smoothstep(.62, .88, length(to - way * t) / t)); }
           if (dots(gl_FragCoord.xy) < off) discard;
           if (kind > 5.5 && kind < 6.5) {
@@ -441,29 +513,32 @@
 
     const boxes = places.map(at => ({ at, c: Math.cos(at.yaw), s: Math.sin(at.yaw), w: 0.95, z0: -0.68, z1: PLATE.z + 0.05, tall: HOUSE.tall }));
     const hides = (k, eye, me) => Math.hypot(me.x - k.at.x, me.z - k.at.z) < 12 && P.between(k.at, k, eye, me);      // (the camera is never that far from me)
-    let choosing = false, home = -1; const lives = i => state[i] === 'open' || state[i] === 'mine' || state[i] === 'shut';
-    // What an owner has chosen: to[i] the colours it is to have. A fence or stones that are to be others go first: stale() says which.
-    const to = lots.map(() => null), stale = (i, part) => stands[i][part] !== (chosen[i][part] || null), known = { fence: FENCES, steps: STEPS };
+    let choosing = false, home = -1, airy = -1; const lives = i => state[i] === 'open' || state[i] === 'mine' || state[i] === 'shut';
+    // What an owner has chosen: to[i] the colours it is to have. A fence, stones or a way in that are to be others go first: stale() says which.
+    const to = lots.map(() => null), stale = (i, part) => stands[i][part] !== (chosen[i][part] || null), known = { fence: FENCES, steps: STEPS, gate: GATES };
     function dye(i, k) { let still = true; to[i].forEach((c, n) => { const v = paint.value[i * PAINTS + n]; if (k >= 1) v.set(c.r, c.g, c.b); else { v.x += (c.r - v.x) * k; v.y += (c.g - v.y) * k; v.z += (c.b - v.z) * k; if (Math.abs(c.r - v.x) + Math.abs(c.g - v.y) + Math.abs(c.b - v.z) > 0.006) still = false; else v.set(c.r, c.g, c.b); } }); if (still) to[i] = null; }
-    function rebuild(i) { for (const part of ['fence', 'steps']) stands[i][part] = chosen[i][part] || null; fresh(i); }
+    function rebuild(i) { for (const part of FRONT) stands[i][part] = chosen[i][part] || null; fresh(i); }
     // Where the light of house i is: its two windows (or the hearts in their shutters) and the round one in its door.
+    // And of the lanterns beside its way in, which stay where they are when the house gives way.
+    function lanterns(i) { const l = lives(i) && H.yardLamps && H.yardLamps[stands[i].gate]; if (!l) return []; const { at, c, s } = boxes[i]; return l.map(k => ({ ...k, x: at.x + k.x * c + (OUT + k.z) * s, z: at.z - k.x * s + (OUT + k.z) * c })); }
     function lampsOf(i) {
       const { at, c, s } = boxes[i], put = (x, y, z, r, color) => ({ x: at.x + x * c + z * s, y, z: at.z - x * s + z * c, r, color, late: late(i) }), pair = (y, z, r, color) => [-0.6, 0.6].map(x => put(x, y, z, r, color));
       if (!lives(i) || a.value[i].x > 0.5) return []; if (state[i] === 'shut') return pair(0.935, F + 0.09, 0.15, 0x8f6535);
       const color = inside[i] ? BRIGHT : HONEY; return [...pair(0.86, F + 0.05, inside[i] ? 0.45 : 0.38, color), put(0, 0.92, F + 0.1, inside[i] ? 0.3 : 0.25, color)];
     }
-    let shown1 = ''; const relight = () => { const now = state.map((k, i) => (!lives(i) || a.value[i].x > 0.5 ? '-' : k === 'shut' ? 's' : inside[i] ? 'i' : 'o')).join(''); if (now !== shown1) { shown1 = now; homes.lampsNo++; } };
+    let shown1 = ''; const relight = () => { const now = state.map((k, i) => (!lives(i) || a.value[i].x > 0.5 ? '-' : k === 'shut' ? 's' : inside[i] ? 'i' : 'o') + ((lives(i) && stands[i].gate) || '')).join(); if (now !== shown1) { shown1 = now; homes.lampsNo++; } };
     const homes = {
-      lampsNo: 0, lamps: () => boxes.flatMap((_, i) => lampsOf(i)),
+      lampsNo: 0, lamps: () => boxes.flatMap((_, i) => [...lampsOf(i), ...lanterns(i)]),
       lit(k, over) { lit.value = clamp(Number(k) || 0, 0, 1); veil.value.set(...[0, 1, 2].map(n => clamp(over && over[n] > 0 ? over[n] : 1, 0.2, 1))); },
       busy: true, away: (kind, i = 0) => kind === 'home' && (!b.value[i] || a.value[i].x > 0.5 || b.value[i].x < 0.5),
       lots(list, may) { state.forEach((_, i) => { state[i] = (list && list[i]) || ''; }); choosing = !!may; write(); relight(); homes.busy = true; },
       set(list) { people = list || []; write(); homes.busy = true; },
       style(i, house, soft) {
-        if (!lots[i]) return; const h = {}; for (const part of ['roof', 'wall', 'door', 'fence', 'steps']) { const key = house && house[part]; h[part] = typeof key === 'string' && (known[part] ? Object.hasOwn(known[part], key) : H.yard && H.yard.colour(part, key) != null) ? key : null; }
+        if (!lots[i]) return; const h = {}; for (const part of ['roof', 'wall', 'door', ...FRONT]) { const key = house && house[part]; h[part] = typeof key === 'string' && (known[part] ? Object.hasOwn(known[part], key) : H.yard && H.yard.colour(part, key) != null) ? key : null; }
         const was = chosen[i]; if (Object.keys(h).every(part => (was[part] || null) === h[part])) return; chosen[i] = h; to[i] = paints(i, h).map(c => new THREE.Color(c));
-        if (!soft || reduced || !begun) { dye(i, 1); if (begun && (stale(i, 'fence') || stale(i, 'steps'))) rebuild(i); front.value[i].set(1, 1); } homes.busy = true;
+        if (!soft || reduced || !begun) { dye(i, 1); if (begun && FRONT.some(part => stale(i, part))) rebuild(i); front.value[i].set(1, 1, 1); } homes.busy = true;
       },
+      airy(i) { if (i === airy) return; airy = i; if (i >= 0) air.value.x = i; homes.busy = true; },
       inside(list, own) { state.forEach((k, i) => { inside[i] = !!(list && list[i]) || (k === 'mine' && !!own); }); relight(); homes.busy = true; },
       update(eye, me, dt) {
         let moving = false; const first = !begun; begun = true; if (first) try { raise(); } catch (e) { console.error('hall village fences error:', e); } if (me) my.value.set(me.x, 0.62, me.z); else my.value.set(0, -50, 0); if (!reduced) time.value = (time.value + dt) % 1000;
@@ -473,17 +548,18 @@
           go(s, 'x', here && me && hides(box, eye, me) ? 1 : 0, FADE); go(s, 'y', lit ? 1 : 0, 0.7); go(s, 'z', lit && inside[i] ? 1 : 0, 0.8);
           if (next[i] !== undefined && (s.w === 1 || k.x === 0)) { on[i] = next[i]; next[i] = undefined; plate(i); } go(s, 'w', next[i] !== undefined ? 1 : 0, 0.45);
           // (A new fence is put up when the old one is gone, all of it that has to go.)
-          const f = front.value[i], old = stale(i, 'fence'), older = stale(i, 'steps'); if ((old || older) && (!old || f.x === 0) && (!older || f.y === 0)) { rebuild(i); moving = true; }
-          go(f, 'x', stale(i, 'fence') ? 0 : 1, FADE); go(f, 'y', stale(i, 'steps') ? 0 : 1, FADE); if (to[i]) { dye(i, 1 - Math.exp(-dt / 0.13)); moving = true; }
+          const f = front.value[i], old = FRONT.map(part => stale(i, part)); if (old.some(Boolean) && ['x', 'y', 'z'].every((k, n) => !old[n] || f[k] === 0)) { rebuild(i); moving = true; }
+          ['x', 'y', 'z'].forEach((k, n) => go(f, k, stale(i, FRONT[n]) ? 0 : 1, FADE)); if (to[i]) { dye(i, 1 - Math.exp(-dt / 0.13)); moving = true; }
           go(k, 'x', here ? 1 : 0, 0.9); go(k, 'y', state[i] === 'free' ? 1 : 0, 0.6); go(k, 'z', state[i] === 'free' && choosing ? 1 : 0, 0.6); go(k, 'w', state[i] === 'shut' ? 1 : 0, 0.7);
         });
-        const i = state.indexOf('mine'); if (i >= 0 && i !== home) { home = i; const k = boxes[i]; mine.value.set(k.at.x, k.at.z, k.s, k.c); up.value = 0; } go(up, 'value', i >= 0 ? 1 : 0, 0.9);
-        relight(); homes.busy = moving;
+        const i = state.indexOf('mine'); if (i >= 0 && i !== home) { home = i; const k = boxes[i]; mine.value.set(k.at.x, k.at.z, k.s, k.c); up.value.set(0, 0); }
+        const way = i >= 0 ? chosen[i].gate || null : 'none'; go(up.value, 'x', way ? 0 : 1, 0.9); go(up.value, 'y', !way || way === 'arch' ? 1 : 0, 0.9);
+        go(air.value, 'y', airy >= 0 ? 1 : 0, FADE); relight(); homes.busy = moving;
       },
       raising,
       bare(yes) {
-        if (yes && !worn) { worn = [up.value, a.value.map(v => [v.z, v.w]), b.value.map(v => [v.y, v.z])]; up.value = 0; a.value.forEach((v, i) => { v.z = 0; if (on[i] && !on[i].rest) v.w = 1; }); for (const v of b.value) v.y = v.z = 0; }
-        else if (!yes && worn) { up.value = worn[0]; a.value.forEach((v, i) => { [v.z, v.w] = worn[1][i]; }); b.value.forEach((v, i) => { [v.y, v.z] = worn[2][i]; }); worn = null; }
+        if (yes && !worn) { worn = [up.value.clone(), a.value.map(v => [v.z, v.w]), b.value.map(v => [v.y, v.z])]; up.value.set(0, 0); a.value.forEach((v, i) => { v.z = 0; if (on[i] && !on[i].rest) v.w = 1; }); for (const v of b.value) v.y = v.z = 0; }
+        else if (!yes && worn) { up.value.copy(worn[0]); a.value.forEach((v, i) => { [v.z, v.w] = worn[1][i]; }); b.value.forEach((v, i) => { [v.y, v.z] = worn[2][i]; }); worn = null; }
       },
       dispose() { gone = true; },
     };

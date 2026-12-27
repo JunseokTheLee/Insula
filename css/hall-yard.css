@@ -6,6 +6,9 @@
 
 /* A house behind a fence, by the pen of css/hall-icons.css. */
 .hi-yard{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23fffdf7' d='M14 19H34V32H14Z'/%3E%3Cpath fill='%23ff9b82' d='M21.5 6.800Q24 4.800 26.500 6.800L38 16.500Q40 20 36 20H12Q8 20 10 16.500Z'/%3E%3Cpath fill='%239dbb52' d='M5 34.500H43V38.500H5Z'/%3E%3Cpath fill='%23d9ec9f' d='M6.500 29L10 25.500L13.500 29V43H6.500ZM20.500 29L24 25.500L27.500 29V43H20.500ZM34.500 29L38 25.500L41.500 29V43H34.500Z'/%3E%3C/g%3E%3C/svg%3E");}
+/* The way in: an arch of flowers; and only where it would stand. */
+.hi-gate{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='none' stroke='%235a3f30' stroke-width='10.5' d='M11 42V21A13 13 0 0 1 37 21V42'/%3E%3Cpath fill='none' stroke='%239dbb52' stroke-width='5' d='M11 42V21A13 13 0 0 1 37 21V42'/%3E%3Cg stroke-width='2.4'%3E%3Ccircle cx='11' cy='33' r='4.2' fill='%23ff9b82'/%3E%3Ccircle cx='12.5' cy='17' r='4.2' fill='%23ffd76e'/%3E%3Ccircle cx='24' cy='8.5' r='4.2' fill='%23ff9ec4'/%3E%3Ccircle cx='35.5' cy='17' r='4.2' fill='%23fffdf7'/%3E%3Ccircle cx='37' cy='33' r='4.2' fill='%23ffd76e'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");}
+.hi-nogate{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='none' stroke='%23b99c84' stroke-dasharray='.5 7' stroke-width='4.2' d='M11 41V21A13 13 0 0 1 37 21V41'/%3E%3C/g%3E%3C/svg%3E");}
 
 /* How many fruits I have is said where it matters, on the tiles and in the sheet: up there are the news. */
 .hall.arranging .hallg-purse{opacity:0;pointer-events:none;}
@@ -24,7 +27,7 @@
 /* Up in the atelier just now: it can be seen, and says so when it is pressed. */
 .hallyd-off{--face:var(--h-oat);} .hallyd-off > :not(.h-badge){opacity:.62;}
 /* ("Round stepping stone" in two lines) */
-.hallas-list[data-tab="front"] .h-tile{padding-inline:1px;letter-spacing:-.15px;}
+.hallas-list[data-tab="front"] .h-tile,.hallas-list[data-tab="gate"] .h-tile{padding-inline:1px;letter-spacing:-.15px;}
 /* What is not mine yet has its price on its picture: under it there is room for one line of a name only. */
 .hallas-list .hallyd-get{--face:#fffaf0;}
 .hallyd-get .hallas-cost{position:absolute;right:3px;top:3px;padding:1px 8px 0 4px;font-size:calc(13.5px * var(--tx));} .hallyd-get .hallas-cost .hi{font-size:16px;}
@@ -39,16 +42,18 @@
 .hallyd-dot[aria-pressed="true"]::before{width:32px;height:32px;border-color:var(--h-coral);} .hallyd-dot[aria-pressed="true"] .hi{opacity:1;}
 .hallyd-dot:focus-visible{outline:3px solid var(--h-ring);outline-offset:-1px;border-radius:14px;}
 .hallas.full .hallas-pill{background:var(--h-butter);box-shadow:0 3px 0 var(--h-butter-lip),0 6px 14px var(--h-fall);}
+/* Four of them beside one another on the smallest of telephones: the words alone. */
+@media (max-width:389px) and (max-aspect-ratio:1/1){ .hallyd.four .hallas-tabs .h-tab .hi{display:none;} }
 
 /* The tray stands at the side of a screen that is wider than high. */
 @media (min-aspect-ratio:1/1){
   .hallyd-word{grid-column:1/-1;align-self:end;width:auto;max-width:none;padding:9px 2px 0;border-left:0;border-top:2px dashed var(--h-stitch);} .hallas-list > .hallyd-word:first-child{border-top:0;padding-top:0;}
-  .hallyd-paint{grid-column:1/-1;} .hallyd-dot{touch-action:pan-y;} .hallyd .hallas-tabs .h-tab{flex:1 1 auto;}
+  .hallyd-paint{grid-column:1/-1;} .hallyd-dot{touch-action:pan-y;} .hallyd .hallas-tabs .h-tab{flex:1 1 auto;} .hallyd.four .hallas-tabs .h-tab{flex:1 1 40%;}
 }
 /* On a phone held sideways the roof is up there, where one looks while its colour is chosen: the words go down, and nothing is counted. */
 @media (min-aspect-ratio:1/1) and (max-height:480px){
-  .hall.arranging:is([data-yard="colours"],[data-yard="front"]) .hall-hint{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));}
-  .hall:is([data-yard="colours"],[data-yard="front"]) .hallyd .hallas-pill{opacity:0;}
+  .hall.arranging:is([data-yard="colours"],[data-yard="front"],[data-yard="gate"]) .hall-hint{top:auto;bottom:calc(14px + env(safe-area-inset-bottom,0px));}
+  .hall:is([data-yard="colours"],[data-yard="front"],[data-yard="gate"]) .hallyd .hallas-pill{opacity:0;}
 }
 @media (min-aspect-ratio:1/1) and (max-width:760px){ .hallyd-dots{grid-template-columns:repeat(4,39px);} .hallyd-dot{width:39px;} }
 @media (min-aspect-ratio:1/1) and (min-height:481px){ .hallyd-dot{height:42px;} .hallyd-paint{padding:9px 10px 10px;gap:6px;} }
