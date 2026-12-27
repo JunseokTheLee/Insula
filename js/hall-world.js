@@ -562,6 +562,10 @@
     const kept = new Map();
     const ownMat = (kind, m) => { if (kept.has(kind)) return own(m); kept.set(kind, keepAll(m)); return m; };
     let windows = null, windowsComing = null, gone = false;
+    // How much of it is drawn: js/hall-pace.js. spare: what is left out just now, coming and going softly; all there while photos are taken.
+    const pace = !lent && H.pace ? H.pace.create({ auto: settings.hallAutoLight !== false, store: (() => { try { return localStorage; } catch (e) { return null; } })(), force: H.isLocal ? new URLSearchParams(location.search).get('pace') : null, most: () => Math.min(devicePixelRatio || 1, roomy()) }) : { level: 0, pixels: 2, thin: 0, less: 0, frame: () => false, rest() {} };
+    function roomy() { return Math.max(1, Math.sqrt(3.6e6 / (Math.max(1, stage.clientWidth) * Math.max(1, stage.clientHeight)))); }        // pixels for each of the page's own that a large screen gets at most
+    const spare = { thin: pace.thin, less: pace.less, full: false };
 
     const world = {
       scene, camera, renderer, room: null, spawn: { x: 0, z: 0, yaw: 0 }, arts: [], seats: [], doors: [],
@@ -588,6 +592,15 @@
       block.setAttribute('color', new THREE.BufferAttribute(c, 3));
     }
     const frameMat = once('frameMat', () => { const grain = keepAll(texture(paintGrain())); grain.wrapS = grain.wrapT = THREE.RepeatWrapping; return keepAll(frameMaterial(grain)); });
+    // Textures that lie on the ground, seen aslant: read less finely while something is left out (coarse), for the many readings that takes.
+    const flats = once('flats', () => ({ all: new Set(), coarse: false }));
+    function setGrain(t) {
+      t.anisotropy = flats.coarse ? Math.min(2, aniso) : aniso; const q = renderer.properties.get(t), ext = renderer.extensions.get('EXT_texture_filter_anisotropic'), gl = renderer.getContext();
+      if (q.__webglTexture && ext && !gl.isContextLost()) { renderer.state.bindTexture(gl.TEXTURE_2D, q.__webglTexture); gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, t.anisotropy); }
+    }
+    function coarse(on) { if (flats.coarse === on) return; flats.coarse = on; flats.all.forEach(setGrain); }
+    function lying(t) { if (lent) return t; flats.all.add(t); t.addEventListener('dispose', () => flats.all.delete(t)); if (flats.coarse) setGrain(t); return t; }
+    lying(planks);
     function texture(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; }
 
     // Pale oak, 31 cm boards; the tile is four boards long and sixteen wide.
@@ -710,6 +723,7 @@
       const sizes = hangPictures(); lettering(); introduce();
       // With their sizes known the frames need not change under the visitor's eyes. Not worth waiting long for.
       await Promise.race([p.land ? p.land.ready : sizes, wait(1100)]);
+      pace.rest();
       if (turn === opening) rig.fresh = true;        // until now `follow` was still told where I stood in the last room
     }
     // What stands is there for the others to ask for.
@@ -1086,7 +1100,7 @@
       const { W, D } = p, geo = own(new THREE.PlaneGeometry(W, D)); geo.rotateX(-Math.PI / 2);
       const xyz = geo.attributes.position, uv = geo.attributes.uv; geo.setAttribute('uv1', uv.clone());
       for (let i = 0; i < uv.count; i++) uv.setXY(i, xyz.getX(i) / 12.4, -xyz.getZ(i) / 4.96);
-      const light = own(texture(paintLight())); light.channel = 1;
+      const light = lying(own(texture(paintLight()))); light.channel = 1;
       const floor = new THREE.Mesh(geo, ownMat('floor', new THREE.MeshBasicMaterial({ map: planks, lightMap: light, lightMapIntensity: Math.PI * FLOOR.gain })));
       const { lit, plain, mesh } = pair();
       lit.box(0, -0.17, 0, W + 2 * WALL.t, 0.33, D + 2 * WALL.t, 0xe6c08a);
@@ -1242,7 +1256,7 @@
     }
 
     // What the garden's file borrows from here.
-    const tools = { THREE, own, ownMat, pair, ribbon, arch, slab, cushion, daisy, texture, quad, shadowMat, BEAD, thick: WALL.t, tintOf, pictureMaterial };
+    const tools = { THREE, own, ownMat, pair, ribbon, arch, slab, cushion, daisy, texture, quad, shadowMat, BEAD, thick: WALL.t, tintOf, pictureMaterial, lying, spare };
 
     // ---- windows ----
     const panes = [];                              // windows are built once and move from room to room
@@ -2000,40 +2014,36 @@
         openSides(c, null, AT_ONCE); if (p.land) p.land.update(0, cam, null);
         if (s && p.sky) try { if (p.sky.lamps) { lampsOf(p.sky, p.land, p.land && p.land.homes, p.trunk && p.trunk.userData, p.yards); p.sky.lamps.update(lent ? AT_ONCE : 0, s); } if (p.sky.air) p.sky.air.update(0, s, c, null); } catch (x) { console.error('hall sky error:', x); noWeather(); }
       },
+      full() { spare.full = true; spare.thin = spare.less = 0; },       // a photo is as fine on every phone
       back() {
-        if (!p || !root) return; const f = new THREE.Vector3(); camera.getWorldDirection(f); const l = Math.hypot(f.x, f.z) || 1; sunFor({ x: f.x / l, z: f.z / l }); openSides(camera.position, rig.me || { x: rig.x, z: rig.z }, AT_ONCE); if (p.land) p.land.update(0, camera, rig.me);
+        Object.assign(spare, { full: false, thin: pace.thin, less: pace.less }); if (!p || !root) return; const f = new THREE.Vector3(); camera.getWorldDirection(f); const l = Math.hypot(f.x, f.z) || 1; sunFor({ x: f.x / l, z: f.z / l }); openSides(camera.position, rig.me || { x: rig.x, z: rig.z }, AT_ONCE); if (p.land) p.land.update(0, camera, rig.me);
       },
       bare(draw) {
-        const off = [], homes = p && p.land && p.land.homes, map = sheet && unnamed();
+        const off = [], homes = p && p.land && p.land.homes, map = sheet && unnamed(), rough = flats.coarse;
         try {
+          coarse(false);
           if (root) root.traverse(o => { if (o.userData.unseen && o.visible) { o.visible = false; off.push(o); } }); if (homes && homes.bare) homes.bare(true); if (map) sheet.mat.map = map;
           return draw();
-        } finally { for (const o of off) o.visible = true; if (homes && homes.bare) homes.bare(false); if (map && sheet) sheet.mat.map = sheet.map; }
+        } finally { coarse(rough); for (const o of off) o.visible = true; if (homes && homes.bare) homes.bare(false); if (map && sheet) sheet.mat.map = sheet.map; }
       },
     };
 
     // ==================== every frame ====================
+    function lighten(dt) {
+      if (lent) return; for (const k of ['thin', 'less']) { const to = spare.full ? 0 : pace[k], by = to - spare[k]; if (by) spare[k] = Math.abs(by) <= dt / 1.6 ? to : spare[k] + Math.sign(by) * dt / 1.6; }
+      coarse(spare.thin >= 1);
+    }
     function update(dt) {
-      if (windows) windows.update(dt); changeSky(dt);
+      lighten(dt); if (windows) windows.update(dt); changeSky(dt);
       if (p) { if (p.land) p.land.update(dt, camera, rig.me); updatePictures(dt); showHover(); }
     }
-    // A telephone that cannot keep up gets fewer pixels, step by step. Only frames drawn while something moves count
-    // (a quiet hall is drawn at half pace on purpose), and only really slow ones: a phone held at 30 a second by its
-    // battery saver is not slow.
-    const TIERS = [2, 1.5, 1.15, 0.85]; let tier = 0, lastDrawn = 0, frames = 0, slow = 0;
-    function judge(now) {
-      const ms = now - lastDrawn; lastDrawn = now;
-      if (!moving() && !walking() || ms > 400 || fading) return;
-      frames++; if (ms > 45) slow++;
-      if (frames < 45) return;
-      if (slow > frames / 2 && tier < TIERS.length - 1) { tier++; resize(); }
-      frames = slow = 0;
-    }
+    // A telephone that cannot keep up gets a lighter hall, step by step: js/hall-pace.js. Only frames drawn while something
+    // moves count (a quiet hall is drawn at half pace on purpose).
     const walking = () => { const w = walk(); return Math.abs(w.x) + Math.abs(w.z) > 0.05; };
-    function render() { judge(performance.now()); renderer.render(scene, camera); }
+    function render() { const px = pace.pixels; if (pace.frame(performance.now(), (moving() || walking()) && !fading) && pace.pixels !== px) resize(); renderer.render(scene, camera); }
     function resize() {
       if (lent) return; const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight), was = base().dist;
-      renderer.setPixelRatio(Math.min(TIERS[tier], devicePixelRatio || 1, tier > 2 ? 9 : Math.max(1, Math.sqrt(3.6e6 / (w * h))))); renderer.setSize(w, h, false);
+      renderer.setPixelRatio(Math.min(pace.pixels, devicePixelRatio || 1, pace.pixels < 1 ? 9 : roomy())); renderer.setSize(w, h, false);
       high = h; camera.aspect = w / h; camera.fov = base().fov; camera.updateProjectionMatrix();
       const k = base().dist / was; if (k !== 1) { rig.want *= k; rig.dist *= k; } reach();
       if (p) renderer.render(scene, camera);         // the canvas was wiped by its new size
@@ -2044,7 +2054,7 @@
     }
 
     resize();
-    if (H.isLocal) world.debug = { rig, get plan() { return p; }, get tier() { return tier; } };       // for trying things out on one's own computer
+    if (H.isLocal) world.debug = { rig, get plan() { return p; }, pace, spare };       // for trying things out on one's own computer
     return world;
   }
 })(window.Hall);

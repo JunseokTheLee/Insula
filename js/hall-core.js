@@ -16,6 +16,7 @@
 // year and only the ?v= in the page's <script> tags busts it.
 //
 //   Hall.data     hall-data.js     artworks -> rooms, my character, my items, flowers (Supabase)
+//   Hall.pace     hall-pace.js     a lighter hall for a phone that cannot keep up, by itself (used by hall-world.js)
 //   Hall.trail    hall-trail.js    the way a visitor walked: packed by one side, played back by the other
 //   Hall.net      hall-net.js      who else is in the room, live (Supabase Realtime)
 //   Hall.world    hall-world.js    room, light, frames, doors, benches; camera, walking input, collisions

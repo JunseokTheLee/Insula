@@ -6,6 +6,7 @@
 // Hall.clouds.create({ THREE, brush, time, reduced, shader, own, mood }) -> clouds
 //      brush: the garden's tile of brushwork (b: soft noise, g: grains) · time: its uniform
 //      shader(kind, options), own(thing): the garden's ways of making a material and freeing things
+//      thin: a uniform, 0 … 1: so much of them has gone, for a phone that cannot keep up (js/hall-pace.js); at 1 none is drawn
 //      mood: { mood, orb }, the uniforms of the changing sky (js/hall-sky-paint.js), shared with the sky; without it they stay as by day
 //   clouds.group              to be drawn after the sky, which lies behind everything
 //   clouds.spots              Vector4 each: direction, height, half width, half height, in degrees.
@@ -74,7 +75,7 @@
       vec4 q = projectionMatrix * vec4(mat3(viewMatrix) * (out0 + (right * p.x + upward * p.y) * size.x) * 100., 1.); gl_Position = vec4(q.xy, q.w * .9999, q.w);
     }`;
   const FRAGMENT = `${H.skyPaint ? H.skyPaint.GLSL : ''}
-    uniform sampler2D brush; uniform vec3 puffs[${PUFFS}]; uniform vec3 face[5]; uniform float rough, shown, seed, time; varying vec2 p;
+    uniform sampler2D brush; uniform vec3 puffs[${PUFFS}]; uniform vec3 face[5]; uniform float rough, shown, seed, time, thin; varying vec2 p;
     float mark(vec2 q, vec3 m) { return m.z > 0. ? smoothstep(1.12, .88, length((q - m.xy) / m.z)) : 0.; }
     void main() {
       vec2 w = p * .21 + seed; float t = time * .0035;
@@ -98,17 +99,17 @@
         col = mix(col, vec3(1., .72, .72), .62 * shown * max(mark(f, face[2]), mark(f, face[3]))); col = mix(col, face[4].z > .07 ? vec3(1., .78, .47) : vec3(.55, .54, .72), .85 * shown * mark(f, face[4]));
         col = mix(col, vec3(.29, .29, .46), .9 * shown * max(mark(f, face[0]), mark(f, face[1])));
       }
-      gl_FragColor = sRGBTransferEOTF(vec4(clamp(mix(col, vec3(.75, .9, .99), .06), 0., 1.), 1.)); gl_FragColor.a = a;
+      gl_FragColor = sRGBTransferEOTF(vec4(clamp(mix(col, vec3(.75, .9, .99), .06), 0., 1.), 1.)); gl_FragColor.a = a * (1. - thin);
       #include <colorspace_fragment>
     }`;
 
-  function create({ THREE, brush, time, reduced, shader, own, mood }) {
+  function create({ THREE, brush, time, reduced, shader, own, mood, thin = { value: 0 } }) {
     if (!mood && H.skyPaint) mood = H.skyPaint.uniforms(THREE);
     const half = c => [0, 1].map(i => lerp(c.from.half[i], c.to.half[i], smooth(c.t)));
     const group = new THREE.Group(), square = own(new THREE.PlaneGeometry(2.7, 2.2)), list = [], spots = [], dir = new THREE.Vector3(), bag = []; let wait = any(FIRST), look = 0;
     for (let i = 0; i < COUNT; i++) {
       const s = plain(), c = { az: -168 + i * 360 / COUNT + (Math.random() - 0.5) * 12, up: 9.7 + Math.random() * 1.4, size: 7.6 + Math.random() * 1.6, from: s, to: s, t: 1, left: any(DRIFT) * Math.random(), beast: false, turn: Math.random() * TAU, spot: new THREE.Vector4() };
-      const u = { brush: { value: brush }, puffs: { value: s.balls.map(b => new THREE.Vector3(...b)) }, face: { value: Array.from({ length: 5 }, () => new THREE.Vector3()) }, rough: { value: 1 }, shown: { value: 0 }, seed: { value: Math.random() }, time, ...mood, at: { value: new THREE.Vector2(c.az, c.up) }, size: { value: new THREE.Vector2(Math.tan(c.size * DEG), 0) } };
+      const u = { brush: { value: brush }, puffs: { value: s.balls.map(b => new THREE.Vector3(...b)) }, face: { value: Array.from({ length: 5 }, () => new THREE.Vector3()) }, rough: { value: 1 }, shown: { value: 0 }, seed: { value: Math.random() }, time, thin, ...mood, at: { value: new THREE.Vector2(c.az, c.up) }, size: { value: new THREE.Vector2(Math.tan(c.size * DEG), 0) } };
       c.u = u; c.mesh = new THREE.Mesh(square, shader('garden cloud', { uniforms: u, vertexShader: VERTEX, fragmentShader: FRAGMENT, transparent: true, depthWrite: false })); c.mesh.frustumCulled = false; c.mesh.renderOrder = 10; group.add(c.mesh); list.push(c); spots.push(c.spot); shape(c, 0);
     }
     function become(c, s, beast) { c.from = { balls: c.u.puffs.value.map(v => [v.x, v.y, v.z]), half: half(c) }; c.to = { ...s, balls: matched(c.from.balls, s.balls) }; c.was = c.beast; c.beast = beast; c.t = 0; if (beast) s.face.forEach((f, i) => c.u.face.value[i].set(...f)); c.left = beast ? STAY + CHANGE : CHANGE + any(DRIFT); }
@@ -147,7 +148,7 @@
         // Whoever comes out here has one of them before their eyes.
         if (camera && !met) { met = true; const by = look / DEG + 9 - list[0].az; for (const c of list) { c.az = turnTo((c.az + by) * DEG, 0) / DEG; shape(c, 0); } }
         for (const c of list) c.mesh.visible = !c.off && (!camera || Math.abs(turnTo(c.az * DEG, look)) / DEG < wide + 24);
-        if (reduced) return;
+        group.visible = thin.value < 1; if (reduced || !group.visible) return;
         for (const c of list) {
           if (c.off) continue; c.az -= WIND * dt; if (c.az < -180) c.az += 360; c.left -= dt;
           if (c.left <= 0) become(c, plain(), false);
