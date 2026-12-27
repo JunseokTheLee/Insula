@@ -46,7 +46,7 @@ const T = {
   artistNudgeOk: 'Upload an artwork',
   laterLabel: 'Later',
   adminAllMembersCount: 'All members: {n} (newest first, up to 500)',
-  adminMemberTypeSummary: 'Signed-up members — {a} artists · {m} members',
+  adminMemberTypeSummary: '{n} members in all — {a} artists · {m} members',
   adminMemberTypeUnavailable: 'Member types appear once supabase_member_type.sql has been run',
   g3dLabel: '3D exhibition hall',
   g3dExit: 'Back to 2D',
@@ -286,6 +286,7 @@ const T = {
   // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
   notifFlower: 'left a flower in front of your artwork',
   notifPresent: 'sent you a present in the exhibition hall',
+  notifPresentPhoto: 'left a photo in your atelier',
   notifPresentAtelier: 'left a present in your atelier',
   notifAtelierLetter: 'left you an invitation in your atelier',
   notifHallVisit: 'came to the exhibition hall',
@@ -415,12 +416,25 @@ const T = {
   atelierPhotoTake: 'Take a photo', atelierPhotoPoses: 'Choose a pose', atelierPhotoCat: 'With my cat', atelierPose_stand: 'Stand', atelierPose_wave: 'Wave', atelierPose_cheer: 'Hooray', atelierPose_shy: 'Shy', atelierPose_sit: 'Sit',
   atelierPhotoShutter: 'Click: take the photo', atelierPhotoNear: 'Closer', atelierPhotoFar: 'Farther away', atelierPhotoHang: 'Hang it up', atelierPhotoAgain: 'Take another', atelierPhotoStop: 'Never mind',
   atelierPhotoTell: 'Once it hangs on the wall, everybody who comes here can see your name and the date.', atelierPhotoHanging: 'Hanging it up…', atelierPhotoHung: 'Your photo is on the wall',
+  cameraButton: 'Take a photo', cameraWalk: 'Stand still to take a photo', cameraBusy: 'Finish what you are doing, then take a photo',
+  cameraKeep: 'Keep it', cameraKeeping: 'Putting it into your album…', cameraKept: 'It is in your album now.', cameraTell: 'Kept in your album, it can be hung in an atelier or handed to somebody later.', cameraSave: 'Save picture',
+  cameraToday: 'That is all your album takes for today. Come back tomorrow for more.', cameraFull: 'Your album is full. Throw a few photos away to keep new ones.', cameraOff: 'Photos cannot be kept right now.', cameraFailed: 'The photo could not be kept. Please try again in a moment.',
   atelierPhotoFailedTake: 'The photo did not come out. Please try again in a moment', atelierPhotoFailed: 'The photo could not be hung up. Please try again in a moment.', atelierPhotoSignin: 'Sign in to take a photo and hang it on the wall.',
   atelierPhotoClosed: 'No photos can be hung in this atelier right now.', atelierPhotoToday: 'That was the last photo for this room today. Come and hang another tomorrow.', atelierPhotoFull: 'The wall and the album are full.', atelierPhotoRest: 'The camera is having a rest right now.',
   atelierPhotoAlbum: 'Polaroids', atelierPhotoAlt: 'Polaroid of {name}', atelierPhotoNth: 'Photo {n} of {of}', atelierPhotoPrev: 'Previous photo', atelierPhotoNext: 'Next photo',
   atelierPhotoFirst: 'Hang up the first photo', atelierPhotoNone: 'No photos here yet', atelierPhotoReading: 'Fetching the photos…', atelierPhotoUnread: 'The photos could not be fetched. Please open this again in a moment',
   atelierPhotoOff: 'Take it down', atelierPhotoOffAsk: 'Take this photo off the wall? It cannot be brought back.', atelierPhotoOffFailed: 'The photo could not be taken down. Please try again in a moment',
   // [/atelier photo]
+  // [photo album — js/hall-photo-book.js, js/hall-gift.js]
+  photoBook: 'My photos', photoBookCount: '{n} of {of} photos', photoBookBack: 'All photos', photoBookMore: 'Show more', photoBookEmpty: 'No photos yet', photoBookHow: 'Take one in the hall, the garden or the village, and it is kept here.',
+  photoBookPick: 'Choose a photo', photoBookPickText: 'Only photos of yourself can be given. You keep yours all the same.', photoBookPickNone: 'You have no photo to give yet',
+  photoTab: 'Photo', photoOne: 'Photo', photoGivePick: 'You can give a photo of yourself', photoLook: 'See the photo', photoKept: 'It is kept in your photos',
+  photoHung: 'It hangs in your atelier', photoFrom: 'A photo from {name}', photoGiveHow: 'Stand beside somebody in the hall to give them this photo', photoHangHere: 'Hang it in this atelier', photoGive: 'Give it', photoSave: 'Save photo', photoDrop: 'Throw away',
+  photoHangDone: 'It hangs in your atelier now', photoHangDoneHere: 'It hangs in {name}’s atelier now', photoUp: 'It hangs on this wall already', photoNoAtelier: 'Go into your own atelier once, then you can hang it there', photoWallOff: 'No photos can be hung just now', photoFailed: 'The photo could not be hung. Please try again in a moment',
+  photoGiveAsk: 'Give it to the visitor beside you?', photoGiveAskHome: 'Leave it for {name}?', photoGiveTell: 'You keep yours. They can hang it in their atelier, with your name.', photoHas: 'They have this photo already', photoMany: 'That was the last photo you can give today. Come back tomorrow', photoTheirsFull: 'Their album is full', photoGiveFailed: 'The photo could not be given. Please try again in a moment',
+  photoDropAsk: 'Throw this photo away? It cannot be brought back. Copies on a wall or given to somebody stay.', photoDropFailed: 'The photo could not be thrown away. Please try again in a moment',
+  photoJoin: 'Would you like to keep photos?', photoJoinText: 'Sign in to take photos of your character all over the hall, keep them in an album and give them to friends.',
+  // [/photo album]
 
   // [atelier: my atelier — js/hall-atelier.js, js/hall-world.js, js/hall-panels.js, js/hall-garden-ui.js]
   atelierMine: 'My Atelier', atelierOf: '{name}’s Atelier', atelierRoom: 'Atelier', atelierSign: 'To the atelier', atelierPlate: 'A small workroom of my own',
@@ -490,6 +504,14 @@ const T = {
   yardHintThings: 'Drag a thing to move it', yardHintFirst: 'Tap a thing to put it in your yard', yardHintColours: 'Tap a color and the house changes at once', yardHintFront: 'Choose a fence and a path you like',
   yardMovedLeft: '{name}: {u} metres left of the middle, {d} from the street', yardMovedRight: '{name}: {u} metres right of the middle, {d} from the street', yardThingMine: 'In your yard: {thing}', yardThingOf: '{name}’s yard: {thing}', yardSeatTaken: 'Somebody is sitting there just now',
   // [/yard]
+  // [commons: presents to the village — js/hall-commons.js; js/hall-atelier-shop.js and js/hall-yard.js use the first lines, too]
+  commonsUp: 'In the village', commonsChip: 'Village', commonsUpN: '{n} in the village', commonsUpHow: 'You put it up in the village. Take it back there to use it again: {name}',
+  commonsSellUp: 'You put it up in the village. Take it back there first, then it can be traded',
+  commonsGive: 'Give to the village', commonsHint: 'You can put something here for everybody', commonsStore: 'Something for the village', commonsPut: 'Put it in the village', commonsAllUp: 'all of them are up elsewhere',
+  commonsWait: 'Looking through your things', commonsSending: 'Checking the place', commonsThanks: 'Your gift to the village is up! Now it is there for everybody', commonsTaken: 'Back among your things: {thing}',
+  commonsGone: 'A neighbour has just put something here. Please choose another place', commonsMany: 'Everybody can put up {n}. Take one back to make room', commonsMissing: 'That one is up somewhere else just now', commonsFailed: 'That did not work just now. Please try again in a moment',
+  commonsOf: '{thing}, given to the village by {name}', commonsNeighbour: '{thing}, put here by a neighbour', commonsMine: '{thing}, your gift to the village', commonsMineText: 'Neighbours and visitors are enjoying it.', commonsSit: 'Sit down', commonsSwap: 'Exchange it', commonsBack: 'Take it back',
+  // [/commons]
   // [garden: Our Garden — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   gardenKindDaisy: 'Daisy', gardenKindDandelion: 'Dandelion', gardenKindViolet: 'Violet', gardenKindClover: 'Clover', gardenKindForgetmenot: 'Forget-me-not',
   gardenKindTulip: 'Tulip', gardenKindSunflower: 'Sunflower', gardenKindPoppy: 'Poppy', gardenKindLavender: 'Lavender',

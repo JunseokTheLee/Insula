@@ -857,6 +857,9 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // (js/hall-gift.js). Switched on by updates/0066_hall_present.sql, without
   // which nothing can be handed over; the database checks it again.
   hallGiftEnabled: false,
+  // Photos taken anywhere, and an album to keep them in (js/hall-photo-plan.js).
+  // Switched on by updates/0111_photo_album.sql, which reads it as well.
+  hallPhotos: false,
   // Christmas (js/hall-xmas.js): the tree in the garden, one present per
   // account, and the Christmas things among what the games give, up to the end
   // of that day in Korea (YYYY-MM-DD; anything else: no Christmas). Switched on
@@ -889,7 +892,7 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   gardenFruitEnabled: false,
   gardenFruitRefill: false, // paint on a grown plant that has been picked: the next ones at once (updates/0072_garden_refill.sql)
   gardenTendEnabled: false, // a grown plant takes paint at any time, a small wild flower stays (updates/0076_garden_tend.sql)
-  gardenPots: false,       // a plant of mine can be lifted into a pot and planted again (updates/0110_garden_pots.sql switches it on)
+  gardenPots: false,       // a plant of mine can be lifted into a pot and planted again (updates/0112_garden_pots.sql switches it on)
   gardenPotsMax: 10,       // so many one may keep; the database reads it
   gardenFruitHours: 24,    // from picking them to the next ones
   fruitWelcome: 0,         // so many are given to every member once (0: none); updates/0100_fruit_welcome.sql sets it to 100, and decides
@@ -927,6 +930,10 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   villageEnabled: false,
   // …and what one makes of one's yard there (js/hall-yard-plan.js); updates/0099_yards.sql switches it on, and checks it again.
   yardEnabled: false,
+  // …and what its members put up on its common ground (js/hall-commons-plan.js), so many each; updates/0110_village_gifts.sql
+  // switches it on, and checks both again.
+  villageGifts: false,
+  villageGiftsEach: 2,
   atelierLetters: false,
   atelierGifts: false,
   // Being shown around (js/hall-guide.js): somebody new is asked once, in the

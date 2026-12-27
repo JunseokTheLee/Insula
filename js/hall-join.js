@@ -19,6 +19,7 @@
 //                'lot'        build a house in the ateliers' village
 //                'claim'      make friends with a cat of the garden
 //                'polaroid'   take a photo in the atelier I am visiting
+//                'album'      my photos (js/hall-photo-book.js)
 //                'letter'     leave a letter of invitation in it
 //                'present'    give the artist whose room this is a present; `home`: whoever this atelier belongs to
 //                'snack' 'cat' 'items' 'photo'    open that bag, come by things to wear, use my doll as profile photo
@@ -94,6 +95,7 @@
     lot: ['lotJoin', 'lotJoinText', () => [plate('home', 'butter'), plate('sprout', 'mint'), plate('people', 'pink')]],
     claim: ['catLifeJoin', 'catLifeJoinText', () => [plate('heart', 'pink'), plate('cat', 'butter'), plate('home', 'mint')]],
     polaroid: ['hallJoinPolaroid', 'hallJoinPolaroidText', () => [plate('camera', 'lilac'), plate('heart', 'pink')]],
+    album: ['photoJoin', 'photoJoinText', () => [plate('camera', 'lilac'), plate('heart', 'pink'), plate('gift', 'butter')]],
     letter: ['hallJoinLetter', 'hallJoinLetterText', () => [plate('letter', 'pink'), plate('home', 'butter')]],
     look: ['hallJoinLook', 'hallJoinLookText', a => [drops(a.colors)]],
     present: ['hallJoinPresent', 'hallJoinPresentText', () => [thing(i => i.slot === 'snack'), thing(i => i.slot === 'head' && i.key !== 'sprout'), thing(i => i.slot === 'neck')]],

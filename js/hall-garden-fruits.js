@@ -150,6 +150,7 @@
     get have() { return have(); }, set(n) { n = whole(n, 0, 1e9, null); if (n == null || !me.id || n === have()) return; purse = { id: me.id, n }; tell(); },
     onChange(f) { heard.add(f); return () => heard.delete(f); },
     get on() { return !!mine(); }, get left() { return mine() ? state.left : 0; }, get gifts() { return mine() ? state.gifts : 0; }, get free() { return !!mine() && state.free; }, get near() { return !!mine() && state.near; },
+    lifted(id) { if (state) state.plants.delete(String(id)); },                     // into a pot with it: what hung there is gone
     load, of, count, pick, give, wait, told, line, model, create,
     // It bears its first crop at once: the database says the same when it is asked.
     grown(p) { if (mine() && !state.plants.has(String(p.id))) api.again(p); },

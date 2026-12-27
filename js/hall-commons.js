@@ -1,0 +1,138 @@
+// Hall.commonsLife — presents to the village, the visitor's side (2026-12-27): the rings on the free places, the button that
+// comes up beside one, choosing what to put there, and the card of what stands there. The agreement: js/hall-commons-plan.js.
+// Needs i18n, common.js, auth.js, hall-core.js, hall-viewer.js (Hall.ui), hall-atelier-catalog.js, hall-village-plan.js,
+// hall-commons-plan.js and -data.js, hall-yard-data.js, hall-atelier-data.js, hall-atelier-shop.js (the sheet of things).
+// Styles: the card is that of the letters (css/hall-atelier-letters.css), the rest css/hall-yard.css.
+//
+// Hall.commonsLife.create(h, village) -> commons       made and led by js/hall-village.js; h: what that has been given, village:
+//      { here(), mine(), lots(), read(), tell() }      the village I am in (0: none), where I live, its lots, reads it anew, tells whoever is here
+//   commons.on
+//   commons.show(gifts, room)    what stands in that village: put up in the world. gifts undefined: as before
+//   commons.leave()
+//   commons.wants() -> bool      I stand beside a place where I could put something: a place in the row is kept for the button
+//   commons.offer(rest) -> bool · commons.hint() -> text | null · commons.tap(hit) -> bool · commons.update(dt)
+//   commons.isOpen · commons.close()       the card
+//
+// NOBODY IS ASKED ANYTHING ON COMING IN, and only those who can put something up see that a place is free: who lives here and
+// has not given as much as one can. For everybody else it is grass.
+"use strict";
+(function (H) {
+  H.commonsLife = { create };
+  const FADE = 220;                 // as in css/hall-panels.css (.hallp)
+  const NEAR = { small: 1.05, large: 1.5 };          // metres from a place at which it can be used
+  const CARD = 2.4;                 // metres from a thing at which its card opens at once; from further away one walks up to it
+
+  function create(h, village) {
+    const { make, icon, button, dialog, endDialog, still } = H.ui, { THREE, world, actors, sound, settings, say } = h;
+    const C = H.commons, D = H.commonsData, named = window.atelierItemName, itemOf = window.atelierItem;
+    const on = () => !!C && !!D && !!world.setCommons && D.has(settings);
+    let gifts = null, room = null, turn = 0, busy = false, near = 0, marks = null, time = 0, shopping = false;      // near: the place the button is for
+    const each = () => { const n = Number(settings.villageGiftsEach); return Number.isFinite(n) ? Math.min(10, Math.max(0, Math.floor(n))) : 2; };
+    const lives = () => { const m = village.mine(); return !!m && m.village === village.here(); };
+    const mayGive = () => on() && !!gifts && lives() && !!me.id && h.member() && gifts.filter(g => g.mine).length < each();
+    const at = n => (gifts || []).find(g => g.spot === n), free = () => (mayGive() ? C.SPOTS.filter(q => !at(q.n)) : []);
+
+    // ---------- what stands there ----------
+    function show(list, to) {
+      if (!on()) { if (gifts) { gifts = null; ring(); } return; }
+      if (list !== undefined) { gifts = C.clean(list); room = to; } if (!gifts) return;
+      const m = actors.me, aside = world.setCommons(gifts, room.id); if (aside && village.here() === room.village && !m.seat) actors.place(aside.x, aside.z, m.yaw);
+      ring();
+    }
+    function leave() {
+      turn++; gifts = room = null; busy = false; near = 0; h.hide(go, true); if (shown) close(); if (shopping) { shopping = false; h.closeShop(); }
+      if (marks) { marks.removeFromParent(); marks.geometry.dispose(); marks.material.map.dispose(); marks.material.dispose(); marks.dispose(); marks = null; }
+    }
+
+    // ---- the rings on free places ---- stitches with a little cross in the middle: a shape, not only a colour. One draw call.
+    function ring() {
+      const list = village.here() ? free() : []; if (!marks && !list.length) return;
+      if (!marks) {
+        const n = 256, m = n / 2, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; g.lineCap = 'round';
+        const glow = g.createRadialGradient(m, m, 0, m, m, 112); glow.addColorStop(0, 'rgba(255,246,214,.62)'); glow.addColorStop(1, 'rgba(255,246,214,.12)'); g.fillStyle = glow; g.beginPath(); g.arc(m, m, 112, 0, 7); g.fill();
+        for (const [w, color] of [[17, 'rgba(140,98,58,.45)'], [11, '#fffbe6']]) {
+          g.strokeStyle = color; g.lineWidth = w; g.setLineDash([22, 25]); g.beginPath(); g.arc(m, m, 112, 0, 7); g.stroke(); g.setLineDash([]);
+          g.beginPath(); g.moveTo(m - 24, m); g.lineTo(m + 24, m); g.moveTo(m, m - 24); g.lineTo(m, m + 24); g.stroke();
+        }
+        const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+        marks = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, toneMapped: false }), C.SPOTS.length); marks.frustumCulled = false; marks.renderOrder = 2; world.scene.add(marks);
+      }
+      const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+      list.forEach((q, i) => { const big = q.size === 'large'; marks.setMatrixAt(i, M.compose(P.set(q.x, 0.03, q.z), Q.setFromAxisAngle(up, q.yaw), S.set(big ? 1.9 : 0.95, 1, big ? 1.5 : 0.95))); });
+      marks.count = list.length; marks.visible = list.length > 0; marks.instanceMatrix.needsUpdate = true;
+    }
+    function update(dt) { if (!marks || !marks.visible) return; time += dt; marks.material.opacity = h.reduced ? 0.8 : 0.72 + 0.2 * Math.sin(time * 2.1); }
+
+    // ---------- the button ----------
+    function beside() {
+      const m = actors.me; let best = 0, least = Infinity;
+      for (const q of free()) { const d = Math.hypot(q.x - m.x, q.z - m.z); if (d < NEAR[q.size] + (near === q.n ? 0.3 : 0) && d < least) { least = d; best = q.n; } }
+      return best;
+    }
+    const ready = () => !!village.here() && !busy && !actors.me.seat && !h.held() && !h.garden().holding;
+    const go = button({ cls: 'h-btn', icon: 'gift', text: tr('commonsGive') }, h.sure(() => { if (near) choose(near); })); go.id = 'hallGiveVillage'; go.dataset.slot = 'gift'; go.hidden = true; if (on() && h.row) h.row.prepend(go);
+    const wants = () => ready() && !!beside();
+    function offer(rest) { near = rest && ready() ? beside() : 0; h.hide(go, !near); return !!near; }
+
+    // ---------- choosing, putting up, exchanging ----------
+    const quiet = () => !h.anyOpen() && h.ready();
+    async function choose(n) {
+      if (busy || !quiet()) return; busy = true; const it = turn, by = me.id, slow = setTimeout(() => say(tr('commonsWait'), 5), 400); let y = null, a = null;
+      try { [y, a] = await Promise.all([H.yardData.mine(true), H.atelierData.mine()]); } catch (e) { console.error('hall commons error:', e); } finally { clearTimeout(slow); if (it === turn) busy = false; }
+      if (it !== turn || by !== me.id || !quiet()) return; if (!y || !y.ok || !a || !a.ok) { say(tr('commonsFailed'), 5); return; }
+      // What can be put here is whatever stands nowhere else; what is to be exchanged comes free with it.
+      const used = D.counts(), old = at(n), add = (key, k = 1) => used.set(key, (used.get(key) || 0) + k); for (const t of [...((a.state && a.state.things) || []), ...y.yard.things]) add(t.key); if (old && old.mine) add(old.key, -1);
+      if (h.fruits && a.fruits != null) h.fruits(a.fruits);
+      shopping = H.atelierShop.store({
+        owned: new Map(a.owned || []), used, fruits: a.fruits, may: key => C.fits(key, n) && !(old && old.key === key), title: tr('commonsStore'), put: tr('commonsPut'), allUp: tr('commonsAllUp'),
+        onOwned: (next, k) => { if (k != null && h.fruits) h.fruits(k); }, onClose: () => { shopping = false; }, onPick: key => put(n, key),
+      });
+      if (!shopping) say(tr('commonsFailed'), 5);
+    }
+    async function put(n, key) {
+      const old = at(n); if (busy || (old && old.key === key)) return;
+      if (await change(() => D.give(room.village, n, key), n)) { sound.play('gift', 0.8); say(tr('commonsThanks'), 6); if (!actors.me.walking && !actors.me.seat) actors.gesture(null, 'cheer'); }
+    }
+    async function takeBack(n) { const old = at(n); if (busy || !old) return; if (await change(() => D.back(room.village, n), n)) { sound.play('pop'); say(tr('commonsTaken', { thing: named(old.key) }), 6); } }
+    // → whether it has been done, and I am still here to be told
+    async function change(send, n) {
+      busy = true; const it = turn, by = me.id, slow = setTimeout(() => say(tr('commonsSending'), 5), 500), had = JSON.stringify(gifts); let r = null;
+      try { r = await send(); } catch (e) { console.error('hall commons error:', e); } finally { clearTimeout(slow); if (it === turn) busy = false; }
+      if (it !== turn || by !== me.id) return false; if (r && r.gifts) show(r.gifts, room); if (r && r.ok) { if (JSON.stringify(gifts) !== had) village.tell(); return true; }
+      const why = (r && r.reason) || 'error'; say(tr({ taken: 'commonsGone', many: 'commonsMany', missing: 'commonsMissing' }[why] || 'commonsFailed', { n: each() }), 6); if (!r || !r.gifts) village.read(); return false;
+    }
+
+    // ---------- the card of what stands there ----------
+    let shown = 0, el = null, title = null, body = null, fade = 0;
+    // By name only whom the houses name as well: a door that is shut says no more here than there.
+    function whose(g) {
+      const thing = named(g.key), l = g.lot && (village.lots() || []).find(k => k.lot === g.lot), name = l && l.state === 'open' && l.person ? l.person.name : ''; if (g.mine) return tr('commonsMine', { thing });
+      return name ? tr('commonsOf', { name, thing }) : tr('commonsNeighbour', { thing });
+    }
+    function open(g) {
+      if (shown || h.anyOpen() || !h.ready()) return;
+      if (!el) {
+        el = make('section', 'hallp halllt'); const sheet = make('div', 'h-sheet hallp-sheet'), head = make('header', 'hallp-head'); title = make('h2'); body = make('div', 'hallp-body');
+        el.hidden = true; el.tabIndex = -1; el.dataset.kind = 'write'; title.id = 'hallGiftedTitle'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', title.id);
+        head.append(title, button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => close())); sheet.append(head, body); el.append(sheet); h.mount.append(el);
+        let pressed = false; el.addEventListener('pointerdown', e => { pressed = e.target === el; }); el.addEventListener('click', e => { if (pressed && e.target === el) close(); });
+      }
+      const pic = make('div', 'halllt-pic hallcm-pic'), row = make('div', 'halllt-two'), it = itemOf(g.key), spot = C.spot(g.spot), said = window.atelierItemSay && window.atelierItemSay(g.key), content = [pic]; pic.append(window.atelierItemPic(g.key, 96));
+      if (said) content.push(make('p', 'h-text', said)); if (g.mine) content.push(make('p', 'h-text', tr('commonsMineText')));
+      const act = (cls, pic1, key, does) => row.append(button({ cls: `h-btn ${cls}`, icon: pic1, text: tr(key) }, () => { close(); setTimeout(does, 60); }));
+      if (it && it.seats) act('main', 'sit', 'commonsSit', () => sitOn(g));
+      if (g.mine) { act(it && it.seats ? '' : 'main', 'turn', 'commonsSwap', () => choose(g.spot)); act('soft', 'box', 'commonsBack', () => takeBack(g.spot)); }
+      if (row.children.length) content.push(row);
+      clearTimeout(fade); title.textContent = whose(g); body.replaceChildren(...content); shown = g.spot; el.hidden = false; body.scrollTop = 0; void el.offsetWidth; el.classList.add('on'); h.cover(); dialog(el, { onEscape: close }); sound.play('pop', 0.7); if (!actors.me.seat) actors.me.face = H.util.heading(actors.me.x, actors.me.z, spot.x, spot.z);
+    }
+    function close() { if (!shown) return; shown = 0; el.classList.remove('on'); endDialog(el); fade = setTimeout(() => { el.hidden = true; body.textContent = ''; }, still() ? 0 : FADE); h.uncover(); }
+    function sitOn(g) { const q = C.spot(g.spot), s = actors.freeSeat(q.x, q.z, 1.1); if (s && s.id.startsWith(`g${g.spot}-`)) h.toSeat(s); else say(tr('yardSeatTaken'), 4); }
+    function tap(hit) {
+      if (hit.kind !== 'given') return false; if (!village.here() || h.held() || busy) return true;
+      const q = C.spot(hit.spot), m = actors.me, it = turn, card = () => { const g = it === turn && at(hit.spot); if (g && g.key === hit.key) open(g); };
+      if (Math.hypot(q.x - m.x, q.z - m.z) < CARD) { card(); return true; }
+      const to = world.settle(q.x + (m.x - q.x) * 0.05, q.z + (m.z - q.z) * 0.05, H.BODY_R); h.walk({ x: to.x, z: to.z, yaw: H.util.heading(to.x, to.z, q.x, q.z) }, card); return true;
+    }
+    return { show, leave, update, wants, offer, tap, close, hint: () => (near ? tr('commonsHint') : null), get on() { return on(); }, get isOpen() { return !!shown; }, get gifts() { return gifts; }, choose };
+  }
+})(window.Hall);

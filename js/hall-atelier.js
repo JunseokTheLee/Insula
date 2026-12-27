@@ -119,13 +119,17 @@
     // ---------- inside ----------
     function enter(next) {
       if (late) { setTimeout(late, 1100); late = null; }
-      here = on && next.kind === 'atelier' ? next : null; turn++; answer = null; stage.classList.toggle('in-atelier', !!here); if (!here) return;
+      here = on && next.kind === 'atelier' ? next : null; turn++; answer = null; stage.classList.toggle('in-atelier', !!here); if (!here) { if (photo) guard(() => photo.enter({ room: next })); return; }
       ready = now() + 900; if (!here.mine && village) village.been(here.owner.id); strolls();
-      if (!photo && H.atelierPhoto) photo = guard(() => H.atelierPhoto.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, look: h.look, paint: h.paint, pet: h.pet, askSignIn: () => h.ask('polaroid') }));
+      theCamera();
       if (here.mine) theShop();
       if (shop && shop.enter) guard(() => shop.enter({ state: here.state, owned: own && own.owned, fruits: own && own.fruits, mine: here.mine }));
       hang(); if (letters) guard(() => letters.enter(here));
       if (here.mine && !here.state.who) welcome(turn); else { first = null; if (here.mine) inVillage(turn); } opening = false;
+    }
+    // One for all rooms, from the start, when photos can be kept (js/hall-photo-plan.js); else made in the first atelier.
+    function theCamera() {
+      if (!photo && H.atelierPhoto) photo = guard(() => H.atelierPhoto.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, look: h.look, paint: h.paint, pet: h.pet, art: h.art, took: h.took, member: h.member, askSignIn: () => h.ask(here ? 'polaroid' : 'album') }));
     }
     // Made when it is wanted first: in my atelier, or in my yard (Hall.atelierShop.store).
     function theShop() {
@@ -136,9 +140,10 @@
     }
     if (on && H.atelierShop) H.atelierShop.from = theShop;
     const guard = f => { try { return f(); } catch (e) { console.error('hall atelier error:', e); return null; } };
+    if (H.photoData && H.backdrop && H.photoData.has(settings)) theCamera();
     function hang() { if (photo && here) guard(() => photo.enter({ owner: here.owner, mine: here.mine, state: here.state, board: world.atelier && world.atelier.board })); }
     function leave() {
-      turn++; if (!here) { if (shop && shop.isOpen) guard(() => shop.close()); return; } if (card.open) closeCard(); endShop(); if (photo) guard(() => photo.leave()); if (shop && shop.leave) guard(() => shop.leave()); if (letters) guard(() => letters.leave());
+      turn++; if (!here) { if (photo) guard(() => photo.leave()); if (shop && shop.isOpen) guard(() => shop.close()); return; } if (card.open) closeCard(); endShop(); if (photo) guard(() => photo.leave()); if (shop && shop.leave) guard(() => shop.leave()); if (letters) guard(() => letters.leave());
       if (life) { life.set([]); life.root.removeFromParent(); } here = null; stage.classList.remove('in-atelier', 'strolling'); clearTimeout(later); later = 0;
     }
     function endShop() { if (!shop) return; if (shop.arranging) guard(() => shop.arrange(false)); if (shop.isOpen) guard(() => shop.close()); arranged(); }
@@ -323,8 +328,8 @@
       if (guest && (t > guest.until || !actors.peers.has(guest.id))) guest = null; if (invited && t > invited.until) invited = null;
       let n = 0; const take = (key, wants) => { up[key] = may && wants && n < left && !arranging; if (up[key]) n++; };
       take('go', !!invited || (atPost() && !world.post.mine)); take('invite', !up.go && !invited && !!guest && beside(guest));
-      const inside = here && t > ready, shoots = !!photo && photo.can !== false; take('fit', inside && here.mine && !!shop);
-      // (A photograph keeps its place beside the letter. At my own rack that takes the one of who may come in.)
+      const inside = here && t > ready, shoots = !!photo && photo.can !== false && !photo.always; take('fit', inside && here.mine && !!shop);
+      // (A photograph keeps its place beside the letter, unless the camera has a button of its own. At my own rack that takes the one of who may come in.)
       take('letter', inside && !!letters && letters.can && left - n > (shoots ? 1 : 0)); take('photo', inside && shoots);
       take('letters', inside && !!letters && letters.near()); take('who', inside && here.mine && !actors.me.seat);
       for (const key in bs) h.hide(bs[key], !up[key]); return n;
@@ -354,12 +359,13 @@
     }
     function walkUp(hit) { const m = actors.me, p = hit.point || hit, to = world.settle(p.x + (m.x - p.x) * 0.05, p.z + (m.z - p.z) * 0.05, H.BODY_R); h.walk({ x: to.x, z: to.z, yaw: Math.hypot(p.x - to.x, p.z - to.z) > 0.2 ? H.util.heading(to.x, to.z, p.x, p.z) : null }); }
     function update(dt) {
-      if (!here) return; arranged(); if (shop && shop.update) guard(() => shop.update(dt)); if (photo && photo.update) guard(() => photo.update(dt)); if (letters) guard(() => letters.update(dt)); if (life) life.update(dt, { camera: world.camera, wall: Date.now() });
+      if (!here) { if (photo) guard(() => photo.update(dt)); return; } arranged(); if (shop && shop.update) guard(() => shop.update(dt)); if (photo && photo.update) guard(() => photo.update(dt)); if (letters) guard(() => letters.update(dt)); if (life) life.update(dt, { camera: world.camera, wall: Date.now() });
     }
 
     return {
       on, withRooms, room, knock, before, enter, leave, update, tap, offers, met: friends, heard, mayVisit, askWho, close, refit, villageOn, village: openVillage, way, stroll, lettersCame, writeLetter() { if (letters) letters.write(); }, get letters() { return letters; },
       found(key) { if (own && own.owned) own.owned.set(key, (own.owned.get(key) || 0) + 1); if (shop && shop.found) shop.found(key); },
+      camera(on, why) { if (photo) photo.offer(on, why); },         // its button, js/hall-atelier-photo.js: every frame
       get here() { return here; }, get arranging() { return arranging; }, get covers() { return !!(photo && photo.covers); }, get shop() { return shop; }, get photo() { return photo; }, get home() { return home(); },
       get busy() { return arranging || !!(photo && photo.busy) || !!(life && here && life.lively) || !!(here && letters && letters.lively) || !!(world.atelier && world.atelier.busy); },
       get isOpen() { return card.open || !!(village && village.isOpen) || !!(letters && letters.isOpen) || !!(shop && shop.isOpen) || !!(photo && photo.isOpen); },

@@ -669,16 +669,30 @@ async function loadAdminNewMembers() {
   empty.style.display = rows.length ? 'none' : '';
   renderAdminMemberTypeSummary(typed);
 }
-// "Artists n · members m" over everyone who finished signing up (two head
-// counts, a few dozen bytes).
+// Everyone who finished signing up: { all, artists, plain }, the last two null
+// without supabase_member_type.sql. Head counts, a few dozen bytes. null: it failed.
+async function adminMemberCounts() {
+  const count = t => { const q = sb.from('profiles').select('id', { count: 'exact', head: true }).not('username', 'is', null); return t ? q.eq('member_type', t) : q; };
+  const [n, a, m] = await Promise.all([count(), count('artist'), count('member')]);
+  if (n.error || n.count == null) { console.error('admin member count error:', n.error); return null; }
+  const typed = !a.error && !m.error;
+  return { all: n.count, artists: typed ? a.count || 0 : null, plain: typed ? m.count || 0 : null };
+}
+// The first tile of the dashboard.
+async function loadAdminMemberTotal() {
+  if (!document.getElementById('adminMembersTotal')) return;
+  const c = await adminMemberCounts(), set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v == null ? '—' : adminNum(v); };
+  if (!c) return;
+  set('adminMembersTotal', c.all); set('adminMembersArtists', c.artists); set('adminMembersPlain', c.plain);
+}
+// "n in all — artists a · members m"
 async function renderAdminMemberTypeSummary(typed) {
   const el = document.getElementById('adminMemberTypeSummary');
   if (!el) return;
   if (!typed) { el.textContent = tr('adminMemberTypeUnavailable'); return; }
-  const count = t => sb.from('profiles').select('id', { count: 'exact', head: true }).not('username', 'is', null).eq('member_type', t);
-  const [a, m] = await Promise.all([count('artist'), count('member')]);
-  if (a.error || m.error) { el.textContent = ''; return; }
-  el.textContent = tr('adminMemberTypeSummary', { a: adminNum(a.count || 0), m: adminNum(m.count || 0) });
+  const c = await adminMemberCounts();
+  if (!c || c.artists == null) { el.textContent = ''; return; }
+  el.textContent = tr('adminMemberTypeSummary', { n: adminNum(c.all), a: adminNum(c.artists), m: adminNum(c.plain) });
 }
 document.getElementById('adminMembersRange')?.addEventListener('change', () => loadAdminNewMembers());
 document.getElementById('adminMembersType')?.addEventListener('change', () => loadAdminNewMembers());
@@ -1857,7 +1871,7 @@ async function loadAdminReportsBadge() {
 // fire nine requests before showing anything. The hash keeps a tab across a
 // refresh and makes it linkable.
 const ADMIN_TAB_LOADERS = {
-  dashboard: () => Promise.all([loadAdminVisits(), loadAdminJoin(), loadAdminMini(), loadAdminFlow(), loadAdminUsage()]),
+  dashboard: () => Promise.all([loadAdminMemberTotal(), loadAdminVisits(), loadAdminJoin(), loadAdminMini(), loadAdminFlow(), loadAdminUsage()]),
   reports:   () => loadAdminReports(),
   artworks:  () => resetAdminArtworks(),
   comments:  () => resetAdminComments(),

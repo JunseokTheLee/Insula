@@ -46,7 +46,7 @@ const T = {
   artistNudgeOk: '작품 올리기',
   laterLabel: '나중에',
   adminAllMembersCount: '전체 회원 {n}명 (최근 가입순, 최대 500명)',
-  adminMemberTypeSummary: '가입을 마친 회원 — 작가 {a}명 · 일반 회원 {m}명',
+  adminMemberTypeSummary: '가입을 마친 회원 {n}명 — 작가 {a}명 · 일반 회원 {m}명',
   adminMemberTypeUnavailable: '회원 유형은 supabase_member_type.sql 을 실행한 뒤 볼 수 있습니다',
   g3dLabel: '3D 전시장',
   g3dExit: '2D로 보기',
@@ -280,6 +280,7 @@ const T = {
   // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
   notifFlower: '님이 회원님의 작품 앞에 꽃을 놓았어요',
   notifPresent: '님이 전시장에서 선물을 보냈어요',
+  notifPresentPhoto: '님이 내 아뜰리에에 사진을 두고 갔어요',
   notifPresentAtelier: '님이 내 아뜰리에에 선물을 두고 갔어요',
   notifAtelierLetter: '님이 회원님의 아뜰리에에 초대장을 두고 갔어요',
   notifHallVisit: '님이 전시장에 왔어요',
@@ -409,12 +410,25 @@ const T = {
   atelierPhotoTake: '사진 찍기', atelierPhotoPoses: '자세 고르기', atelierPhotoCat: '고양이와 함께', atelierPose_stand: '서기', atelierPose_wave: '손 흔들기', atelierPose_cheer: '만세', atelierPose_shy: '수줍게', atelierPose_sit: '앉기',
   atelierPhotoShutter: '찰칵, 찍기', atelierPhotoNear: '가까이', atelierPhotoFar: '멀리', atelierPhotoHang: '벽에 걸기', atelierPhotoAgain: '다시 찍기', atelierPhotoStop: '그만두기',
   atelierPhotoTell: '벽에 걸면 이 방에 오는 사람들에게 내 이름과 날짜가 보여요.', atelierPhotoHanging: '벽에 걸고 있어요…', atelierPhotoHung: '사진을 벽에 걸었어요',
+  cameraButton: '사진 찍기', cameraWalk: '멈춰 서면 사진을 찍을 수 있어요', cameraBusy: '하던 일을 마치면 사진을 찍을 수 있어요',
+  cameraKeep: '사진첩에 간직하기', cameraKeeping: '사진첩에 넣고 있어요…', cameraKept: '내 사진첩에 간직했어요.', cameraTell: '사진첩에 간직해 두면 나중에 아뜰리에 벽에 걸거나 다른 사람에게 건네줄 수 있어요.', cameraSave: '사진으로 저장',
+  cameraToday: '오늘 간직할 수 있는 사진을 모두 담았어요. 내일 또 찍어 주세요.', cameraFull: '사진첩이 가득 찼어요. 사진첩에서 몇 장을 버리면 새로 간직할 수 있어요.', cameraOff: '지금은 사진을 간직할 수 없어요.', cameraFailed: '사진을 간직하지 못했어요. 조금 뒤에 다시 눌러 주세요.',
   atelierPhotoFailedTake: '사진을 찍지 못했어요. 조금 뒤에 다시 해 주세요', atelierPhotoFailed: '사진을 걸지 못했어요. 조금 뒤에 다시 해 주세요.', atelierPhotoSignin: '로그인하면 사진을 찍어 벽에 걸 수 있어요.',
   atelierPhotoClosed: '지금은 이 아뜰리에에 사진을 걸 수 없어요.', atelierPhotoToday: '오늘 이 방에 걸 수 있는 사진을 모두 걸었어요. 내일 또 걸어 주세요.', atelierPhotoFull: '벽과 앨범이 가득 찼어요.', atelierPhotoRest: '지금은 사진 찍기가 쉬고 있어요.',
   atelierPhotoAlbum: '폴라로이드', atelierPhotoAlt: '{name}의 폴라로이드', atelierPhotoNth: '{of}장 가운데 {n}번째', atelierPhotoPrev: '앞 사진', atelierPhotoNext: '다음 사진',
   atelierPhotoFirst: '첫 사진을 걸어 주세요', atelierPhotoNone: '아직 걸린 사진이 없어요', atelierPhotoReading: '사진을 불러오고 있어요…', atelierPhotoUnread: '사진을 불러오지 못했어요. 조금 뒤에 다시 열어 주세요',
   atelierPhotoOff: '사진 떼기', atelierPhotoOffAsk: '이 사진을 벽에서 뗄까요? 되돌릴 수 없어요.', atelierPhotoOffFailed: '사진을 떼지 못했어요. 조금 뒤에 다시 해 주세요',
   // [/atelier photo]
+  // [photo album: 내 사진첩 — js/hall-photo-book.js, js/hall-gift.js]
+  photoBook: '내 사진첩', photoBookCount: '{of}장 가운데 {n}장', photoBookBack: '모아 보기', photoBookMore: '더 보기', photoBookEmpty: '아직 사진이 없어요', photoBookHow: '전시장이나 정원, 마을에서 사진을 찍으면 여기에 차곡차곡 모여요.',
+  photoBookPick: '사진 고르기', photoBookPickText: '내가 찍힌 사진만 건네줄 수 있어요. 건네줘도 내 사진은 그대로 남아요.', photoBookPickNone: '건네줄 사진이 아직 없어요',
+  photoTab: '사진', photoOne: '사진', photoGivePick: '내가 찍힌 사진 한 장을 건네줄 수 있어요', photoLook: '사진 보기', photoKept: '내 사진첩에 들어 있어요',
+  photoHung: '내 아뜰리에에 걸려 있어요', photoFrom: '{name}님이 건네준 사진이에요', photoGiveHow: '전시장에서 누군가의 곁에 서면 이 사진을 건네줄 수 있어요', photoHangHere: '이 아뜰리에에 걸기', photoGive: '건네주기', photoSave: '사진으로 저장', photoDrop: '버리기',
+  photoHangDone: '내 아뜰리에 벽에 걸었어요', photoHangDoneHere: '{name}님의 아뜰리에에 걸었어요', photoUp: '이미 이 벽에 걸려 있어요', photoNoAtelier: '내 아뜰리에에 한 번 들어가 본 뒤에 걸 수 있어요', photoWallOff: '지금은 벽에 사진을 걸 수 없어요', photoFailed: '사진을 걸지 못했어요. 조금 뒤에 다시 해 주세요',
+  photoGiveAsk: '곁에 있는 분에게 건네줄까요?', photoGiveAskHome: '{name}님에게 남길까요?', photoGiveTell: '내 사진은 그대로 있고, 받은 분은 자기 아뜰리에에 내 이름과 함께 걸 수 있어요.', photoHas: '그분이 이미 가지고 있는 사진이에요', photoMany: '오늘 건네줄 수 있는 사진을 모두 건넸어요. 내일 또 건네주세요', photoTheirsFull: '그분의 사진첩이 가득 찼어요', photoGiveFailed: '사진을 건네주지 못했어요. 조금 뒤에 다시 해 주세요',
+  photoDropAsk: '이 사진을 사진첩에서 버릴까요? 되돌릴 수 없어요. 벽에 걸었거나 건네준 사진은 그대로 남아요.', photoDropFailed: '사진을 버리지 못했어요. 조금 뒤에 다시 해 주세요',
+  photoJoin: '사진을 간직하고 싶다면', photoJoinText: '로그인하면 전시장 곳곳에서 내 캐릭터의 사진을 찍어 사진첩에 모으고, 친구에게 건네줄 수 있어요.',
+  // [/photo album]
 
   // [atelier: 내 아뜰리에 — js/hall-atelier.js, js/hall-world.js, js/hall-panels.js, js/hall-garden-ui.js]
   atelierMine: '내 아뜰리에', atelierOf: '{name}의 아뜰리에', atelierRoom: '아뜰리에', atelierSign: '아뜰리에 가기', atelierPlate: '내가 꾸미는 작은 작업실',
@@ -484,6 +498,14 @@ const T = {
   yardHintThings: '소품을 끌어서 옮겨 보세요', yardHintFirst: '소품을 눌러 마당에 놓아 보세요', yardHintColours: '색을 누르면 집이 바로 바뀌어요', yardHintFront: '마음에 드는 울타리와 길을 골라 보세요',
   yardMovedLeft: '{name}: 가운데에서 왼쪽으로 {u}미터, 길에서 {d}미터', yardMovedRight: '{name}: 가운데에서 오른쪽으로 {u}미터, 길에서 {d}미터', yardThingMine: '내 마당에 있는 것이에요: {thing}', yardThingOf: '{name}님의 마당: {thing}', yardSeatTaken: '지금은 다른 분이 앉아 있어요',
   // [/yard]
+  // [commons: 마을에 선물하기 — js/hall-commons.js; 아래 네 줄은 js/hall-atelier-shop.js·js/hall-yard.js 도 쓴다]
+  commonsUp: '마을에 놓았어요', commonsChip: '마을', commonsUpN: '마을에 {n}개 놓았어요', commonsUpHow: '마을에 놓은 것이에요. 마을에서 거두면 다시 쓸 수 있어요: {name}',
+  commonsSellUp: '마을에 놓은 것이에요. 마을에서 거둔 다음에 바꿀 수 있어요',
+  commonsGive: '마을에 선물하기', commonsHint: '이 자리에 이웃과 함께 쓸 것을 놓을 수 있어요', commonsStore: '마을에 놓을 것 고르기', commonsPut: '마을에 놓기', commonsAllUp: '모두 다른 곳에 놓여 있어요',
+  commonsWait: '내 물건을 살펴보고 있어요', commonsSending: '자리를 확인하고 있어요', commonsThanks: '마을에 선물했어요! 이제 모두가 함께 써요', commonsTaken: '다시 내 보관함에 있어요: {thing}',
+  commonsGone: '방금 다른 이웃이 놓은 자리예요. 다른 자리를 골라 주세요', commonsMany: '한 사람이 {n}개까지 놓을 수 있어요. 하나를 거두면 새로 놓을 수 있어요', commonsMissing: '지금 다른 곳에 놓여 있는 물건이에요', commonsFailed: '지금은 할 수 없었어요. 잠시 뒤에 다시 눌러 주세요',
+  commonsOf: '{name}님이 마을에 놓은 {thing}', commonsNeighbour: '이웃이 놓은 {thing}', commonsMine: '내가 마을에 놓은 {thing}', commonsMineText: '이웃과 방문한 분들이 함께 쓰고 있어요.', commonsSit: '앉기', commonsSwap: '다른 것으로 바꾸기', commonsBack: '거두기',
+  // [/commons]
   // [garden: 우리의 정원 — js/hall-garden-ui.js (Hall.gardenUi.words), js/hall-garden.js, js/hall.js]
   // {iga}: 이 or 가, whichever the name before it takes (words.iga); English leaves it out.
   gardenKindDaisy: '데이지', gardenKindDandelion: '민들레', gardenKindViolet: '제비꽃', gardenKindClover: '토끼풀', gardenKindForgetmenot: '물망초',

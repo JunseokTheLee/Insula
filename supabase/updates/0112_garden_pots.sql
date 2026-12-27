@@ -16,11 +16,13 @@
 --
 -- A POTTED PLANT IS A ROW WITHOUT A PLACE: zone and plot are null, potted_at says
 -- since when. So whatever looks for plants by where they stand does not see it
--- and stays as it is: garden_zones() (how many zones are open), garden_zone(),
--- village(), and unique (zone, plot). Only two functions that go by the owner are
--- defined anew here, garden_mine() and garden_fruit_plants(); each leaves out
--- what is in a pot.
---     AFTER RUNNING 0063_garden.sql OR 0069_garden_fruits.sql AGAIN, RUN THIS FILE AGAIN.
+-- and stays as it is: garden_zone(), village(), and unique (zone, plot). Defined
+-- anew here are two functions that go by the owner, garden_mine() and
+-- garden_fruit_plants(), which leave out what is in a pot; and garden_zones(): a
+-- zone that has been open once stays open, whatever is lifted out of the ones
+-- before it (garden_opened, §3).
+--     AFTER RUNNING 0063_garden.sql, 0069_garden_fruits.sql, 0072_garden_refill.sql
+--     OR 0093_village.sql AGAIN, RUN THIS FILE AGAIN.
 --
 -- NOTHING IS WON BY IT. In a pot a plant bears nothing and takes no paint (§2).
 -- Fruit that hangs on it when it is lifted is gone, and planted again it begins
@@ -91,7 +93,61 @@ create trigger garden_potted_rests
   for each row when (old.potted_at is not null)
   execute function public.garden_potted_rests();
 
--- ── 3. What goes by the owner ───────────────────────────────────────────
+-- Where it only brings the fruit back (0072), garden_water does not touch the plant itself: so its receipt is refused as well.
+create or replace function public.garden_potted_dry()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $fn$
+begin
+  if exists (select 1 from public.garden_plants p where p.id = new.plant_id and p.potted_at is not null) then
+    raise exception 'plant % is in a pot', new.plant_id using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$fn$;
+revoke execute on function public.garden_potted_dry() from public, anon, authenticated;
+drop trigger if exists garden_potted_dry on public.garden_waterings;
+create trigger garden_potted_dry
+  before insert on public.garden_waterings
+  for each row execute function public.garden_potted_dry();
+
+-- ── 3. What goes by the owner, and the zones that are open ──────────────
+-- The most zones that were open when something was lifted: one row, written by garden_pot() only.
+create table if not exists public.garden_opened (
+  one   boolean primary key default true check (one),
+  zones integer not null
+);
+alter table public.garden_opened enable row level security;
+revoke all on public.garden_opened from anon, authenticated;
+
+-- As in 0093, but never fewer than that.
+create or replace function public.garden_zones()
+returns integer
+language sql
+stable
+security definer
+set search_path = public
+as $fn$
+  select greatest(coalesce((select o.zones from public.garden_opened o), 1), least(99, l.zone + case when exists (
+    select 1
+    from (
+      select count(*) as plots, count(p.id) as taken,
+             count(*) filter (where q.size = 'flower') as beds,
+             count(p.id) filter (where q.size = 'flower') as beds_taken,
+             count(*) filter (where q.size in ('tree', 'big')) as trees,
+             count(p.id) filter (where q.size in ('tree', 'big')) as trees_taken
+      from public.garden_plots q
+      left join public.garden_plants p on p.zone = l.zone and p.plot = q.n
+      where q.n <= 100
+    ) c
+    where c.taken * 5 >= c.plots * 4 or c.beds_taken * 5 >= c.beds * 4 or c.trees_taken * 5 >= c.trees * 4
+  ) then 1 else 0 end))
+  from (select coalesce(max(p.zone), 1) as zone from public.garden_plants p where p.zone < 100) l;
+$fn$;
+revoke execute on function public.garden_zones() from public, anon, authenticated;
+
 -- As in 0063: all of mine that stand somewhere.
 create or replace function public.garden_mine()
 returns jsonb
@@ -133,6 +189,7 @@ revoke execute on function public.garden_fruit_plants(uuid) from public, anon, a
 -- What every function below answers with:
 --   pots   [the plant as from garden_plant_json, zone and plot null], the one lifted last first
 --   max    so many there may be
+--   first  nothing of mine grows anywhere or waits in a pot: what I plant next is a first plant again
 create or replace function public.garden_pots_state(p_user uuid)
 returns jsonb
 language sql
@@ -142,6 +199,7 @@ set search_path = public
 as $fn$
   select jsonb_build_object(
     'max', public.garden_pots_max(),
+    'first', not exists (select 1 from public.garden_plants p where p.owner_id = p_user),
     'pots', (select coalesce(jsonb_agg(public.garden_plant_json(p.id) order by p.potted_at desc, p.id desc), '[]'::jsonb)
              from public.garden_plants p where p.owner_id = p_user and p.potted_at is not null));
 $fn$;
@@ -216,6 +274,10 @@ begin
     if (select count(*) from public.garden_plants p where p.owner_id = v_uid and p.potted_at is not null) >= public.garden_pots_max() then
       v_reason := 'full';
     else
+      if v_plant.zone < 100 then
+        insert into public.garden_opened as o (one, zones) values (true, public.garden_zones())
+        on conflict (one) do update set zones = greatest(o.zones, excluded.zones);
+      end if;
       update public.garden_plants p set zone = null, plot = null, potted_at = now() where p.id = v_plant.id;
     end if;
   end if;

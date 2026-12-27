@@ -38,7 +38,7 @@ window.Guest = (() => {
   const DAYS = 3 * 86400000, KEY = /^[a-z][a-z0-9_]{1,40}$/, MOST = 10;      // MOST: as in the database, whatever the option says
   const read = key => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch (e) { return null; } };
   const keep = (key, value) => { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* private mode */ } };
-  const plain = kind => (KINDS.includes(kind) ? kind : /^view/.test(kind) ? 'view' : 'other');
+  const plain = kind => (KINDS.includes(kind) ? kind : /^view/.test(kind) ? 'view' : kind === 'album' ? 'polaroid' : 'other');
   const complete = () => !!(me.id && me.username && me.countryId);
   // The kept gifts as they lie in this browser: { key, keys }, or { key } from before there were several. key goes on being
   // written, the first of them: a page that has been open since then reads that.

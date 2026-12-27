@@ -30,11 +30,11 @@
   function create({ root, mount = null, sound = null, load, places, onTake, onGone, }) {
     const pop = () => { if (sound) sound.play('pop'); };
     const el = make('section', 'hallp hallg-pots'), sheet = make('div', 'h-sheet hallp-sheet'), head = make('header', 'hallp-head'), title = make('h2'), body = make('div', 'hallp-body'), said = make('p', 'hallu-sr');
-    const back = button({ cls: 'h-round hallg-back', icon: 'back', label: tr('gardenBoxBack') }, () => { pop(); const was = one; one = null; fill(); focus(was && `p${was.id}`); }), sign = icon('pot');
+    const back = button({ cls: 'h-round hallg-back', icon: 'back', label: tr('gardenBoxBack') }, () => { if (busy) return; pop(); const was = one; one = null; fill(); focus(was && `p${was.id}`); }), sign = icon('pot');
     el.hidden = true; el.tabIndex = -1; title.id = 'hallgPotsTitle'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', title.id); said.setAttribute('role', 'status');
     head.append(back, sign, title, button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => close())); sheet.append(head, body, said); el.append(sheet); (mount || root.querySelector('.hall-panels') || root).append(el);
 
-    let open = false, state = null, one = null, where = null, asks = false, turn = 0, hideTimer = 0;      // state: what load() said; one: the plant that is looked at; where: what places() said of it
+    let open = false, state = null, one = null, where = null, asks = false, busy = false, turn = 0, hideTimer = 0;      // state: what load() said; one: the plant that is looked at; where: what places() said of it
     const box = { open: show, close, get isOpen() { return open; }, onClose: null };
     const focus = key => { const b = key && body.querySelector(`[data-key="${key}"]`); (b || el).focus({ preventScroll: true }); };
     const note = (text, busy) => { const n = make('p', `hallg-note${busy ? ' busy' : ''}`, text); if (busy) n.setAttribute('role', 'status'); return n; };
@@ -72,10 +72,10 @@
       // Away with it.
       const end = make('div', `hallg-potend${asks ? ' asks' : ''}`); body.append(end);
       if (!asks) { const b = button({ cls: 'hallg-rid', text: tr('gardenPotRid') }, () => { pop(); asks = true; fill(); body.scrollTop = body.scrollHeight; focus('no'); }); b.dataset.key = 'rid'; end.append(b); return; }
-      const say = make('p', '', tr('gardenPotRidText')), row = make('div', 'hallg-liftrow'); say.setAttribute('role', 'status'); let busy = false;
+      const say = make('p', '', tr('gardenPotRidText')), row = make('div', 'hallg-liftrow'); say.setAttribute('role', 'status');
       const no = button({ cls: 'h-btn small mint', text: tr('gardenPotRidNo') }, () => { if (busy) return; pop(); asks = false; fill(); focus('rid'); }), yes = button({ cls: 'h-btn small coral', text: tr('gardenPotRidYes') }, async () => {
         if (busy) return; busy = true; pop(); yes.setAttribute('aria-disabled', 'true'); let why = ''; try { why = await onGone(p); } catch (e) { console.error('garden pot error:', e); why = tr('gardenPotFailed'); }
-        busy = false; yes.removeAttribute('aria-disabled'); if (!open || one !== p) return; if (why) { say.textContent = why; return; }
+        if (one !== p) return; busy = false; yes.removeAttribute('aria-disabled'); if (why) { say.textContent = why; return; }
         one = null; await read(); if (!open) return; fill(); el.focus({ preventScroll: true }); said.textContent = tr('gardenPotRidDone');
       });
       no.dataset.key = 'no'; yes.dataset.key = 'yes'; row.append(no, yes); end.append(make('strong', '', tr('gardenPotRidSure')), say, row);
@@ -83,7 +83,7 @@
 
     async function read() { const it = ++turn, r = await load(); if (it === turn) state = r; }
     async function show() {
-      if (open) return; open = true; one = where = null; asks = false; state = null; clearTimeout(hideTimer); said.textContent = ''; fill();
+      if (open) return; open = true; one = where = null; asks = busy = false; state = null; clearTimeout(hideTimer); said.textContent = ''; fill();
       el.hidden = false; void el.offsetWidth; el.classList.add('on'); H.ui.dialog(el, { onEscape: close }); await read(); if (open && !one) { fill(); }
     }
     function close() {

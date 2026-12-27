@@ -244,7 +244,7 @@
     let open = null, hideTimer = 0, left = null;                 // open: the plant that is up; left: the artwork whose large view is over the card
     const ui = { can: setCan, find: (on, tour = null) => { finding = !!on; setTour(finding ? tour : null); show(find, finding); show(chart, finding && !!toured && !!onMap); inGarden(); }, pot: carried, card, pointer, close, get isOpen() { return !!open; }, onClose: null };
 
-    let cameAt = 0, wish = null;                                 // wish: the plant they have been asked about, whether it is to go into a pot
+    let cameAt = 0, wish = null, going = null;                   // going: the one that is on its way into it; wish: the plant they have been asked about, whether it is to go into a pot
     function card(data) {
       if (!data || !data.plant) { close(); return; }
       const same = open && open.id === data.plant.id, at = same ? body.scrollTop : 0, held = same && body.contains(document.activeElement) ? document.activeElement.dataset.key : null;
@@ -319,8 +319,8 @@
     }
     // Into a pot with it. Asked once more in the same place: what becomes of the spot, and of fruit that still hangs there.
     function lift(p) {
-      const box = make('div', 'hallg-lift'), head = make('strong'), more = make('p'), row = make('div', 'hallg-liftrow'), about = pots.box(), full = !!about && about.n >= about.max; let busy = false;
-      const add = (key, cls, text, go) => { const b = button({ cls, text }, () => { if (busy || performance.now() - cameAt < 450) return; pop(); go(b); }); b.dataset.key = key; row.append(b); return b; };
+      const box = make('div', 'hallg-lift'), head = make('strong'), more = make('p'), row = make('div', 'hallg-liftrow'), about = pots.box(), full = !!about && about.n >= about.max;
+      const add = (key, cls, text, go) => { const b = button({ cls, text }, () => { if (going || performance.now() - cameAt < 450) return; pop(); go(b); }); b.dataset.key = key; row.append(b); return b; };
       const redraw = () => { const next = lift(p); box.replaceWith(next); return next; }, to = key => { const b = body.querySelector(`[data-key="${key}"]`); if (b) b.focus({ preventScroll: true }); };
       const kept = () => add('box', 'h-btn small', about && about.n ? `${tr('gardenBoxShort')} ${about.n}/${about.max}` : tr('gardenBoxShort'), () => pots.open());
       const words = make('div'); words.append(head, more); box.append(icon('pot'), words, row);
@@ -331,9 +331,9 @@
       box.classList.add('asks'); const fruit = pots.fruit(p); head.textContent = tr('gardenPotSure'); more.textContent = tr(p.zone > 100 ? 'gardenPotSureYard' : 'gardenPotSureText'); more.setAttribute('role', 'status');
       if (fruit) words.append(make('p', 'hallg-warn', tr('gardenPotSureFruit', { n: fruit }))); else if (grown(p) && onFruit) words.append(make('p', '', tr('gardenPotSureLater')));
       add('liftyes', 'h-btn small coral', tr('gardenPotLiftGo'), async b => {
-        busy = true; b.setAttribute('aria-disabled', 'true'); let why = ''; try { why = await pots.lift(p); } catch (e) { console.error('garden pot error:', e); why = tr('gardenPotFailed'); }
-        busy = false; b.removeAttribute('aria-disabled'); if (!why || !box.isConnected) return; more.textContent = why;
-      });
+        going = p.id; b.setAttribute('aria-disabled', 'true'); let why = ''; try { why = await pots.lift(p); } catch (e) { console.error('garden pot error:', e); why = tr('gardenPotFailed'); }
+        going = null; const line = wish === p.id && body.querySelector('.hallg-lift p'), yes = body.querySelector('[data-key="liftyes"]'); if (yes) yes.removeAttribute('aria-disabled'); if (why && line) line.textContent = why;      // (the card may have been drawn anew meanwhile)
+      }); if (going) row.lastChild.setAttribute('aria-disabled', 'true');
       add('liftno', 'h-btn small', tr('gardenPotLiftNo'), () => { wish = null; redraw(); to('lift'); }); return box;
     }
     function wear(p, worn, unknown) {

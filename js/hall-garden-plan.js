@@ -67,7 +67,7 @@
 //            The same for everybody from id, seed, tended and posies alone. Three draw calls at most for the whole zone
 //   Hall.gardenRing.next(tended) → { what: 'stones' | 'butterfly' | 'house' | 'petals', left } | null, for the plant card
 //
-// POTS (2026-12-27, updates/0110_garden_pots.sql, site option gardenPots). A plant of mine, seedling or grown, can be lifted
+// POTS (2026-12-27, updates/0112_garden_pots.sql, site option gardenPots). A plant of mine, seedling or grown, can be lifted
 // into a pot: from its card, after one more question. Its place is free at once, for me (a bench in my yard) or in the garden
 // for anybody; the plant waits in my box, at most gardenPotsMax of them. Out of it I plant it again on a free place of its
 // size, in the garden or in my own yard, without paint; or away with it for good, asked once more, from the box only.

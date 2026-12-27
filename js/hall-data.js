@@ -562,7 +562,7 @@
   }
   async function openPresents() {
     const { data } = me.id ? await ask('hall_open_presents') : {};
-    return (Array.isArray(data) ? data : []).filter(p => p && (window.hallItem(p.key) || (p.key === 'fruit' && Number.isInteger(p.n) && p.n > 0))).map(p => ({ key: p.key, n: p.key === 'fruit' ? p.n : 1, by: ['room', 'atelier'].includes(p.by) ? p.by : 'near', from: typeof p.from === 'string' ? p.from : null }));
+    return (Array.isArray(data) ? data : []).filter(p => p && (window.hallItem(p.key) || (p.key === 'fruit' && Number.isInteger(p.n) && p.n > 0) || (p.key === 'photo' && H.photoData && (p.photo = H.photoData.clean(p.photo))))).map(p => ({ key: p.key, n: p.key === 'fruit' ? p.n : 1, ...(p.key === 'photo' && { photo: p.photo }), by: ['room', 'atelier'].includes(p.by) ? p.by : 'near', from: typeof p.from === 'string' ? p.from : null }));
   }
   function feedCat(key) { return act('hall_feed_cat', { p_key: key }, { left: 0 }); }
 
