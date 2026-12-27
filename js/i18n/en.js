@@ -335,7 +335,7 @@ const T = {
   outsideTitle: 'Open it in your browser', outsideText: 'This page is open inside {app}, where Google does not allow it. Open it in your phone’s browser and carry on where you are.',
   outsideChrome: 'Open in Chrome', outsideSafari: 'Open in Safari', outsideStep1: 'Press ⋯ or the share button in a corner of the screen.', outsideStep2: 'Choose “Open in browser” or “Open in Safari”.',
   outsideCopy: 'Copy the address', outsideCopied: 'Copied. Paste it into your browser', outsideCopyFailed: 'It could not be copied', outsideStay: 'Let me try it here anyway',
-  itemKept: 'We will keep this for you', itemKeptHint: 'Sign up now and it is yours at once, for your character to wear in the exhibition hall.', itemKeptGo: 'Sign up and get it', itemKeptGot: 'Your gift is here',
+  itemKept: 'We will keep this for you', itemKeptHint: 'Sign up now and it is yours at once, for your character to wear in the exhibition hall.', itemKeptFruits: 'Plus {n} picture fruits for signing up', itemKeptGo: 'Sign up and get it', itemKeptGot: 'Your gift is here',
   hallGiftTextKept: 'The gift we kept from your game is in here, too. The snacks are under My snacks in the menu, things to wear in Dress my character.', hallGiftTextOnlyKept: 'The gift we kept from your game. It is waiting in Dress my character.',
   gardenBringing: 'Bringing your paint over. Your seedling comes in a moment',
   hallJoin: 'Sign in', hallJoinLater: "I'll look around some more", hallLocked: 'Opens when you sign in',

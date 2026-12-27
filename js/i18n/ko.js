@@ -329,7 +329,7 @@ const T = {
   outsideTitle: '브라우저로 열어 주세요', outsideText: '{app} 안에서는 Google이 로그인을 막아요. 휴대폰의 브라우저로 열면 보던 곳에서 바로 이어서 가입할 수 있어요.',
   outsideChrome: '크롬으로 열기', outsideSafari: 'Safari로 열기', outsideStep1: '화면 모서리의 ⋯ 또는 공유 단추를 누르세요.', outsideStep2: '‘브라우저로 열기’나 ‘Safari로 열기’를 고르세요.',
   outsideCopy: '주소 복사하기', outsideCopied: '복사했어요. 브라우저에 붙여 넣으세요', outsideCopyFailed: '복사하지 못했어요', outsideStay: '그래도 여기서 해 볼게요',
-  itemKept: '이 선물을 맡아 둘게요', itemKeptHint: '지금 가입하면 바로 내 것이 돼요. 전시장에서 내 캐릭터가 입을 수 있어요.', itemKeptGo: '가입하고 받기', itemKeptGot: '맡아 둔 선물을 받았어요',
+  itemKept: '이 선물을 맡아 둘게요', itemKeptHint: '지금 가입하면 바로 내 것이 돼요. 전시장에서 내 캐릭터가 입을 수 있어요.', itemKeptFruits: '가입하면 그림열매 {n}개도 드려요', itemKeptGo: '가입하고 받기', itemKeptGot: '맡아 둔 선물을 받았어요',
   hallGiftTextKept: '게임하고 맡아 둔 선물도 함께 왔어요. 간식은 메뉴의 내 간식에, 꾸미기 아이템은 내 캐릭터 꾸미기에 있어요.', hallGiftTextOnlyKept: '게임하고 맡아 둔 선물이에요. 내 캐릭터 꾸미기에 넣어 두었어요.',
   gardenBringing: '담아 온 물감을 옮기고 있어요. 곧 새싹을 심을게요',
   hallJoin: '로그인', hallJoinLater: '조금 더 둘러볼게요', hallLocked: '로그인하면 열려요',

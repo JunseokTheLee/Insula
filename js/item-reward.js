@@ -37,11 +37,23 @@ async function itemRewardFruit(session, s, r) {
   } catch (e) { console.error('mini_fruit threw:', e); return null; }
 }
 
+// The picture fruits that every new member finds in the hall, once, or 0: asked
+// the way fruit_welcome_due does (supabase/updates/0100_fruit_welcome.sql), so
+// that nothing is promised that is not given.
+function itemRewardWelcomeFruits(s) {
+  return s.hallEnabled !== false && s.gardenEnabled === true && s.gardenFruitEnabled === true ? Math.floor(Number(s.fruitWelcome)) || 0 : 0;
+}
+
 // The thing that is kept for a guest: got: they have signed up, and it is theirs now.
-function itemRewardKept(box, key, got = false) {
+// fruits: so many picture fruits come with signing up.
+function itemRewardKept(box, key, got = false, fruits = 0) {
   const pic = document.createElement('div'); pic.className = 'item-reward-pic'; pic.dataset.slot = hallItem(key).slot; pic.append(hallItemPic(key, innerWidth <= 640 ? 88 : 108));
   const body = document.createElement('div'), line = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; body.append(p); };
   line('item-reward-kicker', tr(got ? 'itemKeptGot' : 'itemKept')); line('item-reward-name', hallItemName(key)); line('item-reward-hint', tr(got ? 'itemRewardWearHint' : 'itemKeptHint'));
+  if (fruits > 0 && !got) {
+    line('item-reward-plus', tr('itemKeptFruits', { n: fruits }));
+    const fruit = document.createElement('span'); fruit.className = 'hi hi-fruit'; fruit.setAttribute('aria-hidden', 'true'); body.lastChild.prepend(fruit);
+  }
   const go = document.createElement(got ? 'a' : 'button'); go.className = 'item-reward-link'; go.textContent = tr(got ? 'itemRewardWear' : 'itemKeptGo');
   if (got) go.href = `/${CURRENT_LANG}/hall?closet`; else { go.type = 'button'; go.onclick = () => openAuthModal('game'); }
   body.append(go); box.append(pic, body); box.hidden = false;
@@ -64,7 +76,7 @@ async function showItemReward(box, claim) {
   if (!claim) {
     // One thing is kept for whoever signs up (js/guest.js); without that a line says what one would get.
     const kept = window.Guest ? await Guest.gift().catch(() => null) : null; if (!mine()) return null;
-    if (kept) { itemRewardKept(box, kept); return null; }
+    if (kept) { itemRewardKept(box, kept, false, itemRewardWelcomeFruits(s)); return null; }
     const text = document.createElement('p'); text.className = 'item-reward-hint'; text.textContent = tr('itemRewardSignIn');
     const go = document.createElement('button'); go.type = 'button'; go.className = 'item-reward-link'; go.textContent = tr('signIn');
     go.onclick = () => openAuthModal('game');

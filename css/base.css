@@ -1456,6 +1456,7 @@ html[lang] .item-reward .item-reward-hint{font-family:'Pretendard','Noto Sans KR
 .item-reward-kicker{display:inline-block;margin:0 0 6px;padding:4px 13px 2px;border-radius:999px;background:#ffb7a4;font-size:14.500px;line-height:1.4;transform:rotate(-1.500deg);word-break:keep-all;}
 .item-reward-name{margin:0 0 4px;font-size:25px;line-height:1.25;word-break:keep-all;}
 .item-reward-hint{margin:0;font-size:13.500px;line-height:1.55;color:#86664f;word-break:keep-all;}
+.item-reward-plus{display:flex;align-items:center;gap:7px;margin:9px 0 0;font-size:15.5px;line-height:1.35;word-break:keep-all;text-align:left;text-wrap:balance;} .item-reward-plus .hi{flex:none;font-size:26px;}
 .item-reward-link{
   display:inline-flex;align-items:center;gap:8px;min-height:46px;margin-top:13px;padding:1px 22px 0;box-sizing:border-box;
   border:0;border-radius:999px;background:#ffd97a;color:#5a3f30;font-size:17px;line-height:1.2;white-space:nowrap;cursor:pointer;text-decoration:none;
@@ -1473,7 +1474,7 @@ button.item-reward-link{border:0;cursor:pointer;}
 }
 /* A narrow phone: beside the picture the button's words would break apart. */
 @media (max-width:380px){
-  .item-reward{flex-direction:column;gap:14px;text-align:center;}
+  .item-reward{flex-direction:column;gap:14px;text-align:center;} .item-reward-plus{justify-content:center;}
   .item-reward:has([data-slot="done"],[data-slot="fruit"]){flex-direction:row;gap:12px;text-align:left;}      /* no button in it, and it comes after every round */
 }
 @media (prefers-reduced-motion:reduce){.item-reward-pic>*,.item-reward-pic::before{animation:none;}}
