@@ -36,7 +36,7 @@
     const rpc = {
       photo_take: ({ p_scene: s, p_atelier: a }) => {
         if (how === 'today') return no('today'); if (album.length >= P.ALBUM) return no('full'); if (a && may(a)) return no('closed');
-        const mine = (window.__hall && window.__hall.mine.look) || {}, room = a && window.__hall && window.__hall.room.state, dressed = { ...look(0), ...mine, flower: s.flower || null, paint: s.paint || null }, pet = s.cat && window.__hall && window.__hall.mates.mine && window.__hall.mates.mine.cat;
+        const mine = (window.__hall && window.__hall.mine.look) || {}, room = a && window.__hall && window.__hall.room.state, dressed = { ...look(0), ...mine, flower: s.flower || null, paint: s.paint || null }, pet = s.cat && window.__hall && ((window.__hall.mates.mine && window.__hall.mates.mine.cat) || (window.__hall.life.cat && window.__hall.life.cat.mine && window.__hall.life.cat));
         s = JSON.parse(JSON.stringify(s)); if (pet) s.cat = { ...s.cat, kind: pet.kind, wear: pet.wear || {} }; else delete s.cat;
         return { ok: true, photo: told(add(me.id, 0, a ? { ...s, v: 1, look: dressed, room: { level: room.level, wall: room.wall, floor: room.floor, things: room.things } } : { ...s, look: dressed })) };
       },

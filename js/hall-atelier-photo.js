@@ -13,7 +13,7 @@
 //                     cover, uncover, look, paint, pet, cats, art, took, member, askSignIn })
 //       mount: #hallPanels · cover, uncover: hall.js's own, one step back in the browser · look() what I wear ·
 //       paint() → { of, colors } when my body is filled with paint, or null ·
-//       pet() → { kind, wear, x, z, held } my cat when it is with me in this room, or null · cats() → all the others there are in it, [{ kind, pose, x, y, z, yaw, wear }] · art() → { x, z } the picture I stand before, or null ·
+//       pet() → { kind, wear, x, z, held } my cat, beside me at once if I have left it at home, or null · cats() → all the others there are in it, [{ kind, pose, x, y, z, yaw, wear }] · art() → { x, z } the picture I stand before, or null ·
 //       took(photo) one has been put into my album (js/hall-photo-book.js) · member() signed up to the end · askSignIn() for a guest who wants a photo
 //   photo.enter({ owner: { id, name }, mine, state, board })   I am in this atelier, or something in it has changed;
 //                 board: land.board, userData { w, h } metres, its middle at (0, 0), the pictures at z 0, the room at +z
@@ -39,8 +39,8 @@
 // for: data.photos(owner, all) once on entering, for the wall; and with all
 // when the album is opened, if that first list said there are more (list.more).
 //
-// MY CAT (2026-12-27, supabase/updates/0107_cat_photos.sql, site option catPhotos) is on the picture when it is with me
-// here, unless "With my cat" is switched off: in my arms if I hold it, else beside me on the floor, on whichever side it
+// MY CAT (2026-12-27, supabase/updates/0107_cat_photos.sql, site option catPhotos) is on the picture, also when I have
+// left it at home, unless "With my cat" is switched off: in my arms if I hold it, else beside me on the floor, on whichever side it
 // can be seen, never in furniture or in my doll, and in my arms again where there is no such place. As the camera goes
 // round it goes after it. Whose cat it is, what kind, what it wears: that the database looks up itself.
 //
