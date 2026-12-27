@@ -175,6 +175,7 @@
     function turnCamera(id) { const m = actors.me, p = who(id), g = circle(); if (g.length > 1) turnThem(g); if (world.hand > 1.5 && g.length > 2) world.turnTo(goodView(g), true); else if (p && world.hand > 1.5) world.across(m, p, m.face, [...actors.peers.values()].filter(o => o !== p), true); }
 
     function heard(id, a) {
+      if (H.passing && H.passing(id)) return;       // (among members: a number that is good for this visit only must not go out with "along with them")
       if (!a.key) { dancers.delete(id); return; }
       if (!KEYS.includes(a.key) || !Number.isFinite(a.zero) || !Number.isFinite(a.until)) return;
       const to = a.to == null ? undefined : dancers.get(self(a.to)), was = dancers.get(id), alone = circle().length === 1, p = who(id); dancers.delete(id);

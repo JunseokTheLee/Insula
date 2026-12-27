@@ -103,6 +103,7 @@
 //   ?mock&garden&stay=20      a surprise box waits for me (js/hall-stay.js; the rules of updates/0114_stay_gifts.sql): picture fruits; =40: the other one, too.
 //                      &nostay: the option is off. Hall.mockStay(20) and Hall.mockStay(40) put one more of either there. &find=item|atelier says what is in the
 //                      second, &staylost: the first answer to opening one never arrives. Hall.stay.BEAT = 5: five seconds of doing something count as five minutes
+//   ?mock&guests=N     visitors who are not signed in (js/hall-together.js): js/hall-together-mock.js says what there is; &noguests
 //   ?mock&sky=stars    the changing sky (js/hall-sky-plan.js) stands still: clear, petals, rain, bow, dusk, stars or dawn; &sky=fast: all of them in
 //                      turn within two minutes; without it, it follows the clock as on the real site. &nosky: the option is off
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
@@ -249,7 +250,8 @@
     // ---- company ----
     if (params.has('nojump')) settings.hallJumpEnabled = false;
     if (params.has('nodance')) settings.hallDanceEnabled = false;
-    H.net.create = ({ on, magic = () => null, dance = () => null }) => {
+    H.net.real = H.net.create;           // guests and members together: js/hall-together-mock.js plays the server, and this one runs on it
+    H.net.create = H.net.pretend = ({ on, magic = () => null, dance = () => null }) => {
       const channel = window.BroadcastChannel ? new BroadcastChannel('weavo-hall-mock') : null, seen = new Map();
       let spots = 0, room = null, sent = '', sentAt = 0, state = null, walkers = [], timer = 0;
       // What a snack is doing to me, for the other tab; and to make one do it to a stroller, as if I had come in later.
@@ -328,6 +330,8 @@
       }
       return net;
     };
+    await new Promise((go, stop) => { const s = document.createElement('script'); s.src = `/js/hall-together-mock.js?t=${Date.now()}`; s.onload = go; s.onerror = stop; document.head.append(s); });
+    H.startTogetherMock({ params, settings, guest, bots });
   };
 
   // ---------- the levels, played (updates/0101_activity.sql) ----------

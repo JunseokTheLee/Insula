@@ -16,7 +16,7 @@
 // two moments when a name is seen are in js/hall-greet.js.)
 //
 // actors.feel(from, to, key): from: null = me · to: the id of whoever it is
-// for, actors.selfId when that is me, null when it is for nobody in particular.
+// for, actors.selfId (or actors.pass, as a guest) when that is me, null when it is for nobody in particular.
 // It makes the sound of what is said, too; here is only the soft chime that
 // tells me something was meant for me.
 "use strict";
@@ -130,7 +130,7 @@
       const a = actors.peers.get(id), f = H.feeling(act.key), t = now(); if (!a || !f || isUserBlocked(id)) return false;
       const k = known.get(id) || { n: 0, t, told: -1e9 }; known.set(id, k);
       k.n = Math.max(0, k.n - (t - k.t) / EASE); k.t = t; if (k.n > BURST - 1) return false; k.n++;
-      const mine = act.to != null && act.to === actors.selfId, d = Math.hypot(a.x - actors.me.x, a.z - actors.me.z), forMe = mine && d <= NEAR;
+      const mine = act.to != null && (act.to === actors.selfId || act.to === actors.pass), d = Math.hypot(a.x - actors.me.x, a.z - actors.me.z), forMe = mine && d <= NEAR;
       if (actors.feel) actors.feel(id, act.to == null ? null : act.to, act.key);
       if (d < FAR) bubble(id, f, forMe);
       if (!forMe || !awake || t - k.told < TOLD) return false;

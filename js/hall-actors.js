@@ -59,6 +59,7 @@
 //   actors.clearView(camera)       leaves out whoever stands right before the lens
 //   actors.onSit = seat | null => {}     I sat down / got up
 //   actors.selfId                  my user id, to settle who keeps a seat two people took at once
+//   actors.pass                    as a guest: my number of today, by which the others know me (js/hall-together.js); else null
 "use strict";
 (function (H) {
   const { clamp, turnTo, smooth, forward, heading } = H.util;
@@ -126,7 +127,7 @@
 
     const me = actor(null);
     const actors = {
-      me, peers, people: [], reserved: null, before: 0, onSit: null, onTreat: null, selfId: '',
+      me, peers, people: [], reserved: null, before: 0, onSit: null, onTreat: null, selfId: '', pass: null,
       get lively() { return said > 0 || me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.pop || p.petting || p.leap > 0); },
       dress(look) { me.look = look; clothe(me.doll, look); },
       paintOf: null, can(on, what) { if (me.doll.can) me.doll.can(on, what); }, repaint() { if (me.doll.repaint) me.doll.repaint(); },
@@ -177,11 +178,11 @@
       if (me.seat || me.hop || me.path || me.walking || me.busy || me.eat || me.still < 0.7) return;
       const off = offCat(); if (off) { me.still = 0; walkTo(off); aside(); return; }
       for (const p of peers.values()) {
-        if (p.seat || p.hop || p.walking || p.still < 0.7 || String(p.id) > String(actors.selfId)) continue;
+        if (p.seat || p.hop || p.walking || p.still < 0.7 || String(p.id) > myId()) continue;
         const d = Math.hypot(me.x - p.x, me.z - p.z); if (d >= TOO_CLOSE) continue;
         let to = me.art ? spotFor(me.art) : null;
         if (!to) {
-          const a = d > 0.05 ? Math.atan2(me.z - p.z, me.x - p.x) : H.util.hash(actors.selfId) % 7;
+          const a = d > 0.05 ? Math.atan2(me.z - p.z, me.x - p.x) : H.util.hash(myId()) % 7;
           to = world.settle(p.x + Math.cos(a) * 0.75, p.z + Math.sin(a) * 0.75, H.BODY_R); to.yaw = me.yaw;
         }
         if (Math.hypot(to.x - me.x, to.z - me.z) > 0.25) { walkTo(to); aside(); } else me.still = 0;     // no room at all: try again shortly
@@ -258,7 +259,7 @@
       const to = actors.plain || (me.art && !me.walking) ? 0 : clamp((1 - me.size) / 0.45, 0, 1); lean += (to - lean) * 0.06; if (lean < 0.004) { lean = 0; return; }
       const c = camera.position, k = LEAN * lean, y = FACE + (me.seat ? me.seat.y : 0); c.set(c.x + (me.x - c.x) * k, c.y + (y - c.y) * k, c.z + (me.z - c.z) * k); camera.updateMatrixWorld();
     }
-    const idOf = a => (a === me ? actors.selfId : a.id);
+    const idOf = a => (a === me ? actors.selfId : a.id), myId = () => String(actors.pass || actors.selfId);
     // How long everybody has been eating, and with whom.
     function meals(dt) {
       const all = [me, ...peers.values()].filter(a => a.eat);
@@ -290,7 +291,7 @@
     const BUSY = /^(water|flower|give|take)$/, SOUND = { cheer: 'glee', dance: 'glee', laugh: 'laugh', thumb: 'praise', heart: 'praise', clap: 'clap', gasp: 'wow', doze: 'sleepy', stretch: 'sleepy', tummy: 'rumble', look: 'hey', beckon: 'hey', wave: 'hey' };
     const idle = p => !p.walking && !p.vx && !p.vz && !p.path && !p.hop && !p.pop && !p.petting && !p.eat && !(p.busy && BUSY.test(p.busy.name));
     function feel(fromId, toId, key) {
-      const f = H.feeling ? H.feeling(key) : null, who = id => (id == null || id === actors.selfId ? me : peers.get(id)), a = who(fromId); let b = toId == null ? null : who(toId); if (!f || !a) return; if (b === a) b = null;
+      const f = H.feeling ? H.feeling(key) : null, who = id => (id == null || id === actors.selfId || id === actors.pass ? me : peers.get(id)), a = who(fromId); let b = toId == null ? null : who(toId); if (!f || !a) return; if (b === a) b = null;
       const free = idle(a); if (free) { if (b) turnToward(a, b); gesture(a.id, f.move); } else if (b && !a.petting) watch(a, b, 2.5);
       if (b && idle(b)) turnToward(b, a); else if (b && !b.petting) watch(b, a, 2.5);
       if (b && later.length < 24) later.push({ t: 1.05, run: () => { if (idle(b) && !b.busy) gesture(b.id, 'glad'); } });
@@ -380,7 +381,7 @@
           hop(p, seat ? { x: seat.x, z: seat.z, yaw: seat.yaw } : { x: s.x, z: s.z, yaw: s.yaw == null ? p.yaw : s.yaw }, seat);
         }
         // Two people on one seat: the one whose id sorts first keeps it.
-        if (seat && me.seat && me.seat.id === seat.id && String(id) < String(actors.selfId)) { const other = freeSeat(me.x, me.z, 3); stand(); if (other) setTimeout(() => { if (!me.seat && !me.walking && world.seats.includes(other)) sit(other); }, 700); }
+        if (seat && me.seat && me.seat.id === seat.id && String(id) < myId()) { const other = freeSeat(me.x, me.z, 3); stand(); if (other) setTimeout(() => { if (!me.seat && !me.walking && world.seats.includes(other)) sit(other); }, 700); }
       }
       if (p.soon && (s.eat || p.vx || p.vz)) p.soon = null;
       setEat(p, p.vx || p.vz ? null : s.eat || (p.soon && p.soon.key));

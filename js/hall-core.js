@@ -7,7 +7,8 @@
 // soak into its body), sits on benches, eats and shares snacks, greets the
 // others and leaves flowers. Artists with `hallArtistRoomMin` public works or
 // more (3) have a room of their own; everybody else hangs in the main room.
-// Signed-in visitors see each other live. Items for the doll come from the
+// Members see each other live, and guests see everybody without ever being told who it is
+// (js/hall-together.js). Items for the doll come from the
 // two games (js/item-reward.js).
 //
 // HOW IT IS BUILT. Classic scripts, one job each, every one of them adding a
@@ -19,6 +20,7 @@
 //   Hall.pace     hall-pace.js     a lighter hall for a phone that cannot keep up, by itself (used by hall-world.js)
 //   Hall.trail    hall-trail.js    the way a visitor walked: packed by one side, played back by the other
 //   Hall.net      hall-net.js      who else is in the room, live (Supabase Realtime)
+//   Hall.together hall-together.js  members and guests as one: what everybody uses instead of Hall.net
 //   Hall.world    hall-world.js    room, light, frames, doors, benches; camera, walking input, collisions
 //   Hall.doll     hall-doll.js     the character and everything its body does
 //   Hall.items    hall-items.js    3D models of the wearables, snacks and cat treats in hall-catalog.js
@@ -385,6 +387,9 @@ window.Hall = window.Hall || {};
     const list = rooms.filter(r => r.kind === 'artist'), n = list.length ? turn % list.length : 0;
     return [...list.slice(n), ...list.slice(0, n)];
   };
+  // Somebody known only by the number of their visit (js/hall-together.js): on a member's screen a guest, on a guest's screen
+  // everybody. Never a user id: nothing that needs one can be done with them.
+  H.passing = id => typeof id === 'string' && /^[ag][0-9a-z]{14}$/.test(id);
   H.leadOf = (room, day = H.today()) => (room.works.length ? room.works[day % room.works.length] : null);
 
   // ---------- development only ----------
