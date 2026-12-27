@@ -81,6 +81,7 @@
 //   Hall.data.who()                 'guest' | 'member' | 'unfinished' (signed in, signing up is not finished) |
 //                                   'unknown' (the profile could not be read in time)
 //   Hall.data.thumbs(ids)           Map<workId, url>: the pictures that pieces may be cut out of (hall-patches.js)
+//   Hall.data.works(ids)            Map<id, Work>: those of these artworks that are public (hall-backdrop.js)
 //   until:  a Date — when MY flower there wilts — or null
 //   reason: 'signin' | 'own' | 'already' | 'none' | 'off' | 'error'
 //
@@ -113,11 +114,32 @@
   const PLACES_KEY = 'weavo.hall.places';       // { id, bracelet, … back, skin }: likewise
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, fruitGift, fruitGiftSeen, christmas, christmasSeen, saveLook, loadItems, eatSnack, powers, treasure, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, people, cleanLook, who: whoIsIt, thumbs };
+  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, fruitGift, fruitGiftSeen, christmas, christmasSeen, saveLook, loadItems, eatSnack, powers, treasure, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, people, cleanLook, who: whoIsIt, thumbs, works };
 
   // ---------- rooms ----------
+  const COLS = 'id,author_id,author_name,art_title,art_material,art_completed_date,image_url,thumb_url,created_at', seen = new Map();       // seen: work id → Work, all that have been read
+  function workOf(r, who) {
+    const w = {
+      id: r.id, title: r.art_title || tr('hallUntitled'), artistId: r.author_id,
+      artistName: (who && who.name) || r.author_name || tr('anonymous'),
+      year: r.art_completed_date ? String(r.art_completed_date).slice(0, 4) : '', material: r.art_material || '',
+      thumb: r.thumb_url || artworkDisplayUrl(r) || r.image_url, display: artworkDisplayUrl(r), image: r.image_url,
+    };
+    seen.set(w.id, w); return w;
+  }
+  // Map<id, Work>: those of them that are public just now and whose artist I have not blocked. For photos (js/hall-backdrop.js): what
+  // was on the walls then. Mostly the rooms have been read with all of them; only the others are asked for.
+  async function works(ids) {
+    const out = new Map(), left = [...new Set(ids)].filter(id => !seen.has(id)).slice(0, 200);
+    if (left.length) {
+      const { data, error } = await sb.from('mosaic_submissions').select(COLS).in('id', left).is('parent_id', null).eq('is_public', true); if (error) throw error;
+      const rows = data.filter(r => r.image_url), who = await loadPeople([...new Set(rows.map(r => r.author_id).filter(Boolean))]); for (const r of rows) workOf(r, who.get(r.author_id));
+    }
+    for (const id of ids) { const w = seen.get(id); if (w && !isUserBlocked(w.artistId)) out.set(id, w); }
+    return out;
+  }
   async function loadRooms(settings) {
-    const cols = 'id,author_id,author_name,art_title,art_material,art_completed_date,image_url,thumb_url,created_at';
+    const cols = COLS;
     const { data, error } = await fetchAllRows(() => sb.from('mosaic_submissions').select(cols).is('parent_id', null).eq('is_public', true))
       .catch(e => ({ data: null, error: e }));
     if (error) { console.error('hall artworks error:', error); return { rooms: [], byId: new Map(), all: [], failed: true }; }
@@ -127,13 +149,7 @@
     for (const r of rows) {
       const key = r.author_id || 'w' + r.id;
       if (!byArtist.has(key)) byArtist.set(key, []);
-      const who = people.get(r.author_id);
-      byArtist.get(key).push({
-        id: r.id, title: r.art_title || tr('hallUntitled'), artistId: r.author_id,
-        artistName: (who && who.name) || r.author_name || tr('anonymous'),
-        year: r.art_completed_date ? String(r.art_completed_date).slice(0, 4) : '', material: r.art_material || '',
-        thumb: r.thumb_url || artworkDisplayUrl(r) || r.image_url, display: artworkDisplayUrl(r), image: r.image_url,
-      });
+      byArtist.get(key).push(workOf(r, people.get(r.author_id)));
     }
     // byArtist runs from the artist with the newest work to the one with the
     // oldest, because the rows did.

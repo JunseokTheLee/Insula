@@ -25,7 +25,7 @@
 //                'snack' 'cat' 'items' 'photo'    open that bag, come by things to wear, use my doll as profile photo
 //        gift:   the welcome present may be promised
 //        →       'later' when they would rather look around some more, null when the card went away any other way
-//        Google and Apple call signIn() of js/auth.js, which leaves the page.
+//        Google, Apple and Kakao call signIn() of js/auth.js, which leaves the page.
 //   join.gift(items, { kept, fruits, use, go }) => Promise<'atelier' | null>    the welcome present is here: items [{ key, qty }]
 //        fruits: so many picture fruits have come as well, or (no items) alone; use: the sentence that says what they are for.
 //        go: there is a button to my atelier, where they are spent; 'atelier' when that was pressed
@@ -34,7 +34,7 @@
 //
 // A card may open over the large view or the wardrobe; they stay as they are
 // underneath. It goes away by itself when the visitor turns out to be signed
-// in (another tab did it, or the app). On a page without the site's two
+// in (another tab did it, or the app). On a page without the site's own
 // buttons to sign in there is no card: its own sign-in window opens instead,
 // and the answer is null at once.
 "use strict";
@@ -144,18 +144,18 @@
     // letters, nor how much of the screen the phone keeps for itself.
     function fit() {
       if (!shown) return;
-      const names = [...body.querySelectorAll('.hallj-go > span')], line = document.createRange(), wide = w => names.forEach(n => { n.style.width = w; });
+      const names = [...body.querySelectorAll('.hallj-go > span:not(.signin-last)')], line = document.createRange(), wide = (w, which = names) => which.forEach(n => { n.style.width = w; });
       // "Continue with Google" on two lines: no wider than its words, or the
       // logo stands far away from them. (Two lines, not two boxes: a browser may
       // make several of one line.)
       const broken = n => { line.selectNodeContents(n); const r = line.getClientRects(); return r.length > 1 && r[r.length - 1].top - r[0].top > 5; };
-      const set = less => { el.dataset.fit = less; wide(''); if (names.some(broken)) wide('min-content'); };
+      const set = less => { el.dataset.fit = less; wide(''); wide('min-content', names.filter(broken)); };
       // Side by side, words wider than what is inside the button's padding would
       // run into its round ends (large letters, a very narrow screen): then they
       // stay one above the other.
       const tight = () => names.some(n => n.getBoundingClientRect().right > n.parentNode.getBoundingClientRect().right - 7.5);
       let pair = true;
-      for (const less of ['', '1', '1 2', '1 2 3', '1 2 3 4']) {
+      for (const less of ['', '1', '1 2', '1 2 3', '1 2 3 4', '1 2 3 4 5']) {
         set(pair ? less : less.replace(' 2', ''));
         if (pair && tight()) { pair = false; set(less.replace(' 2', '')); }
         if (body.scrollHeight <= body.clientHeight) break;
@@ -170,7 +170,7 @@
     el.addEventListener('click', e => { if (pressed && e.target === el && Math.hypot(e.clientX - pressed.clientX, e.clientY - pressed.clientY) < 12) close(); });
     document.addEventListener('weavo:authchange', () => { if (shown && shown !== 'gift' && me.id) close(); });
 
-    // ---------- off to Google or Apple ----------
+    // ---------- off to Google, Apple or Kakao ----------
     // signIn() answers before the browser has gone anywhere, if it goes at all:
     // the Weavo app opens that page beside this one, and Back can bring this one
     // to life again just as it was left. So the buttons are held only for a
@@ -194,9 +194,10 @@
 
     // ---------- the cards ----------
     function ask({ kind, work = null, seen = [], colors = [], gift: promised = false, home = false } = {}) {
-      // The site's own two buttons, logo and wording, in the hall's shape.
-      const own = ['google', 'apple'].map(name => [name, document.getElementById(`${name}-signin-btn`)]);
-      if (typeof signIn !== 'function' || own.some(([, b]) => !b)) { openAuthModal(); if (!shown && join.onClose) join.onClose(); return Promise.resolve(null); }
+      // The site's own buttons (js/auth.js: two, or three with Kakao), logo and
+      // wording, in its order and in the hall's shape.
+      const own = [...document.querySelectorAll('#auth-dialog .oauth-signin-btn[id$="-signin-btn"]')].map(b => [b.id.replace('-signin-btn', ''), b]);
+      if (typeof signIn !== 'function' || own.length < 2) { openAuthModal(); if (!shown && join.onClose) join.onClose(); return Promise.resolve(null); }
       if (!CARDS[kind]) kind = 'hello'; else if (kind === 'view' && !seen.length) kind = 'viewFirst';
       const [name, text, picture] = CARDS[kind === 'present' && home ? 'presentHome' : kind], card = make('div', 'hallj-card'), say = make('div', 'hallj-say'), act = make('div', 'hallj-act');
 

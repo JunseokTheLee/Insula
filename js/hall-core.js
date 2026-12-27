@@ -27,6 +27,7 @@
 //   Hall.cats     hall-cat.js      a few cats that wander from room to room, rest, nap, eat treats and are stroked
 //   Hall.flowers  hall-flowers.js  flowers standing under the artworks
 //   Hall.powers   hall-treasure.js what a snack helps with meanwhile; Hall.treasure: the little parcels it lets one find
+//   Hall.backdrop hall-backdrop.js rooms, the garden and the village as they were, for photos (js/hall-photo-plan.js)
 //   Hall.window   hall-window.js   the arched windows and the moving sea outside (used by hall-world.js)
 //   Hall.ships    hall-ships.js    a small ship now and then, on that sea and in the garden's bay (used by hall-window.js)
 //   Hall.intro    hall-intro.js    whose room it is, lettered on the wall (used by hall-world.js)

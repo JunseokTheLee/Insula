@@ -1,6 +1,6 @@
 // Hall.photoData — the photos I keep, as the database knows them (2026-12-27):
 // what js/hall-photo-plan.js, "Hall.photoData", promises, got from the functions
-// of supabase/updates/0109_photo_album.sql. No drawing. Needs supabase-client.js,
+// of supabase/updates/0110_photo_album.sql. No drawing. Needs supabase-client.js,
 // common.js, auth.js, i18n, hall-core.js, hall-photo-plan.js, hall-data.js.
 //
 // Every function resolves, none rejects. While the site option hallPhotos is off
@@ -24,7 +24,7 @@
   const pause = ms => new Promise(r => setTimeout(r, ms));
   H.photoData = { has, take, mine, drop, hang, give, clean };
 
-  let absent = false;                                // 0109 has not been applied
+  let absent = false;                                // 0110 has not been applied
   function has(settings) { return !!settings && !absent && (H.mock ? !!H.mockPhotos : settings.hallPhotos === true && settings.hallEnabled !== false); }
 
   // { data }, { off: true }: there is no album, or { lost: true }: ask again another time.
@@ -34,7 +34,7 @@
     try {
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
-      if (isSchemaMismatchError(error)) { console.warn('hall: updates/0109_photo_album.sql has not been applied, no photo album'); absent = true; return { off: true }; }
+      if (isSchemaMismatchError(error)) { console.warn('hall: updates/0110_photo_album.sql has not been applied, no photo album'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
     return { lost: true };

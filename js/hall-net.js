@@ -499,7 +499,7 @@
       if (m.t === 'flower' && Number.isSafeInteger(m.w)) call(on.act, p.id, { type: 'flower', work: m.w });
       const item = typeof m.g === 'string' ? window.hallItem(m.g) : null, to = seen.get(m.to);
       if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'share', to: m.to, key: item.key, half: !!m.h, deal: Number.isInteger(m.s) && m.s > 0 && m.s < 2147483648 && within(m.x, 200) && within(m.z, 200) ? { seed: m.s, x: m.x, z: m.z } : null });
-      if (m.t === 'present' && ((item && item.key !== 'sprout') || m.g === 'photo') && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'present', to: m.to, key: m.g });
+      if (m.t === 'present' && ((item && item.key !== 'sprout') || m.g === 'fruit' || m.g === 'photo') && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'present', to: m.to, key: m.g });
       if (m.t === 'wave' && m.to !== p.id && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'wave', to: m.to, back: !!m.b });
       if (m.t === 'invite' && m.to !== p.id && m.to === self) call(on.act, p.id, { type: 'invite', to: m.to });
       if (m.t === 'fit') call(on.act, p.id, { type: 'fit' });

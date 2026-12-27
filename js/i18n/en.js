@@ -12,6 +12,10 @@ const T = {
   notifMedalChanged: 'beat your time — you are now #{rank}',
   notifFollowedYou: 'started following you',
   guest: 'Guest', signUp: 'Sign up', signIn: 'Sign in', myProfile: 'My Profile', signInReturning: 'Taking you back to where you were',
+  kakaoLogin: 'Login with Kakao', signInLastWay: 'Used last time', signInSameWay: 'Signed up before? Please sign in the same way as then.',
+  signInIntroKakao: 'Use your Google, Apple or Kakao account. The first time, you are signed up automatically; after that, the same button signs you in.',
+  signInFailed: 'You could not be signed in. Please try again in a moment.', signInNoEmail: 'You could not be signed in without an email address. Press the button again and agree to share it, or choose another way.',
+  signInCheckMail: 'Your email address needs to be confirmed. Press the link in the email that has just been sent to you.',
   loading: 'Loading…', anonymous: 'Anonymous', optionalHint: '(optional)', requiredHint: '(required)',
   moreLabel: 'more', deleteLabel: 'Delete', replyLabel: 'Reply',
   writeAReplyPlaceholder: 'Write a reply…',
@@ -259,6 +263,7 @@ const T = {
   catLifeCanFar: 'Tap one while it is with you to see it', catLifeShowFar: '{name} will show you when you are together', catLifeDressTitle: 'Dress {name} up', catLifePlace_neck: 'Neck', catLifePlace_head: 'Head', catLifePlace_back: 'Back',
   catLifeNothingOn: 'What would suit it?', catLifeTry: 'Tap something to try it on', catLifePutOn: 'Put it on', catLifeTakeOff: 'Take it off', catLifeWorn: 'On now', catLifeOwn: 'Yours', catLifeGift: 'A gift',
   catLifeGiftHow: 'It brings you this one from your walks together', catLifeGetYes: 'Yes, please', catLifeGo: 'Yes, let us go', catLifeNotNow: 'Not now', catLifeMenu: 'Find a cat to be friends with', catLifeMenuFind: 'To the cat I have chosen',
+  catTreatGoing: 'On the way with a treat · {cat}', catTreatAte: '{cat} is enjoying it · {item}', catBagTo: 'Press the treat you would like to give · {name}', catBagFull: '{name} has had enough for today. Keep the treat for tomorrow',
   catGuestFull: '{name} is full from your treat today. Come again tomorrow', catGuestNot: '{name} cannot have a treat just now', catGuestGiven: '{name} has seen the treat and comes closer', catGuestCame: 'A visitor has given {name} a treat',
   catGuestOne: '{name} came by and left a treat', catGuestTwo: '{a} and {b} came by and left treats', catGuestMany: '{a}, {b} and others came by and left treats',
   catFirstMay: 'Your first friend comes with a present: cat treats ×{n}', catFirstClaimed: 'Here are cat treats ×{n} for you. Would it like one?', catFirstCame: 'A present for you: cat treats ×{n}',
@@ -273,7 +278,7 @@ const T = {
   catWalkColour_yellow: 'yellow', catWalkColour_blue: 'blue', catWalkColour_pink: 'pink', catWalkColour_green: 'green', catWalkColour_orange: 'orange', catWalkColour_sky: 'sky blue', catWalkColour_red: 'red', catWalkColour_purple: 'purple',
   catWalkNice1: 'It was lovely to walk with you', catWalkNice2: 'That was a nice walk', catWalkNice3: 'Your cat looks happy. Let us do that again', catWalkNice4: 'Walking together makes the way feel short',
   catWalkHome: 'That was a lovely walk. Your cat is off home for a rest',
-  catWalkHelpCat: 'A cat of your own', catWalkHelpCatText: 'Take one of the cats in the garden and the village to your heart, and make friends with treats and strokes. Once it trusts you and your atelier has grown for the first time, you can give it a name and live together. Tap your own cat to give it a treat or stroke it.',
+  catWalkHelpCat: 'A cat of your own', catWalkHelpCatText: 'Take one of the cats in the garden and the village to your heart, and make friends with treats and strokes. The other cats take as many treats as you like to give. Once yours trusts you and your atelier has grown for the first time, you can give it a name and live together. Tap your own cat to give it a treat or stroke it.',
   catWalkHelp: 'Walks with your cat', catWalkHelpText: 'The small paw prints on the floor show where your cat would like to go. Another way is just as good. Now and then you find a present together.',
   hallIntroWork: '{n} work', hallIntroWorks: '{n} works',   // js/hall-intro.js
 
@@ -342,6 +347,7 @@ const T = {
   // The numbers in hallGiftOffer are those of hall_welcome() in updates/0060_hall_welcome.sql.
   // From guest to member (js/guest.js)
   outsideTitle: 'Open it in your browser', outsideText: 'This page is open inside {app}, where Google does not allow it. Open it in your phone’s browser and carry on where you are.',
+  outsideTextKakao: 'This page is open inside {app}, where Google does not allow it. Open it in your phone’s browser and carry on where you are. With Kakao you can try it right here.',
   outsideChrome: 'Open in Chrome', outsideSafari: 'Open in Safari', outsideStep1: 'Press ⋯ or the share button in a corner of the screen.', outsideStep2: 'Choose “Open in browser” or “Open in Safari”.',
   outsideCopy: 'Copy the address', outsideCopied: 'Copied. Paste it into your browser', outsideCopyFailed: 'It could not be copied', outsideStay: 'Let me try it here anyway',
   itemKept: 'We will keep this for you', itemKeptHint: 'Sign up now and it is yours at once, for your character to wear in the exhibition hall.', itemKeptFruits: 'Plus {n} picture fruits for signing up', itemKeptGo: 'Sign up and get it', itemKeptGot: 'Your gift is here',
@@ -349,7 +355,7 @@ const T = {
   hallGiftTextKept: 'What we kept for you from your games is in here, too. The snacks are under My snacks in the menu, things to wear in Dress my character.', hallGiftTextOnlyKept: 'We kept this for you from your games. It is all in Dress my character.',
   gardenBringing: 'Bringing your paint over. Your seedling comes in a moment',
   hallJoin: 'Sign in', hallJoinLater: "I'll look around some more", hallLocked: 'Opens when you sign in',
-  hallJoinBoth: 'The first time signs you up, every time after signs you in.', hallJoinGoing: 'Opening the sign-in page', hallJoinFailed: "The sign-in page didn't open. Please try again in a moment",
+  hallJoinBoth: 'The first time signs you up. If you have before, choose the same way as then.', hallJoinGoing: 'Opening the sign-in page', hallJoinFailed: "The sign-in page didn't open. Please try again in a moment",
   hallJoinHello: 'Look around together?',
   hallJoinFlower: 'Leave a flower here?', hallJoinFlowerText: 'Sign in and come back: your flower will be standing right here, and the artist will hear about it.',
   hallJoinView: 'You have seen {n} up close', hallJoinViewText: "Sign in to see every picture large and read the artists' stories. You can keep walking around the hall just as you are.",
@@ -539,7 +545,7 @@ const T = {
   gardenFruitGot: 'Picture fruits picked: {n}!', gardenFruitSome: 'The basket is full after {n}. The rest will wait right there', gardenFruitMany: 'The basket is full. The fruit will wait for you', gardenFruitManyWait: 'The basket is full. You can pick more in {time}. The fruit will wait',
   gardenFruitNone: 'No fruit here yet', gardenFruitOff: 'Fruit cannot be picked right now', gardenFruitFailed: 'The connection is shaky. Please press once more. Nothing is picked twice',
   gardenFruitFeed: 'Pour paint', gardenFruitFeedHint: 'Paint brings it back at once', gardenFruitFeedLater: 'A full can of paint brings it back at once', gardenFruitAgain: 'It is full of fruit again!', gardenNoRipe: 'There is still fruit on it. Pick it first, then pour. Your paint is still yours', gardenFruitHelpFeed: 'Pour your paint over a plant you have picked, and its fruit is back without the wait.',
-  gardenFruitHelp: 'Your grown plants bear picture fruits. Stand beside one to pick them; after a while there are new ones. You can also give some to an artist, at the present box in their room.',
+  gardenFruitHelpNear: 'Somebody standing beside you can have some, too.', gardenFruitHelp: 'Your grown plants bear picture fruits. Stand beside one to pick them; after a while there are new ones. You can also give some to an artist, at the present box in their room.',
   hallPresentFruits: 'Picture fruits ×{n}', hallPresentFruitPick: 'How many would you like to give? You have {n}', hallPresentFruitFree: 'How many would you like to give? Admins have no limit', hallPresentFruitMany: 'You have given a lot of fruit. Take a little break and try again', hallPresentFruitKept: 'They are in your basket with the others',
   // [/garden fruits]
   // [garden tending: paint for a grown plant — js/hall-garden-ui.js, js/hall-garden-map.js, js/hall-panels.js]
@@ -680,7 +686,7 @@ const T = {
   adminIncompleteCount: '{n} — accounts without a username', adminIncompleteDelete: 'Delete',
   adminIncompleteTooNew: 'May still be signing up — deletable in {h} h',
   adminIncompleteTitle: 'Delete incomplete sign-up',
-  adminIncompleteMessage: 'This account signed in on {when} and never chose a username. Delete it? The person can sign in again with the same Google or Apple account and sign up from the start.',
+  adminIncompleteMessage: 'This account signed in on {when} and never chose a username. Delete it? The person can sign in again with the same account and sign up from the start.',
   adminIncompleteDone: 'Incomplete sign-up deleted.', adminIncompleteFailed: 'Could not delete. Try again in a moment.',
   adminIncompleteUnavailable: 'Not available yet — run supabase_admin_delete_incomplete.sql.',
   adminIncompleteRefusedNew: 'Signed up less than 24 hours ago, so it cannot be deleted yet.', adminIncompleteRefusedActive: 'This account has a username, artworks or comments, so it cannot be deleted.',

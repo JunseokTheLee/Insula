@@ -11,6 +11,9 @@
 //    in the phone's own browser (Guest.outside). What that browser cannot know
 //    travels along in ?keep=: the kept gifts, the paint for the garden, and
 //    what they were about to do.
+//    Kakao does not mind, as far as is known: where it is switched on
+//    (js/auth.js) it is offered in that window too, and pressed anywhere else
+//    it goes ahead right there.
 //    (The Weavo app is not one of them: it signs in by itself.)
 //
 // 2. KEPT GIFTS. Guest.gifts() -> Promise<{ keys, max } | null>, asked once for
@@ -88,15 +91,16 @@ window.Guest = (() => {
   let box = null;
   const make = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text) el.textContent = text; return el; };
   function outside() {
-    if (!box) build();
+    if (box) box.remove(); build();                  // anew: Kakao may have been switched on since
     closeAuthModal();
     shown('inapp', false); box.classList.add('open'); box.querySelector('button').focus({ preventScroll: true });
   }
   function build() {
     box = make('div', 'modal-overlay outside-modal'); const panel = make('div', 'modal-panel outside-dialog'), title = make('h3', '', tr('outsideTitle')), act = make('div', 'outside-act');
     title.id = 'outsideTitle'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-modal', 'true'); panel.setAttribute('aria-labelledby', 'outsideTitle');
+    const withKakao = typeof kakaoSignInOn === 'function' && kakaoSignInOn();      // (js/auth.js may be older for a moment)
     const shut = () => box.classList.remove('open'), button = (cls, text, f) => { const b = make('button', cls, text); b.type = 'button'; b.onclick = f; act.append(b); return b; };
-    panel.append(title, make('p', '', tr('outsideText', { app })));
+    panel.append(title, make('p', '', tr(withKakao ? 'outsideTextKakao' : 'outsideText', { app })));
     // KakaoTalk and LINE open a page outside when asked to, and on Android
     // Chrome can be called from anywhere. Elsewhere only their own menu does it.
     const direct = kakao || line || ANDROID;
@@ -114,6 +118,8 @@ window.Guest = (() => {
       if (!direct) count('inapp', 'pressed');
       copy.textContent = tr(await copied(address()) ? 'outsideCopied' : 'outsideCopyFailed'); setTimeout(() => { copy.textContent = tr('outsideCopy'); }, 3500);
     });
+    // Kakao comes second: what the sentence above is about is the way out.
+    if (withKakao) { const k = makeKakaoButton(); k.onclick = () => { shut(); signIn('kakao'); }; act.children[0].after(k); }
     button('outside-stay', tr('outsideStay'), () => { shut(); signIn('google', true); });
     button('outside-stay', tr('hallClose'), shut);
     panel.append(act); box.append(panel); document.body.append(box);

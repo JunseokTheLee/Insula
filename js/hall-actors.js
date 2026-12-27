@@ -295,12 +295,12 @@
       const near = a === me ? 1 : clamp(1 - Math.hypot(a.x - me.x, a.z - me.z) / HEAR_RANGE, 0, 1) * 0.7, name = SOUND[f.move] || 'tender'; if (near > 0.02) sound.play(name === 'clap' && !free ? 'praise' : name, near);
     }
     function offer(id, to) { const a = find(id); if (a && !a.walking && !a.hop) { turnToward(a, to); gesture(id, 'give'); } }
-    // Somebody who is just walking on, or eating, has no hand free: then the thing only flies over to them.
+    // Somebody who is just walking on, or eating, has no hand free: then the thing only flies over to them. (key 'fruit': picture fruits)
     function present(fromId, toId, key) {
       const a = find(fromId), b = find(toId); if (!a || !b || a === b) return; const ready = p => !p.walking && !p.hop && !p.petting;
       if (ready(a)) { turnToward(a, b); gesture(fromId, 'give'); }
       if (ready(b)) { turnToward(b, a); if (!b.eat) setTimeout(() => { if (ready(b)) gesture(toId, 'take').then(() => { if (ready(b) && !b.busy && !b.eat) gesture(toId, 'cheer'); }); }, 260); }
-      const model = key === 'photo' ? H.photoBook && H.photoBook.model(THREE) : H.items.build(THREE, key); if (!model) return;
+      const model = key === 'fruit' ? H.fruits && H.fruits.model(THREE) : key === 'photo' ? H.photoBook && H.photoBook.model(THREE) : H.items.build(THREE, key); if (!model) return;
       scene.add(model); flying.push({ model, a, b, t: -0.4, time: 0.8 }); sound.play('gift');
     }
     function treat(id, key, to, late = 0) {

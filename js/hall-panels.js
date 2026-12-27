@@ -15,7 +15,7 @@
 //        gift: a guest may be promised the welcome present (said above the button to sign in);
 //        onSignIn: 'hello' that button, 'snack' | 'cat' a bag, which a guest sees with a lock on it —
 //        as long as there is a game to fill it (Hall.ui.games)
-//   panels.bag({ slot, items, ready }) => Promise<key | null>    what I have of one kind, 'snack' or
+//   panels.bag({ slot, items, ready, line }) => Promise<key | null>    what I have of one kind, 'snack' or
 //                                       'cat', to pick one from, and how to come by more; null when
 //                                       dismissed
 //   panels.help()                       how to walk, look, sit, share, take on colours: for fingers
@@ -171,7 +171,7 @@
       say('drop', 'lilac', 'hallHelpColor', tr('hallHelpColorText'));
       const tend = settings.gardenTendEnabled === true;
       if (garden) say('sprout', 'mint', 'gardenHelp', tr('gardenHelpText') + (tend ? ` ${tr('gardenTendHelp')}` : ''));
-      if (garden && settings.gardenFruitEnabled === true) say('fruit', 'pink', 'gardenFruit', tr('gardenFruitHelp') + (tend || settings.gardenFruitRefill === true ? ` ${tr('gardenFruitHelpFeed')}` : ''));
+      if (garden && settings.gardenFruitEnabled === true) say('fruit', 'pink', 'gardenFruit', tr('gardenFruitHelp') + (H.fruits && H.fruits.near && H.presents(settings) ? ` ${tr('gardenFruitHelpNear')}` : '') + (tend || settings.gardenFruitRefill === true ? ` ${tr('gardenFruitHelpFeed')}` : ''));
       if (atelier) say('home', 'butter', 'atelierHelp', tr('atelierHelpText'));
       if (village) say('village', 'mint', 'lotHelp', tr('lotHelpText'));
       if (settings.hallPatternEnabled !== false) say('hanger', 'pink', 'hallHelpSew', tr('hallHelpSewText'));
@@ -261,9 +261,10 @@
       show('snack', question, tiles(slot, mine, items), ...about(mine)); return asked();
     }
     // The same tiles, looked at for their own sake: with a word on what a press does, and on where such things come from.
-    function bag({ slot, items, ready = true }) {
+    // line: said instead, for the cat's: which cat it is going to be.
+    function bag({ slot, items, ready = true, line = null }) {
       const cat = slot === 'cat', mine = ready ? owned(slot, items) : [], games = ready ? H.ui.games(settings) : null, parts = [];
-      if (mine.length) parts.push(make('p', 'h-text hallp-note', tr(cat ? 'hallBagCatText' : 'hallBagSnackText')), tiles(slot, mine, items));
+      if (mine.length) parts.push(make('p', 'h-text hallp-note', line || tr(cat ? 'hallBagCatText' : 'hallBagSnackText')), tiles(slot, mine, items));
       else parts.push(make('p', 'hallc-none', tr(ready ? 'hallClosetNone' : 'hallClosetNotReady')));
       if (games) { const box = make('div', 'hallc-get'), words = make('div'); words.append(make('strong', '', tr(mine.length ? 'hallBagMore' : 'hallBagEarn')), make('span', 'h-text', tr('hallBagHow'))); box.append(icon('gift'), words, games); parts.push(box); }
       parts.push(...about(mine));

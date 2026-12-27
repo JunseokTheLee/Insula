@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-141900">
-<link rel="stylesheet" href="/css/kit.css?v=20261227-141900">
-<link rel="stylesheet" href="/css/base.css?v=20261227-141900">
-<link rel="stylesheet" href="/css/admin.css?v=20261227-141900">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-144748">
+<link rel="stylesheet" href="/css/kit.css?v=20261227-144748">
+<link rel="stylesheet" href="/css/base.css?v=20261227-144748">
+<link rel="stylesheet" href="/css/admin.css?v=20261227-144748">
 </head>
 <body>
 
@@ -339,7 +339,7 @@
         </section>
         <section class="admin-section" id="adminIncompleteSection">
           <h2 class="play-kicker"><span class="hi hi-door" aria-hidden="true"></span>Incomplete sign-ups</h2>
-          <p class="admin-help">Accounts that signed in with Google or Apple and left before choosing a username. Only an account with no username, no artworks and no comments, created <strong>more than 24 hours ago</strong>, can be deleted (so nobody is removed while filling in the form). The server re-checks the same conditions, deletes one account at a time, and each deletion is kept in the "Log" tab. A deleted person can sign in again with the same account and sign up from the start.</p>
+          <p class="admin-help">Accounts that signed in (with Google, Apple or Kakao) and left before choosing a username. Only an account with no username, no artworks and no comments, created <strong>more than 24 hours ago</strong>, can be deleted (so nobody is removed while filling in the form). The server re-checks the same conditions, deletes one account at a time, and each deletion is kept in the "Log" tab. A deleted person can sign in again with the same account and sign up from the start.</p>
           <p class="admin-help" id="adminIncompleteCount"></p>
           <div class="admin-list" id="adminIncomplete"></div>
           <p class="empty-note admin-empty" id="adminIncompleteEmpty" style="display:none;">No incomplete sign-ups.</p>
@@ -567,6 +567,12 @@
               </div>
             </div>
 
+            <div data-group="basic" class="admin-option-card">
+              <h3><span class="hi hi-login" aria-hidden="true"></span>Signing in</h3>
+              <label class="admin-setting"><input type="checkbox" data-setting="kakaoSignIn" disabled><span>Use Kakao Login — shows a "Login with Kakao" button beside Google and Apple in the sign-in window and on the hall's sign-in cards <em>(default: off)</em></span></label>
+              <p class="admin-help">Try it before switching it on: open <code>/en/?kakao</code> in a private window, and the Kakao button is there in that window only, even while this is off. If it signs you in, switch it on. If Kakao answers <strong>KOE205</strong>, not all of the consent items e-mail, nickname and profile image are set on Kakao Developers (e-mail can only be set for a Biz App).</p>
+            </div>
+
             <div data-group="hall" class="admin-option-card" hidden>
               <h3><span class="hi hi-door" aria-hidden="true"></span>Exhibition hall</h3>
               <p class="admin-help">The 3D hall behind "Enter the exhibition hall" on the home page (<code>/en/hall</code>). Characters, items, flowers and live positions work once <code>supabase_hall.sql</code> has been run in the Supabase SQL editor.</p>
@@ -608,10 +614,10 @@
             <div data-group="guests" class="admin-option-card" hidden>
               <h3><span class="hi hi-gift" aria-hidden="true"></span>Meeting others</h3>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>Presents</strong> &mdash; visitors can give a snack, a cat treat or something to wear of their own to somebody close by or, in an artist's room, to that artist. A present for an artist needs a room of their own to be left in; it cannot be sent to artists whose works hang in the main room. One person can give 6 a minute and 30 a day. Switching off the items for finished games below switches this off too. Applying <code>0066 hall_present</code> on the "DB updates" tab switches this on. Switched on here before that, the buttons show but nothing can be given.</label>
+                <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>Presents</strong> &mdash; visitors can give a snack, a cat treat, something to wear or picture fruits of their own to somebody close by or, in an artist's room, to that artist. A present for an artist needs a room of their own to be left in; it cannot be sent to artists whose works hang in the main room. One person can give 6 a minute and 30 a day. Switching off the items for finished games below switches this off too. Applying <code>0066 hall_present</code> on the "DB updates" tab switches this on. Switched on here before that, the buttons show but nothing can be given.</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallPhotos" disabled> <strong>Photos anywhere, and an album</strong> &mdash; members keep the photos of their character taken in the hall, the garden, the village and in ateliers in an album (up to 100), hang them on the wall of an atelier or hand them to somebody close by (30 taken and 20 handed over a day). Only the member and their own cat are on them, and only photos of oneself can be handed over or hung in somebody else's atelier. When off, the album is not shown, but no photo is deleted and those on a wall stay there. Handing over needs "Presents" above as well; taking and hanging them in ateliers needs "Polaroids". Applying <code>0109 photo_album</code> switches this on.</label>
+                <label><input type="checkbox" data-setting="hallPhotos" disabled> <strong>Photos anywhere, and an album</strong> &mdash; members keep the photos of their character taken in the hall, the garden, the village and in ateliers in an album (up to 100), hang them on the wall of an atelier or hand them to somebody close by (30 taken and 20 handed over a day). Only the member and their own cat are on them, and only photos of oneself can be handed over or hung in somebody else's atelier. When off, the album is not shown, but no photo is deleted and those on a wall stay there. Handing over needs "Presents" above as well; taking and hanging them in ateliers needs "Polaroids". Applying <code>0110 photo_album</code> switches this on.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallNamesEnabled" disabled> <strong>Waving, and names</strong> &mdash; nobody sees names in the hall, but when two visitors close by wave to each other, the two of them see each other's name for about five seconds. Whoever is given a snack or a present sees who it is from for a moment, too. Off: no button to say hello, and no names. For the giver's name on the card of a present, apply <code>0067 hall_present_from</code> on the "DB updates" tab. <em>(default: on)</em></label>
@@ -698,7 +704,7 @@
             <div data-group="hall" class="admin-option-card" hidden>
               <h3><span class="hi hi-sound" aria-hidden="true"></span>Cat and sound</h3>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallCatEnabled" disabled> <strong>Cats of the hall</strong> &mdash; used only while “Cats to make friends with” is off in the card of that name. One for every four artist rooms (at least one). They wander between the main room and the artists' rooms and rest on the floor or on a bench. Visitors next to one can give it the cat treats they got from games.</label>
+                <label><input type="checkbox" data-setting="hallCatEnabled" disabled> <strong>Cats of the hall</strong> &mdash; while “Cats to make friends with” is on in the card of that name, this only decides whether the cats of the garden and the village that one has not claimed can be given treats. While it is off: one for every four artist rooms (at least one). They wander between the main room and the artists' rooms and rest on the floor or on a bench. Visitors next to one can give it the cat treats they got from games.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallSoundDefault" disabled> <strong>Music on by default</strong> &mdash; visitors can mute it in the hall at any time. Browsers only allow sound after the first tap or click.</label>
@@ -757,7 +763,7 @@
             <div data-group="fruit" class="admin-option-card" hidden>
               <h3><span class="hi hi-fruit" aria-hidden="true"></span>Picture fruits</h3>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="gardenFruitEnabled" disabled> <strong>Picture fruits</strong> — a member’s grown plants bear fruits, which they pick and collect, or give to an artist at the present box in the artist’s room. They cannot be bought with real money. When off, neither the fruits nor their number are shown, and what has been collected is kept. <em>(Default: off — the database update <code>0069 garden_fruits</code> switches it on)</em></label>
+                <label><input type="checkbox" data-setting="gardenFruitEnabled" disabled> <strong>Picture fruits</strong> — a member’s grown plants bear fruits, which they pick and collect, or give to a member beside them or to whoever a present box belongs to. They cannot be bought with real money. When off, neither the fruits nor their number are shown, and what has been collected is kept. <em>(Default: off — the database update <code>0069 garden_fruits</code> switches it on)</em></label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="gardenFruitRefill" disabled> <strong>Paint brings the fruits back</strong> — a full can of paint over a grown plant that has been picked makes it bear again at once, without the wait. How many can be picked a day stays the same. <em>(Default: off — the database update <code>0072 garden_refill</code> switches it on)</em></label>
@@ -776,7 +782,7 @@
                 <div class="admin-range"><input id="adminGardenFruitDaily" type="range" min="1" max="100" step="1" data-setting="gardenFruitDaily" disabled><output for="adminGardenFruitDaily" data-setting-output="gardenFruitDaily">40</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminGardenFruitGiftDaily"><strong>Fruits one member can give</strong> to artists and to the owners of ateliers within 24 hours. Admins can give as many as they like. <em>(Default: 10)</em></label>
+                <label for="adminGardenFruitGiftDaily"><strong>Fruits one member can give</strong> to other members within 24 hours. Admins can give as many as they like. <em>(Default: 10)</em></label>
                 <div class="admin-range"><input id="adminGardenFruitGiftDaily" type="range" min="1" max="50" step="1" data-setting="gardenFruitGiftDaily" disabled><output for="adminGardenFruitGiftDaily" data-setting-output="gardenFruitGiftDaily">10</output></div>
               </div>
             </div>
@@ -1236,18 +1242,18 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261227-141900"></script>
-<script src="/js/i18n/en.js?v=20261227-141900"></script>
-<script src="/js/common.js?v=20261227-141900"></script>
-<script src="/js/auth.js?v=20261227-141900"></script>
-<script src="/js/guest.js?v=20261227-141900"></script>
-<script src="/js/notifications.js?v=20261227-141900"></script>
-<script src="/js/push.js?v=20261227-141900"></script>
-<script src="/js/color-engine.js?v=20261227-141900"></script>
-<script src="/js/matching.js?v=20261227-141900"></script>
-<script src="/js/admin-fruits.js?v=20261227-141900"></script>
-<script src="/js/admin-db.js?v=20261227-141900"></script>
-<script src="/js/admin-cats.js?v=20261227-141900"></script>
-<script src="/js/admin.js?v=20261227-141900"></script>
+<script src="/js/supabase-client.js?v=20261227-144748"></script>
+<script src="/js/i18n/en.js?v=20261227-144748"></script>
+<script src="/js/common.js?v=20261227-144748"></script>
+<script src="/js/auth.js?v=20261227-144748"></script>
+<script src="/js/guest.js?v=20261227-144748"></script>
+<script src="/js/notifications.js?v=20261227-144748"></script>
+<script src="/js/push.js?v=20261227-144748"></script>
+<script src="/js/color-engine.js?v=20261227-144748"></script>
+<script src="/js/matching.js?v=20261227-144748"></script>
+<script src="/js/admin-fruits.js?v=20261227-144748"></script>
+<script src="/js/admin-db.js?v=20261227-144748"></script>
+<script src="/js/admin-cats.js?v=20261227-144748"></script>
+<script src="/js/admin.js?v=20261227-144748"></script>
 </body>
 </html>
