@@ -251,16 +251,21 @@
     function fits(s, x, z, r) { if (home()) { const b = half(); if (Math.abs(x) > b.x - r || Math.abs(z) > b.z - r) return false; } return s.studio.free(x, z, r); }
     // From where most of the room lies behind the doll and nothing stands before it, rather from the door than from elsewhere.
     // With a cat from where there is a place for it; one on my lap is best seen from the front.
-    // Elsewhere from where one is looking already: with the picture I stand before behind me, or, outside, the sea and what is in flower.
+    // Elsewhere from where one is looking already: with the picture I stand before behind me, or, outside, a house, the sea and what is in flower.
     function first(s) {
       const inside = home(), b = inside && half(), pic = !inside && !s.seated ? art() : null, garden = !inside && place.room && place.room.kind === 'garden', e = world.camera.position;
       s.most = !inside ? 8 : s.studio.open ? Math.max(3.4, Math.hypot(b.x, b.z) * 1.7) : 9; s.lift = pic ? LIFT : 0;
-      const front = s.seated ? s.seated.yaw + Math.PI : inside ? 0 : pic ? Math.atan2(s.spot.x - pic.x, s.spot.z - pic.z) : Math.atan2(e.x - s.spot.x, e.z - s.spot.z), beds = garden ? blooming() : []; let best = -99;
+      const front = s.seated ? s.seated.yaw + Math.PI : inside ? 0 : pic ? Math.atan2(s.spot.x - pic.x, s.spot.z - pic.z) : Math.atan2(e.x - s.spot.x, e.z - s.spot.z), beds = garden ? blooming() : [], house = garden && place.room.village ? houses(s.spot) : []; let best = -99;
       for (const off of [...(inside ? [] : [0]), 0.3, -0.3, 0.75, -0.75, 1.2, -1.2, 1.7, -1.7, ...(s.seated ? [] : [2.3, -2.3, 2.9])]) for (const up of inside ? [0.22, 0.5] : pic ? [0.07, 0.3] : [0.14, 0.4]) {
         const az = turnTo(front + off, 0), near = s.cat && !s.cat.held ? beside(s, az, up) : null, cat = s.cat && { ...s.cat, spot: near }, r = begin(s, az, up), eye = eyeOf({ ...s, cat, mid: null, az, up, dist: r }), behind = Math.min(5, indoors(s, az + Math.PI, 0)), worth = r + behind * (inside ? 0.35 : 0.1) - Math.abs(off) * (pic ? 0.9 : 0.25) - up * 1.2 - (r > indoors(s, az, up) ? 0.3 : 0) - (s.studio.hidden(s.spot, eye) ? 2 : 0) - (s.cat && !s.cat.held && !near ? 1.2 : 0) - (s.cat && s.seated && !near ? Math.abs(off) * 0.6 : 0)
-          + (garden ? Math.cos(az) * 0.5 + bloom(beds, s.spot, az) : 0) - (pic && !off ? 0.35 : 0); if (worth > best) { best = worth; s.az = az; s.up = up; }
+          + (garden ? Math.cos(az) * 0.5 + bloom(beds, s.spot, az) + (house.some(a => Math.abs(turnTo(a, az)) < 0.42) ? 1.1 : 0) : 0) - (pic && !off ? 0.35 : 0); if (worth > best) { best = worth; s.az = az; s.up = up; }
       }
       s.want = s.dist = begin(s, s.az, s.up); face(s, 1, true); settle(s); s.mid = middle(s);
+    }
+    // From where a house of the village is behind me, for each I stand before: rather that than the sea.
+    function houses(at) {
+      const V = H.village, lots = V && world.photo && world.photo.plan && world.photo.plan.lots; if (!lots) return [];
+      return lots.map((k, i) => { if (!k.state || k.state === 'free') return null; const gate = V.at(V.LOTS[i], 0, 0), end = V.at(V.LOTS[i], 0, V.YARD.d), near = Math.hypot(gate.x - at.x, gate.z - at.z), d = Math.hypot(end.x - at.x, end.z - at.z); return near < 3.2 && d > 1.8 && d > near - 0.5 ? Math.atan2(at.x - end.x, at.z - end.z) : null; }).filter(a => a !== null);
     }
     // What grows here, and how much of it stands behind me as the camera sees me from there. (The sea is that way: -z.)
     function blooming() { const o = world.scene.children.find(k => k.userData.still && k.userData.still.kind === 'plants'), of = o && o.userData.still.of; try { return of && of.all ? of.all().map(k => H.gardenPlan.plot(k.plot)).filter(Boolean) : []; } catch (x) { return []; } }
