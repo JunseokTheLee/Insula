@@ -101,6 +101,17 @@
           </div>
         </section>
 
+        <section class="admin-section" id="adminAppVisitsSection">
+          <h2 class="play-kicker"><span class="hi hi-tap" aria-hidden="true"></span>Visits to the app download address</h2>
+          <p class="admin-help">Devices that open <code>weavo.art/app</code>, counted once a day each (Korean time). Whoever has the app already goes straight to it and cannot be counted, and the number can be lower than the clicks an advertisement reports. It is separate from the visitors above.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminAppVisitsUnavailable" style="display:none;">Not available yet — apply <code>0121 app_visits</code> on the "DB updates" tab.</p>
+          <div id="adminAppVisitsBody" style="display:none;">
+            <div class="admin-usage" id="adminAppVisitsTiles"></div>
+            <div class="admin-chart" id="adminAppVisitsChart"></div>
+            <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-ios"></i>iPhone</span><span><i class="admin-chart-swatch admin-bar-android"></i>Android</span><span><i class="admin-chart-swatch admin-bar-other"></i>Other</span></div>
+          </div>
+        </section>
+
         <section class="admin-section" id="adminJoinSection">
           <h2 class="play-kicker"><span class="hi hi-people" aria-hidden="true"></span>What makes guests sign up</h2>
           <p class="admin-help">For each invitation a guest comes across: how often it was seen, how often its sign-in button was pressed, and how many new members came of it (last 30 days, by day in Korea). Seen and pressed count once per invitation and visit, and never say who it was. Signed up counts a new account once, when its username has been chosen. For <strong>Inside another app</strong>, "pressed" is opening the page outside or copying its address.</p>
@@ -561,7 +572,7 @@
             <div data-group="basic" class="admin-option-card">
               <h3><span class="hi hi-home" aria-hidden="true"></span>General</h3>
               <label class="admin-setting"><input type="checkbox" data-setting="showCampaignPreview" disabled><span>Show the "Preview" thumbnail (the reference colors) in the corner of campaign pages <em>(default: off)</em></span></label>
-              <label class="admin-setting"><input type="checkbox" data-setting="countVisits" disabled><span>Count visitors — once a day per browser (Asia/Seoul), members and guests separately, for the Visitors section on "Dashboard" <em>(default on; when off, record_visit() refuses on the server as well)</em></span></label>
+              <label class="admin-setting"><input type="checkbox" data-setting="countVisits" disabled><span>Count visitors — once a day per browser (Asia/Seoul), members and guests separately, for the Visitors section on "Dashboard", and visits to the app download address <em>(default on; when off, the server records nothing either)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="freezeWatchdog" disabled><span>Freeze diagnostics — records the state just before a page stops responding (page, last action, memory) once a second, readable on the next visit with <code>weavoFreezeReport()</code> in the console <em>(default: on)</em></span></label>
               <div class="admin-setting admin-setting-range">
                 <label for="adminNewMemberDays">New member <strong>window</strong>: how many days back the New members list on the Members tab reaches. <em>(default: 5 days)</em></label>

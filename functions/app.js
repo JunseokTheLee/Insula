@@ -15,7 +15,16 @@
 // which exists in the page), and redirecting the app to its own store page
 // would be the one wrong answer. The script waits a moment for the bridge.
 // Store ids live in the admin page's site options (functions/_lib/app-links.js).
+//
+// Whoever gets here is counted for the admin page (2026-12-27): iPhone,
+// Android or other, once a day per device like js/auth.js recordVisitOnce(),
+// bots and the app left out. The page sends the one word to this same address
+// and goes on to the store without waiting: a beacon outlives the page, and
+// here it needs neither a new connection nor a CORS preflight, which going to
+// the database directly would. onRequestPost passes it on (record_app_visit,
+// supabase/updates/0121_app_visits.sql).
 import { loadAppSettings } from './_lib/app-links.js';
+import { pgCall } from './_lib/supabase.js';
 
 function detectLang(request) {
   const cookie = request.headers.get('Cookie') || '';
@@ -40,6 +49,12 @@ const TEXT = {
 };
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export async function onRequestPost({ request, waitUntil }) {
+  const kind = await request.text().catch(() => '');
+  if (['ios', 'android', 'other'].includes(kind)) waitUntil(pgCall('record_app_visit', { p_kind: kind }));
+  return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+}
 
 export async function onRequestGet({ request }) {
   const lang = detectLang(request);
@@ -100,11 +115,26 @@ export async function onRequestGet({ request }) {
 <script>
 (function () {
   var IOS = ${JSON.stringify(ios)}, ANDROID = ${JSON.stringify(android)}, HOME = ${JSON.stringify(home)};
+  // One more for the admin page. Nothing waits for it and nothing depends on it.
+  function count(ua, kind) {
+    try {
+      if (navigator.webdriver || /WeavoApp|bot|crawl|spider|slurp|headless|lighthouse|scrap|preview|externalhit|meta-external|whatsapp|inspectiontool/i.test(ua)) return;
+      var day = new Date(Date.now() + 324e5).toISOString().slice(0, 10); // the date in Korea, which has no summer time
+      try {
+        if (localStorage.getItem('weavoAppVisit') === day) return;
+        localStorage.setItem('weavoAppVisit', day);
+      } catch (e) { /* no storage: counted each time */ }
+      if (navigator.sendBeacon && navigator.sendBeacon('/app', kind)) return;
+      fetch('/app', { method: 'POST', body: kind, keepalive: true }).catch(function () {});
+    } catch (e) { /* statistics never hold anybody up */ }
+  }
   function go() {
     if (window.WeavoAppBridge) { location.replace(HOME); return; }
     var ua = navigator.userAgent || '';
     var apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-    var target = apple ? IOS : (/Android/.test(ua) ? ANDROID : null);
+    var android = /Android/.test(ua);
+    count(ua, apple ? 'ios' : android ? 'android' : 'other');
+    var target = apple ? IOS : (android ? ANDROID : null);
     if (!target) return;
     document.getElementById('m').className = 'moving';
     document.getElementById('st').hidden = false;

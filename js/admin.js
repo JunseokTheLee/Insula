@@ -851,38 +851,64 @@ async function loadAdminVisits() {
   set('adminVisitsNewMembers', adminNum(today.new_members));
   set('adminVisitsNewMembersAll', adminNum(sum('new_members')));
   const chart = document.getElementById('adminVisitsChart');
-  if (chart) chart.innerHTML = adminVisitsChartSvg(rows);
+  if (chart) chart.innerHTML = adminDaysChartSvg(rows, ['guests', 'members'], 'adminVisitsTip', 'adminVisitsChartLabel');
 }
-// Stacked bars — guests below, members on top — with the day's total above
-// each bar and the date under it, as one inline <svg>. Ten bars need no
-// chart library (this page does not load d3). The width is fluid through
-// the viewBox; colours live in admin.css (.admin-bar-*) and the static
-// legend in the HTML reuses those classes. Dates arrive as YYYY-MM-DD
+
+// ---------- visits to the app download address (app_visit_days) ----------
+// admin_app_visits(p_days) (supabase/updates/0121_app_visits.sql): whoever
+// opened weavo.art/app (functions/app.js), the address advertisements point
+// at. Not part of the visitors above.
+async function loadAdminAppVisits() {
+  const tiles = document.getElementById('adminAppVisitsTiles'), chart = document.getElementById('adminAppVisitsChart');
+  if (!tiles || !chart) return;
+  const { data, error } = await sb.rpc('admin_app_visits', { p_days: ADMIN_VISIT_DAYS });
+  if (error && !isSchemaMismatchError(error)) console.error('admin_app_visits error:', error);
+  adminShow('adminAppVisitsUnavailable', !!error || !data);
+  adminShow('adminAppVisitsBody', !error && !!data);
+  if (error || !data) return;
+  const kinds = ['ios', 'android', 'other'], rows = data.days || [], sum = d => kinds.reduce((n, k) => n + Number(d[k] || 0), 0);
+  const ten = Object.fromEntries(kinds.map(k => [k, rows.reduce((n, r) => n + Number(r[k] || 0), 0)])), total = data.total || {};
+  const split = d => tr('adminAppVisitsSplit', { ios: adminNum(d.ios), android: adminNum(d.android), other: adminNum(d.other) });
+  const tile = (look, k, d, more = '') => `<div class="admin-usage-tile ${look}"><div class="admin-usage-k">${escapeHtml(k)}</div><div class="admin-usage-v">${escapeHtml(adminNum(sum(d)))}</div><div class="admin-usage-s">${escapeHtml(split(d))}${more && `<br>${escapeHtml(more)}`}</div></div>`;
+  tiles.innerHTML = tile('butter', tr('adminMiniToday'), rows[rows.length - 1] || {}) + tile('butter', tr('adminMiniTen', { n: rows.length }), ten)
+    + tile('blue admin-usage-wide', tr('adminMiniAll'), total, data.since ? tr('adminJoinSince', { day: data.since }) : '');
+  chart.innerHTML = adminDaysChartSvg(rows, kinds, 'adminAppVisitsTip', 'adminAppVisitsChartLabel');
+}
+
+// Stacked bars — one colour per kind, the first at the bottom — with the
+// day's total above each bar and the date under it, as one inline <svg>. Ten
+// bars need no chart library (this page does not load d3). The width is fluid
+// through the viewBox; colours live in admin.css (.admin-bar-<kind>) and the
+// static legend in the HTML reuses those classes. Dates arrive as YYYY-MM-DD
 // strings and are split by hand — new Date("YYYY-MM-DD") would shift them
-// to UTC.
-function adminVisitsChartSvg(rows) {
+// to UTC. tip and name are the words (js/i18n) of a bar and of the whole.
+function adminDaysChartSvg(rows, kinds, tip, name) {
   const W = 640, H = 210, top = 24, bottom = 26, left = 8, right = 8;
   const n = Math.max(rows.length, 1);
   const slot = (W - left - right) / n;
   const barW = Math.min(36, slot * 0.6);
   const area = H - top - bottom;
   const base = H - bottom;
-  const max = Math.max(1, ...rows.map(r => Number(r.guests || 0) + Number(r.members || 0)));
+  const sum = r => kinds.reduce((a, k) => a + Number(r[k] || 0), 0);
+  const max = Math.max(1, ...rows.map(sum));
   const label = iso => { const p = String(iso).split('-'); return p.length === 3 ? `${Number(p[1])}/${Number(p[2])}` : String(iso); };
   const parts = [`<line class="admin-chart-axis" x1="${left}" y1="${base + 0.5}" x2="${W - right}" y2="${base + 0.5}"/>`];
   rows.forEach((r, i) => {
-    const g = Number(r.guests || 0), m = Number(r.members || 0), total = g + m;
+    const total = sum(r);
     const x = (left + slot * i + (slot - barW) / 2).toFixed(1);
     const cx = (left + slot * i + slot / 2).toFixed(1);
-    const gh = area * g / max, mh = area * m / max;
-    const tip = escapeHtml(tr('adminVisitsTip', { date: r.day, total: adminNum(total), members: adminNum(m), guests: adminNum(g) }));
-    parts.push(`<g><title>${tip}</title>`
-      + `<rect class="admin-bar-guests" x="${x}" y="${(base - gh).toFixed(1)}" width="${barW.toFixed(1)}" height="${gh.toFixed(1)}"/>`
-      + `<rect class="admin-bar-members" x="${x}" y="${(base - gh - mh).toFixed(1)}" width="${barW.toFixed(1)}" height="${mh.toFixed(1)}"/>`
-      + `<text class="admin-chart-total" x="${cx}" y="${(base - gh - mh - 6).toFixed(1)}" text-anchor="middle">${adminNum(total)}</text>`
+    const words = { date: r.day, total: adminNum(total) };
+    let y = base, bars = '';
+    for (const k of kinds) {
+      const h = area * Number(r[k] || 0) / max;
+      y -= h; words[k] = adminNum(r[k]);
+      bars += `<rect class="admin-bar-${k}" x="${x}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}"/>`;
+    }
+    parts.push(`<g><title>${escapeHtml(tr(tip, words))}</title>${bars}`
+      + `<text class="admin-chart-total" x="${cx}" y="${(y - 6).toFixed(1)}" text-anchor="middle">${adminNum(total)}</text>`
       + `<text class="admin-chart-day" x="${cx}" y="${H - 8}" text-anchor="middle">${escapeHtml(label(r.day))}</text></g>`);
   });
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(tr('adminVisitsChartLabel', { n: rows.length }))}">${parts.join('')}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escapeHtml(tr(name, { n: rows.length }))}">${parts.join('')}</svg>`;
 }
 
 // ---------- mini games (mini_days) ----------
@@ -1871,7 +1897,7 @@ async function loadAdminReportsBadge() {
 // fire nine requests before showing anything. The hash keeps a tab across a
 // refresh and makes it linkable.
 const ADMIN_TAB_LOADERS = {
-  dashboard: () => Promise.all([loadAdminMemberTotal(), loadAdminVisits(), loadAdminJoin(), loadAdminMini(), loadAdminFlow(), loadAdminUsage()]),
+  dashboard: () => Promise.all([loadAdminMemberTotal(), loadAdminVisits(), loadAdminAppVisits(), loadAdminJoin(), loadAdminMini(), loadAdminFlow(), loadAdminUsage()]),
   reports:   () => loadAdminReports(),
   artworks:  () => resetAdminArtworks(),
   comments:  () => resetAdminComments(),

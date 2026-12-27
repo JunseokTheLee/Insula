@@ -27,6 +27,19 @@ export async function pgFetchMany(path) {
   return (await pgFetch(path)) || [];
 }
 
+// Calls a database function whose answer nobody waits for. Never throws; what
+// went wrong is in the log of the Function.
+export async function pgCall(name, args) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(args),
+    });
+    if (!res.ok) console.error(`${name} failed: ${res.status} ${(await res.text()).slice(0, 200)}`);
+  } catch (e) { console.error(`${name} failed: ${e}`); }
+}
+
 // One profile for an English page: `cols` plus the English name and bio
 // (supabase/updates/0061_profile_english.sql). While that file has not been
 // applied the database refuses the whole request over the unknown column —
