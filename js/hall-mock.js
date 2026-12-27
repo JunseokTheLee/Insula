@@ -82,6 +82,8 @@
 //                      Hall.mockMate('bot-1', 'spin') makes that one's do a trick. Nothing is kept: a new page begins anew
 //                      &cat=new: no cat and no treats for one, my first will bring some (updates/0102_cat_first_treats.sql); &cat=wild&first: I had one before
 //                      there were any, they come now; &first=lost: and the first answer that says so never arrives
+//                      &fullcat: mine is out with me and has had all its treats; it takes &hungry=20 steps instead of 300 until it can have one more
+//                      (updates/0117_cat_hungry.sql); &nohungry: that has not been applied
 //                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied; &nocatphotos: 0107 has not been.
 //                      Hall.mockTreat('bot-1') and Hall.mockTreat('bot-1', null): a stroller here gives the cat of this atelier a treat, or strokes it
 //   ?mock&garden&activity    activity levels (js/hall-activity-data.js), on wherever there is a garden with fruits: I am on level 3 and 12 points are
@@ -328,7 +330,7 @@
 
   // ---------- the cats' database, played ----------
   function startCats(params, settings, myId, items, give) {
-    const P = H.catPlan, how = params.get('cat'), today = () => Math.floor((Date.now() + 9 * 36e5) / 864e5), num = (key, or, least, most) => { const n = Math.round(Number(settings[key])); return Math.min(most, Math.max(least, settings[key] != null && Number.isFinite(n) ? n : or)); };
+    const P = H.catPlan, how = params.get('cat') || (params.has('fullcat') ? 'mine' : null), today = () => Math.floor((Date.now() + 9 * 36e5) / 864e5), num = (key, or, least, most) => { const n = Math.round(Number(settings[key])); return Math.min(most, Math.max(least, settings[key] != null && Number.isFinite(n) ? n : or)); };
     const need = () => num('catTreats', P.NEED.treats, 1, 50), blank = () => ({ treats: 0, pets: 0, plays: 0, walks: 0, gifts: 0 });
     const fresh = kind => ({ kind, name: null, treats: 0, pets: 0, trusted: false, care: 0, out: 0, walks: 0, own: [], wear: {}, day: today(), did: blank() });
     let c = null, had = how !== 'new' && !params.has('first'), told = had, first = null, lose = params.get('first') === 'lost';
@@ -342,6 +344,7 @@
     if (/^(small|mine|all)$/.test(how)) c = { ...fresh(how === 'small' ? 'white' : 'cheese'), treats: need(), pets: P.NEED.pets, trusted: true };
     if (how === 'mine') Object.assign(c, { name: 'nabi', care: 40, walks: 4, own: ['bell', 'tag', 'ribbon'], wear: { neck: 'bell' } });
     if (how === 'all') Object.assign(c, { name: 'nabi', care: 999, walks: 200, own: P.WEAR.map(w => w.key), wear: { neck: 'ribbon', head: 'beret', back: 'beewings' } });
+    settings.catHungrySteps = params.has('nohungry') ? 0 : Number(params.get('hungry')) || 300; if (c && params.has('fullcat')) { c.did.treats = num('catTreatsPerDay', P.DAY.treats, 1, 50); if (c.name) c.out = Date.now(); }
     // What 0107 puts on a polaroid: of my cat as it is now, and of what was asked only how it sits, inside the room.
     H.mockCatPhoto = (k, { w, d }) => {
       if (!settings.catPhotos || !c || !c.name || !k || typeof k !== 'object' || !['sit', 'stand', 'held'].includes(k.pose)) return null; const it = { kind: c.kind, wear: { ...c.wear }, pose: k.pose }; if (k.pose === 'held') return it;
@@ -355,11 +358,11 @@
     const begin = () => { if (!myId()) throw new Error('sign-in required'); if (c && c.day !== today()) { c.day = today(); c.did = blank(); } };
     const seen = o => ({ kind: o.kind, mine: !!o.name, name: o.name, tricks: P.TRICKS.filter(t => t.care <= o.care).map(t => t.key), out: !!o.out, wear: { ...o.wear } });
     const mine = () => (c ? { ...seen(c), treats: c.treats, pets: c.pets, trusts: c.trusted, room: room(), need: { treats: need(), pets: P.NEED.pets }, today: { treats: c.did.treats, pets: c.did.pets, plays: c.did.plays, walks: c.did.walks },
-      most: { treats: num('catTreatsPerDay', P.DAY.treats, 1, 50), pets: P.DAY.pets, plays: P.DAY.plays, walks: P.DAY.walks }, walks: c.walks, own: [...c.own] } : null);
+      most: { treats: num('catTreatsPerDay', P.DAY.treats, 1, 50), pets: P.DAY.pets, plays: P.DAY.plays, walks: P.DAY.walks }, hungry: num('catHungrySteps', 0, 0, 3000), walks: c.walks, own: [...c.own] } : null);
     const no = (reason, more) => ({ ok: false, cat: mine(), reason, ...more }), yes = more => ({ ok: true, cat: mine(), reason: null, ...more });
     const learn = n => { const was = c.care; if (!c.trusted) return null; c.care += n; const t = P.TRICKS.find(k => k.care > was && k.care <= c.care); return t ? t.key : null; };
     function given(what, n) {
-      const learnt = learn(n); let trusts = false; c.did[what]++;
+      const learnt = learn(n); let trusts = false; c.did[what]++; if (what === 'treats') c.fed = Date.now();
       if (!c.trusted) { if (what === 'treats') c.treats = Math.min(need(), c.treats + 1); if (what === 'pets') c.pets = Math.min(P.NEED.pets, c.pets + 1); trusts = c.trusted = c.treats >= need() && c.pets >= P.NEED.pets; }
       return { trusts, learnt };
     }
@@ -384,6 +387,10 @@
       cat_walked: () => {
         begin(); const r = home(); if (r) return no(r); if (!c.out || Date.now() - c.out < P.WALK * 1000) return no('busy');
         c.out = Date.now(); c.walks++; const learnt = ++c.did.walks <= P.DAY.walks ? learn(3) : null, p = present(); return yes({ learnt, ...p });
+      },
+      cat_hungry: ({ p_from: from }) => {
+        begin(); const r = home(), n = num('catHungrySteps', 0, 0, 3000); if (!n) return no('off'); if (r) return no(r); if (!from || c.did.treats !== from) return no('other');
+        if (!c.out || Date.now() - (c.fed || 0) < n / 9 * 1000) return no('busy'); c.did.treats--; c.fed = Date.now(); return yes();
       },
       cat_buy: ({ p_key: key }) => { begin(); const r = home(), w = P.wear(key), n = have(); if (r) return no(r); if (!w) return no('kind'); if (c.own.includes(key)) return no('has'); if (!w.price) return no('none'); if (n < w.price) return no('fruits', { fruits: n }); c.own.push(key); return yes({ fruits: n - w.price }); },
       cat_wear: ({ p_slot: slot, p_key: key }) => { begin(); const r = home(); if (r) return no(r); if (key && !c.own.includes(key)) return no('none'); if (key) c.wear[slot] = key; else delete c.wear[slot]; return yes(); },

@@ -23,6 +23,8 @@
 //   out(on)          'room' also when it could move in and has no name yet. On or off already: nothing is asked
 //   walked()         BEFORE out(false). 'busy': it has not been out for WALK seconds yet, or is not out at all. The next walk begins
 //                    at once, it stays out. gift.fruits may be more than two: what it should have brought is mine already, its price instead
+//   hungry(from)     (updates/0117_cat_hungry.sql, site option catHungrySteps; Cat has hungry, the steps it takes, 0 without it.) 'other': today.treats is
+//                    not from any more, cat says what it is. 'busy': not out, or too soon
 //   buy(key)         'none': it only comes as a gift; 'has': mine already. wear(place, key) 'none': not mine
 //   fruits           how many I have now, or null when that has not changed
 //   of(owner)        ok: true with cat null: none there, or none I am to know of. Remembered for a minute. Its out: true: it is with its owner
@@ -46,7 +48,7 @@
   const PLACES = ['neck', 'head', 'back'], COUNTS = ['treats', 'pets', 'plays', 'walks'];
   const plan = () => H.catPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.catData = { has, walks, dresses, hosts, photos, mine, first, told, may, claim, treat, pet, play, name, out, walked, wear, buy, of, give, fed, guests };
+  H.catData = { has, walks, dresses, hosts, photos, mine, first, told, may, claim, treat, pet, play, name, out, walked, hungry, wear, buy, of, give, fed, guests };
 
   // ---------- asking ----------
   // { data }, { off: true }: there is no such thing, or { lost: true }: nobody knows whether it was done.
@@ -60,6 +62,7 @@
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
       if (isSchemaMismatchError(error) && LATER.includes(fn)) { console.warn('hall: updates/0096_cat_walks.sql has not been applied, no walks with a cat'); early = true; return { off: true }; }
+      if (isSchemaMismatchError(error) && fn === 'cat_hungry') return { off: true };
       if (isSchemaMismatchError(error) && VISITS.includes(fn)) { console.warn('hall: updates/0098_cat_guest_treat.sql has not been applied, no treats for the cats one visits'); shut = true; return { off: true }; }
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0095_cats.sql has not been applied, no cats to make friends with'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
@@ -84,7 +87,7 @@
     return {
       kind: d.kind, mine, name: P.name(d.name) ? d.name : null, treats: whole(d.treats, 0), pets: whole(d.pets, 0), trusts: mine || d.trusts === true, room: d.room === true,
       today: counts(d.today, { treats: 0, pets: 0, plays: 0, walks: 0 }), tricks: list(d.tricks, P.trick), out: mine && d.out === true, walks: whole(d.walks, 0), own: list(d.own, P.wear), wear: worn,
-      need: { treats: whole(d.need && d.need.treats, 0) || P.NEED.treats, pets: whole(d.need && d.need.pets, P.NEED.pets) }, most: counts(d.most, P.DAY),
+      need: { treats: whole(d.need && d.need.treats, 0) || P.NEED.treats, pets: whole(d.need && d.need.pets, P.NEED.pets) }, most: counts(d.most, P.DAY), hungry: whole(d.hungry, 0),
     };
   }
   function toGift(d) {
@@ -133,7 +136,7 @@
   }
 
   // ---------- caring for it ----------
-  const WHY = ['signin', 'off', 'none', 'full', 'mine', 'kind', 'room', 'trust', 'fruits', 'has', 'busy'];
+  const WHY = ['signin', 'off', 'none', 'full', 'mine', 'kind', 'room', 'trust', 'fruits', 'has', 'busy', 'other'];
   const answer = (reason, d = {}) => ({ ok: !reason, cat: now(), reason: reason || null, trusts: !reason && d.trusts === true, learnt: !reason && plan() && plan().trick(d.learnt) ? d.learnt : null, left: whole(d.left, null), gift: reason ? null : toGift(d.gift), fruits: whole(d.fruits, null) });
   // may: which option it needs. first(): a reason to refuse without asking, or true: it is done already.
   // again: harmless to hand in twice, so after a lost answer that is how to find out; a word: the refusal that then means the first time has counted.
@@ -164,6 +167,8 @@
     const r = await act('cat_walked', {}, { may: walks, again: 'busy', first: cat => (cat && cat.mine && (!cat.out || (since != null && performance.now() - since < plan().WALK * 1000)) ? 'busy' : '') });
     if (r.ok) since = performance.now(); return r;
   }
+  // (Asked again after a lost answer: 'other' then means that the first time has counted.)
+  function hungry(from) { return act('cat_hungry', { p_from: from }, { again: 'other', first: cat => (!cat || !cat.mine ? 'kind' : !cat.hungry ? 'off' : !cat.out ? 'busy' : cat.today.treats !== from || !from ? 'other' : '') }); }
   function wear(place, key) { return act('cat_wear', { p_slot: place, p_key: key || null }, { may: dresses, again: true, first: cat => { const w = key ? plan().wear(key) : null; return !PLACES.includes(place) || (key && (!w || w.place !== place)) ? 'kind' : cat && (cat.wear[place] || null) === (key || null) ? true : ''; } }); }
   function buy(key) { return act('cat_buy', { p_key: key }, { may: dresses, again: 'has', first: cat => { const w = plan().wear(key); return !w ? 'kind' : cat && cat.own.includes(key) ? 'has' : !w.price ? 'none' : ''; } }); }
 
