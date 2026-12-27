@@ -35,7 +35,7 @@
 // Treats for the cat of an atelier I visit (updates/0098_cat_guest_treat.sql, site option catGuestTreats):
 //   hosts(settings)  whether there is that
 //   give(owner, key) -> { ok, reason, left }     'full': it has had one of me today; 'closed': it is not at home, or I may not go in; 'none' | 'signin' | 'off' | 'error'
-//   fed(owner)       that I know, in this browser, that it has had one of me today: no button then
+//   fed(owner)       that I know, in this browser, that it has had one of me today: its button is pale then
 //   guests() -> { ok, who: [name], more }        who has given mine one since I last looked, for its card. Asked anew each time
 "use strict";
 (function (H) {
