@@ -1,7 +1,7 @@
 // Hall.giftbox — the present box in an artist's own room (2026-12-25), and a
 // smaller one by the door of an atelier (2026-12-26): what is put into it is
 // for that artist, or for whoever the atelier belongs to. Needs hall-core.js, hall-items.js,
-// common.js (tr); used by js/hall.js, and by js/hall-world.js for R and TALL.
+// common.js (tr); used by js/hall.js, by js/hall-world.js for R and TALL, and by js/hall-stay.js for its shapes.
 //
 //   const box = Hall.giftbox.create({ THREE, world, settings, reduced })
 //   box.enter(room)      after world.openRoom: puts it up in a room of kind 'artist' or 'atelier' that has a place
@@ -40,7 +40,7 @@
   const REST = [4.5, 8];                   // s between two little shakes
   const CREAM = 0xfff6e2, CORAL = 0xff9b82, DEEP = 0xe57a60, PINK = 0xffd3c8, INSIDE = 0xe9b79a;
   const HONEY = 0xe0a45c, PALE = 0xf0c484, BARK = 0xb57845;
-  H.giftbox = { create, R, TALL, LANDS };
+  H.giftbox = { create, R, TALL, LANDS, shapes: { body, lid, heart, BOX, LID: 0.52 } };
 
   // ==================== the shapes ====================
   // Everything looks toward +z here; the group is turned to face the room.

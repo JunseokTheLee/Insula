@@ -85,6 +85,9 @@
 //   ?mock&garden&activity    activity levels (js/hall-activity-data.js), on wherever there is a garden with fruits: I am on level 3 and 12 points are
 //                      missing; =up: seconds after I have come in I rise. &noactivity: there are none; &new: level 1. window.Hall.mockPoints(60)
 //                      gives me points, as if I had done something for them.
+//   ?mock&garden&stay=20      a surprise box waits for me (js/hall-stay.js; the rules of updates/0114_stay_gifts.sql): picture fruits; =40: the other one, too.
+//                      &nostay: the option is off. Hall.mockStay(20) and Hall.mockStay(40) put one more of either there. &find=item|atelier says what is in the
+//                      second, &staylost: the first answer to opening one never arrives. Hall.stay.BEAT = 5: five seconds of doing something count as five minutes
 //   ?mock&sky=stars    the changing sky (js/hall-sky-plan.js) stands still: clear, petals, rain, bow, dusk, stars or dawn; &sky=fast: all of them in
 //                      turn within two minutes; without it, it follows the clock as on the real site. &nosky: the option is off
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
@@ -173,6 +176,15 @@
       found.left--; found.day--; const kind = params.get('find') || ['fruit', 'item', 'atelier'][found.n++ % 3], any = l => l[Math.floor(Math.random() * l.length)], r = { kind, key: null, n: 1, have: ((H.fruits && H.fruits.have) || 0) };
       if (kind === 'fruit') { r.n = 1 + (found.n % 2); r.have += r.n; } else r.key = kind === 'item' ? own(any(window.HALL_ITEMS.filter(i => wearable(i.key) && i.key !== 'sprout' && !i.season)).key) : any(window.ATELIER_ITEMS.filter(i => i.price > 0 && i.price <= 20 && !['yard', 'fence', 'steps'].includes(i.kind))).key;
       found.done.set(ticket, r); return ok({ ...r, left: found.left, reason: null });
+    };
+    settings.stayGifts = !!settings.gardenFruitEnabled && !params.has('nostay'); const boxes = [], opened = new Map(); let stayed = 0, losing = params.has('staylost');
+    H.mockStay = n => { boxes.push(Number(n) >= 40 ? 2 : 1); if (window.__hall) window.__hall.stay.look(); }; if (params.has('stay')) { boxes.push(1); if (Number(params.get('stay')) >= 40) boxes.push(2); }
+    H.data.stay = async did => { const m = settings.stayMinutes, was = stayed; if (did) { stayed += 5; for (const n of [1, 2]) if (was < m * n && stayed >= m * n && (n === 2 || settings.stayFruits > 0)) boxes.push(n); } return ok({ boxes: boxes.length, all: stayed >= m * 2, reason: null }); };
+    H.data.openStay = async ticket => {
+      const again = opened.get(ticket); if (again) return ok({ ...again, boxes: boxes.length, already: true, reason: null }); if (!boxes.length) return no('none');
+      const kind = boxes.shift() === 1 ? 'fruit' : params.get('find') === 'item' || (params.get('find') !== 'atelier' && Math.random() < 0.5) ? 'item' : 'atelier', any = l => l[Math.floor(Math.random() * l.length)], r = { kind, key: null, n: 1, have: null };
+      if (kind === 'fruit') { r.n = settings.stayFruits; H.mockFruit({ add: r.n }); } else r.key = kind === 'item' ? own((any(window.HALL_ITEMS.filter(i => wearable(i.key) && i.key !== 'sprout' && !i.season && !items.has(i.key))) || window.hallItem('crown')).key) : any(window.ATELIER_ITEMS.filter(i => i.price > 0 && i.price <= 20 && !['yard', 'fence', 'steps'].includes(i.kind))).key;
+      r.have = H.mockFruit({}); opened.set(ticket, r); if (losing) { losing = false; return { ok: false, kind: null, key: null, n: 0, have: null, boxes: 0, already: false, reason: 'error' }; } return ok({ ...r, boxes: boxes.length, already: false, reason: null });
     };
     H.data.loadFlowers = async ids => new Map(ids.map(k => [k, flowers.get(k) || { live: (k * 7) % 5, mine: false, until: null }]));
     H.data.placeFlower = async k => { const f = flowers.get(k); if (f && f.mine) return no('already'); const live = ((f && f.live) || (k * 7) % 5) + 1; flowers.set(k, { live, mine: true, until: null }); return ok({ live, until: null }); };

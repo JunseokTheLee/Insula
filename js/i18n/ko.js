@@ -523,6 +523,7 @@ const T = {
   gardenCarrying: '모아 둔 물감을 옮기는 중이에요. 잠시만 기다려 주세요', gardenHintPour: '모아 온 그림의 색을 나눠 주고 있어요', gardenHint: '식물을 누르면 그 안에 담긴 그림을 볼 수 있어요', gardenHintFull: '물뿌리개를 누르면 심거나 물을 줄 수 있어요', gardenHintFirst: '꽃 화단을 눌러 첫 꽃을 심어요', gardenHintPlant: '빈 땅을 눌러 심거나, 내 식물을 눌러 물을 줘요',
   treasureFound: '숨은 보물을 찾았어요!', treasureFruit: '그림열매 1개', treasureFruits: '그림열매 {n}개',
   treasureToBasket: '바구니에 담았어요', treasureToCloset: '옷장에 넣어 두었어요', treasureToAtelier: '아뜰리에 보관함에 넣어 두었어요',
+  stayCame: '깜짝 선물 상자가 왔어요! 눌러서 열어 보세요', stayOpen: '깜짝 선물 상자 열기', stayWas: '깜짝 선물이에요!', stayLater: '지금은 열리지 않아요. 잠시 뒤에 다시 눌러 주세요',
   gardenGrewTwice: '2배로 자랐어요!', gardenPlantedTwice: '새싹이 2배로 자라 올라왔어요!', gardenPosyTwice: '2배로 자랐어요! 들꽃이 두 송이 피었어요', 
   gardenPlanted: '새싹이 올라왔어요! 무엇이 될지는 아직 비밀이에요', gardenGrew: '조금 더 자랐어요!',
   gardenBloomed: '당신이 만난 그림들이 한 송이 꽃이 되었어요.', gardenBloomedBush: '당신이 만난 그림들이 꽃덤불이 되었어요.', gardenBloomedTree: '당신이 만난 그림들이 한 그루 나무가 되었어요.',
