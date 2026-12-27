@@ -24,6 +24,8 @@
 //                                       snacks I have, with their numbers (slot 'cat': the treats for
 //                                       the cat instead); null when dismissed. Answers at once when
 //                                       there is only one kind.
+//   panels.ways([{ id, icon, text }]) => Promise<id | null>    where to, out of an atelier: a big button for
+//                                       each, the first of them the likeliest; null when dismissed
 //   panels.people({ find })             everybody in the hall, with photo, name and the room they are in; for admins only.
 //                                       find(quick) => Promise<[{ id, place, here }]>, me first; quick: what is known at once
 //                                       (place null: not known yet, '' : in none of the rooms) · panels.recount()  somebody
@@ -58,7 +60,7 @@
     let refill = null, shown = false, answer = null, hideTimer = 0, settings = {};
     getSiteSettings().then(s => { settings = s; });
 
-    const panels = { onClose: null, get isOpen() { return shown; }, menu, bag, help, people, recount, pickSnack, close };
+    const panels = { onClose: null, get isOpen() { return shown; }, menu, bag, help, people, recount, pickSnack, ways, close };
 
     // ---------- opening and closing ----------
     function show(kind, name, ...content) {
@@ -253,6 +255,10 @@
       if (games) { const box = make('div', 'hallc-get'), words = make('div'); words.append(make('strong', '', tr(mine.length ? 'hallBagMore' : 'hallBagEarn')), make('span', 'h-text', tr('hallBagHow'))); box.append(icon('gift'), words, games); parts.push(box); }
       parts.push(...about(mine));
       show('snack', tr(cat ? 'hallBagCat' : 'hallBagSnack'), ...parts); return asked();
+    }
+    function ways(list) {
+      const box = make('div', 'hallp-ways'); list.forEach((w, i) => box.append(button({ cls: `h-btn${i ? '' : ' main'}`, icon: w.icon, text: w.text }, () => { sound.play('pop'); close(w.id); })));
+      show('ways', tr('atelierWhere'), box); box.firstElementChild.focus({ preventScroll: true }); return asked();
     }
 
     return panels;

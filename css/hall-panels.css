@@ -412,6 +412,14 @@ a.hallv-artist:hover{text-decoration:underline;text-decoration-color:var(--h-cor
   .hallp[data-kind="snack"] .hallp-sheet{width:min(560px,calc(100% - 48px));} .hallp .hallc-grid{grid-template-columns:repeat(5,minmax(0,1fr));}
 }
 
+/* ---- where to, out of an atelier ---- */
+.hallp-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(max(230px,15ch),100%),1fr));gap:14px;padding:4px 2px 8px;}
+.hallp .hallp-ways .h-btn{justify-content:flex-start;gap:13px;min-width:0;min-height:66px;padding:9px 20px 8px 17px;border-radius:24px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-align:left;font-size:19px;line-height:1.25;}
+.hallp-ways .hi{flex:none;font-size:38px;}
+.hallp-ways .h-btn:nth-child(2){--face:var(--h-pink);--lip:var(--h-pink-lip);} .hallp-ways .h-btn:nth-child(3){--face:var(--h-mint);--lip:var(--h-mint-lip);} .hallp-ways .h-btn:nth-child(4){--face:var(--h-blue);--lip:var(--h-blue-lip);}
+@media (min-width:700px){ .hallp[data-kind="ways"] .hallp-sheet{width:min(660px,calc(100% - 48px));} }
+@media (max-height:480px){ .hallp .hallp-ways .h-btn{min-height:58px;gap:10px;padding:7px 14px 6px 13px;} .hallp-ways .hi{font-size:32px;} }
+
 /* ---- who is in the room, for admins ---- */
 .hallp[data-kind="people"] .hallp-sheet{width:min(520px,100%);}
 .hallp-who{display:grid;gap:9px;padding:0;list-style:none;}

@@ -8,6 +8,7 @@
 // Hall.atelierRoom.plan(room, rooms, settings) -> the ground plan in the shape hall-world.js gives a room
 //      .gift: where the box for presents stands (js/hall-giftbox.js), or null while the site option atelierGifts is off
 //      room.back: id of the room behind the door, set by js/hall.js each time one comes in; else the garden, else the first room
+//      room.exit: what the plate over the door says instead of that room's name, or null: one is asked where to
 // Hall.atelierRoom.build({ THREE, p, root, tools, reduced }) -> land       tools: hall-world.js's, as for the garden
 //   land.setState(state)         puts other things, wallpaper, boards into the room as it stands (the level stays)
 //   land.grow(level)             the walls glide from where they were on that lower level to where they are; 1.9 s
@@ -72,7 +73,7 @@
   function plan(room, rooms = [], settings = null) {
     const s = clean(room.state), { w, d, windows } = A.size(s.level), walls = facesOf(w, d), by = side => walls.find(k => k.side === side), near = by('s');
     const back = rooms.find(r => r.id === room.back && r.id !== room.id) || rooms.find(r => r.kind === 'garden') || rooms.find(r => r.kind === 'main'), doors = [];
-    if (back) { const it = { kind: 'den', u: w / 2 - DOOR.from, at: -DOOR.from, wall: near, room: back, sign: 2.6, small: 0.7, tint: 2 }; near.items.push(it); doors.push(it); }
+    if (back) { const it = { kind: 'den', u: w / 2 - DOOR.from, at: -DOOR.from, wall: near, room: back, words: room.exit || null, sign: 2.6, small: 0.7, tint: 2 }; near.items.push(it); doors.push(it); }
     const wins = WIN ? windows.map(([side, at]) => { const wall = by(side), L = wall.L, it = { kind: 'window', u: WAY[side] * (at * L - L / 2), at: WAY[side] * at * L, scale: PANE, wall }; wall.items.push(it); return it; }) : [];
     // One comes in by the door and looks into the middle of the room, to the window.
     const gift = giftSpot(w, d, settings), x = DOOR.from - w / 2, z = d / 2 - 1.25, enter = { x, z, yaw: turnTo(H.util.heading(x, z, w * 0.08, -d / 2), 0) };
@@ -351,7 +352,7 @@
     for (const w of p.walls) w.group = room.walls[w.side].g;
     for (const it of p.doors) {
       const w = it.wall, at = d => ({ x: w.x + w.r.x * it.u - w.f.x * d, z: w.z + w.r.z * it.u - w.f.z * d });
-      it.door = { id: it.room.id, ...at(0), yaw: turnTo(w.yaw, 0), title: it.room.title, in: at(-T - 0.5), aside: at(-T - 0.5), reach: 0.72, berth: 0.8, get shown() { return !!w.group && w.group.visible; } };
+      it.door = { id: it.room.id, ...at(0), yaw: turnTo(w.yaw, 0), title: it.words || it.room.title, in: at(-T - 0.5), aside: at(-T - 0.5), reach: 0.72, berth: 0.8, get shown() { return !!w.group && w.group.visible; } };
     }
     function put(skip = -1) {
       if (inside) inside.clear(); if (lifted) { lifted.removeFromParent(); for (const m of lifted.children) m.geometry.dispose(); lifted = null; }
