@@ -926,6 +926,10 @@
                 <div class="admin-range"><input id="adminCatTreatsDay" type="range" min="1" max="10" step="1" data-setting="catTreatsPerDay" disabled><output for="adminCatTreatsDay" data-setting-output="catTreatsPerDay">3</output></div>
               </div>
               <div class="admin-setting admin-setting-range">
+                <label for="adminCatHungry"><strong>Steps until a full cat takes one more treat</strong>: each time a member has walked this far with the cat that lives with them, it is a little less full. At 0 it stays full until the next day. The database update <code>cat_hungry</code> sets it to 300. <em>(default: 0)</em></label>
+                <div class="admin-range"><input id="adminCatHungry" type="number" min="0" max="3000" step="1" data-setting="catHungrySteps" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
                 <label for="adminCatGifts">How many <strong>presents walks bring in a day</strong>: two picture fruits or one cat treat each. The special ones for having gone on so many walks are not counted. At 0 there are only those. <em>(default: 2)</em></label>
                 <div class="admin-range"><input id="adminCatGifts" type="range" min="0" max="10" step="1" data-setting="catWalkGifts" disabled><output for="adminCatGifts" data-setting-output="catWalkGifts">2</output></div>
               </div>

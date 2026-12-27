@@ -23,7 +23,11 @@
 // pressing anything; the more it trusts me and the more it has learnt, the more often and the more different. It is never a pile of buttons.
 // FINDING IT. Like "find my plants": a button goes to the cat I have claimed, it is on the garden's map as well.
 //
-// NEVER: hunger, illness, a cat that runs away or forgets, anything lost by staying
+// HUNGER (2026-12-27, by the user's wish). So many treats a day and it is full. Walking with me makes it hungry again, one treat's
+// worth at a time, and then it takes another; a new day begins hungry as well. That is all hunger is: a chance to give it something.
+// It is told by one line and its voice, and on its card in words. A hungry cat never suffers, asks for food again and again, or trusts me less.
+//
+// NEVER: a cat that suffers from hunger, illness, a cat that runs away or forgets, anything lost by staying
 // away; numbers, bars or levels of care or of happiness (only "it has learnt something new"); daily
 // tasks, time limits, rankings, real money; names somebody types; a cat of another member that
 // can be harmed or taken away. A cat has no mouth that smiles and no human face: what
@@ -113,7 +117,9 @@
 //        -> { ok, cat, reason, trusts, learnt, left, gift, fruits }      trusts: it has just come to trust me; learnt: the TRICK it has just learnt, or null; left: treats
 //                                  of that sort; gift: { fruits } | { treat: key } | { wear: key } | { thing: key } that a walk or a new trick has brought, or null
 //   of(owner) -> { ok, cat }       the cat at home in an atelier I may enter (without what only its owner is told)
-//   Cat { kind, mine, name, treats, pets, trusts, room, today: { treats, pets, plays, walks }, tricks: [key], out: bool, walks, own: [WEAR key], wear: {} }
+//   hungry(from) -> { ok, cat, reason }     I have walked cat.hungry steps with it since it last ate or grew hungrier: one off today.treats, if that is still from
+//   Cat { kind, mine, name, treats, pets, trusts, room, today: { treats, pets, plays, walks }, tricks: [key], out: bool, walks, own: [WEAR key], wear: {}, hungry }
+//                                  hungry: how many steps with me make it hungry for one more treat; 0: there is no such thing
 //                                  room: my atelier is large enough. need { treats, pets } and most { treats, pets, plays, walks } a day: as the site options have them now
 //   walked() is asked BEFORE out(false): the cat stays out and the next walk begins at once. A present I have already got comes as fruits instead
 //
@@ -123,6 +129,8 @@
 //   updates/0096_cat_walks.sql     switches catWalksEnabled and catWearEnabled on, once those screens are there
 //     cat_out notes when it set out · cat_walked() · cat_buy(p_key) · cat_wear(p_slot, p_key) · the things of THINGS in atelier_items
 //   updates/0102_cat_first_treats.sql     sets catFirstTreats to 3; cat_me and cat_claim give that many treats, once an account, and say so (first, may)
+//   updates/0117_cat_hungry.sql    sets catHungrySteps to 300; cat_hungry(p_from). The steps are counted by the page (js/hall-cat-life.js), the
+//                                  database only knows how long they take whoever runs, and that the cat is out
 //   A treat is taken out of the bag (hall_items_owned, slot 'cat') in the same transaction. What is over the day's number is
 //   refused with 'full' and NOT taken. A day is a day in Korea. A walk counts once the cat has been out for WALK seconds by the server's
 //   clock; every one counts for care (up to DAY.walks) and for GIFTS, but only the first DAY.gifts of a day bring fruits or a treat, for nobody can know whether somebody has
@@ -134,9 +142,10 @@
 // while their cat is out (write, read). Each browser works out where it walks from its owner's way, so it is near them everywhere but not always on the
 // same spot. Only a trick is a message ({ type: 'mate', do: key }, one, within my share). Everything that comes in is checked against the lists here.
 //
-// SITE OPTIONS   catsEnabled · catWalksEnabled · catWearEnabled false (the SQL switches them on) · catTreats 5 · catTreatsPerDay 3 · catWalkGifts 2 · catFirstTreats 0 (the SQL: 3)
+// SITE OPTIONS   catsEnabled · catWalksEnabled · catWearEnabled false (the SQL switches them on) · catTreats 5 · catTreatsPerDay 3 · catWalkGifts 2 · catFirstTreats 0 (the SQL: 3) · catHungrySteps 0 (the SQL: 300)
 //
 // TRYING IT OUT   ?mock&garden: no cat yet; &cat=new (none, and no treats: the first one brings some) · &first with any other &cat (it was claimed before there were any) · &cat=wild (claimed, one treat to go) · &cat=small (trusts me, the atelier too small) · &cat=mine · &cat=all (every trick, everything to wear) ·
+//                 &fullcat (mine is out with me and full) · &hungry=20 (so many steps instead of 300) · &nohungry (without 0117) ·
 //                 &course=<key> (that one is proposed, at once) · &nocats (the option is off)
 "use strict";
 (function (H) {
@@ -196,7 +205,9 @@
     ['mongsil', '몽실', 'Fluffy'], ['boksil', '복실', 'Fuzzy'], ['bangul', '방울', 'Bell'], ['banjjak', '반짝', 'Twinkle'], ['mumu', '무무', 'Mumu'], ['pipi', '피피', 'Pippi'], ['leo', '레오', 'Leo'], ['luna', '루나', 'Luna'],
     ['picasso', '피카소', 'Picasso'], ['monet', '모네', 'Monet'], ['palette', '팔레트', 'Palette'], ['crayon', '크레용', 'Crayon'],
   ].map(([key, ko, en]) => Object.freeze({ key, name: [ko, en] }));
-  const NEED = Object.freeze({ treats: 5, pets: 2 }), ROOM = Object.freeze({ level: 2 }), DAY = Object.freeze({ treats: 3, pets: 1, plays: 2, walks: 3, gifts: 2 }), WALK = 60, FAR = 14, STICKER = 2.6;
+  const NEED = Object.freeze({ treats: 5, pets: 2 }), ROOM = Object.freeze({ level: 2 }), DAY = Object.freeze({ treats: 3, pets: 1, plays: 2, walks: 3, gifts: 2 }), WALK = 60, STEPS = Object.freeze({ second: 1.9, metre: 1.64 }), FAR = 14, STICKER = 2.6;
+  // STEPS: how many the doll takes in a second of walking, and how many more for each metre (js/hall-doll.js, stride: two steps a turn).
+  // 5.8 a second at H.WALK, 8.1 at H.RUN; updates/0117_cat_hungry.sql reckons with 9 at most.
   const by = list => new Map(list.map(k => [k.key, k])), kinds = by(KINDS), tricks = by(TRICKS), names = by(NAMES), wears = by(WEAR), characters = by(CHARACTERS), courses = by(COURSES);
   const say = k => (k ? k.name[window.CURRENT_LANG === 'ko' ? 0 : 1] : '');
   // How far it trusts me, 0 … 1, from what it has been given: how near it lets me come and whether it comes itself.
@@ -212,6 +223,6 @@
     const name = names.has(cat.name) ? cat.name : '', worn = ['neck', 'head', 'back'].map(p => cat.wear && cat.wear[p]).filter(k => wears.has(k)).join('-');
     return cat.kind + (name || worn ? '.' + name : '') + (worn ? '.' + worn : '');
   }
-  H.catPlan = Object.freeze({ CHARACTERS, KINDS, TRICKS, MOODS, COURSES, EVENTS, NAMES, WEAR, THINGS, GIFTS, NEED, ROOM, DAY, WALK, FAR, STICKER,
+  H.catPlan = Object.freeze({ CHARACTERS, KINDS, TRICKS, MOODS, COURSES, EVENTS, NAMES, WEAR, THINGS, GIFTS, NEED, ROOM, DAY, WALK, STEPS, FAR, STICKER,
     kind: k => kinds.get(k) || null, trick: k => tricks.get(k) || null, name: k => names.get(k) || null, wear: k => wears.get(k) || null, character: k => characters.get(k) || null, course: k => courses.get(k) || null, say, trust, read, write });
 })(window.Hall = window.Hall || {});

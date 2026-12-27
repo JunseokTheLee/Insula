@@ -260,6 +260,9 @@ const T = {
   catTreatGoing: '{cat}에게 간식을 주러 가고 있어요', catTreatAte: '{cat}, 맛있게 먹어요 · {item}', catBagTo: '{name}에게 줄 간식을 눌러 주세요', catBagFull: '{name}, 오늘은 배가 불러요. 간식은 내일 또 주세요',
   catGuestFull: '{name}, 오늘 준 간식으로 배가 불러요. 내일 또 놀러 오세요', catGuestNot: '{name}, 지금은 간식을 먹을 수 없어요', catGuestGiven: '{name}, 간식을 보고 살며시 다가와요', catGuestCame: '놀러 온 분이 {name}에게 간식을 주었어요',
   catGuestOne: '{name}님이 간식을 주고 갔어요', catGuestTwo: '{a}님과 {b}님이 간식을 주고 갔어요', catGuestMany: '{a}님, {b}님과 다른 분들이 간식을 주고 갔어요',
+  catHungryWalk: '지금은 배가 불러요. 함께 조금 걸으면 다시 먹을 수 있어요 (약 {n}걸음)', catHungryOut: '지금은 배가 불러요. 함께 나가 조금 걸으면 다시 먹을 수 있어요 (약 {n}걸음)', catBagWalk: '{name}, {line}',
+  catHungryLess: '{name}, 걸었더니 배가 조금 꺼졌어요. 간식을 먹을 수 있어요', catHungryNow: '{name}, 많이 걸어서 배가 고파졌어요',
+  catHungry0: '배고파요', catHungry1: '조금 출출해요', catHungry2: '적당히 배불러요', catHungry3: '배불러요', catHungryHelp: '배가 부르면 함께 걸어 보세요. 걷다 보면 배가 꺼져서 간식을 또 먹을 수 있어요.',
   catFirstMay: '처음 찜하면 고양이 간식 {n}개를 드려요', catFirstClaimed: '간식 {n}개를 드렸어요. 하나 주어 볼까요?', catFirstCame: '고양이 간식 {n}개를 선물로 드렸어요',
   // ---- (cats end)
   hallCatSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',

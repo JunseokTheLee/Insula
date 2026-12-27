@@ -23,6 +23,7 @@
 //                               number of fruits, what it has learnt and what it has brought are told over its head, wait seconds from now
 //   life.waiting                the bubble is up, or a cat I have called is on its way: no moment for a card that comes by itself
 //   life.cheer(text, icon)      a word over its head for a moment
+//   life.steps      for trying it out: how many I have walked with it since it last ate or grew hungrier (HUNGER in js/hall-cat-plan.js)
 //   life.map() -> [{ zone, x, z, kind }]    for the map of the garden: the one I have claimed
 //   life.keep(above) -> { x, y, z, top } | null    for world.follow: the cat a card is about, or the buttons are for, is to be seen above them
 //   life.resume(n)              signed in and back: the card of the cat I was about to claim, its place in KINDS · life.strokes   the button to stroke one is up
@@ -54,7 +55,7 @@
     const says = pair => pair[window.CURRENT_LANG === 'ko' ? 0 : 1], pop = () => sound.play('pop', 0.7), away = c => (c ? Math.hypot(c.x - m.x, c.z - m.z) : 1e9);
     let cat = null, room = null, turn = 0, known = null;      // known: whose cat it is known of, if any
     const life = {
-      cat: null, get host() { return !!nearHost(); }, visitor, get on() { return on(); }, get chosen() { return picked ? mineHere() : null; }, get by() { return on() && !question && mineHere() && mates().near() ? mineHere() : null; }, get called() { return title(); }, unpick, get strokes() { return !b.pet.hidden; }, get waiting() { return !!question || !!awaited; }, resume, load, changed, heard, tap, offer, hint: () => null, find, whom, bag, ask, map, stroke, treat, play, cheer, keep, enter, leave, update, close, get isOpen() { return !!shown; },
+      cat: null, get host() { return !!nearHost(); }, visitor, get on() { return on(); }, get chosen() { return picked ? mineHere() : null; }, get by() { return on() && !question && mineHere() && mates().near() ? mineHere() : null; }, get called() { return title(); }, unpick, get strokes() { return !b.pet.hidden; }, get waiting() { return !!question || !!awaited; }, resume, load, changed, heard, tap, offer, hint: () => null, find, whom, bag, ask, map, stroke, treat, play, cheer, keep, enter, leave, update, close, get isOpen() { return !!shown; }, get steps() { return steps; },
     };
 
     // ---------- what is known of it ----------
@@ -70,7 +71,7 @@
       telling = false; if (D.first()) tellFirst();               // (it is somebody else by now)
     }
     function changed(next) {
-      const had = cat; known = me.id; life.cat = cat = next || null; const c = cats(), k = mates();
+      const had = cat; known = me.id; life.cat = cat = next || null; const c = cats(), k = mates(); if (cat) sated();
       if (c && c.mine) c.mine(cat); if (k && k.set) k.set(cat);
       if ((had && had.kind) !== (cat && cat.kind) || JSON.stringify(had && had.wear) !== JSON.stringify(cat && cat.wear)) portrait();
       if (shown && shown.redraw) { if (cat) shown.redraw(); else close(); }
@@ -83,6 +84,10 @@
     const it = () => mineHere() || claimed();
     // Why it takes no treat now, or null. The button for one stays all the same, pale, and says so when it is pressed: gone without a word it looked broken.
     const unfed = () => (full('treats') ? 'catLifeFull' : !stock().length ? 'catLifeNoTreat' : null);
+    const because = (why, key = why) => {
+      if (why !== 'catLifeFull' || !hungers()) return tr(key, { name: title() });
+      const line = tr(cat.out ? 'catHungryWalk' : 'catHungryOut', { n: left() }); return key === 'catBagFull' ? tr('catBagWalk', { name: title(), line }) : line;
+    };
     // A new day begins at midnight in Korea, on a page left open too (js/hall-cat-data.js counts the same way).
     const korea = () => Math.floor((Date.now() + 9 * 36e5) / 864e5); let day = korea();
     function newDay() { if (day === korea()) return; day = korea(); if (cat) { for (const k of Object.keys(cat.today)) cat.today[k] = 0; changed(cat); } }
@@ -138,7 +143,7 @@
       }; to(lay, null);
     }
     async function treat(key = null) {
-      if (!cat || busy || toss) return; if (full('treats')) { say(tr('catLifeFull'), 5); if (!key) check(() => { if (beside && beside === it() && !h.anyOpen()) treat(); }); return; }
+      if (!cat || busy || toss) return; if (full('treats')) { say(because('catLifeFull'), 5); if (!key) check(() => { if (beside && beside === it() && !h.anyOpen()) treat(); }); return; }
       const have = stock(); if (!have.length) { say(tr('catLifeNoTreat'), 5); return; }
       if (!key) { if (have.length > 1) { choose(have); return; } key = have[0].key; }
       const c = it(); if (!c) { find(); return; } if (c.eating) { say(tr('hallCatBusy')); return; }
@@ -148,7 +153,7 @@
       if (busy) return; busy = true; const mark = turn, r = await D.treat(key); busy = false;
       if (r.left != null && h.took) h.took(key, r.left);
       if (!r.ok) {
-        if (r.cat) changed(r.cat); say(tr(r.reason === 'full' ? 'catLifeFull' : r.reason === 'none' ? 'catLifeNoTreat' : 'hallCatSnackFailed'), 5);
+        if (r.cat) changed(r.cat); say(r.reason === 'full' ? because('catLifeFull') : tr(r.reason === 'none' ? 'catLifeNoTreat' : 'hallCatSnackFailed'), 5);
         // A lost answer: it may be gone all the same.
         if (r.reason === 'error' && h.took) { const l = await H.data.loadItems(); if (l) h.took(key, l.get(key) || 0); }
         return;
@@ -247,6 +252,37 @@
     }
     function show(key) { if (!mineHere()) { say(tr('catLifeShowFar', { name: title() }), 5); return; } to(() => { if (mates().trick(key) === false) tooBusy(); }); }
 
+    // ---------- walking makes it hungry again ----------
+    // HUNGER in js/hall-cat-plan.js. Counted are the steps my doll takes while mine is out with me, by the way it has really gone: nothing against a
+    // wall, through a door or up from a bench. They stay in this browser, for that treat of that day; only once there are enough of them is the database asked.
+    const STEPS = 'weavo.cat.steps', WITH = 5;     // m: it is with me (running, it falls behind a little)
+    let steps = 0, level = null, last = null, asking = false, rest = 0, noted = 0, news = 0;          // level: '<who> <day> <treats>' they are for · last: where I was, and when · rest: not to be asked before · news: until when it may still be told that it has grown hungrier
+    const hungers = () => !!cat && cat.mine && cat.hungry > 0 && !!P.STEPS, left = () => Math.max(10, Math.ceil((cat.hungry - steps) / 10) * 10);
+    const levelNow = () => (hungers() && cat.today.treats > 0 ? `${me.id} ${korea()} ${cat.today.treats}` : '');
+    function keepSteps() { noted = steps; try { if (level) localStorage.setItem(STEPS, `${level} ${Math.floor(steps)}`); else localStorage.removeItem(STEPS); } catch (e) { /* private mode: for this visit */ } }
+    // It has eaten, or it is another day: from the beginning. What this browser remembers is taken up when I come back.
+    function sated() {
+      const at = levelNow(); if (at === level) return; const first = level === null; level = at; steps = 0;
+      if (first && at) try { const kept = localStorage.getItem(STEPS) || ''; if (kept.startsWith(`${at} `)) steps = Math.min(cat.hungry, Math.max(0, Number(kept.slice(at.length + 1)) || 0)); } catch (e) { /* as above */ }
+      keepSteps();
+    }
+    function stride() {
+      const t = now(), was = last, k = mates(); last = { x: m.x, z: m.z, t }; if (!level || !cat.out || !was || !m.walking || h.moving()) return;
+      const dt = Math.min(0.25, (t - was.t) / 1000), d = Math.hypot(m.x - was.x, m.z - was.z), v = d / Math.max(0.001, dt); if (v < 0.3 || v > 2 * H.RUN || !k || !k.mine || !(k.apart < WITH)) return;
+      steps = Math.min(cat.hungry, steps + P.STEPS.second * dt + P.STEPS.metre * d); if (steps - noted > 20) keepSteps(); if (steps >= cat.hungry) digest();
+    }
+    async function digest() {
+      if (asking || now() < rest || busy) return; asking = true; keepSteps(); const by = me.id, r = await D.hungry(cat.today.treats); asking = false; if (by !== me.id) return;
+      if (r.ok) { changed(r.cat); news = now() + 25000; return; }
+      if (r.cat && r.reason !== 'error') changed(r.cat); rest = now() + (r.reason === 'busy' ? 4000 : r.reason === 'off' ? 6e5 : 20000);
+    }
+    // One line and its voice, once nothing else goes on; if that takes too long, not at all.
+    function tellHungry() {
+      if (now() > news || !hungers() || full('treats')) { news = 0; return; } if (!h.ready() || h.anyOpen() || h.moving() || word || words.length || toss) return; news = 0;
+      const k = mates(); if (k && k.mood) k.mood(cat.today.treats ? 'glad' : 'excited'); sound.play('meow', 0.8, cat.kind); say(tr(cat.today.treats ? 'catHungryLess' : 'catHungryNow', { name: title() }), 6);
+    }
+    const belly = () => { const n = cat.today.treats; return tr(!n ? 'catHungry0' : full('treats') ? 'catHungry3' : n / cat.most.treats < 0.5 ? 'catHungry1' : 'catHungry2'); };
+
     // ---------- finding it, calling it ----------
     let seeking = null, marked = null, idle = 0;             // seeking: { room, at } where I am being taken to · marked: seconds the mark over it still stays · idle: I have thought better of it
     const zoneOf = r => (r && H.gardenPlan ? H.gardenPlan.zoneOf(r.id) : 0);
@@ -268,7 +304,7 @@
     function whom() {
       const host = hosted(); if (host && (nearHost() || !it())) return { host, line: D.fed(host.id) ? tr('catGuestFull', { name: called(host) }) : tr('catBagTo', { name: called(host) }) };
       const own = it(), other = feeds() ? nearestStrange() : null, d = own ? away(own) : 1e9, first = other && (!own || full('treats') || (away(other) < BESIDE && away(other) < d));
-      return first ? { cat: other, line: tr('catBagTo', { name: breed(other) }) } : own ? { own, line: tr(full('treats') ? 'catBagFull' : 'catBagTo', { name: title() }) } : null;
+      return first ? { cat: other, line: tr('catBagTo', { name: breed(other) }) } : own ? { own, line: full('treats') ? because('catLifeFull', 'catBagFull') : tr('catBagTo', { name: title() }) } : null;
     }
     function bag(key, to = whom()) {
       if (!to) say(tr('hallCatNone'), 5); else if (to.host) treatHost(key); else if (to.own) treat(key); else treatStrange(to.cat, key);
@@ -431,7 +467,7 @@
       const why = unfed(), k = button({ cls, icon: 'cookie', text: tr('catLifeTreat') }, why ? () => { if (!shown) return; pop(); shown.why = why; tellWhy(line, why); check(() => {}); } : chosen(() => treat())); if (why) pale(k, true);
       line.setAttribute('role', 'status'); if (why && shown && shown.why === why) tellWhy(line, why); return k;
     }
-    function tellWhy(line, why) { line.classList.remove('again'); void line.offsetWidth; line.classList.add('again'); line.replaceChildren(icon('cookie'), make('span', '', tr(why))); }
+    function tellWhy(line, why) { line.classList.remove('again'); void line.offsetWidth; line.classList.add('again'); line.replaceChildren(icon('cookie'), make('span', '', because(why))); }
     const blank = () => make('p', 'hallct-note hallct-why');
 
     // One nobody has made friends with yet, as far as I am concerned.
@@ -502,7 +538,7 @@
         for (const t of l) box.append(button({ cls: `h-tab ${sort}`, text: P.say(t) }, chosen(() => show(t.key)))); can.append(box);
       }
       can.append(make('p', 'hallct-soft', tr(!learnt.length ? 'catLifeCanNone' : here ? 'catLifeCanTap' : 'catLifeCanFar')));
-      open('mine', title(), own, top(cat.kind, dressed(cat), wants && wants.line ? tr('catLifeWish', { line: wants.line }) : tr(here ? 'catLifeWithMe' : 'catLifeAtHome'), P.say(P.kind(cat.kind))), act, visits(), care, care && line, can, row(button({ cls: 'h-btn small soft', icon: 'pencil', text: tr('catLifeRename') }, () => { pop(); names(); })));
+      open('mine', title(), own, top(cat.kind, dressed(cat), wants && wants.line ? tr('catLifeWish', { line: wants.line }) : tr(here ? 'catLifeWithMe' : 'catLifeAtHome'), P.say(P.kind(cat.kind))), act, hungers() && note(belly(), 'cookie'), visits(), care, care && line, can, row(button({ cls: 'h-btn small soft', icon: 'pencil', text: tr('catLifeRename') }, () => { pop(); names(); })));
     }
 
     // ---------- which treat ----------
@@ -555,9 +591,9 @@
       const s = seeking; seeking = null; if (s && to && to.id === s.room && now() - s.at < 20000) setTimeout(() => { if (at !== turn || h.anyOpen()) return; if (!cat) say(tr('catLifeNone'), 7); else if (!cat.mine) lead(); }, 900);
       if (on()) faceNow();
     }
-    function leave() { turn++; room = null; toss = beside = awaited = null; unpick(); endMark(); answer(false); if (word) { word = null; cheerEl.classList.remove('on'); } for (const k of Object.values(b)) k.hidden = true; }
+    function leave() { turn++; room = null; last = null; toss = beside = awaited = null; unpick(); endMark(); answer(false); if (word) { word = null; cheerEl.classList.remove('on'); } for (const k of Object.values(b)) k.hidden = true; }
     function update(dt) {
-      if (!on()) return; if (picked || coming) stay(); if ((look -= dt) <= 0) { look = 0.25; newDay(); faceNow(); }
+      if (!on()) return; stride(); if (news) tellHungry(); if (picked || coming) stay(); if ((look -= dt) <= 0) { look = 0.25; newDay(); faceNow(); }
       if (toss) hand(); if (awaited) arrived(); if (word) placeWord(dt); else if (words.length) nextWord(); if (question) placeAsk(dt); if (marked != null) placeMark(dt);
     }
     return life;
