@@ -404,7 +404,7 @@ const T = {
   hallGuideAgain: 'Show me the hall again', hallGuideAgainGarden: 'Show me the garden again',
   // [/hall: being shown around]
   // [atelier photo] js/hall-atelier-photo.js
-  atelierPhotoTake: 'Take a photo', atelierPhotoPoses: 'Choose a pose', atelierPose_stand: 'Stand', atelierPose_wave: 'Wave', atelierPose_cheer: 'Hooray', atelierPose_shy: 'Shy', atelierPose_sit: 'Sit',
+  atelierPhotoTake: 'Take a photo', atelierPhotoPoses: 'Choose a pose', atelierPhotoCat: 'With my cat', atelierPose_stand: 'Stand', atelierPose_wave: 'Wave', atelierPose_cheer: 'Hooray', atelierPose_shy: 'Shy', atelierPose_sit: 'Sit',
   atelierPhotoShutter: 'Click: take the photo', atelierPhotoNear: 'Closer', atelierPhotoFar: 'Farther away', atelierPhotoHang: 'Hang it up', atelierPhotoAgain: 'Take another', atelierPhotoStop: 'Never mind',
   atelierPhotoTell: 'Once it hangs on the wall, everybody who comes here can see your name and the date.', atelierPhotoHanging: 'Hanging it up…', atelierPhotoHung: 'Your photo is on the wall',
   atelierPhotoFailedTake: 'The photo did not come out. Please try again in a moment', atelierPhotoFailed: 'The photo could not be hung up. Please try again in a moment.', atelierPhotoSignin: 'Sign in to take a photo and hang it on the wall.',

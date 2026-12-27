@@ -19,6 +19,9 @@
 //   'hold' and 'lap'               whoever holds it writes body.at every frame, after doll.update(): Object.assign(body.at,
 //                                  doll.nest('arms' | 'lap')); doll.cradle(…) puts the arms round it (js/hall-doll.js)
 //   body.rest('eat')               a treat 0.35 m before it: 0.7 s of sniffing, then a bite every 0.55 s until the next rest
+//   create({ THREE, kind, posed: true })          one that keeps still for a photograph (js/hall-atelier-still.js): the same picture for everybody, every
+//                                  time. Of the above it has root, at, look (its head turns there at once), wear, update, dispose; and
+//   body.pose(name, now)           'sit' | 'stand' | 'held' (in somebody's arms) | 'lap', taken up in 0.3 s, or now
 //   Hall.catBody.picture(kind, size, wear) -> canvas      empty at first; canvas.ready: a promise, once it is drawn
 //   Hall.catBody.ready(THREE, kind) -> Promise    its coat and its shape beforehand, in portions of a few ms: await it, then create()
 //   Hall.catBody.warm(THREE, kind) makes a kind ready before it is seen: its coat takes a moment to paint
@@ -883,7 +886,10 @@
   const EXTRA = ['roll', 'up', 'side', 'ahead', 'turn'], NONE = { roll: 0, up: 0, side: 0, ahead: 0, turn: 0 };      // of the whole cat: rolled on its side (radians); m it is off the floor and beside its place; radians round
   let born = 0;
 
-  function create({ THREE, kind }) {
+  // How it holds still for a photograph: awake, and pleased with whoever it stands beside.
+  const STILL = { __proto__: null, sit: POSES.sit, stand: POSES.glad, held: POSES.held, lap: { ...POSES.loaf, tyaw: 0.6 } };
+
+  function create({ THREE, kind, posed = false }) {
     const made = warm(THREE, kind), { S, k: look } = made, P = puppetOf(THREE), { pose, more, blink } = P, seed = 977 * (hash(made.key + '|' + born++) % 9973 + 1), side = seed & 1 ? 1 : -1;
     const root = new THREE.Group(), tip = new THREE.Group(), mesh = new THREE.SkinnedMesh(made.near, made.material), shade = H.blob(THREE, 0.44 * look.girth[0], 0.62 * look.long, 0.8);
     const bones = made.rest.map(r => { const b = new THREE.Bone(); b.position.set(...r); b.updateMatrix(); b.matrixAutoUpdate = false; mesh.add(b); return b; });
@@ -1015,8 +1021,22 @@
       if (!act) shown = false;
     }
 
+    // ---------- for a photograph ----------
+    // Nothing left to chance: no breath, no blink, and its head where it looks.
+    let stance = posed ? { name: 'sit', k: 1 } : null;
+    function still(dt) {
+      const s = stance; become(pose, STILL[s.name]); pose.eye = 1; more.breath = more.earL = more.earR = more.flick = 0; shade.visible = s.name === 'sit' || s.name === 'stand';
+      if (eyes) {
+        const body = at.yaw + pose.twist + pose.bend / 2, d = Math.hypot(eyes.x - at.x, eyes.z - at.z); pose.hroll *= 0.3;
+        pose.hyaw = clamp(turnTo(d < 0.05 ? body : heading(at.x, at.z, eyes.x, eyes.z), body), -1.1, 1.1); pose.hpitch = clamp(Math.atan2(eyes.y - at.y - pose.y - 0.15, Math.max(0.25, d)), -0.6, 0.55) * 0.8;
+      }
+      if (s.k < 1) { s.k = Math.min(1, s.k + dt / 0.3); const k = smooth(s.k); for (const n of FIELDS) now[n] = old[n] + (pose[n] - old[n]) * k; for (let i = 0; i < 16; i++) now.f[i] = old.f[i] + (pose.f[i] - old.f[i]) * k; } else become(now, pose);
+      draw();
+    }
+
     // ---------- every frame ----------
     function update(dt, clock, away = 0) {
+      if (stance) { still(clamp(dt || 0, 0, 0.1)); return; }
       dt = clamp(Number.isFinite(dt) ? dt : 0.016, 0, 0.5); t += dt; due += dt; far = away > ((H.catPlan && H.catPlan.FAR) || 14);
       const plain = away > NEARBY + (rough ? 0 : 0.6); if (plain !== rough) { rough = plain; mesh.geometry = rough ? bare.far : bare.near; }
       if (!hop) { root.position.set(at.x, at.y, at.z); root.rotation.y = at.yaw + ext.turn; } if (far && due < 0.11 && !hop) return;
@@ -1041,6 +1061,7 @@
       kind: made.key, root, group: root, at, onSound: null, get state() { return state; }, get busy() { return !!(hop || act); },
       go(v) { speed = Math.max(0, Number(v) || 0); }, rest, jump,
       play, mood, stop() { if (act) finish(true); },
+      pose(name, quick = false) { if (!stance || !STILL[name] || (name === stance.name && (stance.k === 1 || !quick))) return; change(1); stance = { name, k: quick ? 1 : 0 }; },
       // Resolved once it can be seen. wear.patches: its owner's (look.patches), for the scarf made of them.
       wear(things) {
         const w = things || {}, key = [w.neck, w.head, w.back, w.neck === 'artscarf' ? (w.patches || []).join() : ''].join('|'); if (key === worn) return dress ? dress.ready : Promise.resolve();
