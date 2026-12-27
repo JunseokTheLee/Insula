@@ -421,7 +421,7 @@
       get busy() { return !!pouring || !!trip || (!!zone && ((!!life && !!life.lively) || (!!ring && !!ring.lively))); }, get isOpen() { return (!!ui && ui.isOpen) || (!!map && map.isOpen); }, get map() { return map; },
       close() { card = null; if (ui) ui.card(null); if (map) map.close(); },
       hint() { return !zone ? null : pouring ? tr('gardenHintPour') : planting ? tr(village() ? (first ? 'lotHintFirst' : 'lotHintPlant') : first ? 'gardenHintFirst' : 'gardenHintPlant') : tr(paint.full && !(village() && !myLot()) ? 'gardenHintFull' : 'gardenHint'); },
-      update(dt) { if (!zone) return; homeward(); plants.update(dt, { me: actors.me, camera: world.camera }); if (life) life.update(dt, { camera: world.camera, wall: Date.now() }); if (ring) ring.update(dt, { camera: world.camera, wall: Date.now() }); if (bears) bears.update(dt); mark(dt); if (map && map.isOpen) map.me(actors.me); if (beheld && (actors.me.walking || actors.me.seat || actors.me.path || world.far !== beheld.far)) beheld = null; },
+      update(dt) { if (!zone) return; homeward(); plants.update(dt, { me: actors.me, camera: world.camera }); if (life) life.update(dt, { camera: world.camera, wall: Date.now() }); if (ring) ring.update(dt, { camera: world.camera, wall: Date.now() }); if (bears) bears.update(dt); mark(dt); if (map && map.isOpen) map.me(actors.me); if (beheld && (actors.me.walking || actors.me.seat || actors.me.path || world.far !== beheld.far || Math.hypot(actors.me.x - beheld.x, actors.me.z - beheld.z) > 4)) beheld = null; },
       resume,
     };
   }
