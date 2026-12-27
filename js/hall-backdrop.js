@@ -278,6 +278,7 @@
 
   // ==================== the room that stands ====================
   function live({ THREE, world }) {
+    if (world.photo.full) world.photo.full();
     const plants = still(world, 'plants'), land = world.photo.plan && world.photo.plan.land; if (plants && plants.settle) plants.settle(); if (land && land.heaps && land.heaps.settle) land.heaps.settle();
     return stageOf({ THREE, world, leaving() { world.photo.back(); } });
   }

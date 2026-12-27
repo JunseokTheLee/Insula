@@ -397,7 +397,7 @@
     const { own, ownMat, pair } = T, made = [], time = { value: 0 }, r = rng(4242);
     const add = (mesh, group = root) => { group.add(mesh); return mesh; };
     const shader = (kind, options) => { const m = ownMat(kind, new THREE.ShaderMaterial(options)); made.push(m); return m; };
-    let gone = false; const xmas = p.pots.find(k => k.kind === 'xmas'), bed = p.pots.find(k => k.kind === 'bed'), zone = G.zoneOf(p.room.id) || 1, facade = frontOf(zone), { site, lines, offPath, offBed } = groundOf(zone), solid = p.fixed || p.blocks;
+    let gone = false; const fewer = [], xmas = p.pots.find(k => k.kind === 'xmas'), bed = p.pots.find(k => k.kind === 'bed'), zone = G.zoneOf(p.room.id) || 1, facade = frontOf(zone), { site, lines, offPath, offBed } = groundOf(zone), solid = p.fixed || p.blocks;
 
     // ---------- the ground ----------
     // The chart: r how far inside a path, g how far inside a bed, b how sunny, a how much light reaches it.
@@ -423,7 +423,7 @@
     }
     // Brushwork that repeats: r blades of grass, g grains and pebbles, b soft clouds. It is painted once: always the same one.
     // (no CanvasTexture: js/hall-world.js empties the canvas of such a one when the room is closed)
-    function brush() { const like = T.texture(painted || (painted = paintBrush())), t = own(new THREE.Texture(painted)); t.anisotropy = like.anisotropy; t.needsUpdate = true; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; }
+    function brush() { const like = T.texture(painted || (painted = paintBrush())), t = own(new THREE.Texture(painted)); t.anisotropy = like.anisotropy; t.needsUpdate = true; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return T.lying ? T.lying(t) : t; }
     function paintBrush() {
       const N = 512, c = canvas(N, N), g = c.getContext('2d', { willReadFrequently: true }), q = rng(8);
       const wrap = (x, y, m, f) => { for (const a of [-N, 0, N]) for (const b of [-N, 0, N]) if (x + a > -m && x + a < N + m && y + b > -m && y + b < N + m) { g.save(); g.translate(x + a, y + b); f(); g.restore(); } };
@@ -492,24 +492,24 @@
     // The picture of sea and sky (js/hall-window.js) stands once round the horizon, four times over; the strip of land in
     // front, straight ahead. Degrees, not metres: however far one walks, the sea stays far away.
     // The painted clouds go by with the wind, melting here and gathering there; where one of the clouds that change their
-    // shape floats (js/hall-clouds.js) they give way to clear sky. At times a ship or a diver: js/hall-ships.js.
-    const Ships = H.ships, Sky = H.skyPaint || null, boats = Ships ? Ships.create({ THREE, reach: [-46, 46], clear: 6, low: [0.95, 1.6], size: 5.2, speed: 0.95, first: 9 }) : null, heaps = H.clouds ? H.clouds.create({ THREE, brush: strokes, time, reduced, shader, own, mood }) : null;
+    // shape floats (js/hall-clouds.js) they give way to clear sky. thin: for a phone that cannot keep up (js/hall-pace.js) they only go by. At times a ship or a diver: js/hall-ships.js.
+    const Ships = H.ships, Sky = H.skyPaint || null, boats = Ships ? Ships.create({ THREE, reach: [-46, 46], clear: 6, low: [0.95, 1.6], size: 5.2, speed: 0.95, first: 9 }) : null, thin = { value: (T.spare && T.spare.thin) || 0 }, heaps = H.clouds ? H.clouds.create({ THREE, brush: strokes, time, reduced, shader, own, mood, thin }) : null;
     const GAPS = heaps ? heaps.spots.length : 0;
     const blank = () => { const t = own(new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1)); t.needsUpdate = true; return t; };
     const sky = shader('garden sky', {
-      uniforms: { sea: { value: blank() }, land: { value: blank() }, here: { value: 0 }, coast: { value: 0 }, brush: { value: strokes }, ...(GAPS && { gaps: { value: heaps.spots } }), ...(boats && boats.uniforms), ...mood, time }, side: THREE.BackSide, depthWrite: false,
+      uniforms: { sea: { value: blank() }, land: { value: blank() }, here: { value: 0 }, coast: { value: 0 }, brush: { value: strokes }, ...(GAPS && { gaps: { value: heaps.spots } }), ...(boats && boats.uniforms), ...mood, time, thin }, side: THREE.BackSide, depthWrite: false,
       vertexShader: 'varying vec3 way; void main() { way = position; vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position = vec4(p.xy, p.w * .99999, p.w); }',
-      fragmentShader: `uniform sampler2D sea, land, brush; uniform float here, coast, time; varying vec3 way; ${GAPS ? `uniform vec4 gaps[${GAPS}];` : ''}
+      fragmentShader: `uniform sampler2D sea, land, brush; uniform float here, coast, time, thin; varying vec3 way; ${GAPS ? `uniform vec4 gaps[${GAPS}];` : ''}
         ${Ships ? Ships.GLSL : 'vec4 aShip(vec2 at, float time) { return vec4(0.); }'}
         ${Sky ? Sky.GLSL : ''}
         void main() {
           vec3 d = normalize(way); float az = degrees(atan(d.x, -d.z)), up = degrees(asin(clamp(d.y, -1., 1.))), down = max(-up, 0.), row = 7. * log(down * .06 + .12);
           vec3 high = vec3(.27, .60, .93), low = vec3(.71, .89, .98), deep = vec3(.16, .55, .80), shoal = vec3(.36, .82, .84);
           vec3 col = up > 0. ? mix(low, high, smoothstep(0., 46., up)) : mix(deep, shoal, smoothstep(0., 24., down));
-          vec2 puff = up > 0. ? vec2(texture2D(brush, vec2(az / 90. + time * .0011, up / 60.)).b, texture2D(brush, vec2(az / 90. - time * .0009, up / 60. + .43)).b) - .5 : vec2(0.);
+          vec2 puff = up > 0. && thin < 1. ? (vec2(texture2D(brush, vec2(az / 90. + time * .0011, up / 60.)).b, texture2D(brush, vec2(az / 90. - time * .0009, up / 60. + .43)).b) - .5) * (1. - thin) : vec2(0.);
           vec2 q = vec2((az + 24.) / 90. + (up > 0. ? time * .0022 + puff.x * .034 : sin(row * 1.7 + time * .6 + az * .35) * .0009 * (1. + down * .2)), up > 0. ? 760. - up * 17.07 + puff.y * 58. * smoothstep(1., 9., up) : 760. + min(down * 17.07 + sin(az * .8 + row * 1.3 - time * .8) * .35 * min(down, 6.), 440.));
           vec3 pic = texture2D(sea, vec2(q.x, 1. - clamp(q.y, 1., 1207.) / 1208.)).rgb; if (up < 0.) pic *= 1. + .07 * sin(row * 2.4 + time * .8 + 1.6 * sin(az * .3 + time * .23));
-          if (up > 0.) {
+          if (up > 0. && thin < 1.) {
             // The painting's own blue, without its clouds; then how much of a cloud there is here, and how much of it stays.
             vec3 blue = mix(vec3(.53, .84, 1.), mix(vec3(.45, .775, .97), mix(vec3(.28, .645, .955), vec3(.205, .575, .93), smoothstep(22., 44., up)), smoothstep(9., 22., up)), smoothstep(0., 9., up)) * (1. + (texture2D(brush, mat2(.94, .34, -.34, .94) * vec2(az * .011, up * .045)).b - .5) * .16);
             float gone = smoothstep(.54, .80, texture2D(brush, vec2(az / 180. + time * .0016, up / 104. + time * .0005)).b) * smoothstep(5., 9., up);
@@ -675,7 +675,7 @@
       for (const b of site.BEDS) for (let j = 0; j < 34; j++) { const t = r() * TAU, k = 1.03 + r() * 0.12, x = b.x + Math.cos(t) * G.BED.rx * k, z = b.z + Math.sin(t) * G.BED.rz * k; if (offPath(x, z) > 0) tuft(x, z, 1.05); }
       for (let j = 0; j < 190; j++) { const s = r() < 0.5 ? -1 : 1, e = r() * 0.4 + 0.05, side = r() < 0.5, x = side ? s * (W / 2 - e) : (r() - 0.5) * W, z = side ? (r() - 0.5) * D : s * (D / 2 - e); if (clear(x, z, 0.1)) tuft(x, z, 1.35); }
       for (let j = 0; j < 1500 && list.length < 1000; j++) { const x = (r() - 0.5) * (W - 0.6), z = (r() - 0.5) * (D - 0.6); if (noise(x * 0.7 + 3, z * 0.7) + r() * 0.5 > 0.62 && clear(x, z, 0.05)) tuft(x, z, 1); }
-      many(strand(blades), sway, list);
+      const grown = many(strand(blades), sway, list); if (H.pace) fewer.push(H.pace.sparse(grown, 0.5));
 
       // A daisy of six petals on its stalk; the petals take the colour of each, the middle stays yellow.
       const f = [[[[-0.05, 0, 0], [0.05, 0, 0], [0, 1, 0]], [0x86b84e, 0x86b84e, 0x9ccb5c], 0]];
@@ -684,7 +684,7 @@
       const wild = [], TINT = [0xffffff, 0xffffff, 0xfff6e0, 0xffc4dc, 0xffe07a, 0xd9c6f7];
       for (let j = 0; j < 46; j++) { const x0 = (r() - 0.5) * (W - 2), z0 = (r() - 0.5) * (D - 2), c = TINT[Math.floor(r() * 6)]; for (let i = 0; i < 4; i++) { const x = x0 + (r() - 0.5) * 1.1, z = z0 + (r() - 0.5) * 1.1, q = 0.13 + r() * 0.05; if (Math.abs(x) < W / 2 - 0.3 && Math.abs(z) < D / 2 - 0.3 && clear(x, z, 0.12)) wild.push({ x, z, ry: r() * 6, rx: (r() - 0.5) * 0.5, rz: (r() - 0.5) * 0.5, s: [q, q, q], c }); } }
       // The bed in the middle: Jeju's yellow rape flowers.
-      if (bed) for (let j = 0; j < 58; j++) { const t = j * 2.39996, q = Math.sqrt((j + 0.5) / 58) * 0.72, y = 0.12 + 0.36 * Math.sqrt(1 - (q / 0.8) ** 2); wild.push({ x: Math.cos(t) * q, y, z: Math.sin(t) * q, ry: j, rx: Math.sin(t) * 0.5, rz: -Math.cos(t) * 0.5, s: [0.17, 0.15 + r() * 0.07, 0.17], c: j % 9 === 4 ? 0xffffff : j % 2 ? 0xffd93b : 0xffc82e }); }
+      if (bed) for (let j = 0; j < 58; j++) { const t = j * 2.39996, q = Math.sqrt((j + 0.5) / 58) * 0.72, y = 0.12 + 0.36 * Math.sqrt(1 - (q / 0.8) ** 2); wild.push({ x: Math.cos(t) * q, y, z: Math.sin(t) * q, ry: j, rx: Math.sin(t) * 0.5, rz: -Math.cos(t) * 0.5, s: [0.17, 0.15 + r() * 0.07, 0.17], c: j % 9 === 4 ? 0xffffff : j % 2 ? 0xffd93b : 0xffc82e, stays: true }); }
       // On the village's meadows they stand together in drifts, each of its own colour: on the first day, when nobody lives here yet, they
       // are what makes it a place to come to. One walks through them, and none is on a lot.
       if (p.lots) {
@@ -696,8 +696,8 @@
         }
       }
       // Round the village's well, too.
-      for (const k of p.pots) if (k.kind === 'well') for (let j = 0; j < 40; j++) { const t = j * 2.39996, q = k.r + 0.02 + r() * 0.14, x = k.x + Math.cos(t) * q, z = k.z + Math.sin(t) * q; if (p.pots.some(o => o.kind === 'jar' && Math.hypot(o.x - x, o.z - z) < 0.36)) continue; wild.push({ x, y: -0.04, z, ry: j, rx: Math.sin(t) * 0.3, rz: -Math.cos(t) * 0.3, s: [0.15, 0.15 + r() * 0.09, 0.15], c: j % 7 === 3 ? 0xffffff : j % 2 ? 0xffd93b : 0xffc82e }); }
-      many(strand(f), sway, wild);
+      for (const k of p.pots) if (k.kind === 'well') for (let j = 0; j < 40; j++) { const t = j * 2.39996, q = k.r + 0.02 + r() * 0.14, x = k.x + Math.cos(t) * q, z = k.z + Math.sin(t) * q; if (p.pots.some(o => o.kind === 'jar' && Math.hypot(o.x - x, o.z - z) < 0.36)) continue; wild.push({ x, y: -0.04, z, ry: j, rx: Math.sin(t) * 0.3, rz: -Math.cos(t) * 0.3, s: [0.15, 0.15 + r() * 0.09, 0.15], c: j % 7 === 3 ? 0xffffff : j % 2 ? 0xffd93b : 0xffc82e, stays: true }); }
+      const flowers = many(strand(f), sway, wild); if (H.pace) fewer.push(H.pace.sparse(flowers, 0.5, i => !!wild[i].stays));
     }
 
     // ---------- what is built ----------
@@ -881,6 +881,7 @@
     const room = (x, z, f, mx, mz) => { const a = f.x > 0 ? (x + mx) / f.x : f.x < 0 ? (x - mx) / f.x : Infinity, b = f.z > 0 ? (z + mz) / f.z : f.z < 0 ? (z - mz) / f.z : Infinity; return Math.max(0, Math.min(a, b)); };
     function within(x, z, f, d) { return Math.min(d, Math.max(room(x, z, f, W / 2 - 0.5, D / 2 - 0.5), Math.min(d * 0.92, room(x, z, f, W / 2 + VERGE, D / 2 + VERGE)))); }
     function update(dt, camera, me) {
+      if (T.spare) { thin.value = T.spare.thin; for (const f of fewer) f(T.spare.less); }       // js/hall-pace.js
       if (tree) tree.update(me);
       if (!reduced) { const t = Math.min(dt || 0, 0.1); time.value += t; if (boats) boats.update(t); } if (heaps) heaps.update(Math.min(dt || 0, 0.1), camera);
       if (marks && seen.value !== +shown) { seen.value = reduced ? +shown : clamp(seen.value + (shown ? dt : -dt) / 0.35, 0, 1); if (!seen.value) marks.soil.visible = marks.star.visible = false; }
