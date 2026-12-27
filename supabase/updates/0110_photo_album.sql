@@ -61,7 +61,7 @@ create table if not exists public.photo_album (
   by_id       uuid not null references auth.users(id) on delete cascade,
   root_id     bigint,
   ticket      uuid,
-  scene       jsonb check (octet_length(scene::text) <= 8192),
+  scene       jsonb check (octet_length(scene::text) <= 12288),
   at          timestamptz not null default now(),
   got_at      timestamptz not null default now(),
   by_atelier  boolean not null default false,
@@ -113,7 +113,11 @@ as $fn$
 $fn$;
 revoke execute on function public.photo_member(uuid) from public, anon, authenticated;
 
--- Only numbers, true/false, null, ids, colours and short keys, not too deep.
+-- Only numbers, true/false, null, ids, colours and short keys, not too deep. The bytes
+-- are counted as the browser counts them: jsonb writes a space after every comma and
+-- colon, a third more for a garden in full flower. (Nothing that is let through has any.)
+-- A plant's colours are packed three to a number (js/hall-backdrop.js), up to 2^48: a number
+-- may be as large as a browser can count exactly, 2^53 - 1.
 create or replace function public.photo_plain(p_value jsonb, p_bytes integer)
 returns boolean
 language sql
@@ -121,13 +125,13 @@ immutable
 set search_path = public
 as $fn$
   select p_value is not null
-    and octet_length(p_value::text) <= p_bytes
+    and octet_length(replace(p_value::text, ' ', '')) <= p_bytes
     and not jsonb_path_exists(p_value, 'strict $.**{9 to last}')
     and not exists (
       select 1 from jsonb_path_query(p_value, 'strict $.**') as x(v)
       where case jsonb_typeof(x.v)
         when 'string' then (x.v #>> '{}') !~ '^([a-z][a-z0-9_]{0,31}|[a-z]{1,12}-[0-9]{1,4}|#[0-9a-f]{6}|[0-9]{1,16}([.][0-9]{1,4}){0,3}|[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})$'
-        when 'number' then abs((x.v #>> '{}')::numeric) > 1e13
+        when 'number' then abs((x.v #>> '{}')::numeric) > 9007199254740991
         when 'object' then exists (select 1 from jsonb_object_keys(x.v) k where k !~ '^[A-Za-z0-9_]{1,24}$')
         else false end);
 $fn$;
@@ -155,7 +159,7 @@ declare
   v_cat    jsonb;
   v_scene  jsonb;
 begin
-  if p_scene is null or jsonb_typeof(p_scene) <> 'object' or octet_length(p_scene::text) > 6144 then
+  if p_scene is null or jsonb_typeof(p_scene) <> 'object' or octet_length(p_scene::text) > 10240 then
     return null;
   end if;
   if v_two then
@@ -238,7 +242,7 @@ begin
   if coalesce(p_scene ->> 'pose', '') not in ('stand', 'wave', 'cheer', 'shy', 'sit')
      or jsonb_typeof(v_scene -> 'x') <> 'number' or jsonb_typeof(v_scene -> 'z') <> 'number' or jsonb_typeof(v_scene -> 'yaw') <> 'number'
      or exists (select 1 from jsonb_each(v_scene -> 'camera') k where jsonb_typeof(k.value) <> 'number')
-     or octet_length(v_scene::text) > 8192 then
+     or octet_length(v_scene::text) > 12288 then
     return null;
   end if;
   return v_scene;
