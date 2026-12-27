@@ -358,7 +358,7 @@
     let raised = false; function raise() { for (const step of raising()); }        // eslint-disable-line no-unused-vars
     function* raising() { if (raised) return; raised = true; const all = []; for (let i = 0; i < lots.length; i++) { for (const part of ['fence', 'steps']) stands[i][part] = chosen[i][part] || null; all.push(made(i)); yield; } const need = all.map(sizeOf); widen([0, 1].map(k => Math.max(...need.map(n => n[k])))); all.forEach((to, i) => put(i, to)); edges.visible = true; }
     const canvas = H.util.canvas(SHEET.w, SHEET.h), g = canvas.getContext('2d'), map = T.own(T.texture(canvas)); let gone = false; map.addEventListener('dispose', () => { gone = true; });
-    const num = x => x.toFixed(3), beds = SPOTS.map(([size, u, d]) => `bed = min(bed, length(vec2(${num(u)}, ${num(d)}) - at.xy) - ${size === 'flower' ? '.33' : '.42'});`).join(' ');
+    const num = x => x.toFixed(3);
     const material = T.ownMat('village homes', new THREE.ShaderMaterial({
       uniforms: { a, b, paint, front, mine, up, lit, veil, my, time, map: { value: map } }, vertexColors: true,
       vertexShader: `attribute vec4 part; uniform vec4 a[${lots.length}]; uniform vec4 b[${lots.length}]; uniform vec3 paint[${lots.length * PAINTS}]; uniform vec2 front[${lots.length}]; uniform vec4 mine; uniform float up; uniform float time; uniform float lit; uniform vec3 veil;
@@ -395,10 +395,9 @@
           // Of the fence and the arch: what stands before my doll.
           if (kind > 3.5 && kind < 5.5 && spot.y > .06) { vec3 way = my - cameraPosition, to = spot.xyz - cameraPosition; float t = dot(to, way) / max(dot(way, way), .01); if (t > .02 && t < .96) off = max(off, 1. - smoothstep(.62, .88, length(to - way * t) / t)); }
           if (dots(gl_FragCoord.xy) < off) discard;
+          // The ground of a yard: grass all over. Where something can be planted is shown while one plants (land.showPlots): soil lying there all the time spoilt it for furniture.
           if (kind > 5.5 && kind < 6.5) {
-            float w = wave(at.xy * 1.4 + spot.xz), fine = wave(at.xy * 9. + spot.zx), bed = 9.; ${beds}
-            bed += w * .035 + fine * .012; c = mix(vec3(.62, .71, .27), vec3(.70, .76, .33), smoothstep(-.1, .25, w)); c = mix(vec3(.80, .70, .42), c, max(smoothstep(.3, .62, abs(at.x) + w * .1), smoothstep(${num(OUT - F)}, ${num(OUT)}, at.y))); c *= 1. + .035 * fine;
-            c *= mix(.82, 1., smoothstep(.0, .07, bed)); if (bed < 0.) c = mix(vec3(.47, .28, .14), vec3(.55, .34, .18), smoothstep(-.12, -.02, bed + fine * .03)) * (1. + .08 * fine);
+            float w = wave(at.xy * 1.4 + spot.xz), fine = wave(at.xy * 9. + spot.zx); c = mix(vec3(.54, .72, .26), vec3(.62, .79, .33), smoothstep(-.1, .25, w)); c = mix(vec3(.80, .70, .42), c, max(smoothstep(.3, .62, abs(at.x) + w * .1), smoothstep(${num(OUT - F)}, ${num(OUT)}, at.y))); c *= 1. + .035 * fine;
             vec2 off2 = max(abs(at.xy - vec2(0., ${num(OUT)})) - vec2(${num(HW)}, ${num(HD)}), 0.); c *= mix(.8, 1., smoothstep(.0, .3, min(${num(A)} - abs(at.x), ${num(YARD.d)} - at.y))) * mix(.74, 1., smoothstep(-.05, .5, length(off2)));
           } else if (at.z > .5) c = mix(texture2D(map, at.xy).rgb, vec3(1., .955, .871), at.w);
           if (shine > 0. && kind > 1.5 && at.z > .5) c = mix(c, c * c, .75 * shine);
