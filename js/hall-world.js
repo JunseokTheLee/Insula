@@ -125,6 +125,22 @@
 //   world.sky                    what the changing sky (js/hall-sky-plan.js) is like at this moment, or null where that is switched off.
 //                                The same object every frame: read it, do not keep it
 //   world.update(dt), world.render(), world.resize(), world.dispose()
+//   world.photo                  for js/hall-backdrop.js alone: photos of all this, taken through another camera.
+//                                plan: the ground plan that stands · see(camera): what that camera is behind is left out, and nothing gives way,
+//                                for nobody is there · back(): as the hall's own camera has it again · bare(draw): draw() while whatever is there for me alone is gone (names, the way to an
+//                                atelier, my arch of flowers, free lots: everything whose userData.unseen is set), whatever happens in it ·
+//                                pictures() -> Promise: all that are to come have come; hung: they are where they belong · labels() -> Promise: the
+//                                letters are there · yard(i): what stands on lot i, or null · windows, root, gapTo
+//
+// ONCE MORE, SMALL (js/hall-backdrop.js)
+//   A photo is drawn again wherever it is looked at: Hall.world.create({ THREE, lent: renderer, settings, reduced }) is a world without a page.
+//   It draws with a renderer of somebody else's, shares what every room uses with the world that renderer belongs to, and
+//   hears neither keys nor fingers. Its rooms have `drawn`: what the photo knows about the room as it was then. Nothing is worked out
+//   anew that could have changed since; what is not on the photo, or not public any more, keeps its place empty (GONE).
+//     room.drawn   { seed, sky, … }   seed: hash of the room's id · sky: the state of the changing sky, or null
+//       a room of the hall: b, what plan() found best (see hang) · doors, [Room], by rank · tints, by rank · out: a Room or null · gift: the box is there
+//       the garden, a village: artists, [Room] behind the arches · xmas · pads, [key]        (js/hall-garden-land.js)
+//   world.openRoom(room, { rooms, rest })   rest() -> Promise: asked for ever so often while it is built, so that nothing has to wait for it
 //
 // Hall.world.plan(room, rooms, settings) -> the ground plan alone, plain numbers (used here and by tests)
 // Hall.world.doorsOf(room, rooms, turn) -> the rooms one can go to from there, the other main rooms first; turn: H.turn() if
@@ -187,7 +203,8 @@
   // While a new version arrives, an older hall-core.js may still be the one that answers.
   const today = H.today || (() => 0), turnAt = H.turn || (() => 0), artistRooms = H.artistRooms || (rooms => rooms.filter(r => r.kind === 'artist')), leadOf = H.leadOf || (room => room.works[0] || null);
 
-  H.world = { create, plan, doorsOf };
+  const GONE = Object.freeze({ id: 0, title: '', thumb: '', image: '' });
+  H.world = { create, plan, doorsOf, GONE };
 
   // ==================== the ground plan ====================
   // The main rooms, and which artists' rooms belong to each of them: the newest to the first, the next ones to the second.
@@ -262,6 +279,7 @@
   // the middle) and keeps the best: small, not too long, no bare stretches, windows and doors well spread.
   // settings: the site options; only the garden's pads and the box for presents ask.
   function plan(room, rooms = [], settings = {}) {
+    if (room.drawn) return onceMore(room, rooms, settings);
     if (room.kind === 'atelier' && HOME) return HOME.plan(room, rooms, settings);
     if (room.kind === 'garden' && LAND) {
       const g = LAND.plan(room, rooms, settings), tree = HOME && HOME.tree(rooms, H.gardenPlan.zoneOf(room.id));      // the tree with the door to my own
@@ -313,6 +331,20 @@
     for (const it of p.doors) it.tint = it.kind === 'gate' ? 2 : artist ? own(room) : it.room.kind === 'artist' ? own(it.room) : it.rank;
     return furnish(p, settings);
   }
+  // A room of a photo (room.drawn, above). What is gone has kept its place until all is divided up and furnished; then it is taken out.
+  function onceMore(room, rooms, settings) {
+    const { drawn } = room; let p;
+    if (room.kind === 'garden') { p = LAND.plan(room, rooms, settings); const tree = HOME && HOME.tree(rooms, H.gardenPlan.zoneOf(room.id)); if (tree) { p.tree = tree; p.pots.push({ kind: 'home', x: tree.x, z: tree.z, r: tree.r, tall: 2.4 }); p.blocks.push({ x: tree.x, z: tree.z, r: tree.r }); } }
+    else {
+      const C = room.kind === 'artist' ? CELL : ROOMY, b = drawn.b, yard = b.gate ? { id: 'garden', kind: 'garden', title: '', works: [] } : null;
+      p = hang({ ...b, isle: { ...b.isle, face: b.isle.q * C.art + 0.5 }, yard, day: 0, C }, room, drawn.doors); for (const it of p.doors) it.tint = it.kind === 'gate' ? 2 : drawn.tints[it.rank] || 0; furnish(p, settings);
+    }
+    const there = it => it.work !== GONE, off = new Set(p.arts.filter(it => !there(it) && it.kind === 'easel').map(it => it.wall));
+    for (const it of p.arts) if (!there(it)) it.work = null; for (const it of p.doors) if (it.peek === GONE) it.peek = null;
+    p.arts = p.arts.filter(it => it.work); p.faces = p.faces.filter(w => !off.has(w)); if (p.stalls) p.stalls = p.stalls.filter(it => it.work); return p;
+  }
+  // The number everything follows from that differs from room to room and looks as if it were by chance.
+  const seedOf = room => (room.drawn ? room.drawn.seed : hash(room.id));
 
   const face = (x, z, yaw, L, h) => { const f = forward(yaw); return { x, z, yaw, L, h, f, r: { x: -f.z, z: f.x }, items: [] }; };
   const on = (w, u, d) => ({ x: w.x + w.r.x * u - w.f.x * d, z: w.z + w.r.z * u - w.f.z * d });
@@ -353,7 +385,7 @@
     const front = islands.filter(k => !k.row); if (room.kind === 'artist') front.reverse();      // beginning beside the words
     const order = [...front.map(k => k.faces[0]), ...walls];
     for (let row = 0; row < isle.rows; row++) { const line = islands.filter(k => k.row === row); if (row) order.push(...line.map(k => k.faces[0])); order.push(...line.reverse().map(k => k.faces[1])); }
-    const p = { W, D, room, walls, islands, faces: [...walls, ...islands.flatMap(k => k.faces)], arts: [], doors: [], windows: [], stalls: [], intro: null };
+    const p = { b, W, D, room, walls, islands, faces: [...walls, ...islands.flatMap(k => k.faces)], arts: [], doors: [], windows: [], stalls: [], intro: null };
     const works = room.works.slice(); if (room.kind === 'main') p.view = facing(walls[0]);
     // Which door leads where: `rank` is a door's place among doorsOf(room, rooms, turn), and never changes. The far wall's
     // left door is the hour's first artist's, its right one the second's; the next ones' are in the sides, from the far end on,
@@ -396,7 +428,7 @@
   // ---------- what stands on the floor ----------
   // Low things only (nothing above 1.3 m): one looks over them at the pictures.
   function furnish(p, settings) {
-    const { W, D } = p, r = rng(hash(p.room.id)), benches = [], blocks = [], pots = [], rugs = [];
+    const { W, D } = p, r = rng(seedOf(p.room)), benches = [], blocks = [], pots = [], rugs = [];
     const bench = (id, x, z, yaw, n) => {
       const f = forward(yaw), w = n * SEAT_GAP + 0.1, side = Math.abs(f.x) > 0.5;
       benches.push({ kind: 'bench', id, x, z, yaw, w, d: 0.5, seats: Array.from({ length: n }, (_, k) => { const u = (k - (n - 1) / 2) * SEAT_GAP; return { id: id + k, x: x - f.z * u, z: z + f.x * u, yaw, y: H.SEAT_Y, top: H.SEAT_Y + PAD }; }) });
@@ -436,9 +468,9 @@
     // Two small ones by every door, in the gap before the next picture.
     for (const it of p.doors) for (const s of [-1, 1]) pot('small', on(it.wall, it.u + s * (1.12 + wider(it)), 0.26), 0.14, it.tint);
     Object.assign(p, { benches, blocks, pots, rugs, seats: benches.flatMap(b => b.seats) });
-    p.gift = H.presents && H.presents(settings) && H.giftbox && p.intro ? besideWords(p) : null; if (p.gift) blocks.push(p.gift);
-    p.post = H.atelierSign && settings.atelierEnabled === true && p.intro ? besideBox(p) : null; if (p.post) blocks.push(p.post);
-    p.catSpots = restingPlaces(p, corners); return p;
+    p.gift = (p.room.drawn ? p.room.drawn.gift : H.presents && H.presents(settings)) && H.giftbox && p.intro ? besideWords(p) : null; if (p.gift) blocks.push(p.gift);
+    p.post = H.atelierSign && settings.atelierEnabled === true && p.intro && !p.room.drawn ? besideBox(p) : null; if (p.post) blocks.push(p.post);
+    p.catSpots = p.room.drawn ? [] : restingPlaces(p, corners); return p;
   }
   // The box for presents stands below the words about the artist, where they begin: further to the right my own doll and
   // the flowers in the middle of the room would hide it from whoever has just come in. One stands a step to its right, so
@@ -511,8 +543,10 @@
   const gapTo = (b, a) => (b.c != null ? Math.hypot(Math.max(0, Math.abs(seenFrom(b, a).x) - b.w / 2), Math.max(0, Math.abs(seenFrom(b, a).z) - b.d / 2)) : b.a ? toLine(a.x, a.z, b.a, b.b) - b.r : b.r ? Math.hypot(a.x - b.x, a.z - b.z) - b.r : Math.hypot(Math.max(0, Math.abs(a.x - b.x) - b.w / 2), Math.max(0, Math.abs(a.z - b.z) - b.d / 2)));
 
   // ==================== the world ====================
-  function create({ THREE, canvas, stage, stick, settings = {}, reduced }) {
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const inUse = new WeakMap();           // renderer → what every room uses, for all the worlds that draw with it
+  function create({ THREE, canvas, stage, stick, settings = {}, reduced, lent = null }) {
+    if (lent) { const el = () => document.createElement('div'); canvas = document.createElement('canvas'); stage = el(); stick = { base: el(), knob: el() }; }
+    const renderer = lent || new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, 0.1, 140);
     const INDOORS = new THREE.Color(0xfff1d6), SKY = new THREE.Color(0xbfe6fa); scene.background = INDOORS;
     const sun = H.addLight(THREE, scene), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -537,20 +571,20 @@
     };
 
     // ---------- materials and pictures every room uses ----------
-    const flat = keepAll(new THREE.MeshBasicMaterial({ vertexColors: true }));
-    const quad = keepAll(new THREE.PlaneGeometry(1, 1));
-    const blob = H.blob(THREE, 1, 1), shadowMat = keepAll(blob.material); blob.geometry.dispose();
-    const planks = keepAll(texture(paintPlanks())); planks.wrapS = planks.wrapT = THREE.RepeatWrapping;
-    const softMat = keepAll(new THREE.MeshBasicMaterial({ map: keepAll(texture(paintSoft())), transparent: true, depthWrite: false }));
+    const common = inUse.get(renderer) || {}, once = (name, make) => common[name] || (common[name] = make()); inUse.set(renderer, common);
+    const flat = once('flat', () => keepAll(new THREE.MeshBasicMaterial({ vertexColors: true })));
+    const quad = once('quad', () => keepAll(new THREE.PlaneGeometry(1, 1)));
+    const shadowMat = once('shadowMat', () => { const blob = H.blob(THREE, 1, 1); blob.geometry.dispose(); return keepAll(blob.material); });
+    const planks = once('planks', () => { const t = keepAll(texture(paintPlanks())); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; });
+    const softMat = once('softMat', () => keepAll(new THREE.MeshBasicMaterial({ map: keepAll(texture(paintSoft())), transparent: true, depthWrite: false })));
     // A box whose sides already carry their light, for everything flat on a wall: one call draws them all.
-    const block = keepAll(new THREE.BoxGeometry(1, 1, 1));
-    {
+    const block = once('block', () => keepAll(new THREE.BoxGeometry(1, 1, 1)));
+    if (!block.attributes.color) {
       const c = new Float32Array(72), side = [0.66, 1.1, 1.24, 0.5, 1, 0.6];      // right, left, top, underside, front, back
       for (let i = 0; i < 24; i++) c.fill(side[i >> 2], i * 3, i * 3 + 3);
       block.setAttribute('color', new THREE.BufferAttribute(c, 3));
     }
-    const grain = keepAll(texture(paintGrain())); grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
-    const frameMat = keepAll(frameMaterial(grain));
+    const frameMat = once('frameMat', () => { const grain = keepAll(texture(paintGrain())); grain.wrapS = grain.wrapT = THREE.RepeatWrapping; return keepAll(frameMaterial(grain)); });
     function texture(c) { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso; return t; }
 
     // Pale oak, 31 cm boards; the tile is four boards long and sixteen wide.
@@ -657,7 +691,7 @@
     const arch = (a, spring, d, n = 18) => { const out = [[-a, 0, d]]; for (let i = 0; i <= n; i++) { const t = Math.PI * (1 - i / n); out.push([Math.cos(t) * a, spring + Math.sin(t) * a, d]); } out.push([a, 0, d]); return out; };
 
     // ==================== opening a room ====================
-    async function openRoom(room, { rooms = [], from = null, at = null, out = null, back = null, to = null } = {}) {
+    async function openRoom(room, { rooms = [], from = null, at = null, out = null, back = null, to = null, rest = null } = {}) {
       const turn = ++opening;
       close();
       const next = plan(room, rooms, settings);
@@ -667,7 +701,9 @@
         if (!windowsComing) windowsComing = H.window.create({ THREE, reduced }).then(w => { if (gone) { w.dispose(); return; } windows = w; glaze(); }, e => { console.error('hall window error:', e); });
         await Promise.race([windowsComing, wait(1500)]); if (turn !== opening) return;
       }
-      p = next; p.rooms = rooms; if (p.lots || village.on) { village.on = !!p.lots; readLots(); } if (p.homes && p.homes.length) { inside = lodgers.slice(); shut = null; due = false; } build(); if (p.lots) furnishYards(false); lodge(); tell(); world.catWalk = p.catWalk || strolls(); place(from, at, back, to);
+      p = next; p.rooms = rooms; if (p.lots || village.on) { village.on = !!p.lots; readLots(); } if (p.homes && p.homes.length) { inside = lodgers.slice(); shut = null; due = false; }
+      if (rest) for (const step of building()) { await rest(); if (turn !== opening) return; } else build();        // eslint-disable-line no-unused-vars
+      if (p.lots) furnishYards(false); lodge(); tell(); if (!lent) { world.catWalk = p.catWalk || strolls(); place(from, at, back, to); }
       const sizes = hangPictures(); lettering(); introduce();
       // With their sizes known the frames need not change under the visitor's eyes. Not worth waiting long for.
       await Promise.race([p.land ? p.land.ready : sizes, wait(1100)]);
@@ -677,7 +713,7 @@
     function tell() {
       world.room = p.room; world.seats = p.seats; world.catSpots = p.catSpots; world.gift = p.gift || null; world.homes = p.homes || []; world.sign = p.lane ? p.lane.more : null;
       world.lots = (p.lots || []).map(k => ({ n: k.n, state: k.state, person: k.home.person, x: V.LOTS[k.i].x, z: V.LOTS[k.i].z, yaw: V.LOTS[k.i].yaw, home: k.home }));
-      world.arts = p.arts.map(it => it.art); world.doors = [...p.doors, p.tree, ...world.homes].filter(it => it && it.door).map(it => it.door); ways = graph();
+      world.arts = p.arts.map(it => it.art); world.doors = [...p.doors, p.tree, ...world.homes].filter(it => it && it.door).map(it => it.door); ways = lent ? null : graph();
     }
     // Who lives in the houses of the garden's lane, as far as is known: remembered here, for the garden is built anew each time.
     // lodgers: whom I was last told; inside: who is there now. A house I am on my way to or stand before (world.homeKept, set by
@@ -750,7 +786,7 @@
     }
     // Where the seats of a thing are is known once its model is there.
     function sitting(i) { const k = p && p.lots && p.lots[i], y = k && yardOf(k); if (!y || !k.solid || !k.solid.benches.length) return; k.solid = H.yardScene.solid(i, y); seatsNow(); }
-    function replan() { ways = graph(); }
+    function replan() { ways = lent ? null : graph(); }
     const growsIn = k => yards.grown.map(n => n - V.PLOT0 - (k.n - 1) * V.EACH - 1).filter(n => n >= 0 && n < V.EACH);
     function coveredPlots() { const k = ownLot(), y = k && yardOf(k); return y && y.things.length && H.yardPlace ? H.yardPlace.covered(y, growsIn(k)).map(n => V.PLOT0 + (k.n - 1) * V.EACH + n + 1) : []; }
     // The places to plant that show themselves: whoever presses one means it, also through the box round a thing in front of it (pick).
@@ -791,14 +827,14 @@
     // Takes the room down and frees everything that was made for it.
     function close() {
       if (!root) return;
-      for (const it of p.windows) if (it.pane) { it.pane.parent.remove(it.pane); panes.push(it.pane); it.pane = null; }
+      for (const it of p.windows) if (it.pane) { it.pane.parent.remove(it.pane); if (!lent) panes.push(it.pane); it.pane = null; }
       if (p.words) { p.words.group.removeFromParent(); p.words.dispose(); }
       noWeather(); if (p.land) p.land.dispose(); if (p.yards) p.yards.dispose(); rig.look = rig.over = null; rig.lk = 0; scene.background = INDOORS;
       dropPictures(); scene.remove(root);
       // Canvases count against a tight limit on iPhones until the collector comes round: emptied at once.
       for (const x of trash) { x.dispose(); if (x.isCanvasTexture) x.image.width = x.image.height = 0; }
       for (const m of kept.values()) if (m.map) m.map = m.lightMap = null;
-      trash = []; root = null; p = null; byWork.clear(); ways = bare = null;
+      trash = []; root = null; p = null; sheet = null; byWork.clear(); ways = bare = null;
       world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.homes = []; world.lots = []; world.gift = world.post = world.sign = world.letter = world.room = null;
     }
     const farWindow = () => p.windows.find(it => it.wall === p.walls[0]);
@@ -861,15 +897,17 @@
     const TINTS = [['#ffb9a4', '#ff9b82', '#e57a60'], ['#ffe6a3', '#ffd97a', '#e9b548'], ['#dff3e1', '#b9e2bf', '#8fc79a'], ['#dcf1f8', '#b3dcea', '#86bfd6'], ['#ece4fa', '#d2c1ee', '#b19bdb'], ['#ffe4e2', '#ffc4c0', '#ef9f9a']];
     const tintOf = i => TINTS[i % TINTS.length];
 
-    function build() {
+    // In one go; or bit by bit, for a photo (openRoom's rest).
+    function build() { for (const step of building()); }        // eslint-disable-line no-unused-vars
+    function* building() {
       world.post = p.post && p.room.den ? { ...p.post, id: p.room.den.id, mine: !!p.room.den.mine, title: p.room.den.title } : null;        // (before `tell`: the signpost is built with the room)
       root = new THREE.Group(); scene.add(root);
-      if (p.room.kind === 'garden') { scene.background = SKY; p.land = LAND.build({ THREE, p, root, tools, reduced }); for (const it of p.arts) { it.ratio = ratios.get(it.work.id) || 0.8; byWork.set(it.work.id, it); frame(it); it.pic.renderOrder = UNVEILED; } if (p.tree) root.add(p.trunk = HOME.growTree({ THREE, tools, at: p.tree, title: p.tree.room.title })); still(); weather(); return; }
+      if (p.room.kind === 'garden') { scene.background = SKY; p.land = LAND.building ? yield* LAND.building({ THREE, p, root, tools, reduced }) : LAND.build({ THREE, p, root, tools, reduced }); for (const it of p.arts) { it.ratio = ratios.get(it.work.id) || 0.8; byWork.set(it.work.id, it); frame(it); it.pic.renderOrder = UNVEILED; } if (p.tree) root.add(p.trunk = HOME.growTree({ THREE, tools, at: p.tree, title: p.tree.room.title })); still(); weather(); return; }
       if (p.room.kind === 'atelier') { p.land = HOME.build({ THREE, p, root, tools, reduced }); glaze(); still(); return; }
-      const skin = paintWalls();
-      for (const w of p.walls) buildFace(w, root, skin, true);
-      for (const k of p.islands) buildIsland(k, skin);
-      if (p.stalls.length) buildEasels(); buildFloor(); buildCeiling(); buildFurniture(); if (world.post) root.add(H.atelierSign.build({ THREE, own, at: world.post })); glaze(); still();
+      const skin = yield* paintWalls(); yield;
+      for (const w of p.walls) { buildFace(w, root, skin, true); yield; }
+      for (const k of p.islands) { buildIsland(k, skin); yield; }
+      if (p.stalls.length) buildEasels(); yield; buildFloor(); yield; buildCeiling(); yield; yield* buildFurniture(); yield; if (world.post) { const o = H.atelierSign.build({ THREE, own, at: world.post }); o.userData.unseen = true; root.add(o); } glaze(); still();
     }
     const still = () => root.traverse(o => { o.updateMatrix(); o.matrixAutoUpdate = false; });
     // What stands in the garden. Its ways are worked out anew only when there is something new in them.
@@ -879,7 +917,7 @@
       const first = p.first, g = LAND.grown(plants, Number(settings.gardenBenchGap) || 6, first.benches), way = JSON.stringify(g.blocks), props = JSON.stringify([g.benches.map(b => b.id), g.signs.map(s => [s.x, s.plant.count, s.plant.owner])]);
       // Whoever sits below a tree goes on sitting on the same place, whatever grows elsewhere.
       if (first.props !== props) { first.props = props; const old = p.benches; p.bare = p.benches = [...first.benches, ...g.benches.map(b => old.find(o => o.id === b.id) || b)]; if (p.lots) seatsNow(); else world.seats = p.seats = p.benches.flatMap(b => b.seats); p.land.furnish(g); }
-      if (first.ways === way) return null; first.ways = way; p.grown = g.blocks; p.blocks = [...standing(), ...g.blocks]; ways = graph();
+      if (first.ways === way) return null; first.ways = way; p.grown = g.blocks; p.blocks = [...standing(), ...g.blocks]; replan();
       return aside();
     }
 
@@ -900,7 +938,7 @@
 
     // Plaster: one picture for all walls, a strip each. Soft shade in the corners and along the floor, brightness round the windows.
     const TONES = ['#f0cfa8', '#f4d6ae', '#f0d0aa', '#eecda5'];         // far, right, near, left: apart enough to tell the corners
-    function paintWalls() {
+    function* paintWalls() {
       const faces = p.faces.filter(w => !p.stalls.some(it => it.wall === w)), long = Math.max(...faces.map(w => w.L)), ppm = Math.min(40, 1016 / long), CW = 1024; let x = 0, y = 0, row = 0;
       for (const w of faces) { const a = Math.ceil(w.L * ppm) + 4, b = Math.ceil(w.h * ppm) + 4; if (x + a > CW) { x = 0; y += row; row = 0; } w.px = { x: x + 2, y: y + 2 }; x += a; row = Math.max(row, b); }
       const c = H.util.canvas(CW, y + row), g = c.getContext('2d', { willReadFrequently: true }), r = rng(5);
@@ -917,7 +955,7 @@
         g.restore();
       });
       // The faintest grain, so that the soft shades do not fall into visible steps.
-      const px = g.getImageData(0, 0, CW, c.height), d = px.data;
+      yield; const px = g.getImageData(0, 0, CW, c.height), d = px.data;
       for (let i = 0; i < d.length; i += 4) { const k = (r() - 0.5) * 3.4; d[i] += k; d[i + 1] += k; d[i + 2] += k; }
       g.putImageData(px, 0, 0);
       const map = own(texture(c)), mat = ownMat('wall', new THREE.MeshBasicMaterial({ map }));
@@ -1039,7 +1077,7 @@
       const { W, D } = p, ppm = Math.min(30, 720 / Math.max(W, D)), c = H.util.canvas(Math.ceil(W * ppm), Math.ceil(D * ppm)), g = c.getContext('2d');
       const grey = Math.round(255 * Math.pow(FLOOR.lit, 1 / 2.2)), sunny = `rgb(${grey},${grey},${grey})`;
       g.fillStyle = `rgb(${Math.round(grey * 0.925)},${Math.round(grey * 0.83)},${Math.round(grey * 0.815)})`; g.fillRect(0, 0, c.width, c.height);
-      g.save(); g.scale(ppm, ppm); g.translate(W / 2 + 1.1 + (hash(p.room.id) % 100) / 100, D / 2 + 1.6);
+      g.save(); g.scale(ppm, ppm); g.translate(W / 2 + 1.1 + (seedOf(p.room) % 100) / 100, D / 2 + 1.6);
       g.save(); g.transform(1, -0.24, 0.55, 1, 0, 0); g.fillStyle = sunny; g.shadowColor = sunny; g.shadowBlur = 0.1 * ppm;
       for (let j = -12; j <= 12; j++) for (let k = -5; k <= 5; k++) g.fillRect(j * 3.4 + 0.13, k * 8.2 + 0.1, 3.14, 8);
       g.restore(); g.restore();
@@ -1091,11 +1129,11 @@
     }
 
     // ---- benches, flower beds, pots ----
-    function buildFurniture() {
+    function* buildFurniture() {
       const { lit, plain, mesh } = pair(), shades = []; pads = 0;
       const shade = (x, z, w, d) => shades.push([x, z, w, d]);
       for (const b of p.benches) {
-        if (b.kind === 'ring') { ringBench(lit, b); shade(b.x, b.z, b.r * 3.3, b.r * 3.3); continue; }
+        if (b.kind === 'ring') { ringBench(lit, b); shade(b.x, b.z, b.r * 3.3, b.r * 3.3); yield; continue; }
         const side = Math.abs(forward(b.yaw).x) > 0.5, ry = b.yaw, f = forward(b.yaw), put = (u, y, d, w, h, dep, c) => lit.box(b.x - f.z * u + f.x * d, y, b.z + f.x * u + f.z * d, w, h, dep, c, { ry });
         lit.add(slab(b.w, b.d, 0.09, 0.1, 0.018), 0xbd6c3d, b.x, H.SEAT_Y - 0.09, b.z, { ry }); put(0, H.SEAT_Y - 0.115, 0, b.w - 0.2, 0.05, b.d - 0.16, 0x9a5128);
         for (const k of b.w > 2 ? [-1, 0, 1] : [-1, 1]) lit.add(slab(0.085, b.d - 0.1, 0.33, 0.035, 0.012), 0x8f5027, b.x - f.z * k * (b.w / 2 - 0.17), 0, b.z + f.x * k * (b.w / 2 - 0.17), { ry });
@@ -1134,7 +1172,7 @@
       // The bed in the middle: a pale tub heaped with Jeju's yellow rape flowers, with a few daisies among them.
       const R = a - 0.02, top = 0.52;
       s.lathe([[R - 0.05, 0], [R, 0.05], [R + 0.02, top - 0.04], [R, top], [R - 0.08, top], [R - 0.1, top - 0.06]], 0xffe2b8, b.x, 0, b.z, { seg: 48 });
-      const r = rng(hash(p.room.id) + 11);
+      const r = rng(seedOf(p.room) + 11);
       const dome = q => 0.36 * Math.sqrt(Math.max(0, 1 - Math.pow(q / R, 2) * 0.93)), around = (i, n, wide) => { const t = i * 2.39996, q = Math.sqrt((i + 0.5) / n) * wide; return { t, q, x: b.x + Math.cos(t) * q, z: b.z + Math.sin(t) * q }; };
       s.lathe([[R - 0.09, top - 0.08], ...Array.from({ length: 9 }, (_, i) => { const q = Math.max(0.001, (R - 0.05) * (1 - i / 8)); return [q, top - 0.05 + dome(q)]; })], 0x8db24a, b.x, 0, b.z, { seg: 30 });
       const leaves = Math.round(R * 190), heads = Math.round(R * 104);
@@ -1184,23 +1222,24 @@
     const panes = [];                              // windows are built once and move from room to room
     function glaze() {
       if (!p || !windows) return;
-      for (const it of p.windows) if (!it.pane && it.wall.group) { it.pane = panes.pop() || windows.build(); it.pane.visible = true; it.pane.scale.setScalar(it.scale || 1); it.pane.position.set(it.at == null ? it.u : it.at, 0, 0); it.wall.group.add(it.pane); it.pane.updateMatrix(); }
+      const as = lent && p.room.drawn.panes;                       // which piece of the sea each window of a photo shows
+      for (const [i, it] of p.windows.entries()) if (!it.pane && it.wall.group) { if (as) windows.next = as[i] || 0; it.pane = panes.pop() || windows.build(); it.pane.visible = true; it.pane.scale.setScalar(it.scale || 1); it.pane.position.set(it.at == null ? it.u : it.at, 0, 0); it.wall.group.add(it.pane); it.pane.updateMatrix(); }
     }
     // ---- whose room it is ----
     const WORDS = 1.22;                            // a little larger than life: they are first read from the door
     async function introduce() {
-      const it = p.intro, turn = opening; if (!it || !H.intro) return;
+      const it = p.intro, turn = opening; if (!it || !H.intro || lent) return;
       let words = null;
       try { words = await H.intro.build({ THREE, artist: p.room.artist, works: p.room.works.length, maxW: 2.6 / WORDS, maxH: 2.25 / WORDS }); } catch (e) { console.error('hall intro error:', e); }
       if (!words) return; if (turn !== opening) { words.dispose(); return; }
       // The block's middle at eye level; a short one hangs a little higher, in line with the picture beside it.
       const h = words.h * WORDS, w = words.w * WORDS, left = it.u - 1.3;
-      p.words = words; words.group.scale.setScalar(WORDS); words.group.position.set(Math.max(it.u - 0.5, left + w / 2), Math.max(1.78, 2.95 - h / 2), 0.006); it.wall.group.add(words.group);
+      p.words = words; words.group.userData.unseen = true; words.group.scale.setScalar(WORDS); words.group.position.set(Math.max(it.u - 0.5, left + w / 2), Math.max(1.78, 2.95 - h / 2), 0.006); it.wall.group.add(words.group);
     }
 
     // ==================== pictures ====================
     const ratios = new Map(), byWork = new Map();          // proportions stay known for the whole visit
-    let fading = 0, queue = [], uploads = [], sharpened = [];
+    let fading = 0, queue = [], uploads = [], sharpened = [], coming = Promise.resolve();
     // Opaque, so nothing has to be sorted: the plate's colour gives way to the thumbnail, that to the sharp copy.
     // What is see-through in a picture shows white paper.
     // gone, dots: one on an easel, that dissolves where it would hide my doll (js/hall-garden-easels.js). It counts as see-through, or it
@@ -1250,7 +1289,7 @@
     function hangPictures() {
       const s = world.spawn, dist = it => { const a = on(it.wall, it.u, 0); return Math.hypot(a.x - s.x, a.z - s.z) + (it.work ? 0 : 3); }, turn = opening;
       const all = [...p.arts, ...p.doors.filter(it => it.pic)].sort((a, b) => dist(a) - dist(b)); queue = all.slice(); uploads = []; sharpened = [];
-      let left = all.length, done; const known = new Promise(r => { done = r; }); if (!left) done();
+      let left = all.length, done; const known = coming = new Promise(r => { done = r; }); if (!left) done();
       const next = async () => {
         const it = queue.shift(); if (!it || turn !== opening) return;
         const work = it.work || it.peek, urls = [work.thumb, work.thumb, work.image].filter(Boolean);     // an older work may have no thumbnail
@@ -1315,9 +1354,16 @@
         geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(mine.length * 12), 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(index);
         const m = new THREE.Mesh(geo, w.material ? w.material(map) : mat); m.renderOrder = 2; m.frustumCulled = false; (w.group || w.root).add(m); m.updateMatrix(); m.matrixAutoUpdate = false; for (const k of mine) moveLabel(k.it);
       }
+      sheet = { cells, c, mat, map, blank: null };
       const text = cells.map(k => (k.it.work ? k.it.work.title + k.it.work.artistName : k.it.words || nameOf(k.it.out || k.it.room))).join(''), turn = opening;
-      const draw = () => { if (turn !== opening) return; g.clearRect(0, 0, c.width, c.height); for (const k of cells) (k.it.work ? drawPlate : drawSign)(g, k); map.needsUpdate = true; };
-      draw(); (H.fontReady ? H.fontReady(text) : Promise.resolve()).then(draw, draw);
+      const draw = () => { if (turn !== opening) return; g.clearRect(0, 0, c.width, c.height); for (const k of cells) (k.it.work ? drawPlate : drawSign)(g, k, lent ? '' : undefined); map.needsUpdate = true; };
+      draw(); lettered = (H.fontReady ? H.fontReady(text) : Promise.resolve()).then(draw, draw);
+    }
+    // The same with nobody's name over a door, for photos: made when the first one is taken in this room.
+    let sheet = null, lettered = Promise.resolve();
+    function unnamed() {
+      const k = sheet; if (!k || k.blank || lent) return k && k.blank; const c = H.util.canvas(k.c.width, k.c.height), g = c.getContext('2d');
+      k.blank = own(texture(c)); for (const q of k.cells) (q.it.work ? drawPlate : drawSign)(g, q, ''); return k.blank;
     }
     const nameOf = room => (room.artist && room.artist.name) || room.title || '';
     function moveLabel(it) {
@@ -1346,12 +1392,12 @@
       g.textBaseline = 'middle'; g.fillStyle = '#5a3f30'; write(g, String(work.title || ''), 24, h * 0.37, w - 48, 31, 20, H.FONT || SANS);
       g.fillStyle = '#86664f'; write(g, [work.artistName, work.year].filter(Boolean).join(' · '), 24, h * 0.66, w - 48, 19, 14, SANS, 500); g.restore();
     }
-    function drawSign(g, k) {
+    function drawSign(g, k, words = k.it.words || nameOf(k.it.out || k.it.room)) {
       const { w, h } = k, t = tintOf(k.it.tint); g.save(); g.translate(k.x, k.y);
       g.shadowColor = 'rgba(96,48,12,.32)'; g.shadowBlur = 10; g.shadowOffsetY = 5; g.fillStyle = t[2]; card(g, 18, 20, w - 36, h - 38, 44); g.fill(); g.shadowColor = 'transparent';
       g.fillStyle = '#fffdf7'; card(g, 18, 12, w - 36, h - 38, 44); g.fill();
       g.strokeStyle = t[1]; g.lineWidth = 4; g.setLineDash([11, 9]); card(g, 28, 22, w - 56, h - 58, 34); g.stroke(); g.setLineDash([]);
-      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#5a3f30'; write(g, k.it.words || nameOf(k.it.out || k.it.room), w / 2, h * 0.455, w - 110, 58, 30, H.FONT || SANS); g.restore();
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#5a3f30'; write(g, words || '', w / 2, h * 0.455, w - 110, 58, 30, H.FONT || SANS); g.restore();
     }
 
     // ==================== places on the floor ====================
@@ -1678,22 +1724,22 @@
       const up = me.keep && !rig.close && wide < 0.5 ? covered(me.keep, f) : 0;
       rig.up = reduced ? up : ease(rig.up, up, 0.45, dt); rig.rises = Math.abs(rig.up - up) > 0.5; if (!rig.rises) rig.up = up; oy += rig.up * (1 - smooth(rig.k));
       if (ox || oy) camera.setViewOffset(stage.clientWidth, stage.clientHeight, ox, oy, stage.clientWidth, stage.clientHeight); else if (camera.view) camera.clearViewOffset();
-      const s = H.LIGHT.sunAt; sun.position.set(-f.z * s[0] - f.x * s[2], s[1], f.x * s[0] - f.z * s[2]);
-      if (p) { openSides(x, z, dt); sharpen(me, dt); }
+      sunFor(f); if (p) { openSides(camera.position, { x, z }, dt); sharpen(me, dt); }
     }
+    function sunFor(f) { const s = H.LIGHT.sunAt; sun.position.set(-f.z * s[0] - f.x * s[2], s[1], f.x * s[0] - f.z * s[2]); }
     // How many css pixels the picture has to move up for this cat to stand clear of what is below `top`.
     function covered({ x, y, z, top }, f) {
       camera.updateMatrixWorld(); const at = spot.set(x - f.x * 0.2, y, z - f.z * 0.2).applyMatrix4(camera.matrixWorldInverse), h = stage.clientHeight; if (at.z > -0.3) return 0;
       return clamp((1 + at.y / at.z / Math.tan(camera.fov * Math.PI / 360)) / 2 * h + 6 - top, 0, h * 0.16);
     }
     // Leaves out the walls the camera is behind, and the free walls between it and the doll.
-    function openSides(x, z, dt) {
-      const c = camera.position;
+    // c: the camera, me: { x, z }, or null for a photo, on which nothing gives way.
+    function openSides(c, me, dt) {
       for (const w of p.walls) { const inside = (w.x - c.x) * w.f.x + (w.z - c.z) * w.f.z; w.group.visible = inside > (w.group.visible ? 0.22 : 0.3); }
-      if (p.land) { if (due) moveIn(); p.land.open(c, { x, z }, dt); if (p.yards) try { p.yards.update(c, { x, z }, dt); } catch (e) { console.error('hall yard error:', e); p.yards.dispose(); p.yards = null; } return; } if (p.easels) p.easels.update(c, { x, z }, dt);
+      if (p.land) { if (due && me) moveIn(); p.land.open(c, me, dt); if (p.yards) try { p.yards.update(c, me, dt); } catch (e) { console.error('hall yard error:', e); p.yards.dispose(); p.yards = null; } return; } if (p.easels) p.easels.update(c, me, dt);
       p.ceiling.visible = c.y < WALL.h - 0.12; p.under.visible = c.y > 0.5;
       for (const k of p.islands) {
-        const inWay = c.y < k.faces[0].h + 1.5 && !clears(c, { x, z }, k, 0.12); k.hide = inWay ? 0.3 : Math.max(0, (k.hide || 0) - dt); k.group.visible = !k.hide;
+        const inWay = !!me && c.y < k.faces[0].h + 1.5 && !clears(c, me, k, 0.12); k.hide = inWay ? 0.3 : Math.max(0, (k.hide || 0) - dt); k.group.visible = !k.hide;
       }
     }
 
@@ -1843,7 +1889,7 @@
       [canvas, 'pointerdown', down], [canvas, 'pointermove', move], [canvas, 'pointerup', up], [canvas, 'pointercancel', up], [canvas, 'lostpointercapture', up], [canvas, 'wheel', wheel, { passive: false }],
       [stick.base, 'pointerdown', stickDown], [stick.base, 'pointermove', stickMove], [stick.base, 'pointerup', stickOff], [stick.base, 'pointercancel', stickOff], [stick.base, 'lostpointercapture', stickOff],
     ];
-    for (const [el, type, fn, o] of listeners) el.addEventListener(type, fn, o);
+    if (lent) listeners.length = 0; for (const [el, type, fn, o] of listeners) el.addEventListener(type, fn, o);
 
     // ---- the page enlarged ----
     // Over the hall two fingers mean the camera's distance. Yet the page itself can be enlarged, on a card with small
@@ -1858,7 +1904,7 @@
       if (!large || told) return; if (!enabled || !stage.classList.contains('ready')) { tipTimer = setTimeout(sayHow, 500, eye); return; }      // a card is being read, or the hall is not here yet
       told = true; tip.textContent = tr('hallUnzoom'); placeTip(eye); tip.classList.add('on'); tipTimer = setTimeout(() => tip.classList.remove('on'), 6000);
     }
-    const unwatch = typeof watchMagnified !== 'function' ? () => {} : watchMagnified(stage, (on, eye) => {
+    const unwatch = lent || typeof watchMagnified !== 'function' ? () => {} : watchMagnified(stage, (on, eye) => {
       large = on;
       if (!on) { clearTimeout(tipTimer); tip.classList.remove('on'); } else if (!told) { clearTimeout(tipTimer); tipTimer = setTimeout(sayHow, 600, eye); } else placeTip(eye);
     });
@@ -1873,10 +1919,10 @@
       blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
       vertexShader: 'void main() { gl_Position = vec4(position.xy * 2., 1., 1.); }', fragmentShader: 'uniform vec3 tint; void main() { gl_FragColor = vec4(tint, 1.); }',
     })));
-    veil.frustumCulled = veil.matrixAutoUpdate = false; veil.renderOrder = AT; veil.visible = false; scene.add(veil); let warm = 2;
+    veil.frustumCulled = veil.matrixAutoUpdate = false; veil.renderOrder = AT; veil.visible = false; veil.userData.still = { kind: 'veil' }; scene.add(veil); let warm = 2;
     // What belongs to a room under the open sky: rain and petals round the camera, the light of the lamps.
     function weather() {
-      if (!H.sky || !H.sky.on(settings)) return;
+      if (lent ? !p.room.drawn.sky : !H.sky || !H.sky.on(settings)) return;
       const make = (name, file) => { try { const o = file && file.create({ THREE, own, tools, reduced }); if (o) root.add(o.group); return o || null; } catch (e) { console.error('hall sky ' + name + ' error:', e); return null; } };
       p.sky = { air: make('air', H.skyAir), lamps: make('lamps', H.skyLamps), told: null };
     }
@@ -1889,7 +1935,7 @@
     }
     const laid = [1, 1, 1];                         // the colour that is laid over it just now
     function changeSky(dt) {
-      const s = world.sky = H.sky && H.sky.on(settings) ? H.sky.at(settings) : null, out = !!p && p.room.kind === 'garden'; veil.visible = false; if (!s || !p) return;
+      const s = world.sky = lent ? (p && p.room.drawn.sky) || null : H.sky && H.sky.on(settings) ? H.sky.at(settings) : null, out = !!p && p.room.kind === 'garden'; veil.visible = false; if (!s || !p) return;
       const { land, yards, sky } = p, homes = land && land.homes, tree = p.trunk && p.trunk.userData;
       if (out && !(land && land.sky)) { world.sky = null; return; }           // an older garden, whose sky stays blue: then no evening falls on its ground either
       // Before the wardrobe's mirror it is as light as ever: there one chooses colours.
@@ -1903,6 +1949,28 @@
       // Drawn once at the start in any case, which changes nothing: so its shader is made while the room opens.
       veil.material.uniforms.tint.value.fromArray(laid); veil.visible = laid.some(v => v !== 1) || (warm > 0 && warm-- > 0);
     }
+
+    // ==================== a photo ====================
+    // Through js/hall-backdrop.js. What is changed here the hall's own next frame puts right again: it says each time what is to be seen.
+    const AT_ONCE = 1000;                          // seconds: whatever comes or goes softly has come or gone
+    world.photo = {
+      get plan() { return p; }, get root() { return root; }, get windows() { return windows; }, gapTo, pictures: () => coming, get hung() { return !uploads.length && !fading; }, labels: () => lettered, yard: i => (p && p.lots && yardOf(p.lots[i])) || null,
+      see(cam) {
+        if (!p || !root) return; cam.updateMatrixWorld(); const e = cam.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1, c = cam.position, s = world.sky; sunFor({ x: -e[8] / l, z: -e[10] / l });
+        openSides(c, null, AT_ONCE); if (p.land) p.land.update(0, cam, null);
+        if (s && p.sky) try { if (p.sky.lamps) { lampsOf(p.sky, p.land, p.land && p.land.homes, p.trunk && p.trunk.userData, p.yards); p.sky.lamps.update(lent ? AT_ONCE : 0, s); } if (p.sky.air) p.sky.air.update(0, s, c, null); } catch (x) { console.error('hall sky error:', x); noWeather(); }
+      },
+      back() {
+        if (!p || !root) return; const f = new THREE.Vector3(); camera.getWorldDirection(f); const l = Math.hypot(f.x, f.z) || 1; sunFor({ x: f.x / l, z: f.z / l }); openSides(camera.position, rig.me || { x: rig.x, z: rig.z }, AT_ONCE); if (p.land) p.land.update(0, camera, rig.me);
+      },
+      bare(draw) {
+        const off = [], homes = p && p.land && p.land.homes, map = sheet && unnamed();
+        try {
+          if (root) root.traverse(o => { if (o.userData.unseen && o.visible) { o.visible = false; off.push(o); } }); if (homes && homes.bare) homes.bare(true); if (map) sheet.mat.map = map;
+          return draw();
+        } finally { for (const o of off) o.visible = true; if (homes && homes.bare) homes.bare(false); if (map && sheet) sheet.mat.map = sheet.map; }
+      },
+    };
 
     // ==================== every frame ====================
     function update(dt) {
@@ -1924,7 +1992,7 @@
     const walking = () => { const w = walk(); return Math.abs(w.x) + Math.abs(w.z) > 0.05; };
     function render() { judge(performance.now()); renderer.render(scene, camera); }
     function resize() {
-      const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight), was = base().dist;
+      if (lent) return; const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight), was = base().dist;
       renderer.setPixelRatio(Math.min(TIERS[tier], devicePixelRatio || 1, tier > 2 ? 9 : Math.max(1, Math.sqrt(3.6e6 / (w * h))))); renderer.setSize(w, h, false);
       high = h; camera.aspect = w / h; camera.fov = base().fov; camera.updateProjectionMatrix();
       const k = base().dist / was; if (k !== 1) { rig.want *= k; rig.dist *= k; } reach();
@@ -1932,7 +2000,7 @@
     }
     function dispose() {
       gone = true; opening++; for (const [el, type, fn, o] of listeners) el.removeEventListener(type, fn, o);
-      unwatch(); clearTimeout(tipTimer); tip.remove(); close(); if (windows) windows.dispose(); for (const x of [flat, quad, shadowMat, planks, softMat.map, softMat, block, veil.material, ...kept.values()]) x.dispose(); renderer.dispose();
+      unwatch(); clearTimeout(tipTimer); tip.remove(); close(); if (windows) windows.dispose(); for (const x of [veil.material, ...kept.values(), ...(lent ? [] : [flat, quad, shadowMat, planks, softMat.map, softMat, block])]) x.dispose(); if (lent) return; inUse.delete(renderer); renderer.dispose();
     }
 
     resize();

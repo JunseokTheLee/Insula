@@ -16,6 +16,7 @@
 //                        The same pour told twice opens once; a plant that set() has not named yet is left to set()
 //   ring.lively          true while something is still being made, opens or flies up to it: worth every frame
 //   ring.update(dt, { camera, wall })      wall = Date.now()
+//   ring.wall            the last one it was told (js/hall-backdrop.js)
 //   ring.dispose()
 //   Hall.gardenRing.next(tended) → { what: 'stones' | 'butterfly' | 'house' | 'petals', left } | null
 //                        what comes next and after how many more pours; null: all of it is there
@@ -438,9 +439,9 @@
     }
 
     const ring = {
-      root, set, add, get lively() { if (guests.length || waiting.size) return true; for (const r of recs.values()) if (r.opens) return true; return false; },
+      root, set, add, wall: 0, get lively() { if (guests.length || waiting.size) return true; for (const r of recs.values()) if (r.opens) return true; return false; },
       update(dt, { camera, wall }) {
-        if (gone) return; const s = wall / 1000; if (!reduced) time.value = s % 3600; see(camera); if (waiting.size) some();
+        if (gone) return; ring.wall = wall; const s = wall / 1000; if (!reduced) time.value = s % 3600; see(camera); if (waiting.size) some();
         for (const rec of recs.values()) { if (rec.opens) opening(rec, dt); if (rec.seat && !reduced && rec.level === 0) perch(rec, s); }
         if ((look -= dt) <= 0 || stale || moved()) { look = 0.2; choose(); }
         flyAll(dt, s); fallAll(dt, s);
@@ -450,6 +451,7 @@
         if (mesh) mesh.geometry.dispose(); matt.dispose(); root.clear(); root.removeFromParent(); mesh = wings = petals = null;
       },
     };
+    root.userData.still = { kind: 'ring', of: ring };                  // it is on photos: js/hall-backdrop.js
     return ring;
   }
 })(window.Hall);
