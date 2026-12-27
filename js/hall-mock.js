@@ -48,6 +48,10 @@
 //                      &yard=mine only mine is decorated, eight things; &yard=full all of them, with as much as fits (twelve at most); &noyard as before 0099.
 //                      Whoever has chosen a lot in another tab (&nolot) is seen here with their yard.
 //                      Hall.mockYard(2): whoever lives on lot 2 changes theirs; then Hall.mockAct('bot-0', { type: 'yard', lot: 2 }) says so
+//   ?mock&garden&village=full&room=village    what its members have given to the village (js/hall-commons-plan.js, the rules of
+//                      updates/0110_village_gifts.sql; js/hall-atelier-mock.js plays them): some of the twenty places are taken, none of
+//                      them by me; &gifts=0 none is, &gifts=full all of them, two by me; &nogifts as before 0110
+//                      Hall.mockGift(7, 'pinwheel'): a neighbour puts that on place 7; then Hall.mockAct('bot-0', { type: 'yard', lot: 2 }) says so
 //   ?mock&garden&guest I am not signed in: paint in this browser, looking on, no planting
 //                      The database of the garden is played here, with the rules of updates/0063_garden.sql, for
 //                      as long as the page is open; js/hall-garden-data.js is the real one. Two tabs share what
@@ -98,6 +102,7 @@
     const ateliers = !!H.atelierPlan && (params.has('atelier') || (settings.gardenEnabled && !params.has('novillage')) || /^atelier/.test(params.get('room') || ''));
     settings.villageEnabled = H.mockLots = !!settings.gardenEnabled && ateliers && !!H.village && !params.has('nolots');
     settings.yardEnabled = H.mockYards = !!H.mockLots && !!H.yard && !params.has('noyard');
+    settings.villageGifts = H.mockGifts = !!H.mockYards && !!H.commons && !params.has('nogifts');
     settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats'); settings.catGuestTreats = settings.catsEnabled && !params.has('nocatguest'); settings.catPhotos = settings.catsEnabled && !params.has('nocatphotos');
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
     settings.activityEnabled = H.mockActivity = !!settings.gardenFruitEnabled && !params.has('noactivity'); if (H.mockActivity) startActivity(params, () => me.id, fresh);
@@ -447,6 +452,9 @@
     const planted = (village, lot) => plants.filter(p => p.zone === V.zone(village) && P.plot(p.plot).lot === lot).map(p => (p.plot - V.PLOT0 - 1) % V.EACH);
     H.mockLot = () => { const l = H.mockLots ? ownLot() : null; return l && { ...l, planted: planted(l.village, l.lot) }; };
     H.mockYard = (lot, village = (window.__hall && window.__hall.room && window.__hall.room.village) || 1) => { const o = homes.get(lotAt(village, lot)); return o && H.mockYardNew && o !== 'me' && o !== me0() ? H.mockYardNew(o, planted(village, lot)) : null; };
+    H.mockLived = village => V.LOTS.map(l => l.n).filter(n => homes.has(lotAt(village, n)));
+    H.mockGiftRows = village => { const at = ownLot(), mine = at && at.village === village ? at.lot : 0; return [...H.mockGiven(village, H.mockLived(village))].map(([spot, g]) => ({ spot, key: g.key, ...(g.lot === mine ? { mine: true } : {}), ...((g.lot === mine || lotOf(village, g.lot).state === 'open') && { lot: g.lot }) })); };
+    H.mockGift = (spot, key, village = (window.__hall && window.__hall.room && window.__hall.room.village) || 1) => { const at = ownLot(), lot = H.mockLived(village).find(n => !at || at.village !== village || n !== at.lot); if (!lot || !H.commons.fits(key, spot)) return false; H.mockGiven(village, H.mockLived(village)).set(spot, { key, lot }); return true; };
     H.mockYardTold = yard => { if (line) line.postMessage({ yard, of: me0() }); };
     function lotOf(village, lot) {
       const o = homes.get(lotAt(village, lot)), mine = !!o && !!myId() && (o === 'me' || o === me0());
@@ -492,7 +500,7 @@
     const rpc = {
       village: ({ p_village: n }) => {
         const more = { ...there(), zones: zones(), village: n }, none = { ...more, lots: [], plants: [] }; if (!H.mockLots) return { ok: false, villages: 0, mine: null, zones: zones(), village: n, lots: [], plants: [], reason: 'off' };
-        return n == null ? { ...none, ok: true, reason: null } : n < 1 || n > more.villages ? { ...none, ok: false, reason: 'place' } : { ...more, ok: true, lots: V.LOTS.map(l => lotOf(n, l.n)), plants: plants.filter(p => p.zone === V.zone(n)).map(json), reason: null };
+        return n == null ? { ...none, ok: true, reason: null } : n < 1 || n > more.villages ? { ...none, ok: false, reason: 'place' } : { ...more, ok: true, lots: V.LOTS.map(l => lotOf(n, l.n)), plants: plants.filter(p => p.zone === V.zone(n)).map(json), ...(H.mockGifts && H.mockGiven && { gifts: H.mockGiftRows(n) }), reason: null };
       },
       village_settle: ({ p_village: n, p_lot: lot }) => {
         member(); const had = ownLot(), no = reason => ({ ok: false, mine: ownLot(), reason }); if (!H.mockLots) return no('off');

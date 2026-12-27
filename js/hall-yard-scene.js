@@ -20,7 +20,10 @@
 // Hall.yardScene.solid(i, yard) -> { blocks, benches }          what is in the way there and what one can sit on, as hall-world.js
 //                               has them for a room. A block of a yard is turned: { x, z, w, d, c, s, yard } (c, s: cosine and sine of its turn)
 //
-// ONE MESH FOR A YARD, and one for all the shadows: eleven draw calls at the most. A model has up to 2,500 triangles, 120 of
+// WHAT STANDS ON THE VILLAGE'S COMMON GROUND (js/hall-commons-plan.js) is in here as well, as two more yards behind the ten
+// (Hall.commons.GROUPS). Their things say themselves where they are: { key, spot, x, z, yaw }, yaw an angle, and none stands on another.
+//
+// ONE MESH FOR A YARD, and one for all the shadows: thirteen draw calls at the most. A model has up to 2,500 triangles, 120 of
 // them more than the rest of the village together. So each is there in three makings, fine, the plain one the models have for this, and coarse (coarser(), below),
 // and each thing shows the one that is enough for how far away it is; there is a limit for all of them together (MOST),
 // and where it would be passed the finer ones begin nearer by. From one to the next they go in dots, both in the same draw call:
@@ -28,11 +31,12 @@
 "use strict";
 (function (H) {
   const V = H.village, Y = H.yard, P = H.yardPlace; if (!V || !Y || !P) return;
-  const { clamp, turnTo } = H.util, Q = Math.PI / 2, N = Y.MOST, LOTS = V.LOTS, PAD = 0.038, itemOf = key => (window.atelierItem ? window.atelierItem(key) : null);
+  const { clamp, turnTo } = H.util, Q = Math.PI / 2, N = Y.MOST, LOTS = V.LOTS, MORE = H.commons ? H.commons.GROUPS.count : 0, PAD = 0.038, itemOf = key => (window.atelierItem ? window.atelierItem(key) : null);
   H.yardScene = { create, stand, solid, shapeOf, inHand: null };
 
   // ==================== numbers ====================
-  function stand(i, t, y = 0) { const lot = LOTS[i], q = V.at(lot, t.u, t.d); return { x: q.x, y, z: q.z, ry: lot.yaw + (t.yaw | 0) * Q }; }
+  const out = i => i >= LOTS.length, lift = (i, yard, n) => (out(i) ? 0 : P.lift(yard, n)), sign = t => [t.key, t.spot, t.u, t.d, t.yaw].join();
+  function stand(i, t, y = 0) { if (out(i)) return { x: t.x, y, z: t.z, ry: t.yaw }; const lot = LOTS[i], q = V.at(lot, t.u, t.d); return { x: q.x, y, z: q.z, ry: lot.yaw + (t.yaw | 0) * Q }; }
   function solid(i, yard) {
     const blocks = [], benches = [], lot = LOTS[i], c = Math.cos(lot.yaw), s = Math.sin(lot.yaw), things = (yard && yard.things) || []; if (!things.length) return { blocks, benches };
     for (const b of P.blocks(yard)) blocks.push({ ...V.at(lot, b.u, b.d), w: Math.max(0.08, b.w - 0.04), d: Math.max(0.08, b.l - 0.04), c, s, h: b.h, yard: i, index: b.index });
@@ -107,13 +111,13 @@
     }
   }
 
-  // ==================== the ten yards ====================
+  // ==================== the ten yards, and the common ground ====================
   const DOTS = `float two(vec2 q) { q = floor(q); return fract(q.x * .5 + q.y * q.y * .75); }
     float dots(vec2 q) { q = mod(floor(q), 4.); return two(q * .5) * .25 + two(q) + .03125; }`;
   const LAST = 3;                                    // what is too small to be seen from there: nothing
   function create({ THREE, tools, root, reduced }) {
     const small = Math.min(window.innerWidth, window.innerHeight) < 620, MOST = small ? 36000 : 90000, FAR = [5.6, 10.5, 15], OVER = 0.45, COME = 0.6;
-    const yards = LOTS.map((lot, i) => { const m = V.at(lot, 0, V.YARD.d / 2); return { i, x: m.x, z: m.z, things: [], put: null, mesh: null, geo: null, next: null, there: 0, state: Array.from({ length: N }, () => new THREE.Vector2(0, 0)), listed: '', boxes: [] }; });
+    const yards = Array.from({ length: LOTS.length + MORE }, (_, i) => { const m = out(i) ? { x: 0, z: 0 } : V.at(LOTS[i], 0, V.YARD.d / 2); return { i, x: m.x, z: m.z, things: [], put: null, mesh: null, geo: null, next: null, there: 0, state: Array.from({ length: N }, () => new THREE.Vector2(0, 0)), listed: '', boxes: [] }; });
     const here = { value: yards.map(() => 0) }; let near = 1, held = null, dead = false, count = 0, clock = 1;
 
     const paint = () => new THREE.ShaderMaterial({
@@ -142,20 +146,20 @@
     const speck = new THREE.Mesh(tools.own(new THREE.BufferGeometry()), mats[0]); { const g = speck.geometry; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); for (const k of ['hue', 'info']) g.setAttribute(k, new THREE.BufferAttribute(new Uint8Array(12), 4)); } speck.frustumCulled = false; root.add(speck);
     let floor = null;
 
-    const boxOf = (i, t, y) => { const b = P.boxOf(t), it = itemOf(t.key), q = stand(i, t), lot = LOTS[i]; return { x: q.x, z: q.z, c: Math.cos(lot.yaw), s: Math.sin(lot.yaw), w: b.w / 2, l: b.l / 2, y0: y, y1: y + (it ? it.h : 0.4), flat: !!it && !!it.flat }; };
+    const boxOf = (i, t, y) => { const it = itemOf(t.key), b = out(i) ? { w: it.w, l: it.d } : P.boxOf(t), q = stand(i, t), turn = out(i) ? t.yaw : LOTS[i].yaw; return { x: q.x, z: q.z, c: Math.cos(turn), s: Math.sin(turn), w: b.w / 2, l: b.l / 2, y0: y, y1: y + (it ? it.h : 0.4), flat: !!it && !!it.flat }; };
     // Everything of a yard in one mesh. Goes on over several frames; its last step puts the new one in the place of the old.
     function* assemble(k, yard, now) {
       const list = yard ? yard.things.slice(0, N) : [], shown = []; for (const t of list) { const s = yield* shapeOf(THREE, t.key); shown.push(s); }
-      const out = held && held.yard === k.i ? held.out : []; let points = 0, corners = 0; shown.forEach((s, n) => { if (s && !out.includes(n)) for (const a of s.levels) { points += a.look.length; corners += a.index.length; } });
+      const gone = held && held.yard === k.i ? held.out : []; let points = 0, corners = 0; shown.forEach((s, n) => { if (s && !gone.includes(n)) for (const a of s.levels) { points += a.look.length; corners += a.index.length; } });
       const made = { pos: new Float32Array(points * 3), col: new Uint8Array(points * 4), info: new Uint8Array(points * 4), index: points > 65535 ? new Uint32Array(corners) : new Uint16Array(corners), parts: [] }; let base = 0, end = 0;
       for (let n = 0; n < shown.length; n++) {
-        const s = shown[n], part = []; made.parts.push(part); if (!s || out.includes(n)) continue; const at = stand(k.i, list[n], P.lift(yard, n));
+        const s = shown[n], part = []; made.parts.push(part); if (!s || gone.includes(n)) continue; const at = stand(k.i, list[n], lift(k.i, yard, n));
         s.levels.forEach((a, l) => { lay(a, made, base, at, n, l); for (let e = 0; e < a.index.length; e++) made.index[end + e] = base + a.index[e]; part.push([end, a.index.length]); end += a.index.length; base += a.look.length; }); part.small = s.small; yield;
       }
       // What has not been moved keeps the making it is shown in.
-      const was = k.things.map((t, n) => [t.key + t.u + ',' + t.d + ',' + t.yaw, k.state[n].x, k.state[n].y]); drop(k); k.put = yard; k.things = list; k.parts = made.parts; k.index = made.index; k.listed = '';
-      k.boxes = list.map((t, n) => (out.includes(n) || !shown[n] ? null : boxOf(k.i, t, P.lift(yard, n))));
-      list.forEach((t, n) => { const i = was.findIndex(o => o && o[0] === t.key + t.u + ',' + t.d + ',' + t.yaw), v = k.state[n]; if (i >= 0) { v.set(was[i][1], was[i][2]); was[i] = null; } else v.set(-1, now || !k.there ? 0 : 1); });
+      const was = k.things.map((t, n) => [sign(t), k.state[n].x, k.state[n].y]); drop(k); k.put = yard; k.things = list; k.parts = made.parts; k.index = made.index; k.listed = '';
+      k.boxes = list.map((t, n) => (gone.includes(n) || !shown[n] ? null : boxOf(k.i, t, lift(k.i, yard, n))));
+      list.forEach((t, n) => { const i = was.findIndex(o => o && o[0] === sign(t)), v = k.state[n]; if (i >= 0) { v.set(was[i][1], was[i][2]); was[i] = null; } else v.set(-1, now || !k.there ? 0 : 1); });
       if (points) {
         const g = k.geo = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(made.pos, 3)); g.setAttribute('hue', new THREE.BufferAttribute(made.col, 4, true)); g.setAttribute('info', new THREE.BufferAttribute(made.info, 4)); g.setIndex(new THREE.BufferAttribute(new made.index.constructor(corners), 1)); g.computeBoundingSphere();
         k.mesh = new THREE.Mesh(g, mats[k.i]); k.mesh.matrixAutoUpdate = false; root.add(k.mesh);
@@ -168,7 +172,7 @@
       const all = H.yardLamps || {}, held = H.yardScene.inHand, hand = held && held.children.some(m => all[m.userData.key]) ? held : null, at = hand ? hand.uuid + [hand.position.x, hand.position.y, hand.position.z, ...hand.children.map(m => m.rotation.y)].join() : ''; if (dead || (!stale && at === handAt)) return lights;
       stale = false; handAt = at; lights = [];
       const add = (key, id, x, y, z, ry) => { const c = Math.cos(ry), s = Math.sin(ry); (all[key] || []).forEach((o, j) => lights.push({ ...o, id: `${id}-${j}`, x: x + c * o.x + s * o.z, y: y + o.y, z: z - s * o.x + c * o.z, floor: Math.max(0, y) })); };
-      for (const k of yards) if (k.put && k.next) k.things.forEach((t, n) => { if (!all[t.key] || !k.boxes[n]) return; const q = stand(k.i, t, P.lift(k.put, n)); add(t.key, `y${k.i}-${t.key}@${t.u},${t.d},${t.yaw}`, q.x, q.y, q.z, q.ry); });
+      for (const k of yards) if (k.put && k.next) k.things.forEach((t, n) => { if (!all[t.key] || !k.boxes[n]) return; const q = stand(k.i, t, lift(k.i, k.put, n)); add(t.key, `y${k.i}-${sign(t)}`, q.x, q.y, q.z, q.ry); });
       if (hand) hand.children.forEach((m, n) => add(m.userData.key, `yhand${hand.id}-${n}`, hand.position.x + m.position.x, hand.position.y + m.position.y, hand.position.z + m.position.z, m.rotation.y));
       return lights;
     }

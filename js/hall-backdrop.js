@@ -37,7 +37,8 @@
 //   'garden'  z: zone · nx, bk: there is a gate to the next, back · art: the works on the easels · pad: [key, …] · xm: the tree of
 //             Christmas · me: the tree with the door to my own · t: the land's time · w: the clock's · pc: the plants' clock ·
 //             cl: clouds · pl: [[plot, kind, stage, max, seed, how many colours, [three colours a number], how often tended, [one posy a number]], …]
-//   'village' as the garden, and lot: [0, or [1: shut, roof, wall, door, fence, steps, [[key, u, d, yaw], …]], …]
+//   'village' as the garden, and lot: [0, or [1: shut, roof, wall, door, fence, steps, [[key, u, d, yaw], …]], …] ·
+//             gf: [[spot, key], …] what has been given to the village (js/hall-commons-plan.js), and by whom is not told
 "use strict";
 (function (H) {
   const { clamp } = H.util, B = H.photoPlan, G = H.gardenPlan, FOV = 44;
@@ -116,7 +117,7 @@
         }
       }
       if (place.kind === 'garden') { const pads = still(world, 'pads'); Object.assign(place, { art: p.arts.map(it => (art(it.art) ? it.work.id : 0)), pad: pads ? pads.keys.slice() : [], xm: p.pots.some(k => k.kind === 'xmas') }); return; }
-      const V = H.village;
+      const V = H.village, gifts = world.photo.gifts().filter(t => sees(t.x, 1, t.z, 1.8) !== null).map(t => [t.spot, t.key]); if (gifts.length) place.gf = gifts;
       p.lots.forEach((k, i) => {
         const o = V.at(V.LOTS[i], 0, V.YARD.d / 2), d = k.state && k.state !== 'free' ? sees(o.x, 1, o.z, 3.9) : null; if (d === null) return;
         const y = world.photo.yard(i) || { house: {}, things: [] }, h = y.house, look = [k.state === 'shut' ? 1 : 0, h.roof || null, h.wall || null, h.door || null, h.fence || null, h.steps || null];
@@ -166,6 +167,7 @@
           return [plot, kind, int(k[2], 1, max), max, int(k[4], 0, 4294967295), int(k[5], 1, 14), colours, posies.length ? tended : 0, posies];
         }).filter(Boolean);
         if (!town) { p.art = p.art.slice(0, 2); p.pad = list(raw.pad, 9).filter(k => key(k) && (G.PADS || []).some(q => q.key === k)); p.xm = raw.xm === true && !!H.xmas; return p; }
+        p.gf = H.commons ? H.commons.clean(list(raw.gf, 20).map(k => ({ spot: int(k[0], 1, 20), key: key(k[1]) }))) : [];
         p.art = []; p.lot = Array.from({ length: V.PER }, (_, i) => {
           const k = Array.isArray(raw.lot) ? raw.lot[i] : 0; if (!Array.isArray(k)) return null;
           return { shut: k[0] === 1, yard: H.yard ? H.yard.clean({ house: { roof: k[1], wall: k[2], door: k[3], fence: k[4], steps: k[5] }, things: list(k[6], 40).map(t => ({ key: key(t[0]), u: num(t[1], -9, 9), d: num(t[2], -9, 9), yaw: int(t[3], 0, 3) })) }) : null };
@@ -282,7 +284,7 @@
       const works = ids.length ? await Promise.race([H.data.works(ids), wait(PATIENCE).then(() => { throw new Error('the artworks took too long'); })]) : new Map(); if (over()) return false;
       place = at; clear(); const work = n => works.get(n) || H.world.GONE, sky = at.sky ? { kind: 'photo', ...Object.fromEntries(NUMBERS.map((k, i) => [k, at.sky[i]])), tint: at.sky.slice(7, 10) } : null;
       const room = at.kind === 'hall' ? hall(at, work, sky) : outdoors(at, work, sky), limit = performance.now() + PATIENCE, late = () => performance.now() > limit, add = o => { if (o.parent !== world.scene) world.scene.add(o); };
-      if (at.lot) { world.setLots(at.lot.map((k, i) => ({ lot: i + 1, state: k ? (k.shut ? 'shut' : 'open') : 'free', person: null })), { room: room.id }); world.setYards(at.lot.map(k => k && k.yard), room.id); }
+      if (at.lot) { world.setLots(at.lot.map((k, i) => ({ lot: i + 1, state: k ? (k.shut ? 'shut' : 'open') : 'free', person: null })), { room: room.id }); world.setYards(at.lot.map(k => k && k.yard), room.id); world.setCommons(at.gf, room.id); }
       await world.openRoom(room, { rooms: room.rooms, out: room.out, rest }); if (over()) return false;
       const fences = world.photo.plan.land && world.photo.plan.land.homes; if (fences && fences.raising) for (const step of fences.raising()) { await rest(); if (over()) return false; }        // eslint-disable-line no-unused-vars
       if (at.pl) {

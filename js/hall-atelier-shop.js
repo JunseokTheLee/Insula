@@ -23,6 +23,7 @@
 //   (js/hall-yard-plan.js) with what may stand there, things made for a yard first. false: not now (something of it is open).
 //   owned     Map<key, n> (or a plain object), all I have of everything      fruits    how many, or null: as Hall.fruits says
 //   used      key → n, a Map or a function: of those so many stand somewhere already, in the atelier and in the yard as it is on the screen
+//   may(key), title, put, allUp   for the village's common ground (js/hall-commons.js): what else than a yard's things is offered, and the words
 //   onOwned(owned, fruits)    after a purchase, a new Map; also when the sheet has been closed meanwhile
 //   onPick(key)               this one is to be put up. The sheet is closed by then. It comes after onOwned
 //   onClose()                 the sheet has been closed, before onPick
@@ -97,7 +98,9 @@
       if (fitting(work.things).length !== work.things.length) { settle(); work.things = fitting(work.things); select(-1); paint(); tell(); } if (!press) fill();
     }
     // So many of it stand in my yard.
-    const out = key => (yard ? yard.things.reduce((n, t) => n + (t.key === key), 0) + Number(yard.house.fence === key || yard.house.steps === key) : 0);
+    const inYard = key => (yard ? yard.things.reduce((n, t) => n + (t.key === key), 0) + Number(yard.house.fence === key || yard.house.steps === key) : 0);
+    // So many have been given to the village (js/hall-commons-plan.js), and so many are out there in all.
+    const given = key => (yard && H.commonsData && H.commonsData.has(settings) ? H.commonsData.count(key) : 0), out = key => inYard(key) + given(key);
     // Of these things those that can be up in here at the same time as what stands in the yard.
     function fitting(things) { const n = new Map(); return things.filter(t => { n.set(t.key, (n.get(t.key) || 0) + 1); return n.get(t.key) <= (owned.get(t.key) || 0) - out(t.key); }); }
     const placed = key => (work ? work.things.reduce((n, t) => n + (t.key === key), 0) : 0), left = key => (owned.get(key) || 0) - (outside ? outside.used(key) : placed(key) + out(key));
@@ -200,8 +203,8 @@
           if (!have.length && !away.length) list1.push(make('p', 'hallas-none', tr('atelierTrayEmpty')));
           // What stands in the yard, or can stand nowhere else: here to be seen, not to be put up.
           for (const k of away) {
-            const n = out(k), word = n ? tr('atelierInYard') : tr(lot === false ? 'atelierForYardNoLot' : 'atelierForYard'), b = tile(k, { label: word }, () => { play('pop', 0.6); say(n ? tr('atelierInYardOf', { name: named(k) }) : word, 5); });
-            b.dataset.key = `yard-${k}`; b.classList.add('away'); const chip = make('span', 'hallas-where', tr('atelierGroupYard')); chip.setAttribute('aria-hidden', 'true'); b.append(chip); list1.push(b);
+            const n = out(k), away1 = !inYard(k) && given(k), word = n ? tr(away1 ? 'commonsUp' : 'atelierInYard') : tr(lot === false ? 'atelierForYardNoLot' : 'atelierForYard'), b = tile(k, { label: word }, () => { play('pop', 0.6); say(n ? tr(away1 ? 'commonsUpHow' : 'atelierInYardOf', { name: named(k) }) : word, 5); });
+            b.dataset.key = `yard-${k}`; b.classList.add('away'); const chip = make('span', 'hallas-where', tr(away1 ? 'commonsChip' : 'atelierGroupYard')); chip.setAttribute('aria-hidden', 'true'); b.append(chip); list1.push(b);
           }
         } else for (const i of window.ATELIER_ITEMS) if (i.kind === tab && owned.get(i.key)) list1.push(tile(i.key, { on: (tab === 'paper' ? work.wall : work.floor) === i.key }, () => dress(i)));
       }
@@ -440,7 +443,7 @@
     function purse() { sheet.many.textContent = fruits == null ? '–' : String(fruits); sheet.purse.setAttribute('role', 'img'); sheet.purse.setAttribute('aria-label', fruits == null ? tr('atelierShopFruitsNone') : tr('atelierShopFruits', { n: fruits })); }
     const tabNow = () => (outside ? sheet.outTab : sheet.tab);
     // What is to be seen in the sheet: outside whatever may stand in a yard, in here everything but a fence and stepping stones.
-    const offered = i => !front(i) && (outside ? H.yard.may(i.key) : i.kind !== 'yard' || yards()) && (owned.get(i.key) > 0 || !later(i.key));
+    const offered = i => !front(i) && (outside ? (outside.may || H.yard.may)(i.key) : i.kind !== 'yard' || yards()) && (owned.get(i.key) > 0 || !later(i.key));
     function sortTabs() {
       const groups = window.ATELIER_GROUPS.map(g => g[0]), order = outside ? ['yard', ...groups.filter(g => g !== 'yard')] : groups, kinds = new Set(window.ATELIER_ITEMS.filter(offered).map(i => i.group));
       for (const id of order) { const b = sheet.tabs.querySelector(`[data-group="${id}"]`); if (b) { b.hidden = !kinds.has(id); sheet.tabs.append(b); } } if (!kinds.has(tabNow())) sheet[outside ? 'outTab' : 'tab'] = order.find(id => WORD[id] && kinds.has(id)) || groups[0];
@@ -452,16 +455,17 @@
     }
     function openSheet(tab) {
       if (sheet.open || (!outside && (!work || work.saving))) return; settle(); select(-1); if (H.fruits && H.fruits.have != null) fruits = H.fruits.have;
-      if (tab && WORD[tab]) sheet.tab = tab; sheet.selling = tab === 'sell'; sheet.title.textContent = tr(sheet.selling ? 'atelierSell' : outside ? 'yardStore' : 'atelierShop'); sheet.open = true; clearTimeout(sheet.timer); sheet.el.hidden = false; sortTabs(); if (outside && outside.only) { purse(); look(outside.only); } else if (sheet.selling) sale(); else browse(); void sheet.el.offsetWidth; sheet.el.classList.add('on'); cover(); dialog(sheet.el, { onEscape: () => { if (sheet.back && !sheet.busy) sheet.back(); else closeSheet(); } }); seeTab();
+      if (tab && WORD[tab]) sheet.tab = tab; sheet.selling = tab === 'sell'; sheet.title.textContent = outside && outside.title ? outside.title : tr(sheet.selling ? 'atelierSell' : outside ? 'yardStore' : 'atelierShop'); sheet.open = true; clearTimeout(sheet.timer); sheet.el.hidden = false; sortTabs(); if (outside && outside.only) { purse(); look(outside.only); } else if (sheet.selling) sale(); else browse(); void sheet.el.offsetWidth; sheet.el.classList.add('on'); cover(); dialog(sheet.el, { onEscape: () => { if (sheet.back && !sheet.busy) sheet.back(); else closeSheet(); } }); seeTab();
     }
     function closeSheet() {
       if (!sheet.open) return; const o = outside; outside = null; sheet.open = false; sheet.back = null; sheet.el.classList.remove('on'); endDialog(sheet.el); sheet.timer = setTimeout(() => { sheet.el.hidden = true; sheet.body.textContent = ''; }, still() ? 0 : FADE); uncover(); fill(); tell(); if (o && o.onClose) o.onClose();
     }
     function seeTab() { const b = sheet.tabs.querySelector('[aria-pressed="true"]'); if (b) sheet.tabs.scrollLeft = b.offsetLeft - (sheet.tabs.clientWidth - b.offsetWidth) / 2; }
     // The things for a cat of one's own can be had once the walks with it are there (js/hall-cat-plan.js): until then the database does not know them.
-    const later = key => !!H.catPlan && H.catPlan.THINGS.includes(key) && !(H.catData && H.catData.walks(settings));
+    // So with those that have been made for the village's common ground.
+    const later = key => (!!H.catPlan && H.catPlan.THINGS.includes(key) && !(H.catData && H.catData.walks(settings))) || (!!H.commons && H.commons.NEW.includes(key) && !(H.commonsData && H.commonsData.has(settings)));
     function browse(focus = null, top = 0) {
-      sheet.back = null; delete sheet.el.dataset.step; sheet.tabs.hidden = false; purse(); const grid = make('div', 'hallas-grid');
+      sheet.back = null; delete sheet.el.dataset.step; sheet.tabs.hidden = !!outside && !!outside.may; purse(); const grid = make('div', 'hallas-grid');
       for (const b of sheet.tabs.children) b.setAttribute('aria-pressed', String(b.dataset.group === tabNow())); seeTab();
       for (const i of window.ATELIER_ITEMS) {
         const n = owned.get(i.key) || 0; if (i.group !== tabNow() || !offered(i)) continue; const says = [i.price ? tr('atelierShopFruits', { n: i.price }) : tr('atelierShopFree'), n && i.price ? tr('atelierShopHave', { n }) : ''].filter(Boolean).join(', ');
@@ -488,7 +492,7 @@
       ask.setAttribute('role', 'status'); ask.id = 'hallasAsk'; note.id = 'hallasNote'; words.append(make('strong', 'hallas-called', named(i.key)), ask, note); card.append(pic, words, row); pic.append(window.atelierItemPic(i.key, 128)); portrait(i, pic);
       sheet.calm = performance.now() + CALM; sheet.back = back; sheet.el.dataset.step = 'one'; sheet.body.textContent = ''; sheet.body.append(card); sheet.body.scrollTop = 0;
       // Put away, but the room as it was saved still has it.
-      if (spare(i, true) < 1) { ask.textContent = tr(out(i.key) ? 'atelierSellInYard' : 'atelierSellPlaced'); row.append(no); no.focus({ preventScroll: true }); return; }
+      if (spare(i, true) < 1) { ask.textContent = tr(given(i.key) ? 'commonsSellUp' : out(i.key) ? 'atelierSellInYard' : 'atelierSellPlaced'); row.append(no); no.focus({ preventScroll: true }); return; }
       ask.textContent = tr('atelierSellAsk', { n: worth(i) }); note.textContent = tr('atelierSellNote', { have: owned.get(i.key) || 0 });
       const yes = button({ cls: 'h-btn main', icon: 'fruit', text: tr('atelierSellYes') }, go); yes.setAttribute('aria-describedby', 'hallasAsk hallasNote'); row.append(yes, no); yes.focus({ preventScroll: true });
       async function go() {
@@ -497,7 +501,7 @@
         sheet.busy = false; if (!r.lost) tickets.delete(id); if (r.owned) owned = keepOrder(r.owned, null); if (r.fruits != null) { fruits = r.fruits; if (shop.onFruits) shop.onFruits(fruits); }
         const here = sheet.open && card.isConnected && mine === turn; card.classList.remove('busy'); for (const b of row.children) b.removeAttribute('aria-disabled'); if (here) purse(); else if (work) fill();
         if (r.ok) { play('gift', 0.8); toast(tr('atelierSellDone', { n: r.got })); if (here) back(); return; }
-        const word = tr(r.lost ? 'atelierSellLost' : r.reason === 'placed' ? (yards() ? 'atelierSellInYard' : 'atelierSellPlaced') : 'atelierSellFailed'); if (!here) { toast(word); return; }
+        const word = tr(r.lost ? 'atelierSellLost' : r.reason === 'placed' ? (given(i.key) ? 'commonsSellUp' : yards() ? 'atelierSellInYard' : 'atelierSellPlaced') : 'atelierSellFailed'); if (!here) { toast(word); return; }
         sheet.calm = performance.now() + CALM; ask.textContent = word;
       }
     }
@@ -509,7 +513,7 @@
       ask.setAttribute('role', 'status'); ask.id = 'hallasAsk'; note.id = 'hallasNote'; words.append(make('strong', 'hallas-called', named(i.key)), ask, note);
       // What it is, where that is not known to everybody.
       // And where it stands, or may.
-      const where = outside ? '' : i.kind === 'yard' ? tr(lot === false ? 'atelierForYardNoLot' : 'atelierForYard') : out(i.key) ? tr('atelierInYardN', { n: out(i.key) }) : '', about = [window.atelierItemSay && window.atelierItemSay(i.key), where].filter(Boolean).join(' · '); if (about) { const p = make('p', 'h-text hallas-about', about); p.id = 'hallasAbout'; ask.before(p); } card.append(pic, words, row); pic.append(window.atelierItemPic(i.key, 128)); portrait(i, pic);
+      const where = outside ? '' : i.kind === 'yard' ? tr(lot === false ? 'atelierForYardNoLot' : 'atelierForYard') : out(i.key) ? tr('atelierInYardN', { n: out(i.key) }) : '', about = [window.atelierItemSay && window.atelierItemSay(i.key), where, !outside && given(i.key) ? tr('commonsUpN', { n: given(i.key) }) : ''].filter(Boolean).join(' · '); if (about) { const p = make('p', 'h-text hallas-about', about); p.id = 'hallasAbout'; ask.before(p); } card.append(pic, words, row); pic.append(window.atelierItemPic(i.key, 128)); portrait(i, pic);
       sheet.calm = performance.now() + CALM; sheet.back = back; sheet.tabs.hidden = true; sheet.el.dataset.step = 'one'; sheet.body.textContent = ''; sheet.body.append(card); sheet.body.scrollTop = 0;
       const offer = (...list) => { row.textContent = ''; row.append(...list); list[0].focus({ preventScroll: true }); };
       const btn = (text, go, pic2 = null, cls = 'h-btn main') => { const b = button({ cls, icon: pic2, text }, go); b.setAttribute('aria-describedby', 'hallasAbout hallasAsk hallasNote'); return b; };
@@ -517,9 +521,9 @@
       // Put up, wherever that is: in here, or in the yard I am standing in.
       const pick = () => { const o = outside; closeSheet(); if (o) { o.onPick(i.key); return; } work.tab = surface(i) ? i.kind : 'box'; if (surface(i)) dress(i); else put(i.key); };
       function first() {
-        const n = owned.get(i.key) || 0, spare = !single(i) && (outside || inHere(i)) && left(i.key) > 0, use = single(i) && n > 0 && (outside || surface(i)), full = n >= most(i); card.classList.remove('sure'); const allUp = outside && !single(i) && n && !spare ? tr('yardAllUp') : '', join = (...l) => l.filter(Boolean).join(' · '); note.textContent = join(n && i.price && tr('atelierShopHave', { n }), allUp);
+        const n = owned.get(i.key) || 0, spare = !single(i) && (outside || inHere(i)) && left(i.key) > 0, use = single(i) && n > 0 && (outside || surface(i)), full = n >= most(i); card.classList.remove('sure'); const allUp = outside && !single(i) && n && !spare ? outside.allUp || tr('yardAllUp') : '', join = (...l) => l.filter(Boolean).join(' · '); note.textContent = join(n && i.price && tr('atelierShopHave', { n }), allUp);
         if (i.price) price(); else ask.textContent = tr('atelierShopFree');
-        const put1 = use ? btn(tr('atelierShopUse'), pick, 'check') : spare ? btn(tr(outside ? 'yardPut' : 'atelierShopPut'), pick, outside ? 'sprout' : 'home') : null;
+        const put1 = use ? btn(tr('atelierShopUse'), pick, 'check') : spare ? btn(outside && outside.put ? outside.put : tr(outside ? 'yardPut' : 'atelierShopPut'), pick, outside ? 'sprout' : 'home') : null;
         if (use || !i.price) { offer(...[put1, no].filter(Boolean)); if (use && i.price) ask.textContent = tr('atelierShopMine'); if (use) note.textContent = ''; return; }
         if (full) { ask.textContent = tr('atelierShopFull', { n: most(i) }); offer(...[put1, no].filter(Boolean)); return; }
         const lack = fruits == null ? 0 : i.price - fruits; if (lack > 0 && !tickets.has(i.key)) { note.textContent = join(allUp, tr('atelierShopFew', { n: lack })); card.classList.add('few'); offer(...[put1, no].filter(Boolean)); return; }

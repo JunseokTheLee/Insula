@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-151103">
-<link rel="stylesheet" href="/css/kit.css?v=20261227-151103">
-<link rel="stylesheet" href="/css/base.css?v=20261227-151103">
-<link rel="stylesheet" href="/css/admin.css?v=20261227-151103">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-153655">
+<link rel="stylesheet" href="/css/kit.css?v=20261227-153655">
+<link rel="stylesheet" href="/css/base.css?v=20261227-153655">
+<link rel="stylesheet" href="/css/admin.css?v=20261227-153655">
 </head>
 <body>
 
@@ -617,7 +617,7 @@
                 <label><input type="checkbox" data-setting="hallGiftEnabled" disabled> <strong>Presents</strong> &mdash; visitors can give a snack, a cat treat, something to wear or picture fruits of their own to somebody close by or, in an artist's room, to that artist. A present for an artist needs a room of their own to be left in; it cannot be sent to artists whose works hang in the main room. One person can give 6 a minute and 30 a day. Switching off the items for finished games below switches this off too. Applying <code>0066 hall_present</code> on the "DB updates" tab switches this on. Switched on here before that, the buttons show but nothing can be given.</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="hallPhotos" disabled> <strong>Photos anywhere, and an album</strong> &mdash; members keep the photos of their character taken in the hall, the garden, the village and in ateliers in an album (up to 100), hang them on the wall of an atelier or hand them to somebody close by (30 taken and 20 handed over a day). Only the member and their own cat are on them, and only photos of oneself can be handed over or hung in somebody else's atelier. When off, the album is not shown, but no photo is deleted and those on a wall stay there. Handing over needs "Presents" above as well; taking and hanging them in ateliers needs "Polaroids". Applying <code>0110 photo_album</code> switches this on.</label>
+                <label><input type="checkbox" data-setting="hallPhotos" disabled> <strong>Photos anywhere, and an album</strong> &mdash; members keep the photos of their character taken in the hall, the garden, the village and in ateliers in an album (up to 100), hang them on the wall of an atelier or hand them to somebody close by (30 taken and 20 handed over a day). Only the member and their own cat are on them, and only photos of oneself can be handed over or hung in somebody else's atelier. When off, the album is not shown, but no photo is deleted and those on a wall stay there. Handing over needs "Presents" above as well; taking and hanging them in ateliers needs "Polaroids". Applying <code>0111 photo_album</code> switches this on.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallNamesEnabled" disabled> <strong>Waving, and names</strong> &mdash; nobody sees names in the hall, but when two visitors close by wave to each other, the two of them see each other's name for about five seconds. Whoever is given a snack or a present sees who it is from for a moment, too. Off: no button to say hello, and no names. For the giver's name on the card of a present, apply <code>0067 hall_present_from</code> on the "DB updates" tab. <em>(default: on)</em></label>
@@ -861,6 +861,13 @@
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="yardEnabled" disabled> <strong>Decorating the yard</strong> — members with a house in the village put things into the yard before it, such as chairs, a pond or lamps, and choose the colours of roof, walls and door, a fence and stepping stones. Colours are free; things, fences and stones are bought with picture fruits. A thing stands either in the atelier or in the yard, not in both. Every visitor sees the result. The village above has to be on. It switches itself on when DB update 0099 is applied; switched on before that, nothing happens. Switched off, all houses look as they did at first; the yards and the things in them are kept.</label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="villageGifts" disabled> <strong>Presents to the village</strong> — members with a house in the village put things such as street lamps, benches or a flower cart on twenty places of its common ground, for everybody to enjoy. There are fifteen such things, bought with picture fruits. A free place shows itself only to those who can put something there. Only whoever put a thing up can exchange it or take it back, and then it is among their things again. A thing stands either in the atelier, in the yard or in the village. There are no rankings and no notifications. Decorating the yard, above, has to be on. It switches itself on when DB update 0110 is applied; switched on before that, nothing happens. Switched off, nothing of it is seen in the village, and meanwhile the owners can use their things elsewhere.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminVillageGifts"><strong>How many things one member can put up in the village</strong>: with 0 nothing new can be put up. With a lower number, what is already there stays. <em>(Default: 2)</em></label>
+                <div class="admin-range"><input id="adminVillageGifts" type="range" min="0" max="10" step="1" data-setting="villageGiftsEach" disabled><output for="adminVillageGifts" data-setting-output="villageGiftsEach">2</output></div>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="atelierLetters" disabled> <strong>Atelier invitations</strong> — a member who visits somebody’s atelier can leave an invitation there: “come and see mine”. The other person is notified and may enter the atelier of whoever invited them for 30 days. One for each person in 7 days, ten a day in all. It switches itself on when DB update 0085 is applied; switched on before that, nothing happens. Switching it off also shuts the doors that invitations have opened; switched on again, those less than 30 days old work again.</label>
@@ -1242,18 +1249,18 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261227-151103"></script>
-<script src="/js/i18n/en.js?v=20261227-151103"></script>
-<script src="/js/common.js?v=20261227-151103"></script>
-<script src="/js/auth.js?v=20261227-151103"></script>
-<script src="/js/guest.js?v=20261227-151103"></script>
-<script src="/js/notifications.js?v=20261227-151103"></script>
-<script src="/js/push.js?v=20261227-151103"></script>
-<script src="/js/color-engine.js?v=20261227-151103"></script>
-<script src="/js/matching.js?v=20261227-151103"></script>
-<script src="/js/admin-fruits.js?v=20261227-151103"></script>
-<script src="/js/admin-db.js?v=20261227-151103"></script>
-<script src="/js/admin-cats.js?v=20261227-151103"></script>
-<script src="/js/admin.js?v=20261227-151103"></script>
+<script src="/js/supabase-client.js?v=20261227-153655"></script>
+<script src="/js/i18n/en.js?v=20261227-153655"></script>
+<script src="/js/common.js?v=20261227-153655"></script>
+<script src="/js/auth.js?v=20261227-153655"></script>
+<script src="/js/guest.js?v=20261227-153655"></script>
+<script src="/js/notifications.js?v=20261227-153655"></script>
+<script src="/js/push.js?v=20261227-153655"></script>
+<script src="/js/color-engine.js?v=20261227-153655"></script>
+<script src="/js/matching.js?v=20261227-153655"></script>
+<script src="/js/admin-fruits.js?v=20261227-153655"></script>
+<script src="/js/admin-db.js?v=20261227-153655"></script>
+<script src="/js/admin-cats.js?v=20261227-153655"></script>
+<script src="/js/admin.js?v=20261227-153655"></script>
 </body>
 </html>
