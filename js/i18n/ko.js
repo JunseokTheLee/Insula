@@ -258,6 +258,7 @@ const T = {
   catLifeDressTitle: '{name} 꾸미기', catLifePlace_neck: '목', catLifePlace_head: '머리', catLifePlace_back: '등', catLifeNothingOn: '무엇이 어울릴까요?', catLifeTry: '누르면 입어 볼 수 있어요', catLifePutOn: '입혀 주기', catLifeTakeOff: '벗겨 주기', catLifeWorn: '입었어요', catLifeOwn: '내 것',
   catLifeGift: '선물', catLifeGiftHow: '함께 산책하다 보면 선물로 가져와요', catLifeGetYes: '네, 데려올래요', catLifeGo: '그래, 가자', catLifeNotNow: '다음에', catLifeMenu: '함께할 고양이 찾기', catLifeMenuFind: '찜한 고양이 만나러',
   catTreatGoing: '{cat}에게 간식을 주러 가고 있어요', catTreatAte: '{cat}, 맛있게 먹어요 · {item}', catBagTo: '{name}에게 줄 간식을 눌러 주세요', catBagFull: '{name}, 오늘은 배가 불러요. 간식은 내일 또 주세요',
+  catNoseNow: '{name}, 보물 냄새를 맡을 수 있게 됐어요', catNoseCan: '보물 냄새를 맡아요. 과자·빵·과일을 먹으면 숨은 보물 쪽으로 앞서가요',
   catGuestFull: '{name}, 오늘 준 간식으로 배가 불러요. 내일 또 놀러 오세요', catGuestNot: '{name}, 지금은 간식을 먹을 수 없어요', catGuestGiven: '{name}, 간식을 보고 살며시 다가와요', catGuestCame: '놀러 온 분이 {name}에게 간식을 주었어요',
   catGuestOne: '{name}님이 간식을 주고 갔어요', catGuestTwo: '{a}님과 {b}님이 간식을 주고 갔어요', catGuestMany: '{a}님, {b}님과 다른 분들이 간식을 주고 갔어요',
   catHungryWalk: '지금은 배가 불러요. 함께 조금 걸으면 다시 먹을 수 있어요 (약 {n}걸음)', catHungryOut: '지금은 배가 불러요. 함께 나가 조금 걸으면 다시 먹을 수 있어요 (약 {n}걸음)', catBagWalk: '{name}, {line}',

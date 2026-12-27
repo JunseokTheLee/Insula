@@ -264,6 +264,7 @@ const T = {
   catLifeNothingOn: 'What would suit it?', catLifeTry: 'Tap something to try it on', catLifePutOn: 'Put it on', catLifeTakeOff: 'Take it off', catLifeWorn: 'On now', catLifeOwn: 'Yours', catLifeGift: 'A gift',
   catLifeGiftHow: 'It brings you this one from your walks together', catLifeGetYes: 'Yes, please', catLifeGo: 'Yes, let us go', catLifeNotNow: 'Not now', catLifeMenu: 'Find a cat to be friends with', catLifeMenuFind: 'To the cat I have chosen',
   catTreatGoing: 'On the way with a treat · {cat}', catTreatAte: '{cat} is enjoying it · {item}', catBagTo: 'Press the treat you would like to give · {name}', catBagFull: '{name} has had enough for today. Keep the treat for tomorrow',
+  catNoseNow: '{name} can scent hidden treasure now', catNoseCan: 'Scents hidden treasure. Eat a biscuit, bread or fruit and it goes ahead to it',
   catGuestFull: '{name} is full from your treat today. Come again tomorrow', catGuestNot: '{name} cannot have a treat just now', catGuestGiven: '{name} has seen the treat and comes closer', catGuestCame: 'A visitor has given {name} a treat',
   catGuestOne: '{name} came by and left a treat', catGuestTwo: '{a} and {b} came by and left treats', catGuestMany: '{a}, {b} and others came by and left treats',
   catHungryWalk: 'It is full just now. After a little walk with you it can eat again (about {n} steps)', catHungryOut: 'It is full just now. Take it out for a little walk and it can eat again (about {n} steps)', catBagWalk: '{name} · {line}',
