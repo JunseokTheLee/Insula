@@ -301,7 +301,9 @@ const T = {
   hallClosetPhotoMaking: '찰칵! 사진을 찍고 있어요', hallClosetPhotoAsk: '이 모습을 프로필 사진으로 쓸까요?', hallClosetPhotoYes: '이 사진으로 쓰기', hallClosetPhotoRound: '프로필에서는 이렇게 보여요', hallClosetPhotoNo: '더 꾸미기',
   hallClosetPhotoSaving: '프로필 사진을 바꾸고 있어요', hallClosetPhotoSaved: '새 프로필 사진이 되었어요', hallClosetPhotoFailed: '사진을 찍지 못했어요. 잠시 뒤 다시 해 주세요', hallClosetPhotoSignIn: '로그인하면 이 캐릭터를 프로필 사진으로 쓸 수 있어요',
   hallGames: '미니 게임',
-  hallPeopleAll: '전체 {n}명', hallWhoTitle: '지금 전시장에 있는 사람 {n}명', hallWhoSeek: '찾고 있어요…', hallWhoAway: '아뜰리에에 있거나 방을 옮기는 중', hallWhoOpen: '누가 있는지 보기', hallWhoMe: '나', hallWhoNoName: '이름 없음', hallWhoFail: '지금은 불러오지 못했어요. 조금 뒤에 다시 열어 주세요', hallWhoNote: '관리자에게만 보이는 목록이에요. 로그인하지 않은 방문자는 나오지 않아요. 누르면 프로필이 새 탭에서 열려요.',
+  hallPeopleAll: '전체 {n}명', hallWhoTitle: '지금 전시장에 있는 사람 {n}명', hallWhoSeek: '찾고 있어요…', hallWhoAway: '아뜰리에에 있거나 방을 옮기는 중', hallWhoOpen: '누가 있는지 보기', hallWhoMe: '나', hallWhoNoName: '이름 없음', hallWhoFail: '지금은 불러오지 못했어요. 조금 뒤에 다시 열어 주세요', hallWhoNote: '관리자에게만 보이는 목록이에요. 로그인하지 않은 방문자는 나오지 않아요. 누르면 그 회원이 있는 곳으로 바로 가요.',
+  hallWhoGo: '이 회원 곁으로 가기', hallWhoCannot: '아뜰리에에 있거나 방을 옮기는 중이라 지금은 갈 수 없어요', hallGoThere: '회원이 있는 곳으로 왔어요', hallGoSeek: '어디 있는지 찾고 있어요…', hallGoGone: '방금 나갔어요', hallGoMoved: '방금 다른 방으로 옮겼어요',
+  hallGoUnseen: '같은 방에 있지만 지금은 서로 보이지 않아요', hallGoNoRoom: '가까이에 설 자리가 없어서 여기에 있어요', hallGoFailed: '지금은 만나지 못했어요. 조금 뒤에 다시 눌러 주세요',
   hallPanelHere: '지금 여기', hallPanelHereShort: '여기', hallPanelAlone: '혼자 둘러보고 있어요', hallPanelTogether: '{n}명이 함께 있어요', hallPanelSignIn: '회원가입 · 로그인',
   hallPanelFlowers: '지금까지 받은 꽃', hallPanelFlowersN: '{n}송이', hallPanelRooms: '전시장의 방', hallPanelWorks: '작품 {n}점', hallPanelHome: 'Weavo 홈', hallPanelArtworks: '작품 탐색', hallPanelSnack: '{name}, {n}개 있음',
   // What I do in the hall adds up (js/hall-activity.js). Never a task, never a hurry: see there.

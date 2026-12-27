@@ -27,9 +27,10 @@
 //   panels.ways([{ id, icon, text, note, was }]) => Promise<id | null>    where to, out of an atelier: a big button for
 //                                       each, note: where that is, in small letters; the one with `was`, else the first, stands
 //                                       out and has the focus; null when dismissed
-//   panels.people({ find })             everybody in the hall, with photo, name and the room they are in; for admins only.
-//                                       find(quick) => Promise<[{ id, place, here }]>, me first; quick: what is known at once
-//                                       (place null: not known yet, '' : in none of the rooms) · panels.recount()  somebody
+//   panels.people({ find, go })            everybody in the hall, with photo, name and the room they are in; for admins only.
+//                                       find(quick) => Promise<[{ id, room, place, here }]>, me first; quick: what is known at once
+//                                       (room: its id, or null: in none of those one can look into; place: its name, or '') ·
+//                                       go(id, room): one of them has been pressed, and the panel is gone · panels.recount()  somebody
 //                                       has come or gone: look again if it is open
 //   panels.close() · panels.isOpen
 //   panels.onClose = () => {}   whenever a panel goes away (not when another one takes its place);
@@ -195,8 +196,10 @@
     // ---------- who is here, for admins ----------
     // Nobody sees names in the hall; whoever looks after the site may (the owner's decision, 2026-12-25; the privacy page says so).
     const known = new Map();
-    function people({ find }) {
-      const list = make('ul', 'hallp-who'), note = make('p', 'h-text hallp-whonote', tr('hallWhoNote')); let was = '', timer = 0, busy = false, again = false;
+    function people({ find, go = null }) {
+      const list = make('ul', 'hallp-who'), note = make('p', 'h-text hallp-whonote', tr('hallWhoNote')); let was = '', timer = 0, busy = false, again = false, down = null;
+      // A row does not change under the finger that is on it.
+      list.onpointerdown = () => { let up; const own = down = new Promise(r => { up = r; }); const end = () => { for (const k of ['pointerup', 'pointercancel']) removeEventListener(k, end, true); setTimeout(() => { if (down === own) down = null; up(); }, 60); }; for (const k of ['pointerup', 'pointercancel']) addEventListener(k, end, true); };
       const draw = async all => {
         if (!all.length) return;                         // the line went down while I was looking: what is there stays
         const miss = all.map(p => p.id).filter(id => !known.has(id));
@@ -204,15 +207,23 @@
         if (!got) { if (!list.children.length) list.replaceChildren(make('li', 'hallp-whofail', tr('hallWhoFail'))); return; }
         for (const p of got) known.set(p.id, p);
         title.textContent = tr('hallWhoTitle', { n: all.length });
-        const now = JSON.stringify(all); if (now === was) return; was = now;       // the same again keeps the place of whoever reads it
-        list.replaceChildren(...all.map(({ id, place, here }, i) => {
-          const p = known.get(id) || { id, name: '', avatar: '', bio: '', type: '' }, li = make('li'), a = make('a'), words = make('div'), name = make('strong', '', p.name || tr('hallWhoNoName'));
-          a.href = profileUrl(id); a.target = '_blank'; a.rel = 'noopener';
-          const tags = make('span', 'hallp-whotags'); if (!i) tags.append(make('span', 'h-badge', tr('hallWhoMe')));
+        const now = JSON.stringify(all); if (now === was) return; while (down) { await down; if (refill !== look) return; } was = now;       // the same again keeps the place of whoever reads it
+        const held = list.contains(document.activeElement) ? document.activeElement.dataset.id : null;
+        list.replaceChildren(...all.map(({ id, room, place, here }, i) => {
+          // Pressed, it takes me to them; where they are has to be known for that.
+          const p = known.get(id) || { id, name: '', avatar: '', bio: '', type: '' }, li = make('li'), me = !i, can = !!go && !me, a = make(can ? 'button' : 'div', 'hallp-man'), words = make('span', 'hallp-words'), name = make('strong', '', p.name || tr('hallWhoNoName'));
+          const tags = make('span', 'hallp-whotags'); if (me) tags.append(make('span', 'h-badge', tr('hallWhoMe')));
           if (p.type === 'artist' || p.type === 'member') tags.append(make('span', `h-badge ${p.type}`, tr(p.type === 'artist' ? 'memberTypeArtist' : 'memberTypeMember'))); if (p.admin) tags.append(make('span', 'h-badge admin', tr('adminRoleAdmin')));
           const where = make('span', `hallp-where${here ? ' here' : ''}`); where.append(icon(place === '' ? 'walk' : 'door'), make('span', '', place === null ? tr('hallWhoSeek') : place || tr('hallWhoAway')));
-          words.append(name, tags, where); if (p.bio) words.append(make('p', '', p.bio)); a.append(face(p.name || '?', p.avatar), words); li.append(a); return li;
+          words.append(name, tags, where); if (p.bio) words.append(make('span', 'hallp-bio', p.bio)); a.append(face(p.name || '?', p.avatar), words); li.append(a);
+          if (can) {
+            const there = room != null; a.type = 'button'; a.dataset.id = id; words.append(make('span', 'sr-only', `. ${tr(there ? 'hallWhoGo' : 'hallWhoCannot')}`)); if (!there) a.setAttribute('aria-disabled', 'true');
+            if (there) { const to = make('span', 'hallp-go'); to.append(icon('walk')); a.append(to); }
+            a.onclick = there ? chosen(() => go(id, room)) : () => toast(tr('hallWhoCannot'));
+          }
+          return li;
         }));
+        if (held) { const all = [...list.querySelectorAll('button')], b = all.find(k => k.dataset.id === held) || all[0] || title.closest('[role="dialog"]')?.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
       };
       // Again when somebody has come or gone, and now and then: from room to room they walk without a word.
       const look = async () => {

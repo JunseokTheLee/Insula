@@ -340,6 +340,7 @@
       if (H.catMate) mates = H.catMate.create(h); if (H.catWalk) walks = H.catWalk.create(h); if (H.catLife) life = H.catLife.create(h);
     }
     if (H.activity && H.activityData) activity = H.activity.create({ mount, sound, settings, actors, anyOpen, cover, uncover, calm, member, arranging, gazing, doing: () => (garden.pouring ? 'can' : pads.isOpen ? 'game' : life.cat), ready: () => !guide.on && !eating && !moving && !garden.holding && !garden.pouring && !knocking && !(tray && tray.isOpen) && !(greet && greet.busy) && !life.waiting && $('hallAsk').hidden });
+    if (H.seek) seeker = H.seek.create({ world, actors, reduced, net: () => net, room: () => room, rooms: () => rooms, moving: () => moving, open: () => anyOpen() || arranging(), busy: () => !!garden.pouring || (!!actors.me.busy && !actors.me.petting), go: id => goTo(id, true), put: putMe, curtain, say });
     H.ui.toPads = () => (garden.on && pads.any ? toPads : null);
     actors.paintOf = () => garden.of; await Promise.all([garden.load(), village.load(), life.load()]);
     if (lots && !H.gardenData.hasLots(settings)) { const no = r => !r.village; village = { ...none, withRooms: p => ({ ...p, rooms: p.rooms.filter(no), byId: new Map([...p.byId].filter(([, r]) => no(r))) }) }; toLane(); }       // (switched on, but the database does not know it yet: updates/0093_village.sql)
@@ -365,10 +366,10 @@
   let asking = 0;
   function whoAmI() { if (!!me.id !== mine.signedIn || me.id !== actors.selfId) readMe(); }
   async function readMe() {
-    const turn = ++asking; if (tray) { tray.close(); tray.update({}); } myYard.leave(); net.leave(); actors.clear(); mates.set(null); if (H.powers) H.powers.clear(); if (greet) greet.leave(); if (feel) feel.leave(); activity.leave(); if (!me.id) back = null; else if (about) join.close();
+    const turn = ++asking, held = (!!seeker && seeker.drop()) || masked; if (tray) { tray.close(); tray.update({}); } myYard.leave(); net.leave(); actors.clear(); mates.set(null); if (H.powers) H.powers.clear(); if (greet) greet.leave(); if (feel) feel.leave(); activity.leave(); if (!me.id) back = null; else if (about) join.close();
     const own = await H.data.loadMine({ bring: cameBack() }); if (turn !== asking) return;           // told twice: the later answer counts
     mine = own; actors.selfId = me.id; actors.dress(mine.look); actors.resume(); totals = null; readFlowers(room); showLogin();
-    await Promise.all([garden.load(), village.load(), life.load()]); if (turn !== asking) return; guide.newcomer(); garden.wear(); joinRooms({ rooms, byId, all });
+    await Promise.all([garden.load(), village.load(), life.load()]); while (held && moving) await pause(60); if (turn !== asking) return; guide.newcomer(); garden.wear(); joinRooms({ rooms, byId, all });
     if (((room.kind === 'garden' && !garden.on) || room.kind === 'atelier') && !moving) { if (room.mine && inDen() && !covered) stepsBack(trail.length); await enter(room.kind === 'atelier' && !room.mine ? room : rooms[0]); arrive(); return; }      // it has been closed meanwhile
     if (closet.isOpen) closet.open(wardrobe());                                  // or it would go on dressing the guest
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
@@ -436,6 +437,7 @@
     readFlowers(next);
     if (member() && settings.hallShareEnabled !== false) net.join(next, myState());
     showPeople();
+    if (seeker) { await seeker.hold(next); if (room !== next) return; }
     root.classList.remove('changing'); moving = false;
   }
   function readFlowers(of) {
@@ -618,13 +620,20 @@
   // The word beside the number is apart from it: a narrow phone shows the number only (css/hall.css).
   const watching = () => !!me.isAdmin && mine.signedIn;
   function openPeople() {
-    if (moving || anyOpen() || !watching()) return; cover();
-    panels.people({ find: async quick => {
+    if (moving || anyOpen() || arranging() || !watching()) return; cover();
+    panels.people({ go: seeker ? (id, at) => seeker.to(id, at) : null, find: async quick => {
       const here = room.id, at = quick ? new Map([me.id, ...actors.peers.keys()].map(id => [id, here])) : await net.whereabouts(rooms.map(r => r.id)), order = rooms.map(r => r.id);
       const rank = ([id, r]) => (id === me.id ? -2 : r === here ? -1 : r === null ? 1e6 : order.indexOf(r));
-      return [...at].sort((a, b) => rank(a) - rank(b)).map(([id, r]) => ({ id, here: r === here, place: r === null ? '' : ((byId.get(r) || (r === here ? room : null)) || {}).title || '' }));
+      return [...at].sort((a, b) => rank(a) - rank(b)).map(([id, r]) => ({ id, room: r, here: r === here, place: r === null ? '' : ((byId.get(r) || (r === here ? room : null)) || {}).title || '' }));
     } });
   }
+  // To somebody picked from that list (js/hall-seek.js). In the room I am in already it is for a moment as if I came in anew.
+  let seeker = null, masked = false;
+  async function curtain(f) {
+    const here = room, wait = ms => pause(reduced ? 0 : ms); moving = masked = true; root.classList.add('changing'); await wait(260); if (room !== here) { masked = false; return; }
+    try { f(); } catch (e) { console.error('hall seek error:', e); } finally { await wait(340); masked = false; if (room === here) { root.classList.remove('changing'); moving = false; } }
+  }
+  function putMe(s) { if (eating) stopEating(); actors.place(s.x, s.z, s.yaw); actors.me.face = s.yaw; doorArmed = false; soakFor = 0; bound = craving = wish = null; }
   function showPeople() {
     // To an admin, how many there are in all the rooms together; pressed, it says who and where.
     const may = watching() && !!net && net.online, n = !net ? 1 : may ? Math.max(net.heads || 0, net.count) : net.count, el = $('hallPeople'), [before, after] = tr(may ? 'hallPeopleAll' : 'hallPeople', { n: '|' }).split('|'), word = document.createElement('i');
@@ -1110,6 +1119,7 @@
     world.follow({ x: m.x, z: m.z, yaw: seen != null ? seen : m.yaw, moving: m.walking, seated: !!m.seat, petting: moving ? null : m.petting, along: mate() || garden.beheld, keep: tray && tray.isOpen ? tray.keep(m) : life.keep && life.keep(above) ? life.keep(above) : cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : room.kind === 'atelier' && box.on && !can.give.hidden && atBox() ? { ...box.at, y: 0.1, top: above } : m.size < 0.9 && !moving && root.classList.contains('can') ? { x: m.x, y: 0.12 + (m.seat ? m.seat.y : 0), z: m.z, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); myYard.update(dt); box.update(dt); guide.update(dt); actors.closer(world.camera); actors.clearView(world.camera); world.render(); if (greet) greet.update();
     if (magic) magic.update(!moving && !guide.on && !anyOpen());
     if (feel) { feel.update(); tray.update({ on: !moving && !guide.on && !anyOpen() && !arranging() && $('hallAsk').hidden, near: toTell() != null, walking: m.walking }); }
+    if (seeker) seeker.update();
     treasure.update(dt); lane.update(dt); village.update(dt); activity.update();
   }
   // Whether a door is before me as the camera sees it, not the one I have just come through.
