@@ -46,7 +46,7 @@
   let mates = { mine: null, here: [], c: undefined, busy: false, set() {}, others() {}, heard() {}, tapped() {}, enter() {}, leave() {}, update() {} };
   let walks = { on: false, isOpen: false, enter() {}, leave() {}, update() {}, seen() {}, close() {} };
   let activity = { isOpen: false, resting: false, row: () => null, about() {}, stir() {}, arrived() {}, leave() {}, update() {}, close() {} };       // what I do adds up, quietly (js/hall-activity.js)
-  let life = { on: false, isOpen: false, cat: null, load: async () => {}, enter() {}, leave() {}, tap: () => false, offer: () => 0, hint: () => null, chosen: null, by: null, called: '', unpick() {}, bag() {}, resume() {}, update() {}, close() {} };
+  let life = { on: false, isOpen: false, cat: null, load: async () => {}, enter() {}, leave() {}, tap: () => false, offer: () => 0, hint: () => null, chosen: null, by: null, called: '', unpick() {}, whom: () => null, bag() {}, resume() {}, update() {}, close() {} };
   const friends = () => !!H.catData && H.catData.has(settings);
   let guide = { on: false, start() {}, update() {}, told() {}, takes: () => false, newcomer() {} };       // until js/hall-guide.js has put it there
   let rooms = [], byId = new Map(), all = [], room = null;      // all: with those of artists I have blocked
@@ -826,8 +826,9 @@
   }
   // My snacks, or the cat's treats: the one I pick is eaten, or taken to the cat.
   async function openBag(slot) {
-    cover(); const key = await panels.bag({ slot, items: mine.items, ready: mine.ready }); uncover(); if (!key || moving) return;
-    if (slot !== 'cat') { haveSnack(key); return; } if (life.on) { life.bag(key); return; }
+    const whom = slot === 'cat' && life.on && life.whom ? life.whom() : null;            // (named in the bag, and so it stays that one)
+    cover(); const key = await panels.bag({ slot, items: mine.items, ready: mine.ready, line: whom && whom.line }); uncover(); if (!key || moving) return;
+    if (slot !== 'cat') { haveSnack(key); return; } if (life.on) { life.bag(key, whom || undefined); return; }
     const n = cats && cats.nearest(actors.me.x, actors.me.z); if (n) visit(n.cat, key); else say(tr('hallCatNone'), 5);
   }
 
@@ -1235,8 +1236,8 @@
     // There is room for three, saying hello first: that one is gone when it has been pressed. A cat can still be
     // tapped to stroke it, and fed from the menu.
     let left = 3 - !!pal - !!lead - !!snacks.n - !!give - plot - deco; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
-    // (What can be done with a cat, js/hall-cat-life.js: two at most, and in an atelier one place stays free for furnishing it.)
-    const kin = tame ? paws : life.offer(calmly ? clamp(left - (!atelier.here ? 0 : atelier.here.mine && mates.held ? 2 : 1), 0, 2) : 0) || 0; left -= kin;
+    // (What can be done with a cat, js/hall-cat-life.js: two at most, three beside one that can be claimed, and in an atelier one place stays free for furnishing it.)
+    const kin = tame ? paws : life.offer(calmly ? clamp(left - (!atelier.here ? 0 : atelier.here.mine && mates.held ? 2 : 1), 0, 3) : 0) || 0; left -= kin;
     hide(can.wave, !pal); can.wave.toggleAttribute('data-hail', hail); if (pal) setText(can.wave.lastElementChild, tr(hail ? 'hallGreetBack' : 'hallGreet'));
     hide(can.room, !lead); if (lead) { const n = lead.works.length, words = can.room.lastElementChild; if (words.children.length) { setText(words.firstElementChild, lead.title); setText(words.lastElementChild, tr(n === 1 ? 'hallIntoWork' : 'hallIntoWorks', { n })); } }
     offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !pet); hide(can.give, !give); if (give) setText(can.give.lastElementChild, tr(!artist ? 'hallPresent' : room.kind === 'atelier' ? 'atelierGiftLeave' : 'hallPresentForArtist'));

@@ -253,6 +253,7 @@ const T = {
   catLifeCanFar: 'Tap one while it is with you to see it', catLifeShowFar: '{name} will show you when you are together', catLifeDressTitle: 'Dress {name} up', catLifePlace_neck: 'Neck', catLifePlace_head: 'Head', catLifePlace_back: 'Back',
   catLifeNothingOn: 'What would suit it?', catLifeTry: 'Tap something to try it on', catLifePutOn: 'Put it on', catLifeTakeOff: 'Take it off', catLifeWorn: 'On now', catLifeOwn: 'Yours', catLifeGift: 'A gift',
   catLifeGiftHow: 'It brings you this one from your walks together', catLifeGetYes: 'Yes, please', catLifeGo: 'Yes, let us go', catLifeNotNow: 'Not now', catLifeMenu: 'Find a cat to be friends with', catLifeMenuFind: 'To the cat I have chosen',
+  catTreatGoing: 'On the way with a treat · {cat}', catTreatAte: '{cat} is enjoying it · {item}', catBagTo: 'Press the treat you would like to give · {name}', catBagFull: '{name} has had enough for today. Keep the treat for tomorrow',
   catGuestFull: '{name} is full from your treat today. Come again tomorrow', catGuestNot: '{name} cannot have a treat just now', catGuestGiven: '{name} has seen the treat and comes closer', catGuestCame: 'A visitor has given {name} a treat',
   catGuestOne: '{name} came by and left a treat', catGuestTwo: '{a} and {b} came by and left treats', catGuestMany: '{a}, {b} and others came by and left treats',
   catFirstMay: 'Your first friend comes with a present: cat treats ×{n}', catFirstClaimed: 'Here are cat treats ×{n} for you. Would it like one?', catFirstCame: 'A present for you: cat treats ×{n}',
@@ -267,7 +268,7 @@ const T = {
   catWalkColour_yellow: 'yellow', catWalkColour_blue: 'blue', catWalkColour_pink: 'pink', catWalkColour_green: 'green', catWalkColour_orange: 'orange', catWalkColour_sky: 'sky blue', catWalkColour_red: 'red', catWalkColour_purple: 'purple',
   catWalkNice1: 'It was lovely to walk with you', catWalkNice2: 'That was a nice walk', catWalkNice3: 'Your cat looks happy. Let us do that again', catWalkNice4: 'Walking together makes the way feel short',
   catWalkHome: 'That was a lovely walk. Your cat is off home for a rest',
-  catWalkHelpCat: 'A cat of your own', catWalkHelpCatText: 'Take one of the cats in the garden and the village to your heart, and make friends with treats and strokes. Once it trusts you and your atelier has grown for the first time, you can give it a name and live together. Tap your own cat to give it a treat or stroke it.',
+  catWalkHelpCat: 'A cat of your own', catWalkHelpCatText: 'Take one of the cats in the garden and the village to your heart, and make friends with treats and strokes. The other cats take as many treats as you like to give. Once yours trusts you and your atelier has grown for the first time, you can give it a name and live together. Tap your own cat to give it a treat or stroke it.',
   catWalkHelp: 'Walks with your cat', catWalkHelpText: 'The small paw prints on the floor show where your cat would like to go. Another way is just as good. Now and then you find a present together.',
   hallIntroWork: '{n} work', hallIntroWorks: '{n} works',   // js/hall-intro.js
 
