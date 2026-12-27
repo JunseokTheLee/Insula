@@ -77,13 +77,14 @@
     const own = target != null;
     if (own) { if (to > target) { history.back(); return; } target = null; }
     // Several at once, when somebody held the Back button down and chose.
-    let left = own; while (screens.length && screens[screens.length - 1].n > to) { left = true; screens.pop().back(); }
+    let left = own; while (screens.length && screens[screens.length - 1].n > to) { left = true; screens.pop().back(screens.length > 0 && screens[screens.length - 1].n > to); }       // (told whether the one below it goes as well)
     if (own) { while (later.length) later.shift()(); syncUrl(); return; }
     if (left) { syncUrl(); return; }                               // (the entry may be older than the room I am in by now)
     // After a reload the entries are still there but their functions are not:
     // on to the first one that shows something else.
     const want = roomOf(new URLSearchParams(location.search));
-    if (room && want && want !== room) { const way = room.kind === 'atelier' ? wayOut() : null; enter(want, { from: room.id, ...(way && way.room === want && way.how) }); } else history.back();
+    if (room && want && room.kind === 'atelier' && want.id === room.id && !leaving) askOut({ back: true });
+    else if (room && want && want !== room) { const way = room.kind === 'atelier' ? wayOut() : null; enter(want, { from: room.id, ...(way && way.room === want && way.how) }); } else history.back();
   });
   function pushScreen(back) {
     if (target != null) { later.push(() => pushScreen(back)); return; }
@@ -406,6 +407,7 @@
   // ---------- rooms ----------
   async function enter(next, { from = null, at = null, first = false, back = null, to = null } = {}) {
     if (!next) return;
+    if (leaving) { leaving = null; panels.close(); }       // the card that asks where to: I am going already
     const last = room; room = next; moving = true; root.classList.add('changing'); hideAsk(); if (said === placed) saidUntil = 0;
     const [zones, open, lots] = await Promise.all([garden.before(next), atelier.before(next), village.before(next), first ? null : new Promise(r => setTimeout(r, reduced ? 0 : 260))]);
     if (room !== next) return;                 // sent somewhere else meanwhile: that call goes on
@@ -414,7 +416,7 @@
     if (open === null) { const way = came && last ? wayOut() : null; moving = false; if (inDen()) stepsBack(1); await enter(way ? way.room : byId.get('main') || rooms[0], { ...(way && way.how), first }); return; }       // an address, and that atelier is shut
     if (zones || lots) joinRooms({ rooms, byId, all });
     if (tray) { tray.close(); tray.update({}); } myYard.leave(); net.leave(); actors.clear(); if (greet) greet.leave(); if (feel) feel.leave(); garden.leave(); pads.leave(); box.leave(); atelier.leave(); village.leave(); treasure.leave(); life.leave(); walks.leave(); mates.leave(); flowers.clear(); if (eating) stopEating(); if (cats) cats.enter(null);
-    if (next.kind === 'atelier') { if (!came) came = keptWay(next) || addressed(next); next.back = wayOut().room.id; } else came = null;
+    if (next.kind === 'atelier') { if (!came) came = keptWay(next) || addressed(next); next.back = wayOut().room.id; next.exit = waysOut().length > 1 ? tr('atelierExit') : null; } else came = null;
     if (hour == null || next.kind === 'main') hour = H.turn ? H.turn() : 0;       // (the very moment the doors in there are given their artists)
     try { await world.openRoom(next, { rooms, from, at, back, to, out: next.kind === 'artist' ? outside() : null }); } catch (e) { console.error('hall room error:', e); fail('hallLoadFailed'); return; }
     if (room !== next) return;
@@ -429,7 +431,7 @@
     actors.place(p.x, p.z, s.yaw); doorArmed = false; soakFor = 0; bound = faced = front = seen = craving = wish = null;
     try { box.enter(next); } catch (e) { console.error('hall present box error:', e); }
     if (cats) cats.enter((next.kind === 'garden' && !friends()) || next.kind === 'atelier' ? null : next); garden.enter(next); atelier.enter(next); pads.enter(garden.zone); lane.enter(next); village.enter(next, last); myYard.enter(next); mates.enter(next, last); walks.enter(next, last); life.enter(next, last); treasure.enter(); root.classList.toggle('garden', next.kind === 'garden');
-    $('hallRoomName').textContent = next.title; hide($('hallHome'), next.id === 'main'); homeName = homeName || $('hallHome').getAttribute('aria-label'); $('hallHome').setAttribute('aria-label', next.kind === 'atelier' ? `${toward(wayOut().room.title)} ${tr('atelierOut')}` : next.kind !== 'garden' && outside() ? (outside().village ? outside().title : tr('gardenCanGo')) : homeName);
+    $('hallRoomName').textContent = next.title; hide($('hallHome'), next.id === 'main'); homeName = homeName || $('hallHome').getAttribute('aria-label'); $('hallHome').setAttribute('aria-label', next.kind === 'atelier' ? tr('atelierLeave') : next.kind !== 'garden' && outside() ? (outside().village ? outside().title : tr('gardenCanGo')) : homeName);
     document.title = `${next.title} | ${tr('hallTitle')} | Weavo`;
     readFlowers(next);
     if (member() && settings.hallShareEnabled !== false) net.join(next, myState());
@@ -460,11 +462,14 @@
     trail.push({ id, spot, den });
     pushScreen(() => { const t = trail.pop(), to = byId.get(t.id); if (t.den) { const way = wayOut(); enter(way.room, { from: room.id, ...way.how }); } else enter(to || byId.get('main'), { from: room.id, back: to ? t.spot : null }); });
   }
-  function stepsBack(n) { for (; n > 0; n--) { trail.pop(); popScreen(); } }
-  // AN ATELIER IS LEFT FOR WHERE ONE WAS BEFORE, however one has come in: by its door, by Back and by the button above
-  // alike, and the plate over the door says so. Before the tree, the house or the signpost one went in by; else to where
-  // one stood, before the same picture. From one atelier to the next that stays what it was, so they never lead round in a
+  function stepsBack(n) { if (n > 0 && inDen()) unlatch(); for (; n > 0; n--) { trail.pop(); popScreen(); } }
+  // OUT OF AN ATELIER ONE IS ASKED WHERE TO (askOut): at its door, by Back and by the button above alike.
+  // Where one was before (wayOut) is before the tree, the house or the signpost one went in by; else where one
+  // stood, before the same picture. From one atelier to the next that stays what it was, so they never lead round in a
   // circle. It is one step of Back more, always the last one, and gone as soon as I am in any other room.
+  // On top of it lies one for the question (latch): Back takes that away and asks, Back once more goes where one was
+  // before. It is put there on the way in, not when Back is pressed: a browser passes over what a page adds by itself.
+  // Whoever chose a room by its name (menu, map, village), or cannot stay, is not asked.
   // came: { id, spot: { x, z, yaw, wide } | null, work: that of the picture I stood before | null, back }; wide: everybody
   // comes out there, so a step to one side or the other. With an address
   // straight into it: before my house in the village, or the garden; somebody else's, the room of their pictures.
@@ -486,11 +491,37 @@
     return { room: r, how: kept ? { at: c.work, to: c.spot, back: c.spot ? null : c.back || null } : {} };
   }
   function goOut() { return !moving && room.kind === 'atelier' ? cross(wayOut().room) : false; }
-  // The name of a room with what Korean puts after it to mean “to”.
-  function toward(title) {
-    if (window.CURRENT_LANG !== 'ko') return title; const c = title.charCodeAt(title.length - 1), end = c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : '036'.includes(title.slice(-1)) ? 1 : 0;
-    return title + (end && end !== 8 ? '으로' : '로');
+  let latch = false, leaving = null;                  // leaving: the card is up: {}
+  function latchOn() { if (latch) return; latch = true; pushScreen(more => { latch = false; if (!more) askOut({ back: true }); }); }
+  // The same while I am in here already. An entry added without a press — Escape is none — makes the browser pass over
+  // all of ours, out of the hall: then it waits for the next one. (Until then Back goes where I was before.)
+  function latchAgain() {
+    const u = navigator.userActivation, here = room; if (!u || u.isActive) { latchOn(); return; }
+    const on = e => { if (e.key === 'Escape') return; for (const type of ['pointerup', 'keydown']) removeEventListener(type, on, true); if (room === here && !moving && !anyOpen()) latchOn(); };
+    for (const type of ['pointerup', 'keydown']) addEventListener(type, on, true);
   }
+  function unlatch() { if (latch) { latch = false; popScreen(); } }
+  // Where one can go from an atelier, mine or not, always in this order: my yard in the village, before my tree in the
+  // garden, the hall — there into the room I came from, else the main room. [{ id, icon, text, note, go(), was }]; was: that is where
+  // I was before. What is not there for me (no lot yet, a guest) is left out.
+  function waysOut() {
+    const { room: to, how } = wayOut(), front = byId.has(village.home()) ? village.front(village.home()) : null, s = how.to || how.back, list = [], back = to.kind === 'main' || to.kind === 'artist', hall = back ? to : byId.get('main');
+    if (front) list.push({ id: 'yard', icon: 'home', text: tr('atelierWayYard'), note: tr('atelierWayYardAt'), was: to.id === village.home() && !!s && Math.hypot(front.x - s.x, front.z - s.z) < 4.6, go: () => goTo(village.home(), true) });
+    const lane = H.gardenPlan && H.gardenPlan.LANE;
+    if (byId.has('garden') && lane) list.push({ id: 'garden', icon: 'sprout', text: tr('atelierWayGarden'), note: tr(member() ? 'atelierWayGardenAt' : 'atelierWayGardenGuest'), was: to.kind === 'garden' && !to.village, go: () => { if (!moving) cross(byId.get('garden'), null, false, { ...lane.mine.stand, wide: true }); } });
+    if (hall) list.push({ id: 'hall', icon: 'gallery', text: tr('atelierWayHall'), note: hall.title, was: back, go: back ? goOut : () => goTo('main') });
+    return list;
+  }
+  // back: asked by Back, so that what it took away is laid there anew if I stay. door: I have walked up to it, and step away from it again then.
+  async function askOut({ back = false, door = null } = {}) {
+    if (back ? moving || room.kind !== 'atelier' : moving || knocking || anyOpen() || room.kind !== 'atelier') { if (back) history.back(); return; }
+    const list = waysOut(); doorArmed = false; if (list.length < 2 || !panels.ways) { if (back) history.back(); else if (list[0]) list[0].go(); else goOut(); return; }
+    if (back) { if (tray) tray.close(); world.enabled = false; } else cover();
+    const here = room, card = leaving = {}, id = await panels.ways(list); if (leaving !== card) return;            // (gone meanwhile)
+    leaving = null; const way = room === here && !moving ? list.find(w => w.id === id) : null; if (back && !way) latchAgain();
+    if (way) way.go(); else if (door && room === here && !moving) stepIn(door);
+  }
+  function stepIn(d) { const f = forward(d.yaw), k = (d.reach || DOOR_RANGE) + 0.75, p = world.settle(d.x - f.x * k, d.z - f.z * k, H.BODY_R); walk({ x: p.x, z: p.z, yaw: H.util.turnTo(d.yaw + Math.PI, 0) }); }
   // menu: chosen from the list of rooms, not by a door. Then the village I live in is entered before my house.
   function goTo(id, menu = false) {
     const next = byId.get(id) || atelier.room(id); if (!next) return false; if (next === room || moving) return;
@@ -504,10 +535,11 @@
     try { const open = await atelier.knock(next); if (open === null && !next.mine) { if (world.shutHome) world.shutHome(next.owner.id); lane.gone(next.owner.id); village.gone(next.owner.id); } if (!open || room !== here || moving || anyOpen()) return; } finally { knocking = false; }
     cross(next, null, menu);
   }
-  function cross(next, at = null, menu = false) {
+  // spot: out of an atelier, the place in there where to stand: { x, z, yaw, wide }.
+  function cross(next, at = null, menu = false, spot0 = null) {
     const from = room.id, yard = room.kind === 'garden', home = next.id === 'main'; if (tray) tray.close();      // its step of Back goes first, or the room's would go in its place
     if (covered) { covered = false; popScreen(); }
-    if (next.kind === 'atelier' || room.kind === 'atelier') return through(next, at, menu);
+    if (next.kind === 'atelier' || room.kind === 'atelier') return through(next, at, menu, spot0);
     const arch = yard && world.doors.find(d => d.side && d.id === next.id), garth = outside(), ends = garth && (next.kind === 'garden' || next.kind === 'main'), spot = (menu && village.front(next.id)) || (garth === next ? trail[trail.length - 1].spot : null);
     sound.play('door'); const there = enter(next, { from, at, back: spot });                   // room is the new one from here on
     if (from === 'main') stepFrom(from);
@@ -518,9 +550,9 @@
   }
   // Into an atelier, out of one, or from one to the next. Out to any other room than the one I came from is, for the steps
   // of Back, like going there from that one.
-  function through(next, at, menu) {
+  function through(next, at, menu, spot = null) {
     const from = room.id, inn = room.kind === 'atelier'; sound.play('door');
-    if (next.kind === 'atelier') { if (!inn) came = hereNow(next, menu); const there = enter(next, { from }); if (inn) syncUrl(); else stepFrom(from, null, true); return there; }
+    if (next.kind === 'atelier') { if (!inn) came = hereNow(next, menu); const there = enter(next, { from }); if (inn) syncUrl(); else { stepFrom(from, null, true); latch = false; latchOn(); } return there; }
     const way = wayOut(), was = way.room, step = inDen() ? 1 : 0, last = trail[trail.length - 1 - step], garth = last && (byId.get(last.id) || {}).kind === 'garden' ? byId.get(last.id) : null, front = menu || (room.mine && was !== next) ? village.front(next.id) : null;
     let how = { at }, n = step;
     if (was === next && at == null) how = front ? { back: front } : way.how;
@@ -530,7 +562,8 @@
       else if (next.id === 'main') n = trail.length;
       else if (garth && next.kind === 'garden') n++;
     }
-    const there = enter(next, { from, ...how }); if (n) stepsBack(n); else syncUrl();
+    if (spot) how = { to: spot };
+    const there = enter(next, { from, ...how }); unlatch(); if (n) stepsBack(n); else syncUrl();
     return there;
   }
 
@@ -617,7 +650,7 @@
       else if (hit.kind === 'cat' && (hit.cat.mate || life.on)) { if (!hit.cat.mate) life.tap(hit.cat); else if (!life.tap(hit.cat.mine ? 'mine' : hit.cat)) mates.tapped(hit.cat); }
       else if (hit.kind === 'cat') { const p = actors.me.petting; if (hit.cat.eating || eating) toCat(hit.cat); else if (!p || p.cat !== hit.cat) visit(hit.cat); }      // (my hand is on it already)
       else if (hit.kind === 'seat') toSeat(actors.freeSeat(hit.seat.x, hit.seat.z, 2.2));
-      else if (hit.kind === 'door') { const d = hit.door, f = forward(d.yaw); walk({ x: d.x - f.x * 0.7, z: d.z - f.z * 0.7, yaw: d.yaw }, () => { if (!anyOpen()) goTo(d.to || d.id); }); world.turnTo(d.yaw); }      // (the menu may have been opened on the way: not from under it)
+      else if (hit.kind === 'door') { const d = hit.door, f = forward(d.yaw); walk({ x: d.x - f.x * 0.7, z: d.z - f.z * 0.7, yaw: d.yaw }, () => { if (anyOpen()) return; if (room.kind === 'atelier') askOut({ door: d }); else goTo(d.to || d.id); }); world.turnTo(d.yaw); }      // (the menu may have been opened on the way: not from under it)
       else if (hit.kind === 'floor') walk({ x: hit.x, z: hit.z });
     };
     // On the window: walking by keys alone leaves the focus outside the hall. A
@@ -625,14 +658,13 @@
     for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, () => sound.unlock(), { passive: true, capture: true });
     $('hallPrev').onclick = () => step(-1); $('hallNext').onclick = () => step(1);
     $('hallTitle').onclick = () => { const a = gazing(); if (a) openViewer(a); else if (!garden.zone && !atelier.here) step(1); };
-    $('hallHome').onclick = () => { if (room.kind === 'atelier') { goOut(); return; } const yard = room.kind === 'garden' ? null : outside(); goTo(yard ? yard.id : 'main'); };
+    $('hallHome').onclick = () => { if (room.kind === 'atelier') { askOut(); return; } const yard = room.kind === 'garden' ? null : outside(); goTo(yard ? yard.id : 'main'); };
     const where = $('hallPeople').parentElement; where.onclick = () => { if (where.classList.contains('ask')) openPeople(); };
     where.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && where.classList.contains('ask')) { e.preventDefault(); openPeople(); } };
     const mute = $('hallSound'), showMute = () => { mute.setAttribute('aria-pressed', String(sound.muted)); mute.setAttribute('aria-label', tr(sound.muted ? 'hallSoundOn' : 'hallSoundOff')); mute.firstElementChild.className = `hi hi-sound${sound.muted ? '-off' : ''}`; };
     mute.onclick = () => { sound.setMuted(!sound.muted); sound.unlock(); showMute(); }; showMute();
     $('hallMenu').onclick = () => { if (!guide.takes('menu')) openMenu(); }; $('hallCloset').onclick = () => { if (!guide.takes('closet')) openCloset(); };
     const leaveFlower = once(() => placeFlower(actors.me.art)); $('hallFlower').onclick = () => { if (!guide.takes('flower')) leaveFlower(); };
-    can.out.onclick = sure(() => { goOut(); }); can.yard.onclick = sure(() => { if (moving) return; if (!room.mine) goTo('atelier'); else if (byId.has(village.home())) goTo(village.home(), true); });
     can.view.onclick = sure(() => { const a = gazing(); if (a) openViewer(a); }); can.flower.onclick = sure(() => { if (!guide.takes('flower')) leaveFlower(); });
     can.room.onclick = sure(() => { const r = leadTo(); if (r) goTo(r.id); }); can.snack.onclick = sure(once(snack)); can.give.onclick = sure(once(givePresent)); can.wave.onclick = sure(hello); can.pet.onclick = sure(() => { if (cat) visit(cat); }); can.feed.onclick = sure(once(() => feedCat()));
     $('hallAskYes').onclick = once(async () => { const p = $('hallAsk').dataset.peer; hideAsk(); if (eating) await share(p); });
@@ -1104,10 +1136,10 @@
     if (soakFor >= look) { soakFor = 0; given = art; soak(art); if (H.activityData && garden.on) H.activityData.took(art.work); }
     // With a full can, or a picture whose colours I have: looking still counts, nothing of it is seen (js/hall-activity-data.js).
     if (H.activityData && garden.on) H.activityData.gaze(art && art !== given && !fresh && !m.seat && m.still > 0.2 && !m.petting && world.picture(art.work) ? art.work : null, dt, look + FLIGHT / 1000);
-    // Doors. Going up to a cat that is just by one is not going out.
+    // Doors. Going up to a cat that is just by one is not going out. (In an atelier one comes in close to it, and may turn round at once.)
     const near = world.doors.reduce((b, d) => { const k = Math.hypot(d.x - m.x, d.z - m.z); return !b || k < b.k ? { d, k } : b; }, null);
     const through = near ? near.d.reach || DOOR_RANGE : 0;       // the gates of the garden are wider
-    if (near) { if (!doorArmed) doorArmed = near.k > through + 0.6; else if (near.k < through && m.walking && !open) { if (wish) doorArmed = false; else { goTo(near.d.to || near.d.id); return; } } }
+    if (near) { if (!doorArmed) doorArmed = near.k > through + (room.kind === 'atelier' ? 0.15 : 0.6); else if (near.k < through && m.walking && !open) { if (wish) doorArmed = false; else { if (room.kind === 'atelier') askOut({ door: near.d }); else goTo(near.d.to || near.d.id); return; } } }
     if (eating) { eating.left -= dt; if (eating.left <= 0 || (eating.seat ? !m.seat : m.walking || m.hop)) stopEating(); else company(); }
     if (!$('hallAsk').hidden) { const p = actors.peers.get($('hallAsk').dataset.peer); if (!p || Math.hypot(p.x - m.x, p.z - m.z) > COMPANY_RANGE + 0.3) hideAsk(); }
     // Standing behind somebody, as the camera sees it: it goes round a little,
@@ -1162,15 +1194,6 @@
   // up until whoever it is has really gone, or they would flicker.
   const none = html => Object.assign(document.createElement('button'), { hidden: true, innerHTML: html });      // (an older page does not have it)
   const can = { view: $('hallView') || none('<b></b>'), flower: $('hallLeave') || none('<b></b>'), room: $('hallInto') || Object.assign(document.createElement('button'), { hidden: true, innerHTML: '<b></b><b></b>' }), snack: $('hallSnack'), give: $('hallGive') || Object.assign(document.createElement('button'), { hidden: true, innerHTML: '<b></b>' }), pet: $('hallPet'), feed: $('hallFeed'), wave: $('hallGreet') || Object.assign(document.createElement('button'), { hidden: true, innerHTML: '<b></b>' }) };
-  // At the door of an atelier: back to where I was, and to my own yard, or out of somebody else's to my own atelier.
-  const outward = (slot, picture) => { const b = Object.assign(document.createElement('button'), { type: 'button', className: 'h-btn', hidden: true, innerHTML: `<span class="hi hi-${picture}" aria-hidden="true"></span><span class="hall-into"><small></small> <span></span></span>` }); b.dataset.slot = slot; return b; };
-  can.out = outward('room', 'door'); can.yard = outward('visit', 'home'); can.yard.lastElementChild.firstElementChild.remove(); can.out.dataset.way = ""; can.pet.parentElement.prepend(can.out, can.yard);
-  // They come up for whoever has turned to it: one comes in with one's back to the door, and may walk straight through it.
-  function atDoor(m) {
-    const d = room.kind === 'atelier' ? world.doors[0] : null; if (!d || Math.hypot(d.x - m.x, d.z - m.z) > 1.5 || Math.abs(H.util.turnTo(H.util.heading(m.x, m.z, d.x, d.z), m.yaw)) > 1.2) return null;
-    const { room: to, how } = wayOut(), home = room.mine && byId.has(village.home()) ? village.front(village.home()) : null, s = how.to || how.back;
-    const own = !!home && to.id === village.home() && !!s && Math.hypot(home.x - s.x, home.z - s.z) < 4.6; return { to, own, more: room.mine ? !!home && !own : member() };      // own: back there is my yard
-  }
   // (They make room for one another: a press meant for the one that stood there a moment ago does not count.)
   function sure(go) { return e => { if (!e.detail || performance.now() - shifted > 320) go(); }; }
   // The picture before me stands beside the door of the artist's room it is out of (js/hall-core.js): that room.
@@ -1189,17 +1212,14 @@
     // So is one for the way into the room of the artist whose picture I stand before, and for building on a free lot of the village.
     // And one for decorating, whenever I stand in my yard there: before my cat, which can be stroked by a tap, after hello and a snack.
     const play = pads.offer(rest && !eating && !moving);         // (first: on a pad there is no picture before me)
-    // At the door the ways out come first; beside the cat of the house I visit, that, after saying hello.
-    const exit = rest && !eating && !moving && !m.seat && !anyOpen() ? atDoor(m) : null;
-    if (exit) snacks.n = 0; const tame = !exit && rest && !eating && !moving && !anyOpen() && !!life.host, paws = tame ? life.offer(clamp(3 - !!pal, 0, 2)) || 0 : 0; if (tame && 3 - !!pal - paws < 1) snacks.n = 0;
-    const lead = rest && !eating && !moving && !m.seat ? leadTo() : null, artist = rest && !eating && atBox(), plot = rest && !eating && !moving && !!village.wants && village.wants(), deco = rest && !eating && !moving && !anyOpen() && myYard.wants(), give = exit || (tame && 3 - !!pal - paws - !!snacks.n < 1) ? false : artist || (!!friend && mine.ready && !((atelier.here || lead || plot || deco) && pal && snacks.n) && spare()), stray = !!cat && !life.on && !cat.eating && !eating;
+    // Beside the cat of the house I visit, that comes first, after saying hello.
+    const tame = rest && !eating && !moving && !anyOpen() && !!life.host, paws = tame ? life.offer(clamp(3 - !!pal, 0, 2)) || 0 : 0; if (tame && 3 - !!pal - paws < 1) snacks.n = 0;
+    const lead = rest && !eating && !moving && !m.seat ? leadTo() : null, artist = rest && !eating && atBox(), plot = rest && !eating && !moving && !!village.wants && village.wants(), deco = rest && !eating && !moving && !anyOpen() && myYard.wants(), give = tame && 3 - !!pal - paws - !!snacks.n < 1 ? false : artist || (!!friend && mine.ready && !((atelier.here || lead || plot || deco) && pal && snacks.n) && spare()), stray = !!cat && !life.on && !cat.eating && !eating;
     // There is room for three, saying hello first: that one is gone when it has been pressed. A cat can still be
     // tapped to stroke it, and fed from the menu.
-    const exits = exit ? clamp(3 - !!pal - !!snacks.n - !!give, 0, 1 + exit.more) : 0;
-    let left = 3 - !!pal - !!lead - !!snacks.n - !!give - plot - deco - exits; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
+    let left = 3 - !!pal - !!lead - !!snacks.n - !!give - plot - deco; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
     // (What can be done with a cat, js/hall-cat-life.js: two at most, and in an atelier one place stays free for furnishing it.)
     const kin = tame ? paws : life.offer(rest && !eating && !moving && !anyOpen() ? clamp(left - (!atelier.here ? 0 : atelier.here.mine && mates.held ? 2 : 1), 0, 2) : 0) || 0; left -= kin;
-    hide(can.out, exits < 1); hide(can.yard, exits < 2); if (exits) { const words = can.out.lastElementChild; setText(words.firstElementChild, exit.own ? '' : toward(exit.to.title)); setText(words.lastElementChild, tr(exit.own ? 'atelierToYard' : 'atelierOut')); setText(can.yard.lastElementChild.lastElementChild, tr(room.mine ? 'atelierToYard' : 'villageMine')); }
     hide(can.wave, !pal); can.wave.toggleAttribute('data-hail', hail); if (pal) setText(can.wave.lastElementChild, tr(hail ? 'hallGreetBack' : 'hallGreet'));
     hide(can.room, !lead); if (lead) { const n = lead.works.length, words = can.room.lastElementChild; if (words.children.length) { setText(words.firstElementChild, lead.title); setText(words.lastElementChild, tr(n === 1 ? 'hallIntoWork' : 'hallIntoWorks', { n })); } }
     offer3(can.snack, snacks); offer3(can.feed, treats); hide(can.pet, !pet); hide(can.give, !give); if (give) setText(can.give.lastElementChild, tr(!artist ? 'hallPresent' : room.kind === 'atelier' ? 'atelierGiftLeave' : 'hallPresentForArtist'));
@@ -1210,7 +1230,7 @@
     const work = garden.zone && rest && !eating && !moving && !m.seat && !garden.holding ? gazing() : null, room3 = work ? 3 - pick - homes - deco - kin - Object.entries(can).filter(([k, b]) => k !== 'view' && k !== 'flower' && !b.hidden).length : 0;
     hide(can.view, room3 < 1); hide(can.flower, room3 < 2 || !flowerState(work.work).can);
     const more = atelier.offers(rest && !eating && !moving && !anyOpen(), 3 - pick - homes - deco - kin - Object.values(can).filter(b => !b.hidden).length);
-    const some = play || homes || deco || pick || kin > 0 || more > 0 || Object.values(can).some(b => !b.hidden), now = [play, homes, deco, pick, kin, more, exits, lead && lead.id, can.view.hidden, can.flower.hidden, can.wave.hidden, hail, can.snack.hidden, can.give.hidden, artist, can.pet.hidden, can.feed.hidden, innerWidth, innerHeight].join();
+    const some = play || homes || deco || pick || kin > 0 || more > 0 || Object.values(can).some(b => !b.hidden), now = [play, homes, deco, pick, kin, more, lead && lead.id, can.view.hidden, can.flower.hidden, can.wave.hidden, hail, can.snack.hidden, can.give.hidden, artist, can.pet.hidden, can.feed.hidden, innerWidth, innerHeight].join();
     if (now !== shown3) { shown3 = now; shifted = performance.now(); root.classList.toggle('can', some); const row = can.pet.parentElement; above = row.getBoundingClientRect().top - (parseFloat(getComputedStyle(row).getPropertyValue('--over')) || 0); }
     return some;
   }
