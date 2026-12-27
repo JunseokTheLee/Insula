@@ -26,7 +26,7 @@
   }
 
   let shown = false;                // the dotted line to follow, once in a sitting
-  M.add('land', { foot: 62, create });
+  M.add('land', { foot: 62, side: 50, create });
   function create(g) {
     const { img, level, calm } = g, GOAL = GOALS[level], P = M.paint, pic = pictures(), room = g.room(), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
     const k = Math.min(room.w / img.naturalWidth, room.h / img.naturalHeight, 1.15), C = Math.floor(img.naturalWidth * k / S), R = Math.floor(img.naturalHeight * k / S), W = C * S, H = R * S;

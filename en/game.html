@@ -17,6 +17,37 @@
   gtag('config', 'G-NLXNX3C6KW');
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<script>
+  // As the exhibition hall (hall.html, the same script), the games are laid out for a phone 390 css pixels wide. One that counts fewer
+  // (many Android phones, the more so with a larger display size) shows the
+  // same thing drawn a little smaller: otherwise its buttons fill the screen.
+  (function () {
+    var meta = document.querySelector('meta[name="viewport"]'), plain = meta.content, now = plain, timer = 0, deaf = false, pinched = false;
+    function fit() {
+      var side = Math.min(screen.width, screen.height), way = screen.orientation && screen.orientation.type;
+      var upright = way ? way.indexOf('portrait') === 0 : Math.abs(window.orientation || 0) !== 90;
+      var small = !deaf && upright && side >= 280 && side < 390, k = small ? (side / 390).toFixed(4) : '1';
+      var want = small ? 'width=390, initial-scale=' + k + ', viewport-fit=cover' : plain;
+      if (now !== want) { now = want; hold(want, k, small, 2); }
+    }
+    // A browser may bring back the scale it had (when the phone is turned, or
+    // late in a slow reload), and the right side would be cut off. So until the
+    // page is there no other scale is allowed; after that it can be enlarged
+    // with two fingers as before.
+    function hold(want, k, small, again) {
+      meta.content = want + ', minimum-scale=' + k + ', maximum-scale=' + k;
+      clearTimeout(timer); timer = setTimeout(function free() {
+        if (document.readyState !== 'complete') { timer = setTimeout(free, 700); return; }
+        meta.content = want;
+        // An app may be set to take no width from the page: then it stays as it always was.
+        if (small && document.documentElement.clientWidth < 380) { deaf = true; fit(); return; }
+        timer = setTimeout(function () { var v = window.visualViewport; if (again && !pinched && v && Math.abs(v.scale - k) > 0.02) hold(want, k, small, again - 1); }, 900);
+      }, 700);
+    }
+    addEventListener('touchstart', function (e) { if (e.touches.length > 1) pinched = true; }, { passive: true, capture: true });
+    fit(); addEventListener('resize', fit); addEventListener('orientationchange', fit);
+  })();
+</script>
 <title>Mini Games | Weavo</title>
 <meta name="description" content="Five little games of a minute or two, played with the artists’ pictures: pairs, bricks, land, bubbles and pieces.">
 <link rel="canonical" href="https://weavo.art/en/game">
@@ -44,11 +75,11 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-213841">
-<link rel="stylesheet" href="/css/kit.css?v=20261227-213841">
-<link rel="stylesheet" href="/css/game.css?v=20261227-213841">
-<link rel="stylesheet" href="/css/base.css?v=20261227-213841">
-<link rel="stylesheet" href="/css/mini.css?v=20261227-213841">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-215534">
+<link rel="stylesheet" href="/css/kit.css?v=20261227-215534">
+<link rel="stylesheet" href="/css/game.css?v=20261227-215534">
+<link rel="stylesheet" href="/css/base.css?v=20261227-215534">
+<link rel="stylesheet" href="/css/mini.css?v=20261227-215534">
 </head>
 <body>
 
@@ -208,22 +239,22 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261227-213841"></script>
-<script src="/js/i18n/en.js?v=20261227-213841"></script>
-<script src="/js/common.js?v=20261227-213841"></script>
-<script src="/js/auth.js?v=20261227-213841"></script>
-<script src="/js/guest.js?v=20261227-213841"></script>
-<script src="/js/notifications.js?v=20261227-213841"></script>
-<script src="/js/push.js?v=20261227-213841"></script>
-<script src="/js/hall-catalog.js?v=20261227-213841"></script>
-<script src="/js/item-reward.js?v=20261227-213841"></script>
-<script src="/js/mini-paint.js?v=20261227-213841"></script>
-<script src="/js/mini-core.js?v=20261227-213841"></script>
-<script src="/js/mini-match.js?v=20261227-213841"></script>
-<script src="/js/mini-brick.js?v=20261227-213841"></script>
-<script src="/js/mini-land.js?v=20261227-213841"></script>
-<script src="/js/mini-bubble.js?v=20261227-213841"></script>
-<script src="/js/mini-swap.js?v=20261227-213841"></script>
-<script src="/js/mini-page.js?v=20261227-213841"></script>
+<script src="/js/supabase-client.js?v=20261227-215534"></script>
+<script src="/js/i18n/en.js?v=20261227-215534"></script>
+<script src="/js/common.js?v=20261227-215534"></script>
+<script src="/js/auth.js?v=20261227-215534"></script>
+<script src="/js/guest.js?v=20261227-215534"></script>
+<script src="/js/notifications.js?v=20261227-215534"></script>
+<script src="/js/push.js?v=20261227-215534"></script>
+<script src="/js/hall-catalog.js?v=20261227-215534"></script>
+<script src="/js/item-reward.js?v=20261227-215534"></script>
+<script src="/js/mini-paint.js?v=20261227-215534"></script>
+<script src="/js/mini-core.js?v=20261227-215534"></script>
+<script src="/js/mini-match.js?v=20261227-215534"></script>
+<script src="/js/mini-brick.js?v=20261227-215534"></script>
+<script src="/js/mini-land.js?v=20261227-215534"></script>
+<script src="/js/mini-bubble.js?v=20261227-215534"></script>
+<script src="/js/mini-swap.js?v=20261227-215534"></script>
+<script src="/js/mini-page.js?v=20261227-215534"></script>
 </body>
 </html>

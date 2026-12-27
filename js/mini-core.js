@@ -35,6 +35,8 @@
 // ── for a game ──────────────────────────────────────────────────────────
 //   Mini.add('brick', { foot: 118, create(g) { …; return { frame, again, dispose } } })
 //       foot         px it needs below the board (0: nothing)
+//       side         px left free on either side of the board (23). More for a game whose finger follows the board's
+//                    edge: a phone takes a swipe at the edge of the screen for itself (going back, Galaxy's edge panel)
 //       create(g)    lays out a new round; may be async
 //       frame(t, dt) once per picture on the screen; dt in seconds, at most 0.034. Also before g.begin()
 //                    and for the moment after g.win() / g.lose()
@@ -162,23 +164,22 @@
       <div class="mini-hud"><span class="mini-left"></span><span class="mini-pct"></span></div><p class="mini-say" aria-live="polite"></p>
       <div class="mini-mount play-mount"><div class="mini-board"></div></div><div class="mini-foot"></div>
     </div></section>
-    <section class="mini-end" hidden>
+    <section class="mini-end" hidden><div class="mini-over">
       <h2><img class="play-doll" src="/hall/play-cheer.webp?v=1" alt="" width="460" height="460"><span></span></h2>
       <div class="mini-whole play-mount"><img alt=""></div>
       <div class="mini-card h-card">
         <strong></strong><span class="mini-by"></span><div class="mini-stars" role="img"></div>
         <div class="item-reward" aria-live="polite" hidden></div>
-        <button type="button" class="h-btn main wide" data-next></button><button type="button" class="h-btn soft wide" data-see></button>
         <div class="mini-seen" hidden><p></p><div></div></div>
       </div>
-    </section></div>`;
+    </div><div class="mini-acts"><button type="button" class="h-btn" data-see></button><button type="button" class="h-btn main" data-next></button></div></section></div>`;
 
   let now = null;                   // the screen that is open
   function open({ game, artwork = null, onClose = null, onWork = null, onItem = null, onHall = null }) {
     if (now) now.close();
     const kind = games[game], root = el('div', `mini hall-look mini-${game}`), $ = q => root.querySelector(q);
     root.tabIndex = -1; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-label', name(game)); root.innerHTML = PAGE;
-    const play = $('.mini-play'), fit = $('.mini-fit'), end = $('.mini-end'), board = $('.mini-board'), foot = $('.mini-foot'), rain = $('.mini-rain'), waiting = $('.mini-wait');
+    const play = $('.mini-play'), fit = $('.mini-fit'), end = $('.mini-end'), scroll = $('.mini-over'), board = $('.mini-board'), foot = $('.mini-foot'), rain = $('.mini-rain'), waiting = $('.mini-wait');
     $('.mini-name').textContent = name(game); $('.mini-wait i').textContent = tr('miniWait'); $('[data-back]').setAttribute('aria-label', tr('miniLeave'));
     const before = document.activeElement, flow = document.body.style.overflow; document.body.style.overflow = 'hidden'; document.body.append(root); root.focus({ preventScroll: true }); fitLetters();
     const unwatch = typeof watchMagnified === 'function' ? watchMagnified(root) : () => {};
@@ -209,7 +210,7 @@
       fit.style.transform = fit.style.marginTop = ''; const room = play.clientHeight - 22, need = fit.offsetHeight, wide = board.parentElement.offsetWidth, k = Math.min(1, room / need, (play.clientWidth - 8) / wide);
       if (k < 0.998) fit.style.transform = `scale(${Math.max(0.3, k).toFixed(4)})`; else fit.style.marginTop = Math.round(Math.min(70, (room - need) / 3)) + 'px';
     }
-    const onSize = () => { if (!play.hidden) shrink(); }; addEventListener('resize', onSize);
+    const onSize = () => { if (!play.hidden) shrink(); else if (!end.hidden) fitPicture(); }; addEventListener('resize', onSize);
     function loop(t) {
       if (shut) return; raf = requestAnimationFrame(loop);
       const dt = Math.min(0.034, Math.max(0, (t - last) / 1000)); last = t; if (play.hidden || !one) return; if (on && clock) g.used += dt;
@@ -239,7 +240,7 @@
       ears = new AbortController(); const { signal } = ears;
       g = {
         work: got.work, img: got.img, level: Math.min(2, level), settings, calm, board, foot, used: 0, tone, tune,
-        room: () => { const w = board.style.cssText; board.style.cssText = 'width:0;height:0'; const r = { w: Math.min(root.clientWidth, 460) - 46, h: Math.max(270, play.clientHeight - 22 - fit.offsetHeight) }; board.style.cssText = w; return r; },
+        room: () => { const w = board.style.cssText; board.style.cssText = 'width:0;height:0'; const r = { w: Math.min(root.clientWidth - 2 * (kind.side || 23), 414), h: Math.max(270, play.clientHeight - 22 - fit.offsetHeight) }; board.style.cssText = w; return r; },
         listen(type, f) { play.addEventListener(type, e => { if (on) f(e); }, { signal, passive: false }); },
         at(e) { const r = board.getBoundingClientRect(), k = r.width / board.offsetWidth || 1; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; },
         hold(e) { try { play.setPointerCapture(e.pointerId); } catch (err) { /* it is gone already */ } },
@@ -263,6 +264,15 @@
     }
 
     // ---- how it ended ----
+    // The buttons stand below what scrolls, so they are always there. The picture takes the height that is left (spare: px
+    // to keep for the present, which comes a moment later), so that on most phones nothing has to be scrolled at all.
+    let shape = [0, 0];
+    function fitPicture(spare = 0) {
+      const box = $('.mini-whole'), pic = box.firstElementChild, [w, h] = shape; if (box.hidden || !w || !h) return;
+      const set = k => { pic.style.width = Math.round(w * k) + 'px'; pic.style.height = Math.round(h * k) + 'px'; }, wide = (Math.min(root.clientWidth, 460) - 64) / w, beside = getComputedStyle(scroll).display === 'grid';
+      set(0.01); const rest = end.clientHeight - $('.mini-acts').offsetHeight - (beside ? $('.mini-end h2').offsetHeight + 62 : scroll.scrollHeight) - spare;
+      set(Math.min(wide, Math.max(beside ? 80 : 104, Math.min(rest, root.clientHeight * 0.44)) / h));
+    }
     async function over(ok, { stars = 1, works: seen = [], title = '', again = '' }) {
       if (!on) return; on = false; const turn = round, w = g.work, had = clock, gone = () => shut || turn !== round;
       stars = Math.max(1, Math.min(3, Math.round(stars)));
@@ -274,8 +284,7 @@
       const head = w.art_title || tr('miniUntitled'), s = Math.round(g.used), pic = $('.mini-whole img');
       $('.mini-end h2 span').textContent = tr(ok ? 'miniDone' : 'miniLost'); pic.parentElement.hidden = !ok;
       if (ok) {
-        const k = Math.min((Math.min(root.clientWidth, 460) - 64) / g.img.naturalWidth, Math.max(150, root.clientHeight - 540) / g.img.naturalHeight);
-        pic.src = g.img.src; pic.alt = head; pic.style.width = Math.round(g.img.naturalWidth * k) + 'px'; pic.style.height = Math.round(g.img.naturalHeight * k) + 'px';
+        pic.src = g.img.src; pic.alt = head; shape = [g.img.naturalWidth, g.img.naturalHeight];
       }
       $('.mini-card strong').textContent = ok ? head : title;
       $('.mini-by').textContent = ok ? tr('miniBy', { name: authorName(w), time: s > 59 ? tr('miniMinutes', { m: Math.floor(s / 60), s: s % 60 }) : tr('miniSeconds', { s }) }) : tr('miniKept');
@@ -293,12 +302,12 @@
       const next = $('[data-next]'), see = $('[data-see]'); next.textContent = ok ? tr('miniNext') : again; see.textContent = tr(ok ? 'miniSee' : 'miniRestart');
       next.onclick = () => { if (ok) { start(); return; } show(play); on = true; clock = had; last = performance.now(); one.again(); root.focus({ preventScroll: true }); };
       see.onclick = () => { if (!ok) { first = w.id; start(); } else if (onWork) onWork(w); else location.href = artworkUrl(w.id); };
-      show(end); end.scrollTop = 0; next.focus({ preventScroll: true }); if (!ok) return;
+      show(end); scroll.scrollTop = 0; fitPicture(paid ? 124 : 0); next.focus({ preventScroll: true }); if (!ok) return;
       if (!calm) shower();
       if (typeof showItemReward !== 'function') return;
-      if (!me.id) { showItemReward(box, null); return; }
+      if (!me.id) { await showItemReward(box, null); if (!gone()) fitPicture(); return; }
       const done = await paid; if (gone() || !done || !done.ok) return;
-      const item = await showItemReward(box, { game: 'mini', session }); if (gone() || !item) return;
+      const item = await showItemReward(box, { game: 'mini', session }); if (gone()) return; fitPicture(); if (!item) return;
       if (onItem) onItem(item);
       const go = box.querySelector('a.item-reward-link'); if (go && onHall) go.onclick = e => { if (e.ctrlKey || e.metaKey) return; e.preventDefault(); close(); onHall(item.kind === 'wear'); };
     }
