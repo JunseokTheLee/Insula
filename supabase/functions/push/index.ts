@@ -94,10 +94,11 @@ const TEXT: Record<string, Record<string, NotifText>> = {
       body: (a) => `${a}님이 회원님의 작품 앞에 꽃을 놓았어요`,
     },
     // Someone put something into the present box of the recipient's own room
-    // in the hall (hall_gift). preview is the item's key: not for reading.
+    // in the hall (hall_gift). preview is the item's key: not for reading. A
+    // photo out of somebody's album is 'atelier:photo' (photo_give).
     present: {
       title: () => "선물",
-      body: (a) => `${a}님이 전시장에서 선물을 보냈어요`,
+      body: (a, p) => p === "atelier:photo" ? `${a}님이 아뜰리에에 사진을 두고 갔어요` : `${a}님이 전시장에서 선물을 보냈어요`,
     },
     // Someone who came to see the recipient's atelier has left a letter there:
     // come and see mine (atelier_letter_leave).
@@ -155,7 +156,7 @@ const TEXT: Record<string, Record<string, NotifText>> = {
     },
     present: {
       title: () => "Present",
-      body: (a) => `${a} sent you a present in the exhibition hall`,
+      body: (a, p) => p === "atelier:photo" ? `${a} left a photo in your atelier` : `${a} sent you a present in the exhibition hall`,
     },
     atelier_letter: {
       title: () => "Invitation",

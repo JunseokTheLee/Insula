@@ -299,7 +299,7 @@
       const a = find(fromId), b = find(toId); if (!a || !b || a === b) return; const ready = p => !p.walking && !p.hop && !p.petting;
       if (ready(a)) { turnToward(a, b); gesture(fromId, 'give'); }
       if (ready(b)) { turnToward(b, a); if (!b.eat) setTimeout(() => { if (ready(b)) gesture(toId, 'take').then(() => { if (ready(b) && !b.busy && !b.eat) gesture(toId, 'cheer'); }); }, 260); }
-      const model = H.items.build(THREE, key); if (!model) return;
+      const model = key === 'photo' ? H.photoBook && H.photoBook.model(THREE) : H.items.build(THREE, key); if (!model) return;
       scene.add(model); flying.push({ model, a, b, t: -0.4, time: 0.8 }); sound.play('gift');
     }
     function treat(id, key, to, late = 0) {

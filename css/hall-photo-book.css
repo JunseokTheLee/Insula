@@ -1,0 +1,58 @@
+/* My photo album (js/hall-photo-book.js, 2026-12-27): small polaroids side by
+   side, and one of them large, on the menu's sheet (.hallp of
+   css/hall-panels.css). Load after css/kit.css, css/hall-panels.css and
+   css/hall-gift.css. Heading, photos and answers are a layer each from the
+   start, and pictures are painted onto canvases that are there already: nothing
+   on this sheet gets a new layer while one leafs (CLAUDE.md §7, Android). */
+.hallpb{z-index:4;}                 /* over the sheet of a present, from which it is asked for one */
+.hallpb :is(.hallp-head,.hallp-body,.hallpb-foot){position:relative;will-change:transform;}
+.hallpb-top{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;} .hallpb-top h2{flex:0 1 auto;min-width:0;max-width:100%;word-break:keep-all;overflow-wrap:break-word;}
+.hallpb .hallp-x{margin-left:auto;}
+.hallpb-count{position:static;flex:none;white-space:nowrap;}
+.hallpb-body{padding-top:14px;padding-bottom:18px;overflow-x:hidden;}
+.hallpb-note{margin:0 0 12px;word-break:keep-all;text-wrap:balance;}
+
+/* ================= a polaroid ================= */
+.hallpb-card{position:relative;box-sizing:border-box;margin:0;width:100%;border-radius:7px;background:#fffcf4;box-shadow:0 3px 0 #ead5b0,0 7px 14px rgba(122,80,38,.16);padding:7px 7px 0;}
+.hallpb-pane{position:relative;aspect-ratio:1;overflow:hidden;border-radius:4px;background:#f6e7cc;}
+.hallpb-pane canvas,.hallpb-mini canvas{display:block;width:100%;height:100%;}
+.hallpb-cap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:32px;padding:3px 1px 5px;text-align:center;}
+.hallpb-cap strong{--font:var(--h-cute);max-width:100%;font-size:14px;font-weight:400;line-height:1.25;color:var(--h-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hallpb-cap span{font-size:12.5px;line-height:1.3;color:var(--h-ink-2);} .hallpb-cap span:empty{display:none;}
+
+/* ================= side by side ================= */
+.hallpb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(98px,42%),1fr));gap:15px 12px;padding:5px 3px 3px;}
+.hallpb-tile{position:relative;display:block;min-width:0;padding:0;border:0;background:none;text-align:inherit;color:inherit;cursor:pointer;}
+.hallpb-tile:nth-child(3n+1) .hallpb-card{transform:rotate(-1.3deg);} .hallpb-tile:nth-child(4n+2) .hallpb-card{transform:rotate(1.1deg);} .hallpb-tile:nth-child(5n+3) .hallpb-card{transform:rotate(-.6deg);}
+.hallpb-tile:active .hallpb-card{transform:translateY(2px);}
+.hallpb-tile:focus-visible{outline:none;} .hallpb-tile:focus-visible .hallpb-card{outline:3px solid var(--h-ink);outline-offset:3px;}
+.hallpb-mark{position:absolute;top:-7px;right:-6px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--h-butter,#ffe9ae);box-shadow:0 2px 0 var(--h-butter-lip,#edc668);} .hallpb-mark .hi{font-size:22px;}
+.hallpb-more{display:block;margin:20px auto 0;} .hallpb-more[hidden]{display:none;}
+
+.hallpb-none{display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 12px 20px;text-align:center;}
+.hallpb-none .hi{font-size:80px;transform:rotate(-6deg);} .hallpb-empty{--font:var(--h-cute);font-size:19px;line-height:1.4;word-break:keep-all;text-wrap:balance;} .hallpb-none .h-text{max-width:34em;word-break:keep-all;text-wrap:balance;}
+
+/* ================= one of them ================= */
+.hallpb-stand{display:flex;align-items:center;justify-content:center;gap:10px;touch-action:pan-y;}
+.hallpb-stand .h-round{flex:none;}
+.hallpb-one .hallpb-card{width:min(360px,calc(100vw - 152px),46vh);padding:min(15px,1.8vh) min(15px,1.8vh) 0;border-radius:9px;transform:rotate(-1.4deg);box-shadow:0 4px 0 #ead5b0,0 14px 28px rgba(122,80,38,.2);}
+.hallpb-one .hallpb-cap{min-height:58px;padding:6px 2px 8px;} .hallpb-one .hallpb-cap strong{font-size:18px;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;} .hallpb-one .hallpb-cap span{font-size:13.5px;}
+.hallpb-words{display:grid;gap:2px;justify-items:center;margin-top:16px;text-align:center;} .hallpb-words p{max-width:32em;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
+.hallpb-told{--font:var(--h-cute);margin:8px auto 0;max-width:30em;font-size:16.5px;line-height:1.4;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;} .hallpb-told:empty{display:none;}
+.hallpb-foot{flex:none;display:flex;flex-wrap:wrap;justify-content:center;gap:11px 10px;padding:8px 16px calc(18px + env(safe-area-inset-bottom,0px));}
+.hallpb-foot .h-btn{white-space:normal;word-break:keep-all;} .hallpb-foot.busy .h-btn{opacity:.55;pointer-events:none;}
+
+/* ================= on other cards (js/hall-gift.js) ================= */
+.hallpb-mini{display:block;box-sizing:border-box;width:76px;padding:5px 5px 14px;border-radius:5px;background:#fffcf4;box-shadow:0 2px 0 #ead5b0,0 5px 10px rgba(122,80,38,.18);transform:rotate(-3deg);}
+.hallpb-mini canvas{aspect-ratio:1;border-radius:3px;background:#f6e7cc;}
+.hallpr-pic .hallpb-mini{width:104px;padding:7px 7px 20px;} .hallpr :is(.hallpr-pic,.hallj-got li)[data-slot="photo"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+.hallpr-none .h-btn .hi{font-size:1.5em;opacity:1;}
+.hallpr-tabs .h-tab[data-slot="photo"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+
+/* On its side: the picture left, what can be done with it right of it. */
+@media (orientation:landscape) and (max-height:620px){
+  .hallpb[data-step="one"] .hallp-sheet{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);} .hallpb[data-step="one"] .hallp-head{grid-column:1/3;}
+  .hallpb-one .hallpb-card{width:min(300px,44vh);} .hallpb-one .hallpb-cap{min-height:46px;} .hallpb[data-step="one"] .hallpb-body{padding-top:6px;}
+  .hallpb-foot{flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:center;max-width:42vw;overflow-y:auto;padding-right:calc(24px + env(safe-area-inset-right,0px));} .hallpb-foot[hidden]{display:none;}
+}
+@media (min-width:760px){ .hallpb-grid{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:20px 18px;} .hallpb-cap strong{font-size:15px;} }

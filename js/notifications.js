@@ -144,7 +144,8 @@
       case 'flower': return tr('notifFlower');
       // Put into the present box of the recipient's own room, or left in their atelier: the item's key,
       // 'atelier:' before it (hall_gift, garden_fruit_gift).
-      case 'present': return tr(/^atelier:/.test(row.preview || '') ? 'notifPresentAtelier' : 'notifPresent');
+      // ('atelier:photo': a photo out of their album, photo_give.)
+      case 'present': return tr(row.preview === 'atelier:photo' ? 'notifPresentPhoto' : /^atelier:/.test(row.preview || '') ? 'notifPresentAtelier' : 'notifPresent');
       // Left in the recipient's own atelier: come and see mine (atelier_letter_leave).
       case 'atelier_letter': return tr('notifAtelierLetter');
       // To admins only: a member has come into the hall (hall_visit).
