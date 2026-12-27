@@ -100,7 +100,7 @@
   const toHome = d => { const p = toPlace(d); return p && { ...p, photos: whole(d.photos, 0), follow: d.follow === true }; };
   const toLetter = d => { const p = toPlace(d), id = whole(d && d.id, 0); return p && id ? { id, ...p, seen: d.seen === true } : null; };
   function toPhoto(d) {
-    if (!d || typeof d !== 'object' || !whole(d.id, 0) || !d.scene || typeof d.scene !== 'object' || d.scene.v !== 1) return null;
+    if (!d || typeof d !== 'object' || !whole(d.id, 0) || !d.scene || typeof d.scene !== 'object' || ![1, 2].includes(d.scene.v)) return null;       // (2: js/hall-photo-plan.js)
     const by = toPerson(d.by); if (by.id && isUserBlocked(by.id)) return null;
     return { id: whole(d.id, 0), by, at: d.at || null, scene: d.scene, mine: d.mine === true };
   }

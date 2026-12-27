@@ -142,6 +142,7 @@
     const member = () => { if (!myId()) throw new Error('sign-in required'); };
     const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' || (id === 'bot-22' && myId()) || (myId() && mail.some(l => l.from === id)) ? '' : 'closed'; };
     H.mockMay = id => !may(id);        // (for a present left there, and for the houses of the village: js/hall-mock.js)
+    H.mockHang = (id, p) => { photosOf(id).unshift({ id: ++lastPhoto, by: p.by.id, at: p.at, scene: p.scene }); };        // (js/hall-photo-mock.js)
     H.mockPerson = id => (PEOPLE[id] ? faced(id) : null);
     H.mockLevel = () => ours().level; H.mockThing = key => { if (owns(key) >= P.SAME) return false; owned.set(key, owns(key) + 1); return true; };       // (for my cat: js/hall-mock.js)
     const listing = () => ({ who: ours().who, listed: params.get('untold') === 'old' ? listed === true : listed !== false, told: listed !== null }), distinct = s => new Set(s.things.map(t => t.key)).size;

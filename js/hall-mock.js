@@ -192,6 +192,8 @@
       own.add(key); if (n > 1) items.set(key, n - 1); else items.delete(key);
       return ok({ left: n - 1, reason: null });
     };
+    await new Promise((go, stop) => { const s = document.createElement('script'); s.src = `/js/hall-photo-mock.js?t=${Date.now()}`; s.onload = go; s.onerror = stop; document.head.append(s); });
+    H.startPhotoMock(params, settings, { unseen, may: id => (H.mockMay ? !H.mockMay(id) : id !== me.id) });
     H.data.openPresents = async () => unseen.splice(0);
     H.data.loadItems = async () => new Map(items);
     H.mockWave = (from, back = false) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 14); return H.mockAct(from, { type: 'wave', to: me.id, back }); };

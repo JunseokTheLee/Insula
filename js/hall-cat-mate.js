@@ -103,10 +103,10 @@
     }
     const eye = new THREE.Vector3();
     function hidden(q) { eye.set(q.x, 0.2, q.z).project(world.camera); return eye.z > 1 || Math.abs(eye.x) > 1.12 || Math.abs(eye.y) > 1.15; }
-    // Under the round button for what one feels (js/hall-feel-tray.js), which on a phone held upright lies right beside my doll.
+    // Under the round buttons for what one feels and for the camera (js/hall-feel-tray.js, js/hall-atelier-photo.js), which on a phone held upright lie right beside my doll.
     let veil = null, veilAt = -9;
     function veiled(q) {
-      if (clock - veilAt > 0.5) { veilAt = clock; const el = document.querySelector('.hallf'), r = el && el.offsetWidth ? el.getBoundingClientRect() : null, b = r && world.renderer.domElement.getBoundingClientRect(); veil = r && b.width ? { l: r.left - b.left, r: r.right - b.left, t: r.top - b.top, b: r.bottom - b.top, w: b.width, h: b.height } : null; }
+      if (clock - veilAt > 0.5) { veilAt = clock; const all = [...document.querySelectorAll('.hallf')].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect()), side = (k, f) => f(...all.map(e => e[k])), r = all.length ? { left: side('left', Math.min), right: side('right', Math.max), top: side('top', Math.min), bottom: side('bottom', Math.max) } : null, b = r && world.renderer.domElement.getBoundingClientRect(); veil = r && b.width ? { l: r.left - b.left, r: r.right - b.left, t: r.top - b.top, b: r.bottom - b.top, w: b.width, h: b.height } : null; }
       if (!veil) return false; const cam = world.camera, far = Math.hypot(cam.position.x - q.x, cam.position.y - 0.2, cam.position.z - q.z), half = 0.36 / far * cam.projectionMatrix.elements[5] * veil.h / 2;
       eye.set(q.x, 0.2, q.z).project(cam); const x = (eye.x + 1) / 2 * veil.w, y = (1 - eye.y) / 2 * veil.h; return eye.z < 1 && x > veil.l - half && x < veil.r + half && y > veil.t - half && y < veil.b + half;
     }

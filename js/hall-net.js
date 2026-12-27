@@ -499,14 +499,14 @@
       if (m.t === 'flower' && Number.isSafeInteger(m.w)) call(on.act, p.id, { type: 'flower', work: m.w });
       const item = typeof m.g === 'string' ? window.hallItem(m.g) : null, to = seen.get(m.to);
       if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'share', to: m.to, key: item.key, half: !!m.h, deal: Number.isInteger(m.s) && m.s > 0 && m.s < 2147483648 && within(m.x, 200) && within(m.z, 200) ? { seed: m.s, x: m.x, z: m.z } : null });
-      if (m.t === 'present' && ((item && item.key !== 'sprout') || m.g === 'fruit') && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'present', to: m.to, key: m.g });
+      if (m.t === 'present' && ((item && item.key !== 'sprout') || m.g === 'fruit' || m.g === 'photo') && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'present', to: m.to, key: m.g });
       if (m.t === 'wave' && m.to !== p.id && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'wave', to: m.to, back: !!m.b });
       if (m.t === 'invite' && m.to !== p.id && m.to === self) call(on.act, p.id, { type: 'invite', to: m.to });
       if (m.t === 'fit') call(on.act, p.id, { type: 'fit' });
       if (m.t === 'yard' && H.village && Number.isInteger(m.l) && m.l > 0 && m.l <= H.village.PER) call(on.act, p.id, { type: 'yard', lot: m.l });
       if (m.t === 'feel' && H.feeling && H.feeling(m.f) && (m.to == null || m.to === 0 || (m.to !== p.id && (m.to === self || (to && to.shown))))) call(on.act, p.id, { type: 'feel', key: m.f, to: m.to || null });
       if (m.t === 'mate' && H.catPlan && typeof m.d === 'string' && H.catPlan.trick(m.d)) call(on.act, p.id, { type: 'mate', do: m.d });
-      if (m.t === 'box' && ((item && item.key !== 'sprout') || m.g === 'fruit')) call(on.act, p.id, { type: 'box', key: m.g });
+      if (m.t === 'box' && ((item && item.key !== 'sprout') || m.g === 'fruit' || m.g === 'photo')) call(on.act, p.id, { type: 'box', key: m.g });
       if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && ((Number.isInteger(m.c) && m.c >= 0 && m.c < CATS) || (typeof m.c === 'string' && /^[0-9a-f-]{36}$/i.test(m.c) && m.c !== p.id)) && within(m.x, 200) && within(m.z, 200)) {
         const at = Date.now(); call(on.act, p.id, { type: m.t, cat: m.c, key: m.t === 'cat' ? item.key : undefined, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
       }
