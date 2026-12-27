@@ -23,6 +23,8 @@
 //   ?mock&xmas   it is Christmas (js/hall-xmas.js): the tree in the garden (&garden&room=garden), one present that waits
 //                for me, and every game I finish on a pad of the garden gives something of Christmas; &xmas=over: it
 //                was, until the 6th. Without it there is no Christmas, whatever the site options say
+//                Hall.mockWalker('bot-0').put({ x, z, yaw, seat }) makes one stand there for good; Hall.mockAway puts those the
+//                admin's list (&admin) has in other rooms somewhere else (js/hall-seek.js)
 //   ?mock&words  what artists may write about themselves, at its longest: in
 //                turn an English name and an English bio, the name alone, the
 //                bio alone, neither (they are seen on /en); every bio in the
@@ -212,10 +214,15 @@
       // What a snack is doing to me, for the other tab; and to make one do it to a stroller, as if I had come in later.
       const spell = () => { const m = magic(id); return m ? { magic: { key: m.key, other: m.other, left: m.left, mate: m.mate } } : {}; };
       H.mockMagic = (who, key, { other = null, mate = null, left = 300 } = {}) => { const w = walkers.find(b => b.id === who); if (w) w.magic({ key, other, mate, left }); };
+      // Those who are elsewhere in the hall. Hall.mockAway('bot-41', room id | null, unseen): from now on there (null: in no room), and not to be seen there; without a room: gone.
+      let told = false; const lone = new Map(), hides = new Set(); H.mockAway = (who, at, unseen = false) => { told = true; const i = walkers.findIndex(w => w.id === who); if (i >= 0) { walkers.splice(i, 1); on.gone(who); } if (at === undefined) lone.delete(who); else lone.set(who, at); if (unseen) hides.add(who); else hides.delete(who); };
       H.mockAct = on.act; H.mockWalker = id => walkers.find(w => w.id === id);
       const net = {
         online: true, get count() { return 1 + seen.size + walkers.length; }, get heads() { return this.count + (bots ? 3 : 0); },
-        async whereabouts(ids) { await new Promise(r => setTimeout(r, 900)); const other = ids.filter(i => i !== room); return new Map([[id, room], ...[...seen.keys(), ...walkers.map(w => w.id)].map(i => [i, room]), ...(bots ? [['bot-41', other[0] || null], ['bot-42', other[other.length - 1] || null], ['bot-43', null]] : [])]); },
+        async whereabouts(ids) {
+          await new Promise(r => setTimeout(r, 900)); const other = ids.filter(i => i !== room); if (bots && !told) { told = true; for (const [w, r] of [['bot-41', other[0] || null], ['bot-42', other[other.length - 1] || null], ['bot-43', null]]) if (!lone.has(w)) lone.set(w, r); }
+          return new Map([[id, room], ...[...where].map(([i, r]) => [i, ids.includes(r) ? r : null]), ...lone, ...[...seen.keys(), ...walkers.map(w => w.id)].map(i => [i, room])]);
+        },
         async inside(ids) {
           await new Promise(r => setTimeout(r, 400)); const found = new Map(); if (!room) return found;
           const turns = Math.floor(Date.now() / 20000), tabs = id => [...where.values()].filter(r => r === id).length;
@@ -223,7 +230,7 @@
         },
         join(r, s) {
           room = r.id; state = s; sent = ''; seen.clear(); walkers = []; clearInterval(timer);
-          setTimeout(() => { if (room === r.id) { for (let i = 0; i < bots; i++) walkers.push(bot(i)); on.status(true, net.count); } }, 600);
+          setTimeout(() => { if (room === r.id) { for (let i = 0; i < bots; i++) walkers.push(bot(i)); for (const [who, at] of lone) if (at === r.id && !hides.has(who)) walkers.push(bot(Number(who.slice(4)))); on.status(true, net.count); } }, 600);
           timer = setInterval(() => walkers.forEach(w => w.think()), 400); post({ hello: true, ...s, ...spell() });
         },
         leave() { if (room) post({ bye: true }); room = null; clearInterval(timer); walkers = []; seen.clear(); },
@@ -253,6 +260,7 @@
         };
         const b = { id: `bot-${i}`, path: [], wait: Math.random() * 4, end: null };
         const tell = isNew => on.peer(b.id, { ...s }, !!isNew); tell(true);
+        b.put = o => { Object.assign(s, { seat: null, vx: 0, vz: 0 }, o); b.path = []; b.wait = 1e9; tell(true); };      // stands there from now on
         b.magic = m => on.peer(b.id, { ...s, magic: m }, false);
         b.treat = key => { if (b.path.length) return; s.eat = key; b.wait = Math.max(b.wait, H.MEAL + 6); tell(); setTimeout(() => { s.eat = null; tell(); }, H.MEAL * 1000); };
         b.think = () => {

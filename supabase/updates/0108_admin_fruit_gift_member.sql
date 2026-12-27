@@ -41,12 +41,12 @@
 -- hall_open_presents IS DEFINED AGAIN HERE (§3): as in 0091, and besides says of
 -- these fruits by: 'admin'. If 0066, 0067, 0069 or 0091 is ever run again, this
 -- file has to be run after it. A later file that defines it once more has to
--- keep by_admin, or the card says "left in your room" to people who have none.
+-- keep by_admin and by_near, or the card says "left in your room" to people who have none.
 --
 -- admin_fruit_wallets and admin_add_fruits of 0074 stay: a page that was open
 -- before this file goes on working.
 --
--- TO TAKE IT BACK: drop the two functions. The column may stay.
+-- TO TAKE IT BACK: drop the two functions. The columns may stay.
 
 -- ── 1. Members to choose from ───────────────────────────────────────────
 -- admin_fruit_members(search, skip)
@@ -91,8 +91,11 @@ revoke execute on function public.admin_fruit_members(text, integer) from public
 grant execute on function public.admin_fruit_members(text, integer) to authenticated;
 
 -- ── 2. Giving ───────────────────────────────────────────────────────────
--- Which fruits on their way to a card come from the admin page.
+-- Which fruits on their way to a card come from the admin page. (by_near: from
+-- somebody standing beside them in the hall. Nothing writes that yet; the update
+-- that lets members do so then need not define hall_open_presents once more.)
 alter table public.fruit_presents add column if not exists by_admin boolean not null default false;
+alter table public.fruit_presents add column if not exists by_near boolean not null default false;
 
 -- admin_gift_fruits(ticket, to, n) → { ok, to, n, have, again, reason }
 --   have    how many that member has now
@@ -203,14 +206,14 @@ begin
        order by t.at, t.id
        limit 20
      )
-    returning g.id, g.qty, g.by_atelier, g.by_admin, g.at, g.from_id
+    returning g.id, g.qty, g.by_atelier, g.by_admin, g.by_near, g.at, g.from_id
   )
   select coalesce(jsonb_agg(o.gift order by o.at, o.id), '[]'::jsonb) into v_list
   from (
     select t.id, t.at, jsonb_build_object('key', t.item_key, 'by', case when t.by_atelier then 'atelier' when t.by_room then 'room' else 'near' end, 'at', t.at, 'from', t.from_id) as gift
     from things t
     union all
-    select f.id, f.at, jsonb_build_object('key', 'fruit', 'n', f.qty, 'by', case when f.by_admin then 'admin' when f.by_atelier then 'atelier' else 'room' end, 'at', f.at, 'from', f.from_id)
+    select f.id, f.at, jsonb_build_object('key', 'fruit', 'n', f.qty, 'by', case when f.by_admin then 'admin' when f.by_near then 'near' when f.by_atelier then 'atelier' else 'room' end, 'at', f.at, 'from', f.from_id)
     from fruits f
   ) o;
   return v_list;
