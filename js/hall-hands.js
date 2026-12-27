@@ -17,7 +17,10 @@
 //                     not (an atelier that is shut to them), or while they look at something large, play, decorate: let go.
 //                     (Anybody could say it in their name. So it counts once they are gone, or stand at that very door)
 //   a snack, a wave,  The hands part for as long as an arm is needed, and find each other again
-//   a word, a dance
+//   a word
+//   dancing           The two stay together, dance with free arms, and take hands again when it is over or the one who leads
+//                     walks on (which ends the other's dance as well). Nobody who dances is asked for their hand
+//   a jump            They hold on: the hands go up half way with whoever jumps (js/hall-jump.js)
 //   sitting down      Lets go. (So whoever holds a hand does not sit down just by stopping near a bench, only by pressing it)
 //   the follower opens a picture, the wardrobe, a game, waters or strokes: they stay together while the one who leads stands
 //                     there; if that one walks on, it is let go
@@ -152,7 +155,7 @@
       if (!a.grip || !b.grip) return null; const p = shoulder(a), q = shoulder(b), d = off(p, q); if (d > REACH * (a.size + b.size) / 2 || b.seat || b.hop) return null;
       const f = forward(a.yaw), g = forward(b.yaw), s = a.walking || b.walking ? 0.05 * Math.sin(now() / 1000 * 6.5) : 0;
       // (each palm a little on its own side of it)
-      const k = d > 0.05 ? 0.03 / d : 0; return { x: (p.x + q.x) / 2 + (f.x + g.x) / 2 * s + (p.x - q.x) * k, y: (a.lift + b.lift) / 2 + 0.2 * (a.size + b.size) - 0.01, z: (p.z + q.z) / 2 + (f.z + g.z) / 2 * s + (p.z - q.z) * k };
+      const k = d > 0.05 ? 0.03 / d : 0; return { x: (p.x + q.x) / 2 + (f.x + g.x) / 2 * s + (p.x - q.x) * k, y: (a.lift + b.lift + (a.doll.high || 0) * a.size + (b.doll.high || 0) * b.size) / 2 + 0.2 * (a.size + b.size) - 0.01, z: (p.z + q.z) / 2 + (f.z + g.z) / 2 * s + (p.z - q.z) * k };
     }
     function grips() {
       const all = [me, ...actors.peers.values()], pairs = new Map(); for (const a of all) { const l = leaderOf(a); if (l) { pairs.set(a, l); pairs.set(l, a); } }
@@ -235,7 +238,7 @@
     function wants(rest) {
       const was = shown; shown = null; if (!rest || !member()) return '';
       if (link) { if (link.sure && !link.way) shown = { kind: 'let', id: link.id }; return shown ? 'let' : ''; }
-      if (me.seat) return ''; const t = now(), stands = p => !p.walking && !p.hop && !p.seat && !p.eat && !p.petting && !p.says && !strange(p.id) && !isUserBlocked(p.id);
+      if (me.seat) return ''; const t = now(), stands = p => !p.walking && !p.hop && !p.seat && !p.eat && !p.petting && !p.says && !(p.busy && p.busy.name === 'steps') && !strange(p.id) && !isUserBlocked(p.id);
       const hailed = [...actors.peers.values()].filter(p => t >= of(p.id).theirs && t - of(p.id).theirs < ANSWER && !p.seat && !p.says && off(p, me) < NEAR).sort((p, q) => off(p, me) - off(q, me))[0]; if (hailed) { shown = { kind: 'yes', id: hailed.id }; return 'yes'; }
       const may = p => stands(p) && of(p.id).sent < ENOUGH && t > of(p.id).until, up = was && was.kind === 'ask' && actors.peers.get(was.id);
       const p = up && may(up) && off(up, me) < RANGE + 0.4 ? up : (actors.nearest(RANGE, q => q.still > SETTLED && may(q)) || {}).actor; if (p) shown = { kind: 'ask', id: p.id };

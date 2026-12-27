@@ -26,6 +26,8 @@
 //                                        was told, so that sitting down and the like may be shown;
 //                                        wait: ms until something changes, 0 when nothing will
 //     .on                                there is something to play
+//     .late(ms, t)                       how much longer than their quickest message one was on its way that they sent at
+//                                        `ms` by their clock and I got at t by mine, or null while I know too little
 "use strict";
 (function (H) {
   H.trail = { fit, player, KNOTS: 20 };
@@ -98,6 +100,7 @@
       going = !!(vx || vz); if (going && Math.abs(want - delay) > 5) wait = Math.min(wait, 150);
       return { x, z, vx, vz, last: !b || hand >= told, wait: wait && H.util.clamp(wait + 2, 4, 2500) };
     }
-    return { tell, at, get on() { return !!line; } };
+    const late = (ms, t) => (off == null ? null : Math.max(0, t - ms - off));
+    return { tell, at, late, get on() { return !!line; } };
   }
 })(window.Hall);

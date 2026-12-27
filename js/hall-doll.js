@@ -78,6 +78,8 @@
 //                    'stretch' a long stretch · 'tummy' rubs its belly · 'beckon' come here!
 //                    'doze'   nods off, three times, and wakes with a start
 //                    'glad'   something kind was said to it: two small bounces
+//                    'steps'  dances one of js/hall-dance.js: play('steps', { key, beat, seconds }). beat() is where the
+//                             music is at this moment, or null when it is over; standing only
 //                    One gesture at a time: a new one takes over from the old. Setting off cuts all of
 //                    them short but 'absorb'. A gesture that cannot be done sitting ('tiptoe',
 //                    'flower') is skipped while seated, one that needs a standstill while walking.
@@ -88,6 +90,9 @@
 //   doll.onBite = n => {}   called at the very moment the snack touches the place where the mouth
 //                    would be (a sip, a lick, a bite), n = 0, 1, 2… counted anew for every snack and
 //                    every eat(true). For the little sound of eating.
+//   doll.high        how high it is in the air just now
+//   doll.leap() → bool   up into the air and softly down again, standing or walking, whatever else it does; false while it
+//                    sits. Asked again on the way down, it goes on with another; before that, false (js/hall-jump.js)
 //   doll.mood(name)  how it moves after something good to eat (hall-treats.js), or null: 'bounce' every
 //                    other step a little jump · 'float' off the floor, light as cotton candy ·
 //                    'waddle' round as a doughnut, tipping from side to side
@@ -820,8 +825,8 @@
     keep: 0, gy: 0.405, gz: -0.400, ga: 0, near: 0, pat: 0,
     // the watering can: how far it has been lifted before the chest, where that is, how far its nose is down
     lift: 0, cy: 0.50, cz: -0.415, dip: 0,
-    // how much the arms belong to a gesture alone, whatever it has eaten
-    own: 0,
+    // how much the arms belong to a gesture alone, whatever it has eaten; all of it, feet too, turned round (a dance)
+    own: 0, spin: 0,
   };
   const P = { ...REST }, WAS = { ...REST };
   // Up between a and b, there until c, down again by d.
@@ -1022,6 +1027,10 @@
     } },
   };
 
+  // As long as it goes on; the steps are those of js/hall-dance.js, from the beat alone. (own: here, for it does not come and go with the length.)
+  if (H.dance) GESTURES.steps = { T: 60, vary: (g, how) => { g.beat = how.beat; g.key = how.key; g.T = how.seconds; g.at = 0; }, pose(p, k, s, g) { const on = smooth(s / 0.45) * k; H.dance.pose(g.key, g.at, on, P, HAND); P.own = Math.max(P.own, on); } };
+  const HAND = { left, right, hands, elbows };
+
   const SAID = ['laugh', 'dance', 'moved', 'gasp', 'shy', 'thanks', 'heart', 'thumb', 'clap', 'look', 'gaze', 'stretch', 'tummy', 'doze', 'beckon', 'glad'].map(name => GESTURES[name]); for (const G of SAID) G.own = true;
 
   // For a polaroid: held, the same on every screen. low: 1 on a chair.
@@ -1039,7 +1048,7 @@
   };
 
   // What needs the hands so much that a watering can is put away for it.
-  const FULLHANDED = new Set(['flower', 'give', 'take', 'pat', 'pet', 'cheer', 'wave'].map(name => GESTURES[name]).concat(SAID));
+  const FULLHANDED = new Set(['flower', 'give', 'take', 'pat', 'pet', 'cheer', 'wave'].map(name => GESTURES[name]).concat(SAID, GESTURES.steps || []));
 
   // How a snack is eaten, by its type (hall-catalog.js): one round lasts T
   // seconds, `touch` are the moments it meets the place where the mouth would
@@ -1125,7 +1134,8 @@
       clasp(hand, arm = 1) { tie.hand = hand || null; if (hand) tie.want = arm; },
       eat(on) { eating = !!on; if (!on) course = false; },
       mood(name) { mood = name; },
-      height: () => top, ready: () => ready,
+      leap() { if (gone || stance || motion.seat) return false; if (leapT < 0 || leapT > UP + AIR) leapT = leapT < 0 ? 0 : UP * 0.5; else if (leapT > UP + AIR * 0.5 && !leapMore) leapMore = true; else return false; return true; },
+      height: () => top, ready: () => ready, get high() { return high; },
       pose(name, { seat = 0, now = false } = {}) {
         if (!stance) return; if (!POSED[name]) name = 'stand';
         stance = { name, seat, k: now || CALM ? 1 : 0, from: { ...stance.at } }; update(0);
@@ -1247,7 +1257,7 @@
     }
     function gestures(dt) {
       for (let i = acts.length - 1; i >= 0; i--) {
-        const g = acts[i]; if (!may(g.G)) cut(g); if (g.hand && !aimed(g)) { cut(g); if (!g.arm) g.fade = 0; }
+        const g = acts[i]; if (!may(g.G)) cut(g); if (g.beat) { const b = g.cut ? null : g.beat(); if (b == null) cut(g); else g.at = b; } if (g.hand && !aimed(g)) { cut(g); if (!g.arm) g.fade = 0; }
         g.t += dt; if (g.cut) g.fade -= dt / 0.22;
         if (g.G === GESTURES.water) pour(g);
         if (g.t >= g.T || g.fade <= 0) { acts.splice(i, 1); cut(g); poured(g); } else { g.G.pose(g.t / g.T, smooth(g.fade), g.t, g); if (g.G.own) P.own = Math.max(P.own, hill(g.t / g.T, 0, 0.10, 0.88, 1) * smooth(g.fade)); }
@@ -1351,6 +1361,17 @@
       for (const q of ['rx', 'ry', 'rz', 'erx', 'ery', 'erz']) P[q] = free[q];
     }
 
+    // ---- a jump ----
+    // Over whatever it is doing, on foot too. The feet stay where they are on the ground: how high it is is only seen.
+    const UP = 0.10, AIR = 0.50, DOWN = 0.24, HIGH = (CALM ? 0.13 : 0.42); let leapT = -1, leapMore = false, high = 0;
+    function leaping(dt) {
+      high = 0; if (leapT < 0) return; leapT += dt; const t1 = leapT, end = UP + AIR; if (motion.seat) leapMore = false; if (t1 >= end + DOWN) { leapT = -1; leapMore = false; return; }
+      if (leapMore && t1 > end + 0.05) { leapMore = false; leapT = UP * 0.5; }
+      const q = clamp((t1 - UP) / AIR, 0, 1), up = 1 - smooth(sit), k = (CALM ? 0.35 : 1) * up, low = hill(t1, -0.02, 0.08, 0.09, UP + 0.07) * k, soft = hill(t1, end - 0.03, end + 0.05, end + 0.07, end + DOWN) * k, fly = 4 * q * (1 - q), arms = hill(t1, 0.05, 0.22, end - 0.06, end + 0.14) * k;
+      high = HIGH * fly * up; P.tall += 0.09 * hill(t1, UP, UP + 0.08, UP + 0.12, UP + 0.32) * k - 0.13 * low - 0.15 * soft; P.y -= 0.016 * (low + soft); P.bow += 0.10 * soft - 0.08 * fly * k; P.wag += fly;
+      const toe = 0.75 * fly * k; P.fla -= toe; P.fra -= toe; P.fly += 0.045 * fly * k; P.fry += 0.045 * fly * k; hands(0.85 * arms * (1 - P.own), 0.435, 0.545, -0.030);
+    }
+
     // ---- every frame ----
     function update(dt) {
       if (stance) { hold4photo(clamp(dt || 0, 0, 0.1)); return; }
@@ -1367,7 +1388,7 @@
       if (walk) stepping(dt);
       if (sit) sitting(smooth(sit));
       if (wanted || held) snack(dt);
-      gestures(dt); clasped(dt); bucket(dt);
+      gestures(dt); leaping(dt); clasped(dt); bucket(dt);
       if (tubby > 0.01) { hands(tubby * (0.35 + 0.3 * walk) * (1 - P.own), 0.42, 0.42, -0.02); P.tall += 0.6 * clamp(spring(belly, P.y * 2 + 0.05 * motion.speed, 130, 5, dt) - P.y * 2 - 0.05 * motion.speed, -0.12, 0.12) * tubby * (CALM ? 0.3 : 1); }
       const hop = sit < 1 ? Math.sin(Math.PI * sit) : 0;
       P.tall += 0.05 * hop - 0.10 * Math.sin(Math.PI * land) * land; P.fly += 0.03 * hop; P.fry += 0.03 * hop; hands(0.7 * hop, 0.42, 0.50, -0.02);
@@ -1383,12 +1404,12 @@
     let rise = 0;      // how much higher than at rest the shoulders are
     function body(hop) {
       const slim = 1 / Math.sqrt(P.tall), down = smooth(sit); rise = (P.tall - 1) * (BONES.armL[2] - HIP);
-      rig.position.y = (seatY - RIG.body.bottom) * down + 0.15 * hop + 0.13 * jump + airy * (0.19 + (CALM ? 0.01 : 0.035) * Math.sin(t * 1.8)) * (1 - down);
-      bone.body.position.set(P.x, HIP + P.y, P.z); bone.body.rotation.set(-P.lean, P.turn, P.roll, 'YXZ');
+      rig.position.y = (seatY - RIG.body.bottom) * down + 0.15 * hop + high + 0.13 * jump + airy * (0.19 + (CALM ? 0.01 : 0.035) * Math.sin(t * 1.8)) * (1 - down);
+      rig.rotation.y = P.spin; bone.body.position.set(P.x, HIP + P.y, P.z); bone.body.rotation.set(-P.lean, P.turn, P.roll, 'YXZ');
       bone.trunk.scale.set(slim * (1 + 0.19 * tubby), P.tall, slim * (1 + 0.19 * tubby)); onNeck.position.y = (RIG.neck.y - HIP) * P.tall;
       bone.head.position.set(P.hx, (NECK - HIP) * P.tall + P.hy, P.hz); bone.head.rotation.set(-P.bow, P.look, P.tilt, 'YXZ');
       // the shadow: on the floor, or on the bench, where there is less room for it
-      const s = 1 - 0.35 * hop - 0.24 * jump - 0.32 * airy - 1.6 * Math.max(0, P.y - 0.04);
+      const s = 1 - 0.35 * hop - 0.95 * high - 0.24 * jump - 0.32 * airy - 1.6 * Math.max(0, P.y - 0.04);
       shadow.scale.set(s * (1 - 0.28 * down), s * (1 - 0.42 * down), 1); shadow.position.y = K.shadow.position.y + (sit > 0.5 ? seatY : 0);
     }
     function face() {
@@ -1437,7 +1458,7 @@
       P.lean -= 0.055 * k; hands(k, 0.190, 0.292, -0.450); elbows(k, 0.035, -0.01, 0); P.bow += 0.05 * k * (1 - walk);
     }
     function nest(which, out = {}) {
-      const n = NEST[which] || NEST.arms, a = root.rotation.y; bone.body.updateMatrix(); seat.set(0, n.y - HIP + rise, n.z).applyMatrix4(bone.body.matrix).add(rig.position); if (which === 'lap') seat.y = rig.position.y + n.y;
+      const n = NEST[which] || NEST.arms, a = root.rotation.y + rig.rotation.y; bone.body.updateMatrix(); seat.set(0, n.y - HIP + rise, n.z).applyMatrix4(bone.body.matrix).add(rig.position); if (which === 'lap') seat.y = rig.position.y + n.y;
       out.x = root.position.x + seat.x * Math.cos(a) + seat.z * Math.sin(a); out.y = root.position.y + seat.y; out.z = root.position.z - seat.x * Math.sin(a) + seat.z * Math.cos(a); out.yaw = a + P.turn - Math.PI / 2; return out;
     }
     // A hand goes to its place in the room, whatever the body does meanwhile, as far as an arm will stretch.
@@ -1469,7 +1490,7 @@
     // The tail: wags when it is glad, and trails behind.
     function trailing(dt) {
       const { tail } = bone, spin = dt > 0 ? clamp(turnTo(root.rotation.y, yaw) / dt, -9, 9) : 0; yaw = root.rotation.y; wagT += dt * (4 + 14 * Math.min(1, P.wag));
-      const roll = spring(loose.roll, P.roll, 150, 9, dt) - P.roll, y = spring(loose.y, P.y + P.hy, 260, 11, dt) - P.y - P.hy, turn = spring(loose.turn, spin * 0.035, 90, 8, dt);
+      const roll = spring(loose.roll, P.roll, 150, 9, dt) - P.roll, y = spring(loose.y, P.y + P.hy + 0.35 * high, 260, 11, dt) - P.y - P.hy - 0.35 * high, turn = spring(loose.turn, spin * 0.035, 90, 8, dt);
       tail.position.x = Math.sin(wagT) * 0.020 * Math.min(1.4, P.wag) - clamp(turn * 0.05, -0.03, 0.03); tail.rotation.set(clamp(y * 4, -0.5, 0.5), 0, clamp(roll * 3, -0.5, 0.5));
       if (caped) flutter(dt, spin, y);
     }

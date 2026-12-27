@@ -107,7 +107,8 @@
 //   world.follow({ x, z, yaw, moving, seated, petting, along, keep }, dt)   keeps the camera on my doll; dragging
 //                                turns the camera all the way round it. petting: { x, z } the cat I am stroking
 //                                or null; the camera comes up to the two of them meanwhile. along: the same for
-//                                somebody I am eating with. keep: { x, y, z, top }
+//                                somebody I am eating with; { x, z, gap, back }: for all who dance with me, gap metres across, and never
+//                                nearer than the visitor has the camera. keep: { x, y, z, top }
 //                                a cat that is to be seen above the page's buttons, whose upper edge is top
 //                                css pixels down, or null
 //   world.turnTo(yaw, only)      glides the camera round until it looks along yaw. only: round, and nothing
@@ -1748,7 +1749,7 @@
       rig.dist = reduced ? rig.want : ease(rig.dist, rig.want, 0.4, dt); if (Math.abs(rig.dist - rig.want) < 0.004) rig.dist = rig.want;
       rig.seat = reduced ? +rig.sat : ease(rig.seat, rig.sat ? 1 : 0, 0.9, dt); rig.k = reduced ? (rig.close ? 1 : 0) : clamp(rig.k + (rig.close ? dt : -dt) / 0.7, 0, 1);
       if (me.petting) rig.cat = { x: me.petting.x, z: me.petting.z }; rig.pet = reduced ? +!!me.petting : ease(rig.pet, me.petting ? 1 : 0, 0.7, dt); if (rig.pet < 0.004) rig.pet = 0; else if (rig.pet > 0.996) rig.pet = 1;
-      if (me.along) rig.mate = { x: me.along.x, z: me.along.z }; rig.duo = reduced ? +!!me.along : ease(rig.duo, me.along ? 1 : 0, 0.7, dt); if (rig.duo < 0.004) rig.duo = 0; else if (rig.duo > 0.996) rig.duo = 1;
+      if (me.along) rig.mate = { x: me.along.x, z: me.along.z, gap: me.along.gap, back: me.along.back }; rig.duo = reduced ? +!!me.along : ease(rig.duo, me.along ? 1 : 0, 0.7, dt); if (rig.duo < 0.004) rig.duo = 0; else if (rig.duo > 0.996) rig.duo = 1;
 
       // Drawing back shows more and more of the room, from higher up, until it is all there.
       const from = wideFrom(b), wide = smooth((rig.dist - from) / Math.max(1, rig.max - from)), seat = rig.seat;
@@ -1757,8 +1758,8 @@
       if (rig.pet && rig.cat) { const q = rig.pet * (1 - wide); dist *= lerp(1, PETTING.near, q); y = lerp(y, Math.min(y, PETTING.y), q); x += (rig.cat.x - x) * 0.4 * q; z += (rig.cat.z - z) * 0.4 * q; }
       if (rig.duo && rig.mate) {
         // Both of us, from head to foot and side by side, as large as the screen allows.
-        const q = rig.duo * (1 - wide), gap = Math.hypot(rig.mate.x - x, rig.mate.z - z), v = Math.tan(camera.fov * Math.PI / 360);
-        dist = lerp(dist, clamp(Math.max((gap / 2 + TABLE.room) / (v * camera.aspect), 1.5 / v * (high > 480 ? 0.95 : 1.1)), 2.6, 6.2), q); y = lerp(y, TABLE.y, q); x += (rig.mate.x - x) * 0.5 * q; z += (rig.mate.z - z) * 0.5 * q;
+        const q = rig.duo * (1 - wide), gap = rig.mate.gap || Math.hypot(rig.mate.x - x, rig.mate.z - z), v = Math.tan(camera.fov * Math.PI / 360);
+        dist = lerp(dist, clamp(Math.max((gap / 2 + TABLE.room) / (v * camera.aspect), 1.5 / v * (high > 480 ? 0.95 : 1.1), rig.mate.back ? Math.min(dist, 7.4) : 0), 2.6, rig.mate.back ? 7.4 : 6.2), q); y = lerp(y, TABLE.y, q); x += (rig.mate.x - x) * 0.5 * q; z += (rig.mate.z - z) * 0.5 * q;
       }
       if (rig.k > 0) {
         // Before the doll's face, for the wardrobe: the whole doll in the part of the screen the sheet leaves free.
@@ -1844,7 +1845,7 @@
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
       if (world.post) { const k = world.post, t = box(k.x - 0.48, 0, k.z - 0.48, k.x + 0.48, H.atelierSign.TALL, k.z + 0.48); if (t >= 0) take(t, { kind: 'post', post: k }); }
       if (world.sign && !veiled('sign')) { const k = world.sign, t = box(k.x - 0.8, 0, k.z - 0.45, k.x + 0.8, 1.7, k.z + 0.45); if (t >= 0) take(t, { kind: 'sign', sign: k }); }      // (all of the board, the little houses on it, and a finger's breadth)
-      if (world.letter) { const k = world.letter, t = box(k.x - k.w / 2, 0, k.z - k.d / 2, k.x + k.w / 2, k.h, k.z + k.d / 2); if (t >= 0) take(t, { kind: 'letter' }); }
+      if (world.letter) { const k = world.letter, t = box(k.x - k.w / 2, 0, k.z - k.d / 2, k.x + k.w / 2, k.h, k.z + k.d / 2); if (t >= 0) take(t, { kind: 'letter', x: k.x, z: k.z }); }
       // A pad of the garden: its flat top, and the toy behind it.
       for (const k of p.pads || []) {
         const t = v.y < -1e-4 ? (0.05 - o.y) / v.y : -1; if (t > 0 && Math.hypot(o.x + v.x * t - k.x, o.z + v.z * t - k.z) < 0.66) take(t, { kind: 'pad', pad: k });
@@ -1858,7 +1859,7 @@
         if (hit && t > near && /^(thing|yard-thing|given|seat)$/.test(hit.kind) && (!world.catsWide || world.catsWide(c)) && (hit.kind === 'thing' && p.land.covers ? !p.land.covers(caster, t) : t - near < 0.5)) near = t + 0.001;
         take(t, { kind: 'cat', cat: c });
       }
-      if (p.land && world.plants) { const k = world.plants.pick(o, v); if (k && k.plant) take(k.t, { kind: 'plant', plant: k.plant }); }
+      if (p.land && world.plants) { const k = world.plants.pick(o, v); if (k && k.plant) take(k.t, { kind: 'plant', plant: k.plant, x: o.x + v.x * k.t, z: o.z + v.z * k.t }); }
       if (v.y < -1e-4) { const t = -o.y / v.y, x = o.x + v.x * t, z = o.z + v.z * t; if (Math.abs(x) < p.W / 2 && Math.abs(z) < p.D / 2) take(t, freeLot(x, z) || { kind: 'floor', x, z }); }
       // Far off a cat is smaller than a fingertip: on the bare floor or wall beside it the cat is meant. Whatever else can be pressed there comes first.
       if (!hit || hit.kind === 'floor') {

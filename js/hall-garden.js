@@ -20,7 +20,7 @@
 //   garden.map                      the map of my plants (js/hall-garden-map.js), or null · garden.isOpen, close()  it or a plant's card
 //   garden.offer(may) -> bool       the button to pick the fruit of the plant beside me (js/hall-garden-fruits.js)
 //   garden.first                    I have no plant yet · garden.paint · garden.plants  the zone's
-//   garden.holding                  the watering can is in my hand, or a potted plant, or pouring · garden.putDown()  puts it away
+//   garden.holding                  the watering can is in my hand, or a potted plant, or pouring · garden.putDown()  puts it away · garden.takeUp()  the can again, if there is paint for it
 //   garden.moved(id, act)           somebody else has lifted a plant of theirs into a pot, or planted it again
 //   garden.pouring                  only the latter
 //
@@ -544,7 +544,7 @@
       wear() { if (on) wear(); },
       get on() { return on; }, get quilt() { return quilt; }, get zone() { return zone; }, get village() { return village(); }, get home() { return home; }, get seconds() { return clamp(Number(paint.seconds) || 5, 1, 60); }, get of() { return on ? of() : 0; }, get paint() { return paint; }, get first() { return first; }, get plants() { return list; },
       get bears() { return bears; }, get lot() { return myLot(); }, restock() { if (card) showCard(); },          // (js/hall-cat-fruits.js)
-      get carrying() { return carry; }, get box() { return box; }, get holding() { return planting || !!carry || !!pouring; }, get pouring() { return !!pouring; }, putDown() { if (carry) carrying(null); if (planting) plan(false); },
+      get carrying() { return carry; }, get box() { return box; }, get holding() { return planting || !!carry || !!pouring; }, get pouring() { return !!pouring; }, putDown() { if (carry) carrying(null); if (planting) plan(false); }, takeUp() { if (!planting && !carry && !pouring) plan(true); },
       get beheld() { return beheld; }, offer(may) { if (hereGo) { const q = may && carry && !pouring ? here2() : null; h.hide(hereGo, !q); if (carry) { if (bears) bears.offer(false); return !!q; } } return !!bears && bears.offer(may && !!zone && !planting && !pouring && !gathering); },
       get busy() { return !!pouring || !!trip || (!!zone && ((!!life && !!life.lively) || (!!ring && !!ring.lively))); }, get isOpen() { return (!!ui && ui.isOpen) || (!!map && map.isOpen) || (!!box && box.isOpen); }, get map() { return map; },
       close() { card = null; if (ui) ui.card(null); if (map) map.close(); if (box) box.close(); },

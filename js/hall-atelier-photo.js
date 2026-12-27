@@ -257,12 +257,14 @@
       offered = yes; bCam.classList.toggle('on', yes); if (!yes && document.activeElement === bCam) bCam.blur(); bCam.disabled = !yes;
     }
 
+    // Whoever dances (js/hall-dance.js) has both arms up on it, the liveliest of the poses a photo knows.
+    const posing = a => (a.busy && a.busy.name === 'steps' ? 'cheer' : 'stand');
     let hideTimer = 0;
     async function start() {
       if (shoot || !place || !photo.can) return;
       if (!member()) { if (askSignIn) { close(); askSignIn(); } else say(tr('atelierPhotoSignin')); return; }
       if (album) closeAlbum(true);
-      const a = actors.me, mine = shoot = { ready: false, stage: 'aim', studio: null, pose: 'stand', spot: { x: a.x, z: a.z, yaw: a.yaw, seat: 0 }, seated: null, az: 0, up: 0.22, dist: 3, want: 3, most: 3, lift: 0, dirty: true, turning: false, size: '', scene: null, hanging: false, cat: null, mid: null, pic: null, paper: null, kept: null, timer: 0, folk: [], mode: 'me', fit: false, pan: { ...NONE }, go: { x: 0, y: 0 }, back: false, stood: null };
+      const a = actors.me, mine = shoot = { ready: false, stage: 'aim', studio: null, pose: posing(a), spot: { x: a.x, z: a.z, yaw: a.yaw, seat: 0 }, seated: null, az: 0, up: 0.22, dist: 3, want: 3, most: 3, lift: 0, dirty: true, turning: false, size: '', scene: null, hanging: false, cat: null, mid: null, pic: null, paper: null, kept: null, timer: 0, folk: [], mode: 'me', fit: false, pan: { ...NONE }, go: { x: 0, y: 0 }, back: false, stood: null };
       const k = H.catData && H.catData.photos && H.catData.photos(settings) ? pet() : null; if (k) mine.cat = { ...k, wear: { ...k.wear }, on: true, spot: null };
       mine.around = around(mine); bCat.hidden = !mine.cat; clearTimeout(hideTimer); el.hidden = false; step('aim'); bShot.disabled = true; el.classList.remove('ready'); mark(); void el.offsetWidth; el.classList.add('on');
       cover(); H.ui.dialog(el, { onEscape: () => { if (shoot && shoot.stage === 'out') { if (!shoot.hanging) again(); } else close(); }, onKey }); if (wall) wall.rest(true);
@@ -301,7 +303,7 @@
       const a = actors.me, far = p => Math.hypot(p.x - a.x, p.z - a.z), of = actors.paintOf ? actors.paintOf() : 0;
       const near = [...actors.peers].filter(([id, p]) => p.look && !(H.passing && H.passing(id)) && !isUserBlocked(id) && far(p) <= WITHIN).sort((x, y) => far(x[1]) - far(y[1])).slice(0, 8).map(([id, p]) => {
         const k = p.seat && (s.studio.seatAt(p.seat.x, p.seat.z) || (home() ? null : p.seat)), at = { x: k ? k.x : p.x, z: k ? k.z : p.z }; if (!k) keepIn(at);
-        return { id, look: { ...p.look, paint: of ? { of, colors: (p.look.colors || []).slice(-of) } : null }, home: at, to: { ...at }, ...at, yaw: k ? k.yaw : p.yaw, seat: k ? k.y || H.SEAT_Y : 0, pose: k ? 'sit' : 'stand', on: true };
+        return { id, look: { ...p.look, paint: of ? { of, colors: (p.look.colors || []).slice(-of) } : null }, home: at, to: { ...at }, ...at, yaw: k ? k.yaw : p.yaw, seat: k ? k.y || H.SEAT_Y : 0, pose: k ? 'sit' : posing(p), on: true };
       });
       return near.length ? D.people(near.map(p => p.id)).then(r => near.filter(p => r.may.includes(p.id)).slice(0, PEOPLE)).catch(() => []) : null;
     }

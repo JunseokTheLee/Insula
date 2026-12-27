@@ -7,7 +7,7 @@
 //                        Starts the music unless muted; safe to call again and again.
 //   sound.muted          remembered in this browser; before a choice, the site option hallSoundDefault
 //   sound.setMuted(on)
-//   sound.play(name, gain = 1, kind = null)
+//   sound.play(name, gain = 1, kind = null, later = 0)     later: seconds from now, to the audio clock's own moment
 //                        'step' 'absorb' 'flower' 'sit' 'eat' 'gift' 'greet' 'door' 'pop'
 //                        and the cat's: 'meow', 'catEat' (one bite), 'purr' (2.3 s), 'trill' (brrr-up?, how glad it
 //                        is), 'chirp' (a bird! a butterfly!), 'pounce' (down it comes, softly). kind: which cat it is
@@ -19,6 +19,7 @@
 //                        (as fast as the doll claps) 'wow' 'tender' 'sleepy' 'rumble' (a hungry belly) 'hey'
 //                        and the garden's: 'gardenFull' (as much paint as I can carry) anywhere, only out
 //                        there 'pour' (3 s of it), 'sprout', 'bloom', 'found' (my own plant), 'bird'
+//                        and while I dance (js/hall-dance.js): 'danceOne', 'danceTwo', the beat, softer than the music
 //                        and in an atelier: 'shutter', a polaroid being taken and rolling out (1.7 s)
 //   sound.rest(on)       silence for a while, whatever the visitor has chosen: a mini game with sounds of its own
 //   sound.garden(on)     I have come into the garden, or left it: a very light breeze, and its small sounds
@@ -26,6 +27,7 @@
 //                        a bite, sip or lick of that snack (Hall.bites); n = how many have gone
 //                        before. The music plays on.
 //                        Neither ever throws or waits; silent when muted or not unlocked.
+//   sound.phrase()       how many seconds of the eight bars (PHRASE) that are playing have gone, or null without music
 //   sound.dispose()
 // Hall.sound.render(name, variant = 0) -> [left, right]    a small sound as samples (24000 a second), for tests
 //
@@ -38,6 +40,10 @@
 // 7.5 seconds a file. All of them are needed. tools/hall-music.js composes and
 // records them; after making new ones raise FILES_V below, or visitors keep
 // the old ones for a week.
+//
+// AT THE SAME MOMENT. Those who dance together do so to the music each of them hears. So it does not begin at its very
+// first note but at the bar that is due by the time of day (one of the first eight parts, and a moment into it): whose clocks are
+// right hear the same bar of a phrase. After a silence it is taken up again near where it was, by the clock as well.
 //
 // WHY IN PARTS. The next one is fetched while the last one sounds and joined to
 // it on the audio clock. A looping <audio> leaves a gap on iOS and Android and
@@ -55,6 +61,8 @@
     ['music', 24, 'hallMusicVolume', 60, 5],
     ['waves', 9, 'hallWaveVolume', 25, 3],
   ];
+  const BAR = 2.5, PHRASE = 20;      // seconds of the music: every phrase has eight bars (tools/hall-music.js)
+  const due = (ahead = 0) => (Date.now() / 1000 + ahead) % PHRASE;
   const BLEND = 0.04;                // seconds two parts overlap
   const FADE = 1.5;                  // a part whose successor is late fades out by itself over its last seconds
   const BACK = 1.8;                  // the music growing again after mute or another tab
@@ -87,9 +95,9 @@
       if (!runs) { playing = false; listen(true); wake(); return; }
       listen(false); if (playing) return;
       playing = true; clearTimeout(resting);
-      effects.to(1, 0.2, cold); bed.to(1, loops ? BACK : 0.01, cold); cold = false;
+      const slept = cold; effects.to(1, 0.2, cold); bed.to(1, loops ? BACK : 0.01, cold); cold = false;
       if (!loops) loops = LOOPS.map(([name, files, option, normal, grow]) => loop(name, files, volume(settings[option], normal), grow)).filter(Boolean);
-      for (const l of loops) l.go();
+      for (const l of loops) { if (slept) l.tune(); l.go(); }
       blow(); warm(); check();
     }
     function volume(v, normal) { v = v == null || v === '' ? NaN : Number(v); return clamp(Number.isFinite(v) ? v : normal, 0, 100) / 100; }
@@ -155,10 +163,14 @@
     function loop(name, files, level, grow) {
       if (!level) return null;
       const gain = ctx.createGain(); gain.gain.value = level; gain.connect(bed.node);
-      const live = new Set(); let last = null, next = 0, timer = 0, job = null, fails = 0;
+      const live = new Set(), timed = name === 'music'; let last = null, begun = false, heard = false, next = 0, timer = 0, job = null, fails = 0;
       return {
         go() { if (!timer && !job) plan(); },
         rest() { clearTimeout(timer); timer = 0; fails = 0; if (job) { job.abort(); job = null; } },
+        // The part that sounds, and how far into its phrase that is.
+        phrase() { const t = ctx.currentTime; for (const p of live) if (timed && t >= p.from && t < p.to) return (p.at + t - p.from) % PHRASE; return null; },
+        // It has stood still for a while: on from where it would be by now, unless that makes no difference.
+        tune() { const p = this.phrase(); if (p == null) return; const off = Math.abs(p - due()); if (Math.min(off, PHRASE - off) < 0.06) return; const back = next; this.stop(); next = (back + files - 1) % files; },
         stop() { this.rest(); for (const p of live) try { p.src.onended = null; p.src.stop(); } catch (e) { /* had not started */ } live.clear(); last = null; },
       };
       // The next part is fetched once the last one has begun, never sooner:
@@ -168,13 +180,13 @@
         if (wait > 0) timer = setTimeout(plan, wait * 1000 + 20); else load();
       }
       async function load() {
-        const mine = job = new AbortController();
+        const mine = job = new AbortController(); if (timed && !last) next = entry(); const part = next;
         try {
           const res = await fetch(`/hall/${name}-part${String(next + 1).padStart(2, '0')}.m4a?v=${FILES_V}`, { signal: mine.signal });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const buffer = await decode(await res.arrayBuffer());
           if (job !== mine) return;                    // hushed meanwhile; the browser has kept the file
-          job = null; fails = 0; next = (next + 1) % files; place(buffer); plan();
+          job = null; fails = 0; next = (part + 1) % files; place(buffer, part); plan();
         } catch (e) {
           // Offline, or the files are not there: the hall is quiet, and asks
           // again ever more rarely, then not until it is switched on anew.
@@ -182,19 +194,28 @@
           job = null; if (++fails < 7) timer = setTimeout(plan, 2000 * 2 ** (fails - 1));
         }
       }
+      // Three bars a part, eight a phrase: the parts that begin with the bar that is due are every eighth. At first one of the
+      // first eight, later the nearest to where it was.
+      function entry() {
+        const k = 3 * Math.floor(due(0.25) / BAR) % 8; if (!begun) { begun = true; return k; }
+        const far = i => { const d = Math.abs(i - next); return Math.min(d, files - d); }; return [k, k + 8, k + 16].reduce((a, b) => (far(b) < far(a) ? b : a));
+      }
       // Sets a part down on the clock: exactly where the last one ends if it
       // came in time, else swelling up as soon as it can.
-      function place(buffer) {
+      function place(buffer, index) {
         const now = ctx.currentTime, h = BLEND / 2, joins = !!last && now < last.to - FADE - 0.05;
-        const from = last && now < last.to - 0.1 ? last.to : Math.ceil((now + 0.1) * ctx.sampleRate) / ctx.sampleRate, to = from + PIECE;
+        const from = last && now < last.to - 0.1 ? last.to : Math.ceil((now + 0.1) * ctx.sampleRate) / ctx.sampleRate;
+        // Begun anew: as far into it as it would be by now; if it has come too late for that, at least at the right moment of a bar.
+        let skip = 0; if (timed && !(last && from === last.to)) { const c = due(from - now); skip = (c - index * PIECE % PHRASE + PHRASE) % PHRASE; if (skip > PHRASE - 0.3) skip = 0; else if (skip > PIECE - 4.5) skip = c % BAR; }
+        const to = from + PIECE - skip;
         const src = ctx.createBufferSource(), env = ctx.createGain(), g = env.gain;
         if (joins) { const e = last.gain; e.cancelScheduledValues(last.to - FADE - 0.01); e.setValueAtTime(1, last.to - h); e.linearRampToValueAtTime(0, last.to + h); }
         g.setValueAtTime(0, from - h);
         if (joins) g.linearRampToValueAtTime(1, from + h);
-        else { const s = last ? FADE : grow; for (const k of [0.25, 0.5, 0.75, 1]) g.linearRampToValueAtTime(k * k, from + s * k); }
+        else { const s = Math.min(last ? FADE : heard ? BACK : grow, to - from - FADE - 0.05); for (const k of [0.25, 0.5, 0.75, 1]) g.linearRampToValueAtTime(k * k, from + s * k); }
         g.setValueAtTime(1, to - FADE); g.linearRampToValueAtTime(0, to);              // taken back when the next one joins
-        src.buffer = buffer; src.connect(env); env.connect(gain); src.start(from - h, LEAD - h, PIECE + BLEND);
-        const part = last = { src, gain: g, from, to }; live.add(part);
+        src.buffer = buffer; src.connect(env); env.connect(gain); src.start(from - h, LEAD - h + skip, PIECE - skip + BLEND);
+        heard = timed; const part = last = { src, gain: g, from, to, at: index * PIECE % PHRASE + skip }; live.add(part);
         src.onended = () => { live.delete(part); src.disconnect(); env.disconnect(); };
       }
     }
@@ -232,7 +253,7 @@
       clearTimeout(warming); const next = ALL.find(([name, v]) => !made.has(name + v) && (outside || !SMALL[name].garden) && (settings.catsEnabled || !SMALL[name].friend)); if (!next) return;
       warming = setTimeout(() => { if (!playing) return; try { sample(...next); } catch (e) { return; } warm(); }, 150);
     }
-    function play(name, gain = 1, cat = null) {
+    function play(name, gain = 1, cat = null, later = 0) {
       if (!playing || !SMALL[name] || !(gain > 0) || SMALL[name].loop || (SMALL[name].garden && !outside)) return;
       try {
         const now = ctx.currentTime, kind = SMALL[name]; if (now < (soonest[name] || 0) || voices.size >= MAX_VOICES) return;
@@ -244,7 +265,7 @@
         soonest[name] = now + (kind.gap || 0.08);
         const src = ctx.createBufferSource(), g = ctx.createGain(), loose = kind.loose || 0, tone = kind.cat && Object.prototype.hasOwnProperty.call(PITCH, cat) ? PITCH[cat] : 1;
         src.buffer = sample(name, Math.floor(Math.random() * (kind.variants || 1))); src.playbackRate.value = tone * (1 + (Math.random() - 0.5) * loose); g.gain.value = Math.min(1, gain) * (1 - Math.random() * loose * 3);
-        src.connect(g); g.connect((kind.garden ? yard : effects).node); src.start(); voices.add(src);
+        src.connect(g); g.connect((kind.garden ? yard : effects).node); if (later > 0) src.start(now + later); else src.start(); voices.add(src);
         src.onended = () => { voices.delete(src); src.disconnect(); g.disconnect(); };
       } catch (e) { /* a small sound is never worth an error */ }
     }
@@ -263,7 +284,7 @@
       get muted() { return muted; },
       unlock() { if (playing || dead) return; unlocked = true; settle(); },
       setMuted(on) { muted = !!on; try { localStorage.setItem(KEY, muted ? '1' : '0'); } catch (e) { /* private mode */ } settle(); },
-      play, bite, garden, rest(on) { asleep = !!on; settle(); },
+      play, bite, garden, phrase() { if (!playing || !loops) return null; for (const l of loops) { const p = l.phrase(); if (p != null) return p; } return null; }, rest(on) { asleep = !!on; settle(); },
       dispose() {
         dead = true; playing = false; listen(false); clearTimeout(resting); clearTimeout(warming); clearTimeout(checking);
         document.removeEventListener('visibilitychange', onVisible); removeEventListener('pagehide', onLeave); removeEventListener('pageshow', onReturn);
@@ -443,6 +464,13 @@
     hey: { seconds: 1.1, room: 0.35, gap: 0.2, draw(s) {
       s.ring(0.10, G5, 0.13, 0.07, { of: HUM, rise: 0.02, bend: -3, slide: 0.03 }); s.ring(0.30, C6, 0.14, 0.13, { of: HUM, rise: 0.02, bend: -4, slide: 0.03 }); s.ring(0.31, F6, 0.05, 0.16, { of: GLASS });
     } },
+
+    // The beat while one dances: a soft foot, and a light brush. Much softer than the piano, and next to no pitch.
+    danceOne: { seconds: 0.42, room: 0.14, gap: 0.05, loose: 0.02, draw(s) { s.ring(0, note(-12), 0.17, 0.060, { of: HUM, rise: 0.006, bend: 5, slide: 0.016 }); s.ring(0, C5, 0.028, 0.022, { of: WOOD, rise: 0.002 }); } },
+    danceTwo: { seconds: 0.26, room: 0.12, gap: 0.05, loose: 0.05, draw(s) { s.breath(0, 0.055, 2200, 7200, 0.030, 0.12); s.ring(0, A5, 0.016, 0.018, { of: WOOD, rise: 0.002 }); } },
+
+    // A jump: a round little "tong" as the feet leave the floor, and hardly a sound when they are back.
+    leap: { seconds: 0.95, room: 0.16, variants: 2, gap: 0.12, loose: 0.05, draw(s, v) { s.ring(0.06, v ? A5 / 2 : F5 / 2, 0.20, 0.085, { of: HUM, rise: 0.004, bend: 7, slide: 0.09 }); s.ring(0.06, v ? A5 : F5, 0.045, 0.05, { of: TINE, rise: 0.003, bend: 4, slide: 0.07 }); s.ring(0.60, 240, 0.07, 0.028, { of: WOOD, rise: 0.003 }); s.breath(0.60, 0.05, 300, 1500, 0.035, 0.2); } },
 
     // The garden. Paint out of a watering can: a soft stream that swells and ebbs,
     // and drops that go "plip", more of them once the can is well tipped.

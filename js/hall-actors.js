@@ -53,6 +53,8 @@
 //                                  whoever it is stands or sits by it; walking off ends it
 //   actors.soak(art, colors)       colours fly out of an artwork into my body
 //   actors.peer(id, state, isNew) · actors.gone(id) · actors.clear()   from Hall.net
+//   actors.jump(id | null) → bool      a jump, only to be seen (js/hall-jump.js); false: not just now
+//   actors.puff(id | null, shape)      two seconds of what rises round somebody (Hall.treats.puff)
 //   actors.update(dt) · actors.lively    true while something moves quickly
 //   actors.clearView(camera)       leaves out whoever stands right before the lens
 //   actors.onSit = seat | null => {}     I sat down / got up
@@ -100,6 +102,7 @@
       const doll = H.doll.create({ THREE }), tall = doll.height; scene.add(doll.root);
       const a = {
         id, doll, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, seat: null, eat: null, art: null,
+        leap: 0,                                    // seconds a jump still takes
         still: 0, walking: false, busy: null, idle: 3 + Math.random() * 4,      // busy: what with, or null
         path: null, face: null, then: null, hop: null, petting: null,
         size: 1, air: 0, lift: 0,                   // while a snack makes it tiny, or lets it float (Hall.treats)
@@ -130,12 +133,12 @@
     const me = actor(null);
     const actors = {
       me, peers, people: [], reserved: null, before: 0, onSit: null, onTreat: null, selfId: '', pass: null, lead: null,
-      get lively() { return said > 0 || me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.pop || p.petting); },
+      get lively() { return said > 0 || me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.pop || p.petting || p.leap > 0); },
       dress(look) { me.look = look; clothe(me.doll, look); },
       paintOf: null, can(on, what) { if (me.doll.can) me.doll.can(on, what); }, repaint() { if (me.doll.repaint) me.doll.repaint(); }, unbench() { armed = false; },
       magic: (id = null) => treats.now(id == null ? actors.selfId : id),
       plain: false, closer, resume,
-      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, present, wave, feel, offer, treat, pet, soak, peer, gone, clear, update, clearView,
+      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, present, wave, feel, jump, puff: (id, shape) => { const a = find(id); if (a) treats.puff(idOf(a), shape); }, offer, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
@@ -510,7 +513,7 @@
         if (h.t >= 1) { a.hop = null; if (!a.path) a.face = h.to.yaw; }
       }
       // (a visitor's legs go as fast as its doll does, not as fast as it was said to)
-      const mine = a === me, wx = mine ? a.vx : a.ux, wz = mine ? a.vz : a.uz; let v = a.hop || a.seat ? 0 : Math.hypot(wx, wz); if (!mine && v < 0.15) v = 0; a.walking = v > 0.06;
+      const mine = a === me, wx = mine ? a.vx : a.ux, wz = mine ? a.vz : a.uz; let v = a.hop || a.seat ? 0 : Math.hypot(wx, wz); if ((!mine || a.led) && v < 0.15) v = 0; a.walking = v > 0.06;
       a.still = a.walking || a.hop ? 0 : a.still + dt;
       if (a.walking) { if ((mine && !a.led) || v > 0.3) a.yaw += turnTo(Math.atan2(-wx, -wz), a.yaw) * Math.min(1, dt * 12); a.art = null; if (a.led || (!mine && (a.vx || a.vz))) a.face = null; }
       else if (!a.hop && !a.seat) {
@@ -524,7 +527,7 @@
       // (the doll hears first that it stands still: walking, it strokes nothing)
       // (its legs are shorter when it is tiny, and take more steps; the bench is as high as ever)
       if (a.grip) pose(a);                  // (its hand is to be in a place of the room: so the doll has to know where it stands by now)
-      shape(a, dt); a.doll.setMotion({ speed: v / Math.sqrt(a.size), seat: a.seat ? a.seat.y / a.size : 0 }); a.doll.mood(treats.mood(idOf(a))); if (a.petting) caress(a); habits(a, dt);
+      if (a.leap > 0) a.leap -= dt; shape(a, dt); a.doll.setMotion({ speed: v / Math.sqrt(a.size), seat: a.seat ? a.seat.y / a.size : 0 }); a.doll.mood(treats.mood(idOf(a))); if (a.petting) caress(a); habits(a, dt);
       a.doll.update(dt); pose(a);
       if (mine) { if (me.seat && !me.hop && world.room && !world.seats.some(s => s.id === me.seat.id)) stand(); maybeSit(); }      // (what I sat on has been taken away)
     }
@@ -537,8 +540,13 @@
       if ((a.idle -= dt) > 0) return;
       a.idle = 4 + Math.random() * 6; gesture(a.id, Math.random() < 0.62 ? 'nod' : 'tiptoe');
     }
+    // What it does before a picture or of itself goes on meanwhile; whoever is busy with anything else stays on the ground.
+    function jump(id) {
+      const a = find(id); if (!a || !a.doll.leap || a.seat || a.hop || a.pop || a.petting || a.eat || (a.busy && !/^(nod|tiptoe|absorb|glad|hiccup|pat)$/.test(a.busy.name)) || !a.doll.leap()) return false;
+      a.leap = 0.95; return true;
+    }
     function maybeSit() {
-      if (me.seat || me.hop || me.led || me.pair) return;
+      if (me.seat || me.hop || me.led || me.pair || me.leap > 0) return;
       if (!armed) { if (!world.seats.some(s => Math.hypot(s.x - me.x, s.z - me.z) < SIT_REARM)) armed = true; return; }
       if (me.path || me.busy || me.still < 0.3) return;
       const s = freeSeat(me.x, me.z); if (s) sit(s);

@@ -132,6 +132,7 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
 .hall-can .h-btn[data-slot="view"]{--face:#ffe39a;--lip:var(--h-butter-lip);} .hall-can .h-btn[data-slot="flower"]{--face:var(--h-pink);--lip:var(--h-pink-lip);}
 .hall-can .h-btn[data-slot="snack"]{--face:var(--h-mint);--lip:var(--h-mint-lip);}
 .hall-can .h-btn[data-slot="gift"]{--face:var(--h-pink);--lip:var(--h-pink-lip);}
+.hall-can .h-btn[data-slot="dance"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);} .hall-can .h-btn[data-stop]{--face:var(--h-butter);--lip:var(--h-butter-lip);}
 .hall-can .h-btn[data-slot="wave"]{--face:#cfe9f5;--lip:#9fcbdf;}
 /* Somebody has waved to me, and now it is my turn. */
 .hall-can .h-btn[data-slot="hand"]{--face:#d9efc4;--lip:#a9cd88;} .hall-can .h-btn[data-slot="hand"][data-hail]{--face:var(--h-butter,#ffd97a);--lip:var(--h-butter-lip);}

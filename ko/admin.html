@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261228-023336">
-<link rel="stylesheet" href="/css/kit.css?v=20261228-023336">
-<link rel="stylesheet" href="/css/base.css?v=20261228-023336">
-<link rel="stylesheet" href="/css/admin.css?v=20261228-023336">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261228-031409">
+<link rel="stylesheet" href="/css/kit.css?v=20261228-031409">
+<link rel="stylesheet" href="/css/base.css?v=20261228-031409">
+<link rel="stylesheet" href="/css/admin.css?v=20261228-031409">
 </head>
 
 <body>
@@ -673,6 +673,12 @@
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallHandsEnabled" disabled> <strong>손잡고 함께 걷기</strong> — 곁에 멈춰 선 회원에게 손을 내밀고, 상대가 받으면 나란히 걷습니다. 한 사람이 이끌고 다른 사람은 따라가며, 같은 그림을 함께 보고 문도 함께 지나갑니다. 따라가던 사람이 스스로 걸으면 손이 풀립니다. 받지 않은 것은 누구에게도 알리지 않고, 이름도 보이지 않으며, 저장하는 것이 없습니다. 끄면 단추가 사라집니다. <em>(기본: 켜짐)</em></label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallDanceEnabled" disabled> <strong>함께 춤추기</strong> — 표현하기 창에서 춤 네 가지 가운데 하나를 고르면 캐릭터가 배경음악 박자에 맞춰 1분쯤 춤을 춥니다. 곁에 있는 회원은 “같이 춤추기”를 한 번 눌러 같은 박자로 함께 출 수 있고, 여러 명도 됩니다. 점수와 기록은 없습니다. 춤추기 단추는 표현하기 창 안에 있어, 표현하기를 끄면 새로 시작할 수 없습니다. <em>(기본: 켜짐)</em></label>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallJumpEnabled" disabled> <strong>점프</strong> — PC에서는 스페이스, 휴대폰에서는 내 캐릭터를 톡 누르면 폴짝 뜁니다. 보기에만 즐거운 동작이라 울타리나 벤치를 넘을 수는 없습니다. 다른 회원에게도 보입니다. <em>(기본: 켜짐)</em></label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="hallVisitPush" disabled> <strong>회원이 전시장에 오면 관리자에게 알림</strong> — 관리자가 아닌 회원이 전시장에 들어오면 모든 관리자의 알림 종에 남고, 알림을 켠 앱과 브라우저에는 푸시가 갑니다. 알림 종에는 회원마다 가장 최근 것 하나만 남습니다. 로그인하지 않은 방문자는 알리지 않습니다. "DB 업데이트" 탭에서 <code>0079 hall_visit_push</code> 를 적용하면 저절로 켜집니다. 적용하기 전에는 켜도 알림이 가지 않습니다.</label>
@@ -1446,19 +1452,19 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261228-023336"></script>
-<script src="/js/i18n/ko.js?v=20261228-023336"></script>
-<script src="/js/common.js?v=20261228-023336"></script>
-<script src="/js/auth.js?v=20261228-023336"></script>
-<script src="/js/guest.js?v=20261228-023336"></script>
-<script src="/js/notifications.js?v=20261228-023336"></script>
-<script src="/js/push.js?v=20261228-023336"></script>
-<script src="/js/color-engine.js?v=20261228-023336"></script>
-<script src="/js/matching.js?v=20261228-023336"></script>
-<script src="/js/admin-fruits.js?v=20261228-023336"></script>
-<script src="/js/admin-db.js?v=20261228-023336"></script>
-<script src="/js/admin-cats.js?v=20261228-023336"></script>
-<script src="/js/admin.js?v=20261228-023336"></script>
+<script src="/js/supabase-client.js?v=20261228-031409"></script>
+<script src="/js/i18n/ko.js?v=20261228-031409"></script>
+<script src="/js/common.js?v=20261228-031409"></script>
+<script src="/js/auth.js?v=20261228-031409"></script>
+<script src="/js/guest.js?v=20261228-031409"></script>
+<script src="/js/notifications.js?v=20261228-031409"></script>
+<script src="/js/push.js?v=20261228-031409"></script>
+<script src="/js/color-engine.js?v=20261228-031409"></script>
+<script src="/js/matching.js?v=20261228-031409"></script>
+<script src="/js/admin-fruits.js?v=20261228-031409"></script>
+<script src="/js/admin-db.js?v=20261228-031409"></script>
+<script src="/js/admin-cats.js?v=20261228-031409"></script>
+<script src="/js/admin.js?v=20261228-031409"></script>
 
 </body>
 </html>
