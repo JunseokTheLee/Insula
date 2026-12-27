@@ -83,11 +83,14 @@
 //                    One gesture at a time: a new one takes over from the old. Setting off cuts all of
 //                    them short but 'absorb'. A gesture that cannot be done sitting ('tiptoe',
 //                    'flower') is skipped while seated, one that needs a standstill while walking.
+//   doll.clasp(hand, arm)   holds somebody's hand: hand() → { x, y, z }, the place in the room where the two meet, or null when that is
+//                    out of reach; arm: -1 left, 1 right. For as long as an arm is needed for something else it lets go by itself. clasp(null): no more
 //   doll.hold(key)   a snack in its hands, or null · doll.eat(on)  eats it, over and over: a drink is
 //                    sipped, a sweet licked, anything else bitten and chewed
 //   doll.onBite = n => {}   called at the very moment the snack touches the place where the mouth
 //                    would be (a sip, a lick, a bite), n = 0, 1, 2… counted anew for every snack and
 //                    every eat(true). For the little sound of eating.
+//   doll.high        how high it is in the air just now
 //   doll.leap() → bool   up into the air and softly down again, standing or walking, whatever else it does; false while it
 //                    sits. Asked again on the way down, it goes on with another; before that, false (js/hall-jump.js)
 //   doll.mood(name)  how it moves after something good to eat (hall-treats.js), or null: 'bounce' every
@@ -1128,10 +1131,11 @@
       can(on, what) { carries = !!on; if (on) potted = what === 'pot'; },
       cradle(which) { nestling = which === 'arms' || which === 'lap' ? which : null; if (nestling) wasNest = nestling; }, nest,
       setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; },
+      clasp(hand, arm = 1) { tie.hand = hand || null; if (hand) tie.want = arm; },
       eat(on) { eating = !!on; if (!on) course = false; },
       mood(name) { mood = name; },
       leap() { if (gone || stance || motion.seat) return false; if (leapT < 0 || leapT > UP + AIR) leapT = leapT < 0 ? 0 : UP * 0.5; else if (leapT > UP + AIR * 0.5 && !leapMore) leapMore = true; else return false; return true; },
-      height: () => top, ready: () => ready,
+      height: () => top, ready: () => ready, get high() { return high; },
       pose(name, { seat = 0, now = false } = {}) {
         if (!stance) return; if (!POSED[name]) name = 'stand';
         stance = { name, seat, k: now || CALM ? 1 : 0, from: { ...stance.at } }; update(0);
@@ -1260,6 +1264,18 @@
       }
     }
 
+    // ---- hand in hand ----
+    const tie = { hand: null, want: 1, arm: 1, k: 0, on: 0, x: 0, y: 0, z: 0 };
+    function clasped(dt) {
+      if (!tie.hand && !tie.k) return; if (!tie.k) tie.arm = tie.want;
+      const free = tie.arm === tie.want && !motion.seat && !wanted && !held && !snug && !acts.some(g => !g.cut && FULLHANDED.has(g.G)), h = tie.hand && free ? tie.hand() : null;
+      if (h) {
+        const a = root.rotation.y, dx = h.x - root.position.x, dz = h.z - root.position.z, s = root.scale.x || 1;
+        tie.x = (dx * Math.cos(a) - dz * Math.sin(a)) / s; tie.y = (h.y - root.position.y) / s - rig.position.y; tie.z = (dx * Math.sin(a) + dz * Math.cos(a)) / s;
+      }
+      tie.k = clamp(tie.k + (h ? dt : -dt) / 0.3, 0, 1); tie.on = smooth(tie.k);
+    }
+
     // ---- by itself ----
     // Breathing, swaying a little, blinking; now and then it cocks its head or
     // glances to one side.
@@ -1372,7 +1388,7 @@
       if (walk) stepping(dt);
       if (sit) sitting(smooth(sit));
       if (wanted || held) snack(dt);
-      gestures(dt); leaping(dt); bucket(dt);
+      gestures(dt); leaping(dt); clasped(dt); bucket(dt);
       if (tubby > 0.01) { hands(tubby * (0.35 + 0.3 * walk) * (1 - P.own), 0.42, 0.42, -0.02); P.tall += 0.6 * clamp(spring(belly, P.y * 2 + 0.05 * motion.speed, 130, 5, dt) - P.y * 2 - 0.05 * motion.speed, -0.12, 0.12) * tubby * (CALM ? 0.3 : 1); }
       const hop = sit < 1 ? Math.sin(Math.PI * sit) : 0;
       P.tall += 0.05 * hop - 0.10 * Math.sin(Math.PI * land) * land; P.fly += 0.03 * hop; P.fry += 0.03 * hop; hands(0.7 * hop, 0.42, 0.50, -0.02);
@@ -1380,7 +1396,7 @@
       turning = ease(turning, to, 0.25, dt); look = ease(look, turning, 0.25, dt); P.look += look; P.tilt -= look * 0.10; P.turn += look * 0.14;
 
       snug = clamp(snug + (nestling ? dt : -dt) / 0.4, 0, 1); if (snug) cuddle(smooth(snug));
-      body(hop); face(); if (held) carry(); if (there) tote(); for (const g of acts) if (g.on) reach(g); limbs(); for (const g of acts) if (g.rain) g.rain.flow(rose(), g.t - g.from, g.until - g.from, smooth(g.fade)); trailing(dt); dye.update(dt); cloth.update(dt);
+      body(hop); face(); if (held) carry(); if (there) tote(); for (const g of acts) if (g.on) reach(g); if (tie.on) reach(tie); limbs(); for (const g of acts) if (g.rain) g.rain.flow(rose(), g.t - g.from, g.until - g.from, smooth(g.fade)); trailing(dt); dye.update(dt); cloth.update(dt);
       const glow = paint && paint.shine && !CALM && !watering ? dye.full : 0; shine.value.set(glow && Math.max(0, glow * 4 - 3), t % 600);
     }
 
@@ -1418,7 +1434,7 @@
     // The watering can: whether it is there at all, and where. In the right hand beside the body,
     // before the chest in both hands to pour, or on the lap.
     function bucket(dt) {
-      const pours = acts.some(g => g.G === GESTURES.water && !g.cut && g.T - g.t > (carries ? 0 : 0.22)), wants = pours || (carries && !nestling && !wanted && !held && !acts.some(g => FULLHANDED.has(g.G) && !g.cut && g.T - g.t > 0.2));
+      const pours = acts.some(g => g.G === GESTURES.water && !g.cut && g.T - g.t > (carries ? 0 : 0.22)), wants = pours || (carries && !nestling && !wanted && !held && !(tie.hand && tie.want > 0) && !acts.some(g => FULLHANDED.has(g.G) && !g.cut && g.T - g.t > 0.2));
       there = clamp(there + (wants ? dt : -dt) / 0.22, 0, 1); if (!there && !pail) return;
       if (!pail) { pail = new THREE.Mesh(K.can || (K.can = canGeometry(THREE)), H.matt(THREE)); pail.rotation.order = 'YXZ'; bone.body.add(pail); }
       const shape = potted && !pours ? K.pot || (K.pot = potGeometry(THREE)) : K.can || (K.can = canGeometry(THREE)); if (pail.geometry !== shape) pail.geometry = shape;

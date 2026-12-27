@@ -895,6 +895,7 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // the doll's head, one of the 24 in js/hall-feelings.js. Off: no button, and
   // nobody's bubbles are shown.
   hallFeelingsEnabled: true,
+  hallHandsEnabled: true,     // walking hand in hand with somebody (js/hall-hands.js)
   hallDanceEnabled: true,     // dancing in the hall, alone or together (js/hall-dance.js); from the tray of the option above
   hallJumpEnabled: true,      // the space bar, or a tap on one's own doll, makes it jump (js/hall-jump.js)
   hallSpotEnabled: true,      // two before the same picture each pick the place they love, and see the other's then (js/hall-spot.js)

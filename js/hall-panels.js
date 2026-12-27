@@ -191,6 +191,7 @@
       say('sit', 'mint', 'hallHelpSit', tr('hallHelpSitText'));
       if (settings.hallShareEnabled !== false) say('cookie', 'butter', 'hallHelpShare', tr('hallHelpShareText'));
       if (H.namesShown && H.namesShown(settings)) say('wave', 'lilac', 'hallHelpGreet', tr('hallHelpGreetText'));
+      if (H.hands && H.handsOn(settings)) say('hands', 'mint', 'hallHandsHelp', tr('hallHandsHelpText'));
       if (H.spot && H.spotOn(settings)) say('heart', 'pink', 'hallSpotHelp', tr('hallSpotHelpText'));
       if (H.feelingsOn && H.feelingsOn(settings) && H.feelTray) say('feel', 'butter', 'feelHelp', tr('feelHelpText'));
       if (H.dance && H.dance.on(settings) && H.feelTray && H.feelingsOn(settings)) say('dance', 'lilac', 'danceHelp', tr('danceHelpText'));

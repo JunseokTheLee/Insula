@@ -251,7 +251,8 @@
       if (!dancers.size && !papers.length) { along = null; return; }
       const t = now(), m = actors.me, me = dancers.get(null);
       // What I do instead is told in its own way, but for what has no state of its own.
-      if (me && (m.walking || m.path || m.hop || m.seat || m.eat)) stop(false); else if (me && (m.petting || cannot())) stop();
+      if (me && (m.walking || m.path || m.hop || m.seat || m.eat)) stop(!!m.led);       // (being led is not told: js/hall-hands.js)
+      else if (me && (m.petting || cannot())) stop();
       for (const [id, d] of dancers) {
         const a = who(id); if (!a || t >= d.until) { dancers.delete(id); continue; }
         // (Others are seen a little later than one hears of them: they may still be getting up from a bench.)

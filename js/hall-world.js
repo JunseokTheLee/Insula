@@ -1735,7 +1735,7 @@
       if (!held0) { rig.hand += dt; if (reduced) rig.vy = rig.vp = 0; const drag = Math.exp(-dt * 7); if (rig.look) { rig.ly += rig.vy * dt; rig.lp += rig.vp * dt; } else if (rig.k < 0.5) { rig.yaw += rig.vy * dt; rig.pitch += rig.vp * dt; } else { rig.cy += rig.vy * dt; rig.cp += rig.vp * dt; } rig.vy *= drag; rig.vp *= drag; if (Math.abs(rig.vy) + Math.abs(rig.vp) < 0.004) rig.vy = rig.vp = 0; }
       // Walking brings the camera round behind the doll, slowly; walking toward it does not, and a hand that has just
       // turned the camera is left its way for a while.
-      const lag = steering && !held0 && !turn && rig.hand > 2.2 && !reduced ? Math.sin(turnTo(Math.atan2(-w.x, -w.z), rig.yaw)) * 0.85 : 0;
+      const led = me.led && me.moving && !steering, lag = (steering || led) && !held0 && !turn && rig.hand > 2.2 && !reduced ? Math.sin(turnTo(led ? me.yaw : Math.atan2(-w.x, -w.z), rig.yaw)) * 0.85 : 0;       // (led: at somebody's hand, js/hall-hands.js)
       rig.align = ease(rig.align, lag, 0.7, dt); if (!lag && Math.abs(rig.align) < 0.004) rig.align = 0;
       rig.yaw += (rig.vk + rig.align) * dt;
       // Down on the bench: round to the front. Up again: back behind the doll, unless the page has asked for another view.

@@ -8,6 +8,8 @@
 //   ?mock=3&guest      I am the guest, and three members stroll about
 //   ?mock&noguests     the option is off, as before 0123: guests see nobody
 //   ?mock&guestshy     I have switched it off in the menu · ?mock&guestnews  I have not been told yet
+//   ?mock=0&line       members talk to one another over it as well, with the real js/hall-net.js, instead of js/hall-mock.js. Their
+//                      id has to look like a real one: sessionStorage 'weavo.mock.id'
 //   Two tabs see each other, one with &guest and one without it, or both with it.
 //   Hall.mockGuest(0)  the first of the strollers: .put({ x, z, yaw, seat }) it stands there for good, .feel('cool', to) it says
 //                      something, .id
@@ -28,7 +30,7 @@
       const t = topic(m.topic);
       if (m.type === 'say') say(m.topic, m.event, m.payload, null);
       else if (m.type === 'in') { t.all.set(m.ref, { key: m.key, meta: m.meta }); log.push({ at: Date.now(), topic: m.topic, event: 'presence', payload: { [m.key]: m.meta } }); sync(m.topic); }
-      else if (m.type === 'out') { if (t.all.delete(m.ref)) sync(m.topic); }
+      else if (m.type === 'out') setTimeout(() => { if (t.all.delete(m.ref)) sync(m.topic); }, 200);        // (never before the last thing they said, as with the real one)
       else if (m.type === 'who') for (const [ref, e] of t.all) if (ref.startsWith(tab)) line.postMessage({ type: 'in', topic: m.topic, ref, ...e });
     };
     const tell = m => { if (line) line.postMessage(m); };
@@ -55,7 +57,7 @@
 
     // ---------- the net, real where guests are, and who strolls about ----------
     const members = H.net.create, any = l => l[Math.floor(Math.random() * l.length)], strollers = [];
-    const real = H.net.real || members; H.net.create = o => (o.pass ? real({ ...o, server: server() }) : H.net.pretend(o));
+    const real = H.net.real || members; H.net.create = o => (o.pass || params.has('line') ? real({ ...o, server: server() }) : H.net.pretend(o));
     H.mockGuest = i => strollers[i];
     function stroller(i, isGuest) {
       const id = (isGuest ? 'g' : 'a') + Array.from({ length: 14 }, () => Math.floor(Math.random() * 36).toString(36)).join(''), all = s => window.HALL_ITEMS.filter(k => k.slot === s);

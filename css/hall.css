@@ -135,6 +135,7 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
 .hall-can .h-btn[data-slot="dance"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);} .hall-can .h-btn[data-stop]{--face:var(--h-butter);--lip:var(--h-butter-lip);}
 .hall-can .h-btn[data-slot="wave"]{--face:#cfe9f5;--lip:#9fcbdf;}
 /* Somebody has waved to me, and now it is my turn. */
+.hall-can .h-btn[data-slot="hand"]{--face:#d9efc4;--lip:#a9cd88;} .hall-can .h-btn[data-slot="hand"][data-hail]{--face:var(--h-butter,#ffd97a);--lip:var(--h-butter-lip);}
 .hall-can .h-btn[data-slot="wave"][data-hail]{--face:var(--h-butter,#ffd97a);--lip:var(--h-butter-lip);}
 .hall-can .h-btn[data-slot="wave"][data-hail] > :first-child{animation:hallHand 1s ease-in-out infinite;}
 @keyframes hallHand{0%,100%{transform:rotate(-14deg);}50%{transform:rotate(16deg);}}
