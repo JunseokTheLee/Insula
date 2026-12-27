@@ -1963,7 +1963,7 @@ const ADMIN_DEFAULT_TAB = 'dashboard';
 const adminTabsLoaded = new Set();
 
 function adminTabFromHash() {
-  const want = decodeURIComponent((location.hash || '').replace(/^#/, ''));
+  const want = decodeURIComponent((location.hash || '').replace(/^#/, '')).split('/')[0];   // (#settings/garden: a kind of options, below)
   return Object.prototype.hasOwnProperty.call(ADMIN_TAB_LOADERS, want) ? want : ADMIN_DEFAULT_TAB;
 }
 
@@ -1977,6 +1977,7 @@ function showAdminTab(name) {
     if (on) rail.scrollLeft = btn.offsetLeft - rail.offsetLeft - (rail.clientWidth - btn.offsetWidth) / 2;
   });
   document.querySelectorAll('.admin-panel').forEach(panel => { panel.hidden = panel.dataset.panel !== name; });
+  if (name === 'settings') showAdminGroup((location.hash || '').split('/')[1]);
   if (adminTabsLoaded.has(name)) {
     // 0074 may have been applied, or fruits switched on, on another tab meanwhile.
     if (name === 'members' && adminFruits.admins.length && !adminFruits.ready && !adminFruits.busy) loadAdminFruits().catch(err => console.error('admin fruits load error:', err));
@@ -1985,6 +1986,26 @@ function showAdminTab(name) {
   adminTabsLoaded.add(name);
   Promise.resolve(ADMIN_TAB_LOADERS[name]()).catch(err => console.error(`admin tab "${name}" load error:`, err));
 }
+
+// ---------- kinds of options ----------
+// Over a hundred options are too long a page: one kind at a time, chosen by
+// the buttons above them. A card says which it belongs to (data-group), so a
+// new option needs no more than its place in a card. The kind stands in the
+// address (#settings/garden) without being a step for the back button; all of
+// them are read and bound at once (loadAdminSettings), shown or not.
+function showAdminGroup(want) {
+  const btns = [...document.querySelectorAll('#adminSettingGroups [data-group]')];
+  const open = btns.find(b => b.dataset.group === want) || btns.find(b => b.getAttribute('aria-pressed') === 'true') || btns[0];
+  if (!open) return;
+  const group = open.dataset.group;
+  for (const b of btns) b.setAttribute('aria-pressed', b === open ? 'true' : 'false');
+  document.querySelectorAll('#adminSettings > [data-group]').forEach(card => { card.hidden = card.dataset.group !== group; });
+  if (location.hash !== `#settings/${group}`) history.replaceState(history.state, '', `#settings/${group}`);
+}
+document.getElementById('adminSettingGroups')?.addEventListener('click', e => {
+  const btn = e.target.closest('[data-group]');
+  if (btn) showAdminGroup(btn.dataset.group);
+});
 
 // ---------- boot ----------
 async function loadAdminPage() {

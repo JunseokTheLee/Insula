@@ -201,7 +201,7 @@ const T = {
   hallUnzoom: '두 손가락으로 오므리면 원래 크기로 돌아와요',
   hallHintStart: '그림이나 바닥을 눌러 걸어가세요. 화면을 끌면 둘러볼 수 있어요',
   hallSkyPetals: '꽃잎이 바람에 날려요', hallSkyRain: '햇빛 속에 여우비가 내려요', hallSkyBow: '무지개가 떴어요', hallSkyDusk: '노을이 지고 있어요', hallSkyStars: '별이 떴어요',
-  hallHintWalk: '작품으로 걸어가는 중', hallHintSoak: '잠시 머물러 색을 담아 보세요', hallHintArt: '그림을 누르면 크게 볼 수 있어요',
+  hallHintWalk: '작품으로 걸어가는 중', hallHintSoak: '잠시 머물러 색을 담아 보세요', hallHintMyCat: '{name}, 누르면 간식을 주거나 쓰다듬을 수 있어요', hallHintArt: '그림을 누르면 크게 볼 수 있어요',
   // the ateliers' village (js/hall-village-plan.js): keys begin with lot
   lotVillage: '아뜰리에 마을', lotVillageN: '아뜰리에 마을 {n}', lotFree: '빈 집터', lotShut: '지금은 문이 닫혀 있어요', lotYard: '{name}의 정원', lotYardMine: '내 정원',
   lotRoom: '작은 집과 정원이 모인 곳', lotHelp: '아뜰리에 마을', lotHelpText: '정원의 왼쪽 문 너머에 있어요. 빈 집터를 고르면 작은 집과 나만 가꾸는 정원이 생겨요. 다른 집은 구경하고, 문이 열려 있으면 들어가 볼 수 있어요.',
@@ -261,7 +261,7 @@ const T = {
   catWalkColour_yellow: '노란', catWalkColour_blue: '파란', catWalkColour_pink: '분홍빛', catWalkColour_green: '초록빛', catWalkColour_orange: '주황빛', catWalkColour_sky: '하늘빛', catWalkColour_red: '빨간', catWalkColour_purple: '보랏빛',
   catWalkNice1: '함께 걸어서 참 좋았어요', catWalkNice2: '오늘 산책도 즐거웠어요', catWalkNice3: '고양이가 기분 좋은가 봐요. 또 같이 걸어요', catWalkNice4: '같이 걸으니 발걸음이 가벼워요',
   catWalkHome: '함께 걸어서 참 좋았어요. 고양이는 집에 가서 쉴 거예요',
-  catWalkHelpCat: '나만의 고양이', catWalkHelpCatText: '정원과 마을에 사는 고양이 가운데 한 마리를 찜하고 간식과 쓰다듬기로 친해져 보세요. 나를 믿게 되고 아뜰리에가 한 번 넓어지면 이름을 짓고 함께 살 수 있어요.',
+  catWalkHelpCat: '나만의 고양이', catWalkHelpCatText: '정원과 마을에 사는 고양이 가운데 한 마리를 찜하고 간식과 쓰다듬기로 친해져 보세요. 나를 믿게 되고 아뜰리에가 한 번 넓어지면 이름을 짓고 함께 살 수 있어요. 함께 사는 고양이는 누르면 간식을 주거나 쓰다듬을 수 있어요.',
   catWalkHelp: '고양이와 산책', catWalkHelpText: '바닥의 작은 발자국이 고양이가 가고 싶은 길이에요. 다른 길로 가도 괜찮아요. 함께 걷다 보면 선물을 찾기도 해요.',
   hallIntroWork: '작품 {n}점', hallIntroWorks: '작품 {n}점',   // js/hall-intro.js
 
@@ -406,7 +406,7 @@ const T = {
   atelierMine: '내 아뜰리에', atelierOf: '{name}의 아뜰리에', atelierRoom: '아뜰리에', atelierSign: '아뜰리에 가기', atelierPlate: '내가 꾸미는 작은 작업실',
   atelierKnock: '똑똑, 문을 두드리고 있어요', atelierClosed: '지금은 문이 닫혀 있어요. 다음에 또 와 주세요', atelierNone: '아직 문을 열지 않은 아뜰리에예요', atelierFailed: '지금은 들어갈 수 없어요. 조금 뒤에 다시 와 주세요', atelierSignupFirst: '가입을 마치면 내 아뜰리에가 생겨요',
   atelierGo: '아뜰리에 놀러 가기', atelierInvite: '놀러 오세요', atelierInvited: '내 아뜰리에에 놀러 오라고 했어요', atelierInvitation: '아뜰리에에 놀러 오래요! 단추를 누르면 함께 가요',
-  atelierWhere: '어디로 갈까요?', atelierWayYard: '내 정원', atelierWayYardAt: '아뜰리에 마을의 내 집 앞', atelierWayGarden: '우리 정원', atelierWayGardenAt: '내 아뜰리에 나무 앞', atelierWayGardenGuest: '아뜰리에 나무 문 앞', atelierWayHall: '전시실', atelierExit: '나가는 문', atelierLeave: '아뜰리에에서 나가기',
+  atelierWhere: '어디로 갈까요?', atelierWayYard: '내 정원', atelierWayYardAt: '아뜰리에 마을의 내 집 앞', atelierWayTheirs: '{name}님의 정원', atelierWayTheirsNoName: '이 집의 정원', atelierWayTheirsAt: '아뜰리에 마을의 이 집 앞', atelierWayGarden: '우리 정원', atelierWayGardenAt: '내 아뜰리에 나무 앞', atelierWayGardenGuest: '아뜰리에 나무 문 앞', atelierWayHall: '전시실', atelierExit: '나가는 문', atelierLeave: '아뜰리에에서 나가기',
   atelierFit: '꾸미기', atelierPhoto: '사진 찍기', atelierDoorFor: '공개 범위',
   atelierGrown: '아뜰리에가 넓어졌어요!', atelierHintArrange: '가구를 끌어서 옮겨 보세요', atelierHintEmpty: '꾸미기를 눌러 첫 가구를 놓아 보세요', atelierHintMine: '서로 다른 것을 더 놓으면 방이 넓어져요', atelierHintVisit: '편하게 둘러보고 쉬었다 가세요',
   atelierWelcome: '내 아뜰리에가 생겼어요!', atelierWelcomeText: '창가에 바다가 보이는 작은 작업실이에요. 가구와 소품을 놓을수록 방이 조금씩 넓어져요.', atelierGiftFruits: '그림열매 {n}개', atelierGiftStool: '참나무 스툴 하나',
