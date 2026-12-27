@@ -253,6 +253,7 @@ const T = {
   catLifeAtHome: '지금 내 아뜰리에에 있어요', catLifeCan: '할 줄 아는 것', catLifeCharms: '애교', catLifeSkills: '기술', catLifeCanNone: '함께 지내다 보면 하나씩 보여 줄 거예요', catLifeCanTap: '누르면 보여 줘요', catLifeCanFar: '곁에 있을 때 누르면 보여 줘요', catLifeShowFar: '{name}, 곁에 있을 때 보여 줄 거예요',
   catLifeDressTitle: '{name} 꾸미기', catLifePlace_neck: '목', catLifePlace_head: '머리', catLifePlace_back: '등', catLifeNothingOn: '무엇이 어울릴까요?', catLifeTry: '누르면 입어 볼 수 있어요', catLifePutOn: '입혀 주기', catLifeTakeOff: '벗겨 주기', catLifeWorn: '입었어요', catLifeOwn: '내 것',
   catLifeGift: '선물', catLifeGiftHow: '함께 산책하다 보면 선물로 가져와요', catLifeGetYes: '네, 데려올래요', catLifeGo: '그래, 가자', catLifeNotNow: '다음에', catLifeMenu: '함께할 고양이 찾기', catLifeMenuFind: '찜한 고양이 만나러',
+  catTreatGoing: '{cat}에게 간식을 주러 가고 있어요', catTreatAte: '{cat}, 맛있게 먹어요 · {item}', catBagTo: '{name}에게 줄 간식을 눌러 주세요', catBagFull: '{name}, 오늘은 배가 불러요. 간식은 내일 또 주세요',
   catGuestFull: '{name}, 오늘 준 간식으로 배가 불러요. 내일 또 놀러 오세요', catGuestNot: '{name}, 지금은 간식을 먹을 수 없어요', catGuestGiven: '{name}, 간식을 보고 살며시 다가와요', catGuestCame: '놀러 온 분이 {name}에게 간식을 주었어요',
   catGuestOne: '{name}님이 간식을 주고 갔어요', catGuestTwo: '{a}님과 {b}님이 간식을 주고 갔어요', catGuestMany: '{a}님, {b}님과 다른 분들이 간식을 주고 갔어요',
   catFirstMay: '처음 찜하면 고양이 간식 {n}개를 드려요', catFirstClaimed: '간식 {n}개를 드렸어요. 하나 주어 볼까요?', catFirstCame: '고양이 간식 {n}개를 선물로 드렸어요',
@@ -267,7 +268,7 @@ const T = {
   catWalkColour_yellow: '노란', catWalkColour_blue: '파란', catWalkColour_pink: '분홍빛', catWalkColour_green: '초록빛', catWalkColour_orange: '주황빛', catWalkColour_sky: '하늘빛', catWalkColour_red: '빨간', catWalkColour_purple: '보랏빛',
   catWalkNice1: '함께 걸어서 참 좋았어요', catWalkNice2: '오늘 산책도 즐거웠어요', catWalkNice3: '고양이가 기분 좋은가 봐요. 또 같이 걸어요', catWalkNice4: '같이 걸으니 발걸음이 가벼워요',
   catWalkHome: '함께 걸어서 참 좋았어요. 고양이는 집에 가서 쉴 거예요',
-  catWalkHelpCat: '나만의 고양이', catWalkHelpCatText: '정원과 마을에 사는 고양이 가운데 한 마리를 찜하고 간식과 쓰다듬기로 친해져 보세요. 나를 믿게 되고 아뜰리에가 한 번 넓어지면 이름을 짓고 함께 살 수 있어요. 함께 사는 고양이는 누르면 간식을 주거나 쓰다듬을 수 있어요.',
+  catWalkHelpCat: '나만의 고양이', catWalkHelpCatText: '정원과 마을에 사는 고양이 가운데 한 마리를 찜하고 간식과 쓰다듬기로 친해져 보세요. 찜하지 않은 고양이에게도 간식을 얼마든지 줄 수 있어요. 찜한 고양이가 나를 믿게 되고 아뜰리에가 한 번 넓어지면 이름을 짓고 함께 살 수 있어요. 함께 사는 고양이는 누르면 간식을 주거나 쓰다듬을 수 있어요.',
   catWalkHelp: '고양이와 산책', catWalkHelpText: '바닥의 작은 발자국이 고양이가 가고 싶은 길이에요. 다른 길로 가도 괜찮아요. 함께 걷다 보면 선물을 찾기도 해요.',
   hallIntroWork: '작품 {n}점', hallIntroWorks: '작품 {n}점',   // js/hall-intro.js
 
