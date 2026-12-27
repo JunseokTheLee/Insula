@@ -10,6 +10,7 @@
 //        activity(chosen): the line about what I have done here (js/hall-activity.js), or null; chosen(go) => what a press on it does
 //        onPeople: for an admin, who is here; else null · onVillage: to other people's ateliers; null while there is no village
 //        onShown: on => Promise<{ ok, on }>, whether I am on other people's photos (js/hall-photo-data.js, shown); null while nobody is
+//        onGuests: the same for whether guests see me, and I see them (js/hall-together.js, shown); null while there are none to see
 //        rooms: [Room]; current: id of the room we are in; count: people in it;
 //        flowers: how many my artworks have been given in all (null: not an artist, or signed out);
 //        items: Map<key, qty> of what I have; ready: it could be read;
@@ -28,8 +29,9 @@
 //   panels.ways([{ id, icon, text, note, was }]) => Promise<id | null>    where to, out of an atelier: a big button for
 //                                       each, note: where that is, in small letters; the one with `was`, else the first, stands
 //                                       out and has the focus; null when dismissed
-//   panels.people({ find, go })            everybody in the hall, with photo, name and the room they are in; for admins only.
-//                                       find(quick) => Promise<[{ id, room, place, here }]>, me first; quick: what is known at once
+//   panels.people({ find, go, guests })    everybody in the hall, with photo, name and the room they are in; for admins only.
+//                                       find(quick) => Promise<[{ id, room, place, here }]>, me first; quick: what is known at once ·
+//                                       guests(): how many are here without having signed in; no more than that is known of them
 //                                       (room: its id, or null: in none of those one can look into; place: its name, or '') ·
 //                                       go(id, room): one of them has been pressed, and the panel is gone · panels.recount()  somebody
 //                                       has come or gone: look again if it is open
@@ -93,7 +95,7 @@
     const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
 
     // ---------- the menu ----------
-    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null, onVillage = null, cat = null, onCat = null, activity = null, onPhotos = null, onShown = null }) {
+    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null, onVillage = null, cat = null, onCat = null, activity = null, onPhotos = null, onShown = null, onGuests = null }) {
       const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
 
       const place = make('div', 'h-card hallp-here'), words = make('div');
@@ -114,7 +116,8 @@
       if (onCat) doing.append(friend(cat, chosen(onCat)));
       if (signedIn || H.ui.games(settings)) for (const slot of BAGS) if (slot !== 'cat' || settings.hallCatEnabled !== false || (H.catData && H.catData.has(settings))) doing.append(signedIn ? bagOf(slot, ready ? items : null, chosen(() => onBag(slot))) : lockedBag(slot, chosen(() => onSignIn(slot))));
       if (onPhotos) doing.append(button({ cls: 'h-btn hallp-photos', icon: 'camera', text: tr('photoBook') }, chosen(onPhotos)));
-      if (onShown) doing.append(shownOnPhotos(onShown));
+      if (onShown) doing.append(toggle('photoShown', 'people', onShown));
+      if (onGuests) doing.append(toggle('guestsShown', 'sprout', onGuests, tr('guestsShownNote')));
       doing.append(button({ cls: 'h-btn hallp-dress', icon: 'hanger', text: tr('hallClosetTitle') }, chosen(onCloset)), button({ cls: 'h-btn hallp-how', icon: 'help', text: tr('hallHelp') }, chosen(onHelp)));
       side.append(doing); const mine = activity && activity(chosen); if (mine) side.append(mine); H.ui.sheet(el);
 
@@ -127,12 +130,12 @@
       away.append(link(`/${CURRENT_LANG}/`, 'home', 'hallPanelHome'), link(`/${CURRENT_LANG}/artworks`, 'gallery', 'hallPanelArtworks'));
       show('menu', tr('hallMenu'), side, main, away);
     }
-    // A switch: whether I may be on the photos other people take.
-    function shownOnPhotos(ask) {
-      const says = make('span', 'h-badge'), b = button({ cls: 'h-btn hallp-shown', icon: 'people', text: tr('photoShown') }, async () => {
+    // A switch: whether I may be on the photos other people take, or be seen by guests. note: what it does, for the pointer and for being read out.
+    function toggle(name, picture, ask, note = '') {
+      const says = make('span', 'h-badge'), b = button({ cls: 'h-btn hallp-shown', icon: picture, text: tr(name) }, async () => {
         if (on === null || b.getAttribute('aria-busy')) return; sound.play('pop'); b.setAttribute('aria-busy', 'true'); const r = await ask(!on); b.removeAttribute('aria-busy'); if (r.ok) set(r.on); else toast(tr('photoShownFailed'));
       });
-      let on = null; const set = v => { on = v; b.setAttribute('aria-checked', String(v)); says.textContent = tr(v ? 'photoShownOn' : 'photoShownOff'); }; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', 'false'); says.textContent = '…'; says.setAttribute('aria-hidden', 'true'); b.append(says);
+      let on = null; const set = v => { on = v; b.setAttribute('aria-checked', String(v)); says.textContent = tr(v ? 'photoShownOn' : 'photoShownOff'); }; b.setAttribute('role', 'switch'); if (note) b.title = note; b.setAttribute('aria-checked', 'false'); says.textContent = '…'; says.setAttribute('aria-hidden', 'true'); b.append(says);
       ask(null).then(r => { if (r.ok) set(r.on); else b.remove(); }); return b;
     }
     // My cat by its name and face; one I am still making friends with, or none yet: the way to it.
@@ -207,12 +210,13 @@
     // ---------- who is here, for admins ----------
     // Nobody sees names in the hall; whoever looks after the site may (the owner's decision, 2026-12-25; the privacy page says so).
     const known = new Map();
-    function people({ find, go = null }) {
+    function people({ find, go = null, guests = () => 0 }) {
       const list = make('ul', 'hallp-who'), note = make('p', 'h-text hallp-whonote', tr('hallWhoNote')); let was = '', timer = 0, busy = false, again = false, down = null;
+      const passers = make('p', 'h-text hallp-guests'), tell = () => { const n = guests(); passers.hidden = !n; if (n) passers.textContent = tr(n === 1 ? 'hallWhoGuest' : 'hallWhoGuests', { n }); }; tell();
       // A row does not change under the finger that is on it.
       list.onpointerdown = () => { let up; const own = down = new Promise(r => { up = r; }); const end = () => { for (const k of ['pointerup', 'pointercancel']) removeEventListener(k, end, true); setTimeout(() => { if (down === own) down = null; up(); }, 60); }; for (const k of ['pointerup', 'pointercancel']) addEventListener(k, end, true); };
       const draw = async all => {
-        if (!all.length) return;                         // the line went down while I was looking: what is there stays
+        tell(); if (!all.length) return;                         // the line went down while I was looking: what is there stays
         const miss = all.map(p => p.id).filter(id => !known.has(id));
         const got = miss.length ? await H.data.people(miss) : []; if (refill !== look) return;
         if (!got) { if (!list.children.length) list.replaceChildren(make('li', 'hallp-whofail', tr('hallWhoFail'))); return; }
@@ -242,7 +246,7 @@
         try { if (!was) await draw(await find(true)); if (refill === look) await draw(await find(false)); } catch (e) { console.error('hall whereabouts error:', e); }
         busy = false; if (refill === look) { timer = setTimeout(look, again ? 3000 : 15000); again = false; }
       };
-      show('people', tr('hallWhoTitle', { n: '…' }), list, note); refill = look; look();
+      show('people', tr('hallWhoTitle', { n: '…' }), passers, list, note); refill = look; look();
     }
     function recount() { if (refill) refill(); }
 

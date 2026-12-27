@@ -299,7 +299,7 @@
     function folks(s) {
       const D = H.photoData; if (!D || !D.withPeople || !D.withPeople(settings) || !S.keyOf || !s.studio.people) return null;
       const a = actors.me, far = p => Math.hypot(p.x - a.x, p.z - a.z), of = actors.paintOf ? actors.paintOf() : 0;
-      const near = [...actors.peers].filter(([id, p]) => p.look && !isUserBlocked(id) && far(p) <= WITHIN).sort((x, y) => far(x[1]) - far(y[1])).slice(0, 8).map(([id, p]) => {
+      const near = [...actors.peers].filter(([id, p]) => p.look && !(H.passing && H.passing(id)) && !isUserBlocked(id) && far(p) <= WITHIN).sort((x, y) => far(x[1]) - far(y[1])).slice(0, 8).map(([id, p]) => {
         const k = p.seat && (s.studio.seatAt(p.seat.x, p.seat.z) || (home() ? null : p.seat)), at = { x: k ? k.x : p.x, z: k ? k.z : p.z }; if (!k) keepIn(at);
         return { id, look: { ...p.look, paint: of ? { of, colors: (p.look.colors || []).slice(-of) } : null }, home: at, to: { ...at }, ...at, yaw: k ? k.yaw : p.yaw, seat: k ? k.y || H.SEAT_Y : 0, pose: k ? 'sit' : 'stand', on: true };
       });

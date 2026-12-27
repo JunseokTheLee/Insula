@@ -341,7 +341,7 @@ const T = {
   hallClosetPhotoMaking: '찰칵! 사진을 찍고 있어요', hallClosetPhotoAsk: '이 모습을 프로필 사진으로 쓸까요?', hallClosetPhotoYes: '이 사진으로 쓰기', hallClosetPhotoRound: '프로필에서는 이렇게 보여요', hallClosetPhotoNo: '더 꾸미기',
   hallClosetPhotoSaving: '프로필 사진을 바꾸고 있어요', hallClosetPhotoSaved: '새 프로필 사진이 되었어요', hallClosetPhotoFailed: '사진을 찍지 못했어요. 잠시 뒤 다시 해 주세요', hallClosetPhotoSignIn: '로그인하면 이 캐릭터를 프로필 사진으로 쓸 수 있어요',
   hallGames: '미니 게임',
-  hallPeopleAll: '전체 {n}명', hallWhoTitle: '지금 전시장에 있는 사람 {n}명', hallWhoSeek: '찾고 있어요…', hallWhoAway: '아뜰리에에 있거나 방을 옮기는 중', hallWhoOpen: '누가 있는지 보기', hallWhoMe: '나', hallWhoNoName: '이름 없음', hallWhoFail: '지금은 불러오지 못했어요. 조금 뒤에 다시 열어 주세요', hallWhoNote: '관리자에게만 보이는 목록이에요. 로그인하지 않은 방문자는 나오지 않아요. 누르면 그 회원이 있는 곳으로 바로 가요.',
+  hallPeopleAll: '전체 {n}명', hallWhoTitle: '지금 전시장에 있는 사람 {n}명', hallWhoSeek: '찾고 있어요…', hallWhoAway: '아뜰리에에 있거나 방을 옮기는 중', hallWhoOpen: '누가 있는지 보기', hallWhoMe: '나', hallWhoNoName: '이름 없음', hallWhoFail: '지금은 불러오지 못했어요. 조금 뒤에 다시 열어 주세요', hallWhoNote: '관리자에게만 보이는 목록이에요. 로그인하지 않은 손님은 몇 명인지만 보여요. 누르면 그 회원이 있는 곳으로 바로 가요.',
   hallWhoGo: '이 회원 곁으로 가기', hallWhoCannot: '아뜰리에에 있거나 방을 옮기는 중이라 지금은 갈 수 없어요', hallGoThere: '회원이 있는 곳으로 왔어요', hallGoSeek: '어디 있는지 찾고 있어요…', hallGoGone: '방금 나갔어요', hallGoMoved: '방금 다른 방으로 옮겼어요',
   hallGoUnseen: '같은 방에 있지만 지금은 서로 보이지 않아요', hallGoNoRoom: '가까이에 설 자리가 없어서 여기에 있어요', hallGoFailed: '지금은 만나지 못했어요. 조금 뒤에 다시 눌러 주세요',
   hallPanelHere: '지금 여기', hallPanelHereShort: '여기', hallPanelAlone: '혼자 둘러보고 있어요', hallPanelTogether: '{n}명이 함께 있어요', hallPanelSignIn: '회원가입 · 로그인',
@@ -437,7 +437,7 @@ const T = {
   // [atelier photo] js/hall-atelier-photo.js
   atelierPhotoTake: '사진 찍기', atelierPhotoPoses: '자세 고르기', atelierPhotoCat: '내 고양이도', atelierPose_stand: '서기', atelierPose_wave: '손 흔들기', atelierPose_cheer: '만세', atelierPose_shy: '수줍게', atelierPose_sit: '앉기',
   atelierPhotoWho: '누구를 가운데에 담을지', atelierPhotoMe: '나', atelierPhotoAll: '다 같이', atelierPhotoLeaveOut: '옆 사람 {n} 빼기', atelierPhotoBring: '옆 사람 {n} 다시 넣기', atelierPhotoTap: '사람을 누르면 사진에서 뺄 수 있어요', atelierPhotoBack: '+를 누르면 다시 들어와요',
-  atelierPhotoLeft: '카메라를 왼쪽으로', atelierPhotoRight: '카메라를 오른쪽으로', photoShown: '다른 사람 사진에 나오기', photoShownOn: '켜짐', photoShownOff: '꺼짐', photoShownFailed: '바꾸지 못했어요. 조금 뒤에 다시 눌러 주세요.',
+  atelierPhotoLeft: '카메라를 왼쪽으로', atelierPhotoRight: '카메라를 오른쪽으로', guestsShown: '손님과 함께 보기', guestsShownNote: '끄면 로그인하지 않은 손님에게 내 캐릭터가 보이지 않고, 나에게도 손님이 보이지 않아요', guestsNews: '이제 로그인하지 않은 손님과도 서로 보여요. 메뉴에서 끌 수 있어요', hallWhoGuest: '로그인하지 않은 손님도 {n}명 있어요', hallWhoGuests: '로그인하지 않은 손님도 {n}명 있어요', photoShown: '다른 사람 사진에 나오기', photoShownOn: '켜짐', photoShownOff: '꺼짐', photoShownFailed: '바꾸지 못했어요. 조금 뒤에 다시 눌러 주세요.',
   atelierPhotoShutter: '찰칵, 찍기', atelierPhotoNear: '가까이', atelierPhotoFar: '멀리', atelierPhotoHang: '벽에 걸기', atelierPhotoAgain: '다시 찍기', atelierPhotoStop: '그만두기',
   atelierPhotoTell: '벽에 걸면 이 방에 오는 사람들에게 내 이름과 날짜가 보여요.', atelierPhotoHanging: '벽에 걸고 있어요…', atelierPhotoHung: '사진을 벽에 걸었어요',
   cameraButton: '사진 찍기', cameraWalk: '멈춰 서면 사진을 찍을 수 있어요', cameraBusy: '하던 일을 마치면 사진을 찍을 수 있어요',

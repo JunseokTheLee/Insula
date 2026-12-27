@@ -727,6 +727,17 @@
                 <label for="adminHallPerMinute">Most <strong>realtime messages a minute</strong> for the whole hall, shared equally by everybody in it: smaller uses less, and when many walk without a pause they are seen later. 720, used up for an hour every day, is about 26% of the monthly limit. <em>(default: 720)</em></label>
                 <div class="admin-range"><input id="adminHallPerMinute" type="range" min="240" max="1500" step="60" data-setting="hallPerMinute" disabled><output for="adminHallPerMinute" data-setting-output="hallPerMinute">720</output></div>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallGuestShare" disabled> <strong>Together with guests</strong> &mdash; visitors who are not signed in see the others in the hall, garden and village, and are seen (not in ateliers). A guest is a character with a sprout who can walk, sit and express themselves. Guests are never told names or user ids, and members can opt out in the menu. Applying DB update <code>0122 hall_guests</code> switches this on.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallGuestMax"><strong>Guests</strong> taking part at the same time: any more look around on their own, as before. <em>(Default: 30)</em></label>
+                <div class="admin-range"><input id="adminHallGuestMax" type="range" min="5" max="100" step="5" data-setting="hallGuestMax" disabled><output for="adminHallGuestMax" data-setting-output="hallGuestMax">30</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallGuestPerMinute">Limit of <strong>live messages a minute</strong> that guests add, counted apart from the one above. Raise it when people see each other move late in a full room. At 240, an hour a day at full use is about 7% of the month's allowance. <em>(Default: 240)</em></label>
+                <div class="admin-range"><input id="adminHallGuestPerMinute" type="range" min="120" max="1200" step="60" data-setting="hallGuestPerMinute" disabled><output for="adminHallGuestPerMinute" data-setting-output="hallGuestPerMinute">240</output></div>
+              </div>
             </div>
 
             <div data-group="hall" class="admin-option-card" hidden>

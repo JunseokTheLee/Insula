@@ -89,7 +89,7 @@
     // ================= waving =================
     const hailed = id => { const k = known.get(id); return !!k && now() - k.theirs < ANSWER; };
     function pal(range, up = null) {
-      const stands = a => !a.walking && !a.hop, may = a => stands(a) && (hailed(a.id) || now() > of(a.id).until);
+      const stands = a => !a.walking && !a.hop, may = a => stands(a) && (H.passing && H.passing(a.id) ? !!actors.pass && a.id[0] === 'a' : hailed(a.id) || now() > of(a.id).until);       // (nobody can wave to a guest; a guest beside a member is asked to sign in for it: js/hall.js, hello)
       const first = actors.nearest(range + 0.6, a => stands(a) && hailed(a.id)); if (first) return first.actor;
       const p = up && actors.peers.get(up.id); if (p && may(p) && apart(p) < range + 0.4) return p;
       const n = actors.nearest(range, may); return n && n.actor;

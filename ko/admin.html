@@ -732,6 +732,17 @@
                 <label for="adminHallPerMinute">전시장 전체의 <strong>1분당 실시간 메시지 상한</strong>: 안에 있는 사람들이 똑같이 나눠 씁니다. 작을수록 사용량이 줄고, 여럿이 쉬지 않고 걸을 때 남의 움직임이 더 늦게 보입니다. 720이면 매일 한 시간씩 가득 써도 월 한도의 약 26%입니다. <em>(기본: 720)</em></label>
                 <div class="admin-range"><input id="adminHallPerMinute" type="range" min="240" max="1500" step="60" data-setting="hallPerMinute" disabled><output for="adminHallPerMinute" data-setting-output="hallPerMinute">720</output></div>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="hallGuestShare" disabled> <strong>손님과 함께 보기</strong> — 로그인하지 않은 손님도 전시장·정원·마을에서 다른 사람을 보고 자기 모습도 보입니다(아뜰리에 제외). 손님은 새싹 캐릭터로 보이고 걷기·앉기·표현하기만 합니다. 이름과 회원 번호는 손님에게 알리지 않으며, 회원은 메뉴에서 끌 수 있습니다. DB 업데이트 <code>0122 hall_guests</code> 를 적용하면 저절로 켜집니다.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallGuestMax">동시에 함께 볼 수 있는 <strong>손님 수</strong>: 넘으면 그다음 손님은 예전처럼 혼자 둘러봅니다. <em>(기본: 30명)</em></label>
+                <div class="admin-range"><input id="adminHallGuestMax" type="range" min="5" max="100" step="5" data-setting="hallGuestMax" disabled><output for="adminHallGuestMax" data-setting-output="hallGuestMax">30</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminHallGuestPerMinute">손님 때문에 늘어나는 <strong>1분당 실시간 메시지 상한</strong>: 위의 상한과 따로 셉니다. 한 방에 여럿이 있을 때 서로의 움직임이 늦게 보이면 올리세요. 240이면 매일 한 시간씩 가득 써도 월 한도의 약 7%입니다. <em>(기본: 240)</em></label>
+                <div class="admin-range"><input id="adminHallGuestPerMinute" type="range" min="120" max="1200" step="60" data-setting="hallGuestPerMinute" disabled><output for="adminHallGuestPerMinute" data-setting-output="hallGuestPerMinute">240</output></div>
+              </div>
             </div>
 
             <div data-group="hall" class="admin-option-card" hidden>

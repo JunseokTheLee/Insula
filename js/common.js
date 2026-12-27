@@ -820,6 +820,13 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   hallShareEnabled: true,
   hallPeopleMax: 12,
   hallPerMinute: 720,
+  // Visitors who are not signed in see the others, too, and are seen, in channels
+  // of their own (js/hall-together.js). Switched on by updates/0122_hall_guests.sql,
+  // which checks it again. So many guests at once, and so many messages a minute
+  // on top of the ones above, all rooms together.
+  hallGuestShare: false,
+  hallGuestMax: 30,
+  hallGuestPerMinute: 240,
   // How long a flower stands under an artwork. supabase_hall.sql reads the
   // same key; every flower stays counted for the artist after it is gone.
   hallFlowerHours: 24,
