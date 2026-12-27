@@ -94,9 +94,11 @@
       else for (const p of profiles || []) actors[p.id] = p;
     }
 
+    const titles = await cheerTitles(rows);
+
     listEl.innerHTML = '';
     for (const row of rows) {
-      const el = rowEl(row, actors[row.actor_id]);
+      const el = rowEl(row, actors[row.actor_id], titles);
       if (oneEach(row)) el.dataset.one = oneEach(row);
       listEl.appendChild(el);
     }
@@ -210,6 +212,68 @@
   }
   setInterval(tickTimes, 20000);
 
+  // ---------- cheers ----------
+  // People have taken the colours of the recipient's own pictures into the garden
+  // (art_cheer_tell, supabase/updates: every tenth time). There is no actor. preview
+  // is 'pictures|artwork:times', of two or more also '|artwork:times' of the second;
+  // the titles are read here, as they are now. The words follow the number, so that
+  // one notification always says the same; supabase/functions/push has them too.
+  function cheerOf(row) {
+    const m = /^(\d+)\|(\d+):(\d+)(?:\|(\d+):\d+)?$/.exec(row.preview || '');
+    return m && { pictures: +m[1], first: m[2], times: +m[3], second: m[4] || '' };
+  }
+  // → { artwork id: title }
+  async function cheerTitles(rows) {
+    const ids = new Set();
+    for (const row of rows) {
+      const c = row.type === 'art_cheer' && cheerOf(row);
+      if (c) { ids.add(c.first); if (c.pictures === 2 && c.second) ids.add(c.second); }
+    }
+    if (!ids.size) return {};
+    const { data, error } = await sb.from('mosaic_submissions').select('id,art_title').in('id', [...ids]);
+    if (error) { console.error('notif artwork title lookup error:', error); return {}; }
+    return Object.fromEntries((data || []).map(s => [s.id, (s.art_title || '').trim()]));
+  }
+  function cheerText(row, titles) {
+    const c = cheerOf(row);
+    if (!c) return tr('notifCheer');
+    const turn = Math.max(0, Math.ceil(c.times / 10) - 1);
+    const quoted = id => (titles[id] ? tr('notifCheerTitle', { title: titles[id] }) : '');
+    const first = quoted(c.first), second = quoted(c.second);
+    if (c.pictures < 2) return tr('notifCheer' + (turn % 5 + 1), { n: c.times, t: first || tr('notifCheerUntitled') });
+    const names = !first ? tr('notifCheerAll', { n: c.pictures })
+      : c.pictures === 2 && second ? tr('notifCheerBoth', { a: first, b: second })
+      : tr('notifCheerAndMore', { n: c.pictures - 1, a: first });
+    return tr('notifCheerMany' + (turn % 2 + 1), { names });
+  }
+  function cheerEl(row, titles) {
+    const a = document.createElement('a');
+    a.className = 'notif-item notif-cheer' + (row.read_at ? '' : ' unread');
+    a.href = rowHref(row);
+    const mark = document.createElement('div');
+    mark.className = 'notif-avatar notif-avatar-fallback notif-cheer-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    const sticker = document.createElement('span');
+    sticker.className = 'hi hi-palette';
+    mark.appendChild(sticker);
+    const body = document.createElement('div');
+    body.className = 'notif-item-body';
+    const text = document.createElement('div');
+    text.className = 'notif-item-text';
+    text.textContent = cheerText(row, titles || {});
+    const time = document.createElement('div');
+    time.className = 'notif-item-time';
+    time.appendChild(timeEl(row.created_at));
+    body.append(text, time);
+    a.append(mark, body);
+    if (!row.read_at) {
+      const dot = document.createElement('span');
+      dot.className = 'notif-item-dot';
+      a.appendChild(dot);
+    }
+    return a;
+  }
+
   // Announcements are the one row an admin wrote by hand, so they read
   // differently from the rest: no actor avatar or "{name} did X" sentence —
   // the site's own mark, the headline the admin typed, and the body under
@@ -252,8 +316,9 @@
     return a;
   }
 
-  function rowEl(row, actor) {
+  function rowEl(row, actor, titles) {
     if (row.type === 'announcement') return announcementEl(row);
+    if (row.type === 'art_cheer') return cheerEl(row, titles);
     const name = nameOfActor(actor) || tr('anonymous');
     const a = document.createElement('a');
     a.className = 'notif-item' + (row.read_at ? '' : ' unread');
@@ -296,8 +361,9 @@
         cols => sb.from('profiles').select(cols).eq('id', row.actor_id).maybeSingle());
       actor = data || null;
     }
+    const titles = await cheerTitles([row]);
     emptyEl.classList.remove('show');
-    const el = rowEl(row, actor);
+    const el = rowEl(row, actor, titles);
     const one = oneEach(row);
     if (one) {
       el.dataset.one = one;

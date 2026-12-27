@@ -178,6 +178,70 @@ const TEXT: Record<string, Record<string, NotifText>> = {
 };
 const ANON = { ko: "누군가", en: "Someone" };
 
+// Cheers for an artist (art_cheer): people have taken the colours of their
+// pictures into the garden, so and so many times. Nobody is named, there is no
+// actor. preview is 'pictures|artwork:times' and, of two or more, '|artwork:times'
+// of the second one (art_cheer_tell). Which words it gets follows from the number,
+// so one notification says the same on every device and in the bell
+// (js/i18n/{ko,en}.js, notifCheer…: keep the two alike).
+type Cheer = {
+  label: string; quote: (t: string) => string; untitled: string;
+  one: ((t: string, n: number) => string)[];
+  both: (a: string, b: string) => string; more: (a: string, n: number) => string; all: (n: number) => string;
+  many: ((names: string) => string)[];
+  titleMore: (a: string, n: number) => string; titleAll: (n: number) => string;
+};
+const CHEER: Record<string, Cheer> = {
+  ko: {
+    label: "응원", quote: (t) => `〈${t}〉`, untitled: "작가님 그림",
+    one: [
+      (t, n) => `${t}의 색을 사람들이 ${n}번 담아 갔어요. 그 색이 정원의 꽃이 되고 있어요.`,
+      (t, n) => `${t}의 색이 ${n}번이나 누군가의 물감이 되었어요. 정원이 그 색으로 물들고 있어요.`,
+      (t, n) => `사람들이 ${t}의 색을 ${n}번 정원으로 가져갔어요. 그림을 나눠 주셔서 고마워요.`,
+      (t, n) => `${t}의 색으로 정원에 꽃이 피고 있어요. 벌써 ${n}번째 발걸음이에요.`,
+      (t, n) => `${t} 앞에 ${n}번이나 발걸음이 머물렀어요. 작가님의 그림을 응원합니다!`,
+    ],
+    both: (a, b) => `${a}, ${b} 두 작품`, more: (a, n) => `${a} 외 ${n}점`, all: (n) => `작가님의 작품 ${n}점`,
+    many: [
+      (names) => `${names}이 많은 사랑을 받았어요. 작가님의 색이 정원 곳곳에서 꽃이 되고 있어요.`,
+      (names) => `사람들이 ${names} 앞에 머물며 색을 담아 갔어요. 작가님의 그림을 응원합니다!`,
+    ],
+    titleMore: (a, n) => `${a} 외 ${n}점`, titleAll: (n) => `작품 ${n}점`,
+  },
+  en: {
+    label: "Cheers", quote: (t) => `“${t}”`, untitled: "your artwork",
+    one: [
+      (t, n) => `People have taken the colors of ${t} with them ${n} times. Those colors are turning into flowers in the garden.`,
+      (t, n) => `The colors of ${t} have become somebody’s paint ${n} times. They are brightening up the garden.`,
+      (t, n) => `People have carried the colors of ${t} into the garden ${n} times. Thank you for sharing your art.`,
+      (t, n) => `Flowers are growing in the garden in the colors of ${t}. People have come for them ${n} times already.`,
+      (t, n) => `People have stopped in front of ${t} ${n} times. We are cheering for your art!`,
+    ],
+    both: (a, b) => `${a} and ${b}`, more: (a, n) => `${a} and ${n} more`, all: (n) => `${n} of your artworks`,
+    many: [
+      (names) => `People have been loving ${names}. Your colors are turning into flowers all over the garden.`,
+      (names) => `People keep coming to ${names} for the colors. We are cheering for your art!`,
+    ],
+    titleMore: (a, n) => `${a} and ${n} more`, titleAll: (n) => `${n} artworks`,
+  },
+};
+function cheerOf(preview: string | null) {
+  const m = /^(\d+)\|(\d+):(\d+)(?:\|(\d+):\d+)?$/.exec(preview || "");
+  return m && { pictures: +m[1], times: +m[3], second: m[4] || "" };
+}
+function cheerWords(claim: Claim, l: string) {
+  const w = CHEER[l], c = cheerOf(claim.preview);
+  const lead = (claim.artwork || "").trim(), other = (claim.second || "").trim();
+  if (!c) return { title: withArtwork(w.label)(lead), body: "" };
+  const turn = Math.max(0, Math.ceil(c.times / 10) - 1), t = lead && w.quote(lead);
+  if (c.pictures < 2) return { title: withArtwork(w.label)(lead), body: w.one[turn % w.one.length](t || w.untitled, c.times) };
+  const names = !t ? w.all(c.pictures) : c.pictures === 2 && other ? w.both(t, w.quote(other)) : w.more(t, c.pictures - 1);
+  return {
+    title: withArtwork(w.label)(lead ? w.titleMore(lead, c.pictures - 1) : w.titleAll(c.pictures)),
+    body: w.many[turn % w.many.length](names),
+  };
+}
+
 type Claim = {
   id?: number;
   type: string;
@@ -188,6 +252,8 @@ type Claim = {
   // Admin announcement only: the headline a person typed. Every other type
   // leaves this null and assembles its words from TEXT above.
   title?: string | null;
+  // Cheers for two pictures only: the title of the second one (secondTitle).
+  second?: string | null;
   unread?: number;
   subscriptions?: { endpoint: string; p256dh: string; auth: string; lang: string }[];
   tokens?: { token: string; platform: string | null; lang: string }[];
@@ -215,8 +281,9 @@ function messageFor(claim: Claim, lang: string) {
   // preview is the artwork's title for a like, the first ~140 characters of
   // the comment for a comment or reply, and empty for a follow; artwork is
   // the piece it all happened on. Each TEXT entry words itself around both.
-  const title = text ? text.title(claim.artwork || "") : "Weavo";
-  const body = text ? text.body(actor, claim.preview || "") : "";
+  const cheer = claim.type === "art_cheer" ? cheerWords(claim, l) : null;
+  const title = cheer ? cheer.title : text ? text.title(claim.artwork || "") : "Weavo";
+  const body = cheer ? cheer.body : text ? text.body(actor, claim.preview || "") : "";
   // A present is found in the hall, on the card that opens there; a visitor is
   // met there. So are letters of invitation, on a card of their own.
   const url = claim.type === "atelier_letter" ? `${SITE_URL}/${l}/hall?letters`
@@ -245,6 +312,23 @@ async function rpc(name: string, args: Record<string, unknown>) {
   if (!res.ok) throw new Error(`${name} failed: ${res.status} ${await res.text()}`);
   const text = await res.text();
   return text ? JSON.parse(text) : null;
+}
+
+// claim_push knows the title of the artwork a notification is about, not that of
+// a second one. Without it the words are "… and 1 more".
+async function secondTitle(claim: Claim) {
+  const c = claim.type === "art_cheer" ? cheerOf(claim.preview) : null;
+  if (!c || c.pictures !== 2 || !c.second) return null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/mosaic_submissions?id=eq.${c.second}&select=art_title`, {
+      headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` },
+    });
+    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+    return (await res.json())?.[0]?.art_title ?? null;
+  } catch (e) {
+    console.error("artwork title error:", e);
+    return null;
+  }
 }
 
 // ---------- FCM HTTP v1 ----------
@@ -369,6 +453,7 @@ Deno.serve(async (req) => {
   catch (e) { console.error("claim_push error:", e); return new Response("claim failed", { status: 500 }); }
   if (!claim) return new Response(JSON.stringify({ sent: 0, reason: "nothing-to-send" }), { status: 200 });
 
+  claim.second = await secondTitle(claim);
   const unread = Number(claim.unread ?? 0);
   let webSent = 0, appSent = 0, dropped = 0;
 

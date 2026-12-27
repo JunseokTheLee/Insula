@@ -290,6 +290,17 @@ const T = {
   notifNewArtwork: '님이 새 작품을 올렸어요',
   notifNewMember: '님이 새로 가입했어요',
   notifNewArtist: '님이 작가로 가입했어요',
+  // The same words are in supabase/functions/push/index.ts (CHEER).
+  notifCheer: '응원',
+  notifCheerTitle: '〈{title}〉', notifCheerUntitled: '작가님 그림',
+  notifCheer1: '{t}의 색을 사람들이 {n}번 담아 갔어요. 그 색이 정원의 꽃이 되고 있어요.',
+  notifCheer2: '{t}의 색이 {n}번이나 누군가의 물감이 되었어요. 정원이 그 색으로 물들고 있어요.',
+  notifCheer3: '사람들이 {t}의 색을 {n}번 정원으로 가져갔어요. 그림을 나눠 주셔서 고마워요.',
+  notifCheer4: '{t}의 색으로 정원에 꽃이 피고 있어요. 벌써 {n}번째 발걸음이에요.',
+  notifCheer5: '{t} 앞에 {n}번이나 발걸음이 머물렀어요. 작가님의 그림을 응원합니다!',
+  notifCheerBoth: '{a}, {b} 두 작품', notifCheerAndMore: '{a} 외 {n}점', notifCheerAll: '작가님의 작품 {n}점',
+  notifCheerMany1: '{names}이 많은 사랑을 받았어요. 작가님의 색이 정원 곳곳에서 꽃이 되고 있어요.',
+  notifCheerMany2: '사람들이 {names} 앞에 머물며 색을 담아 갔어요. 작가님의 그림을 응원합니다!',
   // [/hall: live]
 
   // 그림 크게 보기 문구는 아래 두 줄 사이에

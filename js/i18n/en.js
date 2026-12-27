@@ -296,6 +296,17 @@ const T = {
   notifNewArtwork: 'uploaded a new artwork',
   notifNewMember: 'joined Weavo',
   notifNewArtist: 'joined Weavo as an artist',
+  // The same words are in supabase/functions/push/index.ts (CHEER).
+  notifCheer: 'Cheers',
+  notifCheerTitle: '“{title}”', notifCheerUntitled: 'your artwork',
+  notifCheer1: 'People have taken the colors of {t} with them {n} times. Those colors are turning into flowers in the garden.',
+  notifCheer2: 'The colors of {t} have become somebody’s paint {n} times. They are brightening up the garden.',
+  notifCheer3: 'People have carried the colors of {t} into the garden {n} times. Thank you for sharing your art.',
+  notifCheer4: 'Flowers are growing in the garden in the colors of {t}. People have come for them {n} times already.',
+  notifCheer5: 'People have stopped in front of {t} {n} times. We are cheering for your art!',
+  notifCheerBoth: '{a} and {b}', notifCheerAndMore: '{a} and {n} more', notifCheerAll: '{n} of your artworks',
+  notifCheerMany1: 'People have been loving {names}. Your colors are turning into flowers all over the garden.',
+  notifCheerMany2: 'People keep coming to {names} for the colors. We are cheering for your art!',
   // [/hall: live]
 
   // The large view: between the next two lines
