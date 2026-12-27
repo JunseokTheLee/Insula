@@ -97,10 +97,10 @@
 /* ================= the pads of the mini games ================= */
 /* Their button is one of those in the middle (.hall-can, css/hall.css), in the
    pad's own colour: wide enough for a game's name on two lines. */
-.hall-can .h-btn[data-slot="play"]{flex-basis:158px;}
-@media (max-width:380px) and (min-height:481px){ .hall-can .h-btn[data-slot="play"]{flex-basis:142px;} }
+.hall-can .h-btn[data-slot="play"]{flex-basis:124px;}
+@media (max-width:760px) and (min-height:481px){ .hall-can .h-btn[data-slot="play"]{flex-basis:112px;} }
 @media (max-height:480px){ .hall-can .h-btn[data-slot="play"]{flex-basis:auto;} }
-@media (max-height:480px) and (max-width:599px){ .hall-can .h-btn[data-slot="play"]{flex-basis:128px;} }
+@media (max-height:480px) and (max-width:599px){ .hall-can .h-btn[data-slot="play"]{flex-basis:112px;} }
 
 /* ================= picture fruits (js/hall-garden-fruits.js) ================= */
 .hallg-map.ripe{--more:60px;}        /* one button more below the map */

@@ -1297,7 +1297,7 @@
   // With the thing itself on it, and how many of them I have.
   function offer3(b, { n, key }) {
     if (n) {
-      const size = innerHeight <= 480 ? (innerWidth < 600 ? 30 : 38) : innerHeight <= 640 ? 46 : 60, face = key + size; if (b.dataset.face !== face) { b.dataset.face = face; b.firstElementChild.replaceWith(H.ui.item(key, size)); H.ui.sheet(b); }
+      const size = innerHeight <= 480 ? (innerWidth < 600 ? 25 : 28) : innerWidth <= 760 ? 34 : 40, face = key + size; if (b.dataset.face !== face) { b.dataset.face = face; b.firstElementChild.replaceWith(H.ui.item(key, size)); H.ui.sheet(b); }
       setText(b.lastElementChild, `×${n}`);
     }
     hide(b, !n);

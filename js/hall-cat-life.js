@@ -385,7 +385,7 @@
     function picture(have, no) {
       pale(b.treat, no);
       const badge0 = b.treat.lastElementChild; if (badge0.hidden !== !have.length) badge0.hidden = !have.length; if (!have.length) { if (b.treat.dataset.face !== '') { b.treat.dataset.face = ''; b.treat.firstElementChild.replaceWith(icon('cookie')); } return; }
-      const size = innerHeight <= 480 ? (innerWidth < 600 ? 30 : 38) : innerHeight <= 640 ? 46 : 60, key = have[0].key, f = key + size, n = `×${have.reduce((s, i) => s + i.n, 0)}`, badge = b.treat.lastElementChild;
+      const size = innerHeight <= 480 ? (innerWidth < 600 ? 25 : 28) : innerWidth <= 760 ? 34 : 40, key = have[0].key, f = key + size, n = `×${have.reduce((s, i) => s + i.n, 0)}`, badge = b.treat.lastElementChild;
       if (b.treat.dataset.face !== f) { b.treat.dataset.face = f; b.treat.firstElementChild.replaceWith(item(key, size)); H.ui.sheet(b.treat); } if (badge.textContent !== n) badge.textContent = n;
     }
     function tap(c) {

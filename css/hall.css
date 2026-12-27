@@ -110,23 +110,24 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
 .hall-acts{position:absolute;right:var(--h-edge-r);bottom:var(--h-bottom);transform:translateZ(0);}
 /* What can be done right here — have a snack, share one, stroke the cat, feed
    it — comes up below my doll, in the middle, where the eyes are: in a corner
-   it went unseen. Big stickers with the thing itself on them, up to three side
-   by side on a phone 360 wide. --over: how much is to be kept clear above them
+   it went unseen. Stickers with the thing itself on them, up to three side by
+   side on a phone 360 wide; half as large as they once were (2026-12-27, by the
+   user's wish: they covered too much): keep them small, but no words below 13px. --over: how much is to be kept clear above them
    for the line of advice (js/hall.js reads it, for the camera). */
 .hall-can{
   --over:46px;
-  position:absolute;left:var(--h-edge);right:var(--h-edge-r);bottom:calc(var(--h-bottom) + 6px);display:flex;justify-content:center;align-items:stretch;gap:16px;
+  position:absolute;left:var(--h-edge);right:var(--h-edge-r);bottom:calc(var(--h-bottom) + 6px);display:flex;justify-content:center;align-items:stretch;gap:13px;
   pointer-events:none;transform:translateZ(0);
 }
 .hall-can .h-btn{
-  pointer-events:auto;flex:0 1 122px;flex-direction:column;gap:5px;min-width:0;min-height:118px;padding:12px 8px 11px;border-radius:32px;
-  white-space:normal;word-break:keep-all;text-wrap:balance;font-size:calc(18px * var(--tx));line-height:1.15;will-change:transform;
-  box-shadow:0 0 0 4px var(--h-milk),0 7px 0 4px var(--lip),0 16px 26px 2px rgba(122,80,38,.26);
+  pointer-events:auto;flex:0 1 90px;flex-direction:column;gap:2px;min-width:0;min-height:76px;padding:7px 5px 6px;border-radius:23px;
+  white-space:normal;word-break:keep-all;text-wrap:balance;font-size:calc(14.5px * var(--tx));line-height:1.12;will-change:transform;
+  box-shadow:0 0 0 3px var(--h-milk),0 5px 0 3px var(--lip),0 11px 18px 1px rgba(122,80,38,.24);
   animation:hallUp .46s var(--h-spring) backwards;
 }
 /* Into the room of the artist whose picture hangs beside its door: whose it is
    on one line, however long the name, and how many there are below it. */
-.hall-can .h-btn[data-slot="room"]{--face:#ffcdb8;--lip:#eba487;flex-basis:146px;}
+.hall-can .h-btn[data-slot="room"]{--face:#ffcdb8;--lip:#eba487;flex-basis:118px;}
 .hall-into{display:flex;flex-direction:column;gap:2px;min-width:0;max-width:100%;} .hall-into small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.88em;color:var(--h-ink-2);}
 .hall-can .h-btn[data-slot="view"]{--face:#ffe39a;--lip:var(--h-butter-lip);} .hall-can .h-btn[data-slot="flower"]{--face:var(--h-pink);--lip:var(--h-pink-lip);}
 .hall-can .h-btn[data-slot="snack"]{--face:var(--h-mint);--lip:var(--h-mint-lip);}
@@ -140,10 +141,10 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
 .hall-can .h-btn[data-slot="cat"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
 /* The picture hops three times and then keeps still. */
 .hall-can .h-btn > :first-child{margin:0;will-change:transform;transform-origin:50% 100%;animation:hallHop 1.5s cubic-bezier(.3,0,.4,1) .5s 3;}
-.hall-can .hi{font-size:58px;}
-.hall-can .h-badge{position:absolute;top:-9px;right:-7px;min-width:30px;height:27px;font-size:calc(15px * var(--tx));}
-@media (hover:hover){ .hall-can .h-btn:hover{transform:translateY(-2px);box-shadow:0 0 0 4px var(--h-milk),0 9px 0 4px var(--lip),0 18px 28px 2px rgba(122,80,38,.26);} }
-.hall-can .h-btn:active{transform:translateY(5px);box-shadow:0 0 0 4px var(--h-milk),0 2px 0 4px var(--lip),0 8px 14px rgba(122,80,38,.26);}
+.hall-can .hi{font-size:40px;}
+.hall-can .h-badge{position:absolute;top:-8px;right:-7px;min-width:24px;height:21px;padding-inline:5px;font-size:calc(12.5px * var(--tx));}
+@media (hover:hover){ .hall-can .h-btn:hover{transform:translateY(-2px);box-shadow:0 0 0 3px var(--h-milk),0 7px 0 3px var(--lip),0 13px 20px 1px rgba(122,80,38,.24);} }
+.hall-can .h-btn:active{transform:translateY(4px);box-shadow:0 0 0 3px var(--h-milk),0 1px 0 3px var(--lip),0 6px 10px rgba(122,80,38,.24);}
 @keyframes hallUp{from{transform:translateY(26px) scale(.7);opacity:0;}60%{opacity:1;}}
 .hall-flower{--face:var(--h-pink);--lip:var(--h-pink-lip);width:78px;height:78px;font-size:52px;}
 .hall-flower.dim{--face:var(--h-milk);--lip:var(--h-lip);}
@@ -169,15 +170,15 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
 .hall-hint i{position:absolute;left:24px;right:24px;bottom:4px;height:4px;border-radius:4px;background:var(--h-coral);transform:scaleX(0);transform-origin:left;}
 /* While there are buttons in its place it only shows what is news, above them:
    what it says all the time is on the buttons. It fades before it moves. */
-.hall.can .hall-hint{bottom:calc(var(--h-bottom) + 150px);}
+.hall.can .hall-hint{bottom:calc(var(--h-bottom) + 112px);}
 .hall.can .hall-hint.quiet{opacity:0;transition:all 0s .2s,opacity .2s linear;}
 @media (max-width:760px) and (min-height:481px){
   /* A slim line right above the joystick, and gone again when it has been read. */
   .hall-hint{bottom:calc(var(--h-bottom) + 120px);max-width:calc(100vw - 28px);font-size:calc(13.5px * var(--tx));line-height:1.25;padding:6px 14px 5px;border-radius:16px;box-shadow:0 2px 0 var(--h-lip),0 4px 10px var(--h-fall);}
   .hall-hint i{left:14px;right:14px;bottom:2px;height:3px;}
   .hall-hint.idle{opacity:0;}
-  .hall-can{bottom:calc(var(--h-bottom) + 132px);gap:14px;} .hall-can .h-btn{flex-basis:106px;min-height:108px;font-size:calc(17px * var(--tx));} .hall-can .h-btn[data-slot="room"]{flex-basis:126px;}
-  .hall.can .hall-hint{bottom:calc(var(--h-bottom) + 264px);}
+  .hall-can{bottom:calc(var(--h-bottom) + 122px);gap:12px;} .hall-can .h-btn{flex-basis:80px;min-height:66px;padding:5px 4px 5px;border-radius:20px;font-size:calc(13.5px * var(--tx));} .hall-can .h-btn[data-slot="room"]{flex-basis:108px;}
+  .hall-can .hi{font-size:34px;} .hall.can .hall-hint{bottom:calc(var(--h-bottom) + 214px);}
 }
 /* On a phone it would lie over the doll there: between the joystick and the
    flower there is room for it. */
@@ -187,12 +188,8 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
 }
 /* Many phones are 360 wide: there it takes smaller words. */
 @media (min-width:350px) and (max-width:380px) and (min-height:481px){ .hall.can .hall-hint{padding:7px 9px 7px;font-size:calc(13px * var(--tx));} }
-/* On a small phone they would hide the cat they are about. */
-@media (min-height:481px) and (max-height:640px){
-  .hall-can .h-btn{min-height:88px;gap:2px;padding:8px 6px 7px;border-radius:26px;font-size:calc(16px * var(--tx));} .hall-can .hi{font-size:44px;}
-}
 /* Low, but not narrow: there is room for them between the joystick and the flower, and for the line right above them. */
-@media (min-width:481px) and (min-height:481px) and (max-height:640px){ .hall.can .hall-hint{bottom:calc(var(--h-bottom) + 124px);} }
+@media (min-width:481px) and (min-height:481px) and (max-height:640px){ .hall.can .hall-hint{bottom:calc(var(--h-bottom) + 112px);} }
 @media (min-width:481px) and (max-width:760px) and (min-height:481px) and (max-height:640px){
   .hall-can{--over:46px;left:calc(var(--h-edge) + 118px);right:calc(var(--h-edge-r) + 84px);bottom:calc(var(--h-bottom) + 6px);}
   .hall.can .hall-hint{left:50%;transform:translate3d(-50%,0,0);max-width:300px;}
@@ -244,17 +241,17 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
 @media (max-height:480px){
   .hall-stick{width:90px;height:90px;} .hall-knob{width:44px;height:44px;}
   .hall-flower{width:62px;height:62px;font-size:41px;}
-  .hall-can{bottom:calc(var(--h-bottom) + 4px);left:calc(var(--h-edge) + 98px);right:calc(var(--h-edge-r) + 70px);gap:14px;}
-  .hall-can .h-btn{flex:0 1 auto;flex-direction:row;gap:7px;min-height:52px;padding:3px 16px 2px 9px;font-size:calc(16px * var(--tx));text-align:left;}
+  .hall-can{bottom:calc(var(--h-bottom) + 4px);left:calc(var(--h-edge) + 98px);right:calc(var(--h-edge-r) + 70px);gap:12px;}
+  .hall-can .h-btn{flex:0 1 auto;flex-direction:row;gap:5px;min-height:42px;padding:2px 12px 1px 7px;border-radius:19px;font-size:calc(14px * var(--tx));text-align:left;}
   .hall-can .h-btn[data-slot="room"]{flex-basis:auto;} .hall-into{max-width:190px;gap:0;white-space:nowrap;}
-  .hall-can .hi{font-size:36px;} .hall.can .hall-hint{bottom:calc(var(--h-bottom) + 76px);}
+  .hall-can .hi{font-size:28px;} .hall.can .hall-hint{bottom:calc(var(--h-bottom) + 66px);}
   .hall-title{font-size:calc(16px * var(--tx));padding-inline:14px;} .hall-hint{bottom:var(--h-bottom);max-width:44vw;font-size:calc(13.5px * var(--tx));padding:8px 18px 7px;}
   .hall-ask{bottom:var(--h-bottom);} .hall-loading p,.hall-loading a{font-size:14px;margin-top:4px;} .hall-peek{width:180px;}
 }
 /* The narrowest of them: three in a row have no room for words beside the picture. */
 @media (max-width:599px) and (max-height:480px){
-  .hall-can{gap:12px;} .hall-can .h-btn{flex:0 1 92px;flex-direction:column;gap:0;padding:4px 5px 3px;border-radius:20px;font-size:calc(13.5px * var(--tx));line-height:1.1;text-align:center;}
-  .hall-can .h-btn[data-slot="room"]{flex-basis:124px;} .hall-into{max-width:100%;} .hall-can .hi{font-size:30px;}
+  .hall-can{gap:11px;} .hall-can .h-btn{flex:0 1 82px;flex-direction:column;gap:0;padding:3px 4px 2px;border-radius:17px;font-size:calc(13px * var(--tx));line-height:1.08;text-align:center;}
+  .hall-can .h-btn[data-slot="room"]{flex-basis:112px;} .hall-into{max-width:100%;} .hall-can .hi{font-size:25px;}
 }
 @media (prefers-reduced-motion:reduce){
   .hall *,.hall::after{transition:none!important;} .hall-ask,.hall-can *,.hall-peek .p,.hall-wave{animation:none!important;} .hall-bar i{animation:none;width:100%;opacity:.5;}
