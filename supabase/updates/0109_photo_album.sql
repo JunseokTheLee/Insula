@@ -82,6 +82,10 @@ alter table public.atelier_photos add column if not exists root_id  bigint;
 alter table public.atelier_photos add column if not exists taken_at timestamptz;
 alter table public.atelier_photos add column if not exists by_host  boolean not null default false;
 
+-- Who has given fruits, and how: columns of 0108, which hall_open_presents (§5) reads.
+alter table public.fruit_presents add column if not exists by_admin boolean not null default false;
+alter table public.fruit_presents add column if not exists by_near  boolean not null default false;
+
 -- ── 2. What a scene may be ──────────────────────────────────────────────
 -- A missing key is a no.
 create or replace function public.photos_on()
