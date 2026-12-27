@@ -84,6 +84,7 @@
 //                      there were any, they come now; &first=lost: and the first answer that says so never arrives
 //                      &fullcat: mine is out with me and has had all its treats; it takes &hungry=20 steps instead of 300 until it can have one more
 //                      (updates/0117_cat_hungry.sql); &nohungry: that has not been applied
+//                      &nonose: it scents no parcels (js/hall-cat-nose.js); otherwise from three tricks on: Hall.mockCat({ care: 10 }) is two of them, 20 three, 80 eight
 //                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied; &nocatphotos: 0107 has not been.
 //                      Hall.mockTreat('bot-1') and Hall.mockTreat('bot-1', null): a stroller here gives the cat of this atelier a treat, or strokes it
 //   ?mock&garden&activity    activity levels (js/hall-activity-data.js), on wherever there is a garden with fruits: I am on level 3 and 12 points are
@@ -344,6 +345,7 @@
     if (/^(small|mine|all)$/.test(how)) c = { ...fresh(how === 'small' ? 'white' : 'cheese'), treats: need(), pets: P.NEED.pets, trusted: true };
     if (how === 'mine') Object.assign(c, { name: 'nabi', care: 40, walks: 4, own: ['bell', 'tag', 'ribbon'], wear: { neck: 'bell' } });
     if (how === 'all') Object.assign(c, { name: 'nabi', care: 999, walks: 200, own: P.WEAR.map(w => w.key), wear: { neck: 'ribbon', head: 'beret', back: 'beewings' } });
+    if (params.has('nonose')) settings.catNose = false;
     settings.catHungrySteps = params.has('nohungry') ? 0 : Number(params.get('hungry')) || 300; if (c && params.has('fullcat')) { c.did.treats = num('catTreatsPerDay', P.DAY.treats, 1, 50); if (c.name) c.out = Date.now(); }
     // What 0107 puts on a polaroid: of my cat as it is now, and of what was asked only how it sits, inside the room.
     H.mockCatPhoto = (k, { w, d }) => {

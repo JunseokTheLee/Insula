@@ -16,6 +16,9 @@
 //   mates.play() -> bool    a game with it: one of its toys at home, else something of its own
 //   mates.mood(key)         one of MOODS · mates.arrived   where it was to lead me it is now · mates.apart   metres from me to it
 //   mates.stay(on)          I have pressed it: it does nothing of itself, and does not stroll off, until I leave it alone
+//   mates.task · mates.take(name) -> bool · mates.free(name)      who is moving it just now: 'walk' (js/hall-cat-walk.js shows a way), 'nose' (js/hall-cat-nose.js),
+//                           'fetch', or null. take: true, and it is mine to move until mates.task says another name: then hands off, lead(null) included
+//   mates.sniff({ x, z }) -> bool     its nose to the floor, then up toward there: on its own feet, when it is doing nothing else
 //   mates.host              the cat that lives in the atelier I am visiting, or null
 //   mates.still()           how the cats of the others are just now, for a photograph (as cats.still in js/hall-cat.js). One that is in somebody's
 //                           arms or on their lap sits where they are: they themselves are on no picture but their own
@@ -305,10 +308,10 @@
     // Ahead of me to where it wants to go: it waits when I fall behind, and walks with me when I would rather go elsewhere.
     function lead(m, o, dt) {
       const to = m.leads, d = dist(m, o), rest = dist(m, to); m.t += dt;
-      if (rest < 0.4) { to.there = true; }
+      if (rest < (to.firm ? 0.2 : 0.4)) { to.there = true; }
       if (to.astray) { if (d < 1.7 && o.still > 2.4) { to.astray = false; to.waits = 0; } else { tag(m, o, dt); return; } }
       if (to.there || to.waits || d > AHEAD) {
-        if (!to.waits) { to.waits = 0.001; m.path = null; m.v = 0; const q = o === me ? inSight(m, o) : null; if (q) { m.path = [q]; m.pace = 1.2; } } if (m.path) { m.doing = to.there ? 'there' : 'wait'; walk(m, dt); return; } to.waits += dt; m.doing = to.there ? 'there' : 'wait'; m.body.look(o.x, 0.7, o.z);
+        if (!to.waits) { to.waits = 0.001; m.path = null; m.v = 0; const q = o === me && !(to.there && to.firm) ? inSight(m, o) : null; if (q) { m.path = [q]; m.pace = 1.2; } } if (m.path) { m.doing = to.there ? 'there' : 'wait'; walk(m, dt); return; } to.waits += dt; m.doing = to.there ? 'there' : 'wait'; m.body.look(o.x, 0.7, o.z);
         if (to.waits < 1) { face(m, heading(m.x, m.z, o.x, o.z), dt, 3.4); return; } m.body.rest(to.waits > 2 ? 'sit' : 'stand');
         if (to.there) { if (d > LOST * 0.8) { to.there = false; to.astray = true; m.wait = null; } return; }
         if (d < AGAIN) { to.waits = 0; m.body.look(null); m.body.rest('stand'); } else if (to.waits > (d > AHEAD + 0.6 ? 6 : 11)) { to.astray = true; to.waits = 0; m.wait = null; }
@@ -443,7 +446,7 @@
       const f = forward(me.yaw), l = m.side; let to = null; for (const [a, s] of [[1.15, 0.55], [1.15, -0.55], [0.7, 0.7], [0.7, -0.7], [0.2, 0.75], [0.2, -0.75]]) { const q = { x: me.x + f.x * a - f.z * s * l, z: me.z + f.z * a + f.x * s * l }; if (isFree(q.x, q.z)) { to = q; break; } }
       if (!to) to = beside(m, me); m.x = to.x; m.y = 0; m.z = to.z; m.yaw = heading(m.x, m.z, me.x, me.z); m.v = 0; m.pop = 1; plan0(m); m.whim = Math.max(m.whim, 6); if (m.body) { m.body.stop(); m.body.rest('stand'); write(m); }
     }
-    function leave() { again = !!mine && !!mine.nest && !mine.nest.back && mine.nest.which === 'arms'; if (mine && mine.nest) letGo(mine); for (const m of [...others.values(), ...hosts.values()]) away(m); others.clear(); hosts.clear(); if (mine && mine.meal) { mine.meal.model.removeFromParent(); mine.meal = null; mine.eating = false; } if (mine) { drop(mine); mine.pet = null; if (mine.body) mine.body.stop(); } room = null; list = []; }
+    function leave() { again = !!mine && !!mine.nest && !mine.nest.back && mine.nest.which === 'arms'; if (mine && mine.nest) letGo(mine); for (const m of [...others.values(), ...hosts.values()]) away(m); others.clear(); hosts.clear(); if (mine && mine.meal) { mine.meal.model.removeFromParent(); mine.meal = null; mine.eating = false; } if (mine) { drop(mine); mine.pet = null; if (mine.body) mine.body.stop(); } room = null; list = []; task = null; }
     function of(id, cat) {
       if (!room) return; const old = others.get(id); if (!cat || hosts.has(id)) { if (old) { away(old); others.delete(id); } return; }
       if (old && old.cat === cat) return; if (old && old.cat.kind === cat.kind) { old.cat = cat; dress(old); return; } if (old) away(old);
@@ -508,7 +511,18 @@
       return trick(any(['butterfly', 'roll', ...['fetch', 'jump', 'spin'].filter(k => learnt(m, k))]));
     }
 
+    // One of them at a time: a walk before its nose, its nose before what it fetches.
+    const RANK = ['fetch', 'nose', 'walk']; let task = null;
+    const doing = () => { const w = h.walks && h.walks(); return w && w.state ? 'walk' : task; };
+    function take(name) { const now = doing(); if (now && RANK.indexOf(now) > RANK.indexOf(name)) return false; task = name; return true; }
+    function free(name) { if (task === name) task = null; }
+    function sniff(to) {
+      const m = ready(); if (!m || m.nest || m.meal || m.pet || m.steps.length || m.body.busy || atHome(m) || !at(me)) return false;
+      plan(m, 'show', [{ play: 'sniff', at: () => ({ x: to.x, y: 0.15, z: to.z }) }]); return true;
+    }
+
     return {
+      get task() { return doing(); }, take, free, sniff,
       get mine() { return mine && mine.body && !mine.bye ? mine : null; }, get here() { return list; }, get c() { return own ? P.write(own) : undefined; }, get held() { return mine && mine.nest && !mine.nest.back ? mine.nest.which : null; },
       get busy() { return list.some(m => m.v > 0.05 || !!m.nest || !!m.meal || (m.body && m.body.busy) || m.pop < 1); }, get apart() { return mine && mine.body ? dist(mine, me) : Infinity; }, get arrived() { return !!(mine && mine.leads && mine.leads.there); },
       get host() { for (const m of hosts.values()) if (m.body && atHome(m)) return m; return null; }, brought, strokes: (owner, o = me) => palm(homely(owner), o),
@@ -517,7 +531,7 @@
         return o === me ? null : { kind: m.cat.kind, pose: 'sit', x: o.x, y: o.seat ? H.SEAT_Y : 0, z: o.z, yaw: o.yaw, wear };
       }).filter(Boolean),
       set, others: of, heard, tapped, enter, leave, update, call, trick, pet, feed, play, put: down, near: () => !!ready() && dist(mine, me) < NEAR, stay, mood(key) { const m = ready(); if (m) m.body.mood(key); },
-      lead(to) { if (!mine) return; const l = mine.leads; if (!to) { mine.leads = null; mine.wait = null; mine.path = null; return; } if (l && Math.hypot(l.x - to.x, l.z - to.z) < 0.05) return; const q = keep(to.x, to.z); mine.leads = { x: q.x, z: q.z, there: false, waits: 0, astray: false }; if (mine.steps.length && mine.doing !== 'call') drop(mine); mine.path = null; },
+      lead(to) { if (!mine) return; const l = mine.leads; if (!to) { mine.leads = null; mine.wait = null; if (!mine.pet && !mine.steps.length) mine.path = null; return; } if (l && Math.hypot(l.x - to.x, l.z - to.z) < 0.05) return; const q = keep(to.x, to.z); mine.leads = { x: q.x, z: q.z, firm: !!to.firm, there: false, waits: 0, astray: false }; if (mine.steps.length && mine.doing !== 'call') drop(mine); mine.path = null; },
       home() { home = null; },
       get debug() { return { others, hosts, get own() { return own; }, get home() { return home; }, whim(key) { if (mine) { if (key) show(mine, me, key, { own: true, other: nextCat(mine, me) }); else mine.whim = 0; } }, clear, isFree, root, live: (m, what) => live(m, me, what) }; },
     };

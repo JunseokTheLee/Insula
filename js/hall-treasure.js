@@ -194,7 +194,7 @@
       update, tell: show,
       enter() { shut = false; if (quest) { quest.next = Math.max(quest.next, now() + FIRST); quest.from = null; } },
       leave() { shut = true; gone(); until = 0; card.classList.remove('on'); },
-      get busy() { return !!here && (here.going !== 0 || here.t < 0.6 || here.near > 0.02); }, get here() { return here && { x: here.x, z: here.z }; }, places,
+      get busy() { return !!here && (here.going !== 0 || here.t < 0.6 || here.near > 0.02); }, get here() { return here && { x: here.x, z: here.z, open: here.going !== 0 }; }, places,
     };
   }
 })(window.Hall);

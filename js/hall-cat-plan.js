@@ -53,6 +53,7 @@
 //   Hall.cats       hall-cat.js         the cats out of doors (wild). While the option is off: the hall's cats, as ever
 //   Hall.catMate    hall-cat-mate.js    a cat that belongs to somebody: at home in an atelier, and beside or ahead of its owner; others' cats, too
 //   Hall.catWalk    hall-cat-walk.js    walks: the courses, the paw prints, the events, what has been seen
+//   Hall.catNose    hall-cat-nose.js    a cat that has learnt NOSE.from tricks scents the parcels of js/hall-treasure.js and goes ahead to them
 //   Hall.catLife    hall-cat-life.js    the visitor's side: card, buttons, finding, naming, bubble, what it has learnt, dressing
 //
 // Hall.catBody.create({ THREE, kind }) -> body           one skinned mesh and a soft shadow; at most 2 draw calls
@@ -81,7 +82,7 @@
 //
 // THE SCREENS are made once by js/hall.js, each with the same h (as the village's and the atelier's), and are left out if the file or the option is not there:
 //   h = { THREE, world, actors, sound, settings, reduced, stage, mount, row, hide, sure, say, ask, walk, goTo, anyOpen, cover, uncover, member, look, wear, moving(), ready(), room(), rooms(),
-//         garden(), atelier(), village(), net(), cats(), mates(), walks(), life() }        the last ones are functions, for they may come after one another; ready(): nothing else goes on
+//         garden(), atelier(), village(), net(), cats(), mates(), walks(), life(), treasure(), quiet() }        the last ones are functions, for they may come after one another; quiet(): no guide, no snack, no door just now
 //   each has enter(room, last) · leave() · update(dt, now) · isOpen · close(), whichever it needs; only js/hall.js calls them
 //
 // Hall.cats.create({ THREE, rooms, world, wild: true }) -> cats       as in js/hall-cat.js (here, nearest, feed, pet, sitsOn, onSound), and
@@ -103,8 +104,9 @@
 // Hall.catMate.create(h) -> mates
 //   mates.mine                     { body, x, z, yaw, doing } or null; mates.set(cat | null), mates.others(id, Cat | null)
 //   mates.enter(room) · mates.leave() · mates.update(dt, now)
-//   mates.lead({ x, z } | null)    go ahead to there (js/hall-cat-walk.js); null: beside me. mates.call() · mates.trick(key) · mates.near() -> bool
+//   mates.lead({ x, z, firm } | null)    go ahead to there (js/hall-cat-walk.js; firm: to that very spot, even where my doll hides it); null: beside me. mates.call() · mates.trick(key) · mates.near() -> bool
 //   mates.pet({ x, z, at, who }) · mates.feed({ key, x, z, at })     my own cat stroked and fed: the same answers as cats.pet and cats.feed of js/hall-cat.js, null when it cannot
+//   mates.task · mates.take(name) · mates.free(name)      who moves it just now: 'walk' before 'nose' before 'fetch', or null
 //   mates.home(state)              what stands in the atelier it lives in: it uses it by itself
 //
 // Hall.catData       every function resolves, none rejects; nothing is asked while the option is off or the SQL missing
@@ -142,11 +144,11 @@
 // while their cat is out (write, read). Each browser works out where it walks from its owner's way, so it is near them everywhere but not always on the
 // same spot. Only a trick is a message ({ type: 'mate', do: key }, one, within my share). Everything that comes in is checked against the lists here.
 //
-// SITE OPTIONS   catsEnabled · catWalksEnabled · catWearEnabled false (the SQL switches them on) · catTreats 5 · catTreatsPerDay 3 · catWalkGifts 2 · catFirstTreats 0 (the SQL: 3) · catHungrySteps 0 (the SQL: 300)
+// SITE OPTIONS   catNose true (no SQL) · catsEnabled · catWalksEnabled · catWearEnabled false (the SQL switches them on) · catTreats 5 · catTreatsPerDay 3 · catWalkGifts 2 · catFirstTreats 0 (the SQL: 3) · catHungrySteps 0 (the SQL: 300)
 //
 // TRYING IT OUT   ?mock&garden: no cat yet; &cat=new (none, and no treats: the first one brings some) · &first with any other &cat (it was claimed before there were any) · &cat=wild (claimed, one treat to go) · &cat=small (trusts me, the atelier too small) · &cat=mine · &cat=all (every trick, everything to wear) ·
 //                 &fullcat (mine is out with me and full) · &hungry=20 (so many steps instead of 300) · &nohungry (without 0117) ·
-//                 &course=<key> (that one is proposed, at once) · &nocats (the option is off)
+//                 &course=<key> (that one is proposed, at once) · &nonose (it scents nothing) · &nocats (the option is off)
 "use strict";
 (function (H) {
   // How they are, and what they do more often of themselves than others.
@@ -206,6 +208,8 @@
     ['picasso', '피카소', 'Picasso'], ['monet', '모네', 'Monet'], ['palette', '팔레트', 'Palette'], ['crayon', '크레용', 'Crayon'],
   ].map(([key, ko, en]) => Object.freeze({ key, name: [ko, en] }));
   const NEED = Object.freeze({ treats: 5, pets: 2 }), ROOM = Object.freeze({ level: 2 }), DAY = Object.freeze({ treats: 3, pets: 1, plays: 2, walks: 3, gifts: 2 }), WALK = 60, STEPS = Object.freeze({ second: 1.9, metre: 1.64 }), FAR = 14, STICKER = 2.6;
+  // Scenting the little parcels (js/hall-cat-nose.js): from how many tricks on it does so, from how many it knows the very place, and so many metres before it the others stop.
+  const NOSE = Object.freeze({ from: 3, sure: 8, short: 2.5 });
   // STEPS: how many the doll takes in a second of walking, and how many more for each metre (js/hall-doll.js, stride: two steps a turn).
   // 5.8 a second at H.WALK, 8.1 at H.RUN; updates/0117_cat_hungry.sql reckons with 9 at most.
   const by = list => new Map(list.map(k => [k.key, k])), kinds = by(KINDS), tricks = by(TRICKS), names = by(NAMES), wears = by(WEAR), characters = by(CHARACTERS), courses = by(COURSES);
@@ -223,6 +227,6 @@
     const name = names.has(cat.name) ? cat.name : '', worn = ['neck', 'head', 'back'].map(p => cat.wear && cat.wear[p]).filter(k => wears.has(k)).join('-');
     return cat.kind + (name || worn ? '.' + name : '') + (worn ? '.' + worn : '');
   }
-  H.catPlan = Object.freeze({ CHARACTERS, KINDS, TRICKS, MOODS, COURSES, EVENTS, NAMES, WEAR, THINGS, GIFTS, NEED, ROOM, DAY, WALK, STEPS, FAR, STICKER,
+  H.catPlan = Object.freeze({ CHARACTERS, KINDS, TRICKS, MOODS, COURSES, EVENTS, NAMES, WEAR, THINGS, GIFTS, NEED, ROOM, DAY, WALK, STEPS, FAR, STICKER, NOSE,
     kind: k => kinds.get(k) || null, trick: k => tricks.get(k) || null, name: k => names.get(k) || null, wear: k => wears.get(k) || null, character: k => characters.get(k) || null, course: k => courses.get(k) || null, say, trust, read, write });
 })(window.Hall = window.Hall || {});
