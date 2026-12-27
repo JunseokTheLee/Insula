@@ -30,6 +30,8 @@
 //                                  away early. One that rests stays as it is; one that is up and about comes to
 //                                  them. Or null: that cat is eating, or not near them
 //   cats.sitsOn(seatId)            a cat is on that seat or about to jump up: no place for a person
+//   cats.still()                   how all of them in this room are just now, for a photograph (js/hall-atelier-photo.js), also those I do not
+//                                  see from here: [{ kind, pose, x, y, z, yaw, wear }], kind and pose as in js/hall-cat-body.js (posed)
 //   cats.onSound = (name, cat) => {}    'meow' it has seen the treat, or comes to be stroked · 'catEat' a bite ·
 //                                  'purr' after the last, and under a hand
 //   cats.dispose()
@@ -593,11 +595,18 @@
       if (!zone) settle(); const c = all.find(k => k.kind === kind); if (!c || gone(c)) return null; const t = Date.now() / 1000, p = c.zone === zone && Math.abs(t - last) < 1 ? c.at : now(c, t); return { zone: c.zone, x: p.x, z: p.z };
     }
     function nearest(x, z) { let cat = null, d = Infinity; for (const c of cats.here) { const e = Math.hypot(c.x - x, c.z - z); if (e < d) { d = e; cat = c; } } return cat ? { cat, d } : null; }
+    // One that nobody sees has only its plan to go by.
+    function still() {
+      if (!zone || last < 0) return []; return all.filter(c => c.zone === zone && !gone(c)).map(c => {
+        if (c.body && c.seen) return { kind: c.kind, pose: c.body.still, ...c.body.at, wear: {} };
+        const s = stepAt(active(c, last), last), p = placed(s, last - s.from); return { kind: c.kind, pose: s.kind === 'rest' ? s.how : s.kind === 'walk' ? 'walk' : s.kind === 'hop' ? 'leap' : 'stand', x: p.x, y: p.y, z: p.z, yaw: p.yaw, wear: {} };
+      });
+    }
     // From a moment before it jumps up until it is down again.
     function sitsOn(id) { if (zone && last >= 0) for (const c of all) if (c.zone === zone && !gone(c)) for (const t of [last, last + 4]) if (stepAt(c.script && t < c.script.end ? c.script : spell(c, cellAt(c, t)), t).seat === id) return true; return false; }
     settle();
     const cats = {
-      root, here: [], onSound: null, enter, update, nearest, feed, pet, sitsOn, mine, where,
+      root, here: [], onSound: null, enter, update, nearest, feed, pet, sitsOn, still, mine, where,
       dispose() { enter(null); for (const c of all) if (c.body) { c.body.dispose(); c.body = null; } H.dispose(root); },
     };
     if (H.isLocal) cats.debug = { all, spell, cellAt, cellFrom, placeOf, placed, stepAt, landOf, active, now };       // for trying things out on one's own computer
@@ -1108,10 +1117,12 @@
       drawHearts(t); took = t - last; last = t;
     }
     function nearest(x, z) { let cat = null, d = Infinity; for (const c of cats.here) { const e = Math.hypot(c.x - x, c.z - z); if (e < d) { d = e; cat = c; } } return cat ? { cat, d } : null; }
+    const SHOWS = { sleep: 'curl', hop: 'leap' };
+    const still = () => all.filter(c => room && c.body && c.body.group.visible && cats.here.includes(c.out)).map(c => ({ kind: 'hall' + c.id % COATS.length, pose: SHOWS[c.out.state] || c.out.state, ...c.at, wear: {} }));
     // From a moment before it jumps up until it is down again.
     function sitsOn(id) { if (room && last >= 0) for (const c of all) for (const t of [last, last + 4]) { const sc = active(c, t); if (sc && stepAt(sc, t).seat === id) return true; } return false; }
     const cats = {
-      root, here: [], onSound: null, enter, update, nearest, feed, pet, sitsOn,
+      root, here: [], onSound: null, enter, update, nearest, feed, pet, sitsOn, still,
       dispose() { enter(null); for (const c of all) if (c.body) { c.body.mesh.skeleton.dispose(); H.dispose(c.body.group); c.body = null; } if (hearts) { hearts.dispose(); hearts = null; } H.dispose(root); },
     };
     return cats;

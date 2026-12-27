@@ -950,6 +950,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   catGuestTreats: false,
   // …and 0107_cat_photos.sql this: my cat on the polaroids of me, when it is with me.
   catPhotos: false,
+  // …and 0112_photo_cats.sql this: whichever other cats are there, on photos taken in ateliers too. (Anywhere else they need no SQL.)
+  atelierPhotoCats: false,
   catTreats: 5,
   catTreatsPerDay: 3,
   catWalkGifts: 2,

@@ -129,7 +129,7 @@
     }
     // One for all rooms, from the start, when photos can be kept (js/hall-photo-plan.js); else made in the first atelier.
     function theCamera() {
-      if (!photo && H.atelierPhoto) photo = guard(() => H.atelierPhoto.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, look: h.look, paint: h.paint, pet: h.pet, art: h.art, took: h.took, member: h.member, askSignIn: () => h.ask(here ? 'polaroid' : 'album') }));
+      if (!photo && H.atelierPhoto) photo = guard(() => H.atelierPhoto.create({ THREE, stage, mount, world, actors, settings, sound, say, data: D, reduced, cover, uncover, look: h.look, paint: h.paint, pet: h.pet, cats: h.cats, art: h.art, took: h.took, member: h.member, askSignIn: () => h.ask(here ? 'polaroid' : 'album') }));
     }
     // Made when it is wanted first: in my atelier, or in my yard (Hall.atelierShop.store).
     function theShop() {

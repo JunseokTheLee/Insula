@@ -7,7 +7,8 @@
 //
 //   Hall.backdrop.live({ THREE, world }) -> stage          the room that stands, borrowed: nothing of it is made twice
 //   Hall.backdrop.create({ THREE, renderer }) -> stage     one of its own: await stage.put(place) -> true, or false: no such place
-//   Hall.backdrop.note(world, camera) -> place             what `camera` sees now; null in an atelier (that has its own way)
+//   Hall.backdrop.note(world, camera, cats) -> place       what `camera` sees now; null in an atelier (that has its own way). cats: those that
+//                                                          are there, as js/hall-atelier-still.js writes them, the nearest first
 //   Hall.backdrop.clean(place) -> place | null
 //
 // ONE WAY OF DRAWING. live and create differ in where the room comes from and
@@ -28,6 +29,7 @@
 // numbers, true, false, null and short keys; metres and seconds. What is
 // further away than the rest is left out first.
 //   all       kind · sky: [dusk, night, stars, rain, bow, petals, lamps, tint r, g, b, how far rain and petals have fallen] | null ·
+//             cats: [[…], …], the cats of others that happened to be there: read and drawn by js/hall-atelier-still.js, not here ·
 //             fl: [[work id, how many flowers], …] · fc: the flowers' clock · ship: the boats, 13 numbers
 //   'hall'    a: an artist's room · s: what everything follows from that looks as if it were by chance ·
 //             b: [W, D, artists' doors in the far wall, words, gate, rows, columns, pictures a side, pictures on them] ·
@@ -74,7 +76,8 @@
 
   // ==================== what is there ====================
   const AROUND = { flower: [0.5, 0.3], bush: [1.1, 0.5], tree: [2.3, 1.6], big: [3.6, 2.4] };        // a plant as a ball: how large, how high above the ground
-  function note(world, camera) {
+  const SURE = 4;                        // so many cats come before the plants and houses furthest away, the others only if there is room
+  function note(world, camera, cats = []) {
     const p = world.photo && world.photo.plan, room = world.room; if (!p || !room || !['main', 'artist', 'garden'].includes(room.kind)) return null;
     const sees = eyeOf(camera), at = camera.position, s = world.sky, air = p.sky && p.sky.air, calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const place = { kind: room.village ? 'village' : room.kind === 'garden' ? 'garden' : 'hall' }, more = [];          // more: what may be left out, { d: how far, … }
@@ -85,8 +88,12 @@
       place.fl = world.arts.filter(a => flowers.total(a.work.id) > 0 && sees(a.x, 0.2, a.z, 1.4) !== null).map(a => [a.work.id, Math.min(9999, flowers.total(a.work.id))]).slice(0, 40);
       place.fc = cm(Math.max(3, flowers.clock));
     }
+    if (cats.length) place.cats = cats.slice(0, SURE);
     if (place.kind === 'hall') hall(); else outdoors();
-    return within();
+    within(); const long = () => JSON.stringify(place).length > B.PLACE_BYTES - 40;
+    for (const c of cats.slice(SURE)) { place.cats.push(c); if (long()) { place.cats.pop(); break; } }
+    while (place.cats && long()) { place.cats.pop(); if (!place.cats.length) delete place.cats; }         // (the photo comes first)
+    return place;
 
     function hall() {
       const { b } = p, doors = [], windows = world.photo.windows;

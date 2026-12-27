@@ -407,7 +407,7 @@ const T = {
   hallGuideAgain: '전시장 편 다시 하기', hallGuideAgainGarden: '정원 편 다시 하기',
   // [/hall: being shown around]
   // [atelier photo] js/hall-atelier-photo.js
-  atelierPhotoTake: '사진 찍기', atelierPhotoPoses: '자세 고르기', atelierPhotoCat: '고양이와 함께', atelierPose_stand: '서기', atelierPose_wave: '손 흔들기', atelierPose_cheer: '만세', atelierPose_shy: '수줍게', atelierPose_sit: '앉기',
+  atelierPhotoTake: '사진 찍기', atelierPhotoPoses: '자세 고르기', atelierPhotoCat: '내 고양이도', atelierPose_stand: '서기', atelierPose_wave: '손 흔들기', atelierPose_cheer: '만세', atelierPose_shy: '수줍게', atelierPose_sit: '앉기',
   atelierPhotoShutter: '찰칵, 찍기', atelierPhotoNear: '가까이', atelierPhotoFar: '멀리', atelierPhotoHang: '벽에 걸기', atelierPhotoAgain: '다시 찍기', atelierPhotoStop: '그만두기',
   atelierPhotoTell: '벽에 걸면 이 방에 오는 사람들에게 내 이름과 날짜가 보여요.', atelierPhotoHanging: '벽에 걸고 있어요…', atelierPhotoHung: '사진을 벽에 걸었어요',
   cameraButton: '사진 찍기', cameraWalk: '멈춰 서면 사진을 찍을 수 있어요', cameraBusy: '하던 일을 마치면 사진을 찍을 수 있어요',
