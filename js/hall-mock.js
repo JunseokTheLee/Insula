@@ -70,7 +70,7 @@
 //                      Hall.mockMate('bot-1', 'spin') makes that one's do a trick. Nothing is kept: a new page begins anew
 //                      &cat=new: no cat and no treats for one, my first will bring some (updates/0102_cat_first_treats.sql); &cat=wild&first: I had one before
 //                      there were any, they come now; &first=lost: and the first answer that says so never arrives
-//                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied.
+//                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied; &nocatphotos: 0106 has not been.
 //                      Hall.mockTreat('bot-1') and Hall.mockTreat('bot-1', null): a stroller here gives the cat of this atelier a treat, or strokes it
 //   ?mock&garden&activity    activity levels (js/hall-activity-data.js), on wherever there is a garden with fruits: I am on level 3 and 12 points are
 //                      missing; =up: seconds after I have come in I rise. &noactivity: there are none; &new: level 1. window.Hall.mockPoints(60)
@@ -95,7 +95,7 @@
     const ateliers = !!H.atelierPlan && (params.has('atelier') || (settings.gardenEnabled && !params.has('novillage')) || /^atelier/.test(params.get('room') || ''));
     settings.villageEnabled = H.mockLots = !!settings.gardenEnabled && ateliers && !!H.village && !params.has('nolots');
     settings.yardEnabled = H.mockYards = !!H.mockLots && !!H.yard && !params.has('noyard');
-    settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats'); settings.catGuestTreats = settings.catsEnabled && !params.has('nocatguest');
+    settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats'); settings.catGuestTreats = settings.catsEnabled && !params.has('nocatguest'); settings.catPhotos = settings.catsEnabled && !params.has('nocatphotos');
     if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
     settings.activityEnabled = H.mockActivity = !!settings.gardenFruitEnabled && !params.has('noactivity'); if (H.mockActivity) startActivity(params, () => me.id, fresh);
     if (ateliers) {
@@ -309,6 +309,11 @@
     if (/^(small|mine|all)$/.test(how)) c = { ...fresh(how === 'small' ? 'white' : 'cheese'), treats: need(), pets: P.NEED.pets, trusted: true };
     if (how === 'mine') Object.assign(c, { name: 'nabi', care: 40, walks: 4, own: ['bell', 'tag', 'ribbon'], wear: { neck: 'bell' } });
     if (how === 'all') Object.assign(c, { name: 'nabi', care: 999, walks: 200, own: P.WEAR.map(w => w.key), wear: { neck: 'ribbon', head: 'beret', back: 'beewings' } });
+    // What 0106 puts on a polaroid: of my cat as it is now, and of what was asked only how it sits, inside the room.
+    H.mockCatPhoto = (k, { w, d }) => {
+      if (!settings.catPhotos || !c || !c.name || !k || typeof k !== 'object' || !['sit', 'stand', 'held'].includes(k.pose)) return null; const it = { kind: c.kind, wear: { ...c.wear }, pose: k.pose }; if (k.pose === 'held') return it;
+      const n = v => typeof v === 'number' && Number.isFinite(v), r = v => Math.round(v * 1000) / 1000; return n(k.x) && n(k.z) && n(k.yaw) && k.x >= 0 && k.x <= w && k.z >= 0 && k.z <= d && Math.abs(k.yaw) <= 7 ? { ...it, x: r(k.x), z: r(k.z), yaw: r(k.yaw) } : null;
+    };
     H.mockCat = o => { if (c) Object.assign(c, o); return c; };
     H.mockMate = (from, key) => H.mockAct(from, { type: 'mate', do: key });
     H.mockTreat = (from, key = 'cat_fish') => { const r = window.__hall.room; H.mockAct(from, { type: key ? 'cat' : 'pet', cat: r.mine ? myId() : r.owner.id, key, at: Date.now() }); };

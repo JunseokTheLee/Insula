@@ -98,6 +98,8 @@
 //                    above it has setLook (at once), setPaint, update and dispose; and
 //   doll.pose(name, { seat, now })    'stand' 'wave' 'cheer' 'shy' 'sit' (H.atelierPlan.POSES); seat: height of the chair
 //                    it is on, or 0: then 'sit' is on the floor. A new one is taken up in 0.28 s, or now
+//   doll.cradle(which), doll.nest(which)    as above; say cradle before pose. With a cat in its arms it waves with one
+//                    hand only and jumps with both round the cat; one on its lap leaves the hands free for that
 //   doll.ready()     Promise: its patchwork can be seen
 // Hall.doll.portrait({ THREE, renderer, look, paint, size }) -> Promise<Blob>      paint: { of } as for setPaint, of look.colors if it names none
 //                    a square JPEG of the whole doll, from its feet to the tip of its hat, for the
@@ -1309,10 +1311,17 @@
     function hold4photo(dt) {
       const chair = stance.seat > 0, low = chair ? 1 : 0; Object.assign(P, REST);
       sit = chair || stance.name === 'sit' ? 1 : 0; seatY = chair ? stance.seat : RIG.body.bottom; walk = run = airy = bouncy = tubby = jump = 0;
-      if (sit) sitting(1); POSED[stance.name](low);
+      if (sit) sitting(1); POSED[stance.name](low); if (nestling) nursing(stance.name);
       if (stance.k < 1) { stance.k = Math.min(1, stance.k + dt / 0.28); const k = smooth(stance.k); for (const q in P) P[q] = lerp(stance.from[q], P[q], k); }
       stance.at = { ...P }; body(0); if (!chair) shadow.position.y = K.shadow.position.y;
       face(); limbs(); bone.tail.position.x = 0; bone.tail.rotation.set(0, 0, 0); dye.update(dt); cloth.update(dt); shine.value.set(0, 0);
+    }
+
+    // The same, with a cat: the hands it takes to hold one, or to lay on it.
+    function nursing(name) {
+      const free = { ...P }, lap = nestling === 'lap', up = name === 'cheer' && lap; if (up) return;
+      cuddle(1); if (name !== 'wave') return;
+      for (const q of ['rx', 'ry', 'rz', 'erx', 'ery', 'erz']) P[q] = free[q];
     }
 
     // ---- every frame ----
@@ -1396,7 +1405,7 @@
     // A cat in its arms lies across its chest, a hand under it at either end; asleep on its lap it has a hand on its back.
     const NEST = { arms: { y: 0.262, z: -0.425 }, lap: { y: 0.262, z: -0.430 } }, seat = new THREE.Vector3();
     function cuddle(k) {
-      if (wasNest === 'lap') { const s = Math.sin(t * 1.5) * (CALM ? 0.2 : 1); left(k, -0.225, 0.345, -0.360); right(k, 0.150 + 0.050 * s, 0.440 + 0.010 * Math.cos(t * 3), -0.395); P.bow += 0.10 * k; P.look -= 0.05 * s * k; return; }
+      if (wasNest === 'lap') { const s = stance ? 0 : Math.sin(t * 1.5) * (CALM ? 0.2 : 1); left(k, -0.225, 0.345, -0.360); right(k, 0.150 + 0.050 * s, 0.440 + (stance ? 0 : 0.010 * Math.cos(t * 3)), -0.395); P.bow += 0.10 * k; P.look -= 0.05 * s * k; return; }
       P.lean -= 0.055 * k; hands(k, 0.190, 0.292, -0.450); elbows(k, 0.035, -0.01, 0); P.bow += 0.05 * k * (1 - walk);
     }
     function nest(which, out = {}) {

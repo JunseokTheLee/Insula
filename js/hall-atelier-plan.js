@@ -141,8 +141,9 @@
 //
 // SCENE: what a polaroid is. NEVER A PICTURE FILE: only what stood where, drawn again by every browser, so that
 // nothing but the hall itself can be seen on one, and it takes next to no room.
-//   { v: 1, look: { colors, head, … back (H.WEAR), skin, patches, flower, paint }, pose, x, z, yaw, camera: { x, y, z, tx, ty, tz },
-//     room: { level, wall, floor, things } }      everything checked by the database when it is made AND by H.atelierPlan.clean
+//   { v: 1, look: { colors, head, … back (H.WEAR), skin, patches, flower, paint }, pose, x, z, yaw, cat, camera: { x, y, z, tx, ty, tz },
+//     room: { level, wall, floor, things } }      cat (0106), only when their own cat was with them: { pose: one of CAT_POSES, kind,
+//     wear: { neck, head, back }, x, z, yaw }, 'held' without the last three; the browser sends no more than pose, x, z, yaw. Everything checked by the database when it is made AND by H.atelierPlan.clean
 //   when it is drawn (other people wrote it). Name and date below the picture come from the row, as text.
 //
 // SITE OPTIONS (js/common.js, admin page)    atelierEnabled false · atelierPhotos true · atelierVillage false (0078 switches it on) · atelierLetters false (0085)
@@ -162,7 +163,7 @@
   const H_WALL = 3.2, DOOR = Object.freeze({ w: 1.2, h: 2.1, from: 0.95 });       // from: the door's middle, metres from the LEFT end of the near wall
   const MOST_THINGS = 60, SAME = 6;            // things up at once; of one kind owned at most
   const WALL_PHOTOS = 12, ALBUM = 60;
-  const POSES = Object.freeze(['stand', 'wave', 'cheer', 'shy', 'sit']);
+  const POSES = Object.freeze(['stand', 'wave', 'cheer', 'shy', 'sit']), CAT_POSES = Object.freeze(['sit', 'stand', 'held']);
   const ID = /^atelier-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|mock-[a-z0-9]+|bot-\d+)$/;
 
   const levelOf = most => { let n = 1; LEVELS.forEach((l, i) => { if (most >= l.most) n = i + 1; }); return n; };
@@ -186,5 +187,5 @@
     return { level, most: Math.max(0, s.most | 0), wall: surface(s.wall, 'paper', 'paper_cream'), floor: surface(s.floor, 'boards', 'boards_oak'), things, who: ['all', 'follow', 'me'].includes(s.who) ? s.who : null };
   }
 
-  H.atelierPlan = Object.freeze({ LEVELS, H_WALL, DOOR, MOST_THINGS, SAME, WALL_PHOTOS, ALBUM, POSES, levelOf, size, next, toWorld, toRoom, roomId, ownerOf, clean });
+  H.atelierPlan = Object.freeze({ LEVELS, H_WALL, DOOR, MOST_THINGS, SAME, WALL_PHOTOS, ALBUM, POSES, CAT_POSES, levelOf, size, next, toWorld, toRoom, roomId, ownerOf, clean });
 })(window.Hall);

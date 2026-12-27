@@ -36,6 +36,7 @@
 //   hosts(settings)  whether there is that
 //   give(owner, key) -> { ok, reason, left }     'full': it has had one of me today; 'closed': it is not at home, or I may not go in; 'none' | 'signin' | 'off' | 'error'
 //   fed(owner)       that I know, in this browser, that it has had one of me today: no button then
+//   photos(settings) whether my cat can be on a polaroid with me (updates/0106_cat_photos.sql, site option catPhotos; js/hall-atelier-photo.js)
 //   guests() -> { ok, who: [name], more }        who has given mine one since I last looked, for its card. Asked anew each time
 "use strict";
 (function (H) {
@@ -45,7 +46,7 @@
   const PLACES = ['neck', 'head', 'back'], COUNTS = ['treats', 'pets', 'plays', 'walks'];
   const plan = () => H.catPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.catData = { has, walks, dresses, hosts, mine, first, told, may, claim, treat, pet, play, name, out, walked, wear, buy, of, give, fed, guests };
+  H.catData = { has, walks, dresses, hosts, photos, mine, first, told, may, claim, treat, pet, play, name, out, walked, wear, buy, of, give, fed, guests };
 
   // ---------- asking ----------
   // { data }, { off: true }: there is no such thing, or { lost: true }: nobody knows whether it was done.
@@ -70,6 +71,7 @@
   function walks(s) { return has(s) && s.catWalksEnabled === true && !early; }
   function dresses(s) { return has(s) && s.catWearEnabled === true && !early; }
   function hosts(s) { return has(s) && s.catGuestTreats === true && !shut; }
+  function photos(s) { return has(s) && s.catPhotos === true && s.atelierPhotos !== false; }
 
   // ---------- the database's words ----------
   const whole = (v, or) => { const n = Number(v); return v != null && Number.isSafeInteger(n) && n >= 0 ? n : or; };
