@@ -144,7 +144,8 @@
 //   { v: 1, look: { colors, head, … back (H.WEAR), skin, patches, flower, paint }, pose, x, z, yaw, cat, camera: { x, y, z, tx, ty, tz },
 //     room: { level, wall, floor, things } }      cat (0107), only when their own cat was with them: { pose: one of CAT_POSES, kind,
 //     wear: { neck, head, back }, x, z, yaw }, 'held' without the last three; the browser sends no more than pose, x, z, yaw. Everything checked by the database when it is made AND by H.atelierPlan.clean
-//   when it is drawn (other people wrote it). cats (0112), only when there were any: the other cats that happened to be there, without
+//   when it is drawn (other people wrote it). people (0115), only when there were any: the members who stood beside them, without a name, as in
+//   js/hall-photo-plan.js. cats (0112), only when there were any: the other cats that happened to be there, without
 //   name or owner, as in js/hall-photo-plan.js. Name and date below the picture come from the row, as text.
 //
 // SITE OPTIONS (js/common.js, admin page)    atelierEnabled false · atelierPhotos true · atelierVillage false (0078 switches it on) · atelierLetters false (0085)

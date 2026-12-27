@@ -408,6 +408,8 @@ const T = {
   // [/hall: being shown around]
   // [atelier photo] js/hall-atelier-photo.js
   atelierPhotoTake: '사진 찍기', atelierPhotoPoses: '자세 고르기', atelierPhotoCat: '내 고양이도', atelierPose_stand: '서기', atelierPose_wave: '손 흔들기', atelierPose_cheer: '만세', atelierPose_shy: '수줍게', atelierPose_sit: '앉기',
+  atelierPhotoWho: '누구를 가운데에 담을지', atelierPhotoMe: '나', atelierPhotoAll: '다 같이', atelierPhotoLeaveOut: '옆 사람 {n} 빼기', atelierPhotoBring: '옆 사람 {n} 다시 넣기', atelierPhotoTap: '사람을 누르면 사진에서 뺄 수 있어요', atelierPhotoBack: '+를 누르면 다시 들어와요',
+  atelierPhotoLeft: '카메라를 왼쪽으로', atelierPhotoRight: '카메라를 오른쪽으로', photoShown: '다른 사람 사진에 나오기', photoShownOn: '켜짐', photoShownOff: '꺼짐', photoShownFailed: '바꾸지 못했어요. 조금 뒤에 다시 눌러 주세요.',
   atelierPhotoShutter: '찰칵, 찍기', atelierPhotoNear: '가까이', atelierPhotoFar: '멀리', atelierPhotoHang: '벽에 걸기', atelierPhotoAgain: '다시 찍기', atelierPhotoStop: '그만두기',
   atelierPhotoTell: '벽에 걸면 이 방에 오는 사람들에게 내 이름과 날짜가 보여요.', atelierPhotoHanging: '벽에 걸고 있어요…', atelierPhotoHung: '사진을 벽에 걸었어요',
   cameraButton: '사진 찍기', cameraWalk: '멈춰 서면 사진을 찍을 수 있어요', cameraBusy: '하던 일을 마치면 사진을 찍을 수 있어요',

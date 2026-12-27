@@ -101,6 +101,7 @@
 //                    it is on, or 0: then 'sit' is on the floor. A new one is taken up in 0.28 s, or now
 //   doll.cradle(which), doll.nest(which)    as above; say cradle before pose. With a cat in its arms it waves with one
 //                    hand only and jumps with both round the cat; one on its lap leaves the hands free for that
+//   doll.glance(a)   its head, and its body a little, turned so far to the left (radians); 0 as it was
 //   doll.ready()     Promise: its patchwork can be seen
 // Hall.doll.portrait({ THREE, renderer, look, paint, size, cream }) -> Promise<Blob>      paint: { of } as for setPaint, of look.colors if it names none
 //                    a square JPEG of the whole doll, from its feet to the tip of its hat, for the
@@ -1111,7 +1112,7 @@
     // hold one, the model, how much of it is there (0..1); the pouring that is going on
     let stance = posed ? { name: 'stand', seat: 0, k: 1, from: { ...REST } } : null;      // held for a photograph: where it comes from, how far it has got
     let paint = null, said = null, carries = false, potted = false, pail = null, there = 0, watering = null, bloom = null;
-    let nestling = null, snug = 0, wasNest = 'arms';      // whether it holds a cat, how much its arms are where that takes them, and which way
+    let gaze = 0, nestling = null, snug = 0, wasNest = 'arms';      // whether it holds a cat, how much its arms are where that takes them, and which way
 
     const doll = {
       root, onBite: null, setLook: look => setLook(look), setPaint, play, hold, lookAt, update,
@@ -1126,6 +1127,7 @@
         if (!stance) return; if (!POSED[name]) name = 'stand';
         stance = { name, seat, k: now || CALM ? 1 : 0, from: { ...stance.at } }; update(0);
       },
+      glance(a) { if (Math.abs(a - gaze) < 1e-4) return; gaze = a; if (stance) update(0); },
       dispose() {
         if (gone) return; gone = true;
         while (acts.length) { const g = acts.pop(); if (g.rain) H.dispose(g.rain.mesh); g.done(!!g.poured); }
@@ -1323,7 +1325,7 @@
       sit = chair || stance.name === 'sit' ? 1 : 0; seatY = chair ? stance.seat : RIG.body.bottom; walk = run = airy = bouncy = tubby = jump = 0;
       if (sit) sitting(1); POSED[stance.name](low); if (nestling) nursing(stance.name);
       if (stance.k < 1) { stance.k = Math.min(1, stance.k + dt / 0.28); const k = smooth(stance.k); for (const q in P) P[q] = lerp(stance.from[q], P[q], k); }
-      stance.at = { ...P }; body(0); if (!chair) shadow.position.y = K.shadow.position.y;
+      stance.at = { ...P }; if (gaze) { P.look += gaze * 0.82; P.turn += gaze * 0.18; } body(0); if (!chair) shadow.position.y = K.shadow.position.y;
       face(); limbs(); bone.tail.position.x = 0; bone.tail.rotation.set(0, 0, 0); dye.update(dt); cloth.update(dt); shine.value.set(0, 0);
     }
 

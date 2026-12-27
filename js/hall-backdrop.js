@@ -225,7 +225,8 @@
     // ---- standing and sitting there ----
     // How high something is that stands on the floor; what is not known is as high as a flower pot.
     function heightOf(b) {
-      const p = photo.plan, here = k => Math.hypot(k.x - b.x, k.z - b.z) < 0.02; if (b.wall) return 9; if (b.a) return 0.9; if (p.gift === b) return 1.05; if (p.tree && here(p.tree)) return 5;
+      const p = photo.plan, here = k => Math.hypot(k.x - b.x, k.z - b.z) < 0.02; if (b.wall) return 9; if (b.a) return b.r > 0.3 ? 2.6 : 0.9;            // (a house of the village, or a fence)
+      if (p.gift === b) return 1.05; if (p.tree && here(p.tree)) return 5;
       const pot = p.pots.find(here); if (pot) return pot.tall > 0.4 ? pot.tall : 0.8;
       if ((p.stalls || []).some(k => k.floor === b) || p.arts.some(k => k.kind === 'easel' && here(k.wall))) return 1.7; const bench = p.benches.find(here); if (bench) return p.land ? 0.85 : bench.kind === 'ring' ? 1 : 0.5;
       const q = p.land && b.r ? [...G.PLOTS, ...(H.village ? H.village.PLOTS : [])].find(here) : null; return q ? (q.size === 'bush' ? 1.1 : 4) : 0.8;
@@ -243,29 +244,33 @@
     }
     const free = (x, z, r = 0.26) => { const p = photo.plan; return !!p && Math.abs(x) < p.W / 2 - r - 0.1 && Math.abs(z) < p.D / 2 - r - 0.1 && !p.blocks.some(b => photo.gapTo(b, { x, z }) < r); };
     function seatAt(x, z) { let best = null, near = 0.16; for (const s of (photo.plan && photo.plan.seats) || []) { const d = Math.hypot(s.x - x, s.z - z); if (d < near) { near = d; best = s; } } return best && { x: best.x, z: best.z, yaw: best.yaw, y: best.y || H.SEAT_Y }; }
+    // Whether that is in the room at all, whatever stands there.
+    const inside = (x, z, r = 0.2) => { const p = photo.plan; return !!p && Math.abs(x) < p.W / 2 - r && Math.abs(z) < p.D / 2 - r; };
     // Whether something stands between an eye and somebody there, y above the floor. Not what they sit on.
-    function hidden(at, eye, y = 0.35) {
+    // eaves: so much wider a house of the village or a tree counts, for its roof, its leaves and somebody's shoulders.
+    function hidden(at, eye, y = 0.35, eaves = 0.1) {
       const p = photo.plan; if (!p) return false; const seat = seatAt(at.x, at.z);
       return p.blocks.some(b => {
-        if (seat && photo.gapTo(b, at) < 0.05) return false; const t = through(b, at, eye, 0.1); if (!t) return false;
+        if (seat && photo.gapTo(b, at) < 0.05) return false; const t = through(b, at, eye, (b.a && b.r > 0.3) || (!b.wall && heightOf(b) >= 4) ? eaves : 0.1); if (!t) return false;
         const t0 = Math.max(0.05, t[0]); return t0 <= Math.min(1, t[1]) && y + (eye.y - y) * t0 < heightOf(b);
       });
     }
     // Indoors the camera stays in the room unless that is too near: the wall it is behind is left out.
-    function reach(at, az, up) {
+    // y: so much higher than usual it looks.
+    function reach(at, az, up, y = 0) {
       const p = photo.plan; if (!p) return 0.8; const c = Math.max(0.05, Math.cos(up)), dx = Math.sin(az), dz = Math.cos(az), most = 12; let r = most;
       if (p.land) r = p.land.within(at.x, at.z, { x: -dx, z: -dz }, most * c) / c;
       else {
         const side = (d, half, o) => (d ? ((d > 0 ? half : -half) - o) / d - BACK / Math.abs(d) : 99);
-        r = Math.min(r, Math.max(2.4, Math.min(side(dx, p.W / 2, at.x), side(dz, p.D / 2, at.z)) / c)); if (up > 0.02) r = Math.min(r, (ROOM - 0.7) / Math.sin(up));
+        r = Math.min(r, Math.max(2.4, Math.min(side(dx, p.W / 2, at.x), side(dz, p.D / 2, at.z)) / c)); if (up > 0.02) r = Math.min(r, (ROOM - 0.7 - y) / Math.sin(up));
       }
       const eye = { x: at.x + dx * r * c, z: at.z + dz * r * c }, seat = seatAt(at.x, at.z), all = r;
-      for (const b of p.blocks) { if (seat && photo.gapTo(b, at) < 0.05) continue; const t = through(b, at, eye, 0.1), h = heightOf(b); if (t && t[0] >= 0.02 && h > 1.3 && 0.7 + all * t[0] * Math.sin(up) < h) r = Math.min(r, all * t[0] - 0.15); }
+      for (const b of p.blocks) { if (seat && photo.gapTo(b, at) < 0.05) continue; const t = through(b, at, eye, 0.1), h = heightOf(b); if (t && t[0] >= 0.02 && h > 1.3 && 0.7 + y + all * t[0] * Math.sin(up) < h) r = Math.min(r, all * t[0] - 0.15); }
       return Math.max(0.8, r);
     }
     const floor = (x, z) => { const p = photo.plan; return p && p.pads && H.gardenPads && H.gardenPads.rise && still(world, 'pads') ? H.gardenPads.rise(p.pads, x, z) : 0; };
     return {
-      scene, camera, draw, free, seatAt, hidden, reach, floor, tend, open: true,
+      scene, camera, draw, free, inside, seatAt, hidden, reach, floor, tend, open: true,
       update: dt => !gone && tend(dt),
       dispose() { if (gone) return; gone = true; scene.removeFromParent(); leaving(); },
     };

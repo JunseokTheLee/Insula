@@ -414,6 +414,8 @@ const T = {
   // [/hall: being shown around]
   // [atelier photo] js/hall-atelier-photo.js
   atelierPhotoTake: 'Take a photo', atelierPhotoPoses: 'Choose a pose', atelierPhotoCat: 'With my cat', atelierPose_stand: 'Stand', atelierPose_wave: 'Wave', atelierPose_cheer: 'Hooray', atelierPose_shy: 'Shy', atelierPose_sit: 'Sit',
+  atelierPhotoWho: 'Whom to put in the middle', atelierPhotoMe: 'Me', atelierPhotoAll: 'All of us', atelierPhotoLeaveOut: 'Leave out person {n}', atelierPhotoBring: 'Bring back person {n}', atelierPhotoTap: 'Tap somebody to leave them out', atelierPhotoBack: 'Press + to bring them back',
+  atelierPhotoLeft: 'Move the camera left', atelierPhotoRight: 'Move the camera right', photoShown: "Be on others' photos", photoShownOn: 'On', photoShownOff: 'Off', photoShownFailed: 'That could not be changed. Please try again in a moment.',
   atelierPhotoShutter: 'Click: take the photo', atelierPhotoNear: 'Closer', atelierPhotoFar: 'Farther away', atelierPhotoHang: 'Hang it up', atelierPhotoAgain: 'Take another', atelierPhotoStop: 'Never mind',
   atelierPhotoTell: 'Once it hangs on the wall, everybody who comes here can see your name and the date.', atelierPhotoHanging: 'Hanging it up…', atelierPhotoHung: 'Your photo is on the wall',
   cameraButton: 'Take a photo', cameraWalk: 'Stand still to take a photo', cameraBusy: 'Finish what you are doing, then take a photo',
