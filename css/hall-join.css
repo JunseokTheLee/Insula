@@ -1,8 +1,8 @@
 /* The cards that ask a guest to sign in, and the welcome present
    (js/hall-join.js, .hallj), on top of the sheet of the menu (.hallp,
    css/hall-panels.css). Colours, stickers and the plump buttons are
-   css/hall.css; the two buttons to sign in are Google's and Apple's own, in
-   white and black. base.css is loaded after this file and wins a tie. */
+   css/hall.css; the buttons to sign in are Google's, Apple's and Kakao's own, in
+   white, black and yellow. base.css is loaded after this file and wins a tie. */
 .hallj{z-index:3;}                     /* the large view or the wardrobe may be open underneath */
 .hallj .hallp-body{padding-top:0;} .hallj h2{text-wrap:balance;}
 
@@ -67,11 +67,13 @@
 /* ================= signing in, or not ================= */
 .hallj-go{
   display:flex;align-items:center;justify-content:center;gap:10px;box-sizing:border-box;width:100%;max-width:420px;min-height:50px;margin:0;padding:7px 18px;
-  border:0;border-radius:999px;font-size:16px;font-weight:600;line-height:1.25;word-break:keep-all;cursor:pointer;touch-action:manipulation;
+  position:relative;border:0;border-radius:999px;font-size:16px;font-weight:600;line-height:1.25;word-break:keep-all;cursor:pointer;touch-action:manipulation;
 }
 .hallj-go svg{flex:none;width:19px;height:19px;}
 .hallj-go.google{background:#fff;color:var(--h-ink);box-shadow:inset 0 0 0 1.5px var(--h-lip),0 4px 0 var(--h-lip);}
 .hallj-go.apple{background:#000;color:#fff;box-shadow:0 4px 0 #b99d7e;}
+/* Kakao's colours, corners and typeface are given (css/base.css, .kakao); beside it the other two have the same corners. */
+.hallj-go.kakao{--font:var(--kakao-font);background:#fee500;color:rgba(0,0,0,.85);box-shadow:0 4px 0 #dcbf63;} .hallj-act:has(.kakao) .hallj-go{border-radius:12px;}
 @media (hover:hover){ .hallj-go.google:hover{background:#fffaf0;} .hallj-go.apple:hover{background:#231a15;} }
 .hallj-go:active{transform:translateY(3px);box-shadow:none;} .hallj-go.google:active{box-shadow:inset 0 0 0 1.5px var(--h-lip);}
 .hallj-go[aria-disabled]{opacity:.5;cursor:default;pointer-events:none;}
@@ -133,12 +135,13 @@
 /* data-fit: what a card gives up, one thing after the other, until nothing on
    it is a scroll away (fit() in js/hall-join.js, which writes "1", "1 2" ...).
    1  some air, and a part of the picture
-   2  the two ways to sign in stand side by side (left out where the words are
-      too long for that)
+   2  the ways to sign in stand side by side, with three of them Kakao on a
+      line of its own (left out where the words are too long for that)
    3  most of the picture. The card about its clothes leaves the drops to the
       doll, which wears them right above
    4  the box round the promise, the small print unless there is news in it, and
-      a little of everything else */
+      a little of everything else
+   5  the promise itself (the smallest phones, three buttons) */
 .hallj[data-fit~="1"]{--gap:10px;--pic:108px;} .hallj[data-fit~="2"]{--pic:84px;} .hallj[data-fit~="3"]{--pic:62px;}
 .hallj[data-fit~="1"] .hallj-text{max-width:none;line-height:1.5;} .hallj[data-fit~="1"] .hallj-act{gap:10px;}
 .hallj[data-fit~="1"] .hallp-body{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px));}
@@ -146,7 +149,7 @@
 .hallj[data-fit~="2"] .hallj-got .hallu-item{margin:-9px;transform:scale(.76);}
 .hallj:lang(en){--go:13.5px;}
 .hallj[data-fit~="2"] .hallj-act{grid-template-columns:repeat(2,minmax(0,1fr));max-width:440px;}
-.hallj[data-fit~="2"] .hallj-act > :not(.hallj-go){grid-column:1/-1;}
+.hallj[data-fit~="2"] .hallj-act > :is(:not(.hallj-go),.kakao){grid-column:1/-1;}
 .hallj[data-fit~="2"] .hallj-go{gap:7px;padding-inline:8px;font-size:var(--go,14.5px);}
 .hallj[data-ask="look"][data-fit~="3"] .hallj-pic{display:none;} .hallj[data-fit~="3"] .hallj-text{font-size:14.5px;}
 .hallj[data-fit~="2"] .hallj-ends:has(> :nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:440px;} .hallj[data-fit~="2"] .hallj-ends > .h-btn{min-width:0;padding-inline:10px;white-space:normal;word-break:keep-all;}
@@ -154,7 +157,8 @@
 .hallj[data-fit~="3"] .hallj-thing{width:62px;height:62px;border-radius:20px;} .hallj[data-fit~="3"] .hallj-thing .hallu-item{margin:-6px;transform:scale(.8);}
 .hallj[data-fit~="3"] .hallj-got li{gap:1px;padding:5px 5px 6px;font-size:14.5px;} .hallj[data-fit~="3"] .hallj-got .hallu-item{margin:-15px;transform:scale(.6);} .hallj[data-fit~="3"] .hallj-got li > .hi{font-size:44px;}
 .hallj[data-fit~="4"]{--gap:8px;} .hallj[data-fit~="4"] .hallp-head{padding-block:6px 4px;} .hallj[data-fit~="4"] .hallj-text{font-size:14px;line-height:1.45;}
-.hallj[data-fit~="4"] .hallj-offer{padding-block:0;background:none;}
+.hallj[data-fit~="4"] .hallj-act:has(.kakao) .hallj-go{min-height:44px;}
+.hallj[data-fit~="4"] .hallj-offer{padding-block:0;background:none;} .hallj[data-fit~="5"] .hallj-offer{display:none;}
 .hallj[data-fit~="4"] .hallj-both:not(.news){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 
 /* Low and wide: what it is about on the left, what can be done on the right. */

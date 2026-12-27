@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-144744">
-<link rel="stylesheet" href="/css/kit.css?v=20261227-144744">
-<link rel="stylesheet" href="/css/base.css?v=20261227-144744">
-<link rel="stylesheet" href="/css/admin.css?v=20261227-144744">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-144746">
+<link rel="stylesheet" href="/css/kit.css?v=20261227-144746">
+<link rel="stylesheet" href="/css/base.css?v=20261227-144746">
+<link rel="stylesheet" href="/css/admin.css?v=20261227-144746">
 </head>
 
 <body>
@@ -344,7 +344,7 @@
         </section>
         <section class="admin-section" id="adminIncompleteSection">
           <h2 class="play-kicker"><span class="hi hi-door" aria-hidden="true"></span>가입 미완료 계정</h2>
-          <p class="admin-help">Google·Apple 로그인만 하고 사용자 이름을 정하지 않은 채 나간 계정입니다. 이름이 없고 작품·댓글이 하나도 없으며 가입한 지 <strong>24시간이 지난</strong> 계정만 삭제할 수 있습니다(가입 창을 작성 중인 사람을 지우지 않도록). 서버가 같은 조건을 다시 검사하고, 한 번에 한 계정씩 지우며, 지운 내역은 "기록" 탭에 남습니다. 지워진 사람도 같은 계정으로 다시 로그인하면 처음부터 가입할 수 있습니다.</p>
+          <p class="admin-help">Google·Apple·카카오 같은 계정으로 로그인만 하고 사용자 이름을 정하지 않은 채 나간 계정입니다. 이름이 없고 작품·댓글이 하나도 없으며 가입한 지 <strong>24시간이 지난</strong> 계정만 삭제할 수 있습니다(가입 창을 작성 중인 사람을 지우지 않도록). 서버가 같은 조건을 다시 검사하고, 한 번에 한 계정씩 지우며, 지운 내역은 "기록" 탭에 남습니다. 지워진 사람도 같은 계정으로 다시 로그인하면 처음부터 가입할 수 있습니다.</p>
           <p class="admin-help" id="adminIncompleteCount"></p>
           <div class="admin-list" id="adminIncomplete"></div>
           <p class="empty-note admin-empty" id="adminIncompleteEmpty" style="display:none;">가입 미완료 계정이 없습니다.</p>
@@ -570,6 +570,12 @@
                 <label for="adminNewMemberDays">신규 회원 <strong>기간</strong>: "회원" 탭의 신규 회원 목록이 며칠 전까지 보여줄지. <em>(기본: 5일)</em></label>
                 <div class="admin-range"><input id="adminNewMemberDays" type="range" min="1" max="30" step="1" data-setting="adminNewMemberDays" disabled><output for="adminNewMemberDays" data-setting-output="adminNewMemberDays">5</output></div>
               </div>
+            </div>
+
+            <div data-group="basic" class="admin-option-card">
+              <h3><span class="hi hi-login" aria-hidden="true"></span>로그인</h3>
+              <label class="admin-setting"><input type="checkbox" data-setting="kakaoSignIn" disabled><span>카카오 로그인 사용 — 가입 창과 전시장의 로그인 카드에 Google·Apple 과 함께 "카카오 로그인" 단추를 보입니다. <em>(기본: 끔)</em></span></label>
+              <p class="admin-help">켜기 전에 먼저 시험하세요. 시크릿 창에서 <code>/ko/?kakao</code> 를 열면 꺼져 있어도 그 창에서만 카카오 단추가 보입니다. 눌러서 로그인까지 되면 켜도 됩니다. 카카오 화면에 <strong>KOE205</strong> 가 나오면 카카오 개발자 사이트의 동의항목에 이메일·닉네임·프로필 사진이 모두 설정되지 않은 것입니다(이메일은 비즈 앱에서만 설정할 수 있습니다).</p>
             </div>
 
             <div data-group="hall" class="admin-option-card" hidden>
@@ -1337,19 +1343,19 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261227-144744"></script>
-<script src="/js/i18n/ko.js?v=20261227-144744"></script>
-<script src="/js/common.js?v=20261227-144744"></script>
-<script src="/js/auth.js?v=20261227-144744"></script>
-<script src="/js/guest.js?v=20261227-144744"></script>
-<script src="/js/notifications.js?v=20261227-144744"></script>
-<script src="/js/push.js?v=20261227-144744"></script>
-<script src="/js/color-engine.js?v=20261227-144744"></script>
-<script src="/js/matching.js?v=20261227-144744"></script>
-<script src="/js/admin-fruits.js?v=20261227-144744"></script>
-<script src="/js/admin-db.js?v=20261227-144744"></script>
-<script src="/js/admin-cats.js?v=20261227-144744"></script>
-<script src="/js/admin.js?v=20261227-144744"></script>
+<script src="/js/supabase-client.js?v=20261227-144746"></script>
+<script src="/js/i18n/ko.js?v=20261227-144746"></script>
+<script src="/js/common.js?v=20261227-144746"></script>
+<script src="/js/auth.js?v=20261227-144746"></script>
+<script src="/js/guest.js?v=20261227-144746"></script>
+<script src="/js/notifications.js?v=20261227-144746"></script>
+<script src="/js/push.js?v=20261227-144746"></script>
+<script src="/js/color-engine.js?v=20261227-144746"></script>
+<script src="/js/matching.js?v=20261227-144746"></script>
+<script src="/js/admin-fruits.js?v=20261227-144746"></script>
+<script src="/js/admin-db.js?v=20261227-144746"></script>
+<script src="/js/admin-cats.js?v=20261227-144746"></script>
+<script src="/js/admin.js?v=20261227-144746"></script>
 
 </body>
 </html>

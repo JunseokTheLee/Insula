@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-144744">
-<link rel="stylesheet" href="/css/kit.css?v=20261227-144744">
-<link rel="stylesheet" href="/css/base.css?v=20261227-144744">
-<link rel="stylesheet" href="/css/admin.css?v=20261227-144744">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261227-144746">
+<link rel="stylesheet" href="/css/kit.css?v=20261227-144746">
+<link rel="stylesheet" href="/css/base.css?v=20261227-144746">
+<link rel="stylesheet" href="/css/admin.css?v=20261227-144746">
 </head>
 <body>
 
@@ -339,7 +339,7 @@
         </section>
         <section class="admin-section" id="adminIncompleteSection">
           <h2 class="play-kicker"><span class="hi hi-door" aria-hidden="true"></span>Incomplete sign-ups</h2>
-          <p class="admin-help">Accounts that signed in with Google or Apple and left before choosing a username. Only an account with no username, no artworks and no comments, created <strong>more than 24 hours ago</strong>, can be deleted (so nobody is removed while filling in the form). The server re-checks the same conditions, deletes one account at a time, and each deletion is kept in the "Log" tab. A deleted person can sign in again with the same account and sign up from the start.</p>
+          <p class="admin-help">Accounts that signed in (with Google, Apple or Kakao) and left before choosing a username. Only an account with no username, no artworks and no comments, created <strong>more than 24 hours ago</strong>, can be deleted (so nobody is removed while filling in the form). The server re-checks the same conditions, deletes one account at a time, and each deletion is kept in the "Log" tab. A deleted person can sign in again with the same account and sign up from the start.</p>
           <p class="admin-help" id="adminIncompleteCount"></p>
           <div class="admin-list" id="adminIncomplete"></div>
           <p class="empty-note admin-empty" id="adminIncompleteEmpty" style="display:none;">No incomplete sign-ups.</p>
@@ -565,6 +565,12 @@
                 <label for="adminNewMemberDays">New member <strong>window</strong>: how many days back the New members list on the Members tab reaches. <em>(default: 5 days)</em></label>
                 <div class="admin-range"><input id="adminNewMemberDays" type="range" min="1" max="30" step="1" data-setting="adminNewMemberDays" disabled><output for="adminNewMemberDays" data-setting-output="adminNewMemberDays">5</output></div>
               </div>
+            </div>
+
+            <div data-group="basic" class="admin-option-card">
+              <h3><span class="hi hi-login" aria-hidden="true"></span>Signing in</h3>
+              <label class="admin-setting"><input type="checkbox" data-setting="kakaoSignIn" disabled><span>Use Kakao Login — shows a "Login with Kakao" button beside Google and Apple in the sign-in window and on the hall's sign-in cards <em>(default: off)</em></span></label>
+              <p class="admin-help">Try it before switching it on: open <code>/en/?kakao</code> in a private window, and the Kakao button is there in that window only, even while this is off. If it signs you in, switch it on. If Kakao answers <strong>KOE205</strong>, not all of the consent items e-mail, nickname and profile image are set on Kakao Developers (e-mail can only be set for a Biz App).</p>
             </div>
 
             <div data-group="hall" class="admin-option-card" hidden>
@@ -1233,18 +1239,18 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261227-144744"></script>
-<script src="/js/i18n/en.js?v=20261227-144744"></script>
-<script src="/js/common.js?v=20261227-144744"></script>
-<script src="/js/auth.js?v=20261227-144744"></script>
-<script src="/js/guest.js?v=20261227-144744"></script>
-<script src="/js/notifications.js?v=20261227-144744"></script>
-<script src="/js/push.js?v=20261227-144744"></script>
-<script src="/js/color-engine.js?v=20261227-144744"></script>
-<script src="/js/matching.js?v=20261227-144744"></script>
-<script src="/js/admin-fruits.js?v=20261227-144744"></script>
-<script src="/js/admin-db.js?v=20261227-144744"></script>
-<script src="/js/admin-cats.js?v=20261227-144744"></script>
-<script src="/js/admin.js?v=20261227-144744"></script>
+<script src="/js/supabase-client.js?v=20261227-144746"></script>
+<script src="/js/i18n/en.js?v=20261227-144746"></script>
+<script src="/js/common.js?v=20261227-144746"></script>
+<script src="/js/auth.js?v=20261227-144746"></script>
+<script src="/js/guest.js?v=20261227-144746"></script>
+<script src="/js/notifications.js?v=20261227-144746"></script>
+<script src="/js/push.js?v=20261227-144746"></script>
+<script src="/js/color-engine.js?v=20261227-144746"></script>
+<script src="/js/matching.js?v=20261227-144746"></script>
+<script src="/js/admin-fruits.js?v=20261227-144746"></script>
+<script src="/js/admin-db.js?v=20261227-144746"></script>
+<script src="/js/admin-cats.js?v=20261227-144746"></script>
+<script src="/js/admin.js?v=20261227-144746"></script>
 </body>
 </html>
