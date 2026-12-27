@@ -775,6 +775,12 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   newArtworkPush: false,
   // The same when somebody finishes signing up. updates/0084_new_member_push.sql.
   newMemberPush: false,
+  // For artists: a notification each time the colours of one of their pictures
+  // have been taken into the garden artCheerEvery times more, or games with it been
+  // finished as often; one a day at most.
+  // Read by the database only; the update art_cheer switches it on.
+  artCheer: false,
+  artCheerEvery: 10,
   // The mobile app (2026-10-01): the footer's "Get the Weavo app" button,
   // /app (functions/app.js — opens the app if installed, else the right
   // store) and /.well-known/apple-app-site-association (iPhone universal

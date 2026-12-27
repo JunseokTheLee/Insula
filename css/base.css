@@ -1309,6 +1309,10 @@ html[lang="ko"] * {
    full text exists — tapping it goes to the home page, not to the message.
    So it is not clamped. The list scrolls. */
 .notif-announcement .notif-item-text{display:block;-webkit-line-clamp:none;overflow:visible;}
+/* Cheers for an artist (art_cheer): from nobody in particular, so a sticker
+   instead of an avatar; two sentences and a title, not cut off either. */
+.notif-cheer-mark{background:var(--h-butter);font-size:22px;}
+.notif-cheer .notif-item-text{display:block;overflow:visible;overflow-wrap:anywhere;}
 .notif-announce-body{
   margin-top:3px;color:var(--muted);font-size:12.5px;line-height:1.45;
   white-space:pre-wrap;overflow-wrap:anywhere;
