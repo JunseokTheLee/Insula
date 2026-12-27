@@ -667,6 +667,7 @@ const T = {
   adminFlowSay: '하루 60개 넘게 번 회원은 {people}명 중 {over}명입니다.', adminFlowNobody: '아직 놀이로 열매를 번 회원이 없습니다.', adminFlowFew: '아직 사람이 적어 판단하기 이릅니다.', adminFlowMany: '4명 중 1명을 넘었습니다. 게임 보상을 하루 30번으로 낮추는 것을 생각해 보세요.', adminFlowFine: '4명 중 1명을 넘지 않아 지금 그대로 두어도 됩니다.', adminFlowFailed: '이 기간은 읽지 못했습니다. 잠시 뒤에 다시 눌러 주세요.',
   adminFlowSpent: '들어온 열매의 {n}%', adminFlowOnce: '하루라도 60개를 넘긴 회원 {n}명', adminFlowPurseAll: '가장 많은 회원 {most}개 · {people}명 합계 {sum}개',
   adminMiniSplit: '회원 {members} · 게스트 {guests}', adminMiniPeople: '회원 {n}명이 했어요', adminMiniRounds: '{n}판', adminMiniTip: '{game} {date}: {total}판 — 회원 {members}, 게스트 {guests}', adminMiniBars: '{game}: 최근 {n}일 동안 하루에 끝낸 판 수',
+  adminAppVisitsSplit: '아이폰\u00a0{ios} · 안드로이드\u00a0{android} · 그\u00a0밖\u00a0{other}', adminAppVisitsTip: '{date}: {total} — 아이폰 {ios}, 안드로이드 {android}, 그 밖 {other}', adminAppVisitsChartLabel: '최근 {n}일 동안 하루에 앱 다운로드 주소를 연 기기 수 (아이폰·안드로이드·그 밖)',
   adminVisitsTip: '{date}: 방문 {total} — 회원 {members}, 게스트 {guests}', adminVisitsChartLabel: '최근 {n}일 일별 방문자 수 (회원·게스트)',
   adminEditLabel: '수정', adminCampaignUpdated: '캠페인을 수정했습니다', adminCouldNotUpdateCampaign: '캠페인을 수정할 수 없습니다',
   adminGridImageBtn: '격자 이미지 생성', adminGridImageWorking: '격자 이미지를 만드는 중…', adminGridImageDone: '격자 이미지를 만들었습니다 — 캠페인 페이지가 캐시에서 읽습니다', adminGridImageFailed: '격자 이미지를 만들 수 없습니다 (변경된 것 없음)',

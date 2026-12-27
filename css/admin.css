@@ -210,16 +210,17 @@ a.admin-target-label:hover{text-decoration:underline;text-underline-offset:3px;}
 .admin-usage-tile.lilac{background:var(--h-lilac);}
 .admin-usage-k{font-size:13.5px;font-weight:600;line-height:1.4;word-break:keep-all;}
 .admin-usage-v{--font:var(--h-cute);font-size:28px;line-height:1.25;margin-top:4px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
-.admin-usage-s{font-size:13px;line-height:1.45;margin-top:2px;}
+.admin-usage-s{font-size:13px;line-height:1.45;margin-top:2px;word-break:keep-all;}
 /* Share of the plan limit — a sticker of its own once it passes 80%. */
 .admin-usage-share.over{display:inline-block;padding:1px 9px;margin-left:-3px;border-radius:999px;background:var(--h-coral);font-weight:700;}
-/* Visitors chart: one inline <svg> from admin.js (adminVisitsChartSvg); the
+/* Visitors charts: one inline <svg> each from admin.js (adminDaysChartSvg); the
    legend swatches below it reuse the bar classes, hence fill AND background. */
 .admin-chart{margin-top:22px;}
 .admin-chart svg{display:block;width:100%;max-width:900px;height:auto;margin-inline:auto;overflow:visible;}
 .admin-chart-axis{stroke:var(--h-lip);stroke-width:2;stroke-linecap:round;}
 .admin-bar-members{fill:#84c492;background:#84c492;}
 .admin-bar-guests{fill:#ffc95c;background:#ffc95c;}
+.admin-bar-ios{fill:#8fb4ea;background:#8fb4ea;} .admin-bar-android{fill:#84c492;background:#84c492;} .admin-bar-other{fill:#ffc95c;background:#ffc95c;}
 /* A hair of milk between the two parts of a bar. */
 .admin-chart rect{rx:5px;stroke:var(--h-milk);stroke-width:1.5;}
 .admin-chart-total{--font:var(--h-cute);font-size:12.5px;fill:var(--h-ink);}
