@@ -34,6 +34,12 @@
 //   settle()         reason 'signin' | 'taken' | 'has' (mine: the one I have) | 'place' | 'off' | 'error'. Handing it in again after
 //                    a lost answer does no harm: the lot I have got meanwhile is ok: true
 //   wear()           reason also 'young' (not grown yet), 'kind' (nobody wears a tree)
+//   POTS (updates/0110_garden_pots.sql; without it hasPots() is false, and nothing is asked)
+//   pots(fresh)      { ok, max, pots }: remembered for a minute; potsNow() what is remembered, at once. A Plant in there has zone and plot 0
+//   pot(id), potGone(id)     { ok, reason, max, pots }   reason 'full' | 'notmine' | 'planted' | 'off' | 'signin' | 'error'
+//   replant(id, zone, plot)  the same and plant, as it stands there now. reason also 'taken' | 'place'; 'planted': it stands
+//                    somewhere else by now. All three may be asked again after a lost answer
+//   seek(id)         { ok, plant }   where somebody's plant is now, plant null: nowhere (in a pot, or gone for good)
 //   onPaint = paint => {}     set by hall.js: the paint has changed without collect or water being called — the
 //                    database refused an artwork, another tab has poured, a guest's paint is in the account now
 //
@@ -57,7 +63,7 @@
   const plan = () => H.gardenPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
 
-  const api = H.gardenData = { load, zone, collect, water, card, plant, mine, wear, rooms, hasLots, villages, settle: settleOn, onPaint: null };
+  const api = H.gardenData = { load, zone, collect, water, card, plant, mine, wear, rooms, hasLots, villages, settle: settleOn, hasPots, pots, potsNow: () => inBox(), pot: lift, replant, potGone, seek, onPaint: null };
 
   // ---------- the database's words ----------
   // Everything that knows how an answer is written is in this block. Much of
@@ -98,6 +104,11 @@
     return { lot: n, state: state === 'open' && !shows ? 'shut' : state, person: shows ? { id, name, avatar: typeof face === 'string' && face.length < 2000 && safeHref(face) ? face : '' } : null };
   }
   const toMine = d => { const village = d ? whole(d.village, 1, 99, 0) : 0, lot = d ? whole(d.lot, 1, H.village.PER, 0) : 0; return village && lot ? { village, lot } : null; };
+  // One in a pot (0110): a plant that stands nowhere, always mine.
+  function toPotted(d) {
+    const id = d && typeof d === 'object' ? idOf(d.id) : null; if (!id || d.zone != null || d.mine !== true || typeof d.kind !== 'string' || !Object.prototype.hasOwnProperty.call(plan().KINDS, d.kind)) return null; const max = whole(d.max, 2, 50, 2);
+    return { id, zone: 0, plot: 0, kind: d.kind, stage: Math.min(max, whole(d.stage, 1, 50, 1)), max, colors: hexes(d.colors, 14), seed: whole(d.seed, -2147483648, 4294967295, 0) >>> 0, mine: true, owner: { id: null, name: null }, count: whole(d.count, 0, 1e6, 0), tended: whole(d.tended, 0, 1e6, 0), posies: posiesOf(d.posies) };
+  }
   const flowerOf = text => H.data.cleanLook({ flower: text }).flower || null;
   const WHY = ['signin', 'paint', 'taken', 'notmine', 'ripe', 'grown', 'place', 'off', 'young', 'kind'], why = r => (WHY.includes(r) ? r : 'error'), GAVE = ['plant', 'step', 'fruits', 'posy'];
 
@@ -106,15 +117,16 @@
   // question itself is wrong, or { lost: true }: ask again another time (no
   // answer, or a sign-in that is just being renewed).
   let absent = false, lotless = false;               // lotless: the garden is there, the village is not
-  const LOTS = ['village', 'village_settle'];
+  const LOTS = ['village', 'village_settle'], POTS = ['garden_pots', 'garden_pot', 'garden_replant', 'garden_pot_gone']; let potless = false;
   async function ask(fn, args) {
     if (H.mock) { if (!H.gardenServer) return { off: true }; try { return { data: await H.gardenServer(fn, args || {}) }; } catch (e) { return { lost: true }; } }
-    if (absent || (lotless && LOTS.includes(fn))) return { off: true };
+    if (absent || (lotless && LOTS.includes(fn)) || (potless && POTS.includes(fn))) return { off: true };
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
     try {
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
       if (isSchemaMismatchError(error) && LOTS.includes(fn)) { console.warn('hall: updates/0093_village.sql has not been applied, no village'); lotless = true; return { off: true }; }
+      if (isSchemaMismatchError(error) && POTS.includes(fn)) { console.warn('hall: updates/0110_garden_pots.sql has not been applied, no pots'); potless = true; return { off: true }; }
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0063_garden.sql has not been applied, no garden'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
       if (/^2[23]...$/.test(String(error.code))) return { refused: true };
@@ -301,12 +313,16 @@
 
   // ---------- the garden ----------
   const zones = new Map(), fresh = new Map();        // n → { at, by, value, asked }; plant id → { at, plant }: read or watered by itself
-  function put(plants, p) { const i = plants.findIndex(o => o.id === p.id || o.plot === p.plot); if (i < 0) plants.push(p); else if (plants[i].id !== p.id || (plants[i].stage <= p.stage && plants[i].tended <= p.tended)) plants[i] = p; }
+  function put(plants, p) { const old = plants.findIndex(o => o.id === p.id && o.plot !== p.plot); if (old >= 0) plants.splice(old, 1); const i = plants.findIndex(o => o.id === p.id || o.plot === p.plot); if (i < 0) plants.push(p); else if (plants[i].id !== p.id || (plants[i].stage <= p.stage && plants[i].tended <= p.tended)) plants[i] = p; }
   function remember(p) {
     fresh.delete(p.id); fresh.set(p.id, { at: Date.now(), plant: p }); if (fresh.size > 100) fresh.delete(fresh.keys().next().value);
     const z = zones.get(p.zone); if (z && z.value) put(z.value.plants, p);
+    for (const [n, o] of zones) if (n !== p.zone && o.value) o.value.plants = o.value.plants.filter(k => k.id !== p.id);      // (it has been planted elsewhere)
     cards.delete(p.id);
   }
+  // It stands nowhere any more: also not in an answer that is still on its way.
+  const lifted = new Map();                          // plant id → when I have heard of it
+  function forget(id) { lifted.delete(id); lifted.set(id, Date.now()); if (lifted.size > 100) lifted.delete(lifted.keys().next().value); fresh.delete(id); cards.delete(id); for (const z of zones.values()) if (z.value) z.value.plants = z.value.plants.filter(p => p.id !== id); }
   async function zone(n, anew = false) {
     const none = { ok: false, zones: 0, plants: [], ...(n > 100 && { village: n % 100, villages: 0, lots: [], mine: null }) };
     try {
@@ -324,7 +340,7 @@
     const began = Date.now(), v = inVillage(n), by = me.id, turn = moves, { data } = await (v ? ask('village', { p_village: v }) : ask('garden_zone', { p_zone: n })); if (!data) return;
     if (by === me.id && turn === moves) learn(v ? data : data.village);
     const plants = [], plots = new Set();
-    for (const row of Array.isArray(data.plants) ? data.plants : []) { const p = toPlant(row); if (p && p.zone === n && !plots.has(p.plot)) { plots.add(p.plot); plants.push(p); } }
+    for (const row of Array.isArray(data.plants) ? data.plants : []) { const p = toPlant(row); if (p && p.zone === n && !plots.has(p.plot) && !(lifted.get(p.id) >= began)) { plots.add(p.plot); plants.push(p); } }
     for (const f of fresh.values()) if (f.at >= began && f.plant.zone === n) put(plants, f.plant);
     const ok = data.ok !== false, rows = Array.isArray(data.lots) ? data.lots : []; z.value = { ok, zones: whole(data.zones, 1, 99, 1), plants }; z.at = ok ? Date.now() : 0; z.began = began;
     if (v) Object.assign(z.value, { village: v, villages: whole(data.villages, 1, 99, 1), mine: toMine(data.mine), lots: ok ? Array.from({ length: H.village.PER }, (_, i) => toLot(rows.find(r => r && r.lot === i + 1), i + 1)) : [] });
@@ -386,6 +402,50 @@
       if (p) remember(p); return p;
     } catch (e) { console.error('garden plant error:', e); return null; }
   }
+  // Where somebody's plant is now: { ok, plant }, plant null when it stands nowhere. ok false: nobody has answered.
+  async function seek(plantId) {
+    const no = { ok: false, plant: null };
+    try {
+      const id = idOf(plantId); if (!id || !await options()) return no;
+      const { data } = await ask('garden_plant', { p_id: id }); if (data === undefined) return no;
+      if (data === null || data.zone == null) { forget(id); return { ok: true, plant: null }; }
+      const p = toPlant(data); if (p) remember(p); return p ? { ok: true, plant: p } : no;
+    } catch (e) { console.error('garden seek error:', e); return no; }
+  }
+
+  // ---------- in pots (js/hall-garden-plan.js, POTS) ----------
+  // Asks nobody: 0110 switches the option on itself.
+  function hasPots(s) { return !!s && s.gardenPots === true && s.gardenEnabled === true && !absent && !potless; }
+  let box = null, boxing = null; const WHY_POT = ['full', 'notmine', 'off', 'signin', 'taken', 'place', 'planted'];       // box: { by, at, max, pots }
+  function boxed(d, by) { if (by !== me.id || !d || !Array.isArray(d.pots)) return; box = { by, at: Date.now(), max: whole(d.max, 1, 1000, 10), pots: d.pots.map(toPotted).filter(Boolean) }; }
+  const inBox = () => (box && box.by === me.id ? { ok: true, max: box.max, pots: [...box.pots] } : { ok: false, max: 0, pots: [] });
+  // → { ok, max, pots: [Plant with zone and plot 0] }, the one lifted last first
+  async function pots(anew = false) {
+    try {
+      if (!me.id || !hasPots(await options()) || await who() !== 'member') return { ok: false, max: 0, pots: [] };
+      if (!boxing && (anew || !box || box.by !== me.id || Date.now() - box.at > ZONE_FOR)) { const by = me.id; boxing = ask('garden_pots').then(({ data }) => { if (data && data.ok === true) boxed(data, by); }).finally(() => { boxing = null; }); }
+      if (boxing) await boxing; return inBox();
+    } catch (e) { console.error('garden pots error:', e); return { ok: false, max: 0, pots: [] }; }
+  }
+  // All three answer { ok, reason, max, pots }. Each can be asked again after a lost answer: it is done once.
+  async function handle(fn, args) {
+    const no = reason => ({ ...inBox(), ok: false, reason }), by = me.id;
+    try {
+      if (!hasPots(await options())) return no('off'); if (!by || await who() !== 'member') return no('signin');
+      let r = await ask(fn, args); if (r.lost && by === me.id) { await pause(1200); if (by === me.id) r = await ask(fn, args); }
+      if (by !== me.id || !r.data) { box = null; return no(r.off ? 'off' : 'error'); }
+      boxed(r.data, by); if (r.data.ok !== true) return no(WHY_POT.includes(r.data.reason) ? r.data.reason : 'error');
+      return { ...inBox(), ok: true, reason: null, data: r.data };
+    } catch (e) { console.error(`${fn} error:`, e); return no('error'); }
+  }
+  async function lift(plantId) { const id = idOf(plantId), r = await handle('garden_pot', { p_plant: id }); if (r.ok) forget(id); return r; }
+  async function replant(plantId, z, n) {
+    const id = idOf(plantId), q = spot(z, n); if (!id || !q) return { ...inBox(), ok: false, reason: 'place' };
+    const r = await handle('garden_replant', { p_plant: id, p_zone: Number(z), p_plot: q.n }), p = r.ok ? toPlant(r.data.plant) : null;
+    if (p) remember(p); else if (!r.ok) zones.clear(); return { ...r, plant: p };
+  }
+  async function potGone(plantId) { const id = idOf(plantId), r = await handle('garden_pot_gone', { p_plant: id }); if (r.ok) forget(id); return r; }
+
   async function mine() {
     try {
       const s = await options(); if (!me.id || !s || await who() !== 'member') return [];

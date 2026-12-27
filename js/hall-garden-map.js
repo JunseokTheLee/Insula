@@ -5,10 +5,12 @@
 // and drawings). Used by js/hall-garden.js only. Styles: css/hall-garden.css
 // (.hallg-map …), on top of the menu's sheet (.hallp, css/hall-panels.css).
 //
-// Hall.gardenMap.create({ root, mount, sound, settings, onGo, onTour, lotsOf }) -> map
+// Hall.gardenMap.create({ root, mount, sound, settings, onGo, onTour, lotsOf, onBox }) -> map
 //        onGo(plant)   "take me there": the map is closed already
 //        onTour()      "one after the other": so it is then, too
 //        lotsOf(zone)  -> Promise of the lots of a village [{ lot, state, person }] (Hall.gardenData.zone), for its map
+//        onBox()       the box of potted plants is to be opened (js/hall-garden-pots.js): the map is closed already. The button is there while
+//                      open() is told how many are in it: potted, a number
 //   map.open({ plants, zone, zones, villages, home, me, tour })      villages: how many there are, home { village, lot } or null: my lot
 //                      plants: [{ id, zone, plot, kind, stage, max, colors? }], only my own, of every zone; colors
 //                      where they are known. zone: where I am; zones: how many there are. me { x, z, yaw }.
@@ -159,7 +161,7 @@
   }
 
   // ================= on the screen =================
-  function create({ root, mount = null, sound = null, settings = {}, onGo, onTour, lotsOf = null, onFruits = null, onCat = null }) {
+  function create({ root, mount = null, sound = null, settings = {}, onGo, onTour, lotsOf = null, onFruits = null, onCat = null, onBox = null }) {
     // How many fruits hang on it (js/hall-garden-fruits.js). onFruits: pick all there are in the zone where I am.
     const ripe = p => (onFruits && H.fruits.of(p.id) || { n: 0 }).n, tend = settings.gardenTendEnabled === true;
     const about = p => (ripe(p) ? tr('gardenFruitHangs', { n: ripe(p) }) : tend && grown(p) ? tr('gardenMapGrownTend') : line(p));
@@ -168,7 +170,8 @@
     const tabs = make('div', 'hallg-zones'), view = make('div', 'hallg-land'), field = make('div', 'hallg-ground'), side = make('div', 'hallg-side'), said = make('p', 'hallu-sr'), heard = make('p', 'hallu-sr');
     el.hidden = true; el.tabIndex = -1; title.id = 'hallgMapTitle'; heard.id = 'hallgMapHeard'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', title.id); said.setAttribute('role', 'status');
     tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', tr('gardenMapZones')); field.setAttribute('role', 'group'); field.setAttribute('aria-labelledby', title.id);
-    head.append(icon('map'), title, button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => close())); view.append(field);
+    const box = onBox && button({ cls: 'h-btn small hallg-box', icon: 'pot', text: tr('gardenBoxShort') }, () => { pop(); close(); onBox(); }), inside = make('span', 'h-badge'); if (box) box.append(inside);
+    head.append(icon('map'), title, ...(box ? [box] : []), button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => close())); view.append(field);
 
     // Below the map (beside it on a wide screen): what to do, or the plant I have picked.
     const idle = make('div', 'hallg-idle'), tell = make('p', 'hallg-tell'), key = make('p', 'hallg-key'), one = make('div', 'hallg-one'), badge = make('span', 'hallg-badge'), name = make('strong'), more = make('p');
@@ -294,6 +297,7 @@
       open = { ...data, plants, zones: Math.max(1, data.zones, data.zone > 100 ? 1 : data.zone), villages: V ? Math.max(data.villages || 0, villageNo(data.zone)) : 0, lots: new Map() }; picked = null;
       // Where I am; and if nothing of mine grows there, the nearest zone where something does.
       const all = zones(), near = villageNo(open.zone) ? 0 : plants.map(p => p.zone).filter(n => all.includes(n)).sort((a, b) => Math.abs(a - open.zone) - Math.abs(b - open.zone))[0]; zone = near || open.zone;
+      if (box) { box.hidden = data.potted == null; inside.hidden = !data.potted; inside.textContent = data.potted || ''; box.setAttribute('aria-label', data.potted ? tr('gardenBoxLabel', { n: data.potted }) : tr('gardenBox')); }
       round.lastElementChild.textContent = data.tour ? tr('gardenMapTourOn', data.tour) : tr('gardenMapTour');
       clearTimeout(hideTimer); el.hidden = false; root.style.setProperty('--tall', `${root.clientHeight}px`); said.textContent = ''; body.scrollTop = 0; zonesRow(); paint(); void el.offsetWidth; el.classList.add('on');
       H.ui.dialog(el, { onEscape: close, onKey: step });

@@ -20,7 +20,7 @@
 //   actors.refit({ x, z })         the room has changed round us: everybody is moved by that much, stays on their seat if it
 //                                  is still there, and nobody is left standing in a wardrobe
 //   actors.paintOf = () => n        so many colours fill a body (the garden), 0: they are a quilt, as ever
-//   actors.can(on) · actors.repaint()    the watering can in my hand; the paint back on me when pouring failed
+//   actors.can(on, what) · actors.repaint()    the watering can in my hand ('pot': a potted plant); the paint back on me when pouring failed
 //   actors.walkTo({ x, z, yaw }, then)   along world.route, then turns to yaw and calls then()
 //   actors.stop()                  stops on the way there, and calls nothing
 //   actors.spotFor(art)            where to stand before an artwork: its middle, or beside whoever is
@@ -126,7 +126,7 @@
       me, peers, people: [], reserved: null, before: 0, onSit: null, onTreat: null, selfId: '',
       get lively() { return said > 0 || me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.pop || p.petting); },
       dress(look) { me.look = look; clothe(me.doll, look); },
-      paintOf: null, can(on) { if (me.doll.can) me.doll.can(on); }, repaint() { if (me.doll.repaint) me.doll.repaint(); },
+      paintOf: null, can(on, what) { if (me.doll.can) me.doll.can(on, what); }, repaint() { if (me.doll.repaint) me.doll.repaint(); },
       magic: (id = null) => treats.now(id == null ? actors.selfId : id),
       plain: false, closer, resume,
       place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, nearest, share, present, wave, feel, offer, treat, pet, soak, peer, gone, clear, update, clearView,

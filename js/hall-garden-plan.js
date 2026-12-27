@@ -67,6 +67,17 @@
 //            The same for everybody from id, seed, tended and posies alone. Three draw calls at most for the whole zone
 //   Hall.gardenRing.next(tended) → { what: 'stones' | 'butterfly' | 'house' | 'petals', left } | null, for the plant card
 //
+// POTS (2026-12-27, updates/0110_garden_pots.sql, site option gardenPots). A plant of mine, seedling or grown, can be lifted
+// into a pot: from its card, after one more question. Its place is free at once, for me (a bench in my yard) or in the garden
+// for anybody; the plant waits in my box, at most gardenPotsMax of them. Out of it I plant it again on a free place of its
+// size, in the garden or in my own yard, without paint; or away with it for good, asked once more, from the box only.
+// It stays what it was. In a pot it bears nothing and takes no paint; planted again its fruit begins to ripen anew, and what
+// hung on it is lost: nothing is ever won by it. Nobody can lift another's plant.
+//   Hall.gardenPots   hall-garden-pots.js     the box: what is in it, where it can go, away with it
+//   In my hand it is a little pot instead of the watering can, never both; only places where it fits show themselves.
+//   js/hall-garden.js has the way from the one to the other: lift, carry, set down. Others hear of either with one message,
+//   { type: 'pot', zone, plot, plant }: where it has happened, and which plant to ask the database about.
+//
 // THE WAY TO THE ARTISTS' ROOMS (2026-12-26; what it is for: js/hall-core.js, the part of the same name). In the first
 // zone only. The two arches beside the hall's door lead straight into two artists' rooms, and on the far side of each,
 // before the hall's front, stands an easel with a picture out of the very room behind that arch. Coming out one has the

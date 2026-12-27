@@ -765,6 +765,7 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="gardenFruitRefill" disabled> <strong>Paint brings the fruits back</strong> — a full can of paint over a grown plant that has been picked makes it bear again at once, without the wait. How many can be picked a day stays the same. <em>(Default: off — the database update <code>0072 garden_refill</code> switches it on)</em></label>
                 <label><input type="checkbox" data-setting="gardenTendEnabled" disabled> <strong>Paint for a grown plant at any time</strong> — a grown plant of one's own takes a full can of paint even while fruit hangs on it or today's basket is full, and every can leaves a small wild flower beside it in the colors of those pictures. As they add up, pebbles, a butterfly, a bird house and drifting petals come. Switched off, the flowers are hidden but not deleted. <em>(Default: off — the database update <code>0076 garden_tend</code> switches it on)</em></label>
+                <label><input type="checkbox" data-setting="gardenPots" disabled> <strong>Moving plants into pots</strong> — Members can lift a plant of theirs into a pot, keep it, and plant it again on a free spot of its size in their own yard or in Our Garden. In a pot it bears no fruit and takes no paint. Switched off, potted plants are not deleted; they stay out of sight until it is on again. <em>(default: off — database update <code>0110 garden_pots</code> switches it on)</em></label>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminFruitWelcome"><strong>Picture fruits given to every member once</strong>: a member who has not had them yet gets them when they come into the hall signed in, once per account; those who joined long ago get them too. 0: none are given. Picture fruits above have to be on. <em>(default: 0; DB update <code>0100 fruit_welcome</code> sets it to 100)</em></label>
@@ -781,6 +782,10 @@
               <div class="admin-setting admin-setting-range">
                 <label for="adminGardenFruitGiftDaily"><strong>Fruits one member can give</strong> to other members within 24 hours. Admins can give as many as they like. <em>(Default: 10)</em></label>
                 <div class="admin-range"><input id="adminGardenFruitGiftDaily" type="range" min="1" max="50" step="1" data-setting="gardenFruitGiftDaily" disabled><output for="adminGardenFruitGiftDaily" data-setting-output="gardenFruitGiftDaily">10</output></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminGardenPotsMax">How many plants one member can <strong>keep in pots</strong>. Lowering it removes none that are there already. <em>(default: 10)</em></label>
+                <div class="admin-range"><input id="adminGardenPotsMax" type="range" min="1" max="50" step="1" data-setting="gardenPotsMax" disabled><output for="adminGardenPotsMax" data-setting-output="gardenPotsMax">10</output></div>
               </div>
             </div>
 

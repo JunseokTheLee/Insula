@@ -19,6 +19,10 @@
 //                  tend()  TENDING (js/hall-garden-plan.js) is on: the card of a grown plant, anybody's, says how often it was
 //                  given paint and shows its wild flowers, and on my own what comes next and the button
 //        onFruit(plant, button)   its fruit is to be picked (js/hall-garden-fruits.js); without it the card says nothing of fruit
+//        pots      optional { may(), box(), fruit(plant), lift(plant), open() }: lifting a plant of mine into a pot (POTS in js/hall-garden-plan.js)
+//                  box()  { n, max } what is in the box, or null while that is not known · fruit()  how many hang on it now
+//                  lift()  → promise of '' or of words why not; the card is closed by whoever calls · open()  shows the box
+//        onPotDown()   the potted plant in my hand is to go back into the box
 //        mount, onWear, sound: optional (without onWear there is no such button)
 //   ui.can({ have, need, full, where, on, colors } | null)     where: 'hall' | 'garden'. on: the can is in my hand,
 //                  ready to plant or water: another press puts it away. colors (optional): what is in it, oldest first. While it fills it is a small quiet button; full, a sticker
@@ -27,6 +31,7 @@
 //   ui.find(on, tour)   the button "my plants"; tour: { n, of } the n-th of them is the one I am being led to: the
 //                  button then says "next" and which one this is. Up, it means: we are in the garden (the hall's own flower
 //                  button makes room; so does `where: 'garden'`)
+//   ui.pot(on)     a potted plant is in my hand: its button takes the watering can's place, and puts it back into the box
 //   ui.card({ plant, works, failed, worn, fruitNote, visit } | null)     visit: the owner's atelier may be visited: a button for that.
 //                  plant: Plant. works: [Work or id], newest first; null: still
 //                  being read. failed: they could not be. worn: the flower on my head (Look.flower), or whether
@@ -153,7 +158,7 @@
   }
 
   // ================= on the screen =================
-  function create({ root, mount = null, onCan, onFind, onMap = null, onWork, onWear = null, onFruit = null, feed = null, onVisit = null, picture, sound = null }) {
+  function create({ root, mount = null, onCan, onFind, onMap = null, onWork, onWear = null, onFruit = null, feed = null, pots = null, onPotDown = null, onVisit = null, picture, sound = null }) {
     const pop = () => { if (sound) sound.play('pop'); };
     const before = root.querySelector('.hall-ask') || root.querySelector('.hall-panels'), put = el => (before && before.parentNode === root ? before.before(el) : root.append(el));
 
@@ -164,7 +169,8 @@
     const find = button({ cls: 'hallg-sticker hallg-find', icon: 'sprout', text: tr('gardenFind') }, () => { pop(); if (onFind) onFind(); }), findText = find.lastElementChild;
     const chart = button({ cls: 'h-round hallg-chart', icon: 'map', label: tr('gardenMapOpen') }, () => { pop(); if (onMap) onMap(); });
     const arrow = make('div', 'hallg-arrow'), tip = make('span', 'hallg-tip'); arrow.setAttribute('aria-hidden', 'true'); arrow.append(tip, icon('sprout'));
-    for (const el of [arrow, find, chart, can, say]) put(el);
+    const down = button({ cls: 'hallg-sticker hallg-can full held hallg-down', icon: 'pot', text: tr('gardenPotDown') }, () => { pop(); if (onPotDown) onPotDown(); });
+    for (const el of [arrow, find, chart, can, down, say]) put(el);
     const show = (el, on) => {
       if (el.classList.contains('on') === on) return;
       if (!on && el.contains(document.activeElement)) { const next = root.querySelector('#hallTitle'); if (next) next.focus({ preventScroll: true }); }       // the keyboard's place goes on
@@ -172,6 +178,7 @@
     };
 
     // ---------- the watering can ----------
+    let holds = false; function carried(on) { holds = !!on; show(can, !holds && !!state); show(down, holds); if (holds) hush(); }
     let state = null, was = '', finding = false, place = '';
     const inGarden = () => root.classList.toggle('hallg-in', finding || place === 'garden');
     function setCan(next) {
@@ -185,9 +192,9 @@
       can2.textContent = full ? tr(held ? 'gardenCanDown' : where === 'garden' ? 'gardenCanWater' : 'gardenCanGo') : `${have}/${need}`;
       can.setAttribute('aria-label', full ? tr(held ? 'gardenCanDownLabel' : where === 'garden' ? 'gardenCanWaterLabel' : 'gardenCanGoLabel') : tr('gardenCanPaintLabel', { have, need }));
       if (more) { can.classList.remove('drop'); void can.offsetWidth; can.classList.add('drop'); }       // a drop has fallen in
-      show(can, true);
+      show(can, !holds);
       if (held) remember();                                   // in the garden with the can in hand: there is nothing left to explain
-      if (!full || held) hush(); else if (first) wait();
+      if (!full || held || holds) hush(); else if (first) wait();
     }
 
     // ---------- what it is for, said once ----------
@@ -235,15 +242,15 @@
     head.append(badge, title, button({ cls: 'h-round hallp-x', icon: 'close', label: tr('hallClose') }, () => close())); sheet.append(head, body); el.append(sheet);
     (mount || root.querySelector('.hall-panels') || root).append(el);
     let open = null, hideTimer = 0, left = null;                 // open: the plant that is up; left: the artwork whose large view is over the card
-    const ui = { can: setCan, find: (on, tour = null) => { finding = !!on; setTour(finding ? tour : null); show(find, finding); show(chart, finding && !!toured && !!onMap); inGarden(); }, card, pointer, close, get isOpen() { return !!open; }, onClose: null };
+    const ui = { can: setCan, find: (on, tour = null) => { finding = !!on; setTour(finding ? tour : null); show(find, finding); show(chart, finding && !!toured && !!onMap); inGarden(); }, pot: carried, card, pointer, close, get isOpen() { return !!open; }, onClose: null };
 
-    let cameAt = 0;
+    let cameAt = 0, wish = null;                                 // wish: the plant they have been asked about, whether it is to go into a pot
     function card(data) {
       if (!data || !data.plant) { close(); return; }
       const same = open && open.id === data.plant.id, at = same ? body.scrollTop : 0, held = same && body.contains(document.activeElement) ? document.activeElement.dataset.key : null;
       open = data.plant; fill(data);
       if (same) { body.scrollTop = at; const again = held && [...body.querySelectorAll('[data-key]')].find(n => n.dataset.key === held); if (again) again.focus({ preventScroll: true }); else if (held) el.focus({ preventScroll: true }); return; }
-      left = null; clearTimeout(hideTimer);
+      left = wish = null; clearTimeout(hideTimer);
       if (el.classList.contains('on')) { body.scrollTop = 0; el.focus({ preventScroll: true }); return; }       // another plant's card was up
       cameAt = performance.now(); el.hidden = false; body.scrollTop = 0; void el.offsetWidth; el.classList.add('on');
       H.ui.dialog(el, { onEscape: close });
@@ -289,6 +296,7 @@
       const care = tended ? tend(p, bare, bare && !!fruit) : null; if (care) body.append(care);
       if (onWear && p.mine && grown(p) && /^(flower|bush)$/.test(sizeOf(p))) body.append(wear(p, isWorn(p, worn), works == null && !failed && worn === undefined));
       if (visit && onVisit && !p.mine) { const b = button({ cls: 'h-btn butter hallg-wear', icon: 'home', text: tr('atelierGo') }, () => { pop(); onVisit(p); }); b.dataset.key = 'visit'; body.append(b); }
+      if (pots && p.mine && pots.may()) body.append(lift(p));
       if (p.count > 0) body.append(make('p', 'hallg-many', words.works(p)));
       body.append(...list(p, works, failed));
     }
@@ -308,6 +316,25 @@
       if (full) { const b = button({ cls: 'h-btn small', text: tr('gardenFruitFeed') }, () => { if (performance.now() - cameAt < 450) return; pop(); feed.go(p); }); b.dataset.key = 'tend'; row.append(b); }
       if (list.length) { const bed = make('div', 'hallg-posies'); bed.setAttribute('role', 'img'); bed.setAttribute('aria-label', tr(list.length === 1 ? 'gardenTendPosiesOne' : 'gardenTendPosies', { n: list.length })); list.forEach((t, i) => bed.append(posy(t, i))); box.append(bed); }
       return box;
+    }
+    // Into a pot with it. Asked once more in the same place: what becomes of the spot, and of fruit that still hangs there.
+    function lift(p) {
+      const box = make('div', 'hallg-lift'), head = make('strong'), more = make('p'), row = make('div', 'hallg-liftrow'), about = pots.box(), full = !!about && about.n >= about.max; let busy = false;
+      const add = (key, cls, text, go) => { const b = button({ cls, text }, () => { if (busy || performance.now() - cameAt < 450) return; pop(); go(b); }); b.dataset.key = key; row.append(b); return b; };
+      const redraw = () => { const next = lift(p); box.replaceWith(next); return next; }, to = key => { const b = body.querySelector(`[data-key="${key}"]`); if (b) b.focus({ preventScroll: true }); };
+      const kept = () => add('box', 'h-btn small', about && about.n ? `${tr('gardenBoxShort')} ${about.n}/${about.max}` : tr('gardenBoxShort'), () => pots.open());
+      const words = make('div'); words.append(head, more); box.append(icon('pot'), words, row);
+      if (wish !== p.id) {
+        head.textContent = tr(full ? 'gardenPotFull' : 'gardenPotLift'); more.textContent = tr(full ? 'gardenPotFullText' : p.zone > 100 ? 'gardenPotLiftYard' : 'gardenPotLiftText');
+        if (!full) add('lift', 'h-btn small', tr('gardenPotLiftGo'), () => { wish = p.id; redraw(); to('liftyes'); }); kept(); return box;
+      }
+      box.classList.add('asks'); const fruit = pots.fruit(p); head.textContent = tr('gardenPotSure'); more.textContent = tr(p.zone > 100 ? 'gardenPotSureYard' : 'gardenPotSureText'); more.setAttribute('role', 'status');
+      if (fruit) words.append(make('p', 'hallg-warn', tr('gardenPotSureFruit', { n: fruit }))); else if (grown(p) && onFruit) words.append(make('p', '', tr('gardenPotSureLater')));
+      add('liftyes', 'h-btn small coral', tr('gardenPotLiftGo'), async b => {
+        busy = true; b.setAttribute('aria-disabled', 'true'); let why = ''; try { why = await pots.lift(p); } catch (e) { console.error('garden pot error:', e); why = tr('gardenPotFailed'); }
+        busy = false; b.removeAttribute('aria-disabled'); if (!why || !box.isConnected) return; more.textContent = why;
+      });
+      add('liftno', 'h-btn small', tr('gardenPotLiftNo'), () => { wish = null; redraw(); to('lift'); }); return box;
     }
     function wear(p, worn, unknown) {
       const b = button({ cls: 'h-btn hallg-wear', icon: 'flower', text: '' }, async () => {

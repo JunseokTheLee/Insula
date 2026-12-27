@@ -38,7 +38,8 @@
 //                    that is over; the same again does not fill it up anew.
 //   doll.repaint()   takes back a pouring (the garden said no): what setPaint said last rises again, once the
 //                    pouring is over
-//   doll.can(on)     a little watering can in its right hand, on its lap when it sits. Put away while the
+//   doll.can(on, what)   what 'pot': a potted plant instead (js/hall-garden-plan.js, POTS). Else
+//                    a little watering can in its right hand, on its lap when it sits. Put away while the
 //                    hands are needed for something else.
 //   doll.cradle(which)   'arms': both its arms go round a cat before its chest, standing or walking; 'lap': its hands lie
 //                    on one that sleeps on its lap, one of them stroking it; null: they are free again. The watering
@@ -716,6 +717,15 @@
     }
     const g = s.geometry(); g.userData.shared = true; return g;
   }
+  // A plant on its way to another place: terracotta, with three leaves. As large as the can, and held in the same way.
+  function potGeometry(THREE) {
+    const s = H.sculpt(THREE), CLAY = 0xe2976b, RIM = 0xf0ae82, EARTH = 0x9a6a48, LEAF = 0x8fbf55, LIGHT = 0xb4d97c;
+    s.lathe([[0, -0.098], [0.066, -0.098], [0.074, -0.090], [0.096, 0.030], [0.086, 0.034], [0, 0.034]], CLAY, 0, 0, 0, { seg: 26 });
+    s.lathe([[0.090, 0.018], [0.110, 0.022], [0.114, 0.058], [0.104, 0.066], [0.092, 0.060], [0.090, 0.018]], RIM, 0, 0, 0, { seg: 26 });
+    s.ball(0, 0.044, 0, 0.092, 0.016, 0.092, EARTH, { seg: 16 }); s.cyl(0, 0.090, 0, 0.0085, 0.011, 0.090, LEAF, { seg: 8 });
+    for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + 0.4; s.ball(Math.sin(a) * 0.052, 0.128 + i * 0.008, Math.cos(a) * 0.052, 0.030, 0.012, 0.056, i ? LEAF : LIGHT, { seg: 10, ry: a, rx: -0.5 }); }
+    const g = s.geometry(); g.userData.shared = true; return g;
+  }
   // The water: five strands of drops out of the rose, a wet spot where each
   // lands, and what splashes off it. All one mesh; nothing but its places
   // changes. In the doll's own space, so it goes where the doll goes.
@@ -1100,13 +1110,13 @@
     // the paint in its body, and what setPaint said last: they differ once it is poured out; the watering can: whether it should
     // hold one, the model, how much of it is there (0..1); the pouring that is going on
     let stance = posed ? { name: 'stand', seat: 0, k: 1, from: { ...REST } } : null;      // held for a photograph: where it comes from, how far it has got
-    let paint = null, said = null, carries = false, pail = null, there = 0, watering = null, bloom = null;
+    let paint = null, said = null, carries = false, potted = false, pail = null, there = 0, watering = null, bloom = null;
     let nestling = null, snug = 0, wasNest = 'arms';      // whether it holds a cat, how much its arms are where that takes them, and which way
 
     const doll = {
       root, onBite: null, setLook: look => setLook(look), setPaint, play, hold, lookAt, update,
       repaint() { if (!said) return; paint = said; if (watering) watering.told = true; else dye.fill(paint, false); },
-      can(on) { carries = !!on; },
+      can(on, what) { carries = !!on; if (on) potted = what === 'pot'; },
       cradle(which) { nestling = which === 'arms' || which === 'lap' ? which : null; if (nestling) wasNest = nestling; }, nest,
       setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; },
       eat(on) { eating = !!on; if (!on) course = false; },
@@ -1389,6 +1399,7 @@
       const pours = acts.some(g => g.G === GESTURES.water && !g.cut && g.T - g.t > (carries ? 0 : 0.22)), wants = pours || (carries && !nestling && !wanted && !held && !acts.some(g => FULLHANDED.has(g.G) && !g.cut && g.T - g.t > 0.2));
       there = clamp(there + (wants ? dt : -dt) / 0.22, 0, 1); if (!there && !pail) return;
       if (!pail) { pail = new THREE.Mesh(K.can || (K.can = canGeometry(THREE)), H.matt(THREE)); pail.rotation.order = 'YXZ'; bone.body.add(pail); }
+      const shape = potted && !pours ? K.pot || (K.pot = potGeometry(THREE)) : K.can || (K.can = canGeometry(THREE)); if (pail.geometry !== shape) pail.geometry = shape;
       pail.visible = there > 0;
     }
     function tote() {
