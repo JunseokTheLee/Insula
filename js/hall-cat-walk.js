@@ -294,7 +294,7 @@
       inside += dt; if (asked || walk || setting || inside < (forced ? 2 : ASK)) return; const c = cat(), m = mate(), me = actors.me; if (!D.walks(settings) || !h.life().ask || (!forced && c.today.walks > 0)) return;
       if (forced && !c.out && calm()) { inside = -2; tell(await D.out(true)); return; }          // (?course: it need not be fetched from home first)
       if (!m) return;
-      if (!calm() || me.still < 1.2 || me.petting || me.hop || away(m.body.at, me) > 3.5 || m.body.busy || h.mates().task || world.artAt(me.x, me.z)) return;
+      if (!calm() || me.still < 1.2 || me.petting || me.hop || away(m.body.at, me) > 3.5 || m.body.busy || m.pal || h.mates().task || world.artAt(me.x, me.z)) return;
       const w = offer(); if (!w) return; asked = true; try { if (await h.life().ask(w.line)) await start(w.key); } catch (e) { console.error('cat walk error:', e); }
     }
 

@@ -55,6 +55,7 @@
 //   Hall.catWalk    hall-cat-walk.js    walks: the courses, the paw prints, the events, what has been seen
 //   Hall.catNose    hall-cat-nose.js    a cat that has learnt NOSE.from tricks scents the parcels of js/hall-treasure.js and goes ahead to them
 //   Hall.catFruits  hall-cat-fruits.js  once a day it fetches ripe picture fruits from my plants
+//   Hall.catPals    hall-cat-pals.js    two cats whose owners stand near one another touch noses and play; after all of the above
 //   Hall.catLife    hall-cat-life.js    the visitor's side: card, buttons, finding, naming, bubble, what it has learnt, dressing
 //
 // Hall.catBody.create({ THREE, kind }) -> body           one skinned mesh and a soft shadow; at most 2 draw calls
@@ -146,11 +147,11 @@
 // while their cat is out (write, read). Each browser works out where it walks from its owner's way, so it is near them everywhere but not always on the
 // same spot. Only a trick is a message ({ type: 'mate', do: key }, one, within my share). Everything that comes in is checked against the lists here.
 //
-// SITE OPTIONS   catNose true (no SQL) · catsEnabled · catWalksEnabled · catWearEnabled false (the SQL switches them on) · catTreats 5 · catTreatsPerDay 3 · catWalkGifts 2 · catFirstTreats 0 (the SQL: 3) · catHungrySteps 0 (the SQL: 300) · catFruits false (the SQL switches it on)
+// SITE OPTIONS   catNose, catFriends true (no SQL) · catsEnabled · catWalksEnabled · catWearEnabled false (the SQL switches them on) · catTreats 5 · catTreatsPerDay 3 · catWalkGifts 2 · catFirstTreats 0 (the SQL: 3) · catHungrySteps 0 (the SQL: 300) · catFruits false (the SQL switches it on)
 //
 // TRYING IT OUT   ?mock&garden: no cat yet; &cat=new (none, and no treats: the first one brings some) · &first with any other &cat (it was claimed before there were any) · &cat=wild (claimed, one treat to go) · &cat=small (trusts me, the atelier too small) · &cat=mine · &cat=all (every trick, everything to wear) ·
 //                 &fullcat (mine is out with me and full) · &hungry=20 (so many steps instead of 300) · &nohungry (without 0117) · &nocatfruits (without 0118) ·
-//                 &course=<key> (that one is proposed, at once) · &nonose (it scents nothing) · &nocats (the option is off)
+//                 &course=<key> (that one is proposed, at once) · &nonose (it scents nothing) · &pals=N (N strollers with cats round me; &nopals) · &nocats (the option is off)
 "use strict";
 (function (H) {
   // How they are, and what they do more often of themselves than others.

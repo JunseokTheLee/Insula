@@ -276,6 +276,7 @@ const T = {
   hallCatPetted: '고양이가 기분 좋게 가르랑거려요', hallCatNone: '지금 이 방에는 고양이가 없어요. 고양이를 만나면 줄 수 있어요', hallCatAway: '고양이가 다른 데로 가 버렸어요',
   hallSnackOne: '먹던 간식을 다 먹은 다음에 꺼낼 수 있어요', hallSnackToSeat: '벤치에 앉아서 먹을게요 · {item}', hallSnackNoSeat: '지금은 빈 벤치가 없어요. 자리가 나면 다시 해 주세요',
   hallHelpCat: '고양이', hallHelpCatText: '이 방 저 방 돌아다니다 바닥이나 벤치에서 쉬어요. 고양이를 누르면 다가가서 쓰다듬고, 곁에서 고양이 간식을 줄 수 있어요.',
+  catPalsNow: '{name}, 친구를 만나서 함께 놀아요',          // js/hall-cat-pals.js
   // [my cat: walks — js/hall-cat-walk.js; help — js/hall-panels.js]
   catWalkAnywhere: '발길 닿는 대로 함께 걸어요', catWalkNotNow: '지금은 산책을 나갈 수 없어요. 잠시 뒤 다시 해 주세요',
   catWalkFresh: '아직 안 본 그림을 찾았어요!', catWalkColour: '{color} 그림을 찾았어요!',

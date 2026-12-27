@@ -979,6 +979,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   catHungrySteps: 0,
   // A cat that has learnt enough goes ahead to the little parcels a snack lets one find (js/hall-cat-nose.js). Needs no SQL
   catNose: true,
+  // Two cats whose owners stand near one another play together (js/hall-cat-pals.js). Needs no SQL
+  catFriends: true,
   // …and 0118_cat_fruits.sql this: once a day my cat brings ripe picture fruits from my plants.
   catFruits: false,
 });
