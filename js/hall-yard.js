@@ -22,7 +22,7 @@
 // pad below it is always a place where it fits. Ended from outside (Back, a change of room) what has been done is saved. By
 // keyboard: Tab to a thing in the tray, arrows move it, R turns it, Delete puts it away, Escape lets go of it.
 //
-// A thing that stands in the atelier cannot stand here as well: it is in the tray all the same and says where it is.
+// A thing that stands in the atelier or on the village's common ground cannot stand here as well: it is in the tray all the same and says where it is.
 "use strict";
 (function (H) {
   H.yardLife = { create };
@@ -33,8 +33,8 @@
     const { make, icon, button } = H.ui, { THREE, stage, mount, world, actors, sound, settings, say } = h, V = H.village, Y = H.yard, P = H.yardPlace, D = H.yardData, M = H.atelierThings;
     const { clamp, ease } = H.util, itemOf = window.atelierItem, named = window.atelierItemName, play = (name, gain) => sound.play(name, gain), reduced = !!h.reduced;
     const ours = !!(V && Y && P && D && M && D.hasYards && D.hasYards(settings)), on = () => ours && !!world.yard && h.village().on;
-    let room = null, turn = 0, busy = false, told = false, work = null, held = null, press = null, owned = new Map(), up = new Map(), fruits = null, planted = [], lot = null;
-    let shown = 0, eye = null, screen = false;           // up: key → how many of it stand in my atelier; shown 0…1: how far the picture has moved over for the tray
+    let room = null, turn = 0, busy = false, told = false, work = null, held = null, press = null, owned = new Map(), up = new Map(), given = new Map(), fruits = null, planted = [], lot = null;
+    let shown = 0, eye = null, screen = false;           // up: key → how many of it stand in my atelier; given: on the village's common ground; shown 0…1: how far the picture has moved over for the tray
 
     // ==================== where I am ====================
     const mine = () => { const v = h.village(), k = v.mine; return room && k && v.here === k.village && v.lots ? V.LOTS[k.lot - 1] : null; };
@@ -65,15 +65,15 @@
 
     // ==================== what I have ====================
     const counts = list => list.reduce((n, t) => n.set(t.key, (n.get(t.key) || 0) + 1), new Map());
-    const placed = key => (work ? work.things.reduce((n, t) => n + (t.key === key), 0) : 0), left = key => (owned.get(key) || 0) - (up.get(key) || 0) - placed(key);
+    const placed = key => (work ? work.things.reduce((n, t) => n + (t.key === key), 0) : 0), left = key => (owned.get(key) || 0) - (up.get(key) || 0) - (given.get(key) || 0) - placed(key);
     const sign = w => JSON.stringify([w.things.map(t => [t.key, t.u, t.d, t.yaw]), [...PARTS, ...FRONT].map(k => w.house[k] || null)]);
     const draft = (things = work.things) => ({ things, house: work.house }), changed = () => !!work && sign(work) !== work.was;
     const paint = things => { if (world.yard) world.yard.show(draft(things)); };
     const riders = i => (P.riders ? P.riders(draft(), i) : []), moved = (i, t) => (P.move ? P.move(draft(), i, t) : work.things.map((o, n) => (n === i ? t : o)));
     const lift = (i, things = work.things) => P.lift(draft(things), i);
     // Of my things only those that are really there: what stands in the atelier is not.
-    function keepOwn(things) { const n = new Map(); return things.filter(t => { n.set(t.key, (n.get(t.key) || 0) + 1); return n.get(t.key) <= (owned.get(t.key) || 0) - (up.get(t.key) || 0); }); }
-    function learn(r) { owned = new Map(r.owned || []); up = counts((r.state && r.state.things) || []); if (r.fruits != null) { fruits = r.fruits; if (h.fruits) h.fruits(fruits); } }
+    function keepOwn(things) { const n = new Map(); return things.filter(t => { n.set(t.key, (n.get(t.key) || 0) + 1); return n.get(t.key) <= (owned.get(t.key) || 0) - (up.get(t.key) || 0) - (given.get(t.key) || 0); }); }
+    function learn(r) { owned = new Map(r.owned || []); up = counts((r.state && r.state.things) || []); given = H.commonsData && H.commonsData.has(settings) ? H.commonsData.counts() : new Map(); if (r.fruits != null) { fruits = r.fruits; if (h.fruits) h.fruits(fruits); } }
 
     // ==================== begin and end ====================
     async function start() {
@@ -136,7 +136,7 @@
     }
     // Something here is not mine as far as the database knows, or has been put up in the atelier meanwhile, on another device.
     async function recount() {
-      const w = work; let r = null; try { r = await H.atelierData.mine(); } catch (e) { console.error('hall yard error:', e); }
+      const w = work; let r = null; try { [r] = await Promise.all([H.atelierData.mine(), D.mine(true)]); } catch (e) { console.error('hall yard error:', e); }
       if (!r || !r.ok || work !== w) return;
       learn(r); settle(); w.things = keepOwn(w.things); for (const k of FRONT) if (w.house[k] && !owned.get(w.house[k])) w.house = { ...w.house, [k]: null };
       select(-1); paint(); fill(); tell();
@@ -184,7 +184,7 @@
       if (focus) { const b = list.querySelector(`[data-at="${focus}"],[data-key="${focus}"]`) || list.querySelector('button'); if (b) b.focus({ preventScroll: true }); }
     }
     function things() {
-      const out = [], keys = [...owned.keys()].reverse().filter(k => Y.may(k) && owned.get(k) > 0), box = keys.filter(k => left(k) > 0), away = keys.filter(k => left(k) <= 0 && (up.get(k) || 0) > 0);
+      const out = [], keys = [...owned.keys()].reverse().filter(k => Y.may(k) && owned.get(k) > 0), box = keys.filter(k => left(k) > 0), away = keys.filter(k => left(k) <= 0 && (up.get(k) || 0) + (given.get(k) || 0) > 0).sort((a, b) => !!given.get(a) - !!given.get(b));
       if (canGet()) { const more = button({ cls: 'h-tile hallas-more', text: tr('atelierTrayMore') }, () => { play('pop'); openSheet({}); }); more.prepend(icon('plus')); more.dataset.key = 'more'; out.push(more); }
       for (const k of box) out.push(tile(k, { n: left(k), label: left(k) > 1 ? tr('atelierShopHave', { n: left(k) }) : '' }, () => put(k)));
       if (!box.length && !work.things.length && !away.length) out.push(make('p', 'hallas-none', tr('yardNothing')));
@@ -193,8 +193,8 @@
         work.things.forEach((t, i) => { const b = tile(t.key, { pressed: i === work.sel }, () => { play('pop', 0.6); settle(); select(i === work.sel ? -1 : i); }); b.dataset.at = `at${i}`; out.push(b); });
       }
       if (away.length) {
-        out.push(word(tr('yardUpstairs')));
-        for (const k of away) { const b = tile(k, { label: tr('yardUpstairs') }, () => { play('pop', 0.4); say(tr('yardUpstairsHow', { name: named(k) }), 6); }); b.classList.add('hallyd-off'); out.push(b); }
+        let last = '';
+        for (const k of away) { const at = given.get(k) ? 'commonsUp' : 'yardUpstairs'; if (at !== last) out.push(word(tr(last = at))); const b = tile(k, { label: tr(at) }, () => { play('pop', 0.4); say(tr(at === 'commonsUp' ? 'commonsUpHow' : 'yardUpstairsHow', { name: named(k) }), 6); }); b.classList.add('hallyd-off'); out.push(b); }
       }
       return out;
     }
@@ -397,7 +397,7 @@
 
     // ==================== getting things ====================
     let sheet = false; const sheetOpen = () => sheet, closeSheet = () => { if (sheet && h.closeShop) h.closeShop(); sheet = false; };
-    function used() { const n = new Map(up); for (const t of work.things) n.set(t.key, (n.get(t.key) || 0) + 1); return n; }
+    function used() { const n = new Map(up); for (const [k, c] of given) n.set(k, (n.get(k) || 0) + c); for (const t of work.things) n.set(t.key, (n.get(t.key) || 0) + 1); return n; }
     function openSheet(more) {
       if (!work || work.saving || !canGet() || sheetOpen()) return; settle(); select(-1);
       sheet = H.atelierShop.store({

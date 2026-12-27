@@ -316,7 +316,7 @@
       if (z.asked && anew) await z.asked;            // that answer may be older than what I want to see
       if (!z.asked && (anew || !z.value || Date.now() - z.at > ZONE_FOR)) z.asked = readZone(n, z).then(() => { z.asked = null; });
       if (z.asked) await z.asked;
-      return z.value ? { ...z.value, plants: [...z.value.plants], ...(z.value.lots && { lots: z.value.lots.map(l => withYard(l, z)) }) } : none;       // (an older answer, if there is no new one)
+      return z.value ? { ...z.value, plants: [...z.value.plants], ...(z.value.lots && { lots: z.value.lots.map(l => withYard(l, z)) }), ...(z.value.gifts && { gifts: H.commonsData.since(z.value.village, z.began) || z.value.gifts.map(g => ({ ...g })) }) } : none;       // (an older answer, if there is no new one)
     } catch (e) { console.error('garden zone error:', e); return none; }
   }
   const withYard = (l, z) => { const own = l.state === 'mine' && H.yardData && H.yardData.since ? H.yardData.since({ village: z.value.village, lot: l.lot }, z.began) : undefined; return own !== undefined ? { ...l, yard: own } : l.yard ? { ...l, yard: { things: l.yard.things.map(t => ({ ...t })), house: { ...l.yard.house } } } : { ...l }; };
@@ -331,6 +331,10 @@
     if (v && H.yardData && H.yardData.of && rows.some(l => l && 'yard' in l)) {
       const yards = H.yardData.of(rows); z.value.lots.forEach((l, i) => { l.yard = l.state === 'free' ? null : yards[i] || null; });
       const own = z.value.lots.find(l => l.state === 'mine'); if (own && by === me.id) H.yardData.heard({ village: v, lot: own.lot }, own.yard, began);
+    }
+    // What has been given to the village (js/hall-commons-plan.js).
+    if (v && H.commonsData && Array.isArray(data.gifts)) {
+      z.value.gifts = H.commonsData.of(data.gifts); if (by === me.id && z.value.mine && z.value.mine.village === v) H.commonsData.heard(z.value.gifts, began);
     }
   }
 
