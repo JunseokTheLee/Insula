@@ -11,6 +11,8 @@
 //   clouds.spots              Vector4 each: direction, height, half width, half height, in degrees.
 //                             The painted clouds give way there (the sky's shader)
 //   clouds.update(dt, camera) · clouds.turn(name)     an animal right now, for tests
+//   clouds.settle()           whichever is changing its shape has done so
+//   clouds.now() -> [[…numbers]]       those before the camera just now, once they are settled; clouds.be(them): these and no others (js/hall-backdrop.js)
 // Hall.clouds.ANIMALS
 //
 // HOW. A cloud is PUFFS round balls, and so is an animal: from one shape to the
@@ -39,22 +41,24 @@
     elephant: { k: 0.86, y: -0.12, balls: [[0.32, -0.1, 0.45], [0.1, -0.12, 0.4], [0.52, -0.2, 0.36], [-0.36, 0.16, 0.37], [-0.08, 0.3, 0.27], [-0.02, 0.1, 0.27], [-0.65, 0.02, 0.165], [-0.77, -0.15, 0.135], [-0.83, -0.33, 0.12], [-0.92, -0.48, 0.105], [-1.05, -0.5, 0.09], [0.04, -0.6, 0.175], [0.04, -0.78, 0.175], [0.58, -0.6, 0.175], [0.58, -0.78, 0.175], [0.9, 0.02, 0.07], [0.99, -0.1, 0.065], [1.04, -0.22, 0.08]], face: [[-0.48, 0.22, 0.045], O, [-0.4, 0.07, 0.07], O, O] },
     duck: { k: 0.84, y: 0.04, balls: [[-0.42, 0.4, 0.32], [-0.78, 0.33, 0.1], [-0.9, 0.31, 0.075], [-0.36, 0.1, 0.28], [-0.26, -0.24, 0.42], [0.02, -0.28, 0.45], [0.3, -0.24, 0.38], [0.54, -0.07, 0.25], [0.7, 0.1, 0.165], [0.81, 0.23, 0.1], [0.12, -0.1, 0.33], [-0.05, -0.5, 0.26], [0.25, -0.48, 0.24], [-0.3, -0.45, 0.25]], face: [[-0.52, 0.47, 0.046], O, [-0.41, 0.31, 0.07], O, [-0.86, 0.32, 0.1]] },
   };
-  H.clouds = { create, ANIMALS: Object.keys(ANIMALS) };
+  const NAMES = Object.keys(ANIMALS);
+  H.clouds = { create, ANIMALS: NAMES };
 
   const any = ([a, b]) => a + Math.random() * (b - a);
   // Heaped up higher in one place than in another, flat below.
-  function plain() {
-    const peak = (Math.random() - 0.5) * 0.9, second = -Math.sign(peak || 1) * (0.35 + Math.random() * 0.3), tall = 0.42 + Math.random() * 0.24, balls = [];
+  // n: which one; the same number, the same cloud.
+  function plain(n = Math.floor(Math.random() * 1e9)) {
+    const r = H.util.rng(n), peak = (r() - 0.5) * 0.9, second = -Math.sign(peak || 1) * (0.35 + r() * 0.3), tall = 0.42 + r() * 0.24, balls = [];
     const top = x => tall * Math.exp(-(((x - peak) / 0.36) ** 2)) + tall * 0.55 * Math.exp(-(((x - second) / 0.3) ** 2));
-    for (let i = 0; i < 9; i++) { const x = -0.94 + i * 0.235 + (Math.random() - 0.5) * 0.08; balls.push([x, -0.2 + Math.random() * 0.06, lerp(0.13, 0.25, smooth(1 - Math.abs(x)) ) + Math.random() * 0.04]); }
-    for (let i = 0; i < 8; i++) { const x = -0.7 + i * 0.2 + (Math.random() - 0.5) * 0.1, h = top(x); balls.push([x, -0.12 + h * 0.62, 0.13 + h * 0.26 + Math.random() * 0.04]); }
-    for (let i = 0; i < 5; i++) { const x = peak + (i - 2) * 0.13; balls.push([x, -0.06 + top(x) * (0.82 + Math.random() * 0.2), 0.12 + Math.random() * 0.07]); }
-    return { balls, half: [1.05, 0.62] };
+    for (let i = 0; i < 9; i++) { const x = -0.94 + i * 0.235 + (r() - 0.5) * 0.08; balls.push([x, -0.2 + r() * 0.06, lerp(0.13, 0.25, smooth(1 - Math.abs(x)) ) + r() * 0.04]); }
+    for (let i = 0; i < 8; i++) { const x = -0.7 + i * 0.2 + (r() - 0.5) * 0.1, h = top(x); balls.push([x, -0.12 + h * 0.62, 0.13 + h * 0.26 + r() * 0.04]); }
+    for (let i = 0; i < 5; i++) { const x = peak + (i - 2) * 0.13; balls.push([x, -0.06 + top(x) * (0.82 + r() * 0.2), 0.12 + r() * 0.07]); }
+    return { balls, half: [1.05, 0.62], n };
   }
-  function animal(name) {
-    const a = ANIMALS[name], flip = Math.random() < 0.5 ? -1 : 1, fit = ([x, y, r]) => [x * a.k * flip, (y - a.y) * a.k, r * a.k], balls = a.balls.map(fit), big = [...balls].sort((p, q) => q[2] - p[2]);
+  function animal(name, flip = Math.random() < 0.5 ? -1 : 1) {
+    const a = ANIMALS[name], fit = ([x, y, r]) => [x * a.k * flip, (y - a.y) * a.k, r * a.k], balls = a.balls.map(fit), big = [...balls].sort((p, q) => q[2] - p[2]);
     for (let i = 0; balls.length < PUFFS; i++) balls.push([...big[i % 4]]);       // whoever has no place of their own is inside a large one
-    return { balls, face: a.face.map(fit), half: [Math.max(...balls.map(b => Math.abs(b[0]) + b[2])), Math.max(...balls.map(b => Math.abs(b[1]) + b[2]))] };
+    return { balls, face: a.face.map(fit), n: (NAMES.indexOf(name) + 1) * -flip, half: [Math.max(...balls.map(b => Math.abs(b[0]) + b[2])), Math.max(...balls.map(b => Math.abs(b[1]) + b[2]))] };
   }
   // Which ball goes where: the large places choose first, whoever is nearest.
   function matched(from, to) {
@@ -126,15 +130,26 @@
     let wide = 20, met = false;
     return {
       group, spots, list,
+      settle() { for (const c of list) if (c.t < 1) { c.t = 1; shape(c, 0); } },
+      // direction, height, size, how far it has wobbled, its brushwork, animal or not, which one of them
+      now: () => list.filter(c => c.mesh.visible).map(c => [c.az, c.up, c.size, c.turn, c.u.seed.value, c.beast ? 1 : 0, c.to.n]),
+      be(them) {
+        list.forEach((c, i) => {
+          const k = them[i]; c.off = !k; if (!k) { c.spot.set(0, -90, 1, 1); return; }
+          c.az = k[0]; c.up = k[1]; c.size = k[2]; c.turn = k[3]; c.u.seed.value = k[4]; c.u.size.value.x = Math.tan(c.size * DEG); c.beast = !!k[5]; c.was = false;
+          const s = c.beast ? animal(NAMES[Math.min(NAMES.length, Math.max(1, Math.abs(k[6]))) - 1], k[6] > 0 ? -1 : 1) : plain(k[6]); if (c.beast) s.face.forEach((f, j) => c.u.face.value[j].set(...f)); c.from = c.to = s; c.t = 1; shape(c, 0);
+          c.left = 1e9;
+        }); met = true; wait = 1e9;
+      },
       turn(name, c = pick() || list[0]) { become(c, animal(name), true); wait = 1e9; return c.az; },
       update(dt, camera) {
         if (camera) { camera.getWorldDirection(dir); look = Math.atan2(dir.x, -dir.z); wide = Math.max(3, Math.atan(Math.tan(camera.fov * DEG / 2) * camera.aspect) / DEG - 7); }
         // Whoever comes out here has one of them before their eyes.
         if (camera && !met) { met = true; const by = look / DEG + 9 - list[0].az; for (const c of list) { c.az = turnTo((c.az + by) * DEG, 0) / DEG; shape(c, 0); } }
-        for (const c of list) c.mesh.visible = !camera || Math.abs(turnTo(c.az * DEG, look)) / DEG < wide + 24;
+        for (const c of list) c.mesh.visible = !c.off && (!camera || Math.abs(turnTo(c.az * DEG, look)) / DEG < wide + 24);
         if (reduced) return;
         for (const c of list) {
-          c.az -= WIND * dt; if (c.az < -180) c.az += 360; c.left -= dt;
+          if (c.off) continue; c.az -= WIND * dt; if (c.az < -180) c.az += 360; c.left -= dt;
           if (c.left <= 0) become(c, plain(), false);
           shape(c, dt);
         }

@@ -122,7 +122,7 @@
     }
     let rain = null, petals = null;
     return {
-      group,
+      group, get turn() { return u.turn.value; }, set turn(n) { u.turn.value = n; },          // (how far they have fallen, 0…1: js/hall-backdrop.js)
       update(dt, state, eye, me) {
         const wet = (!reduced && state && state.rain) || 0, blown = (!reduced && state && state.petals) || 0;
         if (wet > 0.01 && !rain) rain = many('sky rain', DROPS, RINGS, RAIN, RAIN_LOOK);

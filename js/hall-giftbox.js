@@ -239,6 +239,9 @@
     // Models face -z: turned to the room, where people look from.
     function face(model, turn = 0) { model.rotation.y = spot.yaw + turn; }
 
+    // On photos (js/hall-backdrop.js) it just stands there, closed; what is flying into it or out of it is not on them.
+    let was = null;
+    root.userData.still = { kind: 'gift', of: { bare(on) { if (!built) return; if (on && !was) { was = root.children.map(o => [o, o.visible]); for (const o of root.children) o.visible = o === whole || o === words; } else if (!on && was) { for (const [o, v] of was) o.visible = v; was = null; } } } };
     return {
       enter, leave, near, tap, drop, update,
       get on() { return !!spot; }, get stand() { return spot && spot.stand; }, get view() { return spot && (spot.view != null ? spot.view : H.util.turnTo(spot.yaw + Math.PI, 0)); }, get at() { return spot && { x: spot.x, y: 0, z: spot.z }; },

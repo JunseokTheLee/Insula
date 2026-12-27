@@ -139,7 +139,7 @@
 
     const c = canvas(PX, Math.round(PX * (B.h - 0.07) / (B.w - 0.07))), map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
     const face = new THREE.Mesh(new THREE.PlaneGeometry(B.w - 0.07, B.h - 0.07), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
-    const out = B.d / 2 + 0.003; face.position.set(0, B.y - Math.sin(B.tilt) * out, Math.cos(B.tilt) * out); face.rotation.x = B.tilt; face.renderOrder = 2;
+    const out = B.d / 2 + 0.003; face.position.set(0, B.y - Math.sin(B.tilt) * out, Math.cos(B.tilt) * out); face.rotation.x = B.tilt; face.renderOrder = 2; face.userData.unseen = true;          // (nobody's name on a photo: world.photo.bare, js/hall-world.js)
     // The letters come in small slices and may be late: drawn now with what is there, and again with each arrival.
     let gone = false; map.addEventListener('dispose', () => { gone = true; });
     const draw = () => { if (gone) return; letter(c, one, two); map.needsUpdate = true; };
