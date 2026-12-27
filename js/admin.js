@@ -1373,7 +1373,7 @@ async function adminLogAction(action, targetType, targetId, detail) {
   }
 }
 
-const ADMIN_LOG_ACTIONS = ['artwork_delete', 'comment_delete', 'upload_block', 'upload_unblock', 'broadcast', 'incomplete_account_delete', 'db_update', 'fruit_add'];
+const ADMIN_LOG_ACTIONS = ['artwork_delete', 'comment_delete', 'upload_block', 'upload_unblock', 'broadcast', 'incomplete_account_delete', 'db_update', 'fruit_add', 'cat_adopt'];
 
 async function loadAdminLog() {
   const list = document.getElementById('adminLog');
@@ -1403,6 +1403,7 @@ async function loadAdminLog() {
     if (detail) {
       const d = document.createElement('div'); d.className = 'admin-log-detail';
       if (r.action === 'fruit_add') d.textContent = tr('adminLogFruits', { name: detail.name, added: adminNum(detail.by), n: adminNum(detail.have) });
+      else if (r.action === 'cat_adopt' && typeof adminCatLog === 'function') adminCatLog(d, detail);    // admin-cats.js
       else d.textContent = Object.entries(detail).filter(([, v]) => v != null && v !== '').map(([k, v]) => `${k}: ${v}`).join(' · ');
       if (d.textContent) meta.appendChild(d);
     }
@@ -1951,7 +1952,8 @@ const ADMIN_TAB_LOADERS = {
   comments:  () => resetAdminComments(),
   campaigns: () => loadAdminCampaigns(),
   tools:     () => Promise.all([loadAdminPool(), loadAdminPieces(), loadAdminThumbs(), loadAdminDisplay()]),
-  members:   () => Promise.all([loadAdminNewMembers(), loadAdminIncomplete(), loadAdminAdmins(), loadAdminBlocked()]),
+  members:   () => Promise.all([loadAdminNewMembers(), loadAdminIncomplete(), loadAdminAdmins(), loadAdminBlocked(),
+    typeof loadAdminCats === 'function' ? loadAdminCats() : null]), // admin-cats.js
   broadcast: () => loadAdminBroadcast(),
   design:    () => loadAdminSettings('adminDesignSettings', 'adminDesignUnavailable').then(initAdminDesign),
   app:       () => loadAdminSettings('adminAppSettings', 'adminAppUnavailable'),
@@ -1981,6 +1983,7 @@ function showAdminTab(name) {
   if (adminTabsLoaded.has(name)) {
     // 0074 may have been applied, or fruits switched on, on another tab meanwhile.
     if (name === 'members' && adminFruits.admins.length && !adminFruits.ready && !adminFruits.busy) loadAdminFruits().catch(err => console.error('admin fruits load error:', err));
+    if (name === 'members' && typeof loadAdminCats === 'function' && !adminCats.ready) loadAdminCats().catch(err => console.error('admin cats load error:', err)); // (the same for 0106)
     return;
   }
   adminTabsLoaded.add(name);

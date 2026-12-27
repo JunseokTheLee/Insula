@@ -363,6 +363,18 @@
           </div>
         </section>
 
+        <section class="admin-section" id="adminCatsSection">
+          <div class="admin-section-head">
+            <h2 class="play-kicker"><span class="hi hi-cat" aria-hidden="true"></span>Claimed cats</h2>
+            <span class="admin-help" id="adminCatsCount"></span>
+          </div>
+          <p class="admin-help">Members who have claimed a cat that does not live with them yet. <strong>Let it move in</strong> counts as all the treats and strokes it takes, and the cat lives in the member's atelier from then on — also if the atelier is small, or not there yet. The member gets no notification and sees it the next time they come into the hall. The "Log" tab keeps who did it.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminCatsUnavailable" style="display:none;">Not available yet — apply <code>0106 admin_cat_adopt</code> on the "DB updates" tab.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminCatsOff" style="display:none;">Keeping cats is switched off, so nothing can be changed — turn it on under <strong>Cats</strong> in "Site options".</p>
+          <div class="admin-list" id="adminCats"></div>
+          <p class="empty-note admin-empty" id="adminCatsEmpty" style="display:none;">No cat is only claimed at the moment.</p>
+        </section>
+
         <section class="admin-section" id="adminBlockSection">
           <h2 class="play-kicker"><span class="hi hi-close" aria-hidden="true"></span>Upload block</h2>
           <p class="admin-help">Find an account by username to block its uploads. A blocked account cannot upload new artwork (an insert trigger on the server refuses it); what it already uploaded, and the account itself, stay untouched. Use it when deleting alone does not stop the flood.</p>
@@ -1175,6 +1187,24 @@
   </div>
 </div>
 
+<!-- Letting a claimed cat move in (admin-cats.js) -->
+<div id="admin-cat-modal" class="modal-overlay">
+  <div id="admin-cat-dialog" class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="admin-cat-heading" aria-describedby="admin-cat-says">
+    <div id="admin-cat-pic"></div>
+    <h3 id="admin-cat-heading">Let it move in</h3>
+    <p id="admin-cat-says"></p>
+    <div class="field">
+      <label for="admin-cat-name">The cat's name</label>
+      <select id="admin-cat-name"></select>
+      <div class="field-note">The member can give it another name at any time.</div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" id="admin-cat-cancel" class="h-btn soft">Cancel</button>
+      <button type="button" id="admin-cat-ok" class="h-btn main">Let it move in</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
 <script src="/js/supabase-client.js?v=20261227-133902"></script>
@@ -1187,6 +1217,7 @@
 <script src="/js/color-engine.js?v=20261227-133902"></script>
 <script src="/js/matching.js?v=20261227-133902"></script>
 <script src="/js/admin-db.js?v=20261227-133902"></script>
+<script src="/js/admin-cats.js?v=20261227-133902"></script>
 <script src="/js/admin.js?v=20261227-133902"></script>
 </body>
 </html>
