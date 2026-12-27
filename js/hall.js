@@ -38,6 +38,7 @@
   let greet = null;                 // waving to one another, and the names seen then (js/hall-greet.js)
   let magic = null;                 // what a snack I have eaten is doing, in words and on a sticker (js/hall-magic.js)
   let dance = { start() {}, stop() {}, heard() {}, told() {}, wire: () => null, offer: () => 0, update() {}, leave() {}, on: null, busy: false, along: null };     // js/hall-dance.js, unless it is switched off
+  let jump = { press: () => false, tap: () => false, heard() {}, hint: () => null, update() {}, byKeys: true };       // js/hall-jump.js, unless it is switched off
   let feel = null, tray = null;     // a bubble over my head, and choosing what it says (js/hall-feelings.js says who does what)
   let myYard = { on: false, arranging: false, draft: null, busy: false, wants: () => false, offer: () => 0, enter() {}, leave() {}, update() {}, tap: () => false, hint: () => null };       // decorating the yard before my house there (js/hall-yard.js)
   const arranging = () => atelier.arranging || myYard.arranging;
@@ -317,6 +318,7 @@
     if (presents()) { if (H.giftbox) box = H.giftbox.create({ THREE, world, settings, reduced }); }
     if (H.greet && H.namesShown(settings)) greet = H.greet.create({ stage: root, world, actors, sound, say, send: a => net.act(a), onMet: id => atelier.met(id) });
     if (H.feel && H.feelTray && H.feelingsOn(settings)) { feel = H.feel.create({ stage: root, world, actors, sound, say, send: a => net.act(a) }); tray = H.feelTray.create({ stage: root, sound, onPick: express, dances: H.dance && H.dance.on(settings) ? H.dance.KEYS : null, onDance: key => dance.start(key), pushScreen, popScreen }); }
+    if (H.jump && actors.jump && H.jump.on(settings)) jump = H.jump.create({ THREE, canvas: $('hallCanvas'), world, actors, sound, settings, send: a => net.act(a), can: mayJump, shut, cats: () => mates.here || [], holding: () => !!garden.holding });
     if (H.dance && H.dance.on(settings)) dance = H.dance.create({ THREE, stage: root, world, actors, sound, settings, reduced, row: can.pet.parentElement, hide, sure, say, send: a => net.act(a), cannot: noDance });
     actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.resume();
     if (H.magic) { magic = H.magic.create({ stage: root, actors, sound, say }); actors.onTreat = (kind, pair, key) => magic.began(key, pair); }
@@ -361,7 +363,7 @@
     await enter(roomOf(params) || rooms[0], { at: params.get('artwork'), first: true });
     if (root.classList.contains('failed')) return;
     root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true');
-    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, pads, guide, box, parcel, book, atelier, village, yard: myYard, treasure, stay, greet, feel, tray, dance, get nose() { return nose; }, get mates() { return mates; }, get walks() { return walks; }, get life() { return life; }, get fetcher() { return fetcher; }, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
+    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, pads, guide, box, parcel, book, atelier, village, yard: myYard, treasure, stay, greet, feel, tray, dance, get jump() { return jump; }, get nose() { return nose; }, get mates() { return mates; }, get walks() { return walks; }, get life() { return life; }, get fetcher() { return fetcher; }, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
     requestAnimationFrame(frame);
     if (params.has('closet')) openCloset();
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
@@ -602,6 +604,7 @@
     else if (act.type === 'present') { if (moving) return; const forMe = act.to === me.id; actors.present(id, forMe ? null : act.to, act.key); if (forMe) { named(id, null); unpack(greet ? 4200 : 1800); } }
     else if (act.type === 'invite' || act.type === 'fit') { if (!moving) { atelier.heard(id, act); if (act.type === 'fit') village.heard(); } }
     else if (act.type === 'yard') { if (!moving) village.heard(true); }
+    else if (act.type === 'jump') { if (!moving) jump.heard(id, act); }
     else if (act.type === 'dance') { if (!moving) dance.heard(id, act); }
     else if (act.type === 'mate') { if (!moving) mates.heard(id, act.do); }
     else if (act.type === 'wave') { if (greet && !moving && greet.heard(id, act, !guide.on && !anyOpen())) facing(id); }
@@ -631,6 +634,9 @@
     if (done !== false && to != null && H.feeling(key).group === 'praise') facing(to);
     return done;
   }
+  // Jumping (js/hall-jump.js): the hall is not what is being looked at; and I have nothing in hand that speaks against it.
+  const shut = () => anyOpen() || arranging() || atelier.covers || !world.enabled || !!document.querySelector('.modal-overlay.open');
+  const mayJump = () => { const m = actors.me; return !moving && !shut() && !guide.on && !eating && !m.seat && !m.hop && !m.petting && !garden.pouring && !dance.on && !(tray && tray.isOpen); };
   // Why I cannot dance just now (js/hall-dance.js), or null.
   function noDance() { const m = actors.me; return moving || m.seat || m.hop ? 'danceSeat' : eating || m.petting || garden.pouring || m.walking || m.path ? 'danceBusy' : null; }
   // The word beside the number is apart from it: a narrow phone shows the number only (css/hall.css).
@@ -669,7 +675,8 @@
     // (In the village everybody has a house for good.)
     world.homeKept = k => { if (room.village) return false; const m = actors.me, to = m.path && m.path[m.path.length - 1], off = q => Math.hypot(q.x - k.x, q.z - k.z); return off(m) < 4.8 || (!!to && off(to) < 2.3); };
     world.catsWide = c => !garden.holding && !arranging() && (!c.mate || c.mine || c === mates.host);
-    world.onTap = hit => {
+    world.onTap = (hit, e) => {
+      if (jump.tap(hit, e)) { sound.unlock(); return; }
       if (hit && hit.kind !== 'cat') life.unpick(); else if (hit && hit.cat.mine) knowsMine();
       sound.unlock(); if (!hit || moving || myYard.tap(hit) || garden.tap(hit) || atelier.tap(hit) || pads.tap(hit) || village.tap(hit) || lane.tap(hit)) return;
       if (box.tap(hit)) { if (atBox() && !actors.me.walking) once(givePresent)(); else toBox(true); return; }
@@ -687,7 +694,7 @@
     $('hallTitle').onclick = () => { const a = gazing(); if (a) openViewer(a); else if (!garden.zone && !atelier.here) step(1); };
     $('hallHome').onclick = () => { if (room.kind === 'atelier') { askOut(); return; } const yard = room.kind === 'garden' ? null : outside(); goTo(yard ? yard.id : 'main'); };
     const where = $('hallPeople').parentElement; where.onclick = () => { if (where.classList.contains('ask')) openPeople(); };
-    where.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && where.classList.contains('ask')) { e.preventDefault(); openPeople(); } };
+    where.onkeydown = e => { if ((e.key === 'Enter' || (e.key === ' ' && jump.byKeys)) && where.classList.contains('ask')) { e.preventDefault(); openPeople(); } };
     const mute = $('hallSound'), showMute = () => { mute.setAttribute('aria-pressed', String(sound.muted)); mute.setAttribute('aria-label', tr(sound.muted ? 'hallSoundOn' : 'hallSoundOff')); mute.firstElementChild.className = `hi hi-sound${sound.muted ? '-off' : ''}`; };
     mute.onclick = () => { sound.setMuted(!sound.muted); sound.unlock(); showMute(); }; showMute();
     $('hallMenu').onclick = () => { if (!guide.takes('menu')) openMenu(); }; $('hallCloset').onclick = () => { if (!guide.takes('closet')) openCloset(); };
@@ -1161,7 +1168,7 @@
     const passed = Math.min(0.25, (now - last) / 1000 || 0.016), dt = Math.min(0.12, passed); last = now;
     if (!moving) {
       for (let n = Math.ceil(passed / 0.05), i = 0; i < n; i++) actors.update(passed / n);
-      if (cats) cats.update(dt, Date.now(), actors.people); mates.update(dt, Date.now()); walks.update(dt, Date.now()); nose.update(dt); life.update(dt, Date.now()); fetcher.update(dt); if (friends()) world.cats = cats ? cats.here.concat(mates.here) : mates.here; flowers.update(dt, Date.now()); act(passed); dance.update(dt); if (mine.signedIn) net.update(myState());
+      if (cats) cats.update(dt, Date.now(), actors.people); mates.update(dt, Date.now()); walks.update(dt, Date.now()); nose.update(dt); life.update(dt, Date.now()); fetcher.update(dt); if (friends()) world.cats = cats ? cats.here.concat(mates.here) : mates.here; flowers.update(dt, Date.now()); act(passed); dance.update(dt); jump.update(); if (mine.signedIn) net.update(myState());
     }
     if (hidden) { activity.update(); stay.update(); if (atelier.covers) atelier.update(dt); guide.update(dt); return; }
     // A phone may take the graphics away from a page in the background. three.js
@@ -1230,7 +1237,7 @@
     showWay(); setText($('hallTitleText'), art ? art.work.title : room.title); $('hallTitleBy').hidden = !art; if (art) setText($('hallTitleBy'), art.work.artistName);
     const door = near && near.k < 2.6 && ahead(near.d) ? near.d : null;
     setText(hintText, performance.now() < saidUntil ? said : myYard.arranging ? myYard.hint() : m.petting ? tr('hallCatPetted') : eating ? tr(settings.hallTreatSeconds > 0 ? 'hallHintEatingTreat' : 'hallHintEating') : m.seat ? tr(stock('snack').n ? 'hallHintSeatSnack' : 'hallHintSeat') : m.path && bound ? tr('hallHintWalk')
-      : fresh ? tr('hallHintSoak') : art && !garden.holding ? tr('hallHintArt') : door ? tr(door.inside ? 'hallHintDoorIn' : 'hallHintDoor', { title: door.title }) : mineHint(dt) || life.hint() || atelier.hint() || pads.hint() || village.hint() || garden.hint() || (box.on && room.kind !== 'atelier' ? tr(room.id === me.id ? 'hallPresentBoxMine' : 'hallPresentBoxHint') : tr('hallHintStart')));
+      : fresh ? tr('hallHintSoak') : art && !garden.holding ? tr('hallHintArt') : door ? tr(door.inside ? 'hallHintDoorIn' : 'hallHintDoor', { title: door.title }) : mineHint(dt) || jump.hint(dt) || life.hint() || atelier.hint() || pads.hint() || village.hint() || garden.hint() || (box.on && room.kind !== 'atelier' ? tr(room.id === me.id ? 'hallPresentBoxMine' : 'hallPresentBoxHint') : tr('hallHintStart')));
     hintLine.style.transform = `scaleX(${fresh ? clamp(soakFor / look, 0, 1) : 0})`; hintText.parentElement.classList.toggle('quiet', some && !news);
     hintText.parentElement.classList.toggle('idle', !news && known3(hintText.textContent));
   }

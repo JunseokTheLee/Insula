@@ -88,6 +88,8 @@
 //   doll.onBite = n => {}   called at the very moment the snack touches the place where the mouth
 //                    would be (a sip, a lick, a bite), n = 0, 1, 2… counted anew for every snack and
 //                    every eat(true). For the little sound of eating.
+//   doll.leap() → bool   up into the air and softly down again, standing or walking, whatever else it does; false while it
+//                    sits. Asked again on the way down, it goes on with another; before that, false (js/hall-jump.js)
 //   doll.mood(name)  how it moves after something good to eat (hall-treats.js), or null: 'bounce' every
 //                    other step a little jump · 'float' off the floor, light as cotton candy ·
 //                    'waddle' round as a doughnut, tipping from side to side
@@ -1128,6 +1130,7 @@
       setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; },
       eat(on) { eating = !!on; if (!on) course = false; },
       mood(name) { mood = name; },
+      leap() { if (gone || stance || motion.seat) return false; if (leapT < 0 || leapT > UP + AIR) leapT = leapT < 0 ? 0 : UP * 0.5; else if (leapT > UP + AIR * 0.5 && !leapMore) leapMore = true; else return false; return true; },
       height: () => top, ready: () => ready,
       pose(name, { seat = 0, now = false } = {}) {
         if (!stance) return; if (!POSED[name]) name = 'stand';
@@ -1342,6 +1345,17 @@
       for (const q of ['rx', 'ry', 'rz', 'erx', 'ery', 'erz']) P[q] = free[q];
     }
 
+    // ---- a jump ----
+    // Over whatever it is doing, on foot too. The feet stay where they are on the ground: how high it is is only seen.
+    const UP = 0.10, AIR = 0.50, DOWN = 0.24, HIGH = (CALM ? 0.13 : 0.42); let leapT = -1, leapMore = false, high = 0;
+    function leaping(dt) {
+      high = 0; if (leapT < 0) return; leapT += dt; const t1 = leapT, end = UP + AIR; if (motion.seat) leapMore = false; if (t1 >= end + DOWN) { leapT = -1; leapMore = false; return; }
+      if (leapMore && t1 > end + 0.05) { leapMore = false; leapT = UP * 0.5; }
+      const q = clamp((t1 - UP) / AIR, 0, 1), up = 1 - smooth(sit), k = (CALM ? 0.35 : 1) * up, low = hill(t1, -0.02, 0.08, 0.09, UP + 0.07) * k, soft = hill(t1, end - 0.03, end + 0.05, end + 0.07, end + DOWN) * k, fly = 4 * q * (1 - q), arms = hill(t1, 0.05, 0.22, end - 0.06, end + 0.14) * k;
+      high = HIGH * fly * up; P.tall += 0.09 * hill(t1, UP, UP + 0.08, UP + 0.12, UP + 0.32) * k - 0.13 * low - 0.15 * soft; P.y -= 0.016 * (low + soft); P.bow += 0.10 * soft - 0.08 * fly * k; P.wag += fly;
+      const toe = 0.75 * fly * k; P.fla -= toe; P.fra -= toe; P.fly += 0.045 * fly * k; P.fry += 0.045 * fly * k; hands(0.85 * arms * (1 - P.own), 0.435, 0.545, -0.030);
+    }
+
     // ---- every frame ----
     function update(dt) {
       if (stance) { hold4photo(clamp(dt || 0, 0, 0.1)); return; }
@@ -1358,7 +1372,7 @@
       if (walk) stepping(dt);
       if (sit) sitting(smooth(sit));
       if (wanted || held) snack(dt);
-      gestures(dt); bucket(dt);
+      gestures(dt); leaping(dt); bucket(dt);
       if (tubby > 0.01) { hands(tubby * (0.35 + 0.3 * walk) * (1 - P.own), 0.42, 0.42, -0.02); P.tall += 0.6 * clamp(spring(belly, P.y * 2 + 0.05 * motion.speed, 130, 5, dt) - P.y * 2 - 0.05 * motion.speed, -0.12, 0.12) * tubby * (CALM ? 0.3 : 1); }
       const hop = sit < 1 ? Math.sin(Math.PI * sit) : 0;
       P.tall += 0.05 * hop - 0.10 * Math.sin(Math.PI * land) * land; P.fly += 0.03 * hop; P.fry += 0.03 * hop; hands(0.7 * hop, 0.42, 0.50, -0.02);
@@ -1374,12 +1388,12 @@
     let rise = 0;      // how much higher than at rest the shoulders are
     function body(hop) {
       const slim = 1 / Math.sqrt(P.tall), down = smooth(sit); rise = (P.tall - 1) * (BONES.armL[2] - HIP);
-      rig.position.y = (seatY - RIG.body.bottom) * down + 0.15 * hop + 0.13 * jump + airy * (0.19 + (CALM ? 0.01 : 0.035) * Math.sin(t * 1.8)) * (1 - down);
+      rig.position.y = (seatY - RIG.body.bottom) * down + 0.15 * hop + high + 0.13 * jump + airy * (0.19 + (CALM ? 0.01 : 0.035) * Math.sin(t * 1.8)) * (1 - down);
       rig.rotation.y = P.spin; bone.body.position.set(P.x, HIP + P.y, P.z); bone.body.rotation.set(-P.lean, P.turn, P.roll, 'YXZ');
       bone.trunk.scale.set(slim * (1 + 0.19 * tubby), P.tall, slim * (1 + 0.19 * tubby)); onNeck.position.y = (RIG.neck.y - HIP) * P.tall;
       bone.head.position.set(P.hx, (NECK - HIP) * P.tall + P.hy, P.hz); bone.head.rotation.set(-P.bow, P.look, P.tilt, 'YXZ');
       // the shadow: on the floor, or on the bench, where there is less room for it
-      const s = 1 - 0.35 * hop - 0.24 * jump - 0.32 * airy - 1.6 * Math.max(0, P.y - 0.04);
+      const s = 1 - 0.35 * hop - 0.95 * high - 0.24 * jump - 0.32 * airy - 1.6 * Math.max(0, P.y - 0.04);
       shadow.scale.set(s * (1 - 0.28 * down), s * (1 - 0.42 * down), 1); shadow.position.y = K.shadow.position.y + (sit > 0.5 ? seatY : 0);
     }
     function face() {
@@ -1460,7 +1474,7 @@
     // The tail: wags when it is glad, and trails behind.
     function trailing(dt) {
       const { tail } = bone, spin = dt > 0 ? clamp(turnTo(root.rotation.y, yaw) / dt, -9, 9) : 0; yaw = root.rotation.y; wagT += dt * (4 + 14 * Math.min(1, P.wag));
-      const roll = spring(loose.roll, P.roll, 150, 9, dt) - P.roll, y = spring(loose.y, P.y + P.hy, 260, 11, dt) - P.y - P.hy, turn = spring(loose.turn, spin * 0.035, 90, 8, dt);
+      const roll = spring(loose.roll, P.roll, 150, 9, dt) - P.roll, y = spring(loose.y, P.y + P.hy + 0.35 * high, 260, 11, dt) - P.y - P.hy - 0.35 * high, turn = spring(loose.turn, spin * 0.035, 90, 8, dt);
       tail.position.x = Math.sin(wagT) * 0.020 * Math.min(1.4, P.wag) - clamp(turn * 0.05, -0.03, 0.03); tail.rotation.set(clamp(y * 4, -0.5, 0.5), 0, clamp(roll * 3, -0.5, 0.5));
       if (caped) flutter(dt, spin, y);
     }

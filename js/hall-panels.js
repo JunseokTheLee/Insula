@@ -190,6 +190,7 @@
       if (H.namesShown && H.namesShown(settings)) say('wave', 'lilac', 'hallHelpGreet', tr('hallHelpGreetText'));
       if (H.feelingsOn && H.feelingsOn(settings) && H.feelTray) say('feel', 'butter', 'feelHelp', tr('feelHelpText'));
       if (H.dance && H.dance.on(settings) && H.feelTray && H.feelingsOn(settings)) say('dance', 'lilac', 'danceHelp', tr('danceHelpText'));
+      if (H.jump && H.jump.on(settings)) say('walk', 'mint', 'jumpHelp', tr('jumpHelpText'));
       if (H.presents(settings)) say('gift', 'pink', 'hallHelpPresent', [tr('hallHelpPresentText'), settings.atelierGifts === true && settings.atelierEnabled === true && tr('atelierGiftHelp')].filter(Boolean).join(' '));
       say('flower', 'pink', 'hallHelpFlower', tr('hallHelpFlowerText'));
       if (H.catData && H.catData.has(settings)) {

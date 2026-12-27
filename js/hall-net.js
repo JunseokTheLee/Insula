@@ -59,6 +59,7 @@
 //                           is for, or null. Not told when I have nearly used up my messages, as with 'pet' ·
 //                           { type: 'dance', key, ms, left, to, yaw }  I begin to dance (js/hall-dance.js), along with `to`, or null;
 //                           { type: 'dance', key: null }  I stop. It is heard as { type, key, zero, until, to, yaw }. Likewise ·
+//                           { type: 'jump', n }  I jump (js/hall-jump.js); n: 0 … 999. Likewise ·
 //                           { type: 'mate', do }  my cat does one of its tricks (Hall.catPlan.TRICKS). Likewise
 //   net.count               people in the room, me included (1 when alone or not connected)
 //   net.heads               people in the whole hall, all rooms together (0: not known)
@@ -503,7 +504,7 @@
       p.q = m.q; p.state = state; p.at = t; p.fresh = true; p.play.tell(state, t); p.dance = unstep(m.d, lag(p, state.ms, t)); show(p);
     }
     function hearAct(p, m, t) {
-      if (m.t !== 'feel' && tooMany(p.did, t, 8, 5000)) return;          // (js/hall-feel.js counts those itself: whoever says a lot can still give flowers)
+      if (m.t === 'jump' ? tooMany(p.jumps || (p.jumps = {}), t, 5, 800) : m.t !== 'feel' && tooMany(p.did, t, 8, 5000)) return;          // (js/hall-feel.js counts those itself: whoever says a lot can still give flowers)
       if (m.t === 'water' && H.gardenPlan && Number.isInteger(m.z) && m.z > 0 && m.z < 200 && H.gardenPlan.plot(m.n) && m.z > 100 === m.n > 100 && Number.isSafeInteger(m.p) && typeof m.c === 'string' && /^([0-9a-f]{6}){0,14}$/i.test(m.c))
         call(on.act, p.id, { type: 'water', zone: m.z, plot: m.n, plant: m.p, colors: (m.c.match(/.{6}/g) || []).map(c => '#' + c) });
       if (m.t === 'pot' && H.gardenPlan && Number.isInteger(m.z) && m.z > 0 && m.z < 200 && H.gardenPlan.plot(m.n) && m.z > 100 === m.n > 100 && Number.isSafeInteger(m.p)) call(on.act, p.id, { type: 'pot', zone: m.z, plot: m.n, plant: m.p });
@@ -517,6 +518,7 @@
       if (m.t === 'yard' && H.village && Number.isInteger(m.l) && m.l > 0 && m.l <= H.village.PER) call(on.act, p.id, { type: 'yard', lot: m.l });
       if (m.t === 'feel' && H.feeling && H.feeling(m.f) && (m.to == null || m.to === 0 || (m.to !== p.id && (m.to === self || (to && to.shown))))) call(on.act, p.id, { type: 'feel', key: m.f, to: m.to || null });
       if (m.t === 'mate' && H.catPlan && typeof m.d === 'string' && H.catPlan.trick(m.d)) call(on.act, p.id, { type: 'mate', do: m.d });
+      if (m.t === 'jump' && Number.isInteger(m.n) && m.n >= 0 && m.n < 1000) call(on.act, p.id, { type: 'jump', n: m.n });
       if (m.t === 'dance' && H.dance) { const d = m.d === 0 ? null : unstep(m.d, lag(p, m.u, t)); if ((d || m.d === 0) && m.to !== p.id) call(on.act, p.id, { type: 'dance', key: null, ...d, to: m.to === self || (to && to.shown) ? m.to : null, yaw: within(m.y, 100) ? m.y : null }); }
       if (m.t === 'box' && ((item && item.key !== 'sprout') || m.g === 'fruit' || m.g === 'photo')) call(on.act, p.id, { type: 'box', key: m.g });
       if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && ((Number.isInteger(m.c) && m.c >= 0 && m.c < CATS) || (typeof m.c === 'string' && /^[0-9a-f-]{36}$/i.test(m.c) && m.c !== p.id)) && within(m.x, 200) && within(m.z, 200)) {
@@ -622,6 +624,7 @@
       if (a.type === 'fit') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'fit' }); return; }
       if (a.type === 'yard') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'yard', l: a.lot }); return; }
       if (a.type === 'mate') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'mate', d: a.do }); return; }
+      if (a.type === 'jump') return coins(now()) >= 3 && send('a', { i: self, k: key, t: 'jump', n: a.n });
       if (a.type === 'dance') return coins(now()) >= 3 && send('a', { i: self, k: key, t: 'dance', d: a.key ? step(a).d : 0, u: Math.round(now()), ...(a.key && { to: a.to || 0, y: r2(a.yaw || 0) }) });
       if (a.type === 'feel') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'feel', f: a.key, to: a.to || 0 }); return; }
       if (a.type === 'water') send('a', { i: self, k: key, t: 'water', z: a.zone, n: a.plot, p: Number(a.plant), c: a.colors.map(c => c.slice(1)).join('') });

@@ -889,6 +889,7 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // nobody's bubbles are shown.
   hallFeelingsEnabled: true,
   hallDanceEnabled: true,     // dancing in the hall, alone or together (js/hall-dance.js); from the tray of the option above
+  hallJumpEnabled: true,      // the space bar, or a tap on one's own doll, makes it jump (js/hall-jump.js)
   hallAutoLight: true,        // a lighter hall by itself on a phone that cannot keep up (js/hall-pace.js)
   hallSkyEnabled: true,       // the changing sky: petals, a shower and a rainbow, sunset, stars (js/hall-sky-plan.js)
   // A notification and a push for every admin when a member who is not one

@@ -469,6 +469,9 @@
     danceOne: { seconds: 0.42, room: 0.14, gap: 0.05, loose: 0.02, draw(s) { s.ring(0, note(-12), 0.17, 0.060, { of: HUM, rise: 0.006, bend: 5, slide: 0.016 }); s.ring(0, C5, 0.028, 0.022, { of: WOOD, rise: 0.002 }); } },
     danceTwo: { seconds: 0.26, room: 0.12, gap: 0.05, loose: 0.05, draw(s) { s.breath(0, 0.055, 2200, 7200, 0.030, 0.12); s.ring(0, A5, 0.016, 0.018, { of: WOOD, rise: 0.002 }); } },
 
+    // A jump: a round little "tong" as the feet leave the floor, and hardly a sound when they are back.
+    leap: { seconds: 0.95, room: 0.16, variants: 2, gap: 0.12, loose: 0.05, draw(s, v) { s.ring(0.06, v ? A5 / 2 : F5 / 2, 0.20, 0.085, { of: HUM, rise: 0.004, bend: 7, slide: 0.09 }); s.ring(0.06, v ? A5 : F5, 0.045, 0.05, { of: TINE, rise: 0.003, bend: 4, slide: 0.07 }); s.ring(0.60, 240, 0.07, 0.028, { of: WOOD, rise: 0.003 }); s.breath(0.60, 0.05, 300, 1500, 0.035, 0.2); } },
+
     // The garden. Paint out of a watering can: a soft stream that swells and ebbs,
     // and drops that go "plip", more of them once the can is well tipped.
     pour: { seconds: 3.5, room: 0.12, gap: 1, garden: true, draw(s) {

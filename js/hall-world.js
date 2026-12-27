@@ -1845,7 +1845,7 @@
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
       if (world.post) { const k = world.post, t = box(k.x - 0.48, 0, k.z - 0.48, k.x + 0.48, H.atelierSign.TALL, k.z + 0.48); if (t >= 0) take(t, { kind: 'post', post: k }); }
       if (world.sign && !veiled('sign')) { const k = world.sign, t = box(k.x - 0.8, 0, k.z - 0.45, k.x + 0.8, 1.7, k.z + 0.45); if (t >= 0) take(t, { kind: 'sign', sign: k }); }      // (all of the board, the little houses on it, and a finger's breadth)
-      if (world.letter) { const k = world.letter, t = box(k.x - k.w / 2, 0, k.z - k.d / 2, k.x + k.w / 2, k.h, k.z + k.d / 2); if (t >= 0) take(t, { kind: 'letter' }); }
+      if (world.letter) { const k = world.letter, t = box(k.x - k.w / 2, 0, k.z - k.d / 2, k.x + k.w / 2, k.h, k.z + k.d / 2); if (t >= 0) take(t, { kind: 'letter', x: k.x, z: k.z }); }
       // A pad of the garden: its flat top, and the toy behind it.
       for (const k of p.pads || []) {
         const t = v.y < -1e-4 ? (0.05 - o.y) / v.y : -1; if (t > 0 && Math.hypot(o.x + v.x * t - k.x, o.z + v.z * t - k.z) < 0.66) take(t, { kind: 'pad', pad: k });
@@ -1859,7 +1859,7 @@
         if (hit && t > near && /^(thing|yard-thing|given|seat)$/.test(hit.kind) && (!world.catsWide || world.catsWide(c)) && (hit.kind === 'thing' && p.land.covers ? !p.land.covers(caster, t) : t - near < 0.5)) near = t + 0.001;
         take(t, { kind: 'cat', cat: c });
       }
-      if (p.land && world.plants) { const k = world.plants.pick(o, v); if (k && k.plant) take(k.t, { kind: 'plant', plant: k.plant }); }
+      if (p.land && world.plants) { const k = world.plants.pick(o, v); if (k && k.plant) take(k.t, { kind: 'plant', plant: k.plant, x: o.x + v.x * k.t, z: o.z + v.z * k.t }); }
       if (v.y < -1e-4) { const t = -o.y / v.y, x = o.x + v.x * t, z = o.z + v.z * t; if (Math.abs(x) < p.W / 2 && Math.abs(z) < p.D / 2) take(t, freeLot(x, z) || { kind: 'floor', x, z }); }
       // Far off a cat is smaller than a fingertip: on the bare floor or wall beside it the cat is meant. Whatever else can be pressed there comes first.
       if (!hit || hit.kind === 'floor') {

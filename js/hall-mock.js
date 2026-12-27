@@ -12,6 +12,7 @@
 //                Whoever strolls within four metres dances along when I do (js/hall-dance.js); Hall.mockDance('bot-0', 'hop') makes one dance
 //                of their own, 'bot-0' joined by Hall.mockDance('bot-1', null, 'bot-0'), Hall.mockDance('bot-0', '') ends it, and a
 //                fourth value is by how many ms their beat is off. &dance=N (1 without N): N stand round me and dance; &nodance: the option is off
+//                Hall.mockAct('bot-0', { type: 'jump', n: 5 }) makes one jump; &nojump: that option is off
 //                window.Hall.mockFeel('bot-0', 'cool') makes one say that to me; a third value: to whom, null for nobody
 //   ?mock&present      two presents have arrived while I was away
 //   ?mock&new    somebody of whom nothing is known: as &poor, and with &garden no paint either
@@ -240,6 +241,7 @@
     }
 
     // ---- company ----
+    if (params.has('nojump')) settings.hallJumpEnabled = false;
     if (params.has('nodance')) settings.hallDanceEnabled = false;
     H.net.create = ({ on, magic = () => null, dance = () => null }) => {
       const channel = window.BroadcastChannel ? new BroadcastChannel('weavo-hall-mock') : null, seen = new Map();

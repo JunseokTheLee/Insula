@@ -230,6 +230,7 @@ const T = {
   feel_joy: '기뻐요', feel_laugh: '웃겨요', feel_excited: '신나요', feel_moved: '감동이에요', feel_wow: '놀라워요', feel_shy: '부끄러워요', feel_thanks: '고마워요', feel_love: '정말 좋아요',
   feel_cool: '멋지네요', feel_cute: '귀여워요', feel_suits: '잘 어울려요', feel_best: '최고예요', feel_style: '센스 있어요', feel_colors: '색이 고와요', feel_kind: '다정하시네요', feel_cheerup: '응원해요',
   feel_looking: '구경하고 있어요', feel_lost: '그림에 푹 빠졌어요', feel_resting: '쉬고 있어요', feel_hungry: '배고파요', feel_sleepy: '졸려요', feel_together: '같이 걸어요', feel_first: '처음 왔어요', feel_bye: '또 만나요',
+  hallHintJump: '내 캐릭터를 톡 누르면 폴짝 뛰어요', hallHintJumpKey: '스페이스를 누르면 폴짝 뛰어요', jumpHelp: '점프', jumpHelpText: '스페이스를 누르거나 내 캐릭터를 톡 누르면 폴짝 뛰어요.',
   // Dancing (js/hall-dance.js):
   danceGo: '춤추기', danceStop: '그만 추기', danceJoin: '같이 춤추기', danceThis: '{dance} 춤 추기', dance_sway: '살랑', dance_hop: '콩콩', dance_cheer: '번쩍', dance_spin: '빙글',
   danceOn: '걸어 나가면 춤이 끝나요', danceTogether: '같이 춤춰요! 걸어 나가면 끝나요', danceSeat: '일어서면 춤출 수 있어요', danceBusy: '하던 일을 마치면 춤출 수 있어요', danceHelp: '춤추기', danceHelpText: '표현하기 창에서 춤을 골라요. 누가 곁에서 춤추고 있으면 “같이 춤추기”를 눌러 같은 박자로 함께 출 수 있어요.',
