@@ -10,6 +10,7 @@
 //   enter(room) · leave() · update(dt)
 //   tap()           the table has been pressed: I walk up to it, then the screen opens (js/hall-workshop-table.js)
 //   wants()         I stand at the table: a place among the buttons is kept for it, whatever cats are there
+//   resume()        signed in and back, when I was about to make something: up to the table once more
 //   offer(left) -> 0 | 1      "만들기" among the buttons below, while I stand at the table
 //   keep(above)     what these buttons are not to cover, or null
 //   busy            something of it moves: pictures at full pace
@@ -47,6 +48,10 @@
       // (Once there the table is seen beside my doll, the sea behind both.)
       const mark = turn; h.walk({ x: q.x, z: q.z, yaw: q.yaw }, () => { if (mark !== turn) return; world.turnTo(q.yaw - 0.55); open(); }); return true;
     }
+    async function resume() {
+      const pause = ms => new Promise(r => setTimeout(r, ms)); if (!room) { h.goTo(G.roomId(S.zone)); await pause(400); while (h.moving()) await pause(100); } tap();
+    }
+    if (D() && D().bag) D().bag(h.items);            // what I own: the treats a cake takes are counted from it, and what is made is put into it
     const button = U.button({ cls: 'h-btn lilac', icon: 'make', text: tr('workshopOffer') }, h.sure(open)); button.id = 'hallWorkshop'; button.dataset.slot = 'make'; button.hidden = true; h.row.append(button);
     const wants = () => !!room && !me.seat && away() < AT[button.hidden ? 0 : 1] && !!screen();
     function offer(left) {
@@ -58,7 +63,7 @@
 
     // ==================== what has fallen into the grass ====================
     let bits = [], mesh = null, lines = null;        // bits: { n, mat, x, z, yaw, t, up, from, count }; up: s since I took it
-    const taken = new Set();                         // by day and number: what I could not keep does not come back while I am here
+    const taken = new Set();                         // by day and number: what I could not keep, or an answer that got lost, does not come back while I am here
     const day = () => Math.floor((Date.now() + 9 * 36e5) / 864e5), mark1 = n => `${day()}|${n}`;
     // Free places on the grass round the workshop, the same all day.
     function places() {
@@ -132,10 +137,10 @@
     function enter(next1) {
       leave(); if (!next1 || next1.kind !== 'garden' || !G.shop(settings, G.zoneOf(next1.id))) return; room = next1; told = thanked = false; next = clock + 0.6; look();
     }
-    function leave() { turn++; room = null; bits = []; drop(); h.hide(button, true); if (isOpen()) table.close(); }
+    function leave() { turn++; room = null; bits = []; taken.clear(); drop(); h.hide(button, true); if (isOpen()) table.close(); }
 
     return {
-      enter, leave, update, tap, wants, offer, keep, get isOpen() { return isOpen(); }, close() { if (isOpen()) table.close(); },
+      enter, leave, update, tap, resume, wants, offer, keep, get isOpen() { return isOpen(); }, close() { if (isOpen()) table.close(); },
       get busy() { return bits.some(b => b.up); },
       get debug() { return H.isLocal ? { bits, places, away, keeper, open, get table() { return screen(); }, get mesh() { return mesh; } } : null; },
     };

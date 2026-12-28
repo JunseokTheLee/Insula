@@ -58,7 +58,7 @@
   let fetcher = { enter() {}, leave() {}, update() {} };          // js/hall-cat-fruits.js
   let pals = { enter() {}, leave() {}, update() {} };             // cats that play with one another (js/hall-cat-pals.js)
   let neighbours = { here: [], busy: false, enter() {}, leave() {}, update() {}, tap: () => false, offer: () => 0, near: () => null, keep: () => null, still: () => [] };       // cats of members who are not here (js/hall-neighbours.js)
-  let workshop = { busy: false, isOpen: false, enter() {}, leave() {}, update() {}, tap: () => false, wants: () => false, offer: () => 0, keep: () => null, close() {} };       // the little workshop in the garden (js/hall-workshop.js)
+  let workshop = { busy: false, isOpen: false, enter() {}, leave() {}, update() {}, tap: () => false, resume() {}, wants: () => false, offer: () => 0, keep: () => null, close() {} };       // the little workshop in the garden (js/hall-workshop.js)
   let favours = { on() {}, update() {} };                         // something small one of the village has asked me for: it notices by itself when it has been done (js/hall-folk-favours.js)
   let life = { on: false, isOpen: false, cat: null, load: async () => {}, enter() {}, leave() {}, tap: () => false, offer: () => 0, hint: () => null, chosen: null, by: null, called: '', unpick() {}, whom: () => null, bag() {}, resume() {}, update() {}, close() {} };
   const friends = () => !!H.catData && H.catData.has(settings);
@@ -262,6 +262,7 @@
     else if (kind === 'garden') { if ((!garden.zone || (garden.village && want.colors && (garden.home || {}).village !== garden.village)) && garden.on) { goTo(H.gardenPlan.roomId(1)); await pause(400); while (moving) await pause(100); } garden.resume(want); }
     else if (kind === 'lot') await village.resume(want.plot);
     else if (kind === 'claim') life.resume(want.plot);
+    else if (kind === 'make') await workshop.resume();
     else if (kind === 'letter') { if (atelier.writeLetter) atelier.writeLetter(); }
     else if (kind === 'atelier') goTo('atelier');        // ('polaroid': nothing more to do, I am back in that room)
     else if (kind === 'album') openBook(); else if (kind === 'items' || kind === 'photo') openCloset();

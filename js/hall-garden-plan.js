@@ -254,7 +254,7 @@
   // something. at(u, d): a point of its own ground, u to the side and d toward its front.
   const SHOP = (() => {
     const W0 = H.workshopPlan; if (!W0 || !W0.PLACE) return null; const { zone, x, z, w, d, toward } = W0.PLACE, turn = Math.atan2(toward.x - x, toward.z - z), c = Math.cos(turn), s = Math.sin(turn), at = (u, v) => ({ x: x + c * u + s * v, z: z - s * u + c * v });
-    return Object.freeze({ zone, x, z, w: 2 * w, d: 2 * d, c, s, turn, tall: W0.TALL, at, table: Object.freeze({ ...at(0, 0.3), y: 0.46 }), keeper: Object.freeze({ ...at(0, -0.36), yaw: turn + Math.PI }), back: Object.freeze(at(0, -d - 0.5)), stand: Object.freeze({ ...at(0, d + 0.42), yaw: turn }) });
+    return Object.freeze({ zone, x, z, w: 2 * w, d: 2 * d, c, s, turn, tall: W0.TALL, at, table: Object.freeze({ ...at(-0.02, 0.18), y: 0.45 }), keeper: Object.freeze({ ...at(0, -0.4), yaw: turn + Math.PI }), back: Object.freeze(at(0, -d - 0.5)), stand: Object.freeze({ ...at(0, d + 0.42), yaw: turn }) });
   })();
   // The workshop, if it stands in that zone just now; otherwise null.
   const shop = (settings, zone) => (SHOP && zone === SHOP.zone && H.workshopPlan.on(settings) && H.workshopTent && H.workshopTent.build ? SHOP : null);
