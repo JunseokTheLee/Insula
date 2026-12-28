@@ -1426,7 +1426,8 @@ async function recordPlacesOnce() {
 // one day. Made on demand like the admin link: no other visitor gets the
 // element or the request. The answer is kept for VISITS_FRESH in this tab,
 // so going from page to page shows it at once and does not ask every time;
-// a page left open asks again while it is on screen.
+// a page left open asks again while it is on screen. Beside it, how many
+// people are in the exhibition hall at this moment (hallNow, below).
 const VISITS_KEY = 'weavoVisitsToday', VISITS_FRESH = 60000;
 let visitsAsking = false, visitsTimer = 0;
 function visitsKept() {
@@ -1437,19 +1438,70 @@ function drawVisitsToday(v) {
   if (!v) { if (el) el.hidden = true; return; }
   if (!el) {
     if (!logo || !logo.closest('.topnav')) return;
-    // One box for both: the header is a grid on wide screens, with a column for each child.
-    const side = document.createElement('div'); side.className = 'logo-side'; logo.replaceWith(side);
-    el = document.createElement('a'); el.id = 'visitsToday'; el.className = 'visits-today'; el.href = `/${CURRENT_LANG}/admin`;
-    el.innerHTML = '<span class="hi hi-people" aria-hidden="true"></span><span class="visits-word"></span><b></b>';
-    side.append(logo, el);
+    el = visitsPill('visitsToday', 'people', 'admin');
   }
-  const num = n => Number(n || 0).toLocaleString(CURRENT_LANG === 'ko' ? 'ko-KR' : 'en-US'), total = num(v.guests + v.members);
-  el.children[1].textContent = tr('visitsToday'); el.children[2].textContent = total;
-  el.title = tr('visitsTodayTip', { total, members: num(v.members), guests: num(v.guests) }); el.setAttribute('aria-label', el.title); el.hidden = false;
+  const total = visitsNum(v.guests + v.members), split = { members: visitsNum(v.members), guests: visitsNum(v.guests) };
+  fillVisitsPill(el, `${tr('visitsToday')} ${total}`, tr('visitsSplit', split), tr('visitsTodayTip', { total, ...split }));
 }
+const visitsNum = n => Number(n || 0).toLocaleString(CURRENT_LANG === 'ko' ? 'ko-KR' : 'en-US');
+// One box for the logo and what is beside it: the header is a grid on wide screens, with a column for each child.
+function visitsPill(id, icon, page) {
+  const logo = document.getElementById('logoHome'); let side = logo.closest('.logo-side');
+  if (!side) { side = document.createElement('div'); side.className = 'logo-side'; logo.replaceWith(side); side.append(logo); side.closest('.topnav').classList.add('has-visits'); }
+  const el = document.createElement('a'); el.id = id; el.className = 'visits-today'; el.href = `/${CURRENT_LANG}/${page}`;
+  el.innerHTML = `<span class="hi hi-${icon}" aria-hidden="true"></span><span class="visits-text"><b></b><small></small></span>`;
+  side.append(el); return el;
+}
+function fillVisitsPill(el, first, second, tip) {
+  el.querySelector('b').textContent = first; el.querySelector('small').textContent = second;
+  el.title = tip; el.setAttribute('aria-label', tip); el.hidden = false;
+}
+
+// ---------- who is in the hall right now (admins only) ----------
+// Everybody in the hall, whichever room, is in the Presence of one channel:
+// members in one, guests in another (js/hall-net.js HEADS, OPEN_HEADS). An admin's
+// page looks on there without entering, so it is never counted itself and nobody
+// is told of it. Only numbers are taken from it. The database is not asked.
+// Members are counted once, however many windows they have; guests by the number
+// their page has made up. Guests beyond hallGuestMax are alone and not seen here either.
+const hallNow = (() => {
+  const NAMES = ['hall:main-0:1', 'open:main-0:1'], WHO = [/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/, /^g[0-9a-z]{14}$/], LINGER = 60000;
+  let lines = [], heads = [null, null], turn = 0, leaving = 0;            // heads: members, guests; null: not known
+  const wanted = () => { const logo = me.isAdmin && document.getElementById('logoHome'); return !!logo && !!logo.closest('.topnav'); };        // (never on the hall's own page: it is in those channels itself)
+  function draw() {
+    let el = document.getElementById('hallNow'); const [members, guests] = heads;
+    if (members == null || !wanted() || !document.getElementById('visitsToday')) { if (el) el.hidden = true; return; }
+    if (!el) el = visitsPill('hallNow', 'gallery', 'hall');
+    const total = visitsNum(members + (guests || 0));
+    fillVisitsPill(el, tr('hallNow', { total }), tr('hallNowSplit'), guests == null ? tr('hallNowTipMembers', { total }) : tr('hallNowTip', { total, members: visitsNum(members), guests: visitsNum(guests) }));
+  }
+  function stop() { turn++; clearTimeout(leaving); leaving = 0; const old = lines; lines = []; for (const c of old) Promise.resolve(sb.removeChannel(c)).catch(() => {}); }
+  async function start() {
+    clearTimeout(leaving); leaving = 0; if (lines.length || !wanted() || document.hidden) return;
+    const mine = ++turn; try { await sb.realtime.setAuth(); } catch (e) { /* then the server says no */ }
+    if (mine !== turn || !wanted()) return;
+    lines = NAMES.map((name, i) => {
+      const c = sb.channel(name, { config: { private: true } });
+      const look = () => { if (mine !== turn) return; heads[i] = Object.keys(c.presenceState()).filter(id => WHO[i].test(id)).length; draw(); };
+      let inn = false;
+      return c.on('presence', { event: 'sync' }, () => { if (inn) look(); }).subscribe((state, err) => {
+        if (mine !== turn) return;
+        if (state === 'SUBSCRIBED') { inn = true; setTimeout(look, 1200); return; }            // (where nobody is, it may say nothing)
+        inn = false; heads[i] = null; draw();
+        // Refused: that is switched off, or I am not to see guests. It would only be asked again and again.
+        if (/unauthori[sz]ed|permission/i.test(String((err && err.cause && err.cause.reason) || (err && err.message) || ''))) Promise.resolve(sb.removeChannel(c)).catch(() => {});
+      });
+    });
+  }
+  return {
+    draw,
+    update() { if (!wanted()) { if (lines.length) stop(); heads = [null, null]; draw(); } else if (!document.hidden) start(); else if (lines.length && !leaving) leaving = setTimeout(stop, LINGER); },
+  };
+})();
 async function showVisitsToday() {
+  hallNow.update();
   if (!me.isAdmin) { clearInterval(visitsTimer); visitsTimer = 0; drawVisitsToday(null); return; }
-  const kept = visitsKept(); drawVisitsToday(kept);
+  const kept = visitsKept(); drawVisitsToday(kept); hallNow.draw();
   if (!visitsTimer) visitsTimer = setInterval(() => { if (!document.hidden) showVisitsToday(); }, VISITS_FRESH * 2);
   if (visitsAsking || document.hidden || (kept && Date.now() - kept.at < VISITS_FRESH)) return;
   const id = me.id; visitsAsking = true;
@@ -1459,10 +1511,10 @@ async function showVisitsToday() {
     if (!row || me.id !== id || !me.isAdmin) return;            // (the statistics are not set up, or no network: what is shown stays)
     const v = { id, day: visitDayKst(), at: Date.now(), guests: Number(row.guests) || 0, members: Number(row.members) || 0 };
     try { sessionStorage.setItem(VISITS_KEY, JSON.stringify(v)); } catch (e) { /* private mode: asked again on the next page */ }
-    drawVisitsToday(v);
+    drawVisitsToday(v); hallNow.draw();
   } catch (e) { /* statistics never break a page */ } finally { visitsAsking = false; }
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden && me.isAdmin) showVisitsToday(); });
+document.addEventListener('visibilitychange', () => { if (me.isAdmin) { if (document.hidden) hallNow.update(); else showVisitsToday(); } });
 
 // ---------- boot ----------
 sb.auth.onAuthStateChange(async (_event, session) => {
