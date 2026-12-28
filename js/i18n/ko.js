@@ -277,6 +277,9 @@ const T = {
   catFruitsOne: '{name}, 열매 1개를 물어 왔어요', catFruitsSome: '{name}, 열매 {n}개를 물어 왔어요', catFruitsCan: '정원에 함께 나가면 하루 한 번, 내 식물에 익은 열매를 물어다 줘요',
   catFruitsFirstOne: '{name}, 내 식물에 익은 열매 1개를 물어 왔어요. 하루 한 번 이렇게 다녀와요', catFruitsFirstSome: '{name}, 내 식물에 익은 열매 {n}개를 물어 왔어요. 하루 한 번 이렇게 다녀와요',
   catFirstMay: '처음 찜하면 고양이 간식 {n}개를 드려요', catFirstClaimed: '간식 {n}개를 드렸어요. 하나 주어 볼까요?', catFirstCame: '고양이 간식 {n}개를 선물로 드렸어요',
+  // its ways — js/hall-cat-ways.js, js/hall-cat-life.js
+  catDayTab: '하루', catDayTitle: '{name}의 하루', catDaySee: '{title} 크게 보기', catDayToday: '오늘', catDayYesterday: '어제', catDayBefore: '그저께', catDaySome: '며칠 전', catDayWhile: '얼마 전',
+  catWaysTab: '알게 된 것', catWaysNew: '{name}의 새로운 모습! {what}: {is}', catWays_nature: '숨은 성격', catWays_treat: '좋아하는 간식', catWays_place: '좋아하는 곳', catWays_toy: '좋아하는 장난감', catWays_sky: '좋아하는 하늘',
   // ---- (cats end)
   hallCatSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
   hallCatPetted: '고양이가 기분 좋게 가르랑거려요', hallCatNone: '지금 이 방에는 고양이가 없어요. 고양이를 만나면 줄 수 있어요', hallCatAway: '고양이가 다른 데로 가 버렸어요',

@@ -361,7 +361,7 @@
     if (friends()) {
       const h = { THREE, world, actors, sound, settings, reduced, stage: root, mount, row: can.pet.parentElement, hide, sure, say, ask, walk, goTo, anyOpen, cover, uncover, calm, member, look: () => mine.look, wear, moving: () => moving, room: () => room, rooms: () => rooms,
         box: () => box, garden: () => garden, atelier: () => atelier, village: () => village, net: () => net, cats: () => cats, mates: () => mates, walks: () => walks, life: () => life, treasure: () => treasure, quiet: () => !guide.on && !eating && !moving, arranging,
-        items: () => mine.items, ready: () => mine.ready && !guide.on && !eating && !moving, stock, took, won, toCat, visit, toSeat, homeOf: () => { const r = atelier.room('atelier'); return r ? r.id : null; } };       // visit(cat, key, then): up to one that may walk on meanwhile, js/hall.js "the cats"
+        items: () => mine.items, ready: () => mine.ready && !guide.on && !eating && !moving, stock, took, won, toCat, visit, toSeat, see: work => viewWork(work, [work]), homeOf: () => { const r = atelier.room('atelier'); return r ? r.id : null; } };       // visit(cat, key, then): up to one that may walk on meanwhile, js/hall.js "the cats"
       if (H.catMate) mates = H.catMate.create(h); if (H.catWalk) walks = H.catWalk.create(h); if (H.catLife) life = H.catLife.create(h); if (H.catNose && mates.take) nose = H.catNose.create(h);
       if (H.catFruits) fetcher = H.catFruits.create({ ...h, quiet: () => !guide.on && !eating && !moving && !arranging() && !atelier.covers && !garden.holding && !garden.pouring && !knocking && !(tray && tray.isOpen) && !(greet && greet.busy) && !life.waiting && $('hallAsk').hidden });
       if (H.catPals && mates.feet) pals = H.catPals.create(h);

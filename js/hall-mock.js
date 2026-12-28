@@ -100,6 +100,9 @@
 //                      &nocatfruits: 0118 has not been applied (js/hall-cat-fruits.js; __hall.fetcher.soon() sends mine off as soon as I stand still)
 //                      &visited=N: N people have given mine a treat (its card says so); &nocatguest: 0098 has not been applied; &nocatphotos: 0107 has not been.
 //                      Hall.mockTreat('bot-1') and Hall.mockTreat('bot-1', null): a stroller here gives the cat of this atelier a treat, or strokes it
+//                      &ways=nature.treat.place.toy.sky (e.g. shy.cat_tuna.window.yarn.rain): what mine likes (js/hall-cat-ways.js); else it is drawn. &found=all or
+//                      &found=treat-toy: I know that already. &away=N: I was last here N hours ago; &day=<key of DAYS>: that is what it has been doing (away: 4).
+//                      Hall.mockCat({ away: 30 }) and Hall.mockCat({ foundOn: 0 }) do so later on. &noways: 0124 has not been applied
 //   ?mock&garden&activity    activity levels (js/hall-activity-data.js), on wherever there is a garden with fruits: I am on level 3 and 12 points are
 //                      missing; =up: seconds after I have come in I rise. &noactivity: there are none; &new: level 1. window.Hall.mockPoints(60)
 //                      gives me points, as if I had done something for them.
@@ -129,7 +132,7 @@
     settings.yardEnabled = H.mockYards = !!H.mockLots && !!H.yard && !params.has('noyard'); H.mockGates = !!H.mockYards && !!H.yard.WAYS && !params.has('nogate');
     settings.villageGifts = H.mockGifts = !!H.mockYards && !!H.commons && !params.has('nogifts');
     settings.catsEnabled = settings.catWalksEnabled = settings.catWearEnabled = H.mockCats = !!settings.gardenEnabled && ateliers && !!H.catPlan && !params.has('nocats'); settings.catGuestTreats = settings.catsEnabled && !params.has('nocatguest'); settings.catPhotos = settings.catsEnabled && !params.has('nocatphotos'); settings.atelierPhotoCats = !params.has('noatcats');
-    settings.catFruits = settings.catsEnabled && !params.has('nocatfruits'); if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
+    settings.catFruits = settings.catsEnabled && !params.has('nocatfruits'); settings.catDay = settings.catsEnabled && !!H.catWays && !params.has('noways'); if (settings.gardenEnabled) startGarden(params.get('garden') === 'full', settings, () => me.id, poor, fresh);
     settings.activityEnabled = H.mockActivity = !!settings.gardenFruitEnabled && !params.has('noactivity'); if (H.mockActivity) startActivity(params, () => me.id, fresh);
     if (ateliers) {
       await new Promise((ok, no) => { const s = document.createElement('script'); s.src = `/js/hall-atelier-mock.js?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); });
@@ -392,7 +395,25 @@
     const begin = () => { if (!myId()) throw new Error('sign-in required'); if (c && c.day !== today()) { c.day = today(); c.did = blank(); } };
     const seen = o => ({ kind: o.kind, mine: !!o.name, name: o.name, tricks: P.TRICKS.filter(t => t.care <= o.care).map(t => t.key), out: !!o.out, wear: { ...o.wear } });
     const mine = () => (c ? { ...seen(c), treats: c.treats, pets: c.pets, trusts: c.trusted, room: room(), need: { treats: need(), pets: P.NEED.pets }, today: { treats: c.did.treats, pets: c.did.pets, plays: c.did.plays, walks: c.did.walks },
-      most: { treats: num('catTreatsPerDay', P.DAY.treats, 1, 50), pets: P.DAY.pets, plays: P.DAY.plays, walks: P.DAY.walks }, hungry: num('catHungrySteps', 0, 0, 3000), walks: c.walks, own: [...c.own] } : null);
+      most: { treats: num('catTreatsPerDay', P.DAY.treats, 1, 50), pets: P.DAY.pets, plays: P.DAY.plays, walks: P.DAY.walks }, hungry: num('catHungrySteps', 0, 0, 3000), walks: c.walks, own: [...c.own], ...ways() } : null);
+    // Its ways, and what it has been doing (updates/0124_cat_ways.sql).
+    const W = H.catWays, HOUR = 36e5, pick = l => l[Math.floor(Math.random() * l.length)], keys = l => l.map(k => k.key), keep = new Set((params.get('found') || '').split('-'));
+    function draw() {
+      if (!W || !c || !c.name || c.likes) return; const [nature, treat, place, toy, sky] = (params.get('ways') || '').split('.'), or = (what, key, l) => (what === 'treat' ? W.TREATS.includes(key) : W.of(what, key)) ? key : pick(l);
+      c.likes = { nature: or('nature', nature, keys(W.NATURES)), treat: or('treat', treat, W.TREATS), place: or('place', place, keys(W.PLACES)), toy: or('toy', toy, keys(W.TOYS)), sky: or('sky', sky, keys(W.SKIES)) };
+      Object.assign(c, { found: [], foundOn: 0, away: 0, days: [], news: 0 });
+    }
+    let works = []; const loadRooms = H.data.loadRooms; H.data.loadRooms = async (...a) => { const p = await loadRooms(...a); works = p.all.flatMap(o => o.works); return p; };
+    draw(); if (c && c.likes) { c.found = W.FOUND.filter(k => keep.has('all') || keep.has(k)); c.away = Number(params.get('away')) || (params.has('day') ? 4 : 0); }
+    const ways = () => (settings.catDay && c && c.likes ? { ways: { ...c.likes, found: [...c.found], open: c.foundOn < today() } } : null);
+    function doing(asked) {
+      const own = Object.values(c.likes), gone = c.days.slice(0, 3).map(d => d.key), most = asked ? Math.max(1, asked) : 0, span = Math.min(c.away, 20) * HOUR, out = [], first = params.get('day');
+      for (let i = 0; i < most; i++) {
+        const left = W.DAYS.filter(d => !gone.includes(d.key) && (d.key !== 'art' || works.length)), d = (!i && !c.days.length && left.find(k => k.key === first)) || left.map(k => [-Math.log(1 - Math.random()) / (k.share * (own.includes(k.likes) ? 3 : 1)), k]).sort((a, b) => a[0] - b[0])[0][1]; gone.push(d.key);
+        out.push({ at: Math.floor(Date.now() - span * (i + 0.15 + 0.7 * Math.random()) / most), key: d.key, who: ['friend', 'napwith'].includes(d.key) ? pick(P.KINDS.filter(k => k.key !== c.kind)).key : null, work: d.key === 'art' ? pick(works).id : null });
+      }
+      return out;
+    }
     const no = (reason, more) => ({ ok: false, cat: mine(), reason, ...more }), yes = more => ({ ok: true, cat: mine(), reason: null, ...more });
     const learn = n => { const was = c.care; if (!c.trusted) return null; c.care += n; const t = P.TRICKS.find(k => k.care > was && k.care <= c.care); return t ? t.key : null; };
     function given(what, n) {
@@ -412,11 +433,19 @@
       cat_claim: ({ p_kind: kind, p_instead: instead }) => { begin(); if (!P.kind(kind)) return no('kind'); if (c && c.kind === kind) return yes(present1()); if (c && c.name) return no('mine'); if (c && c.treats + c.pets > 0 && c.kind !== instead) return no('has'); c = fresh(kind); return yes(present1()); },
       cat_treat: ({ p_key: key }) => {
         begin(); const left = items.get(key) || 0, i = window.hallItem(key); if (!c) return no('kind', { left }); if (c.did.treats >= mine().most.treats) return no('full', { left }); if (!left || i.slot !== 'cat') return no('none', { left: 0 });
-        items.set(key, left - 1); return yes({ ...given('treats', 2), cat: mine(), left: left - 1 });
+        items.set(key, left - 1); const g = given('treats', 2); if (ways() && c.likes.treat === key && !c.found.includes('treat')) c.found.push('treat'); return yes({ ...g, cat: mine(), left: left - 1 });
       },
       cat_pet: () => { begin(); if (!c) return no('kind'); if (c.did.pets >= P.DAY.pets) return no('full'); const g = given('pets', 1); return yes({ ...g }); },
       cat_play: () => { begin(); if (!c) return no('kind'); if (!c.trusted) return no('trust'); if (c.did.plays >= P.DAY.plays) return no('full'); const g = given('plays', 1); return yes({ ...g }); },
-      cat_name: ({ p_name: key }) => { begin(); if (!c || !P.name(key)) return no('kind'); if (!c.trusted) return no('trust'); if (!c.name && !room()) return no('room'); c.name = key; return yes(); },
+      cat_name: ({ p_name: key }) => { begin(); if (!c || !P.name(key)) return no('kind'); if (!c.trusted) return no('trust'); if (!c.name && !room()) return no('room'); c.name = key; draw(); return yes(); },
+      cat_notice: ({ p_what: what }) => {
+        begin(); if (!settings.catDay) return no('off', { new: false }); const r = home(); if (r || !['nature', 'place', 'toy', 'sky'].includes(what)) return no(r || 'kind', { new: false }); if (c.found.includes(what) || c.foundOn >= today()) return yes({ new: false });
+        c.found.push(what); c.foundOn = today(); return { ...yes(), new: true };
+      },
+      cat_back: ({ p_told: heard }) => {
+        begin(); const none = reason => ({ ok: false, reason, news: [], days: [] }); if (!settings.catDay) return none('off'); const r = home(); if (r) return none(r); const n = (W.AWAY.filter(([h]) => h <= c.away).pop() || [0, 0])[1];
+        if (n) { c.days = [...doing(n), ...c.days].slice(0, W.KEPT); c.news = n; } else if (c.news && heard >= c.days[c.news - 1].at) c.news = 0; c.away = 0; return { ok: true, reason: null, news: c.days.slice(0, c.news), days: c.days };
+      },
       cat_out: ({ p_on: on }) => { begin(); const r = home(); if (r) return no(r); c.out = on ? c.out || Date.now() : 0; return yes(); },
       cat_walked: () => {
         begin(); const r = home(); if (r) return no(r); if (!c.out || Date.now() - c.out < P.WALK * 1000) return no('busy');

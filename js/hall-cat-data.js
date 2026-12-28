@@ -40,6 +40,15 @@
 //   fed(owner)       that I know, in this browser, that it has had one of me today: its button is pale then
 //   photos(settings) whether my cat can be on a polaroid with me (updates/0107_cat_photos.sql, site option catPhotos; js/hall-atelier-photo.js)
 //   guests() -> { ok, who: [name], more }        who has given mine one since I last looked, for its card. Asked anew each time
+//
+// The ways of mine (js/hall-cat-ways.js; updates/0124_cat_ways.sql, site option catDay). Without it Cat has no ways and nothing here asks for anything:
+//   lives(settings)  whether there is that
+//   Cat.ways         also open: one of them may still be found today (the treat does not count)
+//   notice(what)     also reason. Asks nothing when it is found already or today's was another; the treat is noticed by treat(key), whose answer
+//                    has found: 'treat' then, and null else
+//   back()           asked once a visit, remembered after that; a lost answer: whoever asks next asks again · heard()   what is news has been told: it is said again
+//                    (here or on the next visit) until then, and kept in this browser so that no question of its own is needed for it
+//   days()           the last twelve of what it has been doing, for its card, the newest first; null: not known (yet). An artwork is only its id
 "use strict";
 (function (H) {
   const PATIENCE = 12000;                            // ms; an answer that takes longer counts as lost
@@ -48,7 +57,7 @@
   const PLACES = ['neck', 'head', 'back'], COUNTS = ['treats', 'pets', 'plays', 'walks'];
   const plan = () => H.catPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.catData = { has, walks, dresses, hosts, photos, mine, first, told, may, claim, treat, pet, play, name, out, walked, hungry, wear, buy, of, give, fed, guests };
+  H.catData = { has, walks, dresses, hosts, photos, mine, first, told, may, claim, treat, pet, play, name, out, walked, hungry, wear, buy, of, give, fed, guests, lives, notice, back, heard: heardNews, days };
 
   // ---------- asking ----------
   // { data }, { off: true }: there is no such thing, or { lost: true }: nobody knows whether it was done.
@@ -62,7 +71,7 @@
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
       if (isSchemaMismatchError(error) && LATER.includes(fn)) { console.warn('hall: updates/0096_cat_walks.sql has not been applied, no walks with a cat'); early = true; return { off: true }; }
-      if (isSchemaMismatchError(error) && fn === 'cat_hungry') return { off: true };
+      if (isSchemaMismatchError(error) && ['cat_hungry', 'cat_notice', 'cat_back'].includes(fn)) return { off: true };
       if (isSchemaMismatchError(error) && VISITS.includes(fn)) { console.warn('hall: updates/0098_cat_guest_treat.sql has not been applied, no treats for the cats one visits'); shut = true; return { off: true }; }
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0095_cats.sql has not been applied, no cats to make friends with'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
@@ -74,6 +83,7 @@
   function walks(s) { return has(s) && s.catWalksEnabled === true && !early; }
   function dresses(s) { return has(s) && s.catWearEnabled === true && !early; }
   function hosts(s) { return has(s) && s.catGuestTreats === true && !shut; }
+  function lives(s) { return has(s) && !!H.catWays && H.catWays.on(s); }
   function photos(s) { return has(s) && s.catPhotos === true && s.atelierPhotos !== false; }
 
   // ---------- the database's words ----------
@@ -81,13 +91,19 @@
   const list = (v, known) => [...new Set((Array.isArray(v) ? v : []).filter(k => typeof k === 'string' && known(k)))];
   const counts = (d, or) => Object.fromEntries(COUNTS.map(k => [k, whole(d && d[k], or[k])]));
   const day = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);         // in Korea, where there is no summer time
+  // Whole, or not at all: a page that is older than the lists would tell half of it.
+  function toWays(d) {
+    const W = H.catWays; if (!d || typeof d !== 'object' || !W || !W.TREATS.includes(d.treat) || !['nature', 'place', 'toy', 'sky'].every(k => W.of(k, d[k]))) return null;
+    return { nature: d.nature, treat: d.treat, place: d.place, toy: d.toy, sky: d.sky, found: list(d.found, k => W.FOUND.includes(k)), open: d.open === true };
+  }
   function toCat(d) {
     const P = plan(); if (!d || typeof d !== 'object' || !P.kind(d.kind)) return null;
     const mine = d.mine === true, worn = {}; for (const p of PLACES) { const w = d.wear && P.wear(d.wear[p]); if (w && w.place === p) worn[p] = w.key; }
+    const ways = mine ? toWays(d.ways) : null;
     return {
       kind: d.kind, mine, name: P.name(d.name) ? d.name : null, treats: whole(d.treats, 0), pets: whole(d.pets, 0), trusts: mine || d.trusts === true, room: d.room === true,
       today: counts(d.today, { treats: 0, pets: 0, plays: 0, walks: 0 }), tricks: list(d.tricks, P.trick), out: mine && d.out === true, walks: whole(d.walks, 0), own: list(d.own, P.wear), wear: worn,
-      need: { treats: whole(d.need && d.need.treats, 0) || P.NEED.treats, pets: whole(d.need && d.need.pets, P.NEED.pets) }, most: counts(d.most, P.DAY), hungry: whole(d.hungry, 0),
+      need: { treats: whole(d.need && d.need.treats, 0) || P.NEED.treats, pets: whole(d.need && d.need.pets, P.NEED.pets) }, most: counts(d.most, P.DAY), hungry: whole(d.hungry, 0), ...(ways ? { ways } : null),
     };
   }
   function toGift(d) {
@@ -102,7 +118,7 @@
   const copy = cat => (cat ? JSON.parse(JSON.stringify(cat)) : null), known = () => (kept && kept.by === me.id ? kept : null);
   function now() {
     const k = known(); if (!k) return null;
-    if (k.cat && k.day !== day()) k.cat.today = counts(null, { treats: 0, pets: 0, plays: 0, walks: 0 });
+    if (k.cat && k.day !== day()) { k.cat.today = counts(null, { treats: 0, pets: 0, plays: 0, walks: 0 }); if (k.cat.ways) k.cat.ways.open = true; }
     k.day = day(); return copy(k.cat);
   }
   function keep(by, cat) { if (by !== me.id) return; if (!cat || !cat.out || !known() || !kept.cat || !kept.cat.out) since = null; kept = { by, day: day(), cat }; }
@@ -154,7 +170,18 @@
   }
   const enough = what => cat => (cat && cat.today[what] >= cat.most[what] ? 'full' : '');
   function claim(kind, instead = null) { return act('cat_claim', { p_kind: kind, p_instead: instead }, { again: true, first: cat => (!plan().kind(kind) ? 'kind' : cat && cat.mine && cat.kind !== kind ? 'mine' : '') }); }
-  function treat(key) { return act('cat_treat', { p_key: key }, { first: cat => (cat ? enough('treats')(cat) : 'kind') }); }
+  // Which of its ways I have found by it is seen by what is known before and after: that holds after a lost answer, too.
+  const finds = (cat, what) => !!cat && !!cat.ways && cat.ways.found.includes(what);
+  async function treat(key) {
+    let was = true; const r = await act('cat_treat', { p_key: key }, { first: cat => { was = !cat || !cat.ways || finds(cat, 'treat'); return cat ? enough('treats')(cat) : 'kind'; } });
+    return { ...r, found: !was && finds(r.cat, 'treat') ? 'treat' : null };
+  }
+  async function notice(what) {
+    let was = true; const r = await act('cat_notice', { p_what: what }, { may: lives, again: true, first: cat => {
+      if (!cat || !cat.mine || !cat.ways || !H.catWays.FOUND.includes(what)) return 'kind'; was = finds(cat, what); return was || !cat.ways.open || what === 'treat' ? true : '';
+    } });
+    return { ok: r.ok, cat: r.cat, new: !was && finds(r.cat, what), reason: r.reason };
+  }
   function pet() { return act('cat_pet', {}, { first: cat => (cat ? enough('pets')(cat) : 'kind') }); }
   function play() { return act('cat_play', {}, { first: cat => (!cat ? 'kind' : !cat.trusts ? 'trust' : enough('plays')(cat)) }); }
   function name(key) { return act('cat_name', { p_name: key }, { again: true, first: () => (plan().name(key) ? '' : 'kind') }); }
@@ -171,6 +198,25 @@
   function hungry(from) { return act('cat_hungry', { p_from: from }, { again: 'other', first: cat => (!cat || !cat.mine ? 'kind' : !cat.hungry ? 'off' : !cat.out ? 'busy' : cat.today.treats !== from || !from ? 'other' : '') }); }
   function wear(place, key) { return act('cat_wear', { p_slot: place, p_key: key || null }, { may: dresses, again: true, first: cat => { const w = key ? plan().wear(key) : null; return !PLACES.includes(place) || (key && (!w || w.place !== place)) ? 'kind' : cat && (cat.wear[place] || null) === (key || null) ? true : ''; } }); }
   function buy(key) { return act('cat_buy', { p_key: key }, { may: dresses, again: 'has', first: cat => { const w = plan().wear(key); return !w ? 'kind' : cat && cat.own.includes(key) ? 'has' : !w.price ? 'none' : ''; } }); }
+
+  // ---------- what it has been doing while I was away ----------
+  const NEWS = 'weavo.cat.news'; let gone = null;          // gone: { by, news, days } as answered on this page
+  function toDays(l) {
+    const W = H.catWays, P = plan(); return (Array.isArray(l) ? l : []).filter(d => d && W.of('day', d.key) && whole(d.at, 0)).slice(0, W.KEPT)
+      .map(d => ({ at: Number(d.at), key: d.key, who: P.kind(d.who) ? d.who : null, work: d.work != null ? String(d.work) : null }));
+  }
+  const heardOf = () => { try { const v = JSON.parse(localStorage.getItem(NEWS) || 'null'); return !H.mock && v && v.by === me.id ? whole(v.at, null) : null; } catch (e) { return null; } };
+  function back() {
+    return inLine(async () => {
+      const no = { ok: false, news: [] }; if (await closed(lives)) return no; if (gone && gone.by === me.id) return { ok: true, news: copy(gone.news) };
+      if (!known() && await read()) return no; const cat = known().cat; if (!cat || !cat.mine || !cat.ways) return no;
+      const by = me.id, at = heardOf(), args = at ? { p_told: at } : {}; let r = await ask('cat_back', args); if (r.lost) { await pause(1200); if (by === me.id) r = await ask('cat_back', args); }
+      if (by !== me.id || !r.data || r.data.ok !== true) return no;
+      gone = { by, news: toDays(r.data.news), days: toDays(r.data.days) }; return { ok: true, news: copy(gone.news) };
+    }).catch(e => { console.error('cat_back error:', e); return { ok: false, news: [] }; });
+  }
+  function heardNews() { const g = gone; if (!g || g.by !== me.id || !g.news.length) return; const at = g.news[0].at; g.news = []; if (!H.mock) try { localStorage.setItem(NEWS, JSON.stringify({ by: me.id, at })); } catch (e) { /* private mode: it may be told once more */ } }
+  function days() { return gone && gone.by === me.id ? copy(gone.days) : null; }
 
   // ---------- somebody else's ----------
   const homes = new Map();                           // owner id → { at, by, cat }
