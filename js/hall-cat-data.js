@@ -48,6 +48,8 @@
 //                    has found: 'treat' then, and null else
 //   back()           asked once a visit, remembered after that; a lost answer: whoever asks next asks again · heard()   what is news has been told: it is said again
 //                    (here or on the next visit) until then, and kept in this browser so that no question of its own is needed for it
+//   roams(on)        -> { ok, on }     whether it strolls by itself where others may meet it (js/hall-tale-plan.js, updates/0127_neighbours.sql; "Cat.roams" is absent
+//                    without that); on null: only how it is now
 //   days()           the last twelve of what it has been doing, for its card, the newest first; null: not known (yet). An artwork is only its id
 "use strict";
 (function (H) {
@@ -57,7 +59,7 @@
   const PLACES = ['neck', 'head', 'back'], COUNTS = ['treats', 'pets', 'plays', 'walks'];
   const plan = () => H.catPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.catData = { has, walks, dresses, hosts, photos, mine, first, told, may, claim, treat, pet, play, name, out, walked, hungry, wear, buy, of, give, fed, guests, lives, notice, back, heard: heardNews, days };
+  H.catData = { has, walks, dresses, hosts, photos, mine, first, told, may, claim, treat, pet, play, name, out, walked, hungry, wear, buy, of, give, fed, guests, lives, notice, back, heard: heardNews, days, roams };
 
   // ---------- asking ----------
   // { data }, { off: true }: there is no such thing, or { lost: true }: nobody knows whether it was done.
@@ -71,7 +73,7 @@
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
       if (isSchemaMismatchError(error) && LATER.includes(fn)) { console.warn('hall: updates/0096_cat_walks.sql has not been applied, no walks with a cat'); early = true; return { off: true }; }
-      if (isSchemaMismatchError(error) && ['cat_hungry', 'cat_notice', 'cat_back'].includes(fn)) return { off: true };
+      if (isSchemaMismatchError(error) && ['cat_hungry', 'cat_notice', 'cat_back', 'cat_roams'].includes(fn)) return { off: true };
       if (isSchemaMismatchError(error) && VISITS.includes(fn)) { console.warn('hall: updates/0098_cat_guest_treat.sql has not been applied, no treats for the cats one visits'); shut = true; return { off: true }; }
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0095_cats.sql has not been applied, no cats to make friends with'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
@@ -103,7 +105,7 @@
     return {
       kind: d.kind, mine, name: P.name(d.name) ? d.name : null, treats: whole(d.treats, 0), pets: whole(d.pets, 0), trusts: mine || d.trusts === true, room: d.room === true,
       today: counts(d.today, { treats: 0, pets: 0, plays: 0, walks: 0 }), tricks: list(d.tricks, P.trick), out: mine && d.out === true, walks: whole(d.walks, 0), own: list(d.own, P.wear), wear: worn,
-      need: { treats: whole(d.need && d.need.treats, 0) || P.NEED.treats, pets: whole(d.need && d.need.pets, P.NEED.pets) }, most: counts(d.most, P.DAY), hungry: whole(d.hungry, 0), ...(ways ? { ways } : null),
+      need: { treats: whole(d.need && d.need.treats, 0) || P.NEED.treats, pets: whole(d.need && d.need.pets, P.NEED.pets) }, most: counts(d.most, P.DAY), hungry: whole(d.hungry, 0), ...(ways ? { ways } : null), ...(mine && typeof d.roams === 'boolean' ? { roams: d.roams } : null),
     };
   }
   function toGift(d) {
@@ -189,6 +191,10 @@
     on = !!on; const r = await act('cat_out', { p_on: on }, { again: true, first: cat => (cat && cat.mine && cat.out === on ? true : '') });
     if (r.ok) since = on ? since ?? performance.now() : null; return r;
   }
+  async function roams(on = null) {
+    const can = s => has(s) && !!H.talePlan && H.talePlan.neighbours(s), is = cat => (cat && cat.mine && 'roams' in cat ? cat.roams : null);
+    const r = on === null ? await mine() : await act('cat_roams', { p_on: !!on }, { may: can, again: true, first: cat => (is(cat) === null ? 'off' : is(cat) === !!on ? true : '') }), now2 = is(r.cat); return { ok: r.ok && now2 !== null, on: now2 === true };
+  }
   // (Asked again after a lost answer: 'busy' then means that this walk has counted. What it brought is in my things, but goes untold.)
   async function walked() {
     const r = await act('cat_walked', {}, { may: walks, again: 'busy', first: cat => (cat && cat.mine && (!cat.out || (since != null && performance.now() - since < plan().WALK * 1000)) ? 'busy' : '') });
@@ -212,7 +218,7 @@
       if (!known() && await read()) return no; const cat = known().cat; if (!cat || !cat.mine || !cat.ways) return no;
       const by = me.id, at = heardOf(), args = at ? { p_told: at } : {}; let r = await ask('cat_back', args); if (r.lost) { await pause(1200); if (by === me.id) r = await ask('cat_back', args); }
       if (by !== me.id || !r.data || r.data.ok !== true) return no;
-      gone = { by, news: toDays(r.data.news), days: toDays(r.data.days) }; return { ok: true, news: copy(gone.news) };
+      gone = { by, news: toDays(r.data.news), days: toDays(r.data.days) }; if (H.taleData) H.taleData.got('back', r.data, await getSiteSettings()); return { ok: true, news: copy(gone.news) };
     }).catch(e => { console.error('cat_back error:', e); return { ok: false, news: [] }; });
   }
   function heardNews() { const g = gone; if (!g || g.by !== me.id || !g.news.length) return; const at = g.news[0].at; g.news = []; if (!H.mock) try { localStorage.setItem(NEWS, JSON.stringify({ by: me.id, at })); } catch (e) { /* private mode: it may be told once more */ } }

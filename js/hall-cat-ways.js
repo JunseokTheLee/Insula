@@ -90,6 +90,8 @@
     ['tail', 5, 'glad', ['꼬리를 거의 잡았어요', 'I almost caught my tail'], ['제 꼬리를 쫓아 빙글빙글 돌았어요', 'Went round and round after its own tail'], 'funny'],
     ['snack', 5, 'glad', ['맛있는 꿈을 꿨어요', 'I dreamt of something tasty'], ['맛있는 냄새를 따라 온 마을을 한 바퀴 돌았어요', 'Followed a good smell once round the village'], 'greedy'],
     ['rain', 5, null, ['빗소리 들었어요', 'I listened to the rain'], ['비가 그칠 때까지 처마 밑에서 빗방울을 셌어요', 'Counted raindrops under the eaves until it stopped'], 'rain'],
+    // Never drawn (0): only when it is true (js/hall-tale-plan.js; updates/0127_neighbours.sql). Neither who nor how often is known to anybody here.
+    ['petted', 0, 'glad', ['누가 머리를 쓰다듬어 줬어요', 'Somebody stroked my head'], ['혼자 산책하다가 누가 머리를 쓰다듬어 줬어요', 'Out for a stroll by itself, it was stroked by somebody'], null],
     ['stars', 5, 'sleepy', ['별을 봤어요', 'I looked at the stars'], ['밤하늘의 별을 올려다보다 잠들었어요', 'Looked up at the stars until it fell asleep'], 'stars'],
   ];
   const FOUND = ['nature', 'treat', 'place', 'toy', 'sky'];

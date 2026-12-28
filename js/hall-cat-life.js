@@ -28,6 +28,10 @@
 //   ITS WAYS (js/hall-cat-ways.js, "A"): life.noticed(what) · life.news(). When we meet for the first time in a visit it comes and greets me
 //                               (mates.welcome), and one bubble over its head says what it has been doing; whatever else there is, is on its card, under one of
 //                               three tabs so that the card stays as short as it was. h.see(work): that picture, seen large
+//   TALES (js/hall-tale-plan.js 2; Hall.folkTales, Hall.taleData)      now and then that bubble is the cat's half of a tale instead, never when somebody has
+//                               really stroked it; the card has it among its days, with who else was there, and all of it once the other half has been told or a newer one has
+//                               taken its place. Without those two files, or when they have nothing, everything is as it was
+//   A STROLL BY ITSELF          a switch on its card (Cat.roams): whether other people may meet mine while I am not here
 //   life.keep(above) -> { x, y, z, top } | null    for world.follow: the cat a card is about, or the buttons are for, is to be seen above them
 //   life.resume(n)              signed in and back: the card of the cat I was about to claim, its place in KINDS · life.strokes   the button to stroke one is up
 //   life.whom() -> { own | host | cat, line } | null    who would get a treat out of the menu now: the nearest of those beside me, or else the one I
@@ -294,16 +298,26 @@
     let hello = null, lookedBack = null;             // hello: { by, news, at, busy }: we have not met yet; at: since when nothing else goes on · lookedBack: whose cat has been asked for
     async function lookBack() {
       if (!lives() || lookedBack === me.id) return; const by = lookedBack = me.id, r = await D.back(); if (by !== me.id) return;
-      hello = { by, news: r.news, at: 0, busy: false }; if (shown && shown.kind === 'mine') own();
+      const tale = r.ok ? await Promise.race([taleNow(r.news), pause(4000)]) : null; if (by !== me.id) return;      // (too slow: it is on its card, and told the next time)
+      hello = { by, news: r.news, tale: tale || null, at: 0, busy: false }; if (shown && shown.kind === 'mine') own();
     }
-    const work = id => (id == null ? null : (of(h.rooms) || []).flatMap(r => r.works || []).find(w => String(w.id) === id) || null);
+    // The half of a tale it comes with, or null: one that was begun not long ago and that nobody has heard yet, or a new one.
+    const TALE = 'weavo.cat.tale', tales = () => (H.folkTales && H.taleData ? H.taleData : null), half = t => H.folkTales.say(t.key, 'cat', { cat: title(), title: (work(t.work) || {}).title }); let toldTale = '';
+    const taleMark = t => `${me.id} ${t.at}`, taleTold = t => { try { return toldTale === taleMark(t) || (!H.mock && localStorage.getItem(TALE) === taleMark(t)); } catch (e) { return false; } };
+    function tellTale(t) { toldTale = taleMark(t); if (!H.mock) try { localStorage.setItem(TALE, toldTale); } catch (e) { /* private mode: it may be told once more */ } }
+    async function taleNow(news) {
+      const T = tales(); if (!T || (news[0] && news[0].key === 'petted')) return null; const last = T.tale; if (last && !T.due) return last.heard || taleTold(last) || !half(last) ? null : last;
+      if (!T.due || !news.length || Math.random() >= H.talePlan.SHARE) return null;
+      const next = H.folkTales.begin({ ways: cat.ways, seen: T.tales.map(t => t.key).reverse(), works: (of(h.rooms) || []).flatMap(r => r.works || []) }), r = next && await T.begin(next); return r && r.ok && r.tale && half(r.tale) ? r.tale : null;
+    }
+    const work = id => (id == null ? null : (of(h.rooms) || []).flatMap(r => r.works || []).find(w => String(w.id) === String(id)) || null);
     const newsNow = () => (hello && hello.news.find(d => d.work == null || work(d.work))) || null;
     function meeting() {
       const g = hello, free = () => hello === g && !!mineHere() && h.ready() && h.quiet() && !h.anyOpen() && !h.arranging() && !question && !awaited && !toss && !word && !words.length;
       if (g.busy) return; if (!free()) { g.at = 0; return; } if (!g.at) g.at = now(); if (now() - g.at < 1200) return; g.busy = true;
       h.calm().then(() => {
-        g.busy = false; g.at = 0; if (!free()) return; const k = mates(), day = newsNow(); if (k.welcome && k.welcome(day) === false) return;       // (it is not here: again in a moment)
-        hello = null; if (day) { const d = W.of('day', day.key); cheer(W.word(d.say), SIGN[d.look] || 'cat', k.welcome ? 1.8 : 0.3, D.heard); }
+        g.busy = false; g.at = 0; if (!free()) return; const k = mates(), tale = g.tale, day = tale ? null : newsNow(); if (k.welcome && k.welcome(day) === false) return;       // (it is not here: again in a moment)
+        hello = null; if (tale) { cheer(half(tale), 'talk', k.welcome ? 1.8 : 0.3, () => { tellTale(tale); D.heard(); }); } if (day) { const d = W.of('day', day.key); cheer(W.word(d.say), SIGN[d.look] || 'cat', k.welcome ? 1.8 : 0.3, D.heard); }
       });
     }
     // One of its ways has just been seen: one line, once nothing else goes on; if that takes too long the card has it all the same.
@@ -564,7 +578,7 @@
       const stroll = w && (w.on ? button({ cls: 'h-btn main', icon: 'home', text: tr('catLifeWalkEnd') }, chosen(() => w.stop())) : button({ cls: 'h-btn main', icon: 'walk', text: tr('catLifeWalk') }, chosen(() => w.start(wants ? wants.key : null))));
       const act = row(stroll, here ? button({ cls: 'h-btn mint', icon: 'sparkle', text: tr('catLifePlay') }, chosen(play)) : !(room && room.id === homeId()) && button({ cls: `h-btn ${stroll ? 'mint' : 'main'}`, icon: 'home', text: tr('catLifeMeetHome') }, chosen(toHome)), D.dresses(settings) && button({ cls: 'h-btn pink', icon: 'bow', text: tr('catLifeDress') }, () => { pop(); dress(); }));
       const care = here && row(h.ready() && treats('h-btn small lilac', line), button({ cls: 'h-btn small blue', icon: 'pet', text: tr('catLifeStroke') }, chosen(stroke)), lives() && mates().sit && !m.seat && h.ready() && button({ cls: 'h-btn small', icon: 'sit', text: tr('catLifeSit') }, chosen(sit))); if (care && care.children.length === 3) care.classList.add('trio');
-      const days = lives() && D.days() || [], told = days.map(dayRow).filter(Boolean).slice(0, TOLD), found = lives() ? cat.ways.found : [], tabs = [told.length && ['day', 'sun', 'catDayTab'], found.length && ['ways', 'heart', 'catWaysTab'], ['can', 'sparkle', 'catLifeCan']].filter(Boolean);
+      const days = lives() && D.days() || [], told = lived(days), found = lives() ? cat.ways.found : [], tabs = [told.length && ['day', 'sun', 'catDayTab'], found.length && ['ways', 'heart', 'catWaysTab'], ['can', 'sparkle', 'catLifeCan']].filter(Boolean);
       if (lives() && !D.days() && now() - triedAt > 30000) { triedAt = now(); lookedBack = me.id; D.back().then(r => { if (r.ok && shown && shown.kind === 'mine') own(); }); }       // (it has moved in since I came, or the answer was lost)
       const at = tabs.length < 2 ? 'can' : tabs.some(t => t[0] === tab) ? tab : tabs[0][0], bar = tabs.length > 1 && make('div', 'hallct-tabs three');
       if (bar) {
@@ -572,7 +586,7 @@
         for (const [key, sign, text] of tabs) { const t = button({ cls: 'h-tab', icon: sign, text: tr(text) }, () => { if (at === key) return; pop(); tab = key; own(); const again = body.querySelector(`.hallct-tabs [data-key="${key}"]`); if (again) again.focus({ preventScroll: true }); }); t.dataset.key = key; t.setAttribute('aria-pressed', String(key === at)); bar.append(t); }
       }
       const can = at === 'day' ? dayList(told) : at === 'ways' ? wayList(found) : make('section', 'hallct-can'); if (at === 'can') tricksOf(can, learnt, here, !!bar);
-      open('mine', title(), own, top(cat.kind, dressed(cat), wants && wants.line ? tr('catLifeWish', { line: wants.line }) : tr(here ? 'catLifeWithMe' : 'catLifeAtHome'), P.say(P.kind(cat.kind))), act, hungers() && note(belly(), 'cookie'), visits(), care, care && line, bar, can, row(button({ cls: 'h-btn small soft', icon: 'pencil', text: tr('catLifeRename') }, () => { pop(); names(); })));
+      open('mine', title(), own, top(cat.kind, dressed(cat), wants && wants.line ? tr('catLifeWish', { line: wants.line }) : tr(here ? 'catLifeWithMe' : 'catLifeAtHome'), P.say(P.kind(cat.kind))), act, hungers() && note(belly(), 'cookie'), visits(), care, care && line, bar, can, strolls(), row(button({ cls: 'h-btn small soft', icon: 'pencil', text: tr('catLifeRename') }, () => { pop(); names(); })));
     }
     function tricksOf(can, learnt, here, bare) {
       if (!bare) can.append(make('h3', '', tr('catLifeCan')));
@@ -583,6 +597,14 @@
       can.append(make('p', 'hallct-soft', tr(!learnt.length ? 'catLifeCanNone' : here ? 'catLifeCanTap' : 'catLifeCanFar'))); if (H.catFruits && H.catFruits.on(settings)) can.append(make('p', 'hallct-soft', tr('catFruitsCan')));
       if (H.catNose && H.catNose.can(cat, settings)) can.append(note(tr('catNoseCan'), 'sparkle'));
     }
+    // Whether other people may meet it while I am not here, and what they see of it then.
+    function strolls() {
+      if (!('roams' in cat)) return null; const box = make('section', 'hallct-can hallct-roams'), is = cat.roams, says = make('span', 'h-badge', tr(is ? 'photoShownOn' : 'photoShownOff')), b = button({ cls: 'h-btn small', icon: 'walk', text: tr('catRoams') }, async () => {
+        if (busy) return; busy = true; pop(); b.setAttribute('aria-busy', 'true'); const by = me.id, r = await D.roams(!is); busy = false; b.removeAttribute('aria-busy'); if (by !== me.id) return; if (!r.ok) { toast(tr('catLifeFailed')); return; }
+        if (cat && 'roams' in cat) changed({ ...cat, roams: r.on }); const again = shown && shown.kind === 'mine' && body.querySelector('.hallct-roams button'); if (again) again.focus({ preventScroll: true });
+      });
+      const text = make('p', 'hallct-soft', tr('catRoamsNote')); text.id = 'hallctRoams'; b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', String(is)); b.setAttribute('aria-describedby', text.id); says.setAttribute('aria-hidden', 'true'); b.append(says); box.append(b, text); return box;
+    }
     // What it has been doing, in words: when, never how often or how long I was gone. One about a picture that no longer hangs in the hall is left out.
     const WHEN = ['catDayToday', 'catDayYesterday', 'catDayBefore'], midnight = t => new Date(t).setHours(0, 0, 0, 0), when = at => { const n = Math.max(0, Math.round((midnight(Date.now()) - midnight(at)) / 864e5)); return tr(WHEN[n] || (n < 7 ? 'catDaySome' : 'catDayWhile')); };
     // ('와' follows a vowel, '과' a consonant.)
@@ -590,6 +612,17 @@
     function dayRow(d) {
       const k = W.of('day', d.key), li = make('li'), p = make('p'), text = and(W.word(k.line), d.who ? P.say(P.kind(d.who)) : '').replace('{cat}', title), w = work(d.work); if ((k.line[0].includes('{work}') && !w) || (k.line[0].includes('{who}') && !d.who)) return null;
       const [a, z] = text.split('{work}'); p.append(a); if (w && z != null) p.append(h.see ? button({ cls: 'hallct-work', text: w.title, label: tr('catDaySee', { title: w.title }) }, chosen(() => h.see(w))) : w.title, z); li.append(make('span', 'hallct-when', when(d.at)), p); return li;
+    }
+    // The latest of what it has been doing, and of the tales it was in.
+    function lived(days) {
+      const T = tales(), l = T ? T.tales.map((t, i) => ({ at: t.at, row: taleRow(t, i) })).filter(t => t.row).slice(0, 2) : [];
+      return [...days.map(d => ({ at: d.at, row: dayRow(d) })).filter(d => d.row).slice(0, TOLD), ...l].sort((a, b) => b.at - a.at).map(d => d.row);
+    }
+    // Only what the cat says of it, or all of it. The picture in it can be pressed.
+    function taleRow(t, i) {
+      const who = H.folkPlan && H.folkPlan.of(t.folk), w = work(t.work), all = t.heard || i > 0, text = who && H.folkTales.say(t.key, all ? 'whole' : 'cat', { cat: title(), title: w && w.title }); if (!text) return null;
+      const li = make('li'), p = make('p'), head = make('span', 'hallct-when'), face = make('i', 'hallct-who'), title2 = w ? String(w.title).trim() : '', at = all && title2 && h.see ? text.indexOf(title2) : -1; face.dataset.who = t.folk; head.append(`${when(t.at)} · `, face, tr('catTaleWith', { name: H.folkPlan.word(who.name) }));
+      if (at < 0) p.append(all ? text : `“${text}”`); else p.append(text.slice(0, at), button({ cls: 'hallct-work', text: w.title, label: tr('catDaySee', { title: w.title }) }, chosen(() => h.see(w))), text.slice(at + title2.length)); li.append(head, p); return li;
     }
     function dayList(rows) { const box = make('section', 'hallct-can'), l = make('ul', 'hallct-days'); l.append(...rows); box.append(make('h3', '', tr('catDayTitle', { name: title() })), l); return box; }
     // Only what I have found out: neither that there is more nor how much.
