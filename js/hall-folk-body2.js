@@ -186,7 +186,7 @@
         P.lean += (0.05 * near - 0.07 * full + 0.16 * puff + 0.16 * low * near) * k; P.bow += (0.24 * low * near - 0.20 * high * near - 0.10 * full + 0.10 * puff - 0.30 * yawn + 0.16 * rub) * k; P.tall += (0.035 * full - 0.02 * puff + 0.045 * yawn) * k; P.tilt += (0.10 * yawn - 0.12 * rub) * k;
         P.shut = max(P.shut, 1.4 * max(hill(u, 1.8, 1.95, 2.35, 2.6), hill(u, 4.5, 4.8, 6.3, 6.6), rub) * k); P.wag += 0.3 * k;
       }, put(c) {
-        holdStick(c, null, 0); const b = c.tb, to = clamp(c.at.y, 0.2, 1.7);
+        holdStick(c, null, 0); const b = c.tb, to = clamp(c.at.y, 0.2, 2.5);
         for (let i = 0; i < 3; i++) { const q = clamp((c.u - 1.80 - i * 0.12) / 0.55, 0, 1); if (q > 0 && q < 1) { b[3 + i].position.set(lerp(0, c.at.x, q) + 0.02 * (i - 1), lerp(0.80 + c.P.y, to, q), lerp(-0.42, min(-0.46, c.at.z + 0.06), q)); b[3 + i].scale.setScalar(max(gone, sin(PI * q) * (0.9 + 0.3 * i))); } }
       } },
       // Hhh… and round, and round. It holds it up and sees itself in it.
