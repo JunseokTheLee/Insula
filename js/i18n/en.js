@@ -283,6 +283,9 @@ const T = {
   catFruitsOne: '{name} has brought you a picture fruit', catFruitsSome: '{name} has brought you {n} picture fruits', catFruitsCan: 'Out in the garden with you, it fetches ripe fruit from your plants once a day',
   catFruitsFirstOne: '{name} has brought you a ripe fruit from your plants. It does so once a day', catFruitsFirstSome: '{name} has brought you {n} ripe fruits from your plants. It does so once a day',
   catFirstMay: 'Your first friend comes with a present: cat treats ×{n}', catFirstClaimed: 'Here are cat treats ×{n} for you. Would it like one?', catFirstCame: 'A present for you: cat treats ×{n}',
+  // its ways — js/hall-cat-ways.js, js/hall-cat-life.js
+  catDayTab: 'Its day', catDayTitle: 'What {name} has been up to', catDaySee: 'See {title} large', catDayToday: 'Today', catDayYesterday: 'Yesterday', catDayBefore: 'Two days ago', catDaySome: 'A few days ago', catDayWhile: 'A while ago',
+  catWaysTab: 'Found out', catWaysNew: 'Something new about {name}! {what}: {is}', catWays_nature: 'Hidden side', catWays_treat: 'Favourite treat', catWays_place: 'Favourite place', catWays_toy: 'Favourite toy', catWays_sky: 'Favourite sky',
   // ---- (cats end)
   hallCatSnackFailed: "The treat couldn't be taken out. Please try again in a moment",
   hallCatPetted: 'The cat is purring happily', hallCatNone: 'There is no cat in this room just now. You can give it when you meet one', hallCatAway: 'The cat has wandered off',
