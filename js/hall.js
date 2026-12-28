@@ -354,7 +354,7 @@
       ready: () => !guide.on && !eating && !moving && !anyOpen() && !arranging() && !atelier.covers && !garden.holding && !garden.pouring && !knocking && !(tray && tray.isOpen) && !(greet && greet.busy) && !life.waiting && $('hallAsk').hidden });
     if (H.guide) guide = H.guide.create({ THREE, world, actors, sound, settings, stage: root, mount, viewer, garden, pads, guest, canView, goTo, toSeat, openArt: openViewer, toArt: walkToArt, walk,
       busy: () => moving || !root.classList.contains('ready') || root.classList.contains('failed') || document.hidden || !!document.querySelector('.modal-overlay.open'),
-      over: () => [closet, panels, join, garden, pads, parcel, atelier, village, life, walks, activity, book, spot, talk].some(p => p.isOpen),
+      over: () => [closet, panels, join, garden, pads, parcel, atelier, village, life, walks, activity, book, spot, talk, workshop].some(p => p.isOpen),
       sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || params.has('letters') || /^(atelier|village)/.test(params.get('room') || ''))),
       fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : soakFor > 0 ? clamp(soakFor / lookFor(), 0, 1) : 0),
       near: () => (!can.pet.hidden || life.strokes ? 'cat' : beside && !can.snack.hidden && !actors.me.seat ? 'share' : '') });

@@ -41,7 +41,7 @@
 //         js/hall-garden-plan.js, js/hall-garden-land.js: the ground (blocks, cat walks and spots, routes of the people), world.pick -> { kind: 'workshop' }; js/hall-folk.js: Bopul's day; js/hall-backdrop.js: photographs show the workshop
 //   (B) js/hall-workshop-data.js     Hall.workshopData; updates/0128_workshop.sql, js/hall-mock.js, the lines where cat_walked, cat_back, cat_play and favour_thanks bring something (js/hall-cat-data.js, hall-cat-life.js, hall-cat-walk.js), admin pages
 //         load() -> Promise<State>   once a visit, never rejects · state: State | null, as it is now
-//             State { mats: { twig: n, … }, wand: bool, spill: [{ n, mat }] }      spill: what still lies there today. Guests: empty, spill []
+//             State { mats: { twig: n, … }, wand: bool, made: [key, …], spill: [{ n, mat }] }      spill: what still lies there today. Guests: empty, spill []
 //         make(key) -> { ok, state, left, reason }      'signin' | 'short' | 'has' (the wand) | 'off' | 'error'. left: of treats and fruits, so that bag and purse are right. Pressed twice is once (a ticket)
 //         pick(n) -> { ok, mat, state } · can(key) -> bool · has(what) -> how many of a MAT, of 'treat' (any cat treat) or 'fruit'
 //         got(from, data)      for the other data files: an answer of theirs has brought mats: { twig: 1 }

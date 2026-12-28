@@ -50,8 +50,8 @@
 -- DEFINED AGAIN HERE, each from its newest version
 --   cat_walked        0096: mats           cat_play        0095: mats            cat_back        0127: mats
 --   favour_take       0127: Bopul may ask  favour_thanks   0127: mats            fruit_flow_kind 0127: 'workshop'
---   atelier_buy       0116: made           atelier_sell    0099: made
--- AFTER RUNNING ANY OF 0095, 0096, 0099, 0103, 0114, 0116, 0124 OR 0127 AGAIN, RUN THIS FILE AGAIN (and the others in between that they ask for).
+--   atelier_buy       0116: made           atelier_sell    0099: made            join_kind       0097: 'make'
+-- AFTER RUNNING ANY OF 0095, 0096, 0097, 0099, 0103, 0114, 0116, 0124 OR 0127 AGAIN, RUN THIS FILE AGAIN (and the others in between that they ask for).
 --
 -- IT SWITCHES ITSELF ON: the site options workshopEnabled, workshopSpills (3) and workshopDaily (12), unless an admin has saved one of them before,
 -- "off" included. A missing key is a no. TO TAKE IT BACK: switch it off there; what has been collected and made stays.
@@ -806,6 +806,18 @@ as $fn$
   end;
 $fn$;
 revoke execute on function public.fruit_flow_kind(text, integer) from public, anon, authenticated;
+
+-- And its line among what brings somebody to sign up (KINDS in js/guest.js): as in 0097, with one more word.
+create or replace function public.join_kind(p_kind text)
+returns boolean
+language sql
+immutable
+set search_path = public
+as $fn$
+  select coalesce(p_kind in ('top', 'other', 'game', 'inapp', 'hello', 'flower', 'view', 'garden', 'atelier', 'polaroid',
+                             'letter', 'look', 'present', 'snack', 'cat', 'items', 'photo', 'lot', 'claim', 'make'), false);
+$fn$;
+revoke execute on function public.join_kind(text) from public, anon, authenticated;
 
 -- ── 8. Switch it on ─────────────────────────────────────────────────────
 -- Only while nobody has decided about it (see the header): what is there already wins.
