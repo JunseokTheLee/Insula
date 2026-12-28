@@ -26,5 +26,7 @@ Disallow: /en/admin
 Disallow: /ko/admin
 # What it reads: the SQL of the database updates (functions/db-updates/[[path]].js).
 Disallow: /db-updates/
+# …and what each deploy changed (functions/deploys/[[path]].js).
+Disallow: /deploys/
 
 Sitemap: https://weavo.art/sitemap.xml

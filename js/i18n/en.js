@@ -314,6 +314,7 @@ const T = {
   notifHallVisit: 'came to the exhibition hall',
   notifNewArtwork: 'uploaded a new artwork',
   notifNewMember: 'joined Weavo',
+  notifDeploy: 'Deployed',
   notifNewArtist: 'joined Weavo as an artist',
   // The same words are in supabase/functions/push/index.ts (CHEER).
   notifCheer: 'Cheers',
@@ -782,6 +783,10 @@ const T = {
   adminFruitsAlready: 'The present you pressed for a moment ago had already arrived, so nothing more was given. {name} now has {n}.',
   adminFruitsNobody: 'That account cannot be given any now, so nothing was given. Please choose a member again.', adminFruitsOffNow: 'Picture fruits are switched off, so nothing was given.', adminFruitsFailed: 'Could not give them. Nothing has changed.',
   adminFruitsUnsure: 'No answer came back. Press again — if they had already arrived, they are not given twice.',
+  adminDeployChanges: 'Changes: {n}',
+  adminDeployKind_feat: 'New', adminDeployKind_fix: 'Fixed', adminDeployKind_chore: 'Tidied up',
+  adminDeployDbLeft: 'Still to be applied: DB update {n}', adminDeployDbDone: 'Applied: DB update {n}', adminDeployDbUnsure: 'Please check whether it has been applied: DB update {n}', adminDeployDbGo: 'Go to DB updates',
+  adminDeployGone: 'That deploy is not in the record. Only the last 50 are kept.',
   adminDbPending: 'Updates waiting: {n}',
   adminDbView: 'View contents', adminDbApply: 'Apply', adminDbApplying: 'Applying…',
   adminDbBefore: 'Applied earlier', adminDbIrreversible: 'Cannot be undone', adminDbTook: 'Took {s} s',

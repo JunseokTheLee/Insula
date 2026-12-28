@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261228-160509">
-<link rel="stylesheet" href="/css/kit.css?v=20261228-160509">
-<link rel="stylesheet" href="/css/base.css?v=20261228-160509">
-<link rel="stylesheet" href="/css/admin.css?v=20261228-160509">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261228-160546">
+<link rel="stylesheet" href="/css/kit.css?v=20261228-160546">
+<link rel="stylesheet" href="/css/base.css?v=20261228-160546">
+<link rel="stylesheet" href="/css/admin.css?v=20261228-160546">
 </head>
 <body>
 
@@ -1099,6 +1099,7 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="newArtworkPush" disabled> <strong>Tell admins when a new artwork is uploaded</strong> &mdash; when a member who is not an admin uploads an artwork, every admin gets a notification, and a push on the apps and browsers they allowed it on. Once for each artwork; one uploaded as private is announced when it is made public. Applying <code>0080 new_artwork_push</code> on the "DB updates" tab switches this on. Switched on here before that, nothing is sent. Visits to the hall are on the "Exhibition hall" card.</label>
                 <label><input type="checkbox" data-setting="newMemberPush" disabled> <strong>Tell admins when somebody joins</strong> &mdash; once, at the moment the sign-up is finished with a username and a country, saying whether as an artist or as a member. Somebody who only signs in and leaves is not announced. Applying <code>0084 new_member_push</code> on the "DB updates" tab switches this on. Switched on here before that, nothing is sent.</label>
+                <label><input type="checkbox" data-setting="deployPush" disabled> <strong>Notify admins of every deploy</strong> — once a new deploy is live, every admin is told, one time. The notification says what has changed and which DB updates are to be applied, and opens the deploys on the "Log" tab. Applying <code>deploy_push</code> on the "DB updates" tab switches this on by itself; before that no notification is sent even if it is on.</label>
                 <label><input type="checkbox" data-setting="artCheer" disabled> <strong>Cheers for artists</strong> &mdash; an artist is notified each time people have taken the colors of one of their pictures into the garden as many times as set below, or have finished games with it as many times. A person counts once a day for each picture and each of the two; the artist and visitors who are not signed in never do. Everything goes into one notification a day at most for each artist, and it does not say who the people were. Applying <code>art_cheer</code> on the "DB updates" tab switches this on. Switched on here before that, nothing is sent.</label>
               </div>
               <div class="admin-setting admin-setting-range">
@@ -1180,6 +1181,15 @@
         </div>
 
         <div class="admin-panel" data-panel="log" role="tabpanel" hidden>
+        <section class="admin-section" id="adminDeploysSection">
+          <h2 class="play-kicker"><span class="hi hi-sparkle" aria-hidden="true"></span>Deploys</h2>
+          <p class="admin-help">What each deploy of the site has changed. The last 50 are kept, and every admin is notified when one is live ("Site options → Push").</p>
+          <p class="admin-help admin-settings-unavailable" id="adminDeploysFailed" style="display:none;">The deploys could not be read. Check the connection and reload the page.</p>
+          <div class="admin-deploys" id="adminDeploys"></div>
+          <p class="empty-note admin-empty" id="adminDeploysEmpty" style="display:none;">No deploys written down yet.</p>
+          <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminDeploysMoreBtn" hidden>Show earlier deploys</button></div>
+        </section>
+
         <section class="admin-section" id="adminLogSection">
           <h2 class="play-kicker"><span class="hi hi-clock" aria-hidden="true"></span>Log</h2>
           <p class="admin-help">Deletions, blocks and database updates made from this page, newest first. The log is append-only — it cannot be edited or deleted. Last 200 entries.</p>
@@ -1352,18 +1362,19 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261228-160509"></script>
-<script src="/js/i18n/en.js?v=20261228-160509"></script>
-<script src="/js/common.js?v=20261228-160509"></script>
-<script src="/js/auth.js?v=20261228-160509"></script>
-<script src="/js/guest.js?v=20261228-160509"></script>
-<script src="/js/notifications.js?v=20261228-160509"></script>
-<script src="/js/push.js?v=20261228-160509"></script>
-<script src="/js/color-engine.js?v=20261228-160509"></script>
-<script src="/js/matching.js?v=20261228-160509"></script>
-<script src="/js/admin-fruits.js?v=20261228-160509"></script>
-<script src="/js/admin-db.js?v=20261228-160509"></script>
-<script src="/js/admin-cats.js?v=20261228-160509"></script>
-<script src="/js/admin.js?v=20261228-160509"></script>
+<script src="/js/supabase-client.js?v=20261228-160546"></script>
+<script src="/js/i18n/en.js?v=20261228-160546"></script>
+<script src="/js/common.js?v=20261228-160546"></script>
+<script src="/js/auth.js?v=20261228-160546"></script>
+<script src="/js/guest.js?v=20261228-160546"></script>
+<script src="/js/notifications.js?v=20261228-160546"></script>
+<script src="/js/push.js?v=20261228-160546"></script>
+<script src="/js/color-engine.js?v=20261228-160546"></script>
+<script src="/js/matching.js?v=20261228-160546"></script>
+<script src="/js/admin-fruits.js?v=20261228-160546"></script>
+<script src="/js/admin-db.js?v=20261228-160546"></script>
+<script src="/js/admin-cats.js?v=20261228-160546"></script>
+<script src="/js/admin-deploys.js?v=20261228-160546"></script>
+<script src="/js/admin.js?v=20261228-160546"></script>
 </body>
 </html>

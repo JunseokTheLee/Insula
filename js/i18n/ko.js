@@ -308,6 +308,7 @@ const T = {
   notifHallVisit: '님이 전시장에 왔어요',
   notifNewArtwork: '님이 새 작품을 올렸어요',
   notifNewMember: '님이 새로 가입했어요',
+  notifDeploy: '배포 완료',
   notifNewArtist: '님이 작가로 가입했어요',
   // The same words are in supabase/functions/push/index.ts (CHEER).
   notifCheer: '응원',
@@ -777,6 +778,10 @@ const T = {
   adminFruitsAlready: '조금 전에 누른 선물이 이미 전해져 있어, 더 주지 않았습니다. {name}님은 지금 {n}개를 가지고 있습니다.',
   adminFruitsNobody: '지금은 받을 수 없는 계정이라 선물하지 않았습니다. 회원을 다시 골라 주세요.', adminFruitsOffNow: '그림열매가 꺼져 있어 선물하지 않았습니다.', adminFruitsFailed: '선물하지 못했습니다. 바뀐 것은 없습니다.',
   adminFruitsUnsure: '답을 받지 못했습니다. 다시 눌러 주세요 — 이미 전해졌다면 두 번 주지 않습니다.',
+  adminDeployChanges: '변경 {n}건',
+  adminDeployKind_feat: '새로 생긴 것', adminDeployKind_fix: '고친 것', adminDeployKind_chore: '정리한 것',
+  adminDeployDbLeft: '적용할 DB 업데이트: {n}', adminDeployDbDone: '적용을 마친 DB 업데이트: {n}', adminDeployDbUnsure: '적용됐는지 확인할 DB 업데이트: {n}', adminDeployDbGo: 'DB 업데이트로 가기',
+  adminDeployGone: '그 배포는 기록에서 찾을 수 없습니다. 최근 50번만 남습니다.',
   adminDbPending: '대기 중인 업데이트 {n}건',
   adminDbView: '내용 보기', adminDbApply: '적용하기', adminDbApplying: '적용 중…',
   adminDbBefore: '이전에 적용', adminDbIrreversible: '되돌릴 수 없음', adminDbTook: '{s}초 걸림',

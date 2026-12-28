@@ -323,8 +323,32 @@
     return a;
   }
 
+  // To admins only: the site has been deployed (deploy_tell). preview has the
+  // deploy's id and the words, made for the push and the same here:
+  // {"id", "ko": {"title", "body"}, "en": {…}}.
+  function deployOf(row) {
+    try {
+      const d = JSON.parse(row.preview || ''), w = d && d[CURRENT_LANG];
+      if (w && typeof w.title === 'string') return { id: /^\d{8}-\d{6}$/.test(d.id) ? d.id : '', title: w.title, body: String(w.body || '') };
+    } catch (err) { /* not ours */ }
+    return { id: '', title: tr('notifDeploy'), body: '' };
+  }
+  // Looks like an announcement: a headline, and the text below it.
+  function deployEl(row) {
+    const d = deployOf(row);
+    const a = announcementEl({ ...row, title: d.title, preview: d.body });
+    a.href = `/${CURRENT_LANG}/admin#log/deploys${d.id && '/' + d.id}`;
+    const mark = a.querySelector('.notif-announce-mark'), sticker = document.createElement('span');
+    mark.textContent = '';
+    mark.classList.add('notif-cheer-mark');
+    sticker.className = 'hi hi-sparkle';
+    mark.appendChild(sticker);
+    return a;
+  }
+
   function rowEl(row, actor, titles) {
     if (row.type === 'announcement') return announcementEl(row);
+    if (row.type === 'deploy') return deployEl(row);
     if (row.type === 'art_cheer') return cheerEl(row, titles);
     const name = nameOfActor(actor) || tr('anonymous');
     const a = document.createElement('a');

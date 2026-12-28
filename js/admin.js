@@ -1942,7 +1942,7 @@ const ADMIN_TAB_LOADERS = {
   app:       () => loadAdminSettings('adminAppSettings', 'adminAppUnavailable'),
   db:        () => (typeof loadAdminDb === 'function' ? loadAdminDb() : null), // admin-db.js
   settings:  () => loadAdminSettings(),
-  log:       () => loadAdminLog(),
+  log:       () => Promise.all([typeof showAdminDeploy === 'function' ? showAdminDeploy() : null /* admin-deploys.js */, loadAdminLog()]),
 };
 const ADMIN_DEFAULT_TAB = 'dashboard';
 const adminTabsLoaded = new Set();
@@ -1964,6 +1964,7 @@ function showAdminTab(name) {
   document.querySelectorAll('.admin-panel').forEach(panel => { panel.hidden = panel.dataset.panel !== name; });
   if (name === 'settings') showAdminGroup((location.hash || '').split('/')[1]);
   if (adminTabsLoaded.has(name)) {
+    if (name === 'log' && typeof showAdminDeploy === 'function') showAdminDeploy().catch(err => console.error('admin deploys load error:', err));
     if (name === 'members' && typeof recheckAdminFruits === 'function') recheckAdminFruits();
     if (name === 'members' && typeof loadAdminCats === 'function' && !adminCats.ready) loadAdminCats().catch(err => console.error('admin cats load error:', err)); // 0106 may have been applied on another tab meanwhile.
     return;
