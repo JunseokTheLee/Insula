@@ -16,6 +16,7 @@
 // Hall.workshopTent.wand(THREE) -> Mesh            the feather toy as in its picture
 // Hall.workshopTent.picture(key, px) -> element    a material or 'wand', out of hall/workshop.webp (tools/workshop-sheet.js)
 // Hall.workshopTent.SHEET                          { url, cols, cell, keys }: raise ?v= after making the sheet again
+// Hall.workshopTent.kit(THREE)                     the kit of js/hall-items.js and a lathe, straight bars, plain blocks: also for js/hall-picnic-things.js
 "use strict";
 (function (H) {
   const { TAU, clamp, lerp, smooth } = H.util, { sin, cos, abs, min, max, PI, floor } = Math, CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -213,5 +214,5 @@
     return el;
   }
 
-  H.workshopTent = { build, piece, wand, picture, SHEET };
+  H.workshopTent = { build, piece, wand, picture, SHEET, kit };
 })(window.Hall = window.Hall || {});
