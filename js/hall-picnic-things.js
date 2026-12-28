@@ -13,6 +13,7 @@
 //   mat.lamps                     for js/hall-sky-lamps.js, in metres of the mat; [] while no lantern stands there. The same array as long as nothing changes
 //   mat.triangles                 with everything on it
 // Hall.picnicThings.bite(THREE, n) -> Mesh       what is in a hand: a sandwich, a rice ball, a piece of tangerine, a strawberry (n % 4); BITES: their keys. Its middle at 0, it is bitten from above
+// Hall.picnicThings.lunch(THREE) -> Mesh         the packed basket, for its picture (Hall.workshopTent.picture('lunch', px)) and for a hand
 // Hall.picnicThings.dori(THREE) -> dori          the stone grandfather, 1.05 m high, looks toward -z as everything with yaw 0
 //   dori.root · dispose()
 //   dori.head         an Object3D: turn it with rotation.y (0.9 at the most looks right), nod with rotation.x
@@ -45,14 +46,20 @@
   // Two ears of peel left standing: an apple that is a rabbit.
   const rabbit = k => { k.ball(0, 0.014, 0, 0.018, 0.017, 0.034, 0xfff6d8, { seg: 6 }); for (const s of [-1, 1]) k.group(s * 0.008, 0.024, 0.006, { rx: 1.15, rz: s * 0.14 }, g => g.leaf(0.044, 0.012, 0xf06a62, { thick: 0.010, seg: 4, rows: 2 })); };
   const plate = (k, r, color, rim) => { k.lathe([[r * 0.62, 0], [r, r * 0.16], [r * 0.62, r * 0.05], [0, r * 0.05]], null, 0, 0, 0, { seg: 11, paint: (x, y, z) => (y > r * 0.10 ? rim : color) }); };
-  function basket(k) {
+  function basket(k, fine) {      // fine: for its picture
     // Woven: light and dark by turns, a cloth over its edge.
-    const n = 16, rows = 4, at = (u, v, up = 0) => { const a = u * TAU, q = 0.86 + 0.14 * v; return [sin(a) * (0.200 * q + up), 0.008 + 0.150 * v, -cos(a) * (0.138 * q + up)]; };
+    const n = fine ? 28 : 16, rows = fine ? 5 : 4, at = (u, v, up = 0) => { const a = u * TAU, q = 0.86 + 0.14 * v; return [sin(a) * (0.200 * q + up), 0.008 + 0.150 * v, -cos(a) * (0.138 * q + up)]; };
     k.surf(n, rows, (u, v) => at(u, v), (u, v, i, j) => ((i + j) % 2 ? 0xe0ad6c : 0xc98f50), { loop: true }); k.surf(n, 1, (u, v) => at(u, 1 - v * 0.55, -0.010 - 0.004 * v), 0xa9743f, { loop: true, flip: true });
-    k.ring(0, 0.160, 0, 1, 0.045, 0xb77f45, { seg: 16, tube: 4, scale: [0.200, 0.200, 0.138] });
-    k.rod([[-0.200, 0.140, 0], [-0.180, 0.260, 0], [-0.090, 0.330, 0], [0.090, 0.330, 0], [0.180, 0.260, 0], [0.200, 0.140, 0]], 0.0115, 0xb77f45, { along: 8, seg: 4 });
+    k.ring(0, 0.160, 0, 1, 0.045, 0xb77f45, { seg: fine ? 40 : 16, tube: fine ? 8 : 4, scale: [0.200, 0.200, 0.138] });
+    k.rod([[-0.200, 0.140, 0], [-0.180, 0.260, 0], [-0.090, 0.330, 0], [0.090, 0.330, 0], [0.180, 0.260, 0], [0.200, 0.140, 0]], 0.0115, 0xb77f45, { along: fine ? 28 : 8, seg: fine ? 9 : 4 });
     k.surf(12, 3, (u, v) => { const a = lerp(-0.62, 0.62, u) + PI / 2, d = [0.72, 1.0, 1.07, 1.10][round(v * 3)]; return [sin(a) * 0.200 * d, [0.150, 0.176, 0.140, 0.085 + 0.022 * abs(sin(u * PI * 3))][round(v * 3)], -cos(a) * 0.138 * d]; }, (u, v, i, j) => ((i + j) % 2 ? 0xffb1a6 : CREAM));
   }
+  // Packed for the way: everything at once.
+  const packed = k => {
+    basket(k, true); k.ball(0, 0.120, 0, 0.178, 0.030, 0.118, 0xffe6d6, { seg: 14 }); k.group(0.085, 0.155, 0.030, { rz: -0.42, rx: 0.12 }, g => g.ball(0, 0.05, 0, 0.034, 0.110, 0.034, 0xe5a85c, { seg: 14 })); for (const y of [0.17, 0.20, 0.23]) k.group(0.098 + (y - 0.17) * 0.45, y, 0.000, { rz: -0.62, ry: 0.2 }, g => g.ball(0, 0, 0, 0.022, 0.006, 0.006, 0xf6cf92, { seg: 8 }));
+    for (const [x, z, a, y] of [[-0.100, -0.030, 0.10, 0.180], [-0.048, -0.040, -0.05, 0.186], [0.006, -0.036, -0.14, 0.182]]) k.group(x, y, z, { ry: PI / 2 + a, rz: 0.06 }, g => sandwich(g, 1.02));
+    k.group(-0.085, 0.172, 0.062, { rz: 0.3 }, g => tangerine(g, 0.042, 16)); k.group(-0.008, 0.166, 0.076, { rx: -0.5 }, g => strawberry(g, 0.030, 14)); k.group(0.044, 0.160, 0.082, { rx: -0.7, rz: -0.4 }, g => strawberry(g, 0.026, 14));
+  };
   const loaves = k => { for (const [x, z, a, l] of [[0.075, 0.020, 0.5, 0.20], [0.110, -0.030, 0.25, 0.17]]) k.group(x, 0.120, z, { rz: -a }, g => g.ball(0, 0.05, 0, 0.030, l * 0.5, 0.030, 0xe5a85c, { seg: 7 })); };
   const tray = k => {
     k.block(0, 0.010, 0, 0.300, 0.020, 0.175, 0, 0xe3b57e); for (const s of [-1, 1]) { k.block(s * 0.150, 0.022, 0, 0.012, 0.044, 0.187, 0, 0xc98f50); k.block(0, 0.022, s * 0.090, 0.300, 0.044, 0.012, 0, 0xd49a5e); }
@@ -145,10 +152,8 @@
 
   // ==================== in a hand ====================
   const BITES = { sandwich: k => k.group(0, 0.012, 0, {}, g => sandwich(g, 0.95)), rice: riceBall, tangerine: k => { for (const [a, x] of [[-0.30, -0.012], [0.30, 0.012]]) k.group(x, 0, 0, { rz: -a }, g => g.ball(0, 0, 0, 0.0155, 0.040, 0.026, 0xffb04a, { seg: 8 })); }, strawberry: k => k.group(0, 0, 0, { rx: PI }, g => strawberry(g, 0.034, 10)) }, KEYS = Object.freeze(Object.keys(BITES)), kept = new Map();
-  function bite(THREE, n = 0) {
-    const key = KEYS[((floor(Number(n) || 0) % KEYS.length) + KEYS.length) % KEYS.length]; if (!kept.has(key)) { const k = kitOf(THREE); BITES[key](k); const g = k.geometry(); g.userData.shared = true; kept.set(key, g); }
-    const m = new THREE.Mesh(kept.get(key), H.matt(THREE, true)); m.name = key; return m;
-  }
+  const once = (THREE, key, make) => { if (!kept.has(key)) { const k = kitOf(THREE); make(k); const g = k.geometry(); g.userData.shared = true; kept.set(key, g); } const m = new THREE.Mesh(kept.get(key), H.matt(THREE, true)); m.name = key; return m; };
+  const bite = (THREE, n = 0) => { const i = floor(Number(n) || 0) % KEYS.length, key = KEYS[i < 0 ? i + KEYS.length : i]; return once(THREE, key, BITES[key]); }, lunch = THREE => once(THREE, 'lunch', packed);
 
   // ==================== the walking stone grandfather ====================
   // With the face the stone grandfathers of the site have (hareubang_mini in js/hall-atelier-things5.js), 2.5 times as large and looking toward -z; its stone a little lighter, so that it is
@@ -191,5 +196,5 @@
     return self.wear(null);
   }
 
-  H.picnicThings = { mat, bite, BITES: KEYS, dori };
+  H.picnicThings = { mat, bite, BITES: KEYS, lunch, dori };
 })(window.Hall = window.Hall || {});
