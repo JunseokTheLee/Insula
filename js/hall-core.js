@@ -18,6 +18,7 @@
 //
 //   Hall.data     hall-data.js     artworks -> rooms, my character, my items, flowers (Supabase)
 //   Hall.pace     hall-pace.js     a lighter hall for a phone that cannot keep up, by itself (used by hall-world.js)
+//   Hall.dori     hall-dori.js        the stone figure that stands somewhere else every day and is never seen moving
 //   Hall.folkPlan hall-folk-plan.js  the people who live here: the agreement on Hall.folk (what they do all day), .folkBody,
 //                                    .folkLines, .folkTalk and .folkData (hall-folk*.js)
 //   Hall.talePlan hall-tale-plan.js  neighbours' cats, tales in two halves, small favours: the agreement on .neighbours,
