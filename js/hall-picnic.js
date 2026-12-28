@@ -218,7 +218,7 @@
       for (const m of [...mats]) {
         const to = m.stage === 'fold' ? 0 : m.sure ? 1 : 0.45, was = m.k; m.k = h.reduced ? to : to > m.k ? Math.min(to, m.k + dt / SPREAD) : Math.max(to, m.k - dt / FOLD); if (m.model) { if (m.k !== was) m.model.open(m.k); m.model.update(dt, now / 1000, sky); }
         if (m.stage === 'fold') { if (m.k <= 0) drop(m); continue; } if (m.stage === 'spread' && m.k >= 1) { m.stage = 'open'; tell(); } if (!m.sure) continue;
-        const any = check(m, dt), coming = !!job && job.m === m; m.empty = any || coming ? 0 : m.empty + dt; if (m.empty > m.grace || now - m.at > P.LONGEST * 1000) { if (m === mine()) say(tr('picnicRolled'), 5); fold(m); continue; } if (any) { m.grace = ALONE; if (m.stage === 'open') { eat(m, now); if (m === mine()) { remark(m); peep(m); } } }
+        const any = check(m, dt), coming = !!job && job.m === m; m.empty = any || coming ? 0 : m.empty + dt; if (m.empty > m.grace || now - m.at > P.LONGEST * 1000) { fold(m); continue; } if (any) { m.grace = ALONE; if (m.stage === 'open') { eat(m, now); if (m === mine()) { remark(m); peep(m); } } }
       }
       const own = mine(), up = own && own.seats.filter(sits).length > 2 ? 0.6 : 0; high += (up - high) * (h.reduced ? 1 : Math.min(1, dt * 1.4));       // (four round a mat are seen from higher up)
       catsHere(); neighbour(dt); lamps();
