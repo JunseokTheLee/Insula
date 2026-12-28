@@ -34,7 +34,7 @@
 //   js/hall-folk.js          (A) Hall.folk.create({ THREE, world, rooms, settings, garden, cats, actors, stage }) -> folk       what they do all day. rooms, garden: functions
 //        folk.root · enter(room | null) · update(dt, now) · dispose()
 //        folk.here     [One] in my room: { key, x, y, z, yaw, doing, art, cat, plant, walking, sky }       art: the artwork (world.arts) it is about,
-//                      cat: a kind of js/hall-cat-plan.js, plant: a Plant; or null
+//                      cat: a kind of js/hall-cat-plan.js, plant: a Plant; or null; seat: the yaw of the bench it sits on, or null
 //        folk.nearest(x, z) -> { one, d } | null · folk.where(key, now) -> { room, zone, x, z }        wherever I am
 //        folk.hold(key | null)     it stops what it does, turns to me and stays: we talk. null: on with the day
 //        folk.say(key, text, seconds)      a bubble over its head: a passing remark. One at a time, never over my own doll

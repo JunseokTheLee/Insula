@@ -118,7 +118,7 @@
       const q = here(key); if (mine !== turn || !q || h.room() !== room || h.moving() || h.anyOpen() || h.busy() || m.walking || m.path || off(q) > P.NEAR + 1) { if (!open) f.hold(null); return; }
       if (!el) build(); clearTimeout(timer); freed++; waving = null; open = { key, line: null, turn: 0, told: true, top: 0, spot: { x: m.x, z: m.z } }; el.dataset.who = key; who.textContent = nameOf(key); job.textContent = jobOf(key);
       el.hidden = false; h.stage.classList.add('talking'); h.cover(); if (!speak()) return; void el.offsetWidth; el.classList.add('on'); dialog(el, { onEscape: close, onKey: e => { if (!STEPS.has(e.code)) return false; close(); return true; } }); measure();
-      if (world.hand > 1.2) world.across(m, q, m.seat ? m.seat.yaw : null, [...actors.peers.values()], true);
+      if (world.hand > 1.2) world.across(m, q, m.seat ? m.seat.yaw : q.seat != null ? q.seat : null, [...actors.peers.values()], true);
     }
     // Goodbye from both of us: it waves, says so over its head, and goes on with its day.
     function part() {

@@ -97,7 +97,7 @@
     const root = new THREE.Group(), onlyDo = H.isLocal ? new URLSearchParams(location.search).get('folkat') : null, forced = doingOf.has(onlyDo) ? onlyDo : null;
     const all = P.FOLK.map((f, n) => ({
       n, key: f.key, kept: new Map(), picks: new Map(),
-      out: { key: f.key, x: 0, y: 0, z: 0, yaw: 0, high: 1.2, doing: null, art: null, cat: null, plant: null, walking: false, sky: 'clear' },      // what the page is given
+      out: { key: f.key, x: 0, y: 0, z: 0, yaw: 0, high: 1.2, doing: null, art: null, cat: null, plant: null, seat: null, walking: false, sky: 'clear' },      // what the page is given
       body: null, on: false, fresh: true, own: null, last: null, held: false, frozen: null, eyes: false,      // own: what it follows instead of the plan
       at: { x: 0, z: 0, yaw: 0 }, off: { x: 0, z: 0, yaw: 0 }, push: { x: 0, z: 0 }, speed: 0, said: null, step: null, size: 1, watched: 0, hidden: false, sat: null, stood: null,      // sat: the seat it is on; stood: one that was taken when it came
     }));
@@ -334,7 +334,7 @@
       // (not at once: whoever comes up to it may want to talk to it)
       if (o.watched > 10) { o.watched = 0; const n = sc.k + 1; if (!sc.shy && roomOf(o, n) === room.id && chosen(o, n).q) { const l = script(t, { x: p.x, z: p.z, yaw: p.yaw }); l.mine = l.shy = true; o.own = follow(o, l, n); } }
 
-      b.x = x; b.z = z; b.y = seat ? Math.max(0, seat.y - H.RIG.body.bottom) : 0; b.yaw = yaw; b.walking = o.speed > 0.15; b.sky = skyAt(t).kind;
+      b.x = x; b.z = z; b.y = seat ? Math.max(0, seat.y - H.RIG.body.bottom) : 0; b.yaw = yaw; b.seat = seat ? seat.yaw : null; b.walking = o.speed > 0.15; b.sky = skyAt(t).kind;
       let doing = f || s.kind !== 'do' ? null : s.doing; const cat = doing && s.cat ? catBy(s.cat) : null; if (s.cat && doing && !cat) doing = 'call'; if (!f && s.seat && s.kind === 'do') doing = seat ? 'sit' : null;
       b.doing = doing; b.art = (!f && s.kind === 'do' && s.art) || null; b.cat = cat ? cat.kind : null; b.plant = !f && s.kind === 'do' && s.plot ? plantAt(s.plot) : null;
       dressed(o, s, t, dt, doing, seat, !!f, me); o.fresh = false; return true;
@@ -428,7 +428,7 @@
       for (const d of [1.15, 1.4]) for (let i = 0; i < 16; i++) {
         const by = (i % 2 ? -1 : 1) * Math.ceil(i / 2) * TAU / 16, q = { x: c.x + Math.sin(a0 + by) * d, z: c.z + Math.cos(a0 + by) * d }, s = world.settle(q.x, q.z, H.BODY_R);
         let w = apart(s, q) * 4 + Math.abs(by) * 0.35 + (d > 1.2 ? 0.2 : 0) + (apart(s, c) < 0.9 ? 6 : 0); for (const k of world.doors) if (!far(k, s, (k.reach || 0.95) + 0.5)) w += 8;
-        if (inYard) { if (world.arts.length && world.artAt(s.x, s.z)) w += 1.5; } else for (const k of world.arts) if (k.stand && !far(k.stand, s, 0.55)) w += 1.2;
+        if (inYard) { if (world.arts.length && world.artAt(s.x, s.z)) w += 1.5; } else for (const k of world.arts) if (k.stand && !far(k.stand, s, 0.55)) w += 1.2; if (o.out.seat != null) w += (1 - Math.cos(turnTo(heading(c.x, c.z, s.x, s.z), o.out.seat))) * 1.6;       // (before its bench, not behind the back of it)
         for (const p of crowdOf()) if (p !== crowdOf()[0] && !far(p, s, 0.8)) w += 1; if (w < low) { low = w; best = s; }
       }
       return best && { x: best.x, z: best.z, yaw: heading(best.x, best.z, c.x, c.z) };
