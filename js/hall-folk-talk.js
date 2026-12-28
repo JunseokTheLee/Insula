@@ -147,12 +147,13 @@
     // Glad at once; what it gives me follows. Whoever has gone by then is handed it all the same: it says so over its head.
     async function thank(got) {
       const at = open, f = T.favour(got.folk, got.key), since = performance.now(); open.turn = 1; write(T.text(f.done, { color: got.what, cat: myCat() }) || T.word(T.NOTICE[got.folk]), after(), null); move(f.glad); told(got.folk, `thanks_${f.key}`, null, false);
-      thanking = true; const r = await Promise.resolve().then(() => tales().thanks(got.folk)).catch(e => { console.warn('folk thanks:', e); return null; }), g = r && r.gift; thanking = false; if (!g || !(g.fruits || g.treat)) return; if (g.treat && h.took) h.took(g.treat, r.left == null ? null : r.left);
-      await new Promise(go => setTimeout(go, Math.max(0, GLAD - (performance.now() - since)))); const text = T.word(T.GIFTS[got.folk][g.fruits ? 'fruits' : 'treat']), stayed = open === at; if (!stayed && (open || !here(got.folk))) return;
-      move('give', { thing: g.fruits ? 'fruit' : g.treat }, got.folk); sound.play('gift', 0.8);
+      thanking = true; const r = await Promise.resolve().then(() => tales().thanks(got.folk)).catch(e => { console.warn('folk thanks:', e); return null; }), g = r && r.gift; thanking = false; const mats = g && g.mats && H.workshopTable ? Object.entries(g.mats) : [];        // for the workshop (js/hall-workshop-plan.js): in its drawers already
+      if (!g || !(g.fruits || g.treat || mats.length)) return; if (g.treat && h.took) h.took(g.treat, r.left == null ? null : r.left);
+      await new Promise(go => setTimeout(go, Math.max(0, GLAD - (performance.now() - since)))); const text = T.word(T.GIFTS[got.folk][g.fruits ? 'fruits' : g.treat ? 'treat' : 'mats']), stayed = open === at; if (!stayed && (open || !here(got.folk))) return;
+      move('give', mats.length ? null : { thing: g.fruits ? 'fruit' : g.treat }, got.folk); sound.play('gift', 0.8);
       if (!stayed) { const p = folk(); if (p && p.say) try { p.say(got.folk, text, REMARK); } catch (e) { console.warn('folk say:', e); } return; }
-      const things = make('span', 'hallfk-things'), words = make('span'), i = g.treat && window.hallItem(g.treat); words.textContent = text; things.setAttribute('role', 'img'); things.setAttribute('aria-label', g.fruits ? tr('folkFruits', { n: g.fruits }) : i ? P.word(i.name) : '');
-      if (g.fruits) for (let n = 0; n < Math.min(g.fruits, 5); n++) things.append(icon('fruit')); else { things.append(H.ui.item(g.treat, 44)); H.ui.sheet(el); }
+      const things = make('span', 'hallfk-things'), words = make('span'), i = g.treat && window.hallItem(g.treat); words.textContent = text; things.setAttribute('role', 'img'); things.setAttribute('aria-label', g.fruits ? tr('folkFruits', { n: g.fruits }) : i ? P.word(i.name) : mats.length ? H.workshopData.found(g.mats) : '');
+      if (g.fruits) for (let n = 0; n < Math.min(g.fruits, 5); n++) things.append(icon('fruit')); else if (mats.length) for (const [k, n] of mats) for (let c = 0; c < Math.min(n, 3); c++) things.append(H.workshopTable.picture(k, 44)); else { things.append(H.ui.item(g.treat, 44)); H.ui.sheet(el); }
       under('gift', things, words); body.scrollTop = body.scrollHeight; answers([button({ cls: 'h-btn main', text: T.word(T.THANKS) }, () => { pop(); part(); })]); measure();
     }
     const later = (f, what) => { try { Promise.resolve(f()).catch(e => console.warn(`folk ${what}:`, e)); } catch (e) { console.warn(`folk ${what}:`, e); } };

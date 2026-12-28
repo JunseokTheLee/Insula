@@ -19,7 +19,7 @@
 //   doing · sky · room   one of them (a word or a list) · warm: at least so well · first: we have never met
 //   fact     all of: 'cat' 'nocat' 'nature:shy' 'trick' 'walked' · 'growing' (my last plant is not grown yet) 'plant' (it is) 'many'
 //            'pots' · 'flower' · 'home' 'home:village' 'home:atelier' · 'guest' 'member' 'fresh' · 'again' (we have talked on another day)
-//            'made' 'made:box' … (js/hall-workshop-plan.js, THINGS: what I have made in the workshop, as far as Hall.workshopData tells)
+//            'made' 'made:box' … (js/hall-workshop-plan.js, THINGS: what I have made in the workshop, as Hall.workshopData knows it)
 //   told     [question, answer]
 // Its key is what is remembered: never changed, never used for something else. Small letters and digits only.
 //
@@ -540,7 +540,7 @@
     put(f.cat, 'cat'); put(!f.cat && !f.guest && mind, 'nocat'); put(f.cat && f.cat.nature, `nature:${f.cat && f.cat.nature}`); put(f.cat && f.cat.trick, 'trick'); put(f.cat && f.walked, 'walked');
     put(f.plant && !f.plant.grown, 'growing'); put(f.plant && f.plant.grown && f.plant.kind, 'plant'); put(f.plants >= 3, 'many'); put(f.pots, 'pots'); put(f.flower, 'flower'); put(f.home, 'home'); put(f.home, `home:${f.home}`);
     put(f.guest, 'guest'); put(mind && !f.guest, 'member'); put(f.fresh && !f.guest, 'fresh'); put(bond.met && bond.days >= 1, 'again');
-    const w = H.workshopData && H.workshopData.state, made = w ? [...(Array.isArray(w.made) ? w.made : []), ...(w.wand ? ['wand'] : [])] : []; put(made.length, 'made'); for (const k of made) s.add(`made:${k}`); return s;
+    const w = H.workshopData && H.workshopData.state, made = new Set(w ? [...(w.made || []), ...(w.wand ? ['wand'] : [])] : []); put(made.size, 'made'); for (const k of made) s.add(`made:${k}`); return s;
   }
   const mine = who => { if (!seen.has(who)) seen.set(who, []); return seen.get(who); };
   // Whether all it asks for is so, and there is a word for everything it names.
