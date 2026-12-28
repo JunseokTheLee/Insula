@@ -895,6 +895,7 @@
   async function openBag(slot) {
     const whom = slot === 'cat' && life.on && life.whom ? life.whom() : null;            // (named in the bag, and so it stays that one)
     cover(); const key = await panels.bag({ slot, items: mine.items, ready: mine.ready, line: whom && whom.line }); uncover(); if (!key || moving) return;
+    if (H.picnicPlan && key === H.picnicPlan.LUNCH) { const p = typeof picnic === 'undefined' ? null : picnic; setTimeout(() => { if (p && p.open && !moving && !anyOpen()) p.open(); }, 60); return; }        // (the panel is gone first)
     if (slot !== 'cat') { haveSnack(key); return; } if (life.on) { life.bag(key, whom || undefined); return; }
     const n = cats && cats.nearest(actors.me.x, actors.me.z); if (n) visit(n.cat, key); else say(tr('hallCatNone'), 5);
   }

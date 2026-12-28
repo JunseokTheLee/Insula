@@ -1,11 +1,13 @@
 // Hall.folkLines — what the people of the village say (2026-12-28), Korean and
 // English side by side. The agreement is js/hall-folk-plan.js. Needs hall-core.js
-// and hall-folk-plan.js; hall-cat-plan.js, hall-cat-ways.js and hall-garden-ui.js
+// and hall-folk-plan.js, and hall-folk-lines2.js and hall-folk-lines3.js before it, where the words of
+// Sopo, Byeol, Mulgyeol and Dori are (js/hall-picnic-plan.js); hall-cat-plan.js, hall-cat-ways.js and hall-garden-ui.js
 // (names of cats, tricks, plants) are asked for when a line needs them.
 //
 //   pick({ who, one, sky, mind, seed, room, colors, last }) -> line       the line for this moment
 //        one: a One of Hall.folk, or null · sky: the kind of Hall.sky.at() · mind: Hall.folkData.mind, or null · seed: 0 … 1
 //        room: 'main' | 'artist' | 'garden' | 'village' · colors: ['#rrggbb'] of the picture it stands before (optional)
+//        next: the kind of sky that comes after this one (optional)
 //        last: the line before, in the same talk: the next one is about something else if there is anything else
 //   pass({ who, one, sky, mind, room, seed }) -> line | null      in passing; once per person and visit
 //   bye(who, seed) -> line                                 over its head when we part
@@ -16,10 +18,11 @@
 //   ALL, PASS, BYE      every line, for trying them out
 //
 // A LINE  { key, who, at, say: [ko, en], ask, do, work }. Within `at` everything must be true:
-//   doing · sky · room   one of them (a word or a list) · warm: at least so well · first: we have never met
+//   doing · sky · room   one of them (a word or a list); doing 'picnic': somebody has spread a mat near it (one.picnic), whatever else it does · warm: at least so well · first: we have never met
 //   fact     all of: 'cat' 'nocat' 'nature:shy' 'trick' 'walked' · 'growing' (my last plant is not grown yet) 'plant' (it is) 'many'
 //            'pots' · 'flower' · 'home' 'home:village' 'home:atelier' · 'guest' 'member' 'fresh' · 'again' (we have talked on another day)
 //            'made' 'made:box' … (js/hall-workshop-plan.js, THINGS: what I have made in the workshop, as Hall.workshopData knows it)
+//            'mail:letter' 'mail:present' 'mail:flower' (something waits for me: Facts.mail; told first of all, and once a visit) · 'next:rain' … (what the sky does next)
 //   told     [question, answer]
 // Its key is what is remembered: never changed, never used for something else. Small letters and digits only.
 //
@@ -418,6 +421,9 @@
     ['any6', {}, '저를 찾고 싶으면 실을 따라오면 돼요. 늘 어딘가에 걸려 있거든요.', "If you ever want to find me, follow the thread. It's always caught on something."],
   ];
 
+  // The others who live here.
+  const MORE = H.folkWords || { LINES: {}, PASSING: {}, PARTING: {}, PICNIC: {}, ASIDE: {} }, NEWS = 'mail:';
+
   const PASSING = {
     saesun: [
       ['p1', {}, '어, 안녕하세요! 꽃들도 안녕하대요.', 'Oh, hello! The flowers say hello too.'],
@@ -477,8 +483,9 @@
 
   const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object' && !Object.isFrozen(v)) freeze(v); return Object.freeze(o); };
   const made = (who, rows) => rows.map(([key, at, k, e, more = {}]) => freeze({ key, who, at, say: [k, e], ask: more.ask || null, do: more.do || null, work: more.work || null }));
-  const ALL = freeze({ saesun: made('saesun', SAESUN), yeobaek: made('yeobaek', YEOBAEK), salgu: made('salgu', SALGU), bopul: made('bopul', BOPUL) });
-  const PASS = freeze(Object.fromEntries(Object.entries(PASSING).map(([w, l]) => [w, made(w, l)]))), BYE = freeze(Object.fromEntries(Object.entries(PARTING).map(([w, l]) => [w, made(w, l.map(([k, a, b]) => [k, {}, a, b]))])));
+  const joined = (...all) => { const o = {}; for (const part of all) for (const [w, l] of Object.entries(part || {})) o[w] = [...(o[w] || []), ...l]; return o; };
+  const ALL = freeze(Object.fromEntries(Object.entries(joined({ saesun: SAESUN, yeobaek: YEOBAEK, salgu: SALGU, bopul: BOPUL }, MORE.PICNIC, MORE.LINES)).map(([w, l]) => [w, made(w, l)])));
+  const PASS = freeze(Object.fromEntries(Object.entries(joined(PASSING, MORE.PASSING, MORE.ASIDE)).map(([w, l]) => [w, made(w, l)]))), BYE = freeze(Object.fromEntries(Object.entries({ ...PARTING, ...MORE.PARTING }).map(([w, l]) => [w, made(w, l.map(([k, a, b]) => [k, {}, a, b]))])));
 
   // ==================== words ====================
   // How the last syllable ends: 0 a vowel, 8 ㄹ, anything else another consonant, null: nobody can say. A Latin word goes by how it would be read
@@ -535,35 +542,36 @@
   const DAYS = ['new', 'known', 'friend', 'close'], seen = new Map(), answered = new Set(), passed = new Set();       // of this visit
   const bondOf = (mind, who) => (mind && mind.of && mind.of[who]) || { met: false, warm: 'new', days: null, heard: [], told: {} };
   const any = (want, is) => want == null || (Array.isArray(want) ? want.includes(is) : want === is);
-  function facts(mind, bond) {
+  function facts(mind, bond, next) {
     const f = (mind && mind.facts) || {}, s = new Set(), put = (yes, key) => { if (yes) s.add(key); };
     put(f.cat, 'cat'); put(!f.cat && !f.guest && mind, 'nocat'); put(f.cat && f.cat.nature, `nature:${f.cat && f.cat.nature}`); put(f.cat && f.cat.trick, 'trick'); put(f.cat && f.walked, 'walked');
     put(f.plant && !f.plant.grown, 'growing'); put(f.plant && f.plant.grown && f.plant.kind, 'plant'); put(f.plants >= 3, 'many'); put(f.pots, 'pots'); put(f.flower, 'flower'); put(f.home, 'home'); put(f.home, `home:${f.home}`);
-    put(f.guest, 'guest'); put(mind && !f.guest, 'member'); put(f.fresh && !f.guest, 'fresh'); put(bond.met && bond.days >= 1, 'again');
+    put(f.guest, 'guest'); put(mind && !f.guest, 'member'); put(f.fresh && !f.guest, 'fresh'); put(bond.met && bond.days >= 1, 'again'); put(f.mail && !f.guest, `${NEWS}${f.mail}`); put(next, `next:${next}`);
     const w = H.workshopData && H.workshopData.state, made = new Set(w ? [...(w.made || []), ...(w.wand ? ['wand'] : [])] : []); put(made.size, 'made'); for (const k of made) s.add(`made:${k}`); return s;
   }
   const mine = who => { if (!seen.has(who)) seen.set(who, []); return seen.get(who); };
+  const news = l => [].concat(l.at.fact || []).some(f => f.startsWith(NEWS)), knows = new Set();           // knows: who has told me already, in this visit, that something waits for me
   // Whether all it asks for is so, and there is a word for everything it names.
   function fits(line, c) {
-    const a = line.at; if (!any(a.doing, c.doing) || !any(a.sky, c.sky) || !any(a.room, c.room)) return false;
+    const a = line.at; if (!(any(a.doing, c.doing) || (a.doing === 'picnic' && c.picnic)) || !any(a.sky, c.sky) || !any(a.room, c.room)) return false;
     if (a.warm && DAYS.indexOf(c.warm) < DAYS.indexOf(a.warm)) return false;
-    if (a.fact && ![].concat(a.fact).every(f => c.facts.has(f))) return false;
+    if (a.fact && ![].concat(a.fact).every(f => c.facts.has(f))) return false; if (news(line) && knows.has(line.who)) return false;
     if (a.told && (c.told[a.told[0]] !== a.told[1] || answered.has(`${line.who} ${a.told[0]}`))) return false;
     if (line.ask && Object.prototype.hasOwnProperty.call(c.told, line.key)) return false;       // (I have said so already)
     const v = saying(line, c.values); return fill(word(line.say), v) !== null && (!line.ask || line.ask.every(k => fill(word(k.text), v) !== null && fill(word(k.back), v) !== null));
   }
-  const about = l => (l.at.told ? 'told' : l.at.doing ? 'doing' : l.at.fact ? 'fact' : l.at.sky ? 'sky' : l.at.warm ? 'warm' : l.at.room ? 'room' : 'any');
-  // What it does just now comes first, then what it remembers and the weather, then anything: by how much more often, not always.
-  const WORTH = { doing: 3.1, told: 2.6, fact: 2.3, sky: 2.3, warm: 1.9, room: 1.1, any: 0.9 };
+  const about = l => (news(l) ? 'news' : l.at.doing === 'picnic' ? 'picnic' : l.at.told ? 'told' : l.at.doing ? 'doing' : l.at.fact ? 'fact' : l.at.sky ? 'sky' : l.at.warm ? 'warm' : l.at.room ? 'room' : 'any');
+  // A mat beside it is not there every day, so that is said before all else. What it does just now comes first, then what it remembers and the weather, then anything: by how much more often, not always.
+  const WORTH = { news: 9, picnic: 4.6, doing: 3.1, told: 2.6, fact: 2.3, sky: 2.3, warm: 1.9, room: 1.1, any: 0.9 };
   function rng(seed) { let s = Math.floor((Number(seed) || 0) * 4294967296) >>> 0 || 1; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-  function context({ who, one, sky, mind, room, colors }) {
-    const bond = bondOf(mind, who); return { doing: one ? one.doing : null, sky: sky || null, room: room || null, warm: bond.warm || 'new', facts: facts(mind, bond), told: { ...(bond.told || {}) }, met: !!bond.met || mine(who).length > 0, heard: [...(bond.heard || []).filter(k => !mine(who).includes(k)), ...mine(who)], values: values({ one, mind, colors }) };
+  function context({ who, one, sky, next, mind, room, colors }) {
+    const bond = bondOf(mind, who); return { doing: one ? one.doing : null, picnic: !!one && one.picnic === true, sky: sky || null, room: room || null, warm: bond.warm || 'new', facts: facts(mind, bond, next), told: { ...(bond.told || {}) }, met: !!bond.met || mine(who).length > 0, heard: [...(bond.heard || []).filter(k => !mine(who).includes(k)), ...mine(who)], values: values({ one, mind, colors }) };
   }
   function pick(q) {
     const all = ALL[q.who], c = context(q), r = rng(q.seed == null ? Math.random() : q.seed); if (!all) return null;
     if (!c.met) return all.find(l => l.at.first && fits(l, c)) || all.find(l => l.at.first && !l.at.fact);
     // One question a talk is enough: the second line of a talk asks nothing if it can do so.
-    const can = all.filter(l => !l.at.first && fits(l, c)), old = new Map(c.heard.map((k, i) => [k, i])), fresh = can.filter(l => !old.has(l.key)), last = q.last || null;
+    const can = all.filter(l => !l.at.first && fits(l, c)), old = new Map(c.heard.map((k, i) => [k, i])), fresh = can.filter(l => !old.has(l.key) || news(l)), last = q.last || null;
     let list = fresh; if (!list.length) { const n = c.heard.length, long = can.filter(l => n - old.get(l.key) > Math.min(8, can.length / 2)); list = long.length ? long : can.filter(l => l.key !== c.heard[n - 1]); if (!list.length) list = can; }       // all heard: what was longest ago
     let best = null, most = -Infinity;
     for (const l of list) {
@@ -578,7 +586,7 @@
     if (best) passed.add(q.who); return best;
   }
   const bye = (who, seed) => { const l = BYE[who]; return l ? l[Math.floor(rng(seed == null ? Math.random() : seed)() * l.length)] : null; };
-  function heard(who, line, answer) { const l = mine(who), i = l.indexOf(line); if (i >= 0) l.splice(i, 1); l.push(line); if (answer) answered.add(`${who} ${line}`); }
+  function heard(who, line, answer) { const l = mine(who), i = l.indexOf(line); if (i >= 0) l.splice(i, 1); l.push(line); if (answer) answered.add(`${who} ${line}`); const said = (ALL[who] || []).find(o => o.key === line); if (said && news(said)) knows.add(who); }
   // The whole of a line, ready to be shown: null if a word is missing after all.
   const text = (line, pair, q) => fill(word(pair), saying(line, values(q)));
 

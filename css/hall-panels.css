@@ -400,6 +400,10 @@ a.hallv-artist:hover{text-decoration:underline;text-decoration-color:var(--h-cor
 .hallp .hallc-grid .h-tile{padding-block:12px 11px;}
 .hallp .hallc-grid .h-badge{position:absolute;top:-8px;right:-5px;}
 /* What some of them are, one line each. */
+/* A picnic lunch, above the snacks. */
+.hallp-lunch{--face:#ffd9c9;--lip:#f0ac94;width:100%;min-height:70px;border-radius:30px;margin:0 0 16px;padding:7px 14px 6px 10px;gap:12px;justify-content:flex-start;text-align:left;white-space:normal;word-break:keep-all;}
+.hallp-lunch > .hallws-pic{border-radius:16px;background:var(--h-milk);} .hallp-lunch > span:nth-child(2){flex:1;min-width:0;} .hallp-lunch small{--font:var(--h-plain);display:block;margin-top:2px;font-size:14px;line-height:1.35;color:var(--h-ink-2);} .hallp-lunch .h-badge{flex:none;background:var(--h-milk);}
+.hallp-lunch ~ .hallc-none{display:none;}          /* ("nothing here yet" is not true under a lunch) */
 .hallp-about{display:grid;gap:5px;margin:14px 2px 2px;padding:12px 0 0;border-top:2px dashed var(--h-stitch);list-style:none;font-size:14px;line-height:1.5;color:var(--h-ink-2);word-break:keep-all;overflow-wrap:break-word;}
 .hallp-about strong{--font:var(--h-cute);margin-right:8px;font-size:15px;font-weight:400;color:var(--h-ink);}
 

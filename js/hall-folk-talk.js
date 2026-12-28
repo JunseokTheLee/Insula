@@ -17,6 +17,10 @@
 //   talk.start(key) · talk.tap(key)   now, from where I stand | walk up first
 //   talk.press()        what the Enter key does: true if the button was there
 //   talk.isOpen · talk.close() · talk.leave() (another room) · talk.update()
+//
+// DORI (js/hall-dori.js) is one of Hall.folk's as far as this file goes: but it says one sentence a day, with nothing after it, and asked
+// again only "…". Whoever has told that, on which day, this browser knows (weavo.folk.stone).
+//
 //   talk.along          { x, z } whom I talk to, for world.follow · talk.keep  what is to be seen above the card
 //
 // ONE EXCHANGE: a line, at most two answers, what they say to that; then "one more" or goodbye. After a second line only
@@ -40,6 +44,7 @@
   const ASKS = 0.6;                 // of the talks in which it could ask me for something, it does
   const GLAD = 1300;                // ms: a present comes no sooner than this after the words
   const BEFORE = 'weavo.folk.asked';         // what I have been asked for last, in this browser: something else next time
+  const STONE = 'dori', SAID = 'weavo.folk.stone';
   const STEPS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
 
   function create(h) {
@@ -50,6 +55,11 @@
     const nearest = () => { const f = folk(), n = f && f.nearest(m.x, m.z); return n && n.one ? n : null; };
     const place = () => { const r = h.room(); return !r ? null : r.kind === 'garden' ? (r.village ? 'village' : 'garden') : r.kind; };
     const sky = () => (world.sky && H.sky ? H.sky.at(settings).kind : 'clear');
+    // What comes after it. (The state is one and the same object: it has to be asked for the present again.)
+    function next() {
+      if (!world.sky || !H.sky || !H.sky.ROUND) return null; const now = H.sky.at(settings), kind = now.kind, left = now.left, then = H.sky.at(settings, Date.now() + left * 1000 + 3000).kind; H.sky.at(settings);
+      if (then !== kind) return then; const r = H.sky.ROUND, i = r.findIndex(k => k[0] === kind); return i < 0 ? null : r[(i + 1) % r.length][0];        // (held still, for trying it out)
+    }
 
     // ==================== what they remember ====================
     let asked = null, askedBy = null;                        // once a visit, and again for whoever has signed in since
@@ -59,12 +69,16 @@
       return asked;
     }
     const mind = () => { const d = data(); return (d && d.mind) || null; };
-    const question = (key, one) => { let colors = null; try { colors = one && one.art && one.art.work ? h.colors(one.art) : null; } catch (e) { /* no picture yet */ } return { who: key, one, sky: sky(), mind: mind(), room: place(), colors }; };
+    const question = (key, one) => { let colors = null; try { colors = one && one.art && one.art.work ? h.colors(one.art) : null; } catch (e) { /* no picture yet */ } return { who: key, one, sky: sky(), next: next(), mind: mind(), room: place(), colors }; };
     // A tale and a favour are talks, too: the days we have talked are counted by them (js/hall-folk-plan.js, WARM).
     function told(key, line, answer, plain = true) {
       if (plain) L.heard(key, line, answer); const d = data(); if (!d || !d.talk) return;
       try { Promise.resolve(d.talk(key, line, answer || null)).catch(e => console.warn('folk talk:', e)); } catch (e) { console.warn('folk talk:', e); }
     }
+
+    // The sentence of the stone, once a day (in Korea). A private window knows it for as long as it is open.
+    const today = () => String(Math.floor((Date.now() + 9 * 36e5) / 864e5)); let spoken = null;
+    const mute = () => { try { return (localStorage.getItem(SAID) || spoken) === today(); } catch (e) { return spoken === today(); } }, hush = () => { spoken = today(); try { localStorage.setItem(SAID, spoken); } catch (e) { /* private window */ } };
 
     // ==================== tales in two halves, favours ====================
     const tales = () => (T && H.talePlan && H.taleData) || null, myCat = () => { const k = mind(); return (k && k.facts && k.facts.cat && k.facts.cat.name) || null; };
@@ -136,7 +150,7 @@
     }
     function tell({ t, work, said: s, rest, cat }) {
       write(rest, after(), work); const q = make('q'); q.textContent = s; said.replaceChildren(icon('cat'), q); said.hidden = false; move(t.do);
-      const note = make('span'); note.textContent = L.fill(tr('folkTaleKept'), { cat }) || ''; under('kept', icon('cat'), note); later(() => tales().hear(t.key), 'tale'); told(open.key, `tale_${t.key}`, null, false);
+      const note = make('span'); note.textContent = L.fill(tr('folkTaleKept'), { cat }) || ''; under('kept', icon('cat'), note); later(() => tales().hear(t.key), 'tale'); if (open.key === STONE) hush(); told(open.key, `tale_${t.key}`, null, false);
     }
     function ask({ f, what }) {
       const say = p => T.text(f[p], { color: what, cat: myCat() }); try { localStorage.setItem(BEFORE, f.key); } catch (e) { /* private window */ }
@@ -159,8 +173,9 @@
     const later = (f, what) => { try { Promise.resolve(f()).catch(e => console.warn(`folk ${what}:`, e)); } catch (e) { console.warn(`folk ${what}:`, e); } };
 
     function speak() {
+      if (open.key === STONE && mute()) { open.line = null; write('…', after(), null); const quiet = make('span', 'hallu-sr'); quiet.textContent = tr('folkSilent'); line.append(quiet); return true; }
       const one = here(open.key), q = { ...question(open.key, one), seed: Math.random(), last: open.line }, l = L.pick(q), text = l && L.text(l, l.say, q); if (!text) { close(); return false; }
-      open.line = l; open.told = false; const w = L.work(l, q), full = w && one && one.art && one.art.work && String(one.art.work.id) === String(w.id) ? one.art.work : null;
+      if (open.key === STONE) hush(); open.line = l; open.told = false; const w = L.work(l, q), full = w && one && one.art && one.art.work && String(one.art.work.id) === String(w.id) ? one.art.work : null;
       write(text, l.ask ? l.ask.map((a, i) => answer(l, a, q, i)) : after(), w && { ...w, full }); if (!l.ask) pass(); if (l.do) move(l.do); return true;
     }
     const pass = key => { if (open && open.asks) { const no = open.asks; open.asks = null; no(); } if (open && open.line && !open.told) { open.told = true; told(open.key, open.line.key, key || null); } };
@@ -171,7 +186,7 @@
       });
     }
     function after() {
-      const bye = button({ cls: 'h-btn soft', text: tr('folkBye') }, () => { pop(); part(); }); if (open.turn > 0) return [bye];
+      const bye = button({ cls: 'h-btn soft', text: tr('folkBye') }, () => { pop(); part(); }); if (open.turn > 0 || open.key === STONE) return [bye];
       return [button({ cls: 'h-btn main', icon: 'talk', text: tr('folkMore') }, () => { if (!open) return; pop(); open.turn++; const t = open.owes && half(open.key); if (t) { open.line = null; tell(t); } else speak(); }), bye];
     }
 

@@ -232,7 +232,7 @@ const T = {
   feel_looking: '구경하고 있어요', feel_lost: '그림에 푹 빠졌어요', feel_resting: '쉬고 있어요', feel_hungry: '배고파요', feel_sleepy: '졸려요', feel_together: '같이 걸어요', feel_first: '처음 왔어요', feel_bye: '또 만나요',
   hallHintJump: '내 캐릭터를 톡 누르면 폴짝 뛰어요', hallHintJumpKey: '스페이스를 누르면 폴짝 뛰어요', jumpHelp: '점프', jumpHelpText: '스페이스를 누르거나 내 캐릭터를 톡 누르면 폴짝 뛰어요.',
   // Talking with the people of the village (js/hall-folk-talk.js; {name:와과}: js/hall-folk-lines.js, fill):
-  folkTalk: '이야기하기', folkTalkTo: '{name:와과} 이야기하기', folkMore: '하나 더', folkBye: '또 봐요', folkSee: '{title} 크게 보기', folkTaleKept: '이제 {cat:이} 카드에 이야기가 다 모였어요', folkFruits: '그림열매 {n}개',
+  folkTalk: '이야기하기', folkTalkTo: '{name:와과} 이야기하기', folkMore: '하나 더', folkSilent: '(아무 말이 없어요)', folkBye: '또 봐요', folkSee: '{title} 크게 보기', folkTaleKept: '이제 {cat:이} 카드에 이야기가 다 모였어요', folkFruits: '그림열매 {n}개',
   // Dancing (js/hall-dance.js):
   danceGo: '춤추기', danceStop: '그만 추기', danceJoin: '같이 춤추기', danceThis: '{dance} 춤 추기', dance_sway: '살랑', dance_hop: '콩콩', dance_cheer: '번쩍', dance_spin: '빙글',
   danceOn: '걸어 나가면 춤이 끝나요', danceTogether: '같이 춤춰요! 걸어 나가면 끝나요', danceSeat: '일어서면 춤출 수 있어요', danceBusy: '하던 일을 마치면 춤출 수 있어요', danceHelp: '춤추기', danceHelpText: '표현하기 창에서 춤을 골라요. 누가 곁에서 춤추고 있으면 “같이 춤추기”를 눌러 같은 박자로 함께 출 수 있어요.',
@@ -607,6 +607,14 @@ const T = {
   workshopPut: '아뜰리에에 놓기', workshopPutHow: '‘꾸미기’를 누르면 방금 만든 것을 놓을 수 있어요', workshopGive: '우리 고양이에게 주기', workshopRun: '같이 뛰어놀기', workshopRunLater: '고양이가 곁에 있을 때 같이 뛰어놀아요',
   workshopKeep: '잘 챙겨 둘게요', workshopKeepCake: '가방에 넣어 두었어요. 고양이를 만나면 메뉴의 ‘고양이 간식’에서 줄 수 있어요.', workshopKeepWand: '잘 챙겨 두었어요. 함께 사는 고양이가 생기면 같이 뛰어놀 수 있어요.', workshopKeepThing: '보관함에 잘 넣어 두었어요.',
   hallJoinMake: '직접 만들어 볼까요?', hallJoinMakeText: '로그인하면 정원에서 주운 재료로 상자와 털실 공 같은 것을 만들어 간직할 수 있어요.',
+  // A picnic (js/hall-picnic-plan.js; js/hall-picnic.js says these itself, js/hall-workshop-table.js and js/hall-panels.js those of the lunch)
+  picnicOpen: '돗자리 펴기', picnicSit: '같이 앉기', picnicLunch: '피크닉 도시락', picnicLunchLabel: '피크닉 도시락 {n}개, 돗자리 펴기', picnicLunchText: '풀밭에 돗자리를 펴고 고양이랑 먹어요',
+  picnicSpread: '돗자리를 폈어요. 맛있게 먹어요!', picnicSpreadRain: '비가 와도 괜찮아요. 커다란 잎사귀 우산이 있어요', picnicSpreadStars: '작은 등불을 켰어요. 별 아래 피크닉이에요', picnicSeated: '옆에 앉았어요. 같이 먹어요!',
+  picnicMyCat: '{name}, 제일 좋은 자리를 차지했어요', picnicCatCame: '맛있는 냄새를 맡고 고양이가 놀러 왔어요', picnicNeighbourCame: '{name}, 놀러 왔어요. 이웃 고양이예요', picnicThief: '앗, 고양이가 샌드위치를 물고 갔어요!', picnicNap: '배부른 고양이들이 기대어 잠들었어요',
+  picnicNoRoom: '여기는 조금 좁아요. 넓은 풀밭에서 메뉴의 ‘내 간식’을 열고 도시락을 꺼내 봐요', picnicInside: '정원이나 마을 풀밭에서 메뉴의 ‘내 간식’을 열면 돗자리를 펼 수 있어요', picnicOthers: '벌써 돗자리가 펴져 있어요. 저쪽에 함께 앉아도 좋아요', picnicFull: '돗자리가 꽉 찼어요. 곁의 풀밭도 폭신해요',
+  picnicNone: '도시락은 정원의 작은 공방에서 만들 수 있어요', picnicLost: '돗자리가 잘 안 펴지네요. 도시락은 그대로 있어요. 잠시 뒤에 다시 펴 볼까요?', picnicOff: '피크닉은 잠깐 쉬는 중이에요. 도시락은 잘 챙겨 두었어요',
+  hallJoinPicnic: '같이 앉아 볼까요?', hallJoinPicnicText: '로그인하면 돗자리에 함께 앉고, 도시락을 만들어 직접 펼 수도 있어요.',
+  workshopMade_lunch: '도시락이다! 저는 뚜껑 닫는 게 제일 어려워요. 자꾸 한 입만 더 넣고 싶어서요.', workshopKeepLunch: '잘 싸 두었어요. 정원이나 마을 풀밭에서 메뉴의 ‘내 간식’을 열면 꺼낼 수 있어요.', workshopFullLunch: '도시락은 이만큼이면 든든해요. 하나 펼쳐 먹고 또 만들어요!',
   gardenHelp: '우리의 정원', gardenHelpText: '서로 다른 그림을 천천히 보면 몸에 물감이 모여요. 가득 차면 정원에 나가 새싹을 심거나 내 식물에 물을 줘요.',
   gardenMap: '내 식물 지도', gardenMapOpen: '내 식물 지도 열기', gardenMapZones: '정원 고르기', gardenMapZone: '정원 {n}', gardenMapZoneLabel: '정원 {n}, 내 식물 {count}개', gardenMapHere: '지금 있는 곳',
   gardenMapSea: '바다', gardenMapHall: '전시장', gardenMapTap: '식물을 누르면 그 앞까지 갈 수 있어요', gardenMapEmpty: '이 정원에는 아직 심은 식물이 없어요',
