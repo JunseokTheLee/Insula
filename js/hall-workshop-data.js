@@ -71,7 +71,7 @@
   async function read(id) {
     try {
       if (!P() || !P().on(await getSiteSettings())) return none(true); const w = await who(); if (w === 'guest' || w === 'unfinished') return none(true); if (w !== 'member') return none();
-      const p = pending(id), b = p ? (await twice('picnic_back', { p_ticket: p })).data : null; if (b) forget(id); if (b && b.ok === true && take(b.workshop, id)) return kept;
+      const p = pending(id), b = p ? (await twice('picnic_back', { p_ticket: p })).data : null; if (b) forget(id); if (p && !b) mend(); if (b && b.ok === true && take(b.workshop, id)) return kept;
       const r = await twice('workshop_mine'), d = r.data; if (r.off || (d && d.ok !== true)) return none(true); if (d && take(d.workshop, id)) return kept;
     } catch (e) { console.error('workshop_mine error:', e); }
     return known() || none();
@@ -137,7 +137,8 @@
     const p = opening = inLine(async () => {
       if (!H.picnicPlan || !H.picnicPlan.on(await getSiteSettings())) return answer('off'); const w = await who(); if (w !== 'member') return answer(w === 'guest' || w === 'unfinished' ? 'signin' : 'error');
       const old = pending(id), k = known(); if (!old && k && k.sure && !k.lunch) return answer('none'); const ticket = old || crypto.randomUUID(); remember(id, ticket);
-      const r = await twice('picnic_open', { p_ticket: ticket }), d = r.data; if (!d) { if (r.off) forget(id); else mend(); return answer(r.off ? 'off' : 'error'); }
+      const r = await twice('picnic_open', { p_ticket: ticket }), d = r.data; if (id !== by()) return answer('error');      // (the ticket waits for whoever it belongs to)
+      if (!d) { if (r.off) forget(id); else mend(); return answer(r.off ? 'off' : 'error'); }
       forget(id); take(d.workshop, id); if (d.ok !== true) return answer(['none', 'off', 'signin'].includes(d.reason) ? d.reason : 'error');
       return answer('', d.cat && H.catData && H.catData.got ? await H.catData.got(d) : null);
     }).catch(e => { console.error('picnic_open error:', e); return answer('error'); }).then(r => { opening = null; return r; });
