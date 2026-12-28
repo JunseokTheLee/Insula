@@ -212,7 +212,7 @@
       there = next; watch();
     }
     // Whoever is awake looks into the camera when that takes no more than a turn of the head, the less the further away it is.
-    const DOZES = new Set(['sleep', 'curl', 'stretch', 'eat', 'walk', 'leap', 'belly']);
+    const DOZES = new Set(['sleep', 'curl', 'beside', 'stretch', 'eat', 'walk', 'leap', 'belly']);
     function watch() {
       if (!lens) return; const { heading, turnTo, smooth, forward } = H.util; glances();
       for (const c of there) {

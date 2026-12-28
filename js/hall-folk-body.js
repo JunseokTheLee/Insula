@@ -10,7 +10,9 @@
 //                    at: { x, y, z } in the room; for a picture its middle, with its width and height as w and h if they are known
 //                    hand(): where a palm belongs just now, for 'brush' (as in doll.play('pet')), or null
 //                    seat: how high the bench is, for 'sit'; setMotion need not say it as well
-//   body.once(name, { at }) -> Promise       a gesture while talking; what it was doing waits meanwhile. at: what 'show' points at
+//   body.once(name, { at }) -> Promise       a gesture while talking; what it was doing waits meanwhile. at: what 'show' points at. 'give': two hands
+//                                            held out; what is in them is drawn by actors.given(body.hands, …), see folk.once in js/hall-folk.js
+//   body.hands(to) -> to                     { x, y, z } in the room, between its hands
 //   body.doing       the name of what it is doing, or null
 //   body.cost        draw calls just now: 4, or 5 with something in its hands
 // Hall.folkBody.STAND[doing]     metres from `at` at which it is done; none for what needs no `at`
@@ -367,6 +369,14 @@
     } },
     glad: { T: 1.5, base: 'glad', pose(c) { const { P, k, s, who } = c, on = hill(s, 0, 0.25, 1.1, 1.5) * k; if (who === 'yeobaek') { P.y -= 0.02 * on; P.bow += 0.10 * on; P.tilt += 0.10 * on; } else if (who === 'saesun') { P.turn += 0.22 * wave(s, 9) * on; P.y += 0.02 * abs(wave(s, 9)) * on; } } },
     moved: { T: 3.1, base: 'moved', pose(c) { const { P, k, s, who } = c, on = hill(s, 0, 0.5, 2.5, 3.1) * k; if (who === 'yeobaek') P.look += 0.30 * hill(s, 0.8, 1.2, 1.9, 2.4) * k; else if (who === 'saesun') P.roll += 0.05 * wave(s, 4) * on; } },
+    // Something for me, in both hands: looked at once more, then held out. js/hall-actors.js (given) keeps to these times for the thing itself.
+    give: { T: 3.4, pose(c) {
+      const { P, k, s, who } = c, on = hill(s, 0, 0.35, 2.05, 2.75) * k, out = hill(s, 0.90, 1.30, 1.95, 2.55) * k, eye = hill(s, 0.30, 0.55, 0.85, 1.15) * k, after = hill(s, 2.25, 2.55, 2.75, 3.4) * k;
+      c.both(on, lerp(0.095, 0.105, out), lerp(0.455, 0.560, out), lerp(-0.400, -0.585, out)); c.elbows(on * (1 - out), 0.06, -0.03, 0.02); P.bow += 0.24 * eye; P.lean += 0.13 * out; P.wag += out;
+      if (who === 'saesun') { P.y += 0.030 * abs(wave(s, 9)) * hill(s, 0.95, 1.15, 1.5, 1.8) * k * SMALL; P.tilt += 0.10 * eye - 0.10 * after; P.tall += 0.03 * after; }
+      else if (who === 'yeobaek') { P.bow += 0.10 * out + 0.34 * after; P.lean += 0.05 * after; }
+      else { P.look += 0.34 * hill(s, 1.15, 1.40, 1.75, 2.05) * k; P.tilt += 0.18 * out + 0.10 * after; P.tall -= 0.02 * eye; P.bow += 0.10 * after; }
+    } },
     wave: { T: 2.1, base: 'wave', pose(c) { const { P, k, s, who } = c, on = hill(s, 0, 0.3, 1.7, 2.1) * k; if (who === 'saesun') { P.y += 0.030 * abs(wave(s, 8)) * on; P.fly += 0.025 * max(0, wave(s, 8)) * on; P.fry += 0.025 * max(0, -wave(s, 8)) * on; } else if (who === 'yeobaek') { P.bow += 0.07 * on; P.roll -= 0.02 * on; } else P.turn += 0.12 * wave(s, 7) * on; } },
   });
   H.folkBody = { create, STAND: Object.freeze(STAND), has: name => name in DO };
@@ -459,6 +469,8 @@
         const G = ONCE[name]; if (gone || !G || motion.speed > 0.05) return Promise.resolve(); if (said) { said.cut = true; over(said); }      // what it was at dies away meanwhile
         return new Promise(done => { says.push(said = { name, G, s: 0, k: 1, cut: false, at, to: {}, done }); if (G.base) doll.play(G.base); });
       },
+      // Between its two hands, in the room: where what it gives is.
+      hands(to) { c.hand(1); c.hand(-1); one.add(two).multiplyScalar(0.5); one.y += o.rig.position.y; one.z -= 0.012; one.applyMatrix4(root.matrix); to.x = one.x; to.y = one.y; to.z = one.z; return to; },
       get cost() { return 3 + worn.length + (tool ? 1 : 0); },
       update(dt) { doll.update(dt); if (now && now.eyes && !seen) doll.lookAt(now.at.x, now.at.z); },
       dispose() { if (gone) return; gone = true; if (said) over(said); put(null); now = null; doll.dispose(); },
