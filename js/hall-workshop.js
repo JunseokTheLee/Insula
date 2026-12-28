@@ -83,7 +83,8 @@
       for (const k of l) {
         if (had.has(k.n) || !P.mat(k.mat) || !free.length) continue; const r = rng(hash(`spill|${who()}|${day()}|${k.n}`)); let at = null;
         for (let i = 0; i < 40 && !at; i++) { const q = free[Math.floor(r() * free.length)]; if (next.some(b => Math.hypot(b.x - q.x, b.z - q.z) < APART) || Math.hypot(q.x - me.x, q.z - me.z) < 1.2) continue; const w = world.route(me.x, me.z, q.x, q.z), e = w[w.length - 1]; if (e && Math.hypot(e.x - q.x, e.z - q.z) < 0.4) at = q; }
-        if (at) next.push({ n: k.n, mat: k.mat, x: at.x, z: at.z, yaw: r() * TAU, t: r() * HOP, up: 0, near: 0 });
+        // (Paper, feather and cloth are thin seen from the side: they look back at the hall, where one comes from.)
+        if (at) next.push({ n: k.n, mat: k.mat, x: at.x, z: at.z, yaw: Math.PI + (r() - 0.5) * 1.2, t: r() * HOP, up: 0, near: 0 });
       }
       bits = next; build();
     }
