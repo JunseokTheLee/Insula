@@ -449,7 +449,7 @@
     H.mockBrings = n => ({ mats: put(n), workshop: whole() }); H.mockMats = o => { Object.assign(row.mats, o); row.seq++; H.workshopData.got('mock', { workshop: whole() }); return row.mats; };
     const rpc = {
       workshop_mine: () => ({ ok: true, reason: null, workshop: whole() }),
-      workshop_pick: ({ p_n: n }) => { const s = whole().spill.find(o => o.n === n); if (!s) return { ok: false, mat: row.picked.includes(n) ? lies(n) : null, reason: 'none', workshop: whole() }; row.picked.push(n); put(1, s.mat); return { ok: true, mat: s.mat, reason: null, workshop: whole() }; },
+      workshop_pick: ({ p_n: n }) => { const s = whole().spill.find(o => o.n === n), had = row.picked.includes(n); if (!s) return { ok: had, mat: had ? lies(n) : null, reason: had ? null : 'none', workshop: whole() }; row.picked.push(n); put(1, s.mat); return { ok: true, mat: s.mat, reason: null, workshop: whole() }; },
       workshop_make: ({ p_ticket: ticket, p_key: key }) => {
         if (tickets.has(ticket)) return { ...tickets.get(ticket), workshop: whole() }; const t = W.thing(key), no = reason => ({ ok: false, reason, left: null, workshop: whole() }), have = (H.fruits && H.fruits.have) || 0, out = { treats: {}, things: {}, fruits: null };
         if (!t) return no('error'); if (key === 'wand' && row.wand) return no('has'); if (!Object.entries(t.takes).every(([k, n]) => (k === 'treat' ? sum(stock()) : k === 'fruit' ? have : row.mats[k]) >= n)) return no('short');

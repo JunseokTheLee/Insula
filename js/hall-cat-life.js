@@ -130,7 +130,12 @@
       if (!r) return; if (r.cat || r.ok) changed(r.cat); if (r.fruits != null && H.fruits) H.fruits.set(r.fruits);
       if (r.trusts) cheer(tr(cat && cat.room ? 'catLifeTrustNow' : 'catLifeTrustSmall'), 'heart', wait);
       if (r.learnt) { const key = r.learnt; cheer(tr('catLifeLearnt', { trick: P.say(P.trick(key)) }), 'sparkle', wait, () => { if (mineHere() && mates().trick) mates().trick(key); }); }
-      if (!r.gift) return; const g = r.gift, a = g.thing && of(h.atelier);
+      if (r.gift) brought(r.gift, wait); found(r.mats, wait);
+    }
+    // Something for the workshop (js/hall-workshop-plan.js).
+    function found(mats, wait) { const what = H.workshopData ? H.workshopData.found(mats) : ''; if (what) cheer(tr('catLifeFound', { what }), 'sparkle', wait); }
+    function brought(g, wait) {
+      const a = g.thing && of(h.atelier);
       if (g.treat && h.won) h.won({ key: g.treat }); if (a && a.found) a.found(g.thing);
       cheer(tr('catLifeBrought', { gift: g.fruits ? tr('atelierShopFruits', { n: g.fruits }) : g.treat ? window.hallItemName(g.treat) : g.wear ? P.say(P.wear(g.wear)) : window.atelierItemName(g.thing) }), 'gift', wait);
     }
@@ -300,7 +305,7 @@
     async function lookBack() {
       if (!lives() || lookedBack === me.id) return; const by = lookedBack = me.id, r = await D.back(); if (by !== me.id) return;
       const tale = r.ok ? await Promise.race([taleNow(r.news), pause(4000)]) : null; if (by !== me.id) return;      // (too slow: it is on its card, and told the next time)
-      hello = { by, news: r.news, tale: tale || null, at: 0, busy: false }; if (shown && shown.kind === 'mine') own();
+      hello = { by, news: r.news, tale: tale || null, mats: r.mats || {}, at: 0, busy: false }; if (shown && shown.kind === 'mine') own();
     }
     // The half of a tale it comes with, or null: one that was begun not long ago and that nobody has heard yet, or a new one.
     const TALE = 'weavo.cat.tale', tales = () => (H.folkTales && H.taleData ? H.taleData : null), half = t => H.folkTales.say(t.key, 'cat', { cat: title(), title: (work(t.work) || {}).title }); let toldTale = '';
@@ -318,7 +323,7 @@
       if (g.busy) return; if (!free()) { g.at = 0; return; } if (!g.at) g.at = now(); if (now() - g.at < 1200) return; g.busy = true;
       h.calm().then(() => {
         g.busy = false; g.at = 0; if (!free()) return; const k = mates(), tale = g.tale, day = tale ? null : newsNow(); if (k.welcome && k.welcome(day) === false) return;       // (it is not here: again in a moment)
-        hello = null; if (tale) { cheer(half(tale), 'talk', k.welcome ? 1.8 : 0.3, () => { tellTale(tale); D.heard(); }); } if (day) { const d = W.of('day', day.key); cheer(W.word(d.say), SIGN[d.look] || 'cat', k.welcome ? 1.8 : 0.3, D.heard); }
+        hello = null; if (tale) { cheer(half(tale), 'talk', k.welcome ? 1.8 : 0.3, () => { tellTale(tale); D.heard(); }); } if (day) { const d = W.of('day', day.key); cheer(W.word(d.say), SIGN[d.look] || 'cat', k.welcome ? 1.8 : 0.3, D.heard); } found(g.mats, k.welcome ? 1.8 : 0.3);
       });
     }
     // One of its ways has just been seen: one line, once nothing else goes on; if that takes too long the card has it all the same.

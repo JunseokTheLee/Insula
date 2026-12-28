@@ -201,6 +201,7 @@
               <tbody>
                 <tr data-flow="out buy"><th scope="row">Furniture and yard things</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="out catwear"><th scope="row">Clothes for the cat</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="out workshop"><th scope="row">Baking cat cakes</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="out gift"><th scope="row">Presents to others</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="out other" hidden><th scope="row">Something else<small class="admin-flow-words"></small></th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
               </tbody>
@@ -695,7 +696,7 @@
                 <label><input type="checkbox" data-setting="folkFavours" disabled> <strong>Small favours</strong> &mdash; once a day a villager who knows a visitor asks for one thing people do in the hall anyway (looking at the sea from a bench, stroking a cat and so on). "Another time" is as good an answer, there is no list and no time shown, and after two days it is quietly forgotten. When it has been done, they notice by themselves the next time one comes near, and say thank you. The server cannot know whether it has really been done, so the number of presents is set below. It switches itself on once the DB update <code>neighbours</code> is applied.</label>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminFolkGifts"><strong>Presents a day</strong> for favours done: three picture fruits or one cat treat each, all three villagers together. At 0 they only say thank you. Guests are neither promised nor given any. <em>(default: 1)</em></label>
+                <label for="adminFolkGifts"><strong>Presents a day</strong> for favours done: three picture fruits, one cat treat or, now and then, two materials for the workshop each, all villagers together. At 0 they only say thank you. Guests are neither promised nor given any. <em>(default: 1)</em></label>
                 <div class="admin-range"><input id="adminFolkGifts" type="number" min="0" max="10" step="1" data-setting="folkGiftsPerDay" disabled></div>
               </div>
               <div class="admin-setting">
@@ -838,6 +839,21 @@
               <div class="admin-setting admin-setting-range">
                 <label for="adminGardenBenchGap"><strong>Distance between benches (m)</strong>: a bench appears below a grown tree, unless there is one within this distance. <em>(Default: 6 m)</em></label>
                 <div class="admin-range"><input id="adminGardenBenchGap" type="range" min="3" max="20" step="1" data-setting="gardenBenchGap" disabled><output for="adminGardenBenchGap" data-setting-output="gardenBenchGap">6</output></div>
+              </div>
+            </div>
+
+            <div data-group="garden" class="admin-option-card" hidden>
+              <h3><span class="hi hi-pencil" aria-hidden="true"></span>The little workshop</h3>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="workshopEnabled" disabled> <strong>The little workshop</strong> &mdash; under an awning on the left of the garden, members make things with Bopul, who keeps the workshop: a cardboard box, a ball of wool, a cat bed, a cat cake and a feather toy. The five materials (twigs, feathers, wool, scraps of cloth, paper) come from walks and games with their cat, from what it has been doing while they were away, from what Bopul drops, and now and then as thanks from a villager. Making never takes time and never fails. What has been made cannot be bought or sold and comes from nowhere else. Guests can only look. The garden has to be on. It switches itself on once the DB update <code>workshop</code> is applied. Switched off, the workshop is only hidden: materials and things made are kept.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWorkshopSpills">Materials <strong>Bopul drops in a day</strong>: they lie in the grass round the workshop, only that member sees them, and walking over them picks them up. This way members without a cat can collect some, too. At 0 nothing is dropped. 0 to 10. <em>(default: 3)</em></label>
+                <div class="admin-range"><input id="adminWorkshopSpills" type="number" min="0" max="10" step="1" data-setting="workshopSpills" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWorkshopDaily">Materials a member can <strong>find in a day</strong>, from all sources together. After that there are simply no more that day, and nothing on the screen says so. Up to 50 of each kind can be kept. 0 to 100. <em>(default: 12)</em></label>
+                <div class="admin-range"><input id="adminWorkshopDaily" type="number" min="0" max="100" step="1" data-setting="workshopDaily" disabled></div>
               </div>
             </div>
 
