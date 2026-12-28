@@ -1,5 +1,5 @@
 // Hall.feelTray — the button that is always there in the hall, and the tray it
-// opens: 24 things to say with one press (2026-12-25). What they are, and who
+// opens: 25 things to say with one press (2026-12-25). What they are, and who
 // does what with them: js/hall-feelings.js. Needs i18n, common.js,
 // hall-core.js, hall-feelings.js. Styles: css/hall-feel-tray.css (.hallf…).
 // Used by js/hall.js. hall.html knows nothing of it: everything is made here.
@@ -67,7 +67,7 @@
 
     let isOpen = false, on = false, near = false, walking = false, hopped = -HOP, shown = '', last = H.FEELING_GROUPS[0], timer = 0, step = false, top = 0, since = 0, gulp = 0;
     const page = () => groups.find(g => g.group === shown);
-    // One stop for the Tab key in the row of tabs, and one among the eight.
+    // One stop for the Tab key in the row of tabs, and one among the eight or nine.
     function show(group) {
       shown = group; last = group;
       for (const g of groups) { const yes = g.group === group; g.tab.setAttribute('aria-selected', String(yes)); g.tab.tabIndex = yes ? 0 : -1; g.page.classList.toggle('on', yes); g.ones.forEach((b, i) => { b.tabIndex = i ? -1 : 0; }); }
@@ -113,8 +113,9 @@
         const n = groups.length, to = side ? (t + side + n) % n : e.key === 'Home' ? 0 : e.key === 'End' ? n - 1 : -1;
         if (to >= 0) { show(groups[to].group); go(groups[to].tab); } else if (e.key === 'ArrowDown') go(ones.find(b => b.tabIndex === 0));
       } else if (i >= 0) {
-        const wide = ones.filter(b => b.offsetTop === ones[0].offsetTop).length;
-        if (e.key === 'ArrowUp' && i < wide) go(page().tab); else go(ones[side ? (i + side + ones.length) % ones.length : e.key === 'Home' ? 0 : e.key === 'End' ? ones.length - 1 : i + (e.key === 'ArrowUp' ? -wide : wide)]);
+        // (Up and down: to the nearest in the row there. The rows need not have as many: four and five.)
+        const mid = b => b.offsetLeft + b.offsetWidth / 2, up = e.key === 'ArrowUp', far = ones.filter(b => (up ? b.offsetTop < at.offsetTop : b.offsetTop > at.offsetTop)), row1 = far.filter(b => b.offsetTop === (up ? Math.max : Math.min)(...far.map(k => k.offsetTop)));
+        if (up && !far.length) go(page().tab); else go(side || e.key === 'Home' || e.key === 'End' ? ones[side ? (i + side + ones.length) % ones.length : e.key === 'Home' ? 0 : ones.length - 1] : row1.sort((a, b) => Math.abs(mid(a) - mid(at)) - Math.abs(mid(b) - mid(at)))[0]);
       } else if (e.key === 'ArrowDown' || side) go(e.key === 'ArrowDown' ? ones[0] : page().tab);
     });
     // The keyboard has gone on to something else.

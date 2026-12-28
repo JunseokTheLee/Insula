@@ -34,14 +34,16 @@
       ['cool', 'thumb', 'star'], ['cute', 'heart', 'heart'], ['suits', 'clap', 'spark'], ['best', 'thumb', 'star'],
       ['style', 'clap', 'star'], ['colors', 'clap', 'spark'], ['kind', 'heart', 'heart'], ['cheerup', 'cheer', 'star']),
     ...list('me',
-      ['looking', 'look', null], ['lost', 'gaze', 'spark'], ['resting', 'stretch', null], ['hungry', 'tummy', null],
-      ['sleepy', 'doze', 'zz'], ['together', 'beckon', 'note'], ['first', 'wave', 'spark'], ['bye', 'wave', 'heart']),
+      ['looking', 'look', null], ['lost', 'gaze', 'spark'], ['resting', 'stretch', null], ['working', 'type', null],
+      ['hungry', 'tummy', null], ['sleepy', 'doze', 'zz'], ['offwork', 'cheer', 'spark'], ['first', 'wave', 'spark'], ['bye', 'wave', 'heart']),
   ]);
+  // No longer in the tray (2026-12-28: one takes somebody by the hand now), but a page that has been open for a while may still say it.
+  const GONE = list('me', ['together', 'beckon', 'note']);
   H.FEELING_GROUPS = Object.freeze(['feel', 'praise', 'me']);
-  const byKey = new Map(H.FEELINGS.map(f => [f.key, f]));
+  const byKey = new Map([...H.FEELINGS, ...GONE].map(f => [f.key, f]));
   H.feeling = key => byKey.get(key) || null;
   // Said to whoever stands beside me, whom I then turn to. The others are about me: I stay as I stand, before my picture.
-  const TOLD = new Set(['together', 'first', 'bye']);
+  const TOLD = new Set(['first', 'bye']);
   H.feelingTold = key => { const f = byKey.get(key); return !!f && (f.group !== 'me' || TOLD.has(key)); };
   H.feelingsOn = s => !!s && s.hallFeelingsEnabled !== false;
 })(window.Hall);

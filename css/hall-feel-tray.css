@@ -90,11 +90,13 @@
 :is(.hallf-go,.hallf-step):active{transform:translateY(2px);box-shadow:0 1px 0 var(--h-lilac-lip);}
 :is(.hallf-go,.hallf-step):focus-visible{outline:3px solid var(--h-ring);outline-offset:1px;}
 
-/* ---- eight of them ---- */
+/* ---- eight or nine of them ---- */
 /* All three pages lie in one place, so the tray is always as high as the highest. */
 .hallf-pages{display:grid;}
 .hallf-page{--face:#ffe3e0;--lip:var(--h-pink-lip);grid-area:1/1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px 7px;visibility:hidden;}
 .hallf-page.on{visibility:visible;}
+/* Nine: four with more to say above, five below, so that it is no higher than the others. */
+.hallf-page[data-group="me"]{display:flex;flex-wrap:wrap;} .hallf-page[data-group="me"] > .hallf-one{flex:1 1 calc(20% - 7px);} .hallf-page[data-group="me"] > .hallf-one:nth-child(-n+4){flex-basis:calc(25% - 7px);}
 .hallf-one{
   --font:var(--h-cute);
   display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;box-sizing:border-box;min-width:0;min-height:var(--tile);margin:0;padding:7px 2px 6px;border:0;border-radius:20px;background:var(--face);color:var(--h-ink);cursor:pointer;
@@ -109,12 +111,12 @@
 @media (min-height:481px) and (max-height:680px){ .hallf-tray{--tile:70px;--pic:32px;padding:8px 9px 12px;} .hallf-head{margin-bottom:6px;} .hallf-tab{min-height:38px;} :is(.hallf-go,.hallf-step){min-height:38px;} .hallf-one{padding:5px 2px 4px;gap:2px;font-size:calc(13.5px * var(--tx));} .hallf-page{gap:7px 6px;} }
 /* A wide screen: on the left, where its button is, and beside my doll instead of before it. */
 @media (min-width:1000px) and (min-height:481px){ .hallf-tray{--tile:88px;--pic:46px;left:var(--h-edge);right:auto;bottom:var(--h-bottom);width:430px;} .hallf-one{font-size:calc(15px * var(--tx));} }
-/* A phone on its side: all eight in one row, along the lower edge. */
+/* A phone on its side: all of them in one row, along the lower edge. */
 @media (max-height:480px){
   .hallf-tray{--tile:68px;--pic:32px;bottom:8px;width:min(720px,calc(100% - var(--h-edge) - var(--h-edge-r)));padding:6px 9px 10px;border-radius:24px;}
   .hallf-head{margin-bottom:5px;} .hallf-tab{min-height:36px;font-size:calc(15px * var(--tx));} .hallf-close{width:36px;height:36px;font-size:20px;}
   .hallf-head:has(.hallf-dance){flex-wrap:nowrap;} .hallf-dance{order:0;flex:0 1 auto;gap:5px;margin:0;} :is(.hallf-go,.hallf-step){min-height:36px;font-size:calc(14px * var(--tx));} .hallf-step{flex-basis:auto;padding-inline:9px;} .hallf-go > .hi{font-size:26px;}
   .hallf-tray.wait .hallf-dance{opacity:0;}
-  .hallf-page{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;} .hallf-one{padding:4px 1px 4px;gap:1px;border-radius:17px;font-size:calc(12.5px * var(--tx));line-height:1.1;}
+  .hallf-page{grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;} .hallf-page[data-group="me"]{flex-wrap:nowrap;} .hallf-page[data-group="me"] > .hallf-one:nth-child(n){flex-basis:0;} .hallf-one{padding:4px 1px 4px;gap:1px;border-radius:17px;font-size:calc(12.5px * var(--tx));line-height:1.1;}
 }
 @media (prefers-reduced-motion:reduce){ .hallf.hop > .hi{animation:none;} .hallf-tray{transform:translateZ(0);} }

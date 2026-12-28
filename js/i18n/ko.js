@@ -229,7 +229,7 @@ const T = {
   feelButton: '표현하기', feelTitle: '지금 마음을 표현해 보세요', feelGroup_feel: '내 기분', feelGroup_praise: '칭찬', feelGroup_me: '나는 지금', feelSoon: '잠깐만요, 조금 뒤에 또 표현할 수 있어요', feelForMe: '곁에 있는 분이 말해요. “{text}”', feelHelp: '표현하기', feelHelpText: '기분, 칭찬, 지금 내 모습을 골라 누르면 머리 위에 말풍선이 떠요. 곁에 있는 사람도 볼 수 있어요.',
   feel_joy: '기뻐요', feel_laugh: '웃겨요', feel_excited: '신나요', feel_moved: '감동이에요', feel_wow: '놀라워요', feel_shy: '부끄러워요', feel_thanks: '고마워요', feel_love: '정말 좋아요',
   feel_cool: '멋지네요', feel_cute: '귀여워요', feel_suits: '잘 어울려요', feel_best: '최고예요', feel_style: '센스 있어요', feel_colors: '색이 고와요', feel_kind: '다정하시네요', feel_cheerup: '응원해요',
-  feel_looking: '구경하고 있어요', feel_lost: '그림에 푹 빠졌어요', feel_resting: '쉬고 있어요', feel_hungry: '배고파요', feel_sleepy: '졸려요', feel_together: '같이 걸어요', feel_first: '처음 왔어요', feel_bye: '또 만나요',
+  feel_looking: '구경하고 있어요', feel_lost: '그림에 푹 빠졌어요', feel_resting: '쉬고 있어요', feel_working: '아직 회사에서 일하고 있어요', feel_offwork: '이제 퇴근해요', feel_hungry: '배고파요', feel_sleepy: '졸려요', feel_together: '같이 걸어요', feel_first: '처음 왔어요', feel_bye: '또 만나요',
   hallHintJump: '내 캐릭터를 톡 누르면 폴짝 뛰어요', hallHintJumpKey: '스페이스를 누르면 폴짝 뛰어요', jumpHelp: '점프', jumpHelpText: '스페이스를 누르거나 내 캐릭터를 톡 누르면 폴짝 뛰어요.',
   // Talking with the people of the village (js/hall-folk-talk.js; {name:와과}: js/hall-folk-lines.js, fill):
   folkTalk: '이야기하기', folkTalkTo: '{name:와과} 이야기하기', folkMore: '하나 더', folkSilent: '(아무 말이 없어요)', folkBye: '또 봐요', folkSee: '{title} 크게 보기', folkTaleKept: '이제 {cat:이} 카드에 이야기가 다 모였어요', folkFruits: '그림열매 {n}개',

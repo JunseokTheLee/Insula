@@ -76,6 +76,7 @@
 //                    'thumb'  an arm thrust out, thumb up · 'clap' claps, 3.6 times a second from 0.28 s on
 //                    'look'   looks about, a hand above its eyes · 'gaze' head on its hands, lost in what it sees
 //                    'stretch' a long stretch · 'tummy' rubs its belly · 'beckon' come here!
+//                    'type'   taps away with both hands, as on a keyboard, and sighs once
 //                    'doze'   nods off, three times, and wakes with a start
 //                    'glad'   something kind was said to it: two small bounces
 //                    'steps'  dances one of js/hall-dance.js: play('steps', { key, beat, seconds }). beat() is where the
@@ -1025,6 +1026,13 @@
       P.fly += 0.045 * wake * SMALL * (1 - g.low); P.fry += 0.045 * wake * SMALL * (1 - g.low); hands(0.55 * d, 0.270, 0.335, -0.10); hands(0.9 * wake, 0.440, 0.520, -0.06);
       P.shut = Math.max(P.shut, 1.4 * (hill(p, 0.12, 0.16, 0.19, 0.23) + hill(p, 0.36, 0.40, 0.44, 0.48) + hill(p, 0.64, 0.69, 0.76, 0.79)) * k);
     } },
+    // Tap, tap, tap; a sigh, and on it goes.
+    type: { T: 3.8, seated: true, pose(p, k, s, g) {
+      const on = hill(p, 0, 0.10, 0.88, 1) * k, sigh = hill(p, 0.52, 0.62, 0.68, 0.78) * k, tap = on * (1 - sigh), beat = Math.sin(s * 16) * tap * (CALM ? 0.4 : 1);
+      left(on, -0.125, 0.350 + 0.048 * Math.max(0, beat), -0.375); right(on, 0.125, 0.350 + 0.048 * Math.max(0, -beat), -0.375); elbows(on, 0.36, 0.02, 0.10);
+      P.bow += 0.25 * tap - 0.12 * sigh; P.lean += 0.05 * tap - 0.05 * sigh; P.roll += 0.022 * Math.sin(s * 3.3) * tap; P.tall += 0.050 * hill(p, 0.52, 0.60, 0.62, 0.68) * k - 0.055 * hill(p, 0.64, 0.70, 0.74, 0.82) * k;
+      P.shut = Math.max(P.shut, 1.4 * hill(p, 0.62, 0.65, 0.70, 0.74) * k); P.wag += 0.6 * on;
+    } },
     beckon: { T: 2.8, seated: true, pose(p, k, s, g) {
       const on = hill(p, 0, 0.13, 0.84, 1) * k, c = 0.5 - 0.5 * Math.cos(s * TAU * 1.55), in_ = c * on;
       right(on, 0.400 - 0.05 * c, 0.900 - 0.280 * c, -0.450 - 0.110 * Math.sin(Math.PI * c) + 0.05 * c); P.erx += 0.08 * on; left(0.7 * on, -0.350, 0.400, 0.04);
@@ -1040,7 +1048,7 @@
   if (H.dance) GESTURES.steps = { T: 60, vary: (g, how) => { g.beat = how.beat; g.key = how.key; g.T = how.seconds; g.at = 0; }, pose(p, k, s, g) { const on = smooth(s / 0.45) * k; H.dance.pose(g.key, g.at, on, P, HAND); P.own = Math.max(P.own, on); } };
   const HAND = { left, right, hands, elbows };
 
-  const SAID = ['laugh', 'dance', 'moved', 'gasp', 'shy', 'thanks', 'heart', 'thumb', 'clap', 'look', 'gaze', 'stretch', 'tummy', 'doze', 'beckon', 'glad'].map(name => GESTURES[name]); for (const G of SAID) G.own = true;
+  const SAID = ['laugh', 'dance', 'moved', 'gasp', 'shy', 'thanks', 'heart', 'thumb', 'clap', 'look', 'gaze', 'stretch', 'tummy', 'doze', 'beckon', 'type', 'glad'].map(name => GESTURES[name]); for (const G of SAID) G.own = true;
 
   // For a polaroid: held, the same on every screen. low: 1 on a chair.
   const POSED = {
