@@ -52,6 +52,8 @@
 //   clear(a, b)              nothing stands or grows between the two, and no pad lies there
 //   played({ x, z }, r)      that is on a pad (gardenPlan.PADS), or within r metres of its rim: no place for a cat to stop
 //   stands(x, z)             somebody as large as a visitor can stay there for a while and is in nobody's way (js/hall-folk.js)
+// Hall.gardenLand.workshop(settings)     whether the little workshop stands in the garden (js/hall-workshop-plan.js; gardenPlan.SHOP): said once, before anybody asks
+//      for a catLand, since cats and people walk round it. The plan has it by its settings: p.shop; land.shop is its tent (js/hall-workshop-tent.js), or null
 // Hall.gardenLand.glimpse(tools, item, lit, plain)   the garden as seen through its gate in
 //      the main room; item: the gate in that wall. tools.beyond { lit, plain }, where there is one: the garden itself goes into that
 //      instead, to be drawn with Hall.skyPaint.beyond (js/hall-sky-paint.js), so that evening comes there too
@@ -80,7 +82,7 @@
     { main: GATE, arch: ARCH, vine: 2.25, crown: 0, sea: 1, lamps: [[2.5, 1.7], [2.5, 1.9]] }], frontOf = n => FRONTS[n === 1 ? 0 : 1];
   const VERGE = 5.5;                                           // metres of even ground beyond the stone walls: the camera may stand there
   const PAD = 0.038, GAP = 0.76;                                // cushions and places of a bench, as in hall-world.js
-  H.gardenLand = { plan, grown, build, building, glimpse, GATE, catLand };
+  H.gardenLand = { plan, grown, build, building, glimpse, GATE, catLand, workshop };
 
   // ==================== the plan ====================
   const on = (w, u, d) => ({ x: w.x + w.r.x * u - w.f.x * d, z: w.z + w.r.z * u - w.f.z * d });
@@ -111,6 +113,10 @@
     const s = seaward(w), m = on(w, s * (POST.u + POST.long / 2), POST.d + 0.02), a = on(w, -s * POST.u, POST.d), b = on(w, s * POST.u, POST.d);
     return [{ ...a, r: POST.r }, { ...b, r: POST.r }, { ...m, w: 0.32, d: POST.long }];
   }
+
+  // The little workshop, as something to walk round.
+  const shopBlock = k => ({ x: k.x, z: k.z, w: k.w, d: k.d, c: k.c, s: k.s, shop: true });
+  let shopOn = false; function workshop(settings) { shopOn = !!(G.shop && G.SHOP && G.shop(settings, G.SHOP.zone)); }
 
   // Where the toy behind a pad stands.
   function beyond(k) { const f = forward(k.yaw); return { x: k.x + f.x * G.PAD.toy, z: k.z + f.z * G.PAD.toy }; }
@@ -157,7 +163,8 @@
     // The lane (js/hall-garden-plan.js): its houses are walked round from the first moment, whoever may live there.
     const lane = G.lane && !drawn ? G.lane(settings, n) : null, signs = lane ? [lane.fork, lane.more] : []; p.lane = lane; p.homes = (lane ? lane.homes : []).map((k, i) => ({ i, ...k, person: null }));
     pots.push(...p.homes.map(k => ({ kind: 'house', x: k.x, z: k.z, r: k.r, tall: 2.5, home: k })));
-    p.blocks = [...signs.map(k => ({ x: k.x, z: k.z, r: k.r })), ...benches.map(b => b.block), ...walls.filter(w => w.gate !== 'hall' && w.items.length).flatMap(posts), ...arts.map(it => ({ x: it.wall.x, z: it.wall.z, r: G.EASEL.r })), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block }))];
+    p.shop = !G.shop ? null : drawn ? (drawn.shop && G.SHOP && n === G.SHOP.zone ? G.SHOP : null) : G.shop(settings, n);
+    p.blocks = [...signs.map(k => ({ x: k.x, z: k.z, r: k.r })), ...(p.shop ? [shopBlock(p.shop)] : []), ...benches.map(b => b.block), ...walls.filter(w => w.gate !== 'hall' && w.items.length).flatMap(posts), ...arts.map(it => ({ x: it.wall.x, z: it.wall.z, r: G.EASEL.r })), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block }))];
     return Object.assign(p, places(n));
   }
   // No hall, no beds, no pads. To the right one goes back to the garden, or to the village before this one; to the left on to the next.
@@ -176,15 +183,15 @@
   const grounds = new Map();
   // The ground of a zone: what is on it (site: gardenPlan.site), its paths as lines, how far a spot is from them.
   function groundOf(zone) {
-    const site = G.site ? G.site(zone) : SITE; if (grounds.has(site)) return grounds.get(site);
+    const site = G.site ? G.site(zone) : SITE, shop = shopOn && zone === G.SHOP.zone ? G.SHOP : null; if (grounds.has(shop || site)) return grounds.get(shop || site);
     const lines = site.PATHS.map(l => G.curve(l));
     // (asked some ten thousand times: what is surely further off than the nearest so far is not worked out)
     const pieces = lines.flatMap(l => l.slice(1).map((b, i) => { const a = l[i]; return { a, b, x: (a.x + b.x) / 2, z: (a.z + b.z) / 2, r: Math.hypot(b.x - a.x, b.z - a.z) / 2 + G.WIDE / 2 }; }));
     function offPath(x, z) { let d = 99; for (const q of pieces) { const ex = x - q.x, ez = z - q.z, most = d + q.r + 1e-6; if (ex * ex + ez * ez < most * most) d = Math.min(d, toLine(x, z, q.a, q.b) - G.WIDE / 2); } for (const r of site.ROUNDS) d = Math.min(d, Math.hypot(x - r.x, z - r.z) - r.r); return site.hall ? Math.min(d, G.offYard(x, z)) : d; }
-    const it = { site, lines, offPath, offBed: site.BEDS.length ? offBed : () => 99, known: null }; grounds.set(site, it); return it;
+    const it = { site, shop, lines, offPath, offBed: site.BEDS.length ? offBed : () => 99, known: null }; grounds.set(shop || site, it); return it;
   }
   function offBed(x, z) { let d = 99; for (const b of G.BEDS) d = Math.min(d, (Math.hypot((x - b.x) / G.BED.rx, (z - b.z) / G.BED.rz) - 1) * G.BED.rz); return d; }
-  const gapTo = (b, x, z) => (b.a ? toLine(x, z, b.a, b.b) - b.r : b.r ? Math.hypot(x - b.x, z - b.z) - b.r : Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2)));
+  const gapTo = (b, x, z) => (b.c != null ? Math.hypot(Math.max(0, Math.abs(b.c * (x - b.x) - b.s * (z - b.z)) - b.w / 2), Math.max(0, Math.abs(b.s * (x - b.x) + b.c * (z - b.z)) - b.d / 2)) : b.a ? toLine(x, z, b.a, b.b) - b.r : b.r ? Math.hypot(x - b.x, z - b.z) - b.r : Math.hypot(Math.max(0, Math.abs(x - b.x) - b.w / 2), Math.max(0, Math.abs(z - b.z) - b.d / 2)));
 
   // Where a cat lies down and where it strolls. Worked out once, for a garden in which everything that can grow has
   // grown: the same for everybody whatever is planted, and never in the middle of somebody's flowers.
@@ -192,11 +199,11 @@
   // (And as if every place on the village's common ground had been taken: js/hall-commons-plan.js.)
   const COMMONS = (H.commons ? H.commons.SPOTS : []).map(q => ({ x: q.x, z: q.z, r: q.size === 'large' ? 0.95 : 0.34 }));
   function around(land) {
-    const { site } = land, town = site.village;
+    const { site, shop } = land, town = site.village;
     const fixed = town ? VBENCHES.map(b => bench(...b)) : [...BENCHES.map(b => bench(...b)), ...Object.entries(SHADE).map(([n, s]) => bench('t' + n, s.x, s.z, s.dir, 3))];
     const arches = [['next', -PI / 2], ['back', PI / 2]].flatMap(([k, yaw]) => posts(face(site.GATES[k].x, site.GATES[k].z, yaw, 2.6, 2.9)));
-    const stuff = town ? [...fixed.map(b => b.block), ...VTHINGS.map(([, x, z, r]) => ({ x, z, r })), ...arches, ...V.LOTS.flatMap((k, i) => lotOf(k, i).blocks), ...COMMONS] : [...fixed.map(b => b.block), ...G.EASELS.map(q => ({ x: q.x, z: q.z, r: G.EASEL.r })), ...THINGS.map(([, x, z, r]) => ({ x, z, r })), ...arches, ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 })), ...LANE.map(({ x, z, r }) => ({ x, z, r }))];
-    const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }).concat(town ? V.LOTS.map(k => V.at(k, 0, -0.9)) : G.EASELS.map(G.standAt), LANE.map(k => k.stand), LANE.map(k => ({ x: k.x + Math.sin(k.yaw) * (k.r + 0.9), z: k.z + Math.cos(k.yaw) * (k.r + 0.9) }))), gates = [...Object.values(site.GATES), ...(site.hall ? [-1, 1].map(k => ({ x: k * FRONT.arch, z: D / 2 })) : [])];
+    const stuff = town ? [...fixed.map(b => b.block), ...VTHINGS.map(([, x, z, r]) => ({ x, z, r })), ...arches, ...V.LOTS.flatMap((k, i) => lotOf(k, i).blocks), ...COMMONS] : [...fixed.map(b => b.block), ...G.EASELS.map(q => ({ x: q.x, z: q.z, r: G.EASEL.r })), ...THINGS.map(([, x, z, r]) => ({ x, z, r })), ...arches, ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 })), ...LANE.map(({ x, z, r }) => ({ x, z, r })), ...(shop ? [shopBlock(shop)] : [])];
+    const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }).concat(town ? V.LOTS.map(k => V.at(k, 0, -0.9)) : G.EASELS.map(G.standAt), LANE.map(k => k.stand), LANE.map(k => ({ x: k.x + Math.sin(k.yaw) * (k.r + 0.9), z: k.z + Math.cos(k.yaw) * (k.r + 0.9) })), shop ? [shop.stand, shop.back] : []), gates = [...Object.values(site.GATES), ...(site.hall ? [-1, 1].map(k => ({ x: k * FRONT.arch, z: D / 2 })) : [])];
     const free = (x, z, r) => Math.abs(x) < W / 2 - r - 0.2 && Math.abs(z) < D / 2 - r - 0.2 && stuff.every(b => gapTo(b, x, z) > r + 0.02) && !(town && onLot(x, z, r)) && site.PLOTS.every(q => Math.hypot(q.x - x, q.z - z) > Math.max(G.ROOM[q.size].block, 0.25) + r);
     return { fixed, stuff, feet, gates, free };
   }
@@ -400,7 +407,9 @@
     const { own, ownMat, pair } = T, made = [], time = { value: 0 }, r = rng(4242);
     const add = (mesh, group = root) => { group.add(mesh); return mesh; };
     const shader = (kind, options) => { const m = ownMat(kind, new THREE.ShaderMaterial(options)); made.push(m); return m; };
-    let gone = false; const fewer = [], xmas = p.pots.find(k => k.kind === 'xmas'), bed = p.pots.find(k => k.kind === 'bed'), zone = G.zoneOf(p.room.id) || 1, facade = frontOf(zone), { site, lines, offPath, offBed } = groundOf(zone), solid = p.fixed || p.blocks;
+    let gone = false; const fewer = [], xmas = p.pots.find(k => k.kind === 'xmas'), bed = p.pots.find(k => k.kind === 'bed'), zone = G.zoneOf(p.room.id) || 1, facade = frontOf(zone), { site, lines, offPath, offBed } = groundOf(zone), solid = p.fixed || p.blocks.filter(b => !b.shop);
+    // (Where the workshop stands the grass is drawn by lot like everywhere else and taken out afterwards: all the rest stays where it was.)
+    const under = p.shop && shopBlock(p.shop), kept = list => (under ? list.filter(k => k.stays || gapTo(under, k.x, k.z) > 0.04) : list);
 
     // ---------- the ground ----------
     // The chart: r how far inside a path, g how far inside a bed, b how sunny, a how much light reaches it.
@@ -583,6 +592,9 @@
         if (k.gone === to) continue; k.gone = reduced ? to : clamp(k.gone + (to ? dt : -dt) / 0.25, 0, 1); drawing = drawing || k.gone !== to; k.pot.tall = to ? 0.01 : TALL.tower;      // (nor is a finger stopped by it)
         const a = boulders.instanceMatrix.array; for (let i = k.from; i < k.to; i++) for (let j = 0; j < 12; j++) a[i * 16 + j] = whole[i * 16 + j] * (1 - k.gone); boulders.instanceMatrix.needsUpdate = true;
       }
+      // The workshop's awning, too: it is told how much of it to leave out.
+      if (!shop) return; const q = p.shop, dx = me ? me.x - c.x : 0, dz = me ? me.z - c.z : 0, t = clamp(((q.x - c.x) * dx + (q.z - c.z) * dz) / (dx * dx + dz * dz || 1), 0, 1), to = me && t < 0.98 && gapTo(under, c.x + dx * t, c.z + dz * t) < 0.2 && c.y + (0.7 - c.y) * t < q.tall + 0.05 ? 1 : 0;
+      if (veiled !== to) { veiled = reduced ? to : clamp(veiled + (to ? dt : -dt) / 0.25, 0, 1); drawing = drawing || veiled !== to; }
     }
 
     // ---- walls of round black stone, as they stand between Jeju's fields ----
@@ -678,7 +690,7 @@
       for (const b of site.BEDS) for (let j = 0; j < 34; j++) { const t = r() * TAU, k = 1.03 + r() * 0.12, x = b.x + Math.cos(t) * G.BED.rx * k, z = b.z + Math.sin(t) * G.BED.rz * k; if (offPath(x, z) > 0) tuft(x, z, 1.05); }
       for (let j = 0; j < 190; j++) { const s = r() < 0.5 ? -1 : 1, e = r() * 0.4 + 0.05, side = r() < 0.5, x = side ? s * (W / 2 - e) : (r() - 0.5) * W, z = side ? (r() - 0.5) * D : s * (D / 2 - e); if (clear(x, z, 0.1)) tuft(x, z, 1.35); }
       for (let j = 0; j < 1500 && list.length < 1000; j++) { const x = (r() - 0.5) * (W - 0.6), z = (r() - 0.5) * (D - 0.6); if (noise(x * 0.7 + 3, z * 0.7) + r() * 0.5 > 0.62 && clear(x, z, 0.05)) tuft(x, z, 1); }
-      const grown = many(strand(blades), sway, list); if (H.pace) fewer.push(H.pace.sparse(grown, 0.5));
+      const grown = many(strand(blades), sway, kept(list)); if (H.pace) fewer.push(H.pace.sparse(grown, 0.5));
 
       // A daisy of six petals on its stalk; the petals take the colour of each, the middle stays yellow.
       const f = [[[[-0.05, 0, 0], [0.05, 0, 0], [0, 1, 0]], [0x86b84e, 0x86b84e, 0x9ccb5c], 0]];
@@ -700,7 +712,7 @@
       }
       // Round the village's well, too.
       for (const k of p.pots) if (k.kind === 'well') for (let j = 0; j < 40; j++) { const t = j * 2.39996, q = k.r + 0.02 + r() * 0.14, x = k.x + Math.cos(t) * q, z = k.z + Math.sin(t) * q; if (p.pots.some(o => o.kind === 'jar' && Math.hypot(o.x - x, o.z - z) < 0.36)) continue; wild.push({ x, y: -0.04, z, ry: j, rx: Math.sin(t) * 0.3, rz: -Math.cos(t) * 0.3, s: [0.15, 0.15 + r() * 0.09, 0.15], c: j % 7 === 3 ? 0xffffff : j % 2 ? 0xffd93b : 0xffc82e, stays: true }); }
-      const flowers = many(strand(f), sway, wild); if (H.pace) fewer.push(H.pace.sparse(flowers, 0.5, i => !!wild[i].stays));
+      const blown = kept(wild), flowers = many(strand(f), sway, blown); if (H.pace) fewer.push(H.pace.sparse(flowers, 0.5, i => !!blown[i].stays));
     }
 
     // ---------- what is built ----------
@@ -752,10 +764,15 @@
       if (p.lots && k.kind === 'house') continue; const s = k.r * (k.kind === 'tower' || k.kind === 'well' ? 2.5 : 3.2); shades.push([k.x, k.z, s, s]);
     }
     if (p.lane) for (const k of [p.lane.fork, p.lane.more]) shades.push([k.x, k.z, 1, 0.85]);
+    if (p.shop) shades.push([p.shop.x, p.shop.z, 3.5, 3.3]);
     yield; let homes = null; if (p.lane) try { homes = H.gardenHomes.build({ THREE, tools: T, root, lane: p.lane, reduced }); } catch (e) { console.error('hall garden homes error:', e); }
     if (p.village && H.villageHomes && H.villageHomes.build) try { const all = { THREE, tools: T, root, village: p.village, reduced }; homes = H.villageHomes.building ? yield* H.villageHomes.building(all) : H.villageHomes.build(all); } catch (e) { console.error('hall village homes error:', e); }
     // A tree that cannot be made is no reason to keep the garden shut.
     yield; let tree = null; if (xmas) try { tree = H.xmas.build({ THREE, tools: T, shader, time, x: xmas.x, z: xmas.z }); add(tree.root); } catch (e) { console.error('hall christmas tree error:', e); }
+    // The little workshop: made to look toward -z, as whatever has yaw 0. Its lamp is one of the garden's (lamps, below).
+    yield; let shop = null, dark = 0, veiled = 0; if (p.shop && H.workshopTent) try { shop = H.workshopTent.build({ THREE }); shop.root.position.set(p.shop.x, 0, p.shop.z); shop.root.rotation.y = p.shop.turn + PI; add(shop.root); } catch (e) { shop = null; console.error('hall workshop error:', e); }
+    const doing = { night: 0, making: false, away: 0 };
+    function craft(dt) { if (!shop || !shop.update) return; doing.night = dark; doing.away = veiled; try { shop.update(dt, time.value, doing); } catch (e) { console.error('hall workshop error:', e); shop.update = null; } }
     // A row of small stones round every bed, with gaps to step through.
     const PEBBLE = lying(THREE, T.BEAD, -0.35);
     for (const b of site.BEDS) for (let i = 0; i < 21; i++) { const t = (i + r() * 0.4) * TAU / 21; if (r() < 0.2) continue; const q = 0.085 + r() * 0.055; lit.add(PEBBLE, [0xcdbfae, 0xb5a99d, 0xdccdb8][i % 3], b.x + Math.cos(t) * G.BED.rx * 1.02, q * 0.35, b.z + Math.sin(t) * G.BED.rz * 1.02, { ry: r() * 3, scale: [q * 1.25, q * 0.8, q] }); }
@@ -885,24 +902,25 @@
     function within(x, z, f, d) { return Math.min(d, Math.max(room(x, z, f, W / 2 - 0.5, D / 2 - 0.5), Math.min(d * 0.92, room(x, z, f, W / 2 + VERGE, D / 2 + VERGE)))); }
     function update(dt, camera, me) {
       if (T.spare) { thin.value = T.spare.thin; for (const f of fewer) f(T.spare.less); }       // js/hall-pace.js
-      if (tree) tree.update(me);
+      if (tree) tree.update(me); craft(Math.min(dt || 0, 0.1));
       if (!reduced) { const t = Math.min(dt || 0, 0.1); time.value += t; if (boats) boats.update(t); } if (heaps) heaps.update(Math.min(dt || 0, 0.1), camera);
       if (marks && seen.value !== +shown) { seen.value = reduced ? +shown : clamp(seen.value + (shown ? dt : -dt) / 0.35, 0, 1); if (!seen.value) marks.soil.visible = marks.star.visible = false; }
     }
     // The first material of each kind outlives the room for its shader; it must not hold on to this room's pictures.
     function dispose() { gone = true; clearProps(); for (const m of made) for (const u of Object.values(m.uniforms)) if (u.value && u.value.isTexture) u.value = null; }
     // The changing sky (js/hall-sky-plan.js): only its own numbers. The colour of evening over everything that is no sky is laid on by js/hall-world.js.
-    function skyNow(state) { if (mood) H.skyPaint.put(mood, state); }
+    function skyNow(state) { dark = (state && state.lamps) || 0; if (mood) H.skyPaint.put(mood, state); }
     // Where there is light already: the three arches of the hall, lit from within, and the round windows in its sides.
     // None while the hall's front is left out: they would float in the air.
     function lamps() {
-      const out = [], half = FRONT.L / 2, far = FRONT.arch; if (edges[2].open) return out;
+      const out = [], half = FRONT.L / 2, far = FRONT.arch; for (const k of (shop && shop.lamps) || []) out.push({ ...k, ...p.shop.at(-k.x, -k.z) });
+      if (edges[2].open) return out;
       for (const w of p.walls) if (w.gate === 'hall') {
         const [mid, side] = facade.lamps; for (const [u, [y, r]] of [[-far, side], [0, mid], [far, side]]) out.push({ id: 'arch' + u, ...on(w, u, -0.3), y, r, halo: 1.05, color: 0xffcf85, flick: 0.12 });
         for (const k of [-1, 1]) out.push({ id: 'round' + k, ...on(w, k * (half + 0.12), -FRONT.deep / 2 - 0.1), y: 2.35, r: 1.3, halo: 0.8, color: 0xffd48a, flick: 0.12 });
       }
       return out;
     }
-    return { get time() { return time.value; }, set time(s) { time.value = s; }, sky: skyNow, lamps, get lampsNo() { return lampsNo; }, ready, within, open(eye, me, dt) { open(eye); giveWay(eye, me, dt); if (easels) easels.update(eye, me, dt); if (homes) homes.update(eye, me, dt); }, furnish, showPlots, lots, update, dispose, boats, heaps, tree, homes, get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy) || (!!homes && !!homes.busy) || drawing; } };
+    return { get time() { return time.value; }, set time(s) { time.value = s; }, sky: skyNow, lamps, get lampsNo() { return lampsNo; }, ready, within, open(eye, me, dt) { open(eye); giveWay(eye, me, dt); if (easels) easels.update(eye, me, dt); if (homes) homes.update(eye, me, dt); }, furnish, showPlots, lots, update, dispose, boats, heaps, tree, homes, shop, get making() { return doing.making; }, set making(yes) { doing.making = !!yes; }, awning: () => (shop ? veiled : 1), get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy) || (!!homes && !!homes.busy) || drawing; } };
   }
 })(window.Hall);

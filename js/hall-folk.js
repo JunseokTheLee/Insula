@@ -18,6 +18,9 @@
 // the ground plan; none of it asks what was before, so whoever comes in late sees the same. A spell (spell) begins where the one before has
 // ended: it walks over, does what it has come for, and does so until the next one. Outside it goes round the garden once in a stay: so
 // the ways are short, and one meets it now here, now there.
+// The keeper of the little workshop (js/hall-workshop-plan.js) is there while that stands. Most of its day it is behind its table,
+// ground nobody else may tread: in and out it goes at the back (tucked, wayTo). While it is in the garden only one of the two others
+// is, and they come and go so far apart that not even for a minute are there three (SHARED).
 // Only for a moment is it different on my screen: while I talk to it (hold), or because I stand before the picture it is
 // at. After that it walks to where the plan has it by then (rejoin), or simply is there if I do not see it.
 //
@@ -36,17 +39,22 @@
   const DOES = [28, 60];                  // s at one thing; after that a stretch, and once more
   const HOP = 0.45;                       // s on to a bench: as long as the doll takes (js/hall-actors.js)
   const POP = 0.35;                       // s in which it comes in or is gone
-  const STAY = { saesun: 10, salgu: 10, yeobaek: 6 };                       // spells in one place
+  const STAY = { saesun: 10, salgu: 10, yeobaek: 6, bopul: 10 };                       // spells in one place
   // Where they are, stay after stay. The garden never is without one of them, and nowhere are there more than two.
-  const TOUR = { saesun: 'GGV', salgu: 'VGG', yeobaek: 'MMA' }, PHASE = { saesun: 0, yeobaek: 0.29, salgu: 0.57 };
+  const TOUR = { saesun: 'GGV', salgu: 'VGG', yeobaek: 'MMA' }, PHASE = { saesun: 0, yeobaek: 0.29, salgu: 0.57, bopul: 0.8 };
+  // The same while the workshop stands, by the spell in a round of sixty: from when to when each of them is in the first garden (or, its keeper, away
+  // from it, in the hall). Whoever comes, comes a spell after the other has gone: their days do not begin at the same moment (PHASE).
+  const ROUND = 60, SHARED = { saesun: [[0, 10], [21, 30], [41, 60]], salgu: [[10, 20], [30, 40], [51, 59]], bopul: [[0, 50]] };
   // What they do as a rule: the more often it stands here, the more often it is done. What the sky brings comes on top of it (wishes).
   const USUAL = {
     saesun: ['water', 'prune', 'water', 'weed', 'whisper', 'water', 'prune', 'weed', 'whisper', 'sit'],
     yeobaek: ['view', 'straighten', 'view', 'dust', 'note', 'view', 'sea', 'dust', 'straighten', 'note', 'sea', 'sit'],
     salgu: ['brush', 'toy', 'call', 'brush', 'sit', 'toy', 'count', 'brush', 'call'],
+    bopul: ['sew', 'wind', 'paint', 'hammer', 'lost', 'sew', 'paint', 'gather', 'wind', 'hammer', 'sew', 'lost', 'paint', 'sit', 'wind', 'gather'],
   };
+  const INDOORS = ['lost', 'sit', 'gather', 'lost', 'sit'];                 // the keeper of the workshop, away from it
   const OF_SKY = { stars: 'stars', dusk: 'sunset', petals: 'blossom' };
-  const STANDS = { water: 0.8, prune: 0.6, whisper: 0.62, weed: 0.55, straighten: 0.62, dust: 0.72, view: 1.3, toy: 0.95, brush: 0.55, leaf: 0.6 };      // m from what it is about, unless js/hall-folk-body.js says otherwise
+  const STANDS = { water: 0.8, prune: 0.6, whisper: 0.62, weed: 0.55, straighten: 0.62, dust: 0.72, view: 1.3, toy: 0.95, brush: 0.55, leaf: 0.6, gather: 0.5 };      // m from what it is about, unless js/hall-folk-body.js says otherwise
   const ASIDE = 0.6;                      // rad: so far from the middle of a picture they stand before it
   const FAR = 9, GONE = 12;               // m from the camera to where a name plate begins to fade, and is gone
   const doingOf = new Map(P.DOINGS.map(d => [d.key, d]));
@@ -95,9 +103,11 @@
 
   function create({ THREE, world, rooms, settings, garden = () => null, cats = () => null, actors, stage }) {
     const root = new THREE.Group(), onlyDo = H.isLocal ? new URLSearchParams(location.search).get('folkat') : null, forced = doingOf.has(onlyDo) ? onlyDo : null;
-    const all = P.FOLK.map((f, n) => ({
+    // Those of an older js/hall-folk-body.js do not know what is done at a table: then the workshop is there without its keeper.
+    const shop = G.shop && H.workshopPlan ? G.shop(settings, G.SHOP && G.SHOP.zone) : null, kept = !!shop && H.folkBody.has && H.folkBody.has('sew');
+    const all = P.FOLK.filter(f => f.key !== 'bopul' || kept).map((f, n) => ({
       n, key: f.key, kept: new Map(), picks: new Map(),
-      out: { key: f.key, x: 0, y: 0, z: 0, yaw: 0, high: 1.2, doing: null, art: null, cat: null, plant: null, seat: null, walking: false, sky: 'clear' },      // what the page is given
+      out: { key: f.key, x: 0, y: 0, z: 0, yaw: 0, high: 1.2, doing: null, art: null, cat: null, plant: null, seat: null, at: null, walking: false, sky: 'clear' },      // what the page is given
       body: null, on: false, fresh: true, own: null, last: null, held: false, frozen: null, eyes: false,      // own: what it follows instead of the plan
       at: { x: 0, z: 0, yaw: 0 }, off: { x: 0, z: 0, yaw: 0 }, push: { x: 0, z: 0 }, speed: 0, said: null, step: null, size: 1, watched: 0, hidden: false, sat: null, stood: null,      // sat: the seat it is on; stood: one that was taken when it came
     }));
@@ -116,11 +126,17 @@
       hall = { key, main: main && main.id, near, village: l.some(r => G.zoneOf(r.id) === 101) }; for (const o of all) { o.kept.clear(); o.picks.clear(); } return hall;
     }
     function roomOf(o, k) {
+      if (kept && SHARED[o.key]) {
+        const h = hall || survey(), u = ((k % ROUND) + ROUND) % ROUND, home = SHARED[o.key].some(([a, b]) => u >= a && u < b);
+        return home ? G.roomId(shop.zone) : o.key === 'bopul' ? h.main : h.village ? G.roomId(101) : null;      // (without a village: at home, wherever that is)
+      }
       const s = Math.floor(k / STAY[o.key]), tour = TOUR[o.key], at = tour[((s % tour.length) + tour.length) % tour.length], h = hall || survey();
       if (at === 'A' && h.near.length) return nth('rooms', h.near, Math.floor(s / tour.length)); if (at === 'M' || at === 'A') return h.main;
       return G.roomId(at === 'V' && h.village ? 101 : 1);
     }
     const zoneOf = id => (id ? G.zoneOf(id) || 0 : 0);
+    // On the workshop's own ground, where nobody else can be.
+    const tucked = q => { if (!shop) return false; const x = q.x - shop.x, z = q.z - shop.z; return Math.abs(shop.c * x - shop.s * z) < shop.w / 2 + 0.02 && Math.abs(shop.s * x + shop.c * z) < shop.d / 2 + 0.02; };
 
     // ---------- the sky ----------
     const skies = () => !!(!bare && H.sky && H.sky.on(settings)), skyAt = t => (skies() ? H.sky.at(settings, t * 1000) : { kind: 'clear', left: 1e6 });
@@ -180,6 +196,10 @@
     function wishes(o, k, id) {
       const zone = zoneOf(id), mid = skyAt(cellFrom(o, k) + 34).kind, usual = USUAL[o.key], may = d => { const x = doingOf.get(d); return !x.skies || x.skies.includes(mid); }, out = [];
       if (forced && (!doingOf.get(forced).who || doingOf.get(forced).who === o.key)) out.push(forced);
+      if (o.key === 'bopul') {
+        const l = zone ? usual : INDOORS, had = nth(o.key, l, k - 1); for (let i = 0; i < l.length; i++) { const d = nth(o.key, l, k + i); if (may(d) && !(zone && mid === 'rain' && d === 'sit') && d !== had && !out.includes(d)) out.push(d); }
+        return out.concat('lost', 'stretch');
+      }
       if (zone) {
         if (mid === 'rain' && o.key === 'salgu') out.push('leaf'); if (mid === 'rain' && o.key === 'saesun' && k % 2 === 0) out.push('rainy');
         if (OF_SKY[mid] && (k + o.n) % (mid === 'stars' ? 2 : 3) === 0) out.push(OF_SKY[mid]);
@@ -206,14 +226,16 @@
       const seed = `${o.key}~${k}`, from = cellFrom(o, k), busy = others(o, id, from + 10, from + SPELL - 5), free = q => busy.every(e => far(e, q, 1.7)), A = zone ? about(o, k, zone) : null, off = q => (A ? apart(q, A) : 0); let c = null;
       for (const doing of wishes(o, k, id)) {
         const { where } = doingOf.get(doing);
-        if (where === 'cat') { c = zone ? catFor(o, k, zone, doing, busy) : null; if (c) c = { doing, ...c }; }
+        if (where === 'table' && zone) { if (shop && zone === shop.zone) c = { doing, q: shop.keeper, at: shop.table }; }
+        else if (where === 'table' && doing !== 'lost') continue;
+        else if (where === 'cat') { c = zone ? catFor(o, k, zone, doing, busy) : null; if (c) c = { doing, ...c }; }
         else if (where === 'art') { if (zone) continue; const a = least(inside().art, seed, () => 0), side = part(seed + '|') < 0.5 ? 1 : -1, q = a && (byArt(a, doing, side) || byArt(a, doing, -side)); if (q && free(q)) c = { doing, q, art: a, at: q.at }; }
         else if (where === 'plant') {
           if (!zone) continue; const g = garden(), here = g && g.zone === zone, reach = doing === 'whisper' ? 1.75 : 1.05;
           const q = least(groundOf(zone).plant, seed, p => (p.d > reach || !free(p) || (here && !plantAt(p.plot)) || (doing === 'prune' && here && plantAt(p.plot).stage < 2) ? null : off(p))); if (q) c = { doing, q, plot: q.plot, at: { x: q.x0, y: 0.12, z: q.z0 } };
         } else {
-          const g = zone ? groundOf(zone) : inside(), l = g[where] || g.path, sea = doing === 'sunset' && l.some(q => q.sea), q = least(l, seed, p => (!free(p) || (p.seat && catOn(p.seat.id, from)) ? null : off(p) + (sea && !p.sea ? 9 : 0)));
-          if (q) { const f = forward(q.yaw); c = { doing, q: doing === 'sunset' || doing === 'stars' ? { ...q, yaw: doing === 'sunset' ? 0 : q.yaw } : q, at: doing === 'weed' ? { x: q.x + f.x * standOff('weed'), y: 0, z: q.z + f.z * standOff('weed') } : doing === 'sunset' ? { x: q.x, y: 1.3, z: q.z - 40 } : q.at || null }; }
+          const g = zone ? groundOf(zone) : inside(), l = g[where] || g.path, sea = doing === 'sunset' && l.some(q => q.sea), q = least(l, seed, p => (!free(p) || (p.seat && catOn(p.seat.id, from)) ? null : (o.key === 'bopul' && zone ? 2 * apart(p, shop) : off(p)) + (sea && !p.sea ? 9 : 0)));
+          if (q) { const f = forward(q.yaw); c = { doing, q: doing === 'sunset' || doing === 'stars' ? { ...q, yaw: doing === 'sunset' ? 0 : q.yaw } : q, at: doing === 'weed' || doing === 'gather' ? { x: q.x + f.x * standOff(doing), y: 0, z: q.z + f.z * standOff(doing) } : doing === 'sunset' ? { x: q.x, y: 1.3, z: q.z - 40 } : q.at || null }; }
         }
         if (c) break;
       }
@@ -225,12 +247,15 @@
     // The door from one room to another as it is at the moment t: inside, looking out.
     function door(id, other, t) {
       const zone = zoneOf(id);
+      if (zone === 1 && other && !zoneOf(other)) { const g = G.GATES.hall; return { x: g.x + 0.55, z: g.z - 1.1, yaw: PI }; }
       if (zone) { const g = G.site(zone).GATES[zoneOf(other) > zone ? 'back' : 'next'], s = Math.sign(g.x); return { x: g.x - s * 1.0, z: g.z, yaw: s < 0 ? PI / 2 : -PI / 2 }; }
       const l = world.doors, d = (world.doorTo && world.doorTo(other, t * 1000)) || l[hash(`${id}|${other}`) % (l.length || 1)]; if (!d) { const q = world.catSpots[0] || world.spawn; return { x: q.x, z: q.z, yaw: q.yaw }; }
       const f = forward(d.yaw); return { x: d.x - f.x * 0.42, z: d.z - f.z * 0.42, yaw: d.yaw };
     }
     function wayTo(id, a, b) {
-      const zone = zoneOf(id), l = zone && groundOf(zone).land.way(a, b); if (l) return l;
+      const zone = zoneOf(id);
+      if (shop && zone === shop.zone) { const from = tucked(a), to = tucked(b); if (from && to) return [{ x: b.x, z: b.z }]; if (from) return [{ ...shop.back }, ...wayTo(id, shop.back, b)]; if (to) return [...wayTo(id, a, shop.back), { x: b.x, z: b.z }]; }
+      const l = zone && groundOf(zone).land.way(a, b); if (l) return l;
       if (room && room.id === id) try { const r = world.route(a.x, a.z, b.x, b.z); if (r && r.length) return [...r.filter((q, i) => i < r.length - 1 && far(q, b, 0.2)), { x: b.x, z: b.z }]; } catch (e) { console.error('hall folk route error:', e); }
       return [{ x: b.x, z: b.z }];
     }
@@ -253,7 +278,7 @@
     }
     // Something else at the same place, when it cannot go on with what it does: the rain has begun, or the cat has got up.
     function instead(o, c, t) {
-      const { kind } = skyAt(t), zone = zoneOf(c.room), q = c.q; if (q.seat) return 'sit';
+      const { kind } = skyAt(t), zone = zoneOf(c.room), q = c.q; if (q.seat) return 'sit'; if (o.key === 'bopul') return 'lost';
       if (zone && kind === 'rain' && o.key === 'saesun') return 'rainy'; if (zone && OF_SKY[kind] && kind !== 'dusk') return OF_SKY[kind]; if (c.plot) return 'whisper'; return o.key === 'salgu' ? (c.cat ? 'call' : 'count') : o.key === 'yeobaek' ? 'note' : null;
     }
     function act(o, sc, c, stop, k) {
@@ -319,7 +344,7 @@
       const off = o.off, push = o.push; if (o.fresh || f) off.x = off.z = off.yaw = 0; else if (o.last && sc !== o.last) { off.x = o.at.x - push.x - p.x; off.z = o.at.z - push.z - p.z; off.yaw = turnTo(o.at.yaw, p.yaw); if (Math.hypot(off.x, off.z) > 2.5) off.x = off.z = 0; }
       o.last = sc; const d = Math.hypot(off.x, off.z), k = d > 1e-4 ? Math.max(0, 1 - 0.7 * dt / d) : 0; off.x *= k; off.z *= k; off.yaw = Math.sign(off.yaw) * Math.max(0, Math.abs(off.yaw) - TURN * dt);
       let px = 0, pz = 0; const walks = s.kind === 'walk' && !f, w = forward(p.yaw);
-      if (!f && !seat) for (const c of crowd) {
+      if (!f && !seat && !tucked(p)) for (const c of crowd) {
         const dx = p.x - c.x, dz = p.z - c.z, e = Math.hypot(dx, dz); if (e > 1.9) continue;
         if (walks) { const ahead = -(dx * w.x + dz * w.z), by = dz * w.x - dx * w.z, k = 0.72 - Math.abs(by); if (ahead < -0.6 || k <= 0) continue; const side = by >= 0 ? k : -k, much = 1 - smooth((ahead - 0.9) / 0.9); px -= w.z * side * much; pz += w.x * side * much; }
         else if (e < 0.6) { px += (e > 0.02 ? dx / e : 1) * (0.6 - e); pz += (e > 0.02 ? dz / e : 0) * (0.6 - e); }
@@ -334,7 +359,7 @@
       // (not at once: whoever comes up to it may want to talk to it)
       if (o.watched > 10) { o.watched = 0; const n = sc.k + 1; if (!sc.shy && roomOf(o, n) === room.id && chosen(o, n).q) { const l = script(t, { x: p.x, z: p.z, yaw: p.yaw }); l.mine = l.shy = true; o.own = follow(o, l, n); } }
 
-      b.x = x; b.z = z; b.y = seat ? Math.max(0, seat.y - H.RIG.body.bottom) : 0; b.yaw = yaw; b.seat = seat ? seat.yaw : null; b.walking = o.speed > 0.15; b.sky = skyAt(t).kind;
+      b.x = x; b.z = z; b.y = seat ? Math.max(0, seat.y - H.RIG.body.bottom) : 0; b.yaw = yaw; b.seat = seat ? seat.yaw : null; b.walking = o.speed > 0.15; b.at = !b.walking && zoneOf(room.id) === 1 && tucked(b) ? 'table' : null; b.sky = skyAt(t).kind;
       let doing = f || s.kind !== 'do' ? null : s.doing; const cat = doing && s.cat ? catBy(s.cat) : null; if (s.cat && doing && !cat) doing = 'call'; if (!f && s.seat && s.kind === 'do') doing = seat ? 'sit' : null;
       b.doing = doing; b.art = (!f && s.kind === 'do' && s.art) || null; b.cat = cat ? cat.kind : null; b.plant = !f && s.kind === 'do' && s.plot ? plantAt(s.plot) : null;
       dressed(o, s, t, dt, doing, seat, !!f, me); o.fresh = false; return true;
@@ -424,7 +449,7 @@
       return ok;
     }
     function next(key) {
-      const o = byKey.get(key); if (!o || !list.includes(o.out)) return null; const c = o.at, me = actors.me, a0 = Math.atan2(me.x - c.x, me.z - c.z), inYard = zoneOf(room.id); let best = null, low = Infinity;
+      const o = byKey.get(key); if (!o || !list.includes(o.out)) return null; if (o.out.at === 'table') return { ...shop.stand }; const c = o.at, me = actors.me, a0 = Math.atan2(me.x - c.x, me.z - c.z), inYard = zoneOf(room.id); let best = null, low = Infinity;
       for (const d of [1.15, 1.4]) for (let i = 0; i < 16; i++) {
         const by = (i % 2 ? -1 : 1) * Math.ceil(i / 2) * TAU / 16, q = { x: c.x + Math.sin(a0 + by) * d, z: c.z + Math.cos(a0 + by) * d }, s = world.settle(q.x, q.z, H.BODY_R);
         let w = apart(s, q) * 4 + Math.abs(by) * 0.35 + (d > 1.2 ? 0.2 : 0) + (apart(s, c) < 0.9 ? 6 : 0); for (const k of world.doors) if (!far(k, s, (k.reach || 0.95) + 0.5)) w += 8;

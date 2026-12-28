@@ -58,6 +58,7 @@
   let fetcher = { enter() {}, leave() {}, update() {} };          // js/hall-cat-fruits.js
   let pals = { enter() {}, leave() {}, update() {} };             // cats that play with one another (js/hall-cat-pals.js)
   let neighbours = { here: [], busy: false, enter() {}, leave() {}, update() {}, tap: () => false, offer: () => 0, near: () => null, keep: () => null, still: () => [] };       // cats of members who are not here (js/hall-neighbours.js)
+  let workshop = { busy: false, isOpen: false, enter() {}, leave() {}, update() {}, tap: () => false, wants: () => false, offer: () => 0, keep: () => null, close() {} };       // the little workshop in the garden (js/hall-workshop.js)
   let favours = { on() {}, update() {} };                         // something small one of the village has asked me for: it notices by itself when it has been done (js/hall-folk-favours.js)
   let life = { on: false, isOpen: false, cat: null, load: async () => {}, enter() {}, leave() {}, tap: () => false, offer: () => 0, hint: () => null, chosen: null, by: null, called: '', unpick() {}, whom: () => null, bag() {}, resume() {}, update() {}, close() {} };
   const friends = () => !!H.catData && H.catData.has(settings);
@@ -132,7 +133,7 @@
   // The large view, the wardrobe, the menu and the cards for a guest share one
   // step of Back, however many of them follow each other.
   let covered = false;
-  const anyOpen = () => viewer.isOpen || closet.isOpen || panels.isOpen || join.isOpen || garden.isOpen || pads.isOpen || parcel.isOpen || atelier.isOpen || village.isOpen || life.isOpen || walks.isOpen || activity.isOpen || book.isOpen || spot.isOpen || talk.isOpen;
+  const anyOpen = () => viewer.isOpen || closet.isOpen || panels.isOpen || join.isOpen || garden.isOpen || pads.isOpen || parcel.isOpen || atelier.isOpen || village.isOpen || life.isOpen || walks.isOpen || activity.isOpen || book.isOpen || spot.isOpen || talk.isOpen || workshop.isOpen;
   function cover() { if (tray) tray.close(); world.enabled = false; if (!covered) { covered = true; pushScreen(() => { covered = false; for (const p of [viewer, garden, closet, panels, join, pads, parcel, atelier, village, life, walks, activity, book, spot, talk]) if (p.isOpen) p.close(); }); } }
   function uncover() { setTimeout(() => { if (anyOpen()) return; world.enabled = true; if (covered) { covered = false; popScreen(); } }); }
 
@@ -318,6 +319,7 @@
       if (plan.failed) { fail('hallLoadFailed'); return; }
       ({ rooms, byId, all } = plan); mine = own;
       if (!rooms.some(r => r.works.length)) { fail('hallEmpty'); return; }
+      if (H.gardenLand && H.gardenLand.workshop) H.gardenLand.workshop(settings);
       world = H.world.create({ THREE, canvas: $('hallCanvas'), stage: root, stick: { base: $('hallStick'), knob: $('hallKnob') }, settings, reduced });
     } catch (e) { console.error('hall boot error:', e); fail('hallLoadFailed'); return; }
 
@@ -372,6 +374,7 @@
       if (H.catPals && mates.feet) pals = H.catPals.create(h);
       if (H.neighbours && H.neighbours.on(settings) && mates.feet && life.cards) neighbours = H.neighbours.create(h);
     }
+    if (H.workshop && H.workshop.on(settings)) workshop = H.workshop.create(h);
     if (H.folkTalk && H.folkTalk.on(settings)) talk = H.folkTalk.create({ stage: root, mount, row: can.pet.parentElement, world, actors, sound, settings, hide, sure, walk, anyOpen, cover, uncover, folk: () => (typeof folk === 'undefined' ? null : folk), data: () => H.folkData, favours: () => (typeof favours === 'undefined' ? null : favours), took: (key, left) => { if (left == null) won({ key }); else took(key, left); }, room: () => room, moving: () => moving, busy: () => guide.on || eating || garden.holding || garden.pouring || arranging() || dance.on || !!actors.me.led || !!actors.me.petting,
       quiet: () => !guide.on && !quiet.length && !anyOpen() && !arranging() && !eating && !moving && !atelier.covers && !garden.holding && !garden.pouring && !knocking && !(greet && greet.busy) && !life.waiting && $('hallAsk').hidden && !document.querySelector('.modal-overlay.open'), colors: art => (world.picture(art.work) ? colorsOf(world.picture(art.work)) : null), workOf: id => { for (const r of rooms) for (const w of r.works) if (String(w.id) === String(id)) return w; return null; }, see: work => viewWork(work, [work]) });
     if (H.activity && H.activityData) activity = H.activity.create({ mount, sound, settings, actors, anyOpen, cover, uncover, calm, member, arranging, gazing, doing: () => (garden.pouring ? 'can' : pads.isOpen ? 'game' : life.cat), ready: () => !guide.on && !eating && !moving && !garden.holding && !garden.pouring && !knocking && !(tray && tray.isOpen) && !(greet && greet.busy) && !life.waiting && $('hallAsk').hidden });
@@ -385,7 +388,7 @@
     await enter(roomOf(params) || rooms[0], { at: params.get('artwork'), first: true });
     if (root.classList.contains('failed')) return;
     root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true');
-    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, pads, guide, box, parcel, book, atelier, village, yard: myYard, treasure, stay, greet, get folk() { return folk; }, get hands() { return hands; }, feel, tray, dance, get jump() { return jump; }, get nose() { return nose; }, get mates() { return mates; }, get walks() { return walks; }, get life() { return life; }, get fetcher() { return fetcher; }, get pals() { return pals; }, get neighbours() { return neighbours; }, get favours() { return favours; }, talk, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
+    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, pads, guide, box, parcel, book, atelier, village, yard: myYard, treasure, stay, greet, get folk() { return folk; }, get hands() { return hands; }, feel, tray, dance, get jump() { return jump; }, get nose() { return nose; }, get mates() { return mates; }, get walks() { return walks; }, get life() { return life; }, get fetcher() { return fetcher; }, get pals() { return pals; }, get neighbours() { return neighbours; }, get workshop() { return workshop; }, get favours() { return favours; }, talk, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
     requestAnimationFrame(frame);
     if (params.has('closet')) openCloset();
     if (mine.signedIn) H.data.flowerTotals().then(t => { totals = t; });
@@ -454,7 +457,7 @@
     if (open === null) { const way = came && last ? wayOut() : null; moving = false; if (inDen()) stepsBack(1); await enter(way ? way.room : byId.get('main') || rooms[0], { ...(way && way.how), first }); return; }       // an address, and that atelier is shut
     if (zones || lots) joinRooms({ rooms, byId, all });
     hands.through(next, last);
-    if (tray) { tray.close(); tray.update({}); } myYard.leave(); talk.leave(); net.leave(); actors.clear(); spot.leave(); if (greet) greet.leave(); if (feel) feel.leave(); dance.leave(); garden.leave(); pads.leave(); box.leave(); atelier.leave(); village.leave(); treasure.leave(); stay.leave(); life.leave(); walks.leave(); nose.leave(); fetcher.leave(); pals.leave(); neighbours.leave(); mates.leave(); flowers.clear(); if (eating) stopEating(); if (cats) cats.enter(null); if (folk) folk.enter(null);
+    if (tray) { tray.close(); tray.update({}); } myYard.leave(); talk.leave(); net.leave(); actors.clear(); spot.leave(); if (greet) greet.leave(); if (feel) feel.leave(); dance.leave(); garden.leave(); pads.leave(); box.leave(); atelier.leave(); village.leave(); treasure.leave(); stay.leave(); life.leave(); walks.leave(); nose.leave(); fetcher.leave(); pals.leave(); neighbours.leave(); workshop.leave(); mates.leave(); flowers.clear(); if (eating) stopEating(); if (cats) cats.enter(null); if (folk) folk.enter(null);
     if (next.kind === 'atelier') { if (!came) came = keptWay(next) || addressed(next); next.back = wayOut().room.id; next.exit = waysOut().length > 1 ? tr('atelierExit') : null; } else came = null;
     if (hour == null || next.kind === 'main') hour = H.turn ? H.turn() : 0;       // (the very moment the doors in there are given their artists)
     try { await world.openRoom(next, { rooms, from, at, back, to, out: next.kind === 'artist' ? outside() : null }); } catch (e) { console.error('hall room error:', e); fail('hallLoadFailed'); return; }
@@ -469,7 +472,7 @@
     const p = to && !to.wide ? s : spots.find(q => (aim ? world.artAt(q.x, q.z) === aim && world.seats.every(k => Math.hypot(k.x - q.x, k.z - q.z) > 1) : !world.artAt(q.x, q.z))) || (aim ? s : spots[0]);
     actors.place(p.x, p.z, s.yaw); doorArmed = false; soakFor = 0; bound = faced = front = seen = craving = wish = null;
     try { box.enter(next); } catch (e) { console.error('hall present box error:', e); }
-    if (cats) cats.enter((next.kind === 'garden' && !friends()) || next.kind === 'atelier' ? null : next); garden.enter(next); if (folk) folk.enter(next.kind === 'atelier' ? null : next); atelier.enter(next); pads.enter(garden.zone); lane.enter(next); village.enter(next, last); myYard.enter(next); mates.enter(next, last); walks.enter(next, last); nose.enter(next); fetcher.enter(next); pals.enter(next); life.enter(next, last); neighbours.enter(next, last); treasure.enter(); stay.enter(); root.classList.toggle('garden', next.kind === 'garden');
+    if (cats) cats.enter((next.kind === 'garden' && !friends()) || next.kind === 'atelier' ? null : next); garden.enter(next); if (folk) folk.enter(next.kind === 'atelier' ? null : next); atelier.enter(next); pads.enter(garden.zone); lane.enter(next); village.enter(next, last); myYard.enter(next); mates.enter(next, last); walks.enter(next, last); nose.enter(next); fetcher.enter(next); pals.enter(next); life.enter(next, last); neighbours.enter(next, last); workshop.enter(next); treasure.enter(); stay.enter(); root.classList.toggle('garden', next.kind === 'garden');
     $('hallRoomName').textContent = next.title; hide($('hallHome'), next.id === 'main'); homeName = homeName || $('hallHome').getAttribute('aria-label'); $('hallHome').setAttribute('aria-label', next.kind === 'atelier' ? tr('atelierLeave') : next.kind !== 'garden' && outside() ? (outside().village ? outside().title : tr('gardenCanGo')) : homeName);
     document.title = `${next.title} | ${tr('hallTitle')} | Weavo`;
     readFlowers(next);
@@ -708,6 +711,7 @@
       if (hit && hit.kind !== 'cat') life.unpick(); else if (hit && hit.cat.mine) knowsMine();
       sound.unlock(); if (!hit || moving || myYard.tap(hit) || garden.tap(hit) || atelier.tap(hit) || pads.tap(hit) || village.tap(hit) || lane.tap(hit)) return;
       if (hit.kind === 'folk') { talk.tap(hit.key); return; }
+      if (hit.kind === 'workshop') { workshop.tap(); return; }
       if (box.tap(hit)) { if (atBox() && !actors.me.walking) once(givePresent)(); else toBox(true); return; }
       if (hit.kind === 'art') { if (actors.me.art === hit.art && !actors.me.walking) openViewer(hit.art); else walkToArt(hit.art); }
       else if (hit.kind === 'cat' && hit.cat.neighbour) { life.unpick(); neighbours.tap(hit.cat); }
@@ -1191,14 +1195,14 @@
     // fills the screen nothing is drawn at all, but life goes on, ten times a
     // second: I still reach the artwork I was sent to, the others still walk.
     const hidden = (viewer.isOpen && viewer.covers) || pads.isOpen || atelier.covers || spot.covers;
-    const lively = actors.lively || world.busy || garden.busy || pads.busy || atelier.busy || treasure.busy || stay.busy || box.lively || mates.busy || neighbours.busy || myYard.busy || dance.busy || closet.isOpen || Math.hypot(world.walk().x, world.walk().z) > 0.05;
+    const lively = actors.lively || world.busy || garden.busy || pads.busy || atelier.busy || treasure.busy || stay.busy || box.lively || mates.busy || neighbours.busy || workshop.busy || myYard.busy || dance.busy || closet.isOpen || Math.hypot(world.walk().x, world.walk().z) > 0.05;
     if (now - last < (hidden && !atelier.covers ? 95 : lively ? 0 : 30)) return;
     // A slow phone draws fewer pictures, but everybody still walks as fast as
     // elsewhere: a long moment is walked in several short steps.
     const passed = Math.min(0.25, (now - last) / 1000 || 0.016), dt = Math.min(0.12, passed); last = now;
     if (!moving) {
       for (let n = Math.ceil(passed / 0.05), i = 0; i < n; i++) actors.update(passed / n);
-      if (cats) cats.update(dt, Date.now(), actors.people); mates.update(dt, Date.now()); walks.update(dt, Date.now()); nose.update(dt); life.update(dt, Date.now()); fetcher.update(dt); pals.update(dt); neighbours.update(dt, Date.now()); hands.update(); if (friends()) world.cats = (cats ? cats.here : []).concat(mates.here, neighbours.here); if (folk) { folk.update(dt, Date.now()); if (garden.holding || arranging()) world.folk = []; } flowers.update(dt, Date.now()); act(passed); dance.update(dt); jump.update(); actors.pass = net.pass || null; if (mine.signedIn || actors.pass) net.update(myState());
+      if (cats) cats.update(dt, Date.now(), actors.people); mates.update(dt, Date.now()); walks.update(dt, Date.now()); nose.update(dt); life.update(dt, Date.now()); fetcher.update(dt); pals.update(dt); neighbours.update(dt, Date.now()); workshop.update(dt); hands.update(); if (friends()) world.cats = (cats ? cats.here : []).concat(mates.here, neighbours.here); if (folk) { folk.update(dt, Date.now()); if (garden.holding || arranging()) world.folk = []; } flowers.update(dt, Date.now()); act(passed); dance.update(dt); jump.update(); actors.pass = net.pass || null; if (mine.signedIn || actors.pass) net.update(myState());
     }
     if (hidden) { activity.update(); stay.update(); if (atelier.covers) atelier.update(dt); guide.update(dt); return; }
     // A phone may take the graphics away from a page in the background. three.js
@@ -1207,7 +1211,7 @@
     if (dark > 6) { root.classList.remove('failed'); root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true'); } dark = 0;
     const m = actors.me; if (seen != null) seen += H.util.turnTo(seenTo, seen) * Math.min(1, dt * 7);      // (as fast as the doll turns)
     if (seen != null && front == null && (m.walking || (performance.now() > seenTill && Math.abs(H.util.turnTo(seen, m.yaw)) < 0.005))) seen = null;
-    world.follow({ x: m.x, z: m.z, yaw: seen != null ? seen : m.yaw, moving: m.walking, led: !!m.led, seated: !!m.seat, petting: moving ? null : m.petting || (m.low && m.low.at), along: talk.along || mate() || garden.beheld || dance.along, keep: talk.isOpen ? talk.keep : tray && tray.isOpen ? tray.keep(m) : life.keep && life.keep(above) ? life.keep(above) : neighbours.keep(above) ? neighbours.keep(above) : cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : room.kind === 'atelier' && box.on && !can.give.hidden && atBox() ? { ...box.at, y: 0.1, top: above } : m.size < 0.9 && !moving && root.classList.contains('can') ? { x: m.x, y: 0.12 + (m.seat ? m.seat.y : 0), z: m.z, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); myYard.update(dt); box.update(dt); guide.update(dt); actors.closer(world.camera); actors.clearView(world.camera); world.render(); if (greet) greet.update(); if (folk) folk.place();
+    world.follow({ x: m.x, z: m.z, yaw: seen != null ? seen : m.yaw, moving: m.walking, led: !!m.led, seated: !!m.seat, petting: moving ? null : m.petting || (m.low && m.low.at), along: talk.along || mate() || garden.beheld || dance.along, keep: talk.isOpen ? talk.keep : tray && tray.isOpen ? tray.keep(m) : life.keep && life.keep(above) ? life.keep(above) : neighbours.keep(above) ? neighbours.keep(above) : workshop.keep(above) ? workshop.keep(above) : cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : room.kind === 'atelier' && box.on && !can.give.hidden && atBox() ? { ...box.at, y: 0.1, top: above } : m.size < 0.9 && !moving && root.classList.contains('can') ? { x: m.x, y: 0.12 + (m.seat ? m.seat.y : 0), z: m.z, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); myYard.update(dt); box.update(dt); guide.update(dt); actors.closer(world.camera); actors.clearView(world.camera); world.render(); if (greet) greet.update(); if (folk) folk.place();
     if (magic) magic.update(!moving && !guide.on && !anyOpen());
     if (atelier.camera) atelier.camera(!moving && !guide.on && !anyOpen() && !arranging() && $('hallAsk').hidden, m.walking || m.path ? 'walk' : eating || m.hop || m.petting || garden.pouring ? 'busy' : null);
     if (feel) { feel.update(); tray.update({ on: !moving && !guide.on && !anyOpen() && !arranging() && $('hallAsk').hidden, near: toTell() != null, walking: m.walking, dance: dance.on }); }
@@ -1339,7 +1343,7 @@
     let left = most - !!give; const grip = prompt || (!!hold && left - (tame ? paws + home1 : atelier.here ? both : 0) > 0); if (grip && !prompt) left--; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
     // (What can be done with a cat, js/hall-cat-life.js: two at most, three beside one that can be claimed, and in an atelier one place stays free for furnishing it.)
     // A neighbour's cat (js/hall-neighbours.js) as well: whichever of the two is nearer.
-    const room4 = calmly ? clamp(left - (!atelier.here ? 0 : atelier.here.mine ? both : 1), 0, 3) : 0, by = !tame && room4 && !garden.holding ? neighbours.near() : null, wild = by && cats ? cats.nearest(m.x, m.z) : null, closer = !!by && !(wild && wild.d < Math.hypot(by.x - m.x, by.z - m.z));
+    const desk = calmly && !hands.with && workshop.wants(), room4 = calmly ? clamp(left - desk - (!atelier.here ? 0 : atelier.here.mine ? both : 1), 0, 3) : 0, by = !tame && room4 && !garden.holding ? neighbours.near() : null, wild = by && cats ? cats.nearest(m.x, m.z) : null, closer = !!by && !(wild && wild.d < Math.hypot(by.x - m.x, by.z - m.z));
     let kin = tame ? paws : life.offer(closer ? 0 : room4) || 0; kin += neighbours.offer(kin ? 0 : by ? room4 : 0); left -= kin;
     hide(can.wave, !pal); can.wave.toggleAttribute('data-hail', hail); if (pal) setText(can.wave.lastElementChild, tr(hail ? 'hallGreetBack' : 'hallGreet'));
     hide(can.room, !lead); if (lead) { const n = lead.works.length, words = can.room.lastElementChild; if (words.children.length) { setText(words.firstElementChild, lead.title); setText(words.lastElementChild, tr(n === 1 ? 'hallIntoWork' : 'hallIntoWorks', { n })); } }
@@ -1351,9 +1355,11 @@
     const work = garden.zone && rest && !eating && !moving && !m.seat && !garden.holding ? gazing() : null, room3 = work ? 3 - step3 - two - grip - pick - homes - deco - kin - Object.entries(can).filter(([k, b]) => k !== 'view' && k !== 'flower' && !b.hidden).length : 0;
     hide(can.view, room3 < 1); hide(can.flower, room3 < 2 || !flowerState(work.work).can);
     const more = atelier.offers(rest && !eating && !moving && !anyOpen(), 3 - step3 - two - grip - pick - homes - deco - kin - Object.values(can).filter(b => !b.hidden).length);
+    // The table of the workshop, if I stand at it. (Its screen puts nothing else out of my hands: the watering can may stay in them.)
+    const craft = workshop.offer(calmly && !hands.with ? 3 - [...can.pet.parentElement.children].filter(b => !b.hidden && b.id !== 'hallFolk' && b.id !== 'hallWorkshop').length : 0);
     // Talking to somebody of the village comes after all of these: only where there is room for one more. (They can be pressed as well.)
     const chat = talk.offer(calmly && !garden.holding && !hands.with ? 3 - [...can.pet.parentElement.children].filter(b => !b.hidden && b.id !== 'hallFolk').length : 0);
-    const some = play || chat > 0 || step3 > 0 || two || grip || homes || deco || pick || kin > 0 || more > 0 || Object.values(can).some(b => !b.hidden), now = [play, chat, step3, dance.on, two, grip && hold, homes, deco, pick, kin, more, lead && lead.id, can.view.hidden, can.flower.hidden, can.wave.hidden, hail, can.snack.hidden, can.give.hidden, artist, can.pet.hidden, can.feed.hidden, innerWidth, innerHeight].join();
+    const some = play || chat > 0 || craft > 0 || step3 > 0 || two || grip || homes || deco || pick || kin > 0 || more > 0 || Object.values(can).some(b => !b.hidden), now = [play, chat, craft, step3, dance.on, two, grip && hold, homes, deco, pick, kin, more, lead && lead.id, can.view.hidden, can.flower.hidden, can.wave.hidden, hail, can.snack.hidden, can.give.hidden, artist, can.pet.hidden, can.feed.hidden, innerWidth, innerHeight].join();
     if (now !== shown3) { shown3 = now; shifted = performance.now(); root.classList.toggle('can', some); const row = can.pet.parentElement; above = row.getBoundingClientRect().top - (parseFloat(getComputedStyle(row).getPropertyValue('--over')) || 0); }
     return some;
   }

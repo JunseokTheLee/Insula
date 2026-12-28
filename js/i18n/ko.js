@@ -257,6 +257,8 @@ const T = {
   // ---- cats to make friends with (js/hall-cat-life.js) ----
   neighbourWho: '누구예요?', neighbourNew: '나를 궁금해하고 있어요', neighbourKnows: '나를 기억하고 있어요', neighbourFriend: '나를 아주 좋아하는 친구예요',
   neighbourRemembers: '이제 나를 기억해요 · {name}', neighbourFriends: '어느새 친한 친구가 됐어요 · {name}',
+  // The little workshop in the garden: js/hall-workshop.js
+  workshopOffer: '만들기', workshopFound: '풀밭에서 {mat} 하나를 주웠어요', workshopTakeIt: '가져요! 저는 또 흘려요', workshopAway: '보풀이 자리를 비웠어요. 작업대는 써도 돼요',
   catLifeMeet: '어떤 고양이일까?', catLifeClaim: '찜하기', catLifeSwap: '이 친구로 바꾸기', catLifeStroke: '쓰다듬기', catLifeTreat: '간식 주기', catLifeMany: '다른 사람이 먼저 찜했어도 괜찮아요. 저마다 자기만의 고양이로 함께 살게 돼요', catLifeNeeds: '친해지면 내 아뜰리에에서 함께 살아요. 서로 다른 소품 {n}가지로 방을 한 번 넓혀 두면 돼요',
   catLifeNow: '지금 찜한 친구: {cat}', catLifeSwapAsk: '이 친구로 바꿀까요?', catLifeSwapText: '{cat}에게 그동안 준 간식과 쌓은 정은 사라져요', catLifeSwapYes: '바꿀래요', catLifeSwapNo: '그대로 둘래요', catLifeClaimed: '찜했어요!', catLifeClaimedText: '간식을 주고 쓰다듬으며 천천히 친해져 보세요',
   catLifeFailed: '잘 안 됐어요. 잠시 뒤 다시 해 주세요', catLifeShy: '아직은 조금 낯설어해요', catLifeNearer: '조금씩 곁을 내줘요', catLifeAlmost: '이제 먼저 다가와요', catLifeTrusts: '나를 믿어요', catLifeLikesHand: '쓰다듬어 주면 좋아할 것 같아요', catLifeLikesTreat: '간식을 주면 좋아할 것 같아요',

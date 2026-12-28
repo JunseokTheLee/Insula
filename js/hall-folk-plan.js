@@ -34,6 +34,7 @@
 //   js/hall-folk.js          (A) Hall.folk.create({ THREE, world, rooms, settings, garden, cats, actors, stage }) -> folk       what they do all day. rooms, garden: functions
 //        folk.root · enter(room | null) · update(dt, now) · dispose()
 //        folk.here     [One] in my room: { key, x, y, z, yaw, doing, art, cat, plant, walking, sky }       art: the artwork (world.arts) it is about,
+//                      at: 'table' while the keeper of the workshop is on its ground, else null ·
 //                      cat: a kind of js/hall-cat-plan.js, plant: a Plant; or null; seat: the yaw of the bench it sits on, or null
 //        folk.nearest(x, z) -> { one, d } | null · folk.where(key, now) -> { room, zone, x, z }        wherever I am
 //        folk.hold(key | null)     it stops what it does, turns to me and stays: we talk. null: on with the day
@@ -82,8 +83,10 @@
     ['saesun', ['새순', 'Saesun'], ['정원사', 'Gardener'], ['garden', 'village'], ['식물마다 말을 걸고, 비가 오면 가장 신이 나요', 'Talks to every plant and is happiest in the rain']],
     ['yeobaek', ['여백', 'Yeobaek'], ['큐레이터', 'Curator'], ['main', 'artist'], ['말수가 적지만 그림 앞에서만은 수다쟁이예요', 'Quiet, except in front of a picture']],
     ['salgu', ['살구', 'Salgu'], ['고양이 돌봄이', 'Cat keeper'], ['garden', 'village'], ['고양이들을 사랑하지만, 고양이들은 말을 전혀 듣지 않아요', 'Loves the cats, who never listen']],
+    // Only while the little workshop stands in the garden (js/hall-workshop-plan.js).
+    ['bopul', ['보풀', 'Bopul'], ['공방 주인', 'Workshop keeper'], ['garden', 'main'], ['언제나 무언가를 만들고, 언제나 무언가를 잃어버려요', 'Always making something, and always losing something']],
   ];
-  // key, who can (null: all three), where: 'plant' 'bed' 'path' 'bench' 'art' 'wall' 'window' 'cat' 'any', only under these skies (null: always), how it looks.
+  // key, who can (null: all of them), where: 'plant' 'bed' 'path' 'bench' 'art' 'wall' 'window' 'cat' 'table' (the workshop's) 'any', only under these skies (null: always), how it looks.
   const DOINGS = [
     ['water', 'saesun', 'plant', ['clear', 'petals', 'bow', 'dusk', 'dawn'], 'waters it with a can'],
     ['prune', 'saesun', 'plant', null, 'small shears, a snip here and there, steps back to look'],
@@ -100,6 +103,12 @@
     ['brush', 'salgu', 'cat', null, 'brushes a cat that is lying down'],
     ['count', 'salgu', 'path', null, 'counts cats on its fingers, begins again'],
     ['leaf', 'salgu', 'cat', ['rain'], 'holds a big leaf over a cat, and gets wet'],
+    ['sew', 'bopul', 'table', null, 'sews two scraps together, holds them up, sews on'],
+    ['wind', 'bopul', 'table', null, 'winds wool into a ball'],
+    ['paint', 'bopul', 'table', null, 'paints a small pot, the brush dipped again and again'],
+    ['hammer', 'bopul', 'table', null, 'taps something together, softly'],
+    ['lost', 'bopul', 'table', null, 'looks everywhere for the pencil behind its own ear'],
+    ['gather', 'bopul', 'path', ['clear', 'petals', 'bow', 'dusk', 'stars', 'dawn'], 'picks up what has fallen into the grass'],
     ['sit', null, 'bench', null, 'sits, feet swinging'],
     ['stretch', null, 'any', null, 'a long stretch'],
     ['stars', null, 'path', ['stars'], 'head back, looks up at the stars'],

@@ -37,7 +37,7 @@
 //             dr: [[an artist's, colour, work on the easel, work seen through it], …] · out: its door leads to the garden · gift ·
 //             sea: [time, drift] · pan: which piece of the sea is in each window
 //   'garden'  z: zone · nx, bk: there is a gate to the next, back · art: the works on the easels · pad: [key, …] · xm: the tree of
-//             Christmas · me: the tree with the door to my own · t: the land's time · w: the clock's · pc: the plants' clock ·
+//             Christmas · ws: the little workshop · me: the tree with the door to my own · t: the land's time · w: the clock's · pc: the plants' clock ·
 //             cl: clouds · pl: [[plot, kind, stage, max, seed, how many colours, [three colours a number], how often tended, [one posy a number]], …]
 //   'village' as the garden, and lot: [0, or [1: shut, roof, wall, door, fence, steps, [[key, u, d, yaw], …], the way in], …] ·
 //             gf: [[spot, key], …] what has been given to the village (js/hall-commons-plan.js), and by whom is not told
@@ -123,7 +123,7 @@
           more.push({ d, plant: lean => [k.plot, k.kind, k.stage, k.max, k.seed >>> 0, all.length, packed(lean ? all.slice(0, 6) : all, 3), tended, packed(posies.slice(0, lean ? 3 : 12).flatMap(c => c.split('.')), 2)] });
         }
       }
-      if (place.kind === 'garden') { const pads = still(world, 'pads'); Object.assign(place, { art: p.arts.map(it => (art(it.art) ? it.work.id : 0)), pad: pads ? pads.keys.slice() : [], xm: p.pots.some(k => k.kind === 'xmas') }); return; }
+      if (place.kind === 'garden') { const pads = still(world, 'pads'); Object.assign(place, { art: p.arts.map(it => (art(it.art) ? it.work.id : 0)), pad: pads ? pads.keys.slice() : [], xm: p.pots.some(k => k.kind === 'xmas'), ...(p.shop ? { ws: true } : {}) }); return; }
       const V = H.village, gifts = world.photo.gifts().filter(t => sees(t.x, 1, t.z, 1.8) !== null).map(t => [t.spot, t.key]); if (gifts.length) place.gf = gifts;
       p.lots.forEach((k, i) => {
         const o = V.at(V.LOTS[i], 0, V.YARD.d / 2), d = k.state && k.state !== 'free' ? sees(o.x, 1, o.z, 3.9) : null; if (d === null) return;
@@ -180,7 +180,7 @@
           const max = int(k[3], 1, 30), few = v => list(v, 12).map(c => int(c, 0, BITS ** 3 - 1)), colours = few(k[6]), posies = few(k[8]), tended = int(k[7], 0, 99999); if (!colours.length) return null;
           return [plot, kind, int(k[2], 1, max), max, int(k[4], 0, 4294967295), int(k[5], 1, 14), colours, posies.length ? tended : 0, posies];
         }).filter(Boolean);
-        if (!town) { p.art = p.art.slice(0, 2); p.pad = list(raw.pad, 9).filter(k => key(k) && (G.PADS || []).some(q => q.key === k)); p.xm = raw.xm === true && !!H.xmas; return p; }
+        if (!town) { p.art = p.art.slice(0, 2); p.pad = list(raw.pad, 9).filter(k => key(k) && (G.PADS || []).some(q => q.key === k)); p.xm = raw.xm === true && !!H.xmas; p.ws = raw.ws === true; return p; }
         p.gf = H.commons ? H.commons.clean(list(raw.gf, 20).map(k => ({ spot: int(k[0], 1, 20), key: key(k[1]) }))) : [];
         p.art = []; p.lot = Array.from({ length: V.PER }, (_, i) => {
           const k = Array.isArray(raw.lot) ? raw.lot[i] : 0; if (!Array.isArray(k)) return null;
@@ -225,7 +225,7 @@
     // ---- standing and sitting there ----
     // How high something is that stands on the floor; what is not known is as high as a flower pot.
     function heightOf(b) {
-      const p = photo.plan, here = k => Math.hypot(k.x - b.x, k.z - b.z) < 0.02; if (b.wall) return 9; if (b.a) return b.r > 0.3 ? 2.6 : 0.9;            // (a house of the village, or a fence)
+      const p = photo.plan, here = k => Math.hypot(k.x - b.x, k.z - b.z) < 0.02; if (b.wall) return 9; if (b.shop) return p.shop ? p.shop.tall : 1.75; if (b.a) return b.r > 0.3 ? 2.6 : 0.9;            // (a house of the village, or a fence)
       if (p.gift === b) return 1.05; if (p.tree && here(p.tree)) return 5;
       const pot = p.pots.find(here); if (pot) return pot.tall > 0.4 ? pot.tall : 0.8;
       if ((p.stalls || []).some(k => k.floor === b) || p.arts.some(k => k.kind === 'easel' && here(k.wall))) return 1.7; const bench = p.benches.find(here); if (bench) return p.land ? 0.85 : bench.kind === 'ring' ? 1 : 0.5;
@@ -349,7 +349,7 @@
     function outdoors(at, work, sky) {
       const zone = n => ({ ...door(G.roomId(n), 'garden'), village: n > 100 ? n - 100 : 0 }), town = at.kind === 'village', rooms = [door('main', 'main'), zone(at.z)];
       if (at.nx) rooms.push(zone(town ? (at.z > 101 ? at.z - 1 : 1) : at.z + 1)); if (at.bk) rooms.push(zone(town ? at.z + 1 : at.z > 1 ? at.z - 1 : 101)); if (at.me) rooms.push({ ...door('atelier-photo', 'atelier'), mine: true, owner: { id: 'photo' } });
-      return { ...zone(at.z), rooms, drawn: { seed: 0, sky, artists: at.art.map((n, i) => door('a' + i, 'artist', work(n))), xmas: !!at.xm, pads: at.pad || [] } };
+      return { ...zone(at.z), rooms, drawn: { seed: 0, sky, artists: at.art.map((n, i) => door('a' + i, 'artist', work(n))), xmas: !!at.xm, shop: !!at.ws, pads: at.pad || [] } };
     }
     return {
       scene, open: true, get camera() { return stage ? stage.camera : camera; }, get place() { return place; }, get world() { return world; },
