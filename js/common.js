@@ -998,6 +998,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   catDay: false,              // what a cat likes, does with the weather and has been doing while I was away (js/hall-cat-ways.js); updates/0124 switches it on
   // The people of the village (js/hall-folk-plan.js); updates/0125 switches them on.
   folkEnabled: false,
+  // The neighbours' cats, tales in two halves and small favours (js/hall-tale-plan.js); updates/0127 switches them on.
+  catNeighbours: false, folkTales: false, folkFavours: false, folkGiftsPerDay: 1,
   // …and 0118_cat_fruits.sql this: once a day my cat brings ripe picture fruits from my plants.
   catFruits: false,
 });
