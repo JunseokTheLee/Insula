@@ -128,7 +128,7 @@
     const more = !!(H.picnicPlan && H.picnicPlan.more(settings)), all = P.FOLK.filter(f => (f.key === 'bopul' ? kept : !f.more || (more && !!FIRST[f.key] && knows(f.key)))).map((f, n) => ({
       n, key: f.key, kept: new Map(), picks: new Map(),
       out: { key: f.key, x: 0, y: 0, z: 0, yaw: 0, high: 1.2, doing: null, art: null, cat: null, plant: null, seat: null, at: null, walking: false, sky: 'clear' },      // what the page is given
-      body: null, on: false, fresh: true, own: null, last: null, held: false, frozen: null, eyes: false,      // own: what it follows instead of the plan
+      body: null, on: false, fresh: true, past: null, own: null, last: null, held: false, frozen: null, eyes: false,      // own: what it follows instead of the plan
       at: { x: 0, z: 0, yaw: 0 }, off: { x: 0, z: 0, yaw: 0 }, push: { x: 0, z: 0 }, speed: 0, said: null, step: null, size: 1, watched: 0, hidden: false, sat: null, stood: null,      // sat: the seat it is on; stood: one that was taken when it came
     }));
     const byKey = new Map(all.map(o => [o.key, o]));
@@ -383,7 +383,7 @@
     const view = new THREE.Frustum(), M = new THREE.Matrix4(), ball = new THREE.Sphere(), eye = world.camera.position;
     const sees = p => { ball.center.set(p.x, 0.6, p.z); ball.radius = 1.1; return view.intersectsSphere(ball); };
     function show(o, on) { if (o.on === on) return; o.on = on; if (on) root.add(o.body.root); else { root.remove(o.body.root); o.said = null; o.step = null; } }
-    function drop(o) { if (o.body) show(o, false); o.own = o.last = o.frozen = o.step = o.said = null; o.held = o.eyes = false; o.sat = o.stood = null; o.fresh = true; o.speed = o.watched = 0; o.push.x = o.push.z = o.off.x = o.off.z = o.off.yaw = 0; }
+    function drop(o) { if (o.body) show(o, false); o.own = o.last = o.frozen = o.step = o.said = o.past = null; o.held = o.eyes = false; o.sat = o.stood = null; o.fresh = true; o.speed = o.watched = 0; o.push.x = o.push.z = o.off.x = o.off.z = o.off.yaw = 0; }
     // The cat it is with, if it is really there: it may have run up to somebody, or live with me by now.
     function catBy(c) { const C = cats(), l = (C && C.here) || []; const k = l.find(e => e.kind === c.kind); return k && !far(k, c, 0.5) && k.state !== 'walk' && k.state !== 'hop' ? k : null; }
     // Where a hand strokes it: down its back and to its head again.
@@ -408,13 +408,17 @@
         if (walks) { const ahead = -(dx * w.x + dz * w.z), by = dz * w.x - dx * w.z, k = 0.72 - Math.abs(by); if (ahead < -0.6 || k <= 0) continue; const side = by >= 0 ? k : -k, much = 1 - smooth((ahead - 0.9) / 0.9); px -= w.z * side * much; pz += w.x * side * much; }
         else if (e < 0.6) { px += (e > 0.02 ? dx / e : 1) * (0.6 - e); pz += (e > 0.02 ? dz / e : 0) * (0.6 - e); }
       }
+      // (A mat is large and the way bends: the side it has begun to go round it by, it keeps to.)
       if (!f && !seat && !tucked(p)) for (const c of mats) {
-        const dx = p.x - c.x, dz = p.z - c.z, e = Math.hypot(dx, dz), r = MAT + 0.25; if (e > r + 2.2) continue;
-        if (walks) { const ahead = -(dx * w.x + dz * w.z), by = dz * w.x - dx * w.z, k = r - Math.abs(by); if (ahead < -r || k <= 0) continue; const side = by >= 0 ? k : -k, much = 1 - smooth((ahead - r) / 2); px -= w.z * side * much; pz += w.x * side * much; }
+        const dx = p.x - c.x, dz = p.z - c.z, e = Math.hypot(dx, dz), r = MAT + 0.25; if (e > r + 3) { if (o.past && o.past.c === c) o.past = null; continue; }
+        if (walks) { const ahead = -(dx * w.x + dz * w.z), by = dz * w.x - dx * w.z, s1 = o.past && o.past.c === c ? o.past.s : by >= 0 ? 1 : -1, k = r - s1 * by, much = k > 0 ? 1 - smooth((ahead - r - 0.3) / 2.6) : 0;
+          if (ahead > -r && ahead < r + 2.9 && Math.abs(by) < r) o.past = o.past && o.past.c === c ? o.past : { c, s: s1 }; if (ahead > -r) { px -= w.z * s1 * k * much; pz += w.x * s1 * k * much; }
+          const qx = dx + px, qz = dz + pz, d1 = Math.hypot(qx, qz); if (d1 < r && d1 > 0.02) { px += qx / d1 * (r - d1); pz += qz / d1 * (r - d1); }
+        }
         else if (e < r) { px += (e > 0.02 ? dx / e : 1) * (r - e); pz += (e > 0.02 ? dz / e : 0) * (r - e); }
       }
       if (px || pz) { const q = world.settle(p.x + px, p.z + pz, 0.28); px = q.x - p.x; pz = q.z - p.z; }
-      const go = Math.hypot(px - push.x, pz - push.z), most = 1.1 * dt; if (go > most) { push.x += (px - push.x) / go * most; push.z += (pz - push.z) / go * most; } else { push.x = px; push.z = pz; }
+      const go = Math.hypot(px - push.x, pz - push.z), most = (mats.length ? 1.6 : 1.1) * dt; if (go > most) { push.x += (px - push.x) / go * most; push.z += (pz - push.z) / go * most; } else { push.x = px; push.z = pz; }
       const x = p.x + off.x + push.x, z = p.z + off.z + push.z, yaw = p.yaw + off.yaw, moved = s.kind === 'hop' && !f ? 0 : Math.hypot(x - o.at.x, z - o.at.z) / Math.max(dt, 0.001);
       o.speed = o.fresh ? (walks ? V : 0) : lerp(o.speed, moved, 1 - Math.exp(-dt * 12)); if (o.speed < 0.03) o.speed = 0; o.at.x = x; o.at.z = z; o.at.yaw = yaw;
       o.size = f ? 1 : s.kind === 'in' ? smooth((t - s.from) / POP) : s.kind === 'out' ? 1 - smooth((t - s.from) / POP) : 1;

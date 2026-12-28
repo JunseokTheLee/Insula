@@ -51,7 +51,7 @@
     // The place it has today, whoever asks.
     function morning(zone) {
       const l = H.gardenLand.catLand(zone).spots.filter(q => !q.seat && (q.kind === 'grass' || (q.look && q.look.what === 'tower'))); if (!l.length) return null;
-      const n = hash(`dori|${today()}`); for (let i = 0; i < l.length; i++) { const q = l[(n + i) % l.length]; if (fixed(q, zone)) return { x: q.x, z: q.z, yaw: q.look ? heading(q.look.x, q.look.z, q.x, q.z) : heading(q.x, q.z, 0, 2) + ((n >>> 8) % 100 / 100 - 0.5) }; } return null;
+      const of = d => hash(`dori|${d}`), n = of(today()) + (of(today()) % l.length === of(today() - 1) % l.length ? 1 : 0); for (let i = 0; i < l.length; i++) { const q = l[(n + i) % l.length]; if (fixed(q, zone)) return { x: q.x, z: q.z, yaw: q.look ? heading(q.look.x, q.look.z, q.x, q.z) : heading(q.x, q.z, 0, 2) + ((n >>> 8) % 100 / 100 - 0.5) }; } return null;
     }
     // (only what is the same for everybody: not who is where just now)
     const fixed = (q, zone) => { const site = G.site(zone); return site.PLOTS.every(k => Math.hypot(k.x - q.x, k.z - q.z) > 1.25) && (zone !== 1 || G.PADS.every(k => Math.hypot(k.x - q.x, k.z - q.z) > G.PAD.r + 0.7)); };
@@ -86,7 +86,7 @@
       try { if (!model) model = H.picnicThings.dori(THREE); } catch (e) { console.error('hall dori error:', e); return; }
       room = next; const had = memory.get(room.id), was = had && had.day === today() && Math.hypot(had.x - me.x, had.z - me.z) > NEAR && free(had.x, had.z) ? had : home; out.high = model.high || 1.05; out.sky = skyNow(Date.now());
       put(was.x, was.z, was.yaw); world.scene.add(model.root); unseen = 0; wait = AFTER[0];
-      if (near) for (let i = 0; i < 24; i++) { const a = me.yaw + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * TAU / 24, f = forward(a), x = me.x + f.x * 2.6, z = me.z + f.z * 2.6; if (free(x, z)) { put(x, z, heading(x, z, me.x, me.z)); home = { ...at }; break; } }
+      if (near) for (let i = 0; i < 96; i++) { const a = me.yaw + (i % 2 ? -1 : 1) * Math.ceil(i % 24 / 2) * TAU / 24, f = forward(a), far = 2.6 + 1.2 * Math.floor(i / 24), x = me.x + f.x * far, z = me.z + f.z * far; if (free(x, z)) { put(x, z, heading(x, z, me.x, me.z)); home = { ...at }; break; } }
       hat(); face();
     }
     function leave() { if (model) model.root.removeFromParent(); room = null; held = false; }
