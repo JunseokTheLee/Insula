@@ -255,6 +255,8 @@ const T = {
   hallPower_paint: 'paint fills up twice as fast', hallPower_treasure: 'hidden treasures can be seen', hallPower_grow: 'plants grow twice as much', hallPowerTag_paint: 'paint ×2', hallPowerTag_treasure: 'treasures', hallPowerTag_grow: 'growth ×2',
   hallCatFeedTitle: 'What shall the cat have?', hallCatFed: 'The cat is enjoying it · {item}', hallCatBusy: 'The cat is still eating',
   // ---- cats to make friends with (js/hall-cat-life.js) ----
+  neighbourWho: 'Who are you?', neighbourNew: 'It is curious about you', neighbourKnows: 'It remembers you', neighbourFriend: 'A friend who is very fond of you',
+  neighbourRemembers: 'It remembers you now · {name}', neighbourFriends: 'You have become close friends · {name}',
   catLifeMeet: 'Who is this cat?', catLifeClaim: 'Take to my heart', catLifeSwap: 'Choose this one instead', catLifeStroke: 'Stroke', catLifeTreat: 'Give a treat',
   catLifeMany: 'It does not matter who came first. Everybody gets a cat of their own, just like this one', catLifeNeeds: 'Once you are friends it can live in your atelier. The room has to grow once first: {n} different things in it will do',
   catLifeNow: 'In your heart now: {cat}', catLifeSwapAsk: 'Choose this one instead?', catLifeSwapText: 'The treats you gave the other one ({cat}), and what has grown between you, will be gone', catLifeSwapYes: 'Yes, this one',
