@@ -175,6 +175,9 @@
     ['knead', 'charm', 62, ['꾹꾹이', 'Kneads']], ['highfive', 'skill', 78, ['하이파이브', 'High five']], ['lap', 'charm', 96, ['무릎에 앉기', 'Sits on your lap']],
     ['bring', 'charm', 115, ['선물 물어오기', 'Brings you something']], ['jump', 'skill', 135, ['높이 뛰기', 'High jump']], ['hold', 'charm', 156, ['품에 안기', 'Lets you carry it']],
     ['bump', 'charm', 178, ['이마 콩', 'Head bump']], ['fetch', 'skill', 201, ['공 물어 오기', 'Fetches a ball']], ['stand', 'skill', 225, ['두 발로 서기', 'Stands up tall']], ['dance', 'skill', 250, ['춤추기', 'Dances']],
+    // habits that take weeks and months (js/hall-cat-ways.js; care as in updates/0124_cat_ways.sql)
+    ['wait', 'charm', 290, ['문 앞에서 기다리기', 'Waits by the door']], ['blink', 'charm', 340, ['천천히 눈 깜박이기', 'Slow blink']], ['tailhug', 'charm', 410, ['꼬리로 감싸기', 'Wraps its tail round you']], ['nuzzle', 'charm', 500, ['볼 비비기', 'Rubs its cheek on you']],
+    ['sing', 'charm', 610, ['노래하듯 야옹', 'Sings']], ['hide', 'skill', 740, ['숨바꼭질', 'Hide and seek']], ['doze', 'charm', 900, ['발등에서 잠들기', 'Falls asleep on your feet']], ['hug', 'charm', 1100, ['앞발로 꼭 안기', 'Hugs you with both paws']],
   ].map(([key, sort, care, name]) => Object.freeze({ key, sort, care, name }));
   const MOODS = ['glad', 'excited', 'sleepy', 'curious', 'sulky', 'love', 'surprised', 'proud'];
   // Where it would like to go: how often in a hundred, whether that leads through the hall, what it says.
