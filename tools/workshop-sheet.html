@@ -36,7 +36,7 @@ const Q = new URLSearchParams(location.search), SIZE = Number(Q.get('size')) || 
   const canvas = document.createElement('canvas'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(SIZE, SIZE, false); renderer.setClearColor(0, 0);
   const out = { items: [], missing: Hall.workshopPlan.MATS.map(m => m.key).concat('wand').filter(k => !W.SHEET.keys.includes(k)) };
   for (const [index, key] of W.SHEET.keys.entries()) {
-    if (only && key !== only) continue; const model = key === 'wand' ? W.wand(THREE) : W.piece(THREE, key); if (!model) { out.missing.push(key); continue; }
+    if (only && key !== only) continue; const model = key === 'wand' ? W.wand(THREE) : W.piece(THREE, key, { fine: true }); if (!model) { out.missing.push(key); continue; }
     const [yaw, pitch, roll = 0] = view || VIEW[key] || [180, 25, 0], scene = new THREE.Scene(), hang = new THREE.Group(), turn = new THREE.Group(); scene.add(hang); /* the sun as if the eye were higher: flat things show their colours */ Hall.addLight(THREE, hang); hang.add(turn); turn.add(model); turn.rotation.y = yaw * rad; hang.rotation.set(pitch * rad, 0, roll * rad); scene.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(model, true), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), far = 3.4 * Math.max(size.x, size.y), seen = new THREE.Box2(), p = new THREE.Vector3(), q = new THREE.Vector2(), at = model.geometry.attributes.position;
     for (let i = 0; i < at.count; i++) { p.fromBufferAttribute(at, i).applyMatrix4(model.matrixWorld).sub(mid); seen.expandByPoint(q.set(p.x, p.y).divideScalar(far - p.z)); }

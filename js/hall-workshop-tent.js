@@ -11,7 +11,8 @@
 //   tent.work                  { x, y, z } in the middle of the table: what the doings are about (`at`, js/hall-folk-body.js)
 //   tent.lamps                 [{ id, x, y, z, r, color, … }] for js/hall-sky-lamps.js, in its own metres
 //   tent.triangles · tent.dispose()
-// Hall.workshopTent.piece(THREE, mat) -> Mesh      a material, about 25 cm, lying on y 0: for the grass and for a hand. 1 draw call
+// Hall.workshopTent.piece(THREE, mat, { fine }) -> Mesh      a material, about 25 cm, lying on y 0: for the grass, some 300 triangles, seen from both sides (its own
+//                              material). fine: rounder, for its picture and for whoever holds it near. 1 draw call
 // Hall.workshopTent.wand(THREE) -> Mesh            the feather toy as in its picture
 // Hall.workshopTent.picture(key, px) -> element    a material or 'wand', out of hall/workshop.webp (tools/workshop-sheet.js)
 // Hall.workshopTent.SHEET                          { url, cols, cell, keys }: raise ?v= after making the sheet again
@@ -52,12 +53,12 @@
     const n = STRIPES.length, of = u => STRIPES[min(n - 1, floor(u * n))];
     k.surf(n * 2, 8, roof, u => of(u));
     // What hangs down in front and behind: a tongue for each stripe, its colour one further on.
-    for (const [v, drop, out] of [[0, 0.135, -0.012], [1, 0.090, 0.012]]) k.surf(n * 6, 2, (u, w) => { const p = roof(u, v), a = (u * n) % 1, tongue = 0.42 + 0.58 * Math.sqrt(max(0, 1 - (a * 2 - 1) ** 2)); return [p[0], p[1] + 0.004 - w * drop * tongue, p[2] + out * (1 + w)]; }, (u, w) => (w > 0.5 ? CREAM : STRIPES[(floor(u * n) + 1) % n]), { flip: v === 1 });
+    for (const [v, drop, out] of [[0, 0.135, -0.012], [1, 0.090, 0.012]]) k.surf(n * (v ? 4 : 6), 2, (u, w) => { const p = roof(u, v), a = (u * n) % 1, tongue = 0.42 + 0.58 * Math.sqrt(max(0, 1 - (a * 2 - 1) ** 2)); return [p[0], p[1] + 0.004 - w * drop * tongue, p[2] + out * (1 + w)]; }, (u, w) => (w > 0.5 ? CREAM : STRIPES[(floor(u * n) + 1) % n]), { flip: v === 1 });
     // A seam along the ridge.
     k.surf(18, 2, (u, w) => { const p = roof(u, 0.5); return [p[0], p[1] + 0.008 - abs(w - 0.5) * 0.016, p[2] + (w - 0.5) * 0.05]; }, CREAM);
   }
-  const wool = (k, x, y, z, r, color, line, turn = 0) => k.group(x, y, z, { ry: turn, rz: 0.4 }, g => { g.ball(0, 0, 0, r, r, r, color, { seg: 10 }); for (const [rx, rz] of [[0.2, 0], [0.75, 0.3], [-0.6, 0.5]]) g.ring(0, 0, 0, r * 0.97, r * 0.12, line, { rx, rz, seg: 12, tube: 3 }); });
-  const pot = (k, x, z, r, color, paint) => { k.lathe([[0, 0], [r * 0.86, 0], [r, r * 0.12], [r * 1.02, r * 1.5], [r * 1.12, r * 1.58], [r * 0.90, r * 1.66]], color, x, 0, z, { seg: 12 }); k.add(new k.THREE.CircleGeometry(r * 0.96, 12), paint, x, r * 1.54, z, { rx: -PI / 2 }); k.ball(x + r * 0.95, r * 1.18, z - r * 0.30, r * 0.16, r * 0.42, r * 0.12, paint, { seg: 5 }); };
+  const wool = (k, x, y, z, r, color, line, turn = 0) => k.group(x, y, z, { ry: turn, rz: 0.4 }, g => { g.ball(0, 0, 0, r, r, r, color, { seg: 9 }); for (const [rx, rz] of [[0.2, 0], [0.9, 0.3]]) g.ring(0, 0, 0, r * 0.97, r * 0.12, line, { rx, rz, seg: 11, tube: 3 }); });
+  const pot = (k, x, z, r, color, paint) => { k.lathe([[0, 0], [r * 0.86, 0], [r, r * 0.12], [r * 1.02, r * 1.5], [r * 1.12, r * 1.58], [r * 0.90, r * 1.66]], color, x, 0, z, { seg: 9 }); k.add(new k.THREE.CircleGeometry(r * 0.96, 9), paint, x, r * 1.54, z, { rx: -PI / 2 }); k.ball(x + r * 0.95, r * 1.18, z - r * 0.30, r * 0.16, r * 0.42, r * 0.12, paint, { seg: 5 }); };
   function wood(k) {
     const rail = (pts, r, c = WOOD, o) => k.bar(pts, r, c, o);
     for (const s of [-1, 1]) {
@@ -66,7 +67,7 @@
       const under = v => { const p = roof((x / HALF + 1) / 2, v); return [x, p[1] - 0.030, p[2]]; }; for (const l of [[0.04, 0.27, 0.5], [0.5, 0.73, 0.96]]) rail(l.map(under), 0.016, DARK);
       for (const [z, y] of [[FRONT + 0.07, EDGE + 0.01], [BACK - 0.07, REAR + 0.01]]) k.ball(x, y, z, 0.036, 0.036, 0.036, 0xffd06a, { seg: 6 });
       // Black stones of the island hold it to the ground.
-      for (const [a, z, r] of [[0.015, FRONT + 0.12, 0.066], [-0.06, FRONT + 0.04, 0.050], [0.01, BACK - 0.08, 0.066]]) k.ball(x + s * a, r * 0.55, z, r * 1.15, r * 0.80, r, STONE, { seg: 7, ry: a * 30 });
+      for (const [a, z, r] of [[0.015, FRONT + 0.12, 0.066], [-0.06, FRONT + 0.04, 0.050], [0.01, BACK - 0.08, 0.066]]) k.ball(x + s * a, r * 0.55, z, r * 1.15, r * 0.80, r, STONE, { seg: 6, ry: a * 30 });
     }
     rail([0.02, 0.26, 0.5, 0.74, 0.98].map(u => { const p = roof(u, 0.5); return [p[0], p[1] - 0.030, p[2]]; }), 0.018, DARK);
     // The table: three boards, four legs, a rail between them.
@@ -87,9 +88,9 @@
     // On the ground: paint in three pots, a basket of wool, twigs and rolls of paper in a crate behind.
     for (const [x, dz, r, c, p] of [[0.80, -0.50, 0.105, 0xbfe0f2, 0xffb1a6], [0.955, -0.275, 0.088, 0xffe19a, 0x8fd3a6], [0.70, -0.265, 0.074, 0xffc4bd, 0x9fc8f2]]) pot(k, x, dz, r, c, p);
     k.group(-0.80, 0, -0.42, {}, g => {
-      g.lathe([[0, 0.01], [0.135, 0], [0.168, 0.06], [0.185, 0.15]], 0xdba869, 0, 0, 0, { seg: 16 }); g.lathe([[0.170, 0.15], [0.150, 0.06], [0, 0.05]], 0xb9844a, 0, 0, 0, { seg: 16 }); for (const [y, r] of [[0.045, 0.158], [0.095, 0.178], [0.152, 0.184]]) g.ring(0, y, 0, r, 0.014, y > 0.12 ? 0xc48d57 : 0xe9bf83, { seg: 14, tube: 4 });
+      g.lathe([[0, 0.01], [0.135, 0], [0.168, 0.06], [0.185, 0.15]], 0xdba869, 0, 0, 0, { seg: 12 }); g.lathe([[0.170, 0.15], [0.150, 0.06], [0, 0.05]], 0xb9844a, 0, 0, 0, { seg: 12 }); for (const [y, r] of [[0.045, 0.158], [0.095, 0.178], [0.152, 0.184]]) g.ring(0, y, 0, r, 0.014, y > 0.12 ? 0xc48d57 : 0xe9bf83, { seg: 13, tube: 3 });
       wool(g, -0.070, 0.165, 0.030, 0.082, 0xffd873, 0xf0bb45, 0.3); wool(g, 0.078, 0.160, 0.045, 0.076, 0x9ed3f0, 0x74b6de, 1.4); wool(g, 0.010, 0.175, -0.075, 0.078, 0xffb1a6, 0xf08f85, 2.4);
-      g.rod([[0.030, 0.12, -0.140], [0.06, 0.17, -0.195], [0.10, 0.06, -0.225], [0.16, 0.012, -0.21], [0.23, 0.010, -0.26], [0.19, 0.010, -0.33], [0.11, 0.010, -0.31]], 0.0085, 0xffb1a6, { along: 16, seg: 4 });
+      g.rod([[0.030, 0.12, -0.140], [0.06, 0.17, -0.195], [0.10, 0.06, -0.225], [0.16, 0.012, -0.21], [0.23, 0.010, -0.26], [0.19, 0.010, -0.33], [0.11, 0.010, -0.31]], 0.0085, 0xffb1a6, { along: 11, seg: 3 });
     });
     k.group(-0.74, 0, 0.42, { ry: 0.12 }, g => {
       for (const s of [-1, 1]) { for (const y of [0.05, 0.13]) { g.block(0, y, s * 0.12, 0.34, 0.058, 0.016, 0, 0xe9bf83); g.block(s * 0.165, y, 0, 0.016, 0.058, 0.24, 0, 0xe9bf83); } } g.block(0, 0.02, 0, 0.32, 0.02, 0.22, 0, DARK);
@@ -162,37 +163,38 @@
   // ==================== the five materials, and the toy made of three of them ====================
   // For the grass and for a hand: leaning back, their broad side to the front (-z) and up, light colours on the green.
   // A feather along +z from its quill, lying on its back; it curls up at the end.
+  let fine = true; const few = (a, b) => (fine ? a : b);      // how many of something: near by, or in the grass
   const plume = (k, L, W, colors, curl = 0.30) => {
     const hue = new k.THREE.Color(), next = new k.THREE.Color();
     const at = (q, s) => { const w = W * Math.pow(sin(PI * min(1, 0.10 + q * 0.84)), 0.7) * (1 - 0.25 * q), bend = L * curl * q * q; return [s * w, bend + abs(s) * w * 0.28, L * (0.16 + 0.84 * q) - abs(s) * w * 0.55]; };
-    k.surf(8, 18, (u, v) => { const s = u * 2 - 1, p = at(v, s), nick = abs(s) > 0.9 && [6, 12].includes(Math.round(v * 18)) ? 0.66 : 1; return [p[0] * nick, p[1], p[2]]; }, null, { tint: (u, v) => { const q = clamp(v + (0.4 - abs(u * 2 - 1)) * 0.10, 0, 0.999) * (colors.length - 1), i = floor(q); return hue.set(colors[i]).lerp(next.set(colors[i + 1]), smooth(q - i)); } });
-    k.rod([[0, 0, 0], [0, 0.004, L * 0.16], [0, L * curl * 0.25 + 0.006, L * 0.58], [0, L * curl * 0.72 + 0.005, L * 0.88]], q => 0.0065 * (1 - 0.6 * q), 0xfff3d6, { along: 8, seg: 6 });
+    k.surf(few(8, 4), 18, (u, v) => { const s = u * 2 - 1, p = at(v, s), nick = abs(s) > 0.9 && [6, 12].includes(Math.round(v * 18)) ? 0.66 : 1; return [p[0] * nick, p[1], p[2]]; }, null, { tint: (u, v) => { const q = clamp(v + (0.4 - abs(u * 2 - 1)) * 0.10, 0, 0.999) * (colors.length - 1), i = floor(q); return hue.set(colors[i]).lerp(next.set(colors[i + 1]), smooth(q - i)); } });
+    k.rod([[0, 0, 0], [0, 0.004, L * 0.16], [0, L * curl * 0.25 + 0.006, L * 0.58], [0, L * curl * 0.72 + 0.005, L * 0.88]], q => 0.0065 * (1 - 0.6 * q), 0xfff3d6, { along: few(8, 3), seg: few(6, 4) });
   };
-  const heart = Array.from({ length: 18 }, (_, i) => { const a = i / 18 * TAU; return [sin(a) ** 3, (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) / 16]; });
-  const ball = (k, x, y, z, r, color, line, turn) => k.group(x, y, z, { ry: turn, rz: 0.4 }, g => { g.ball(0, 0, 0, r, r, r, color, { seg: 16 }); for (const [rx, rz, q] of [[0.10, 0, 0.97], [0.34, 0.05, 0.95], [0.95, 0.3, 0.97], [1.2, 0.34, 0.95], [-0.7, 0.5, 0.97]]) g.ring(0, 0, 0, r * q, r * 0.10, line, { rx, rz, seg: 22, tube: 4 }); });
+  const heart = n => Array.from({ length: n }, (_, i) => { const a = i / n * TAU; return [sin(a) ** 3, (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) / 16]; });
+  const ball = (k, x, y, z, r, color, line, turn) => k.group(x, y, z, { ry: turn, rz: 0.4 }, g => { g.ball(0, 0, 0, r, r, r, color, { seg: few(16, 9) }); for (const [rx, rz, q] of [[0.10, 0, 0.97], [0.95, 0.3, 0.97], [0.34, 0.05, 0.95], [1.2, 0.34, 0.95], [-0.7, 0.5, 0.97]].slice(0, few(5, 2))) g.ring(0, 0, 0, r * q, r * few(0.10, 0.12), line, { rx, rz, seg: few(22, 12), tube: few(4, 3) }); });
   const PIECES = {
     twig: all => all.group(0, 0.026, 0, { rx: 0.75, rz: 0.10 }, k => {
-      const bark = 0xb98252; k.rod([[-0.135, 0.028, 0.020], [-0.04, 0.034, -0.006], [0.045, 0.050, 0.012], [0.135, 0.066, -0.020]], q => 0.019 - 0.007 * q, bark, { along: 8, seg: 7 });
-      k.rod([[-0.035, 0.036, -0.004], [0.010, 0.066, -0.050], [0.030, 0.092, -0.088]], q => 0.013 - 0.005 * q, bark, { along: 4, seg: 6 }); k.rod([[0.055, 0.050, 0.010], [0.095, 0.050, 0.055]], q => 0.011 - 0.004 * q, bark, { along: 2, seg: 6 });
-      k.ball(-0.142, 0.028, 0.021, 0.006, 0.016, 0.016, 0xf2d3a0, { seg: 8, ry: 0.3 });      // where it broke off
-      for (const [x, y, z, ry, rz, c] of [[0.032, 0.095, -0.090, 0.6, 0.5, 0x8fce6d], [0.028, 0.092, -0.086, -1.3, 0.4, 0xb5df7a], [0.100, 0.052, 0.058, -2.3, 0.4, 0xa4d873]]) k.group(x, y, z, { ry }, g => g.group(0, 0, 0, { rx: -1.1, rz: rz * 0.3 }, l => l.leaf(0.080, 0.036, c, { thick: 0.012, seg: 8, rows: 6 })));
+      const bark = 0xb98252; k.rod([[-0.135, 0.028, 0.020], [-0.04, 0.034, -0.006], [0.045, 0.050, 0.012], [0.135, 0.066, -0.020]], q => 0.019 - 0.007 * q, bark, { along: few(8, 4), seg: few(7, 5) });
+      k.rod([[-0.035, 0.036, -0.004], [0.010, 0.066, -0.050], [0.030, 0.092, -0.088]], q => 0.013 - 0.005 * q, bark, { along: few(4, 2), seg: few(6, 4) }); k.rod([[0.055, 0.050, 0.010], [0.095, 0.050, 0.055]], q => 0.011 - 0.004 * q, bark, { along: few(2, 1), seg: few(6, 4) });
+      if (fine) k.ball(-0.142, 0.028, 0.021, 0.006, 0.016, 0.016, 0xf2d3a0, { seg: 8, ry: 0.3 });      // where it broke off
+      for (const [x, y, z, ry, rz, c] of [[0.032, 0.095, -0.090, 0.6, 0.5, 0x8fce6d], [0.028, 0.092, -0.086, -1.3, 0.4, 0xb5df7a], [0.100, 0.052, 0.058, -2.3, 0.4, 0xa4d873]]) k.group(x, y, z, { ry }, g => g.group(0, 0, 0, { rx: -1.1, rz: rz * 0.3 }, l => l.leaf(0.080, 0.036, c, { thick: 0.012, seg: few(8, 4), rows: few(6, 4) })));
     }),
     feather: k => k.group(-0.035, 0.008, -0.055, { rx: -0.95, ry: 0.40 }, g => plume(g, 0.285, 0.066, [CREAM, CREAM, CREAM, 0xaee3ff, 0x74cbff, 0x4fb4fb])),
     yarn: k => {
-      ball(k, 0, 0.082, 0, 0.082, 0xffb1a6, 0xf08f85, 0.5); k.rod([[0.055, 0.045, -0.050], [0.085, 0.012, -0.075], [0.145, 0.010, -0.050], [0.150, 0.010, 0.010], [0.115, 0.010, 0.030], [0.120, 0.010, 0.075]], 0.0090, 0xf08f85, { along: 18, seg: 6 });
+      ball(k, 0, 0.082, 0, 0.082, 0xffb1a6, 0xf08f85, 0.5); k.rod([[0.055, 0.045, -0.050], [0.085, 0.012, -0.075], [0.145, 0.010, -0.050], [0.150, 0.010, 0.010], [0.115, 0.010, 0.030], [0.120, 0.010, 0.075]], 0.0090, 0xf08f85, { along: few(18, 7), seg: few(6, 4) });
     },
     // A scrap with a zigzag edge, one corner turned over.
     cloth: k => k.group(0, 0.095, 0, { rx: -0.80, ry: 0.22 }, g => {
       const n = 10, W = 0.215, f = lift => (u, v) => { const i = Math.round(u * n), j = Math.round(v * n), out = (i % n === 0 && j % 2 ? 0.012 : 0) || 0, up = (j % n === 0 && i % 2 ? 0.012 : 0) || 0; let x = (u - 0.5) * (W + out * 2), z = (v - 0.5) * (W + up * 2), y = 0.014 * sin(u * 5 + 0.6) * cos(v * 4) + 0.012; const c = u + v - 1.45; if (c > 0) { x -= c * 0.17; z -= c * 0.17; y += 0.030 * min(1, c * 5) + c * 0.02; } return [x, y + lift, z]; };
       const dots = (u, v) => { const i = floor(u * n), j = floor(v * n); return i === 0 || j === 0 || i === n - 1 || j === n - 1 ? 0xffd9d2 : (i % 3 === 1 || i % 3 === 2) === (j % 3 === 1 || j % 3 === 2) ? (i % 3 && j % 3 ? 0xf79a96 : CREAM) : 0xffc0b8; };
-      g.surf(n, n, f(0.007), dots); g.surf(n, n, f(0), 0xf6b3ab, { flip: true });
+      g.surf(n, n, f(0.007), dots); if (fine) g.surf(n, n, f(0), 0xf6b3ab, { flip: true });
     }),
     // Two sheets, one with a turned corner and a sketch on it.
     paper: k => k.group(0, 0.098, 0, { rx: -0.85, ry: -0.12 }, g => {
-      const sheet = (W, D, y, turn, dx, color, curl) => g.group(dx, y, 0, { ry: turn }, s => { const nx = 8, nz = 10, f = up => (u, v) => { let x = (u - 0.5) * W, z = (v - 0.5) * D, h = 0.010 * cos((u - 0.5) * 2.6); const c = u + v - 1.58; if (curl && c > 0) { x -= c * 0.16; z -= c * 0.16; h += 0.045 * smooth(c * 2.6); } return [x, h + up, z]; }; s.surf(nx, nz, f(0.004), color); s.surf(nx, nz, f(0), 0xf1e4c6, { flip: true }); });
+      const sheet = (W, D, y, turn, dx, color, curl) => g.group(dx, y, 0, { ry: turn }, s => { const nx = few(8, 5), nz = few(10, 6), f = up => (u, v) => { let x = (u - 0.5) * W, z = (v - 0.5) * D, h = 0.010 * cos((u - 0.5) * 2.6); const c = u + v - 1.58; if (curl && c > 0) { x -= c * 0.16; z -= c * 0.16; h += 0.045 * smooth(c * 2.6); } return [x, h + up, z]; }; s.surf(nx, nz, f(0.004), color); if (fine) s.surf(nx, nz, f(0), 0xf1e4c6, { flip: true }); });
       sheet(0.185, 0.235, 0, 0.30, -0.018, 0xa6e6c4, false);
-      sheet(0.185, 0.235, 0.012, -0.05, 0.012, (u, v, i, j) => (j === 2 && i > 1 && i < 6 ? 0xffd873 : CREAM), true);
-      g.group(0.012, 0.0285, 0.022, { rx: PI / 2 }, h => h.puff(heart.map(([x, y]) => [x * 0.044, y * 0.044]), 0.007, 0xf79a96, { rows: 4 }));
+      sheet(0.185, 0.235, 0.012, -0.05, 0.012, (u, v, i, j) => (j === few(2, 1) && i > few(1, 0) && i < few(6, 4) ? 0xffd873 : CREAM), true);
+      g.group(0.012, 0.0285, 0.022, { rx: PI / 2 }, h => h.puff(heart(few(18, 12)).map(([x, y]) => [x * 0.044, y * 0.044]), 0.007, 0xf79a96, { rows: few(4, 2) }));
     }),
   };
   const toy = k => {
@@ -201,7 +203,7 @@
     for (const [a, c] of [[-0.42, [CREAM, CREAM, 0xffd873, 0xffc04d]], [0.36, [CREAM, CREAM, CREAM, 0xaee3ff, 0x74cbff, 0x4fb4fb]]]) k.group(0.205, 0.335, 0, { rz: a }, g => g.group(0, 0, 0, { rx: PI / 2, ry: 0 }, f => plume(f, 0.235, 0.055, c, 0.10)));
   };
   const kept = new Map(), once = (THREE, key, make) => { if (!kept.has(key)) { const k = kit(THREE); make(k); const g = k.geometry(); g.userData.shared = true; kept.set(key, g); } const m = new THREE.Mesh(kept.get(key), H.matt(THREE, true)); m.name = key; return m; };
-  const piece = (THREE, mat) => (PIECES[mat] ? once(THREE, mat, PIECES[mat]) : null), wand = THREE => once(THREE, 'wand', toy);
+  const piece = (THREE, mat, o = {}) => { if (!PIECES[mat]) return null; fine = !!o.fine; try { return once(THREE, fine ? mat + ' fine' : mat, PIECES[mat]); } finally { fine = true; } }, wand = THREE => once(THREE, 'wand', toy);
 
   const SHEET = Object.freeze({ url: '/hall/workshop.webp?v=1', cols: 3, rows: 2, cell: 256, keys: Object.freeze([...Object.keys(PIECES), 'wand']) });
   // Decorative: whoever calls writes the name beside it.
