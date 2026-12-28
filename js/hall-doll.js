@@ -1211,12 +1211,13 @@
       else if (!had || !paint || had.of !== paint.of || had.colors.join() !== paint.colors.join()) watering.told = true;      // (or it was only dressed anew)
     }
     // Only a wish: snack() puts the old one away first, then takes the new one out.
-    function hold(key) { const item = itemOf(key); wanted = item && item.slot === 'snack' ? key : null; }
+    // make: () => a model, of what is no snack out of the bag (a bite at a picnic, js/hall-picnic.js); key is any name for it then.
+    let made = null; function hold(key, make = null) { const item = itemOf(key); made = key ? make : null; wanted = make || (item && item.slot === 'snack') ? key : null; }
     function change() {
       if (held) { H.dispose(held.model); held = null; }
-      const model = wanted ? H.items.build(THREE, wanted) : null; if (!model) { wanted = null; return; }
+      const model = wanted ? (made ? made() : H.items.build(THREE, wanted)) : null; if (!model) { wanted = null; return; }
       const box = new THREE.Box3().setFromObject(model); held = { key: wanted, model };
-      meal = MEALS[itemOf(wanted).type] || MEALS.bite; wide = clamp(box.max.x * 0.7, 0.052, 0.095);
+      meal = MEALS[(itemOf(wanted) || {}).type] || MEALS.bite; wide = clamp(box.max.x * 0.7, 0.052, 0.095);
       // It meets the mouth `reach` of the way up, on the side toward the face: the end of a straw, the rim of a cup.
       let n = 0, x = 0, z = -1; const y = box.max.y * meal.reach;
       model.traverse(o => {

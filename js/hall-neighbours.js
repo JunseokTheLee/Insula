@@ -11,6 +11,8 @@
 //   offer(left) -> n     stroke, a treat, "who are you?": as many as there is room for, in that order
 //   near(range) -> the one beside me that is nearest, or null · treat(cat, key | null)   up to it with a treat out of my bag
 //   home(on)             in my atelier: my cat's friend comes now, or goes. It comes by itself as well (HOME)
+//   picnic({ n, at: { x, z, yaw }, mid } | null) -> id | null      I sit at a picnic (js/hall-picnic.js), and there is a place at `at`: the nearest that knows me comes and
+//                        stays; its id once it is there. null: it is over
 //   keep(above)          what the camera is to keep above the buttons (world.follow), or null
 //   still()              for a photograph, as cats.still in js/hall-cat.js · busy   one of them is on its feet
 //   debug                for trying it out (H.isLocal)
@@ -38,7 +40,7 @@
   function create(h) {
     const { THREE, world, actors, settings, reduced, say } = h, me = actors.me, G = H.gardenPlan, C = () => h.life().cards, F = () => h.mates().feet;
     let room = null, turn = 0, clock = 0, came = 0, met = 0, list = [], here = [], place = null, warm = 0;
-    let pal = null, due = Infinity, busy = false, toss = null;          // pal: my cat's friend in my atelier, { m, stage, until }
+    let pal = null, due = Infinity, busy = false, toss = null, feast = null;          // pal: my cat's friend in my atelier, { m, stage, until }
 
     // ==================== who is here ====================
     const places = () => h.rooms().some(r => r.village) ? ['garden', 'village', 'main'] : ['garden', 'main'];
@@ -66,8 +68,8 @@
     function join(known) {
       const m = make(known), q = spot(m, 2.6); if (!q) return; m.x = q.x; m.z = q.z; m.yaw = q.yaw || 0; m.settled = true; list.push(m);
     }
-    function gone(m) { F().away(m); list = list.filter(k => k !== m); here = here.filter(k => k !== m); if (pal && pal.m === m) pal = null; if (toss && toss.m === m) toss = null; }
-    function leave() { turn++; for (const m of list.slice()) gone(m); list = []; here = []; pal = null; due = Infinity; toss = null; busy = false; room = place = null; for (const k of Object.values(b)) h.hide(k, true); beside = null; }
+    function gone(m) { F().away(m); list = list.filter(k => k !== m); here = here.filter(k => k !== m); if (pal && pal.m === m) pal = null; if (toss && toss.m === m) toss = null; if (feast && feast.m === m) feast = null; }
+    function leave() { turn++; for (const m of list.slice()) gone(m); list = []; here = []; pal = null; due = Infinity; toss = feast = null; busy = false; room = place = null; for (const k of Object.values(b)) h.hide(k, true); beside = null; }
 
     // ==================== where ====================
     const others = m => [...((h.cats() && h.cats().here) || []), ...(h.mates().here || []), ...(world.folk || []), ...list].filter(c => c !== m);
@@ -110,6 +112,20 @@
     }
     // It has been stroked, or has had a treat: it does not walk off at once.
     function stays(m) { if (m.leaves || (pal && pal.m === m) || dist(m, me) > 3 || m.y > 0.05) return; F().plan(m, 'meet', [{ turn: toMe(m) }, { rest: 'sit', for: 9, look }, { rest: 'loaf', for: 12 }]); }
+    // Something to eat, and on the grass: it does not have to be asked twice.
+    function picnic(p) {
+      const f = F(); if (!p || !room || room.kind !== 'garden') { if (feast) { const { m } = feast; feast = null; if (m.body && m.doing === 'feast') { f.drop(m); m.doing = 'life'; m.settled = true; } } return null; }
+      if (feast && (feast.n !== p.n || feast.m.leaves)) feast = null;
+      if (!feast) {
+        const m = here.filter(k => k.knows !== 'new' && !k.meal && !k.pet && !k.body.busy && k.y < 0.05).sort((a, b) => dist(a, me) - dist(b, me))[0]; if (!m) return null; feast = { m, n: p.n, at: p.at, mid: p.mid, there: false }; m.greeted = true;
+        f.plan(m, 'feast', [{ rest: 'stand', for: 0.4, look }, { run: () => voice(m, 'trill') }, { go: p.at, pace: 1.7 }]);
+      }
+      return feast.there ? feast.m.known.id : null;
+    }
+    function eats(m) {
+      const f = F(), { at, mid } = feast, food = () => ({ x: mid.x, y: 0.2, z: mid.z }); if (dist(m, at) > 0.25) { f.plan(m, 'feast', [{ go: at, pace: 1.2 }]); if (m.lost > 1 || (feast.tries = (feast.tries || 0) + 1) > 6) { feast = null; m.doing = 'life'; } return; }
+      const first = !feast.there, r = Math.random(); feast.there = true; feast.tries = 0; f.plan(m, 'feast', [{ turn: at.yaw }, ...(first ? [{ run: () => { m.body.mood(m.knows === 'friend' ? 'love' : 'glad'); f.notice(me, m, 3); } }, { rest: 'sit', for: 5, look: food }] : r < 0.35 ? [{ rest: 'sit', for: 2.5, look }, { rest: 'eat', for: 3.4 }, { run: () => m.body.mood('love') }, { rest: 'sit', for: 5, look }] : r < 0.5 ? [{ play: 'sniff', at: food }, { rest: 'sit', for: 5, look: food }] : r < 0.8 ? [{ rest: 'sit', for: 7, look: Math.random() < 0.5 ? food : look }] : [{ rest: 'loaf', for: 14 }])]);
+    }
     // Later on, while I stay: it comes and sits with me for a while.
     function visit(m) { const f = F(); m.again = 60 + Math.random() * 60; f.plan(m, 'meet', [{ go: () => f.beside(m, me, 0.76), pace: 1.0 }, { turn: toMe(m) }, { run: () => { m.body.mood(any(['glad', 'love', 'curious'])); f.notice(me, m, 2.5); } }, ...(me.seat || me.art || m.knows !== 'friend' ? [] : [{ play: 'rub', at: look }]), { rest: 'sit', for: 8, look }, { rest: 'loaf', for: 9 }]); }
     function think(m, dt) {
@@ -118,6 +134,7 @@
       if (m.lost > 2.5) { m.lost = 0; f.drop(m); b.rest('stand'); }
       if (m.waits > 0) { m.waits -= dt; b.rest('sit'); b.look(me.x, 0.7, me.z); m.v = 0; return; }                    // (I am on my way to it: it waits for me)
       if (pal && pal.m === m) { if (m.steps.length) f.carryOut(m, dt); else b.rest('sit'); return; }
+      if (feast && feast.m === m) { if (m.steps.length) f.carryOut(m, dt); else eats(m); return; }
       // Nobody has to walk round it.
       const next = m.steps[0], rests = next && next.rest, close = rests && (actors.people.find(p => p.walking && dist(p, m) < 0.42) || (world.folk || []).find(p => dist(p, m) < 0.42) || (m.doing === 'life' && others(m).find(c => dist(c, m) < 0.3))); if (close) { f.plan(m, 'life', [{ go: f.beside(m, close, 0.95, false), pace: 1.4 }, { rest: 'sit', for: 5 }]); return; }
       // I have walked on: it does not go through with it. Has it not been with me yet, it will come another time.
@@ -242,7 +259,7 @@
     function tap(m) { if (!m || !list.includes(m)) return false; if (me.petting && me.petting.cat === m) return true; if (dist(m, me) < STAYS && !me.walking) card(m); else stroke(m); return true; }
 
     return {
-      enter, leave, update, tap, offer, near, treat, home, keep, get here() { return here; }, get busy() { return here.some(m => (m.v > 0.05 && dist(m, me) < 7) || m.body.busy || !!m.meal || !!m.pet) || list.some(m => m.pop < 1); },
+      enter, leave, update, tap, offer, near, treat, home, keep, picnic, get here() { return here; }, get busy() { return here.some(m => (m.v > 0.05 && dist(m, me) < 7) || m.body.busy || !!m.meal || !!m.pet) || list.some(m => m.pop < 1); },
       still: () => here.map(m => { const a = m.body.at; return { kind: m.kind, pose: m.body.still === 'held' ? 'stand' : m.body.still, x: a.x, y: a.y, z: a.z, yaw: a.yaw, wear: { ...m.wear } }; }),
       get debug() { return H.isLocal ? { list, get pal() { return pal; }, meet, visit, card, place, deal, together, out, free, soon() { due = clock; } } : null; },
     };

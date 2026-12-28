@@ -18,7 +18,7 @@
 //   body.rest('beside')            curled up against another cat that does the same: where that one lies (it, seen from this one, is where this one is, seen from it) says
 //   Hall.catBody.beside(a, b) -> { x, z, yaw }     in the frame of the first (at = { x: x·cos yaw + z·sin yaw, z: z·cos yaw - x·sin yaw } further on, its yaw + yaw); a, b: a
 //                                  kind, or { kind, wear }. body.state is 'curl', body.still 'beside'. Now and then a paw comes to lie on the other one
-//   body.carry('flower' | 'ball' | 'fish' | 'gift' | 'fruit1' … 'fruit3' | null)      what it has in its mouth while it walks about
+//   body.carry('flower' | 'ball' | 'fish' | 'gift' | 'sandwich' | 'fruit1' … 'fruit3' | null)      what it has in its mouth while it walks about
 //   body.brings = 'fruit2'         what it lays down in its next 'bring' instead of a flower; 'none': it is not there any more. For that one time
 //   'tails' 'tap' 'pat' 'wiggle'   with another cat (js/hall-cat-pals.js): side by side, tails swaying · one paw at what lies before it · both paws, one after the other ·
 //                                  low, before it dashes off. body.play(key, to, side): -1 or 1, which paw, or which way it leans; without it as it comes
@@ -945,6 +945,8 @@
     ball(s) { s.ball(0, 0, 0, 0.036, 0.036, 0.036, 0xf58f84, { seg: 14, paint: (x, y, z) => (Math.abs(y + x * 0.4) < 0.22 ? 0xfff3dd : 0xf07f76) }); },
     fish(s) { s.ball(0, 0, 0, 0.050, 0.024, 0.016, 0x8fc7de, { seg: 12 }); s.cone(-0.058, 0, 0, 0.024, 0.034, 0x6fb0cc, { seg: 4, rz: -PI / 2, scale: [1, 1, 0.5] }); s.ball(0.030, 0.007, -0.013, 0.005, 0.005, 0.004, INK, { seg: 6 }); },
     gift(s) { s.box(0, 0, 0, 0.066, 0.054, 0.066, 0xffd3c4); s.box(0, 0.001, 0, 0.014, 0.056, 0.068, 0xf58f84); s.box(0, 0.001, 0, 0.068, 0.056, 0.014, 0xf58f84); for (const q of [-1, 1]) s.ball(q * 0.014, 0.036, 0, 0.015, 0.010, 0.009, 0xf58f84, { seg: 8, rz: q * 0.5 }); },
+    // Off a picnic's mat (js/hall-cat.js): two slices, and what sticks out between them.
+    sandwich(s) { for (const [z, h, c, k] of [[-0.017, 0.012, 0xffeccb, 1], [-0.006, 0.005, 0x9ad07c, 1.08], [0.002, 0.005, 0xffd45c, 1.02], [0.010, 0.012, 0xffeccb, 1]]) s.cone(0, 0, z, 0.048 * k, h, c, { seg: 3, rx: PI / 2 }); },
     // The end of a thread, looped round its right ear and hanging down beside its cheek; measured from the middle of its head.
     yarn(s) { for (const [y, r, a] of [[0.112, 0.034, 0.30], [0.124, 0.030, -0.15]]) s.ring(0.092, y, 0.004, r, 0.0062, a > 0 ? 0xf2a0a4 : 0xe88990, { seg: 16, tube: 5, rz: -0.42 + a * 0.4, rx: a }); s.tube([[0.122, 0.104, -0.014], [0.150, 0.070, -0.050], [0.146, 0.012, -0.074], [0.128, -0.050, -0.070], [0.140, -0.100, -0.082], [0.122, -0.140, -0.098], [0.096, -0.128, -0.108], [0.104, -0.106, -0.102]], 0.0058, 0xf2a0a4, { seg: 5, along: 26 }); },
     // Picture fruits (js/hall-garden-fruits.js), by their stems.

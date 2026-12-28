@@ -42,7 +42,7 @@
 // Hall.gardenLand.building(…)   the same as build, bit by bit: a generator that rests between two of its steps and returns land in the end
 //      For a photo (room.drawn, js/hall-world.js) the plan has the artists, the tree of Christmas and the pads it had then, and
 //      nothing is written on the signs under the trees
-// Hall.gardenLand.catLand(zone) -> { spots, way, clear, played, stands }     where the cats that live out of doors may be (js/hall-cat.js); from
+// Hall.gardenLand.catLand(zone) -> { spots, way, clear, played, stands, lies }     where the cats that live out of doors may be (js/hall-cat.js); from
 //      the ground plan alone, the same for everybody, also of a zone one is not in; worked out when it is first asked for
 //   spots                    [{ x, z, yaw, kind, sun, open, look, seat, top }]   kind 'bench': seat is one of the plan's seats, x and z the floor before it ·
 //                            'look': there is something to see at look { x, y, z, what } · 'path': by the wayside · 'grass'. sun: no crown will ever be
@@ -52,6 +52,7 @@
 //   clear(a, b)              nothing stands or grows between the two, and no pad lies there
 //   played({ x, z }, r)      that is on a pad (gardenPlan.PADS), or within r metres of its rim: no place for a cat to stop
 //   stands(x, z)             somebody as large as a visitor can stay there for a while and is in nobody's way (js/hall-folk.js)
+//   lies(x, z, r)            grass where nothing is, grows or can be planted within r metres, off the paths and the pads: a mat fits there (js/hall-picnic.js)
 // Hall.gardenLand.workshop(settings)     whether the little workshop stands in the garden (js/hall-workshop-plan.js; gardenPlan.SHOP): said once, before anybody asks
 //      for a catLand, since cats and people walk round it. The plan has it by its settings: p.shop; land.shop is its tent (js/hall-workshop-tent.js), or null
 // Hall.gardenLand.glimpse(tools, item, lit, plain)   the garden as seen through its gate in
@@ -283,7 +284,9 @@
     for (const [name, gap, from, to] of [['path', 2.6, 0, 0.62], ['grass', 2.4, 0.5, 3.6]]) for (const q of list) if (walks(q.x, q.z) && !near(spots, q.x, q.z, gap) && (q.off ??= offPath(q.x, q.z)) >= from && q.off < to) add(q.x, q.z, name, null, heading(q.x, q.z, q.x * 0.3, q.z * 0.3));
     // Whether somebody as large as a visitor may stand there for a while and be in nobody's way.
     const stands = (x, z) => fits(x, z) && walks(x, z) && free(x, z, H.BODY_R);
-    return (land.cats = { spots, way, clear, played, stands });
+    // Whether something flat can lie there (js/hall-picnic.js): on grass, r metres from all that is or can be there, and from paths and beds.
+    const gifts = town && H.commons ? H.commons.SPOTS : [], lies = (x, z, r = 0) => !(!town && inView(x, z)) && free(x, z, r) && !near(gates, x, z, 2.5) && !played({ x, z }, r + 0.1) && !near(gifts, x, z, r + 0.75) && !near(feet, x, z, r + 0.3) && offBed(x, z) > r + 0.04 && offPath(x, z) > r;
+    return (land.cats = { spots, way, clear, played, stands, lies });
   }
 
   // ---- what grows ----

@@ -111,7 +111,7 @@
 //                                turns the camera all the way round it. petting: { x, z } the cat I am stroking
 //                                or null; the camera comes up to the two of them meanwhile. along: the same for
 //                                somebody I am eating with; { x, z, gap, back }: for all who dance with me, gap metres across, and never
-//                                nearer than the visitor has the camera. keep: { x, y, z, top }
+//                                nearer than the visitor has the camera; high: from at least so steep above (rad). keep: { x, y, z, top }
 //                                a cat that is to be seen above the page's buttons, whose upper edge is top
 //                                css pixels down, or null
 //   world.turnTo(yaw, only)      glides the camera round until it looks along yaw. only: round, and nothing
@@ -131,6 +131,8 @@
 //   world.busy                   true while the room still moves by itself (camera glide, picture fading in)
 //   world.sky                    what the changing sky (js/hall-sky-plan.js) is like at this moment, or null where that is switched off.
 //                                The same object every frame: read it, do not keep it
+//   world.lights = [lamp, …] | null      more lamps that stand about out of doors for a while (js/hall-sky-lamps.js, set; a picnic's): the same array as long as they are the same
+//   world.carried = [lamp] | null        the one somebody of the village holds (js/hall-folk.js, set); not while world.folk is empty, for then they are not there to be seen
 //   world.update(dt), world.render(), world.resize(), world.dispose()
 //   world.photo                  for js/hall-backdrop.js alone: photos of all this, taken through another camera.
 //                                plan: the ground plan that stands · see(camera): what that camera is behind is left out, and nothing gives way,
@@ -1753,7 +1755,7 @@
       rig.dist = reduced ? rig.want : ease(rig.dist, rig.want, 0.4, dt); if (Math.abs(rig.dist - rig.want) < 0.004) rig.dist = rig.want;
       rig.seat = reduced ? +rig.sat : ease(rig.seat, rig.sat ? 1 : 0, 0.9, dt); rig.k = reduced ? (rig.close ? 1 : 0) : clamp(rig.k + (rig.close ? dt : -dt) / 0.7, 0, 1);
       if (me.petting) rig.cat = { x: me.petting.x, z: me.petting.z }; rig.pet = reduced ? +!!me.petting : ease(rig.pet, me.petting ? 1 : 0, 0.7, dt); if (rig.pet < 0.004) rig.pet = 0; else if (rig.pet > 0.996) rig.pet = 1;
-      if (me.along) rig.mate = { x: me.along.x, z: me.along.z, gap: me.along.gap, back: me.along.back }; rig.duo = reduced ? +!!me.along : ease(rig.duo, me.along ? 1 : 0, 0.7, dt); if (rig.duo < 0.004) rig.duo = 0; else if (rig.duo > 0.996) rig.duo = 1;
+      if (me.along) rig.mate = { x: me.along.x, z: me.along.z, gap: me.along.gap, back: me.along.back, high: me.along.high || 0 }; rig.duo = reduced ? +!!me.along : ease(rig.duo, me.along ? 1 : 0, 0.7, dt); if (rig.duo < 0.004) rig.duo = 0; else if (rig.duo > 0.996) rig.duo = 1;
 
       // Drawing back shows more and more of the room, from higher up, until it is all there.
       const from = wideFrom(b), wide = smooth((rig.dist - from) / Math.max(1, rig.max - from)), seat = rig.seat;
@@ -1763,7 +1765,7 @@
       if (rig.duo && rig.mate) {
         // Both of us, from head to foot and side by side, as large as the screen allows.
         const q = rig.duo * (1 - wide), gap = rig.mate.gap || Math.hypot(rig.mate.x - x, rig.mate.z - z), v = Math.tan(camera.fov * Math.PI / 360);
-        dist = lerp(dist, clamp(Math.max((gap / 2 + TABLE.room) / (v * camera.aspect), 1.5 / v * (high > 480 ? 0.95 : 1.1), rig.mate.back ? Math.min(dist, 7.4) : 0), 2.6, rig.mate.back ? 7.4 : 6.2), q); y = lerp(y, TABLE.y, q); x += (rig.mate.x - x) * 0.5 * q; z += (rig.mate.z - z) * 0.5 * q;
+        dist = lerp(dist, clamp(Math.max((gap / 2 + TABLE.room) / (v * camera.aspect), 1.5 / v * (high > 480 ? 0.95 : 1.1), rig.mate.back ? Math.min(dist, 7.4) : 0), 2.6, rig.mate.back ? 7.4 : 6.2), q); y = lerp(y, TABLE.y, q); x += (rig.mate.x - x) * 0.5 * q; z += (rig.mate.z - z) * 0.5 * q; if (rig.mate.high > pitch) pitch = lerp(pitch, rig.mate.high, q);
       }
       if (rig.k > 0) {
         // Before the doll's face, for the wardrobe: the whole doll in the part of the screen the sheet leaves free.
@@ -1997,8 +1999,8 @@
     // All the lamps there are, whenever other houses have been built, other things stand in the yards (those come late, one after the
     // other) or the hall's front has come or gone, with the lamps in its arches (land.lampsNo).
     function lampsOf(sky, land, homes, tree, yards) {
-      const mine = yards && yards.lamps ? yards.lamps() : null, now = [mine, homes && homes.lampsNo, land && land.lampsNo]; if (sky.told && now.every((v, i) => v === sky.told[i])) return;
-      sky.told = now; sky.lamps.set([land, homes, tree].flatMap(o => (o && o.lamps && o.lamps()) || []).concat(mine || []));
+      const mine = yards && yards.lamps ? yards.lamps() : null, held = world.folk && world.folk.length ? world.carried || null : null, now = [mine, homes && homes.lampsNo, land && land.lampsNo, world.lights, held]; if (sky.told && now.every((v, i) => v === sky.told[i])) return;
+      sky.told = now; sky.lamps.set([land, homes, tree].flatMap(o => (o && o.lamps && o.lamps()) || []).concat(mine || [], world.lights || [], held || []));
     }
     const laid = [1, 1, 1];                         // the colour that is laid over it just now
     function changeSky(dt) {

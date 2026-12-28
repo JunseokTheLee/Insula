@@ -21,6 +21,7 @@
 //   Hall.dori     hall-dori.js        the stone figure that stands somewhere else every day and is never seen moving
 //   Hall.folkPlan hall-folk-plan.js  the people who live here: the agreement on Hall.folk (what they do all day), .folkBody,
 //                                    .folkLines, .folkTalk and .folkData (hall-folk*.js)
+//   Hall.picnic   hall-picnic.js     a picnic on the grass: the mat, who sits at it, and the cats that come (hall-picnic-plan.js)
 //   Hall.talePlan hall-tale-plan.js  neighbours' cats, tales in two halves, small favours: the agreement on .neighbours,
 //                                    .neighbourData, .taleData, .folkTales and .folkFavours
 //   Hall.workshopPlan hall-workshop-plan.js  the little workshop in the garden and Bopul: the agreement on .workshop,
