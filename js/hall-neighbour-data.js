@@ -30,7 +30,7 @@
 //   take(folk, key, what) -> { ok }  I have said yes. what: a word (a colour) or null. Known here at once
 //   drop() -> Promise                "next time": also when none has been taken. Nobody asks again today
 //   did() -> Promise                 it has been done. The database takes it once MIN seconds have gone by: that is waited for here, and only then does favour say done
-//   thanks(folk) -> { ok, gift: { fruits } | { treat } | null, left }      it is over then, also with ok: false (thank me all the same). gift null: a guest, or today's have been
+//   thanks(folk) -> { ok, gift: { fruits } | { treat } | null, have, left }    it is over then, also with ok: false (thank me all the same). gift null: a guest, or today's have been
 //        given. Fruits are counted in Hall.fruits already; a treat: h.took(treat, left) puts it into the bag. Twice is once: the same answer, nothing more
 //   got(from, data, settings)        for js/hall-folk-data.js ('mind', 'guest') and js/hall-cat-data.js ('back') only
 //   GUESTS: favours out of this browser alone (localStorage weavo.favour), no tales, no presents, no request at all.
@@ -172,11 +172,11 @@
   function toGift(g) { const i = g && typeof g.treat === 'string' ? window.hallItem(g.treat) : null, n = whole(g && g.fruits, 0); return n ? { fruits: n } : i && i.slot === 'cat' ? { treat: i.key } : null; }
   let thanking = null;
   function thanks(folk) {
-    if (thanking) return thanking; const no = { ok: false, gift: null, left: null }, k = now(), f = wish(); if (!f || f.folk !== folk || !f.ready) return Promise.resolve(no);
-    const over = () => { k.mine = true; k.favour = null; put(k); }; if (k.guest) { over(); return Promise.resolve({ ok: true, gift: null, left: null }); }
+    if (thanking) return thanking; const no = { ok: false, gift: null, have: null, left: null }, k = now(), f = wish(); if (!f || f.folk !== folk || !f.ready) return Promise.resolve(no);
+    const over = () => { k.mine = true; k.favour = null; put(k); }; if (k.guest) { over(); return Promise.resolve({ ok: true, gift: null, have: null, left: null }); }
     thanking = next(async () => {
       const { data: d } = await twice('favour_thanks', { p_folk: folk }); if (now() === k && k.favour === f) over(); if (!d || d.ok !== true) return no;
-      const have = whole(d.have, null); if (have != null && H.fruits && H.fruits.set) H.fruits.set(have); return { ok: true, gift: toGift(d.gift), left: whole(d.left, null) };
+      const have = whole(d.have, null); if (have != null && H.fruits && H.fruits.set) H.fruits.set(have); return { ok: true, gift: toGift(d.gift), have, left: whole(d.left, null) };
     }).catch(() => no).then(r => { thanking = null; return r; }); return thanking;
   }
   H.taleData = {
