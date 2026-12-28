@@ -2,14 +2,15 @@
 // village say when they ask a small favour (2026-12-28), Korean and English side
 // by side. The agreement is js/hall-tale-plan.js; what may never be said is in
 // js/hall-folk-lines.js and holds here as well. Needs hall-core.js,
-// hall-folk-plan.js, hall-tale-plan.js, hall-folk-lines.js (Korean particles).
+// hall-folk-plan.js, hall-tale-plan.js, hall-folk-lines.js (Korean particles), and
+// hall-folk-tales2.js before it: Sopo, Byeol, Mulgyeol, Dori, and picnics.
 //
 //   TALES   [{ key, folk, likes, work, cat, rest, whole, do }]      cat, rest, whole: [ko, en] · likes: a nature, place or sky of js/hall-cat-ways.js, or null
 //           · work: it speaks of a picture ({work}), so one has to be drawn with it · do: how they look telling it (folk.once)
 //   of(key) -> tale | null
 //   begin({ ways, seen, works, seed, settings }) -> { key, folk, work } | null      draws the next one: three times as often what is like the cat (ways: Cat.ways),
 //           never one of seen (keys, the latest last) until all of them have been. works: [Work or id] of the pictures there are to choose from;
-//           without any there are only the tales without a picture. work: the id, or null. seed: 0 … 1. settings: without them, or while the workshop is off, none of Bopul's
+//           without any there are only the tales without a picture. work: the id, or null. seed: 0 … 1. settings: without them, or while the workshop is off, none of Bopul's; the same with those of js/hall-picnic-plan.js: the other four (more), picnics (on)
 //   say(key, part, { cat, title }) -> text | null      part: 'cat' | 'rest' | 'whole'; cat: its name as it is read out; title: of the picture. null: a word is missing
 //
 //   FAVOURS   [{ key, folk, ask, yes, no, done, do, glad }]      ask … done: [ko, en] · do, glad: how they look asking, and when it has been done
@@ -298,18 +299,19 @@
   const YES = ['좋아요', 'Gladly'], NO = ['다음에요', 'Another time'], THANKS = ['고마워요!', 'Thank you!'];
 
   const ko = () => window.CURRENT_LANG === 'ko', word = pair => (pair ? pair[ko() ? 0 : 1] : ''), fill = (t, v) => H.folkLines.fill(t, v), titled = t => { const s = String(t || '').trim(); return !s ? null : ko() ? `‘${s}’` : `“${s}”`; };
-  const TALES = Object.freeze(Object.entries({ yeobaek: YEOBAEK, saesun: SAESUN, salgu: SALGU, bopul: BOPUL }).flatMap(([folk, rows]) => rows.map(([key, likes, work, how, cat, rest, whole]) => Object.freeze({ key, folk, likes, work, cat, rest, whole, do: how })))), byKey = new Map(TALES.map(t => [t.key, t]));
-  const FAVOURS = Object.freeze(Object.entries(ASKED).flatMap(([folk, rows]) => rows.map(([key, how, glad, ask, yes, no, done]) => Object.freeze({ key, folk, ask, yes, no, done, do: how, glad }))));
+  const MORE = H.folkTaleWords || {}, told = (all, when) => Object.entries(all || {}).flatMap(([folk, rows]) => rows.map(([key, likes, work, how, cat, rest, whole]) => Object.freeze({ key, folk, likes, work, cat, rest, whole, do: how, when })));        // when: 'shop' 'more' 'picnic', what has to be switched on for it
+  const TALES = Object.freeze([...told({ yeobaek: YEOBAEK, saesun: SAESUN, salgu: SALGU }, null), ...told({ bopul: BOPUL }, 'shop'), ...told(MORE.TALES, 'more'), ...told(MORE.PICNIC, 'picnic')]), byKey = new Map(TALES.map(t => [t.key, t]));
+  const FAVOURS = Object.freeze(Object.entries({ ...ASKED, ...MORE.ASKED }).flatMap(([folk, rows]) => rows.map(([key, how, glad, ask, yes, no, done]) => Object.freeze({ key, folk, ask, yes, no, done, do: how, glad }))));
   const of = key => byKey.get(key) || null;
 
   function begin({ ways, seen, works, seed, settings } = {}) {
     const roll = H.util.rng(Math.floor((seed == null ? Math.random() : Number(seed) || 0) * 4294967295) || 1), has = new Set(ways ? [ways.nature, ways.place, ways.sky] : []), pictures = works || [];
-    const W = H.workshopPlan, shop = !!W && W.on(settings), old = (seen || []).filter(k => byKey.has(k)), can = TALES.filter(t => (!t.work || pictures.length) && (shop || t.folk !== 'bopul'));
+    const W = H.workshopPlan, K = H.picnicPlan, on = { shop: !!W && W.on(settings), more: !!K && K.more(settings), picnic: !!K && K.on(settings) }, old = (seen || []).filter(k => byKey.has(k)), can = TALES.filter(t => (!t.work || pictures.length) && (!t.when || on[t.when]));
     let list = can.filter(t => !old.includes(t.key)); if (!list.length) { const late = old.slice(-Math.floor(can.length / 2)); list = can.filter(t => !late.includes(t.key)); }       // all of them told: one of long ago
     const share = t => (t.likes && has.has(t.likes) ? 3 : 1); let at = roll() * list.reduce((n, t) => n + share(t), 0), tale = list[list.length - 1]; for (const t of list) { at -= share(t); if (at < 0) { tale = t; break; } }
     const w = tale.work ? pictures[Math.floor(roll() * pictures.length)] : null; return { key: tale.key, folk: tale.folk, work: w == null ? null : typeof w === 'object' ? w.id : w };
   }
   function say(key, part, { cat, title } = {}) { const t = of(key); return t && ['cat', 'rest', 'whole'].includes(part) ? fill(word(t[part]), { cat: cat || null, work: titled(title) }) : null; }
   const text = (pair, { color, cat } = {}) => fill(word(pair), { color: word(COLOURS[color]) || null, cat: cat || null });
-  H.folkTales = Object.freeze({ TALES, FAVOURS, COLOURS: Object.freeze(COLOURS), GIFTS, NOTICE, HINT, YES, NO, THANKS, of, begin, say, text, word, favour: (folk, key) => FAVOURS.find(f => f.folk === folk && f.key === key) || null });
+  H.folkTales = Object.freeze({ TALES, FAVOURS, COLOURS: Object.freeze(COLOURS), GIFTS: { ...GIFTS, ...MORE.GIFTS }, NOTICE: { ...NOTICE, ...MORE.NOTICE }, HINT: { ...HINT, ...MORE.HINT }, YES, NO, THANKS, of, begin, say, text, word, favour: (folk, key) => FAVOURS.find(f => f.folk === folk && f.key === key) || null });
 })(window.Hall = window.Hall || {});

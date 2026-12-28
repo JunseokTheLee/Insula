@@ -232,7 +232,7 @@ const T = {
   feel_looking: '구경하고 있어요', feel_lost: '그림에 푹 빠졌어요', feel_resting: '쉬고 있어요', feel_hungry: '배고파요', feel_sleepy: '졸려요', feel_together: '같이 걸어요', feel_first: '처음 왔어요', feel_bye: '또 만나요',
   hallHintJump: '내 캐릭터를 톡 누르면 폴짝 뛰어요', hallHintJumpKey: '스페이스를 누르면 폴짝 뛰어요', jumpHelp: '점프', jumpHelpText: '스페이스를 누르거나 내 캐릭터를 톡 누르면 폴짝 뛰어요.',
   // Talking with the people of the village (js/hall-folk-talk.js; {name:와과}: js/hall-folk-lines.js, fill):
-  folkTalk: '이야기하기', folkTalkTo: '{name:와과} 이야기하기', folkMore: '하나 더', folkBye: '또 봐요', folkSee: '{title} 크게 보기', folkTaleKept: '이제 {cat:이} 카드에 이야기가 다 모였어요', folkFruits: '그림열매 {n}개',
+  folkTalk: '이야기하기', folkTalkTo: '{name:와과} 이야기하기', folkMore: '하나 더', folkSilent: '(아무 말이 없어요)', folkBye: '또 봐요', folkSee: '{title} 크게 보기', folkTaleKept: '이제 {cat:이} 카드에 이야기가 다 모였어요', folkFruits: '그림열매 {n}개',
   // Dancing (js/hall-dance.js):
   danceGo: '춤추기', danceStop: '그만 추기', danceJoin: '같이 춤추기', danceThis: '{dance} 춤 추기', dance_sway: '살랑', dance_hop: '콩콩', dance_cheer: '번쩍', dance_spin: '빙글',
   danceOn: '걸어 나가면 춤이 끝나요', danceTogether: '같이 춤춰요! 걸어 나가면 끝나요', danceSeat: '일어서면 춤출 수 있어요', danceBusy: '하던 일을 마치면 춤출 수 있어요', danceHelp: '춤추기', danceHelpText: '표현하기 창에서 춤을 골라요. 누가 곁에서 춤추고 있으면 “같이 춤추기”를 눌러 같은 박자로 함께 출 수 있어요.',

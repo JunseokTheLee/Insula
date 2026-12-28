@@ -15,6 +15,7 @@
 }
 .hallfk.on .hallfk-card{transform:translate3d(0,0,0);}
 .hallfk[data-who="saesun"] .hallfk-card{--who:var(--h-mint);} .hallfk[data-who="yeobaek"] .hallfk-card{--who:#cfe3f3;} .hallfk[data-who="salgu"] .hallfk-card{--who:#ffcfae;} .hallfk[data-who="bopul"] .hallfk-card{--who:var(--h-lilac);}
+.hallfk[data-who="sopo"] .hallfk-card{--who:#ffb9ad;} .hallfk[data-who="byeol"] .hallfk-card{--who:#c3cbef;} .hallfk[data-who="mulgyeol"] .hallfk-card{--who:#a9dcd6;} .hallfk[data-who="dori"] .hallfk-card{--who:#d5cdc3;}
 .hallfk-head{display:flex;align-items:center;gap:9px;flex:none;}
 .hallfk-head h2{flex:1;min-width:0;font-size:21px;line-height:1.2;}
 .hallfk-job{--font:var(--h-cute);flex:none;padding:4px 12px 3px;border-radius:999px;background:var(--who);font-size:14.5px;line-height:1.3;}
@@ -23,7 +24,7 @@
 /* (With large lettering the words scroll, never the buttons. The room at the top is for the tape on the picture.) */
 .hallfk-body{display:flex;flex-direction:column;gap:9px;flex:0 1 auto;min-height:0;margin:-9px -4px 0 0;padding:9px 4px 5px 0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e2c79b transparent;}
 .hallfk-main{display:flex;align-items:flex-start;gap:14px;flex:none;}
-.hallfk-line{flex:1 1 0;min-width:0;min-height:3.1em;font-size:17.5px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty;-webkit-user-select:text;user-select:text;}
+.hallfk-line{position:relative;flex:1 1 0;min-width:0;min-height:3.1em;font-size:17.5px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty;-webkit-user-select:text;user-select:text;}
 .hallfk-pic.play-mount{--mat:6px;flex:none;width:96px;margin:6px 2px 3px 0;border:0;cursor:pointer;touch-action:manipulation;} .hallfk-pic img{display:block;width:100%;max-height:110px;object-fit:contain;border-radius:3px;}
 .hallfk-pic:active{transform:translateY(2px);} .hallfk-pic:focus-visible{outline:3px solid var(--h-coral);outline-offset:3px;}
 /* My cat's half, once more; that the tale is whole now; what it gives me. */
