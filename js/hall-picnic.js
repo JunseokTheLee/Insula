@@ -78,7 +78,7 @@
 
     // ==================== the mats ====================
     function lay({ n, x, z, yaw, by, age = 0, k = 0 }) {
-      const m = { n, x, z, yaw, by, seats: [null, null, null, null], at: Date.now() - age * 1000, k, stage: 'spread', empty: 0, grace: ALONE, asked: false, bites: 0, beat: 0, model: null, view: null };
+      const m = { n, x, z, yaw, by, seats: [null, null, null, null], at: Date.now() - age * 1000, k, stage: 'spread', empty: 0, grace: ALONE, asked: false, peeped: 0, beat: 0, model: null, view: null };
       try { m.model = H.picnicThings ? H.picnicThings.mat(THREE, n) : null; } catch (e) { console.error('hall picnic mat error:', e); }
       if (m.model) { m.model.root.position.set(x, 0, z); m.model.root.rotation.y = yaw; m.model.open(k); root.add(m.model.root); }
       m.view = { n, x, z, yaw, w: W, d: D, by, mine: by === self(), seats: [null, null, null, null], stage: 'spread', since: m.at }; mats.push(m); tell(); return m;
@@ -193,6 +193,11 @@
     const U = H.ui, button = U.button({ cls: 'h-btn mint', icon: 'sit', text: tr('picnicSit') }, h.sure(() => { if (beside) join(beside); })); button.id = 'hallPicnic'; button.dataset.slot = 'picnic'; button.hidden = true; h.row.append(button); let beside = null;
     const nearby = () => (!mats.length || job || me.seat || mine() || !h.member() ? null : mats.filter(m => m.stage === 'open' && m.sure && dist(m, me) < NEAR[button.hidden ? 0 : 1] && m.seats.some(s => !s)).sort((a, b) => dist(a, me) - dist(b, me))[0] || null), wants = () => !!nearby();
     function offer(left) { beside = left > 0 ? nearby() : null; h.hide(button, !beside); return beside ? 1 : 0; }
+    // Whoever sits down between the camera and the mat is all one sees of it: then round, from over one of its corners. Never against a hand that has just turned it.
+    function peep(m) {
+      if (clock < m.peeped || world.hand < 1.5 || h.anyOpen() || h.gazing()) return; m.peeped = clock + 2.5; const cam = heading(m.x, m.z, world.camera.position.x, world.camera.position.z), sit = m.seats.map((s, i) => (sits(s) ? seat(m, i) : null)).filter(Boolean);
+      if (sit.some(s => Math.abs(turnTo(heading(m.x, m.z, s.x, s.z), cam)) < 0.45)) world.across(me, m, null, sit.filter(s => dist(s, me) > 0.3));
+    }
     // What there is to see at mine: each once, one after the other, and only while nothing else is going on.
     function remark(m) {
       if (clock - spoke < 9 || !h.quiet() || h.anyOpen()) return; const told = m.told || (m.told = new Set()), C = h.cats(), g = (C && C.atPicnic && C.atPicnic(m.n)) || {}, own = h.mates().mine, k = own && guests.get(own), N = H.catPlan, called = own && own.cat && own.cat.name && N.name(own.cat.name), tell1 = (key, name) => { told.add(key); spoke = clock; say(tr(key, { name }), 5); };
@@ -213,7 +218,7 @@
       for (const m of [...mats]) {
         const to = m.stage === 'fold' ? 0 : m.sure ? 1 : 0.45, was = m.k; m.k = h.reduced ? to : to > m.k ? Math.min(to, m.k + dt / SPREAD) : Math.max(to, m.k - dt / FOLD); if (m.model) { if (m.k !== was) m.model.open(m.k); m.model.update(dt, now / 1000, sky); }
         if (m.stage === 'fold') { if (m.k <= 0) drop(m); continue; } if (m.stage === 'spread' && m.k >= 1) { m.stage = 'open'; tell(); } if (!m.sure) continue;
-        const any = check(m, dt), coming = !!job && job.m === m; m.empty = any || coming ? 0 : m.empty + dt; if (m.empty > m.grace || now - m.at > P.LONGEST * 1000) { if (m === mine()) say(tr('picnicRolled'), 5); fold(m); continue; } if (any) { m.grace = ALONE; if (m.stage === 'open') { eat(m, now); if (m === mine()) remark(m); } }
+        const any = check(m, dt), coming = !!job && job.m === m; m.empty = any || coming ? 0 : m.empty + dt; if (m.empty > m.grace || now - m.at > P.LONGEST * 1000) { if (m === mine()) say(tr('picnicRolled'), 5); fold(m); continue; } if (any) { m.grace = ALONE; if (m.stage === 'open') { eat(m, now); if (m === mine()) { remark(m); peep(m); } } }
       }
       catsHere(); neighbour(dt); lamps();
     }
