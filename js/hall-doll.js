@@ -105,6 +105,10 @@
 //   doll.height()    metres from the floor to the top of whatever is on its head, standing
 //                    (on a bench the caller adds how much higher it sits)
 //   doll.dispose()
+// Hall.doll.create({ THREE, by }) -> doll       for the people of the village alone (js/hall-folk-body.js): this very doll, with
+//                    by.start(o)      once, before anything is drawn: its bones, and what it takes to sew clothes of their own onto them (dress)
+//                    by.pose(P, HAND, m, dt)      every frame, before the gestures: whatever else they are doing with their body. m: how they move
+//                    by.reach(reach)  once the body is in its place: hands that belong somewhere in the room · by.after()  everything is
 // Hall.doll.create({ THREE, fine, posed: true }) -> doll       one that stands as still as a photograph, for the
 //                    polaroids of an atelier (hall-atelier-still.js): the same for everybody, every time. Of the
 //                    above it has setLook (at once), setPaint, update and dispose; and
@@ -1089,7 +1093,7 @@
     return s[0];
   }
 
-  function make({ THREE, posing = false, fine = false, posed = false }) {
+  function make({ THREE, posing = false, fine = false, posed = false, by = null }) {
     const sewn = { value: null }, cloth = H.patches ? H.patches.cloth(THREE, sewn, fine || posing) : { set: async () => {}, update() {}, dispose() {} }; let ready = Promise.resolve();
     const K = common(THREE), dye = dyer(THREE), root = new THREE.Group(), rig = new THREE.Group(), bone = {};
     for (const n of NAMES) {
@@ -1414,6 +1418,7 @@
       if (sit) sitting(smooth(sit));
       if (knees || knelt) kneeling(dt);
       if (wanted || held) snack(dt);
+      if (by) by.pose(P, HAND, { walk, run, stride, sit: smooth(sit), knelt: smooth(knelt), t }, dt);
       gestures(dt); leaping(dt); clasped(dt); bucket(dt);
       if (tubby > 0.01) { hands(tubby * (0.35 + 0.3 * walk) * (1 - P.own), 0.42, 0.42, -0.02); P.tall += 0.6 * clamp(spring(belly, P.y * 2 + 0.05 * motion.speed, 130, 5, dt) - P.y * 2 - 0.05 * motion.speed, -0.12, 0.12) * tubby * (CALM ? 0.3 : 1); }
       const hop = sit < 1 ? Math.sin(Math.PI * sit) : 0;
@@ -1422,7 +1427,7 @@
       turning = ease(turning, to, 0.25, dt); look = ease(look, turning, 0.25, dt); P.look += look; P.tilt -= look * 0.10; P.turn += look * 0.14;
 
       snug = clamp(snug + (nestling ? dt : -dt) / 0.4, 0, 1); if (snug) cuddle(smooth(snug));
-      body(hop); face(); if (held) carry(); if (there) tote(); for (const g of acts) if (g.on) reach(g); if (tie.on) reach(tie); if (palm.on) reach(palm); limbs(); for (const g of acts) if (g.rain) g.rain.flow(rose(), g.t - g.from, g.until - g.from, smooth(g.fade)); trailing(dt); dye.update(dt); cloth.update(dt);
+      body(hop); face(); if (held) carry(); if (there) tote(); for (const g of acts) if (g.on) reach(g); if (tie.on) reach(tie); if (palm.on) reach(palm); if (by) by.reach(reach); limbs(); if (by) by.after(); for (const g of acts) if (g.rain) g.rain.flow(rose(), g.t - g.from, g.until - g.from, smooth(g.fade)); trailing(dt); dye.update(dt); cloth.update(dt);
       const glow = paint && paint.shine && !CALM && !watering ? dye.full : 0; shine.value.set(glow && Math.max(0, glow * 4 - 3), t % 600);
     }
 
@@ -1532,6 +1537,7 @@
       cape.rotation.set(-clamp(a, 0, 0.55), 0, clamp(side, -0.20, 0.20)); hem.rotation.set(-clamp(b, 0, 0.60), 0, clamp(side * 0.8, -0.16, 0.16));
     }
 
+    if (by) by.start({ bone, rig, root, fit, armBones, index: INDEX, rest: BONES, dress: parts => sew(THREE, parts).map(s => { const o = skinned(s.geometry, s.material); root.add(o); return o; }), can: { shape: () => K.can || (K.can = canGeometry(THREE)), HANDLE, ROSE } });
     setLook({}, true); update(0);
     return { doll, shadow, ready: () => ready };
   }
