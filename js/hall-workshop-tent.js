@@ -43,7 +43,7 @@
 
   // ==================== the workshop ====================
   // The awning: along v from its front edge over the ridge to the back. High in front, so that one sees whoever stands under it.
-  const HALF = 1.13, FRONT = -0.64, RIDGE = 0.08, BACK = 0.74, TOP = 1.70, EDGE = 1.52, REAR = 1.42, TABLE = { x: 0, z: -0.20, w: 0.66, d: 0.25, top: 0.44 };
+  const HALF = 1.13, FRONT = -0.64, RIDGE = 0.08, BACK = 0.74, TOP = 1.74, EDGE = 1.54, REAR = 1.56, TABLE = { x: 0, z: -0.20, w: 0.66, d: 0.25, top: 0.44 };
   function roof(u, v) {
     const x = (u * 2 - 1) * HALF, front = v < 0.5, q = front ? v * 2 : (v - 0.5) * 2, z = front ? lerp(FRONT, RIDGE, q) : lerp(RIDGE, BACK, q), y = front ? lerp(EDGE, TOP, q) : lerp(TOP, REAR, q);
     return [x, y - 0.030 * sin(PI * q) - 0.035 * sin(PI * u) * (front ? 1 - q * 0.6 : 0.4 + 0.6 * q), z];
@@ -66,7 +66,7 @@
       const under = v => { const p = roof((x / HALF + 1) / 2, v); return [x, p[1] - 0.030, p[2]]; }; for (const l of [[0.04, 0.27, 0.5], [0.5, 0.73, 0.96]]) rail(l.map(under), 0.016, DARK);
       for (const [z, y] of [[FRONT + 0.07, EDGE + 0.01], [BACK - 0.07, REAR + 0.01]]) k.ball(x, y, z, 0.036, 0.036, 0.036, 0xffd06a, { seg: 6 });
       // Black stones of the island hold it to the ground.
-      for (const [a, z, r] of [[0.05, FRONT + 0.10, 0.070], [-0.05, FRONT + 0.03, 0.050], [0.02, BACK - 0.06, 0.068]]) k.ball(x + s * a, r * 0.55, z, r * 1.15, r * 0.80, r, STONE, { seg: 7, ry: a * 30 });
+      for (const [a, z, r] of [[0.015, FRONT + 0.12, 0.066], [-0.06, FRONT + 0.04, 0.050], [0.01, BACK - 0.08, 0.066]]) k.ball(x + s * a, r * 0.55, z, r * 1.15, r * 0.80, r, STONE, { seg: 7, ry: a * 30 });
     }
     rail([0.02, 0.26, 0.5, 0.74, 0.98].map(u => { const p = roof(u, 0.5); return [p[0], p[1] - 0.030, p[2]]; }), 0.018, DARK);
     // The table: three boards, four legs, a rail between them.
@@ -148,7 +148,7 @@
       bits.instanceMatrix.needsUpdate = true;
     }
     const tent = {
-      root, table: { x: TABLE.x, z: TABLE.z, yaw: 0, top: TABLE.top }, keeper: { x: 0, z: 0.40, yaw: 0 }, guest: { x: 0, z: -0.95, yaw: PI }, work: { x: 0.02, y: TABLE.top + 0.01, z: TABLE.z + 0.02 },
+      root, table: { x: TABLE.x, z: TABLE.z, yaw: 0, top: TABLE.top }, keeper: { x: 0, z: 0.36, yaw: 0 }, guest: { x: 0, z: -0.95, yaw: PI }, work: { x: 0.02, y: TABLE.top + 0.01, z: TABLE.z + 0.02 },
       lamps: [{ id: 'workshop', x: LAMP[0], y: LAMP[1], z: LAMP[2], r: 1.9, halo: 0.55, color: 0xffd27a, flick: 0.2 }], triangles: geo.index.count / 3 + 2 + BITS * 12,
       update(dt, now, { night: dark = 0, making = false, away = false } = {}) {
         if (!reduced) time.value = (time.value + dt) % 3600; night.value = clamp(Number(dark) || 0, 0, 1); off = clamp(off + (away ? dt : -dt) / 0.3, 0, 1); gone.value = smooth(off) * 0.86;

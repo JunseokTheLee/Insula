@@ -257,7 +257,7 @@
   const LIVELY = { saesun: 1.15, yeobaek: 0.7, salgu: 1.2, bopul: 1.3 };
   const bench = c => clamp(c.at.z, -0.60, -0.54);
   // T: seconds a round takes. at: where to look for it if nobody said. kneel: on its knees meanwhile. eyes: false: they go their own way
-  Object.assign(STAND, { water: 0.78, prune: 0.66, weed: 0.50, whisper: 0.60, view: 1.35, straighten: 0.82, dust: 0.90, toy: 0.95, brush: 0.56, leaf: 0.60, sew: 0.58, wind: 0.58, paint: 0.58, hammer: 0.58, gather: 0.50 });
+  Object.assign(STAND, { water: 0.78, prune: 0.66, weed: 0.50, whisper: 0.60, view: 1.35, straighten: 0.82, dust: 0.90, toy: 0.95, brush: 0.56, leaf: 0.60, sew: 0.54, wind: 0.54, paint: 0.54, hammer: 0.54, gather: 0.50 });
   Object.assign(DO, {
     // Up with the can, a long drink, and a look at how it likes that.
     water: { T: 7.6, tool: 'can', at: [0, 0.2, -0.78], pose(c) {
