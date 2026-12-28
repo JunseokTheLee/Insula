@@ -93,7 +93,7 @@
     function begin(yard) {
       const s = Y.clean(yard), k = h.village().mine, m = actors.me; lot = V.LOTS[k.lot - 1]; can = !!h.garden().holding; if (h.garden().putDown) h.garden().putDown();
       planted = (h.garden().plants || []).map(p => p.plot - V.PLOT0 - (k.lot - 1) * V.EACH - 1).filter(n => n >= 0 && n < V.EACH);
-      work = { things: s.things, house: s.house, was: sign(s), sel: -1, tab: 'things', saving: false, by: me.id };
+      work = { things: s.things, house: s.house, was: sign(s), kept: s, sel: -1, tab: 'things', saving: false, by: me.id };
       const old = recall(); if (old) Object.assign(work, old); say(old ? tr('atelierResumed') : hint(), 4);
       actors.stop(); if (m.seat) actors.stand(); stage.classList.add('arranging'); hud.el.inert = false; hud.el.classList.add('on'); quiet(false); measure(); select(-1); fill(); tell(); paint(); h.hide(go, true); aside(true); play('pop'); hud.kinds[0].focus({ preventScroll: true });
       screen = true; h.pushScreen(() => { screen = false; if (work) finish(); });
@@ -122,6 +122,12 @@
     async function send(w) { try { return await D.save(w); } catch (e) { console.error('hall yard save error:', e); return { ok: false, reason: 'error' }; } }
     // Kept with the lots I know, and told to whoever is here.
     function saved(yard) { h.village().mineYard(Y.clean(yard)); }
+    // Saved in the middle of it, for something to be traded that has just been put away. "Cancel" takes back what comes after.
+    async function keepNow() {
+      const w = work, by = me.id; if (!w || w.saving) return false; const sent = meant(w); w.saving = true; const r = await send(sent); w.saving = false;
+      if (by !== me.id || !r.ok) return false; const y = Y.clean(r.yard || sent); saved(y); if (work !== w) return true;
+      w.kept = y; w.was = sign(w); forget(); paint(); return true;
+    }
     // Ended from outside. What has been done is saved on the way out; should that fail, the draft is still there next time.
     function finish() {
       settle(); if (work.by !== me.id) { end(); return; } if (!changed()) { forget(); end(); refresh(); return; }       // (signed in as somebody else meanwhile: this is not their yard)
@@ -193,6 +199,7 @@
     function things() {
       const out = [], keys = [...owned.keys()].reverse().filter(k => Y.may(k) && owned.get(k) > 0), box = keys.filter(k => left(k) > 0), away = keys.filter(k => left(k) <= 0 && (up.get(k) || 0) + (given.get(k) || 0) > 0).sort((a, b) => !!given.get(a) - !!given.get(b));
       if (canGet()) { const more = button({ cls: 'h-tile hallas-more', text: tr('atelierTrayMore') }, () => { play('pop'); openSheet({}); }); more.prepend(icon('plus')); more.dataset.key = 'more'; out.push(more); }
+      out.push(...trade());
       for (const k of box) out.push(tile(k, { n: left(k), label: left(k) > 1 ? tr('atelierShopHave', { n: left(k) }) : '' }, () => put(k)));
       if (!box.length && !work.things.length && !away.length) out.push(make('p', 'hallas-none', tr('yardNothing')));
       if (work.things.length) {
@@ -204,6 +211,11 @@
         for (const k of away) { const at = given.get(k) ? 'commonsUp' : 'yardUpstairs'; if (at !== last) out.push(word(tr(last = at))); const b = tile(k, { label: tr(at) }, () => { play('pop', 0.4); say(tr(at === 'commonsUp' ? 'commonsUpHow' : 'yardUpstairsHow', { name: named(k) }), 6); }); b.classList.add('hallyd-off'); out.push(b); }
       }
       return out;
+    }
+    // The way to give things back for half their price. (There with everything put up as well: the sheet says then what to do.)
+    function trade(kinds = null) {
+      if (!canGet() || !window.ATELIER_ITEMS.some(i => i.price && (kinds ? kinds.includes(i.kind) && owned.get(i.key) > 0 : Y.may(i.key) && owned.get(i.key) > (up.get(i.key) || 0) + (given.get(i.key) || 0)))) return [];
+      const b = button({ cls: 'h-tile hallas-trade', text: tr('atelierSell') }, () => { play('pop'); openSheet({ sell: true, used: used(work, true), saved: k => used(work ? work.kept : { things: [], house: {} }, true).get(k), save: keepNow }); }); b.prepend(icon('fruit')); b.dataset.key = 'trade'; return [b];
     }
     const plainOf = (word1, pic, press1) => { const b = button({ cls: 'h-tile hallyd-first', text: word1 }, press1); b.prepend(icon(pic)); return b; };
     function colours() {
@@ -218,7 +230,7 @@
       })];
     }
     function front() {
-      const out = [];
+      const out = trade(FRONT);
       for (const kind of FRONT) {
         const plain = plainOf(tr(kind === 'fence' ? 'yardPlainFence' : 'yardPlainSteps'), kind === 'fence' ? 'yard' : 'walk', () => { if (!work.saving) dress({ [kind]: null }); }); plain.dataset.key = `plain ${kind}`; plain.setAttribute('aria-pressed', String(!work.house[kind]));
         out.push(word(tr(kind === 'fence' ? 'yardFence' : 'yardSteps')), plain);
@@ -239,7 +251,7 @@
     }
     function gates() {
       const now = work.house.gate || 'arch', ko = window.CURRENT_LANG === 'ko';
-      return [...Y.WAYS.map(([key, nameKo, nameEn]) => { const b = plainOf(ko ? nameKo : nameEn, key === 'none' ? 'nogate' : 'gate', () => { if (!work.saving) dress({ gate: key }); }); b.dataset.key = key; b.setAttribute('aria-pressed', String(now === key)); return b; }), ...choices(GATE)];
+      return [...trade([GATE]), ...Y.WAYS.map(([key, nameKo, nameEn]) => { const b = plainOf(ko ? nameKo : nameEn, key === 'none' ? 'nogate' : 'gate', () => { if (!work.saving) dress({ gate: key }); }); b.dataset.key = key; b.setAttribute('aria-pressed', String(now === key)); return b; }), ...choices(GATE)];
     }
     function dress(more) { settle(); work.house = { ...work.house, ...more }; paint(); play('pop'); fill(); reveal(Object.keys(more)); }
     // What has been chosen is to be seen in the tray.
@@ -416,7 +428,8 @@
 
     // ==================== getting things ====================
     let sheet = false; const sheetOpen = () => sheet, closeSheet = () => { if (sheet && h.closeShop) h.closeShop(); sheet = false; };
-    function used() { const n = new Map(up); for (const [k, c] of given) n.set(k, (n.get(k) || 0) + c); for (const t of work.things) n.set(t.key, (n.get(t.key) || 0) + 1); return n; }
+    // Of each so many stand somewhere: upstairs, in the village, and in this yard; built: with its fence, stones and gate.
+    function used(w = work, built = false) { const n = new Map(up), one = (k, c = 1) => n.set(k, (n.get(k) || 0) + c); for (const [k, c] of given) one(k, c); for (const t of w.things) one(t.key); if (built) for (const k of BUILT) if (w.house[k]) one(w.house[k]); return n; }
     function openSheet(more) {
       if (!work || work.saving || !canGet() || sheetOpen()) return; settle(); select(-1);
       sheet = H.atelierShop.store({

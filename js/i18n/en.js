@@ -540,7 +540,7 @@ const T = {
   yardStore: 'Get things for the yard', yardPut: 'Put it in the yard', yardAllUp: 'all of them are up', atelierGroupYard: 'Yard',
   atelierInYard: 'It is in your yard', atelierInYardN: '{n} in your yard', atelierInYardOf: 'It is in your yard. Put it away there and it can stand here: {name}',
   atelierForYard: 'Made for a yard · put it up while decorating yours', atelierForYardNoLot: 'Made for a yard · you need a lot in the atelier village for it',
-  atelierSellInYard: 'It is up in the room or in the yard. Put it away and press Done, then it can be traded',
+  yardSellNone: 'Nothing to trade just now. What you put away in the yard comes up here', yardSellSave: 'Your yard is saved as it is now', atelierSellInYard: 'It is up in the room or in the yard. Put it away and press Done, then it can be traded',
   yardFit: 'Decorate my yard', yardTell: 'This is your yard. Choose colors for the house and put things up', yardWait: 'Getting your yard ready', yardFailed: 'That did not open just now. Please try again in a moment',
   yardSaved: 'Your yard has a new look', yardLost: 'That could not be saved. Decorate your yard again to go on where you were', yardCount: 'Things {n}/{most}', yardMost: 'A yard holds up to {n} things. Put one away to make room',
   yardTabThings: 'Things', yardTabColours: 'Colors', yardTabFront: 'Fence, path', yardTabGate: 'Entrance', yardNothing: 'Nothing to put up yet. Bring something for your yard', yardUp: 'In the yard', yardUpstairs: 'In your atelier', yardUpstairsHow: 'It stands in your atelier. Put it away there and it can stand here: {name}',

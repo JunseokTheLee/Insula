@@ -534,7 +534,7 @@ const T = {
   yardStore: '마당 소품 데려오기', yardPut: '마당에 놓기', yardAllUp: '모두 놓여 있어요', atelierGroupYard: '마당',
   atelierInYard: '마당에 있어요', atelierInYardN: '마당에 {n}개 있어요', atelierInYardOf: '마당에 있어요. 마당에서 치우면 여기에 놓을 수 있어요: {name}',
   atelierForYard: '마당에 놓는 소품이에요 · 마당 꾸미기에서 놓아 보세요', atelierForYardNoLot: '마당에 놓는 소품이에요 · 아뜰리에 마을에 내 집터가 있으면 놓을 수 있어요',
-  atelierSellInYard: '방이나 마당에 놓여 있어요. 치우고 완료를 누른 다음에 바꿀 수 있어요',
+  yardSellNone: '지금 바꿀 것이 없어요. 마당에서 치우면 여기에 나와요', yardSellSave: '지금 꾸민 모습이 저장돼요', atelierSellInYard: '방이나 마당에 놓여 있어요. 치우고 완료를 누른 다음에 바꿀 수 있어요',
   yardFit: '마당 꾸미기', yardTell: '여기는 내 마당이에요. 집 색도 바꾸고 소품도 놓아 보세요', yardWait: '마당을 꾸밀 준비를 하고 있어요', yardFailed: '지금은 열지 못했어요. 잠시 뒤에 다시 눌러 주세요',
   yardSaved: '내 마당이 새로워졌어요', yardLost: '저장하지 못했어요. 마당 꾸미기를 다시 열면 이어서 할 수 있어요', yardCount: '소품 {n}/{most}', yardMost: '마당에는 {n}개까지 놓을 수 있어요. 하나를 치우면 새로 놓을 수 있어요',
   yardTabThings: '소품', yardTabColours: '집 색', yardTabFront: '울타리와 길', yardTabGate: '입구', yardNothing: '아직 놓을 것이 없어요. 소품을 데려와 보세요', yardUp: '마당에 놓은 것', yardUpstairs: '아뜰리에에 있어요', yardUpstairsHow: '아뜰리에에 놓여 있어요. 방에서 치우면 마당에 놓을 수 있어요: {name}',
