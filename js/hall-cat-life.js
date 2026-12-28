@@ -379,7 +379,7 @@
     function seen(c, up) {
       const M = world.camera.matrixWorldInverse.elements, Q = world.camera.projectionMatrix.elements, y0 = (c.y || 0) + up, w = h.stage.clientWidth, t = h.stage.clientHeight;
       const x = M[0] * c.x + M[4] * y0 + M[8] * c.z + M[12], y = M[1] * c.x + M[5] * y0 + M[9] * c.z + M[13], z = M[2] * c.x + M[6] * y0 + M[10] * c.z + M[14], k = 1 / Math.max(0.3, Math.abs(z));
-      return { front: z < -0.3, x: (x * Q[0] * k + 1) / 2 * w, y: (1 - y * Q[5] * k) / 2 * t, w, t };
+      return { front: z < -0.3, x: (x * Q[0] * k - Q[8] + 1) / 2 * w, y: (1 - y * Q[5] * k + Q[9]) / 2 * t, w, t };        // (Q[8], Q[9]: the picture is shifted while buttons are up below, as in js/hall-feel.js)
     }
     const put3 = (el, x, y) => { el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; };
 

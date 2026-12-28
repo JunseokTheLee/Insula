@@ -20,6 +20,8 @@
 //   Hall.pace     hall-pace.js     a lighter hall for a phone that cannot keep up, by itself (used by hall-world.js)
 //   Hall.folkPlan hall-folk-plan.js  the people who live here: the agreement on Hall.folk (what they do all day), .folkBody,
 //                                    .folkLines, .folkTalk and .folkData (hall-folk*.js)
+//   Hall.talePlan hall-tale-plan.js  neighbours' cats, tales in two halves, small favours: the agreement on .neighbours,
+//                                    .neighbourData, .taleData, .folkTales and .folkFavours
 //   Hall.trail    hall-trail.js    the way a visitor walked: packed by one side, played back by the other
 //   Hall.net      hall-net.js      who else is in the room, live (Supabase Realtime)
 //   Hall.together hall-together.js  members and guests as one: what everybody uses instead of Hall.net
