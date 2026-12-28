@@ -22,6 +22,8 @@
 //                                    .folkLines, .folkTalk and .folkData (hall-folk*.js)
 //   Hall.talePlan hall-tale-plan.js  neighbours' cats, tales in two halves, small favours: the agreement on .neighbours,
 //                                    .neighbourData, .taleData, .folkTales and .folkFavours
+//   Hall.workshopPlan hall-workshop-plan.js  the little workshop in the garden and Bopul: the agreement on .workshop,
+//                                    .workshopData, .workshopTent and .workshopTable
 //   Hall.trail    hall-trail.js    the way a visitor walked: packed by one side, played back by the other
 //   Hall.net      hall-net.js      who else is in the room, live (Supabase Realtime)
 //   Hall.together hall-together.js  members and guests as one: what everybody uses instead of Hall.net
