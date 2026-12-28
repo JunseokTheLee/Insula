@@ -63,7 +63,7 @@
 
   // One of the things that fit, a different one each time.
   function thing(fits) {
-    const all = window.HALL_ITEMS.filter(fits), i = all[Math.floor(Math.random() * all.length)]; if (!i) return '';
+    const all = window.HALL_ITEMS.filter(k => !k.made && fits(k)), i = all[Math.floor(Math.random() * all.length)]; if (!i) return '';
     const t = make('span', 'hallj-thing'); t.dataset.slot = i.slot; t.append(item(i.key, 62)); return t;
   }
   const wear = slot => thing(i => i.slot === slot && i.key !== 'sprout');           // everybody has the sprout

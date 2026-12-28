@@ -4,7 +4,7 @@
 // are made with and the wallpapers and floorings. The models are in
 // hall-atelier-things2.js (to sit on, tables, beds, to keep things in),
 // -things3.js (for making things, light, plants), -things4.js (play, for the
-// wall, rugs), -things5.js (of old Jeju) and hall-yard-things.js (for the yard
+// wall, rugs), -things5.js (of old Jeju), -things6.js (made in the workshop) and hall-yard-things.js (for the yard
 // of one's house); they put themselves into Hall.atelierThings.models. A fence
 // and stepping stones come from Hall.villageHomes.piece.
 //

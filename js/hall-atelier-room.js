@@ -18,6 +18,9 @@
 //   land.lift(index)             takes one thing out of the room for moving it about: an Object3D of its own in the room's
 //                                root, standing where the thing stood; .index says which. The next setState, or lift(null),
 //                                puts it back
+//   land.loose                   what a cat rolls about (rolls, js/hall-atelier-catalog.js), as long as it lies on the floor: [{ key, x, z, r, group }] with
+//                                its place and its radius; group: an Object3D round its middle, which js/hall-cat-mate.js moves and turns; its
+//                                shadow goes with it. The next setState makes new ones, back where they belong
 //   land.board                   Object3D on the near wall: origin the middle of the cork, +z into the room; userData { w, h }
 //                                the free surface in metres. What hangs there is hung and taken away by the polaroids' file
 //   land.tilt                    how steeply the camera looks down in here
@@ -85,7 +88,7 @@
     const benches = [], blocks = gift ? [{ x: gift.x, z: gift.z, r: gift.r }] : [];
     s.things.forEach((t, n) => {
       const i = itemOf(t.key); if (!i || i.kind !== 'floor' || highOf(s.things, n)) return; const p = place(s.level, t), b = boxOf(t), c = Math.cos(p.ry), k = Math.sin(p.ry);
-      blocks.push({ x: p.x, z: p.z, w: Math.max(0.08, b.w - 0.04), d: Math.max(0.08, b.d - 0.04), h: i.h, thing: n });
+      if (!i.rolls) blocks.push({ x: p.x, z: p.z, w: Math.max(0.08, b.w - 0.04), d: Math.max(0.08, b.d - 0.04), h: i.h, thing: n });
       if (!i.seats) return;
       const seats = seatsAt(t.key) || Array.from({ length: i.seats }, (_, j) => ({ x: (j - (i.seats - 1) / 2) * Math.min(0.76, i.w / i.seats), z: Math.max(0, i.d / 2 - 0.26), yaw: PI }));
       benches.push({ kind: 'bench', id: `a${n}`, thing: n, x: p.x, z: p.z, yaw: turnTo(p.ry + PI, 0), w: i.w, d: i.d,
@@ -302,8 +305,8 @@
     return out;
   }
   // Puts a state's things into the shell. Tall ones go with the wall they stand against; tall ones in the middle are on their own.
-  function fill(THREE, room, state, models, skip = -1) {
-    const trash = [], own = x => { trash.push(x); return x; }, { w, d } = A.size(state.level), put = [], lots = { all: [], n: [], e: [], s: [], w: [] }, tall = [], shades = [], of = [], UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1); let rugs = 0;
+  function fill(THREE, room, state, models, skip = -1, rolling = false) {
+    const trash = [], own = x => { trash.push(x); return x; }, { w, d } = A.size(state.level), put = [], lots = { all: [], n: [], e: [], s: [], w: [] }, tall = [], loose = [], shades = [], of = [], UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1); let rugs = 0;
     const carried = new Map(), ride = new Map();     // what stands on a table goes with it wherever it goes: the thing -> its table, the table -> its list
     if (H.atelierPlace) state.things.forEach((t, i) => { const it = itemOf(t.key); if (it && it.top && !t.wall && i !== skip) for (const n of H.atelierPlace.riders(state.things, i)) carried.set(n, i); });
     state.things.map((t, i) => [t, i]).sort((a, b) => carried.has(a[1]) - carried.has(b[1])).forEach(([t, i]) => {
@@ -315,25 +318,32 @@
       const gaps = { s: d - t.z - b.d / 2, e: w - t.x - b.w / 2, w: t.x - b.w / 2, n: t.z - b.d / 2 }, by = it.h > TALL ? ['s', 'e', 'w', 'n'].find(k => gaps[k] < HUG) : null;
       if (by) { const g = room.walls[by].g; g.updateMatrix(); if (it.kind === 'floor') of[of.length - 1] = g; const lay = k => lots[by].push({ object: k.object, matrix: g.matrix.clone().invert().multiply(k.matrix) }); lay({ object, matrix }); ride.set(i, lay); }
       else if (it.h > TALL) { const parts = [{ object, matrix }]; tall.push({ parts, x: p.x, z: p.z, w: b.w, d: b.d, h: it.h, hide: 0, mark: of.length - 1 }); ride.set(i, k => parts.push(k)); }
+      else if (rolling && it.rolls) loose.push({ key: t.key, x: p.x, z: p.z, r: it.rolls, mark: of.length - 1, group: new THREE.Group(), turn: p.ry, parts: [{ object, matrix: new THREE.Matrix4().makeTranslation(0, -it.rolls, 0) }] });
       else { lots.all.push({ object, matrix }); ride.set(i, k => lots.all.push(k)); }
     });
     const hang = (parent, list) => { for (const m of merge(THREE, list, own)) { parent.add(m); put.push(m); } };
     hang(room.root, lots.all); for (const [side] of SIDES) hang(room.walls[side].g, lots[side]);
     for (const k of tall) { k.group = new THREE.Group(); of[k.mark] = k.group; room.root.add(k.group); put.push(k.group); hang(k.group, k.parts); }
+    for (const k of loose) { k.group.position.set(k.x, k.r, k.z); k.group.rotation.y = k.turn; room.root.add(k.group); put.push(k.group); hang(k.group, k.parts); }
     // Their soft shadows, in one go; that of a thing which is left out just now is left out with it.
     let cast = () => {};
     if (shades.length) {
       const soft = H.blob(THREE, 1, 1), pos = [], uv = [], index = []; soft.geometry.dispose(); own(soft.material);
       shades.forEach(([x, z, a, b], i) => { for (const [k, l] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(x + k * a / 2, 0.028, z + l * b / 2); uv.push((k + 1) / 2, (1 - l) / 2); } index.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2); });
       const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(index); let seen = shades.map(() => true);
+      const corner = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
       cast = () => {
+        for (const k of loose) {
+          const [, , a, b] = shades[k.mark], q = k.group.position; if (k.at && k.at.x === q.x && k.at.z === q.z) continue; k.at = { x: q.x, z: q.z };
+          corner.forEach(([u, v], n) => { g.attributes.position.setXYZ(k.mark * 4 + n, q.x + u * a / 2, 0.028, q.z + v * b / 2); }); g.attributes.position.needsUpdate = true;
+        }
         const on = of.map(o => !o || o.visible); if (on.every((v, i) => v === seen[i])) return; seen = on;
         on.forEach((v, i) => { for (let k = i * 6; k < i * 6 + 6; k++) g.index.array[k] = v ? index[k] : 0; }); g.index.needsUpdate = true;
       };
       const m = new THREE.Mesh(g, soft.material); m.renderOrder = 1; room.root.add(m); put.push(m);
     }
     for (const o of put) { o.updateMatrix(); o.matrixAutoUpdate = false; }
-    return { tall, cast: () => cast(), solid: put.filter(o => !o.renderOrder), clear() { for (const o of put) o.removeFromParent(); for (const x of trash) x.dispose(); } };
+    return { tall, loose, cast: () => cast(), solid: put.filter(o => !o.renderOrder), clear() { for (const o of put) o.removeFromParent(); for (const x of trash) x.dispose(); } };
   }
   // Whether a box on the floor, a little larger than it is, lies on the way from a to b.
   function between(k, a, b) {
@@ -357,7 +367,7 @@
     }
     function put(skip = -1) {
       if (inside) inside.clear(); if (lifted) { lifted.removeFromParent(); for (const m of lifted.children) m.geometry.dispose(); lifted = null; }
-      inside = fill(THREE, room, state, models, skip); if (skip < 0) Object.assign(p, furnish(state, seatsOf(models), p.gift));
+      inside = fill(THREE, room, state, models, skip, true); if (skip < 0) Object.assign(p, furnish(state, seatsOf(models), p.gift));
     }
     put();
     function setState(next) {
@@ -412,7 +422,7 @@
     }
 
     return {
-      ready: Promise.resolve(), board: room.board, tilt: 0.27, setState, grow, lift, thingAt, covers, open, get state() { return state; }, get busy() { return !!growing; },
+      ready: Promise.resolve(), board: room.board, tilt: 0.27, setState, grow, lift, thingAt, covers, open, get state() { return state; }, get loose() { return inside ? inside.loose : []; }, get busy() { return !!growing; },
       within: (x, z, f, d) => d, furnish() {}, showPlots() {}, update(dt) { if (growing) step(Math.min(dt || 0, 0.05)); },
       dispose() { if (inside) { inside.clear(); inside = null; } room.dispose(); },
     };

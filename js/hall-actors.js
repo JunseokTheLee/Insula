@@ -67,6 +67,9 @@
 //                                  On my knees the camera comes round to where I and it are next to one another.
 //                                  A step ends it, and so does whatever needs the feet, or on its knees the hands: watering, a flower on
 //                                  the floor, a dance, a snack, a cat to stroke. Holding hands it lets go meanwhile (js/hall-hands.js)
+//   actors.wand(a, { x, z }) → { tip(), hop(wait, k), over, done, stop() } | null      stands there and holds a feather on a line over whoever is at
+//                                  x, z (js/hall-cat-mate.js, mates.wand: that jumps for it). hop: after so many seconds it jumps itself, k times as high as
+//                                  usual. A step ends it, or anything else that is done. null: not just now, or no room before it
 //   actors.onLow = ({ do, toy, for, x, z, yaw, far }) => {}      I do one of them: to be told to the others · actors.low(id, act) → bool
 //                                  what they have told; true: it was one of these three · actors.floored(id) → bool: they sit on the floor
 //   actors.puff(id | null, shape)      two seconds of what rises round somebody (Hall.treats.puff)
@@ -129,6 +132,7 @@
         // it is still on its last steps; under way without walking { t, there }; seconds of getting nowhere.
         sx: 0, sz: 0, news: 0, ux: 0, uz: 0, off: false, pop: null, slow: 0,
         says: null, way: null, led: null, heads: 0, grip: null, pair: 0,       // hand in hand (Hall.hands)
+        wand: null,
         low: null, game: null,                      // on its knees or on the floor, for a cat; the toy it plays with
       };
       doll.height = () => tall() * a.size + a.lift + 0.19 * a.air + (a.seat ? H.RIG.body.bottom * (1 - a.size) : a.low && a.low.on ? (a.low.do === 'ground' ? FLOOR - H.RIG.body.bottom : -0.07) * a.size : 0);
@@ -143,7 +147,7 @@
     // As large, and as high up, as its snack has it. Whatever needs hands or feet
     // in their own place is done standing, and full-sized: the cat, the can, a flower on the floor.
     function shape(a, dt) {
-      const own = (a === me && actors.plain) || a.petting || kneels(a) || (a.busy && /^(water|flower|pet)$/.test(a.busy.name)), size = own ? 1 : treats.size(idOf(a)), air = own || a.seat || a.hop || a.low || treats.mood(idOf(a)) !== 'float' ? 0 : 1;
+      const own = (a === me && actors.plain) || a.petting || kneels(a) || (a.busy && /^(water|flower|pet|wand)$/.test(a.busy.name)), size = own ? 1 : treats.size(idOf(a)), air = own || a.seat || a.hop || a.low || treats.mood(idOf(a)) !== 'float' ? 0 : 1;
       a.size = H.util.ease(a.size, size, 0.45, dt); if (Math.abs(a.size - size) < 0.002) a.size = size;
       a.air = H.util.ease(a.air, air, 0.7, dt); if (a.air < 0.004) a.air = 0; a.lift = a.air ? a.air * (0.11 + 0.035 * Math.sin(performance.now() / 1000 * 1.1 + H.util.hash(idOf(a)) % 7)) : 0;
     }
@@ -157,7 +161,7 @@
       paintOf: null, can(on, what) { if (me.doll.can) me.doll.can(on, what); }, repaint() { if (me.doll.repaint) me.doll.repaint(); }, unbench() { armed = false; },
       magic: (id = null) => treats.now(id == null ? actors.selfId : id),
       plain: false, closer, resume,
-      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, kneel: (a, how) => down(a, 'kneel', null, how), tease: (a, toy, how) => (down(a, 'tease', toy, how) ? who(a).game : null), ground, low, floored: id => { const a = id === actors.selfId ? me : peers.get(id); return !!a && !!a.low && a.low.do === 'ground'; }, nearest, share, given, present, wave, feel, jump, puff: (id, shape) => { const a = find(id); if (a) treats.puff(idOf(a), shape); }, offer, treat, pet, soak, peer, gone, clear, update, clearView,
+      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, kneel: (a, how) => down(a, 'kneel', null, how), tease: (a, toy, how) => (down(a, 'tease', toy, how) ? who(a).game : null), wand, ground, low, floored: id => { const a = id === actors.selfId ? me : peers.get(id); return !!a && !!a.low && a.low.do === 'ground'; }, nearest, share, given, present, wave, feel, jump, puff: (id, shape) => { const a = find(id); if (a) treats.puff(idOf(a), shape); }, offer, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
@@ -404,6 +408,18 @@
       if (l.do !== 'ground' && (a.watch === l.at || a.watch === l.eye)) { a.watch = null; a.looking = 0; a.doll.lookAt(null); }
       if (l.do === 'ground') a.doll.setMotion({ speed: 0, seat: 0 });      // (at once: what it gets up for may need it on its feet)
     }
+    // On its feet, with a feather on a line: that and whoever jumps for it is Hall.catMate.
+    function wand(a, to) {
+      a = who(a); if (!a || !to || !H.catToys || !able(a) || a.eat || a.walking || a.path || a.vx || a.vz || a.grip || a.led || a.wand || !a.doll.clasp || !a.doll.leap) return null; const yaw = heading(a.x, a.z, to.x, to.z); if (!H.catToys.room(world, a, yaw)) return null;
+      rise(a); const w = a.busy = a.wand = { name: 'wand', hops: [] }, g = H.catToys.play({ THREE, scene, world, key: 'wand', from: { x: a.x, z: a.z }, yaw, seconds: 16, high: () => a.doll.high || 0 }); w.g = g; g.over = false; g.hop = (wait, k = 1) => { w.hops.push({ wait, k }); };
+      games.push(g); a.face = yaw; a.doll.clasp(g.hand, 1); watch(a, g.eye, 16); if (a === me && world.across && world.hand > 1.5) world.across(me, to, null, [...peers.values()]);
+      g.done.then(() => { g.over = true; if (a.wand === w) unwand(a); }); return g;
+    }
+    function unwand(a) { const w = a.wand; if (!w) return; a.wand = null; if (a.busy === w) a.busy = null; w.g.over = true; w.g.stop(); a.doll.clasp(null); if (a.watch === w.g.eye) { a.watch = null; a.looking = 0; a.doll.lookAt(null); } }
+    function wanding(a, dt) {
+      const w = a.wand; if (!w) return; if (a.busy !== w || a.walking || (a !== me && (a.vx || a.vz)) || a.seat || a.hop || a.pop || a.petting || a.eat || a.low || a.grip) { unwand(a); return; }
+      for (const j of w.hops) if ((j.wait -= dt) <= 0) { if (a.doll.leap(j.k)) { a.leap = 0.95; w.g.lifted(j.k); const near = a === me ? 1 : clamp(1 - Math.hypot(a.x - me.x, a.z - me.z) / HEAR_RANGE, 0, 1) * 0.6; if (near > 0.02) sound.play('leap', near); } } w.hops = w.hops.filter(j => j.wait > 0);
+    }
     function ground(a, on) {
       a = who(a); if (!a) return false; if (on) return a.low && a.low.do === 'ground' ? true : down(a, 'ground'); if (!a.low || a.low.do !== 'ground') return false;
       rise(a); if (a === me && !a.walking && actors.onLow) actors.onLow({ do: 'ground', toy: null, up: true }); return true;
@@ -490,7 +506,7 @@
       pose(p);
     }
     function gone(id) { const p = peers.get(id); if (!p) return; rise(p); peers.delete(id); treats.stop(id); remove(p); }
-    function clear() { for (const id of [...peers.keys()]) gone(id); rise(me); for (const g of games.splice(0)) g.dispose(); for (const f of flying.splice(0)) H.dispose(f.model); soaking.length = 0; greeted.clear(); later.length = said = 0; sparks.clear(); treats.clear(actors.selfId); }
+    function clear() { for (const id of [...peers.keys()]) gone(id); rise(me); unwand(me); for (const g of games.splice(0)) g.dispose(); for (const f of flying.splice(0)) H.dispose(f.model); soaking.length = 0; greeted.clear(); later.length = said = 0; sparks.clear(); treats.clear(actors.selfId); }
 
     // ---------- every frame ----------
     function update(dt) {
@@ -623,7 +639,7 @@
       // (the doll hears first that it stands still: walking, it strokes nothing)
       // (its legs are shorter when it is tiny, and take more steps; the bench is as high as ever)
       if (a.grip) pose(a);                  // (its hand is to be in a place of the room: so the doll has to know where it stands by now)
-      if (a.leap > 0) a.leap -= dt; lowly(a, dt); shape(a, dt); a.doll.setMotion({ speed: v / Math.sqrt(a.size), seat: a.seat ? a.seat.y / a.size : a.low && a.low.on && a.low.do === 'ground' ? FLOOR : 0 }); a.doll.mood(treats.mood(idOf(a))); if (a.petting) caress(a); habits(a, dt);
+      if (a.leap > 0) a.leap -= dt; lowly(a, dt); wanding(a, dt); shape(a, dt); a.doll.setMotion({ speed: v / Math.sqrt(a.size), seat: a.seat ? a.seat.y / a.size : a.low && a.low.on && a.low.do === 'ground' ? FLOOR : 0 }); a.doll.mood(treats.mood(idOf(a))); if (a.petting) caress(a); habits(a, dt);
       a.doll.update(dt); pose(a);
       if (mine) { if (me.seat && !me.hop && world.room && !world.seats.some(s => s.id === me.seat.id)) stand(); maybeSit(); }      // (what I sat on has been taken away)
     }
@@ -686,7 +702,7 @@
 // a mouse would: a cat runs 1.3 m/s after it, so it goes at about 0.8, and 0.4 m up at most.
 (function (H) {
   const { TAU, clamp, lerp, ease, smooth, forward } = H.util, CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const KEYS = ['feather', 'yarn', 'ball', 'bubble', 'leaf'], NODES = 9, FLOATING = 5, ROD = 0.60, WAND = 0.165;
+  const KEYS = ['feather', 'yarn', 'ball', 'bubble', 'leaf'], LINE = 0.42, POLE = 0.70, NODES = 9, FLOATING = 5, ROD = 0.60, WAND = 0.165;
   const WOOD = 0xc98f55, CORAL = 0xf58f78, ROSE = 0xffc2b0, MINT = 0x9fdcc6, BUTTER = 0xffd76e, LILAC = 0xc4aeea, MILK = 0xfff6e4, GREEN = 0x86b95c, PALE = 0xc3dd8a;
   const made = new Map(), mats = {};
 
@@ -733,6 +749,12 @@
       for (let i = 0; i < FLOATING; i++) { const b = H.sculpt(THREE), g = H.sculpt(THREE); b.ball(0, 0, 0, 1, 1, 1, [0x6fc3f2, 0xf58fc0, 0xa78df0][i % 3], { seg: 18 }); g.ball(-0.42, 0.60, 0.48, 0.15, 0.20, 0.10, 0xffffff, { seg: 8, rz: 0.6 }); g.ball(0.45, 0.55, -0.50, 0.12, 0.16, 0.10, 0xffffff, { seg: 8, rz: -0.6 }); parts.push([1 + i, b.geometry(), 0.12], [1 + i, g.geometry(), 0.95]); }
       return parts;
     },
+    // Not one of KEYS: this one is held standing up (actors.wand). A long rod along +y from the hand (0), a line of NODES, and three feathers and a bell at its end.
+    wand(THREE) {
+      const s = H.sculpt(THREE), g = H.sculpt(THREE); s.cyl(0, POLE / 2 - 0.05, 0, 0.0070, 0.0105, POLE + 0.10, WOOD, { seg: 8 }); s.cyl(0, -0.01, 0, 0.0145, 0.0145, 0.15, MINT, { seg: 10 }); for (const y of [-0.085, 0.065]) s.ball(0, y, 0, 0.0165, 0.0165, 0.0165, BUTTER, { seg: 10 }); s.ball(0, POLE, 0, 0.012, 0.012, 0.012, CORAL, { seg: 8 });
+      g.ball(0, 0, 0, 0.024, 0.024, 0.024, BUTTER, { seg: 12 }); for (const [a, color, long] of [[0, CORAL, 0.095], [2.1, MINT, 0.080], [4.2, LILAC, 0.086]]) { const x = Math.sin(a), z = Math.cos(a); g.ball(x * 0.034, -0.012 - long * 0.85, z * 0.034, 0.034, long, 0.011, color, { seg: 12, ry: a, rx: -0.36 }); g.cyl(x * 0.039, -0.012 - long * 0.85, z * 0.039, 0.0038, 0.0038, long * 1.7, 0xfffaf0, { seg: 5, ry: a, rx: -0.36 }); }
+      return [[0, s.geometry()], [0, thread(THREE, 1, 0.0042, MILK)], [1 + NODES, g.geometry()]];
+    },
     // Lying flat, its tips up a little.
     leaf(THREE) {
       const s = H.sculpt(THREE), g = new THREE.SphereGeometry(1, 16, 8), p = g.attributes.position;
@@ -750,9 +772,10 @@
 
   const NEAREST = 0.62, clear = (world, x, z) => { const s = world.settle(x, z, 0.10); return Math.hypot(s.x - x, s.z - z) < 0.02; };
   function room(world, from, yaw) { const f = forward(yaw); return clear(world, from.x + f.x * (NEAREST + 0.15), from.z + f.z * (NEAREST + 0.15)); }
-  function play({ THREE, scene, world, key, from, yaw, seconds, pop }) {
+  // high(): how far whoever holds it is off the ground just now.
+  function play({ THREE, scene, world, key, from, yaw, seconds, pop, high: off = () => 0 }) {
     if (!made.has(key)) made.set(key, join(THREE, MODELS[key](THREE)));
-    const many = key === 'yarn' ? 1 + NODES : key === 'bubble' ? 1 + FLOATING : 1, bones = Array.from({ length: many }, () => new THREE.Bone()), mesh = new THREE.SkinnedMesh(made.get(key), material(THREE, key === 'bubble'));
+    const many = key === 'yarn' ? 1 + NODES : key === 'wand' ? 2 + NODES : key === 'bubble' ? 1 + FLOATING : 1, bones = Array.from({ length: many }, () => new THREE.Bone()), mesh = new THREE.SkinnedMesh(made.get(key), material(THREE, key === 'bubble'));
     mesh.add(...bones); mesh.bind(new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), new THREE.Matrix4()); mesh.frustumCulled = false; scene.add(mesh);
     const f = forward(yaw), side = { x: -f.z, z: f.x }, r = Math.random, free = (x, z) => clear(world, x, z);
     // The field: so far ahead, so far to either side.
@@ -793,6 +816,18 @@
         set(tip, at(u, v, 0.060 + b)); roll(bones[0], was); bones[0].position.copy(tip);
         const by = clamp(1 - Math.hypot(u - near.u, v - near.v) / 0.20, 0, 1), tap = away && go < 0.3 ? Math.sin(Math.PI * go / 0.3) : 0; high = ease(high, by, 0.10, dt); set(palm, at(lerp(0.37, 0.46, high) + 0.06 * tap, lerp(0.27, 0.19, high), lerp(0.31, 0.165, high)));
       },
+      // It sways before the cat, and is let down to it at the height of a jump: the higher the jump, the less.
+      wand(dt) {
+        if (!fly) fly = { at: null, vx: 0, vy: 0, vz: 0, down: 0, want: 0, for: 0 }; const w = fly, h = off(); if ((w.for -= dt) < 0) w.want = 0; w.down = ease(w.down, w.want, 0.16, dt);
+        const lift = 0.88 - 0.42 * w.down + 0.05 * Math.sin(t * 3.1) * calm, side1 = 0.30 * Math.sin(t * 2.3) * calm * (1 - Math.min(1, w.down * 1.4)), c = Math.cos(lift); set(palm, at(0.23, 0.225 - 0.05 * side1, 0.565 + h * 1.0 + 0.10 * Math.min(1, h * 2.4)));
+        X.set((f.x * Math.cos(side1) + side.x * Math.sin(side1 - 0.16)) * c, Math.sin(lift), (f.z * Math.cos(side1) + side.z * Math.sin(side1 - 0.16)) * c).normalize(); bones[0].position.copy(palm); bones[0].quaternion.setFromUnitVectors(UP, X); const e = { x: palm.x + X.x * POLE, y: palm.y + X.y * POLE, z: palm.z + X.z * POLE };
+        // The feathers hang from there, and come after.
+        if (!w.at) w.at = { x: e.x, y: e.y - LINE, z: e.z }; const steps = Math.max(1, Math.ceil(dt / 0.012)), d = dt / steps; for (let i = 0; i < steps; i++) { w.vx += ((e.x - w.at.x) * 46 - w.vx * 4.2) * d; w.vz += ((e.z - w.at.z) * 46 - w.vz * 4.2) * d; w.vy += ((e.y - LINE - w.at.y) * 90 - w.vy * 9) * d; w.at.x += w.vx * d; w.at.y += w.vy * d; w.at.z += w.vz * d; }
+        const dx = w.at.x - e.x, dy = w.at.y - e.y, dz = w.at.z - e.z, long = Math.hypot(dx, dy, dz) || 1, k = Math.min(1, LINE * 1.12 / long); set(tip, { x: e.x + dx * k, y: Math.max(0.16, e.y + dy * k), z: e.z + dz * k });
+        for (let i = 0; i < NODES; i++) { const q = i / (NODES - 1), p = bones[1 + i].position; p.set(lerp(e.x, tip.x, q), lerp(e.y, tip.y, q), lerp(e.z, tip.z, q)); const s = 0.018 * Math.sin(Math.PI * q); p.x -= w.vx * s; p.z -= w.vz * s; }
+        for (let i = 0; i < NODES; i++) { X.copy(bones[Math.min(NODES, 2 + i)].position).sub(bones[Math.max(1, i)].position).normalize(); bones[1 + i].quaternion.setFromUnitVectors(UP, X); }
+        X.set(-dx * 0.7, 1, -dz * 0.7).normalize(); const b = bones[1 + NODES]; b.position.set(tip.x, tip.y, tip.z); b.quaternion.setFromUnitVectors(UP, X).multiply(Q.setFromAxisAngle(UP, yaw + t * 1.3 * calm));
+      },
       // One after the other out of the wand, down to where a cat can reach them.
       bubble(dt) {
         set(palm, at(0.36 + 0.02 * Math.sin(t * 2.1), 0.22 + 0.075 * Math.sin(t * 1.25) * calm, 0.47 + 0.015 * Math.sin(t * 2.6))); bones[0].position.copy(palm); X.set(f.x * 0.42, 1, f.z * 0.42).normalize(); bones[0].quaternion.setFromUnitVectors(UP, X).multiply(Q.setFromAxisAngle(UP, yaw));
@@ -818,10 +853,10 @@
         const fan = go < 0.30 ? Math.sin(go / 0.30 * Math.PI * 3) * (1 - go / 0.30) : 0, ready = go >= 1 && rest < 0.35 ? 1 : 0; set(palm, at(0.42 + 0.075 * fan, 0.23 + 0.04 * v, 0.30 + 0.095 * Math.abs(fan) + 0.05 * ready));
       },
     };
-    let blown = null;
+    let blown = null, fly = null;
     const g = {
       eye, done, tip: () => ({ x: tip.x, y: tip.y, z: tip.z }), hand: () => (gone ? null : palm),
-      stop() { end = Math.min(end, t); }, dispose() { if (gone) return; gone = true; over(); mesh.skeleton.dispose(); H.dispose(mesh); },
+      lifted(k) { if (fly) { fly.want = k > 1.2 ? 0.75 : 1; fly.for = 0.55; } }, stop() { end = Math.min(end, t); }, dispose() { if (gone) return; gone = true; over(); mesh.skeleton.dispose(); H.dispose(mesh); },
       update(dt) {
         if (gone) return false; t += dt; if (t >= end) over(); const k = Math.min(smooth(t / 0.45), 1 - smooth((t - end) / 0.22)); if (t > end + 0.22) { g.dispose(); return false; }
         PLAY[key](Math.min(dt, 0.1)); eye.x = tip.x; eye.z = tip.z; if (key === 'bubble') { bones[0].scale.setScalar(k); if (t > end) for (let i = 1; i < many; i++) bones[i].scale.multiplyScalar(k); } else for (const b of bones) b.scale.setScalar(Math.max(0.001, k)); return true;

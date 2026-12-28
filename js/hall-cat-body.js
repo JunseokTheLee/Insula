@@ -6,7 +6,7 @@
 // The agreement (create, picture) is in js/hall-cat-plan.js, "who makes what".
 // Besides that:
 //   body.kind · body.group         the same as body.root
-//   body.state                     'stand' | 'walk' | 'run' | the rest it takes | the trick that is on
+//   body.state                     'stand' | 'walk' | 'run' | the rest it takes ('nook' is a 'loaf', the three of the bed are 'sleep') | the trick that is on
 //   body.at                        while body.busy the body itself turns it (at.yaw) and may move it a step (at.x, at.z);
 //                                  read it again afterwards instead of writing over it
 //   body.stop()                    a trick is broken off, gently
@@ -25,6 +25,12 @@
 //   'chase' 'peek' 'march' 'beg' 'yawn'     what only one NATURE does (js/hall-cat-ways.js) · 'sill' 'survey' 'bask' 'sprawl' 'scent' 'dapple' 'breeze' 'wonder'
 //                                  in a favourite PLACE · 'prance' 'catch' 'splash' 'glow' 'wish'     under a favourite SKY · 'petals' 'shake'     with any cat: after blossom, out of the rain
 //   'swat' 'grab'                  at a toy in somebody's hand: a paw at it as high as it is (to.y), and down on it with both, a step ahead
+//   'nook'                         a rest for the bottom of a cardboard box (js/hall-atelier-things6.js, BOX): down so low that only its ears and its eyes are over the
+//                                  rim, and sometimes only its ears · 'peep' 'boo'   from there: up it comes for a look, paws on the rim · right up, before it leaps out
+//   'tummy' 'chin' 'dangle'        rests for a bed of its own alone (BED there): on its back, paws in the air · its chin on the rail · one paw hanging down over it
+//   'hugball' 'tangle'             with a ball of wool: on its back with it, kicking · sitting there with the thread round one ear.
+//   body.grip() -> { x, y, z } | null      where in the room the ball is while it has hold of it; js/hall-cat-mate.js puts it there
+//   'leapup'                       straight up after what hangs in the air (to.y: how high it goes) · 'hum'   swaying, eyes shut, a tune to itself
 //   body.crown('petal' | 'leaf' | null)     it has come home with that on its head (on its back, if it wears a hat)
 //   Hall.catBody.toy(THREE, 'ball')      one of those things by itself, a mesh: whoever asks for it moves it and takes it away again
 //   'hold' and 'lap'               whoever holds it writes body.at every frame, after doll.update(): Object.assign(body.at,
@@ -713,6 +719,12 @@
   POSES.belly = { ...POSES.loaf, y: 0.100, pitch: 0, arch: -0.25, bend: 0.35, fat: 1.10, hy: 0.016, hz: -0.120, hpitch: 0.10, f: [-0.060, -0.050, -0.105, 0.9, 0.060, -0.030, -0.120, 0.9, -0.085, -0.045, 0.085, -0.9, 0.085, -0.030, 0.100, -0.9], tyaw: 0.3, tpitch: 0.05, tcy: 0.10, tcp: 0.02, tip: 0, eye: 1 };
   // In somebody's arms: over their forearms, the legs hanging down before them, looking about contentedly.
   POSES.held = { ...POSES.stand, y: 0.100, pitch: 0.16, arch: 0.45, bend: 0.30, fat: 1.06, hx: -0.012, hy: 0.104, hz: -0.066, hyaw: 0.80, f: [-0.052, -0.060, -0.110, -0.5, 0.030, -0.075, -0.115, -0.5, -0.060, -0.080, 0.085, -0.6, 0.044, -0.090, 0.090, -0.6], tyaw: 0.5, tpitch: -0.95, tcy: 0.10, tcp: 0.12, tip: 0.02 };
+  // In a cardboard box, gathered up small; and up against its rim, a paw to either side of its chin.
+  POSES.nook = { ...POSES.loaf, mz: 0.020, y: 0.090, pitch: 0.52, arch: 0.55, long: 0.90, fat: 1.14, tall: 1, hy: 0.086, hz: -0.050, f: [-0.034, 0, -0.080, 0, 0.034, 0, -0.080, 0, -0.080, 0, 0.040, 0, 0.080, 0, 0.040, 0], tyaw: 1.25, tpitch: -0.75, tcy: 0.34, tcp: 0.13 };
+  POSES.rim = { ...POSES.nook, mz: -0.030, y: 0.145, pitch: 0.95, arch: 0.40, long: 1, fat: 1.04, hy: 0.112, hz: -0.062, f: [-0.088, 0.202, -0.280, -0.45, 0.088, 0.202, -0.280, -0.45, -0.080, 0, 0.040, 0, 0.080, 0, 0.040, 0] };
+  // In its own bed: the chin up on the rail, and a paw over it.
+  POSES.chin = { ...POSES.loaf, y: 0.090, pitch: 0.12, arch: 0.10, fat: 1.13, tall: 0.95, hy: 0.052, hz: -0.120, hpitch: 0.02, hroll: 0.05, eye: 0, f: [-0.062, 0, -0.140, 0, 0.062, 0, -0.140, 0, -0.096, 0, 0.055, 0, 0.096, 0, 0.055, 0] };
+  POSES.dangle = { ...POSES.chin, y: 0.096, pitch: 0.24, hx: -0.020, hy: 0.050, hz: -0.108, hyaw: 0.14, hroll: 0.30, hpitch: -0.10, f: [-0.055, 0.010, -0.140, 0, 0.082, 0.022, -0.272, -1.15, -0.100, 0, 0.055, 0, 0.092, 0, 0.060, 0] };
   const lifted = (f, i, k, x, y, z, toe = 0) => { const j = i * 4; f[j] = lerp(f[j], x, k); f[j + 1] = lerp(f[j + 1], y, k); f[j + 2] = lerp(f[j + 2], z, k); f[j + 3] = lerp(f[j + 3], toe, k); };
   // T: s it takes. then: the rest it is in afterwards. say: [[s, sound]]. held: whoever carries it writes at. side: radians it
   // stands turned away from whom it does it for. pose(u, c) puts the moment u into c.pose, c.more and c.ext, over a cat
@@ -866,6 +878,26 @@
     swat: { T: 0.95, pose(u, { pose, more, ext, k, way, high }) { const q = hill(u, 0.06, 0.26, 0.38, 0.75), j = way < 0 ? 0 : 1; pose.pitch += (0.12 + 0.70 * high) * q; pose.y += 0.055 * high * q; pose.mz += 0.024 * high * q; lifted(pose.f, j, q, (j ? 1 : -1) * 0.030, 0.07 + 0.32 * high, -0.235, 0.4 + 0.6 * high); lifted(pose.f, 1 - j, q * high, (j ? -1 : 1) * 0.045, 0.16 * high, -0.150, 0); pose.hz -= 0.012 * q; pose.tpitch += 0.3 * k; more.flick = 0.16 * Math.sin(u * 13) * k; } },
     // Down it goes, up in a bow, and on it with both paws.
     grab: { T: 1.5, say: [[0.66, 'pounce']], pose(u, { P, pose, more, ext }) { const low = hill(u, 0, 0.22, 0.32, 0.44), x = clamp((u - 0.34) / 0.36, 0, 1), h = 4 * x * (1 - x), hold = hill(u, 0.62, 0.72, 1.15, 1.45); blend(pose, POSES.crouch, low); pose.twist += 0.08 * Math.sin(u * 34) * low; ext.up = 0.17 * h; ext.ahead = -0.30 * smooth(x); blend(pose, POSES.leap, 0.8 * h); P.tilt(lerp(0.5, -0.55, x) * h); blend(pose, POSES.stretch, 0.55 * hold, 0.55 * hold); pose.eye = 1; pose.ears *= 0.4; pose.hpitch -= 0.30 * hold; more.flick = 0.16 * Math.sin(u * 14) * hold; } },
+    // ---- with what has been made for it (js/hall-workshop-plan.js) ----
+    // Out of the box: up come the paws and the whole head. What is going on out there?
+    peep: { T: 3.0, over: 'nook', then: 'nook', say: [[0.55, 'chirp']], pose(u, { pose, more, k }) { const q = hill(u, 0.15, 0.6, 2.2, 2.8); blend(pose, POSES.rim, q); pose.hyaw += 0.42 * Math.sin((u - 0.6) * 2.5) * q; pose.hroll += 0.16 * hill(u, 1.2, 1.5, 1.9, 2.3); pose.eye = Math.max(pose.eye, q); pose.ears *= 1 - q; more.earL = more.earR = -0.14 * q; more.flick = 0.12 * Math.sin(u * 7) * k; } },
+    // Down … and up!
+    boo: { T: 1.5, over: 'nook', then: 'stand', say: [[0.62, 'trill']], pose(u, { pose, more, ext, k }) { const low = hill(u, 0.05, 0.25, 0.48, 0.58), q = hill(u, 0.52, 0.68, 1.2, 1.5), h = hill(u, 0.55, 0.70, 0.74, 0.95); pose.y -= 0.022 * low; pose.hy -= 0.030 * low; pose.ears += 0.5 * low; pose.twist += 0.07 * Math.sin(u * 32) * low; blend(pose, POSES.rim, q); for (const i of [0, 1]) { pose.f[i * 4 + 1] += 0.09 * h; pose.f[i * 4] += (i ? 1 : -1) * 0.035 * h; } ext.up = 0.11 * h; pose.eye = 1; more.earL = more.earR = -0.18 * q; pose.hpitch += 0.10 * q; } },
+    // The ball of wool is mine: over on its back with it, both arms round it, and the hind paws at it.
+    hugball: { T: 8.4, say: [[1.1, 'pounce'], [2.4, 'purr'], [5.2, 'purr'], [7.0, 'trill']], pose(u, c) {
+      const { pose, more, ext, k, way } = c, q = hill(u, 0.55, 1.35, 7.2, 8.0), take = hill(u, 0.15, 0.55, 7.7, 8.2), w = Math.sin(u * 3.1) * q, kick = hill(u, 2.0, 2.3, 3.9, 4.2) + hill(u, 5.2, 5.5, 6.6, 6.9), lick = hill(u, 4.2, 4.5, 5.0, 5.2), a = Math.sin(u * TAU * 2.3); blend(pose, POSES.loaf, k); blend(pose, POSES.belly, q); ext.roll = way * (2.86 * q + 0.10 * w); ext.up = 0.030 * q; ext.side = -way * 0.05 * q;
+      pose.hroll -= way * 2.45 * q; pose.hpitch -= 0.62 * q; pose.hyaw += 0.16 * w; pose.hy += 0.016 * q; pose.bend = lerp(pose.bend, 0.10 * w, q); pose.eye *= 1 - 0.95 * hill(u, 4.2, 4.6, 5.0, 5.3); pose.mouth = 0.30 * lick * Math.max(0, Math.sin(u * 17));
+      const y = 0.100 - R_WOOL - 0.105, z = -0.040, f = pose.f; for (const i of [0, 1]) lifted(f, i, q, (i ? 1 : -1) * 0.088, y + 0.012, z - 0.045 + 0.010 * w, 0.5); for (const i of [2, 3]) { const s = i & 1 ? 1 : -1; lifted(f, i, q, s * 0.050, y + 0.040 - 0.030 * kick * s * a, z + 0.110 - 0.030 * kick * s * a, -0.6); }
+      for (const i of [0, 1]) lifted(f, i, take * (1 - q), (i ? 1 : -1) * 0.075, 0.075, -0.245, 0.3); more.flick = 0.12 * Math.sin(u * 4) * q; more.earL = 0.10 * kick;
+      // From before it onto its belly, and down beside it at the end.
+      const out = u > 6, b = out ? 1 - smooth((u - 6.75) / 0.6) : q, from = out ? [-way * 0.27, R_WOOL, -0.17] : [0, R_WOOL, -0.31], on = [-way * 0.05 + 0.012 * w, 0.032 + 0.105 + R_WOOL + 0.100 - 0.026 + 0.008 * kick * a, z]; c.hold(from.map((v, i) => lerp(v, on[i], b) + (i === 1 ? 0.07 * Math.sin(PI * b) : 0)), 5 * kick);
+      if (u > 1.4 && u < 7.6) c.prop('yarn', 'ear', 0, u); } },
+    // There it sits, and the thread is where it should not be. It shakes its head; it stays.
+    tangle: { T: 6.4, over: 'sit', then: 'sit', say: [[1.1, 'chirp'], [4.6, 'meow']], pose(u, c) { const { pose, more, k } = c, s = Math.sin(u * 27) * hill(u, 1.9, 2.1, 2.7, 3.0), up = hill(u, 0.5, 0.9, 1.6, 1.9), end = hill(u, 4.0, 4.5, 5.7, 6.2); pose.hyaw += 0.36 * up; pose.hpitch += 0.30 * up + 0.12 * end; pose.hroll += 0.30 * s + 0.22 * hill(u, 3.1, 3.5, 5.4, 5.9); pose.twist += 0.05 * s; more.earR = 0.22 * k + 0.22 * Math.abs(s); more.flick = 0.12 * Math.sin(u * 4) * k; c.prop('yarn', 'ear', s, u, smooth(u / 0.25) * (1 - smooth((u - 6.1) / 0.3))); } },
+    // On two legs, up and up. How high, the thing itself says; at the top it claps its paws together.
+    leapup: { T: 1.9, say: [[0.52, 'pounce']], pose(u, { P, pose, more, ext, k, goal }) { const low = hill(u, 0, 0.36, 0.44, 0.56), q = clamp((u - 0.50) / 0.78, 0, 1), h = 4 * q * (1 - q), land = hill(u, 1.24, 1.34, 1.38, 1.8), up = Math.min(1, h * 1.7), clap = hill(u, 0.78, 0.90, 0.94, 1.10); blend(pose, POSES.crouch, Math.max(low, 0.8 * land)); pose.twist += 0.08 * Math.sin(u * 28) * low; ext.up = (0.19 + 0.33 * clamp((goal - 0.5) / 0.6, 0, 1)) * h; blend(pose, POSES.tall, up); pose.y -= 0.045 * up; pose.long += 0.10 * up; for (const i of [0, 1]) lifted(pose.f, i, up, (i ? 1 : -1) * (0.085 - 0.055 * clap), 0.385 + 0.035 * clap, -0.150, 0.6); for (const i of [2, 3]) lifted(pose.f, i, up, (i & 1 ? 1 : -1) * 0.062, -0.045, 0.050, 0.9); pose.hpitch += 0.46 * Math.max(up, low) * k; pose.eye = 1; pose.ears *= 0.4; pose.tpitch -= 0.3 * up; more.flick = 0.12 * Math.sin(u * 11) * k; } },
+    // La la la: its head from side to side, its tail beating time.
+    hum: { T: 6.0, over: 'sit', then: 'sit', say: [[0.4, 'trill'], [1.4, 'chirp'], [1.9, 'chirp'], [2.6, 'trill'], [3.6, 'chirp'], [4.1, 'chirp'], [4.8, 'purr']], pose(u, { pose, more, k }) { const q = hill(u, 0.2, 0.8, 5.2, 5.8), a = Math.sin(u * TAU / 1.1), b = Math.abs(Math.sin(u * TAU / 1.1)); pose.pitch += 0.06 * q; pose.hroll += 0.26 * a * q; pose.hx += 0.014 * a * q; pose.hy += (0.012 - 0.010 * b) * q; pose.hpitch += 0.20 * q; pose.twist += 0.06 * a * q; pose.eye *= 1 - q; pose.tyaw = lerp(pose.tyaw, 0.55 * a, q); pose.tpitch = lerp(pose.tpitch, 0.95, q); pose.tcy = lerp(pose.tcy, 0.05 * a, q); pose.tcp = lerp(pose.tcp, 0.05, q); more.flick *= 1 - q; more.earL = 0.10 * a * k; more.earR = -0.10 * a * k; } },
     // For a photograph: chest out, chin up, one paw before the other.
     pose: { T: 4.0, over: 'sit', then: 'sit', say: [[0.9, 'chirp']], pose(u, { pose, more, k, S }) { const q = hill(u, 0.3, 0.9, 3.2, 3.8); pose.pitch += 0.12 * q; pose.hy += 0.014 * q; pose.hpitch += 0.22 * q; pose.hroll += 0.14 * q; pose.hyaw += 0.18 * q; lifted(pose.f, 1, q, 0.040, 0.070 + 0.5 * S.leg, -0.135, 0.2); pose.eye *= 1 - hill(u, 1.4, 1.7, 2.6, 2.9); more.earL = more.earR = -0.10 * k; } },
   };
@@ -913,6 +945,8 @@
     ball(s) { s.ball(0, 0, 0, 0.036, 0.036, 0.036, 0xf58f84, { seg: 14, paint: (x, y, z) => (Math.abs(y + x * 0.4) < 0.22 ? 0xfff3dd : 0xf07f76) }); },
     fish(s) { s.ball(0, 0, 0, 0.050, 0.024, 0.016, 0x8fc7de, { seg: 12 }); s.cone(-0.058, 0, 0, 0.024, 0.034, 0x6fb0cc, { seg: 4, rz: -PI / 2, scale: [1, 1, 0.5] }); s.ball(0.030, 0.007, -0.013, 0.005, 0.005, 0.004, INK, { seg: 6 }); },
     gift(s) { s.box(0, 0, 0, 0.066, 0.054, 0.066, 0xffd3c4); s.box(0, 0.001, 0, 0.014, 0.056, 0.068, 0xf58f84); s.box(0, 0.001, 0, 0.068, 0.056, 0.014, 0xf58f84); for (const q of [-1, 1]) s.ball(q * 0.014, 0.036, 0, 0.015, 0.010, 0.009, 0xf58f84, { seg: 8, rz: q * 0.5 }); },
+    // The end of a thread, looped round its right ear and hanging down beside its cheek; measured from the middle of its head.
+    yarn(s) { for (const [y, r, a] of [[0.112, 0.034, 0.30], [0.124, 0.030, -0.15]]) s.ring(0.092, y, 0.004, r, 0.0062, a > 0 ? 0xf2a0a4 : 0xe88990, { seg: 16, tube: 5, rz: -0.42 + a * 0.4, rx: a }); s.tube([[0.122, 0.104, -0.014], [0.150, 0.070, -0.050], [0.146, 0.012, -0.074], [0.128, -0.050, -0.070], [0.140, -0.100, -0.082], [0.122, -0.140, -0.098], [0.096, -0.128, -0.108], [0.104, -0.106, -0.102]], 0.0058, 0xf2a0a4, { seg: 5, along: 26 }); },
     // Picture fruits (js/hall-garden-fruits.js), by their stems.
     fruit1(s) { fruits(s, 1); }, fruit2(s) { fruits(s, 2); }, fruit3(s) { fruits(s, 3); },
     // Its wings lie flat; whoever shows it folds them by its width.
@@ -1012,8 +1046,9 @@
   // ==================== one cat ====================
   const NEARBY = 5.5, LEAST = 0.05;          // m: from where on the plainer model does; m/s that count as walking
   const SNIFF = 0.7, BITE = 0.55;     // s: a treat is sniffed at first · from one bite to the next
-  const RUNNING = [0.55, 0.45, 0, 0.12], RESTS = ['stand', 'sit', 'loaf', 'sleep', 'curl', 'stretch', 'watch', 'held', 'eat', 'beside'], CHANGE = { beside: 1.7, held: 0.6, eat: 0.45, stand: 0.65, sit: 0.9, loaf: 1.1, sleep: 1.3, curl: 1.7, stretch: 0.8, watch: 0.9 };
+  const RUNNING = [0.55, 0.45, 0, 0.12], RESTS = ['stand', 'sit', 'loaf', 'sleep', 'curl', 'stretch', 'watch', 'held', 'eat', 'beside', 'nook', 'tummy', 'chin', 'dangle'], ASLEEP = new Set(['tummy', 'chin', 'dangle']), CHANGE = { nook: 0.8, tummy: 1.8, chin: 1.2, dangle: 1.4, beside: 1.7, held: 0.6, eat: 0.45, stand: 0.65, sit: 0.9, loaf: 1.1, sleep: 1.3, curl: 1.7, stretch: 0.8, watch: 0.9 };
   let hands = null; const puppetOf = THREE => (hands = hands || puppet(THREE));      // one for all: cats are drawn one after the other
+  const R_WOOL = 0.112;                      // m: the ball of wool (rolls, js/hall-atelier-catalog.js)
   const EXTRA = ['roll', 'up', 'side', 'ahead', 'turn'], NONE = { roll: 0, up: 0, side: 0, ahead: 0, turn: 0 };      // of the whole cat: rolled on its side (radians); m it is off the floor and beside its place; radians round
   let born = 0;
 
@@ -1031,7 +1066,7 @@
     loaf: POSES.loaf, sleep: POSES.flat, curl: CURLED[1], beside: POSES.beside, stretch: POSES.stretch, watch: POSES.watch, eat: POSES.eat, walk: POSES.stand, leap: POSES.leap, belly: POSES.belly, tall: POSES.tall, paw: POSES.sit };
   const STILLS = Object.freeze(Object.keys(STILL).filter(k => k !== 'held' && k !== 'lap')), SHUT = new Set(['sleep', 'curl', 'beside', 'stretch', 'eat']);
   // In the middle of a trick: which, and how many seconds into it. Tricks that look like one of these, or like nothing in particular.
-  const MIDST = { belly: ['belly', 2.6], tall: ['stand', 1.6], paw: ['paw', 1.4] }, ALIKE = { belly: 'belly', stand: 'tall', dance: 'tall', paw: 'paw', highfive: 'paw', pat: 'paw', tap: 'paw', roll: 'belly', hug: 'tall', sill: 'tall', wish: 'tall', hide: 'loaf', peek: 'loaf', beg: 'paw', wonder: 'paw', bask: 'belly', dapple: 'belly' };
+  const MIDST = { belly: ['belly', 2.6], tall: ['stand', 1.6], paw: ['paw', 1.4] }, ALIKE = { belly: 'belly', stand: 'tall', dance: 'tall', paw: 'paw', highfive: 'paw', pat: 'paw', tap: 'paw', roll: 'belly', hug: 'tall', sill: 'tall', wish: 'tall', peep: 'sit', boo: 'sit', hugball: 'belly', tangle: 'sit', leapup: 'leap', hum: 'sit', hide: 'loaf', peek: 'loaf', beg: 'paw', wonder: 'paw', bask: 'belly', dapple: 'belly' };
 
   function create({ THREE, kind, posed = false }) {
     const made = warm(THREE, kind), { S, k: look } = made, P = puppetOf(THREE), { pose, more, blink } = P, seed = 977 * (hash(made.key + '|' + born++) % 9973 + 1), side = seed & 1 ? 1 : -1;
@@ -1085,6 +1120,19 @@
         if (paw >= 0) { const l = deep * smooth(Math.min(paw, 9 - paw) / 1.1), press = Math.max(0, Math.sin((paw - 1.4) * 5)) * P.hump(paw, 1.4, 1.8, 3.4, 3.9), f = pose.f; for (let i = 0; i < 4; i++) f[4 + i] += (OVER[i] - f[4 + i]) * l; f[5] += 0.035 * Math.sin(PI * l) - 0.010 * press * l; }
         if (rub >= 0) { const l = deep * P.hump(rub, 0, 0.6, 1.8, 2.4), w = Math.sin(rub * 6.5); pose.hx += 0.008 * l * (1 + 0.6 * w); pose.hroll -= 0.09 * l * (1 + 0.5 * w); pose.hy += 0.004 * l * w; }
       },
+      // Ears and eyes over the rim; now and then it thinks it had better not be seen at all.
+      nook(u) {
+        become(pose, POSES.nook); pose.eye = blink(t + seed % 7); more.breath = 0.020 * Math.sin(t * 1.9); P.wander(seed, u, 0.55); P.twitch(t, side, 1); const h = moment(13, 9, 0.7, 4), d = h >= 0 ? smooth(Math.min(h, 4 - h) / 0.35) : 0;
+        pose.y -= 0.016 * d; pose.hy -= 0.052 * d; pose.hz += 0.010 * d; pose.ears += 0.25 * d; more.flick = 0.10 * Math.sin(t * 2.3);
+      },
+      // Quite unafraid: on its back, all four in the air, and in its dream it runs.
+      tummy(u) {
+        become(pose, POSES.belly); P.asleep(t, side, smooth(u - 1)); pose.eye = u < 1.4 ? 1 - smooth(u / 1.4) : 0; extNew.roll = side * 2.80; extNew.up = 0.030; pose.hroll -= side * 2.36; pose.hpitch -= 0.40; pose.hyaw -= 1.50; pose.hy += 0.014; pose.mz -= 0.035; pose.bend = side * 0.16 + 0.05 * Math.sin(t * 0.5); pose.tyaw = 0.90; pose.tpitch = 0; pose.tcy = -0.26;
+        const run = moment(17, 11, 0.6, 3), w = run >= 0 ? smooth(Math.min(run, 3 - run) / 0.4) : 0, sag = 0.5 + 0.5 * Math.sin(t * 0.9); for (let i = 0; i < 4; i++) { const front = i < 2; pose.f[i * 4 + 1] += (front ? 0.030 : 0.022) - 0.006 * sag + 0.014 * Math.sin(t * 9 + i * 1.7) * w; pose.f[i * 4 + 2] += (front ? -0.012 : 0.014) + 0.016 * Math.cos(t * 9 + i * 2.1) * w; pose.f[i * 4] *= 1.12; } pose.mouth = 0.10; more.flick = 0.05 * Math.sin(t * 1.1) + 0.10 * Math.sin(t * 8) * w;
+      },
+      // The rail carries its head.
+      chin(u) { become(pose, POSES.chin); P.asleep(t, side, smooth(u - 0.8)); if (u < 1.2) pose.eye = 1 - smooth(u / 1.2); const s = moment(19, 13, 0.7, 3); if (s >= 0) { const h = P.hump(s, 0, 1.1, 1.4, 3); pose.fat += 0.04 * h; pose.hy += 0.005 * h; } const o = moment(23, 19, 0.6, 2.4); if (o >= 0) pose.eye = 0.35 * Math.sin(PI * o / 2.4); },
+      dangle(u) { become(pose, POSES.dangle); P.asleep(t, side, smooth(u - 0.8)); if (u < 1.2) pose.eye = 1 - smooth(u / 1.2); const w = moment(29, 9, 0.7, 3.4), k = w >= 0 ? Math.sin(PI * w / 3.4) : 0, a = Math.sin(t * 3.6) * k; pose.f[4] += 0.014 * a; pose.f[5] += 0.004 * Math.sin(t * 1.6); pose.f[6] -= 0.012 * a; pose.f[7] += 0.25 * a; },
       stretch(u) {
         const T = 3.4, k = smooth(Math.min(u / 0.9, (T - u) / 0.9)), back = smooth((u - 2.0) / 0.6), shiver = Math.sin(t * 46) * k; pose.eye = blink(t); blend(pose, POSES.stretch, k); pose.y += 0.0012 * shiver; more.flick = 0.05 * Math.sin(t * 5) * k;
         P.yawn(0.8 * P.hump(u, 0.8, 1.4, 1.9, 2.5)); pose.y += 0.02 * back * k; if (u > T) rest(before === 'stretch' ? 'stand' : before);
@@ -1130,13 +1178,14 @@
     }
 
     // ---------- tricks, moods ----------
-    const ctx = { P, pose, more, ext: extNew, S, k: 0, way: 1, up: true, high: 0, prop, brings: null };      // high: 0 on the floor … 1 as high as it reaches: where what it plays for is
+    let held3 = null, heldSpin = 0;                                 // what it has hold of, seen from itself, for this frame
+    const ctx = { P, pose, more, ext: extNew, S, k: 0, way: 1, up: true, high: 0, goal: 0, prop, hold(p, spin = 0) { held3 = p; heldSpin = spin; }, brings: null };      // high: 0 on the floor … 1 as high as it reaches: where what it plays for is
     // Turns to whoever asked for it first, on its own feet.
     function play(key, to, turn = 0) {
       const A = Object.prototype.hasOwnProperty.call(ACTS, key) ? ACTS[key] : null; if (!A || hop) return 0; finish(true);
       const yaw = to && !A.held ? heading(at.x, at.z, to.x, to.z) : at.yaw, near = to ? Math.hypot(to.x - at.x, to.z - at.z) : 1, away = turnTo(yaw, at.yaw), way = turn || (A.side ? (away > 0 ? -1 : 1) : side), by = near < 0.03 ? 0 : turnTo(yaw + (A.side ? way * A.side : 0), at.yaw), aim = Math.abs(by) < 0.12 ? 0 : 0.18 + Math.abs(by) / 5;
       if (A.over !== how && !(how === 'stand' && !A.over)) { rest(aim && !A.held ? 'stand' : A.over || 'stand'); }
-      act = { key, A, from: t, aim, yaw: at.yaw, by, way, said: 0, look: to && Number.isFinite(to.y) ? { x: to.x, y: to.y, z: to.z } : null, was: eyes }; ctx.high = act.look ? clamp((to.y - at.y - 0.06) / 0.42, 0, 1) : 0; if (act.look) eyes = act.look; return aim + A.T;
+      act = { key, A, from: t, aim, yaw: at.yaw, by, way, said: 0, look: to && Number.isFinite(to.y) ? { x: to.x, y: to.y, z: to.z } : null, was: eyes }; ctx.goal = act.look ? to.y - at.y : 0; ctx.high = act.look ? clamp((to.y - at.y - 0.06) / 0.42, 0, 1) : 0; if (act.look) eyes = act.look; return aim + A.T;
     }
     function finish(quick) { if (!act) return; const a = act; act = null; ext.roll = extNew.roll = turnTo(ext.roll, 0); eyes = a.look && eyes === a.look ? a.was : eyes; if (!quick || extNew.turn || ext.turn) { at.yaw += ext.turn; ext.turn = extNew.turn = 0; last.yaw = at.yaw; } settle(a, quick); }
     // Where the trick has brought it is where it is now.
@@ -1167,6 +1216,7 @@
     function place() {
       if (!thing) return; if (mouth && !(shown && act)) prop(mouth, 'mouth'); if (!shown) { thing.visible = false; return; } const [where, d, u, size] = thing.userData.at; thing.rotation.set(0, 0, 0); thing.scale.setScalar(Math.max(size, 0.001));
       if (where === 'mouth') { V.set(0, /^fruit/.test(thingKey) ? -0.120 : -0.074, -0.150 * look.head[2]).applyMatrix4(bones[HEAD].matrix); tip.updateMatrix(); thing.position.copy(V.applyMatrix4(tip.matrix)); thing.rotation.set(0, now.hyaw, thingKey === 'flower' ? -1.35 : 0); }
+      else if (where === 'ear') { tip.updateMatrix(); thing.position.set(0, 0, 0); thing.updateMatrix(); W1.multiplyMatrices(tip.matrix, bones[HEAD].matrix).decompose(thing.position, thing.quaternion, thing.scale); thing.scale.set(look.head[0], look.head[1], look.head[2]).multiplyScalar(Math.max(size, 0.001)); thing.rotateZ(0.10 * d); }
       else if (where === 'nose') { V.set(0, -0.024, -0.156 * look.head[2]).applyMatrix4(bones[HEAD].matrix); tip.updateMatrix(); thing.position.copy(V.applyMatrix4(tip.matrix)); thing.rotation.set(0.5, now.hyaw, 0.06 * Math.sin(u * 9), 'YXZ'); thing.scale.setScalar(size * 1.5); }
       else if (where === 'air' && thingKey !== 'butterfly') { thing.position.set(...d); thing.rotation.set(0.9 + 0.6 * Math.sin(u * 2.3), u * 1.2, 0.6 * Math.sin(u * 1.7), 'YXZ'); thing.scale.setScalar(Math.max(0.001, size * 1.8)); }
       else if (where === 'air') { const flap = 0.35 + 0.65 * Math.abs(Math.sin(u * 17)); thing.position.set(...d); thing.rotation.set(1.0, 0.5 * Math.sin(u * 2.1), 0.4 * Math.sin(u * 1.3), 'YXZ'); thing.scale.set(size * flap * 2, size * 2, size * 2); }
@@ -1198,8 +1248,8 @@
       const plain = away > NEARBY + (rough ? 0 : 0.6); if (plain !== rough) { rough = plain; mesh.geometry = rough ? bare.far : bare.near; }
       if (!hop) { root.position.set(at.x, at.y, at.z); root.rotation.y = at.yaw + ext.turn; } if (far && due < 0.11 && !hop) return;
       const step = due; due = 0; P.seed = seed; shade.visible = !((act && act.A.held) || how === 'held'); if (!shade.visible || (act && act.on)) { Object.assign(last, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, t }); going = moving = bend = 0; } else travel(step); if (moving > 0.05 && how !== 'stand') rest('stand');
-      become(pose, POSES.stand); more.breath = more.earL = more.earR = more.flick = 0; Object.assign(extNew, NONE);
-      if (hop) { state = 'hop'; leap(); } else if (act && act.on && t - act.from - act.aim < act.A.T) { state = act.key; if (act.A.over) REST[act.A.over](t - since); else pose.eye = blink(t + seed % 7); perform(); } else { if (act) perform(); state = moving > 0.05 ? (going > 1.3 ? 'run' : 'walk') : how === 'beside' ? 'curl' : how; REST[how](t - since); if (moving > 0) { const m = moving; walk(); pose.hpitch *= 1 - 0.6 * m; } }
+      become(pose, POSES.stand); more.breath = more.earL = more.earR = more.flick = 0; Object.assign(extNew, NONE); held3 = null;
+      if (hop) { state = 'hop'; leap(); } else if (act && act.on && t - act.from - act.aim < act.A.T) { state = act.key; if (act.A.over) REST[act.A.over](t - since); else pose.eye = blink(t + seed % 7); perform(); } else { if (act) perform(); state = moving > 0.05 ? (going > 1.3 ? 'run' : 'walk') : how === 'beside' ? 'curl' : how === 'nook' ? 'loaf' : ASLEEP.has(how) ? 'sleep' : how; REST[how](t - since); if (moving > 0) { const m = moving; walk(); pose.hpitch *= 1 - 0.6 * m; } }
       if (feel) feels();
       watching = lerp(watching, eyes && state !== 'sleep' && state !== 'curl' && state !== 'eat' && state !== 'hop' ? 1 : 0, 1 - Math.exp(-step * 7)); if (eyes && watching > 0.01) regard(watching, step); else gaze.on = false;
       // out of what it was doing into what it does now
@@ -1213,10 +1263,10 @@
       const curl = clamp(Math.abs(now.bend) / 3, 0, 1), upright = clamp(now.pitch, 0, 1), floor = hop ? Math.min(hop.y, hop.to.y) - at.y : 0, high = clamp((ext.up - floor) / 0.5, 0, 1), wide = 1 + 0.3 * high;
       shade.position.set(ext.side, floor + 0.012, 0.02 * (1 - curl) + ext.ahead); shade.scale.set(lerp(1, 1.18, curl) * wide, lerp(lerp(1, 0.74, upright), 0.84, curl) * wide, 1); shade.material.opacity = 0.8 * (1 - 0.6 * high);
     }
-    const V = new THREE.Vector3(), anchors = new Map();
+    const V = new THREE.Vector3(), W1 = new THREE.Matrix4(), anchors = new Map();
     const body = {
       kind: made.key, root, group: root, at, onSound: null, get state() { return state; }, get busy() { return !!(hop || act); },
-      get still() { const on = act && act.on && act.key; return on ? ALIKE[on] || (STILL[act.A.over] ? act.A.over : 'stand') : hop ? 'leap' : moving > 0.05 ? 'walk' : how; },
+      get still() { const on = act && act.on && act.key; return on ? ALIKE[on] || (STILL[act.A.over] ? act.A.over : 'stand') : hop ? 'leap' : moving > 0.05 ? 'walk' : how === 'nook' ? 'sit' : how === 'tummy' ? 'belly' : ASLEEP.has(how) ? 'sleep' : how; },
       go(v) { speed = Math.max(0, Number(v) || 0); }, rest, jump,
       play, mood, stop() { if (act) finish(true); },
       pose(name, quick = false) { if (!stance || !STILL[name] || (name === stance.name && (stance.k === 1 || !quick))) return; change(1); stance = { name, k: quick ? 1 : 0 }; },
@@ -1236,6 +1286,7 @@
       // What has stuck to it out there.
       crown(key) { if (topper) topper.removeFromParent(); topper = null; if (!key || !THING[key]) return; topper = propOf(THREE, key); topper.scale.setScalar(1.7); topper.position.set(0.012, 0.010, -0.012); topper.rotation.set(0.25, 0.7, 0.20); body.anchor(worn.split('|')[1] ? 'back' : 'head').add(topper); },
       look(x, y, z) { eyes = x == null ? null : { x, y: y || 0, z }; },
+      grip() { if (!held3 || !act) return null; const a = root.rotation.y, c = Math.cos(a), s = Math.sin(a), [x, y, z] = held3; return { x: at.x + x * c + z * s, y: at.y + y, z: at.z - x * s + z * c, spin: heldSpin }; },
       hand() { V.set(0, 0.128 * look.head[1] + 0.03, -0.02).applyMatrix4(bones[HEAD].matrix); root.updateMatrixWorld(); return tip.localToWorld(V); },
       update, dispose() { mesh.skeleton.dispose(); if (dress) dress.dispose(); mood(null); if (root.parent) root.parent.remove(root); shade.geometry.dispose(); shade.material.dispose(); },
     };
