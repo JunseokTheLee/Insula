@@ -134,7 +134,7 @@
   // step of Back, however many of them follow each other.
   let covered = false;
   const anyOpen = () => viewer.isOpen || closet.isOpen || panels.isOpen || join.isOpen || garden.isOpen || pads.isOpen || parcel.isOpen || atelier.isOpen || village.isOpen || life.isOpen || walks.isOpen || activity.isOpen || book.isOpen || spot.isOpen || talk.isOpen || workshop.isOpen;
-  function cover() { if (tray) tray.close(); world.enabled = false; if (!covered) { covered = true; pushScreen(() => { covered = false; for (const p of [viewer, garden, closet, panels, join, pads, parcel, atelier, village, life, walks, activity, book, spot, talk]) if (p.isOpen) p.close(); }); } }
+  function cover() { if (tray) tray.close(); world.enabled = false; if (!covered) { covered = true; pushScreen(() => { covered = false; for (const p of [viewer, garden, closet, panels, join, pads, parcel, atelier, village, life, walks, activity, book, spot, talk, workshop]) if (p.isOpen) p.close(); }); } }
   function uncover() { setTimeout(() => { if (anyOpen()) return; world.enabled = true; if (covered) { covered = false; popScreen(); } }); }
 
   // ---------- small talk with the visitor ----------

@@ -117,10 +117,12 @@
     }
 
     // ==================== every picture ====================
-    let next = 0;
+    // Asked once a visit, by itself again for another account or a new day (js/hall-workshop-data.js: most of these calls ask nobody).
+    let next = 0, asked = null, again = 0;
+    function look() { const data = D(), id = who(); if (!data || (id === asked && clock < again)) return; if (asked !== null && id !== asked) { bits = []; drop(); } asked = id; again = clock + 60; data.load(); }
     function update(dt) {
       if (!room) return; dt = Math.min(dt, 0.1); clock += dt; const land = world.photo && world.photo.plan && world.photo.plan.land, k = keeper(); if (land && land.shop) land.making = isOpen() || !!(k && ['sew', 'wind', 'paint', 'hammer'].includes(k.doing));
-      if (clock > next) { next = clock + 1; lay(); } if (!bits.length) return; const may = !h.moving() && h.quiet() && !h.anyOpen() && !h.arranging(); let gone = false;
+      if (clock > next) { next = clock + 1; look(); lay(); } if (!bits.length) return; const may = !h.moving() && h.quiet() && !h.anyOpen() && !h.arranging(); let gone = false;
       for (const b of bits) {
         const d = Math.hypot(b.x - me.x, b.z - me.z); b.t += dt; b.near = clamp((4.5 - d) / 2, 0, 1); if (!b.up && d < FOUND && may) take(b);
         if (b.up) { b.up += dt; if (b.up > UP) { gone = true; b.gone = true; continue; } } if (d < 14) pose(b);
@@ -128,8 +130,7 @@
       if (gone) { bits = bits.filter(b => !b.gone); build(); }
     }
     function enter(next1) {
-      leave(); if (!next1 || next1.kind !== 'garden' || !G.shop(settings, G.zoneOf(next1.id))) return; room = next1; told = thanked = false; next = clock + 0.6;
-      const data = D(); if (data && !data.state) data.load();
+      leave(); if (!next1 || next1.kind !== 'garden' || !G.shop(settings, G.zoneOf(next1.id))) return; room = next1; told = thanked = false; next = clock + 0.6; look();
     }
     function leave() { turn++; room = null; bits = []; drop(); h.hide(button, true); if (isOpen()) table.close(); }
 
