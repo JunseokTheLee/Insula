@@ -612,7 +612,7 @@ const T = {
   picnicSpread: '돗자리를 폈어요. 맛있게 먹어요!', picnicSpreadRain: '비가 와도 괜찮아요. 커다란 잎사귀 우산이 있어요', picnicSpreadStars: '작은 등불을 켰어요. 별 아래 피크닉이에요', picnicSeated: '옆에 앉았어요. 같이 먹어요!',
   picnicMyCat: '{name}, 제일 좋은 자리를 차지했어요', picnicCatCame: '맛있는 냄새를 맡고 고양이가 놀러 왔어요', picnicNeighbourCame: '{name}, 놀러 왔어요. 이웃 고양이예요', picnicThief: '앗, 고양이가 샌드위치를 물고 갔어요!', picnicNap: '배부른 고양이들이 기대어 잠들었어요',
   picnicNoRoom: '여기는 조금 좁아요. 넓은 풀밭에서 메뉴의 ‘내 간식’을 열고 도시락을 꺼내 봐요', picnicInside: '정원이나 마을 풀밭에서 메뉴의 ‘내 간식’을 열면 돗자리를 펼 수 있어요', picnicOthers: '벌써 돗자리가 펴져 있어요. 저쪽에 함께 앉아도 좋아요', picnicFull: '돗자리가 꽉 찼어요. 곁의 풀밭도 폭신해요',
-  picnicNone: '도시락은 정원의 작은 공방에서 만들 수 있어요', picnicLost: '돗자리가 잘 안 펴지네요. 도시락은 그대로 있어요. 잠시 뒤에 다시 펴 볼까요?', picnicOff: '피크닉은 잠깐 쉬는 중이에요. 도시락은 잘 챙겨 두었어요', picnicRolled: '돗자리를 갰어요. 다음에 또 펴요',
+  picnicNone: '도시락은 정원의 작은 공방에서 만들 수 있어요', picnicLost: '돗자리가 잘 안 펴지네요. 도시락은 그대로 있어요. 잠시 뒤에 다시 펴 볼까요?', picnicOff: '피크닉은 잠깐 쉬는 중이에요. 도시락은 잘 챙겨 두었어요',
   hallJoinPicnic: '같이 앉아 볼까요?', hallJoinPicnicText: '로그인하면 돗자리에 함께 앉고, 도시락을 만들어 직접 펼 수도 있어요.',
   workshopMade_lunch: '도시락이다! 저는 뚜껑 닫는 게 제일 어려워요. 자꾸 한 입만 더 넣고 싶어서요.', workshopKeepLunch: '잘 싸 두었어요. 정원이나 마을 풀밭에서 메뉴의 ‘내 간식’을 열면 꺼낼 수 있어요.', workshopFullLunch: '도시락은 이만큼이면 든든해요. 하나 펼쳐 먹고 또 만들어요!',
   gardenHelp: '우리의 정원', gardenHelpText: '서로 다른 그림을 천천히 보면 몸에 물감이 모여요. 가득 차면 정원에 나가 새싹을 심거나 내 식물에 물을 줘요.',
