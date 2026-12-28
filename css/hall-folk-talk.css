@@ -14,7 +14,7 @@
   transform:translate3d(0,26px,0);will-change:transform;transition:transform .3s cubic-bezier(.2,.9,.3,1);
 }
 .hallfk.on .hallfk-card{transform:translate3d(0,0,0);}
-.hallfk[data-who="saesun"] .hallfk-card{--who:var(--h-mint);} .hallfk[data-who="yeobaek"] .hallfk-card{--who:#cfe3f3;} .hallfk[data-who="salgu"] .hallfk-card{--who:#ffcfae;}
+.hallfk[data-who="saesun"] .hallfk-card{--who:var(--h-mint);} .hallfk[data-who="yeobaek"] .hallfk-card{--who:#cfe3f3;} .hallfk[data-who="salgu"] .hallfk-card{--who:#ffcfae;} .hallfk[data-who="bopul"] .hallfk-card{--who:var(--h-lilac);}
 .hallfk-head{display:flex;align-items:center;gap:9px;flex:none;}
 .hallfk-head h2{flex:1;min-width:0;font-size:21px;line-height:1.2;}
 .hallfk-job{--font:var(--h-cute);flex:none;padding:4px 12px 3px;border-radius:999px;background:var(--who);font-size:14.5px;line-height:1.3;}
