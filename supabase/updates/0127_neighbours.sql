@@ -65,7 +65,7 @@
 -- stroll_id  a secret, see above
 -- buddy      a neighbour's cat it has made friends with (its owner's id: in no answer)
 -- petted     somebody has stroked it, and its owner has not been told yet
--- tales      [{ key, folk, work, at, heard }], the newest first, four at the most
+-- tales      [{ key, folk, work, at, heard }], the newest first, twelve at the most (the page tells none of them again while there are others)
 alter table public.cat_friends add column if not exists roams     boolean not null default true;
 alter table public.cat_friends add column if not exists stroll_id uuid not null default gen_random_uuid();
 alter table public.cat_friends add column if not exists buddy     uuid references public.cat_friends(owner_id) on delete set null;
@@ -467,7 +467,7 @@ begin
       v_tales := jsonb_build_array(jsonb_build_object(
         'key', p_key, 'folk', p_folk, 'work', p_work, 'at', floor(extract(epoch from now()) * 1000)::bigint, 'heard', false)) || v_tales;
       update public.cat_friends f
-         set tales = (select jsonb_agg(t.tale order by t.n) from jsonb_array_elements(v_tales) with ordinality as t(tale, n) where t.n <= 4)
+         set tales = (select jsonb_agg(t.tale order by t.n) from jsonb_array_elements(v_tales) with ordinality as t(tale, n) where t.n <= 12)
        where f.owner_id = v_uid;
     end if;
   end if;

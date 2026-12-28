@@ -287,6 +287,7 @@ const T = {
   catFirstMay: 'Your first friend comes with a present: cat treats ×{n}', catFirstClaimed: 'Here are cat treats ×{n} for you. Would it like one?', catFirstCame: 'A present for you: cat treats ×{n}',
   // its ways — js/hall-cat-ways.js, js/hall-cat-life.js
   catDayTab: 'Its day', catDayTitle: 'What {name} has been up to', catDaySee: 'See {title} large', catDayToday: 'Today', catDayYesterday: 'Yesterday', catDayBefore: 'Two days ago', catDaySome: 'A few days ago', catDayWhile: 'A while ago',
+  catRoams: 'Strolls by itself', catRoamsNote: 'While you are away it wanders about the garden, the village and the hall and meets other people. They see its kind, its name and what it wears, never whose cat it is.', catTaleWith: '{name} was there, too',
   catWaysTab: 'Found out', catWaysNew: 'Something new about {name}! {what}: {is}', catWays_nature: 'Hidden side', catWays_treat: 'Favourite treat', catWays_place: 'Favourite place', catWays_toy: 'Favourite toy', catWays_sky: 'Favourite sky',
   // ---- (cats end)
   hallCatSnackFailed: "The treat couldn't be taken out. Please try again in a moment",

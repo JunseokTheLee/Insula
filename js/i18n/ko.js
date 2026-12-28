@@ -281,6 +281,7 @@ const T = {
   catFirstMay: '처음 찜하면 고양이 간식 {n}개를 드려요', catFirstClaimed: '간식 {n}개를 드렸어요. 하나 주어 볼까요?', catFirstCame: '고양이 간식 {n}개를 선물로 드렸어요',
   // its ways — js/hall-cat-ways.js, js/hall-cat-life.js
   catDayTab: '하루', catDayTitle: '{name}의 하루', catDaySee: '{title} 크게 보기', catDayToday: '오늘', catDayYesterday: '어제', catDayBefore: '그저께', catDaySome: '며칠 전', catDayWhile: '얼마 전',
+  catRoams: '혼자 산책하기', catRoamsNote: '내가 없을 때 정원과 마을, 전시실을 혼자 돌아다니며 다른 사람들을 만나요. 만난 사람에게는 종류와 이름, 입은 옷만 보이고, 누구의 고양이인지는 알려 주지 않아요.', catTaleWith: '{name}도 있었어요',
   catWaysTab: '알게 된 것', catWaysNew: '{name}의 새로운 모습! {what}: {is}', catWays_nature: '숨은 성격', catWays_treat: '좋아하는 간식', catWays_place: '좋아하는 곳', catWays_toy: '좋아하는 장난감', catWays_sky: '좋아하는 하늘',
   // ---- (cats end)
   hallCatSnackFailed: '간식을 꺼내지 못했어요. 잠시 뒤 다시 해 주세요',
