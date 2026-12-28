@@ -100,6 +100,8 @@
 //   world.overview(on)           the camera draws back and up until the whole room is there, and later goes back
 //   (in an atelier) world.pick also answers { kind: 'thing', index, seat, x, z }: seat, the nearest place to sit on it, or null; x, z
 //                                where it was hit; and { kind: 'board' }
+//   world.windows   [{ x, z, yaw }] where a window meets the floor; yaw looks out of it
+//   world.folk = []              the people who live here (js/hall-folk.js), { key, x, y, z, high } each; pick answers { kind: 'folk', key, x, z }
 //   world.cats = []              the cats in the room, { x, y, z } each: what a tap may hit besides
 //   world.onTap = (hit, event) => {}   a tap or click on the scene that was not a drag
 //   world.catsWide = cat => bool       may a finger just beside this one mean the cat? (Not while the floor itself is what is pressed.)
@@ -570,7 +572,7 @@
 
     const world = {
       scene, camera, renderer, room: null, spawn: { x: 0, z: 0, yaw: 0 }, arts: [], seats: [], doors: [],
-      catSpots: [], catWalk: [], homes: [], lots: [], sign: null, gift: null, cats: [], plants: null, onTap: null, sky: null,
+      catSpots: [], catWalk: [], homes: [], lots: [], sign: null, gift: null, cats: [], folk: [], windows: [], plants: null, onTap: null, sky: null,
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy) || (p.yards && p.yards.busy))); },
       get hand() { return rig.hand; }, get far() { return rig.look ? yardDist(rig.look) * rig.lz : rig.want; },
@@ -731,6 +733,7 @@
     function tell() {
       world.room = p.room; world.seats = p.seats; world.catSpots = p.catSpots; world.gift = p.gift || null; world.homes = p.homes || []; world.sign = p.lane ? p.lane.more : null;
       world.lots = (p.lots || []).map(k => ({ n: k.n, state: k.state, person: k.home.person, x: V.LOTS[k.i].x, z: V.LOTS[k.i].z, yaw: V.LOTS[k.i].yaw, home: k.home }));
+      world.windows = p.windows.map(it => ({ ...on(it.wall, it.u, 0), yaw: it.wall.yaw }));
       world.arts = p.arts.map(it => it.art); world.doors = [...p.doors, p.tree, ...world.homes].filter(it => it && it.door).map(it => it.door); ways = lent ? null : graph();
     }
     // Who lives in the houses of the garden's lane, as far as is known: remembered here, for the garden is built anew each time.
@@ -876,7 +879,7 @@
       for (const x of trash) { x.dispose(); if (x.isCanvasTexture) x.image.width = x.image.height = 0; }
       for (const m of kept.values()) if (m.map) m.map = m.lightMap = null;
       trash = []; root = null; p = null; sheet = null; byWork.clear(); ways = bare = null;
-      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.homes = []; world.lots = []; world.gift = world.post = world.sign = world.letter = world.room = null;
+      world.arts = []; world.seats = []; world.doors = []; world.catSpots = []; world.catWalk = []; world.windows = []; world.homes = []; world.lots = []; world.gift = world.post = world.sign = world.letter = world.room = null;
     }
     const farWindow = () => p.windows.find(it => it.wall === p.walls[0]);
     // Into an artist's room one comes looking at whose room it is: at the edge between the words on the wall and the
@@ -1859,6 +1862,7 @@
         if (hit && t > near && /^(thing|yard-thing|given|seat)$/.test(hit.kind) && (!world.catsWide || world.catsWide(c)) && (hit.kind === 'thing' && p.land.covers ? !p.land.covers(caster, t) : t - near < 0.5)) near = t + 0.001;
         take(t, { kind: 'cat', cat: c });
       }
+      for (const k of world.folk) { const t = box(k.x - 0.32, k.y, k.z - 0.32, k.x + 0.32, k.y + k.high, k.z + 0.32); if (t >= 0) take(t, { kind: 'folk', key: k.key, x: k.x, z: k.z }); }
       if (p.land && world.plants) { const k = world.plants.pick(o, v); if (k && k.plant) take(k.t, { kind: 'plant', plant: k.plant, x: o.x + v.x * k.t, z: o.z + v.z * k.t }); }
       if (v.y < -1e-4) { const t = -o.y / v.y, x = o.x + v.x * t, z = o.z + v.z * t; if (Math.abs(x) < p.W / 2 && Math.abs(z) < p.D / 2) take(t, freeLot(x, z) || { kind: 'floor', x, z }); }
       // Far off a cat is smaller than a fingertip: on the bare floor or wall beside it the cat is meant. Whatever else can be pressed there comes first.
