@@ -103,6 +103,8 @@
 //                      &mats=N: so many of each material are mine (js/hall-workshop-plan.js; none without it), and Hall.mockMats({ yarn: 3 }) sets some; &wand: I have the wand;
 //                      &spill=N: so many pieces lie round the workshop; &thanks=mats: whoever is thanked for a favour is given materials; &worklost: the first
 //                      answer to making or picking up never arrives; &noworkshop: updates/0128_workshop.sql has not been applied
+//                      &lunch=N: so many picnic lunches are mine (js/hall-picnic-plan.js); &nopicnic: there are no picnics; &nomorefolk: only the first four villagers;
+//                      &mail=letter|present|flower: that waits for me until Sopo has told me. Hall.mockPicnicAsked: what the database was asked about picnics
 //                      &ways=nature.treat.place.toy.sky (e.g. shy.cat_tuna.window.yarn.rain): what mine likes (js/hall-cat-ways.js); else it is drawn. &found=all or
 //                      &found=treat-toy: I know that already. &away=N: I was last here N hours ago; &day=<key of DAYS>: that is what it has been doing (away: 4).
 //                      Hall.mockCat({ away: 30 }) and Hall.mockCat({ foundOn: 0 }) do so later on. &noways: 0124 has not been applied
@@ -388,19 +390,21 @@
     const P = H.folkPlan, today = Math.floor((Date.now() + 9 * 36e5) / 864e5), of = {}, asked = H.mockFolkAsked = [], warm = P.WARM.find(([k]) => k === params.get('warm')) || (params.has('favour') && !params.has('warm') && P.WARM[1]), l = params.get('facts'), has = k => (l == null ? !fresh && ['plant', 'flower', 'home'].includes(k) : l.split('-').includes(k));
     if (warm && warm[1]) for (const { key } of P.FOLK) of[key] = { on: today - 2, count: warm[1], heard: [], told: [] };
     H.mockFolkShelf = { since: today - (warm && warm[1] ? 30 : 0), of: JSON.parse(JSON.stringify(of)) };
+    let mail = ['letter', 'present', 'flower'].includes(params.get('mail')) ? params.get('mail') : null; settings.folkMore = !!H.picnicPlan && !params.has('nomorefolk');
     let works = []; const loadRooms = H.data.loadRooms; H.data.loadRooms = async (...a) => { const p = await loadRooms(...a); works = p.all.flatMap(o => o.works); return p; };
     function facts() {
       const c = H.mockCats ? H.mockCat({}) : null, lives = !!c && !!c.name, w = works[3] || works[0], tricks = lives ? H.catPlan.TRICKS.filter(t => t.care <= c.care) : [];
       const cat = lives ? { kind: c.kind, name: c.name, nature: c.likes && (c.found.includes('nature') || has('cat')) ? c.likes.nature : null, trick: tricks.length ? tricks[tricks.length - 1].key : null } : has('cat') ? { kind: 'cheese', name: 'nabi', nature: 'shy', trick: 'spin' } : null;
       return {
         cat: l == null || has('cat') ? cat : null, plant: has('plant') || has('young') ? { kind: has('young') ? null : 'sunflower', stage: has('young') ? 1 : 3, max: 3, grown: !has('young'), days: 1 } : null, plants: has('many') ? 3 : has('plant') ? 1 : 0,
-        flower: has('flower') && w ? { work: w.id, title: w.title } : null, home: has('home') ? (settings.villageEnabled ? 'village' : 'atelier') : null, walked: has('walked'), pots: has('pots'), fresh: has('fresh') || (l == null && fresh),
+        flower: has('flower') && w ? { work: w.id, title: w.title } : null, home: has('home') ? (settings.villageEnabled ? 'village' : 'atelier') : null, walked: has('walked'), pots: has('pots'), mail: settings.folkMore ? mail : null, fresh: has('fresh') || (l == null && fresh),
       };
     }
     const seen = b => ({ warm: P.warm(b.count), days: today - b.on, heard: [...b.heard], told: Object.fromEntries(b.told) });
     H.folkServer = async (fn, args) => {
       asked.push({ fn, ...args }); await new Promise(go => setTimeout(go, 120)); if (!myId()) throw new Error('sign-in required'); if (params.has('folklost')) throw new Error('lost');
       if (fn === 'folk_mind') return JSON.parse(JSON.stringify({ ok: true, reason: null, of: Object.fromEntries(Object.entries(of).map(([k, b]) => [k, seen(b)])), facts: facts(), ...(H.mockTales ? H.mockTales() : null) }));
+      if (fn === 'folk_mail_told') { mail = null; return { ok: true, reason: null }; }
       const { p_folk: who, p_line: line, p_answer: answer } = args, b = of[who] || (of[who] = { on: 0, count: 0, heard: [], told: [] }); if (b.on < today) b.count++; b.on = today;
       b.heard = [...b.heard.filter(k => k !== line), line].slice(-40); if (answer) b.told = [...b.told.filter(t => t[0] !== line), [line, answer]].slice(-30); return { ok: true, reason: null, warm: P.warm(b.count) };
     };
@@ -419,6 +423,7 @@
     H.mockFavourShelf = { asked: row.asked, favour: row.favour && { ...row.favour, on: today() } }; H.mockTales = () => ({ tales, favour: row.favour, asked: row.asked === today() });
     const met = id => cats.find(c => c.id === id && !c.gone), touch = c => { if (c.on < today()) { c.days++; c.on = today(); } return T.knows(c.days); }, no = (reason, more) => ({ ok: false, reason, ...more });
     const rpc = {
+      picnic_shared: ({ p_cat: id }) => { const c = met(id), p = H.mockLunch && H.mockLunch(); if (!p) return no('none', { knows: null }); if (!c) return no('gone', { knows: null }); if (!p.cats.includes(id)) { if (p.cats.length >= 3) return no('many', { knows: null }); p.cats.push(id); } return { ok: true, reason: null, knows: touch(c) }; },
       cat_near: () => ({ ok: true, reason: null, cats: cats.filter(c => !c.gone).map(near), buddy: myId() && params.has('buddy') && cats[0] && !cats[0].gone ? near(cats[0]) : null }),
       cat_near_stroke: ({ p_cat: id }) => { const c = met(id); return c ? { ok: true, reason: null, knows: touch(c) } : no('gone'); },
       cat_near_treat: ({ p_cat: id, p_key: key }) => { const c = met(id), left = items.get(key) || 0; if (!c) return no('gone', { left }); if (!left || window.hallItem(key).slot !== 'cat') return no('none', { left: 0 }); items.set(key, left - 1); return { ok: true, reason: null, left: left - 1, knows: touch(c) }; },
@@ -439,11 +444,11 @@
   // ---------- the workshop, played ----------
   function startWorkshop(params, settings, myId, items) {
     const W = H.workshopPlan, MATS = W.MATS.map(m => m.key), today = () => Math.floor((Date.now() + 9 * 36e5) / 864e5), num = (key, or) => { const n = params.has(key) && params.get(key) !== '' ? Number(params.get(key)) : or; return Number.isInteger(n) && n >= 0 ? n : or; };
-    settings.workshopEnabled = !!settings.gardenEnabled && !params.has('noworkshop'); settings.workshopSpills = Math.min(10, num('spill', W.SPILLS)); settings.workshopDaily = W.DAILY; if (!settings.workshopEnabled) return;
-    const row = { mats: Object.fromEntries(MATS.map(k => [k, Math.min(W.MOST, num('mats', 0))])), wand: params.has('wand'), once: params.has('wand') ? ['wand'] : [], day: today(), found: 0, picked: [], seq: 1, made: {} }, tickets = new Map(), asked = H.mockWorkshop = []; let losing = params.has('worklost');
+    settings.workshopEnabled = !!settings.gardenEnabled && !params.has('noworkshop'); settings.workshopSpills = Math.min(10, num('spill', W.SPILLS)); settings.workshopDaily = W.DAILY; if (!settings.workshopEnabled) return; settings.picnicEnabled = !!H.picnicPlan && !params.has('nopicnic');
+    const row = { mats: Object.fromEntries(MATS.map(k => [k, Math.min(W.MOST, num('mats', 0))])), wand: params.has('wand'), once: params.has('wand') ? ['wand'] : [], day: today(), found: 0, picked: [], seq: 1, made: {}, lunch: Math.min(5, num('lunch', 0)) }, tickets = new Map(), asked = H.mockWorkshop = []; let losing = params.has('worklost');
     const lies = n => MATS[(n * 2 + today()) % MATS.length], cake = W.thing('cake').item, stock = () => [...items].filter(([k, n]) => n > 0 && k !== cake && (window.hallItem(k) || {}).slot === 'cat').sort((a, b) => b[1] - a[1]), sum = l => l.reduce((n, [, q]) => n + q, 0);
     const turn = () => { if (row.day !== today()) Object.assign(row, { day: today(), found: 0, picked: [] }); }, left = () => Math.max(0, settings.workshopDaily - row.found);
-    function whole() { turn(); const spill = []; for (let n = 1; n <= settings.workshopSpills && left(); n++) if (!row.picked.includes(n) && row.mats[lies(n)] < W.MOST) spill.push({ n, mat: lies(n) }); return { seq: row.seq, mats: row.mats, wand: row.wand, made: row.once, spill, treats: sum(stock()) }; }
+    function whole() { turn(); const spill = []; for (let n = 1; n <= settings.workshopSpills && left(); n++) if (!row.picked.includes(n) && row.mats[lies(n)] < W.MOST) spill.push({ n, mat: lies(n) }); return { seq: row.seq, mats: row.mats, wand: row.wand, lunch: row.lunch, made: row.once, spill, treats: sum(stock()) }; }
     function put(n, only) { turn(); const got = {}; for (; n > 0 && left(); n--) { const l = MATS.filter(k => row.mats[k] < W.MOST && (!only || k === only)); if (!l.length) break; const k = l[Math.floor(Math.random() * l.length)]; row.mats[k]++; row.found++; row.seq++; got[k] = (got[k] || 0) + 1; } return got; }
     // So many, as part of somebody else's answer. Hall.mockMats({ yarn: 3 }) sets some, and whoever shows them hears of it.
     H.mockBrings = n => ({ mats: put(n), workshop: whole() }); H.mockMats = o => { Object.assign(row.mats, o); row.seq++; H.workshopData.got('mock', { workshop: whole() }); return row.mats; };
@@ -452,12 +457,19 @@
       workshop_pick: ({ p_n: n }) => { const s = whole().spill.find(o => o.n === n), had = row.picked.includes(n); if (!s) return { ok: had, mat: had ? lies(n) : null, reason: had ? null : 'none', workshop: whole() }; row.picked.push(n); put(1, s.mat); return { ok: true, mat: s.mat, reason: null, workshop: whole() }; },
       workshop_make: ({ p_ticket: ticket, p_key: key }) => {
         if (tickets.has(ticket)) return { ...tickets.get(ticket), workshop: whole() }; const t = W.thing(key), no = reason => ({ ok: false, reason, left: null, workshop: whole() }), have = (H.fruits && H.fruits.have) || 0, out = { treats: {}, things: {}, fruits: null };
-        if (!t) return no('error'); if (key === 'wand' && row.wand) return no('has'); if (!Object.entries(t.takes).every(([k, n]) => (k === 'treat' ? sum(stock()) : k === 'fruit' ? have : row.mats[k]) >= n)) return no('short');
+        if (!t) return no('error'); if (key === 'lunch' && !settings.picnicEnabled) return no('off'); if (key === 'wand' && row.wand) return no('has'); if (key === 'lunch' && row.lunch >= 5) return no('full'); if (!Object.entries(t.takes).every(([k, n]) => (k === 'treat' ? sum(stock()) : k === 'fruit' ? have : row.mats[k]) >= n)) return no('short');
         if (t.item && t.item !== cake) { if (H.mockThing ? !H.mockThing(t.item) : row.made[t.item] >= 6) return no('full'); out.things[t.item] = row.made[t.item] = (row.made[t.item] || 0) + 1; }
         for (const [k, n] of Object.entries(t.takes)) if (k === 'treat') for (let i = 0; i < n; i++) { const [[one, q]] = stock(); items.set(one, q - 1); out.treats[one] = q - 1; } else if (k === 'fruit') out.fruits = H.mockFruit ? H.mockFruit({ add: -n }) : have - n; else row.mats[k] -= n;
-        if (!row.once.includes(key)) row.once.push(key); if (key === 'wand') row.wand = true; if (key === 'cake') { items.set(cake, (items.get(cake) || 0) + 1); out.treats[cake] = items.get(cake); } row.seq++; const answer = { ok: true, reason: null, left: out }; tickets.set(ticket, answer); return { ...answer, workshop: whole() };
+        if (!row.once.includes(key)) row.once.push(key); if (key === 'wand') row.wand = true; if (key === 'lunch') row.lunch++; if (key === 'cake') { items.set(cake, (items.get(cake) || 0) + 1); out.treats[cake] = items.get(cake); } row.seq++; const answer = { ok: true, reason: null, left: out }; tickets.set(ticket, answer); return { ...answer, workshop: whole() };
       },
     };
+    // A picnic: { ticket, back, at, cats }, as in updates/0129_picnic.sql.
+    let mat = null; H.mockLunch = () => (mat && !mat.back && mat.at > Date.now() - 9e5 ? mat : null);
+    rpc.picnic_open = ({ p_ticket: ticket }) => {
+      const no = reason => ({ ok: false, reason, workshop: whole() }), yes = more => ({ ok: true, reason: null, workshop: whole(), cat: null, learnt: null, ...more }); if (!settings.picnicEnabled) return no('off');
+      if (mat && mat.ticket === ticket) return mat.back ? no('error') : yes(mat.said); if (row.lunch < 1) return no('none'); row.lunch--; row.seq++; mat = { ticket, back: false, at: Date.now(), cats: [], said: H.mockCloser ? H.mockCloser() : {} }; return yes(mat.said);
+    };
+    rpc.picnic_back = ({ p_ticket: ticket }) => { if (mat && mat.ticket === ticket) { if (!mat.back) { mat.back = true; row.lunch++; row.seq++; } } else mat = { ticket, back: true, at: 0, cats: [] }; return { ok: true, reason: null, workshop: whole() }; };
     H.workshopServer = async (fn, args) => { asked.push({ fn, ...args }); await new Promise(go => setTimeout(go, 120)); if (!myId()) throw new Error('sign-in required'); const r = JSON.parse(JSON.stringify(rpc[fn](args))); if (losing && fn !== 'workshop_mine') { losing = false; throw new Error('lost'); } return r; };
   }
 
@@ -518,6 +530,8 @@
       if (!c.trusted) { if (what === 'treats') c.treats = Math.min(need(), c.treats + 1); if (what === 'pets') c.pets = Math.min(P.NEED.pets, c.pets + 1); trusts = c.trusted = c.treats >= need() && c.pets >= P.NEED.pets; }
       return { trusts, learnt };
     }
+    // Once a day a picnic brings us closer (updates/0129_picnic.sql).
+    H.mockCloser = () => { begin(); if (!c || !c.name || !c.out || c.picnic === today()) return {}; c.picnic = today(); const learnt = learn(2); return { cat: mine(), learnt }; };
     const brings = n => (H.mockBrings && n ? H.mockBrings(n) : {});
     const home = () => (!c ? 'kind' : c.name ? '' : c.trusted ? 'room' : 'trust');
     function present() {
