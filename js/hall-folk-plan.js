@@ -35,6 +35,7 @@
 //        folk.root · enter(room | null) · update(dt, now) · dispose()
 //        folk.here     [One] in my room: { key, x, y, z, yaw, doing, art, cat, plant, walking, sky }       art: the artwork (world.arts) it is about,
 //                      at: 'table' while the keeper of the workshop is on its ground, else null ·
+//                      picnic: a mat is spread within 4.5 m of it (js/hall-picnic.js), true or false ·
 //                      cat: a kind of js/hall-cat-plan.js, plant: a Plant; or null; seat: the yaw of the bench it sits on, or null
 //        folk.nearest(x, z) -> { one, d } | null · folk.where(key, now) -> { room, zone, x, z }        wherever I am
 //        folk.hold(key | null)     it stops what it does, turns to me and stays: we talk. null: on with the day
@@ -78,15 +79,21 @@
 //                 · __hall.folk.debug
 "use strict";
 (function (H) {
-  // key, name, what they are, where they can be met, the letter of a look (js/hall-folk-body.js), one sentence.
+  // key, name, what they are, where they can be met, one sentence, more: only while folkMore is on (Hall.picnicPlan.more).
   const FOLK = [
     ['saesun', ['새순', 'Saesun'], ['정원사', 'Gardener'], ['garden', 'village'], ['식물마다 말을 걸고, 비가 오면 가장 신이 나요', 'Talks to every plant and is happiest in the rain']],
     ['yeobaek', ['여백', 'Yeobaek'], ['큐레이터', 'Curator'], ['main', 'artist'], ['말수가 적지만 그림 앞에서만은 수다쟁이예요', 'Quiet, except in front of a picture']],
     ['salgu', ['살구', 'Salgu'], ['고양이 돌봄이', 'Cat keeper'], ['garden', 'village'], ['고양이들을 사랑하지만, 고양이들은 말을 전혀 듣지 않아요', 'Loves the cats, who never listen']],
     // Only while the little workshop stands in the garden (js/hall-workshop-plan.js).
     ['bopul', ['보풀', 'Bopul'], ['공방 주인', 'Workshop keeper'], ['garden', 'main'], ['언제나 무언가를 만들고, 언제나 무언가를 잃어버려요', 'Always making something, and always losing something']],
+    // Only while folkMore is on (js/hall-picnic-plan.js).
+    ['sopo', ['소포', 'Sopo'], ['우체부', 'Postie'], ['garden', 'village', 'main', 'artist'], ['소식을 들고 다니지만, 언제나 엉뚱한 문부터 찾아가요', 'Carries word about, and always tries the wrong door first'], true],
+    ['byeol', ['별똥', 'Byeolttong'], ['등불지기', 'Lamplighter'], ['village', 'garden'], ['밤이면 등불을 돌보고, 낮에는 벤치에서 졸아요', 'Looks after the lamps at night and nods off on benches by day'], true],
+    ['mulgyeol', ['물결', 'Mulgyeol'], ['은퇴한 해녀', 'Retired sea diver'], ['garden'], ['바다를 바라보며, 하늘이 다음에 무엇을 할지 언제나 알아요', 'Watches the sea and always knows what the sky does next'], true],
+    // No doll, does none of the DOINGS and is no part of js/hall-folk.js: js/hall-dori.js.
+    ['dori', ['돌이', 'Dori'], ['걷는 돌하르방', 'Walking stone grandfather'], ['garden', 'village'], ['한 번도 움직이는 걸 본 사람이 없는데, 어느새 가까이 있어요', 'Nobody has ever seen it move, and yet it is nearer than before'], true],
   ];
-  // key, who can (null: all of them), where: 'plant' 'bed' 'path' 'bench' 'art' 'wall' 'window' 'cat' 'table' (the workshop's) 'any', only under these skies (null: always), how it looks.
+  // key, who can (null: all of them), where: 'plant' 'bed' 'path' 'bench' 'art' 'wall' 'window' 'cat' 'table' (the workshop's) 'door' (of a room, a zone, a house: from the side) 'lamp' 'shore' (the edge toward the sea) 'any', only under these skies (null: always), how it looks.
   const DOINGS = [
     ['water', 'saesun', 'plant', ['clear', 'petals', 'bow', 'dusk', 'dawn'], 'waters it with a can'],
     ['prune', 'saesun', 'plant', null, 'small shears, a snip here and there, steps back to look'],
@@ -109,6 +116,18 @@
     ['hammer', 'bopul', 'table', null, 'taps something together, softly'],
     ['lost', 'bopul', 'table', null, 'looks everywhere for the pencil behind its own ear'],
     ['gather', 'bopul', 'path', ['clear', 'petals', 'bow', 'dusk', 'stars', 'dawn'], 'picks up what has fallen into the grass'],
+    ['address', 'sopo', 'door', null, 'reads a letter, looks up at the door, turns the letter the right way up, a shake of the head: the wrong door'],
+    ['sort', 'sopo', 'path', null, 'the bag before it, leafs through the letters, one of them goes back in elsewhere'],
+    ['shield', 'sopo', 'path', ['rain'], 'both arms round the bag, bent over it: the letters are to stay dry'],
+    ['lamp', 'byeol', 'lamp', ['dusk', 'stars'], 'lifts the stick with its little lantern to a lamp, waits until it burns, a nod'],
+    ['snuff', 'byeol', 'lamp', ['dawn'], 'on tiptoe before a lamp, a puff, a yawn'],
+    ['polish', 'byeol', 'path', null, 'breathes on its lantern and rubs it'],
+    ['doze', 'byeol', 'bench', ['clear', 'petals', 'bow'], 'asleep on a bench: the head sinks, comes up with a jerk, sinks again'],
+    ['gaze', 'mulgyeol', 'shore', null, 'a hand above its eyes, far out to sea'],
+    ['mend', 'mulgyeol', 'shore', null, 'mends its net bag, knot after knot, pulls at it'],
+    ['breath', 'mulgyeol', 'shore', null, 'a deep breath, the head back, and out again slowly: the long whistle of those who come up from below'],
+    ['tewak', 'mulgyeol', 'shore', null, 'holds its float up, taps it, listens'],
+    ['weather', 'mulgyeol', 'path', null, 'a wet finger up into the wind; a nod: it knows what is coming'],
     ['sit', null, 'bench', null, 'sits, feet swinging'],
     ['stretch', null, 'any', null, 'a long stretch'],
     ['stars', null, 'path', ['stars'], 'head back, looks up at the stars'],
@@ -120,7 +139,7 @@
   const NEAR = 2.2;                 // m: we can talk
   const PASS = 4.5;                 // m: a few words in passing
   const list = (rows, names) => Object.freeze(rows.map(r => Object.freeze(Object.fromEntries(names.map((n, i) => [n, r[i]]))))), ko = () => window.CURRENT_LANG === 'ko';
-  const folk = list(FOLK, ['key', 'name', 'job', 'rooms', 'line']), doings = list(DOINGS, ['key', 'who', 'where', 'skies', 'looks']), of = new Map(folk.map(f => [f.key, f]));
+  const folk = list(FOLK.map(r => (r[5] ? r : [...r, false])), ['key', 'name', 'job', 'rooms', 'line', 'more']), doings = list(DOINGS, ['key', 'who', 'where', 'skies', 'looks']), of = new Map(folk.map(f => [f.key, f]));
   H.folkPlan = Object.freeze({
     FOLK: folk, DOINGS: doings, WARM: Object.freeze(WARM), NEAR, PASS, MOST: 2,
     on: s => !!s && s.folkEnabled === true && s.hallEnabled !== false,
