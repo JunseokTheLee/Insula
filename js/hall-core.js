@@ -24,6 +24,8 @@
 //                                    .neighbourData, .taleData, .folkTales and .folkFavours
 //   Hall.workshopPlan hall-workshop-plan.js  the little workshop in the garden and Bopul: the agreement on .workshop,
 //                                    .workshopData, .workshopTent and .workshopTable
+//   Hall.picnicPlan   hall-picnic-plan.js    the picnic and the other four people of the village: the agreement on .picnic,
+//                     .picnicThings and .dori
 //   Hall.trail    hall-trail.js    the way a visitor walked: packed by one side, played back by the other
 //   Hall.net      hall-net.js      who else is in the room, live (Supabase Realtime)
 //   Hall.together hall-together.js  members and guests as one: what everybody uses instead of Hall.net
