@@ -16,6 +16,7 @@
 //       facts.flower.work       the id of the artwork, a number, as in the plan of the rooms. One without a title is not spoken of
 //       facts.guest             nobody is signed in, or signing up is not finished: all the other facts are empty then · fresh: this is
 //                               the first week of this account, or of this browser
+//   What comes with it for Hall.taleData (js/hall-neighbour-data.js: tales, a favour) is handed on to that.
 //   talk(who, line, answer) -> Promise       resolves at once. The Mind knows it immediately. The database hears of a line once: for HOLD ms
 //                               it waits for the answer to come along (talk(who, line, null), then talk(who, line, answer)), or until the
 //                               next line or the page is left. Keys: A-Z a-z 0-9 _ -, a line 40 at most, an answer 24
@@ -88,9 +89,9 @@
   async function read(id) {
     const at = performance.now(), unsure = { by: id, at, sure: false, box: null, mind: { of: everybody(() => ({ ...toBond(null), met: true })), facts: none(!id, false) } };
     try {
-      const on = plan().on(await getSiteSettings()), who = !id ? 'guest' : H.mock ? 'member' : await H.data.who(); if (!on) return { ...unsure, sure: true };
-      if (who === 'guest' || who === 'unfinished') { const box = take(); return { by: id, at, sure: true, box, mind: ofBox(box) }; } if (who !== 'member') return unsure;
-      const { data } = await ask('folk_mind'); if (!data || data.ok !== true) return unsure;
+      const settings = await getSiteSettings(), on = plan().on(settings), tell = (from, d) => { if (id === by() && H.taleData && H.talePlan) H.taleData.got(from, d, settings); }, who = !id ? 'guest' : H.mock ? 'member' : await H.data.who(); if (!on) return { ...unsure, sure: true };
+      if (who === 'guest' || who === 'unfinished') { tell('guest', null); const box = take(); return { by: id, at, sure: true, box, mind: ofBox(box) }; } if (who !== 'member') return unsure;
+      const { data } = await ask('folk_mind'); if (!data || data.ok !== true) return unsure; tell('mind', data);
       return { by: id, at, sure: true, box: null, mind: { of: everybody(k => toBond(data.of && data.of[k])), facts: toFacts(data.facts) } };
     } catch (e) { console.error('folk_mind error:', e); return unsure; }
   }
