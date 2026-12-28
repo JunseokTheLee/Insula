@@ -97,6 +97,7 @@
     polaroid: ['hallJoinPolaroid', 'hallJoinPolaroidText', () => [plate('camera', 'lilac'), plate('heart', 'pink')]],
     album: ['photoJoin', 'photoJoinText', () => [plate('camera', 'lilac'), plate('heart', 'pink'), plate('gift', 'butter')]],
     make: ['hallJoinMake', 'hallJoinMakeText', () => [plate('gift', 'butter'), plate('cat', 'mint'), plate('heart', 'pink')]],
+    picnic: ['hallJoinPicnic', 'hallJoinPicnicText', () => [plate('people', 'butter'), plate('sit', 'mint'), plate('cat', 'pink')]],
     letter: ['hallJoinLetter', 'hallJoinLetterText', () => [plate('letter', 'pink'), plate('home', 'butter')]],
     look: ['hallJoinLook', 'hallJoinLookText', a => [drops(a.colors)]],
     present: ['hallJoinPresent', 'hallJoinPresentText', () => [thing(i => i.slot === 'snack'), thing(i => i.slot === 'head' && i.key !== 'sprout'), thing(i => i.slot === 'neck')]],

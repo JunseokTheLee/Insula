@@ -1,4 +1,4 @@
-// Tales in two halves and small favours of Sopo, Byeol, Mulgyeol and Dori, and some
+// Tales in two halves and small favours of Sopo, Byeolttong, Mulgyeol and Dori, and some
 // tales of picnics (2026-12-28). Only the words: how they are written, what may never
 // be said and who draws one is in js/hall-folk-tales.js, which has to come after this
 // file. How the four of them speak: js/hall-folk-lines2.js, js/hall-folk-lines3.js.
@@ -40,27 +40,27 @@
       ['catchstar', 'stars', false, 'laugh',
         ['별을 하나 잡을 뻔했어요', 'I nearly caught a star'],
         ['…그거 제 등불이에요. 막대 끝에서 흔들리니까 폴짝폴짝 뛰더라고요. 저도 놀아 주려고 흔들었는데, 저는 천천히밖에 못 흔들어요. {cat:이}가 아주 많이 봐주면서 뛰었어요.', "…That was my lantern. It swung about on its stick, and {cat} jumped for it. I meant to play along, but I can only swing it slowly. {cat} was very patient with me and jumped slowly, too."],
-        ['{cat:이}가 잡으려던 별은 별똥의 등불이었어요. 별똥이 너무 천천히 흔들어서, {cat:이}도 천천히 뛰어 줬대요.', "The star {cat} nearly caught was Byeol's lantern. Byeol swung it so slowly that {cat} jumped slowly as well."]],
+        ['{cat:이}가 잡으려던 별은 별똥의 등불이었어요. 별똥이 너무 천천히 흔들어서, {cat:이}도 천천히 뛰어 줬대요.', "The star {cat} nearly caught was Byeolttong's lantern. Byeolttong swung it so slowly that {cat} jumped slowly as well."]],
       ['hill', 'calm', false, 'moved',
         ['폭신한 언덕에서 낮잠 잤어요', 'I had a nap on a soft hill'],
         ['…그 언덕, 저예요. 벤치에서 자다가 눈을 떴는데 배가 따뜻하더라고요. 일어나면 깰 것 같아서 가만히 있었어요. 그 핑계로 저도 한참 더 잤고요. 아주 좋은 핑계였어요.', "…The hill was me. I woke up on the bench, and my stomach was warm. If I got up, I'd wake it, so I kept still. And that gave me a reason to sleep on for ages. An excellent reason."],
-        ['{cat:이}가 낮잠 잔 폭신한 언덕은 별똥이었어요. 둘 다 서로 깨우지 않으려고 아주 오래 잤대요.', 'The soft hill {cat} napped on was Byeol. Neither wanted to wake the other, so they both slept for a very long time.']],
+        ['{cat:이}가 낮잠 잔 폭신한 언덕은 별똥이었어요. 둘 다 서로 깨우지 않으려고 아주 오래 잤대요.', 'The soft hill {cat} napped on was Byeolttong. Neither wanted to wake the other, so they both slept for a very long time.']],
       ['bigcat', 'funny', false, 'show',
         ['저보다 열 배 큰 고양이를 만났어요', 'I met a cat ten times my size'],
         ['벽에 비친 그림자였어요. 제가 뒤에서 등불을 들고 있었거든요. {cat:이}가 꼬리를 세우니까 거기도 세우고, 하품하니까 거기도 하품하고. 그러더니 둘이 사이좋게 앉았어요. …둘 다 멋있었어요.', "It was a shadow on the wall. I was behind it with my lantern. {cat} put its tail up, and so did the big one. {cat} yawned, and the big one yawned. Then the two of them sat down together like old friends. …Both of them looked splendid."],
-        ['{cat:이}가 만난 커다란 고양이는 별똥의 등불이 만든 그림자였어요. 둘은 같이 하품하고 친구가 됐대요.', "The giant cat {cat} met was a shadow made by Byeol's lantern. They yawned together and became friends."]],
+        ['{cat:이}가 만난 커다란 고양이는 별똥의 등불이 만든 그림자였어요. 둘은 같이 하품하고 친구가 됐대요.', "The giant cat {cat} met was a shadow made by Byeolttong's lantern. They yawned together and became friends."]],
       ['sunoff', 'dusk', false, 'moved',
         ['제가 해님을 껐어요', 'I switched off the sun'],
         ['저도 봤어요. {cat:이}가 바다를 보면서 눈을 천천히, 아주 천천히 감았거든요. 그러니까 딱 맞춰서 해가 졌어요. 저는 등을 켜면서 “수고했어요” 했고요. 저희 손발이 잘 맞더라고요.', "I saw it. {cat} looked at the sea and closed its eyes, slowly, ever so slowly. And just then the sun went down. I lit my lamps and said, “Well done.” We make a good team."],
-        ['{cat:이}가 눈을 감는 때에 딱 맞춰 해가 졌어요. 별똥은 그 옆에서 등을 켜며 “수고했어요” 했대요.', '{cat} closed its eyes just as the sun went down. Beside it Byeol lit the lamps and said, “Well done.”']],
+        ['{cat:이}가 눈을 감는 때에 딱 맞춰 해가 졌어요. 별똥은 그 옆에서 등을 켜며 “수고했어요” 했대요.', '{cat} closed its eyes just as the sun went down. Beside it Byeolttong lit the lamps and said, “Well done.”']],
       ['snore', 'bench', false, 'laugh',
         ['벤치가 코를 골아요', 'The bench snores'],
         ['…그건 제 소리일 거예요. 벤치 밑에 있었구나. 꿈에서 누가 자꾸 골골골 하고 장단을 맞춰 줬는데, 참 박자가 좋았어요. 깨고 나니까 조용해서 조금 아쉬웠어요.', "…I expect that was me. So you were under the bench. In my dream somebody kept purring along in time, and they had such a good sense of rhythm. When I woke up it was rather quiet."],
-        ['{cat:이}가 들은 벤치의 코 고는 소리는 별똥이었어요. 별똥은 꿈에서 {cat:이}의 골골송에 맞춰 노래했대요.', "The snoring bench {cat} heard was Byeol. In a dream Byeol was singing along to {cat}'s purring."]],
+        ['{cat:이}가 들은 벤치의 코 고는 소리는 별똥이었어요. 별똥은 꿈에서 {cat:이}의 골골송에 맞춰 노래했대요.', "The snoring bench {cat} heard was Byeolttong. In a dream Byeolttong was singing along to {cat}'s purring."]],
       ['signal', 'window', false, 'nod',
         ['밤마다 별 하나가 저한테 인사해요', 'Every night a star says hello to me'],
         ['저예요. 창가에 있길래 등불을 한 번 흔들었더니, 눈을 두 번 깜빡여 줬어요. 그래서 다음 날도 한 번 흔들었고요. 저희 신호예요. 무슨 뜻인지는… 둘 다 몰라요.', "That's me. I saw it at the window and gave my lantern one swing, and it blinked twice. So the next night I gave it a swing again. That's our signal. What it means… neither of us knows."],
-        ['{cat:이}에게 인사하던 별은 별똥의 등불이었어요. 한 번 흔들면 두 번 깜빡이는데, 뜻은 둘 다 모른대요.', "The star that said hello to {cat} was Byeol's lantern. One swing, two blinks, and neither of them knows what it means."]],
+        ['{cat:이}에게 인사하던 별은 별똥의 등불이었어요. 한 번 흔들면 두 번 깜빡이는데, 뜻은 둘 다 모른대요.', "The star that said hello to {cat} was Byeolttong's lantern. One swing, two blinks, and neither of them knows what it means."]],
     ],
     mulgyeol: [
       ['firstdive', 'brave', false, 'glad',

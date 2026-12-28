@@ -1,4 +1,4 @@
-// What Sopo, who carries the letters, and Byeol, who lights the lamps, say
+// What Sopo, who carries the letters, and Byeolttong, who lights the lamps, say
 // (2026-12-28). Only the words: how a line is written, what may never be said and
 // who chooses is in js/hall-folk-lines.js, which reads Hall.folkWords and has to
 // come after this file and js/hall-folk-lines3.js. The agreement: js/hall-picnic-plan.js.
@@ -18,38 +18,40 @@
       A('lost', ['길을 잃었어요?', 'Are you lost?'], ['잃은 게 아니라 다른 길을 찾은 거예요. 오늘만 벌써 네 개째요!', "Not lost. I've found another way. My fourth today!"], 'laugh'),
       A('name', ['이름이 소포예요?', 'Is Sopo a parcel?'], ['네! 저를 받으면 서명해 주셔야 해요. …농담이에요. 도장도 괜찮아요.', "It does mean parcel, yes! You'll have to sign for me. …I'm joking. A stamp will do."], 'laugh')] }],
 
-    ['deliver1', { doing: 'deliver' }, '빨간 문, 파란 문…. 편지에는 ‘예쁜 문’이라고 적혀 있어요. 다 예쁜데요!', 'Red door, blue door… It says “the pretty door” on this one. But they are all pretty!', { do: 'think' }],
-    ['deliver2', { doing: 'deliver' }, '똑똑. …아, 이건 벽이네요. 어쩐지 대답이 없더라고요.', "Knock, knock. …Ah. This is a wall. I did wonder why nobody answered.", { do: 'laugh' }],
-    ['deliver3', { doing: 'deliver' }, '이 문이 맞을까요, 저 문이 맞을까요?', 'Is it this door, do you think, or that one?', { do: 'show', ask: [
+    ['address1', { doing: 'address' }, '빨간 문, 파란 문…. 편지에는 ‘예쁜 문’이라고 적혀 있어요. 다 예쁜데요!', 'Red door, blue door… It says “the pretty door” on this one. But they are all pretty!', { do: 'think' }],
+    ['address2', { doing: 'address' }, '똑똑. …아, 이건 벽이네요. 어쩐지 대답이 없더라고요.', "Knock, knock. …Ah. This is a wall. I did wonder why nobody answered.", { do: 'laugh' }],
+    ['address3', { doing: 'address' }, '이 문이 맞을까요, 저 문이 맞을까요?', 'Is it this door, do you think, or that one?', { do: 'show', ask: [
       A('this', ['이 문이요', 'This one'], ['역시! 그럼 저 문이네요. 저는 늘 반대로 가야 맞더라고요. 덕분이에요!', "I knew it! Then it's the other one. With me it's always the opposite. Thank you!"], 'glad'),
       A('that', ['저 문이요', 'That one'], ['좋아요, 저쪽으로 갈게요! …방금 저쪽에서 온 것 같은데. 기분 탓이겠죠.', "Right, over there it is! …I've a feeling I just came from there. Surely not."], 'think')] }],
-    ['deliver4', { doing: 'deliver' }, '여기 아니었어요! 그래도 문고리가 참 예뻤어요. 틀린 문에도 볼 게 있다니까요.', "Wrong door! But what a lovely handle. There's always something to see at a wrong door."],
-    ['map1', { doing: 'map' }, '이 지도, 바다가 위에 있어요. …아, 제가 거꾸로 들었네요. 바다가 떨어질까 봐 조마조마했어요.', "On this map the sea is at the top. …Ah, I'm holding it upside down. I was afraid the sea would run out.", { do: 'laugh' }],
-    ['map2', { doing: 'map' }, '여기 동그라미 쳐진 데가 지금 우리가 있는 데예요. 커피 잔 자국일 수도 있고요.', "This circle here is where we are. Or it's from a coffee cup."],
-    ['map3', { doing: 'map' }, '지도에는 오 분 거리래요. 지도는 참 빨리 걷나 봐요.', "Five minutes, says the map. It must walk very fast.", { do: 'shrug' }],
+    ['address4', { doing: 'address' }, '여기 아니었어요! 그래도 문고리가 참 예뻤어요. 틀린 문에도 볼 게 있다니까요.', "Wrong door! But what a lovely handle. There's always something to see at a wrong door."],
+    ['address5', { doing: 'address' }, '주소가 이상하더라니, 편지를 거꾸로 들고 있었네요. …바로 들어도 이상하네.', "No wonder the address looked odd. I was holding it upside down. …It looks odd this way up, too.", { do: 'laugh' }],
+    ['any5', {}, '제 지도 볼래요? 여기 동그라미 쳐진 데가 지금 우리가 있는 데예요. 커피 잔 자국일 수도 있고요.', "Would you like to see my map? This circle here is where we are. Or it's from a coffee cup."],
+    ['any6', {}, '지도에는 오 분 거리래요. 지도는 참 빨리 걷나 봐요.', "Five minutes, says the map. It must walk very fast.", { do: 'shrug' }],
     ['sort1', { doing: 'sort' }, '편지는 큰 것부터 넣어요. 아니, 작은 것부터였나. 가방한테 물어봐야겠다.', "The big letters go in first. Or was it the small ones? I'd better ask the bag.", { do: 'think' }],
     ['sort2', { doing: 'sort' }, '봉투 하나에서 꽃 냄새가 나요. 저는 안 열어 봐요. 냄새만 조금, 아주 조금 맡아요.', 'One of these envelopes smells of flowers. I never open them. I only sniff a little. Only a very little.', { do: 'moved' }],
     ['sort3', { doing: 'sort' }, '이건 고양이 털이 붙어 있네요. 우표 자리에요. …통과!', "There's cat hair on this one. Just where the stamp goes. …It'll do!", { do: 'laugh' }],
     ['sort4', { doing: 'sort' }, '가방에서 샌드위치가 나왔어요. 받는 사람은… 저네요! 오늘 최고의 배달이에요.', "There's a sandwich in the bag. Addressed to… me! The best delivery of the day.", { do: 'glad' }],
-    ['run1', { doing: 'run' }, '뛰는 게 빨라요! 틀린 데까지 가는 게요.', "It's quicker if I run! Getting to the wrong place, I mean.", { do: 'laugh' }],
-    ['run2', { doing: 'run' }, '헉, 헉. 잠깐만요. 숨도 같이 배달해야 하는데 두고 왔어요.', "Phew. One moment. I ought to have brought my breath along. I've left it back there."],
-    ['run3', { doing: 'run' }, '어? 아까도 여기서 봤죠? 와, 저희 자주 마주치네요. 저는 앞으로만 뛰었는데.', "Oh! Didn't we meet here before? What a coincidence. And I've been running straight ahead the whole time.", { do: 'think' }],
+    ['any7', {}, '뛰는 게 빨라요! 틀린 데까지 가는 게요.', "It's quicker if I run! Getting to the wrong place, I mean.", { do: 'laugh' }],
+    ['any8', {}, '헉, 헉. 잠깐만요. 숨도 같이 배달해야 하는데 두고 왔어요.', "Phew. One moment. I ought to have brought my breath along. I've left it back there."],
+    ['any9', {}, '어? 아까도 여기서 봤죠? 와, 저희 자주 마주치네요. 저는 앞으로만 뛰었는데.', "Oh! Didn't we meet here before? What a coincidence. And I've been running straight ahead the whole time.", { do: 'think' }],
 
     ['mailletter1', { fact: 'mail:letter' }, '맞다! 초대장이 와 있어요! 아뜰리에 문 옆 편지꽂이에 살짝 넣어 뒀어요. 이번엔 맞는 문이었어요. 세 번 확인했어요!', 'Oh! There is an invitation for you! I put it in the letter rack by the door of your atelier. It was the right door this time. I checked three times!', { do: 'show' }],
     ['mailletter2', { fact: 'mail:letter' }, '아뜰리에 편지꽂이에 초대장이 있어요. 누가 보냈는지는 봉투만 알아요. 저는 입이 무거워요. 가방만큼요.', "There's an invitation in the letter rack at your atelier. Only the envelope knows who sent it. My lips are sealed. Tighter than my bag.", { do: 'show' }],
     ['mailletter3', { fact: 'mail:letter' }, '놀러 오라는 편지를 배달했어요! 아뜰리에 문 옆에요. 이런 건 가방에 있을 때부터 따뜻해요.', "I've delivered a letter that says do come and visit! It's by the door of your atelier. Letters like that are warm even in the bag.", { do: 'glad' }],
-    ['mailpresent1', { fact: 'mail:present' }, '소식이 있어요! 선물이 하나 와 있대요. 다음에 전시장에 들어서면 꼭 만날 거예요. 흔들어 보지는 않았어요. 한 번밖에요.', "I've news! There is a present for you. You'll find it the next time you come into the hall. I didn't shake it. Not more than once.", { do: 'show' }],
-    ['mailpresent2', { fact: 'mail:present' }, '받는 사람 이름이 딱 적힌 상자가 하나 있어요! 다음에 들어올 때 전시장이 건네줄 거예요. 무거워서 못 들고 온 건 아니고요. …조금 그랬어요.', "There's a box with your name on it! The hall will hand it to you the next time you come in. It's not that it was too heavy for me. …Well, a little.", { do: 'glad' }],
-    ['mailpresent3', { fact: 'mail:present' }, '선물이 와 있어요. 뭔지는 저도 몰라요. 모르는 걸 전하는 게 제 일에서 제일 두근거리는 부분이에요.', "There's a present waiting for you. I don't know what it is, either. Bringing news of things I don't know is the best part of my work.", { do: 'moved' }],
+    ['mailpresent1', { fact: 'mail:present' }, '소식이 있어요! 선물이 하나 왔는데, 받는 사람이 바로 여기더라고요. 흔들어 보지는 않았어요. …한 번밖에요.', "I've news! A present has come for you. I didn't shake it. …Not more than once.", { do: 'show' }],
+    ['mailpresent2', { fact: 'mail:present' }, '이름이 딱 적힌 상자가 온 걸 봤어요! 그 상자는 길을 한 번에 찾았더라고요. 저는 그게 조금 부러웠어요.', "I saw a box arrive with your name on it! It had found the way at the first try. I was a little envious.", { do: 'glad' }],
+    ['mailpresent3', { fact: 'mail:present' }, '선물이 왔다는 소식을 들고 왔어요. 누가 보냈는지는 리본만 알아요. 저는 이런 소식 나르는 날엔 발이 가벼워요. 틀린 길로 가도요.', "I've brought word that a present has come for you. Only the ribbon knows who sent it. On days with news like that my feet are light. Even going the wrong way.", { do: 'moved' }],
     ['mailflower1', { fact: 'mail:flower' }, '소식 하나 전할게요! 걸어 둔 그림 앞에 꽃이 놓여 있었어요. 제가 둔 거 아니에요. 저는 길 잃고 지나가다 봤어요.', "Here's a bit of news! Somebody has left a flower in front of a picture of yours. It wasn't me. I was only passing, on the wrong way.", { do: 'show' }],
     ['mailflower2', { fact: 'mail:flower' }, '그림 앞에 꽃이 왔어요! 우표도 없이요. 꽃은 그래도 되나 봐요.', "A flower has come for one of your pictures! Without a stamp. Flowers are allowed to do that, it seems.", { do: 'glad' }],
     ['mailflower3', { fact: 'mail:flower' }, '그림 앞에서 꽃을 봤어요. 말 대신 꽃을 두고 간 사람이 있었나 봐요. 저는 그 소식만 들고 왔어요.', "I saw a flower in front of a picture of yours. Somebody must have left it instead of words. I've only brought the news.", { do: 'moved' }],
 
+    ['shield1', { doing: 'shield' }, '쉿, 편지들 놀라요. 괜찮아, 괜찮아. 소나기야. …저요? 저는 말리면 돼요.', "Shh, you'll startle the letters. There, there. It's only a shower. …Me? I'll dry.", { do: 'laugh' }],
+    ['shield2', { doing: 'shield' }, '이렇게 안고 있으면 가방도 저를 안아 주는 것 같아요. 조금 축축하지만요.', "When I hold the bag like this, it's as if it were holding me, too. A little damply.", { do: 'moved' }],
     ['rain1', { sky: 'rain' }, '비가 와도 편지는 안 젖어요. 제가 가방을 안고 뛰거든요. 저는 젖지만, 저한테는 주소가 안 적혀 있으니까요.', "The letters stay dry in the rain. I run with my arms round the bag. I get wet, but then there's no ink on me."],
     ['bow1', { sky: 'bow' }, '무지개 끝에 사는 분한테 온 편지는 없나? 있으면 바로 갈 텐데요. 길이 저렇게 잘 보이는 건 처음이에요!', "Isn't there a letter for somebody at the end of the rainbow? I'd be off at once. I've never seen a road so well marked!", { do: 'glad' }],
     ['petal1', { sky: 'petals' }, '꽃잎이 자꾸 가방에 들어와요. 보낸 사람은 나무, 받는 사람은… 아무나인가 봐요. 자, 여기요.', "The petals keep getting into my bag. From: a tree. To: anybody, I should think. Here you are.", { do: 'show' }],
     ['dusk1', { sky: 'dusk' }, '해가 질 때는 어느 문이나 금색이에요. 그래서 다 맞는 문 같아요. 제일 많이 틀리는 시간이에요.', "At sunset every door is gold, and every one looks right. It's the hour I'm wrong most often.", { do: 'moved' }],
-    ['night1', { sky: 'stars' }, '밤길은 별똥이 켜 둔 등불을 따라가요. 등불은 한 번도 틀린 적이 없는데, 제가 다른 등불을 따라가요.', "At night I follow the lamps that Byeol lights. The lamps are never wrong. I just follow the other ones."],
+    ['night1', { sky: 'stars' }, '밤길은 별똥이 켜 둔 등불을 따라가요. 등불은 한 번도 틀린 적이 없는데, 제가 다른 등불을 따라가요.', "At night I follow the lamps that Byeolttong lights. The lamps are never wrong. I just follow the other ones."],
     ['clear1', { sky: 'clear' }, '날이 맑아서 멀리까지 다 보여요. 틀린 길도 아주 또렷해요.', "What a clear day. One can see for miles. All the wrong roads, sharp as anything.", { do: 'laugh' }],
     ['dawn1', { sky: 'dawn' }, '새벽 공기는 아직 아무도 안 뜯은 편지 같아요. 조심조심 숨 쉬게 돼요.', "The air at dawn is like a letter nobody has opened yet. One breathes carefully.", { do: 'moved' }],
     ['stars1', { doing: 'stars' }, '저 별까지는 우표가 몇 장이나 들까요? 저는 일단 가다가 물어볼래요.', "How many stamps would it take, to that star? I'd just set off and ask along the way.", { do: 'think' }],
@@ -98,20 +100,22 @@
   ];
 
   const BYEOL = [
-    ['hello', { first: true, sky: ['dusk', 'stars'] }, '…아, 안녕하세요. 저는 별똥이에요. 등불을 켜요. 밤에는 제가 제일 잘 깨어 있어요.', "…Oh, hello. I'm Byeol. I light the lamps. At night nobody is more awake than I am.", { do: 'greet', ask: [
+    ['hello', { first: true, sky: ['dusk', 'stars'] }, '…아, 안녕하세요. 저는 별똥이에요. 등불을 켜요. 밤에는 제가 제일 잘 깨어 있어요.', "…Oh, hello. I'm Byeolttong. I light the lamps. At night nobody is more awake than I am.", { do: 'greet', ask: [
       A('star', ['별똥별이에요?', 'A shooting star?'], ['이름은 그래요. 그런데 저는 안 떨어지고 걸어왔어요. 천천히요.', "By name, yes. But I didn't fall. I walked. Slowly."], 'laugh'),
       A('many', ['등을 다 켜요?', 'All the lamps?'], ['하나씩요. 다 켰나 하고 돌아보면, 그게 예뻐서 그냥 서 있게 돼요.', "One at a time. Then I look round to see whether that's all of them, and it's so pretty that I just stand there."], 'moved')] }],
-    ['helloday', { first: true }, '…으응? 아, 안녕하세요. 저는 별똥…. 등불을 켜요. 지금은 꺼져 있어요. 제가요.', "…Hm? Oh, hello. I'm Byeol… I light the lamps. Just now I'm out. Me, not the lamps.", { do: 'greet', ask: [
+    ['helloday', { first: true }, '…으응? 아, 안녕하세요. 저는 별똥…. 등불을 켜요. 지금은 꺼져 있어요. 제가요.', "…Hm? Oh, hello. I'm Byeolttong… I light the lamps. Just now I'm out. Me, not the lamps.", { do: 'greet', ask: [
       A('sleep', ['더 자요', 'Do go on sleeping'], ['고마워요…. 이렇게 말해 주는 사람이 세상에서 제일 다정해요…. 하암.', "Thank you… People who say that are the kindest in the world… Haaah."], 'nod'),
       A('dream', ['무슨 꿈 꿨어요?', 'What did you dream?'], ['등불이 저를 켜는 꿈이요. …따뜻했어요.', "That a lamp was lighting me. …It was warm."], 'moved')] }],
 
-    ['light1', { doing: 'light' }, '톡. …하나 켜졌다. 방금 이 자리가 “아, 여기 있었구나” 했어요.', "Click. …There's one. Did you hear? This corner just said, “Ah, so here I am.”", { do: 'moved' }],
-    ['light2', { doing: 'light' }, '너무 밝지 않게 켜요. 별들이 놀라니까요.', "Not too bright. One mustn't startle the stars.", { do: 'nod' }],
-    ['light3', { doing: 'light' }, '등을 켜면 나방이 먼저 와서 인사해요. 저는 이 시간에 친구가 제일 많아요.', "The moths are always the first to say good evening. This is the hour when I have the most friends.", { do: 'glad' }],
-    ['light4', { doing: 'light' }, '이 등은 켤 때마다 조금 머뭇거려요. 저도 일어날 때 그래서, 재촉은 안 해요.', "This one always hesitates a little. So do I when I get up. We don't rush each other."],
-    ['light5', { doing: 'light' }, '불을 켤 때 무슨 생각 하는지 알아요?', 'Do you know what I think of when I light a lamp?', { do: 'think', ask: [
+    ['lamp1', { doing: 'lamp' }, '톡. …하나 켜졌다. 방금 이 자리가 “아, 여기 있었구나” 했어요.', "Click. …There's one. Did you hear? This corner just said, “Ah, so here I am.”", { do: 'moved' }],
+    ['lamp2', { doing: 'lamp' }, '너무 밝지 않게 켜요. 별들이 놀라니까요.', "Not too bright. One mustn't startle the stars.", { do: 'nod' }],
+    ['lamp3', { doing: 'lamp' }, '등을 켜면 나방이 먼저 와서 인사해요. 저는 이 시간에 친구가 제일 많아요.', "The moths are always the first to say good evening. This is the hour when I have the most friends.", { do: 'glad' }],
+    ['lamp4', { doing: 'lamp' }, '이 등은 켤 때마다 조금 머뭇거려요. 저도 일어날 때 그래서, 재촉은 안 해요.', "This one always hesitates a little. So do I when I get up. We don't rush each other."],
+    ['lamp5', { doing: 'lamp' }, '불을 켤 때 무슨 생각 하는지 알아요?', 'Do you know what I think of when I light a lamp?', { do: 'think', ask: [
       A('home', ['집에 가는 사람?', 'People going home?'], ['네. 누가 오든 안 오든, 길은 벌써 따뜻해져 있으면 좋겠어요.', "Yes. Whoever it may be, I'd like the path to be warm already."], 'moved'),
       A('bed', ['잠?', 'Sleep?'], ['…어떻게 알았어요? 아니, 그건 끌 때 생각이에요.', "…How did you know? No, no. That's what I think of when I put them out."], 'laugh')] }],
+    ['snuff1', { doing: 'snuff' }, '후우. …잘 자, 밤새 수고했어. 이 등은 꺼지기 전에 꼭 한 번 깜빡여요. 인사예요.', "Pff. …Sleep well, you've been up all night. This one always gives a last little flicker. It's saying good night.", { do: 'moved' }],
+    ['snuff2', { doing: 'snuff' }, '하나 끄고 하품, 하나 끄고 하품. 다 끄면 저도 꺼져요.', 'One lamp out, one yawn. One lamp out, one yawn. When they are all out, so am I.', { do: 'laugh' }],
     ['polish1', { doing: 'polish' }, '유리를 닦다가 코가 닿았어요. 그래서 여기 동그란 자국이…. 이건 달이라고 할래요.', "I touched the glass with my nose while I was polishing it. That's this round mark here… I'll say it's the moon.", { do: 'laugh' }],
     ['polish2', { doing: 'polish' }, '호오, 하고 불면 안개가 끼고, 쓱 닦으면 맑아져요. 등불마다 작은 날씨가 있어요.', "One breath and it's foggy, one wipe and it's clear. Every lamp has its own little weather."],
     ['polish3', { doing: 'polish' }, '잘 닦아 두면 저녁에 별이 한 번 더 비쳐요. 저 별 하나를 두 번 보는 거예요.', "If the glass is clean, a star shows in it in the evening. So one gets to see it twice.", { do: 'show' }],
@@ -120,9 +124,9 @@
     ['doze3', { doing: 'doze' }, '…네에, 다 켰어요…. 어, 낮이네. 그럼 이건 해님이 켠 거구나.', "…Yes, yes, they're all lit… Oh. It's daytime. Then the sun must have done it.", { do: 'moved' }],
     ['doze4', { doing: 'doze' }, '벤치가 저를 안 놔줘요. 저도 벤치를 안 놔주고요. 저희 사이가 좋아요.', "This bench won't let go of me. And I won't let go of the bench. We get on very well.", { do: 'laugh' }],
     ['doze5', { doing: 'doze' }, '하암…. 옆에 앉아도 돼요. 졸음은 나눠도 줄지 않거든요.', "Haaah… Do sit down. Sleepiness is one of those things that don't get less when you share them.", { do: 'show' }],
-    ['lantern1', { doing: 'lantern' }, '이 막대 끝에 있는 등은 제일 어린 등이에요. 산책을 좋아해서 데리고 다녀요.', "The one on the end of this stick is the youngest of my lamps. It likes going for walks, so I take it along.", { do: 'show' }],
-    ['lantern2', { doing: 'lantern' }, '등불을 들고 하늘을 보면, 하늘도 등불을 들고 저를 보는 것 같아요.', "When I look at the sky with my lantern up, it feels as if the sky had one too and were looking at me.", { do: 'moved' }],
-    ['lantern3', { doing: 'lantern' }, '제 그림자가 등불보다 커요. 매일 밤 보는데 매일 밤 “어, 크다” 해요.', 'My shadow is much bigger than my lantern. I see it every night, and every night I think: goodness, that is big.', { do: 'laugh' }],
+    ['any4', {}, '이 막대 끝에 있는 등은 제일 어린 등이에요. 산책을 좋아해서 데리고 다녀요.', "The one on the end of this stick is the youngest of my lamps. It likes going for walks, so I take it along.", { do: 'show' }],
+    ['stars3', { doing: 'stars' }, '등불을 들고 하늘을 보면, 하늘도 등불을 들고 저를 보는 것 같아요.', "When I look at the sky with my lantern up, it feels as if the sky had one too and were looking at me.", { do: 'moved' }],
+    ['night4', { sky: 'stars' }, '제 그림자가 등불보다 커요. 매일 밤 보는데 매일 밤 “어, 크다” 해요.', 'My shadow is much bigger than my lantern. I see it every night, and every night I think: goodness, that is big.', { do: 'laugh' }],
 
     ['stars1', { doing: 'stars' }, '…저기 하나, 방금 깜빡했죠? 졸린 거예요. 저는 알아요.', "…That one just blinked, did you see? It's sleepy. I can tell.", { do: 'show' }],
     ['stars2', { doing: 'stars' }, '별은 켤 필요가 없어서 좋아요. 이미 누가 켜 뒀잖아요. 저는 그냥 봐요.', "The nice thing about stars is that I needn't light them. Somebody has already been. I just look."],
@@ -180,11 +184,11 @@
   const PASSING = {
     sopo: [
       ['p1', {}, '안녕하세요! 이쪽이 저쪽 맞죠?', 'Good day! This way is that way, isn\'t it?'],
-      ['p2', { doing: 'run' }, '지나갑니다! …다시 지나갑니다!', 'Coming through! …Coming back through!'],
-      ['p3', { doing: 'deliver' }, '여기도 아니고….', "Not here, either…"],
-      ['p4', { doing: 'map' }, '북쪽이… 제 앞이면 좋겠다.', "North is… in front of me, I hope."],
+      ['p2', { room: ['garden', 'village'] }, '지나갑니다! …다시 지나갑니다!', 'Coming through! …Coming back through!'],
+      ['p3', { doing: 'address' }, '여기도 아니고….', "Not here, either…"],
+      ['p4', { warm: 'known' }, '북쪽이… 제 앞이면 좋겠다.', "North is… in front of me, I hope."],
       ['p5', { doing: 'sort' }, '이건 이쪽 주머니, 이건… 샌드위치.', 'This goes in here, this goes… that is a sandwich.'],
-      ['p6', { sky: 'rain' }, '편지들아, 꼭 붙어 있어!', 'Hold tight in there, letters!'],
+      ['p6', { doing: 'shield' }, '편지들아, 꼭 붙어 있어!', 'Hold tight in there, letters!'],
       ['p7', { sky: 'stars' }, '등불 따라, 등불 따라….', 'Follow the lamps, follow the lamps…'],
       ['p8', { warm: 'friend' }, '아는 얼굴이다! 길 맞게 왔다!', "A face I know! Then I'm on the right road!"],
       ['p9', { fact: 'mail:letter' }, '어! 전할 소식 있어요!', 'Oh! I have news for you!'],
@@ -196,12 +200,12 @@
     byeol: [
       ['p1', {}, '…아, 안녕하세요.', '…Oh, hello.'],
       ['p2', { doing: 'doze' }, '음냐…. 다 켰어요….', 'Mm… all lit…'],
-      ['p3', { doing: 'light' }, '톡. …안녕, 등불아.', 'Click. …Good evening, lamp.'],
+      ['p3', { doing: 'lamp' }, '톡. …안녕, 등불아.', 'Click. …Good evening, lamp.'],
       ['p4', { doing: 'polish' }, '호오. …쓱쓱.', 'Haah. …Rub, rub.'],
-      ['p5', { doing: 'lantern' }, '발밑, 여기 밝아요.', "Mind your step. It's light over here."],
+      ['p5', { sky: 'stars' }, '발밑, 여기 밝아요.', "Mind your step. It's light over here."],
       ['p6', { sky: 'dusk' }, '하암. …좋은 아침이에요.', 'Haaah. …Good morning.'],
       ['p7', { sky: 'stars' }, '…오늘 별 많네요.', '…So many stars tonight.'],
-      ['p8', { sky: 'dawn' }, '이제 자러 가요…. 좋은 하루요.', "I'm off to bed… Have a nice day."],
+      ['p8', { doing: 'snuff' }, '이제 자러 가요…. 좋은 하루요.', "I'm off to bed… Have a nice day."],
       ['p9', { warm: 'friend' }, '…왔다. 불 하나 더 켤까요.', "…There you are. Shall I light one more?"],
       ['p10', { fact: 'cat' }, '{cat:이}도 잘 자죠?', 'Is {cat} sleeping well?'],
       ['p11', { doing: 'picnic' }, '…돗자리다. 폭신하겠다.', '…A mat. It looks so soft.'],

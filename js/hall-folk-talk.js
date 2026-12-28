@@ -18,8 +18,8 @@
 //   talk.press()        what the Enter key does: true if the button was there
 //   talk.isOpen · talk.close() · talk.leave() (another room) · talk.update()
 //
-// DORI (js/hall-dori.js, js/hall-picnic-plan.js) is talked with here as well: h.dori() -> { here: { x, z, yaw } | null } or null; hold, once and say as
-// Hall.folk has them, if it has them at all. One sentence a day, without another; asked again: "…". Nothing is said in passing.
+// DORI (js/hall-dori.js) is one of Hall.folk's as far as this file goes: but it says one sentence a day, with nothing after it, and asked
+// again only "…". Whoever has told that, on which day, this browser knows (weavo.folk.stone).
 //
 //   talk.along          { x, z } whom I talk to, for world.follow · talk.keep  what is to be seen above the card
 //
@@ -44,19 +44,15 @@
   const ASKS = 0.6;                 // of the talks in which it could ask me for something, it does
   const GLAD = 1300;                // ms: a present comes no sooner than this after the words
   const BEFORE = 'weavo.folk.asked';         // what I have been asked for last, in this browser: something else next time
-  const STONE = 'dori', SAID = 'weavo.folk.stone';            // on which day it has last said something, in this browser
+  const STONE = 'dori', SAID = 'weavo.folk.stone';
   const STEPS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
 
   function create(h) {
     const P = H.folkPlan, L = H.folkLines, T = H.folkTales, { make, icon, button, dialog, endDialog, still } = H.ui, { world, actors, sound, settings } = h, m = actors.me;
-    const folk = () => h.folk() || null, stone = () => (h.dori && h.dori()) || null, of = key => (key === STONE ? stone() : folk()), data = () => h.data() || null, pop = () => sound.play('pop', 0.7), on = () => P.on(settings) && !!(folk() || stone());
-    // (What Dori cannot do is left out: no gestures, perhaps no bubble.)
-    const call = (key, name, ...args) => { const o = of(key); if (o && o[name]) try { return o[name](...args); } catch (e) { console.warn(`folk ${name}:`, e); } return null; }, hold = (key, yes) => call(key, 'hold', yes ? key : null);
-    const today = () => String(Math.floor((Date.now() + 9 * 36e5) / 864e5)); let spoken = null;        // (in Korea; a private window remembers for as long as it is open)
-    const mute = () => { try { return (localStorage.getItem(SAID) || spoken) === today(); } catch (e) { return spoken === today(); } }, hush = () => { spoken = today(); try { localStorage.setItem(SAID, spoken); } catch (e) { /* private window */ } };
+    const folk = () => h.folk() || null, data = () => h.data() || null, pop = () => sound.play('pop', 0.7), on = () => P.on(settings) && !!folk();
     const nameOf = key => P.word((P.of(key) || {}).name), jobOf = key => P.word((P.of(key) || {}).job);
-    const here = key => { if (key === STONE) { const d = stone(), o = d && d.here; return o ? { ...o, key: STONE } : null; } const f = folk(); return (f && f.here && f.here.find(o => o.key === key)) || null; }, off = o => (o ? Math.hypot(o.x - m.x, o.z - m.z) : Infinity);
-    const nearest = () => { const f = folk(), n = f && f.nearest(m.x, m.z); return n && n.one ? n : null; }, closest = () => { const n = nearest(), o = here(STONE), d = off(o); return o && !(n && n.d <= d) ? { one: o, d } : n; };
+    const here = key => { const f = folk(); return (f && f.here && f.here.find(o => o.key === key)) || null; }, off = o => (o ? Math.hypot(o.x - m.x, o.z - m.z) : Infinity);
+    const nearest = () => { const f = folk(), n = f && f.nearest(m.x, m.z); return n && n.one ? n : null; };
     const place = () => { const r = h.room(); return !r ? null : r.kind === 'garden' ? (r.village ? 'village' : 'garden') : r.kind; };
     const sky = () => (world.sky && H.sky ? H.sky.at(settings).kind : 'clear');
     // What comes after it. (The state is one and the same object: it has to be asked for the present again.)
@@ -80,6 +76,10 @@
       try { Promise.resolve(d.talk(key, line, answer || null)).catch(e => console.warn('folk talk:', e)); } catch (e) { console.warn('folk talk:', e); }
     }
 
+    // The sentence of the stone, once a day (in Korea). A private window knows it for as long as it is open.
+    const today = () => String(Math.floor((Date.now() + 9 * 36e5) / 864e5)); let spoken = null;
+    const mute = () => { try { return (localStorage.getItem(SAID) || spoken) === today(); } catch (e) { return spoken === today(); } }, hush = () => { spoken = today(); try { localStorage.setItem(SAID, spoken); } catch (e) { /* private window */ } };
+
     // ==================== tales in two halves, favours ====================
     const tales = () => (T && H.talePlan && H.taleData) || null, myCat = () => { const k = mind(); return (k && k.facts && k.facts.cat && k.facts.cat.name) || null; };
     let thanking = false;             // it is being asked what there is for me: not a second time meanwhile
@@ -102,19 +102,17 @@
     // ==================== the button ====================
     let by = null; const go = button({ cls: 'h-btn', icon: 'talk', text: tr('folkTalk') }, h.sure(() => { if (by) start(by); })); go.id = 'hallFolk'; go.dataset.slot = 'folk'; go.hidden = true; h.row.append(go);
     function offer(room) {
-      const n = room > 0 && on() && !open && !coming && !waving && !m.led ? closest() : null, far = n ? n.d - (n.one.key === by && !go.hidden ? LINGER : 0) : Infinity;
+      const n = room > 0 && on() && !open && !coming && !waving && !m.led ? nearest() : null, far = n ? n.d - (n.one.key === by && !go.hidden ? LINGER : 0) : Infinity;
       by = far < P.NEAR ? n.one.key : null; if (by) { const text = L.fill(tr('folkTalkTo'), { name: nameOf(by) }); if (go.getAttribute('aria-label') !== text) go.setAttribute('aria-label', text); }
       h.hide(go, !by); return by ? 1 : 0;
     }
     function press() { if (go.hidden || !by || open) return false; start(by); return true; }
 
     // ==================== going there ====================
-    // Before a stone, on the side I come from: it does not step back.
-    const beside = o => { const d = Math.max(0.01, off(o)), k = Math.min(1, 1.35 / d); return { x: o.x + (m.x - o.x) * k, z: o.z + (m.z - o.z) * k }; };
     let turn = 0;
     function tap(key, tries = TRIES) {
       if (!on() || h.moving() || h.anyOpen() || (h.busy() && off(here(key)) < P.NEAR)) return false; const o = here(key); if (!o) return false; if (off(o) < P.NEAR) { start(key); return true; }
-      const to = call(key, 'next', key) || (key === STONE ? beside(o) : o); world.turnTo(H.util.heading(m.x, m.z, o.x, o.z)); const mine = ++turn;
+      const f = folk(), to = (f.next && f.next(key)) || o; world.turnTo(H.util.heading(m.x, m.z, o.x, o.z)); const mine = ++turn;
       h.walk(to, () => { if (mine !== turn || h.anyOpen() || h.moving()) return; const q = here(key); if (!q) return; if (off(q) < P.NEAR + LINGER) start(key); else if (tries > 1) tap(key, tries - 1); }); return true;
     }
 
@@ -181,7 +179,7 @@
       write(text, l.ask ? l.ask.map((a, i) => answer(l, a, q, i)) : after(), w && { ...w, full }); if (!l.ask) pass(); if (l.do) move(l.do); return true;
     }
     const pass = key => { if (open && open.asks) { const no = open.asks; open.asks = null; no(); } if (open && open.line && !open.told) { open.told = true; told(open.key, open.line.key, key || null); } };
-    const move = (name, o, key = open && open.key) => { if (key) Promise.resolve(call(key, 'once', key, name, o || undefined)).catch(() => {}); };
+    const move = (name, o, key = open && open.key) => { const f = folk(); if (f && f.once && key) try { Promise.resolve(f.once(key, name, o || undefined)).catch(() => {}); } catch (e) { console.warn('folk gesture:', e); } };
     function answer(l, a, q, i) {
       return button({ cls: `h-btn ${i ? 'mint' : 'main'}`, text: L.text(l, a.text, q) }, () => {
         if (!open || open.told) return; pop(); const back = L.text(l, a.back, q); pass(a.key); move(a.do); write(back, after(), null);
@@ -195,22 +193,22 @@
     let coming = null;                // whom I have just spoken to, while it still thinks who I am
     async function start(key) {
       if (open || coming || !on() || h.moving() || h.anyOpen() || h.busy()) return; const o = here(key); if (!o) return;
-      const room = h.room(), mine = ++turn; coming = key; hold(key, true); actors.stop(); if (!m.seat) m.face = H.util.heading(m.x, m.z, o.x, o.z);
+      const f = folk(), room = h.room(), mine = ++turn; coming = key; f.hold(key); actors.stop(); if (!m.seat) m.face = H.util.heading(m.x, m.z, o.x, o.z);
       await Promise.race([recall(), new Promise(r => setTimeout(r, PATIENCE))]); coming = null;
-      const q = here(key); if (mine !== turn || !q || h.room() !== room || h.moving() || h.anyOpen() || h.busy() || m.walking || m.path || off(q) > P.NEAR + 1) { if (!open) hold(key); return; }
+      const q = here(key); if (mine !== turn || !q || h.room() !== room || h.moving() || h.anyOpen() || h.busy() || m.walking || m.path || off(q) > P.NEAR + 1) { if (!open) f.hold(null); return; }
       if (!el) build(); clearTimeout(timer); freed++; nodded.add(key); waving = null; open = { key, line: null, turn: 0, told: true, asks: null, owes: false, top: 0, spot: { x: m.x, z: m.z } }; el.dataset.who = key; who.textContent = nameOf(key); job.textContent = jobOf(key);
       el.hidden = false; h.stage.classList.add('talking'); h.cover(); if (!special() && !speak()) return; void el.offsetWidth; el.classList.add('on'); dialog(el, { onEscape: close, onKey: e => { if (!STEPS.has(e.code)) return false; close(); return true; } }); measure();
       if (world.hand > 1.2) world.across(m, q, m.seat ? m.seat.yaw : q.seat != null ? q.seat : null, [...actors.peers.values()], true);
     }
     // Goodbye from both of us: it waves, says so over its head, and goes on with its day.
     function part() {
-      if (!open) return; const { key } = open, f = of(key), b = L.bye(key, Math.random()); move('wave'); const no = freed; close(true); waving = key;
-      if (b) call(key, 'say', key, L.word(b.say), FAREWELL);
-      setTimeout(() => { if (no !== freed) return; waving = null; if (f === of(key)) hold(key); }, 1800);
+      if (!open) return; const { key } = open, f = folk(), b = L.bye(key, Math.random()); move('wave'); const no = freed; close(true); waving = key;
+      if (b && f && f.say) try { f.say(key, L.word(b.say), FAREWELL); } catch (e) { console.warn('folk say:', e); }
+      setTimeout(() => { if (no !== freed) return; waving = null; if (f === folk()) f.hold(null); }, 1800);
     }
     function close(parting) {
-      if (!open) return; const { key } = open; pass(); open = null; el.classList.remove('on'); h.stage.classList.remove('talking'); endDialog(el); timer = setTimeout(() => { el.hidden = true; acts.textContent = ''; pic.replaceChildren(); }, still() ? 0 : FADE);
-      if (parting !== true) hold(key); h.uncover();
+      if (!open) return; pass(); open = null; el.classList.remove('on'); h.stage.classList.remove('talking'); endDialog(el); timer = setTimeout(() => { el.hidden = true; acts.textContent = ''; pic.replaceChildren(); }, still() ? 0 : FADE);
+      if (parting !== true) { const f = folk(); if (f) f.hold(null); } h.uncover();
     }
     function leave() { turn++; coming = waving = null; freed++; if (open) close(); h.hide(go, true); by = null; calm = 0; }
 

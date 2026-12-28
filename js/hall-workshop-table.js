@@ -1,4 +1,4 @@
-// Hall.workshopTable — the table of the little workshop (2026-12-28): what is in its drawers, the five things that can be
+// Hall.workshopTable — the table of the little workshop (2026-12-28): what is in its drawers, the things that can be
 // made of it, and what one does with a thing as soon as it is made. The agreement: js/hall-workshop-plan.js ("D").
 // Needs i18n, auth.js (me), hall-viewer.js (Hall.ui), hall-workshop-plan.js, hall-workshop-data.js; the pictures are
 // Hall.workshopTent.picture (materials, the wand), window.atelierItemPic and Hall.ui.item. A picture that is not there
@@ -11,6 +11,9 @@
 //   table.onMade = key => {}  something has just been made
 // Hall.workshopTable.picture(key, px) -> element      of a material, 'treat', 'fruit' or one of the things, also for other screens
 //
+// THE LUNCH (js/hall-picnic-plan.js) is one of the things while there are picnics. It lies here, in no bag, up to LUNCHES of them, and its card has a second
+// button while there is one: spread the mat. h.picnic is Hall.picnic's own (js/hall-picnic.js): it finds the place, or says why there is none.
+//
 // NOBODY IS HURRIED. A thing I have not got everything for can be pressed all the same, and then the card says where such
 // materials lie about; never how many are missing, and nothing here is ever for sale. A guest may look at all of it and is
 // asked to sign in only when they press "make".
@@ -20,7 +23,7 @@
 "use strict";
 (function (H) {
   const FADE = 220, ARRIVE = 9000;
-  const PLAIN = { twig: 'sprout', feather: 'sparkle', yarn: 'heart', cloth: 'hanger', paper: 'letter', treat: 'cat', fruit: 'fruit', box: 'gift', ball: 'puzzle', cake: 'cat', wand: 'sparkle', bed: 'home' };
+  const PLAIN = { twig: 'sprout', feather: 'sparkle', yarn: 'heart', cloth: 'hanger', paper: 'letter', treat: 'cat', fruit: 'fruit', box: 'gift', ball: 'puzzle', cake: 'cat', wand: 'sparkle', bed: 'home', lunch: 'cookie' };
   const of = f => (typeof f === 'function' ? f() : f);
 
   // A picture, `px` css pixels square, of a material, 'treat', 'fruit' or one of the things.
@@ -52,6 +55,7 @@
     // ---------- who I am and what I have ----------
     const guest = () => !of(h.member), life = () => of(h.life), rooms = () => of(h.atelier), pal = () => { const l = life(), c = l && l.cat; return c && c.mine ? c : null; };
     const petName = () => { const l = life(); return (l && l.called) || ''; };
+    const lunches = s => (s && Number(s.lunch) > 0 ? Number(s.lunch) : 0), picnic = () => { const p = of(h.picnic); return p && p.open ? p : null; };
     const lacking = t => Object.entries(t.takes).filter(([what, n]) => W.has(what) < n).map(([what]) => what);
     const amount = (what, n) => `${nameOf(what)} ${n}`, nameOf = what => (P.mat(what) ? P.say(P.mat(what).name) : tr(what === 'fruit' ? 'workshopFruit' : 'workshopTreat'));
 
@@ -81,7 +85,7 @@
       return tr(`workshopHi${1 + Math.floor(Math.random() * 3)}`);
     }
     function paint() {
-      const held = document.activeElement && body.contains(document.activeElement) ? document.activeElement.closest('[data-key]') : null, scroll = body.scrollTop;
+      const held = document.activeElement && body.contains(document.activeElement) ? document.activeElement.closest('[data-key]') : null, at = held && document.activeElement.classList.contains('mint') ? 'mint' : 'h-btn:not(.mint)', scroll = body.scrollTop;
       const drawers = make('ul', 'hallws-drawers'), cards = make('ul', 'hallws-cards'), said = make('p', 'hallws-said');
       drawers.setAttribute('aria-label', tr('workshopDrawers')); cards.setAttribute('aria-label', tr('workshopThings')); said.append(make('span', '', greeting));
       const s = W.state;
@@ -89,19 +93,21 @@
         const n = s ? s.mats[m.key] || 0 : 0, d = make('li', `hallws-drawer${n ? '' : ' empty'}`), badge = make('span', 'h-badge', String(n));
         badge.setAttribute('aria-hidden', 'true'); d.append(picture(m.key, 46), make('span', 'hallws-name', P.say(m.name)), badge, make('span', 'hallu-sr', String(n))); drawers.append(d);
       }
-      for (const t of P.THINGS) cards.append(card(t, s));
+      for (const t of P.things ? P.things(h.settings) : P.THINGS) cards.append(card(t, s));
       body.replaceChildren(said, drawers, cards); body.scrollTop = scroll;
-      if (held) { const b = cards.querySelector(`[data-key="${held.dataset.key}"] button`); if (b) b.focus({ preventScroll: true }); }
+      if (held) { const b = cards.querySelector(`[data-key="${held.dataset.key}"] button.${at}`) || cards.querySelector(`[data-key="${held.dataset.key}"] button`); if (b) b.focus({ preventScroll: true }); }
     }
     function card(t, s) {
-      const li = make('li', 'hallws-card'), words = make('div', 'hallws-words'), needs = make('ul', 'hallws-needs'), mine = t.key === 'wand' && !!s && s.wand, short = !guest() && !mine && lacking(t).length > 0;
+      const li = make('li', 'hallws-card'), words = make('div', 'hallws-words'), needs = make('ul', 'hallws-needs'), mine = t.key === 'wand' && !!s && s.wand, packed = t.key === 'lunch' ? lunches(s) : 0, short = !guest() && !mine && lacking(t).length > 0;
       li.dataset.key = t.key; words.append(make('h3', '', P.say(t.name)), make('p', 'hallws-does', P.say(t.does)));
       if (mine) needs.append(chip(null));
       else for (const [what, n] of Object.entries(t.takes)) needs.append(chip(what, n, !guest() && W.has(what) >= n));
       const run = mine ? next(t.key) : null, b = mine ? button({ cls: 'h-btn mint', icon: run.icon, text: run.text }, () => { h.sound.play('pop'); run.go(); })
-        : button({ cls: `h-btn ${short ? 'soft pale' : 'main'}`, icon: 'pencil', text: tr(busy === t.key ? 'workshopMaking' : 'workshopMake') }, () => press(t));
+        : button({ cls: `h-btn ${short ? 'soft pale' : packed ? 'soft' : 'main'}`, icon: 'pencil', text: tr(busy === t.key ? 'workshopMaking' : 'workshopMake') }, () => press(t));
       if (!mine) b.setAttribute('aria-label', tr('workshopMakeThis', { thing: P.say(t.name) })); if (busy) b.setAttribute('aria-disabled', 'true');
-      li.append(picture(t.key, 84), words, needs, ...(mine && !run.does ? [] : [b]));
+      const pic = picture(t.key, 84), out = packed && picnic() ? next(t.key) : null, spread = out && button({ cls: 'h-btn mint', icon: out.icon, text: out.text }, () => { h.sound.play('pop'); out.go(); });
+      if (packed) { const n = make('span', 'h-badge', `×${packed}`); n.setAttribute('aria-hidden', 'true'); pic.append(n); words.append(make('span', 'hallu-sr', String(packed))); }
+      li.append(pic, words, needs, ...(spread ? [spread] : []), ...(mine && !run.does ? [] : [b]));
       const told = make('p', 'hallws-note'); if (note && note.key === t.key) told.textContent = note.text; li.append(told); return li;
     }
     function chip(what, n, enough) {
@@ -121,7 +127,7 @@
       return out.join(' ');
     }
     function tellOn(key, text) { note = { key, text }; paint(); aloud.textContent = ''; setTimeout(() => { if (note && note.text === text) aloud.textContent = text; }, 60); const li = body.querySelector(`[data-key="${key}"]`); if (!li) return;
-      const a = li.getBoundingClientRect(), b = body.getBoundingClientRect(); if (a.bottom > b.bottom - 12) body.scrollTop += Math.min(a.bottom - b.bottom + 12, a.top - b.top - 12);
+      const a = li.getBoundingClientRect(), b = body.getBoundingClientRect(); if (a.bottom > b.bottom - 12) body.scrollTop += Math.max(Math.min(a.bottom - b.bottom + 12, a.top - b.top - 12), li.lastElementChild.getBoundingClientRect().bottom - b.bottom + 12);          // (rather the words than the picture, where there is no room for both)
     }
     async function press(t) {
       if (busy) return; if (guest()) { h.ask('make', { thing: t.key }); return; }
@@ -130,7 +136,7 @@
       let r = null; try { r = await W.make(t.key); } catch (e) { console.error('workshop make error:', e); }
       busy = null; if (!r || !r.ok) {
         if (!shown || v !== visit) return; const why = r && r.reason; if (why === 'signin') { paint(); h.ask('make', { thing: t.key }); return; }
-        tellOn(t.key, why === 'short' ? where(t) || tr('workshopLost') : tr({ has: 'workshopHave', full: 'workshopFull', off: 'workshopShut' }[why] || 'workshopLost')); return;
+        tellOn(t.key, why === 'short' ? where(t) || tr('workshopLost') : tr({ has: 'workshopHave', full: t.key === 'lunch' ? 'workshopFullLunch' : 'workshopFull', off: 'workshopShut' }[why] || 'workshopLost')); return;
       }
       if (by !== me.id) return; const things = (r.left && r.left.things) || {}, a = rooms();
       for (const key of Object.keys(things)) if (a && a.found) try { a.found(key); } catch (e) { console.warn('workshop atelier:', e); }
@@ -148,6 +154,7 @@
       const t = P.thing(key), away = line => ({ does: false, icon: 'check', text: tr('workshopKeep'), line: tr(line), go: () => close() }), a = rooms(), l = life(), m = of(h.mates);
       if (key === 'cake') return pal() && l.bag ? { does: true, icon: 'cat', text: tr('workshopGive'), go: () => after(() => l.bag(t.item, { own: true })) } : away('workshopKeepCake');
       if (key === 'wand') return pal() && m && m.wand ? { does: true, icon: 'sparkle', text: tr('workshopRun'), go: () => after(() => { if (!m.wand()) h.say(tr('workshopRunLater'), 5); }) } : away(pal() ? 'workshopRunLater' : 'workshopKeepWand');
+      if (key === 'lunch') { const p = picnic(); return p ? { does: true, icon: 'people', text: tr('picnicOpen'), go: () => after(() => p.open()) } : away('workshopKeepLunch'); }
       const home = of(h.homeOf); if (!a || !a.on || !home) return away('workshopKeepThing');
       return { does: true, icon: 'home', text: tr('workshopPut'), go: () => after(() => { h.goTo(home); there(home, () => h.say(tr('workshopPutHow'), 8)); }) };
     }

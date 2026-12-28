@@ -18,7 +18,7 @@
 //   ALL, PASS, BYE      every line, for trying them out
 //
 // A LINE  { key, who, at, say: [ko, en], ask, do, work }. Within `at` everything must be true:
-//   doing · sky · room   one of them (a word or a list) · warm: at least so well · first: we have never met
+//   doing · sky · room   one of them (a word or a list); doing 'picnic': somebody has spread a mat near it (one.picnic), whatever else it does · warm: at least so well · first: we have never met
 //   fact     all of: 'cat' 'nocat' 'nature:shy' 'trick' 'walked' · 'growing' (my last plant is not grown yet) 'plant' (it is) 'many'
 //            'pots' · 'flower' · 'home' 'home:village' 'home:atelier' · 'guest' 'member' 'fresh' · 'again' (we have talked on another day)
 //            'made' 'made:box' … (js/hall-workshop-plan.js, THINGS: what I have made in the workshop, as Hall.workshopData knows it)
@@ -553,19 +553,19 @@
   const news = l => [].concat(l.at.fact || []).some(f => f.startsWith(NEWS)), knows = new Set();           // knows: who has told me already, in this visit, that something waits for me
   // Whether all it asks for is so, and there is a word for everything it names.
   function fits(line, c) {
-    const a = line.at; if (!any(a.doing, c.doing) || !any(a.sky, c.sky) || !any(a.room, c.room)) return false;
+    const a = line.at; if (!(any(a.doing, c.doing) || (a.doing === 'picnic' && c.picnic)) || !any(a.sky, c.sky) || !any(a.room, c.room)) return false;
     if (a.warm && DAYS.indexOf(c.warm) < DAYS.indexOf(a.warm)) return false;
     if (a.fact && ![].concat(a.fact).every(f => c.facts.has(f))) return false; if (news(line) && knows.has(line.who)) return false;
     if (a.told && (c.told[a.told[0]] !== a.told[1] || answered.has(`${line.who} ${a.told[0]}`))) return false;
     if (line.ask && Object.prototype.hasOwnProperty.call(c.told, line.key)) return false;       // (I have said so already)
     const v = saying(line, c.values); return fill(word(line.say), v) !== null && (!line.ask || line.ask.every(k => fill(word(k.text), v) !== null && fill(word(k.back), v) !== null));
   }
-  const about = l => (news(l) ? 'news' : l.at.told ? 'told' : l.at.doing ? 'doing' : l.at.fact ? 'fact' : l.at.sky ? 'sky' : l.at.warm ? 'warm' : l.at.room ? 'room' : 'any');
-  // What it does just now comes first, then what it remembers and the weather, then anything: by how much more often, not always.
-  const WORTH = { news: 9, doing: 3.1, told: 2.6, fact: 2.3, sky: 2.3, warm: 1.9, room: 1.1, any: 0.9 };
+  const about = l => (news(l) ? 'news' : l.at.doing === 'picnic' ? 'picnic' : l.at.told ? 'told' : l.at.doing ? 'doing' : l.at.fact ? 'fact' : l.at.sky ? 'sky' : l.at.warm ? 'warm' : l.at.room ? 'room' : 'any');
+  // A mat beside it is not there every day, so that is said before all else. What it does just now comes first, then what it remembers and the weather, then anything: by how much more often, not always.
+  const WORTH = { news: 9, picnic: 4.6, doing: 3.1, told: 2.6, fact: 2.3, sky: 2.3, warm: 1.9, room: 1.1, any: 0.9 };
   function rng(seed) { let s = Math.floor((Number(seed) || 0) * 4294967296) >>> 0 || 1; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   function context({ who, one, sky, next, mind, room, colors }) {
-    const bond = bondOf(mind, who); return { doing: one ? one.doing : null, sky: sky || null, room: room || null, warm: bond.warm || 'new', facts: facts(mind, bond, next), told: { ...(bond.told || {}) }, met: !!bond.met || mine(who).length > 0, heard: [...(bond.heard || []).filter(k => !mine(who).includes(k)), ...mine(who)], values: values({ one, mind, colors }) };
+    const bond = bondOf(mind, who); return { doing: one ? one.doing : null, picnic: !!one && one.picnic === true, sky: sky || null, room: room || null, warm: bond.warm || 'new', facts: facts(mind, bond, next), told: { ...(bond.told || {}) }, met: !!bond.met || mine(who).length > 0, heard: [...(bond.heard || []).filter(k => !mine(who).includes(k)), ...mine(who)], values: values({ one, mind, colors }) };
   }
   function pick(q) {
     const all = ALL[q.who], c = context(q), r = rng(q.seed == null ? Math.random() : q.seed); if (!all) return null;

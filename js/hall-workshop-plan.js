@@ -66,19 +66,21 @@
   const MATS = [
     ['twig', ['나뭇가지', 'Twig']], ['feather', ['깃털', 'Feather']], ['yarn', ['털실', 'Wool']], ['cloth', ['천 조각', 'Scrap of cloth']], ['paper', ['종이', 'Paper']],
   ].map(([key, name]) => Object.freeze({ key, name: Object.freeze(name) }));
-  // key, the item it becomes (null: the wand), name, what it takes ('treat': any cat treats, 'fruit': picture fruits), what the cat does with it.
+  // key, the item it becomes (null: the wand, and the lunch, which stays here until there is a picnic: js/hall-picnic-plan.js), name, what it takes ('treat': any cat treats, 'fruit': picture fruits), what the cat does with it.
   const THINGS = [
     ['box', 'box_paper', ['종이상자', 'Cardboard box'], { paper: 3 }, ['쏙 들어가 숨어요', 'It hides inside']],
     ['ball', 'ball_wool', ['털실 공', 'Ball of wool'], { yarn: 3 }, ['혼자 데굴데굴 굴리며 놀아요', 'It rolls it about all by itself']],
     ['cake', 'cat_cake', ['고양이 케이크', 'Cat cake'], { paper: 1, treat: 2, fruit: 2 }, ['한 입에 애교가 쏟아져요', 'One bite, and it is all over you']],
     ['wand', null, ['깃털 장난감', 'Feather toy'], { twig: 1, feather: 2, yarn: 1 }, ['둘이 함께 폴짝폴짝 뛰어요', 'You jump for it together']],
     ['bed', 'bed_cat', ['고양이 침대', 'Cat bed'], { cloth: 3, yarn: 1, twig: 1 }, ['여기서만 자는 낮잠이 있어요', 'There are naps it takes only here']],
-  ].map(([key, item, name, takes, does]) => Object.freeze({ key, item, name: Object.freeze(name), takes: Object.freeze(takes), does: Object.freeze(does) }));
+    ['lunch', null, ['피크닉 도시락', 'Picnic lunch'], null, ['돗자리를 펴고 다 같이 먹어요', 'For everybody, on a mat on the grass']],
+  ].map(([key, item, name, takes, does]) => Object.freeze({ key, item, name: Object.freeze(name), get takes() { return takes || (H.picnicPlan ? H.picnicPlan.TAKES : {}); }, does: Object.freeze(does) }));         // (what a lunch takes is written down once, in js/hall-picnic-plan.js, which comes later)
   const mat = new Map(MATS.map(m => [m.key, m])), thing = new Map(THINGS.map(t => [t.key, t]));
   H.workshopPlan = Object.freeze({
     MATS: Object.freeze(MATS), THINGS: Object.freeze(THINGS), MOST: 50, SPILLS: 3, DAILY: 12, KEEPER: 'bopul',
     // The middle of its ground, half its width and depth, and where its front looks (to the entrance and the round bed). A (js/hall-garden-plan.js) may move it by some centimetres, not more.
     PLACE: Object.freeze({ zone: 1, x: -3.3, z: 1.2, w: 1.15, d: 0.8, toward: Object.freeze({ x: 0.2, z: 5.2 }) }), TALL: 1.75,
+    things: s => THINGS.filter(t => t.key !== 'lunch' || (!!H.picnicPlan && H.picnicPlan.on(s))),          // what can be made just now
     mat: key => mat.get(key) || null, thing: key => thing.get(key) || null, say: pair => (pair ? pair[window.CURRENT_LANG === 'ko' ? 0 : 1] : ''),
     on: s => !!s && s.workshopEnabled === true && s.gardenEnabled === true && s.hallEnabled !== false,
   });

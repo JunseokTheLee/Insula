@@ -273,6 +273,12 @@
       for (const i of mine) { const text = window.hallItemNote ? window.hallItemNote(i.key) : ''; if (text) { const li = make('li'); li.append(make('strong', '', window.hallItemName(i.key)), make('span', '', text)); list.append(li); } }
       return list.children.length ? [list] : [];
     }
+    // A picnic lunch is no snack: it is in no bag but in the workshop (Hall.workshopData, js/hall-picnic-plan.js), and pressing it spreads the mat: 'lunch'. Nothing at all while I have none.
+    const packed = () => { const s = H.picnicPlan && H.picnicPlan.on(settings) && H.workshopData ? H.workshopData.state : null; return s && Number(s.lunch) > 0 ? Number(s.lunch) : 0; };
+    function lunch(n) {
+      const b = button({ cls: 'h-btn hallp-lunch', text: tr('picnicLunch'), label: tr('picnicLunchLabel', { n }) }, () => { sound.play('pop'); close(H.picnicPlan.LUNCH); }), words = b.lastElementChild;
+      words.append(make('small', '', tr('picnicLunchText'))); b.prepend(H.workshopTable ? H.workshopTable.picture('lunch', 56) : icon('people')); b.append(make('span', 'h-badge', `×${n}`)); return b;
+    }
     const asked = () => { H.ui.sheet(el); return new Promise(r => { answer = r; }); };
     function pickSnack({ items, title: question, slot = 'snack' }) {
       const mine = owned(slot, items); if (mine.length < 2) return Promise.resolve(mine.length ? mine[0].key : null);
@@ -285,8 +291,11 @@
       if (mine.length) parts.push(make('p', 'h-text hallp-note', line || tr(cat ? 'hallBagCatText' : 'hallBagSnackText')), tiles(slot, mine, items));
       else parts.push(make('p', 'hallc-none', tr(ready ? 'hallClosetNone' : 'hallClosetNotReady')));
       if (games) { const box = make('div', 'hallc-get'), words = make('div'); words.append(make('strong', '', tr(mine.length ? 'hallBagMore' : 'hallBagEarn')), make('span', 'h-text', tr('hallBagHow'))); box.append(icon('gift'), words, games); parts.push(box); }
-      parts.push(...about(mine));
-      show('snack', tr(cat ? 'hallBagCat' : 'hallBagSnack'), ...parts); return asked();
+      parts.push(...about(mine)); const n = cat || !ready ? 0 : packed(); if (n) parts.unshift(lunch(n));
+      show('snack', tr(cat ? 'hallBagCat' : 'hallBagSnack'), ...parts); const said = asked();
+      // (I may not have been near the workshop in this visit: then nobody has asked yet what lies there.)
+      if (!cat && ready && !n && me.id && H.workshopData && !H.workshopData.state && H.picnicPlan && H.picnicPlan.on(settings)) { const first = body.firstChild; H.workshopData.load().then(() => { const k = packed(); if (k && shown && body.firstChild === first) body.prepend(lunch(k)); }, () => {}); }
+      return said;
     }
     function ways(list) {
       const box = make('div', 'hallp-ways'), likely = list.find(w => w.was) || list[0]; let first = null;
