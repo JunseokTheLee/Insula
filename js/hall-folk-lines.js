@@ -19,11 +19,13 @@
 //   doing · sky · room   one of them (a word or a list) · warm: at least so well · first: we have never met
 //   fact     all of: 'cat' 'nocat' 'nature:shy' 'trick' 'walked' · 'growing' (my last plant is not grown yet) 'plant' (it is) 'many'
 //            'pots' · 'flower' · 'home' 'home:village' 'home:atelier' · 'guest' 'member' 'fresh' · 'again' (we have talked on another day)
+//            'made' 'made:box' … (js/hall-workshop-plan.js, THINGS: what I have made in the workshop, as Hall.workshopData knows it)
 //   told     [question, answer]
 // Its key is what is remembered: never changed, never used for something else. Small letters and digits only.
 //
 // HOW THEY SPEAK. Saesun is warm and easily carried away, and calls plants by name as one calls people. Yeobaek says little,
-// until it is about pictures. Salgu is ignored by every cat and could not be happier. Short; nobody explains or advertises.
+// until it is about pictures. Salgu is ignored by every cat and could not be happier. Bopul makes things, drops things, looks for the pencil behind its ear, and is
+// delighted with whatever anybody else has made; never sells, never names a price. Short; nobody explains or advertises.
 //
 // NEVER   reproach, hurry, hurt or pity · another member · points, tasks, favours, presents, "come back tomorrow" · he or she
 //         · an opinion of a picture, or what its artist meant by it: colours, air and what one feels are all there is
@@ -324,6 +326,98 @@
   ];
 
   // A few words in passing (no question, nothing I would have to answer). key, at, Korean, English.
+  const BOPUL = [
+    ['helloguest', { first: true, fact: 'guest' }, '어서 와요! 저는 보풀, 이 공방을 봐요. 상자도 만들고 털실 공도 만들고… 연필은 방금 잃어버렸고요.', "Come in, come in! I'm Bopul, I keep this workshop. I make boxes, and balls of wool, and… I've just lost my pencil.", { do: 'greet', ask: [
+      A('ear', ['귀 뒤에 있어요', "It's behind your ear"], ['어디요? …아! 세상에. 처음 보는 사이에 은인이 됐네요.', 'Where? …Oh! Good heavens. We have only just met, and already you are my hero.'], 'laugh'),
+      A('look', ['구경해도 돼요?', 'May I look round?'], ['그럼요! 다 만들다 만 거지만요. 만들다 만 것도 보면 재밌어요.', "Please do! It's all half finished. Half-finished things are fun to look at."], 'show')] }],
+    ['hello', { first: true }, '어서 와요! 저는 보풀, 이 공방을 봐요. 풀밭에 떨어진 재료는 주워서 써도 돼요. 제가 흘린 건데, 저는 또 흘릴 거거든요.', "Come in, come in! I'm Bopul, I keep this workshop. If you find any materials in the grass, they're yours. I dropped them, and I'll be dropping more.", { do: 'greet', ask: [
+      A('ear', ['귀 뒤에 연필 있어요', 'Your pencil, behind your ear'], ['네? …아! 아침부터 찾았는데! 처음 보는 사이에 은인이 됐네요.', "Pardon? …Oh! I've been looking for it since this morning! We have only just met, and already you are my hero."], 'laugh'),
+      A('make', ['저도 만들 수 있어요?', 'Could I make something?'], ['그럼요! 탁자는 넓고, 저는 흘리고, 손은 두 개나 있잖아요.', "Of course! There's a big table, there's me dropping things, and you've got two hands. What more could one want?"], 'glad')] }],
+
+    ['sew1', { doing: 'sew' }, '한 땀, 두 땀, 세…. 어머, 제 소매를 같이 꿰맸네요.', "One stitch, two stitches, three… oh dear. That's my own sleeve.", { do: 'laugh' }],
+    ['sew2', { doing: 'sew' }, '바늘이 지나간 자리는 발자국 같아요. 아주 작은 누가 산책한 것 같죠?', 'Stitches look like footprints. As if somebody very small had gone for a walk.'],
+    ['sew3', { doing: 'sew' }, '단추를 네 개 달았는데 구멍이 세 개예요. …하나는 장식이에요. 지금부터요.', 'Four buttons, three buttonholes. …One of them is decoration. As of now.', { do: 'think' }],
+    ['sew4', { doing: 'sew' }, '실 색을 못 고르겠어요. 둘 중에 뭐가 좋아요?', "I can't decide on the thread. Which would you take?", { do: 'show', ask: [
+      A('warm', ['노을 같은 색이요', 'Like a sunset'], ['그렇죠! 저녁을 한 줄 꿰매 넣을게요.', "Yes! I'll sew in a line of evening."], 'glad'),
+      A('cool', ['바다 같은 색이요', 'Like the sea'], ['좋아요! 그럼 파도처럼 조금 삐뚤게 꿰매야겠다. 원래 그러려고 했어요.', 'Lovely! Then it ought to be a little wavy. I was going to do that anyway.'], 'laugh')] }],
+    ['wind1', { doing: 'wind' }, '이쪽 끝을 찾으면 저쪽 끝이 없어지고…. 털실은 끝이 세 개예요?', 'I find one end and lose the other… does wool have three ends?', { do: 'think' }],
+    ['wind2', { doing: 'wind' }, '잠깐만요. 지금 제가 실을 감는 건지, 실이 저를 감는 건지 확인 중이에요.', "One moment. I'm checking whether I'm winding the wool or the wool is winding me.", { do: 'laugh' }],
+    ['wind3', { doing: 'wind' }, '동그랗게 감으면 고양이가 와요. 네모나게 감으면…. 안 감겨요.', "Wind it round, and the cats come. Wind it square, and… you can't, as it turns out."],
+    ['paint1', { doing: 'paint' }, '한 번 더 칠할까, 그만할까. 이 고민을 하다가 벌써 세 번 더 칠했어요.', "One more coat, or stop here? I've put on three more while thinking about it.", { do: 'laugh' }],
+    ['paint2', { doing: 'paint' }, '앗, 거기 덜 말랐어요! …제 팔꿈치요. 여기는 늘 덜 말라 있어요.', "Careful, that's still wet! …My elbow, I mean. It's always still wet."],
+    ['paint3', { doing: 'paint' }, '이건 무슨 색으로 칠할까요?', 'What colour shall this one be?', { do: 'show', ask: [
+      A('sky', ['하늘색이요', 'Sky blue'], ['그럼 맑은 날엔 안 보이겠네요! 잃어버리기 딱 좋다. …좋아요!', 'Then nobody will see it on a clear day! Perfect for losing. …I love it!'], 'laugh'),
+      A('dots', ['점박이요', 'With dots'], ['점은 벌써 있어요. 튀었거든요. 저보다 먼저 알아봤네요!', "It has dots already. They got there by themselves. You've a good eye!"], 'glad')] }],
+    ['hammer1', { doing: 'hammer' }, '톡. 톡톡. …못이 아니라 나뭇가지였네요. 그래서 안 들어갔구나.', "Tap. Tap, tap. …That isn't a nail, it's a twig. That explains it."],
+    ['hammer2', { doing: 'hammer' }, '망치질은 살살 해요. 나무도 깜짝 놀라는 건 싫을 것 같아서요.', "I hammer softly. I shouldn't think wood cares for surprises."],
+    ['hammer3', { doing: 'hammer' }, '의자를 만들었는데 다리가 하나 남았어요. 뭐, 산책 좋아하는 의자인가 보죠.', "I've made a stool, and there's a leg left over. Oh well. Perhaps it likes to walk.", { do: 'shrug' }],
+    ['lost1', { doing: 'lost' }, '제 연필 못 봤어요? 방금까지 있었는데. 방금이 어제였나….', 'Have you seen my pencil? I had it just now. Unless just now was yesterday…', { do: 'think', ask: [
+      A('ear', ['귀 뒤에요', 'Behind your ear'], ['여기요? …와, 또 여기 있네! 얘는 여기를 참 좋아해요.', 'Here? …Well, there it is again! It does like that spot.'], 'laugh'),
+      A('pocket', ['주머니에는요?', 'In a pocket?'], ['단추, 도토리, 어제 찾던 자…. 어? 자 찾았다!', "Buttons, an acorn, the ruler I was looking for yesterday… oh! I've found my ruler!"], 'glad')] }],
+    ['lost2', { doing: 'lost' }, '연필 찾다가 가위를 찾았고, 가위 찾다가 점심을 찾았어요. 연필은 아직이에요.', "Looking for the pencil I found my scissors, and looking for the scissors I found my lunch. No pencil yet."],
+    ['lost3', { doing: 'lost' }, '찾을 때도 없고, 안 찾을 때도 없고. 연필은 참 한결같아요.', "It's gone when I look for it, and gone when I don't. You can rely on that pencil.", { do: 'shrug' }],
+    ['gather1', { doing: 'gather' }, '하나 줍고 둘 흘리니까…. 오늘 안에 안 끝나겠네요.', 'Pick up one, drop two… I may be a while.', { do: 'laugh' }],
+    ['gather2', { doing: 'gather', fact: 'member' }, '흘린 거 줍는 중이에요. 눈에 띄는 게 있으면 그냥 가져요. 저는 또 흘려요.', "I'm picking up after myself. If you come across anything, keep it. There'll be more."],
+    ['gather3', { doing: 'gather' }, '이거 봐요, 하루 종일 찾던 천 조각! 제 등에 붙어 있었어요.', "Look, the scrap of cloth I've been after all day! It was stuck to my back.", { do: 'show' }],
+
+    ['rain1', { sky: 'rain', room: 'garden' }, '천막에 비 떨어지는 소리 들려요? 저 박자에 맞춰서 바느질하면 꼭 딴 데를 꿰매요.', 'Hear the rain on the awning? Whenever I sew in time to it, I sew the wrong thing.'],
+    ['rain2', { sky: 'rain' }, '비 오면 물감이 천천히 말라요. 그래서 저도 천천히 해요. 핑계 좋죠?', "Paint dries slowly in the rain. So I go slowly, too. A fine excuse, isn't it?", { do: 'laugh' }],
+    ['bow1', { sky: 'bow' }, '무지개다! 색 순서를 적어 둬야 하는데, 연필이…. 연필이….', "A rainbow! I ought to write down the order of those colours. Now where's my pencil… my pencil…", { do: 'think' }],
+    ['petal1', { sky: 'petals' }, '물감 통에 꽃잎이 앉았어요. 그래서 이건 이제 꽃잎색이에요. 제가 정한 거 아니에요.', "A petal has landed in the paint. So this is petal colour now. It wasn't my decision."],
+    ['dusk1', { sky: 'dusk' }, '해가 지니까 실 색이 다 바뀌었어요. 아까 고른 게 이게 아닌데…. 더 좋네!', "The sun's going down and all my wool has changed colour. That's not the one I picked… it's better!", { do: 'glad' }],
+    ['night1', { sky: 'stars' }, '밤에는 그림자도 같이 만들어요. 손이 네 개라 두 배로 흘려요.', 'At night my shadow helps. With four hands we drop twice as much.', { do: 'laugh' }],
+    ['clear1', { sky: 'clear' }, '햇볕이 좋아서 천도 널고, 물감도 널고, 저도 널었어요. 이렇게 서서요.', "Such lovely sun. I've put the cloth out to dry, and the paint, and myself. Standing here like this."],
+    ['stars1', { doing: 'stars' }, '별을 실로 이으면 뭐가 될까요? 저는 냄비 같아요.', 'If one joined the stars up with thread, what would it be? I see a saucepan.', { do: 'think' }],
+    ['sunset1', { doing: 'sunset' }, '저런 색 실은 없어요. 없으니까 이렇게 보러 나오는 거겠죠.', "There's no wool in that colour. I suppose that's why one comes out to look.", { do: 'moved' }],
+    ['blossom1', { doing: 'blossom' }, '꽃잎 하나만 잡으면 책갈피를 만들 텐데, 얘네가 자꾸 저를 놀려요.', "One petal, and I could make a bookmark. They keep teasing me."],
+    ['sit1', { doing: 'sit' }, '쉬는 거 아니에요. 생각하는 거예요. …쉬는 생각이요.', "I'm not sitting about. I'm thinking. …About sitting about.", { do: 'laugh' }],
+    ['stretch1', { doing: 'stretch' }, '으으읏차. 하루 종일 손끝만 봤더니 하늘이 있는 걸 깜빡했어요.', "Mmmf. I've been looking at my fingertips all day. I'd quite forgotten there was a sky."],
+
+    ['hall1', { room: 'main' }, '여기 오면 손이 근질근질해요. 액자 모서리만 봐도, 누가 이렇게 딱 맞췄을까 싶고요.', 'My fingers itch when I come in here. Just look at the corners of those frames! Who fits them as neatly as that?', { do: 'show' }],
+    ['hall2', { room: 'main' }, '이거 다 누가 만든 거잖아요. 아무것도 없던 데서요. 그 생각만 하면 박수가 나와요.', 'Somebody made every one of these. Where there was nothing before. It makes me want to clap, every time.', { do: 'glad' }],
+    ['hall3', { room: 'main' }, '여백이 들어올 때 실 좀 털고 오래요. 털었는데요. …또 떨어졌네.', 'Yeobaek asks me to brush off the threads before I come in. I did. …There goes another.', { do: 'shrug' }],
+
+    ['cat1', { fact: 'cat' }, '{cat:이}는 뭘 좋아해요? 만드는 사람은 그게 제일 궁금해요.', "What does {cat} like? That's what anybody who makes things wants to know.", { ask: [
+      A('hide', ['숨는 거요', 'Hiding'], ['그럼 상자네! 세상에서 제일 쉬운데 세상에서 제일 사랑받아요. 가끔 상자가 부러워요.', 'A box, then! The easiest thing in the world to make, and the best loved. Sometimes I envy boxes.'], 'laugh'),
+      A('roll', ['굴리는 거요', 'Rolling things'], ['털실 공! 만드는 건 한 번, 찾으러 다니는 건 열 번이에요.', 'A ball of wool! You make it once and look for it ten times.'], 'glad')] }],
+    ['cat2', { fact: 'trick' }, '{cat:이}가 {trick:을를} 한다면서요? 저도 따라 해 봤어요. 실이 세 바퀴 감겼어요.', 'I hear {cat} can do {trick}? I tried it myself. I ended up with wool round me three times over.', { do: 'laugh' }],
+    ['cat3', { fact: 'walked' }, '{cat:이}랑 산책했죠? 고양이들은 길에서 재료를 참 잘 찾아요. 저는 길에서 재료를 참 잘 흘리고요.', "You've been out walking with {cat}, haven't you? Cats are so good at finding things along the way. I'm so good at dropping them."],
+    ['cat4', { fact: 'nature:shy' }, '{cat:이}는 부끄럼쟁이라면서요? 그럼 상자는 앞문은 작게, 뒷문은 크게 내야겠네요.', 'I hear {cat} is a shy one? Then the box wants a small door in front and a big one at the back.', { do: 'think' }],
+    ['cat5', { fact: 'nature:greedy' }, '{cat:이}는 먹는 걸 좋아한다면서요? 케이크 종이 접시까지 튼튼하게 만들어야겠어요.', 'I hear {cat} likes its food? Then the paper plate under the cake had better be a strong one.', { do: 'laugh' }],
+    ['nocat1', { fact: 'nocat' }, '고양이가 없어도 상자는 좋아요. 제가 들어가 봤거든요. 나오기 싫던데요.', "A box is a fine thing, cat or no cat. I tried one myself. I didn't want to come out.", { do: 'laugh' }],
+
+    ['made1', { fact: 'made' }, '손에 실밥 묻었어요! 만드는 사람 손이네요. 잘 어울려요.', "There's a bit of thread on your hand! That's the hand of somebody who makes things. It suits you.", { do: 'glad' }],
+    ['madebox', { fact: 'made:box' }, '상자 만들었죠! 저는 세 번 접으면 두 번은 제 손이 안에 있어요.', 'You made a box! When I fold one, my own hand is inside it two times out of three.', { do: 'laugh' }],
+    ['madeball', { fact: 'made:ball' }, '그 털실 공, 참 동그랗더라고요. 제가 감으면 감자가 되던데.', 'That ball of wool of yours is so round! Mine always turn into potatoes.', { do: 'moved' }],
+    ['madecake', { fact: 'made:cake' }, '케이크 만들 때 냄새가 여기까지 났어요. 저 고양이도 아닌데 야옹 할 뻔했어요.', "I could smell that cake from over here. I'm not even a cat, and I very nearly miaowed.", { do: 'laugh' }],
+    ['madebed', { fact: 'made:bed' }, '침대 만들었죠! 누울 고양이를 생각하면서 꿰맨 티가 나요. 바늘땀이 다 말랑말랑해요.', 'You made a bed! One can tell you were thinking of the cat that would lie in it. Even the stitches look soft.', { do: 'moved' }],
+    ['madewand', { fact: 'made:wand' }, '깃털 장난감 잘 있어요? 저는 만들어 놓고 제가 먼저 뛰었어요. 네 번이나요.', 'How is the feather toy? When I made mine, the first one to jump for it was me. Four times.', { do: 'laugh' }],
+
+    ['plant1', { fact: 'plant' }, '{plant:을를} 직접 키웠다면서요? 저는 그건 못 만들어요. 아무리 잘 꿰매도 안 자라요.', "You grew a {plant} yourself? Now that I can't make. However well I sew, nothing ever grows.", { do: 'moved' }],
+    ['home1', { fact: 'home' }, '집에 놓은 것들, 다 직접 고른 거죠? 저는 고르는 것도 만드는 거라고 생각해요.', 'Everything in your place, you chose it yourself, didn\'t you? If you ask me, choosing is a way of making.'],
+    ['flower1', { fact: 'flower' }, '그림 앞에 꽃을 두고 왔다면서요? 좋은 걸 보면 손이 뭐라도 하고 싶어 해요. 저는 그래서 만들어요.', "So you left a flower in front of a picture? One sees something good, and one's hands want to do something about it. That's why I make things.", { do: 'moved' }],
+    ['guest1', { fact: 'guest' }, '구경은 얼마든지요! 제 소매에서 나온 실만 당기지 말아요. 어디까지 풀릴지 저도 몰라요.', "Look round as long as you like! Only don't pull that thread on my sleeve. I've no idea where it ends."],
+    ['again1', { fact: 'again' }, '지난번에 만들던 거요? 완성했어요! …어디 뒀더라.', 'That thing I was making last time? Finished! …Now where did I put it.', { do: 'think' }],
+    ['spill1', { fact: 'member', room: 'garden' }, '발밑에 실이나 종이 보이면 가져요. 제가 흘린 건데요, 줍는 사람이 더 잘 쓰더라고요.', 'Any wool or paper down there is yours. I dropped it, but whoever picks it up puts it to better use.'],
+
+    ['friend1', { warm: 'friend' }, '왔어요? 천은 그냥 밀고 앉아요. 그 밑에 의자가 있어요. 아마도요.', "There you are! Push the cloth aside and sit down. There's a chair under it. I think.", { do: 'show' }],
+    ['friend2', { warm: 'known' }, '있잖아요, 뭐 만들다가 망친 적 있어요?', 'Tell me, have you ever spoiled something you were making?', { ask: [
+      A('yes', ['많아요', 'Lots of times'], ['저도요! 망친 걸 모아 둔 상자가 있는데, 그 상자도 망친 거예요. 제일 아껴요.', "Me too! I've got a box for everything I've spoiled. I spoiled the box as well. It's my favourite."], 'laugh'),
+      A('dare', ['시작을 못 하겠어요', 'I hardly dare begin'], ['괜찮아요. 첫 가위질은 누구나 삐뚤어요. 종이는 아무 말도 안 하고요.', "That's all right. Everybody's first cut is crooked. And the paper never says a word."], 'nod')] }],
+    ['friend3', { told: ['friend2', 'yes'] }, '망친 거 모아 둔 상자 있잖아요. 오늘 보니까 고양이가 들어가 있었어요. 망친 게 아니었나 봐요.', "You remember my box of spoiled things? There was a cat in it today. Perhaps it wasn't spoiled after all.", { do: 'glad' }],
+    ['friend4', { told: ['friend2', 'dare'] }, '시작을 못 하겠다고 했죠? 저는 제일 못난 종이부터 잘라요. 그러면 손이 먼저 웃더라고요.', 'You said you hardly dared begin. I always start with the ugliest bit of paper. It puts my hands in a good mood.'],
+    ['close1', { warm: 'close' }, '이 의자, 이제 그쪽 자리예요. 다리 밑에 괴어 둔 종이만 빼지 마세요.', "That chair is yours now. Only leave the bit of paper under the wobbly leg.", { do: 'moved' }],
+
+    ['any1', {}, '저는 만들면서 얘기하는 게 제일 좋아요. 손이 알아서 하거든요. …어, 손아? 지금 뭐 해?', "I like to talk while I work. My hands know what to do. …Hands? What are you doing?", { do: 'laugh' }],
+    ['any2', {}, '만드는 방법이요? 시작하면 돼요. 그다음은 손이 알아요. 가끔은 손도 몰라요.', "How does one make things? One begins. After that the hands know. Now and then they don't."],
+    ['any3', {}, '자투리가 제일 좋아요. 뭐가 될지 자기들도 아직 모르잖아요.', "I like leftovers best. They don't know yet what they're going to be.", { do: 'moved' }],
+    ['any4', {}, '주머니에서 단추가 나왔어요. 옷에는 단추가 하나 없고요. 둘이 무슨 사이일까요?', "There's a button in my pocket. And there's one missing on my clothes. I wonder whether they know each other.", { do: 'think' }],
+    ['any5', {}, '이거, 뭐처럼 보여요?', 'What would you say this is?', { do: 'show', ask: [
+      A('hat', ['모자요', 'A hat'], ['모자! 그럼 모자예요. 방금까지는 주전자였어요.', "A hat! Then it's a hat. Until just now it was a teapot."], 'glad'),
+      A('teapot', ['주전자요', 'A teapot'], ['맞혔다! 아무도 못 맞혔는데! 우리 통하네요.', 'You got it! Nobody ever gets it! We understand each other.'], 'laugh')] }],
+    ['any6', {}, '저를 찾고 싶으면 실을 따라오면 돼요. 늘 어딘가에 걸려 있거든요.', "If you ever want to find me, follow the thread. It's always caught on something."],
+  ];
+
   const PASSING = {
     saesun: [
       ['p1', {}, '어, 안녕하세요! 꽃들도 안녕하대요.', 'Oh, hello! The flowers say hello too.'],
@@ -361,16 +455,29 @@
       ['p9', { fact: 'cat' }, '{cat:이}도 잘 있죠?', 'And how is {cat}?'],
       ['p10', { sky: 'stars' }, '저기 반짝인 거, 고양이 눈이에요!', "That glint over there? That's a cat's eye!"],
     ],
+    bopul: [
+      ['p1', {}, '안녕하세요! 거기 실 조심…. 아, 벌써 지나갔네요.', "Hello! Mind the thr… ah, you're past it."],
+      ['p2', { doing: 'lost' }, '연필아, 연필아.', 'Pencil? Pencil, where are you?'],
+      ['p3', { doing: 'sew' }, '한 땀, 두 땀, 안녕하세요, 세 땀.', 'One stitch, two stitches, hello, three.'],
+      ['p4', { doing: 'wind' }, '돌돌돌…. 어, 어디까지 감았더라.', 'Round and round… now where was I?'],
+      ['p5', { doing: 'hammer' }, '톡톡. …톡. 됐나?', 'Tap, tap. …Tap. Is that it?'],
+      ['p6', { doing: 'gather' }, '하나 줍고, 둘 흘리고….', 'Pick up one, drop two…'],
+      ['p7', { sky: 'rain', room: 'garden' }, '천막 밑으로 와요! 자리 있어요!', "Come under the awning! There's room!"],
+      ['p8', { warm: 'friend' }, '왔다! 이것 좀 봐요!', "You're here! Come and see this!"],
+      ['p9', { fact: 'cat' }, '{cat:이}는 발이 커요, 작아요? 그냥 궁금해서요!', "Has {cat} got big paws or small ones? Just wondering!"],
+      ['p10', { room: 'main' }, '실 안 떨어뜨렸어요. …아직은요.', "I haven't dropped any thread. …Yet."],
+    ],
   };
   const PARTING = {
     saesun: [['b1', '조심히 가요! 꽃들도 손 흔들어요!', 'Bye now! The flowers are waving too!'], ['b2', '또 봐요! 저는 여기 뿌리내리고 있을게요.', "See you! I'll be here. I've put down roots."], ['b3', '가는 길에 좋은 바람 만나요!', 'I hope you meet a nice breeze!']],
     yeobaek: [['b1', '…네. 또 봐요.', '…Yes. See you.'], ['b2', '좋은 그림 만나세요.', 'I hope a picture finds you.'], ['b3', '천천히 가요. …안 뛰어도 돼요.', 'Go slowly. …The pictures are in no hurry.']],
     salgu: [['b1', '또 봐요! 고양이 보면 제 얘기 잘해 줘요!', 'Bye! Put in a good word for me with the cats!'], ['b2', '안녕! 저는 하던 거 계속할게요. 무시당하는 거요!', "Bye! I'll get back to what I was doing. Being ignored!"], ['b3', '잘 가요! 고양이들도 인사… 는 안 하네요. 제가 할게요!', "Bye! The cats say… nothing. I'll say it for them!"]],
+    bopul: [['b1', '또 봐요! 등에 실 붙었어요. …그냥 둬요, 예뻐요.', "See you! There's a thread on your back. …Leave it, it's pretty."], ['b2', '잘 가요! 저는 연필 마저 찾을게요!', "Bye! I'll get on with looking for my pencil!"], ['b3', '가다가 제 연필 보이면 인사 전해 줘요!', 'If you meet my pencil on the way, do say hello!']],
   };
 
   const freeze = o => { for (const v of Object.values(o)) if (v && typeof v === 'object' && !Object.isFrozen(v)) freeze(v); return Object.freeze(o); };
   const made = (who, rows) => rows.map(([key, at, k, e, more = {}]) => freeze({ key, who, at, say: [k, e], ask: more.ask || null, do: more.do || null, work: more.work || null }));
-  const ALL = freeze({ saesun: made('saesun', SAESUN), yeobaek: made('yeobaek', YEOBAEK), salgu: made('salgu', SALGU) });
+  const ALL = freeze({ saesun: made('saesun', SAESUN), yeobaek: made('yeobaek', YEOBAEK), salgu: made('salgu', SALGU), bopul: made('bopul', BOPUL) });
   const PASS = freeze(Object.fromEntries(Object.entries(PASSING).map(([w, l]) => [w, made(w, l)]))), BYE = freeze(Object.fromEntries(Object.entries(PARTING).map(([w, l]) => [w, made(w, l.map(([k, a, b]) => [k, {}, a, b]))])));
 
   // ==================== words ====================
@@ -432,7 +539,8 @@
     const f = (mind && mind.facts) || {}, s = new Set(), put = (yes, key) => { if (yes) s.add(key); };
     put(f.cat, 'cat'); put(!f.cat && !f.guest && mind, 'nocat'); put(f.cat && f.cat.nature, `nature:${f.cat && f.cat.nature}`); put(f.cat && f.cat.trick, 'trick'); put(f.cat && f.walked, 'walked');
     put(f.plant && !f.plant.grown, 'growing'); put(f.plant && f.plant.grown && f.plant.kind, 'plant'); put(f.plants >= 3, 'many'); put(f.pots, 'pots'); put(f.flower, 'flower'); put(f.home, 'home'); put(f.home, `home:${f.home}`);
-    put(f.guest, 'guest'); put(mind && !f.guest, 'member'); put(f.fresh && !f.guest, 'fresh'); put(bond.met && bond.days >= 1, 'again'); return s;
+    put(f.guest, 'guest'); put(mind && !f.guest, 'member'); put(f.fresh && !f.guest, 'fresh'); put(bond.met && bond.days >= 1, 'again');
+    const w = H.workshopData && H.workshopData.state, made = new Set(w ? [...(w.made || []), ...(w.wand ? ['wand'] : [])] : []); put(made.size, 'made'); for (const k of made) s.add(`made:${k}`); return s;
   }
   const mine = who => { if (!seen.has(who)) seen.set(who, []); return seen.get(who); };
   // Whether all it asks for is so, and there is a word for everything it names.
@@ -453,7 +561,7 @@
   }
   function pick(q) {
     const all = ALL[q.who], c = context(q), r = rng(q.seed == null ? Math.random() : q.seed); if (!all) return null;
-    if (!c.met) return all.find(l => l.at.first);
+    if (!c.met) return all.find(l => l.at.first && fits(l, c)) || all.find(l => l.at.first && !l.at.fact);
     // One question a talk is enough: the second line of a talk asks nothing if it can do so.
     const can = all.filter(l => !l.at.first && fits(l, c)), old = new Map(c.heard.map((k, i) => [k, i])), fresh = can.filter(l => !old.has(l.key)), last = q.last || null;
     let list = fresh; if (!list.length) { const n = c.heard.length, long = can.filter(l => n - old.get(l.key) > Math.min(8, can.length / 2)); list = long.length ? long : can.filter(l => l.key !== c.heard[n - 1]); if (!list.length) list = can; }       // all heard: what was longest ago
