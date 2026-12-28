@@ -46,6 +46,9 @@
 //   feed, pet                      it comes from as far as COME, COMES metres
 //   cats.mine(cat | null)          the Cat I have claimed, whenever something about it has changed
 //   cats.where(kind)               { zone, x, z } now, wherever I am; null: it lives with me
+//   cats.planned(kind, t)          where the plan has it at the moment t (s, also one still to come), whatever people do meanwhile, for the one who
+//                                  looks after them (js/hall-folk.js): { zone, x, y, z, yaw, how, lies, from, until, seat }; how: the way it
+//                                  rests there from `from` until `until`, or null: it is on its way or at play; lies: asleep or curled up
 //   settings, garden: () => garden { zone, plants }     with both, and catDay and the changing sky on, they mind the weather (weather, below):
 //                                  before rain they run under a grown tree, or under a bench where there is none, in the sun they
 //                                  lie down, they jump after blossom, look at the sea at dusk and up at the stars. That
@@ -119,6 +122,7 @@
   const pace = (len, v) => Math.min(v, len / RAMP), timeFor = (len, v) => len / pace(len, v) + RAMP;
   // How far it has come t seconds into this step.
   function covered(s, t) { const len = s.path.len, v = pace(len, s.v), left = s.dur - t; return t < RAMP ? v * t * t / (2 * RAMP) : left < RAMP ? len - v * left * left / (2 * RAMP) : v * (t - RAMP / 2); }
+  Object.assign(H.cats, { trace, along, covered, timeFor });            // (people who live here walk in the same way: js/hall-folk.js)
 
   // ---------- scripts ----------
   // What a cat does from the moment t on, step after step; each begins where the one before has brought it. `p` is
@@ -655,6 +659,13 @@
     function where(kind) {
       if (!zone) settle(); const c = all.find(k => k.kind === kind); if (!c || gone(c)) return null; const t = Date.now() / 1000, p = c.zone === zone && Math.abs(t - last) < 1 ? c.at : now(c, t); return { zone: c.zone, x: p.x, z: p.z };
     }
+    function planned(kind, t) {
+      if (!zone) settle(); const c = all.find(k => k.kind === kind); if (!c) return null;
+      const l = spell(c, cellAt(c, t)).steps, i = l.findIndex(s => t < s.from + s.dur), s = l[i < 0 ? l.length - 1 : i], how = s.kind === 'rest' ? s.how : null, lies = LYING.has(how); let a = l.indexOf(s), b = a;
+      // As long as it stays lying down, or stays where it is.
+      const same = o => !!o && o.kind === 'rest' && o.how !== 'stand' && LYING.has(o.how) === lies; if (how) { while (same(l[a - 1])) a--; while (same(l[b + 1])) b++; }
+      return { zone: c.zone, ...placed(s, t - s.from), how: how === 'stand' ? null : how, lies, from: l[a].from, until: l[b].from + l[b].dur, seat: s.seat };
+    }
     function nearest(x, z) { let cat = null, d = Infinity; for (const c of cats.here) { const e = Math.hypot(c.x - x, c.z - z); if (e < d) { d = e; cat = c; } } return cat ? { cat, d } : null; }
     // One that nobody sees has only its plan to go by.
     function still() {
@@ -667,7 +678,7 @@
     function sitsOn(id) { if (zone && last >= 0) for (const c of all) if (c.zone === zone && !gone(c)) for (const t of [last, last + 4]) if (stepAt(c.script && t < c.script.end ? c.script : spell(c, cellAt(c, t)), t).seat === id) return true; return false; }
     settle();
     const cats = {
-      root, here: [], onSound: null, enter, update, nearest, feed, pet, sitsOn, still, mine, where,
+      root, here: [], onSound: null, enter, update, nearest, feed, pet, sitsOn, still, mine, where, planned,
       dispose() { enter(null); for (const c of all) if (c.body) { c.body.dispose(); c.body = null; } H.dispose(root); },
     };
     if (H.isLocal) cats.debug = { all, spell, cellAt, cellFrom, placeOf, placed, stepAt, landOf, active, now, cover, dry };       // for trying things out on one's own computer

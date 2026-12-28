@@ -1,0 +1,21 @@
+/* The people who live here (js/hall-folk.js, 2026-12-28): the name plate each of
+   them always has over its head, and what it says in passing. A sprout and the
+   job before the name, on leaf green: nobody is to take them for a visitor, whose name is
+   seen for a moment only and stands on milk white (.hall-tag). All of them are made
+   with the page, each with its own layer; only transform and opacity ever change.
+   Load after css/hall.css. */
+.hall-plate,.hall-murmur{position:absolute;left:0;top:0;box-sizing:border-box;width:max-content;pointer-events:none;opacity:0;transform-origin:50% 100%;will-change:transform,opacity;color:var(--h-ink);--font:var(--h-cute);}
+.hall-plate{
+  display:flex;align-items:center;gap:4px;max-width:240px;padding:3px 10px 2px 6px;border-radius:13px;background:#eaf6dc;box-shadow:0 0 0 2px #b9d99a,0 3px 0 1px #93bb70;
+  font-size:calc(13.5px * var(--tx));line-height:1.35;white-space:nowrap;
+}
+.hall-plate .hi{flex:none;font-size:calc(17px * var(--tx));}
+.hall-plate i{font-style:normal;color:#4b6b2f;}
+.hall-plate b{font-weight:400;}
+.hall-murmur{
+  max-width:min(230px,66vw);padding:7px 15px 6px;border-radius:19px;background:#fffdf6;box-shadow:0 0 0 2.5px #cfe5b4,0 4px 0 2px #a8cb86;
+  font-size:calc(15.5px * var(--tx));line-height:1.35;text-align:center;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;transition:opacity .22s linear;
+}
+.hall-murmur u{position:absolute;left:calc(50% - 7px);bottom:-7px;width:14px;height:14px;box-sizing:border-box;border:solid #a8cb86;border-width:0 3px 3px 0;border-radius:0 0 5px 0;background:#fffdf6;transform:rotate(45deg);}
+.hall-murmur.on{opacity:1;}
+.hall:is(.dressing,.changing) :is(.hall-plate,.hall-murmur){opacity:0 !important;}

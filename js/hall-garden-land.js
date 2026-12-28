@@ -42,7 +42,7 @@
 // Hall.gardenLand.building(…)   the same as build, bit by bit: a generator that rests between two of its steps and returns land in the end
 //      For a photo (room.drawn, js/hall-world.js) the plan has the artists, the tree of Christmas and the pads it had then, and
 //      nothing is written on the signs under the trees
-// Hall.gardenLand.catLand(zone) -> { spots, way, clear, played }     where the cats that live out of doors may be (js/hall-cat.js); from
+// Hall.gardenLand.catLand(zone) -> { spots, way, clear, played, stands }     where the cats that live out of doors may be (js/hall-cat.js); from
 //      the ground plan alone, the same for everybody, also of a zone one is not in; worked out when it is first asked for
 //   spots                    [{ x, z, yaw, kind, sun, open, look, seat, top }]   kind 'bench': seat is one of the plan's seats, x and z the floor before it ·
 //                            'look': there is something to see at look { x, y, z, what } · 'path': by the wayside · 'grass'. sun: no crown will ever be
@@ -51,6 +51,7 @@
 //   way(a, b)                the points on the way from a to b, b the last: straight over the grass if it is near, else along the paths; null: none
 //   clear(a, b)              nothing stands or grows between the two, and no pad lies there
 //   played({ x, z }, r)      that is on a pad (gardenPlan.PADS), or within r metres of its rim: no place for a cat to stop
+//   stands(x, z)             somebody as large as a visitor can stay there for a while and is in nobody's way (js/hall-folk.js)
 // Hall.gardenLand.glimpse(tools, item, lit, plain)   the garden as seen through its gate in
 //      the main room; item: the gate in that wall. tools.beyond { lit, plain }, where there is one: the garden itself goes into that
 //      instead, to be drawn with Hall.skyPaint.beyond (js/hall-sky-paint.js), so that evening comes there too
@@ -273,7 +274,9 @@
     // By the wayside first, then everywhere else; each as far from the others as there is room, always in the same order.
     const r = rng(zone * 7919 + 17); for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
     for (const [name, gap, from, to] of [['path', 2.6, 0, 0.62], ['grass', 2.4, 0.5, 3.6]]) for (const q of list) if (walks(q.x, q.z) && !near(spots, q.x, q.z, gap) && (q.off ??= offPath(q.x, q.z)) >= from && q.off < to) add(q.x, q.z, name, null, heading(q.x, q.z, q.x * 0.3, q.z * 0.3));
-    return (land.cats = { spots, way, clear, played });
+    // Whether somebody as large as a visitor may stand there for a while and be in nobody's way.
+    const stands = (x, z) => fits(x, z) && walks(x, z) && free(x, z, H.BODY_R);
+    return (land.cats = { spots, way, clear, played, stands });
   }
 
   // ---- what grows ----
