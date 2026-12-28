@@ -21,10 +21,18 @@
 .hallfk-x.h-round{width:40px;height:40px;font-size:22px;}
 .hallfk-x::after{content:'';position:absolute;inset:-5px;border-radius:50%;}
 /* (With large lettering the words scroll, never the buttons. The room at the top is for the tape on the picture.) */
-.hallfk-body{display:flex;align-items:flex-start;gap:14px;flex:0 1 auto;min-height:0;margin:-9px -4px 0 0;padding:9px 4px 5px 0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e2c79b transparent;}
+.hallfk-body{display:flex;flex-direction:column;gap:9px;flex:0 1 auto;min-height:0;margin:-9px -4px 0 0;padding:9px 4px 5px 0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e2c79b transparent;}
+.hallfk-main{display:flex;align-items:flex-start;gap:14px;flex:none;}
 .hallfk-line{flex:1 1 0;min-width:0;min-height:3.1em;font-size:17.5px;line-height:1.55;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty;-webkit-user-select:text;user-select:text;}
 .hallfk-pic.play-mount{--mat:6px;flex:none;width:96px;margin:6px 2px 3px 0;border:0;cursor:pointer;touch-action:manipulation;} .hallfk-pic img{display:block;width:100%;max-height:110px;object-fit:contain;border-radius:3px;}
 .hallfk-pic:active{transform:translateY(2px);} .hallfk-pic:focus-visible{outline:3px solid var(--h-coral);outline-offset:3px;}
+/* My cat's half, once more; that the tale is whole now; what it gives me. */
+.hallfk-said{display:flex;align-items:center;gap:8px;flex:none;align-self:flex-start;max-width:100%;box-sizing:border-box;padding:5px 14px 4px 8px;border-radius:17px 17px 17px 6px;background:var(--h-milk);font-size:15px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere;} .hallfk-said .hi{flex:none;font-size:25px;} .hallfk-said q{min-width:0;}
+.hallfk-extra{display:flex;align-items:center;gap:10px;flex:none;word-break:keep-all;overflow-wrap:anywhere;} .hallfk-extra > :last-child{flex:1;min-width:0;}
+.hallfk-extra.kept{gap:6px;font-size:14px;line-height:1.35;color:var(--h-ink-2);} .hallfk-extra.kept .hi{flex:none;font-size:20px;}
+.hallfk-extra.gift{box-sizing:border-box;padding:9px 14px 8px 11px;border-radius:20px;background:var(--who);font-size:16px;line-height:1.45;animation:hallfk-gift .42s cubic-bezier(.2,1.3,.4,1) backwards;}
+.hallfk-things{display:flex;flex:none;font-size:31px;} .hallfk-things .hi + .hi{margin-left:-7px;}
+@keyframes hallfk-gift{from{transform:translateY(12px) scale(.94);opacity:0;}}
 .hallfk-acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;flex:none;padding-bottom:3px;} .hallfk-acts[data-n="1"]{grid-template-columns:minmax(0,1fr);}
 .hallfk-acts .h-btn{min-height:46px;padding:6px 12px 4px;font-size:16.5px;line-height:1.2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;} .hallfk-acts .h-btn.mint{--face:var(--h-mint);--lip:var(--h-mint-lip);}
 .hallfk-acts .h-btn.soft{box-shadow:0 4px 0 var(--h-lip);--lip:var(--h-lip);}
@@ -39,7 +47,7 @@
 @media (max-height:480px){
   .hallfk-card{bottom:max(9px,env(safe-area-inset-bottom,0px));width:min(740px,calc(100% - max(20px,calc(env(safe-area-inset-left,0px) + env(safe-area-inset-right,0px)))));max-height:58%;padding:9px 12px 13px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,auto);grid-template-rows:auto minmax(0,1fr);gap:5px 16px;border-radius:26px;}
   .hallfk-head{grid-column:1/3;} .hallfk-head h2{font-size:18px;} .hallfk-job{font-size:13.5px;padding:3px 10px 2px;} .hallfk-x.h-round{width:34px;height:34px;font-size:19px;}
-  .hallfk-line{font-size:16px;line-height:1.45;min-height:2.9em;} .hallfk-pic.play-mount{width:72px;margin-top:3px;} .hallfk-pic img{max-height:62px;}
+  .hallfk-line{font-size:16px;line-height:1.45;min-height:2.9em;} .hallfk-body{gap:6px;} .hallfk-said{font-size:14px;padding:3px 12px 2px 7px;} .hallfk-extra.gift{font-size:15px;padding:6px 12px 5px 9px;} .hallfk-pic.play-mount{width:72px;margin-top:3px;} .hallfk-pic img{max-height:62px;}
   .hallfk-acts,.hallfk-acts[data-n="1"]{grid-template-columns:minmax(0,1fr);gap:9px;align-content:center;max-width:220px;} .hallfk-acts .h-btn.h-btn{min-height:40px;font-size:15px;padding:4px 12px 2px;} .hallfk-acts .h-btn .hi{font-size:20px;}
 }
-@media (prefers-reduced-motion:reduce){ .hallfk-card{transform:translateZ(0);} }
+@media (prefers-reduced-motion:reduce){ .hallfk-card{transform:translateZ(0);} .hallfk-extra.gift{animation:none;} }
