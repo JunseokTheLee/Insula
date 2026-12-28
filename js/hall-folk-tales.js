@@ -7,15 +7,15 @@
 //   TALES   [{ key, folk, likes, work, cat, rest, whole, do }]      cat, rest, whole: [ko, en] · likes: a nature, place or sky of js/hall-cat-ways.js, or null
 //           · work: it speaks of a picture ({work}), so one has to be drawn with it · do: how they look telling it (folk.once)
 //   of(key) -> tale | null
-//   begin({ ways, seen, works, seed }) -> { key, folk, work } | null      draws the next one: three times as often what is like the cat (ways: Cat.ways),
+//   begin({ ways, seen, works, seed, settings }) -> { key, folk, work } | null      draws the next one: three times as often what is like the cat (ways: Cat.ways),
 //           never one of seen (keys, the latest last) until all of them have been. works: [Work or id] of the pictures there are to choose from;
-//           without any there are only the tales without a picture. work: the id, or null. seed: 0 … 1
+//           without any there are only the tales without a picture. work: the id, or null. seed: 0 … 1. settings: without them, or while the workshop is off, none of Bopul's
 //   say(key, part, { cat, title }) -> text | null      part: 'cat' | 'rest' | 'whole'; cat: its name as it is read out; title: of the picture. null: a word is missing
 //
 //   FAVOURS   [{ key, folk, ask, yes, no, done, do, glad }]      ask … done: [ko, en] · do, glad: how they look asking, and when it has been done
 //   favour(folk, key) -> one of FAVOURS | null
 //   text(pair, { color, cat }) -> text | null      color: a key of COLOURS, or null
-//   YES, NO, THANKS      what I say to it · GIFTS[folk]: { fruits, treat }: handing it over
+//   YES, NO, THANKS      what I say to it · GIFTS[folk]: { fruits, treat, mats }: handing it over
 //   NOTICE[folk], HINT[folk]      over their head when I come near and it has been done | when they know the other half
 //   COLOURS   { key of js/hall-cat-walk.js: [ko, en] }
 //
@@ -143,6 +143,46 @@
       ['{cat:이}, 이웃 고양이, 그리고 살구가 간식을 먹으려고 줄을 섰어요. 간식 주는 사람이 맨 뒤에 서 있어서 줄이 안 줄었대요.', "{cat}, a neighbour's cat and Salgu queued up for snacks. Nothing happened. The one who gives them out was last in the queue."]],
   ];
 
+  // Only while there is a workshop (js/hall-workshop-plan.js): begin() draws one of these only when it is told so.
+  const BOPUL = [
+    ['helper', 'funny', false, 'laugh',
+      ['저 오늘 취직했어요', "I've got a job now"],
+      ['맞아요, 실 잡아 주는 일이요! 첫날부터 어찌나 열심히 했는지, 실을 다 감았어요. 실패 말고, 의자랑 탁자랑 저한테요. …퇴근은 제가 풀려나고 나서 같이 했어요.', "It has, it holds the wool for me! It worked so hard on its first day that all of it got wound. Not onto the spool. Round the chair, the table and me. …We both went home once I'd been unwound."],
+      ['{cat:이}가 보풀의 공방에서 실 잡아 주는 일을 했어요. 실은 의자와 탁자와 보풀에게 아주 꼼꼼하게 감겼대요.', '{cat} got a job holding the wool in the workshop. The wool was wound very neatly round the chair, the table and Bopul.']],
+    ['shell', 'sea', false, 'moved',
+      ['바닷가에서 예쁜 조개를 주웠어요', 'I found a lovely shell by the sea'],
+      ['그 조개, 제 단추예요! 한참 찾던 건데요. 그런데 세상에서 제일 자랑스러운 얼굴로 들고 왔길래, 저도 “와, 조개다!” 했어요. …그래서 지금 제 옷에는 조개가 다섯 개 달려 있어요.', "That shell is my button! I'd been looking for it for ages. But it came along with the proudest face in the world, so I said, “Oh, a shell!” …And that's why there are five shells on my clothes now."],
+      ['{cat:이}가 바닷가에서 주운 조개는 보풀이 잃어버린 단추였어요. 보풀은 이제 단추를 모두 조개라고 부른대요.', 'The shell {cat} found by the sea was a button Bopul had lost. Bopul calls all buttons shells now.']],
+    ['pencil', 'aloof', false, 'laugh',
+      ['연필이 어디 있는지 저는 알아요', 'I know where the pencil is'],
+      ['아, 그래서였구나! {cat:이}가 하루 종일 제 귀만 쳐다보더라고요. 저는 제 귀가 예쁜가 보다 하고… 머리를 세 번이나 빗었어요.', "So that's what it was! {cat} kept looking at my ear all day long. I thought, what a nice ear I must have… and combed my hair three times."],
+      ['{cat:이}는 보풀의 연필이 귀 뒤에 있는 걸 알고 하루 종일 쳐다봤어요. 보풀은 귀가 예뻐서 그런 줄 알았대요.', "{cat} knew the pencil was behind Bopul's ear and stared at it all day. Bopul thought it was because the ear was so pretty."]],
+    ['basket', 'shy', false, 'glad',
+      ['아무도 못 찾는 자리를 찾았어요', "I've found a spot nobody can find"],
+      ['제 천 바구니요! 천을 하나 꺼내려는데 그 천이 하품을 하는 거예요. 그래서 살짝 덮어 주고 다른 색을 쓰기로 했어요. 오늘 만든 게 알록달록한 건 다 그래서예요.', "My basket of cloth! I was going to take out a piece, and it yawned. So I tucked it in again and used another colour. That's why everything I made today is so very colourful."],
+      ['{cat:이}가 찾은 비밀 자리는 보풀의 천 바구니였어요. 깨우지 않으려고 다른 천을 쓰는 바람에, 그날 만든 건 모두 알록달록했대요.', "{cat}'s secret spot was Bopul's basket of cloth. Bopul used other colours so as not to wake it, and everything made that day came out very colourful."]],
+    ['footprints', 'art', true, 'show',
+      ['저도 전시장에 작품이 있어요', 'I have a work in the hall, too'],
+      ['물감 밟고 간 발자국이요! 제 탁자에서 {work} 앞까지 쭉 이어졌거든요. 여백이 걸레를 들고 왔는데, 한참 보더니 도로 들고 갔어요. 옆에 이름표만 붙이고요. ‘산책’이라고요.', "It walked through my paint! There were prints all the way from my table to {work}. Yeobaek came with a mop, looked at them for a long while, and took the mop away again. There's only a label beside them now. It says “A Walk”."],
+      ['{cat:이}가 물감 묻은 발로 {work} 앞까지 걸어갔어요. 여백은 발자국을 지우는 대신 ‘산책’이라는 이름표를 붙였대요.', '{cat} walked all the way to {work} with paint on its paws. Instead of mopping it up, Yeobaek put a label beside it: “A Walk”.']],
+    ['ruler', 'calm', false, 'think',
+      ['오늘은 제가 자였어요', 'I was a ruler today'],
+      ['진짜예요! 자를 잃어버려서, 낮잠 자는 {cat:이} 옆에 나무를 대고 쟀거든요. 머리부터 꼬리까지 딱 한 고양이. 그런데 재는 도중에 몸을 동그랗게 마는 바람에… 의자 다리 하나가 짧아요.', "It really was! I'd lost mine, so I held the wood up against {cat}, who was having a nap. One cat long, from nose to tail. Only it curled up halfway through… and now the stool has one short leg."],
+      ['보풀이 낮잠 자는 {cat:이}로 의자 다리를 쟀어요. 도중에 {cat:이}가 몸을 동그랗게 말아서, 다리 하나가 짧아졌대요.', 'Bopul measured the legs of a stool against {cat}, who was asleep. {cat} curled up halfway through, so one leg is short.']],
+    ['awning', 'high', false, 'moved',
+      ['지붕이 저를 안아 줬어요', 'The roof gave me a hug'],
+      ['천막 위에서 잤거든요! 천이 폭 꺼져서, 밑에서 올려다보면 동그란 배가 그대로 보였어요. 저는 하루 종일 그 밑에서 일했어요. 해는 가려지고, 가끔 드르렁 소리도 나고, 참 좋더라고요.', "It slept on top of the awning! The cloth sank in, and from below one could see a perfectly round tummy. I worked under it all day. Plenty of shade, and a snore now and then. It was lovely."],
+      ['{cat:이}가 공방 천막 위에서 낮잠을 잤어요. 보풀은 하루 종일 그 동그란 배 그늘에서 일했대요.', "{cat} had a nap on top of the workshop's awning. Bopul worked all day in the shade of its round tummy."]],
+    ['pawshake', 'brave', false, 'laugh',
+      ['거울 속 고양이랑 악수했어요', 'I shook hands with the cat in the mirror'],
+      ['우리 공방엔 거울이 없어요! 구멍 난 천을 한 장 널어 놨는데, 이쪽엔 {cat:이}, 저쪽엔 이웃 고양이가 앉아서 구멍으로 앞발을 내민 거예요. 둘 다 얼마나 정중하던지, 저까지 허리 숙여 인사했어요.', "There is no mirror in the workshop! I'd hung up a cloth with a hole in it, {cat} was sitting on this side and a neighbour's cat on that, and each put a paw through the hole. They were so formal about it that I bowed as well."],
+      ['{cat:이}가 악수한 거울 속 고양이는, 널어 둔 천 건너편에 앉은 이웃 고양이였어요. 보풀도 옆에서 같이 인사했대요.', "The cat in the mirror was a neighbour's cat, sitting on the other side of a cloth with a hole in it. Bopul stood by and bowed."]],
+    ['ribbon', 'flowers', false, 'show',
+      ['제가 정원을 묶어 놨어요', 'I have tied up the garden'],
+      ['그거 {cat:이}였어요? 꽃에서 벤치로, 벤치에서 나무로 제 털실이…. 풀려고 따라갔더니 맨 끝에 {cat:이}가 앉아 있더라고요. ‘이제 알았어?’ 하는 얼굴로요. …그날 하루는 그냥 뒀어요. 리본 같잖아요.', "So that was {cat}? My wool went from a flower to the bench, and from the bench to a tree… I followed it to undo it, and there at the very end sat {cat}, with a face that said, “Noticed at last?” …I left it up for the day. It looked like a ribbon."],
+      ['{cat:이}가 보풀의 털실로 꽃과 벤치와 나무를 이어 놓았어요. 정원은 하루 동안 리본을 달고 있었대요.', "{cat} joined a flower, a bench and a tree with Bopul's wool. For a whole day the garden wore a ribbon."]],
+  ];
+
   // What js/hall-tale-plan.js lets them ask. key, how they look asking, and when it is done; asking, to "gladly", to "another time", when it has been done.
   const ASKED = {
     saesun: [
@@ -226,27 +266,45 @@
         ['좋아요! 비결은 천천히 알아도 돼요. 고양이들은 어차피 바쁘고요.', "All right! There's no hurry about the secret. The cats are busy anyway."],
         ['아, 알겠다! 그 얼굴! 비결은 그냥 재밌는 거네요! …그걸 어떻게 하지?', "Oh, I see! That face! The secret is, it's simply fun! …Now how do I do that?"]],
     ],
+    bopul: [
+      ['look', 'think', 'laugh',
+        ['{color} 실을 어디 뒀는지 모르겠어요. 색이라도 떠올리면 찾을 것 같은데…. 저 대신 {color:이가} 있는 그림 앞에 잠깐 서 있다가 와 줄래요?', "I've mislaid the {color} wool. If I could only call the colour to mind, I'd find it… Would you stand before a picture with some {color} in it for a moment, for me?"],
+        ['고마워요! 그동안 저는 {color} 실이 없는 데를 다 찾아 놓을게요.', "Thank you! Meanwhile I'll look in all the places where it isn't."],
+        ['괜찮아요! 잃어버린 건 안 찾을 때 제일 잘 나와요.', "No matter! Things turn up best when nobody's looking."],
+        ['보고 왔죠! 눈에 {color:이가} 반짝…. 어? 잠깐. 제 주머니! {color} 실, 여기 있었네! 와, 정말 보고만 와도 되는 거였어요.', "You've been! There's a bit of {color} in your… wait. My pocket! The {color} wool was in here all along! So looking at it really was all it took."]],
+      ['sea', 'show', 'glad',
+        ['파도 모양으로 바느질을 하고 싶은데, 자꾸 산이 돼요. 바깥 벤치에 앉아서 바다 좀 보고 와 줄래요? 파도가 어떻게 생겼는지 알고 싶어요.', "I'm trying to sew waves, and they keep coming out as mountains. Would you sit on a bench outside and have a look at the sea? I'd like to know how waves go."],
+        ['좋아요! 저는 바늘에 실 꿰고 있을게요. …꿰려고 하고 있을게요.', "Splendid! I'll thread the needle meanwhile. …I'll be trying to."],
+        ['그럼 오늘은 산으로 할게요! 산도 파도 같은 날이 있어요.', 'Then mountains it is for today! Some days they look just like waves.'],
+        ['알겠다! 방금 걸어오는 모습이 딱 파도였어요. 왔다가, 살짝 쉬고, 또 오고. 이대로 꿰맬게요!', "I've got it! The way you came walking up just now, that's a wave. Here it comes, a little rest, and here it comes again. I'll sew it just like that!"]],
+      ['game', 'shrug', 'glad',
+        ['주사위를 만들었는데, 굴러가서 안 멈춰요. 공을 만들었나 봐요. 노는 게 어떤 거였는지 감을 잃었어요. 게임 한 판 하고 와서 얼굴 좀 보여 줄래요?', "I made some dice, and they roll and roll and never stop. I think I've made balls. I've lost my feeling for games. Would you play one and come and show me your face?"],
+        ['야호! 저는 주사위에 모서리를 달아 놓을게요.', "Hooray! I'll put some corners on them meanwhile."],
+        ['괜찮아요! 어차피 주사위가 아직 굴러가는 중이에요.', "That's fine! The dice are still rolling anyway."],
+        ['그 얼굴! 그거예요, 그거! 아, 이제 알겠다. 놀이에 필요한 건 모서리가 아니었네요.', "That face! That's the one! Now I see. It wasn't corners they needed."]],
+    ],
   };
-  // Handing it over: a few picture fruits, or something for a cat.
+  // Handing it over: a few picture fruits, something for a cat, or materials for the workshop.
   const GIFTS = {
-    saesun: { fruits: ['자, 이거요! 제일 잘 익은 애들이 서로 가겠다고 손을 들어서, 다 데려왔어요.', 'Here, for you! The ripest ones all put their hands up, so I brought the lot.'], treat: ['그리고 이거요! 주머니에 있길래 씨앗인 줄 알고 심을 뻔했어요. 고양이 만나면 주세요.', "And this! It was in my pocket. I took it for a seed and nearly planted it. For the next cat you meet."] },
-    yeobaek: { fruits: ['이건… 고맙다는 말인데, 열매 모양이에요.', 'This is… a thank-you. It just happens to be shaped like fruit.'], treat: ['고양이가 좋아하는 거예요. …저는 고맙다는 말을 이렇게 해요.', "Cats like these. …It's how I say thank you."] },
-    salgu: { fruits: ['이거 받아요! 고양이들 주려고 땄는데 냄새만 맡고 가더라고요. 임자가 따로 있었네!', "Take these! I picked them for the cats, and they had one sniff and left. Turns out they were yours all along!"], treat: ['제 비상용 간식이에요! 이거 들고 있으면 고양이들이 막 와요. 간식한테요!', "It's my emergency snack! Hold it up and the cats come running. To the snack!"] },
+    saesun: { fruits: ['자, 이거요! 제일 잘 익은 애들이 서로 가겠다고 손을 들어서, 다 데려왔어요.', 'Here, for you! The ripest ones all put their hands up, so I brought the lot.'], treat: ['그리고 이거요! 주머니에 있길래 씨앗인 줄 알고 심을 뻔했어요. 고양이 만나면 주세요.', "And this! It was in my pocket. I took it for a seed and nearly planted it. For the next cat you meet."], mats: ['화단에서 나왔어요. 심어도 안 자라길래 보풀한테 물어봤더니, 만들기 재료래요!', "These came up in my flower bed. They wouldn't grow, so I asked Bopul, and it turns out one makes things with them!"] },
+    yeobaek: { fruits: ['이건… 고맙다는 말인데, 열매 모양이에요.', 'This is… a thank-you. It just happens to be shaped like fruit.'], treat: ['고양이가 좋아하는 거예요. …저는 고맙다는 말을 이렇게 해요.', "Cats like these. …It's how I say thank you."], mats: ['전시장 바닥에 있었어요. …보풀이 다녀갔나 봐요. 잘 써 줄 사람한테 가는 게 좋겠어요.', "These were on the floor of the hall. …Bopul must have been in. They had better go to somebody who will use them well."] },
+    salgu: { fruits: ['이거 받아요! 고양이들 주려고 땄는데 냄새만 맡고 가더라고요. 임자가 따로 있었네!', "Take these! I picked them for the cats, and they had one sniff and left. Turns out they were yours all along!"], treat: ['제 비상용 간식이에요! 이거 들고 있으면 고양이들이 막 와요. 간식한테요!', "It's my emergency snack! Hold it up and the cats come running. To the snack!"], mats: ['고양이들이 저한테 놓고 간 거예요! …버리고 간 건가? 아무튼, 만들기 재료래요!', 'The cats left these for me! …Or did they throw them away? Anyway, one can make things with them!'] },
+    bopul: { fruits: ['바구니를 새로 짰는데 담을 게 없어서 담아 봤어요. 딱 맞아요! 가져가요. 바구니는 두고요!', 'I wove a new basket and had nothing to put in it but these. It holds them perfectly! Take them. Leave the basket!'], treat: ['주머니에서 나왔어요! 단추인 줄 알고 꿰매려다가, 냄새 맡고 알았어요. 고양이 간식이래요.', "It was in my pocket! I took it for a button and nearly sewed it on. Then I smelled it. It's for cats."], mats: ['재료는 재료 좋아하는 사람한테 가야죠! 제가 흘리기 전에 얼른 받아요.', 'These belong with somebody who likes making things! Quick, take them before I drop them.'] },
   };
   // Over their head, when I come near.
-  const NOTICE = { saesun: ['어, 왔다! 저 다 봤어요!', 'There you are! I saw it all!'], yeobaek: ['…아. 잠깐만요.', '…Ah. One moment.'], salgu: ['저기요! 여기요! 저 봤어요!', 'Hey! Over here! I saw you!'] };
-  const HINT = { saesun: ['{cat:이} 얘기, 저 알아요!', 'I know something about {cat}!'], yeobaek: ['…{cat:이} 말인데요.', '…About {cat}.'], salgu: ['저 그때 {cat:이}랑 있었어요!', 'I was there with {cat}, you know!'] };
+  const NOTICE = { saesun: ['어, 왔다! 저 다 봤어요!', 'There you are! I saw it all!'], yeobaek: ['…아. 잠깐만요.', '…Ah. One moment.'], salgu: ['저기요! 여기요! 저 봤어요!', 'Hey! Over here! I saw you!'], bopul: ['앗, 왔다! 잠깐, 손 좀 비우고요!', "Oh, it's you! Wait, let me put this down!"] };
+  const HINT = { saesun: ['{cat:이} 얘기, 저 알아요!', 'I know something about {cat}!'], yeobaek: ['…{cat:이} 말인데요.', '…About {cat}.'], salgu: ['저 그때 {cat:이}랑 있었어요!', 'I was there with {cat}, you know!'], bopul: ['{cat:이} 얘기요? 그거 저도 봤어요!', 'About {cat}? I saw that, too!'] };
   const COLOURS = { yellow: ['노랑', 'yellow'], blue: ['파랑', 'blue'], pink: ['분홍', 'pink'], green: ['초록', 'green'], orange: ['주황', 'orange'], sky: ['하늘색', 'sky blue'], red: ['빨강', 'red'], purple: ['보라', 'purple'] };
   const YES = ['좋아요', 'Gladly'], NO = ['다음에요', 'Another time'], THANKS = ['고마워요!', 'Thank you!'];
 
   const ko = () => window.CURRENT_LANG === 'ko', word = pair => (pair ? pair[ko() ? 0 : 1] : ''), fill = (t, v) => H.folkLines.fill(t, v), titled = t => { const s = String(t || '').trim(); return !s ? null : ko() ? `‘${s}’` : `“${s}”`; };
-  const TALES = Object.freeze(Object.entries({ yeobaek: YEOBAEK, saesun: SAESUN, salgu: SALGU }).flatMap(([folk, rows]) => rows.map(([key, likes, work, how, cat, rest, whole]) => Object.freeze({ key, folk, likes, work, cat, rest, whole, do: how })))), byKey = new Map(TALES.map(t => [t.key, t]));
+  const TALES = Object.freeze(Object.entries({ yeobaek: YEOBAEK, saesun: SAESUN, salgu: SALGU, bopul: BOPUL }).flatMap(([folk, rows]) => rows.map(([key, likes, work, how, cat, rest, whole]) => Object.freeze({ key, folk, likes, work, cat, rest, whole, do: how })))), byKey = new Map(TALES.map(t => [t.key, t]));
   const FAVOURS = Object.freeze(Object.entries(ASKED).flatMap(([folk, rows]) => rows.map(([key, how, glad, ask, yes, no, done]) => Object.freeze({ key, folk, ask, yes, no, done, do: how, glad }))));
   const of = key => byKey.get(key) || null;
 
-  function begin({ ways, seen, works, seed } = {}) {
+  function begin({ ways, seen, works, seed, settings } = {}) {
     const roll = H.util.rng(Math.floor((seed == null ? Math.random() : Number(seed) || 0) * 4294967295) || 1), has = new Set(ways ? [ways.nature, ways.place, ways.sky] : []), pictures = works || [];
-    const old = (seen || []).filter(k => byKey.has(k)), can = TALES.filter(t => !t.work || pictures.length);
+    const W = H.workshopPlan, shop = !!W && W.on(settings), old = (seen || []).filter(k => byKey.has(k)), can = TALES.filter(t => (!t.work || pictures.length) && (shop || t.folk !== 'bopul'));
     let list = can.filter(t => !old.includes(t.key)); if (!list.length) { const late = old.slice(-Math.floor(can.length / 2)); list = can.filter(t => !late.includes(t.key)); }       // all of them told: one of long ago
     const share = t => (t.likes && has.has(t.likes) ? 3 : 1); let at = roll() * list.reduce((n, t) => n + share(t), 0), tale = list[list.length - 1]; for (const t of list) { at -= share(t); if (at < 0) { tale = t; break; } }
     const w = tale.work ? pictures[Math.floor(roll() * pictures.length)] : null; return { key: tale.key, folk: tale.folk, work: w == null ? null : typeof w === 'object' ? w.id : w };
