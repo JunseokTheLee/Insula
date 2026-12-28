@@ -704,7 +704,7 @@
     function update(dt, now, people) {
       const t = now / 1000; crowd = people || []; cats.here.length = 0; if (!zone) return; dt = dt || 0.016;
       M.multiplyMatrices(world.camera.projectionMatrix, world.camera.matrixWorldInverse); view.setFromProjectionMatrix(M);
-      const jumped = last >= 0 && (t < last || t - last > 0.7); look(t); for (const f of feasts.values()) invite(f, t);
+      const jumped = last >= 0 && (t < last || t - last > 0.7); look(t); for (const f of feasts.size > 1 ? [...feasts.values()].sort((a, b) => a.T - b.T) : feasts.values()) invite(f, t);
       for (const c of all) {
         if (c.zone !== zone) continue; if (gone(c)) { if (c.body) show(c, false); if (c.meal) clear(c); c.hands = []; continue; }
         if (jumped) { c.fresh = true; if (t < last) c.script = null; } drive(c, t, dt); if (c.body) cats.here.push(c.out);
