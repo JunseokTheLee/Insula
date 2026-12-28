@@ -109,6 +109,12 @@
 //   ?mock&garden&stay=20      a surprise box waits for me (js/hall-stay.js; the rules of updates/0114_stay_gifts.sql): picture fruits; =40: the other one, too.
 //                      &nostay: the option is off. Hall.mockStay(20) and Hall.mockStay(40) put one more of either there. &find=item|atelier says what is in the
 //                      second, &staylost: the first answer to opening one never arrives. Hall.stay.BEAT = 5: five seconds of doing something count as five minutes
+//   ?mock (&garden)    the people of the village (js/hall-folk-plan.js); js/hall-folk-data.js is answered from here, by the rules of updates/0125_folk.sql. &nofolk: the
+//                      option is off. &warm=new|known|friend|close: how well all of them know me (without it: we have never met; what I am told counts from then on).
+//                      &facts=cat-plant-flower-home: what they know of me, just these, and also walked, pots, many (of my plants are grown), young (the plant is
+//                      still growing) and fresh; =none: nothing at all. Without it: a grown plant, a flower, my home, and my cat if one lives with me (&cat=mine).
+//                      &guest: out of this page alone, and asked for nowhere; &warm counts there, too. &folklost: no answer ever comes. Hall.folkData.mind: what
+//                      they remember just now; Hall.mockFolkAsked: every request there has been
 //   ?mock&guests=N     visitors who are not signed in (js/hall-together.js): js/hall-together-mock.js says what there is; &noguests
 //   ?mock&sky=stars    the changing sky (js/hall-sky-plan.js) stands still: clear, petals, rain, bow, dusk, stars or dawn; &sky=fast: all of them in
 //                      turn within two minutes; without it, it follows the clock as on the real site. &nosky: the option is off
@@ -183,6 +189,7 @@
     H.data.eatSnack = async (key, to, half) => { const n = items.get(key) || 0; if (!n && !half) return no('none'); if (!half) items.set(key, n - 1); const p = power(key, !!to); return ok({ left: half ? n : n - 1, power: p, treasures: p === 'treasure' ? found.left : 0 }); };
 
     if (H.mockCats) startCats(params, settings, () => (guest ? '' : me.id), items, key => own(key));
+    settings.folkEnabled = !!H.folkPlan && !params.has('nofolk'); if (settings.folkEnabled) startFolk(params, settings, () => (guest ? '' : me.id), fresh);
 
     // ---- what a snack helps with ----
     const POWER = { drink: 'paint', bite: 'treasure', sweet: 'grow' }, powers = new Map(), found = { left: 0, day: Number(params.get('day0') || 15), n: 0, done: new Map() }; settings.hallTreatPowers = !params.has('nopower') && !!H.powers;
@@ -361,6 +368,29 @@
       if (paid < it.level) { const n = (it.level - paid) * GIVES; news += n; paid = it.level; H.mockFruit({ add: n }); }
       if (first && up) setTimeout(() => H.mockPoints(NEED - it.points % NEED + 3), 5000); first = false;
       return { ok: true, points: it.points, level: it.level, into: it.points % NEED, need: NEED, gives: GIVES, looks: 30 - looked.size, news: it.level > told ? { level: it.level, fruits: news } : null, fruits: H.mockFruit({}) };
+    };
+  }
+
+  // ---------- what the people of the village remember, played ----------
+  function startFolk(params, settings, myId, fresh) {
+    const P = H.folkPlan, today = Math.floor((Date.now() + 9 * 36e5) / 864e5), of = {}, asked = H.mockFolkAsked = [], warm = P.WARM.find(([k]) => k === params.get('warm')), l = params.get('facts'), has = k => (l == null ? !fresh && ['plant', 'flower', 'home'].includes(k) : l.split('-').includes(k));
+    if (warm && warm[1]) for (const { key } of P.FOLK) of[key] = { on: today - 2, count: warm[1], heard: [], told: [] };
+    H.mockFolkShelf = { since: today - (warm && warm[1] ? 30 : 0), of: JSON.parse(JSON.stringify(of)) };
+    let works = []; const loadRooms = H.data.loadRooms; H.data.loadRooms = async (...a) => { const p = await loadRooms(...a); works = p.all.flatMap(o => o.works); return p; };
+    function facts() {
+      const c = H.mockCats ? H.mockCat({}) : null, lives = !!c && !!c.name, w = works[3] || works[0], tricks = lives ? H.catPlan.TRICKS.filter(t => t.care <= c.care) : [];
+      const cat = lives ? { kind: c.kind, name: c.name, nature: c.likes && (c.found.includes('nature') || has('cat')) ? c.likes.nature : null, trick: tricks.length ? tricks[tricks.length - 1].key : null } : has('cat') ? { kind: 'cheese', name: 'nabi', nature: 'shy', trick: 'spin' } : null;
+      return {
+        cat: l == null || has('cat') ? cat : null, plant: has('plant') || has('young') ? { kind: has('young') ? null : 'sunflower', stage: has('young') ? 1 : 3, max: 3, grown: !has('young'), days: 1 } : null, plants: has('many') ? 3 : has('plant') ? 1 : 0,
+        flower: has('flower') && w ? { work: w.id, title: w.title } : null, home: has('home') ? (settings.villageEnabled ? 'village' : 'atelier') : null, walked: has('walked'), pots: has('pots'), fresh: has('fresh') || (l == null && fresh),
+      };
+    }
+    const seen = b => ({ warm: P.warm(b.count), days: today - b.on, heard: [...b.heard], told: Object.fromEntries(b.told) });
+    H.folkServer = async (fn, args) => {
+      asked.push({ fn, ...args }); await new Promise(go => setTimeout(go, 120)); if (!myId()) throw new Error('sign-in required'); if (params.has('folklost')) throw new Error('lost');
+      if (fn === 'folk_mind') return JSON.parse(JSON.stringify({ ok: true, reason: null, of: Object.fromEntries(Object.entries(of).map(([k, b]) => [k, seen(b)])), facts: facts() }));
+      const { p_folk: who, p_line: line, p_answer: answer } = args, b = of[who] || (of[who] = { on: 0, count: 0, heard: [], told: [] }); if (b.on < today) b.count++; b.on = today;
+      b.heard = [...b.heard.filter(k => k !== line), line].slice(-40); if (answer) b.told = [...b.told.filter(t => t[0] !== line), [line, answer]].slice(-30); return { ok: true, reason: null, warm: P.warm(b.count) };
     };
   }
 
