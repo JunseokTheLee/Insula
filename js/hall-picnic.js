@@ -97,7 +97,7 @@
     function open() {
       const no = (key, s = 6) => { say(tr(key), s); return false; };
       if (!P.on(settings) || job || h.moving() || h.arranging()) return false; if (!h.member()) { h.ask('picnic'); return false; } if (!lunches() && !owed) return no('picnicNone'); if (!room) return no('picnicInside');
-      if (mats.filter(m => m.stage !== 'fold').length >= P.MATS) return no('picnicOthers');
+      if (mine() || mats.filter(m => m.stage !== 'fold').length >= P.MATS) return no('picnicOthers');
       const q = placeFor(me); if (!q) return no('picnicNoRoom'); const mark = turn, my = job = { kind: 'open', stage: 'go', q, since: clock, m: null }, s = seat(q, 0);
       if (h.garden().putDown) h.garden().putDown(); h.walk({ x: s.x, z: s.z, yaw: s.yaw }, () => { if (mark === turn && job === my) spread(my); }); return true;
     }
