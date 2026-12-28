@@ -15,6 +15,8 @@
 //   body.hands(to) -> to                     { x, y, z } in the room, between its hands
 //   body.doing       the name of what it is doing, or null
 //   body.cost        draw calls just now: 4, or 5 with something in its hands
+//   body.lamp(to) -> to | null               { x, y, z } in the room of a light it carries about (byeol's lantern), for js/hall-sky-lamps.js; null: it has none
+// Hall.folkBody.more(f)          how js/hall-folk-body2.js adds three more of them (sopo, byeol, mulgyeol): f gets the tables below and what they are made with
 // Hall.folkBody.STAND[doing]     metres from `at` at which it is done; none for what needs no `at`
 //
 // ONE DOLL FOR EVERYBODY, them too: the same body and the same face as any visitor's, and nobody can tell whether it is a he or a she.
@@ -33,7 +35,7 @@
   let M = null, T = null; H.items.more((models, tools) => { M = models; T = tools; });      // the models visitors wear, and what they are made with
 
   // ==================== what they wear ====================
-  // Each piece: the bone it goes with, how high its origin lies, and the model.
+  // Each piece: the bone it goes with (or (x, y) => [bone, weight, …]), how high its origin lies, and the model.
   const onBody = (a, y, up = 0) => { const r = RIG.body.at(y) + up; return [sin(a) * r, y, -cos(a) * r]; };
   // Another colour for everything reddish in a model that visitors wear as well.
   const dyed = (make, color) => k => { const g = T.kit(k.THREE), to = new k.THREE.Color(color), ink = new k.THREE.Color(0xe25a4e); make(g); const geo = g.geometry(), c = geo.attributes.color, one = new k.THREE.Color(); let i = 0;
@@ -171,11 +173,12 @@
     if (sewn.has(who)) return sewn.get(who);
     const material = H.items.build(THREE, 'straw_hat').material, look = LOOKS[who], out = look.hands ? o.fit(THREE, 'hands', look.hands).slice() : [];
     for (const [bone, y, make] of look.wears) {
-      const k = T.kit(THREE); make(k); const g = k.geometry(), p = g.attributes.position, n = p.count, si = new Uint8Array(n * 4), sw = new Float32Array(n * 4), at = Float32Array.from(p.array), arm = bone === 'L' || bone === 'R' ? o.armBones(bone) : null;
+      const k = T.kit(THREE); make(k); const g = k.geometry(), p = g.attributes.position, n = p.count, si = new Uint8Array(n * 4), sw = new Float32Array(n * 4), at = Float32Array.from(p.array), arm = typeof bone === 'function' ? bone : bone === 'L' || bone === 'R' ? o.armBones(bone) : null;
       for (let i = 0; i < n; i++) { at[i * 3 + 1] += y; const w = arm ? arm(at[i * 3], at[i * 3 + 1]) : [bone, 1]; let sum = 0; for (let q = 1; q < w.length; q += 2) sum += w[q]; for (let q = 0; q * 2 < w.length; q++) { si[i * 4 + q] = o.index[w[q * 2]]; sw[i * 4 + q] = w[q * 2 + 1] / sum; } }
       out.push({ material, at, normal: g.attributes.normal.array, color: g.attributes.color.array, wide: 3, index: Array.from(g.index.array), si, sw }); g.dispose();
     }
-    sewn.set(who, out); return out;
+    // The last piece is put away while its tool is in the hands (look.away: which tools): nobody has two of it.
+    out.kept = look.away ? out.slice(0, -1).reduce((n, p) => n + p.index.length, 0) : Infinity; sewn.set(who, out); return out;
   }
 
   // ==================== what they hold ====================
@@ -254,6 +257,8 @@
   // it there is just now, u seconds into the round, n which round it is, at the place it is about, seen from the doll (x to its right, y up
   // from the floor, z behind it), e how lively this one is. step(d): back by d metres, on its feet. grab(arm, on, x, y, z): a hand to a place
   // seen from the doll, whatever the body does. put(c): the tool, once the hands are where they are: c.hand(±1), c.tb its bones.
+  // What js/hall-folk-body2.js adds, for each of them: how it walks, sits, talks, and what goes on after the bones are set.
+  const MORE = { manner: { __proto__: null }, sit: { __proto__: null }, say: { __proto__: null }, after: { __proto__: null }, lamp: { __proto__: null } }, sayOf = (who, name) => (MORE.say[who] && MORE.say[who][name]) || null;
   const LIVELY = { saesun: 1.15, yeobaek: 0.7, salgu: 1.2, bopul: 1.3 };
   const bench = c => clamp(c.at.z, -0.60, -0.54);
   // T: seconds a round takes. at: where to look for it if nobody said. kneel: on its knees meanwhile. eyes: false: they go their own way
@@ -387,7 +392,8 @@
     } },
     sit: { T: 10, eyes: false, sits: true, pose(c) {
       const { P, k, u, who } = c, look = sin(u * TAU / 10), deep = hill(u, 3.0, 3.8, 5.0, 6.0);
-      if (who === 'saesun') { P.tilt += 0.13 * wave(u, TAU / 2.5) * k; P.roll += 0.045 * wave(u, TAU / 2.5, 0.6) * k; P.y += 0.008 * abs(wave(u, TAU / 2.5)) * k; P.bow -= 0.06 * k; P.wag += 1.4 * k; }
+      if (MORE.sit[who]) MORE.sit[who](c, look, deep);
+      else if (who === 'saesun') { P.tilt += 0.13 * wave(u, TAU / 2.5) * k; P.roll += 0.045 * wave(u, TAU / 2.5, 0.6) * k; P.y += 0.008 * abs(wave(u, TAU / 2.5)) * k; P.bow -= 0.06 * k; P.wag += 1.4 * k; }
       else if (who === 'yeobaek') { c.both(k, 0.048, 0.362, -0.345); c.elbows(k, 0.10, 0, 0.03); P.tall += (0.020 + 0.030 * deep) * k; P.look += 0.18 * look * k; P.bow -= 0.04 * k; }
       else if (who === 'bopul') { const pick = hill(u, 1.0, 1.6, 6.2, 6.9), pull = hill(u % 1.3, 0.3, 0.7, 0.8, 1.1) * pick, there = hill(u, 7.2, 7.6, 8.8, 9.4); c.L(k * pick, -0.110, 0.470, -0.380); c.R(k * pick, 0.050 + 0.11 * pull, 0.500 + 0.07 * pull, -0.400); P.bow += 0.24 * pick * k; P.tilt += (0.12 * pick - 0.10 * there) * k; P.look += (0.18 * pick - 0.45 * there * look) * k; P.wag += (0.5 + pull) * k; }
       else { c.both(k, 0.330, 0.300, -0.120); P.lean += 0.12 * deep * k; P.bow += 0.30 * deep * k; P.look += (0.42 * look * (1 - deep) + 0.30 * sin(u * 3) * deep) * k; P.wag += deep * k; }
@@ -527,7 +533,7 @@
     } },
     wave: { T: 2.1, base: 'wave', pose(c) { const { P, k, s, who } = c, on = hill(s, 0, 0.3, 1.7, 2.1) * k; if (who === 'saesun') { P.y += 0.030 * abs(wave(s, 8)) * on; P.fly += 0.025 * max(0, wave(s, 8)) * on; P.fry += 0.025 * max(0, -wave(s, 8)) * on; } else if (who === 'yeobaek') { P.bow += 0.07 * on; P.roll -= 0.02 * on; } else P.turn += 0.12 * wave(s, 7) * on; } },
   });
-  H.folkBody = { create, STAND: Object.freeze(STAND), has: name => name in DO };
+  H.folkBody = { create, STAND, has: name => name in DO, knows: who => !!LOOKS[who], more(f) { f({ LOOKS, TOOLS, DO, STAND, LIVELY, MORE, some, line, stretch, hill, part, wave, onBody, M, T, SMALL }); } };
 
   // ==================== one of them ====================
   function create({ THREE, who }) {
@@ -559,7 +565,8 @@
     // One bounces along, one hardly seems to move, hands behind its back, one hurries and looks for cats everywhere.
     function manner(P, m, dt) {
       const w = m.walk, still = (1 - w) * (1 - m.sit) * (1 - m.knelt), s = sin(m.stride), cc = cos(m.stride), busy = now || said ? 1 : 0; rest = ease(rest, busy ? 0 : 1, 0.25, dt); const idle = rest * still;
-      if (who === 'saesun') { P.y += 0.020 * abs(s) * w * SMALL; P.tilt += 0.055 * cc * w; P.bow -= 0.04 * w; P.lz -= 0.055 * s * w; P.rz += 0.055 * s * w; P.wag += 0.8 * w; P.roll += 0.026 * wave(t, 1.7) * idle; P.tilt += 0.050 * wave(t, 1.7, 0.8) * idle; }
+      if (MORE.manner[who]) MORE.manner[who](c, { w, idle, s, cc, m, t });
+      else if (who === 'saesun') { P.y += 0.020 * abs(s) * w * SMALL; P.tilt += 0.055 * cc * w; P.bow -= 0.04 * w; P.lz -= 0.055 * s * w; P.rz += 0.055 * s * w; P.wag += 0.8 * w; P.roll += 0.026 * wave(t, 1.7) * idle; P.tilt += 0.050 * wave(t, 1.7, 0.8) * idle; }
       else if (who === 'yeobaek') { P.roll *= 1 - 0.45 * w; P.turn *= 1 - 0.40 * w; P.y -= 0.010 * w; P.lean += 0.02 * w; c.back(max(w, idle)); P.bow += 0.03 * idle; }
       // … and one is on its way to three things at once, and picks at a thread as soon as it stands still.
       else if (who === 'bopul') { P.lean += 0.055 * w; P.y += 0.010 * abs(s) * w * SMALL; P.roll += 0.030 * sin(m.stride * 0.5) * w; P.look += 0.24 * sin(m.stride * 0.31) * w; P.lz -= 0.035 * s * w; P.rz += 0.035 * s * w; const pick = smooth(sin(t * 0.55) * 1.6 - 0.2) * idle, pull = max(0, sin(t * 4.6)) * pick; c.L(pick, -0.115, 0.480, -0.380); c.R(pick, 0.050 + 0.07 * pull, 0.505 + 0.05 * pull, -0.400); P.bow += 0.15 * pick; P.tilt += 0.07 * pick; P.look += 0.30 * sin(t * 0.8) * (idle - pick); P.roll += 0.016 * wave(t, 1.3) * idle; }
@@ -582,11 +589,12 @@
         }
         for (let i = says.length - 1; i >= 0; i--) {
           const g = says[i]; g.s += dt; if (g.cut) g.k -= dt / 0.2; if (g.s >= g.G.T || g.k <= 0) { says.splice(i, 1); over(g); }
-          else { c.s = g.s; c.p = g.s / g.G.T; c.k = smooth(g.k); const at = c.at; c.at = g.at ? from(g.at, g.to) : null; g.G.pose(c); c.at = at; }
+          else { c.s = g.s; c.p = g.s / g.G.T; c.k = smooth(g.k); const at = c.at; c.at = g.at ? from(g.at, g.to) : null; (g.own || g.G).pose(c); c.at = at; }
         }
       },
       reach(put) { for (const h of hands) { h.y -= o.rig.position.y; put(h); } },
       after() {
+        if (MORE.after[who]) MORE.after[who](c, o, motion);
         const a = now && !talk ? now : null, key = a && a.G.tool && a.k > 0.35 ? a.G.tool : null, owner = () => tool && (now && now.G.tool === tool.key && now.shows ? now : acts.find(x => x.G.tool === tool.key && x.shows)); wants = key;
         if (tool && (tool.key !== wants || !owner())) { tool.on = max(0, tool.on - c.dt / 0.16); if (!tool.on) { put(null); } } else if (tool) tool.on = min(1, tool.on + c.dt / 0.22);
         if (!tool && wants) put(wants);
@@ -597,6 +605,7 @@
     root = doll.root; doll.setLook({ skin: look.skin }); doll.setPaint({ ...look.paint, shine: false });
 
     function put(key) {
+      const w = clothes(THREE, who, o).kept; if (w < Infinity) worn[0].geometry.setDrawRange(0, key && look.away.includes(key) ? w : Infinity);
       if (tool) { tool.mesh.removeFromParent(); tool.mesh.skeleton.dispose(); tool = null; } if (!key) return;
       const { geometry, bones: n } = shape(THREE, key, o), bones = Array.from({ length: n }, () => new THREE.Bone()), mesh = new THREE.SkinnedMesh(geometry, worn[0].material);
       mesh.add(...bones); mesh.bind(new THREE.Skeleton(bones, bones.map(() => new THREE.Matrix4())), new THREE.Matrix4()); mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.7, -0.3), 1.6); o.rig.add(mesh); tool = { key, mesh, bones, on: 0 };
@@ -617,10 +626,11 @@
       },
       once(name, { at = null } = {}) {
         const G = ONCE[name]; if (gone || !G || motion.speed > 0.05) return Promise.resolve(); if (said) { said.cut = true; over(said); }      // what it was at dies away meanwhile
-        return new Promise(done => { says.push(said = { name, G, s: 0, k: 1, cut: false, at, to: {}, done }); if (G.base) doll.play(G.base); });
+        return new Promise(done => { says.push(said = { name, G, own: sayOf(who, name), s: 0, k: 1, cut: false, at, to: {}, done }); if (G.base) doll.play(G.base); });
       },
       // Between its two hands, in the room: where what it gives is.
       hands(to) { c.hand(1); c.hand(-1); one.add(two).multiplyScalar(0.5); one.y += o.rig.position.y; one.z -= 0.012; one.applyMatrix4(root.matrix); to.x = one.x; to.y = one.y; to.z = one.z; return to; },
+      lamp(to) { const f = MORE.lamp[who]; if (!f || gone) return null; const p = f(tool && look.away.includes(tool.key) ? tool : null, o, one); to.x = p.x; to.y = p.y; to.z = p.z; return to; },
       get cost() { return 3 + worn.length + (tool ? 1 : 0); },
       update(dt) { doll.update(dt); if (now && now.eyes && !seen) doll.lookAt(now.at.x, now.at.z); },
       dispose() { if (gone) return; gone = true; if (said) over(said); put(null); now = null; doll.dispose(); },

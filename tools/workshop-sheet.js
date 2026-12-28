@@ -1,5 +1,5 @@
-// Makes hall/workshop.webp: one sticker for each of the five materials of the little workshop and for the feather toy, for the
-// screen on which things are made. The models are in js/hall-workshop-tent.js; Hall.workshopTent.picture(key, px) shows them.
+// Makes hall/workshop.webp: one sticker for each of the five materials of the little workshop, for the feather toy and the picnic lunch, for the
+// screen on which things are made. The models are in js/hall-workshop-tent.js and js/hall-picnic-things.js; Hall.workshopTent.picture(key, px) shows them.
 //
 //   node tools/workshop-sheet.js                      → hall/workshop.webp
 //   node tools/workshop-sheet.js --proof proof.png    also the sheet on the colours it is shown on
@@ -16,7 +16,7 @@ const { execFileSync } = require('child_process');
 const { pathToFileURL } = require('url');
 const sharp = require('../node_modules/sharp');
 
-const ROOT = path.join(__dirname, '..'), COLS = 3, ROWS = 2, CELL = 256, K = 4;      // the same as SHEET in js/hall-workshop-tent.js; drawn K times larger
+const ROOT = path.join(__dirname, '..'), COLS = 3, ROWS = 3, CELL = 256, K = 4;      // the same as SHEET in js/hall-workshop-tent.js; drawn K times larger
 const EDGE = 6, WHITE = [255, 254, 250], SHADOW = [122, 80, 38], SHADE = 0.28, DROP = 3, BLUR = 3;
 
 function fail(msg) { console.error('workshop-sheet: ' + msg); process.exit(1); }
@@ -68,7 +68,7 @@ async function sticker(url) {
 
 (async () => {
   const page = draw(CELL * K), W = COLS * CELL, H = ROWS * CELL; if (page.error) fail(page.error);
-  if (page.missing.length || page.items.length !== COLS * ROWS) fail('no model (js/hall-workshop-tent.js): ' + (page.missing.join(', ') || page.items.length + ' pictures'));
+  if (page.missing.length || !page.items.length || page.items.length > COLS * ROWS) fail('no model (js/hall-workshop-tent.js): ' + (page.missing.join(', ') || page.items.length + ' pictures'));
   const parts = []; for (const it of page.items) parts.push({ input: await sticker(it.url), left: it.index % COLS * CELL, top: Math.floor(it.index / COLS) * CELL });
   const flat = await sharp({ create: { width: W, height: H, channels: 4, background: { r: 255, g: 254, b: 250, alpha: 0 } } }).composite(parts).png().toBuffer();
   const webp = await sharp(flat).webp({ quality: opt.quality, alphaQuality: 80, smartSubsample: true, effort: 6 }).toBuffer(); fs.writeFileSync(path.join(ROOT, 'hall/workshop.webp'), webp);
