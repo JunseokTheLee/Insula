@@ -296,7 +296,7 @@
     async function rest() { if (performance.now() - since < SLICE) return; await wait(0); since = performance.now(); }
     function clear() {
       if (plants) { plants.set([]); plants.root.removeFromParent(); } if (ring) { ring.dispose(); ring = null; }
-      if (flowers) { flowers.clear(); flowers.root.removeFromParent(); } if (box) box.leave(); if (pads) { H.dispose(pads); pads = null; } if (mats) { for (const m of mats.userData.mats) m.dispose(); mats.removeFromParent(); mats = null; }
+      if (flowers) { flowers.clear(); flowers.root.removeFromParent(); } if (box) box.leave(); if (pads) { H.dispose(pads); pads = null; } if (mats) { for (const m of mats.userData.mats) m.dispose(); mats.removeFromParent(); mats = null; world.lights = null; }
     }
     async function put(raw) {
       const mine = ++turn, at = clean(raw), over = () => gone || mine !== turn; if (!at) return false; since = performance.now();
@@ -322,7 +322,7 @@
       if (at.pn && at.pn.length && H.picnicThings) {
         mats = new THREE.Group(); mats.userData.mats = []; const s = sky || {};
         for (const [x, z, yaw, n] of at.pn) { const m = H.picnicThings.mat(THREE, n); m.root.position.set(x, 0, z); m.root.rotation.y = yaw; m.open(1); m.update(0, 0, { rain: s.rain || 0, night: s.night || 0, petals: s.petals || 0 }); mats.add(m.root); mats.userData.mats.push(m); }
-        mats.userData.still = { kind: 'picnic', of: { all: () => at.pn } }; add(mats);
+        mats.userData.still = { kind: 'picnic', of: { all: () => at.pn } }; add(mats); const lit = mats.userData.mats.flatMap((m, i) => (m.lamps || []).map(q => { const o = m.root.position, c = Math.cos(m.root.rotation.y), s = Math.sin(m.root.rotation.y); return { ...q, id: `picnic-${i}`, x: o.x + c * q.x + s * q.z, z: o.z - s * q.x + c * q.z }; })); world.lights = lit.length ? lit : null;
       }
       if (at.gift && H.giftbox) { box = box || H.giftbox.create({ THREE, world, settings, reduced: true }); box.enter(world.room); }
       // The pictures, the letters, what stands in the yards: a few milliseconds of each, until all of it is there.
