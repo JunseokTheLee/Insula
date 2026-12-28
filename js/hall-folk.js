@@ -11,7 +11,7 @@
 //   folk.place()           the name plates and what somebody says, once the camera stands for this frame
 //   folk.sitsOn(seatId)    one of them sits there or is about to: no place for anybody else
 //   folk.hold(key)         → false: just now it is on its way out of the room
-//   folk.join(one)         somebody who is in my room without a day of their own (js/hall-dori.js): { key, on, out, at, hold(yes) }. out as in here; at { x, z };
+//   folk.join(one)         somebody who is in my room without a day of their own (js/hall-dori.js): { key, on, out, at, hold(yes), enter(room | null), update(dt, now) }. out as in here; at { x, z };
 //                          on: it is there. It gets a name plate, can be pressed and talked to; how it looks and moves is its own affair
 //   folk.where(key, now)   x and z are null in a room of the hall I am not in: how that is hung is not known here
 //
@@ -74,7 +74,7 @@
   const OF_SKY = { stars: 'stars', dusk: 'sunset', petals: 'blossom' };
   const STANDS = { water: 0.8, prune: 0.6, whisper: 0.62, weed: 0.55, straighten: 0.62, dust: 0.72, view: 1.3, toy: 0.95, brush: 0.55, leaf: 0.6, gather: 0.5, address: 1, lamp: 0.9, snuff: 0.9 };      // m from what it is about, unless js/hall-folk-body.js says otherwise
   const TWICE = { address: 11, lamp: 13, snuff: 11 }, HOPS = [2.4, 8.5];      // s at the first door or lamp of a spell, before it goes on to another one, so many metres off
-  const MAT = 1.2;                        // m: half a picnic's mat, from its middle to a corner
+  const MAT = 1.5;                        // m: half a picnic's mat, from its middle to a corner
   const ASIDE = 0.6;                      // rad: so far from the middle of a picture they stand before it
   const FAR = 9, GONE = 12;               // m from the camera to where a name plate begins to fade, and is gone
   const doingOf = new Map(P.DOINGS.map(d => [d.key, d]));
@@ -324,12 +324,12 @@
       if (sc.at !== q) {
         down(sc); if (far(sc.p, q, 0.03)) { const way = wayTo(c.room, sc.p, q); sc.go(way, clamp(longOf(sc.p, way) / 26, V, HASTE)); }
         if (q.seat) { sc.turn(q.yaw); sc.hop(q.seat, q.seat); } sc.at = q;
-        // Two doors, or two lamps: a while at the first of them, then over to the other.
-        if (c.then) {
-          sc.turn(q.yaw); sc.add('do', TWICE[c.doing], { at: c.at, art: null, plot: 0, cat: null, doing: lasts(c.doing, sc.end) - sc.end > 5 ? c.doing : instead(o, c, sc.end) }); const way = wayTo(c.room, sc.p, c.then.q);
-          sc.go(way, clamp(longOf(sc.p, way) / 6, V, HASTE)); c = { ...c, ...c.then }; q = sc.at = c.q;
-        }
-      } else if (c.then) { c = { ...c, ...c.then }; q = c.q; }
+      }
+      // Two doors, or two lamps: a while at the first of them (where it may be already), then over to the other.
+      if (c.then) {
+        sc.turn(q.yaw); sc.add('do', TWICE[c.doing], { at: c.at, art: null, plot: 0, cat: null, doing: lasts(c.doing, sc.end) - sc.end > 5 ? c.doing : instead(o, c, sc.end) }); const way = wayTo(c.room, sc.p, c.then.q);
+        sc.go(way, clamp(longOf(sc.p, way) / 6, V, HASTE)); c = { ...c, ...c.then }; q = sc.at = c.q;
+      }
       sc.turn(q.yaw); act(o, sc, c, stop, k); if (out) leave(sc, c.room, next, end);
       return sc;
     }
@@ -448,6 +448,7 @@
     }
     let mats = [], lots = ''; const guests = [];           // guests: those of join()
     function update(dt, now = Date.now()) {
+      for (const g of guests) if (g.update) g.update(dt, now);
       const t = now / 1000; list.length = 0; if (!room || world.room !== room) return; dt = dt || 0.016; const spread = picnic(); mats = (spread && spread.here) || [];
       // (whose houses there are is known only a moment after I have come in)
       if (more && zoneOf(room.id) > 100) { const now1 = (world.lots || []).map(k => (k.state && k.state !== 'free' ? 1 : 0)).join(''); if (now1 !== lots) { lots = now1; for (const o of all) { o.kept.clear(); o.picks.clear(); } } }
@@ -464,7 +465,7 @@
       world.folk = list; last = t;
     }
     function enter(next) {
-      hush(); for (const o of all) { drop(o); o.kept.clear(); o.picks.clear(); } list = []; world.folk = list; last = -1; inner = null; room = next || null; for (const p of plates) p.el.classList.remove('on'); if (!room) return; survey();
+      hush(); for (const o of all) { drop(o); o.kept.clear(); o.picks.clear(); } list = []; world.folk = list; last = -1; inner = null; room = next || null; for (const p of plates) p.el.classList.remove('on'); for (const g of guests) if (g.enter) g.enter(room); if (!room) return; survey();
       // Everybody who is here is there from the first picture on.
       bare = zoneOf(room.id) > 0 && !world.sky; const t = Date.now() / 1000; for (const o of all) if (!o.body && roomOf(o, cellAt(o, t)) === room.id) { o.body = H.folkBody.create({ THREE, who: o.key }); break; }
     }
