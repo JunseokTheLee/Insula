@@ -45,7 +45,9 @@
   const COLOURS = [['yellow', 42, 68, 0.38, 0.5], ['blue', 205, 255, 0.32, 0.22], ['pink', 315, 350, 0.22, 0.6], ['green', 75, 165, 0.25, 0.2], ['orange', 18, 41, 0.55, 0.55], ['sky', 175, 215, 0.2, 0.6], ['red', 350, 377, 0.55, 0.35], ['purple', 256, 314, 0.22, 0.22]];
   const HAS = 0.14;                  // so much of a picture is of that colour
 
-  H.catWalk = { create };
+  // Also for the favours of the village (js/hall-folk-favours.js): colours() the words, is(px, key) whether a picture (RGBA) has so much of one,
+  // papers(works) -> Promise<[{ id, px }]> the tiny copies, asked for once a page.
+  H.catWalk = { create, colours: () => COLOURS.map(c => c[0]), is: (px, key, enough = HAS) => { const c = COLOURS.find(k => k[0] === key); return !!c && share(px, c) >= enough; }, papers };
 
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
@@ -64,6 +66,20 @@
       if ((hue >= from && hue <= to) || hue + 360 <= to) n++;
     }
     return n / (px.length / 4);
+  }
+
+  let sheets = null;
+  function papers(works) {
+    return sheets = sheets || (async () => {
+      const ids = mix(works).slice(0, PAPER).map(w => Number(w.id)).filter(Number.isSafeInteger); if (!ids.length) { sheets = null; return []; }
+      const { data, error } = await sb.from('mosaic_submissions').select('id,micro_thumb').in('id', ids).is('parent_id', null).eq('is_public', true); if (error) throw error;
+      const g = canvas(16, 16).getContext('2d', { willReadFrequently: true }), all = [];
+      for (const r of data) {
+        if (!/^data:image\//.test(r.micro_thumb || '')) continue; const img = new Image(); img.src = r.micro_thumb; try { await img.decode(); } catch (e) { continue; }
+        g.clearRect(0, 0, 16, 16); g.drawImage(img, 0, 0, 16, 16); all.push({ id: Number(r.id), px: g.getImageData(0, 0, 16, 16).data });
+      }
+      return all;
+    })().catch(e => { sheets = null; throw e; });
   }
 
   function create(h) {
@@ -147,13 +163,7 @@
     let hue = null, reading = null;               // { key, ids: Set }
     function readColour() {
       return reading = reading || (async () => {
-        const works = h.rooms().filter(hangs).flatMap(r => r.works), ids = mix(works).slice(0, PAPER).map(w => Number(w.id)).filter(Number.isSafeInteger); if (!ids.length) return;
-        const { data, error } = await sb.from('mosaic_submissions').select('id,micro_thumb').in('id', ids).is('parent_id', null).eq('is_public', true); if (error) throw error;
-        const g = canvas(16, 16).getContext('2d', { willReadFrequently: true }), all = [];
-        for (const r of data) {
-          if (!/^data:image\//.test(r.micro_thumb || '')) continue; const img = new Image(); img.src = r.micro_thumb; try { await img.decode(); } catch (e) { continue; }
-          g.clearRect(0, 0, 16, 16); g.drawImage(img, 0, 0, 16, 16); all.push({ id: Number(r.id), px: g.getImageData(0, 0, 16, 16).data });
-        }
+        const works = h.rooms().filter(hangs).flatMap(r => r.works), all = await papers(works); if (!all.length) return;
         // The day's own colour; where too few pictures have it, the one after it.
         for (let i = 0, day = H.today ? H.today() : 0; i < COLOURS.length; i++) {
           const c = COLOURS[(day + i) % COLOURS.length], has = new Set(all.filter(k => share(k.px, c) >= HAS).map(k => k.id));
