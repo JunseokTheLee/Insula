@@ -148,7 +148,7 @@
       bits.instanceMatrix.needsUpdate = true;
     }
     const tent = {
-      root, table: { x: TABLE.x, z: TABLE.z, yaw: 0, top: TABLE.top }, keeper: { x: 0, z: 0.36, yaw: 0 }, guest: { x: 0, z: -0.95, yaw: PI }, work: { x: 0.02, y: TABLE.top + 0.01, z: TABLE.z + 0.02 },
+      root, table: { x: TABLE.x, z: TABLE.z, yaw: 0, top: TABLE.top }, keeper: { x: 0, z: 0.40, yaw: 0 }, guest: { x: 0, z: -0.95, yaw: PI }, work: { x: 0.02, y: TABLE.top + 0.01, z: TABLE.z + 0.02 },
       lamps: [{ id: 'workshop', x: LAMP[0], y: LAMP[1], z: LAMP[2], r: 1.9, halo: 0.55, color: 0xffd27a, flick: 0.2 }], triangles: geo.index.count / 3 + 2 + BITS * 12,
       update(dt, now, { night: dark = 0, making = false, away = false } = {}) {
         if (!reduced) time.value = (time.value + dt) % 3600; night.value = clamp(Number(dark) || 0, 0, 1); off = clamp(off + (away ? dt : -dt) / 0.3, 0, 1); gone.value = smooth(off) * 0.86;
