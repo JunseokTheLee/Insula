@@ -5,7 +5,7 @@
 //   Hall.picnic.create(h) -> picnic          h: as for js/hall-workshop.js
 //     enter(room) · leave() · update(dt, now)
 //     open() -> bool                         spread mine here, with one lunch (Hall.workshopData.picnic): false: it cannot be, and has been said
-//     offer(left) -> 0 | 1                   the button "sit down with them", beside a mat with room
+//     wants() -> bool · offer(left) -> 0 | 1       whether there is something to offer; the button "sit down with them", beside a mat with room
 //     heard(id, act) · told(id, wire)        a message of theirs · what their state says, for whoever comes later
 //     wire(id) -> [n, x, z, yaw, at, age] | null       that, of anybody who sits at one (id null: I); age in s
 //     tells(l) -> bool                       that I sit down on the ground is known from the message of the picnic already
@@ -135,7 +135,7 @@
       let other = false;
       m.seats.forEach((s, i) => {
         if (!s) return; const p = personOf(s.id), q = seat(m, i), ok = !!p && dist(p, q) < 0.5 && !(p === me ? me.walking : p.vx || p.vz); if (ok) { s.sat = true; s.off = 0; }
-        if (p === me ? s.sat && !(me.low && me.low.do === 'ground') : ok && p.low && p.low.do !== 'ground') s.off += dt; else if (!ok) s.off += dt;
+        if (!ok) s.off += dt; else if (s.sat && !(p.low && p.low.do === 'ground')) { s.off = (s.up || 0) + dt / (p === me ? 1 : 3); s.up = s.off; } else s.up = 0;      // (somebody may stand up where they are)
         if (s.off > (!p ? 0.5 : s.sat ? 1 : 15)) { m.seats[i] = null; other = true; }
       });
       if (other) tell(); return m.seats.some(Boolean);
@@ -183,7 +183,7 @@
     }
     function down(id, m, i) { const s = seat(m, i); actors.low(id, { do: 'ground', x: s.x, z: s.z, yaw: s.yaw }); }
     function told(id, v) {
-      if (!room || id === self() || !P.on(settings) || !Array.isArray(v)) return; const [n, x, z, yaw, i, age] = v; if (!whole(n, 4e9) || !real(x, 60) || !real(z, 60) || !real(yaw, 7) || !whole(i, P.SEATS - 1) || !real(age, P.LONGEST) || age < 0) return;
+      if (!room || id === self() || !P.on(settings) || !Array.isArray(v)) return; const [n, x, z, yaw, i, age] = v; if (!whole(n, 4e9) || !real(x, 60) || !real(z, 60) || !real(yaw, 7) || !whole(i, P.SEATS - 1) || !real(age, P.LONGEST - 5) || age < 0) return;
       let m = mats.find(k => k.n === n); if (!m) { if (mats.filter(k => k.stage !== 'fold').length > P.MATS || !lies({ x, z }) || mats.some(k => k.stage !== 'fold' && dist(k, { x, z }) < 1.8)) return; m = lay({ n, x, z, yaw, by: i === 0 ? id : null, age, k: 0.6 }); m.grace = 12; begin(m); }
       if (m.stage === 'fold' || m.seats[i]) return; const p = actors.peers.get(id); if (p && dist(p, seat(m, i)) < 0.7) { if (i === 0 && !m.by) m.by = m.view.by = id; sitAt(m, i, id); }
     }
@@ -191,10 +191,8 @@
 
     // ==================== every frame ====================
     const U = H.ui, button = U.button({ cls: 'h-btn mint', icon: 'sit', text: tr('picnicSit') }, h.sure(() => { if (beside) join(beside); })); button.id = 'hallPicnic'; button.dataset.slot = 'picnic'; button.hidden = true; h.row.append(button); let beside = null;
-    function offer(left) {
-      const reach = NEAR[button.hidden ? 0 : 1]; beside = left > 0 && !job && !me.seat && !mine() && h.member() ? mats.filter(m => m.stage === 'open' && m.sure && dist(m, me) < reach && m.seats.some(s => !s)).sort((a, b) => dist(a, me) - dist(b, me))[0] || null : null;
-      h.hide(button, !beside); return beside ? 1 : 0;
-    }
+    const nearby = () => (!mats.length || job || me.seat || mine() || !h.member() ? null : mats.filter(m => m.stage === 'open' && m.sure && dist(m, me) < NEAR[button.hidden ? 0 : 1] && m.seats.some(s => !s)).sort((a, b) => dist(a, me) - dist(b, me))[0] || null), wants = () => !!nearby();
+    function offer(left) { beside = left > 0 ? nearby() : null; h.hide(button, !beside); return beside ? 1 : 0; }
     // What there is to see at mine: each once, one after the other, and only while nothing else is going on.
     function remark(m) {
       if (clock - spoke < 9 || !h.quiet() || h.anyOpen()) return; const told = m.told || (m.told = new Set()), C = h.cats(), g = (C && C.atPicnic && C.atPicnic(m.n)) || {}, own = h.mates().mine, k = own && guests.get(own), N = H.catPlan, called = own && own.cat && own.cat.name && N.name(own.cat.name), tell1 = (key, name) => { told.add(key); spoke = clock; say(tr(key, { name }), 5); };
@@ -204,7 +202,7 @@
     // A neighbour's cat that knows me comes along as well, for me alone; and it remembers.
     function neighbour(dt) {
       const N = h.neighbours(), m = mine(), s = m && m.seats.find(k => k && k.id === self()); if (!N.picnic) return; const id = N.picnic(s && s.sat && m.stage === 'open' && Date.now() - m.at > 9000 ? { n: m.n, at: nap(m, 1), mid: m } : null);
-      if (id && m && !(m.shared || (m.shared = new Set())).has(id)) { m.shared.add(id); const c = (N.here || []).find(k => k.known && k.known.id === id); m.guest = c && c.name; const d = [H.taleData, H.neighbourData].find(k => k && k.shared); if (d) d.shared(id); }
+      if (id && m && !(m.shared || (m.shared = new Set())).has(id)) { m.shared.add(id); const own = m.by === self(), c = (N.here || []).find(k => k.known && k.known.id === id); m.guest = c && c.name; const d = [H.taleData, H.neighbourData].find(k => k && k.shared); if (d && own) d.shared(id); }
     }
     function lamps() {
       const l = mats.filter(m => m.model && m.model.lamps && m.model.lamps.length), key = l.map(m => m.n).join(); if (key === (lights ? lights.key : '')) return;
@@ -213,13 +211,15 @@
     function update(dt, now) {
       if (!room) return; dt = Math.min(dt, 0.1); clock += dt; settle(); const s = world.sky, sky = { rain: (s && s.rain) || 0, night: (s && s.night) || 0, petals: (s && s.petals) || 0 };
       for (const m of [...mats]) {
-        const to = m.stage === 'fold' ? 0 : m.sure ? 1 : 0.45, was = m.k; m.k = to > m.k ? Math.min(to, m.k + dt / SPREAD) : Math.max(to, m.k - dt / FOLD); if (m.model) { if (m.k !== was) m.model.open(m.k); m.model.update(dt, now / 1000, sky); }
+        const to = m.stage === 'fold' ? 0 : m.sure ? 1 : 0.45, was = m.k; m.k = h.reduced ? to : to > m.k ? Math.min(to, m.k + dt / SPREAD) : Math.max(to, m.k - dt / FOLD); if (m.model) { if (m.k !== was) m.model.open(m.k); m.model.update(dt, now / 1000, sky); }
         if (m.stage === 'fold') { if (m.k <= 0) drop(m); continue; } if (m.stage === 'spread' && m.k >= 1) { m.stage = 'open'; tell(); } if (!m.sure) continue;
         const any = check(m, dt), coming = !!job && job.m === m; m.empty = any || coming ? 0 : m.empty + dt; if (m.empty > m.grace || now - m.at > P.LONGEST * 1000) { if (m === mine()) say(tr('picnicRolled'), 5); fold(m); continue; } if (any) { m.grace = ALONE; if (m.stage === 'open') { eat(m, now); if (m === mine()) remark(m); } }
       }
       catsHere(); neighbour(dt); lamps();
     }
-    function enter(next) { leave(); if (!next || next.kind !== 'garden' || !P.on(settings) || !H.gardenLand || !H.gardenLand.catLand) return; room = next; const d = DATA(); if (d && d.load) Promise.resolve(d.load()).catch(() => {}); if (tryOut) tryOut(); }
+    function enter(next) { leave(); if (!next || next.kind !== 'garden' || !P.on(settings) || !H.gardenLand || !H.gardenLand.catLand) return; room = next; const d = DATA(); if (d && d.load) Promise.resolve(d.load()).catch(() => {}); if (tryOut) tryOut();
+      if (owed) { const mark = turn; setTimeout(() => { if (mark === turn && owed && h.quiet() && !h.anyOpen() && !me.walking) open(); }, 3000); }
+    }
     function leave() { turn++; job = null; for (const m of [...mats]) drop(m); catsHere(); for (const [c] of guests) c.mat = false; guests.clear(); room = null; beside = null; h.hide(button, true); lamps(); }
 
     // ==================== for trying it out ====================
@@ -237,7 +237,7 @@
     }
 
     return {
-      enter, leave, update, open, offer, heard, told, wire, tells, on: id => { const who = id == null ? self() : id; return mats.some(m => m.seats.some(s => sits(s) && s.id === who)); },
+      enter, leave, update, open, wants, offer, heard, told, wire, tells, on: id => { const who = id == null ? self() : id; return mats.some(m => m.seats.some(s => sits(s) && s.id === who)); },
       keep: above => { const m = mine(); return m && h.stage.classList.contains('can') ? { x: m.x, y: 0.1, z: m.z, top: above } : null; },
       get along() { const m = mine(); return m && m.stage === 'open' && me.low && !h.gazing() ? { x: 2 * m.x - me.x, z: 2 * m.z - me.z, gap: 1.8, back: true } : null; },
       get busy() { return !!job || mats.some(m => m.stage !== 'open'); }, get here() { return here; },
