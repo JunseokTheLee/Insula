@@ -1103,6 +1103,7 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="newArtworkPush" disabled> <strong>새 작품이 올라오면 관리자에게 알림</strong> — 관리자가 아닌 회원이 작품을 올리면 모든 관리자의 알림 종에 남고, 알림을 켠 앱과 브라우저에는 푸시가 갑니다. 작품마다 한 번이며, 비공개로 올린 작품은 공개로 바꿀 때 알립니다. "DB 업데이트" 탭에서 <code>0080 new_artwork_push</code> 를 적용하면 저절로 켜집니다. 적용하기 전에는 켜도 알림이 가지 않습니다. 전시장 방문 알림은 "전시장" 카드에 있습니다.</label>
                 <label><input type="checkbox" data-setting="newMemberPush" disabled> <strong>새 회원이 가입하면 관리자에게 알림</strong> — 가입 창에서 사용자 이름과 국가까지 정해 가입을 마친 순간 한 번 알리며, 작가인지 일반 회원인지도 함께 보입니다. 로그인만 하고 나간 사람은 알리지 않습니다. "DB 업데이트" 탭에서 <code>0084 new_member_push</code> 를 적용하면 저절로 켜집니다. 적용하기 전에는 켜도 알림이 가지 않습니다.</label>
+                <label><input type="checkbox" data-setting="deployPush" disabled> <strong>사이트를 배포하면 관리자에게 알림</strong> — 새 배포가 사이트에 반영되면 모든 관리자에게 한 번 알립니다. 바뀐 내용과 적용할 DB 업데이트가 함께 보이고, 누르면 "기록" 탭의 배포 기록이 열립니다. "DB 업데이트" 탭에서 <code>deploy_push</code> 를 적용하면 저절로 켜집니다. 적용하기 전에는 켜도 알림이 가지 않습니다.</label>
                 <label><input type="checkbox" data-setting="artCheer" disabled> <strong>작가에게 응원 알림</strong> — 사람들이 정원에 쓰려고 그림의 색을 담아 간 횟수, 그 그림으로 게임을 끝까지 한 횟수가 각각 아래 수만큼 찰 때마다 그 작가에게 알립니다. 한 사람은 그림마다 하루 한 번씩만 세고, 작가 본인과 로그인하지 않은 사람은 세지 않습니다. 작가 한 명에게 하루 한 번까지 묶어서 보내며, 누구였는지는 알리지 않습니다. "DB 업데이트" 탭에서 <code>art_cheer</code> 를 적용하면 저절로 켜집니다. 적용하기 전에는 켜도 알림이 가지 않습니다.</label>
               </div>
               <div class="admin-setting admin-setting-range">
@@ -1184,6 +1185,15 @@
         </div>
 
         <div class="admin-panel" data-panel="log" role="tabpanel" hidden>
+        <section class="admin-section" id="adminDeploysSection">
+          <h2 class="play-kicker"><span class="hi hi-sparkle" aria-hidden="true"></span>배포 기록</h2>
+          <p class="admin-help">사이트에 새로 배포할 때마다 바뀐 내용입니다. 최근 50번까지 남고, 배포가 끝나면 모든 관리자에게 알림이 갑니다("사이트 옵션 → 알림").</p>
+          <p class="admin-help admin-settings-unavailable" id="adminDeploysFailed" style="display:none;">배포 기록을 읽지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.</p>
+          <div class="admin-deploys" id="adminDeploys"></div>
+          <p class="empty-note admin-empty" id="adminDeploysEmpty" style="display:none;">아직 기록된 배포가 없습니다.</p>
+          <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminDeploysMoreBtn" hidden>이전 배포 더 보기</button></div>
+        </section>
+
         <section class="admin-section" id="adminLogSection">
           <h2 class="play-kicker"><span class="hi hi-clock" aria-hidden="true"></span>기록</h2>
           <p class="admin-help">관리자가 이 화면에서 한 삭제·차단·DB 업데이트가 최신순으로 남습니다. 추가만 가능하고 고치거나 지울 수 없습니다. 최근 200건.</p>
@@ -1467,6 +1477,7 @@
 <script src="/js/admin-fruits.js?v=20261228-150456"></script>
 <script src="/js/admin-db.js?v=20261228-150456"></script>
 <script src="/js/admin-cats.js?v=20261228-150456"></script>
+<script src="/js/admin-deploys.js?v=20261228-150456"></script>
 <script src="/js/admin.js?v=20261228-150456"></script>
 
 </body>
