@@ -99,8 +99,8 @@
     if (!asking || asking.by !== id) {
       const mine = asking = { by: id, p: read(id).then(r => {
         if (asking === mine) asking = null; if (id !== by()) return load();
-        // (What has been said meanwhile is not in the answer.)
-        if (k && r.sure) for (const [w, b] of Object.entries(k.mind.of)) for (const l of b.heard) hear(r.mind.of[w], l, b.told[l] || null);
+        if (k && !r.sure) { k.at = r.at; return k.mind; }          // (lost again: what has been said meanwhile is still known here)
+        if (k) for (const [w, b] of Object.entries(k.mind.of)) for (const l of b.heard) hear(r.mind.of[w], l, b.told[l] || null);
         kept = r; return r.mind;
       }) };
     }
