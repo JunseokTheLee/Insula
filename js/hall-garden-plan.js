@@ -248,6 +248,17 @@
   // Those that are there: none where the site options have switched the game off (the same rule as Mini.on, js/mini-core.js).
   const pads = (s, zone) => (zone !== 1 || s.miniGamesEnabled === false ? [] : PADS.filter(p => s[`mini${p.key[0].toUpperCase() + p.key.slice(1)}Enabled`] !== false).map(p => ({ ...p })));
 
+  // THE LITTLE WORKSHOP (js/hall-workshop-plan.js), in the first zone only: the middle of its ground, how it is turned (as three.js turns
+  // things: 0 looks at the hall; c and s are that angle's cosine and sine), how wide and deep it is, and the places that belong to it:
+  // the table's top, where its keeper stands behind that, where it goes in and out at the back, where somebody stands who has come to make
+  // something. at(u, d): a point of its own ground, u to the side and d toward its front.
+  const SHOP = (() => {
+    const W0 = H.workshopPlan; if (!W0 || !W0.PLACE) return null; const { zone, x, z, w, d, toward } = W0.PLACE, turn = Math.atan2(toward.x - x, toward.z - z), c = Math.cos(turn), s = Math.sin(turn), at = (u, v) => ({ x: x + c * u + s * v, z: z - s * u + c * v });
+    return Object.freeze({ zone, x, z, w: 2 * w, d: 2 * d, c, s, turn, tall: W0.TALL, at, table: Object.freeze({ ...at(0, 0.3), y: 0.46 }), keeper: Object.freeze({ ...at(0, -0.36), yaw: turn + Math.PI }), back: Object.freeze(at(0, -d - 0.5)), stand: Object.freeze({ ...at(0, d + 0.42), yaw: turn }) });
+  })();
+  // The workshop, if it stands in that zone just now; otherwise null.
+  const shop = (settings, zone) => (SHOP && zone === SHOP.zone && H.workshopPlan.on(settings) && H.workshopTent && H.workshopTent.build ? SHOP : null);
+
   // What can come up on a plot of each size. 'flower' plots take small and large flowers; a visitor's very first plant
   // is always a small one. hues: the colours that call for it, in degrees; [] = many colours at once.
   const KINDS = {
@@ -295,5 +306,5 @@
   }
 
   const POSIES = 12, TENDED = Object.freeze({ stones: 3, butterfly: 12, house: 20, petals: 35 });      // TENDING, above
-  H.gardenPlan = Object.freeze({ POSIES, TENDED, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, LANE, lane, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, KINDS, ON, curve, nearest, zoneOf, roomId, isVillage, site, plot });
+  H.gardenPlan = Object.freeze({ POSIES, TENDED, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, LANE, lane, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, SHOP, shop, KINDS, ON, curve, nearest, zoneOf, roomId, isVillage, site, plot });
 })(window.Hall);

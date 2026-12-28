@@ -84,7 +84,7 @@
 //                                It keeps clear of doors it is not meant for
 //   world.pick(clientX, clientY) { kind: 'art', art } | { kind: 'seat', seat } | { kind: 'door', door }
 //                                | { kind: 'floor', x, z } | { kind: 'cat', cat } | { kind: 'plant', plant }
-//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'post', post } | { kind: 'sign', sign } | { kind: 'home', home } | { kind: 'lot', lot, x, z } | { kind: 'letter' } | null
+//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'workshop', x, z } | { kind: 'post', post } | { kind: 'sign', sign } | { kind: 'home', home } | { kind: 'lot', lot, x, z } | { kind: 'letter' } | null
 //   world.plants = null          the garden's Hall.plants, while one is in it: what else a tap may hit
 //   world.setPlants([Plant])     what stands in this zone of the garden: from now on one walks round it, and a grown
 //                                big tree has its bench (more places in world.seats) and its sign. Returns { x, z },
@@ -1540,7 +1540,7 @@
     }
     const TIGHT = H.BODY_R - 0.015;
     function graph() {
-      const berths = world.doors.map(d => ({ x: d.x, z: d.z, r: (d.berth || DOOR_BERTH) - H.BODY_R, door: true })), things = p.blocks.filter(b => b.c != null), rest = things.length ? p.blocks.filter(b => b.c == null) : p.blocks;
+      const berths = world.doors.map(d => ({ x: d.x, z: d.z, r: (d.berth || DOOR_BERTH) - H.BODY_R, door: true })), yardly = b => b.c != null && !b.shop, things = p.blocks.filter(yardly), rest = things.length ? p.blocks.filter(b => !yardly(b)) : p.blocks;
       const key = JSON.stringify([...rest, ...berths].map(b => [b.x, b.z, b.r, b.w, b.d, b.a, b.b])), open = between([...p.blocks, ...berths]);
       // The ways without what stands in the yards take the longest, and are the same whatever is moved about there.
       if (!bare || bare.of !== p || bare.key !== key) { const now = p.blocks; p.blocks = rest; try { bare = { of: p, key, ...bareWays(berths) }; } finally { p.blocks = now; } }
@@ -1569,7 +1569,7 @@
         if (b.a) continue;                                          // one turns at the ends of a fence, which are among those
         const add = (x, z) => { const q = { x, z }; if (free(q)) nodes.push(q); }, R = H.BODY_R + 0.035;
         if (b.r) { const n = b.r > 0.6 ? 12 : 6, k = (b.r + R) / Math.cos(Math.PI / n); for (let i = 0; i < n; i++) add(b.x + Math.cos((i + 0.5) * TAU / n) * k, b.z + Math.sin((i + 0.5) * TAU / n) * k); }
-        else for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(b.x + sx * (b.w / 2 + R), b.z + sz * (b.d / 2 + R));
+        else for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const q = { x: sx * (b.w / 2 + R), z: sz * (b.d / 2 + R) }, at = b.c != null ? outOf(b, q) : { x: b.x + q.x, z: b.z + q.z }; add(at.x, at.z); }
       }
       const open = between(all);
       const links = nodes.map(() => []), link = (i, j) => { const a = nodes[i], b = nodes[j], d = Math.hypot(a.x - b.x, a.z - b.z); links[i].push([j, d]); links[j].push([i, d]); };
@@ -1705,7 +1705,7 @@
     // The way the doll should look for it: as it does now, or the least turn away from that with neither the flowers
     // in the middle nor a large plant nor the box for presents (nor, in the garden, the back of a bench it is not sitting on or the toy of a game's pad) between it and the camera.
     function openView(t) {
-      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small'), ...(p.gift ? [p.gift] : []), ...(world.post ? [{ ...world.post, r: 0.4 }] : []), ...(p.lane ? [p.lane.fork, p.lane.more] : []), ...(p.land ? p.benches.map(k => k.block).filter(k => k && Math.hypot(k.x - t.x, k.z - t.z) > 1) : []), ...(p.pads || []).flatMap(k => [k.toy, k.cat]).filter(Boolean).map(k => ({ ...k, r: 0.25 }))];
+      const d = closeDist(), high = [...p.benches.filter(k => k.kind === 'ring').map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pots.filter(k => k.kind !== 'small'), ...(p.gift ? [p.gift] : []), ...p.blocks.filter(k => k.shop), ...(world.post ? [{ ...world.post, r: 0.4 }] : []), ...(p.lane ? [p.lane.fork, p.lane.more] : []), ...(p.land ? p.benches.map(k => k.block).filter(k => k && Math.hypot(k.x - t.x, k.z - t.z) > 1) : []), ...(p.pads || []).flatMap(k => [k.toy, k.cat]).filter(Boolean).map(k => ({ ...k, r: 0.25 }))];
       for (let i = 0; i <= 24; i++) {
         const yaw = turnTo(t.yaw + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 24, 0), f = forward(yaw), c = { x: t.x + f.x * d, z: t.z + f.z * d };
         if (high.every(k => clears(c, t, k, k.r ? Math.min(0.3, Math.hypot(t.x - k.x, t.z - k.z) - k.r - 0.02) : 0.12))) return yaw;      // it may be standing right beside one
@@ -1846,6 +1846,12 @@
         const k = p.yards.thingAt(o, v), b = k && p.benches.find(q => q.yard === k.yard && q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t, t = k.thing, m = t.spot ? t : V.at(V.LOTS[k.yard], t.u, t.d); take(k.t, { ...(t.spot ? { kind: 'given', spot: t.spot } : { kind: 'yard-thing', lot: k.yard + 1 }), index: k.index, key: t.key, x: m.x, z: m.z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
       if (p.tree) { const k = p.tree, t = box(k.x - k.r - 0.05, 0, k.z - k.r - 0.05, k.x + k.r + 0.05, 2.45, k.z + k.r + 0.05); if (t >= 0) take(t, { kind: 'door', door: k.door }); }
+      // The little workshop: all of it, in its own metres; not what is left out before my doll.
+      if (p.shop && p.land && p.land.awning && p.land.awning() < 0.5) {
+        const k = p.shop, x = o.x - k.x, z = o.z - k.z, q = { x: k.c * x - k.s * z, z: k.s * x + k.c * z }, w = { x: k.c * v.x - k.s * v.z, z: k.s * v.x + k.c * v.z }; let t0 = 0, t1 = Infinity;
+        for (const [a, d, h, l] of [[q.x, w.x, k.w / 2, -k.w / 2], [o.y, v.y, k.tall, 0], [q.z, w.z, k.d / 2, -k.d / 2]]) { const m = (l - a) / d, n = (h - a) / d; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n)); }
+        if (t0 <= t1) take(t0, { kind: 'workshop', x: k.x, z: k.z });
+      }
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
       if (world.post) { const k = world.post, t = box(k.x - 0.48, 0, k.z - 0.48, k.x + 0.48, H.atelierSign.TALL, k.z + 0.48); if (t >= 0) take(t, { kind: 'post', post: k }); }
       if (world.sign && !veiled('sign')) { const k = world.sign, t = box(k.x - 0.8, 0, k.z - 0.45, k.x + 0.8, 1.7, k.z + 0.45); if (t >= 0) take(t, { kind: 'sign', sign: k }); }      // (all of the board, the little houses on it, and a finger's breadth)
@@ -1863,7 +1869,8 @@
         if (hit && t > near && /^(thing|yard-thing|given|seat)$/.test(hit.kind) && (!world.catsWide || world.catsWide(c)) && (hit.kind === 'thing' && p.land.covers ? !p.land.covers(caster, t) : t - near < 0.5)) near = t + 0.001;
         take(t, { kind: 'cat', cat: c });
       }
-      for (const k of world.folk) { const t = box(k.x - 0.32, k.y, k.z - 0.32, k.x + 0.32, k.y + k.high, k.z + 0.32); if (t >= 0) take(t, { kind: 'folk', key: k.key, x: k.x, z: k.z }); }
+      // (whoever keeps the workshop stands in it: a finger on them means them)
+      for (const k of world.folk) { const t = box(k.x - 0.32, k.y, k.z - 0.32, k.x + 0.32, k.y + k.high, k.z + 0.32); if (t >= 0 && hit && hit.kind === 'workshop' && k.at === 'table') near = t + 0.001; if (t >= 0) take(t, { kind: 'folk', key: k.key, x: k.x, z: k.z }); }
       if (p.land && world.plants) { const k = world.plants.pick(o, v); if (k && k.plant) take(k.t, { kind: 'plant', plant: k.plant, x: o.x + v.x * k.t, z: o.z + v.z * k.t }); }
       if (v.y < -1e-4) { const t = -o.y / v.y, x = o.x + v.x * t, z = o.z + v.z * t; if (Math.abs(x) < p.W / 2 && Math.abs(z) < p.D / 2) take(t, freeLot(x, z) || { kind: 'floor', x, z }); }
       // Far off a cat is smaller than a fingertip: on the bare floor or wall beside it the cat is meant. Whatever else can be pressed there comes first.
