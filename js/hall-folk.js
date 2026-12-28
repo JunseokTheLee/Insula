@@ -440,7 +440,11 @@
     const folk = {
       root, get here() { return list; }, enter, update, place, hold, say, next, where,
       nearest(x, z) { let one = null, d = Infinity; for (const o of list) { const e = Math.hypot(o.x - x, o.z - z); if (e < d) { d = e; one = o; } } return one ? { one, d } : null; },
-      once(key, name, o) { const f = byKey.get(key); return f && f.body && f.on ? Promise.resolve(f.body.once(name, o)) : Promise.resolve(); },
+      // 'give', { thing: 'fruit' or the key of an item }: from its hands into mine.
+      once(key, name, o) {
+        const f = byKey.get(key); if (!f || !f.body || !f.on) return Promise.resolve(); const done = Promise.resolve(f.body.once(name, o));
+        if (name === 'give' && o && o.thing && f.body.hands && actors.given) actors.given(to => f.body.hands(to), null, o.thing); return done;
+      },
       sitsOn(id) { if (!room || last < 0) return false; return all.some(o => { if (o.frozen) return !!o.frozen.seat && o.frozen.seat.id === id; if (!list.includes(o.out)) return false; return [last, last + 4].some(t => { const l = o.own && t < o.own.end ? o.own : spell(o, cellAt(o, t)), s = l.room === room.id && l.steps.length ? stepAt(l, t) : null; return !!s && !!s.seat && s.seat.id === id; }); }); },
       dispose() { enter(null); for (const o of all) if (o.body) { o.body.dispose(); o.body = null; } for (const p of plates) p.el.remove(); bubble.el.remove(); world.folk = []; if (root.parent) root.parent.remove(root); },
     };

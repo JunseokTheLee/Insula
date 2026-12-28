@@ -15,6 +15,9 @@
 //   body.wear(wear) -> Promise            wear.patches: its owner's (look.patches), for the scarf made of them (artscarf); without any it has
 //                                  a pattern of flowers. Resolved once everything can be seen. It costs no draw call
 //   body.anchor(name)              'head' (over it) 'neck' (under its chin) 'back' 'mouth'; anything else: the whole cat
+//   body.rest('beside')            curled up against another cat that does the same: where that one lies (it, seen from this one, is where this one is, seen from it) says
+//   Hall.catBody.beside(a, b) -> { x, z, yaw }     in the frame of the first (at = { x: x·cos yaw + z·sin yaw, z: z·cos yaw - x·sin yaw } further on, its yaw + yaw); a, b: a
+//                                  kind, or { kind, wear }. body.state is 'curl', body.still 'beside'. Now and then a paw comes to lie on the other one
 //   body.carry('flower' | 'ball' | 'fish' | 'gift' | 'fruit1' … 'fruit3' | null)      what it has in its mouth while it walks about
 //   body.brings = 'fruit2'         what it lays down in its next 'bring' instead of a flower; 'none': it is not there any more. For that one time
 //   'tails' 'tap' 'pat' 'wiggle'   with another cat (js/hall-cat-pals.js): side by side, tails swaying · one paw at what lies before it · both paws, one after the other ·
@@ -999,6 +1002,9 @@
   }
 
   // Flat on its belly, chin on its paws, fast asleep.
+  // Curled up against another one that does the same the other way round (BESIDE): its cheek and a paw on the other's back.
+  POSES.beside = { ...POSES.sleep, hx: 0.045, hy: 0.075, hz: -0.092, hyaw: -0.22, hpitch: 0.02, hroll: -0.20 };
+  const OVER = [0.225, 0.182, -0.030, -0.40];
   POSES.flat = { ...POSES.loaf, y: 0.088, pitch: 0.02, arch: 0.05, fat: 1.14, tall: 0.94, hy: 0.040, hz: -0.112, hpitch: -0.04, hroll: 0.10, eye: 0, f: [-0.050, 0, -0.170, 0, 0.050, 0, -0.170, 0, -0.096, 0, 0.050, 0, 0.096, 0, 0.050, 0] };
   // Sitting very upright, looking out.
   POSES.watch = { ...POSES.sit, pitch: 1.12, y: 0.156, hy: 0.124, hz: -0.050, hpitch: 0.06 };
@@ -1006,16 +1012,24 @@
   // ==================== one cat ====================
   const NEARBY = 5.5, LEAST = 0.05;          // m: from where on the plainer model does; m/s that count as walking
   const SNIFF = 0.7, BITE = 0.55;     // s: a treat is sniffed at first · from one bite to the next
-  const RUNNING = [0.55, 0.45, 0, 0.12], RESTS = ['stand', 'sit', 'loaf', 'sleep', 'curl', 'stretch', 'watch', 'held', 'eat'], CHANGE = { held: 0.6, eat: 0.45, stand: 0.65, sit: 0.9, loaf: 1.1, sleep: 1.3, curl: 1.7, stretch: 0.8, watch: 0.9 };
+  const RUNNING = [0.55, 0.45, 0, 0.12], RESTS = ['stand', 'sit', 'loaf', 'sleep', 'curl', 'stretch', 'watch', 'held', 'eat', 'beside'], CHANGE = { beside: 1.7, held: 0.6, eat: 0.45, stand: 0.65, sit: 0.9, loaf: 1.1, sleep: 1.3, curl: 1.7, stretch: 0.8, watch: 0.9 };
   let hands = null; const puppetOf = THREE => (hands = hands || puppet(THREE));      // one for all: cats are drawn one after the other
   const EXTRA = ['roll', 'up', 'side', 'ahead', 'turn'], NONE = { roll: 0, up: 0, side: 0, ahead: 0, turn: 0 };      // of the whole cat: rolled on its side (radians); m it is off the floor and beside its place; radians round
   let born = 0;
 
+  // Two of them side by side, each curled up the other way round (rest 'beside'): where the one lies, seen from the other — and the other way about, the same.
+  // SNUG: m from the middle of one to where they touch, for each kind; measured, so that fur touches fur and no more.
+  const SNUG = { cheese: 0.175, mackerel: 0.160, calico: 0.160, tuxedo: 0.165, black: 0.150, white: 0.160, siamese: 0.145, persian: 0.215, russian: 0.150, fold: 0.185, munchkin: 0.165, bengal: 0.155 }, BESIDE = Object.freeze({ z: 0.08, yaw: PI });
+  // THICK: what its clothes add.
+  const THICK = { beewings: 0.015, backpack: 0.005, fishbag: 0.005, cape: 0.020, raincoat: 0.020, ladybird: 0.025, vest: 0.015, muffler: 0.005 };
+  const half = c => { const k = c && c.kind ? c : { kind: c }, w = k.wear || {}; return (SNUG[k.kind] || 0.18) + Math.max(THICK[String(w.back || '').split('_')[0]] || 0, THICK[w.neck] || 0); };
+  const beside = (a, b) => ({ x: half(a) + half(b), z: BESIDE.z, yaw: BESIDE.yaw });
+
   // How it holds still for a photograph: awake, and pleased with whoever it stands beside.
   const STILL = { __proto__: null, sit: POSES.sit, stand: POSES.glad, held: POSES.held, lap: { ...POSES.loaf, tyaw: 0.6 },
     // …and one that happens to be there, just as it is:
-    loaf: POSES.loaf, sleep: POSES.flat, curl: CURLED[1], stretch: POSES.stretch, watch: POSES.watch, eat: POSES.eat, walk: POSES.stand, leap: POSES.leap, belly: POSES.belly, tall: POSES.tall, paw: POSES.sit };
-  const STILLS = Object.freeze(Object.keys(STILL).filter(k => k !== 'held' && k !== 'lap')), SHUT = new Set(['sleep', 'curl', 'stretch', 'eat']);
+    loaf: POSES.loaf, sleep: POSES.flat, curl: CURLED[1], beside: POSES.beside, stretch: POSES.stretch, watch: POSES.watch, eat: POSES.eat, walk: POSES.stand, leap: POSES.leap, belly: POSES.belly, tall: POSES.tall, paw: POSES.sit };
+  const STILLS = Object.freeze(Object.keys(STILL).filter(k => k !== 'held' && k !== 'lap')), SHUT = new Set(['sleep', 'curl', 'beside', 'stretch', 'eat']);
   // In the middle of a trick: which, and how many seconds into it. Tricks that look like one of these, or like nothing in particular.
   const MIDST = { belly: ['belly', 2.6], tall: ['stand', 1.6], paw: ['paw', 1.4] }, ALIKE = { belly: 'belly', stand: 'tall', dance: 'tall', paw: 'paw', highfive: 'paw', pat: 'paw', tap: 'paw', roll: 'belly', hug: 'tall', sill: 'tall', wish: 'tall', hide: 'loaf', peek: 'loaf', beg: 'paw', wonder: 'paw', bask: 'belly', dapple: 'belly' };
 
@@ -1064,6 +1078,13 @@
         pose.eye = blink(t + seed % 7) * (1 - smooth(v / 0.16)); more.earL = more.earR = 0.06 * chew; more.flick = 0.07 * Math.sin(t * 3.1); pose.tyaw += 0.16 * Math.sin(t * 1.5);
       },
       curl(u) { become(pose, CURLED[side]); P.asleep(t, side, smooth(u - 1)); if (u < 1.2) pose.eye = 1 - smooth(u / 1.2); },
+      beside(u) {
+        become(pose, POSES.beside); P.asleep(t, 1, smooth(u - 1)); if (u < 1.2) pose.eye = 1 - smooth(u / 1.2);
+        // Now and then a paw is laid over the other one, or a cheek rubbed against it, all in its sleep.
+        const paw = moment(9, 27, 0.65, 9), rub = moment(11, 17, 0.6, 2.4), deep = smooth((u - 4) / 1.5);
+        if (paw >= 0) { const l = deep * smooth(Math.min(paw, 9 - paw) / 1.1), press = Math.max(0, Math.sin((paw - 1.4) * 5)) * P.hump(paw, 1.4, 1.8, 3.4, 3.9), f = pose.f; for (let i = 0; i < 4; i++) f[4 + i] += (OVER[i] - f[4 + i]) * l; f[5] += 0.035 * Math.sin(PI * l) - 0.010 * press * l; }
+        if (rub >= 0) { const l = deep * P.hump(rub, 0, 0.6, 1.8, 2.4), w = Math.sin(rub * 6.5); pose.hx += 0.008 * l * (1 + 0.6 * w); pose.hroll -= 0.09 * l * (1 + 0.5 * w); pose.hy += 0.004 * l * w; }
+      },
       stretch(u) {
         const T = 3.4, k = smooth(Math.min(u / 0.9, (T - u) / 0.9)), back = smooth((u - 2.0) / 0.6), shiver = Math.sin(t * 46) * k; pose.eye = blink(t); blend(pose, POSES.stretch, k); pose.y += 0.0012 * shiver; more.flick = 0.05 * Math.sin(t * 5) * k;
         P.yawn(0.8 * P.hump(u, 0.8, 1.4, 1.9, 2.5)); pose.y += 0.02 * back * k; if (u > T) rest(before === 'stretch' ? 'stand' : before);
@@ -1178,7 +1199,7 @@
       if (!hop) { root.position.set(at.x, at.y, at.z); root.rotation.y = at.yaw + ext.turn; } if (far && due < 0.11 && !hop) return;
       const step = due; due = 0; P.seed = seed; shade.visible = !((act && act.A.held) || how === 'held'); if (!shade.visible || (act && act.on)) { Object.assign(last, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, t }); going = moving = bend = 0; } else travel(step); if (moving > 0.05 && how !== 'stand') rest('stand');
       become(pose, POSES.stand); more.breath = more.earL = more.earR = more.flick = 0; Object.assign(extNew, NONE);
-      if (hop) { state = 'hop'; leap(); } else if (act && act.on && t - act.from - act.aim < act.A.T) { state = act.key; if (act.A.over) REST[act.A.over](t - since); else pose.eye = blink(t + seed % 7); perform(); } else { if (act) perform(); state = moving > 0.05 ? (going > 1.3 ? 'run' : 'walk') : how; REST[how](t - since); if (moving > 0) { const m = moving; walk(); pose.hpitch *= 1 - 0.6 * m; } }
+      if (hop) { state = 'hop'; leap(); } else if (act && act.on && t - act.from - act.aim < act.A.T) { state = act.key; if (act.A.over) REST[act.A.over](t - since); else pose.eye = blink(t + seed % 7); perform(); } else { if (act) perform(); state = moving > 0.05 ? (going > 1.3 ? 'run' : 'walk') : how === 'beside' ? 'curl' : how; REST[how](t - since); if (moving > 0) { const m = moving; walk(); pose.hpitch *= 1 - 0.6 * m; } }
       if (feel) feels();
       watching = lerp(watching, eyes && state !== 'sleep' && state !== 'curl' && state !== 'eat' && state !== 'hop' ? 1 : 0, 1 - Math.exp(-step * 7)); if (eyes && watching > 0.01) regard(watching, step); else gaze.on = false;
       // out of what it was doing into what it does now
@@ -1221,7 +1242,7 @@
     draw(); body.mesh = mesh; return body;
   }
 
-  H.catBody = { create, warm, ready, picture, knows, STILLS, LOOKS, toy: propOf, parts: { model, soft, mix, between, puppet, POSES, FIELDS, CURLED, ROUSED, become, blend, stepTo, COATS, HEAD, CHEST, MID, TURN_R, TURN_REACH, STRIDE } };
+  H.catBody = { create, warm, ready, picture, knows, beside, STILLS, LOOKS, toy: propOf, parts: { model, soft, mix, between, puppet, POSES, FIELDS, CURLED, ROUSED, become, blend, stepTo, COATS, HEAD, CHEST, MID, TURN_R, TURN_REACH, STRIDE } };
 
   // ==================== its picture ====================
   // For cards, lists and the map: it sits, a little turned, on nothing at all. Worked out here and not

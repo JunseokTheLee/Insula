@@ -39,6 +39,7 @@
 //   actors.share(fromId, toId, key)      the two turn to one another to eat the same snack together, from
 //                                  the beginning (null = me). Another visitor is seen with it at once; if
 //                                  no word of it comes from them, it goes away again
+//   actors.given(hands, toId, key) -> bool   the same from one of the village (js/hall-folk.js): hands(to) puts into to where theirs are; key 'fruit' or an item
 //   actors.present(fromId, toId, key)    something to keep flies from one's hands into the other's, who jumps for
 //                                  joy (null = me)
 //   actors.wave(fromId, toId)      one waves to the other, who looks round (null = me)
@@ -80,7 +81,7 @@
 //   actors.pass                    as a guest: my number of today, by which the others know me (js/hall-together.js); else null
 "use strict";
 (function (H) {
-  const { clamp, turnTo, smooth, forward, heading } = H.util;
+  const { clamp, lerp, turnTo, smooth, forward, heading } = H.util;
   const SIT_RANGE = 0.95;       // stopping this close to a free seat is sitting down
   const SIT_NEAR = 0.6;         // …in an atelier, where nothing is far from a chair
   const SIT_REARM = 1.5;        // …but only after having been this far from every seat
@@ -156,7 +157,7 @@
       paintOf: null, can(on, what) { if (me.doll.can) me.doll.can(on, what); }, repaint() { if (me.doll.repaint) me.doll.repaint(); }, unbench() { armed = false; },
       magic: (id = null) => treats.now(id == null ? actors.selfId : id),
       plain: false, closer, resume,
-      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, kneel: (a, how) => down(a, 'kneel', null, how), tease: (a, toy, how) => (down(a, 'tease', toy, how) ? who(a).game : null), ground, low, floored: id => { const a = id === actors.selfId ? me : peers.get(id); return !!a && !!a.low && a.low.do === 'ground'; }, nearest, share, present, wave, feel, jump, puff: (id, shape) => { const a = find(id); if (a) treats.puff(idOf(a), shape); }, offer, treat, pet, soak, peer, gone, clear, update, clearView,
+      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, kneel: (a, how) => down(a, 'kneel', null, how), tease: (a, toy, how) => (down(a, 'tease', toy, how) ? who(a).game : null), ground, low, floored: id => { const a = id === actors.selfId ? me : peers.get(id); return !!a && !!a.low && a.low.do === 'ground'; }, nearest, share, given, present, wave, feel, jump, puff: (id, shape) => { const a = find(id); if (a) treats.puff(idOf(a), shape); }, offer, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
@@ -333,6 +334,22 @@
       if (ready(b)) { turnToward(b, a); if (!b.eat) setTimeout(() => { if (ready(b)) gesture(toId, 'take').then(() => { if (ready(b) && !b.busy && !b.eat) gesture(toId, 'cheer'); }); }, 260); }
       const model = key === 'fruit' ? H.fruits && H.fruits.model(THREE) : key === 'photo' ? H.photoBook && H.photoBook.model(THREE) : H.items.build(THREE, key); if (!model) return;
       scene.add(model); flying.push({ model, a, b, t: -0.4, time: 0.8 }); sound.play('gift');
+    }
+    // From somebody who is none of us (js/hall-folk.js): hands(to) says where theirs are. It is seen in them first, then it comes into mine. The times are
+    // those of 'give' in js/hall-folk-body.js, and of 'take'.
+    const SHOWN = 0.32, LEAVES = 1.40, CAUGHT = 1.95, TAKES = 1.15, KEPT = 2.75;
+    const free = p => !p.walking && !p.vx && !p.vz && !p.hop && !p.petting && !kneels(p) && !p.eat;
+    function given(hands, toId, key) {
+      const b = find(toId), model = b && (key === 'fruit' ? H.fruits && H.fruits.model(THREE) : H.items.build(THREE, key)); if (!model) return false;
+      const box = new THREE.Box3().setFromObject(model), size = clamp(0.21 / Math.max(0.01, box.max.x - box.min.x, box.max.y - box.min.y), 0.8, 1.7);      // to be seen between two hands
+      model.visible = false; scene.add(model); flying.push({ model, hands, b, s: 0, at: {}, size: (model.scale.x || 1) * size, low: -box.min.y * size, taken: false }); return true;
+    }
+    function hand(f, dt) {
+      const { model, b, at } = f, was = f.s; f.s += dt; const s = f.s; if (s < LEAVES || at.x == null) f.hands(at); if (was < SHOWN && s >= SHOWN) sound.play('gift');
+      if (was < TAKES && s >= TAKES && free(b)) { turnToward(b, at); f.taken = true; gesture(b.id, 'take').then(() => { if (free(b) && !b.busy) gesture(b.id, 'cheer'); }); } if (f.taken && !free(b)) f.taken = false;
+      const k = smooth((s - LEAVES) / (CAUGHT - LEAVES)), hug = smooth((s - 2.12) / 0.3), d = f.taken ? lerp(0.565, 0.36, hug) : 0, y = (b.seat ? b.seat.y : 0) + (f.taken ? lerp(0.545, 0.46, hug) : 0.5), x = b.x - Math.sin(b.yaw) * d, z = b.z - Math.cos(b.yaw) * d;
+      model.position.set(lerp(at.x, x, k), lerp(at.y, y, k) + 0.015 + f.low + 0.16 * Math.sin(Math.PI * k), lerp(at.z, z, k)); model.rotation.y = heading(at.x, at.z, b.x, b.z) + Math.PI + Math.PI * 2 * k;
+      const big = smooth((s - SHOWN) / 0.25) * (1 - smooth((s - (f.taken ? 2.35 : CAUGHT - 0.1)) / 0.3)); model.visible = big > 0.01; model.scale.setScalar(f.size * Math.max(0.01, big)); return s >= KEPT;
     }
     function treat(id, key, to, late = 0) {
       const a = find(id); if (!a) return;
@@ -651,7 +668,7 @@
     }
     function updateFlying(dt) {
       for (let i = flying.length - 1; i >= 0; i--) {
-        const f = flying[i]; f.t += dt / (f.time || 0.8); const k = smooth(f.t), up = a => (a.y != null ? a.y : (a.seat ? a.seat.y : 0) + 0.5);
+        const f = flying[i]; if (f.hands) { if (hand(f, dt)) { H.dispose(f.model); flying.splice(i, 1); } continue; } f.t += dt / (f.time || 0.8); const k = smooth(f.t), up = a => (a.y != null ? a.y : (a.seat ? a.seat.y : 0) + 0.5);
         f.model.visible = f.t > 0;
         f.model.position.set(f.a.x + (f.b.x - f.a.x) * k, up(f.a) + (up(f.b) - up(f.a)) * k + Math.sin(Math.PI * clamp(f.t, 0, 1)) * 0.45, f.a.z + (f.b.z - f.a.z) * k); f.model.rotation.y += dt * 5;
         if (f.t >= 1) { H.dispose(f.model); flying.splice(i, 1); }
