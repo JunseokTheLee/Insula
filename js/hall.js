@@ -428,7 +428,7 @@
   function bringCats() {
     if (cats) { world.scene.remove(cats.root); cats.dispose(); cats = null; world.cats = []; }
     const wild = friends(); if ((settings.hallCatEnabled === false && !wild) || !H.cats) return;
-    cats = H.cats.create({ THREE, rooms: !wild ? all : H.gardenLand && H.gardenLand.catLand ? () => rooms : rooms, world, wild }); world.scene.add(cats.root); world.cats = cats.here; actors.reserved = id => cats.sitsOn(id);
+    cats = H.cats.create({ THREE, rooms: !wild ? all : H.gardenLand && H.gardenLand.catLand ? () => rooms : rooms, world, wild, settings, garden: () => garden }); world.scene.add(cats.root); world.cats = cats.here; actors.reserved = id => cats.sitsOn(id);
     cats.onSound = (name, c) => sound.play(name, clamp(1.15 - Math.hypot(c.x - actors.me.x, c.z - actors.me.z) / CAT_HEARD, 0, 1), c.kind);
   }
   function loadScript(src) { return new Promise((ok, no) => { const s = document.createElement('script'); s.src = `${src}?t=${Date.now()}`; s.onload = ok; s.onerror = no; document.head.append(s); }); }
