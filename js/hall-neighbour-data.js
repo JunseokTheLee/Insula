@@ -17,6 +17,9 @@
 //   stroked(id) -> { ok, left: null, knows, reason }        asked once a day for each, else answered from here. A guest may stroke, too: nothing is asked or kept
 //   fed(id, key) -> { ok, left, knows, reason }        left: treats of that sort I have now, or null: not known. reason: 'none' | 'gone' (it was not taken out of the bag) | 'signin' | 'off' | 'error'
 //        (it may have been taken all the same: Hall.data.loadItems())
+//   shared(id) -> { ok, knows, reason }        it has been at my picnic (js/hall-picnic-plan.js, updates/0129_picnic.sql) and remembers that as a day with me, as it does a treat. Only at a picnic I have opened
+//        myself (Hall.workshopData.picnic): SHARE of them at the most, 15 minutes from then on; a cat that has met me today already is one of them and knows me no better for it.
+//        'none' (there is no picnic of mine) | 'many' | 'gone' | 'signin' | 'off' | 'error'. Nobody is told; asked in the background, nobody waits for it
 //   roams(on) -> { ok, on }          my own cat strolls by itself; on null: how it is now. The same as Cat.roams (js/hall-cat-data.js)
 //
 // Hall.taleData                      known once Hall.folkData.load() has answered, tales also with what my cat has been doing
@@ -36,7 +39,7 @@
 //   GUESTS: favours out of this browser alone (localStorage weavo.favour), no tales, no presents, no request at all.
 "use strict";
 (function (H) {
-  const PATIENCE = 12000, AGAIN = 60000, SHELF = 'weavo.favour', KEY = /^[A-Za-z0-9_-]{1,40}$/, WHAT = /^[A-Za-z0-9_-]{1,24}$/, ID = /^[0-9a-f]{32}$/, MOST = 5;
+  const PATIENCE = 12000, AGAIN = 60000, SHELF = 'weavo.favour', KEY = /^[A-Za-z0-9_-]{1,40}$/, WHAT = /^[A-Za-z0-9_-]{1,24}$/, ID = /^[0-9a-f]{32}$/, MOST = 5, SHARE = 3;
   const T = () => H.talePlan, P = () => H.catPlan, F = () => H.folkPlan, pause = ms => new Promise(r => setTimeout(r, ms));
   const day = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);      // in Korea, where there is no summer time
   const whole = (v, or) => { const n = Number(v); return v != null && Number.isSafeInteger(n) && n >= 0 ? n : or; }, copy = v => (v ? JSON.parse(JSON.stringify(v)) : null), by = () => me.id || '';
@@ -50,6 +53,7 @@
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), PATIENCE);
     try {
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal); if (!error) return { data };
+      if (isSchemaMismatchError(error) && fn === 'picnic_shared') return { off: true };
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0127_neighbours.sql has not been applied, no neighbours\' cats, tales and favours'); absent = true; return { off: true }; }
       console.error(`${fn} error:`, error);
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
@@ -104,8 +108,17 @@
     }).catch(e => { console.error('cat_near_treat error:', e); return { ok: false, left: null, knows: 'new', reason: 'error' }; });
     line = p; return p;
   }
+  function shared(id) {
+    const p = line.then(async () => {
+      const no = reason => ({ ok: false, knows: learn(id), reason }), s = await getSiteSettings();
+      if (typeof id !== 'string' || !ID.test(id)) return no('gone'); if (!T().neighbours(s) || !H.picnicPlan || !H.picnicPlan.on(s)) return no('off'); if (await who() !== 'member') return no('signin');
+      const r = await twice('picnic_shared', { p_cat: id }), d = r.data; if (!d) return no(r.off ? 'off' : 'error');
+      if (d.ok !== true) { if (d.reason === 'gone') lose(id); return no(['none', 'many', 'gone', 'signin', 'off'].includes(d.reason) ? d.reason : 'error'); } return { ok: true, knows: learn(id, d.knows), reason: null };
+    }).catch(e => { console.error('picnic_shared error:', e); return { ok: false, knows: 'new', reason: 'error' }; });
+    line = p; return p;
+  }
   const roams = async (on = null) => (H.catData && H.catData.roams ? H.catData.roams(on) : { ok: false, on: false });
-  H.neighbourData = { near, stroked, fed, roams, get list() { const k = known(); return k ? copy(k.list) : null; }, get buddy() { const k = known(); return k ? copy(k.buddy) : null; } };
+  H.neighbourData = { near, stroked, fed, shared, SHARE, roams, get list() { const k = known(); return k ? copy(k.list) : null; }, get buddy() { const k = known(); return k ? copy(k.buddy) : null; } };
 
   // ==================== tales and favours ====================
   // guest: out of this browser. sure: whether there is a favour is known. asked: the day somebody has asked me. mine: it has changed here, what comes later is older.

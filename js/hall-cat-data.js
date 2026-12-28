@@ -50,6 +50,7 @@
 //                    (here or on the next visit) until then, and kept in this browser so that no question of its own is needed for it
 //   roams(on)        -> { ok, on }     whether it strolls by itself where others may meet it (js/hall-tale-plan.js, updates/0127_neighbours.sql; "Cat.roams" is absent
 //                    without that); on null: only how it is now
+//   got(d) -> answer     for js/hall-workshop-data.js: d has come from elsewhere and has my cat along (a picnic, updates/0129_picnic.sql); the same as from act: for life.heard
 //   back, walked, play   also mats: { feather: 1 }: something for the workshop (js/hall-workshop-plan.js, updates/0128_workshop.sql); {} without. H.workshopData knows it already
 //   days()           the last twelve of what it has been doing, for its card, the newest first; null: not known (yet). An artwork is only its id
 "use strict";
@@ -60,7 +61,7 @@
   const PLACES = ['neck', 'head', 'back'], COUNTS = ['treats', 'pets', 'plays', 'walks'];
   const plan = () => H.catPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.catData = { has, walks, dresses, hosts, photos, mine, first, told, may, claim, treat, pet, play, name, out, walked, hungry, wear, buy, of, give, fed, guests, lives, notice, back, heard: heardNews, days, roams };
+  H.catData = { has, walks, dresses, hosts, photos, mine, first, told, may, claim, treat, pet, play, name, out, walked, hungry, wear, buy, of, give, fed, guests, lives, notice, back, heard: heardNews, days, roams, got };
 
   // ---------- asking ----------
   // { data }, { off: true }: there is no such thing, or { lost: true }: nobody knows whether it was done.
@@ -172,6 +173,7 @@
       return answer(d.ok === true || (twice && d.reason === again) ? '' : WHY.includes(d.reason) ? d.reason : 'error', d);
     }).catch(e => { console.error(`${fn} error:`, e); return answer('error'); });
   }
+  function got(d) { const by = me.id; return inLine(async () => { if (by === me.id && d && d.cat) keep(by, toCat(d.cat)); return answer('', d || {}); }); }
   const enough = what => cat => (cat && cat.today[what] >= cat.most[what] ? 'full' : '');
   function claim(kind, instead = null) { return act('cat_claim', { p_kind: kind, p_instead: instead }, { again: true, first: cat => (!plan().kind(kind) ? 'kind' : cat && cat.mine && cat.kind !== kind ? 'mine' : '') }); }
   // Which of its ways I have found by it is seen by what is known before and after: that holds after a lost answer, too.

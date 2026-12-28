@@ -14,6 +14,9 @@
 //       facts.cat.nature, .trick, .kind   keys of js/hall-cat-ways.js and js/hall-cat-plan.js; name: to be read out
 //       facts.plant.kind        a key of js/hall-plants.js · days: whole days since I watered or planted it, not since it was planted
 //       facts.flower.work       the id of the artwork, a number, as in the plan of the rooms. One without a title is not spoken of
+//       facts.mail              'letter' (an invitation to an atelier that I have not looked at) | 'present' | 'flower' (on a picture of mine) | null: what waits for me, or has come since Sopo last told me.
+//                               A present may have been opened on the way in: "something has come", not "go and open it". Never from whom. It is told once a line whose at.fact speaks of
+//                               mail ('mail', 'mail:letter' …) has been handed to talk(): null from then on, until something else comes (js/hall-picnic-plan.js, updates/0129_picnic.sql)
 //       facts.guest             nobody is signed in, or signing up is not finished: all the other facts are empty then · fresh: this is
 //                               the first week of this account, or of this browser
 //   What comes with it for Hall.taleData (js/hall-neighbour-data.js: tales, a favour) is handed on to that.
@@ -27,6 +30,7 @@
 (function (H) {
   const PATIENCE = 12000, AGAIN = 30000, HOLD = 15000;       // ms: an answer that takes longer counts as lost; until it is asked for again; see talk
   const HEARD = 40, TOLD = 30, WEEK = 7, SHELF = 'weavo.folk', LINE = /^[A-Za-z0-9_-]{1,40}$/, ANSWER = /^[A-Za-z0-9_-]{1,24}$/;
+  const MAIL = ['letter', 'present', 'flower'];
   const plan = () => H.folkPlan, pause = ms => new Promise(r => setTimeout(r, ms));
   const day = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);      // in Korea, where there is no summer time
   const whole = (v, or) => { const n = Number(v); return v != null && Number.isSafeInteger(n) && n >= 0 ? n : or; };
@@ -44,6 +48,7 @@
     try {
       const { data, error } = await sb.rpc(fn, args).abortSignal(stop.signal);
       if (!error) return { data };
+      if (isSchemaMismatchError(error) && fn === 'folk_mail_told') return {};
       if (isSchemaMismatchError(error)) { console.warn('hall: updates/0125_folk.sql has not been applied, the villagers remember nobody'); absent = true; return {}; }
       console.error(`${fn} error:`, error);
     } catch (e) { console.error(`${fn} error:`, e); } finally { clearTimeout(timer); }
@@ -51,7 +56,7 @@
   }
 
   // ---------- a Mind ----------
-  const none = (guest, fresh) => ({ cat: null, plant: null, plants: 0, flower: null, home: null, walked: false, pots: false, guest, fresh });
+  const none = (guest, fresh) => ({ cat: null, plant: null, plants: 0, flower: null, home: null, walked: false, pots: false, mail: null, guest, fresh });
   const everybody = f => Object.fromEntries(plan().FOLK.map(p => [p.key, f(p.key)]));
   const words = (l, most) => (Array.isArray(l) ? l : []).filter(k => typeof k === 'string' && LINE.test(k)).slice(-most);
   const answers = o => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k, v]) => LINE.test(k) && typeof v === 'string' && ANSWER.test(v)));
@@ -65,7 +70,7 @@
     if (cat && P && P.kind(cat.kind) && P.name(cat.name)) f.cat = { kind: cat.kind, name: P.say(P.name(cat.name)), nature: W && W.of('nature', cat.nature) ? cat.nature : null, trick: P.trick(cat.trick) ? cat.trick : null };
     if (plant && whole(plant.max, 0)) { const grown = plant.grown === true; f.plant = { kind: grown && typeof plant.kind === 'string' ? plant.kind : null, stage: whole(plant.stage, 1), max: whole(plant.max, 1), grown, days: whole(plant.days, 0) }; }
     if (flower && whole(flower.work, 0) && typeof flower.title === 'string' && flower.title.trim()) f.flower = { work: Number(flower.work), title: flower.title.trim() };
-    f.plants = Math.min(3, whole(d.plants, 0)); f.home = ['atelier', 'village'].includes(d.home) ? d.home : null; for (const k of ['walked', 'pots', 'fresh']) f[k] = d[k] === true; return f;
+    f.plants = Math.min(3, whole(d.plants, 0)); f.home = ['atelier', 'village'].includes(d.home) ? d.home : null; f.mail = MAIL.includes(d.mail) ? d.mail : null; for (const k of ['walked', 'pots', 'fresh']) f[k] = d[k] === true; return f;
   }
 
   // ---------- a guest's, in this browser ----------
@@ -120,7 +125,7 @@
     return Promise.resolve();
   }
   function note(who, line, answer) {
-    const k = known(), b = k.mind.of[who]; hear(b, line, answer);
+    const k = known(), b = k.mind.of[who]; hear(b, line, answer); if (k.mind.facts.mail && ofMail(who, line)) { k.mind.facts.mail = null; brought(); }
     if (k.box) {
       const o = k.box.of[who] || { on: 0, count: 0, heard: [], told: [] }; if (o.on < day()) o.count++; o.on = day(); o.heard = b.heard; if (answer) o.told = last([...o.told.filter(t => t[0] !== line), [line, answer]], TOLD);
       k.box.of[who] = o; b.warm = plan().warm(o.count); put(k.box); return;
@@ -128,6 +133,9 @@
     if (waits && waits.by === k.by && waits.who === who && waits.line === line && !waits.answer) waits.answer = answer; else { send(); waits = { by: k.by, who, line, answer, timer: setTimeout(send, HOLD) }; }
     if (answer) send();
   }
+  // Word of the mail has been brought.
+  function ofMail(who, line) { const l = H.folkLines && H.folkLines.ALL && (H.folkLines.ALL[who] || []).find(o => o.key === line); return !!l && !!l.at && [].concat(l.at.fact || []).some(f => /^mail(:|$)/.test(f)); }
+  async function brought() { const id = by(); let r = await ask('folk_mail_told'); if (!r.data) { await pause(1500); if (id === by()) r = await ask('folk_mail_told'); } }
   let waits = null;                                  // the line that waits for its answer
   function send() {
     const w = waits; if (!w) return; waits = null; clearTimeout(w.timer); if (w.by !== by()) return;
