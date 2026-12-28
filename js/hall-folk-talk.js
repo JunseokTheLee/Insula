@@ -68,7 +68,8 @@
 
     // ==================== tales in two halves, favours ====================
     const tales = () => (T && H.talePlan && H.taleData) || null, myCat = () => { const k = mind(); return (k && k.facts && k.facts.cat && k.facts.cat.name) || null; };
-    const done = key => { const d = tales(), f = d && H.talePlan.favours(settings) && d.favour; return f && f.done && f.folk === key ? T.favour(key, f.key) && f : null; };
+    let thanking = false;             // it is being asked what there is for me: not a second time meanwhile
+    const done = key => { const d = tales(), f = d && !thanking && H.talePlan.favours(settings) && d.favour; return f && f.done && f.folk === key ? T.favour(key, f.key) && f : null; };
     // The other half, in full: { t, work, said, rest }, or null when a word of it is missing (no cat, a picture that no longer hangs).
     function half(key) {
       const d = tales(), one = d && H.talePlan.tales(settings) && d.tale, t = one && !one.heard && one.folk === key ? T.of(one.key) : null, cat = myCat(); if (!t || t.folk !== key || !cat) return null;
@@ -146,7 +147,7 @@
     // Glad at once; what it gives me follows. Whoever has gone by then is handed it all the same: it says so over its head.
     async function thank(got) {
       const at = open, f = T.favour(got.folk, got.key), since = performance.now(); open.turn = 1; write(T.text(f.done, { color: got.what, cat: myCat() }) || T.word(T.NOTICE[got.folk]), after(), null); move(f.glad); told(got.folk, `thanks_${f.key}`, null, false);
-      const r = await Promise.resolve().then(() => tales().thanks(got.folk)).catch(e => { console.warn('folk thanks:', e); return null; }), g = r && r.gift; if (!g || !(g.fruits || g.treat)) return; if (g.treat && h.took) h.took(g.treat, r.left == null ? null : r.left);
+      thanking = true; const r = await Promise.resolve().then(() => tales().thanks(got.folk)).catch(e => { console.warn('folk thanks:', e); return null; }), g = r && r.gift; thanking = false; if (!g || !(g.fruits || g.treat)) return; if (g.treat && h.took) h.took(g.treat, r.left == null ? null : r.left);
       await new Promise(go => setTimeout(go, Math.max(0, GLAD - (performance.now() - since)))); const text = T.word(T.GIFTS[got.folk][g.fruits ? 'fruits' : 'treat']), stayed = open === at; if (!stayed && (open || !here(got.folk))) return;
       move('give', { thing: g.fruits ? 'fruit' : g.treat }, got.folk); sound.play('gift', 0.8);
       if (!stayed) { const p = folk(); if (p && p.say) try { p.say(got.folk, text, REMARK); } catch (e) { console.warn('folk say:', e); } return; }
