@@ -231,6 +231,8 @@ const T = {
   feel_cool: 'You look great', feel_cute: 'So cute', feel_suits: 'It suits you', feel_best: 'You’re the best', feel_style: 'Great style', feel_colors: 'Lovely colors', feel_kind: 'You’re so kind', feel_cheerup: 'Rooting for you',
   feel_looking: 'Looking around', feel_lost: 'Lost in the art', feel_resting: 'Taking a rest', feel_hungry: 'I’m hungry', feel_sleepy: 'I’m sleepy', feel_together: 'Walk with me', feel_first: 'My first visit', feel_bye: 'See you again',
   hallHintJump: 'Tap your character to jump', hallHintJumpKey: 'Press Space to jump', jumpHelp: 'Jump', jumpHelpText: 'Press Space, or tap your character, and it jumps.',
+  // Talking with the people of the village (js/hall-folk-talk.js):
+  folkTalk: 'Talk', folkTalkTo: 'Talk with {name}', folkMore: 'Tell me more', folkBye: 'See you', folkSee: 'See {title} large',
   // Dancing (js/hall-dance.js):
   danceGo: 'Dance', danceStop: 'Stop dancing', danceJoin: 'Dance together', danceThis: 'Dance: {dance}', dance_sway: 'Sway', dance_hop: 'Hop', dance_cheer: 'Cheer', dance_spin: 'Spin',
   danceOn: 'Walk away to stop dancing', danceTogether: 'You’re dancing together! Walk away to stop', danceSeat: 'Stand up to dance', danceBusy: 'Finish what you’re doing, then dance', danceHelp: 'Dance', danceHelpText: 'Pick a dance under “Express”. When someone near you is dancing, press “Dance together” to join in on the same beat.',
