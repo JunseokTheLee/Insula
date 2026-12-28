@@ -13,12 +13,12 @@
 //         'back' (H.WEAR in js/hall-core.js) — one worn per slot — or 'snack',
 //         which the doll eats, or 'cat', which only the hall's cat does
 //   type  snacks only: 'drink' | 'bite' | 'sweet'
-//   season  'xmas' for what is only handed out round Christmas, else null. It
+//   season  'xmas' for what is only handed out round Christmas, 'made' for what is made in the workshop alone, else null. It
 //         says where a thing came from, no more: whoever has it keeps it.
 //   note  [ko, en] for what not everybody knows, else null: one short line on
 //         what the thing is. Shown on the reward card, in the wardrobe and in
 //         the bags. Only what a source worth trusting says.
-//   made  baked or sewn in the workshop, and to be had nowhere else.
+//   made  (not a column) whether that is the workshop: season is 'made'.
 //
 // ORDER MATTERS: an item's position in this list is its cell in the picture
 // sheet /hall/items.webp (HALL_SHEET.cols per row, left to right, top to
@@ -226,9 +226,9 @@
     ['cape_royal', 'back', '임금님 망토', 'Royal cape'],
     ['cape_butterfly', 'back', '나비 날개 망토', 'Butterfly-wing cape'],
     // ---- made in the workshop alone (js/hall-workshop-plan.js): no game, no welcome, no walk gives it ----
-    ['cat_cake', 'cat', '고양이 케이크', 'Cat cake', null, null, null, true],
+    ['cat_cake', 'cat', '고양이 케이크', 'Cat cake', null, 'made'],
   ];
-  const items = list.map(([key, slot, ko, en, type, season, note, made], index) => Object.freeze({ key, slot, ko, en, type: type || null, season: season || null, note: note || null, made: !!made, index }));
+  const items = list.map(([key, slot, ko, en, type, season, note], index) => Object.freeze({ key, slot, ko, en, type: type || null, season: season || null, note: note || null, made: season === 'made', index }));
   const byKey = new Map(items.map(i => [i.key, i]));
 
   window.HALL_ITEMS = Object.freeze(items);
