@@ -131,6 +131,7 @@
 //   world.busy                   true while the room still moves by itself (camera glide, picture fading in)
 //   world.sky                    what the changing sky (js/hall-sky-plan.js) is like at this moment, or null where that is switched off.
 //                                The same object every frame: read it, do not keep it
+//   world.lights = [lamp, …] | null      more lamps that stand about out of doors for a while (js/hall-sky-lamps.js, set; a picnic's): the same array as long as they are the same
 //   world.update(dt), world.render(), world.resize(), world.dispose()
 //   world.photo                  for js/hall-backdrop.js alone: photos of all this, taken through another camera.
 //                                plan: the ground plan that stands · see(camera): what that camera is behind is left out, and nothing gives way,
@@ -1997,8 +1998,8 @@
     // All the lamps there are, whenever other houses have been built, other things stand in the yards (those come late, one after the
     // other) or the hall's front has come or gone, with the lamps in its arches (land.lampsNo).
     function lampsOf(sky, land, homes, tree, yards) {
-      const mine = yards && yards.lamps ? yards.lamps() : null, now = [mine, homes && homes.lampsNo, land && land.lampsNo]; if (sky.told && now.every((v, i) => v === sky.told[i])) return;
-      sky.told = now; sky.lamps.set([land, homes, tree].flatMap(o => (o && o.lamps && o.lamps()) || []).concat(mine || []));
+      const mine = yards && yards.lamps ? yards.lamps() : null, now = [mine, homes && homes.lampsNo, land && land.lampsNo, world.lights]; if (sky.told && now.every((v, i) => v === sky.told[i])) return;
+      sky.told = now; sky.lamps.set([land, homes, tree].flatMap(o => (o && o.lamps && o.lamps()) || []).concat(mine || [], world.lights || []));
     }
     const laid = [1, 1, 1];                         // the colour that is laid over it just now
     function changeSky(dt) {

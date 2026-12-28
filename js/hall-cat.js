@@ -53,6 +53,9 @@
 //                                  before rain they run under a grown tree, or under a bench where there is none, in the sun they
 //                                  lie down, they jump after blossom, look at the sea at dusk and up at the stars. That
 //                                  too follows from the clock alone (H.sky.at) and from which trees have grown
+//   cats.picnic({ n, x, z, yaw, at, cat })      somebody has spread a mat there (js/hall-picnic.js; at: ms): the two or three that are nearest come to it. Which ones, when
+//                                  and what each does there follows from these numbers and the clock, so it is the same for everybody. cat: whoever spread it has one
+//                                  along, so only two come · cats.picnicOver(n)      it is folded up: back to their day · cats.atPicnic(n) -> { come: how many are there, thief: one has a sandwich, nap: two doze }. Meanwhile the others walk round it
 //   onSound                        also what a body says of itself: 'trill' 'chirp' 'pounce'
 //   Needs hall-cat-plan.js, hall-garden-plan.js, hall-garden-land.js as well
 //
@@ -264,9 +267,9 @@
     curious: { spell: 82, v: 0.60, places: 6, wants: { look: 9, path: 2, grass: 1, bench: 1 }, roam: 0.16 },
     sweet: { spell: 96, v: 0.54, places: 5, wants: { path: 7, bench: 3, grass: 1, look: 1 }, sun: 1, roam: 0.4 },
   };
-  const DOES = { rub: 5, belly: 6, spin: 2.8, jump: 2.7, butterfly: 6.2, roll: 4.6, admire: 5.9, find: 5.3, bump: 3.2, knead: 5.9, petals: 5.0, bask: 8.0, hum: 6.8 };      // s it takes, until it stands again
-  const GOT_UP = 0.9, RUN = 1.75, COME = 12, COMES = 4, KNOWS = 10;      // s from lying to standing; m/s; m: how far it comes for a treat, for a hand, and to meet whom it trusts
-  const LYING = new Set(['sleep', 'curl']), LIKE = { sleep: 'sleep', curl: 'sleep', loaf: 'sit', watch: 'sit', sit: 'sit', stand: 'stand', stretch: 'stretch', eat: 'eat' };
+  const DOES = { rub: 5, belly: 6, spin: 2.8, jump: 2.7, butterfly: 6.2, roll: 4.6, admire: 5.9, find: 5.3, bump: 3.2, knead: 5.9, petals: 5.0, bask: 8.0, hum: 6.8, sniff: 3.0 };      // s it takes, until it stands again
+  const GOT_UP = 0.9, RUN = 1.75, COMES_FAR = 17, COME = 12, COMES = 4, KNOWS = 10;      // s from lying to standing; m/s; m: how far it comes for a treat, for a hand, and to meet whom it trusts
+  const LYING = new Set(['sleep', 'curl', 'beside']), LIKE = { sleep: 'sleep', curl: 'sleep', beside: 'sleep', loaf: 'sit', watch: 'sit', sit: 'sit', stand: 'stand', stretch: 'stretch', eat: 'eat' };
 
   // Whose places are whose: first one for each cat, far from everybody else's, then in turns those it likes near that one.
   function neighbourhoods(cats, spots) {
@@ -340,7 +343,7 @@
       return { from: rain[0], to: rain[1] + 8 > end - 35 ? null : rain[1] + 8, q: dry(c) };
     }
     // Where each of them goes then: three to a tree, on the side it comes from, and under the benches who finds no room.
-    let covers = null, trees = '', checked = -9;
+    let covers = null, trees = '', checked = -9, entered = 0;
     const grown = () => { const g = garden && garden(); return !g || g.zone !== zone ? [] : (g.plants || []).filter(p => (p.max > 1 ? (p.stage - 1) / (p.max - 1) : 1) >= 0.5).map(p => G.plot(p.plot)).filter(q => q && !q.lot && G.ROOM[q.size].crown > 1).sort((a, b) => a.x - b.x || a.z - b.z); };
     function dry(c) {
       if (!covers) covers = new Map(); if (covers.has(c.n)) return covers.get(c.n);
@@ -431,8 +434,76 @@
     }
     // Back to its place from where sc has brought it, in this spell or, if there is no time left for that, in the next.
     function back(sc, c) {
+      if (c.feast && c.feast.began) { sc.care = sc.end; return table(sc, c); }
       let k = cellAt(c, sc.end); const q = placeOf(c, k), need = sc.bench === q ? 2 : longOf(sc.p, wayTo(sc.p, q, c)) / c.w.v + 15;
       if (sc.end + need > cellFrom(c, k + 1)) k++; sc.care = sc.end; return home(sc, c, k);
+    }
+
+    // ---------- a picnic ----------
+    // The time since it began is cut into slots; what one does in each is drawn by lot from its kind, the mat's number and the slot, so
+    // that one who has been stroked meanwhile, or whom somebody sees only now, is at the same thing as for everybody else.
+    const feasts = new Map(), SLOT = 12, STEAL = [6, 8], NAPS = [[11, 18], [28, 36]];          // STEAL: one of them takes a sandwich; NAPS: two lie against each other
+    function picnic({ n, x, z, yaw, at, cat } = {}) {
+      if (!zone || !H.picnic || feasts.has(n) || ![n, x, z, yaw, at].every(Number.isFinite)) return; feasts.set(n, { n, x, z, yaw, T: at / 1000, guests: [], most: H.picnicPlan.CATS - (cat ? 2 : 1), knew: null });      // (one place is for a neighbour's)
+    }
+    // Who comes: from where their day had them when it began. In the rain that depends on which trees have grown, and whoever has only just come in does
+    // not know that yet: so it is worked out once more when they do, and nobody sets out before.
+    function invite(f, t) {
+      if (t < entered + 2.5 || f.knew === trees || f.guests.some(c => c.feast && c.feast.began)) return; f.knew = trees; for (const c of f.guests) c.feast = null; f.guests = []; const { T, n, x, z } = f, taken = [...feasts.values()].flatMap(o => o.guests);
+      const l = all.filter(c => c.zone === zone && !taken.includes(c)).map(c => ({ c, d: Math.hypot(now(c, T).x - x, now(c, T).z - z) })).filter(k => k.d < COMES_FAR).sort((a, b) => a.d - b.d || a.c.n - b.c.n).slice(0, f.most);
+      f.guests = l.map(k => k.c); l.forEach(({ c }, i) => { c.feast = { f, i, q: H.picnic.nap(f, [3, 2, 0][i]), out: T + 5 + i * 14 + rng(hash(`${c.kind}|${n}`))() * 5, began: false }; });
+    }
+    function atPicnic(n) { const l = ((feasts.get(n) || {}).guests || []).filter(c => c.script && c.feast && c.feast.began); return { come: l.filter(c => !far(c.at, c.feast.q, 0.3)).length, thief: l.some(c => c.carries === 'sandwich'), nap: l.filter(c => c.step && c.step.how === 'beside').length > 1 }; }
+    function picnicOver(n) {
+      const f = feasts.get(n); if (!f) return; feasts.delete(n);
+      f.guests.forEach((c, i) => { const g = c.feast; c.feast = null; if (!g || !g.began || !c.script || last < 0 || gone(c)) return; const l = interrupt(c, last, null); rouse(l); l.add('rest', 1.2 + i * 1.5, { how: 'sit', look: { x: f.x, y: 0.3, z: f.z } }); follow(c, back(l, c)); });
+    }
+    // It is time to go there: not out of somebody's hands, nor from a treat. Nobody has seen where it was: then it is there.
+    function attend(c, t) {
+      const g = c.feast; if (g.began ? c.script : t < g.out) return; if (t > g.f.T + H.picnicPlan.LONGEST || c.meal || c.hands.length || (c.script && t < c.script.care)) return; g.began = true; let l;
+      if (c.fresh && t > g.out + 20) l = script(t, { ...g.q, y: 0 }); else { l = interrupt(c, t, null); rouse(l); if (l.bench) off(l); gather(l, g, far(l.p, g.q, 6) ? 1.15 : TROT); } l.care = l.end; follow(c, table(l, c));
+    }
+    // To its corner from outside, round the mat rather than over the lunch.
+    function gather(sc, { f, q }, v) {
+      if (!far(sc.p, f, 1.05)) { goTo(sc, q, v); return; } const at = p => Math.atan2(p.x - f.x, p.z - f.z), a0 = at(sc.p), by = turnTo(at(q), a0), n = Math.ceil(Math.abs(by) / 0.6);
+      const ring = Array.from({ length: n + 1 }, (_, j) => { const a = a0 + (n ? by * j / n : 0); return { x: f.x + Math.sin(a) * 1.5, z: f.z + Math.cos(a) * 1.5 }; }).filter(p => free(p.x, p.z, 0.13)); if (ring.length) goTo(sc, ring[0], v);
+      sc.go(trace([{ x: sc.p.x, z: sc.p.z }, ...ring.slice(1), { x: q.x, z: q.z }]), v);
+    }
+    // Back at its corner from wherever sc has brought it, and on with it until the mat is gone.
+    function table(sc, c) {
+      const { f, i, q } = c.feast, two = f.guests.length > 1, thief = hash(`thief|${f.n}`) % f.guests.length === i, mid = { x: f.x, y: 0.22, z: f.z }, end = f.T + H.picnicPlan.LONGEST + 20;
+      const loc = (u, v) => ({ x: f.x + Math.cos(f.yaw) * u + Math.sin(f.yaw) * v, z: f.z - Math.sin(f.yaw) * u + Math.cos(f.yaw) * v });      // in the frame of the mat
+      const rest = (how, s, o) => { if (s > 0.05) sc.add('rest', s, { how, look: mid, ...o }); }, home1 = v => { if (far(sc.p, q, 0.05)) gather(sc, c.feast, v); sc.turn(q.yaw); };
+      home1(TROT);
+      while (sc.end < end) {
+        const k = Math.floor((sc.end - f.T) / SLOT + 0.02), until = f.T + (k + 1) * SLOT, left = () => until - sc.end, r = rng(hash(`${c.kind}|${f.n}|${k}`)), u = r(), nap = NAPS.find(([a, b]) => k >= a && k < b), wakes = nap && f.T + nap[1] * SLOT;
+        if (left() < SLOT - 1 && !nap) { rest(u < 0.5 ? 'sit' : 'loaf', left()); continue; }                      // (in the middle of one: the next is as everybody has it)
+        if (nap && wakes - sc.end > 16) {
+          // The first where it is, the second against it on the side away from the mat; a third curls up.
+          const b = H.catBody.beside && two ? H.catBody.beside(f.guests[0].kind, f.guests[1].kind) : null, a = H.picnic.nap(f, 3), yaw = f.yaw + PI, cs = Math.cos(yaw), sn = Math.sin(yaw), to = b && { x: a.x + b.x * cs + b.z * sn, z: a.z - b.x * sn + b.z * cs };
+          if (!b || i > 1 || !free(to.x, to.z, 0.12)) rest('curl', wakes - sc.end - 5);
+          else if (!i) { sc.turn(yaw); rest('beside', wakes - sc.end - 5, { look: null }); }
+          else { const round = [loc(0.55, -1.32), loc(-0.65, -1.28)].filter(p => free(p.x, p.z, 0.13)); sc.go(trace([{ x: sc.p.x, z: sc.p.z }, ...round, to]), 0.6); sc.turn(yaw + b.yaw); rest('beside', wakes - sc.end - 9, { look: null }); rest('stretch', 3.6); rest('stand', 0.2); sc.go(trace([{ x: sc.p.x, z: sc.p.z }, ...round.reverse(), q]), 0.7); sc.turn(q.yaw); rest('sit', wakes - sc.end); continue; }       // (round behind whoever sits there)
+          rest('stretch', 3.6); rest('stand', 0.2); sc.turn(q.yaw); rest('sit', wakes - sc.end); continue;
+        }
+        if (k === STEAL[0] && thief) {
+          // Up to the basket, a sniff, and off with it.
+          const back1 = f.T + STEAL[1] * SLOT, w = heading(mid.x, mid.z, q.x, q.z), e = forward(w), at1 = { x: mid.x + e.x * 0.44, z: mid.z + e.z * 0.44 }; rest('watch', 2); rest('stand', 0.4); sc.go(trace([{ x: sc.p.x, z: sc.p.z }, at1]), 0.45); sc.turn(w + PI); sc.add('play', DOES.sniff, { key: 'sniff', then: 'stand', to: { x: mid.x, y: 0.18, z: mid.z }, sure: true });
+          const to = [0, 0.5, -0.5, 1, -1].flatMap(by => [2.3, 1.7].map(d => { const g = forward(w + by); return { x: q.x + g.x * d, z: q.z + g.z * d }; })).find(p => free(p.x, p.z, 0.15) && !landOf(zone).played(p, 0.3) && straight(q, p)) || q, from = sc.steps.length;
+          sc.go(trace([{ x: sc.p.x, z: sc.p.z }, { x: q.x, z: q.z }, to].filter((p, j, l) => !j || far(p, l[j - 1], 0.05))), RUN); sc.turn(sc.p.yaw + 2.6, 1.4); for (const s of sc.steps.slice(from)) s.carry = 'sandwich';
+          rest('eat', Math.max(1, Math.min(6.5, back1 - sc.end - 5)), { look: null }); rest('sit', 1.5, { mood: 'love' }); home1(TROT); rest('sit', back1 - sc.end); continue;
+        }
+        if (k === STEAL[0] || k === STEAL[0] + 1) { rest('watch', left(), { mood: k === STEAL[0] ? 'curious' : null }); continue; }
+        if (u < 0.3) { rest('sit', 3, { look: { x: f.x, y: 0.6, z: f.z } }); rest('eat', 3.4, { look: null }); rest('sit', left(), { mood: 'love' }); }
+        else if (u < 0.5) { rest('sit', 1.5); sc.add('play', DOES.sniff, { key: 'sniff', then: 'stand', to: { x: lerp(q.x, f.x, 0.6), y: 0.05, z: lerp(q.z, f.z, 0.6) } }); rest('sit', left()); }
+        else rest(u < 0.72 ? 'sit' : u < 0.8 ? 'watch' : 'loaf', left());
+      }
+      sc.loose = true; sc.k = cellAt(c, sc.end); return sc;
+    }
+    // Whoever has nothing to do with it goes round it. Only where it is drawn: its day stays what it is.
+    function round(c, s, p, dt) {
+      if (!feasts.size && !c.side) return; let to = p; if (!(c.feast && c.feast.began) && s.kind !== 'hop' && p.y < 0.05 && H.picnic) to = H.picnic.skirt([...feasts.values()], p, s.kind === 'walk' ? p.yaw : null);
+      const o = c.side || { x: 0, z: 0 }, dx = to.x - p.x - o.x, dz = to.z - p.z - o.z, d = Math.hypot(dx, dz), k = c.fresh || d < 1.3 * dt ? 1 : 1.3 * dt / d; o.x += dx * k; o.z += dz * k; c.side = Math.hypot(o.x, o.z) > 1e-4 || feasts.size ? o : null; p.x += o.x; p.z += o.z;
     }
     // What it follows at the moment t.
     function active(c, t) {
@@ -491,7 +562,7 @@
     }
     // Whoever comes near. Whether it gets up for them follows from who they are, from the spell and from its character.
     function meet(c, s, t) {
-      if (c.meal || c.hands.length || t < c.next || !['rest', 'walk', 'turn'].includes(s.kind) || (c.script && t < c.script.care)) return;
+      if ((c.feast && c.feast.began) || c.meal || c.hands.length || t < c.next || !['rest', 'walk', 'turn'].includes(s.kind) || (c.script && t < c.script.care)) return;
       const me = crowd[0]; if (friend(c) && me && known(c, me, s, t)) return;
       for (const p of crowd) {
         const d = Math.hypot(p.x - c.at.x, p.z - c.at.z), m = c.met.get(p.id), sweet = c.character === 'sweet'; if (m && d > (sweet ? 4.4 : FAR)) m.near = false;
@@ -588,7 +659,7 @@
     }
     // What this step asks of the body, once, when it begins; into: how long ago that was.
     function begin(c, s, into) {
-      const b = c.body; c.step = s; c.done = false; b.go(s.kind === 'walk' ? s.v : 0);
+      const b = c.body; c.step = s; c.done = false; if (s.carry || c.carries) { c.carries = s.carry || null; b.carry(c.carries); } b.go(s.kind === 'walk' ? s.v : 0);
       if (s.kind === 'rest') { if (into > 1) b.rest(s.how); if (s.mood && into < 0.6 && !LYING.has(s.how)) b.mood(s.mood); }
       else if (s.kind === 'play') { if (into > 0.8 || !b.play(s.key, s.to || null)) b.rest(s.then); }
       else { b.rest('stand'); if (s.kind === 'hop' && into < 0.3) b.jump({ x: s.tx, y: s.ty, z: s.tz }); }
@@ -598,6 +669,7 @@
       const p = (who.id != null && crowd.find(o => o.id === who.id)) || who; return { x: p.x, y: 0.92 + (p.up || 0), z: p.z };
     }
     function drive(c, t, dt) {
+      if (c.feast) attend(c, t);
       let sc = active(c, t), s = stepAt(sc, t);
       if (t - last < 0.7 && t >= last) {
         const cared = c.script && t < c.script.care; after(c, t);
@@ -608,7 +680,7 @@
         } else meet(c, s, t);
         sc = active(c, t); s = stepAt(sc, t);
       }
-      const p = placed(s, t - s.from), b = c.body, o = c.out, f = c.off;
+      const p = placed(s, t - s.from), b = c.body, o = c.out, f = c.off; round(c, s, p, dt);
       o.state = s.kind === 'rest' ? LIKE[s.how] || 'sit' : s.kind === 'play' ? 'stand' : s.kind === 'hop' ? 'hop' : 'walk'; o.eating = !!c.meal && t < c.meal.over; o.stroked = c.hands.some(h => t < h.to);
       if (!b || !(sees(p, c.seen ? 0.6 : 0.2) || (c.seen && sees(b.at, 0.6)))) {
         // Nobody sees it: where it is, and nothing else.
@@ -632,7 +704,7 @@
     function update(dt, now, people) {
       const t = now / 1000; crowd = people || []; cats.here.length = 0; if (!zone) return; dt = dt || 0.016;
       M.multiplyMatrices(world.camera.projectionMatrix, world.camera.matrixWorldInverse); view.setFromProjectionMatrix(M);
-      const jumped = last >= 0 && (t < last || t - last > 0.7); look(t);
+      const jumped = last >= 0 && (t < last || t - last > 0.7); look(t); for (const f of feasts.values()) invite(f, t);
       for (const c of all) {
         if (c.zone !== zone) continue; if (gone(c)) { if (c.body) show(c, false); if (c.meal) clear(c); c.hands = []; continue; }
         if (jumped) { c.fresh = true; if (t < last) c.script = null; } drive(c, t, dt); if (c.body) cats.here.push(c.out);
@@ -646,9 +718,9 @@
       dress(t); last = t;
     }
     function enter(next) {
-      for (const c of all) { if (c.meal) clear(c); if (c.body) show(c, false); c.script = c.look = c.last = null; c.hands = []; c.met.clear(); c.fresh = true; c.calls = 0; c.out.eating = c.out.stroked = false; }
-      cats.here.length = 0; last = -1; room = next || null; if (room) settle(); const z = room && room.kind === 'garden' ? G.zoneOf(room.id) : 0; zone = all.some(c => c.zone === z) ? z : 0; if (!zone) return;
-      const t = Date.now() / 1000; landOf(zone); look(t, true); for (const c of all) if (c.zone === zone) { Object.assign(c.at, now(c, t)); c.next = t + 1.5; }
+      for (const c of all) { if (c.meal) clear(c); if (c.body) show(c, false); c.script = c.look = c.last = null; c.hands = []; c.met.clear(); c.fresh = true; c.calls = 0; c.feast = c.side = null; c.out.eating = c.out.stroked = false; }
+      feasts.clear(); cats.here.length = 0; last = -1; room = next || null; if (room) settle(); const z = room && room.kind === 'garden' ? G.zoneOf(room.id) : 0; zone = all.some(c => c.zone === z) ? z : 0; if (!zone) return;
+      const t = entered = Date.now() / 1000; landOf(zone); look(t, true); for (const c of all) if (c.zone === zone) { Object.assign(c.at, now(c, t)); c.next = t + 1.5; }
     }
     // Where the plan has it.
     function now(c, t) { const s = stepAt(spell(c, cellAt(c, t)), t); return placed(s, t - s.from); }
@@ -679,10 +751,10 @@
     function sitsOn(id) { if (zone && last >= 0) for (const c of all) if (c.zone === zone && !gone(c)) for (const t of [last, last + 4]) if (stepAt(c.script && t < c.script.end ? c.script : spell(c, cellAt(c, t)), t).seat === id) return true; return false; }
     settle();
     const cats = {
-      root, here: [], onSound: null, enter, update, nearest, feed, pet, sitsOn, still, mine, where, planned,
+      root, here: [], onSound: null, enter, update, nearest, feed, pet, sitsOn, still, mine, where, planned, picnic, picnicOver, atPicnic,
       dispose() { enter(null); for (const c of all) if (c.body) { c.body.dispose(); c.body = null; } H.dispose(root); },
     };
-    if (H.isLocal) cats.debug = { all, spell, cellAt, cellFrom, placeOf, placed, stepAt, landOf, active, now, cover, dry };       // for trying things out on one's own computer
+    if (H.isLocal) cats.debug = { all, spell, cellAt, cellFrom, placeOf, placed, stepAt, landOf, active, now, cover, dry, feasts };       // for trying things out on one's own computer
     return cats;
   }
 

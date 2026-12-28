@@ -20,6 +20,7 @@
 //   Hall.pace     hall-pace.js     a lighter hall for a phone that cannot keep up, by itself (used by hall-world.js)
 //   Hall.folkPlan hall-folk-plan.js  the people who live here: the agreement on Hall.folk (what they do all day), .folkBody,
 //                                    .folkLines, .folkTalk and .folkData (hall-folk*.js)
+//   Hall.picnic   hall-picnic.js     a picnic on the grass: the mat, who sits at it, and the cats that come (hall-picnic-plan.js)
 //   Hall.talePlan hall-tale-plan.js  neighbours' cats, tales in two halves, small favours: the agreement on .neighbours,
 //                                    .neighbourData, .taleData, .folkTales and .folkFavours
 //   Hall.workshopPlan hall-workshop-plan.js  the little workshop in the garden and Bopul: the agreement on .workshop,

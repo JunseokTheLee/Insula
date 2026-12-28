@@ -67,6 +67,8 @@
 //                                  On my knees the camera comes round to where I and it are next to one another.
 //                                  A step ends it, and so does whatever needs the feet, or on its knees the hands: watering, a flower on
 //                                  the floor, a dance, a snack, a cat to stroke. Holding hands it lets go meanwhile (js/hall-hands.js)
+//   actors.nibble(id | null, n)    one bite of the n-th thing on a picnic's mat (js/hall-picnic.js), by whoever sits on the grass: nothing out of a bag,
+//                                  and it does nothing to them
 //   actors.wand(a, { x, z }) → { tip(), hop(wait, k), over, done, stop() } | null      stands there and holds a feather on a line over whoever is at
 //                                  x, z (js/hall-cat-mate.js, mates.wand: that jumps for it). hop: after so many seconds it jumps itself, k times as high as
 //                                  usual. A step ends it, or anything else that is done. null: not just now, or no room before it
@@ -139,7 +141,7 @@
       // Every bite can be heard: mine clearly, somebody else's only from nearby.
       doll.onBite = n => {
         const near = a === me ? 1 : clamp(1 - Math.hypot(a.x - me.x, a.z - me.z) / HEAR_RANGE, 0, 1) * 0.6;
-        if (a.eat && near > 0.02 && sound.bite) sound.bite(a.eat, near, n);
+        const what = a.eat || (a.nib && a.nib.sound); if (what && near > 0.02 && sound.bite) sound.bite(what, near, n);
       };
       return a;
     }
@@ -161,7 +163,7 @@
       paintOf: null, can(on, what) { if (me.doll.can) me.doll.can(on, what); }, repaint() { if (me.doll.repaint) me.doll.repaint(); }, unbench() { armed = false; },
       magic: (id = null) => treats.now(id == null ? actors.selfId : id),
       plain: false, closer, resume,
-      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, kneel: (a, how) => down(a, 'kneel', null, how), tease: (a, toy, how) => (down(a, 'tease', toy, how) ? who(a).game : null), wand, ground, low, floored: id => { const a = id === actors.selfId ? me : peers.get(id); return !!a && !!a.low && a.low.do === 'ground'; }, nearest, share, given, present, wave, feel, jump, puff: (id, shape) => { const a = find(id); if (a) treats.puff(idOf(a), shape); }, offer, treat, pet, soak, peer, gone, clear, update, clearView,
+      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, kneel: (a, how) => down(a, 'kneel', null, how), tease: (a, toy, how) => (down(a, 'tease', toy, how) ? who(a).game : null), wand, ground, low, nibble, floored: id => { const a = id === actors.selfId ? me : peers.get(id); return !!a && !!a.low && a.low.do === 'ground'; }, nearest, share, given, present, wave, feel, jump, puff: (id, shape) => { const a = find(id); if (a) treats.puff(idOf(a), shape); }, offer, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
@@ -267,6 +269,15 @@
       if (kneels(a) && LIGHT.test(name)) return Promise.resolve();
       if (kneels(a) || (a.low && UPRIGHT.test(name))) rise(a);
       const now = a.busy = { name }; return Promise.resolve(a.doll.play(name, how)).catch(() => {}).then(() => { if (a.busy === now) a.busy = null; });      // (another may have taken over)
+    }
+    // One round of the doll's eating, and the hand is empty again.
+    const NIB = ['bungeoppang', 'macaron', 'tangerine', 'tangerine'];
+    function nibble(id, n) {
+      const a = find(id), make = H.picnicThings && H.picnicThings.bite; if (!a || !make || a.eat || a.nib || !a.low || !a.low.on || a.low.do !== 'ground' || a.busy) return false;
+      a.nib = { t: 0, sound: NIB[n % NIB.length] }; a.doll.hold(`bite${n % NIB.length}`, () => make(THREE, n)); a.doll.eat(true); return true;
+    }
+    function nibbles(a, dt) {
+      const b = a.nib; if (!b) return; b.t += dt; if (a.eat) { a.nib = null; return; } if (!b.done && (b.t > 3.0 || !a.low || a.busy)) { b.done = true; b.t = Math.max(b.t, 3.0); a.doll.eat(false); } if (b.t > 3.35) { a.nib = null; a.doll.hold(null); }
     }
     function setEat(a, key) {
       if (a.eat === key) return;
@@ -639,7 +650,7 @@
       // (the doll hears first that it stands still: walking, it strokes nothing)
       // (its legs are shorter when it is tiny, and take more steps; the bench is as high as ever)
       if (a.grip) pose(a);                  // (its hand is to be in a place of the room: so the doll has to know where it stands by now)
-      if (a.leap > 0) a.leap -= dt; lowly(a, dt); wanding(a, dt); shape(a, dt); a.doll.setMotion({ speed: v / Math.sqrt(a.size), seat: a.seat ? a.seat.y / a.size : a.low && a.low.on && a.low.do === 'ground' ? FLOOR : 0 }); a.doll.mood(treats.mood(idOf(a))); if (a.petting) caress(a); habits(a, dt);
+      if (a.leap > 0) a.leap -= dt; nibbles(a, dt); lowly(a, dt); wanding(a, dt); shape(a, dt); a.doll.setMotion({ speed: v / Math.sqrt(a.size), seat: a.seat ? a.seat.y / a.size : a.low && a.low.on && a.low.do === 'ground' ? FLOOR : 0 }); a.doll.mood(treats.mood(idOf(a))); if (a.petting) caress(a); habits(a, dt);
       a.doll.update(dt); pose(a);
       if (mine) { if (me.seat && !me.hop && world.room && !world.seats.some(s => s.id === me.seat.id)) stand(); maybeSit(); }      // (what I sat on has been taken away)
     }

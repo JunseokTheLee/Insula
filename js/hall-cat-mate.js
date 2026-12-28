@@ -24,7 +24,7 @@
 //   mates.beside(r) · mates.stands(x, z) · mates.unseen({ x, z })      a place for it beside me; whether a cat can stand there; whether it is off my screen
 //   mates.all               every cat here that belongs to somebody and has its body, seen or not: { cat, id, mine, who(), x, z, yaw, body, doing, … }. With m.pal a function (dt)
 //                           it is that which moves it, frame after frame, until something else is wanted of it (js/hall-cat-pals.js): m.pal is null then
-//   mates.busyWith(m)       it has something to do, and no time for a friend · mates.feet   how it gets about: { aim, walk, face, plan, isFree, clear, hidden, veiled, notice }, and what
+//   mates.busyWith(m)       it has something to do, and no time for a friend (m.mat: it lies at a picnic, js/hall-picnic.js) · mates.feet   how it gets about: { aim, walk, face, plan, isFree, clear, hidden, veiled, notice }, and what
 //                           js/hall-neighbours.js makes and moves its own cats with, as they are used here
 //   mates.host              the cat that lives in the atelier I am visiting, or null
 //   mates.still()           how the cats of the others are just now, for a photograph (as cats.still in js/hall-cat.js). One that is in somebody's
@@ -217,7 +217,7 @@
     function quit(m) { if (!m) return; if (m === mine) invite = 0; if (m.game) { halt(m); if (m.body.busy) { m.body.stop(); read(m); } } if (!m.pal) return; m.pal = null; if (m.body.busy) { m.body.stop(); read(m); } m.path = null; m.body.look(null); }
     // One that lives here may be called away from what it does by itself, one that is out only waits.
     const LIVES = new Set(['sleep', 'window', 'stroll', 'near', 'play', 'stretch', 'box']);
-    const busyWith = m => !m.body || !!(m.bye || m.nest || m.meal || m.pet || m.leads || m.greets != null || m.game || m.pop < 1 || (m.steps.length && m.doing !== 'pal' && !(atHome(m) && LIVES.has(m.doing))) || (!m.pal && m.body.busy && !atHome(m))) || (m.mine && (calmed || !!doing() || !!h.arranging()));
+    const busyWith = m => !m.body || !!(m.bye || m.nest || m.meal || m.pet || m.leads || m.greets != null || m.game || m.mat || m.pop < 1 || (m.steps.length && m.doing !== 'pal' && !(atHome(m) && LIVES.has(m.doing))) || (!m.pal && m.body.busy && !atHome(m))) || (m.mine && (calmed || !!doing() || !!h.arranging()));
     function drop(m) { m.unseen = 0; halt(m); landing(m); m.steps = []; m.path = null; m.t = 0; m.lost = 0; if (m.body) { m.body.carry(null); m.body.look(null); } }
     function carryOut(m, dt) {
       const s = m.steps[0], b = m.body, first = !s.begun; s.begun = true; s.t = (s.t || 0) + dt; let done = false;

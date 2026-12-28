@@ -38,7 +38,7 @@
 //             sea: [time, drift] · pan: which piece of the sea is in each window
 //   'garden'  z: zone · nx, bk: there is a gate to the next, back · art: the works on the easels · pad: [key, …] · xm: the tree of
 //             Christmas · ws: the little workshop · me: the tree with the door to my own · t: the land's time · w: the clock's · pc: the plants' clock ·
-//             cl: clouds · pl: [[plot, kind, stage, max, seed, how many colours, [three colours a number], how often tended, [one posy a number]], …]
+//             pn: [[x, z, yaw, number], …] the mats of picnics (js/hall-picnic.js) · cl: clouds · pl: [[plot, kind, stage, max, seed, how many colours, [three colours a number], how often tended, [one posy a number]], …]
 //   'village' as the garden, and lot: [0, or [1: shut, roof, wall, door, fence, steps, [[key, u, d, yaw], …], the way in], …] ·
 //             gf: [[spot, key], …] what has been given to the village (js/hall-commons-plan.js), and by whom is not told
 "use strict";
@@ -115,6 +115,7 @@
       Object.assign(place, { z: G.zoneOf(room.id) || 1, nx: gate('next'), bk: gate('back'), me: !!p.tree, t: cm(land.time) });
       if (land.heaps && land.heaps.now) { land.heaps.settle(); land.heaps.update(0, camera); place.cl = land.heaps.now().map(k => [cm(k[0]), cm(k[1]), cm(k[2]), cm(k[3] % 1000), mm(k[4]), k[5], k[6]]); }
       const boats = land.boats && land.boats.now && land.boats.now(); if (boats) place.ship = boats.map(mm);
+      const mats = still(world, 'picnic'), spread = mats ? mats.all().filter(m => sees(m[0], 0.2, m[1], 1.3) !== null).slice(0, 2) : []; if (spread.length) place.pn = spread;
       if (plants && plants.all) {
         place.pc = cm(plants.clock); if (ring) place.w = cm(ring.wall / 1000);
         for (const k of plants.all()) {
@@ -174,7 +175,7 @@
         const V = H.village, town = p.kind === 'village'; if (town && !V) return null;
         Object.assign(p, { z: int(raw.z, town ? 101 : 1, town ? 999 : 100), nx: raw.nx === true, bk: raw.bk === true, me: raw.me === true, t: num(raw.t, 0, 1e7), w: raw.w == null ? 0 : num(raw.w, 0, 1e11), pc: raw.pc == null ? 0 : num(raw.pc, 0, 1e7) });
         p.cl = list(raw.cl, 9).map(k => [num(k[0], -400, 400), num(k[1], -90, 90), num(k[2], 0, 60), num(k[3], -1e6, 1e6), num(k[4], -1e10, 1e10), int(k[5], -1, 99), int(k[6], -1e10, 1e10)]);
-        const plots = new Set();
+        p.pn = list(raw.pn, 2).map(k => [num(k[0], -60, 60), num(k[1], -60, 60), num(k[2], -7, 7), int(k[3], 0, 4e9)]); const plots = new Set();
         p.pl = list(raw.pl, 80).map(k => {
           const plot = int(k[0], 1, 999), q = G.plot(plot), kind = key(k[1]); if (!q || !!q.lot !== town || plots.has(plot) || !kind || !Object.hasOwn(G.KINDS, kind)) return null; plots.add(plot);
           const max = int(k[3], 1, 30), few = v => list(v, 12).map(c => int(c, 0, BITS ** 3 - 1)), colours = few(k[6]), posies = few(k[8]), tended = int(k[7], 0, 99999); if (!colours.length) return null;
@@ -285,7 +286,7 @@
 
   // ==================== one of its own ====================
   function create({ THREE, renderer }) {
-    let world = null, stage = null, coming = null, turn = 0, gone = false, place = null, plants = null, site = null, ring = null, flowers = null, box = null, pads = null, since = 0;
+    let world = null, stage = null, coming = null, turn = 0, gone = false, place = null, plants = null, site = null, ring = null, flowers = null, box = null, pads = null, mats = null, since = 0;
     const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 140), scene = new THREE.Group();             // until there is a world to put them in
     async function begin() {
       const settings = { ...await getSiteSettings(), hallGiftEnabled: true };        // (whether there was a box is written in the place)
@@ -295,7 +296,7 @@
     async function rest() { if (performance.now() - since < SLICE) return; await wait(0); since = performance.now(); }
     function clear() {
       if (plants) { plants.set([]); plants.root.removeFromParent(); } if (ring) { ring.dispose(); ring = null; }
-      if (flowers) { flowers.clear(); flowers.root.removeFromParent(); } if (box) box.leave(); if (pads) { H.dispose(pads); pads = null; }
+      if (flowers) { flowers.clear(); flowers.root.removeFromParent(); } if (box) box.leave(); if (pads) { H.dispose(pads); pads = null; } if (mats) { for (const m of mats.userData.mats) m.dispose(); mats.removeFromParent(); mats = null; }
     }
     async function put(raw) {
       const mine = ++turn, at = clean(raw), over = () => gone || mine !== turn; if (!at) return false; since = performance.now();
@@ -317,6 +318,11 @@
       if (at.pad && at.pad.length && H.gardenPads) {
         pads = new THREE.Group(); for (const k of world.photo.plan.pads || []) { await rest(); if (over()) return false; const m = H.gardenPads.build(THREE, k.key); m.position.set(k.x, 0, k.z); m.rotation.y = k.yaw || 0; pads.add(m); }
         pads.userData.still = { kind: 'pads', of: { keys: at.pad } }; add(pads);
+      }
+      if (at.pn && at.pn.length && H.picnicThings) {
+        mats = new THREE.Group(); mats.userData.mats = []; const s = sky || {};
+        for (const [x, z, yaw, n] of at.pn) { const m = H.picnicThings.mat(THREE, n); m.root.position.set(x, 0, z); m.root.rotation.y = yaw; m.open(1); m.update(0, 0, { rain: s.rain || 0, night: s.night || 0, petals: s.petals || 0 }); mats.add(m.root); mats.userData.mats.push(m); }
+        mats.userData.still = { kind: 'picnic', of: { all: () => at.pn } }; add(mats);
       }
       if (at.gift && H.giftbox) { box = box || H.giftbox.create({ THREE, world, settings, reduced: true }); box.enter(world.room); }
       // The pictures, the letters, what stands in the yards: a few milliseconds of each, until all of it is there.
