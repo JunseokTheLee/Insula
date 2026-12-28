@@ -368,6 +368,7 @@
     const h = { THREE, world, actors, sound, settings, reduced, stage: root, mount, row: can.pet.parentElement, hide, sure, say, ask, walk, goTo, anyOpen, cover, uncover, calm, member, look: () => mine.look, wear, moving: () => moving, room: () => room, rooms: () => rooms,
       box: () => box, garden: () => garden, atelier: () => atelier, village: () => village, net: () => net, cats: () => cats, mates: () => mates, walks: () => walks, life: () => life, neighbours: () => neighbours, folk: () => folk, treatFace: offer3, gazing, treasure: () => treasure, quiet: () => !guide.on && !eating && !moving, arranging,
       items: () => mine.items, ready: () => mine.ready && !guide.on && !eating && !moving, stock, took, won, toCat, visit, toSeat, see: work => viewWork(work, [work]), homeOf: () => { const r = atelier.room('atelier'); return r ? r.id : null; } };       // visit(cat, key, then): up to one that may walk on meanwhile, js/hall.js "the cats"
+    const spread = () => (typeof picnic === 'undefined' ? null : picnic);       // (js/hall-picnic.js)
     if (H.folkFavours && H.talePlan && H.talePlan.favours(settings)) favours = H.folkFavours.create(h);
     if (friends()) {
       if (H.catMate) mates = H.catMate.create(h); if (H.catWalk) walks = H.catWalk.create(h); if (H.catLife) life = H.catLife.create(h); if (H.catNose && mates.take) nose = H.catNose.create(h);
@@ -384,7 +385,7 @@
     actors.paintOf = () => garden.of; await Promise.all([garden.load(), village.load(), life.load()]);
     if (lots && !H.gardenData.hasLots(settings)) { const no = r => !r.village; village = { ...none, withRooms: p => ({ ...p, rooms: p.rooms.filter(no), byId: new Map([...p.byId].filter(([, r]) => no(r))) }) }; toLane(); }       // (switched on, but the database does not know it yet: updates/0093_village.sql)
     garden.wear(); joinRooms({ rooms, byId, all }); if (friends()) bringCats();
-    if (H.folk && H.folk.can(settings)) { folk = H.folk.create({ THREE, world, settings, actors, stage: root, garden: () => garden, cats: () => cats, rooms: () => [...all.filter(r => r.kind !== 'garden'), ...rooms.filter(r => r.kind === 'garden')] }); world.scene.add(folk.root); actors.reserved = actors.reserved || (id => folk.sitsOn(id)); }
+    if (H.folk && H.folk.can(settings)) { folk = H.folk.create({ THREE, world, settings, actors, stage: root, garden: () => garden, cats: () => cats, picnic: spread, rooms: () => [...all.filter(r => r.kind !== 'garden'), ...rooms.filter(r => r.kind === 'garden')] }); world.scene.add(folk.root); actors.reserved = actors.reserved || (id => folk.sitsOn(id)); if (H.dori && H.dori.on(settings)) H.dori.create({ ...h, picnic: spread }); }
     wire();
     await enter(roomOf(params) || rooms[0], { at: params.get('artwork'), first: true });
     if (root.classList.contains('failed')) return;
