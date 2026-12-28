@@ -55,7 +55,7 @@
 //                                  too follows from the clock alone (H.sky.at) and from which trees have grown
 //   cats.picnic({ n, x, z, yaw, at, cat })      somebody has spread a mat there (js/hall-picnic.js; at: ms): the two or three that are nearest come to it. Which ones, when
 //                                  and what each does there follows from these numbers and the clock, so it is the same for everybody. cat: whoever spread it has one
-//                                  along, so only two come · cats.picnicOver(n)      it is folded up: back to their day · cats.atPicnic(n) -> { come: how many are there, thief: one has a sandwich, nap: two doze }. Meanwhile the others walk round it
+//                                  along, so only two come; kind: that of their own, which is not in the garden for them and so does not come · cats.picnicOver(n)      it is folded up: back to their day · cats.atPicnic(n) -> { come: how many are there, thief: one has a sandwich, nap: two doze }. Meanwhile the others walk round it
 //   onSound                        also what a body says of itself: 'trill' 'chirp' 'pounce'
 //   Needs hall-cat-plan.js, hall-garden-plan.js, hall-garden-land.js as well
 //
@@ -443,14 +443,14 @@
     // The time since it began is cut into slots; what one does in each is drawn by lot from its kind, the mat's number and the slot, so
     // that one who has been stroked meanwhile, or whom somebody sees only now, is at the same thing as for everybody else.
     const feasts = new Map(), SLOT = 12, STEAL = [6, 8], NAPS = [[11, 18], [28, 36]];          // STEAL: one of them takes a sandwich; NAPS: two lie against each other
-    function picnic({ n, x, z, yaw, at, cat } = {}) {
-      if (!zone || !H.picnic || feasts.has(n) || ![n, x, z, yaw, at].every(Number.isFinite)) return; feasts.set(n, { n, x, z, yaw, T: at / 1000, guests: [], most: H.picnicPlan.CATS - (cat ? 2 : 1), knew: null });      // (one place is for a neighbour's)
+    function picnic({ n, x, z, yaw, at, cat, kind = null } = {}) {
+      if (!zone || !H.picnic || feasts.has(n) || ![n, x, z, yaw, at].every(Number.isFinite)) return; feasts.set(n, { n, x, z, yaw, T: at / 1000, guests: [], kind, most: H.picnicPlan.CATS - (cat ? 2 : 1), knew: null });      // (one place is for a neighbour's)
     }
     // Who comes: from where their day had them when it began. In the rain that depends on which trees have grown, and whoever has only just come in does
     // not know that yet: so it is worked out once more when they do, and nobody sets out before.
     function invite(f, t) {
       if (t < entered + 2.5 || f.knew === trees || f.guests.some(c => c.feast && c.feast.began)) return; f.knew = trees; for (const c of f.guests) c.feast = null; f.guests = []; const { T, n, x, z } = f, taken = [...feasts.values()].flatMap(o => o.guests);
-      const l = all.filter(c => c.zone === zone && !taken.includes(c)).map(c => ({ c, d: Math.hypot(now(c, T).x - x, now(c, T).z - z) })).filter(k => k.d < COMES_FAR).sort((a, b) => a.d - b.d || a.c.n - b.c.n).slice(0, f.most);
+      const l = all.filter(c => c.zone === zone && c.kind !== f.kind && !taken.includes(c)).map(c => ({ c, d: Math.hypot(now(c, T).x - x, now(c, T).z - z) })).filter(k => k.d < COMES_FAR).sort((a, b) => a.d - b.d || a.c.n - b.c.n).slice(0, f.most);
       f.guests = l.map(k => k.c); l.forEach(({ c }, i) => { c.feast = { f, i, q: H.picnic.nap(f, [3, 2, 0][i]), out: T + 5 + i * 14 + rng(hash(`${c.kind}|${n}`))() * 5, began: false }; });
     }
     function atPicnic(n) { const l = ((feasts.get(n) || {}).guests || []).filter(c => c.script && c.feast && c.feast.began); return { come: l.filter(c => !far(c.at, c.feast.q, 0.3)).length, thief: l.some(c => c.carries === 'sandwich'), nap: l.filter(c => c.step && c.step.how === 'beside').length > 1 }; }
@@ -751,7 +751,7 @@
     function sitsOn(id) { if (zone && last >= 0) for (const c of all) if (c.zone === zone && !gone(c)) for (const t of [last, last + 4]) if (stepAt(c.script && t < c.script.end ? c.script : spell(c, cellAt(c, t)), t).seat === id) return true; return false; }
     settle();
     const cats = {
-      root, here: [], onSound: null, enter, update, nearest, feed, pet, sitsOn, still, mine, where, planned, picnic, picnicOver, atPicnic,
+      root, here: [], onSound: null, enter, update, nearest, feed, pet, sitsOn, still, mine, where, planned, picnic, picnicOver, atPicnic, get own() { return pal && pal.mine ? pal.kind : null; },
       dispose() { enter(null); for (const c of all) if (c.body) { c.body.dispose(); c.body = null; } H.dispose(root); },
     };
     if (H.isLocal) cats.debug = { all, spell, cellAt, cellFrom, placeOf, placed, stepAt, landOf, active, now, cover, dry, feasts };       // for trying things out on one's own computer

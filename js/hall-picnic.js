@@ -18,7 +18,8 @@
 //                                            who have their day by the clock (js/hall-cat.js, js/hall-folk.js): only where they are drawn, never their plan
 //
 // EVERYBODY SEES THE SAME. The message that opens it says where it lies, and its number n; the rest follows from these two and from how long it has been there: who
-// takes a bite when, which cats of the garden come and what each does. (n is odd if whoever spread it has a cat along: then there is one place less for the others.)
+// takes a bite when, which cats of the garden come and what each does. (In n there is also which kind of cat is that of whoever spread it, and whether it is along: numberOf. That kind does not come, for they do not
+// see another of it; and with it along there is one place less for the others.)
 // Two people who want the same place at the same time: it is for the one whose id comes first, the other moves on.
 // NOTHING IS TOLD that is not a message above: somebody gets up, and it is seen that they walk. The mat folds up by itself when nobody is left.
 "use strict";
@@ -84,7 +85,8 @@
     }
     function tell() { for (const m of mats) { m.view.stage = m.stage; m.view.since = m.at; m.seats.forEach((s, i) => { m.view.seats[i] = s ? s.id : null; }); } here = mats.map(m => m.view); }
     // It lies there for good: the cats may hear of it. From here on its time counts.
-    function begin(m) { m.sure = true; const c = h.cats(); if (c && c.picnic) c.picnic({ n: m.n, x: m.x, z: m.z, yaw: m.yaw, at: m.at, cat: !!(m.n & 1) }); }
+    function begin(m) { m.sure = true; const c = h.cats(); if (c && c.picnic) c.picnic({ n: m.n, x: m.x, z: m.z, yaw: m.yaw, at: m.at, ...readOf(m.n) }); }
+    const KINDS = (H.catPlan && H.catPlan.KINDS) || [], numberOf = (kind, along) => (1 + Math.floor(Math.random() * 1e8)) * 32 + (along ? 16 : 0) + KINDS.findIndex(k => k.key === kind) + 1, readOf = n => { const k = KINDS[(n & 15) - 1]; return { cat: !!(n & 16), kind: k ? k.key : null }; };
     function fold(m) { if (m.stage === 'fold') return; m.stage = 'fold'; m.seats.fill(null); if (m.sure) { const c = h.cats(); if (c && c.picnicOver) c.picnicOver(m.n); } tell(); }
     function drop(m) { mats = mats.filter(k => k !== m); if (m.sure && m.stage !== 'fold') { const c = h.cats(); if (c && c.picnicOver) c.picnicOver(m.n); } if (m.model) m.model.dispose(); tell(); }
     function sitAt(m, i, id, sat = false) { for (const k of mats) k.seats.forEach((s, j) => { if (s && s.id === id && !(k === m && j === i)) k.seats[j] = null; }); if (!m.seats[i] || m.seats[i].id !== id) m.seats[i] = { id, since: clock, sat, off: 0 }; m.empty = 0; tell(); }
@@ -101,7 +103,7 @@
     }
     async function spread(my) {
       const { q } = my, mark = turn; if (!fits(q) || mats.filter(m => m.stage !== 'fold').length >= P.MATS) { job = null; say(tr('picnicNoRoom'), 6); return; }
-      const cat = !!(h.mates().mine), n = (1 + Math.floor(Math.random() * 1e9)) * 2 + (cat ? 1 : 0), m = my.m = lay({ n, ...q, by: self() }); my.stage = 'asks'; actors.gesture(null, 'give'); sound.play('sit', 0.8);
+      const mate = h.mates().mine, c = h.cats(), n = numberOf(mate ? mate.cat.kind : c && c.own, !!mate), m = my.m = lay({ n, ...q, by: self() }); my.stage = 'asks'; actors.gesture(null, 'give'); sound.play('sit', 0.8);
       const data = DATA(); let r = null; try { r = owed ? { ok: true } : data && data.picnic ? await data.picnic() : { ok: false, reason: 'off' }; } catch (e) { console.error('hall picnic error:', e); }
       if (r && r.cat && h.life().heard) h.life().heard(r.cat, 9); owed = !!(r && r.ok) && !mats.includes(m); if (mark !== turn) return; if (!mats.includes(m)) { if (job === my) job = null; return; }      // (gone from here before the answer came: it is for the next one)
       if (!r || !r.ok) { if (job === my) job = null; fold(m); if (r && r.reason === 'signin') h.ask('picnic'); else say(tr(r && r.reason === 'none' ? 'picnicNone' : r && r.reason === 'off' ? 'picnicOff' : 'picnicLost'), 7); return; }
@@ -228,7 +230,7 @@
       H.mockPicnic = (id = 'bot-0') => {
         const w = H.mockWalker && H.mockWalker(id), m0 = mats.find(m => m.stage !== 'fold'); if (!w || !room) return false; const sit = (m, i) => { const s = seat(m, i); w.put({ x: s.x, z: s.z, yaw: s.yaw }); };
         if (m0) { const i = freeSeat(m0, actors.peers.get(id) || me); if (i == null) return false; sit(m0, i); H.mockAct(id, { type: 'picnic', do: 'sit', n: m0.n, at: i }); return true; }
-        const q = placeFor(me, 12); if (!q) return false; const p = actors.peers.get(id), n = (1 + Math.floor(Math.random() * 1e9)) * 2 + (h.mates().all && h.mates().all.some(c => c.id === id) ? 1 : 0); sit({ ...q }, 0); if (p) { const s = seat(q, 0); p.x = s.x; p.z = s.z; }
+        const q = placeFor(me, 12); if (!q) return false; const p = actors.peers.get(id), mate = (h.mates().all || []).find(c => c.id === id), n = numberOf(mate && mate.cat.kind, !!mate); sit({ ...q }, 0); if (p) { const s = seat(q, 0); p.x = s.x; p.z = s.z; }
         H.mockAct(id, { type: 'picnic', do: 'open', n, ...q }); return true;
       };
       if (params.has('picnic')) tryOut = () => { const mark = turn; tryOut = null; setTimeout(() => { if (mark === turn) H.mockPicnic('bot-0'); }, 1800); };
