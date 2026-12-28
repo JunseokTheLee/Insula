@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  Draws the pictures for hall/workshop.webp: the five materials of the little workshop and the feather toy
+  (js/hall-workshop-tent.js), each alone, in the hall's light, large and on nothing. tools/workshop-sheet.js opens this page
+  in a headless Chrome and puts the sheet together; run that. Opened by hand it shows them too: ?only=twig&view=200,30
+-->
+<head>
+<meta charset="UTF-8">
+<title>Workshop pictures</title>
+<style>
+  body { margin: 16px; font: 13px sans-serif; background: #fff8ea; color: #5a3f30; }
+  #seen { display: flex; flex-wrap: wrap; gap: 6px; }
+  #seen figure { margin: 0; text-align: center; }
+  #seen img { width: 220px; height: 220px; background: #cfecd2; border-radius: 18px; }
+  #out { display: none; }
+</style>
+<script src="../js/hall-core.js"></script>
+<script src="../js/hall-workshop-plan.js"></script>
+<script src="../js/hall-catalog.js"></script>
+<script src="../js/hall-items.js"></script>
+<script src="../js/hall-items2.js"></script>
+<script src="../js/hall-workshop-tent.js"></script>
+</head>
+<body>
+<div id="seen"></div>
+<pre id="out"></pre>
+<script>
+"use strict";
+// [turned, seen from above, tipped] in degrees; their front is -z, so 180 looks into it.
+const VIEW = { twig: [186, 18, 0], feather: [180, 30, 0], yarn: [196, 24, 0], cloth: [180, 38, 0], paper: [184, 34, 0], wand: [180, 6, -16] };
+const Q = new URLSearchParams(location.search), SIZE = Number(Q.get('size')) || 512, FILL = 0.84;
+
+(async () => {
+  const THREE = await Hall.loadThree(), rad = Math.PI / 180, W = Hall.workshopTent, only = Q.get('only'), view = Q.get('view') && Q.get('view').split(',').map(Number);
+  const canvas = document.createElement('canvas'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(SIZE, SIZE, false); renderer.setClearColor(0, 0);
+  const out = { items: [], missing: Hall.workshopPlan.MATS.map(m => m.key).concat('wand').filter(k => !W.SHEET.keys.includes(k)) };
+  for (const [index, key] of W.SHEET.keys.entries()) {
+    if (only && key !== only) continue; const model = key === 'wand' ? W.wand(THREE) : W.piece(THREE, key, { fine: true }); if (!model) { out.missing.push(key); continue; }
+    const [yaw, pitch, roll = 0] = view || VIEW[key] || [180, 25, 0], scene = new THREE.Scene(), hang = new THREE.Group(), turn = new THREE.Group(); scene.add(hang); /* the sun as if the eye were higher: flat things show their colours */ Hall.addLight(THREE, hang); hang.add(turn); turn.add(model); turn.rotation.y = yaw * rad; hang.rotation.set(pitch * rad, 0, roll * rad); scene.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(model, true), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), far = 3.4 * Math.max(size.x, size.y), seen = new THREE.Box2(), p = new THREE.Vector3(), q = new THREE.Vector2(), at = model.geometry.attributes.position;
+    for (let i = 0; i < at.count; i++) { p.fromBufferAttribute(at, i).applyMatrix4(model.matrixWorld).sub(mid); seen.expandByPoint(q.set(p.x, p.y).divideScalar(far - p.z)); }
+    const c = seen.getCenter(new THREE.Vector2()), wide = seen.getSize(q), half = Math.max(wide.x, wide.y) / 2 / FILL, near = far * 0.1, eye = new THREE.Camera(); eye.position.set(mid.x, mid.y, mid.z + far);
+    eye.projectionMatrix.makePerspective((c.x - half) * near, (c.x + half) * near, (c.y + half) * near, (c.y - half) * near, near, far * 4); eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert(); renderer.clear(); renderer.render(scene, eye);
+    const url = canvas.toDataURL('image/png'), f = document.createElement('figure'), img = new Image(), name = document.createElement('figcaption'); out.items.push({ key, index, triangles: model.geometry.index.count / 3, url });
+    img.src = url; name.textContent = key + ' ' + model.geometry.index.count / 3; f.append(img, name); document.getElementById('seen').append(f);
+  }
+  document.getElementById('out').textContent = JSON.stringify(out);
+})().catch(e => { document.getElementById('out').textContent = JSON.stringify({ error: String(e && e.stack || e) }); });
+</script>
+</body>
+</html>
