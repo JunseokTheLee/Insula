@@ -177,7 +177,7 @@
         P.bow += ((0.26 * low - 0.20 - 0.16 * high) * up + 0.30 * abs(sin((u - 4.9) * 4.6)) * yes) * k; P.lean += (0.16 * low + 0.03) * up * k; P.tilt += 0.13 * wait * (c.n % 2 ? 1 : -1) * k; P.look += (0.05 - 0.10 * wait) * k; P.roll += 0.015 * wave(u, 2.4) * up * k; P.tall += 0.025 * yes * k; P.wag += (0.4 + 1.6 * yes) * k;
       }, put(c) { holdStick(c, c.at, c.up * 0.94, clamp(c.at.y - 1.15, 0, 0.26) * c.up);
         // sparks from its flame over to the lamp, for the lamps are not always within reach
-        const b = c.tb, from = c.v.copy(b[1].position); from.y -= FLAME; for (let i = 0; i < 3; i++) { const q = clamp((c.u - 1.9 - i * 0.75) / 1.3, 0, 1); if (q > 0 && q < 1) { b[3 + i].position.set(lerp(from.x, c.at.x, q) + 0.05 * sin(q * 9 + i * 2) * (1 - q), lerp(from.y, c.at.y, q) + 0.10 * sin(PI * q), lerp(from.z, c.at.z, q)); b[3 + i].scale.setScalar(max(gone, sin(PI * q) * 0.75)); } }
+        const b = c.tb, from = c.v.copy(b[1].position); from.y -= FLAME; for (let i = 0; i < 3; i++) { const q = clamp((c.u - 1.9 - i * 0.75) / 1.3, 0, 1); if (q > 0 && q < 1) { b[3 + i].position.set(lerp(from.x, c.at.x, q) + 0.05 * sin(q * 9 + i * 2) * (1 - q), lerp(from.y, c.at.y, q) + 0.10 * sin(PI * q), lerp(from.z, c.at.z, q)); b[3 + i].scale.setScalar(max(gone, sin(PI * q) * 1.25)); } }
       } },
       // Morning: on its toes, a puff. And then the yawn it has kept all night.
       snuff: { T: 8.6, tool: 'stick', at: [0, 1.1, -0.55], pose(c) {
