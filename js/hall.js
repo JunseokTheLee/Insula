@@ -319,7 +319,7 @@
 
     sound = H.sound.create({ settings }); actors = H.actors.create({ THREE, world, sound, settings }); flowers = H.flowers.create({ THREE }); world.scene.add(flowers.root);
     if (!friends()) bringCats();
-    net = (H.together || H.net).create({ settings, member, guest, settle: world.settle, magic: id => actors.magic(id), dance: id => dance.wire(id), on: { peer: onPeer, gone: id => { actors.gone(id); mates.others(id, null); if (panels) panels.recount(); }, act: onAct, status: showPeople, heads: showPeople } });
+    net = (H.together || H.net).create({ settings, member, guest, settle: world.settle, magic: id => actors.magic(id), dance: id => dance.wire(id), floor: id => !!actors.floored && actors.floored(id), on: { peer: onPeer, gone: id => { actors.gone(id); mates.others(id, null); if (panels) panels.recount(); }, act: onAct, status: showPeople, heads: showPeople } });
     const mount = $('hallPanels');
     viewer = H.viewer.create({ mount, sound }); closet = H.closet.create({ mount, sound, portrait: (look, size, cream) => H.doll.portrait({ THREE, renderer: world.renderer, look, size, cream, paint: painted() }) }); panels = H.panels.create({ mount, sound });
     join = H.join ? H.join.create({ mount, sound }) : { isOpen: false, ask() { openAuthModal(); uncover(); return Promise.resolve(null); }, gift() { uncover(); return Promise.resolve(); }, close() {} };
@@ -332,7 +332,7 @@
     if (H.feel && H.feelTray && H.feelingsOn(settings)) { feel = H.feel.create({ stage: root, world, actors, sound, say, send: a => net.act(a) }); tray = H.feelTray.create({ stage: root, sound, onPick: express, dances: H.dance && H.dance.on(settings) ? H.dance.KEYS : null, onDance: key => dance.start(key), pushScreen, popScreen }); }
     if (H.jump && actors.jump && H.jump.on(settings)) jump = H.jump.create({ THREE, canvas: $('hallCanvas'), world, actors, sound, settings, send: a => net.act(a), can: mayJump, shut, cats: () => mates.here || [], holding: () => !!garden.holding });
     if (H.dance && H.dance.on(settings)) dance = H.dance.create({ THREE, stage: root, world, actors, sound, settings, reduced, row: can.pet.parentElement, hide, sure, say, send: a => net.act(a), cannot: noDance });
-    actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.resume();
+    actors.selfId = me.id; actors.dress(mine.look); actors.onSit = () => { asked = new Set(); }; actors.onLow = l => net.act({ type: 'mate', ...l }); actors.resume();
     if (H.magic) { magic = H.magic.create({ stage: root, actors, sound, say }); actors.onTreat = (kind, pair, key) => magic.began(key, pair); }
     garden = H.garden.create({ THREE, world, actors, sound, settings, reduced, stage: root, mount, row: can.pet.parentElement, hide, sure, net: () => net, say, ask, walk, goTo, anyOpen, cover, uncover, takes: name => guide.takes(name), filled: gardenFilled, mayVisit: id => (atelier.mayVisit ? atelier.mayVisit(id) : Promise.resolve(false)), view: viewWork, look: () => mine.look, dress: wear, life: () => life,
       workOf: id => { for (const r of rooms) for (const w of r.works) if (String(w.id) === String(id)) return w; return null; } });
@@ -623,7 +623,7 @@
     else if (act.type === 'yard') { if (!moving) village.heard(true); }
     else if (act.type === 'jump') { if (!moving) jump.heard(id, act); }
     else if (act.type === 'dance') { if (!moving) dance.heard(id, act); }
-    else if (act.type === 'mate') { if (!moving) mates.heard(id, act.do); }
+    else if (act.type === 'mate') { if (!moving && !(actors.low && actors.low(id, act))) mates.heard(id, act.do); }
     else if (act.type === 'wave') { if (greet && !moving && greet.heard(id, act, !guide.on && !anyOpen())) facing(id); }
     else if (act.type === 'spot') { if (!moving) spot.heard(id, act); }
     else if (act.type === 'hand') { if (!moving) hands.heard(id, act, !anyOpen() && !guide.on); }
@@ -1196,7 +1196,7 @@
     if (dark > 6) { root.classList.remove('failed'); root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true'); } dark = 0;
     const m = actors.me; if (seen != null) seen += H.util.turnTo(seenTo, seen) * Math.min(1, dt * 7);      // (as fast as the doll turns)
     if (seen != null && front == null && (m.walking || (performance.now() > seenTill && Math.abs(H.util.turnTo(seen, m.yaw)) < 0.005))) seen = null;
-    world.follow({ x: m.x, z: m.z, yaw: seen != null ? seen : m.yaw, moving: m.walking, led: !!m.led, seated: !!m.seat, petting: moving ? null : m.petting, along: mate() || garden.beheld || dance.along, keep: tray && tray.isOpen ? tray.keep(m) : life.keep && life.keep(above) ? life.keep(above) : cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : room.kind === 'atelier' && box.on && !can.give.hidden && atBox() ? { ...box.at, y: 0.1, top: above } : m.size < 0.9 && !moving && root.classList.contains('can') ? { x: m.x, y: 0.12 + (m.seat ? m.seat.y : 0), z: m.z, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); myYard.update(dt); box.update(dt); guide.update(dt); actors.closer(world.camera); actors.clearView(world.camera); world.render(); if (greet) greet.update();
+    world.follow({ x: m.x, z: m.z, yaw: seen != null ? seen : m.yaw, moving: m.walking, led: !!m.led, seated: !!m.seat, petting: moving ? null : m.petting || (m.low && m.low.at), along: mate() || garden.beheld || dance.along, keep: tray && tray.isOpen ? tray.keep(m) : life.keep && life.keep(above) ? life.keep(above) : cat && !(can.pet.hidden && can.feed.hidden) ? { x: cat.x, y: cat.y, z: cat.z, top: above } : pads.keep ? { ...pads.keep, top: above } : room.kind === 'atelier' && box.on && !can.give.hidden && atBox() ? { ...box.at, y: 0.1, top: above } : m.size < 0.9 && !moving && root.classList.contains('can') ? { x: m.x, y: 0.12 + (m.seat ? m.seat.y : 0), z: m.z, top: above } : null }, dt); world.update(dt); garden.update(dt); pads.update(dt); atelier.update(dt); myYard.update(dt); box.update(dt); guide.update(dt); actors.closer(world.camera); actors.clearView(world.camera); world.render(); if (greet) greet.update();
     if (magic) magic.update(!moving && !guide.on && !anyOpen());
     if (atelier.camera) atelier.camera(!moving && !guide.on && !anyOpen() && !arranging() && $('hallAsk').hidden, m.walking || m.path ? 'walk' : eating || m.hop || m.petting || garden.pouring ? 'busy' : null);
     if (feel) { feel.update(); tray.update({ on: !moving && !guide.on && !anyOpen() && !arranging() && $('hallAsk').hidden, near: toTell() != null, walking: m.walking, dance: dance.on }); }

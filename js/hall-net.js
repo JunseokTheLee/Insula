@@ -62,6 +62,8 @@
 //                           { type: 'feel', key, to }  what I say with one press (js/hall-feelings.js); to: whom it
 //                           is for, or null. Not told when I have nearly used up my messages, as with 'pet' ·
 //                           { type: 'mate', do }  my cat does one of its tricks (Hall.catPlan.TRICKS). Likewise ·
+//                           { type: 'mate', do: 'kneel' | 'tease' | 'ground', toy, for, x, z, yaw, far, up }  At x, z I kneel down for it, play with one of
+//                             Hall.catWays.TOYS, or sit down on the floor (up: get up from it): actors.onLow of js/hall-actors.js. Likewise ·
 //                           { type: 'dance', key, ms, left, to, yaw }  I begin to dance (js/hall-dance.js), along with `to`, or null;
 //                           { type: 'dance', key: null }  I stop. It is heard as { type, key, zero, until, to, yaw }. Likewise ·
 //                           { type: 'jump', n }  I jump (js/hall-jump.js); n: 0 … 999. Likewise ·
@@ -119,7 +121,8 @@
 // say after having eaten. Never a message of its own.
 // Whose hand somebody holds is written there too (hd), as long as they do.
 // Somebody who dances (js/hall-dance.js) has that written beside whatever is
-// said of them (d), as long as they do: without it they have stopped.
+// said of them (d), as long as they do: without it they have stopped. Likewise
+// that they sit on the floor (lo; js/hall-actors.js), for whoever comes later.
 // Without the SQL, or with sharing switched off, the server refuses and the
 // visitor is simply alone (and asks again after five minutes).
 //
@@ -229,6 +232,7 @@
     if (!Array.isArray(e) || !within(e[2], 3600)) return null; const text = v => (typeof v === 'string' && v.length < 40 ? v : null), left = e[2] - Math.max(0, ago);
     return text(e[0]) && left > 5 ? { key: e[0], other: text(e[1]), left, mate: text(e[3]) } : null;
   }
+  const FOR_CAT = ['kneel', 'tease', 'ground'], toy = k => typeof k === 'string' && !!H.catWays && H.catWays.TOYS.some(t => t.key === k);      // what somebody does down on the floor, for their cat
   const within = (v, max) => typeof v === 'number' && Math.abs(v) <= max;         // not for NaN either
   // The dance, how far into the music (ms), seconds left; age: ms it was on its way.
   const step = d => (d ? { d: [d.key, d.ms, d.left] } : null), unstep = (d, age = LINE) => (Array.isArray(d) && H.dance ? H.dance.land({ key: d[0], ms: d[1], left: d[2] }, age) : null);
@@ -272,8 +276,8 @@
     return { ...m, s: Array.isArray(m.s) ? m.s.map((v, i) => (i === 6 ? 0 : v)) : null, l: [Array.isArray(m.l) && typeof m.l[0] === 'string' ? m.l[0] : '', 'sprout'], c: undefined, e: undefined, hd: undefined };
   }
 
-  function create({ settings, on, settle: free = (x, z) => ({ x, z }), magic: snack = () => null, dance: dances = () => null, pass = null, server = sb }) {
-    const dance = pass ? () => null : dances;        // (dancing and jumping are among members: guests see how somebody stands and walks)
+  function create({ settings, on, settle: free = (x, z) => ({ x, z }), magic: snack = () => null, dance: dances = () => null, floor: sits = () => false, pass = null, server = sb }) {
+    const sitting = pass ? () => false : sits, dance = pass ? () => null : dances;        // (dancing and jumping are among members: guests see how somebody stands and walks)
     // (whom somebody has eaten with is told by the first letters of a user id: not there)
     const magic = !pass ? snack : id => { const m = snack(id); return m && { ...m, mate: null }; };
     const budget = between(settings.hallPerMinute, 200, 3000, 720), most = between(settings.hallPeopleMax, 2, 40, 12);
@@ -548,7 +552,7 @@
       const p = seen.get(id) || { id, shown: false, said: {}, did: {} };
       if (p.k === m.k) { if (!hello) p.hello = 0; return; }
       if (!hello && p.hello && t - p.hello < VOUCHED && m.k === p.was) return;           // Presence is still at their last entry
-      Object.assign(p, { was: p.k, hello, play: H.trail.player({ settle: free, guess: GUESS }), k: m.k, q: Number.isSafeInteger(m.q) ? m.q : 0, state: unpack(m.s, m.l, p.state, m.c, m.hd), magic: unspell(m.e, hello ? 0 : (Date.now() - m.at) / 1000), dance: hello ? unstep(m.d) : undefined, at: t, fresh: settled }); seen.set(id, p);
+      Object.assign(p, { was: p.k, hello, play: H.trail.player({ settle: free, guess: GUESS }), k: m.k, q: Number.isSafeInteger(m.q) ? m.q : 0, state: unpack(m.s, m.l, p.state, m.c, m.hd), magic: unspell(m.e, hello ? 0 : (Date.now() - m.at) / 1000), dance: hello ? unstep(m.d) : undefined, floor: !pass && m.lo === 1, at: t, fresh: settled }); seen.set(id, p);
       const e = early.get(id); if (e && e.m.k === m.k) { early.delete(id); take(e.m); }
       if (settled) { owed.add(id); show(p); }
     }
@@ -561,7 +565,7 @@
     }
     function show(p) {
       if (!p.fresh || !p.state || isUserBlocked(p.id)) return;
-      const t = now(), s = p.state, isNew = !p.shown, extra = { ...(p.magic && { magic: p.magic }), ...(p.dance !== undefined && { dance: p.dance }) }; let wait; p.shown = true; p.magic = null; p.dance = undefined; clearTimeout(p.bend);
+      const t = now(), s = p.state, isNew = !p.shown, extra = { ...(p.magic && { magic: p.magic }), ...(p.dance !== undefined && { dance: p.dance }), ...(p.floor && !moves(s) && { floor: true }) }; let wait; p.shown = true; p.magic = null; p.dance = undefined; p.floor = false; clearTimeout(p.bend);
       if (p.play.on) {
         // While they are still on the way there, they have not yet sat down, taken out a snack, or got up again.
         const a = p.play.at(t), going = !!(a.vx || a.vz), there = a.last || s.seat === p.sat; wait = a.wait; if (a.last) p.sat = s.seat;
@@ -611,7 +615,7 @@
       const state = unpack(m.s, m.l, p.state, m.c, m.hd); if (!state) return;
       if (follows(state) !== follows(p.state)) p.play = H.trail.player({ settle: free, guess: GUESS });       // of the way at somebody's hand nothing has been told
       if (m.e || recap) p.magic = unspell(m.e);
-      p.q = m.q; p.state = state; p.at = t; p.fresh = true; p.play.tell(state, t); if (!pass) p.dance = unstep(m.d, lag(p, state.ms, t)); show(p);
+      p.q = m.q; p.state = state; p.at = t; p.fresh = true; p.play.tell(state, t); if (!pass) { p.dance = unstep(m.d, lag(p, state.ms, t)); p.floor = m.lo === 1; } show(p);
     }
     function hearAct(p, m, t) {
       if (pass) {        // (whom it is for may be somebody I know under another name: then it is for nobody in particular)
@@ -632,6 +636,7 @@
       if (m.t === 'yard' && H.village && Number.isInteger(m.l) && m.l > 0 && m.l <= H.village.PER) call(on.act, p.id, { type: 'yard', lot: m.l });
       if (m.t === 'feel' && H.feeling && H.feeling(m.f) && (m.to == null || m.to === 0 || (m.to !== p.id && (m.to === self || (to && to.shown))))) call(on.act, p.id, { type: 'feel', key: m.f, to: m.to || null });
       if (m.t === 'mate' && H.catPlan && typeof m.d === 'string' && H.catPlan.trick(m.d)) call(on.act, p.id, { type: 'mate', do: m.d });
+      if (m.t === 'mate' && FOR_CAT.includes(m.d) && (m.d !== 'tease' || toy(m.o))) call(on.act, p.id, { type: 'mate', do: m.d, toy: m.d === 'tease' ? m.o : null, for: within(m.n, 20) && m.n > 0 ? m.n : null, yaw: within(m.y, 100) ? m.y : null, far: within(m.r, 4) && m.r > 0 ? m.r : null, up: m.d === 'ground' && m.n === 0, ...(Array.isArray(m.p) && within(m.p[0], 200) && within(m.p[1], 200) && { x: m.p[0], z: m.p[1] }) });
       if (m.t === 'jump' && Number.isInteger(m.n) && m.n >= 0 && m.n < 1000) call(on.act, p.id, { type: 'jump', n: m.n });
       if (m.t === 'dance' && H.dance) { const d = m.d === 0 ? null : unstep(m.d, lag(p, m.u, t)); if ((d || m.d === 0) && m.to !== p.id) call(on.act, p.id, { type: 'dance', key: null, ...d, to: m.to === self || (to && to.shown) ? m.to : null, yaw: within(m.y, 100) ? m.y : null }); }
       if (m.t === 'spot' && m.to === self && Number.isSafeInteger(m.w) && m.x >= 0 && m.x <= 1 && m.y >= 0 && m.y <= 1 && typeof m.x === 'number' && typeof m.y === 'number') call(on.act, p.id, { type: 'spot', to: self, work: m.w, x: m.x, y: m.y });
@@ -697,7 +702,7 @@
     function agreed() { upAt = offAt = 0; log = log.slice(-1); }
     function dress(t) { const c = typeof cur.c === 'string' && cur.c ? cur.c : null; if (cur.look === look && c === petWas) return; petWas = c; look = cur.look; pet = c; clean = H.data.cleanLook(look); if (pass) { if (pass.guest) clean = { colors: clean.colors, head: 'sprout' }; pet = pass.guest ? null : nameless(c) || null; } const w = packLook(clean).join() + (pet ? '|' + pet : ''); if (w !== worn) { worn = w; wornAt = t; } }
     const withCat = s => ({ ...(s.c && { c: s.c }), ...(s.hand && { hd: [s.hand.id, s.hand.lead ? 1 : 0, s.hand.side] }) });      // …and whose hand
-    const mine = () => ({ i: self, k: key, q, s: pack(told), l: packLook(told.look), ...withCat(told), ...step(dance(self)) });
+    const mine = () => ({ i: self, k: key, q, s: pack(told), l: packLook(told.look), ...withCat(told), ...step(dance(self)), ...(sitting(self) && { lo: 1 }) });
     let eaten = null;           // the last of it the others were told
     function say(t) {
       const undo = noted(), m = magic(self), news = m && !(eaten && eaten.key === m.key && Math.abs(eaten.until - m.until) < 5000); note(t);
@@ -707,7 +712,7 @@
     function recap() {
       const t = now(), undo = noted(), p = []; owed.clear(); if (!key) return;
       note(t); p.push({ ...mine(), ...spell(magic(self)) });
-      for (const o of seen.values()) if (o.state && o.fresh) p.push({ i: o.id, k: o.k, q: o.q, s: pack({ ...o.state, ...since(o.state, t - o.at), log: null }), l: packLook(o.state.look), ...withCat(o.state), ...spell(magic(o.id)), ...step(dance(o.id)) });
+      for (const o of seen.values()) if (o.state && o.fresh) p.push({ i: o.id, k: o.k, q: o.q, s: pack({ ...o.state, ...since(o.state, t - o.at), log: null }), l: packLook(o.state.look), ...withCat(o.state), ...spell(magic(o.id)), ...step(dance(o.id)), ...(sitting(o.id) && { lo: 1 }) });
       if (send('w', { p })) agreed(); else undo();
     }
 
@@ -770,7 +775,7 @@
       if (a.type === 'dance') return coins(now()) >= 3 && send('a', { i: self, k: key, t: 'dance', d: a.key ? step(a).d : 0, u: Math.round(now()), ...(a.key && { to: a.to || 0, y: r2(a.yaw || 0) }) });
       if (a.type === 'fit') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'fit' }); return; }
       if (a.type === 'yard') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'yard', l: a.lot }); return; }
-      if (a.type === 'mate') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'mate', d: a.do }); return; }
+      if (a.type === 'mate') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'mate', d: a.do, ...(FOR_CAT.includes(a.do) && { n: a.do === 'ground' ? (a.up ? 0 : 1) : r2(a.for), ...(a.toy && { o: a.toy }), ...(a.far && { y: r2(a.yaw), r: r2(Math.min(a.far, 4)) }), ...(within(a.x, 200) && within(a.z, 200) && { p: [r2(a.x), r2(a.z)] }) }) }); return; }
       if (a.type === 'feel') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'feel', f: a.key, to: a.to || 0 }); return; }
       if (a.type === 'water') send('a', { i: self, k: key, t: 'water', z: a.zone, n: a.plot, p: Number(a.plant), c: a.colors.map(c => c.slice(1)).join('') });
       else if (a.type === 'pot') send('a', { i: self, k: key, t: 'pot', z: a.zone, n: a.plot, p: Number(a.plant) });

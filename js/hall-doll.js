@@ -90,6 +90,10 @@
 //   doll.onBite = n => {}   called at the very moment the snack touches the place where the mouth
 //                    would be (a sip, a lick, a bite), n = 0, 1, 2… counted anew for every snack and
 //                    every eat(true). For the little sound of eating.
+//   doll.kneel(how, hand)   down on both knees, for a cat (Hall.actors.kneel, tease): 'open' its arms wide open toward it, 'play' its
+//                    left hand on its knee and the right one where hand() says, { x, y, z } in the room, or null; kneel(null): up again.
+//                    Walking off or sitting down ends it as well
+//                    To sit on the floor or the grass is setMotion with a seat of H.doll.FLOOR
 //   doll.high        how high it is in the air just now
 //   doll.leap() → bool   up into the air and softly down again, standing or walking, whatever else it does; false while it
 //                    sits. Asked again on the way down, it goes on with another; before that, false (js/hall-jump.js)
@@ -137,7 +141,8 @@
   // Somebody who asked their device for less motion gets a calmer doll.
   const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  H.doll = { create: o => make(o).doll, portrait };
+  const FLOOR = 0.012;               // metres: the seat it has on the floor
+  H.doll = { create: o => make(o).doll, portrait, FLOOR };
 
   // ---------- the skeleton ----------
   // Where each bone sits in the doll at rest, and what it hangs on. `rig` is
@@ -1123,6 +1128,8 @@
     // hold one, the model, how much of it is there (0..1); the pouring that is going on
     let stance = posed ? { name: 'stand', seat: 0, k: 1, from: { ...REST } } : null;      // held for a photograph: where it comes from, how far it has got
     let paint = null, said = null, carries = false, potted = false, pail = null, there = 0, watering = null, bloom = null;
+    let knees = null, kneltAs = 'open', knelt = 0, kneltFor = 0;      // whether it kneels and how; how far down it is (0..1), for how long
+    const palm = { hand: null, arm: 1, on: 0, x: 0, y: 0, z: 0 };
     let gaze = 0, nestling = null, snug = 0, wasNest = 'arms';      // whether it holds a cat, how much its arms are where that takes them, and which way
 
     const doll = {
@@ -1132,6 +1139,7 @@
       cradle(which) { nestling = which === 'arms' || which === 'lap' ? which : null; if (nestling) wasNest = nestling; }, nest,
       setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; },
       clasp(hand, arm = 1) { tie.hand = hand || null; if (hand) tie.want = arm; },
+      kneel(how, hand = null) { knees = how || null; if (!knees) return; if (!knelt) kneltFor = 0; kneltAs = knees; palm.hand = hand; },
       eat(on) { eating = !!on; if (!on) course = false; },
       mood(name) { mood = name; },
       leap() { if (gone || stance || motion.seat) return false; if (leapT < 0 || leapT > UP + AIR) leapT = leapT < 0 ? 0 : UP * 0.5; else if (leapT > UP + AIR * 0.5 && !leapMore) leapMore = true; else return false; return true; },
@@ -1268,7 +1276,7 @@
     const tie = { hand: null, want: 1, arm: 1, k: 0, on: 0, x: 0, y: 0, z: 0 };
     function clasped(dt) {
       if (!tie.hand && !tie.k) return; if (!tie.k) tie.arm = tie.want;
-      const free = tie.arm === tie.want && !motion.seat && !wanted && !held && !snug && !acts.some(g => !g.cut && FULLHANDED.has(g.G)), h = tie.hand && free ? tie.hand() : null;
+      const free = tie.arm === tie.want && !motion.seat && !knees && !wanted && !held && !snug && !acts.some(g => !g.cut && FULLHANDED.has(g.G)), h = tie.hand && free ? tie.hand() : null;
       if (h) {
         const a = root.rotation.y, dx = h.x - root.position.x, dz = h.z - root.position.z, s = root.scale.x || 1;
         tie.x = (dx * Math.cos(a) - dz * Math.sin(a)) / s; tie.y = (h.y - root.position.y) / s - rig.position.y; tie.z = (dx * Math.sin(a) + dz * Math.cos(a)) / s;
@@ -1325,6 +1333,23 @@
         const up = Math.sin(w + q * 1.57) * swing, x = q * (0.142 + 0.012 * swing), y = 0.200 + 0.026 * up, z = -0.375, toe = 1.16 + 0.36 * up;
         if (q < 0) { P.flx = lerp(P.flx, x, k); P.fly = lerp(P.fly, y, k); P.flz = lerp(P.flz, z, k); P.fla = lerp(P.fla, toe, k); }
         else { P.frx = lerp(P.frx, x, k); P.fry = lerp(P.fry, y, k); P.frz = lerp(P.frz, z, k); P.fra = lerp(P.fra, toe, k); }
+      }
+    }
+    // On its knees: they stand out in front, the feet lie behind with their soles up, so that from everywhere there are two legs in
+    // trousers to be seen under the round body. (Its thighs are inside; limbs() moves the knees.)
+    function kneeling(dt) {
+      const down = knees && !motion.seat && motion.speed <= 0.05; knelt = clamp(knelt + (down ? dt / 0.42 : -dt / (motion.speed > 0.05 ? 0.18 : 0.36)), 0, 1); palm.on = 0; if (!knelt) return;
+      kneltFor += dt; const k = smooth(knelt), dip = Math.sin(Math.PI * knelt), s = kneltFor, soft = CALM ? 0.3 : 1;
+      P.y -= 0.062 * k; P.tall -= 0.035 * dip; P.lean += 0.10 * k + 0.10 * dip * (down ? 1 : 0); P.bow += 0.13 * k;
+      P.flx = lerp(P.flx, -0.128, k); P.fly = lerp(P.fly, 0.066, k); P.flz = lerp(P.flz, 0.215, k); P.fla = lerp(P.fla, -1.22, k);
+      P.frx = lerp(P.frx, 0.128, k); P.fry = lerp(P.fry, 0.066, k); P.frz = lerp(P.frz, 0.215, k); P.fra = lerp(P.fra, -1.22, k);
+      if (kneltAs === 'open') {
+        // Come here: both arms wide, and now and then a little closer together.
+        const c = (0.5 - 0.5 * Math.cos(Math.max(0, s - 0.5) * 3.1)) * soft * k;
+        hands(k, 0.470 - 0.085 * c, 0.490 - 0.040 * c, -0.250 - 0.060 * c); elbows(k, 0.030, 0.010, 0); P.wag += 1.6 * k; P.tilt += 0.07 * Math.sin(s * 1.5) * soft * k; P.lean += 0.035 * c;
+      } else {
+        left(k, -0.175, 0.275, -0.330); if (palm.hand && down && aimed(palm)) { palm.arm = 1; palm.on = k; }
+        P.wag += 1.2 * k; P.tilt += 0.05 * Math.sin(s * 1.9) * soft * k; P.turn -= 0.08 * k;
       }
     }
     // Holding a snack before the chest, and taking it to the mouth over and over.
@@ -1387,6 +1412,7 @@
       if (posing) atEase(); else idle(dt);
       if (walk) stepping(dt);
       if (sit) sitting(smooth(sit));
+      if (knees || knelt) kneeling(dt);
       if (wanted || held) snack(dt);
       gestures(dt); leaping(dt); clasped(dt); bucket(dt);
       if (tubby > 0.01) { hands(tubby * (0.35 + 0.3 * walk) * (1 - P.own), 0.42, 0.42, -0.02); P.tall += 0.6 * clamp(spring(belly, P.y * 2 + 0.05 * motion.speed, 130, 5, dt) - P.y * 2 - 0.05 * motion.speed, -0.12, 0.12) * tubby * (CALM ? 0.3 : 1); }
@@ -1396,7 +1422,7 @@
       turning = ease(turning, to, 0.25, dt); look = ease(look, turning, 0.25, dt); P.look += look; P.tilt -= look * 0.10; P.turn += look * 0.14;
 
       snug = clamp(snug + (nestling ? dt : -dt) / 0.4, 0, 1); if (snug) cuddle(smooth(snug));
-      body(hop); face(); if (held) carry(); if (there) tote(); for (const g of acts) if (g.on) reach(g); if (tie.on) reach(tie); limbs(); for (const g of acts) if (g.rain) g.rain.flow(rose(), g.t - g.from, g.until - g.from, smooth(g.fade)); trailing(dt); dye.update(dt); cloth.update(dt);
+      body(hop); face(); if (held) carry(); if (there) tote(); for (const g of acts) if (g.on) reach(g); if (tie.on) reach(tie); if (palm.on) reach(palm); limbs(); for (const g of acts) if (g.rain) g.rain.flow(rose(), g.t - g.from, g.until - g.from, smooth(g.fade)); trailing(dt); dye.update(dt); cloth.update(dt);
       const glow = paint && paint.shine && !CALM && !watering ? dye.full : 0; shine.value.set(glow && Math.max(0, glow * 4 - 3), t % 600);
     }
 
@@ -1409,8 +1435,8 @@
       bone.trunk.scale.set(slim * (1 + 0.19 * tubby), P.tall, slim * (1 + 0.19 * tubby)); onNeck.position.y = (RIG.neck.y - HIP) * P.tall;
       bone.head.position.set(P.hx, (NECK - HIP) * P.tall + P.hy, P.hz); bone.head.rotation.set(-P.bow, P.look, P.tilt, 'YXZ');
       // the shadow: on the floor, or on the bench, where there is less room for it
-      const s = 1 - 0.35 * hop - 0.95 * high - 0.24 * jump - 0.32 * airy - 1.6 * Math.max(0, P.y - 0.04);
-      shadow.scale.set(s * (1 - 0.28 * down), s * (1 - 0.42 * down), 1); shadow.position.y = K.shadow.position.y + (sit > 0.5 ? seatY : 0);
+      const s = 1 - 0.35 * hop - 0.95 * high - 0.24 * jump - 0.32 * airy - 1.6 * Math.max(0, P.y - 0.04), less = seatY > FLOOR ? down : 0;
+      shadow.scale.set(s * (1 - 0.28 * less), s * (1 - 0.42 * less), 1); shadow.position.y = K.shadow.position.y + (sit > 0.5 ? seatY : 0);
     }
     function face() {
       const eye = clamp(1 - P.shut, 0.08, 1), wide = 1 + 0.12 * (1 - eye), { cheekL, cheekR } = bone;
@@ -1434,7 +1460,7 @@
     // The watering can: whether it is there at all, and where. In the right hand beside the body,
     // before the chest in both hands to pour, or on the lap.
     function bucket(dt) {
-      const pours = acts.some(g => g.G === GESTURES.water && !g.cut && g.T - g.t > (carries ? 0 : 0.22)), wants = pours || (carries && !nestling && !wanted && !held && !(tie.hand && tie.want > 0) && !acts.some(g => FULLHANDED.has(g.G) && !g.cut && g.T - g.t > 0.2));
+      const pours = acts.some(g => g.G === GESTURES.water && !g.cut && g.T - g.t > (carries ? 0 : 0.22)), wants = pours || (carries && !nestling && !knees && !wanted && !held && !(tie.hand && tie.want > 0) && !acts.some(g => FULLHANDED.has(g.G) && !g.cut && g.T - g.t > 0.2));
       there = clamp(there + (wants ? dt : -dt) / 0.22, 0, 1); if (!there && !pail) return;
       if (!pail) { pail = new THREE.Mesh(K.can || (K.can = canGeometry(THREE)), H.matt(THREE)); pail.rotation.order = 'YXZ'; bone.body.add(pail); }
       const shape = potted && !pours ? K.pot || (K.pot = potGeometry(THREE)) : K.can || (K.can = canGeometry(THREE)); if (pail.geometry !== shape) pail.geometry = shape;
@@ -1477,6 +1503,7 @@
     }
     // Reaching forward, the shoulder comes along and goes in, or its round end would stand out behind.
     function shoulder(arm, q, z) { const k = smooth(-z / 0.32); arm.position.set(q * (BONES.armR[1] - 0.045 * k), BONES.armR[2] - HIP + rise, -0.045 * k); }
+    const KNEE = { x: 0.132, y: 0.030, z: -0.248 };      // from the body, when it kneels
     function limbs() {
       const { armL, armR, handL, handR, footL, footR, posy, thumb } = bone;
       handL.position.set(P.lx, P.ly - HIP + rise, P.lz); shoulder(armL, -1, P.lz); aim('armL', handL.position); handL.quaternion.copy(armL.quaternion);
@@ -1484,6 +1511,8 @@
       elbow(armL, bone.elbowL, handL, 'armL', P.elx, P.ely, P.elz); elbow(armR, bone.elbowR, handR, 'armR', P.erx, P.ery, P.erz); thumb.position.copy(handR.position); thumb.scale.setScalar(P.thumb);
       footL.position.set(P.flx, P.fly, P.flz); footL.rotation.x = P.fla; footR.position.set(P.frx, P.fry, P.frz); footR.rotation.x = P.fra;
       bone.body.updateMatrix(); into.copy(bone.body.matrix).invert();      // the feet stand in the rig, the legs hang on the body
+      const { legL, legR } = bone, d = smooth(knelt);
+      for (const [leg, q] of [[legL, -1], [legR, 1]]) leg.position.set(q * lerp(BONES.legR[1], KNEE.x, d), lerp(BONES.legR[2] - HIP, KNEE.y, d), KNEE.z * d);
       aim('legL', v.copy(footL.position).applyMatrix4(into)); aim('legR', v.copy(footR.position).applyMatrix4(into));
       posy.position.set((P.lx + P.rx) / 2, P.ly - HIP + rise + 0.02, (P.lz + P.rz) / 2); posy.rotation.x = 0.35 * P.posy; posy.scale.setScalar(P.posy);
     }
