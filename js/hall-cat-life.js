@@ -314,7 +314,7 @@
     async function taleNow(news) {
       const T = tales(); if (!T || (news[0] && news[0].key === 'petted')) return null; const last = T.tale; if (last && !T.due) return last.heard || taleTold(last) || !half(last) ? null : last;
       if (!T.due || !news.length || Math.random() >= H.talePlan.SHARE) return null;
-      const next = H.folkTales.begin({ ways: cat.ways, seen: T.tales.map(t => t.key).reverse(), works: (of(h.rooms) || []).flatMap(r => r.works || []) }), r = next && await T.begin(next); return r && r.ok && r.tale && half(r.tale) ? r.tale : null;
+      const next = H.folkTales.begin({ ways: cat.ways, seen: T.tales.map(t => t.key).reverse(), works: (of(h.rooms) || []).flatMap(r => r.works || []), settings }), r = next && await T.begin(next); return r && r.ok && r.tale && half(r.tale) ? r.tale : null;
     }
     const work = id => (id == null ? null : (of(h.rooms) || []).flatMap(r => r.works || []).find(w => String(w.id) === String(id)) || null);
     const newsNow = () => (hello && hello.news.find(d => d.work == null || work(d.work))) || null;

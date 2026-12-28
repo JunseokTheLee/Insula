@@ -7,7 +7,7 @@
 //
 //   load() -> Promise<State>       once a visit, and again for somebody else, after a day has ended (in Korea) or half a minute after a lost answer
 //   state                          State | null, as it is now: a copy
-//        State { mats: { twig: n, … all five }, wand: bool, spill: [{ n, mat }] }      spill: what may still be picked up now. Guests and "off": nothing at all.
+//        State { mats: { twig: n, … all five }, wand: bool, made: [key, …], spill: [{ n, mat }] }      made: what I have made at least once, the first of it first. spill: what may still be picked up now. Guests and "off": nothing at all.
 //             What I could not keep (js/hall-workshop-plan.js, MOST and DAILY) is not in it: so it may get shorter while I have picked up nothing. Whoever
 //             shows the pieces goes by it after every on()
 //   on(f) -> off()                 f() whenever anything of it has changed. off() ends that
@@ -47,17 +47,18 @@
   async function twice(fn, args) { const id = by(); let r = await ask(fn, args); if (r.lost) { await pause(1500); if (id === by()) r = await ask(fn, args); } return id === by() ? r : { lost: true }; }
 
   // ---------- what is mine ----------
-  // kept: { by, at, sure, day, seq, mats, wand, spill, treats }. seq: the database counts every change, so that an answer that was overtaken is known.
+  // kept: { by, at, sure, day, seq, mats, wand, made, spill, treats }. seq: the database counts every change, so that an answer that was overtaken is known.
   let kept = null, asking = null, items = () => null; const listeners = new Set(), out = new Set();       // out: pieces I am just picking up
   const known = () => (kept && kept.by === by() ? kept : null);
-  const none = (sure = false) => ({ by: by(), at: performance.now(), sure, day: day(), seq: -1, mats: Object.fromEntries(P().MATS.map(m => [m.key, 0])), wand: false, spill: [], treats: 0 });
+  const none = (sure = false) => ({ by: by(), at: performance.now(), sure, day: day(), seq: -1, mats: Object.fromEntries(P().MATS.map(m => [m.key, 0])), wand: false, made: [], spill: [], treats: 0 });
   const tell = () => { for (const f of [...listeners]) try { f(); } catch (e) { console.error('workshop listener:', e); } };
-  function seen(k) { return { mats: { ...k.mats }, wand: k.wand, spill: k.day === day() ? k.spill.filter(s => !out.has(s.n)).map(s => ({ ...s })) : [] }; }
+  function seen(k) { return { mats: { ...k.mats }, wand: k.wand, made: [...k.made], spill: k.day === day() ? k.spill.filter(s => !out.has(s.n)).map(s => ({ ...s })) : [] }; }
   // Whole, as the database says it; id: whose it is.
   function take(d, id) {
     if (!d || typeof d !== 'object' || id !== by() || !P()) return false; const seq = whole(d.seq, 0), k = known(); if (k && k.sure && seq < k.seq) return false;
     kept = {
       by: id, at: performance.now(), sure: true, day: day(), seq, wand: d.wand === true, treats: whole(d.treats, 0), mats: Object.fromEntries(P().MATS.map(m => [m.key, whole(d.mats && d.mats[m.key], 0)])),
+      made: (Array.isArray(d.made) ? d.made : []).filter(m => typeof m === 'string' && P().thing(m)),
       spill: (Array.isArray(d.spill) ? d.spill : []).filter(s => s && whole(s.n, 0) > 0 && P().mat(s.mat)).map(s => ({ n: Number(s.n), mat: s.mat })),
     };
     tell(); return true;

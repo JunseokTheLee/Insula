@@ -13,10 +13,11 @@
 -- 0101_activity.sql, 0116_yard_gate.sql and 0127_neighbours.sql.
 --
 --   workshop_mine() → { ok, workshop: State | null, reason }      only reads. 'off' | 'signin'
---     State   { seq, mats: { twig, feather, yarn, cloth, paper }, wand, spill: [{ n, mat }], treats }
+--     State   { seq, mats: { twig, feather, yarn, cloth, paper }, wand, spill: [{ n, mat }], treats, made: [key, …] }
 --             seq      grows with every change: of two answers the one with the larger is the newer one
 --             spill    what still lies in the grass today and could be kept
 --             treats   all my cat treats together, but the cake
+--             made     what I have made at least once, in that order, whether or not I still have it
 --   workshop_make(ticket, key) → { ok, left: { treats: { key: n }, things: { key: n }, fruits } | null, workshop, reason }
 --             key      'box' | 'ball' | 'bed' | 'cake' | 'wand'; left: how many I have now of whatever has changed
 --             reason   'short' | 'has' (the wand) | 'full' (six of them, as of everything for the atelier) | 'error' | 'off' | 'signin'
@@ -59,6 +60,7 @@
 -- One row a member, from the first thing on.
 -- day, found, picked   on that day so many have been found, and these pieces been picked up
 -- away, away_at        what the cat has brought home, and with which news (cat_friends.news_at)
+-- things               the keys of what has been made at least once
 -- ticket, made         the last ticket, and what was answered
 create table if not exists public.workshops (
   user_id  uuid primary key references auth.users(id) on delete cascade,
@@ -71,12 +73,14 @@ create table if not exists public.workshops (
   day      date not null default (now() at time zone 'Asia/Seoul')::date,
   found    integer not null default 0 check (found >= 0),
   picked   integer[] not null default '{}'::integer[],
+  things   text[] not null default '{}'::text[],
   seq      integer not null default 1,
   away     jsonb,
   away_at  timestamptz,
   ticket   uuid,
   made     jsonb
 );
+alter table public.workshops add column if not exists things text[] not null default '{}'::text[];
 alter table public.workshops enable row level security;
 revoke all on public.workshops from anon, authenticated;
 
@@ -140,7 +144,7 @@ security definer
 set search_path = public
 as $fn$
   with mine as (
-    select coalesce(w.seq, 0) as seq, coalesce(w.wand, false) as wand,
+    select coalesce(w.seq, 0) as seq, coalesce(w.wand, false) as wand, coalesce(w.things, '{}'::text[]) as things,
            jsonb_build_object('twig', coalesce(w.twig, 0), 'feather', coalesce(w.feather, 0), 'yarn', coalesce(w.yarn, 0),
                               'cloth', coalesce(w.cloth, 0), 'paper', coalesce(w.paper, 0)) as mats,
            case when w.day = public.cat_day() then w.found else 0 end as found,
@@ -151,6 +155,7 @@ as $fn$
     'seq',    m.seq,
     'mats',   m.mats,
     'wand',   m.wand,
+    'made',   to_jsonb(m.things),
     'spill',  case when m.found >= public.hall_number('workshopDaily', 12, 0, 100) then '[]'::jsonb else coalesce((
                 select jsonb_agg(jsonb_build_object('n', g.n, 'mat', l.mat) order by g.n)
                 from generate_series(1, round(public.hall_number('workshopSpills', 3, 0, 10))::integer) as g(n)
@@ -379,6 +384,7 @@ begin
          yarn    = w.yarn    - coalesce((v_thing.takes ->> 'yarn')::integer, 0),
          cloth   = w.cloth   - coalesce((v_thing.takes ->> 'cloth')::integer, 0),
          paper   = w.paper   - coalesce((v_thing.takes ->> 'paper')::integer, 0),
+         things = case when p_key = any (w.things) then w.things else w.things || p_key end,
          wand = w.wand or v_thing.sort = 'wand', seq = w.seq + 1, ticket = p_ticket, made = v_answer
    where w.user_id = v_uid;
   return v_answer || jsonb_build_object('workshop', public.workshop_state(v_uid));
