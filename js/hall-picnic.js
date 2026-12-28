@@ -51,7 +51,7 @@
 
   function create(h) {
     const { THREE, world, actors, sound, settings, say } = h, me = actors.me, root = new THREE.Group(), DATA = () => H.workshopData || null;
-    let room = null, turn = 0, mats = [], here = [], job = null, clock = 0, lights = null, owed = false, spoke = 0;       // owed: a lunch has been taken for a mat that never lay there · job: what I am about: { kind: 'open' | 'sit', stage, … }
+    let room = null, turn = 0, mats = [], here = [], job = null, clock = 0, lights = null, owed = false, spoke = 0, high = 0;       // owed: a lunch has been taken for a mat that never lay there · job: what I am about: { kind: 'open' | 'sit', stage, … }
     root.name = 'picnic'; world.scene.add(root); root.userData.still = { kind: 'picnic', of: { all: () => mats.filter(m => m.k > 0.9).map(m => [r2(m.x), r2(m.z), r2(m.yaw), m.n]) } };       // (for photographs: js/hall-backdrop.js)
     const self = () => actors.selfId, personOf = id => (id === self() ? me : actors.peers.get(id) || null), zone = () => (room ? G.zoneOf(room.id) : 0);
     const mine = () => mats.find(m => m.seats.some(s => s && s.id === self())) || null, sits = s => !!s && s.sat;
@@ -220,6 +220,7 @@
         if (m.stage === 'fold') { if (m.k <= 0) drop(m); continue; } if (m.stage === 'spread' && m.k >= 1) { m.stage = 'open'; tell(); } if (!m.sure) continue;
         const any = check(m, dt), coming = !!job && job.m === m; m.empty = any || coming ? 0 : m.empty + dt; if (m.empty > m.grace || now - m.at > P.LONGEST * 1000) { if (m === mine()) say(tr('picnicRolled'), 5); fold(m); continue; } if (any) { m.grace = ALONE; if (m.stage === 'open') { eat(m, now); if (m === mine()) { remark(m); peep(m); } } }
       }
+      const own = mine(), up = own && own.seats.filter(sits).length > 2 ? 0.6 : 0; high += (up - high) * (h.reduced ? 1 : Math.min(1, dt * 1.4));       // (four round a mat are seen from higher up)
       catsHere(); neighbour(dt); lamps();
     }
     function enter(next) { leave(); if (!next || next.kind !== 'garden' || !P.on(settings) || !H.gardenLand || !H.gardenLand.catLand) return; room = next; const d = DATA(); if (d && d.load) Promise.resolve(d.load()).catch(() => {}); if (tryOut) tryOut();
@@ -244,7 +245,7 @@
     return {
       enter, leave, update, open, wants, offer, heard, told, wire, tells, on: id => { const who = id == null ? self() : id; return mats.some(m => m.seats.some(s => sits(s) && s.id === who)); },
       keep: above => { const m = mine(); return m && h.stage.classList.contains('can') ? { x: m.x, y: 0.1, z: m.z, top: above } : null; },
-      get along() { const m = mine(); return m && m.stage === 'open' && me.low && !h.gazing() ? { x: 2 * m.x - me.x, z: 2 * m.z - me.z, gap: 1.8, back: true } : null; },
+      get along() { const m = mine(); return m && m.stage === 'open' && me.low && !h.gazing() ? { x: 2 * m.x - me.x, z: 2 * m.z - me.z, gap: 1.8, back: true, high } : null; },
       get busy() { return !!job || mats.some(m => m.stage !== 'open'); }, get here() { return here; },
       get debug() { return H.isLocal ? { get mats() { return mats; }, get job() { return job; }, placeFor, fits, join, guests, root } : null; },
     };
