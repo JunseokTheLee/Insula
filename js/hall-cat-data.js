@@ -50,6 +50,7 @@
 //                    (here or on the next visit) until then, and kept in this browser so that no question of its own is needed for it
 //   roams(on)        -> { ok, on }     whether it strolls by itself where others may meet it (js/hall-tale-plan.js, updates/0127_neighbours.sql; "Cat.roams" is absent
 //                    without that); on null: only how it is now
+//   back, walked, play   also mats: { feather: 1 }: something for the workshop (js/hall-workshop-plan.js, updates/0128_workshop.sql); {} without. H.workshopData knows it already
 //   days()           the last twelve of what it has been doing, for its card, the newest first; null: not known (yet). An artwork is only its id
 "use strict";
 (function (H) {
@@ -155,7 +156,8 @@
 
   // ---------- caring for it ----------
   const WHY = ['signin', 'off', 'none', 'full', 'mine', 'kind', 'room', 'trust', 'fruits', 'has', 'busy', 'other'];
-  const answer = (reason, d = {}) => ({ ok: !reason, cat: now(), reason: reason || null, trusts: !reason && d.trusts === true, learnt: !reason && plan() && plan().trick(d.learnt) ? d.learnt : null, left: whole(d.left, null), gift: reason ? null : toGift(d.gift), fruits: whole(d.fruits, null) });
+  const answer = (reason, d = {}) => ({ ok: !reason, cat: now(), reason: reason || null, trusts: !reason && d.trusts === true, learnt: !reason && plan() && plan().trick(d.learnt) ? d.learnt : null, left: whole(d.left, null), gift: reason ? null : toGift(d.gift), mats: reason ? {} : toMats(d.mats), fruits: whole(d.fruits, null) });
+  const toMats = d => (H.workshopData ? H.workshopData.mats(d) : {}), stored = (from, d) => { if (H.workshopData) H.workshopData.got(from, d); };
   // may: which option it needs. first(): a reason to refuse without asking, or true: it is done already.
   // again: harmless to hand in twice, so after a lost answer that is how to find out; a word: the refusal that then means the first time has counted.
   function act(fn, args, { may = has, first = () => '', again = false } = {}) {
@@ -166,7 +168,7 @@
       const by = me.id; let r = await ask(fn, args), twice = false; if (r.lost && again) { await pause(1200); if (by === me.id) { r = await ask(fn, args); twice = true; } }
       if (by !== me.id) return answer('error');
       if (!r.data) { if (r.lost) { kept = null; await read(); } return answer(r.off ? 'off' : 'error'); }      // (what has become of it, that at least)
-      const d = r.data; if ('cat' in d) keep(by, toCat(d.cat)); learnGift(by, d);
+      const d = r.data; if ('cat' in d) keep(by, toCat(d.cat)); learnGift(by, d); stored(fn === 'cat_walked' ? 'walk' : 'play', d);
       return answer(d.ok === true || (twice && d.reason === again) ? '' : WHY.includes(d.reason) ? d.reason : 'error', d);
     }).catch(e => { console.error(`${fn} error:`, e); return answer('error'); });
   }
@@ -214,12 +216,12 @@
   const heardOf = () => { try { const v = JSON.parse(localStorage.getItem(NEWS) || 'null'); return !H.mock && v && v.by === me.id ? whole(v.at, null) : null; } catch (e) { return null; } };
   function back() {
     return inLine(async () => {
-      const no = { ok: false, news: [] }; if (await closed(lives)) return no; if (gone && gone.by === me.id) return { ok: true, news: copy(gone.news) };
+      const no = { ok: false, news: [], mats: {} }; if (await closed(lives)) return no; if (gone && gone.by === me.id) return { ok: true, news: copy(gone.news), mats: {} };
       if (!known() && await read()) return no; const cat = known().cat; if (!cat || !cat.mine || !cat.ways) return no;
       const by = me.id, at = heardOf(), args = at ? { p_told: at } : {}; let r = await ask('cat_back', args); if (r.lost) { await pause(1200); if (by === me.id) r = await ask('cat_back', args); }
       if (by !== me.id || !r.data || r.data.ok !== true) return no;
-      gone = { by, news: toDays(r.data.news), days: toDays(r.data.days) }; if (H.taleData) H.taleData.got('back', r.data, await getSiteSettings()); return { ok: true, news: copy(gone.news) };
-    }).catch(e => { console.error('cat_back error:', e); return { ok: false, news: [] }; });
+      gone = { by, news: toDays(r.data.news), days: toDays(r.data.days) }; if (H.taleData) H.taleData.got('back', r.data, await getSiteSettings()); stored('back', r.data); return { ok: true, news: copy(gone.news), mats: toMats(r.data.mats) };
+    }).catch(e => { console.error('cat_back error:', e); return { ok: false, news: [], mats: {} }; });
   }
   function heardNews() { const g = gone; if (!g || g.by !== me.id || !g.news.length) return; const at = g.news[0].at; g.news = []; if (!H.mock) try { localStorage.setItem(NEWS, JSON.stringify({ by: me.id, at })); } catch (e) { /* private mode: it may be told once more */ } }
   function days() { return gone && gone.by === me.id ? copy(gone.days) : null; }
