@@ -2,7 +2,7 @@
 // curator and the one who looks after the cats. The agreement is js/hall-folk-plan.js; where they are and why is
 // js/hall-folk.js. Needs hall-core.js, hall-folk-plan.js, hall-items.js, hall-items2.js, hall-doll.js, hall-actors.js (its toys).
 //
-// Hall.folkBody.create({ THREE, who }) -> body       who: 'saesun' | 'yeobaek' | 'salgu'
+// Hall.folkBody.create({ THREE, who }) -> body, or null if there is no such one (or the doll is of an older release)       who: 'saesun' | 'yeobaek' | 'salgu'
 //   body.root · update(dt) · dispose() · setMotion({ speed, seat }) · lookAt(x, z) · height() · high       as the doll's
 //   body.do(name | null, { at, hand, seat }) -> seconds       one of folkPlan.DOINGS: Infinity, over and over until something else is said, or
 //                    what it takes ('stretch'); 0: it cannot, or there is no such thing. Setting off ends it. Say it standing where
@@ -18,7 +18,7 @@
 // ONE DOLL FOR EVERYBODY, them too: the same body and the same face as any visitor's, and nobody can tell whether it is a he or a she.
 // They are known by what they wear, from behind and from afar: a straw hat with a sprout on it and dungarees; a black beret, a jumper
 // left as white as a margin, a roll of drawings across the back; the hood of a calico cat and a round rucksack with a paw. Those are
-// theirs alone: no visitor can have them. Nothing hangs down below the waist.
+// theirs alone: no visitor can have them. Nothing goes round them below the waist.
 //
 // HOW IT IS MADE. The doll of js/hall-doll.js, which lets this file put more into a pose, frame by frame (its `by`). All that one of
 // them wears is one mesh on the doll's own bones; whatever it holds is one more, on bones of its own, water and falling leaves
@@ -128,6 +128,8 @@
   // ==================== what they hold ====================
   // Parts, each on a bone of its own: [bone, model]. Origin: where the hand is; what is held out of it points along +y.
   const LEAVES = 3, DROPS = 16, WET = 3, RUNS = 6;
+  const STEP = { y: 0.22, z: -0.26 };      // a little stool, in front of it: people so small cannot reach a picture
+  const stool = k => { k.block(0, STEP.y - 0.020, 0, 0.44, 0.040, 0.30, 0.018, 0xd99a58); k.block(0, STEP.y + 0.002, 0, 0.34, 0.012, 0.20, 0.005, 0xf3c98d); for (const x of [-1, 1]) { for (const z of [-1, 1]) k.rod([[x * 0.155, STEP.y - 0.030, z * 0.095], [x * 0.190, 0.008, z * 0.125]], 0.0190, 0xc98445, { along: 1, seg: 8 }); k.rod([[x * 0.174, 0.095, -0.108], [x * 0.174, 0.095, 0.108]], 0.0115, 0xe9b878, { along: 1, seg: 6 }); } };
   const some = (THREE, make) => { const k = T.kit(THREE); make(k); return k.geometry(); };
   const TOOLS = {
     __proto__: null,
@@ -138,21 +140,22 @@
       const half = s => some(THREE, k => { k.group(0, 0, 0, {}, g => { g.puff([[0, 0.055], [s * 0.030, 0.085], [s * 0.022, 0.160], [s * -0.004, 0.215], [s * -0.010, 0.120]].slice()[s > 0 ? 'slice' : 'reverse'](), 0.016, 0xdfe7ee, { rows: 4, edge: 0.6 }); g.rod([[0, 0.060, 0], [-s * 0.020, 0.020, 0], [-s * 0.034, -0.050, 0], [-s * 0.026, -0.085, 0]], 0.0145, 0xf0705f, { along: 9, seg: 8 }); }); });
       return [[0, half(1)], [1, half(-1)], [0, some(THREE, k => k.ball(0, 0.062, 0, 0.015, 0.015, 0.013, 0xffcf57, { seg: 10 }))], ...Array.from({ length: LEAVES }, (_, i) => [2 + i, some(THREE, k => k.leaf(0.062, 0.022, i % 2 ? 0x8fbf55 : 0xa9cf62, { thick: 0.008, seg: 6, rows: 4 }))])];
     },
+    stool(THREE) { return [[0, some(THREE, stool)]]; },
     // something that grew in the wrong place, roots and all
     weed(THREE) { return [[0, some(THREE, k => { for (const [r, L, y] of [[0, 0.150, 0], [0.62, 0.120, 0.4], [-0.62, 0.125, -0.4], [1.10, 0.080, 1.4], [-1.05, 0.082, -1.4]]) k.group(0, 0.005, 0, { rz: r, ry: y }, g => g.leaf(L, 0.022, abs(r) < 0.7 ? 0x9ccb5c : 0x7fb24c, { thick: 0.009, seg: 6, rows: 5, bend: 0.12 })); k.ball(0, 0.158, 0, 0.020, 0.018, 0.020, 0xffd76e, { seg: 9 }); for (const [x, z] of [[-0.022, 0.006], [0.004, -0.010], [0.024, 0.008]]) k.rod([[0, 0, 0], [x * 0.7, -0.040, z], [x * 1.3, -0.082, z * 2]], 0.0060, 0xd9b48a, { along: 4, seg: 5 }); k.ball(0, -0.022, 0, 0.026, 0.020, 0.024, 0x9a6a48, { seg: 9 }); })]]; },
     duster(THREE) { return [[0, some(THREE, k => { k.rod([[0, -0.060, 0], [0, 0.130, 0]], 0.0115, 0xb77846, { along: 2, seg: 8 }); k.ball(0, 0.135, 0, 0.019, 0.017, 0.019, 0xffcf57, { seg: 10 }); k.rod([[0, -0.060, 0], [0, -0.078, 0]], 0.016, 0xffcf57, { along: 1, seg: 8 }); })],
-      [1, some(THREE, k => { for (let j = 0; j < 3; j++) for (let i = 0; i < 7; i++) { const a = (i + j * 0.5) / 7 * TAU; k.group(0, 0.02 + j * 0.045, 0, { ry: a }, g => g.group(0, 0, 0, { rx: 0.62 - j * 0.20 }, l => l.leaf(0.135, 0.030, [0xc9b6ee, 0xe2d5fa, 0xfff6ee][j], { thick: 0.014, seg: 6, rows: 5 }))); } k.ball(0, 0.075, 0, 0.040, 0.070, 0.040, 0xd9caf6, { seg: 12 }); })]]; },
+      [1, some(THREE, k => { for (let j = 0; j < 3; j++) for (let i = 0; i < 7; i++) { const a = (i + j * 0.5) / 7 * TAU; k.group(0, 0.02 + j * 0.045, 0, { ry: a }, g => g.group(0, 0, 0, { rx: 0.62 - j * 0.20 }, l => l.leaf(0.135, 0.030, [0xc9b6ee, 0xe2d5fa, 0xfff6ee][j], { thick: 0.014, seg: 6, rows: 5 }))); } k.ball(0, 0.075, 0, 0.040, 0.070, 0.040, 0xd9caf6, { seg: 12 }); })], [2, some(THREE, stool)]]; },
     // an open book, seen by whoever writes in it (its pages toward +z, up is +y), and a pencil, its point at the origin
     book(THREE) { return [[0, some(THREE, k => { for (const s of [-1, 1]) k.group(s * 0.058, 0, 0, { ry: -s * 0.16 }, g => { g.block(0, 0, -0.006, 0.122, 0.156, 0.012, 0.006, 0xe0705c); g.block(0, 0, 0.006, 0.108, 0.142, 0.014, 0.005, 0xfffaf0); for (let i = 0; i < 5; i++) g.add(new THREE.BoxGeometry(i === 4 && s > 0 ? 0.040 : 0.080, 0.004, 0.002), 0xb9b2c4, i === 4 && s > 0 ? -0.020 : 0, 0.044 - i * 0.021, 0.0135); }); })],
       [1, some(THREE, k => { k.rod([[0, 0.030, 0], [0, 0.165, 0]], 0.0100, 0xffcf57, { along: 1, seg: 7 }); k.rod([[0, 0.006, 0], [0, 0.030, 0]], t => lerp(0.0035, 0.0098, t), 0xffe6c4, { along: 2, seg: 7 }); k.ball(0, 0.004, 0, 0.0045, 0.007, 0.0045, 0x4b4a5e, { seg: 6 }); k.rod([[0, 0.165, 0], [0, 0.184, 0]], 0.0112, 0xf58f9a, { along: 1, seg: 7 }); })]]; },
     // the rod with feathers of js/hall-actors.js; there it points down
     feather(THREE) { const g = H.catToys.model(THREE, 'feather'), c = g.attributes.color, n = new THREE.BufferGeometry(), rgb = new Float32Array(c.count * 3); for (let i = 0; i < c.count; i++) rgb.set([c.getX(i), c.getY(i), c.getZ(i)], i * 3); for (const a of ['position', 'normal']) n.setAttribute(a, g.attributes[a].clone()); n.setAttribute('color', new THREE.BufferAttribute(rgb, 3)); n.setIndex(g.index.clone()); n.rotateX(PI); return [[0, n]]; },
     // its bristles toward -y; and the hair that stays in them
-    brush(THREE) { return [[0, some(THREE, k => { k.puff(T.ngon(20, a => [cos(a) * 0.080, sin(a) * 0.036]), 0.026, 0x9fdcc6, { rows: 5, edge: 0.7, }); })].map(([b, g]) => [b, g.rotateX(PI / 2)])[0], [0, some(THREE, k => { for (let i = 0; i < 15; i++) { const x = (i % 5 - 2) * 0.026, z = (floor(i / 5) - 1) * 0.017; k.add(new THREE.CylinderGeometry(0.0042, 0.0036, 0.030, 5), 0xfffaf1, x, -0.024, z); } k.rod([[0.070, 0.004, 0], [0.130, 0.012, 0], [0.175, 0.010, 0]], 0.0125, 0x7cc7ae, { along: 5, seg: 8 }); })], [1, some(THREE, k => k.fluff(0, 0, 0, 0.034, 0xf5d3a4, { seg: 10, rows: 7, amp: 0.20, squash: 0.62 }))]]; },
+    brush(THREE) { return [[0, some(THREE, k => k.puff(T.ngon(20, a => [cos(a) * 0.080, sin(a) * 0.036]), 0.026, 0x9fdcc6, { rows: 5, edge: 0.7 })).rotateX(PI / 2)], [0, some(THREE, k => { for (let i = 0; i < 15; i++) { const x = (i % 5 - 2) * 0.026, z = (floor(i / 5) - 1) * 0.017; k.add(new THREE.CylinderGeometry(0.0042, 0.0036, 0.030, 5), 0xfffaf1, x, -0.024, z); } k.rod([[0.070, 0.004, 0], [0.130, 0.012, 0], [0.175, 0.010, 0]], 0.0125, 0x7cc7ae, { along: 5, seg: 8 }); })], [1, some(THREE, k => k.fluff(0, 0, 0, 0.034, 0xf5d3a4, { seg: 10, rows: 7, amp: 0.20, squash: 0.62 }))]]; },
     // a leaf as large as an umbrella, held by its stalk; the rain runs off it
     leaf(THREE) { return [[0, some(THREE, k => {
-      k.rod([[0, -0.070, 0], [0.004, 0.120, 0], [0, 0.300, 0.004]], t => lerp(0.0125, 0.0095, t), 0x7fae4c, { along: 8, seg: 7 });
-      const R = a => 0.330 * (1 + 0.055 * cos(a) - 0.40 * Math.exp(-((T.away(a + PI) / 0.20) ** 2))) * (1 + 0.020 * cos(a * 9)), f = (q, a, up) => [sin(a) * R(a) * q, 0.318 - 0.120 * q ** 2.2 + 0.010 * cos(a * 9) * q + up, -cos(a) * R(a) * q];
+      k.rod([[0, -0.070, 0], [0.004, 0.080, 0], [0, 0.205, 0.004]], t => lerp(0.0125, 0.0095, t), 0x7fae4c, { along: 8, seg: 7 });
+      const R = a => 0.300 * (1 + 0.055 * cos(a) - 0.40 * Math.exp(-((T.away(a + PI) / 0.20) ** 2))) * (1 + 0.020 * cos(a * 9)), f = (q, a, up) => [sin(a) * R(a) * q, 0.222 - 0.100 * q ** 2.2 + 0.010 * cos(a * 9) * q + up, -cos(a) * R(a) * q];
       const vein = a => 0.5 + 0.5 * cos(a * 9);
       k.surf(54, 7, (u, v) => f(1 - v, u * TAU, 0.006), null, { loop: true, tint: (u, v) => T.mix(0x6fae4d, 0xa7d36c, clamp(0.25 + 0.75 * vein(u * TAU) ** 6 + 0.25 * (1 - v), 0, 1)) }); k.surf(54, 7, (u, v) => f(1 - v, u * TAU, -0.004), 0x9ccb74, { loop: true, flip: true });
     })], ...Array.from({ length: RUNS }, (_, i) => [1 + i, some(THREE, k => k.ball(0, 0, 0, 0.012, 0.017, 0.012, 0xbfe6fa, { seg: 8 }))])]; },
@@ -181,7 +184,7 @@
   // seen from the doll, whatever the body does. put(c): the tool, once the hands are where they are: c.hand(±1), c.tb its bones.
   const LIVELY = { saesun: 1.15, yeobaek: 0.7, salgu: 1.2 };
   // T: seconds a round takes. at: where to look for it if nobody said. kneel: on its knees meanwhile. eyes: false: they go their own way
-  Object.assign(STAND, { water: 0.78, prune: 0.66, weed: 0.50, whisper: 0.60, view: 1.35, straighten: 0.52, dust: 0.66, toy: 0.95, brush: 0.56, leaf: 0.60 });
+  Object.assign(STAND, { water: 0.78, prune: 0.66, weed: 0.50, whisper: 0.60, view: 1.35, straighten: 0.82, dust: 0.90, toy: 0.95, brush: 0.56, leaf: 0.60 });
   Object.assign(DO, {
     // Up with the can, a long drink, and a look at how it likes that.
     water: { T: 7.6, tool: 'can', at: [0, 0.2, -0.78], pose(c) {
@@ -204,9 +207,9 @@
     prune: { T: 7.2, tool: 'shears', at: [0, 0.45, -0.66], pose(c) {
       const { P, k, u } = c, i = min(2, floor(u / 1.15)), q = u - i * 1.15, back = hill(u, 3.7, 4.4, 6.2, 7.0), work = 1 - back, spot = [[0.13, 0.08], [-0.07, 0.15], [0.05, -0.05]], from = spot[max(0, i - 1)], to = spot[i], m = i && u < 3.5 ? part(q, 0, 0.35) : 1;
       const y = clamp(c.at.y, 0.18, 0.80), low = clamp((0.62 - y) / 0.5, 0, 1); c.snip = u < 3.45 ? max(0, sin(clamp((q - 0.30) / 0.72, 0, 1) * TAU * 2)) : 0; c.cut = i;
-      const x = lerp(from[0], to[0], m), h = lerp(from[1], to[1], m); c.R(k * work, 0.16 + x * 0.6, clamp(y + h + 0.10, 0.24, 0.78), -0.41 + 0.05 * low); c.L(k * work, -0.17, clamp(y + 0.06, 0.24, 0.62), -0.40); c.R(k * back, 0.300, 0.420, -0.170); c.L(k * back, -0.330, 0.345, -0.060); c.elbows(k * back, 0.10, 0.02, 0.04);
+      const again = part(u, 4.8, 5.6), x = lerp(lerp(from[0], to[0], m), spot[0][0], again), h = lerp(lerp(from[1], to[1], m), spot[0][1], again); c.R(k * work, 0.16 + x * 0.6, clamp(y + h + 0.10, 0.24, 0.78), -0.41 + 0.05 * low); c.L(k * work, -0.17, clamp(y + 0.06, 0.24, 0.62), -0.40); c.R(k * back, 0.300, 0.420, -0.170); c.L(k * back, -0.330, 0.345, -0.060); c.elbows(k * back, 0.10, 0.02, 0.04);
       P.lean += (0.10 + 0.24 * low) * work * k - 0.07 * back * k; P.tall -= 0.05 * low * work * k; P.bow += (0.12 + 0.14 * low) * work * k; c.step(0.135 * back); const side = c.n % 2 ? 1 : -1;
-      P.tilt += (0.12 * wave(u, 1.4) * work + 0.24 * side * hill(u, 4.2, 4.6, 5.1, 5.5) - 0.18 * side * hill(u, 5.1, 5.5, 5.8, 6.2)) * k; P.bow += 0.20 * hill(u, 5.75, 6.0, 6.05, 6.35) * k; P.wag += 1.4 * back * k; P.roll += 0.03 * c.snip * k;
+      P.tilt += (0.12 * wave(u, TAU / 3.6) * work + 0.24 * side * hill(u, 4.2, 4.6, 5.1, 5.5) - 0.18 * side * hill(u, 5.1, 5.5, 5.8, 6.2)) * k; P.bow += 0.20 * hill(u, 5.75, 6.0, 6.05, 6.35) * k; P.wag += 1.4 * back * k; P.roll += 0.03 * c.snip * k;
     }, put(c) {
       const b = c.tb, h = c.hand(1), to = c.w.set(c.at.x * 0.5 + 0.02, h.y + 0.02 - 0.10 * (1 - smooth(c.k)), h.z - 0.3).sub(h).normalize(), open = 0.10 + 0.36 * c.snip;
       for (const [i, s] of [[0, 1], [1, -1]]) { b[i].position.copy(h); b[i].quaternion.setFromUnitVectors(c.UP, to).multiply(c.turn(0, 0, 1, -s * open / 2)); }
@@ -221,7 +224,7 @@
       c.R(k * hold, 0.085, 0.460 + 0.20 * pop, -0.420); c.L(k * hold, -0.090 + 0.03 * sin(u * 3.2) * part(u, 4.2, 4.6), 0.500 + 0.22 * pop, -0.400 - 0.02 * pop); c.grab(1, k * lay, 0.40, 0.100, -0.24); c.grab(-1, k * pat, 0.02, 0.085 + 0.05 * tap, -0.47); c.grab(1, k * pat, 0.12, 0.085 + 0.05 * (pat - tap), -0.47);
       P.lean += (0.30 * down - 0.22 * tug - 0.20 * pop + 0.16 * pat) * k; P.bow += (0.20 * down - 0.05 * tug - 0.16 * pop + 0.24 * hold * part(u, 3.3, 3.8) + 0.18 * lay + 0.16 * pat) * k; P.tilt += (0.24 * hill(u, 3.6, 4.1, 4.9, 5.4) - 0.22 * hill(u, 4.9, 5.4, 6.0, 6.4)) * k; P.turn -= 0.42 * lay * k; P.look += 0.34 * lay * k; P.y += 0.030 * pop * SMALL * k; P.roll += 0.02 * wave(u, 30) * tug * k; P.wag += (0.6 + 2 * pop) * k;
       if (u > 4.0 && u < 4.35) P.shut = max(P.shut, 1.4 * hill(u, 4.0, 4.08, 4.2, 4.33) * k);
-    }, put(c) { const b = c.tb[0], h = c.hand(1); b.position.copy(h); b.position.y += 0.035; b.rotation.set(-0.15, c.u * 0.0, -0.9 * c.lies + 0.10 * wave(c.u, 5) * (1 - c.lies)); b.scale.setScalar(c.got * (1 - part(c.u, 7.05, 7.35)) * part(c.u, 2.66, 2.78) || 1e-4); } },
+    }, put(c) { const b = c.tb[0], h = c.hand(1); b.position.copy(h); b.position.y += 0.050; b.rotation.set(-0.15, 0, -0.9 * c.lies + 0.10 * wave(c.u, 5) * (1 - c.lies)); b.scale.setScalar(1.45 * c.got * (1 - part(c.u, 7.05, 7.35)) * part(c.u, 2.66, 2.78) || 1e-4); } },
     // A secret, behind its hand; then what the plant says to that.
     whisper: { T: 8.4, at: [0, 0.35, -0.60], pose(c) {
       const { P, k, u } = c, s = c.n % 2 ? -1 : 1, y = clamp(c.at.y, 0.10, 1.0), low = clamp((0.80 - y) / 0.6, 0, 1), here = hill(u, 0, 0.9, 7.6, 8.4), talk = hill(u, 0.8, 1.1, 3.7, 4.0) * (0.55 + 0.45 * max(0, sin(u * 2.1))), ear = hill(u, 4.0, 4.6, 6.3, 6.8), joy = hill(u, 6.5, 6.8, 7.3, 7.7), nod = abs(sin(u * 6.4)) * talk, near = s > 0 ? c.R : c.L, far = s > 0 ? c.L : c.R;
@@ -243,28 +246,28 @@
       c.R(k * chin, 0.080, 0.600 + 0.008 * wave(u, 3), -0.395); P.erx += 0.20 * k * chin; P.ery -= 0.10 * k * chin; c.L(k * chin, -0.020, 0.420, -0.345); P.elx -= 0.16 * k * chin; c.both(k * near, 0.115, 0.330, 0.200); c.elbows(k * near, 0.20, 0.02, 0.05);
       P.lean += (0.24 * near - 0.05 * back) * k; P.hz -= 0.040 * near * k; P.bow -= (0.16 - 0.05 * near) * k; P.bow += 0.26 * nod * k; P.look += (0.16 * sin((u - 2.6) * 1.9) * near) * k; P.tilt += (0.16 * s * (1 - near)) * k; c.step(-0.10 * near + 0.16 * back); P.wag += 0.7 * near * k;
     } },
-    // Both hands to the frame. A hair to the left. A hair back. So.
-    straighten: { T: 8.0, at: [0, 1.45, -0.52], pose(c) {
-      const { P, k, u } = c, up = hill(u, 0.1, 0.8, 4.0, 4.6), back = hill(u, 4.4, 5.1, 7.2, 8.0), left = part(u, 1.2, 1.9) - 0.6 * part(u, 2.7, 3.2), s = c.n % 2 ? -1 : 1, d = 0.050 * left * s, w = clamp((c.w0 || 0.62) / 2, 0.16, 0.30), y = clamp(c.at.y - (c.h0 || 0.7) * 0.32, 0.55, 1.10), z = c.at.z + 0.03;
-      c.grab(-1, k * up, c.at.x - w + d, y + 0.5 * d, z); c.grab(1, k * up, c.at.x + w + d, y - 0.5 * d, z); P.y += 0.040 * up * k; P.fla -= 0.50 * up * k; P.fra -= 0.50 * up * k; P.fly += 0.036 * up * k; P.fry += 0.036 * up * k;
-      P.x += 0.5 * d * up * k; P.roll -= 0.9 * d * up * k; P.bow -= (0.20 * up + 0.10 * back) * k; P.tilt += (0.20 * s * hill(u, 1.9, 2.2, 2.5, 2.8) - 0.14 * s * hill(u, 5.0, 5.4, 5.7, 6.1)) * k; P.lean += 0.06 * up * k; c.step(0.170 * back); P.bow += (0.30 * hill(u, 6.1, 6.35, 6.4, 6.75)) * k; P.wag += back * k;
+    // Up on its stool; both hands to the frame. A hair to the left. A hair back. So. And down again, to see it from there.
+    straighten: { T: 9.6, tool: 'stool', at: [0, 1.45, -0.82], pose(c) {
+      c.climb(c.u, 0.15, 0.65, 5.3, 5.8); const { P, k, u } = c, up = hill(u, 0.8, 1.4, 4.7, 5.2), back = hill(u, 5.7, 6.2, 8.7, 9.4), left = part(u, 1.8, 2.5) - 0.6 * part(u, 3.3, 3.8), s = c.n % 2 ? -1 : 1, d = 0.050 * left * s, w = clamp((c.w0 || 0.62) / 2, 0.20, 0.33), y = clamp(c.at.y - (c.h0 || 0.7) * 0.36, 0.70, 1.17), z = c.at.z + 0.03;
+      c.grab(-1, k * up, c.at.x - w + d, y + 0.5 * d, z); c.grab(1, k * up, c.at.x + w + d, y - 0.5 * d, z); c.toes(0.040 * up);
+      P.x += 0.5 * d * up * k; P.roll -= 0.9 * d * up * k; P.bow -= (0.13 * up + 0.12 * back) * k; P.tilt += (0.20 * s * hill(u, 2.5, 2.8, 3.1, 3.4) - 0.16 * s * hill(u, 6.3, 6.7, 7.0, 7.4)) * k; P.lean += 0.05 * up * k; P.bow += (0.30 * hill(u, 7.5, 7.75, 7.8, 8.15)) * k; P.wag += back * k; c.step(0.13 * back);
       c.both(k * back, 0.115, 0.335, 0.205); c.elbows(k * back, 0.20, 0.02, 0.05);
-    } },
-    // Along the frame in little flicks, never on the picture; then it shakes the dust out, looking the other way.
-    dust: { T: 8.6, tool: 'duster', at: [0, 1.45, -0.66], pose(c) {
-      const { P, k, u } = c, w = clamp((c.w0 || 0.7) / 2, 0.2, 0.42), low = max(0.86, c.at.y - (c.h0 || 0.8) / 2 - 0.02), on = hill(u, 0, 0.6, 5.2, 5.8), along = part(u, 0.6, 3.6), rise = part(u, 3.7, 5.0), flick = wave(u, 13) * on, shake = hill(u, 5.7, 6.2, 7.7, 8.4), rattle = wave(u, 24) * hill(u, 6.2, 6.4, 7.3, 7.6), s = c.n % 2 ? -1 : 1;
-      const x = c.at.x + s * lerp(-w, w, along) + 0.030 * flick, y = lerp(low, low + 0.30, rise) + 0.014 * abs(flick); c.tip = [x, y, c.at.z + 0.05]; const sx = 0.23, dx = x - sx, dy = y - 0.62, dz = c.at.z + 0.28, l = hypot(dx, dy, dz) || 1, r = max(0.26, l - 0.24);
-      c.grab(1, k * on, sx + dx / l * r, 0.62 + dy / l * r, dz / l * r); c.R(k * shake, 0.470, 0.400 + 0.022 * rattle, -0.120); c.L(k * on, -0.300, 0.395, 0.100); P.elx -= 0.10 * on * k; c.on = on; c.away = shake; c.rattle = rattle; c.flick = flick;
-      P.y += 0.030 * on * k; P.fly += 0.026 * on * k; P.fry += 0.026 * on * k; P.fla -= 0.36 * on * k; P.fra -= 0.36 * on * k; P.turn -= 0.20 * s * lerp(-1, 1, along) * on * k; P.bow -= 0.16 * on * k; P.roll += (0.016 * flick + 0.05 * shake) * k; P.look += (0.62 * shake) * k; P.bow += 0.05 * shake * k; P.shut = max(P.shut, 1.5 * hill(u, 6.2, 6.35, 7.2, 7.4) * k); P.wag += 0.8 * on * k;
+    }, put(c) { c.stand(c.tb[0]); } },
+    // Along the frame in little flicks, never on the picture; then it gets down and shakes the dust out, looking the other way.
+    dust: { T: 10, tool: 'duster', at: [0, 1.45, -0.90], pose(c) {
+      const { P, k, u } = c; c.climb(u, 0.15, 0.65, 6.1, 6.6); const w = clamp((c.w0 || 0.7) / 2, 0.2, 0.40), low = clamp(c.at.y - (c.h0 || 0.8) / 2 - 0.02, 0.95, 1.22), on = hill(u, 0.6, 1.2, 5.6, 6.1), along = part(u, 1.2, 4.0), rise = part(u, 4.1, 5.4), flick = wave(u, 13) * on, shake = hill(u, 6.6, 7.1, 8.8, 9.6), rattle = wave(u, 24) * hill(u, 7.1, 7.3, 8.3, 8.6), s = c.n % 2 ? -1 : 1;
+      const x = c.at.x + s * lerp(-w, w, along) + 0.030 * flick, y = lerp(low, low + 0.26, rise) + 0.014 * abs(flick); c.tip = [x, y, c.at.z + 0.05]; const sx = 0.23, sy = 0.62 + STEP.y, dx = x - sx, dy = y - sy, dz = c.at.z + 0.06 - STEP.z, len = hypot(dx, dy, dz) || 1, r = clamp(len - 0.31, 0.22, 0.58);
+      c.grab(1, k * on, sx + dx / len * r, sy + dy / len * r, STEP.z + dz / len * r); c.R(k * shake, 0.470, 0.400 + 0.022 * rattle, -0.120); c.L(k * on, -0.300, 0.395, 0.100); P.elx -= 0.10 * on * k; c.away = 1 - on; c.rattle = rattle; c.flick = flick;
+      c.toes(0.030 * on); P.turn -= 0.16 * s * lerp(-1, 1, along) * on * k; P.bow -= 0.12 * on * k; P.roll += (0.016 * flick + 0.05 * shake) * k; P.look += (0.62 * shake) * k; P.bow += 0.05 * shake * k; P.shut = max(P.shut, 1.5 * hill(u, 7.1, 7.25, 8.2, 8.4) * k); P.wag += 0.8 * on * k; c.step(0.13 * shake);
     }, put(c) {
-      const h = c.hand(1), b = c.tb, to = c.w.set(...c.tip).sub(h), long = to.length(); to.normalize(); const side = c.v.set(0.45 + 0.10 * c.rattle, -0.88, -0.15).normalize(); to.lerp(side, smooth(c.away)).normalize(); void long;
+      const h = c.hand(1), b = c.tb, to = c.w.set(...c.tip).sub(h).normalize(), side = c.v.set(0.45 + 0.10 * c.rattle, -0.88, -0.15).normalize(); to.lerp(side, smooth(c.away)).normalize(); c.stand(b[2]);
       b[0].position.copy(h); b[0].quaternion.setFromUnitVectors(c.UP, to); b[1].position.copy(h).addScaledVector(to, 0.14); b[1].quaternion.copy(b[0].quaternion).multiply(c.turn(0, 0, 1, -0.16 * c.flick * (1 - c.away) + 0.22 * c.rattle));
     } },
     // It writes, looks up, thinks with the pencil at its cheek, and writes on.
     note: { T: 9.6, tool: 'book', eyes: false, pose(c) {
-      const { P, k, u } = c, up = hill(u, 3.2, 3.7, 5.0, 5.5), chin = hill(u, 5.0, 5.5, 6.5, 6.9), write = 1 - max(up, chin), dot = hill(u, 9.0, 9.1, 9.12, 9.3), line = (u * 0.75) % 1; c.write = write; c.chin = chin; c.up = up;
-      c.L(k, -0.135, 0.455, -0.355); P.elx -= 0.08 * k; c.R(k * write, 0.010 + 0.085 * line + 0.006 * sin(u * 31), 0.555 - 0.012 * floor(u * 0.75 % 4) + 0.006 * sin(u * 23) - 0.02 * dot, -0.420); c.R(k * up, 0.150, 0.480, -0.360); c.R(k * chin, 0.200, 0.650, -0.385); P.erx += 0.12 * k;
-      P.bow += (0.27 * write - 0.17 * up + 0.05 * chin + 0.10 * dot) * k; P.look += 0.10 * sin(u * 1.7) * up * k; P.tilt += (0.05 * write - 0.17 * chin) * (c.n % 2 ? -1 : 1) * k; P.roll += 0.010 * wave(u, 11) * write * k; P.lean += 0.03 * write * k;
+      const { P, k, u } = c, up = hill(u, 3.2, 3.7, 5.0, 5.5), chin = hill(u, 5.0, 5.5, 6.5, 6.9), write = 1 - max(up, chin), dot = hill(u, 9.0, 9.1, 9.12, 9.3), row = (u / 1.2) % 1, line = row < 0.86 ? row / 0.86 : 1 - smooth((row - 0.86) / 0.14); c.write = write; c.chin = chin; c.up = up;
+      c.L(k, -0.135, 0.455, -0.355); P.elx -= 0.08 * k; c.R(k * write, 0.010 + 0.085 * line + 0.006 * sin(u * 31), 0.545 + 0.006 * sin(u * 23) - 0.02 * dot, -0.420); c.R(k * up, 0.150, 0.480, -0.360); c.R(k * chin, 0.200, 0.650, -0.385); P.erx += 0.12 * k;
+      P.bow += (0.27 * write - 0.17 * up + 0.05 * chin + 0.10 * dot) * k; P.look += 0.10 * sin(u * 1.7) * up * k; P.tilt += (0.05 * write - 0.17 * chin) * k; P.roll += 0.010 * wave(u, 11) * write * k; P.lean += 0.03 * write * k;
     }, put(c) {
       const b = c.tb, l = c.hand(-1), r = c.hand(1); b[0].position.set(l.x + 0.110, l.y + 0.055, l.z - 0.045); b[0].rotation.set(-0.78 - c.P.lean, 0, 0.04); b[0].scale.setScalar(1.12);
       // its point on the page while it writes
@@ -293,21 +296,21 @@
       const { P, k, u } = c, stroke = hill(u, 0, 0.4, 6.2, 6.6), q = (u / 1.5) % 1, go = smooth(min(1, q / 0.68)), up = q > 0.68 ? sin(PI * (q - 0.68) / 0.32) : 0, x = lerp(-0.13, 0.15, q > 0.68 ? 1 - smooth((q - 0.68) / 0.32) : go), look = hill(u, 6.3, 6.9, 8.2, 8.9);
       const h = c.palm; c.grab(1, k * stroke, (h ? h.x : c.at.x) + x, (h ? h.y : c.at.y + 0.02) + 0.045 + 0.07 * up, h ? h.z : c.at.z); c.R(k * look, 0.120, 0.520, -0.430); c.L(k * (1 - look), -0.185, 0.270, -0.350); c.L(k * look, -0.075, 0.500 + 0.03 * wave(u, 12) * look, -0.410); c.look = look; c.hair = part(u, 1, 6);
       P.lean += (0.15 * stroke + 0.02) * k; P.bow += (0.17 + 0.05 * look) * k; P.turn -= 0.40 * x * stroke * k; P.tilt += (0.07 * wave(u, 2.1) * stroke + 0.19 * look) * k; P.wag += (1.1 + look) * k;
-    }, put(c) { const b = c.tb, h = c.hand(1); b[0].position.copy(h); b[0].position.y -= 0.045 * (1 - c.look); b[0].rotation.set(1.15 * c.look, PI * 0.06, 0.10 * c.look, 'YXZ'); b[1].position.set(0, -0.034, 0).applyEuler(b[0].rotation).add(b[0].position); b[1].scale.setScalar(max(1e-3, c.hair * (0.55 + 0.45 * c.look) * (1 - part(c.u, 8.3, 8.8)))); } },
+    }, put(c) { const b = c.tb, h = c.hand(1); b[0].position.copy(h); b[0].position.y -= 0.045 * (1 - c.look); b[0].rotation.set(1.15 * c.look, PI * 0.06, 0.10 * c.look, 'YXZ'); b[0].scale.setScalar(1.25); b[1].position.set(0, -0.034, 0).applyEuler(b[0].rotation).add(b[0].position); b[1].scale.setScalar(max(1e-3, c.hair * (0.55 + 0.45 * c.look) * (1 - part(c.u, 8.3, 8.8)))); } },
     // The cat is dry. That is what counts.
     leaf: { T: 6.8, tool: 'leaf', kneel: true, at: [0, 0.12, -0.60], pose(c) {
       const { P, k, u } = c, cold = hill(u, 1.8, 2.1, 2.9, 3.2), shiver = sin(u * 38) * cold * (CALM ? 0 : 1), sky = hill(u, 3.4, 3.9, 4.9, 5.4), s = c.n % 2 ? -1 : 1;
-      c.R(k, 0.185, 0.400 + 0.012 * wave(u, 2.4), -0.440); c.L(k * (1 - cold), -0.165, 0.275, -0.330); c.L(k * cold, 0.055, 0.430, -0.330); P.elx -= 0.16 * k * cold;
-      P.bow += (0.17 - 0.44 * sky + 0.08 * cold) * k; P.lean += 0.09 * k; P.tall -= 0.030 * cold * k; P.roll += 0.020 * shiver * k; P.tilt += (0.10 * s * (1 - sky) + 0.03 * shiver) * k; P.look -= 0.14 * k * (1 - sky); P.shut = max(P.shut, 1.5 * (hill(u, 2.0, 2.1, 2.7, 2.85) + hill(u, 4.2, 4.27, 4.4, 4.5)) * k); P.wag += 0.9 * k;
+      c.R(k, 0.185, 0.355 + 0.012 * wave(u, 2.4), -0.480); c.L(k * (1 - cold), -0.165, 0.275, -0.330); c.L(k * cold, 0.055, 0.430, -0.330); P.elx -= 0.16 * k * cold;
+      P.bow += (0.17 - 0.44 * sky + 0.08 * cold) * k; P.lean += 0.09 * k; P.tall -= 0.030 * cold * k; P.roll += 0.020 * shiver * k; P.tilt += (0.10 * s * hill(u, 0, 0.7, 6.0, 6.8) * (1 - sky) + 0.03 * shiver) * k; P.look -= 0.14 * k * (1 - sky); P.shut = max(P.shut, 1.5 * (hill(u, 2.0, 2.1, 2.7, 2.85) + hill(u, 4.2, 4.27, 4.4, 4.5)) * k); P.wag += 0.9 * k;
     }, put(c) {
       const b = c.tb, h = c.hand(1), to = c.w.set(clamp(c.at.x, -0.2, 0.2) - h.x * 0.55, 0.62, clamp(c.at.z, -0.75, -0.5) - h.z).normalize(); b[0].position.copy(h); b[0].quaternion.setFromUnitVectors(c.UP, to);
-      for (let i = 0; i < RUNS; i++) { const q = (c.t / 1.15 + i * 0.37) % 1, a = i / RUNS * TAU + 0.4, hang = min(1, q / 0.45), fall = max(0, (q - 0.45) / 0.55), p = c.v.set(sin(a) * 0.335, 0.195 - 0.012 * hang, -cos(a) * 0.335).applyQuaternion(b[0].quaternion).add(h); p.y = lerp(p.y, c.floor + 0.01, fall * fall); b[1 + i].position.copy(p); b[1 + i].scale.setScalar(fall > 0.97 ? 1e-3 : hang * c.k + 1e-3); }
+      for (let i = 0; i < RUNS; i++) { const q = (c.t / 1.15 + i * 0.37) % 1, a = i / RUNS * TAU + 0.4, hang = min(1, q / 0.45), fall = max(0, (q - 0.45) / 0.55), p = c.v.set(sin(a) * 0.305, 0.118 - 0.012 * hang, -cos(a) * 0.305).applyQuaternion(b[0].quaternion).add(h); p.y = lerp(p.y, c.floor + 0.01, fall * fall); b[1 + i].position.copy(p); b[1 + i].scale.setScalar(fall > 0.97 ? 1e-3 : hang * c.k + 1e-3); }
     } },
     // Again from the beginning: that one was the same as before. Or was it?
     count: { T: 9.2, eyes: false, pose(c) {
-      const { P, k, u } = c, on = hill(u, 0, 0.5, 5.0, 5.4), i = floor(u / 0.8), q = (u / 0.8) % 1, tap = on * hill(q, 0.15, 0.40, 0.48, 0.80), muddle = hill(u, 5.0, 5.5, 7.3, 7.8), shake = wave(u, 13) * hill(u, 7.7, 8.0, 8.7, 9.1), scratch = sin(u * 16) * hill(u, 5.7, 6.0, 7.0, 7.3);
-      c.L(k * on, -0.130, 0.560, -0.420); P.elx -= 0.10 * on * k; c.R(k * on, 0.055 - 0.018 * (i % 3) - 0.045 * tap, 0.610 + 0.060 * (1 - tap), -0.475 + 0.02 * tap); P.erx += 0.10 * on * k; c.R(k * muddle, 0.350 + 0.015 * scratch * SMALL, 0.965 + 0.014 * scratch * SMALL, -0.060); P.erx += 0.10 * k * muddle; c.L(k * muddle, -0.330, 0.375, -0.040);
-      P.bow += (0.10 * on + 0.16 * tap - 0.05 * muddle) * k; P.look += (0.34 * sin(i * 2.4 + 0.8) * on * (1 - tap) + 0.20 * shake) * k; P.tilt += (0.27 * muddle) * k; P.tall += 0.018 * tap * k; P.roll += 0.04 * muddle * k; P.wag += (0.8 * on) * k;
+      const { P, k, u } = c, on = hill(u, 0, 0.5, 5.0, 5.4), i = floor(u / 0.8), q = (u / 0.8) % 1, over = smooth(q / 0.35), at = f => lerp(f(max(0, i - 1)), f(i), over), tap = on * hill(q, 0.15, 0.40, 0.48, 0.80), muddle = hill(u, 5.0, 5.5, 7.3, 7.8), shake = wave(u, 13) * hill(u, 7.7, 8.0, 8.7, 9.1), scratch = sin(u * 16) * hill(u, 5.7, 6.0, 7.0, 7.3);
+      c.L(k * on, -0.130, 0.560, -0.420); P.elx -= 0.10 * on * k; c.R(k * on, 0.055 - 0.018 * at(n => n % 3) - 0.045 * tap, 0.610 + 0.060 * (1 - tap), -0.475 + 0.02 * tap); P.erx += 0.10 * on * k; c.R(k * muddle, 0.350 + 0.015 * scratch * SMALL, 0.965 + 0.014 * scratch * SMALL, -0.060); P.erx += 0.10 * k * muddle; c.L(k * muddle, -0.330, 0.375, -0.040);
+      P.bow += (0.10 * on + 0.16 * tap - 0.05 * muddle) * k; P.look += (0.34 * at(n => sin(n * 2.4 + 0.8)) * on * (1 - 0.6 * tap) + 0.20 * shake) * k; P.tilt += (0.27 * muddle) * k; P.tall += 0.018 * tap * k; P.roll += 0.04 * muddle * k; P.wag += (0.8 * on) * k;
     } },
     sit: { T: 10, eyes: false, sits: true, pose(c) {
       const { P, k, u, who } = c, look = sin(u * TAU / 10), deep = hill(u, 3.0, 3.8, 5.0, 6.0);
@@ -332,8 +335,8 @@
       const { P, k, u } = c, s = c.n % 2 ? -1 : 1, q = clamp(u / 4.4, 0, 1), sway = sin(q * TAU * 1.6) * (1 - q), land = part(u, 4.2, 4.5), away = clamp((u - 7.0) / 2.0, 0, 1), rest = [s * 0.115, 0.585, -0.545];
       c.fly = [lerp(s * 0.62, rest[0], smooth(q)) + 0.26 * sway * s, lerp(1.62, rest[1] + 0.03, q ** 0.9) + 0.05 * abs(sway), lerp(-0.85, rest[2], q)]; if (away) { c.fly = [rest[0] - s * 0.75 * away ** 1.4, rest[1] + 0.03 + 0.85 * away ** 1.2, rest[2] - 0.35 * away]; } c.land = land * (away ? 0 : 1); c.off = away; c.spin = u * 3;
       const hold = hill(u, 2.4, 3.6, 7.2, 8.4), see = hill(u, 4.4, 4.9, 6.4, 6.9), puff = hill(u, 6.6, 6.85, 7.0, 7.4), [x, y, z] = c.fly, near = s > 0 ? c.R : c.L, far = s > 0 ? c.L : c.R;
-      near(k * hold, s * 0.115, 0.560 - 0.03 * hill(u, 4.2, 4.35, 4.36, 4.7), -0.535); far(k * hill(u, 4.5, 5.0, 6.6, 7.2), -s * 0.040, 0.500, -0.470); const f = k * (1 - part(u, 8.4, 9.4)); P.look += clamp(-Math.atan2(x, -z), -0.7, 0.7) * 0.8 * f * (1 - see); P.bow += (clamp(Math.atan2(0.92 - y, hypot(x, z)), -0.55, 0.45) * f * (1 - see)) + (0.34 * see - 0.10 * puff) * k; P.lean += (0.05 * hold + 0.07 * puff - 0.05 * (1 - q)) * k; P.tilt += (0.16 * s * see) * k; P.wag += (0.6 + 1.2 * see) * k; P.tall += 0.02 * see * k;
-    }, put(c) { const b = c.tb[0], h = c.hand(c.n % 2 ? -1 : 1), p = c.v.set(...c.fly); if (c.land) p.lerp(c.w.copy(h).add(c.x.set(0, 0.055, -0.045)), c.land); b.position.copy(p); const f = 1 - c.land; b.rotation.set(0.5 * sin(c.spin) * f + 0.25, c.spin * 0.6 * f, 0.7 * sin(c.spin * 0.8) * f); b.scale.setScalar(1.25 * min(1, c.u * 3) * (1 - part(c.off, 0.75, 1)) + 1e-3); } },
+      near(k * hold, s * 0.115, 0.560 - 0.03 * hill(u, 4.2, 4.35, 4.36, 4.7), -0.535); far(k * hill(u, 4.5, 5.0, 6.6, 7.2), -s * 0.040, 0.500, -0.470); const f = k * part(u, 0, 0.7) * (1 - part(u, 8.4, 9.4)); P.look += clamp(-Math.atan2(x, -z), -0.7, 0.7) * 0.8 * f * (1 - see); P.bow += (clamp(Math.atan2(0.92 - y, hypot(x, z)), -0.55, 0.45) * f * (1 - see)) + (0.34 * see - 0.10 * puff) * k; P.lean += (0.05 * hold + 0.07 * puff - 0.05 * (1 - q)) * k; P.tilt += (0.16 * s * see) * k; P.wag += (0.6 + 1.2 * see) * k; P.tall += 0.02 * see * k;
+    }, put(c) { const b = c.tb[0], h = c.hand(c.n % 2 ? -1 : 1), p = c.v.set(...c.fly); if (c.land) p.lerp(c.w.copy(h).add(c.x.set(0, 0.055, -0.045)), c.land); b.position.copy(p); const f = 1 - c.land; b.rotation.set(0.5 * sin(c.spin) * f + 0.25, c.spin * 0.6 * f, 0.7 * sin(c.spin * 0.8) * f); b.scale.setScalar(1.6 * min(1, c.u * 3) * (1 - part(c.off, 0.75, 1)) + 1e-3); } },
   });
 
   // ==================== while one talks with them ====================
@@ -372,7 +375,7 @@
   function create({ THREE, who }) {
     const look = LOOKS[who]; if (!look) return null;
     const motion = { speed: 0, seat: 0 }, acts = [], hands = [], reached = [{}, {}, {}, {}, {}, {}], v3 = () => new THREE.Vector3(), one = v3(), two = v3();
-    let o = null, worn = [], gone = false, seen = null, now = null, said = null, t = 0, rest = 0, talk = 0, clock = 0;      // now: what it is doing; said: a gesture while talking
+    let o = null, worn = [], gone = false, seen = null, now = null, said = null, says = [], t = 0, rest = 0, talk = 0, raised = 0;      // now: what it is doing; said: a gesture while talking
     let tool = null, wants = null;      // what it holds: { key, mesh, bones, on }
     // What every pose gets (see above). One for the whole of them: filled anew each time.
     const c = {
@@ -381,11 +384,18 @@
       turn(x, y, z, a) { return c.quat.setFromAxisAngle(c.axis.set(x, y, z), a); },
       step(d) { const { P, k } = c, was = c.act.stepped || 0, go = d * k, v = abs(go - was) / max(1e-3, c.dt); c.act.stepped = go; c.act.pace = ease(c.act.pace || 0, min(1, v * 5), 0.08, c.dt); const l = sin(t * 15) * c.act.pace; P.z += go; P.flz += go; P.frz += go; P.fly += 0.040 * max(0, l); P.fry += 0.040 * max(0, -l); P.roll += 0.035 * l; },
       grab(arm, on, x, y, z) { if (on > 0.001) { const r = reached[hands.length]; if (r) hands.push(Object.assign(r, { arm, on, x, y, z })); } },
+      // Onto the stool between a and b, down again between z0 and z1; up on its toes.
+      climb(u, a, b, z0, z1) { const { P, k } = c, p = clamp((u - a) / (b - a), 0, 1), q = clamp((u - z0) / (z1 - z0), 0, 1), l = smooth(p) - smooth(q), hop = 0.10 * (sin(PI * p) + sin(PI * q)), y = (STEP.y * l + hop) * k, z = STEP.z * l * k; P.y += y; P.z += z; P.fly += y; P.fry += y; P.flz += z; P.frz += z; P.tall += 0.25 * hop * k; c.both(3 * hop * k, 0.420, 0.480, -0.060); raised = STEP.y * l * k; return l; },
+      toes(d) { const { P, k } = c; P.y += d * k; P.fly += 0.9 * d * k; P.fry += 0.9 * d * k; P.fla -= 12 * d * k; P.fra -= 12 * d * k; },
+      stand(b) { b.position.set(0, c.floor, STEP.z); b.rotation.set(0, 0, 0); },
       back(k) { c.both(k, 0.075, 0.345, 0.272); c.elbows(k, 0.27, 0.01, 0.04); },
       hand(q) { const b = q < 0 ? o.bone.handL : o.bone.handR; return (q < 0 ? one : two).copy(b.position).applyMatrix4(o.bone.body.matrix); },
     };
     // A place in the room, seen from the doll.
     function from(p, to = {}) { const a = root.rotation.y, dx = p.x - root.position.x, dz = p.z - root.position.z, s = root.scale.x || 1; to.x = (dx * cos(a) - dz * sin(a)) / s; to.y = ((p.y || 0) - root.position.y) / s; to.z = (dx * sin(a) + dz * cos(a)) / s; return to; }
+
+    // What it is about may be somewhere else all of a sudden: the hands take a moment to follow.
+    function calm(a, key, p, dt) { const was = a[key]; if (!was) a[key] = { x: p.x, y: p.y, z: p.z }; else for (const i of ['x', 'y', 'z']) p[i] = was[i] = ease(was[i], p[i], 0.12, dt); return p; }
 
     // ---- how it walks and stands about ----
     // One bounces along, one hardly seems to move, hands behind its back, one hurries and looks for cats everywhere.
@@ -399,7 +409,7 @@
     const by = {
       start(bones) { o = c.o = bones; worn = o.dress(clothes(THREE, who, o)); },
       pose(P, HAND, m, dt) {
-        t += dt; c.P = P; c.L = HAND.left; c.R = HAND.right; c.both = HAND.hands; c.elbows = HAND.elbows; c.dt = dt; hands.length = 0; if (!root) return;
+        t += dt; raised = 0; c.P = P; c.L = HAND.left; c.R = HAND.right; c.both = HAND.hands; c.elbows = HAND.elbows; c.dt = dt; hands.length = 0; if (!root) return;
         const waits = said && !(now && (now.G.sits || said.name === 'nod')); talk = clamp(talk + (waits ? dt : -dt) / 0.3, 0, 1);
         manner(P, m, dt);
         for (let i = acts.length - 1; i >= 0; i--) {
@@ -407,22 +417,24 @@
           if (on && !talk) a.t += dt; const G = a.G; if (!G.pose) { if (on && a.t >= G.T) end(); continue; }
           Object.assign(c, { act: a, t: a.t, n: floor(a.t / G.T), k: smooth(a.k) * (1 - smooth(talk)), w0: a.at && a.at.w, h0: a.at && a.at.h }); c.u = a.t - c.n * G.T;
           if (a.at) from(a.at, c.at); else if (G.at) [c.at.x, c.at.y, c.at.z] = G.at; else c.at.x = c.at.y = c.at.z = 0;
-          const h = a.hand ? a.hand() : null; c.palm = h ? from(h, a.palm || (a.palm = {})) : null; G.pose(c); a.shows = Object.assign(a.shows || {}, c);
+          calm(a, 'near', c.at, dt);
+          const h = a.hand ? a.hand() : null; c.palm = h ? calm(a, 'hold', from(h, a.palm || (a.palm = {})), dt) : a.hold = null; G.pose(c); a.shows = Object.assign(a.shows || {}, c); a.shows.at = Object.assign(a.was || (a.was = {}), c.at);
         }
-        if (said) {
-          const g = said; g.s += dt; if (g.cut) g.k -= dt / 0.2; if (g.s >= g.G.T || g.k <= 0) over(g);
+        for (let i = says.length - 1; i >= 0; i--) {
+          const g = says[i]; g.s += dt; if (g.cut) g.k -= dt / 0.2; if (g.s >= g.G.T || g.k <= 0) { says.splice(i, 1); over(g); }
           else { c.s = g.s; c.p = g.s / g.G.T; c.k = smooth(g.k); const at = c.at; c.at = g.at ? from(g.at, g.to) : null; g.G.pose(c); c.at = at; }
         }
       },
       reach(put) { for (const h of hands) { h.y -= o.rig.position.y; put(h); } },
       after() {
-        const a = now && !talk ? now : null, key = a && a.G.tool && a.k > 0.35 ? a.G.tool : null, holder = tool && acts.find(x => x.G.tool === tool.key); wants = key;
-        if (tool && (tool.key !== wants || !holder)) { tool.on = max(0, tool.on - c.dt / 0.16); if (!tool.on) { put(null); } } else if (tool) tool.on = min(1, tool.on + c.dt / 0.22);
+        const a = now && !talk ? now : null, key = a && a.G.tool && a.k > 0.35 ? a.G.tool : null, owner = () => tool && (now && now.G.tool === tool.key && now.shows ? now : acts.find(x => x.G.tool === tool.key && x.shows)); wants = key;
+        if (tool && (tool.key !== wants || !owner())) { tool.on = max(0, tool.on - c.dt / 0.16); if (!tool.on) { put(null); } } else if (tool) tool.on = min(1, tool.on + c.dt / 0.22);
         if (!tool && wants) put(wants);
-        if (tool && holder && holder.shows) { const mine = holder.shows; mine.P = c.P; mine.tb = tool.bones; mine.floor = -o.rig.position.y; for (const b of tool.bones) b.scale.setScalar(1); holder.G.put(mine); const k = smooth(tool.on); if (k < 1) for (const b of tool.bones) b.scale.multiplyScalar(max(1e-3, k)); }
+        const holder = owner(); if (holder) { const mine = holder.shows; mine.P = c.P; mine.tb = tool.bones; mine.floor = -o.rig.position.y; for (const b of tool.bones) b.scale.setScalar(1); holder.G.put(mine); const k = smooth(tool.on); if (k < 1) for (const b of tool.bones) b.scale.multiplyScalar(max(1e-3, k)); }
       },
     };
-    let root = null; const doll = H.doll.create({ THREE, by }); root = doll.root; doll.setLook({ skin: look.skin }); doll.setPaint({ ...look.paint, shine: false });
+    let root = null; const doll = H.doll.create({ THREE, by }); if (!o) { doll.dispose(); return null; }      // a doll older than this file, for a moment after a release
+    root = doll.root; doll.setLook({ skin: look.skin }); doll.setPaint({ ...look.paint, shine: false });
 
     function put(key) {
       if (tool) { tool.mesh.removeFromParent(); tool.mesh.skeleton.dispose(); tool = null; } if (!key) return;
@@ -434,21 +446,21 @@
     const drive = () => doll.setMotion({ speed: motion.speed, seat: motion.seat || (now && now.G.sits ? now.seat : 0) });
 
     return {
-      root, get high() { return doll.high; }, height: () => doll.height(), get doing() { return now ? now.name : null; },
+      root, get high() { return doll.high; }, height: () => doll.height() + raised, get doing() { return now ? now.name : null; },
       setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; if (motion.speed > 0.05) { end(); if (said) said.cut = true; } drive(); },
       lookAt(x, z) { seen = x == null || z == null ? null : { x, z }; if (seen || !(now && now.eyes)) doll.lookAt(x, z); },
       do(name, { at = null, hand = null, seat = 0 } = {}) {
-        const G = name ? DO[name] : null; if (gone || !G) { end(); return 0; }
+        const G = name ? DO[name] : null; if (gone || !G) { end(); drive(); return 0; }
         if (now && now.name === name) { now.at = at; now.hand = hand; now.seat = seat; return G.once ? G.T : Infinity; }      // on with it, only somewhere else
         end(); now = { name, G, t: 0, k: 0, at, hand, seat: G.sits ? seat || motion.seat || H.SEAT_Y : 0, eyes: !!at && G.eyes !== false }; acts.push(now); if (G.kneel) doll.kneel('play'); if (G.plays) doll.play(G.plays); if (now.eyes && !seen) doll.lookAt(at.x, at.z); drive();
         return G.once ? G.T : Infinity;
       },
       once(name, { at = null } = {}) {
-        const G = ONCE[name]; if (gone || !G || motion.speed > 0.05) return Promise.resolve(); if (said) over(said);
-        return new Promise(done => { said = { name, G, s: 0, k: 1, cut: false, at, to: {}, done }; if (G.base) doll.play(G.base); });
+        const G = ONCE[name]; if (gone || !G || motion.speed > 0.05) return Promise.resolve(); if (said) { said.cut = true; over(said); }      // what it was at dies away meanwhile
+        return new Promise(done => { says.push(said = { name, G, s: 0, k: 1, cut: false, at, to: {}, done }); if (G.base) doll.play(G.base); });
       },
       get cost() { return 3 + worn.length + (tool ? 1 : 0); },
-      update(dt) { doll.update(dt); if (now && now.eyes && !seen) doll.lookAt(now.at.x, now.at.z); void clock; },
+      update(dt) { doll.update(dt); if (now && now.eyes && !seen) doll.lookAt(now.at.x, now.at.z); },
       dispose() { if (gone) return; gone = true; if (said) over(said); put(null); now = null; doll.dispose(); },
     };
   }
