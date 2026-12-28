@@ -127,9 +127,9 @@
       letter(THREE) { return [[0, some(THREE, k => letter(k, 0.200, 0.136, RED, 0x7cb8ea))]]; },
       // the bag, open, and four letters
       mail(THREE) { return [[0, some(THREE, k => k.group(0, 0, 0, { ry: PI }, g => satchel(g, false)))], ...[0, 1, 2, 3].map(i => [1 + i, some(THREE, k => letter(k, 0.165, 0.112, SEALS[i], SEALS[(i + 2) % 5]))])]; },
-      // the stick, held where 0 is, the lantern on its end, a cloth to rub it with, and a breath one can see
+      // the stick, held where 0 is, the lantern on its end, a cloth to rub it with, and a breath one can see (or sparks)
       stick(THREE) { return [[0, some(THREE, k => { k.rod([[0, -0.300, 0], [0.004, 0.100, 0], [0, 0.440, 0], [0, 0.468, -0.022], [0, 0.458, -0.050]], 0.0125, 0xb77f45, { along: 12, seg: 7 }); k.ball(0, -0.305, 0, 0.019, 0.019, 0.019, GOLD, { seg: 8 }); })], [1, some(THREE, lantern)],
-        [2, some(THREE, k => k.puff(T.ngon(16, a => [cos(a) * 0.050, sin(a) * 0.042 * (1 + 0.16 * cos(a * 5))]), 0.020, 0xffd0c4, { rows: 3 }))], ...[0, 1, 2].map(i => [3 + i, some(THREE, k => k.ball(0, 0, 0, 0.022, 0.018, 0.020, 0xffffff, { seg: 8 }))])]; },
+        [2, some(THREE, k => k.puff(T.ngon(16, a => [cos(a) * 0.050, sin(a) * 0.042 * (1 + 0.16 * cos(a * 5))]), 0.020, 0xffd0c4, { rows: 3 }))], ...[0, 1, 2].map(i => [3 + i, some(THREE, k => k.ball(0, 0, 0, 0.022, 0.018, 0.020, 0xfff8e2, { seg: 8 }))])]; },
       // the bag alone, a needle of wood, the thread (one metre, to be shortened), and the float, laid down meanwhile
       net(THREE) { return [[0, some(THREE, k => net(k, 0.098, 0.165, 8, 0.0058))], [1, some(THREE, k => k.puff([[-0.008, -0.070], [0.008, -0.070], [0.011, 0.040], [0, 0.066], [-0.011, 0.040]], 0.010, 0xd49a5e, { rows: 2 }))], [2, some(THREE, k => k.add(new THREE.CylinderGeometry(0.0055, 0.0055, 1, 5), 0xf0dcae, 0, 0.5, 0))], [3, some(THREE, k => k.group(0, 0.118, 0, {}, g => float(g, 0.126)))]]; },
       tewak(THREE) { return [[0, some(THREE, k => { float(k, 0.140); k.group(0, -0.095, 0, {}, g => net(g, 0.104, 0.105, 7)); })]]; },
@@ -139,10 +139,12 @@
     Object.assign(STAND, { address: 0.75, lamp: 0.70, snuff: 0.55 });
     const lay = (b, x, y, z, rx = 0, ry = 0, rz = 0) => { b.position.set(x, y, z); b.rotation.set(rx, ry, rz); }, gone = 1e-4;
     // The stick from the right hand toward a place, its lantern hanging straight down whatever it does; without one it stands upright.
-    const holdStick = (c, to, on) => {
+    // slide: held that much further down, for a lamp high up.
+    const holdStick = (c, to, on, slide = 0) => {
       const b = c.tb, h = c.hand(1), d = c.w.set(0.03, 1, -0.05).normalize(); if (to && on > 0) d.lerp(c.x.set(to.x - h.x, to.y + 0.16 - h.y, to.z - h.z).normalize(), on).normalize();
-      b[0].position.copy(h); b[0].quaternion.setFromUnitVectors(c.UP, d); const sway = 0.10 * wave(c.u, 3.4) + 0.05 * wave(c.u, 5.3, 1); b[1].position.copy(c.x.set(0, 0.458, -0.050).applyQuaternion(b[0].quaternion).add(h)); b[1].rotation.set(sway * 0.6, 0, sway); for (let i = 2; i < 6; i++) b[i].scale.setScalar(gone);
+      h.addScaledVector(d, slide); b[0].position.copy(h); b[0].quaternion.setFromUnitVectors(c.UP, d); const sway = 0.10 * wave(c.u, 3.4) + 0.05 * wave(c.u, 5.3, 1); b[1].position.copy(c.x.set(0, 0.458, -0.050).applyQuaternion(b[0].quaternion).add(h)); b[1].rotation.set(sway * 0.6, 0, sway); for (let i = 2; i < 6; i++) b[i].scale.setScalar(gone);
     };
+    const ASIDE = { x: 0.52, y: 0.95, z: -0.40 };      // not before its own face
     Object.assign(DO, {
       // For this door? It looks at the letter, at the door, at the letter. Ah: it had it upside down. For another door, then.
       address: { T: 10.4, tool: 'letter', at: [0, 0.9, -0.75], pose(c) {
@@ -171,9 +173,12 @@
       // Up with the light. Now wait, do not breathe… There.
       lamp: { T: 8.8, tool: 'stick', at: [0, 1.1, -0.70], pose(c) {
         const { P, k, u } = c, up = hill(u, 0.3, 1.5, 6.2, 7.4), wait = hill(u, 1.6, 2.2, 4.6, 5.0), yes = hill(u, 4.9, 5.15, 5.9, 6.3), h = clamp(c.at.y, 0.2, 1.8), high = clamp((h - 1.0) / 0.6, 0, 1), low = clamp((0.8 - h) / 0.6, 0, 1); c.up = up;
-        c.R(k, lerp(0.330, 0.170, up), lerp(0.420, clamp(h - 0.36, 0.34, 0.72), up), lerp(-0.170, -0.400, up)); c.L(k * up, 0.040, clamp(h - 0.50, 0.28, 0.60), -0.390); c.L(k * (1 - up), -0.330, 0.350, -0.030); c.toes(0.055 * high * up);
+        c.R(k, lerp(0.330, 0.170, up), lerp(0.420, clamp(h - 0.36, 0.34, 0.94), up), lerp(-0.170, -0.400, up)); c.L(k * up, 0.040, clamp(h - 0.50, 0.28, 0.60), -0.390); c.L(k * (1 - up), -0.330, 0.350, -0.030); c.toes(0.055 * high * up);
         P.bow += ((0.26 * low - 0.20 - 0.16 * high) * up + 0.30 * abs(sin((u - 4.9) * 4.6)) * yes) * k; P.lean += (0.16 * low + 0.03) * up * k; P.tilt += 0.13 * wait * (c.n % 2 ? 1 : -1) * k; P.look += (0.05 - 0.10 * wait) * k; P.roll += 0.015 * wave(u, 2.4) * up * k; P.tall += 0.025 * yes * k; P.wag += (0.4 + 1.6 * yes) * k;
-      }, put(c) { holdStick(c, c.at, c.up * 0.94); } },
+      }, put(c) { holdStick(c, c.at, c.up * 0.94, clamp(c.at.y - 1.15, 0, 0.26) * c.up);
+        // sparks from its flame over to the lamp, for the lamps are not always within reach
+        const b = c.tb, from = c.v.copy(b[1].position); from.y -= FLAME; for (let i = 0; i < 3; i++) { const q = clamp((c.u - 1.9 - i * 0.75) / 1.3, 0, 1); if (q > 0 && q < 1) { b[3 + i].position.set(lerp(from.x, c.at.x, q) + 0.05 * sin(q * 9 + i * 2) * (1 - q), lerp(from.y, c.at.y, q) + 0.10 * sin(PI * q), lerp(from.z, c.at.z, q)); b[3 + i].scale.setScalar(max(gone, sin(PI * q) * 0.75)); } }
+      } },
       // Morning: on its toes, a puff. And then the yawn it has kept all night.
       snuff: { T: 8.6, tool: 'stick', at: [0, 1.1, -0.55], pose(c) {
         const { P, k, u } = c, h = clamp(c.at.y, 0.2, 1.7), high = clamp((h - 0.75) / 0.6, 0, 1), low = clamp((0.7 - h) / 0.5, 0, 1), near = hill(u, 0.3, 1.0, 2.7, 3.3), full = hill(u, 0.9, 1.5, 1.7, 1.85), puff = hill(u, 1.72, 1.86, 2.3, 2.7), yawn = hill(u, 4.0, 4.9, 6.2, 7.3), rub = hill(u, 6.5, 7.3, 7.9, 8.5);
@@ -197,9 +202,9 @@
       // It is only resting its eyes.
       doze: { T: 9.6, tool: 'stick', eyes: false, sits: true, pose(c) {
         const { P, k, u } = c, sink = part(u, 0.4, 4.6) * (1 - part(u, 4.6, 4.80)), up = hill(u, 4.6, 4.80, 5.5, 6.3), again = part(u, 6.3, 9.2) * 0.30 * (1 - part(u, 9.2, 9.6)), breath = 0.5 + 0.5 * sin(u * TAU / 3.2);
-        c.R(k, 0.070, 0.420, -0.370); c.L(k, -0.030, 0.340, -0.375); c.elbows(k, 0.08, -0.03, 0.02); P.bow += (0.10 + 0.52 * sink - 0.12 * up + again) * k; P.tilt += (0.16 * sink + 0.06 * again) * k; P.lean += 0.07 * sink * k; P.tall += (0.012 * breath + 0.030 * up) * k; P.look += 0.45 * sin((u - 4.8) * 5.0) * hill(u, 4.85, 5.0, 5.9, 6.2) * k; P.roll += 0.030 * sink * k;
+        c.R(k, 0.250, 0.395, -0.325); c.L(k, -0.020, 0.335, -0.375); c.elbows(k, 0.06, -0.02, 0.02); P.bow += (0.10 + 0.52 * sink - 0.12 * up + again) * k; P.tilt += (0.16 * sink + 0.06 * again) * k; P.lean += 0.07 * sink * k; P.tall += (0.012 * breath + 0.030 * up) * k; P.look += 0.45 * sin((u - 4.8) * 5.0) * hill(u, 4.85, 5.0, 5.9, 6.2) * k; P.roll += 0.030 * sink * k;
         P.shut = max(P.shut, 1.4 * max(part(u, 6.3, 6.6), 1 - part(u, 4.55, 4.66)) * k);
-      }, put(c) { holdStick(c, null, 0); } },
+      }, put(c) { holdStick(c, ASIDE, 1); } },
       // Far out, where the boats are.
       gaze: { T: 11, eyes: false, pose(c) {
         const { P, k, u } = c, far = hill(u, 0.4, 1.1, 8.8, 9.8), over = sin((u - 1.2) * TAU / 7.6) * hill(u, 1.2, 1.8, 8.2, 8.8), see = hill(u, 5.2, 5.5, 6.6, 7.0);
