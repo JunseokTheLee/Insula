@@ -98,7 +98,8 @@
       const no = (key, s = 6) => { say(tr(key), s); return false; };
       if (!P.on(settings) || job || h.moving() || h.arranging()) return false; if (!h.member()) { h.ask('picnic'); return false; } if (!lunches() && !owed) return no('picnicNone'); if (!room) return no('picnicInside');
       if (mine() || mats.filter(m => m.stage !== 'fold').length >= P.MATS) return no('picnicOthers');
-      const q = placeFor(me); if (!q) return no('picnicNoRoom'); const mark = turn, my = job = { kind: 'open', stage: 'go', q, since: clock, m: null }, s = seat(q, 0);
+      // (No room here, as before the hall, which is kept free: then on to the next wide piece of grass.)
+      let q = placeFor(me); if (!q && (q = placeFor(me, 8) || placeFor(me, 14))) say(tr('picnicGoing'), 5); if (!q) return no('picnicNoRoom'); const mark = turn, my = job = { kind: 'open', stage: 'go', q, since: clock, m: null }, s = seat(q, 0);
       if (h.garden().putDown) h.garden().putDown(); h.walk({ x: s.x, z: s.z, yaw: s.yaw }, () => { if (mark === turn && job === my) spread(my); }); return true;
     }
     async function spread(my) {
