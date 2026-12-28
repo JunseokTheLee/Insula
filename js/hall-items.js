@@ -2485,6 +2485,21 @@
       laid(f, x, z, a, { y, n: 12, seg: 14, L: 0.062, tall: 0.0205, tail: 0.34, blunt: 0.62, fin: 0x85674d, gill: 0x6d533f, spot: 0xfffaf0, paint: (t, w) => mix(mix(0xf0dcb4, 0xa98561, smooth((w + 0.8) / 1.1)), 0x8fb4c4, 0.3 * smooth((cos(t * 40) - 0.2) / 0.6) * smooth((w + 0.3) / 0.6)) });
   };
 
+  // Baked in the workshop (js/hall-workshop-plan.js): two layers with a filling of salmon, cream on it, two ears of biscuit, and
+  // where people have a candle stands a little fish.
+  M.cat_cake = k => {
+    k.material = 'gloss'; dish(k, 0xffc46b, 0xfff3d6); kitty(pen(k, onDish), 0, 0.002, 0.025);
+    const f = meal(k, 0, DISH, 0), R1 = 0.047, H1 = 0.046, SPONGE = 0xf2c078, FILL = 0xff9a7c, W = 0xfffaf0;
+    f.material = 'matt'; f.turn([[0, 0], [R1 - 0.002, 0], [R1, 0.002], [R1, 0.0158], [R1 - 0.001, 0.0172], [R1 - 0.001, 0.0238], [R1, 0.0252], [R1, H1 - 0.006]], null, { circle: true, seg: 22, paint: (x, y) => (y > 0.0165 && y < 0.0245 ? FILL : SPONGE) });
+    // The cream has run down a little here and there.
+    f.surf(35, 5, (u, v) => { const a = u * TAU, run = 0.010 + 0.0075 * smooth(0.5 + 0.5 * sin(a * 7 + 0.8 * sin(a * 2))), q = v, r = q < 0.5 ? R1 + 0.0028 : lerp(R1 + 0.0028, 0, smooth((q - 0.5) / 0.5)), y = q < 0.5 ? lerp(H1 - run, H1 + 0.001, q * 2) : H1 + 0.001 + 0.0032 * smooth((q - 0.5) / 0.25); return [sin(a) * r, y, -cos(a) * r]; }, W, { loop: true });
+    for (let i = 0; i < 7; i++) { const a = (i + 0.5) / 7 * TAU; f.ball(sin(a) * 0.036, H1 + 0.0065, -cos(a) * 0.036, 0.0078, 0.0068, 0.0078, i % 3 ? W : 0xffb7a4, { seg: 7 }); }
+    for (const s of [-1, 1]) f.group(s * 0.022, H1 + 0.001, 0.012, { ry: -s * 0.3, rz: -s * 0.16 }, g => ear(g, 0.021, 0xe9a95c, 0xffc9b8));
+    // The fish, upright on its tail.
+    f.group(0, H1 + 0.030, -0.008, { rz: 0.12 }, g => { g.ball(0, 0.004, 0, 0.0105, 0.0185, 0.0062, 0x8fc7de, { seg: 10, paint: (x, y) => mix(0xcfeaf3, 0x7dbad6, smooth((y + 0.7) / 1.4)) }); for (const s of [-1, 1]) g.ball(s * 0.0062, -0.0185, 0, 0.0072, 0.0052, 0.0034, 0x6fb0cc, { seg: 8, rz: s * 0.7 }); for (const s of [-1, 1]) g.ball(0.0035, 0.0125, s * 0.0052, 0.0020, 0.0020, 0.0014, C.cocoa, { seg: 7 }); });
+    paw(pen(f, (u, v) => [sin(u * TAU) * (R1 + 0.0006), v, -cos(u * TAU) * (R1 + 0.0006)], 0, 0.013), 0, 0, 0.0095, C.red);
+  };
+
   // ====================================================================
   // ---------- wigs (2026-12-26) ----------
   // Hair as one would knead it: a few thick, round locks with a crease between

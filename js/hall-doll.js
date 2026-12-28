@@ -1146,7 +1146,7 @@
       kneel(how, hand = null) { knees = how || null; if (!knees) return; if (!knelt) kneltFor = 0; kneltAs = knees; palm.hand = hand; },
       eat(on) { eating = !!on; if (!on) course = false; },
       mood(name) { mood = name; },
-      leap() { if (gone || stance || motion.seat) return false; if (leapT < 0 || leapT > UP + AIR) leapT = leapT < 0 ? 0 : UP * 0.5; else if (leapT > UP + AIR * 0.5 && !leapMore) leapMore = true; else return false; return true; },
+      leap(k = 1) { if (gone || stance || motion.seat) return false; if (leapT < 0 || leapT > UP + AIR) leapT = leapT < 0 ? 0 : UP * 0.5; else if (leapT > UP + AIR * 0.5 && !leapMore) leapMore = true; else return false; leapK = k; return true; },
       height: () => top, ready: () => ready, get high() { return high; },
       pose(name, { seat = 0, now = false } = {}) {
         if (!stance) return; if (!POSED[name]) name = 'stand';
@@ -1392,12 +1392,12 @@
 
     // ---- a jump ----
     // Over whatever it is doing, on foot too. The feet stay where they are on the ground: how high it is is only seen.
-    const UP = 0.10, AIR = 0.50, DOWN = 0.24, HIGH = (CALM ? 0.13 : 0.42); let leapT = -1, leapMore = false, high = 0;
+    const UP = 0.10, AIR = 0.50, DOWN = 0.24, HIGH = (CALM ? 0.13 : 0.42); let leapT = -1, leapMore = false, high = 0, leapK = 1;
     function leaping(dt) {
       high = 0; if (leapT < 0) return; leapT += dt; const t1 = leapT, end = UP + AIR; if (motion.seat) leapMore = false; if (t1 >= end + DOWN) { leapT = -1; leapMore = false; return; }
       if (leapMore && t1 > end + 0.05) { leapMore = false; leapT = UP * 0.5; }
       const q = clamp((t1 - UP) / AIR, 0, 1), up = 1 - smooth(sit), k = (CALM ? 0.35 : 1) * up, low = hill(t1, -0.02, 0.08, 0.09, UP + 0.07) * k, soft = hill(t1, end - 0.03, end + 0.05, end + 0.07, end + DOWN) * k, fly = 4 * q * (1 - q), arms = hill(t1, 0.05, 0.22, end - 0.06, end + 0.14) * k;
-      high = HIGH * fly * up; P.tall += 0.09 * hill(t1, UP, UP + 0.08, UP + 0.12, UP + 0.32) * k - 0.13 * low - 0.15 * soft; P.y -= 0.016 * (low + soft); P.bow += 0.10 * soft - 0.08 * fly * k; P.wag += fly;
+      high = HIGH * leapK * fly * up; P.tall += 0.09 * hill(t1, UP, UP + 0.08, UP + 0.12, UP + 0.32) * k - 0.13 * low - 0.15 * soft; P.y -= 0.016 * (low + soft); P.bow += 0.10 * soft - 0.08 * fly * k; P.wag += fly;
       const toe = 0.75 * fly * k; P.fla -= toe; P.fra -= toe; P.fly += 0.045 * fly * k; P.fry += 0.045 * fly * k; hands(0.85 * arms * (1 - P.own), 0.435, 0.545, -0.030);
     }
 

@@ -490,8 +490,9 @@
       if (fresh) { el.hidden = false; void el.offsetWidth; el.classList.add('on'); h.cover(); dialog(el, { onEscape: close }); } else if (held) el.focus({ preventScroll: true });
       body.scrollTop = same ? top : 0; shown.top = sheet.offsetLeft < 8 ? sheet.offsetTop - 8 : 0;
     }
+    const playing = () => { const m = mates() && mates().mine; return m && m.doing === 'wand' ? m : null; };      // (it jumps for a feather, js/hall-cat-mate.js: that is to be seen)
     function keep(above) {
-      const c = !shown ? (beside && (beside.eating || Object.values(b).some(k => !k.hidden)) ? beside : null) : !shown.top ? null : shown.cat || (shown.about ? cats() && cats().here.find(k => k.kind === shown.about) : it());
+      const c = !shown ? (beside && (beside.eating || Object.values(b).some(k => !k.hidden)) ? beside : above > 100 && playing() ? playing() : null) : !shown.top ? null : shown.cat || (shown.about ? cats() && cats().here.find(k => k.kind === shown.about) : it());
       return c && away(c) < 7 ? { x: c.x, y: c.y || 0, z: c.z, top: shown ? shown.top : above } : null;
     }
     function close() {

@@ -446,7 +446,7 @@
     function purse() { sheet.many.textContent = fruits == null ? '–' : String(fruits); sheet.purse.setAttribute('role', 'img'); sheet.purse.setAttribute('aria-label', fruits == null ? tr('atelierShopFruitsNone') : tr('atelierShopFruits', { n: fruits })); }
     const tabNow = () => (outside ? sheet.outTab : sheet.tab);
     // What is to be seen in the sheet: outside whatever may stand in a yard, in here everything but a fence and stepping stones.
-    const offered = i => !front(i) && (outside ? (outside.may || H.yard.may)(i.key) : i.kind !== 'yard' || yards()) && (owned.get(i.key) > 0 || !later(i.key));
+    const offered = i => !front(i) && (outside ? (outside.may || H.yard.may)(i.key) : i.kind !== 'yard' || yards()) && !i.made && (owned.get(i.key) > 0 || !later(i.key));      // (what is made in the workshop is in no shop: it lies in the store)
     function sortTabs() {
       const groups = window.ATELIER_GROUPS.map(g => g[0]), order = outside ? ['yard', ...groups.filter(g => g !== 'yard')] : groups, kinds = new Set(window.ATELIER_ITEMS.filter(offered).map(i => i.group));
       for (const id of order) { const b = sheet.tabs.querySelector(`[data-group="${id}"]`); if (b) { b.hidden = !kinds.has(id); sheet.tabs.append(b); } } if (!kinds.has(tabNow())) sheet[outside ? 'outTab' : 'tab'] = order.find(id => WORD[id] && kinds.has(id)) || groups[0];

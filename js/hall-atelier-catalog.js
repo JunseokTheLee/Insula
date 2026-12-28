@@ -10,6 +10,9 @@
 //   over    a wall thing that goes round a window (nothing else may cover one)
 //   cat     [x, y, z] where a cat lies on it, in the thing's own space (front +z)
 //   flat    one walks over it
+//   made    made in the workshop (js/hall-workshop-plan.js) and to be had nowhere else: its price is null, and no shop, no treasure, no
+//           present box has it; nobody takes it back either
+//   rolls   its radius: a cat rolls it about, so it is drawn by itself while it lies on the floor (js/hall-atelier-room.js, land.loose)
 //   say     [ko, en] a line on what it is, for things not everybody knows; shown
 //           where one looks at it alone. Only what is sure
 //
@@ -180,14 +183,18 @@
     ['gate_jeongnang', 'gate', 'front', 28, '정낭', 'Jeongnang', 2.9, 0.6, 1.02, { say: ['제주 집 입구에 걸쳐 두던 나무 막대예요. 모두 내려 두면 집에 사람이 있다는 뜻이에요', 'The poles across the way into a Jeju home. All of them down means: somebody is in'] }],
     ['gate_hareubang', 'gate', 'front', 40, '돌하르방 한 쌍', 'Stone grandfathers', 2.2, 0.5, 1, { say: ['제주에서 성문 앞을 지키던 돌 할아버지예요', 'Stone grandfathers stood before the town gates of Jeju'] }],
     ['gate_lamps', 'gate', 'front', 36, '등불 기둥', 'Lantern posts', 1.8, 0.35, 1.6, {}],
+    // ---- made in the workshop (js/hall-workshop-plan.js) ----
+    ['box_paper', 'floor', 'play', null, '종이상자', 'Cardboard box', 0.74, 0.74, 0.25, { made: true, cat: [0, 0.06, -0.03] }],
+    ['ball_wool', 'floor', 'play', null, '털실 공', 'Ball of wool', 0.3, 0.3, 0.24, { made: true, rolls: 0.112, small: true }],
+    ['bed_cat', 'floor', 'play', null, '고양이 침대', 'Cat bed', 0.94, 0.66, 0.46, { made: true, cat: [0.04, 0.17, 0.05] }],
   ];
-  const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, cat: null, say: null, ...more, index }));
+  const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, cat: null, say: null, made: false, rolls: 0, ...more, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
   window.ATELIER_ITEMS = Object.freeze(items);
   // The tabs of the shop, in this order: [group, icon].
   window.ATELIER_GROUPS = Object.freeze([['seat', 'sit'], ['table', 'drink'], ['bed', 'heart'], ['shelf', 'hanger'], ['art', 'palette'], ['light', 'sun'], ['plant', 'sprout'], ['play', 'puzzle'], ['wall', 'picture'], ['rug', 'flower'], ['surface', 'home'], ['yard', 'yard']]);
   // Its ?v= is part of the address: raise it when the sheet is made again.
-  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=6', cols: 10, rows: 14, cell: 128 });
+  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=7', cols: 10, rows: 14, cell: 128 });
   // What the atelier itself can hold.
   window.atelierIndoors = item => !!item && ['floor', 'wall', 'rug', 'paper', 'boards'].includes(item.kind);
   window.atelierItem = key => byKey.get(key) || null;

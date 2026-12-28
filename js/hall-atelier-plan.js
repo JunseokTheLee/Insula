@@ -83,7 +83,8 @@
 //          'boards' a flooring
 //   group  'seat' | 'table' | 'bed' | 'shelf' | 'art' | 'light' | 'plant' | 'play' | 'wall' | 'rug' | 'surface'
 //   w d h  metres at yaw 0 (wall: d = how far it stands out). seats: how many dolls can sit on it (at Hall.SEAT_Y)
-//   A price of 0: everybody has it from the beginning (paper_cream, boards_oak, stool_oak).
+//   A price of 0: everybody has it from the beginning (paper_cream, boards_oak, stool_oak). None at all (null, with made: true): it is made in the
+//   workshop (js/hall-workshop-plan.js), and neither sold, found nor taken back.
 //   Hall.atelierThings.build(THREE, key, { fine }) → Object3D or null: middle at (0, 0), on y 0, front +z; a wall thing round
 //            its middle, its back at z 0. userData.seats [{ x, z, yaw }] in its own space, yaw as in hall-core.js. One mesh,
 //            two at most; 2,500 triangles or fewer, a small thing 900. Shared geometry, like Hall.items

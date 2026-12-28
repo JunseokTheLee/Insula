@@ -18,6 +18,7 @@
 //   note  [ko, en] for what not everybody knows, else null: one short line on
 //         what the thing is. Shown on the reward card, in the wardrobe and in
 //         the bags. Only what a source worth trusting says.
+//   made  baked or sewn in the workshop, and to be had nowhere else.
 //
 // ORDER MATTERS: an item's position in this list is its cell in the picture
 // sheet /hall/items.webp (HALL_SHEET.cols per row, left to right, top to
@@ -224,14 +225,16 @@
     ['cape_star', 'back', '별밤 망토', 'Starry-night cape'],
     ['cape_royal', 'back', '임금님 망토', 'Royal cape'],
     ['cape_butterfly', 'back', '나비 날개 망토', 'Butterfly-wing cape'],
+    // ---- made in the workshop alone (js/hall-workshop-plan.js): no game, no welcome, no walk gives it ----
+    ['cat_cake', 'cat', '고양이 케이크', 'Cat cake', null, null, null, true],
   ];
-  const items = list.map(([key, slot, ko, en, type, season, note], index) => Object.freeze({ key, slot, ko, en, type: type || null, season: season || null, note: note || null, index }));
+  const items = list.map(([key, slot, ko, en, type, season, note, made], index) => Object.freeze({ key, slot, ko, en, type: type || null, season: season || null, note: note || null, made: !!made, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
 
   window.HALL_ITEMS = Object.freeze(items);
   // The picture sheet. Its ?v= is part of the address: raise it when the
   // sheet is made again (/hall/* is cached for a week).
-  window.HALL_SHEET = Object.freeze({ url: '/hall/items.webp?v=5', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
+  window.HALL_SHEET = Object.freeze({ url: '/hall/items.webp?v=6', cols: 10, rows: Math.ceil(items.length / 10), cell: 128 });
   window.hallItem = key => byKey.get(key) || null;
   window.hallItemName = key => {
     const i = byKey.get(key);

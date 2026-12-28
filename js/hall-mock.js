@@ -441,7 +441,7 @@
     settings.catFirstTreats = 3; if (how === 'new') for (const i of window.HALL_ITEMS) if (i.slot === 'cat') items.delete(i.key);
     // The present of 0102: given with the answer that finds a cat, said until told.
     function present1(say) {
-      if (c && !had) { had = true; first = window.HALL_ITEMS.filter(i => i.slot === 'cat' && !i.season).map(i => [Math.random(), i.key]).sort((a, b) => a[0] - b[0]).slice(0, num('catFirstTreats', 0, 0, 10)).map(p => p[1]); for (const k of first) items.set(k, (items.get(k) || 0) + 1); }
+      if (c && !had) { had = true; first = window.HALL_ITEMS.filter(i => i.slot === 'cat' && !i.season && !i.made).map(i => [Math.random(), i.key]).sort((a, b) => a[0] - b[0]).slice(0, num('catFirstTreats', 0, 0, 10)).map(p => p[1]); for (const k of first) items.set(k, (items.get(k) || 0) + 1); }
       else if (say && first) told = true; return { first: first && !told ? { n: first.length, items: first.map(key => ({ key, qty: 1, left: items.get(key) || 0 })) } : null, may: had ? 0 : num('catFirstTreats', 0, 0, 10) };
     }
     if (how === 'wild') c = { ...fresh('cheese'), treats: need() - 1, pets: P.NEED.pets };
@@ -494,7 +494,7 @@
       const g = P.GIFTS.find(([n]) => n === c.walks);
       if (g) { const [, sort, key] = g; if (sort === 'wear' ? !c.own.includes(key) && c.own.push(key) : H.mockThing && H.mockThing(key)) return { gift: { [sort]: key } }; const n = sort === 'wear' ? P.wear(key).price || 2 : (window.atelierItem(key) || {}).price || 2; return { gift: { fruits: n }, fruits: have() + n }; }
       if (c.did.gifts >= num('catWalkGifts', P.DAY.gifts, 0, 20)) return { gift: null }; c.did.gifts++;
-      return Math.random() < 0.5 ? { gift: { fruits: 2 }, fruits: have() + 2 } : { gift: { treat: give(any(window.HALL_ITEMS.filter(i => i.slot === 'cat' && !i.season)).key) } };
+      return Math.random() < 0.5 ? { gift: { fruits: 2 }, fruits: have() + 2 } : { gift: { treat: give(any(window.HALL_ITEMS.filter(i => i.slot === 'cat' && !i.season && !i.made)).key) } };
     }
     const rpc = {
       cat_me: ({ p_told: say }) => { begin(); return yes(present1(say)); },

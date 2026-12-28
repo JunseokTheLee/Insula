@@ -44,7 +44,7 @@ for (let i = 0; i < args.length; i++) {
 // The catalog is a page script; here it only has a window.
 global.window = global.window || {}; (0, eval)(fs.readFileSync(path.join(ROOT, 'js/hall-atelier-catalog.js'), 'utf8'));
 const ITEMS = window.ATELIER_ITEMS;
-for (const i of ITEMS) if (!/^[a-z][a-z0-9_]{1,30}$/.test(i.key) || !['floor', 'wall', 'rug', 'paper', 'boards', 'yard', 'fence', 'steps', 'gate'].includes(i.kind) || !Number.isInteger(i.price) || i.price < 0) fail('not a good line in the catalog: ' + i.key);
+for (const i of ITEMS) if (!/^[a-z][a-z0-9_]{1,30}$/.test(i.key) || !['floor', 'wall', 'rug', 'paper', 'boards', 'yard', 'fence', 'steps', 'gate'].includes(i.kind) || (i.made ? i.price !== null : !Number.isInteger(i.price) || i.price < 0)) fail('not a good line in the catalog: ' + i.key);
 if (new Set(ITEMS.map(i => i.key)).size !== ITEMS.length) fail('a key is there twice');
 
 if (opt.sql) {

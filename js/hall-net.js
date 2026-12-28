@@ -61,7 +61,8 @@
 //                           For this one act says false when the line is down ·
 //                           { type: 'feel', key, to }  what I say with one press (js/hall-feelings.js); to: whom it
 //                           is for, or null. Not told when I have nearly used up my messages, as with 'pet' ·
-//                           { type: 'mate', do }  my cat does one of its tricks (Hall.catPlan.TRICKS). Likewise ·
+//                           { type: 'mate', do }  my cat does one of its tricks (Hall.catPlan.TRICKS), or 'wand': the two of us jump for
+//                           a feather (mates.wand of js/hall-cat-mate.js). Likewise ·
 //                           { type: 'mate', do: 'kneel' | 'tease' | 'ground', toy, for, x, z, yaw, far, up }  At x, z I kneel down for it, play with one of
 //                             Hall.catWays.TOYS, or sit down on the floor (up: get up from it): actors.onLow of js/hall-actors.js. Likewise ·
 //                           { type: 'dance', key, ms, left, to, yaw }  I begin to dance (js/hall-dance.js), along with `to`, or null;
@@ -232,6 +233,7 @@
     if (!Array.isArray(e) || !within(e[2], 3600)) return null; const text = v => (typeof v === 'string' && v.length < 40 ? v : null), left = e[2] - Math.max(0, ago);
     return text(e[0]) && left > 5 ? { key: e[0], other: text(e[1]), left, mate: text(e[3]) } : null;
   }
+  const PLAYS = new Set(['wand']);             // of what an owner and their cat do together, besides its tricks
   const FOR_CAT = ['kneel', 'tease', 'ground'], toy = k => typeof k === 'string' && !!H.catWays && H.catWays.TOYS.some(t => t.key === k);      // what somebody does down on the floor, for their cat
   const within = (v, max) => typeof v === 'number' && Math.abs(v) <= max;         // not for NaN either
   // The dance, how far into the music (ms), seconds left; age: ms it was on its way.
@@ -635,7 +637,7 @@
       if (m.t === 'fit') call(on.act, p.id, { type: 'fit' });
       if (m.t === 'yard' && H.village && Number.isInteger(m.l) && m.l > 0 && m.l <= H.village.PER) call(on.act, p.id, { type: 'yard', lot: m.l });
       if (m.t === 'feel' && H.feeling && H.feeling(m.f) && (m.to == null || m.to === 0 || (m.to !== p.id && (m.to === self || (to && to.shown))))) call(on.act, p.id, { type: 'feel', key: m.f, to: m.to || null });
-      if (m.t === 'mate' && H.catPlan && typeof m.d === 'string' && H.catPlan.trick(m.d)) call(on.act, p.id, { type: 'mate', do: m.d });
+      if (m.t === 'mate' && H.catPlan && typeof m.d === 'string' && (H.catPlan.trick(m.d) || PLAYS.has(m.d))) call(on.act, p.id, { type: 'mate', do: m.d });
       if (m.t === 'mate' && FOR_CAT.includes(m.d) && (m.d !== 'tease' || toy(m.o))) call(on.act, p.id, { type: 'mate', do: m.d, toy: m.d === 'tease' ? m.o : null, for: within(m.n, 20) && m.n > 0 ? m.n : null, yaw: within(m.y, 100) ? m.y : null, far: within(m.r, 4) && m.r > 0 ? m.r : null, up: m.d === 'ground' && m.n === 0, ...(Array.isArray(m.p) && within(m.p[0], 200) && within(m.p[1], 200) && { x: m.p[0], z: m.p[1] }) });
       if (m.t === 'jump' && Number.isInteger(m.n) && m.n >= 0 && m.n < 1000) call(on.act, p.id, { type: 'jump', n: m.n });
       if (m.t === 'dance' && H.dance) { const d = m.d === 0 ? null : unstep(m.d, lag(p, m.u, t)); if ((d || m.d === 0) && m.to !== p.id) call(on.act, p.id, { type: 'dance', key: null, ...d, to: m.to === self || (to && to.shown) ? m.to : null, yaw: within(m.y, 100) ? m.y : null }); }

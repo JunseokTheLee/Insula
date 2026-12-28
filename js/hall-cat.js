@@ -264,7 +264,7 @@
     curious: { spell: 82, v: 0.60, places: 6, wants: { look: 9, path: 2, grass: 1, bench: 1 }, roam: 0.16 },
     sweet: { spell: 96, v: 0.54, places: 5, wants: { path: 7, bench: 3, grass: 1, look: 1 }, sun: 1, roam: 0.4 },
   };
-  const DOES = { rub: 5, belly: 6, spin: 2.8, jump: 2.7, butterfly: 6.2, roll: 4.6, admire: 5.9, find: 5.3, bump: 3.2, knead: 5.9, petals: 5.0, bask: 8.0 };      // s it takes, until it stands again
+  const DOES = { rub: 5, belly: 6, spin: 2.8, jump: 2.7, butterfly: 6.2, roll: 4.6, admire: 5.9, find: 5.3, bump: 3.2, knead: 5.9, petals: 5.0, bask: 8.0, hum: 6.8 };      // s it takes, until it stands again
   const GOT_UP = 0.9, RUN = 1.75, COME = 12, COMES = 4, KNOWS = 10;      // s from lying to standing; m/s; m: how far it comes for a treat, for a hand, and to meet whom it trusts
   const LYING = new Set(['sleep', 'curl']), LIKE = { sleep: 'sleep', curl: 'sleep', loaf: 'sit', watch: 'sit', sit: 'sit', stand: 'stand', stretch: 'stretch', eat: 'eat' };
 
@@ -541,6 +541,7 @@
       const gap = Math.hypot(m.x - l.p.x, m.z - l.p.z), yaw = gap > 0.02 ? heading(l.p.x, l.p.z, m.x, m.z) : l.p.yaw, f = forward(yaw), to = { x: m.x - f.x * EAT, z: m.z - f.z * EAT };
       if (l.bench || Math.abs(gap - EAT) < 0.35) l.turn(yaw, 1.5, to); else { goTo(l, to, gap > 3 ? RUN : gap > 1 ? TROT : 0.45); l.turn(heading(l.p.x, l.p.z, m.x, m.z), 1.5); }
       l.add('rest', 0.7, { how: 'eat', look }); m.bites = l.end; l.add('rest', BITES * BITE, { how: 'eat', look }); m.thanks = l.end; if (!l.bench) facing(l, who); l.add('rest', 4, { how: 'sit', mood: 'love', at: true }); m.over = l.end;
+      if (key === 'cat_cake' && !l.bench) for (const [does, then] of [['spin', 'stand'], ['hum', 'sit']]) { l.add('play', DOES[does], { key: does, then, sure: true }); l.add('rest', 2.5, { how: 'sit', mood: 'love', at: true }); }      // (a cake!)
       m.yaw = l.bench ? l.bench.yaw : heading(m.x, m.z, who.x, who.z); m.cues = [[t + 0.3, 'meow'], ...Array.from({ length: BITES }, (_, i) => [m.bites + (i + 0.25) * BITE, 'catEat']), [m.thanks + 0.7, 'purr']];
       follow(c, back(l, c)); for (const h of c.hands) h.to = Math.min(h.to, t + 0.4); if (c.meal) clear(c); m.model = serve(THREE, root, key, m); c.meal = m; c.out.eating = true; return { x: m.x, y: m.y, z: m.z };
     }

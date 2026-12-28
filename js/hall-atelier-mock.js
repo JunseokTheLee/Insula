@@ -5,6 +5,7 @@
 //   ?mock&garden          as &atelier: the garden has the houses of the neighbours' lane (not with &novillage alone)
 //   ?mock&atelier         an atelier nobody has been in yet, and 200 fruits
 //   ?mock&atelier=2 … 5   as it is on that level, with things in it; =full  level 5 and 60 things; with &cat=mine or =all it is 2 without it
+//   &made                 a cardboard box, a ball of wool and a cat bed (js/hall-workshop-plan.js) stand in mine, one more of each lies in the store
 //   &room=atelier         begins in it (atelier-<my id>); &room=atelier-bot-0 … in that of a stroller
 //   &guest                looking on
 //   &gifts, &nogifts      what has been given to the village (js/hall-commons-plan.js): js/hall-mock.js
@@ -41,8 +42,8 @@
     const plain = { level: 1, most: 0, wall: 'paper_cream', floor: 'boards_oak', things: [], who: null };
 
     // A room of that level with so many things in it, nothing inside another one and the middle left free.
-    function furnish(level, count, seed) {
-      const q = H.util.rng(seed), { w, d } = P.size(level), stand = items().filter(i => ['floor', 'rug', 'wall'].includes(i.kind)), things = [], taken = [];
+    function furnish(level, count, seed, first = []) {
+      const q = H.util.rng(seed), { w, d } = P.size(level), stand = items().filter(i => ['floor', 'rug', 'wall'].includes(i.kind)), things = first.slice(), taken = first.map(t => { const k = of(t.key); return { x: t.x, z: t.z, a: (t.yaw % 2 ? k.d : k.w) + 0.5, b: (t.yaw % 2 ? k.w : k.d) + 0.5, on: 'floor' }; });
       const free = (x, z, a, b, on) => x - a / 2 > 0.12 && x + a / 2 < w - 0.12 && z - b / 2 > 0.12 && z + b / 2 < d - 0.12 && !(on === 'floor' && ((Math.hypot(x - w / 2, z - d / 2) < 1) || (x < 2.2 && z > d - 1.5))) && !taken.some(t => t.on === on && Math.abs(t.x - x) < (t.a + a) / 2 + 0.06 && Math.abs(t.z - z) < (t.b + b) / 2 + 0.06);
       const wins = P.size(level).windows.map(([side, at]) => ({ side, u: at * (side === 'n' ? w : d) }));
       for (let i = 0; i < 4000 && things.length < count && stand.length; i++) {
@@ -76,10 +77,11 @@
       const level = id === 'bot-21' ? 1 : 1 + n % 5, s = { level, most: P.LEVELS[level - 1].most, wall: papers('paper') || 'paper_cream', floor: papers('boards') || 'boards_oak', things: id === 'bot-21' ? [] : furnish(level, COUNT[level], n), who: id === 'bot-1' ? 'me' : id === 'bot-22' ? 'follow' : 'all' };
       all.set(id, s); return s;
     }
+    function made(level) { if (!params.has('made')) return []; const { w, d } = P.size(level); for (const k of ['box_paper', 'ball_wool', 'bed_cat']) owned.set(k, 1); return [{ key: 'box_paper', x: w - 1.2, z: d - 1.3, yaw: 0 }, { key: 'ball_wool', x: w / 2 - 0.9, z: d / 2 + 0.6, yaw: 0 }, { key: 'bed_cat', x: w / 2 + 0.5, z: 0.9, yaw: 0 }]; }
     function ours() {
       const id = myId(); if (all.has(id)) return all.get(id);
       const level = full ? 5 : P.levelOf(P.LEVELS[Math.min(5, Math.max(1, how | 0)) - 1].most), s = { ...plain };
-      if (full || how > 1) { Object.assign(s, { level, most: P.LEVELS[level - 1].most, things: furnish(level, full ? P.MOST_THINGS : COUNT[level], 7), who: 'all' }); for (const t of s.things) owned.set(t.key, (owned.get(t.key) || 0) + 1); }
+      if (full || how > 1) { Object.assign(s, { level, most: P.LEVELS[level - 1].most, things: furnish(level, full ? P.MOST_THINGS : COUNT[level], 7, made(level)), who: 'all' }); for (const t of s.things) owned.set(t.key, (owned.get(t.key) || 0) + 1); }
       else if (how) s.who = 'all';
       if (params.has('untold') || params.has('hidden')) { been = true; s.who = 'all'; }
       all.set(id, s); return s;
@@ -121,7 +123,7 @@
       }
       return yards.get(id);
     };
-    const own1 = key => { const i = of(key); if (i && i.price) owned.set(key, (owned.get(key) || 0) + 1); };
+    const own1 = key => { const i = of(key); if (i && (i.price || i.made)) owned.set(key, (owned.get(key) || 0) + 1); };
     // Somebody has changed theirs: another one than before.
     H.mockYardNew = (id, planted) => { const q = Math.floor(Math.random() * 1e9), C = H.yard.COLOURS, one = l => l[q % l.length], y = { things: lay(3 + q % 8, q, planted), house: { roof: one(C.roof)[0], wall: one(C.wall)[0], door: one(C.door)[0], fence: one(forYard.filter(i => i.kind === 'fence')).key, ...wayOf(q >>> 4, true) } }; yards.set(id, y); return y; };
     // ---- what has been given to the village (js/hall-commons-plan.js, the rules of updates/0110_village_gifts.sql) ----
@@ -195,13 +197,13 @@
       atelier_buy: ({ p_key: key, p_ticket: ticket }) => {
         member(); const i = of(key), n = have(), no = reason => ({ ok: false, owned: list(), fruits: n, reason });
         if (paid.has(ticket)) return { ok: true, owned: list(), fruits: n, reason: null };
-        if (!i || (!H.mockYards && ['yard', 'fence', 'steps'].includes(i.kind)) || (!H.mockGates && i.kind === 'gate')) return no('none'); if (i.price === 0 || owns(key) >= (['paper', 'boards', 'fence', 'steps', 'gate'].includes(i.kind) ? 1 : P.SAME)) return no('full'); if (n < i.price) return no('fruits');
+        if (!i || i.made || (!H.mockYards && ['yard', 'fence', 'steps'].includes(i.kind)) || (!H.mockGates && i.kind === 'gate')) return no('none'); if (i.price === 0 || owns(key) >= (['paper', 'boards', 'fence', 'steps', 'gate'].includes(i.kind) ? 1 : P.SAME)) return no('full'); if (n < i.price) return no('fruits');
         paid.set(ticket, key); owned.set(key, owns(key) + 1); purse = n - i.price; return { ok: true, owned: list(), fruits: purse, reason: null };
       },
       atelier_sell: ({ p_key: key, p_ticket: ticket }) => {
         member(); const i = of(key), s = ours(), got = Math.max(1, Math.floor(((i || {}).price || 0) / 2)), no = reason => ({ ok: false, owned: list(), fruits: have(), got: 0, reason });
         if (paid.has(ticket)) return { ok: true, owned: list(), fruits: have(), got, reason: null };
-        if (!i || !owns(key)) return no('none'); if (i.price === 0) return no('free'); if (owns(key) <= s.things.filter(t => t.key === key).length + (s.wall === key || s.floor === key) + inYard(key)) return no('placed');
+        if (!i || i.made || !owns(key)) return no('none'); if (i.price === 0) return no('free'); if (owns(key) <= s.things.filter(t => t.key === key).length + (s.wall === key || s.floor === key) + inYard(key)) return no('placed');
         paid.set(ticket, key); if (owns(key) > 1) owned.set(key, owns(key) - 1); else owned.delete(key); purse = have() + got; return { ok: true, owned: list(), fruits: purse, got, reason: null };
       },
       yard_me: () => {

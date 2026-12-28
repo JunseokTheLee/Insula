@@ -68,7 +68,7 @@
   const OUT = Object.freeze(['stool_oak', 'stool_mushroom', 'cushion_pile', 'chair_wood', 'rocking_chair', 'swing_chair', 'table_round', 'table_side', 'table_tea', 'cake_stand', 'hammock', 'tent',
     'mulheobeok', 'yarn_basket', 'easel_painting', 'easel_blank', 'paint_pots', 'brush_jar', 'statue', 'pottery_wheel', 'nambange', 'maetdol', 'hareubang_mini', 'lamp_paper', 'lamp_moon', 'candles',
     'plant_monstera', 'plant_lemon', 'plant_snake', 'plant_cactus', 'plant_tulips', 'plant_tray', 'guitar', 'gramophone', 'radio', 'telescope', 'rocking_horse', 'blocks', 'bear',
-    'cat_house', 'cat_tower', 'cat_cushion', 'cat_ball', 'cat_tunnel', 'cat_scratcher', 'teu_model']);
+    'cat_house', 'cat_tower', 'cat_cushion', 'cat_ball', 'cat_tunnel', 'cat_scratcher', 'teu_model', 'box_paper', 'ball_wool', 'bed_cat']);
   // Free for everybody. [key, colour, ko, en]
   const COLOURS = Object.freeze({
     roof: [['straw', 0xe3b45f, '볏짚색', 'Straw'], ['coral', 0xf08a72, '산호색', 'Coral'], ['mint', 0x8fcfae, '민트색', 'Mint'], ['sky', 0x86bfe0, '하늘색', 'Sky'], ['lilac', 0xb9a3dc, '라일락색', 'Lilac'], ['berry', 0xd9708c, '산딸기색', 'Berry'], ['cocoa', 0x9c6b4c, '코코아색', 'Cocoa'], ['leaf', 0x86b356, '새싹색', 'Leaf']],
