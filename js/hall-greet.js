@@ -77,8 +77,9 @@
         const M = c.matrixWorldInverse.elements, Q = c.projectionMatrix.elements, y0 = a.doll.height() + (a.seat ? a.seat.y - H.RIG.body.bottom : 0) + 0.10;
         v.x = M[0] * a.x + M[4] * y0 + M[8] * a.z + M[12]; v.y = M[1] * a.x + M[5] * y0 + M[9] * a.z + M[13]; v.z = M[2] * a.x + M[6] * y0 + M[10] * a.z + M[14];
         const seen = v.z < -0.3 && !a.hidden, k = seen ? 1 / -v.z : 0;
-        const x = clamp((v.x * Q[0] * k + 1) / 2 * w, t.w / 2 + 10, Math.max(t.w / 2 + 10, w - t.w / 2 - 10));
-        let y = clamp((1 - v.y * Q[5] * k) / 2 * h, t.h + 8, h - 8);
+        // (Q[8], Q[9]: the picture is shifted while buttons are up below, js/hall-world.js, follow)
+        const x = clamp((v.x * Q[0] * k - Q[8] + 1) / 2 * w, t.w / 2 + 10, Math.max(t.w / 2 + 10, w - t.w / 2 - 10));
+        let y = clamp((1 - v.y * Q[5] * k + Q[9]) / 2 * h, t.h + 8, h - 8);
         // Two side by side: the second one gives way upwards, or down where there is no room above.
         const hit = laid.find(o => Math.abs(o.x - x) < (o.w + t.w) / 2 + 6 && Math.abs(o.y - y) < t.h + 5), to = hit ? (hit.y - t.h - 5 >= t.h + 8 ? hit.y - t.h - 5 : hit.y + t.h + 5) - y : 0;
         t.lift = t.fresh ? to : t.lift + (to - t.lift) * 0.2; y += t.lift; t.fresh = false;

@@ -102,6 +102,7 @@
 //                                where it was hit; and { kind: 'board' }
 //   world.windows   [{ x, z, yaw }] where a window meets the floor; yaw looks out of it
 //   world.folk = []              the people who live here (js/hall-folk.js), { key, x, y, z, high } each; pick answers { kind: 'folk', key, x, z }
+//   world.less                   the phone cannot keep up and draws less of what is only there to be pretty (js/hall-pace.js)
 //   world.cats = []              the cats in the room, { x, y, z } each: what a tap may hit besides
 //   world.onTap = (hit, event) => {}   a tap or click on the scene that was not a drag
 //   world.catsWide = cat => bool       may a finger just beside this one mean the cat? (Not while the floor itself is what is pressed.)
@@ -571,7 +572,7 @@
     const spare = { thin: pace.thin, less: pace.less, full: false };
 
     const world = {
-      scene, camera, renderer, room: null, spawn: { x: 0, z: 0, yaw: 0 }, arts: [], seats: [], doors: [],
+      scene, camera, renderer, room: null, spawn: { x: 0, z: 0, yaw: 0 }, arts: [], seats: [], doors: [], get less() { return pace.less; },
       catSpots: [], catWalk: [], homes: [], lots: [], sign: null, gift: null, cats: [], folk: [], windows: [], plants: null, onTap: null, sky: null,
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy) || (p.yards && p.yards.busy))); },

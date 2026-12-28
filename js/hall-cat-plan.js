@@ -84,7 +84,7 @@
 //
 // THE SCREENS are made once by js/hall.js, each with the same h (as the village's and the atelier's), and are left out if the file or the option is not there:
 //   h = { THREE, world, actors, sound, settings, reduced, stage, mount, row, hide, sure, say, ask, walk, goTo, anyOpen, cover, uncover, member, look, wear, moving(), ready(), room(), rooms(),
-//         garden(), atelier(), village(), net(), cats(), mates(), walks(), life(), treasure(), quiet() }        the last ones are functions, for they may come after one another; quiet(): no guide, no snack, no door just now
+//         garden(), atelier(), village(), net(), cats(), mates(), walks(), life(), neighbours(), folk(), treasure(), quiet(), gazing(), treatFace(button, { n, key }) }        the last ones are functions, for they may come after one another; quiet(): no guide, no snack, no door just now
 //   each has enter(room, last) · leave() · update(dt, now) · isOpen · close(), whichever it needs; only js/hall.js calls them
 //
 // Hall.cats.create({ THREE, rooms, world, wild: true }) -> cats       as in js/hall-cat.js (here, nearest, feed, pet, sitsOn, onSound), and

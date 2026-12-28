@@ -88,7 +88,8 @@
     function head(a, w, h) {
       const c = world.camera, M = c.matrixWorldInverse.elements, Q = c.projectionMatrix.elements, y = a.doll.height() + (a.seat ? a.seat.y - H.RIG.body.bottom : 0) + 0.08;
       const vx = M[0] * a.x + M[4] * y + M[8] * a.z + M[12], vy = M[1] * a.x + M[5] * y + M[9] * a.z + M[13], deep = -(M[2] * a.x + M[6] * y + M[10] * a.z + M[14]), k = deep > 0.3 ? 1 / deep : 0;
-      return { x: (vx * Q[0] * k + 1) / 2 * w, y: (1 - vy * Q[5] * k) / 2 * h, deep, seen: k > 0 && !a.hidden, metre: Q[5] * k * h / 2 };
+      // (Q[8], Q[9]: the picture is shifted while buttons are up below, js/hall-world.js, follow)
+      return { x: (vx * Q[0] * k - Q[8] + 1) / 2 * w, y: (1 - vy * Q[5] * k + Q[9]) / 2 * h, deep, seen: k > 0 && !a.hidden, metre: Q[5] * k * h / 2 };
     }
     function place() {
       const up = all.filter(lit); if (!up.length) return;

@@ -37,6 +37,7 @@
 //   life.whom() -> { own | host | cat, line } | null    who would get a treat out of the menu now: the nearest of those beside me, or else the one I
 //                               have claimed, or mine; and if that one has had enough for today, the nearest strange cat. line: that, for the bag
 //   life.bag(key, whom)         takes it there
+//   life.cards                  what a card about a cat is made of, for js/hall-neighbours.js; about(c): the one the card that is open is about
 //   A STRANGE CAT (neither the one I have claimed nor mine) takes as many treats as I have: nothing is counted, nothing is kept
 //
 // NO NUMBERS. How far a cat trusts me is told in words, how much it has learnt
@@ -63,7 +64,7 @@
     const says = pair => pair[window.CURRENT_LANG === 'ko' ? 0 : 1], pop = () => sound.play('pop', 0.7), away = c => (c ? Math.hypot(c.x - m.x, c.z - m.z) : 1e9);
     let cat = null, room = null, turn = 0, known = null;      // known: whose cat it is known of, if any
     const life = {
-      cat: null, get host() { return !!nearHost(); }, visitor, get on() { return on(); }, get chosen() { return picked ? mineHere() : null; }, get by() { return on() && !question && mineHere() && mates().near() ? mineHere() : null; }, get called() { return title(); }, unpick, get strokes() { return !b.pet.hidden; }, get waiting() { return !!question || !!awaited; }, resume, load, changed, heard, tap, offer, hint: () => null, find, whom, bag, ask, map, stroke, treat, play, cheer, noticed, news: () => newsNow(), keep, enter, leave, update, close, get isOpen() { return !!shown; }, get steps() { return steps; },
+      cat: null, get host() { return !!nearHost(); }, visitor, get on() { return on(); }, get chosen() { return picked ? mineHere() : null; }, get by() { return on() && !question && mineHere() && mates().near() ? mineHere() : null; }, get called() { return title(); }, unpick, get cards() { return { open, top, row, note, chosen, choose, stock, about(c) { if (shown) shown.cat = c; } }; }, get strokes() { return !b.pet.hidden; }, get waiting() { return !!question || !!awaited; }, resume, load, changed, heard, tap, offer, hint: () => null, find, whom, bag, ask, map, stroke, treat, play, cheer, noticed, news: () => newsNow(), keep, enter, leave, update, close, get isOpen() { return !!shown; }, get steps() { return steps; },
     };
 
     // ---------- what is known of it ----------
@@ -347,12 +348,13 @@
     function map() { if (!on() || !cat || cat.mine) return []; const c = cats(), at = c && c.where && c.where(cat.kind); return at ? [{ ...at, kind: cat.kind }] : []; }
     const homeId = () => (me.id && h.homeOf()) || '', toHome = () => { if (homeId()) h.goTo(homeId()); };
     function whom() {
+      const kin = of(h.neighbours), by = kin && kin.near(BESIDE), closer = by && !nearHost() && [it(), feeds() ? nearestStrange() : null].every(c => away(by) < away(c)); if (closer) return { kin: by, line: tr('catBagTo', { name: by.name }) };
       const host = hosted(); if (host && (nearHost() || !it())) return { host, line: D.fed(host.id) ? tr('catGuestFull', { name: called(host) }) : tr('catBagTo', { name: called(host) }) };
       const own = it(), other = feeds() ? nearestStrange() : null, d = own ? away(own) : 1e9, first = other && (!own || full('treats') || (away(other) < BESIDE && away(other) < d));
       return first ? { cat: other, line: tr('catBagTo', { name: breed(other) }) } : own ? { own, line: full('treats') ? because('catLifeFull', 'catBagFull') : tr('catBagTo', { name: title() }) } : null;
     }
     function bag(key, to = whom()) {
-      if (!to) say(tr('hallCatNone'), 5); else if (to.host) treatHost(key); else if (to.own) treat(key); else treatStrange(to.cat, key);
+      if (!to) say(tr('hallCatNone'), 5); else if (to.kin) of(h.neighbours).treat(to.kin, key); else if (to.host) treatHost(key); else if (to.own) treat(key); else treatStrange(to.cat, key);
     }
 
     // ==================== what is on the hall ====================
@@ -489,7 +491,7 @@
       body.scrollTop = same ? top : 0; shown.top = sheet.offsetLeft < 8 ? sheet.offsetTop - 8 : 0;
     }
     function keep(above) {
-      const c = !shown ? (beside && (beside.eating || Object.values(b).some(k => !k.hidden)) ? beside : null) : !shown.top ? null : shown.about ? cats() && cats().here.find(k => k.kind === shown.about) : it();
+      const c = !shown ? (beside && (beside.eating || Object.values(b).some(k => !k.hidden)) ? beside : null) : !shown.top ? null : shown.cat || (shown.about ? cats() && cats().here.find(k => k.kind === shown.about) : it());
       return c && away(c) < 7 ? { x: c.x, y: c.y || 0, z: c.z, top: shown ? shown.top : above } : null;
     }
     function close() {
