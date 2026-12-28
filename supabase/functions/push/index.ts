@@ -20,15 +20,10 @@
 // the recipient already written on it. There is nothing for an unauthorised
 // caller to gain, and it keeps the database from having to hold a token.
 //
-// {"deploy": "<id>"} is the other thing it can be asked, by the script that
-// deploys the site: tell the admins of it (tellDeploy). Just as open, and for
-// the same reason as harmless.
-//
 // This file is inside supabase/, which functions/supabase/[[path]].js serves
 // as 404 — it is never reachable on weavo.art (CLAUDE.md §3).
 
 import webpush from "npm:web-push@3.6.7";
-import { deployWords, isDeployId, readDeploys } from "./deploy.mjs";
 
 const SITE_URL = Deno.env.get("SITE_URL") ?? "https://weavo.art";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -317,15 +312,6 @@ type Claim = {
   tokens?: { token: string; platform: string | null; lang: string }[];
 };
 
-// A deploy (tellDeploy): preview has its id and the words in both languages.
-function deployOf(preview: string | null, l: string) {
-  try {
-    const d = JSON.parse(preview || ""), w = d?.[l];
-    if (isDeployId(d?.id) && typeof w?.title === "string" && typeof w?.body === "string") return { id: d.id as string, title: w.title as string, body: w.body as string };
-  } catch { /* not ours */ }
-  return { id: "", title: l === "en" ? "Deployed" : "배포 완료", body: "" };
-}
-
 // One shape for both transports: a title, a body, and where tapping it goes.
 function messageFor(claim: Claim, lang: string) {
   const l = lang === "en" ? "en" : "ko";
@@ -342,12 +328,6 @@ function messageFor(claim: Claim, lang: string) {
       url: SITE_URL + "/" + l + "/",
       tag: "announcement:" + (claim.id ?? ""),
     };
-  }
-  // To the admins: the site has been deployed. Tapping it opens the record of
-  // what has changed (js/admin-deploys.js). Each deploy stays for itself.
-  if (claim.type === "deploy") {
-    const d = deployOf(claim.preview, l);
-    return { title: d.title, body: d.body, url: `${SITE_URL}/${l}/admin#log/deploys${d.id && "/" + d.id}`, tag: "deploy:" + (d.id || (claim.id ?? "")) };
   }
   const actor = claim.actor || ANON[l];
   const text = TEXT[l][claim.type];
@@ -512,64 +492,11 @@ async function sendFcm(token: string, msg: ReturnType<typeof messageFor>, unread
   return { ok: false, gone, detail: `${res.status} ${text}` };
 }
 
-// ---------- a deploy ----------
-// Tells every admin that the site has been deployed, and what has changed.
-//
-// WHAT A CALLER CAN DO. The request holds an id and nothing else, no words and no
-// address. What is told is read from the live site, only of the newest deploy
-// there and only within a day, and the database lets each id through once
-// (deploy_tell). A stranger who asks makes the admins hear what they were about
-// to hear.
-//
-// The answer is { ok, reason }, and the status says what to do about it:
-//   200  told · already (somebody has asked before) · off (the option deployPush)
-//   503  not_yet      the live site does not have this deploy yet: ask again
-//   502  site         the record could not be read: ask again
-//   409  old          not the newest one, or from more than a day ago
-//   424  not_ready    the database update deploy_push has not been applied
-//   422  list         the record on the site is not in order (tools/deploy-note.js --check)
-//   400  bad_id       (just "bad request": a version of this function from before deploys)
-//   500  db
-const DEPLOY_FRESH_MS = 24 * 3600e3;
-const DEPLOY_AHEAD_MS = 3600e3;   // the clock it was written by may be ahead
-async function tellDeploy(id: unknown) {
-  const say = (status: number, reason: string, more: Record<string, string> = {}) =>
-    new Response(JSON.stringify({ ok: status === 200, reason }), { status, headers: { "Content-Type": "application/json", ...more } });
-  if (!isDeployId(id)) return say(400, "bad_id");
-
-  let text: string;
-  try {
-    const res = await fetch(`${SITE_URL}/deploys/index.json`, { redirect: "error", signal: AbortSignal.timeout(15_000) });
-    // The site as it was before there was a record has no such page.
-    if (res.status === 404) return say(503, "not_yet", { "Retry-After": "15" });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    text = await res.text();
-  } catch (e) { console.error("record of deploys not read:", e); return say(502, "site"); }
-
-  let deploys: ReturnType<typeof readDeploys>;
-  try { deploys = readDeploys(text); }
-  catch (e) { console.error("record of deploys refused:", e); return say(422, "list"); }
-
-  const at = deploys.findIndex((d: { id: string }) => d.id === id);
-  // One that is older than the newest there will not turn up any more.
-  if (at < 0) return deploys.length && (id as string) < deploys[0].id ? say(409, "old") : say(503, "not_yet", { "Retry-After": "15" });
-  const age = Date.now() - Date.parse(deploys[at].at);
-  if (at > 0 || age > DEPLOY_FRESH_MS || age < -DEPLOY_AHEAD_MS) return say(409, "old");
-
-  try {
-    return say(200, await rpc("deploy_tell", { p_id: id, p_words: { id, ko: deployWords(deploys[0], "ko"), en: deployWords(deploys[0], "en") } }));
-  } catch (e) {
-    console.error("deploy_tell error:", e);
-    return /PGRST202/.test(String(e)) ? say(424, "not_ready") : say(500, "db");
-  }
-}
-
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
 
-  let id: number | null = null, deploy: unknown;
-  try { const asked = await req.json(); id = Number(asked?.id); deploy = asked?.deploy; } catch { id = null; }
-  if (!Number.isFinite(id) && deploy !== undefined) return await tellDeploy(deploy);
+  let id: number | null = null;
+  try { id = Number((await req.json())?.id); } catch { id = null; }
   if (!Number.isFinite(id)) return new Response("bad request", { status: 400 });
 
   // Claims the row: a repeat call for the same id returns null and sends

@@ -323,7 +323,7 @@
     return a;
   }
 
-  // To admins only: the site has been deployed (deploy_tell). preview has the
+  // To admins only: the site has been deployed. (None are sent any more; two are from 2026-12-28.) preview has the
   // deploy's id and the words, made for the push and the same here:
   // {"id", "ko": {"title", "body"}, "en": {…}}.
   function deployOf(row) {

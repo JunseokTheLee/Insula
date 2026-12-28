@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // Writes down what a deploy changes: supabase/deploys/index.json, which the
-// admin page shows (/{lang}/admin → "Log") and from which the admins are told
-// once it is live (supabase/functions/push).
+// admin page shows (/{lang}/admin → "Log"). Nobody is notified of it.
 //
 // BEFORE A DEPLOY
 //   1. Put the sentences into a file, anywhere outside the repository:
@@ -10,9 +9,7 @@
 //          "db": ["0126"] }        database updates to be applied afterwards; may be left out
 //      The file is public on the site: no names of members, nothing secret.
 //   2. node tools/deploy-note.js sentences.json      the last line it prints is the id
-//   3. Commit supabase/deploys/index.json and deploy within a day.
-// AFTER IT, with that id:
-//   POST {"deploy": "<id>"} to the Edge Function "push" (see tellDeploy() there).
+//   3. Commit supabase/deploys/index.json and deploy.
 //
 // Usage: node tools/deploy-note.js <sentences.json>
 //        node tools/deploy-note.js --check             write nothing, exit 1 if the record is not in order
@@ -68,7 +65,7 @@ async function main() {
     console.error('usage: node tools/deploy-note.js <sentences.json> | --check');
     return 2;
   }
-  const rules = await import(pathToFileURL(path.join(root, 'supabase/functions/push/deploy.mjs')).href);
+  const rules = await import(pathToFileURL(path.join(__dirname, 'deploy-rules.mjs')).href);
   let deploys;
   try { deploys = rules.readDeploys(read(LIST)); } catch (e) { console.error(`deploy-note: ${LIST}: ${e.message}`); return 1; }
   if (args[0] === '--check') {
@@ -96,10 +93,10 @@ async function main() {
   if (bad.length) { for (const b of bad) console.error(`deploy-note: ${b}`); return 1; }
 
   const text = write([d, ...deploys].slice(0, rules.KEEP), rules.FORMAT);
-  rules.readDeploys(text); // what the Edge Function will accept
+  rules.readDeploys(text); // in order as a whole
   fs.writeFileSync(path.join(root, LIST), text);
   for (const n of forgotten(d)) console.error(`deploy-note: warning: database update ${n} is not on the live site yet, and "db" does not mention it`);
-  for (const l of ['ko', 'en']) { const w = rules.deployWords(d, l); console.log(`${l}  ${w.title}\n    ${w.body}`); }
+  for (const l of ['ko', 'en']) console.log(`${l}  ${d.title[l]} (${d.items.length})`);
   console.log(d.id);
   return 0;
 }

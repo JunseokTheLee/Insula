@@ -1,5 +1,5 @@
 // Admin page, "Log" → "Deploys" (/{lang}/admin#log/deploys, and …/<id> for one
-// of them, which is where the notification of a deploy leads): what each deploy
+// of them, which is where the notifications of 2026-12-28 lead): what each deploy
 // of the site has changed, sorted into new, repaired and tidied up, and the
 // database updates it still needs, with a button to the tab that applies them.
 //

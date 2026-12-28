@@ -1,8 +1,5 @@
-// What the record of deploys (supabase/deploys/index.json) may look like, and
-// the words a deploy is told to the admins in. Shared by the Edge Function
-// "push", which tells them (index.ts), and by tools/deploy-note.js, which writes
-// the record and shows the words before anything is deployed. Plain JavaScript,
-// nothing imported: Deno and Node both run it as it is.
+// What the record of deploys (supabase/deploys/index.json) may look like.
+// Used by tools/deploy-note.js, which writes it.
 //
 //   { format, deploys: [{                        newest first, KEEP of them
 //       id: "20261228-153000",                   when it was written, in Korea
@@ -58,52 +55,4 @@ export function readDeploys(text) {
     if (i && d.id >= list.deploys[i - 1].id) throw new Error(`deploy ${i + 1}: must be older than the one before it`);
   });
   return list.deploys;
-}
-
-// ── The words ──
-// A phone that is locked shows one line of the title and four of the body
-// (iPhone; Android one line, all of it when it is pulled open). Four lines hold
-// about 84 Hangul; BODY leaves room for words that are not broken at the end of
-// a line. Measured in Hangul, Latin letters and digits being about half as wide.
-export const BODY = 72;
-export const width = (text) => [...text].reduce((w, c) => w + (c >= "\u1100" ? 1 : /[A-Z@%&mwMW]/.test(c) ? 0.72 : 0.54), 0);
-function clip(text, max) {
-  if (width(text) <= max) return text;
-  let out = "";
-  for (const c of text) { if (width(out + c) > max - 1) break; out += c; }
-  return out.replace(/[\s,.:;·—-]+$/, "") + "…";
-}
-
-const WORDS = {
-  ko: {
-    title: (n) => `배포 완료 · 변경 ${n}건`,
-    db: (numbers) => `DB 업데이트 ${numbers} 적용 필요`,
-    numbers: (db) => db.length < 3 ? db.join("·") : `${db[0]} 외 ${db.length - 1}개`,
-    more: (n) => ` 외 ${n}건`,
-  },
-  en: {
-    title: (n) => `Deployed · ${n} ${n === 1 ? "change" : "changes"}`,
-    db: (numbers) => `Apply DB update ${numbers}`,
-    numbers: (db) => db.length < 3 ? db.join(" and ") : `${db[0]} and ${db.length - 1} more`,
-    more: (n) => ` · ${n} more`,
-  },
-};
-
-/** { title, body } of the notification: first what is still to be done, then the
- *  headline, then as many of the changes as there is room for, new things first. */
-export function deployWords(d, lang) {
-  const l = lang === "en" ? "en" : "ko", w = WORDS[l];
-  const headline = clip(d.title[l], 34);
-  let body = (d.db.length ? `${w.db(w.numbers(d.db))} · ` : "") + headline;
-  const changes = KINDS.flatMap((k) => d.items.filter((i) => i.kind === k)).map((i) => i[l]).filter((t) => t !== d.title[l]);
-  for (let i = 0; i < changes.length; i++) {
-    const left = changes.length - i, sep = i ? " · " : ": ";
-    const room = BODY - width(body + sep) - (left > 1 ? width(w.more(left - 1)) : 0);
-    if (width(changes[i]) <= room) { body += sep + changes[i]; continue; }
-    // The first one is worth cutting short; after that a number says it better.
-    if (i === 0 && room >= 12) { body += sep + clip(changes[0], room); if (left > 1) body += w.more(left - 1); }
-    else body += w.more(left);
-    break;
-  }
-  return { title: w.title(d.items.length), body };
 }
