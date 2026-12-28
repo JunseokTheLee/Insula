@@ -248,12 +248,13 @@
     }
     // As often as one likes: only so many of them a day count.
     function play() {
-      if (!mineHere() || busy) return;
+      if (!mineHere() || busy) return; answer(false);               // (what it had asked is answered by that)
       to(c => {
         const k = mates(), p = { x: m.x, z: m.z }; if (k.play) k.play(p); else c.body.play(Math.random() < 0.5 ? 'butterfly' : 'roll', p);
         actors.gesture(null, 'cheer'); say(tr('catLifePlays', { name: title() }), 4); if (!full('plays')) D.play().then(r => heard(r, 3));
       });
     }
+    function sit() { answer(false); if (!mineHere() || mates().sit() === false) tooBusy(); }
     function show(key) { if (!mineHere()) { say(tr('catLifeShowFar', { name: title() }), 5); return; } to(() => { if (mates().trick(key) === false) tooBusy(); }); }
 
     // ---------- walking makes it hungry again ----------
@@ -562,7 +563,7 @@
       const line = blank(), w = D.walks(settings) ? walks() : null, here = !!mineHere(), wants = w && !w.on && w.offer ? w.offer() : null, learnt = cat.tricks.map(P.trick).filter(Boolean);
       const stroll = w && (w.on ? button({ cls: 'h-btn main', icon: 'home', text: tr('catLifeWalkEnd') }, chosen(() => w.stop())) : button({ cls: 'h-btn main', icon: 'walk', text: tr('catLifeWalk') }, chosen(() => w.start(wants ? wants.key : null))));
       const act = row(stroll, here ? button({ cls: 'h-btn mint', icon: 'sparkle', text: tr('catLifePlay') }, chosen(play)) : !(room && room.id === homeId()) && button({ cls: `h-btn ${stroll ? 'mint' : 'main'}`, icon: 'home', text: tr('catLifeMeetHome') }, chosen(toHome)), D.dresses(settings) && button({ cls: 'h-btn pink', icon: 'bow', text: tr('catLifeDress') }, () => { pop(); dress(); }));
-      const care = here && row(h.ready() && treats('h-btn small lilac', line), button({ cls: 'h-btn small blue', icon: 'pet', text: tr('catLifeStroke') }, chosen(stroke)));
+      const care = here && row(h.ready() && treats('h-btn small lilac', line), button({ cls: 'h-btn small blue', icon: 'pet', text: tr('catLifeStroke') }, chosen(stroke)), lives() && mates().sit && !m.seat && h.ready() && button({ cls: 'h-btn small', icon: 'sit', text: tr('catLifeSit') }, chosen(sit))); if (care && care.children.length === 3) care.classList.add('trio');
       const days = lives() && D.days() || [], told = days.map(dayRow).filter(Boolean).slice(0, TOLD), found = lives() ? cat.ways.found : [], tabs = [told.length && ['day', 'sun', 'catDayTab'], found.length && ['ways', 'heart', 'catWaysTab'], ['can', 'sparkle', 'catLifeCan']].filter(Boolean);
       if (lives() && !D.days() && now() - triedAt > 30000) { triedAt = now(); lookedBack = me.id; D.back().then(r => { if (r.ok && shown && shown.kind === 'mine') own(); }); }       // (it has moved in since I came, or the answer was lost)
       const at = tabs.length < 2 ? 'can' : tabs.some(t => t[0] === tab) ? tab : tabs[0][0], bar = tabs.length > 1 && make('div', 'hallct-tabs three');

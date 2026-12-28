@@ -46,6 +46,10 @@
 //   feed, pet                      it comes from as far as COME, COMES metres
 //   cats.mine(cat | null)          the Cat I have claimed, whenever something about it has changed
 //   cats.where(kind)               { zone, x, z } now, wherever I am; null: it lives with me
+//   settings, garden: () => garden { zone, plants }     with both, and catDay and the changing sky on, they mind the weather (weather, below):
+//                                  before rain they run under a grown tree, or under a bench where there is none, in the sun they
+//                                  lie down, they jump after blossom, look at the sea at dusk and up at the stars. That
+//                                  too follows from the clock alone (H.sky.at) and from which trees have grown
 //   onSound                        also what a body says of itself: 'trill' 'chirp' 'pounce'
 //   Needs hall-cat-plan.js, hall-garden-plan.js, hall-garden-land.js as well
 //
@@ -256,7 +260,7 @@
     curious: { spell: 82, v: 0.60, places: 6, wants: { look: 9, path: 2, grass: 1, bench: 1 }, roam: 0.16 },
     sweet: { spell: 96, v: 0.54, places: 5, wants: { path: 7, bench: 3, grass: 1, look: 1 }, sun: 1, roam: 0.4 },
   };
-  const DOES = { rub: 5, belly: 6, spin: 2.8, jump: 2.7, butterfly: 6.2, roll: 4.6, admire: 5.9, find: 5.3, bump: 3.2, knead: 5.9 };      // s it takes, until it stands again
+  const DOES = { rub: 5, belly: 6, spin: 2.8, jump: 2.7, butterfly: 6.2, roll: 4.6, admire: 5.9, find: 5.3, bump: 3.2, knead: 5.9, petals: 5.0, bask: 8.0 };      // s it takes, until it stands again
   const GOT_UP = 0.9, RUN = 1.75, COME = 12, COMES = 4, KNOWS = 10;      // s from lying to standing; m/s; m: how far it comes for a treat, for a hand, and to meet whom it trusts
   const LYING = new Set(['sleep', 'curl']), LIKE = { sleep: 'sleep', curl: 'sleep', loaf: 'sit', watch: 'sit', sit: 'sit', stand: 'stand', stretch: 'stretch', eat: 'eat' };
 
@@ -279,7 +283,7 @@
     return out;
   }
 
-  function outdoors({ THREE, rooms, world }) {
+  function outdoors({ THREE, rooms, world, settings = null, garden = null }) {
     const P = H.catPlan, G = H.gardenPlan, root = new THREE.Group();
     const all = P.KINDS.map(k => ({
       n: k.n, kind: k.key, character: k.character, w: WAYS[k.character], zone: 1, places: null, kept: new Map(), turns: new Map(),
@@ -319,9 +323,61 @@
       if (!c.turns.has(round)) { const l = shuffled(c, round), before = shuffled(c, round - 1); if (m > 2 && l[0] === before[m - 1]) [l[0], l[1]] = [l[1], l[0]]; if (c.turns.size > 4) c.turns.clear(); c.turns.set(round, l); }
       return c.places[c.turns.get(round)[k - round * m]];
     }
+    // ---- the weather ----
+    // The sky is the same for everybody at any moment, also at one still to come: so what they make of it is part of the plan.
+    let bare = false;                                           // no sky is painted here (js/hall-world.js): then nobody runs from a rain one does not see
+    const minds = () => !!(!bare && settings && H.sky && H.catWays && H.catWays.on(settings) && H.sky.on(settings)), skyAt = t => H.sky.at(settings, t * 1000);
+    // The shower that falls between two moments: [from, to], or null.
+    function shower(from, to) { for (let t = from, i = 0; t < to && i < 12; i++) { const { kind, since, left } = skyAt(t); if (kind === 'rain') return [t - since, t + left]; t += left + 0.5; } return null; }
+    // When it is under cover in its k-th spell; to: null, it is still there when the spell ends. It does not run off for the last moment
+    // of a spell, nor come out for one.
+    function cover(c, k) {
+      if (!minds()) return null; const from = cellFrom(c, k), end = cellFrom(c, k + 1), rain = shower(from - 45, end); if (!rain || rain[0] > end - 25 || rain[1] + 8 < from) return null;
+      return { from: rain[0], to: rain[1] + 8 > end - 35 ? null : rain[1] + 8, q: dry(c) };
+    }
+    // Where each of them goes then: three to a tree, on the side it comes from, and under the benches who finds no room.
+    let covers = null, trees = '', checked = -9;
+    const grown = () => { const g = garden && garden(); return !g || g.zone !== zone ? [] : (g.plants || []).filter(p => (p.max > 1 ? (p.stage - 1) / (p.max - 1) : 1) >= 0.5).map(p => G.plot(p.plot)).filter(q => q && !q.lot && G.ROOM[q.size].crown > 1).sort((a, b) => a.x - b.x || a.z - b.z); };
+    function dry(c) {
+      if (!covers) covers = new Map(); if (covers.has(c.n)) return covers.get(c.n);
+      const l = landOf(c.zone), used = [], near = (p, q) => Math.hypot(p.x - q.x, p.z - q.z), stands = c.zone === zone ? grown() : [], seats = l.spots.filter(q => q.seat);
+      for (const o of all) if (o.zone === c.zone) {
+        const from = o.places[0]; let best = null;
+        for (const t of stands.slice().sort((a, b) => near(a, from) - near(b, from)).slice(0, 6)) {
+          if (used.filter(q => q.of === t).length > 2 || near(t, from) > 14) continue; const a0 = heading(t.x, t.z, from.x, from.z), d = Math.max(G.ROOM[t.size].block, 0.2) + 0.36;
+          best = [0, 0.9, -0.9, 1.8, -1.8, 2.7, -2.7].map(by => { const f = forward(a0 + by); return { x: t.x + f.x * d, z: t.z + f.z * d, yaw: a0 + by, of: t, by: null }; }).find(q => used.every(u => near(u, q) > 0.62) && l.clear({ x: q.x - 0.16, z: q.z }, { x: q.x + 0.16, z: q.z }) && !l.played(q, 0.3) && l.way(from, q)); if (best) break;
+        }
+        if (!best) { const q = seats.filter(k => used.every(u => near(u, k.seat) > 0.5)).sort((a, b) => near(a, from) - near(b, from))[0]; best = q ? { x: q.seat.x, z: q.seat.z, yaw: q.yaw, of: null, by: { x: q.x, z: q.z } } : { x: from.x, z: from.z, yaw: from.yaw, of: null, by: null }; }
+        used.push(best); covers.set(o.n, best);
+      }
+      return covers.get(c.n);
+    }
+    // A tree has grown, or I have come to where others stand.
+    function look(t, now) { if (!now && Math.abs(t - checked) < 2) return; checked = t; const none = !now && !world.sky, was = bare; bare = none; if (!minds() && was === bare) return; const l = grown().map(q => q.n).join(); if (!now && l === trees && was === bare) return; trees = l; covers = null; for (const c of all) c.kept.clear(); }
+    // Under cover until then: a good shake, and it looks out at the rain.
+    function hide(sc, c, q, until, k) {
+      const r = rng(hash(`${c.kind}~${k}`)), f = forward(q.yaw), out = { x: q.x + f.x * 1.6, y: q.by ? 0.3 : 1.7, z: q.z + f.z * 1.6 }, left = () => until - sc.end;
+      if (far(sc.p, q, 0.05) || sc.p.y > 0.05) {
+        sc.add('rest', GOT_UP, { how: 'stand' }); if (sc.bench) off(sc); const to = q.by || q, path = [...(sc.under && sc.under.by ? [sc.under.by] : []), ...wayTo(sc.under && sc.under.by || sc.p, to, c)], len = longOf(sc.p, path);
+        if (len > 0.05) sc.go(trace([{ x: sc.p.x, z: sc.p.z }, ...path]), Math.max(RUN, len / Math.max(3, left() - 6))); if (left() > 8) sc.add('play', 1.8, { key: 'shake', then: 'stand' }); if (q.by) { sc.turn(q.yaw + PI); sc.go(trace([q.by, { x: q.x, z: q.z }]), 0.45); }
+      }
+      sc.turn(q.yaw); sc.under = q; sc.loose = false;
+      while (left() > 0) { const s = Math.min(left(), 7 + r() * 9), how = q.by ? 'loaf' : c.character === 'sleepy' ? (r() < 0.6 ? 'sleep' : 'loaf') : r() < 0.55 ? 'sit' : 'loaf'; sc.add('rest', left() - s < 0.6 ? left() : s, { how, look: out, mood: how === 'sit' && r() < 0.4 ? 'curious' : null }); }
+      return sc;
+    }
+    // What the sky gives it to do. true: it has done something; w: numbers of its own, so that nothing else changes.
+    function under(sc, c, q, w, rest, does, left) {
+      const kind = skyAt(sc.end).kind, u = w(), f = forward(q.yaw), up = !!q.seat;
+      if (kind === 'stars' && u < 0.5) { rest('watch', 6 + w() * 8, { look: { x: q.x + f.x * 1.5, y: 5, z: q.z + f.z * 1.5 } }); return true; }
+      if (kind === 'petals' && !up && u < 0.42) return does('petals', 'stand');
+      if (kind === 'dusk' && u < 0.45 && left() > 8) { if (!up) sc.turn(0); rest('watch', Math.min(8 + w() * 7, left() - 3), { look: { x: q.x, y: 1.3, z: q.z - 30 } }); if (!up) sc.turn(q.yaw); return true; }
+      if ((kind === 'clear' || kind === 'bow') && !up && q.sun && u < 0.2 && left() > 24) { does('bask', 'sleep'); rest('sleep', 9 + w() * 14); if (left() > 5) rest('stretch', 3.6); return true; }
+      return false;
+    }
+
     // What it does at q until the moment `until`.
     function pastime(sc, c, q, until, k) {
-      const r = rng(hash(`${c.kind}/${k}`)), left = () => until - sc.end, look = q.look, up = !!q.seat;
+      const w = minds() ? rng(hash(`${c.kind}*${k}`)) : null, r = rng(hash(`${c.kind}/${k}`)), left = () => until - sc.end, look = q.look, up = !!q.seat;
       const rest = (how, s, o) => { s = Math.min(s, left()); if (s > 0) sc.add('rest', left() - s < 0.6 ? left() : s, { how, look, ...o }); };
       const does = (key, then) => { if (left() < DOES[key] + 5) return false; sc.add('play', DOES[key], { key, then }); return true; };
       if (c.character === 'sleepy') {
@@ -329,6 +385,7 @@
       }
       rest(look && r() < 0.6 ? 'watch' : 'sit', 4 + r() * 4, { mood: look && r() < 0.6 ? 'curious' : null });
       while (left() > 0) {
+        if (w && under(sc, c, q, w, rest, does, left)) { if (left() > 0) rest('sit', 4 + w() * 4); continue; }
         const u = r(); let done = false;
         if (c.character === 'playful' && !up) {
           if (q.dash && u < 0.24 && left() > 14) { rest('stand', GOT_UP); sc.go(trace([q, q.dash]), RUN); if (r() < 0.5) does('spin', 'stand'); sc.go(trace([q.dash, q]), RUN); sc.turn(q.yaw); done = true; }
@@ -350,10 +407,14 @@
     // From where script sc has brought it to where it is in its k-th spell, and what it does there. floor: somebody
     // sits on that bench: then it sits down on the grass beside their feet.
     function home(sc, c, k, floor = false) {
-      const q = placeOf(c, k), end = cellFrom(c, k + 1); sc.k = k; sc.loose = false;
+      const end = cellFrom(c, k + 1), wet = cover(c, k); if (!wet || (wet.to && sc.end >= wet.to)) return settleAt(sc, c, k, floor, end);
+      if (sc.end < wet.from) settleAt(sc, c, k, floor, wet.from); sc.k = k; hide(sc, c, wet.q, wet.to || end, k); return wet.to ? settleAt(sc, c, k, false, end) : sc;
+    }
+    function settleAt(sc, c, k, floor, end) {
+      const q = placeOf(c, k); sc.k = k; sc.loose = false;
       if (sc.bench && sc.bench === q) { sc.turn(q.yaw); pastime(sc, c, q, end, k); return sc; }
       sc.add('rest', GOT_UP, { how: 'stand' }); if (sc.bench) off(sc);
-      const to = floor ? { x: q.x + forward(q.yaw).x * 0.35, z: q.z + forward(q.yaw).z * 0.35 } : q, path = wayTo(sc.p, to, c), len = longOf(sc.p, path);
+      const to = floor ? { x: q.x + forward(q.yaw).x * 0.35, z: q.z + forward(q.yaw).z * 0.35 } : q, hole = sc.under && sc.under.by, path = [...(hole ? [hole] : []), ...wayTo(hole || sc.p, to, c)], len = longOf(sc.p, path); sc.under = null;
       if (len > 0.05) sc.go(trace([{ x: sc.p.x, z: sc.p.z }, ...path]), Math.max(c.w.v, len / (c.w.spell * 0.5)));
       if (q.seat && !floor) onto(sc, q); else sc.turn(q.yaw);
       sc.loose = floor; pastime(sc, c, floor ? { ...q, seat: null } : q, end, k); return sc;
@@ -361,7 +422,7 @@
     // Its k-th spell as it was planned.
     function spell(c, k) {
       if (c.kept.has(k)) return c.kept.get(k);
-      landOf(c.zone); const q = placeOf(c, k - 1), sc = script(cellFrom(c, k), q.seat ? { x: q.seat.x, y: q.top, z: q.seat.z, yaw: q.yaw } : q); if (q.seat) { sc.bench = q; sc.seat = q.seat.id; }
+      landOf(c.zone); const q = placeOf(c, k - 1), before = cover(c, k - 1), wet = before && !before.to ? before.q : null, sc = script(cellFrom(c, k), wet ? { x: wet.x, y: 0, z: wet.z, yaw: wet.yaw } : q.seat ? { x: q.seat.x, y: q.top, z: q.seat.z, yaw: q.yaw } : q); if (wet) sc.under = wet; else if (q.seat) { sc.bench = q; sc.seat = q.seat.id; }
       home(sc, c, k); if (c.kept.size > 5) c.kept.clear(); c.kept.set(k, sc); return sc;
     }
     // Back to its place from where sc has brought it, in this spell or, if there is no time left for that, in the next.
@@ -566,7 +627,7 @@
     function update(dt, now, people) {
       const t = now / 1000; crowd = people || []; cats.here.length = 0; if (!zone) return; dt = dt || 0.016;
       M.multiplyMatrices(world.camera.projectionMatrix, world.camera.matrixWorldInverse); view.setFromProjectionMatrix(M);
-      const jumped = last >= 0 && (t < last || t - last > 0.7);
+      const jumped = last >= 0 && (t < last || t - last > 0.7); look(t);
       for (const c of all) {
         if (c.zone !== zone) continue; if (gone(c)) { if (c.body) show(c, false); if (c.meal) clear(c); c.hands = []; continue; }
         if (jumped) { c.fresh = true; if (t < last) c.script = null; } drive(c, t, dt); if (c.body) cats.here.push(c.out);
@@ -582,7 +643,7 @@
     function enter(next) {
       for (const c of all) { if (c.meal) clear(c); if (c.body) show(c, false); c.script = c.look = c.last = null; c.hands = []; c.met.clear(); c.fresh = true; c.calls = 0; c.out.eating = c.out.stroked = false; }
       cats.here.length = 0; last = -1; room = next || null; if (room) settle(); const z = room && room.kind === 'garden' ? G.zoneOf(room.id) : 0; zone = all.some(c => c.zone === z) ? z : 0; if (!zone) return;
-      const t = Date.now() / 1000; landOf(zone); for (const c of all) if (c.zone === zone) { Object.assign(c.at, now(c, t)); c.next = t + 1.5; }
+      const t = Date.now() / 1000; landOf(zone); look(t, true); for (const c of all) if (c.zone === zone) { Object.assign(c.at, now(c, t)); c.next = t + 1.5; }
     }
     // Where the plan has it.
     function now(c, t) { const s = stepAt(spell(c, cellAt(c, t)), t); return placed(s, t - s.from); }
@@ -609,7 +670,7 @@
       root, here: [], onSound: null, enter, update, nearest, feed, pet, sitsOn, still, mine, where,
       dispose() { enter(null); for (const c of all) if (c.body) { c.body.dispose(); c.body = null; } H.dispose(root); },
     };
-    if (H.isLocal) cats.debug = { all, spell, cellAt, cellFrom, placeOf, placed, stepAt, landOf, active, now };       // for trying things out on one's own computer
+    if (H.isLocal) cats.debug = { all, spell, cellAt, cellFrom, placeOf, placed, stepAt, landOf, active, now, cover, dry };       // for trying things out on one's own computer
     return cats;
   }
 
