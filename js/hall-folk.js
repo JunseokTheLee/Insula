@@ -11,6 +11,7 @@
 //   folk.place()           the name plates and what somebody says, once the camera stands for this frame
 //   folk.sitsOn(seatId)    one of them sits there or is about to: no place for anybody else
 //   folk.hold(key)         → false: just now it is on its way out of the room
+//   world.carried         [lamp] | null: what byeol holds, once lamps are lit; for js/hall-world.js, which leaves it out while world.folk is empty
 //   folk.join(one)         somebody who is in my room without a day of their own (js/hall-dori.js): { key, on, out, at, hold(yes), enter(room | null), update(dt, now) }. out as in here; at { x, z };
 //                          on: it is there. It gets a name plate, can be pressed and talked to; how it looks and moves is its own affair
 //   folk.where(key, now)   x and z are null in a room of the hall I am not in: how that is hung is not known here
@@ -462,10 +463,17 @@
         if (o.own && !o.held && !o.own.shy && !sees(o.at)) { const k = cellAt(o, t); if (roomOf(o, k) === room.id ? !sees(placed(stepAt(spell(o, k), t), t - stepAt(spell(o, k), t).from)) : true) { const p = o.own; o.own = null; o.last = null; o.fresh = true; if (p.gone) drop(o); } }
       }
       for (const g of guests) if (g.on) list.push(g.out);
-      world.folk = list; last = t;
+      world.folk = list; carry(); last = t;
+    }
+    // The light somebody carries about in the evening (js/hall-sky-lamps.js, set): world.carried is the same array until it has moved.
+    const flame = { x: 0, y: 0, z: 0 };
+    function carry() {
+      const s = world.sky, o = s && s.lamps > 0 && zoneOf(room.id) > 0 ? all.find(k => k.body && k.body.lamp && k.body.root.parent && list.includes(k.out) && k.body.lamp(flame)) : null, was = world.carried ? world.carried[0] : null;
+      if (!o) { world.carried = null; return; }
+      if (!was || was.id !== o.key || Math.hypot(was.x - flame.x, was.y - flame.y, was.z - flame.z) > 0.01) world.carried = [{ id: o.key, x: flame.x, y: flame.y, z: flame.z, r: 1.1, color: 0xffd27a }];
     }
     function enter(next) {
-      hush(); for (const o of all) { drop(o); o.kept.clear(); o.picks.clear(); } list = []; world.folk = list; last = -1; inner = null; room = next || null; for (const p of plates) p.el.classList.remove('on'); for (const g of guests) if (g.enter) g.enter(room); if (!room) return; survey();
+      hush(); for (const o of all) { drop(o); o.kept.clear(); o.picks.clear(); } list = []; world.folk = list; world.carried = null; last = -1; inner = null; room = next || null; for (const p of plates) p.el.classList.remove('on'); for (const g of guests) if (g.enter) g.enter(room); if (!room) return; survey();
       // Everybody who is here is there from the first picture on.
       bare = zoneOf(room.id) > 0 && !world.sky; const t = Date.now() / 1000; for (const o of all) if (!o.body && roomOf(o, cellAt(o, t)) === room.id) { o.body = H.folkBody.create({ THREE, who: o.key }); break; }
     }
