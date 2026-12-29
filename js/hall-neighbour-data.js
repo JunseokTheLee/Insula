@@ -29,9 +29,9 @@
 //   begin(tale) -> { ok, tale }      { key, folk, work } from Hall.folkTales; work: the id of a public artwork, or null. Told to nobody before it is ok
 //   hear(key) -> Promise             the other half has been told. Known here at once
 //   favour                           { folk, key, what, done } | null
-//   may(folk) -> bool                it may ask me for one now: it knows me, nobody has asked today, there is none. false as long as that is not known
+//   may(folk) -> bool                it may ask me for one now: it knows me, there is none, and I have not been asked as often as may be today (option folkFavoursPerDay). false as long as that is not known
 //   take(folk, key, what) -> { ok }  I have said yes. what: a word (a colour) or null. Known here at once
-//   drop() -> Promise                "next time": also when none has been taken. Nobody asks again today
+//   drop() -> Promise                "next time": also when none has been taken. It counts as one of today's
 //   did() -> Promise                 it has been done. The database takes it once MIN seconds have gone by: that is waited for here, and only then does favour say done
 //   thanks(folk) -> { ok, gift: { fruits } | { treat } | { mats: { yarn: 1, … } } | null, have, left }    mats: for the workshop (js/hall-workshop-plan.js), two of them, known to H.workshopData already. It is over then, also with ok: false (thank me all the same). gift null: a guest, or today's have been
 //        given. Fruits are counted in Hall.fruits already; a treat: h.took(treat, left) puts it into the bag. Twice is once: the same answer, nothing more
@@ -121,29 +121,30 @@
   H.neighbourData = { near, stroked, fed, shared, SHARE, roams, get list() { const k = known(); return k ? copy(k.list) : null; }, get buddy() { const k = known(); return k ? copy(k.buddy) : null; } };
 
   // ==================== tales and favours ====================
-  // guest: out of this browser. sure: whether there is a favour is known. asked: the day somebody has asked me. mine: it has changed here, what comes later is older.
+  // guest: out of this browser. sure: whether there is a favour is known. asked: the day somebody has asked me, times: how often on it, most: how often that may be. mine: it has changed here, what comes later is older.
   let kept = null; const heard = new Set();         // heard: tales whose other half was told on this page
   // A favour: ready: the database knows that it has been done, only then does anybody notice.
-  const now = () => (kept && kept.by === by() ? kept : null), blank = () => ({ by: by(), guest: false, sure: false, mine: false, on: { tales: false, favours: false }, tales: [], told: false, favour: null, asked: 0 });
+  const now = () => (kept && kept.by === by() ? kept : null), blank = () => ({ by: by(), guest: false, sure: false, mine: false, on: { tales: false, favours: false }, tales: [], told: false, favour: null, asked: 0, times: 0, most: 1 });
+  const asks = k => (k.asked === day() ? k.times : 0), count = k => { k.times = asks(k) + 1; k.asked = day(); };
   const toFavour = d => { const o = d && T().FAVOURS.find(f => f.key === d.key); return o && F().of(d.folk) && (d.what == null || (typeof d.what === 'string' && WHAT.test(d.what))) ? { folk: d.folk, key: d.key, what: d.what ?? null, done: d.done === true, ready: d.done === true, at: 0 } : null; };
   function toTale(d) {
     if (!d || typeof d.key !== 'string' || !KEY.test(d.key) || !F().of(d.folk) || !whole(d.at, 0)) return null; const at = Number(d.at); return { key: d.key, folk: d.folk, work: whole(d.work, 0) || null, at, heard: d.heard === true || heard.has(`${by()} ${at}`) };
   }
   function got(from, d, settings) {
-    const k = now() || blank(); if (settings) k.on = { tales: T().tales(settings), favours: T().favours(settings) };
+    const k = now() || blank(); if (settings) { k.on = { tales: T().tales(settings), favours: T().favours(settings) }; k.most = Math.round(H.util.clamp(Number(settings.folkFavoursPerDay ?? 1) || 0, 0, 10)); }
     if (from === 'guest') Object.assign(k, { guest: true, tales: [] }, k.mine ? null : { sure: true, ...take0() });
     else if (d && typeof d === 'object') {
       if (Array.isArray(d.tales)) { k.told = true; k.tales = d.tales.map(toTale).filter(Boolean); }
-      if (from === 'mind' && !k.mine && 'favour' in d) { k.sure = true; k.favour = toFavour(d.favour); k.asked = d.asked === true ? day() : 0; }
+      if (from === 'mind' && !k.mine && 'favour' in d) { k.sure = true; k.favour = toFavour(d.favour); k.times = whole(d.asks, d.asked === true ? 1 : 0); k.asked = k.times ? day() : 0; }           // (asks: 0130)
     }
     kept = k; if (k.favour && !k.guest && !k.favour.done && !k.mine && marked() === mark(k.favour)) did();
   }
-  // A guest's: { asked: day, favour: { folk, key, what, done, on: day } }
+  // A guest's: { asked: day, times, favour: { folk, key, what, done, on: day } }
   function take0() {
     let v = null; try { v = H.mock ? H.mockFavourShelf : JSON.parse(localStorage.getItem(SHELF) || 'null'); } catch (e) { /* private mode, or not ours */ }
-    const f = toFavour(v && v.favour), on = f ? whole(v.favour.on, 0) : 0; return { asked: whole(v && v.asked, 0), favour: f && day() - on < T().KEEP ? { ...f, on } : null };
+    const f = toFavour(v && v.favour), on = f ? whole(v.favour.on, 0) : 0; const asked = whole(v && v.asked, 0); return { asked, times: whole(v && v.times, asked ? 1 : 0), favour: f && day() - on < T().KEEP ? { ...f, on } : null };
   }
-  function put(k) { if (k.guest && !H.mock) try { localStorage.setItem(SHELF, JSON.stringify({ asked: k.asked, favour: k.favour })); } catch (e) { /* only until the page is left, then */ } }
+  function put(k) { if (k.guest && !H.mock) try { localStorage.setItem(SHELF, JSON.stringify({ asked: k.asked, times: k.times, favour: k.favour })); } catch (e) { /* only until the page is left, then */ } }
   // Done, but the page was left before the database could be told: that is made up for on the next visit.
   const DONE = 'weavo.favour.done', mark = f => `${by()} ${f.folk} ${f.key}`, marked = () => { try { return H.mock ? null : localStorage.getItem(DONE); } catch (e) { return null; } };
   function keepMark(f) { if (!H.mock) try { if (f) localStorage.setItem(DONE, mark(f)); else localStorage.removeItem(DONE); } catch (e) { /* as above */ } }
@@ -161,18 +162,18 @@
     const t = newest(); if (!t || t.key !== key || t.heard) return; t.heard = true; heard.add(`${by()} ${t.at}`); try { await twice('tale_heard', { p_key: key }); } catch (e) { console.error('tale_heard error:', e); }
   }
 
-  function may(folk) { const k = now(), m = H.folkData && H.folkData.mind, b = m && m.of && m.of[folk]; return !!k && k.on.favours && k.sure && !k.favour && k.asked !== day() && !!b && b.warm !== 'new'; }
+  function may(folk) { const k = now(), m = H.folkData && H.folkData.mind, b = m && m.of && m.of[folk]; return !!k && k.on.favours && k.sure && !k.favour && asks(k) < k.most && !!b && b.warm !== 'new'; }
   // In turn: whoever takes, does, and is thanked quickly is heard in that order.
   let turn = Promise.resolve(); const next = f => { const p = turn.then(f); turn = p.catch(e => { console.error('favour error:', e); }); return p; };
   async function take(folk, key, what = null) {
     const k = now(), f = toFavour({ folk, key, what }), o = f && T().FAVOURS.find(n => n.key === key); if (!k || !f || (o.who && o.who !== folk) || !may(folk)) return { ok: false };
-    k.mine = true; k.asked = day(); k.favour = { ...f, at: performance.now(), on: day() }; put(k); if (k.guest) return { ok: true }; const mine = k.favour;
+    k.mine = true; count(k); k.favour = { ...f, at: performance.now(), on: day() }; put(k); if (k.guest) return { ok: true }; const mine = k.favour;
     return next(async () => {
       const { data: d } = await twice('favour_take', { p_folk: folk, p_key: key, p_what: what }); if (!d || d.ok === true || now() !== k || k.favour !== mine) return { ok: !!d && d.ok === true };
       k.favour = toFavour(d.favour); return { ok: false };           // (another page of mine was quicker: that one holds)
     }).catch(() => ({ ok: false }));
   }
-  async function drop() { const k = now(); if (!k || !k.on.favours) return; k.mine = true; k.asked = day(); k.favour = null; put(k); if (!k.guest) await next(() => twice('favour_drop')).catch(() => {}); }
+  async function drop() { const k = now(); if (!k || !k.on.favours) return; k.mine = true; count(k); k.favour = null; put(k); if (!k.guest) await next(() => twice('favour_drop')).catch(() => {}); }
   async function did() {
     const k = now(), f = wish(); if (!f || f.done) return; k.mine = true; f.done = true; if (k.guest) { f.ready = true; put(k); return; } keepMark(f);
     await next(async () => {

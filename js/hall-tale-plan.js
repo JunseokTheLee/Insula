@@ -13,7 +13,7 @@
 // 2 TALES (조각 이야기)   something happened while I was away. My cat knows one half, one of the people the other. When we meet again after AWAY hours or more, now and then (SHARE)
 //     the news over my cat's head is its half; the card's page of days keeps it, with a small face of who else was there, no "task". The next time I talk with that person it begins with the other half.
 //     Then the whole tale is on the card. A picture in it is a real public one and can be pressed. Whoever never asks misses nothing: a new tale takes the old one's place, both halves stay to be read then.
-// 3 FAVOURS (작은 부탁)   somebody I know (warm: 'known' or more) may ask one thing, once a day at most, all three together: something one does here anyway (FAVOURS).
+// 3 FAVOURS (작은 부탁)   somebody I know (warm: 'known' or more) may ask one thing, so often a day as the option folkFavoursPerDay says (1; 0130 makes it 5), all of them together: something one does here anyway (FAVOURS).
 //     "좋아요" or "다음에요", and both are fine. One at a time. No list, no counter, no time shown, nothing that reminds. When I have done it nothing pops up: the next time I come near that person
 //     they notice by themselves, are glad and give me something (GIFT). After KEEP days it is simply forgotten, without a word.
 // 4 PRESENTS   a day one at most, all together (option folkGiftsPerDay): a few picture fruits or a cat treat, handed over by hand. Not for guests, and guests are promised nothing: they are asked favours without one.

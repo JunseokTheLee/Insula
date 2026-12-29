@@ -996,6 +996,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   folkEnabled: false,
   // The neighbours' cats, tales in two halves and small favours (js/hall-tale-plan.js); updates/0127 switches them on.
   catNeighbours: false, folkTales: false, folkFavours: false, folkGiftsPerDay: 1,
+  // How often a day they ask, all of them together: 0 to 10. updates/0130 makes it 5; before it the database takes one.
+  folkFavoursPerDay: 1,
   workshopEnabled: false, workshopSpills: 3, workshopDaily: 12, picnicEnabled: false, folkMore: false,
   // …and 0118_cat_fruits.sql this: once a day my cat brings ripe picture fruits from my plants.
   catFruits: false,

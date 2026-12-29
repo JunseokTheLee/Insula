@@ -30,7 +30,7 @@
 // BEFORE ANY OF THAT, one of these, and never two in one talk (js/hall-tale-plan.js; Hall.taleData, js/hall-neighbour-data.js):
 //   1 I have done what it asked for: it is glad, and hands me something if there is something. Nothing is said when there is nothing.
 //   2 it knows the other half of what my cat has been telling: my cat's half once more, small, and then its own.
-//   3 it asks for something small: now and then (ASKS), once a day at most, only what favours.can says. Going without an answer is "another time".
+//   3 it asks for something small: mostly (ASKS), so often a day (option folkFavoursPerDay), the same one not again within REST, only what favours.can says. Going without an answer is "another time".
 //
 // The card lies at the lower edge, on layers it keeps while it is open; its height is told to the camera, so that both of
 // us stay in view above it. While it is open whatever else is down there is out of the way (.hall.talking).
@@ -41,7 +41,8 @@
   const LINGER = 0.4;               // m further than NEAR before the button goes: it would flicker
   const TRIES = 3;                  // they walk about: so often I follow
   const FAREWELL = 2.6, REMARK = 3.4;        // seconds
-  const ASKS = 0.6;                 // of the talks in which it could ask me for something, it does
+  const ASKS = 0.85;                // of the talks in which it could ask me for something, it does
+  const REST = 6 * 60000;           // ms: then the same one may ask again, or make up its mind once more
   const GLAD = 1300;                // ms: a present comes no sooner than this after the words
   const BEFORE = 'weavo.folk.asked';         // what I have been asked for last, in this browser: something else next time
   const STONE = 'dori', SAID = 'weavo.folk.stone';
@@ -90,10 +91,10 @@
       const work = t.work ? h.workOf(one.work) : null, with_ = { cat, title: work && work.title }; if (t.work && !work) return null;
       const said = T.say(t.key, 'cat', with_), rest = T.say(t.key, 'rest', with_); return said && rest ? { t, work, said, rest, cat } : null;
     }
-    const rolled = new Map();         // who has made up its mind in this visit whether to ask
+    const quiet = new Map();          // who asks for nothing until when (performance.now())
     function wish(key) {
       const d = tales(), judge = h.favours && h.favours(); if (!d || !judge || !judge.can || !H.talePlan.favours(settings) || !d.may(key)) return null;
-      if (!rolled.has(key)) rolled.set(key, Math.random() < ASKS); if (!rolled.get(key)) return null; let can = [], old = null;
+      if (performance.now() < (quiet.get(key) || 0)) return null; if (Math.random() >= ASKS) { quiet.set(key, performance.now() + REST); return null; } let can = [], old = null;
       try { can = (judge.can(key) || []).map(c => ({ what: c.what == null ? null : c.what, f: T.favour(key, c.key) })).filter(c => c.f && ['ask', 'yes', 'no', 'done'].every(p => T.text(c.f[p], { color: c.what, cat: myCat() }))); } catch (e) { console.warn('folk favours:', e); }
       try { old = localStorage.getItem(BEFORE); } catch (e) { /* private window */ }
       const other = can.filter(c => c.f.key !== old), from = other.length ? other : can; return from.length ? from[Math.floor(Math.random() * from.length)] : null;
@@ -153,8 +154,8 @@
       const note = make('span'); note.textContent = L.fill(tr('folkTaleKept'), { cat }) || ''; under('kept', icon('cat'), note); later(() => tales().hear(t.key), 'tale'); if (open.key === STONE) hush(); told(open.key, `tale_${t.key}`, null, false);
     }
     function ask({ f, what }) {
-      const say = p => T.text(f[p], { color: what, cat: myCat() }); try { localStorage.setItem(BEFORE, f.key); } catch (e) { /* private window */ }
-      const counts = a => told(f.folk, `favour_${f.key}`, a, false), no = open.asks = () => { rolled.set(f.folk, false); later(() => tales().drop(), 'favour'); };
+      const say = p => T.text(f[p], { color: what, cat: myCat() }); quiet.set(f.folk, performance.now() + REST); try { localStorage.setItem(BEFORE, f.key); } catch (e) { /* private window */ }
+      const counts = a => told(f.folk, `favour_${f.key}`, a, false), no = open.asks = () => later(() => tales().drop(), 'favour');
       const choose = (yes, go) => () => { if (!open || open.asks !== no) return; open.asks = null; pop(); go(); counts(yes ? 'yes' : 'no'); move(yes ? 'glad' : 'nod'); open.turn = 1; write(say(yes ? 'yes' : 'no'), after(), null); };
       write(say('ask'), [button({ cls: 'h-btn main', text: T.word(T.YES) }, choose(true, () => later(() => tales().take(f.folk, f.key, what), 'favour'))), button({ cls: 'h-btn mint', text: T.word(T.NO) }, choose(false, no))], null); move(f.do);
     }

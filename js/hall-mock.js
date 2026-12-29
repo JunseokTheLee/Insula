@@ -124,7 +124,7 @@
 //                      rules of updates/0127_neighbours.sql. &near=N: so many are about (0 … 5; 4 without it); &knows=new|knows|friend: how well all of them know me
 //                      (without it one is a friend, one knows me, the rest do not); &buddy: the first is a friend of my cat, too. &day=petted: somebody has stroked mine.
 //                      &tale=<key of Hall.folkTales>: my cat has just come by that half (without a key any; &tale=<key>.<person> also one that is not in that file);
-//                      &heard: the other has been told, too. Without &tale one may begin when mine has news (&away=9). &favour=<key> (&done): saesun, or whoever asks
+//                      &heard: the other has been told, too. Without &tale one may begin when mine has news (&away=9). &asks=N: so many favours a day (5). &favour=<key> (&done): saesun, or whoever asks
 //                      that, has asked it and I have said yes; they know me then. &noneighbours, &notales, &nofavours: that option is off. &nearlost: no answer ever comes
 //                      &guest: the cats are there, strangers all; a favour is in this page only. Hall.mockNear: every request there has been;
 //                      Hall.mockGone(n): the owner of the nth cat has switched it off; Hall.mockFavour: my row, taken: 0 makes it long ago
@@ -413,14 +413,14 @@
   // ---------- the neighbours' cats, tales and favours, played ----------
   function startNear(params, settings, myId, items, give) {
     const T = H.talePlan, P = H.catPlan, num = (key, or) => { const n = params.has(key) ? Number(params.get(key)) : or; return Number.isFinite(n) ? n : or; }, today = () => Math.floor((Date.now() + 9 * 36e5) / 864e5);
-    settings.catNeighbours = !!H.mockCats && !params.has('noneighbours'); settings.folkTales = !!settings.catDay && !!settings.folkEnabled && !params.has('notales'); settings.folkFavours = !!settings.folkEnabled && !params.has('nofavours'); settings.folkGiftsPerDay = 1;
+    settings.catNeighbours = !!H.mockCats && !params.has('noneighbours'); settings.folkTales = !!settings.catDay && !!settings.folkEnabled && !params.has('notales'); settings.folkFavours = !!settings.folkEnabled && !params.has('nofavours'); settings.folkGiftsPerDay = 1; settings.folkFavoursPerDay = num('asks', 5);
     const asked = H.mockNear = [], KIND = ['calico', 'russian', 'mackerel', 'persian', 'black'], NAME = ['bori', 'gureum', 'hodu', 'momo', 'choco'], WEARS = [{ neck: 'ribbon' }, {}, { neck: 'scarf', head: 'beret' }, { neck: 'bell' }, {}];
     const cats = (P ? KIND : []).map((kind, i) => ({ id: String(i + 1).repeat(32), kind, name: NAME[i], wear: WEARS[i], days: { new: 0, knows: 1, friend: 4 }[params.get('knows')] ?? [4, 1, 0, 0, 0][i], on: 0, gone: false })).slice(0, Math.max(0, Math.min(5, num('near', 4))));
     H.mockGone = n => { if (cats[n]) cats[n].gone = true; }; const near = c => ({ id: c.id, kind: c.kind, name: c.name, wear: c.wear, knows: myId() ? T.knows(c.days) : 'new' });
     const wants = params.get('tale'), [key0, who0] = (wants || '').split('.'), all = (H.folkTales && H.folkTales.TALES) || [], first = params.has('tale') && (all.find(t => t.key === key0) || (who0 ? { key: key0, folk: who0 } : all[0])), tales = [];
     let works = []; const loadRooms = H.data.loadRooms; H.data.loadRooms = async (...a) => { const p = await loadRooms(...a); works = p.all.flatMap(o => o.works); if (first && !tales.length) tales.push({ key: first.key, folk: first.folk, work: first.work && works[2] ? Number(works[2].id) || null : null, at: Date.now(), heard: params.has('heard') }); return p; };
-    const fav = params.get('favour'), o = T.FAVOURS.find(f => f.key === fav), row = H.mockFavour = { favour: o ? { folk: o.who || 'saesun', key: o.key, what: o.key === 'look' ? 'blue' : null, done: params.has('done') } : null, taken: 0, asked: o ? today() : 0, gave: null, gifts: 0 };
-    H.mockFavourShelf = { asked: row.asked, favour: row.favour && { ...row.favour, on: today() } }; H.mockTales = () => ({ tales, favour: row.favour, asked: row.asked === today() });
+    const fav = params.get('favour'), o = T.FAVOURS.find(f => f.key === fav), row = H.mockFavour = { favour: o ? { folk: o.who || 'saesun', key: o.key, what: o.key === 'look' ? 'blue' : null, done: params.has('done') } : null, taken: 0, asked: o ? today() : 0, times: o ? 1 : 0, gave: null, gifts: 0 };
+    H.mockFavourShelf = { asked: row.asked, times: row.times, favour: row.favour && { ...row.favour, on: today() } }; H.mockTales = () => ({ tales, favour: row.favour, asks: row.times, asked: row.times >= settings.folkFavoursPerDay });
     const met = id => cats.find(c => c.id === id && !c.gone), touch = c => { if (c.on < today()) { c.days++; c.on = today(); } return T.knows(c.days); }, no = (reason, more) => ({ ok: false, reason, ...more });
     const rpc = {
       picnic_shared: ({ p_cat: id }) => { const c = met(id), p = H.mockLunch && H.mockLunch(); if (!p) return no('none', { knows: null }); if (!c) return no('gone', { knows: null }); if (!p.cats.includes(id)) { if (p.cats.length >= 3) return no('many', { knows: null }); p.cats.push(id); } return { ok: true, reason: null, knows: touch(c) }; },
@@ -429,14 +429,14 @@
       cat_near_treat: ({ p_cat: id, p_key: key }) => { const c = met(id), left = items.get(key) || 0; if (!c) return no('gone', { left }); if (!left || window.hallItem(key).slot !== 'cat') return no('none', { left: 0 }); items.set(key, left - 1); return { ok: true, reason: null, left: left - 1, knows: touch(c) }; },
       tale_begin: ({ p_key: key, p_folk: folk, p_work: work }) => { if (tales[0] && Date.now() - tales[0].at < T.AWAY * 36e5) return no('soon', { tales }); if (work && !works.some(w => String(w.id) === String(work))) return no('work', { tales }); tales.unshift({ key, folk, work, at: Date.now(), heard: false }); tales.length = Math.min(tales.length, 12); return { ok: true, reason: null, tales }; },
       tale_heard: ({ p_key: key }) => { if (!tales[0] || tales[0].key !== key) return no('none'); tales[0].heard = true; return { ok: true, reason: null }; },
-      favour_take: ({ p_folk: folk, p_key: key, p_what: what }) => { if (row.favour) return no('has', { favour: row.favour }); if (row.asked === today()) return no('asked', { favour: null }); Object.assign(row, { favour: { folk, key, what, done: false }, taken: Date.now(), asked: today(), gave: null }); return { ok: true, reason: null, favour: row.favour }; },
+      favour_take: ({ p_folk: folk, p_key: key, p_what: what }) => { if (row.favour) return no('has', { favour: row.favour }); if (row.times >= settings.folkFavoursPerDay) return no('asked', { favour: null }); row.times++; Object.assign(row, { favour: { folk, key, what, done: false }, taken: Date.now(), asked: today(), gave: null }); return { ok: true, reason: null, favour: row.favour }; },
       favour_done: () => { if (!row.favour) return no('none'); if (Date.now() - row.taken < T.MIN * 1000) return no('soon'); row.favour.done = true; return { ok: true, reason: null }; },
       favour_thanks: ({ p_folk: folk }) => {
         if (!row.favour) return row.gave && row.gave.folk === folk ? row.gave.answer : no('none'); if (row.favour.folk !== folk || !row.favour.done) return no('none'); row.favour = null; const answer = { ok: true, reason: null, gift: null, have: null, left: null };
         if (row.gifts++ < settings.folkGiftsPerDay) { const m = H.mockBrings && (params.get('thanks') === 'mats' || Math.random() < 0.25) ? H.mockBrings(2) : null; if (m && Object.keys(m.mats).length) Object.assign(answer, { gift: { mats: m.mats }, workshop: m.workshop }); else if (settings.gardenFruitEnabled && Math.random() < 0.5) Object.assign(answer, { gift: { fruits: T.GIFT.fruits }, have: ((H.fruits && H.fruits.have) || 0) + T.GIFT.fruits }); else { const l = window.HALL_ITEMS.filter(i => i.slot === 'cat' && !i.season && !i.made), key = l[Math.floor(Math.random() * l.length)].key; give(key); Object.assign(answer, { gift: { treat: key }, left: items.get(key) }); } }
         row.gave = { folk, answer }; return answer;
       },
-      favour_drop: () => { row.asked = today(); row.favour = null; return { ok: true, reason: null }; },
+      favour_drop: () => { row.asked = today(); row.times++; row.favour = null; return { ok: true, reason: null }; },
     };
     H.nearServer = async (fn, args) => { asked.push({ fn, ...args }); await new Promise(go => setTimeout(go, 120)); if (params.has('nearlost')) throw new Error('lost'); if (fn !== 'cat_near' && !myId()) throw new Error('sign-in required'); return JSON.parse(JSON.stringify(rpc[fn](args))); };
   }

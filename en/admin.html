@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261228-213756">
-<link rel="stylesheet" href="/css/kit.css?v=20261228-213756">
-<link rel="stylesheet" href="/css/base.css?v=20261228-213756">
-<link rel="stylesheet" href="/css/admin.css?v=20261228-213756">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261229-142140">
+<link rel="stylesheet" href="/css/kit.css?v=20261229-142140">
+<link rel="stylesheet" href="/css/base.css?v=20261229-142140">
+<link rel="stylesheet" href="/css/admin.css?v=20261229-142140">
 </head>
 <body>
 
@@ -695,7 +695,11 @@
                 <label><input type="checkbox" data-setting="folkEnabled" disabled> <strong>The people of the village</strong> &mdash; Saesun the gardener, Yeobaek the curator and Salgu the cat keeper spend days of their own in the garden, the village and the hall, going with the weather. Come closer to exchange a few words: they remember when you met, what was said, and your cat and plants. What they know of guests stays in that guest's browser. They are no members and count in no number of visitors. It switches itself on once the DB update <code>folk</code> is applied; switched on before that they are there but remember no member. Switched off they are only hidden: what they remember is kept.</label>
                 <label><input type="checkbox" data-setting="folkMore" disabled> <strong>Four more villagers</strong> &mdash; Sopo the postie, Byeolttong the lamplighter, Mulgyeol, a retired sea diver, and Dori, a walking stone grandfather. No more than two villagers are in one place at a time, not counting Dori. Sopo brings word when an invitation is waiting, a present has come or somebody has left a flower on a member's artwork, but never says who from. The people of the village have to be on. It switches itself on once the DB update <code>picnic</code> is applied. Switched off, only the first villagers are there.</label>
                 <label><input type="checkbox" data-setting="folkTales" disabled> <strong>Tales in two halves</strong> &mdash; now and then, when somebody comes back after three hours or more, their cat tells one half of what happened meanwhile. The villager who was there knows the other half and tells it the next time they talk; then the whole tale is on the cat's card, under "Its day". Nobody is reminded of it. It needs the people of the village and the cat's own days to be on. It switches itself on once the DB update <code>neighbours</code> is applied.</label>
-                <label><input type="checkbox" data-setting="folkFavours" disabled> <strong>Small favours</strong> &mdash; once a day a villager who knows a visitor asks for one thing people do in the hall anyway (looking at the sea from a bench, stroking a cat and so on). "Another time" is as good an answer, there is no list and no time shown, and after two days it is quietly forgotten. When it has been done, they notice by themselves the next time one comes near, and say thank you. The server cannot know whether it has really been done, so the number of presents is set below. It switches itself on once the DB update <code>neighbours</code> is applied.</label>
+                <label><input type="checkbox" data-setting="folkFavours" disabled> <strong>Small favours</strong> &mdash; a few times a day (set below) a villager who knows a visitor asks for one thing people do in the hall anyway (looking at the sea from a bench, stroking a cat and so on). "Another time" is as good an answer, there is no list and no time shown, and after two days it is quietly forgotten. When it has been done, they notice by themselves the next time one comes near, and say thank you. The server cannot know whether it has really been done, so the number of presents is set below. It switches itself on once the DB update <code>neighbours</code> is applied.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminFolkFavours"><strong>Favours a day</strong> a member is asked for, all villagers together. One at a time, and "another time" counts as well. At 0 nobody asks. The DB update <code>more_favours</code> makes it 5; before that it is once a day whatever is set here. <em>(default: 1)</em></label>
+                <div class="admin-range"><input id="adminFolkFavours" type="number" min="0" max="10" step="1" data-setting="folkFavoursPerDay" disabled></div>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminFolkGifts"><strong>Presents a day</strong> for favours done: three picture fruits, one cat treat or, now and then, two materials for the workshop each, all villagers together. At 0 they only say thank you. Guests are neither promised nor given any. <em>(default: 1)</em></label>
@@ -1388,19 +1392,19 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261228-213756"></script>
-<script src="/js/i18n/en.js?v=20261228-213756"></script>
-<script src="/js/common.js?v=20261228-213756"></script>
-<script src="/js/auth.js?v=20261228-213756"></script>
-<script src="/js/guest.js?v=20261228-213756"></script>
-<script src="/js/notifications.js?v=20261228-213756"></script>
-<script src="/js/push.js?v=20261228-213756"></script>
-<script src="/js/color-engine.js?v=20261228-213756"></script>
-<script src="/js/matching.js?v=20261228-213756"></script>
-<script src="/js/admin-fruits.js?v=20261228-213756"></script>
-<script src="/js/admin-db.js?v=20261228-213756"></script>
-<script src="/js/admin-cats.js?v=20261228-213756"></script>
-<script src="/js/admin-deploys.js?v=20261228-213756"></script>
-<script src="/js/admin.js?v=20261228-213756"></script>
+<script src="/js/supabase-client.js?v=20261229-142140"></script>
+<script src="/js/i18n/en.js?v=20261229-142140"></script>
+<script src="/js/common.js?v=20261229-142140"></script>
+<script src="/js/auth.js?v=20261229-142140"></script>
+<script src="/js/guest.js?v=20261229-142140"></script>
+<script src="/js/notifications.js?v=20261229-142140"></script>
+<script src="/js/push.js?v=20261229-142140"></script>
+<script src="/js/color-engine.js?v=20261229-142140"></script>
+<script src="/js/matching.js?v=20261229-142140"></script>
+<script src="/js/admin-fruits.js?v=20261229-142140"></script>
+<script src="/js/admin-db.js?v=20261229-142140"></script>
+<script src="/js/admin-cats.js?v=20261229-142140"></script>
+<script src="/js/admin-deploys.js?v=20261229-142140"></script>
+<script src="/js/admin.js?v=20261229-142140"></script>
 </body>
 </html>
