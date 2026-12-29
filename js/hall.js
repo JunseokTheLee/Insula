@@ -993,20 +993,29 @@
     walk(box.stand, () => { if (open && room === here && !boxMine() && !moving && !anyOpen()) once(givePresent)(); });
   }
   function intoBox(key, from) { box.drop(key, from ? { x: from.x, z: from.z } : undefined); setTimeout(() => sound.play('gift'), 1000 * ((H.giftbox && H.giftbox.LANDS) || 0.9)); }
-  const spare = () => book.some || window.HALL_ITEMS.some(i => i.key !== 'sprout' && mine.items.get(i.key) > 0) || (nearFruits() && (H.fruits.free || Math.min(H.fruits.have, H.fruits.gifts) > 0));
+  const spare = () => book.some || window.HALL_ITEMS.some(i => i.key !== 'sprout' && mine.items.get(i.key) > 0) || (nearFruits() && (H.fruits.free || Math.min(H.fruits.have, H.fruits.gifts) > 0)) || goodsOn();
+  // Furniture out of my store (js/hall-atelier-data.js). What there is, is only asked when somebody wants to see it.
+  const goodsOn = () => !!(H.furnitureGifts && H.furnitureGifts(settings) && atelier.on && H.atelierData.furniture && member()), goodsTickets = new Map();
+  async function giveGoods(to, key, where) {
+    // The same ticket until there is an answer: pressed again after a lost one it is not given twice.
+    const id = `${to} ${key}`; if (!goodsTickets.has(id)) goodsTickets.set(id, crypto.randomUUID());
+    const r = await H.atelierData.giveFurniture(goodsTickets.get(id), to, key, where || {}); if (!r.lost) goodsTickets.delete(id);
+    if (r.owned) atelier.stock(r.owned); return { ok: r.ok, left: r.left, reason: r.reason };
+  }
   const nearFruits = () => !!H.fruits && H.fruits.near;       // fruits can be given to somebody beside me, too
   let unsure = null;                // { key, to, had }: whether this one has been given nobody could tell me; had: how many I owned before
   let handing = 0;                  // until when a present is on its way: no button stands before the two, and what was said stays
   async function givePresent() {
-    const here = room, home = room.kind === 'atelier', artist = atBox() ? boxFor() : null, where = artist && home ? { atelier: true } : !!artist, to = artist ? artist.id : friend && friend.id; if (!to) return;
+    const here = room, home = room.kind === 'atelier', artist = atBox() ? boxFor() : null, where = artist && home ? { atelier: true } : !!artist, isGoods = k => !!window.atelierItem && !!window.atelierItem(k), to = artist ? artist.id : friend && friend.id; if (!to) return;
     if (!me.id) { ask('present', { home }); return; }
     const there = () => !!artist || inReach(to);
     const album = book.open && mine.ready && (!artist || home) ? { choose: book.choose } : null;           // (the box in an artist's room is not for photos)
     cover(); let fruits = 0;          // so many of the garden's fruits it was (js/hall-garden-fruits.js)
-    const key = await parcel.open({ to: !artist ? 'near' : home ? 'atelier' : 'artist', name: artist ? artist.name : '', items: mine.items, look: mine.look, fruits: (artist || nearFruits()) && H.fruits && H.fruits.on ? { have: H.fruits.have, left: H.fruits.gifts, free: H.fruits.free } : null, photos: album, give: async k => {
+    const key = await parcel.open({ to: !artist ? 'near' : home ? 'atelier' : 'artist', name: artist ? artist.name : '', items: mine.items, look: mine.look, fruits: (artist || nearFruits()) && H.fruits && H.fruits.on ? { have: H.fruits.have, left: H.fruits.gifts, free: H.fruits.free } : null, photos: album, goods: goodsOn() ? { load: () => H.atelierData.furniture() } : null, give: async k => {
       if (room !== here || moving || !there()) return { ok: false, left: mine.items.get(k) || 0, reason: 'away' };
       if (k.startsWith('photo:')) return H.photoData.give(Number(k.slice(6)), to, { atelier: !!artist });
       if (k.startsWith('fruit:')) { const r = await H.fruits.give(to, Number(k.slice(6)), artist ? where : { near: true }); fruits = r.n; return { ok: r.ok, reason: r.reason }; }
+      if (isGoods(k)) return giveGoods(to, k, artist ? (home ? { atelier: true } : { room: true }) : null);
       // An answer that never came may have been a yes: what I own by now tells. It is looked up before anything is given once more.
       const left = () => mine.items.get(k) || 0, lost = async had => { if (!await recount()) { unsure = { key: k, to, had }; return false; } unsure = null; return left() < had; };
       if (unsure) {
@@ -1019,7 +1028,7 @@
       return { ...r, left: left() };
     } });
     uncover(); if (key) activity.stir(); if (!key || room !== here || moving) return; handing = performance.now() + 2600;
-    const photo = key.startsWith('photo:'); handOver(to, artist, home, fruits ? 'fruit' : photo ? 'photo' : key, fruits ? tr('hallPresentFruits', { n: fruits }) : photo ? tr('photoOne') : window.hallItemName(key));
+    const photo = key.startsWith('photo:'); handOver(to, artist, home, fruits ? 'fruit' : photo ? 'photo' : key, fruits ? tr('hallPresentFruits', { n: fruits }) : photo ? tr('photoOne') : isGoods(key) ? window.atelierItemName(key) : window.hallItemName(key));
   }
   // What everybody here sees of it. artist: into the box of theirs, by { name }; home: that one is in an atelier.
   function handOver(to, artist, home, thing, item) {
@@ -1067,20 +1076,27 @@
       await pause(wait); const id = me.id, list = await H.data.openPresents();
       if (list.length && me.id === id) {
         if (list.length > 19) again = true;                      // they come twenty at a time
-        if (!await recount()) for (const p of list) if (p.key !== 'fruit' && p.key !== 'photo') mine.items.set(p.key, (mine.items.get(p.key) || 0) + 1);
-        if (H.fruits && list.some(p => p.key === 'fruit')) H.fruits.load(true); if (book.came && list.some(p => p.key === 'photo')) book.came();
+        if (!await recount()) for (const p of list) if (p.key !== 'fruit' && p.key !== 'photo' && !p.furniture) mine.items.set(p.key, (mine.items.get(p.key) || 0) + 1);
+        if (H.fruits && list.some(p => p.key === 'fruit')) H.fruits.load(true); if (book.came && list.some(p => p.key === 'photo')) book.came(); if (list.some(p => p.furniture)) atelier.stock();
         if (greet) await Promise.race([pause(2500), Promise.all(list.map(async p => { if (p.from && !isUserBlocked(p.from)) p.who = await greet.name(p.from); }))]);
         await calm(); if (me.id !== id) return;
-        cover(); const answer = parcel.arrived(list, fruitCard(true)); seen(); tryOn(await answer);
+        cover(); const answer = parcel.arrived(list, { ...fruitCard(true), den: atelier.on, yard: !village.home() || !H.yardData || !H.yardData.hasYards(settings) ? false : room.id === village.home() ? 'here' : true }); seen(); tryOn(await answer);
       }
       seen(); await pause(4000);
     } catch (e) { console.error('hall presents error:', e); } finally { unpacking = false; seen(); if (again) { again = false; unpack(); } }
   }
   // The card has gone away; key: something on it that I want to wear at once, or null.
   function tryOn(key) {
+    if (key === 'den' || key === 'yard') { uncover(); putUp(key); return; }
     if (key && key.startsWith('photo:')) { openBook(Number(key.slice(6))); return; }
     uncover(); const i = key && window.hallItem(key); if (!i || !(i.slot in mine.look) || !mine.items.has(key)) return;
     wear({ ...mine.look, [i.slot]: key }); keep(); if (!moving && !anyOpen()) world.turnTo(actors.me.yaw + Math.PI); actors.gesture(null, 'cheer');
+  }
+  // …or furniture I want to put up: into my atelier, where the arranging begins, or before my house.
+  async function putUp(where) {
+    if (where === 'yard') { const id = village.home(); if (id && !moving && room.id !== id) goTo(id, true); return; }
+    const there = () => room.kind === 'atelier' && room.mine && !moving; if (!there()) { await toAtelier('atelier'); if (!there()) return; await pause(1300); }
+    if (there() && !anyOpen() && !atelier.arranging) atelier.decorate();
   }
   // ---------- the cats ----------
   // The cat beside me. One whose buttons are up counts until it has really gone, or they would flicker.

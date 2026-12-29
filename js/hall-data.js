@@ -575,9 +575,12 @@
     const atelier = !!where && where.atelier === true;       // (said only then: a database before 0091 does not know the word)
     return act('hall_gift', { p_to: to, p_key: key, p_room: !!where && !atelier, ...(atelier && { p_atelier: true }) }, { left: 0 });
   }
+  let plainOnly = false;
   async function openPresents() {
-    const { data } = me.id ? await ask('hall_open_presents') : {};
-    return (Array.isArray(data) ? data : []).filter(p => p && (window.hallItem(p.key) || (p.key === 'fruit' && Number.isInteger(p.n) && p.n > 0) || (p.key === 'photo' && H.photoData && (p.photo = H.photoData.clean(p.photo))))).map(p => ({ key: p.key, n: p.key === 'fruit' ? p.n : 1, ...(p.key === 'photo' && { photo: p.photo }), by: ['room', 'atelier'].includes(p.by) ? p.by : 'near', from: typeof p.from === 'string' ? p.from : null }));
+    // Furniture only where this page can show it, or it would be marked as seen (updates/0132_gift_furniture.sql).
+    const all = H.furnitureGifts && H.furnitureGifts(await getSiteSettings()) && !!window.atelierItem && !plainOnly; let { data, off } = me.id ? await ask('hall_open_presents', all ? { p_furniture: true } : undefined) : {};
+    if (all && off) { plainOnly = true; missing.delete('hall_open_presents'); ({ data } = await ask('hall_open_presents')); }        // (switched on before its database update)
+    return (Array.isArray(data) ? data : []).filter(p => p && (window.hallItem(p.key) || (p.furniture === true && all && window.atelierItem(p.key)) || (p.key === 'fruit' && Number.isInteger(p.n) && p.n > 0) || (p.key === 'photo' && H.photoData && (p.photo = H.photoData.clean(p.photo))))).map(p => ({ key: p.key, n: p.key === 'fruit' ? p.n : 1, ...(p.furniture === true && { furniture: true }), ...(p.key === 'photo' && { photo: p.photo }), by: ['room', 'atelier'].includes(p.by) ? p.by : 'near', from: typeof p.from === 'string' ? p.from : null }));
   }
   function feedCat(key) { return act('hall_feed_cat', { p_key: key }, { left: 0 }); }
 

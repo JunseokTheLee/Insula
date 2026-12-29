@@ -985,6 +985,11 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="atelierGifts" disabled> <strong>아뜰리에에 선물 남기기</strong> — 남의 아뜰리에에 놀러 간 회원이 그 주인에게 간식, 고양이 간식, 꾸미기 아이템, 그림열매 중 하나를 두고 갈 수 있습니다. 주인이 없어도 되고, 주인은 알림을 받은 뒤 다음에 전시장에 들어올 때 선물 카드로 봅니다. 개수 제한은 작가 방 선물 상자와 같습니다. "3D 전시장" 카드의 선물하기가 켜져 있어야 하며, DB 업데이트 0091이 적용되면 스스로 켜집니다. 그 전에 켜면 아무 일도 일어나지 않습니다.</label>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="giftFurniture" disabled> <strong>가구 선물하기</strong> — 회원이 보관함에 있는 아뜰리에 가구나 마당 물건을 다른 회원에게 줄 수 있습니다. 곁에 있는 회원, 작가 방의 선물 상자, 놀러 간 아뜰리에의 상자에서 줍니다. 놓아둔 가구는 먼저 치워야 하고, 공방에서 만든 것과 울타리·디딤돌·입구·벽지·바닥은 줄 수 없습니다. 선물받은 가구는 그림열매로 바꿀 수 없습니다. "3D 전시장" 카드의 선물하기가 켜져 있어야 하며, DB 업데이트 0132가 적용되면 스스로 켜집니다. 그 전에 켜면 아무 일도 일어나지 않습니다. 끄면 새로 줄 수 없고, 이미 받은 가구는 그대로 남습니다.</label>
+                <label for="adminGiftFurnitureDaily"><strong>24시간에 한 회원이 선물할 수 있는 가구 수</strong></label>
+                <div class="admin-range"><input id="adminGiftFurnitureDaily" type="range" min="0" max="30" step="1" data-setting="giftFurnitureDaily" disabled><output for="adminGiftFurnitureDaily" data-setting-output="giftFurnitureDaily">3</output></div>
+              </div>
             </div>
             <div data-group="cats" class="admin-option-card" hidden>
               <h3><span class="hi hi-cat" aria-hidden="true"></span>고양이 키우기</h3>

@@ -634,9 +634,9 @@
         call(on.act, p.id, { type: 'water', zone: m.z, plot: m.n, plant: m.p, colors: (m.c.match(/.{6}/g) || []).map(c => '#' + c) });
       if (m.t === 'pot' && H.gardenPlan && Number.isInteger(m.z) && m.z > 0 && m.z < 200 && H.gardenPlan.plot(m.n) && m.z > 100 === m.n > 100 && Number.isSafeInteger(m.p)) call(on.act, p.id, { type: 'pot', zone: m.z, plot: m.n, plant: m.p });
       if (m.t === 'flower' && Number.isSafeInteger(m.w)) call(on.act, p.id, { type: 'flower', work: m.w });
-      const item = typeof m.g === 'string' ? window.hallItem(m.g) : null, to = seen.get(m.to);
+      const item = typeof m.g === 'string' ? window.hallItem(m.g) : null, to = seen.get(m.to), thing = (item && item.key !== 'sprout') || m.g === 'fruit' || m.g === 'photo' || (typeof m.g === 'string' && !!window.atelierItem && !!window.atelierItem(m.g));       // (furniture as well, js/hall-atelier-catalog.js)
       if (m.t === 'gift' && item && item.slot === 'snack' && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'share', to: m.to, key: item.key, half: !!m.h, deal: Number.isInteger(m.s) && m.s > 0 && m.s < 2147483648 && within(m.x, 200) && within(m.z, 200) ? { seed: m.s, x: m.x, z: m.z } : null });
-      if (m.t === 'present' && ((item && item.key !== 'sprout') || m.g === 'fruit' || m.g === 'photo') && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'present', to: m.to, key: m.g });
+      if (m.t === 'present' && thing && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'present', to: m.to, key: m.g });
       if (m.t === 'wave' && m.to !== p.id && (m.to === self || (to && to.shown))) call(on.act, p.id, { type: 'wave', to: m.to, back: !!m.b });
       if (m.t === 'invite' && m.to !== p.id && m.to === self) call(on.act, p.id, { type: 'invite', to: m.to });
       if (m.t === 'fit') call(on.act, p.id, { type: 'fit' });
@@ -652,7 +652,7 @@
       if (m.t === 'dance' && H.dance) { const d = m.d === 0 ? null : unstep(m.d, lag(p, m.u, t)); if ((d || m.d === 0) && m.to !== p.id) call(on.act, p.id, { type: 'dance', key: null, ...d, to: m.to === self || (to && to.shown) ? m.to : null, yaw: within(m.y, 100) ? m.y : null }); }
       if (m.t === 'spot' && m.to === self && Number.isSafeInteger(m.w) && m.x >= 0 && m.x <= 1 && m.y >= 0 && m.y <= 1 && typeof m.x === 'number' && typeof m.y === 'number') call(on.act, p.id, { type: 'spot', to: self, work: m.w, x: m.x, y: m.y });
       if (m.t === 'hand' && m.to !== p.id && (m.to === self || (to && to.shown && !m.o)) && (!m.o || (typeof m.o === 'string' && /^[\w-]{1,60}$/.test(m.o)))) call(on.act, p.id, { type: 'hand', to: m.to, room: m.o || null });
-      if (m.t === 'box' && ((item && item.key !== 'sprout') || m.g === 'fruit' || m.g === 'photo')) call(on.act, p.id, { type: 'box', key: m.g });
+      if (m.t === 'box' && thing) call(on.act, p.id, { type: 'box', key: m.g });
       if ((m.t === 'pet' || (m.t === 'cat' && item && item.slot === 'cat')) && ((Number.isInteger(m.c) && m.c >= 0 && m.c < CATS) || (typeof m.c === 'string' && /^[0-9a-f-]{36}$/i.test(m.c) && m.c !== p.id)) && within(m.x, 200) && within(m.z, 200)) {
         const at = Date.now(); call(on.act, p.id, { type: m.t, cat: m.c, key: m.t === 'cat' ? item.key : undefined, x: m.x, z: m.z, at: typeof m.at === 'number' && m.at > at - 10000 && m.at <= at ? m.at : at });
       }

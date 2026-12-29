@@ -196,7 +196,7 @@
       if (H.feelingsOn && H.feelingsOn(settings) && H.feelTray) say('feel', 'butter', 'feelHelp', tr('feelHelpText'));
       if (H.dance && H.dance.on(settings) && H.feelTray && H.feelingsOn(settings)) say('dance', 'lilac', 'danceHelp', tr('danceHelpText'));
       if (H.jump && H.jump.on(settings)) say('walk', 'mint', 'jumpHelp', tr('jumpHelpText'));
-      if (H.presents(settings)) say('gift', 'pink', 'hallHelpPresent', [tr('hallHelpPresentText'), settings.atelierGifts === true && settings.atelierEnabled === true && tr('atelierGiftHelp')].filter(Boolean).join(' '));
+      if (H.presents(settings)) say('gift', 'pink', 'hallHelpPresent', [tr('hallHelpPresentText'), settings.atelierGifts === true && settings.atelierEnabled === true && tr('atelierGiftHelp'), H.furnitureGifts && H.furnitureGifts(settings) && tr('giftFurnitureHelp')].filter(Boolean).join(' '));
       say('flower', 'pink', 'hallHelpFlower', tr('hallHelpFlowerText'));
       if (H.catData && H.catData.has(settings)) {
         say('cat', 'lilac', 'catWalkHelpCat', tr('catWalkHelpCatText') + (settings.catHungrySteps > 0 ? ` ${tr('catHungryHelp')}` : '')); if (H.catWalk && H.catData.walks(settings)) say('walk', 'butter', 'catWalkHelp', tr('catWalkHelpText'));

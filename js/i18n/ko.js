@@ -422,6 +422,11 @@ const T = {
   hallPresentKept: '메뉴에서 언제든 꺼낼 수 있어요', hallPresentPickOne: '써 보고 싶은 것을 하나 골라 보세요', hallPresentTry: '바로 써 보기', hallPresentThanks: '고마워요!',
   fruitGiftTitle: '그림열매 {n}개를 선물로 받았어요!', fruitGiftText: '그림열매로 내 아뜰리에를 꾸밀 가구를 데려올 수 있어요.', fruitGiftYard: '그림열매로 아뜰리에 가구와 마당 소품을 데려올 수 있어요.', fruitGiftFrom: '그림열매 {n}개는 Weavo가 드려요.', fruitGiftGo: '내 아뜰리에로 가기', fruitGiftOk: '좋아요',
   hallXmasCame: '크리스마스 선물이 도착했어요!', hallXmasFrom: '메리 크리스마스! Weavo가 드리는 작은 선물이에요',
+  // Furniture as a present (js/hall-gift.js, updates/0132_gift_furniture.sql):
+  giftFurniture: '가구', giftFurniturePick: '보관함에 있는 가구예요. 오늘 {n}개까지 선물할 수 있어요', giftFurnitureToday: '오늘은 가구를 더 선물할 수 없어요. 내일 다시 골라 주세요', giftFurnitureLooking: '보관함을 살펴보고 있어요', giftFurnitureNone: '보관함에 선물할 가구가 없어요', giftFurnitureFailed: '보관함을 열지 못했어요', giftFurnitureTry: '다시 열기',
+  giftFurnitureUp: '놓여 있어요', giftFurniturePlaced: '놓아둔 가구는 먼저 치운 다음에 선물할 수 있어요', giftFurnitureKeep: '받는 분은 이 가구를 그림열매로 바꿀 수 없어요', giftFurnitureGone: '이 가구는 지금 선물할 수 없어요. 다른 것을 골라 볼까요?', giftFurnitureFull: '그분은 이 가구를 가질 수 있는 만큼 가지고 있어요. 다른 것을 골라 볼까요?',
+  giftFurnitureKept: '가구는 내 아뜰리에 보관함에 넣어 두었어요', giftFurnitureKeptYard: '마당에 놓는 물건이에요. 마당 꾸미기에 넣어 두었어요', giftFurnitureKeptNoYard: '마당에 놓는 물건이에요. 잘 보관해 둘게요. 아뜰리에 마을에 집을 지으면 놓을 수 있어요', giftFurnitureGo: '내 아뜰리에에 놓기', giftFurnitureGoYard: '내 마당으로 가기',
+  giftFurnitureNoTrade: '선물받은 가구는 그림열매로 바꿀 수 없어요', giftFurnitureSome: '그중 {n}개는 선물받은 것이라 바꿀 수 없어요', giftFurnitureHelp: '보관함에 있는 아뜰리에 가구도 선물할 수 있어요.',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: '작가에게\n주는 선물',
   // … and in an atelier (js/hall-giftbox.js, js/hall-gift.js, js/hall.js):

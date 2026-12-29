@@ -124,3 +124,5 @@
   .hallas-one{grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center;gap:12px 30px;width:fit-content;max-width:100%;margin:0 auto;padding:4px 8px 6px;text-align:left;} .hallas-pic{grid-row:1/3;} .hallas-say{align-self:end;justify-items:start;} .hallas-one .hallas-row{align-self:start;justify-content:flex-start;}
 }
 @media (prefers-reduced-motion:reduce){ .hallas-top,.hallas-tools,.hallas-tray{transition:none;} .hallas{transition:none;} }
+/* Below what can be traded: why the rest of my things is not there. */
+.hallas-given{margin:14px 4px 2px;text-align:center;color:var(--h-ink-2);word-break:keep-all;}

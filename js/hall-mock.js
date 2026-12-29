@@ -78,7 +78,7 @@
 //                      sets what may still be picked and given, and loses the next so many answers. &admin: I give them
 //                      without a limit and without having any (0073_admin_fruit_gift.sql). &nofruitnear: 0109 has not been
 //                      applied; Hall.mockPresent('bot-0', 'fruit', 'near', 5) gives me five
-//   ?mock&present=fruit        what has arrived is fruit, twice; &present=atelier: a donut and fruit, left in my atelier.
+//   ?mock&present=fruit        what has arrived is fruit, twice; &present=atelier: a donut and fruit, left in my atelier; =furniture, =yard (with &atelier): furniture.
 //                      window.Hall.mockPresent('bot-0', 'donut', 'atelier') leaves one there while I am in
 //   ?mock&atelier      ateliers, and 200 fruits (js/hall-atelier-mock.js says which others there are)
 //                      Who is in them (js/hall-lane-people.js), with N > 0: of the houses asked for, the first always has somebody,
@@ -236,9 +236,11 @@
     // ---- presents ----
     settings.hallGiftEnabled = !params.has('nogift');
     const theirs = new Map(), unseen = params.has('present') ? [{ key: 'donut', by: 'room', from: 'bot-0' }, { key: 'crown', by: 'near', from: 'bot-1' }].filter(p => window.hallItem(p.key)) : [];
-    const wearable = k => !['snack', 'cat'].includes(window.hallItem(k).slot), receive = (key, by, from = null, n = 1) => { if (key === 'fruit') { unseen.push({ key, n, by, from }); if (H.mockFruit) H.mockFruit({ add: n }); return; } items.set(key, wearable(key) ? 1 : (items.get(key) || 0) + 1); unseen.push({ key, by, from }); };
+    const wearable = k => !['snack', 'cat'].includes(window.hallItem(k).slot), receive = (key, by, from = null, n = 1) => { if (!window.hallItem(key) && window.atelierItem && window.atelierItem(key)) { if (H.mockGoods && settings.giftFurniture && H.mockGoods(key)) unseen.push({ key, furniture: true, by, from }); return; } if (key === 'fruit') { unseen.push({ key, n, by, from }); if (H.mockFruit) H.mockFruit({ add: n }); return; } items.set(key, wearable(key) ? 1 : (items.get(key) || 0) + 1); unseen.push({ key, by, from }); };
     for (const p of unseen.splice(0)) receive(p.key, p.by, p.from);
     if (params.get('present') === 'atelier') unseen.splice(0, unseen.length, { key: 'donut', by: 'atelier', from: 'bot-0' }, { key: 'fruit', n: 3, by: 'atelier', from: 'bot-1' });
+    if (params.get('present') === 'furniture') { unseen.splice(0); receive('sofa_cream', 'room', 'bot-0'); receive('chair_wood', 'near', 'bot-1'); }
+    if (params.get('present') === 'yard') { unseen.splice(0); receive(window.ATELIER_ITEMS.find(i => i.kind === 'yard').key, 'near', 'bot-0'); }
     if (params.get('present') === 'fruit') unseen.splice(0, unseen.length, { key: 'fruit', n: 3, by: 'room', from: 'bot-0' }, { key: 'fruit', n: 5, by: 'room', from: 'bot-1' });
     H.data.nameFor = async id => { await new Promise(r => setTimeout(r, 150)); return params.has('words') ? LONG_NAME : String(id).startsWith('bot-') ? ['달빛수채화', '하늘을 그리는 사람', 'Mellow Kim', '초록고양이'][Number(id.slice(4)) % 4] : '옆 탭'; };
     H.data.people = async ids => Promise.all(ids.map(async (id, i) => ({ id, name: id === me.id ? me.username : await H.data.nameFor(id), avatar: '', type: i % 2 ? 'member' : 'artist', bio: i % 3 ? '바다와 새를 그려요. 색연필과 물감을 좋아하고, 매일 한 장씩 그리고 있어요.' : '', admin: id === me.id })));
@@ -257,6 +259,7 @@
     H.mockWave = (from, back = false) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 14); return H.mockAct(from, { type: 'wave', to: me.id, back }); };
     H.mockFeel = (from, key, to = me.id) => { const w = H.mockWalker && H.mockWalker(from); if (w) w.wait = Math.max(w.wait, 8); return H.mockAct(from, { type: 'feel', key, to }); };
     H.mockSpot = (from, x, y, work = null) => { const w = H.mockWalker && H.mockWalker(from), a = window.__hall && window.__hall.actors.me.art; if (w) w.wait = Math.max(w.wait, 40); return H.mockAct(from, { type: 'spot', to: me.id, work: work != null ? work : a && a.work.id, x, y }); };
+    // (Furniture, too, with &atelier: js/hall-atelier-mock.js.)
     // (by: 'atelier': put into the box in mine, which everybody in the room sees)
     H.mockPresent = (from, key, by = 'near', n = 3) => { receive(key, by, from, n); if (H.mockAct) H.mockAct(from, by === 'near' ? { type: 'present', to: me.id, key } : { type: 'box', key }); };
 
