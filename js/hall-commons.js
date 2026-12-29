@@ -9,12 +9,13 @@
 //   commons.on
 //   commons.show(gifts, room)    what stands in that village: put up in the world. gifts undefined: as before
 //   commons.leave()
-//   commons.wants() -> bool      I stand beside a place where I could put something: a place in the row is kept for the button
+//   commons.wants() -> bool      I live here and stand beside a free place, or beside what I have put up: a place in the row is kept for the button
 //   commons.offer(rest) -> bool · commons.hint() -> text | null · commons.tap(hit) -> bool · commons.update(dt)
 //   commons.isOpen · commons.close()       the card
 //
 // NOBODY IS ASKED ANYTHING ON COMING IN, and only those who can put something up see that a place is free: who lives here and
-// has not given as much as one can. For everybody else it is grass.
+// has not given as much as one can. For everybody else it is grass. Whoever has given all they can finds the button beside a
+// free place all the same, pale: pressed it says why. (Without it the way to do more seemed to be gone, 2026-12-29.)
 "use strict";
 (function (H) {
   H.commonsLife = { create };
@@ -29,7 +30,7 @@
     let gifts = null, room = null, turn = 0, busy = false, near = 0, marks = null, time = 0, shopping = false;      // near: the place the button is for
     const each = () => { const n = Number(settings.villageGiftsEach); return Number.isFinite(n) ? Math.min(10, Math.max(0, Math.floor(n))) : 2; };
     const lives = () => { const m = village.mine(); return !!m && m.village === village.here(); };
-    const mayGive = () => on() && !!gifts && lives() && !!me.id && h.member() && gifts.filter(g => g.mine).length < each();
+    const resident = () => on() && !!gifts && lives() && !!me.id && h.member(), mayGive = () => resident() && gifts.filter(g => g.mine).length < each();
     const at = n => (gifts || []).find(g => g.spot === n), free = () => (mayGive() ? C.SPOTS.filter(q => !at(q.n)) : []);
 
     // ---------- what stands there ----------
@@ -66,18 +67,29 @@
     // ---------- the button ----------
     function beside() {
       const m = actors.me; let best = 0, least = Infinity;
-      for (const q of free()) { const d = Math.hypot(q.x - m.x, q.z - m.z); if (d < NEAR[q.size] + (near === q.n ? 0.3 : 0) && d < least) { least = d; best = q.n; } }
+      if (!resident()) return 0;
+      for (const q of C.SPOTS) {
+        const g = at(q.n); if (g ? !g.mine : !each()) continue;
+        const d = Math.hypot(q.x - m.x, q.z - m.z); if (d < NEAR[q.size] + (g ? 0.4 : 0) + (near === q.n ? 0.3 : 0) && d < least) { least = d; best = q.n; }
+      }
       return best;
     }
-    const ready = () => !!village.here() && !busy && !actors.me.seat && !h.held() && !h.garden().holding;
-    const go = button({ cls: 'h-btn', icon: 'gift', text: tr('commonsGive') }, h.sure(() => { if (near) choose(near); })); go.id = 'hallGiveVillage'; go.dataset.slot = 'gift'; go.hidden = true; if (on() && h.row) h.row.prepend(go);
+    // (The watering can is no reason: it is put down when the button is pressed. A plant in my arms is.)
+    const ready = () => !!village.here() && !busy && !actors.me.seat && !h.held() && !h.garden().carrying;
+    const press = () => { if (!near) return; const g = at(near); if (g) open(g); else if (mayGive()) choose(near); else say(tr('commonsMany', { n: each() }), 6); };
+    const go = button({ cls: 'h-btn', icon: 'gift', text: tr('commonsGive') }, h.sure(press)); go.id = 'hallGiveVillage'; go.dataset.slot = 'gift'; go.hidden = true; if (on() && h.row) h.row.prepend(go);
     const wants = () => ready() && !!beside();
-    function offer(rest) { near = rest && ready() ? beside() : 0; h.hide(go, !near); return !!near; }
+    function offer(rest) {
+      near = rest && ready() ? beside() : 0; h.hide(go, !near); if (!near) return false;
+      const mine = !!at(near), text = tr(mine ? 'commonsEdit' : 'commonsGive'), pale = !mine && !mayGive(); if (go.lastElementChild.textContent !== text) go.lastElementChild.textContent = text;
+      if (go.classList.contains('pale') !== pale) { go.classList.toggle('pale', pale); if (pale) go.setAttribute('aria-disabled', 'true'); else go.removeAttribute('aria-disabled'); }
+      return true;
+    }
 
     // ---------- choosing, putting up, exchanging ----------
     const quiet = () => !h.anyOpen() && h.ready();
     async function choose(n) {
-      if (busy || !quiet()) return; busy = true; const it = turn, by = me.id, slow = setTimeout(() => say(tr('commonsWait'), 5), 400); let y = null, a = null;
+      if (busy || !quiet()) return; if (h.garden().holding && h.garden().putDown) h.garden().putDown(); busy = true; const it = turn, by = me.id, slow = setTimeout(() => say(tr('commonsWait'), 5), 400); let y = null, a = null;
       try { [y, a] = await Promise.all([H.yardData.mine(true), H.atelierData.mine()]); } catch (e) { console.error('hall commons error:', e); } finally { clearTimeout(slow); if (it === turn) busy = false; }
       if (it !== turn || by !== me.id || !quiet()) return; if (!y || !y.ok || !a || !a.ok) { say(tr('commonsFailed'), 5); return; }
       // What can be put here is whatever stands nowhere else; what is to be exchanged comes free with it.
@@ -133,6 +145,6 @@
       if (Math.hypot(q.x - m.x, q.z - m.z) < CARD) { card(); return true; }
       const to = world.settle(q.x + (m.x - q.x) * 0.05, q.z + (m.z - q.z) * 0.05, H.BODY_R); h.walk({ x: to.x, z: to.z, yaw: H.util.heading(to.x, to.z, q.x, q.z) }, card); return true;
     }
-    return { show, leave, update, wants, offer, tap, close, hint: () => (near ? tr('commonsHint') : null), get on() { return on(); }, get isOpen() { return !!shown; }, get gifts() { return gifts; }, choose };
+    return { show, leave, update, wants, offer, tap, close, hint: () => (!near ? null : at(near) ? tr('commonsMine', { thing: named(at(near).key) }) : mayGive() ? tr('commonsHint') : tr('commonsMany', { n: each() })), get on() { return on(); }, get isOpen() { return !!shown; }, get gifts() { return gifts; }, choose };
   }
 })(window.Hall);

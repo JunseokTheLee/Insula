@@ -57,3 +57,5 @@
 }
 @media (min-aspect-ratio:1/1) and (max-width:760px){ .hallyd-dots{grid-template-columns:repeat(4,39px);} .hallyd-dot{width:39px;} }
 @media (min-aspect-ratio:1/1) and (min-height:481px){ .hallyd-dot{height:42px;} .hallyd-paint{padding:9px 10px 10px;gap:6px;} }
+/* Beside a free place of the village, once I have given all one can: it can still be pressed, and says why (js/hall-commons.js). */
+.hall-can .h-btn.pale[data-slot="gift"]{--face:var(--h-oat);--lip:var(--h-lip);color:#76573f;}

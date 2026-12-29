@@ -559,7 +559,7 @@ const T = {
   // [commons: presents to the village — js/hall-commons.js; js/hall-atelier-shop.js and js/hall-yard.js use the first lines, too]
   commonsUp: 'In the village', commonsChip: 'Village', commonsUpN: '{n} in the village', commonsUpHow: 'You put it up in the village. Take it back there to use it again: {name}',
   commonsSellUp: 'You put it up in the village. Take it back there first, then it can be traded',
-  commonsGive: 'Give to the village', commonsHint: 'You can put something here for everybody', commonsStore: 'Something for the village', commonsPut: 'Put it in the village', commonsAllUp: 'all of them are up elsewhere',
+  commonsGive: 'Give to the village', commonsEdit: 'Change my gift', commonsHint: 'You can put something here for everybody', commonsStore: 'Something for the village', commonsPut: 'Put it in the village', commonsAllUp: 'all of them are up elsewhere',
   commonsWait: 'Looking through your things', commonsSending: 'Checking the place', commonsThanks: 'Your gift to the village is up! Now it is there for everybody', commonsTaken: 'Back among your things: {thing}',
   commonsGone: 'A neighbour has just put something here. Please choose another place', commonsMany: 'Everybody can put up {n}. Take one back to make room', commonsMissing: 'That one is up somewhere else just now', commonsFailed: 'That did not work just now. Please try again in a moment',
   commonsOf: '{thing}, given to the village by {name}', commonsNeighbour: '{thing}, put here by a neighbour', commonsMine: '{thing}, your gift to the village', commonsMineText: 'Neighbours and visitors are enjoying it.', commonsSit: 'Sit down', commonsSwap: 'Exchange it', commonsBack: 'Take it back',
