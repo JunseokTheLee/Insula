@@ -5,7 +5,7 @@
 //
 //   TALES   { folk: rows }      while folkMore is on (Hall.picnicPlan.more)
 //   PICNIC  { folk: rows }      told by the first four while there are picnics (Hall.picnicPlan.on)
-//   ASKED   GIFTS   NOTICE   HINT      as in js/hall-folk-tales.js. Dori asks for nothing and has nothing to give: it is a stone
+//   ASKED   GIFTS   NOTICE   HINT   AGAIN      as in js/hall-folk-tales.js. Dori asks for nothing and has nothing to give: it is a stone
 "use strict";
 (function (H) {
   // key, likes, a picture?, how they look, the cat's half, the other half, the whole
@@ -185,5 +185,6 @@
   const NOTICE = { sopo: ['찾았다! 맞는 사람이다!', 'Found you! The right person!'], byeol: ['…아, 왔다. 봤어요, 저.', "…Ah, it's you. I saw."], mulgyeol: ['왔네요. 이리 와 봐요.', 'There you are. Do come over.'] };
   const HINT = { sopo: ['{cat:이} 소식 있어요!', 'I have news of {cat}!'], byeol: ['…{cat:이} 꿈을 꿨나? 아, 진짜였구나.', '…Did I dream of {cat}? Oh, it was real.'], mulgyeol: ['{cat:이} 얘기 하나 해 줄까요?', 'Shall I tell you something about {cat}?'], dori: ['…', '…'] };
 
-  H.folkTaleWords = { TALES, PICNIC, ASKED, GIFTS, NOTICE, HINT };
+  const AGAIN = { sopo: ['제 부탁이요? 여기 적어 놨어요!', "What I asked you? I've got it written down here!"], byeol: ['제가 뭘 부탁했죠…? 아, 생각났어요.', 'What did I ask you…? Ah, now I remember.'], mulgyeol: ['제 부탁이요? 한 번 더 말해 줄게요. 천천히 들어요.', 'What I asked you? Let me say it once more. Take your time.'] };
+  H.folkTaleWords = { TALES, PICNIC, ASKED, GIFTS, NOTICE, HINT, AGAIN };
 })(window.Hall = window.Hall || {});

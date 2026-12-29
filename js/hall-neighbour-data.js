@@ -28,11 +28,12 @@
 //   due                              a new one may begin: my cat lives with me, and the last one is AWAY hours old
 //   begin(tale) -> { ok, tale }      { key, folk, work } from Hall.folkTales; work: the id of a public artwork, or null. Told to nobody before it is ok
 //   hear(key) -> Promise             the other half has been told. Known here at once
-//   favour                           { folk, key, what, done } | null
+//   favour                           { folk, key, what, done, soon } | null      soon: I have done it, only the database has not taken it yet
 //   may(folk) -> bool                it may ask me for one now: it knows me, there is none, and I have not been asked as often as may be today (option folkFavoursPerDay). false as long as that is not known
 //   take(folk, key, what) -> { ok }  I have said yes. what: a word (a colour) or null. Known here at once
 //   drop() -> Promise                "next time": also when none has been taken. It counts as one of today's
-//   did() -> Promise                 it has been done. The database takes it once MIN seconds have gone by: that is waited for here, and only then does favour say done
+//   did() -> Promise                 it has been done. The database takes it once MIN seconds have gone by: that is waited for here, and only then does favour say done.
+//                                    It could not be told: soon stays, done does not come, and did() may be called again
 //   thanks(folk) -> { ok, gift: { fruits } | { treat } | { mats: { yarn: 1, … } } | null, have, left }    mats: for the workshop (js/hall-workshop-plan.js), two of them, known to H.workshopData already. It is over then, also with ok: false (thank me all the same). gift null: a guest, or today's have been
 //        given. Fruits are counted in Hall.fruits already; a treat: h.took(treat, left) puts it into the bag. Twice is once: the same answer, nothing more
 //   got(from, data, settings)        for js/hall-folk-data.js ('mind', 'guest') and js/hall-cat-data.js ('back') only
@@ -175,13 +176,13 @@
   }
   async function drop() { const k = now(); if (!k || !k.on.favours) return; k.mine = true; count(k); k.favour = null; put(k); if (!k.guest) await next(() => twice('favour_drop')).catch(() => {}); }
   async function did() {
-    const k = now(), f = wish(); if (!f || f.done) return; k.mine = true; f.done = true; if (k.guest) { f.ready = true; put(k); return; } keepMark(f);
+    const k = now(), f = wish(); if (!f || (f.done && !f.lost)) return; k.mine = f.done = true; f.lost = false; if (k.guest) { f.ready = true; put(k); return; } keepMark(f);
     await next(async () => {
       for (let i = 0; i < 4; i++) {
         const left = f.at ? f.at + (T().MIN + 1) * 1000 - performance.now() : 0; if (left > 0) await pause(left); if (now() !== k || k.favour !== f) return;
         const { data: d } = await twice('favour_done'); if (!d) return; if (d.reason !== 'soon') { f.ready = true; keepMark(null); return; } f.at = 0; await pause(6000);
       }
-    }).catch(() => {});
+    }).catch(() => {}); if (!f.ready) f.lost = true;
   }
   function toGift(g) { const i = g && typeof g.treat === 'string' ? window.hallItem(g.treat) : null, n = whole(g && g.fruits, 0); const mats = g && H.workshopData ? H.workshopData.mats(g.mats) : {}; return n ? { fruits: n } : i && i.slot === 'cat' ? { treat: i.key } : Object.keys(mats).length ? { mats } : null; }
   let thanking = null;
@@ -197,6 +198,6 @@
     got, begin, hear, may, take, drop, did, thanks,
     get tale() { return copy(newest()); }, get tales() { const k = now(); return k && k.on.tales ? copy(k.tales) : []; },
     get due() { const k = now(), t = newest(); return !!k && k.on.tales && k.told && !k.guest && (!t || Date.now() - t.at > T().AWAY * 36e5); },
-    get favour() { const f = wish(); return f ? { folk: f.folk, key: f.key, what: f.what, done: f.ready } : null; },
+    get favour() { const f = wish(); return f ? { folk: f.folk, key: f.key, what: f.what, done: f.ready, soon: f.done && !f.ready } : null; },
   };
 })(window.Hall = window.Hall || {});

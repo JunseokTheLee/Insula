@@ -20,11 +20,14 @@
 //   stroke   a hand on any cat but mine · walkcat a walk more than when I said yes · water my can emptied over something of mine
 //   game     any finished game, also on the game page: js/mini-core.js notes stars in this browser. room: coming in at an artist's door
 // What walks and games there were when I said yes is kept in this browser (weavo.favour.from), for the favour lasts longer than a page.
+// By that a new page knows that there is one, and asks what it is at once (Hall.folkData.load()): otherwise it would hear of it, and notice
+// anything, only after I had come near one of them. One question a page, the one that would be asked then; none without a favour.
 "use strict";
 (function (H) {
   const SAT = 10, SMELT = 5, STROKED = 1, SOAK = 1.4;      // seconds
   const LIKE = 0.10;               // so much of a picture is of that colour, a little less than a cat wants: I have looked, and chosen it myself
   const NEAR = 6;                  // m: somebody who may ask is close by
+  const ONCE_MORE = 60000;         // ms after the database could not be told
   const FROM = 'weavo.favour.from', MINI = 'weavo.mini';
   const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, write = (k, v) => { try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) { /* private mode: only until the page is closed */ } };
 
@@ -71,10 +74,15 @@
 
     // ---------- whether it has been done ----------
     const games = () => { const s = (read(MINI) || {}).stars || {}; return Object.values(s).reduce((n, v) => n + (Number(v) || 0), 0); }, walks = () => { const l = call('life'), c = l && l.cat; return c && c.mine ? Number(c.walks) || 0 : null; };
-    const mark = f => `${(typeof me !== 'undefined' && me && me.id) || ''} ${f.folk} ${f.key} ${f.what || ''}`;
+    const self = () => (typeof me !== 'undefined' && me && me.id) || '', mark = f => `${self()} ${f.folk} ${f.key} ${f.what || ''}`;
     let mine = null, now = null, told = false, clock = 0, listen = 0;                 // mine: { of, games, walks } when I said yes; told: did() has been called for it
     let at = null, spent = 0, room = null, pour = false;                              // at: what I am before or on, and for how long
-    function done() { if (told) return; told = true; Promise.resolve().then(() => D().did()).catch(e => { console.error('favour error:', e); told = false; }); }
+    function done() {
+      if (told) return; told = true; const of = now;
+      const tell = () => D().did().then(() => { const f = D().favour; if (f && f.soon && now === of) setTimeout(() => { if (now === of) tell(); }, ONCE_MORE); }).catch(e => { console.error('favour error:', e); told = false; }); tell();
+    }
+    let woken = false;
+    function wake() { woken = true; const old = read(FROM); if (old && String(old.of).startsWith(`${self()} `) && Date.now() - old.at < T.KEEP * 864e5 && H.folkData) H.folkData.load(); }
     function follow() {
       const f = on() ? D().favour : null; if (!f || f.done) { if (now) { now = mine = null; write(FROM, null); } return null; }
       const of = mark(f); if (now !== of) {
@@ -110,7 +118,7 @@
         const id = detail && detail.work, a = (world.arts || []).find(k => k.work && String(k.work.id) === String(id)); if (a && has(a.work, f.what) === true) done();
       },
       update(dt) {
-        if (!on() || call('moving')) return; listen -= dt;
+        if (!on() || call('moving')) return; if (!woken) wake(); listen -= dt;
         if (listen <= 0) { listen = 1; if (!reading && !D().favour) { const p = m(); for (const o of world.folk || []) if (Math.hypot(o.x - p.x, o.z - p.z) < NEAR && D().may(o.key)) { ready(); break; } } }
         const f = follow(); if (!f || told || !TEST[f.key]) return;
         // What is kept in the browser is looked up once a second only.

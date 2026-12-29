@@ -30,7 +30,10 @@
 // BEFORE ANY OF THAT, one of these, and never two in one talk (js/hall-tale-plan.js; Hall.taleData, js/hall-neighbour-data.js):
 //   1 I have done what it asked for: it is glad, and hands me something if there is something. Nothing is said when there is nothing.
 //   2 it knows the other half of what my cat has been telling: my cat's half once more, small, and then its own.
-//   3 it asks for something small: mostly (ASKS), so often a day (option folkFavoursPerDay), the same one not again within REST, only what favours.can says. Going without an answer is "another time".
+//   3 what it has asked me for, and I have not done yet: it says it once more, only because I have come to it. "I will", or "not this time", and then somebody may ask for
+//     something else. Either way, and without an answer (nothing changes then), it chats on as ever. Nowhere else is it said that there is something.
+//   4 it asks for something small: mostly (ASKS), so often a day (option folkFavoursPerDay), the same one not again within REST, only what favours.can says. Going without an answer is "another time".
+//     Once somebody has thanked me, nobody waits for REST, and the next one I talk to asks for sure.
 //
 // The card lies at the lower edge, on layers it keeps while it is open; its height is told to the camera, so that both of
 // us stay in view above it. While it is open whatever else is down there is out of the way (.hall.talking).
@@ -91,10 +94,15 @@
       const work = t.work ? h.workOf(one.work) : null, with_ = { cat, title: work && work.title }; if (t.work && !work) return null;
       const said = T.say(t.key, 'cat', with_), rest = T.say(t.key, 'rest', with_); return said && rest ? { t, work, said, rest, cat } : null;
     }
-    const quiet = new Map();          // who asks for nothing until when (performance.now())
+    // What it has asked me for, when I have not done it yet.
+    function owed(key) {
+      const d = tales(), one = d && H.talePlan.favours(settings) && d.favour, f = one && !one.done && !one.soon && one.folk === key ? T.favour(key, one.key) : null;
+      return f && (T.AGAIN || {})[key] && ['ask', 'yes', 'no'].every(p => T.text(f[p], { color: one.what, cat: myCat() })) ? { f, what: one.what } : null;
+    }
+    const quiet = new Map(); let sure = false;          // who asks for nothing until when (performance.now()); I have just been thanked
     function wish(key) {
       const d = tales(), judge = h.favours && h.favours(); if (!d || !judge || !judge.can || !H.talePlan.favours(settings) || !d.may(key)) return null;
-      if (performance.now() < (quiet.get(key) || 0)) return null; if (Math.random() >= ASKS) { quiet.set(key, performance.now() + REST); return null; } let can = [], old = null;
+      if (performance.now() < (quiet.get(key) || 0)) return null; if (!sure && Math.random() >= ASKS) { quiet.set(key, performance.now() + REST); return null; } let can = [], old = null;
       try { can = (judge.can(key) || []).map(c => ({ what: c.what == null ? null : c.what, f: T.favour(key, c.key) })).filter(c => c.f && ['ask', 'yes', 'no', 'done'].every(p => T.text(c.f[p], { color: c.what, cat: myCat() }))); } catch (e) { console.warn('folk favours:', e); }
       try { old = localStorage.getItem(BEFORE); } catch (e) { /* private window */ }
       const other = can.filter(c => c.f.key !== old), from = other.length ? other : can; return from.length ? from[Math.floor(Math.random() * from.length)] : null;
@@ -147,21 +155,28 @@
     const met = key => { const k = mind(); return !!(k && k.of && k.of[key] && k.of[key].met); };
     function special() {
       if (!met(open.key) && !done(open.key)) { open.owes = !!half(open.key); return false; }
-      const f = done(open.key); if (f) { thank(f); return true; } const t = half(open.key); if (t) { tell(t); return true; } const w = wish(open.key); if (w) { ask(w); return true; } return false;
+      const f = done(open.key); if (f) { thank(f); return true; } const t = half(open.key); if (t) { tell(t); return true; } const o = owed(open.key); if (o) { again(o); return true; } const w = wish(open.key); if (w) { ask(w); return true; } return false;
     }
     function tell({ t, work, said: s, rest, cat }) {
       write(rest, after(), work); const q = make('q'); q.textContent = s; said.replaceChildren(icon('cat'), q); said.hidden = false; move(t.do);
       const note = make('span'); note.textContent = L.fill(tr('folkTaleKept'), { cat }) || ''; under('kept', icon('cat'), note); later(() => tales().hear(t.key), 'tale'); if (open.key === STONE) hush(); told(open.key, `tale_${t.key}`, null, false);
     }
+    function again({ f, what }) {
+      const say = p => T.text(f[p], { color: what, cat: myCat() }), choose = yes => () => {
+        if (!open) return; pop(); if (!yes && owed(f.folk)) { quiet.set(f.folk, performance.now() + REST); later(() => tales().drop(), 'favour'); }          // (done just now, on the bench beside it: then it stays mine)
+        told(f.folk, `favour_${f.key}`, yes ? 'yes' : 'no', false); move(yes ? 'glad' : 'nod'); write(say(yes ? 'yes' : 'no'), after(), null);
+      };
+      write(`${T.word(T.AGAIN[f.folk])} ${say('ask')}`, [button({ cls: 'h-btn main', text: T.word(T.WILL) }, choose(true)), button({ cls: 'h-btn mint', text: T.word(T.LEAVE) }, choose(false))], null); move(f.do);
+    }
     function ask({ f, what }) {
-      const say = p => T.text(f[p], { color: what, cat: myCat() }); quiet.set(f.folk, performance.now() + REST); try { localStorage.setItem(BEFORE, f.key); } catch (e) { /* private window */ }
+      const say = p => T.text(f[p], { color: what, cat: myCat() }); sure = false; quiet.set(f.folk, performance.now() + REST); try { localStorage.setItem(BEFORE, f.key); } catch (e) { /* private window */ }
       const counts = a => told(f.folk, `favour_${f.key}`, a, false), no = open.asks = () => later(() => tales().drop(), 'favour');
       const choose = (yes, go) => () => { if (!open || open.asks !== no) return; open.asks = null; pop(); go(); counts(yes ? 'yes' : 'no'); move(yes ? 'glad' : 'nod'); open.turn = 1; write(say(yes ? 'yes' : 'no'), after(), null); };
       write(say('ask'), [button({ cls: 'h-btn main', text: T.word(T.YES) }, choose(true, () => later(() => tales().take(f.folk, f.key, what), 'favour'))), button({ cls: 'h-btn mint', text: T.word(T.NO) }, choose(false, no))], null); move(f.do);
     }
     // Glad at once; what it gives me follows. Whoever has gone by then is handed it all the same: it says so over its head.
     async function thank(got) {
-      const at = open, f = T.favour(got.folk, got.key), since = performance.now(); open.turn = 1; write(T.text(f.done, { color: got.what, cat: myCat() }) || T.word(T.NOTICE[got.folk]), after(), null); move(f.glad); told(got.folk, `thanks_${f.key}`, null, false);
+      const at = open, f = T.favour(got.folk, got.key), since = performance.now(); quiet.clear(); sure = true; open.turn = 1; write(T.text(f.done, { color: got.what, cat: myCat() }) || T.word(T.NOTICE[got.folk]), after(), null); move(f.glad); told(got.folk, `thanks_${f.key}`, null, false);
       thanking = true; const r = await Promise.resolve().then(() => tales().thanks(got.folk)).catch(e => { console.warn('folk thanks:', e); return null; }), g = r && r.gift; thanking = false; const mats = g && g.mats && H.workshopTable ? Object.entries(g.mats) : [];        // for the workshop (js/hall-workshop-plan.js): in its drawers already
       if (!g || !(g.fruits || g.treat || mats.length)) return; if (g.treat && h.took) h.took(g.treat, r.left == null ? null : r.left);
       await new Promise(go => setTimeout(go, Math.max(0, GLAD - (performance.now() - since)))); const text = T.word(T.GIFTS[got.folk][g.fruits ? 'fruits' : g.treat ? 'treat' : 'mats']), stayed = open === at; if (!stayed && (open || !here(got.folk))) return;

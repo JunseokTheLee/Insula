@@ -16,6 +16,7 @@
 // 3 FAVOURS (작은 부탁)   somebody I know (warm: 'known' or more) may ask one thing, so often a day as the option folkFavoursPerDay says (1; 0130 makes it 5), all of them together: something one does here anyway (FAVOURS).
 //     "좋아요" or "다음에요", and both are fine. One at a time. No list, no counter, no time shown, nothing that reminds. When I have done it nothing pops up: the next time I come near that person
 //     they notice by themselves, are glad and give me something (GIFT). After KEEP days it is simply forgotten, without a word.
+//     Until then nobody else asks for anything. So whoever has asked says it once more when I talk to them, and I may leave it be; somebody else may ask then.
 // 4 PRESENTS   a day one at most, all together (option folkGiftsPerDay): a few picture fruits or a cat treat, handed over by hand. Not for guests, and guests are promised nothing: they are asked favours without one.
 //
 // WHO MAKES WHAT
