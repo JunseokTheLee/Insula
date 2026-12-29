@@ -23,6 +23,17 @@ function artistTone(id) {
   return n % 5;
 }
 
+// How much of the profile this person has made their own: a photo they put up
+// themselves, a bio, a link. The photo that comes along with a Google or Kakao
+// account is not something anybody set, so it only decides between equals. The
+// Korean bio is looked at in both languages, so that both show one order.
+function artistProfileMade(p) {
+  const photo = p.avatar_url || '';
+  const own = photo.startsWith(SUPABASE_STORAGE_PREFIX);
+  const linked = Object.values(p.links || {}).some(url => String(url || '').trim());
+  return [own, (p.bio || '').trim(), linked].filter(Boolean).length * 2 + (photo ? 1 : 0);
+}
+
 function artistCardHtml(p) {
   const name = artistDisplayName(p), bio = artistBio(p);
   const avatar = p.avatar_url
@@ -58,20 +69,25 @@ async function loadArtists() {
   // and nobody would see a failure (CLAUDE.md 7). Ordered by username, which
   // is case-insensitively unique (supabase_profiles.sql) — a unique sort key
   // is what keeps rows from repeating or vanishing across page boundaries,
-  // and it is the order this page wants anyway.
+  // and it is the order this page keeps among equals.
   // Everybody is listed, whatever their member_type (2026-12-29, the owner's
   // decision; from 2026-10-07 it was artists only), and the page does not say
   // who is which.
   // The English columns stand apart from that: selectProfiles leaves them out
   // again by itself when they are missing, and hands back any other error.
-  const cols = 'id,username,avatar_url,bio';
+  const cols = 'id,username,avatar_url,bio,links';
   const rows = c => fetchAllRows(
     () => sb.from('profiles').select(c, { count: 'exact' }).not('username', 'is', null),
     { orderBy: 'username' }
   );
   const { data, error } = await (artistsEnglish ? selectProfiles(cols, rows, { bio: true }) : rows(cols));
   if (error) { console.error('load artists error:', error); toast(tr('couldNotLoadArtists')); return; }
-  allArtists = (data || []).filter(p => !isUserBlocked(p.id));
+  // Those who filled in their profile first (2026-12-29, the owner's decision).
+  // The sort is stable: among equals the order by username stays.
+  allArtists = (data || []).filter(p => !isUserBlocked(p.id))
+    .map(p => ({ p, made: artistProfileMade(p) }))
+    .sort((a, b) => b.made - a.made)
+    .map(x => x.p);
   renderArtists(filterArtists(document.getElementById('artistSearchInput').value));
 }
 
