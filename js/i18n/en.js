@@ -548,7 +548,7 @@ const T = {
   yardStore: 'Get things for the yard', yardPut: 'Put it in the yard', yardAllUp: 'all of them are up', atelierGroupYard: 'Yard',
   atelierInYard: 'It is in your yard', atelierInYardN: '{n} in your yard', atelierInYardOf: 'It is in your yard. Put it away there and it can stand here: {name}',
   atelierForYard: 'Made for a yard · put it up while decorating yours', atelierForYardNoLot: 'Made for a yard · you need a lot in the atelier village for it',
-  yardSellNone: 'Nothing to trade just now. What you put away in the yard comes up here', yardSellSave: 'Your yard is saved as it is now', atelierSellInYard: 'It is up in the room or in the yard. Put it away and press Done, then it can be traded',
+  yardSellNone: 'There is nothing to trade just now', yardSellPlaced: 'It stands in your yard. Traded, it is gone from there, and the yard is saved as it is now', yardSellSave: 'Your yard is saved as it is now', atelierSellInYard: 'It is up in the room or in the yard. Put it away and press Done, then it can be traded',
   yardFit: 'Decorate my yard', yardTell: 'This is your yard. Choose colors for the house and put things up', yardWait: 'Getting your yard ready', yardFailed: 'That did not open just now. Please try again in a moment',
   yardSaved: 'Your yard has a new look', yardLost: 'That could not be saved. Decorate your yard again to go on where you were', yardCount: 'Things {n}/{most}', yardMost: 'A yard holds up to {n} things. Put one away to make room',
   yardTabThings: 'Things', yardTabColours: 'Colors', yardTabFront: 'Fence, path', yardTabGate: 'Entrance', yardNothing: 'Nothing to put up yet. Bring something for your yard', yardUp: 'In the yard', yardUpstairs: 'In your atelier', yardUpstairsHow: 'It stands in your atelier. Put it away there and it can stand here: {name}',
@@ -558,7 +558,7 @@ const T = {
   // [/yard]
   // [commons: presents to the village — js/hall-commons.js; js/hall-atelier-shop.js and js/hall-yard.js use the first lines, too]
   commonsUp: 'In the village', commonsChip: 'Village', commonsUpN: '{n} in the village', commonsUpHow: 'You put it up in the village. Take it back there to use it again: {name}',
-  commonsSellUp: 'You put it up in the village. Take it back there first, then it can be traded',
+  commonsSellPlaced: 'It stands in the village. Traded, it is gone from there', commonsSellUp: 'You put it up in the village. Take it back there first, then it can be traded',
   commonsGive: 'Give to the village', commonsEdit: 'Change my gift', commonsHint: 'You can put something here for everybody', commonsStore: 'Something for the village', commonsPut: 'Put it in the village', commonsAllUp: 'all of them are up elsewhere',
   commonsWait: 'Looking through your things', commonsSending: 'Checking the place', commonsThanks: 'Your gift to the village is up! Now it is there for everybody', commonsTaken: 'Back among your things: {thing}',
   commonsGone: 'A neighbour has just put something here. Please choose another place', commonsMany: 'Everybody can put up {n}. Take one back to make room', commonsMissing: 'That one is up somewhere else just now', commonsFailed: 'That did not work just now. Please try again in a moment',

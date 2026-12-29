@@ -104,6 +104,18 @@
       if (await change(() => D.give(room.village, n, key), n)) { sound.play('gift', 0.8); say(tr('commonsThanks'), 6); if (!actors.me.walking && !actors.me.seat) actors.gesture(null, 'cheer'); }
     }
     async function takeBack(n) { const old = at(n); if (busy || !old) return; if (await change(() => D.back(room.village, n), n)) { sound.play('pop'); say(tr('commonsTaken', { thing: named(old.key) }), 6); } }
+    // Taken back and given away for half its price, in one go. Refused after that, it lies among my things.
+    async function sell(g) {
+      if (busy || !quiet() || !H.atelierShop) return; busy = true; const it = turn, by = me.id, n = g.spot, slow = setTimeout(() => say(tr('commonsWait'), 5), 400); let a = null;
+      try { a = await H.atelierData.mine(); } catch (e) { console.error('hall commons error:', e); } finally { clearTimeout(slow); if (it === turn) busy = false; }
+      if (it !== turn || by !== me.id || !quiet()) return; const still1 = () => { const o = at(n); return !!o && o.mine && o.key === g.key; };
+      shopping = !!a && a.ok && still1() && H.atelierShop.store({
+        sell: true, part: g.key, owned: new Map(a.owned || []), fruits: a.fruits, used: k => D.counts().get(k) || 0, standing: tr('commonsSellPlaced'),
+        placed: k => Number(k === g.key && still1()), take: k => (k === g.key ? () => {} : null), save: async () => !still1() || change(() => D.back(room.village, n), n),
+        onOwned: (next, k) => { if (k != null && h.fruits) h.fruits(k); }, onClose: () => { shopping = false; }, onPick: () => {},
+      });
+      if (!shopping) say(tr('commonsFailed'), 5);
+    }
     // → whether it has been done, and I am still here to be told
     async function change(send, n) {
       busy = true; const it = turn, by = me.id, slow = setTimeout(() => say(tr('commonsSending'), 5), 500), had = JSON.stringify(gifts); let r = null;
@@ -131,7 +143,7 @@
       if (said) content.push(make('p', 'h-text', said)); if (g.mine) content.push(make('p', 'h-text', tr('commonsMineText')));
       const act = (cls, pic1, key, does) => row.append(button({ cls: `h-btn ${cls}`, icon: pic1, text: tr(key) }, () => { close(); setTimeout(does, 60); }));
       if (it && it.seats) act('main', 'sit', 'commonsSit', () => sitOn(g));
-      if (g.mine) { act(it && it.seats ? '' : 'main', 'turn', 'commonsSwap', () => choose(g.spot)); act('soft', 'box', 'commonsBack', () => takeBack(g.spot)); }
+      if (g.mine) { act(it && it.seats ? '' : 'main', 'turn', 'commonsSwap', () => choose(g.spot)); act('soft', 'box', 'commonsBack', () => takeBack(g.spot)); if (it && it.price && H.atelierShop) act('soft', 'fruit', 'atelierSell', () => sell(g)); }
       if (row.children.length) content.push(row);
       clearTimeout(fade); title.textContent = whose(g); body.replaceChildren(...content); shown = g.spot; el.hidden = false; body.scrollTop = 0; void el.offsetWidth; el.classList.add('on'); h.cover(); dialog(el, { onEscape: close }); sound.play('pop', 0.7); if (!actors.me.seat) actors.me.face = H.util.heading(actors.me.x, actors.me.z, spot.x, spot.z);
     }

@@ -43,6 +43,8 @@
 .hallyd-dot:focus-visible{outline:3px solid var(--h-ring);outline-offset:-1px;border-radius:14px;}
 .hallas.full .hallas-pill{background:var(--h-butter);box-shadow:0 3px 0 var(--h-butter-lip),0 6px 14px var(--h-fall);}
 /* Four of them beside one another on the smallest of telephones: the words alone. */
+/* Three buttons leave no room for the name beside them on a phone held upright. */
+@media (max-width:560px) and (max-aspect-ratio:1/1){ .hallyd .hallas-tools{flex-wrap:wrap;justify-content:center;gap:5px 7px;padding:8px 9px 10px;} .hallyd .hallas-name{flex:1 0 100%;text-align:center;} }
 @media (max-width:389px) and (max-aspect-ratio:1/1){ .hallyd.four .hallas-tabs .h-tab .hi{display:none;} }
 
 /* The tray stands at the side of a screen that is wider than high. */
