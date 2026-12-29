@@ -460,6 +460,7 @@
         outgoingLight = diffuseColor.rgb * mix(mix(shade, vec3(1.03, 1.01, .985), sun), lit, ${knit ? '.6 * (1. - diffuseColor.a)' : '.6'});
         outgoingLight += (.25 + .75 * sun) * pow(1. - saturate(dot(normal, normalize(vViewPosition))), 3.) * ${knit ? 'vec3(.10, .085, .07)' : 'vec3(.12, .10, .09) * diffuseColor.rgb'}; }${knit ? GLINT : ''}
       #include <opaque_fragment>`);
+      if (H.sunShader) H.sunShader(s);
     };
     mat.customProgramCacheKey = () => (knit ? 'hall-doll-wool' : 'hall-doll-skin');
     return mat;
@@ -788,7 +789,7 @@
   function common(THREE) {
     if (kit) return kit;
     const at = n => new THREE.Vector3(...BONES[n].slice(1)), r = rng(5);
-    const shadow = H.blob(THREE, 1.04, 0.72), skins = new Map();
+    const shadow = (H.contact || H.blob)(THREE, 1.10, 0.86), skins = new Map();
     // The cream material in that colour: how much more or less light than the cream one gives back.
     const skinOf = key => {
       if (skins.has(key)) return skins.get(key);

@@ -1203,7 +1203,7 @@
 
     // ==================== every frame ====================
     function body(c) {
-      const m = model(THREE, COATS[c.id % COATS.length]), group = new THREE.Group(), shade = H.blob(THREE, 0.44, 0.62, 0.8);
+      const m = model(THREE, COATS[c.id % COATS.length]), group = new THREE.Group(), shade = (H.contact || H.blob)(THREE, 0.48, 0.68, 0.8);
       group.add(shade, m.mesh); root.add(group); c.body = { ...m, group, shade }; return c.body;
     }
     // Whoever has just come near this cat: once, and again only when they have been away and some time has passed.

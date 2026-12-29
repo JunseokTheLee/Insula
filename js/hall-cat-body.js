@@ -133,7 +133,7 @@
         { vec3 lit = outgoingLight / max(diffuseColor.rgb, vec3(1e-3));
           outgoingLight = diffuseColor.rgb * mix(vec3(0.80, 0.62, 0.47), vec3(1.03, 1.01, 0.97), smoothstep(0.36, 1.12, dot(lit, vec3(0.34, 0.48, 0.18))));
           outgoingLight += pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0) * vec3(0.10, 0.075, 0.055); }
-        #include <opaque_fragment>`);
+        #include <opaque_fragment>`); if (H.sunShader) H.sunShader(shader);
     };
     return coated;
   }
@@ -1072,7 +1072,7 @@
 
   function create({ THREE, kind, posed = false }) {
     const made = warm(THREE, kind), { S, k: look } = made, P = puppetOf(THREE), { pose, more, blink } = P, seed = 977 * (hash(made.key + '|' + born++) % 9973 + 1), side = seed & 1 ? 1 : -1;
-    const root = new THREE.Group(), tip = new THREE.Group(), mesh = new THREE.SkinnedMesh(made.near, made.material), shade = H.blob(THREE, 0.44 * look.girth[0], 0.62 * look.long, 0.8);
+    const root = new THREE.Group(), tip = new THREE.Group(), mesh = new THREE.SkinnedMesh(made.near, made.material), shade = (H.contact || H.blob)(THREE, 0.48 * look.girth[0], 0.68 * look.long, 0.8);
     const bones = made.rest.map(r => { const b = new THREE.Bone(); b.position.set(...r); b.updateMatrix(); b.matrixAutoUpdate = false; mesh.add(b); return b; });
     mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(bones)); mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.25, 0), 0.75); tip.add(mesh); root.add(shade, tip);
     // now: the pose that is drawn; old: the one it is leaving for the one it is in, since `from`, within `takes` s

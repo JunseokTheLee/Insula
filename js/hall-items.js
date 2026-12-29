@@ -494,7 +494,7 @@
           : name === 'rainbow' ? new THREE.MeshMatcapMaterial({ vertexColors: true, matcap: shimmer(THREE) })
           : new THREE.MeshPhongMaterial({ vertexColors: true, transparent: true, depthWrite: false, specular: 0xffffff, shininess: 90 });
       if (name !== 'rainbow') {
-        m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', SOFT); };
+        m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', SOFT); if (H.sunShader) H.sunShader(s); };
         m.customProgramCacheKey = () => 'hall-item-soft';
       }
       m.userData.shared = true; mats.set(name, m);

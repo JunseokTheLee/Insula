@@ -188,6 +188,8 @@
   const ROOMY = { ...CELL, art: 3.95, lead: 2.5, most: 3.65 };         // in a main room, where there is more air between the pictures; lead: the easel beside a door; most: a picture grows no wider for all that
   const PIC = { gap: 0.64, h: 2.5, area: 5.6, y: 2.24, low: 0.95, mat: 0.095, rim: 0.075 };
   const DOOR = { w: 1.5, spring: 1.75, deep: 1.25 };
+  const HALO = 0.46;                                                   // so far round a frame there is some of its shadow
+  const WOOD = { front: 0xf7eddf, back: 0xcfa584, lip: 0xdcbfa2, mat: 0xfffaf0, plate: 0xecd8b6 };      // the first three lie over the grain
   const STAND = { out: 2.05, left: 0.25 };                             // where one stands to look at a picture
   const FINGER = 24;                                                   // px about a cat that count as the cat
   const KEEP = 0.15;                                                   // frames and skirting: bodies stay this much further from a wall
@@ -558,6 +560,7 @@
     const renderer = lent || new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(52, 1, 0.1, 140);
     const INDOORS = new THREE.Color(0xfff1d6), SKY = new THREE.Color(0xbfe6fa); scene.background = INDOORS;
+    if (H.sunOn) H.sunOn(scene, () => (p && p.sun) || null);
     const sun = H.addLight(THREE, scene), aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const keepAll = x => { x.userData = { ...x.userData, shared: true }; return x; };
 
@@ -589,7 +592,8 @@
     const quad = once('quad', () => keepAll(new THREE.PlaneGeometry(1, 1)));
     const shadowMat = once('shadowMat', () => { const blob = H.blob(THREE, 1, 1); blob.geometry.dispose(); return keepAll(blob.material); });
     const planks = once('planks', () => { const t = keepAll(texture(paintPlanks())); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; });
-    const softMat = once('softMat', () => keepAll(new THREE.MeshBasicMaterial({ map: keepAll(texture(paintSoft())), transparent: true, depthWrite: false })));
+    const softMat = once('softMat', () => keepAll(frameShadow()));
+    const touch = once('touch', () => keepAll(new THREE.MeshBasicMaterial({ map: keepAll(texture(paintTouch())), transparent: true, depthWrite: false, vertexColors: true })));
     // A box whose sides already carry their light, for everything flat on a wall: one call draws them all.
     const block = once('block', () => keepAll(new THREE.BoxGeometry(1, 1, 1)));
     if (!block.attributes.color) {
@@ -642,20 +646,21 @@
       g.putImageData(px, 0, 0);
       return c;
     }
-    // A frame's five boxes in one call: a dark board behind, the wooden rim, a darker lip, white card, and the plate the
-    // picture fades in on. The first three are wood. Its grain runs along the rails, which meet in a mitre; which rail a
+    // A frame's three boxes in one call: a dark board behind, the wooden rim and the plate the picture fades in on. On the
+    // front of the rim are drawn the darker lip and the white card inside it: as boxes of their own their edges, thinner than
+    // a dot of the screen from a few steps away, danced whenever the view turned. The first two are wood. Its grain runs along the rails, which meet in a mitre; which rail a
     // point belongs to follows from how far it is from the edges, so that a frame may change its size.
     function frameMaterial(map) {
       return new THREE.ShaderMaterial({
-        uniforms: { map: { value: map } }, vertexColors: true,
-        vertexShader: `varying vec3 tint, p, side; varying vec2 most; varying float own;
+        uniforms: { map: { value: map }, dark: { value: new THREE.Color(WOOD.lip).toArray().map((v, i) => v / new THREE.Color(WOOD.front).toArray()[i]) }, card: { value: new THREE.Color(WOOD.mat) } }, vertexColors: true,
+        vertexShader: `varying vec3 tint, plain, p, side; varying vec2 most; varying float own;
           void main() {
-            int part = gl_InstanceID % 5; vec3 size = vec3(instanceMatrix[0].x, instanceMatrix[1].y, instanceMatrix[2].z);
-            own = part < 3 ? float(gl_InstanceID / 5) + 1.0 : 0.0; tint = (own > 0.0 ? pow(color, vec3(1.0, 1.16, 1.5)) : color) * instanceColor;     // wood is warm in the shade
+            int part = gl_InstanceID % 3; vec3 size = vec3(instanceMatrix[0].x, instanceMatrix[1].y, instanceMatrix[2].z);
+            own = part < 2 ? float(gl_InstanceID / 3) + 1.0 : 0.0; plain = part == 1 ? color : vec3(0.0); tint = (own > 0.0 ? pow(color, vec3(1.0, 1.16, 1.5)) : color) * instanceColor;     // wood is warm in the shade
             p = position * size; most = size.xy * 0.5; side = normal;
             gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
           }`,
-        fragmentShader: `uniform sampler2D map; varying vec3 tint, p, side; varying vec2 most; varying float own;
+        fragmentShader: `uniform sampler2D map; uniform vec3 dark, card; varying vec3 tint, plain, p, side; varying vec2 most; varying float own;
           void main() {
             vec3 c = tint;
             if (own > 0.5) {
@@ -663,8 +668,10 @@
               if (abs(side.x) > 0.5) { across = p.z; along = p.y; } else if (abs(side.y) > 0.5) { across = p.z; along = p.x; }
               c *= texture2D(map, vec2(along / 1.15 + n * 0.37 + rail * 0.61, (clamp(across / WIDE, 0.0, 1.0) * 0.94 + 0.03 + mod(rail + n, 4.0)) / 4.0)).rgb;
               if (side.z > 0.5) {
-                c *= mix(0.62, 1.0, smoothstep(0.0, 0.004, abs(in2.x - in2.y)));                                  // the joint
-                c *= 1.0 + 0.16 * (1.0 - smoothstep(0.0, 0.010, across)) - 0.14 * smoothstep(WIDE * 0.72, WIDE, across);      // rounded: light on the outer edge, shade toward the picture
+                float far = in2.x - in2.y, px = max(fwidth(far), 1e-5), fine = max(0.004, px * 2.0);           // never thinner than the screen can show: it would flicker as one turns
+                c *= mix(mix(1.0, 0.62, 0.004 / fine), 1.0, smoothstep(0.0, fine, abs(far)));                      // the joint
+                px = max(fwidth(across), 1e-5); fine = max(0.010, px * 1.5); c *= 1.0 + 0.16 * (0.010 / fine) * (1.0 - smoothstep(0.0, fine, across)) - 0.14 * smoothstep(WIDE * 0.72, WIDE, across);      // rounded: light on the outer edge, shade toward the picture
+                if (plain.g > 0.0) { px *= 1.3; float in3 = clamp((across - WIDE + 0.013) / px + 0.5, 0.0, 1.0), in4 = clamp((across - WIDE) / px + 0.5, 0.0, 1.0); c = mix(mix(c, c * dark, in3), card * plain, in4); }
               }
             }
             gl_FragColor = vec4(c, 1.0);
@@ -672,9 +679,25 @@
           }`.replaceAll('WIDE', PIC.rim.toFixed(4)),
       });
     }
-    function paintSoft() {
-      const c = H.util.canvas(128, 128), g = c.getContext('2d');
-      g.shadowColor = 'rgba(96,48,12,.75)'; g.shadowBlur = 20; g.shadowOffsetX = 400; g.fillStyle = '#000'; g.fillRect(24 - 400, 24, 80, 80);
+    // What a frame throws on the wall, in metres whatever its size: a thin dark line close behind it, for it hangs a finger's
+    // breadth off the plaster, and a wide faint one farther down. (The sun is up on the left.) Worked out and not a picture: it stays smooth from near and far.
+    function frameShadow() {
+      return new THREE.ShaderMaterial({
+        uniforms: { ink: { value: new THREE.Color(0x60300c) } }, transparent: true, depthWrite: false,
+        vertexShader: `varying vec2 p, most; void main() { vec2 size = vec2(instanceMatrix[0].x, instanceMatrix[1].y); p = position.xy * size; most = size * .5 - ${HALO.toFixed(2)}; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }`,
+        fragmentShader: `uniform vec3 ink; varying vec2 p, most;
+          float board(vec2 q, float soft) { vec2 a = smoothstep(vec2(-soft), vec2(soft), most - abs(q)); return a.x * a.y; }
+          void main() {
+            float thin = .62 * board(p - vec2(.026, -.044), .052), wide = .30 * board(p - vec2(.07, -.13), .30);
+            gl_FragColor = vec4(ink, 1. - (1. - thin) * (1. - wide));
+            #include <colorspace_fragment>
+          }`,
+      });
+    }
+    // Where furniture stands: left a round shadow, right one with straight sides (a board, a leg).
+    function paintTouch() {
+      const c = H.util.canvas(256, 128), g = c.getContext('2d'); if (H.contactPaint) H.contactPaint(g, 64, 64, 60, 0.5, 0.5);
+      g.shadowColor = 'rgba(72,35,8,.8)'; g.shadowBlur = 44; g.shadowOffsetX = 600; g.fillStyle = '#000'; g.fillRect(192 - 32 - 600, 32, 64, 64); g.shadowColor = 'transparent';
       return c;
     }
 
@@ -940,7 +963,6 @@
     }
 
     // ==================== building ====================
-    const WOOD = { front: 0xf7eddf, back: 0xcfa584, lip: 0xdcbfa2, mat: 0xfffaf0, plate: 0xecd8b6 };      // the first three lie over the grain
     const TINTS = [['#ffb9a4', '#ff9b82', '#e57a60'], ['#ffe6a3', '#ffd97a', '#e9b548'], ['#dff3e1', '#b9e2bf', '#8fc79a'], ['#dcf1f8', '#b3dcea', '#86bfd6'], ['#ece4fa', '#d2c1ee', '#b19bdb'], ['#ffe4e2', '#ffc4c0', '#ef9f9a']];
     const tintOf = i => TINTS[i % TINTS.length];
 
@@ -1043,8 +1065,8 @@
       // Frames (frameMaterial). A door shows one picture of the room behind it.
       const hung = [...arts, ...doors.filter(it => it.peek)];
       if (hung.length) {
-        const boxes = own(new THREE.InstancedMesh(block, frameMat, hung.length * 5)), soft = own(new THREE.InstancedMesh(quad, softMat, hung.length)); boxes.frustumCulled = soft.frustumCulled = false; soft.renderOrder = 1;
-        hung.forEach((it, i) => { it.slot = i; [WOOD.back, WOOD.front, WOOD.lip, WOOD.mat, WOOD.plate].forEach((k, j) => boxes.setColorAt(i * 5 + j, new THREE.Color(k))); });
+        const boxes = own(new THREE.InstancedMesh(block, frameMat, hung.length * 3)), soft = own(new THREE.InstancedMesh(quad, softMat, hung.length)); boxes.frustumCulled = soft.frustumCulled = false; soft.renderOrder = 1;
+        hung.forEach((it, i) => { it.slot = i; [WOOD.back, WOOD.front, WOOD.plate].forEach((k, j) => boxes.setColorAt(i * 3 + j, new THREE.Color(k))); });
         g.add(soft, boxes); w.boxes = boxes; w.soft = soft;
         for (const it of hung) {
           const pic = new THREE.Mesh(quad, ownMat('picture', pictureMaterial())); g.add(pic); it.pic = pic; it.ratio = ratios.get((it.work || it.peek).id) || 0.8; it.now = null;
@@ -1107,7 +1129,7 @@
       const { W, D } = p, geo = own(new THREE.PlaneGeometry(W, D)); geo.rotateX(-Math.PI / 2);
       const xyz = geo.attributes.position, uv = geo.attributes.uv; geo.setAttribute('uv1', uv.clone());
       for (let i = 0; i < uv.count; i++) uv.setXY(i, xyz.getX(i) / 12.4, -xyz.getZ(i) / 4.96);
-      const light = lying(own(texture(paintLight()))); light.channel = 1;
+      const painted = paintLight(), light = lying(own(texture(painted))); light.channel = 1; p.sun = { map: own(sunlight(painted)), W, D };
       const floor = new THREE.Mesh(geo, ownMat('floor', new THREE.MeshBasicMaterial({ map: planks, lightMap: light, lightMapIntensity: Math.PI * FLOOR.gain })));
       const { lit, plain, mesh } = pair();
       lit.box(0, -0.17, 0, W + 2 * WALL.t, 0.33, D + 2 * WALL.t, 0xe6c08a);
@@ -1118,16 +1140,29 @@
       for (const it of p.doors) { doormat(mats, it); any = true; }
       if (any) root.add(new THREE.Mesh(own(mats.geometry()), flat));
     }
+    // A small copy of it for those who walk there (H.sunShader, js/hall-core.js): six points a metre.
+    function sunlight(from) {
+      let c = from; for (const k of [2, 4]) { const to = H.util.canvas(Math.max(8, Math.round(from.width / k)), Math.max(8, Math.round(from.height / k))); to.getContext('2d').drawImage(c, 0, 0, to.width, to.height); if (c !== from) c.width = c.height = 0; c = to; }
+      const t = new THREE.CanvasTexture(c); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; return t;
+    }
+    // One pane of the roof and the beams round it, as light: between them it goes over softly, for the roof is high up.
+    const PANE = { w: 3.4, d: 8.2, beam: 0.36 };   // m: so far on each side of a beam's middle its shade reaches
+    let pane = null;
+    function paneOf(level) {
+      if (pane && pane.level === level) return pane.c; const w = 96, d = 232, c = H.util.canvas(w, d), g = c.getContext('2d'), px = g.createImageData(w, d);
+      const lit = (i, n, size) => { const q = ((i + 0.5) / n) * size; return smooth(clamp((Math.min(q, size - q) - 0.02) / PANE.beam, 0, 1)); };
+      for (let y = 0; y < d; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; px.data.fill(level, i, i + 3); px.data[i + 3] = Math.round(255 * lit(x, w, PANE.w) * lit(y, d, PANE.d)); }
+      g.putImageData(px, 0, 0); pane = { c, level }; return c;
+    }
     // What the sun does to the boards: broad panes of light with thin slanting bars of shade between them, as through
     // the beams of a glass roof; longer patches below the windows; shade along the walls.
     function paintLight() {
       const { W, D } = p, ppm = Math.min(30, 720 / Math.max(W, D)), c = H.util.canvas(Math.ceil(W * ppm), Math.ceil(D * ppm)), g = c.getContext('2d');
       const grey = Math.round(255 * Math.pow(FLOOR.lit, 1 / 2.2)), sunny = `rgb(${grey},${grey},${grey})`;
-      g.fillStyle = `rgb(${Math.round(grey * 0.925)},${Math.round(grey * 0.83)},${Math.round(grey * 0.815)})`; g.fillRect(0, 0, c.width, c.height);
+      g.fillStyle = `rgb(${Math.round(grey * 0.945)},${Math.round(grey * 0.872)},${Math.round(grey * 0.845)})`; g.fillRect(0, 0, c.width, c.height);
       g.save(); g.scale(ppm, ppm); g.translate(W / 2 + 1.1 + (seedOf(p.room) % 100) / 100, D / 2 + 1.6);
-      g.save(); g.transform(1, -0.24, 0.55, 1, 0, 0); g.fillStyle = sunny; g.shadowColor = sunny; g.shadowBlur = 0.1 * ppm;
-      for (let j = -12; j <= 12; j++) for (let k = -5; k <= 5; k++) g.fillRect(j * 3.4 + 0.13, k * 8.2 + 0.1, 3.14, 8);
-      g.restore(); g.restore();
+      const tile = paneOf(grey); g.transform(1, -0.24, 0.55, 1, 0, 0); g.scale(PANE.w / tile.width, PANE.d / tile.height); g.fillStyle = g.createPattern(tile, 'repeat'); g.fillRect(-12 * tile.width, -5 * tile.height, 24 * tile.width, 10 * tile.height);
+      g.restore();
       g.save(); g.scale(ppm, ppm); g.translate(W / 2, D / 2);
       const along = (w, L, deep, strength) => { const a = on(w, -L / 2, 0), b = on(w, 0, 0), e = on(w, 0, deep), k = g.createLinearGradient(b.x, b.z, e.x, e.z); k.addColorStop(0, `rgba(104,50,12,${strength})`); k.addColorStop(0.35, `rgba(104,50,12,${strength * 0.45})`); k.addColorStop(1, 'rgba(104,50,12,0)'); g.fillStyle = k; const z = on(w, L / 2, deep); g.fillRect(Math.min(a.x, z.x), Math.min(a.z, z.z), Math.abs(a.x - z.x), Math.abs(a.z - z.z)); };
       p.walls.forEach((w, i) => along(w, w.L, [1.25, 0.85, 0.7, 1.05][i], 0.5));
@@ -1178,23 +1213,25 @@
     // ---- benches, flower beds, pots ----
     function* buildFurniture() {
       const { lit, plain, mesh } = pair(), shades = []; pads = 0;
-      const shade = (x, z, w, d) => shades.push([x, z, w, d]);
+      // Its shadows, all of them in one go: each as large and as dark as it is near the floor there. Round, or with straight
+      // sides; ry turns them; away from the sun by a little of its size.
+      const shade = (x, z, w, d, dark, o = {}) => shades.push([x, z, w, d, dark, o.square ? 1 : 0, o.ry || 0]);
       for (const b of p.benches) {
-        if (b.kind === 'ring') { ringBench(lit, b); shade(b.x, b.z, b.r * 3.3, b.r * 3.3); yield; continue; }
+        if (b.kind === 'ring') { ringBench(lit, b); shade(b.x + 0.06, b.z - 0.03, b.r * 3.5, b.r * 3.5, 0.85); for (let i = 0; i < b.seats.length; i++) { const t = (i + 0.5) * TAU / b.seats.length, q = b.r + 0.13; shade(b.x + Math.cos(t) * q, b.z + Math.sin(t) * q, 0.42, 0.44, 0.8, { ry: -t }); } yield; continue; }
         const side = Math.abs(forward(b.yaw).x) > 0.5, ry = b.yaw, f = forward(b.yaw), put = (u, y, d, w, h, dep, c) => lit.box(b.x - f.z * u + f.x * d, y, b.z + f.x * u + f.z * d, w, h, dep, c, { ry });
         lit.add(slab(b.w, b.d, 0.09, 0.1, 0.018), 0xbd6c3d, b.x, H.SEAT_Y - 0.09, b.z, { ry }); put(0, H.SEAT_Y - 0.115, 0, b.w - 0.2, 0.05, b.d - 0.16, 0x9a5128);
         for (const k of b.w > 2 ? [-1, 0, 1] : [-1, 1]) lit.add(slab(0.085, b.d - 0.1, 0.33, 0.035, 0.012), 0x8f5027, b.x - f.z * k * (b.w / 2 - 0.17), 0, b.z + f.x * k * (b.w / 2 - 0.17), { ry });
         for (const q of b.seats) cushion(lit, q);
-        shade(b.x, b.z, (side ? b.d : b.w) * 1.5 + 0.3, (side ? b.w : b.d) * 1.5 + 0.3);
+        shade(b.x + 0.05, b.z - 0.03, b.w * 1.62 + 0.15, b.d * 2.3 + 0.15, 0.85, { square: true, ry }); for (const k of b.w > 2 ? [-1, 0, 1] : [-1, 1]) shade(b.x - f.z * k * (b.w / 2 - 0.17), b.z + f.x * k * (b.w / 2 - 0.17), 0.34, (b.d - 0.1) * 1.85, 1, { square: true, ry });
       }
-      for (const k of p.pots) { plant(lit, k); shade(k.x, k.z, k.r * 3.6, k.r * 3.6); }
-      for (const { floor: k } of p.stalls) shade(k.x, k.z, k.w * 1.1, k.d * 1.05);
+      for (const k of p.pots) { plant(lit, k); shade(k.x + k.r * 0.35, k.z - k.r * 0.18, k.r * 4.4, k.r * 4.1, 0.7); shade(k.x, k.z, k.r * 2.7, k.r * 2.7, 0.9); }
+      for (const { floor: k } of p.stalls) shade(k.x, k.z, k.w * 1.1, k.d * 1.05, 0.8);
       const m = mesh(); if (m) root.add(m);
       // All their soft shadows in one go.
-      const pos = [], uv = [], index = [];
-      shades.forEach(([x, z, w, d], i) => { for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pos.push(x + a * w / 2, 0.0115, z + b * d / 2); uv.push((a + 1) / 2, (1 - b) / 2); } index.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2); });
-      const geo = own(new THREE.BufferGeometry()); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(index);
-      const soft = new THREE.Mesh(geo, shadowMat); soft.renderOrder = 1; root.add(soft);
+      const pos = [], uv = [], ink = [], index = [];
+      shades.forEach(([x, z, w, d, dark, square, ry], i) => { const c = Math.cos(ry), s = Math.sin(ry); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const u = a * w / 2, v = b * d / 2; pos.push(x + u * c + v * s, 0.0115, z - u * s + v * c); uv.push((square + (a + 1) / 2) / 2, (1 - b) / 2); ink.push(1, 1, 1, dark); } index.push(i * 4, i * 4 + 2, i * 4 + 1, i * 4, i * 4 + 3, i * 4 + 2); });
+      const geo = own(new THREE.BufferGeometry()); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(ink, 4)); geo.setIndex(index);
+      const soft = new THREE.Mesh(geo, touch); soft.renderOrder = 1; root.add(soft);
     }
     // A board with round corners and softly broken edges, lying on y = 0; its long side runs along x.
     const slabs = new Map();
@@ -1316,11 +1353,11 @@
     function putBox(mesh, i, x, y, z, w, h, d) { M.makeScale(w, h, d); M.setPosition(x, y, z); mesh.setMatrixAt(i, M); mesh.instanceMatrix.needsUpdate = true; }
     // Builds the frame round the size the picture has just now (it.now eases toward it).
     function frame(it, size) {
-      const s = size || sizeOf(it), w = it.wall, i = it.slot * 5, u = it.u, big = 2 * (s.m + s.e), d = s.d; it.now = s;
+      const s = size || sizeOf(it), w = it.wall, i = it.slot * 3, u = it.u, big = 2 * (s.m + s.e), d = s.d; it.now = s;
       if (w.easel) { w.easel.fit(s); it.pic.updateMatrix(); it.art.y = s.y; it.art.w = s.w; it.art.h = s.h; return; }
       putBox(w.boxes, i, u + 0.012, s.y - 0.022, d + 0.028, s.w + big + 0.05, s.h + big + 0.05, 0.056); putBox(w.boxes, i + 1, u, s.y, d + 0.08, s.w + big, s.h + big, 0.11);
-      putBox(w.boxes, i + 2, u, s.y, d + 0.1, s.w + s.m * 2 + 0.026, s.h + s.m * 2 + 0.026, 0.0745); putBox(w.boxes, i + 3, u, s.y, d + 0.1, s.w + s.m * 2, s.h + s.m * 2, 0.0795); putBox(w.boxes, i + 4, u, s.y, d + 0.1, s.w, s.h, 0.0835);
-      putBox(w.soft, it.slot, u + 0.05, s.y - 0.1, d + 0.004, (s.w + big) * 1.6 * 0.86, (s.h + big) * 1.6 * 0.86, 1);
+      putBox(w.boxes, i + 2, u, s.y, d + 0.1, s.w, s.h, 0.0835);
+      putBox(w.soft, it.slot, u, s.y, d + 0.004, s.w + big + 2 * HALO, s.h + big + 2 * HALO, 1);
       it.pic.position.set(u, s.y, d + 0.1445); it.pic.scale.set(s.w, s.h, 1); it.pic.updateMatrix();
       if (it.art) { it.art.y = s.y; it.art.w = s.w; it.art.h = s.h; moveLabel(it); }
     }
@@ -1328,8 +1365,10 @@
       return new Promise((ok, no) => { const img = new Image(); img.crossOrigin = 'anonymous'; img.decoding = 'async'; img.onload = () => (img.decode ? img.decode().catch(() => {}).then(() => ok(img)) : ok(img)); img.onerror = () => no(new Error('image')); img.src = url; });
     }
     // An original may be many thousand pixels wide, more than a phone's graphics memory bears.
-    function shrink(img, most) {
-      const k = most / Math.max(img.naturalWidth, img.naturalHeight, 1); if (k >= 1) return img;
+    // And it may come with colours of its own (a photo from a telephone: Display P3). three.js hands its numbers over as they are; a
+    // canvas makes them what the picture looks like anywhere else on the page, when it is seen large too. Our own copies are plain already.
+    function shrink(img, most, plainly = false) {
+      const k = Math.min(1, most / Math.max(img.naturalWidth, img.naturalHeight, 1)); if (k === 1 && !plainly) return img;
       const c = H.util.canvas(Math.max(1, Math.round(img.naturalWidth * k)), Math.max(1, Math.round(img.naturalHeight * k))); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c;
     }
     // The nearest first, six at a time. Resolves when the shape of every picture near the visitor is known.
@@ -1343,7 +1382,7 @@
         for (let tries = 0; tries < urls.length && turn === opening; tries++) {
           try {
             const full = await loadImage(urls[tries]); if (turn !== opening) return;
-            const ratio = clamp(full.naturalWidth / Math.max(1, full.naturalHeight), 0.2, 5), img = shrink(full, 1024); ratios.set(work.id, ratio); it.ratio = ratio; it.img = img; uploads.push({ it, img, key: 'a' }); break;
+            const ratio = clamp(full.naturalWidth / Math.max(1, full.naturalHeight), 0.2, 5), img = shrink(full, 1024, urls[tries] === work.image); ratios.set(work.id, ratio); it.ratio = ratio; it.img = img; uploads.push({ it, img, key: 'a' }); break;
           } catch (e) { if (!tries) await wait(900); }
         }
         if (!--left) done(); next();
@@ -1381,7 +1420,7 @@
       loadImage(it.work.display).then(img => {
         if (turn !== opening) return;
         sharpened.push(it); while (sharpened.length > 3) { const old = sharpened.shift(), k = old.pic.material.uniforms; if (k.b.value) k.b.value.dispose(); k.b.value = null; k.kb.value = 0; old.sharp = null; old.asked = false; }
-        uploads.push({ it, img: shrink(img, 2048), key: 'b' });
+        uploads.push({ it, img: shrink(img, 2048, it.work.display === it.work.image), key: 'b' });
       }, () => {});                                 // no such file (an older work): the thumbnail stays
     }
 
@@ -2065,7 +2104,7 @@
     }
     function dispose() {
       gone = true; opening++; for (const [el, type, fn, o] of listeners) el.removeEventListener(type, fn, o);
-      unwatch(); clearTimeout(tipTimer); tip.remove(); close(); if (windows) windows.dispose(); for (const x of [veil.material, ...kept.values(), ...(lent ? [] : [flat, quad, shadowMat, planks, softMat.map, softMat, block])]) x.dispose(); if (lent) return; inUse.delete(renderer); renderer.dispose();
+      unwatch(); clearTimeout(tipTimer); tip.remove(); close(); if (windows) windows.dispose(); for (const x of [veil.material, ...kept.values(), ...(lent ? [] : [flat, quad, shadowMat, planks, softMat, touch.map, touch, block])]) x.dispose(); if (lent) return; inUse.delete(renderer); renderer.dispose();
     }
 
     resize();

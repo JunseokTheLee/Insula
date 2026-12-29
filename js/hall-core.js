@@ -334,10 +334,38 @@ window.Hall = window.Hall || {};
     const key = double ? 'd' : 's';
     if (!mattCache.has(key)) {
       const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: double ? THREE.DoubleSide : THREE.FrontSide });
-      mat.userData.shared = true;
+      mat.userData.shared = true; mat.onBeforeCompile = H.sunShader;
       mattCache.set(key, mat);
     }
     return mattCache.get(key);
+  };
+  // ---------- where the sun lies on the floor ----------
+  // Whoever walks through the light under the glass roof is a little brighter there, and dimmer in the shade of the
+  // beams and along the walls: hat, face and all, softly, for it is read from a small copy of the very light that is
+  // painted on the floor (js/hall-world.js, buildFloor), once for each corner of the model. The sun comes in aslant, so a head is in it
+  // a little before the feet. Pictures, frames and furniture never ask.
+  // H.sunShader(shader)   at the end of a material's onBeforeCompile (built-in, lit materials)
+  // H.sunOn(scene, get)   get() -> { map, W, D } | null, asked whenever that scene is drawn; every other scene
+  //                       (a portrait, the garden, an atelier) is lit as it always was, to the last bit
+  const SUN = { uSunMap: { value: null }, uSunSize: { value: [1, 1] }, uSunOn: { value: 0 } };
+  H.sunShader = function (shader) {
+    Object.assign(shader.uniforms, SUN);
+    shader.vertexShader = 'uniform sampler2D uSunMap; uniform vec2 uSunSize; uniform float uSunOn; varying vec3 vSun;\n' + shader.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+      vSun = vec3(1.);
+      if (uSunOn > 0.) {
+        vec4 sunAt = vec4(transformed, 1.);
+        #ifdef USE_INSTANCING
+          sunAt = instanceMatrix * sunAt;
+        #endif
+        sunAt = modelMatrix * sunAt; vec2 lies = sunAt.xz + sunAt.y * vec2(.36, -.18);
+        float k = smoothstep(.77, .915, texture2D(uSunMap, vec2(.5 + lies.x / uSunSize.x, .5 - lies.y / uSunSize.y)).g);
+        vSun = mix(vec3(.875, .845, .815), vec3(1.035, 1.03, 1.01), k);
+      }`);
+    shader.fragmentShader = 'varying vec3 vSun;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight *= vSun;\n#include <opaque_fragment>');
+  };
+  H.sunOn = function (scene, get) {
+    scene.onBeforeRender = () => { const s = get(); SUN.uSunOn.value = s && s.map ? 1 : 0; if (s && s.map) { SUN.uSunMap.value = s.map; SUN.uSunSize.value = [s.W, s.D]; } };
+    scene.onAfterRender = () => { SUN.uSunOn.value = 0; SUN.uSunMap.value = null; };
   };
   // The soft round shadow under dolls, benches, flowers, the cat: a flat disc
   // just above the floor, never a shadow map. add() it at y 0.
@@ -354,6 +382,25 @@ window.Hall = window.Hall || {};
       new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: strength }));
     mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.012; mesh.renderOrder = 1;
     return mesh;
+  };
+  // Where something really touches the floor (dolls, cats): dark and small right below, then a wide faint rest. As H.blob, and
+  // as cheap: one picture, one flat piece.
+  let contactTex = null;
+  H.contact = function (THREE, w, d, strength = 1) {
+    if (!contactTex) {
+      const c = canvas(128, 128); H.contactPaint(c.getContext('2d'), 64, 64, 62);
+      contactTex = new THREE.CanvasTexture(c); contactTex.colorSpace = THREE.SRGBColorSpace; contactTex.userData = { shared: true };
+    }
+    const mesh = H.blob(THREE, w, d, strength); mesh.material.map = contactTex; return mesh;
+  };
+  // core: how much of it lies right below, 0 … 1
+  H.contactPaint = function (g, x, y, r, core = 0.46, wide = 0.46) {
+    const k = g.createRadialGradient(x, y, 0, x, y, r);
+    for (let i = 0; i <= 16; i++) {
+      const q = i / 16, near = core * Math.exp(-Math.pow(q / 0.60, 3.2)), far = wide * Math.pow(1 - q * q, 1.5);
+      k.addColorStop(q, `rgba(72,35,8,${(1 - (1 - near) * (1 - far)).toFixed(4)})`);
+    }
+    g.fillStyle = k; g.fillRect(x - r, y - r, r * 2, r * 2);
   };
   // Frees a model's geometries, materials and textures, leaving the shared ones.
   H.dispose = function (object) {
