@@ -59,25 +59,17 @@ async function loadArtists() {
   // is case-insensitively unique (supabase_profiles.sql) — a unique sort key
   // is what keeps rows from repeating or vanishing across page boundaries,
   // and it is the order this page wants anyway.
-  // Artists only (supabase_member_type.sql, 2026-10-07): members who only
-  // look, like and play are not listed here — they are still reachable from
-  // the network, comments and follow lists. Without the column (SQL not
-  // applied) everyone is listed as before.
+  // Everybody is listed, whatever their member_type (2026-12-29, the owner's
+  // decision; from 2026-10-07 it was artists only), and the page does not say
+  // who is which.
   // The English columns stand apart from that: selectProfiles leaves them out
   // again by itself when they are missing, and hands back any other error.
   const cols = 'id,username,avatar_url,bio';
-  const query = artistsOnly => {
-    const rows = c => fetchAllRows(
-      () => {
-        const b = sb.from('profiles').select(c, { count: 'exact' }).not('username', 'is', null);
-        return artistsOnly ? b.eq('member_type', 'artist') : b;
-      },
-      { orderBy: 'username' }
-    );
-    return artistsEnglish ? selectProfiles(cols, rows, { bio: true }) : rows(cols);
-  };
-  let { data, error } = await query(true);
-  if (error && isSchemaMismatchError(error)) ({ data, error } = await query(false));
+  const rows = c => fetchAllRows(
+    () => sb.from('profiles').select(c, { count: 'exact' }).not('username', 'is', null),
+    { orderBy: 'username' }
+  );
+  const { data, error } = await (artistsEnglish ? selectProfiles(cols, rows, { bio: true }) : rows(cols));
   if (error) { console.error('load artists error:', error); toast(tr('couldNotLoadArtists')); return; }
   allArtists = (data || []).filter(p => !isUserBlocked(p.id));
   renderArtists(filterArtists(document.getElementById('artistSearchInput').value));
