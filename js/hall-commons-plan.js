@@ -32,13 +32,13 @@
 //   GROUPS: the first of the scene's extra yards, and how many: places 1…10 are yard 10, places 11…20 are yard 11
 //
 // THE RULES (all of them are the database's)
-//   Only in the village one lives in, and at most `villageGiftsEach` (2) at a time. A place that is taken stays taken until whoever gave
+//   Only in the village one lives in, as many as there are places free. A place that is taken stays taken until whoever gave
 //   it takes it back or exchanges it; then it lies among their things again. The same chair stands in the atelier, in the
 //   yard or here, in one place only, and is not to be sold from here. If two press at once, one is told it has just been taken.
 //   With the account everything that was given goes.
 //   No ranking, no sums, no hearts, no notifications: a present to everybody, not a contest.
 //
-// THE DATABASE (site options villageGifts, which 0110 switches on, and villageGiftsEach; yardEnabled has to be on as well)
+// THE DATABASE (site options villageGifts, which 0110 switches on, ; yardEnabled has to be on as well)
 //   village(…)                               also `gifts`: [{ spot, key, lot?, mine? }]
 //   yard_me()                                also `gifts`: { key: n }, mine
 //   village_gift(p_village, p_spot, p_key)   { ok, gifts, reason }   put up, or exchanged for what I have there. gifts: that village's, as

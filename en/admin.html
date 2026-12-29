@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261229-231834">
-<link rel="stylesheet" href="/css/kit.css?v=20261229-231834">
-<link rel="stylesheet" href="/css/base.css?v=20261229-231834">
-<link rel="stylesheet" href="/css/admin.css?v=20261229-231834">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261229-233833">
+<link rel="stylesheet" href="/css/kit.css?v=20261229-233833">
+<link rel="stylesheet" href="/css/base.css?v=20261229-233833">
+<link rel="stylesheet" href="/css/admin.css?v=20261229-233833">
 </head>
 <body>
 
@@ -972,11 +972,7 @@
                 <label><input type="checkbox" data-setting="yardEnabled" disabled> <strong>Decorating the yard</strong> — members with a house in the village put things into the yard before it, such as chairs, a pond or lamps, and choose the colours of roof, walls and door, a fence and stepping stones. Colours are free; things, fences and stones are bought with picture fruits. A thing stands either in the atelier or in the yard, not in both. Every visitor sees the result. The village above has to be on. It switches itself on when DB update 0099 is applied; switched on before that, nothing happens. Switched off, all houses look as they did at first; the yards and the things in them are kept.</label>
               </div>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="villageGifts" disabled> <strong>Presents to the village</strong> — members with a house in the village put things such as street lamps, benches or a flower cart on twenty places of its common ground, for everybody to enjoy. There are fifteen such things, bought with picture fruits. A free place shows itself only to those who can put something there. Only whoever put a thing up can exchange it or take it back, and then it is among their things again. A thing stands either in the atelier, in the yard or in the village. There are no rankings and no notifications. Decorating the yard, above, has to be on. It switches itself on when DB update 0110 is applied; switched on before that, nothing happens. Switched off, nothing of it is seen in the village, and meanwhile the owners can use their things elsewhere.</label>
-              </div>
-              <div class="admin-setting admin-setting-range">
-                <label for="adminVillageGifts"><strong>How many things one member can put up in the village</strong>: with 0 nothing new can be put up. With a lower number, what is already there stays. <em>(Default: 2)</em></label>
-                <div class="admin-range"><input id="adminVillageGifts" type="range" min="0" max="10" step="1" data-setting="villageGiftsEach" disabled><output for="adminVillageGifts" data-setting-output="villageGiftsEach">2</output></div>
+                <label><input type="checkbox" data-setting="villageGifts" disabled> <strong>Presents to the village</strong> — members with a house in the village put things such as street lamps, benches or a flower cart on twenty places of its common ground, for everybody to enjoy. There are fifteen such things, bought with picture fruits. One member may put up as many as there are free places (DB update 0131). A free place shows itself only to those who can put something there. Only whoever put a thing up can exchange it or take it back, and then it is among their things again. A thing stands either in the atelier, in the yard or in the village. There are no rankings and no notifications. Decorating the yard, above, has to be on. It switches itself on when DB update 0110 is applied; switched on before that, nothing happens. Switched off, nothing of it is seen in the village, and meanwhile the owners can use their things elsewhere.</label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="atelierLetters" disabled> <strong>Atelier invitations</strong> — a member who visits somebody’s atelier can leave an invitation there: “come and see mine”. The other person is notified and may enter the atelier of whoever invited them for 30 days. One for each person in 7 days, ten a day in all. It switches itself on when DB update 0085 is applied; switched on before that, nothing happens. Switching it off also shuts the doors that invitations have opened; switched on again, those less than 30 days old work again.</label>
@@ -1392,19 +1388,19 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261229-231834"></script>
-<script src="/js/i18n/en.js?v=20261229-231834"></script>
-<script src="/js/common.js?v=20261229-231834"></script>
-<script src="/js/auth.js?v=20261229-231834"></script>
-<script src="/js/guest.js?v=20261229-231834"></script>
-<script src="/js/notifications.js?v=20261229-231834"></script>
-<script src="/js/push.js?v=20261229-231834"></script>
-<script src="/js/color-engine.js?v=20261229-231834"></script>
-<script src="/js/matching.js?v=20261229-231834"></script>
-<script src="/js/admin-fruits.js?v=20261229-231834"></script>
-<script src="/js/admin-db.js?v=20261229-231834"></script>
-<script src="/js/admin-cats.js?v=20261229-231834"></script>
-<script src="/js/admin-deploys.js?v=20261229-231834"></script>
-<script src="/js/admin.js?v=20261229-231834"></script>
+<script src="/js/supabase-client.js?v=20261229-233833"></script>
+<script src="/js/i18n/en.js?v=20261229-233833"></script>
+<script src="/js/common.js?v=20261229-233833"></script>
+<script src="/js/auth.js?v=20261229-233833"></script>
+<script src="/js/guest.js?v=20261229-233833"></script>
+<script src="/js/notifications.js?v=20261229-233833"></script>
+<script src="/js/push.js?v=20261229-233833"></script>
+<script src="/js/color-engine.js?v=20261229-233833"></script>
+<script src="/js/matching.js?v=20261229-233833"></script>
+<script src="/js/admin-fruits.js?v=20261229-233833"></script>
+<script src="/js/admin-db.js?v=20261229-233833"></script>
+<script src="/js/admin-cats.js?v=20261229-233833"></script>
+<script src="/js/admin-deploys.js?v=20261229-233833"></script>
+<script src="/js/admin.js?v=20261229-233833"></script>
 </body>
 </html>

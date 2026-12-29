@@ -959,7 +959,6 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // …and what its members put up on its common ground (js/hall-commons-plan.js), so many each; updates/0110_village_gifts.sql
   // switches it on, and checks both again.
   villageGifts: false,
-  villageGiftsEach: 2,
   atelierLetters: false,
   atelierGifts: false,
   // Being shown around (js/hall-guide.js): somebody new is asked once, in the

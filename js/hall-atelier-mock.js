@@ -222,7 +222,7 @@
       village_gift: ({ p_village: v, p_spot: n, p_key: key }) => {
         const at = here1(), no = reason => ({ ok: false, gifts: H.mockGifts ? H.mockGiftRows(v) : [], reason }); if (!myId()) return no('signin'); if (!H.mockGifts) return no('off'); if (!at || at.village !== v) return no('home'); if (!H.commons.fits(key, n)) return no('place');
         const map = H.mockGiven(v, H.mockLived(v)), was = map.get(n), all1 = { ok: true, reason: null }; if (was && was.lot !== at.lot) return no('taken'); if (was && was.key === key) return { ...all1, gifts: H.mockGiftRows(v) };
-        const many = Number(settings.villageGiftsEach ?? 2); if (!was && mineThere().length >= many) return no('many'); if (owns(key) - ours().things.filter(t => t.key === key).length - inYard(key) < 1) return no('missing');
+        if (params.has('gifttwo') && !was && mineThere().length >= 2) return no('many'); if (owns(key) - ours().things.filter(t => t.key === key).length - inYard(key) < 1) return no('missing');
         map.set(n, { key, lot: at.lot }); return { ...all1, gifts: H.mockGiftRows(v) };
       },
       village_gift_back: ({ p_village: v, p_spot: n }) => {
