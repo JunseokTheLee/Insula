@@ -16,7 +16,7 @@
 //   FAVOURS   [{ key, folk, ask, yes, no, done, do, glad }]      ask … done: [ko, en] · do, glad: how they look asking, and when it has been done
 //   favour(folk, key) -> one of FAVOURS | null
 //   text(pair, { color, cat }) -> text | null      color: a key of COLOURS, or null
-//   YES, NO, THANKS      what I say to it · GIFTS[folk]: { fruits, treat, mats }: handing it over
+//   YES, NO, THANKS      what I say to it · WILL, LEAVE: the same when it has said it once more, which begins with AGAIN[folk] · GIFTS[folk]: { fruits, treat, mats }: handing it over
 //   NOTICE[folk], HINT[folk]      over their head when I come near and it has been done | when they know the other half
 //   COLOURS   { key of js/hall-cat-walk.js: [ko, en] }
 //
@@ -296,7 +296,12 @@
   const NOTICE = { saesun: ['어, 왔다! 저 다 봤어요!', 'There you are! I saw it all!'], yeobaek: ['…아. 잠깐만요.', '…Ah. One moment.'], salgu: ['저기요! 여기요! 저 봤어요!', 'Hey! Over here! I saw you!'], bopul: ['앗, 왔다! 잠깐, 손 좀 비우고요!', "Oh, it's you! Wait, let me put this down!"] };
   const HINT = { saesun: ['{cat:이} 얘기, 저 알아요!', 'I know something about {cat}!'], yeobaek: ['…{cat:이} 말인데요.', '…About {cat}.'], salgu: ['저 그때 {cat:이}랑 있었어요!', 'I was there with {cat}, you know!'], bopul: ['{cat:이} 얘기요? 그거 저도 봤어요!', 'About {cat}? I saw that, too!'] };
   const COLOURS = { yellow: ['노랑', 'yellow'], blue: ['파랑', 'blue'], pink: ['분홍', 'pink'], green: ['초록', 'green'], orange: ['주황', 'orange'], sky: ['하늘색', 'sky blue'], red: ['빨강', 'red'], purple: ['보라', 'purple'] };
-  const YES = ['좋아요', 'Gladly'], NO = ['다음에요', 'Another time'], THANKS = ['고마워요!', 'Thank you!'];
+  // Before the same words once more, when I come back without having done it: no hurry, no reproach.
+  const AGAIN = {
+    saesun: ['제가 부탁한 거요? 그럼요, 또 말해 줄게요!', "What I asked you? Of course, here it is again!"], yeobaek: ['…제 부탁, 한 번 더 말할게요.', '…What I asked you. Let me say it once more.'],
+    salgu: ['제 부탁이요? 몇 번이든 또 말해 줄 수 있어요!', 'What I asked you? I can say it as often as you like!'], bopul: ['제가 뭘 부탁했더라…. 아, 맞다!', 'What was it I asked you… Ah, yes!'],
+  };
+  const YES = ['좋아요', 'Gladly'], NO = ['다음에요', 'Another time'], THANKS = ['고마워요!', 'Thank you!'], WILL = ['할게요', 'I will'], LEAVE = ['이번엔 다음에요', 'Not this time'];
 
   const ko = () => window.CURRENT_LANG === 'ko', word = pair => (pair ? pair[ko() ? 0 : 1] : ''), fill = (t, v) => H.folkLines.fill(t, v), titled = t => { const s = String(t || '').trim(); return !s ? null : ko() ? `‘${s}’` : `“${s}”`; };
   const MORE = H.folkTaleWords || {}, told = (all, when) => Object.entries(all || {}).flatMap(([folk, rows]) => rows.map(([key, likes, work, how, cat, rest, whole]) => Object.freeze({ key, folk, likes, work, cat, rest, whole, do: how, when })));        // when: 'shop' 'more' 'picnic', what has to be switched on for it
@@ -313,5 +318,5 @@
   }
   function say(key, part, { cat, title } = {}) { const t = of(key); return t && ['cat', 'rest', 'whole'].includes(part) ? fill(word(t[part]), { cat: cat || null, work: titled(title) }) : null; }
   const text = (pair, { color, cat } = {}) => fill(word(pair), { color: word(COLOURS[color]) || null, cat: cat || null });
-  H.folkTales = Object.freeze({ TALES, FAVOURS, COLOURS: Object.freeze(COLOURS), GIFTS: { ...GIFTS, ...MORE.GIFTS }, NOTICE: { ...NOTICE, ...MORE.NOTICE }, HINT: { ...HINT, ...MORE.HINT }, YES, NO, THANKS, of, begin, say, text, word, favour: (folk, key) => FAVOURS.find(f => f.folk === folk && f.key === key) || null });
+  H.folkTales = Object.freeze({ TALES, FAVOURS, COLOURS: Object.freeze(COLOURS), GIFTS: { ...GIFTS, ...MORE.GIFTS }, NOTICE: { ...NOTICE, ...MORE.NOTICE }, HINT: { ...HINT, ...MORE.HINT }, AGAIN: { ...AGAIN, ...MORE.AGAIN }, YES, NO, THANKS, WILL, LEAVE, of, begin, say, text, word, favour: (folk, key) => FAVOURS.find(f => f.folk === folk && f.key === key) || null });
 })(window.Hall = window.Hall || {});
