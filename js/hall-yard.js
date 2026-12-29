@@ -69,6 +69,8 @@
     // ==================== what I have ====================
     const counts = list => list.reduce((n, t) => n.set(t.key, (n.get(t.key) || 0) + 1), new Map());
     const placed = key => (work ? work.things.reduce((n, t) => n + (t.key === key), 0) : 0), left = key => (owned.get(key) || 0) - (up.get(key) || 0) - (given.get(key) || 0) - placed(key);
+    // Not what has been given to me (js/hall-atelier-data.js).
+    const mayGo = key => (H.atelierData.sellable ? H.atelierData.sellable(key, owned.get(key)) : owned.get(key) || 0) > 0;
     const sign = w => JSON.stringify([w.things.map(t => [t.key, t.u, t.d, t.yaw]), [...PARTS, ...BUILT].map(k => w.house[k] || null)]);
     const ways = () => !!(D.gates && D.gates()), free = key => (Y.WAYS || []).some(w => w[0] === key), mineStill = key => free(key) || !!owned.get(key);
     // What is sent: what is shown as chosen is.
@@ -214,7 +216,7 @@
     }
     // The way to give things back for half their price. (There with everything put up as well: the sheet says then what to do.)
     function trade(kinds = null) {
-      if (!canGet() || !window.ATELIER_ITEMS.some(i => i.price && (kinds ? kinds.includes(i.kind) && owned.get(i.key) > 0 : Y.may(i.key) && owned.get(i.key) > (up.get(i.key) || 0) + (given.get(i.key) || 0)))) return [];
+      if (!canGet() || !window.ATELIER_ITEMS.some(i => i.price && (kinds ? kinds.includes(i.kind) && owned.get(i.key) > 0 : Y.may(i.key) && owned.get(i.key) > (up.get(i.key) || 0) + (given.get(i.key) || 0) && mayGo(i.key)))) return [];
       const b = button({ cls: 'h-tile hallas-trade', text: tr('atelierSell') }, () => { play('pop'); openSheet(dealing()); }); b.prepend(icon('fruit')); b.dataset.key = 'trade'; return [b];
     }
     // Also what stands here: it is taken away for it, and the yard saved. at: this one of several.
@@ -269,7 +271,7 @@
     function tell() { if (work) hud.count.textContent = tr('yardCount', { n: work.things.length, most: Y.MOST }); hud.el.classList.toggle('full', !!work && work.things.length >= Y.MOST); }
     function select(i) {
       if (!work) return; work.sel = i; const t = work.things[i]; if (world.yard.airy) world.yard.airy(!!t); hud.el.classList.toggle('chosen', !!t); hud.tools.inert = !t;
-      if (t) { hud.swap.hidden = !canGet() || !itemOf(t.key).price; hud.name.textContent = named(t.key); hud.tools.setAttribute('aria-label', named(t.key)); showPad(t, itemOf(t.key), lift(i)); } else hidePad();
+      if (t) { hud.swap.hidden = !canGet() || !itemOf(t.key).price || !mayGo(t.key); hud.name.textContent = named(t.key); hud.tools.setAttribute('aria-label', named(t.key)); showPad(t, itemOf(t.key), lift(i)); } else hidePad();
       if (work.tab === 'things') hud.list.querySelectorAll('[data-at]').forEach(b => { const is = b.dataset.at === `at${i}`; b.setAttribute('aria-pressed', String(is)); if (is) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
     }
 

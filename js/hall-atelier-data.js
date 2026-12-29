@@ -1,7 +1,7 @@
 // Hall.atelierData — ateliers as the database knows them (2026-12-25): what
 // js/hall-atelier-plan.js, "THE FUNCTIONS", promises, got from the functions
 // of supabase/updates/0070_atelier.sql, 0078_atelier_village.sql, 0082_atelier_village_open.sql
-// and 0085_atelier_letters.sql. No drawing. Needs supabase-client.js, common.js, auth.js, i18n, hall-core.js, hall-atelier-plan.js, hall-data.js.
+// 0085_atelier_letters.sql and 0132_gift_furniture.sql. No drawing. Needs supabase-client.js, common.js, auth.js, i18n, hall-core.js, hall-atelier-plan.js, hall-data.js.
 //
 // Every function resolves, none rejects. While the site option atelierEnabled
 // is off nothing is asked at all; while the SQL has not been applied it is
@@ -32,6 +32,15 @@
 //   letters(anew)    ok: false for a guest, too. What lettersSeen and letterGone have been told counts at once, whatever becomes of the request.
 //                    After it look() knows those homes, too
 //   photos(id, all)  those for the wall, and .more: there are others; with all, every one. null when they could not be read. Not those of people I have blocked
+//   furniture()      { ok, things: [{ key, n, up }], daily, left, reason }: what I could give away. n of it lie in my store, up stand somewhere;
+//                    left: how many of the daily ones I may still give. reason 'off': there is none of this (0132 has not been applied, either)
+//   giveFurniture(ticket, to, key, { room, atelier })   { ok, left, owned, reason, lost }   left: how many of it still lie in my store. reason 'none' |
+//                    'placed' | 'today' | 'many' | 'full' (they have the most there can be) | 'closed' | 'own' | 'off' | 'error'. lost: no answer,
+//                    so the same ticket has to ask again
+//   giftedOf(key)    how many of mine came as presents, as far as the last answer about my things said: those cannot be traded for fruits
+//   sellable(key, have)      so many of `have` are left for that · onlyGifts(key)   true: known for sure that all of mine are presents
+//   sell             reason also 'gift': all I have of it are presents
+//   came(key)        one more is mine, found in the hall: no answer of the database has said so yet
 "use strict";
 (function (H) {
   const PATIENCE = 12000;                            // ms; an answer that takes longer counts as lost
@@ -39,13 +48,13 @@
   const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
   const plan = () => H.atelierPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
-  H.atelierData = { there, mine, visit, look, save, open, buy, sell, photos, hang, unhang, hasVillage, village, neighbours, list, hasLetters, leaveLetter, letters, lettersSeen, letterGone };
+  H.atelierData = { there, mine, visit, look, save, open, buy, sell, photos, hang, unhang, hasVillage, village, neighbours, list, hasLetters, leaveLetter, letters, lettersSeen, letterGone, furniture, giveFurniture, giftedOf, sellable, onlyGifts, came };
 
   // ---------- asking ----------
   // { data }, { off: true }: there are no ateliers, or { lost: true }: ask again another time.
   let absent = false;
   const LETTERS = ['atelier_letter_leave', 'atelier_letters', 'atelier_letters_seen', 'atelier_letter_gone'];
-  const LATER = ['atelier_sell', 'atelier_village', 'atelier_list', ...LETTERS], unknown = new Set();       // came with later files: without them there are ateliers all the same
+  const LATER = ['atelier_sell', 'atelier_village', 'atelier_list', 'furniture_spare', 'furniture_gift', ...LETTERS], unknown = new Set();       // came with later files: without them there are ateliers all the same
   async function ask(fn, args) {
     if (H.mock) { if (!H.atelierServer) return { off: true }; try { return { data: await H.atelierServer(fn, args || {}) }; } catch (e) { console.error('atelier mock error:', e); return { lost: true }; } }
     if (absent || unknown.has(fn)) return { off: true };
@@ -104,14 +113,15 @@
     const by = toPerson(d.by); if (by.id && isUserBlocked(by.id)) return null;
     return { id: whole(d.id, 0), by, at: d.at || null, scene: d.scene, mine: d.mine === true };
   }
-  const WHY = ['signin', 'closed', 'none', 'off', 'missing', 'place', 'fruits', 'full', 'today', 'placed', 'free', 'already', 'many', 'name'], why = r => (WHY.includes(r) ? r : 'error');
+  const WHY = ['signin', 'closed', 'none', 'off', 'missing', 'place', 'fruits', 'full', 'today', 'placed', 'free', 'already', 'many', 'name', 'gift', 'own'], why = r => (WHY.includes(r) ? r : 'error');
   // One of the functions that need an account and may say no.
   async function act(fn, args, more = () => ({})) {
     try {
       if (!await enabled()) return { ok: false, ...more({}), reason: 'off' };
       if (!me.id || await who() !== 'member') return { ok: false, ...more({}), reason: 'signin' };
-      const { data, off } = await ask(fn, args);
+      const by = me.id, { data, off } = await ask(fn, args);
       if (!data) return { ok: false, ...more({}), reason: off ? 'off' : 'error', lost: !off };
+      if (data.owned) learn(data, by);
       return { ok: data.ok === true, ...more(data), reason: data.ok === true ? null : why(data.reason) };
     } catch (e) { console.error(`${fn} error:`, e); return { ok: false, ...more({}), reason: 'error' }; }
   }
@@ -228,6 +238,26 @@
   // One of it for half its price; the ticket as above.
   async function sell(key, ticket) {
     const go = () => act('atelier_sell', { p_key: key, p_ticket: ticket }, d => ({ owned: d.owned ? toOwned(d.owned) : null, fruits: whole(d.fruits, null), got: whole(d.got, 0) }));
+    const r = await go(); if (!r.lost) return r; await pause(1200); return go();
+  }
+
+  // ---------- presents among it (supabase/updates/0132_gift_furniture.sql) ----------
+  // An older database says nothing of them, and then there are none.
+  let stock = null;                                  // { by, owned, gifted }: what the last answer about my things said
+  function learn(d, by) {
+    const gifted = new Map(); if (d.gifted && typeof d.gifted === 'object') { for (const key of Object.keys(d.gifted)) { const n = whole(d.gifted[key], 0); if (n) gifted.set(key, n); } } else if (stock && stock.by === by) for (const [key, n] of stock.gifted) gifted.set(key, n);
+    stock = { by, owned: toOwned(d.owned), gifted };
+  }
+  const ours = () => (stock && stock.by === me.id ? stock : null);
+  function giftedOf(key) { const s = ours(); return (s && s.gifted.get(key)) || 0; }
+  function sellable(key, have) { return Math.max(0, (have || 0) - giftedOf(key)); }
+  function onlyGifts(key) { const s = ours(), n = giftedOf(key); return !!s && n > 0 && (s.owned.get(key) || 0) <= n; }
+  function came(key) { const s = ours(); if (s) s.owned.set(key, (s.owned.get(key) || 0) + 1); }
+  function furniture() {
+    return act('furniture_spare', {}, d => ({ things: (Array.isArray(d.things) ? d.things : []).filter(t => t && window.atelierItem(t.key)).map(t => ({ key: t.key, n: whole(t.n, 0), up: whole(t.up, 0) })), daily: whole(d.daily, 0), left: whole(d.left, 0) }));
+  }
+  async function giveFurniture(ticket, to, key, { room = false, atelier = false } = {}) {
+    const go = () => act('furniture_gift', { p_ticket: ticket, p_to: to, p_key: key, p_room: !!room && !atelier, p_atelier: !!atelier }, d => ({ left: whole(d.left, null), owned: d.owned ? toOwned(d.owned) : null }));
     const r = await go(); if (!r.lost) return r; await pause(1200); return go();
   }
 

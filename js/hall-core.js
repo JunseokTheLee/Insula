@@ -160,6 +160,8 @@ window.Hall = window.Hall || {};
   };
   // Whether things can be given away, by the site options: hall.js, the ground plan and the help all ask this one.
   H.presents = s => !!s && s.hallGiftEnabled === true && s.hallItemsEnabled !== false;
+  // …and furniture among them (supabase/updates/0132_gift_furniture.sql).
+  H.furnitureGifts = s => H.presents(s) && s.giftFurniture === true && s.atelierEnabled === true;
   // Whether people can wave to one another and names are seen for a moment (js/hall-greet.js).
   H.namesShown = s => !!s && s.hallNamesEnabled !== false && s.hallShareEnabled !== false;
   // Whether it is Christmas in the hall and the garden (js/hall-xmas.js), by the site options: switched on, and up to the

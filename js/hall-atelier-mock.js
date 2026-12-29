@@ -17,6 +17,10 @@
 //   &mail                 two letters of invitation nobody has shown me yet: from bot-0, and from bot-1, whose door is shut to everybody else;
 //                         =seen  both have been on the card already; =many  I have left ten today; without it (or =0) nobody has written
 //                         to me; &nomail as before 0085. (?letters is the real site's: open the card, seen or not)
+//   &nofurnituregift      furniture cannot be given, as before 0132. &furniture=today: as much as one may in a day has been given; =full: whoever gets it
+//                         has the most of it already; =N: N pieces lie in the store, the first two of them presents (6 with =today and =full);
+//                         without it nothing more than the rest of the address says. &present=furniture: two pieces have arrived
+//                         Hall.mockPresent('bot-0', 'sofa_cream', 'near' | 'room' | 'atelier') gives me one
 //   &noateliergift        no present can be left in one, as before 0091. (&present=atelier: two that were left in mine, js/hall-mock.js)
 // Whose may be entered: bot-0, 2, 3 … yes; bot-1 has shut it ('closed'; not with &mail), bot-4 has none. Every artist with a room has
 // one, but for every third.
@@ -38,6 +42,11 @@
     settings.atelierLetters = H.mockLetters = !params.has('nomail'); settings.atelierGifts = !params.has('noateliergift');
     const r = H.util.rng(20261225), any = l => l[Math.floor(r() * l.length)];
     let purse = 200, been = !!how, lastPhoto = 0; const paid = new Map(), owned = new Map(), all = new Map(), album = new Map();
+    // Which of mine came as presents (updates/0132_gift_furniture.sql).
+    const gifted = new Map(), GOODS = settings.giftFurniture = !params.has('nofurnituregift') && !params.has('nogift'); if (settings.giftFurnitureDaily == null) settings.giftFurnitureDaily = 3; let handed = params.get('furniture') === 'today' ? settings.giftFurnitureDaily : 0;
+    const givable = i => !!i && i.price > 0 && !i.made && (['floor', 'wall', 'rug'].includes(i.kind) || (i.kind === 'yard' && H.mockYards)), giftedNow = () => Object.fromEntries([...gifted].filter(([k, n]) => n > 0 && owned.get(k) > 0));
+    const out = key => ours().things.filter(t => t.key === key).length + inYard(key);
+    H.mockGoods = key => { if (owns(key) >= P.SAME) return false; owned.set(key, owns(key) + 1); gifted.set(key, (gifted.get(key) || 0) + 1); return true; };
     const have = () => (H.fruits && H.fruits.have != null ? H.fruits.have : purse);
     const plain = { level: 1, most: 0, wall: 'paper_cream', floor: 'boards_oak', things: [], who: null };
 
@@ -145,6 +154,7 @@
     const list = () => { inYard(''); return Object.fromEntries([...items(), ...forYard.filter(i => !found(i.key))].filter(i => owns(i.key)).map(i => [i.key, owns(i.key)])); };       // (what stands in the yard is mine from the beginning)
     const member = () => { if (!myId()) throw new Error('sign-in required'); };
     const may = id => { if (mineOf(id)) return ''; const s = stateOf(id); return !s ? 'none' : s.who === 'all' || (id === 'bot-22' && myId()) || (myId() && mail.some(l => l.from === id)) ? '' : 'closed'; };
+    if (GOODS && params.has('furniture')) { const l = [...items(), ...forYard.filter(i => !found(i.key))].filter(givable), n = Number(params.get('furniture')) || 6; ours(); for (let j = 0; j < n; j++) { const key = l[(j * 17 + 3) % l.length].key; owned.set(key, Math.min(P.SAME, (owned.get(key) || 0) + 1 + Number(j === 1))); if (j < 2) gifted.set(key, 1); } if (n > 2) { const y = l.find(i => i.kind === 'yard'); if (y) owned.set(y.key, 1); } }
     H.mockMay = id => !may(id);        // (for a present left there, and for the houses of the village: js/hall-mock.js)
     H.mockHang = (id, p) => { photosOf(id).unshift({ id: ++lastPhoto, by: p.by.id, at: p.at, scene: p.scene }); };        // (js/hall-photo-mock.js)
     H.mockPerson = id => (PEOPLE[id] ? faced(id) : null);
@@ -164,7 +174,7 @@
       atelier_look: ({ p_owners: ids }) => ids.filter(id => !may(id)),
       atelier_me: ({ p_enter: enter }) => {
         member(); const first = !been, gift = first && enter; if (gift) { been = true; purse = have() + 10; }
-        return { ok: true, state: ours(), owned: list(), fruits: gift ? purse : have(), first, village: H.mockVillage ? listing() : null, gift: gift ? { fruits: 10, key: 'stool_oak' } : null };
+        return { ok: true, state: ours(), owned: list(), ...(GOODS && { gifted: giftedNow() }), fruits: gift ? purse : have(), first, village: H.mockVillage ? listing() : null, gift: gift ? { fruits: 10, key: 'stool_oak' } : null };
       },
       atelier_village: () => ({
         ok: true, reason: null, me: myId() ? listing() : null,
@@ -201,10 +211,21 @@
         paid.set(ticket, key); owned.set(key, owns(key) + 1); purse = n - i.price; return { ok: true, owned: list(), fruits: purse, reason: null };
       },
       atelier_sell: ({ p_key: key, p_ticket: ticket }) => {
-        member(); const i = of(key), s = ours(), got = Math.max(1, Math.floor(((i || {}).price || 0) / 2)), no = reason => ({ ok: false, owned: list(), fruits: have(), got: 0, reason });
+        member(); const i = of(key), s = ours(), got = Math.max(1, Math.floor(((i || {}).price || 0) / 2)), no = reason => ({ ok: false, owned: list(), ...(GOODS && { gifted: giftedNow() }), fruits: have(), got: 0, reason });
         if (paid.has(ticket)) return { ok: true, owned: list(), fruits: have(), got, reason: null };
-        if (!i || i.made || !owns(key)) return no('none'); if (i.price === 0) return no('free'); if (owns(key) <= s.things.filter(t => t.key === key).length + (s.wall === key || s.floor === key) + inYard(key)) return no('placed');
+        if (!i || i.made || !owns(key)) return no('none'); if (i.price === 0) return no('free'); if ((gifted.get(key) || 0) >= owns(key)) return no('gift'); if (owns(key) <= s.things.filter(t => t.key === key).length + (s.wall === key || s.floor === key) + inYard(key)) return no('placed');
         paid.set(ticket, key); if (owns(key) > 1) owned.set(key, owns(key) - 1); else owned.delete(key); purse = have() + got; return { ok: true, owned: list(), fruits: purse, got, reason: null };
+      },
+      furniture_spare: () => {
+        member(); if (!GOODS) return { ok: false, things: [], daily: 0, left: 0, reason: 'off' }; const all1 = list();
+        return { ok: true, things: Object.keys(all1).filter(k => givable(of(k)) && owned.get(k) > 0).map(k => ({ key: k, n: Math.max(0, owned.get(k) - out(k)), up: Math.min(owned.get(k), out(k)) })), daily: settings.giftFurnitureDaily, left: Math.max(0, settings.giftFurnitureDaily - handed), reason: null };
+      },
+      // (Everybody has the most there can be of the second thing with &furniture=full.)
+      furniture_gift: ({ p_ticket: ticket, p_to: to, p_key: key, p_atelier: home }) => {
+        member(); const i = of(key), say1 = (ok1, reason) => ({ ok: ok1, left: Math.max(0, (owned.get(key) || 0) - out(key)), owned: list(), gifted: giftedNow(), reason }), no = reason => say1(false, reason);
+        if (!GOODS) return no('off'); if (to === myId()) return no('own'); if (home && may(to)) return no('closed'); if (paid.has(ticket)) return say1(true, null);
+        if (!givable(i) || !(owned.get(key) > 0)) return no('none'); if (owned.get(key) <= out(key)) return no('placed'); if (handed >= settings.giftFurnitureDaily) return no('today'); if (params.get('furniture') === 'full') return no('full');
+        paid.set(ticket, key); handed++; gifted.set(key, Math.max(0, (gifted.get(key) || 0) - 1)); if (owned.get(key) > 1) owned.set(key, owned.get(key) - 1); else owned.delete(key); return say1(true, null);
       },
       yard_me: () => {
         member(); const at = H.mockYards && H.mockLot ? H.mockLot() : null; return at ? { ok: true, yard: H.mockYardOf('me'), village: at.village, lot: at.lot, reason: null, ...(H.mockGates && { gates: true }), ...(H.mockGifts && { gifts: Object.fromEntries(mineThere().map(([, g]) => [g.key, inVillage(g.key)])) }) } : { ok: false, yard: null, village: null, lot: null, reason: H.mockYards ? 'none' : 'off' };

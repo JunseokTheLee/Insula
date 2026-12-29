@@ -428,6 +428,11 @@ const T = {
   hallPresentKept: 'You can find it in the menu any time', hallPresentPickOne: 'Choose the one you would like to try on', hallPresentTry: 'Try it on now', hallPresentThanks: 'Thank you!',
   fruitGiftTitle: 'You got {n} picture fruits!', fruitGiftText: 'Picture fruits bring home furniture for your atelier.', fruitGiftYard: 'Picture fruits bring home furniture for your atelier and things for your yard.', fruitGiftFrom: '{n} picture fruits are from Weavo.', fruitGiftGo: 'Go to my atelier', fruitGiftOk: 'Lovely',
   hallXmasCame: 'A Christmas present for you!', hallXmasFrom: 'Merry Christmas! A little something from Weavo',
+  // Furniture as a present (js/hall-gift.js, updates/0132_gift_furniture.sql):
+  giftFurniture: 'Furniture', giftFurniturePick: 'The furniture in your store. You can still give {n} today', giftFurnitureToday: 'No more furniture for today. Please choose again tomorrow', giftFurnitureLooking: 'Looking through your store', giftFurnitureNone: 'There is no furniture to give in your store', giftFurnitureFailed: "Your store couldn't be opened", giftFurnitureTry: 'Open it again',
+  giftFurnitureUp: 'Put up', giftFurniturePlaced: 'Furniture that is put up has to be put away before you can give it', giftFurnitureKeep: 'They cannot trade it for picture fruits', giftFurnitureGone: "This one can't be given right now. Pick something else?", giftFurnitureFull: 'They already have as many of these as anybody can have. Pick something else?',
+  giftFurnitureKept: 'The furniture is in the store of your atelier', giftFurnitureKeptYard: 'This one is for a yard. It is waiting for you where you decorate yours', giftFurnitureKeptNoYard: 'This one is for a yard. We will keep it for you until you have a house in the atelier village', giftFurnitureGo: 'Put it in my atelier', giftFurnitureGoYard: 'Go to my yard',
+  giftFurnitureNoTrade: 'Furniture you were given cannot be traded for picture fruits', giftFurnitureSome: '{n} of them came as presents and cannot be traded', giftFurnitureHelp: 'Furniture in the store of your atelier can be given as well.',
   // Presents. The box in an artist's room (js/hall-giftbox.js):
   hallGiftBox: 'Presents\nfor the artist',
   // … and in an atelier (js/hall-giftbox.js, js/hall-gift.js, js/hall.js):

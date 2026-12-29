@@ -16,6 +16,9 @@
 //       present too; their key is 'fruit:3'
 //       photos: { choose }, optional: choose() → Promise<Photo | null>, out of my album (js/hall-photo-book.js); its key is 'photo:' and
 //       its id. reason then also 'full' (their album), and 'has', 'many' as they are said of photos
+//       goods: { load }, optional: furniture out of my store. load() → Promise<{ ok, things: [{ key, n, up }], daily, left, reason }>, as
+//       Hall.atelierData.furniture says it; it is asked when its tab is opened first, and again after a refusal. Its key is the
+//       furniture's own; reason then also 'placed', 'today', 'full' (they have the most there can be), as they are said of furniture
 //       give(key): async () => { ok, left, reason }, asks the database. Refused, the
 //       sheet stays open and says why; reason: 'has' (they own it already) | 'none' |
 //       'many' (too many presents for now) | 'off' | 'away' (they have left: nothing to
@@ -25,11 +28,14 @@
 //       sheet goes at once and the answer waits for give(): the key if it was given after
 //       all, null (and a toast that says why) if not.
 //       (a present of fruits, below: { key: 'fruit', n, … })
-//   gift.arrived(list, { title, line, fruits, use })  -> Promise<key | null>   list: [{ key, by: 'near' | 'room' | 'atelier', from, who }]; from, who: the giver's id and
-//       name, as far as they are known; { key: 'photo', photo } is one that is in my album now
+//   gift.arrived(list, { title, line, fruits, use, den, yard })  -> Promise<key | null>   list: [{ key, by: 'near' | 'room' | 'atelier', from, who }]; from, who: the giver's id and
+//       name, as far as they are known; { key: 'photo', photo } is one that is in my album now;
+//       { key, furniture: true } one of the furniture, in my store now. den: I can go into my atelier; yard: I have one, for what stands only there;
+//       'here': and am in that village already, so that nobody has to be brought there
 //       title, line: what the card says instead of who it is from (the Christmas present)
 //       fruits, use: so many picture fruits of Weavo's come on the same card, and what it says about them
-//       Resolves to the key of something to be put on at once, to 'photo:' and the id of one to be looked at, or to null.
+//       Resolves to the key of something to be put on at once, to 'photo:' and the id of one to be looked at, to 'den' or 'yard' when I want to
+//       go there and put it up, or to null.
 //   gift.isOpen · gift.close()
 //   gift.onClose = () => {}   whenever the sheet or the card goes away, before its promise is
 //                             kept (as in Hall.panels). One of them is open at a time.
@@ -46,12 +52,14 @@
   const FEW = 5;                    // so many presents arrive one after the other, each with a hop; more lie there at once
   const WEAR = H.WEAR || ['head', 'face', 'neck'], wearable = i => !!i && WEAR.includes(i.slot);
   // kind: its icon and name on the tab, and what belongs to it
-  const KINDS = [['snack', 'cookie', 'hallPresentSnack', i => i.slot === 'snack'], ['cat', 'cat', 'hallPresentCat', i => i.slot === 'cat'], ['wear', 'hanger', 'hallPresentWear', wearable], ['fruit', 'fruit', 'gardenFruit', i => i.slot === 'fruit'], ['photo', 'camera', 'photoTab', i => i.slot === 'photo']];
+  const KINDS = [['snack', 'cookie', 'hallPresentSnack', i => i.slot === 'snack'], ['cat', 'cat', 'hallPresentCat', i => i.slot === 'cat'], ['wear', 'hanger', 'hallPresentWear', wearable], ['fruit', 'fruit', 'gardenFruit', i => i.slot === 'fruit'], ['furniture', 'home', 'giftFurniture', i => i.slot === 'furniture'], ['photo', 'camera', 'photoTab', i => i.slot === 'photo']];
   // A handful of fruits is offered like a thing of mine.
   const HANDFULS = [1, 3, 5].map(n => ({ key: `fruit:${n}`, slot: 'fruit', n }));
   const ALBUM = { key: 'photo', slot: 'photo' };            // stands for all of mine: which one is chosen in the album
-  const nameOf = i => (i.photo ? tr('photoOne') : i.n ? tr('hallPresentFruits', { n: i.n }) : window.hallItemName(i.key));
+  const GOODS = { key: 'furniture', slot: 'furniture' };     // stands for all the furniture, while it is not known yet what there is
+  const nameOf = i => (i.goods ? window.atelierItemName(i.key) : i.photo ? tr('photoOne') : i.n ? tr('hallPresentFruits', { n: i.n }) : window.hallItemName(i.key));
   function drawn(i, size) {
+    if (i.goods) return window.atelierItemPic(i.key, size);
     if (!i.n) return item(i.key, size);
     const s = make('span', 'hallpr-fruit'); s.setAttribute('aria-hidden', 'true'); s.dataset.n = i.n; s.style.fontSize = `${size}px`; s.append(...Array.from({ length: i.n }, () => icon('fruit'))); return s;
   }
@@ -62,6 +70,7 @@
   };
 
   const PHOTO = { __proto__: null, has: ['photoHas', 'back'], many: ['photoMany', 'back close'] };           // said of a photo instead
+  const OF_GOODS = { __proto__: null, none: ['giftFurnitureGone', 'back'], placed: ['giftFurniturePlaced', 'back'], today: ['giftFurnitureToday', 'back close'], full: ['giftFurnitureFull', 'back close'] };      // …and of furniture
 
   function create({ mount, sound, photo = null }) {
     const picture = (i, size) => (i.photo ? (photo ? photo(i.photo) : icon('camera')) : drawn(i, size));
@@ -110,12 +119,12 @@
     const step = () => { calm = performance.now() + CALM; };
 
     // ---------- choosing, and giving ----------
-    function open({ to, name, items, look, give, fruits = null, photos = null }) {
+    function open({ to, name, items, look, give, fruits = null, photos = null, goods = null }) {
       const { mine, answered } = show('give', to === 'artist' ? tr('hallPresentArtist', { name: name || tr('anonymous') }) : to === 'atelier' ? tr('atelierGiftTo', { name: name || tr('letterOwner') }) : tr('hallPresentNear'));
-      const have = new Map(items || []), stock = [...window.HALL_ITEMS, ...(fruits ? HANDFULS : []), ...(photos ? [ALBUM] : [])], wears = i => wearable(i) && !!look && look[i.slot] === i.key;
-      let tab = null, top = 0;
+      const have = new Map(items || []), stock = [...window.HALL_ITEMS, ...(fruits ? HANDFULS : []), ...(goods ? [GOODS] : []), ...(photos ? [ALBUM] : [])], wears = i => wearable(i) && !!look && look[i.slot] === i.key;
+      let tab = null, top = 0, store = null, asking = false;       // store: what load() has said
       // Everybody has the sprout, so it is no present; without a cat in the hall neither is its food.
-      const kinds = () => KINDS.map(([id, picture, word, fits]) => ({ id, picture, word, list: stock.filter(i => fits(i) && i.key !== 'sprout' && (i === ALBUM || (i.n ? fruits.free || fruits.have > 0 : have.get(i.key) > 0))) }))
+      const kinds = () => KINDS.map(([id, picture, word, fits]) => ({ id, picture, word, list: stock.filter(i => fits(i) && i.key !== 'sprout' && (i === ALBUM || (i === GOODS && goods) || (i.n ? fruits.free || fruits.have > 0 : have.get(i.key) > 0))) }))
         .filter(k => k.list.length && (k.id !== 'cat' || settings.hallCatEnabled !== false || (H.catData && H.catData.has(settings))));
 
       function handful(i) {
@@ -137,7 +146,33 @@
         if (picking || now !== mine) return; picking = true; let p = null; try { p = await photos.choose(); } catch (e) { console.error('photo choice error:', e); }
         picking = false; if (now === mine && p) ask({ key: `photo:${p.id}`, slot: 'photo', photo: p });
       }
+      // My furniture. It is asked for once somebody wants to see it, so that a present of a snack costs nothing more.
+      async function fetchStore() {
+        if (asking || now !== mine) return; asking = true; store = null; let r = null; try { r = await goods.load(); } catch (e) { console.error('furniture gift error:', e); }
+        asking = false; store = r || { ok: false, reason: 'error', things: [] }; if (store.reason === 'off') goods = null;            // (there is no such thing: its database update has not been applied)
+        if (now !== mine || el.dataset.step === 'ask') return; const focus = tabRow.contains(document.activeElement) ? 'tab' : body.contains(document.activeElement) ? 'furniture' : null; choose({ steady: true, focus });
+      }
+      const lying = () => (store && store.ok ? store.things.filter(t => t.n > 0 || t.up > 0) : []);
+      function goodsTile(t, note) {
+        const i = { key: t.key, slot: 'furniture', goods: true, own: t.n }, free = t.n > 0, may = free && store.left > 0, called = nameOf(i);
+        const b = button({ cls: `h-tile${may ? '' : ' locked'}`, text: called, label: [t.n > 1 ? tr('hallPanelSnack', { name: called, n: t.n }) : called, !free && tr('giftFurnitureUp')].filter(Boolean).join(', ') }, () => {
+          sound.play('pop', may ? 1 : 0.4); if (may) { have.set(i.key, t.n); ask(i); return; } if (!free) { note.textContent = tr('giftFurniturePlaced'); body.scrollTop = 0; }
+        });
+        b.dataset.slot = i.slot; b.dataset.key = i.key; b.prepend(drawn(i, 66)); if (!may) b.setAttribute('aria-disabled', 'true');
+        if (t.n > 1) b.append(make('span', 'h-badge', `×${t.n}`)); if (!free) { const chip = make('span', 'hallpr-up', tr('giftFurnitureUp')); chip.setAttribute('aria-hidden', 'true'); b.append(chip); }
+        return b;
+      }
+      function shelf() {
+        const box = make('div', 'hallpr-none'), list = lying(); body.textContent = '';
+        if (list.length) {
+          const note = make('p', 'h-text hallp-note hallpr-tell', store.left > 0 ? tr('giftFurniturePick', { n: store.left }) : tr('giftFurnitureToday')), grid = make('div', 'hallc-grid'); note.setAttribute('role', 'status');
+          grid.append(...list.filter(t => t.n > 0).map(t => goodsTile(t, note)), ...list.filter(t => t.n < 1).map(t => goodsTile(t, note))); body.append(note, grid); return;
+        }
+        box.setAttribute('role', 'status'); box.append(icon('home'), make('p', '', tr(!store ? 'giftFurnitureLooking' : store.ok ? 'giftFurnitureNone' : 'giftFurnitureFailed')));
+        if (store && !store.ok) box.append(button({ cls: 'h-btn', text: tr('giftFurnitureTry') }, () => { sound.play('pop'); fetchStore(); choose({ focus: 'tab' }); })); body.append(box);
+      }
       function fill(kind) {
+        if (kind.id === 'furniture') { shelf(); return; }
         if (kind.id === 'photo') { const box = make('div', 'hallpr-none'); box.append(icon('camera'), make('p', '', tr('photoGivePick')), button({ cls: 'h-btn main', icon: 'camera', text: tr('photoBookPick') }, () => { sound.play('pop'); pick(); })); body.textContent = ''; body.append(box); return; }
         const grid = make('div', 'hallc-grid'); grid.append(...kind.list.map(tile));
         body.textContent = ''; body.append(make('p', 'h-text hallp-note', kind.id !== 'fruit' ? tr('hallPresentPick') : fruits.free ? tr('hallPresentFruitFree') : fruits.left < 1 ? tr('hallPresentFruitMany') : tr('hallPresentFruitPick', { n: fruits.have.toLocaleString() })), grid);
@@ -148,7 +183,9 @@
         const all = kinds(); mine.back = null; tabRow.textContent = ''; delete el.dataset.step;
         if (!all.length) { tabRow.hidden = true; body.style.flexBasis = ''; nothing(); if (focus) el.focus({ preventScroll: true }); return; }
         const kind = all.find(k => k.id === tab) || all[0]; if (kind.id !== tab) { tab = kind.id; top = 0; }
-        tabRow.hidden = all.length < 2;
+        if (kind.id === 'furniture' && !store) fetchStore();
+        if (all.length === 1 && kind.id === 'furniture' && store && store.ok && !lying().length) { tabRow.hidden = true; body.style.flexBasis = ''; nothing(); if (focus) el.focus({ preventScroll: true }); return; }
+        tabRow.hidden = all.length < 2; tabRow.dataset.n = all.length;
         for (const k of all) { const b = button({ cls: 'h-tab', icon: k.picture, text: tr(k.word) }, () => { if (tab === k.id) return; tab = k.id; top = 0; choose({ focus: 'tab' }); if (k.id === 'photo') pick(); }); b.dataset.slot = k.id; b.setAttribute('aria-pressed', String(k === kind)); tabRow.append(b); }
         if (steady || !body.style.flexBasis) {
           let most = 0; body.style.flexBasis = ''; for (const k of all) { fill(k); most = Math.max(most, body.offsetHeight); }
@@ -175,6 +212,7 @@
         if (wearable(i)) { notes.append(make('p', '', tr('hallPresentLeaves'))); if (wears(i)) notes.append(make('p', '', tr('hallPresentTakeOff'))); }
         else if (n > 1) notes.append(make('p', '', tr('hallPresentOneOf', { n })));
         else if (i.photo) notes.append(make('p', '', tr('photoGiveTell')));
+        if (i.goods) notes.append(make('p', '', tr('giftFurnitureKeep')));
         if (H.namesShown && H.namesShown(settings)) notes.append(make('p', '', tr('hallPresentNamed')));
         const yes = button({ cls: 'h-btn main', icon: 'gift', text: tr('hallPresentGive') }, go), no = button({ cls: 'h-btn', text: tr('hallPresentAgain') }, () => { if (!mine.busy && now === mine) mine.back(); });
         yes.setAttribute('aria-describedby', 'hallprAsk hallprNotes');
@@ -190,8 +228,9 @@
           let r = null; try { r = await give(i.key); } catch (e) { console.error('hall present error:', e); }
           hold(false);
           if (r && r.ok) { if (now === mine) close(i.key); else mine.answer(i.key); return; }
-          const [word, ways] = (i.photo && PHOTO[r && r.reason]) || REFUSED[r && r.reason] || REFUSED.error;
+          const [word, ways] = (i.photo && PHOTO[r && r.reason]) || (i.goods && OF_GOODS[r && r.reason]) || REFUSED[r && r.reason] || REFUSED.error;
           if (now !== mine) { mine.answer(null); toast(tr(word)); return; }                 // closed meanwhile
+          if (i.goods) store = null;            // what there is may have changed: it is asked for again
           const left = r && typeof r.left === 'number' ? r.left : r && r.reason === 'none' ? 0 : null; if (left !== null && !i.n) have.set(i.key, left);
           refused(tr(word), ways.split(' '));
         }
@@ -210,9 +249,9 @@
     let width = 0; addEventListener('resize', () => { if (width === innerWidth) return; width = innerWidth; if (now && now.fit) now.fit(); });
 
     // ---------- something has been given to me ----------
-    function arrived(list, { title: heading = null, line = null, fruits = 0, use = '' } = {}) {
-      const got = (list || []).filter(g => g && g.key && (g.key !== 'photo' || g.photo)), pics = got.filter(g => g.key === 'photo'), count = new Map(); for (const { key, n } of got) if (key !== 'photo') count.set(key, (count.get(key) || 0) + (key === 'fruit' && n || 1));
-      if (!count.size && !pics.length) { if (!now && gift.onClose) gift.onClose(); return Promise.resolve(null); }
+    function arrived(list, { title: heading = null, line = null, fruits = 0, use = '', den = false, yard = false } = {}) {
+      const got = (list || []).filter(g => g && g.key && (g.key !== 'photo' || g.photo)), pics = got.filter(g => g.key === 'photo'), count = new Map(), goods = new Map(); for (const { key, n, furniture } of got) if (furniture) goods.set(key, (goods.get(key) || 0) + 1); else if (key !== 'photo') count.set(key, (count.get(key) || 0) + (key === 'fruit' && n || 1));
+      if (!count.size && !pics.length && !goods.size) { if (!now && gift.onClose) gift.onClose(); return Promise.resolve(null); }
       const { answered } = show('got', heading || tr('hallPresentCame')), ways = new Set(got.map(g => (['room', 'atelier'].includes(g.by) ? g.by : 'near'))), way = ways.size === 1 ? [...ways][0] : ways.has('atelier') ? 'many' : 'both'; title.prepend(icon('gift'));
       if (fruits) count.set('fruit', (count.get('fruit') || 0) + fruits);
       // Things to wear first: one of them can be tried on at once.
@@ -232,14 +271,21 @@
       });
       // Every photo is one of its own.
       pics.forEach((g, i) => { const li = make('li'); li.dataset.slot = 'photo'; li.style.setProperty('--i', all.length + i); li.append(picture(g), make('span', 'hallj-name', tr('photoOne'))); tiles.append(li); });
-      const n = all.length + pics.length; tiles.dataset.n = Math.min(n, FEW); if (n > FEW) tiles.classList.add('many');
+      let last = all.length + pics.length;
+      for (const [key, k] of goods) { const li = make('li'); li.dataset.slot = 'furniture'; li.style.setProperty('--i', last++); li.append(window.atelierItemPic(key, 76), make('span', 'hallj-name', window.atelierItemName(key))); if (k > 1) li.append(make('span', 'h-badge', `×${k}`)); tiles.append(li); }
+      const n = all.length + pics.length + goods.size; tiles.dataset.n = Math.min(n, FEW); if (n > FEW) tiles.classList.add('many');
       // By name when that is known: the first of them, and how many more there are.
       const givers = [...new Map(got.map(g => [g.from || '', g.who || ''])).values()], name = givers.find(Boolean), rest = givers.length - 1;
       const who = make('p', 'hallpr-who', line || (name ? tr(rest ? 'hallPresentFromMany' : { room: 'hallPresentFromRoom', atelier: 'atelierGiftFrom' }[way] || 'hallPresentFrom', { name, n: rest }) : tr({ near: 'hallPresentByNear', room: 'hallPresentByRoom', atelier: 'atelierGiftBy', both: 'hallPresentByBoth', many: 'atelierGiftByMany' }[way]))), more = make('p', 'h-text hallj-text', tr(picking ? 'hallPresentPickOne' : 'hallPresentKept'));
-      if (pics.length && !all.length) more.textContent = tr('photoKept'); else if (all.every(k => k === 'fruit')) more.textContent = tr('hallPresentFruitKept'); if (fruits) more.append(make('span', 'hallj-use', use));
+      if (pics.length && !all.length) more.textContent = tr('photoKept'); else if (all.length && all.every(k => k === 'fruit')) more.textContent = tr('hallPresentFruitKept'); 
+      // Furniture lies in my store. What is made for a yard can stand nowhere else.
+      const indoors = [...goods.keys()].some(k => (window.atelierItem(k) || {}).kind !== 'yard'), where = !goods.size ? null : indoors ? (den ? 'den' : null) : yard === true ? 'yard' : null;
+      if (goods.size) { const says = tr(indoors ? 'giftFurnitureKept' : yard ? 'giftFurnitureKeptYard' : 'giftFurnitureKeptNoYard'); more.textContent = all.length || pics.length ? `${more.textContent}. ${says}` : says; }
+      if (fruits) more.append(make('span', 'hallj-use', use));
       if (chosen) row.append(button({ cls: 'h-btn main', icon: 'hanger', text: tr('hallPresentTry') }, () => { sound.play('pop'); close(chosen); }));
       if (pics.length) row.append(button({ cls: `h-btn${chosen ? '' : ' main'}`, icon: 'camera', text: tr('photoLook') }, () => { sound.play('pop'); close(`photo:${pics[pics.length - 1].photo.id}`); }));
-      row.append(button({ cls: `h-btn${chosen || pics.length ? '' : ' main'}`, icon: chosen || pics.length ? null : 'heart', text: tr('hallPresentThanks') }, () => { sound.play('pop'); close(); }));
+      if (where && row.children.length < 2) row.append(button({ cls: `h-btn${row.children.length ? '' : ' main'}`, icon: 'home', text: tr(where === 'den' ? 'giftFurnitureGo' : 'giftFurnitureGoYard') }, () => { sound.play('pop'); close(where); }));
+      const first = !row.children.length; row.append(button({ cls: `h-btn${first ? ' main' : ''}`, icon: first ? 'heart' : null, text: tr('hallPresentThanks') }, () => { sound.play('pop'); close(); }));
       // However many there are, the answers to them are never a scroll away.
       if (picking) card.append(who, more, tiles); else card.append(who, tiles, more);
       who.id = 'hallprWho'; el.setAttribute('aria-describedby', 'hallprWho'); body.append(card); foot.append(row); foot.hidden = false; enter(); sound.play('gift');

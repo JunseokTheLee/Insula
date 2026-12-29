@@ -23,6 +23,14 @@
 .hallpr-tabs:has(.h-tab:nth-child(4)) .h-tab{flex:1 1 calc(50% - 8px);}
 .hallpr :is(.h-tab,.h-tile,.hallpr-pic)[data-slot="fruit"]{--face:#ffd9cc;--lip:#eeae9b;} .hallpr .hallj-got li[data-slot="fruit"] > .hi{font-size:66px;margin:5px 0;}
 
+/* Furniture: its pictures bring no shadow of their own. What is put up somewhere is shown, but has to be put away first. */
+.hallpr :is(.h-tab,.h-tile,.hallpr-pic,.hallj-got li)[data-slot="furniture"]{--face:#ffe6c4;--lip:#e7bf8b;} .hallpr .hallj-got li[data-slot="furniture"]{background:var(--face);box-shadow:0 4px 0 var(--lip);}
+.hallpr .h-tile[data-slot="furniture"].locked{--face:var(--h-oat);--lip:var(--h-lip);} .hallpr .h-tile.locked > .atelier-item-pic{opacity:.5;}
+.hallpr-up{--font:var(--h-cute);position:absolute;left:50%;top:44px;transform:translateX(-50%);padding:2px 9px 1px;border-radius:999px;background:var(--h-milk);font-size:13px;line-height:1.3;white-space:nowrap;}
+.hallpr-tabs:is([data-n="5"],[data-n="6"]):has(.h-tab:nth-child(4)) .h-tab{flex-basis:calc(33.3% - 8px);padding-inline:6px;}
+/* (English words are longer: two and two.) */
+@media (max-width:699px){ .hallpr-tabs:lang(en):is([data-n="5"],[data-n="6"]):has(.h-tab:nth-child(4)) .h-tab{flex-basis:calc(50% - 8px);} }
+
 /* Nothing to give yet. */
 .hallpr-none{display:grid;justify-items:center;gap:12px;padding:20px 8px 16px;text-align:center;}
 .hallpr-none .hi{font-size:76px;opacity:.55;} .hallpr-none p{--font:var(--h-cute);font-size:18px;line-height:1.35;color:var(--h-ink-2);word-break:keep-all;}
@@ -76,7 +84,9 @@
   .hallpr .hallp-sheet{width:min(720px,calc(100% - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px) - 24px));max-height:calc(100% - 24px);margin-inline:auto;}
   .hallpr .hallp-head{flex-wrap:nowrap;padding-block:8px 6px;} .hallpr .hallp-head h2{flex:1 1 0;font-size:19px;}
   .hallpr .hallpr-tabs{flex:0 1 auto;flex-wrap:nowrap;order:0;padding:0 0 4px;} .hallpr-tabs .h-tab{flex:0 0 auto;padding-inline:11px;} .hallpr .hallp-x{order:1;}
-  .hallpr .hallp-note{display:none;}
+  /* Five or six of them leave no room for the heading: a line of their own. */
+  .hallpr .hallp-head:has(.hallpr-tabs:is([data-n="5"],[data-n="6"]):not([hidden])){flex-wrap:wrap;} .hallpr .hallpr-tabs:is([data-n="5"],[data-n="6"]){flex:1 1 100%;order:2;}
+  .hallpr .hallp-note:not(.hallpr-tell){display:none;} .hallpr .hallpr-tell{margin-bottom:8px;}
   .hallpr .hallc-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));}
   .hallpr-sure{grid-template-columns:auto minmax(0,1fr);justify-items:start;align-items:center;gap:14px 40px;width:fit-content;max-width:100%;margin:0 auto;padding:8px 8px 6px;text-align:left;}
   .hallpr-pic{grid-row:1/3;width:152px;height:152px;} .hallpr-say{align-self:end;justify-items:start;} .hallpr-sure .hallpr-row{align-self:start;justify-content:flex-start;} .hallpr-foot{padding-bottom:14px;}

@@ -40,7 +40,7 @@
   const REST = [4.5, 8];                   // s between two little shakes
   const CREAM = 0xfff6e2, CORAL = 0xff9b82, DEEP = 0xe57a60, PINK = 0xffd3c8, INSIDE = 0xe9b79a;
   const HONEY = 0xe0a45c, PALE = 0xf0c484, BARK = 0xb57845;
-  H.giftbox = { create, R, TALL, LANDS, shapes: { body, lid, heart, BOX, LID: 0.52 } };
+  H.giftbox = { create, R, TALL, LANDS, shapes: { body, lid, heart, BOX, LID: 0.52 }, parcel };
 
   // ==================== the shapes ====================
   // Everything looks toward +z here; the group is turned to face the room.
@@ -133,6 +133,13 @@
     g.setIndex(index); return new THREE.Mesh(g, parts[0][0].material);
   }
 
+  // The same box closed, in one piece and without its stand: what furniture is handed over in, for nobody carries a sofa
+  // (js/hall-actors.js). Its middle is where the hands are.
+  function parcel(THREE, size = 0.78) {
+    const m = joined(THREE, [[body(THREE), 0, 0, 0], [lid(THREE), 0, BOX, -LID / 2]]); m.geometry.translate(0, -0.2, 0); m.geometry.scale(size, size, size); return m;
+  }
+  const furniture = key => !!window.atelierItem && !!window.atelierItem(key) && !window.hallItem(key);
+
   // ==================== in the room ====================
   function create({ THREE, world, settings, reduced }) {
     const root = new THREE.Group(), moving = new THREE.Group(), hinge = new THREE.Group();
@@ -164,7 +171,7 @@
     function next() {
       const p = queue.shift(); if (!p) return;
       now = { ...p, t: 0, model: null, burst: false }; shake = 0;
-      const model = p.key === 'fruit' ? H.fruits && H.fruits.model(THREE) : p.key === 'photo' ? H.photoBook && H.photoBook.model(THREE) : H.items && H.items.build(THREE, p.key); if (!model) return;            // an item this page does not know yet: the lid opens all the same
+      const model = p.key === 'fruit' ? H.fruits && H.fruits.model(THREE) : p.key === 'photo' ? H.photoBook && H.photoBook.model(THREE) : furniture(p.key) ? parcel(THREE) : H.items && H.items.build(THREE, p.key); if (!model) return;            // an item this page does not know yet: the lid opens all the same
       // Hats, glasses and snacks are built round very different points: its own middle counts here, and one size for all.
       const size = new THREE.Box3().setFromObject(model), mid = size.getCenter(new THREE.Vector3()), big = size.getSize(new THREE.Vector3());
       model.position.sub(mid); now.size = Math.min(1.5, 0.32 * k0 / Math.max(0.05, big.x, big.y, big.z));

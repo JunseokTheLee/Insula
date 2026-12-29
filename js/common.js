@@ -961,6 +961,10 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   villageGifts: false,
   atelierLetters: false,
   atelierGifts: false,
+  // Furniture out of one's store, given to somebody close by, in an artist's room or in an atelier, so many within 24
+  // hours; what has been given cannot be traded for fruits. updates/0132_gift_furniture.sql switches it on, and reads both.
+  giftFurniture: false,
+  giftFurnitureDaily: 3,
   // Being shown around (js/hall-guide.js): somebody new is asked once, in the
   // hall and again in the garden; the menu's "how to look around" begins it anew.
   hallGuideEnabled: true,
