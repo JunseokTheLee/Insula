@@ -1,10 +1,12 @@
-// Admin page, "Members seen lately" (/{lang}/admin#members, 2026-12-30): the
-// twenty members who came last, in two columns of ten, each with when they
-// came, when they left and how long they stayed (supabase/updates/
-// 0133_member_visits.sql; js/auth.js memberStay does the telling).
+// Admin page, "Latest visits" (/{lang}/admin#members, 2026-12-30): the twenty who
+// came last, members and guests together or either alone, in two columns of ten,
+// each with when they came, when they left and how long they stayed (supabase/
+// updates/0133_member_visits.sql, 0134_guest_visits.sql; js/auth.js memberStay
+// does the telling).
 //
-// One row a member: the last visit only. Somebody who has not come since the
-// update was applied is shown with their last real sign-in, and dashes.
+// A member has one row, their last visit. Who has not come since 0133 was
+// applied is shown with the last time their sign-in was renewed, and dashes.
+// A guest has a row a visit and nothing to be known by but the kind of device.
 // While the tab is on screen the list is read again every minute.
 //
 // Needs supabase-client.js, common.js and auth.js. admin.js, loaded after this
@@ -12,7 +14,7 @@
 // before that.
 "use strict";
 
-const adminRecent = { MAX: 20, COLUMN: 10, EVERY: 60000, asked: 0, timer: 0 };
+const adminRecent = { MAX: 20, COLUMN: 10, EVERY: 60000, asked: 0, timer: 0, who: 'all' };
 
 const adminRecentDay = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 // "Today 14:05" or "12/28 14:05"; the time alone where the day has just been said.
@@ -30,11 +32,24 @@ function adminRecentLong(seconds) {
   return m % 60 ? tr('adminRecentHours', { h: Math.floor(m / 60), m: m % 60 }) : tr('adminRecentHoursOnly', { h: m / 60 });
 }
 
+// A guest: the hall's sprout, the word, and the device. No name, no link.
+function adminRecentGuest(p) {
+  const row = document.createElement('div'), face = document.createElement('span'), name = document.createElement('span');
+  row.className = 'admin-row admin-member';
+  face.className = 'mini-avatar admin-seen-guest'; face.innerHTML = '<span class="hi hi-sprout" aria-hidden="true"></span>';
+  name.className = 'admin-target-label'; name.textContent = tr('adminRecentGuest') + ' ';
+  const badge = document.createElement('span');
+  badge.className = 'admin-badge';
+  badge.textContent = tr({ ios: 'adminRecentIos', android: 'adminRecentAndroid', pc: 'adminRecentPc', app_ios: 'adminRecentAppIos', app_android: 'adminRecentAppAndroid' }[p.device] || 'adminRecentOther');
+  name.appendChild(badge);
+  row.append(face, name);
+  return row;
+}
 function adminRecentRow(p) {
   const badges = [];
   if (p.is_admin) badges.push(tr('adminRoleAdmin'));
   if (p.member_type === 'artist') badges.push([tr('memberTypeArtist'), 'admin-badge-artist']);
-  const row = adminMemberRow({ id: p.id, username: p.username, name: p.name, avatar_url: p.avatar_url }, { badges });
+  const row = p.guest ? adminRecentGuest(p) : adminMemberRow({ id: p.id, username: p.username, name: p.name, avatar_url: p.avatar_url }, { badges });
   row.classList.add('admin-seen');
   const cell = (label, value, cls) => {
     const el = document.createElement('span'), k = document.createElement('span'), v = document.createElement('span');
@@ -62,11 +77,13 @@ async function loadAdminRecent() {
     }, adminRecent.EVERY);
   }
   const asked = ++adminRecent.asked;
-  const { data, error } = await sb.rpc('admin_member_visits', { p_max: adminRecent.MAX });
-  if (asked !== adminRecent.asked) return;             // (a later one is on its way)
+  let { data, error } = await sb.rpc('admin_recent_visits', { p_max: adminRecent.MAX, p_who: adminRecent.who });
   const missing = !!error && isSchemaMismatchError(error);
+  if (missing) ({ data, error } = await sb.rpc('admin_member_visits', { p_max: adminRecent.MAX }));   // (0133 without 0134: members alone)
+  if (asked !== adminRecent.asked) return;             // (a later one is on its way)
   adminShow('adminRecentUnavailable', missing);
-  if (missing) return;
+  adminShow('adminRecentWhom', !missing);
+  if (error && isSchemaMismatchError(error)) return;
   if (error) { console.error('load members seen lately error:', error); return; }  // (what is shown stays)
   adminShow('adminRecentOff', !data.on);
   const rows = data.rows || [];
@@ -83,3 +100,9 @@ async function loadAdminRecent() {
     box.appendChild(list);
   }
 }
+document.querySelectorAll('#adminRecentWhom [data-who]').forEach(btn => btn.addEventListener('click', () => {
+  if (adminRecent.who === btn.dataset.who) return;
+  adminRecent.who = btn.dataset.who;
+  document.querySelectorAll('#adminRecentWhom [data-who]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  loadAdminRecent().catch(err => console.error('latest visits load error:', err));
+}));

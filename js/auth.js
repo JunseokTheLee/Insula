@@ -1421,48 +1421,90 @@ async function recordPlacesOnce() {
   } catch (e) { /* statistics never break a page */ }
 }
 
-// ---------- how long a member stays (the admin page's Members tab) ----------
-// The last visit of each member: when they came, when they left, how long they
-// looked (supabase/updates/0133_member_visits.sql, which counts by its own
-// clock). A signed-in page tells it is being looked at when it opens and once a
-// minute while it is on screen, and says so once more when it is put away. That
-// last word is sent with keepalive, or it would be lost with the page; it needs
-// the token at hand, since there is no time left to ask for one.
+// ---------- how long people stay (the admin page's Members tab) ----------
+// The last visit of each member, and the visits of guests: when they came, when
+// they left, how long they looked (supabase/updates/0133_member_visits.sql and
+// 0134_guest_visits.sql, which count by their own clock). A page tells it is
+// being looked at when it opens and once a minute while it is on screen, and
+// says so once more when it is put away. That last word is sent with keepalive,
+// or it would be lost with the page; a member's needs the token at hand, since
+// there is no time left to ask for one.
+// A guest has a number made up here for this one visit: every tab uses the same,
+// and half an hour after the last word it is thrown away. Who signs in takes the
+// guest off the list again, and who was a member today is no guest afterwards
+// (the visitor count sees it the same way).
 // Switched off, or not applied yet: nobody is asked for ten minutes.
 // Never throws, and nothing waits for it.
 const memberStay = (() => {
-  const EVERY = 60000, REST = 600000, KEY = 'weavoStayRest';
-  let token = '', timer = 0, told = false, restUntil = 0;
-  const bot = navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent);
-  try { restUntil = Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { /* storage blocked */ }
+  const EVERY = 60000, REST = 600000, OVER = 1800000, GUEST = 'weavoGuestVisit', UA = navigator.userAgent;
+  let kind = '', token = '', timer = 0, told = false, kept = null;
+  const bot = navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse/i.test(UA);
+  const restKey = () => (kind === 'guest' ? 'weavoStayRestGuest' : 'weavoStayRest'), resting = {};
+  function restUntil() {
+    let at = resting[kind] || 0;
+    try { at = Math.max(at, Number(sessionStorage.getItem(restKey())) || 0); } catch (e) { /* storage blocked */ }
+    return at;
+  }
+  const device = () => {
+    const app = UA.match(/WeavoApp\/[^\s()]* \((ios|android)\)/i);
+    if (app) return 'app_' + app[1].toLowerCase();
+    if (/iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1)) return 'ios';
+    return /Android/.test(UA) ? 'android' : /Windows|Macintosh|Linux|CrOS/.test(UA) ? 'pc' : 'other';
+  };
+  function visit() {        // this browser's visit as a guest, or null when there is none going on
+    let v = kept;
+    try { v = JSON.parse(localStorage.getItem(GUEST) || 'null') || v; } catch (e) { /* storage blocked: this page alone */ }
+    return v && v.id && Math.abs(Date.now() - v.at) < OVER ? v : null;
+  }
+  function guest() {        // the same, begun if need be, and heard of now
+    const v = visit() || { id: '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)) };
+    kept = { id: v.id, at: Date.now() };
+    try { localStorage.setItem(GUEST, JSON.stringify(kept)); } catch (e) { /* storage blocked */ }
+    return v.id;
+  }
+  function joined() {       // the guest has signed in
+    const v = visit(); kept = null;
+    try { localStorage.removeItem(GUEST); } catch (e) { /* storage blocked */ }
+    if (v && !bot) sb.rpc('guest_here', { p_id: v.id, p_state: 'member' }).then(() => {}, () => {});
+  }
   function stop() { clearInterval(timer); timer = 0; }
   function rest() {
-    stop(); told = false; restUntil = Date.now() + REST;
-    try { sessionStorage.setItem(KEY, String(restUntil)); } catch (e) { /* this page alone then */ }
+    stop(); told = false; resting[kind] = Date.now() + REST;
+    try { sessionStorage.setItem(restKey(), String(resting[kind])); } catch (e) { /* this page alone then */ }
   }
   async function here() {
-    if (!token || document.hidden || Date.now() < restUntil) return;
+    const as = kind;
+    if (!as || document.hidden || Date.now() < restUntil()) return;
     told = true;
     try {
-      const { data, error } = await sb.rpc('member_here');
-      if (error ? error.code === 'PGRST202' || error.code === '42883' : data === false) rest();
+      const { data, error } = await (as === 'guest' ? sb.rpc('guest_here', { p_id: guest(), p_device: device() }) : sb.rpc('member_here'));
+      if (as === kind && (error ? error.code === 'PGRST202' || error.code === '42883' : data === false)) rest();
     } catch (e) { /* no network: the next minute tells */ }
   }
-  function start() { if (!bot && token && !timer && !document.hidden) { timer = setInterval(here, EVERY); here(); } }
+  function start() { if (!bot && kind && !timer && !document.hidden) { timer = setInterval(here, EVERY); here(); } }
   function leave() {
     stop();
-    if (!told || !token) return;
+    if (!told || !kind) return;
     told = false;
     try {
-      fetch(SUPABASE_URL + '/rest/v1/rpc/member_here', { method: 'POST', keepalive: true, body: '{"p_leaving":true}',
-        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } }).catch(() => {});
+      const member = kind === 'member', headers = { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' };
+      if (member) headers.Authorization = 'Bearer ' + token;
+      fetch(SUPABASE_URL + '/rest/v1/rpc/' + (member ? 'member_here' : 'guest_here'), { method: 'POST', keepalive: true, headers,
+        body: JSON.stringify(member ? { p_leaving: true } : { p_id: guest(), p_state: 'leave' }) }).catch(() => {});
     } catch (e) { /* statistics never break a page */ }
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); else start(); });
   addEventListener('pagehide', leave);
   addEventListener('pageshow', e => { if (e.persisted) start(); });
   return {
-    session(s) { token = (s && s.access_token) || ''; if (token) start(); else { stop(); told = false; } },
+    session(s) {            // whose page this is, as soon as that is known
+      try {
+        token = (s && s.access_token) || '';
+        const was = kind; kind = token ? 'member' : was === 'member' || visitMark(visitDayKst()).member ? '' : 'guest';
+        if (kind !== was) { stop(); told = false; if (kind === 'member') joined(); }
+        start();
+      } catch (e) { /* statistics never break a page */ }
+    },
     leave,
   };
 })();
