@@ -700,6 +700,22 @@ const T = {
   userUnblockedToast: 'User unblocked.',
   couldNotUpdateBlockUser: 'Could not update block. Try again.',
   blockedUsersTitle: 'Blocked users',
+  // shops: A (js/hall-shops-plan.js), above this line only
+
+  // ----
+
+  // shops: B, above this line only
+
+  // ----
+
+  // shops: C, above this line only
+
+  // ----
+
+  // shops: D, above this line only
+
+  // ----
+
   adminRecentWho: 'Visitor', adminRecentCame: 'Came', adminRecentLeft: 'Left', adminRecentStayed: 'Stayed', adminRecentHere: 'Here now',
   adminRecentGuest: 'Guest', adminRecentIos: 'iPhone', adminRecentAndroid: 'Android', adminRecentPc: 'Computer', adminRecentAppIos: 'iPhone app', adminRecentAppAndroid: 'Android app', adminRecentOther: 'Other',
   adminRecentToday: 'Today {time}', adminRecentMoment: 'under 1 min', adminRecentMinutes: '{m} min', adminRecentHours: '{h} h {m} min', adminRecentHoursOnly: '{h} h',

@@ -695,6 +695,22 @@ const T = {
   userUnblockedToast: '차단을 해제했습니다.',
   couldNotUpdateBlockUser: '차단 상태를 변경할 수 없습니다. 다시 시도해주세요.',
   blockedUsersTitle: '차단한 사용자',
+  // shops: A (js/hall-shops-plan.js), above this line only
+
+  // ----
+
+  // shops: B, above this line only
+
+  // ----
+
+  // shops: C, above this line only
+
+  // ----
+
+  // shops: D, above this line only
+
+  // ----
+
   adminRecentWho: '방문자', adminRecentCame: '들어옴', adminRecentLeft: '나감', adminRecentStayed: '머문 시간', adminRecentHere: '접속 중',
   adminRecentGuest: '손님', adminRecentIos: '아이폰', adminRecentAndroid: '안드로이드', adminRecentPc: 'PC', adminRecentAppIos: '아이폰 앱', adminRecentAppAndroid: '안드로이드 앱', adminRecentOther: '그 밖',
   adminRecentToday: '오늘 {time}', adminRecentMoment: '1분 미만', adminRecentMinutes: '{m}분', adminRecentHours: '{h}시간 {m}분', adminRecentHoursOnly: '{h}시간',
