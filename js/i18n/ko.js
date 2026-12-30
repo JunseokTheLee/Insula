@@ -695,6 +695,8 @@ const T = {
   userUnblockedToast: '차단을 해제했습니다.',
   couldNotUpdateBlockUser: '차단 상태를 변경할 수 없습니다. 다시 시도해주세요.',
   blockedUsersTitle: '차단한 사용자',
+  adminRecentWho: '회원', adminRecentCame: '로그인', adminRecentLeft: '나감', adminRecentStayed: '머문 시간', adminRecentHere: '접속 중',
+  adminRecentToday: '오늘 {time}', adminRecentMoment: '1분 미만', adminRecentMinutes: '{m}분', adminRecentHours: '{h}시간 {m}분', adminRecentHoursOnly: '{h}시간',
   adminNewMembersCount: '최근 {days}일 · {n}명',
   adminNoUsername: '(이름 미설정)',
   adminRoleAdmin: '관리자',

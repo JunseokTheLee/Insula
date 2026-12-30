@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261230-010937">
-<link rel="stylesheet" href="/css/kit.css?v=20261230-010937">
-<link rel="stylesheet" href="/css/base.css?v=20261230-010937">
-<link rel="stylesheet" href="/css/admin.css?v=20261230-010937">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261230-101541">
+<link rel="stylesheet" href="/css/kit.css?v=20261230-101541">
+<link rel="stylesheet" href="/css/base.css?v=20261230-101541">
+<link rel="stylesheet" href="/css/admin.css?v=20261230-101541">
 </head>
 <body>
 
@@ -363,6 +363,14 @@
         </div>
 
         <div class="admin-panel" data-panel="members" role="tabpanel" hidden>
+        <section class="admin-section" id="adminRecentSection">
+          <h2 class="play-kicker"><span class="hi hi-clock" aria-hidden="true"></span>Members seen lately</h2>
+          <p class="admin-help">Up to 20 members, the latest first. A sign-in lasts for weeks, so <strong>signed in</strong> is when they opened the site while signed in. <strong>Stayed</strong> adds up only the time the site was really on their screen, so a while spent in another app is left out. Coming back more than 30 minutes after leaving begins a new visit. Read again every minute while this tab is open.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminRecentUnavailable" style="display:none;">When they left and how long they stayed cannot be shown yet: apply <code>0133 member_visits</code> on the "DB updates" tab.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminRecentOff" style="display:none;">Recording is switched off, so nothing new is noted ("Site options → General").</p>
+          <div class="admin-recent" id="adminRecent"></div>
+          <p class="empty-note admin-empty" id="adminRecentEmpty" style="display:none;">Nobody has signed in yet.</p>
+        </section>
         <section class="admin-section" id="adminNewMembersSection">
           <h2 class="play-kicker"><span class="hi hi-sprout" aria-hidden="true"></span>New members</h2>
           <p class="admin-help">Accounts created recently, including ones that have not picked a username yet (sign-up left unfinished). Change the window under <strong>New member window</strong> in Site options. <strong>Show</strong> widens the list to every member (up to 500) and <strong>Type</strong> narrows it to artists or members; each row says which it is.</p>
@@ -598,6 +606,7 @@
               <h3><span class="hi hi-home" aria-hidden="true"></span>General</h3>
               <label class="admin-setting"><input type="checkbox" data-setting="showCampaignPreview" disabled><span>Show the "Preview" thumbnail (the reference colors) in the corner of campaign pages <em>(default: off)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="countVisits" disabled><span>Count visitors — once a day per browser (Asia/Seoul), members and guests separately, for the Visitors section on "Dashboard", and visits to the exhibition hall, from the app and to the app download address <em>(default on; when off, the server records nothing either)</em></span></label>
+              <label class="admin-setting"><input type="checkbox" data-setting="memberVisits" disabled><span>Record the last visit of each member: when they came, when they left and how long they stayed, at the top of the "Members" tab <em>(switched on by DB update 0133; when off, the server records nothing either)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="freezeWatchdog" disabled><span>Freeze diagnostics — records the state just before a page stops responding (page, last action, memory) once a second, readable on the next visit with <code>weavoFreezeReport()</code> in the console <em>(default: on)</em></span></label>
               <div class="admin-setting admin-setting-range">
                 <label for="adminNewMemberDays">New member <strong>window</strong>: how many days back the New members list on the Members tab reaches. <em>(default: 5 days)</em></label>
@@ -1393,19 +1402,20 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261230-010937"></script>
-<script src="/js/i18n/en.js?v=20261230-010937"></script>
-<script src="/js/common.js?v=20261230-010937"></script>
-<script src="/js/auth.js?v=20261230-010937"></script>
-<script src="/js/guest.js?v=20261230-010937"></script>
-<script src="/js/notifications.js?v=20261230-010937"></script>
-<script src="/js/push.js?v=20261230-010937"></script>
-<script src="/js/color-engine.js?v=20261230-010937"></script>
-<script src="/js/matching.js?v=20261230-010937"></script>
-<script src="/js/admin-fruits.js?v=20261230-010937"></script>
-<script src="/js/admin-db.js?v=20261230-010937"></script>
-<script src="/js/admin-cats.js?v=20261230-010937"></script>
-<script src="/js/admin-deploys.js?v=20261230-010937"></script>
-<script src="/js/admin.js?v=20261230-010937"></script>
+<script src="/js/supabase-client.js?v=20261230-101541"></script>
+<script src="/js/i18n/en.js?v=20261230-101541"></script>
+<script src="/js/common.js?v=20261230-101541"></script>
+<script src="/js/auth.js?v=20261230-101541"></script>
+<script src="/js/guest.js?v=20261230-101541"></script>
+<script src="/js/notifications.js?v=20261230-101541"></script>
+<script src="/js/push.js?v=20261230-101541"></script>
+<script src="/js/color-engine.js?v=20261230-101541"></script>
+<script src="/js/matching.js?v=20261230-101541"></script>
+<script src="/js/admin-fruits.js?v=20261230-101541"></script>
+<script src="/js/admin-db.js?v=20261230-101541"></script>
+<script src="/js/admin-cats.js?v=20261230-101541"></script>
+<script src="/js/admin-recent.js?v=20261230-101541"></script>
+<script src="/js/admin-deploys.js?v=20261230-101541"></script>
+<script src="/js/admin.js?v=20261230-101541"></script>
 </body>
 </html>

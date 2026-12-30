@@ -1935,7 +1935,7 @@ const ADMIN_TAB_LOADERS = {
   comments:  () => resetAdminComments(),
   campaigns: () => loadAdminCampaigns(),
   tools:     () => Promise.all([loadAdminPool(), loadAdminPieces(), loadAdminThumbs(), loadAdminDisplay()]),
-  members:   () => Promise.all([loadAdminNewMembers(), loadAdminIncomplete(), loadAdminAdmins(), loadAdminBlocked(),
+  members:   () => Promise.all([typeof loadAdminRecent === 'function' ? loadAdminRecent() : null /* admin-recent.js */, loadAdminNewMembers(), loadAdminIncomplete(), loadAdminAdmins(), loadAdminBlocked(),
     typeof loadAdminCats === 'function' ? loadAdminCats() : null]), // admin-cats.js
   broadcast: () => loadAdminBroadcast(),
   design:    () => loadAdminSettings('adminDesignSettings', 'adminDesignUnavailable').then(initAdminDesign),
@@ -1965,6 +1965,7 @@ function showAdminTab(name) {
   if (name === 'settings') showAdminGroup((location.hash || '').split('/')[1]);
   if (adminTabsLoaded.has(name)) {
     if (name === 'log' && typeof showAdminDeploy === 'function') showAdminDeploy().catch(err => console.error('admin deploys load error:', err));
+    if (name === 'members' && typeof loadAdminRecent === 'function') loadAdminRecent().catch(err => console.error('members seen lately load error:', err));
     if (name === 'members' && typeof recheckAdminFruits === 'function') recheckAdminFruits();
     if (name === 'members' && typeof loadAdminCats === 'function' && !adminCats.ready) loadAdminCats().catch(err => console.error('admin cats load error:', err)); // 0106 may have been applied on another tab meanwhile.
     return;

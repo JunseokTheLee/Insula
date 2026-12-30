@@ -700,6 +700,8 @@ const T = {
   userUnblockedToast: 'User unblocked.',
   couldNotUpdateBlockUser: 'Could not update block. Try again.',
   blockedUsersTitle: 'Blocked users',
+  adminRecentWho: 'Member', adminRecentCame: 'Signed in', adminRecentLeft: 'Left', adminRecentStayed: 'Stayed', adminRecentHere: 'Here now',
+  adminRecentToday: 'Today {time}', adminRecentMoment: 'under 1 min', adminRecentMinutes: '{m} min', adminRecentHours: '{h} h {m} min', adminRecentHoursOnly: '{h} h',
   adminNewMembersCount: '{n} in the last {days} days',
   adminNoUsername: '(no username yet)',
   adminRoleAdmin: 'admin',

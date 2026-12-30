@@ -695,6 +695,10 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // in supabase_visit_stats.sql reads this same key, so "off" is enforced on
   // the server too, not merely skipped by the browser (see js/auth.js).
   countVisits: true,
+  // When each member came last, when they left and how long they stayed, for
+  // the admin page's Members tab (js/auth.js memberStay). Switched on by
+  // supabase/updates/0133_member_visits.sql, which reads it on the server too.
+  memberVisits: false,
   // The grey that open cells are drawn in (home hero, campaign cards,
   // campaign grid, share card) — applied at draw time by openCellGrayer().
   // Contrast: 100 keeps the reference's own light-and-dark spread, 0 is

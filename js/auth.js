@@ -258,6 +258,7 @@ async function signOut() {
   if (typeof window.forgetAppPushToken === 'function') {
     try { await window.forgetAppPushToken(); } catch (e) { console.error('forget app push token error:', e); }
   }
+  memberStay.leave();     // while it can still be said whose visit ends
   await sb.auth.signOut();
 }
 function meFromUser(u) {
@@ -1420,6 +1421,52 @@ async function recordPlacesOnce() {
   } catch (e) { /* statistics never break a page */ }
 }
 
+// ---------- how long a member stays (the admin page's Members tab) ----------
+// The last visit of each member: when they came, when they left, how long they
+// looked (supabase/updates/0133_member_visits.sql, which counts by its own
+// clock). A signed-in page tells it is being looked at when it opens and once a
+// minute while it is on screen, and says so once more when it is put away. That
+// last word is sent with keepalive, or it would be lost with the page; it needs
+// the token at hand, since there is no time left to ask for one.
+// Switched off, or not applied yet: nobody is asked for ten minutes.
+// Never throws, and nothing waits for it.
+const memberStay = (() => {
+  const EVERY = 60000, REST = 600000, KEY = 'weavoStayRest';
+  let token = '', timer = 0, told = false, restUntil = 0;
+  const bot = navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent);
+  try { restUntil = Number(sessionStorage.getItem(KEY)) || 0; } catch (e) { /* storage blocked */ }
+  function stop() { clearInterval(timer); timer = 0; }
+  function rest() {
+    stop(); told = false; restUntil = Date.now() + REST;
+    try { sessionStorage.setItem(KEY, String(restUntil)); } catch (e) { /* this page alone then */ }
+  }
+  async function here() {
+    if (!token || document.hidden || Date.now() < restUntil) return;
+    told = true;
+    try {
+      const { data, error } = await sb.rpc('member_here');
+      if (error ? error.code === 'PGRST202' || error.code === '42883' : data === false) rest();
+    } catch (e) { /* no network: the next minute tells */ }
+  }
+  function start() { if (!bot && token && !timer && !document.hidden) { timer = setInterval(here, EVERY); here(); } }
+  function leave() {
+    stop();
+    if (!told || !token) return;
+    told = false;
+    try {
+      fetch(SUPABASE_URL + '/rest/v1/rpc/member_here', { method: 'POST', keepalive: true, body: '{"p_leaving":true}',
+        headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } }).catch(() => {});
+    } catch (e) { /* statistics never break a page */ }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); else start(); });
+  addEventListener('pagehide', leave);
+  addEventListener('pageshow', e => { if (e.persisted) start(); });
+  return {
+    session(s) { token = (s && s.access_token) || ''; if (token) start(); else { stop(); told = false; } },
+    leave,
+  };
+})();
+
 // ---------- today's visitors beside the logo (admins only) ----------
 // So that an admin need not open /{lang}/admin for it (2026-12-25). The same
 // numbers as there (admin_visit_stats, which refuses everybody else), for
@@ -1527,6 +1574,7 @@ sb.auth.onAuthStateChange(async (_event, session) => {
   maybeRequireProfileSetup();
   maybeNudgeArtist();
   if (_event === 'SIGNED_IN') { recordVisitOnce(); recordPlacesOnce(); } // a guest who signs in now counts as a member instead
+  memberStay.session(session);
   // Lets anything already on screen that keys off `me` (e.g. the lightbox's
   // owner-only Edit/Delete buttons) re-evaluate now that it may have flipped.
   document.dispatchEvent(new CustomEvent('weavo:authchange'));
@@ -1551,5 +1599,6 @@ window.authReady = (async () => {
   document.dispatchEvent(new CustomEvent('weavo:authchange'));
   recordVisitOnce(); // after the session is known, so a member is not counted as a guest
   recordPlacesOnce();
+  memberStay.session(session);
   signInProblem();
 })();
