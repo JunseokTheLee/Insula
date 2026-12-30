@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261230-103741">
-<link rel="stylesheet" href="/css/kit.css?v=20261230-103741">
-<link rel="stylesheet" href="/css/base.css?v=20261230-103741">
-<link rel="stylesheet" href="/css/admin.css?v=20261230-103741">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261231-084754">
+<link rel="stylesheet" href="/css/kit.css?v=20261231-084754">
+<link rel="stylesheet" href="/css/base.css?v=20261231-084754">
+<link rel="stylesheet" href="/css/admin.css?v=20261231-084754">
 </head>
 <body>
 
@@ -86,7 +86,7 @@
         <div class="admin-panel" data-panel="dashboard" role="tabpanel" hidden>
         <section class="admin-section" id="adminVisitsSection">
           <h2 class="play-kicker"><span class="hi hi-walk" aria-hidden="true"></span>Visitors</h2>
-          <p class="admin-help">Counted once a day per device (Korean time).</p>
+          <p class="admin-help">Counted once a day (Korean time). A <strong>member</strong> is one however many devices they use; a <strong>guest</strong> is a device, since nobody can tell who it is. (Members count this way from the moment DB update <code>0135</code> is applied; earlier days are devices.)</p>
           <p class="admin-help admin-settings-unavailable" id="adminVisitsUnavailable" style="display:none;">Not available yet — run <code>supabase_visit_stats.sql</code> in the Supabase SQL editor.</p>
           <div id="adminVisitsBody" style="display:none;">
             <div class="admin-usage">
@@ -103,7 +103,7 @@
 
         <section class="admin-section" id="adminHallVisitsSection">
           <h2 class="play-kicker"><span class="hi hi-gallery" aria-hidden="true"></span>Exhibition hall visits</h2>
-          <p class="admin-help">The devices among the visitors above that opened the exhibition hall, once a day each. The hall opened in the app is in here too; the app and the browser of one phone count separately.</p>
+          <p class="admin-help">The members and guests among the visitors above who opened the exhibition hall, once a day each. A member is one however many devices they use, a guest is a device. The hall opened in the app is in here too.</p>
           <p class="admin-help admin-settings-unavailable" id="adminHallVisitsUnavailable" style="display:none;">Not available yet — apply <code>hall_app_visits</code> on the "DB updates" tab.</p>
           <div id="adminHallVisitsBody" style="display:none;">
             <div class="admin-usage" id="adminHallVisitsTiles"></div>
@@ -610,7 +610,7 @@
             <div data-group="basic" class="admin-option-card">
               <h3><span class="hi hi-home" aria-hidden="true"></span>General</h3>
               <label class="admin-setting"><input type="checkbox" data-setting="showCampaignPreview" disabled><span>Show the "Preview" thumbnail (the reference colors) in the corner of campaign pages <em>(default: off)</em></span></label>
-              <label class="admin-setting"><input type="checkbox" data-setting="countVisits" disabled><span>Count visitors — once a day per browser (Asia/Seoul), members and guests separately, for the Visitors section on "Dashboard", and visits to the exhibition hall, from the app and to the app download address <em>(default on; when off, the server records nothing either)</em></span></label>
+              <label class="admin-setting"><input type="checkbox" data-setting="countVisits" disabled><span>Count visitors — once a day (Asia/Seoul), each member once and each browser of a guest once, for the Visitors section on "Dashboard", and visits to the exhibition hall, from the app and to the app download address <em>(default on; when off, the server records nothing either)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="memberVisits" disabled><span>Record the latest visits: when members (the last visit of each) and guests (every visit) came, when they left and how long they stayed, at the top of the "Members" tab <em>(needs DB updates 0133 and 0134; when off, the server records nothing either)</em></span></label>
               <label class="admin-setting"><input type="checkbox" data-setting="freezeWatchdog" disabled><span>Freeze diagnostics — records the state just before a page stops responding (page, last action, memory) once a second, readable on the next visit with <code>weavoFreezeReport()</code> in the console <em>(default: on)</em></span></label>
               <div class="admin-setting admin-setting-range">
@@ -1407,20 +1407,20 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261230-103741"></script>
-<script src="/js/i18n/en.js?v=20261230-103741"></script>
-<script src="/js/common.js?v=20261230-103741"></script>
-<script src="/js/auth.js?v=20261230-103741"></script>
-<script src="/js/guest.js?v=20261230-103741"></script>
-<script src="/js/notifications.js?v=20261230-103741"></script>
-<script src="/js/push.js?v=20261230-103741"></script>
-<script src="/js/color-engine.js?v=20261230-103741"></script>
-<script src="/js/matching.js?v=20261230-103741"></script>
-<script src="/js/admin-fruits.js?v=20261230-103741"></script>
-<script src="/js/admin-db.js?v=20261230-103741"></script>
-<script src="/js/admin-cats.js?v=20261230-103741"></script>
-<script src="/js/admin-recent.js?v=20261230-103741"></script>
-<script src="/js/admin-deploys.js?v=20261230-103741"></script>
-<script src="/js/admin.js?v=20261230-103741"></script>
+<script src="/js/supabase-client.js?v=20261231-084754"></script>
+<script src="/js/i18n/en.js?v=20261231-084754"></script>
+<script src="/js/common.js?v=20261231-084754"></script>
+<script src="/js/auth.js?v=20261231-084754"></script>
+<script src="/js/guest.js?v=20261231-084754"></script>
+<script src="/js/notifications.js?v=20261231-084754"></script>
+<script src="/js/push.js?v=20261231-084754"></script>
+<script src="/js/color-engine.js?v=20261231-084754"></script>
+<script src="/js/matching.js?v=20261231-084754"></script>
+<script src="/js/admin-fruits.js?v=20261231-084754"></script>
+<script src="/js/admin-db.js?v=20261231-084754"></script>
+<script src="/js/admin-cats.js?v=20261231-084754"></script>
+<script src="/js/admin-recent.js?v=20261231-084754"></script>
+<script src="/js/admin-deploys.js?v=20261231-084754"></script>
+<script src="/js/admin.js?v=20261231-084754"></script>
 </body>
 </html>

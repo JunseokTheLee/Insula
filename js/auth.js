@@ -1334,7 +1334,9 @@ addEventListener('keydown', e => {
 });
 
 // ---------- visitor count (admin "Visitors" section) ----------
-// One visit per browser per Asia/Seoul day: a member when a session is
+// One visit per browser per Asia/Seoul day (the database then counts a member
+// once however many browsers tell of them, updates/0135_member_once.sql): a
+// member when a session is
 // present, a guest otherwise. Somebody counted as a guest who then signs in
 // is moved over to the members (p_was_guest, supabase/updates/
 // 0065_visit_once.sql) instead of being counted twice, and a member who
