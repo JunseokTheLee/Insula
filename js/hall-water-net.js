@@ -13,7 +13,7 @@
 //   line.go()        → bool   whoever has opened it begins now; false: nobody else is there yet
 //   line.say(messages)        what game.tell() gave: call it every frame, an empty list costs nothing. One call, one message to the others
 //   line.finish(report)       → Prize | null   after the game is over. Takes up to 22 s: the card is there before it. null: not known
-//   line.leave()              at any time, quietly: nothing of `on` is called for it
+//   line.leave()              at any time, quietly: nothing of `on` is called for it. What was said just before it still goes out: line.say(game.tell(true)) first
 //   line.players     [{ id, i }] who is still in, me too · line.phase '' | 'lobby' | 'play' | 'done' · line.online · line.sent (messages, to be counted) · line.dispose()
 //   on.lobby(lobby | null, why)   whenever it has changed, and every second. why, with null: 'begin' (on.begin comes right after) · 'alone' ·
 //                      'lost' my line, my page was hidden, or another tab of mine has gone in · 'failed'
@@ -48,7 +48,7 @@
                                        // HIDDEN: a hidden tab does not draw, so nobody there could be hit. NOBODY: my id is missing for a moment while my sign-in is renewed
   const DIAL = 8000, REDIAL = 1200;    // ms the channel may take to open; before it is tried anew
   const PER = 4, BURST = 3;            // messages a second; in a row
-  const MANY = 24, ONE = 6000, KEPT = 60;                          // words of the game in one message; letters of one of them (all the hits of a round are in the last ones); kept while the line is down
+  const MANY = 24, ONE = 400, KEPT = 60;                           // words of the game in one message; letters of one of them, js/hall-water-game.js keeps to it; kept while the line is down
   const WAIT = 2500, TURN = 800;       // ms after the lobby's time before somebody else begins it: whoever has opened it is gone. One after the other
   const TOGETHER = 2000;               // ms in which the call of whoever was faster than me has to arrive
   const ASK = [1200, 2500, 4000, 7000, 11000, 15500, 18000, 22000];            // ms after I have told: is it settled? (after 15 s it is, whoever is missing)
@@ -146,7 +146,7 @@
     function hangUp() { const it = r; r = null; clearInterval(clock); if (!it) return; clearTimeout(it.timer); it.dials++; if (it.ch) try { Promise.resolve(server.removeChannel(it.ch)).catch(() => {}); } catch (e) { /* gone already */ } }
     // Out of it without a word to anybody here, but for whoever has to know. keep: another tab of mine has my place now.
     function out(why, keep) {
-      const it = r; if (!it) return; const play = it.phase === 'play' || it.phase === 'done'; if (!keep) { send(it, 'x'); ask('leave', it.round); if (it.mine && !play && folk(it).length < 2) shout(it, 0); } hangUp();
+      const it = r; if (!it) return; const play = it.phase === 'play' || it.phase === 'done'; if (!keep) { flush(it, true); send(it, 'x'); ask('leave', it.round); if (it.mine && !play && folk(it).length < 2) shout(it, 0); } hangUp();
       if (!why) return; if (play) tell(on.lost); else tell(on.lobby, null, why);
     }
 
