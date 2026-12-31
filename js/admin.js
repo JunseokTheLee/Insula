@@ -1057,6 +1057,17 @@ async function showAdminFlow(days) {
   put('adminFlowPurse', purse.median == null ? '—' : adminNum(Math.round(purse.median))); put('adminFlowPurseSub', tr('adminFlowPurseAll', { most: adminNum(purse.most), sum: adminNum(purse.sum), people: adminNum(purse.people) }));
 }
 
+// ---------- the water fight among members, this month ----------
+// admin_water_stats() (supabase/updates/0139_water_fight.sql), one line under its site options. Nobody by name.
+async function loadAdminWater() {
+  const line = document.getElementById('adminWaterStats'); if (!line) return;
+  const { data, error } = await sb.rpc('admin_water_stats'), missing = !!error && isSchemaMismatchError(error);
+  if (error && !missing) console.error('admin_water_stats error:', error);
+  const most = Number(data && data.most) || 0, messages = Number(data && data.messages) || 0, part = most ? 100 * messages / most : 100;
+  line.textContent = data ? tr('adminWaterStats', { rounds: adminNum(data.rounds), players: adminNum(data.players), messages: adminNum(messages), most: adminNum(most), part: part > 0 && part < 1 ? part.toFixed(1) : Math.round(part), fruits: adminNum(data.fruits) }) : tr(missing ? 'adminWaterMissing' : 'adminWaterFailed');
+  line.hidden = false;
+}
+
 // ---------- what makes guests sign up (join_days) ----------
 // admin_join_stats(p_days) (supabase/updates/0090_guest_join.sql): one row per
 // invitation (js/guest.js says which there are), those that have brought in
@@ -1941,7 +1952,7 @@ const ADMIN_TAB_LOADERS = {
   design:    () => loadAdminSettings('adminDesignSettings', 'adminDesignUnavailable').then(initAdminDesign),
   app:       () => loadAdminSettings('adminAppSettings', 'adminAppUnavailable'),
   db:        () => (typeof loadAdminDb === 'function' ? loadAdminDb() : null), // admin-db.js
-  settings:  () => loadAdminSettings(),
+  settings:  () => Promise.all([loadAdminSettings(), loadAdminWater()]),
   log:       () => Promise.all([typeof showAdminDeploy === 'function' ? showAdminDeploy() : null /* admin-deploys.js */, loadAdminLog()]),
 };
 const ADMIN_DEFAULT_TAB = 'dashboard';
