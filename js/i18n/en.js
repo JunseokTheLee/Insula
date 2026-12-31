@@ -219,7 +219,7 @@ const T = {
   lotFirstFlower: 'Your first plant is a flower. Choose a spot that twinkles', lotHintFirst: 'Tap a twinkling spot to plant your first flower',
   lotMap: 'Village map', lotMapHome: 'My house', lotMapTap: 'Tap a plant of yours to walk up to it', lotMapEmpty: 'You have no plants in this village yet', lotMapLabel: '{title}, {count} of my plants',
   hallHintDoor: '{title} — walk in through the door', hallHintDoorIn: '{title} — somebody is in', hallHintSeat: 'Resting on the bench. Move to get up', hallHintSeatSnack: 'While you rest, you can have a snack', hallGarden: 'Our Garden', hallGardenN: 'Our Garden {n}', hallHintEating: 'Enjoying a snack', hallHintEatingTreat: 'Enjoying a snack. Something fun happens when you finish',
-  hallSoaked: "The picture's colors have soaked into you",
+  hallSoaked: "The picture's colors have soaked into you", hallFirstSteps: 'Stand before a picture and its colors soak in. Tap anywhere to lead the way',
   hallNeedSignIn: 'Sign in to leave flowers, eat snacks together and wave to other visitors',
   hallFlowerPlaced: 'You left a flower in front of the artwork', hallFlowerAlready: "You've already left a flower here", hallFlowerOwn: "You can't leave a flower for your own artwork",
   hallFlowerNear: 'Walk up to an artwork to leave a flower', hallFlowerFailed: "The flower couldn't be placed. Please try again in a moment",

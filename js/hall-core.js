@@ -77,6 +77,7 @@
 //   Hall.dance    hall-dance.js    dancing, alone or together: the beat, the steps, who dances with whom
 //   Hall.xmas     hall-xmas.js     the Christmas tree in the garden (used by hall-garden-land.js); Hall.christmas below: is it Christmas?
 //   Hall.guide    hall-guide.js    being shown around: one thing at a time, tried out, with a finger that points at it
+//   Hall.first    hall-first.js    the first steps of a guest who touches nothing: their doll strolls to a few pictures by itself
 //   Hall.garden…, Hall.plants      the garden everybody grows together: hall-garden-plan.js says who does what
 //   (nothing)     hall.js          boots the page and joins all of the above
 //

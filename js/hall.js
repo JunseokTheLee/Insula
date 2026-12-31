@@ -65,6 +65,7 @@
   let life = { on: false, isOpen: false, cat: null, load: async () => {}, enter() {}, leave() {}, tap: () => false, offer: () => 0, hint: () => null, chosen: null, by: null, called: '', unpick() {}, whom: () => null, bag() {}, resume() {}, update() {}, close() {} };
   const friends = () => !!H.catData && H.catData.has(settings);
   let guide = { on: false, start() {}, update() {}, told() {}, takes: () => false, newcomer() {} };       // until js/hall-guide.js has put it there
+  let first = { on: false, update() {}, led: () => false };       // the first steps of a guest who touches nothing (js/hall-first.js)
   let rooms = [], byId = new Map(), all = [], room = null;      // all: with those of artists I have blocked
   const WEAR = H.WEAR || ['head', 'face', 'neck'];
   let mine = { signedIn: false, ready: false, look: { colors: [], head: 'sprout', face: null, neck: null }, items: new Map(), flowers: 0 };
@@ -205,7 +206,7 @@
   // can is full, whether they would like to plant them (gardenFilled).
   const soaked = new Set(); let showAt = 0;
   function dyed(work) {
-    if (!guest() || garden.on) return; soaked.add(work.id);
+    if (!guest() || garden.on) return; soaked.add(work.id); if (first.led(work)) return;
     if ((soaked.size >= 3 || mine.look.colors.length >= 3 * PER_PICTURE) && !recall().asked.includes('look')) showAt = performance.now() + 1900;
   }
   function gardenFilled() { if (guest() && !recall().asked.includes('garden')) showAt = performance.now() + 2600; }
@@ -363,6 +364,10 @@
       sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || params.has('letters') || /^(atelier|village)/.test(params.get('room') || ''))),
       fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : soakFor > 0 ? clamp(soakFor / lookFor(), 0, 1) : 0),
       near: () => (!can.pet.hidden || life.strokes ? 'cat' : beside && !can.snack.hidden && !actors.me.seat ? 'share' : '') });
+    if (H.first) first = H.first.create({ world, actors, settings, stage: root, reduced, say, guest, blank, room: () => room, toArt: walkToArt, ...(guide.waits && { waits: () => guide.waits() }), stop: () => { bound = null; actors.stop(); },
+      sure: () => known, errand: () => returned || ['artwork', 'closet', 'letters', 'room'].some(k => params.has(k)), over: () => anyOpen() || arranging() || !$('hallAsk').hidden || !!document.querySelector('.modal-overlay.open'),
+      busy: () => moving || !root.classList.contains('ready') || root.classList.contains('failed') || document.hidden, story: () => guide.on, learning: () => !!guide.state && /^(do|good|leave)$/.test(guide.state.phase),
+      fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : 0), most: () => (garden.on ? garden.paint.need - 1 : 9) });       // (the last drop into the can is their own: it is what one is asked to sign in after)
     const toLane = () => { if (H.gardenHomes && atelier.villageOn) lane = H.gardenHomes.create({ world, actors, row: can.pet.parentElement, hide, walk, anyOpen, say, held: () => !!garden.pouring, ready: () => !guide.on && !eating && !moving, village: () => atelier.village(), net: () => net, member, pass: () => { if (guide.pass) guide.pass(); } }); };
     const none = village, lots = !!H.villageLife && atelier.on && !!H.gardenData && !!H.gardenData.hasLots && H.gardenData.hasLots(settings);
     if (lots) village = H.villageLife.create({ THREE, world, actors, sound, settings, reduced, mount, row: can.pet.parentElement, hide, sure, walk, anyOpen, cover, uncover, say, ask, member, garden: () => garden, net: () => net, held: () => !!garden.pouring, ready: () => !guide.on && !eating && !moving && !myYard.arranging, draft: () => myYard.draft, toSeat, closeShop: () => atelier.close(), fruits: n => { if (H.fruits && H.fruits.set) H.fruits.set(n); }, changed: () => joinRooms({ rooms, byId, all }) });
@@ -397,7 +402,7 @@
     await enter(roomOf(params) || rooms[0], { at: params.get('artwork'), first: true });
     if (root.classList.contains('failed')) return;
     root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true');
-    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, pads, guide, box, parcel, book, atelier, village, yard: myYard, treasure, stay, greet, get folk() { return folk; }, get hands() { return hands; }, feel, tray, dance, get jump() { return jump; }, get nose() { return nose; }, get mates() { return mates; }, get walks() { return walks; }, get life() { return life; }, get fetcher() { return fetcher; }, get pals() { return pals; }, get neighbours() { return neighbours; }, get workshop() { return workshop; }, get shops() { return shops; }, get favours() { return favours; }, talk, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
+    if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, pads, guide, first, box, parcel, book, atelier, village, yard: myYard, treasure, stay, greet, get folk() { return folk; }, get hands() { return hands; }, feel, tray, dance, get jump() { return jump; }, get nose() { return nose; }, get mates() { return mates; }, get walks() { return walks; }, get life() { return life; }, get fetcher() { return fetcher; }, get pals() { return pals; }, get neighbours() { return neighbours; }, get workshop() { return workshop; }, get shops() { return shops; }, get favours() { return favours; }, talk, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
     requestAnimationFrame(frame);
     if (params.has('closet')) openCloset();
     if (H.isLocal) Object.defineProperty(window.__hall, 'picnic', { get: () => picnic });
@@ -1264,7 +1269,7 @@
     if (magic) magic.update(!moving && !guide.on && !anyOpen());
     if (atelier.camera) atelier.camera(!moving && !guide.on && !anyOpen() && !arranging() && $('hallAsk').hidden, m.walking || m.path ? 'walk' : eating || m.hop || m.petting || garden.pouring ? 'busy' : null);
     if (feel) { feel.update(); tray.update({ on: !moving && !guide.on && !anyOpen() && !arranging() && $('hallAsk').hidden, near: toTell() != null, walking: m.walking, dance: dance.on }); }
-    if (seeker) seeker.update();
+    if (seeker) seeker.update(); first.update(dt);
     book.update(dt); treasure.update(dt); lane.update(dt); village.update(dt); activity.update(); stay.update(); talk.update(); if (!moving) favours.update(dt);
   }
   // Whether a door is before me as the camera sees it, not the one I have just come through.

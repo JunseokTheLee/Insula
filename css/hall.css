@@ -291,3 +291,5 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
   pointer-events:none;opacity:0;will-change:opacity;transition:opacity .25s linear;
 }
 .hall-unzoom.on{opacity:1;}
+/* The first steps of somebody new (js/hall-first.js): the line below is read while the card above is up as well. */
+.hall.guiding.leading .hall-hint{opacity:1;}
