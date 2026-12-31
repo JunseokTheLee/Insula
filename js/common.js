@@ -975,6 +975,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   hallGuideEnabled: true,
   // What this place is, in three cards for a guest who is here for the first time, and in the menu (js/hall-guide.js, THE STORY).
   hallStoryEnabled: true,
+  // A guest who is here for the first time and touches nothing: their doll strolls to a few pictures by itself (js/hall-first.js). Needs no SQL
+  hallFirstSteps: true,
   hallSoundDefault: true,
   hallMusicVolume: 60,
   hallWaveVolume: 25,

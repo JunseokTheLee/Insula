@@ -559,7 +559,7 @@
       if (me.hop || me.seat) return;
       const to = actors.lead && actors.lead(me, dt); if (to) { beside(me, to, dt); me.vx = me.ux; me.vz = me.uz; return; } me.pop = null;
       if (me.path) {
-        const to = me.path[0], dx = to.x - me.x, dz = to.z - me.z, d = Math.hypot(dx, dz), v = H.WALK * 1.1;
+        const to = me.path[0], dx = to.x - me.x, dz = to.z - me.z, d = Math.hypot(dx, dz), v = H.WALK * (me.path.pace || 1.1);       // (pace: js/hall-first.js)
         if (d <= v * dt + 0.01) { me.x = to.x; me.z = to.z; me.path.shift(); if (!me.path.length) arrive(); return; }
         me.vx = dx / d * v; me.vz = dz / d * v; me.x += me.vx * dt; me.z += me.vz * dt; return;
       }
