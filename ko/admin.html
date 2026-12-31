@@ -193,6 +193,7 @@
                 <tr data-flow="in welcome"><th scope="row">회원 첫 선물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="in atelier"><th scope="row">아뜰리에 첫 선물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="in sell"><th scope="row">가구 되팔기</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="in shopsell"><th scope="row">간식·꾸미기 아이템 팔기</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="in present"><th scope="row">다른 사람의 선물</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="in stay"><th scope="row">깜짝 선물 상자</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="in folk"><th scope="row">주민의 고마움</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
@@ -205,6 +206,7 @@
               <thead><tr><th scope="col">나간 곳</th><th scope="col" class="num">열매</th><th scope="col" class="num">회원</th></tr></thead>
               <tbody>
                 <tr data-flow="out buy"><th scope="row">아뜰리에·마당 가구</th><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
+                <tr data-flow="out shopbuy"><th scope="row">간식·꾸미기 아이템</th><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="out catwear"><th scope="row">고양이 옷</th><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="out workshop"><th scope="row">고양이 케이크 만들기</th><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
                 <tr data-flow="out lunch"><th scope="row">피크닉 도시락 만들기</th><td class="num" data-word="열매" data-n>0</td><td class="num" data-word="회원" data-people>0</td></tr>
@@ -912,6 +914,55 @@
               <div class="admin-setting admin-setting-range">
                 <label for="adminGardenPotsMax">한 사람이 <strong>화분에 담아 둘 수 있는 식물 수</strong>입니다. 줄여도 이미 담아 둔 식물은 그대로 있습니다. <em>(기본: 10개)</em></label>
                 <div class="admin-range"><input id="adminGardenPotsMax" type="range" min="1" max="50" step="1" data-setting="gardenPotsMax" disabled><output for="adminGardenPotsMax" data-setting-output="gardenPotsMax">10</output></div>
+              </div>
+            </div>
+
+            <div data-group="fruit" class="admin-option-card" id="adminShopsCard" hidden>
+              <h3><span class="hi hi-fruit" aria-hidden="true"></span>바닷가 상점</h3>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="shopsEnabled" disabled> <strong>바닷가 상점</strong> — 우리의 정원 첫 구역의 바닷가 양쪽에 소품 상점과 가구 상점이 섭니다. 소품 상점에서는 간식·고양이 간식·꾸미기 아이템을 그림열매로 사고팔고 고양이 옷을 사며, 가구 상점에서는 아뜰리에 가구와 마당 물건을 사고팝니다. 실제 돈은 쓰이지 않습니다. 선물받은 것, 크리스마스와 공방의 물건은 팔 수 없습니다. 손님은 구경만 할 수 있습니다. 우리의 정원과 그림열매가 켜져 있어야 합니다. 끄면 상점이 보이지 않을 뿐, 산 물건은 그대로 남습니다. <em>(기본: 끔 — DB 업데이트 <code>0136 shops</code> 가 적용되며 켜집니다)</em></label>
+                <label><input type="checkbox" data-setting="shopsOnly" disabled> <strong>상점에서만 사고팔기</strong> — 꾸미는 중에는 놓아 보고 장바구니에 담기만 하고, 사고파는 일은 상점에서 합니다. 끄면 예전처럼 꾸미는 자리에서도 바로 데려오고 열매로 바꿀 수 있습니다. <em>(기본: 끔 — 같은 업데이트가 적용되며 켜집니다)</em></label>
+              </div>
+              <p class="admin-help">아래 값은 모두 하나에 그림열매 몇 개인지입니다(0~1000). <strong>0이면 상점이 팔지 않거나 사 주지 않습니다.</strong> 사 주는 값을 크게 적어도 상점은 <strong>파는 값의 절반까지만</strong> 줍니다. 그래서 사고팔기를 되풀이해도 열매가 늘지 않습니다. 가구와 고양이 옷의 값은 정해져 있어 여기서 바꾸지 않습니다.</p>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopSnackBuy"><strong>간식</strong>을 파는 값: 특별 간식(쿠키·도넛·팝콘·솜사탕·아이스크림·레몬 소다)은 게임에서만 나오고 상점에서 팔지 않습니다. <em>(기본: 3개)</em></label>
+                <div class="admin-range"><input id="adminShopSnackBuy" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopSnackBuy" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopSnackSell"><strong>간식</strong>을 사 주는 값: 특별 간식도 이 값입니다. <em>(기본: 1개)</em></label>
+                <div class="admin-range"><input id="adminShopSnackSell" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopSnackSell" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopCatBuy"><strong>고양이 간식</strong>을 파는 값 <em>(기본: 4개)</em></label>
+                <div class="admin-range"><input id="adminShopCatBuy" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopCatBuy" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopCatSell"><strong>고양이 간식</strong>을 사 주는 값 <em>(기본: 1개)</em></label>
+                <div class="admin-range"><input id="adminShopCatSell" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopCatSell" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopWearBuy"><strong>꾸미기 아이템(기본)</strong>을 파는 값 <em>(기본: 12개)</em></label>
+                <div class="admin-range"><input id="adminShopWearBuy" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopWearBuy" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopWearSell"><strong>꾸미기 아이템(기본)</strong>을 사 주는 값 <em>(기본: 3개)</em></label>
+                <div class="admin-range"><input id="adminShopWearSell" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopWearSell" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopFineBuy"><strong>꾸미기 아이템(중간)</strong>을 파는 값: 방울 털모자, 요리사 모자처럼 조금 더 귀한 것입니다. <em>(기본: 24개)</em></label>
+                <div class="admin-range"><input id="adminShopFineBuy" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopFineBuy" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopFineSell"><strong>꾸미기 아이템(중간)</strong>을 사 주는 값 <em>(기본: 6개)</em></label>
+                <div class="admin-range"><input id="adminShopFineSell" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopFineSell" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopSpecialSell"><strong>꾸미기 아이템(특별)</strong>을 사 주는 값: 왕관, 마법사 모자처럼 게임에서만 나오는 것입니다. 상점에서는 팔지 않습니다. <em>(기본: 15개)</em></label>
+                <div class="admin-range"><input id="adminShopSpecialSell" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopSpecialSell" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopSellDaily">한 회원이 24시간 동안 소품을 <strong>팔아서 받을 수 있는 열매 수</strong>: 넘게 되는 물건은 그날 사 주지 않으며, 물건은 줄지 않습니다. 가장 비싸게 사 주는 값보다 작으면 그 물건은 언제나 팔 수 없습니다. 가구를 파는 것은 세지 않습니다. <em>(기본: 20개)</em></label>
+                <div class="admin-range"><input id="adminShopSellDaily" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopSellDaily" disabled></div>
               </div>
             </div>
 
