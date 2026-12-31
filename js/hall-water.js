@@ -10,7 +10,7 @@
 //   on                         a round is under way (its countdown, its end): nothing else in the hall begins by itself
 //   crowd                      the village's people are players now, or simply out of the way: js/hall.js hides them
 //   wants() · offer(left) -> 0 | 1     the button at the basket · tap(hit) -> bool     while a round is on it takes nearly every tap
-//   heard(id, act)             somebody opens one: { type: 'fight', … } · hint() · keep(above) · busy · isOpen, close()
+//   asks                       one of the two small cards before a round is there: no other word comes up in its place · heard(id, act)             somebody opens one: { type: 'water', do: 'open', … } · hint() · keep(above) · busy · isOpen, close()
 "use strict";
 (function (H) {
   const { heading } = H.util, P = H.waterPlan, G = H.gardenPlan;
@@ -44,13 +44,15 @@
     let shown = false;
     const wants = () => !round && !m.seat && !m.hop && near(P.BASKET.reach + (shown ? 0.3 : 0)) && !(line && line.lobby);
     function offer(left) { shown = left > 0 && wants(); return ui.offer(shown) ? 1 : shown ? 1 : 0; }
+    // (whoever has no cat with them is not told of one that helps)
+    const helps = () => { try { return !!aide && !!h.mates().mine; } catch (e) { return false; } };
     let asking = false;
     async function start() {
       if (round || asking || h.moving() || h.anyOpen() || !outdoors() || (line && line.lobby)) return; asking = true; const mark = turn;
       try {
         let how = 'folk'; h.cover();
         if (canMeet()) { how = await ui.pick(); if (!how || mark !== turn) return; }
-        const yes = await ui.card(rules, how); if (!yes || mark !== turn) return;
+        const yes = await ui.card({ ...rules, cat: helps() }, how); if (!yes || mark !== turn) return;
         h.uncover(); if (how === 'members') await open(); else await practice();
       } catch (e) { console.error('hall water error:', e); drop(); } finally { asking = false; h.uncover(); }
     }
@@ -220,7 +222,7 @@
     return {
       enter, leave, drop, update, wants, offer, tap, heard, start: () => practice(),
       hint: () => (round || (line && line.lobby) ? ui.hint() : null), keep: above => (shown && show.keep ? { ...show.keep, top: above } : null), close: () => ui.close(),
-      get on() { return !!round; }, get crowd() { return !!round; }, get busy() { return !!round || !!show.busy; }, get isOpen() { return !!ui.isOpen; },
+      get on() { return !!round; }, get crowd() { return !!round; }, get busy() { return !!round || !!show.busy; }, get asks() { return !!ui.asks; }, get isOpen() { return !!ui.isOpen; },
       get loft() { return round && outdoors() && !round.over ? 0.36 : 0; }, get game() { return round && round.game; }, show, ui, aide, line,
     };
   }

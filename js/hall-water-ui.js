@@ -10,6 +10,7 @@
 //   ui.behind(angle, color)            angle: 0 the way the camera looks, π / 2 to my right, π behind me. color: whose, or left out
 //   ui.lobby({ …, me })                me: my own place in TEAM: then it says which one I am. Left out: whoever has opened it is the first
 //   ui.update(null)                    nothing is known yet: leaves everything as it is
+//   ui.asks                            one of the two small cards before a round is there (invite, lobby): the class wtr-asks on the stage
 // 'me' is the id of the player I am.
 //
 // NOBODY HAS A NAME HERE BUT THE PEOPLE OF THE VILLAGE: members are the colours of their pistols, and whoever calls says which.
@@ -242,7 +243,7 @@
     { const row = make('div', 'wtr-go'); row.append(invSecs, button({ cls: 'h-btn small soft', text: tr('waterDecline') }, () => { invite(null); (h.onDecline || noop)(); }), button({ cls: 'h-btn small main', text: tr('waterJoin') }, () => { play_('pop', 0.8); invite(null); (h.onJoin || noop)(); })); inv.append(icon('squirt'), invText, row); inv.setAttribute('aria-label', tr('waterTitle')); invText.textContent = tr('waterInvite'); }
     const spots = Array.from({ length: MOST }, () => { const li = make('li'); lobList.append(li); return li; });
     { const row = make('div', 'wtr-go'); row.append(button({ cls: 'h-btn small soft', text: tr('waterStop') }, () => (h.onStop || noop)()), lobNow); lob.append(lobText, lobList, row); lob.setAttribute('aria-label', tr('waterTitle')); }
-    function up(n, on) { if (n.wtrOn === on) return false; if (!on && n.contains(document.activeElement)) { const c = document.getElementById('hallCanvas'); if (c) c.focus({ preventScroll: true }); } n.wtrOn = on; n.classList.toggle('on', on); n.inert = !on; return on; }
+    function up(n, on) { if (n.wtrOn === on) return false; if (!on && n.contains(document.activeElement)) { const c = document.getElementById('hallCanvas'); if (c) c.focus({ preventScroll: true }); } n.wtrOn = on; n.classList.toggle('on', on); n.inert = !on; stage.classList.toggle('wtr-asks', !!(inv.wtrOn || lob.wtrOn)); return on; }
     function invite(v) { const on = !!v && !playing && !open; if (on) text(invSecs, tr('waterLeft', { n: Math.max(0, Math.ceil(v.left)) })); if (up(inv, on)) { play_('pop', 0.7); tell(tr('waterInvite')); } }
     function lobby(v) {
       const on = !!v && !playing; if (on) {
@@ -257,7 +258,7 @@
 
     const ui = {
       offer, card, count, play, update, filled, behind, cat: catBrings, hit, over, pick, invite, lobby, hint,
-      get isOpen() { return !!open; }, close() { if (open) open.done(open.no); },
+      get asks() { return !!(inv.wtrOn || lob.wtrOn); }, get isOpen() { return !!open; }, close() { if (open) open.done(open.no); },
       get state() { return { playing, down, kind: open && open.kind, invite: !!inv.wtrOn, lobby: !!lob.wtrOn }; },       // for tests
     };
     return ui;

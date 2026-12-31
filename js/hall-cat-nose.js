@@ -100,7 +100,7 @@
     // ---------- it has learnt it ----------
     let since = 0; const told = () => { try { const l = JSON.parse(localStorage.getItem(TOLD)); return Array.isArray(l) ? l : []; } catch (e) { return []; } }; let knows = null; const who = () => (h.member() && actors.selfId) || null;
     function news(dt) {
-      if (!who() || knows === who() || !can(cat(), settings)) return; if (!h.quiet() || h.anyOpen() || document.hidden || h.life().waiting) { since = 0; return; }
+      if (!who() || knows === who() || !can(cat(), settings)) return; if (!h.quiet() || h.anyOpen() || h.arranging() || document.hidden || h.life().waiting) { since = 0; return; }
       if ((since += dt) < 6) return; knows = who(); const l = told(); if (l.includes(knows)) return;
       try { localStorage.setItem(TOLD, JSON.stringify([...l, knows].slice(-20))); } catch (e) { /* private mode: once a visit */ }
       say(tr('catNoseNow', { name: h.life().called }), 7); voice('trill');
