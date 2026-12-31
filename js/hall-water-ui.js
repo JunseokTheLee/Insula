@@ -143,8 +143,8 @@
     // On the edge of the screen, where the line from my doll that way leaves it. The upper edge begins below the players, and in the lower corners are the thumbs.
     function behind(angle, color) {
       if (!playing || !Number.isFinite(angle)) return; const p = pips.find(k => !k.el.classList.contains('on')) || pips[0], W = stage.clientWidth, h2 = stage.clientHeight, up = Math.min(150, h2 * 0.3), x = Math.sin(angle), y = -Math.cos(angle);
-      const w = W / 2 - 26, t = y < 0 ? h2 / 2 - up : h2 / 2 - (W <= 760 && h2 > 480 ? 30 : 92), k = Math.min(Math.abs(x) > 1e-3 ? w / Math.abs(x) : 1e9, Math.abs(y) > 1e-3 ? t / Math.abs(y) : 1e9);
-      let px = x * k, py = y * k; if (Math.abs(px) > W / 2 - 190 && py > h2 / 2 - 170) { py = h2 / 2 - 170; px = Math.sign(px) * w; }
+      const w = W / 2 - 26, t = y < 0 ? h2 / 2 - up : h2 / 2 - (W > 760 && h2 > 480 ? 92 : 30), k = Math.min(Math.abs(x) > 1e-3 ? w / Math.abs(x) : 1e9, Math.abs(y) > 1e-3 ? t / Math.abs(y) : 1e9);
+      let px = x * k, py = y * k; if (Math.abs(px) > W / 2 - 190 && py > h2 / 2 - 170) { if (h2 > 480) { py = h2 / 2 - 170; px = Math.sign(px) * w; } else { py = t; px = Math.sign(px) * (W / 2 - 190); } }      // (above the thumb; on a low screen beside it)
       p.el.style.transform = `translate3d(${(W / 2 + px).toFixed(1)}px,${(h2 / 2 + py).toFixed(1)}px,0) rotate(${angle.toFixed(3)}rad)`; paint(p.el, colour(color || '#ff9b82'));
       p.el.classList.add('on'); clearTimeout(p.timer); p.timer = setTimeout(() => p.el.classList.remove('on'), AHEAD);
     }
