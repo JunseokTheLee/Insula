@@ -1361,9 +1361,18 @@ function visitMark(day) {
 function saveVisitMark(mark) {
   try { localStorage.setItem('weavoVisit', JSON.stringify(mark)); } catch (e) { /* private mode: at most one call per page instead */ }
 }
+// Programs that open pages: nothing is kept from them, they are only never
+// counted. Not all of them say "bot": Google Ads looks at the pages its ads lead
+// to with "pageburst", which runs the page like a browser does
+// (developers.google.com/search/docs/crawling-indexing/google-special-case-crawlers).
+// "compatible;" is how programs put their name in; no browser of today has it.
+// js/hall-steps.js and js/portfolio.js use this one; functions/app.js, whose page
+// does not load this file, has the same words in a line of its own.
+const PROGRAMS = /bot|crawl|spider|slurp|headless|lighthouse|pageburst|google-|-google|googleother|google web preview|compatible;/i;
+const byProgram = () => !!navigator.webdriver || PROGRAMS.test(navigator.userAgent);
 async function recordVisitOnce() {
   try {
-    if (navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse/i.test(navigator.userAgent)) return;
+    if (byProgram()) return;
     const kind = me.id ? 'member' : 'guest';
     if (visitKindsTried.has(kind) || visitKindsTried.has('member')) return;
     visitKindsTried.add(kind);
@@ -1407,7 +1416,7 @@ async function recordPlacesOnce() {
   };
   const save = mark => { placesKept = mark; try { localStorage.setItem(KEY, JSON.stringify(mark)); } catch (e) { /* private mode: at most one call per page instead */ } };
   try {
-    if (navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse/i.test(ua)) return;
+    if (byProgram()) return;
     const kind = me.id ? 'member' : 'guest';
     if (placeKindsTried.has(kind) || placeKindsTried.has('member')) return;
     placeKindsTried.add(kind);
@@ -1447,7 +1456,7 @@ function byHand(e) { return e.isTrusted && (e.type !== 'keydown' || !(e.ctrlKey 
 const memberStay = (() => {
   const EVERY = 60000, REST = 600000, OVER = 1800000, GUEST = 'weavoGuestVisit', UA = navigator.userAgent;
   let kind = '', token = '', timer = 0, told = false, kept = null;
-  const bot = navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse/i.test(UA);
+  const bot = byProgram();
   const restKey = () => (kind === 'guest' ? 'weavoStayRestGuest' : 'weavoStayRest'), resting = {};
   function restUntil() {
     let at = resting[kind] || 0;

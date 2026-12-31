@@ -1,7 +1,7 @@
 // Hall.steps — how far guests get in the exhibition hall (2026-12-31;
 // supabase/updates/0138_hall_steps.sql, shown on /{lang}/admin's dashboard),
 // and one word to the Google tag about a visit that was a good one.
-// Needs supabase-client.js and auth.js (me, authReady, byHand, visitMark).
+// Needs supabase-client.js and auth.js (me, authReady, byHand, byProgram, visitMark).
 // Loaded right after those and long before the hall's other files: whoever
 // leaves while the hall is still loading is to be counted, too.
 //
@@ -43,7 +43,7 @@ window.Hall = window.Hall || {};
   const MAIN = ['open', 'ready', 'touch', 'walk', 'colour', 'stay30', 'stay60'];
   const KEY = 'weavo.hall.steps', OVER = 1800000, MOST = 3, PRESSED = 1500;      // ms after a press in which a walk is still its doing
   const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname), UA = navigator.userAgent, sent = [];
-  const bot = navigator.webdriver || /bot|crawl|spider|slurp|headless|lighthouse/i.test(UA);
+  const bot = typeof byProgram === 'function' ? byProgram() : !!navigator.webdriver;
   const device = /Mobi|Android|iPhone|iPad|iPod|WeavoApp/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1) ? 'phone' : 'pc';
 
   // The visit: { at, done: [names], told: how many of them have been sent, asked: requests so far, secs, good: hall_stay is out, off: not counted }
