@@ -1703,7 +1703,7 @@
     // ==================== the camera ====================
     // It turns round a point just above my doll. `want` is the distance asked for, `goal` and `tilt` the angles it is
     // gliding to (`told`: because the page asked for it), `face` the way the seat faces that I am on or have just left.
-    const rig = { x: 0, z: 0, yaw: 0, pitch: 0.12, dist: 4.5, want: 4.5, max: 14, goal: null, tilt: 0, glide: 0, pace: 4.4, told: false, rising: false, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, face: 0, pet: 0, cat: null, up: 0, rises: false, loft: 0, dwell: 0, duo: 0, mate: null, before: null, close: null, k: 0, cy: 0, cp: 0, fresh: false, greet: false, me: null, saved: null, look: null, over: null, lk: 0, ly: 0, lp: 0, lz: 1 };
+    const rig = { x: 0, z: 0, yaw: 0, pitch: 0.12, dist: 4.5, want: 4.5, max: 14, goal: null, tilt: 0, glide: 0, pace: 4.4, told: false, rising: false, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, face: 0, pet: 0, cat: null, up: 0, rises: false, loft: 0, high: 1, dwell: 0, duo: 0, mate: null, before: null, close: null, k: 0, cy: 0, cp: 0, fresh: false, greet: false, me: null, saved: null, look: null, over: null, lk: 0, ly: 0, lp: 0, lz: 1 };
     // From this far on, drawing back begins to show the whole room; and how steeply one looks down at the doll.
     const wideFrom = b => (p && p.level ? b.dist * 1.1 : 6.6), tilt = b => (p && p.land && p.land.tilt) || b.pitch;
     const SIT = { turn: 2.5, near: 0.78, pitch: 0.075 };           // turned this far from the way the seat faces
@@ -1818,8 +1818,8 @@
       // Drawing back shows more and more of the room, from higher up, until it is all there.
       const from = wideFrom(b), wide = smooth((rig.dist - from) / Math.max(1, rig.max - from)), seat = rig.seat;
       // In a water fight a little from above, or my own head hides whoever I am at (js/hall-water.js).
-      rig.loft = reduced ? me.loft || 0 : ease(rig.loft, me.loft || 0, 0.6, dt); if (rig.loft < 0.004 && !me.loft) rig.loft = 0;
-      let yaw = rig.yaw, pitch = lerp(Math.max(rig.pitch, Math.min(rig.pitch + 0.3, rig.loft)), Math.max(rig.pitch, OVER), wide), dist = rig.dist * lerp(1, SIT.near, seat), x = lerp(rig.x, 0, wide), z = lerp(rig.z, 0, wide);
+      rig.loft = reduced ? me.loft || 0 : ease(rig.loft, me.loft || 0, 0.6, dt); if (rig.loft < 0.004 && !me.loft) rig.loft = 0; if (me.loft) rig.high = me.loft;
+      let yaw = rig.yaw, pitch = lerp(rig.pitch + clamp(rig.high - rig.pitch, 0, 0.3) * Math.min(1, rig.loft / rig.high), Math.max(rig.pitch, OVER), wide), dist = rig.dist * lerp(1, SIT.near, seat), x = lerp(rig.x, 0, wide), z = lerp(rig.z, 0, wide);
       let y = lerp(lerp(lerp(b.y, b.sit, seat), lerp(0.85, b.sit, seat), smooth((pitch - 0.16) / 0.85)), 0.7, wide), ox = 0, oy = 0;
       if (rig.pet && rig.cat) { const q = rig.pet * (1 - wide); dist *= lerp(1, PETTING.near, q); y = lerp(y, Math.min(y, PETTING.y), q); x += (rig.cat.x - x) * 0.4 * q; z += (rig.cat.z - z) * 0.4 * q; }
       if (rig.duo && rig.mate) {
