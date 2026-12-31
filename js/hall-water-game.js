@@ -12,6 +12,7 @@
 //                messages, since 'me' is somebody else on every screen · late: seconds since the others have begun (the three of COUNT are in it) · palettes: [[colour, …], …]
 //                colours of artworks, for what the village brings out of the hall; a few are in here
 //      wants(work, room), fill(work, colors, room)      room: all the works that hang where this one does; once every one of them is used they may all be used again
+//      auto: true      I am played like one of the village: a rival who is only there on this computer. update(dt) without me, then players[0] says where it is; tell and heard as ever
 //      report(id)      id: the database's word for me, instead of 'me'
 //
 // WHO IS HIT   among the village: decided here, for everybody. Among members everybody decides about themselves, and writes it down: a list of hits, each with who shot
@@ -43,7 +44,7 @@
   const whole = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi ? v : null;
   const cut = v => Math.round(v * 100) / 100;
 
-  function create({ rules, land, rng, players: who, late = 0, palettes }) {
+  function create({ rules, land, rng, players: who, late = 0, palettes, auto }) {
     const pick = l => l[Math.min(l.length - 1, Math.floor(rng() * l.length))], between = (a, b) => a + (b - a) * rng(), bell = () => (rng() + rng() + rng() - 1.5) / 0.75;
     const art = (palettes || []).map(l => tidy(l)).filter(l => l.length), pictures = art.length ? art : PALETTES, lv = LEVEL[rules.level] || LEVEL[2];
     let clock = clamp(Number(late) || 0, 0, P.COUNT + rules.seconds) - P.COUNT;        // seconds of play; below nought it is still being counted
@@ -59,13 +60,13 @@
       const a = { id: q.id, folk: !!q.folk, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, here: !q.remote, shots: rules.tank, hits: 0, got: 0, slow: 0, shield: 0, safe: false, colors: [], doing: 'idle' };
       const color = n !== null && (q.remote || online(who)) ? P.TEAM[n] : P.COLOR[q.id] || P.TEAM[0];
       own.set(a, { i: n, remote: !!q.remote, color, tank: [], gap: 0, count: 0, sent: new Map(), log: [], left: false, out: 0, wait: 0, target: null, path: null, pathAt: 0, mood: 0, side: 1, ring: 3.6, dodge: null, held: 0, heldAt: null, turn: 0, away: 0,
-        sx: 0, sz: 0, news: 99, first: true, heard: 6, warned: 0, down: 0, mercy: 0, skew: 99 });
+        sx: 0, sz: 0, news: 99, first: true, heard: 40, warned: 0, down: 0, mercy: 0, skew: 99 });
       if (!q.remote) { load(a, rules.tank, [color]); } else { a.colors = [color]; }
       players.push(a); ids.set(a.id, a); if (n !== null) team.set(n, a); return true;
     }
     const online = l => l.some(q => q && q.remote);
     for (const q of who) if (!q.folk || !online(who)) join(q);
-    const me = players[0], mine = own.get(me), folk = players.filter(p => p.folk), members = online(who);
+    const me = players[0], mine = own.get(me), folk = players.filter(p => p.folk || (auto && p === me)), members = online(who);
     const mate = p => own.get(p).remote, plays = p => p.here && !own.get(p).left;
     const open = p => plays(p) && !p.safe;                                             // can be hit, but for the shield
 
@@ -122,7 +123,7 @@
       const dx = s ? s.x - s.fx : p.x - by.x, dz = s ? s.z - s.fz : p.z - by.z, d = Math.hypot(dx, dz) || 1, colors = s ? s.colors.slice() : [own.get(by).color];
       queue.push({ type: 'hit', by: by.id, on: p.id, color: colors[0], colors, x, z, dx: dx / d, dz: dz / d });
       own.get(p).down++; own.get(by).down = 0; if (p === me) run = 0; else if (by === me) best = Math.max(best, ++run);
-      if (p.folk) { const o = own.get(p); o.dodge = null; o.wait = Math.max(o.wait, 0.5); if (rng() < 0.4) o.target = null; }
+      if (folk.includes(p)) { const o = own.get(p); o.dodge = null; o.wait = Math.max(o.wait, 0.5); if (rng() < 0.4) o.target = null; }
     }
 
     // ---- among members: the lists ----
@@ -143,7 +144,7 @@
 
     // ==================== what is said to one another ====================
     let quiet = 99, moved = false, again = 0, was = null, sure = 0, spare = 0, lists = 0, listAt = -99, there = null;
-    // Asked for every frame. One message at the most, with everything in it that is to be said. all: I am leaving, and say the whole list once more.
+    // Asked for every frame. All that is to be said just now, to be sent as one. all: I am leaving, and say the whole list once more.
     function tell(leaving) {
       if (!members || phase === 'count') return [];
       const moves = me.here && Math.hypot(me.vx, me.vz) > 0.1, ended = left <= 0;
@@ -156,12 +157,14 @@
       const all = !!leaving || (ended && lists < 4 && clock - listAt > TOLD); if (all) { say = true; lists++; listAt = clock; }
       if (!say) return [];
       if (sure > 0) sure--; was = me.here; moved = moves; quiet = 0; spare = Math.max(-1, spare - 1); there = { x: me.x, z: me.z, vx: me.vx, vz: me.vz };
-      const m = { t: cut(clock), p: [cut(me.x), cut(me.z), cut(me.vx), cut(me.vz), cut(me.yaw), me.here ? 1 : 0], n: mine.count, a: mine.tank.length };
+      const m = { t: cut(clock), p: [cut(me.x), cut(me.z), cut(me.vx), cut(me.vz), cut(turnTo(me.yaw, 0)), me.here ? 1 : 0], n: mine.count, a: mine.tank.length };
       const shots = [...mine.sent.values()].filter(s => s.told < OFTEN && clock - s.at < 1.5).slice(-4);
-      if (shots.length) m.s = shots.map(s => { s.told++; return [s.n, cut(s.fx), cut(s.fz), cut(s.x), cut(s.z), s.for, cut(s.at), s.colors.map(c => c.slice(1)).join(' ')]; });
+      const said = shots.map(s => { s.told++; return [s.n, cut(s.fx), cut(s.fz), cut(s.x), cut(s.z), s.for, cut(s.at), s.colors.map(c => c.slice(1)).join(' ')]; });
+      // The line takes no message longer than 400 letters, but several at once for the price of one (js/hall-water-net.js): two shots or nine hits to each.
+      const out = [m]; said.forEach((s, j) => { if (j && j % 2 === 0) out.push({ t: m.t, n: m.n }); (out[out.length - 1].s ??= []).push(s); });
       let from = all ? 0 : mine.log.findIndex(e => e.told < OFTEN);
-      if (from >= 0 && mine.log.length) { m.k = from; m.h = mine.log.slice(from).map(e => { e.told++; return [e.by, e.n, cut(e.t), cut(e.x), cut(e.z)]; }); }
-      return [m];
+      if (from >= 0) for (; from < mine.log.length; from += 9) out.push({ t: m.t, n: m.n, k: from, h: mine.log.slice(from, from + 9).map(e => { e.told++; return [e.by, e.n, cut(e.t), cut(e.x), cut(e.z)]; }) });
+      return out;
     }
     // How long ago that was. Our clocks were not set going at the same moment: what the quickest of their messages took is taken for HOP seconds on the way, all else for the clocks.
     const HOP = 0.06, since = (o, t) => clock - t - (o.skew < 99 ? o.skew : 0) + HOP;
@@ -211,7 +214,7 @@
     function gone(id) { const p = ids.get(id); if (!p || !mate(p)) return; const o = own.get(p); if (p.here && !o.left) queue.push({ type: 'off', id }); o.left = true; p.here = false; p.vx = p.vz = 0; o.first = false; p.doing = 'off'; }
     // Led on by what they said last, and brought back softly.
     function follow(p, dt) {
-      const o = own.get(p); o.news += dt; o.heard = Math.min(12, o.heard + dt * 12); if (!p.here) { p.vx = p.vz = 0; return; }
+      const o = own.get(p); o.news += dt; o.heard = Math.min(60, o.heard + dt * 30); if (!p.here) { p.vx = p.vz = 0; return; }
       if (o.news > LOST) o.svx = o.svz = 0;
       o.sx += o.svx * dt; o.sz += o.svz * dt; const gx = o.sx - p.x, gz = o.sz - p.z, d = Math.hypot(gx, gz);
       let vx = o.svx + gx * 5, vz = o.svz + gz * 5; const v = Math.hypot(vx, vz), most = H.RUN * 1.4 + Math.max(0, d - 1) * 2.5; if (v > most) { vx *= most / v; vz *= most / v; }
@@ -226,7 +229,7 @@
     const free = (x, z, but, r) => players.every(q => q === but || !q.here || Math.hypot(q.x - x, q.z - z) >= r);
     // At the beginning they stand round the basket, each on their own side.
     function setOut() {
-      const b = P.BASKET.stand, turn = rng() * TAU;
+      const b = P.BASKET.stand, turn = auto && mine.i !== null ? mine.i * TAU / 6 : rng() * TAU;       // (rivals do not see one another yet)
       folk.forEach((p, i) => {
         let at = null; for (let k = 0; k < 160 && !at; k++) { const a = turn + i * TAU / folk.length + (k % 9 - 4) * 0.14, r = 3.4 + Math.floor(k / 9) * 0.35, x = b.x + Math.cos(a) * r, z = b.z + Math.sin(a) * r; if (calm(x, z) && free(x, z, p, 1.2) && land.way({ x, z }, b)) at = { x, z }; }
         at = at || { x: b.x + 1 + i, z: b.z }; p.x = at.x; p.z = at.z; p.yaw = heading(p.x, p.z, b.x, b.z);
@@ -308,10 +311,11 @@
       if (phase === 'count') { const n = Math.ceil(-clock - 1e-6); if (n < said && n > 0) { said = n; queue.push({ type: 'count', n }); } if (clock >= 0) { phase = 'play'; queue.push({ type: 'start' }); } }
       left = clamp(rules.seconds - clock, 0, rules.seconds);
       if (phase === 'play' && !last && left <= 10) { last = true; queue.push({ type: 'last' }); }
-      if (my) { me.x = my.x; me.z = my.z; me.yaw = my.yaw; me.vx = my.vx; me.vz = my.vz; if (members) { trail.push({ x: me.x, z: me.z, at: clock }); if (trail.length > 12) trail.shift(); } if (me.here !== my.here) { trail.length = 0; me.here = my.here; me.doing = my.here ? 'back' : 'off'; } }
+      if (my && !auto) { me.x = my.x; me.z = my.z; me.yaw = my.yaw; me.vx = my.vx; me.vz = my.vz; if (me.here !== my.here) { trail.length = 0; me.here = my.here; me.doing = my.here ? 'back' : 'off'; } }
+      if (members) { trail.push({ x: me.x, z: me.z, at: clock }); if (trail.length > 12) trail.shift(); }
       for (const p of players) {
         const o = own.get(p); p.slow = Math.max(0, p.slow - dt); p.shield = Math.max(0, p.shield - dt); o.mercy = p.shield > 0 ? MERCY + clamp((o.down - 2) * 0.7, 0, KIND) : Math.max(0, o.mercy - dt); o.gap = Math.max(0, o.gap - dt);
-        if (o.remote) follow(p, dt); else if (p.folk) live(p, dt);
+        if (o.remote) follow(p, dt); else if (folk.includes(p)) live(p, dt);
         p.safe = p.here && P.safe(p.x, p.z); o.out = open(p) ? o.out + dt : 0;
       }
       if (phase !== 'play') return;
@@ -354,7 +358,7 @@
     }
     const report = id => Object.fromEntries(players.map(p => [p === me && id != null ? id : p.id, { hits: p.hits, got: p.got }]));
 
-    setOut(); { const b = P.BASKET.stand; me.x = b.x; me.z = b.z; }
+    setOut(); if (!auto) { const b = P.BASKET.stand; me.x = b.x; me.z = b.z; }
     return {
       update, aim, fire, wants, fill, give, result, report, tell, heard, gone, join, players,
       get phase() { return phase; }, get left() { return left; }, get events() { return events; }, get mult() { return me.slow > 0 ? P.SLOW.speed : 1; },
