@@ -84,7 +84,7 @@
 //                                It keeps clear of doors it is not meant for
 //   world.pick(clientX, clientY) { kind: 'art', art } | { kind: 'seat', seat } | { kind: 'door', door }
 //                                | { kind: 'floor', x, z } | { kind: 'cat', cat } | { kind: 'plant', plant }
-//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'workshop', x, z } | { kind: 'shop', shop: 'goods' | 'furniture', x, z } | { kind: 'post', post } | { kind: 'sign', sign } | { kind: 'home', home } | { kind: 'lot', lot, x, z } | { kind: 'letter' } | null
+//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'workshop', x, z } | { kind: 'shop', shop: 'goods' | 'furniture', x, z } | { kind: 'post', post } | { kind: 'basket' } (world.basket: { x, z, r } of the water pistols, or null: js/hall-water.js) | { kind: 'sign', sign } | { kind: 'home', home } | { kind: 'lot', lot, x, z } | { kind: 'letter' } | null
 //   world.plants = null          the garden's Hall.plants, while one is in it: what else a tap may hit
 //   world.setPlants([Plant])     what stands in this zone of the garden: from now on one walks round it, and a grown
 //                                big tree has its bench (more places in world.seats) and its sign. Returns { x, z },
@@ -1916,6 +1916,7 @@
       if (p.land && p.land.stalls) for (const k of p.land.stalls) if (k.model && k.away < 0.5) stall(k.place, H.shopsPlan.TALL, { kind: 'shop', shop: k.kind });
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
       if (world.post) { const k = world.post, t = box(k.x - 0.48, 0, k.z - 0.48, k.x + 0.48, H.atelierSign.TALL, k.z + 0.48); if (t >= 0) take(t, { kind: 'post', post: k }); }
+      if (world.basket) { const k = world.basket, t = box(k.x - k.r - 0.06, 0, k.z - k.r - 0.06, k.x + k.r + 0.06, 0.75, k.z + k.r + 0.06); if (t >= 0) take(t, { kind: 'basket', x: k.x, z: k.z }); }
       if (world.sign && !veiled('sign')) { const k = world.sign, t = box(k.x - 0.8, 0, k.z - 0.45, k.x + 0.8, 1.7, k.z + 0.45); if (t >= 0) take(t, { kind: 'sign', sign: k }); }      // (all of the board, the little houses on it, and a finger's breadth)
       if (world.letter) { const k = world.letter, t = box(k.x - k.w / 2, 0, k.z - k.d / 2, k.x + k.w / 2, k.h, k.z + k.d / 2); if (t >= 0) take(t, { kind: 'letter', x: k.x, z: k.z }); }
       // A pad of the garden: its flat top, and the toy behind it.
