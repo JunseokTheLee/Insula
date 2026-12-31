@@ -7,6 +7,7 @@
 //   guide.on              it has the floor: asking, teaching, or about to ask. Cards that come by themselves
 //                         (signing in, the welcome present, the garden's first word) wait until it is false
 //   guide.pass()          I am after something else: "shall we?" steps aside, and is asked again at the next visit
+//   guide.story()         what this place is, in three cards (below): the menu's "about Weavo". null: switched off
 //   guide.start(kind)     'hall' | 'garden': that part from the beginning (the menu's "again"); walks into the
 //                         room it belongs to
 //   guide.update(dt)      every frame, also while the large view covers the hall
@@ -21,7 +22,7 @@
 //   sure() it is known who I am · blank() nothing is known of me: no colours, things, plants, pictures seen
 //   errand(kind) I have come for something in particular · guest() · near() 'cat' | 'share' | '' the buttons that are up
 //   fresh(art) it has colours for me · soaking() 0..1 how far they are · canView(work) a guest may see it large
-//   walk toArt openArt toSeat goTo   what a tap would have done
+//   walk toArt openArt toSeat goTo   what a tap would have done · among() I am in a room where many artists hang (a main room)
 //
 // WHO IS ASKED. "Shall we?" comes up by itself once: in the hall for somebody
 // of whom nothing is known yet, in the garden for somebody without a plant.
@@ -30,6 +31,21 @@
 // visit; "never again" also ends the garden's part and the short words about
 // the cat and about sharing a snack. All of it is remembered in this browser
 // only (localStorage), nothing is asked of the database.
+//
+// THE STORY (2026-12-31). Most people come from an advertisement straight into
+// the hall and cannot know what it is. A guest of whom this browser knows
+// nothing gets three cards instead of "shall we?": real artists' pictures; with
+// and without disabilities, side by side; what the colours are for. The last
+// one asks what "shall we?" asks. Once: whoever has seen the first card never
+// gets it by itself again, answered or not. Members only from the menu.
+// Meanwhile the camera goes round to what is spoken of. It looks at many
+// pictures together, wherever most of them hang: NEVER at one because of who
+// has made it, and nothing on the screen points at an artist or a picture
+// there. It stops at once when the visitor walks or turns it, and does not
+// begin while they walk or sit, or if they want less motion. It is told in the
+// main rooms only: in the room of one artist the second card would seem to be
+// about that one. No card goes on by itself; one that nobody touches for a
+// long time steps aside.
 //
 // NOTHING GETS STUCK. A step that cannot be done here (no picture gives
 // colours, no bench is free, a guest has seen their number of pictures) is
@@ -45,15 +61,16 @@
   const P = H.gardenPlan, { forward, heading, turnTo } = H.util;
   H.guide = { create };
 
-  const NOTE = 'weavo.hall.guide';                     // { hall, garden: 'later' | 'known' | 'done', never, tips: [] }
+  const NOTE = 'weavo.hall.guide';                     // { hall, garden: 'later' | 'known' | 'done', never, tips: [], story: true once the story has begun by itself }
   const PARTS = { hall: ['walk', 'look', 'color', 'view', 'sit', 'flower', 'closet', 'menu'], garden: ['plant', 'can', 'sow', 'find', 'pads'] };
-  const STUCK = 20, GOOD = 1.5, ASIDE = 4, ENDED = 8, IGNORED = 30, TIP = 8;         // seconds
+  const STUCK = 20, GOOD = 1.5, ASIDE = 4, ENDED = 8, IGNORED = 30, TIP = 8, UNREAD = 90;         // seconds
+  const SLOW = 1.5;                                    // the pace of the story's camera (world.turnTo)
   const SWAP = 150;                                    // ms, as in css/hall-guide.css
 
   function create(h) {
     const { make, icon, button } = H.ui, { world, actors, sound, settings, stage, viewer, garden, pads } = h, me = actors.me, THREE = h.THREE;
     const keys = matchMedia('(hover: hover) and (pointer: fine)').matches, way = key => tr(key + (keys ? 'Keys' : 'Touch'));
-    const off = settings.hallGuideEnabled === false;
+    const off = settings.hallGuideEnabled === false, tells = settings.hallStoryEnabled !== false, among = h.among || (() => true);       // (an older js/hall.js, for the minutes after a new version)
 
     // ---------- what is remembered ----------
     let notes = {};
@@ -72,17 +89,18 @@
     // [W] in a sentence is a key on the keyboard.
     function write(words) { text.textContent = ''; for (const bit of words.split(/(\[[^\]]+\])/)) if (bit) text.append(/^\[.+\]$/.test(bit) ? make('kbd', '', bit.slice(1, -1)) : bit); }
     let up = false, sign = '', swapping = 0, swapped = 0, spoken = '';
-    const press = (cls, key, go) => button({ cls: `h-btn small ${cls}`, text: tr(key) }, e => {
+    // go: what it does, or the address it leads to.
+    const press = (cls, key, go) => (typeof go === 'string' ? Object.assign(make('a', `h-btn small ${cls}`, tr(key)), { href: go }) : button({ cls: `h-btn small ${cls}`, text: tr(key) }, e => {
       if (e.detail && performance.now() - swapped < 350) return;        // meant for the button that stood here a moment ago
       sound.play('pop', 0.7); go();
-    });
-    // What is on it: { place, icon, tone, text, count, left, go: [[class, words, what it does], …] }
+    }));
+    // What is on it: { name, place, icon, tone, text, count, left, go: [[class, words, what it does], …] }
     function put(v) {
       const now = v ? [v.place, v.icon, v.text, v.count, v.left && v.left[1], ...v.go.map(g => g[1])].join('|') : '';
       if (now === sign) return; sign = now; clearTimeout(swapping);
       if (!v) { show(false); return; }
       const fill = () => {
-        const held = card.contains(document.activeElement); swapped = performance.now(); card.dataset.place = v.place; card.dataset.tone = v.tone;
+        const held = card.contains(document.activeElement); swapped = performance.now(); card.dataset.place = v.place; card.dataset.tone = v.tone; card.dataset.name = v.name || ''; card.setAttribute('aria-label', tr(v.name || 'hallGuideName'));
         pic.replaceChildren(icon(v.icon)); write(v.text); row.replaceChildren();
         if (v.count) row.append(make('span', 'hallt-count', v.count));
         if (v.left) row.append(press('hallt-quiet', v.left[1], v.left[2]));
@@ -230,11 +248,11 @@
     // ---------- the course of it ----------
     let phase = '', run = null, clock = 0, aside = null, tip = null, tipRest = 0;      // clock: seconds the present card has been read
     // The ateliers' village is neither: nothing is taught there, and what has been begun waits.
-    const placeOf = () => (garden.village ? 'village' : garden.zone ? 'garden' : 'hall'), away = () => !!run && run.kind !== placeOf();
+    const placeOf = () => (garden.village ? 'village' : garden.zone ? 'garden' : 'hall'), away = () => !!run && (run.kind !== placeOf() || (phase === 'story' && !among()));
     const teaching = () => !!run && !away();
 
     function start(kind) {
-      if (off) return; settled[kind] = true; wanting = ''; tip = null; aside = null;
+      turning = false; if (off) return; settled[kind] = true; wanting = ''; tip = null; aside = null;
       if (!/^(done|known)$/.test(recall()[kind])) note(kind, 'later');       // left half way through: asked again next time
       run = { kind, keys: null, i: 0 }; s = null; go('do');
       if (kind !== placeOf()) h.goTo(kind === 'garden' ? 'garden' : 'main');
@@ -249,21 +267,67 @@
     function finish() { const was = run; run = s = null; go(''); if (was && was.keys && was.kind === 'garden' && garden.zone) garden.resume(); }        // (a full can is in my hand again)
     function leave(never) { if (never) note('never', true); else { note('never', undefined); note(run.kind, 'later'); } finish(); }       // (the later word counts)
 
+    // ---------- the story ----------
+    // look() which way the camera goes for it, or null: it stays.
+    const STORY = [
+      { icon: 'picture', tone: 'pink', text: () => tr('hallStory1'), look: () => { const n = nearest(world.arts); return n && toward(n.a); } },
+      { icon: 'heart', tone: 'lilac', text: () => tr('hallStory2'), look: most },
+      { icon: 'drop', tone: 'mint', text: () => tr(garden.on ? 'hallStory3' : 'hallStory3Plain'), look: () => { const d = garden.on && world.doors.find(k => (k.to || k.id) === 'garden'); return d ? toward(d) : null; } },
+    ];
+    let page = 0, again = false, sent = false, turning = false;          // sent: the camera has been sent for this card, or was to stay
+    const toward = k => heading(me.x, me.z, k.x, k.z);
+    // The way in which most pictures are on the screen together, none of them large, rather without the door of one
+    // artist and the name over it; of several the one that is the least to turn. Where there is none it is the middle of the room: never the one picture the first card may have shown.
+    function most() {
+      const c = world.camera, wide = Math.atan(Math.tan(c.fov * Math.PI / 360) * c.aspect), back = Math.hypot(c.position.x - me.x, c.position.z - me.z), now = camYaw(); let best = toward({ x: 0, z: 0 }), top = 1;
+      for (let i = 0; i < 48; i++) {
+        const yaw = turnTo(now + i * Math.PI / 24, 0), f = forward(yaw), x = me.x - f.x * back, z = me.z - f.z * back; let n = 0, large = false;
+        for (const a of world.arts) {
+          // (forward(a.yaw) goes into its wall) seen: how much of it is turned to the camera
+          const d = Math.hypot(a.x - x, a.z - z), g = forward(a.yaw), seen = ((a.x - x) * g.x + (a.z - z) * g.z) / d, off = Math.abs(turnTo(heading(x, z, a.x, a.z), yaw)), half = Math.atan(a.w / 2 / d) * seen;
+          if (seen < 0.25 || off - half > wide) continue;
+          if (half > wide * 0.35) large = true; else if (d > back && off + half < wide) n++;
+        }
+        const names = world.doors.filter(k => (k.to || k.id) !== 'garden' && Math.hypot(k.x - x, k.z - z) > back && Math.abs(turnTo(heading(x, z, k.x, k.z), yaw)) < wide).length, good = n - names - Math.abs(turnTo(yaw, now)) * 0.1; if (n > 1 && !large && good > top) { top = good; best = yaw; }
+      }
+      return best;
+    }
+    function story() {
+      if (!tells) return; settled.hall = true; wanting = ''; tip = null; again = true; run = { kind: 'hall', keys: null, i: 0 }; s = null; turn(0);
+      if (!among()) h.goTo('main');
+    }
+    function turn(n) { go('story'); page = n; sent = turning = false; }
+    // Read, or not wanted: either way it does not come by itself again, and nothing else is asked.
+    function told() { stand(); const n = recall(); if (!again || (n.story && n.hall === undefined)) note('hall', 'known'); finish(); }
+    function stand() { if (!turning) return; turning = false; world.turnTo(camYaw(), true); }
+    function view() {
+      const moves = me.walking || !!me.path; if (turning && (moves || world.hand < 1)) { if (moves) stand(); turning = false; }
+      if (sent) return; sent = true; if (moves || me.seat || H.ui.still()) return;
+      const yaw = STORY[page].look(); if (yaw == null || Math.abs(turnTo(yaw, camYaw())) < 0.05) return; world.turnTo(turnTo(yaw, 0), true, SLOW); turning = true;
+    }
+
     // ---------- whether to ask ----------
-    const settled = {}; let wanting = '', looked = 0, still = 0;
+    const settled = {}; let first = false, wanting = '', looked = 0, still = 0;
     function decide(now) {
       if (phase && !(phase === 'tip' || away())) { wanting = ''; return; }
       const kind = placeOf(); if (wanting && wanting !== kind) wanting = ''; if (kind === 'village') return;
       if (wanting || settled[kind] || now - looked < 300 || !h.sure() || h.busy()) return; looked = now;
       settled[kind] = true; const n = recall();        // looked at once: who empties the wardrobe later on is no newcomer
-      if (off || n.never || !(n[kind] === undefined || n[kind] === 'later') || h.errand(kind)) return;
-      if (n[kind] === 'later' || (kind === 'garden' ? garden.first : h.blank())) wanting = kind;
+      const tale = tells && kind === 'hall' && h.guest() && !n.story && !n.garden && n.hall === undefined;
+      if ((off && !tale) || n.never || !(n[kind] === undefined || n[kind] === 'later') || h.errand(kind)) return;
+      if (n[kind] === 'later' || (kind === 'garden' ? garden.first : h.blank())) { wanting = kind; first = tale; }
     }
 
     // ---------- what the card says ----------
     const place = () => (viewer.isOpen ? 'view' : phase === 'tip' ? 'tip' : 'hall');
     function face() {
       if (phase === 'ask') return { icon: 'talk', tone: 'butter', text: tr(run.kind === 'garden' ? 'hallGuideAskGarden' : 'hallGuideAsk'), go: [['soft', 'hallGuideKnow', () => { note(run.kind, 'known'); finish(); }], ['main', 'hallGuideYes', () => start(run.kind)]] };
+      if (phase === 'story') {
+        const c = STORY[page], v = { name: 'hallStoryName', icon: c.icon, tone: c.tone, text: c.text() };
+        if (page < STORY.length - 1) return { ...v, count: `${page + 1}/${STORY.length}`, left: ['', again ? 'hallClose' : 'hallGuideSkip', told], go: [['main', 'hallGuideNext', () => turn(page + 1)]] };
+        if (again) return { ...v, go: [['soft', 'hallStoryMore', `/${CURRENT_LANG}/about`], ['main', 'hallGuideOk', told]] };
+        return { ...v, go: off ? [['main', 'hallGuideOk', told]] : [['soft', 'hallStoryAlone', told], ['main', 'hallStoryLearn', () => start('hall')]] };
+      }
       if (phase === 'leave') return { icon: 'help', tone: 'blue', text: tr('hallGuideLeave'), left: ['', 'hallGuideStay', () => go('do')], go: [['soft', 'hallGuideNever', () => leave(true)], ['main', 'hallGuideLater', () => leave(false)]] };
       if (phase === 'end') return { icon: 'heart', tone: 'pink', text: tr(run.kind === 'garden' ? 'hallGuideEndGarden' : 'hallGuideEnd'), go: [['main', 'hallGuideOk', finish]] };
       if (phase === 'tip') return { icon: tip === 'cat' ? 'cat' : 'cookie', tone: 'mint', text: tr(tip === 'cat' ? 'hallGuideCat' : 'hallGuideShare'), go: [['main', 'hallHelpDone', () => endTip(true)]] };
@@ -283,7 +347,7 @@
       const busy = h.busy(), over = h.over(), inView = viewer.isOpen && !!s && s.key === 'view', seen = !busy && !over && (!viewer.isOpen || inView);
       const has = guide.on; if (has !== was) { was = has; stage.classList.toggle('guiding', has); }
       still = seen ? still + dt : 0;
-      if (wanting && still > 0.9) { run = { kind: wanting, keys: null, i: 0 }; s = null; wanting = ''; go('ask'); }
+      if (wanting && still > 0.9) { run = { kind: wanting, keys: null, i: 0 }; s = null; wanting = ''; if (first) { first = again = false; note('story', true); turn(0); } else go('ask'); }
       if (!phase || phase === 'tip') short(dt, seen);
       if (!phase || away()) { put(null); return; }
       if (run && run.kind === 'garden' && phase !== 'ask') garden.putDown();       // with the can in hand a tap would plant
@@ -292,11 +356,12 @@
       if (seen) {
         clock += dt;
         if (phase === 'good' && clock > GOOD) next();
-        else if ((phase === 'end' && clock > ENDED) || (phase === 'ask' && clock > IGNORED)) finish();
+        else if ((phase === 'end' && clock > ENDED) || (phase === 'ask' && clock > IGNORED) || (phase === 'story' && clock > UNREAD)) finish();
         else if (aside && (aside.left -= dt) <= 0) aside = null;
       }
       if (phase === 'do' && !s && seen) return;                 // the next one begins with the next frame
       if (!phase || !seen || (viewer.isOpen && stage.querySelector('.hallv.reading'))) { put(null); return; }
+      if (phase === 'story') view();
       put({ place: place(), ...face() });
       box = up ? card.getBoundingClientRect() : null;
       const shows = phase === 'do' && !aside && !(s.told && s.d.text), at = shows && up && s.d.at ? s.d.at() : null; point(at, s && s.d.how);
@@ -332,13 +397,13 @@
 
     addEventListener('keydown', e => {
       if (e.key !== 'Escape' || e.defaultPrevented || !up || viewer.isOpen || h.over()) return;
-      if (phase === 'do' || phase === 'good') go('leave'); else if (phase === 'leave') go('do'); else if (phase === 'tip') endTip(true); else finish();
+      if (phase === 'do' || phase === 'good') go('leave'); else if (phase === 'leave') go('do'); else if (phase === 'tip') endTip(true); else if (phase === 'story') told(); else finish();
     });
 
     const guide = {
       get on() { return !!wanting || (!!phase && phase !== 'tip' && !away()); },
-      start, update,
-      pass() { if (phase === 'ask') finish(); else if (!phase) wanting = ''; },
+      start, update, story: tells ? story : null,
+      pass() { if (phase === 'ask' || phase === 'story') finish(); else if (!phase) wanting = ''; },
       told(what, fine) { if (!s) return; if (what === 'soaked') s.soaked = true; else if (what === 'sewn') { s.tried = true; s.ok = s.ok || !!fine; } },
       takes(name) {
         if (!teaching() || !/^(do|good|leave)$/.test(phase)) return false;
@@ -347,8 +412,8 @@
         if (own) next(); else { const d = STEPS[name]; if (phase === 'leave') go('do'); aside = { icon: d.icon, tone: d.tone, text: d.tell(), left: ASIDE }; }
         return true;
       },
-      newcomer() { if (!run) { delete settled.hall; delete settled.garden; wanting = ''; } },
-      get state() { return { phase, wanting, kind: run && run.kind, key: s && s.key, i: run ? run.i : -1, told: !!s && s.told, stuck: s ? s.stuck : 0, tip, up, text: up ? text.textContent : '' }; },         // for tests
+      newcomer() { if (!run) { delete settled.hall; delete settled.garden; wanting = first = ''; } },
+      get state() { return { phase, page, turning, wanting, kind: run && run.kind, key: s && s.key, i: run ? run.i : -1, told: !!s && s.told, stuck: s ? s.stuck : 0, tip, up, text: up ? text.textContent : '' }; },         // for tests
       hurry(sec) { if (s) s.stuck += sec; },           // for tests
     };
     return guide;

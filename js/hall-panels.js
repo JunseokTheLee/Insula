@@ -5,7 +5,7 @@
 //
 // Hall.panels.create({ mount, sound }) -> panels     one panel is open at a time
 //   panels.menu({ rooms, current, count, signedIn, gift, flowers, items, ready,
-//                 cat, onCat(), onVillage(), onShop(kind), onRoom(id), onCloset(), onBag(slot), onSignIn(kind), onHelp(), onPeople() })
+//                 cat, onCat(), onVillage(), onShop(kind), onRoom(id), onCloset(), onBag(slot), onSignIn(kind), onHelp(), onStory(), onPeople() })
 //        onCat: to the cat I have made friends with, or am going to (js/hall-cat-life.js); null while there are none. cat: that Cat, or null
 //        activity(chosen): the line about what I have done here (js/hall-activity.js), or null; chosen(go) => what a press on it does
 //        onPeople: for an admin, who is here; else null · onVillage: to other people's ateliers; null while there is no village
@@ -96,7 +96,7 @@
     const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
 
     // ---------- the menu ----------
-    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null, onVillage = null, onShop = null, cat = null, onCat = null, activity = null, onPhotos = null, onShown = null, onGuests = null }) {
+    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onStory = null, onPeople = null, onVillage = null, onShop = null, cat = null, onCat = null, activity = null, onPhotos = null, onShown = null, onGuests = null }) {
       const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
 
       const place = make('div', 'h-card hallp-here'), words = make('div');
@@ -125,6 +125,7 @@
       if (onShown) doing.append(toggle('photoShown', 'people', onShown));
       if (onGuests) doing.append(toggle('guestsShown', 'sprout', onGuests, tr('guestsShownNote')));
       doing.append(button({ cls: 'h-btn hallp-dress', icon: 'hanger', text: tr('hallClosetTitle') }, chosen(onCloset)), button({ cls: 'h-btn hallp-how', icon: 'help', text: tr('hallHelp') }, chosen(onHelp)));
+      if (onStory) doing.append(button({ cls: 'h-btn hallp-story', icon: 'heart', text: tr('hallStoryName') }, chosen(onStory)));       // what this place is, once more (js/hall-guide.js)
       side.append(doing); const mine = activity && activity(chosen); if (mine) side.append(mine); H.ui.sheet(el);
 
       const h = make('h3', '', tr('hallPanelRooms')); h.append(make('span', 'h-badge', String(rooms.length)));
