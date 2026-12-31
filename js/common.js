@@ -1056,6 +1056,9 @@ function getSiteSettings() {
     siteSettingsPromise = (async () => {
       const cached = readSiteSettingsCache();
       if (cached) return { ...SITE_SETTING_DEFAULTS, ...cached };
+      // The hall's page has asked already, before this file was here (js/hall-ahead.js).
+      const ahead = window.WeavoAhead && await window.WeavoAhead.settings;
+      if (ahead) { window.WeavoAhead.settings = null; writeSiteSettingsCache(ahead); return { ...SITE_SETTING_DEFAULTS, ...ahead }; }
       const { data, error } = await sb.from('site_settings').select('settings').eq('id', true).maybeSingle();
       if (error) {
         if (error.code !== 'PGRST205' && error.code !== '42P01') console.error('load site_settings error:', error);

@@ -273,7 +273,7 @@ window.Hall = window.Hall || {};
   H.sculpt = function (THREE) {
     const pos = [], nor = [], col = [], index = [];
     const m = new THREE.Matrix4(), nm = new THREE.Matrix3(), e = new THREE.Euler(), q = new THREE.Quaternion();
-    const p = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color();
+    const p = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
     // Any three.js geometry, placed, turned, scaled and coloured.
     function add(geo, color, x = 0, y = 0, z = 0, o = {}) {
       e.set(o.rx || 0, o.ry || 0, o.rz || 0);
@@ -282,12 +282,14 @@ window.Hall = window.Hall || {};
       nm.getNormalMatrix(m);
       const gp = geo.attributes.position, gn = geo.attributes.normal, base = pos.length / 3;
       if (color != null) c.set(color);
+      // (Written out instead of asking the vectors: hundreds of thousands of points are placed before the doors open.)
+      const a = m.elements, b = nm.elements;
       for (let i = 0; i < gp.count; i++) {
-        v.fromBufferAttribute(gp, i);
-        if (o.paint) c.set(o.paint(v.x, v.y, v.z));
-        v.applyMatrix4(m); pos.push(v.x, v.y, v.z);
-        n.fromBufferAttribute(gn, i).applyMatrix3(nm).normalize(); nor.push(n.x, n.y, n.z);
-        col.push(c.r, c.g, c.b);
+        const X = gp.getX(i), Y = gp.getY(i), Z = gp.getZ(i), U = gn.getX(i), V = gn.getY(i), W = gn.getZ(i);
+        if (o.paint) c.set(o.paint(X, Y, Z));
+        pos.push(a[0] * X + a[4] * Y + a[8] * Z + a[12], a[1] * X + a[5] * Y + a[9] * Z + a[13], a[2] * X + a[6] * Y + a[10] * Z + a[14]);
+        const nx = b[0] * U + b[3] * V + b[6] * W, ny = b[1] * U + b[4] * V + b[7] * W, nz = b[2] * U + b[5] * V + b[8] * W, k = 1 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1);
+        nor.push(nx * k, ny * k, nz * k); col.push(c.r, c.g, c.b);
       }
       if (geo.index) for (let i = 0; i < geo.index.count; i++) index.push(base + geo.index.getX(i));
       else for (let i = 0; i < gp.count; i++) index.push(base + i);

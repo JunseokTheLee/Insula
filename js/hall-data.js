@@ -19,6 +19,7 @@
 // Every function resolves; none rejects. What needs an account, or tables that
 // are not there yet, says so in its answer.
 //
+//   Hall.data.readAhead()           what loadRooms reads, asked for before anybody needs it (js/hall-open.js)
 //   Hall.data.loadRooms(settings)   { rooms: [Room], byId: Map, all, failed }   main rooms first,
 //                                   then artist rooms, the one with the newest work first. all: the same
 //                                   for everybody, { id, kind, works } of every room, also of what I am
@@ -117,7 +118,7 @@
   const PLACES_KEY = 'weavo.hall.places';       // { id, bracelet, … back, skin }: likewise
   const artists = new Map(), stories = new Map();
 
-  H.data = { loadRooms, loadArtist, loadStory, loadMine, welcome, fruitGift, fruitGiftSeen, christmas, christmasSeen, saveLook, loadItems, eatSnack, powers, treasure, stay, openStay, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, people, cleanLook, who: whoIsIt, thumbs, works };
+  H.data = { loadRooms, readAhead, loadArtist, loadStory, loadMine, welcome, fruitGift, fruitGiftSeen, christmas, christmasSeen, saveLook, loadItems, eatSnack, powers, treasure, stay, openStay, feedCat, givePresent, openPresents, loadFlowers, placeFlower, flowerTotals, myName, nameFor, people, cleanLook, who: whoIsIt, thumbs, works };
 
   // ---------- rooms ----------
   const COLS = 'id,author_id,author_name,art_title,art_material,art_completed_date,image_url,thumb_url,created_at', seen = new Map();       // seen: work id → Work, all that have been read
@@ -141,13 +142,24 @@
     for (const id of ids) { const w = seen.get(id); if (w && !isUserBlocked(w.artistId)) out.set(id, w); }
     return out;
   }
-  async function loadRooms(settings) {
-    const cols = COLS;
-    const { data, error } = await fetchAllRows(() => sb.from('mosaic_submissions').select(cols).is('parent_id', null).eq('is_public', true))
+  // The works and who made them. The same for everybody (which of them I am not shown is decided in loadRooms), so
+  // js/hall-open.js has them read while the rest of the hall's files are still on their way: readAhead(). They serve
+  // whoever asks within half a minute.
+  async function readWorks() {
+    // (js/hall-ahead.js may have asked, before this file was here.)
+    const cols = COLS, given = window.WeavoAhead && await window.WeavoAhead.works; if (window.WeavoAhead) window.WeavoAhead.works = null;
+    const { data, error } = given && given.cols === cols ? { data: given.rows } : await fetchAllRows(() => sb.from('mosaic_submissions').select(cols).is('parent_id', null).eq('is_public', true))
       .catch(e => ({ data: null, error: e }));
-    if (error) { console.error('hall artworks error:', error); return { rooms: [], byId: new Map(), all: [], failed: true }; }
+    if (error) return { error };
     const rows = data.filter(r => r.image_url).sort((a, b) => (a.created_at === b.created_at ? b.id - a.id : a.created_at < b.created_at ? 1 : -1));
-    const people = await loadPeople([...new Set(rows.map(r => r.author_id).filter(Boolean))]);
+    return { rows, people: await loadPeople([...new Set(rows.map(r => r.author_id).filter(Boolean))], given && given.people) };
+  }
+  let ahead = null;
+  function readAhead() { if (!ahead) ahead = { at: Date.now(), works: readWorks().catch(error => ({ error })) }; }
+  async function loadRooms(settings) {
+    let got = ahead && Date.now() - ahead.at < 30000 ? await ahead.works : null; if (!got || got.error) { ahead = null; got = await readWorks(); }
+    const { rows, people, error } = got;
+    if (error) { console.error('hall artworks error:', error); return { rooms: [], byId: new Map(), all: [], failed: true }; }
     const byArtist = new Map();
     for (const r of rows) {
       const key = r.author_id || 'w' + r.id;
@@ -181,14 +193,15 @@
     return { rooms, byId: new Map(rooms.map(r => [r.id, r])), all, failed: false };
   }
   // Map<user id, { name, avatar }>
-  async function loadPeople(ids) {
-    const map = new Map(), parts = [];
+  async function loadPeople(ids, given = null) {
+    const map = new Map(), parts = [], take = rows => { for (const p of rows) map.set(p.id, { name: shownName(p), avatar: p.avatar_url }); };
+    if (given && given.rows.every(p => p && p.id)) { take(given.rows); return map; }
     for (let i = 0; i < ids.length; i += 100) parts.push(ids.slice(i, i + 100));
     await Promise.all(parts.map(async part => {
       try {
         const { data, error } = await selectProfiles('id,username,avatar_url', cols => sb.from('profiles').select(cols).in('id', part));
         if (error) throw error;
-        for (const p of data) map.set(p.id, { name: shownName(p), avatar: p.avatar_url });
+        take(data);
       } catch (e) { console.error('hall artists error:', e); }         // the names stored with the works will do
     }));
     return map;

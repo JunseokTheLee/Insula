@@ -230,13 +230,17 @@ ${H.ships ? `
     }`;
 
   // A square of brushwork that repeats: see "One read" in the shader.
-  let worked = null; const brushwork = () => worked || (worked = paintBrushwork());          // always the same one
-  function paintBrushwork() {
+  // It takes a slow telephone a quarter of a second, so it is painted a little at a time while the hall is open already:
+  // until then the sea is without it (bare). Always the same one.
+  let worked = null; const brushwork = () => worked || (worked = (async () => { const work = paintBrushwork(); for (;;) { const step = work.next(); if (step.done) return step.value; await new Promise(r => setTimeout(r, 24)); } })());
+  function bare() { const c = H.util.canvas(1, 1), g = c.getContext('2d'); g.fillStyle = 'rgb(128,0,0)'; g.fillRect(0, 0, 1, 1); return c; }
+  function* paintBrushwork() {
     const N = 512, c = H.util.canvas(N, N), g = c.getContext('2d', { willReadFrequently: true }), rand = H.util.rng(41);
     const wrap = (x, y, r, draw) => { for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) if (x + ox > -r && x + ox < N + r && y + oy > -r && y + oy < N + r) { g.save(); g.translate(x + ox, y + oy); draw(); g.restore(); } };
     g.fillStyle = 'rgb(128,0,0)'; g.fillRect(0, 0, N, N);
     g.lineCap = 'round';
     for (let i = 0; i < 1500; i++) {
+      if (i % 50 === 49) yield;
       const x = rand() * N, y = rand() * N, len = 18 + rand() * 44, wid = 4 + rand() * 9, turn = -0.3 + (rand() - 0.5) * 0.6, tone = Math.round(112 + rand() * 32), bend = (rand() - 0.5) * 10;
       wrap(x, y, 70, () => {
         g.rotate(turn);
@@ -250,6 +254,7 @@ ${H.ships ? `
     // grid; blue holds the same value all over the cell.
     const d = g.getImageData(0, 0, N, N), CELL = 32;
     for (let cy = 0; cy < N; cy += CELL) for (let cx = 0; cx < N; cx += CELL) {
+      if (!cx && cy % 128 === 0) yield;
       const phase = Math.floor(rand() * 256), on = rand() < 0.42, x0 = cx + 11 + rand() * 10, y0 = cy + 10 + rand() * 12, rx = 5 + rand() * 6, ry = 2.6 + rand() * 2.4, lean = (rand() - 0.5) * 0.3;
       for (let y = cy; y < cy + CELL; y++) for (let x = cx; x < cx + CELL; x++) {
         const i = (y * N + x) * 4, k = on ? Math.max(0, 1 - ((x - x0) / rx) ** 2 - ((y - y0 + (x - x0) * lean) / ry) ** 2) * (0.7 + 0.3 * Math.sin(x * 1.9 + y * 2.3 + phase)) : 0;
@@ -272,6 +277,10 @@ ${H.ships ? `
     img.onload = () => resolve(img); img.onerror = () => reject(new Error('Could not load ' + src));
     img.decoding = 'async'; img.src = src;
   });
+  // Asked for as soon as this file is here: the hall opens with a window (js/hall-open.js). One that did not come is asked for again.
+  let asked = null;
+  const pictures = () => { const p = asked || (asked = FILES.map(f => picture(f).then(async img => { if (img.decode) await img.decode().catch(() => {}); return img; }))); for (const k of p) k.catch(() => { asked = null; }); return p; };
+  if (H.opening) pictures();
   function strip(img, top, h) {
     const c = H.util.canvas(PIC.w, h);
     c.getContext('2d').drawImage(img, 0, top, PIC.w, h, 0, 0, PIC.w, h);
@@ -291,7 +300,7 @@ ${H.ships ? `
     const uniforms = {
       sky: { value: hang(plain(['#4a9dee', '#6fbdf4', '#b5e2f8'])) }, sea: { value: hang(plain(['#2a86c6', '#2bb0cf', '#6fd2d6'])) },
       land: { value: hang(H.util.canvas(2, 2)) }, front: { value: hang(H.util.canvas(2, 2)) },
-      dabs: { value: hang(brushwork(), true) }, time: { value: 4 }, drift: { value: 0 },
+      dabs: { value: hang(bare(), true) }, time: { value: 4 }, drift: { value: 0 },
     };
     const ships = H.ships ? H.ships.create({ THREE, ...SAILS }) : null;
     if (ships) Object.assign(uniforms, ships.uniforms);
@@ -301,18 +310,18 @@ ${H.ships ? `
     view.userData.shared = wood.userData.shared = true;
     const frame = frameGeometry(THREE), panes = SPOTS.map(s => paneGeometry(THREE, s));
 
-    const swap = (name, canvas) => { uniforms[name].value.dispose(); uniforms[name].value = hang(canvas); };
+    const swap = (name, canvas, repeatY) => { uniforms[name].value.dispose(); uniforms[name].value = hang(canvas, repeatY); };
     const arriving = Promise.all([
-      picture(FILES[0]).then(img => { if (!gone) { swap('sky', strip(img, 0, PIC.sky)); swap('sea', strip(img, PIC.sky, PIC.sea)); } }),
-      picture(FILES[1]).then(img => { if (!gone) { swap('land', strip(img, 0, PIC.land)); swap('front', strip(img, PIC.land, PIC.front)); } }),
+      pictures()[0].then(img => { if (!gone) { swap('sky', strip(img, 0, PIC.sky)); swap('sea', strip(img, PIC.sky, PIC.sea)); } }),
+      pictures()[1].then(img => { if (!gone) { swap('land', strip(img, 0, PIC.land)); swap('front', strip(img, PIC.land, PIC.front)); } }),
     ].map(p => p.catch(e => console.warn('Hall window: ' + e.message))));
     let late;
     await Promise.race([arriving, new Promise(r => { late = setTimeout(r, PATIENCE); })]);
-    clearTimeout(late);
+    clearTimeout(late); const worked = brushwork().then(c => { if (!gone) swap('dabs', c, true); }, e => console.warn('Hall window: ' + e.message));
 
     return {
       // For photos (js/hall-backdrop.js): the numbers the view follows, and the ships on it; which of its cut-outs the next window gets.
-      uniforms, ships, arriving, get next() { return next; }, set next(n) { next = n; }, PANES: panes.length,
+      uniforms, ships, arriving: Promise.all([arriving, worked]), get next() { return next; }, set next(n) { next = n; }, PANES: panes.length,
       build() {
         const n = next++ % panes.length, g = new THREE.Group(), pane = new THREE.Mesh(panes[n], view); g.userData.pane = n;
         pane.position.z = -SIZE.depth;

@@ -206,7 +206,7 @@
 
   const V = H.village || null;                                         // nor hall-village-plan.js, no ateliers' village
   const LAND = H.gardenLand || null;                                   // nor this file, no garden
-  const HOME = H.atelierRoom || null;                                  // nor this one, no atelier
+  const HOME = () => H.atelierRoom || null;                            // nor this one, no atelier (it comes after the first room is open: js/hall-open.js)
   const STANDS = H.gardenEasels && H.gardenEasels.INDOORS ? H.gardenEasels : null;      // nor this one, no pictures beside the doors
   // The ways out of a plan, that little door too, whether it can be opened by this visitor or not.
   const isDoor = it => it.kind === 'door' || it.kind === 'gate', wider = it => (it.w ? (it.w - DOOR.w) / 2 : 0);      // by how much a gate is wider than a door, to either side
@@ -291,9 +291,9 @@
   // settings: the site options; only the garden's pads and the box for presents ask.
   function plan(room, rooms = [], settings = {}) {
     if (room.drawn) return onceMore(room, rooms, settings);
-    if (room.kind === 'atelier' && HOME) return HOME.plan(room, rooms, settings);
+    if (room.kind === 'atelier' && HOME()) return HOME().plan(room, rooms, settings);
     if (room.kind === 'garden' && LAND) {
-      const g = LAND.plan(room, rooms, settings), tree = HOME && HOME.tree(rooms, H.gardenPlan.zoneOf(room.id));      // the tree with the door to my own
+      const g = LAND.plan(room, rooms, settings), tree = HOME() && HOME().tree(rooms, H.gardenPlan.zoneOf(room.id));      // the tree with the door to my own
       if (tree) { g.tree = tree; g.pots.push({ kind: 'home', x: tree.x, z: tree.z, r: tree.r, tall: 2.4 }); g.blocks.push({ x: tree.x, z: tree.z, r: tree.r }); } return g;
     }
     // The first main room has the way out into the garden, once there is one.
@@ -345,7 +345,7 @@
   // A room of a photo (room.drawn, above). What is gone has kept its place until all is divided up and furnished; then it is taken out.
   function onceMore(room, rooms, settings) {
     const { drawn } = room; let p;
-    if (room.kind === 'garden') { p = LAND.plan(room, rooms, settings); const tree = HOME && HOME.tree(rooms, H.gardenPlan.zoneOf(room.id)); if (tree) { p.tree = tree; p.pots.push({ kind: 'home', x: tree.x, z: tree.z, r: tree.r, tall: 2.4 }); p.blocks.push({ x: tree.x, z: tree.z, r: tree.r }); } }
+    if (room.kind === 'garden') { p = LAND.plan(room, rooms, settings); const tree = HOME() && HOME().tree(rooms, H.gardenPlan.zoneOf(room.id)); if (tree) { p.tree = tree; p.pots.push({ kind: 'home', x: tree.x, z: tree.z, r: tree.r, tall: 2.4 }); p.blocks.push({ x: tree.x, z: tree.z, r: tree.r }); } }
     else {
       const C = room.kind === 'artist' ? CELL : ROOMY, b = drawn.b, yard = b.gate ? { id: 'garden', kind: 'garden', title: '', works: [] } : null;
       p = hang({ ...b, isle: { ...b.isle, face: b.isle.q * C.art + 0.5 }, yard, day: 0, C }, room, drawn.doors); for (const it of p.doors) it.tint = it.kind === 'gate' ? 2 : drawn.tints[it.rank] || 0; furnish(p, settings);
@@ -736,6 +736,7 @@
     const arch = (a, spring, d, n = 18) => { const out = [[-a, 0, d]]; for (let i = 0; i <= n; i++) { const t = Math.PI * (1 - i / n); out.push([Math.cos(t) * a, spring + Math.sin(t) * a, d]); } out.push([a, 0, d]); return out; };
 
     // ==================== opening a room ====================
+    let primed = false;
     async function openRoom(room, { rooms = [], from = null, at = null, out = null, back = null, to = null, rest = null } = {}) {
       const turn = ++opening;
       close();
@@ -750,8 +751,12 @@
       if (rest) for (const step of building()) { await rest(); if (turn !== opening) return; } else build();        // eslint-disable-line no-unused-vars
       if (p.lots) { furnishYards(false); furnishCommons(); } lodge(); tell(); if (!lent) { world.catWalk = p.catWalk || strolls(); place(from, at, back, to); }
       const sizes = hangPictures(); lettering(); introduce();
+      // The graphics card gets its programs ready meanwhile, all of them at once and beside everything else. Left to the first
+      // picture of the room it is asked for one after another, and nothing moves until the last is done. Later rooms have few new ones.
+      const programs = primed || lent || !renderer.compileAsync ? null : renderer.compileAsync(scene, camera).catch(e => console.warn('hall programs:', e)); primed = true;
       // With their sizes known the frames need not change under the visitor's eyes. Not worth waiting long for.
       await Promise.race([p.land ? p.land.ready : sizes, wait(1100)]);
+      if (programs) await Promise.race([programs, wait(2500)]);
       pace.rest();
       if (turn === opening) rig.fresh = true;        // until now `follow` was still told where I stood in the last room
     }
@@ -971,8 +976,8 @@
     function* building() {
       world.post = p.post && p.room.den ? { ...p.post, id: p.room.den.id, mine: !!p.room.den.mine, title: p.room.den.title } : null;        // (before `tell`: the signpost is built with the room)
       root = new THREE.Group(); scene.add(root);
-      if (p.room.kind === 'garden') { scene.background = SKY; p.land = LAND.building ? yield* LAND.building({ THREE, p, root, tools, reduced }) : LAND.build({ THREE, p, root, tools, reduced }); for (const it of p.arts) { it.ratio = ratios.get(it.work.id) || 0.8; byWork.set(it.work.id, it); frame(it); it.pic.renderOrder = UNVEILED; } if (p.tree) root.add(p.trunk = HOME.growTree({ THREE, tools, at: p.tree, title: p.tree.room.title })); still(); weather(); return; }
-      if (p.room.kind === 'atelier') { p.land = HOME.build({ THREE, p, root, tools, reduced }); glaze(); still(); return; }
+      if (p.room.kind === 'garden') { scene.background = SKY; p.land = LAND.building ? yield* LAND.building({ THREE, p, root, tools, reduced }) : LAND.build({ THREE, p, root, tools, reduced }); for (const it of p.arts) { it.ratio = ratios.get(it.work.id) || 0.8; byWork.set(it.work.id, it); frame(it); it.pic.renderOrder = UNVEILED; } if (p.tree) root.add(p.trunk = HOME().growTree({ THREE, tools, at: p.tree, title: p.tree.room.title })); still(); weather(); return; }
+      if (p.room.kind === 'atelier') { p.land = HOME().build({ THREE, p, root, tools, reduced }); glaze(); still(); return; }
       const skin = yield* paintWalls(); yield;
       for (const w of p.walls) { buildFace(w, root, skin, true); yield; }
       for (const k of p.islands) { buildIsland(k, skin); yield; }
@@ -1362,6 +1367,7 @@
       if (it.art) { it.art.y = s.y; it.art.w = s.w; it.art.h = s.h; moveLabel(it); }
     }
     function loadImage(url) {
+      const early = H.opening && H.opening.picture(url); if (early) return early;       // on its way since before there was a wall for it
       return new Promise((ok, no) => { const img = new Image(); img.crossOrigin = 'anonymous'; img.decoding = 'async'; img.onload = () => (img.decode ? img.decode().catch(() => {}).then(() => ok(img)) : ok(img)); img.onerror = () => no(new Error('image')); img.src = url; });
     }
     // An original may be many thousand pixels wide, more than a phone's graphics memory bears.
@@ -1371,11 +1377,14 @@
       const k = Math.min(1, most / Math.max(img.naturalWidth, img.naturalHeight, 1)); if (k === 1 && !plainly) return img;
       const c = H.util.canvas(Math.max(1, Math.round(img.naturalWidth * k)), Math.max(1, Math.round(img.naturalHeight * k))); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c;
     }
-    // The nearest first, six at a time. Resolves when the shape of every picture near the visitor is known.
+    // The nearest first, six at a time. Resolves when the shape of every picture near the visitor is known; in the room
+    // the hall opens with, that of the nearest few: whoever is still outside sees none of the others yet.
+    const FEW = 8; let hung = !!lent;
     function hangPictures() {
+      if (H.opening) H.opening.over();
       const s = world.spawn, dist = it => { const a = on(it.wall, it.u, 0); return Math.hypot(a.x - s.x, a.z - s.z) + (it.work ? 0 : 3); }, turn = opening;
       const all = [...p.arts, ...p.doors.filter(it => it.pic)].sort((a, b) => dist(a) - dist(b)); queue = all.slice(); uploads = []; sharpened = [];
-      let left = all.length, done; const known = coming = new Promise(r => { done = r; }); if (!left) done();
+      const near = new Set(hung ? all : all.slice(0, FEW)); hung = true; let left = near.size, done; const known = coming = new Promise(r => { done = r; }); if (!left) done();
       const next = async () => {
         const it = queue.shift(); if (!it || turn !== opening) return;
         const work = it.work || it.peek, urls = [work.thumb, work.thumb, work.image].filter(Boolean);     // an older work may have no thumbnail
@@ -1385,7 +1394,7 @@
             const ratio = clamp(full.naturalWidth / Math.max(1, full.naturalHeight), 0.2, 5), img = shrink(full, 1024, urls[tries] === work.image); ratios.set(work.id, ratio); it.ratio = ratio; it.img = img; uploads.push({ it, img, key: 'a' }); break;
           } catch (e) { if (!tries) await wait(900); }
         }
-        if (!--left) done(); next();
+        if (near.has(it) && !--left) done(); next();
       };
       for (let i = 0; i < 6; i++) next();
       return known;
@@ -1443,7 +1452,9 @@
       sheet = { cells, c, mat, map, blank: null };
       const text = cells.map(k => (k.it.work ? k.it.work.title + k.it.work.artistName : k.it.words || nameOf(k.it.out || k.it.room))).join(''), turn = opening;
       const draw = () => { if (turn !== opening) return; g.clearRect(0, 0, c.width, c.height); for (const k of cells) (k.it.work ? drawPlate : drawSign)(g, k, lent ? '' : undefined); map.needsUpdate = true; };
-      draw(); lettered = (H.fontReady ? H.fontReady(text) : Promise.resolve()).then(draw, draw);
+      // Once if its letters are here already. For the room the hall opens with they have been asked for (js/hall-open.js), and are worth the moment.
+      let here = false; try { here = !!document.fonts && document.fonts.check('20px Jua', text); } catch (e) { /* then we do not know */ }
+      if (here || primed) draw(); lettered = here ? Promise.resolve() : (H.fontReady ? H.fontReady(text) : Promise.resolve()).then(draw, draw);
     }
     // The same with nobody's name over a door, for photos: made when the first one is taken in this room.
     let sheet = null, lettered = Promise.resolve();

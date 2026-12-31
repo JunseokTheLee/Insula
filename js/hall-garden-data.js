@@ -63,7 +63,7 @@
   const plan = () => H.gardenPlan;
   const pause = ms => new Promise(r => setTimeout(r, ms));
 
-  const api = H.gardenData = { load, zone, collect, water, card, plant, mine, wear, rooms, hasLots, villages, settle: settleOn, hasPots, pots, potsNow: () => inBox(), pot: lift, replant, potGone, seek, onPaint: null };
+  const api = H.gardenData = { load, readAhead, zone, collect, water, card, plant, mine, wear, rooms, hasLots, villages, settle: settleOn, hasPots, pots, potsNow: () => inBox(), pot: lift, replant, potGone, seek, onPaint: null };
 
   // ---------- the database's words ----------
   // Everything that knows how an answer is written is in this block. Much of
@@ -193,7 +193,11 @@
     }
   }
 
-  async function load() {
+  // The same, asked for before the garden is there to be told (js/hall-open.js): the next load() gets this answer.
+  let early = null;
+  function readAhead() { if (!early) early = { id: me.id, answer: askAll() }; }
+  function load() { const e = early; early = null; return e && e.id === me.id ? e.answer : askAll(); }
+  async function askAll() {
     const none = { ok: false, signedIn: false, paint: null, first: false, flower: null };
     try {
       for (;;) {
