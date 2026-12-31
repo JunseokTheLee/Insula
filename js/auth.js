@@ -1529,7 +1529,7 @@ function drawVisitsToday(v) {
   if (!v) { if (el) el.hidden = true; return; }
   if (!el) {
     if (!logo || !logo.closest('.topnav')) return;
-    el = visitsPill('visitsToday', 'people', 'admin');
+    el = visitsPill('visitsToday', 'people', 'admin#members');       // (who they were: the latest visits are at the top there)
   }
   const total = visitsNum(v.guests + v.members), split = { members: visitsNum(v.members), guests: visitsNum(v.guests) };
   fillVisitsPill(el, `${tr('visitsToday')} ${total}`, tr('visitsSplit', split), tr('visitsTodayTip', { total, ...split }));
