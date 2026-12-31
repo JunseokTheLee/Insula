@@ -188,6 +188,7 @@
                 <tr data-flow="in welcome"><th scope="row">First present for members</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in atelier"><th scope="row">First present of the atelier</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in sell"><th scope="row">Furniture traded in</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="in shopsell"><th scope="row">Snacks and things to wear sold</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in present"><th scope="row">Presents from others</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in stay"><th scope="row">Surprise boxes</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="in folk"><th scope="row">Thanks from the villagers</th><td class="bars" aria-hidden="true"><i></i></td><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
@@ -200,6 +201,7 @@
               <thead><tr><th scope="col">Spent on</th><th scope="col" class="num">Fruits</th><th scope="col" class="num">Members</th></tr></thead>
               <tbody>
                 <tr data-flow="out buy"><th scope="row">Furniture and yard things</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
+                <tr data-flow="out shopbuy"><th scope="row">Snacks and things to wear</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="out catwear"><th scope="row">Clothes for the cat</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="out workshop"><th scope="row">Baking cat cakes</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
                 <tr data-flow="out lunch"><th scope="row">Packing picnic lunches</th><td class="num" data-word="Fruits" data-n>0</td><td class="num" data-word="Members" data-people>0</td></tr>
@@ -907,6 +909,55 @@
               <div class="admin-setting admin-setting-range">
                 <label for="adminGardenPotsMax">How many plants one member can <strong>keep in pots</strong>. Lowering it removes none that are there already. <em>(default: 10)</em></label>
                 <div class="admin-range"><input id="adminGardenPotsMax" type="range" min="1" max="50" step="1" data-setting="gardenPotsMax" disabled><output for="adminGardenPotsMax" data-setting-output="gardenPotsMax">10</output></div>
+              </div>
+            </div>
+
+            <div data-group="fruit" class="admin-option-card" id="adminShopsCard" hidden>
+              <h3><span class="hi hi-fruit" aria-hidden="true"></span>The shops by the sea</h3>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="shopsEnabled" disabled> <strong>The shops by the sea</strong> &mdash; a shop of little things and a furniture shop stand on either side of the shore in the first zone of the garden. At the first, members buy and sell snacks, cat treats and things to wear for picture fruits, and buy clothes for their cat; at the second, furniture for the atelier and things for the yard. No real money is involved. What was given to a member, Christmas things and things made in the workshop cannot be sold. Guests can only look. The garden and picture fruits have to be on. Switched off, the shops are only hidden, and everybody keeps what they bought. <em>(Default: off &mdash; the DB update <code>0136 shops</code> switches it on)</em></label>
+                <label><input type="checkbox" data-setting="shopsOnly" disabled> <strong>Buy and sell at the shops only</strong> &mdash; while decorating, members try things out and put them into a basket; buying and selling is done at the shops. Switched off, things can also be bought and traded in right where one decorates, as before. <em>(Default: off &mdash; the same update switches it on)</em></label>
+              </div>
+              <p class="admin-help">All prices below are picture fruits for one thing (0 to 1000). <strong>At 0 the shop does not sell it, or does not buy it.</strong> However high the price it pays is set, the shop never pays more than <strong>half of what it asks</strong>, so buying and selling again never makes fruits. Furniture and clothes for cats have fixed prices that are not set here.</p>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopSnackBuy">What a <strong>snack</strong> costs. Special snacks (cookie, doughnut, popcorn, cotton candy, ice cream, lemon soda) come from the games only and are not sold. <em>(Default: 3)</em></label>
+                <div class="admin-range"><input id="adminShopSnackBuy" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopSnackBuy" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopSnackSell">What the shop pays for a <strong>snack</strong>, special ones included <em>(Default: 1)</em></label>
+                <div class="admin-range"><input id="adminShopSnackSell" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopSnackSell" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopCatBuy">What a <strong>cat treat</strong> costs <em>(Default: 4)</em></label>
+                <div class="admin-range"><input id="adminShopCatBuy" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopCatBuy" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopCatSell">What the shop pays for a <strong>cat treat</strong> <em>(Default: 1)</em></label>
+                <div class="admin-range"><input id="adminShopCatSell" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopCatSell" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopWearBuy">What a <strong>thing to wear (basic)</strong> costs <em>(Default: 12)</em></label>
+                <div class="admin-range"><input id="adminShopWearBuy" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopWearBuy" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopWearSell">What the shop pays for a <strong>thing to wear (basic)</strong> <em>(Default: 3)</em></label>
+                <div class="admin-range"><input id="adminShopWearSell" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopWearSell" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopFineBuy">What a <strong>thing to wear (finer)</strong> costs, such as the pom-pom beanie or the chef&rsquo;s hat <em>(Default: 24)</em></label>
+                <div class="admin-range"><input id="adminShopFineBuy" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopFineBuy" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopFineSell">What the shop pays for a <strong>thing to wear (finer)</strong> <em>(Default: 6)</em></label>
+                <div class="admin-range"><input id="adminShopFineSell" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopFineSell" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopSpecialSell">What the shop pays for a <strong>thing to wear (special)</strong>, such as the crown or the wizard hat. These come from the games only and are not sold. <em>(Default: 15)</em></label>
+                <div class="admin-range"><input id="adminShopSpecialSell" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopSpecialSell" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminShopSellDaily"><strong>Picture fruits a member can get by selling</strong> little things within 24 hours. Something that would go over it is not bought that day, and the member keeps it. If this is lower than the highest price the shop pays, that thing can never be sold. Selling furniture does not count. <em>(Default: 20)</em></label>
+                <div class="admin-range"><input id="adminShopSellDaily" type="number" min="0" max="1000" step="1" inputmode="numeric" data-setting="shopSellDaily" disabled></div>
               </div>
             </div>
 

@@ -1007,6 +1007,12 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // How often a day they ask, all of them together: 0 to 10. updates/0130 makes it 5; before it the database takes one.
   folkFavoursPerDay: 1,
   workshopEnabled: false, workshopSpills: 3, workshopDaily: 12, picnicEnabled: false, folkMore: false,
+  // The two shops by the sea (js/hall-shops-plan.js): updates/0136_shops.sql switches them on. shopsOnly: things are bought and sold there and
+  // nowhere else. Prices in picture fruits, for one of each; 0: not sold there, or not bought. Whatever they are, the shop pays at most half of
+  // what it asks (the database sees to that). Snacks, cat treats, things to wear of tier 1 and of tier 2 (Fine); of tier 3 (Special) it only buys.
+  shopsEnabled: false, shopsOnly: false,
+  shopSnackBuy: 3, shopSnackSell: 1, shopCatBuy: 4, shopCatSell: 1, shopWearBuy: 12, shopWearSell: 3, shopFineBuy: 24, shopFineSell: 6, shopSpecialSell: 15,
+  shopSellDaily: 20,          // so many fruits may sales bring a member in 24 hours
   // …and 0118_cat_fruits.sql this: once a day my cat brings ripe picture fruits from my plants.
   catFruits: false,
 });

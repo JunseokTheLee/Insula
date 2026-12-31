@@ -129,6 +129,10 @@
 //                      &guest: the cats are there, strangers all; a favour is in this page only. Hall.mockNear: every request there has been;
 //                      Hall.mockGone(n): the owner of the nth cat has switched it off; Hall.mockFavour: my row, taken: 0 makes it long ago
 //   ?mock&guests=N     visitors who are not signed in (js/hall-together.js): js/hall-together-mock.js says what there is; &noguests
+//   ?mock&garden       the two shops by the sea (js/hall-shops-plan.js); js/hall-shops-data.js is answered from here, by the rules of
+//                      updates/0136_shops.sql. &shop=goods or furniture opens that one; &fruit=N; &basket=sofa_cream,rug_round: these lie in the basket;
+//                      &noshops: the option is off; &shopsfree: things are bought and sold anywhere, as before; &soldout: sales bring no more today;
+//                      &gifted: half of what I have was given to me; &shoplost: the answer to the first purchase or sale is lost, and to the second try as well
 //   ?mock&sky=stars    the changing sky (js/hall-sky-plan.js) stands still: clear, petals, rain, bow, dusk, stars or dawn; &sky=fast: all of them in
 //                      turn within two minutes; without it, it follows the clock as on the real site. &nosky: the option is off
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
@@ -201,6 +205,7 @@
     H.data.feedCat = async key => { const n = items.get(key) || 0; if (!n) return { ok: false, left: 0, reason: 'none' }; items.set(key, n - 1); return { ok: true, left: n - 1, reason: null }; };
     H.data.eatSnack = async (key, to, half) => { const n = items.get(key) || 0; if (!n && !half) return no('none'); if (!half) items.set(key, n - 1); const p = power(key, !!to); return ok({ left: half ? n : n - 1, power: p, treasures: p === 'treasure' ? found.left : 0 }); };
 
+    if (H.shopsPlan) startShops(params, settings, () => (guest ? '' : me.id), items);
     if (H.workshopPlan) startWorkshop(params, settings, () => (guest ? '' : me.id), items);
     if (H.mockCats) startCats(params, settings, () => (guest ? '' : me.id), items, key => own(key));
     settings.folkEnabled = !!H.folkPlan && !params.has('nofolk'); if (H.talePlan) startNear(params, settings, () => (guest ? '' : me.id), items, key => own(key)); if (settings.folkEnabled) startFolk(params, settings, () => (guest ? '' : me.id), fresh);
@@ -236,7 +241,7 @@
     // ---- presents ----
     settings.hallGiftEnabled = !params.has('nogift');
     const theirs = new Map(), unseen = params.has('present') ? [{ key: 'donut', by: 'room', from: 'bot-0' }, { key: 'crown', by: 'near', from: 'bot-1' }].filter(p => window.hallItem(p.key)) : [];
-    const wearable = k => !['snack', 'cat'].includes(window.hallItem(k).slot), receive = (key, by, from = null, n = 1) => { if (!window.hallItem(key) && window.atelierItem && window.atelierItem(key)) { if (H.mockGoods && settings.giftFurniture && H.mockGoods(key)) unseen.push({ key, furniture: true, by, from }); return; } if (key === 'fruit') { unseen.push({ key, n, by, from }); if (H.mockFruit) H.mockFruit({ add: n }); return; } items.set(key, wearable(key) ? 1 : (items.get(key) || 0) + 1); unseen.push({ key, by, from }); };
+    const wearable = k => !['snack', 'cat'].includes(window.hallItem(k).slot), receive = (key, by, from = null, n = 1) => { if (!window.hallItem(key) && window.atelierItem && window.atelierItem(key)) { if (H.mockGoods && settings.giftFurniture && H.mockGoods(key)) unseen.push({ key, furniture: true, by, from }); return; } if (key === 'fruit') { unseen.push({ key, n, by, from }); if (H.mockFruit) H.mockFruit({ add: n }); return; } items.set(key, wearable(key) ? 1 : (items.get(key) || 0) + 1); if (H.mockGiven) H.mockGiven(key); unseen.push({ key, by, from }); };
     for (const p of unseen.splice(0)) receive(p.key, p.by, p.from);
     if (params.get('present') === 'atelier') unseen.splice(0, unseen.length, { key: 'donut', by: 'atelier', from: 'bot-0' }, { key: 'fruit', n: 3, by: 'atelier', from: 'bot-1' });
     if (params.get('present') === 'furniture') { unseen.splice(0); receive('sofa_cream', 'room', 'bot-0'); receive('chair_wood', 'near', 'bot-1'); }
@@ -445,6 +450,43 @@
   }
 
   // ---------- the workshop, played ----------
+  function startShops(params, settings, myId, items) {
+    settings.shopsEnabled = !!settings.gardenEnabled && !!settings.gardenFruitEnabled && !params.has('noshops'); settings.shopsOnly = !params.has('shopsfree'); if (!settings.shopsEnabled) return;
+    // hall_item_catalog.tier: the browser does not know it otherwise.
+    const FINE = new Set('baby_bonnet beanie_pom bear_ears bell_collar belt_brush belt_flower belt_star bracelet_bangle bracelet_pearl bracelet_shell camellia_pin cape_knit cape_leaf chef_hat clover earmuffs galcheon_scarf glasses_3d glasses_cat glasses_gold gloves_boxing gloves_lace gloves_oven goggles grad_cap haenyeo_scarf hairpin_cherry headphones jeongdong_hat lace_collar mask_haenyeo mittens_snow mustache party_hat sailor_hat santa_hat sprout_bloom tewak_neck watch_cat watch_flower wig_braids wig_buns wig_daenggi wig_perm wig_sangtu wig_silver wig_wave'.split(' '));
+    const SPECIAL = new Set('belt_champion bracelet_star bunny_ears camera cape_butterfly cape_royal cape_star cat_ears cookie cotton_candy crown donut flower_crown flower_lei frog_hat gat gloves_paws hareubang_hat ice_cream jobawi monocle mushroom_hat pearls popcorn shades_heart shades_rainbow soda top_hat watch_gold wig_cloud wig_mohawk wizard_hat'.split(' '));
+    const num = key => { const v = settings[key]; return typeof v === 'number' ? Math.floor(Math.min(1000, Math.max(0, v))) : SITE_SETTING_DEFAULTS[key]; }, wear = i => !['snack', 'cat'].includes(i.slot);
+    function good(i) {
+      if (!i || i.season || i.key === 'sprout') return null; const tier = SPECIAL.has(i.key) ? 3 : FINE.has(i.key) ? 2 : 1;
+      const [asks, pays] = i.slot === 'snack' ? [num('shopSnackBuy'), num('shopSnackSell')] : i.slot === 'cat' ? [num('shopCatBuy'), num('shopCatSell')] : tier === 3 ? [0, num('shopSpecialSell')] : tier === 2 ? [num('shopFineBuy'), num('shopFineSell')] : [num('shopWearBuy'), num('shopWearSell')];
+      return [(tier < 3 && asks) || null, (asks ? Math.min(pays, Math.floor(asks / 2)) : pays) || null, tier];
+    }
+    // Presents go first, whoever takes something away: so many of so many were given, when this was last looked at.
+    const given = new Map(), tickets = new Map(); let sold = params.has('soldout') ? num('shopSellDaily') : 0, losing = params.has('shoplost') ? 2 : 0;
+    function gifts(key) { const have = items.get(key) || 0, g = given.get(key); if (!g) return 0; if (have < g.all) g.n = Math.max(0, g.n - (g.all - have)); g.all = have; return g.n; }
+    if (params.has('gifted')) { let turn = 0; for (const [key, n] of items) if (key !== 'sprout') { const half = n > 1 ? Math.ceil(n / 2) : turn++ % 2; if (half) given.set(key, { n: half, all: n }); } }
+    H.mockGiven = key => { const all = items.get(key) || 0, was = given.get(key) || { n: 0, all: 0 }; given.set(key, { n: Math.min(all, Math.max(0, was.n - Math.max(0, was.all - all + 1)) + 1), all }); };
+    const purse = () => (H.fruits && H.fruits.have != null ? H.fruits.have : H.mockFruit ? H.mockFruit({}) : 0), left = () => Math.max(0, num('shopSellDaily') - sold), pay = n => { const now = purse() + n; if (H.mockFruit) H.mockFruit({ add: now - H.mockFruit({}) }); return now; };
+    function trade({ p_key: key, p_ticket: ticket }, sells) {
+      const i = window.hallItem(key), g = good(i), have = items.get(key) || 0, before = tickets.get(ticket); let fruits = purse(), got = 0, reason = null;
+      if (before) { if (before.key === key && before.sells === sells) { got = before.got; fruits = before.fruits; } else reason = 'error'; }
+      else if (!g || g[sells ? 1 : 0] == null) reason = 'none';
+      else if (!sells) { if (wear(i) && have) reason = 'has'; else if (have >= 99) reason = 'full'; else if (fruits < g[0]) reason = 'fruits'; else { gifts(key); items.set(key, have + 1); fruits = pay(-g[0]); } }
+      else if (!have) reason = 'none'; else if (gifts(key) >= have) reason = 'gift'; else if (left() < g[1]) reason = 'today';
+      else { const n = gifts(key); if (have > 1 || !wear(i)) items.set(key, have - 1); else items.delete(key); given.set(key, { n, all: have - 1 }); got = g[1]; sold += got; fruits = pay(got); }
+      if (!reason && !before) tickets.set(ticket, { key, sells, got, fruits }); return { ok: !reason, qty: items.get(key) || 0, gifted: gifts(key), fruits, got: sells ? got : 0, left: left(), reason };
+    }
+    const rpc = {
+      shop_state: () => ({ ok: true, goods: Object.fromEntries(window.HALL_ITEMS.map(i => [i.key, good(i)]).filter(([, g]) => g)), gifted: myId() ? Object.fromEntries([...given.keys()].map(k => [k, [gifts(k), items.get(k) || 0]]).filter(([, g]) => g[0])) : {}, left: left(), daily: num('shopSellDaily'), reason: null }),
+      shop_buy: a => trade(a, false), shop_sell: a => trade(a, true),
+    };
+    const asked = H.mockShop = [];
+    H.shopServer = async (fn, args) => { asked.push({ fn, ...args }); await new Promise(go => setTimeout(go, 120)); if (fn !== 'shop_state' && !myId()) throw new Error('sign-in required'); const r = JSON.parse(JSON.stringify(rpc[fn](args))); if (losing && fn !== 'shop_state') { losing--; throw new Error('lost'); } return r; };
+    if (H.basket && params.get('basket')) { H.basket.clear(); for (const key of params.get('basket').split(',')) H.basket.add(key.trim()); }
+    const kind = params.get('shop'); let waits = 0; if (!H.shopsPlan.KINDS.includes(kind)) return;
+    const timer = setInterval(() => { const ready = window.__hall && window.__hall.world && window.__hall.world.room && H.shops && H.shops.go; if (ready || ++waits > 120) clearInterval(timer); if (ready) setTimeout(() => H.shops.go(kind), 1200); }, 250);
+  }
+
   function startWorkshop(params, settings, myId, items) {
     const W = H.workshopPlan, MATS = W.MATS.map(m => m.key), today = () => Math.floor((Date.now() + 9 * 36e5) / 864e5), num = (key, or) => { const n = params.has(key) && params.get(key) !== '' ? Number(params.get(key)) : or; return Number.isInteger(n) && n >= 0 ? n : or; };
     settings.workshopEnabled = !!settings.gardenEnabled && !params.has('noworkshop'); settings.workshopSpills = Math.min(10, num('spill', W.SPILLS)); settings.workshopDaily = W.DAILY; if (!settings.workshopEnabled) return; settings.picnicEnabled = !!H.picnicPlan && !params.has('nopicnic');
