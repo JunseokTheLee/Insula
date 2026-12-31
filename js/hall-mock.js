@@ -140,7 +140,7 @@
 "use strict";
 (function (H) {
   H.startMock = async function (params) {
-    const bots = Math.min(30, Number(params.get('mock') || 2)), fresh = params.has('new'), poor = params.has('poor') || fresh;
+    const bots = Math.min(30, Math.max(Number(params.get('mock') || 2), Math.min(5, Number(params.get('rivals')) || 0))), fresh = params.has('new'), poor = params.has('poor') || fresh;
     let id = null; try { id = sessionStorage.getItem('weavo.mock.id'); } catch (e) { /* private mode */ }      // (the same one again after a reload)
     if (!id) { id = 'mock-' + Math.random().toString(36).slice(2, 8); try { sessionStorage.setItem('weavo.mock.id', id); } catch (e) { /* as above */ } }
     const guest = params.has('guest');
@@ -324,7 +324,7 @@
         update(s) {
           state = s; for (const w of walkers) { const mine = s.hand && s.hand.id === w.id ? s.hand : null, his = w.held(); if (w.lead && mine && !mine.lead && !his) { w.hold({ id, lead: true, side: mine.side }); w.wait = 2; } else if (his && !mine && Date.now() - w.since > 2500) { w.lead = false; w.hold(null); } }
           const k = JSON.stringify([s.seat, s.eat, s.look, Math.round(s.vx * 2), Math.round(s.vz * 2), s.c, s.hand]); const now = Date.now(); if (k !== sent || ((s.vx || s.vz) && now - sentAt > 2500)) { sent = k; sentAt = now; post({ ...s, ...spell(), ...step() }); } },
-        act(a) { if (a.type === 'hand') { post({ act: a }); const w = walkers.find(b => b.id === a.to); if (w && a.room) along = { i: Number(a.to.slice(4)), room: a.room, lead: false }; else if (w && H.mockHands !== 'no') { w.wait = Math.max(w.wait, 20); setTimeout(() => { if (walkers.includes(w)) { w.lead = false; w.hold({ id, lead: false, side: 1 }); } }, 1500); } return !!w || seen.has(a.to); } if (a.type === 'spot') { post({ act: a }); const w = walkers.find(b => b.id === a.to), far = H.mockSpots ? H.mockSpots === 'far' : (spots++ % 2); if (w) { w.wait = Math.max(w.wait, 40); const by = v => (far ? (v > 0.5 ? v - 0.42 : v + 0.42) : Math.max(0, Math.min(1, v + 0.04))); if (H.mockSpots !== 'no') setTimeout(() => { if (walkers.includes(w)) H.mockSpot(a.to, by(a.x), by(a.y), a.work); }, 2600); } return !!w || seen.has(a.to); } if (a.type === 'dance') { post({ act: a }); if (a.key) for (const w of walkers) { const p = window.__hall.actors.peers.get(w.id), m = window.__hall.actors.me; if (p && !p.seat && !p.walking && Math.hypot(p.x - m.x, p.z - m.z) < 4 && !dance(w.id)) { w.wait = Math.max(w.wait, 62); setTimeout(() => { if (walkers.includes(w) && dance(id)) H.mockDance(w.id, null, id); }, 1200 + Math.random() * 900); } } return true; } post({ act: a, n: a.key === 'fruit' ? H.mockHanded : undefined }); if (a.type === 'feel') { const w = walkers.find(b => b.id === a.to); if (w && H.feeling(a.key).group === 'praise') { w.wait = Math.max(w.wait, 10); setTimeout(() => { if (walkers.includes(w)) H.mockFeel(a.to, ['thanks', 'shy', 'moved', 'love'][Math.floor(Math.random() * 4)]); }, 1500); } return; } if (a.type === 'wave') { const w = walkers.find(b => b.id === a.to); if (w) { w.wait = Math.max(w.wait, 14); if (!a.back) setTimeout(() => H.mockWave(a.to, true), 1600); } return true; } const got = a.type === 'present' && walkers.find(b => b.id === a.to); if (got) got.wait = Math.max(got.wait, 14); if (got) setTimeout(() => H.mockPresent(a.to, 'lollipop'), 9000); if (a.type === 'share') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
+        act(a) { if (a.type === 'water' && a.do) { post({ act: a }); if (H.mockWaterCall) H.mockWaterCall(a); return true; } if (a.type === 'hand') { post({ act: a }); const w = walkers.find(b => b.id === a.to); if (w && a.room) along = { i: Number(a.to.slice(4)), room: a.room, lead: false }; else if (w && H.mockHands !== 'no') { w.wait = Math.max(w.wait, 20); setTimeout(() => { if (walkers.includes(w)) { w.lead = false; w.hold({ id, lead: false, side: 1 }); } }, 1500); } return !!w || seen.has(a.to); } if (a.type === 'spot') { post({ act: a }); const w = walkers.find(b => b.id === a.to), far = H.mockSpots ? H.mockSpots === 'far' : (spots++ % 2); if (w) { w.wait = Math.max(w.wait, 40); const by = v => (far ? (v > 0.5 ? v - 0.42 : v + 0.42) : Math.max(0, Math.min(1, v + 0.04))); if (H.mockSpots !== 'no') setTimeout(() => { if (walkers.includes(w)) H.mockSpot(a.to, by(a.x), by(a.y), a.work); }, 2600); } return !!w || seen.has(a.to); } if (a.type === 'dance') { post({ act: a }); if (a.key) for (const w of walkers) { const p = window.__hall.actors.peers.get(w.id), m = window.__hall.actors.me; if (p && !p.seat && !p.walking && Math.hypot(p.x - m.x, p.z - m.z) < 4 && !dance(w.id)) { w.wait = Math.max(w.wait, 62); setTimeout(() => { if (walkers.includes(w) && dance(id)) H.mockDance(w.id, null, id); }, 1200 + Math.random() * 900); } } return true; } post({ act: a, n: a.key === 'fruit' ? H.mockHanded : undefined }); if (a.type === 'feel') { const w = walkers.find(b => b.id === a.to); if (w && H.feeling(a.key).group === 'praise') { w.wait = Math.max(w.wait, 10); setTimeout(() => { if (walkers.includes(w)) H.mockFeel(a.to, ['thanks', 'shy', 'moved', 'love'][Math.floor(Math.random() * 4)]); }, 1500); } return; } if (a.type === 'wave') { const w = walkers.find(b => b.id === a.to); if (w) { w.wait = Math.max(w.wait, 14); if (!a.back) setTimeout(() => H.mockWave(a.to, true), 1600); } return true; } const got = a.type === 'present' && walkers.find(b => b.id === a.to); if (got) got.wait = Math.max(got.wait, 14); if (got) setTimeout(() => H.mockPresent(a.to, 'lollipop'), 9000); if (a.type === 'share') { const w = walkers.find(b => b.id === a.to); if (w) w.treat(a.key); } },
         dispose() { net.leave(); if (channel) channel.close(); },
       };
       function post(m) { if (channel && room) channel.postMessage({ from: id, room, ...m }); }
@@ -353,6 +353,12 @@
         b.put = o => { Object.assign(s, { seat: null, vx: 0, vz: 0 }, o); b.path = []; b.wait = 1e9; tell(true); };      // stands there from now on
         b.magic = m => on.peer(b.id, { ...s, magic: m }, false);
         b.treat = key => { if (b.path.length) return; s.eat = key; b.wait = Math.max(b.wait, H.MEAL + 6); tell(); setTimeout(() => { s.eat = null; tell(); }, H.MEAL * 1000); };
+        // Goes where a game has them (js/hall-water-rivals.js); null: is elsewhere. free: strolls on.
+        b.play = to => {
+          b.wait = 1e9; b.path = []; if (!to) { if (!b.hid) { b.hid = true; on.gone(b.id); } return; } const t = performance.now(), news = Math.hypot(to.vx - s.vx, to.vz - s.vz) > 0.3 || t - (b.toldAt || 0) > 330;
+          Object.assign(s, { seat: null, eat: null, x: to.x, z: to.z, yaw: to.yaw, vx: to.vx, vz: to.vz }); if (b.hid || news) { const isNew = !!b.hid; b.hid = false; b.toldAt = t; tell(isNew); }
+        };
+        b.free = () => { s.vx = s.vz = 0; b.wait = 3; const isNew = !!b.hid; b.hid = false; tell(isNew); };
         b.think = () => {
           const dt = 0.4;
           if (b.path.length) {
@@ -373,6 +379,10 @@
     };
     await new Promise((go, stop) => { const s = document.createElement('script'); s.src = `/js/hall-together-mock.js?t=${Date.now()}`; s.onload = go; s.onerror = stop; document.head.append(s); });
     H.startTogetherMock({ params, settings, guest, bots });
+    if (H.waterNet && H.waterGame && H.mockWaterServer) {        // members to have a water fight with, on this computer only
+      await new Promise((go, stop) => { const s = document.createElement('script'); s.src = `/js/hall-water-rivals.js?t=${Date.now()}`; s.onload = go; s.onerror = stop; document.head.append(s); });
+      H.waterRivals.start({ params, settings, server: H.mockServer() });
+    }
   };
 
   // ---------- the levels, played (updates/0101_activity.sql) ----------

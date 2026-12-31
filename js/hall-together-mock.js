@@ -53,6 +53,7 @@
         removeChannel: async c => { c.close(); return 'ok'; },
       };
     }
+    H.mockServer = server;             // for channels of their own (js/hall-water-rivals.js)
     H.mockOpen = { log, send(name, event, payload) { say(name, event, payload, null); tell({ type: 'say', topic: name, event, payload }); } };
 
     // ---------- the net, real where guests are, and who strolls about ----------
