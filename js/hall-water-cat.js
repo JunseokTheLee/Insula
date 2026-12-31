@@ -29,7 +29,8 @@
 (function (H) {
   const W = H.waterPlan, P = H.catPlan; if (!W || !W.CATS || !P) return;
   const C = W.CATS, { heading, forward, smooth, lerp } = H.util, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  const DASH = 4.4, HOME = 4.6;                        // m/s: off, and back to somebody who is running
+  const DASH = 4.4, HOME = 4.6, HASTE = 6.2;           // m/s: off, and back to me; to me when I am running (H.RUN)
+  const AHEAD = 0.55;                                  // s ahead of me it runs to then: it slows down toward where it is going, and would never catch up
   const HERE = 1.05;                                   // m from me: near enough to lay it down
   const LAID = 1.25, FALLS = 0.14, FLIES = 0.42;       // s into its 'bring' until its mouth opens; till the drop lies there; till it is in my pistol
   const UP = 2.1;                                      // s into its 'bring' it is on its feet again: no time for more just now
@@ -109,7 +110,7 @@
     }
     // To the left or the right of me as the camera sees it, so that neither of us covers what it has in its mouth; not under the buttons there.
     function side(m, was) {
-      const cam = world.camera.position, f = forward(heading(cam.x, cam.z, me.x, me.z)), l = Math.min(0.5, dist(m, me) / 8), at = { x: me.x + (me.vx || 0) * l, z: me.z + (me.vz || 0) * l }; let best = null, least = Infinity;
+      const cam = world.camera.position, f = forward(heading(cam.x, cam.z, me.x, me.z)), l = runs() ? AHEAD : 0, at = { x: me.x + (me.vx || 0) * l, z: me.z + (me.vz || 0) * l }; let best = null, least = Infinity;
       for (const s of [1, -1]) for (const [r, a] of [[0.80, 0.05], [0.66, 0.35]]) {
         const q = { x: at.x - f.z * r * s + f.x * a, z: at.z + f.x * r * s + f.z * a, s }, bad = dist(m, q) * 0.3 + (s === was ? -0.8 : 0) + (r < 0.7 ? 0.3 : 0) + (mates().stands(q.x, q.z) ? 0 : 6) + (feet().veiled(q) ? 2 : 0); if (bad < least) { least = bad; best = q; }
       }
@@ -118,8 +119,8 @@
     const runs = () => Math.hypot(me.vx || 0, me.vz || 0) > 0.5;
     // To where I am just now, again and again, for I am running about.
     const after = m => ({ each: (dt, s) => {
-      if (s.to && (dist(m, s.to) < 0.2 || (dist(m, me) < HERE && (s.t > 5 || (runs() && dist(m, s.to) < 0.5))))) { m.path = null; m.v = 0; m.body.rest('stand'); return true; }
-      if ((s.next = (s.next || 0) - dt) <= 0 || !m.path) { s.next = 0.15; s.to = side(m, s.to && s.to.s); feet().aim(m, world.settle(s.to.x, s.to.z, 0.16), HOME); } feet().walk(m, dt); return s.t > 14;
+      if (s.to && (dist(m, s.to) < 0.2 || (dist(m, me) < HERE && (s.t > 5 || runs())))) { m.path = null; m.v = 0; m.body.rest('stand'); return true; }
+      if ((s.next = (s.next || 0) - dt) <= 0 || !m.path) { s.next = 0.15; s.to = side(m, s.to && s.to.s); feet().aim(m, world.settle(s.to.x, s.to.z, 0.16), runs() ? HASTE : HOME); } feet().walk(m, dt); return s.t > 14;
     } });
     function home(m) {
       const t = trip, eye = () => ({ x: me.x, y: 0.62, z: me.z });
