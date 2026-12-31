@@ -11,6 +11,7 @@
 //                                       this frame (whose events are played here once)
 //   show.end(result | null) -> Promise  everybody turns to the winner; null: broken off, all of it goes without that. Over when everything is gone
 //   show.indoors(on) · show.kick() · show.busy · show.keep · show.ring(id | null)      see the agreement
+//   show.vivid(color) -> color          of a picture as it is as paint: what flies, what lies in a tank and what is on a doll is of the same colour
 //   show.cost                           { calls, triangles } of what is drawn by this file just now, for measuring · show.dispose()
 // Hall.waterShow.pistol(THREE, team, paint) -> geometry      one of them with fixed colours, for H.matt (the basket; a picture for a card)
 //
@@ -163,14 +164,23 @@
 
   function create({ THREE, world, actors, settings = {}, reduced = false }) {
     const root = new THREE.Group(), me = actors.me, B = P.BASKET; root.name = 'water'; root.visible = false; world.scene.add(root);
-    let K = null, stand = null, zone = 0, inside = false, crew = [], turn = 0, on = false, aimed = null, last = null, clock = 0, warm = 0, gone = false, quiet = 0;      // crew: who plays; last: how it goes away: { t, win, done, … }
+    let K = null, stand = null, zone = 0, inside = false, crew = [], turn = 0, on = false, aimed = null, last = null, clock = 0, warm = 0, gone = false, quiet = 0, prep = null, ready = false;      // crew: who plays; last: how it goes away: { t, win, done, … }
     let jets = [], bits = [], blots = [];      // squirts under way; drops; stains
     const M = new THREE.Matrix4(), v = new THREE.Vector3(), way = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), size = new THREE.Vector3(), C = new THREE.Color(), few = reduced ? 0.4 : 1;
     const hex = (c, usual = '#f08a6c') => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : usual), tint = c => new THREE.Color(hex(c)), rnd = (a, b) => a + (b - a) * Math.random();
-    const out = () => zone === 1 && !inside;
+    const out = () => zone === 1 && !inside, wait = ms => new Promise(done => setTimeout(done, ms));
+    const pots = new Map(), vivid = c => { c = hex(c); let k = pots.get(c); if (!k) { k = H.waterPaint && H.waterPaint.lively ? safely(() => H.waterPaint.lively([c])[0], c) : c; if (pots.size > 300) pots.clear(); pots.set(c, k); } return k; }, wet = c => new THREE.Color(vivid(c));
     function tools() { if (!K) { K = kit(THREE); root.add(...K.all, K.ring); } return K; }
     // Somebody of their own must not take the round down with it: a doll older than this file, the paint, a player who is no longer there.
     const safely = (f, or) => { try { return f(); } catch (e) { if (quiet++ < 3) console.error('hall water show error:', e); return or; } };
+
+    // The graphics card gets its programs ready beside everything else. Left to the first picture of the round, or to the first hit on a doll, nothing would move
+    // until they are done: half a second here, more on a phone. (Not compileAsync: that one trips over a doll which has gone meanwhile.)
+    const R = world.renderer; function compile(o) { if (R && R.compile) safely(() => R.compile(o, world.camera, world.scene)); return compiled(); }
+    async function compiled(ms = 4000) { const until = performance.now() + ms; while (performance.now() < until && R && R.info && (R.info.programs || []).some(p => p.isReady && !p.isReady())) await wait(30); }
+    function prepare() {
+      return prep = prep || (async () => { tools(); compile(root); if (H.waterPaint && H.waterPaint.prepare) await H.waterPaint.prepare(THREE); await compiled(); ready = true; warm = 3; if (on && K) for (const m of K.all) m.visible = true; })().catch(e => { ready = true; console.error('hall water show error:', e); });
+    }
 
     // ==================== where I am ====================
     function enter(n) {
@@ -187,15 +197,15 @@
     const placeOf = c => (c.id === 'me' ? me : c.folk ? c : actors.peers.get(c.id)) || null;
     // Whoever has come back out of the hall has a new doll: it gets its pistol, and all the paint it had.
     function outfit(c) {
-      const doll = dollOf(c); if (doll === c.doll) return doll; strip(c); c.doll = doll; if (!doll) return null;
-      c.paint = H.waterPaint ? safely(() => H.waterPaint.create({ THREE, doll }), null) : null;
+      const doll = dollOf(c); if (doll === c.doll && !(c.bare && ready)) return doll; strip(c); c.doll = doll; c.bare = !ready; if (!doll || !ready) return doll;      // bare: not to be painted on yet, all of that is still being made
+      c.paint = H.waterPaint ? safely(() => H.waterPaint.create({ THREE, doll, ready: compile }), null) : null;
       for (const s of c.marks) if (c.paint) safely(() => c.paint.splash(s)); return doll;
     }
     function strip(c) { if (c.doll && c.doll.gun) c.doll.gun(null); if (c.paint) safely(() => c.paint.dispose()); c.paint = c.doll = null; }
     const frame = () => new Promise(done => { let once = false; const go = () => { if (!once) { once = true; done(); } }; requestAnimationFrame(go); setTimeout(go, 120); });      // (a page that is hidden draws no frames)
 
     async function begin(players) {
-      clear(); const mine = ++turn, { all } = tools(); on = true; warm = 3; for (const m of all) m.visible = true;
+      clear(); const mine = ++turn, { all } = tools(); on = true; warm = 3; prepare(); for (const m of all) m.visible = ready;
       crew = (players || []).slice(0, SEATS).map((p, n) => ({
         id: p.id, folk: !!p.folk, team: tint(hex(p.color, P.TEAM[p.i] || P.COLOR[p.id] || P.TEAM[n % P.TEAM.length])), doll: null, body: null, paint: null, marks: [],
         held: { yaw: 0, pitch: 0, up: 0, kick: 0 }, at: null, t: 0, shots: 1, one: new THREE.Color(PALE), two: new THREE.Color(PALE), fill: 0, glow: 0, armed: true,      // at: what it points at, for t more seconds
@@ -206,6 +216,7 @@
         if (!c.folk || !H.folkBody) continue; await frame(); if (mine !== turn || gone) return;
         c.body = safely(() => H.folkBody.create({ THREE, who: c.id }), null); if (c.body) { c.body.root.visible = false; world.scene.add(c.body.root); }
       }
+      await prepare(); if (mine !== turn || gone) return; for (const c of crew) outfit(c); await compiled(2500); for (let i = 0; i < 4; i++) await frame();
     }
     // Everything of a round goes at once.
     function clear() {
@@ -237,7 +248,7 @@
       blots.push({ x, z, seed: rnd(0, 40), a: rnd(0, TAU), r: rnd(0.34, 0.46) * big, t: 0, one, two });
     }
     function shot(e) {
-      const c = crew.find(k => k.id === e.by), color = tint(e.color), next = c ? c.two.clone() : color; if (c) { c.at = { x: e.to.x, z: e.to.z }; c.t = 0.55; c.held.up = max(c.held.up, 0.75); c.held.kick = 1; if (c.merry) { c.merry = 0; gesture(c, 'hiccup'); } }      // (that is enough laughing)
+      const c = crew.find(k => k.id === e.by), color = wet(e.color), next = c ? c.two.clone() : color; if (c) { c.at = { x: e.to.x, z: e.to.z }; c.t = 0.55; c.held.up = max(c.held.up, 0.75); c.held.kick = 1; if (c.merry) { c.merry = 0; gesture(c, 'hiccup'); } }      // (that is enough laughing)
       if (!out()) return; const a = mouth(c, e.from, e.to), high = e.for != null ? CHEST + rnd(-0.16, 0.34) : 0.02, d = hypot(e.to.x - a.x, e.to.z - a.z);
       const j = { by: e.by, for: e.for, a, x: e.to.x, y: high, z: e.to.z, t: 0, all: max(0.06, Number(e.t) || 0.3), arc: 0.06 + 0.050 * d, color, next, landed: false, met: false }; jets.push(j); if (jets.length > 10) jets.shift();
       const w = 1 / max(0.1, d); spray(a.x, a.y, a.z, [color], 3, (e.to.x - a.x) * w * 1.6, (e.to.z - a.z) * w * 1.6, 0.6);
@@ -251,7 +262,7 @@
       if (j.y > 0.1) { for (let i = 0; i < 4 * few; i++) drop({ x: j.x, y: j.y - i * 0.03, z: j.z, vx: dx * rnd(4, 7), vy: rnd(-3, -1.5), vz: dz * rnd(4, 7), r: rnd(0.026, 0.042), life: 0.4, c: j.color }); } else spray(j.x, 0.04, j.z, [j.color, j.next], 7, dx * 0.6, dz * 0.6, 0.9);
     }
     function miss(e) {
-      const color = tint(e.color), c = crew.find(k => k.id === e.by); let k = 0, x = e.x, z = e.z; for (let i = jets.length - 1; i >= 0; i--) if (jets[i].by === e.by) { const j = jets[i]; if (j.y > 0.1) { const l = hypot(j.x - j.a.x, j.z - j.a.z) || 1; k = 0.10; x += (j.x - j.a.x) / l * 0.45; z += (j.z - j.a.z) / l * 0.45; } break; }
+      const color = wet(e.color), c = crew.find(k => k.id === e.by); let k = 0, x = e.x, z = e.z; for (let i = jets.length - 1; i >= 0; i--) if (jets[i].by === e.by) { const j = jets[i]; if (j.y > 0.1) { const l = hypot(j.x - j.a.x, j.z - j.a.z) || 1; k = 0.10; x += (j.x - j.a.x) / l * 0.45; z += (j.z - j.a.z) / l * 0.45; } break; }
       if (out()) setLater(k, () => blot(x, z, color, c ? c.one.clone() : color));
     }
     const later = []; function setLater(t, run) { if (t) later.push({ t, run }); else run(); }
@@ -259,7 +270,7 @@
       const c = crew.find(k => k.id === e.on); if (!c) return; const colors = (Array.isArray(e.colors) && e.colors.length ? e.colors : [e.color]).map(k => hex(k)), j = jets.slice().reverse().find(k => k.by === e.by && k.t > k.all * 0.5), y = clamp(((j ? j.y : CHEST) - 0.12) / 1.05, 0, 1), p = placeOf(c), own = hex(e.color);
       if (colors[0] !== own) colors.unshift(own); const mark = { colors, dx: Number(e.dx) || 0, dz: Number(e.dz) || 0, yaw: p ? p.yaw : 0, y }; c.marks.push(mark); if (c.marks.length > P.STAINS) c.marks.shift();
       outfit(c); if (c.paint) safely(() => c.paint.splash({ ...mark })); if (!p || !out()) return;
-      const l = hypot(mark.dx, mark.dz) || 1, dx = mark.dx / l, dz = mark.dz / l, list = colors.slice(0, 3).map(tint); spray(p.x - dx * 0.28, 0.12 + y * 1.05, p.z - dz * 0.28, list, j && j.met ? 9 : 15, -dx * 0.9, -dz * 0.9, 1.1);
+      const l = hypot(mark.dx, mark.dz) || 1, dx = mark.dx / l, dz = mark.dz / l, list = (H.waterPaint && H.waterPaint.lively ? H.waterPaint.lively(colors) : colors.slice(0, 3)).map(tint); spray(p.x - dx * 0.28, 0.12 + y * 1.05, p.z - dz * 0.28, list, j && j.met ? 9 : 15, -dx * 0.9, -dz * 0.9, 1.1);
       blot(p.x + dx * rnd(0.1, 0.45) + rnd(-0.2, 0.2), p.z + dz * rnd(0.1, 0.45) + rnd(-0.2, 0.2), list[0], list[1] || list[0], 0.62); c.laughs = 0.16;
     }
     // It tickles: a jolt on the run, a laugh for whoever stands.
@@ -289,7 +300,7 @@
       const to = c.t > 0 ? c.at : c.id === 'me' && aimed ? (crew.find(k => k.id === aimed) && chest(crew.find(k => k.id === aimed))) : null; g.up = ease(g.up, to ? 1 : 0, to ? 0.12 : 0.35, dt);
       const a = to ? turnTo(heading(place.x, place.z, to.x, to.z), place.yaw) : 0; g.yaw = ease(g.yaw, clamp(a, -1.45, 1.45), 0.10, dt); g.pitch = ease(g.pitch, to ? clamp(0.02 + 0.022 * hypot(to.x - place.x, to.z - place.z), 0, 0.2) : 0, 0.15, dt);
       if (doll.gun) doll.gun(c.armed && out() && !(last && last.t > last.away) ? g : null);
-      if (p) { const l = Array.isArray(p.colors) ? p.colors : [], tank = P.rules(settings).tank || 12; c.fill = ease(c.fill, clamp((Number(p.shots) || 0) / tank, 0, 1), 0.18, dt); if (l.length) { C.set(hex(l[0])); c.one.lerp(C, 1 - Math.exp(-dt * 12)); C.set(hex(l.find(k => k !== l[0]) || l[0])); c.two.lerp(C, 1 - Math.exp(-dt * 12)); } }
+      if (p) { const l = Array.isArray(p.colors) ? p.colors : [], tank = P.rules(settings).tank || 12; c.fill = ease(c.fill, clamp((Number(p.shots) || 0) / tank, 0, 1), 0.18, dt); if (l.length) { C.set(vivid(l[0])); c.one.lerp(C, 1 - Math.exp(-dt * 12)); C.set(vivid(l.find(k => k !== l[0]) || l[0])); c.two.lerp(C, 1 - Math.exp(-dt * 12)); } }
       c.glow = ease(c.glow, p && p.shield > 0 && p.here !== false ? min(1, p.shield / 0.35) : 0, 0.14, dt); if (c.glow < 0.01) c.glow = 0;
     }
     function draw(dt) {
@@ -314,14 +325,14 @@
       n = 0; for (const c of crew) { const p = placeOf(c); if (!c.glow || !p || c.there < 0.3 || !c.doll || !c.doll.root.visible) continue; const s = (c.doll.root.scale.x || 1) * (1 + 0.02 * sin(clock * 6)); M.makeScale(0.60 * s, 0.80 * s, 0.60 * s); M.setPosition(p.x, 0.70 * s + (c.doll.high || 0), p.z); shimmer.setMatrixAt(n, M); shimmer.userData.on.array[n] = c.glow; n++; }
       done(shimmer, n, [shimmer.userData.on]);
 
-      const t = aimed && on && !last ? crew.find(c => c.id === aimed) : null, p = t && t.there > 0.5 ? placeOf(t) : null; ring.visible = !!p || warm > 0;
+      const t = aimed && on && !last ? crew.find(c => c.id === aimed) : null, p = t && t.there > 0.5 ? placeOf(t) : null; ring.visible = ready && (!!p || warm > 0);
       if (p) { const s = ring.userData.k = min(1, (ring.userData.k || 0) + dt / 0.12); ring.position.set(p.x, 0, p.z); ring.scale.setScalar(smooth(s)); tall.value = (t.doll && t.doll.height ? t.doll.height() : 1.26) + (t.folk ? 0.24 : 0.10); } else { ring.userData.k = 0; ring.scale.setScalar(0.001); }
     }
     // While it warms up everything is drawn once, too small to be seen: the first shot is not to stop the picture for a moment.
-    function done(m, n, more) { if (warm > 0 && !n) { m.setMatrixAt(0, M.makeScale(0, 0, 0)); n = 1; } m.count = n; m.visible = n > 0; if (!n) return; m.instanceMatrix.needsUpdate = true; for (const a of more) a.needsUpdate = true; }
+    function done(m, n, more) { if (warm > 0 && !n) { m.setMatrixAt(0, M.makeScale(0, 0, 0)); n = 1; } m.count = n; m.visible = n > 0 && ready; if (!n) return; m.instanceMatrix.needsUpdate = true; for (const a of more) a.needsUpdate = true; }
 
     function update(dt, game = null) {
-      if (gone) return; dt = clamp(dt || 0, 0, 0.1); clock += dt; playing = game && !last ? game : null; if (!on && !last && !jets.length && !bits.length && !blots.length && !later.length) return;
+      if (gone) return; dt = clamp(dt || 0, 0, 0.1); clock += dt; playing = game && !last ? game : null; if (!prep && out() && hypot(me.x - B.x, me.z - B.z) < 4) prepare(); if (!on && !last && !jets.length && !bits.length && !blots.length && !later.length) return;
       const of = c => (playing ? playing.players.find(p => p.id === c.id) || null : null);
       for (const c of crew) { const p = of(c); if (c.folk) safely(() => walk(c, p, dt)); hold(c, p, dt); }
       if (playing && Array.isArray(game.events)) heard(game.events);
@@ -329,7 +340,7 @@
       for (const j of jets) { j.t += dt; if (!j.landed && j.t >= j.all) { j.landed = true; if (out()) land(j); } } jets = jets.filter(j => j.t < j.all + TAIL + 0.25);
       for (const b of bits) { if (b.wait > 0) { b.wait -= dt; continue; } b.t += dt; b.vy -= GRAVITY * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; } bits = bits.filter(b => b.t < b.life && b.y > 0);
       for (const b of blots) b.t += dt; blots = blots.filter(b => b.t < STAY + SOAK);
-      if (last) ending(dt); if (K && root.visible) { draw(dt); if (warm > 0) warm--; }
+      if (last) ending(dt); if (K && root.visible) { draw(dt); if (warm > 0 && ready) warm--; }
     }
 
     // ==================== the end ====================
@@ -357,7 +368,7 @@
     function aim(id) { if (id === aimed) return; aimed = id || null; if (K) K.ring.userData.k = 0; }
 
     return {
-      enter, leave, begin, update, end, indoors, ring: aim,
+      enter, leave, begin, update, end, indoors, ring: aim, vivid,
       kick() { const c = crew.find(k => k.id === 'me'); if (c) { c.held.kick = 1; c.held.up = max(c.held.up, 0.75); } },
       get busy() { return on || !!last || jets.length > 0 || bits.length > 0 || later.length > 0 || blots.some(b => b.t < 0.25 || b.t > STAY); },
       get keep() { return out() && !on && !last && hypot(me.x - B.x, me.z - B.z) < B.reach + 0.6 ? { x: B.x, y: 0.05, z: B.z } : null; },

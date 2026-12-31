@@ -1,7 +1,9 @@
 // Hall.waterPaint — the paint on whoever was hit in the water fight (2026-12-31). The agreement: js/hall-water-plan.js, "F".
 // Needs hall-core.js and hall-water-plan.js; put on a doll of js/hall-doll.js or a body of js/hall-folk-body.js.
 //
-// Hall.waterPaint.create({ THREE, doll }) -> paint
+// Hall.waterPaint.create({ THREE, doll, ready }) -> paint      ready(root) -> Promise: called once, while the doll has on what it is painted with: whoever
+//                    asks lets the graphics card get its programs ready beside everything else (renderer.compile); after that it is drawn so for three pictures. Left out: at once, and they stand still for it
+// Hall.waterPaint.prepare(THREE) -> Promise      the picture of the blots, a little at a time, before the first create
 //   paint.splash({ colors, dx, dz, yaw, y })   a hit. colors: of the picture, the shot's own first; dx, dz: the way it was flying; yaw: the
 //                    doll's just now (left out: as its root is turned); y: 0 … 1 about how high up (a little above or below,
 //                    where there is still room, and not in the fold of the neck), or left out: anywhere
@@ -50,9 +52,11 @@
   // ---------- the blots ----------
   // Four of them in one picture, 2 × 2. Red: how far from the edge, inside less than half. Green: where the second colour runs through it.
   // Blue: how far from the edge of what is of the third colour, some of the fingers and drops. All in parts of the stain's size.
-  const SIDE = 128; let picture = null;
-  function blots(THREE) {
-    if (picture) return picture;
+  const SIDE = 128; let picture = null, mixing = null;
+  function blots(THREE) { mixing = mixing || mix1(THREE); while (!picture) mixing.next(); return picture; }
+  // A little of it at a time, before it is needed: all at once it is a good part of a second on a phone.
+  function prepare(THREE) { return new Promise(done => { const go = () => { if (picture) { done(); return; } mixing = mixing || mix1(THREE); mixing.next(); setTimeout(go, 12); }; go(); }); }
+  function* mix1(THREE) {
     const N = SIDE, px = new Uint8Array(N * N * KINDS * 4), join = (a, b, k) => { const t = clamp(0.5 + (b - a) / (2 * k), 0, 1); return b + (a - b) * t - k * t * (1 - t); };
     for (let kind = 0; kind < KINDS; kind++) {
       const r = H.util.rng(77 + kind * 13), many = 6 + kind % 3, fingers = [], drops = [], lobes = [];
@@ -64,7 +68,7 @@
       for (let i = 0; i < 4; i++) { const a = r() * TAU, d = 0.66 + r() * 0.24; drops.push([Math.cos(a) * d, Math.sin(a) * d, 0.018 + r() * 0.03, r() < 0.4]); }
       const p1 = r() * 9, p2 = r() * 9, p3 = r() * TAU;
       for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-        const x = ((i + 0.5) / N * 2 - 1) * 1.02, y = ((j + 0.5) / N * 2 - 1) * 1.02; let d = 9, other = 9;
+        if (!i && j % 24 === 12) yield; const x = ((i + 0.5) / N * 2 - 1) * 1.02, y = ((j + 0.5) / N * 2 - 1) * 1.02; let d = 9, other = 9;
         for (const [lx, ly, lr] of lobes) d = join(d, Math.hypot(x - lx, y - ly) - lr, 0.05);
         for (const f of fingers) {
           // thick where it leaves the blot, thin, and round and full at its end
@@ -77,7 +81,6 @@
       }
     }
     picture = new THREE.DataTexture(px, N * 2, N * 2, THREE.RGBAFormat); picture.minFilter = picture.magFilter = THREE.LinearFilter; picture.generateMipmaps = false; picture.userData = { shared: true }; picture.needsUpdate = true;
-    return picture;
   }
 
   // ---------- how it is drawn ----------
@@ -105,7 +108,7 @@
           float e = (b.r - .5) * s.w + max(0., length(p) - s.w); if (e > .03 && run <= 0.) continue;
           vec2 to = vec2(0.); bool ran = false;
           // what has run down: three threads, each with a drop at its end
-          if (run > 0.) for (int k = 0; k < 3; k++) {
+          if (run > 0. && p.y < .07 - s.w * .12 && abs(p.x) < .07 + s.w * .42) for (int k = 0; k < 3; k++) {      // (nowhere else can one of them be seen)
             float f = float(k), dice = fract(turn * (1.7 + f * 2.3) + f * .37), x = s.w * (-.27 + .27 * f + .10 * (dice - .5)), len = run * (.45 + .55 * dice), low = -s.w * .30 - len, w = s.w * .042 + .0025;
             vec2 r = vec2(p.x - x - .004 * sin(p.y * 40. + f), p.y - clamp(p.y, low, -s.w * .12)); float drop = length(vec2(p.x - x, (p.y - low) * .82)) - w * 1.55;
             float thread = dropsOf(length(r) - w * .82, drop, .012); if (thread < e) { ran = true; to = normalize((drop < length(r) - w * .82 ? vec2(p.x - x, p.y - low) : r) + 1e-5); } e = dropsOf(e, thread, .014);
@@ -146,14 +149,14 @@
 
   // ==================== on one doll ====================
   const BAND = 24, ROWS = 36, LOW = 0, HIGH = 1.8;              // how far it reaches out, by the way round it and by height
-  function create({ THREE, doll }) {
+  function create({ THREE, doll, ready = null }) {
     const root = doll.root, RIG = H.RIG, list = [], twins = new Map();              // mesh → { of: its own material, mat: the twin }
     const many = () => Array.from({ length: MAX }, () => new THREE.Vector4()), all = {
       uBlots: { value: blots(THREE) }, uStain: { value: many() }, uOut: { value: many() }, uTint: { value: many() }, uFlush: { value: new THREE.Vector4() }, uMany: { value: 0 }, uOff: { value: 0 },
       uEyes: { value: new THREE.Vector3(RIG.eye.x, RIG.head.y + RIG.eye.y, -0.2) },
     };
-    let gone = false, warm1 = 3, off = 0, flush = 0, jelly = 9, look = false, hull = null, points = null, known = '', head = 0; const v = new THREE.Vector3(), flushOf = new THREE.Color();
-    const bodyOf = () => root.children.find(o => o.isSkinnedMesh), bones = (bodyOf() || {}).skeleton || null, rig = bones ? bones.bones[0].parent : null;
+    let gone = false, warm1 = ready ? 0 : 3, off = 0, flush = 0, jelly = 9, look = false, hull = null, points = null, known = '', head = 0; const v = new THREE.Vector3(), flushOf = new THREE.Color();
+    const bodyOf = () => root.children.find(o => o.isSkinnedMesh), bones = (bodyOf() || {}).skeleton || null, rig = bones ? bones.bones[0].parent : null, neck = bones ? bones.bones[0].children.find(g => g.isGroup) || null : null;              // neck: what is worn there hangs in the first group of the body, the second is what it holds
 
     // ---- which parts there are ----
     // Its own body and clothes, and whatever sits on its head and round its neck; not its shadow, not what it carries.
@@ -161,7 +164,7 @@
       const out = []; if (!bones) return out; const top = bones.bones[2];
       const ok = o => o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.geometry.attributes.normal;
       for (const o of root.children) if (o.isSkinnedMesh && o.skeleton === bones && ok(o)) out.push(o);
-      for (const on of [top, bones.bones[0]]) for (const g of on.children) if (!g.isBone && !(on !== top && Math.abs(g.position.y - (RIG.neck.y - 0.13)) > 1e-3)) g.traverse(o => { if (ok(o) && !o.isSkinnedMesh) out.push(o); });
+      for (const on of [top, bones.bones[0]]) for (const g of on.children) if (!g.isBone && (on === top || g === neck)) g.traverse(o => { if (ok(o) && !o.isSkinnedMesh) out.push(o); });
       return out;
     }
     function putOf(o) {
@@ -210,7 +213,8 @@
     // That was about it: the very point of the surface next to it, and the way out of it there.
     function onto(p) {
       let best = -1, least = 1e9; for (let i = 0; i < points.length; i += 6) { const d = (points[i] - p.x) ** 2 + (points[i + 1] - p.y) ** 2 + (points[i + 2] - p.z) ** 2; if (d < least) { least = d; best = i; } }
-      if (best < 0) return { ...p, nx: 0, ny: 0, nz: -1 }; const [x, y, z, nx, ny, nz] = points.subarray(best, best + 6), k = Math.abs(ny) > 0.9 ? 0.9 / Math.abs(ny) : 1, up = Math.max(-0.3, ny * k), l = Math.hypot(nx || 0.01, up, nz); return { x, y, z, nx: (nx || 0.01) / l, ny: up / l, nz: nz / l };      // (never straight up: it runs down on some side)
+      if (best < 0) return { ...p, nx: 0, ny: 0, nz: -1 }; const [x, y, z, nx, ny, nz] = points.subarray(best, best + 6), up = clamp(ny, -0.3, 0.9), flat = Math.hypot(nx, nz) < 0.3, hx = flat ? x : nx, hz = flat ? z || -1e-3 : nz, l = Math.sqrt(1 - up * up) / Math.hypot(hx, hz);
+      return { x, y, z, nx: hx * l, ny: up, nz: hz * l };      // (never straight up or down, as on the brim of a hat or under the arm of glasses: it lies on the side of the doll there, and runs down it)
     }
     const near = p => list.reduce((d, s) => Math.min(d, Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z) / (s.size + 0.08)), 9), pack = c => parseInt(c.slice(1), 16), dice = (lo, hi) => lo + Math.random() * (hi - lo);
     // Of two dozen places round there the one with the least paint yet.
@@ -253,7 +257,8 @@
       all.uMany.value = n; all.uOff.value = off; const f = flush > 0 ? smooth(flush) * (CALM ? 0.4 : 0.78) : 0; all.uFlush.value.set(flushOf.r, flushOf.g, flushOf.b, f);
     }
     function dispose() { if (gone) return; gone = true; for (const [o, t] of twins) { if (o.material === t.mat) o.material = t.of; t.mat.dispose(); } twins.clear(); list.length = 0; if (rig) rig.scale.set(1, 1, 1); }
+    if (ready && bones) { wear(true); let made; try { made = ready(root); } finally { wear(false); } Promise.resolve(made).then(() => { warm1 = 3; }); }
     return { splash, update, dispose, wash() { if (list.length && !off) off = 0.001; }, get count() { return off ? 0 : new Set(list.filter(s => !s.off).map(s => s.hit)).size; } };
   }
-  H.waterPaint = { create, lively };
+  H.waterPaint = { create, lively, prepare };
 })(window.Hall);
