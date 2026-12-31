@@ -1,13 +1,16 @@
-// Hall.gardenRing — what paint leaves round a plant that is already grown
+// Hall.gardenRing — what paint leaves round a plant. With every pour grass and
+// small flowers come up a little further out and thicker, until no earth is to
+// be seen (2026-12-31, second half of this file). Round one that is grown
 // (2026-12-25): one small wild flower for every pour, in two colours of the
 // pictures of that filling; with time a ring of pebbles, a butterfly that
 // stays, a bird house with its bird, petals that drift down. What is counted
 // and when is in hall-garden-plan.js, "TENDING". Needs hall-core.js and
 // hall-garden-plan.js; used by hall-garden.js.
 //
-//   const ring = Hall.gardenRing.create({ THREE, reduced, slow });      scene.add(ring.root)
+//   const ring = Hall.gardenRing.create({ THREE, reduced, slow, land });      scene.add(ring.root)
+//            land: () => the ground they stand on (js/hall-garden-land.js), for the grass over the earth of its beds
 //            slow: true, or a function that says so by now: details are only drawn close by
-//   ring.set([Plant], spots)     all plants of the zone; spots: plants.spots(), or nothing yet. Again whenever one of
+//   ring.set([Plant], spots)     all plants of the zone, seedlings as well: round those there is a little grass already, more with each step; spots: plants.spots(), or nothing yet. Again whenever one of
 //                        them changes: only what is new is made anew. A plant no longer in the list loses its ring
 //   ring.add(plant)      it has just been given paint, `plant` as it is now: its newest flower opens within a second
 //                        (from the thirteenth on the old one in that place goes first), what the count has reached
@@ -31,7 +34,8 @@
 // birds and petals follow the clock. Only the opening and the visitors after
 // add() are this screen's own.
 //
-// COST. Three draw calls for the whole zone: flowers, pebbles, houses and birds
+// COST. Four draw calls for the whole zone: grass and small flowers are one (at most TUFTS × 12 triangles, instanced; further away
+// fewer and larger ones, so gradually that nobody sees one go), flowers, pebbles, houses and birds
 // are one mesh, wings one, petals one. In the first each plant has a fixed
 // piece of the buffers, so one that changes is written alone; how finely it is
 // drawn, or whether at all, is only a matter of which triangles are listed. The
@@ -68,6 +72,183 @@
 
   H.gardenRing = { create, next };
 
+  // ==================== the grass and small flowers that come up all round ====================
+  // (2026-12-31, the user's wish: with every pour a little more, until no earth is to be seen round a plant.) Two things:
+  // the grass that creeps over the bare earth of a bed is only a colour of the ground (land.turf, js/hall-garden-land.js),
+  // and in it stand SPRIGS, tufts and small flowers of twelve triangles each, all of the zone in one draw call.
+  // Everything follows from one number, how much care a plant has had (gardenPlan.LUSH):
+  // care = start × stage / max + tended. A sprig has its place, its turn to come up and its height for good, by the
+  // plant's seed; the more care, the more of them stand there, and the taller each has grown.
+  const { start: START, cover: COVER, full: FULL } = PLAN.LUSH || { start: 2, cover: 20, full: 35 }, ALL = START + FULL;
+  // many: sprigs with all care there is, foot of them close about its stem, on the little heap of earth there; from, to: metres from the plant's middle (in a bed up to the next plant, or its
+  // edge: AWAY at most); tall: how high a tuft gets. Less than half of the stalk of the flower it stands round, always.
+  const SPRIGS = { flower: { many: 184, foot: 10, from: 0.070, to: 0, tall: 0.122 }, bush: { many: 172, foot: 26, from: 0.20, to: 1.22, tall: 0.165 }, tree: { many: 154, foot: 20, from: 0.18, to: 1.10, tall: 0.160 }, big: { many: 190, foot: 18, from: 0.44, to: 1.55, tall: 0.190 } };
+  const SPRIGS_YARD = { flower: { many: 100, foot: 10, from: 0.070, to: 0.47, tall: 0.115 }, bush: { many: 110, foot: 20, from: 0.14, to: 0.69, tall: 0.130 }, tree: { many: 100, foot: 16, from: 0.15, to: 0.58, tall: 0.145 } };
+  const AWAY = 1.35, LARGE = 1.3;           // m; how much taller where the flower is a tall one (gardenPlan.KINDS)
+  // m from the camera: from where on fewer of them are drawn, and larger; how much further it is the fewest; what part that is.
+  // Where there are too many for TUFTS it is those further off that go: near (0 … 1) makes the way shorter and that part smaller.
+  // Below 1 / CLOSE those close by get fewer as well: a bed at one's feet would else leave nothing for the bush one looks at.
+  const FEWER = [4.2, 7.5, 0.20], CLOSE = 1.9;
+  const TUFTS = 2850, FACES = 12;           // sprigs drawn at the most, and how many triangles one is
+  const PLAIN_ONES = [0xffffff, 0xffe58c, 0xffc9de, 0xfffdf4, 0xd8caf8];
+  const SPREAD = 0.95, RISES = 0.75;        // s until the last begin to come up, further and further out, and what one takes
+
+  const careOf = p => (p.max > 0 && p.stage < p.max ? START * p.stage / p.max : START + p.tended);
+  // How far the grass has come over the earth, 0 … 1 of the way it can go.
+  const crept = care => Math.min(1, care / (START + COVER)) ** 0.95;
+
+  // A tuft and a flower in one shape: position is the tuft, `other` the flower, and a sprig is drawn as one or the other.
+  // Both one unit high. shade: how bright; for the flower also what of it: 0 … 1 its stalk, 2 … 3 a petal, 4 … 5 its middle.
+  function sprig(THREE) {
+    const r = rng(77), tuft = [], other = [], shade = [], put = (list, ...points) => { for (const p of points) list.push(...p); };
+    for (let i = 0; i < FACES; i++) {
+      const a = i * 2.39996 + r() * 0.5, d = 0.62 * Math.sqrt((i + 0.4) / FACES), x = Math.sin(a) * d, z = Math.cos(a) * d, w = 0.075 + 0.03 * r(), t = a + (r() - 0.5) * 2.2, out = 0.16 + 0.34 * r(), h = i % 3 === 2 ? 0.52 + 0.2 * r() : 0.78 + 0.22 * r();
+      put(tuft, [x - Math.cos(t) * w, -0.08, z + Math.sin(t) * w], [x + Math.cos(t) * w, -0.08, z - Math.sin(t) * w], [x + Math.sin(a) * out + Math.sin(t) * 0.10, h, z + Math.cos(a) * out + Math.cos(t) * 0.10]);
+    }
+    const head = (a, d, up) => { const x = Math.sin(a) * d, z = Math.cos(a) * d; return [x, 0.88 + up - z * 0.42, 0.10 + z * 0.9]; };      // it looks up and a little to one side
+    put(other, [-0.035, -0.05, 0], [0.035, -0.05, 0], [0, 0.88, 0.10]);
+    for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; put(other, head(a, 0.05, 0), head(a - 0.46, 0.30, 0.05), head(a, 0.42, 0.07), head(a, 0.05, 0), head(a, 0.42, 0.07), head(a + 0.46, 0.30, 0.05)); }
+    put(other, head(0, 0.14, 0.06), head(TAU / 3, 0.14, 0.06), head(TAU * 2 / 3, 0.14, 0.06));
+    for (let i = 0; i < FACES * 3; i++) shade.push(i % 3 === 2 ? 1.16 : 0.80, i < 3 ? (i === 2 ? 1 : 0.7) : i >= FACES * 3 - 3 ? 5 : 2 + [0.84, 0.95, 1, 0.84, 1, 0.95][(i - 3) % 6]);
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(tuft, 3)); g.setAttribute('other', new THREE.Float32BufferAttribute(other, 3)); g.setAttribute('shade', new THREE.Float32BufferAttribute(shade, 2)); return g;
+  }
+
+  // land: () => the ground they stand on (js/hall-garden-land.js), or null.
+  function meadow({ THREE, root, reduced, isSlow, land, time, breeze, inside, eye }) {
+    const recs = new Map(), K = new THREE.Color(), hsl = {}, near = { value: 1 }; let queue = [], begun = false, aim = 1, stale = true, crawling = true, told = null, mesh = null, room = 0, gone = false;
+    // How far the earth of each bed's plots goes: to the middle between two of them, or to the edge of the bed.
+    const cells = new Map(), others = new Map();
+    function cell(q) {
+      if (cells.has(q.n)) return cells.get(q.n);
+      const site = PLAN.site(1), bed = site.BEDS.reduce((a, b) => (Math.hypot(b.x - q.x, b.z - q.z) < Math.hypot(a.x - q.x, a.z - q.z) ? b : a)), all = site.PLOTS.filter(o => o.size === 'flower' && Math.hypot(o.x - bed.x, o.z - bed.z) < PLAN.BED.rx); for (const o of all) cells.set(o.n, { bed, all, reach: 0 });
+      for (let x = -2.3; x <= 2.3; x += 0.08) for (let z = -2.2; z <= 2.2; z += 0.08) { if (Math.hypot(x / PLAN.BED.rx, z / PLAN.BED.rz) > 1.08) continue; let d = 99, own = null; for (const o of all) { const e = Math.hypot(bed.x + x - o.x, bed.z + z - o.z); if (e < d) { d = e; own = cells.get(o.n); } } own.reach = Math.max(own.reach, d); }
+      return cells.get(q.n);
+    }
+    // Where a sprig of this plant may stand: nearer to it than to any other plot, and in nobody's way.
+    function ground(q) {
+      if (q.lot) return () => true;                       // (in a yard its own small circle is free)
+      if (q.size === 'flower') { const { bed, all } = cell(q); return (x, z, d) => Math.hypot((x - bed.x) / PLAN.BED.rx, (z - bed.z) / PLAN.BED.rz) < 1.03 && all.every(o => o === q || Math.hypot(x - o.x, z - o.z) > d + 0.07); }
+      const open = H.gardenLand && H.gardenLand.open ? H.gardenLand.open(1) : () => false; if (!others.has(q.n)) others.set(q.n, PLAN.site(1).PLOTS.filter(o => o !== q && Math.hypot(o.x - q.x, o.z - q.z) < 4));
+      return (x, z, d) => open(x, z) && others.get(q.n).every(o => Math.hypot(x - o.x, z - o.z) > Math.max(d, o.size === 'flower' ? 0.5 : 0.9));
+    }
+
+    // Clear and light, as they are small and stand in the grass; where the picture had no colour, one of the meadow's.
+    function gay(hex, i) { K.set('#' + String(hex).replace('#', '')).getHSL(hsl, THREE.SRGBColorSpace); return hsl.s * (1 - Math.abs(2 * hsl.l - 1)) < 0.10 ? PLAIN_ONES[i % PLAIN_ONES.length] : K.setHSL(hsl.h, clamp(hsl.s * 1.25, 0.74, 0.98), lerp(0.66, 0.80, hsl.l), THREE.SRGBColorSpace).getHex(); }
+
+    // All sprigs this plant can ever have: { x, z, d, turn, born, rank, tall, wide, flower, color }.
+    function sow({ plant, q }) {
+      const size = (q.lot && SPRIGS_YARD[q.size]) || SPRIGS[q.size], ring = sizeOf(q), { seed } = plant, r = rng(Math.floor(pick(seed, 1, 70) * 2147483646) + 1), may = ground(q), out = [], large = (PLAN.KINDS[plant.kind] || {}).size === 'large' ? LARGE : 1;
+      const far = size.to || AWAY;
+      for (let i = 0; i < size.many; i++) {
+        let best = null, most = -1;
+        for (let k = 0, tries = 0; k < 4 && tries < 24; tries++) {
+          const foot = i < size.foot, a = foot ? (i + r() * 0.6) / size.foot * TAU : r() * TAU, u = r(), d = foot ? size.from * (1 + (size.to ? 0.8 : 0.4) * u) : size.to ? Math.sqrt(lerp(size.from ** 2, far ** 2, u ** 1.1)) : size.from + (far - size.from) * u ** 1.2, x = q.x + Math.sin(a) * d, z = q.z + Math.cos(a) * d;
+          if (foot && k) break; if (Math.abs(d - ring.edge) < ring.pebble * 0.85 || !may(x, z, d)) continue; k++;
+          let gap = 9; for (const o of out) gap = Math.min(gap, (o.x - x) ** 2 + (o.z - z) ** 2); gap = Math.sqrt(gap) / (0.6 + d / far); if (gap > most) { most = gap; best = { x, z, d, foot }; }
+        }
+        if (best) out.push(best);
+      }
+      // They come up from the plant outward, not in a strict circle.
+      out.forEach(o => { o.key = o.d / far + r() * (o.foot ? 0.08 : 0.42); }); out.sort((a, b) => a.key - b.key);
+      const colours = plant.colors.length ? plant.colors.map(gay) : [0xffffff];
+      const n = out.length, lawn = (H.gardenLand && H.gardenLand.lawn) || (() => [0.62, 0.82, 0.40]);
+      out.forEach((o, i) => {
+        o.flower = i % 5 === 1 || i % 5 === 3; o.born = Math.min(ALL - 1, Math.floor(ALL * (i / n) ** 1.75)); o.turn = r() * TAU; o.rank = r(); o.tall = size.tall * large * (o.flower ? 1.02 + 0.26 * r() : 0.74 + 0.34 * r()) * (o.d > 0.6 && !size.to ? 0.92 : 1); o.wide = o.flower ? 0.86 + 0.4 * r() : 0.92 + 0.35 * r();
+        // Two of three flowers in the plant's own colours, the others in those of the last pictures.
+        if (o.flower) { const mine = r() < 0.62, at = Math.floor(r() * 97); o.hue = mine ? { color: colours[at % colours.length] } : { posy: at % POSIES }; } else { const [a, b, c] = lawn(o.x, o.z, (r() - 0.42) * 0.36); const deep = r() < 0.4 ? 0.35 + 0.3 * r() : 0; o.hue = { green: [lerp(a, 0.40, deep), lerp(b, 0.66, deep), lerp(c, 0.26, deep)] }; }
+      });
+      out.sort((a, b) => a.rank - b.rank); return { list: out, far: out.reduce((m, o) => Math.max(m, o.d), 0.1) };
+    }
+
+    // ---------- what of it is there now ----------
+    const pop = u => (u >= 1 ? 1 : u <= 0 ? 0 : 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2);
+    const height = (o, care) => (care <= o.born ? 0 : o.tall * (0.62 + 0.38 * smooth((care - o.born) / 9)) * (1 + 0.16 * smooth((care - START - COVER) / (FULL - COVER))) * smooth(Math.min(1, care - o.born)));
+    function paint(rec) {
+      const { plant, sown } = rec, { posies } = plant, n = sown.list.length; rec.tint = new Uint8Array(n * 4); rec.fixed = new Float32Array(n * 2);
+      sown.list.forEach((o, i) => {
+        const { hue } = o; if (hue.green) K.setRGB(...hue.green, THREE.SRGBColorSpace); else K.setHex(hue.posy != null && posies.length ? gay(String(posies[hue.posy % posies.length]).split('.')[0], hue.posy) : hue.color != null ? hue.color : PLAIN_ONES[i % PLAIN_ONES.length]);
+        rec.tint.set([K.r, K.g, K.b].map(v => Math.round(clamp(v, 0, 1) * 255)).concat(o.flower ? 255 : 0), i * 4); rec.fixed.set([o.rank, o.wide], i * 2);
+      });
+    }
+    // The places and heights of those that are up, in the order of their rank. What stood there already stirs as the new growth goes by.
+    function measure(rec) {
+      const { sown: { list, far }, from, care, t } = rec, moving = t != null; if (!rec.spot) { rec.spot = new Float32Array(list.length * 4); rec.up = new Uint16Array(list.length); } let n = 0;
+      for (let i = 0; i < list.length; i++) {
+        const o = list[i]; let h = height(o, care); if (moving && h) { const u = clamp((t - SPREAD * o.d / far) / RISES, 0, 1); if (u < 1) h = lerp(height(o, from), h, pop(u)) * (1 + 0.30 * Math.sin(Math.PI * u) * (u > 0 ? 1 - u : 0)); } if (h <= 0.002) continue;
+        rec.spot[n * 4] = o.x; rec.spot[n * 4 + 1] = o.z; rec.spot[n * 4 + 2] = h; rec.spot[n * 4 + 3] = o.turn; rec.up[n++] = i;
+      }
+      rec.many = n; stale = true;
+    }
+    const shown = rec => (rec.t == null ? rec.care : lerp(rec.from, rec.care, smooth(rec.t / (SPREAD + RISES))));
+
+    // ---------- the one mesh ----------
+    function widen(many) {
+      const old = mesh && mesh.geometry; room = Math.min(TUFTS, Math.ceil(many / 400) * 400); const g = sprig(THREE);
+      for (const [name, Kind, size] of [['spot', Float32Array, 4], ['tint', Uint8Array, 4], ['more', Float32Array, 2]]) g.setAttribute(name, new THREE.InstancedBufferAttribute(new Kind(room * size), size, name === 'tint').setUsage(THREE.DynamicDrawUsage));
+      if (mesh) { mesh.geometry = g; old.dispose(); return; }
+      mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+        uniforms: { time, breeze, near }, side: THREE.DoubleSide,
+        // As the tufts of the meadow are drawn (js/hall-garden-land.js), so that they are of one grass.
+        vertexShader: `attribute vec3 other; attribute vec2 shade, more; attribute vec4 spot, tint; uniform float time, breeze, near; varying vec3 col;
+          void main() {
+            float flower = step(.5, tint.a), away = distance(cameraPosition, vec3(spot.x, 0., spot.y)), from = ${FEWER[0].toFixed(1)} * sqrt(near), part = mix(min(1., near * ${CLOSE.toFixed(1)}), ${FEWER[2].toFixed(2)} * near, smoothstep(from, from + ${FEWER[1].toFixed(1)} * near, away));
+            vec3 p = mix(position, other, flower) * spot.z * smoothstep(0., .1, part * 1.1 - more.x); p.xz *= more.y * mix(1.45, 1., part); p.y *= mix(1.12, 1., part);
+            float c = cos(spot.w), s = sin(spot.w), free = max(p.y, 0.); vec4 w = modelMatrix * vec4(spot.x + p.x * c + p.z * s, p.y, spot.y + p.z * c - p.x * s, 1.);
+            w.x += breeze * (sin(time * 1.5 + w.x * .8 + w.z * .5) * .13 + sin(time * 2.7 + w.z * 1.7) * .05) * free; w.z += breeze * sin(time * 1.2 + w.x * .6) * .06 * free;
+            float of = shade.y; vec3 bloom = of < 1.5 ? vec3(.19, .42, .07) * of : of < 3.5 ? tint.rgb * (of - 2.) : vec3(1., .56, .07);
+            col = mix(tint.rgb * shade.x, bloom, flower); gl_Position = projectionMatrix * viewMatrix * w;
+          }`,
+        fragmentShader: `varying vec3 col; void main() { gl_FragColor = vec4(col, 1.);
+          #include <colorspace_fragment>
+          }`,
+      }), 0); mesh.frustumCulled = false; mesh.visible = false; root.add(mesh);
+    }
+    // How many of a plant's are to be handed over, seen from as far as that: a little more than the shader will show.
+    const share = (rec, d, k) => { const u = smooth((d - rec.sown.far - 0.8 - FEWER[0] * Math.sqrt(k)) / (FEWER[1] * k)); return lerp(Math.min(1, k * CLOSE), FEWER[2] * k, u) * 1.1; };
+    function count(rec, limit) { if (limit >= 1.1) return rec.many; let a = 0, b = rec.many; while (a < b) { const m = (a + b) >> 1; if (rec.fixed[rec.up[m] * 2] < limit) a = m + 1; else b = m; } return a; }
+    function choose() {
+      const seen = []; for (const rec of recs.values()) if (rec.many && inside(rec.q, 30)) seen.push([rec, Math.hypot(rec.q.x - eye.x, rec.q.z - eye.z), 0]);
+      const l = land(), less = isSlow() ? 1 : (l && l.less) || 0, most = lerp(TUFTS, TUFTS * 0.5, less); let many = 0, k = lerp(1, 0.55, less);
+      for (let tries = 0; tries < 12; tries++, k *= 0.84) { many = 0; for (const one of seen) many += one[2] = count(one[0], share(one[0], one[1], Math.max(k, near.value))); if (many <= most) break; if (near.value > k) near.value = k; }
+      aim = k; stale = false; if (!many) { if (mesh) mesh.visible = false; return; } if (many > room) widen(many);
+      const { spot, tint, more } = mesh.geometry.attributes; let n = 0;
+      for (const [rec, , many1] of seen) {
+        const m = Math.min(many1, room - n); spot.array.set(rec.spot.subarray(0, m * 4), n * 4);
+        for (let i = 0; i < m; i++, n++) { const j = rec.up[i]; for (let c = 0; c < 4; c++) tint.array[n * 4 + c] = rec.tint[j * 4 + c]; more.array[n * 2] = rec.fixed[j * 2]; more.array[n * 2 + 1] = rec.fixed[j * 2 + 1]; }
+      }
+      for (const a of [spot, tint, more]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } mesh.geometry.instanceCount = n; mesh.visible = true;
+    }
+
+    // ---------- what is told ----------
+    const clean = p => ({ id: p.id, plot: p.plot, kind: p.kind, seed: Number(p.seed) | 0, stage: Number(p.stage) || 0, max: Number(p.max) || 0, colors: Array.isArray(p.colors) ? p.colors : [], tended: Math.max(0, Math.floor(Number(p.tended) || 0)), posies: Array.isArray(p.posies) ? p.posies.slice(0, POSIES) : [] });
+    // at once: it was like that before I came. Otherwise one sees it come.
+    function tell(one, atOnce) {
+      const plant = clean(one), q = PLAN.plot(plant.plot), care = Math.min(ALL, careOf(plant)); if (!q || !SPRIGS[q.size] || !(care > 0)) return; let rec = recs.get(plant.id);
+      if (rec && rec.q !== q) { recs.delete(plant.id); rec = null; }
+      if (!rec) { rec = { id: plant.id, plant, q, care, from: atOnce ? care : 0, t: atOnce ? null : 0, sown: null, many: 0 }; recs.set(plant.id, rec); queue.push(rec); crawling = true; return; }
+      const text = plant.posies.join(), more = care > rec.care; if (care < rec.care || (!more && text === rec.plant.posies.join())) return;      // it only ever becomes more
+      if (more) { rec.from = shown(rec); rec.care = care; rec.t = atOnce ? null : 0; crawling = true; } rec.plant = plant; if (rec.sown) { paint(rec); measure(rec); }
+    }
+    return {
+      set(plants) {
+        const here = new Set(); for (const p of plants) if (p && p.id != null) { here.add(p.id); tell(p, !begun || reduced); } begun = true;
+        for (const id of [...recs.keys()]) if (!here.has(id)) { recs.delete(id); stale = crawling = true; } queue = queue.filter(r => recs.get(r.id) === r);
+      },
+      add(plant) { tell(plant, reduced); },
+      get lively() { if (queue.length) return true; for (const r of recs.values()) if (r.t != null) return true; return false; },
+      get stale() { return stale; }, choose,
+      update(dt) {
+        const t0 = performance.now(); while (queue.length) { const rec = queue.shift(); rec.sown = sow(rec); paint(rec); measure(rec); if (performance.now() - t0 > 4) break; }
+        for (const rec of recs.values()) if (rec.t != null && rec.sown) { rec.t += dt; if (rec.t >= SPREAD + RISES) rec.t = null; measure(rec); crawling = true; }
+        if (near.value !== aim) near.value = Math.abs(near.value - aim) < 0.01 ? aim : lerp(near.value, aim, Math.min(1, dt * 2));
+        // The ground may have been laid anew.
+        const l = land(); if (l && l.turf && (crawling || l !== told)) { told = l; crawling = false; const by = new Map(); for (const rec of recs.values()) if (rec.q.size === 'flower' && !rec.q.lot) by.set(rec.q.n, (cell(rec.q).reach + 0.38) * crept(shown(rec))); l.turf(n => by.get(n)); }
+      },
+      dispose() { if (gone) return; gone = true; const l = land(); if (l && l.turf) l.turf(() => 0); recs.clear(); queue = []; if (mesh) { mesh.geometry.dispose(); mesh.material.dispose(); } mesh = null; },
+    };
+  }
+
+
   function next(tended) {
     const t = Math.max(0, Math.floor(Number(tended) || 0));
     for (const what of ['stones', 'butterfly', 'house', 'petals']) if (t < PLAN.TENDED[what]) return { what, left: PLAN.TENDED[what] - t };
@@ -97,7 +278,7 @@
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(index); return g;
   }
 
-  function create({ THREE, reduced = false, slow = false }) {
+  function create({ THREE, reduced = false, slow = false, land = () => null }) {
     const root = new THREE.Group(), recs = new Map(), K = new THREE.Color(), hsl = {};
     const isSlow = () => !!(typeof slow === 'function' ? slow() : slow);
     const known = new Set();                             // every plant set() has named, with paint or without
@@ -296,7 +477,7 @@
     function drop(rec) { recs.delete(rec.id); spare.push(rec.slot); guests = guests.filter(g => g.rec !== rec); stale = true; }
 
     function set(plants, spots) {
-      if (gone) return; const here = new Set(); known.clear(); for (const p of Array.isArray(plants) ? plants : []) if (p && p.id != null) known.add(p.id);
+      if (gone) return; grass.set(Array.isArray(plants) ? plants : []); const here = new Set(); known.clear(); for (const p of Array.isArray(plants) ? plants : []) if (p && p.id != null) known.add(p.id);
       for (const s of Array.isArray(spots) ? spots : []) { const p = s && s.plant && (s.bloom || (s.perches || [])[0]); if (p && Number.isFinite(p.y)) tops.set(s.plant.id, Math.max(p.y, 0.5)); }
       for (const one of Array.isArray(plants) ? plants : []) {
         if (!has(one)) continue; const plant = clean(one); here.add(plant.id); const rec = recs.get(plant.id), was = rec ? rec.plant : waiting.get(plant.id);
@@ -310,7 +491,7 @@
     function some() { const t = performance.now(); for (const [id, plant] of waiting) { waiting.delete(id); write(put(plant)); if (performance.now() - t > 4) return; } }
 
     function add(one) {
-      if (gone || !has(one) || !known.has(one.id)) return; const plant = clean(one), late = waiting.get(plant.id); if (late) { waiting.delete(plant.id); if (late.tended < plant.tended) write(put(late)); }
+      if (gone || !has(one) || !known.has(one.id)) return; grass.add(one); const plant = clean(one), late = waiting.get(plant.id); if (late) { waiting.delete(plant.id); if (late.tended < plant.tended) write(put(late)); }
       const had = recs.get(plant.id), place = (plant.tended - 1) % POSIES; if (had && (plant.tended < had.plant.tended || plant.tended <= had.told)) return;
       if (reduced) { const rec = put(plant); rec.told = plant.tended; write(rec); return; }
       if (had && had.opens) finish(had);
@@ -345,6 +526,7 @@
     function see(camera) { const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; eye.x = e[12]; eye.z = e[14]; eye.dx = -e[8] / l; eye.dz = -e[10] / l; eye.wide = Math.atan(1 / Math.max(0.2, camera.projectionMatrix.elements[0])) + 0.45; }
     // Not far outside of the picture: with a little to spare, so that not every turn of the head asks for a new list.
     const inside = (q, far) => { const dx = q.x - eye.x, dz = q.z - eye.z, d = Math.hypot(dx, dz); return d <= far && (d < 3.5 || Math.acos(clamp((dx * eye.dx + dz * eye.dz) / d, -1, 1)) < eye.wide); };
+    const grass = meadow({ THREE, root, reduced, isSlow, land, time, breeze, inside, eye });
     const had = { x: 0, z: 0, dx: 0, dz: 0 }, moved = () => eye.dx * had.dx + eye.dz * had.dz < 0.97 || Math.hypot(eye.x - had.x, eye.z - had.z) > 1;
     function choose() {
       Object.assign(had, { x: eye.x, z: eye.z, dx: eye.dx, dz: eye.dz });
@@ -439,15 +621,15 @@
     }
 
     const ring = {
-      root, set, add, wall: 0, get lively() { if (guests.length || waiting.size) return true; for (const r of recs.values()) if (r.opens) return true; return false; },
+      root, set, add, wall: 0, get lively() { if (guests.length || waiting.size || grass.lively) return true; for (const r of recs.values()) if (r.opens) return true; return false; },
       update(dt, { camera, wall }) {
-        if (gone) return; ring.wall = wall; const s = wall / 1000; if (!reduced) time.value = s % 3600; see(camera); if (waiting.size) some();
+        if (gone) return; ring.wall = wall; const s = wall / 1000; if (!reduced) time.value = s % 3600; see(camera); if (waiting.size) some(); grass.update(dt);
         for (const rec of recs.values()) { if (rec.opens) opening(rec, dt); if (rec.seat && !reduced && rec.level === 0) perch(rec, s); }
-        if ((look -= dt) <= 0 || stale || moved()) { look = 0.2; choose(); }
+        if ((look -= dt) <= 0 || stale || moved()) { look = 0.2; choose(); grass.choose(); } else if (grass.stale) grass.choose();
         flyAll(dt, s); fallAll(dt, s);
       },
       dispose() {
-        if (gone) return; gone = true; for (const m of [recs, known, waiting, tops]) m.clear(); guests = []; for (const m of [wings, petals]) if (m) { m.dispose(); m.geometry.dispose(); m.material.dispose(); }
+        if (gone) return; gone = true; grass.dispose(); for (const m of [recs, known, waiting, tops]) m.clear(); guests = []; for (const m of [wings, petals]) if (m) { m.dispose(); m.geometry.dispose(); m.material.dispose(); }
         if (mesh) mesh.geometry.dispose(); matt.dispose(); root.clear(); root.removeFromParent(); mesh = wings = petals = null;
       },
     };

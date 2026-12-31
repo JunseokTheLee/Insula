@@ -31,6 +31,9 @@
 //   land.furnish(grown)      puts up the benches and signs of grown()
 //   land.showPlots(on, { taken, flowerOnly, lot })    the free places to plant: soil in a
 //                            stitched ring, and a twinkle over it. lot: in a village, those of this one only
+//   land.turf(reach)         grass over the bare earth of the beds: reach(n) = how many metres round plot n it has come, 0: not at all. Each plot has the
+//                            earth that is nearer to it than to any other, whatever the reach, give or take a tuft. Only numbers for the shader: every frame if one likes
+//   land.less                0 … 1: how much less grass a telephone that cannot keep up is to draw (js/hall-pace.js)
 //   land.busy, land.update(dt, camera, me), land.dispose()      me: where my doll is, or null
 //   land.sky(state)          the changing sky (js/hall-sky-plan.js; its colours: js/hall-sky-paint.js) over garden and village, with sea, clouds and
 //                            ships. Uniforms only, each frame if one likes; null: a clear day
@@ -53,6 +56,9 @@
 //   played({ x, z }, r)      that is on a pad (gardenPlan.PADS), or within r metres of its rim: no place for a cat to stop
 //   stands(x, z)             somebody as large as a visitor can stay there for a while and is in nobody's way (js/hall-folk.js)
 //   lies(x, z, r)            grass where nothing is, grows or can be planted within r metres, off the paths and the pads: a mat fits there (js/hall-picnic.js)
+// Hall.gardenLand.open(zone) -> (x, z) => bool       nothing stands there (but for what is planted) and nobody sits, stands or plays there, neither path nor bed: grass may grow a
+//      little higher (js/hall-garden-ring.js). In a yard always false
+// Hall.gardenLand.lawn(x, z, more = 0) -> [r, g, b]     the colour of the grass at that spot, 0 … 1 (sRGB); more: that much sunnier
 // Hall.gardenLand.workshop(settings)     whether the little workshop stands in the garden (js/hall-workshop-plan.js; gardenPlan.SHOP): said once, before anybody asks
 //      for a catLand, since cats and people walk round it. The plan has it by its settings: p.shop; land.shop is its tent (js/hall-workshop-tent.js), or null
 // Hall.gardenLand.glimpse(tools, item, lit, plain)   the garden as seen through its gate in
@@ -83,7 +89,7 @@
     { main: GATE, arch: ARCH, vine: 2.25, crown: 0, sea: 1, lamps: [[2.5, 1.7], [2.5, 1.9]] }], frontOf = n => FRONTS[n === 1 ? 0 : 1];
   const VERGE = 5.5;                                           // metres of even ground beyond the stone walls: the camera may stand there
   const PAD = 0.038, GAP = 0.76;                                // cushions and places of a bench, as in hall-world.js
-  H.gardenLand = { plan, grown, build, building, glimpse, GATE, catLand, workshop };
+  H.gardenLand = { plan, grown, build, building, glimpse, GATE, catLand, workshop, open, lawn: (x, z, more = 0) => grass(clamp(sunny(x, z) + more, 0, 1)) };
 
   // ==================== the plan ====================
   const on = (w, u, d) => ({ x: w.x + w.r.x * u - w.f.x * d, z: w.z + w.r.z * u - w.f.z * d });
@@ -207,6 +213,10 @@
     const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }).concat(town ? V.LOTS.map(k => V.at(k, 0, -0.9)) : G.EASELS.map(G.standAt), LANE.map(k => k.stand), LANE.map(k => ({ x: k.x + Math.sin(k.yaw) * (k.r + 0.9), z: k.z + Math.cos(k.yaw) * (k.r + 0.9) })), shop ? [shop.stand, shop.back] : []), gates = [...Object.values(site.GATES), ...(site.hall ? [-1, 1].map(k => ({ x: k * FRONT.arch, z: D / 2 })) : [])];
     const free = (x, z, r) => Math.abs(x) < W / 2 - r - 0.2 && Math.abs(z) < D / 2 - r - 0.2 && stuff.every(b => gapTo(b, x, z) > r + 0.02) && !(town && onLot(x, z, r)) && site.PLOTS.every(q => Math.hypot(q.x - x, q.z - z) > Math.max(G.ROOM[q.size].block, 0.25) + r);
     return { fixed, stuff, feet, gates, free };
+  }
+  function open(zone) {
+    const land = groundOf(zone); if (land.open) return land.open; const { offPath, offBed } = land, { feet, stuff } = around(land), pads = land.site.village ? [] : G.PADS.flatMap(k => [{ x: k.x, z: k.z, r: G.PAD.r }, { ...beyond(k), r: G.PAD.block }]);
+    return (land.open = (x, z) => Math.abs(x) < W / 2 - 0.25 && Math.abs(z) < D / 2 - 0.25 && stuff.every(b => gapTo(b, x, z) > 0.05) && offBed(x, z) > 0.05 && offPath(x, z) > 0.05 && pads.every(k => Math.hypot(k.x - x, k.z - z) > k.r + 0.08) && feet.every(q => Math.hypot(q.x - x, q.z - z) > 0.3));
   }
   function places(zone) {
     const land = groundOf(zone), { lines, offPath, offBed } = land;
@@ -455,11 +465,14 @@
     }
     const mood = H.skyPaint ? H.skyPaint.uniforms(THREE, site.village ? { bow: -33, sun: -45, moon: -43 } : { bow: 4, sun: -9, moon: -8 }) : null;        // the changing sky: the ground, the sky and the clouds share its numbers. Rainbow, sun and moon stand where one looks first on coming in
     yield; const strokes = brush(); yield; const charted = chart(); yield; const rgb = k => `rgb(${k.map(v => v.toFixed(1)).join()})`, SPAN = (CHART.far * 2).toFixed(1);
+    // The flower plots, bed by bed, PER of them in each: x, z, how far the grass has come from there (land.turf).
+    const turfed = site.BEDS.map((b, i) => site.PLOTS.filter(q => q.size === 'flower' && site.BEDS.every((o, j) => j === i || Math.hypot(q.x - o.x, q.z - o.z) >= Math.hypot(q.x - b.x, q.z - b.z)))), PER = Math.max(0, ...turfed.map(l => l.length));
+    const slots = turfed.flatMap(l => Array.from({ length: PER }, (_, i) => l[i] || null)), turf = new Float32Array(slots.length * 4); slots.forEach((q, i) => turf.set(q ? [q.x, q.z, 0, 0] : [999, 999, 0, 0], i * 4));
     const ground = shader('garden ground', {
-      uniforms: { chart: { value: charted }, brush: { value: strokes }, paved: { value: site.hall ? G.YARD.z : 999 }, ...(mood && { mood: mood.mood }) },       // from where on it is paved
+      uniforms: { ...(PER && { turf: { value: turf }, beds: { value: Float32Array.from(site.BEDS.flatMap(b => [b.x, b.z])) } }), chart: { value: charted }, brush: { value: strokes }, paved: { value: site.hall ? G.YARD.z : 999 }, ...(mood && { mood: mood.mood }) },       // from where on it is paved
       vertexShader: `varying vec3 at; varying float lit;
         void main() { at = position; lit = clamp(dot(normal, normalize(vec3(-.45, 1., .3))), 0., 1.); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-      fragmentShader: `uniform sampler2D chart, brush; uniform float paved; ${mood ? 'uniform vec4 mood;' : ''} varying vec3 at; varying float lit;
+      fragmentShader: `uniform sampler2D chart, brush; uniform float paved; ${mood ? 'uniform vec4 mood;' : ''} ${PER ? `uniform vec4 turf[${slots.length}]; uniform vec2 beds[${site.BEDS.length}];` : ''} varying vec3 at; varying float lit;
         vec3 rgb(float r, float g, float b) { return vec3(r, g, b) / 255.; }
         void main() {
           vec2 p = at.xz; vec4 c = texture2D(chart, vec2(p.x / ${(CHART.x * 2).toFixed(1)}, p.y / ${(CHART.z * 2).toFixed(1)}) + .5);
@@ -470,7 +483,14 @@
           col *= 1. + (near.r - .46) * mix(.16, .46, fine);
           // Earth: soft, a little darker toward its edge, with crumbs.
           bed += (near.b - .5) * .3; vec3 soil = mix(rgb(168., 118., 78.), rgb(196., 146., 100.), near.b) * (1. + (near.g - .5) * .5) * mix(.86, 1., smoothstep(.0, .35, bed));
-          col = mix(col, col * .84, smoothstep(-.16, .0, bed)); col = mix(col, soil, smoothstep(-rim, rim, bed));
+          // …until grass has come over it, from the plants that are looked after: a ragged edge, tuft by tuft, also half way to one that is not (no sharp line there).
+          float bare = 1.; ${PER ? `if (bed > -.2) {
+            vec2 q = p + (vec2(near.b, wide.b) - .5) * .3; int b = 0; float least = 1e6, r = 0.;
+            for (int i = 0; i < ${site.BEDS.length}; i++) { vec2 v = q - beds[i]; float d = dot(v, v); if (d < least) { least = d; b = i; } } least = 1e6; float all = 0.;
+            for (int i = 0; i < ${PER}; i++) { vec4 t = turf[b * ${PER} + i]; float d = distance(q, t.xy), w = exp(-8. * d); least = min(least, d); r += t.z * w; all += w; } r /= max(all, 1e-6);
+            if (r > 0.) bare = 1. - smoothstep(-.035 - rim, .035 + rim, r - least + (near.r - .46) * .34 + (near.b - .5) * .2);
+          }` : ''}
+          col = mix(col, col * .84, smoothstep(-.16, .0, bed) * bare); col = mix(col, soil, smoothstep(-rim, rim, bed) * bare);
           // The path: cream sand with pebbles, blades of grass leaning over its edge.
           path += (near.b - .5) * .26 + (near.r - .46) * .16 * fine; vec3 sand = mix(rgb(238., 211., 164.), rgb(250., 231., 192.), smoothstep(.3, .75, wide.b * .6 + near.b * .4)) * (1. + (near.g - .5) * mix(.08, .26, fine));
           // Before the hall it is paved: flat stones of the cream and honey of its walls, no two alike, sand between them.
@@ -924,6 +944,6 @@
       }
       return out;
     }
-    return { get time() { return time.value; }, set time(s) { time.value = s; }, sky: skyNow, lamps, get lampsNo() { return lampsNo; }, ready, within, open(eye, me, dt) { open(eye); giveWay(eye, me, dt); if (easels) easels.update(eye, me, dt); if (homes) homes.update(eye, me, dt); }, furnish, showPlots, lots, update, dispose, boats, heaps, tree, homes, shop, get making() { return doing.making; }, set making(yes) { doing.making = !!yes; }, awning: () => (shop ? veiled : 1), get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy) || (!!homes && !!homes.busy) || drawing; } };
+    return { get time() { return time.value; }, set time(s) { time.value = s; }, sky: skyNow, lamps, get lampsNo() { return lampsNo; }, ready, within, open(eye, me, dt) { open(eye); giveWay(eye, me, dt); if (easels) easels.update(eye, me, dt); if (homes) homes.update(eye, me, dt); }, furnish, showPlots, lots, update, dispose, turf(reach) { slots.forEach((q, i) => { turf[i * 4 + 2] = q ? Math.max(0, reach(q.n) || 0) : 0; }); }, get less() { return (T.spare && T.spare.less) || 0; }, boats, heaps, tree, homes, shop, get making() { return doing.making; }, set making(yes) { doing.making = !!yes; }, awning: () => (shop ? veiled : 1), get busy() { return (!!marks && seen.value !== +shown) || (!!easels && easels.busy) || (!!homes && !!homes.busy) || drawing; } };
   }
 })(window.Hall);

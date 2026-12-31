@@ -3,7 +3,7 @@
 // Nobody is told and there is no button for it. No dependencies but hall-core.js. Used by
 // js/hall-world.js, which draws the frames and says how long each took.
 //
-// WHAT IS NEVER TOUCHED: pictures, people, cats, plants with their fruits and what grows round them, the
+// WHAT IS NEVER TOUCHED: pictures, people, cats, plants with their fruits and what paint has left round them, the
 // pads, doors, parcels, everything one can press; and everything that must be the same for
 // everybody: the plan of a room, where one can walk, what stands in the way. Photos and whatever else is drawn with
 // a renderer that is lent are always as fine as ever (world.photo, js/hall-world.js). At level 0 every pixel is what
@@ -12,7 +12,8 @@
 // LEVELS [most pixels for each of the page's own, thin, less]
 //   thin   the sky is painted more simply: its painted clouds go by without melting and gathering, and the clouds that
 //          change their shape are gone; boards and grass are read less finely where they are seen aslant
-//   less   half of the tufts of grass, and of the wild flowers in the meadows
+//   less   half of the tufts of grass, and of the wild flowers in the meadows; round the plants that are looked after about half of the grass and small
+//          flowers as well (js/hall-garden-ring.js, meadow). The earth stays covered: that is only a colour of the ground
 //   In that order because of what was measured (2026-12-27, 390 × 844, everything reckoned by a processor, so that it is
 //   pixels that count): sky and sea take half of a frame in the garden and the village, the ground 14 %, the clouds up to
 //   13 %, the grass 7 %; indoors the boards half. Petals, rain, butterflies, birds and the light of the lamps: 1 % or less

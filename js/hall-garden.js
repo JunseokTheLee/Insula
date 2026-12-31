@@ -130,7 +130,7 @@
       site = P.site ? P.site(zone) : P; if (!crops.has(site)) crops.set(site, H.plants.create({ THREE, reduced, slow, site })); plants = crops.get(site);
       if (!life && H.gardenLife) { life = H.gardenLife.create({ THREE, reduced }); life.onSound = (name, x, z) => near(name, x, z); }
       world.scene.add(plants.root); if (life) world.scene.add(life.root); world.plants = plants;
-      if (tending() && H.gardenRing) { ring = H.gardenRing.create({ THREE, reduced, slow }); world.scene.add(ring.root); }
+      if (tending() && H.gardenRing) { ring = H.gardenRing.create({ THREE, reduced, slow, land: () => (world.photo && world.photo.plan && world.photo.plan.land) || null }); world.scene.add(ring.root); }
       list = coming ? coming.plants : []; lots = (coming && coming.lots) || []; settle();
       if (coming && !coming.ok) say(tr('gardenLoadFailed'), 5);
       if (sound.garden) sound.garden(true);

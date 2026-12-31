@@ -313,7 +313,7 @@
         const grown = at.pl.map(([plot, kind, stage, max, seed, n, colours, tended, posies], i) => ({ id: i + 1, zone: at.z, plot, kind, stage, max, seed, colors: count(unpacked(colours, 3), n).map(c => '#' + c), tended, posies: posies.map(n => unpacked([n], 2).join('.')), mine: false, owner: null, count: 0 }));
         add(plants.root); world.setPlants(grown); await rest(); if (over()) return false; plants.set(grown); plants.clock = at.pc;
         while (stage.tend(0.25) && !late()) { await wait(0); if (over()) return false; }
-        if (grown.some(k => k.tended) && H.gardenRing) { ring = H.gardenRing.create({ THREE, reduced: false, slow: false }); add(ring.root); ring.wall = at.w * 1000; ring.set(grown, plants.spots()); }
+        if (H.gardenRing && (grown.some(k => k.tended) || (grown.length && settings.gardenTendEnabled === true))) { ring = H.gardenRing.create({ THREE, reduced: false, slow: false, land: () => (world.photo.plan && world.photo.plan.land) || null }); add(ring.root); ring.wall = at.w * 1000; ring.set(grown, plants.spots()); }
       }
       if (at.pad && at.pad.length && H.gardenPads) {
         pads = new THREE.Group(); for (const k of world.photo.plan.pads || []) { await rest(); if (over()) return false; const m = H.gardenPads.build(THREE, k.key); m.position.set(k.x, 0, k.z); m.rotation.y = k.yaw || 0; pads.add(m); }
