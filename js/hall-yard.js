@@ -221,7 +221,7 @@
     }
     function things() {
       const out = [], keys = [...owned.keys()].reverse().filter(k => Y.may(k) && owned.get(k) > 0), box = keys.filter(k => left(k) > 0), away = keys.filter(k => left(k) <= 0 && (up.get(k) || 0) + (given.get(k) || 0) > 0).sort((a, b) => !!given.get(a) - !!given.get(b));
-      if (canGet()) { const more = button({ cls: 'h-tile hallas-more', text: tr('atelierTrayMore') }, () => { play('pop'); openSheet({}); }); more.prepend(icon('plus')); more.dataset.key = 'more'; out.push(more); }
+      if (canGet()) { const more = button({ cls: 'h-tile hallas-more', text: tr(tries() ? 'furnTrayTryYard' : 'atelierTrayMore') }, () => { play('pop'); openSheet({}); }); more.prepend(icon('plus')); more.dataset.key = 'more'; out.push(more); }
       out.push(...trade());
       for (const k of box) out.push(tile(k, { n: left(k), label: left(k) > 1 ? tr('atelierShopHave', { n: left(k) }) : '' }, () => put(k)));
       if (!box.length && !work.things.length && !away.length) out.push(make('p', 'hallas-none', tr('yardNothing')));
