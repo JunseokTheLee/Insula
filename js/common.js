@@ -1011,6 +1011,9 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // How often a day they ask, all of them together: 0 to 10. updates/0130 makes it 5; before it the database takes one.
   folkFavoursPerDay: 1,
   workshopEnabled: false, workshopSpills: 3, workshopDaily: 12, picnicEnabled: false, folkMore: false,
+  // The water fight in the garden (js/hall-water-plan.js), with the people of the village: on by itself, no database. It needs the garden and
+  // the village's people. Minutes a round lasts; shots one picture gives; shots a pistol holds; seconds before a picture; how many of the village play; how well (1 … 3)
+  waterFight: true, waterMinutes: 3, waterShots: 4, waterTank: 12, waterSoak: 1, waterFolk: 3, waterLevel: 2, waterCat: true,
   // The two shops by the sea (js/hall-shops-plan.js): updates/0136_shops.sql switches them on. shopsOnly: things are bought and sold there and
   // nowhere else. Prices in picture fruits, for one of each; 0: not sold there, or not bought. Whatever they are, the shop pays at most half of
   // what it asks (the database sees to that). Snacks, cat treats, things to wear of tier 1 and of tier 2 (Fine); of tier 3 (Special) it only buys.

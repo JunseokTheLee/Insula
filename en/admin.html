@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261231-143754">
-<link rel="stylesheet" href="/css/kit.css?v=20261231-143754">
-<link rel="stylesheet" href="/css/base.css?v=20261231-143754">
-<link rel="stylesheet" href="/css/admin.css?v=20261231-143754">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261231-154603">
+<link rel="stylesheet" href="/css/kit.css?v=20261231-154603">
+<link rel="stylesheet" href="/css/base.css?v=20261231-154603">
+<link rel="stylesheet" href="/css/admin.css?v=20261231-154603">
 </head>
 <body>
 
@@ -1179,6 +1179,40 @@
               <p class="admin-help">Cat treats come from every game as often as set above. Otherwise Same Pictures and Change Places give plain items and snacks, Picture Bubbles plain and middling items and snacks. The six snacks with a reaction of their own (cotton candy, cookie, soda, popcorn, ice cream, doughnut) come from Picture Bricks and Land of the Picture only, too.</p>
               <p class="admin-help">Only public artworks come up, and never one whose artist chose "Don’t use this artwork in games". Items at the end of a game need update 0064 from "DB updates".</p>
             </div>
+            <div data-group="games" class="admin-option-card" id="adminWaterCard" hidden>
+              <h3><span class="hi hi-drop" aria-hidden="true"></span>Water fight</h3>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="waterFight" disabled> <strong>Water fight</strong> &mdash; at the basket of water pistols, beside the path to the middle of the garden, a visitor begins a round with people of the village. A hit is one point, and whoever is hit is splashed with the paint of the picture it came from until the round is over. An empty pistol is filled in the hall, by standing before a picture for a moment. Nobody can shoot inside the hall or right before its door. For now it is practice with the village: no prize, no record, nothing sent to other members and nothing stored. Guests can play too. Our Garden and the people of the village have to be on. <em>(default: on)</em></label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterMinutes"><strong>Minutes</strong> a round lasts: 1 to 5. <em>(default: 3)</em></label>
+                <div class="admin-range"><input id="adminWaterMinutes" type="number" min="1" max="5" step="0.5" data-setting="waterMinutes" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterShots"><strong>Shots</strong> one picture gives: each picture can be used once in a round, and again once all of that room have been used. 1 to 10. <em>(default: 4)</em></label>
+                <div class="admin-range"><input id="adminWaterShots" type="number" min="1" max="10" step="1" data-setting="waterShots" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterTank">Shots a pistol <strong>holds</strong>: everybody begins with a full one. 4 to 30. <em>(default: 12)</em></label>
+                <div class="admin-range"><input id="adminWaterTank" type="number" min="4" max="30" step="1" data-setting="waterTank" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterSoak"><strong>Seconds before a picture</strong>, during a water fight only: 0.5 to 5. <em>(default: 1)</em></label>
+                <div class="admin-range"><input id="adminWaterSoak" type="number" min="0.5" max="5" step="0.5" data-setting="waterSoak" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterFolk"><strong>How many</strong> people of the village play along: 1 to 3. <em>(default: 3)</em></label>
+                <div class="admin-range"><input id="adminWaterFolk" type="number" min="1" max="3" step="1" data-setting="waterFolk" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterLevel"><strong>How well</strong> they play: 1 easy, 2 normal, 3 well. <em>(default: 2)</em></label>
+                <div class="admin-range"><input id="adminWaterLevel" type="number" min="1" max="3" step="1" data-setting="waterLevel" disabled></div>
+              </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="waterCat" disabled> <strong>Help from the cat</strong> &mdash; the cat a member has brought along warns them of somebody coming from behind and, once it has learnt three tricks, fetches paint for three shots every 40 seconds (every 30 from eight tricks on). Cats are never hit. <em>(default: on)</em></label>
+              </div>
+            </div>
+
             <div data-group="basic" class="admin-option-card">
               <h3><span class="hi hi-people" aria-hidden="true"></span>Network</h3>
               <div class="admin-setting admin-setting-range">
@@ -1486,21 +1520,21 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261231-143754"></script>
-<script src="/js/i18n/en.js?v=20261231-143754"></script>
-<script src="/js/common.js?v=20261231-143754"></script>
-<script src="/js/auth.js?v=20261231-143754"></script>
-<script src="/js/guest.js?v=20261231-143754"></script>
-<script src="/js/notifications.js?v=20261231-143754"></script>
-<script src="/js/push.js?v=20261231-143754"></script>
-<script src="/js/color-engine.js?v=20261231-143754"></script>
-<script src="/js/matching.js?v=20261231-143754"></script>
-<script src="/js/admin-fruits.js?v=20261231-143754"></script>
-<script src="/js/admin-db.js?v=20261231-143754"></script>
-<script src="/js/admin-cats.js?v=20261231-143754"></script>
-<script src="/js/admin-recent.js?v=20261231-143754"></script>
-<script src="/js/admin-steps.js?v=20261231-143754"></script>
-<script src="/js/admin-deploys.js?v=20261231-143754"></script>
-<script src="/js/admin.js?v=20261231-143754"></script>
+<script src="/js/supabase-client.js?v=20261231-154603"></script>
+<script src="/js/i18n/en.js?v=20261231-154603"></script>
+<script src="/js/common.js?v=20261231-154603"></script>
+<script src="/js/auth.js?v=20261231-154603"></script>
+<script src="/js/guest.js?v=20261231-154603"></script>
+<script src="/js/notifications.js?v=20261231-154603"></script>
+<script src="/js/push.js?v=20261231-154603"></script>
+<script src="/js/color-engine.js?v=20261231-154603"></script>
+<script src="/js/matching.js?v=20261231-154603"></script>
+<script src="/js/admin-fruits.js?v=20261231-154603"></script>
+<script src="/js/admin-db.js?v=20261231-154603"></script>
+<script src="/js/admin-cats.js?v=20261231-154603"></script>
+<script src="/js/admin-recent.js?v=20261231-154603"></script>
+<script src="/js/admin-steps.js?v=20261231-154603"></script>
+<script src="/js/admin-deploys.js?v=20261231-154603"></script>
+<script src="/js/admin.js?v=20261231-154603"></script>
 </body>
 </html>
