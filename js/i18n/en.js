@@ -712,6 +712,22 @@ const T = {
 
   // ----
 
+  furnTitle: 'Furniture shop', furnPages: 'What to do in the furniture shop', furnBuy: 'Buy', furnSell: 'Sell', furnBasket: 'Basket', furnGroupFront: 'Fences & gates',
+  furnBuyFor: 'Buy for {n} fruits', furnInto: 'Add to basket', furnIntoDone: 'It is in your basket', furnFull: 'The basket holds {most} things at most', furnInBasket: '{n} in your basket', furnBought: '{name}: yours now, in your storage box',
+  furnForRoom: 'For your atelier · through the wooden door on the left of the garden', furnForYard: 'For your yard in the ateliers’ village', furnForYardNoLot: 'For a yard · choose your own plot in the ateliers’ village first', furnNeedLot: 'You need a plot in the village to put it up',
+  furnSellNone: 'You have no furniture to sell yet', furnSellAsk: 'Sell it for {n} fruits?', furnSellNote: 'Half of its price · you have {have}', furnSellYes: 'Sell', furnSellClear: 'Take it away and sell', furnSellClearing: 'Taking it away from its place',
+  furnSellFailed: 'It could not be sold right now. You still have it', furnSellPlaced: 'It stands somewhere else, so it could not be sold. You still have it', furnSellInBox: 'It could not be sold. It is safe in your storage box',
+  furnChipRoom: 'Atelier', furnChipYard: 'Yard', furnChipVillage: 'Village', furnInRoom: 'It stands in your atelier', furnInYard: 'It stands in your yard', furnInVillage: 'You gave it to the village', furnClearRoom: 'Sell the one in my atelier', furnClearYard: 'Sell the one in my yard', furnClearVillage: 'Sell the one in the village',
+  furnRiders: 'What stands on it is put down beside it, or into your storage box', furnPlainAgain: 'Your room gets its first look back', furnYardPlain: 'Your yard gets its first look back',
+  furnGuestSell: 'Sign in to sell furniture you own', furnGuestBuy: 'Look around as long as you like. To buy, please sign in', furnSignIn: 'Sign in', furnNone: 'Your basket is empty', furnLook: 'Look at the furniture', furnLookMore: 'Look around more',
+  furnLess: 'Remove', furnSum: '{n} in all', furnAll: 'Buy all', furnSure: 'Spend {n} fruits? You will have {left} left', furnYes: 'Yes, please', furnBuying: 'Bringing them home ({n}/{all})',
+  furnHave: 'You have it already. Please remove it', furnOver: 'You can have {most} of a kind. Please remove {n}', furnSomeOver: 'What is marked cannot be bought and is not in the sum', furnAllOver: 'Nothing in here can be bought right now. Remove it and choose something else',
+  furnLack: 'You need {n} more fruits.', furnLackOut: 'It works without: {what}', furnLackMore: 'Gather some more in the garden and come back. Your basket stays as it is',
+  furnLost: 'No answer came, so it stopped here. Pressing again never spends your fruits twice', furnFailed: 'The rest could not be bought right now. It is still in your basket', furnWait: 'Opening the furniture shop', furnClosed: 'The furniture shop cannot be opened right now. Please come back in a little while',
+  furnCame: '{n} new things are yours!', furnCameSome: '{n} bought.', furnCameText: 'They are all in your storage box. Now find them a nice place', furnGoRoom: 'Put them in my atelier', furnGoYard: 'Put them in my yard',
+  furnTry: 'Try it out', furnTried: 'being tried out', furnKeptOne: 'What you tried out is in your basket', furnKept: 'The {n} things you tried out are in your basket', furnKeptSome: 'Your basket is full. {lost} of the things you tried out did not fit in',
+  furnGuide: 'Buying and selling is done at the furniture shop', furnGuideText: 'It stands by the sea in Our Garden. You can sell furniture there even while it is standing in your room', furnGuideGo: 'Go to the furniture shop', furnGuideStay: 'Keep decorating',
+  furnTryingHere: 'Only you see it. When you walk away it goes into your basket', furnTryHere: 'Trying it out', furnTryingTitle: '{thing} · trying it out', furnTryHereText: 'It is not yours yet, so only you see it. Buy it at the furniture shop to give it to the village', furnTryOther: 'Choose another', furnTryOff: 'Put it away',
   // shops: D, above this line only
 
   // ----
