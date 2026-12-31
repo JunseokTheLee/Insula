@@ -439,6 +439,7 @@
     const drop = r => { rounds.splice(rounds.indexOf(r), 1); }, prize = (r, id) => { const p = r.players.find(o => o.id === id); if (r.done && p.fruits && !p.paid && id === myId() && H.mockFruit) { p.paid = true; H.mockFruit({ add: p.fruits }); } return { ok: true, done: !!r.done, left: r.done ? 0 : Math.max(1, Math.ceil((end(r) + 15e3 - now()) / 1000)), place: r.done ? p.place : null, fruits: p.fruits || 0, have: H.mockFruit && id === myId() ? H.mockFruit({}) : 0, kind: p.kind || null, reason: p.why || null, board: r.done ? r.players.map(o => ({ id: o.id, i: o.i, hits: o.hits, got: o.got, place: o.place })).sort((a, b) => a.place - b.place || a.i - b.i) : [] }; };
     const rpc = {
       water_open(id) {
+        const old = rounds.find(o => !o.done && !o.began && o.by === id && now() >= o.opened + 19e3 && o.players.length < 2); if (old) drop(old);
         const r = rounds.find(o => !o.done); if (r && !r.began && r.by === id) return lobby(r, id); if (r) return fail('busy', Math.max(1, Math.ceil(((r.began ? end(r) : Math.max(now(), r.opened + 2e4) + (r.seconds + 3) * 1000) - now()) / 1000)));
         const n = { id: crypto.randomUUID(), by: id, opened: now(), began: 0, done: 0, seconds: Math.round(num('waterMinutes', 1, 5, 3) * 60), seats: Math.round(num('waterPlayers', 2, 6, 6)), players: [{ id, i: 0 }] }; const s = Number(params.get('water')); if (s >= 5) n.seconds = Math.min(600, Math.round(s)); rounds.push(n); return lobby(n, id);
       },
@@ -454,7 +455,7 @@
     };
     H.mockWaterServer = async (fn, args = {}, who = myId()) => {
       const mine = who === myId(); asked.push({ fn, who, ...args }); await new Promise(go => setTimeout(go, 120)); if (!who) return fail('signin'); if (mine && refuse && /open|join/.test(fn)) return fail(refuse, refuse === 'busy' ? 75 : 0);
-      load(); for (const r of [...rounds]) if (now() > r.opened + (r.done ? 1728e5 : r.began ? Infinity : 6e4)) drop(r); else settle(r);
+      load(); for (const r of [...rounds]) if (now() > r.opened + (r.done ? 1728e5 : r.began ? Infinity : r.players.length < 2 ? 3e4 : 6e4)) drop(r); else settle(r);
       const a = JSON.parse(JSON.stringify(rpc[fn](who, rounds.find(r => r.id === args.p_round), args.p_report))); save(); if (mine && losing) { losing = false; throw new Error('lost'); } return a;
     };
     // Whoever reloads has left; a round with nobody but the rivals of this page in it would keep the garden busy.
