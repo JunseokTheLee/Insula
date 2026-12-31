@@ -121,13 +121,13 @@
       if (got.ok && villages) await learn(); if (v) villages = Math.max(villages, v);
       coming = got; zones = Math.max(1, v ? 1 : n, got.zones || zones); return zones + '|' + villages !== had;
     }
-    const crops = new Map();           // site → what draws its plants: the garden's, and the village's once I have been there
+    const crops = new Map();           // a site's plots → what draws its plants: the garden's, and the village's once I have been there
     function enter(next) {
       room = next; zone = on ? P.zoneOf(next.id) : 0; list = []; planting = false; atHome = byHand = false; turn++;
       const to = seeking && seeking.zone === zone && performance.now() - seeking.at < 30000 ? seeking : null, here = turn; seeking = null;
       const plant = bring && bring.by === me.id && potsOn() ? bring.plant : null; bring = null; if (carry && (!zone || !plant)) carrying(null);
       if (!zone) { seen.clear(); tour = mineNow = null; show(); return; }
-      site = P.site ? P.site(zone) : P; if (!crops.has(site)) crops.set(site, H.plants.create({ THREE, reduced, slow, site })); plants = crops.get(site);
+      site = P.site ? P.site(zone) : P; if (!crops.has(site.PLOTS)) crops.set(site.PLOTS, H.plants.create({ THREE, reduced, slow, site })); plants = crops.get(site.PLOTS);
       if (!life && H.gardenLife) { life = H.gardenLife.create({ THREE, reduced }); life.onSound = (name, x, z) => near(name, x, z); }
       world.scene.add(plants.root); if (life) world.scene.add(life.root); world.plants = plants;
       if (tending() && H.gardenRing) { ring = H.gardenRing.create({ THREE, reduced, slow }); world.scene.add(ring.root); }
@@ -173,8 +173,8 @@
 
     // ---------- what a tap means ----------
     function onPath(x, z) {
-      if (P.ROUNDS.some(r => Math.hypot(r.x - x, r.z - z) < r.r)) return true;
-      if (!onPath.lines) onPath.lines = P.PATHS.flatMap(p => P.curve(p));
+      const own = site || P; if (own.ROUNDS.some(r => Math.hypot(r.x - x, r.z - z) < r.r)) return true;
+      if (onPath.of !== own) { onPath.of = own; onPath.lines = own.PATHS.flatMap(p => P.curve(p)); }
       return onPath.lines.some(q => Math.hypot(q.x - x, q.z - z) < P.WIDE / 2);
     }
     // A grown plant of mine takes paint at any time, and a wild flower stays beside it.
@@ -527,7 +527,7 @@
       if (ui || !H.gardenUi) return;
       bear();
       if (H.gardenMap) {
-        map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, onCat: h.life ? () => h.life().find() : null, lotsOf: n => D.zone(n).then(r => (r && r.ok && r.lots) || []), onFruits: fruity() ? () => gather({ zone }) : null, onBox: H.gardenPots ? openBox : null });
+        map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, onCat: h.life ? () => h.life().find() : null, lotsOf: n => D.zone(n).then(r => (r && r.ok && r.lots) || []), onFruits: fruity() ? () => gather({ zone }) : null, onBox: H.gardenPots ? openBox : null, onShop: H.shops && H.shops.on(settings) ? kind => H.shops.go(kind) : null });
         map.onClose = () => h.uncover();
       }
       if (H.gardenPots) {

@@ -5,10 +5,11 @@
 //
 // Hall.panels.create({ mount, sound }) -> panels     one panel is open at a time
 //   panels.menu({ rooms, current, count, signedIn, gift, flowers, items, ready,
-//                 cat, onCat(), onVillage(), onRoom(id), onCloset(), onBag(slot), onSignIn(kind), onHelp(), onPeople() })
+//                 cat, onCat(), onVillage(), onShop(kind), onRoom(id), onCloset(), onBag(slot), onSignIn(kind), onHelp(), onPeople() })
 //        onCat: to the cat I have made friends with, or am going to (js/hall-cat-life.js); null while there are none. cat: that Cat, or null
 //        activity(chosen): the line about what I have done here (js/hall-activity.js), or null; chosen(go) => what a press on it does
 //        onPeople: for an admin, who is here; else null · onVillage: to other people's ateliers; null while there is no village
+//        onShop: to one of the shops by the sea, 'goods' | 'furniture' (js/hall-shops.js); null while there are none. On the second is written how much lies in the basket
 //        onShown: on => Promise<{ ok, on }>, whether I am on other people's photos (js/hall-photo-data.js, shown); null while nobody is
 //        onGuests: the same for whether guests see me, and I see them (js/hall-together.js, shown); null while there are none to see
 //        rooms: [Room]; current: id of the room we are in; count: people in it;
@@ -95,7 +96,7 @@
     const chosen = go => () => { sound.play('pop'); close(); if (go) go(); };
 
     // ---------- the menu ----------
-    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null, onVillage = null, cat = null, onCat = null, activity = null, onPhotos = null, onShown = null, onGuests = null }) {
+    function menu({ rooms, current, count = 1, signedIn, gift, flowers, items, ready, onRoom, onCloset, onBag, onSignIn, onHelp, onPeople = null, onVillage = null, onShop = null, cat = null, onCat = null, activity = null, onPhotos = null, onShown = null, onGuests = null }) {
       const here = rooms.find(r => r.id === current) || rooms[0], side = make('div', 'hallp-side'), main = make('div', 'hallp-main');
 
       const place = make('div', 'h-card hallp-here'), words = make('div');
@@ -113,6 +114,11 @@
         const f = make('div', 'hallp-flowers'); f.append(icon('flower'), make('span', '', tr('hallPanelFlowers')), make('strong', '', tr('hallPanelFlowersN', { n: flowers.toLocaleString() }))); side.append(f);
       }
       const doing = make('div', 'hallp-doing'); if (onVillage) doing.append(button({ cls: 'h-btn hallp-village', icon: 'home', text: tr('villageTitle') }, chosen(onVillage)));
+      const shops = onShop && make('div', 'hallp-shops'); if (shops) doing.append(shops);
+      if (shops) for (const kind of H.shopsPlan.KINDS) {
+        const n = kind === 'furniture' && H.basket ? H.basket.count() : 0, name = H.shopsPlan.say(H.shopsPlan.place(kind).name), b = button({ cls: 'h-btn hallp-shop', icon: kind === 'goods' ? 'shop' : 'shop-mint', text: name, label: n ? tr('shopsMenuBasket', { name, n }) : name }, chosen(() => onShop(kind)));
+        b.dataset.shop = kind; if (n) { const many = make('span', 'h-badge'); many.append(icon('basket'), String(n)); b.append(many); } shops.append(b);
+      }
       if (onCat) doing.append(friend(cat, chosen(onCat)));
       if (signedIn || H.ui.games(settings)) for (const slot of BAGS) if (slot !== 'cat' || settings.hallCatEnabled !== false || (H.catData && H.catData.has(settings))) doing.append(signedIn ? bagOf(slot, ready ? items : null, chosen(() => onBag(slot))) : lockedBag(slot, chosen(() => onSignIn(slot))));
       if (onPhotos) doing.append(button({ cls: 'h-btn hallp-photos', icon: 'camera', text: tr('photoBook') }, chosen(onPhotos)));

@@ -67,10 +67,10 @@
     const day = () => Math.floor((Date.now() + 9 * 36e5) / 864e5), mark1 = n => `${day()}|${n}`;
     // Free places on the grass round the workshop, the same all day.
     function places() {
-      const out = []; lines = lines || G.PATHS.flatMap(l => G.curve(l)); const inBed = (x, z) => G.BEDS.some(b => Math.hypot((x - b.x) / (G.BED.rx + 0.15), (z - b.z) / (G.BED.rz + 0.15)) < 1);
+      const out = [], own = G.site ? G.site(S.zone) : G; lines = lines || own.PATHS.flatMap(l => G.curve(l)); const inBed = (x, z) => G.BEDS.some(b => Math.hypot((x - b.x) / (G.BED.rx + 0.15), (z - b.z) / (G.BED.rz + 0.15)) < 1);
       for (let x = S.x - 6; x <= S.x + 6; x += 0.45) for (let z = S.z - 6; z <= S.z + 6; z += 0.45) {
         const d = Math.hypot(x - S.x, z - S.z); if (d < ROUND[0] || d > ROUND[1]) continue;
-        if (G.ROUNDS.some(r => Math.hypot(r.x - x, r.z - z) < r.r + 0.1) || inBed(x, z) || (G.offYard && G.offYard(x, z) < 0.2) || lines.some(q => Math.hypot(q.x - x, q.z - z) < G.WIDE / 2 + 0.12)) continue;
+        if (own.ROUNDS.some(r => Math.hypot(r.x - x, r.z - z) < r.r + 0.1) || inBed(x, z) || (G.offYard && G.offYard(x, z) < 0.2) || lines.some(q => Math.hypot(q.x - x, q.z - z) < G.WIDE / 2 + 0.12)) continue;
         if (world.doors.some(k => Math.hypot(k.x - x, k.z - z) < GATE) || world.seats.some(k => Math.hypot(k.x - x, k.z - z) < 1) || G.PADS.some(k => Math.hypot(k.x - x, k.z - z) < 1.15) || G.PLOTS.some(k => Math.hypot(k.x - x, k.z - z) < Math.max(0.55, G.ROOM[k.size].block + 0.35)) || Math.hypot(S.stand.x - x, S.stand.z - z) < 1) continue;
         const s = world.settle(x, z, 0.36); if (Math.hypot(s.x - x, s.z - z) < 0.02 && !world.artAt(x, z)) out.push({ x, z });
       }

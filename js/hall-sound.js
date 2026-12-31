@@ -18,7 +18,7 @@
 //                        and when somebody says something (hall-feelings.js): 'glee' 'laugh' 'praise' 'clap'
 //                        (as fast as the doll claps) 'wow' 'tender' 'sleepy' 'rumble' (a hungry belly) 'hey'
 //                        and the garden's: 'gardenFull' (as much paint as I can carry) anywhere, only out
-//                        there 'pour' (3 s of it), 'sprout', 'bloom', 'found' (my own plant), 'bird'
+//                        there 'pour' (3 s of it), 'sprout', 'bloom', 'found' (my own plant), 'bird', 'shopBell'
 //                        and while I dance (js/hall-dance.js): 'danceOne', 'danceTwo', the beat, softer than the music
 //                        and in an atelier: 'shutter', a polaroid being taken and rolling out (1.7 s)
 //   sound.rest(on)       silence for a while, whatever the visitor has chosen: a mini game with sounds of its own
@@ -483,6 +483,8 @@
       }
       [[3.02, C6], [3.2, F6]].forEach(([t, f]) => s.ring(t, f, 0.05, 0.05, { of: DROP, bend: -7, slide: 0.02 }));
     } },
+    // The little brass bell of a shop by the sea (js/hall-shops.js), once, as somebody steps up.
+    shopBell: { seconds: 2.0, room: 0.4, gap: 1.5, garden: true, draw(s) { [[0, A6, 0.055], [0.16, A6, 0.04], [0.02, F6, 0.04]].forEach(([t, f, e]) => s.ring(t, f, e, 0.36, { of: BELL })); } },
     // It pushes the earth aside, and is there.
     sprout: { seconds: 1.0, room: 0.3, gap: 0.3, garden: true, draw(s) {
       s.breath(0, 0.07, 300, 1500, 0.05, 0.4); s.ring(0.05, C6, 0.21, 0.05, { of: HUM, bend: -14, slide: 0.028 });

@@ -39,7 +39,7 @@
 //   the doll (paint in waves, watering can)   hall-doll.js        the visitor's clicks and all joins   hall.js
 //
 // SHAPES
-//   Site     gardenPlan.site(zone): { village, hall, W, D, WIDE, PATHS, ROUNDS, BEDS, GATES, PLOTS }: the garden's, or a village's
+//   Site     gardenPlan.site(zone): { village, hall, W, D, WIDE, PATHS, ROUNDS, BEDS, GATES, PLOTS }: the garden's (with the ways to the two shops, while they are open), or a village's
 //   Plot     { n, size, x, z }     a place to plant; n: 1…, size: 'flower' | 'bush' | 'tree' | 'big'. Where a plant stands is
 //            read from here by its plot's number, never from the database, so that a plot can be moved (LIST, below)
 //   Plant    { id, zone, plot, kind, stage, max, colors: ['#rrggbb', …], seed, mine, owner: { id, name }, count }
@@ -259,6 +259,13 @@
   // The workshop, if it stands in that zone just now; otherwise null.
   const shop = (settings, zone) => (SHOP && zone === SHOP.zone && H.workshopPlan.on(settings) && H.workshopTent && H.workshopTent.build ? SHOP : null);
 
+  // THE TWO SHOPS BY THE SEA (js/hall-shops-plan.js, PLACES), in the first zone only. Paved ways lead to them from the round place by the
+  // sea, each with a small round place before the counter. None of it is in PATHS and ROUNDS, which are the garden without them: site(1) has
+  // it while they are open, at the end of its lists. openStalls(settings) says so once, before anybody asks for a ground (hall-garden-land.js, stalls).
+  const SEASIDE = Object.freeze({ PATHS: [[[0, -12], [-3.6, -12.72], [-7.5, -12.72]], [[0, -12], [3.6, -12.72], [7.5, -12.72]]], ROUNDS: [{ x: -7.5, z: -12.72, r: 1.12 }, { x: 7.5, z: -12.72, r: 1.12 }] });
+  let trading = false; const openStalls = settings => { trading = !!(H.shopsPlan && H.shopsPlan.on(settings) && H.shopStalls && H.shopStalls.build); return trading; };
+  const stalls = zone => (trading ? H.shopsPlan.PLACES.filter(q => q.zone === zone) : []);
+
   // What can come up on a plot of each size. 'flower' plots take small and large flowers; a visitor's very first plant
   // is always a small one. hues: the colours that call for it, in degrees; [] = many colours at once.
   const KINDS = {
@@ -290,7 +297,9 @@
   const zoneOf = id => { const m = /^(garden|village)(?:-([2-9]|[1-9]\d))?$/.exec(String(id)); return m ? Number(m[2] || 1) + (m[1] === 'village' ? 100 : 0) : 0; };
   const isVillage = zone => zone > 100, roomId = n => { const name = isVillage(n) ? 'village' : 'garden', k = n % 100; return k > 1 ? `${name}-${k}` : name; };
   const plot = n => (n > 100 ? (H.village ? H.village.plot(n) : null) : PLOTS[n - 1] || null);
-  const OURS = Object.freeze({ village: false, hall: true, W, D, WIDE, PATHS, ROUNDS, BEDS, GATES, PLOTS }), site = zone => (isVillage(zone) && H.village ? H.village.site : OURS);
+  const OURS = Object.freeze({ village: false, hall: true, W, D, WIDE, PATHS, ROUNDS, BEDS, GATES, PLOTS }), TRADING = Object.freeze({ ...OURS, PATHS: [...PATHS, ...SEASIDE.PATHS], ROUNDS: [...ROUNDS, ...SEASIDE.ROUNDS] });
+  // sold: with the two shops, or without; as it is on this page if nothing is said.
+  const site = (zone, sold = trading) => (isVillage(zone) && H.village ? H.village.site : sold && zone === 1 ? TRADING : OURS);
 
   // Whose rooms one gets into from here, and what shows them (THE WAY TO THE ARTISTS' ROOMS, above).
   // (While a new version arrives, an older hall-core.js may still be the one that answers: then the arches stay as they were.)
@@ -306,5 +315,5 @@
   }
 
   const POSIES = 12, TENDED = Object.freeze({ stones: 3, butterfly: 12, house: 20, petals: 35 });      // TENDING, above
-  H.gardenPlan = Object.freeze({ POSIES, TENDED, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, LANE, lane, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, SHOP, shop, KINDS, ON, curve, nearest, zoneOf, roomId, isVillage, site, plot });
+  H.gardenPlan = Object.freeze({ POSIES, TENDED, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, LANE, lane, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, SHOP, shop, SEASIDE, openStalls, stalls, KINDS, ON, curve, nearest, zoneOf, roomId, isVillage, site, plot });
 })(window.Hall);

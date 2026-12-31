@@ -84,7 +84,7 @@
 //                                It keeps clear of doors it is not meant for
 //   world.pick(clientX, clientY) { kind: 'art', art } | { kind: 'seat', seat } | { kind: 'door', door }
 //                                | { kind: 'floor', x, z } | { kind: 'cat', cat } | { kind: 'plant', plant }
-//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'workshop', x, z } | { kind: 'post', post } | { kind: 'sign', sign } | { kind: 'home', home } | { kind: 'lot', lot, x, z } | { kind: 'letter' } | null
+//                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'workshop', x, z } | { kind: 'shop', shop: 'goods' | 'furniture', x, z } | { kind: 'post', post } | { kind: 'sign', sign } | { kind: 'home', home } | { kind: 'lot', lot, x, z } | { kind: 'letter' } | null
 //   world.plants = null          the garden's Hall.plants, while one is in it: what else a tap may hit
 //   world.setPlants([Plant])     what stands in this zone of the garden: from now on one walks round it, and a grown
 //                                big tree has its bench (more places in world.seats) and its sign. Returns { x, z },
@@ -1887,12 +1887,14 @@
         const k = p.yards.thingAt(o, v), b = k && p.benches.find(q => q.yard === k.yard && q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t, t = k.thing, m = t.spot ? t : V.at(V.LOTS[k.yard], t.u, t.d); take(k.t, { ...(t.spot ? { kind: 'given', spot: t.spot } : { kind: 'yard-thing', lot: k.yard + 1 }), index: k.index, key: t.key, x: m.x, z: m.z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
       if (p.tree) { const k = p.tree, t = box(k.x - k.r - 0.05, 0, k.z - k.r - 0.05, k.x + k.r + 0.05, 2.45, k.z + k.r + 0.05); if (t >= 0) take(t, { kind: 'door', door: k.door }); }
-      // The little workshop: all of it, in its own metres; not what is left out before my doll.
-      if (p.shop && p.land && p.land.awning && p.land.awning() < 0.5) {
-        const k = p.shop, x = o.x - k.x, z = o.z - k.z, q = { x: k.c * x - k.s * z, z: k.s * x + k.c * z }, w = { x: k.c * v.x - k.s * v.z, z: k.s * v.x + k.c * v.z }; let t0 = 0, t1 = Infinity;
-        for (const [a, d, h, l] of [[q.x, w.x, k.w / 2, -k.w / 2], [o.y, v.y, k.tall, 0], [q.z, w.z, k.d / 2, -k.d / 2]]) { const m = (l - a) / d, n = (h - a) / d; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n)); }
-        if (t0 <= t1) take(t0, { kind: 'workshop', x: k.x, z: k.z });
-      }
+      // The little workshop and the two shops by the sea: all of each, in its own metres; not what is left out before my doll.
+      const stall = (k, tall, what) => {
+        const x = o.x - k.x, z = o.z - k.z, q = { x: k.c * x - k.s * z, z: k.s * x + k.c * z }, w = { x: k.c * v.x - k.s * v.z, z: k.s * v.x + k.c * v.z }; let t0 = 0, t1 = Infinity;
+        for (const [a, d, h, l] of [[q.x, w.x, k.w / 2, -k.w / 2], [o.y, v.y, tall, 0], [q.z, w.z, k.d / 2, -k.d / 2]]) { const m = (l - a) / d, n = (h - a) / d; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n)); }
+        if (t0 <= t1) take(t0, { ...what, x: k.x, z: k.z });
+      };
+      if (p.shop && p.land && p.land.awning && p.land.awning() < 0.5) stall(p.shop, p.shop.tall, { kind: 'workshop' });
+      if (p.land && p.land.stalls) for (const k of p.land.stalls) if (k.model && k.away < 0.5) stall(k.place, H.shopsPlan.TALL, { kind: 'shop', shop: k.kind });
       if (p.gift) { const k = p.gift, t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || H.giftbox.TALL, k.z + k.r); if (t >= 0) take(t, { kind: 'gift', gift: k }); }
       if (world.post) { const k = world.post, t = box(k.x - 0.48, 0, k.z - 0.48, k.x + 0.48, H.atelierSign.TALL, k.z + 0.48); if (t >= 0) take(t, { kind: 'post', post: k }); }
       if (world.sign && !veiled('sign')) { const k = world.sign, t = box(k.x - 0.8, 0, k.z - 0.45, k.x + 0.8, 1.7, k.z + 0.45); if (t >= 0) take(t, { kind: 'sign', sign: k }); }      // (all of the board, the little houses on it, and a finger's breadth)
