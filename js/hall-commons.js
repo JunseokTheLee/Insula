@@ -16,6 +16,9 @@
 // NOBODY IS ASKED ANYTHING ON COMING IN, and only those who can put something up see that a place is free: who lives here.
 // For everybody else it is grass. One may put up as many things as there are places (2026-12-29, the owner's decision; it was
 // two before). A database that does not know that yet, 0131, still refuses the third, and then it is said how many there are.
+//
+// TRIED OUT. While things are bought at the shop only (js/hall-shops-plan.js, 5) one that is not mine can be looked at in its place all the
+// same. Only I see it, nobody is told and nothing is sent; when I walk away from it, it goes into the basket.
 "use strict";
 (function (H) {
   H.commonsLife = { create };
@@ -27,26 +30,30 @@
     const { make, icon, button, dialog, endDialog, still } = H.ui, { THREE, world, actors, sound, settings, say } = h;
     const C = H.commons, D = H.commonsData, named = window.atelierItemName, itemOf = window.atelierItem;
     const on = () => !!C && !!D && !!world.setCommons && D.has(settings);
-    let gifts = null, room = null, turn = 0, busy = false, near = 0, marks = null, time = 0, shopping = false;      // near: the place the button is for
+    let gifts = null, room = null, turn = 0, busy = false, near = 0, marks = null, time = 0, shopping = false, trial = null;      // near: the place the button is for; trial: { n, key } what only I see there, tried out
     const lives = () => { const m = village.mine(); return !!m && m.village === village.here(); };
     const mayGive = () => on() && !!gifts && lives() && !!me.id && h.member();
-    const at = n => (gifts || []).find(g => g.spot === n), free = () => (mayGive() ? C.SPOTS.filter(q => !at(q.n)) : []);
+    const at = n => (gifts || []).find(g => g.spot === n), free = () => (mayGive() ? C.SPOTS.filter(q => !at(q.n)) : []), T = H.tryOuts, tries = () => !!T && T.on(settings);
 
     // ---------- what stands there ----------
     function show(list, to) {
       if (!on()) { if (gifts) { gifts = null; ring(); } return; }
       if (list !== undefined) { gifts = C.clean(list); room = to; } if (!gifts) return;
-      const m = actors.me, aside = world.setCommons(gifts, room.id); if (aside && village.here() === room.village && !m.seat) actors.place(aside.x, aside.z, m.yaw);
-      ring();
+      if (trial) { const g = at(trial.n); if (g && !g.mine) endTrial(true, false); }              // (a neighbour has put something there meanwhile)
+      const m = actors.me, seen = trial ? C.clean([...gifts.filter(g => g.spot !== trial.n), { spot: trial.n, key: trial.key, lot: (village.mine() || {}).lot, mine: true }]) : gifts, aside = world.setCommons(seen, room.id); if (aside && village.here() === room.village && !m.seat) actors.place(aside.x, aside.z, m.yaw);
+      ring(); if (T) { const q = trial && C.spot(trial.n), i = trial && itemOf(trial.key); T.show({ THREE, world }, q ? [{ x: q.x, y: i.h || 0.6, z: q.z }] : null, 'commons'); }
     }
+    // It is over: into the basket, or simply gone.
+    function endTrial(kept, again = true) { if (!trial) return; const t = trial; trial = null; if (T && !again) T.show(null, null, 'commons'); if (again && gifts) show(); if (kept) T.keep(new Map([[t.key, 1]]), say); }
+    function tryIt(n, key) { if (!tries() || !C.fits(key, n) || busy) return; trial = { n, key }; show(); sound.play('sit', 0.8); say(tr('furnTryingHere'), 6); }
     function leave() {
-      turn++; gifts = room = null; busy = false; near = 0; h.hide(go, true); if (shown) close(); if (shopping) { shopping = false; h.closeShop(); }
+      endTrial(true, false); turn++; gifts = room = null; busy = false; near = 0; h.hide(go, true); if (shown) close(); if (shopping) { shopping = false; h.closeShop(); }
       if (marks) { marks.removeFromParent(); marks.geometry.dispose(); marks.material.map.dispose(); marks.material.dispose(); marks.dispose(); marks = null; }
     }
 
     // ---- the rings on free places ---- stitches with a little cross in the middle: a shape, not only a colour. One draw call.
     function ring() {
-      const list = village.here() ? free() : []; if (!marks && !list.length) return;
+      const list = village.here() ? free().filter(q => !trial || q.n !== trial.n) : []; if (!marks && !list.length) return;
       if (!marks) {
         const n = 256, m = n / 2, c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = n; g.lineCap = 'round';
         const glow = g.createRadialGradient(m, m, 0, m, m, 112); glow.addColorStop(0, 'rgba(255,246,214,.62)'); glow.addColorStop(1, 'rgba(255,246,214,.12)'); g.fillStyle = glow; g.beginPath(); g.arc(m, m, 112, 0, 7); g.fill();
@@ -61,7 +68,7 @@
       list.forEach((q, i) => { const big = q.size === 'large'; marks.setMatrixAt(i, M.compose(P.set(q.x, 0.03, q.z), Q.setFromAxisAngle(up, q.yaw), S.set(big ? 1.9 : 0.95, 1, big ? 1.5 : 0.95))); });
       marks.count = list.length; marks.visible = list.length > 0; marks.instanceMatrix.needsUpdate = true;
     }
-    function update(dt) { if (!marks || !marks.visible) return; time += dt; marks.material.opacity = h.reduced ? 0.8 : 0.72 + 0.2 * Math.sin(time * 2.1); }
+    function update(dt) { if (trial && !shown && !shopping && !busy && !h.anyOpen()) { const q = C.spot(trial.n), m = actors.me; if (Math.hypot(q.x - m.x, q.z - m.z) > NEAR[q.size] + 1.7) endTrial(true); } if (!marks || !marks.visible) return; time += dt; marks.material.opacity = h.reduced ? 0.8 : 0.72 + 0.2 * Math.sin(time * 2.1); }
 
     // ---------- the button ----------
     function beside() {
@@ -75,12 +82,12 @@
     }
     // (The watering can is no reason: it is put down when the button is pressed. A plant in my arms is.)
     const ready = () => !!village.here() && !busy && !actors.me.seat && !h.held() && !h.garden().carrying;
-    const press = () => { if (!near) return; const g = at(near); if (g) open(g); else choose(near); };
+    const press = () => { if (!near) return; if (trial && trial.n === near) { open({ spot: near, key: trial.key, mine: true, tried: true }); return; } const g = at(near); if (g) open(g); else choose(near); };
     const go = button({ cls: 'h-btn', icon: 'gift', text: tr('commonsGive') }, h.sure(press)); go.id = 'hallGiveVillage'; go.dataset.slot = 'gift'; go.hidden = true; if (on() && h.row) h.row.prepend(go);
     const wants = () => ready() && !!beside();
     function offer(rest) {
       near = rest && ready() ? beside() : 0; h.hide(go, !near); if (!near) return false;
-      const text = tr(at(near) ? 'commonsEdit' : 'commonsGive'); if (go.lastElementChild.textContent !== text) go.lastElementChild.textContent = text;
+      const text = tr(trial && trial.n === near ? 'furnTryHere' : at(near) ? 'commonsEdit' : 'commonsGive'); if (go.lastElementChild.textContent !== text) go.lastElementChild.textContent = text;
       return true;
     }
 
@@ -95,7 +102,8 @@
       if (h.fruits && a.fruits != null) h.fruits(a.fruits);
       shopping = H.atelierShop.store({
         owned: new Map(a.owned || []), used, fruits: a.fruits, may: key => C.fits(key, n) && !(old && old.key === key), title: tr('commonsStore'), put: tr('commonsPut'), allUp: tr('commonsAllUp'),
-        onOwned: (next, k) => { if (k != null && h.fruits) h.fruits(k); }, onClose: () => { shopping = false; }, onPick: key => put(n, key),
+        onOwned: (next, k) => { if (k != null && h.fruits) h.fruits(k); }, onClose: () => { shopping = false; }, onPick: key => { endTrial(false); put(n, key); },
+        mayTry: key => tries() && C.fits(key, n) && (new Map(a.owned || []).get(key) || 0) < H.atelierPlan.SAME, onTry: key => tryIt(n, key),
       });
       if (!shopping) say(tr('commonsFailed'), 5);
     }
@@ -106,6 +114,7 @@
     async function takeBack(n) { const old = at(n); if (busy || !old) return; if (await change(() => D.back(room.village, n), n)) { sound.play('pop'); say(tr('commonsTaken', { thing: named(old.key) }), 6); } }
     // Taken back and given away for half its price, in one go. Refused after that, it lies among my things.
     async function sell(g) {
+      if (tries()) { if (!busy && quiet() && H.atelierShop) shopping = H.atelierShop.store({ sell: true, owned: new Map(), used: null, fruits: H.fruits ? H.fruits.have : null, onClose: () => { shopping = false; }, onPick: () => {} }); return; }         // (it says where that is done)
       if (busy || !quiet() || !H.atelierShop) return; busy = true; const it = turn, by = me.id, n = g.spot, slow = setTimeout(() => say(tr('commonsWait'), 5), 400); let a = null;
       try { a = await H.atelierData.mine(); } catch (e) { console.error('hall commons error:', e); } finally { clearTimeout(slow); if (it === turn) busy = false; }
       if (it !== turn || by !== me.id || !quiet()) return; const still1 = () => { const o = at(n); return !!o && o.mine && o.key === g.key; };
@@ -141,21 +150,22 @@
         let pressed = false; el.addEventListener('pointerdown', e => { pressed = e.target === el; }); el.addEventListener('click', e => { if (pressed && e.target === el) close(); });
       }
       const pic = make('div', 'halllt-pic hallcm-pic'), row = make('div', 'halllt-two'), it = itemOf(g.key), spot = C.spot(g.spot), said = window.atelierItemSay && window.atelierItemSay(g.key), content = [pic]; pic.append(window.atelierItemPic(g.key, 96));
-      if (said) content.push(make('p', 'h-text', said)); if (g.mine) content.push(make('p', 'h-text', tr('commonsMineText')));
+      if (said) content.push(make('p', 'h-text', said)); if (g.tried) content.push(make('p', 'h-text', tr('furnTryHereText'))); else if (g.mine) content.push(make('p', 'h-text', tr('commonsMineText')));
       const act = (cls, pic1, key, does) => row.append(button({ cls: `h-btn ${cls}`, icon: pic1, text: tr(key) }, () => { close(); setTimeout(does, 60); }));
-      if (it && it.seats) act('main', 'sit', 'commonsSit', () => sitOn(g));
-      if (g.mine) { act(it && it.seats ? '' : 'main', 'turn', 'commonsSwap', () => choose(g.spot)); act('soft', 'box', 'commonsBack', () => takeBack(g.spot)); if (it && it.price && H.atelierShop && !(H.atelierData.onlyGifts && H.atelierData.onlyGifts(g.key))) act('soft', 'fruit', 'atelierSell', () => sell(g)); }
+      if (g.tried) { act('main', 'basket', 'furnInto', () => endTrial(true)); act('', 'turn', 'furnTryOther', () => choose(g.spot)); act('soft', 'close', 'furnTryOff', () => { sound.play('pop'); endTrial(false); }); }
+      else if (it && it.seats) act('main', 'sit', 'commonsSit', () => sitOn(g));
+      if (g.mine && !g.tried) { act(it && it.seats ? '' : 'main', 'turn', 'commonsSwap', () => choose(g.spot)); act('soft', 'box', 'commonsBack', () => takeBack(g.spot)); if (it && it.price && H.atelierShop && !(H.atelierData.onlyGifts && H.atelierData.onlyGifts(g.key))) act('soft', 'fruit', 'atelierSell', () => sell(g)); }
       if (row.children.length) content.push(row);
-      clearTimeout(fade); title.textContent = whose(g); body.replaceChildren(...content); shown = g.spot; el.hidden = false; body.scrollTop = 0; void el.offsetWidth; el.classList.add('on'); h.cover(); dialog(el, { onEscape: close }); sound.play('pop', 0.7); if (!actors.me.seat) actors.me.face = H.util.heading(actors.me.x, actors.me.z, spot.x, spot.z);
+      clearTimeout(fade); title.textContent = g.tried ? tr('furnTryingTitle', { thing: named(g.key) }) : whose(g); body.replaceChildren(...content); shown = g.spot; el.hidden = false; body.scrollTop = 0; void el.offsetWidth; el.classList.add('on'); h.cover(); dialog(el, { onEscape: close }); sound.play('pop', 0.7); if (!actors.me.seat) actors.me.face = H.util.heading(actors.me.x, actors.me.z, spot.x, spot.z);
     }
     function close() { if (!shown) return; shown = 0; el.classList.remove('on'); endDialog(el); fade = setTimeout(() => { el.hidden = true; body.textContent = ''; }, still() ? 0 : FADE); h.uncover(); }
     function sitOn(g) { const q = C.spot(g.spot), s = actors.freeSeat(q.x, q.z, 1.1); if (s && s.id.startsWith(`g${g.spot}-`)) h.toSeat(s); else say(tr('yardSeatTaken'), 4); }
     function tap(hit) {
       if (hit.kind !== 'given') return false; if (!village.here() || h.held() || busy) return true;
-      const q = C.spot(hit.spot), m = actors.me, it = turn, card = () => { const g = it === turn && at(hit.spot); if (g && g.key === hit.key) open(g); };
+      const q = C.spot(hit.spot), m = actors.me, it = turn, card = () => { if (it === turn && trial && trial.n === hit.spot) { open({ spot: trial.n, key: trial.key, mine: true, tried: true }); return; } const g = it === turn && at(hit.spot); if (g && g.key === hit.key) open(g); };
       if (Math.hypot(q.x - m.x, q.z - m.z) < CARD) { card(); return true; }
       const to = world.settle(q.x + (m.x - q.x) * 0.05, q.z + (m.z - q.z) * 0.05, H.BODY_R); h.walk({ x: to.x, z: to.z, yaw: H.util.heading(to.x, to.z, q.x, q.z) }, card); return true;
     }
-    return { show, leave, update, wants, offer, tap, close, hint: () => (!near ? null : at(near) ? tr('commonsMine', { thing: named(at(near).key) }) : tr('commonsHint')), get on() { return on(); }, get isOpen() { return !!shown; }, get gifts() { return gifts; }, choose };
+    return { show, leave, update, wants, offer, tap, close, hint: () => (!near ? null : trial && trial.n === near ? tr('furnTryingHere') : at(near) ? tr('commonsMine', { thing: named(at(near).key) }) : tr('commonsHint')), get on() { return on(); }, get isOpen() { return !!shown; }, get gifts() { return gifts; }, choose };
   }
 })(window.Hall);

@@ -714,6 +714,22 @@ const T = {
 
   // ----
 
+  furnTitle: '가구 상점', furnPages: '가구 상점에서 할 일', furnBuy: '사기', furnSell: '팔기', furnBasket: '장바구니', furnGroupFront: '울타리·입구',
+  furnBuyFor: '열매 {n}개로 사기', furnInto: '장바구니에 담기', furnIntoDone: '장바구니에 담았어요', furnFull: '장바구니에는 {most}개까지 담을 수 있어요', furnInBasket: '장바구니에 {n}개', furnBought: '{name} 데려왔어요. 보관함에 있어요',
+  furnForRoom: '내 아뜰리에에 놓는 것이에요 · 정원 왼쪽의 나무 문으로 들어가면 있어요', furnForYard: '아뜰리에 마을의 내 마당에 놓는 것이에요', furnForYardNoLot: '마당에 놓는 것이에요 · 아뜰리에 마을에 내 집터를 고르면 놓을 수 있어요', furnNeedLot: '마을에 내 집터가 있어야 놓을 수 있어요',
+  furnSellNone: '팔 수 있는 가구가 아직 없어요', furnSellAsk: '그림열매 {n}개에 팔까요?', furnSellNote: '살 때 값의 절반이에요 · {have}개 있어요', furnSellYes: '팔기', furnSellClear: '치우고 팔기', furnSellClearing: '놓인 자리에서 치우고 있어요',
+  furnSellFailed: '지금은 팔지 못했어요. 물건은 그대로 있어요', furnSellPlaced: '다른 곳에 놓여 있어서 팔지 못했어요. 물건은 그대로 있어요', furnSellInBox: '팔지 못했어요. 물건은 잃어버리지 않았고 보관함에 있어요',
+  furnChipRoom: '아뜰리에', furnChipYard: '마당', furnChipVillage: '마을', furnInRoom: '내 아뜰리에에 놓여 있어요', furnInYard: '내 마당에 놓여 있어요', furnInVillage: '마을에 선물해 두었어요', furnClearRoom: '아뜰리에에서 치우고 팔기', furnClearYard: '마당에서 치우고 팔기', furnClearVillage: '마을에서 거두고 팔기',
+  furnRiders: '위에 놓인 것은 옆에 내려놓거나 보관함에 넣어 둘게요', furnPlainAgain: '팔고 나면 처음 모습으로 돌아가요', furnYardPlain: '팔고 나면 처음 모습으로 돌아가요',
+  furnGuestSell: '로그인하면 내가 가진 가구를 팔 수 있어요', furnGuestBuy: '구경은 마음껏 하세요. 사려면 로그인이 필요해요', furnSignIn: '로그인하기', furnNone: '장바구니가 비어 있어요', furnLook: '가구 둘러보기', furnLookMore: '더 둘러보기',
+  furnLess: '빼기', furnSum: '모두 {n}개', furnAll: '모두 사기', furnSure: '그림열매 {n}개를 쓸까요? 사고 나면 {left}개가 남아요', furnYes: '네, 살게요', furnBuying: '데려오고 있어요 ({n}/{all})',
+  furnHave: '이미 가지고 있어요. 빼 주세요', furnOver: '같은 것은 {most}개까지예요. {n}개를 빼 주세요', furnSomeOver: '표시된 것은 살 수 없어서 합계에서 뺐어요', furnAllOver: '지금 담긴 것은 살 수 없어요. 빼고 다른 것을 골라 보세요',
+  furnLack: '열매가 {n}개 모자라요.', furnLackOut: '이것을 빼면 살 수 있어요: {what}', furnLackMore: '정원에서 열매를 더 모은 다음에 와 주세요. 담은 것은 그대로 있어요',
+  furnLost: '답이 오지 않아 멈췄어요. 다시 눌러도 열매가 두 번 쓰이지 않아요', furnFailed: '지금은 더 사지 못했어요. 남은 것은 장바구니에 그대로 있어요', furnWait: '가구 상점을 열고 있어요', furnClosed: '지금은 가구 상점을 열 수 없어요. 조금 뒤에 다시 와 주세요',
+  furnCame: '가구 {n}개를 데려왔어요!', furnCameSome: '{n}개를 데려왔어요.', furnCameText: '모두 보관함에 있어요. 이제 마음에 드는 자리에 놓아 보세요', furnGoRoom: '내 아뜰리에로 가서 놓기', furnGoYard: '내 마당으로 가서 놓기',
+  furnTry: '놓아 보기', furnTried: '놓아 보는 중', furnKeptOne: '놓아 본 것은 장바구니에 담아 두었어요', furnKept: '놓아 본 {n}가지는 장바구니에 담아 두었어요', furnKeptSome: '장바구니가 가득 찼어요. 놓아 본 것 가운데 {lost}개는 담지 못했어요',
+  furnGuide: '사고파는 일은 가구 상점에서 해요', furnGuideText: '우리의 정원 바닷가에 가구 상점이 있어요. 놓여 있는 가구도 거기서 바로 팔 수 있어요', furnGuideGo: '가구 상점으로 가기', furnGuideStay: '계속 꾸미기',
+  furnTryingHere: '내 화면에만 보여요. 떠나면 장바구니로 가요', furnTryHere: '놓아 보는 중', furnTryingTitle: '{thing} · 놓아 보는 중', furnTryHereText: '아직 내 것이 아니라서 내 화면에만 보여요. 가구 상점에서 사면 마을에 놓을 수 있어요', furnTryOther: '다른 것 고르기', furnTryOff: '치우기',
   // shops: D, above this line only
 
   // ----
