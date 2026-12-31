@@ -63,39 +63,38 @@
       const all = P.WHO.filter(k => H.folkPlan.of(k)), who = all.slice(0, Math.max(1, rules.folk)), names = new Map([['me', { name: tr('waterMe'), color: P.COLOR.me }], ...who.map(k => [k, { name: nameOf(k), color: colorOf(k) }])]);
       await begin('folk', [{ id: 'me', folk: false, color: P.COLOR.me }, ...who.map(id => ({ id, folk: true, color: colorOf(id) }))], names, 0);
     }
-    async function begin(kind, players, names, late) {
-      if (round) return; const mark = ++turn, one = round = { kind, game: null, names, events: [], seen: null, soak: 0, art: null, over: false, players };
+    async function begin(kind, players, names, late, seconds) {
+      if (round) return; const mark = ++turn, one = round = { kind, game: null, names, events: [], seen: null, soak: 0, art: null, over: false, players, rules: seconds > 0 ? { ...rules, seconds } : rules };
       h.putAway(); actors.brisk = true; h.folkBack(); fireOn = false; ui.invite(null); if (line && kind === 'folk') ui.lobby(null);
       const land = H.gardenLand.catLand(P.BASKET.zone);
       // The village's people are made one after another before anything is counted. Among members the others do not wait.
       const made = show.begin(players); if (kind === 'folk') { await made; if (mark !== turn || round !== one) return; }
-      one.game = H.waterGame.create({ rules, land, rng: rng(), players });
+      one.game = H.waterGame.create({ rules: one.rules, land, rng: rng(), players, late });
       one.seen = Object.create(one.game, { events: { get: () => one.events } });
-      if (late > 0) for (let t = Math.min(late, rules.seconds); t > 0; t -= PAUSED) step(PAUSED, false);
-      ui.play(true); ui.count(P.COUNT); if (aide) aide.begin(one.game); last = performance.now(); place();
+      ui.play(true); if (late < 1) ui.count(P.COUNT); if (aide) aide.begin(one.game); last = performance.now(); place();
     }
 
     // ==================== among members ====================
-    const WHY = { off: 'waterNoOff', signin: 'waterNoSignIn', busy: 'waterNoBusy', full: 'waterNoFull', late: 'waterNoLate', month: 'waterNoMonth' };
-    const sorry = r => say(tr(WHY[r.reason] || 'waterNoFailed', { n: Math.max(1, Math.ceil((r.left || 60) / 60)) }), 6);
+    const WHY = { off: 'waterNoOff', signin: 'waterNoSignIn', busy: 'waterNoBusy', full: 'waterNoFull', late: 'waterNoLate', month: 'waterNoMonth', alone: 'waterAlone' };
+    const sorry = r => { if (r.reason !== 'left') say(tr(WHY[r.reason] || 'waterNoFailed', { n: Math.max(1, Math.ceil((r.left || 60) / 60)) }), 6); };
     async function open() { const mark = turn, r = await line.open(); if (mark === turn && !r.ok) sorry(r); }
     async function join() { if (round || !line || !line.invite) return; const mark = turn; ui.invite(null); const r = await line.join(); if (mark === turn && !r.ok) sorry(r); }
     function showLobby(lobby, why) {
       if (round) return; ui.lobby(lobby ? { left: lobby.left, players: lobby.players.map(p => p.i), mine: lobby.mine } : null);
       if (!lobby && why === 'alone') say(tr('waterAlone'), 7);
     }
-    function beginMembers({ players, late = 0 }) {
+    function beginMembers({ players, late = 0, seconds }) {
       const mineId = actors.selfId, me1 = players.find(p => p.id === mineId); ui.lobby(null); if (!me1 || round || !same(room)) { if (line) line.leave(); return; }
       if (h.anyOpen()) h.closeAll();
-      const name = i => tr('waterTeam' + i), names = new Map([['me', { name: tr('waterMe'), color: P.TEAM[me1.i] }]]), list = [{ id: 'me', folk: false, color: P.TEAM[me1.i] }];
-      for (const p of players) if (p.id !== mineId) { names.set(p.id, { name: name(p.i), color: P.TEAM[p.i] }); list.push({ id: p.id, folk: false, remote: true, color: P.TEAM[p.i] }); }
-      begin('members', list, names, late).catch(e => { console.error('hall water error:', e); drop(); });
+      const name = i => tr('waterTeam' + i), names = new Map([['me', { name: tr('waterMe'), color: P.TEAM[me1.i] }]]), list = [{ id: 'me', i: me1.i, folk: false, color: P.TEAM[me1.i] }];
+      for (const p of players) if (p.id !== mineId) { names.set(p.id, { name: name(p.i), color: P.TEAM[p.i] }); list.push({ id: p.id, i: p.i, folk: false, remote: true, color: P.TEAM[p.i] }); }
+      begin('members', list, names, late, seconds).catch(e => { console.error('hall water error:', e); drop(); });
     }
     function heard(id, act) { if (line) line.heard(id, act); }
 
     // ==================== the round ====================
     const mineNow = () => ({ x: m.x, z: m.z, yaw: m.yaw, vx: m.walking ? m.vx : 0, vz: m.walking ? m.vz : 0, here: outdoors() && !h.moving() });
-    const step = (dt, tell = true) => { const g = round.game; g.update(dt, mineNow()); if (tell) for (const e of g.events) round.events.push(e); };
+    const step = dt => { const g = round.game; g.update(dt, mineNow()); for (const e of g.events) round.events.push(e); };
     function fire() {
       const r = round; if (!r || !r.game || r.over || h.moving() || h.anyOpen()) return; const g = r.game, to = g.aim(), had = g.players[0] ? g.players[0].shots : 0;
       if (!g.fire()) { if (!had && fireOn && g.phase === 'play' && performance.now() - (r.dry || 0) > 700) { r.dry = performance.now(); play('dry'); } return; }
@@ -135,7 +134,7 @@
       }
     }
     async function over() {
-      const r = round, mark = turn; if (r.over) return; r.over = true; fireOn = false; actors.pace = 1; const result = r.game.result(), prize = r.kind === 'members' && line ? line.finish(r.game.report()) : null;
+      const r = round, mark = turn; if (r.over) return; r.over = true; fireOn = false; actors.pace = 1; const result = r.game.result(), prize = r.kind === 'members' && line ? line.finish(r.game.report(actors.selfId)) : null;
       play('horn'); show.ring(null); show.end(result); if (aide) aide.end(); await new Promise(ok => setTimeout(ok, CHEER)); if (mark !== turn || round !== r) return;
       const kind = r.kind; ui.play(false); if (h.anyOpen()) h.closeAll(); h.cover(); let next = 'close';
       try { next = await ui.over(result, Object.fromEntries(r.names), prize); } catch (e) { console.error('hall water error:', e); }
@@ -146,9 +145,9 @@
     }
     function quit() { round = null; turn++; fireOn = false; actors.brisk = false; actors.pace = 1; h.folkBack(); }
     // I have had enough: everybody else goes on without me.
-    function stop() { if (line && (line.lobby || (round && round.kind === 'members'))) line.leave(); if (!round) { ui.lobby(null); return; } drop(); say(tr('waterStopped'), 4); }
+    function stop() { if (line && !(round && round.kind === 'folk')) line.leave(); if (!round) { ui.lobby(null); return; } drop(); say(tr('waterStopped'), 4); }
     function drop() {
-      if (line && (line.lobby || (round && round.kind === 'members'))) line.leave(); ui.lobby(null); ui.invite(null); if (!round) { turn++; return; }
+      if (line) line.leave(); ui.lobby(null); ui.invite(null); if (!round) { turn++; return; }
       const open = ui.isOpen; if (aide) aide.end(); show.end(null); ui.play(false); if (open) { ui.close(); h.uncover(); } quit();
     }
 
@@ -157,7 +156,7 @@
       const gap = Math.max(0, (now - last) / 1000); last = now; const r = round;
       if (r && r.game && !r.over) {
         // Among members the time goes on whatever my phone is doing; practice waits.
-        let left = r.kind === 'members' ? Math.min(gap, rules.seconds) : gap > LONG ? PAUSED : gap; r.events = [];
+        let left = r.kind === 'members' ? Math.min(gap, r.rules.seconds) : gap > LONG ? PAUSED : gap; r.events = [];
         while (left > 1e-4 && round === r && r.game.phase !== 'over') { const dt = Math.min(PAUSED, left); step(dt); left -= dt; }
         actors.pace = r.game.mult; fill(Math.min(gap, 0.1)); if (fireOn) fire();
         for (const e of r.game.events) if (!r.events.includes(e)) r.events.push(e);            // (what a shot just now has made)

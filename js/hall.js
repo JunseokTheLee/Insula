@@ -718,8 +718,8 @@
       const spot = cats && cats.feed(act); if (spot) actors.treat(id, act.key, spot, Date.now() - act.at);
     } else if (act.type === 'pet') {
       const spot = cats && cats.pet({ ...act, who: id }); if (spot) actors.pet(id, spot);
-    } else if (act.type === 'water') garden.heard(id, act);
-    else if (act.type === 'fight') water.heard(id, act);
+    } else if (act.type === 'water' && act.do === 'open') water.heard(id, act);      // (a water fight; the other is the watering of plants)
+    else if (act.type === 'water') garden.heard(id, act);
     else if (act.type === 'pot') { if (garden.moved) garden.moved(id, act); }
     else if (act.type === 'box') { if (!moving && box.on && boxFor().id !== id) { const p = actors.peers.get(id); actors.offer(id, box.at); intoBox(act.key, p); if (boxMine()) { named(id, null, 12); unpack(greet ? 4200 : 2200); } } }
     // What they say is only shown. Whether something is mine now the database knows.
