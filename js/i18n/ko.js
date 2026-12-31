@@ -447,6 +447,20 @@ const T = {
   // [/hall: asking a guest]
   // [hall: being shown around — js/hall-guide.js]
   hallGuideName: '둘러보기 배우기', hallGuideAsk: '처음 오셨네요! 1분만 같이 둘러볼까요?', hallGuideAskGarden: '정원은 처음이시네요! 잠깐 같이 둘러볼까요?',
+  // the water fight (js/hall-water-ui.js)
+  waterTitle: '물총 싸움', waterOffer: '물총 싸움', waterStart: '시작하기', waterLater: '다음에', waterMinutes: '{n}분', waterSeconds: '{n}초', waterPlayers: '함께하는 사람들',
+  waterHow1: '쏘기', waterHow1Text: '큰 단추를 누르면 물감이 나가요. 맞히면 1점이에요', waterHow2: '채우기', waterHow2Text: '물감이 떨어지면 전시실 그림 앞에 서세요. 한 점에 {n}발씩 차요', waterHow3: '고양이의 도움', waterHow3Text: '뒤에서 오는 친구를 알려 주고, 물감도 물어다 줘요',
+  waterKind: '물감은 끝나면 깨끗이 지워져요. 마음껏 놀아요!', waterKeys: '스페이스나 F 를 누르고 있으면 이어서 쏘아요',
+  waterStop: '그만두기', waterStopSure: '정말 그만둘까요?', waterFire: '물감 쏘기', waterMe: '나', waterGo: '시작!', waterLast: '10초 남았어요',
+  waterHow: '가까이 가서 큰 단추를 눌러 보세요', waterHowKeys: '가까이 가서 스페이스나 F 를 눌러 보세요', waterEmpty: '전시실로 가서 그림 앞에 서면 채워져요', waterSafe: '여기는 쉬는 자리예요. 잔디로 나가면 다시 시작해요', waterStand: '그림 앞에 서면 물감이 채워져요', waterFull: '가득 찼어요! 정원으로 나가요', waterSoaking: '그림의 색을 담고 있어요',
+  waterPlus: '+{n}발', waterFrom: '〈{title}〉', waterCatBrings: '고양이가 물감을 물어 왔어요',
+  waterEnd: '신나게 놀았어요!', waterEndMine: '이번 판은 내가 1등이에요!', waterEndTogether: '이번 판은 함께 1등이에요!', waterPlace: '{n}등', waterHit: '번 맞힘', waterHits: '번 맞힘', waterBest: '한 번도 안 맞고 {n}번 이어서 맞혔어요', waterWorks: '내가 색을 빌린 그림', waterAgain: '한 판 더',
+  waterWhom: '누구와 놀까요?', waterWith_members: '회원과 겨루기', waterWith_membersText: '정원에 있는 분들과 함께해요. 끝까지 있으면 그림열매를 받아요', waterWith_folk: '주민과 연습', waterWith_folkText: '마을 주민들과 언제든 편하게 놀아요',
+  waterInvite: '물총 싸움이 곧 시작돼요. 같이 할래요?', waterJoin: '같이 하기', waterDecline: '괜찮아요', waterLeft: '{n}초 남음', waterWaiting: '함께할 분을 기다려요 · {n}초', waterSoon: '{n}초 뒤에 시작해요', waterGoNow: '지금 시작',
+  waterPrizeWait: '그림열매를 세고 있어요', waterPrizeFirst: '1등 선물로 그림열매 {n}개를 받았어요!', waterPrizePart: '함께해서 그림열매 {n}개를 받았어요!', waterPrizeDaily: '오늘 물총 싸움의 열매는 모두 받았어요. 내일 또 만나요', waterPrizeSame: '같은 분과는 하루 두 번까지 열매를 받아요. 놀이는 얼마든지 해요!', waterPrizeOdds: '이번 판은 점수가 잘 모이지 않아 열매 없이 마쳤어요', waterPrizeFew: '끝까지 남은 분이 적어 이번에는 열매가 없어요', waterPrizeLost: '열매 소식이 아직 오지 않았어요. 받은 열매는 메뉴에서 볼 수 있어요', waterPrizeNone: '이번 판도 즐거웠어요!',
+  waterNameless: '이름 대신 물총 색으로 불러요', waterStopped: '물총 싸움을 그만두었어요', waterLost: '연결이 끊겨서 이번 판은 여기까지예요', waterAlone: '이번에는 함께할 분이 없었어요. 주민과 연습해 볼까요?',
+  waterNoOff: '지금은 회원끼리 할 수 없어요', waterNoSignIn: '로그인하면 회원과 함께할 수 있어요', waterNoBusy: '다른 판이 한창이에요. {n}분쯤 뒤에 다시 와 주세요', waterNoFull: '자리가 모두 찼어요. 다음 판에 함께해요', waterNoLate: '이미 시작했어요. 다음 판에 함께해요', waterNoMonth: '이번 달 회원 대전은 모두 마쳤어요. 주민과 연습은 언제든 돼요', waterNoFailed: '연결이 잘 되지 않았어요. 잠시 뒤에 다시 해 주세요',
+  waterTeam0: '산호', waterTeam1: '바다', waterTeam2: '새싹', waterTeam3: '해님', waterTeam4: '보라', waterTeam5: '분홍',
   hallStoryName: '위보 이야기', hallStory1: '위보에 오신 것을 환영해요. 여기 걸린 그림은 모두 실제 작가들의 작품이에요', hallStory2: '장애가 있는 작가와 없는 작가가 구분 없이 나란히 함께해요',
   hallStory3: '그림 앞에 서면 그 색이 내게 스며들고, 그\u00a0색으로 정원에 꽃을 피워요', hallStory3Plain: '그림 앞에 서면 그 색이 내게 스며들어요', hallStoryLearn: '둘러보는 법 배우기', hallStoryAlone: '혼자 둘러볼게요', hallStoryMore: '소개 더 읽기',
   hallGuideYes: '배워 볼래요', hallGuideKnow: '이미 알아요', hallGuideSkip: '건너뛰기', hallGuideNext: '다음', hallGuideShow: '대신 보여 주기',
