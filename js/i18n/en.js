@@ -308,6 +308,11 @@ const T = {
   catWalkHelpCat: 'A cat of your own', catWalkHelpCatText: 'Take one of the cats in the garden and the village to your heart, and make friends with treats and strokes. The other cats take as many treats as you like to give. Once yours trusts you and your atelier has grown for the first time, you can give it a name and live together. Tap your own cat to give it a treat or stroke it.',
   catWalkHelp: 'Walks with your cat', catWalkHelpText: 'The small paw prints on the floor show where your cat would like to go. Another way is just as good. Now and then you find a present together.',
   hallIntroWork: '{n} work', hallIntroWorks: '{n} works',   // js/hall-intro.js
+  hallForewordTitle: 'Welcome to Weavo',
+  hallForewordReal: 'Every picture here is the work of a real artist.',
+  hallForewordTogether: 'Artists with and without disabilities share these walls side by side, without distinction.',
+  hallForewordGarden: 'Stand before a picture and its colors soak into you. With them, you make flowers bloom in the garden.',
+  hallForewordColour: 'Stand before a picture and its colors soak into you.',
 
   // Live visitors, flowers and notifications: between the next two lines
   // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
@@ -745,6 +750,10 @@ const T = {
   adminRecentWho: 'Visitor', adminRecentCame: 'Came', adminRecentLeft: 'Left', adminRecentStayed: 'Stayed', adminRecentHere: 'Here now',
   adminRecentGuest: 'Guest', adminRecentIos: 'iPhone', adminRecentAndroid: 'Android', adminRecentPc: 'Computer', adminRecentAppIos: 'iPhone app', adminRecentAppAndroid: 'Android app', adminRecentOther: 'Other',
   adminRecentToday: 'Today {time}', adminRecentMoment: 'under 1 min', adminRecentMinutes: '{m} min', adminRecentHours: '{h} h {m} min', adminRecentHoursOnly: '{h} h',
+  adminRecentHall: 'Hall', adminRecentSite: 'Other page', adminRecentStill: 'No activity', adminRecentQuietShow: 'Show {n} visits without activity', adminRecentQuietHide: 'Fold visits without activity', adminRecentQuietNote: 'The latest {some} of {n} visits in the last 7 days that never touched the page.',
+  adminStepsStep: 'Step', adminStepsPhone: 'Phone', adminStepsPc: 'Computer', adminStepsDid: 'What they did', adminStepsStayed: 'How long they stayed', adminStepsOfTip: '{n}% of those who got to “{step}”', adminStepsFailed: 'The numbers could not be loaded. Please press again in a moment.', adminStepsFew: 'There are too few visits yet to say where most of them stop.',
+  adminStepsSay: 'Most visits are lost after “{from}”: {n} of {of} ({part}%) did not get to “{to}”.',
+  adminStep_open: 'Opened the hall', adminStep_ready: 'Doors open', adminStep_touch: 'Touched the screen', adminStep_walk: 'First step', adminStep_colour: 'First picture’s colours', adminStep_stay30: 'Stayed 30 s', adminStep_stay60: 'Stayed 60 s', adminStep_auto: 'Saw the character walk by itself', adminStep_story: 'Saw the story card', adminStep_storyEnd: 'Read the story to its end',
   adminNewMembersCount: '{n} in the last {days} days',
   adminNoUsername: '(no username yet)',
   adminRoleAdmin: 'admin',

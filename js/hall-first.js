@@ -37,16 +37,17 @@
 
   function create(h) {
     const { world, actors, settings, stage } = h, me = actors.me, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-    const idle = H.isLocal && new URLSearchParams(location.search).has('idle') ? 1 : 0;       // for tests
+    const idle = H.isLocal && new URLSearchParams(location.search).has('idle') ? 1.6 : 0;       // for tests
     // phase: '' not begun · 'go' on the way to `art` · 'look' before it · 'over'
     let phase = settings.hallFirstSteps === false || seen() ? 'over' : '', may = null, room = null, art = null, brought = null, clock = 0, rest = 0, told = false, parted = null; const been = new Set();
     function seen() { try { return !!localStorage.getItem(NOTE); } catch (e) { return false; } }
     function remember() { try { localStorage.setItem(NOTE, '1'); } catch (e) { /* private mode: for this visit */ } }
 
     // ---------- the first touch ----------
-    const TOUCH = ['pointerdown', 'keydown', 'wheel'], own = e => e.target === document.getElementById('hallCanvas') || !!(e.target.closest && e.target.closest('#hallStick'));
+    const TOUCH = ['pointerdown', 'pointerup', 'keydown', 'wheel'], own = e => e.target === document.getElementById('hallCanvas') || !!(e.target.closest && e.target.closest('#hallStick'));
     function touched(e) {
       if (phase) { end(); return; }
+      if (e.type === 'pointerup') { clock = 0; return; }        // (a walk soon after a press would be counted as theirs, js/hall-steps.js)
       if (e.type === 'wheel' || (e.type === 'keydown' ? STEPS.has(e.code) && !(e.target.closest && e.target.closest('button,a,input')) : own(e))) end(); else clock = 0;       // (a button, a card: they are reading)
     }
     const left = () => { if (document.hidden && phase) end(); };

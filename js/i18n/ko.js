@@ -302,6 +302,11 @@ const T = {
   catWalkHelpCat: '나만의 고양이', catWalkHelpCatText: '정원과 마을에 사는 고양이 가운데 한 마리를 찜하고 간식과 쓰다듬기로 친해져 보세요. 찜하지 않은 고양이에게도 간식을 얼마든지 줄 수 있어요. 찜한 고양이가 나를 믿게 되고 아뜰리에가 한 번 넓어지면 이름을 짓고 함께 살 수 있어요. 함께 사는 고양이는 누르면 간식을 주거나 쓰다듬을 수 있어요.',
   catWalkHelp: '고양이와 산책', catWalkHelpText: '바닥의 작은 발자국이 고양이가 가고 싶은 길이에요. 다른 길로 가도 괜찮아요. 함께 걷다 보면 선물을 찾기도 해요.',
   hallIntroWork: '작품 {n}점', hallIntroWorks: '작품 {n}점',   // js/hall-intro.js
+  hallForewordTitle: '위보에 오신 것을 환영해요',
+  hallForewordReal: '여기 걸린 그림은 모두 실제 작가들의 작품이에요.',
+  hallForewordTogether: '장애가 있는 작가와 없는 작가가 구분 없이 나란히 함께해요.',
+  hallForewordGarden: '그림 앞에 서면 그 색이 내게 스며들고, 그 색으로 정원에 꽃을 피워요.',
+  hallForewordColour: '그림 앞에 서면 그 색이 내게 스며들어요.',
 
   // 실시간·꽃·알림 문구는 아래 두 줄 사이에
   // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
@@ -740,6 +745,10 @@ const T = {
   adminRecentWho: '방문자', adminRecentCame: '들어옴', adminRecentLeft: '나감', adminRecentStayed: '머문 시간', adminRecentHere: '접속 중',
   adminRecentGuest: '손님', adminRecentIos: '아이폰', adminRecentAndroid: '안드로이드', adminRecentPc: 'PC', adminRecentAppIos: '아이폰 앱', adminRecentAppAndroid: '안드로이드 앱', adminRecentOther: '그 밖',
   adminRecentToday: '오늘 {time}', adminRecentMoment: '1분 미만', adminRecentMinutes: '{m}분', adminRecentHours: '{h}시간 {m}분', adminRecentHoursOnly: '{h}시간',
+  adminRecentHall: '전시장', adminRecentSite: '다른 페이지', adminRecentStill: '움직임 없음', adminRecentQuietShow: '움직임 없는 방문 {n}건 보기', adminRecentQuietHide: '움직임 없는 방문 접기', adminRecentQuietNote: '최근 7일 동안 화면을 한 번도 건드리지 않은 방문 {n}건 가운데 최근 {some}건입니다.',
+  adminStepsStep: '단계', adminStepsPhone: '휴대폰', adminStepsPc: 'PC', adminStepsDid: '무엇을 했나', adminStepsStayed: '얼마나 머물렀나', adminStepsOfTip: '‘{step}’ 까지 온 방문의 {n}%', adminStepsFailed: '숫자를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.', adminStepsFew: '아직 방문이 적어 어디서 많이 나가는지 말하기 이릅니다.',
+  adminStepsSay: '가장 많이 줄어드는 곳은 ‘{from}’ 다음입니다. {of}건 가운데 {n}건({part}%)이 ‘{to}’ 까지 가지 않았습니다.',
+  adminStep_open: '전시장 열기', adminStep_ready: '문이 열림', adminStep_touch: '화면을 건드림', adminStep_walk: '첫걸음', adminStep_colour: '첫 그림의 색 담기', adminStep_stay30: '30초 머묾', adminStep_stay60: '60초 머묾', adminStep_auto: '스스로 걷기를 봄', adminStep_story: '이야기 카드를 봄', adminStep_storyEnd: '이야기를 끝까지 봄',
   adminNewMembersCount: '최근 {days}일 · {n}명',
   adminNoUsername: '(이름 미설정)',
   adminRoleAdmin: '관리자',

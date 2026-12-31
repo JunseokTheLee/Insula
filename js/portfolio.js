@@ -757,7 +757,7 @@ function maybeOpenHallByDefault() {
   const q = new URLSearchParams(location.search), view = q.get('view');
   if (view === '2d' || q.get('artwork')) return;
   if (view !== '3d') {
-    if (/bot|crawl|spider|slurp|lighthouse|headless/i.test(navigator.userAgent || '')) return;
+    if (typeof PROGRAMS !== 'undefined' && PROGRAMS.test(navigator.userAgent || '')) return;   // (js/auth.js)
     if (navigator.connection && navigator.connection.saveData) return;
   }
   openPortfolioHall(true);

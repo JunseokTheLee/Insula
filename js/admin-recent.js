@@ -7,6 +7,8 @@
 // A member has one row, their last visit. Who has not come since 0133 was
 // applied is shown with the last time their sign-in was renewed, and dashes.
 // A guest has a row a visit and nothing to be known by but the kind of device.
+// Guests who never touched the page (0138_hall_steps.sql) are mostly programs:
+// they are kept apart, below, behind a button that says how many there are.
 // While the tab is on screen the list is read again every minute.
 //
 // Needs supabase-client.js, common.js and auth.js. admin.js, loaded after this
@@ -14,7 +16,7 @@
 // before that.
 "use strict";
 
-const adminRecent = { MAX: 20, COLUMN: 10, EVERY: 60000, asked: 0, timer: 0, who: 'all' };
+const adminRecent = { MAX: 20, COLUMN: 10, EVERY: 60000, asked: 0, timer: 0, who: 'all', quiet: false };
 
 const adminRecentDay = d => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 // "Today 14:05" or "12/28 14:05"; the time alone where the day has just been said.
@@ -42,6 +44,10 @@ function adminRecentGuest(p) {
   badge.className = 'admin-badge';
   badge.textContent = tr({ ios: 'adminRecentIos', android: 'adminRecentAndroid', pc: 'adminRecentPc', app_ios: 'adminRecentAppIos', app_android: 'adminRecentAppAndroid' }[p.device] || 'adminRecentOther');
   name.appendChild(badge);
+  for (const [word, cls] of [[p.place === 'hall' ? 'adminRecentHall' : p.place === 'site' ? 'adminRecentSite' : '', p.place === 'hall' ? 'admin-badge-artist' : ''], [p.touched === false ? 'adminRecentStill' : '', 'is-todo']]) {
+    if (!word) continue;
+    const more = document.createElement('span'); more.className = `admin-badge ${cls}`; more.textContent = tr(word); name.append(' ', more);
+  }
   row.append(face, name);
   return row;
 }
@@ -68,6 +74,33 @@ function adminRecentRow(p) {
   return row;
 }
 
+// The rows in columns of ten, each with its head.
+function adminRecentFill(box, rows) {
+  box.innerHTML = '';
+  for (let i = 0; i < rows.length; i += adminRecent.COLUMN) {
+    const list = document.createElement('div'), head = document.createElement('div');
+    list.className = 'admin-list';
+    head.className = 'admin-seen-head'; head.setAttribute('aria-hidden', 'true');   // (each row says it for itself)
+    for (const k of ['adminRecentWho', 'adminRecentCame', 'adminRecentLeft', 'adminRecentStayed']) {
+      const s = document.createElement('span'); s.textContent = tr(k); head.appendChild(s);
+    }
+    list.append(head, ...rows.slice(i, i + adminRecent.COLUMN).map(adminRecentRow));
+    box.appendChild(list);
+  }
+}
+// quiet: { n, rows }, or nothing before 0138 has been applied.
+function adminRecentQuiet(quiet) {
+  const n = (quiet && Number(quiet.n)) || 0, btn = document.getElementById('adminRecentQuietBtn'), open = adminRecent.quiet;
+  adminShow('adminRecentQuiet', n > 0);
+  if (!n) return;
+  btn.textContent = open ? tr('adminRecentQuietHide') : tr('adminRecentQuietShow', { n: adminNum(n) });
+  btn.setAttribute('aria-expanded', String(open));
+  document.getElementById('adminRecentQuietNote').textContent = tr('adminRecentQuietNote', { n: adminNum(n), some: adminNum(quiet.rows.length) });
+  adminShow('adminRecentQuietNote', open); adminShow('adminRecentQuietList', open);
+  if (open) adminRecentFill(document.getElementById('adminRecentQuietList'), quiet.rows);
+  btn.onclick = () => { adminRecent.quiet = !open; adminRecentQuiet(quiet); };
+}
+
 async function loadAdminRecent() {
   const box = document.getElementById('adminRecent');
   if (!box) return;
@@ -88,17 +121,8 @@ async function loadAdminRecent() {
   adminShow('adminRecentOff', !data.on);
   const rows = data.rows || [];
   adminShow('adminRecentEmpty', !rows.length);
-  box.innerHTML = '';
-  for (let i = 0; i < rows.length; i += adminRecent.COLUMN) {
-    const list = document.createElement('div'), head = document.createElement('div');
-    list.className = 'admin-list';
-    head.className = 'admin-seen-head'; head.setAttribute('aria-hidden', 'true');   // (each row says it for itself)
-    for (const k of ['adminRecentWho', 'adminRecentCame', 'adminRecentLeft', 'adminRecentStayed']) {
-      const s = document.createElement('span'); s.textContent = tr(k); head.appendChild(s);
-    }
-    list.append(head, ...rows.slice(i, i + adminRecent.COLUMN).map(adminRecentRow));
-    box.appendChild(list);
-  }
+  adminRecentFill(box, rows);
+  adminRecentQuiet(data.quiet);
 }
 document.querySelectorAll('#adminRecentWhom [data-who]').forEach(btn => btn.addEventListener('click', () => {
   if (adminRecent.who === btn.dataset.who) return;

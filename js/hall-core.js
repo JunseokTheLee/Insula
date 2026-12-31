@@ -51,7 +51,7 @@
 //   Hall.backdrop hall-backdrop.js rooms, the garden and the village as they were, for photos (js/hall-photo-plan.js)
 //   Hall.window   hall-window.js   the arched windows and the moving sea outside (used by hall-world.js)
 //   Hall.ships    hall-ships.js    a small ship now and then, on that sea and in the garden's bay (used by hall-window.js)
-//   Hall.intro    hall-intro.js    whose room it is, lettered on the wall (used by hall-world.js)
+//   Hall.intro    hall-intro.js    whose room it is, lettered on the wall; the hall's own words in the first main room (used by hall-world.js)
 //   Hall.viewer   hall-viewer.js   an artwork filling the screen, the artist's words below
 //   Hall.closet   hall-closet.js   dressing the doll; its portrait as profile picture
 //   Hall.panels   hall-panels.js   menu, list of rooms, my snacks and the cat's treats
@@ -76,6 +76,7 @@
 //   Hall.jump     hall-jump.js     the space bar and a tap on one's own doll: a jump
 //   Hall.dance    hall-dance.js    dancing, alone or together: the beat, the steps, who dances with whom
 //   Hall.xmas     hall-xmas.js     the Christmas tree in the garden (used by hall-garden-land.js); Hall.christmas below: is it Christmas?
+//   Hall.steps    hall-steps.js    how far guests get, counted; the only one that is loaded before this file
 //   Hall.guide    hall-guide.js    being shown around: one thing at a time, tried out, with a finger that points at it
 //   Hall.first    hall-first.js    the first steps of a guest who touches nothing: their doll strolls to a few pictures by itself
 //   Hall.garden…, Hall.plants      the garden everybody grows together: hall-garden-plan.js says who does what
