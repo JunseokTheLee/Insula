@@ -1317,7 +1317,7 @@
     // The controls.
     const some = offers(m), news = fresh || performance.now() < saidUntil;
     $('hallFlower').classList.toggle('dim', !art || !flowerState(art.work).can);
-    showWay(); setText($('hallTitleText'), art ? art.work.title : room.title); $('hallTitleBy').hidden = !art; if (art) setText($('hallTitleBy'), art.work.artistName);
+    const inBar = guide.nameless ? null : art; showWay(); setText($('hallTitleText'), inBar ? inBar.work.title : room.title); $('hallTitleBy').hidden = !inBar; if (inBar) setText($('hallTitleBy'), inBar.work.artistName);
     const door = near && near.k < 2.6 && ahead(near.d) ? near.d : null;
     setText(hintText, performance.now() < saidUntil ? said : myYard.arranging ? myYard.hint() : m.petting ? tr('hallCatPetted') : eating ? tr(settings.hallTreatSeconds > 0 ? 'hallHintEatingTreat' : 'hallHintEating') : m.seat ? tr(stock('snack').n ? 'hallHintSeatSnack' : 'hallHintSeat') : m.path && bound ? tr('hallHintWalk')
       : fresh ? tr('hallHintSoak') : art && !garden.holding ? tr('hallHintArt') : door ? tr(door.inside ? 'hallHintDoorIn' : 'hallHintDoor', { title: door.title }) : mineHint(dt) || jump.hint(dt) || life.hint() || atelier.hint() || pads.hint() || village.hint() || garden.hint() || (box.on && room.kind !== 'atelier' ? tr(room.id === me.id ? 'hallPresentBoxMine' : 'hallPresentBoxHint') : tr('hallHintStart')));
