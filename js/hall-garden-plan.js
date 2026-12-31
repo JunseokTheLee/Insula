@@ -58,13 +58,17 @@
 //   plant.tended   how often it has been given paint since it was grown. What it adds up to is seen, never called a level:
 //                  TENDED = { stones: 3, butterfly: 12, house: 20, petals: 35 }: a ring of pebbles; the bed is full and a
 //                  butterfly stays; a small bird house with a bird; now and then petals drift down
+//   And from the first step on, before it is grown: grass and small flowers round it, with every pour further out, thicker and a little taller
+//                  (2026-12-31). LUSH = { start: 2, cover: 20, full: 35 }: when it is grown there is as much as after `start` pours; `cover`
+//                  pours later the earth round it is no longer to be seen, half way to the next plants and to the edge of the bed; until
+//                  `full` it becomes thicker still. By stage, tended and seed alone, nothing is stored for it
 //   If it has been picked bare, it bears again at once as well (0072), whether or not I may still pick today.
 //   …water() then answers gave: 'plant' (a new one) | 'step' (it grew) | 'fruits' (bears again, and a flower) | 'posy' (a
 //   flower); 'ripe' and 'grown' are no longer answered while the option is on. With it off all is as in 0072.
-//   Hall.gardenRing.create({ THREE, reduced, slow }) → ring    root · set([Plant], spots) (all of the zone; spots as from
+//   Hall.gardenRing.create({ THREE, reduced, slow, land }) → ring    root · set([Plant], spots) (all of the zone; spots as from
 //            plants.spots()) · add(plant) (its newest flower comes up, and whatever the count has just reached; a few
 //            butterflies come and circle) · update(dt, { camera, wall: ms }) · dispose()
-//            The same for everybody from id, seed, tended and posies alone. Three draw calls at most for the whole zone
+//            The same for everybody from id, seed, tended and posies alone. Four draw calls at most for the whole zone
 //   Hall.gardenRing.next(tended) → { what: 'stones' | 'butterfly' | 'house' | 'petals', left } | null, for the plant card
 //
 // POTS (2026-12-27, updates/0113_garden_pots.sql, site option gardenPots). A plant of mine, seedling or grown, can be lifted
@@ -305,6 +309,6 @@
     return list.length ? list[Math.floor(H.util.rng(H.util.hash(`${room.id}|${day}|${turn}`))() * list.length)] : null;
   }
 
-  const POSIES = 12, TENDED = Object.freeze({ stones: 3, butterfly: 12, house: 20, petals: 35 });      // TENDING, above
-  H.gardenPlan = Object.freeze({ POSIES, TENDED, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, LANE, lane, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, SHOP, shop, KINDS, ON, curve, nearest, zoneOf, roomId, isVillage, site, plot });
+  const POSIES = 12, TENDED = Object.freeze({ stones: 3, butterfly: 12, house: 20, petals: 35 }), LUSH = Object.freeze({ start: 2, cover: 20, full: 35 });      // TENDING, above
+  H.gardenPlan = Object.freeze({ POSIES, TENDED, LUSH, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, LANE, lane, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, SHOP, shop, KINDS, ON, curve, nearest, zoneOf, roomId, isVillage, site, plot });
 })(window.Hall);
