@@ -56,6 +56,7 @@
 //   Hall.catNose    hall-cat-nose.js    a cat that has learnt NOSE.from tricks scents the parcels of js/hall-treasure.js and goes ahead to them
 //   Hall.catFruits  hall-cat-fruits.js  once a day it fetches ripe picture fruits from my plants
 //   Hall.catPals    hall-cat-pals.js    two cats whose owners stand near one another touch noses and play; after all of the above
+//   Hall.waterCat   hall-water-cat.js   in a water fight (js/hall-water-plan.js) it looks out for me and brings paint; before all of the above, as long as a round lasts
 //   Hall.catLife    hall-cat-life.js    the visitor's side: card, buttons, finding, naming, bubble, what it has learnt, dressing
 //
 // Hall.catBody.create({ THREE, kind }) -> body           one skinned mesh and a soft shadow; at most 2 draw calls
@@ -108,7 +109,7 @@
 //   mates.enter(room) · mates.leave() · mates.update(dt, now)
 //   mates.lead({ x, z, firm } | null)    go ahead to there (js/hall-cat-walk.js; firm: to that very spot, even where my doll hides it); null: beside me. mates.call() · mates.trick(key) · mates.near() -> bool
 //   mates.pet({ x, z, at, who }) · mates.feed({ key, x, z, at })     my own cat stroked and fed: the same answers as cats.pet and cats.feed of js/hall-cat.js, null when it cannot
-//   mates.task · mates.take(name) · mates.free(name)      who moves it just now: 'walk' before 'nose' before 'fetch', or null
+//   mates.task · mates.take(name) · mates.free(name)      who moves it just now: 'water' before 'walk' before 'nose' before 'fetch', or null
 //   mates.home(state)              what stands in the atelier it lives in: it uses it by itself
 //
 // Hall.catData       every function resolves, none rejects; nothing is asked while the option is off or the SQL missing

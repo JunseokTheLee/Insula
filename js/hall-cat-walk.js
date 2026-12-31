@@ -313,6 +313,8 @@
     function update(dt) {
       steps(dt); shown += dt; const m = actors.me, art = world.artAt(m.x, m.z);
       if (art !== lookedAt) { lookedAt = art; looked = 0; } if (art && m.still > 0.3 && (looked += dt) > LOOKED) { seen(art.work); looked = -Infinity; }
+      // A water fight (js/hall-water-cat.js): the walk waits, and so does the question; afterwards the way is shown anew, as after a detour.
+      if (h.mates().task === 'water') { if (prints.length) hush(); if (walk && walk.goal && !walk.there) walk.off = true; return; }
       const c = D.walks(settings) ? cat() : null; if (!c || (!c.out && !(walk && walk.t < 3))) { if (walk) { walk = null; hush(); lead(null); } loose = 0; if (c) { if (inside > 3) ahead(); suggest(dt); } else if (!recalled && cat() && cat().out && !h.moving()) { recalled = true; D.out(false).then(r => tell(r)); } return; }          // (walks have been switched off while it was out)
       if (inside > 3) ahead(); suggest(dt); if (h.moving()) return;
       if (!walk) { loose += dt; if (loose > LOOSE && !(mate() && mate().doing === 'errand') && c.today.walks < c.most.walks && free() && m.still > 1.5 && !art) finish(); return; }

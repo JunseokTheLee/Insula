@@ -17,7 +17,7 @@
 //   mates.mood(key)         one of MOODS · mates.arrived   where it was to lead me it is now · mates.apart   metres from me to it
 //   mates.stay(on)          I have pressed it: it does nothing of itself, and does not stroll off, until I leave it alone
 //   mates.task · mates.take(name) -> bool · mates.free(name)      who is moving it just now: 'walk' (js/hall-cat-walk.js shows a way), 'nose' (js/hall-cat-nose.js),
-//                           'fetch', or null. take: true, and it is mine to move until mates.task says another name: then hands off, lead(null) included
+//                           'fetch', 'water' (a round of js/hall-water-cat.js, before all of them), or null. take: true, and it is mine to move until mates.task says another name: then hands off, lead(null) included
 //   mates.sniff({ x, z }) -> bool     its nose to the floor, then up toward there: on its own feet, when it is doing nothing else
 //   mates.errand(steps) -> bool   it is off for something of its own (js/hall-cat-fruits.js), if it has nothing else in mind: steps as below, carried out
 //                           wherever I go meanwhile. mates.mine.doing is 'errand' as long as nothing has come between
@@ -863,9 +863,9 @@
       return trick(any(['butterfly', 'roll', ...['fetch', 'jump', 'spin'].filter(k => learnt(m, k))]));
     }
 
-    // One of them at a time: a walk before its nose, its nose before what it fetches.
-    const RANK = ['fetch', 'nose', 'walk']; let task = null;
-    const doing = () => { const w = h.walks && h.walks(); return w && w.state ? 'walk' : task; };
+    // One of them at a time: a walk before its nose, its nose before what it fetches. While there is a water fight everything else waits.
+    const RANK = ['fetch', 'nose', 'walk', 'water']; let task = null;
+    const doing = () => { if (task === 'water') return task; const w = h.walks && h.walks(); return w && w.state ? 'walk' : task; };
     function take(name) { const now = doing(); if (now && RANK.indexOf(now) > RANK.indexOf(name)) return false; task = name; return true; }
     function free(name) { if (task === name) task = null; }
     function sniff(to) {
@@ -884,7 +884,7 @@
         return o === me ? null : { kind: m.cat.kind, pose: 'sit', x: o.x, y: o.seat ? H.SEAT_Y : 0, z: o.z, yaw: o.yaw, wear };
       }).filter(Boolean),
       errand, welcome, sit, beside: r => beside(mine, me, r), stands: (x, z) => isFree(x, z), unseen: q => hidden(q), set, others: of, heard, tapped, enter, leave, update, call, trick, pet, feed, play, wand, put: down, near: () => !!ready() && dist(mine, me) < NEAR, stay, mood(key) { const m = ready(); if (m) m.body.mood(key); },
-      lead(to) { if (!mine) return; const l = mine.leads; if (!to) { mine.leads = null; mine.wait = null; if (!mine.pet && !mine.steps.length) mine.path = null; return; } if (l && Math.hypot(l.x - to.x, l.z - to.z) < 0.05) return; const q = keep(to.x, to.z); mine.leads = { x: q.x, z: q.z, firm: !!to.firm, there: false, waits: 0, astray: false }; if (mine.steps.length && mine.doing !== 'call') drop(mine); mine.path = null; },
+      lead(to) { if (!mine || (to && task === 'water')) return; const l = mine.leads; if (!to) { mine.leads = null; mine.wait = null; if (!mine.pet && !mine.steps.length) mine.path = null; return; } if (l && Math.hypot(l.x - to.x, l.z - to.z) < 0.05) return; const q = keep(to.x, to.z); mine.leads = { x: q.x, z: q.z, firm: !!to.firm, there: false, waits: 0, astray: false }; if (mine.steps.length && mine.doing !== 'call') drop(mine); mine.path = null; },
       home() { home = null; },
       get debug() { return { others, hosts, get own() { return own; }, get home() { return home; }, whim(key) { if (mine) { if (key) show(mine, me, key, { own: true, other: nextCat(mine, me) }); else mine.whim = 0; } }, clear, isFree, root, live: (m, what) => live(m, me, what),
         ways(w) { tried = w ? { nature: 'aloof', treat: 'cat_fish', place: 'window', toy: 'feather', sky: 'clear', found: [], ...w } : null; return tried; }, deed(what, key) { const m = ready(); if (!m) return false; if (!waysOf(m)) this.ways({}); quit(m); if (m.body.busy) { m.body.stop(); read(m); } return deed(m, me, what, key); },
