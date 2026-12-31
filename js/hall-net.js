@@ -50,6 +50,9 @@
 //                           { type: 'pot', zone, plot, plant }  I have lifted a plant of mine there into a pot, or planted it again;
 //                           { type: 'water', zone, plot, plant, colors }  I have watered a plant of the garden;
 //                           what has become of it everybody reads from the database ·
+//                           { type: 'water', do: 'open', round, left, n }  I have opened a water fight (js/hall-water-plan.js, MEMBERS; said by
+//                           js/hall-water-net.js): round: its uuid, left: seconds until it begins, 0: nobody can come in any more, n: how many we are.
+//                           Says false when it was not sent: hardly any messages left, or no line. The fight itself has a channel of its own ·
 //                           { type: 'invite', to }  come and see my atelier, after we have both waved · { type: 'fit' }  I
 //                           have put up something in mine: whoever is in it reads it anew (js/hall-atelier.js) ·
 //                           { type: 'yard', lot }  I have decorated the yard before my house, that of this lot: the lots are
@@ -630,6 +633,8 @@
         if (m.t === 'feel' && typeof m.f === 'string' && H.feeling && H.feeling(m.f)) call(on.act, p.id, { type: 'feel', key: m.f, to }); return;
       }
       if (m.t === 'jump' ? tooMany(p.jumps || (p.jumps = {}), t, 5, 800) : m.t !== 'feel' && tooMany(p.did, t, 8, 5000)) return;          // (js/hall-feel.js counts those itself: whoever says a lot can still give flowers)
+      // (The same word for two things. An older page looks for a plant in it, finds none and lets it be.)
+      if (m.t === 'water' && m.o !== undefined) { if (typeof m.o === 'string' && MEMBER.test(m.o) && Number.isInteger(m.l) && m.l >= 0 && m.l <= 60 && Number.isInteger(m.n) && m.n > 0 && m.n <= 6) call(on.act, p.id, { type: 'water', do: 'open', round: m.o, left: m.l, n: m.n }); return; }
       if (m.t === 'water' && H.gardenPlan && Number.isInteger(m.z) && m.z > 0 && m.z < 200 && H.gardenPlan.plot(m.n) && m.z > 100 === m.n > 100 && Number.isSafeInteger(m.p) && typeof m.c === 'string' && /^([0-9a-f]{6}){0,14}$/i.test(m.c))
         call(on.act, p.id, { type: 'water', zone: m.z, plot: m.n, plant: m.p, colors: (m.c.match(/.{6}/g) || []).map(c => '#' + c) });
       if (m.t === 'pot' && H.gardenPlan && Number.isInteger(m.z) && m.z > 0 && m.z < 200 && H.gardenPlan.plot(m.n) && m.z > 100 === m.n > 100 && Number.isSafeInteger(m.p)) call(on.act, p.id, { type: 'pot', zone: m.z, plot: m.n, plant: m.p });
@@ -789,6 +794,7 @@
       if (a.type === 'yard') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'yard', l: a.lot }); return; }
       if (a.type === 'mate') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'mate', d: a.do, ...(FOR_CAT.includes(a.do) && { n: a.do === 'ground' ? (a.up ? 0 : 1) : r2(a.for), ...(a.toy && { o: a.toy }), ...(a.far && { y: r2(a.yaw), r: r2(Math.min(a.far, 4)) }), ...(within(a.x, 200) && within(a.z, 200) && { p: [r2(a.x), r2(a.z)] }) }) }); return; }
       if (a.type === 'feel') { if (coins(now()) >= 3) send('a', { i: self, k: key, t: 'feel', f: a.key, to: a.to || 0 }); return; }
+      if (a.type === 'water' && a.do === 'open') return coins(now()) >= 3 && send('a', { i: self, k: key, t: 'water', o: a.round, l: Math.max(0, Math.round(a.left)), n: a.n });
       if (a.type === 'water') send('a', { i: self, k: key, t: 'water', z: a.zone, n: a.plot, p: Number(a.plant), c: a.colors.map(c => c.slice(1)).join('') });
       else if (a.type === 'pot') send('a', { i: self, k: key, t: 'pot', z: a.zone, n: a.plot, p: Number(a.plant) });
       else if (a.type === 'flower') send('a', { i: self, k: key, t: 'flower', w: Number(a.work) });
