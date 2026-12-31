@@ -51,7 +51,7 @@
     const guest = () => !of(h.member), state = () => snap || (snap = data() ? data().state : null), offerOf = key => { const s = state(); return (s && s.goods.get(key)) || null; };
     const own = key => (h.items() && h.items().get(key)) || 0, given = key => { const D = data(), s = state(); return Math.min(own(key), D && D.giftedOf ? D.giftedOf(key, h.items()) : (s && s.gifted && s.gifted.get(key)) || 0); }, fruits = () => (H.fruits && H.fruits.have != null ? H.fruits.have : null);
     const life = () => of(h.life), pet = () => { const l = life(), c = l && l.cat; return c && c.mine && H.catData && H.catData.dresses(h.settings) ? c : null; }, clothes = key => H.catPlan.wear(key);
-    const may = (what, key) => { const D = data(); return D && D[what] ? D[what](key, h.items()) : null; };
+    const pays = key => { const D = data(), o = offerOf(key); return D && D.pays ? D.pays(key) : o ? o.sell : null; }, may = (what, key) => { const D = data(); return D && D[what] ? D[what](key, h.items()) : null; };
     const idOf = c => `${c.sell ? 'sell' : 'buy'} ${c.key}`, nameOf = c => (c.cat ? H.catPlan.say(clothes(c.key)) : window.hallItemName(c.key));
     const listOf = k => window.HALL_ITEMS.filter(i => { const o = kindOf(i) === k && offerOf(i.key); return !!o && (mode === 'sell' ? o.sell != null && own(i.key) > given(i.key) : o.buy != null && o.tier !== 3); });
 
@@ -111,7 +111,7 @@
     }
     function forSale(list, split) {
       const s = state(), gifts = window.HALL_ITEMS.some(i => kindOf(i) === kind && offerOf(i.key) && given(i.key) > 0), full = s.left != null && s.left <= 0;
-      return [...(full && list.length ? [hint('goodsToday', 'heart')] : []), ...(list.length ? parts(list, split, i => tileOf({ key: i.key, sell: true }, i.slot, item(i.key, 68), offerOf(i.key).sell, own(i.key) - given(i.key), false)) : [line('goodsSellNone')]), ...(gifts ? [hint('goodsGift', 'gift')] : [])];
+      return [...(full && list.length ? [hint(s.after != null ? 'goodsLaterAll' : 'goodsToday', 'heart')] : []), ...(list.length ? parts(list, split, i => tileOf({ key: i.key, sell: true }, i.slot, item(i.key, 68), pays(i.key), own(i.key) - given(i.key), false)) : [line('goodsSellNone')]), ...(gifts ? [hint('goodsGift', 'gift')] : [])];
     }
     function wardrobe(cat) {
       const wear = { patches: (of(h.look) || {}).patches };
@@ -170,13 +170,13 @@
       }, few ? 'h-btn soft pale' : 'h-btn main'), more()] };
     }
     function selling(c, i, again, told) {
-      const price = (offerOf(c.key) || {}).sell, n = own(c.key), gifts = given(c.key), worn = h.look()[i.slot] === c.key && n < 2;
+      const full = (offerOf(c.key) || {}).sell, price = pays(c.key), n = own(c.key), gifts = given(c.key), worn = h.look()[i.slot] === c.key && n < 2;
       if (!again && (price == null || n <= gifts)) return { ask: told.note || tr(gifts ? 'goodsGift' : 'goodsSellGone'), buttons: [more()] };
-      if (c.step === 'sure') return { ask: tr(worn ? 'goodsSellWorn' : 'goodsSellAsk', { n: price }), note: worn ? tr('goodsPays', { n: price }) : tr('goodsSellNote'), buttons: [btn(tr('goodsSellYes'), 'fruit', () => sell(c)), btn(tr('goodsSellNo'), null, () => to(''), 'h-btn')] };
-      const why = again ? null : may('maySell', c.key), no = why && why !== 'signin' ? reason(why, c) : '', have = [tr('atelierShopHave', { n }), gifts ? tr('goodsGiftSome', { n: gifts }) : ''].filter(Boolean).join(' · ');
+      if (c.step === 'sure') return { ask: tr(worn ? 'goodsSellWorn' : 'goodsSellAsk', { n: price }), note: [worn ? tr('goodsPays', { n: price }) : tr('goodsSellNote'), price < full ? tr('goodsLater', { n: full }) : ''].filter(Boolean).join(' · '), buttons: [btn(tr('goodsSellYes'), 'fruit', () => sell(c)), btn(tr('goodsSellNo'), null, () => to(''), 'h-btn')] };
+      const why = again ? null : may('maySell', c.key), no = why && why !== 'signin' ? reason(why, c) : '', have = [tr('atelierShopHave', { n }), gifts ? tr('goodsGiftSome', { n: gifts }) : '', price < full ? tr('goodsLater', { n: full }) : ''].filter(Boolean).join(' · ');
       return { price: tr('goodsPays', { n: price }), note: no || have, ...(no && c.note ? { note: `${c.note} · ${no}`, told: true } : told), buttons: [!no && btn(tr('goodsSell'), 'fruit', () => { if (guest()) { h.ask('shop'); return; } if (eaten(i)) sell(c); else to('sure'); }), more()] };
     }
-    const reason = (why, c) => tr(why === 'lost' ? (c.sell ? 'atelierSellLost' : 'goodsLost') : { today: 'goodsToday', gift: 'goodsGift', full: 'goodsFull', has: 'atelierShopMine', off: 'goodsShut', kind: 'goodsShut' }[why] || (c.sell ? 'goodsSellFailed' : 'goodsFailed'));
+    const reason = (why, c) => tr(why === 'lost' ? (c.sell ? 'atelierSellLost' : 'goodsLost') : { today: state() && state().after != null ? 'goodsLess' : 'goodsToday', gift: 'goodsGift', full: 'goodsFull', has: 'atelierShopMine', off: 'goodsShut', kind: 'goodsShut' }[why] || (c.sell ? 'goodsSellFailed' : 'goodsFailed'));
     function nudge() { const n = card.querySelector('.hallgd-note'); n.classList.remove('hop'); void n.offsetWidth; n.classList.add('hop'); }
 
     // ---------- over the counter ----------
@@ -200,7 +200,7 @@
       });
     }
     function sell(c) {
-      const i = window.hallItem(c.key), price = (offerOf(c.key) || {}).sell;
+      const i = window.hallItem(c.key), price = pays(c.key);
       trade(c, () => data().sell(c.key), r => {
         if (r.qty != null) h.took(c.key, r.qty); else if (r.ok) h.took(c.key, own(c.key) - 1);
         if ((r.ok || r.qty != null) && own(c.key) < 1 && !eaten(i) && h.look()[i.slot] === c.key) dress({ [i.slot]: null });        // (the database has taken it off already)

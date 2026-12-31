@@ -20,7 +20,7 @@
 //     NOT TRADED   season 'xmas' and 'made', the sprout, flowers, cats' clothes, and whatever somebody has GIVEN me (hall_items_owned.gifted). What is eaten or given on goes from the gifts first,
 //           what is sold only from my own.
 //     TRY ON   the card of a wearable shows MY doll wearing it (Hall.doll.portrait), before anything is paid.
-//     In 24 hours sales bring at most shopSellDaily fruits; a sale that would go over it is refused kindly ("오늘은 여기까지 살 수 있어요"), nothing is lost.
+//     Selling is never refused for the day's sake (0137): in 24 hours sales bring full prices up to shopSellDaily fruits, after that one fruit for each thing.
 // 4 FURNITURE (kind 'furniture')
 //     BUY   everything of js/hall-atelier-catalog.js that has a price, with fences, stepping stones and gates. SELL as today: half its price, not what was given, not what was made.
 //           What stands in my atelier, in my yard or on the village's common ground is in the list as well: "치우고 팔기" takes it away there first, then sells it.
@@ -40,7 +40,7 @@
 //         js/hall-garden-map.js (both on the map, pressed: go there), js/hall-backdrop.js (photographs), the menu's two lines with the number in the basket
 //   (B) js/hall-shops-data.js   Hall.shopData, Hall.basket; updates/0136_shops.sql, js/hall-mock.js, js/common.js, admin pages (options; the flow of fruits), js/guest.js KIND 'shop'   [prefix shopData]
 //         .has(settings) · load() -> Promise<State>, once a visit, never rejects · state: State | null · on(f)
-//             State { goods: Map<key, { buy: n | null, sell: n | null, tier }>, gifted: Map<key, n>, left: how many fruits sales may still bring today, daily }       for guests too (gifted empty)
+//             State { goods: Map<key, { buy: n | null, sell: n | null, tier }>, gifted: Map<key, n>, left: how many fruits sales may still bring at full price today, daily, after }       for guests too (gifted empty)
 //         buy(key) -> { ok, qty, fruits, reason }     'signin' | 'fruits' | 'has' | 'full' | 'none' | 'off' | 'lost' | 'error'
 //         sell(key) -> { ok, qty, fruits, got, left, reason }     also 'gift' (only given ones left) | 'today'. What I wear is taken off by the database when the last one goes; the caller tells the page through h.took / h.wear
 //         mayBuy(key, items) · maySell(key, items) -> null | reason     without asking anybody

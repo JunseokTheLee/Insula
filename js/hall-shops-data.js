@@ -10,7 +10,7 @@
 //   load(anew) -> Promise<State>   asks the database when somebody opens a shop: an answer is good for ten minutes, or until somebody else is signed in.
 //                                  load(true) asks in any case. Nothing to be had (off, or no answer): an empty State with lost: true or off: true
 //   state                          State | null: the last answer for whoever is here now
-//        State { goods: Map<key, { buy: n | null, sell: n | null, tier }>, gifted: Map<key, n>, left, daily }      buy null: not sold there; sell null: not bought there
+//        State { goods: Map<key, { buy: n | null, sell: n | null, tier }>, gifted: Map<key, n>, left, daily, after }      buy null: not sold there; sell null: not bought there
 //   on(f) -> off()                 f() whenever anything of it has changed
 //   buy(key)  -> { ok, qty, gifted, fruits, left, reason }         sell(key) -> the same and got
 //        reason   'signin' | 'fruits' | 'has' | 'full' | 'none' | 'gift' | 'today' | 'off' | 'lost' | 'error'
@@ -18,6 +18,8 @@
 //        One after the other: a second press waits for the first. 'lost': nobody knows whether it was done. Pressed again for the same thing
 //        the same ticket is handed in, so it is found out and not done twice
 //   mayBuy(key, items) · maySell(key, items) -> null | reason      without asking anybody; items: Map<key, n>, all I have. The database decides again
+//   pays(key) -> n | null          what one of it brings me now: its price while left > 0, then no more than after (updates/0137_shop_sells_on.sql; null before that
+//                                  file: then what would go over left is refused, 'today'). The database is told what I have been promised, and refuses to pay less
 //   giftedOf(key, items) -> n      so many of those I have were given to me and cannot be sold. A guess while things come and go: presents are
 //                                  eaten and given on first, what is new counts as my own; every answer puts it right
 //
@@ -54,13 +56,13 @@
   // kept: { by, at, goods, given: Map<key, { n, all }>, left, daily }. given: so many of so many were presents when the database last said so.
   let kept = null, asking = null, line = Promise.resolve(); const news = teller('shop');
   const known = () => (kept && kept.by === by() ? kept : null);
-  const seen = k => ({ goods: new Map(k.goods), gifted: new Map([...k.given].filter(([, g]) => g.n > 0).map(([key, g]) => [key, g.n])), left: k.left, daily: k.daily });
+  const seen = k => ({ goods: new Map(k.goods), gifted: new Map([...k.given].filter(([, g]) => g.n > 0).map(([key, g]) => [key, g.n])), left: k.left, daily: k.daily, after: k.after });
   const empty = more => ({ goods: new Map(), gifted: new Map(), left: 0, daily: 0, ...more });
   function read(d, id) {
     const goods = new Map(), given = new Map();
     for (const [key, g] of Object.entries(d.goods || {})) if (window.hallItem(key) && Array.isArray(g)) goods.set(key, { buy: whole(g[0], 0) || null, sell: whole(g[1], 0) || null, tier: whole(g[2], 1) });
     for (const [key, g] of Object.entries(d.gifted || {})) if (Array.isArray(g) && whole(g[0], 0)) given.set(key, { n: whole(g[0], 0), all: whole(g[1], 0) });
-    return { by: id, at: Date.now(), goods, given, left: whole(d.left, 0), daily: whole(d.daily, 0) };
+    return { by: id, at: Date.now(), goods, given, left: whole(d.left, 0), daily: whole(d.daily, 0), after: whole(d.after, null) };
   }
   async function fetchState() {
     const id = by();
@@ -89,7 +91,7 @@
     try {
       if (!has(await getSiteSettings())) return no('off');
       if (id !== by()) return no('error'); if (await who() !== 'member') return no('signin');
-      const name = `${id} ${fn} ${key}`, ticket = unsure.get(name) || uuid(), args = { p_key: key, p_ticket: ticket };
+      const name = `${id} ${fn} ${key}`, ticket = unsure.get(name) || uuid(), least = fn === 'shop_sell' && known() && known().after != null && !unsure.has(name) ? pays(key) : null, args = { p_key: key, p_ticket: ticket, ...(least && { p_least: least }) };
       let r = await ask(fn, args); if (r.lost) { await pause(1200); if (id === by()) r = await ask(fn, args); }
       if (r.off) return no('off'); if (!r.data) { unsure.set(name, ticket); return no('lost'); }
       unsure.delete(name); if (id !== by()) return no('error');
@@ -111,9 +113,10 @@
   }
   function maySell(key, items) {
     const k = known(), g = k && k.goods.get(key), n = held(key, items); if (!k) return 'off'; if (!g || !g.sell) return 'none'; if (!me.id) return 'signin';
-    if (!n) return 'none'; if (giftedOf(key, items) >= n) return 'gift'; return k.left < g.sell ? 'today' : null;
+    if (!n) return 'none'; if (giftedOf(key, items) >= n) return 'gift'; return k.after == null && k.left < g.sell ? 'today' : null;
   }
-  H.shopData = { has, load, get state() { const k = known(); return k ? seen(k) : null; }, on: news.on, buy: key => inTurn('shop_buy', key), sell: key => inTurn('shop_sell', key), mayBuy, maySell, giftedOf };
+  function pays(key) { const k = known(), g = k && k.goods.get(key); return !g || !g.sell ? null : k.after == null || k.left > 0 ? g.sell : Math.min(g.sell, k.after); }
+  H.shopData = { has, load, get state() { const k = known(); return k ? seen(k) : null; }, on: news.on, buy: key => inTurn('shop_buy', key), sell: key => inTurn('shop_sell', key), mayBuy, maySell, pays, giftedOf };
 
   // ---------- the basket ----------
   // In localStorage: { [account, or 'guest']: { at, list: [[key, n], …] } }, the last few accounts of this browser.

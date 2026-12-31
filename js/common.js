@@ -1012,7 +1012,7 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // what it asks (the database sees to that). Snacks, cat treats, things to wear of tier 1 and of tier 2 (Fine); of tier 3 (Special) it only buys.
   shopsEnabled: false, shopsOnly: false,
   shopSnackBuy: 3, shopSnackSell: 1, shopCatBuy: 4, shopCatSell: 1, shopWearBuy: 12, shopWearSell: 3, shopFineBuy: 24, shopFineSell: 6, shopSpecialSell: 15,
-  shopSellDaily: 20,          // so many fruits may sales bring a member in 24 hours
+  shopSellDaily: 60,          // so many fruits sales bring a member at full price in 24 hours; after that one for each thing
   // …and 0118_cat_fruits.sql this: once a day my cat brings ripe picture fruits from my plants.
   catFruits: false,
 });

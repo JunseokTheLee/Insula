@@ -131,7 +131,7 @@
 //   ?mock&guests=N     visitors who are not signed in (js/hall-together.js): js/hall-together-mock.js says what there is; &noguests
 //   ?mock&garden       the two shops by the sea (js/hall-shops-plan.js); js/hall-shops-data.js is answered from here, by the rules of
 //                      updates/0136_shops.sql. &shop=goods or furniture opens that one; &fruit=N; &basket=sofa_cream,rug_round: these lie in the basket;
-//                      &noshops: the option is off; &shopsfree: things are bought and sold anywhere, as before; &soldout: sales bring no more today;
+//                      &noshops: the option is off; &shopsfree: things are bought and sold anywhere, as before; &soldout: today's full prices are used up (&before137: as before that update, sales are refused then);
 //                      &gifted: half of what I have was given to me; &shoplost: the answer to the first purchase or sale is lost, and to the second try as well
 //   ?mock&sky=stars    the changing sky (js/hall-sky-plan.js) stands still: clear, petals, rain, bow, dusk, stars or dawn; &sky=fast: all of them in
 //                      turn within two minutes; without it, it follows the clock as on the real site. &nosky: the option is off
@@ -467,17 +467,18 @@
     if (params.has('gifted')) { let turn = 0; for (const [key, n] of items) if (key !== 'sprout') { const half = n > 1 ? Math.ceil(n / 2) : turn++ % 2; if (half) given.set(key, { n: half, all: n }); } }
     H.mockHandedOn = key => { const all = items.get(key) || 0, was = given.get(key) || { n: 0, all: 0 }; given.set(key, { n: Math.min(all, Math.max(0, was.n - Math.max(0, was.all - all + 1)) + 1), all }); };
     const purse = () => (H.fruits && H.fruits.have != null ? H.fruits.have : H.mockFruit ? H.mockFruit({}) : 0), left = () => Math.max(0, num('shopSellDaily') - sold), pay = n => { const now = purse() + n; if (H.mockFruit) H.mockFruit({ add: now - H.mockFruit({}) }); return now; };
-    function trade({ p_key: key, p_ticket: ticket }, sells) {
+    const old = params.has('before137'), worth = n => (old || left() > 0 ? n : Math.min(n, 1));
+    function trade({ p_key: key, p_ticket: ticket, p_least: least }, sells) {
       const i = window.hallItem(key), g = good(i), have = items.get(key) || 0, before = tickets.get(ticket); let fruits = purse(), got = 0, reason = null;
       if (before) { if (before.key === key && before.sells === sells) { got = before.got; fruits = before.fruits; } else reason = 'error'; }
       else if (!g || g[sells ? 1 : 0] == null) reason = 'none';
       else if (!sells) { if (wear(i) && have) reason = 'has'; else if (have >= 99) reason = 'full'; else if (fruits < g[0]) reason = 'fruits'; else { gifts(key); items.set(key, have + 1); fruits = pay(-g[0]); } }
-      else if (!have) reason = 'none'; else if (gifts(key) >= have) reason = 'gift'; else if (left() < g[1]) reason = 'today';
-      else { const n = gifts(key); if (have > 1 || !wear(i)) items.set(key, have - 1); else items.delete(key); given.set(key, { n, all: have - 1 }); got = g[1]; sold += got; fruits = pay(got); }
+      else if (!have) reason = 'none'; else if (gifts(key) >= have) reason = 'gift'; else if (old ? left() < g[1] : worth(g[1]) < (least || 0)) reason = 'today';
+      else { const n = gifts(key); if (have > 1 || !wear(i)) items.set(key, have - 1); else items.delete(key); given.set(key, { n, all: have - 1 }); got = worth(g[1]); sold += got; fruits = pay(got); }
       if (!reason && !before) tickets.set(ticket, { key, sells, got, fruits }); return { ok: !reason, qty: items.get(key) || 0, gifted: gifts(key), fruits, got: sells ? got : 0, left: left(), reason };
     }
     const rpc = {
-      shop_state: () => ({ ok: true, goods: Object.fromEntries(window.HALL_ITEMS.map(i => [i.key, good(i)]).filter(([, g]) => g)), gifted: myId() ? Object.fromEntries([...given.keys()].map(k => [k, [gifts(k), items.get(k) || 0]]).filter(([, g]) => g[0])) : {}, left: left(), daily: num('shopSellDaily'), reason: null }),
+      shop_state: () => ({ ok: true, goods: Object.fromEntries(window.HALL_ITEMS.map(i => [i.key, good(i)]).filter(([, g]) => g)), gifted: myId() ? Object.fromEntries([...given.keys()].map(k => [k, [gifts(k), items.get(k) || 0]]).filter(([, g]) => g[0])) : {}, left: left(), daily: num('shopSellDaily'), ...(!old && { after: 1 }), reason: null }),
       shop_buy: a => trade(a, false), shop_sell: a => trade(a, true),
     };
     const asked = H.mockShop = [];
