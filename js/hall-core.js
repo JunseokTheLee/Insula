@@ -76,6 +76,7 @@
 //   Hall.jump     hall-jump.js     the space bar and a tap on one's own doll: a jump
 //   Hall.dance    hall-dance.js    dancing, alone or together: the beat, the steps, who dances with whom
 //   Hall.xmas     hall-xmas.js     the Christmas tree in the garden (used by hall-garden-land.js); Hall.christmas below: is it Christmas?
+//   Hall.steps    hall-steps.js    how far guests get, counted; the only one that is loaded before this file
 //   Hall.guide    hall-guide.js    being shown around: one thing at a time, tried out, with a finger that points at it
 //   Hall.garden…, Hall.plants      the garden everybody grows together: hall-garden-plan.js says who does what
 //   (nothing)     hall.js          boots the page and joins all of the above
