@@ -96,7 +96,7 @@
 //        game.report()            → { [id]: { hits, got } } as I have counted them, for the database
 //        Two or more of these games wired together under node, with 60 … 250 ms between them and messages lost, must end with the same board
 // FINDING ONE ANOTHER   js/hall-water-net.js   Hall.waterNet.create({ settings, me: () => id | null, garden: () => net, data: Hall.waterData, on }) -> line
-//        line.open() -> Promise<{ ok, reason }>      I open a round: the database first (water_open), then everybody in the garden hears of it every CALL seconds until it begins (net.act { type: 'water', do: 'open', round, left, n }) ·
+//        line.open() -> Promise<{ ok, reason }>      I open a round: the database first (water_open), then everybody in the garden hears of it every CALL seconds until it begins (net.act { type: 'water', do: 'open', round, left, n }; without `do` it is the watering of plants) ·
 //        line.heard(id, act)      from js/hall.js, on.act · line.invite: { round, by, left, n } | null what I could join just now · line.join() -> Promise<{ ok, reason }> · line.decline() I am not asked about that one again
 //        line.lobby: { round, mine, left, players: [{ id, i }] } | null       i: 0 … 5, the place in TEAM, given by the database · line.go() whoever has opened it begins before LOBBY seconds are over ·
 //        line.say(messages) · line.leave() · line.players · line.online       · line.finish(report) -> Promise<Prize | null>
