@@ -13,6 +13,7 @@
 //   body.once(name, { at }) -> Promise       a gesture while talking; what it was doing waits meanwhile. at: what 'show' points at. 'give': two hands
 //                                            held out; what is in them is drawn by actors.given(body.hands, …), see folk.once in js/hall-folk.js
 //   body.hands(to) -> to                     { x, y, z } in the room, between its hands
+//   body.gun(held) · body.gunAt(m) · body.play(name) · body.leap(k)       the water pistol, the plain gestures and the jump of the doll (js/hall-doll.js), for js/hall-water-show.js
 //   body.doing       the name of what it is doing, or null
 //   body.cost        draw calls just now: 4, or 5 with something in its hands
 //   body.lamp(to) -> to | null               { x, y, z } in the room of a light it carries about (byeol's lantern), for js/hall-sky-lamps.js; null: it has none
@@ -631,6 +632,7 @@
       // Between its two hands, in the room: where what it gives is.
       hands(to) { c.hand(1); c.hand(-1); one.add(two).multiplyScalar(0.5); one.y += o.rig.position.y; one.z -= 0.012; one.applyMatrix4(root.matrix); to.x = one.x; to.y = one.y; to.z = one.z; return to; },
       lamp(to) { const f = MORE.lamp[who]; if (!f || gone) return null; const p = f(tool && look.away.includes(tool.key) ? tool : null, o, one); to.x = p.x; to.y = p.y; to.z = p.z; return to; },
+      gun(held) { if (doll.gun) doll.gun(held); }, gunAt: m => (doll.gunAt ? doll.gunAt(m) : 0), play: name => doll.play(name), leap: k => doll.leap(k),
       get cost() { return 3 + worn.length + (tool ? 1 : 0); },
       update(dt) { doll.update(dt); if (now && now.eyes && !seen) doll.lookAt(now.at.x, now.at.z); },
       dispose() { if (gone) return; gone = true; if (said) over(said); put(null); now = null; doll.dispose(); },

@@ -84,6 +84,8 @@
 //   actors.lead = (actor, dt) => { x, z, vx, vz } | null     whoever walks at somebody's hand goes there instead of their own way, vx, vz: how fast
 //                                  that place moves (js/hall-hands.js). a.says: whose hand they say they hold; a.way: the path they have told; a.led: who leads them; a.heads: which way
 //                                  the two look; a.grip: the hand is taken; me.pair: I lead, and they are to my right (1) or left (-1)
+//   actors.round = (peer, dt) => { x, z, vx, vz, yaw } | null     where a visitor is in a round of the water fight (js/hall-water-show.js), as long as it goes on: their doll
+//                                  goes there instead. What they say in the garden is listened to meanwhile, and once it is null again they walk back to that
 //   actors.selfId                  my user id, to settle who keeps a seat two people took at once
 //   actors.pass                    as a guest: my number of today, by which the others know me (js/hall-together.js); else null
 "use strict";
@@ -159,7 +161,7 @@
 
     const me = actor(null);
     const actors = {
-      me, peers, people: [], reserved: null, before: 0, onSit: null, onTreat: null, selfId: '', pass: null, lead: null, onLow: null,
+      me, peers, people: [], reserved: null, before: 0, onSit: null, onTreat: null, selfId: '', pass: null, lead: null, round: null, onLow: null,
       get lively() { return said > 0 || me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.pop || p.petting || p.leap > 0 || kneels(p)) || games.length > 0; },
       dress(look) { me.look = look; clothe(me.doll, look); },
       // The flowers worn in the hair come later than the hall opens (js/hall-open.js): whoever has one gets it now.
@@ -583,6 +585,14 @@
       if (p.news > LOST_AFTER) p.vx = p.vz = 0;
       const s = world.settle(p.sx + p.vx * dt, p.sz + p.vz * dt, H.BODY_R), tx = (s.x - p.sx) / dt, tz = (s.z - p.sz) / dt; p.sx = s.x; p.sz = s.z;
       if (p.hop) return;
+      const led = actors.round ? actors.round(p, dt) : null;
+      if (led) {
+        const lx = led.x - p.x, lz = led.z - p.z, far = Math.hypot(lx, lz); if (p.pop) p.pop.at = led; if (popped(p, dt)) return; if (far > ADRIFT) { p.pop = { t: 0, there: false, at: led }; return; }
+        // (the round knows where one can walk, and moves softly: they are to be seen where they can be hit)
+        const k = 1 - Math.exp(-dt * (far > 1 ? 5 : 16)), pull = far > 0.25 ? k / Math.max(1e-3, dt) : 0; p.x += lx * k; p.z += lz * k; p.ux = led.vx + lx * pull; p.uz = led.vz + lz * pull; const v = Math.hypot(p.ux, p.uz); if (v > HASTE) { p.ux *= HASTE / v; p.uz *= HASTE / v; }
+        p.face = null; if (Number.isFinite(led.yaw) && v < 0.3) p.yaw += turnTo(led.yaw, p.yaw) * Math.min(1, dt * 10); return;
+      }
+      if (p.pop) p.pop.at = null;
       if (popped(p, dt)) { if (p.pop && p.pop.there) { p.ux = tx; p.uz = tz; p.x += tx * dt; p.z += tz * dt; } return; }
       const gx = p.sx - tx * BEHIND - p.x, gz = p.sz - tz * BEHIND - p.z, d = Math.hypot(gx, gz);
       if (d > ADRIFT) { p.pop = { t: 0, there: false }; return; }
@@ -626,7 +636,7 @@
     // Too far to walk: it shrinks away here and grows there.
     function popped(p, dt) {
       const o = p.pop; if (!o) return false;
-      o.t += dt; if (!o.there && o.t >= VANISH) { o.there = true; if (!p.hop && !p.seat) { p.x = p.sx; p.z = p.sz; } }
+      o.t += dt; if (!o.there && o.t >= VANISH) { o.there = true; if (!p.hop && !p.seat) { p.x = o.at ? o.at.x : p.sx; p.z = o.at ? o.at.z : p.sz; } }
       const done = o.t >= POP; if (done) p.pop = null;
       p.doll.root.scale.setScalar(p.size * (done ? 1 : Math.max(0.01, o.there ? smooth((o.t - VANISH) / (POP - VANISH)) : 1 - smooth(o.t / VANISH))));
       return true;
