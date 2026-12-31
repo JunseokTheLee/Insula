@@ -279,8 +279,8 @@
       const here = c.known && (p ? p.here !== false : true) && !(last && last.t > last.fade); c.there = clamp(c.there + (here ? dt : -dt) / POP, 0, 1); const s = out() ? smooth(c.there) : 0; c.before = before(c); body.root.visible = s > 0.01 && !c.before; if (s <= 0.01) return;
       body.root.position.set(c.x, 0, c.z); body.root.rotation.y = c.yaw; body.root.scale.setScalar(max(0.01, s)); const w = last && last.win && last.win !== c ? placeOf(last.win) : c.t > 0 ? c.at : null; body.lookAt(w ? w.x : null, w ? w.z : null); body.update(dt);
     }
-    // Right before the lens, or between it and me: not to be seen, as with everybody else (actors.clearView).
-    function before(c) { const e = world.camera && world.camera.position; if (!e) return false; const d = hypot(c.x - e.x, c.z - e.z); return d < (c.before ? 2.3 : 2) && d < hypot(me.x - e.x, me.z - e.z) - 0.4; }
+    // Right before the lens, or between it and me: not to be seen, as with everybody else (actors.clearView, the same two distances).
+    function before(c) { const e = world.camera && world.camera.position; if (!e) return false; const d = hypot(c.x - e.x, c.z - e.z); return d < (c.before ? 3.1 : 2.8) && d < hypot(me.x - e.x, me.z - e.z) - 0.4; }
     function hold(c, p, dt) {
       const doll = outfit(c), place = placeOf(c); if (!c.folk) { c.there = place ? 1 : 0; c.fast = !!place && (place.walking || hypot(place.ux || 0, place.uz || 0) > 0.15); }
       if (c.paint) safely(() => c.paint.update(dt)); tickled(c, dt);

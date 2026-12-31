@@ -56,7 +56,7 @@
 .wtr-fire:focus-visible{outline:3px solid var(--h-ring);outline-offset:4px;}
 
 /* ---- my cat, on its way with more ---- */
-.wtr-cat{right:calc(var(--h-edge-r) + 22px);bottom:calc(var(--h-bottom) + 124px);display:flex;align-items:center;gap:5px;min-height:34px;padding:1px 12px 0 8px;border-radius:999px;background:var(--h-lilac);box-shadow:0 0 0 3px var(--h-milk),0 6px 12px 2px var(--h-fall);--font:var(--h-cute);font-size:calc(16px * var(--tx));}
+.wtr-cat{right:calc(var(--h-edge-r) + 22px);bottom:calc(var(--h-bottom) + 164px);display:flex;align-items:center;gap:5px;min-height:34px;padding:1px 12px 0 8px;border-radius:999px;background:var(--h-lilac);box-shadow:0 0 0 3px var(--h-milk),0 6px 12px 2px var(--h-fall);--font:var(--h-cute);font-size:calc(16px * var(--tx));}
 .wtr-cat .hi{font-size:25px;}
 
 /* ---- a word ---- */

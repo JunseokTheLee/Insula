@@ -32,9 +32,9 @@
     const show = H.waterShow.create({ THREE, world, actors, settings, reduced });
     const ui = H.waterUi.create({ stage: h.stage, mount: h.mount, row: h.row, hide: h.hide, sure: h.sure, sound, settings, reduced, onStart: start, onFire: down => { fireOn = down; if (down) fire(); }, onStop: stop, onWork: work => h.showWork(work),
       onJoin: join, onDecline: () => { if (line) line.decline(); ui.invite(null); }, onGo: () => { if (line) line.go(); } });
-    const aide = rules.cat && H.waterCat && H.waterCat.create ? H.waterCat.create({ ...h, play: { give: n => { if (round) { const got = round.game.give(n, null); if (got) { ui.cat(got); play('filled'); } return got; } return 0; }, warn: id => warn(id), told: n => ui.cat(n) } }) : null;
+    const aide = rules.cat && H.waterCat && H.waterCat.create ? H.waterCat.create({ ...h, play: { give: (n, colors) => { if (round) { const got = round.game.give(n, colors); if (got) { ui.cat(got); play('filled'); } return got; } return 0; }, warn: id => warn(id), told: n => ui.cat(n) } }) : null;
     // Members against one another (js/hall-water-net.js); null: practice is all there is.
-    const line = P.members(settings) && H.waterNet && H.waterNet.create && H.waterData ? H.waterNet.create({ settings, me: () => (h.member() ? actors.selfId : null), garden: h.net, data: H.waterData,
+    const line = P.members(settings) && H.waterNet && H.waterNet.create && H.waterData ? H.waterNet.create({ settings, me: () => (h.member() ? actors.selfId : null), garden: h.net, data: H.waterData, server: H.mock && H.mockServer ? H.mockServer() : undefined,
       on: { lobby: showLobby, begin: beginMembers, message: (id, msg) => { if (round && round.kind === 'members') round.game.heard(id, msg); }, gone: id => { if (round && round.kind === 'members') round.game.gone(id); }, lost: () => { if (round && round.kind === 'members' && !round.over) { say(tr('waterLost'), 6); drop(); } } } }) : null;
     const canMeet = () => !!line && H.waterData.ready !== false && h.member();
     function play(name, gain, later) { try { sound.play(name, gain, null, later); } catch (e) { /* an older sound file does not have it */ } }
@@ -79,8 +79,11 @@
     const sorry = r => { if (r.reason !== 'left') say(tr(WHY[r.reason] || 'waterNoFailed', { n: Math.max(1, Math.ceil((r.left || 60) / 60)) }), 6); };
     async function open() { const mark = turn, r = await line.open(); if (mark === turn && !r.ok) sorry(r); }
     async function join() { if (round || !line || !line.invite) return; const mark = turn; ui.invite(null); const r = await line.join(); if (mark === turn && !r.ok) sorry(r); }
+    const seat = lobby => { const p = lobby.players.find(k => k.id === actors.selfId); return p ? p.i : undefined; };
+    // Out of it, and not without the last of what I have counted: it is everybody's board.
+    function bye() { if (!line) return; if (round && round.kind === 'members' && round.game && !round.over) line.say(round.game.tell(true)); line.leave(); }
     function showLobby(lobby, why) {
-      if (round) return; ui.lobby(lobby ? { left: lobby.left, players: lobby.players.map(p => p.i), mine: lobby.mine } : null);
+      if (round) return; ui.lobby(lobby ? { left: lobby.left, players: lobby.players.map(p => p.i), mine: lobby.mine, me: seat(lobby) } : null);
       if (!lobby && why === 'alone') say(tr('waterAlone'), 7);
     }
     function beginMembers({ players, late = 0, seconds }) {
@@ -102,15 +105,16 @@
     }
     function warn(id) {
       const p = round && round.game.players.find(k => k.id === id); if (!p) return; const c = world.camera.position;
-      ui.behind(H.util.turnTo(heading(m.x, m.z, p.x, p.z), heading(c.x, c.z, m.x, m.z)));
+      ui.behind(H.util.turnTo(heading(m.x, m.z, p.x, p.z), heading(c.x, c.z, m.x, m.z)), (round.names.get(id) || {}).color);
     }
+    const all = () => world.arts.map(a => a.work);
     // Before a picture: a second, and its colours are in the pistol. Where I am from one picture to the next nothing else asks for anything.
     function fill(dt) {
       const r = round, art = inside() && !h.moving() ? h.gazing() : null; if (!art) { r.soak = 0; r.art = null; return; }
       if (art !== r.art) { r.art = art; r.soak = 0; }
-      if (m.seat || m.still < 0.05 || !world.picture(art.work) || !r.game.wants(art.work)) { r.soak = 0; return; }
+      if (m.seat || m.still < 0.05 || !world.picture(art.work) || !r.game.wants(art.work, all())) { r.soak = 0; return; }
       r.soak += dt / rules.soak; if (r.soak < 1) return; r.soak = 0;
-      const colors = h.colorsOf(art.work); const got = r.game.fill(art.work, colors && colors.length ? colors : [P.COLOR.me]); if (!got) return;
+      const colors = h.colorsOf(art.work); const got = r.game.fill(art.work, colors && colors.length ? colors : [P.COLOR.me], all()); if (!got) return;
       actors.soak(art, colors.length ? colors : [P.COLOR.me]); play('filled'); const mine = r.game.players[0]; ui.filled(art.work, got, mine ? mine.shots : 0);
     }
     const order = l => [...l].sort((a, b) => b.hits - a.hits || a.got - b.got);
@@ -145,9 +149,9 @@
     }
     function quit() { round = null; turn++; fireOn = false; actors.brisk = false; actors.pace = 1; h.folkBack(); }
     // I have had enough: everybody else goes on without me.
-    function stop() { if (line && !(round && round.kind === 'folk')) line.leave(); if (!round) { ui.lobby(null); return; } drop(); say(tr('waterStopped'), 4); }
+    function stop() { if (!(round && round.kind === 'folk')) bye(); if (!round) { ui.lobby(null); return; } drop(); say(tr('waterStopped'), 4); }
     function drop() {
-      if (line) line.leave(); ui.lobby(null); ui.invite(null); if (!round) { turn++; return; }
+      bye(); ui.lobby(null); ui.invite(null); if (!round) { turn++; return; }
       const open = ui.isOpen; if (aide) aide.end(); show.end(null); ui.play(false); if (open) { ui.close(); h.uncover(); } quit();
     }
 
@@ -163,12 +167,14 @@
         if (r.kind === 'members') { const out = r.game.tell(); if (out.length) line.say(out); }
         draw(); tell(r.events);
       }
+      // The others may be a moment behind: what I have to say is still said while everybody is glad.
+      else if (r && r.game && r.kind === 'members') { r.game.update(Math.min(gap, 1), mineNow()); const out = r.game.tell(); if (out.length) line.say(out); }
       show.update(Math.min(gap, 0.12), r && r.game ? r.seen : null); if (r) r.events = [];
       if (r && r.game && aide && !r.over) aide.update(Math.min(gap, 0.12), r.game);
       if (!r && line) {
         // Somebody has opened one: asked in passing, only while I am at nothing else.
         const inv = line.lobby ? null : line.invite, quiet = !!inv && inv.left > 1.5 && outdoors() && !h.moving() && !h.anyOpen() && h.quiet() && !m.seat; calm = quiet ? calm + gap : 0; ui.invite(calm > 0.4 ? { left: inv.left, n: inv.n } : null);
-        if (line.lobby) { const l = line.lobby; ui.lobby({ left: l.left, players: l.players.map(p => p.i), mine: l.mine }); }
+        if (line.lobby) { const l = line.lobby; ui.lobby({ left: l.left, players: l.players.map(p => p.i), mine: l.mine, me: seat(l) }); }
       }
       push();
     }
@@ -192,13 +198,13 @@
     });
     addEventListener('keyup', e => { if (FIRE.test(e.code)) { if (fireOn && round) e.preventDefault(); fireOn = false; } });
     for (const type of ['blur', 'pagehide']) addEventListener(type, () => { fireOn = false; });
-    addEventListener('pagehide', () => { if (line && (line.lobby || (round && round.kind === 'members'))) line.leave(); });
+    addEventListener('pagehide', () => { if (line && (line.lobby || (round && round.kind === 'members'))) bye(); }, { capture: true });       // (before the line says goodbye by itself: js/hall-water-net.js)
 
     return {
       enter, leave, drop, update, wants, offer, tap, heard, start: () => practice(),
       hint: () => (round || (line && line.lobby) ? ui.hint() : null), keep: above => (shown && show.keep ? { ...show.keep, top: above } : null), close: () => ui.close(),
       get on() { return !!round; }, get crowd() { return !!round; }, get busy() { return !!round || !!show.busy; }, get isOpen() { return !!ui.isOpen; },
-      get game() { return round && round.game; }, show, ui, aide, line,
+      get loft() { return round && outdoors() && !round.over ? 0.36 : 0; }, get game() { return round && round.game; }, show, ui, aide, line,
     };
   }
 })(window.Hall);
