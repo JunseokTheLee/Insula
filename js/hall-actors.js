@@ -160,6 +160,8 @@
       me, peers, people: [], reserved: null, before: 0, onSit: null, onTreat: null, selfId: '', pass: null, lead: null, onLow: null,
       get lively() { return said > 0 || me.walking || !!me.hop || flying.length > 0 || soaking.length > 0 || sparks.lively || [me, ...peers.values()].some(p => p.walking || p.hop || p.pop || p.petting || p.leap > 0 || kneels(p)) || games.length > 0; },
       dress(look) { me.look = look; clothe(me.doll, look); },
+      // The flowers worn in the hair come later than the hall opens (js/hall-open.js): whoever has one gets it now.
+      bloom() { for (const p of [me, ...peers.values()]) if (p.look && p.look.flower) clothe(p.doll, p.look); },
       paintOf: null, can(on, what) { if (me.doll.can) me.doll.can(on, what); }, repaint() { if (me.doll.repaint) me.doll.repaint(); }, unbench() { armed = false; },
       magic: (id = null) => treats.now(id == null ? actors.selfId : id),
       plain: false, closer, resume,

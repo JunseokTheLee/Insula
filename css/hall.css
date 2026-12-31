@@ -233,6 +233,14 @@ body.hall-page{margin:0;overflow:hidden;background:var(--h-sky);}
 .hall-loading p{margin:0;font-size:16px;line-height:1.6;word-break:keep-all;color:var(--h-ink-2);}
 .hall-loading .hall-loading-note{margin-top:20px;--font:var(--h-cute);font-size:18px;color:var(--h-ink);}
 .hall-loading a{display:inline-block;margin-top:18px;font-size:14px;color:var(--h-ink-2);text-underline-offset:3px;}
+/* Three pictures of the room that is about to open (js/hall-open.js). They stand in what is free below the words and push nothing. */
+.hall-soon{position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:flex-end;gap:14px;pointer-events:none;}
+.hall-soon figure{width:var(--soon);margin:0;opacity:0;transition:opacity .5s linear;} .hall-soon figure.in{opacity:1;}
+.hall-soon-frame{display:grid;place-items:center;box-sizing:border-box;width:max-content;max-width:100%;margin:0 auto;padding:5px;border:4px solid #e3ad6d;border-radius:5px;background:#fffefb;box-shadow:0 3px 0 #c98f55,0 8px 16px var(--h-fall);}
+.hall-soon-frame img{display:block;max-width:calc(var(--soon) - 18px);max-height:calc(var(--soon) - 18px);width:auto;height:auto;}
+.hall-soon figcaption{height:34px;margin-top:9px;font-size:12px;line-height:17px;} .hall-soon figcaption span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.hall-soon .t{--font:var(--h-cute);font-size:13px;color:var(--h-ink);} .hall-soon .a{color:var(--h-ink-2);}
+.hall.failed .hall-soon{display:none;}
 .hall-bar{width:200px;height:12px;margin:12px auto 0;border-radius:12px;background:#f6d9ad;overflow:hidden;}
 .hall-bar i{display:block;width:38%;height:100%;border-radius:12px;background:var(--h-coral);animation:hallBar 1.5s ease-in-out infinite;}
 .hall.failed .hall-bar{display:none;} .hall.failed .hall-peek .p{animation:none;}

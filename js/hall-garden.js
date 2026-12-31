@@ -74,7 +74,7 @@
 
     // ---------- the paint ----------
     async function load() {
-      const may = (settings.gardenEnabled === true || H.mockGarden) && D && H.gardenLand && H.plants, r = may ? await D.load() : null;
+      const may = (settings.gardenEnabled === true || H.mockGarden) && D && H.gardenLand && (H.plants || (H.later && H.later.pending)), r = may ? await D.load() : null;
       on = !!(r && r.ok); h.stage.classList.toggle('garden-off', !on); home = null; villages = hasLots() ? Math.max(1, villages) : 0; if (!on) return;
       quilt = look().colors.slice(); signedIn = r.signedIn !== false; first = r.first !== false; take(r.paint); told = paint.full; mountUi(); show(); if (F && signedIn) F.load(); if (bear() && zone) hang();
       D.onPaint = next => { if (!on || pouring) return; take(next); if (!paint.full) told = false; if (planting && !paint.full) plan(false); wear(); show(); if (paint.full && ready) resume(); };
@@ -527,7 +527,7 @@
       if (ui || !H.gardenUi) return;
       bear();
       if (H.gardenMap) {
-        map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, onCat: h.life ? () => h.life().find() : null, lotsOf: n => D.zone(n).then(r => (r && r.ok && r.lots) || []), onFruits: fruity() ? () => gather({ zone }) : null, onBox: H.gardenPots ? openBox : null, onShop: H.shops && H.shops.on(settings) ? kind => H.shops.go(kind) : null });
+        map = H.gardenMap.create({ root: h.stage, mount: h.mount, sound, settings, onGo: p => lead(p, mineNow ? mineNow.all : [p]), onTour: next, onCat: h.life ? () => h.life().find() : null, lotsOf: n => D.zone(n).then(r => (r && r.ok && r.lots) || []), onFruits: fruity() ? () => gather({ zone }) : null, onBox: H.gardenPots ? openBox : null, onShop: kind => { if (H.shops) H.shops.go(kind); } });
         map.onClose = () => h.uncover();
       }
       if (H.gardenPots) {
