@@ -121,7 +121,7 @@
     function draw() {
       const r = round, g = r.game, mine = g.players[0], sorted = order(g.players), to = g.aim(), ways = p => 1 + sorted.findIndex(q => q.hits === p.hits && q.got === p.got);
       show.ring(to ? to.id : null);
-      ui.update({ left: g.left, shots: mine.shots, tank: rules.tank, colors: mine.colors, players: g.players.map(p => ({ id: p.id, ...r.names.get(p.id), hits: p.hits, place: ways(p) })), where: inside() ? 'hall' : outdoors() && !P.safe(m.x, m.z) ? 'garden' : 'safe',
+      ui.update({ left: g.left, shots: mine.shots, tank: rules.tank, colors: (mine.colors || []).map(show.vivid), players: g.players.map(p => ({ id: p.id, ...r.names.get(p.id), hits: p.hits, place: ways(p) })), where: inside() ? 'hall' : outdoors() && !P.safe(m.x, m.z) ? 'garden' : 'safe',
         aim: !!to, soak: Math.min(1, r.soak), slow: mine.slow > 0, cat: aide ? aide.state : null });
     }
     const loud = (x, z) => Math.max(0.12, 1 - Math.hypot(x - m.x, z - m.z) / 14);
@@ -131,7 +131,7 @@
         if (e.type === 'count') { ui.count(e.n); if (e.n > 0) play('tick', 1); }
         else if (e.type === 'start') { ui.count(0); play('horn'); }
         else if (e.type === 'shot') { if (outdoors() || e.by === 'me') play('squirt', e.by === 'me' ? 1 : 0.7 * loud(e.from.x, e.from.z)); }
-        else if (e.type === 'hit') { if (outdoors()) play('splat', e.by === 'me' || e.on === 'me' ? 1 : 0.6 * loud(e.x, e.z)); if (e.on === 'me') ui.hit(e.color); else if (e.by === 'me') play('point', 1, 0.05); }
+        else if (e.type === 'hit') { if (outdoors()) play('splat', e.by === 'me' || e.on === 'me' ? 1 : 0.6 * loud(e.x, e.z)); if (e.on === 'me') ui.hit(show.vivid(e.color)); else if (e.by === 'me') play('point', 1, 0.05); }
         else if (e.type === 'miss') { if (outdoors()) play('plop', 0.6 * loud(e.x, e.z)); }
         else if (e.type === 'last') play('tick', 1);
         else if (e.type === 'over') over(g);
