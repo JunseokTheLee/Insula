@@ -1,7 +1,7 @@
 // Hall.world — the room itself: walls, floor, light, frames, doors, benches and
 // plants, plus the camera, the walking input and collisions (2026-12-24).
 // Needs hall-core.js. Uses hall-window.js (the windows and the sea outside),
-// hall-intro.js (whose room it is), hall-garden-easels.js (the easels beside the doors), hall-garden-land.js (the garden, a room of
+// hall-intro.js (whose room it is, and the hall's own words), hall-garden-easels.js (the easels beside the doors), hall-garden-land.js (the garden, a room of
 // kind 'garden', and its gate in the main room) and hall-atelier-room.js (somebody's
 // atelier, a room of kind 'atelier', and the little doors to it) when they are
 // loaded; no other hall file is called from here.
@@ -184,7 +184,7 @@
 
   // ---------- measurements, in metres ----------
   const WALL = { h: 4.6, t: 0.36, edge: 0.55 };                        // edge: from a corner to the first thing on the wall
-  const CELL = { art: 3.3, door: 2.3, window: 1.95, intro: 2.9, gate: 3.2 };      // the length of wall each thing is given; gate: out into the garden
+  const CELL = { art: 3.3, door: 2.3, window: 1.95, intro: 2.9, words: 2.9, gate: 3.2 };      // the length of wall each thing is given; words: the hall's own, in the first main room; gate: out into the garden
   const ROOMY = { ...CELL, art: 3.95, lead: 2.5, most: 3.65 };         // in a main room, where there is more air between the pictures; lead: the easel beside a door; most: a picture grows no wider for all that
   const PIC = { gap: 0.64, h: 2.5, area: 5.6, y: 2.24, low: 0.95, mat: 0.095, rim: 0.075 };
   const DOOR = { w: 1.5, spring: 1.75, deep: 1.25 };
@@ -255,6 +255,12 @@
     if (windows) right.unshift('window'); if (windows > 1) left.push('window');
     return [left, right];
   }
+  // The hall's own words (Hall.intro.foreword) hang in the first main room, in the middle of the wall behind whoever comes in: one
+  // reads them on looking round, and on coming back from the garden or an artist. No wall has room to spare, and this is the
+  // one with nothing but pictures and perhaps a window: those move together a little (spread), at most by about 2.2 m (1 m in a full room); every
+  // other wall, the doors, easels and benches stay where they are, and so does the order of the pictures. The room is chosen
+  // as if there were no words. Of two places in the middle it is the one nearer to where one comes in. view: p.view.
+  function withWords(kinds, view) { const n = kinds.length / 2, i = view > 0 ? Math.floor(n) : Math.ceil(n); return [...kinds.slice(0, i), 'words', ...kinds.slice(i)]; }
   const lengthOf = (kinds, C = CELL) => kinds.flat().reduce((n, k) => n + C[k], 0);
   // How many windows each wall gets: far, right, near, left. Two or three to a room, well apart, and always one on the
   // far wall: whoever comes in has the sea before their eyes at once, on a narrow telephone too.
@@ -336,6 +342,7 @@
         }
       }
     }
+    best.words = !!H.intro && !!H.intro.foreword && settings.hallStoryEnabled !== false && room.kind === 'main' && rooms.find(r => r.kind === 'main').id === room.id;
     const p = hang(best, room, doors);
     // An artist's door has the same colour on both sides of it and wherever it stands: it is the artist's.
     const { mains, place } = homes(rooms), own = r => Math.max(0, mains.length - 1) + place(r.id);
@@ -382,7 +389,7 @@
         const [left, right] = besideDoor(b.P[2], b.win[2]), half = CELL.door / 2, u = isle.rows ? -ASIDE : 0;        // this wall's left is the room's right
         spread(w, left, a, u - half, C); w.items.push({ kind: 'door', u, wall: w }); spread(w, right, u + half, z, C);
       } else if (room.kind === 'main' && i !== 2) { const line = alongSide(b.P[i], b.win[i], b.ds[i], b.beside[i]); spread(w, i === 1 ? line : turned(line), a, z, C); }
-      else spread(w, weave(b.P[i], mixed(b.win[i], b.ds[i])), a, z, C);
+      else { const line = weave(b.P[i], mixed(b.win[i], b.ds[i])); spread(w, b.words && i === 2 ? withWords(line, facing(walls[0])) : line, a, z, C); }
     });
     const islands = [];
     for (let row = 0; row < isle.rows; row++) for (let col = 0; col < isle.cols; col++) {
@@ -396,7 +403,7 @@
     const front = islands.filter(k => !k.row); if (room.kind === 'artist') front.reverse();      // beginning beside the words
     const order = [...front.map(k => k.faces[0]), ...walls];
     for (let row = 0; row < isle.rows; row++) { const line = islands.filter(k => k.row === row); if (row) order.push(...line.map(k => k.faces[0])); order.push(...line.reverse().map(k => k.faces[1])); }
-    const p = { b, W, D, room, walls, islands, faces: [...walls, ...islands.flatMap(k => k.faces)], arts: [], doors: [], windows: [], stalls: [], intro: null };
+    const p = { b, W, D, room, walls, islands, faces: [...walls, ...islands.flatMap(k => k.faces)], arts: [], doors: [], windows: [], stalls: [], intro: null, foreword: null };
     const works = room.works.slice(); if (room.kind === 'main') p.view = facing(walls[0]);
     // Which door leads where: `rank` is a door's place among doorsOf(room, rooms, turn), and never changes. The far wall's
     // left door is the hour's first artist's, its right one the second's; the next ones' are in the sides, from the far end on,
@@ -407,7 +414,7 @@
       else if (it.kind === 'door' && ranks.has(it)) { it.rank = ranks.get(it); it.room = doors[it.rank]; it.peek = glimpsed(it.room, b.day); if (w === walls[0]) Object.assign(it, FAR_SIGN); p.doors.push(it); }
       else if (it.kind === 'gate') { Object.assign(it, LAND.GATE, { room: b.yard }); p.doors.push(it); }
       else if (it.kind === 'lead') { const e = stall(it, doors[ranks.get(it.beside)], b.day); if (e) { p.stalls.push(e); p.arts.push(e); p.faces.push(e.wall); } }
-      else if (it.kind === 'window') { if (WIN) p.windows.push(it); } else if (it.kind === 'intro') p.intro = it;
+      else if (it.kind === 'window') { if (WIN) p.windows.push(it); } else if (it.kind === 'intro') p.intro = it; else if (it.kind === 'words') p.foreword = it;
     }
     return p;
   }
@@ -1309,16 +1316,17 @@
       const as = lent && p.room.drawn.panes;                       // which piece of the sea each window of a photo shows
       for (const [i, it] of p.windows.entries()) if (!it.pane && it.wall.group) { if (as) windows.next = as[i] || 0; it.pane = panes.pop() || windows.build(); it.pane.visible = true; it.pane.scale.setScalar(it.scale || 1); it.pane.position.set(it.at == null ? it.u : it.at, 0, 0); it.wall.group.add(it.pane); it.pane.updateMatrix(); }
     }
-    // ---- whose room it is ----
+    // ---- whose room it is; in the first main room, what this place is ----
     const WORDS = 1.22;                            // a little larger than life: they are first read from the door
     async function introduce() {
-      const it = p.intro, turn = opening; if (!it || !H.intro || lent) return;
+      const it = p.intro || p.foreword, turn = opening; if (!it || !H.intro || lent) return;
       let words = null;
-      try { words = await H.intro.build({ THREE, artist: p.room.artist, works: p.room.works.length, maxW: 2.6 / WORDS, maxH: 2.25 / WORDS }); } catch (e) { console.error('hall intro error:', e); }
+      try { words = await (it === p.foreword ? H.intro.foreword({ THREE, settings, maxW: Math.min(2.6, it.span + 0.1) / WORDS, maxH: 2.25 / WORDS }) : H.intro.build({ THREE, artist: p.room.artist, works: p.room.works.length, maxW: 2.6 / WORDS, maxH: 2.25 / WORDS })); } catch (e) { console.error('hall intro error:', e); }
       if (!words) return; if (turn !== opening) { words.dispose(); return; }
-      // The block's middle at eye level; a short one hangs a little higher, in line with the picture beside it.
+      // The block's middle at eye level; a short one hangs a little higher, in line with the picture beside it. The hall's own
+      // higher still: at three metres one's doll must not hide its last line.
       const h = words.h * WORDS, w = words.w * WORDS, left = it.u - 1.3;
-      p.words = words; words.group.userData.unseen = true; words.group.scale.setScalar(WORDS); words.group.position.set(Math.max(it.u - 0.5, left + w / 2), Math.max(1.78, 2.95 - h / 2), 0.006); it.wall.group.add(words.group);
+      p.words = words; words.group.userData.unseen = true; words.group.scale.setScalar(WORDS); words.group.position.set(it === p.foreword ? it.u : Math.max(it.u - 0.5, left + w / 2), it === p.foreword ? Math.max(1.9, 3.3 - h / 2) : Math.max(1.78, 2.95 - h / 2), 0.006); it.wall.group.add(words.group);
     }
 
     // ==================== pictures ====================

@@ -308,6 +308,11 @@ const T = {
   catWalkHelpCat: 'A cat of your own', catWalkHelpCatText: 'Take one of the cats in the garden and the village to your heart, and make friends with treats and strokes. The other cats take as many treats as you like to give. Once yours trusts you and your atelier has grown for the first time, you can give it a name and live together. Tap your own cat to give it a treat or stroke it.',
   catWalkHelp: 'Walks with your cat', catWalkHelpText: 'The small paw prints on the floor show where your cat would like to go. Another way is just as good. Now and then you find a present together.',
   hallIntroWork: '{n} work', hallIntroWorks: '{n} works',   // js/hall-intro.js
+  hallForewordTitle: 'Welcome to Weavo',
+  hallForewordReal: 'Every picture here is the work of a real artist.',
+  hallForewordTogether: 'Artists with and without disabilities share these walls side by side, without distinction.',
+  hallForewordGarden: 'Stand before a picture and its colors soak into you. With them, you make flowers bloom in the garden.',
+  hallForewordColour: 'Stand before a picture and its colors soak into you.',
 
   // Live visitors, flowers and notifications: between the next two lines
   // [hall: live, flowers, notifications — js/hall-net.js, js/hall-data.js, js/notifications.js]
