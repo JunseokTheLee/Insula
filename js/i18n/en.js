@@ -708,6 +708,13 @@ const T = {
 
   // ----
 
+  goodsModes: 'Buy or sell', goodsBuyTab: 'Buy', goodsSellTab: 'Sell', goodsKinds: 'Kinds', goodsSnack: 'Snacks', goodsCat: 'Cat treats', goodsWear: 'To wear', goodsCatWear: 'For my cat', goodsPlaces: 'Where it is worn', goodsBack: 'Back to the shelf',
+  goodsTry: 'Tap something to try it on', goodsSpecial: 'The special ones wait in Picture Bricks and Land of the Picture', goodsCatGift: 'Some clothes only come as presents from your walks together', goodsMine: 'Yours', goodsOpening: 'Opening the shop', goodsShut: 'The shop is having a rest. Please look in again a little later',
+  goodsBuy: 'Buy for {n} fruits', goodsLeft: 'That leaves you {n}', goodsYes: 'Yes, please', goodsWait: 'Wrapping it up', goodsBuying: 'One moment', goodsGot: 'It is yours now', goodsGotOne: 'One more in your bag · you have {n}', goodsCame: '{name} is yours', goodsPutOn: 'Put it on', goodsWorn: 'You are wearing it', goodsCatPutOn: 'Put it on my cat', goodsCatWorn: 'Your cat is wearing it',
+  goodsLost: 'No answer came. Please press once more, your fruits are never taken twice', goodsFailed: 'That did not work just now. Please try again in a moment', goodsFull: 'Your bag is full of these. Eat or share some and come again',
+  goodsPays: '{n} picture fruits for you', goodsSell: 'Sell one', goodsSellAsk: 'Sell it for {n} picture fruits?', goodsSellWorn: 'You are wearing it. Take it off and sell it?', goodsSellNote: 'It will be gone from your wardrobe', goodsSellYes: 'Yes, sell it', goodsSellNo: 'Keep it', goodsSellWait: 'Counting out the fruits', goodsSellGone: 'There are none left', goodsSellFailed: 'That did not work just now. Please try again in a moment',
+  goodsSellNone: 'Nothing of yours to sell here just now', goodsSellGuest: 'Sign in and you can trade what you have for picture fruits', goodsToday: 'That is all we can buy today. Do bring it again another time', goodsGift: 'Presents cannot be sold. Somebody meant them for you', goodsGiftSome: '{n} of them were presents and cannot be sold',
+  goodsCatNew: 'New clothes are at the shop of little things, by the sea in our garden', goodsCatTo: 'To the shop', goodsCatNone: 'Nothing to wear here yet',
   // shops: C, above this line only
 
   // ----

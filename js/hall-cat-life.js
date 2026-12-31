@@ -649,24 +649,27 @@
 
     // ---------- what it wears ----------
     let place = 'neck', tried = null, step = '';             // tried: looked at and not put on yet · step: 'sure' before fruits are spent
+    // The shop of small things by the sea has the new clothes (js/hall-shops-plan.js): then this is for putting on what it has already.
+    const atShop = () => !!H.shopsPlan && H.shopsPlan.only(settings) && !!H.shops && !!H.shops.go;
+    const toShop = () => { const go = button({ cls: 'h-btn mint', icon: 'bow', text: tr('goodsCatTo') }, chosen(() => { if (H.shopGoods) H.shopGoods.want = 'catwear'; setTimeout(() => H.shops.go('goods'), 60); })); go.dataset.key = 'shop'; const l = row(go); l.classList.add('hallct-shop'); l.prepend(make('p', 'hallct-soft', tr('goodsCatNew'))); return l; };
     function dress() { if (!cat || !cat.mine) return; tried = null; step = ''; draw(); }
     function draw() {
-      if (!cat.mine) return; const key = tried || cat.wear[place] || null, w = key && P.wear(key), have = H.fruits && H.fruits.have != null ? H.fruits.have : null, wear = { ...dressed(cat), [place]: key };
+      if (!cat.mine) return; const shop = atShop(), key = tried || cat.wear[place] || null, w = key && P.wear(key), have = H.fruits && H.fruits.have != null ? H.fruits.have : null, wear = { ...dressed(cat), [place]: key };
       const box = make('div', 'hallct-top'), pic = make('div', 'hallct-photo'), text = make('div', 'hallct-words'); pic.append(photo(cat.kind, wear, 300)); text.append(make('strong', 'hallct-called', w ? P.say(w) : tr('catLifeNothingOn')), action(w, have)); box.append(pic, text);
       const purse = make('p', 'hallas-purse'), tabs = make('div', 'hallct-tabs'), grid = make('div', 'hallct-things'); purse.append(icon('fruit'), make('b', '', have == null ? '–' : String(have))); purse.setAttribute('role', 'img'); purse.setAttribute('aria-label', have == null ? tr('atelierShopFruitsNone') : tr('atelierShopFruits', { n: have }));
       tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', tr('catLifeDress'));
-      for (const [p, sign] of PLACES) { const t = button({ cls: 'h-tab', icon: sign, text: tr(`catLifePlace_${p}`) }, () => { if (place === p) return; pop(); place = p; tried = null; step = ''; draw(); }); t.dataset.slot = t.dataset.key = p; t.setAttribute('aria-pressed', String(p === place)); tabs.append(t); } tabs.append(purse);
-      for (const k of P.WEAR.filter(o => o.place === place)) {
+      for (const [p, sign] of PLACES) { const t = button({ cls: 'h-tab', icon: sign, text: tr(`catLifePlace_${p}`) }, () => { if (place === p) return; pop(); place = p; tried = null; step = ''; draw(); }); t.dataset.slot = t.dataset.key = p; t.setAttribute('aria-pressed', String(p === place)); tabs.append(t); } if (!shop) tabs.append(purse);
+      for (const k of P.WEAR.filter(o => o.place === place && (!shop || cat.own.includes(o.key)))) {
         const has = cat.own.includes(k.key), worn = cat.wear[place] === k.key, tag = make('span', 'hallas-cost'), t = button({ cls: 'h-tile', text: P.say(k) }, () => { pop(); tried = k.key; step = ''; draw(); });
         if (has) { tag.append(icon(worn ? 'heart' : 'check'), make('b', '', tr(worn ? 'catLifeWorn' : 'catLifeOwn'))); tag.classList.add('own'); } else if (k.price) { tag.append(icon('fruit'), make('b', '', String(k.price))); tag.classList.toggle('dear', have != null && k.price > have); } else { tag.append(icon('gift'), make('b', '', tr('catLifeGift'))); tag.classList.add('gift'); }
         t.dataset.key = k.key; t.prepend(photo(cat.kind, { [place]: k.key, patches: wear.patches }, 168)); t.append(tag); t.setAttribute('aria-pressed', String(k.key === key)); grid.append(t);
       }
-      const a = document.activeElement, held = shown && body.contains(a) ? a.dataset.key : null; open('dress', tr('catLifeDressTitle', { name: title() }), draw, box, tabs, grid);
+      const a = document.activeElement, held = shown && body.contains(a) ? a.dataset.key : null; open('dress', tr('catLifeDressTitle', { name: title() }), draw, box, tabs, grid.children.length ? grid : make('p', 'hallct-soft', tr('goodsCatNone')), shop && toShop());
       const again = held && body.querySelector(`[data-key="${held}"]`); if (again) again.focus({ preventScroll: true });
     }
     // What can be done with it: put on, take off, get, or how it is come by.
     function action(w, have) {
-      const box = make('div', 'hallct-do'), soft = text => make('p', 'hallct-soft', text); if (!w) { box.append(soft(tr('catLifeTry'))); return box; }
+      const box = make('div', 'hallct-do'), soft = text => make('p', 'hallct-soft', text); if (!w) { if (!atShop() || P.WEAR.some(o => o.place === place && cat.own.includes(o.key))) box.append(soft(tr('catLifeTry'))); return box; }
       if (cat.own.includes(w.key)) { const worn = cat.wear[w.place] === w.key; box.append(button({ cls: `h-btn ${worn ? 'soft' : 'main'}`, text: tr(worn ? 'catLifeTakeOff' : 'catLifePutOn') }, e => put(w.place, worn ? null : w.key, e.currentTarget))); }
       else if (!w.price) box.append(soft(tr('catLifeGiftHow')));
       else if (have != null && have < w.price) box.append(soft(tr('atelierShopFew', { n: w.price - have })));

@@ -1,1 +1,75 @@
-/* The two shops by the sea: js/hall-shops-plan.js. */
+/* The shop of small things by the sea (js/hall-shops-goods.js, 2026-12-31): a
+   shelf with "buy" and "sell", and the card of one thing. On top of .hallp and
+   .hallc-part (css/hall-panels.css) and the price tags (css/hall-atelier-shop.css);
+   colours and buttons are css/kit.css. Its two panes are on layers of their own
+   from the start and take turns by transform and opacity only (Android,
+   CLAUDE.md §7). */
+.hallgd .hallp-sheet{height:min(88%,calc(100% - 44px));}
+.hallgd-back.h-round{width:42px;height:42px;font-size:23px;margin-left:-8px;}
+.hallgd-panes{position:relative;flex:1 1 auto;min-height:0;display:flex;}
+.hallgd-shelf{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;will-change:opacity;transition:opacity .18s linear;}
+.hallgd-card{
+  position:absolute;inset:0;box-sizing:border-box;display:grid;justify-items:center;align-content:safe center;gap:16px;padding:10px 18px calc(24px + env(safe-area-inset-bottom,0px));overflow:hidden auto;overscroll-behavior:contain;text-align:center;
+  opacity:0;pointer-events:none;transform:translate3d(0,0,0) scale(.95);will-change:transform,opacity;
+}
+.hallgd.one .hallgd-shelf{opacity:0;pointer-events:none;}
+.hallgd.one .hallgd-card{opacity:1;pointer-events:auto;transform:translate3d(0,0,0);transition:transform .3s cubic-bezier(.2,1.3,.4,1),opacity .16s linear;}
+
+/* ---- the tabs ---- */
+.hallgd-ways{flex:none;display:grid;gap:11px;padding:4px 16px 13px;}
+.hallgd-tabs{display:flex;gap:8px;min-width:0;} .hallgd-tabs[hidden]{display:none;}
+.hallgd-tabs .h-tab{flex:1 1 auto;min-width:0;gap:4px;min-height:42px;padding-inline:8px;font-size:16px;white-space:normal;word-break:keep-all;line-height:1.1;} .hallgd-tabs .h-tab .hi{flex:none;font-size:21px;margin-left:-3px;}
+.hallgd-tabs .h-tab[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--h-coral),0 1px 0 var(--h-coral-lip);}
+.hallgd-tabs.modes{gap:6px;padding:5px;border-radius:999px;background:var(--h-oat);} .hallgd-tabs.modes .h-tab{flex:1 1 0;min-height:44px;font-size:19px;--face:transparent;box-shadow:none;transform:none;} .hallgd-tabs.modes .h-tab .hi{font-size:25px;}
+.hallgd-tabs.modes .h-tab[aria-pressed="true"]{--face:var(--h-butter);box-shadow:0 3px 0 var(--h-butter-lip);} .hallgd[data-mode="sell"] .modes .h-tab[aria-pressed="true"]{--face:var(--h-mint);box-shadow:0 3px 0 var(--h-mint-lip);}
+.hallgd-tabs:is(.kinds,.places){gap:5px;} .hallgd-tabs:is(.kinds,.places) .h-tab{flex:1 1 0;min-width:min-content;flex-direction:column;gap:1px;min-height:50px;padding:4px 3px 5px;border-radius:16px;font-size:calc(14px * var(--tx,1));line-height:1.15;white-space:nowrap;} .hallgd-tabs:is(.kinds,.places) .h-tab .hi{margin:0;font-size:22px;}
+.hallgd-tabs.kinds{gap:7px;} .hallgd-tabs.kinds .h-tab{min-height:54px;font-size:calc(15px * var(--tx,1));}
+
+/* ---- the shelf ---- */
+.hallgd-body{position:relative;will-change:transform;padding-top:2px;border-top:2px dashed var(--h-stitch);}
+.hallgd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(max(98px,7.4ch),46%),1fr));gap:16px 11px;padding:13px 5px 12px;}
+.hallgd-grid .h-tile{gap:4px;padding:8px 5px 10px;font-size:15px;} .hallgd-grid .h-tile[data-slot="cat"]{--face:var(--h-lilac);--lip:var(--h-lilac-lip);}
+.hallgd-grid .h-tile > canvas{width:84px;height:84px;} .hallgd-grid .h-tile > .hi{font-size:56px;margin:14px 0;}
+.hallgd-grid .h-tile > span:not([class]){flex:1 0 auto;max-width:100%;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:10 4 4;}
+.hallgd-grid .h-badge{position:absolute;top:-8px;right:-5px;background:var(--h-milk);box-shadow:0 2px 0 var(--h-lip);}
+.hallgd-grid .h-tile[data-slot="head"] .hallas-cost{background:#fff6df;} .hallgd-grid .h-tile .hallas-cost.own{background:var(--h-milk);} .hallgd-grid .hallas-cost{max-width:100%;box-sizing:border-box;}
+.hallgd-hint{display:flex;align-items:center;gap:9px;width:fit-content;max-width:100%;box-sizing:border-box;margin:10px 4px 6px!important;padding:8px 16px 7px 11px;border-radius:19px;background:#ffeccd;--font:var(--h-cute);font-size:15.5px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;text-wrap:pretty;} .hallgd-hint .hi{flex:none;font-size:25px;}
+.hallgd-none{padding:44px 20px;--font:var(--h-cute);font-size:18px;line-height:1.45;text-align:center;color:var(--h-ink-2);word-break:keep-all;text-wrap:balance;}
+.hallgd-guest{display:grid;justify-items:center;gap:16px;padding:44px 18px 30px;text-align:center;} .hallgd-guest > .hi{font-size:76px;} .hallgd-guest p{max-width:330px;--font:var(--h-cute);font-size:19px;line-height:1.45;word-break:keep-all;text-wrap:balance;}
+
+/* ---- one of them ---- */
+.hallgd-pic{position:relative;display:grid;place-items:center;flex:none;width:236px;height:236px;border-radius:44px;background:#fff1d2;box-shadow:0 5px 0 var(--h-lip);}
+.hallgd-pic::after{content:'';position:absolute;inset:8px;border:2px dashed rgba(90,63,48,.2);border-radius:37px;pointer-events:none;}
+.hallgd-pic > img{display:block;width:100%;height:100%;border-radius:44px;} .hallgd-pic > canvas{display:block;width:90%;height:90%;} .hallgd-pic > .hi{font-size:120px;}
+.hallgd-pic > .hallgd-small{position:absolute;z-index:1;inset:auto -13px -9px auto;width:74px;height:74px;border-radius:24px;background:var(--h-milk);box-shadow:0 4px 0 var(--h-lip);transform:rotate(5deg);}
+.hallgd-words{display:grid;justify-items:center;gap:7px;min-width:0;max-width:430px;}
+.hallgd-words > :empty{display:none;}
+.hallgd-name{--font:var(--h-cute);font-size:23px;font-weight:400;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere;}
+.hallgd-about{font-size:15px;line-height:1.45;color:#76573f;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;}
+.hallgd-ask{--font:var(--h-cute);margin-top:3px!important;font-size:19px;line-height:1.35;word-break:keep-all;text-wrap:balance;}
+.hallgd-note{font-size:15px;line-height:1.45;color:#76573f;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;} .hallgd-note.told{padding:6px 15px;border-radius:16px;background:#ffeccd;color:var(--h-ink);}
+.hallgd-row{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 10px;width:100%;max-width:420px;}
+.hallgd-row .h-btn{flex:1 1 auto;min-height:50px;white-space:normal;word-break:keep-all;} .hallgd .hallgd-row .h-btn.main{flex:1.4 1 auto;min-height:50px;} .hallgd-row .h-btn:only-child{flex:0 1 240px;} .hallgd-row .h-btn .hi{flex:none;}
+.hallgd-row .h-btn.pale{color:var(--h-ink-2);} .hallgd-row .h-btn.pale .hi{opacity:.6;} .hallgd-row .h-btn[aria-disabled]{opacity:.5;pointer-events:none;}
+.hallgd-note.hop{animation:hallgdHop .34s ease-out;} @keyframes hallgdHop{0%,100%{transform:none;}40%{transform:translateY(-5px);}}
+@media (min-height:790px) and (min-width:360px){ .hallgd-pic{width:286px;height:286px;} } @media (max-height:720px){ .hallgd-card{gap:12px;} .hallgd-pic{width:188px;height:188px;} }
+
+/* Wide enough, and a phone held sideways: the tabs stay at the left, the things scroll beside them; on the card the picture stands beside the words. */
+@media (min-width:760px),(max-height:480px) and (min-width:560px){
+  .hallgd .hallp-sheet{width:min(1040px,calc(100% - max(48px,calc(env(safe-area-inset-left,0px) + env(safe-area-inset-right,0px)))));height:min(680px,calc(100% - 52px));}
+  .hallgd-shelf{flex-direction:row;} .hallgd-ways{width:252px;box-sizing:border-box;align-content:start;gap:14px;padding:8px 14px 16px 22px;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#e2c79b transparent;}
+  .hallgd-tabs.kinds,.hallgd-tabs.places{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 8px;} .hallgd-tabs.places{grid-template-columns:repeat(3,minmax(0,1fr));padding-top:14px;border-top:2px dashed var(--h-stitch);} .hallgd-tabs.kinds[hidden],.hallgd-tabs.places[hidden]{display:none;}
+  .hallgd-body{flex:1 1 0;min-width:0;border-top:0;border-left:2px dashed var(--h-stitch);padding:0 20px 22px 16px;border-radius:0 0 30px 0;} .hallgd-grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:18px 13px;}
+  .hallgd-card{grid-template-columns:auto minmax(0,360px);grid-template-rows:auto auto;justify-content:center;align-content:center;align-items:center;gap:14px 44px;padding:12px 30px 22px;text-align:left;border-radius:0 0 30px 30px;} .hallgd-pic{grid-row:1/3;width:300px;height:300px;border-radius:54px;} .hallgd-pic > img{border-radius:54px;} .hallgd-pic::after{border-radius:46px;}
+  .hallgd-words{place-self:end start;justify-items:start;} .hallgd-row{align-self:start;justify-content:flex-start;} .hallgd-name{font-size:26px;}
+}
+@media (max-height:480px) and (min-width:560px){
+  .hallgd .hallp-sheet{height:calc(100% - 26px);max-height:none;} .hallgd .hallp-head{padding:6px 12px 3px 20px;} .hallgd .hallp-head h2{font-size:20px;} .hallgd .hallp-head .h-round{width:38px;height:38px;font-size:21px;} .hallgd .hallas-purse{min-height:34px;font-size:17px;}
+  .hallgd-ways{width:236px;gap:9px;padding:4px 12px 12px 18px;} .hallgd-tabs.modes{padding:4px;} .hallgd-tabs.modes .h-tab{min-height:36px;font-size:17px;} .hallgd-tabs.kinds .h-tab{min-height:44px;} .hallgd-tabs.places{gap:8px 5px;padding-top:10px;} .hallgd-tabs.places .h-tab{min-height:44px;}
+  .hallgd-card{gap:9px 30px;padding:4px 24px 14px;align-content:safe center;} .hallgd-pic{width:212px;height:212px;border-radius:42px;} .hallgd-pic > img{border-radius:42px;} .hallgd-pic::after{border-radius:35px;} .hallgd-name{font-size:21px;} .hallgd-words{gap:4px;} .hallgd-ask{font-size:17.5px;} .hallgd-row .h-btn,.hallgd .hallgd-row .h-btn.main{min-height:44px;}
+}
+@media (max-width:359px){ .hallgd-ways{padding-inline:11px;} .hallgd-tabs.kinds{gap:4px;} .hallgd-tabs.kinds .h-tab{padding-inline:2px;font-size:calc(14px * var(--tx,1));} }
+@media (prefers-reduced-motion:reduce){ .hallgd-card,.hallgd.one .hallgd-card{transform:translate3d(0,0,0);transition:none;} .hallgd-shelf{transition:none;} .hallgd-note.hop{animation:none;} }
+
+/* In the window where my cat is dressed (js/hall-cat-life.js): the way here for new clothes. */
+.hallct-shop{align-items:center;padding:14px 16px 17px;border-radius:24px;background:#ffeccd;} .hallct-shop .hallct-soft{flex:1 1 180px;} .hallct-shop .h-btn{flex:1 0 auto;white-space:nowrap;}

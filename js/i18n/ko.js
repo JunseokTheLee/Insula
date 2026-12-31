@@ -703,6 +703,13 @@ const T = {
 
   // ----
 
+  goodsModes: '사기와 팔기', goodsBuyTab: '사기', goodsSellTab: '팔기', goodsKinds: '종류', goodsSnack: '간식', goodsCat: '고양이 간식', goodsWear: '꾸미기', goodsCatWear: '고양이 옷', goodsPlaces: '어디에 하나요', goodsBack: '목록으로',
+  goodsTry: '누르면 입어 볼 수 있어요', goodsSpecial: '특별한 것은 벽돌 깨기와 땅따먹기에서 만나요', goodsCatGift: '함께 산책하다 보면 선물로만 가져오는 옷도 있어요', goodsMine: '내 것', goodsOpening: '가게 문을 열고 있어요', goodsShut: '지금은 가게가 쉬고 있어요. 조금 뒤에 다시 들러 주세요',
+  goodsBuy: '열매 {n}개로 사기', goodsLeft: '사면 {n}개가 남아요', goodsYes: '네, 살래요', goodsWait: '포장하고 있어요', goodsBuying: '잠깐만요', goodsGot: '이제 내 것이에요', goodsGotOne: '하나 담았어요 · 지금 {n}개 있어요', goodsCame: '{name} 샀어요', goodsPutOn: '바로 입기', goodsWorn: '지금 입고 있어요', goodsCatPutOn: '바로 입혀 주기', goodsCatWorn: '지금 입고 있어요',
+  goodsLost: '답이 오지 않았어요. 한 번 더 눌러 주세요. 열매가 두 번 쓰이지는 않아요', goodsFailed: '지금은 사지 못했어요. 잠시 뒤에 다시 해 주세요', goodsFull: '이만큼이면 가방이 가득해요. 먹거나 나눈 다음에 다시 와 주세요',
+  goodsPays: '그림열매 {n}개를 드려요', goodsSell: '하나 팔기', goodsSellAsk: '그림열매 {n}개에 팔까요?', goodsSellWorn: '지금 입고 있어요. 벗고 팔까요?', goodsSellNote: '팔고 나면 내 옷장에서 사라져요', goodsSellYes: '네, 팔래요', goodsSellNo: '그대로 둘래요', goodsSellWait: '열매를 세고 있어요', goodsSellGone: '이제 남은 것이 없어요', goodsSellFailed: '지금은 팔지 못했어요. 잠시 뒤에 다시 해 주세요',
+  goodsSellNone: '여기에는 지금 팔 것이 없어요', goodsSellGuest: '로그인하면 내가 가진 것을 그림열매로 바꿀 수 있어요', goodsToday: '오늘은 여기까지만 받을 수 있어요. 다음에 또 가져와 주세요', goodsGift: '선물받은 것은 팔 수 없어요. 준 사람의 마음이 담겨 있으니까요', goodsGiftSome: '{n}개는 선물받은 것이라 팔 수 없어요',
+  goodsCatNew: '새 옷은 우리의 정원 바닷가 소품 상점에 있어요', goodsCatTo: '소품 상점으로 가기', goodsCatNone: '여기에 입힐 옷은 아직 없어요',
   // shops: C, above this line only
 
   // ----
