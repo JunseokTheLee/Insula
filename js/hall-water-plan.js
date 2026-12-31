@@ -28,7 +28,7 @@
 //   seconds a round lasts · shots one picture gives · tank: so many fit in · soak: seconds before a picture · folk: how many of the village play ·
 //   level: 1 easy, 2, 3 how well they do · cat: whether a cat helps
 // Everybody begins with a full tank. A picture gives its shots once in a round (once all in that room are used, all of it may be used again).
-// GAP seconds between two shots. A shot flies FLY.base + FLY.per * metres seconds and lands where it was aimed: whoever then stands
+// GAP seconds between two shots. A shot flies FLY.base + FLY.per * metres seconds (slow enough to be seen coming, and to step aside) and lands where it was aimed: whoever then stands
 // within HIT metres of that place is hit, but for the one who shot. AIM: it is aimed at the nearest other player no farther than AIM.range and within
 // AIM.angle of where I look, at where they will be if they go on like that (AIM.lead of it); with nobody there straight ahead, AIM.blank metres.
 // Hit: SLOW.seconds at SLOW.speed of one's pace, and from then on SHIELD seconds in which one cannot be hit (that is seen: a faint shimmer).
@@ -39,6 +39,7 @@
 //   js/hall-water-game.js   (B)  Hall.waterGame.create({ rules, land, rng, players }) -> game        THE ROUND ITSELF, and the people of the village as players. Pure: no THREE,
 //        no DOM, no clock of its own, no Math.random; runs under node with `land` made up (tools below).
 //        land: { stands(x, z), way(a, b), clear(a, b) } of Hall.gardenLand.catLand(1) · rng: () => 0 … 1 · players: [{ id, folk: bool }], me first with id 'me'
+//        More of it: at the head of js/hall-water-game.js. create also takes late, palettes; wants and fill a third thing, room: all the works that hang where this one does, without which none can be used twice.
 //        game.update(dt, me)      me: { x, z, yaw, vx, vz, here } here: I am in the garden's first zone. Everything of the last step is in game.events afterwards
 //        game.phase 'count' (COUNT seconds, nobody shoots) | 'play' | 'over' · game.left seconds
 //        game.players             [{ id, folk, x, z, yaw, vx, vz, here, shots, hits, got, slow, shield, safe, colors, doing }]      slow, shield: seconds left; here: to be seen in the garden;
@@ -47,7 +48,7 @@
 //        game.wants(work) -> bool · game.fill(work, colors) -> shots added (0: full, or used already) · game.give(n, colors) -> shots added (the cat)
 //        game.mult                 how fast I may go just now, 0 … 1 (SLOW)
 //        game.events               { type: 'count', n } · 'start' · { type: 'shot', by, from: { x, z }, to: { x, z }, t, color, for: id | null } · { type: 'hit', by, on, color, colors, x, z, dx, dz }      dx, dz: the way
-//                                 it was flying · { type: 'miss', by, x, z, color } · { type: 'empty', by } · { type: 'filled', by } · { type: 'near', id }    one who comes at me from behind and has me in reach ·
+//                                 it was flying · { type: 'miss', by, x, z, color, on } (on: among members, whose doll it seems to have reached: a 'hit' may follow when they say so) · { type: 'empty', by } · { type: 'filled', by } · { type: 'near', id }    one who comes at me from behind and has me in reach ·
 //                                 { type: 'off', id } · { type: 'back', id } · { type: 'last' } ten seconds left · { type: 'over' }
 //        game.result() -> { board: [{ id, hits, got, place }], works: [work, …] those I have used, fired, best: the most hits I had without being hit }
 //        The village plays like people: comes near, circles, dodges to the side, misses now and then, runs to the hall's gate when empty and is away about as long as I
@@ -91,9 +92,10 @@
 // on the ground or on the doll, and counts nothing. A hit that is not possible (no such shot, twice, inside SHIELD, from too far) nobody counts.
 //   game.join(id) …  Hall.waterGame knows remote players: players: [{ id, folk: false, remote: true }]
 //        game.tell()              → [message, …] what has to be said since last asked, small plain objects, already thinned out to SEND · game.heard(id, message)      one of theirs; anything may stand in it: it is
-//                                 checked. Between two places they are led on and brought back softly (as js/hall-actors.js does), never jump about
+//                                 checked. tell(true): I am leaving, say it all once more (then line.leave). players need i as well, 0 … 5, me too. When the time is over (left 0) the phase stays 'play' for 1.6 s, till everybody's
+//                                 list has come; then 'over'. Whoever was a moment ago (LINE.back s) within LINE.hit metres of where a shot came down is hit: what one shoots at is a little old. Between two places they are led on and brought back softly (as js/hall-actors.js does), never jump about
 //        game.gone(id)            they have left: out of the list of those one can hit; what they had stays on the board
-//        game.report()            → { [id]: { hits, got } } as I have counted them, for the database
+//        game.report(id)          id: mine, instead of 'me' → { [id]: { hits, got } } as I have counted them, for the database
 //        Two or more of these games wired together under node, with 60 … 250 ms between them and messages lost, must end with the same board
 // FINDING ONE ANOTHER   js/hall-water-net.js   Hall.waterNet.create({ settings, me: () => id | null, garden: () => net, data: Hall.waterData, on }) -> line
 //        line.open() -> Promise<{ ok, reason }>      I open a round: the database first (water_open), then everybody in the garden hears of it every CALL seconds until it begins (net.act { type: 'water', do: 'open', round, left, n }; without `do` it is the watering of plants) ·
@@ -134,10 +136,10 @@
   H.waterPlan = Object.freeze({
     on, rules, safe, BASKET, GATE,
     // Among members: by the place the database gives them. The names of the colours are in js/i18n: waterTeam0 … waterTeam5.
-    TEAM: Object.freeze(['#f08a6c', '#6aa9d8', '#6fb573', '#e9b23c', '#9d86cf', '#ea8fa8']), SEND: 3, LOBBY: 20, CALL: 4, GONE: 7,
+    TEAM: Object.freeze(['#f08a6c', '#6aa9d8', '#6fb573', '#e9b23c', '#9d86cf', '#ea8fa8']), SEND: 4, LOBBY: 20, CALL: 4, GONE: 7,
     members: s => on(s) && s.waterMembers === true && s.hallShareEnabled !== false && s.gardenFruitEnabled === true,
-    COUNT: 3, GAP: 0.42, HIT: 0.62, SHIELD: 2.5,         // SHIELD counts from the hit on, the slow second included
-    FLY: Object.freeze({ base: 0.16, per: 0.045 }), AIM: Object.freeze({ range: 7, angle: 0.95, lead: 0.75, blank: 5 }), SLOW: Object.freeze({ seconds: 1, speed: 0.5 }),
+    COUNT: 3, GAP: 0.42, HIT: 0.55, SHIELD: 2.5, LINE: Object.freeze({ hit: 0.75, back: 0.15 }),         // SHIELD counts from the hit on, the slow second included
+    FLY: Object.freeze({ base: 0.25, per: 0.08 }), AIM: Object.freeze({ range: 7, angle: 0.95, lead: 0.5, blank: 5 }), SLOW: Object.freeze({ seconds: 1, speed: 0.5 }),
     STAINS: 14,
     // Who comes along, in this order: never one that js/hall-folk-body.js cannot make. color: theirs in the list of players, and of their pistol. me: mine.
     WHO: Object.freeze(['salgu', 'saesun', 'sopo', 'byeol', 'bopul', 'yeobaek']), COLOR: Object.freeze({ me: '#f08a6c', salgu: '#e9b23c', saesun: '#6fb573', sopo: '#6aa9d8', byeol: '#9d86cf', bopul: '#ea8fa8', yeobaek: '#7a6a5c' }),
