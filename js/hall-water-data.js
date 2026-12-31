@@ -10,7 +10,7 @@
 //   open() · join(round)     { ok, reason, round, i, mine, players: [{ id, i }], left, seats, seconds }
 //        i: my place in waterPlan.TEAM · mine: I have opened it, or whoever did has gone and it is mine now · left: seconds until it can begin without a word
 //        reason 'off' | 'signin' | 'busy' (left: about so many seconds till the garden is free) | 'full' | 'late' | 'month' | 'failed'
-//   begin(round)             { ok, reason, round, i, mine, players, seconds, late }      players: those who play. late: it began so many seconds ago
+//   begin(round)             { ok, reason, round, i, mine, players, seconds, late }      players: those who play. late: it began so many seconds ago, 0.37 for one
 //        reason also 'alone' (after the 20 seconds that has closed it) | 'wait' (not mine, and they are not over)
 //   finish(round, report)    a Prize. report: game.report(), { [id]: { hits, got } }. Only the first counts, so it may be told again
 //   result(round)            a Prize { ok, done, left, place, fruits, have, kind: 'first' | 'part' | null, reason, board: [{ id, i, hits, got, place }] }
@@ -62,7 +62,7 @@
 
   // ---------- the database's words ----------
   const players = l => (Array.isArray(l) ? l : []).filter(p => p && known(p.id) && whole(p.i, 9) < 6).map(p => ({ id: p.id, i: p.i }));
-  const lobby = d => ({ round: d.round, i: whole(d.i, 0), mine: d.mine === true, players: players(d.players), seconds: whole(d.seconds, 180), ...('seats' in d && { seats: whole(d.seats, 6), left: whole(d.left, 0) }), ...('late' in d && { late: whole(d.late, 0) }) });
+  const lobby = d => ({ round: d.round, i: whole(d.i, 0), mine: d.mine === true, players: players(d.players), seconds: whole(d.seconds, 180), ...('seats' in d && { seats: whole(d.seats, 6), left: whole(d.left, 0) }), ...('late' in d && { late: Math.max(0, Number(d.late) || 0) }) });
   function prize(d) {
     const done = d.done === true, have = whole(d.have, null);
     if (done && have != null && whole(d.fruits, 0) && H.fruits && H.fruits.set) H.fruits.set(have);

@@ -136,7 +136,8 @@
 //   ?mock&garden       the water fight among members (js/hall-water-plan.js, MEMBERS); js/hall-water-data.js is answered from here, by the rules of
 //                      updates/0139_water_fight.sql. &nomembers: that option is off; &nowater: there is none at all; &water=30: a round of so many seconds;
 //                      &waterno=busy (full, month, late, signin): that is what opening and joining say; &waterlost: my first answer never arrives.
-//                      Hall.mockWaterAsked: every request there has been. Who plays against me (&rivals=N): js/hall-water-mock.js
+//                      Hall.mockWaterAsked: every request there has been. Who plays against me (&rivals=N): js/hall-water-rivals.js.
+//                      The rounds lie in localStorage (weavo.mock.water): two tabs of this browser can play one another
 //   ?mock&sky=stars    the changing sky (js/hall-sky-plan.js) stands still: clear, petals, rain, bow, dusk, stars or dawn; &sky=fast: all of them in
 //                      turn within two minutes; without it, it follows the clock as on the real site. &nosky: the option is off
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
@@ -402,7 +403,11 @@
   function startWater(params, settings, myId) {
     const P = H.waterPlan, num = (key, lo, hi, or) => { const n = Number(settings[key]); return settings[key] != null && settings[key] !== '' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : or; };
     if (params.has('nowater')) settings.waterFight = false; settings.waterMembers = !params.has('nomembers'); if (!P.members(settings)) { settings.waterMembers = false; return; }
-    const rounds = H.mockWaterRounds = [], asked = H.mockWaterAsked = []; let losing = params.has('waterlost'), refuse = params.get('waterno'), last = 0;
+    const rounds = H.mockWaterRounds = [], asked = H.mockWaterAsked = []; let losing = params.has('waterlost'), refuse = params.get('waterno');
+    // The same rounds for every tab: read when another one has written, so that what is changed by hand here (H.mockWaterRounds) stays.
+    const KEY = 'weavo.mock.water'; let seen = null;
+    const load = () => { try { const l = localStorage.getItem(KEY); if (l !== seen) { seen = l; rounds.splice(0, rounds.length, ...(JSON.parse(l) || [])); } } catch (e) { /* this tab alone then */ } };
+    const save = () => { try { const l = JSON.stringify(rounds); if (l !== seen) { localStorage.setItem(KEY, l); seen = l; } } catch (e) { /* the same */ } };
     const now = () => Date.now(), end = r => r.began + (r.seconds + 3) * 1000, here = r => r.players.filter(p => !p.left), told = r => r.players.filter(p => p.told), fail = (reason, left) => ({ ok: false, reason, ...(left && { left }) }), mid = l => l.sort((a, b) => a - b)[Math.ceil(l.length / 2) - 1];
     const list = r => here(r).sort((a, b) => a.i - b.i).map(p => ({ id: p.id, i: p.i })), lobby = (r, id) => ({ ok: true, reason: null, round: r.id, i: r.players.find(p => p.id === id).i, mine: r.by === id, players: list(r), left: Math.max(0, Math.ceil(20 - (now() - r.opened) / 1000)), seats: r.seats, seconds: r.seconds });
     const firsts = (rows, h = 'hits', g = 'got') => { const top = Math.max(...rows.map(p => p[h])), least = Math.min(...rows.filter(p => p[h] === top).map(p => p[g])); return rows.filter(p => p[h] === top && p[g] === least).map(p => p.id).sort(); };
@@ -419,20 +424,19 @@
         if (T.length < 2) p.why = 'few'; else if (same) p.why = 'same';
         else if (won && had('first') < num('waterFirstDaily', 0, 20, 3)) { p.kind = 'first'; p.fruits = first.length > 1 ? Math.ceil(most / 2) : most; }
         else if (had('part') < num('waterPartDaily', 0, 30, 5)) { p.kind = 'part'; p.fruits = num('waterPart', 0, 10, 1); p.why = won ? 'daily' : top ? null : 'odds'; } else p.why = 'daily';
-        if (p.fruits && p.id === myId() && H.mockFruit) H.mockFruit({ add: p.fruits });
       }
     }
-    const drop = r => { rounds.splice(rounds.indexOf(r), 1); }, prize = (r, id) => { const p = r.players.find(o => o.id === id); return { ok: true, done: !!r.done, left: r.done ? 0 : Math.max(1, Math.ceil((end(r) + 15e3 - now()) / 1000)), place: r.done ? p.place : null, fruits: p.fruits || 0, have: H.mockFruit && id === myId() ? H.mockFruit({}) : 0, kind: p.kind || null, reason: p.why || null, board: r.done ? r.players.map(o => ({ id: o.id, i: o.i, hits: o.hits, got: o.got, place: o.place })).sort((a, b) => a.place - b.place || a.i - b.i) : [] }; };
+    const drop = r => { rounds.splice(rounds.indexOf(r), 1); }, prize = (r, id) => { const p = r.players.find(o => o.id === id); if (r.done && p.fruits && !p.paid && id === myId() && H.mockFruit) { p.paid = true; H.mockFruit({ add: p.fruits }); } return { ok: true, done: !!r.done, left: r.done ? 0 : Math.max(1, Math.ceil((end(r) + 15e3 - now()) / 1000)), place: r.done ? p.place : null, fruits: p.fruits || 0, have: H.mockFruit && id === myId() ? H.mockFruit({}) : 0, kind: p.kind || null, reason: p.why || null, board: r.done ? r.players.map(o => ({ id: o.id, i: o.i, hits: o.hits, got: o.got, place: o.place })).sort((a, b) => a.place - b.place || a.i - b.i) : [] }; };
     const rpc = {
       water_open(id) {
         const r = rounds.find(o => !o.done); if (r && !r.began && r.by === id) return lobby(r, id); if (r) return fail('busy', Math.max(1, Math.ceil(((r.began ? end(r) : Math.max(now(), r.opened + 2e4) + (r.seconds + 3) * 1000) - now()) / 1000)));
-        const n = { id: `mock-round-${++last}`, by: id, opened: now(), began: 0, done: 0, seconds: Math.round(num('waterMinutes', 1, 5, 3) * 60), seats: Math.round(num('waterPlayers', 2, 6, 6)), players: [{ id, i: 0 }] }; const s = Number(params.get('water')); if (s >= 5) n.seconds = Math.min(600, Math.round(s)); rounds.push(n); return lobby(n, id);
+        const n = { id: crypto.randomUUID(), by: id, opened: now(), began: 0, done: 0, seconds: Math.round(num('waterMinutes', 1, 5, 3) * 60), seats: Math.round(num('waterPlayers', 2, 6, 6)), players: [{ id, i: 0 }] }; const s = Number(params.get('water')); if (s >= 5) n.seconds = Math.min(600, Math.round(s)); rounds.push(n); return lobby(n, id);
       },
       water_join(id, r) { if (r && !r.done && here(r).some(p => p.id === id)) return lobby(r, id); if (!r || r.began) return fail('late'); if (r.players.length >= r.seats) return fail('full'); let i = 0; while (r.players.some(p => p.i === i)) i++; r.players.push({ id, i }); return lobby(r, id); },
       water_begin(id, r) {
         if (!r || r.done || !here(r).some(p => p.id === id) || (r.began && now() >= end(r))) return fail('late');
         if (!r.began) { const past = now() >= r.opened + 19e3; if (r.by !== id && !past) return fail('wait'); if (r.players.length < 2) { if (past) drop(r); return fail('alone'); } r.began = now(); }
-        const { left, seats, ...rest } = lobby(r, id); return { ...rest, late: Math.floor((now() - r.began) / 1000) };
+        const { left, seats, ...rest } = lobby(r, id); return { ...rest, late: Math.round((now() - r.began) / 10) / 100 };
       },
       water_leave(id, r) { if (r && !r.done) { const p = r.players.find(o => o.id === id); if (p && !r.began) { r.players.splice(r.players.indexOf(p), 1); if (!r.players.length) drop(r); else if (r.by === id) r.by = list(r)[0].id; } else if (p && !p.told) { p.left = now(); settle(r); } } return { ok: true }; },
       water_finish(id, r, said) { const p = r && r.began && r.players.find(o => o.id === id); if (!p || p.left) return fail('late'); if (!r.done && !p.told) { if (now() < r.began + r.seconds * 800) return fail('early'); p.told = Object.fromEntries(r.players.filter(o => said && said[o.id]).map(o => [o.id, { hits: Number(said[o.id].hits), got: Number(said[o.id].got) }])); settle(r); } return prize(r, id); },
@@ -440,9 +444,11 @@
     };
     H.mockWaterServer = async (fn, args = {}, who = myId()) => {
       const mine = who === myId(); asked.push({ fn, who, ...args }); await new Promise(go => setTimeout(go, 120)); if (!who) return fail('signin'); if (mine && refuse && /open|join/.test(fn)) return fail(refuse, refuse === 'busy' ? 75 : 0);
-      for (const r of [...rounds]) if (!r.began && now() > r.opened + 6e4) drop(r); else settle(r);
-      const a = JSON.parse(JSON.stringify(rpc[fn](who, rounds.find(r => r.id === args.p_round), args.p_report))); if (mine && losing) { losing = false; throw new Error('lost'); } return a;
+      load(); for (const r of [...rounds]) if (now() > r.opened + (r.done ? 1728e5 : r.began ? Infinity : 6e4)) drop(r); else settle(r);
+      const a = JSON.parse(JSON.stringify(rpc[fn](who, rounds.find(r => r.id === args.p_round), args.p_report))); save(); if (mine && losing) { losing = false; throw new Error('lost'); } return a;
     };
+    // Whoever reloads has left; a round with nobody but the rivals of this page in it would keep the garden busy.
+    window.addEventListener('pagehide', () => { load(); for (const r of rounds.filter(o => !o.done && o.players.some(p => p.id === myId()))) { rpc.water_leave(myId(), r); if (!here(r).some(p => !/^bot-/.test(p.id)) && rounds.includes(r)) drop(r); } save(); });
   }
 
   // ---------- what the people of the village remember, played ----------

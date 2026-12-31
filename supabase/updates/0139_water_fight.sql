@@ -452,7 +452,7 @@ begin
      where r.id = v_round.id returning * into v_round;
   end if;
   return (public.water_lobby(v_round, v_uid) - 'left' - 'seats')
-      || jsonb_build_object('late', greatest(0, floor(extract(epoch from now() - v_round.began_at)))::integer);
+      || jsonb_build_object('late', round(greatest(0, extract(epoch from now() - v_round.began_at))::numeric, 2));
 end;
 $fn$;
 revoke execute on function public.water_begin(uuid) from public, anon;
