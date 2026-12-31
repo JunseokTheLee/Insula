@@ -44,7 +44,8 @@
   const P = H.waterPlan; if (!P || !P.members) return;
   H.waterNet = { create };
 
-  const TICK = 250, BEAT = 2000, DOUBT = 1500, HIDDEN = 3000;      // ms. HIDDEN: a hidden tab does not draw, so nobody there could be hit
+  const TICK = 250, BEAT = 2000, DOUBT = 4500, SURE = 700, HIDDEN = 3000, NOBODY = 3000;      // ms. DOUBT: two beats; SURE: they have said goodbye and Presence says so, too.
+                                       // HIDDEN: a hidden tab does not draw, so nobody there could be hit. NOBODY: my id is missing for a moment while my sign-in is renewed
   const DIAL = 8000, REDIAL = 1200;    // ms the channel may take to open; before it is tried anew
   const PER = 4, BURST = 3;            // messages a second; in a row
   const MANY = 24, ONE = 6000, KEPT = 60;                          // words of the game in one message; letters of one of them (all the hits of a round are in the last ones); kept while the line is down
@@ -96,7 +97,7 @@
       const g = garden(); if (!g || !g.online) return no('failed'); if (!(g.count > 1)) return no('alone');
       const a = await ask('open'); if (!still()) { if (a.ok) ask('leave', a.round); return no('left'); }
       if (a.ok) return enter(a, true, still);
-      if (a.reason !== 'busy') return a;
+      if (a.reason !== 'busy' || a.left <= P.rules(settings).seconds) return a;            // (that is one they are playing already)
       // Somebody was faster. If theirs has not begun yet it is what I wanted, too.
       let round = a.open && ROUND.test(a.round) ? a.round : null;
       for (const until = now() + TOGETHER; !round && still(); ) { const c = called(now()); if (c) round = c.round; else if (now() < until) await wait(100); else break; }
@@ -113,7 +114,7 @@
     async function enter(a, mine, still) {
       if (!ROUND.test(a.round) || !seat(a.i)) { if (a.round) ask('leave', a.round); return no('failed'); }
       const t = now(), left = Number.isFinite(a.left) ? H.util.clamp(a.left, 0, 60) : P.LOBBY;
-      const it = r = { round: a.round, i: a.i, me: me(), mine, phase: 'dial', ends: t + left * 1000, at: Date.now(), names: listed(a.players), there: new Map(), players: new Map(), ch: null, dials: 0, downAt: 0, tickAt: t, said: null, callAt: 0, askAt: 0, tries: 0, begun: 0, queue: [], tokens: BURST, tokensAt: t, saidAt: t, timer: 0, told: new Set() };
+      const it = r = { round: a.round, i: a.i, me: me(), mine, phase: 'dial', ends: t + left * 1000, at: Date.now(), names: listed(a.players), there: new Map(), players: new Map(), ch: null, dials: 0, downAt: 0, tickAt: t, said: null, callAt: 0, askAt: 0, tries: 0, anon: 0, queue: [], tokens: BURST, tokensAt: t, saidAt: t, timer: 0, told: new Set() };
       if (call && call.round === it.round) call = null; declined.add(it.round);
       dial(it); const until = t + DIAL; while (r === it && still() && !it.joined && now() < until) await wait(50);
       if (r !== it) return no(still() ? 'failed' : 'left');
@@ -175,17 +176,17 @@
         here.add(i);
       }
       for (const i of here) if (!it.there.has(i) || !it.there.get(i).sure) it.there.set(i, { sure: true, at: t });
-      for (const [i, p] of [...it.there]) if (p.sure && !here.has(i)) { it.there.delete(i); doubt(it, i, t); }
+      for (const [i, p] of [...it.there]) if (p.sure && !here.has(i)) { it.there.delete(i); const p = it.players.get(i); doubt(it, i, t, p && p.bye ? SURE : DOUBT); }
       lobbyNews(it);
     }
-    const doubt = (it, i, t) => { const p = it.players.get(i); if (p && !p.gone) { p.heard = Math.min(p.heard, t - P.GONE * 1000 + DOUBT); p.left = true; } };
+    const doubt = (it, i, t, ms) => { const p = it.players.get(i); if (p && !p.gone) { p.heard = Math.min(p.heard, t - P.GONE * 1000 + ms); p.left = true; } };
     function hear(it, event, m) {
       if (!m || typeof m !== 'object' || !seat(m.i) || m.i === it.i) return; const t = now(), p = it.players.get(m.i);
       if (event === 'h' || (event === 'x' && !p)) { if (p || it.phase === 'play' || it.phase === 'done') return; const was = it.there.get(m.i); if (event === 'x') it.there.delete(m.i); else if (!was) it.there.set(m.i, { sure: false, at: t }); lobbyNews(it); return; }
       if (event === 'g') { if (it.phase === 'lobby' && t > it.askAt) { it.askAt = t + 1500; it.heardGo = true; begin(it); } return; }
       if (!p || p.gone || tooMany(p.talk, t, 16, 160)) return;
-      if (event === 'x') { doubt(it, m.i, t); return; }
-      p.heard = t; p.left = false;
+      if (event === 'x') { p.bye = true; doubt(it, m.i, t, it.there.has(m.i) ? DOUBT : SURE); return; }
+      p.heard = t; p.left = p.bye = false;
       if (event === 'f') { it.told.add(m.i); return; }
       if (event !== 'm' || !Array.isArray(m.m) || (it.phase !== 'play' && it.phase !== 'done')) return;
       for (const w of m.m.slice(0, MANY)) if (w && typeof w === 'object' && !Array.isArray(w) && JSON.stringify(w).length <= ONE) tell(on.message, p.id, w);
@@ -207,7 +208,7 @@
       }
       const list = listed(a.players); if (list.get(it.i) !== it.me || list.size < 2) { out('failed'); return; }
       const late = Math.max(0, Number(a.late) || 0) + (t - from) / 2000;
-      it.phase = 'play'; it.saidAt = t; for (const [i, id] of [...list].sort((a, b) => a[0] - b[0])) if (i !== it.i) it.players.set(i, { id, i, heard: t, gone: false, left: false, talk: {} });
+      it.phase = 'play'; it.saidAt = t; for (const [i, id] of [...list].sort((a, b) => a[0] - b[0])) if (i !== it.i) it.players.set(i, { id, i, heard: t, gone: false, left: false, bye: false, talk: {} });
       // Whoever begins it tells the rest, more than once: a word may be lost.
       if (!it.heardGo) for (const ms of [0, 700, 1600]) setTimeout(() => { if (r === it) send(it, 'g', { a: Math.round(late * 1000 + now() - t) }); }, ms);
       if (it.mine) shout(it, 0);
@@ -217,8 +218,8 @@
     function tick() {
       const it = r; if (!it) return; const t = now(), slept = t - it.tickAt; it.tickAt = t; if (it.phase === 'done') return;
       if (up(it)) it.downAt = 0; else if (!it.downAt) it.downAt = t;
-      const play = it.phase === 'play', most = P.GONE * 1000;
-      if (slept > most || (it.downAt && t - it.downAt > most) || (hiddenAt && t - hiddenAt > (play ? HIDDEN : most)) || me() !== it.me) { out('lost'); return; }
+      const play = it.phase === 'play', most = P.GONE * 1000, id = me(); if (id === it.me) it.anon = 0; else if (!it.anon) it.anon = t;
+      if (slept > most || (it.downAt && t - it.downAt > most) || (hiddenAt && t - hiddenAt > (play ? HIDDEN : most)) || (it.anon && (id || t - it.anon > NOBODY))) { out('lost'); return; }
       if (play) { listen(it, t); return; }
       lobbyNews(it); if (it.phase !== 'lobby' || r !== it) return;
       const over = t - it.ends;
@@ -246,7 +247,7 @@
         while (now() - from < ms) { await wait(150); if (told && !hurried && all()) { hurried = true; break; } }
         last = await (told ? ask('result', it.round) : hand());
       }
-      if (r === it) hangUp(); return good(last) || (last && !last.ok && last.reason !== 'failed') ? last : null;
+      if (r === it) hangUp(); return good(last) ? last : null;
     }
     function leave() { turn++; out(''); }
 

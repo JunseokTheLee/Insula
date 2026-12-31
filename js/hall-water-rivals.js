@@ -6,7 +6,7 @@
 //
 //   ?mock&garden&room=garden&water&rivals=N    N of the strollers (1 … 5) come along when I open a round. mock=N has to be as many at least: it is made so
 //   Hall.mockWaterOpen(0)     the first of them opens one: I am asked · Hall.mockRivals = 'no'  nobody comes along
-//   Hall.mockRival(0)         { id, line, game, state } of the first · .leave() goes, quietly · .sleep(true) says nothing any more, as when a phone is put away
+//   Hall.mockRival(0)         { id, line, game, state, last: the board it has told } of the first · .leave() goes, quietly · .sleep(true) says nothing any more, as when a phone is put away
 //
 // Hall.waterRivals.brain({ game, land, rng, soak }) -> step(dt) → { x, z, yaw, vx, vz, here }     moves a player's own doll as somebody would who plays for the
 // second time, shoots and gets paint. No page needed: the trials under node use it as well.
@@ -72,7 +72,7 @@
         const v = r.line.invite; if (!r.game && v && H.mockRivals !== 'no') { if (r.asked !== v.round) { r.asked = v.round; setTimeout(() => { if (r.line.invite) r.line.join(); }, 700 + Math.random() * 5000); } }
         if (!r.game || r.asleep) continue; const dt = Math.min(1, (t - r.at) / 1000); r.at = t;
         for (let left = dt; left > 1e-4 && r.game; left -= 1 / 30) { const d = Math.min(left, 1 / 30); r.state = { ...r.think(d) }; r.game.update(d, r.state); r.line.say(r.game.tell()); }
-        show(r); if (r.game.phase === 'over' && !r.told) { r.told = true; const g = r.game; r.line.finish(g.report(r.id)); setTimeout(() => { if (r.game === g) stop(r); }, 4000); }
+        show(r); if (r.game.phase === 'over' && !r.told) { r.told = true; const g = r.game; r.line.finish(r.last = g.report(r.id)); setTimeout(() => { if (r.game === g) stop(r); }, 4000); }
       }
     }, 33);
   }
