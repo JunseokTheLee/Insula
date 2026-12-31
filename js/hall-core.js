@@ -51,7 +51,7 @@
 //   Hall.backdrop hall-backdrop.js rooms, the garden and the village as they were, for photos (js/hall-photo-plan.js)
 //   Hall.window   hall-window.js   the arched windows and the moving sea outside (used by hall-world.js)
 //   Hall.ships    hall-ships.js    a small ship now and then, on that sea and in the garden's bay (used by hall-window.js)
-//   Hall.intro    hall-intro.js    whose room it is, lettered on the wall (used by hall-world.js)
+//   Hall.intro    hall-intro.js    whose room it is, lettered on the wall; the hall's own words in the first main room (used by hall-world.js)
 //   Hall.viewer   hall-viewer.js   an artwork filling the screen, the artist's words below
 //   Hall.closet   hall-closet.js   dressing the doll; its portrait as profile picture
 //   Hall.panels   hall-panels.js   menu, list of rooms, my snacks and the cat's treats
