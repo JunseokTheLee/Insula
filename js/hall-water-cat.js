@@ -7,7 +7,7 @@
 //     aide.update(dt, game)             every frame of a round, once after each game.update, in the hall as well
 //     aide.state                        { n, in } | null, as agreed: null for a cat that only looks out, too
 //     aide.debug                        for trying it out: { trip, looks, dodges, gives, soon() }
-//   play.give(n, colors) -> shots added     the paint lies at my feet: `colors` is what was in its mouth. play.told(added) right after it
+//   play.give(n, colors) -> shots added     the paint lies at my feet: `colors` is what was in its mouth. It tells the screen itself (play.told is not used)
 //   play.warn(id)                       it has seen that one come at me from behind
 //
 // WHAT IT DOES
@@ -135,7 +135,7 @@
     }
     function gives(m) {
       const t = trip, d = t.drop; t.given = true; count.gives++; t.drop = null; if (reduced) { d.mesh.removeFromParent(); d.mesh.geometry.dispose(); } else { d.t = 0; flying.push(d); }
-      let n = play.give ? play.give(C.load, t.colors.slice()) : 0; if (play.told) play.told(Number.isFinite(n) ? n : C.load); m.body.mood('proud');
+      if (play.give) play.give(C.load, t.colors.slice()); m.body.mood('proud');
     }
     function brings(m, dt, g) {
       if (trip && trip.lays != null) { if (going(m)) { if (!trip.given) inMouth(m); lays(m, dt); return; } if (trip.given) { done(); return; } trip.lays = null; if (trip.drop && trip.drop.how !== 'mouth') shed(); m.body.brings = null; }      // (called away in the middle of it: it has it still)
