@@ -79,6 +79,8 @@
 //   actors.clearView(camera)       leaves out whoever stands right before the lens
 //   actors.onSit = seat | null => {}     I sat down / got up
 //   actors.unbench()               not onto the bench I happen to stand by: only after I have been away from it
+//   actors.pace · actors.brisk    how fast I may go just now (1: as ever); true: I am in a hurry (js/hall-water.js): a walk that was tapped is as fast as
+//                                  one by the joystick, and stopping by a bench sits nobody down
 //   actors.lead = (actor, dt) => { x, z, vx, vz } | null     whoever walks at somebody's hand goes there instead of their own way, vx, vz: how fast
 //                                  that place moves (js/hall-hands.js). a.says: whose hand they say they hold; a.way: the path they have told; a.led: who leads them; a.heads: which way
 //                                  the two look; a.grip: the hand is taken; me.pair: I lead, and they are to my right (1) or left (-1)
@@ -164,7 +166,7 @@
       dress(look) { me.look = look; clothe(me.doll, look); },
       // The flowers worn in the hair come later than the hall opens (js/hall-open.js): whoever has one gets it now.
       bloom() { for (const p of [me, ...peers.values()]) if (p.look && p.look.flower) clothe(p.doll, p.look); },
-      paintOf: null, can(on, what) { if (me.doll.can) me.doll.can(on, what); }, repaint() { if (me.doll.repaint) me.doll.repaint(); }, unbench() { armed = false; },
+      paintOf: null, can(on, what) { if (me.doll.can) me.doll.can(on, what); }, repaint() { if (me.doll.repaint) me.doll.repaint(); }, unbench() { armed = false; }, pace: 1, brisk: false,
       magic: (id = null) => treats.now(id == null ? actors.selfId : id),
       plain: false, closer, resume,
       place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, kneel: (a, how) => down(a, 'kneel', null, how), tease: (a, toy, how) => (down(a, 'tease', toy, how) ? who(a).game : null), wand, ground, low, nibble, floored: id => { const a = id === actors.selfId ? me : peers.get(id); return !!a && !!a.low && a.low.do === 'ground'; }, nearest, share, given, present, wave, feel, jump, puff: (id, shape) => { const a = find(id); if (a) treats.puff(idOf(a), shape); }, offer, treat, pet, soak, peer, gone, clear, update, clearView,
@@ -555,7 +557,7 @@
         if (me.seat) { stand(); return; }
         if (me.hop) return;
         me.path = null; me.then = null; me.face = null;
-        const v = (w.run ? H.RUN : H.WALK) * Math.max(0.35, len), k = 1 - Math.exp(-dt * 14);
+        const v = (w.run ? H.RUN : H.WALK) * Math.max(0.35, len) * actors.pace, k = 1 - Math.exp(-dt * 14);
         me.vx += (w.x / len * v - me.vx) * k; me.vz += (w.z / len * v - me.vz) * k; me.steered = true;
       } else if (me.steered) { me.vx = me.vz = 0; me.steered = false; }
     }
@@ -563,7 +565,7 @@
       if (me.hop || me.seat) return;
       const to = actors.lead && actors.lead(me, dt); if (to) { beside(me, to, dt); me.vx = me.ux; me.vz = me.uz; return; } me.pop = null;
       if (me.path) {
-        const to = me.path[0], dx = to.x - me.x, dz = to.z - me.z, d = Math.hypot(dx, dz), v = H.WALK * (me.path.pace || 1.1);       // (pace: js/hall-first.js)
+        const to = me.path[0], dx = to.x - me.x, dz = to.z - me.z, d = Math.hypot(dx, dz), v = actors.brisk ? H.RUN * 0.92 * actors.pace : H.WALK * (me.path.pace || 1.1);       // (pace: js/hall-first.js)
         if (d <= v * dt + 0.01) { me.x = to.x; me.z = to.z; me.path.shift(); if (!me.path.length) arrive(); return; }
         me.vx = dx / d * v; me.vz = dz / d * v; me.x += me.vx * dt; me.z += me.vz * dt; return;
       }
@@ -683,6 +685,7 @@
     }
     function maybeSit() {
       if (me.seat || me.hop || me.led || me.pair || me.low || me.leap > 0) return;
+      if (actors.brisk) return;
       if (!armed) { if (!world.seats.some(s => Math.hypot(s.x - me.x, s.z - me.z) < SIT_REARM)) armed = true; return; }
       if (me.path || me.busy || me.still < 0.3) return;
       const s = freeSeat(me.x, me.z); if (s) sit(s);
