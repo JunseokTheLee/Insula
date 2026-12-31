@@ -397,6 +397,7 @@
     await enter(roomOf(params) || rooms[0], { at: params.get('artwork'), first: true });
     if (root.classList.contains('failed')) return;
     root.classList.add('ready'); $('hallLoading').setAttribute('aria-hidden', 'true');
+    if (H.steps) H.steps.reached('ready');           // (how far guests get: js/hall-steps.js)
     if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, pads, guide, box, parcel, book, atelier, village, yard: myYard, treasure, stay, greet, get folk() { return folk; }, get hands() { return hands; }, feel, tray, dance, get jump() { return jump; }, get nose() { return nose; }, get mates() { return mates; }, get walks() { return walks; }, get life() { return life; }, get fetcher() { return fetcher; }, get pals() { return pals; }, get neighbours() { return neighbours; }, get workshop() { return workshop; }, get shops() { return shops; }, get favours() { return favours; }, talk, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
     requestAnimationFrame(frame);
     if (params.has('closet')) openCloset();
@@ -1229,7 +1230,7 @@
         mine.look = { ...mine.look, colors: [...mine.look.colors, ...colors.slice(0, PER_PICTURE)].slice(-H.MAX_COLORS) };
         actors.dress(mine.look); H.data.saveLook(mine.look); if (performance.now() > handing) say(tr('hallSoaked'));
       }
-      if (!actors.me.petting) actors.gesture(null, 'absorb'); dyed(art.work); guide.told('soaked');
+      if (!actors.me.petting) actors.gesture(null, 'absorb'); dyed(art.work); guide.told('soaked'); if (H.steps) H.steps.reached('colour');
       if (closet.isOpen) closet.setLook(mine.look);
     }, reduced && !garden.on ? 0 : FLIGHT);
   }
@@ -1253,6 +1254,7 @@
       if (cats) cats.update(dt, Date.now(), actors.people); mates.update(dt, Date.now()); walks.update(dt, Date.now()); nose.update(dt); life.update(dt, Date.now()); fetcher.update(dt); pals.update(dt); neighbours.update(dt, Date.now()); workshop.update(dt); shops.update(dt, Date.now()); hands.update(); if (friends()) world.cats = (cats ? cats.here : []).concat(mates.here, neighbours.here); if (folk) { folk.update(dt, Date.now()); if (garden.holding || arranging()) world.folk = []; } flowers.update(dt, Date.now()); act(passed); dance.update(dt); jump.update(); actors.pass = net.pass || null; if (mine.signedIn || actors.pass) net.update(myState());
     }
     if (!moving) picnic.update(dt, Date.now());
+    if (!moving && H.steps) H.steps.walks(actors.me, world.walk());
     if (hidden) { activity.update(); stay.update(); if (atelier.covers) atelier.update(dt); guide.update(dt); return; }
     // A phone may take the graphics away from a page in the background. three.js
     // draws everything anew once they are back; if that never happens, say so.

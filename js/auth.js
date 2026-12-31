@@ -1435,8 +1435,15 @@ async function recordPlacesOnce() {
 // and half an hour after the last word it is thrown away. Who signs in takes the
 // guest off the list again, and who was a member today is no guest afterwards
 // (the visitor count sees it the same way).
+// A guest's page says besides whether it is the hall or another page — one of two
+// words, never its address — and once a visit that it has been touched: visits
+// without that are mostly programs (0138_hall_steps.sql; to a database without
+// it the new words mean "here"). Two kinds of tabs open: the last one to speak.
 // Switched off, or not applied yet: nobody is asked for ten minutes.
 // Never throws, and nothing waits for it.
+// By the visitor's own hand: not a script's doing, nor a key that is held to do
+// something else, or to leave the page.
+function byHand(e) { return e.isTrusted && (e.type !== 'keydown' || !(e.ctrlKey || e.metaKey || e.altKey || /^(F\d+|Shift|Control|Alt|AltGraph|Meta|CapsLock|NumLock|Escape|Unidentified)$/.test(e.key))); }
 const memberStay = (() => {
   const EVERY = 60000, REST = 600000, OVER = 1800000, GUEST = 'weavoGuestVisit', UA = navigator.userAgent;
   let kind = '', token = '', timer = 0, told = false, kept = null;
@@ -1460,7 +1467,7 @@ const memberStay = (() => {
   }
   function guest() {        // the same, begun if need be, and heard of now
     const v = visit() || { id: '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16)) };
-    kept = { id: v.id, at: Date.now() };
+    kept = { id: v.id, at: Date.now(), ...(v.touched && { touched: true }) };
     try { localStorage.setItem(GUEST, JSON.stringify(kept)); } catch (e) { /* storage blocked */ }
     return v.id;
   }
@@ -1474,16 +1481,32 @@ const memberStay = (() => {
     stop(); told = false; resting[kind] = Date.now() + REST;
     try { sessionStorage.setItem(restKey(), String(resting[kind])); } catch (e) { /* this page alone then */ }
   }
+  const where = () => (/^\/(ko|en)\/hall(\.html)?\/?$/.test(location.pathname) ? 'hall' : 'site');
   async function here() {
     const as = kind;
     if (!as || document.hidden || Date.now() < restUntil()) return;
     told = true;
     try {
-      const { data, error } = await (as === 'guest' ? sb.rpc('guest_here', { p_id: guest(), p_device: device() }) : sb.rpc('member_here'));
+      const { data, error } = await (as === 'guest' ? sb.rpc('guest_here', { p_id: guest(), p_device: device(), p_state: where() }) : sb.rpc('member_here'));
       if (as === kind && (error ? error.code === 'PGRST202' || error.code === '42883' : data === false)) rest();
     } catch (e) { /* no network: the next minute tells */ }
   }
-  function start() { if (!bot && kind && !timer && !document.hidden) { timer = setInterval(here, EVERY); here(); } }
+  function start() { if (!bot && kind && !timer && !document.hidden) { timer = setInterval(here, EVERY); here(); touch(); } }
+  // The first touch of a guest's visit, whichever page it is on. One from before
+  // it was known whose page this is waits for start().
+  let touched = false;
+  const HANDS = ['pointerdown', 'keydown', 'wheel'], hand = e => { if (byHand(e)) { touched = true; touch(); } }, ears = { passive: true, capture: true };
+  function touch() {
+    if (!touched || !kind) return;
+    for (const t of HANDS) removeEventListener(t, hand, ears);
+    if (kind !== 'guest' || document.hidden || Date.now() < restUntil() || (visit() || {}).touched) return;
+    const id = guest(); kept = { id, at: Date.now(), touched: true };
+    try { localStorage.setItem(GUEST, JSON.stringify(kept)); } catch (e) { /* storage blocked */ }
+    // The touch may be on a link that leads away: this has to outlive the page.
+    fetch(SUPABASE_URL + '/rest/v1/rpc/guest_here', { method: 'POST', keepalive: true, headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_id: id, p_device: device(), p_state: 'touch' }) }).catch(() => {});
+  }
+  if (!bot) for (const t of HANDS) addEventListener(t, hand, ears);
   function leave() {
     stop();
     if (!told || !kind) return;
