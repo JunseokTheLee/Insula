@@ -174,7 +174,7 @@
     const lane = G.lane && !drawn ? G.lane(settings, n) : null, signs = lane ? [lane.fork, lane.more] : []; p.lane = lane; p.homes = (lane ? lane.homes : []).map((k, i) => ({ i, ...k, person: null }));
     pots.push(...p.homes.map(k => ({ kind: 'house', x: k.x, z: k.z, r: k.r, tall: 2.5, home: k })));
     p.shop = !G.shop ? null : drawn ? (drawn.shop && G.SHOP && n === G.SHOP.zone ? G.SHOP : null) : G.shop(settings, n);
-    p.shops = trade; if (trade.length) { p.cleared = cleared; p.trade = { settings, day: (drawn && drawn.shops) || H.shopsPlan.today() }; }
+    p.shops = trade; if (trade.length) { p.cleared = cleared; p.trade = { settings, day: (drawn && drawn.shops) || (H.today || H.shopsPlan.today)() }; }
     p.blocks = [...signs.map(k => ({ x: k.x, z: k.z, r: k.r })), ...(p.shop ? [shopBlock(p.shop)] : []), ...trade.map(q => ({ ...shopBlock(q), stall: q.kind })), ...benches.map(b => b.block), ...walls.filter(w => w.gate !== 'hall' && w.items.length).flatMap(posts), ...arts.map(it => ({ x: it.wall.x, z: it.wall.z, r: G.EASEL.r })), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...p.pads.map(k => ({ ...k.toy, r: G.PAD.block }))];
     return Object.assign(p, places(n, trade.length > 0));
   }
