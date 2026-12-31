@@ -189,9 +189,9 @@
       }
       push();
     }
-    // Round the basket, not through it. On a way of its own the doll goes on beside it: straight towards it, or to a place within it, it would walk on the spot for good.
+    // Round the basket and its signpost, not through them. On a way of its own the doll goes on beside it: straight towards it, or to a place within it, it would walk on the spot for good.
     function push() {
-      if (!outdoors() || m.seat || m.hop) return; const b = P.BASKET, r = b.r + H.BODY_R, dx = m.x - b.x, dz = m.z - b.z, d = Math.hypot(dx, dz); if (d >= r || d < 1e-3) return;
+      if (!outdoors() || m.seat || m.hop) return; const b = P.BLOCK || P.BASKET, r = b.r + H.BODY_R, dx = m.x - b.x, dz = m.z - b.z, d = Math.hypot(dx, dz); if (d >= r || d < 1e-3) return;
       let a = Math.atan2(dx, dz); const to = m.path && m.path[0];
       if (to) {
         const tx = to.x - b.x, tz = to.z - b.z, far = Math.hypot(tx, tz); if (far < r + 0.02) { const k = far > 1e-3 ? Math.atan2(tx, tz) : a; m.path[0] = { ...to, x: b.x + Math.sin(k) * (r + 0.03), z: b.z + Math.cos(k) * (r + 0.03) }; }
@@ -201,7 +201,7 @@
     }
 
     // ==================== rooms, keys, taps ====================
-    function place() { world.basket = outdoors() ? { x: P.BASKET.x, z: P.BASKET.z, r: P.BASKET.r } : null; show.indoors(inside()); h.stage.classList.toggle('water-in', !!round && inside()); }
+    function place() { world.basket = outdoors() ? { x: P.BASKET.x, z: P.BASKET.z, r: P.BASKET.r, get sign() { return show.veiled ? null : P.SIGN; } } : null; show.indoors(inside()); h.stage.classList.toggle('water-in', !!round && inside()); }
     function enter(next) { room = next; if (!same(next)) drop(); show.enter(next && next.kind === 'garden' && !next.village ? G.zoneOf(next.id) : 0); place(); }
     function leave() { room = null; shown = false; ui.offer(false); ui.invite(null); show.leave(); world.basket = null; if (round) round.soak = 0; }
     function tap(hit) {

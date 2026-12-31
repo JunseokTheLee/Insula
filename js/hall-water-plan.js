@@ -131,10 +131,13 @@
   // On the grass beside the way from the hall to the middle, clear of plots, pads, seats and the view from the hall's door.
   // r: how thick it is; reach: from how far away the button comes up; stand: where somebody goes who has pressed it; yaw: the way it is looked at from there.
   const BASKET = Object.freeze({ zone: 1, x: 2.2, z: 6.35, r: 0.34, reach: 1.35, stand: Object.freeze({ x: 1.35, z: 6.9 }), yaw: Math.atan2(-(2.2 - 1.35), -(6.35 - 6.9)) });
+  // The signpost on the edge of the basket's stone, toward the way (on the other side the round buttons of an upright phone would hide it); yaw as three.js turns things: its board looks between the hall's door and
+  // whoever stands at the basket. BLOCK: what nobody walks through, basket and post in one (two circles would leave a nook to be caught in).
+  const SIGN = Object.freeze({ x: 1.72, z: 6.10, yaw: -0.28, tall: 1.4, half: 0.56, low: 0.68 }), BLOCK = Object.freeze({ x: 2.080, z: 6.288, r: 0.48 });
   const GATE = G.GATES.hall, SAFE = 5.2;                // metres round the gate; and the paved place
   const safe = (x, z) => Math.hypot(x - GATE.x, z - GATE.z) < SAFE || G.offYard(x, z) < 0.3;
   H.waterPlan = Object.freeze({
-    on, rules, safe, BASKET, GATE,
+    on, rules, safe, BASKET, SIGN, BLOCK, GATE,
     // Among members: by the place the database gives them. The names of the colours are in js/i18n: waterTeam0 … waterTeam5.
     TEAM: Object.freeze(['#f08a6c', '#6aa9d8', '#6fb573', '#e9b23c', '#9d86cf', '#ea8fa8']), SEND: 4, LOBBY: 20, CALL: 4, GONE: 7,
     members: s => on(s) && s.waterMembers === true && s.hallShareEnabled !== false && s.gardenFruitEnabled === true,

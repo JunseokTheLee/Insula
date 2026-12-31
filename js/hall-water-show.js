@@ -1,4 +1,4 @@
-// Hall.waterShow — what is SEEN of the water fight in the garden (2026-12-31): the basket of water pistols, the pistols in everybody's
+// Hall.waterShow — what is SEEN of the water fight in the garden (2026-12-31): the basket of water pistols and its signpost, the pistols in everybody's
 // hand, the squirts of paint, what they leave on the ground, the ring round whom I would hit, the shimmer of whoever cannot be hit just
 // now, the gladness at the end. The agreement is js/hall-water-plan.js; read that first. No rules in here. Needs hall-core.js, hall-garden-plan.js,
 // hall-water-plan.js, hall-doll.js (gun, gunAt), hall-folk-body.js; js/hall-actors.js has actors.round for it. Hall.waterPaint, the paint on the dolls, may be missing.
@@ -11,6 +11,7 @@
 //                                       this frame (whose events are played here once)
 //   show.end(result | null) -> Promise  everybody turns to the winner; null: broken off, all of it goes without that. Over when everything is gone
 //   show.indoors(on) · show.kick() · show.busy · show.keep · show.ring(id | null)      see the agreement
+//   show.veiled                         the board of the signpost is drawn with a gap just now, for my doll is behind it: a finger goes through it
 //   show.vivid(color) -> color          of a picture as it is as paint: what flies, what lies in a tank and what is on a doll is of the same colour
 //   show.cost                           { calls, triangles } of what is drawn by this file just now, for measuring · show.dispose()
 // Hall.waterShow.pistol(THREE, team, paint) -> geometry      one of them with fixed colours, for H.matt (the basket; a picture for a card)
@@ -87,6 +88,67 @@
     return s.geometry();
   }
 
+  // ==================== the signpost ====================
+  // Beside the basket, so that one sees from the hall's door what is played here: a board of wood, and on it, carved, two dolls who squirt at
+  // one another. No words: the picture says it in every language. Its foot in the origin, its board looks toward +z.
+  function signpost(THREE) {
+    const s = H.sculpt(THREE), WOOD = 0xd9a05f, BARK = 0xb57845, light = (c, k) => { const o = new THREE.Color(c).multiplyScalar(k); return { paint: () => o }; }, SKY = light(0xbfe9ff, 1.32), GRASS = light(0xa8d686, 1.18), SKIN = 0xfff1da, INK = 0x4a342a, CHEEK = 0xf6a48e, LEAF = 0x7fbf5f, Q = PI / 2, Y = 1.0;
+    const [CORAL, BLUE] = [P.TEAM[0], P.TEAM[1]].map(c => new THREE.Color(c).getHex());
+    const plate = (w, h, r) => { const o = new THREE.Shape(), a = w / 2, b = h / 2; o.moveTo(-a + r, -b); o.lineTo(a - r, -b); o.absarc(a - r, -b + r, r, -Q, 0, false); o.lineTo(a, b - r); o.absarc(a - r, b - r, r, 0, Q, false); o.lineTo(-a + r, b); o.absarc(-a + r, b - r, r, Q, 2 * Q, false); o.lineTo(-a, -b + r); o.absarc(-a + r, -b + r, r, 2 * Q, 3 * Q, false); return o; };
+    const dot = (x, y, z, r, c) => s.add(new THREE.CircleGeometry(r, 9), c, x, y, z);
+    s.cyl(0, 0.05, 0, 0.080, 0.105, 0.10, 0xc9b99a, { seg: 14 }); s.cyl(0, 0.52, -0.012, 0.034, 0.042, 0.96, BARK, { seg: 10 });
+    s.add(new THREE.ExtrudeGeometry(plate(1.09, 0.62, 0.13), { depth: 0.03, bevelThickness: 0.014, bevelSize: 0.014, bevelSegments: 2, curveSegments: 6 }), WOOD, 0, Y, 0);
+    s.add(new THREE.ShapeGeometry(plate(1.01, 0.54, 0.10), 7), null, 0, Y, 0.0465, SKY);      // (a little brighter than white can be: it looks away from the sun)
+    // the grass they stand on: the lower edge of the same field
+    { const o = new THREE.Shape(), a = 0.505, b = -0.27, r = 0.10; o.moveTo(-a + r, b); o.lineTo(a - r, b); o.absarc(a - r, b + r, r, -Q, 0, false); o.quadraticCurveTo(0.20, b + 0.155, 0, b + 0.105); o.quadraticCurveTo(-0.20, b + 0.155, -a, b + r); o.absarc(-a + r, b + r, r, 2 * Q, 3 * Q, false); s.add(new THREE.ShapeGeometry(o, 7), null, 0, Y, 0.0485, GRASS); }
+    // two pegs, and a drop of paint on top
+    for (const q of [-1, 1]) dot(q * 0.488, Y + 0.252, 0.0455, 0.012, BARK);
+    s.lathe([[0, 0], [0.034, 0.012], [0.052, 0.040], [0.047, 0.072], [0.024, 0.108], [0, 0.138]], 0x6fb8e4, 0, Y + 0.312, 0.016, { seg: 14 }); s.ball(-0.018, Y + 0.362, 0.060, 0.008, 0.013, 0.005, 0xf2fbff, { seg: 7, rz: 0.4 });
+    // q: -1 the one on the left, who looks to the right; everything of it is mirrored for the other
+    for (const [q, own, other] of [[-1, CORAL, BLUE], [1, BLUE, CORAL]]) {
+      const X = q * 0.352, Z = 0.052, F = Y - 0.190, at = (dx, dy) => [X - q * dx, F + dy];      // dx: toward the other
+      for (const [dx, r] of [[-0.034, 0.027], [0.036, 0.030]]) { const [x, y] = at(dx, 0.026); s.ball(x, y, Z + 0.004, r, 0.030, 0.024, own, { seg: 8 }); }
+      { const [x, y] = at(0, 0.092); s.ball(x, y, Z, 0.070, 0.078, 0.036, null, { seg: 15, paint: (u, v) => (v < -0.12 ? own : SKIN) }); }
+      const [hx, hy] = at(0.006, 0.218); s.ball(hx, hy, Z + 0.004, 0.098, 0.088, 0.046, SKIN, { seg: 17 });
+      // the face looks at the other: both eyes well over to that side
+      for (const [dx, r] of [[0.030, 0.0105], [0.072, 0.0095]]) s.ball(hx - q * dx, hy + 0.004, Z + 0.004 + 0.046 * Math.sqrt(1 - (dx / 0.098) ** 2) - 0.001, r, r * 1.35, 0.006, INK, { seg: 8 });
+      s.ball(hx - q * 0.010, hy - 0.026, Z + 0.044, 0.014, 0.009, 0.005, CHEEK, { seg: 8 }); s.ball(hx - q * 0.082, hy - 0.024, Z + 0.024, 0.009, 0.009, 0.006, CHEEK, { seg: 7 });
+      // the sprout
+      s.tube([[hx, hy + 0.080, Z], [hx + q * 0.004, hy + 0.110, Z]], 0.0055, LEAF, { seg: 5, along: 3 }); for (const w of [-1, 1]) s.ball(hx + w * 0.026, hy + 0.116, Z + 0.004, 0.028, 0.013, 0.009, LEAF, { seg: 9, rz: w * 0.42 });
+      // the arm, and what it holds: fat body, tank on top, a butter mouth
+      { const [ax, ay] = at(0.075, 0.112), [gx, gy] = at(0.128, 0.128); s.ball(ax, ay, Z + 0.032, 0.044, 0.020, 0.018, SKIN, { seg: 10, rz: -q * 0.22 });
+        s.ball(gx, gy, Z + 0.036, 0.050, 0.023, 0.021, own, { seg: 12 }); s.ball(gx + q * 0.012, gy - 0.026, Z + 0.036, 0.011, 0.022, 0.012, 0xfff3dc, { seg: 7 }); s.ball(gx + q * 0.004, gy + 0.034, Z + 0.036, 0.021, 0.020, 0.018, other === BLUE ? 0xffd76e : 0xffb9c8, { seg: 10 });
+        s.cyl(gx - q * 0.051, gy, Z + 0.036, 0.015, 0.009, 0.018, 0xffd76e, { seg: 9, rz: q * Q }); }
+      // its squirt, up and over; it bursts above the middle
+      const [mx, my] = at(0.190, 0.130), path = k => [lerp(mx, q * 0.030, k), my + 0.128 * sin(k * Q), Z + 0.036];
+      s.tube([0, 0.25, 0.5, 0.75, 1].map(path), 0.0115, own, { seg: 6, along: 8 }); for (const [k, r, up] of [[0.35, 0.010, 0.026], [0.7, 0.008, 0.028], [0.5, 0.007, -0.028]]) { const [x, y, z] = path(k); dot(x + q * 0.006, y + up, z, r * 1.15, own); }
+      // and what has already hit it: the other's colour
+      for (const [dx, dy, r] of [[-0.052, 0.262, 0.017], [-0.074, 0.238, 0.009], [-0.036, 0.112, 0.014]]) { const [x, y] = at(dx, dy), d = dy > 0.2 ? 0.030 : 0.032; dot(x, y, Z + d + 0.012, r * 1.05, other); }
+    }
+    // where the two meet
+    { const o = new THREE.Shape(), n = 40; for (let i = 0; i <= n; i++) { const a = i * TAU / n, r = 0.046 + 0.020 * cos(a * 8); o[i ? 'lineTo' : 'moveTo'](r * cos(a), r * sin(a)); } const y = Y + 0.070, z = 0.104;
+      s.add(new THREE.ShapeGeometry(o), 0xffd257, 0, y, z); s.add(new THREE.CircleGeometry(0.026, 12), 0xfff8e6, 0, y, z + 0.002);
+      for (let i = 0; i < 7; i++) { const a = -0.15 + i * 0.57, r = 0.088 + 0.012 * (i % 2); dot(r * cos(a), y + r * sin(a), z - 0.012, 0.0100, i % 2 ? CORAL : BLUE); } }
+    return s.geometry();
+  }
+  // Basket and signpost in one, as they stand there: one draw call. With a round gap in dots wherever they hide my doll (as the trees of the garden have it, js/hall-plants.js).
+  function corner(THREE) {
+    const s = H.sculpt(THREE), { BASKET: b, SIGN: k } = P, q = new THREE.Color();
+    for (const [g, o, yaw] of [[basket(THREE), b, atan2(b.stand.x - b.x, b.stand.z - b.z)], ...(k ? [[signpost(THREE), k, k.yaw]] : [])]) { const c = g.attributes.color; let i = 0; s.add(g, null, o.x - b.x, 0, o.z - b.z, { ry: yaw, paint: () => q.setRGB(c.getX(i), c.getY(i), c.getZ(i++)) }); }
+    const uMe = { value: new THREE.Vector3() }, mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    mat.onBeforeCompile = shader => {
+      shader.uniforms.uMe = uMe;
+      shader.fragmentShader = `uniform vec3 uMe;
+        float two(vec2 a) { a = floor(a); return fract(a.x * .5 + a.y * a.y * .75); }
+        float dots(vec2 a) { a = mod(floor(a), 4.); return two(a * .5) * .25 + two(a) + .03125; }\n` + shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+        { float deep = vViewPosition.z, gap = smoothstep(.75, .35, deep);
+          if (uMe.z > .5) gap = max(gap, (1. - smoothstep(.75, 1.15, length((-vViewPosition.xy / deep * uMe.z - uMe.xy) * vec2(1., .82)))) * smoothstep(.3, .9, uMe.z - deep));
+          if (dots(gl_FragCoord.xy) < gap) discard; }`);
+      if (H.sunShader) H.sunShader(shader);
+    }; mat.customProgramCacheKey = () => 'water-corner';
+    return { mesh: new THREE.Mesh(s.geometry(), mat), uMe };
+  }
+
   // ==================== what it is drawn with ====================
   function kit(THREE) {
     const time = { value: 0 }, tall = { value: 1.3 }, attr = (g, name, n, size) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); return a; };
@@ -160,11 +222,11 @@
     return { time, tall, guns, drops, stains, shimmer, ring, all: [guns, drops, stains, shimmer] };
   }
 
-  H.waterShow = { create, pistol };
+  H.waterShow = { create, pistol, signpost };
 
   function create({ THREE, world, actors, settings = {}, reduced = false }) {
     const root = new THREE.Group(), me = actors.me, B = P.BASKET; root.name = 'water'; root.visible = false; world.scene.add(root);
-    let K = null, stand = null, zone = 0, inside = false, crew = [], turn = 0, on = false, aimed = null, last = null, clock = 0, warm = 0, gone = false, quiet = 0, prep = null, ready = false;      // crew: who plays; last: how it goes away: { t, win, done, … }
+    let K = null, stand = null, veiled = false, zone = 0, inside = false, crew = [], turn = 0, on = false, aimed = null, last = null, clock = 0, warm = 0, gone = false, quiet = 0, prep = null, ready = false;      // crew: who plays; last: how it goes away: { t, win, done, … }
     let jets = [], bits = [], blots = [];      // squirts under way; drops; stains
     const M = new THREE.Matrix4(), v = new THREE.Vector3(), way = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), size = new THREE.Vector3(), C = new THREE.Color(), few = reduced ? 0.4 : 1;
     const hex = (c, usual = '#f08a6c') => (typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c) ? c : usual), tint = c => new THREE.Color(hex(c)), rnd = (a, b) => a + (b - a) * Math.random();
@@ -185,7 +247,12 @@
     // ==================== where I am ====================
     function enter(n) {
       zone = n === 1 ? 1 : 0; inside = false; root.visible = !!zone;
-      if (zone && !stand) { stand = new THREE.Mesh(basket(THREE), H.matt(THREE)); stand.position.set(B.x, 0, B.z); stand.rotation.y = atan2(B.stand.x - B.x, B.stand.z - B.z); stand.matrixAutoUpdate = false; stand.updateMatrix(); root.add(stand); }
+      if (zone && !stand) { 
+        const { mesh, uMe } = corner(THREE), chest = new THREE.Vector3(), board = new THREE.Vector3(); stand = mesh; stand.position.set(B.x, 0, B.z); stand.matrixAutoUpdate = false; stand.updateMatrix(); root.add(stand);
+        stand.onBeforeRender = (r, s, camera) => { chest.set(me.x, (me.y || 0) + 0.72, me.z).applyMatrix4(camera.matrixWorldInverse); uMe.value.set(chest.x, chest.y, -chest.z);
+          if (P.SIGN) { board.set(P.SIGN.x, 1, P.SIGN.z).applyMatrix4(camera.matrixWorldInverse); const deep = -board.z, k = -chest.z / max(deep, 1e-3); veiled = deep < 0.6 || (-chest.z - deep > 0.6 && hypot(board.x * k - chest.x, board.y * k - chest.y) < 1.1); }
+        };
+      }
       seen();
     }
     function leave() { zone = 0; root.visible = false; seen(); }
@@ -372,6 +439,7 @@
       kick() { const c = crew.find(k => k.id === 'me'); if (c) { c.held.kick = 1; c.held.up = max(c.held.up, 0.75); } },
       get busy() { return on || !!last || jets.length > 0 || bits.length > 0 || later.length > 0 || blots.some(b => b.t < 0.25 || b.t > STAY); },
       get keep() { return out() && !on && !last && hypot(me.x - B.x, me.z - B.z) < B.reach + 0.6 ? { x: B.x, y: 0.05, z: B.z } : null; },
+      get veiled() { return veiled; },
       get cost() { let calls = 0, triangles = 0; if (root.visible) root.traverse(o => { if (!o.isMesh || !o.visible) return; const n = o.isInstancedMesh ? o.count : 1; if (n) { calls++; triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * n; } }); return { calls, triangles }; },
       dispose() { if (gone) return; clear(); gone = true; H.dispose(root); if (K) for (const m of K.all) m.dispose(); K = stand = null; },
     };
