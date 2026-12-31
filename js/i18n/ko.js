@@ -447,6 +447,8 @@ const T = {
   // [/hall: asking a guest]
   // [hall: being shown around — js/hall-guide.js]
   hallGuideName: '둘러보기 배우기', hallGuideAsk: '처음 오셨네요! 1분만 같이 둘러볼까요?', hallGuideAskGarden: '정원은 처음이시네요! 잠깐 같이 둘러볼까요?',
+  hallStoryName: '위보 이야기', hallStory1: '위보에 오신 것을 환영해요. 여기 걸린 그림은 모두 실제 작가들의 작품이에요', hallStory2: '장애가 있는 작가와 없는 작가가 구분 없이 나란히 함께해요',
+  hallStory3: '그림 앞에 서면 그 색이 내게 스며들고, 그\u00a0색으로 정원에 꽃을 피워요', hallStory3Plain: '그림 앞에 서면 그 색이 내게 스며들어요', hallStoryLearn: '둘러보는 법 배우기', hallStoryAlone: '혼자 둘러볼게요', hallStoryMore: '소개 더 읽기',
   hallGuideYes: '배워 볼래요', hallGuideKnow: '이미 알아요', hallGuideSkip: '건너뛰기', hallGuideNext: '다음', hallGuideShow: '대신 보여 주기',
   hallGuideLeave: '여기서 그만할까요?', hallGuideLater: '다음에 다시 보기', hallGuideNever: '다시 안 보기', hallGuideStay: '계속하기',
   hallGuideGood1: '잘했어요!', hallGuideGood2: '멋져요!', hallGuideGood3: '좋아요!',

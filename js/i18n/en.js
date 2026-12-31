@@ -453,6 +453,8 @@ const T = {
   // [/hall: asking a guest]
   // [hall: being shown around — js/hall-guide.js]
   hallGuideName: 'Learning to look around', hallGuideAsk: 'New here? Let me show you around. It takes a minute!', hallGuideAskGarden: 'First time in the garden? Let me show you around!',
+  hallStoryName: 'About Weavo', hallStory1: 'Welcome to Weavo. Every picture hanging here was made by a real artist', hallStory2: 'Artists with and without disabilities are here side by side, with no line between them',
+  hallStory3: 'Stand before a picture and its colors soak into you. With them you make flowers bloom in the garden', hallStory3Plain: 'Stand before a picture and its colors soak into you', hallStoryLearn: 'Show me around', hallStoryAlone: 'I’ll look on my own', hallStoryMore: 'Read more about us',
   hallGuideYes: 'Show me', hallGuideKnow: 'I know my way', hallGuideSkip: 'Skip', hallGuideNext: 'Next', hallGuideShow: 'Show me how',
   hallGuideLeave: 'Stop here?', hallGuideLater: 'Next time', hallGuideNever: 'Never again', hallGuideStay: 'Keep going',
   hallGuideGood1: 'Well done!', hallGuideGood2: 'Lovely!', hallGuideGood3: 'Great!',

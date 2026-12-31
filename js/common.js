@@ -973,6 +973,8 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   // Being shown around (js/hall-guide.js): somebody new is asked once, in the
   // hall and again in the garden; the menu's "how to look around" begins it anew.
   hallGuideEnabled: true,
+  // What this place is, in three cards for a guest who is here for the first time, and in the menu (js/hall-guide.js, THE STORY).
+  hallStoryEnabled: true,
   hallSoundDefault: true,
   hallMusicVolume: 60,
   hallWaveVolume: 25,
