@@ -213,7 +213,8 @@
     // That was about it: the very point of the surface next to it, and the way out of it there.
     function onto(p) {
       let best = -1, least = 1e9; for (let i = 0; i < points.length; i += 6) { const d = (points[i] - p.x) ** 2 + (points[i + 1] - p.y) ** 2 + (points[i + 2] - p.z) ** 2; if (d < least) { least = d; best = i; } }
-      if (best < 0) return { ...p, nx: 0, ny: 0, nz: -1 }; const [x, y, z, nx, ny, nz] = points.subarray(best, best + 6), k = Math.abs(ny) > 0.9 ? 0.9 / Math.abs(ny) : 1, up = Math.max(-0.3, ny * k), l = Math.hypot(nx || 0.01, up, nz); return { x, y, z, nx: (nx || 0.01) / l, ny: up / l, nz: nz / l };      // (never straight up: it runs down on some side)
+      if (best < 0) return { ...p, nx: 0, ny: 0, nz: -1 }; const [x, y, z, nx, ny, nz] = points.subarray(best, best + 6), up = clamp(ny, -0.3, 0.9), flat = Math.hypot(nx, nz) < 0.3, hx = flat ? x : nx, hz = flat ? z || -1e-3 : nz, l = Math.sqrt(1 - up * up) / Math.hypot(hx, hz);
+      return { x, y, z, nx: hx * l, ny: up, nz: hz * l };      // (never straight up or down, as on the brim of a hat or under the arm of glasses: it lies on the side of the doll there, and runs down it)
     }
     const near = p => list.reduce((d, s) => Math.min(d, Math.hypot(s.x - p.x, s.y - p.y, s.z - p.z) / (s.size + 0.08)), 9), pack = c => parseInt(c.slice(1), 16), dice = (lo, hi) => lo + Math.random() * (hi - lo);
     // Of two dozen places round there the one with the least paint yet.
