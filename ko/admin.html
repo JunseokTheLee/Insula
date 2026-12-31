@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261231-154603">
-<link rel="stylesheet" href="/css/kit.css?v=20261231-154603">
-<link rel="stylesheet" href="/css/base.css?v=20261231-154603">
-<link rel="stylesheet" href="/css/admin.css?v=20261231-154603">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261231-154729">
+<link rel="stylesheet" href="/css/kit.css?v=20261231-154729">
+<link rel="stylesheet" href="/css/base.css?v=20261231-154729">
+<link rel="stylesheet" href="/css/admin.css?v=20261231-154729">
 </head>
 
 <body>
@@ -1216,6 +1216,41 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="waterCat" disabled> <strong>고양이의 도움</strong> — 데리고 나온 내 고양이가 뒤에서 오는 상대를 알려 주고, 재주를 3개 이상 배웠으면 40초마다(8개부터 30초마다) 물감 3발을 물어 옵니다. 고양이는 물을 맞지 않습니다. <em>(기본: 켜짐)</em></label>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="waterMembers" disabled> <strong>회원끼리 물총 싸움</strong> — 정원에 있는 회원 두 명 이상이 함께 겨룹니다. 바구니에서 한 사람이 열면 정원에 있는 회원에게 작은 말풍선으로 묻고, 20초 동안 모여 시작합니다. 이름은 보이지 않고 물총 색으로 구분하며, 순위는 그 판의 결과에만 보이고 쌓이지 않습니다. 우리의 정원, 마을 주민, 위치 공유, 그림열매가 켜져 있어야 합니다. DB 업데이트 <code>water_fight</code>가 적용되면 스스로 켜집니다.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterPlayers">한 판에 들어올 수 있는 <strong>최대 인원</strong>: 2~6명. <em>(기본: 6)</em></label>
+                <div class="admin-range"><input id="adminWaterPlayers" type="number" min="2" max="6" step="1" data-setting="waterPlayers" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterFirst2">둘이 겨룰 때 <strong>1등 상금</strong>(그림열매): 0~20개. <em>(기본: 3)</em></label>
+                <div class="admin-range"><input id="adminWaterFirst2" type="number" min="0" max="20" step="1" data-setting="waterFirst2" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterFirst4">서너 명일 때 <strong>1등 상금</strong>: 0~20개. <em>(기본: 5)</em></label>
+                <div class="admin-range"><input id="adminWaterFirst4" type="number" min="0" max="20" step="1" data-setting="waterFirst4" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterFirst6">다섯이나 여섯 명일 때 <strong>1등 상금</strong>: 0~20개. <em>(기본: 8)</em></label>
+                <div class="admin-range"><input id="adminWaterFirst6" type="number" min="0" max="20" step="1" data-setting="waterFirst6" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterPart">끝까지 함께한 나머지 사람의 <strong>참가 상금</strong>: 0~10개. <em>(기본: 1)</em></label>
+                <div class="admin-range"><input id="adminWaterPart" type="number" min="0" max="10" step="1" data-setting="waterPart" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterFirstDaily">한 회원이 24시간에 받는 <strong>1등 상금 횟수</strong>: 0~20번. <em>(기본: 3)</em></label>
+                <div class="admin-range"><input id="adminWaterFirstDaily" type="number" min="0" max="20" step="1" data-setting="waterFirstDaily" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterPartDaily">한 회원이 24시간에 받는 <strong>참가 상금 횟수</strong>: 0~30번. <em>(기본: 5)</em></label>
+                <div class="admin-range"><input id="adminWaterPartDaily" type="number" min="0" max="30" step="1" data-setting="waterPartDaily" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterMonthly">한 달에 물총 싸움이 쓸 수 있는 <strong>실시간 메시지(만 건)</strong>: 다 쓰면 다음 달까지 주민과 하는 연습만 할 수 있습니다. 전체 한도는 한 달에 500만 건이고 전시장과 함께 씁니다. 네 명이 한 판을 하면 약 1만 건입니다. 0~300. <em>(기본: 100)</em></label>
+                <div class="admin-range"><input id="adminWaterMonthly" type="number" min="0" max="300" step="1" data-setting="waterMonthly" disabled></div>
+              </div>
             </div>
 
             <div data-group="basic" class="admin-option-card">
@@ -1624,22 +1659,22 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261231-154603"></script>
-<script src="/js/i18n/ko.js?v=20261231-154603"></script>
-<script src="/js/common.js?v=20261231-154603"></script>
-<script src="/js/auth.js?v=20261231-154603"></script>
-<script src="/js/guest.js?v=20261231-154603"></script>
-<script src="/js/notifications.js?v=20261231-154603"></script>
-<script src="/js/push.js?v=20261231-154603"></script>
-<script src="/js/color-engine.js?v=20261231-154603"></script>
-<script src="/js/matching.js?v=20261231-154603"></script>
-<script src="/js/admin-fruits.js?v=20261231-154603"></script>
-<script src="/js/admin-db.js?v=20261231-154603"></script>
-<script src="/js/admin-cats.js?v=20261231-154603"></script>
-<script src="/js/admin-recent.js?v=20261231-154603"></script>
-<script src="/js/admin-steps.js?v=20261231-154603"></script>
-<script src="/js/admin-deploys.js?v=20261231-154603"></script>
-<script src="/js/admin.js?v=20261231-154603"></script>
+<script src="/js/supabase-client.js?v=20261231-154729"></script>
+<script src="/js/i18n/ko.js?v=20261231-154729"></script>
+<script src="/js/common.js?v=20261231-154729"></script>
+<script src="/js/auth.js?v=20261231-154729"></script>
+<script src="/js/guest.js?v=20261231-154729"></script>
+<script src="/js/notifications.js?v=20261231-154729"></script>
+<script src="/js/push.js?v=20261231-154729"></script>
+<script src="/js/color-engine.js?v=20261231-154729"></script>
+<script src="/js/matching.js?v=20261231-154729"></script>
+<script src="/js/admin-fruits.js?v=20261231-154729"></script>
+<script src="/js/admin-db.js?v=20261231-154729"></script>
+<script src="/js/admin-cats.js?v=20261231-154729"></script>
+<script src="/js/admin-recent.js?v=20261231-154729"></script>
+<script src="/js/admin-steps.js?v=20261231-154729"></script>
+<script src="/js/admin-deploys.js?v=20261231-154729"></script>
+<script src="/js/admin.js?v=20261231-154729"></script>
 
 </body>
 </html>

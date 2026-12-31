@@ -6,9 +6,10 @@
 // some minutes long, everybody for themselves. A hit is a point, whoever has most at the end has won this round. The pistols do not
 // hold water but the COLOURS OF ARTWORKS: when one is empty its owner runs into the hall, stands before a picture for a second,
 // takes its colours in, and before another one, and runs out again. So a round leads past a dozen artworks.
-//   STEP 1 (now): the others are people of the village (js/hall-folk-plan.js), played by this browser alone. Nothing is sent, nothing is
+//   PRACTICE: the others are people of the village (js/hall-folk-plan.js), played by this browser alone. Nothing is sent, nothing is
 //   asked of the database, no prize. Whoever else is in the garden sees me run about as ever, and is no target. Guests may play too.
-//   STEP 2 (later, NOT now, nor a button for it): members against one another, picture fruits for the first.
+//   AMONG MEMBERS (updates/0139_water_fight.sql switches it on, option waterMembers): two to six members who are in the garden's first zone, picture
+//   fruits for the first and for everybody who stays to the end. No people of the village then. See MEMBERS below.
 //
 // WHAT THE SITE OWNER WANTS   · WHOEVER IS HIT IS SEEN TO BE HIT: the paint of the picture it came from splashes over that very
 //     place of the doll and STAYS there till the round is over, splash upon splash, in the colours of whoever shot — mine as well
@@ -17,6 +18,7 @@
 //
 // NEVER   · anybody out of the round, hurt or sad: whoever is hit is slowed for a moment and laughs · a cat or a plant that is hit: cats
 //     get out of the way · a shot in the hall, or at or from the paved place before it (safe) · shots at somebody who is not in the round
+//   · a member's name: here as everywhere in the hall nobody has one. They are "the blue pistol", "the green pistol" (TEAM) · a member whom I have blocked or who has blocked me, nor a word about it
 //   · a ranking beyond the round, a tally of wins, an average, "you have lost" · anything that looks like a real weapon: they are toys,
 //     round and plump, with a see-through tank in which the paint is seen · a word that hurts · a fight that begins by itself
 //   · paint on artworks: a filled pistol is put away indoors
@@ -71,13 +73,49 @@
 //        ui.update({ left, shots, tank, colors, players: [{ id, name, color, hits, place }], where: 'garden' | 'hall' | 'safe', aim: bool, soak: 0 … 1, slow: bool, cat: { n, in } | null })      every frame, cheap: writes only what has changed
 //        ui.filled(work, added, shots) · ui.behind(angle)   for a second: from there · ui.cat(n) · ui.hit(color)       I am hit: drops on the edge of the screen, never over the middle
 //        ui.over(result, names) -> Promise<'again' | 'close'>      this round's places, gentle and merry, and THE PICTURES I HAVE USED with title and artist, each can be opened (onWork)
+//        ui.over takes a third thing among members: prize, a Promise<Prize | null>: the card is there at once, the fruits come in when they are known; 'daily', 'same' and 'odds' are told kindly in one line
+//        ui.pick() -> Promise<'members' | 'folk' | null>      at the basket, only while members can play one another · ui.invite({ left, n } | null) a small bubble with "같이 할래요?" and two buttons, never a window over the garden;
+//        onJoin, onDecline · ui.lobby({ left, players: [i], mine } | null) who is there by the colours of their pistols, the seconds, "지금 시작" for whoever has opened it (onGo), "그만두기" (onStop)
 //        ui.isOpen (a card) · ui.close() · ui.hint() -> text | null        the line at the lower edge: what to do now
 //   js/hall-water-cat.js    (D)  Hall.waterCat.create(h) -> aide        MY CAT HELPS (CATS). h: js/hall-cat-plan.js, THE SCREENS, and play: { give(n), warn(id), told(n) }
 //        aide.begin(game) · aide.update(dt, game) · aide.end() · aide.state { n, in } | null: shots a delivery has, seconds until the next; null: no cat with me, or it does not know how
+//   js/hall-water-net.js    (G)  Hall.waterNet: finding one another, and the line between the players of a round. MEMBERS, below
+//   js/hall-water-data.js, updates/0139_water_fight.sql, the mock, the admin's figures   (H)  Hall.waterData: what the database is asked. MEMBERS, below
 //   js/hall-water.js        (E, the main session)  Hall.water.create(h): joins all of it, across the rooms; js/hall.js, the site options
+//
+// ==================== MEMBERS ====================
+// THE LINE. A round has a private channel of its own, 'water:<round uuid>' (Realtime), which only its players may enter (0139). What is said in there costs
+// one message for the sender and one for each other player, so: a place SEND times a second while one moves out of doors, once on stopping, nothing indoors; a shot, a hit, a full pistol at once.
+// Nothing of a fight is said in the garden's own channel but that one is being opened. Bystanders see the players run about as ever.
+// WHO DECIDES. Everybody moves themselves and shoots themselves; WHETHER A SHOT HAS HIT IS DECIDED ON THE SCREEN OF WHOEVER IT WAS TO HIT, who says so to all. Till then the shooter sees it splash
+// on the ground or on the doll, and counts nothing. A hit that is not possible (no such shot, twice, inside SHIELD, from too far) nobody counts.
+//   game.join(id) …  Hall.waterGame knows remote players: players: [{ id, folk: false, remote: true }]
+//        game.tell()              → [message, …] what has to be said since last asked, small plain objects, already thinned out to SEND · game.heard(id, message)      one of theirs; anything may stand in it: it is
+//                                 checked. Between two places they are led on and brought back softly (as js/hall-actors.js does), never jump about
+//        game.gone(id)            they have left: out of the list of those one can hit; what they had stays on the board
+//        game.report()            → { [id]: { hits, got } } as I have counted them, for the database
+//        Two or more of these games wired together under node, with 60 … 250 ms between them and messages lost, must end with the same board
+// FINDING ONE ANOTHER   js/hall-water-net.js   Hall.waterNet.create({ settings, me: () => id | null, garden: () => net, data: Hall.waterData, on }) -> line
+//        line.open() -> Promise<{ ok, reason }>      I open a round: the database first (water_open), then everybody in the garden hears of it every CALL seconds until it begins (net.act { type: 'water', do: 'open', round, left, n }) ·
+//        line.heard(id, act)      from js/hall.js, on.act · line.invite: { round, by, left, n } | null what I could join just now · line.join() -> Promise<{ ok, reason }> · line.decline() I am not asked about that one again
+//        line.lobby: { round, mine, left, players: [{ id, i }] } | null       i: 0 … 5, the place in TEAM, given by the database · line.go() whoever has opened it begins before LOBBY seconds are over ·
+//        line.say(messages) · line.leave() · line.players · line.online       · line.finish(report) -> Promise<Prize | null>
+//        on: { lobby(lobby | null, why), begin({ round, players: [{ id, i }], late }), message(id, m), gone(id), lost() }      why: 'alone' nobody came: practice is offered instead; late: seconds since the others have begun
+//        It holds the channel (config private), presence tells who is there, somebody not heard of for GONE seconds is gone. A tab that is hidden, a phone that loses its line: leave quietly, the others go on
+//   js/hall-water-data.js   Hall.waterData       none of it ever rejects; { ok: false, reason } instead
+//        open() · join(round) · begin(round) · finish(round, report) · result(round) -> Prize { ok, done, place, fruits, have, kind: 'first' | 'part' | null, reason: null | 'daily' | 'same' | 'few' | 'odds' } · leave(round)
+//        reasons of open and join: 'off' 'signin' 'busy' (with left: seconds) 'full' 'late' 'month' (this month's messages are used up) 'failed' · ready: bool, 0139 is there
+// THE DATABASE (H)   water_rounds, water_players; all rights revoked; security definer functions water_open, water_join, water_begin, water_finish, water_result, water_leave, water_may_join(topic), admin_water_stats; policies for
+//        'water:' topics on realtime.messages (broadcast and presence, never persistence). One round at a time in the garden, by a row lock; one that was never begun is void after a minute, one that was never finished after the round's time and a minute.
+//        month: messages a round may cost (n * n * 3.6 a second) are added up when it begins; above waterMonthly none can be opened until the next month (Korea).
+//        PRIZES. Everybody tells what they have counted. Settled when all have, or 15 s after the time is over. The board is the median of what was told, of those who told; for a first prize more than half of them must have the same
+//        first. First: waterFirst2 with two players, waterFirst4 with three or four, waterFirst6 above that; everybody else who has told: waterPart. Two or more share the first place: each gets the first prize halved, rounded up.
+//        At most waterFirstDaily first prizes and waterPartDaily others in 24 hours; the same two alone against one another are given prizes twice in 24 hours at most; nothing before four fifths of the time have really passed,
+//        nothing with fewer than two who told. By fruit_change(user, n, 'water'); fruit_flow_kind as in 0136 and 'water' → 'water' (js/admin*.js knows its words).
 //
 // ==================== trying it out ====================
 //   ?mock&garden&room=garden&water      I stand at the basket · &water=30 a round of so many seconds · &nowater · &waterfolk=N · &guest · &cat=all
+//   &rivals=N        N members to play against who are only there on this computer, over the real messages (H.mockWater, js/hall-water-mock.js or js/hall-mock.js: G and H agree) · &nomembers
 //   window.__hall.water: { game, show, ui, aide, start() }
 "use strict";
 (function (H) {
@@ -95,6 +133,9 @@
   const safe = (x, z) => Math.hypot(x - GATE.x, z - GATE.z) < SAFE || G.offYard(x, z) < 0.3;
   H.waterPlan = Object.freeze({
     on, rules, safe, BASKET, GATE,
+    // Among members: by the place the database gives them. The names of the colours are in js/i18n: waterTeam0 … waterTeam5.
+    TEAM: Object.freeze(['#f08a6c', '#6aa9d8', '#6fb573', '#e9b23c', '#9d86cf', '#ea8fa8']), SEND: 3, LOBBY: 20, CALL: 4, GONE: 7,
+    members: s => on(s) && s.waterMembers === true && s.hallShareEnabled !== false && s.gardenFruitEnabled === true,
     COUNT: 3, GAP: 0.42, HIT: 0.62, SHIELD: 2.5,         // SHIELD counts from the hit on, the slow second included
     FLY: Object.freeze({ base: 0.16, per: 0.045 }), AIM: Object.freeze({ range: 7, angle: 0.95, lead: 0.75, blank: 5 }), SLOW: Object.freeze({ seconds: 1, speed: 0.5 }),
     STAINS: 14,

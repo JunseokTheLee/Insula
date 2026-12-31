@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261231-154603">
-<link rel="stylesheet" href="/css/kit.css?v=20261231-154603">
-<link rel="stylesheet" href="/css/base.css?v=20261231-154603">
-<link rel="stylesheet" href="/css/admin.css?v=20261231-154603">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261231-154729">
+<link rel="stylesheet" href="/css/kit.css?v=20261231-154729">
+<link rel="stylesheet" href="/css/base.css?v=20261231-154729">
+<link rel="stylesheet" href="/css/admin.css?v=20261231-154729">
 </head>
 <body>
 
@@ -1211,6 +1211,41 @@
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="waterCat" disabled> <strong>Help from the cat</strong> &mdash; the cat a member has brought along warns them of somebody coming from behind and, once it has learnt three tricks, fetches paint for three shots every 40 seconds (every 30 from eight tricks on). Cats are never hit. <em>(default: on)</em></label>
               </div>
+              <div class="admin-setting">
+                <label><input type="checkbox" data-setting="waterMembers" disabled> <strong>Water fights among members</strong> &mdash; two or more members who are in the garden play against one another. When one of them opens a round at the basket, the members in the garden are asked in a small bubble, and it begins after 20 seconds. No names are shown: they are told apart by the colours of their pistols, and the places are seen in that round's result only and add up to nothing. Our Garden, the people of the village, live sharing and picture fruits have to be on. It switches itself on once the database update <code>water_fight</code> has been applied.</label>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterPlayers"><strong>Players</strong> in a round at most: 2 to 6. <em>(default: 6)</em></label>
+                <div class="admin-range"><input id="adminWaterPlayers" type="number" min="2" max="6" step="1" data-setting="waterPlayers" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterFirst2"><strong>First prize</strong> of two players (picture fruits): 0 to 20. <em>(default: 3)</em></label>
+                <div class="admin-range"><input id="adminWaterFirst2" type="number" min="0" max="20" step="1" data-setting="waterFirst2" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterFirst4"><strong>First prize</strong> of three or four players: 0 to 20. <em>(default: 5)</em></label>
+                <div class="admin-range"><input id="adminWaterFirst4" type="number" min="0" max="20" step="1" data-setting="waterFirst4" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterFirst6"><strong>First prize</strong> of five or six players: 0 to 20. <em>(default: 8)</em></label>
+                <div class="admin-range"><input id="adminWaterFirst6" type="number" min="0" max="20" step="1" data-setting="waterFirst6" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterPart">For everybody else who <strong>stays to the end</strong>: 0 to 10. <em>(default: 1)</em></label>
+                <div class="admin-range"><input id="adminWaterPart" type="number" min="0" max="10" step="1" data-setting="waterPart" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterFirstDaily"><strong>First prizes</strong> a member is given in 24 hours: 0 to 20. <em>(default: 3)</em></label>
+                <div class="admin-range"><input id="adminWaterFirstDaily" type="number" min="0" max="20" step="1" data-setting="waterFirstDaily" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterPartDaily"><strong>Prizes for taking part</strong> a member is given in 24 hours: 0 to 30. <em>(default: 5)</em></label>
+                <div class="admin-range"><input id="adminWaterPartDaily" type="number" min="0" max="30" step="1" data-setting="waterPartDaily" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminWaterMonthly"><strong>Live messages</strong> (in ten thousands) all water fights may use in a month: when they are used up there is only practice with the village until the next month. The plan has 5 million a month, shared with the hall; a round of four uses about ten thousand. 0 to 300. <em>(default: 100)</em></label>
+                <div class="admin-range"><input id="adminWaterMonthly" type="number" min="0" max="300" step="1" data-setting="waterMonthly" disabled></div>
+              </div>
             </div>
 
             <div data-group="basic" class="admin-option-card">
@@ -1520,21 +1555,21 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261231-154603"></script>
-<script src="/js/i18n/en.js?v=20261231-154603"></script>
-<script src="/js/common.js?v=20261231-154603"></script>
-<script src="/js/auth.js?v=20261231-154603"></script>
-<script src="/js/guest.js?v=20261231-154603"></script>
-<script src="/js/notifications.js?v=20261231-154603"></script>
-<script src="/js/push.js?v=20261231-154603"></script>
-<script src="/js/color-engine.js?v=20261231-154603"></script>
-<script src="/js/matching.js?v=20261231-154603"></script>
-<script src="/js/admin-fruits.js?v=20261231-154603"></script>
-<script src="/js/admin-db.js?v=20261231-154603"></script>
-<script src="/js/admin-cats.js?v=20261231-154603"></script>
-<script src="/js/admin-recent.js?v=20261231-154603"></script>
-<script src="/js/admin-steps.js?v=20261231-154603"></script>
-<script src="/js/admin-deploys.js?v=20261231-154603"></script>
-<script src="/js/admin.js?v=20261231-154603"></script>
+<script src="/js/supabase-client.js?v=20261231-154729"></script>
+<script src="/js/i18n/en.js?v=20261231-154729"></script>
+<script src="/js/common.js?v=20261231-154729"></script>
+<script src="/js/auth.js?v=20261231-154729"></script>
+<script src="/js/guest.js?v=20261231-154729"></script>
+<script src="/js/notifications.js?v=20261231-154729"></script>
+<script src="/js/push.js?v=20261231-154729"></script>
+<script src="/js/color-engine.js?v=20261231-154729"></script>
+<script src="/js/matching.js?v=20261231-154729"></script>
+<script src="/js/admin-fruits.js?v=20261231-154729"></script>
+<script src="/js/admin-db.js?v=20261231-154729"></script>
+<script src="/js/admin-cats.js?v=20261231-154729"></script>
+<script src="/js/admin-recent.js?v=20261231-154729"></script>
+<script src="/js/admin-steps.js?v=20261231-154729"></script>
+<script src="/js/admin-deploys.js?v=20261231-154729"></script>
+<script src="/js/admin.js?v=20261231-154729"></script>
 </body>
 </html>
