@@ -12,6 +12,9 @@
 //           read from the +z side; place it a few millimetres off the wall
 //   w, h    its real size in metres, at most maxW and maxH: for centring it and
 //           for keeping other things clear of it
+// await Hall.intro.foreword({ THREE, settings, maxW, maxH }) -> the same: the hall's own words, for the first main room
+//           (2026-12-31): that its pictures are real artists' works, of artists with and without disabilities side by side,
+//           and what happens to whoever stands before one. settings: the site options (is there a garden?).
 // Never rejects. Nothing written: only the name and the number of works.
 // Take it down with its own dispose(): Hall.dispose(group) alone would leave
 // the texture behind (it is an alphaMap, not a map).
@@ -26,7 +29,7 @@
 // far. Emoji are printed in the same single ink, as a gallery would have to.
 "use strict";
 (function (H) {
-  H.intro = { build };
+  H.intro = { build, foreword };
 
   const INK = 0x523728;
   const FACE = "'Pretendard','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif";
@@ -37,6 +40,7 @@
   // when there is more to say, but never below what can be read from 3 m.
   const NAME = [0.27, 0.25, 0.23, 0.21, 0.19], NAME_ALONE = [0.33, 0.30, ...NAME];
   const BODY = [0.098, 0.090, 0.083];
+  const BODY_FEW = [0.110, 0.104, ...BODY];      // the hall's own words are few, and for everybody
   const COUNT = 0.072, COUNT_ALONE = 0.092;
   const LEAD = 1.62;           // body line height, in em
   const MAX_CHARS = 1500, MAX_LINES = 60;   // of what was typed; far more than the wall can hold
@@ -49,16 +53,30 @@
       const bio = clean(who && who.bio);
       const count = works > 0 ? tr(works === 1 ? 'hallIntroWork' : 'hallIntroWorks', { n: works }) : '';
       if (!name && !bio) return null;
-      // Text on a canvas is drawn once: wait for the letters, but not for long.
-      if (document.fonts) {
-        await atMost(Promise.all([['700', name], ['400', bio], ['400', count]]
-          .map(([weight, text]) => document.fonts.load(`${weight} 40px Pretendard`, text || 'Weavo'))), 2500);
-      }
+      await typeface(name, bio, count);
       return letter(THREE, name, bio, count, Math.max(0.6, maxW), Math.max(0.6, maxH));
     } catch (e) {
       console.error('hall intro error:', e);
       return null;
     }
+  }
+  async function foreword({ THREE, settings = {}, maxW = 2.1, maxH = 1.8 } = {}) {
+    if (!THREE) return null;
+    try {
+      const title = tr('hallForewordTitle'); if (title === 'hallForewordTitle') return null;      // an older js/i18n file, just after an update
+      const text = [tr('hallForewordReal'), tr('hallForewordTogether'), tr(settings.gardenEnabled === true ? 'hallForewordGarden' : 'hallForewordColour')].join('\n\n');
+      await typeface(title, text);
+      return letter(THREE, title, text, '', Math.max(0.6, maxW), Math.max(0.6, maxH), BODY_FEW);
+    } catch (e) {
+      console.error('hall foreword error:', e);
+      return null;
+    }
+  }
+  // Text on a canvas is drawn once: wait for the letters, but not for long.
+  async function typeface(name, bio, count = '') {
+    if (!document.fonts) return;
+    await atMost(Promise.all([['700', name], ['400', bio], ['400', count]]
+      .map(([weight, text]) => document.fonts.load(`${weight} 40px Pretendard`, text || 'Weavo'))), 2500);
   }
   // What the promise gives, or null when it fails or takes too long.
   function atMost(promise, ms) {
@@ -221,7 +239,7 @@
   }
 
   // ---------- the wall ----------
-  function letter(THREE, name, bio, count, maxW, maxH) {
+  function letter(THREE, name, bio, count, maxW, maxH, sizes = BODY) {
     const scale = Math.min(PX_PER_M, MAX_PX / maxW, MAX_PX / maxH);   // canvas pixels per metre
     const width = Math.floor((maxW - PAD * 2) * scale), height = Math.floor((maxH - PAD * 2) * scale);
     const probe = H.util.canvas(1, 1).getContext('2d');
@@ -251,7 +269,7 @@
     let body = null, bp = null, cp = count ? pen(probe, 400, (list.length ? COUNT : COUNT_ALONE) * scale, 0.01) : null;
     if (list.length) {
       const room = height - bodyY - (cp ? 0.15 * scale + cp.px : 0);
-      for (const m of BODY) {
+      for (const m of sizes) {
         bp = pen(probe, 400, m * scale, -0.012);
         body = setBody(bp, list, width, room);
         if (body.whole) break;

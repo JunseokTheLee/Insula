@@ -18,7 +18,7 @@
 //
 // Whoever gets here is counted for the admin page (2026-12-27): iPhone,
 // Android or other, once a day per device like js/auth.js recordVisitOnce(),
-// bots and the app left out. The page sends the one word to this same address
+// bots (the words of PROGRAMS in js/auth.js, and link previews) and the app left out. The page sends the one word to this same address
 // and goes on to the store without waiting: a beacon outlives the page, and
 // here it needs neither a new connection nor a CORS preflight, which going to
 // the database directly would. onRequestPost passes it on (record_app_visit,
@@ -118,7 +118,7 @@ export async function onRequestGet({ request }) {
   // One more for the admin page. Nothing waits for it and nothing depends on it.
   function count(ua, kind) {
     try {
-      if (navigator.webdriver || /WeavoApp|bot|crawl|spider|slurp|headless|lighthouse|scrap|preview|externalhit|meta-external|whatsapp|inspectiontool/i.test(ua)) return;
+      if (navigator.webdriver || /WeavoApp|bot|crawl|spider|slurp|headless|lighthouse|pageburst|google-|-google|googleother|google web preview|compatible;|scrap|preview|externalhit|meta-external|whatsapp|inspectiontool/i.test(ua)) return;
       var day = new Date(Date.now() + 324e5).toISOString().slice(0, 10); // the date in Korea, which has no summer time
       try {
         if (localStorage.getItem('weavoAppVisit') === day) return;

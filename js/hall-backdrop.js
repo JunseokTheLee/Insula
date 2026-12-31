@@ -35,6 +35,7 @@
 //             b: [W, D, artists' doors in the far wall, words, gate, rows, columns, pictures a side, pictures on them] ·
 //             n: [pictures, windows, doors, easels], each a number for every wall · art: [work id, …], 0: not to be seen ·
 //             dr: [[an artist's, colour, work on the easel, work seen through it], …] · out: its door leads to the garden · gift ·
+//             wd: room was made on the near wall for the hall's own words (they are not in the photo) ·
 //             sea: [time, drift] · pan: which piece of the sea is in each window
 //   'garden'  z: zone · nx, bk: there is a gate to the next, back · art: the works on the easels · pad: [key, …] · xm: the tree of
 //             Christmas · ws: the little workshop · sh: the two shops by the sea, and which day's things they show (js/hall-shops-plan.js, today) · me: the tree with the door to my own · t: the land's time · w: the clock's · pc: the plants' clock ·
@@ -98,7 +99,7 @@
     function hall() {
       const { b } = p, doors = [], windows = world.photo.windows;
       const faced = w => (at.x - w.x) * w.f.x + (at.z - w.z) * w.f.z < 0, on = (it, y, r) => faced(it.wall) && sees(it.wall.x + it.wall.r.x * it.u, y, it.wall.z + it.wall.r.z * it.u, r) !== null;
-      Object.assign(place, { a: room.kind === 'artist', s: H.util.hash(room.id), b: [b.W, b.D, b.front, b.intro, b.gate, b.isle.rows, b.isle.cols, b.isle.q, b.isle.hold].map(Number), n: [b.P, b.win, b.ds, b.beside].map(l => [...l]), gift: !!p.gift });
+      Object.assign(place, { a: room.kind === 'artist', s: H.util.hash(room.id), b: [b.W, b.D, b.front, b.intro, b.gate, b.isle.rows, b.isle.cols, b.isle.q, b.isle.hold].map(Number), n: [b.P, b.win, b.ds, b.beside].map(l => [...l]), gift: !!p.gift, ...(b.words ? { wd: true } : {}) });
       place.art = p.arts.filter(it => it.kind === 'art').map(it => (faced(it.wall) && art(it.art) ? it.work.id : 0));
       for (const it of p.doors) {
         if (it.rank == null) continue; const e = p.stalls.find(k => k.door === it);
@@ -168,7 +169,7 @@
         p.n = raw.n.map((l, i) => { if (!Array.isArray(l) || l.length !== 4) throw new Error('not four walls'); return l.map(v => int(v, 0, [12, 3, 12, 12][i])); });
         // Nothing on a wall that is not long enough for it.
         const [W, D] = p.b, [pics, wins, doors] = p.n; for (let i = 0; i < 4; i++) if ((pics[i] + wins[i] + doors[i]) * 1.2 > (i % 2 ? D : W) + 3) return null;
-        p.gift = raw.gift === true; p.out = raw.out === true; p.dr = list(raw.dr, 40).map(d => [d[0] === true, int(d[1], 0, 999), id(d[2]), id(d[3])]);
+        p.gift = raw.gift === true; p.out = raw.out === true; p.wd = raw.wd === true; p.dr = list(raw.dr, 40).map(d => [d[0] === true, int(d[1], 0, 999), id(d[2]), id(d[3])]);
         p.sea = Array.isArray(raw.sea) ? [num(raw.sea[0], 0, 1e7), num(raw.sea[1], 0, 1000)] : [4, 0]; p.pan = list(raw.pan, 12).map(v => int(v, 0, 63)); return p;
       }
       function outdoors() {
@@ -348,7 +349,7 @@
     function hall(at, work, sky) {
       const [W, D, front, intro, gate, rows, cols, q, hold] = at.b, [P, win, ds, beside] = at.n;
       return { id: 'photo', kind: at.a ? 'artist' : 'main', title: '', artist: null, works: at.art.map(work), rooms: [], out: at.out ? { id: 'garden', kind: 'garden', title: '' } : null, drawn: {
-        seed: at.s, sky, gift: at.gift, panes: at.pan, b: { W, D, P, win, ds, beside, front, intro, gate, isle: { rows, cols, q, hold } }, tints: at.dr.map(d => d[1]),
+        seed: at.s, sky, gift: at.gift, panes: at.pan, b: { W, D, P, win, ds, beside, front, intro, gate, words: at.wd, isle: { rows, cols, q, hold } }, tints: at.dr.map(d => d[1]),
         doors: at.dr.map((d, i) => door('d' + i, d[0] ? 'artist' : 'main', ...(d[0] ? [work(d[2])] : []), work(d[3]))),
       } };
     }

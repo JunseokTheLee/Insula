@@ -1929,7 +1929,7 @@ async function loadAdminReportsBadge() {
 // fire nine requests before showing anything. The hash keeps a tab across a
 // refresh and makes it linkable.
 const ADMIN_TAB_LOADERS = {
-  dashboard: () => { const visitors = loadAdminVisits(); return Promise.all([loadAdminMemberTotal(), visitors, loadAdminHallAppVisits(visitors), loadAdminAppVisits(), loadAdminJoin(), loadAdminMini(), loadAdminFlow(), loadAdminUsage()]); },
+  dashboard: () => { const visitors = loadAdminVisits(); return Promise.all([loadAdminMemberTotal(), visitors, loadAdminHallAppVisits(visitors), typeof loadAdminSteps === 'function' ? loadAdminSteps() : null /* admin-steps.js */, loadAdminAppVisits(), loadAdminJoin(), loadAdminMini(), loadAdminFlow(), loadAdminUsage()]); },
   reports:   () => loadAdminReports(),
   artworks:  () => resetAdminArtworks(),
   comments:  () => resetAdminComments(),

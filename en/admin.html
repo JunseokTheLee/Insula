@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20261231-101811">
-<link rel="stylesheet" href="/css/kit.css?v=20261231-101811">
-<link rel="stylesheet" href="/css/base.css?v=20261231-101811">
-<link rel="stylesheet" href="/css/admin.css?v=20261231-101811">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20261231-112606">
+<link rel="stylesheet" href="/css/kit.css?v=20261231-112606">
+<link rel="stylesheet" href="/css/base.css?v=20261231-112606">
+<link rel="stylesheet" href="/css/admin.css?v=20261231-112606">
 </head>
 <body>
 
@@ -109,6 +109,23 @@
             <div class="admin-usage" id="adminHallVisitsTiles"></div>
             <div class="admin-chart" id="adminHallVisitsChart"></div>
             <div class="admin-chart-legend"><span><i class="admin-chart-swatch admin-bar-members"></i>Members</span><span><i class="admin-chart-swatch admin-bar-guests"></i>Guests</span></div>
+          </div>
+        </section>
+
+        <section class="admin-section" id="adminStepsSection">
+          <h2 class="play-kicker"><span class="hi hi-walk" aria-hidden="true"></span>How far guests get in the hall</h2>
+          <p class="admin-help">How far visits to the hall without signing in get before they end (Korean time). <strong>Doors open</strong> is when the 3D hall appears. <strong>Touched</strong> and <strong>first step</strong> count only what the guests do themselves, not the character walking by itself. <strong>Stayed</strong> is the time the open hall was really on screen. The per cent beside a number is the share of those who got to the step before; the one before “stayed 30 s” is “doors open”. Tablets count as phones. Members and programs are left out, and nobody is identified.</p>
+          <p class="admin-help admin-settings-unavailable" id="adminStepsUnavailable" style="display:none;">Not available yet — apply <code>0138 hall_steps</code> on the "DB updates" tab.</p>
+          <div id="adminStepsBody" style="display:none;">
+            <p class="admin-help admin-settings-unavailable" id="adminStepsOff" style="display:none;">Counting visitors is switched off, so nothing new is counted ("Site options → General").</p>
+            <div class="admin-flow-days" role="group" aria-label="Period">
+              <button type="button" class="h-tab" data-steps-days="7" aria-pressed="true">Last 7 days</button>
+              <button type="button" class="h-tab" data-steps-days="14" aria-pressed="false">Last 14 days</button>
+              <button type="button" class="h-tab" data-steps-days="30" aria-pressed="false">Last 30 days</button>
+            </div>
+            <p class="admin-flow-say" id="adminStepsSay" role="status"></p>
+            <div class="admin-steps" id="adminStepsTable"></div>
+            <p class="admin-sub" id="adminStepsMore"></p>
           </div>
         </section>
 
@@ -367,7 +384,7 @@
         <div class="admin-panel" data-panel="members" role="tabpanel" hidden>
         <section class="admin-section" id="adminRecentSection">
           <h2 class="play-kicker"><span class="hi hi-clock" aria-hidden="true"></span>Latest visits</h2>
-          <p class="admin-help">Up to 20, the latest first. A <strong>member</strong> opened the site while signed in and has one row, the last visit; a <strong>guest</strong> did not sign in and has a row for every visit, for seven days (nobody can tell who it was, only the kind of device). <strong>Stayed</strong> adds up only the time the site was really on their screen. Coming back more than 30 minutes after leaving begins a new visit. A member with "—" came before the recording began. Read again every minute while this tab is open.</p>
+          <p class="admin-help">Up to 20, the latest first. A <strong>member</strong> opened the site while signed in and has one row, the last visit; a <strong>guest</strong> did not sign in and has a row for every visit, for seven days (nobody can tell who it was, only the kind of device). <strong>Stayed</strong> adds up only the time the site was really on their screen. Coming back more than 30 minutes after leaving begins a new visit. A member with "—" came before the recording began. Read again every minute while this tab is open. Guests who never pressed, scrolled or used a key are mostly programs, and are folded away below.</p>
           <p class="admin-help admin-settings-unavailable" id="adminRecentUnavailable" style="display:none;">Visits of guests cannot be shown yet: apply <code>0133 member_visits</code> and <code>0134 guest_visits</code> on the "DB updates" tab.</p>
           <p class="admin-help admin-settings-unavailable" id="adminRecentOff" style="display:none;">Recording is switched off, so nothing new is noted ("Site options → General").</p>
           <div class="admin-toolbar" id="adminRecentWhom" role="group" aria-label="Whom to show" style="display:none;">
@@ -377,6 +394,11 @@
           </div>
           <div class="admin-recent" id="adminRecent"></div>
           <p class="empty-note admin-empty" id="adminRecentEmpty" style="display:none;">No visit has been recorded yet.</p>
+          <div class="admin-quiet" id="adminRecentQuiet" style="display:none;">
+            <button type="button" class="h-btn small" id="adminRecentQuietBtn" aria-expanded="false" aria-controls="adminRecentQuietList"></button>
+            <p class="admin-sub" id="adminRecentQuietNote" style="display:none;"></p>
+            <div class="admin-recent" id="adminRecentQuietList" style="display:none;"></div>
+          </div>
         </section>
         <section class="admin-section" id="adminNewMembersSection">
           <h2 class="play-kicker"><span class="hi hi-sprout" aria-hidden="true"></span>New members</h2>
@@ -1458,20 +1480,21 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20261231-101811"></script>
-<script src="/js/i18n/en.js?v=20261231-101811"></script>
-<script src="/js/common.js?v=20261231-101811"></script>
-<script src="/js/auth.js?v=20261231-101811"></script>
-<script src="/js/guest.js?v=20261231-101811"></script>
-<script src="/js/notifications.js?v=20261231-101811"></script>
-<script src="/js/push.js?v=20261231-101811"></script>
-<script src="/js/color-engine.js?v=20261231-101811"></script>
-<script src="/js/matching.js?v=20261231-101811"></script>
-<script src="/js/admin-fruits.js?v=20261231-101811"></script>
-<script src="/js/admin-db.js?v=20261231-101811"></script>
-<script src="/js/admin-cats.js?v=20261231-101811"></script>
-<script src="/js/admin-recent.js?v=20261231-101811"></script>
-<script src="/js/admin-deploys.js?v=20261231-101811"></script>
-<script src="/js/admin.js?v=20261231-101811"></script>
+<script src="/js/supabase-client.js?v=20261231-112606"></script>
+<script src="/js/i18n/en.js?v=20261231-112606"></script>
+<script src="/js/common.js?v=20261231-112606"></script>
+<script src="/js/auth.js?v=20261231-112606"></script>
+<script src="/js/guest.js?v=20261231-112606"></script>
+<script src="/js/notifications.js?v=20261231-112606"></script>
+<script src="/js/push.js?v=20261231-112606"></script>
+<script src="/js/color-engine.js?v=20261231-112606"></script>
+<script src="/js/matching.js?v=20261231-112606"></script>
+<script src="/js/admin-fruits.js?v=20261231-112606"></script>
+<script src="/js/admin-db.js?v=20261231-112606"></script>
+<script src="/js/admin-cats.js?v=20261231-112606"></script>
+<script src="/js/admin-recent.js?v=20261231-112606"></script>
+<script src="/js/admin-steps.js?v=20261231-112606"></script>
+<script src="/js/admin-deploys.js?v=20261231-112606"></script>
+<script src="/js/admin.js?v=20261231-112606"></script>
 </body>
 </html>
