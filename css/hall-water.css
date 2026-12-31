@@ -16,7 +16,9 @@
 .wtr.on{opacity:1;}
 .wtr b{font-weight:400;font-variant-numeric:tabular-nums;}
 /* What would be in the way, or is of no use meanwhile. The sound stays. */
-.hall.wtr-on :is(.hall-now,.hall-side:first-child,.hall-side:last-child > :not(#hallSound),.hall-acts,.hall-can,.hallg-can,.hallg-find,.hallg-chart,.hallg-purse,.hallf,.hallcam){visibility:hidden;}
+.hall.wtr-on :is(.hall-now,.hall-side:first-child,.hall-side:last-child > :not(#hallSound),.hall-acts,.hall-can,.hallg-can,.hallg-find,.hallg-chart,.hallg-purse,.hallg-arrow,.hallf,.hallcam,.hallct-face,.hallct-ask,.hall-stay){visibility:hidden;}
+/* Nothing to say, no slip of paper: mostly so during a round, and while the card with its end is there. */
+.hall .hall-hint:has(> span:empty){opacity:0;}
 .hall.wtr-on .hall-side > *{pointer-events:none;} .hall.wtr-on #hallSound{order:1;pointer-events:auto;}      /* (last in its row: the way out is beside it) */
 
 /* ---- time, and the way out ---- */

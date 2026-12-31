@@ -8,7 +8,7 @@
 //   ui.card(rules, who)  who: 'folk' (the first rules.folk of the village), 'members', or a list: [{ name, color }], keys of the people of the village
 //   ui.over(result, names, prize)      names: { id: { name, color } }, a Map of them, or the list of players update() gets
 //   ui.behind(angle, color)            angle: 0 the way the camera looks, π / 2 to my right, π behind me. color: whose, or left out
-//   ui.lobby({ …, me })                me: my own place in TEAM, if it is known: then it says which one I am
+//   ui.lobby({ …, me })                me: my own place in TEAM: then it says which one I am. Left out: whoever has opened it is the first
 //   ui.update(null)                    nothing is known yet: leaves everything as it is
 // 'me' is the id of the player I am.
 //
@@ -117,6 +117,7 @@
       flag(fire, 'aim', s.aim && shots > 0); flag(fire, 'rest', s.where !== 'garden');
       if (!shots && s.where !== 'hall') { if (!told.empty) { told.empty = true; tell(tr('waterEmpty')); } } else if (shots) told.empty = false;
       if (shots >= s.tank && s.where === 'hall') { if (!told.full) { told.full = true; tell(tr('waterFull')); } } else told.full = false;
+      if (s.where !== 'hall') told.here = false;
       // In front of a picture. What has just been filled, or brought, is read before that.
       const soak = s.where === 'hall' ? Math.min(1, s.soak || 0) : 0;
       if (now >= newsUntil) { if (soak > 0.02) { say('drop', '', tr('waterSoaking')); flag(news, 'soaks', true); news.classList.add('on'); news.wtrOn = true; } else if (news.wtrOn) quiet(); }
@@ -134,7 +135,7 @@
     }
     // (its sound, and those of the countdown: js/hall-water.js)
     function filled(work, added) {
-      if (!playing || !(added > 0)) return; const title = (work && work.title) || tr('hallUntitled'), by = (work && work.artistName) || tr('anonymous');
+      if (!playing || !(added > 0)) return; told.here = true; const title = (work && work.title) || tr('hallUntitled'), by = (work && work.artistName) || tr('anonymous');
       tidings('drop', tr('waterPlus', { n: added }), tr('waterFrom', { title }), by);
     }
     function catBrings(n) { tidings('cat', tr('waterPlus', { n }), tr('waterCatBrings')); }
@@ -161,7 +162,7 @@
     // The line at the lower edge (the hall's own), for whoever does not know what to do now.
     function hint() {
       if (!playing || !was) return null; const s = was, shots = s.shots || 0;
-      if (s.where === 'hall') return s.soak > 0.02 ? null : tr(shots >= s.tank ? 'waterFull' : 'waterStand');
+      if (s.where === 'hall') return s.soak > 0.02 ? null : tr(shots >= s.tank ? 'waterFull' : told.here ? 'waterMore' : 'waterStand');
       if (!shots) return tr('waterEmpty'); if (s.where === 'safe') return tr('waterSafe');
       return performance.now() - since < 9000 ? tr(keys ? 'waterHowKeys' : 'waterHow') : null;
     }
@@ -246,9 +247,9 @@
     function lobby(v) {
       const on = !!v && !playing; if (on) {
         invite(null);
-        const there = (v.players || []).map(p => (typeof p === 'object' && p ? p.i : p)).filter(i => i >= 0 && i < MOST), n = there.length;
+        const own = v.me != null ? v.me : v.mine ? 0 : -1, there = (v.players || []).map(p => (typeof p === 'object' && p ? p.i : p)).filter(i => i >= 0 && i < MOST), n = there.length;
         text(lobText, n < 2 ? tr('waterWaiting', { n: Math.max(0, Math.ceil(v.left)) }) : tr('waterSoon', { n: Math.max(0, Math.ceil(v.left)) }));
-        spots.forEach((li, i) => { const t = there[i], c = t == null ? '' : tr(`waterTeam${t}`); flag(li, 'in', t != null); flag(li, 'me', t != null && t === v.me); if (t != null && P) paint(li, P.TEAM[t]); text(li, t == null ? '' : t === v.me ? tr('waterMe') : c); });
+        spots.forEach((li, i) => { const t = there[i], c = t == null ? '' : tr(`waterTeam${t}`); flag(li, 'in', t != null); flag(li, 'me', t != null && t === own); if (t != null && P) paint(li, P.TEAM[t]); text(li, t == null ? '' : t === own ? tr('waterMe') : c); });
         if (lobNow.hidden === !!v.mine) lobNow.hidden = !v.mine; if (lobNow.disabled !== n < 2) lobNow.disabled = n < 2;
       }
       if (up(lob, on)) tell(lobText.textContent);

@@ -452,7 +452,7 @@ const T = {
   waterHow1: '쏘기', waterHow1Text: '큰 단추를 누르면 물감이 나가요. 맞히면 1점이에요', waterHow2: '채우기', waterHow2Text: '물감이 떨어지면 전시실 그림 앞에 서세요. 한 점에 {n}발씩 차요', waterHow3: '고양이의 도움', waterHow3Text: '뒤에서 오는 친구를 알려 주고, 물감도 물어다 줘요',
   waterKind: '물감은 끝나면 깨끗이 지워져요. 마음껏 놀아요!', waterKeys: '스페이스나 F 를 누르고 있으면 이어서 쏘아요',
   waterStop: '그만두기', waterStopSure: '정말 그만둘까요?', waterFire: '물감 쏘기', waterMe: '나', waterGo: '시작!', waterLast: '10초 남았어요',
-  waterHow: '가까이 가서 큰 단추를 눌러 보세요', waterHowKeys: '가까이 가서 스페이스나 F 를 눌러 보세요', waterEmpty: '전시실로 가서 그림 앞에 서면 채워져요', waterSafe: '여기는 쉬는 자리예요. 잔디로 나가면 다시 시작해요', waterStand: '그림 앞에 서면 물감이 채워져요', waterFull: '가득 찼어요! 정원으로 나가요', waterSoaking: '그림의 색을 담고 있어요',
+  waterHow: '가까이 가서 큰 단추를 눌러 보세요', waterHowKeys: '가까이 가서 스페이스나 F 를 눌러 보세요', waterEmpty: '전시실로 가서 그림 앞에 서면 채워져요', waterSafe: '여기는 쉬는 자리예요. 잔디로 나가면 다시 시작해요', waterStand: '그림 앞에 서면 물감이 채워져요', waterMore: '다른 그림 앞에서 더 채울 수 있어요', waterFull: '가득 찼어요! 정원으로 나가요', waterSoaking: '그림의 색을 담고 있어요',
   waterPlus: '+{n}발', waterFrom: '〈{title}〉', waterCatBrings: '고양이가 물감을 물어 왔어요',
   waterEnd: '신나게 놀았어요!', waterEndMine: '이번 판은 내가 1등이에요!', waterEndTogether: '이번 판은 함께 1등이에요!', waterPlace: '{n}등', waterHit: '번 맞힘', waterHits: '번 맞힘', waterBest: '한 번도 안 맞고 {n}번 이어서 맞혔어요', waterWorks: '내가 색을 빌린 그림', waterAgain: '한 판 더',
   waterWhom: '누구와 놀까요?', waterWith_members: '회원과 겨루기', waterWith_membersText: '정원에 있는 분들과 함께해요. 끝까지 있으면 그림열매를 받아요', waterWith_folk: '주민과 연습', waterWith_folkText: '마을 주민들과 언제든 편하게 놀아요',
