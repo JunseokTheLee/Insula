@@ -19,6 +19,7 @@
 //                        (as fast as the doll claps) 'wow' 'tender' 'sleepy' 'rumble' (a hungry belly) 'hey'
 //                        and the garden's: 'gardenFull' (as much paint as I can carry) anywhere, only out
 //                        there 'pour' (3 s of it), 'sprout', 'bloom', 'found' (my own plant), 'bird', 'shopBell'
+//                        and in a water fight (js/hall-water.js): 'squirt', 'splat', 'plop', 'dry', 'filled', 'point', 'tick', 'horn'
 //                        and while I dance (js/hall-dance.js): 'danceOne', 'danceTwo', the beat, softer than the music
 //                        and in an atelier: 'shutter', a polaroid being taken and rolling out (1.7 s)
 //   sound.rest(on)       silence for a while, whatever the visitor has chosen: a mini game with sounds of its own
@@ -471,6 +472,17 @@
 
     // A jump: a round little "tong" as the feet leave the floor, and hardly a sound when they are back.
     leap: { seconds: 0.95, room: 0.16, variants: 2, gap: 0.12, loose: 0.05, draw(s, v) { s.ring(0.06, v ? A5 / 2 : F5 / 2, 0.20, 0.085, { of: HUM, rise: 0.004, bend: 7, slide: 0.09 }); s.ring(0.06, v ? A5 : F5, 0.045, 0.05, { of: TINE, rise: 0.003, bend: 4, slide: 0.07 }); s.ring(0.60, 240, 0.07, 0.028, { of: WOOD, rise: 0.003 }); s.breath(0.60, 0.05, 300, 1500, 0.035, 0.2); } },
+
+    // The water fight (js/hall-water.js): toys, every one of them. A squirt, a wet slap, a drop into the grass, a dry click;
+    // a pistol that is full again, a point for me, the seconds before it begins, and the little tin horn at both ends.
+    squirt: { seconds: 0.42, room: 0.1, variants: 3, gap: 0.05, loose: 0.06, draw(s, v) { s.breath(0, 0.15, 1300, 6200, 0.13, 0.12); s.ring(0, [880, 990, 800][v], 0.075, 0.038, { of: DROP, rise: 0.003, bend: 9, slide: 0.06 }); for (let i = 0; i < 3; i++) s.ring(0.1 + i * 0.05 + s.rnd() * 0.02, 900 + 700 * s.rnd(), 0.03, 0.02, { of: DROP, rise: 0.003, bend: -7, slide: 0.02 }); } },
+    splat: { seconds: 0.75, room: 0.18, variants: 3, gap: 0.05, loose: 0.06, draw(s, v) { s.breath(0, 0.10, 260, 2300, 0.20, 0.06); s.ring(0, [196, 220, 175][v], 0.21, 0.055, { of: HUM, rise: 0.003, bend: -8, slide: 0.05 }); for (let i = 0; i < 5; i++) s.ring(0.07 + i * 0.06 + s.rnd() * 0.04, 560 + 900 * s.rnd(), 0.055 - i * 0.007, 0.022, { of: DROP, rise: 0.003, bend: -6, slide: 0.022 }); } },
+    plop: { seconds: 0.4, room: 0.12, variants: 2, gap: 0.05, loose: 0.08, draw(s, v) { s.breath(0, 0.06, 300, 1700, 0.05, 0.1); s.ring(0.01, v ? 430 : 510, 0.075, 0.034, { of: DROP, rise: 0.003, bend: -9, slide: 0.026 }); } },
+    dry: { seconds: 0.3, room: 0.08, gap: 0.2, draw(s) { s.ring(0, 720, 0.06, 0.016, { of: WOOD, rise: 0.002 }); s.ring(0.09, 610, 0.05, 0.016, { of: WOOD, rise: 0.002 }); s.breath(0.02, 0.09, 1600, 5000, 0.02, 0.3); } },
+    filled: { seconds: 1.2, room: 0.25, gap: 0.2, draw(s) { [[0, 392], [0.09, 494], [0.18, 622], [0.27, 784]].forEach(([t, f], i) => s.ring(t, f, 0.09 + i * 0.01, 0.045, { of: DROP, rise: 0.004, bend: 5, slide: 0.03 })); s.ring(0.4, C6, 0.10, 0.18, { of: TINE }); } },
+    point: { seconds: 0.8, room: 0.25, gap: 0.05, draw(s) { s.ring(0, C6, 0.10, 0.09, { of: TINE }); s.ring(0.075, F6, 0.11, 0.16, { of: TINE }); } },
+    tick: { seconds: 0.4, room: 0.15, gap: 0.2, draw(s) { s.ring(0, F5, 0.13, 0.05, { of: WOOD, rise: 0.002 }); s.ring(0, F5, 0.05, 0.08, { of: TINE }); } },
+    horn: { seconds: 1.3, room: 0.3, gap: 0.5, draw(s) { [[0, F5, 0.09], [0.13, A5, 0.09], [0.26, C6, 0.26]].forEach(([t, f, l]) => { s.ring(t, f, 0.12, l, { of: HUM, rise: 0.014 }); s.ring(t, f * 1.006, 0.05, l, { of: HUM, rise: 0.02 }); }); } },
 
     // The garden. Paint out of a watering can: a soft stream that swells and ebbs,
     // and drops that go "plip", more of them once the can is well tipped.
