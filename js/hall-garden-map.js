@@ -5,10 +5,11 @@
 // and drawings). Used by js/hall-garden.js only. Styles: css/hall-garden.css
 // (.hallg-map …), on top of the menu's sheet (.hallp, css/hall-panels.css).
 //
-// Hall.gardenMap.create({ root, mount, sound, settings, onGo, onTour, lotsOf, onBox }) -> map
+// Hall.gardenMap.create({ root, mount, sound, settings, onGo, onTour, lotsOf, onBox, onShop }) -> map
 //        onGo(plant)   "take me there": the map is closed already
 //        onTour()      "one after the other": so it is then, too
 //        lotsOf(zone)  -> Promise of the lots of a village [{ lot, state, person }] (Hall.gardenData.zone), for its map
+//        onShop(kind)  one of the two shops by the sea has been pressed (js/hall-shops.js): the map is closed already
 //        onBox()       the box of potted plants is to be opened (js/hall-garden-pots.js): the map is closed already. The button is there while
 //                      open() is told how many are in it: potted, a number
 //   map.open({ plants, zone, zones, villages, home, me, tour })      villages: how many there are, home { village, lot } or null: my lot
@@ -43,6 +44,7 @@
   const P = H.gardenPlan, { make, icon, button } = H.ui, { clamp, rng } = H.util, { words, draw } = H.gardenUi, { svg, LINE, emblem } = draw;
   const FADE = 220;                                       // as in css/hall-panels.css (.hallp)
   const SIZE = 44, GAP = SIZE + 3;                        // px: a sticker, and from the middle of one to the next
+  const SHOP = 44;                                        // px: the button of a shop by the sea
   const FAR = 96;                                         // px a sticker may stand from where its plant is
   const ACROSS = P.W + 3.6, DOWN = P.D + 6.4, MIDDLE = 0.25;      // metres the map shows: a little sea above, the hall's front below
   H.gardenMap = { create, spread };
@@ -91,7 +93,11 @@
     const half = 7.7, front = Z + 0.1;      // the hall's white front with its three arches
     // The little workshop: its striped awning from above.
     const shop = plan.shop ? `<g transform="translate(${plan.shop.x} ${plan.shop.z}) rotate(${n2(-plan.shop.turn * 180 / Math.PI)})">${rect(-1.25, -0.9, 2.5, 1.8, 'rx=".3" fill="#fffdf7" stroke="#b98c5e" stroke-width=".17"')}<path d="M-.75 -.8V.8M0 -.8V.8M.75 -.8V.8" stroke="#ffb9a4" stroke-width=".36"/></g>` : '';
-    const things = shop + plan.pots.map(k => (k.kind === 'house' ? HOUSE(k) : k.kind === 'xmas' ? TREE : k.kind === 'bed' ? `<circle cx="${k.x}" cy="${k.z}" r="1" fill="#a9c45a" stroke="#8fab43" stroke-width=".16"/>${[[-0.4, -0.3, '#ffd6d3'], [0.42, -0.22, '#ffd97a'], [0, 0.42, '#fffdf7']].map(([x, z, c]) => `<circle cx="${n2(k.x + x)}" cy="${n2(k.z + z)}" r=".26" fill="${c}"/>`).join('')}`
+    // The two shops by the sea, the same way, and the ways that lead to them: over the lawn, under all that stands on it.
+    const trade = plan.shops || [], ways = trade.length ? P.SEASIDE.PATHS.map(l => way(P.curve(l))) : [], lane = (color, wide, more) => `<g fill="none" stroke="${color}" stroke-width="${n2(wide)}" stroke-linecap="round">${ways.map(d => `<path d="${d}"/>`).join('')}</g><g fill="${color}">${[...P.SEASIDE.ROUNDS, P.ROUNDS[1]].map(r => `<circle cx="${r.x}" cy="${r.z}" r="${n2(r.r + more)}"/>`).join('')}</g>`;
+    const wares = trade.map(q => `<g transform="translate(${q.x} ${q.z}) rotate(${n2(-q.turn * 180 / Math.PI)})">${rect(-q.w / 2, -q.d / 2, q.w, q.d, 'rx=".3" fill="#fffdf7" stroke="#b98c5e" stroke-width=".17"')}<path d="M-.86 ${n2(-q.d / 2 + 0.12)}V${n2(q.d / 2 - 0.12)}M0 ${n2(-q.d / 2 + 0.12)}V${n2(q.d / 2 - 0.12)}M.86 ${n2(-q.d / 2 + 0.12)}V${n2(q.d / 2 - 0.12)}" stroke="${q.kind === 'goods' ? '#ffa793' : '#93d9b9'}" stroke-width=".42"/></g>`).join('');
+    const seaside = trade.length ? lane('#e3c591', P.WIDE + 0.34, 0.17) + lane('#fbeacb', P.WIDE, 0) + `<g fill="none" stroke="#e8cfa8" stroke-width=".13" stroke-dasharray=".5 .42" stroke-linecap="round"><path d="${way(P.curve(P.PATHS[1]))}"/>${ways.map(d => `<path d="${d}"/>`).join('')}</g>` : '';
+    const things = seaside + shop + wares + plan.pots.map(k => (k.kind === 'house' ? HOUSE(k) : k.kind === 'xmas' ? TREE : k.kind === 'bed' ? `<circle cx="${k.x}" cy="${k.z}" r="1" fill="#a9c45a" stroke="#8fab43" stroke-width=".16"/>${[[-0.4, -0.3, '#ffd6d3'], [0.42, -0.22, '#ffd97a'], [0, 0.42, '#fffdf7']].map(([x, z, c]) => `<circle cx="${n2(k.x + x)}" cy="${n2(k.z + z)}" r=".26" fill="${c}"/>`).join('')}`
       : `<circle cx="${k.x}" cy="${k.z}" r="${n2(k.r + 0.06)}" fill="${k.kind === 'tub' ? '#a9c45a' : '#c2ab90'}" stroke="${k.kind === 'tub' ? '#8fab43' : '#a1876b'}" stroke-width=".13"/>`)).join('');
     const benches = plan.benches.map(b => { const wide = b.block.w + 0.1, deep = b.block.d + 0.25, along = wide > deep; return `<g transform="translate(${b.x} ${b.z})">${rect(-wide / 2 - (along ? 0 : 0.12), -deep / 2 - (along ? 0.12 : 0), wide + (along ? 0 : 0.24), deep + (along ? 0.24 : 0), 'rx=".24" fill="#d39a5f" stroke="#8a6040" stroke-width=".17"')}<path d="${along ? `M${n2(-wide / 2 + 0.3)} 0H${n2(wide / 2 - 0.3)}` : `M0 ${n2(-deep / 2 + 0.3)}V${n2(deep / 2 - 0.3)}`}" stroke="#f0c998" stroke-width=".17"/></g>`; }).join('');
     const pads = plan.pads.map(k => `<circle cx="${k.x}" cy="${k.z}" r="1.12" fill="#e4d9f6" stroke="#bfade1" stroke-width=".2"/>`).join('');
@@ -163,7 +169,7 @@
   }
 
   // ================= on the screen =================
-  function create({ root, mount = null, sound = null, settings = {}, onGo, onTour, lotsOf = null, onFruits = null, onCat = null, onBox = null }) {
+  function create({ root, mount = null, sound = null, settings = {}, onGo, onTour, lotsOf = null, onFruits = null, onCat = null, onBox = null, onShop = null }) {
     // How many fruits hang on it (js/hall-garden-fruits.js). onFruits: pick all there are in the zone where I am.
     const ripe = p => (onFruits && H.fruits.of(p.id) || { n: 0 }).n, tend = settings.gardenTendEnabled === true;
     const about = p => (ripe(p) ? tr('gardenFruitHangs', { n: ripe(p) }) : tend && grown(p) ? tr('gardenMapGrownTend') : line(p));
@@ -207,11 +213,11 @@
       const home = v ? (lots(zone).find(l => l.state === 'mine') || (open.home && open.home.village === v ? open.home : { lot: 0 })).lot : 0, oak = zone === 1 && P.LANE && H.atelierRoom && (settings.atelierEnabled === true || H.mockAtelier) ? P.LANE.mine : null, word = n => (v || villageNo(n) ? titleOf(n) : tr('gardenMapZone', { n }));
       const signs = [...(gates.next ? [[word(v ? (v > 1 ? zone - 1 : 1) : zone + 1), 15.9, P.GATES.next.z]] : []), ...(gates.back ? [[word(v ? zone + 1 : zone > 1 ? zone - 1 : V.zone(1)), -15.9, P.GATES.back.z]] : [])];
       title.textContent = v ? tr('lotMap') : tr('gardenMap'); if (v) meet(zone);
-      let laid = null;
+      const trade = (onShop && plan && plan.shops) || []; let laid = null;
       for (let k = 1; ; k *= 1.15) {
         scale = Math.min(vw / ACROSS, vh / DOWN) * k; wide = Math.max(vw, Math.floor(ACROSS * scale)); tall = Math.max(vh, Math.floor(DOWN * scale));
         if (k < 5 && all.length * GAP * GAP * 0.87 > wide * tall) continue;       // they cannot all find a place, however they move
-        const still = signs.map(([, x, z]) => ({ ...px({ x, z }), r: 17 })); if (zone === open.zone) still.push({ ...px(open.me), r: 17 });
+        const still = signs.map(([, x, z]) => ({ ...px({ x, z }), r: 17 })); if (zone === open.zone) still.push({ ...px(open.me), r: 17 }); for (const q of trade) { const at = px(q); still.push({ ...at, r: SHOP / 2 }, ...[-20, 0, 20].map(x => ({ x: at.x + x, y: at.y + 28, r: 9 }))); }       // (with its name)
         laid = spread([...(v && home ? before(mine.length, home) : mine.map(p => px(spot(p)))), ...friends(zone).map(px)], still, wide, tall); if (laid.fits || k > 5) break;
       }
       field.style.width = `${wide}px`; field.style.height = `${tall}px`; view.classList.toggle('larger', wide > vw || tall > vh);
@@ -231,7 +237,12 @@
         b.dataset.id = p.id; b.append(pic(p), icon(p.cat ? 'heart' : ripe(p) ? 'fruit' : grown(p) ? 'sparkle' : 'drop')); b.lastChild.classList.add('hallg-mark'); const q = laid.at[i]; b.style.left = `${n2(q.x - SIZE / 2)}px`; b.style.top = `${n2(q.y - SIZE / 2)}px`; me.before(b);
         return { p, ...q, b };
       });
-      me.classList.toggle('on', zone === open.zone); where(open.me);
+      // The two shops: a button each, and its name below it.
+      for (const q of trade) {
+        const name = H.shopsPlan.say(q.name), b = button({ cls: `hallg-shop ${q.kind}`, label: tr('shopsMapGo', { name }) }, () => { pop(); close(); onShop(q.kind); }), at = px(q); b.append(icon(q.kind === 'goods' ? 'shop' : 'shop-mint')); b.style.left = `${n2(at.x - SHOP / 2)}px`; b.style.top = `${n2(at.y - SHOP / 2)}px`; me.before(b);
+        put(base, make('span', '', name), { x: q.x, z: q.z + 26 / scale }, 'hallg-word');
+      }
+      if (trade.length) inSight(base); me.classList.toggle('on', zone === open.zone); where(open.me);
       if (picked && !spots.some(s => s.p.id === picked.id)) picked = null; mark();
       const again = held && spots.find(s => String(s.p.id) === held); if (again) again.b.focus({ preventScroll: true }); else if (held) el.focus({ preventScroll: true });
       // Larger than the window: first the part where I am, or the plant that is picked, or the first of them.

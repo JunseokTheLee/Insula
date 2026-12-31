@@ -700,6 +700,8 @@ const T = {
   userUnblockedToast: 'User unblocked.',
   couldNotUpdateBlockUser: 'Could not update block. Try again.',
   blockedUsersTitle: 'Blocked users',
+  shopsEnter: 'Step in', shopsEnterLabel: 'Step into {name}', shopsMenuBasket: '{name}, {n} in the basket', shopsMapGo: '{name}, take me there', shopsNoYard: 'A yard comes with a house in the ateliers’ village. Pick a free lot you like',
+  shopsJoin: 'Buy or sell by the sea?', shopsJoinText: 'Sign in, and picture fruits buy whatever you like here, and what you have can become fruits again. You can look around and try things on right now.',
   // shops: A (js/hall-shops-plan.js), above this line only
 
   // ----

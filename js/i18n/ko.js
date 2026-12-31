@@ -695,6 +695,8 @@ const T = {
   userUnblockedToast: '차단을 해제했습니다.',
   couldNotUpdateBlockUser: '차단 상태를 변경할 수 없습니다. 다시 시도해주세요.',
   blockedUsersTitle: '차단한 사용자',
+  shopsEnter: '들어가기', shopsEnterLabel: '{name} 들어가기', shopsMenuBasket: '{name}, 장바구니에 {n}개', shopsMapGo: '{name}, 여기로 가기', shopsNoYard: '마당은 아뜰리에 마을에 집을 지으면 생겨요. 마음에 드는 빈터를 골라 보세요',
+  shopsJoin: '바닷가 상점에서 사고팔까요?', shopsJoinText: '로그인하면 그림열매로 마음에 드는 것을 사고, 가진 것을 열매로 바꿀 수 있어요. 구경하고 입어 보는 것은 지금도 할 수 있어요.',
   // shops: A (js/hall-shops-plan.js), above this line only
 
   // ----

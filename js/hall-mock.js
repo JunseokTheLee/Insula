@@ -241,7 +241,7 @@
     // ---- presents ----
     settings.hallGiftEnabled = !params.has('nogift');
     const theirs = new Map(), unseen = params.has('present') ? [{ key: 'donut', by: 'room', from: 'bot-0' }, { key: 'crown', by: 'near', from: 'bot-1' }].filter(p => window.hallItem(p.key)) : [];
-    const wearable = k => !['snack', 'cat'].includes(window.hallItem(k).slot), receive = (key, by, from = null, n = 1) => { if (!window.hallItem(key) && window.atelierItem && window.atelierItem(key)) { if (H.mockGoods && settings.giftFurniture && H.mockGoods(key)) unseen.push({ key, furniture: true, by, from }); return; } if (key === 'fruit') { unseen.push({ key, n, by, from }); if (H.mockFruit) H.mockFruit({ add: n }); return; } items.set(key, wearable(key) ? 1 : (items.get(key) || 0) + 1); if (H.mockGiven) H.mockGiven(key); unseen.push({ key, by, from }); };
+    const wearable = k => !['snack', 'cat'].includes(window.hallItem(k).slot), receive = (key, by, from = null, n = 1) => { if (!window.hallItem(key) && window.atelierItem && window.atelierItem(key)) { if (H.mockGoods && settings.giftFurniture && H.mockGoods(key)) unseen.push({ key, furniture: true, by, from }); return; } if (key === 'fruit') { unseen.push({ key, n, by, from }); if (H.mockFruit) H.mockFruit({ add: n }); return; } items.set(key, wearable(key) ? 1 : (items.get(key) || 0) + 1); if (H.mockHandedOn) H.mockHandedOn(key); unseen.push({ key, by, from }); };
     for (const p of unseen.splice(0)) receive(p.key, p.by, p.from);
     if (params.get('present') === 'atelier') unseen.splice(0, unseen.length, { key: 'donut', by: 'atelier', from: 'bot-0' }, { key: 'fruit', n: 3, by: 'atelier', from: 'bot-1' });
     if (params.get('present') === 'furniture') { unseen.splice(0); receive('sofa_cream', 'room', 'bot-0'); receive('chair_wood', 'near', 'bot-1'); }
@@ -465,7 +465,7 @@
     const given = new Map(), tickets = new Map(); let sold = params.has('soldout') ? num('shopSellDaily') : 0, losing = params.has('shoplost') ? 2 : 0;
     function gifts(key) { const have = items.get(key) || 0, g = given.get(key); if (!g) return 0; if (have < g.all) g.n = Math.max(0, g.n - (g.all - have)); g.all = have; return g.n; }
     if (params.has('gifted')) { let turn = 0; for (const [key, n] of items) if (key !== 'sprout') { const half = n > 1 ? Math.ceil(n / 2) : turn++ % 2; if (half) given.set(key, { n: half, all: n }); } }
-    H.mockGiven = key => { const all = items.get(key) || 0, was = given.get(key) || { n: 0, all: 0 }; given.set(key, { n: Math.min(all, Math.max(0, was.n - Math.max(0, was.all - all + 1)) + 1), all }); };
+    H.mockHandedOn = key => { const all = items.get(key) || 0, was = given.get(key) || { n: 0, all: 0 }; given.set(key, { n: Math.min(all, Math.max(0, was.n - Math.max(0, was.all - all + 1)) + 1), all }); };
     const purse = () => (H.fruits && H.fruits.have != null ? H.fruits.have : H.mockFruit ? H.mockFruit({}) : 0), left = () => Math.max(0, num('shopSellDaily') - sold), pay = n => { const now = purse() + n; if (H.mockFruit) H.mockFruit({ add: now - H.mockFruit({}) }); return now; };
     function trade({ p_key: key, p_ticket: ticket }, sells) {
       const i = window.hallItem(key), g = good(i), have = items.get(key) || 0, before = tickets.get(ticket); let fruits = purse(), got = 0, reason = null;
