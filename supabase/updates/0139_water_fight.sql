@@ -15,10 +15,13 @@
 -- A ROUND   water_rounds, one row each; water_players, who is in it. First it gathers
 -- (20 s, js: LOBBY), then it is begun, then everybody tells what they have counted, then
 -- it is settled. THERE IS ONE AT A TIME in the garden. One that was not begun is void a
--- minute after it was opened; one nobody has told anything of, a minute after its end.
+-- minute after it was opened, after half a minute when there is only one in it (a page that
+-- has died says no goodbye), at once with nobody; one nobody has told anything of, a minute
+-- after its end.
 --
 -- WHAT THE FUNCTIONS ANSWER   (js/hall-water-data.js asks them)
---   water_open()          → a lobby. Pressed twice, or asked again because the answer was lost: the same one
+--   water_open()          → a lobby. Pressed twice, or asked again because the answer was lost: the same one,
+--      but a new one when its time is over and nobody has come
 --   water_join(round)     → a lobby. The same
 --      lobby: { ok, reason, round, i, mine, players: [{ id, i }], left, seats, seconds }
 --      reason 'off' | 'signin' (signing up is not finished) | 'busy' (with left: about so many seconds
@@ -334,7 +337,11 @@ set search_path = public
 as $fn$
 begin
   perform pg_advisory_xact_lock(hashtext('water'));
-  delete from public.water_rounds r where r.began_at is null and r.opened_at <= now() - interval '1 minute';
+  delete from public.water_rounds r
+   where r.began_at is null
+     and (r.opened_at <= now() - interval '1 minute'
+          or (select count(*) from public.water_players p where p.round_id = r.id)
+             < case when r.opened_at <= now() - interval '30 seconds' then 2 else 1 end);
   delete from public.water_rounds r where r.opened_at < now() - interval '70 days';
   perform public.water_settle(r.id) from public.water_rounds r where r.began_at is not null and r.settled_at is null;
 end;
@@ -357,6 +364,10 @@ begin
     return jsonb_build_object('ok', false, 'reason', v_no);
   end if;
   perform public.water_turn();
+  -- (Mine, its time over, and nobody has come: my page had died in it. It would be over the moment I am back.)
+  delete from public.water_rounds r
+   where r.began_at is null and r.opened_by = v_uid and r.opened_at <= now() - interval '19 seconds'
+     and not exists (select 1 from public.water_players p where p.round_id = r.id and p.user_id <> v_uid);
   select * into v_round from public.water_rounds r where r.settled_at is null order by r.opened_at desc limit 1;
   if v_round.id is not null then
     if v_round.began_at is null and v_round.opened_by = v_uid then
