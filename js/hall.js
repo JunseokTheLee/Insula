@@ -355,7 +355,7 @@
       over: () => [closet, panels, join, garden, pads, parcel, atelier, village, life, walks, activity, book, spot, talk, workshop, shops, water].some(p => p.isOpen),
       sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || params.has('letters') || /^(atelier|village)/.test(params.get('room') || ''))),
       fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : soakFor > 0 ? clamp(soakFor / lookFor(), 0, 1) : 0),
-      near: () => (!can.pet.hidden || life.strokes ? 'cat' : beside && !can.snack.hidden && !actors.me.seat ? 'share' : '') });
+      near: () => (water.asks || water.on ? '' : !can.pet.hidden || life.strokes ? 'cat' : beside && !can.snack.hidden && !actors.me.seat ? 'share' : '') });
     if (H.first) first = H.first.create({ world, actors, settings, stage: root, reduced, say, guest, blank, room: () => room, toArt: walkToArt, ...(guide.waits && { waits: () => guide.waits() }), stop: () => { bound = null; actors.stop(); },
       sure: () => known, errand: () => returned || ['artwork', 'closet', 'letters', 'room'].some(k => params.has(k)), over: () => anyOpen() || arranging() || !$('hallAsk').hidden || !!document.querySelector('.modal-overlay.open'),
       busy: () => moving || !root.classList.contains('ready') || root.classList.contains('failed') || document.hidden, story: () => guide.on, learning: () => !!guide.state && /^(do|good|leave)$/.test(guide.state.phase),

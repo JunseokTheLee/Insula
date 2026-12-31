@@ -230,7 +230,7 @@
     let fresh = false; function news() { if (told !== actors.selfId) fresh = true; }
     function speak() {
       if (![...games.values()].some(g => g.two.some(m => m.mine))) { fresh = false; return; }          // (over before it could be said)
-      const who = h.member() && actors.selfId; if (!who || !h.quiet() || h.anyOpen() || document.hidden) return; fresh = false; told = who; let l = []; try { l = JSON.parse(localStorage.getItem(TOLD)); } catch (e) { /* private mode */ } if (!Array.isArray(l)) l = []; if (l.includes(who)) return;
+      const who = h.member() && actors.selfId; if (!who || !h.quiet() || h.anyOpen() || h.arranging() || document.hidden) return; fresh = false; told = who; let l = []; try { l = JSON.parse(localStorage.getItem(TOLD)); } catch (e) { /* private mode */ } if (!Array.isArray(l)) l = []; if (l.includes(who)) return;
       try { localStorage.setItem(TOLD, JSON.stringify([...l, who].slice(-20))); } catch (e) { /* once a visit, then */ } say(tr('catPalsNow', { name: h.life().called }), 6);
     }
 
