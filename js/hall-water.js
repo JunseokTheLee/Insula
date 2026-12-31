@@ -26,7 +26,7 @@
     if (H.mock) { const s = Number(asked.get('water')), n = Number(asked.get('waterfolk')); if (s >= 10) rules.seconds = Math.min(300, s); if (n >= 1) rules.folk = Math.min(3, n); }
     const inside = () => !!room && (room.kind === 'main' || room.kind === 'artist'), outdoors = () => !!room && room.kind === 'garden' && !room.village && G.zoneOf(room.id) === P.BASKET.zone;
     const same = room => !!room && (room.kind === 'main' || room.kind === 'artist' || (room.kind === 'garden' && !room.village));       // where a round can go
-    let room = null, round = null, last = 0, calm = 0, fireOn = false, turn = 0;
+    let room = null, round = null, last = 0, calm = 0, fireOn = false, turn = 0, held = null;
     // round: { kind: 'folk' | 'members', game, names, seen: a view of the game with all the events of one picture, soak, art, over }
 
     const show = H.waterShow.create({ THREE, world, actors, settings, reduced });
@@ -35,7 +35,7 @@
     const aide = rules.cat && H.waterCat && H.waterCat.create ? H.waterCat.create({ ...h, play: { give: (n, colors) => { if (round) { const got = round.game.give(n, colors); if (got) { ui.cat(got); play('filled'); } return got; } return 0; }, warn: id => warn(id), told: n => ui.cat(n) } }) : null;
     // Members against one another (js/hall-water-net.js); null: practice is all there is.
     const line = P.members(settings) && H.waterNet && H.waterNet.create && H.waterData ? H.waterNet.create({ settings, me: () => (h.member() ? actors.selfId : null), garden: h.net, data: H.waterData, server: H.mock && H.mockServer ? H.mockServer() : undefined,
-      on: { lobby: showLobby, begin: beginMembers, message: (id, msg) => { if (round && round.kind === 'members') round.game.heard(id, msg); }, gone: id => { if (round && round.kind === 'members') round.game.gone(id); }, lost: () => { if (round && round.kind === 'members' && !round.over) { say(tr('waterLost'), 6); drop(); } } } }) : null;
+      on: { lobby: showLobby, begin: beginMembers, message: (id, msg) => { if (round && round.kind === 'members') round.game.heard(id, msg); }, gone: id => { if (round && round.kind === 'members') round.game.gone(id); }, lost: () => { held = null; if (round && round.kind === 'members' && !round.over) { say(tr('waterLost'), 6); drop(); } } } }) : null;
     const canMeet = () => !!line && H.waterData.ready !== false && h.member();
     function play(name, gain, later) { try { sound.play(name, gain, null, later); } catch (e) { /* an older sound file does not have it */ } }
 
@@ -46,7 +46,7 @@
     function offer(left) { shown = left > 0 && wants(); return ui.offer(shown) ? 1 : shown ? 1 : 0; }
     let asking = false;
     async function start() {
-      if (round || asking || h.moving() || h.anyOpen() || !outdoors()) return; asking = true; const mark = turn;
+      if (round || asking || h.moving() || h.anyOpen() || !outdoors() || (line && line.lobby)) return; asking = true; const mark = turn;
       try {
         let how = 'folk'; h.cover();
         if (canMeet()) { how = await ui.pick(); if (!how || mark !== turn) return; }
@@ -65,7 +65,8 @@
     }
     async function begin(kind, players, names, late, seconds) {
       if (round) return; const mark = ++turn, one = round = { kind, game: null, names, events: [], seen: null, soak: 0, art: null, over: false, players, rules: seconds > 0 ? { ...rules, seconds } : rules };
-      h.putAway(); actors.brisk = true; h.folkBack(); fireOn = false; ui.invite(null); if (line && kind === 'folk') ui.lobby(null);
+      h.putAway(); actors.brisk = true; h.folkBack(); fireOn = false; ui.invite(null);
+      if (line && kind === 'folk') { line.leave(); ui.lobby(null); }                   // (on my way into one with members: they would count on me)
       const land = H.gardenLand.catLand(P.BASKET.zone);
       // The village's people are made one after another before anything is counted. Among members the others do not wait.
       const made = show.begin(players); if (kind === 'folk') { await made; if (mark !== turn || round !== one) return; }
@@ -86,7 +87,9 @@
       if (round) return; ui.lobby(lobby ? { left: lobby.left, players: lobby.players.map(p => p.i), mine: lobby.mine, me: seat(lobby) } : null);
       if (!lobby && why === 'alone') say(tr('waterAlone'), 7);
     }
-    function beginMembers({ players, late = 0, seconds }) {
+    function beginMembers(a) {
+      if (!room) { held = { a, at: performance.now() }; return; }                      // (between two rooms: as soon as I am in the next one)
+      const { players, late = 0, seconds } = a;
       const mineId = actors.selfId, me1 = players.find(p => p.id === mineId); ui.lobby(null); if (!me1 || round || !same(room)) { if (line) line.leave(); return; }
       if (h.anyOpen()) h.closeAll();
       const name = i => tr('waterTeam' + i), names = new Map([['me', { name: tr('waterMe'), color: P.TEAM[me1.i] }]]), list = [{ id: 'me', i: me1.i, folk: false, color: P.TEAM[me1.i] }];
@@ -134,7 +137,7 @@
         else if (e.type === 'hit') { if (outdoors()) play('splat', e.by === 'me' || e.on === 'me' ? 1 : 0.6 * loud(e.x, e.z)); if (e.on === 'me') ui.hit(e.color); else if (e.by === 'me') play('point', 1, 0.05); }
         else if (e.type === 'miss') { if (outdoors()) play('plop', 0.6 * loud(e.x, e.z)); }
         else if (e.type === 'last') play('tick', 1);
-        else if (e.type === 'over') over(g);
+        else if (e.type === 'over') over().catch(failed);
       }
     }
     async function over() {
@@ -147,16 +150,22 @@
       if (next !== 'again') return; await new Promise(ok => setTimeout(ok, 80)); if (round || h.moving()) return;
       if (kind === 'folk' && same(room)) practice().catch(e => { console.error('hall water error:', e); drop(); }); else if (outdoors() && canMeet()) open();
     }
-    function quit() { round = null; turn++; fireOn = false; actors.brisk = false; actors.pace = 1; h.folkBack(); }
+    function quit() { round = null; turn++; fireOn = false; actors.brisk = false; actors.pace = 1; h.stage.classList.remove('water-in'); h.folkBack(); }
     // I have had enough: everybody else goes on without me.
     function stop() { if (!(round && round.kind === 'folk')) bye(); if (!round) { ui.lobby(null); return; } drop(); say(tr('waterStopped'), 4); }
     function drop() {
-      bye(); ui.lobby(null); ui.invite(null); if (!round) { turn++; return; }
+      held = null; bye(); ui.lobby(null); ui.invite(null); if (!round) { turn++; return; }
       const open = ui.isOpen; if (aide) aide.end(); show.end(null); ui.play(false); if (open) { ui.close(); h.uncover(); } quit();
     }
 
+    // Something of it does not work: the round is given up, the hall goes on.
+    let bad = 0;
+    function failed(e) { if (bad++ < 5) console.error('hall water error:', e); try { drop(); } catch (e2) { if (bad < 6) console.error('hall water error:', e2); quit(); } }
+
     // ==================== every picture ====================
-    function update(now) {
+    function update(now) { try { live(now); } catch (e) { failed(e); } }
+    function live(now) {
+      if (held && room && !h.moving()) { const { a, at } = held; held = null; beginMembers({ ...a, late: (a.late || 0) + (now - at) / 1000 }); }
       const gap = Math.max(0, (now - last) / 1000); last = now; const r = round;
       if (r && r.game && !r.over) {
         // Among members the time goes on whatever my phone is doing; practice waits.
@@ -178,8 +187,16 @@
       }
       push();
     }
-    // Round the basket, not through it.
-    function push() { if (!outdoors() || m.seat || m.hop) return; const b = P.BASKET, dx = m.x - b.x, dz = m.z - b.z, d = Math.hypot(dx, dz), r = b.r + H.BODY_R; if (d < r && d > 1e-3) { m.x = b.x + dx / d * r; m.z = b.z + dz / d * r; } }
+    // Round the basket, not through it. On a way of its own the doll goes on beside it: straight towards it, or to a place within it, it would walk on the spot for good.
+    function push() {
+      if (!outdoors() || m.seat || m.hop) return; const b = P.BASKET, r = b.r + H.BODY_R, dx = m.x - b.x, dz = m.z - b.z, d = Math.hypot(dx, dz); if (d >= r || d < 1e-3) return;
+      let a = Math.atan2(dx, dz); const to = m.path && m.path[0];
+      if (to) {
+        const tx = to.x - b.x, tz = to.z - b.z, far = Math.hypot(tx, tz); if (far < r + 0.02) { const k = far > 1e-3 ? Math.atan2(tx, tz) : a; m.path[0] = { ...to, x: b.x + Math.sin(k) * (r + 0.03), z: b.z + Math.cos(k) * (r + 0.03) }; }
+        a += (H.util.turnTo(Math.atan2(tx, tz), a) < 0 ? -1 : 1) * (r - d) / r;
+      }
+      m.x = b.x + Math.sin(a) * r; m.z = b.z + Math.cos(a) * r;
+    }
 
     // ==================== rooms, keys, taps ====================
     function place() { world.basket = outdoors() ? { x: P.BASKET.x, z: P.BASKET.z, r: P.BASKET.r } : null; show.indoors(inside()); h.stage.classList.toggle('water-in', !!round && inside()); }

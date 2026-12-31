@@ -144,9 +144,10 @@
       if (state !== 'CHANNEL_ERROR' || refused(e) || (cause.reason && typeof cause.code !== 'number')) later(it);
     }
     function hangUp() { const it = r; r = null; clearInterval(clock); if (!it) return; clearTimeout(it.timer); it.dials++; if (it.ch) try { Promise.resolve(server.removeChannel(it.ch)).catch(() => {}); } catch (e) { /* gone already */ } }
+    // Once it is over the database is not told that I go: whoever has left before what they have counted arrives gets no prize, and that is on its way.
     // Out of it without a word to anybody here, but for whoever has to know. keep: another tab of mine has my place now.
     function out(why, keep) {
-      const it = r; if (!it) return; const play = it.phase === 'play' || it.phase === 'done'; if (!keep) { flush(it, true); send(it, 'x'); ask('leave', it.round); if (it.mine && !play && folk(it).length < 2) shout(it, 0); } hangUp();
+      const it = r; if (!it) return; const play = it.phase === 'play' || it.phase === 'done'; if (!keep) { flush(it, true); send(it, 'x'); if (it.phase !== 'done') ask('leave', it.round); if (it.mine && !play && folk(it).length < 2) shout(it, 0); } hangUp();
       if (!why) return; if (play) tell(on.lost); else tell(on.lobby, null, why);
     }
 
