@@ -41,6 +41,12 @@
 //   doll.can(on, what)   what 'pot': a potted plant instead (js/hall-garden-plan.js, POTS). Else
 //                    a little watering can in its right hand, on its lap when it sits. Put away while the
 //                    hands are needed for something else.
+//   doll.gun(held)   a water pistol (js/hall-water-show.js) in its right hand, held out like a toy, whatever else it does; null: none. It is only the
+//                    pose: the pistol itself is drawn by whoever asks where it is. held: { yaw, pitch, up, kick }, read anew in every frame: where it
+//                    is pointed, seen from the body (yaw to the left), 0 … 1 how far it is raised to shoot, 0 … 1 the recoil. The watering
+//                    can is away meanwhile. While both hands are needed (a cat, a snack, pouring) the pistol is away
+//   doll.gunAt(m) → 0 … 1   writes into the Matrix4 m where its grip is in the room, the barrel toward -z, and says how much of it is there: ask after
+//                    doll.update() and after the root has been put in its place
 //   doll.cradle(which)   'arms': both its arms go round a cat before its chest, standing or walking; 'lap': its hands lie
 //                    on one that sleeps on its lap, one of them stroking it; null: they are free again. The watering
 //                    can is put away meanwhile.
@@ -1142,6 +1148,7 @@
     let stance = posed ? { name: 'stand', seat: 0, k: 1, from: { ...REST } } : null;      // held for a photograph: where it comes from, how far it has got
     let paint = null, said = null, carries = false, potted = false, pail = null, there = 0, watering = null, bloom = null;
     let knees = null, kneltAs = 'open', knelt = 0, kneltFor = 0;      // whether it kneels and how; how far down it is (0..1), for how long
+    let gun = null, aimG = null, gunK = 0;      // the water pistol: how it is held (the last one while it is put away), and how much of it is there (0..1)
     const palm = { hand: null, arm: 1, on: 0, x: 0, y: 0, z: 0 };
     let gaze = 0, nestling = null, snug = 0, wasNest = 'arms';      // whether it holds a cat, how much its arms are where that takes them, and which way
 
@@ -1149,6 +1156,7 @@
       root, onBite: null, setLook: look => setLook(look), setPaint, play, hold, lookAt, update,
       repaint() { if (!said) return; paint = said; if (watering) watering.told = true; else dye.fill(paint, false); },
       can(on, what) { carries = !!on; if (on) potted = what === 'pot'; },
+      gun(what) { gun = what || null; if (gun) aimG = gun; }, gunAt,
       cradle(which) { nestling = which === 'arms' || which === 'lap' ? which : null; if (nestling) wasNest = nestling; }, nest,
       setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; },
       clasp(hand, arm = 1) { tie.hand = hand || null; if (hand) tie.want = arm; },
@@ -1290,7 +1298,7 @@
     const tie = { hand: null, want: 1, arm: 1, k: 0, on: 0, x: 0, y: 0, z: 0 };
     function clasped(dt) {
       if (!tie.hand && !tie.k) return; if (!tie.k) tie.arm = tie.want;
-      const free = tie.arm === tie.want && !motion.seat && !knees && !wanted && !held && !snug && !acts.some(g => !g.cut && FULLHANDED.has(g.G)), h = tie.hand && free ? tie.hand() : null;
+      const free = tie.arm === tie.want && !(gun && tie.want > 0) && !motion.seat && !knees && !wanted && !held && !snug && !acts.some(g => !g.cut && FULLHANDED.has(g.G)), h = tie.hand && free ? tie.hand() : null;
       if (h) {
         const a = root.rotation.y, dx = h.x - root.position.x, dz = h.z - root.position.z, s = root.scale.x || 1;
         tie.x = (dx * Math.cos(a) - dz * Math.sin(a)) / s; tie.y = (h.y - root.position.y) / s - rig.position.y; tie.z = (dx * Math.sin(a) + dz * Math.cos(a)) / s;
@@ -1429,6 +1437,7 @@
       if (knees || knelt) kneeling(dt);
       if (wanted || held) snack(dt);
       if (by) by.pose(P, HAND, { walk, run, stride, sit: smooth(sit), knelt: smooth(knelt), t }, dt);
+      if (gun || gunK) armed(dt);
       gestures(dt); leaping(dt); clasped(dt); bucket(dt);
       if (tubby > 0.01) { hands(tubby * (0.35 + 0.3 * walk) * (1 - P.own), 0.42, 0.42, -0.02); P.tall += 0.6 * clamp(spring(belly, P.y * 2 + 0.05 * motion.speed, 130, 5, dt) - P.y * 2 - 0.05 * motion.speed, -0.12, 0.12) * tubby * (CALM ? 0.3 : 1); }
       const hop = sit < 1 ? Math.sin(Math.PI * sit) : 0;
@@ -1472,10 +1481,27 @@
       if (P.pat < 0) { ofHead(-0.285, HY - 0.225, -0.265); left(-P.pat * k, v.x, v.y + up, v.z); }
       if (P.pat > 0) { ofHead(0.285, HY - 0.225, -0.265); right(P.pat * k, v.x, v.y + up, v.z); }
     }
+    // The water pistol: carried beside the belly, or held out toward somebody, shoulders and head turning with it. Before the
+    // gestures: whoever laughs or claps with it does that, and the pistol goes with the hand.
+    const heldAt = new THREE.Vector3(), turned = new THREE.Quaternion(), large = new THREE.Vector3(), euler = new THREE.Euler(0, 0, 0, 'YXZ'), recoil = () => clamp(aimG.kick || 0, 0, 1) * (CALM ? 0.4 : 1), sideways = () => clamp(aimG.yaw || 0, -1.5, 1.5);
+    function armed(dt) {
+      const busy = nestling || knees || wanted || held || acts.some(g => g.G === GESTURES.water && !g.cut);
+      gunK = clamp(gunK + (gun && !busy ? dt : -dt) / 0.24, 0, 1); if (!gunK) return;
+      const k = smooth(gunK), up = smooth(aimG.up || 0), a = sideways() * k, kick = recoil(), r = lerp(0.360, 0.500, up) - 0.090 * kick, side = lerp(1.15, 0.98, up) - a * 0.42 * up;
+      P.turn += a * 0.62 * up; P.look += a * 0.24 * up; P.lean += (0.05 * up - 0.13 * kick) * k; P.bow -= 0.06 * kick * k; P.tall -= 0.025 * kick * k; P.wag += 0.5 * up * k;
+      right(k * lerp(0.86, 1, up), 0.09 + Math.sin(side) * r, lerp(0.410, 0.590, up) + 0.035 * kick, -Math.cos(side) * r); P.erx += 0.05 * k * (1 - up); left(0.75 * up * k, -0.395, 0.470 + 0.03 * kick, -0.075);
+    }
+    function gunAt(m) {
+      if (gone || !gunK) return 0; const up = smooth(aimG.up || 0), k = smooth(gunK), trunk = bone.body;
+      root.updateMatrix(); rig.updateMatrix(); trunk.updateMatrix(); heldAt.copy(bone.handR.position).applyMatrix4(trunk.matrix).applyMatrix4(rig.matrix).applyMatrix4(root.matrix);
+      // (it does not tip about with every step: a shot is to come from where it is pointed)
+      euler.set(lerp(-0.12, aimG.pitch || 0, up) + 0.42 * recoil(), sideways() * up + trunk.rotation.y * 0.4 * (1 - up), 0.4 * trunk.rotation.z); turned.setFromEuler(euler);
+      m.compose(heldAt, turned.premultiply(root.quaternion), large.setScalar(Math.max(0.01, (root.scale.x || 1) * k))); return k;
+    }
     // The watering can: whether it is there at all, and where. In the right hand beside the body,
     // before the chest in both hands to pour, or on the lap.
     function bucket(dt) {
-      const pours = acts.some(g => g.G === GESTURES.water && !g.cut && g.T - g.t > (carries ? 0 : 0.22)), wants = pours || (carries && !nestling && !knees && !wanted && !held && !(tie.hand && tie.want > 0) && !acts.some(g => FULLHANDED.has(g.G) && !g.cut && g.T - g.t > 0.2));
+      const pours = acts.some(g => g.G === GESTURES.water && !g.cut && g.T - g.t > (carries ? 0 : 0.22)), wants = pours || (carries && !gun && !nestling && !knees && !wanted && !held && !(tie.hand && tie.want > 0) && !acts.some(g => FULLHANDED.has(g.G) && !g.cut && g.T - g.t > 0.2));
       there = clamp(there + (wants ? dt : -dt) / 0.22, 0, 1); if (!there && !pail) return;
       if (!pail) { pail = new THREE.Mesh(K.can || (K.can = canGeometry(THREE)), H.matt(THREE)); pail.rotation.order = 'YXZ'; bone.body.add(pail); }
       const shape = potted && !pours ? K.pot || (K.pot = potGeometry(THREE)) : K.can || (K.can = canGeometry(THREE)); if (pail.geometry !== shape) pail.geometry = shape;
