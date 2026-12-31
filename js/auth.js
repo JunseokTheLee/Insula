@@ -272,6 +272,47 @@ function meFromUser(u) {
 // Whether profiles already has a row for this account — set by
 // loadMyProfile(), read by upsertBaseProfile() right after it.
 let myProfileRowExists = false;
+// The account whose profile row has really been read ('' for none). Only then
+// does an empty username mean "has not signed up yet". Before the read, or
+// after one that failed (a phone just woken has no network for a moment), it
+// means nothing at all — and taking it for a newcomer put the sign-up form in
+// front of members and wrote their Google photo over their own. (2026-12-31)
+let myProfileReadFor = '';
+let myProfileSaves = 0;  // a read begun before a save must not undo it on the page
+let mySession = '';      // the account this browser is really signed in to
+const NOBODY = { id: '', name: '', avatar: '', isAdmin: false, username: '', bio: '', links: {}, countryId: null, disabilities: [], memberType: '', nameEn: '', bioEn: '', englishFields: false };
+// `me` for this session. The sign-in library reports the same person several
+// times over (three times as a page opens, again whenever the token is renewed
+// or the tab comes back), so what is known about them stays until the new read
+// is in: emptied each time, whatever looked at `me` meanwhile saw a stranger.
+function setMe(session) {
+  mySession = session ? session.user.id : '';
+  if (session && me.id === session.user.id) return;
+  me = session ? meFromUser(session.user) : { ...NOBODY };
+  myProfileReadFor = ''; myProfileRowExists = false;
+  clearTimeout(profileRetryTimer); profileRetries = 0;
+}
+// A read that failed is tried again by itself, and whatever was waiting for it
+// is told. Also at once when the network is back or the tab is looked at.
+let profileRetryTimer = 0, profileRetries = 0;
+function retryMyProfile() {
+  clearTimeout(profileRetryTimer);
+  if (!me.id || me.id !== mySession || myProfileReadFor === me.id || profileRetries >= 6) return;
+  profileRetryTimer = setTimeout(readMyProfileAgain, Math.min(30000, 1500 * 2 ** profileRetries++));
+}
+async function readMyProfileAgain() {
+  clearTimeout(profileRetryTimer);
+  if (!me.id || me.id !== mySession || myProfileReadFor === me.id) return;
+  await loadMyProfile();
+  if (!me.id || myProfileReadFor !== me.id) return;
+  upsertBaseProfile();
+  updateIdentityUI();
+  maybeRequireProfileSetup();
+  maybeNudgeArtist();
+  document.dispatchEvent(new CustomEvent('weavo:authchange'));
+}
+window.addEventListener('online', readMyProfileAgain);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) readMyProfileAgain(); });
 // The English columns are asked for once, found missing, and then left alone
 // for a few minutes — remembered where common.js keeps it for its own reads.
 // (typeof: right after a deploy this file can meet an older common.js.)
@@ -288,6 +329,7 @@ function myShownName() {
 }
 async function loadMyProfile() {
   if (!me.id) return;
+  const who = me, saves = myProfileSaves;   // they may sign out, or somebody else in, before the answer comes
   // member_type (supabase_member_type.sql) and the English pair
   // (0061_profile_english.sql) are each asked for tolerantly: a column that
   // is not there yet would fail the whole select, so it runs again without
@@ -301,23 +343,27 @@ async function loadMyProfile() {
     asked = new Set(on);
     return sb.from('profiles').select(PROFILE_COLS + (on.has('type') ? ',member_type' : '') + (on.has('english') ? ',name_en,bio_en' : '')).eq('id', me.id).maybeSingle();
   }, optional);
-  if (!error && optional.english && !asked.has('english')) markEnglishColumnsOff();
-  // Any failure (missing column, network) leaves the type unknown rather
-  // than guessing 'member' and hiding someone's upload button.
-  const typeKnown = !error && asked.has('type');
+  if (me !== who || saves !== myProfileSaves) return;
+  // Not read: what was known about them stays as it was, and it is asked again.
+  if (error) { console.error('load profile error:', error); retryMyProfile(); return; }
+  if (optional.english && !asked.has('english')) markEnglishColumnsOff();
+  // A missing column leaves the type unknown rather than guessing 'member'
+  // and hiding someone's upload button.
+  const typeKnown = asked.has('type');
   // A brand-new account has no row yet: it is created with the column's
   // default, 'member'.
   me.memberType = typeKnown ? ((data && data.member_type) || 'member') : '';
   me.isAdmin = !!(data && data.is_admin);
   me.username = (data && data.username) || '';
   me.bio = (data && data.bio) || '';
-  me.englishFields = !error && asked.has('english');
+  me.englishFields = asked.has('english');
   me.nameEn = (data && data.name_en) || '';
   me.bioEn = (data && data.bio_en) || '';
   me.links = (data && data.links) || {};
   me.countryId = (data && data.country_id) || null;
   me.disabilities = (data && data.disabilities) || [];
   myProfileRowExists = !!data;
+  myProfileReadFor = me.id; profileRetries = 0;
   // Once a profile row exists, ITS avatar wins — including when it is empty.
   // meFromUser() seeded me.avatar from the sign-in account's photo, and the old
   // rule here ("use the stored one only if there is one") meant deleting
@@ -329,21 +375,29 @@ async function loadMyProfile() {
   // Read once per sign-in rather than per-render — see the file banner
   // comment on myBlockedIds in common.js for everywhere this feeds into.
   const { data: blocks, error: blocksErr } = await sb.from('user_blocks').select('blocked_id').eq('blocker_id', me.id);
-  if (blocksErr) console.error('load blocked users error:', blocksErr);
-  myBlockedIds = new Set((blocks || []).map(b => b.blocked_id));
+  if (me !== who) return;
+  if (blocksErr) console.error('load blocked users error:', blocksErr);   // whoever was blocked stays so
+  else myBlockedIds = new Set((blocks || []).map(b => b.blocked_id));
 }
 // First sign-in (or any later sign-in before every mandatory field has
 // been set — username and country) forces the edit-profile modal open in
 // onboarding mode until they finish.
 function maybeRequireProfileSetup() {
-  if (!me.id) return;
+  if (!me.id || myProfileReadFor !== me.id) return;   // not read yet: nobody is asked anything
   const forced = !me.username || !me.countryId;
+  // Finished meanwhile, in another tab or the app: the form has nothing to ask.
+  if (!forced && profileEditRequired) { profileEditRequired = false; closeEditProfileModal(); }
   // Reopen after an unrequested reload: the draft only carries wasOpen when
   // the dialog was on screen as the page went away. openEditProfileModal
   // consumes the draft, so the typed values come back with it.
+  // One left by the sign-up form of somebody who has signed up (or by another
+  // account) is thrown away: its nearly empty fields must not reach the row.
   let reopen = false;
-  try { reopen = !!JSON.parse(sessionStorage.getItem(EP_DRAFT_KEY) || 'null')?.wasOpen; }
-  catch (e) { reopen = false; }
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(EP_DRAFT_KEY) || 'null');
+    if (draft && (draft.by !== me.id || (draft.setup && !forced))) sessionStorage.removeItem(EP_DRAFT_KEY);
+    else reopen = !!draft?.wasOpen;
+  } catch (e) { reopen = false; }
   if (!forced && !reopen) return;
   openEditProfileModal({ username: me.username, bio: me.bio, links: me.links, avatar_url: me.avatar, country_id: me.countryId, disabilities: me.disabilities }, forced);
 }
@@ -352,13 +406,11 @@ function maybeRequireProfileSetup() {
 // publicly readable, so persisting that account's real name only ever leaked
 // it through the API. Only the avatar is kept in sync here.
 async function upsertBaseProfile() {
-  if (!me.id) return;
-  // Seeds the avatar only when the row is BRAND NEW. On an existing row this
-  // upsert deliberately touches nothing but the primary key: it used to push
-  // me.avatar in every time, which is how a deleted profile picture came
-  // back as the OAuth photo (see loadMyProfile above).
-  const row = myProfileRowExists ? { id: me.id } : { id: me.id, avatar_url: me.avatar || null };
-  const { error } = await sb.from('profiles').upsert(row);
+  // Only once it is known that there is no row, and never over one that turns
+  // out to be there after all: a photo taken away or changed on the site must
+  // not come back as the OAuth photo (see loadMyProfile above).
+  if (!me.id || myProfileReadFor !== me.id || myProfileRowExists) return;
+  const { error } = await sb.from('profiles').upsert({ id: me.id, avatar_url: me.avatar || null }, { onConflict: 'id', ignoreDuplicates: true });
   if (error) console.error('upsertBaseProfile error:', error);
 }
 function updateIdentityUI() {
@@ -606,6 +658,7 @@ function stashEditProfileDraftIfOpen() {
     // (pull-to-refresh, memory pressure, a WebView host's refresh gesture),
     // and losing half-typed onboarding to it is the part that actually hurt.
     wasOpen: true,
+    by: me.id, setup: profileEditRequired,   // whose, and from which of the two forms
     username: document.getElementById('ep-username').value,
     bio: document.getElementById('ep-bio').value,
     countryId: document.getElementById('ep-country').value,
@@ -1234,6 +1287,7 @@ document.getElementById('ep-submit').onclick = async () => {
     errorEl.textContent = error.code === '23505' ? tr('usernameTaken') : tr('couldNotSaveTryAgain');
     return;
   }
+  myProfileSaves++;
   me.username = username || '';
   if ('name_en' in payload) {
     me.nameEn = nameEn; me.bioEn = bioEn;
@@ -1288,6 +1342,18 @@ async function deleteMyStorageFiles() {
 // there is no username to type back and nothing of the person's to lose
 // yet, so that path asks a plain yes/no instead.
 async function deleteMyAccount(btn, { signup = false } = {}) {
+  // "Cancel sign-up" asks only yes or no, so it is for accounts that have
+  // nothing yet: the database is asked first, whatever this page believes. Not
+  // answered, and nothing is deleted; signed up after all, and the form closes;
+  // a username but no country yet, and that name has to be typed as always.
+  if (signup) {
+    btn.disabled = true;
+    const { data, error } = await sb.from('profiles').select('username,country_id').eq('id', me.id).maybeSingle();
+    btn.disabled = false;
+    if (error) { console.error('check before delete error:', error); document.getElementById('ep-error').textContent = tr('couldNotDeleteAccount'); return; }
+    if (data && data.username && data.country_id) { await loadMyProfile(); updateIdentityUI(); maybeRequireProfileSetup(); return; }
+    if (data && data.username) { me.username = data.username; signup = false; }
+  }
   const proceed = await confirmDialog(
     signup ? tr('cancelSignupMessage') : tr('deleteAccountMessage', { username: me.username }),
     signup
@@ -1642,7 +1708,7 @@ document.addEventListener('visibilitychange', () => { if (me.isAdmin) { if (docu
 // ---------- boot ----------
 sb.auth.onAuthStateChange(async (_event, session) => {
   if (signInTrip.follow(!!session)) return;     // on the way back to where they signed in from
-  me = session ? meFromUser(session.user) : { id: '', name: '', avatar: '', isAdmin: false, username: '', bio: '', links: {}, countryId: null, disabilities: [], memberType: '', nameEn: '', bioEn: '', englishFields: false };
+  setMe(session);
   if (!me.id) myBlockedIds = new Set();
   if (session) signInMethod.settle(session.user);
   if (me.id) { await loadMyProfile(); upsertBaseProfile(); }
@@ -1666,7 +1732,7 @@ window.authReady = (async () => {
   const { data: { session } } = await sb.auth.getSession();
   // This page is being left: nothing on it starts, unless it never is.
   if (signInTrip.follow(!!session)) await signInTrip.stayed;
-  if (session) { me = meFromUser(session.user); signInMethod.settle(session.user); }
+  if (session) { setMe(session); signInMethod.settle(session.user); }
   if (me.id) { await loadMyProfile(); upsertBaseProfile(); }
   else myBlockedIds = new Set();
   updateIdentityUI();
