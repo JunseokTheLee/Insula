@@ -119,7 +119,7 @@
 //                    hand only and jumps with both round the cat; one on its lap leaves the hands free for that
 //   doll.glance(a)   its head, and its body a little, turned so far to the left (radians); 0 as it was
 //   doll.ready()     Promise: its patchwork can be seen
-// Hall.doll.portrait({ THREE, renderer, look, paint, size, cream }) -> Promise<Blob>      paint: { of } as for setPaint, of look.colors if it names none
+// Hall.doll.portrait({ THREE, renderer, look, paint, size, cream, away }) -> Promise<Blob>      away: seen from behind; paint: { of } as for setPaint, of look.colors if it names none
 //                    a square JPEG of the whole doll, from its feet to the tip of its hat, for the
 //                    profile picture: it fits into the circle such pictures are cut to. Works with any
 //                    WebGLRenderer, in the hall or elsewhere, and leaves it as it was. Rejects when
@@ -1582,7 +1582,7 @@
     return [x, y, far];
   }
 
-  async function portrait({ THREE, renderer, look, paint = null, size = 512, cream = false }) {
+  async function portrait({ THREE, renderer, look, paint = null, size = 512, cream = false, away = false }) {
     // Drawn twice as big (a large one less: a phone has to hold it four times over) on the hall's own renderer, which gets everything back
     // as it was. The target is marked the way three.js marks a headset's: then
     // the very shaders of the canvas are used, encoding and blending included,
@@ -1592,7 +1592,7 @@
     const pot = paint && { of: paint.of, colors: colorsOf(Array.isArray(paint.colors) ? paint : look), shine: false };
     const { doll, shadow, ready } = make({ THREE, posing: true }), back = backdrop(THREE, colorsOf(pot || look), cream), before = renderer.getRenderTarget(), auto = renderer.autoClear;
     try {
-      doll.setLook(look); if (pot) doll.setPaint(pot); await ready(); doll.update(0); doll.root.rotation.y = Math.PI - 0.12;      // its face to the camera
+      doll.setLook(look); if (pot) doll.setPaint(pot); await ready(); doll.update(0); doll.root.rotation.y = away ? -0.42 : Math.PI - 0.12;      // its face to the camera, or its back
       shadow.material = shadow.material.clone(); shadow.material.userData = {}; shadow.material.opacity = 0.5;
       cam.position.set(0, 1.35, 5); cam.lookAt(0, 0.6, 0); cam.add(back);      // a little from above, from so far away that lines stay parallel
       H.addLight(THREE, scene); scene.add(doll.root, cam); scene.updateMatrixWorld(true);
