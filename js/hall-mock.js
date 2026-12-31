@@ -133,6 +133,11 @@
 //                      updates/0136_shops.sql. &shop=goods or furniture opens that one; &fruit=N; &basket=sofa_cream,rug_round: these lie in the basket;
 //                      &noshops: the option is off; &shopsfree: things are bought and sold anywhere, as before; &soldout: today's full prices are used up (&before137: as before that update, sales are refused then);
 //                      &gifted: half of what I have was given to me; &shoplost: the answer to the first purchase or sale is lost, and to the second try as well
+//   ?mock&garden       the water fight among members (js/hall-water-plan.js, MEMBERS); js/hall-water-data.js is answered from here, by the rules of
+//                      updates/0139_water_fight.sql. &nomembers: that option is off; &nowater: there is none at all; &water=30: a round of so many seconds;
+//                      &waterno=busy (full, month, late, signin): that is what opening and joining say; &waterlost: my first answer never arrives.
+//                      Hall.mockWaterAsked: every request there has been. Who plays against me (&rivals=N): js/hall-water-rivals.js.
+//                      The rounds lie in localStorage (weavo.mock.water): two tabs of this browser can play one another
 //   ?mock&sky=stars    the changing sky (js/hall-sky-plan.js) stands still: clear, petals, rain, bow, dusk, stars or dawn; &sky=fast: all of them in
 //                      turn within two minutes; without it, it follows the clock as on the real site. &nosky: the option is off
 // Hall.data.loadMine({ bring: true }) answers brought: true when a guest's
@@ -208,7 +213,7 @@
     if (H.shopsPlan) startShops(params, settings, () => (guest ? '' : me.id), items);
     if (H.workshopPlan) startWorkshop(params, settings, () => (guest ? '' : me.id), items);
     if (H.mockCats) startCats(params, settings, () => (guest ? '' : me.id), items, key => own(key));
-    settings.folkEnabled = !!H.folkPlan && !params.has('nofolk'); if (H.talePlan) startNear(params, settings, () => (guest ? '' : me.id), items, key => own(key)); if (settings.folkEnabled) startFolk(params, settings, () => (guest ? '' : me.id), fresh);
+    settings.folkEnabled = !!H.folkPlan && !params.has('nofolk'); if (H.talePlan) startNear(params, settings, () => (guest ? '' : me.id), items, key => own(key)); if (settings.folkEnabled) startFolk(params, settings, () => (guest ? '' : me.id), fresh); if (H.waterPlan) startWater(params, settings, () => (guest ? '' : me.id));
 
     // ---- what a snack helps with ----
     const POWER = { drink: 'paint', bite: 'treasure', sweet: 'grow' }, powers = new Map(), found = { left: 0, day: Number(params.get('day0') || 15), n: 0, done: new Map() }; settings.hallTreatPowers = !params.has('nopower') && !!H.powers;
@@ -391,6 +396,59 @@
       if (first && up) setTimeout(() => H.mockPoints(NEED - it.points % NEED + 3), 5000); first = false;
       return { ok: true, points: it.points, level: it.level, into: it.points % NEED, need: NEED, gives: GIVES, looks: 30 - looked.size, news: it.level > told ? { level: it.level, fruits: news } : null, fruits: H.mockFruit({}) };
     };
+  }
+
+  // ---------- the water fight among members, played ----------
+  // The rules of updates/0139_water_fight.sql, for whoever asks: H.mockWaterServer('water_join', { p_round }, 'bot-0') is one of the others. H.mockWaterRounds: all rounds, taken: change them.
+  function startWater(params, settings, myId) {
+    const P = H.waterPlan, num = (key, lo, hi, or) => { const n = Number(settings[key]); return settings[key] != null && settings[key] !== '' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : or; };
+    if (params.has('nowater')) settings.waterFight = false; settings.waterMembers = !params.has('nomembers'); if (!P.members(settings)) { settings.waterMembers = false; return; }
+    const rounds = H.mockWaterRounds = [], asked = H.mockWaterAsked = []; let losing = params.has('waterlost'), refuse = params.get('waterno');
+    // The same rounds for every tab: read when another one has written, so that what is changed by hand here (H.mockWaterRounds) stays.
+    const KEY = 'weavo.mock.water'; let seen = null;
+    const load = () => { try { const l = localStorage.getItem(KEY); if (l !== seen) { seen = l; rounds.splice(0, rounds.length, ...(JSON.parse(l) || [])); } } catch (e) { /* this tab alone then */ } };
+    const save = () => { try { const l = JSON.stringify(rounds); if (l !== seen) { localStorage.setItem(KEY, l); seen = l; } } catch (e) { /* the same */ } };
+    const now = () => Date.now(), end = r => r.began + (r.seconds + 3) * 1000, here = r => r.players.filter(p => !p.left), told = r => r.players.filter(p => p.told), fail = (reason, left) => ({ ok: false, reason, ...(left && { left }) }), mid = l => l.sort((a, b) => a - b)[Math.ceil(l.length / 2) - 1];
+    const list = r => here(r).sort((a, b) => a.i - b.i).map(p => ({ id: p.id, i: p.i })), lobby = (r, id) => ({ ok: true, reason: null, round: r.id, i: r.players.find(p => p.id === id).i, mine: r.by === id, players: list(r), left: Math.max(0, Math.ceil(20 - (now() - r.opened) / 1000)), seats: r.seats, seconds: r.seconds });
+    const firsts = (rows, h = 'hits', g = 'got') => { const top = Math.max(...rows.map(p => p[h])), least = Math.min(...rows.filter(p => p[h] === top).map(p => p[g])); return rows.filter(p => p[h] === top && p[g] === least).map(p => p.id).sort(); };
+    function settle(r) {
+      const T = told(r); if (r.done || !r.began || (here(r).some(p => !p.told) && now() < end(r) + (T.length ? 15e3 : 6e4))) return; r.done = now(); r.told = T.length;
+      const votes = T.map(t => firsts(r.players.filter(p => t.told[p.id]).map(p => ({ id: p.id, ...t.told[p.id] }))).join()), top = votes.find(v => v && votes.filter(o => o === v).length * 2 > T.length), first = top ? top.split(',') : [];
+      for (const p of r.players) { const l = T.map(t => t.told[p.id]).filter(Boolean); p.hits = l.length ? mid(l.map(o => o.hits)) : 0; p.got = l.length ? mid(l.map(o => o.got)) : 0; p.first = first.includes(p.id); }
+      const better = (a, b) => (a.first || b.first ? a.first && !b.first : a.hits > b.hits || (a.hits === b.hits && a.got < b.got)), day = rounds.filter(o => o !== r && o.done > now() - 864e5);
+      const pair = T.map(p => p.id), same = T.length === 2 && day.filter(o => o.told === 2 && o.players.some(p => p.kind) && pair.every(id => o.players.some(p => p.id === id && p.told))).length >= 2;
+      const most = T.length <= 2 ? num('waterFirst2', 0, 20, 3) : T.length <= 4 ? num('waterFirst4', 0, 20, 5) : num('waterFirst6', 0, 20, 8);
+      for (const p of r.players) {
+        p.place = 1 + r.players.filter(o => better(o, p)).length; Object.assign(p, { kind: null, why: p.told ? null : 'late', fruits: 0 }); if (!p.told) continue;
+        const had = kind => day.filter(o => o.players.some(q => q.id === p.id && q.kind === kind)).length, won = p.first && p.hits > 0;
+        if (T.length < 2) p.why = 'few'; else if (same) p.why = 'same';
+        else if (won && had('first') < num('waterFirstDaily', 0, 20, 3)) { p.kind = 'first'; p.fruits = first.length > 1 ? Math.ceil(most / 2) : most; }
+        else if (had('part') < num('waterPartDaily', 0, 30, 5)) { p.kind = 'part'; p.fruits = num('waterPart', 0, 10, 1); p.why = won ? 'daily' : top ? null : 'odds'; } else p.why = 'daily';
+      }
+    }
+    const drop = r => { rounds.splice(rounds.indexOf(r), 1); }, prize = (r, id) => { const p = r.players.find(o => o.id === id); if (r.done && p.fruits && !p.paid && id === myId() && H.mockFruit) { p.paid = true; H.mockFruit({ add: p.fruits }); } return { ok: true, done: !!r.done, left: r.done ? 0 : Math.max(1, Math.ceil((end(r) + 15e3 - now()) / 1000)), place: r.done ? p.place : null, fruits: p.fruits || 0, have: H.mockFruit && id === myId() ? H.mockFruit({}) : 0, kind: p.kind || null, reason: p.why || null, board: r.done ? r.players.map(o => ({ id: o.id, i: o.i, hits: o.hits, got: o.got, place: o.place })).sort((a, b) => a.place - b.place || a.i - b.i) : [] }; };
+    const rpc = {
+      water_open(id) {
+        const r = rounds.find(o => !o.done); if (r && !r.began && r.by === id) return lobby(r, id); if (r) return fail('busy', Math.max(1, Math.ceil(((r.began ? end(r) : Math.max(now(), r.opened + 2e4) + (r.seconds + 3) * 1000) - now()) / 1000)));
+        const n = { id: crypto.randomUUID(), by: id, opened: now(), began: 0, done: 0, seconds: Math.round(num('waterMinutes', 1, 5, 3) * 60), seats: Math.round(num('waterPlayers', 2, 6, 6)), players: [{ id, i: 0 }] }; const s = Number(params.get('water')); if (s >= 5) n.seconds = Math.min(600, Math.round(s)); rounds.push(n); return lobby(n, id);
+      },
+      water_join(id, r) { if (r && !r.done && here(r).some(p => p.id === id)) return lobby(r, id); if (!r || r.began) return fail('late'); if (r.players.length >= r.seats) return fail('full'); let i = 0; while (r.players.some(p => p.i === i)) i++; r.players.push({ id, i }); return lobby(r, id); },
+      water_begin(id, r) {
+        if (!r || r.done || !here(r).some(p => p.id === id) || (r.began && now() >= end(r))) return fail('late');
+        if (!r.began) { const past = now() >= r.opened + 19e3; if (r.by !== id && !past) return fail('wait'); if (r.players.length < 2) { if (past) drop(r); return fail('alone'); } r.began = now(); }
+        const { left, seats, ...rest } = lobby(r, id); return { ...rest, late: Math.round((now() - r.began) / 10) / 100 };
+      },
+      water_leave(id, r) { if (r && !r.done) { const p = r.players.find(o => o.id === id); if (p && !r.began) { r.players.splice(r.players.indexOf(p), 1); if (!r.players.length) drop(r); else if (r.by === id) r.by = list(r)[0].id; } else if (p && !p.told) { p.left = now(); settle(r); } } return { ok: true }; },
+      water_finish(id, r, said) { const p = r && r.began && r.players.find(o => o.id === id); if (!p || p.left) return fail('late'); if (!r.done && !p.told) { if (now() < r.began + r.seconds * 800) return fail('early'); p.told = Object.fromEntries(r.players.filter(o => said && said[o.id]).map(o => [o.id, { hits: Number(said[o.id].hits), got: Number(said[o.id].got) }])); settle(r); } return prize(r, id); },
+      water_result: (id, r) => (r && r.began && r.players.some(p => p.id === id) ? prize(r, id) : fail('late')),
+    };
+    H.mockWaterServer = async (fn, args = {}, who = myId()) => {
+      const mine = who === myId(); asked.push({ fn, who, ...args }); await new Promise(go => setTimeout(go, 120)); if (!who) return fail('signin'); if (mine && refuse && /open|join/.test(fn)) return fail(refuse, refuse === 'busy' ? 75 : 0);
+      load(); for (const r of [...rounds]) if (now() > r.opened + (r.done ? 1728e5 : r.began ? Infinity : 6e4)) drop(r); else settle(r);
+      const a = JSON.parse(JSON.stringify(rpc[fn](who, rounds.find(r => r.id === args.p_round), args.p_report))); save(); if (mine && losing) { losing = false; throw new Error('lost'); } return a;
+    };
+    // Whoever reloads has left; a round with nobody but the rivals of this page in it would keep the garden busy.
+    window.addEventListener('pagehide', () => { load(); for (const r of rounds.filter(o => !o.done && o.players.some(p => p.id === myId()))) { rpc.water_leave(myId(), r); if (!here(r).some(p => !/^bot-/.test(p.id)) && rounds.includes(r)) drop(r); } save(); });
   }
 
   // ---------- what the people of the village remember, played ----------
