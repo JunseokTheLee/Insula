@@ -178,6 +178,12 @@
           <p class="admin-help admin-settings-unavailable" id="adminMonsterUnavailable" style="display:none;">Not available yet — apply <code>0140 monster</code> on the "DB updates" tab.</p>
           <div id="adminMonsterBody" style="display:none;">
             <p class="admin-help admin-settings-unavailable" id="adminMonsterOff" style="display:none;">The monster is switched off, so it does not come at present ("Site options → Mini games").</p>
+            <div class="admin-toolbar">
+              <button type="button" class="h-btn small main" id="adminMonsterCall" disabled>Let it come in 3 minutes</button>
+              <a class="h-btn small" id="adminMonsterGo" href="/en/hall?monster" style="display:none;">Go to the village</a>
+              <span class="admin-help" id="adminMonsterNow"></span>
+            </div>
+            <p class="admin-sub">Its shadow is in the sea at once, and 3 minutes later it is in the village. This does not count towards the times a day.</p>
             <div class="admin-usage" id="adminMonsterTiles"></div>
             <p class="admin-sub" id="adminMonsterMore"></p>
           </div>
@@ -1266,7 +1272,7 @@
                 <label><input type="checkbox" data-setting="monsterPush" disabled> <strong>Notification</strong> &mdash; all members are told when it comes. Each of them can switch this one off in the menu of the hall. <em>(default: on)</em></label>
               </div>
               <div class="admin-setting admin-setting-range">
-                <label for="adminMonsterPerDay"><strong>How often</strong> a day it comes: 2 at noon and in the evening, 1 in the evening only, 0 never. <em>(default: 2)</em></label>
+                <label for="adminMonsterPerDay"><strong>How often</strong> a day it comes: 2 at noon and in the evening, 1 in the evening only, 0 never by itself (the button on the dashboard still works). <em>(default: 2)</em></label>
                 <div class="admin-range"><input id="adminMonsterPerDay" type="number" min="0" max="2" step="1" data-setting="monsterPerDay" disabled></div>
               </div>
               <div class="admin-setting admin-setting-range">
