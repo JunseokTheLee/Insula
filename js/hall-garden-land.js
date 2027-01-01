@@ -13,7 +13,8 @@
 //      (js/hall-garden-easels.js); each hangs on a face of its own, in faces but not in walls
 //      For an ateliers' village (js/hall-village-plan.js) the same, with its own paths and gates and
 //      without the hall; there also village: Hall.village with n, its number, and homes; and lots: [{ n, blocks, nodes, pot,
-//      home }], what stands on each lot while it is somebody's, and fixed: the blocks without those
+//      home, size, resize }], what stands on each lot while it is somebody's, and fixed: the blocks without those. resize(size) -> bool: the yard has grown
+//      (js/hall-village-plan.js, SIZES); true: blocks and nodes are others now, and whoever keeps them has to read them again
 // Hall.gardenLand.grown(plants, gap, benches) -> { blocks, trees, benches, signs }
 //      what the plants of a zone add to it: pure, the same list gives everybody the same
 //      benches. gap: metres between two of them; benches: those that stand there anyway
@@ -81,7 +82,7 @@
 (function (H) {
   const G = H.gardenPlan; if (!G) return;
   const { TAU, clamp, lerp, smooth, forward, turnTo, heading, rng, canvas } = H.util;
-  const { W, D } = G, PI = Math.PI;
+  const PI = Math.PI, sizeOf = site => ({ W: site.W || G.W, D: site.D || G.D });      // the garden's ground, or the larger one of a village (js/hall-village-plan.js): never G.W, G.D where it might be a village's
   const GATE = Object.freeze({ w: 2.2, spring: 1.85, sign: 3.52, deep: 2.6, reach: 1.25, berth: 1.32 }), SIDE = Object.freeze({ ...GATE, w: 1.9, spring: 1.6, sign: 2.98 });
   const FRONT = { L: 15.4, h: 4.3, deep: 3.4, arch: 4.7 };      // the hall's front; arch: how far to each side its other two are
   const ARCH = Object.freeze({ ...GATE, w: 2.7, spring: 1.7, sign: 3.53, side: true }), ARCH_TINT = [0, 3];      // those two lead into two artists' rooms (js/hall-garden-plan.js, THE WAY TO THE ARTISTS' ROOMS); the colour of each
@@ -149,22 +150,30 @@
   const V = H.village || null, FENCE = 0.06, SIDE_BY = { u: 0.34, r: 0.59 };      // FENCE: half as thick as one walks round it
   const SMALL = { bush: 0.25, tree: 0.19 };      // how wide a bush and a tree are in a yard, where they are smaller (Hall.plants.fit): one gets past them to the ground beside the house
   const VBENCHES = [['s', 0, -14.95, 2, 3], ['c', 3.3, 0.6, 3, 3]];
-  const VTHINGS = [['well', 0, 0.6, 0.72], ['jar', -0.98, 0.98, 0.24], ['tower', 17, 5.05, 0.72], ['tower', -16.9, -12.4, 0.72],
-    ['rock', 16.9, -11.4, 0.6], ['rock', 16.2, -12.5, 0.4], ['rock', -16.95, 14.3, 0.6], ['rock', -16, 14.95, 0.4], ['rock', 5.6, -14.8, 0.5], ['rock', -4.9, -14.85, 0.42], ['rock', 17.1, 14.2, 0.5], ['rock', -17.05, -3.9, 0.4]];
+  // (None of it on the ground a yard may reach one day: V.DEEP.)
+  const TOWERS = [[18.85, 5.35], [-18.85, -17.85]], VTHINGS = [['well', 0, 0.6, 0.72], ['jar', -0.98, 0.98, 0.24], ...TOWERS.map(([x, z]) => ['tower', x, z, 0.72]),
+    ['rock', 19.05, -17.9, 0.6], ['rock', 18.1, -18.35, 0.4], ['rock', -19.1, 8.3, 0.6], ['rock', -19.35, 9.35, 0.4], ['rock', 4.9, -18.05, 0.5], ['rock', 5.75, -18.3, 0.32], ['rock', -17.5, -18.3, 0.42], ['rock', -19.2, -3.9, 0.45]];
   // What stands on a lot as long as somebody lives there: the house, and the fence round it with its gap. nodes: where one turns on the way
   // round it, in, and past the door to either side of the house. SIDE_BY: how thick the house is there, half as much and half as long as it is.
+  // resize(size): the fence reaches as far back as a yard of that size; true if that is another than before (then blocks and nodes are new ones). Behind the
+  // house of a yard that has grown there is room to walk: two corners more to turn at.
   function lotOf(k, i) {
     const { YARD, HOUSE } = V, a = YARD.w / 2, g = YARD.gap / 2 + FENCE, at = (u, d) => V.at(k, u, d), home = V.home(k), out = 0.44;
     const rail = (u0, d0, u1, d1, r = FENCE) => { const p = at(u0, d0), q = at(u1, d1); return { x: (p.x + q.x) / 2, z: (p.z + q.z) / 2, a: p, b: q, r }; };
-    return { n: k.n, i, state: '', home: { i, lot: k.n, ...home, person: null }, pot: { kind: 'house', x: home.x, z: home.z, r: home.r, tall: HOUSE.tall },
-      blocks: [rail(-SIDE_BY.u, HOUSE.d, SIDE_BY.u, HOUSE.d, SIDE_BY.r), rail(-a, 0, -g, 0), rail(g, 0, a, 0), rail(-a, 0, -a, YARD.d), rail(a, 0, a, YARD.d), rail(-a, YARD.d, a, YARD.d)],
-      nodes: [at(-a - out, -out), at(a + out, -out), at(-a - out, YARD.d + out), at(a + out, YARD.d + out), at(0, -0.6), at(0, 0.6), ...[-1, 1].flatMap(q => [at(q * 0.73, 2.35), at(q * 0.92, 3.18), at(q * 1.6, HOUSE.d)])] };
+    const sized = d => ({
+      blocks: [rail(-SIDE_BY.u, HOUSE.d, SIDE_BY.u, HOUSE.d, SIDE_BY.r), rail(-a, 0, -g, 0), rail(g, 0, a, 0), rail(-a, 0, -a, d), rail(a, 0, a, d), rail(-a, d, a, d)],
+      nodes: [at(-a - out, -out), at(a + out, -out), at(-a - out, d + out), at(a + out, d + out), at(0, -0.6), at(0, 0.6), ...[-1, 1].flatMap(q => [at(q * 0.73, 2.35), at(q * 0.92, 3.18), at(q * 1.6, HOUSE.d), ...(d > YARD.d ? [at(q * 0.84, HOUSE.d + 0.94)] : [])])],
+    }), it = { n: k.n, i, state: '', size: 0, home: { i, lot: k.n, ...home, person: null }, pot: { kind: 'house', x: home.x, z: home.z, r: home.r, tall: HOUSE.tall }, ...sized(YARD.d),
+      resize(size) { const s = V.SIZES && V.SIZES[size] ? size : 0; if (s === it.size) return false; it.size = s; Object.assign(it, sized(V.deep(s))); return true; } };
+    return it;
   }
-  // On somebody's ground or right before it: m metres round the yard.
-  const onOne = (k, x, z, m) => { const ex = x - k.x, ez = z - k.z, far = 5.6 + 1.5 * Math.max(0, m); if (ex * ex + ez * ez > far * far) return false; const c = Math.cos(k.yaw), s = Math.sin(k.yaw), u = c * (x - k.x) - s * (z - k.z), d = -s * (x - k.x) - c * (z - k.z); return Math.abs(u) < V.YARD.w / 2 + m && d > -m && d < V.YARD.d + m; }, onLot = (x, z, m) => V.LOTS.some(k => onOne(k, x, z, m));
+  // On somebody's ground or right before it: m metres round all that the yard may be one day, whatever it is now (js/hall-village-plan.js: THE GROUND BEHIND
+  // EVERY LOT IS KEPT FREE). So it is the same for everybody, and no blade stands in what somebody puts there later.
+  const LARGEST = V ? V.DEEP || V.YARD.d : 0, REACH = V ? Math.hypot(V.YARD.w / 2, LARGEST) + 0.1 : 0;
+  const onOne = (k, x, z, m) => { const ex = x - k.x, ez = z - k.z, far = REACH + 1.5 * Math.max(0, m); if (ex * ex + ez * ez > far * far) return false; const c = Math.cos(k.yaw), s = Math.sin(k.yaw), u = c * (x - k.x) - s * (z - k.z), d = -s * (x - k.x) - c * (z - k.z); return Math.abs(u) < V.YARD.w / 2 + m && d > -m && d < LARGEST + m; }, onLot = (x, z, m) => V.LOTS.some(k => onOne(k, x, z, m));
 
   function plan(room, rooms = [], settings = {}) {
-    const { drawn } = room, n = G.zoneOf(room.id) || 1, trade = !drawn ? stallsOf(n) : drawn.shops && n === 1 && H.shopsPlan && H.shopStalls && H.shopStalls.build ? H.shopsPlan.PLACES : [], zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), looks = frontOf(n), main = rooms.find(r => r.kind === 'main'), doors = [], { site } = groundOf(n, trade.length > 0);
+    const { drawn } = room, n = G.zoneOf(room.id) || 1, trade = !drawn ? stallsOf(n) : drawn.shops && n === 1 && H.shopsPlan && H.shopStalls && H.shopStalls.build ? H.shopsPlan.PLACES : [], zone = k => rooms.find(r => r.kind === 'garden' && G.zoneOf(r.id) === k), looks = frontOf(n), main = rooms.find(r => r.kind === 'main'), doors = [], { site } = groundOf(n, trade.length > 0), { W, D } = sizeOf(site);
     const wall = (name, yaw, L, h, to, size, tint) => {
       const at = site.GATES[name], w = face(at.x, at.z, yaw, L, h); w.gate = name;
       if (to) { const it = { kind: 'gate', u: 0, wall: w, room: to, tint, ...size }; w.items.push(it); doors.push(it); }
@@ -193,7 +202,7 @@
   // No hall, no beds, no pads. To the right one goes back to the garden, or to the village before this one; to the left on to the next.
   // hut: the gallery's little house, if there is one; inside: its first room, if one can go in.
   function villagePlan(room, n, zone, wall, doors, hut = null, inside = null) {
-    const walls = [wall('next', -PI / 2, 2.6, 2.9, zone(n > 101 ? n - 1 : 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 4)];
+    const { W, D } = sizeOf(groundOf(n).site), walls = [wall('next', -PI / 2, 2.6, 2.9, zone(n > 101 ? n - 1 : 1), SIDE, 2), wall('back', PI / 2, 2.6, 2.9, zone(n + 1), SIDE, 4)];
     const benches = VBENCHES.map(b => bench(...b)), pots = VTHINGS.map(([kind, x, z, r]) => ({ kind, x, z, r, tall: TALL[kind] || r })), lots = V.LOTS.map(lotOf), homes = lots.map(k => k.home);
     const fixed = [...benches.map(b => b.block), ...walls.filter(w => w.items.length).flatMap(posts), ...pots.map(k => ({ x: k.x, z: k.z, r: k.r })), ...(hut ? [hutBlock(hut)] : [])];
     return Object.assign({ gallery: hut ? { ...hut, door: inside ? H.drawRoom.doorOf(inside) : null } : null, W, D, room, walls, islands: [], faces: walls.slice(), arts: [], doors, windows: [], intro: null, benches, rugs: [], pots, pads: [], seats: benches.flatMap(b => b.seats), lane: null, lots, homes, village: { ...V, n: V.of(n), homes },
@@ -223,23 +232,23 @@
   // (And as if every place on the village's common ground had been taken: js/hall-commons-plan.js.)
   const commons = () => (H.commons ? H.commons.SPOTS : []).map(q => ({ x: q.x, z: q.z, r: q.size === 'large' ? 0.95 : 0.34 }));
   function around(land) {
-    const { site, shop, trade, hut } = land, town = site.village;
+    const { site, shop, trade, hut } = land, town = site.village, { W, D } = sizeOf(site);
     const fixed = town ? VBENCHES.map(b => bench(...b)) : [...BENCHES.map(b => bench(...b)), ...Object.entries(SHADE).map(([n, s]) => bench('t' + n, s.x, s.z, s.dir, 3))];
     const arches = [['next', -PI / 2], ['back', PI / 2]].flatMap(([k, yaw]) => posts(face(site.GATES[k].x, site.GATES[k].z, yaw, 2.6, 2.9)));
-    const stuff = town ? [...fixed.map(b => b.block), ...VTHINGS.map(([, x, z, r]) => ({ x, z, r })), ...arches, ...V.LOTS.flatMap((k, i) => lotOf(k, i).blocks), ...commons(), ...(hut ? [hutBlock(hut)] : [])] : [...fixed.map(b => b.block), ...G.EASELS.map(q => ({ x: q.x, z: q.z, r: G.EASEL.r })), ...THINGS.map(([, x, z, r]) => ({ x, z, r })).filter(k => !inTheWay(trade, k.x, k.z, k.r)), ...arches, ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 })), ...LANE.map(({ x, z, r }) => ({ x, z, r })), ...(shop ? [shopBlock(shop)] : []), ...trade.map(shopBlock)];
+    const stuff = town ? [...fixed.map(b => b.block), ...VTHINGS.map(([, x, z, r]) => ({ x, z, r })), ...arches, ...V.LOTS.flatMap((k, i) => { const l = lotOf(k, i); l.resize(V.SIZES ? V.SIZES.length - 1 : 0); return l.blocks; }), ...commons(), ...(hut ? [hutBlock(hut)] : [])] : [...fixed.map(b => b.block), ...G.EASELS.map(q => ({ x: q.x, z: q.z, r: G.EASEL.r })), ...THINGS.map(([, x, z, r]) => ({ x, z, r })).filter(k => !inTheWay(trade, k.x, k.z, k.r)), ...arches, ...Object.values(SHADE).map(s => ({ x: s.sign[0], z: s.sign[1], r: 0.2 })), ...LANE.map(({ x, z, r }) => ({ x, z, r })), ...(shop ? [shopBlock(shop)] : []), ...trade.map(shopBlock)];
     const feet = fixed.flatMap(b => b.seats).map(q => { const f = forward(q.yaw); return { x: q.x + f.x * 0.75, z: q.z + f.z * 0.75 }; }).concat(town ? V.LOTS.map(k => V.at(k, 0, -0.9)) : G.EASELS.map(G.standAt), LANE.map(k => k.stand), LANE.map(k => ({ x: k.x + Math.sin(k.yaw) * (k.r + 0.9), z: k.z + Math.cos(k.yaw) * (k.r + 0.9) })), shop ? [shop.stand, shop.back] : [], trade.map(q => q.stand), hut ? hutFeet(hut) : []), gates = [...Object.values(site.GATES), ...(site.hall ? [-1, 1].map(k => ({ x: k * FRONT.arch, z: D / 2 })) : [])];
     const free = (x, z, r) => Math.abs(x) < W / 2 - r - 0.2 && Math.abs(z) < D / 2 - r - 0.2 && stuff.every(b => gapTo(b, x, z) > r + 0.02) && !(town && onLot(x, z, r)) && site.PLOTS.every(q => Math.hypot(q.x - x, q.z - z) > Math.max(G.ROOM[q.size].block, 0.25) + r);
     return { fixed, stuff, feet, gates, free };
   }
   function open(zone) {
-    const land = groundOf(zone); if (land.open) return land.open; const { offPath, offBed } = land, { feet, stuff } = around(land), pads = land.site.village ? [] : G.PADS.flatMap(k => [{ x: k.x, z: k.z, r: G.PAD.r }, { ...beyond(k), r: G.PAD.block }]);
-    return (land.open = (x, z) => Math.abs(x) < W / 2 - 0.25 && Math.abs(z) < D / 2 - 0.25 && stuff.every(b => gapTo(b, x, z) > 0.05) && offBed(x, z) > 0.05 && offPath(x, z) > 0.05 && pads.every(k => Math.hypot(k.x - x, k.z - z) > k.r + 0.08) && feet.every(q => Math.hypot(q.x - x, q.z - z) > 0.3));
+    const land = groundOf(zone); if (land.open) return land.open; const { offPath, offBed } = land, { W, D } = sizeOf(land.site), { feet, stuff } = around(land), pads = land.site.village ? [] : G.PADS.flatMap(k => [{ x: k.x, z: k.z, r: G.PAD.r }, { ...beyond(k), r: G.PAD.block }]);
+    return (land.open = (x, z) => Math.abs(x) < W / 2 - 0.25 && Math.abs(z) < D / 2 - 0.25 && !(land.site.village && onLot(x, z, 0.05)) && stuff.every(b => gapTo(b, x, z) > 0.05) && offBed(x, z) > 0.05 && offPath(x, z) > 0.05 && pads.every(k => Math.hypot(k.x - x, k.z - z) > k.r + 0.08) && feet.every(q => Math.hypot(q.x - x, q.z - z) > 0.3));
   }
   function places(zone, sold) {
-    const land = groundOf(zone, sold), { lines, offPath, offBed } = land;
+    const land = groundOf(zone, sold), { lines, offPath, offBed } = land, { W, D } = sizeOf(land.site);
     if (!land.known) {
       const { stuff, feet, gates, free } = around(land), seen = [];
-      for (let x = -17; x <= 17; x += 0.5) for (let z = -15; z <= 15; z += 0.5) {
+      for (let x = 1 - W / 2; x <= W / 2 - 1; x += 0.5) for (let z = 1 - D / 2; z <= D / 2 - 1; z += 0.5) {
         if (gates.some(q => Math.hypot(q.x - x, q.z - z) < 2.6) || !free(x, z, H.BODY_R + 0.04) || feet.some(q => Math.hypot(q.x - x, q.z - z) < 0.75) || offBed(x, z) < 0.3) continue;
         const off = offPath(x, z); if (off < 0.45) continue;           // (last: it takes the longest to find out)
         // Best beside something: a bench, a rock, the edge of a bed, the foot of the wall — but where it is seen from a path.
@@ -264,13 +273,13 @@
   }
 
   // What a cat that wants to know everything goes to see: [what it is, x, height, z, how thick it is].
-  const SIGHTS = town => (town ? [['tower', 17, 0.9, 5.05, 0.72], ['tower', -16.9, 0.9, -12.4, 0.72]]
+  const SIGHTS = town => (town ? TOWERS.map(([x, z]) => ['tower', x, 0.9, z, 0.72])
     : [...G.EASELS.map(q => ['picture', q.x, 1.1, q.z, G.EASEL.r]), ...G.PADS.map(k => { const q = beyond(k); return ['toy', q.x, 0.35, q.z, G.PAD.block]; }), ['tower', -16.7, 0.9, -11.4, 0.72], ['tower', 16.7, 0.9, 10.6, 0.72]]);
   // The view from the hall's door over the paths and the bed in the middle to the sea stays as it is.
   const inView = (x, z) => Math.abs(x) < 6.2 && z > 6.8 && z < 12.9;
   function catLand(zone) {
     const land = groundOf(zone); if (land.cats) return land.cats;
-    const { site, lines, offPath, offBed } = land, town = site.village, { fixed, stuff, feet, gates, free } = around(land), pads = town ? [] : G.PADS, solid = [...stuff, ...pads.map(k => ({ ...beyond(k), r: G.PAD.block }))];
+    const { site, lines, offPath, offBed } = land, town = site.village, { W, D } = sizeOf(site), { fixed, stuff, feet, gates, free } = around(land), pads = town ? [] : G.PADS, solid = [...stuff, ...pads.map(k => ({ ...beyond(k), r: G.PAD.block }))];
     const room = site.PLOTS.map(q => ({ x: q.x, z: q.z, r: Math.max(G.ROOM[q.size].block, 0.2) })), big = site.PLOTS.filter(q => G.ROOM[q.size].crown > 1).map(q => ({ x: q.x, z: q.z, r: G.ROOM[q.size].crown + 0.2 })), near = (l, x, z, d) => l.some(q => Math.hypot(q.x - x, q.z - z) < d);
     // Where a cat may not tread, a hand's breadth to a square: looked up many thousand times.
     const CELL = 0.1, NX = Math.round(W / CELL), NZ = Math.round(D / CELL), shut = new Uint8Array(NX * NZ);
@@ -279,13 +288,15 @@
     for (const q of room) paint(q.x, q.z, q.r + 0.16, (x, z) => Math.hypot(q.x - x, q.z - z) < q.r + 0.15);
     // Round the pads as well, though one could walk over them: there people play.
     for (const k of pads) paint(k.x, k.z, G.PAD.r + 0.2, (x, z) => Math.hypot(k.x - x, k.z - z) < G.PAD.r + 0.12);
-    if (town) for (const k of V.LOTS) { const m = V.at(k, 0, V.YARD.d / 2); paint(m.x, m.z, Math.hypot(V.YARD.w, V.YARD.d) / 2 + 0.3, (x, z) => onOne(k, x, z, 0.15)); } else for (const b of site.BEDS) paint(b.x, b.z, G.BED.rx + 0.1, (x, z) => offBed(x, z) < 0.08);
+    if (town) for (const k of V.LOTS) { const m = V.at(k, 0, LARGEST / 2); paint(m.x, m.z, Math.hypot(V.YARD.w, LARGEST) / 2 + 0.3, (x, z) => onOne(k, x, z, 0.15)); } else for (const b of site.BEDS) paint(b.x, b.z, G.BED.rx + 0.1, (x, z) => offBed(x, z) < 0.08);
     const walks = (x, z) => Math.abs(x) < W / 2 - 0.3 && Math.abs(z) < D / 2 - 0.3 && !shut[Math.floor((z + D / 2) / CELL) * NX + Math.floor((x + W / 2) / CELL)];
     const clear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.16); for (let i = 1; i < n; i++) if (!walks(lerp(a.x, b.x, i / n), lerp(a.z, b.z, i / n))) return false; return true; };
 
     // ---- the ways: the middle of the paths, and round the two round places ----
     const nodes = []; for (const l of lines) for (const q of l) if (walks(q.x, q.z) && !near(nodes, q.x, q.z, 0.45)) nodes.push({ x: q.x, z: q.z });
     for (let i = 0; i < 14; i++) { const r = site.ROUNDS[0], a = i * TAU / 14, x = r.x + Math.cos(a) * 1.85, z = r.z + Math.sin(a) * 1.85; if (walks(x, z)) nodes.push({ x, z }); }
+    // In a village also along the sea, behind the yards, and past the bench to there: no street leads so far.
+    if (town) { const z = 1.8 - D / 2; for (const q of [[-1, -12.9], [-1.9, -13.9], [-1.9, -15.1], [-1.9, -16.2]].map(k => ({ x: k[0], z: k[1] }))) if (walks(q.x, q.z)) nodes.push(q); for (let x = 2 - W / 2; x <= W / 2 - 2; x += 1.2) if (walks(x, z)) nodes.push({ x, z }); }
     const links = nodes.map((a, i) => nodes.flatMap((b, j) => { const d = Math.hypot(a.x - b.x, a.z - b.z); return i !== j && d < 1.5 && clear(a, b) ? [[j, d]] : []; }));
     // The nodes one gets to from a spot: the nearest few with nothing in between.
     function doors(q) { const out = []; for (const [i, d] of nodes.map((k, i) => [i, Math.hypot(k.x - q.x, k.z - q.z)]).filter(k => k[1] < 7).sort((a, b) => a[1] - b[1])) if (clear(q, nodes[i])) { out.push([i, d]); if (out.length > 3) break; } return out; }
@@ -304,8 +315,8 @@
     const add = (x, z, kindOf, look, yaw) => { if (!near(spots, x, z, 1.1) && fits(x, z) && offPath(x, z) > 0.22 && doors({ x, z }).length) { spots.push({ x, z, yaw, kind: kindOf, ...kind(x, z), look, seat: null, top: 0 }); return true; } return false; };
     for (const [what, x, y, z, r] of SIGHTS(town)) for (let i = 0, had = 0; i < 36 && had < 2; i++) { const a = (i % 12) * TAU / 12, d = r + 0.75 + 0.35 * Math.floor(i / 12), sx = x + Math.sin(a) * d, sz = z + Math.cos(a) * d; if (add(sx, sz, 'look', { x, y, z, what }, heading(sx, sz, x, z))) had++; }
     // Along the wall on the sea's side: from there one sees the ships.
-    for (let x = -13; x <= 13; x += 2.6) add(x, -14.3, 'look', { x: x * 1.6, y: 0.2, z: -60, what: 'sea' }, 0);
-    const list = []; for (let x = -17; x <= 17; x += 0.5) for (let z = -15; z <= 15; z += 0.5) list.push({ x, z });
+    for (let x = 5 - W / 2; x <= W / 2 - 5; x += 2.6) add(x, 1.7 - D / 2, 'look', { x: x * 1.6, y: 0.2, z: -60, what: 'sea' }, 0);
+    const list = []; for (let x = 1 - W / 2; x <= W / 2 - 1; x += 0.5) for (let z = 1 - D / 2; z <= D / 2 - 1; z += 0.5) list.push({ x, z });
     // By the wayside first, then everywhere else; each as far from the others as there is room, always in the same order.
     const r = rng(zone * 7919 + 17); for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
     for (const [name, gap, from, to] of [['path', 2.6, 0, 0.62], ['grass', 2.4, 0.5, 3.6]]) for (const q of list) if (walks(q.x, q.z) && !near(spots, q.x, q.z, gap) && (q.off ??= offPath(q.x, q.z)) >= from && q.off < to) add(q.x, q.z, name, null, heading(q.x, q.z, q.x * 0.3, q.z * 0.3));
@@ -418,17 +429,17 @@
   // ==================== the garden itself ====================
   const here = document.currentScript && document.currentScript.src || location.origin + '/js/';
   const FILES = ['sea.webp', 'sea-front.webp'].map(f => new URL('../hall/' + f + '?v=1', here).href);        // the pictures of the hall's windows (js/hall-window.js)
-  const CHART = { x: 27, z: 25, per: 10, far: 1.2 };             // half its width and depth in metres, points to the metre, the greatest distance it knows
+  const CHART = { beyond: 9, per: 10, far: 1.2 };                // metres beyond the walls, points to the metre, the greatest distance it knows
 
   // How sunny a spot of grass is, 0…1: broad soft patches.
   const LATTICE = (() => { const r = rng(20); return Array.from({ length: 64 * 64 }, r); })();
   function noise(x, z) { const i = Math.floor(x), j = Math.floor(z), u = smooth(x - i), v = smooth(z - j), at = (a, b) => LATTICE[(a & 63) + (b & 63) * 64]; return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v); }
   const sunny = (x, z) => clamp(0.5 + (noise(x * 0.32 + z * 0.12 + 9, z * 0.34 + 5) - 0.5) * 1.15 + (noise(x * 0.95 + 31, z * 0.95 + 17) - 0.5) * 0.4, 0, 1);
   // Beyond the walls: even for a few metres, then low hills to the sides and behind the hall, and down to the sea in front.
-  function height(x, z) {
-    const o = Math.hypot(Math.max(0, Math.abs(x) - W / 2 - 6.5), Math.max(0, z - D / 2 - 6.5)), up = smooth(o / 15) * (2.7 + 1.1 * Math.sin(x * 0.13 + 1) * Math.cos(z * 0.11)) * smooth((z + 25) / 16);
+  const heightOf = ({ W, D }) => (x, z) => {
+    const o = Math.hypot(Math.max(0, Math.abs(x) - W / 2 - 6.5), Math.max(0, z - D / 2 - 6.5)), up = smooth(o / 15) * (2.7 + 1.1 * Math.sin(x * 0.13 + 1) * Math.cos(z * 0.11)) * smooth((z + D / 2 + 9) / 16);
     return up - 6 * smooth((-z - D / 2 - 4.5) / 7);
-  }
+  };
 
   // In one go. (A photo's is put together bit by bit, or the page would stand still for as long as it takes.)
   function build(all) { for (const steps = building(all); ;) { const k = steps.next(); if (k.done) return k.value; } }
@@ -437,7 +448,7 @@
     const { own, ownMat, pair } = T, made = [], time = { value: 0 }, r = rng(4242);
     const add = (mesh, group = root) => { group.add(mesh); return mesh; };
     const shader = (kind, options) => { const m = ownMat(kind, new THREE.ShaderMaterial(options)); made.push(m); return m; };
-    let gone = false; const fewer = [], xmas = p.pots.find(k => k.kind === 'xmas'), bed = p.pots.find(k => k.kind === 'bed'), zone = G.zoneOf(p.room.id) || 1, facade = frontOf(zone), trade = p.shops || [], { site, lines } = groundOf(zone, trade.length > 0), { lines: before, offPath, offBed } = groundOf(zone, false), solid = (p.fixed || p.blocks).filter(b => !b.shop);
+    let gone = false; const fewer = [], xmas = p.pots.find(k => k.kind === 'xmas'), bed = p.pots.find(k => k.kind === 'bed'), zone = G.zoneOf(p.room.id) || 1, facade = frontOf(zone), trade = p.shops || [], { site, lines } = groundOf(zone, trade.length > 0), { lines: before, offPath, offBed } = groundOf(zone, false), { W, D } = p, height = heightOf(p), wider = (W - G.W) / 2, longer = (D - G.D) / 2, solid = (p.fixed || p.blocks).filter(b => !b.shop);
     // (Where the workshop, the two shops and the gallery's house stand, and on the ways to those, the grass is drawn by lot like everywhere else and taken out afterwards: all the rest stays where it was.)
     const under = [...(p.shop ? [p.shop] : []), ...trade, ...(p.gallery ? [{ ...p.gallery, x: p.gallery.x + p.gallery.s * 1.35, z: p.gallery.z + p.gallery.c * 1.35, w: 0.66, d: 1 }, p.gallery] : [])].map(shopBlock), wild1 = p.cleared ? [...solid, ...p.cleared] : solid, ahead = lines.slice(before.length), rounds = trade.length ? G.SEASIDE.ROUNDS : [];
     const offNew = (x, z) => Math.min(99, ...rounds.map(q => Math.hypot(x - q.x, z - q.z) - q.r), ...ahead.flatMap(l => l.slice(1).map((b, i) => toLine(x, z, l[i], b) - G.WIDE / 2)));
@@ -446,10 +457,10 @@
     // ---------- the ground ----------
     // The chart: r how far inside a path, g how far inside a bed, b how sunny, a how much light reaches it.
     function chart() {
-      const { x: X, z: Z, per, far } = CHART, w = X * 2 * per, h = Z * 2 * per, path = new Float32Array(w * h).fill(-far), bed = new Float32Array(w * h).fill(-far), light = new Float32Array(w * h).fill(1), data = new Uint8Array(w * h * 4);
+      const { per, far } = CHART, X = W / 2 + CHART.beyond, Z = D / 2 + CHART.beyond, w = X * 2 * per, h = Z * 2 * per, path = new Float32Array(w * h).fill(-far), bed = new Float32Array(w * h).fill(-far), light = new Float32Array(w * h).fill(1), data = new Uint8Array(w * h * 4);
       const each = (x0, z0, x1, z1, f) => { const a = clamp(Math.floor((x0 + X) * per), 0, w), b = clamp(Math.ceil((x1 + X) * per), 0, w), c = clamp(Math.floor((z0 + Z) * per), 0, h), d = clamp(Math.ceil((z1 + Z) * per), 0, h); for (let j = c; j < d; j++) for (let i = a; i < b; i++) f(j * w + i, (i + 0.5) / per - X, (j + 0.5) / per - Z); };
       const half = G.WIDE / 2, m = half + far;
-      const ways = Object.values(site.GATES), on1 = q => { const w = ways.find(k => k.x === q.x && k.z === q.z); return w ? [Math.abs(w.x) === W / 2 ? { x: Math.sign(w.x) * 21, z: w.z } : { x: w.x, z: 21 }] : []; };
+      const ways = Object.values(site.GATES), on1 = q => { const w = ways.find(k => k.x === q.x && k.z === q.z); return w ? [Math.abs(w.x) === W / 2 ? { x: Math.sign(w.x) * (W / 2 + 3), z: w.z } : { x: w.x, z: 21 }] : []; };
       lines.forEach(l => {
         const line = [...on1(l[0]), ...l, ...on1(l[l.length - 1])];      // out of a gate a path runs on a little
         for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i]; each(Math.min(a.x, b.x) - m, Math.min(a.z, b.z) - m, Math.max(a.x, b.x) + m, Math.max(a.z, b.z) + m, (n, x, z) => { const d = half - toLine(x, z, a, b); if (d > path[n]) path[n] = d; }); }
@@ -494,10 +505,10 @@
       fragmentShader: `uniform sampler2D chart, brush; uniform float paved; ${mood ? 'uniform vec4 mood;' : ''} ${PER ? `uniform vec4 turf[${slots.length}]; uniform vec2 beds[${site.BEDS.length}];` : ''} varying vec3 at; varying float lit;
         vec3 rgb(float r, float g, float b) { return vec3(r, g, b) / 255.; }
         void main() {
-          vec2 p = at.xz; vec4 c = texture2D(chart, vec2(p.x / ${(CHART.x * 2).toFixed(1)}, p.y / ${(CHART.z * 2).toFixed(1)}) + .5);
+          vec2 p = at.xz; vec4 c = texture2D(chart, vec2(p.x / ${(W + CHART.beyond * 2).toFixed(1)}, p.y / ${(D + CHART.beyond * 2).toFixed(1)}) + .5);
           vec3 near = texture2D(brush, p * .36).rgb, wide = texture2D(brush, mat2(.8, .6, -.6, .8) * p * .071).rgb; float away = length(at - cameraPosition), fine = smoothstep(26., 6., away);
           float path = (c.r - .5) * ${SPAN}, bed = (c.g - .5) * ${SPAN}, edge = max(fwidth(path), .012), rim = max(fwidth(bed), .012);
-          float sun = clamp(mix(c.b, .5, smoothstep(21., 26., max(abs(p.x), abs(p.y) + 2.))) + (wide.b - .5) * .55, 0., 1.);      // beyond the chart: none of its last points drawn out
+          float sun = clamp(mix(c.b, .5, smoothstep(${W / 2 + 3}., ${W / 2 + 8}., max(abs(p.x), abs(p.y) + ${(W - D) / 2}.))) + (wide.b - .5) * .55, 0., 1.);      // beyond the chart: none of its last points drawn out
           vec3 col = sun < .5 ? mix(${rgb(GREEN[0])}, ${rgb(GREEN[1])}, sun * 2.) : mix(${rgb(GREEN[1])}, ${rgb(GREEN[2])}, sun * 2. - 1.);
           col *= 1. + (near.r - .46) * mix(.16, .46, fine);
           // Earth: soft, a little darker toward its edge, with crumbs.
@@ -533,7 +544,7 @@
         }`.replaceAll('YARDX', G.YARD.x.toFixed(2)),
     });
     {
-      const X = [-64, -54, -46, -40, -35, -31, -28, -26, -24, -21, -10, 0, 10, 21, 24, 26, 28, 31, 35, 40, 46, 54, 64], Z = [-28.5, -27.5, -26, -24.5, -23, -21.8, -20.6, -19.5, -10, 0, 10, 20, 22, 24, 26, 28, 31, 35, 40, 47, 56], pos = [], nor = [], index = [], v = new THREE.Vector3();
+      const off = more => v => v + (Math.abs(v) > 10 ? Math.sign(v) * more : 0), X = [-64, -54, -46, -40, -35, -31, -28, -26, -24, -21, -10, 0, 10, 21, 24, 26, 28, 31, 35, 40, 46, 54, 64].map(off(wider)), Z = [-28.5, -27.5, -26, -24.5, -23, -21.8, -20.6, -19.5, -10, 0, 10, 20, 22, 24, 26, 28, 31, 35, 40, 47, 56].map(off(longer)), pos = [], nor = [], index = [], v = new THREE.Vector3();
       Z.forEach((z, j) => X.forEach((x, i) => {
         pos.push(x, height(x, z), z); v.set(height(x - 0.5, z) - height(x + 0.5, z), 1, height(x, z - 0.5) - height(x, z + 0.5)).normalize(); nor.push(v.x, v.y, v.z);
         if (i && j) { const b = j * X.length + i, a = b - X.length; index.push(a - 1, b - 1, a, a, b - 1, b); }
@@ -687,11 +698,11 @@
       // Low growth just beyond the walls, leaving the sea free.
       const outside = (x, z) => { const q = 0.5 + r() * 0.42; puff(x, q * 0.35, z, q, GREENS[Math.floor(r() * 4)], 0.85); };
       const behind = (i, f) => { const from = list.length; f(); edges[i].hedge = [from, list.length]; };
-      for (const s of [-1, 1]) behind(s > 0 ? 1 : 3, () => { for (let z = -13; z < 15; z += 1.7 + r() * 1.5) if (Math.abs(z - (s > 0 ? site.GATES.next.z : site.GATES.back.z)) > 2) outside(s * (W / 2 + 0.95 + r() * 0.5), z); });
+      for (const s of [-1, 1]) behind(s > 0 ? 1 : 3, () => { for (let z = 3 - D / 2; z < D / 2 - 1; z += 1.7 + r() * 1.5) if (Math.abs(z - (s > 0 ? site.GATES.next.z : site.GATES.back.z)) > 2) outside(s * (W / 2 + 0.95 + r() * 0.5), z); });
       behind(2, () => { for (const s of [-1, 1]) for (let x = site.hall ? FRONT.L / 2 + 0.9 : 0.8; x < W / 2; x += 1.5 + r()) outside(s * x, D / 2 + 1 + r() * 0.4); });
       behind(0, () => { for (const s of [-1, 1]) { outside(s * (W / 2 - 1.5), -D / 2 - 1); outside(s * (W / 2 - 3.6), -D / 2 - 0.9); } });
       // Trees a good way off, so that no camera ever gets into one.
-      const { lit, mesh } = pair(), TREES = [[-26.5, -9.5, 1.1], [-28, 4.8, 1.35], [-25.8, 13.6, 1], [27, -8, 1.2], [26, 6.8, 1.05], [28.6, 14.5, 1.4], [-18, 25.5, 1.25], [-10.8, 27, 1], [11.5, 26.5, 1.3], [19.5, 24.8, 1.05], ...(site.hall ? [] : [[-3.6, 25.2, 1.1], [3.4, 27.6, 1.35]])];
+      const { lit, mesh } = pair(), TREES = [[-26.5, -9.5, 1.1], [-28, 4.8, 1.35], [-25.8, 13.6, 1], [27, -8, 1.2], [26, 6.8, 1.05], [28.6, 14.5, 1.4], [-18, 25.5, 1.25], [-10.8, 27, 1], [11.5, 26.5, 1.3], [19.5, 24.8, 1.05], ...(site.hall ? [] : [[-3.6, 25.2, 1.1], [3.4, 27.6, 1.35]])].map(([x, z, k]) => [x + Math.sign(x) * wider, z > 20 ? z + longer : z, k]);
       TREES.forEach(([x, z, k], i) => {
         const y = height(x, z); lit.cyl(x, y + 0.9 * k, z, 0.14 * k, 0.22 * k, 2 * k, 0x9a6c42, { seg: 7 });
         for (const [a, b, c, q] of [[0, 2.7, 0, 1.25], [0.85, 2.15, 0.25, 0.85], [-0.8, 2.2, -0.2, 0.9]]) puff(x + a * k, y + b * k, z + c * k, q * k, i % 3 ? GREENS[i % 4] : 0x86bd52);

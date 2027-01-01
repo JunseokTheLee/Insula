@@ -17,7 +17,7 @@
 // centimetres, for the camera is led by js/hall-world.js after this file has had its turn.
 "use strict";
 (function (H) {
-  const M = H.monsterPlan; if (!M || !H.gardenPlan) return;
+  const M = H.monsterPlan; if (!M || !H.village) return; const SHORE = H.village.site.D / 2;      // (the village's own: it is larger than the garden)
   const { TAU, clamp, lerp, smooth, ease, turnTo, heading, hash } = H.util, { sin, cos, PI, min, max, abs, hypot, atan2 } = Math;
   const FLATS = 44, BALLS = 130, NEAR = 9, GRAVITY = 9.5, QUIET = 5;            // QUIET: s after their last shot another member's pistol is put away
   const INK = ['#8582a3', '#9d9ab4', '#bcb9cd'], FOAM = '#f3fbff', CLOD = ['#8fc25a', '#b9d97a', '#e6cf9d'];
@@ -154,13 +154,13 @@
       mark(FLAT.ring, x, z, 3.0, 0.7); mark(FLAT.ring, x, z, 1.9, 0.5); for (let i = 0, n = 16 * thin; i < n; i++) { const a = i / n * TAU + rnd(-0.1, 0.1); ball({ x: x + sin(a) * 1.0, y: 0.06 + floorAt(x, z), z: z + cos(a) * 1.0, vx: sin(a) * rnd(1.2, 2.6), vy: rnd(1.0, 2.6), vz: cos(a) * rnd(1.2, 2.6), r: rnd(0.025, 0.065), life: rnd(0.4, 0.7), c: pick(CLOD) }); }
     }
     // Out of the water: a fountain behind the wall.
-    function arrive() { const z = -H.gardenPlan.D / 2 - 1.3; burst(0, 0.5, z, [FOAM, '#bfe9f2', '#7fd0dc'], 34, 3.6, [0.06, 0.16], { floor: -0.5, life: 1.3 }); }
+    function arrive() { const z = -SHORE - 1.3; burst(0, 0.5, z, [FOAM, '#bfe9f2', '#7fd0dc'], 34, 3.6, [0.06, 0.16], { floor: -0.5, life: 1.3 }); }
     function stage(n) { if (!body || !at.here) return; body.jolt(1); burst(at.x, at.y + 1.2, at.z, INK, n === 2 ? 20 : 12, 2.4, [0.05, 0.11]); mark(FLAT.ring, at.x, at.z, 2.6, 0.6); }
     function popped(i, e) { const k = kids[i]; if (!k) return; const list = H.waterPaint.lively(k.colors); burst(k.x, k.y + 0.35, k.z, list, 18, 2.3, [0.03, 0.085]); water.blot(k.x, k.z, list[0], list[1], 1); k.size = 0; k.cover = 0; k.colors = INK; k.late = 0.2; }
 
     // ==================== every picture ====================
     // Far out it comes to and fro, always nearer: now its back and eyes are over the water, now only a shadow and bubbles. The water is where the picture of the sea has it as seen from the green.
-    const SEA0 = -78, SEA1 = -30, level = z => lerp(-1.1, 0.62, (z - SEA0) / (SEA1 - SEA0));
+    const SEA0 = -SHORE - 62, SEA1 = -SHORE - 14, level = z => lerp(-1.1, 0.62, (z - SEA0) / (SEA1 - SEA0));
     function coming(game, dt) {
       const all = game.gather || rules.gather, k = clamp(game.age / all, 0, 1), left = all - game.age, z = lerp(SEA0, SEA1, smooth(k * 1.04)), x = (1 - k) * 15 * sin(game.age * 0.085 + 1) + 2.5 * sin(game.age * 0.31) + M.SEA.x, y = level(z), size = lerp(2.5, 1.55, k); seaTime += dt;
       // (up for nine seconds, under for four; before it leaps it goes down for good)
@@ -194,7 +194,7 @@
     function flying(dt) {
       for (const i of inks) { i.t += dt; const k = min(1, i.t / i.all); put(FLAT.mark, i.x, floorAt(i.x, i.z) + 0.02, i.z, M.INK.hit * 1.1, k, 0, smooth(i.t / 0.15)); } inks = inks.filter(i => i.t < i.all);
       for (const m of marks) { m.t += dt; put(m.kind, m.x, m.y + 0.016, m.z, m.r, min(1, m.t / m.life), m.seed, m.a); } marks = marks.filter(m => m.t < m.life);
-      for (const b of bits) { b.t += dt; b.vy -= b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < b.floor + b.r * 0.4) { if (b.stain && b.floor === 0 && abs(b.x) < H.gardenPlan.W / 2 - 1 && abs(b.z) < H.gardenPlan.D / 2 - 1) water.blot(b.x, b.z, b.c, b.c, b.r * 7); b.t = 99; } } bits = bits.filter(b => b.t < b.life);
+      for (const b of bits) { b.t += dt; b.vy -= b.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < b.floor + b.r * 0.4) { if (b.stain && b.floor === 0 && abs(b.x) < H.village.site.W / 2 - 1 && abs(b.z) < SHORE - 1) water.blot(b.x, b.z, b.c, b.c, b.r * 7); b.t = 99; } } bits = bits.filter(b => b.t < b.life);
       let n = 0; const one = (x, y, z, r, c, long = 1) => { if (n >= BALLS) return; const s = way.length(); if (s > 1e-3 && long > 1.02) q.setFromUnitVectors(UP, way.divideScalar(s)); else q.identity(); X.compose(v.set(x, y, z), q, w.set(r, r * long, r)); B.setMatrixAt(n, X); B.setColorAt(n, C.set(c)); n++; };
       for (const i of inks) {
         const arc = 0.7 + 0.13 * hypot(i.x - i.x0, i.z - i.z0), p = k => { k = clamp(k, 0, 1); return [lerp(i.x0, i.x, k), lerp(i.y0, 0.1, k) + 4 * arc * k * (1 - k), lerp(i.z0, i.z, k)]; }, k = i.t / i.all; if (k > 1) continue;
@@ -239,12 +239,13 @@
         for (let i = 0, n = 112 * (reduced ? 0.5 : 1); i < n; i++) { const a = rnd(0, TAU), k = rnd(0.3, 1), e = rnd(0.15, 1.35), p = rnd(3.2, 6.6); ball({ x: x + sin(a) * 0.5 * k, y: y + rnd(0.3, 1.5), z: z + cos(a) * 0.5 * k, vx: sin(a) * cos(e) * p, vy: sin(e) * p * 1.05, vz: cos(a) * cos(e) * p, r: 0.035 + 0.10 * Math.random() ** 2, life: rnd(1.0, 1.9), c: colors[i % colors.length], stain: i % 5 === 0 }); }
         mark(FLAT.ring, x, z, 4.4, 0.8); mark(FLAT.ring, x, z, 2.8, 0.55); if (!reduced) shake = 0.8;
       }
-      const D = H.gardenPlan.D / 2; runner = { t: -0.55, k: 0, path: [[x, z], ...(hypot(x, z + 6.3) > 2.5 && z > -6.3 ? [[clamp(x * 0.35, -1.4, 1.4), -5.2], [0, -7.2]] : []), [0, -11.5], [0, -D - 3]], x, z, yaw: 0, y: 0, colors: colors.slice(0, 2) };
+      // (past the bench by the sea)
+      runner = { t: -0.55, k: 0, path: [[x, z], ...(hypot(x, z + 6.3) > 2.5 && z > -6.3 ? [[clamp(x * 0.35, -1.4, 1.4), -5.2], [0, -7.2]] : []), [0, -11.5], [1.9, -14.3], [1.9, -SHORE - 3]], x, z, yaw: 0, y: 0, colors: colors.slice(0, 2) };
     }
     // The tiny one: pops up out of the last splash, looks round in alarm and is off, hop by hop, over the wall and into the sea.
     function run(dt) {
       const r = runner; if (!r) return; r.t += dt; if (r.t < 0) { few.hide(3); return; } const pace = 3.1, step = 0.30; if (r.t < 0.8) { const s = smooth(r.t / 0.18); few.set(3, { x: r.x, y: 0, z: r.z, yaw: heading(r.x, r.z, me.x, me.z) + 0.5 * sin(r.t * 14), size: 0.17 * s, squash: 0.5 * cos(r.t * 18) * (1 - r.t), cover: 0, fright: 1 }); shade(r.x, 0, r.z, 0.26 * s); return; }
-      const to = r.path[r.k + 1]; if (!to) { few.hide(3); runner = null; return; } const d = hypot(to[0] - r.x, to[1] - r.z), wall = H.gardenPlan.D / 2, over = r.z < -wall + 1.6, go = min(d, pace * dt); if (d < 0.05) { r.k++; return; }
+      const to = r.path[r.k + 1]; if (!to) { few.hide(3); runner = null; return; } const d = hypot(to[0] - r.x, to[1] - r.z), wall = SHORE, over = r.z < -wall + 1.6, go = min(d, pace * dt); if (d < 0.05) { r.k++; return; }
       r.x += (to[0] - r.x) / d * go; r.z += (to[1] - r.z) / d * go; r.yaw += turnTo(heading(r.x, r.z, ...to), r.yaw) * min(1, dt * 12); const h = (r.t % step) / step; let y = 0.16 * 4 * h * (1 - h); if (over) { const u = clamp((-r.z - wall + 1.6) / 4.4, 0, 1); y = 4 * 1.5 * u * (1 - u) - 0.5 * u; if (u > 0.96 && !r.wet) { r.wet = true; burst(r.x, 0, r.z, [FOAM, '#bfe9f2'], 16, 2.4, [0.04, 0.10], { floor: -0.6 }); } }
       few.set(3, { x: r.x, y, z: r.z, yaw: r.yaw, size: 0.17, squash: over ? -0.3 : 0.5 - 1.1 * sin(h * PI), cover: 0, fright: 1 }); if (!over) shade(r.x, y, r.z, 0.24);
     }
@@ -253,7 +254,7 @@
       else if (l.how === 'won') { if (!l.popped) { body.visible = true; body.group.position.set(at.x, at.y = ease(at.y, floorAt(at.x, at.z), 0.3, dt), at.z); body.pose({ mood: 'hiccup', look: { x: me.x, z: me.z }, stage: 3, done: 1, t: clock, me: { x: me.x, y: me.y || 0, z: me.z } }); if (!l.popped) shade(at.x, at.y, at.z, 1.75); } if (l.popped) body.visible = false; at.here = !l.popped; }
       else {
         // Full and pleased with itself. Then one leap to the shore and one into the water.
-        const legs = [[1.9, 1.35, [0, -8.6]], [3.5, 1.1, [0, -H.gardenPlan.D / 2 - 3.4]]], g = legs[l.leapt]; let squash = 0.16 * sin(l.t * 15), mood = 'glad'; if (g && l.t >= g[0]) {
+        const legs = [[1.9, 1.35, [0, -8.6]], [3.5, 1.1, [0, -SHORE - 3.4]]], g = legs[l.leapt]; let squash = 0.16 * sin(l.t * 15), mood = 'glad'; if (g && l.t >= g[0]) {
           const k = min(1, (l.t - g[0]) / g[1]), d = hypot(g[2][0] - l.from.x, g[2][1] - l.from.z), end1 = l.leapt ? -1.6 : 0; mood = 'hop'; squash = -0.5 * sin(k * PI); at.x = lerp(l.from.x, g[2][0], k); at.z = lerp(l.from.z, g[2][1], k); at.y = lerp(l.from.y, end1, k) + 4 * k * (1 - k) * (1.3 + 0.17 * d); at.yaw += turnTo(heading(l.from.x, l.from.z, ...g[2]), at.yaw) * min(1, dt * 8);
           if (k >= 1) { l.from = { x: at.x, y: at.y, z: at.z }; if (l.leapt) arrive(); else landed({ x: at.x, z: at.z }); l.leapt++; }
         } else if (g && l.t > g[0] - 0.3) squash = 0.7; else if (!g) mood = 'gone';
