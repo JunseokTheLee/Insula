@@ -197,6 +197,17 @@ a.admin-target-label:hover{text-decoration:underline;text-underline-offset:3px;}
 .admin-steps-bar{display:block;height:10px;margin-top:5px;border-radius:5px;background:var(--h-cream);overflow:hidden;}
 .admin-steps-bar > i{display:block;height:100%;border-radius:5px;background:#84c492;}
 
+/* ---------- making admins (js/admin-roles.js) ---------- */
+.admin-badge.admin-badge-owner{background:var(--h-butter);}
+.admin-role-en{color:var(--h-ink-2);font-size:13.5px;font-weight:400;}
+.admin-role-said{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:10px 0 0;}
+.admin-role-said .admin-help{margin:0;outline:none;}
+.admin-role-said .admin-help:empty,#adminRolesUndo:empty{display:none;}
+:is(#adminAdmins,#adminRolesPick) .admin-btn{flex:none;}
+/* Who it is must be read in full before pressing. */
+:is(#adminAdmins,#adminRolesPick) .admin-target-label{white-space:normal;overflow:visible;line-height:1.5;overflow-wrap:anywhere;}
+@media (max-width:640px){:is(#adminAdmins,#adminRolesPick) .admin-member-date{display:none;}}
+
 /* ---------- picture fruits for a member (js/admin-fruits.js) ---------- */
 .admin-fruit-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px 12px;margin:4px 0 8px;}
 .admin-fruit-pick:empty{display:none;}

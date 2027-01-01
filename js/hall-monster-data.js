@@ -11,7 +11,7 @@
 //        event       an Appearance { id, village, seed, age, need, hits, fighters, state, total, gather, mine } or null. mine: how many of the hits are mine, as far as the database knows. total, gather: in seconds, as they were when it came: use them instead of
 //                    those of the site options, somebody's page may still hold the old ones. It is still there for five minutes after it is over (state 'won' | 'lost'; age then stands still)
 //        grey        { id, village, left, stains: [bool × 20] } or null · bow { village, left } or null: seconds
-//        next        seconds until it is worth asking again, null: no need. Ask then whatever it was for. While one is here: soon, for it may be driven off at any moment
+//        next        seconds until it is worth asking again, a minute at most: an admin may call it at any moment. Ask then whatever it was for. While one is here: soon, for it may be driven off at any moment
 //        owed        the id of one I have helped to drive off within the last three days without having been given its fruits (I had gone, or the answer was lost): ask its result. Or null
 //        reason      with ok false: 'off' | 'failed' (next says when to try once more)
 //   tell(id, mine)   { ok, event, reason }      mine: the total of my hits. One at a time; of those that wait only the newest goes out. ok false: 'off' | 'signin' | 'late' (there is no such one) | 'failed'
