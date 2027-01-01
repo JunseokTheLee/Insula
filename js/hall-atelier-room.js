@@ -317,7 +317,7 @@
       if (it.kind === 'floor') { shades.push([p.x, p.z, b.w * 1.45 + 0.12, b.d * 1.45 + 0.12]); of.push(null); }
       const gaps = { s: d - t.z - b.d / 2, e: w - t.x - b.w / 2, w: t.x - b.w / 2, n: t.z - b.d / 2 }, by = it.h > TALL ? ['s', 'e', 'w', 'n'].find(k => gaps[k] < HUG) : null;
       if (by) { const g = room.walls[by].g; g.updateMatrix(); if (it.kind === 'floor') of[of.length - 1] = g; const lay = k => lots[by].push({ object: k.object, matrix: g.matrix.clone().invert().multiply(k.matrix) }); lay({ object, matrix }); ride.set(i, lay); where.set(i, { parent: g, matrix: lots[by][lots[by].length - 1].matrix }); }
-      else if (it.h > TALL) { const parts = [{ object, matrix }]; tall.push({ parts, x: p.x, z: p.z, w: b.w, d: b.d, h: it.h, hide: 0, mark: of.length - 1 }); ride.set(i, k => parts.push(k)); where.set(i, { k: tall[tall.length - 1], matrix }); }
+      else if (it.h > TALL) { const parts = [{ object, matrix }]; tall.push({ parts, x: p.x, z: p.z, w: b.w, d: b.d, h: it.h, hide: 0, mark: of.length - 1, front: it.seats ? [Math.sin(p.ry), Math.cos(p.ry)] : null }); ride.set(i, k => parts.push(k)); where.set(i, { k: tall[tall.length - 1], matrix }); }
       else if (rolling && it.rolls) loose.push({ key: t.key, x: p.x, z: p.z, r: it.rolls, mark: of.length - 1, group: new THREE.Group(), turn: p.ry, parts: [{ object, matrix: new THREE.Matrix4().makeTranslation(0, -it.rolls, 0) }] });
       else { lots.all.push({ object, matrix }); ride.set(i, k => lots.all.push(k)); where.set(i, { parent: room.root, matrix }); }
     });
@@ -346,6 +346,8 @@
     for (const q of where.values()) if (q.k) q.parent = q.k.group;
     return { tall, loose, hold: i => where.get(i) || null, cast: () => cast(), solid: put.filter(o => !o.renderOrder), clear() { for (const o of put) o.removeFromParent(); for (const x of trash) x.dispose(); } };
   }
+  // Whoever sits in a tall chair is inside of its box, which always lies on the way then: seen from its front it hides nobody.
+  const seatedIn = (k, eye, doll) => !!k.front && Math.abs(doll.x - k.x) < k.w / 2 && Math.abs(doll.z - k.z) < k.d / 2 && (eye.x - k.x) * k.front[0] + (eye.z - k.z) * k.front[1] > 0;
   // Whether a box on the floor, a little larger than it is, lies on the way from a to b.
   function between(k, a, b) {
     let t0 = 0, t1 = 1;
@@ -419,7 +421,7 @@
     function open(eye, doll, dt = 0) {
       room.roof.visible = eye.y < TOP - 0.16; room.under.visible = eye.y > 0.4;
       for (const k of inside.tall) {
-        const way = doll && eye.y < k.h + 1.4 && between(k, eye, doll); k.hide = way ? 0.3 : Math.max(0, k.hide - dt); k.group.visible = !k.hide;
+        const way = doll && eye.y < k.h + 1.4 && between(k, eye, doll) && !seatedIn(k, eye, doll); k.hide = way ? 0.3 : Math.max(0, k.hide - dt); k.group.visible = !k.hide;
       }
       inside.cast();
     }
