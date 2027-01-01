@@ -602,3 +602,16 @@ label.admin-setting,.admin-setting > label:has(> input[type=checkbox]){position:
 @media (forced-colors:active){
   .admin-page input:is([type=checkbox],[type=range]){appearance:auto;-webkit-appearance:auto;}
 }
+
+/* Reported drawings (js/admin-drawings.js): the sheet, and beside it what was said about it. */
+.admin-draw-pick{display:flex;flex-wrap:wrap;gap:12px 10px;margin:4px 0 14px;}
+.admin-draw-pick .h-tab[aria-pressed="true"]{--face:var(--h-butter);--lip:var(--h-butter-lip);}
+.admin-draw-sheet{flex:none;display:grid;place-items:center;width:210px;aspect-ratio:1;padding:0;overflow:hidden;border:0;border-radius:16px;background:#fffdf7;box-shadow:0 0 0 2px var(--h-stitch);color:var(--h-ink);font-size:13px;line-height:1.5;cursor:zoom-in;}
+.admin-draw-sheet:disabled{padding:14px;cursor:default;}
+.admin-draw-sheet canvas{display:block;width:100%;height:100%;}
+.admin-draw.is-large{flex-wrap:wrap;}
+.admin-draw.is-large .admin-draw-sheet{width:min(100%,720px);cursor:zoom-out;}
+.admin-draw .admin-meta{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;}
+.admin-draw-by,.admin-draw-whys,.admin-draw-state{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;}
+.admin-draw .admin-actions{margin-top:4px;}
+@media (max-width:640px){.admin-draw .admin-draw-sheet{width:min(100%,300px);}}

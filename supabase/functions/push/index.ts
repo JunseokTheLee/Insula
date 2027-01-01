@@ -131,6 +131,17 @@ const TEXT: Record<string, Record<string, NotifText>> = {
       title: () => "먹보\u00a0얼룩",
       body: () => "아뜰리에 마을에 나타났어요. 지금 오면 함께 물총으로 물리칠 수 있어요!",
     },
+    // The day's first flower for a drawing of the recipient's (drawing_flower).
+    // The ones after it are counted in the bell only, so no number here.
+    drawing_flower: {
+      title: () => "그림에 꽃",
+      body: () => "누군가 내 그림에 꽃을 놓았어요",
+    },
+    // To admins: a drawing has been reported for the first time (drawing_report).
+    drawing_report: {
+      title: () => "그림 신고",
+      body: () => "회원이 그린 그림이 신고되었어요. 확인해 주세요",
+    },
   },
   en: {
     submission_like: {
@@ -184,6 +195,14 @@ const TEXT: Record<string, Record<string, NotifText>> = {
     monster: {
       title: () => "The Greedy Blot",
       body: () => "It has come to the atelier village. Come now and help drive it off with your squirter!",
+    },
+    drawing_flower: {
+      title: () => "Flower for a drawing",
+      body: () => "Somebody left a flower for a drawing of yours",
+    },
+    drawing_report: {
+      title: () => "Drawing reported",
+      body: () => "A member\u2019s drawing has been reported. Please have a look",
     },
   },
 };
@@ -351,7 +370,10 @@ function messageFor(claim: Claim, lang: string) {
   // A present is found in the hall, on the card that opens there; a visitor is
   // met there. So are letters of invitation, on a card of their own.
   // …and the blot: ?monster leads to the village it is in.
-  const url = claim.type === "monster" ? `${SITE_URL}/${l}/hall?monster`
+  // Drawings: the artist's own book of them, and the admins' list.
+  const url = claim.type === "drawing_flower" ? `${SITE_URL}/${l}/hall?drawings`
+    : claim.type === "drawing_report" ? `${SITE_URL}/${l}/admin#reports`
+    : claim.type === "monster" ? `${SITE_URL}/${l}/hall?monster`
     : claim.type === "atelier_letter" ? `${SITE_URL}/${l}/hall?letters`
     : claim.type === "present" || claim.type === "hall_visit" ? `${SITE_URL}/${l}/hall` : claim.submission_id
     ? `${SITE_URL}/${l}/artworks/${claim.submission_id}`
@@ -360,7 +382,9 @@ function messageFor(claim: Claim, lang: string) {
   // artwork replaces the first instead of stacking. (A follow, a present and a
   // letter are about no artwork: one for each person they come from. So is a visit,
   // by the person's id: two members may never replace one another.)
-  const about = claim.type === "hall_visit" ? claim.preview || claim.actor : claim.submission_id ?? claim.actor;
+  // Two reported drawings are two messages.
+  const about = claim.type === "hall_visit" ? claim.preview || claim.actor
+    : claim.type === "drawing_report" ? claim.preview : claim.submission_id ?? claim.actor;
   const tag = `${claim.type}:${about ?? ""}`;
   return { title, body, url, tag };
 }

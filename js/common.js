@@ -966,6 +966,10 @@ const SITE_SETTING_DEFAULTS = Object.freeze({
   villageGifts: false,
   atelierLetters: false,
   atelierGifts: false,
+  // Drawing at the easel there (js/hall-draw-plan.js): updates/0142_drawings.sql switches both on, and reads all five. drawGallery: the village's
+  // gallery, where members show some of them. How many drawings one can keep; how many of them may be in the gallery at a time; how many
+  // different members have to report one before it is hidden until an admin has looked at it (admin page, "Reports").
+  drawEnabled: false, drawGallery: false, drawKeep: 100, drawShow: 3, drawHideAt: 2,
   // Furniture out of one's store, given to somebody close by, in an artist's room or in an atelier, so many within 24
   // hours; what has been given cannot be traded for fruits. updates/0132_gift_furniture.sql switches it on, and reads both.
   giftFurniture: false,

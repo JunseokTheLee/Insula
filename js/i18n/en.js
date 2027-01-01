@@ -797,6 +797,16 @@ const T = {
   // [draw: the visitor's side, js/hall-draw.js]
   // [/draw: the visitor's side]
   // [draw: notifications and the admin page, js/notifications.js and js/admin-drawings.js]
+  notifDrawFlower: 'Flower for a drawing', notifDrawFlowerOne: 'Somebody left a flower for a drawing of yours', notifDrawFlowers: '{n} flowers were left for your drawings',
+  notifDrawReport: 'Drawing reported', notifDrawReportSay: 'A member\u2019s drawing has been reported. Please have a look',
+  adminDrawBy: 'Drawing by {name}', adminDrawNo: 'No. {n} · finished {when}', adminDrawReports: 'Reports: {n}', adminDrawWhy_sexual: 'Sexual', adminDrawWhy_hate: 'Hate or harassment', adminDrawWhy_violence: 'Violent', adminDrawWhy_private: 'Personal information', adminDrawWhy_copied: 'Copied from somebody', adminDrawWhy_other: 'Something else',
+  adminDrawLast: 'last reported {when}', adminDrawHidden: 'Hidden', adminDrawShown: 'Can be seen', adminDrawNowhere: 'Not on show', adminDrawStays: 'Kept hidden', adminDrawBarred: 'Uploads blocked', adminDrawAgain: 'Reported again after it was put back',
+  adminDrawGallery: 'Village gallery, place {n}', adminDrawWall: 'The artist\u2019s atelier wall', adminDrawJudged: 'handled {when}',
+  adminDrawBack: 'Put it back', adminDrawKeep: 'Nothing wrong', adminDrawStay: 'Keep it hidden', adminDrawHide: 'Hide it', adminDrawLarge: 'Show the drawing larger', adminDrawSmall: 'Show the drawing smaller', adminDrawBroken: 'This cannot be drawn. Other members do not see it either.',
+  adminDrawHideTitle: 'Hide this drawing?', adminDrawHideAsk: 'The drawing by {name} comes down from the village gallery and the atelier wall, and only its artist can see it. If you put it back later, the artist has to hang it again.',
+  adminDrawBackDone: 'The drawing is back', adminDrawKeepDone: 'Marked as nothing wrong', adminDrawHideDone: 'The drawing is hidden', adminDrawGone: 'Its artist has deleted this drawing already', adminDrawFailed: 'That did not work. Please try again in a moment',
+  adminDrawNoneOpen: 'No drawings to look at.', adminDrawNoneDone: 'No handled drawings.', adminDrawOpen: 'To look at: {n}', adminDrawDone: 'Handled: {n}',
+  adminLogAction_drawing_back: 'Reported drawing put back', adminLogAction_drawing_hide: 'Drawing hidden', adminLogAction_drawing_removed: 'Reported drawing deleted by its artist', adminLogDrawing: 'Drawing no. {n} by {name}', adminLogDrawingMine: 'Drawing no. {n}',
   // [/draw: notifications and the admin page]
   // [admin: the monster of the village, js/admin-monster.js]
   adminMonsterComing: 'On its way to {village} · {time}', adminMonsterFight: 'In {village} now · {time} left at most',

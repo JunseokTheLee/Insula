@@ -1368,7 +1368,7 @@ async function adminLogAction(action, targetType, targetId, detail) {
   }
 }
 
-const ADMIN_LOG_ACTIONS = ['artwork_delete', 'comment_delete', 'upload_block', 'upload_unblock', 'broadcast', 'incomplete_account_delete', 'db_update', 'fruit_add', 'cat_adopt', 'monster_call', 'admin_grant', 'admin_revoke'];
+const ADMIN_LOG_ACTIONS = ['artwork_delete', 'comment_delete', 'upload_block', 'upload_unblock', 'broadcast', 'incomplete_account_delete', 'db_update', 'fruit_add', 'cat_adopt', 'monster_call', 'admin_grant', 'admin_revoke', 'drawing_back', 'drawing_hide', 'drawing_removed'];
 
 async function loadAdminLog() {
   const list = document.getElementById('adminLog');
@@ -1401,6 +1401,7 @@ async function loadAdminLog() {
       else if (r.action === 'cat_adopt' && typeof adminCatLog === 'function') adminCatLog(d, detail);    // admin-cats.js
       else if (r.action === 'monster_call' && typeof adminMonsterVillage === 'function') d.textContent = adminMonsterVillage(detail.village);    // admin-monster.js
       else if ((r.action === 'admin_grant' || r.action === 'admin_revoke') && typeof adminRoleLog === 'function') adminRoleLog(d, r.action, detail);    // admin-roles.js
+      else if (r.target_type === 'drawing' && typeof adminDrawLog === 'function') d.textContent = adminDrawLog(r);    // admin-drawings.js
       else d.textContent = Object.entries(detail).filter(([, v]) => v != null && v !== '').map(([k, v]) => `${k}: ${v}`).join(' · ');
       if (d.textContent) meta.appendChild(d);
     }
@@ -1933,9 +1934,11 @@ async function setAdminUploadBlocked(p, blocked) {
 async function loadAdminReportsBadge() {
   const badge = document.getElementById('adminReportsBadge');
   const { count, error } = await sb.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open');
-  if (error) { console.error('report count error:', error); return; }
-  badge.textContent = String(count || 0);
-  badge.hidden = !count;
+  if (error) console.error('report count error:', error);
+  const all = (count || 0) + (typeof countAdminDrawings === 'function' ? await countAdminDrawings() : 0);    // admin-drawings.js
+  if (error && !all) return;
+  badge.textContent = String(all);
+  badge.hidden = !all;
 }
 
 // ---------- tabs ----------
@@ -1944,7 +1947,7 @@ async function loadAdminReportsBadge() {
 // refresh and makes it linkable.
 const ADMIN_TAB_LOADERS = {
   dashboard: () => { const visitors = loadAdminVisits(); return Promise.all([loadAdminMemberTotal(), visitors, loadAdminHallAppVisits(visitors), typeof loadAdminSteps === 'function' ? loadAdminSteps() : null /* admin-steps.js */, typeof loadAdminMonster === 'function' ? loadAdminMonster() : null /* admin-monster.js */, loadAdminAppVisits(), loadAdminJoin(), loadAdminMini(), loadAdminFlow(), loadAdminUsage()]); },
-  reports:   () => loadAdminReports(),
+  reports:   () => Promise.all([typeof loadAdminDrawings === 'function' ? loadAdminDrawings() : null /* admin-drawings.js */, loadAdminReports()]),
   artworks:  () => resetAdminArtworks(),
   comments:  () => resetAdminComments(),
   campaigns: () => loadAdminCampaigns(),
@@ -1979,6 +1982,7 @@ function showAdminTab(name) {
   if (name === 'settings') showAdminGroup((location.hash || '').split('/')[1]);
   if (adminTabsLoaded.has(name)) {
     if (name === 'log' && typeof showAdminDeploy === 'function') showAdminDeploy().catch(err => console.error('admin deploys load error:', err));
+    if (name === 'reports' && typeof loadAdminDrawings === 'function') loadAdminDrawings().catch(err => console.error('reported drawings load error:', err));
     if (name === 'members' && typeof loadAdminRecent === 'function') loadAdminRecent().catch(err => console.error('members seen lately load error:', err));
     if (name === 'members' && typeof recheckAdminRoles === 'function') recheckAdminRoles();
     if (name === 'members' && typeof recheckAdminFruits === 'function') recheckAdminFruits();
