@@ -32,7 +32,8 @@ window.Hall = window.Hall || {};
     // ==================== the pictures ====================
     const inks = new Map(), large = new Map(), small = new Map();        // ink by key · finished pictures, FULL · little ones, TINY
     const want = [];                                                    // little ones still to be made: { d, seen, done }
-    let working = false, pause = false;
+    let working = false, pause = false, little = new AbortController(); const SHARE = 150;      // pause: a replay runs, or a large one is being painted · SHARE: ms; a little one that takes longer lets the others go first, and a large one that is opened meanwhile
+    const quietNow = () => !pause && !(now && !now.ready && !now.lost);
     // Strokes of several at once: whoever asks within the same moment goes along.
     let asked = null;
     function inkOf(d) {
@@ -45,14 +46,14 @@ window.Hall = window.Hall || {};
     function remember(d, pic) { const c = shrink(pic); small.set(keyOf(d), c); if (small.size > 120) small.delete(small.keys().next().value); if (!d.draft && D().keep) Promise.resolve().then(() => D().keep(d.id, TINY, c)).catch(() => {}); return c; }
     // One little picture after the other, those on the screen first, and none while a replay runs. Their strokes are asked for together.
     async function work() {
-      if (working || pause) return; working = true;
-      try { for (let i; !pause && (i = want.findIndex(q => q.seen())) >= 0;) { const q = want.splice(i, 1)[0]; let c = await kept(q.d); if (!c) { if (!q.d.ink && !inks.has(keyOf(q.d))) { const more = want.filter(k => k.seen()).slice(0, 11), has = await Promise.all(more.map(k => kept(k.d))); more.forEach((k, n) => { if (!has[n]) inkOf(k.d); }); } const ink = await inkOf(q.d), pic = ink && await H.drawInk.paint(ink, 512); if (pic) c = remember(q.d, pic); } q.done(c); } } catch (e) { console.error('drawing picture error:', e); } finally { working = false; }
+      if (working || !quietNow()) return; working = true; const signal = little.signal;
+      try { for (let i; quietNow() && !signal.aborted && (i = want.findIndex(q => q.seen())) >= 0;) { const q = want.splice(i, 1)[0]; let c = await kept(q.d); if (!c) { if (!q.d.ink && !inks.has(keyOf(q.d))) { const more = want.filter(k => k.seen()).slice(0, 11), has = await Promise.all(more.map(k => kept(k.d))); more.forEach((k, n) => { if (!has[n]) inkOf(k.d); }); } const ink = await inkOf(q.d), pic = ink && await H.drawInk.paint(ink, 512, { signal, budget: (q.turns = (q.turns || 0) + 1) > 80 ? 0 : SHARE }); if (signal.aborted) break; if (pic === H.drawInk.LATER) { want.push(q); continue; } if (pic) c = remember(q.d, pic); } q.done(c); } } catch (e) { console.error('drawing picture error:', e); } finally { working = false; if (signal.aborted && shelf) work(); }
     }
 
     // ==================== a drawing large ====================
     const el = make('section', 'halldv'), main = make('div', 'halldv-main'), leaf = make('div', 'halldv-leaf'), canvas = H.util.canvas(FULL, FULL), g = canvas.getContext('2d'), x = button({ cls: 'h-round halldv-x', icon: 'close', label: tr('hallClose') }, () => shut());
     const side = make('div', 'halldv-side'), who = make('div', 'halldv-who'), prev = button({ cls: 'h-round', icon: 'prev', label: tr('drawViewPrev') }, () => leafTo(-1)), next = button({ cls: 'h-round', icon: 'next', label: tr('drawViewNext') }, () => leafTo(1)), words = make('div', 'halldv-words'), name = make('h2'), when = make('p'), day = make('span'), nth = make('span', 'halldv-nth');
-    const note = make('div', 'halldv-note'), bar = make('div', 'halldv-bar'), come = make('i'), film = make('div', 'halldv-film'), bPlay = button({ cls: 'h-btn main', icon: 'dv-play', text: '' }, () => toggle()), bSkip = button({ cls: 'h-btn', icon: 'dv-skip', text: tr('drawViewSkip') }, () => { if (now && now.film) { play('pop'); now.film.skip(); } });
+    const note = make('div', 'halldv-note'), bar = make('div', 'halldv-bar'), come = make('i'), film = make('div', 'halldv-film'), bPlay = button({ cls: 'h-btn main', icon: 'dv-play', text: '' }, () => toggle()), bSkip = button({ cls: 'h-btn', icon: 'dv-skip', text: tr('drawViewSkip') }, () => { if (now && now.film) { play('pop'); done(); } });
     const doing = make('div', 'halldv-doing'), told = make('p', 'halldv-told'), quiet = make('div', 'halldv-quiet'), bReport = button({ cls: 'h-btn soft small', icon: 'dv-flag', text: tr('drawViewReport') }, () => report(true));
     const form = make('div', 'halldv-report'), ask = make('h3', '', tr('drawViewReportAsk')), how = make('p', 'h-text', tr('drawViewReportHow')), whys = make('div', 'halldv-whys'), send = button({ cls: 'h-btn coral', text: tr('drawViewReportSend') }, () => tell()), stay = button({ cls: 'h-btn soft', text: tr('drawViewReportBack') }, () => report(false)), row = make('div', 'halldv-row');
     el.hidden = true; el.tabIndex = -1; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); name.id = 'halldvName'; el.setAttribute('aria-labelledby', name.id); told.setAttribute('role', 'status'); canvas.setAttribute('role', 'img'); bar.setAttribute('aria-hidden', 'true');
@@ -74,15 +75,15 @@ window.Hall = window.Hall || {};
     }
     // One of them on the screen: its words at once, its picture from the book first (small, but there), then as it is.
     async function page() {
-      const mine = now, d = mine.d; end(); if (mine.stop) mine.stop.abort(); const stop = mine.stop = new AbortController(); mine.strokes = null; mine.ready = false; mine.why = null; told.textContent = ''; el.scrollTop = main.scrollTop = 0;
+      const mine = now, d = mine.d; end(); if (mine.stop) mine.stop.abort(); const stop = mine.stop = new AbortController(); mine.strokes = null; mine.ready = mine.lost = false; mine.why = null; told.textContent = ''; el.scrollTop = main.scrollTop = 0;
       const i = at(), many = mine.list.length > 1, has = document.activeElement; prev.hidden = next.hidden = !many; prev.disabled = i <= 0; next.disabled = i >= mine.list.length - 1; if (has && has.disabled) el.focus({ preventScroll: true });
       name.textContent = d.draft ? tr('drawViewDraft') : nameOf(d); day.textContent = d.draft ? tr('drawViewSaved', { date: dayOf(d.at, true) }) : dayOf(d.at, true); nth.textContent = many ? `${i + 1} / ${mine.list.length}` : ''; nth.setAttribute('aria-label', many ? tr('drawViewNth', { n: i + 1, of: mine.list.length }) : ''); canvas.setAttribute('aria-label', d.draft ? tr('drawViewDraft') : tr('drawViewAlt', { name: nameOf(d) }));
       el.dataset.step = 'look'; el.dataset.wait = '1'; paper(); buttons();
       const gone = () => now !== mine || mine.d !== d || stop.signal.aborted, k = keyOf(d), draw = c => { g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, FULL, FULL); el.dataset.wait = ''; };
       let pic = large.get(k); if (!pic) { const c = await kept(d); if (gone()) return; if (c) draw(c); }
       try { if (!pic) { const ink = await inkOf(d); if (gone()) return; pic = ink ? await H.drawInk.paint(ink, FULL, { signal: stop.signal }) : null; if (gone()) return; } } catch (e) { console.error('drawing picture error:', e); } if (gone()) return;
-      if (!pic) { el.dataset.wait = ''; told.textContent = tr(H.drawInk.can ? 'drawViewLost' : 'drawViewCannot'); mine.lost = H.drawInk.can; buttons(); return; }
-      large.delete(k); large.set(k, pic); if (large.size > LARGE) large.delete(large.keys().next().value); if (!small.has(k)) remember(d, pic); mine.lost = false; mine.ready = true; draw(pic); buttons(); if (mine.wants) { mine.wants = false; toggle(); }
+      if (!pic) { el.dataset.wait = ''; told.textContent = tr(H.drawInk.can ? 'drawViewLost' : 'drawViewCannot'); mine.lost = true; buttons(); work(); return; }
+      large.delete(k); large.set(k, pic); if (large.size > LARGE) large.delete(large.keys().next().value); if (!small.has(k)) remember(d, pic); mine.lost = false; mine.ready = true; draw(pic); buttons(); work(); if (mine.wants) { mine.wants = false; toggle(); }
       const after = mine.list[at() + 1]; if (after) inkOf(after);        // (the next one is there when it is wanted)
     }
 
@@ -95,7 +96,7 @@ window.Hall = window.Hall || {};
       note.textContent = ''; note.hidden = !lines.length; for (const [i, t] of lines) { const p = make('p'); p.append(icon(i), make('span', '', t)); note.append(p); }
       // (Somebody who wants less motion gets the picture, and no button that does nothing.)
       film.hidden = bar.hidden = calm() || !mine.ready; bar.dataset.on = f ? '1' : ''; bSkip.hidden = !f; const on = f && f.on; bPlay.firstChild.className = `hi hi-dv-${on ? 'pause' : 'play'}`; bPlay.lastChild.textContent = tr(on ? 'drawViewPause' : f ? 'drawViewGo' : mine.seen ? 'drawViewAgain' : 'drawViewPlay');
-      doing.textContent = ''; if (mine.lost) doing.append(act({ key: 'again', label: tr('drawViewRetry') }, () => { inks.delete(keyOf(d)); page(); }));
+      doing.textContent = ''; if (mine.lost && H.drawInk.can) doing.append(act({ key: 'again', label: tr('drawViewRetry') }, () => { inks.delete(keyOf(d)); page(); }));
       if (!d.mine && !d.draft && mine.ready) { const has = left.has(d.id), b = act({ key: 'flower', icon: 'flower', label: tr(has ? 'drawViewFlowered' : 'drawViewFlower') }, () => flower()); b.classList.add('pink'); b.disabled = has; doing.append(b); }
       for (const a of actsOf(mine.acts, d)) doing.append(act(a, () => run(a)));
       doing.hidden = !doing.childElementCount; quiet.hidden = guest || d.mine || !!d.draft || !mine.ready || !D().report; if (held !== null) { const b = doing.querySelector(`[data-key="${CSS.escape(held)}"]:not(:disabled)`); if (b) b.focus({ preventScroll: true }); else el.focus({ preventScroll: true }); }
@@ -119,8 +120,10 @@ window.Hall = window.Hall || {};
       const mine = now; if (!mine || calm()) return; if (!mine.ready) { mine.wants = true; return; } const f = mine.film; if (f) { if (f.on) f.pause(); else f.go(); play('pop'); buttons(); return; }
       if (mine.opening) return; mine.opening = true; const d = mine.d; if (!mine.strokes) { const ink = await inkOf(d), list = ink && await H.drawInk.read(ink); if (now !== mine || mine.d !== d) { mine.opening = false; return; } mine.strokes = list; } mine.opening = false; if (!mine.strokes || mine.film || mine.why !== null) return;
       play('pop'); pause = true; told.textContent = ''; way(0);
-      mine.film = H.drawInk.play(canvas, mine.strokes, { onPart: way, onEnd: () => { if (now !== mine || mine.d !== d) return; mine.film = null; mine.seen = true; pause = false; const pic = large.get(keyOf(d)); if (pic) g.drawImage(pic, 0, 0, FULL, FULL); buttons(); work(); } }); buttons();
+      mine.film = H.drawInk.play(canvas, mine.strokes, { onPart: way, onEnd: () => { if (now === mine && mine.d === d) done(); } }); buttons();
     }
+    // At its end, or skipped: the finished picture is there already, and need not be painted again.
+    function done() { const mine = now; if (!mine.film) return; mine.film.stop(); mine.film = null; mine.seen = true; pause = false; const pic = large.get(keyOf(mine.d)); if (pic) g.drawImage(pic, 0, 0, FULL, FULL); buttons(); work(); }
     function way(f) { come.style.transform = `translateX(${(f * 100 - 100).toFixed(2)}%)`; }
 
     // ---------- something is wrong with it ----------
@@ -182,7 +185,7 @@ window.Hall = window.Hall || {};
       if (held && !held.isConnected) bk.focus({ preventScroll: true }); work();
     }
     function closeBook(keep) {
-      if (!shelf) return; const was = shelf; shelf = null; if (now) shut(); bk.classList.remove('on'); H.ui.endDialog(bk); clearTimeout(bookTimer); want.length = 0;
+      if (!shelf) return; const was = shelf; shelf = null; want.length = 0; little.abort(); little = new AbortController(); if (now) shut(); bk.classList.remove('on'); H.ui.endDialog(bk); clearTimeout(bookTimer);
       const clear = () => { if (shelf) return; bk.hidden = true; for (const b of tiles.values()) if (watcher) watcher.unobserve(b); tiles.clear(); grid.textContent = ''; }; if (keep) { for (const b of tiles.values()) if (watcher) watcher.unobserve(b); tiles.clear(); grid.textContent = ''; } else bookTimer = setTimeout(clear, calm() ? 0 : FADE); if (was.onClose) was.onClose();
     }
     // A press beside the sheet closes it: begun and ended there, and no drag.

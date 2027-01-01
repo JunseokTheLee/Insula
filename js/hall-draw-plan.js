@@ -126,7 +126,7 @@ window.Hall = window.Hall || {};
   H.drawPlan = Object.freeze({
     V: 1, SIDE, PAPER, TOOLS, WIDTHS, BASE, GATHERED: 14, COLORS_MAX: 32, MAX_WIDTH: 256,
     STROKES: 4000, POINTS: 90000, POINTS_STROKE: 4000, BYTES: 160000,      // BYTES: of the base64; the database refuses more
-    WORK: 300,      // how many times the whole sheet may be gone over (width × (length + width) of all strokes): what takes the time. A sheet filled with patience comes to 70. read() takes a tenth more than write() calls full: the pad counts a moment late
+    WORK: 220,      // how many times the whole sheet may be gone over (width × (length + width) of all strokes): what takes the time. A sheet filled with patience comes to 70. read() takes a tenth more than write() calls full: the pad counts a moment late
     HANG: 8, SIZES: Object.freeze([0.6, 0.9, 1.2]),                       // metres of a frame's side on an atelier's wall
     SLOTS: 24, WHYS: Object.freeze(['sexual', 'hate', 'violence', 'private', 'copied', 'other']),
     // The gallery's house in every village: at the end of the upper street, in the corner to the right, its front toward the gate to the garden. There it stands outside the first view
