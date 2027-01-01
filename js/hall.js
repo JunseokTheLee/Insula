@@ -388,7 +388,7 @@
   // For looking into it on this computer.
   function expose() {
     if (H.isLocal) window.__hall = { THREE, world, actors, flowers, net, sound, viewer, closet, panels, join, garden, pads, guide, first, box, parcel, book, atelier, village, yard: myYard, treasure, stay, greet, get folk() { return folk; }, get hands() { return hands; }, feel, tray, dance, get jump() { return jump; }, get nose() { return nose; }, get mates() { return mates; }, get walks() { return walks; }, get life() { return life; }, get fetcher() { return fetcher; }, get pals() { return pals; }, get neighbours() { return neighbours; }, get workshop() { return workshop; }, get shops() { return shops; }, get favours() { return favours; }, talk, ask, goTo, enter: id => enter(byId.get(id)), get room() { return room; }, get mine() { return mine; }, get cats() { return cats; }, get rooms() { return rooms; } };
-    if (H.isLocal) for (const [k, f] of [['picnic', () => picnic], ['water', () => water], ['monster', () => monster]]) Object.defineProperty(window.__hall, k, { get: f });
+    if (H.isLocal) for (const [k, f] of [['picnic', () => picnic], ['water', () => water], ['monster', () => monster], ['draw', () => draw]]) Object.defineProperty(window.__hall, k, { get: f });
   }
 
   // ---------- what comes after the doors are open ----------
