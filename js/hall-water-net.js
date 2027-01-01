@@ -97,7 +97,7 @@
       const g = garden(); if (!g || !g.online) return no('failed'); if (!(g.count > 1)) return no('alone');
       const a = await ask('open'); if (!still()) { if (a.ok) ask('leave', a.round); return no('left'); }
       if (a.ok) return enter(a, true, still);
-      if (a.reason !== 'busy' || a.left <= P.rules(settings).seconds) return a;            // (that is one they are playing already)
+      if (a.reason !== 'busy' || a.by || a.left <= P.rules(settings).seconds) return a;            // (that is one they are playing already, or the big blot)
       // Somebody was faster. If theirs has not begun yet it is what I wanted, too.
       let round = a.open && ROUND.test(a.round) ? a.round : null;
       for (const until = now() + TOGETHER; !round && still(); ) { const c = called(now()); if (c) round = c.round; else if (now() < until) await wait(100); else break; }

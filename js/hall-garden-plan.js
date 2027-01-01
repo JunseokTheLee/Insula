@@ -43,6 +43,7 @@
 //   Plot     { n, size, x, z }     a place to plant; n: 1…, size: 'flower' | 'bush' | 'tree' | 'big'. Where a plant stands is
 //            read from here by its plot's number, never from the database, so that a plot can be moved (LIST, below)
 //   Plant    { id, zone, plot, kind, stage, max, colors: ['#rrggbb', …], seed, mine, owner: { id, name }, count }
+//            at: [u, d] as well, in a yard whose owner has moved its spot. WHERE A PLANT STANDS: gardenPlan.at(plant), never plot(plant.plot)
 //            stage 1 = seedling … max = grown. colors: what was poured over it, oldest first, at most 14.
 //            seed: a whole number, the same for everybody. count: how many different artworks are in it.
 //            owner.name is null when the owner must not be shown (blocked, or no name).
@@ -300,6 +301,8 @@
   const zoneOf = id => { const m = /^(garden|village)(?:-([2-9]|[1-9]\d))?$/.exec(String(id)); return m ? Number(m[2] || 1) + (m[1] === 'village' ? 100 : 0) : 0; };
   const isVillage = zone => zone > 100, roomId = n => { const name = isVillage(n) ? 'village' : 'garden', k = n % 100; return k > 1 ? `${name}-${k}` : name; };
   const plot = n => (n > 100 ? (H.village ? H.village.plot(n) : null) : PLOTS[n - 1] || null);
+  // Where a plant stands: in a yard its owner may have moved its spot (js/hall-village-plan.js, A SPOT CAN BE MOVED). Never ask plot() for a plant that is there.
+  const at = plant => (!plant ? null : plant.at && plant.plot > 100 && H.village && H.village.placedAt ? H.village.placedAt(plant.plot, plant.at) : plot(plant.plot));
   const OURS = Object.freeze({ village: false, hall: true, W, D, WIDE, PATHS, ROUNDS, BEDS, GATES, PLOTS });
   // sold: the shops that stand in it ([]: none), as it is on this page if nothing is said. The same object for the same ground.
   const withShops = new Map(), site = (zone, sold = stalls(zone)) => {
@@ -321,5 +324,5 @@
   }
 
   const POSIES = 12, TENDED = Object.freeze({ stones: 3, butterfly: 12, house: 20, petals: 35 }), LUSH = Object.freeze({ start: 2, cover: 20, full: 35 });      // TENDING, above
-  H.gardenPlan = Object.freeze({ POSIES, TENDED, LUSH, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, LANE, lane, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, SHOP, shop, openStalls, stalls, KINDS, ON, curve, nearest, zoneOf, roomId, isVillage, site, plot });
+  H.gardenPlan = Object.freeze({ POSIES, TENDED, LUSH, W, D, WIDE, PATHS, ROUNDS, BEDS, BED, GATES, YARD, offYard, EASELS, EASEL, LANE, lane, standAt, artists, lead, PLOTS, ROOM, PADS, PAD, pads, SHOP, shop, openStalls, stalls, KINDS, ON, curve, nearest, zoneOf, roomId, isVillage, site, plot, at });
 })(window.Hall);

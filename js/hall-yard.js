@@ -12,6 +12,7 @@
 //   yard.on                  yards can be decorated at all
 //   yard.wants() -> bool     I am in my own yard: a place in the row is kept for its button
 //   yard.offer(may) -> n     the button: 0 or 1
+//   yard.start(k)            begin; with k (0…5): to move what grows on that spot of mine, chosen already, wherever in the village I stand
 //   yard.enter(room) · yard.leave() · yard.update(dt)   every frame, after the camera has been put where it belongs
 //   yard.tap(hit) -> bool    before everybody else's: while arranging every tap is for this
 //   yard.arranging · yard.draft   what is shown of my yard meanwhile, or null
@@ -31,6 +32,10 @@
 // Made larger on another device meanwhile, it has things in it that are not known here, and nothing is saved over them: then what stands there now is shown instead
 // (theirs), and what has just been put up here is in the box again.
 //
+// WHAT GROWS here is moved like a thing (js/hall-yard-plan.js, WHAT GROWS CAN BE MOVED, TOO), and so is a spot where nothing does yet: work.spots, null while none has been. work.bed: the spot
+// that is chosen (0…5), -1: none; then no thing is. In the hand it is the plant itself (held.bed, held.plant). What is shown of it goes through Hall.garden: respot, lifting. Dropped on a
+// free spot of its own size the two change places. Before updates/0148_yard_replant.sql there is nothing of this: moves().
+//
 // A thing that stands in the atelier or on the village's common ground cannot stand here as well: it is in the tray all the same and says where it is.
 //
 // TRIED OUT. While things are sold at the shop only (js/hall-shops-plan.js, 5) what is not mine can stand here all the same until "done",
@@ -45,7 +50,7 @@
     const { make, icon, button } = H.ui, { THREE, stage, mount, world, actors, sound, settings, say } = h, V = H.village, Y = H.yard, P = H.yardPlace, D = H.yardData, M = H.atelierThings;
     const { clamp, ease } = H.util, itemOf = window.atelierItem, named = window.atelierItemName, play = (name, gain) => sound.play(name, gain), reduced = !!h.reduced;
     const ours = !!(V && Y && Y.mostOf && P && D && M && D.hasYards && D.hasYards(settings)), on = () => ours && !!world.yard && h.village().on;
-    let room = null, turn = 0, busy = false, told = false, work = null, held = null, press = null, owned = new Map(), up = new Map(), given = new Map(), fruits = null, planted = [], lot = null;
+    let room = null, turn = 0, busy = false, told = false, work = null, held = null, press = null, owned = new Map(), up = new Map(), given = new Map(), fruits = null, planted = [], lot = null, plantOf = new Map();           // planted: [k], the spots (0…5) where something grows; plantOf: k → that plant
     let shown = 0, eye = null, screen = false, can = false;           // up: key → how many of it stand in my atelier; given: on the village's common ground; shown 0…1: how far the picture has moved over for the tray
 
     // ==================== where I am ====================
@@ -83,13 +88,13 @@
     const placed = key => (work ? work.things.reduce((n, t) => n + (t.key === key), 0) : 0), left = key => (owned.get(key) || 0) - (up.get(key) || 0) - (given.get(key) || 0) - placed(key);
     // Not what has been given to me (js/hall-atelier-data.js).
     const mayGo = key => (H.atelierData.sellable ? H.atelierData.sellable(key, owned.get(key)) : owned.get(key) || 0) > 0;
-    const sign = w => JSON.stringify([w.things.map(t => [t.key, t.u, t.d, t.yaw]), [...PARTS, ...BUILT].map(k => w.house[k] || null)]);
+    const sign = w => JSON.stringify([w.things.map(t => [t.key, t.u, t.d, t.yaw]), [...PARTS, ...BUILT].map(k => w.house[k] || null), ...[w.spots && V.cleanSpots ? V.cleanSpots(w.spots, w.size) : null].filter(Boolean)]);
     const ways = () => !!(D.gates && D.gates()), free = key => (Y.WAYS || []).some(w => w[0] === key), mineStill = key => free(key) || !!owned.get(key);
     // What is sent: what is shown as chosen is.
-    const meant = w => ({ things: w.things, house: ways() && !w.house.gate ? { ...w.house, gate: 'arch' } : w.house, size: w.size });
+    const meant = w => ({ things: w.things, house: ways() && !w.house.gate ? { ...w.house, gate: 'arch' } : w.house, size: w.size, spots: w.spots });
     // (loose: what has been sent may have arrived although no answer has; growing: it is on its way)
-    const draft = (things = work.things) => ({ things, house: work.house, size: work.size }), changed = () => !!work && (!!work.growing || work.loose || sign(work) !== work.was);
-    const paint = things => { if (world.yard) world.yard.show(draft(things)); };
+    const draft = (things = work.things) => ({ things, house: work.house, size: work.size, spots: work.spots }), changed = () => !!work && (!!work.growing || work.loose || sign(work) !== work.was);
+    const paint = things => { if (!world.yard) return; world.yard.show(draft(things)); if (moves()) { h.garden().respot(lot.n, work.spots); spare(); } };
     const riders = i => (P.riders ? P.riders(draft(), i) : []), moved = (i, t) => (P.move ? P.move(draft(), i, t) : work.things.map((o, n) => (n === i ? t : o)));
     const lift = (i, things = work.things) => P.lift(draft(things), i);
     // Of my things only those that are really there: what stands in the atelier is not.
@@ -102,35 +107,36 @@
     // The draft without them, and that is what is sent: what stood on one of them comes down beside it.
     function real(w) {
       if (!tries()) return w; let things = w.things; const house = { ...w.house }; for (const k of BUILT) if (house[k] && !mineStill(house[k])) house[k] = w.own[k] || null;
-      for (;;) { const i = things.findLastIndex((_, n) => beyond(things, n)); if (i < 0) return { things, house, size: w.size }; things = without(things, i, house); }
+      for (;;) { const i = things.findLastIndex((_, n) => beyond(things, n)); if (i < 0) return { things, house, size: w.size, spots: w.spots }; things = without(things, i, house); }
     }
     function without(things, i, house = work.house) {
-      const kids = (P.riders ? P.riders({ things, house, size: work.size }, i) : []).map(n => things[n]); let list = things.filter((_, n) => n !== i);
-      for (const k of kids) { const n = list.indexOf(k), to = P.spot({ things: list, house, size: work.size }, n, k, planted); list = to ? list.map((t, j) => (j === n ? to : t)) : list.filter(t => t !== k); }
+      const kids = (P.riders ? P.riders({ things, house, size: work.size, spots: work.spots }, i) : []).map(n => things[n]); let list = things.filter((_, n) => n !== i);
+      for (const k of kids) { const n = list.indexOf(k), to = P.spot({ things: list, house, size: work.size, spots: work.spots }, n, k, planted); list = to ? list.map((t, j) => (j === n ? to : t)) : list.filter(t => t !== k); }
       return list;
     }
     function mayTry(key) { const i = itemOf(key); if (!work || !tries() || !i || !(i.price > 0) || i.made) return false; return BUILT.includes(i.kind) ? !owned.get(key) && (i.kind !== GATE || ways()) : Y.may(key) && (up.get(key) || 0) + (given.get(key) || 0) + placed(key) < H.atelierPlan.SAME; }
     function learn(r) { owned = new Map(r.owned || []); up = counts((r.state && r.state.things) || []); given = H.commonsData && H.commonsData.has(settings) ? H.commonsData.counts() : new Map(); if (r.fruits != null) { fruits = r.fruits; if (h.fruits) h.fruits(fruits); } }
 
     // ==================== begin and end ====================
-    async function start() {
-      if (busy || work || !wants() || h.anyOpen() || h.moving() || !h.ready()) return;
+    // k: to move what grows on that spot (or a free one), from its card (js/hall-garden.js). Then I need not stand in the yard.
+    async function start(k = -1) {
+      if (busy || work || !(k >= 0 ? on() && mine() && !h.garden().pouring : wants()) || h.anyOpen() || h.moving() || !h.ready()) return;
       busy = true; const it = turn, by = me.id, slow = setTimeout(() => say(tr('yardWait'), 5), 400); let r = null, a = null;
       try { [r, a] = await Promise.all([D.mine(true), H.atelierData.mine()]); } catch (e) { console.error('hall yard error:', e); } finally { clearTimeout(slow); if (it === turn) busy = false; }
       if (it !== turn || by !== me.id || h.moving() || h.anyOpen() || !mine()) return;
       if (!r || !r.ok || !a || !a.ok) { say(tr('yardFailed'), 5); return; }
-      learn(a); begin(r.yard);
+      learn(a); begin(r.yard, moves() ? k : -1);
     }
-    function begin(yard) {
+    function begin(yard, k1 = -1) {
       const s = Y.clean(yard), k = h.village().mine, m = actors.me; lot = V.LOTS[k.lot - 1]; can = !!h.garden().holding; if (h.garden().putDown) h.garden().putDown();
-      planted = (h.garden().plants || []).map(p => p.plot - V.PLOT0 - (k.lot - 1) * V.EACH - 1).filter(n => n >= 0 && n < V.EACH);
-      work = { things: s.things, house: s.house, size: s.size, was: sign(s), kept: s, base: s, growing: null, loose: false, auto: false, due: true, alone: false, sel: -1, tab: 'things', saving: false, by: me.id, own: { ...s.house } };         // own: the last fence, steps and way in of mine that were chosen
-      const old = recall(); if (old) Object.assign(work, old); if (old || !howItGrows()) say(old ? tr('atelierResumed') : hint(), 4);
+      plantOf = new Map((h.garden().plants || []).map(p => [p.plot - V.PLOT0 - (k.lot - 1) * V.EACH - 1, p]).filter(([n]) => n >= 0 && n < V.EACH)); planted = [...plantOf.keys()];
+      work = { things: s.things, house: s.house, size: s.size, spots: s.spots || null, bed: -1, was: sign(s), kept: s, base: s, growing: null, loose: false, auto: false, due: true, alone: false, sel: -1, tab: 'things', saving: false, by: me.id, own: { ...s.house } };         // own: the last fence, steps and way in of mine that were chosen
+      const old = recall(); if (old) Object.assign(work, old); if (old || k1 >= 0 || !howItGrows()) say(old ? tr('atelierResumed') : k1 >= 0 ? tr('yardHintPlant') : hint(), 4);
       actors.stop(); if (m.seat) actors.stand(); stage.classList.add('arranging'); hud.el.inert = false; hud.el.classList.add('on'); quiet(false); measure(); select(-1); fill(); tell(); paint(); h.hide(go, true); aside(true); play('pop'); hud.kinds[0].focus({ preventScroll: true });
       screen = true; h.pushScreen(() => { screen = false; if (work) finish(); });
       // My doll waits in the gap of the fence, where nothing can be put, and looks on.
       const to = { ...V.at(lot, 0, -0.55), yaw: lot.yaw }; setTimeout(() => { if (work && !m.seat && !m.hop) h.walk(to); }, 120);
-      look();
+      look(); if (k1 >= 0) choose(k1);
     }
     // What cannot be seen while I arrange cannot be reached with the keyboard either.
     let away = [];
@@ -143,7 +149,7 @@
     function quiet(is) { hud.el.classList.toggle('saving', is); if (is) hud.done.setAttribute('aria-disabled', 'true'); else hud.done.removeAttribute('aria-disabled'); hud.word.textContent = tr(is ? 'atelierArrangeSaving' : 'atelierArrangeDone'); }
     function end() {
       if (sheetOpen()) closeSheet(); drop(true); if (held) unhold(); const again = can && !h.moving() && work.by === me.id; can = false;
-      work = null; press = null; hidePad(); if (T) marks(); hud.el.classList.remove('on', 'chosen', 'moving', 'over'); hud.el.inert = true; stage.classList.remove('arranging'); delete stage.dataset.yard; aside(false);
+      work = null; press = null; hidePad(); if (T) marks(); if (moves() && world.showPlots) world.showPlots(false); plantOf = new Map(); hud.el.classList.remove('on', 'chosen', 'moving', 'over'); hud.el.inert = true; stage.classList.remove('arranging'); delete stage.dataset.yard; aside(false);
       if (document.activeElement && hud.el.contains(document.activeElement)) document.activeElement.blur();
       if (world.yard) { world.yard.look(false); if (world.yard.airy) world.yard.airy(false); }
       if (screen) { screen = false; h.popScreen(); }
@@ -158,7 +164,7 @@
       if (!elsewhere(w, r)) return false; const y = Y.clean(r.yard); settle(); select(-1); saved(y); forget();
       // (the database has just said that all of it is mine: what has been got over there is not known here yet)
       const n = new Map(); for (const t of y.things) n.set(t.key, (n.get(t.key) || 0) + 1); for (const k of BUILT) if (y.house[k]) n.set(y.house[k], 1); for (const [k, v] of n) owned.set(k, Math.max(owned.get(k) || 0, v + (BUILT.includes((itemOf(k) || {}).kind) ? 0 : (up.get(k) || 0) + (given.get(k) || 0))));
-      Object.assign(w, { things: y.things, house: y.house, own: { ...y.house }, size: y.size, was: sign(y), kept: y, base: y, auto: false, loose: false, due: false, anew: (w.anew || 0) + 1 });
+      Object.assign(w, { things: y.things, house: y.house, own: { ...y.house }, size: y.size, spots: y.spots || null, was: sign(y), kept: y, base: y, auto: false, loose: false, due: false, anew: (w.anew || 0) + 1 });
       paint(); fill(); look(); tell(false); toast(tr('yardElsewhere')); return true;
     }
     // What was to be saved on the way out has not been: then it is as it was saved last.
@@ -224,14 +230,14 @@
     }
     // A page that is thrown away in the middle of it finds the draft again.
     const session = f => { try { return f(sessionStorage); } catch (e) { return null; } };
-    function keep() { if (changed()) session(s => s.setItem(KEPT, JSON.stringify({ me: work.by, was: work.was, things: work.things, house: work.house, ...(tries() && { tried: [...trial(work)] }) }))); }
+    function keep() { if (changed()) session(s => s.setItem(KEPT, JSON.stringify({ me: work.by, was: work.was, things: work.things, house: work.house, spots: work.spots, ...(tries() && { tried: [...trial(work)] }) }))); }
     function forget() { session(s => s.removeItem(KEPT)); }
     function recall() {
       const d = session(s => JSON.parse(s.getItem(KEPT) || 'null')); if (!d || d.me !== (me.id || '') || d.was !== work.was) return null;
       const had = tries() ? new Map(Array.isArray(d.tried) ? d.tried : []) : null, c = Y.clean({ ...d, size: work.size }), mine1 = keepOwn(c.things, had), house = { ...c.house }, own = { ...work.own };
       for (const k of BUILT) if (house[k] && !mineStill(house[k])) { if (!(had && had.has(house[k]))) house[k] = null; } else own[k] = house[k];
       // (something may have been planted since)
-      return { things: mine1.filter((t, i) => P.fits({ things: mine1, house, size: work.size }, i, t, planted)), house, own };
+      const spots = moves() && V.cleanSpots ? V.cleanSpots(c.spots, work.size) : work.spots; return { things: mine1.filter((t, i) => P.fits({ things: mine1, house, size: work.size, spots }, i, t, planted)), house, own, spots };
     }
     if (ours) { addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (press) letGo(); keep(); } }); }
 
@@ -274,11 +280,18 @@
         out.push(word(tr('yardUp')));
         work.things.forEach((t, i) => { const b = tile(t.key, { pressed: i === work.sel }, () => { play('pop', 0.6); settle(); select(i === work.sel ? -1 : i); }); b.dataset.at = `at${i}`; if (beyond(work.things, i)) T.mark(b); out.push(b); });
       }
+      // What grows here, and the places where nothing does yet: they can be moved as well.
+      if (moves()) { out.push(word(tr('yardPlants'))); for (const k of [...planted, ...SPOT.filter(n => !planted.includes(n))]) out.push(bedTile(k)); }
       if (away.length) {
         let last = '';
         for (const k of away) { const at = given.get(k) ? 'commonsUp' : 'yardUpstairs'; if (at !== last) out.push(word(tr(last = at))); const b = tile(k, { label: tr(at) }, () => { play('pop', 0.4); say(tr(at === 'commonsUp' ? 'commonsUpHow' : 'yardUpstairsHow', { name: named(k) }), 6); }); b.classList.add('hallyd-off'); out.push(b); }
       }
       return out;
+    }
+    const SPOT = V ? V.SPOTS.map((_, k) => k) : [], bedName = k => (plantOf.has(k) ? H.gardenUi.words.what(plantOf.get(k)) : tr('yardSpot_' + V.SPOTS[k][0]));
+    function bedTile(k) {
+      const p = plantOf.get(k), b = button({ cls: 'h-tile hallyd-bed', text: bedName(k) }, () => { play('pop', 0.6); settle(); if (k === work.bed) select(-1); else choose(k); });
+      b.prepend(p ? H.gardenUi.draw.emblem(p) : icon('sprout')); if (!p) b.classList.add('free'); b.dataset.at = `bed${k}`; b.setAttribute('aria-pressed', String(k === work.bed)); return b;
     }
     // The way to give things back for half their price. (There with everything put up as well: the sheet says then what to do.)
     function trade(kinds = null) {
@@ -340,20 +353,36 @@
       hud.more.textContent = !to ? '' : to.left ? tr(to.left === 1 ? 'yardGrowOne' : 'yardGrowMore', { n: to.left }) : w.growing ? '' : tr('yardGrowReady'); hud.el.classList.toggle('full', !!w && w.things.length >= most);
     }
     function select(i) {
-      if (!work) return; work.sel = i; const t = work.things[i]; if (world.yard.airy) world.yard.airy(!!t); hud.el.classList.toggle('chosen', !!t); hud.tools.inert = !t;
+      if (!work) return; work.sel = i; work.bed = -1; for (const b of [hud.round, hud.away]) b.hidden = false; const t = work.things[i]; if (world.yard.airy) world.yard.airy(!!t); hud.el.classList.toggle('chosen', !!t); hud.tools.inert = !t;
       hud.tools.classList.toggle('tried', !!t && beyond(work.things, i)); hud.buy.hidden = !t || !canGet() || !beyond(work.things, i); if (!hud.buy.hidden) hud.buy.lastElementChild.textContent = tr('furnBuyFor', { n: itemOf(t.key).price }); if (t) { hud.swap.hidden = !canGet() || beyond(work.things, i) || !itemOf(t.key).price || !mayGo(t.key); hud.name.textContent = named(t.key); hud.tools.setAttribute('aria-label', named(t.key)); showPad(t, itemOf(t.key), lift(i)); } else hidePad();
       if (work.tab === 'things') hud.list.querySelectorAll('[data-at]').forEach(b => { const is = b.dataset.at === `at${i}`; b.setAttribute('aria-pressed', String(is)); if (is) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
     }
+    // A plant, or a place for one, instead of a thing: it can be moved, and nothing else.
+    function choose(k) {
+      select(-1); if (!work || !moves() || !V.SPOTS[k]) return; if (work.tab !== 'things') { work.tab = 'things'; fill(); } work.bed = k; if (world.yard.airy) world.yard.airy(true); hud.el.classList.add('chosen'); hud.tools.inert = false;
+      for (const b of [hud.round, hud.away, hud.swap, hud.buy]) b.hidden = true; hud.name.textContent = bedName(k); hud.tools.setAttribute('aria-label', bedName(k)); ringPad(bedAt(k), k);
+      hud.list.querySelectorAll('[data-at]').forEach(b => { const is = b.dataset.at === `bed${k}`; b.setAttribute('aria-pressed', String(is)); if (is) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+    }
+    const again1 = () => { if (!work) return; if (work.bed >= 0) choose(work.bed); else if (work.sel >= 0) select(work.sel); };
+
+    // ==================== what grows here ====================
+    const moves = () => !!(P && P.bed && D && D.replants && D.replants() && h.garden().respot && H.gardenUi && H.gardenUi.draw);
+    const bedAt = (k, list = work.spots) => { const s = V.spotsOf(list)[k]; return { u: s[1], d: s[2] }; };
+    // The places where nothing grows show themselves as they do for planting; not the one that is in my hand.
+    function spare() { if (!world.showPlots || !work) return; const n0 = V.PLOT0 + (lot.n - 1) * V.EACH + 1; world.showPlots(true, { taken: [...planted, ...(held && held.bed >= 0 ? [held.bed] : [])].map(k => n0 + k) }); }
+    const WIDE = { flower: 0.3, bush: 0.52, tree: 0.42 }, wideOf = k => WIDE[V.SPOTS[k][0]], tallOf = k => { const p = plantOf.get(k), o = p && h.garden().drawn && h.garden().drawn.of(p.id); return p ? clamp((o && o.height) || 0.4, 0.25, 2.2) : 0; };
+    function ringPad(at, k) { const w = wideOf(k) * 2; showPad({ key: '', u: at.u, d: at.d, yaw: 0 }, { w, d: w, round: true }, 0); }
 
     // ==================== putting up, turning, putting away ====================
+    const grownThere = () => tr(moves() ? 'yardPlantMove' : 'yardPlantHere'), mayClear = () => moves() || settings.gardenPots === true;
     // It would stand at t if nothing grew there (got: where it stands instead): a plant can be moved into a pot meanwhile.
-    const growing = (i, t, got) => { if (settings.gardenPots !== true || !planted.length) return false; const q = P.spot(draft(), i, t, []); return !!q && (!got || Math.hypot(q.u - got.u, q.d - got.d) > 0.3); };
+    const growing = (i, t, got) => { if (!mayClear() || !planted.length) return false; const q = P.spot(draft(), i, t, []); return !!q && (!got || Math.hypot(q.u - got.u, q.d - got.d) > 0.3); };
     // It would stand there if one could still walk past: beside the house nobody is to sit who cannot get there.
     const barred = (i, t, got) => { const q = P.spot(draft(), i, t, planted, true); return !!q && Math.hypot(q.u - t.u, q.d - t.d) < 0.5 && (!got || Math.hypot(q.u - got.u, q.d - got.d) > 0.6); };
     function put(key, trying = false) {
       if (!work || work.saving) return; settle(); const it = itemOf(key); if (!it || (left(key) < 1 && !(trying && mayTry(key)))) return;
       if (work.things.length >= Y.mostOf(work.size)) { say(tr('yardMost', { n: Y.mostOf(work.size) }), 6); return; }
-      const t = P.first(draft(), key, planted); if (!t) { say(P.first(draft(), key, planted, true) ? tr('yardNoWay') : settings.gardenPots === true && planted.length && P.first(draft(), key, []) ? tr('yardPlantHere') : tr('atelierNoRoomFor', { name: named(key) }), 6); return; }
+      const t = P.first(draft(), key, planted); if (!t) { say(P.first(draft(), key, planted, true) ? tr('yardNoWay') : mayClear() && planted.length && P.first(draft(), key, []) ? grownThere() : tr('atelierNoRoomFor', { name: named(key) }), 6); return; }
       work.things = [...work.things, t]; const i = work.things.length - 1; hold(i); held.from = { x: held.at.x, y: held.at.y + 0.55, z: held.at.z }; if (held.root) held.root.position.y += 0.55; fill(); tell(); fly(i, t); play('sit', 0.8);
     }
     function turnIt() {
@@ -362,7 +391,7 @@
         const to = P.spot(draft(), i, { ...t, yaw: (t.yaw + by) % 4 }, planted);
         if (to && Math.hypot(to.u - t.u, to.d - t.d) < 1.6) { work.things = moved(i, to); paint(); select(i); play('pop'); return; }
       }
-      say(tr(settings.gardenPots === true && [1, 2, 3].some(by => { const t2 = { ...t, yaw: (t.yaw + by) % 4 }, q = P.spot(draft(), i, t2, []); return q && Math.hypot(q.u - t.u, q.d - t.d) < 1.6; }) ? 'yardPlantHere' : 'atelierNoTurn'), 4);
+      say(mayClear() && [1, 2, 3].some(by => { const t2 = { ...t, yaw: (t.yaw + by) % 4 }, q = P.spot(draft(), i, t2, []); return q && Math.hypot(q.u - t.u, q.d - t.d) < 1.6; }) ? grownThere() : tr('atelierNoTurn'), 4);
     }
     function putAway(i = work ? work.sel : -1) {
       if (!work || !work.things[i] || work.saving) return; settle();
@@ -376,15 +405,28 @@
     function hold(i) {
       if (held) unhold(); const group = [i, ...riders(i)], t = work.things[i], at = spotOf(t, lift(i)), root = new THREE.Group();
       for (const n of group) { const o = work.things[n], m = M.build(THREE, o.key, { fine: true }), q = n === i ? at : spotOf(o, lift(n)); if (!m) continue; m.position.set(q.x - at.x, q.y - at.y, q.z - at.z); m.rotation.y = q.ry; root.add(m); }
-      root.position.set(at.x, at.y, at.z); held = { i, group, root, at, thing: t, want: null, goal: null, from: null, time: 0, main: root.children[0] }; world.scene.add(root); if (H.yardScene) H.yardScene.inHand = root; paint(work.things.filter((_, n) => !group.includes(n)));
+      root.position.set(at.x, at.y, at.z); held = { i, bed: -1, group, root, at, thing: t, want: null, goal: null, from: null, time: 0, main: root.children[0] }; world.scene.add(root); if (H.yardScene) H.yardScene.inHand = root; paint(work.things.filter((_, n) => !group.includes(n)));
     }
-    function unhold() { if (held) held.root.removeFromParent(); held = null; if (H.yardScene) H.yardScene.inHand = null; }
+    // A plant stays the one it is: it is only drawn where my finger is (Hall.plants, carry). Of a free spot there is nothing to see but the pad.
+    function holdBed(k) {
+      if (held) unhold(); const p = plantOf.get(k), s = bedAt(k), q = V.at(lot, s.u, s.d), root = new THREE.Group(); root.position.set(q.x, 0, q.z);
+      held = { i: -1, bed: k, plant: p ? p.id : null, group: [], root, at: root.position, thing: s, want: null, goal: null, from: null, time: 0, main: null }; if (p) h.garden().lifting(p.id); spare();
+    }
+    function carried() { if (held && held.plant != null) h.garden().drawn.carry(held.plant, held.root.position); }
+    function unhold() {
+      if (held) held.root.removeFromParent(); const bed = held && held.bed >= 0 ? held : null; held = null; if (H.yardScene) H.yardScene.inHand = null;
+      if (bed) { if (bed.plant != null) { h.garden().drawn.carry(bed.plant, null); h.garden().lifting(null); } if (work) spare(); }
+    }
+    function flyBed(k, to) {
+      const q = V.at(lot, to.u, to.d), f = held.root.position; if (to.u !== held.thing.u || to.d !== held.thing.d) work.spots = P.bedTo(draft(), k, to);
+      held.goal = { x: q.x, y: 0, z: q.z }; held.from = { x: f.x, y: f.y, z: f.z }; held.time = 0; choose(k); if (reduced) settle();
+    }
     function fly(i, t) {
       const y = heightOf(t), to = spotOf(t, y); work.things = moved(i, t); held.goal = to; held.from = held.from || { x: held.root.position.x, y: held.root.position.y, z: held.root.position.z }; held.time = 0; if (held.main) held.main.rotation.y = to.ry;
       select(i); if (reduced) settle();
     }
     const heightOf = t => lift(held.i, work.things.map((o, n) => (n === held.i ? t : o)));
-    function settle() { if (held && held.goal) { unhold(); paint(); if (work && work.sel >= 0) select(work.sel); } else if (held) drop(true); }
+    function settle() { if (held && held.goal) { unhold(); paint(); again1(); } else if (held) drop(true); }
 
     const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
     // The ray through a point of the screen as the yard sees it: u to the right, y up, d into it.
@@ -397,12 +439,15 @@
     const flat = t => { const i = itemOf(t.key); return !!i && (!!i.flat || i.kind === 'rug'); };
     const downTo = (r, y) => { const k = (y - r.o[1]) / r.v[1]; return r.v[1] < -0.02 && k > 0 ? { u: r.o[0] + r.v[0] * k, d: r.o[2] + r.v[2] * k } : null; };
     function follow(e) {
+      if (held.bed >= 0) { const q = downTo(aim(e.clientX, e.clientY), press.grip.h); if (q) held.want = { u: clamp(q.u - press.grip.u, -V.YARD.w / 2, V.YARD.w / 2), d: clamp(q.d - press.grip.d, 0, deep()) }; return; }
       const q = downTo(aim(e.clientX, e.clientY), press.grip.h); if (q) held.want = { ...held.thing, u: clamp(q.u - press.grip.u, -V.YARD.w / 2, V.YARD.w / 2), d: clamp(q.d - press.grip.d, 0, deep()) };
       const b = hud.tray.getBoundingClientRect(), over = e.clientX > b.left && e.clientY > b.top && e.clientX < b.right && e.clientY < b.bottom; press.away = over; hud.el.classList.toggle('over', over);
     }
 
     // ---------- fingers ----------
     // Everything the ray goes through, the nearest first; for a finger also what is only just beside it.
+    // Plants and free spots are in the list as BED - k.
+    const BED = -2;
     function under(x, y, soft) {
       const r = aim(x, y), hits = [];
       work.things.forEach((t, i) => {
@@ -410,6 +455,11 @@
         for (let k = 0; k < 3; k++) { const a = (b.lo[k] - r.o[k]) / r.v[k], c = (b.hi[k] - r.o[k]) / r.v[k]; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); }
         if (t0 <= t1) hits.push({ i, t: t0, flat: flat(t) });
       });
+      if (moves()) for (const k of SPOT) {
+        const s = bedAt(k), w = wideOf(k), p = plantOf.has(k), lo = [s.u - w, 0, s.d - w], hi = [s.u + w, p ? tallOf(k) : 0.02, s.d + w]; let t0 = 0, t1 = Infinity;
+        for (let j = 0; j < 3; j++) { const a = (lo[j] - r.o[j]) / r.v[j], c = (hi[j] - r.o[j]) / r.v[j]; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); }
+        if (t0 <= t1) hits.push({ i: BED - k, t: t0, flat: !p });
+      }
       if (soft && !hits.some(k => !k.flat)) {
         const b = stage.getBoundingClientRect(); let best = null, far = NEAR;
         work.things.forEach((t, i) => { if (flat(t)) return; const p = middle(i).project(world.camera), d = Math.hypot((p.x + 1) / 2 * b.width + b.left - x, (1 - p.y) / 2 * b.height + b.top - y); if (p.z < 1 && d < far) { far = d; best = i; } });
@@ -424,13 +474,17 @@
       if (press) { const p = press; press = null; again = true; p.on.dispatchEvent(new PointerEvent('pointerdown', { pointerId: p.id, pointerType: p.type, clientX: p.x, clientY: p.y, button: 0, buttons: 1, bubbles: true })); again = false; return; }       // two fingers: both the camera's
       if (others) return; settle(); const hits = under(e.clientX, e.clientY, e.pointerType !== 'mouse'); if (!hits.length) return;
       e.stopPropagation(); e.preventDefault(); try { e.target.setPointerCapture(e.pointerId); } catch (x) { /* pointer already gone */ }
-      press = { id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, hits, i: hits.includes(work.sel) ? work.sel : hits[0], far: SLIP[e.pointerType] || SLIP.other, moved: false, grip: null, away: false, on: e.target };
+      const now = work.bed >= 0 ? BED - work.bed : work.sel; press = { id: e.pointerId, type: e.pointerType, x: e.clientX, y: e.clientY, hits, i: hits.includes(now) ? now : hits[0], far: SLIP[e.pointerType] || SLIP.other, moved: false, grip: null, away: false, on: e.target };
       if (document.activeElement && hud.el.contains(document.activeElement)) document.activeElement.blur();
     }
     function move(e) {
       if (!press || e.pointerId !== press.id) return; e.stopPropagation(); if (!work) return;
       if (!press.moved) {
         if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < press.far) return; press.moved = true;
+        if (press.i <= BED) {
+          const k = BED - press.i, s = bedAt(k), y = Math.min(0.5, tallOf(k) * 0.4), q = downTo(aim(press.x, press.y), y); press.grip = { u: q ? clamp(q.u - s.u, -0.8, 0.8) : 0, d: q ? clamp(q.d - s.d, -0.8, 0.8) : 0, h: y };
+          choose(k); holdBed(k); hud.el.classList.add('moving'); play('pop', 0.6); follow(e); return;
+        }
         // It hangs on the finger by the point it was taken at, so nothing jumps.
         const r = aim(press.x, press.y), t = work.things[press.i], b = boxAt(press.i), within = q => q && q.u > b.lo[0] - 0.02 && q.u < b.hi[0] + 0.02 && q.d > b.lo[2] - 0.02 && q.d < b.hi[2] + 0.02; let y = b.hi[1], q = downTo(r, y);
         if (!within(q)) { y = b.lo[1] + (b.hi[1] - b.lo[1]) * 0.4; q = downTo(r, y); }
@@ -444,46 +498,53 @@
       const p = press; if (p.moved) { if (e.type === 'pointercancel') letGo(); else drop(); return; }
       press = null; if (e.type !== 'pointerup') return;
       // Tapped again: the next one behind it.
-      const k = p.hits.indexOf(work.sel), i = k < 0 ? p.hits[0] : p.hits[(k + 1) % p.hits.length]; play('pop', 0.6); if (work.tab !== 'things') { work.tab = 'things'; fill(); } select(i);
+      const k = p.hits.indexOf(work.bed >= 0 ? BED - work.bed : work.sel), i = k < 0 ? p.hits[0] : p.hits[(k + 1) % p.hits.length]; play('pop', 0.6); if (i <= BED) { choose(BED - i); return; } if (work.tab !== 'things') { work.tab = 'things'; fill(); } select(i);
     }
     function drop(still = false) {
       const p = press; press = null; hud.el.classList.remove('moving', 'over'); if (!held || held.goal) return;
+      if (held.bed >= 0) { dropBed(still); return; }
       const i = held.i; if (p && p.away && !still) { unhold(); paint(); putAway(i); return; }
-      const to = held.want ? P.spot(draft(), i, held.want, planted) : held.thing; if (held.want && !still) { if (growing(i, held.want, to)) say(tr('yardPlantHere'), 6); else if (barred(i, held.want, to)) say(tr('yardNoWay'), 6); else if (!to) say(tr('atelierNoRoom'), 4); }
+      const to = held.want ? P.spot(draft(), i, held.want, planted) : held.thing; if (held.want && !still) { if (growing(i, held.want, to)) say(grownThere(), 6); else if (barred(i, held.want, to)) say(tr('yardNoWay'), 6); else if (!to) say(tr('atelierNoRoom'), 4); }
       if (still) { work.things = moved(i, to || held.thing); unhold(); paint(); return; }
       fly(i, to || held.thing); tell(); play('sit', 0.7);
     }
-    function letGo() { fingers.clear(); if (held && !held.goal) { held.want = null; const i = held.i; drop(true); if (work) select(i); } press = null; hud.el.classList.remove('moving', 'over'); }
+    function dropBed(still) {
+      const k = held.bed, w = held.want, now = held.thing, to = w ? P.bed(draft(), k, w.u, w.d, planted) : null, off = q => (q ? Math.hypot(q.u - w.u, q.d - w.d) : Infinity);
+      if (w && !still && off(to) > 0.5) { const bare = P.bed({ ...draft(), things: [] }, k, w.u, w.d, planted); if (off(bare) < Math.min(off(to), 0.5)) say(tr(off(P.bed(draft(), k, w.u, w.d, planted, true)) < 0.5 ? 'yardNoWay' : 'yardBedUnder'), 6); else if (!to) say(tr('atelierNoRoom'), 4); }
+      if (still) { if (to && off(to) < 1) work.spots = P.bedTo(draft(), k, to); unhold(); paint(); return; }
+      flyBed(k, to || { ...now, with: -1 }); tell(); play('sit', 0.7);
+    }
+    function letGo() { fingers.clear(); if (held && !held.goal && held.bed >= 0) { held.want = null; drop(true); again1(); } else if (held && !held.goal) { held.want = null; const i = held.i; drop(true); if (work) select(i); } press = null; hud.el.classList.remove('moving', 'over'); }
     if (ours) { for (const [type, fn] of [['pointerdown', down], ['pointermove', move], ['pointerup', lifted], ['pointercancel', lifted], ['lostpointercapture', lifted]]) stage.addEventListener(type, fn, true); addEventListener('blur', letGo); }
 
     // ---------- keys ----------
     if (ours) addEventListener('keydown', e => {
       if (!live() || h.anyOpen() || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('.modal-overlay.open') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || '')) return;
       const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code], t = work.things[work.sel]; let mine1 = true;
-      if (t && way) nudge(...way); else if (t && e.code === 'KeyR') turnIt(); else if (t && (e.code === 'Delete' || e.code === 'Backspace')) putAway(); else if (t && e.key === 'Escape') select(-1);
+      if (way && work.bed >= 0) nudge(...way); else if (work.bed >= 0 && e.key === 'Escape') select(-1); else if (t && way) nudge(...way); else if (t && e.code === 'KeyR') turnIt(); else if (t && (e.code === 'Delete' || e.code === 'Backspace')) putAway(); else if (t && e.key === 'Escape') select(-1);
       else mine1 = (!!way && way[1] !== 0) || /^Key[WASD]$/.test(e.code);              // nobody walks meanwhile
-      if (mine1) { e.stopPropagation(); if (way || t) e.preventDefault(); }
+      if (mine1) { e.stopPropagation(); if (way || t || work.bed >= 0) e.preventDefault(); }
     }, true);
     // One step the way the arrow points on the screen; over whatever stands there, to the next free place.
     function nudge(dx, dy) {
-      settle(); const i = work.sel, t = work.things[i], it = itemOf(t.key), f = world.camera.getWorldDirection(new THREE.Vector3()), n = Math.hypot(f.x, f.z) || 1, x = (-f.z * dx - f.x * dy) / n, z = (f.x * dx - f.z * dy) / n;
+      settle(); const bed = work.bed, i = work.sel, t = bed >= 0 ? bedAt(bed) : work.things[i], it = bed >= 0 ? { small: false } : itemOf(t.key), f = world.camera.getWorldDirection(new THREE.Vector3()), n = Math.hypot(f.x, f.z) || 1, x = (-f.z * dx - f.x * dy) / n, z = (f.x * dx - f.z * dy) / n;
       const c = Math.cos(lot.yaw), s = Math.sin(lot.yaw), a = c * x - s * z, b = -s * x - c * z, vu = Math.abs(a) >= Math.abs(b) ? Math.sign(a) : 0, vd = vu ? 0 : Math.sign(b), g = it.small ? GRID / 2 : GRID; let to = null;
       for (let k = 1; k * g < deep() + 1 && !to; k++) {
         const w = { ...t, u: t.u + vu * k * g, d: t.d + vd * k * g }; if (Math.abs(w.u) > V.YARD.w / 2 + g || w.d < -g || w.d > deep() + g) break;
-        const q = P.spot(draft(), i, w, planted); if (q && (vu ? Math.sign(q.u - t.u) === vu && Math.abs(q.d - t.d) < g * 1.1 : Math.sign(q.d - t.d) === vd && Math.abs(q.u - t.u) < g * 1.1)) to = q;
+        const q = bed >= 0 ? P.bed(draft(), bed, w.u, w.d, planted) : P.spot(draft(), i, w, planted); if (q && (vu ? Math.sign(q.u - t.u) === vu && Math.abs(q.d - t.d) < g * 1.1 : Math.sign(q.d - t.d) === vd && Math.abs(q.u - t.u) < g * 1.1)) to = q;
       }
       if (!to) { play('pop', 0.3); return; }
-      work.things = moved(i, to); paint(); select(i); tell(); play('pop', 0.5); hud.live.textContent = tr(to.u < 0 ? 'yardMovedLeft' : 'yardMovedRight', { name: named(t.key), u: Math.abs(to.u).toFixed(1), d: to.d.toFixed(1) });
+      if (bed >= 0) work.spots = P.bedTo(draft(), bed, to); else work.things = moved(i, to); paint(); if (bed >= 0) choose(bed); else select(i); tell(); play('pop', 0.5); hud.live.textContent = tr(to.u < 0 ? 'yardMovedLeft' : 'yardMovedRight', { name: bed >= 0 ? bedName(bed) : named(t.key), u: Math.abs(to.u).toFixed(1), d: to.d.toFixed(1) });
     }
 
     // ---------- the pad: where it stands, or would ----------
     const pad = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide })); pad.renderOrder = 4; pad.visible = false; pad.frustumCulled = false; let padOf = '';
     function rounded(w, d, r, s) { const a = w / 2, b = d / 2; r = Math.min(r, a, b); s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); return s; }
     function showPad(t, it, y) {
-      if (!lot || !it) return; const id = `${it.w} ${it.d}`; if (!pad.parent) world.scene.add(pad);
+      if (!lot || !it) return; const id = `${it.w} ${it.d}${it.round ? ' o' : ''}`, R = it.round ? 9 : 0; if (!pad.parent) world.scene.add(pad);
       if (padOf !== id) {
-        padOf = id; pad.geometry.dispose(); const e = 0.09, W = it.w + e, B = it.d + e, rim = rounded(W + e, B + e, 0.16, new THREE.Shape()), inner = new THREE.ShapeGeometry(rounded(W, B, 0.13, new THREE.Shape()), 5); rim.holes.push(rounded(W, B, 0.13, new THREE.Path()));
-        const outer = new THREE.ShapeGeometry(rim, 5), C = new THREE.Color(), geo = new THREE.BufferGeometry(), pos = [], col = [], index = [];
+        padOf = id; pad.geometry.dispose(); const e = 0.09, W = it.w + e, B = it.d + e, rim = rounded(W + e, B + e, R || 0.16, new THREE.Shape()), inner = new THREE.ShapeGeometry(rounded(W, B, R || 0.13, new THREE.Shape()), R ? 10 : 5); rim.holes.push(rounded(W, B, R || 0.13, new THREE.Path()));
+        const outer = new THREE.ShapeGeometry(rim, R ? 10 : 5), C = new THREE.Color(), geo = new THREE.BufferGeometry(), pos = [], col = [], index = [];
         for (const [g, c] of [[inner, '#ffe08a'], [outer, '#ff9b82']]) { C.set(c); const base = pos.length / 3, p = g.attributes.position; for (let k = 0; k < p.count; k++) { pos.push(p.getX(k), p.getY(k), 0); col.push(C.r, C.g, C.b); } for (const k of g.index.array) index.push(base + k); g.dispose(); }
         geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(index); pad.geometry = geo;
       }
@@ -505,12 +566,16 @@
       // The yard moves over into the part of the screen the tray leaves free; brought nearer, what one is busy with stays in the middle.
       if (shown) {
         const { w, h: tall, side } = size, k = shown, near = clamp((1 - (world.yard.zoom || 1)) * 2.2, 0, 1); let x = side ? size.room / 2 * k : 0, y = side ? -size.top * 0.25 * k : (size.room - size.top) / 2 * k;
-        if (work && !press && !held && work.things[work.sel]) { const p = middle(work.sel); if (!eye) eye = p; else eye.lerp(p, reduced ? 1 : 1 - Math.exp(-dt * 6)); }
+        if (work && !press && !held && (work.things[work.sel] || work.bed >= 0)) { const s = work.bed >= 0 && bedAt(work.bed), q = s && V.at(lot, s.u, s.d), p = s ? new THREE.Vector3(q.x, 0.2, q.z) : middle(work.sel); if (!eye) eye = p; else eye.lerp(p, reduced ? 1 : 1 - Math.exp(-dt * 6)); }
         if (near && eye) { world.camera.updateMatrixWorld(); const p = eye.clone().project(world.camera); if (p.z < 1) { x += clamp(p.x, -1.6, 1.6) / 2 * w * near * k; y -= clamp(p.y, -1.6, 1.6) / 2 * tall * near * k; } }
         if (w) world.camera.setViewOffset(w, tall, x, y, w, tall);
       } else { eye = null; world.camera.clearViewOffset(); }
       if (!held) return; const at = held.root.position;
-      if (held.goal) { held.time += dt; const k = clamp(held.time / FALL, 0, 1), e = 1 - (1 - k) ** 3, f = held.from, g = held.goal; at.set(f.x + (g.x - f.x) * e, f.y + (g.y - f.y) * k * k, f.z + (g.z - f.z) * e); if (k >= 1) settle(); return; }
+      if (held.goal) { held.time += dt; const k = clamp(held.time / FALL, 0, 1), e = 1 - (1 - k) ** 3, f = held.from, g = held.goal; at.set(f.x + (g.x - f.x) * e, f.y + (g.y - f.y) * k * k, f.z + (g.z - f.z) * e); carried(); if (k >= 1) settle(); return; }
+      if (held.bed >= 0) {
+        const w = held.want, k = held.bed; if (!w) { carried(); return; } if (held.seen !== w && performance.now() > (held.rest || 0)) { const t0 = performance.now(); held.seen = w; held.spot = P.bed(draft(), k, w.u, w.d, planted); const ms = performance.now() - t0; held.rest = ms > 10 ? t0 + ms * 4 : 0; }
+        const s = held.spot || w, q = V.at(lot, s.u, s.d); at.set(ease(at.x, q.x, 0.05, dt), ease(at.y, AIR, 0.08, dt), ease(at.z, q.z, 0.05, dt)); carried(); if (held.spot) ringPad(held.spot, k); else pad.visible = false; return;
+      }
       if (!held.want) return; const t = held.want; if (held.seen !== t && performance.now() > (held.rest || 0)) { const t0 = performance.now(); held.seen = t; held.spot = P.spot(draft(), held.i, t, planted); const ms = performance.now() - t0; held.rest = ms > 10 ? t0 + ms * 4 : 0; }      // (in a full yard on a slow phone it takes longer: then less often)
       const free = held.spot, y = free ? heightOf(free) : 0, q = spotOf(t, y);
       at.set(ease(at.x, q.x, 0.05, dt), ease(at.y, q.y + AIR, 0.08, dt), ease(at.z, q.z, 0.05, dt)); if (free && !(press && press.away)) showPad(free, itemOf(free.key), y); else pad.visible = false;
@@ -532,20 +597,20 @@
     }
 
     // ==================== in somebody's yard, and in mine ====================
-    const hint = () => (!work ? null : tr({ things: work.things.length ? 'yardHintThings' : 'yardHintFirst', colours: 'yardHintColours', front: 'yardHintFront', gate: 'yardHintGate' }[work.tab]));
+    const hint = () => (!work ? null : work.bed >= 0 ? tr('yardHintPlant') : tr({ things: work.things.length ? 'yardHintThings' : 'yardHintFirst', colours: 'yardHintColours', front: 'yardHintFront', gate: 'yardHintGate' }[work.tab]));
     function tap(hit) {
       if (work) { if (!held) select(-1); return true; }
       if (!room || hit.kind !== 'yard-thing') return false; if (h.garden().pouring) return true;
-      const seat = hit.seat && actors.freeSeat(hit.seat.x, hit.seat.z, 0.9); if (seat) { h.toSeat(seat); return true; }
+      const seat = hit.seat && actors.freeSeat(hit.seat.x, hit.seat.z, 0.9); if (seat && actors.opens(seat)) { if (seat.lie && seat.lie.den) actors.enter(seat, h.walk); else h.toSeat(seat); return true; }
       const m = actors.me, l = (h.village().lots || []).find(k => k.lot === hit.lot), thing = named(hit.key), who = l && l.state === 'mine' ? tr('yardThingMine', { thing }) : l && l.person ? tr('yardThingOf', { name: l.person.name, thing }) : thing;
-      const near = Math.hypot(hit.x - m.x, hit.z - m.z), to = near > 1.3 ? world.settle(hit.x + (m.x - hit.x) * 0.05, hit.z + (m.z - hit.z) * 0.05, H.BODY_R) : null, tellIt = () => { if (thing && !h.anyOpen()) say(hit.seat ? tr('yardSeatTaken') : who, 4); };
+      const near = Math.hypot(hit.x - m.x, hit.z - m.z), to = near > 1.3 ? world.settle(hit.x + (m.x - hit.x) * 0.05, hit.z + (m.z - hit.z) * 0.05, H.BODY_R) : null, tellIt = () => { if (thing && !h.anyOpen()) say(seat ? tr('tentShut') : hit.seat ? tr(hit.seat.lie && hit.seat.lie.den ? 'tentTaken' : 'yardSeatTaken') : who, 4); };
       if (to && Math.hypot(to.x - m.x, to.z - m.z) > 0.25) h.walk({ x: to.x, z: to.z, yaw: H.util.heading(to.x, to.z, hit.x, hit.z) }, tellIt); else { if (!m.seat) m.face = H.util.heading(m.x, m.z, hit.x, hit.z); tellIt(); }
       return true;
     }
     return {
-      enter, leave, update, tap, wants, offer, hint,
+      enter, leave, update, tap, wants, offer, hint, start,
       get on() { return on(); }, get arranging() { return !!work; }, get draft() { return work ? draft(held ? work.things.filter((_, n) => !held.group.includes(n)) : work.things) : null; }, get busy() { return !!work || !!shown; },
-      debug: { start, put, select, dress, turnIt, putAway, done, cancel, get work() { return work; }, get up() { return up; }, get owned() { return owned; } },
+      debug: { start, put, select, choose, moveBed(k, u, d) { const to = P.bed(draft(), k, u, d, planted); if (to) { work.spots = P.bedTo(draft(), k, to); paint(); choose(k); tell(); } return to; }, get planted() { return planted; }, get held() { return held; }, dress, turnIt, putAway, done, cancel, get work() { return work; }, get up() { return up; }, get owned() { return owned; } },
     };
   }
 })(window.Hall);

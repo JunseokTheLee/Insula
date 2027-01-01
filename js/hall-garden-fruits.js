@@ -250,7 +250,7 @@
       const list = bearing.map(p => ({ p, f: of(p.id) })).filter(k => k.f && k.f.n > 0), key = list.map(({ p, f }) => `${p.id}:${f.n}:${p.colors.length}`).join(); if (key === shown) return; shown = key;
       const now = new Map(), all = [[], []];
       for (const { p, f } of list) {
-        const size = P.KINDS[p.kind].size, flower = P.ON[size] === 'flower', R = SIZE[size], q = P.plot(p.plot), r = rng((Number(p.seed) || 0) ^ 0x51ed), turn = r() * TAU, born = reduced || had.has(p.id) && had.get(p.id) >= f.n ? -9 : clock;
+        const size = P.KINDS[p.kind].size, flower = P.ON[size] === 'flower', R = SIZE[size], q = (P.at ? P.at(p) : P.plot(p.plot)), r = rng((Number(p.seed) || 0) ^ 0x51ed), turn = r() * TAU, born = reduced || had.has(p.id) && had.get(p.id) >= f.n ? -9 : clock;
         const at = flower ? Array.from({ length: f.n }, (_, i) => { const a = (r() - 0.5) * 1.1 + i * 2.4; return { x: q.x + Math.sin(a) * 0.05, y: 0, z: q.z + Math.cos(a) * 0.05, a: a - Math.PI / 2 }; }) : plants().twigs(p.id, f.crop).slice(0, f.n).map(t => ({ x: t.x + Math.sin(t.a) * R * 0.4, y: t.y, z: t.z + Math.cos(t.a) * R * 0.4, a: turn + t.a }));
         at.forEach((t, i) => { const size = R * (0.92 + 0.16 * r()); all[flower ? 0 : 1].push({ ...t, R: size, id: p.id, born: born < 0 ? born : born + 0.12 * i, phase: r() * TAU, swing: flower ? 0.02 : 0.05, colors: colorsOf(THREE, p, i) }); }); now.set(p.id, f.n);
       }
@@ -303,7 +303,7 @@
       clear() { up = false; bearing = []; shown = ''; had.clear(); hung = []; near = null; flying = 0; for (const m of meshes) if (m) { m.count = 0; m.visible = false; } root.removeFromParent(); hide(go, true); show(); },
       offer(may) {
         const m = actors.me; let best = null, least = Infinity;
-        if (may && up) for (const p of bearing) { const f = of(p.id); if (!f || !f.n) continue; const q = P.plot(p.plot), d = Math.hypot(q.x - m.x, q.z - m.z) - P.ROOM[q.size].block; if (d < REACH && d < least) { least = d; best = p; } }
+        if (may && up) for (const p of bearing) { const f = of(p.id); if (!f || !f.n) continue; const q = (P.at ? P.at(p) : P.plot(p.plot)), d = Math.hypot(q.x - m.x, q.z - m.z) - P.ROOM[q.size].block; if (d < REACH && d < least) { least = d; best = p; } }
         near = best; if (best) { const n = of(best.id).n, text = `×${n}`; if (many.textContent !== text) many.textContent = text; } hide(go, !best); return !!best;
       },
       update(dt) { uniforms.uTime.value = clock += reduced ? 0 : dt; if (reduced) uniforms.uTime.value = clock = 1e3; if ((look -= dt) > 0) return; look = 2; build(); },      // (some may be ripe again)

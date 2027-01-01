@@ -154,13 +154,13 @@
       if (said) content.push(make('p', 'h-text', said)); if (g.tried) content.push(make('p', 'h-text', tr('furnTryHereText'))); else if (g.mine) content.push(make('p', 'h-text', tr('commonsMineText')));
       const act = (cls, pic1, key, does) => row.append(button({ cls: `h-btn ${cls}`, icon: pic1, text: tr(key) }, () => { close(); setTimeout(does, 60); }));
       if (g.tried) { act('main', 'fruit', 'furnBuyGive', () => choose(g.spot, g.key)); act('', 'turn', 'furnTryOther', () => choose(g.spot)); act('soft', 'close', 'furnTryOff', () => { sound.play('pop'); endTrial(false); }); }
-      else if (it && it.seats) act('main', 'sit', 'commonsSit', () => sitOn(g));
-      if (g.mine && !g.tried) { act(it && it.seats ? '' : 'main', 'turn', 'commonsSwap', () => choose(g.spot)); act('soft', 'box', 'commonsBack', () => takeBack(g.spot)); if (it && it.price && H.atelierShop && !(H.atelierData.onlyGifts && H.atelierData.onlyGifts(g.key))) act('soft', 'fruit', 'atelierSell', () => sell(g)); }
+      else if (it && (it.seats || it.inside)) act('main', 'sit', it.inside ? 'tentIn' : 'commonsSit', () => sitOn(g));
+      if (g.mine && !g.tried) { act(it && (it.seats || it.inside) ? '' : 'main', 'turn', 'commonsSwap', () => choose(g.spot)); act('soft', 'box', 'commonsBack', () => takeBack(g.spot)); if (it && it.price && H.atelierShop && !(H.atelierData.onlyGifts && H.atelierData.onlyGifts(g.key))) act('soft', 'fruit', 'atelierSell', () => sell(g)); }
       if (row.children.length) content.push(row);
       clearTimeout(fade); title.textContent = g.tried ? tr('furnTryingTitle', { thing: named(g.key) }) : whose(g); body.replaceChildren(...content); shown = g.spot; el.hidden = false; body.scrollTop = 0; void el.offsetWidth; el.classList.add('on'); h.cover(); dialog(el, { onEscape: close }); sound.play('pop', 0.7); if (!actors.me.seat) actors.me.face = H.util.heading(actors.me.x, actors.me.z, spot.x, spot.z);
     }
     function close() { if (!shown) return; shown = 0; el.classList.remove('on'); endDialog(el); fade = setTimeout(() => { el.hidden = true; body.textContent = ''; }, still() ? 0 : FADE); h.uncover(); }
-    function sitOn(g) { const q = C.spot(g.spot), s = actors.freeSeat(q.x, q.z, 1.1); if (s && s.id.startsWith(`g${g.spot}-`)) h.toSeat(s); else say(tr('yardSeatTaken'), 4); }
+    function sitOn(g) { const q = C.spot(g.spot), s = actors.freeSeat(q.x, q.z, 1.1); if (s && s.id.startsWith(`g${g.spot}-`)) { if (!actors.opens(s)) say(tr('tentShut'), 4); else if (s.lie && s.lie.den) actors.enter(s, h.walk); else h.toSeat(s); } else say(tr((window.atelierItem(g.key) || {}).inside ? 'tentTaken' : 'yardSeatTaken'), 4); }
     function tap(hit) {
       if (hit.kind !== 'given') return false; if (!village.here() || h.held() || busy) return true;
       const q = C.spot(hit.spot), m = actors.me, it = turn, card = () => { if (it === turn && trial && trial.n === hit.spot) { open({ spot: trial.n, key: trial.key, mine: true, tried: true }); return; } const g = it === turn && at(hit.spot); if (g && g.key === hit.key) open(g); };

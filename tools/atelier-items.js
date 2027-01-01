@@ -9,10 +9,10 @@
 //   node tools/atelier-items.js --sql              the rows (key, kind, price) for supabase/updates; draws nothing
 //
 // Run it again after something was added to js/hall-atelier-catalog.js (at the
-// END of the list) and modelled in js/hall-atelier-things*.js (for a yard:
+// END of the list) and modelled in js/hall-atelier-things*.js or -more*.js (for a yard:
 // js/hall-yard-things.js; a fence and stepping stones: js/hall-village-homes.js), or after a model
-// was changed, and raise the ?v= of ATELIER_SHEET.url in the catalog. What was
-// added needs `rows` of ATELIER_SHEET raised when a new row begins, and its row in the database: a new file in supabase/updates.
+// was changed, and raise `v` of ATELIER_SHEET in the catalog. What was
+// added needs its row in the database: a new file in supabase/updates.
 // A thing with a better side has its angle in OWN in tools/atelier-items.html.
 //
 // Needs Google Chrome (CHROME=... to point at it) and the internet (three.js
@@ -97,7 +97,7 @@ async function sticker(url, cell) {
 }
 
 (async () => {
-  const { cols, rows, cell } = window.ATELIER_SHEET; if (rows !== Math.ceil(ITEMS.length / cols)) fail(`ATELIER_SHEET.rows is ${rows}, but ${ITEMS.length} things need ${Math.ceil(ITEMS.length / cols)}`);
+  const { cols, rows, cell, file: fileOf, of: sheetOf } = window.ATELIER_SHEET;
   const W = cols * cell, H = rows * cell, page = draw(opt.check ? 32 : cell * K);
   const things = page.items.filter(i => !/^(paper|boards|tiles)_/.test(i.key)), counts = things.map(i => i.triangles);
   console.log(`${page.items.length} of ${ITEMS.length} have a picture; a model has ${Math.round(counts.reduce((a, b) => a + b, 0) / counts.length)} triangles on average, ${Math.max(...counts)} at most`);
@@ -106,12 +106,14 @@ async function sticker(url, cell) {
   const heavy = things.filter(i => i.triangles > (window.atelierItem(i.key).kind === 'yard' ? YARD : window.atelierItem(i.key).small ? SMALL : LARGE) || i.calls > 2); if (heavy.length) console.error('heavy: ' + heavy.map(i => `${i.key} ${i.triangles} (${i.calls})`).join(', '));
   if (opt.check || (page.missing.length && !opt.partial)) process.exit(page.missing.length ? 1 : 0);
 
-  const parts = []; for (const it of page.items) parts.push({ input: await sticker(it.url, cell), left: it.index % cols * cell, top: Math.floor(it.index / cols) * cell });
-  const clear = { create: { width: W, height: H, channels: 4, background: { r: 255, g: 254, b: 250, alpha: 0 } } }, flat = await sharp(clear).composite(parts).png().toBuffer(), file = path.join(ROOT, 'hall/atelier.webp');
+  const parts = []; for (const it of page.items) parts.push({ n: sheetOf(it.index), input: await sticker(it.url, cell), left: it.index % cols * cell, top: Math.floor(it.index % (cols * rows) / cols) * cell });
+  for (let n = 0; n <= sheetOf(ITEMS.length - 1); n++) {
+  const clear = { create: { width: W, height: H, channels: 4, background: { r: 255, g: 254, b: 250, alpha: 0 } } }, flat = await sharp(clear).composite(parts.filter(p => p.n === n).map(({ n: _, ...p }) => p)).png().toBuffer(), file = path.join(ROOT, fileOf(n));
   const webp = await sharp(flat).webp({ quality: opt.quality, alphaQuality: 58, effort: 6 }).toBuffer(); fs.writeFileSync(file, webp);
-  console.log(`hall/atelier.webp  ${W}x${H}, ${cols} to a row, ${(webp.length / 1024).toFixed(0)} KB`); if (webp.length > LIMIT) console.error(`larger than ${LIMIT / 1024} KB: try --quality ${opt.quality - 6}`);
+  console.log(`${fileOf(n)}  ${W}x${H}, ${cols} to a row, ${(webp.length / 1024).toFixed(0)} KB`); if (webp.length > LIMIT) console.error(`larger than ${LIMIT / 1024} KB: try --quality ${opt.quality - 6}`);
   if (opt.proof) {
-    const ground = ['#ffe3a0', '#cde9f3', '#ffd6d3', '#cfecd2', '#e4dbf5'], tiles = ITEMS.map(i => ({ input: { create: { width: cell - 6, height: cell - 6, channels: 4, background: ground[i.index % 5] } }, left: i.index % cols * cell + 3, top: Math.floor(i.index / cols) * cell + 3 }));
-    await sharp({ create: { width: W, height: H, channels: 4, background: '#fff6e3' } }).composite([...tiles, { input: webp }]).png().toFile(path.resolve(opt.proof)); console.log('proof: ' + opt.proof);
+    const ground = ['#ffe3a0', '#cde9f3', '#ffd6d3', '#cfecd2', '#e4dbf5'], tiles = ITEMS.filter(i => sheetOf(i.index) === n).map(i => ({ input: { create: { width: cell - 6, height: cell - 6, channels: 4, background: ground[i.index % 5] } }, left: i.index % cols * cell + 3, top: Math.floor(i.index % (cols * rows) / cols) * cell + 3 })), proof = path.resolve(opt.proof.replace(/(\.\w+)$/, n ? `${n + 1}$1` : '$1'));
+    await sharp({ create: { width: W, height: H, channels: 4, background: '#fff6e3' } }).composite([...tiles, { input: webp }]).png().toFile(proof); console.log('proof: ' + proof);
+  }
   }
 })().catch(e => fail(e.stack || String(e)));

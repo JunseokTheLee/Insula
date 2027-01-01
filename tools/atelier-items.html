@@ -9,6 +9,7 @@
   Opened by hand it shows the pictures too, the quick way to try an angle:
   ?only=sofa_cream,piano&view=-30,20   (degrees: turned, seen from above)
   ?size=256&views=-30,18;-90,8;180,10   several angles of each
+  ?theme=resort                        those of one theme
 -->
 <head>
 <meta charset="UTF-8">
@@ -34,6 +35,11 @@
 <script src="../js/hall-garden-homes.js"></script>
 <script src="../js/hall-yard-plan.js"></script>
 <script src="../js/hall-village-homes.js"></script>
+<script src="../js/hall-atelier-more1.js"></script>
+<script src="../js/hall-atelier-more2.js"></script>
+<script src="../js/hall-atelier-more3.js"></script>
+<script src="../js/hall-atelier-more4.js"></script>
+<script src="../js/hall-atelier-more5.js"></script>
 </head>
 <body>
 <div id="seen"></div>
@@ -46,6 +52,7 @@ const OWN = { piano: [-32, 16], bed_cozy: [-38, 28], bed_canopy: [-34, 22], hamm
   clock_wall: [-14, 4], mirror_wall: [-14, 4], garland: [-6, 2], string_lights: [-6, 2], poster_shapes: [-18, 4], poster_waves: [-18, 4], kite_wall: [-14, 4], curtain: [-12, 4], palette_wall: [-14, 6], lamp_moon: [-14, 8], globe: [-20, 10], telescope: [-52, 12], aquarium: [-20, 12], sofa_cloud: [-22, 20], sofa_shell: [-22, 20], brush_jar: [-20, 16],
   mulheobeok: [-24, 20], aegi_gudeok: [-32, 30], jeju_gwe: [-26, 16], nambange: [-20, 28], maetdol: [-24, 30], hareubang_mini: [-16, 8], teu_model: [-34, 14], tewak_wall: [-14, 6],
   parasol_table: [-24, 12], swing_bench: [-26, 12], pond_small: [-20, 38], pinwheel: [-16, 6], mailbox: [-32, 14], garden_lamp: [-52, 6], campfire: [-20, 24], picnic_mat: [-24, 48], flower_cart: [-42, 22], clothesline: [-18, 10], stone_cat: [-20, 12], cat_hut: [-20, 16], jangdok: [-22, 24] };
+Object.assign(OWN, Hall.atelierThings.views);
 const Q = new URLSearchParams(location.search), SIZE = Number(Q.get('size')) || 512, FILL = Number(Q.get('fill')) || 0.86;
 
 // Wallpaper as a sheet coming off its roll, a floor as a slab of it.
@@ -63,7 +70,7 @@ function swatch(THREE, item) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true }); renderer.setPixelRatio(1); renderer.setSize(SIZE, SIZE, false); renderer.setClearColor(0, 0);
   const out = { items: [], missing: [], unlisted: Object.keys(Hall.atelierThings.models).filter(k => !atelierItem(k)) };
   for (const item of ATELIER_ITEMS) {
-    if ((only && !only.includes(item.key)) || (group && item.group !== group)) continue;
+    if ((only && !only.includes(item.key)) || (group && item.group !== group) || (Q.get('theme') && item.theme !== Q.get('theme'))) continue;
     const model = item.kind === 'paper' || item.kind === 'boards' ? swatch(THREE, item) : Hall.atelierThings.build(THREE, item.key, {}); if (!model) { out.missing.push(item.key); continue; }
     // How large it really is, against what the catalog says: [w, d, h] and how far the middle is off.
     const real = new THREE.Box3().setFromObject(model, true), rs = real.getSize(new THREE.Vector3()), rc = real.getCenter(new THREE.Vector3());

@@ -9,11 +9,23 @@
 //   low     0.5 m or lower: nothing to look over
 //   over    a wall thing that goes round a window (nothing else may cover one)
 //   cat     [x, y, z] where a cat lies on it, in the thing's own space (front +z)
+//   lie     [x, y, z, yaw]: whoever sits down on it lies down (js/hall-actors.js). The middle of the lying body, half way between its
+//           feet and the top of its head, as x and z in the thing's own space (front +z); y: how high the surface is its back lies on;
+//           yaw: which way its head points, 0 toward -z, PI / 2 toward -x. `seats` and the model's k.seat stay as they are: that is
+//           where it climbs up, and where it sits to eat. A fifth number, where it is not flat: so much higher lie the
+//           feet (a hammock). A body is 1.26 m long (Hall.RIG.height) and 0.6 m wide
+//   inside  [x, y, z, yaw]: one crawls into it and looks out of its entrance (a tent). The middle of the head that looks out, as x and
+//           z in the thing's own space; y: how high the ground lies on which it lies on its belly; yaw: which way it looks, PI (or
+//           left out) for the front, +z. Nothing else is needed: how many it takes is `seats` (1 if left out; side by side, 0.78 m
+//           each). The head, 0.41 wide and 0.36 m high from its middle, is outside before the cloth; behind it the body needs
+//           0.9 m, 0.6 m wide and as high. Who eats in there or waves comes out and sits before the entrance
 //   flat    one walks over it
 //   made    made in the workshop (js/hall-workshop-plan.js) and to be had nowhere else: its price is null, and no shop, no treasure, no
 //           present box has it; nobody takes it back either
 //   told    nobody has one before the database says so, though it costs nothing: what it is for comes with an update of the database
 //           (toOwned in js/hall-atelier-data.js), and until then a room with it in it could not be saved
+//   theme   which of ATELIER_THEMES it belongs to: a room, a house and a yard of one piece (2027-01-02, by the site owner's wish: every home with a character of its own)
+//   out     it may stand in the yard as well (js/hall-yard-plan.js, may)
 //   rolls   its radius: a cat rolls it about, so it is drawn by itself while it lies on the floor (js/hall-atelier-room.js, land.loose)
 //   say     [ko, en] a line on what it is, for things not everybody knows; shown
 //           where one looks at it alone. Only what is sure
@@ -23,10 +35,10 @@
 //
 // The names sit here in both languages, as in js/hall-catalog.js.
 //
-// ORDER MATTERS: a thing's position is its cell in the picture sheet
-// /hall/atelier.webp (ATELIER_SHEET). Add new ones at the END, model them in
-// js/hall-atelier-things*.js, run `node tools/atelier-items.js` and raise the
-// sheet's ?v=. A key once sold is never renamed or taken out.
+// ORDER MATTERS: a thing's position is its cell in the picture sheets
+// (ATELIER_SHEET: 150 to a sheet, one file each, fetched when one of them is shown). Add new ones at the END, model them in
+// js/hall-atelier-things*.js or -more*.js, run `node tools/atelier-items.js` and raise the
+// sheets' ?v=. A key once sold is never renamed or taken out.
 "use strict";
 (function () {
   const list = [
@@ -49,10 +61,10 @@
     ['desk', 'floor', 'table', 40, '서랍 달린 책상', 'Desk with drawers', 1.3, 0.66, 0.72, { top: 0.72 }],
     ['cake_stand', 'floor', 'table', 36, '케이크 진열대', 'Cake display', 0.84, 0.56, 1.14, {}],
     // ---- beds ----
-    ['bed_cozy', 'floor', 'bed', 80, '포근한 침대', 'Cosy bed', 1.2, 2, 0.94, { seats: 1 }],
-    ['bed_canopy', 'floor', 'bed', 100, '캐노피 침대', 'Canopy bed', 1.44, 2.04, 2.04, { seats: 1 }],
-    ['hammock', 'floor', 'bed', 62, '해먹', 'Hammock', 2.3, 0.86, 1.2, { seats: 1 }],
-    ['tent', 'floor', 'bed', 70, '놀이 텐트', 'Play tent', 1.28, 1.32, 1.78, {}],
+    ['bed_cozy', 'floor', 'bed', 80, '포근한 침대', 'Cosy bed', 1.2, 2, 0.94, { seats: 1, lie: [0, 0.42, -0.27, 0] }],
+    ['bed_canopy', 'floor', 'bed', 100, '캐노피 침대', 'Canopy bed', 1.44, 2.04, 2.04, { seats: 1, lie: [0, 0.42, -0.29, 0] }],
+    ['hammock', 'floor', 'bed', 62, '해먹', 'Hammock', 2.3, 0.86, 1.2, { seats: 1, lie: [-0.08, 0.45, 0, 1.5708, 0.12] }],
+    ['tent', 'floor', 'bed', 70, '놀이 텐트', 'Play tent', 1.28, 1.32, 1.78, { seats: 1, inside: [0, 0.03, 0.74, 3.1416] }],
     // ---- to keep things in ----
     ['bookcase', 'floor', 'shelf', 45, '책장', 'Bookcase', 0.98, 0.34, 1.66, {}],
     ['drawers', 'floor', 'shelf', 36, '서랍장', 'Chest of drawers', 0.92, 0.5, 0.84, { top: 0.84 }],
@@ -191,14 +203,354 @@
     ['bed_cat', 'floor', 'play', null, '고양이 침대', 'Cat bed', 0.94, 0.66, 0.46, { made: true, cat: [0.04, 0.17, 0.05] }],
     // ---- for drawing oneself (js/hall-draw-plan.js, THE EASEL): everybody has one from the start ----
     ['easel_mine', 'floor', 'art', 0, '내 그림 이젤', 'My drawing easel', 0.8, 0.72, 1.56, { told: true, say: ['손가락으로 그림을 그리는 이젤이에요. 그리던 그림은 나에게만 보여요', 'An easel for drawing with a finger. Only you can see a drawing you have not finished'] }],
+
+    // ==================== by theme (updates/0146_more_things.sql) ====================
+    // ---- resort (js/hall-atelier-more1.js) ----
+    // to sit and to lie on
+    ['resort_sofa', 'floor', 'seat', 64, '라탄 소파', 'Rattan sofa', 1.83, 0.84, 0.99, { theme: 'resort', seats: 2, out: true }],
+    ['resort_peacock', 'floor', 'seat', 48, '공작 의자', 'Peacock chair', 1.11, 0.8, 1.48, { theme: 'resort', seats: 1, out: true, say: ['등받이가 공작의 꼬리처럼 펼쳐진 라탄 의자예요', 'A rattan chair whose back opens like the tail of a peacock'] }],
+    ['resort_pineapple', 'floor', 'seat', 42, '파인애플 안락의자', 'Pineapple armchair', 0.92, 0.96, 1.46, { theme: 'resort', seats: 1 }],
+    ['resort_lounger', 'floor', 'seat', 24, '줄무늬 해변 의자', 'Striped deck chair', 0.72, 0.96, 0.99, { theme: 'resort', seats: 1, out: true }],
+    ['resort_coconut', 'floor', 'seat', 13, '코코넛 스툴', 'Coconut stool', 0.52, 0.56, 0.44, { theme: 'resort', seats: 1, out: true }],
+    ['resort_daybed', 'floor', 'bed', 90, '라탄 둥지 데이베드', 'Rattan nest daybed', 1.61, 1.56, 1.26, { theme: 'resort', seats: 2, lie: [0, 0.44, 0.2, -1.5708], out: true }],
+    ['resort_bed', 'floor', 'bed', 98, '하늘하늘 모기장 침대', 'Bed under a net', 1.49, 2.01, 2.12, { theme: 'resort', seats: 1, lie: [0, 0.43, -0.25, 0] }],
+    // tables, and to keep things in
+    ['resort_table', 'floor', 'table', 28, '유목 유리 탁자', 'Driftwood and glass table', 1.03, 1.03, 0.46, { theme: 'resort', top: 0.45 }],
+    ['resort_side', 'floor', 'table', 15, '라탄 곁탁자', 'Rattan side table', 0.48, 0.47, 0.5, { theme: 'resort', top: 0.5, out: true }],
+    ['resort_bar', 'floor', 'table', 56, '대나무 간이 바', 'Bamboo bar', 1.52, 0.62, 1.17, { theme: 'resort' }],
+    ['resort_boat', 'floor', 'shelf', 50, '나룻배 선반', 'Rowing-boat shelf', 0.8, 0.32, 1.87, { theme: 'resort' }],
+    ['resort_cases', 'floor', 'shelf', 34, '여행 가방 탑', 'Tower of suitcases', 0.86, 0.54, 0.75, { theme: 'resort', top: 0.74 }],
+    // light
+    ['resort_lamp', 'floor', 'light', 30, '라탄 스탠드 조명', 'Rattan floor lamp', 0.59, 0.58, 1.53, { theme: 'resort', out: true }],
+    ['resort_lamp_shell', 'floor', 'light', 14, '소라 조명', 'Sea-snail lamp', 0.31, 0.23, 0.25, { theme: 'resort', small: true }],
+    ['resort_lamp_jelly', 'floor', 'light', 32, '해파리 조명', 'Jellyfish lamp', 0.47, 0.56, 1.37, { theme: 'resort' }],
+    ['resort_lantern', 'floor', 'light', 12, '바닷가 등불', 'Seaside lantern', 0.26, 0.3, 0.43, { theme: 'resort', small: true, out: true }],
+    // plants
+    ['resort_palm', 'floor', 'plant', 28, '바구니 야자', 'Palm in a basket', 1.14, 1.17, 1.18, { theme: 'resort', out: true }],
+    ['resort_banana', 'floor', 'plant', 32, '바나나 나무', 'Banana tree', 1.22, 1.26, 1.5, { theme: 'resort', out: true }],
+    ['resort_strelitzia', 'floor', 'plant', 24, '극락조화 화분', 'Bird-of-paradise flower', 0.5, 0.37, 1.27, { theme: 'resort', out: true, say: ['날아오르는 새를 닮은 꽃이 피어요', 'Its flowers look like birds about to fly off'] }],
+    ['resort_island', 'floor', 'plant', 13, '유리 속 작은 섬', 'Little island under glass', 0.32, 0.32, 0.41, { theme: 'resort', small: true }],
+    // for making things, music, company
+    ['resort_ukulele', 'floor', 'play', 20, '바다색 우쿨렐레', 'Sea-blue ukulele', 0.28, 0.32, 0.77, { theme: 'resort' }],
+    ['resort_parrot', 'floor', 'play', 36, '앵무새 횃대', 'Parrot on a ring', 0.68, 0.4, 1.46, { theme: 'resort', out: true }],
+    ['resort_easel', 'floor', 'art', 32, '바닷가 화구 이젤', 'Easel for the beach', 0.65, 0.7, 1.45, { theme: 'resort' }],
+    // for the wall
+    ['resort_surf', 'wall', 'wall', 24, '벽걸이 서프보드', 'Surfboard for the wall', 0.59, 0.12, 1.67, { theme: 'resort' }],
+    ['resort_mirror', 'wall', 'wall', 24, '햇살 라탄 거울', 'Sunburst mirror', 0.82, 0.08, 0.8, { theme: 'resort' }],
+    ['resort_macrame', 'wall', 'wall', 18, '마크라메 벽걸이', 'Macramé hanging', 0.96, 0.05, 1.03, { theme: 'resort', say: ['굵은 실을 손으로 매듭지어 만든 벽 장식이에요', 'A hanging made by knotting thick cord by hand'] }],
+    ['resort_hats', 'wall', 'wall', 16, '밀짚모자 세 개', 'Three straw hats', 1.07, 0.16, 0.61, { theme: 'resort' }],
+    ['resort_rug', 'rug', 'rug', 24, '몬스테라 잎 러그', 'Monstera-leaf rug', 1.96, 1.55, 0.02, { theme: 'resort' }],
+    ['paper_palm', 'paper', 'surface', 30, '야자잎 벽지', 'Palm-leaf wallpaper', 0, 0, 0, { theme: 'resort' }],
+    ['tiles_azul', 'boards', 'surface', 32, '바다 꽃무늬 타일', 'Painted sea-flower tiles', 0, 0, 0, { theme: 'resort' }],
+    // for the yard
+    ['resort_bench_bali', 'yard', 'yard', 44, '꽃을 새긴 나무 벤치', 'Carved flower bench', 1.53, 0.65, 1.08, { theme: 'resort', seats: 2 }],
+    ['resort_bench_tile', 'yard', 'yard', 46, '모로코 타일 벤치', 'Moroccan tile bench', 1.75, 0.72, 1.02, { theme: 'resort', seats: 2 }],
+    ['resort_bench_arch', 'yard', 'yard', 60, '하양 파랑 아치 벤치', 'White and blue arch bench', 1.97, 0.7, 1.66, { theme: 'resort', seats: 2 }],
+    ['resort_bench_peacock', 'yard', 'yard', 56, '라탄 공작 벤치', 'Peacock bench', 1.73, 0.8, 1.44, { theme: 'resort', seats: 2 }],
+    ['resort_bench_palm', 'yard', 'yard', 62, '야자 그늘 벤치', 'Bench under a palm', 1.99, 1.55, 2.18, { theme: 'resort', seats: 2 }],
+    ['resort_bench_canoe', 'yard', 'yard', 46, '카누 벤치', 'Canoe bench', 2.28, 0.68, 0.89, { theme: 'resort', seats: 2 }],
+    ['resort_bench_sail', 'yard', 'yard', 80, '돛 그늘 데이베드', 'Daybed under a sail', 2.03, 1.23, 2.02, { theme: 'resort', seats: 2, lie: [-0.03, 0.43, 0.17, 1.5708] }],
+    ['resort_bench_shell', 'yard', 'yard', 54, '왕조개 벤치', 'Giant-clam bench', 1.8, 1.04, 1.27, { theme: 'resort', seats: 2 }],
+    ['resort_sunbed', 'yard', 'yard', 66, '선베드와 파라솔', 'Sunbed and parasol', 1.8, 2.3, 2.22, { theme: 'resort', seats: 1, lie: [0.44, 0.43, 0.42, 0] }],
+    ['resort_hammock', 'yard', 'yard', 84, '야자수 해먹', 'Hammock between palms', 2.68, 1.2, 1.93, { theme: 'resort', seats: 1, lie: [0.02, 0.52, 0, 1.5708, 0.1] }],
+    ['resort_pool', 'yard', 'yard', 72, '작은 물놀이장', 'Paddling pool', 1.84, 1.35, 0.52, { theme: 'resort', low: true }],
+    ['resort_hut', 'yard', 'yard', 78, '야자 지붕 바', 'Palm-roofed bar', 1.96, 1.46, 2.2, { theme: 'resort', seats: 2 }],
+    ['resort_boards', 'yard', 'yard', 42, '서프보드 세우개', 'Rack of surfboards', 1.48, 0.83, 1.71, { theme: 'resort' }],
+    ['resort_torch', 'yard', 'yard', 26, '대나무 횃불', 'Bamboo torches', 0.78, 0.5, 1.62, { theme: 'resort' }],
+    ['resort_fountain', 'yard', 'yard', 58, '파도 분수', 'Wave fountain', 1.21, 1.12, 1.02, { theme: 'resort' }],
+    ['resort_castle', 'yard', 'yard', 20, '모래성', 'Sandcastle', 1.04, 0.86, 0.77, { theme: 'resort' }],
+    ['resort_shower', 'yard', 'yard', 34, '바깥 샤워', 'Garden shower', 1.27, 1, 1.91, { theme: 'resort' }],
+    ['resort_cocopalm', 'yard', 'yard', 38, '코코넛 야자나무', 'Coconut palm', 1.43, 1.42, 2.44, { theme: 'resort' }],
+    ['fence_bamboo', 'fence', 'front', 24, '대나무 울타리', 'Bamboo fence', 1, 0.13, 0.44, { theme: 'resort' }],
+    ['fence_wave', 'fence', 'front', 34, '하얀 물결 담', 'White wave wall', 1, 0.17, 0.42, { theme: 'resort' }],
+    ['steps_shell', 'steps', 'front', 18, '조개 디딤돌', 'Shell stones', 1, 0.66, 0.04, { theme: 'resort' }],
+    ['steps_mosaic', 'steps', 'front', 22, '푸른 모자이크 길', 'Blue mosaic path', 1, 0.94, 0.05, { theme: 'resort' }],
+    ['gate_thatch', 'gate', 'front', 44, '야자 지붕 대문', 'Palm-roofed gate', 2, 0.66, 2.4, { theme: 'resort' }],
+    ['gate_azul', 'gate', 'front', 42, '하얀 아치 꽃문', 'White arch with flowers', 2.2, 0.5, 2.5, { theme: 'resort' }],
+    // ---- end of more1 ----
+    // ---- hanok, library, cabin (js/hall-atelier-more2.js) ----
+    ['hanok_boryo', 'floor', 'seat', 64, '보료와 안석', 'Silk floor seat', 1.78, 0.92, 0.82, { theme: 'hanok', seats: 2, lie: [-0.1, 0.43, 0.13, 1.5708], say: ['한옥 방에 깔고 앉던 두툼한 요가 보료, 등을 기대는 것이 안석이에요', 'A thick silk mattress to sit on in a Korean room, with a cushion to lean against'] }],
+    ['hanok_celadon', 'floor', 'seat', 24, '청자 걸상', 'Celadon stool', 0.42, 0.42, 0.44, { theme: 'hanok', seats: 1, out: true, say: ['고려에는 북 모양으로 구워 만든 청자 걸상이 있었어요', 'In the time of Goryeo there were stools of celadon, shaped like a drum'] }],
+    ['hanok_soban', 'floor', 'table', 22, '다과 소반', 'Little tray table', 0.64, 0.64, 0.43, { theme: 'hanok', out: true, say: ['음식을 차려 들고 나르던 작은 상이에요', 'A small table on which food was carried in and served'] }],
+    ['hanok_pyeongsang', 'floor', 'bed', 68, '대나무 평상', 'Summer day bed', 1.9, 1.07, 0.66, { theme: 'hanok', seats: 2, lie: [-0.11, 0.42, 0.13, 1.5708], out: true, cat: [-0.1, 0.42, 0.1], say: ['걸터앉거나 누워 쉬던 평상이에요. 둥근 것은 더운 밤에 안고 자던 죽부인이에요', 'For sitting and lying on in summer. The round basket of bamboo was hugged on hot nights to keep cool'] }],
+    ['hanok_mungap', 'floor', 'shelf', 42, '문갑', 'Low document chest', 1.34, 0.36, 0.48, { theme: 'hanok', top: 0.48, say: ['문서와 문방구를 넣어 두던 낮고 긴 가구예요', 'A long low chest for papers and things to write with'] }],
+    ['hanok_lantern', 'floor', 'light', 34, '청사초롱', 'Red and blue silk lantern', 0.54, 0.38, 1.56, { theme: 'hanok', out: true, say: ['붉은 천과 푸른 천을 이어 만든 등이에요. 혼례 때 길을 밝혔어요', 'A lantern of red and blue silk. It lit the way at weddings'] }],
+    ['hanok_window', 'wall', 'light', 32, '불 켜진 한지 창', 'Paper window, lit', 1.02, 0.08, 1.06, { theme: 'hanok' }],
+    ['hanok_moonjar', 'floor', 'plant', 36, '매화 꽂은 달항아리', 'Moon jar with plum blossom', 0.62, 0.48, 1.27, { theme: 'hanok', say: ['보름달처럼 둥근 조선의 백자 항아리를 달항아리라고 불러요', 'The round white porcelain jars of Joseon are called moon jars'] }],
+    ['hanok_screen', 'floor', 'art', 70, '꽃 병풍', 'Folding flower screen', 1.87, 0.18, 1.42, { theme: 'hanok' }],
+    ['hanok_gayageum', 'floor', 'play', 52, '가야금', 'Gayageum', 1.62, 0.34, 0.25, { theme: 'hanok', say: ['열두 줄을 손가락으로 뜯고 튕겨 소리를 내는 현악기예요', 'A string instrument: its twelve strings are plucked with the fingers'] }],
+    ['hanok_dadeumi', 'floor', 'art', 15, '다듬잇돌', 'Stone for smoothing cloth', 0.56, 0.33, 0.3, { theme: 'hanok', small: true, out: true, say: ['옷감을 올려놓고 방망이로 두드려 구김을 펴던 돌이에요', 'Cloth was laid on this stone and beaten smooth with two clubs'] }],
+    ['hanok_norigae', 'wall', 'wall', 16, '삼작노리개', 'Three-tasselled norigae', 0.45, 0.06, 0.98, { theme: 'hanok', say: ['한복의 고름이나 치마허리에 달던 장신구예요', 'An ornament worn on the ribbon or at the waist of a hanbok'] }],
+    ['hanok_fan', 'wall', 'wall', 14, '접는 부채', 'Folding fan', 1.08, 0.06, 0.62, { theme: 'hanok' }],
+    ['hanok_jogakbo', 'wall', 'wall', 20, '조각보', 'Jogakbo patchwork', 0.92, 0.05, 1.04, { theme: 'hanok', say: ['쓰고 남은 천 조각을 이어 만든 보자기예요', 'A wrapping cloth pieced together from leftover scraps'] }],
+    ['hanok_mat', 'rug', 'rug', 26, '화문석', 'Flowered sedge mat', 1.96, 1.3, 0.02, { theme: 'hanok', say: ['왕골로 꽃무늬를 넣어 짠 돗자리예요', 'A mat woven from sedge, with flowers in the weave'] }],
+    ['paper_hanji', 'paper', 'surface', 26, '꽃잎 한지 벽지', 'Mulberry paper with petals', 0, 0, 0, { theme: 'hanok' }],
+    ['boards_jangpan', 'boards', 'surface', 28, '장판 바닥', 'Oiled paper floor', 0, 0, 0, { theme: 'hanok', say: ['기름을 먹인 두꺼운 종이를 온돌방 바닥에 이어 발랐어요', 'Thick oiled paper was laid, sheet by sheet, on the heated floors of Korean rooms'] }],
+    ['hanok_maru', 'yard', 'yard', 36, '툇마루 벤치', 'Porch bench', 1.64, 0.86, 0.47, { theme: 'hanok', seats: 2 }],
+    ['hanok_sotdae', 'yard', 'yard', 26, '솟대', 'Poles with wooden birds', 0.93, 0.44, 1.9, { theme: 'hanok', say: ['마을의 안녕을 빌며 장대 끝에 나무 새를 올려 세웠어요', 'Tall poles with a wooden bird on top, put up to wish a village well'] }],
+    ['hanok_basin', 'yard', 'yard', 28, '연꽃 물확', 'Stone basin with a lotus', 0.84, 0.8, 0.59, { theme: 'hanok', say: ['돌을 우묵하게 파서 물을 담아 두는 그릇이에요', 'A hollowed stone that holds water'] }],
+    ['hanok_tuho', 'yard', 'yard', 24, '투호 놀이', 'Arrow-throwing jar', 0.57, 0.64, 1.02, { theme: 'hanok', say: ['화살을 던져 항아리에 넣는 놀이예요', 'A game: throw the arrows so that they land in the jar'] }],
+    ['fence_giwa', 'fence', 'front', 36, '기와 담장', 'Tiled wall', 1, 0.2, 0.44, { theme: 'hanok' }],
+    ['steps_giwa', 'steps', 'front', 20, '연꽃 기와 디딤돌', 'Lotus tile stones', 1, 0.5, 0.05, { theme: 'hanok' }],
+    ['gate_ilgak', 'gate', 'front', 44, '일각문', 'Little tiled gate', 2, 0.6, 2.5, { theme: 'hanok', say: ['기둥 두 개에 기와지붕을 얹은 작은 문이에요', 'A small gate: two posts under a roof of tiles'] }],
+    ['library_nook', 'floor', 'seat', 92, '책장 속 소파', 'Sofa in a bookcase', 1.9, 0.76, 1.86, { theme: 'library', seats: 2 }],
+    ['library_chair', 'floor', 'seat', 42, '책 읽는 안락의자', 'Reading armchair', 1.03, 0.8, 1.16, { theme: 'library', seats: 1 }],
+    ['library_table', 'floor', 'table', 30, '책 기둥 탁자', 'Table on a pile of books', 0.9, 0.9, 0.68, { theme: 'library', top: 0.68 }],
+    ['library_bed', 'floor', 'bed', 90, '펼친 책 침대', 'Open book bed', 1.5, 2.09, 0.9, { theme: 'library', seats: 1, lie: [-0.33, 0.45, -0.2, 0] }],
+    ['library_ladder', 'floor', 'shelf', 88, '사다리 책장', 'Bookcase with a ladder', 1.72, 0.78, 2.18, { theme: 'library' }],
+    ['library_lamp', 'floor', 'light', 18, '초록 갓 책상등', 'Green reading lamp', 0.42, 0.3, 0.44, { theme: 'library', small: true }],
+    ['library_glass', 'floor', 'light', 44, '스테인드글라스 등', 'Stained glass lamp', 0.6, 0.6, 1.56, { theme: 'library' }],
+    ['library_plant', 'floor', 'plant', 34, '책에서 자란 나무', 'Tree out of a book', 0.84, 0.66, 1.14, { theme: 'library' }],
+    ['library_turning', 'floor', 'shelf', 46, '돌림 책꽂이', 'Revolving bookcase', 0.74, 0.74, 1.28, { theme: 'library' }],
+    ['library_typewriter', 'floor', 'art', 22, '타자기', 'Typewriter', 0.42, 0.36, 0.42, { theme: 'library', small: true }],
+    ['library_compass', 'floor', 'play', 18, '지도와 나침반', 'Map and compass', 0.49, 0.38, 0.17, { theme: 'library', small: true }],
+    ['library_map', 'wall', 'wall', 24, '탐험 지도', "Explorer's map", 1.3, 0.08, 0.96, { theme: 'library' }],
+    ['library_owl', 'wall', 'wall', 18, '안경 쓴 올빼미', 'Owl with glasses', 0.58, 0.21, 0.74, { theme: 'library' }],
+    ['library_pen', 'wall', 'wall', 14, '커다란 만년필', 'Giant fountain pen', 0.98, 0.14, 0.29, { theme: 'library' }],
+    ['library_rug', 'rug', 'rug', 28, '서재 양탄자', 'Study carpet', 2.0, 1.34, 0.02, { theme: 'library' }],
+    ['paper_books', 'paper', 'surface', 32, '책장 그림 벽지', 'Bookshelf wallpaper', 0, 0, 0, { theme: 'library' }],
+    ['boards_parquet', 'boards', 'surface', 32, '바둑판 쪽마루', 'Parquet squares', 0, 0, 0, { theme: 'library' }],
+    ['library_bench', 'yard', 'yard', 34, '책 벤치', 'Book bench', 1.5, 0.68, 0.95, { theme: 'library', seats: 2 }],
+    ['library_box', 'yard', 'yard', 28, '길거리 책 상자', 'Street book box', 0.6, 0.47, 1.44, { theme: 'library' }],
+    ['library_cart', 'yard', 'yard', 36, '헌책 수레', 'Cart of old books', 1.19, 0.66, 1.15, { theme: 'library' }],
+    ['library_reader', 'yard', 'yard', 32, '책 읽는 가로등', 'Street lamp that reads', 0.6, 0.72, 1.49, { theme: 'library' }],
+    ['fence_books', 'fence', 'front', 34, '책 울타리', 'Fence of books', 1, 0.16, 0.44, { theme: 'library' }],
+    ['steps_books', 'steps', 'front', 20, '펼친 책 디딤돌', 'Open book stones', 1, 0.5, 0.05, { theme: 'library' }],
+    ['gate_books', 'gate', 'front', 42, '책 기둥 문', 'Gate of books', 2, 0.6, 2.5, { theme: 'library' }],
+    ['cabin_sofa', 'floor', 'seat', 66, '담요 덮은 통나무 소파', 'Log sofa with a blanket', 1.81, 0.92, 0.94, { theme: 'cabin', seats: 2 }],
+    ['cabin_chair', 'floor', 'seat', 36, '나무통 양털 의자', 'Hollow log armchair', 0.84, 0.8, 0.95, { theme: 'cabin', seats: 1, out: true }],
+    ['cabin_table', 'floor', 'table', 28, '코코아 탁자', 'Cocoa table', 0.86, 0.74, 0.64, { theme: 'cabin', out: true }],
+    ['cabin_bed', 'floor', 'bed', 88, '통나무 침대', 'Log bed', 1.5, 2.05, 1.16, { theme: 'cabin', seats: 1, lie: [0.3, 0.44, -0.17, 0] }],
+    ['cabin_wood', 'floor', 'shelf', 30, '둥근 장작 선반', 'Ring of firewood', 1.02, 0.38, 1.05, { theme: 'cabin', out: true }],
+    ['cabin_stove', 'floor', 'light', 72, '무쇠 난로', 'Iron stove', 0.8, 0.7, 1.93, { theme: 'cabin' }],
+    ['cabin_lantern', 'floor', 'light', 15, '산장 손등', 'Storm lantern', 0.24, 0.22, 0.44, { theme: 'cabin', small: true, out: true }],
+    ['cabin_fir', 'floor', 'plant', 30, '눈 내린 전나무', 'Fir tree in the snow', 0.87, 0.86, 1.52, { theme: 'cabin', out: true }],
+    ['cabin_skis', 'floor', 'play', 32, '스키와 폴', 'Skis and poles', 0.79, 0.47, 1.64, { theme: 'cabin', out: true }],
+    ['cabin_sled', 'floor', 'play', 34, '나무 썰매', 'Wooden sled', 0.47, 1.09, 0.48, { theme: 'cabin', out: true }],
+    ['cabin_globe', 'floor', 'play', 16, '눈 내리는 유리 구슬', 'Snow globe', 0.3, 0.3, 0.36, { theme: 'cabin', small: true }],
+    ['cabin_cuckoo', 'wall', 'wall', 28, '뻐꾸기시계', 'Cuckoo clock', 0.56, 0.28, 0.96, { theme: 'cabin' }],
+    ['cabin_mittens', 'wall', 'wall', 12, '장갑 말리는 줄', 'Mittens on a line', 1.3, 0.11, 0.48, { theme: 'cabin' }],
+    ['cabin_quilt', 'wall', 'wall', 20, '눈꽃 퀼트', 'Snowflake quilt', 0.96, 0.06, 0.98, { theme: 'cabin' }],
+    ['cabin_rug', 'rug', 'rug', 26, '양털 러그', 'Fleece rug', 1.84, 1.27, 0.02, { theme: 'cabin' }],
+    ['paper_knit', 'paper', 'surface', 30, '눈꽃 뜨개 벽지', 'Snowflake knit wallpaper', 0, 0, 0, { theme: 'cabin' }],
+    ['boards_pine', 'boards', 'surface', 28, '옹이 소나무 마루', 'Knotty pine boards', 0, 0, 0, { theme: 'cabin' }],
+    ['cabin_bench', 'yard', 'yard', 30, '눈 쌓인 통나무 벤치', 'Snowy log bench', 1.59, 0.66, 0.9, { theme: 'cabin', seats: 2 }],
+    ['cabin_snowman', 'yard', 'yard', 26, '눈사람', 'Snowman', 0.76, 0.52, 1.17, { theme: 'cabin' }],
+    ['cabin_igloo', 'yard', 'yard', 54, '얼음집', 'Igloo', 1.24, 1.44, 1.03, { theme: 'cabin' }],
+    ['cabin_snowlamp', 'yard', 'yard', 24, '눈덩이 등불', 'Snowball lantern', 0.72, 0.72, 0.62, { theme: 'cabin', say: ['눈덩이를 둥글게 쌓고 그 안에 촛불을 켜요', 'Snowballs piled up in a ring, with a candle burning inside'] }],
+    ['fence_snow', 'fence', 'front', 28, '눈 쌓인 울타리', 'Snowy fence', 1, 0.14, 0.44, { theme: 'cabin' }],
+    ['steps_snow', 'steps', 'front', 18, '나이테 디딤돌', 'Log slice stones', 1, 0.5, 0.05, { theme: 'cabin' }],
+    ['gate_cabin', 'gate', 'front', 40, '산장 통나무 문', 'Cabin gate', 2, 0.6, 2.5, { theme: 'cabin' }],
+    // ---- end of more2 ----
+    // ---- space, fairy, circus (js/hall-atelier-more3.js) ----
+    ['space_moon', 'floor', 'seat', 42, '달 의자', 'Moon chair', 1.24, 0.5, 1.21, { theme: 'space', seats: 1, out: true }],
+    ['space_saucer', 'floor', 'seat', 18, '비행접시 스툴', 'Flying saucer stool', 0.65, 0.65, 0.44, { theme: 'space', seats: 1, out: true }],
+    ['space_table', 'floor', 'table', 34, '토성 탁자', 'Saturn table', 0.92, 0.92, 0.65, { theme: 'space', top: 0.65, out: true }],
+    ['space_pod', 'floor', 'bed', 95, '캡슐 침대', 'Sleeping capsule', 1.24, 2.02, 1.38, { theme: 'space', seats: 1, lie: [0, 0.42, 0.05, 0] }],
+    ['space_shelf', 'floor', 'shelf', 58, '로켓 책장', 'Rocket bookcase', 1, 0.38, 1.8, { theme: 'space' }],
+    ['space_stars', 'floor', 'light', 32, '별자리 조명', 'Constellation lamp', 0.68, 0.4, 1.58, { theme: 'space' }],
+    ['space_alien', 'floor', 'light', 14, '꼬마 외계인 등', 'Little alien lamp', 0.24, 0.22, 0.4, { theme: 'space', small: true, out: true }],
+    ['space_helmet', 'floor', 'plant', 14, '우주 헬멧 화분', 'Space helmet planter', 0.5, 0.56, 0.63, { theme: 'space', small: true, out: true }],
+    ['space_rover', 'floor', 'play', 46, '작은 탐사차', 'Little rover', 0.7, 0.96, 0.88, { theme: 'space', out: true }],
+    ['space_desk', 'floor', 'art', 60, '우주선 조종대', 'Spaceship controls', 1.2, 0.54, 1.22, { theme: 'space' }],
+    ['space_suit', 'floor', 'play', 44, '우주복', 'Space suit', 0.74, 0.54, 1.29, { theme: 'space' }],
+    ['space_mobile', 'wall', 'wall', 24, '행성 모빌', 'Mobile of planets', 0.96, 0.45, 0.8, { theme: 'space' }],
+    ['space_window', 'wall', 'wall', 26, '우주선 창문', 'Spaceship window', 0.8, 0.11, 0.8, { theme: 'space' }],
+    ['space_comet', 'wall', 'wall', 14, '별똥별 장식', 'Shooting star', 1.1, 0.09, 0.66, { theme: 'space' }],
+    ['space_rug', 'rug', 'rug', 26, '행성 길 러그', 'Rug of orbits', 1.9, 1.9, 0.02, { theme: 'space' }],
+    ['paper_space', 'paper', 'surface', 32, '별밤 벽지', 'Starry night wallpaper', 0, 0, 0, { theme: 'space' }],
+    ['tiles_moon', 'boards', 'surface', 30, '달 표면 바닥', 'Floor of the moon', 0, 0, 0, { theme: 'space' }],
+    ['space_bench', 'yard', 'yard', 36, '유성 벤치', 'Shooting star bench', 1.52, 0.5, 1.05, { theme: 'space', seats: 2 }],
+    ['space_rocket', 'yard', 'yard', 70, '마당 로켓', 'Rocket', 0.8, 0.8, 2.03, { theme: 'space' }],
+    ['space_dome', 'yard', 'yard', 62, '별 보는 관측 돔', 'Observatory dome', 1.1, 1.1, 1.14, { theme: 'space' }],
+    ['space_dish', 'yard', 'yard', 38, '우주 안테나', 'Dish for listening to the stars', 1, 0.9, 1.5, { theme: 'space' }],
+    ['fence_orbit', 'fence', 'front', 32, '위성 울타리', 'Fence of planets', 1, 0.12, 0.45, { theme: 'space' }],
+    ['steps_star', 'steps', 'front', 18, '별 디딤돌', 'Star stones', 1, 0.6, 0.05, { theme: 'space' }],
+    ['gate_orbit', 'gate', 'front', 44, '행성 고리 입구', 'Gate of planets', 1.9, 0.6, 2.55, { theme: 'space' }],
+    ['fairy_crown', 'floor', 'seat', 40, '왕관 의자', 'Crown chair', 1, 0.88, 1.2, { theme: 'fairy', seats: 1, out: true }],
+    ['fairy_teacup', 'floor', 'seat', 38, '찻잔 의자', 'Teacup chair', 1.14, 1.02, 0.69, { theme: 'fairy', seats: 1, out: true }],
+    ['fairy_books', 'floor', 'table', 32, '이야기책 탁자', 'Table of storybooks', 1.04, 0.78, 0.64, { theme: 'fairy', top: 0.64 }],
+    ['fairy_bed', 'floor', 'bed', 100, '무지개 구름 침대', 'Cloud bed under a rainbow', 1.6, 2, 0.9, { theme: 'fairy', seats: 1, lie: [0, 0.42, -0.27, 0] }],
+    ['fairy_chest', 'floor', 'shelf', 44, '보물 상자', 'Treasure chest', 0.9, 0.72, 0.94, { theme: 'fairy' }],
+    ['fairy_wand', 'floor', 'light', 30, '요술봉 조명', 'Magic wand lamp', 0.56, 0.4, 1.82, { theme: 'fairy' }],
+    ['fairy_jar', 'floor', 'light', 12, '반딧불 유리병', 'Jar of fireflies', 0.24, 0.24, 0.33, { theme: 'fairy', small: true, out: true }],
+    ['fairy_beanstalk', 'floor', 'plant', 36, '콩나무 화분', 'Beanstalk in a pot', 0.58, 0.46, 1.95, { theme: 'fairy' }],
+    ['fairy_castle', 'floor', 'play', 54, '작은 성', 'Little castle', 0.95, 0.8, 1.3, { theme: 'fairy' }],
+    ['fairy_spindle', 'floor', 'art', 42, '황금 실 물레', 'Spinning wheel for gold', 1, 0.5, 1.16, { theme: 'fairy' }],
+    ['fairy_potions', 'floor', 'art', 9, '마법 물약', 'Magic potions', 0.46, 0.22, 0.35, { theme: 'fairy', small: true }],
+    ['fairy_mirror', 'wall', 'wall', 28, '요술 거울', 'Magic mirror', 0.68, 0.08, 1.06, { theme: 'fairy' }],
+    ['fairy_wings', 'wall', 'wall', 20, '요정 날개', 'Fairy wings', 0.94, 0.08, 0.74, { theme: 'fairy' }],
+    ['fairy_door', 'wall', 'wall', 18, '요정의 문', 'Fairy door', 0.6, 0.2, 0.74, { theme: 'fairy' }],
+    ['fairy_rug', 'rug', 'rug', 24, '무지개 러그', 'Rainbow rug', 1.9, 1, 0.02, { theme: 'fairy' }],
+    ['paper_castle', 'paper', 'surface', 32, '구름 성 벽지', 'Castles in the clouds', 0, 0, 0, { theme: 'fairy' }],
+    ['tiles_petal', 'boards', 'surface', 30, '꽃잎 타일', 'Petal tiles', 0, 0, 0, { theme: 'fairy' }],
+    ['fairy_coach', 'yard', 'yard', 66, '마차 벤치', 'Coach bench', 1.62, 0.92, 1.98, { theme: 'fairy', seats: 2 }],
+    ['fairy_house', 'yard', 'yard', 54, '버섯 집', 'Toadstool house', 1.24, 1.24, 1.26, { theme: 'fairy' }],
+    ['fairy_well', 'yard', 'yard', 48, '소원 우물', 'Wishing well', 1.06, 0.98, 1.36, { theme: 'fairy' }],
+    ['fairy_candy', 'yard', 'yard', 30, '막대사탕 나무', 'Lollipop trees', 1, 0.5, 1.5, { theme: 'fairy' }],
+    ['fence_candy', 'fence', 'front', 30, '사탕 울타리', 'Candy cane fence', 1, 0.1, 0.45, { theme: 'fairy' }],
+    ['steps_heart', 'steps', 'front', 18, '하트 디딤돌', 'Heart stones', 1, 0.5, 0.05, { theme: 'fairy' }],
+    ['gate_castle', 'gate', 'front', 48, '성문 입구', 'Castle gate', 2, 0.6, 2.57, { theme: 'fairy' }],
+    ['circus_drum', 'floor', 'seat', 16, '북 스툴', 'Drum stool', 0.62, 0.62, 0.42, { theme: 'circus', seats: 1, out: true }],
+    ['circus_car', 'floor', 'seat', 56, '범퍼카 의자', 'Bumper car', 0.94, 1.18, 0.94, { theme: 'circus', seats: 1, out: true }],
+    ['circus_table', 'floor', 'table', 28, '줄무늬 천 탁자', 'Striped carnival table', 0.86, 0.86, 0.68, { theme: 'circus', top: 0.68, out: true }],
+    ['circus_tent', 'floor', 'bed', 86, '줄무늬 천막', 'Little big top', 1.7, 1.7, 2, { theme: 'circus' }],
+    ['circus_prizes', 'floor', 'shelf', 52, '경품 진열대', 'Shelf of prizes', 1.12, 0.48, 1.74, { theme: 'circus' }],
+    ['circus_sign', 'floor', 'light', 34, '전구 별 간판', 'Star of light bulbs', 0.74, 0.46, 1.58, { theme: 'circus' }],
+    ['circus_balloon', 'floor', 'light', 15, '열기구 조명', 'Hot-air balloon lamp', 0.27, 0.27, 0.48, { theme: 'circus', small: true, out: true }],
+    ['circus_tree', 'floor', 'plant', 26, '저글링 나무', 'Juggling topiary', 0.52, 0.48, 1.66, { theme: 'circus', out: true }],
+    ['circus_carousel', 'floor', 'play', 64, '작은 회전목마', 'Little carousel', 1.06, 1.06, 1.31, { theme: 'circus' }],
+    ['circus_wheel', 'floor', 'play', 58, '작은 대관람차', 'Little Ferris wheel', 1.02, 0.42, 1.14, { theme: 'circus' }],
+    ['circus_juggle', 'floor', 'play', 10, '저글링 공과 곤봉', 'Juggling balls and clubs', 0.46, 0.34, 0.44, { theme: 'circus', small: true }],
+    ['circus_flags', 'wall', 'wall', 18, '알록달록 만국기', 'Flags of every colour', 1.94, 0.06, 0.68, { theme: 'circus' }],
+    ['circus_target', 'wall', 'wall', 20, '별 과녁', 'Star target', 0.78, 0.13, 0.95, { theme: 'circus' }],
+    ['circus_mask', 'wall', 'wall', 16, '깃털 가면', 'Feathered mask', 0.72, 0.11, 0.84, { theme: 'circus' }],
+    ['circus_rug', 'rug', 'rug', 26, '무대 러그', 'Ring rug', 1.84, 1.84, 0.02, { theme: 'circus' }],
+    ['paper_diamond', 'paper', 'surface', 28, '마름모 벽지', 'Diamond wallpaper', 0, 0, 0, { theme: 'circus' }],
+    ['tiles_confetti', 'boards', 'surface', 30, '꽃가루 바닥', 'Confetti floor', 0, 0, 0, { theme: 'circus' }],
+    ['circus_bench', 'yard', 'yard', 56, '회전목마 벤치', 'Carousel bench', 1.36, 0.72, 1.29, { theme: 'circus', seats: 2 }],
+    ['circus_cart', 'yard', 'yard', 50, '솜사탕 수레', 'Candy floss cart', 0.82, 0.76, 1.52, { theme: 'circus' }],
+    ['circus_balloons', 'yard', 'yard', 26, '풍선 다발', 'Bunch of balloons', 0.86, 0.72, 1.76, { theme: 'circus' }],
+    ['circus_bell', 'yard', 'yard', 46, '망치 종 치기', 'Ring the bell', 0.7, 0.62, 1.82, { theme: 'circus' }],
+    ['fence_circus', 'fence', 'front', 28, '깃발 줄 울타리', 'Fence of pennants', 1, 0.1, 0.45, { theme: 'circus' }],
+    ['steps_ring', 'steps', 'front', 18, '알록달록 둥근 디딤돌', 'Striped round stones', 1, 0.56, 0.05, { theme: 'circus' }],
+    ['gate_ticket', 'gate', 'front', 46, '매표소 입구', 'Ticket booth gate', 2.1, 0.6, 2.81, { theme: 'circus' }],
+    // ---- end of more3 ----
+    // ---- music, garden, retro (js/hall-atelier-more4.js) ----
+    ['music_chair', 'floor', 'seat', 30, '음표 의자', 'Music note chair', 1.03, 0.64, 1.21, { theme: 'music', out: true, seats: 1 }],
+    ['music_bench', 'floor', 'seat', 38, '건반 긴 의자', 'Piano key bench', 1.43, 0.49, 0.45, { theme: 'music', out: true, seats: 2 }],
+    ['music_xylo', 'floor', 'table', 34, '실로폰 탁자', 'Xylophone table', 1.2, 0.66, 0.53, { theme: 'music' }],
+    ['music_bed', 'floor', 'bed', 92, '첼로 케이스 침대', 'Cello case bed', 1.7, 2.01, 1.58, { theme: 'music', seats: 1, lie: [0.2, 0.46, -0.3, 0] }],
+    ['music_records', 'floor', 'shelf', 46, '레코드 선반', 'Record cabinet', 1, 0.46, 1.07, { theme: 'music' }],
+    ['music_metronome', 'floor', 'light', 14, '메트로놈 조명', 'Metronome lamp', 0.27, 0.21, 0.41, { theme: 'music', small: true }],
+    ['music_trumpet', 'floor', 'light', 32, '트럼펫 스탠드 조명', 'Trumpet floor lamp', 0.45, 0.45, 1.48, { theme: 'music' }],
+    ['music_tuba', 'floor', 'plant', 32, '튜바 화분', 'Tuba planter', 0.74, 0.59, 1.42, { theme: 'music', out: true }],
+    ['music_drums', 'floor', 'play', 90, '드럼 세트', 'Drum kit', 1.52, 0.89, 1.21, { theme: 'music' }],
+    ['music_cello', 'floor', 'play', 48, '첼로', 'Cello', 0.48, 0.4, 1.38, { theme: 'music' }],
+    ['music_stage', 'floor', 'play', 62, '마이크와 작은 무대', 'Microphone on a little stage', 1.44, 1.42, 1.54, { theme: 'music' }],
+    ['music_horn', 'wall', 'wall', 24, '벽걸이 호른', 'French horn for the wall', 0.6, 0.33, 0.7, { theme: 'music' }],
+    ['music_staff', 'wall', 'wall', 18, '오선 음표 장식', 'Notes on a staff', 1.7, 0.07, 0.66, { theme: 'music' }],
+    ['music_clock', 'wall', 'wall', 16, '레코드 시계', 'Record clock', 0.47, 0.06, 0.47, { theme: 'music' }],
+    ['music_rug', 'rug', 'rug', 24, '건반 러그', 'Piano key rug', 2.04, 1.02, 0.02, { theme: 'music' }],
+    ['paper_notes', 'paper', 'surface', 28, '오선 벽지', 'Staff and notes wallpaper', 0, 0, 0, { theme: 'music' }],
+    ['boards_hall', 'boards', 'surface', 32, '연주회장 마루', 'Concert hall floor', 0, 0, 0, { theme: 'music' }],
+    ['music_harp', 'yard', 'yard', 62, '하프 벤치', 'Harp bench', 1.6, 0.6, 1.66, { theme: 'music', seats: 2 }],
+    ['music_bandstand', 'yard', 'yard', 84, '야외 무대', 'Bandstand', 1.75, 1.75, 2.21, { theme: 'music' }],
+    ['music_chimes', 'yard', 'yard', 24, '바람 종', 'Wind chimes', 0.86, 0.22, 1.56, { theme: 'music' }],
+    ['music_frogs', 'yard', 'yard', 28, '개구리 합창단', 'Frog choir', 1.13, 0.33, 0.67, { theme: 'music' }],
+    ['fence_notes', 'fence', 'front', 34, '음표 울타리', 'Music note fence', 1, 0.1, 0.42, { theme: 'music' }],
+    ['steps_keys', 'steps', 'front', 20, '건반 디딤돌', 'Piano key steps', 1, 0.5, 0.05, { theme: 'music' }],
+    ['gate_notes', 'gate', 'front', 40, '오선 아치', 'Arch of music', 2, 0.5, 2.4, { theme: 'music' }],
+    ['bloom_chair', 'floor', 'seat', 36, '꽃잎 의자', 'Petal chair', 0.96, 0.85, 1.03, { theme: 'garden', out: true, seats: 1 }],
+    ['bloom_stool', 'floor', 'seat', 16, '해바라기 스툴', 'Sunflower stool', 0.69, 0.67, 0.46, { theme: 'garden', out: true, seats: 1 }],
+    ['bloom_table', 'floor', 'table', 40, '꽃 포장대', 'Flower wrapping table', 1.3, 0.72, 1.18, { theme: 'garden' }],
+    ['bloom_bed', 'floor', 'bed', 90, '꽃바구니 침대', 'Flower basket bed', 1.38, 2.03, 1.59, { theme: 'garden', seats: 1, lie: [0, 0.46, -0.24, 0] }],
+    ['bloom_shelf', 'floor', 'shelf', 52, '꽃 진열대', 'Flower stand', 1.32, 0.79, 1.67, { theme: 'garden', out: true }],
+    ['bloom_lily', 'floor', 'light', 34, '은방울꽃 조명', 'Lily of the valley lamp', 0.77, 0.52, 1.48, { theme: 'garden' }],
+    ['bloom_lotus', 'floor', 'light', 15, '수련 등', 'Water lily light', 0.35, 0.36, 0.13, { theme: 'garden', small: true, out: true }],
+    ['bloom_orchid', 'floor', 'plant', 26, '난초 화분', 'Orchid', 0.7, 0.53, 1.04, { theme: 'garden' }],
+    ['bloom_bench', 'floor', 'art', 48, '화분 작업대', 'Potting bench', 1.2, 0.59, 1.5, { theme: 'garden', out: true }],
+    ['bloom_can', 'floor', 'art', 9, '물뿌리개', 'Watering can', 0.49, 0.2, 0.32, { theme: 'garden', small: true, out: true }],
+    ['bloom_glass', 'floor', 'art', 42, '유리 온실 상자', 'Little glasshouse on legs', 0.69, 0.48, 1.19, { theme: 'garden' }],
+    ['bloom_press', 'wall', 'wall', 16, '압화 액자', 'Pressed flowers in frames', 0.88, 0.04, 0.66, { theme: 'garden' }],
+    ['bloom_wreath', 'wall', 'wall', 18, '꽃 리스', 'Flower wreath', 0.63, 0.15, 0.75, { theme: 'garden' }],
+    ['bloom_dried', 'wall', 'wall', 15, '말린 꽃다발', 'Drying bouquets', 1.08, 0.16, 0.62, { theme: 'garden' }],
+    ['bloom_rug', 'rug', 'rug', 24, '나뭇잎 러그', 'Big leaf rug', 1.76, 1.59, 0.02, { theme: 'garden' }],
+    ['paper_vine', 'paper', 'surface', 28, '덩굴 벽지', 'Climbing vine wallpaper', 0, 0, 0, { theme: 'garden' }],
+    ['tiles_bloom', 'boards', 'surface', 32, '온실 꽃 타일', 'Conservatory tiles', 0, 0, 0, { theme: 'garden' }],
+    ['bloom_arbor', 'yard', 'yard', 66, '장미 아치 벤치', 'Rose arbour bench', 1.8, 0.77, 2.15, { theme: 'garden', seats: 2 }],
+    ['bloom_greenhouse', 'yard', 'yard', 88, '작은 온실', 'Little greenhouse', 1.7, 1.44, 1.9, { theme: 'garden' }],
+    ['bloom_mill', 'yard', 'yard', 60, '물레방아', 'Water wheel', 1.53, 0.85, 1.46, { theme: 'garden' }],
+    ['bloom_clock', 'yard', 'yard', 34, '꽃 시계', 'Floral clock', 1.22, 1.17, 0.68, { theme: 'garden' }],
+    ['fence_tulip', 'fence', 'front', 34, '튤립 울타리', 'Tulip fence', 1, 0.1, 0.42, { theme: 'garden' }],
+    ['steps_leaf', 'steps', 'front', 18, '나뭇잎 디딤돌', 'Leaf stones', 1, 0.5, 0.05, { theme: 'garden' }],
+    ['gate_bloom', 'gate', 'front', 34, '커다란 꽃 한 쌍', 'Two giant flowers', 2, 0.5, 1.9, { theme: 'garden' }],
+    ['retro_sofa', 'floor', 'seat', 84, '부채꼴 소파', 'Fan-back sofa', 2.06, 0.99, 0.95, { theme: 'retro', seats: 3 }],
+    ['retro_ball', 'floor', 'seat', 58, '공 모양 의자', 'Ball chair', 1.25, 1.11, 1.54, { theme: 'retro', seats: 1 }],
+    ['retro_table', 'floor', 'table', 38, '밀크셰이크 탁자', 'Milkshake table', 1.15, 0.69, 1.16, { theme: 'retro' }],
+    ['retro_bed', 'floor', 'bed', 98, '자동차 침대', 'Car bed', 1.34, 2.15, 0.78, { theme: 'retro', seats: 1, lie: [0, 0.47, -0.3, 0] }],
+    ['retro_fridge', 'floor', 'shelf', 50, '둥근 냉장고', 'Rounded fridge', 0.7, 0.62, 1.6, { theme: 'retro' }],
+    ['retro_neon', 'wall', 'light', 26, '네온 별 등', 'Neon star', 0.95, 0.07, 0.74, { theme: 'retro' }],
+    ['retro_lava', 'floor', 'light', 14, '라바 램프', 'Lava lamp', 0.18, 0.18, 0.5, { theme: 'retro', small: true }],
+    ['retro_plant', 'floor', 'plant', 24, '다리 달린 화분', 'Planter on three legs', 0.57, 0.59, 1.21, { theme: 'retro' }],
+    ['retro_arcade', 'floor', 'play', 74, '오락기', 'Arcade machine', 0.65, 0.78, 1.6, { theme: 'retro' }],
+    ['retro_jukebox', 'floor', 'play', 84, '주크박스', 'Jukebox', 0.92, 0.49, 1.46, { theme: 'retro' }],
+    ['retro_tv', 'floor', 'play', 42, '브라운관 텔레비전', 'Old television', 0.86, 0.44, 1.4, { theme: 'retro' }],
+    ['retro_phone', 'wall', 'wall', 18, '다이얼 전화', 'Dial telephone', 0.35, 0.15, 0.5, { theme: 'retro' }],
+    ['retro_skates', 'wall', 'wall', 16, '롤러스케이트', 'Roller skates', 0.45, 0.14, 0.61, { theme: 'retro' }],
+    ['retro_clock', 'wall', 'wall', 18, '햇살 시계', 'Sunburst clock', 0.83, 0.08, 0.83, { theme: 'retro' }],
+    ['retro_rug', 'rug', 'rug', 24, '무지개 물결 러그', 'Rainbow wave rug', 2, 1.3, 0.02, { theme: 'retro' }],
+    ['paper_retro', 'paper', 'surface', 28, '겹동그라미 벽지', 'Circles in circles wallpaper', 0, 0, 0, { theme: 'retro' }],
+    ['tiles_diner', 'boards', 'surface', 30, '빨간 체크 바닥', 'Red chequered floor', 0, 0, 0, { theme: 'retro' }],
+    ['retro_crates', 'yard', 'yard', 26, '우유 상자 벤치', 'Milk crate bench', 1.38, 0.42, 0.45, { theme: 'retro', seats: 2 }],
+    ['retro_icecream', 'yard', 'yard', 60, '아이스크림 수레', 'Ice cream cart', 1.22, 0.96, 1.97, { theme: 'retro' }],
+    ['retro_bicycle', 'yard', 'yard', 44, '자전거', 'Bicycle', 1.54, 0.55, 0.97, { theme: 'retro' }],
+    ['retro_booth', 'yard', 'yard', 76, '공중전화 부스', 'Telephone booth', 0.98, 0.98, 2.1, { theme: 'retro' }],
+    ['fence_diamond', 'fence', 'front', 28, '마름모 울타리', 'Diamond fence', 1, 0.1, 0.42, { theme: 'retro' }],
+    ['steps_check', 'steps', 'front', 18, '체크 디딤돌', 'Chequered stones', 1, 0.5, 0.05, { theme: 'retro' }],
+    ['gate_stars', 'gate', 'front', 44, '별 전구 기둥', 'Star light posts', 1.9, 0.4, 2, { theme: 'retro' }],
+    // ---- end of more4 ----
+    // ---- forest, cafe (js/hall-atelier-more5.js) ----
+    ['forest_stump', 'floor', 'seat', 22, '나무 그루터기 의자', 'Tree-stump chair', 0.66, 0.64, 0.96, { theme: 'forest', seats: 1, out: true }],
+    ['forest_acorn', 'floor', 'seat', 14, '도토리 스툴', 'Acorn stool', 0.56, 0.58, 0.62, { theme: 'forest', seats: 1, out: true }],
+    ['forest_table', 'floor', 'table', 30, '나이테 탁자', 'Tree-ring table', 0.96, 0.94, 0.66, { theme: 'forest', top: 0.66, out: true }],
+    ['forest_bed', 'floor', 'bed', 84, '나뭇잎 해먹 침대', 'Leaf hammock bed', 2.42, 0.96, 1.88, { theme: 'forest', seats: 1, lie: [-0.08, 0.5, 0, 1.571] }],
+    ['forest_shelf', 'floor', 'shelf', 52, '나무 구멍 책장', 'Hollow-tree bookcase', 1.16, 0.7, 1.84, { theme: 'forest' }],
+    ['forest_fireflies', 'floor', 'light', 13, '숲속 반딧불 병', 'Woodland firefly jar', 0.28, 0.28, 0.31, { theme: 'forest', small: true, out: true }],
+    ['forest_lamp', 'floor', 'light', 34, '도토리 등 나뭇가지', 'Branch with acorn lamps', 0.66, 0.44, 1.62, { theme: 'forest', out: true }],
+    ['forest_fern', 'floor', 'plant', 24, '고사리와 이끼 통나무', 'Ferns in a mossy log', 1, 0.64, 0.66, { theme: 'forest', out: true }],
+    ['forest_squirrel', 'floor', 'play', 14, '다람쥐 인형', 'Toy squirrel', 0.32, 0.4, 0.44, { theme: 'forest', small: true, out: true }],
+    ['forest_finds', 'floor', 'art', 12, '숲에서 주운 것들', 'Finds from the forest', 0.47, 0.35, 0.12, { theme: 'forest', small: true, out: true }],
+    ['forest_run', 'floor', 'play', 32, '도토리 굴리기 나무', 'Acorn run', 0.58, 0.58, 1.2, { theme: 'forest', out: true }],
+    ['forest_clock', 'wall', 'wall', 24, '새집 시계', 'Nesting-box clock', 0.48, 0.28, 0.8, { theme: 'forest' }],
+    ['forest_mobile', 'wall', 'wall', 15, '솔방울 모빌', 'Pine-cone mobile', 1.1, 0.12, 0.75, { theme: 'forest' }],
+    ['forest_moss', 'wall', 'wall', 18, '이끼 액자', 'Framed moss', 0.7, 0.22, 0.74, { theme: 'forest' }],
+    ['forest_rug', 'rug', 'rug', 24, '이끼 러그', 'Moss rug', 1.96, 1.38, 0.02, { theme: 'forest' }],
+    ['paper_forest', 'paper', 'surface', 30, '아침 숲 벽지', 'Morning forest wallpaper', 0, 0, 0, { theme: 'forest' }],
+    ['boards_rings', 'boards', 'surface', 32, '나이테 바닥', 'Tree-ring floor', 0, 0, 0, { theme: 'forest' }],
+    ['forest_bench', 'yard', 'yard', 32, '이끼 벤치', 'Moss bench', 1.54, 0.58, 1.02, { theme: 'forest', seats: 2 }],
+    ['forest_treehouse', 'yard', 'yard', 62, '작은 나무집', 'Little tree house', 1.16, 1, 2.1, { theme: 'forest' }],
+    ['forest_spring', 'yard', 'yard', 48, '옹달샘', 'Forest spring', 1.14, 1.08, 0.78, { theme: 'forest' }],
+    ['forest_store', 'yard', 'yard', 34, '다람쥐 도토리 창고', "Squirrel's acorn store", 0.78, 0.86, 0.92, { theme: 'forest' }],
+    ['fence_twig', 'fence', 'front', 24, '나뭇가지 울타리', 'Twig fence', 1, 0.1, 0.43, { theme: 'forest' }],
+    ['steps_slice', 'steps', 'front', 16, '나무 단면 디딤돌', 'Log-slice steps', 1, 0.7, 0.05, { theme: 'forest' }],
+    ['gate_branch', 'gate', 'front', 38, '나뭇가지 아치', 'Arch of branches', 2.2, 0.46, 2.56, { theme: 'forest' }],
+    ['cafe_barstool', 'floor', 'seat', 20, '바 의자', 'Bar stool', 0.46, 0.46, 0.76, { theme: 'cafe', seats: 1, out: true }],
+    ['cafe_chair', 'floor', 'seat', 24, '둥근 등 카페 의자', 'Bentwood café chair', 0.5, 0.54, 0.98, { theme: 'cafe', seats: 1, out: true }],
+    ['cafe_table', 'floor', 'table', 30, '대리석 탁자', 'Marble café table', 0.72, 0.72, 0.68, { theme: 'cafe', top: 0.68, out: true }],
+    ['cafe_bed', 'floor', 'bed', 90, '라테 침대', 'Latte bed', 1.96, 1.8, 0.8, { theme: 'cafe', seats: 1, lie: [0, 0.45, 0.06, 0] }],
+    ['cafe_case', 'floor', 'shelf', 56, '빵집 유리 진열장', 'Bakery glass case', 1.14, 0.54, 1.2, { theme: 'cafe' }],
+    ['cafe_pendant', 'wall', 'light', 20, '벽걸이 펜던트 등', 'Pendant lamp for the wall', 0.44, 0.46, 0.7, { theme: 'cafe' }],
+    ['cafe_lamp', 'floor', 'light', 16, '찻잔 탑 조명', 'Teacup-tower lamp', 0.28, 0.28, 0.4, { theme: 'cafe', small: true, out: true }],
+    ['cafe_plant', 'floor', 'plant', 26, '커피나무 화분', 'Coffee tree', 0.96, 1.02, 1.28, { theme: 'cafe', out: true, say: ['빨갛게 익은 열매 속의 씨앗이 커피콩이에요', 'The seeds inside its ripe red cherries are the coffee beans'] }],
+    ['cafe_machine', 'floor', 'art', 36, '커피 머신', 'Coffee machine', 0.48, 0.34, 0.42, { theme: 'cafe', small: true }],
+    ['cafe_grinder', 'floor', 'art', 14, '원두 그라인더', 'Coffee grinder', 0.28, 0.24, 0.37, { theme: 'cafe', small: true }],
+    ['cafe_bread', 'floor', 'play', 15, '빵 바구니', 'Basket of bread', 0.44, 0.36, 0.5, { theme: 'cafe', small: true, out: true }],
+    ['cafe_menu', 'wall', 'wall', 14, '분필 메뉴판', 'Chalk menu board', 0.6, 0.1, 0.9, { theme: 'cafe' }],
+    ['cafe_cups', 'wall', 'wall', 26, '찻잔 벽 선반', 'Shelf of cups', 0.94, 0.19, 0.55, { theme: 'cafe' }],
+    ['cafe_pretzel', 'wall', 'wall', 16, '프레첼 벽 장식', 'Pretzel for the wall', 0.7, 0.14, 0.82, { theme: 'cafe' }],
+    ['cafe_rug', 'rug', 'rug', 22, '체크 식탁보 러그', 'Checked tablecloth rug', 1.58, 1.58, 0.02, { theme: 'cafe' }],
+    ['paper_brick', 'paper', 'surface', 28, '크림 벽돌 벽지', 'Cream brick wallpaper', 0, 0, 0, { theme: 'cafe' }],
+    ['tiles_cafe', 'boards', 'surface', 30, '카페 모자이크 타일', 'Café mosaic tiles', 0, 0, 0, { theme: 'cafe' }],
+    ['cafe_bench', 'yard', 'yard', 60, '차양 벤치', 'Awning bench', 1.82, 0.75, 2.14, { theme: 'cafe', seats: 2 }],
+    ['cafe_cart', 'yard', 'yard', 64, '커피 수레', 'Coffee cart', 1.36, 0.78, 1.76, { theme: 'cafe' }],
+    ['cafe_terrace', 'yard', 'yard', 44, '야외 카페 테이블', 'Pavement café table', 1.74, 0.6, 0.9, { theme: 'cafe', seats: 2 }],
+    ['cafe_oven', 'yard', 'yard', 66, '빵 굽는 화덕', 'Clay bread oven', 1.18, 1.04, 1.6, { theme: 'cafe' }],
+    ['fence_pots', 'fence', 'front', 32, '화분 울타리', 'Flowerpot fence', 1, 0.2, 0.43, { theme: 'cafe' }],
+    ['steps_tile', 'steps', 'front', 20, '타일 디딤돌', 'Painted tile steps', 1, 0.5, 0.05, { theme: 'cafe' }],
+    ['gate_awning', 'gate', 'front', 44, '줄무늬 차양 입구', 'Striped awning entrance', 2.24, 0.54, 2.58, { theme: 'cafe' }],
+    // ---- end of more5 ----
   ];
-  const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, cat: null, say: null, made: false, told: false, rolls: 0, ...more, index }));
+  const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, cat: null, say: null, made: false, told: false, rolls: 0, theme: null, out: false, ...more, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
   window.ATELIER_ITEMS = Object.freeze(items);
   // The tabs of the shop, in this order: [group, icon].
   window.ATELIER_GROUPS = Object.freeze([['seat', 'sit'], ['table', 'drink'], ['bed', 'heart'], ['shelf', 'hanger'], ['art', 'palette'], ['light', 'sun'], ['plant', 'sprout'], ['play', 'puzzle'], ['wall', 'picture'], ['rug', 'flower'], ['surface', 'home'], ['yard', 'yard']]);
-  // Its ?v= is part of the address: raise it when the sheet is made again.
-  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=8', cols: 10, rows: 15, cell: 128 });
+  // The themes, in this order: [key, ko, en, the thing whose picture stands for it]. What has none goes with all of them.
+  window.ATELIER_THEMES = Object.freeze([['resort', '휴양지', 'Resort', 'resort_palm'], ['hanok', '한옥', 'Hanok', 'hanok_moonjar'], ['library', '책방', 'Library', 'library_owl'], ['cabin', '겨울 산장', 'Winter cabin', 'cabin_snowman'], ['space', '우주', 'Space', 'space_saucer'], ['fairy', '동화 나라', 'Fairy tale', 'fairy_castle'], ['circus', '축제', 'Carnival', 'circus_carousel'],
+    ['music', '음악', 'Music', 'music_trumpet'], ['garden', '꽃집', 'Flower shop', 'bloom_can'], ['retro', '레트로', 'Retro', 'retro_jukebox'], ['forest', '숲속', 'Forest', 'forest_acorn'], ['cafe', '카페', 'Café', 'cafe_bread']]);
+  // Its ?v= is part of the address: raise it when the sheets are made again. One file for every `cols` by `rows` things: atelier.webp, atelier2.webp, …
+  const SHEET = window.ATELIER_SHEET = Object.freeze({ v: 9, cols: 10, rows: 15, cell: 128, file: n => `hall/atelier${n ? n + 1 : ''}.webp`, of: index => Math.floor(index / 150) });
   // What the atelier itself can hold.
   window.atelierIndoors = item => !!item && ['floor', 'wall', 'rug', 'paper', 'boards'].includes(item.kind);
   window.atelierItem = key => byKey.get(key) || null;
@@ -206,12 +558,12 @@
   window.atelierItemSay = key => { const i = byKey.get(key); return i && i.say ? i.say[window.CURRENT_LANG === 'ko' ? 0 : 1] : ''; };
   // Its picture, `size` css pixels square. Decorative: the caller writes the name beside it or labels the button.
   window.atelierItemPic = (key, size = 64) => {
-    const el = document.createElement('span'), i = byKey.get(key), S = window.ATELIER_SHEET;
+    const el = document.createElement('span'), i = byKey.get(key), S = SHEET;
     el.className = 'atelier-item-pic'; el.setAttribute('aria-hidden', 'true');
     el.style.cssText = `display:inline-block;flex:none;width:${size}px;height:${size}px;`;
     if (i) {
-      el.style.backgroundImage = `url("${S.url}")`; el.style.backgroundSize = `${S.cols * size}px ${S.rows * size}px`;
-      el.style.backgroundPosition = `${-(i.index % S.cols) * size}px ${-Math.floor(i.index / S.cols) * size}px`;
+      const at = i.index % (S.cols * S.rows); el.style.backgroundImage = `url("/${S.file(S.of(i.index))}?v=${S.v}")`; el.style.backgroundSize = `${S.cols * size}px ${S.rows * size}px`;
+      el.style.backgroundPosition = `${-(at % S.cols) * size}px ${-Math.floor(at / S.cols) * size}px`;
     }
     return el;
   };

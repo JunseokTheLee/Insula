@@ -93,7 +93,11 @@
 .hallas-shop .hallp-head{flex-wrap:wrap;} .hallas-shop h2{flex:1 1 120px;font-size:22px;}
 .hallas-purse{--font:var(--h-cute);display:inline-flex;align-items:center;gap:5px;flex:none;min-height:38px;padding:1px 15px 0 9px;box-sizing:border-box;border-radius:999px;background:#ffe9ae;font-size:19px;line-height:1;font-variant-numeric:tabular-nums;} .hallas-purse .hi{font-size:27px;} .hallas-purse b{font-weight:400;}
 /* Eleven kinds: they go on past the edge, in one row. */
-.hallas-kinds{order:1;flex:1 1 100%;min-width:0;display:flex;gap:8px;margin:0 -14px 0 -20px;padding:4px 14px 9px 20px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;} .hallas-kinds::-webkit-scrollbar{display:none;} .hallas-kinds[hidden]{display:none;}
+.hallas-kinds{order:2;flex:1 1 180px;min-width:0;display:flex;gap:8px;margin:0 -14px 0 0;padding:4px 14px 9px 2px;overflow-x:auto;overscroll-behavior:contain;scrollbar-width:none;} .hallas-kinds::-webkit-scrollbar{display:none;} .hallas-kinds[hidden]{display:none;}
+/* by kind or by theme: stays where it is while the row beside it goes on */
+.hallas-by{order:1;flex:none;display:flex;gap:3px;padding:3px;margin:0 0 5px;border-radius:999px;background:var(--h-oat);} .hallas-kinds[hidden] + .hallas-by,.hallas-by[hidden]{display:none;}
+.hallas-by .h-tab{--face:transparent;min-height:38px;padding-inline:12px;box-shadow:none;transform:none;} .hallas-by .h-tab[aria-pressed="true"]{--face:var(--h-butter);box-shadow:0 2px 0 var(--h-butter-lip);}
+.hallas-kinds .h-tab .atelier-item-pic{margin:-4px 0 -4px -7px;}
 .hallas-kinds .h-tab[hidden]{display:none;} .hallas-kinds .h-tab{flex:none;gap:5px;min-height:42px;padding-inline:13px;box-shadow:0 4px 0 var(--lip);} .hallas-kinds .h-tab .hi{font-size:21px;margin-left:-4px;}
 .hallas-kinds .h-tab[aria-pressed="true"]{--face:#ffe9ae;box-shadow:inset 0 0 0 3px var(--h-coral),0 1px 0 var(--h-coral-lip);}
 .hallas-shop:not([data-step]) .hallp-body{flex-basis:640px;}

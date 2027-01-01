@@ -12,6 +12,7 @@
 //   plants.set([Plant])              what stands in the zone now -> Promise: all of it can be seen (spots() is complete then)
 //   plants.grow(plant, { pour })     this plant has just been watered: its new step comes up. pour: the colours poured
 //                                    -> Promise, 1.6 s; it always ends, also when nothing is drawn or the room is left
+//   plants.carry(id, { x, y, z })    it is in my hand, over there (js/hall-yard.js): until set() says where it stands, or null: back where it was -> bool
 //   plants.shine(ids, seconds = 5)   "find my plants": a warm rim, a gentle swelling, little stars and a heart above. [] ends it
 //   plants.update(dt, { me, camera })   every frame. me { x, z }: plants of mine turn their flower to me, crowns make way
 //   plants.pick(origin, direction)   { plant, t } | null        plants.of(id)   { x, z, height } | null
@@ -44,6 +45,8 @@
   const fit = q => (q.lot && SMALLER[q.size]) || 1;
   H.plants = { create, fit };
 
+  // Where it stands. (In a yard its owner may have moved it; without that function: an older js/hall-garden-plan.js.)
+  const at1 = plant => (PLAN.at ? PLAN.at({ plot: Number(plant.plot), at: plant.at }) : PLAN.plot(Number(plant.plot)));
   const LAST = 1.6;                       // s a step takes to come up
   const NEAR = 8, SLACK = 3;              // m from the camera to a mesh: finer than this, and coarser again only so much farther away
   const MOST = 105000;                    // triangles all meshes together may have; the farthest stay coarse
@@ -166,7 +169,7 @@
       one.sway = (sway + (r.q.size === 'flower' ? 0.06 : 0.09) * tiny) * (o ? o.shake : 1); one.tremble = tremble * (1 - tiny) * (o ? o.shake : 1); one.bob = 0.045 * tiny + (r.q.size === 'flower' ? 0.012 : 0);
       one.show = o ? 1 : r.shown; one.wide = (o ? o.wide : 1) * r.swell; one.tall = (o ? o.tall : 1) * r.swell; one.yaw = o ? o.yaw : 0;
       one.twist = r.twist; one.lx = r.lx; one.lz = r.lz; one.glow = Math.max(r.glow, o ? o.glow : 0); one.hue = o && o.glow > r.glow ? o.hue : GOLD;
-      write(slot, r.q, one); shade(r.q, m.shade * one.wide * (o ? 1 : r.shown));
+      one.y = r.air || 0; write(slot, r.q, one); shade(r.q, m.shade * one.wide * (o ? 1 : r.shown));
     }
     const own = {};
 
@@ -269,7 +272,7 @@
       const list = living(g); for (const r of list) if (!r.packs[i]) { shape(r, i); return true; }
       const at0 = list.map(r => ({ p: r.packs[i], slot: r.slot, q: r.q, tall: r.q.size !== 'flower' })), old = g.meshes[i];
       if (fading === g) fading = null;
-      if (old) old.geometry.dispose(); const geo = join(at0, i); if (old) old.geometry = geo; else g.meshes[i] = mesh(geo);
+      if (old) old.geometry.dispose(); const geo = join(at0, i); if (old) { old.geometry = geo; old.frustumCulled = !list.some(r => r.home); } else g.meshes[i] = mesh(geo);
       const stale = g.built[1 - i] !== g.version; g.built[i] = g.version; g.tris[i] = geo.index.count / 3;
       // What was seen till now is out of date, or this is it: from here on, this one.
       if (stale || g.near === i || g.near % 1) {
@@ -297,7 +300,7 @@
 
     // ---------- what stands there ----------
     function record(plant) {
-      if (!plant || plant.id == null || typeof plant !== 'object') return null; const q = PLAN.plot(Number(plant.plot)), slot = q ? place.get(q.n) : undefined; if (slot === undefined) return null;
+      if (!plant || plant.id == null || typeof plant !== 'object') return null; const q = at1(plant), slot = q ? place.get(q.n) : undefined; if (slot === undefined) return null;
       const max = clamp(Math.round(Number(plant.max)) || 1, 1, 99), stage = clamp(Math.round(Number(plant.stage)) || 1, 1, max), seed = (Number(plant.seed) || 0) >>> 0;
       const colors = (Array.isArray(plant.colors) ? plant.colors : []).filter(c => HEX.test(c)).slice(-14); if (!colors.length) colors.push('#f7a8b8');
       return {
@@ -310,17 +313,32 @@
     // Ends sooner or later whatever happens: also when nothing is drawn for a while, or ever again.
     function promise(list, most) { return new Promise(resolve => { const t = setTimeout(end, most); function end() { clearTimeout(t); resolve(); } list.push(end); }); }
 
+    // It stands somewhere else in its yard now. Its shape stays as it is, only the box round the yard's mesh is another one. A group whose plants are all
+    // where they always were has the middle it always had.
+    function shift(r, q, air = 0) { r.q = q; r.air = air; if (r.standing && !r.grows) show(r, r.slot); else shade(q, r.meta && r.standing ? r.meta.shade : 0); }
+    function centre(g) {
+      const all = g.plots.map(q => { const r = at[place.get(q.n)]; return r ? r.q : q; }); g.x = g.z = 0; for (const q of all) { g.x += q.x / all.length; g.z += q.z / all.length; }
+      g.r = Math.max(...all.map(q => Math.hypot(q.x - g.x, q.z - g.z) + PLAN.ROOM[q.size].crown));
+    }
+    // In somebody's hand: it is drawn at { x, z }, y over the ground, until set() is told where it stands; null: back to where it was. Nothing is built for it.
+    function carry(id, to) {
+      const r = plants.get(id); if (!r || gone) return false; if (r.grows) stop(r); if (!to) { if (r.home) { shift(r, r.home); r.home = null; r.group.version++; } return true; }
+      if (!r.home) r.home = r.q; for (const o of r.group.meshes) if (o) o.frustumCulled = false; shift(r, { ...r.home, x: to.x, z: to.z }, to.y || 0); return true;
+    }
+
     function set(list) {
       if (gone) return Promise.resolve();
       const next = new Map(); for (const plant of Array.isArray(list) ? list : []) { const r = record(plant); if (r && !next.has(r.slot)) next.set(r.slot, r); }
       for (const old of [...plants.values()]) { const r = next.get(old.slot); if (!r || r.plant.id !== old.plant.id) drop(old); }
       for (const r of next.values()) {
         const old = plants.get(r.plant.id);
+        if (old && old.q !== r.q) { if (old.grows) stop(old); old.home = null; shift(old, r.q); old.group.version++; }
         // The same shape, or news older than what has just been watered (a plant never shrinks): only who it belongs to can be new.
         if (old && (old.key === r.key || (old.max === r.max && old.stage > r.stage))) { old.plant = old.key === r.key ? r.plant : { ...r.plant, stage: old.stage, colors: old.plant.colors, count: old.plant.count }; continue; }
         if (old) { stop(old); r.known = true; r.shown = old.shown; r.twist = old.twist; r.lx = old.lx; r.lz = old.lz; }
         put(r);
       }
+      for (const g of groups) { const off = living(g).some(r => r.q !== PLAN.plot(r.q.n)); if (off || g.off) centre(g); g.off = off; }
       const done = promise(waiting, 6000); choose(); work(24); return done;
     }
 
@@ -492,7 +510,7 @@
       for (const r of plants.values()) if (r.twist || r.lx || r.lz) { r.twist = r.lx = r.lz = 0; if (r.standing && !r.grows) show(r, r.slot); }
       for (const r of plants.values()) if (r.standing && r.shown < 1 && !r.grows) { r.shown = 1; show(r, r.slot); }
     }
-    const api = { get clock() { return clock; }, set clock(s) { clock = s; }, get resting() { return !fading && !growing.size && groups.every(g => g.built[g.goal] === g.version && g.near === g.goal); }, settle, all: () => [...plants.values()].map(r => r.plant), root, set, grow, shine, update, pick, spots, of, twigs, dispose };
+    const api = { get clock() { return clock; }, set clock(s) { clock = s; }, get resting() { return !fading && !growing.size && groups.every(g => g.built[g.goal] === g.version && g.near === g.goal); }, settle, all: () => [...plants.values()].map(r => r.plant), root, set, grow, carry, shine, update, pick, spots, of, twigs, dispose };
     root.userData.still = { kind: 'plants', of: api };                 // it is on photos: js/hall-backdrop.js
     if (H.isLocal) api.debug = { groups, plants, growing, get busy() { return groups.some(g => g.built[g.goal] !== g.version || g.near !== g.goal); }, uniforms };       // for trying things out on one's own computer
     return api;

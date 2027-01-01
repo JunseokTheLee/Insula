@@ -44,6 +44,18 @@
 //                            out (whoever builds the land may turn it so that it looks best)
 //   Spots (SPOTS): four for flowers, one for a bush, one for a small tree; the way from the gap to the door stays free
 //
+// A SPOT CAN BE MOVED (2027-01-02, by the user's wish): the owner of a yard puts what grows in it, and its free spots, wherever they like there. The
+// six spots stay six, with their numbers and sizes: only where they are is the yard's own, yard.spots = [[u, d] × 6], or null: as in SPOTS. So
+// PLOTS and plot(n) are only where a spot is IN A YARD NOBODY HAS CHANGED. Of a plant that is there ask Hall.gardenPlan.at(plant): it knows its own
+// place, { …, at: [u, d] }, which the database says with it. Of a spot, free or not: placed(n, yard.spots)
+//   placed(n, spots) -> plot     as plot(n), at its place in that yard. The same place is always the same object, and one that is where it always was is the one of PLOTS
+//   placedAt(n, [u, d]) -> plot  the same, for a plant that knows its own
+//   spotsOf(spots) -> [[size, u, d] × 6]      as SPOTS
+//   mayGrow(k, u, d, size) -> bool            whether spot k (0…5) may be there in a yard of that size: BEDS says how far from the fence, the way in and the
+//                            house. Never behind the house. What may be there in a small yard may be there in a larger one. apart(list, k, u, d, among) -> bool: and far enough from the others
+//   cleanSpots(spots, size) -> [[u, d] × 6] | null     from anywhere, as proper ones. The same rules as in updates/0148_yard_replant.sql: WHOEVER CHANGES ONE CHANGES THE OTHER
+// What is the same for everybody and has its way there (cats, people of the village) keeps clear of a whole lot, so nothing of theirs has to know.
+//
 // WHO SEES WHAT. What the database says of a lot, { lot, state, person }:
 //   'mine'   it is mine · 'open'   I may go in now; person { id, name, name_en, avatar }
 //   'shut'   somebody lives there and I may not go in, or they are not to be listed: person null, no name anywhere, also not on
@@ -94,11 +106,31 @@
     [13.7, -5.7, -0.26], [7.9, -7.1, -0.08], [-7.9, -7.1, 0.08], [-13.7, -5.7, 0.26],
   ].map(([x, z, yaw], i) => Object.freeze({ n: i + 1, x, z, yaw }));
   const SPOTS = Object.freeze([['flower', -1.42, 0.62], ['flower', -1.42, 1.58], ['flower', 1.42, 0.62], ['flower', 1.42, 1.58], ['bush', -1.42, 2.7], ['tree', 1.5, 2.62]].map(Object.freeze));
+  // edge: from the line of the fence; way: from the middle of the yard; roof: from the walls and the roof of the house; own: from another spot, together with that one's own.
+  const BEDS = Object.freeze({ flower: { edge: 0.55, way: 0.85, roof: 0.35, own: 0.45 }, bush: { edge: 0.72, way: 1.15, roof: 0.45, own: 0.62 }, tree: { edge: 0.8, way: 0.97, roof: 0.7, own: 0.55 } }), EAVES = { u: 1.03, d: 0.78 };
   const at = (lot, u, d) => { const c = Math.cos(lot.yaw), s = Math.sin(lot.yaw); return { x: lot.x + c * u - s * d, z: lot.z - s * u - c * d }; };
   // Out of the door one stands in the gap and looks at the street; the house, which is between the camera and me then, dissolves.
   const houseAt = size => deep(size) - (SIZES[0].d - HOUSE.d), home = (lot, size = 0) => { const m = at(lot, 0, houseAt(size)), o = at(lot, 0, 0.35); return { x: m.x, z: m.z, r: HOUSE.r, yaw: lot.yaw, stand: { ...o, yaw: lot.yaw + Math.PI } }; };
   const PLOTS = Object.freeze(LOTS.flatMap(lot => SPOTS.map(([size, u, d], k) => Object.freeze({ n: PLOT0 + (lot.n - 1) * EACH + k + 1, size, ...at(lot, u, d), lot: lot.n }))));
   const plot = n => PLOTS[n - PLOT0 - 1] || null, lotOf = n => (plot(n) || { lot: 0 }).lot, spots = lot => PLOTS.filter(q => q.lot === lot);
+  // ---- spots that have been moved ----
+  const TINY = 0.0015, mm = v => Math.round(v * 1000) / 1000, pair = p => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite), moved = new Map();
+  function placedAt(n, p) {
+    const q = plot(n); if (!q || !pair(p)) return q; const s = SPOTS[(n - PLOT0 - 1) % EACH], u = mm(Math.min(YARD.w / 2, Math.max(-YARD.w / 2, p[0]))), d = mm(Math.min(DEEP, Math.max(0, p[1]))); if (u === s[1] && d === s[2]) return q;
+    const id = `${n} ${u} ${d}`; if (!moved.has(id)) { if (moved.size > 600) moved.clear(); moved.set(id, Object.freeze({ n, size: q.size, ...at(LOTS[q.lot - 1], u, d), lot: q.lot, u, d })); } return moved.get(id);
+  }
+  const placed = (n, list) => placedAt(n, list ? list[(n - PLOT0 - 1) % EACH] : null), spotsOf = list => (list ? SPOTS.map(([size, u, d], k) => (pair(list[k]) ? [size, ...list[k]] : [size, u, d])) : SPOTS);
+  function mayGrow(k, u, d, size = 0) {
+    const s = SPOTS[k], b = s && BEDS[s[0]], deepest = deep(size), front = houseAt(size) - EAVES.d; if (!b || !(Math.abs(u) <= YARD.w / 2 - b.edge + TINY) || !(d >= b.edge - TINY) || !(d <= deepest - b.edge + TINY) || Math.abs(u) < b.way - TINY) return false;
+    return Math.hypot(Math.max(0, Math.abs(u) - EAVES.u), Math.max(0, front - d)) >= b.roof - TINY;
+  }
+  // among: only those (numbers 0…5); without it all of them.
+  const apart = (list, k, u, d, among = null) => list.every(([size, a, b], j) => j === k || (among && !among.includes(j)) || Math.hypot(a - u, b - d) >= BEDS[size].own + BEDS[SPOTS[k][0]].own - TINY);
+  function cleanSpots(list, size = 0) {
+    if (!Array.isArray(list) || list.length !== EACH || !list.every(pair)) return null; const l = list.map(([u, d]) => [mm(u), mm(d)]), all = spotsOf(l); if (l.every(([u, d], k) => u === SPOTS[k][1] && d === SPOTS[k][2])) return null;
+    return l.every(([u, d], k) => mayGrow(k, u, d, size) && apart(all, k, u, d)) ? l : null;
+  }
+
   const of = zone => (zone >= FIRST && zone < FIRST + 99 ? zone - FIRST + 1 : 0), zone = village => FIRST - 1 + village;
 
   // The streets: along the gaps of the lots, from gate to gate; across the green; and down to the sea.
@@ -109,5 +141,5 @@
   ]), ROUNDS = Object.freeze([{ x: 0, z: 0.6, r: 2.7 }, { x: 0, z: -12, r: 1.9 }]);
   // What hall-garden-land.js builds: the same for the garden (gardenPlan.site) and here. hall: whether the hall's front stands on the near side.
   const site = Object.freeze({ village: true, hall: false, W, D, WIDE: G.WIDE, PATHS, ROUNDS, BEDS: Object.freeze([]), GATES, PLOTS });
-  H.village = Object.freeze({ FIRST, PER, EACH, PLOT0, YARD, SIZES, DEEP, deep, houseAt, HOUSE, LOTS, SPOTS, PLOTS, site, at, home, plot, lotOf, spots, of, zone });
+  H.village = Object.freeze({ FIRST, PER, EACH, PLOT0, YARD, SIZES, DEEP, deep, houseAt, HOUSE, LOTS, SPOTS, PLOTS, site, at, home, plot, lotOf, spots, of, zone, BEDS, placed, placedAt, spotsOf, mayGrow, apart, cleanSpots });
 })(window.Hall);

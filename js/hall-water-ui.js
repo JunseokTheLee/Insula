@@ -116,11 +116,12 @@
       const shots = Math.max(0, Math.round(s.shots || 0)), sign = `${shots}/${s.tank}/${(s.colors || []).slice(0, shots).join()}`;
       if (fire.wtrSign !== sign) { if (playing && w.shots > shots) kick(); fire.wtrSign = sign; pour(shots, s.tank, s.colors || []); text(left, shots); flag(fire, 'empty', !shots); }
       flag(fire, 'aim', s.aim && shots > 0); flag(fire, 'rest', s.where !== 'garden');
-      if (!shots && s.where !== 'hall') { if (!told.empty) { told.empty = true; tell(tr('waterEmpty')); } } else if (shots) told.empty = false;
-      if (shots >= s.tank && s.where === 'hall') { if (!told.full) { told.full = true; tell(tr('waterFull')); } } else told.full = false;
+      const at = s.where === 'hall' || !!s.easel;      // by a picture, on a wall or an easel
+      if (!shots && !at) { if (!told.empty) { told.empty = true; tell(tr('waterEmpty')); } } else if (shots) told.empty = false;
+      if (shots >= s.tank && at) { if (!told.full) { told.full = true; tell(tr(s.easel ? 'waterFullHere' : 'waterFull')); } } else told.full = false;
       if (s.where !== 'hall') told.here = false;
       // In front of a picture. What has just been filled, or brought, is read before that.
-      const soak = s.where === 'hall' ? Math.min(1, s.soak || 0) : 0;
+      const soak = at ? Math.min(1, s.soak || 0) : 0;
       if (now >= newsUntil) { if (soak > 0.02) { say('drop', '', tr('waterSoaking')); flag(news, 'soaks', true); news.classList.add('on'); news.wtrOn = true; } else if (news.wtrOn) quiet(); }
       if (news.wtr_soaks) { const k = Math.max(0.004, Math.round(soak * 60) / 60); if (fill.wtrK !== k) { fill.wtrK = k; fill.style.transform = `scaleX(${k})`; } }
       const c = s.cat, comes = !!c && c.in != null && s.where !== 'hall'; if (cat.wtrOn !== comes) { cat.wtrOn = comes; cat.classList.toggle('on', comes); } if (comes) text(catText, Math.max(0, Math.ceil(c.in)));
@@ -164,6 +165,7 @@
     function hint() {
       if (!playing || !was) return null; const s = was, shots = s.shots || 0;
       if (s.where === 'hall') return s.soak > 0.02 ? null : tr(shots >= s.tank ? 'waterFull' : told.here ? 'waterMore' : 'waterStand');
+      if (s.easel && (s.soak > 0.02 || shots >= s.tank)) return s.soak > 0.02 ? null : tr('waterFullHere');
       if (!shots) return tr('waterEmpty'); if (s.where === 'safe') return tr('waterSafe');
       return performance.now() - since < 9000 ? tr(keys ? 'waterHowKeys' : 'waterHow') : null;
     }

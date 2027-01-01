@@ -268,7 +268,7 @@
 
     // ==================== where I am ====================
     function enter(n) {
-      zone = (home ? n > 0 : n === 1) ? 1 : 0; inside = false; root.visible = !!zone;
+      zone = (home ? n > 0 : n === 1) ? 1 : 0; inside = false; root.visible = !!zone; if (home) { jets = []; bits = []; blots = []; later.length = 0; }      // (what lay in the place one comes from does not come along)
       if (zone && !stand && !home) { 
         const { mesh, uMe } = corner(THREE), chest = new THREE.Vector3(), board = new THREE.Vector3(); stand = mesh; stand.position.set(B.x, 0, B.z); stand.matrixAutoUpdate = false; stand.updateMatrix(); root.add(stand);
         stand.onBeforeRender = (r, s, camera) => { chest.set(me.x, (me.y || 0) + 0.72, me.z).applyMatrix4(camera.matrixWorldInverse); uMe.value.set(chest.x, chest.y, -chest.z);

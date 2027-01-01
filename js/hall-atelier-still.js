@@ -15,7 +15,7 @@
 //   Hall.atelierStill.studio({ THREE, renderer, stage }) → one place, one doll, a cat, one camera. stage: one of Hall.backdrop's; without it: an atelier
 //       put(scene)          Promise<bool>: everything of a clean scene is in its place, textures and patchwork too; false: there is no such place.
 //                           A scene of v 2 needs a stage, one of v 1 must have none
-//       room(state)         Promise, the room alone · seatAt(x, z) { x, z, yaw, y } or null, in the world ·
+//       room(state)         Promise, the room alone · seatAt(x, z) { x, z, yaw, y, lie } or null, in the world (H.atelierPlan.seatAt) ·
 //                           free(x, z, r) room to stand there · hidden(at, eye, y) something stands before the doll, or before what is y metres high ·
 //                           floor(x, z) how high the ground is · stage: the one it was given, or null
 //       dress(look, paint)  Promise · pose(name, spot, now) · place(spot)   spot { x, z, yaw, seat: its height or 0 } in the world
@@ -144,7 +144,7 @@
     const clothe = (who, look, paint) => { who.setLook(paint ? { ...look, colors: paint.colors } : look); who.setPaint(paint ? { ...paint, shine: false } : null); return soon(who.ready()); }, dress = (look, paint) => clothe(doll, look, paint);
     const place = ({ x, z, yaw }) => { doll.root.position.set(x, floor(x, z), z); doll.root.rotation.y = yaw; };
     function pose(name, spot, now) {
-      const { seat = 0 } = spot; said = { name, spot, low: seat > 0 || name === 'sit' }; hug(now); place(spot); doll.pose(name, { seat, now }); moving = now ? 0 : 0.4; nestle(0);
+      const { seat = 0, lie = null } = spot; said = { name, spot, low: seat > 0 || name === 'sit' }; hug(now); place(spot); doll.pose(name, { seat, lie, now }); moving = now ? 0 : 0.4; nestle(0);
     }
     async function bring(c, patches) {
       const mine = ++turn; if (!c) { cat(null, true); return false; }
@@ -163,7 +163,7 @@
       if (!kitty) return; const was = pet, at = kitty.at; pet = c; kitty.root.visible = !!c;
       const same = was && c && was.pose === c.pose, far = !was || !c ? false : c.pose === 'held' ? !same : was.pose === 'held' || Math.hypot(was.x - c.x, was.z - c.z) > 0.02;
       if (now || !was || !c) hop = null; else if (far) hop = { x: at.x, y: at.y, z: at.z, yaw: at.yaw, k: 0 };
-      if (!same || now) { hug(now); if (said && (now || (was && was.pose === 'held') !== (c && c.pose === 'held'))) { doll.pose(said.name, { seat: said.spot.seat || 0, now }); moving = now ? 0 : 0.4; } }
+      if (!same || now) { hug(now); if (said && (now || (was && was.pose === 'held') !== (c && c.pose === 'held'))) { doll.pose(said.name, { seat: said.spot.seat || 0, lie: said.spot.lie || null, now }); moving = now ? 0 : 0.4; } }
       if (!now && (hop || !same)) moving = Math.max(moving, 0.4); nestle(0);
     }
     // Where it is at this moment: along with the doll that holds it, or on its way.
@@ -186,7 +186,7 @@
       }
       for (const b of left) drop(b);
       await Promise.all(next.map(p => p.body.ready)); if (gone || mine !== asks) return false;
-      for (const p of next) { p.body.doll.pose(p.pose, { seat: p.seat || 0, now: true }); put(p); } group = next; watch(); return true;
+      for (const p of next) { p.body.doll.pose(p.pose, { seat: p.seat || 0, lie: p.lie || null, now: true }); put(p); } group = next; watch(); return true;
     }
     function put(p) { const r = p.body.doll.root; r.position.set(p.x, floor(p.x, p.z), p.z); r.rotation.y = p.yaw; r.visible = p.on; }
     function stand(i, at) { const p = group[i]; if (p) put(Object.assign(p, at)); }
@@ -247,10 +247,10 @@
   function seatsOf(THREE, state) {
     const out = [], P = H.atelierPlan, R = H.atelierRoom;
     for (const t of state.things) {
-      const i = t.wall ? null : (window.ATELIER_ITEMS || []).find(k => k.key === t.key); if (!i || !i.seats) continue;
+      const i = t.wall ? null : (window.ATELIER_ITEMS || []).find(k => k.key === t.key); if (!i || (!i.seats && !i.inside)) continue;
       const m = H.atelierThings && H.atelierThings.build ? H.atelierThings.build(THREE, t.key, {}) : null, own = m && m.userData.seats, p = P.toWorld(state.level, t.x, t.z), ry = R.place ? R.place(state.level, t).ry : t.yaw * Math.PI / 2, c = Math.cos(ry), k = Math.sin(ry);
-      for (const q of own && own.length ? own : Array.from({ length: i.seats }, (_, j) => ({ x: (j - (i.seats - 1) / 2) * Math.min(0.76, i.w / i.seats), z: Math.max(0, i.d / 2 - 0.26), yaw: Math.PI })))
-        out.push({ x: p.x + q.x * c + q.z * k, z: p.z - q.x * k + q.z * c, yaw: H.util.turnTo((q.yaw || 0) + ry, 0), y: H.SEAT_Y });
+      const list = P.seatsOf(i, own), lie = q => q && { ...q, x: p.x + q.x * c + q.z * k, z: p.z - q.x * k + q.z * c, yaw: H.util.turnTo(q.yaw + ry, 0) };
+      list.forEach(q => out.push({ x: p.x + q.x * c + q.z * k, z: p.z - q.x * k + q.z * c, yaw: H.util.turnTo((q.yaw || 0) + ry, 0), y: q.y || H.SEAT_Y, lie: lie(q.lie) }));
     }
     return out;
   }
@@ -291,7 +291,7 @@
     }
     // On which seat, if any: the nearest one, right under it.
     function seatAt(x, z) {
-      if (stage) return stage.seatAt(x, z); let best = null, near = 0.16; for (const s of seats) { const d = Math.hypot(s.x - x, s.z - z); if (d < near) { near = d; best = s; } } return best;
+      if (stage) return stage.seatAt(x, z); return H.atelierPlan.seatAt ? H.atelierPlan.seatAt(seats, x, z) : null;
     }
     // Whether a doll has room to stand there; whether something stands between it and a camera there.
     const free = (x, z, r = 0.26) => (stage ? stage.free(x, z, r) : !boxes.some(k => Math.abs(k.x - x) < k.a + r && Math.abs(k.z - z) < k.b + r));
@@ -301,14 +301,17 @@
         return t0 <= t1 && y + (eye.y - y) * t0 < k.h;
       });
     }
+    const bedAt = (pose, p) => { const q = pose === 'sit' && p.seat ? seatAt(p.x, p.z) : null; return q ? q.lie || null : null; };
     async function put(s) {
       const two = s.v === 2, P = H.atelierPlan, w = two ? (x, z) => ({ x, z }) : (x, z) => P.toWorld(s.room.level, x, z), at = w(s.x, s.z), from = w(s.camera.x, s.camera.z), to = w(s.camera.tx, s.camera.tz), eye = { x: from.x, y: s.camera.y, z: from.z, tx: to.x, ty: s.camera.ty, tz: to.z };
+      const folk = () => (s.people || []).map(k => { const p = { ...k, ...w(k.x, k.z) }; return { ...p, lie: bedAt(p.pose, p) }; });
       // (What the camera will see is made ready first: so it is there before the place.)
       if (two) aim(eye);
-      const c = s.cat, built = two ? (stage.put ? stage.put(s.place) : true) : room(s.room), dressed = dress(s.look, s.look.paint), come = bring(c, s.look.patches), others = Promise.all([crowd((s.cats || []).map(k => ({ ...k, ...w(k.x, k.z) }))), people((s.people || []).map(k => ({ ...k, ...w(k.x, k.z) })))]), seat = two || s.pose === 'stand' ? null : seatAt(at.x, at.z), spot = { x: at.x, z: at.z, yaw: s.yaw, seat: two ? s.seat : seat ? seat.y || H.SEAT_Y : 0 };
+      const c = s.cat, built = two ? (stage.put ? stage.put(s.place) : true) : room(s.room), dressed = dress(s.look, s.look.paint), come = bring(c, s.look.patches), others = Promise.all([crowd((s.cats || []).map(k => ({ ...k, ...w(k.x, k.z) }))), people(folk())]), seat = two || s.pose === 'stand' ? null : seatAt(at.x, at.z), spot = { x: at.x, z: at.z, yaw: s.yaw, seat: two ? s.seat : seat ? seat.y || H.SEAT_Y : 0, lie: seat ? seat.lie : null };
       if (!two) { pose(s.pose, spot, true); aim(eye); }
       const stands = await built; await dressed; const there = await come; await others; if (gone) return false; if (two && !stands) return false;
-      if (two) { pose(s.pose, spot, true); aim(eye); }
+      // (Out there it is known only now what stands where.)
+      if (two) { spot.lie = bedAt(s.pose, spot); const l = folk(); if (l.some(p => p.lie) && !await people(l)) return false; pose(s.pose, spot, true); aim(eye); }
       if (c && there) cat(c.pose === 'held' ? { pose: 'held' } : { pose: c.pose, yaw: c.yaw, ...w(c.x, c.z) }, true); else if (c) cat(null, true);
       who.settle(); who.look(eye.x, eye.y, eye.z); return true;
     }

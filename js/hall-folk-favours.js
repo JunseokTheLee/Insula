@@ -54,7 +54,7 @@
     }
 
     // ---------- what may be asked for ----------
-    const grown = p => p.stage >= p.max, lies = p => (H.gardenPlan && H.gardenPlan.plot(p.plot)) || null;
+    const grown = p => p.stage >= p.max, lies = p => (H.gardenPlan && (H.gardenPlan.at ? H.gardenPlan.at(p) : H.gardenPlan.plot(p.plot))) || null;
     const MAY = {
       look: () => words.length > 0,
       sea: () => !!garden() && rooms().some(r => r.kind === 'garden'),

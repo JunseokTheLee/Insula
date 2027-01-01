@@ -210,7 +210,7 @@
       for (const w of world.windows || []) { const f = forward(w.yaw), n = out.window.length; for (const [u, d] of [[0.85, 1.45], [-0.85, 1.45], [1.15, 0.8], [-1.15, 0.8], [0, 1.6]]) { const q = { x: w.x - f.x * d - f.z * u, z: w.z - f.z * d + f.x * u }; if (out.window.length - n < 2 && clear(q) && open(q)) out.window.push({ ...q, yaw: heading(q.x, q.z, w.x, w.z), at: { x: w.x, y: 1.6, z: w.z } }); } }
       for (const d of more ? doors : []) for (const s of [-1, 1]) { const f = forward(d.yaw), q = { x: d.x - f.x * 0.9 - f.z * s * 1.2, z: d.z - f.z * 0.9 + f.x * s * 1.2 }; if (clear(q) && open(q)) { out.door.push({ ...q, yaw: heading(q.x, q.z, d.x, d.z), at: { x: d.x, y: 1.3, z: d.z } }); break; } }
       for (const q of world.catWalk) if (clear(q) && open(q)) out.path.push({ x: q.x, z: q.z, yaw: heading(q.x, q.z, 0, 0) });
-      for (const s of world.seats) { const f = forward(s.yaw), q = { x: s.x + f.x * 0.62, z: s.z + f.z * 0.62 }; if (!far(world.settle(q.x, q.z, H.BODY_R - 0.03), q, 0.04)) out.bench.push({ ...q, yaw: s.yaw, seat: s, top: s.top || s.y }); }
+      for (const s of world.seats) { if (s.near === 0) continue; const f = forward(s.yaw), q = { x: s.x + f.x * 0.62, z: s.z + f.z * 0.62 }; if (!far(world.settle(q.x, q.z, H.BODY_R - 0.03), q, 0.04)) out.bench.push({ ...q, yaw: s.yaw, seat: s, top: s.top || s.y }); }
       return (inner = out);
     }
     // Before a picture, a little to the side: from the middle somebody may be looking at it.
@@ -232,7 +232,7 @@
     }
     // Whether anybody lives behind that gate, as far as I know: everybody in the village knows the same.
     const lived = (p, id) => { if (!p.lot || !room || room.id !== id) return true; const k = (world.lots || []).find(q => q.n === p.lot); return !k || (!!k.state && k.state !== 'free'); };
-    const plantAt = n => { const g = garden(); return (g && g.plants && g.plants.find(p => p.plot === n)) || null; };
+    const plantAt = n => { const g = garden(), p = (g && g.plants && g.plants.find(k => k.plot === n)) || null; return p && p.at && G.at && G.at(p) !== G.plot(n) ? null : p; };       // (not one its owner has moved away from there: everybody in this village knows that)
     function wishes(o, k, id) {
       const zone = zoneOf(id), mid = skyAt(cellFrom(o, k) + 34).kind, usual = USUAL[o.key], may = d => { const x = doingOf.get(d); return !x.skies || x.skies.includes(mid); }, out = [];
       if (forced && (!doingOf.get(forced).who || doingOf.get(forced).who === o.key)) out.push(forced);

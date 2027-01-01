@@ -133,7 +133,9 @@
     function tellWorld(list, ahead) {
       const id = (ahead || room).id, to = world.setLots ? world.setLots(list.map(l => ({ ...l })), { choosing: choosing(), room: id }) : null; if (!world.setYards || !H.yardData || !H.yardData.of) return to;
       const yards = H.yardData.of(list).slice(), i = mine && mine.village === (ahead || room).village ? mine.lot - 1 : -1; if (own && (own.by !== me.id || now() > own.until)) own = null;
-      if (i >= 0) yards[i] = (h.draft && h.draft()) || (own && own.yard) || yards[i]; return world.setYards(yards, id) || to;
+      if (i >= 0) yards[i] = (h.draft && h.draft()) || (own && own.yard) || yards[i]; const aside = world.setYards(yards, id) || to;
+      // What grows in them goes along (js/hall-village-plan.js, A SPOT CAN BE MOVED).
+      if (!ahead && h.garden().yards) h.garden().yards(yards); return aside;
     }
     function repaint() { if (here) put(); }
     function mineYard(yard, still1) {

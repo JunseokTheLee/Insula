@@ -23,7 +23,12 @@
 //   each: Hall.yardData.each(), the database counts every one. Before updates/0144_yard_count.sql it counted the kinds: then that is what is told and sent here too, so that nothing is promised that it does not do
 //   Before updates/0143_yard_size.sql: yard_me says no `grows`, every size is 0, and not a word is said of it (Hall.yardData.grows())
 //
-// A YARD { things: [Thing], house: { roof, wall, door, fence, steps, gate }, size: 0…3 }
+// WHAT GROWS CAN BE MOVED, TOO (내 정원 안에서 옮겨 심기, 2027-01-02, by the user's wish): a flower, the bush, the tree, and a spot where nothing grows yet, in the same way as a
+// thing and among the things, saved with them. It costs nothing and nothing about the plant changes. Where a spot may be: Hall.village.mayGrow and apart, and not under a thing.
+// Before updates/0148_yard_replant.sql: yard_me says no `replants`, and nothing is said or shown of it (Hall.yardData.replants())
+//
+// A YARD { things: [Thing], house: { roof, wall, door, fence, steps, gate }, size: 0…3, spots: [[u, d] × 6] | null }
+//   spots: where its six places for plants are (js/hall-village-plan.js, A SPOT CAN BE MOVED); null: where they have always been
 //   Thing { key, u, d, yaw }   places as in Hall.village.at(lot, u, d); yaw in quarter turns 0…3; 0 = its front toward the street
 //   house: keys, or null each = as this lot has always looked; gate also 'none' or 'arch'. An empty yard is { things: [], house: {} }; null from the database = the same
 //
@@ -38,6 +43,7 @@
 //   Hall.yardPlace     hall-yard-place.js    where a thing may stand; plain numbers: fits(yard, i, t, planted) · spot(yard, i, t, planted) → the nearest
 //                                            Thing or null · first(yard, key, planted) · boxOf(thing) · blocks(yard) · seats(yard) → [{ u, d, yaw, thing }] · lift(yard, i) · covered(yard) → [k] the
 //                                            spots (0…5) taken by things. planted: [k], those where something grows
+//                                            bed(yard, k, u, d, planted) → { u, d, with } | null: the nearest place for spot k itself; with: the free spot of its size it changes places with, or -1
 //   Hall.yardScene     hall-yard-scene.js    all yards' things in the village, and how they become part of the world (hall-world.js):
 //                                            (and so does its size: p.lots[i].resize(size) of hall-garden-land.js for what is in the way, homes.size(i, size, soft) of hall-village-homes.js for the fence)
 //                                            world.setYards([yard|null × 10]) · world.yard = { hold(i|null), show(yard), pick(x, y) → { kind: 'yard-thing', index }, look(on), ground(x, y) → { u, d } | null }, for my own yard while it is arranged
@@ -60,6 +66,8 @@
 //   village(…)                    each of its lots gets `yard` as well: { things, house } or null
 //   atelier_save, atelier_sell    count what stands in the yard · atelier_buy   one of a fence and of steps
 //   atelier_items                 kinds 'yard', 'fence', 'steps'; column outdoors: true for OUT
+//   updates/0148_yard_replant.sql village_yards.spots; yard_save takes them as p_house.spots, checks them (never against things: how large those are only the page knows) and keeps what
+//                                 is there if nothing is said of them; yard_me answers `replants`: true; every plant in a yard says where it is, `at`
 //   updates/0143_yard_size.sql    village_yards.size; yard_save makes it larger, checks places and numbers by it and answers it in `yard`; yard_me answers `grows`: true as well
 //   updates/0116_yard_gate.sql    kind 'gate' and house.gate; yard_me answers `gates`: true as well. Before it nothing is said of a way in. Every gate costs MORE THAN
 //                                 20 fruits: cheaper things are found as treasures and given in surprise boxes (0099, 0114), and a gate must not be
@@ -77,7 +85,7 @@
   const SIZES = H.village ? H.village.SIZES : [{ d: 4.9, need: 0, most: 12 }], MOST = SIZES[SIZES.length - 1].most, WAY = 1.1;       // MOST: in the largest; how many in this one: mostOf(size)
   const worth = (things, each = true) => (each ? (things || []).length : new Set((things || []).map(t => t.key)).size), sizeFor = n => SIZES.reduce((best, s, i) => (n >= s.need ? i : best), 0), size = v => (Number.isInteger(v) && v > 0 ? Math.min(v, SIZES.length - 1) : 0), mostOf = v => SIZES[size(v)].most;
   const next = (yard, each = true) => { const i = size(yard && yard.size) + 1, s = SIZES[i]; return s ? { size: i, need: s.need, left: Math.max(0, s.need - worth(yard.things, each)), d: s.d, most: s.most } : null; };
-  // Of the atelier's things those that may stand outside.
+  // Of the atelier's things those that may stand outside. (Of those since 2027-01-02 the catalog says so itself: out.)
   const OUT = Object.freeze(['stool_oak', 'stool_mushroom', 'cushion_pile', 'chair_wood', 'rocking_chair', 'swing_chair', 'table_round', 'table_side', 'table_tea', 'cake_stand', 'hammock', 'tent',
     'mulheobeok', 'yarn_basket', 'easel_painting', 'easel_blank', 'paint_pots', 'brush_jar', 'statue', 'pottery_wheel', 'nambange', 'maetdol', 'hareubang_mini', 'lamp_paper', 'lamp_moon', 'candles',
     'plant_monstera', 'plant_lemon', 'plant_snake', 'plant_cactus', 'plant_tulips', 'plant_tray', 'guitar', 'gramophone', 'radio', 'telescope', 'rocking_horse', 'blocks', 'bear',
@@ -108,14 +116,16 @@
   // The ways in that are for nothing: [key, ko, en]. Then come those of kind 'gate'.
   const WAYS = Object.freeze([['none', '없음', 'None'], ['arch', '꽃 아치', 'Flower arch']]);
   const V = H.village, kindOf = key => { const i = window.atelierItem ? window.atelierItem(key) : null; if (i) return i.kind; const n = NEW.find(r => r[0] === key); return n ? n[1] : null; };
-  const may = key => { const k = kindOf(key); return k === 'yard' || (!!k && OUT.includes(key)); }, colour = (part, key) => { const c = (COLOURS[part] || []).find(r => r[0] === key); return c ? c[1] : null; };
+  const may = key => { const k = kindOf(key); return k === 'yard' || (!!k && (OUT.includes(key) || !!(window.atelierItem && (window.atelierItem(key) || {}).out))); }, colour = (part, key) => { const c = (COLOURS[part] || []).find(r => r[0] === key); return c ? c[1] : null; };
 
   // A yard from anywhere, as a proper one: known keys, inside the fence, no more than MOST.
   function clean(yard) {
     const s = yard && typeof yard === 'object' ? yard : {}, h = s.house && typeof s.house === 'object' ? s.house : {}, Y = V ? V.YARD : { w: 4.8 }, big = size(s.size), deep = SIZES[big].d, num = (v, a, b) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null), things = [];
     for (const t of Array.isArray(s.things) ? s.things.slice(0, SIZES[big].most) : []) { const u = t && num(t.u, -Y.w / 2, Y.w / 2), d = t && num(t.d, 0, deep); if (t && typeof t.key === 'string' && may(t.key) && u != null && d != null) things.push({ key: t.key, u, d, yaw: ((t.yaw | 0) % 4 + 4) % 4 }); }
     const paint = part => (colour(part, h[part]) == null ? null : h[part]), piece = kind => (typeof h[kind] === 'string' && kindOf(h[kind]) === kind ? h[kind] : null), gate = WAYS.some(r => r[0] === h.gate) ? h.gate : piece('gate');
-    return { things: big && H.yardPlace && H.yardPlace.clear ? H.yardPlace.clear(things, big) : things, house: { roof: paint('roof'), wall: paint('wall'), door: paint('door'), fence: piece('fence'), steps: piece('steps'), gate }, size: big };
+    // (without the line for it: an older js/hall-village-plan.js)
+    const spots = V && V.cleanSpots ? V.cleanSpots(s.spots, big) : null;
+    return { things: big && H.yardPlace && H.yardPlace.clear ? H.yardPlace.clear(things, big) : things, house: { roof: paint('roof'), wall: paint('wall'), door: paint('door'), fence: piece('fence'), steps: piece('steps'), gate }, size: big, spots };
   }
   H.yard = Object.freeze({ MOST, worth, sizeFor, mostOf, next, WAY, OUT, COLOURS, NEW, WAYS, may, colour, clean });
 })(window.Hall = window.Hall || {});

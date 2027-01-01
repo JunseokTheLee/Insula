@@ -3,10 +3,10 @@
 //
 // Hall.monsterBody.create({ THREE, renderer, reduced, seed }) -> body       the big one. Its foot is the origin, it looks toward -z; about TALL high, no wider than R
 //   body.group              put where it is (position, rotation.y) by whoever has it; a shadow on the ground is theirs, too
-//   body.pose({ squash, mood, look, stage, done, t, me })      once a frame, after the group has been placed
+//   body.pose({ squash, mood, look, stage, done, t, me, thin })      once a frame, after the group has been placed
 //        squash -1 … 1: 1 flat, -1 long (game.monster.squash is the other way round: js/hall-monster-show.js turns it) · mood 'coming' | 'rest' | 'hop' | 'throw' | 'hiccup' | 'gone' (gone: not drawn) · look { x, z, y } in the world, or null · stage 1 … 3: how cross it
 //        is · done 0 … 1: how much of it has to be covered with paint by now (hits this screen has not seen are made up for, in colours it has had) · t seconds · me: a place in
-//        the world that it must not hide from the camera, { x, y, z } or null
+//        the world that it must not hide from the camera, { x, y, z } or null · thin 0 … 1: it has drawn itself in to get through a door: half as wide and taller, its arms at its sides
 //   body.splat({ x, y, z, colors, dx, dz })    a hit at that place in the world: the paint stays there · body.jolt(k) it lands, or is knocked · body.spit() it throws
 //   body.burst(onPop) -> Promise     swells with hiccups for SWELL seconds and is gone; onPop({ colors }) at that very moment
 //   body.water = y | null   it stands in the sea: nothing of it below that height is drawn · body.mouth(v) -> v: where its mouth is, in the world
@@ -290,7 +290,7 @@
     }
 
     // ---- every picture ----
-    function pose({ squash = 0, mood = 'rest', look: at = null, stage = 1, done = 0, t = 0, me: near = null } = {}) {
+    function pose({ squash = 0, mood = 'rest', look: at = null, stage = 1, done = 0, t = 0, me: near = null, thin = 0 } = {}) {
       if (gone) return; const dt = clamp(last == null ? 0 : t - last, 0, 0.1); last = t; me = near; U.uT.value = t % 3600; if (boom && !boom.done) mood = 'hiccup';
       mesh.visible = shown && mood !== 'gone' && !(boom && boom.done); due(done, dt); dry(dt);
       // a spring: what lands on it or is done to it goes on for a while
@@ -302,9 +302,9 @@
       const shut = max(blink < 0 ? sin(clamp(-blink / 0.16, 0, 1) * PI) : 0, wince > 0 ? 0.72 : 0), open = clamp(now.open + munch * 0.30 + 0.9 * spitting + 0.035 * sin(t * 2.1) + (wince > 0 ? 0.28 : 0), 0, 1.25);
       let wide = now.wide - 0.12 * spitting, tall = 1 - 0.34 * clamp(squash, -1, 1) * (squash < 0 ? 0.75 : 1) - spring + 0.014 * sin(t * 2.3), fat = 1;
       hic = max(0, hic - dt); if (boom && !boom.done) tall += swell(dt); else if (mood === 'hiccup') { if (!hic) { hic = 0.8; speed -= 2.2 * calm; } } fat += puff;
-      tall = clamp(tall, 0.5, 1.5); U.uTall.value.set(fat * (1 + (1 / sqrt(tall) - 1) * 0.85), tall * fat); U.uMouth.value.set(lerp(-0.86, 1.55, open), wide, 0.04 + 0.34 * min(1, open));
-      U.uLids.value.set(lerp(now.lid, -0.12, shut), lerp(now.low, -0.14, shut), now.slant * (wince > 0 ? -0.6 : 1), 1 + 0.07 * (1 - tall) + (boom ? 0.10 * puff * 4 : 0)); U.uPupil.value = now.pupil * (1 + 0.04 * sin(t * 3));
-      const wave = sin(t * (mood === 'hop' || mood === 'hiccup' ? 15 : 2.2)) * (mood === 'rest' ? 0.13 : 0.10); U.uArm.value.set(now.arms + wave + 0.5 * spitting, now.arms - wave * 0.8 + 0.5 * spitting);
+      tall = clamp(tall, 0.5, 1.5); U.uTall.value.set(fat * (1 + (1 / sqrt(tall) - 1) * 0.85), tall * fat); if (thin) { U.uTall.value.x *= 1 - 0.38 * thin; U.uTall.value.y *= 1 + 0.24 * thin; } U.uMouth.value.set(lerp(-0.86, 1.55, open), wide, 0.04 + 0.34 * min(1, open));
+      U.uLids.value.set(lerp(now.lid, -0.12, shut), lerp(now.low, -0.14, shut), now.slant * (wince > 0 ? -0.6 : 1), (1 + 0.07 * (1 - tall) + (boom ? 0.10 * puff * 4 : 0)) * (1 - 0.26 * thin)); U.uPupil.value = now.pupil * (1 + 0.04 * sin(t * 3));
+      const wave = sin(t * (mood === 'hop' || mood === 'hiccup' ? 15 : 2.2)) * (mood === 'rest' ? 0.13 : 0.10); U.uArm.value.set(now.arms + wave + 0.5 * spitting, now.arms - wave * 0.8 + 0.5 * spitting); if (thin) { U.uArm.value.x = lerp(U.uArm.value.x, -0.55, thin); U.uArm.value.y = lerp(U.uArm.value.y, -0.55, thin); }
       // It looks at somebody; its eyes get there before it has turned.
       if (at) { group.updateMatrixWorld(); inv.copy(group.matrixWorld).invert(); to.set(at.x, at.y == null ? 0.8 : at.y, at.z).applyMatrix4(inv); to.y -= 1.25; to.normalize(); to.z = min(to.z, -0.45); } else to.set(0.35 * sin(t * 0.8), 0.05 * sin(t * 1.3), -1);
       to.normalize(); look.lerp(to, 1 - exp(-dt * 9)).normalize(); U.uLook.value.copy(look);

@@ -84,6 +84,8 @@
 //   world.settle(x, z, r)        { x, z } the nearest free place for a body of radius r
 //   world.route(ax, az, bx, bz)  [{ x, z }, …] a walkable path ending at b (or as near as it gets).
 //                                It keeps clear of doors it is not meant for
+//   world.entry(seat, from)      { x, z, straight } where one gets down to crawl into a tent, or null: its entrance is blocked, or there
+//                                is no way to it from `from`
 //   world.pick(clientX, clientY) { kind: 'art', art } | { kind: 'seat', seat } | { kind: 'door', door }
 //                                | { kind: 'floor', x, z } | { kind: 'cat', cat } | { kind: 'plant', plant }
 //                                | { kind: 'pad', pad } | { kind: 'gift', gift } | { kind: 'workshop', x, z } | { kind: 'shop', shop: 'goods' | 'furniture', x, z } | { kind: 'post', post } | { kind: 'basket' } (world.basket: { x, z, r, sign } of the water pistols and their signpost, or null: js/hall-water.js) | { kind: 'sign', sign } | { kind: 'home', home } | { kind: 'lot', lot, x, z } | { kind: 'letter' } | null
@@ -592,7 +594,7 @@
       get enabled() { return enabled; }, set enabled(v) { enabled = !!v; if (!enabled) letGo(); },
       get busy() { return moving() || fading > 0 || !!(p && ((p.land && p.land.busy) || (p.easels && p.easels.busy) || (p.yards && p.yards.busy))); },
       get hand() { return rig.hand; }, get far() { return rig.look ? yardDist(rig.look) * rig.lz : rig.want; },
-      openRoom, doorTo, setPlants, setHomes, setLots, setYards, yardDeep: n => deepOf(n - 1), setCommons, covered: coveredPlots, get yard() { return ownLot() ? yard : null; }, shutHome, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
+      openRoom, doorTo, entry, setPlants, setHomes, setLots, setYards, yardDeep: n => deepOf(n - 1), setCommons, covered: coveredPlots, get yard() { return ownLot() ? yard : null; }, shutHome, setInside, setAtelier, overview, get atelier() { return p && p.level ? p.land : null; }, showPlots, artAt, flowerSpot, settle, route, pick, walk, follow, turnTo: lookAlong, across, closeUp, update, render, resize, dispose,
       picture(work) { const a = byWork.get(work.id); return (a && (a.sharp || a.img)) || null; },
     };
 
@@ -881,10 +883,12 @@
     // The places to plant that show themselves: whoever presses one means it, also through the box round a thing in front of it (pick).
     // By room: whoever leaves with the can in their hand leaves these behind.
     let rings = null; const RING = { flower: 0.37, bush: 0.68, tree: 0.8 }, RIM = 0.25;           // as drawn by js/hall-garden-land.js (SPOT), and a finger's breadth, or a sparkle's
+    // Where the spots of my own yard are now.
+    const spotsIn = k => { const y = k && V.placed && yardOf(k); return (y && y.spots) || null; };
     function showPlots(on, how = {}) {
       rings = null; if (!p || !p.land) return; if (!p.lots) { p.land.showPlots(on, how); return; }
-      const lot = (ownLot() || { n: 0 }).n, taken = new Set([...(how.taken || []), ...coveredPlots()]); p.land.showPlots(on, { ...how, taken, lot });
-      if (on) rings = { room: p, spots: V.PLOTS.filter(q => q.lot === lot && !taken.has(q.n) && (!how.flowerOnly || q.size === 'flower')) };
+      const k = ownLot(), lot = (k || { n: 0 }).n, spots = spotsIn(k), taken = new Set([...(how.taken || []), ...coveredPlots()]); p.land.showPlots(on, { ...how, taken, lot, spots });
+      if (on) rings = { room: p, spots: V.PLOTS.filter(q => q.lot === lot && !taken.has(q.n) && (!how.flowerOnly || q.size === 'flower')).map(q => (spots ? V.placed(q.n, spots) : q)) };
     }
     const onRing = (x, z) => !!rings && rings.room === p && rings.spots.some(q => Math.hypot(q.x - x, q.z - z) < RING[q.size] + RIM);
     // My own, while I arrange it.
@@ -980,7 +984,7 @@
         }
         world.spawn = { ...(best || settle(line, p.D / 2 - 2.1)), yaw: 0 };
       }
-      Object.assign(rig, { x: world.spawn.x, z: world.spawn.z, yaw: world.spawn.yaw, pitch: tilt(base()), saved: null, want: base().dist, dist: base().dist, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, pet: 0, cat: null, duo: 0, mate: null, up: 0, dwell: 0, fresh: false, greet: !art && !again && !!p.intro }); halt();
+      Object.assign(rig, { x: world.spawn.x, z: world.spawn.z, yaw: world.spawn.yaw, pitch: tilt(base()), bed: null, saved: null, want: base().dist, dist: base().dist, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, pet: 0, cat: null, duo: 0, mate: null, up: 0, dwell: 0, fresh: false, greet: !art && !again && !!p.intro }); halt();
       reach();
     }
 
@@ -1023,7 +1027,7 @@
       if (next.level === was.level) { p.land.setState(next); world.seats = p.seats; ways = graph(); return { x: 0, z: 0, up: false }; }
       const hung = p.land.board.children.filter(o => o.name !== 'cork'), rooms = p.rooms; for (const o of hung) o.removeFromParent();
       opening++; close(); p = plan(room, rooms, settings); p.rooms = rooms; build(); tell(); world.catWalk = p.catWalk; lettering(); for (const o of hung) p.land.board.add(o);
-      const by = { x: (was.W - p.W) / 2, z: (was.D - p.D) / 2, up: p.level > was.level }; rig.x += by.x; rig.z += by.z; reach(); if (rig.saved != null) rig.want = rig.max;
+      const by = { x: (was.W - p.W) / 2, z: (was.D - p.D) / 2, up: p.level > was.level }; rig.x += by.x; rig.z += by.z; if (rig.bed) rig.bed = { ...rig.bed, x: rig.bed.x + by.x, z: rig.bed.z + by.z }; reach(); if (rig.saved != null) rig.want = rig.max;
       if (grow && by.up) p.land.grow(was.level); return by;
     }
     // All of the room at once, for arranging it.
@@ -1705,6 +1709,17 @@
       const path = []; for (let i = end; i >= 0; i = prev[i]) path.unshift({ x: nodes[i].x, z: nodes[i].z });
       return [...out, ...path, b];
     }
+    // Where one goes down on one's knees to get into what stands there (a tent), or null: nothing but the thing itself may be between that
+    // and its entrance. Straight before it if there is room, else from the side. from: and there has to be a way to it from here.
+    function entry(seat, from = null) {
+      const l = seat && seat.lie; if (!l || !l.den || !p) return null; const f = forward(seat.yaw), others = p.blocks.filter(b => gapTo(b, l) > 0);
+      for (const far of [0.62, 0.4, 0.2, 0]) {
+        const s = settle(seat.x + f.x * far, seat.z + f.z * far); if (Math.hypot(s.x - seat.x, s.z - seat.z) > 1 || (s.x - l.x) * f.x + (s.z - l.z) * f.z < 0.2 || !others.every(b => clears(s, seat, b, 0.2))) continue;
+        if (from) { const way = route(from.x, from.z, s.x, s.z), end = way[way.length - 1]; if (end && Math.hypot(end.x - s.x, end.z - s.z) > 0.1) continue; }
+        return { ...s, straight: far === 0.62 && Math.hypot(s.x - seat.x - f.x * far, s.z - seat.z - f.z * far) < 0.1 };
+      }
+      return null;
+    }
     // Where the cat likes to go: in front of pictures, into the sun by the windows, past the benches.
     function strolls() {
       const out = [], add = (x, z) => { const s = settle(x, z, 0.45); if (out.every(q => Math.hypot(q.x - s.x, q.z - s.z) > 1.1)) out.push({ x: s.x, z: s.z }); };
@@ -1720,7 +1735,7 @@
     const rig = { x: 0, z: 0, yaw: 0, pitch: 0.12, dist: 4.5, want: 4.5, max: 14, goal: null, tilt: 0, glide: 0, pace: 4.4, told: false, rising: false, vy: 0, vp: 0, vk: 0, align: 0, hand: 9, seat: 0, sat: false, face: 0, pet: 0, cat: null, up: 0, rises: false, loft: 0, high: 1, dwell: 0, duo: 0, mate: null, before: null, close: null, k: 0, cy: 0, cp: 0, fresh: false, greet: false, me: null, saved: null, look: null, over: null, deep: 0, lk: 0, ly: 0, lp: 0, lz: 1 };
     // From this far on, drawing back begins to show the whole room; and how steeply one looks down at the doll.
     const wideFrom = b => (p && p.level ? b.dist * 1.1 : 6.6), tilt = b => (p && p.land && p.land.tilt) || b.pitch;
-    const SIT = { turn: 2.5, near: 0.78, pitch: 0.075 };           // turned this far from the way the seat faces
+    const SIT = { turn: 2.5, near: 0.78, pitch: 0.075, bed: 0.40, den: 0.27 };           // turned this far from the way the seat faces; bed: from higher up, or one would see nothing but the soles of whoever lies there
     const PETTING = { near: 0.74, y: 0.80 };                       // stroking a cat: this much nearer, and looking this low
     const TABLE = { y: 0.80, room: 0.66 };                         // eating with somebody: looking this low, metres of air beyond either
     const PITCH = [-0.17, 1.22], NEAR = 2, OVER = 0.7;             // OVER: how steeply the whole room is looked down on
@@ -1817,7 +1832,7 @@
       rig.align = ease(rig.align, lag, 0.7, dt); if (!lag && Math.abs(rig.align) < 0.004) rig.align = 0;
       rig.yaw += (rig.vk + rig.align) * dt;
       // Down on the bench: round to the front. Up again: back behind the doll, unless the page has asked for another view.
-      if (me.seated && !rig.sat && p) { const q = p.seats.find(k => Math.hypot(k.x - me.x, k.z - me.z) < 0.08); if (q) { rig.sat = true; rig.face = q.yaw; if (!held0) glide(facing(q), SIT.pitch); } }
+      if (me.seated && !rig.sat && p) { const q = p.seats.find(k => Math.hypot(k.x - me.x, k.z - me.z) < 0.08); if (q) { rig.sat = true; rig.face = q.yaw; rig.bed = q.lie || null; if (!held0) glide(facing(q), q.lie ? (q.lie.den ? SIT.den : SIT.bed) : SIT.pitch); } }
       else if (!me.seated && rig.sat) { rig.sat = false; if (!rig.told) { glide(rig.face, tilt(b)); rig.rising = rig.goal != null; } }
       if (rig.goal != null) {
         rig.glide += dt; const d = turnTo(rig.goal, rig.yaw), go = 1 - Math.exp(-dt * rig.pace * smooth(rig.glide / 0.4)); rig.yaw += d * go; rig.pitch += (rig.tilt - rig.pitch) * go;
@@ -1835,6 +1850,7 @@
       rig.loft = reduced ? me.loft || 0 : ease(rig.loft, me.loft || 0, 0.6, dt); if (rig.loft < 0.004 && !me.loft) rig.loft = 0; if (me.loft) rig.high = me.loft;
       let yaw = rig.yaw, pitch = lerp(rig.pitch + clamp(rig.high - rig.pitch, 0, 0.3) * Math.min(1, rig.loft / rig.high), Math.max(rig.pitch, OVER), wide), dist = rig.dist * lerp(1, SIT.near, seat), x = lerp(rig.x, 0, wide), z = lerp(rig.z, 0, wide);
       let y = lerp(lerp(lerp(b.y, b.sit, seat), lerp(0.85, b.sit, seat), smooth((pitch - 0.16) / 0.85)), 0.7, wide), ox = 0, oy = 0;
+      if (rig.bed && seat > 0.002) { const q = (rig.bed.den ? 0.35 : 0.6) * seat * (1 - wide); x += (rig.bed.x - x) * q; z += (rig.bed.z - z) * q; }      // (on a bed: toward the middle of it)
       if (rig.pet && rig.cat) { const q = rig.pet * (1 - wide); dist *= lerp(1, PETTING.near, q); y = lerp(y, Math.min(y, PETTING.y), q); x += (rig.cat.x - x) * 0.4 * q; z += (rig.cat.z - z) * 0.4 * q; }
       if (rig.duo && rig.mate) {
         // Both of us, from head to foot and side by side, as large as the screen allows.
@@ -1860,7 +1876,7 @@
       const up = me.keep && !rig.close && wide < 0.5 ? covered(me.keep, f) : 0;
       rig.up = reduced ? up : ease(rig.up, up, 0.45, dt); rig.rises = Math.abs(rig.up - up) > 0.5; if (!rig.rises) rig.up = up; oy += rig.up * (1 - smooth(rig.k));
       if (ox || oy) camera.setViewOffset(stage.clientWidth, stage.clientHeight, ox, oy, stage.clientWidth, stage.clientHeight); else if (camera.view) camera.clearViewOffset();
-      sunFor(f); if (p) { openSides(camera.position, { x, z }, dt); sharpen(me, dt); }
+      sunFor(f); if (p) { openSides(camera.position, { x, z, bed: rig.sat ? rig.bed : null }, dt); sharpen(me, dt); }
     }
     function sunFor(f) { const s = H.LIGHT.sunAt; sun.position.set(-f.z * s[0] - f.x * s[2], s[1], f.x * s[0] - f.z * s[2]); }
     // How many css pixels the picture has to move up for this cat to stand clear of what is below `top`.

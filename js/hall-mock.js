@@ -58,6 +58,7 @@
 //                      &yard=mine only mine is decorated, eight things; &yard=full all of them, with as much as fits (twelve at most); &noyard as before 0099.
 //                      The way into them (updates/0116_yard_gate.sql): some have chosen one, I have not; &gate=none, arch, wood, jeongnang, hareubang or
 //                      lamps: this one before every house, mine too, and I have it; &gate=all: each house another; &gate=0: nobody has chosen; &nogate as before 0116
+//                      &respot what grows in every yard has been moved about (updates/0148_yard_replant.sql), &respot=mine only in mine; &noreplant as before 0148.
 //                      Whoever has chosen a lot in another tab (&nolot) is seen here with their yard.
 //                      Hall.mockYard(2): whoever lives on lot 2 changes theirs; then Hall.mockAct('bot-0', { type: 'yard', lot: 2 }) says so
 //   ?mock&garden&village=full&room=village    what its members have given to the village (js/hall-commons-plan.js, the rules of
@@ -142,9 +143,11 @@
 //                      comes; &nomonster: the option is off. It has just landed then; &monster=coming: ten seconds old, still in the sea; &monster=590: so many seconds old; &monster=soon: it comes ten seconds after
 //                      the page has asked for the first time, in whatever room I am; &monster=grey: an hour ago it got away, &stains=3 of its stains are left; &monster=won: it has just been driven off, I had helped;
 //                      &monster=join: the one another tab of this browser has (they share it then, also over js/hall-monster-net.js)
+//                      &at=garden: it is in the garden all of us share instead (0147), it has just landed, or with &monster=coming, soon, won, 590 as above; &at=door: ten seconds before it goes into the hall; &at=hall: it has just come in there. No round of the water
+//                      fight can be opened while it is there. A grey village is a village all the same
 //                      &need=20 hits it takes, whoever helps; &fighters=N others help: with mock=N or more the strollers go to it, shoot and are heard on the line. &quiet: the month's messages are used up;
 //                      &monsterlost: what I tell, wash or ask the result of is done, but no answer arrives; &monsterlost=2: the first two only
-//                      Hall.mockMonster: { state, asked: every request there has been, win(), lose(), hit(n) (somebody else has), gray() (lost, an hour ago), none(), next(s) (one comes in s seconds), call() (an admin has pressed the button) }
+//                      Hall.mockMonster: { state, asked: every request there has been, win(), lose(), hit(n) (somebody else has), gray() (lost, an hour ago), none(), next(s) (one comes in s seconds), call(where) (an admin has pressed the button; 'garden', 'village', or as the address says) }
 //   ?mock&garden&room=garden (or village)     the tiny blots (js/hall-blot-plan.js): js/hall-blot-data.js is answered from here, by the rules of updates/0145_tiny_blots.sql. &noblots: the option is off;
 //                      &blotfull: today's fruits have all been given; =3: all but three; &blotlost: the first answer does not arrive, what was asked is done all the same; =2: the first two; &nofruit: there are no fruits at all.
 //                      &blots=slow, bouncy or gold (js/hall-blots.js puts one right before me): whichever is caught is one of that kind then, and its turn is not looked at.
@@ -453,7 +456,7 @@
     const rpc = {
       water_open(id) {
         const old = rounds.find(o => !o.done && !o.began && o.by === id && now() >= o.opened + 19e3 && o.players.length < 2); if (old) drop(old);
-        const r = rounds.find(o => !o.done); if (r && !r.began && r.by === id) return lobby(r, id); if (r) return fail('busy', Math.max(1, Math.ceil(((r.began ? end(r) : Math.max(now(), r.opened + 2e4) + (r.seconds + 3) * 1000) - now()) / 1000)));
+        const r = rounds.find(o => !o.done); if (r && !r.began && r.by === id) return lobby(r, id); if (r) return fail('busy', Math.max(1, Math.ceil(((r.began ? end(r) : Math.max(now(), r.opened + 2e4) + (r.seconds + 3) * 1000) - now()) / 1000))); const blot = H.mockBlotHere ? H.mockBlotHere() : 0; if (blot) return { ...fail('busy', blot), by: 'monster' };
         const n = { id: crypto.randomUUID(), by: id, opened: now(), began: 0, done: 0, seconds: Math.round(num('waterMinutes', 1, 5, 3) * 60), seats: Math.round(num('waterPlayers', 2, 6, 6)), players: [{ id, i: 0 }] }; const s = Number(params.get('water')); if (s >= 5) n.seconds = Math.min(600, Math.round(s)); rounds.push(n); return lobby(n, id);
       },
       water_join(id, r) { if (r && !r.done && here(r).some(p => p.id === id)) return lobby(r, id); if (!r || r.began) return fail('late'); if (r.players.length >= r.seats) return fail('full'); let i = 0; while (r.players.some(p => p.i === i)) i++; r.players.push({ id, i }); return lobby(r, id); },
@@ -503,26 +506,27 @@
     let st = { events: [], due: null, muted: [] }, raw = null, begun = false, losing = params.has('monsterlost') ? Number(params.get('monsterlost')) || Infinity : 0;
     const now = () => Date.now(), list = e => Object.values(e.who), load = () => { if (want === null) return; /* without &monster what is left of an earlier try counts for nothing */ try { const l = localStorage.getItem(KEY); if (l && l !== raw) { raw = l; st = JSON.parse(l); } } catch (e) { /* this tab alone then */ } }, save = () => { if (want === null) return; try { raw = JSON.stringify(st); localStorage.setItem(KEY, raw); } catch (e) { /* the same */ } };
     const end = e => e.came + e.total * 1000, state = e => (e.state !== 'here' ? e.state : now() >= end(e) ? 'lost' : 'here'), over = e => e.ended || end(e);
-    const room = /^village-(\d+)$/.exec(params.get('room') || ''), village = room ? Number(room[1]) : 1;
-    function bring(age = 0, more = {}) { const e = { id: crypto.randomUUID(), village, seed: 1 + Math.floor(Math.random() * 2147483646), came: now() - age * 1000, total: rules.total, gather: rules.gather, state: 'here', ended: 0, need: fixed || P.need(1, rules.strength), hits: 0, who: {}, left: ALL, cleaned: 0, ...more }; st.events = [...st.events.slice(-5), e]; return e; }
+    const room = /^village-(\d+)$/.exec(params.get('room') || ''), village = room ? Number(room[1]) : 1, place = ['garden', 'door', 'hall'].includes(params.get('at')) ? 0 : village, into = rules.gather + 0.4 * (rules.total - rules.gather);      // 0: the garden · into: when it goes into the hall (INTO of the agreement)
+    function bring(age = 0, more = {}) { const e = { id: crypto.randomUUID(), village: place, seed: 1 + Math.floor(Math.random() * 2147483646), came: now() - age * 1000, total: rules.total, gather: rules.gather, state: 'here', ended: 0, need: fixed || P.need(1, rules.strength), hits: 0, who: {}, left: ALL, cleaned: 0, ...more }; if (!e.village) e.left = 0; st.events = [...st.events.slice(-5), e]; return e; }
     const mineIn = (e, hits) => { if (myId()) e.who[myId()] = { hits, paid: now() }; e.hits += hits; };
     // What the address asks for, from the moment the page asks for the first time.
     function begin() {
       begun = true; if (want === 'join') { load(); return; } if (want === null) return; st = { events: [], due: null, muted: [] };
       if (want === 'soon') st.due = now() + 10e3;
-      else if (want === 'grey') { const n = params.get('stains') == null ? P.STAINS.length : Math.max(0, Math.min(P.STAINS.length, Number(params.get('stains')) || 0)); bring(3600 + rules.total, { state: 'lost', ended: now() - 3600e3, hits: 90, left: 2 ** n - 1, cleaned: n ? 0 : now() }); }
+      else if (want === 'grey') { const n = params.get('stains') == null ? P.STAINS.length : Math.max(0, Math.min(P.STAINS.length, Number(params.get('stains')) || 0)); bring(3600 + rules.total, { village, state: 'lost', ended: now() - 3600e3, hits: 90, left: 2 ** n - 1, cleaned: n ? 0 : now() }); }
       else if (want === 'won') { const e = bring(rules.total * 0.7, { state: 'won', ended: now() - 4000 }); for (let i = 0; i < helpers; i++) e.who[`bot-${i}`] = { hits: 40, paid: 0 }; e.hits = 40 * helpers; mineIn(e, 60); e.need = e.hits; }
-      else { const e = bring(want === 'coming' ? 10 : /^\d+$/.test(want) ? Number(want) : rules.gather + 1.2); for (let i = 0; i < helpers; i++) e.who[`bot-${i}`] = { hits: P.LEAST, paid: now() }; e.hits = P.LEAST * helpers; if (!fixed) e.need = P.need(Math.max(1, helpers), rules.strength); }
+      else { const e = bring(want === 'coming' ? 10 : /^\d+$/.test(want) ? Number(want) : params.get('at') === 'door' ? into - 10 : params.get('at') === 'hall' ? into + (Number(P.IN) || 2) + 0.3 : rules.gather + 1.2); for (let i = 0; i < helpers; i++) e.who[`bot-${i}`] = { hits: P.LEAST, paid: now() }; e.hits = P.LEAST * helpers; if (!fixed) e.need = P.need(Math.max(1, helpers), rules.strength); }
       save();
     }
     const fighters = e => list(e).filter(p => p.hits >= P.LEAST).length, json = (e, id) => ({ id: e.id, village: e.village, seed: e.seed, age: Math.round(((state(e) === 'here' ? now() : over(e)) - e.came) / 10) / 100, need: e.need, hits: Math.min(e.hits, e.need), fighters: fighters(e), state: state(e), total: e.total, gather: e.gather, mine: (e.who[id] || {}).hits || 0 });
     const here = () => st.events.find(e => state(e) === 'here') || null, last = () => [...st.events].sort((a, b) => over(b) - over(a)).find(e => state(e) !== 'here') || null;
     // The village that is grey (v: that one), till the hours are up, all is washed off or the next one is driven off.
     function grey(v = null) {
-      const gone = Math.max(0, ...st.events.filter(e => state(e) === 'won').map(over)), ms = rules.greyHours * 36e5, e = st.events.filter(o => state(o) === 'lost' && (v == null || o.village === v)).sort((a, b) => over(b) - over(a))[0];
+      const gone = Math.max(0, ...st.events.filter(e => state(e) === 'won').map(over)), ms = rules.greyHours * 36e5, e = st.events.filter(o => state(o) === 'lost' && o.village > 0 && (v == null || o.village === v)).sort((a, b) => over(b) - over(a))[0];
       return e && !e.cleaned && e.left && over(e) >= gone && now() < over(e) + ms ? e : null;
     }
     const greyJson = e => (e ? { id: e.id, village: e.village, left: Math.ceil((over(e) + rules.greyHours * 36e5 - now()) / 1000), stains: P.STAINS.map((_, i) => Math.floor(e.left / 2 ** i) % 2 === 1) } : null);
+    H.mockBlotHere = () => { if (!begun) begin(); load(); const e = here(); return e && !e.village ? Math.max(1, Math.ceil((end(e) - now()) / 1000)) : 0; };      // seconds it stays in the garden at most, for water_open
     H.mockGrey = zone => { if (!begun) begin(); return !!(settings.monsterEnabled && zone > 100 && grey(zone - 100)); };
     const fail = reason => ({ ok: false, reason });
     const rpc = {
@@ -553,19 +557,21 @@
     };
     const change = f => (...a) => { if (!begun) begin(); load(); const r = f(...a); save(); return r; };
     H.mockMonster = {
-      asked, get state() { return st; }, none: change(() => { st.events = []; st.due = null; }), next: change((s = 10) => { st.due = now() + s * 1000; }), call: change(() => { if (here()) return false; const e = bring(0, { gather: 180, total: Math.max(240, rules.total - rules.gather + 180) }); return e.id; }), hit: change((n = 10, id = 'bot-9') => { const e = here(); if (!e) return; const p = e.who[id] || (e.who[id] = { hits: 0, paid: now() }); p.hits += n; e.hits += n; if (!fixed) e.need = P.need(fighters(e), rules.strength); if (e.hits >= e.need) { e.state = 'won'; e.ended = now(); } }),
-      win: change(() => { const e = here(); if (e) { e.hits = e.need; e.state = 'won'; e.ended = now(); } }), lose: change(() => { const e = here(); if (e) { e.came = now() - e.total * 1000; } }), gray: change(() => { st.events = []; bring(3600 + rules.total, { state: 'lost', ended: now() - 3600e3 }); }),
+      asked, get state() { return st; }, none: change(() => { st.events = []; st.due = null; }), next: change((s = 10) => { st.due = now() + s * 1000; }), call: change(where => { if (here()) return false; const e = bring(0, { ...(where === 'garden' ? { village: 0 } : where === 'village' && { village }), gather: 180, total: Math.max(240, rules.total - rules.gather + 180) }); return e.id; }), hit: change((n = 10, id = 'bot-9') => { const e = here(); if (!e) return; const p = e.who[id] || (e.who[id] = { hits: 0, paid: now() }); p.hits += n; e.hits += n; if (!fixed) e.need = P.need(fighters(e), rules.strength); if (e.hits >= e.need) { e.state = 'won'; e.ended = now(); } }),
+      win: change(() => { const e = here(); if (e) { e.hits = e.need; e.state = 'won'; e.ended = now(); } }), lose: change(() => { const e = here(); if (e) { e.came = now() - e.total * 1000; } }), gray: change(() => { st.events = []; bring(3600 + rules.total, { village, state: 'lost', ended: now() - 3600e3 }); }),
     };
     // The others who help: real messages over the pretended Realtime, real words to the database above, and their dolls go near it.
     const crew = []; let way = null, wayOf = '';
     if (helpers) setInterval(() => {
       const e = begun ? here() : null, h = window.__hall, age = e && (now() - e.came) / 1000; if (!e || age < e.gather + P.LEAP || !H.mockServer || !H.monsterNet) { for (const c of crew.splice(0)) c.line.leave(); return; }
-      if (wayOf !== e.id) { wayOf = e.id; way = P.way(e, { ...rules, total: e.total, gather: e.gather }); } const it = P.at(way, age); if (!it) return;
+      if (wayOf !== e.id) { wayOf = e.id; way = P.way(e, { ...rules, total: e.total, gather: e.gather }); }
+      // (In the garden they stay out of doors: once it has gone into the hall they are only heard to hit.)
+      const it = e.village || age < e.gather + 0.4 * (e.total - e.gather) ? P.at(way, age) : null, where = e.village ? H.gardenPlan.roomId(100 + e.village) : 'garden'; if (!it && e.village) return;
       for (let i = crew.length; i < helpers; i++) { const id = `bot-${i}`; crew.push({ id, hits: (e.who[id] || {}).hits || 0, at: now() + 400 * i, told: now(), go: 0, line: H.monsterNet.create({ me: () => id, server: H.mockServer() }) }); }
       for (const c of crew) {
-        c.line.join(e.id); const w = H.mockWalker && H.mockWalker(c.id), p = h && h.actors.peers.get(c.id), near = p && h.room && h.room.village === e.village;
+        c.line.join(e.id); const w = H.mockWalker && H.mockWalker(c.id), p = h && h.actors.peers.get(c.id), near = it && p && h.room && h.room.id === where;
         if (near && w && now() > c.go && Math.hypot(p.x - it.x, p.z - it.z) > 5.5) { c.go = now() + 2500; const a = Math.atan2(p.x - it.x, p.z - it.z), q = h.world.settle(it.x + Math.sin(a) * 3.6, it.z + Math.cos(a) * 3.6); w.end = { x: q.x, z: q.z, yaw: H.util.heading(q.x, q.z, it.x, it.z) }; w.path = h.world.route(p.x, p.z, q.x, q.z); w.wait = 12; }
-        if (now() >= c.at) { c.at = now() + 1000 + Math.random() * 900; c.hits++; const o = near ? p : { x: it.x + 4, z: it.z + 3 }; c.line.say([[o.x, o.z, it.x, it.y + 0.9, it.z, 0, ['#e98fb0', '#f2c14e', '#6fa3dc', '#7fb77e', '#8e6bbf'][Math.floor(Math.random() * 5)]]]); }
+        if (now() >= c.at) { c.at = now() + 1000 + Math.random() * 900; c.hits++; if (it) { const o = near ? p : { x: it.x + 4, z: it.z + 3 }; c.line.say([[o.x, o.z, it.x, it.y + 0.9, it.z, 0, ['#e98fb0', '#f2c14e', '#6fa3dc', '#7fb77e', '#8e6bbf'][Math.floor(Math.random() * 5)]]]); } }
         if (now() - c.told > P.TELL * 1000) { c.told = now(); H.mockMonsterServer('monster_tell', { p_event: e.id, p_hits: c.hits }, c.id).catch(() => {}); }
       }
     }, 200);
@@ -909,8 +915,10 @@
     const json = p => {
       if (!p) return null;
       const who = isMine(p) ? { id: me0(), username: '나', name_en: 'Me' } : typeof p.owner === 'number' ? { id: `mock-person-${p.owner}`, username: PEOPLE[p.owner][0], name_en: PEOPLE[p.owner][1] } : p.zone > 100 && !(String(p.owner).startsWith('bot-') && mayGo(p.owner)) ? { id: null, username: null, name_en: null } : String(p.owner).startsWith('bot-') ? (({ avatar, ...o }) => o)(person(p.owner)) : { id: String(p.owner), username: '옆 탭의 나', name_en: 'Me next door' };
-      return { id: p.id, zone: p.zone, plot: p.plot, kind: p.kind, stage: p.stage, max: p.max, colors: [...p.colors], seed: p.seed, mine: isMine(p), owner: who, count: new Set(works.get(p.id)).size, ...(p.tended && { tended: p.tended, posies: [...p.posies] }) };
+      return { id: p.id, zone: p.zone, plot: p.plot, ...bedOf(p), kind: p.kind, stage: p.stage, max: p.max, colors: [...p.colors], seed: p.seed, mine: isMine(p), owner: who, count: new Set(works.get(p.id)).size, ...(p.tended && { tended: p.tended, posies: [...p.posies] }) };
     };
+    // Where its spot has been moved to in its yard. (A plant stands on its owner's lot, so the lot says whose yard it is.)
+    function bedOf(p) { if (!(p.zone > 100) || !H.mockBed) return null; const o = homes.get(lotAt(V.of(p.zone), P.plot(p.plot).lot)), at = o && H.mockBed(o === me0() ? 'me' : o, (p.plot - V.PLOT0 - 1) % V.EACH); return at && { at }; }
     const byId = id => plants.find(p => p.id === id);
     // By colour, swayed by luck; the first plant is a small flower.
     function kindFor(sizes, colors) {
@@ -936,7 +944,7 @@
       garden_plant: ({ p_id: id }) => json(byId(id)),
       garden_card: ({ p_plant: id }) => { const p = byId(id); return p ? { ok: true, plant: json(p), works: [...new Set([...works.get(id)].reverse().map(w => (w >= FAKE ? real[w % real.length] : w)))].filter(Boolean), reason: null } : { ok: false, plant: null, works: [], reason: 'none' }; },
       garden_me: () => { member(); return { ...state(), ok: true, flower }; },
-      garden_mine: () => { member(); return plants.filter(p => isMine(p) && p.zone).sort((a, b) => b.id - a.id).map(({ id, zone, plot, kind, stage, max }) => ({ id, zone, plot, kind, stage, max })); },
+      garden_mine: () => { member(); return plants.filter(p => isMine(p) && p.zone).sort((a, b) => b.id - a.id).map(p => ({ id: p.id, zone: p.zone, plot: p.plot, kind: p.kind, stage: p.stage, max: p.max, ...bedOf(p) })); },
       garden_collect: ({ p_work: w, p_colors: colors }) => {
         member();
         if (paint.works.includes(w)) return refuse('already');

@@ -909,7 +909,7 @@
       strolls = (world.catWalk || []).map((q, i) => ({ key: 'w' + i, x: q.x, z: q.z, yaw: i * 2.4, seat: null }));
       spots = world.catSpots && world.catSpots.length ? world.catSpots.map((q, i) => ({ key: 's' + i, x: q.x, z: q.z, yaw: q.yaw, seat: null })) : strolls;
       // On to a bench it jumps from the floor in front of the seat: that is what x and z are.
-      benches = (world.seats || []).map(s => { const f = forward(s.yaw); return { key: 'b' + s.id, x: s.x + f.x * 0.62, z: s.z + f.z * 0.62, yaw: s.yaw, seat: s, top: s.top || s.y }; }).filter(q => free(q.x, q.z, H.BODY_R - 0.03));
+      benches = (world.seats || []).filter(s => s.near !== 0).map(s => { const f = forward(s.yaw); return { key: 'b' + s.id, x: s.x + f.x * 0.62, z: s.z + f.z * 0.62, yaw: s.yaw, seat: s, top: s.top || s.y }; }).filter(q => free(q.x, q.z, H.BODY_R - 0.03));
     }
     // The way from one place to another. If both have a key it is worked out only once.
     function way(a, b, via) {

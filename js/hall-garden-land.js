@@ -323,7 +323,8 @@
     // Whether somebody as large as a visitor may stand there for a while and be in nobody's way.
     const stands = (x, z) => fits(x, z) && walks(x, z) && free(x, z, H.BODY_R);
     // Whether something flat can lie there (js/hall-picnic.js): on grass, r metres from all that is or can be there, and from paths and beds.
-    const gifts = town && H.commons ? H.commons.SPOTS : [], lies = (x, z, r = 0) => !(!town && inView(x, z)) && free(x, z, r) && !near(gates, x, z, 2.5) && !played({ x, z }, r + 0.1) && !near(gifts, x, z, r + 0.75) && !near(feet, x, z, r + 0.3) && offBed(x, z) > r + 0.04 && offPath(x, z) > r;
+    // (Nor where the easels come up while there is a water fight: js/hall-water-plan.js, which comes later than this file.)
+    const gifts = town && H.commons ? H.commons.SPOTS : [], easels = () => (!town && zone === 1 && H.waterPlan && H.waterPlan.EASELS) || [], lies = (x, z, r = 0) => !(!town && inView(x, z)) && !near(easels(), x, z, r + 0.95) && free(x, z, r) && !near(gates, x, z, 2.5) && !played({ x, z }, r + 0.1) && !near(gifts, x, z, r + 0.75) && !near(feet, x, z, r + 0.3) && offBed(x, z) > r + 0.04 && offPath(x, z) > r;
     return (land.cats = { spots, way, clear, played, stands, lies });
   }
 
@@ -332,7 +333,7 @@
   function grown(plants, gap = 6, standing = []) {
     const out = { blocks: [], trees: [], benches: [], signs: [] }, taken = standing.slice(), had = new Set();
     for (const plant of (plants || []).slice().sort((a, b) => a.plot - b.plot)) {
-      const q = G.plot(plant.plot); if (!q || had.has(q.n)) continue; had.add(q.n);
+      const q = G.at ? G.at(plant) : G.plot(plant.plot); if (!q || had.has(q.n)) continue; had.add(q.n);
       const room = G.ROOM[q.size], k = plant.max > 1 ? clamp((plant.stage - 1) / (plant.max - 1), 0, 1) : 1;
       if (!room.block || !(k >= 0.5)) continue;
       const r = ((q.lot && SMALL[q.size]) || room.block) * (0.4 + 0.6 * k); out.blocks.push({ x: q.x, z: q.z, r });
@@ -942,11 +943,12 @@
       }), site.PLOTS.length * 3);
       soil.renderOrder = 1; star.renderOrder = 3; for (const o of [soil, star]) { own(o); o.frustumCulled = false; o.visible = false; o.userData.unseen = true; root.add(o); } marks = { soil, star };
     }
-    function showPlots(yes, { taken = null, flowerOnly = false, lot = 0 } = {}) {
+    // spots: where they are in that lot's yard (js/hall-village-plan.js, A SPOT CAN BE MOVED); else where they always were.
+    function showPlots(yes, { taken = null, flowerOnly = false, lot = 0, spots = null } = {}) {
       shown = !!yes; if (!shown) return; if (!marks) mark();
       const has = taken instanceof Set ? taken : new Set(taken || []); let n = 0, m = 0;
-      for (const q of site.PLOTS) {
-        if (has.has(q.n) || (site.village && q.lot !== lot) || (flowerOnly && q.size !== 'flower')) continue; const s = SPOT[q.size], few = q.size === 'flower', w = few ? 0.24 : 0.34;
+      for (const q0 of site.PLOTS) {
+        const q = spots && q0.lot === lot ? H.village.placed(q0.n, spots) : q0; if (has.has(q.n) || (site.village && q.lot !== lot) || (flowerOnly && q.size !== 'flower')) continue; const s = SPOT[q.size], few = q.size === 'flower', w = few ? 0.24 : 0.34;
         M.compose(P.set(q.x, 0.02 + (q.n % 5) * 0.0012, q.z), Q.setFromEuler(E.set(-PI / 2, 0, q.n)), S.set(s, s, 1)); marks.soil.setMatrixAt(n++, M);
         for (let i = 0; i < (few ? 1 : 3); i++) { const t = q.n + i * 2.1, k = s * (few ? 0.18 : 0.36); M.makeScale(w, w, w); M.setPosition(q.x + Math.cos(t) * k, 0.27 + (i % 2) * 0.2, q.z + Math.sin(t) * k); marks.star.setMatrixAt(m++, M); }
       }

@@ -135,7 +135,7 @@
     const clear = (a, b) => { const n = Math.ceil(dist(a, b) / 0.16); for (let i = 1; i <= n; i++) if (!isFree(lerp(a.x, b.x, i / n), lerp(a.z, b.z, i / n), R - 0.03)) return false; return true; };
     function flowers() {
       softs = []; const g = h.garden(), G = H.gardenPlan; if (!room || room.kind !== 'garden' || !g || !G) return;
-      for (const p of g.plants || []) { const q = G.plot(p.plot); if (q) softs.push({ x: q.x, z: q.z, r: q.size === 'flower' ? 0.14 : 0.2 }); }
+      for (const p of g.plants || []) { const q = (G.at ? G.at(p) : G.plot(p.plot)); if (q) softs.push({ x: q.x, z: q.z, r: q.size === 'flower' ? 0.14 : 0.2 }); }
     }
     const eye = new THREE.Vector3();
     function hidden(q) { eye.set(q.x, 0.2, q.z).project(world.camera); return eye.z > 1 || Math.abs(eye.x) > 1.12 || Math.abs(eye.y) > 1.15; }
@@ -321,7 +321,7 @@
     const covered = (q, o) => { if (o !== me) return false; const cam = world.camera.position, f = forward(heading(cam.x, cam.z, o.x, o.z)), x = q.x - o.x, z = q.z - o.z; return x * f.x + z * f.z > 0.1 && Math.abs(z * f.x - x * f.z) < wide(q, o) * 0.85; };
     // The trees that give shade by now, and what is in bloom: { x, z, r }, r as thick as one walks round it.
     const grows = p => (p.max > 1 ? (p.stage - 1) / (p.max - 1) : 1) >= 0.5;
-    function growing(...sizes) { const g = h.garden(), G = H.gardenPlan; if (!room || room.kind !== 'garden' || !g || !G) return []; return (g.plants || []).filter(grows).map(p => G.plot(p.plot)).filter(q => q && sizes.includes(q.size)).map(q => ({ x: q.x, z: q.z, lot: !!q.lot, r: G.ROOM[q.size].block || 0.14 })); }
+    function growing(...sizes) { const g = h.garden(), G = H.gardenPlan; if (!room || room.kind !== 'garden' || !g || !G) return []; return (g.plants || []).filter(grows).map(p => (G.at ? G.at(p) : G.plot(p.plot))).filter(q => q && sizes.includes(q.size)).map(q => ({ x: q.x, z: q.z, lot: !!q.lot, r: G.ROOM[q.size].block || 0.14 })); }
     const beds = () => { const G = H.gardenPlan; return !room || room.kind !== 'garden' || !G || (h.garden() && h.garden().zone > 100) ? [] : (G.BEDS || []).map(b => ({ x: b.x, z: b.z, bed: true, r: G.BED.rx })); };
     // Beside one of these, on the side it comes from; most: how far from me.
     function besideOne(m, o, list, gap, most) {
@@ -334,7 +334,7 @@
     // A free place on a bench. windows: one below a window of the hall.
     function seatNear(m, o, most, windows = false) {
       const free = q => !crowd().some(p => (p.seat && p.seat.id === q.id) || dist(p, q) < 0.7) && !taken(q.id) && cats().every(c => c === m || dist(c, q) > 0.55);
-      for (const q of world.seats.filter(q => dist(q, o) < most && (!windows || q.id[0] === 'w') && free(q)).sort((a, b) => covered(a, o) - covered(b, o) || dist(a, o) - dist(b, o))) { const f = forward(q.yaw), by = { x: q.x + f.x * 0.62, z: q.z + f.z * 0.62 }; if (isFree(by.x, by.z) && !hidden(q)) return { x: q.x, y: q.top, z: q.z, yaw: q.yaw, by, id: q.id }; } return null;
+      for (const q of world.seats.filter(q => q.near !== 0 && dist(q, o) < most && (!windows || q.id[0] === 'w') && free(q)).sort((a, b) => covered(a, o) - covered(b, o) || dist(a, o) - dist(b, o))) { const f = forward(q.yaw), by = { x: q.x + f.x * 0.62, z: q.z + f.z * 0.62 }; if (isFree(by.x, by.z) && !hidden(q)) return { x: q.x, y: q.top, z: q.z, yaw: q.yaw, by, id: q.id }; } return null;
     }
     const inHall = () => !!room && (room.kind === 'main' || room.kind === 'artist');
     const climb = (q, steps) => [{ go: q.by, pace: 1.2 }, { turn: heading(q.by.x, q.by.z, q.x, q.z) }, { jump: { x: q.x, y: q.y, z: q.z }, from: { x: q.by.x, y: 0, z: q.by.z }, seat: q.id }, { turn: q.yaw }, ...steps];
@@ -517,7 +517,7 @@
       if (!n.back && n.which === 'arms' && o.seat && !o.hop) { n.which = 'lap'; o.doll.cradle('lap'); n.t = 0; n.from = { x: m.x, y: m.y, z: m.z, yaw: m.yaw }; m.doing = 'lap'; }
       const k = ease(n.t / HOP); let to = n.back ? { ...n.to, y: 0 } : o.doll.nest(n.which, NEST); m.v = 0;
       // Asleep on a lap it does not go along with every sway of the shoulders above it, or its feet would be walking.
-      if (!n.back && n.which === 'lap') { const s = n.lies, u = 1 - Math.exp(-dt * 1.5); n.lies = s && k === 1 ? { x: lerp(s.x, to.x, u), y: to.y, z: lerp(s.z, to.z, u) } : { x: to.x, y: to.y, z: to.z }; to = n.lies; to.yaw = o.yaw - Math.PI / 2; }
+      if (!n.back && n.which === 'lap') { const tip = o.doll.lain || 0, s = n.tip === tip ? n.lies : null, u = 1 - Math.exp(-dt * 1.5); n.tip = tip; n.lies = s && k === 1 ? { x: lerp(s.x, to.x, u), y: to.y, z: lerp(s.z, to.z, u) } : { x: to.x, y: to.y, z: to.z }; const lain = to.yaw; to = n.lies; to.yaw = tip ? lain : o.yaw - Math.PI / 2; }
       m.x = lerp(n.from.x, to.x, k); m.z = lerp(n.from.z, to.z, k); m.y = lerp(n.from.y, to.y, k) + 0.16 * Math.sin(Math.PI * k) * (k < 1 ? 1 : 0); m.yaw = n.from.yaw + turnTo(to.yaw, n.from.yaw) * k;
       if (n.back) { if (n.t >= HOP) { letGo(m); m.whim = Math.max(m.whim, 20); } return; }
       m.body.rest(k < 1 || n.which === 'arms' ? 'held' : 'curl'); n.purr = (n.purr || 1.2) - dt; if (n.purr < 0 && m.body.onSound) { n.purr = 5 + Math.random() * 4; m.body.onSound('purr'); }

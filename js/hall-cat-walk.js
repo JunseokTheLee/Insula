@@ -135,14 +135,14 @@
     // A free bench: the nearest one, or the one which(seats) says.
     const taken = s => actors.people.some(p => p.seat === s.id) || !!(actors.reserved && actors.reserved(s.id));
     const bench = (room, which = l => l.sort((a, b) => away(a, actors.me) - away(b, actors.me))[0]) => ({ room, kind: 'seat', at() {
-      const s = which(world.seats.filter(k => (actors.me.seat && actors.me.seat.id === k.id) || !taken(k))); return s ? { x: s.x - Math.sin(s.yaw) * 0.6, z: s.z - Math.cos(s.yaw) * 0.6, look: null, seat: s } : null;
+      const s = which(world.seats.filter(k => k.near !== 0 && (actors.me.seat && actors.me.seat.id === k.id) || !taken(k))); return s ? { x: s.x - Math.sin(s.yaw) * 0.6, z: s.z - Math.cos(s.yaw) * 0.6, look: null, seat: s } : null;
     } });
     // Something growing, looked at from the side I come from. list(): [{ x, z, off, y }], the best first; the n-th of up to four, another one each time.
     const grown = (room, n, list) => ({ room, kind: 'view', at() {
       const all = list().slice(0, 4), k = n < all.length ? all[(n + turn) % all.length] : null, m = actors.me; if (!k) return null;
       const d = Math.max(0.01, away(m, k)), p = world.settle(k.x + (m.x - k.x) / d * k.off, k.z + (m.z - k.z) / d * k.off, H.BODY_R); return { x: p.x, z: p.z, look: { x: k.x, y: k.y, z: k.z } };
     } });
-    const planted = () => (h.garden().plants || []).map(p => ({ p, q: H.gardenPlan.plot(p.plot) })).filter(k => k.q);
+    const planted = () => (h.garden().plants || []).map(p => ({ p, q: (H.gardenPlan.at ? H.gardenPlan.at(p) : H.gardenPlan.plot(p.plot)) })).filter(k => k.q);
     const beds = () => { const l = planted().filter(k => k.q.size === 'flower'); return H.gardenPlan.BEDS.map(b => ({ x: b.x, z: b.z, y: 0.3, off: 2.3, n: l.filter(k => away(k.q, b) < 2.4).length })).filter(b => b.n).sort((a, b) => b.n - a.n); };
     const FRUIT = ['tangerine', 'apple', 'lemon'];
     const trees = () => planted().filter(k => (k.q.size === 'tree' || k.q.size === 'big') && k.p.stage >= k.p.max).sort((a, b) => FRUIT.includes(b.p.kind) - FRUIT.includes(a.p.kind)).map(({ q }) => ({ x: q.x, z: q.z, y: 1.3, off: q.size === 'big' ? 2.2 : 1.5 }));

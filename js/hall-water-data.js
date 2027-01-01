@@ -9,7 +9,7 @@
 //   ready                    bool: members can play one another here. (Whoever is not signed in hears 'signin' when they try)
 //   open() · join(round)     { ok, reason, round, i, mine, players: [{ id, i }], left, seats, seconds }
 //        i: my place in waterPlan.TEAM · mine: I have opened it, or whoever did has gone and it is mine now · left: seconds until it can begin without a word
-//        reason 'off' | 'signin' | 'busy' (left: about so many seconds till the garden is free) | 'full' | 'late' | 'month' | 'failed'
+//        reason 'off' | 'signin' | 'busy' (left: about so many seconds till the garden is free; by: 'monster' when it is the big blot that is there, js/hall-monster-plan.js, and not another round) | 'full' | 'late' | 'month' | 'failed'
 //   begin(round)             { ok, reason, round, i, mine, players, seconds, late }      players: those who play. late: it began so many seconds ago, 0.37 for one
 //        reason also 'alone' (after the 20 seconds that has closed it) | 'wait' (not mine, and they are not over)
 //   finish(round, report)    a Prize. report: game.report(), { [id]: { hits, got } }. Only the first counts, so it may be told again
@@ -52,7 +52,7 @@
       for (let k = 0; k < tries; k++) {
         if (k) await pause(AGAIN[Math.min(k, AGAIN.length) - 1]);
         const { data, off } = await once(fn, args); if (by !== me.id) return no('failed'); if (off) return no('off');
-        if (data && typeof data === 'object') return data.ok === true ? { ok: true, reason: null, ...read(data) } : { ...no(NO.includes(data.reason) ? data.reason : 'failed'), ...(whole(data.left, 0) && { left: whole(data.left, 0) }) };
+        if (data && typeof data === 'object') return data.ok === true ? { ok: true, reason: null, ...read(data) } : { ...no(NO.includes(data.reason) ? data.reason : 'failed'), ...(whole(data.left, 0) && { left: whole(data.left, 0) }), ...(data.by === 'monster' && { by: 'monster' }) };
       }
     } catch (e) { console.error(`${fn} error:`, e); }
     return no('failed');
