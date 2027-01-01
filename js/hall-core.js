@@ -32,6 +32,8 @@
 //                     .picnicThings and .dori
 //   Hall.waterPlan    hall-water-plan.js     the water fight in the garden: the agreement on .water, .waterGame, .waterShow, .waterUi
 //                     and .waterCat (hall-water*.js)
+//   Hall.drawPlan     hall-draw-plan.js      drawing one's own pictures, and the gallery in the village: the agreement on .draw, .drawInk,
+//                     .drawPad, .drawView, .drawRoom and .drawData (hall-draw*.js)
 //   Hall.trail    hall-trail.js    the way a visitor walked: packed by one side, played back by the other
 //   Hall.net      hall-net.js      who else is in the room, live (Supabase Realtime)
 //   Hall.together hall-together.js  members and guests as one: what everybody uses instead of Hall.net

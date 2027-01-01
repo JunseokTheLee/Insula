@@ -790,6 +790,24 @@ const T = {
   // [draw: the gallery and walls, js/hall-draw-room.js]
   // [/draw: the gallery and walls]
   // [draw: the visitor's side, js/hall-draw.js]
+  drawMenu: '내 그림', drawHere: '그림 그리기', drawLook: '크게 보기', drawOf: '{name}님의 그림',
+  drawOpening: '도화지를 꺼내고 있어요…', drawOpeningBook: '그림책을 꺼내고 있어요…', drawSheet: '새 그림', drawSheetOld: '그리던 그림',
+  drawSignIn: '로그인하면 그림을 그리고 간직할 수 있어요', drawOff: '그림 그리기는 잠시 쉬고 있어요', drawFailed: '지금은 하지 못했어요. 잠시 뒤에 다시 해 주세요',
+  drawKept: '그리던 그림을 간직해 두었어요. 메뉴의 "내 그림"에서 이어 그려요', drawKeptEasel: '그리던 그림을 이젤에 두었어요', drawKeptHere: '지금은 저장하지 못해서 이 기기에 남겨 두었어요. 다음에 열면 여기서부터 이어져요',
+  drawHasDraft: '그리던 그림이 있어요', drawHasDraftText: '도화지는 한 장뿐이에요. 이 그림을 어떻게 할까요?', drawGoOn: '이어 그리기', drawKeepIt: '완성해서 그림책에 두기', drawKeepItNote: '그리고 새 도화지를 꺼내요', drawDropIt: '버리고 새로 그리기', drawDropItNote: '이 그림은 되돌릴 수 없어요',
+  drawFull: '그림책이 가득 찼어요({n}장). 지울 그림을 고르면 새로 넣을 수 있어요', drawEmpty: '아직 아무것도 그리지 않았어요', drawBig: '그림이 너무 촘촘해서 담지 못했어요. 조금 덜어 내고 다시 해 주세요', drawNotFinished: '완성하지 못했어요. 그림은 그대로 있으니 다시 눌러 주세요',
+  drawFinished: '그림이 완성됐어요!', drawFinishedText: '이 그림을 어디에 둘까요? 그림책에는 벌써 들어 있어요.', drawFinishedHung: '아뜰리에에 걸었어요. 마을 전시장에도 전시할까요?', drawFinishedShown: '마을 전시장에 전시했어요. 아뜰리에에도 걸까요?', drawFinishedBoth: '아뜰리에에도, 마을 전시장에도 걸렸어요.',
+  drawHang: '내 아뜰리에에 걸기', drawShow: '마을 전시장에 전시하기', drawShowNote: '누구나 볼 수 있어요', drawToBook: '그림책에 두기', drawAllDone: '다 됐어요', drawInBook: '그림책에 두었어요. 메뉴의 "내 그림"에서 볼 수 있어요',
+  drawHung: '내 아뜰리에 벽에 걸었어요', drawHungHere: '벽에 걸었어요. 그림을 누르면 자리와 크기를 바꿀 수 있어요', drawHangMany: '벽에는 {n}점까지 걸 수 있어요. 한 점을 떼고 걸어 주세요', drawNoPlace: '벽에 걸 자리가 없어요. 가구를 조금 옮겨 보세요', drawMove: '자리 옮기기', drawSize: '크기 바꾸기', drawUnhang: '벽에서 떼기', drawUnhung: '벽에서 떼어 그림책에 두었어요',
+  drawShowAsk: '마을 전시장에 전시할까요?', drawShowAskText: '전시장에 오는 모든 사람이 "{name}"이라는 이름과 함께 이 그림을 봐요. 언제든지 내릴 수 있어요.', drawShowOwn: '직접 그린 그림만 전시해 주세요.', drawShowYes: '직접 그렸어요, 전시할게요', drawShowNo: '다음에요',
+  drawShown: '마을 전시장에 전시했어요', drawShowMany: '한 번에 {n}점까지 전시할 수 있어요. 한 점을 내리고 전시해 주세요', drawShowFull: '지금은 전시장에 빈자리가 없어요. 나중에 다시 해 주세요', drawBlocked: '이 계정은 지금 그림을 전시하거나 걸 수 없어요', drawWithdraw: '전시장에서 내리기', drawWithdrawn: '전시장에서 내려 그림책에 두었어요',
+  drawCopy: '이어서 새로 그리기', drawRemoveAct: '그림 지우기', drawRemove: '이 그림을 지울까요?', drawRemoveText: '그림책에서도, 걸어 둔 곳에서도 사라져요.', drawRemoveYes: '지우기', drawRemoveNo: '그대로 두기', drawRemoveSure: '정말 지울까요?', drawRemoveSureText: '지운 그림은 되돌릴 수 없어요.', drawRemoveLast: '네, 지울게요', drawRemoved: '그림을 지웠어요',
+  drawFlower: '꽃 놓기', drawFlowerNear: '그림 앞에 가면 꽃을 놓을 수 있어요', drawFlowerMine: '내 그림에는 꽃을 놓을 수 없어요', drawFlowerAlready: '오늘은 이 그림에 꽃을 놓았어요', drawFlowered: '그림 앞에 꽃을 놓았어요',
+  drawReport: '신고하기', drawReportText: '어떤 점이 걱정되나요? 누가 알렸는지는 그린 사람에게 알리지 않아요.', drawReported: '알려 주셔서 고마워요. 확인할게요', drawWhySexual: '성적인 그림이에요', drawWhyHate: '누군가를 미워하거나 괴롭혀요', drawWhyViolence: '잔인하거나 무서워요', drawWhyPrivate: '개인 정보가 보여요', drawWhyCopied: '다른 사람의 그림을 베꼈어요', drawWhyOther: '다른 까닭이 있어요',
+  drawGallery: '마을 전시장', drawGalleryN: '마을 전시장 {n}', drawGalleryPlate: '직접 그린 그림', drawGalleryFailed: '그림을 아직 불러오지 못했어요. 나갔다가 다시 들어와 주세요',
+  drawHintEasel: '이젤 앞이에요. 그림을 그려 볼까요?', drawHintEaselOld: '그리던 그림이 기다리고 있어요', drawHintNear: '그림을 누르면 크게 볼 수 있어요', drawHintGallery: '여기 그림은 모두 전시장에 온 분들이 직접 그렸어요', drawHintEmpty: '아직 빈 벽이에요. 내 그림을 첫 번째로 걸어 볼까요?', drawHintEmptyGuest: '아직 빈 벽이에요. 곧 그림이 걸릴 거예요',
+  drawHelp: '그림 그리기', drawHelpText: '내 아뜰리에의 이젤 앞이나 메뉴의 "내 그림"에서 그려요. 작품에서 모은 색이 팔레트에 들어 있어요. 다 그리면 내 벽에 걸거나 마을 전시장에 전시할 수 있어요.', drawHelpTextAlone: '내 아뜰리에의 이젤 앞이나 메뉴의 "내 그림"에서 그려요. 작품에서 모은 색이 팔레트에 들어 있어요. 다 그리면 내 벽에 걸 수 있어요.',
+  drawJoin: '나도 그려 볼까요?', drawJoinText: '로그인하면 작품에서 모은 색으로 그림을 그리고, 내 그림책에 간직할 수 있어요.', drawJoinFlower: '이 그림에 꽃을 놓을까요?', drawJoinFlowerText: '로그인하고 돌아오면 이 그림 앞에 바로 꽃이 놓여요.', drawJoinReport: '이 그림을 알려 주시겠어요?', drawJoinReportText: '신고는 로그인한 뒤에 할 수 있어요. 돌아오면 바로 이어져요.',
   // [/draw: the visitor's side]
   // [draw: notifications and the admin page, js/notifications.js and js/admin-drawings.js]
   // [/draw: notifications and the admin page]
@@ -817,7 +835,7 @@ const T = {
   adminUsageShare: '{limit} 중 {pct}%',
   adminSettingSaved: '옵션을 저장했습니다', adminSettingSaveFailed: '옵션을 저장할 수 없습니다',
   adminJoinShown: '본 횟수', adminJoinPressed: '누름', adminJoinJoined: '가입', adminJoinAll: '지금까지 가입', adminJoinKind: '권유', adminJoinRate: '누른 비율', adminJoinTileShown: '최근 30일에 본 권유', adminJoinTilePressed: '로그인 단추를 누름', adminJoinTileJoined: '권유를 보고 가입', adminJoinTileGifts: '맡아 둔 선물을 받은 회원', adminJoinSince: '{day}부터', adminJoinNone: '아직 센 것이 없습니다.',
-  adminJoin_top: '상단의 회원가입·로그인', adminJoin_other: '그 밖의 화면', adminJoin_game: '게임 선물 맡아 두기', adminJoin_inapp: '앱 안 브라우저 안내', adminJoin_hello: '전시장 메뉴·로그인 단추', adminJoin_flower: '꽃 놓기', adminJoin_view: '그림 크게 보기', adminJoin_garden: '새싹 심기', adminJoin_atelier: '내 아뜰리에', adminJoin_polaroid: '폴라로이드', adminJoin_letter: '초대장', adminJoin_look: '옷 색 간직하기', adminJoin_present: '선물하기', adminJoin_snack: '내 간식', adminJoin_cat: '고양이 간식', adminJoin_items: '꾸미기 아이템', adminJoin_photo: '프로필 사진', adminJoin_lot: '마을에 집 짓기', adminJoin_claim: '고양이 찜하기', adminJoin_make: '작은 공방에서 만들기', adminJoin_picnic: '피크닉에 함께 앉기', adminJoin_shop: '바닷가 상점',
+  adminJoin_top: '상단의 회원가입·로그인', adminJoin_other: '그 밖의 화면', adminJoin_game: '게임 선물 맡아 두기', adminJoin_inapp: '앱 안 브라우저 안내', adminJoin_hello: '전시장 메뉴·로그인 단추', adminJoin_flower: '꽃 놓기', adminJoin_view: '그림 크게 보기', adminJoin_garden: '새싹 심기', adminJoin_atelier: '내 아뜰리에', adminJoin_polaroid: '폴라로이드', adminJoin_letter: '초대장', adminJoin_look: '옷 색 간직하기', adminJoin_present: '선물하기', adminJoin_snack: '내 간식', adminJoin_cat: '고양이 간식', adminJoin_items: '꾸미기 아이템', adminJoin_photo: '프로필 사진', adminJoin_lot: '마을에 집 짓기', adminJoin_claim: '고양이 찜하기', adminJoin_make: '작은 공방에서 만들기', adminJoin_picnic: '피크닉에 함께 앉기', adminJoin_shop: '바닷가 상점', adminJoin_draw: '그림 그리기',
   adminMiniToday: '오늘', adminMiniTen: '최근 {n}일', adminMiniTenShort: '{n}일', adminMiniAll: '지금까지', adminMiniBest: '최근 {n}일에 가장 많이 한 게임', adminMiniRate: '끝까지 한 비율', adminMiniGame: '게임', adminMiniDays: '최근 {n}일',
   adminWaterStats: '이번 달 회원끼리의 물총 싸움: {rounds}판, 회원 {players}명. 실시간 메시지 약 {messages}건(한도 {most}건의 {part}%), 상금 그림열매 {fruits}개.', adminWaterMissing: '회원끼리 겨루려면 DB 업데이트 탭에서 0139 water_fight 를 적용하세요.', adminWaterFailed: '이번 달 숫자를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.',
   adminFlowSay: '하루 60개 넘게 번 회원은 {people}명 중 {over}명입니다.', adminFlowNobody: '아직 놀이로 열매를 번 회원이 없습니다.', adminFlowFew: '아직 사람이 적어 판단하기 이릅니다.', adminFlowMany: '4명 중 1명을 넘었습니다. 게임 보상을 하루 30번으로 낮추는 것을 생각해 보세요.', adminFlowFine: '4명 중 1명을 넘지 않아 지금 그대로 두어도 됩니다.', adminFlowFailed: '이 기간은 읽지 못했습니다. 잠시 뒤에 다시 눌러 주세요.',
