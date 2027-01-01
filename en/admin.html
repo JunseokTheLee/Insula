@@ -22,10 +22,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20270101-161354">
-<link rel="stylesheet" href="/css/kit.css?v=20270101-161354">
-<link rel="stylesheet" href="/css/base.css?v=20270101-161354">
-<link rel="stylesheet" href="/css/admin.css?v=20270101-161354">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20270101-161645">
+<link rel="stylesheet" href="/css/kit.css?v=20270101-161645">
+<link rel="stylesheet" href="/css/base.css?v=20270101-161645">
+<link rel="stylesheet" href="/css/admin.css?v=20270101-161645">
 </head>
 <body>
 
@@ -436,9 +436,22 @@
         </section>
         <section class="admin-section">
           <h2 class="play-kicker"><span class="hi hi-lock" aria-hidden="true"></span>Admins</h2>
+          <p class="admin-help">The members who can use this page. Only the <strong>owner</strong> can make admins and remove them, and nobody can remove the owner. A change counts at once (the Admin link appears when that member next opens a page), and the "Log" tab keeps who made or removed whom.</p>
           <div id="adminAdmins" class="admin-list"></div>
-          <p class="admin-help">Admins can't be granted or revoked from the site (by design). Run this in the Supabase SQL editor:</p>
-          <pre class="admin-code">update public.profiles set is_admin = true where lower(username) = lower('username');</pre>
+          <p class="admin-help admin-settings-unavailable" id="adminRolesUnavailable" style="display:none;">This can’t be changed here yet — apply <code>0141 admin_roles</code> on the "DB updates" tab.</p>
+          <p class="admin-help" id="adminRolesOwnerOnly" style="display:none;"><strong>Only the owner can change this.</strong></p>
+          <div class="admin-role-said"><span class="admin-help" id="adminRolesDone" role="status" tabindex="-1"></span><span id="adminRolesUndo"></span></div>
+          <div id="adminRolesFind" hidden>
+            <h3 class="admin-subhead">Make a member an admin</h3>
+            <div class="admin-toolbar">
+              <label class="admin-field admin-field-grow"><span class="sr-only">Find a member by name</span>
+                <input type="search" class="hi-search" id="adminRolesSearch" placeholder="Find a member by name" maxlength="60" autocomplete="off">
+              </label>
+            </div>
+            <div class="admin-list" id="adminRolesPick"></div>
+            <p class="empty-note admin-empty" id="adminRolesEmpty" style="display:none;">No member by that name. Admins, and people who have not finished signing up, are not listed.</p>
+            <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminRolesMoreBtn" style="display:none;">Show more</button></div>
+          </div>
         </section>
 
         <section class="admin-section" id="adminFruitsSection">
@@ -1620,22 +1633,23 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20270101-161354"></script>
-<script src="/js/i18n/en.js?v=20270101-161354"></script>
-<script src="/js/common.js?v=20270101-161354"></script>
-<script src="/js/auth.js?v=20270101-161354"></script>
-<script src="/js/guest.js?v=20270101-161354"></script>
-<script src="/js/notifications.js?v=20270101-161354"></script>
-<script src="/js/push.js?v=20270101-161354"></script>
-<script src="/js/color-engine.js?v=20270101-161354"></script>
-<script src="/js/matching.js?v=20270101-161354"></script>
-<script src="/js/admin-fruits.js?v=20270101-161354"></script>
-<script src="/js/admin-db.js?v=20270101-161354"></script>
-<script src="/js/admin-cats.js?v=20270101-161354"></script>
-<script src="/js/admin-recent.js?v=20270101-161354"></script>
-<script src="/js/admin-steps.js?v=20270101-161354"></script>
-<script src="/js/admin-monster.js?v=20270101-161354"></script>
-<script src="/js/admin-deploys.js?v=20270101-161354"></script>
-<script src="/js/admin.js?v=20270101-161354"></script>
+<script src="/js/supabase-client.js?v=20270101-161645"></script>
+<script src="/js/i18n/en.js?v=20270101-161645"></script>
+<script src="/js/common.js?v=20270101-161645"></script>
+<script src="/js/auth.js?v=20270101-161645"></script>
+<script src="/js/guest.js?v=20270101-161645"></script>
+<script src="/js/notifications.js?v=20270101-161645"></script>
+<script src="/js/push.js?v=20270101-161645"></script>
+<script src="/js/color-engine.js?v=20270101-161645"></script>
+<script src="/js/matching.js?v=20270101-161645"></script>
+<script src="/js/admin-roles.js?v=20270101-161645"></script>
+<script src="/js/admin-fruits.js?v=20270101-161645"></script>
+<script src="/js/admin-db.js?v=20270101-161645"></script>
+<script src="/js/admin-cats.js?v=20270101-161645"></script>
+<script src="/js/admin-recent.js?v=20270101-161645"></script>
+<script src="/js/admin-steps.js?v=20270101-161645"></script>
+<script src="/js/admin-monster.js?v=20270101-161645"></script>
+<script src="/js/admin-deploys.js?v=20270101-161645"></script>
+<script src="/js/admin.js?v=20270101-161645"></script>
 </body>
 </html>
