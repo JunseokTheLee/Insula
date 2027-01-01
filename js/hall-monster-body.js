@@ -10,7 +10,8 @@
 //   body.splat({ x, y, z, colors, dx, dz })    a hit at that place in the world: the paint stays there · body.jolt(k) it lands, or is knocked · body.spit() it throws
 //   body.burst(onPop) -> Promise     swells with hiccups for SWELL seconds and is gone; onPop({ colors }) at that very moment
 //   body.water = y | null   it stands in the sea: nothing of it below that height is drawn · body.mouth(v) -> v: where its mouth is, in the world
-//   body.visible = false: not drawn · body.cost { calls, triangles } · body.dispose()
+//   body.ready() its programs are made, those for stamping paint as well: to be called once, then wait until they are · body.visible = false: not drawn · body.cost { calls, triangles } · body.dispose()
+// Hall.monsterBody.prepare(THREE) -> Promise      what takes long of it, a little at a time and once only: before the first create
 // Hall.monsterBody.small({ THREE, many }) -> few        all the small ones, one draw call: few.mesh · few.set(i, { x, y, z, yaw, size, squash, cover 0 … 1, colors, look, fright }) · few.hide(i) · few.update(dt) · few.dispose()
 //
 // HOW IT IS MADE. One mesh, one draw call: body, horns, arms, eyes, teeth and tongue know by `kind` what they are. Its whole surface bends in the vertex shader like a jelly (squash, sway,
@@ -178,6 +179,11 @@
     }; m.customProgramCacheKey = () => 'monster'; return m;
   }
 
+  // Its shape and where on it each point of that picture lies are worked out once. The card forgets them with each body, they stay here.
+  let shape = null, spots = null; const SPOTS = [128, 96];
+  const shaped = THREE => shape || (shape = geometry(THREE)), spotted = THREE => { if (spots) return spots; const [w, h] = SPOTS, half = THREE.DataUtils.toHalfFloat; spots = new Uint16Array(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const p = surface(((i + 0.5) / w - 0.5) * TAU, (j + 0.5) / h), k = (j * w + i) * 4; spots[k] = half(p[0]); spots[k + 1] = half(p[1]); spots[k + 2] = half(p[2]); spots[k + 3] = half(1); } return spots; };
+  async function prepare(THREE) { const rest = () => new Promise(done => setTimeout(done, 16)); await H.waterPaint.prepare(THREE); if (shape && spots) return; await rest(); shaped(THREE); await rest(); spotted(THREE); await rest(); }
+
   // ==================== the picture of its skin ====================
   const STAMP = {
     vertex: `attribute vec4 box, place, out1, tints, how; varying vec2 vU; varying vec4 vP, vO, vT, vH;
@@ -208,8 +214,7 @@
   function canvas(THREE, renderer) {
     const [W, D] = SKIN, target = new THREE.WebGLRenderTarget(W, D, { depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false, wrapS: THREE.RepeatWrapping });
     // Where on the body each of its points lies.
-    const w = 128, h = 96, data = new Uint16Array(w * h * 4), half = THREE.DataUtils.toHalfFloat; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const p = surface(((i + 0.5) / w - 0.5) * TAU, (j + 0.5) / h), k = (j * w + i) * 4; data[k] = half(p[0]); data[k + 1] = half(p[1]); data[k + 2] = half(p[2]); data[k + 3] = half(1); }
-    const where = new THREE.DataTexture(data, w, h, THREE.RGBAFormat, THREE.HalfFloatType); where.magFilter = where.minFilter = THREE.LinearFilter; where.wrapS = THREE.RepeatWrapping; where.needsUpdate = true;
+    const where = new THREE.DataTexture(spotted(THREE), ...SPOTS, THREE.RGBAFormat, THREE.HalfFloatType); where.magFilter = where.minFilter = THREE.LinearFilter; where.wrapS = THREE.RepeatWrapping; where.needsUpdate = true;
     const geo = new THREE.InstancedBufferGeometry(), quad = new THREE.PlaneGeometry(1, 1), at = {}; geo.setAttribute('position', quad.attributes.position); geo.setIndex(quad.index); for (const k of ['box', 'place', 'out1', 'tints', 'how']) { at[k] = new THREE.InstancedBufferAttribute(new Float32Array(BATCH * 4), 4); at[k].setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, at[k]); }
     const mat = new THREE.ShaderMaterial({ uniforms: { uWhere: { value: where }, uBlots: { value: H.waterPaint.blots(THREE) } }, vertexShader: STAMP.vertex, fragmentShader: STAMP.fragment, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquationAlpha: THREE.MaxEquation, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor });
     const mesh = new THREE.Mesh(geo, mat), scene = new THREE.Scene(), camera = new THREE.Camera(), was = new THREE.Color(); mesh.frustumCulled = false; scene.add(mesh); const queue = [];
@@ -223,7 +228,9 @@
     function flush() {
       if (!queue.length) return; into(() => { while (queue.length) { const list = queue.splice(0, BATCH); list.forEach((q, i) => q.forEach((v, j) => at[['box', 'place', 'out1', 'tints', 'how'][j]].array.set(v, i * 4))); for (const k in at) at[k].needsUpdate = true; geo.instanceCount = list.length; renderer.render(scene, camera); } });
     }
-    return { texture: target.texture, clear, add, flush, mesh, scene, dispose() { target.dispose(); where.dispose(); geo.dispose(); quad.dispose(); mat.dispose(); } };
+    // (made for this target, whose colours are kept otherwise than those of the screen: compiled without it they would be made once more at the first hit)
+    const ready = () => into(() => renderer.compile(scene, camera));
+    return { texture: target.texture, clear, add, flush, ready, mesh, scene, dispose() { target.dispose(); where.dispose(); geo.dispose(); quad.dispose(); mat.dispose(); } };
   }
 
   // ==================== the big one ====================
@@ -238,7 +245,7 @@
       uPaint: { value: paint.texture }, uT: { value: 0 }, uSway: { value: 0 }, uMouth: { value: new THREE.Vector3(-0.8, 0, 0) }, uTall: { value: new THREE.Vector2(1, 1) }, uLean: { value: new THREE.Vector2() }, uArm: { value: new THREE.Vector2() }, uLook: { value: new THREE.Vector3(0, 0, -1) },
       uDent: { value: V4(DENTS, -1) }, uPush: { value: V4(DENTS, 0) }, uLids: { value: new THREE.Vector4(0.5, -1, 0.3, 1) }, uFlush: { value: new THREE.Vector4() }, uFlushAt: { value: new THREE.Vector3(0, 1, 0) }, uMe: { value: new THREE.Vector3() }, uSea: { value: -99 }, uCross: { value: 0 }, uPupil: { value: 0.4 }, uGrey: { value: 0 },
     };
-    const geo = geometry(THREE), mat = skin(THREE, U), mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.name = 'monster'; group.add(mesh); group.name = 'monster-group';
+    const geo = shaped(THREE), mat = skin(THREE, U), mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.name = 'monster'; group.add(mesh); group.name = 'monster-group';
     const now = { ...MOODS.rest }, look = new THREE.Vector3(0, 0, -1), to = new THREE.Vector3(), inv = new THREE.Matrix4(), C = new THREE.Color(), seen = new THREE.Vector3(); let last = null, me = null, dent = 0, gone = false, shown = true;
     let spring = 0, speed = 0, sway = 0, blink = 2, wince = 0, flash = 0, hic = 0, chew = 0, spitting = 0, boom = null, puff = 0;
     const wet = [], log = [], grid = new Float32Array(GRID[0] * GRID[1]), had = []; let many = 0, owed = 0;
@@ -308,7 +315,7 @@
       burst: (pop = () => {}) => new Promise(over => { boom = { t: 0, n: 0, done: false, pop, over }; }),
       mouth(v) { group.updateMatrixWorld(); const k = U.uTall.value; return v.set(0, LIP.y * k.y, -1.02 * k.x).applyMatrix4(group.matrixWorld); },
       get water() { return U.uSea.value < -50 ? null : U.uSea.value; }, set water(y) { U.uSea.value = y == null ? -99 : y; }, get visible() { return shown; }, set visible(v) { shown = !!v; if (!shown) mesh.visible = false; },
-      get splats() { return many; }, get cost() { return { calls: mesh.visible ? 1 : 0, triangles: geo.index.count / 3 }; }, stamps: paint.scene,
+      ready: () => paint.ready(), get splats() { return many; }, get cost() { return { calls: mesh.visible ? 1 : 0, triangles: geo.index.count / 3 }; }, stamps: paint.scene,
       dispose() { if (gone) return; gone = true; if (el && el.removeEventListener) el.removeEventListener('webglcontextrestored', again); if (group.parent) group.parent.remove(group); geo.dispose(); mat.dispose(); paint.dispose(); },
     };
     return body;
@@ -358,5 +365,5 @@
     };
   }
 
-  H.monsterBody = { create, small, SWELL };
+  H.monsterBody = { create, small, prepare, SWELL };
 })(window.Hall);

@@ -10,6 +10,7 @@
 //   paint.wash()     it runs down and off within WASH seconds; paint.count is 0 at once. A hit meanwhile begins anew
 //   paint.update(dt) every frame, after doll.update()
 //   paint.count      hits that are to be seen · paint.dispose()      everything is as if it had never been there; before doll.dispose() or after it
+//   A doll has one paint at a time: a second create() for it does away with the first, which does nothing any more then
 // Hall.waterPaint.blots(THREE) -> texture        that picture itself, made at once if it is not there yet (js/hall-monster-body.js stamps with it)
 // Hall.waterPaint.lively(colors) -> ['#rrggbb' × 3]   the three colours a hit is painted in: those of the picture, but never gloomy, never
 //                    three times the same, and red ones never like blood. For the drops that fly about it as well
@@ -150,7 +151,10 @@
 
   // ==================== on one doll ====================
   const BAND = 24, ROWS = 36, LOW = 0, HIGH = 1.8;              // how far it reaches out, by the way round it and by height
+  // (Straight from the water fight to the monster the paint of the one is still running off when the other begins: a twin of a twin is a shader with everything in it twice, and no doll to be seen.)
+  const worn = new WeakMap();
   function create({ THREE, doll, ready = null }) {
+    const before1 = worn.get(doll); if (before1) before1.dispose();
     const root = doll.root, RIG = H.RIG, list = [], twins = new Map();              // mesh → { of: its own material, mat: the twin }
     const many = () => Array.from({ length: MAX }, () => new THREE.Vector4()), all = {
       uBlots: { value: blots(THREE) }, uStain: { value: many() }, uOut: { value: many() }, uTint: { value: many() }, uFlush: { value: new THREE.Vector4() }, uMany: { value: 0 }, uOff: { value: 0 },
@@ -259,7 +263,7 @@
     }
     function dispose() { if (gone) return; gone = true; for (const [o, t] of twins) { if (o.material === t.mat) o.material = t.of; t.mat.dispose(); } twins.clear(); list.length = 0; if (rig) rig.scale.set(1, 1, 1); }
     if (ready && bones) { wear(true); let made; try { made = ready(root); } finally { wear(false); } Promise.resolve(made).then(() => { warm1 = 3; }); }
-    return { splash, update, dispose, wash() { if (list.length && !off) off = 0.001; }, get count() { return off ? 0 : new Set(list.filter(s => !s.off).map(s => s.hit)).size; } };
+    const paint = { splash, update, dispose, wash() { if (list.length && !off) off = 0.001; }, get count() { return off ? 0 : new Set(list.filter(s => !s.off).map(s => s.hit)).size; } }; worn.set(doll, paint); return paint;
   }
   H.waterPaint = { create, lively, prepare, blots };
 })(window.Hall);

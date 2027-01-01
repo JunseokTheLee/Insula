@@ -17,7 +17,7 @@
 // AT HOME SOMEWHERE ELSE: create({ …, home: { seats, drops, jets, fat, target(id) } }) for the monster in the village (js/hall-monster-show.js). Then there is no basket and no signpost, zone is
 //   only 0 or 1, and somebody may be shot at who is no doll: target(id) -> { x, y, z, r, tall } | null. Besides the above it has
 //   show.join(player) somebody more, also while it goes on (remote: another member, who walks as the hall has them) · show.part(id) they go · show.hold(id, on) whether they have a pistol ·
-//   show.spray(x, y, z, colors, n, dx, dz, push) · show.blot(x, z, one, two, big)     colors: '#rrggbb'. A shot with to.y flies to that height
+//   show.wash(id) the paint runs off one of them · show.spray(x, y, z, colors, n, dx, dz, push) · show.blot(x, z, one, two, big)     colors: '#rrggbb'. A shot with to.y flies to that height. leave() breaks off at once
 //   Without `home` all of it is what it was.
 // Hall.waterShow.pistol(THREE, team, paint) -> geometry      one of them with fixed colours, for H.matt (the basket; a picture for a card)
 //
@@ -277,7 +277,7 @@
       }
       seen();
     }
-    function leave() { zone = 0; root.visible = false; seen(); }
+    function leave() { zone = 0; root.visible = false; if (home) { clear(); later.length = 0; } seen(); }      // (at home elsewhere nobody calls update() any more then: pistol and paint come off my doll here)
     function indoors(is) { inside = !!is; root.visible = out(); if (inside) aim(null); seen(); }
     function seen() { for (const c of crew) if (c.body) c.body.root.visible = out() && c.there > 0.01; }
 
@@ -466,7 +466,7 @@
     return {
       enter, leave, begin, update, end, indoors, ring: aim, vivid,
       kick() { const c = crew.find(k => k.id === 'me'); if (c) { c.held.kick = 1; c.held.up = max(c.held.up, 0.75); } },
-      ...(home && { join, part, hold(id, is) { const c = crew.find(k => k.id === id); if (c) c.armed = !!is; }, has: id => crew.some(c => c.id === id && !c.left), prepare, blot: (x, z, one, two, big) => { if (out()) blot(x, z, tint(one), tint(two || one), big); },
+      ...(home && { join, part, hold(id, is) { const c = crew.find(k => k.id === id); if (c) c.armed = !!is; }, wash(id) { const c = crew.find(k => k.id === id); if (!c) return; c.marks = []; if (c.paint) safely(() => c.paint.wash()); }, has: id => crew.some(c => c.id === id && !c.left), prepare, blot: (x, z, one, two, big) => { if (out()) blot(x, z, tint(one), tint(two || one), big); },
         spray: (x, y, z, colors, n, dx = 0, dz = 0, push = 1) => { if (out()) spray(x, y, z, colors.map(tint), n, dx, dz, push); } }),
       get busy() { return on || !!last || jets.length > 0 || bits.length > 0 || later.length > 0 || blots.some(b => b.t < 0.25 || b.t > STAY); },
       get keep() { return !home && out() && !on && !last && hypot(me.x - B.x, me.z - B.z) < B.reach + 0.6 ? { x: B.x, y: 0.05, z: B.z } : null; },
