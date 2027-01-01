@@ -47,9 +47,16 @@ window.Hall = window.Hall || {};
     const out = new Uint8Array(n * n); for (let i = 0; i < out.length; i++) out[i] = rank[key[i]];
     return out;
   }
+  // FINE: twice PART in size and smooth between its dots, for what is enlarged so much that one dot of the pattern would be seen as a square.
+  const PART = 768, FINE = 1536;
+  function smooth(from, n) {
+    const out = new Uint8Array(4 * n * n);
+    for (let y = 0, i = 0; y < 2 * n; y++) { const a = (y >> 1) * n, b = (((y + (y & 1 ? 1 : -1)) >> 1) + n) % n * n; for (let x = 0; x < 2 * n; x++, i++) { const c = x >> 1, d = (((x + (x & 1 ? 1 : -1)) >> 1) + n) % n; out[i] = 9 * from[a + c] + 3 * (from[a + d] + from[b + c]) + from[b + d] + 8 >> 4; } }
+    return out;
+  }
   function paperOf(n) {
-    let p = patterns.get(n);
-    if (!p) { p = { n, grain: pattern(n, [[128, 1, 11], [64, 0.7, 23], [32, 0.3, 37]]), fine: pattern(n, [[192, 1, 131], [110, 0.8, 149], [40, 0.25, 167]]), cloud: pattern(n, [[20, 0.45, 53], [9, 1, 71], [4, 0.9, 97]]) }; patterns.set(n, p); if (patterns.size > 4) patterns.delete(patterns.keys().next().value); }
+    let p = patterns.get(n); if (!p && n === FINE) { const q = paperOf(PART); p = { n, grain: smooth(q.grain, PART), fine: smooth(q.fine, PART), cloud: smooth(q.cloud, PART) }; patterns.set(n, p); }
+    if (!p) { p = { n, grain: pattern(n, [[128, 1, 11], [64, 0.7, 23], [32, 0.3, 37]]), fine: pattern(n, [[192, 1, 131], [110, 0.8, 149], [40, 0.25, 167]]), cloud: pattern(n, [[20, 0.45, 53], [9, 1, 71], [4, 0.9, 97]]) }; patterns.set(n, p); if (patterns.size > 5) patterns.delete(patterns.keys().next().value); }
     return p;
   }
 
@@ -271,7 +278,7 @@ window.Hall = window.Hall || {};
       canvas, size, n: 0, view: { x: left / f, y: top0 / f, k: f },
       clear() { now = null; fine.fill(0); if (s.coarse) s.coarse.fill(0); dirty.fill(0); used.fill(0); px32.fill(word); base32.fill(word); kept = new Array(tiles).fill(blank); api.n = 0; shown(0, 0, size, high); put(); },
       begin(raw) {
-        if (now) api.end(); if (!s.paper) { s.paper = paperOf(view ? 768 : Math.max(16, Math.round(CELL * f))); s.cols = s.lane(0, 0); s.rows = s.lane(1, 0); } const { tool, color, width } = tidy({ ...raw, points: [] }), L = LOOK[tool], grid = tool === 'water' && L.rim(width) * f > 8 ? 2 : 1, q = f / grid, half = width / 2 * q, rim = Math.max(1, L.rim(width) * q);
+        if (now) api.end(); if (!s.paper) { s.paper = paperOf(view ? (f > 3.2 ? FINE : PART) : Math.max(16, Math.round(CELL * f))); s.cols = s.lane(0, 0); s.rows = s.lane(1, 0); } const { tool, color, width } = tidy({ ...raw, points: [] }), L = LOOK[tool], grid = tool === 'water' && L.rim(width) * f > 8 ? 2 : 1, q = f / grid, half = width / 2 * q, rim = Math.max(1, L.rim(width) * q);
         if (grid === 2 && !s.coarse) s.coarse = new Uint8Array(s.half * s.halfH); s.mask = grid === 2 ? s.coarse : fine; s.grid = grid;
         now = { s: { tool, color, width, points: [] }, go: walk(), f: q, grid, mask: s.mask, paint: PAINT[tool](s, color, api.n, width), half, w0: L.w[0], w1: L.w[1], k: 255 / rim, pad: 0.5 / grid + L.out * rim, across: tool === 'brush' ? 1 : tool === 'crayon' ? 2 : 0, ease: 6 * q + half * 0.5, least: Math.max(0.35 / grid, half * 0.3), cut: Math.max(6 / grid, half * 3), n: 0, any: false, dabbed: false, wait: false, press: 0 };
         if (half < 0.5) { now.k *= Math.max(0.35, half * 2); } if (raw.points && raw.points.length) api.more(raw.points);
