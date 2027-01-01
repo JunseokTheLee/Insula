@@ -119,7 +119,7 @@
     }
     const sorry = reason => say(tr({ signin: 'drawSignIn', name: 'atelierSignupFirst', off: 'drawOff' }[reason] || 'drawFailed'), 6);
     // Whoever is not a member to the end yet is a guest here.
-    function allowed(kind, plot) { if (h.member()) return true; if (me.id) say(tr('atelierSignupFirst'), 5); else h.ask(kind, plot == null ? {} : { plot }); return false; }
+    function allowed(kind, plot) { if (h.member()) return true; if (me.id) word(tr('atelierSignupFirst')); else h.ask(kind, plot == null ? {} : { plot }); return false; }
 
     // ==================== the sheet ====================
     let pad = null, step = null, opening = false, session = null;
