@@ -377,10 +377,25 @@ window.Hall = window.Hall || {};
   // (A message to oneself comes back right after whatever else is waiting, a frame too; a timer would take its time, in a page out of sight a whole second.)
   const breath = () => new Promise(ok => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); ok(); }; c.port2.postMessage(0); });
   const spare = new Map();      // a sheet to draw on and copy from, by size: 10 MB need not be asked for anew for each of many, and are given back after the last
-  const LATER = Object.freeze({ later: true }), HALF = 2, REST = 60000; let halves = [], spareTimer = 0;      // halves: what a budget has interrupted: { ink, at, strokes, sh, i, k, asked }
-  function rest() { clearTimeout(spareTimer); spareTimer = setTimeout(() => { spare.clear(); const now = performance.now(); halves = halves.filter(j => now - j.asked < REST); if (halves.length) rest(); }, 20000); }
-  // (No room: the one nobody has asked for in a minute goes, else this one. Those that have begun are finished first; taking turns, none of them ever would be.)
-  function keep(job) { job.asked = performance.now(); halves = halves.filter(j => job.asked - j.asked < REST); if (halves.length < HALF) halves.push(job); }
+  const LATER = Object.freeze({ later: true }), HALF = 2, REST = 60000; let halves = [], spareTimer = 0;      // halves: what a budget has interrupted: { ink, at, strokes, sh, i, k, asked, came, name }
+  function rest() { clearTimeout(spareTimer); spareTimer = setTimeout(() => { spare.clear(); const now = performance.now(); halves = halves.filter(j => now - j.asked < REST); if (halves.length) rest(); else { sent.clear(); patience = 1; } }, 20000); }
+  // No room: this one is given up, and those that have begun are finished first; if they made room for one another, none of them ever would be. But one
+  // that nobody asks for any more (somebody has walked on) must not stand in the way. Not the clock tells it, for a round of many takes long, but the turns:
+  // came: who found no room since it was last asked for, and how often. Somebody back for the second time: all have had their turn, and it has not. It makes room.
+  // Should it be asked for after all, that was a mistake, and from then on it takes twice as many turns (patience); with every one that is finished half as many
+  // again. So whatever the order in which they are asked for, sooner or later those that have begun stay until they are finished.
+  const LEFT = 1000, sent = new Set(); let patience = 1;      // LEFT: ms, never sooner than that · sent: those that had to make room
+  // (A short name for one: the ink itself may be 160,000 letters long, and would be kept here many times over.)
+  const nameOf = (at, ink) => { let h = 7; for (let i = 0; i < ink.length; i++) h = Math.imul(h, 31) + ink.charCodeAt(i) | 0; return `${at} ${ink.length} ${h}`; };
+  function keep(job) {
+    const now = job.asked = performance.now(), me = job.name || (job.name = nameOf(job.at, job.ink)); job.came = new Map(); halves = halves.filter(j => now - j.asked < REST);
+    if (sent.delete(me)) patience = Math.min(4096, patience * 2);
+    if (halves.length >= HALF) {
+      const left = halves.filter(j => j.came.get(me) >= patience && now - j.asked > LEFT).sort((x, y) => x.asked - y.asked)[0]; if (!left) { for (const j of halves) j.came.set(me, (j.came.get(me) || 0) + 1); return; }
+      halves.splice(halves.indexOf(left), 1); sent.add(left.name);
+    }
+    halves.push(job);
+  }
   async function paint(ink, size, { signal, budget = 0 } = {}) {
     const gone = () => !!(signal && signal.aborted); if (gone()) return null;
     // A very small one is a large one made smaller: the tooth of the paper would be noise otherwise.
@@ -396,7 +411,7 @@ window.Hall = window.Hall || {};
         }
         sh.end();
       }
-      sh.free(); out = document.createElement('canvas'); out.width = out.height = Math.round(size); const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(sh.canvas, 0, 0, out.width, out.height); return out;
+      sh.free(); out = document.createElement('canvas'); out.width = out.height = Math.round(size); const g = out.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(sh.canvas, 0, 0, out.width, out.height); if (job.asked) { sent.delete(job.name); patience = Math.max(1, patience / 2); } return out;
     } finally { if (later) keep(job); else { if (!out) { sh.cancel(); sh.free(); } spare.set(at, sh); if (spare.size > 1) spare.delete(spare.keys().next().value); } rest(); }
   }
 
