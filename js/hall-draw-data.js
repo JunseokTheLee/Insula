@@ -18,6 +18,7 @@
 //   Drawing          also stays: an admin has looked at it and it stays hidden (hidden is true then as well). flowers: of all time; null for those of others
 //   finish           the same ticket is never kept twice. On an answer that was lost it is asked again here; lost: true when that was in vain, too: ask with the same ticket later on.
 //                    left: true: there is another draft in the database, from another device, and it is still there. reason also 'many' (40 in a day)
+//   What is drawn while dropDraft() or finish() waits for its answer is a sheet of its own, and stays: keepDraft() it as always
 //   Saving, throwing away and finishing have an answer after 15 seconds, if only 'error'. Nothing is lost then: it lies in this browser
 //   hang             reason also 'blocked' | 'hidden' | 'none' (not mine, or it is gone). Hanging one that hangs moves it
 //   exhibit          reason also 'hidden' | 'none'. One that is shown already: ok, with its slot
@@ -313,16 +314,23 @@
   }
   // What is being saved comes first, but is not waited for for ever: if it arrives after all, leftover() sees to it.
   const settled = () => { if (queued) queued.off = true; return Promise.race([saving, pause(PATIENCE / 2)]); };
+  // The draft in the database that came from `base` is gone. n: `changes` when that was asked for. What has been drawn since is another sheet and stays in this
+  // browser; it goes back to no draft any more, unless it has been saved meanwhile and goes back to that one.
+  async function offEasel(by, n, base, left) {
+    const same = changes === n, o = ours(); if (left || !same) own = null; else if (o) o.draft = null;
+    if (same) { sent = null; await forgetDraft(by); return; }
+    if (baseOf(by) !== base) return; sent = null; rootAt(by, null); const m = memory.get(by); if (m) m.dirty = true; await inLine(() => write(by, null, { base: null, dirty: true }));
+  }
   async function dropDraft() {
-    const by = me.id, until = Date.now() + PATIENCE; await settled(); const o = ours(), base = root && root.by === by ? root.base : o && o.draft ? o.draft.at : null, r = await ask('drawing_drop', { p_base: base }, d => ({ left: d.left === true }), { always: true, until });
-    if (!r.ok || by !== me.id) return { ok: false, reason: r.reason }; sent = null; changed++; if (r.left) own = null; else if (ours()) ours().draft = null; await forgetDraft(by); if (r.left) leftover(by).catch(() => {}); return { ok: true, reason: null, ...(r.left && { left: true }) };
+    const by = me.id, n = changes, until = Date.now() + PATIENCE; await settled(); const o = ours(), base = root && root.by === by ? root.base : o && o.draft ? o.draft.at : null, r = await ask('drawing_drop', { p_base: base }, d => ({ left: d.left === true }), { always: true, until });
+    if (!r.ok || by !== me.id) return { ok: false, reason: r.reason }; changed++; await offEasel(by, n, base, r.left); if (r.left) leftover(by).catch(() => {}); return { ok: true, reason: null, ...(r.left && { left: true }) };
   }
   async function finish(text, ticket) {
     const no = (reason, more) => ({ ok: false, drawing: null, reason, ...more }); if (!text) return no('empty'); if (text.length > P.BYTES) return no('big');
-    const by = me.id, until = Date.now() + PATIENCE; await settled(); if (by !== me.id) return no('error');
-    const r = await ask('drawing_finish', { p_ink: text, p_ticket: ticket, p_base: baseOf(by) }, d => ({ drawing: toDrawing(d.drawing), left: d.left === true }), { until });
+    const by = me.id, n = changes, until = Date.now() + PATIENCE; await settled(); if (by !== me.id) return no('error'); const base = baseOf(by);
+    const r = await ask('drawing_finish', { p_ink: text, p_ticket: ticket, p_base: base }, d => ({ drawing: toDrawing(d.drawing), left: d.left === true }), { until });
     if (!r.ok || by !== me.id) return no(r.ok ? 'error' : r.reason, r.lost && { lost: true });
-    sent = null; learn(r.drawing); if (r.left) own = null; else if (ours()) ours().draft = null; await forgetDraft(by);
+    learn(r.drawing); await offEasel(by, n, base, r.left);
     if (r.drawing) { remember(by + '|' + r.drawing.id, text); put('inks', r.drawing.id, { ink: text }, INKS).catch(() => {}); } if (r.left) leftover(by).catch(() => {});
     return { ok: true, drawing: r.drawing, reason: null, ...(r.left && { left: true }) };
   }
