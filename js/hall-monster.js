@@ -113,7 +113,7 @@
       if (b !== landAt) { landAt = b; if (b) land.enter(village() || 'garden'); else land.leave(); }
     }
     function place(fresh) {
-      stand(); if (landAt === 'garden') { land.easels(inIt() && (alive() || closing) ? easels() : null); if (!closing || fresh) land.bow(rain() ? 1 : 0); } if (!village()) return; const up = (here() && (alive() || closing)) || greyHere(); land.easels(up ? easels() : null); if (closing && !fresh) return;        // (colours come or go when it has gone)
+      stand(); if (landAt === 'garden') { land.easels(inIt() && (alive() || closing) && !(h.waterEasels && h.waterEasels()) ? easels() : null); if (!closing || fresh) land.bow(rain() ? 1 : 0); } if (!village()) return; const up = (here() && (alive() || closing)) || greyHere(); land.easels(up ? easels() : null); if (closing && !fresh) return;        // (colours come or go when it has gone)
       land.grey(greyHere() ? 1 : 0, greyHere() ? grey.stains : null); land.bow(bow && bow.village === village() && bow.left > 0 ? 1 : 0);
     }
 
@@ -278,7 +278,8 @@
 
     const safe = f => (...a) => { try { return f(...a); } catch (e) { failed(e); } };        // (the hall goes on, whatever is wrong here)
     return {
-      enter: safe(enter), leave: safe(leave), drop, another, update, wants, offer, tap, ask, start, hint: () => (mode || (inIt() && alive()) ? ui.hint() : null), close: () => ui.close(), menu: () => (h.member() ? ui.menu() : null), greyFruit: zone => !!grey && P.zone(grey.village) === zone, holds: r => !!r && alive() && (event.village ? r.village === event.village : r.id === P.roomOf(0) || r.id === MAIN), get garden() { return !!event && !event.village && (alive() || !!closing); },
+      enter: safe(enter), leave: safe(leave), drop, another, update, wants, offer, tap, ask, start, hint: () => (mode || (inIt() && alive()) ? ui.hint() : null), close: () => ui.close(), menu: () => (h.member() ? ui.menu() : null), greyFruit: zone => !!grey && P.zone(grey.village) === zone, holds: r => !!r && alive() && (event.village ? r.village === event.village : r.id === P.roomOf(0) || r.id === MAIN), // For the water fight (js/hall-water.js): how long it still has the garden, and the hall, and how long until it is down there.
+      get blot() { if (!event || event.village || !alive()) return null; const t = times(event), age = game && mode !== 'wash' ? game.age : event.age + (performance.now() - heard) / 1000; return { left: Math.max(0, t.total - age), lands: Math.max(0, t.gather - age) }; },
       keep: above => (shown && show.near ? { ...show.near, top: above } : null), get on() { return !!mode || ending; }, get first() { return !mode && !closing && !starting && h.known() && fight(); }, get crowd() { return inIt() && alive() && !!game && game.players.length > 1; }, get busy() { return !!mode || (!!(shownAt || landAt) && (!!show.busy || !!land.busy || (inIt() && alive()))); }, get isOpen() { return !!ui.isOpen; },
       get loft() { return mode && !closing ? (spot() === 'hall' ? 0.3 : 0.45) : 0; }, get game() { return game; }, get event() { return event; }, get grey() { return grey; }, show, land, ui, aide, line,
     };

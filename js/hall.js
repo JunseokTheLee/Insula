@@ -444,9 +444,9 @@
     if (H.workshop && H.workshop.on(settings)) workshop = H.workshop.create(h);
     if (H.shops && H.shops.on(settings)) shops = H.shops.create({ ...h, toShop, finish, putUp, pass: () => { if (guide.pass) guide.pass(); }, fruits: n => { if (H.fruits && H.fruits.set) H.fruits.set(n); } });
     if (H.picnic && H.picnicThings && H.picnicPlan.on(settings)) picnic = H.picnic.create(h);
-    if (H.water && H.water.on(settings)) water = H.water.create({ ...h, colorsOf: work => colorsOf(world.picture(work)), putAway, folkBack: crowds, showWork: work => viewWork(work, [work]), keysOn: () => jump.byKeys, toArt: walkToArt, closeAll,
+    if (H.water && H.water.on(settings)) water = H.water.create({ ...h, paletteOf: colorsOf, blot: () => monster.blot || null, colorsOf: work => colorsOf(world.picture(work)), putAway, folkBack: crowds, showWork: work => viewWork(work, [work]), keysOn: () => jump.byKeys, toArt: walkToArt, closeAll,
       quiet: () => !guide.on && !quiet.length && !eating && !moving && !arranging() && !garden.pouring && !dance.on && !(greet && greet.busy) && !life.waiting && $('hallAsk').hidden && !document.querySelector('.modal-overlay.open') });
-    if (lots && H.monster && H.monster.on(settings)) monster = H.monster.create({ ...h, colorsOf, putAway, folkBack: crowds, showWork: work => viewWork(work, [work]), keysOn: () => jump.byKeys, closeAll, gazing, toArt: walkToArt, hallPlan: () => H.world.plan(byId.get('main'), rooms, settings), come: params.has('monster'), toVillage: id => { if (anyOpen()) closeAll(); goTo(id, true); }, sign: () => ask('hello'), fruits: n => { if (H.fruits && H.fruits.set) H.fruits.set(n); },
+    if (lots && H.monster && H.monster.on(settings)) monster = H.monster.create({ ...h, colorsOf, waterEasels: () => !!water.easeled, putAway, folkBack: crowds, showWork: work => viewWork(work, [work]), keysOn: () => jump.byKeys, closeAll, gazing, toArt: walkToArt, hallPlan: () => H.world.plan(byId.get('main'), rooms, settings), come: params.has('monster'), toVillage: id => { if (anyOpen()) closeAll(); goTo(id, true); }, sign: () => ask('hello'), fruits: n => { if (H.fruits && H.fruits.set) H.fruits.set(n); },
       known: () => (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), works: () => rooms.filter(r => r.kind === 'main' || r.kind === 'artist').flatMap(r => r.works).filter((w, i, l) => l.findIndex(k => k.id === w.id) === i),
       quiet: () => !guide.on && !quiet.length && !eating && !moving && !atelier.arranging && !myYard.arranging && !water.on && !garden.pouring && !dance.on && !(greet && greet.busy) && !life.waiting && $('hallAsk').hidden && !document.querySelector('.modal-overlay.open') });
     if (H.blots && H.blots.on(settings)) blots = H.blots.create({ ...h, colorsOf: work => colorsOf(world.picture(work)), putAway, keysOn: () => jump.byKeys, fruits: n => { if (H.fruits && H.fruits.set) H.fruits.set(n); },
@@ -819,7 +819,7 @@
     world.onTap = (hit, e) => {
       if (jump.tap(hit, e)) { sound.unlock(); return; }
       if (hit && hit.kind !== 'cat') life.unpick(); else if (hit && hit.cat.mine) knowsMine();
-      if (!moving && ((hit && water.tap(hit)) || monster.tap(hit, e) || blots.tap(hit, e))) { sound.unlock(); return; }
+      if (!moving && (water.tap(hit, e) || monster.tap(hit, e) || blots.tap(hit, e))) { sound.unlock(); return; }
       if (soon && hit && hit.kind === 'post') { whenAll(world.onTap)(hit, e); return; }
       sound.unlock(); if (!hit || moving || (!arranging() && draw.tap(hit)) || myYard.tap(hit) || garden.tap(hit) || atelier.tap(hit) || pads.tap(hit) || village.tap(hit) || lane.tap(hit)) return;
       if (hit.kind === 'folk') { talk.tap(hit.key); return; }
