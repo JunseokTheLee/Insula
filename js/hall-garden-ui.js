@@ -22,6 +22,7 @@
 //        pots      optional { may(), box(), fruit(plant), lift(plant), open() }: lifting a plant of mine into a pot (POTS in js/hall-garden-plan.js)
 //                  box()  { n, max } what is in the box, or null while that is not known · fruit()  how many hang on it now
 //                  lift()  → promise of '' or of words why not; the card is closed by whoever calls · open()  shows the box
+//        shift     optional { may(plant), go(plant) }: moving a plant of mine about in my own yard (js/hall-yard.js)
 //        onPotDown()   the potted plant in my hand is to go back into the box
 //        mount, onWear, sound: optional (without onWear there is no such button)
 //   ui.can({ have, need, full, where, on, colors } | null)     where: 'hall' | 'garden'. on: the can is in my hand,
@@ -158,7 +159,7 @@
   }
 
   // ================= on the screen =================
-  function create({ root, mount = null, onCan, onFind, onMap = null, onWork, onWear = null, onFruit = null, feed = null, pots = null, onPotDown = null, onVisit = null, picture, sound = null }) {
+  function create({ root, mount = null, onCan, onFind, onMap = null, onWork, onWear = null, onFruit = null, feed = null, pots = null, shift = null, onPotDown = null, onVisit = null, picture, sound = null }) {
     const pop = () => { if (sound) sound.play('pop'); };
     const before = root.querySelector('.hall-ask') || root.querySelector('.hall-panels'), put = el => (before && before.parentNode === root ? before.before(el) : root.append(el));
 
@@ -296,6 +297,7 @@
       const care = tended ? tend(p, bare, bare && !!fruit) : null; if (care) body.append(care);
       if (onWear && p.mine && grown(p) && /^(flower|bush)$/.test(sizeOf(p))) body.append(wear(p, isWorn(p, worn), works == null && !failed && worn === undefined));
       if (visit && onVisit && !p.mine) { const b = button({ cls: 'h-btn butter hallg-wear', icon: 'home', text: tr('atelierGo') }, () => { pop(); onVisit(p); }); b.dataset.key = 'visit'; body.append(b); }
+      if (shift && p.mine && shift.may(p)) body.append(elsewhere(p));
       if (pots && p.mine && pots.may()) body.append(lift(p));
       if (p.count > 0) body.append(make('p', 'hallg-many', words.works(p)));
       body.append(...list(p, works, failed));
@@ -316,6 +318,11 @@
       if (full) { const b = button({ cls: 'h-btn small', text: tr('gardenFruitFeed') }, () => { if (performance.now() - cameAt < 450) return; pop(); feed.go(p); }); b.dataset.key = 'tend'; row.append(b); }
       if (list.length) { const bed = make('div', 'hallg-posies'); bed.setAttribute('role', 'img'); bed.setAttribute('aria-label', tr(list.length === 1 ? 'gardenTendPosiesOne' : 'gardenTendPosies', { n: list.length })); list.forEach((t, i) => bed.append(posy(t, i))); box.append(bed); }
       return box;
+    }
+    // To another place in my own garden. It costs nothing and nothing about the plant changes, so it is not asked twice.
+    function elsewhere(p) {
+      const box = make('div', 'hallg-lift'), words = make('div'), row = make('div', 'hallg-liftrow'), b = button({ cls: 'h-btn small mint', text: tr('gardenShiftGo') }, () => { if (performance.now() - cameAt < 450) return; pop(); shift.go(p); });
+      b.dataset.key = 'shift'; row.append(b); words.append(make('strong', '', tr('gardenShift')), make('p', '', tr('gardenShiftText'))); box.append(icon('sprout'), words, row); return box;
     }
     // Into a pot with it. Asked once more in the same place: what becomes of the spot, and of fruit that still hangs there.
     function lift(p) {

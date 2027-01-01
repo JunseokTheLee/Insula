@@ -199,7 +199,7 @@
     const map = { open: show, close, me: where, get isOpen() { return !!open; }, onClose: null };
     let shown = GARDEN; const px = q => ({ x: wide / 2 + q.x * scale, y: tall / 2 + (q.z - shown.middle) * scale }), here = n => open.plants.filter(p => p.zone === n);
     // The cat I am making friends with (js/hall-cat-life.js) is among the stickers, where it is just now. onCat: to it.
-    const friends = n => (onCat && H.catBody && H.catBody.picture ? open.cats || [] : []).filter(c => c.zone === n).map(c => ({ id: `cat-${c.kind}`, cat: c.kind, zone: n, x: c.x, z: c.z })), spot = p => (p.cat ? p : P.plot(p.plot));
+    const friends = n => (onCat && H.catBody && H.catBody.picture ? open.cats || [] : []).filter(c => c.zone === n).map(c => ({ id: `cat-${c.kind}`, cat: c.kind, zone: n, x: c.x, z: c.z })), spot = p => (p.cat ? p : (P.at ? P.at(p) : P.plot(p.plot)));
     const called = p => (p.cat ? H.catPlan.say(H.catPlan.kind(p.cat)) : words.title(p)), what2 = p => (p.cat ? tr('catLifeOnMap') : about(p)), pic = p => (p.cat ? H.catBody.picture(p.cat, 96) : sticker(p));
     const zones = () => [...Array.from({ length: open.zones }, (_, i) => i + 1), ...Array.from({ length: open.villages }, (_, i) => V.zone(i + 1))];
     // Who lives in a village: asked for when its map is looked at for the first time.
@@ -214,7 +214,7 @@
       const held = field.contains(document.activeElement) ? document.activeElement.dataset.id : null;
       if (harvest) { harvest.hidden = zone !== open.zone || !here(zone).some(ripe); el.classList.toggle('ripe', !harvest.hidden); }
       root.style.setProperty('--tall', `${root.clientHeight}px`); const vw = view.clientWidth, vh = view.clientHeight; if (!vw || !vh) return;
-      const mine = here(zone).sort((a, b) => P.plot(a.plot).z - P.plot(b.plot).z || P.plot(a.plot).x - P.plot(b.plot).x), all = [...mine, ...friends(zone)], v = villageNo(zone), site = v ? V.site : P, gates = v ? { next: true, back: v < open.villages } : { next: zone < open.zones, back: zone > 1 || open.villages > 0 }, plan = v ? null : H.gardenLand.plan({ id: P.roomId(zone) }, [], settings);
+      const mine = here(zone).sort((a, b) => spot(a).z - spot(b).z || spot(a).x - spot(b).x), all = [...mine, ...friends(zone)], v = villageNo(zone), site = v ? V.site : P, gates = v ? { next: true, back: v < open.villages } : { next: zone < open.zones, back: zone > 1 || open.villages > 0 }, plan = v ? null : H.gardenLand.plan({ id: P.roomId(zone) }, [], settings);
       const home = v ? (lots(zone).find(l => l.state === 'mine') || (open.home && open.home.village === v ? open.home : { lot: 0 })).lot : 0, oak = zone === 1 && P.LANE && H.atelierRoom && (settings.atelierEnabled === true || H.mockAtelier) ? P.LANE.mine : null, word = n => (v || villageNo(n) ? titleOf(n) : tr('gardenMapZone', { n }));
       shown = v ? TOWN : GARDEN; const edge = site.W / 2 - 2.1, signs = [...(gates.next ? [[word(v ? (v > 1 ? zone - 1 : 1) : zone + 1), edge, site.GATES.next.z]] : []), ...(gates.back ? [[word(v ? zone + 1 : zone > 1 ? zone - 1 : V.zone(1)), -edge, site.GATES.back.z]] : [])];
       title.textContent = v ? tr('lotMap') : tr('gardenMap'); if (v) meet(zone);

@@ -332,7 +332,7 @@
   function grown(plants, gap = 6, standing = []) {
     const out = { blocks: [], trees: [], benches: [], signs: [] }, taken = standing.slice(), had = new Set();
     for (const plant of (plants || []).slice().sort((a, b) => a.plot - b.plot)) {
-      const q = G.plot(plant.plot); if (!q || had.has(q.n)) continue; had.add(q.n);
+      const q = G.at ? G.at(plant) : G.plot(plant.plot); if (!q || had.has(q.n)) continue; had.add(q.n);
       const room = G.ROOM[q.size], k = plant.max > 1 ? clamp((plant.stage - 1) / (plant.max - 1), 0, 1) : 1;
       if (!room.block || !(k >= 0.5)) continue;
       const r = ((q.lot && SMALL[q.size]) || room.block) * (0.4 + 0.6 * k); out.blocks.push({ x: q.x, z: q.z, r });
@@ -942,11 +942,12 @@
       }), site.PLOTS.length * 3);
       soil.renderOrder = 1; star.renderOrder = 3; for (const o of [soil, star]) { own(o); o.frustumCulled = false; o.visible = false; o.userData.unseen = true; root.add(o); } marks = { soil, star };
     }
-    function showPlots(yes, { taken = null, flowerOnly = false, lot = 0 } = {}) {
+    // spots: where they are in that lot's yard (js/hall-village-plan.js, A SPOT CAN BE MOVED); else where they always were.
+    function showPlots(yes, { taken = null, flowerOnly = false, lot = 0, spots = null } = {}) {
       shown = !!yes; if (!shown) return; if (!marks) mark();
       const has = taken instanceof Set ? taken : new Set(taken || []); let n = 0, m = 0;
-      for (const q of site.PLOTS) {
-        if (has.has(q.n) || (site.village && q.lot !== lot) || (flowerOnly && q.size !== 'flower')) continue; const s = SPOT[q.size], few = q.size === 'flower', w = few ? 0.24 : 0.34;
+      for (const q0 of site.PLOTS) {
+        const q = spots && q0.lot === lot ? H.village.placed(q0.n, spots) : q0; if (has.has(q.n) || (site.village && q.lot !== lot) || (flowerOnly && q.size !== 'flower')) continue; const s = SPOT[q.size], few = q.size === 'flower', w = few ? 0.24 : 0.34;
         M.compose(P.set(q.x, 0.02 + (q.n % 5) * 0.0012, q.z), Q.setFromEuler(E.set(-PI / 2, 0, q.n)), S.set(s, s, 1)); marks.soil.setMatrixAt(n++, M);
         for (let i = 0; i < (few ? 1 : 3); i++) { const t = q.n + i * 2.1, k = s * (few ? 0.18 : 0.36); M.makeScale(w, w, w); M.setPosition(q.x + Math.cos(t) * k, 0.27 + (i % 2) * 0.2, q.z + Math.sin(t) * k); marks.star.setMatrixAt(m++, M); }
       }

@@ -59,6 +59,7 @@
     bush: { ...SIZES.bush, at: 0.580, head: 0.064, tall: 0.170, edge: 0.645, pebble: 0.040, many: 25, post: 0.560, high: 0.50, big: 1.15, over: 0.95, wide: 0.52 },
     tree: { ...SIZES.tree, at: 0.440, head: 0.064, tall: 0.175, edge: 0.535, pebble: 0.042, many: 20, post: 0.445, high: 0.46, big: 1.1, over: 1.40, wide: 0.80 },
   };
+  const standing = plant => (PLAN.at ? PLAN.at(plant) : PLAN.plot(plant.plot));       // (the same place: the same object)
   const sizeOf = q => (q.lot && YARD[q.size]) || SIZES[q.size];
   const FINE = 5, PLAIN = 10;               // m from the camera: every triangle; stems and all but simpler; beyond that dabs of colour
   const MOST = 10000;                       // triangles of flowers, pebbles, houses and birds: where more are close together, details end nearer by
@@ -220,10 +221,10 @@
     }
 
     // ---------- what is told ----------
-    const clean = p => ({ id: p.id, plot: p.plot, kind: p.kind, seed: Number(p.seed) | 0, stage: Number(p.stage) || 0, max: Number(p.max) || 0, colors: Array.isArray(p.colors) ? p.colors : [], tended: Math.max(0, Math.floor(Number(p.tended) || 0)), posies: Array.isArray(p.posies) ? p.posies.slice(0, POSIES) : [] });
+    const clean = p => ({ id: p.id, plot: p.plot, at: p.at, kind: p.kind, seed: Number(p.seed) | 0, stage: Number(p.stage) || 0, max: Number(p.max) || 0, colors: Array.isArray(p.colors) ? p.colors : [], tended: Math.max(0, Math.floor(Number(p.tended) || 0)), posies: Array.isArray(p.posies) ? p.posies.slice(0, POSIES) : [] });
     // at once: it was like that before I came. Otherwise one sees it come.
     function tell(one, atOnce) {
-      const plant = clean(one), q = PLAN.plot(plant.plot), care = Math.min(ALL, careOf(plant)); if (!q || !SPRIGS[q.size] || !(care > 0)) return; let rec = recs.get(plant.id);
+      const plant = clean(one), q = standing(plant), care = Math.min(ALL, careOf(plant)); if (!q || !SPRIGS[q.size] || !(care > 0)) return; let rec = recs.get(plant.id);
       if (rec && rec.q !== q) { recs.delete(plant.id); rec = null; }
       if (!rec) { rec = { id: plant.id, plant, q, care, from: atOnce ? care : 0, t: atOnce ? null : 0, sown: null, many: 0 }; recs.set(plant.id, rec); queue.push(rec); crawling = true; return; }
       const text = plant.posies.join(), more = care > rec.care; if (care < rec.care || (!more && text === rec.plant.posies.join())) return;      // it only ever becomes more
@@ -463,13 +464,13 @@
     }
 
     // ---------- one ring ----------
-    const clean = p => ({ id: p.id, plot: p.plot, seed: Number(p.seed) | 0, tended: Math.max(0, Math.floor(Number(p.tended) || 0)), posies: Array.isArray(p.posies) ? p.posies.slice(0, POSIES) : [] });
-    const sign = p => p.plot + '|' + p.seed + '|' + p.tended + '|' + p.posies.join();
+    const clean = p => ({ id: p.id, plot: p.plot, at: p.at, seed: Number(p.seed) | 0, tended: Math.max(0, Math.floor(Number(p.tended) || 0)), posies: Array.isArray(p.posies) ? p.posies.slice(0, POSIES) : [] });
+    const sign = p => p.plot + (p.at ? '@' + p.at : '') + '|' + p.seed + '|' + p.tended + '|' + p.posies.join();
     const has = one => !!one && one.id != null && one.tended > 0 && !!PLAN.plot(one.plot) && !!SIZES[PLAN.plot(one.plot).size];
     function put(plant) {
       let rec = recs.get(plant.id);
       if (!rec) { if (!spare.length) widen(room + 1 + waiting.size); rec = { id: plant.id, slot: spare.pop(), opens: null, shower: null, level: -1, grown: null, told: 0 }; recs.set(plant.id, rec); }
-      rec.q = PLAN.plot(plant.plot); return make(rec, plant);
+      rec.q = standing(plant); return make(rec, plant);
     }
     function make(rec, plant) {
       const { b, heads, seat } = shapes(plant, rec.q); Object.assign(rec, { plant, sign: sign(plant), b, heads, seat, opens: null }); if (seat) rec.pose = { yaw: seat.yaw, head: 0, hop: 0 }; return rec;

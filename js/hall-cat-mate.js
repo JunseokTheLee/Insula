@@ -135,7 +135,7 @@
     const clear = (a, b) => { const n = Math.ceil(dist(a, b) / 0.16); for (let i = 1; i <= n; i++) if (!isFree(lerp(a.x, b.x, i / n), lerp(a.z, b.z, i / n), R - 0.03)) return false; return true; };
     function flowers() {
       softs = []; const g = h.garden(), G = H.gardenPlan; if (!room || room.kind !== 'garden' || !g || !G) return;
-      for (const p of g.plants || []) { const q = G.plot(p.plot); if (q) softs.push({ x: q.x, z: q.z, r: q.size === 'flower' ? 0.14 : 0.2 }); }
+      for (const p of g.plants || []) { const q = (G.at ? G.at(p) : G.plot(p.plot)); if (q) softs.push({ x: q.x, z: q.z, r: q.size === 'flower' ? 0.14 : 0.2 }); }
     }
     const eye = new THREE.Vector3();
     function hidden(q) { eye.set(q.x, 0.2, q.z).project(world.camera); return eye.z > 1 || Math.abs(eye.x) > 1.12 || Math.abs(eye.y) > 1.15; }
@@ -321,7 +321,7 @@
     const covered = (q, o) => { if (o !== me) return false; const cam = world.camera.position, f = forward(heading(cam.x, cam.z, o.x, o.z)), x = q.x - o.x, z = q.z - o.z; return x * f.x + z * f.z > 0.1 && Math.abs(z * f.x - x * f.z) < wide(q, o) * 0.85; };
     // The trees that give shade by now, and what is in bloom: { x, z, r }, r as thick as one walks round it.
     const grows = p => (p.max > 1 ? (p.stage - 1) / (p.max - 1) : 1) >= 0.5;
-    function growing(...sizes) { const g = h.garden(), G = H.gardenPlan; if (!room || room.kind !== 'garden' || !g || !G) return []; return (g.plants || []).filter(grows).map(p => G.plot(p.plot)).filter(q => q && sizes.includes(q.size)).map(q => ({ x: q.x, z: q.z, lot: !!q.lot, r: G.ROOM[q.size].block || 0.14 })); }
+    function growing(...sizes) { const g = h.garden(), G = H.gardenPlan; if (!room || room.kind !== 'garden' || !g || !G) return []; return (g.plants || []).filter(grows).map(p => (G.at ? G.at(p) : G.plot(p.plot))).filter(q => q && sizes.includes(q.size)).map(q => ({ x: q.x, z: q.z, lot: !!q.lot, r: G.ROOM[q.size].block || 0.14 })); }
     const beds = () => { const G = H.gardenPlan; return !room || room.kind !== 'garden' || !G || (h.garden() && h.garden().zone > 100) ? [] : (G.BEDS || []).map(b => ({ x: b.x, z: b.z, bed: true, r: G.BED.rx })); };
     // Beside one of these, on the side it comes from; most: how far from me.
     function besideOne(m, o, list, gap, most) {

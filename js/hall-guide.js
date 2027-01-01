@@ -169,7 +169,7 @@
     const before = a => !!a && me.art === a && !me.walking && !me.path;       // I stand in front of it
     const camYaw = () => { const c = world.camera.position; return heading(c.x, c.z, me.x, me.z); };
     const sews = () => settings.hallPatternEnabled !== false && !!H.patches;
-    const plantAt = p => { const q = P.plot(p.plot), size = P.KINDS[p.kind] ? P.KINDS[p.kind].size : 'small', tall = { small: 0.3, large: 0.45, bush: 0.6, tree: 1.2, big: 1.5 }[size] || 0.3; return { x: q.x, z: q.z, y: Math.max(0.15, tall * Math.min(1, p.stage / p.max)) }; };
+    const plantAt = p => { const q = (P.at ? P.at(p) : P.plot(p.plot)), size = P.KINDS[p.kind] ? P.KINDS[p.kind].size : 'small', tall = { small: 0.3, large: 0.45, bush: 0.6, tree: 1.2, big: 1.5 }[size] || 0.3; return { x: q.x, z: q.z, y: Math.max(0.15, tall * Math.min(1, p.stage / p.max)) }; };
 
     // Something else that answers to a tap stands before it, or beside it.
     function hidden(q) {
@@ -232,7 +232,7 @@
         // The nearest: before the camera rather than behind it, and none that a bench, a sign or an easel may hide.
         able() {
           if (garden.isOpen) return true; const all = garden.plants, y = camYaw();
-          if (!s.plant || !all.some(p => p.id === s.plant.id)) s.plant = all.map(p => { const q = P.plot(p.plot); return { p, d: q ? Math.hypot(q.x - me.x, q.z - me.z) + 3 * Math.abs(turnTo(heading(me.x, me.z, q.x, q.z), y)) + (hidden(q) ? 6 : 0) : 1e9 }; }).sort((a, b) => a.d - b.d).map(k => k.p)[0] || null;
+          if (!s.plant || !all.some(p => p.id === s.plant.id)) s.plant = all.map(p => { const q = (P.at ? P.at(p) : P.plot(p.plot)); return { p, d: q ? Math.hypot(q.x - me.x, q.z - me.z) + 3 * Math.abs(turnTo(heading(me.x, me.z, q.x, q.z), y)) + (hidden(q) ? 6 : 0) : 1e9 }; }).sort((a, b) => a.d - b.d).map(k => k.p)[0] || null;
           return !!s.plant;
         },
         watch() { if (garden.isOpen) s.opened = true; }, at: () => s.plant && inSight(plantAt(s.plant)), far: () => s.plant && plantAt(s.plant),

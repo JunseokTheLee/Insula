@@ -58,6 +58,7 @@
 //                      &yard=mine only mine is decorated, eight things; &yard=full all of them, with as much as fits (twelve at most); &noyard as before 0099.
 //                      The way into them (updates/0116_yard_gate.sql): some have chosen one, I have not; &gate=none, arch, wood, jeongnang, hareubang or
 //                      lamps: this one before every house, mine too, and I have it; &gate=all: each house another; &gate=0: nobody has chosen; &nogate as before 0116
+//                      &respot what grows in every yard has been moved about (updates/0148_yard_replant.sql), &respot=mine only in mine; &noreplant as before 0148.
 //                      Whoever has chosen a lot in another tab (&nolot) is seen here with their yard.
 //                      Hall.mockYard(2): whoever lives on lot 2 changes theirs; then Hall.mockAct('bot-0', { type: 'yard', lot: 2 }) says so
 //   ?mock&garden&village=full&room=village    what its members have given to the village (js/hall-commons-plan.js, the rules of
@@ -909,8 +910,10 @@
     const json = p => {
       if (!p) return null;
       const who = isMine(p) ? { id: me0(), username: '나', name_en: 'Me' } : typeof p.owner === 'number' ? { id: `mock-person-${p.owner}`, username: PEOPLE[p.owner][0], name_en: PEOPLE[p.owner][1] } : p.zone > 100 && !(String(p.owner).startsWith('bot-') && mayGo(p.owner)) ? { id: null, username: null, name_en: null } : String(p.owner).startsWith('bot-') ? (({ avatar, ...o }) => o)(person(p.owner)) : { id: String(p.owner), username: '옆 탭의 나', name_en: 'Me next door' };
-      return { id: p.id, zone: p.zone, plot: p.plot, kind: p.kind, stage: p.stage, max: p.max, colors: [...p.colors], seed: p.seed, mine: isMine(p), owner: who, count: new Set(works.get(p.id)).size, ...(p.tended && { tended: p.tended, posies: [...p.posies] }) };
+      return { id: p.id, zone: p.zone, plot: p.plot, ...bedOf(p), kind: p.kind, stage: p.stage, max: p.max, colors: [...p.colors], seed: p.seed, mine: isMine(p), owner: who, count: new Set(works.get(p.id)).size, ...(p.tended && { tended: p.tended, posies: [...p.posies] }) };
     };
+    // Where its spot has been moved to in its yard. (A plant stands on its owner's lot, so the lot says whose yard it is.)
+    function bedOf(p) { if (!(p.zone > 100) || !H.mockBed) return null; const o = homes.get(lotAt(V.of(p.zone), P.plot(p.plot).lot)), at = o && H.mockBed(o === me0() ? 'me' : o, (p.plot - V.PLOT0 - 1) % V.EACH); return at && { at }; }
     const byId = id => plants.find(p => p.id === id);
     // By colour, swayed by luck; the first plant is a small flower.
     function kindFor(sizes, colors) {
@@ -936,7 +939,7 @@
       garden_plant: ({ p_id: id }) => json(byId(id)),
       garden_card: ({ p_plant: id }) => { const p = byId(id); return p ? { ok: true, plant: json(p), works: [...new Set([...works.get(id)].reverse().map(w => (w >= FAKE ? real[w % real.length] : w)))].filter(Boolean), reason: null } : { ok: false, plant: null, works: [], reason: 'none' }; },
       garden_me: () => { member(); return { ...state(), ok: true, flower }; },
-      garden_mine: () => { member(); return plants.filter(p => isMine(p) && p.zone).sort((a, b) => b.id - a.id).map(({ id, zone, plot, kind, stage, max }) => ({ id, zone, plot, kind, stage, max })); },
+      garden_mine: () => { member(); return plants.filter(p => isMine(p) && p.zone).sort((a, b) => b.id - a.id).map(p => ({ id: p.id, zone: p.zone, plot: p.plot, kind: p.kind, stage: p.stage, max: p.max, ...bedOf(p) })); },
       garden_collect: ({ p_work: w, p_colors: colors }) => {
         member();
         if (paint.works.includes(w)) return refuse('already');

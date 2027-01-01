@@ -92,9 +92,11 @@
     return {
       id, zone, plot, kind: d.kind, stage: Math.min(max, whole(d.stage, 1, 50, 1)), max, colors: hexes(d.colors, 14), seed: whole(d.seed, -2147483648, 4294967295, 0) >>> 0,
       mine: d.mine === true, owner: { id: whose, name: name ? String(name).slice(0, 60) : null }, count: whole(d.count, 0, 1e6, 0),
-      tended: whole(d.tended, 0, 1e6, 0), posies: posiesOf(d.posies),
+      tended: whole(d.tended, 0, 1e6, 0), posies: posiesOf(d.posies), ...placeOf(d),
     };
   }
+  // Where its spot is in a yard whose owner has moved it (js/hall-village-plan.js, A SPOT CAN BE MOVED).
+  const placeOf = d => (d.zone > 100 && Array.isArray(d.at) && d.at.length === 2 && d.at.every(Number.isFinite) && H.village && H.village.placedAt ? { at: [d.at[0], d.at[1]] } : null);
   // One that makes no sense must not move the others out of their places.
   const posiesOf = list => (Array.isArray(list) ? list : []).slice(0, 12).map(t => (typeof t === 'string' && /^[0-9a-f]{6}\.[0-9a-f]{6}$/i.test(t) ? t.toLowerCase() : 'f6c6d4.f2c14e'));
   // Lots. Somebody without a name, or whom I have blocked: a closed door like any other, whatever the database says.
@@ -336,10 +338,16 @@
       if (z.asked && anew) await z.asked;            // that answer may be older than what I want to see
       if (!z.asked && (anew || !z.value || Date.now() - z.at > ZONE_FOR)) z.asked = readZone(n, z).then(() => { z.asked = null; });
       if (z.asked) await z.asked;
-      return z.value ? { ...z.value, plants: [...z.value.plants], ...(z.value.lots && { lots: z.value.lots.map(l => withYard(l, z)) }), ...(z.value.gifts && { gifts: H.commonsData.since(z.value.village, z.began) || z.value.gifts.map(g => ({ ...g })) }) } : none;       // (an older answer, if there is no new one)
+      const lots = z.value && z.value.lots ? z.value.lots.map(l => withYard(l, z)) : null;
+      return z.value ? { ...z.value, plants: lots ? z.value.plants.map(p => stands(p, lots)) : [...z.value.plants], ...(lots && { lots }), ...(z.value.gifts && { gifts: H.commonsData.since(z.value.village, z.began) || z.value.gifts.map(g => ({ ...g })) }) } : none;       // (an older answer, if there is no new one)
     } catch (e) { console.error('garden zone error:', e); return none; }
   }
-  const withYard = (l, z) => { const own = l.state === 'mine' && H.yardData && H.yardData.since ? H.yardData.since({ village: z.value.village, lot: l.lot }, z.began) : undefined; return own !== undefined ? { ...l, yard: own } : l.yard ? { ...l, yard: { things: l.yard.things.map(t => ({ ...t })), house: { ...l.yard.house }, size: l.yard.size || 0 } } : { ...l }; };
+  const withYard = (l, z) => { const own = l.state === 'mine' && H.yardData && H.yardData.since ? H.yardData.since({ village: z.value.village, lot: l.lot }, z.began) : undefined; return own !== undefined ? { ...l, yard: own } : l.yard ? { ...l, yard: { things: l.yard.things.map(t => ({ ...t })), house: { ...l.yard.house }, size: l.yard.size || 0, spots: l.yard.spots || null } } : { ...l }; };
+  // Every plant is where its yard says, and so is the same on every screen that shows this yard: also when I have moved it after that plant was last heard of.
+  function stands(p, lots) {
+    const V = H.village, l = V && V.placedAt && p.plot > 100 ? lots[V.lotOf(p.plot) - 1] : null; if (!l || !l.yard) return p;
+    const s = l.yard.spots, at = s ? s[(p.plot - V.PLOT0 - 1) % V.EACH] : null; if (!at && !p.at) return p; const { at: _, ...rest } = p; return at ? { ...rest, at } : rest;
+  }
   async function readZone(n, z) {
     const began = Date.now(), v = inVillage(n), by = me.id, turn = moves, { data } = await (v ? ask('village', { p_village: v }) : ask('garden_zone', { p_zone: n })); if (!data) return;
     if (by === me.id && turn === moves) learn(v ? data : data.village);
@@ -459,7 +467,7 @@
       const s = await options(); if (!me.id || !s || await who() !== 'member') return [];
       const { data } = await ask('garden_mine');
       // (Those in my yard: only while one can go there.)
-      return (Array.isArray(data) ? data : []).map(toPlant).filter(p => p && (p.zone < 100 || hasLots(s))).map(({ id, zone: z, plot, kind, stage, max }) => ({ id, zone: z, plot, kind, stage, max }));
+      return (Array.isArray(data) ? data : []).map(toPlant).filter(p => p && (p.zone < 100 || hasLots(s))).map(({ id, zone: z, plot, kind, stage, max, at }) => ({ id, zone: z, plot, kind, stage, max, ...(at && { at }) }));
     } catch (e) { console.error('garden mine error:', e); return []; }
   }
   async function wear(plantId) {
