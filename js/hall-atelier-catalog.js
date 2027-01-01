@@ -201,10 +201,10 @@
 
     // ---- end of more1 ----
     // ---- hanok, library, cabin (js/hall-atelier-more2.js) ----
-    ['hanok_boryo', 'floor', 'seat', 64, '보료와 안석', 'Silk floor seat', 1.78, 0.92, 0.82, { theme: 'hanok', seats: 2, say: ['한옥 방에 깔고 앉던 두툼한 요가 보료, 등을 기대는 것이 안석이에요', 'A thick silk mattress to sit on in a Korean room, with a cushion to lean against'] }],
+    ['hanok_boryo', 'floor', 'seat', 64, '보료와 안석', 'Silk floor seat', 1.78, 0.92, 0.82, { theme: 'hanok', seats: 2, lie: [-0.1, 0.43, 0.13, 1.5708], say: ['한옥 방에 깔고 앉던 두툼한 요가 보료, 등을 기대는 것이 안석이에요', 'A thick silk mattress to sit on in a Korean room, with a cushion to lean against'] }],
     ['hanok_celadon', 'floor', 'seat', 24, '청자 걸상', 'Celadon stool', 0.42, 0.42, 0.44, { theme: 'hanok', seats: 1, out: true, say: ['고려에는 북 모양으로 구워 만든 청자 걸상이 있었어요', 'In the time of Goryeo there were stools of celadon, shaped like a drum'] }],
     ['hanok_soban', 'floor', 'table', 22, '다과 소반', 'Little tray table', 0.64, 0.64, 0.43, { theme: 'hanok', out: true, say: ['음식을 차려 들고 나르던 작은 상이에요', 'A small table on which food was carried in and served'] }],
-    ['hanok_pyeongsang', 'floor', 'bed', 68, '대나무 평상', 'Summer day bed', 1.9, 1.07, 0.66, { theme: 'hanok', seats: 2, out: true, cat: [-0.1, 0.42, 0.1], say: ['걸터앉거나 누워 쉬던 평상이에요. 둥근 것은 더운 밤에 안고 자던 죽부인이에요', 'For sitting and lying on in summer. The round basket of bamboo was hugged on hot nights to keep cool'] }],
+    ['hanok_pyeongsang', 'floor', 'bed', 68, '대나무 평상', 'Summer day bed', 1.9, 1.07, 0.66, { theme: 'hanok', seats: 2, lie: [-0.11, 0.42, 0.13, 1.5708], out: true, cat: [-0.1, 0.42, 0.1], say: ['걸터앉거나 누워 쉬던 평상이에요. 둥근 것은 더운 밤에 안고 자던 죽부인이에요', 'For sitting and lying on in summer. The round basket of bamboo was hugged on hot nights to keep cool'] }],
     ['hanok_mungap', 'floor', 'shelf', 42, '문갑', 'Low document chest', 1.34, 0.36, 0.48, { theme: 'hanok', top: 0.48, say: ['문서와 문방구를 넣어 두던 낮고 긴 가구예요', 'A long low chest for papers and things to write with'] }],
     ['hanok_lantern', 'floor', 'light', 34, '청사초롱', 'Red and blue silk lantern', 0.54, 0.38, 1.56, { theme: 'hanok', out: true, say: ['붉은 천과 푸른 천을 이어 만든 등이에요. 혼례 때 길을 밝혔어요', 'A lantern of red and blue silk. It lit the way at weddings'] }],
     ['hanok_window', 'wall', 'light', 32, '불 켜진 한지 창', 'Paper window, lit', 1.02, 0.08, 1.06, { theme: 'hanok' }],
@@ -228,7 +228,7 @@
     ['library_nook', 'floor', 'seat', 92, '책장 속 소파', 'Sofa in a bookcase', 1.9, 0.76, 1.86, { theme: 'library', seats: 2 }],
     ['library_chair', 'floor', 'seat', 42, '책 읽는 안락의자', 'Reading armchair', 1.03, 0.8, 1.16, { theme: 'library', seats: 1 }],
     ['library_table', 'floor', 'table', 30, '책 기둥 탁자', 'Table on a pile of books', 0.9, 0.9, 0.68, { theme: 'library', top: 0.68 }],
-    ['library_bed', 'floor', 'bed', 90, '펼친 책 침대', 'Open book bed', 1.5, 2.09, 0.9, { theme: 'library', seats: 1 }],
+    ['library_bed', 'floor', 'bed', 90, '펼친 책 침대', 'Open book bed', 1.5, 2.09, 0.9, { theme: 'library', seats: 1, lie: [-0.33, 0.45, -0.2, 0] }],
     ['library_ladder', 'floor', 'shelf', 88, '사다리 책장', 'Bookcase with a ladder', 1.72, 0.78, 2.18, { theme: 'library' }],
     ['library_lamp', 'floor', 'light', 18, '초록 갓 책상등', 'Green reading lamp', 0.42, 0.3, 0.44, { theme: 'library', small: true }],
     ['library_glass', 'floor', 'light', 44, '스테인드글라스 등', 'Stained glass lamp', 0.6, 0.6, 1.56, { theme: 'library' }],
@@ -252,7 +252,7 @@
     ['cabin_sofa', 'floor', 'seat', 66, '담요 덮은 통나무 소파', 'Log sofa with a blanket', 1.81, 0.92, 0.94, { theme: 'cabin', seats: 2 }],
     ['cabin_chair', 'floor', 'seat', 36, '나무통 양털 의자', 'Hollow log armchair', 0.84, 0.8, 0.95, { theme: 'cabin', seats: 1, out: true }],
     ['cabin_table', 'floor', 'table', 28, '코코아 탁자', 'Cocoa table', 0.86, 0.74, 0.64, { theme: 'cabin', out: true }],
-    ['cabin_bed', 'floor', 'bed', 88, '통나무 침대', 'Log bed', 1.5, 2.05, 1.16, { theme: 'cabin', seats: 1 }],
+    ['cabin_bed', 'floor', 'bed', 88, '통나무 침대', 'Log bed', 1.5, 2.05, 1.16, { theme: 'cabin', seats: 1, lie: [0.3, 0.44, -0.17, 0] }],
     ['cabin_wood', 'floor', 'shelf', 30, '둥근 장작 선반', 'Ring of firewood', 1.02, 0.38, 1.05, { theme: 'cabin', out: true }],
     ['cabin_stove', 'floor', 'light', 72, '무쇠 난로', 'Iron stove', 0.8, 0.7, 1.93, { theme: 'cabin' }],
     ['cabin_lantern', 'floor', 'light', 15, '산장 손등', 'Storm lantern', 0.24, 0.22, 0.44, { theme: 'cabin', small: true, out: true }],
