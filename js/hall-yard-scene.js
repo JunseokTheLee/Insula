@@ -11,7 +11,7 @@
 //                               where they stood, its rotation.y is theirs. scene.hold(null): it is gone, and they are back
 //   scene.thingAt(o, v) -> { yard, index, thing, t } | null      what a ray meets first. Not what has just given way
 //   scene.onReady = i => {}     yard i stands there now: where the seats of its things are is known from now on (yardPlace.know)
-//   scene.first = i | -1        that yard is drawn as finely as can be: it is looked at
+//   scene.first = i | -1        that yard is drawn as finely as can be: it is looked at (only what is furthest back in it is plainer, and only where the limit would be passed)
 //   scene.lamps() -> [lamp]      the lights in what stands there now, in the room (Hall.yardLamps, js/hall-sky-lamps.js), and in what is in
 //                               the hand. The same array until something has changed
 //   scene.update(eye, me, dt)   me: { x, z } or null · scene.busy · scene.dispose()
@@ -24,7 +24,8 @@
 // (Hall.commons.GROUPS). Their things say themselves where they are: { key, spot, x, z, yaw }, yaw an angle, and none stands on another.
 //
 // ONE MESH FOR A YARD, and one for all the shadows: thirteen draw calls at the most. A model has up to 2,500 triangles, 120 of
-// them more than the rest of the village together. So each is there in three makings, fine, the plain one the models have for this, and coarse (coarser(), below),
+// them more than the rest of the village together. So each is there in four makings, fine, the plain one the models have for this, and two coarse ones (coarser(), below; the last for
+// ten large yards with twenty-six things in each),
 // and each thing shows the one that is enough for how far away it is; there is a limit for all of them together (MOST),
 // and where it would be passed the finer ones begin nearer by. From one to the next they go in dots, both in the same draw call:
 // what is drawn is a matter of which triangles are listed. Nothing here is lit while drawing: the light is in the colours.
@@ -51,13 +52,14 @@
 
   // ==================== the makings of a thing ====================
   // { pos, nor, col, look, index }: look 0 lit, 1 gives light itself, 2 glass.
-  const shapes = new Map(), CELL = [0.085, 0.17], TINY = 0.55;
+  const shapes = new Map(), CELL = [0.085, 0.17, 0.35], TINY = 0.55;
   function* shapeOf(THREE, key) {
     if (shapes.has(key)) return shapes.get(key);
     const make = far => { try { return H.atelierThings.build(THREE, key, { far }); } catch (e) { console.error('hall yard thing error:', key, e); return null; } };
     const o = make(false); if (!o) { shapes.set(key, null); return null; } P.know(key, o.userData.seats); yield; const a = taken(THREE, o); yield;
     const far = make(true); yield; let b = far ? taken(THREE, far) : a; yield; if (b.index.length > a.index.length * 0.75) { b = coarser(a, CELL[0]); yield; }
-    const it = itemOf(key), s = { levels: [a, b, coarser(b, CELL[1])], small: !!it && Math.max(it.w, it.d, it.h) < TINY }; shapes.set(key, s); return s;
+    const c = coarser(b, CELL[1]); yield; let e = coarser(b, CELL[2], 0.75); if (e.index.length < 24 || e.index.length > c.index.length) e = c;
+    const it = itemOf(key), s = { levels: [a, b, c, e], small: !!it && Math.max(it.w, it.d, it.h) < TINY }; shapes.set(key, s); return s;
   }
   // The meshes of a model as plain numbers.
   function taken(THREE, o) {
@@ -73,13 +75,14 @@
   }
   // The same with fewer triangles: corners that lie in one cube and look the same way become one. (Which way they look has a say in it,
   // or the legs of a chair, thinner than a cube, would become lines.) Corners in the same place stay together: there are no cracks.
-  function coarser(a, cell) {
+  // turned: how far one has to look another way to stay apart; more of it, and fewer corners are left.
+  function coarser(a, cell, turned = 0.4) {
     const n = a.look.length, spots = new Map(), spot = new Uint32Array(n), way = [], N3 = v => Math.round(v / 0.004) + 1024;
     for (let i = 0; i < n; i++) {
       const k = i * 3, id = (N3(a.pos[k]) * 2048 + N3(a.pos[k + 1])) * 2048 + N3(a.pos[k + 2]); let q = spots.get(id); if (q === undefined) { q = way.length / 3; spots.set(id, q); way.push(0, 0, 0); }
       spot[i] = q; way[q * 3] += a.nor[k]; way[q * 3 + 1] += a.nor[k + 1]; way[q * 3 + 2] += a.nor[k + 2];
     }
-    const cubes = new Map(), cube = new Int32Array(way.length / 3).fill(-1), sum = [], C = v => Math.floor(v / cell + 0.5) + 64, side = (v, l) => (v > 0.4 * l ? 2 : v < -0.4 * l ? 0 : 1);
+    const cubes = new Map(), cube = new Int32Array(way.length / 3).fill(-1), sum = [], C = v => Math.floor(v / cell + 0.5) + 64, side = (v, l) => (v > turned * l ? 2 : v < -turned * l ? 0 : 1);
     for (let i = 0; i < n; i++) {
       const q = spot[i], k = i * 3; let m = cube[q];
       if (m < 0) { const x = way[q * 3], y = way[q * 3 + 1], z = way[q * 3 + 2], l = Math.hypot(x, y, z) || 1, id = ((C(a.pos[k]) * 128 + C(a.pos[k + 1])) * 128 + C(a.pos[k + 2])) * 27 + side(x, l) * 9 + side(y, l) * 3 + side(z, l); m = cubes.get(id); if (m === undefined) { m = sum.length / 4; cubes.set(id, m); sum.push(0, 0, 0, 0); } cube[q] = m; sum[m * 4] += a.pos[k]; sum[m * 4 + 1] += a.pos[k + 1]; sum[m * 4 + 2] += a.pos[k + 2]; sum[m * 4 + 3]++; }
@@ -114,9 +117,9 @@
   // ==================== the ten yards, and the common ground ====================
   const DOTS = `float two(vec2 q) { q = floor(q); return fract(q.x * .5 + q.y * q.y * .75); }
     float dots(vec2 q) { q = mod(floor(q), 4.); return two(q * .5) * .25 + two(q) + .03125; }`;
-  const LAST = 3;                                    // what is too small to be seen from there: nothing
+  const LAST = 4;                                    // what is too small to be seen from there: nothing
   function create({ THREE, tools, root, reduced }) {
-    const small = Math.min(window.innerWidth, window.innerHeight) < 620, MOST = small ? 36000 : 90000, FAR = [5.6, 10.5, 15], OVER = 0.45, COME = 0.6;
+    const small = Math.min(window.innerWidth, window.innerHeight) < 620, MOST = small ? 36000 : 90000, FAR = [5.6, 10.5, 18], GONE = 15, OVER = 0.45, COME = 0.6;
     const yards = Array.from({ length: LOTS.length + MORE }, (_, i) => { const m = out(i) ? { x: 0, z: 0 } : V.at(LOTS[i], 0, V.YARD.d / 2); return { i, x: m.x, z: m.z, things: [], put: null, mesh: null, geo: null, next: null, there: 0, state: Array.from({ length: N }, () => new THREE.Vector2(0, 0)), listed: '', boxes: [] }; });
     const here = { value: yards.map(() => 0) }; let near = 1, held = null, dead = false, count = 0, clock = 1;
 
@@ -216,11 +219,11 @@
 
     // ---- every frame ----
     // Which making is enough from there; it does not go back and forth at the border.
-    function wish(k, n, d, now) { let l = 0; while (l < LAST && d > FAR[l] * near * (l < now ? 0.93 : 1.07)) l++; const top = k.parts[n].small ? LAST : LAST - 1; return Math.min(l, top); }
+    function wish(k, n, d, now) { if (k.parts[n].small && d > GONE * near * (now === LAST ? 0.93 : 1.07)) return LAST; let l = 0; while (l < FAR.length && d > FAR[l] * near * (l < now ? 0.93 : 1.07)) l++; return l; }
     function choose(eye, look) {
       let sum = 0; for (const k of yards) if (k.mesh) k.things.forEach((t, n) => {
         const b = k.boxes[n], v = k.state[n]; if (!b || !k.parts[n].length) { k.want[n] = 0; if (v.x < 0) v.x = 0; return; }
-        const d = Math.hypot(b.x - eye.x, b.y0 + 0.4 - eye.y, b.z - eye.z), l = scene.first === k.i ? 0 : wish(k, n, d, v.x < 0 ? 9 : Math.round(k.want[n])); k.want[n] = l; if (v.x < 0) v.x = l;
+        const d = Math.hypot(b.x - eye.x, b.y0 + 0.4 - eye.y, b.z - eye.z), l = scene.first === k.i ? (near < 1 ? wish(k, n, d / 2.2, Math.round(k.want[n])) : 0) : wish(k, n, d, v.x < 0 ? 9 : Math.round(k.want[n])); k.want[n] = l; if (v.x < 0) v.x = l;
         if (l < LAST && (!look || (b.x - eye.x) * look.x + (b.z - eye.z) * look.z > -1)) sum += k.parts[n][l][1] / 3;
       });
       count = sum; if (sum > MOST) near = Math.max(0.35, near * 0.9); else if (near < 1 && sum < MOST * 0.72) near = Math.min(1, near * 1.05);

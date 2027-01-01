@@ -590,6 +590,7 @@ const T = {
   yardSellNone: '지금 바꿀 것이 없어요', yardSellPlaced: '마당에 놓여 있어요. 바꾸면 마당에서 사라지고 지금 모습이 저장돼요', yardSellSave: '지금 꾸민 모습이 저장돼요', atelierSellInYard: '방이나 마당에 놓여 있어요. 치우고 완료를 누른 다음에 바꿀 수 있어요',
   yardFit: '마당 꾸미기', yardTell: '여기는 내 마당이에요. 집 색도 바꾸고 소품도 놓아 보세요', yardWait: '마당을 꾸밀 준비를 하고 있어요', yardFailed: '지금은 열지 못했어요. 잠시 뒤에 다시 눌러 주세요',
   yardSaved: '내 마당이 새로워졌어요', yardLost: '저장하지 못했어요. 마당 꾸미기를 다시 열면 이어서 할 수 있어요', yardCount: '소품 {n}/{most}', yardMost: '마당에는 {n}개까지 놓을 수 있어요. 하나를 치우면 새로 놓을 수 있어요',
+  yardElsewhere: '다른 기기에서 마당을 바꿔서 지금 모습으로 다시 불러왔어요. 방금 놓은 것은 보관함에 있어요', yardNoWay: '사람이 지나갈 길이 막혀요. 집 옆을 조금 비워 주세요', yardGrowMore: '{n}가지 더 놓으면 마당이 넓어져요', yardGrowOne: '1가지 더 놓으면 마당이 넓어져요', yardGrowReady: '완료하면 마당이 넓어져요!', yardGrown: '마당이 넓어졌어요! 집 뒤에도 놓아 보세요', yardGrowTell: '서로 다른 소품을 놓으면 마당이 뒤로 넓어져요. 같은 것은 한 가지로 세고, 울타리와 디딤돌, 입구는 세지 않아요',
   yardTabThings: '소품', yardTabColours: '집 색', yardTabFront: '울타리와 길', yardTabGate: '입구', yardNothing: '아직 놓을 것이 없어요. 소품을 데려와 보세요', yardUp: '마당에 놓은 것', yardUpstairs: '아뜰리에에 있어요', yardUpstairsHow: '아뜰리에에 놓여 있어요. 방에서 치우면 마당에 놓을 수 있어요: {name}',
   yardFirstLook: '처음 모습으로', yardRoof: '지붕', yardWall: '벽', yardDoor: '문', yardFence: '울타리', yardSteps: '디딤돌', yardPlainFence: '원래 울타리', yardPlainSteps: '원래 길',
   yardHintThings: '소품을 끌어서 옮겨 보세요', yardHintFirst: '소품을 눌러 마당에 놓아 보세요', yardHintColours: '색을 누르면 집이 바로 바뀌어요', yardHintFront: '마음에 드는 울타리와 길을 골라 보세요', yardHintGate: '입구를 누르면 바로 바뀌어요',
