@@ -218,7 +218,7 @@ const T = {
   lotNotMine: '여기는 다른 분의 정원이에요. 내 정원에 심어 주세요', lotNoPlace: '내 정원의 빈자리에만 심을 수 있어요. 물감은 그대로예요', lotChooseFirst: '먼저 집터를 골라 주세요. 집 앞이 내 정원이 돼요', lotElsewhere: '내 정원은 {title}에 있어요. 그리로 갈게요', lotHintPlant: '내 정원의 빈자리를 눌러 심거나, 내 식물을 눌러 물을 줘요',
   lotFirstFlower: '첫 식물은 꽃이에요. 반짝이는 자리를 골라 주세요', lotHintFirst: '반짝이는 자리를 눌러 첫 꽃을 심어요',
   lotMap: '마을 지도', lotMapHome: '내 집', lotMapTap: '내 식물을 누르면 그 앞까지 갈 수 있어요', lotMapEmpty: '이 마을에는 아직 심은 식물이 없어요', lotMapLabel: '{title}, 내 식물 {count}개',
-  hallHintDoor: '{title} — 문으로 걸어 들어가세요', hallHintDoorIn: '{title} — 지금 누가 있어요', hallHintSeat: '벤치에서 쉬는 중이에요. 움직이면 일어나요', hallHintSeatSnack: '쉬는 동안 간식을 꺼내 먹을 수 있어요', hallGarden: '우리의 정원', hallGardenN: '우리의 정원 {n}', hallHintEating: '간식을 먹는 중이에요', hallHintEatingTreat: '간식을 먹는 중이에요. 다 먹으면 재미있는 일이 생겨요',
+  hallHintDoor: '{title} — 문으로 걸어 들어가세요', hallHintDoorIn: '{title} — 지금 누가 있어요', hallHintSeat: '편히 쉬는 중이에요. 움직이면 일어나요', hallHintSeatSnack: '쉬는 동안 간식을 꺼내 먹을 수 있어요', hallGarden: '우리의 정원', hallGardenN: '우리의 정원 {n}', hallHintEating: '간식을 먹는 중이에요', hallHintEatingTreat: '간식을 먹는 중이에요. 다 먹으면 재미있는 일이 생겨요',
   hallSoaked: '몸에 그림의 색이 스며들었어요', hallFirstSteps: '그림 앞에 서면 색이 스며들어요. 화면을 누르면 직접 걸을 수 있어요',
   hallNeedSignIn: '로그인하면 꽃을 놓고, 간식을 같이 먹고, 다른 관람객과 인사할 수 있어요',
   hallFlowerPlaced: '작품 앞에 꽃 한 송이를 놓았어요', hallFlowerAlready: '이미 꽃을 놓은 작품이에요', hallFlowerOwn: '내 작품에는 꽃을 놓을 수 없어요',
@@ -603,6 +603,7 @@ const T = {
   yardTabThings: '소품', yardTabColours: '집 색', yardTabFront: '울타리와 길', yardTabGate: '입구', yardNothing: '아직 놓을 것이 없어요. 소품을 데려와 보세요', yardUp: '마당에 놓은 것', yardUpstairs: '아뜰리에에 있어요', yardUpstairsHow: '아뜰리에에 놓여 있어요. 방에서 치우면 마당에 놓을 수 있어요: {name}',
   yardFirstLook: '처음 모습으로', yardRoof: '지붕', yardWall: '벽', yardDoor: '문', yardFence: '울타리', yardSteps: '디딤돌', yardPlainFence: '원래 울타리', yardPlainSteps: '원래 길',
   yardHintThings: '소품을 끌어서 옮겨 보세요', yardHintFirst: '소품을 눌러 마당에 놓아 보세요', yardHintColours: '색을 누르면 집이 바로 바뀌어요', yardHintFront: '마음에 드는 울타리와 길을 골라 보세요', yardHintGate: '입구를 누르면 바로 바뀌어요',
+  tentIn: '들어가기', tentShut: '입구가 막혀 있어 들어갈 수 없어요', tentTaken: '지금은 다른 분이 안에서 쉬고 있어요',
   yardMovedLeft: '{name}: 가운데에서 왼쪽으로 {u}미터, 길에서 {d}미터', yardMovedRight: '{name}: 가운데에서 오른쪽으로 {u}미터, 길에서 {d}미터', yardThingMine: '내 마당에 있는 것이에요: {thing}', yardThingOf: '{name}님의 마당: {thing}', yardSeatTaken: '지금은 다른 분이 앉아 있어요',
   // [/yard]
   // [commons: 마을에 선물하기 — js/hall-commons.js; 아래 네 줄은 js/hall-atelier-shop.js·js/hall-yard.js 도 쓴다]

@@ -55,6 +55,12 @@
 //   doll.setMotion({ speed, seat })   every frame before update(). speed in m/s (0 = standing);
 //                    seat: height of the bench it sits on, or 0. Sitting, it swings its feet.
 //                    The hop on and off the bench is the doll's own (0.42 s, like Hall.actors').
+//                    lie: { y, feet } on a bed: how high the surface is its back lies on, and how much higher its feet, or null. Once it sits there it lies down, its eyes to the
+//                    ceiling, and breathes; to eat, to wave, for a cat it has to stroke it sits up again by itself. Lying, the middle of
+//                    its body is over the root and its head away from where the root looks: the caller moves the root there by doll.lain
+//                    With `den` (a tent) it is the other way round: on its belly, the root under the middle of it and its face where the root
+//                    looks; k: how far down it is just now, if the caller says so; crawl (0..1): on its way
+//   doll.lain        0 … 1: how far it lies just now
 //   doll.play(name, how)  a one-off gesture -> Promise, resolved when it is over (or was cut short):
 //                    'greet'  a small friendly bow of the head, about 1 s
 //                    'nod'    two or three slow nods, taking a picture in
@@ -119,7 +125,7 @@
 // Hall.doll.create({ THREE, fine, posed: true }) -> doll       one that stands as still as a photograph, for the
 //                    polaroids of an atelier (hall-atelier-still.js): the same for everybody, every time. Of the
 //                    above it has setLook (at once), setPaint, update and dispose; and
-//   doll.pose(name, { seat, now })    'stand' 'wave' 'cheer' 'shy' 'sit' (H.atelierPlan.POSES); seat: height of the chair
+//   doll.pose(name, { seat, lie, now })    'stand' 'wave' 'cheer' 'shy' 'sit' (H.atelierPlan.POSES); seat: height of the chair
 //                    it is on, or 0: then 'sit' is on the floor. A new one is taken up in 0.28 s, or now
 //   doll.cradle(which), doll.nest(which)    as above; say cradle before pose. With a cat in its arms it waves with one
 //                    hand only and jumps with both round the cat; one on its lap leaves the hands free for that
@@ -1127,7 +1133,7 @@
     const onHead = new THREE.Group(), onNeck = new THREE.Group(), grip = new THREE.Group();
     onHead.position.y = HY - NECK; onNeck.position.y = RIG.neck.y - HIP; bone.head.add(onHead); bone.body.add(onNeck, grip);
 
-    const motion = { speed: 0, seat: 0 }, worn = { head: null, face: null, neck: null }, acts = [];
+    const motion = { speed: 0, seat: 0, lie: null }, worn = { head: null, face: null, neck: null }, acts = [];
     let dressed = false, gone = false, top = 0, target = null;
     // moving about: how much it walks, runs and sits (0..1), the stride, the landing after a hop, the head's turn
     let t = Math.random() * 60, walk = 0, run = 0, stride = 0, sit = 0, seatY = H.SEAT_Y, land = 0, turning = 0, look = 0, fresh = true;
@@ -1141,7 +1147,7 @@
     // the tail follows the body a moment late
     const loose = { roll: [0, 0], y: [0, 0], turn: [0, 0], cape: [0, 0], hem: [0, 0], side: [0, 0] };
     // what is sewn on: which pieces, and their meshes; whether there is a cape
-    let suit = [], suited = '', caped = false;
+    let suit = [], suited = '', caped = false, bulk = 0;
     let yaw = 0, wagT = 0;
     // the paint in its body, and what setPaint said last: they differ once it is poured out; the watering can: whether it should
     // hold one, the model, how much of it is there (0..1); the pouring that is going on
@@ -1150,6 +1156,7 @@
     let knees = null, kneltAs = 'open', knelt = 0, kneltFor = 0;      // whether it kneels and how; how far down it is (0..1), for how long
     let gun = null, aimG = null, gunK = 0;      // the water pistol: how it is held (the last one while it is put away), and how much of it is there (0..1)
     const palm = { hand: null, arm: 1, on: 0, x: 0, y: 0, z: 0 };
+    let lain = 0, bed = null, settled = 0, swell = 0, napIn = 2 + Math.random() * 3, nap = 0, napFor = 0;      // on a bed: how far it lies (0..1), on what, for how long nothing has kept it up; its belly as it breathes; its eyes
     let gaze = 0, nestling = null, snug = 0, wasNest = 'arms';      // whether it holds a cat, how much its arms are where that takes them, and which way
 
     const doll = {
@@ -1158,16 +1165,16 @@
       can(on, what) { carries = !!on; if (on) potted = what === 'pot'; },
       gun(what) { gun = what || null; if (gun) aimG = gun; }, gunAt,
       cradle(which) { nestling = which === 'arms' || which === 'lap' ? which : null; if (nestling) wasNest = nestling; }, nest,
-      setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; },
+      setMotion(m) { motion.speed = m.speed || 0; motion.seat = m.seat || 0; motion.lie = m.seat && m.lie || null; },
       clasp(hand, arm = 1) { tie.hand = hand || null; if (hand) tie.want = arm; },
       kneel(how, hand = null) { knees = how || null; if (!knees) return; if (!knelt) kneltFor = 0; kneltAs = knees; palm.hand = hand; },
       eat(on) { eating = !!on; if (!on) course = false; },
       mood(name) { mood = name; },
       leap(k = 1) { if (gone || stance || motion.seat) return false; if (leapT < 0 || leapT > UP + AIR) leapT = leapT < 0 ? 0 : UP * 0.5; else if (leapT > UP + AIR * 0.5 && !leapMore) leapMore = true; else return false; leapK = k; return true; },
-      height: () => top, ready: () => ready, get high() { return high; },
-      pose(name, { seat = 0, now = false } = {}) {
+      height: () => top, ready: () => ready, get high() { return high; }, get lain() { return smooth(lain); },
+      pose(name, { seat = 0, lie = null, now = false } = {}) {
         if (!stance) return; if (!POSED[name]) name = 'stand';
-        stance = { name, seat, k: now || CALM ? 1 : 0, from: { ...stance.at } }; update(0);
+        stance = { name, seat, lie: seat && name === 'sit' ? lie : null, k: now || CALM ? 1 : 0, from: { ...stance.at } }; update(0);
       },
       glance(a) { if (Math.abs(a - gaze) < 1e-4) return; gaze = a; if (stance) update(0); },
       dispose() {
@@ -1200,6 +1207,8 @@
       suited = now; for (const o of suit) { o.removeFromParent(); o.geometry.dispose(); }
       const worn = keys.map((key, i) => (key ? fit(THREE, FITS[i], key) : [])), low = worn[4].reduce((y, p) => { for (let i = 1; i < p.at.length; i += 3) y = Math.min(y, p.at[i]); return y; }, 1);
       suit = sew(THREE, worn.flat()).map(s => { const o = skinned(s.geometry, s.material); o.renderOrder = s.order; root.add(o); return o; });
+      // (how far it stands out behind: a cape is soft and lies flat, a bag is not)
+      bulk = clamp((worn[4].reduce((z, p) => { for (let i = 2; i < p.at.length; i += 3) z = Math.max(z, p.at[i]); return z; }, 0) - 0.40) * 0.6, 0, 0.10);
       caped = !!worn[4].length; const tucked = low < 0.30; bone.tail.scale.setScalar(tucked ? 0.5 : 1); bone.tail.position.z = BONES.tail[3] - (tucked ? 0.05 : 0);
     }
     // The flower it has grown. Hall.gardenFlower makes it as it sits on a bare head; here it is moved
@@ -1357,6 +1366,44 @@
         else { P.frx = lerp(P.frx, x, k); P.fry = lerp(P.fry, y, k); P.frz = lerp(P.frz, z, k); P.fra = lerp(P.fra, toe, k); }
       }
     }
+    // On a bed. It sits down first, and lies back when nothing keeps it up: what needs its hands or a straight back is done sitting,
+    // just as on a bench. (A small thing it does of itself goes on, a cat on its lap is a cat on its belly.)
+    const RESTS = new Set([GESTURES.greet, GESTURES.nod, GESTURES.absorb, GESTURES.glad, GESTURES.hiccup, GESTURES.pat]);
+    function bedtime(dt, first) {
+      if (motion.lie) bed = motion.lie; if (!bed) return;
+      if (motion.lie && motion.lie.k != null) { lain = CALM ? 1 : motion.lie.k; settled = 1; return; }      // (on its way into a tent: js/hall-actors.js, crawl)
+      const may = motion.lie && sit === 1 && !(bed.den && nestling) && !knees && !wanted && !held && !(gun && !CALM) && !(nestling === 'arms') && !acts.some(g => !g.cut && !RESTS.has(g.G));
+      settled = may ? settled + dt : 0;
+      if (CALM || first) lain = may ? 1 : 0; else lain = clamp(lain + (may ? (settled > 0.3 ? dt / 1.15 : 0) : -dt / (motion.seat ? 0.5 : 0.34)), 0, 1);
+      if (!lain && !motion.lie) bed = null;
+    }
+    // On its back: two straight legs a little apart, one hand on its belly, which rises and falls; the head lies somewhat higher.
+    function lying(k, dt) { if (bed.den) { prone(k, dt); return; }
+      const calm = CALM ? 0.4 : 1, b = stance ? 0 : Math.sin(t * 1.35) * calm; swell = (0.012 + 0.022 * b) * k;
+      for (const q of ['lean', 'turn', 'roll', 'x', 'y', 'z']) P[q] *= 1 - k; P.tall = lerp(P.tall, 1, k); P.tilt *= 1 - 0.4 * k; P.look *= 1 - 0.3 * k;
+      P.bow = lerp(P.bow, 0.20, k); P.hy = lerp(P.hy, 0, k); P.hz = lerp(P.hz, -0.045, k);
+      left(k, -0.105, 0.315, -0.296 - 0.010 * b); P.elx -= 0.085 * k; P.elz += 0.040 * k; right(k, 0.392, 0.330, 0.085);
+      P.flx = lerp(P.flx, -0.168, k); P.fly = lerp(P.fly, 0.018, k); P.flz = lerp(P.flz, 0.125 - (bed.feet || 0), k); P.fla = lerp(P.fla, -0.06, k);
+      P.frx = lerp(P.frx, 0.168, k); P.fry = lerp(P.fry, 0.018, k); P.frz = lerp(P.frz, 0.125 - (bed.feet || 0), k); P.fra = lerp(P.fra, -0.06, k);
+      drowse(k, dt);
+    }
+    // On its belly, its head up and looking about, its paws before its chin. (crawl: its arms and legs take turns.)
+    function prone(k, dt) {
+      const calm = CALM ? 0.3 : 1, c = (motion.lie && motion.lie.crawl) || 0, b = stance ? 0 : Math.sin(t * 1.35) * calm, s = stance ? 0 : calm, w = Math.sin(t * 13) * c, far = smooth(Math.sin(t * 0.31) * 1.6 + 0.5) * s * (1 - c); swell = (0.008 + 0.014 * b) * k;
+      for (const q of ['lean', 'turn', 'roll', 'x', 'y', 'z']) P[q] *= 1 - k; P.roll += 0.10 * w * k; P.tall = lerp(P.tall, 1, k);
+      P.bow = lerp(P.bow, -1.60 + 0.02 * b + 0.30 * c, k); P.look = lerp(P.look, P.look * 0.6 + 0.30 * Math.sin(t * 0.47) * far, k); P.tilt = lerp(P.tilt, P.tilt * 0.6 + (stance ? 0.07 : 0.06 * Math.sin(t * 0.39 + 1)), k);
+      P.hx = lerp(P.hx, 0, k); P.hy = lerp(P.hy, 0.215, k); P.hz = lerp(P.hz, -0.165 - 0.012 * b, k);
+      left(k, -0.265, 0.985 + 0.10 * w, -0.215 + 0.05 * Math.max(0, w)); right(k, 0.265, 0.985 - 0.10 * w, -0.215 + 0.05 * Math.max(0, -w));
+      P.flx = lerp(P.flx, -0.155, k); P.fly = lerp(P.fly, 0.03 - 0.09 * w, k); P.flz = lerp(P.flz, -0.145, k); P.fla = lerp(P.fla, -0.9, k);
+      P.frx = lerp(P.frx, 0.155, k); P.fry = lerp(P.fry, 0.03 + 0.09 * w, k); P.frz = lerp(P.frz, -0.145, k); P.fra = lerp(P.fra, -0.9, k); P.wag += c * k;
+      if (!c) drowse(k, dt);
+    }
+    // Its eyes: a slow blink, or shut for a few breaths.
+    function drowse(k, dt) {
+      if (stance) return; P.shut *= 1 - k;
+      if (k > 0.9) { if (nap > 0) nap -= dt; else if ((napIn -= dt) <= 0) { const long = Math.random() < 0.4; nap = napFor = long ? 3 + Math.random() * 4 : 0.75; napIn = 3 + Math.random() * 4.5; } }
+      if (nap > 0) P.shut = Math.max(P.shut, smooth((napFor - nap) / 0.32) * smooth(nap / 0.32) * k);
+    }
     // On its knees: they stand out in front, the feet lie behind with their soles up, so that from everywhere there are two legs in
     // trousers to be seen under the round body. (Its thighs are inside; limbs() moves the knees.)
     function kneeling(dt) {
@@ -1395,9 +1442,9 @@
     function hold4photo(dt) {
       const chair = stance.seat > 0, low = chair ? 1 : 0; Object.assign(P, REST);
       sit = chair || stance.name === 'sit' ? 1 : 0; seatY = chair ? stance.seat : RIG.body.bottom; walk = run = airy = bouncy = tubby = jump = 0;
-      if (sit) sitting(1); POSED[stance.name](low); if (nestling) nursing(stance.name);
+      lain = stance.lie ? 1 : 0; bed = stance.lie; if (sit) sitting(1); POSED[stance.name](low); if (lain) lying(1, 0); if (nestling) nursing(stance.name);
       if (stance.k < 1) { stance.k = Math.min(1, stance.k + dt / 0.28); const k = smooth(stance.k); for (const q in P) P[q] = lerp(stance.from[q], P[q], k); }
-      stance.at = { ...P }; if (gaze) { P.look += gaze * 0.82; P.turn += gaze * 0.18; } body(0); if (!chair) shadow.position.y = K.shadow.position.y;
+      stance.at = { ...P }; if (gaze && lain && bed.den) P.look += gaze * 0.6; else if (gaze && !lain) { P.look += gaze * 0.82; P.turn += gaze * 0.18; } body(0); if (!chair) shadow.position.y = K.shadow.position.y;
       face(); limbs(); bone.tail.position.x = 0; bone.tail.rotation.set(0, 0, 0); dye.update(dt); cloth.update(dt); shine.value.set(0, 0);
     }
 
@@ -1425,7 +1472,7 @@
       dt = clamp(dt || 0, 0, 0.1); t += dt; Object.assign(P, REST);
       walk = ease(walk, motion.speed > 0.05 && !motion.seat ? 1 : 0, 0.24, dt); if (walk < 0.004) walk = 0;
       run = ease(run, smooth((motion.speed - 2.8) / 0.8), 0.35, dt);
-      if (fresh && dt) { fresh = false; if (motion.seat) sit = 1; }      // it was sitting there when we came in
+      const first = fresh && dt > 0; if (first) { fresh = false; if (motion.seat) sit = 1; }      // it was sitting there when we came in
       const before = sit; sit = clamp(sit + (motion.seat ? dt : -dt) / 0.42, 0, 1); if (motion.seat) seatY = motion.seat;
       land = sit !== before && (sit === 0 || sit === 1) ? 1 : Math.max(0, land - dt / 0.3);      // the hop is over: a soft landing
 
@@ -1434,6 +1481,7 @@
       if (posing) atEase(); else idle(dt);
       if (walk) stepping(dt);
       if (sit) sitting(smooth(sit));
+      if (bed || motion.lie) { bedtime(dt, first); if (lain) lying(smooth(lain), dt); }
       if (knees || knelt) kneeling(dt);
       if (wanted || held) snack(dt);
       if (by) by.pose(P, HAND, { walk, run, stride, sit: smooth(sit), knelt: smooth(knelt), t }, dt);
@@ -1443,7 +1491,8 @@
       const hop = sit < 1 ? Math.sin(Math.PI * sit) : 0;
       P.tall += 0.05 * hop - 0.10 * Math.sin(Math.PI * land) * land; P.fly += 0.03 * hop; P.fry += 0.03 * hop; hands(0.7 * hop, 0.42, 0.50, -0.02);
       const to = target ? clamp(turnTo(heading(root.position.x, root.position.z, target.x, target.z), root.rotation.y), -0.96, 0.96) : 0;
-      turning = ease(turning, to, 0.25, dt); look = ease(look, turning, 0.25, dt); P.look += look; P.tilt -= look * 0.10; P.turn += look * 0.14;
+      // (lying, its nose points at the ceiling: who stands beside it is to one side, not ahead)
+      turning = ease(turning, lain && !bed.den ? lerp(to, target ? 0.8 * Math.sin(turnTo(heading(root.position.x, root.position.z, target.x, target.z), root.rotation.y)) : 0, smooth(lain)) : to, 0.25, dt); look = ease(look, turning, 0.25, dt); P.look += look; P.tilt -= look * 0.10; P.turn += look * 0.14 * (1 - lain);
 
       snug = clamp(snug + (nestling ? dt : -dt) / 0.4, 0, 1); if (snug) cuddle(smooth(snug));
       body(hop); face(); if (held) carry(); if (there) tote(); for (const g of acts) if (g.on) reach(g); if (tie.on) reach(tie); if (palm.on) reach(palm); if (by) by.reach(reach); limbs(); if (by) by.after(); for (const g of acts) if (g.rain) g.rain.flow(rose(), g.t - g.from, g.until - g.from, smooth(g.fade)); trailing(dt); dye.update(dt); cloth.update(dt);
@@ -1455,12 +1504,21 @@
     function body(hop) {
       const slim = 1 / Math.sqrt(P.tall), down = smooth(sit); rise = (P.tall - 1) * (BONES.armL[2] - HIP);
       rig.position.y = (seatY - RIG.body.bottom) * down + 0.15 * hop + high + 0.13 * jump + airy * (0.19 + (CALM ? 0.01 : 0.035) * Math.sin(t * 1.8)) * (1 - down);
-      rig.rotation.y = P.spin; bone.body.position.set(P.x, HIP + P.y, P.z); bone.body.rotation.set(-P.lean, P.turn, P.roll, 'YXZ');
-      bone.trunk.scale.set(slim * (1 + 0.19 * tubby), P.tall, slim * (1 + 0.19 * tubby)); onNeck.position.y = (RIG.neck.y - HIP) * P.tall;
-      bone.head.position.set(P.hx, (NECK - HIP) * P.tall + P.hy, P.hz); bone.head.rotation.set(-P.bow, P.look, P.tilt, 'YXZ');
+      rig.position.z = 0; rig.rotation.x = 0; if (lain) recline(); rig.rotation.y = P.spin; bone.body.position.set(P.x, HIP + P.y, P.z); bone.body.rotation.set(-P.lean, P.turn, P.roll, 'YXZ');
+      bone.trunk.scale.set(slim * (1 + 0.19 * tubby), P.tall, slim * (1 + 0.19 * tubby + (lain ? swell : 0))); onNeck.position.y = (RIG.neck.y - HIP) * P.tall;
+      bone.head.position.set(P.hx, (NECK - HIP) * P.tall + P.hy, P.hz); bone.head.rotation.set(-P.bow, P.look, P.tilt, lain && bed.den ? 'XYZ' : 'YXZ');      // (on its belly it looks round its own neck, not round its back)
       // the shadow: on the floor, or on the bench, where there is less room for it
       const s = 1 - 0.35 * hop - 0.95 * high - 0.24 * jump - 0.32 * airy - 1.6 * Math.max(0, P.y - 0.04), less = seatY > FLOOR ? down : 0;
       shadow.scale.set(s * (1 - 0.28 * less), s * (1 - 0.42 * less), 1); shadow.position.y = K.shadow.position.y + (sit > 0.5 ? seatY : 0);
+      if (lain) { const k = smooth(lain); shadow.scale.x = lerp(shadow.scale.x, 0.72, k); shadow.scale.y = lerp(shadow.scale.y, 1.42, k); shadow.position.y = lerp(shadow.position.y, bed.y + K.shadow.position.y, k); }
+    }
+    // Back from sitting, round its seat, which slides up the bed meanwhile. A tall hat would go through the head of the bed: then it lies
+    // further down; on something bulky on its back it lies a little higher.
+    const SEATED = 0.20, MIDDLE = RIG.height / 2;
+    function recline() {
+      if (bed.den) { const k = smooth(lain); rig.rotation.x = -Math.PI / 2 * k; rig.position.y = lerp(rig.position.y, bed.y + RIG.body.r - 0.022, k) + 0.05 * Math.sin(Math.PI * k); rig.position.z = 0.485 * k; return; }
+      const k = smooth(lain), a = Math.PI / 2 * k, h = lerp(rig.position.y + SEATED, bed.y + RIG.body.r * (1 + 0.19 * tubby) - 0.022 + bulk, k) + 0.05 * Math.sin(Math.PI * k);
+      rig.rotation.x = a; rig.position.y = h - Math.cos(a) * SEATED; rig.position.z = (SEATED - MIDDLE - clamp(top - RIG.height - 0.12, 0, 0.30)) * k - Math.sin(a) * SEATED;
     }
     function face() {
       const eye = clamp(1 - P.shut, 0.08, 1), wide = 1 + 0.12 * (1 - eye), { cheekL, cheekR } = bone;
@@ -1501,7 +1559,7 @@
     // The watering can: whether it is there at all, and where. In the right hand beside the body,
     // before the chest in both hands to pour, or on the lap.
     function bucket(dt) {
-      const pours = acts.some(g => g.G === GESTURES.water && !g.cut && g.T - g.t > (carries ? 0 : 0.22)), wants = pours || (carries && !gun && !nestling && !knees && !wanted && !held && !(tie.hand && tie.want > 0) && !acts.some(g => FULLHANDED.has(g.G) && !g.cut && g.T - g.t > 0.2));
+      const pours = acts.some(g => g.G === GESTURES.water && !g.cut && g.T - g.t > (carries ? 0 : 0.22)), wants = pours || (carries && !motion.lie && !gun && !nestling && !knees && !wanted && !held && !(tie.hand && tie.want > 0) && !acts.some(g => FULLHANDED.has(g.G) && !g.cut && g.T - g.t > 0.2));
       there = clamp(there + (wants ? dt : -dt) / 0.22, 0, 1); if (!there && !pail) return;
       if (!pail) { pail = new THREE.Mesh(K.can || (K.can = canGeometry(THREE)), H.matt(THREE)); pail.rotation.order = 'YXZ'; bone.body.add(pail); }
       const shape = potted && !pours ? K.pot || (K.pot = potGeometry(THREE)) : K.can || (K.can = canGeometry(THREE)); if (pail.geometry !== shape) pail.geometry = shape;
@@ -1519,13 +1577,15 @@
     const nose = new THREE.Vector3();
     function rose() { bone.body.updateMatrix(); pail.updateMatrix(); return nose.set(...ROSE).applyMatrix4(pail.matrix).applyMatrix4(bone.body.matrix).add(rig.position); }
     // A cat in its arms lies across its chest, a hand under it at either end; asleep on its lap it has a hand on its back.
-    const NEST = { arms: { y: 0.262, z: -0.425 }, lap: { y: 0.262, z: -0.430 } }, seat = new THREE.Vector3();
+    const NEST = { arms: { y: 0.262, z: -0.425 }, lap: { y: 0.262, z: -0.430 } }, BELLY = { y: 0.345, z: -0.275 }, seat = new THREE.Vector3();
     function cuddle(k) {
-      if (wasNest === 'lap') { const s = stance ? 0 : Math.sin(t * 1.5) * (CALM ? 0.2 : 1); left(k, -0.225, 0.345, -0.360); right(k, 0.150 + 0.050 * s, 0.440 + (stance ? 0 : 0.010 * Math.cos(t * 3)), -0.395); P.bow += 0.10 * k; P.look -= 0.05 * s * k; return; }
+      if (wasNest === 'lap') { const s = stance ? 0 : Math.sin(t * 1.5) * (CALM ? 0.2 : 1); left(k, -0.225, 0.345, -0.360); right(k, 0.150 + 0.050 * s, 0.440 + (stance ? 0 : 0.010 * Math.cos(t * 3)), -0.395); P.bow += 0.10 * k; P.look -= 0.05 * s * k; if (lain) { const q = k * smooth(lain); left(q, -0.235, 0.345, -0.330); right(q, 0.130 + 0.050 * s, 0.360, -0.470 - (stance ? 0 : 0.010 * Math.cos(t * 3))); P.bow += 0.10 * q; } return; }
       P.lean -= 0.055 * k; hands(k, 0.190, 0.292, -0.450); elbows(k, 0.035, -0.01, 0); P.bow += 0.05 * k * (1 - walk);
     }
     function nest(which, out = {}) {
       const n = NEST[which] || NEST.arms, a = root.rotation.y + rig.rotation.y; bone.body.updateMatrix(); seat.set(0, n.y - HIP + rise, n.z).applyMatrix4(bone.body.matrix).add(rig.position); if (which === 'lap') seat.y = rig.position.y + n.y;
+      // (lying: on its belly)
+      if (lain) { const k = smooth(lain); rig.updateMatrix(); v.set(0, BELLY.y - HIP, BELLY.z).applyMatrix4(bone.body.matrix).applyMatrix4(rig.matrix); seat.lerp(v, k); }
       out.x = root.position.x + seat.x * Math.cos(a) + seat.z * Math.sin(a); out.y = root.position.y + seat.y; out.z = root.position.z - seat.x * Math.sin(a) + seat.z * Math.cos(a); out.yaw = a + P.turn - Math.PI / 2; return out;
     }
     // A hand goes to its place in the room, whatever the body does meanwhile, as far as an arm will stretch.

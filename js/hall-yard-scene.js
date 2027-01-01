@@ -14,7 +14,7 @@
 //   scene.first = i | -1        that yard is drawn as finely as can be: it is looked at (only what is furthest back in it is plainer, and only where the limit would be passed)
 //   scene.lamps() -> [lamp]      the lights in what stands there now, in the room (Hall.yardLamps, js/hall-sky-lamps.js), and in what is in
 //                               the hand. The same array until something has changed
-//   scene.update(eye, me, dt)   me: { x, z } or null · scene.busy · scene.dispose()
+//   scene.update(eye, me, dt)   me: { x, z, bed } or null; bed: where I lie, or look out of a tent: that thing stays · scene.busy · scene.dispose()
 // Hall.yardScene.inHand = THREE.Object3D | null    what somebody has taken out of their yard and moves about (js/hall-yard.js): models made by Hall.atelierThings
 // Hall.yardScene.stand(i, thing, y = 0) -> { x, y, z, ry }      where a thing stands in the world
 // Hall.yardScene.solid(i, yard) -> { blocks, benches }          what is in the way there and what one can sit on, as hall-world.js
@@ -45,7 +45,7 @@
     const on = new Map(); for (const q of P.seats(yard)) { if (!on.has(q.thing)) on.set(q.thing, []); on.get(q.thing).push(q); }
     for (const [n, list] of on) {
       const t = things[n], b = P.boxOf(t), m = V.at(lot, t.u, t.d), cm = v => String(Math.round((v + 4) * 100)).padStart(3, '0'), id = `y${i + 1}-${cm(t.u)}${cm(t.d)}`;
-      benches.push({ kind: 'bench', id, yard: i, thing: n, x: m.x, z: m.z, yaw: turnTo(lot.yaw + t.yaw * Q + Math.PI, 0), w: b.w, d: b.l, seats: list.map((q, j) => ({ id: `${id}-${j}`, yard: i, thing: n, ...V.at(lot, q.u, q.d), yaw: turnTo(lot.yaw + q.yaw * Q + Math.PI, 0), y: H.SEAT_Y, top: H.SEAT_Y + PAD, near: 0.6 })) });
+      benches.push({ kind: 'bench', id, yard: i, thing: n, x: m.x, z: m.z, yaw: turnTo(lot.yaw + t.yaw * Q + Math.PI, 0), w: b.w, d: b.l, seats: list.map((q, j) => ({ id: `${id}-${j}`, yard: i, thing: n, ...V.at(lot, q.u, q.d), yaw: turnTo(lot.yaw + q.yaw * Q + Math.PI, 0), y: q.y || H.SEAT_Y, top: (q.y || H.SEAT_Y) + PAD, near: q.near ?? 0.6, lie: q.lie ? { ...q.lie, ...V.at(lot, q.lie.u, q.lie.d), yaw: turnTo(lot.yaw + q.lie.yaw * Q + Math.PI, 0) } : null })) });
     }
     return { blocks, benches };
   }
@@ -234,6 +234,7 @@
       k.geo.index.needsUpdate = true; k.geo.setDrawRange(0, end); k.mesh.visible = end > 0;
     }
     // Whether something stands on the line from the camera to the middle of my doll. Not what I sit on or in.
+    const holds = (b, q) => { const x = q.x - b.x, z = q.z - b.z; return Math.abs(x * b.c - z * b.s) < b.w && Math.abs(x * b.s + z * b.c) < b.l; };
     function covers(b, eye, me) {
       if (b.flat || b.y1 < 0.3) return false; const mx = me.x - b.x, mz = me.z - b.z; if (Math.abs(b.c * mx - b.s * mz) < b.w && Math.abs(b.s * mx + b.c * mz) < b.l) return false; let t0 = 0.02, t1 = 0.97; const ox = eye.x - b.x, oz = eye.z - b.z, vx = me.x - eye.x, vz = me.z - eye.z, soft = 0.22;
       for (const [o, v, lo, hi] of [[b.c * ox - b.s * oz, b.c * vx - b.s * vz, -b.w - soft, b.w + soft], [b.s * ox + b.c * oz, b.s * vx + b.c * vz, -b.l - soft, b.l + soft], [eye.y, 0.55 - eye.y, b.y0, b.y1 + 0.08]]) { if (Math.abs(v) < 1e-6) { if (o < lo || o > hi) return false; continue; } const m = (lo - o) / v, n = (hi - o) / v; t0 = Math.max(t0, Math.min(m, n)); t1 = Math.min(t1, Math.max(m, n)); }
@@ -249,7 +250,7 @@
         for (let n = 0; n < k.things.length; n++) {
           const v = k.state[n], w = k.want[n], b = k.boxes[n]; if (!b) continue;
           if (v.x !== w) { const l = Math.floor(v.x), step = dt / OVER; v.x = v.x < w ? Math.min(v.x + step, v.x % 1 ? l + 1 : w, v.x + 1) : Math.max(v.x - step, v.x % 1 ? l : w); moving = true; }
-          const gone = me && scene.first !== k.i && covers(b, eye, me) ? 1 : 0; if (v.y !== gone) { v.y = reduced ? gone : clamp(v.y + (gone ? dt : -dt) / 0.28, 0, 1); moving = true; }
+          const gone = me && scene.first !== k.i && !(me.bed && holds(b, me.bed)) && covers(b, eye, me) ? 1 : 0; if (v.y !== gone) { v.y = reduced ? gone : clamp(v.y + (gone ? dt : -dt) / 0.28, 0, 1); moving = true; }
         }
         list(k);
       }

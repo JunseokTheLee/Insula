@@ -12,6 +12,12 @@
 //
 //   actors.me                      my own actor: { x, z, yaw, vx, vz, seat, eat, art, still, walking }
 //   actors.peers                   Map<id, actor>
+//   actors.opens(seat) → bool      whether one can get there: only a tent may be shut, by what stands before its entrance
+//   actors.enter(seat, walk)       up to the entrance of a tent (a seat whose lie is a `den`, `inside` in js/hall-atelier-catalog.js) and in;
+//                                  walk(to, then): as the page walks. In there one is on one's belly and looks out; to eat or to wave one
+//                                  comes out and sits before it, on the seat itself. The others hear of the seat, as of any other
+//   A seat with a `lie` (world.seats: { x, y, z, yaw, only }, js/hall-atelier-plan.js, lies) is a bed: who sits down there lies down. a.x and
+//                                  a.z stay at its edge, a.headX and a.headZ are where its head is
 //   actors.people                  everybody, me included, as of this frame: [{ id, x, z, up, seat, yaw, walking, size, air, lift }]
 //                                  up: metres a bench lifts them; seat: its id, or null; size: of the doll, 1 or smaller;
 //                                  air: how far it floats, 0 … 1, and lift: how much of that comes from here, metres
@@ -139,9 +145,12 @@
         sx: 0, sz: 0, news: 0, ux: 0, uz: 0, off: false, pop: null, slow: 0,
         says: null, way: null, led: null, heads: 0, grip: null, pair: 0,       // hand in hand (Hall.hands)
         wand: null,
+        bed: null, headX: 0, headZ: 0,              // what it lies on, or has just got up from (the `lie` of its seat); where its head is, lying or not
         low: null, game: null,                      // on its knees or on the floor, for a cat; the toy it plays with
       };
-      doll.height = () => tall() * a.size + a.lift + 0.19 * a.air + (a.seat ? H.RIG.body.bottom * (1 - a.size) : a.low && a.low.on ? (a.low.do === 'ground' ? FLOOR - H.RIG.body.bottom : -0.07) * a.size : 0);
+      // (on a bed: what those who ask add for the bench is taken off again)
+      doll.height = () => { const k = a.bed ? doll.lain : 0, h = upright(); return k ? lerp(h, a.bed.y + (0.80 + (a.bed.den ? tall() - H.RIG.height : 0)) * a.size - (a.seat ? a.seat.y - H.RIG.body.bottom : 0), k) : h; };
+      const upright = () => tall() * a.size + a.lift + 0.19 * a.air + (a.seat ? H.RIG.body.bottom * (1 - a.size) : a.low && a.low.on ? (a.low.do === 'ground' ? FLOOR - H.RIG.body.bottom : -0.07) * a.size : 0);
       // Every bite can be heard: mine clearly, somebody else's only from nearby.
       doll.onBite = n => {
         const near = a === me ? 1 : clamp(1 - Math.hypot(a.x - me.x, a.z - me.z) / HEAR_RANGE, 0, 1) * 0.6;
@@ -149,7 +158,41 @@
       };
       return a;
     }
-    function pose(a) { a.doll.root.position.set(a.x, a.lift, a.z); a.doll.root.rotation.y = a.yaw; if (!a.pop) a.doll.root.scale.setScalar(a.size); }
+    // On a bed the doll lies further up than the edge where it sat down. Everything else goes by that edge, a.x and a.z: the others hear
+    // of a seat and no more, and know from that that it lies.
+    function pose(a) {
+      let x = a.headX = a.x, z = a.headZ = a.z, yaw = a.yaw, size = a.size; const b = a.bed, k = b ? a.doll.lain : 0;
+      if (b && b.den) {
+        // (on its belly, its root under the middle of it. b.by: while it crawls in, see crawl; it leaves from there, if it changes its mind)
+        const c = a.hop && a.hop.den ? a.hop.by : b, q = a.hop && a.hop.den ? a.hop.in : k, f = forward(c.yaw);
+        if (k || a.hop) { x = lerp(x, c.x, q); z = lerp(z, c.z, q); yaw += turnTo(c.yaw, yaw) * q; size *= lerp(1, c.size || 1, q); a.headX = x + f.x * 0.34 * size * k; a.headZ = z + f.z * 0.34 * size * k; }
+        if (!k && !(a.seat && a.seat.lie)) a.bed = null;
+      } else if (k) {
+        const f = forward(b.yaw), up = H.RIG.height / 2 * (1 - a.size), tx = b.x + f.x * up, tz = b.z + f.z * up; x = lerp(x, tx, k); z = lerp(z, tz, k); yaw += turnTo(b.yaw + Math.PI, yaw) * k;
+        a.headX = x + f.x * 0.3 * a.size * k; a.headZ = z + f.z * 0.3 * a.size * k;
+      } else if (b && !(a.seat && a.seat.lie)) a.bed = null;
+      a.doll.root.position.set(x, a.lift, z); a.doll.root.rotation.y = yaw; if (!a.pop) a.doll.root.scale.setScalar(size);
+    }
+    // Whether it may lie there: not while it is still on its way up, nor beside somebody on a bed for one.
+    function bedOf(a) {
+      if (a.hop && a.hop.den) { const d = a.hop; a.bed = d.den; return { y: d.den.y / a.size, feet: 0, den: true, k: d.low, crawl: d.crawl }; }
+      const l = a.seat && !a.hop ? a.seat.lie : null; if (!l) return null; if (l.den) { a.bed = l; return { y: l.y / a.size, feet: 0, den: true }; } const on = id => id.slice(0, id.lastIndexOf('-'));
+      if (l.only && [me, ...peers.values()].some(o => o !== a && o.seat && on(o.seat.id) === on(a.seat.id))) return null;
+      a.bed = l; return { y: l.y / a.size, feet: (l.feet || 0) / a.size };
+    }
+    // Into a tent, head first: down before its entrance, in on its belly, round in there, where it is narrow and nobody sees it make
+    // itself small, and its face comes out. h.by: where the middle of its body is, which way its head points, how large it is; h.low: how
+    // far it is down (0..1). Everybody works this out from the seat alone.
+    const DOWN = 0.5, INTO = 1.5, ROUND = 1.9, OUT = 2.35, CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;       // seconds
+    function crawl(h, dt) {
+      h.s = (h.s || 0) + dt; const s = h.s, d = h.den, f = forward(d.yaw), at = m => ({ x: d.x + f.x * m, z: d.z + f.z * m }), into = clamp((s - 0.28) / (INTO - 0.28), 0, 1), round = smooth((s - INTO) / (ROUND - INTO)), out = smooth((s - ROUND) / (OUT - ROUND));
+      h.low = clamp(s / DOWN, 0, 1); h.in = smooth(s / 0.35); h.crawl = s < INTO ? 1 - smooth((s - INTO + 0.15) / 0.15) : 0;
+      const k = into * into * (1.6 - 0.6 * into), side = h.from && !h.from.straight ? h.from : null, p = at(lerp(lerp(0.94, -0.44, k), 0, out)); let yaw = d.yaw + Math.PI;
+      // (no room straight before it: round the corner)
+      if (side && !out) { const c = at(0.62), e = at(-0.44), q = 1 - k; p.x = q * q * side.x + 2 * q * k * c.x + k * k * e.x; p.z = q * q * side.z + 2 * q * k * c.z + k * k * e.z; yaw += turnTo(heading(side.x, side.z, d.x, d.z), yaw) * (1 - smooth(k * 1.6)); }
+      h.by = { ...p, yaw: yaw - Math.PI * round, size: lerp(lerp(1, 0.54, smooth((into - 0.35) / 0.6)), 1, out) };
+      return s >= OUT;
+    }
     // As large, and as high up, as its snack has it. Whatever needs hands or feet
     // in their own place is done standing, and full-sized: the cat, the can, a flower on the floor.
     function shape(a, dt) {
@@ -169,7 +212,7 @@
       paintOf: null, can(on, what) { if (me.doll.can) me.doll.can(on, what); }, repaint() { if (me.doll.repaint) me.doll.repaint(); }, unbench() { armed = false; }, pace: 1, brisk: false,
       magic: (id = null) => treats.now(id == null ? actors.selfId : id),
       plain: false, closer, resume,
-      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, eat, gesture, kneel: (a, how) => down(a, 'kneel', null, how), tease: (a, toy, how) => (down(a, 'tease', toy, how) ? who(a).game : null), wand, ground, low, nibble, floored: id => { const a = id === actors.selfId ? me : peers.get(id); return !!a && !!a.low && a.low.do === 'ground'; }, nearest, share, given, present, wave, feel, jump, puff: (id, shape) => { const a = find(id); if (a) treats.puff(idOf(a), shape); }, offer, treat, pet, soak, peer, gone, clear, update, clearView,
+      place, refit, walkTo, stop, spotFor, sit, stand, freeSeat, opens: s => !(s.lie && s.lie.den) || !!world.entry(s, me.seat ? null : me), enter, eat, gesture, kneel: (a, how) => down(a, 'kneel', null, how), tease: (a, toy, how) => (down(a, 'tease', toy, how) ? who(a).game : null), wand, ground, low, nibble, floored: id => { const a = id === actors.selfId ? me : peers.get(id); return !!a && !!a.low && a.low.do === 'ground'; }, nearest, share, given, present, wave, feel, jump, puff: (id, shape) => { const a = find(id); if (a) treats.puff(idOf(a), shape); }, offer, treat, pet, soak, peer, gone, clear, update, clearView,
     };
 
     function place(x, z, yaw) {
@@ -246,13 +289,15 @@
     const taken = seat => !!(actors.reserved && actors.reserved(seat.id)) || [...peers.values()].some(p => p.seat && p.seat.id === seat.id);
     function freeSeat(x, z, range = null) {
       const usual = world.room && world.room.kind === 'atelier' ? SIT_NEAR : SIT_RANGE; let best = null, near = Infinity;      // (a chair in a yard says itself from how near)
-      for (const s of world.seats) { const d = Math.hypot(s.x - x, s.z - z); if (d < near && d < (range ?? s.near ?? usual) && !taken(s)) { near = d; best = s; } }
+      for (const s of world.seats) { const d = Math.hypot(s.x - x, s.z - z); if (d < near && d < (range ?? s.near ?? usual) && (s.near !== 0 || range <= 1.2) && !taken(s)) { near = d; best = s; } }      // (into a tent only who asks for that one)
       return best;
     }
+    // Into a tent: to its entrance first (walk: as the page walks). Whether that can be done: actors.opens.
+    function enter(s, walk) { const e = world.entry(s, me.seat ? null : me); if (e) walk({ x: e.x, z: e.z, yaw: heading(e.x, e.z, s.lie.x, s.lie.z) }, () => sit(s)); }
     // A small hop between the floor and the seat.
-    function hop(a, to, seat) { a.hop = { t: 0, x: a.x, z: a.z, yaw: a.yaw, to, seat }; a.vx = a.vz = 0; a.walking = false; }
+    function hop(a, to, seat) { const den = !CALM && seat && seat.lie && seat.lie.den ? seat.lie : null; if (a.hop && a.hop.den && a.hop.by) a.bed = { ...a.hop.den, ...a.hop.by }; a.hop = { t: 0, x: a.x, z: a.z, yaw: a.yaw, to, seat, den, in: 0, low: 0, from: den && world.entry(seat) }; if (den) crawl(a.hop, 0); a.vx = a.vz = 0; a.walking = false; }
     function sit(seat) {
-      if (!seat || me.seat || taken(seat)) return false; rise(me);
+      if (!seat || me.seat || taken(seat) || !actors.opens(seat)) return false; rise(me);
       me.path = null; me.then = null; me.seat = seat; hop(me, { x: seat.x, z: seat.z, yaw: seat.yaw }, seat); sound.play('sit');
       if (actors.onSit) actors.onSit(seat);
       return true;
@@ -260,7 +305,7 @@
     function stand() {
       if (me.low) { if (kneels(me)) rise(me); else ground(me, false); }
       if (!me.seat) return;
-      const s = me.seat, f = forward(s.yaw), to = world.settle(s.x + f.x * 0.62, s.z + f.z * 0.62, H.BODY_R);
+      const s = me.seat, f = forward(s.yaw), to = (s.lie && s.lie.den && world.entry(s)) || world.settle(s.x + f.x * 0.62, s.z + f.z * 0.62, H.BODY_R);
       if (me.eat) eat(null);
       me.seat = null; armed = false; hop(me, { x: to.x, z: to.z, yaw: s.yaw }, null);
       if (actors.onSit) actors.onSit(null);
@@ -534,7 +579,9 @@
       for (let i = games.length - 1; i >= 0; i--) if (!games[i].update(dt)) games.splice(i, 1);
       makeRoom(); greetings(dt); updateMotes(dt); updateFlying(dt);
       actors.people = [me, ...peers.values()].map(a => ({ id: a === me ? actors.selfId : a.id, x: a.x, z: a.z, up: a.seat ? a.seat.y - H.RIG.body.bottom * a.size : 0, seat: a.seat ? a.seat.id : null, yaw: a.yaw, walking: a.walking, size: a.size, air: a.air, lift: a.lift }));
-      sparks.update(dt, actors.people, world.camera); treats.update(dt, actors.people, world.camera);
+      sparks.update(dt, actors.people, world.camera);
+      // (what a snack does is seen round the body, also of somebody who lies)
+      const lie = a => a && a.bed && a.doll.lain > 0.5; treats.update(dt, [me, ...peers.values()].some(lie) ? actors.people.map((p, i) => { const a = i ? peers.get(p.id) : me; return lie(a) ? { ...p, x: a.doll.root.position.x, z: a.doll.root.position.z } : p; }) : actors.people, world.camera);
     }
     // The camera stands well behind my doll, so somebody may well stand between
     // the two, and a hat that near would cover the whole picture. They are left
@@ -644,10 +691,10 @@
     // What everybody has in common: turning, sitting, the feet, idle habits.
     function settleActor(a, dt) {
       if (a.hop) {
-        const h = a.hop; h.t += dt / 0.42; const k = smooth(h.t);
+        const h = a.hop, last = h.den ? crawl(h, dt) : true; h.t += dt / 0.42; const k = smooth(h.t);
         a.x = h.x + (h.to.x - h.x) * k; a.z = h.z + (h.to.z - h.z) * k; a.yaw = h.yaw + turnTo(h.to.yaw, h.yaw) * k;
         // (getting up to go somewhere: that walk has already said which way to face at its end)
-        if (h.t >= 1) { a.hop = null; if (!a.path) a.face = h.to.yaw; }
+        if (h.t >= 1 && last) { a.hop = null; if (!a.path) a.face = h.to.yaw; }
       }
       // (a visitor's legs go as fast as its doll does, not as fast as it was said to)
       const mine = a === me, wx = mine ? a.vx : a.ux, wz = mine ? a.vz : a.uz; let v = a.hop || a.seat ? 0 : Math.hypot(wx, wz); if ((!mine || a.led) && v < 0.15) v = 0; a.walking = v > 0.06;
@@ -664,7 +711,7 @@
       // (the doll hears first that it stands still: walking, it strokes nothing)
       // (its legs are shorter when it is tiny, and take more steps; the bench is as high as ever)
       if (a.grip) pose(a);                  // (its hand is to be in a place of the room: so the doll has to know where it stands by now)
-      if (a.leap > 0) a.leap -= dt; nibbles(a, dt); lowly(a, dt); wanding(a, dt); shape(a, dt); a.doll.setMotion({ speed: v / Math.sqrt(a.size), seat: a.seat ? a.seat.y / a.size : a.low && a.low.on && a.low.do === 'ground' ? FLOOR : 0 }); a.doll.mood(treats.mood(idOf(a))); if (a.petting) caress(a); habits(a, dt);
+      if (a.leap > 0) a.leap -= dt; nibbles(a, dt); lowly(a, dt); wanding(a, dt); shape(a, dt); a.doll.setMotion({ speed: v / Math.sqrt(a.size), seat: a.seat ? a.seat.y / a.size : a.low && a.low.on && a.low.do === 'ground' ? FLOOR : 0, lie: bedOf(a) }); a.doll.mood(treats.mood(idOf(a))); if (a.petting) caress(a); habits(a, dt);
       a.doll.update(dt); pose(a);
       if (mine) { if (me.seat && !me.hop && world.room && !world.seats.some(s => s.id === me.seat.id)) stand(); maybeSit(); }      // (what I sat on has been taken away)
     }
@@ -672,7 +719,7 @@
     function habits(a, dt) {
       if (a.eat) return;
       // (after something filling: a pat on the belly, sitting or standing)
-      if (!a.walking && !a.busy && !a.hop && (a.seat || a.still > 0.5) && (a.patIn -= dt) < 0 && /^(bounce|waddle)$/.test(treats.mood(idOf(a)))) { const m = treats.now(idOf(a)); a.patIn = m && m.all - m.left > 60 ? 18 + Math.random() * 14 : 6 + Math.random() * 4; gesture(a.id, 'pat'); return; }
+      if (!a.walking && !a.busy && !a.hop && (a.seat || a.still > 0.5) && !(a.bed && a.bed.den) && (a.patIn -= dt) < 0 && /^(bounce|waddle)$/.test(treats.mood(idOf(a)))) { const m = treats.now(idOf(a)); a.patIn = m && m.all - m.left > 60 ? 18 + Math.random() * 14 : 6 + Math.random() * 4; gesture(a.id, 'pat'); return; }
       if (!a.art || a.seat || a.busy || a.still < 1) return;
       if ((a.idle -= dt) > 0) return;
       a.idle = 4 + Math.random() * 6; gesture(a.id, a.low || Math.random() < 0.62 ? 'nod' : 'tiptoe');
@@ -686,7 +733,7 @@
     function maybeSit() {
       if (me.seat || me.hop || me.led || me.pair || me.low || me.leap > 0) return;
       if (actors.brisk) return;
-      if (!armed) { if (!world.seats.some(s => Math.hypot(s.x - me.x, s.z - me.z) < SIT_REARM)) armed = true; return; }
+      if (!armed) { if (!world.seats.some(s => s.near !== 0 && Math.hypot(s.x - me.x, s.z - me.z) < SIT_REARM)) armed = true; return; }
       if (me.path || me.busy || me.still < 0.3) return;
       const s = freeSeat(me.x, me.z); if (s) sit(s);
     }

@@ -9,6 +9,16 @@
 //   low     0.5 m or lower: nothing to look over
 //   over    a wall thing that goes round a window (nothing else may cover one)
 //   cat     [x, y, z] where a cat lies on it, in the thing's own space (front +z)
+//   lie     [x, y, z, yaw]: whoever sits down on it lies down (js/hall-actors.js). The middle of the lying body, half way between its
+//           feet and the top of its head, as x and z in the thing's own space (front +z); y: how high the surface is its back lies on;
+//           yaw: which way its head points, 0 toward -z, PI / 2 toward -x. `seats` and the model's k.seat stay as they are: that is
+//           where it climbs up, and where it sits to eat. A fifth number, where it is not flat: so much higher lie the
+//           feet (a hammock). A body is 1.26 m long (Hall.RIG.height) and 0.6 m wide
+//   inside  [x, y, z, yaw]: one crawls into it and looks out of its entrance (a tent). The middle of the head that looks out, as x and
+//           z in the thing's own space; y: how high the ground lies on which it lies on its belly; yaw: which way it looks, PI (or
+//           left out) for the front, +z. Nothing else is needed: how many it takes is `seats` (1 if left out; side by side, 0.78 m
+//           each). The head, 0.41 wide and 0.36 m high from its middle, is outside before the cloth; behind it the body needs
+//           0.9 m, 0.6 m wide and as high. Who eats in there or waves comes out and sits before the entrance
 //   flat    one walks over it
 //   made    made in the workshop (js/hall-workshop-plan.js) and to be had nowhere else: its price is null, and no shop, no treasure, no
 //           present box has it; nobody takes it back either
@@ -51,10 +61,10 @@
     ['desk', 'floor', 'table', 40, '서랍 달린 책상', 'Desk with drawers', 1.3, 0.66, 0.72, { top: 0.72 }],
     ['cake_stand', 'floor', 'table', 36, '케이크 진열대', 'Cake display', 0.84, 0.56, 1.14, {}],
     // ---- beds ----
-    ['bed_cozy', 'floor', 'bed', 80, '포근한 침대', 'Cosy bed', 1.2, 2, 0.94, { seats: 1 }],
-    ['bed_canopy', 'floor', 'bed', 100, '캐노피 침대', 'Canopy bed', 1.44, 2.04, 2.04, { seats: 1 }],
-    ['hammock', 'floor', 'bed', 62, '해먹', 'Hammock', 2.3, 0.86, 1.2, { seats: 1 }],
-    ['tent', 'floor', 'bed', 70, '놀이 텐트', 'Play tent', 1.28, 1.32, 1.78, {}],
+    ['bed_cozy', 'floor', 'bed', 80, '포근한 침대', 'Cosy bed', 1.2, 2, 0.94, { seats: 1, lie: [0, 0.42, -0.27, 0] }],
+    ['bed_canopy', 'floor', 'bed', 100, '캐노피 침대', 'Canopy bed', 1.44, 2.04, 2.04, { seats: 1, lie: [0, 0.42, -0.29, 0] }],
+    ['hammock', 'floor', 'bed', 62, '해먹', 'Hammock', 2.3, 0.86, 1.2, { seats: 1, lie: [-0.08, 0.45, 0, 1.5708, 0.12] }],
+    ['tent', 'floor', 'bed', 70, '놀이 텐트', 'Play tent', 1.28, 1.32, 1.78, { seats: 1, inside: [0, 0.03, 0.74, 3.1416] }],
     // ---- to keep things in ----
     ['bookcase', 'floor', 'shelf', 45, '책장', 'Bookcase', 0.98, 0.34, 1.66, {}],
     ['drawers', 'floor', 'shelf', 36, '서랍장', 'Chest of drawers', 0.92, 0.5, 0.84, { top: 0.84 }],
@@ -540,7 +550,7 @@
   window.ATELIER_THEMES = Object.freeze([['resort', '휴양지', 'Resort'], ['hanok', '한옥', 'Hanok'], ['library', '책방', 'Library'], ['cabin', '겨울 산장', 'Winter cabin'], ['space', '우주', 'Space'], ['fairy', '동화 나라', 'Fairy tale'], ['circus', '축제', 'Carnival'],
     ['music', '음악', 'Music'], ['garden', '꽃집', 'Flower shop'], ['retro', '레트로', 'Retro'], ['forest', '숲속', 'Forest'], ['cafe', '카페', 'Café']]);
   // Its ?v= is part of the address: raise it when the sheets are made again. One file for every `cols` by `rows` things: atelier.webp, atelier2.webp, …
-  const SHEET = window.ATELIER_SHEET = Object.freeze({ v: 8, cols: 10, rows: 15, cell: 128, file: n => `hall/atelier${n ? n + 1 : ''}.webp`, of: index => Math.floor(index / 150) });
+  const SHEET = window.ATELIER_SHEET = Object.freeze({ v: 9, cols: 10, rows: 15, cell: 128, file: n => `hall/atelier${n ? n + 1 : ''}.webp`, of: index => Math.floor(index / 150) });
   // What the atelier itself can hold.
   window.atelierIndoors = item => !!item && ['floor', 'wall', 'rug', 'paper', 'boards'].includes(item.kind);
   window.atelierItem = key => byKey.get(key) || null;

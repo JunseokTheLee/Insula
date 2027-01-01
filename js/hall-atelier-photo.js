@@ -271,7 +271,7 @@
       try {
         mine.studio = S.studio({ THREE, renderer, fine: true, stage: home() ? null : H.backdrop.live({ THREE, world }) });
         const built = home() ? mine.studio.room(place.state) : null, dressed = mine.studio.dress(look(), paint()), come = mine.cat ? mine.studio.bring && mine.studio.bring(mine.cat, look().patches) : null, on = a.seat && (mine.studio.seatAt(a.seat.x, a.seat.z) || (home() ? null : a.seat));
-        if (on) { mine.seated = { x: on.x, z: on.z, yaw: on.yaw, seat: on.y || H.SEAT_Y }; mine.spot = { ...mine.seated }; mine.pose = 'sit'; } else keepIn(mine.spot);
+        if (on) { mine.seated = { x: on.x, z: on.z, yaw: on.yaw, seat: on.y || H.SEAT_Y, lie: null }; mine.bed = lain(mine, a); mine.spot = { ...(mine.bed || mine.seated) }; mine.pose = 'sit'; } else keepIn(mine.spot);
         const asked = folks(mine); if (asked) { mine.folk = await Promise.race([asked, new Promise(r => setTimeout(r, WAIT))]) || []; if (shoot !== mine) return; if (mine.folk.length) mine.mode = 'all'; else asked.then(l => join(mine, l)); }
         apart(mine); first(mine); mark(); crowd(mine); const folk = people(mine); await built; await dressed; const there = await come; await folk; if (shoot !== mine) return; if (mine.cat && !there) { mine.cat = null; bCat.hidden = true; mine.mid = middle(mine); mark(); }
         mine.studio.pose(mine.pose, mine.spot, true); if (mine.cat) mine.studio.cat(shown(mine), true); mine.ready = true; mine.dirty = true; bShot.disabled = false; el.classList.add('ready'); if (mine.folk.length) hint('atelierPhotoTap'); stage.classList.add('dressing');      // nothing of the hall's own over the picture
@@ -288,13 +288,16 @@
     function first(s) {
       const inside = home(), b = inside && half(), pic = !inside && !s.seated ? art() : null, garden = !inside && place.room && place.room.kind === 'garden', e = world.camera.position;
       const all = s.mode === 'all'; s.most = Math.max(!inside ? 8 : s.studio.open ? Math.max(3.4, Math.hypot(b.x, b.z) * 1.7) : 9, all ? (inside ? 7 : 11) : 0); s.lift = pic ? LIFT : 0;
-      const front = s.seated ? s.seated.yaw + Math.PI : inside ? 0 : pic ? Math.atan2(s.spot.x - pic.x, s.spot.z - pic.z) : Math.atan2(e.x - s.spot.x, e.z - s.spot.z), beds = garden ? blooming() : [], house = garden && place.room.village ? houses(s.spot) : []; let best = -99;
-      for (const off of [...(inside ? [] : [0]), 0.3, -0.3, 0.75, -0.75, 1.2, -1.2, 1.7, -1.7, ...(s.seated ? [] : [2.3, -2.3, 2.9])]) for (const up of inside ? [0.22, 0.5] : pic ? [0.07, 0.3] : [0.14, 0.4]) {
-        const az = turnTo(front + off, 0), near = s.cat && !s.cat.held ? beside(s, az, up) : null, cat = s.cat && { ...s.cat, spot: near }, m = all ? centre({ ...s, cat }) : null, wide = all ? need(s, az, up, m, cat) : 0, r = all ? Math.min(wide, reach({ ...s, mid: m }, az, up)) : begin(s, az, up), eye = eyeOf({ ...s, cat, mid: m, az, up, dist: r }), behind = Math.min(5, indoors(s, az + Math.PI, 0)), worth = Math.min(r, 3.1) - (all ? (wide - r) * 1.2 + jam(s, eye) : 0) + behind * (inside ? 0.35 : 0.1) - Math.abs(off) * (pic ? 0.9 : 0.25) - up * 1.2 - (r > indoors(s, az, up) ? 0.3 : 0) - (s.studio.hidden(s.spot, eye) ? 2 : 0) - (s.cat && !s.cat.held && !near ? 1.2 : 0) - (s.cat && s.seated && !near ? Math.abs(off) * 0.6 : 0)
+      const front = s.seated ? s.spot.yaw + Math.PI : inside ? 0 : pic ? Math.atan2(s.spot.x - pic.x, s.spot.z - pic.z) : Math.atan2(e.x - s.spot.x, e.z - s.spot.z), beds = garden ? blooming() : [], house = garden && place.room.village ? houses(s.spot) : []; let best = -99;
+      for (const off of [...(inside ? [] : [0]), 0.3, -0.3, 0.75, -0.75, 1.2, -1.2, 1.7, -1.7, ...(s.seated ? [] : [2.3, -2.3, 2.9])]) for (const up of s.spot.lie ? (s.spot.lie.den ? [0.2, 0.36] : [0.5, 0.72]) : inside ? [0.22, 0.5] : pic ? [0.07, 0.3] : [0.14, 0.4]) {
+        const az = turnTo(front + off, 0), near = s.cat && !s.cat.held ? beside(s, az, up) : null, cat = s.cat && { ...s.cat, spot: near }, m = all ? centre({ ...s, cat }) : null, wide = all ? need(s, az, up, m, cat) : 0, r = all ? Math.min(wide, reach({ ...s, mid: m }, az, up)) : begin(s, az, up), eye = eyeOf({ ...s, cat, mid: m, az, up, dist: r }), behind = Math.min(5, indoors(s, az + Math.PI, 0)), worth = Math.min(r, 3.1) - (all ? (wide - r) * 1.2 + jam(s, eye) : 0) + behind * (inside ? 0.35 : 0.1) - Math.abs(off) * (pic || s.spot.lie ? 0.9 : 0.25) - up * 1.2 - (r > indoors(s, az, up) ? 0.3 : 0) - (s.studio.hidden(s.spot, eye) ? 2 : 0) - (s.cat && !s.cat.held && !near ? 1.2 : 0) - (s.cat && s.seated && !near ? Math.abs(off) * 0.6 : 0)
           + (garden ? Math.cos(az) * 0.5 + bloom(beds, s.spot, az) + (house.some(a => Math.abs(turnTo(a, az)) < 0.42) ? 1.1 : 0) : 0) + company(s, eye) - (!inside && !s.studio.free(eye.x, eye.z, 0.3) ? 0.6 : 0) - (all && !inside && !s.studio.free(eye.x, eye.z, 0.9) ? 1.2 : 0) - (pic && !off ? 0.35 : 0); if (worth > best) { best = worth; s.az = az; s.up = up; }
       }
       face(s, 1, true); if (all) arrange(s, true); settle(s); s.fit = all; s.mid = middle(s); s.want = s.dist = all ? Math.min(need(s, s.az, s.up), reach(s, s.az, s.up)) : begin(s, s.az, s.up);
     }
+
+    // Where somebody lies who is on a bed just now: there the photo has them, too. Waving and the like they do sitting up.
+    function lain(s, a) { const l = a.seat && a.seat.lie && a.doll.lain > 0.5 ? a.seat.lie : null, q = l && s.studio.seatAt(l.x, l.z); return q && q.lie ? { x: q.x, z: q.z, yaw: q.yaw, seat: q.y || H.SEAT_Y, lie: q.lie } : null; }
 
     // ---- the others beside me ----
     // Everybody who stood within three metres as the camera opened. A promise of those who may be on it; null: nobody is there.
@@ -302,8 +305,8 @@
       const D = H.photoData; if (!D || !D.withPeople || !D.withPeople(settings) || !S.keyOf || !s.studio.people) return null;
       const a = actors.me, far = p => Math.hypot(p.x - a.x, p.z - a.z), of = actors.paintOf ? actors.paintOf() : 0;
       const near = [...actors.peers].filter(([id, p]) => p.look && !(H.passing && H.passing(id)) && !isUserBlocked(id) && far(p) <= WITHIN).sort((x, y) => far(x[1]) - far(y[1])).slice(0, 8).map(([id, p]) => {
-        const k = p.seat && (s.studio.seatAt(p.seat.x, p.seat.z) || (home() ? null : p.seat)), at = { x: k ? k.x : p.x, z: k ? k.z : p.z }; if (!k) keepIn(at);
-        return { id, look: { ...p.look, paint: of ? { of, colors: (p.look.colors || []).slice(-of) } : null }, home: at, to: { ...at }, ...at, yaw: k ? k.yaw : p.yaw, seat: k ? k.y || H.SEAT_Y : 0, pose: k ? 'sit' : posing(p), on: true };
+        const bed = lain(s, p), k = bed ? { ...bed, y: bed.seat } : p.seat && (s.studio.seatAt(p.seat.x, p.seat.z) || (home() ? null : p.seat)), at = { x: k ? k.x : p.x, z: k ? k.z : p.z }; if (!k) keepIn(at);
+        return { id, look: { ...p.look, paint: of ? { of, colors: (p.look.colors || []).slice(-of) } : null }, home: at, to: { ...at }, ...at, yaw: k ? k.yaw : p.yaw, seat: k ? k.y || H.SEAT_Y : 0, lie: bed ? bed.lie : null, pose: k ? 'sit' : posing(p), on: true };
       });
       return near.length ? D.people(near.map(p => p.id)).then(r => near.filter(p => r.may.includes(p.id)).slice(0, PEOPLE)).catch(() => []) : null;
     }
@@ -312,7 +315,7 @@
     function join(s, l) { if (!l.length || shoot !== s || s.stage !== 'aim' || s.folk.length) return; s.folk = l; s.mode = 'all'; s.fit = true; s.most = Math.max(s.most, home() ? 7 : 11); mark(); arrange(s, true); settle(s); people(s).then(() => { if (shoot === s && s.stage === 'aim') hint('atelierPhotoTap'); }); }
     function people(s) {
       if (!s.studio.people) return Promise.resolve(); const at = p => ({ x: p.x, z: p.z, yaw: p.yaw, on: p.on });
-      return s.studio.people(s.folk.map(p => ({ look: p.look, pose: p.pose, seat: p.seat, ...at(p) }))).then(() => { if (shoot !== s || s.stage !== 'aim') return; s.folk.forEach((p, i) => s.studio.stand(i, at(p))); s.dirty = true; }).catch(e => console.error('atelier photo error:', e));
+      return s.studio.people(s.folk.map(p => ({ look: p.look, pose: p.pose, seat: p.seat, lie: p.lie, ...at(p) }))).then(() => { if (shoot !== s || s.stage !== 'aim') return; s.folk.forEach((p, i) => s.studio.stand(i, at(p))); s.dirty = true; }).catch(e => console.error('atelier photo error:', e));
     }
     // How much of one of the two is behind the other, seen from there: 0…1.
     function veil(eye, a, b, wide = FACES) { const da = Math.hypot(a.x - eye.x, a.z - eye.z), db = Math.hypot(b.x - eye.x, b.z - eye.z); return Math.max(0, 1 - Math.abs(turnTo(Math.atan2(a.x - eye.x, a.z - eye.z), Math.atan2(b.x - eye.x, b.z - eye.z))) * Math.min(da, db) / wide); }
@@ -538,8 +541,8 @@
       const s = shoot; if (!s || s.stage !== 'aim' || s.pose === name) return; s.pose = name; mark(); sound.play('pop', 0.6);
       // Off the chair to stand, and back onto it for anything else.
       if (s.seated) {
-        if (name === 'stand') Object.assign(s.spot, before(s), { seat: 0 });
-        else if (!s.spot.seat) Object.assign(s.spot, s.seated);
+        if (name === 'stand') Object.assign(s.spot, before(s), { seat: 0, lie: null });
+        else Object.assign(s.spot, name === 'sit' && s.bed ? s.bed : s.seated);
       }
       if (s.cat && !s.cat.held && (!s.cat.spot || Math.hypot(s.cat.spot.x - s.spot.x, s.cat.spot.z - s.spot.z) < 0.6 || s.seated)) settle(s);
       if (s.ready) { s.studio.pose(name, s.spot, false); if (s.cat) s.studio.cat(shown(s), calm()); } if (s.folk.length) { arrange(s); settle(s); if (s.ready && s.cat) s.studio.cat(shown(s), calm()); } s.dirty = true;

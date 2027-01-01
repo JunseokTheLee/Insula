@@ -135,7 +135,7 @@
     // A free bench: the nearest one, or the one which(seats) says.
     const taken = s => actors.people.some(p => p.seat === s.id) || !!(actors.reserved && actors.reserved(s.id));
     const bench = (room, which = l => l.sort((a, b) => away(a, actors.me) - away(b, actors.me))[0]) => ({ room, kind: 'seat', at() {
-      const s = which(world.seats.filter(k => (actors.me.seat && actors.me.seat.id === k.id) || !taken(k))); return s ? { x: s.x - Math.sin(s.yaw) * 0.6, z: s.z - Math.cos(s.yaw) * 0.6, look: null, seat: s } : null;
+      const s = which(world.seats.filter(k => k.near !== 0 && (actors.me.seat && actors.me.seat.id === k.id) || !taken(k))); return s ? { x: s.x - Math.sin(s.yaw) * 0.6, z: s.z - Math.cos(s.yaw) * 0.6, look: null, seat: s } : null;
     } });
     // Something growing, looked at from the side I come from. list(): [{ x, z, off, y }], the best first; the n-th of up to four, another one each time.
     const grown = (room, n, list) => ({ room, kind: 'view', at() {

@@ -19,7 +19,7 @@
 //   lift(yard, i)                how high the thing stands: 0, or the top of the table under a small one
 //   boxOf(thing)                 { u, d, w, l, h, u0, u1, d0, d1 } what it takes up of the ground, as it is turned
 //   blocks(yard)                 [{ u, d, w, l, h, index }] what one walks round: nothing flat, nothing that stands on a table
-//   seats(yard)                  [{ u, d, yaw, thing }] yaw as above, but it may lie between two quarters
+//   seats(yard)                  [{ u, d, yaw, thing, lie }] yaw as above, but it may lie between two quarters; lie: where one lies, { u, d, y, yaw, only }, or null
 //   covered(yard, planted)       [k] the places for plants (0…5, Hall.village.SPOTS) where nothing can be planted because of the things
 //   bed(yard, k, u, d, planted, loose)   the nearest place for spot k itself (A SPOT CAN BE MOVED, js/hall-village-plan.js) → { u, d, with } or null. with: the
 //                                free spot of the same size that is there and changes places with it, or -1. loose: as for spot()
@@ -59,12 +59,15 @@
   const seen = new Map();
   function know(key, list) { if (Array.isArray(list) && list.length) seen.set(key, list.map(q => ({ x: q.x, z: q.z, yaw: q.yaw || 0 }))); }
   function seatsOf(t) {
-    const it = itemOf(t.key); if (!it || !it.seats) return [];
-    const list = seen.get(t.key) || Array.from({ length: it.seats }, (_, j) => ({ x: (j - (it.seats - 1) / 2) * Math.min(0.76, it.w / it.seats), z: Math.max(0, it.d / 2 - 0.26), yaw: PI }));
+    const it = itemOf(t.key); if (!it || (!it.seats && !it.inside)) return [];
+    const list = H.atelierPlan.seatsOf(it, seen.get(t.key));
     const turn = t.yaw * PI / 2, c = Math.cos(turn), s = Math.sin(turn);      // (a seat's yaw is that of the hall: PI looks along +z)
-    return list.map(q => ({ u: t.u + q.x * c + q.z * s, d: t.d + q.x * s - q.z * c, yaw: (((q.yaw - PI) / (PI / 2) + t.yaw) % 4 + 4) % 4 }));
+    const put = q => ({ u: t.u + q.x * c + q.z * s, d: t.d + q.x * s - q.z * c, yaw: (((q.yaw - PI) / (PI / 2) + t.yaw) % 4 + 4) % 4 });
+    return list.map(q => ({ ...put(q), y: q.y, near: q.near, lie: q.lie ? { ...q.lie, ...put(q.lie) } : null }));
   }
-  function seats(yard) { return thingsOf(yard).flatMap((t, thing) => (itemOf(t.key) && !lift(yard, thing) ? seatsOf(t).map(q => ({ u: round(q.u), d: round(q.d), yaw: q.yaw, thing })) : [])); }
+  // Those one has to be able to get to. (A tent may stand with its entrance to the fence, as it always could: then nobody goes in, world.opens.)
+  const chairsOf = t => seatsOf(t).filter(q => !(q.lie && q.lie.den));
+  function seats(yard) { return thingsOf(yard).flatMap((t, thing) => (itemOf(t.key) && !lift(yard, thing) ? seatsOf(t).map(q => ({ u: round(q.u), d: round(q.d), yaw: q.yaw, thing, y: q.y, near: q.near, lie: q.lie })) : [])); }
   // Where one stands before sitting down there, and after getting up.
   const footOf = q => { const a = q.yaw * PI / 2; return { u: q.u + Math.sin(a) * 0.6, d: q.d - Math.cos(a) * 0.6 }; };
 
@@ -79,7 +82,7 @@
     const all = thingsOf(yard), list = known(yard), own = i < all.length ? riders(yard, i) : [], out = [];
     all.forEach((o, n) => { const it = itemOf(o.key); if (n === i || own.includes(n) || !it) return; const y = P.lift(list, n); out.push({ o, it, y, b: up(o, y) }); });
     const grows = (planted || []).filter(k => SPOTS[k]), solid = out.filter(k => !k.it.flat && !k.y);
-    return { spots: spotsOf(yard), list: out, own: own.map(n => all[n]), was: all[i], grows, solid, seats: solid.flatMap(k => seatsOf(k.o)), ground: null, deep: deepOf(yard), house: houseOf(yard) };
+    return { spots: spotsOf(yard), list: out, own: own.map(n => all[n]), was: all[i], grows, solid, seats: solid.flatMap(k => chairsOf(k.o)), ground: null, deep: deepOf(yard), house: houseOf(yard) };
   }
   // How high a small thing stands at t: on the table under its middle, or on the ground. -1: it would stick out over the edge.
   function height(t, it, b, all) {
@@ -94,7 +97,7 @@
     if (!y && b.u0 < WAY - SOFT && b.u1 > SOFT - WAY && b.d0 < all.house.at) return false;
     if (mine.some(k => meet(k, all.house.walls) || meet(k, all.house.roof)) || (!y && all.grows.some(k => onSpot(b, k, all.spots)))) return false;
     if (all.list.some(k => !k.it.flat && !(y && k.it.top === y && !k.y) && mine.some(q => meet(q, k.b)))) return false;
-    return y > 0 || all.loose || walkable(all, b, seatsOf(t));
+    return y > 0 || all.loose || walkable(all, b, chairsOf(t));
   }
   function fits(yard, i, t, planted) { return good(t, others(yard, i, planted)); }
 
