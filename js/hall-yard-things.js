@@ -267,7 +267,7 @@
 
   // Where the light is in what may stand in a yard, in the thing's own metres (js/hall-sky-lamps.js has the fields). Lit when evening comes; by day
   // nothing of it is seen. Only what holds a light, or has one inside: a yard full of glowing chairs would be no yard.
-  H.yardLamps = Object.freeze({
+  H.yardLamps = ({
     garden_lamp: [{ x: 0, y: 0.79, z: 0.08, r: 1.5, halo: 0.46, color: 0xffd27a }],
     lamp_globe: [{ x: 0, y: 1.64, z: 0, r: 2.1, halo: 0.6, color: 0xffd98a }],
     lamp_twin: [-1, 1].map(s => ({ x: s * 0.185, y: 1.262, z: 0, r: 1.8, halo: 0.42, color: 0xffcf85, pool: s < 0 })),

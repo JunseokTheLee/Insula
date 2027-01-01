@@ -58,7 +58,7 @@
 "use strict";
 (function (H) {
   const V = H.village, P = H.gardenHomes && H.gardenHomes.parts; if (!V || !P) return;
-  H.villageHomes = { build, building, piece };
+  H.villageHomes = { build, building, piece };      // and kit: for the fences, paths and ways in of js/hall-atelier-more*.js
   const { clamp, rng } = H.util, { rounded, thick, arched, wedge, shade } = P, Q = Math.PI / 2, TAU = Math.PI * 2, N = V.PER;
   const { YARD, HOUSE, SPOTS, LOTS } = V;
 
@@ -335,11 +335,13 @@
     },
   };
 
+  // (GATES[key].whole: something joins its two sides, so piece() leaves them where they are.)
+  H.villageHomes.kit = { FENCES, STEPS, GATES, HOUSED, pairOf, walk, posts, spans, along, board, flower, thick, lump, OUT };
   // One metre of a fence or of a path, by itself, for its picture in the shop: along x, front toward +z, standing on y 0. Of the ways in all there is, but its two
   // sides nearer to one another where nothing joins them, or they would be too small to be recognized.
   function piece(THREE, key) {
     const s = H.sculpt(THREE), g = new THREE.Group(); let m = null;
-    if (Object.hasOwn(GATES, key) && key !== 'none') { GATES[key](THREE, s, s, 0, { roof: 0xf08a72, second: 0xf7b09c, door: 0x8fcbb8, dark: 0x74b09d }); m = s.mesh(); if (!/^(arch|gate_wood)$/.test(key)) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) - Math.sign(p.getX(i)) * 0.4); } }
+    if (Object.hasOwn(GATES, key) && key !== 'none') { GATES[key](THREE, s, s, 0, { roof: 0xf08a72, second: 0xf7b09c, door: 0x8fcbb8, dark: 0x74b09d }); m = s.mesh(); if (!/^(arch|gate_wood)$/.test(key) && !GATES[key].whole) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) - Math.sign(p.getX(i)) * 0.4); } }
     else if (FENCES[key]) { FENCES[key](THREE, s, [[-0.5, OUT], [0.5, OUT]], rng(41)); m = s.mesh(); } else if (STEPS[key]) { STEPS[key](THREE, s, OUT - 0.5, OUT + 0.5, rng(41)); m = s.mesh(); m.rotation.y = -Q; } else return null;
     g.add(m); return g;
   }

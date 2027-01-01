@@ -14,6 +14,8 @@
 //           present box has it; nobody takes it back either
 //   told    nobody has one before the database says so, though it costs nothing: what it is for comes with an update of the database
 //           (toOwned in js/hall-atelier-data.js), and until then a room with it in it could not be saved
+//   theme   which of ATELIER_THEMES it belongs to: a room, a house and a yard of one piece (2027-01-02, by the site owner's wish: every home with a character of its own)
+//   out     it may stand in the yard as well (js/hall-yard-plan.js, may)
 //   rolls   its radius: a cat rolls it about, so it is drawn by itself while it lies on the floor (js/hall-atelier-room.js, land.loose)
 //   say     [ko, en] a line on what it is, for things not everybody knows; shown
 //           where one looks at it alone. Only what is sure
@@ -23,10 +25,10 @@
 //
 // The names sit here in both languages, as in js/hall-catalog.js.
 //
-// ORDER MATTERS: a thing's position is its cell in the picture sheet
-// /hall/atelier.webp (ATELIER_SHEET). Add new ones at the END, model them in
-// js/hall-atelier-things*.js, run `node tools/atelier-items.js` and raise the
-// sheet's ?v=. A key once sold is never renamed or taken out.
+// ORDER MATTERS: a thing's position is its cell in the picture sheets
+// (ATELIER_SHEET: 150 to a sheet, one file each, fetched when one of them is shown). Add new ones at the END, model them in
+// js/hall-atelier-things*.js or -more*.js, run `node tools/atelier-items.js` and raise the
+// sheets' ?v=. A key once sold is never renamed or taken out.
 "use strict";
 (function () {
   const list = [
@@ -191,14 +193,44 @@
     ['bed_cat', 'floor', 'play', null, '고양이 침대', 'Cat bed', 0.94, 0.66, 0.46, { made: true, cat: [0.04, 0.17, 0.05] }],
     // ---- for drawing oneself (js/hall-draw-plan.js, THE EASEL): everybody has one from the start ----
     ['easel_mine', 'floor', 'art', 0, '내 그림 이젤', 'My drawing easel', 0.8, 0.72, 1.56, { told: true, say: ['손가락으로 그림을 그리는 이젤이에요. 그리던 그림은 나에게만 보여요', 'An easel for drawing with a finger. Only you can see a drawing you have not finished'] }],
+
+    // ==================== by theme (updates/0146_more_things.sql) ====================
+    // ---- resort (js/hall-atelier-more1.js) ----
+
+
+
+    // ---- end of more1 ----
+    // ---- hanok, library, cabin (js/hall-atelier-more2.js) ----
+
+
+
+    // ---- end of more2 ----
+    // ---- space, fairy, circus (js/hall-atelier-more3.js) ----
+
+
+
+    // ---- end of more3 ----
+    // ---- music, garden, retro (js/hall-atelier-more4.js) ----
+
+
+
+    // ---- end of more4 ----
+    // ---- forest, cafe (js/hall-atelier-more5.js) ----
+
+
+
+    // ---- end of more5 ----
   ];
-  const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, cat: null, say: null, made: false, told: false, rolls: 0, ...more, index }));
+  const items = list.map(([key, kind, group, price, ko, en, w, d, h, more], index) => Object.freeze({ key, kind, group, price, ko, en, w, d, h, seats: 0, low: h <= 0.5, small: false, top: 0, over: false, cat: null, say: null, made: false, told: false, rolls: 0, theme: null, out: false, ...more, index }));
   const byKey = new Map(items.map(i => [i.key, i]));
   window.ATELIER_ITEMS = Object.freeze(items);
   // The tabs of the shop, in this order: [group, icon].
   window.ATELIER_GROUPS = Object.freeze([['seat', 'sit'], ['table', 'drink'], ['bed', 'heart'], ['shelf', 'hanger'], ['art', 'palette'], ['light', 'sun'], ['plant', 'sprout'], ['play', 'puzzle'], ['wall', 'picture'], ['rug', 'flower'], ['surface', 'home'], ['yard', 'yard']]);
-  // Its ?v= is part of the address: raise it when the sheet is made again.
-  window.ATELIER_SHEET = Object.freeze({ url: '/hall/atelier.webp?v=8', cols: 10, rows: 15, cell: 128 });
+  // The themes, in this order: [key, ko, en]. What has none goes with all of them.
+  window.ATELIER_THEMES = Object.freeze([['resort', '휴양지', 'Resort'], ['hanok', '한옥', 'Hanok'], ['library', '책방', 'Library'], ['cabin', '겨울 산장', 'Winter cabin'], ['space', '우주', 'Space'], ['fairy', '동화 나라', 'Fairy tale'], ['circus', '축제', 'Carnival'],
+    ['music', '음악', 'Music'], ['garden', '꽃집', 'Flower shop'], ['retro', '레트로', 'Retro'], ['forest', '숲속', 'Forest'], ['cafe', '카페', 'Café']]);
+  // Its ?v= is part of the address: raise it when the sheets are made again. One file for every `cols` by `rows` things: atelier.webp, atelier2.webp, …
+  const SHEET = window.ATELIER_SHEET = Object.freeze({ v: 8, cols: 10, rows: 15, cell: 128, file: n => `hall/atelier${n ? n + 1 : ''}.webp`, of: index => Math.floor(index / 150) });
   // What the atelier itself can hold.
   window.atelierIndoors = item => !!item && ['floor', 'wall', 'rug', 'paper', 'boards'].includes(item.kind);
   window.atelierItem = key => byKey.get(key) || null;
@@ -206,12 +238,12 @@
   window.atelierItemSay = key => { const i = byKey.get(key); return i && i.say ? i.say[window.CURRENT_LANG === 'ko' ? 0 : 1] : ''; };
   // Its picture, `size` css pixels square. Decorative: the caller writes the name beside it or labels the button.
   window.atelierItemPic = (key, size = 64) => {
-    const el = document.createElement('span'), i = byKey.get(key), S = window.ATELIER_SHEET;
+    const el = document.createElement('span'), i = byKey.get(key), S = SHEET;
     el.className = 'atelier-item-pic'; el.setAttribute('aria-hidden', 'true');
     el.style.cssText = `display:inline-block;flex:none;width:${size}px;height:${size}px;`;
     if (i) {
-      el.style.backgroundImage = `url("${S.url}")`; el.style.backgroundSize = `${S.cols * size}px ${S.rows * size}px`;
-      el.style.backgroundPosition = `${-(i.index % S.cols) * size}px ${-Math.floor(i.index / S.cols) * size}px`;
+      const at = i.index % (S.cols * S.rows); el.style.backgroundImage = `url("/${S.file(S.of(i.index))}?v=${S.v}")`; el.style.backgroundSize = `${S.cols * size}px ${S.rows * size}px`;
+      el.style.backgroundPosition = `${-(at % S.cols) * size}px ${-Math.floor(at / S.cols) * size}px`;
     }
     return el;
   };

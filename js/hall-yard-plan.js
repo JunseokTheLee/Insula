@@ -77,7 +77,7 @@
   const SIZES = H.village ? H.village.SIZES : [{ d: 4.9, need: 0, most: 12 }], MOST = SIZES[SIZES.length - 1].most, WAY = 1.1;       // MOST: in the largest; how many in this one: mostOf(size)
   const worth = (things, each = true) => (each ? (things || []).length : new Set((things || []).map(t => t.key)).size), sizeFor = n => SIZES.reduce((best, s, i) => (n >= s.need ? i : best), 0), size = v => (Number.isInteger(v) && v > 0 ? Math.min(v, SIZES.length - 1) : 0), mostOf = v => SIZES[size(v)].most;
   const next = (yard, each = true) => { const i = size(yard && yard.size) + 1, s = SIZES[i]; return s ? { size: i, need: s.need, left: Math.max(0, s.need - worth(yard.things, each)), d: s.d, most: s.most } : null; };
-  // Of the atelier's things those that may stand outside.
+  // Of the atelier's things those that may stand outside. (Of those since 2027-01-02 the catalog says so itself: out.)
   const OUT = Object.freeze(['stool_oak', 'stool_mushroom', 'cushion_pile', 'chair_wood', 'rocking_chair', 'swing_chair', 'table_round', 'table_side', 'table_tea', 'cake_stand', 'hammock', 'tent',
     'mulheobeok', 'yarn_basket', 'easel_painting', 'easel_blank', 'paint_pots', 'brush_jar', 'statue', 'pottery_wheel', 'nambange', 'maetdol', 'hareubang_mini', 'lamp_paper', 'lamp_moon', 'candles',
     'plant_monstera', 'plant_lemon', 'plant_snake', 'plant_cactus', 'plant_tulips', 'plant_tray', 'guitar', 'gramophone', 'radio', 'telescope', 'rocking_horse', 'blocks', 'bear',
@@ -108,7 +108,7 @@
   // The ways in that are for nothing: [key, ko, en]. Then come those of kind 'gate'.
   const WAYS = Object.freeze([['none', '없음', 'None'], ['arch', '꽃 아치', 'Flower arch']]);
   const V = H.village, kindOf = key => { const i = window.atelierItem ? window.atelierItem(key) : null; if (i) return i.kind; const n = NEW.find(r => r[0] === key); return n ? n[1] : null; };
-  const may = key => { const k = kindOf(key); return k === 'yard' || (!!k && OUT.includes(key)); }, colour = (part, key) => { const c = (COLOURS[part] || []).find(r => r[0] === key); return c ? c[1] : null; };
+  const may = key => { const k = kindOf(key); return k === 'yard' || (!!k && (OUT.includes(key) || !!(window.atelierItem && (window.atelierItem(key) || {}).out))); }, colour = (part, key) => { const c = (COLOURS[part] || []).find(r => r[0] === key); return c ? c[1] : null; };
 
   // A yard from anywhere, as a proper one: known keys, inside the fence, no more than MOST.
   function clean(yard) {

@@ -30,7 +30,7 @@
     mint: 0xaedfc4, sea: 0x79c4ab, sky: 0xa9d8ee, blue: 0x7db6dc, lilac: 0xd3c2f0, plum: 0xa98bd6, leaf: 0x8cc063, fern: 0x5fa257, moss: 0xb7d779, terra: 0xe08d66, white: 0xffffff,
   });
   const models = {}, shapesOf = new Map(), skins = new Map();
-  H.atelierThings = { build, surface, count, has: key => !!models[key] || !!papers[key], models, C, heart, star, petals };
+  H.atelierThings = { build, surface, count, has: key => !!models[key] || !!papers[key], models, C, heart, star, petals, views: {} };      // views: the better side of a model for its picture, key → [turned, seen from above] in degrees (tools/atelier-items.html)
 
   // ==================== the kit ====================
   const pw = (v, e) => sign(v) * Math.pow(abs(v), e);
@@ -185,6 +185,8 @@
       for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) tiled(S, (a, b) => { g.save(); g.translate(i * S / 4 + a, j * S / 4 + b); g.rotate(PI / 4); g.fillStyle = '#fff3df'; plate(g, -S * 0.03, -S * 0.03, S * 0.06, S * 0.06, 4); g.fillStyle = (i + j) % 2 ? '#8fc9b4' : '#f5b95c'; plate(g, -S * 0.018, -S * 0.018, S * 0.036, S * 0.036, 3); g.restore(); });
     }],
   };
+  // For js/hall-atelier-more*.js: surfaces of their own, and the brushes.
+  Object.assign(H.atelierThings, { papers, brush: { dot, plate, tiled, bloom, planks } });
   function dot(g, x, y, r, c) { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
   function plate(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.fill(); }
   // Whatever stands over an edge comes in again on the other side.
