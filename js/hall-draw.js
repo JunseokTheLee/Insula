@@ -356,7 +356,7 @@
     const wants = () => (nearEasel ? 'draw' : near && !m.seat ? 'look' : '');
     function offer(left) { up = left > 0 ? wants() : ''; for (const k in bs) h.hide(bs[k], k !== up); return up ? 1 : 0; }
     function walkTo(hit, then) {
-      const at = turn, s = hit.stand, go = () => { if (at === turn && !h.anyOpen() && ready()) then(); }; if (s) { if (Math.hypot(m.x - s.x, m.z - s.z) < 0.25 && !m.walking && !m.seat) { m.face = s.yaw; go(); return; } h.walk({ x: s.x, z: s.z, yaw: s.yaw }, go); if (s.yaw != null && here) world.turnTo(s.yaw); return; }
+      const at = turn, s = hit.stand, go = () => { if (at === turn && !h.anyOpen() && ready()) then(); }; if (s) { if (Math.hypot(m.x - s.x, m.z - s.z) < 0.25 && !m.walking && !m.seat) { m.face = s.yaw; go(); return; } const p = world.settle(s.x, s.z, H.BODY_R), moved = Math.hypot(p.x - s.x, p.z - s.z) > 0.1; h.walk({ x: p.x, z: p.z, yaw: moved ? H.util.heading(p.x, p.z, hit.x, hit.z) : s.yaw }, go); if (s.yaw != null && here) world.turnTo(s.yaw); return; }
       const d = Math.hypot(m.x - hit.x, m.z - hit.z) || 1, k = Math.min(1, 1.15 / d), to = world.settle(hit.x + (m.x - hit.x) * k, hit.z + (m.z - hit.z) * k, H.BODY_R); h.walk({ x: to.x, z: to.z, yaw: H.util.heading(to.x, to.z, hit.x, hit.z) }, go);
     }
     function tap(hit) {
