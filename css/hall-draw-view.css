@@ -9,7 +9,7 @@
 .hi-dv-flag{--hi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23ff9b82' d='M13 9c6-3.500 11 2.500 17 1 3-.700 5-1.500 7.500-2.500v17.500c-2.500 1-4.500 1.800-7.500 2.500-6 1.500-11-4.500-17-1z'/%3E%3Cpath stroke-width='4' d='M12.500 7v35'/%3E%3Cpath stroke='%23fffdf7' stroke-width='2.600' d='M18 13.500c2.500-.300 4.500.800 6.500 1.500'/%3E%3C/g%3E%3C/svg%3E");}
 
 /* ================= one drawing, large ================= */
-.halldv{position:absolute;inset:0;z-index:5;box-sizing:border-box;outline:none;color:var(--h-ink);background:var(--h-cream);opacity:0;pointer-events:none;will-change:opacity;transition:opacity .22s linear;}
+.halldv{position:absolute;inset:0;z-index:2;box-sizing:border-box;outline:none;color:var(--h-ink);background:var(--h-cream);opacity:0;pointer-events:none;will-change:opacity;transition:opacity .22s linear;}
 /* (css/hall.css leaves no gesture to a panel it does not know. Here one reads: two fingers enlarge the page, as on every card.) */
 .hall-panels > .halldv{touch-action:auto;} .hall.magnified .halldv-leaf{touch-action:manipulation;}
 .halldv[hidden]{display:none;} .halldv.on{opacity:1;pointer-events:auto;}
@@ -67,7 +67,7 @@
   .halldv[data-step="report"] .halldv-main{--side:calc(100dvh - 468px);--least:130px;} .halldv-whys .h-tab{min-height:44px;} }
 
 /* ================= my book ================= */
-.halldb{z-index:4;} .halldb[hidden]{display:none;}
+.halldb[hidden]{display:none;}
 .halldb :is(.hallp-head,.hallp-body,.halldb-foot){position:relative;will-change:transform;}
 .halldb-top{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;} .halldb-top h2{flex:0 1 auto;} .halldb-count{flex:none;white-space:nowrap;background:var(--h-butter);}
 .halldb-body{padding-top:10px;} .halldb-line{margin:0 2px 12px!important;font-size:15px;line-height:1.5;color:var(--h-ink-2);word-break:keep-all;text-wrap:balance;}

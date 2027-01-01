@@ -190,6 +190,7 @@ window.Hall = window.Hall || {};
 
     return {
       open, book, update, back: () => back(false), play() { if (now && !now.film) toggle(); }, close() { if (shelf) closeBook(); else shut(); }, get isOpen() { return !!(now || shelf); },
+      get covers() { return !!now; },      // the whole screen is hidden behind a drawing: nothing behind it need be drawn (the book leaves a part of it free)
       debug: { el, bk, canvas, get now() { return now; }, get shelf() { return shelf; } },
     };
   }
