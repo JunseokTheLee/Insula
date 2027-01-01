@@ -1,0 +1,42 @@
+/* The tiny blots (2027-01-02, js/hall-blot-ui.js): the button in the row, what is on the screen while I have a pistol for them, and the
+   card with what it is about. The large button, the tank, the line and the card are the water fight's (css/hall-water.css, .wtr-), the
+   veil .hallp (css/hall-panels.css). Here is only what is their own.
+
+   Android (CLAUDE.md §7): each piece (.wtr .blt) is a layer from the start and is shown and hidden by opacity. Lettering on buttons
+   takes --tx, what is meant to be read does not. */
+
+/* ---- the button in the row ---- */
+.hall-can .h-btn[data-slot="blot"]{--face:var(--h-blue);--lip:var(--h-blue-lip);}
+
+/* ---- one of them: a drop of ink with two eyes, and with its colours back ---- */
+.blt-blot{flex:none;display:inline-block;width:1em;height:1em;vertical-align:-.16em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%23b3abb5' d='M24 44C12.500 44 6 39.500 6 32.500C6 23.500 14.500 20 18.500 14C20.500 11 20 6.500 24.500 4C28.500 6.500 27 10.500 29.500 14C33.500 20 42 23.500 42 32.500C42 39.500 35.500 44 24 44Z'/%3E%3Cpath stroke='%23fffdf7' d='M11 32Q11.500 27.500 14.500 25'/%3E%3Ccircle fill='%23fffdf7' stroke-width='2.600' cx='18.300' cy='28' r='5'/%3E%3Ccircle fill='%23fffdf7' stroke-width='2.600' cx='30.700' cy='28' r='5'/%3E%3C/g%3E%3Cg fill='%235a3f30'%3E%3Ccircle cx='19.300' cy='28.500' r='2.300'/%3E%3Ccircle cx='29.700' cy='28.500' r='2.300'/%3E%3Cellipse cx='24.500' cy='37.500' rx='2.700' ry='2.300'/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;}
+.blt-blot.glad{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3CclipPath id='a'%3E%3Cpath d='M24 44C12.500 44 6 39.500 6 32.500C6 23.500 14.500 20 18.500 14C20.500 11 20 6.500 24.500 4C28.500 6.500 27 10.500 29.500 14C33.500 20 42 23.500 42 32.500C42 39.500 35.500 44 24 44Z'/%3E%3C/clipPath%3E%3Cg clip-path='url(%23a)'%3E%3Cpath fill='%23ffb3a1' d='M0 0H48V48H0Z'/%3E%3Cpath fill='%23ffd97a' d='M0 17Q12 12 24 16T48 13V48H0Z'/%3E%3Cpath fill='%23a5d9b0' d='M0 26Q12 30 24 25T48 27V48H0Z'/%3E%3Cpath fill='%239fd3e6' d='M0 36Q12 32 24 36T48 34V48H0Z'/%3E%3C/g%3E%3Cg fill='none' stroke='%235a3f30' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M24 44C12.500 44 6 39.500 6 32.500C6 23.500 14.500 20 18.500 14C20.500 11 20 6.500 24.500 4C28.500 6.500 27 10.500 29.500 14C33.500 20 42 23.500 42 32.500C42 39.500 35.500 44 24 44Z'/%3E%3Ccircle fill='%23fffdf7' stroke-width='2.600' cx='18.300' cy='27.500' r='5.300'/%3E%3Ccircle fill='%23fffdf7' stroke-width='2.600' cx='30.700' cy='27.500' r='5.300'/%3E%3C/g%3E%3Cg fill='%235a3f30'%3E%3Ccircle cx='18.800' cy='26.500' r='2.600'/%3E%3Ccircle cx='30.200' cy='26.500' r='2.600'/%3E%3Cellipse cx='24.500' cy='37.500' rx='3' ry='2.600'/%3E%3C/g%3E%3C/svg%3E");}
+
+/* ================= with a pistol ================= */
+.blt.wtr-top{justify-content:flex-end;} .blt .wtr-stop{will-change:transform;}
+/* Where the nearest one is: the disc has a point that way, like a pin on a map. It goes round with the turning of its box, whose layer is there from the beginning. */
+.blt-way{--d:58px;left:50%;top:calc(var(--h-top) + 4px);width:var(--d);height:var(--d);margin-left:calc(var(--d) / -2);}
+.blt-turn{position:absolute;inset:-19px;transform:translateZ(0);will-change:transform;}
+.blt-turn i{position:absolute;left:50%;top:0;width:46px;height:38px;margin-left:-23px;background:var(--h-ink);clip-path:polygon(50% 0,100% 100%,0 100%);} .blt-turn i::after{content:'';position:absolute;inset:7px 7px 0;background:var(--h-coral);clip-path:polygon(50% 0,100% 100%,0 100%);}
+.blt-seek{position:absolute;inset:0;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:var(--h-milk);box-shadow:0 4px 0 var(--h-oat),0 8px 18px var(--h-fall);font-size:calc(var(--d) * .66);line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;} .blt-seek::after{content:'';position:absolute;inset:-8px;border-radius:50%;} .blt-seek .blt-blot{display:block;}
+.blt-way.on .blt-seek{pointer-events:auto;} .blt-seek:focus-visible{outline:3px solid var(--h-ring);outline-offset:3px;}
+
+/* ---- the line: below the arrow, and without a pistol below the name of the room ---- */
+.blt-said.wtr-news{top:calc(var(--h-top) + 60px);} .hall.blt-on .blt-said.wtr-news{top:calc(var(--h-top) + 82px);}
+.blt-pic{flex:none;display:block;font-size:29px;line-height:1;} .blt-pic > *{display:block;} .blt-pic > .blt-blot{font-size:33px;}
+.blt-said p:has(small:empty) span{white-space:normal;word-break:keep-all;} .blt-said .hi{font-size:inherit;}
+.hall:is(.dressing,.changing,.arranging) .blt-said{opacity:0;}
+
+/* ================= the card ================= */
+.blt-card .wtr-head > .blt-blot{font-size:42px;} .blt-card .wtr-how{margin-top:4px;}
+.blt-two{position:relative;} .blt-two > :first-child{display:block;transform:translateX(-8px);} .blt-two > :last-child{position:absolute;left:50%;top:50%;margin:-2px 0 0 7px;font-size:33px;}
+
+/* ================= other screens ================= */
+/* A phone held upright: the way out is wide, so the arrow has a row of its own. */
+@media (max-width:760px) and (min-height:481px){
+  .blt-way{top:calc(var(--h-top) + 66px);} .blt-said.wtr-news{top:calc(var(--h-top) + 113px);} .hall.blt-on .blt-said.wtr-news{top:calc(var(--h-top) + 143px);}
+}
+@media (max-width:350px){ .blt-two > :last-child{margin-left:2px;font-size:28px;} }
+/* A phone held sideways. */
+@media (max-height:480px){ .blt-way{--d:48px;} .blt-said.wtr-news{top:calc(var(--h-top) + 54px);} .hall.blt-on .blt-said.wtr-news{top:calc(var(--h-top) + 66px);} .blt-two > :last-child{font-size:26px;} .blt-card .wtr-head > .blt-blot{font-size:34px;} }
+@media (min-width:1000px) and (min-height:600px){ .blt-way{--d:70px;} .hall.blt-on .blt-said.wtr-news{top:calc(var(--h-top) + 96px);} }
