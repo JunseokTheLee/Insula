@@ -195,7 +195,7 @@
       return (one.saving = one.saving.then(async () => {
         if (one.over) return !!one.done; if (one.next !== strokes) return one.ok !== false; if (me.id !== one.by) return (one.ok = false);
         try {
-          if (!strokes.length) { if (one.had !== false) { const r = await D().dropDraft(); if (!r.ok) return (one.ok = false); } one.had = false; one.empty = true; known(one, null); return (one.ok = true); }
+          if (!strokes.length) { if (one.had !== false) { const r = await D().dropDraft({ empty: true }); if (!r.ok) return (one.ok = false); } one.had = false; one.empty = true; known(one, null); return (one.ok = true); }
           const w = await ink.write(strokes); if (one.over) return !!one.done; if (one.draft === w.ink) return (one.ok = true); one.empty = false; known(one, w.ink);
           const r = await D().saveDraft(w.ink); if (r.kept) keptOther(); if (r.ok) { one.draft = w.ink; one.had = true; } else if (r.reason !== 'error') console.warn('hall drawing not saved:', r.reason);
           return (one.ok = !!r.ok);
@@ -206,11 +206,10 @@
     async function drop() { const r = await Promise.resolve(D().dropDraft()).catch(() => ({ ok: false })); if (!r.ok) { flash(tr('drawFailed')); return false; } edits++; if (own) own.r = { ...own.r, draft: null }; easel(); return true; }
 
     const NOT = { full: 'drawFull', empty: 'drawEmpty', big: 'drawBig', many: 'drawFinishMany' };
-    // The ticket stays the same for the same drawing, also in the next sheet: when an answer is lost or late, asking again does not make two of it.
-    let ticket = null; const ticketOf = text => { if (!ticket || ticket.ink !== text || ticket.by !== me.id) ticket = { by: me.id, ink: text, id: crypto.randomUUID() }; return ticket.id; };
+    // Asking again for the same drawing (an answer lost or late) does not make two of it: drawData.finish goes by what is drawn.
     // quiet(): nobody waits for it any more.
     async function complete(text, quiet = () => false) {
-      const r = await Promise.resolve(D().finish(text, ticketOf(text))).catch(e => { console.error('hall draw error:', e); return { ok: false, reason: 'error' }; }); if (!r.ok || !r.drawing) { if (!quiet()) flash(tr(NOT[r.reason] || 'drawNotFinished', { n: (own && own.r.keep) || settings.drawKeep || 100 })); return null; }
+      const r = await Promise.resolve(D().finish(text)).catch(e => { console.error('hall draw error:', e); return { ok: false, reason: 'error' }; }); if (!r.ok || !r.drawing) { if (!quiet()) flash(tr(NOT[r.reason] || 'drawNotFinished', { n: (own && own.r.keep) || settings.drawKeep || 100 })); return null; }
       const d = { ...r.drawing, ink: r.drawing.ink || text, mine: true }; edits++; if (own) own.r = { ...own.r, draft: null, drawings: [d, ...own.r.drawings.filter(k => k.id !== d.id)] }; return d;
     }
     // signal: aborted when it took too long and drawing goes on. The sheet may be gone by then as well, and another one open.
