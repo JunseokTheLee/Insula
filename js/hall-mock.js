@@ -455,7 +455,7 @@
     const rpc = {
       water_open(id) {
         const old = rounds.find(o => !o.done && !o.began && o.by === id && now() >= o.opened + 19e3 && o.players.length < 2); if (old) drop(old);
-        const r = rounds.find(o => !o.done); if (r && !r.began && r.by === id) return lobby(r, id); if (r) return fail('busy', Math.max(1, Math.ceil(((r.began ? end(r) : Math.max(now(), r.opened + 2e4) + (r.seconds + 3) * 1000) - now()) / 1000))); const blot = H.mockBlotHere ? H.mockBlotHere() : 0; if (blot) return fail('busy', blot);
+        const r = rounds.find(o => !o.done); if (r && !r.began && r.by === id) return lobby(r, id); if (r) return fail('busy', Math.max(1, Math.ceil(((r.began ? end(r) : Math.max(now(), r.opened + 2e4) + (r.seconds + 3) * 1000) - now()) / 1000))); const blot = H.mockBlotHere ? H.mockBlotHere() : 0; if (blot) return { ...fail('busy', blot), by: 'monster' };
         const n = { id: crypto.randomUUID(), by: id, opened: now(), began: 0, done: 0, seconds: Math.round(num('waterMinutes', 1, 5, 3) * 60), seats: Math.round(num('waterPlayers', 2, 6, 6)), players: [{ id, i: 0 }] }; const s = Number(params.get('water')); if (s >= 5) n.seconds = Math.min(600, Math.round(s)); rounds.push(n); return lobby(n, id);
       },
       water_join(id, r) { if (r && !r.done && here(r).some(p => p.id === id)) return lobby(r, id); if (!r || r.began) return fail('late'); if (r.players.length >= r.seats) return fail('full'); let i = 0; while (r.players.some(p => p.i === i)) i++; r.players.push({ id, i }); return lobby(r, id); },

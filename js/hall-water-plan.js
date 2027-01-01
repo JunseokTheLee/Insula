@@ -141,9 +141,10 @@
   const SIGN = Object.freeze({ x: 1.72, z: 6.10, yaw: -0.28, tall: 1.4, half: 0.56, low: 0.68 }), BLOCK = Object.freeze({ x: 2.080, z: 6.288, r: 0.48 });
   // Three easels round the middle of the garden, each ten metres and more from the others. In the same shape as those of js/hall-monster-plan.js, and the big blot fills pistols here as well when it comes to the garden.
   // Measured against gardenPlan with every plot grown, both shops, the workshop and the tree of Christmas (scratch: 2027-01-02): from the edge of what one walks round (r) 1.1 m and more to anything solid, 1.0 to the nearest path, 1.1 to the
-  // earth of a bed, 1.8 to a pad, 4 to a seat; all of them outside the view kept free before the hall, and outside safe(). FILL: as there.
+  // earth of a bed, 1.8 to a pad, 4 to a seat; all of them outside the view kept free before the hall, and outside safe(). Where one is sent to stand there is a pace free all round; for the second only so, looked at from the middle of the garden (a flower's plot is south of it).
+  // The places where the big blot lands (monsterPlan.GARDEN) keep clear of these: whoever moves one measures those again. FILL: as there.
   const easel = (x, z, yaw) => Object.freeze({ x, z, yaw, r: 0.5, stand: Object.freeze({ x: x + Math.sin(yaw) * 1.25, z: z + Math.cos(yaw) * 1.25, yaw }) });      // yaw: the way one looks who stands before it
-  const EASELS = Object.freeze([easel(-4.7, 5.85, 0.45), easel(6.9, 1.4, -0.5), easel(-1.1, -4.5, 0.2)]), FILL = 1.9;
+  const EASELS = Object.freeze([easel(-4.7, 5.85, 0.45), easel(6.9, 1.4, -1.2), easel(-1.1, -4.5, 0.2)]), FILL = 1.9;
   const GATE = G.GATES.hall, SAFE = 5.2;                // metres round the gate; and the paved place
   const safe = (x, z) => Math.hypot(x - GATE.x, z - GATE.z) < SAFE || G.offYard(x, z) < 0.3;
   H.waterPlan = Object.freeze({
