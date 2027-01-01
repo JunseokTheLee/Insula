@@ -14,8 +14,8 @@
 // HOW IT STAYS QUICK. Under the finger only ONE canvas is ever drawn on, a few points at a time, once a frame. There are two: the whole sheet, as large as it is on the screen, and, while
 // enlarged, a glass over it that shows the visible part at the full sharpness of the screen. During a pinch nothing is drawn at all: the sheet is moved and scaled by the compositor; when the
 // fingers rest the glass is painted again bit by bit, and until it is ready one sees (and draws on) the sheet below. Whichever of the two was not drawn on gets the stroke afterwards.
-// UNDO. Each canvas has a twin that is one stroke behind (the same pixels, never shown). When a stroke is finished, what was there before is cut out of the twin, just where the stroke
-// has been: undoing puts that piece back. Pieces are thrown away, oldest first, when they get too many bytes; then the sheet is painted anew behind the scenes.
+// UNDO. After every stroke each canvas notes how it looks (Hall.drawInk's snapshots share what has not changed). The oldest are forgotten when they get too many bytes; going back further
+// than that paints the sheet anew behind the scenes: what one sees stays until that is done.
 // FINGERS. A first finger draws nothing until it has moved a little or has stood for WAIT: so neither a pinch whose fingers land one after the other nor a palm leaves a dot.
 "use strict";
 (function (H) {
@@ -23,41 +23,38 @@
   const { SIDE, TOOLS, WIDTHS, BASE } = P, { min, max, hypot, round, floor, ceil, abs, exp, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const NEAR = 8, STEPS = 50, WAIT = 240, STIR = 4;            // enlarged at most; steps back; ms a finger that stands still waits; css px that count as moving
   const SLIP = 80, LATE = 300, SHORT = 26;                      // ms within which a second finger always makes a pinch of it; until then only if the line is no longer than that many css px
-  const STEP = 1.6, SKIM = 14, PALM = 60000;                    // css px between two points; so far outside the paper still counts as its edge; ms that fingers do not draw after a pen has
-  const PIECES = 44e6, MOST = 2048, KEY = 'weavo.draw.pad';     // bytes of all the pieces for undoing; the largest sheet in pixels
+  const SPARE = 400, STEP = 1.6, SKIM = 14, PALM = 30000;                    // points of a stroke that the ink may add by itself (it makes two of a long step); css px between two points; so far outside the paper still counts as its edge; ms that fingers do not draw after a pen has
+  const PIECES = 36e6, MOST = 2048, KEY = 'weavo.draw.pad';     // bytes one canvas may use for undoing; the largest sheet in pixels
   const now = () => performance.now(), wait = ms => new Promise(done => setTimeout(done, ms)), hexOf = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''), rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const isHex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c), hi = name => `<span class="hi hi-${name}" aria-hidden="true"></span>`;
 
-  // ==================== a canvas of the drawing, and its twin one stroke behind ====================
-  // view: { x, y, k } the unit at its upper left corner, pixels per unit.
-  let pieces = 0;                                               // bytes of all pieces there are
+  // ==================== a canvas of the drawing, and how it has come about ====================
+  // view: { x, y, k } the unit at its upper left corner, pixels per unit; none: the whole sheet.
   function surface(Ink, canvas, w, h, view) {
-    const back = document.createElement('canvas'), whole = !view; for (const c of [canvas, back]) { c.width = w; c.height = h; } const v = view || { x: 0, y: 0, k: w / SIDE }, o = whole ? undefined : { view: v };
-    const front = Ink.sheet(canvas, o), behind = Ink.sheet(back, o), old = new Map(); let gone = false;
-    const a2 = canvas.getContext('2d'), b2 = back.getContext('2d');
-    const put = (ctx, from, sx, sy, sw, sh, x, y) => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.beginPath(); ctx.rect(x, y, sw, sh); ctx.clip(); ctx.drawImage(from, sx, sy, sw, sh, x, y, sw, sh); ctx.restore(); };
-    // The pixels a stroke may have touched; null: none that are in view.
-    function box(s) {
-      let b = front.bounds ? front.bounds(s) : null; if (!b) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of s.points) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; } const r = s.width + 8; b = { x: x0 - r, y: y0 - r, w: x1 - x0 + 2 * r, h: y1 - y0 + 2 * r }; }
-      const x0 = clamp(floor((b.x - v.x) * v.k) - 2, 0, w), y0 = clamp(floor((b.y - v.y) * v.k) - 2, 0, h), x1 = clamp(ceil((b.x + b.w - v.x) * v.k) + 2, 0, w), y1 = clamp(ceil((b.y + b.h - v.y) * v.k) + 2, 0, h); return x1 > x0 && y1 > y0 ? [x0, y0, x1 - x0, y1 - y0] : null;
+    canvas.width = w; canvas.height = h; const front = view ? Ink.sheet(canvas, { view }) : Ink.sheet(canvas), states = new Map(), cost = new Map(); let gone = false, all = 0;      // states: how it looked with so many strokes on it; cost: bytes that go with it
+    function forget(i) { all -= cost.get(i) || 0; cost.delete(i); states.delete(i); }
+    // They share what has not changed: each weighs as much as what the next stroke has painted over.
+    function note(i) {
+      const x = front.snapshot(), p = states.get(i - 1); forget(i); states.set(i, x); if (p) { let n = 0; for (let t = 0; t < p.tiles.length; t++) if (p.tiles[t] !== x.tiles[t]) n++; all += n * 4096 - (cost.get(i - 1) || 0); cost.set(i - 1, n * 4096); }
+      while (states.size > 2 && (all > PIECES || states.size > STEPS + 1)) forget(min(...states.keys()));
     }
-    function forget(i) { const p = old.get(i); if (!p) return; old.delete(i); if (p.c) { pieces -= p.c.width * p.c.height * 4; p.c.width = p.c.height = 0; } }
-    function cut(i, b) { forget(i); if (!b) { old.set(i, { b: null }); return; } const c = document.createElement('canvas'); c.width = b[2]; c.height = b[3]; c.getContext('2d').drawImage(back, b[0], b[1], b[2], b[3], 0, 0, b[2], b[3]); old.set(i, { b, c }); pieces += b[2] * b[3] * 4; while (pieces > PIECES && old.size > 1) forget(old.keys().next().value); }
     const me = {
-      canvas, front, view: v, done: 0, ready: false, w, h,        // done: how many strokes are on it
-      // Stroke number i, which has just been drawn on the front bit by bit or is drawn now.
-      seal(i, s) { const b = box(s); cut(i, b); if (b) put(b2, canvas, ...b, b[0], b[1]); me.done = i + 1; },
-      lay(i, s) { const b = box(s); if (b) { front.n = i; front.stroke(s); } cut(i, b); if (b) put(b2, canvas, ...b, b[0], b[1]); me.done = i + 1; },
-      // What has been begun on the front shall not have been.
-      wipe(s) { const b = box(s); if (b) put(a2, back, ...b, b[0], b[1]); },
-      undo(i) { const p = old.get(i); if (!p) return false; if (p.b) { for (const ctx of [a2, b2]) put(ctx, p.c, 0, 0, p.b[2], p.b[3], p.b[0], p.b[1]); } forget(i); me.done = i; return true; },
-      // All of it anew on the twin, a little at a time; then it is shown at once. rest(): gives way. The list may get longer meanwhile.
-      async paint(strokes, rest, keep = 16) {
-        me.ready = false; for (const i of [...old.keys()]) forget(i); behind.clear(); let t = now(); for (let i = 0; i < strokes.length; i++) { const s = strokes[i], b = box(s); if (i >= strokes.length - keep) cut(i, b); if (b) { behind.n = i; behind.stroke(s); } if (now() - t > 6) { await rest(); if (gone) return false; t = now(); } }
-        if (gone) return false; put(a2, back, 0, 0, w, h, 0, 0); me.done = strokes.length; me.ready = true; return true;
+      canvas, front, view: view || { x: 0, y: 0, k: w / SIDE }, done: 0, ready: false, w, h,        // done: how many strokes are on it
+      sharp: !view || !!front.view,
+      seal(i) { note(i + 1); me.done = i + 1; },                 // stroke number i has just been drawn on it, bit by bit
+      lay(i, s) { front.n = i; front.stroke(s); me.seal(i); },
+      undo(i) { const x = states.get(i); if (!x) return false; for (const k of [...states.keys()]) if (k > i) forget(k); all -= cost.get(i) || 0; cost.delete(i); front.restore(x); front.n = i; me.done = i; return true; },
+      // All of it anew, a little at a time; it is shown when it is done. rest(): gives way. The list may get longer meanwhile.
+      async paint(strokes, rest, keep = 12) {
+        me.ready = false; for (const i of [...states.keys()]) forget(i); front.hold(); let t = now(); const pause = async () => { if (now() - t > 6) { await rest(); t = now(); } return gone; };
+        try {
+          front.clear(); for (let i = 0; i < strokes.length; i++) { const s = strokes[i]; if (i >= strokes.length - keep) note(i); front.n = i; front.begin({ ...s, points: [] }); for (let k = 0; k < s.points.length; k += 48) { front.more(s.points.slice(k, k + 48)); if (await pause()) return false; } front.end(); if (await pause()) return false; }
+          note(strokes.length); me.done = strokes.length;
+        } finally { if (gone) front.cancel(); front.free(); }
+        me.ready = true; return true;
       },
-      dispose() { gone = true; for (const i of [...old.keys()]) forget(i); back.width = back.height = 0; },
-      get pieces() { return old.size; },
+      dispose() { gone = true; for (const i of [...states.keys()]) forget(i); },
+      get bytes() { return all; }, get states() { return [...states.keys()]; },
     };
     return me;
   }
@@ -104,7 +101,7 @@
 
     // ---------- how full the sheet is ----------
     let points = 0, full = 0, bytesAt = 0, perPoint = 2.4 / P.BYTES, counting = false, told = 0;                  // full: as counted when there were bytesAt points; perPoint: what one more costs, by this drawing
-    const guess = () => max(strokes.length / P.STROKES, points / P.POINTS, full + max(0, points - bytesAt) * perPoint), leftFor = () => min(P.POINTS - points, floor((1 - guess()) / (4 / P.BYTES)), strokes.length >= P.STROKES ? 0 : P.POINTS_STROKE);      // (4: what a point costs at the very most)
+    const guess = () => max(strokes.length / P.STROKES, points / P.POINTS, full + max(0, points - bytesAt) * perPoint), leftFor = () => min(P.POINTS - points, floor((1 - guess()) / (4 / P.BYTES)), strokes.length >= P.STROKES ? 0 : P.POINTS_STROKE - SPARE);      // (4: what a point costs at the very most)
     async function count() {
       if (counting || !open) return; const g = guess(), step = g > 0.85 ? 0.01 : 0.06; if (abs(points - bytesAt) * perPoint < step) return; counting = true; const list = strokes.slice(), n = points, mark = turn;
       try { const r = await Ink.write(list); if (r && mark === turn) { full = r.full; bytesAt = n; if (r.bytes && n > 200) perPoint = clamp(r.bytes / n / P.BYTES, 0.6 / P.BYTES, 4 / P.BYTES); tellFull(); } } catch (e) { console.error('hall draw pad error:', e); } finally { counting = false; }
@@ -138,10 +135,12 @@
     function sharpen(ms = 170) { clearTimeout(lensTimer); if (!open || !base || view.z * room.s * room.d * SIDE < base.w * 1.12) return; lensTimer = setTimeout(makeLens, ms); }
     async function makeLens() {
       if (!open || !base) return; if (live || pinch || busy) { sharpen(); return; } const mark = ++lensTurn, s = scale(), d = room.d, w = round(room.w * d), h = round(room.h * d); view.x = round(view.x * d) / d; view.y = round(view.y * d) / d; place();
-      const mine = surface(Ink, pane, w, h, { x: -view.x / s, y: -view.y / s, k: s * d }); if (!mine.front.view) { mine.dispose(); return; } lens = mine;
+      const mine = surface(Ink, pane, w, h, { x: -view.x / s, y: -view.y / s, k: s * d }); if (!mine.sharp) { mine.dispose(); return; } lens = mine;
       const x0 = max(0, view.x), y0 = max(0, view.y), x1 = min(room.w, view.x + SIDE * s), y1 = min(room.h, view.y + SIDE * s); Object.assign(glass.style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' }); pane.style.transform = `translate3d(${-x0}px,${-y0}px,0)`;
       const ok = await mine.paint(strokes, async () => { do await breath(); while (live && mark === lensTurn); }, 6).catch(e => { console.error('hall draw pad error:', e); return false; }); if (!ok || mark !== lensTurn) return; glass.classList.add('on');
     }
+    // The ink makes its paper when it is first needed: now, not under the first line.
+    function warm(f) { f.front.begin({ tool: pen.tool, color: [0, 0, 0], width: 4, points: [] }); f.front.cancel(); }
     const breath = () => new Promise(done => { const t = setTimeout(done, 40); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); done(); }, 0)); });
 
     // ==================== a line under the finger ====================
@@ -173,7 +172,7 @@
     function add(L, u, v, p, must) {
       const a = clamp(round(u), 0, SIDE - 1), b = clamp(round(v), 0, SIDE - 1); if (!L.s && !beginPart(L)) return; const l = L.s.points, z = l[l.length - 1];
       if (z) { const d = hypot(a - z[0], b - z[1]); if (!d || (!must && d * scale() < STEP)) return; }
-      const q = [a, b, p]; l.push(q); L.more.push(q); if (l.length >= L.cap) { const whole = L.cap >= P.POINTS_STROKE; endPart(L); if (whole && beginPart(L)) { L.s.points.push(q); L.more.push(q); } else { L.dead = true; tellFull(); pass(tr('drawPadFull'), 5000); } }
+      const q = [a, b, p]; l.push(q); L.more.push(q); if (l.length >= L.cap) { const whole = L.cap >= P.POINTS_STROKE - SPARE; endPart(L); if (whole && beginPart(L)) { L.s.points.push(q); L.more.push(q); } else { L.dead = true; tellFull(); pass(tr('drawPadFull'), 5000); } }
     }
     function beginPart(L) {
       L.cap = leftFor(); if (L.cap < 24) { L.dead = true; tellFull(); pass(tr('drawPadFull'), 5000); return false; } const color = L.tool === 'eraser' ? P.PAPER : pen.color;
@@ -181,24 +180,24 @@
       const on = lens && lens.ready && glass.classList.contains('on') ? lens : base; catchUp(on); L.on = on; L.s = { tool: L.tool, color: rgbOf(color), width: WIDTHS[L.tool][pen.width[L.tool]], points: [] }; L.more = []; L.begun = false; return true;
     }
     const push = L => { if (!L.s || !L.more.length) return; const f = L.on.front; if (!L.begun) { f.n = strokes.length; f.begin(L.s); L.begun = true; } f.more(L.more); L.more = []; };
-    function endPart(L) { if (!L.s) return; push(L); const s = L.s, on = L.on; L.s = null; if (!L.begun) return; on.front.end(); L.parts++; const i = strokes.length; strokes.push(s); points += s.points.length; ahead = []; on.seal(i, s); changed(); if (++drawn === 4 && !hinted) { hinted = true; seen(); words(); } }
+    function endPart(L) { if (!L.s) return; push(L); const on = L.on; L.s = null; if (!L.begun) return; const s = on.front.end(); if (!s) return; L.parts++; const i = strokes.length; strokes.push(s); points += s.points.length; ahead = []; on.seal(i); changed(); if (++drawn === 4 && !hinted) { hinted = true; seen(); words(); } }
     function used() { if (used.at !== rev) { used.at = rev; used.set = new Set(strokes.filter(s => s.tool !== 'eraser').map(s => hexOf(s.color))); } return used.set; }
     function letGo(keep) {
       const L = live; if (!L) return; live = null; queue.length = 0; hideMark(); if (L.wait) { if (!keep) { live = L; go(); live = null; endPart(L); } words(); return; }        // a tap: a dot
       if (keep !== 'drop') { if (!L.out && L.s) { push(L); add(L, ...unit(L.rx, L.ry), force(L), true); } endPart(L); } else undoLive(L); words(); idle();
     }
     // What has been begun was not meant: the pixels come back, as if nothing had been there.
-    function undoLive(L) { if (L.s && L.begun) { L.on.front.end(); L.on.wipe(L.s); } L.s = null; while (L.parts-- > 0) step(-1, true); }
+    function undoLive(L) { if (L.s && L.begun) L.on.front.cancel(); L.s = null; while (L.parts-- > 0) step(-1, true); }
     const slipped = L => { const age = now() - L.at; return L.wait || age < SLIP || (age < LATE && L.far < SHORT); };
 
     function tick() {
-      raf = 0; if (!open) return; const t0 = now();
+      raf = 0; if (!open) return; const t0 = now(), fed = queue.length;
       if (pinch) { const [a, b] = pinch.ids.map(id => fingers.get(id)); if (a && b) { const d = max(20, hypot(a.x - b.x, a.y - b.y)), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, z = clamp(pinch.z * d / pinch.d, 1, NEAR), k = z / pinch.z; view.z = z; view.x = mx - (pinch.mx - pinch.x) * k; view.y = my - (pinch.my - pinch.y) * k; moved(); if (z > 1.1) learnt(); } }
       if (live) {
         const L = live; for (const q of queue) { if (live !== L) break; feed(L, q); } queue.length = 0; if (L.wait && (L.far > STIR && now() - L.at > 24 || now() - L.at > WAIT)) { go(); emit(L, L.x, L.y, force(L)); }
         push(L); if (live) mark(L); wake();
       }
-      if (pad.onTick) pad.onTick(now() - t0);
+      if (pad.onTick) pad.onTick(now() - t0, fed);
     }
 
     // ---------- where the brush is, for a fingertip hides it ----------
@@ -260,14 +259,14 @@
       if (type === 'touch') {
         fingers.set(e.pointerId, from(e)); if (penDown) return; if (pinch) { if (fingers.size === 2) squeeze(); return; }
         if (fingers.size === 2) { if (live) { if (!slipped(live)) return; letGo('drop'); } squeeze(); return; }
-        if (fingers.size > 2 || live || penHot()) return; start(e); return;
+        if (fingers.size > 2 || live) return; if (penHot()) { const f = fingers.get(e.pointerId); f.idle = [f.x, f.y]; return; } start(e); return;
       }
       if (type === 'pen') { penDown = true; penAt = now(); if (live && live.type === 'touch') letGo(now() - live.at < 1000 ? 'drop' : true); pinch = null; }
       if (!live) start(e);
     }
     function squeeze() { const ids = [...fingers.keys()].slice(0, 2), [a, b] = ids.map(i => fingers.get(i)); pinch = { ids, d: max(20, hypot(a.x - b.x, a.y - b.y)), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, z: view.z, x: view.x, y: view.y }; hideMark(); }
     function move(e) {
-      if (!open) return; if (e.pointerType === 'pen') penAt = now(); const f = fingers.get(e.pointerId); if (f) { const q = from(e); f.x = q.x; f.y = q.y; }
+      if (!open) return; if (e.pointerType === 'pen') penAt = now(); const f = fingers.get(e.pointerId); if (f) { const q = from(e); f.x = q.x; f.y = q.y; if (f.idle && !penDown && !pinch && hypot(q.x - f.idle[0], q.y - f.idle[1]) > 60) { f.idle = null; pass(tr('drawPadPen')); } }
       if (live && e.pointerId === live.id) { const l = e.getCoalescedEvents ? e.getCoalescedEvents() : null; if (l && l.length) for (const k of l) queue.push(from(k)); else queue.push(from(e)); wake(); return; }
       if (pinch) { wake(); return; } if (drag && e.pointerId === drag.id) { view.x = drag.x + e.clientX - drag.cx; view.y = drag.y + e.clientY - drag.cy; moved(); return; } if (!live && e.pointerType !== 'touch' && !locked) { mark(from(e)); }
     }
@@ -300,14 +299,15 @@
     document.addEventListener('visibilitychange', () => { if (document.hidden) away(); }); addEventListener('pagehide', () => { away.page = true; away(); away.page = false; }, { capture: true }); addEventListener('blur', () => { spaceOn = false; });
     function lock(is) { locked = is; el.classList.toggle('locked', is); for (const n of el.children) if (n !== card) n.inert = is; }
     function show(title, text, acts) { card.querySelector('h3').textContent = title; card.querySelector('p').textContent = text || ''; card.querySelector('p').hidden = !text; card.querySelector('.halldr-acts').hidden = !acts; card.inert = false; card.classList.add('on'); if (acts) card.querySelector('[data-do="again"]').focus({ preventScroll: true }); }
+    const slow = () => setTimeout(() => show(tr('drawPadSaving')), 350);
     function hideCard() { card.classList.remove('on'); card.inert = true; }
     async function leave() {
-      if (!open || locked) return; letGo(true); if (!dirty()) { shut(); return; } lock(true); const mark1 = turn, late = setTimeout(() => show(tr('drawPadSaving')), 350); if (keptRev !== rev) keep(); const ok = await save(false); clearTimeout(late); if (mark1 !== turn) return; if (ok) { shut(); return; }
+      if (!open || locked) return; letGo(true); if (!dirty()) { shut(); return; } lock(true); const mark1 = turn, late = slow(); if (keptRev !== rev) keep(); const ok = await save(false); clearTimeout(late); if (mark1 !== turn) return; if (ok) { shut(); return; }
       show(tr('drawPadLost'), tr(kept ? 'drawPadLostText' : 'drawPadLostAll'), true);
     }
     function answer(what) { if (what === 'again') { hideCard(); lock(false); leave(); } else if (what === 'leave') shut(); else { hideCard(); lock(false); el.focus({ preventScroll: true }); } }
     async function finish() {
-      if (!open || locked || doneBtn.disabled) return; letGo(true); if (!o.onDone) return; lock(true); const mark1 = turn; if (keptRev !== rev) keep(); let ok = false; try { ok = (await o.onDone(strokes.slice())) === true; } catch (e) { console.error('hall draw pad error:', e); } if (mark1 !== turn) return; lock(false); if (ok) { savedRev = rev; shut(); } else el.focus({ preventScroll: true });
+      if (!open || locked || doneBtn.disabled) return; letGo(true); if (!o.onDone) return; lock(true); const mark1 = turn, late = slow(); if (keptRev !== rev) keep(); let ok = false; try { ok = (await o.onDone(strokes.slice())) === true; } catch (e) { console.error('hall draw pad error:', e); } clearTimeout(late); if (mark1 !== turn) return; hideCard(); lock(false); if (ok) { savedRev = rev; shut(); } else el.focus({ preventScroll: true });
     }
     function shut() {
       if (!open) return; turn++; open = false; clearTimeout(idleTimer); clearTimeout(passTimer); passing = null; letGo(true); dull(); hideCard(); lock(false); busy = 0; el.hidden = true; document.documentElement.classList.remove('drawing'); watch.disconnect(); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true);
@@ -321,12 +321,12 @@
         gathered = [...new Set((o.palette || []).filter(isHex).map(c => c.toLowerCase()))].filter(c => !BASE.includes(c)).slice(0, P.GATHERED); view.z = 1; room.w = room.h = 0; hinted = true; try { hinted = Number(localStorage.getItem(KEY + '.hint')) >= 3; } catch (e) { /* shown every time */ }
         el.setAttribute('aria-label', o.title || tr('drawPadTitle')); colours(); el.hidden = false; document.documentElement.classList.add('drawing'); addEventListener('keydown', key, true); addEventListener('keyup', key, true); watch.observe(stage); layout(); rows(); words(); el.focus({ preventScroll: true });
         // As large as it is on this screen, whichever way the phone is held; no larger than the phone can bear.
-        const side = clamp(ceil(max(room.s * SIDE, min(innerWidth, innerHeight) - 14) * room.d / 2) * 2, 1024, MOST); base = surface(Ink, paper, side, side); if (strokes.length) await repaint(); else base.ready = true; if (mark1 !== turn) return; rows(); idle(300);
+        const side = clamp(ceil(max(room.s * SIDE, min(innerWidth, innerHeight) - 14) * room.d / 2) * 2, 1024, MOST); base = surface(Ink, paper, side, side); warm(base); if (strokes.length) await repaint(); else base.ready = true; if (mark1 !== turn) return; rows(); idle(300);
       },
-      async close() { if (!open) return; letGo(true); const mark1 = turn; lock(true); if (keptRev !== rev) keep(); await Promise.race([save(false), wait(4000)]); if (mark1 === turn) shut(); },
+      async close() { if (!open) return; letGo(true); const mark1 = turn, late = slow(); hideCard(); lock(true); if (keptRev !== rev) keep(); await Promise.race([save(false), wait(4000)]); clearTimeout(late); if (mark1 === turn) shut(); },
       back() { if (!open) return false; if (card.classList.contains('on') && !card.querySelector('.halldr-acts').hidden) { answer('stay'); return true; } return locked; },
       get isOpen() { return open; }, el,
-      get debug() { return { strokes, ahead, view, room, get base() { return base; }, get lens() { return lens; }, get live() { return live; }, get pinch() { return pinch; }, get full() { return guess(); }, get pieces() { return pieces; }, pen, step, zoomAt, get rev() { return [rev, keptRev, savedRev]; } }; },
+      get debug() { return { strokes, ahead, view, room, get base() { return base; }, get lens() { return lens; }, get live() { return live; }, get pinch() { return pinch; }, get full() { return guess(); }, get pieces() { return [base, lens].map(f => f && [f.states.length, round(f.bytes / 1e5) / 10]); }, pen, step, zoomAt, get rev() { return [rev, keptRev, savedRev]; } }; },
     };
     return pad;
   }

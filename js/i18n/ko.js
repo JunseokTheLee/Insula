@@ -810,6 +810,7 @@ const T = {
   drawPadNearly: '종이가 거의 찼어요',
   drawPadFull: '종이가 가득 찼어요. 이제 마무리해 주세요',
   drawPadManyColors: '한 그림에 쓸 수 있는 색을 모두 썼어요',
+  drawPadPen: '펜을 쓰는 동안에는 손가락으로 그려지지 않아요',
   drawPadSheet: '그림 종이, 지금까지 그린 획 {n}개',
   drawPadSaving: '저장하고 있어요',
   drawPadLost: '아직 저장하지 못했어요',
