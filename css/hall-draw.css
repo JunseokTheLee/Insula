@@ -35,7 +35,7 @@ html.drawing{overscroll-behavior:none;}
 .halldr-ring::before{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 calc(1.5px + .5vmin) rgba(255,253,247,.9),inset 0 0 0 calc(1px + .4vmin) #5a3f30;}
 .halldr-ring.on{opacity:1;}
 /* What the fingertip hides, above it. */
-.halldr-eye{position:absolute;left:0;top:0;width:88px;height:88px;box-sizing:border-box;border-radius:50%;overflow:hidden;opacity:0;will-change:transform,opacity;pointer-events:none;background:#fffdf7;}
+.halldr-eye{position:absolute;left:0;top:0;width:88px;height:88px;box-sizing:border-box;opacity:0;will-change:transform,opacity;pointer-events:none;}      /* (round by what is painted into it: a clip would be one more layer) */
 .halldr-eye.on{opacity:1;}
 .halldr-eye canvas{display:block;width:88px;height:88px;}
 .halldr-eye::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 3px var(--h-ink);}

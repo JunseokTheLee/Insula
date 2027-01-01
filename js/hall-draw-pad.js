@@ -22,16 +22,16 @@
   const P = H.drawPlan; if (!P) return;
   const { SIDE, TOOLS, WIDTHS, BASE } = P, { min, max, hypot, round, floor, ceil, abs, exp, PI } = Math, clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
   const NEAR = 8, STEPS = 50, WAIT = 240, STIR = 4;            // enlarged at most; steps back; ms a finger that stands still waits; css px that count as moving
-  const SLIP = 80, LATE = 300, SHORT = 26;                      // ms within which a second finger always makes a pinch of it; until then only if the line is no longer than that many css px
+  const SLIP = 80, LATE = 300, SHORT = 26, STILL = 800;                      // ms within which a second finger always makes a pinch of it; until then only if the line is no longer than that many css px; a finger that has only stood there
   const SPARE = 400, STEP = 1.6, SKIM = 14, PALM = 30000;                    // points of a stroke that the ink may add by itself (it makes two of a long step); css px between two points; so far outside the paper still counts as its edge; ms that fingers do not draw after a pen has
-  const PIECES = 36e6, MOST = 2048, KEY = 'weavo.draw.pad';     // bytes one canvas may use for undoing; the largest sheet in pixels
+  const PIECES = 30e6, MOST = 2048, MANY = 2.4e6, KEY = 'weavo.draw.pad';     // bytes one canvas may use for undoing; the largest sheet in pixels; no more of them on the glass
   const now = () => performance.now(), wait = ms => new Promise(done => setTimeout(done, ms)), hexOf = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join(''), rgbOf = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const isHex = c => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c), hi = name => `<span class="hi hi-${name}" aria-hidden="true"></span>`;
 
   // ==================== a canvas of the drawing, and how it has come about ====================
   // view: { x, y, k } the unit at its upper left corner, pixels per unit; none: the whole sheet.
   function surface(Ink, canvas, w, h, view) {
-    canvas.width = w; canvas.height = h; const front = view ? Ink.sheet(canvas, { view }) : Ink.sheet(canvas), states = new Map(), cost = new Map(); let gone = false, all = 0;      // states: how it looked with so many strokes on it; cost: bytes that go with it
+    canvas.width = w; canvas.height = h; const front = view ? Ink.sheet(canvas, { view }) : Ink.sheet(canvas), states = new Map(), cost = new Map(); let gone = false, all = 0, part = 0;      // states: how it looked with so many strokes on it; cost: bytes that go with it
     function forget(i) { all -= cost.get(i) || 0; cost.delete(i); states.delete(i); }
     // They share what has not changed: each weighs as much as what the next stroke has painted over.
     function note(i) {
@@ -42,11 +42,12 @@
       canvas, front, view: view || { x: 0, y: 0, k: w / SIDE }, done: 0, ready: false, w, h,        // done: how many strokes are on it
       sharp: !view || !!front.view,
       seal(i) { note(i + 1); me.done = i + 1; },                 // stroke number i has just been drawn on it, bit by bit
-      lay(i, s) { front.n = i; front.stroke(s); me.seal(i); },
-      undo(i) { const x = states.get(i); if (!x) return false; for (const k of [...states.keys()]) if (k > i) forget(k); all -= cost.get(i) || 0; cost.delete(i); front.restore(x); front.n = i; me.done = i; return true; },
+      // The next stroke of the list, for so many ms: true when all of it is there. What has been begun goes on the next time.
+      lay(list, ms) { const i = me.done, s = list[i], t = now(); if (!part) { front.n = i; front.begin({ ...s, points: [] }); part = 1; } do { front.more(s.points.slice(part - 1, part + 31)); part += 32; if (part > s.points.length) { front.end(); part = 0; me.seal(i); return true; } } while (now() - t < ms); return false; },
+      undo(i) { if (part) { front.cancel(); part = 0; } if (me.done <= i) return true; const x = states.get(i); if (!x) return false; for (const k of [...states.keys()]) if (k > i) forget(k); all -= cost.get(i) || 0; cost.delete(i); front.restore(x); front.n = i; me.done = i; return true; },
       // All of it anew, a little at a time; it is shown when it is done. rest(): gives way. The list may get longer meanwhile.
       async paint(strokes, rest, keep = 12) {
-        me.ready = false; for (const i of [...states.keys()]) forget(i); front.hold(); let t = now(); const pause = async () => { if (now() - t > 6) { await rest(); t = now(); } return gone; };
+        me.ready = false; if (part) { front.cancel(); part = 0; } for (const i of [...states.keys()]) forget(i); front.hold(); let t = now(); const pause = async () => { if (now() - t > 6) { await rest(); t = now(); } return gone; };
         try {
           front.clear(); for (let i = 0; i < strokes.length; i++) { const s = strokes[i]; if (i >= strokes.length - keep) note(i); front.n = i; front.begin({ ...s, points: [] }); for (let k = 0; k < s.points.length; k += 48) { front.more(s.points.slice(k, k + 48)); if (await pause()) return false; } front.end(); if (await pause()) return false; }
           note(strokes.length); me.done = strokes.length;
@@ -91,6 +92,7 @@
     const $ = s => el.querySelector(s), stage = $('.halldr-stage'), paper = $('.halldr-sheet'), glass = $('.halldr-glass'), pane = glass.firstElementChild, ring = $('.halldr-ring'), eye = $('.halldr-eye'), eye2 = eye.firstElementChild.getContext('2d'), eyeRing = eye.lastElementChild, hint = $('.halldr-hint'), fitBtn = $('.halldr-fit'), card = $('.halldr-card'), undoBtn = $('.halldr-undo'), redoBtn = $('.halldr-redo'), doneBtn = $('.halldr-done'), swapBtn = $('.halldr-swap');
     const play = (name, gain) => { try { if (sound) sound.play(name, gain); } catch (e) { /* an older sound file does not have it */ } };
 
+    eye2.arc(88, 88, 87, 0, 2 * PI); eye2.clip();
     let open = false, o = null, before = null, strokes = [], ahead = [], rev = 0, savedRev = 0, keptRev = 0, locked = false, busy = 0, turn = 0;      // ahead: undone, the next one last; rev: which state of the drawing this is
     let base = null, lens = null, lensTurn = 0, lensTimer = 0;
     const room = { w: 0, h: 0, left: 0, top: 0, s: 0.3, d: 1 }, view = { z: 1, x: 0, y: 0 };         // s: css px per unit when not enlarged; d: pixels per css px. view: how much larger, and where the sheet's corner is on the stage
@@ -131,16 +133,16 @@
     function zoomAt(z, x, y) { z = clamp(z, 1, NEAR); const k = z / view.z; view.x = x - (x - view.x) * k; view.y = y - (y - view.y) * k; view.z = z; moved(); if (z > 1.1) learnt(); }
     function moved() { settle(); dull(); place(); sharpen(); }
     // The glass: away at once when anything moves, back when it has been painted for the place where the sheet has come to rest.
-    function dull() { lensTurn++; clearTimeout(lensTimer); glass.classList.remove('on'); if (lens) { lens.dispose(); lens = null; } }
+    function dull() { lensTurn++; clearTimeout(lensTimer); if (open && base && base.ready) catchUp(base); glass.classList.remove('on'); if (lens) { lens.dispose(); lens = null; } }
     function sharpen(ms = 170) { clearTimeout(lensTimer); if (!open || !base || view.z * room.s * room.d * SIDE < base.w * 1.12) return; lensTimer = setTimeout(makeLens, ms); }
     async function makeLens() {
-      if (!open || !base) return; if (live || pinch || busy) { sharpen(); return; } const mark = ++lensTurn, s = scale(), d = room.d, w = round(room.w * d), h = round(room.h * d); view.x = round(view.x * d) / d; view.y = round(view.y * d) / d; place();
+      if (!open || !base || lens) return; if (live || pinch || busy) { sharpen(); return; } const mark = ++lensTurn, s = scale(), d = min(room.d, Math.sqrt(MANY / (room.w * room.h))), w = round(room.w * d), h = round(room.h * d); view.x = round(view.x * d) / d; view.y = round(view.y * d) / d; place();
       const mine = surface(Ink, pane, w, h, { x: -view.x / s, y: -view.y / s, k: s * d }); if (!mine.sharp) { mine.dispose(); return; } lens = mine;
       const x0 = max(0, view.x), y0 = max(0, view.y), x1 = min(room.w, view.x + SIDE * s), y1 = min(room.h, view.y + SIDE * s); Object.assign(glass.style, { left: x0 + 'px', top: y0 + 'px', width: x1 - x0 + 'px', height: y1 - y0 + 'px' }); pane.style.transform = `translate3d(${-x0}px,${-y0}px,0)`;
-      const ok = await mine.paint(strokes, async () => { do await breath(); while (live && mark === lensTurn); }, 6).catch(e => { console.error('hall draw pad error:', e); return false; }); if (!ok || mark !== lensTurn) return; glass.classList.add('on');
+      const ok = await mine.paint(strokes, async () => { do await breath(); while (live && mark === lensTurn); }, 6).catch(e => { console.error('hall draw pad error:', e); return false; }); if (mark !== lensTurn) return; if (!ok) { mine.dispose(); lens = null; return; } glass.classList.add('on');
     }
     // The ink makes its paper when it is first needed: now, not under the first line.
-    function warm(f) { f.front.begin({ tool: pen.tool, color: [0, 0, 0], width: 4, points: [] }); f.front.cancel(); }
+    function warm(f) { eye2.fillStyle = P.PAPER; eye2.fillRect(0, 0, 176, 176); f.front.begin({ tool: pen.tool, color: [0, 0, 0], width: 4, points: [] }); f.front.cancel(); }
     const breath = () => new Promise(done => { const t = setTimeout(done, 40); requestAnimationFrame(() => setTimeout(() => { clearTimeout(t); done(); }, 0)); });
 
     // ==================== a line under the finger ====================
@@ -179,7 +181,7 @@
       if (L.tool !== 'eraser' && !used().has(color) && used().size >= P.COLORS_MAX - 1) { L.dead = true; pass(tr('drawPadManyColors')); return false; }
       const on = lens && lens.ready && glass.classList.contains('on') ? lens : base; catchUp(on); L.on = on; L.s = { tool: L.tool, color: rgbOf(color), width: WIDTHS[L.tool][pen.width[L.tool]], points: [] }; L.more = []; L.begun = false; return true;
     }
-    const push = L => { if (!L.s || !L.more.length) return; const f = L.on.front; if (!L.begun) { f.n = strokes.length; f.begin(L.s); L.begun = true; } f.more(L.more); L.more = []; };
+    const push = L => { if (!L.s || !L.more.length) return; const f = L.on.front; if (!L.begun) { f.n = strokes.length; f.begin({ ...L.s, points: [] }); L.begun = true; } f.more(L.more); L.more = []; };
     function endPart(L) { if (!L.s) return; push(L); const on = L.on; L.s = null; if (!L.begun) return; const s = on.front.end(); if (!s) return; L.parts++; const i = strokes.length; strokes.push(s); points += s.points.length; ahead = []; on.seal(i); changed(); if (++drawn === 4 && !hinted) { hinted = true; seen(); words(); } }
     function used() { if (used.at !== rev) { used.at = rev; used.set = new Set(strokes.filter(s => s.tool !== 'eraser').map(s => hexOf(s.color))); } return used.set; }
     function letGo(keep) {
@@ -188,7 +190,7 @@
     }
     // What has been begun was not meant: the pixels come back, as if nothing had been there.
     function undoLive(L) { if (L.s && L.begun) L.on.front.cancel(); L.s = null; while (L.parts-- > 0) step(-1, true); }
-    const slipped = L => { const age = now() - L.at; return L.wait || age < SLIP || (age < LATE && L.far < SHORT); };
+    const slipped = L => { const age = now() - L.at; return L.wait || age < SLIP || (age < LATE && L.far < SHORT) || (age < STILL && L.far < STIR); };
 
     function tick() {
       raf = 0; if (!open) return; const t0 = now(), fed = queue.length;
@@ -213,19 +215,19 @@
 
     // ==================== back and forth ====================
     const canUndo = () => strokes.length > 0 && ahead.length < STEPS;
-    function changed() { rev++; rows(); tellFull(); idle(); }
+    function changed() { rev++; rows(); tellFull(); idle(); if (rev - keptRev > 5) setTimeout(() => { if (open && rev - keptRev > 5) keep(); }, 0); }      // (somebody who hatches quickly leaves no pause)
     // The other canvas gets what the one under the finger has had; what has been drawn is kept in this browser. All of it while no finger is down.
-    function catchUp(f) { while (f.done < strokes.length) f.lay(f.done, strokes[f.done]); }
+    function catchUp(f) { while (f.done < strokes.length) f.lay(strokes, 1e9); }
     let idleTimer = 0; function idle(ms = 60) { clearTimeout(idleTimer); idleTimer = setTimeout(rest, ms); }
     function rest() {
-      if (!open) return; if (live || busy) { idle(120); return; } const t = now(); for (const f of [base, lens]) while (f && f.ready && f.done < strokes.length) { f.lay(f.done, strokes[f.done]); if (now() - t > 6) { idle(16); return; } }
+      if (!open) return; if (live || busy) { idle(120); return; } const t = now(); for (const f of [base, lens]) while (f && f.ready && f.done < strokes.length) { f.lay(strokes, 5); if (now() - t > 5) { idle(16); return; } }
       if (keptRev !== rev) { keep(); idle(200); return; } count();
     }
     let kept = false; function keep() { const at = rev; keptRev = at; const D = H.drawData; if (!D || !D.keepDraft) { kept = false; return; } try { Promise.resolve(D.keepDraft(strokes.slice())).then(r => { kept = r !== false && !(r && r.ok === false); }, () => { kept = false; }); } catch (e) { kept = false; console.error('hall draw pad error:', e); } }
     async function step(way, quiet) {
       if (busy || locked || !open) return; if (live && !quiet) return; if (way < 0) {
         if (quiet ? !strokes.length : !canUndo()) return; const i = strokes.length - 1, s = strokes.pop(); points -= s.points.length; if (!quiet) ahead.push(s);
-        let anew = false; if (base.done > i && !base.undo(i)) anew = true; if (lens) { if (!lens.ready || (lens.done > i && !lens.undo(i))) { dull(); sharpen(60); } } changed(); if (anew) await repaint();
+        let anew = false; if (!base.undo(i)) anew = true; if (lens) { if (!lens.ready || !lens.undo(i)) { dull(); sharpen(60); } } changed(); if (anew) await repaint();
       } else { if (!ahead.length || leftFor() < ahead[ahead.length - 1].points.length) return; const s = ahead.pop(); strokes.push(s); points += s.points.length; for (const f of [base, lens]) if (f && f.ready) catchUp(f); changed(); }
       if (!quiet) play('pop', 0.25);
     }
@@ -235,7 +237,7 @@
     const swatch = (c, name) => `<button type="button" class="halldr-color" data-color="${c}" style="--c:${c}" aria-label="${escapeHtml(name)}" title="${escapeHtml(name)}" aria-pressed="false"></button>`;
     function colours() {
       const extra = [...used()].filter(c => !BASE.includes(c) && !gathered.includes(c)), mine = [...gathered, ...extra]; $('.halldr-colors.base').innerHTML = BASE.map((c, i) => swatch(c, names[i] || c)).join(''); $('.halldr-colors.mine').innerHTML = mine.map((c, i) => swatch(c, tr('drawPadGatheredOne', { n: i + 1 }))).join('');
-      if (!BASE.includes(pen.color) && !mine.includes(pen.color)) pen.color = BASE[0]; swapBtn.hidden = !mine.length; if (!mine.length) pen.mine = false; el.classList.toggle('has-mine', !!mine.length);
+      if (!BASE.includes(pen.color) && !mine.includes(pen.color)) pen.color = BASE[0]; swapBtn.hidden = !mine.length; pen.mine = mine.includes(pen.color); el.classList.toggle('has-mine', !!mine.length);
     }
     function rows() {
       for (const b of el.querySelectorAll('[data-tool]')) b.setAttribute('aria-pressed', String(b.dataset.tool === pen.tool)); for (const b of el.querySelectorAll('[data-width]')) b.setAttribute('aria-pressed', String(+b.dataset.width === pen.width[pen.tool]));
@@ -284,7 +286,7 @@
 
     // ==================== keys ====================
     function key(e) {
-      if (!open || locked && !card.classList.contains('on')) return; if (document.querySelector('.modal-overlay.open')) return; const c = e.ctrlKey || e.metaKey;
+      if (!open || document.querySelector('.modal-overlay.open')) return; if (locked && !card.classList.contains('on')) { e.stopPropagation(); return; } const c = e.ctrlKey || e.metaKey;
       if (e.type === 'keyup') { if (e.code === 'Space') spaceOn = false; e.stopPropagation(); return; } e.stopPropagation(); if (e.code === 'Tab') { trap(e); return; } if (e.code === 'Escape') { e.preventDefault(); if (!pad.back()) leave(); return; } if (card.classList.contains('on')) return;
       if (c && e.code === 'KeyZ') { e.preventDefault(); step(e.shiftKey ? 1 : -1); return; } if (c && e.code === 'KeyY') { e.preventDefault(); step(1); return; } if (c || e.altKey) return;
       const on = e.target.closest && e.target.closest('button'); if (e.code === 'Space' && !on) { spaceOn = true; e.preventDefault(); return; } const n = /^(?:Digit|Numpad)([1-5])$/.exec(e.code); if (n) tool(TOOLS[n[1] - 1]); else if (e.code === 'BracketLeft') width(pen.width[pen.tool] - 1); else if (e.code === 'BracketRight') width(pen.width[pen.tool] + 1);
@@ -310,7 +312,7 @@
       if (!open || locked || doneBtn.disabled) return; letGo(true); if (!o.onDone) return; lock(true); const mark1 = turn, late = slow(); if (keptRev !== rev) keep(); let ok = false; try { ok = (await o.onDone(strokes.slice())) === true; } catch (e) { console.error('hall draw pad error:', e); } clearTimeout(late); if (mark1 !== turn) return; hideCard(); lock(false); if (ok) { savedRev = rev; shut(); } else el.focus({ preventScroll: true });
     }
     function shut() {
-      if (!open) return; turn++; open = false; clearTimeout(idleTimer); clearTimeout(passTimer); passing = null; letGo(true); dull(); hideCard(); lock(false); busy = 0; el.hidden = true; document.documentElement.classList.remove('drawing'); watch.disconnect(); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true);
+      if (!open) return; turn++; open = false; clearTimeout(idleTimer); clearTimeout(passTimer); passing = null; letGo(true); dull(); hideCard(); lock(false); busy = 0; el.removeAttribute('aria-busy'); el.hidden = true; document.documentElement.classList.remove('drawing'); watch.disconnect(); removeEventListener('keydown', key, true); removeEventListener('keyup', key, true);
       if (base) { base.dispose(); base = null; } paper.width = paper.height = pane.width = pane.height = 1; const done = o; o = null; fingers.clear(); pinch = drag = null; if (before && before.isConnected) before.focus({ preventScroll: true }); before = null; strokes = []; ahead = []; if (done && done.onClose) try { done.onClose(); } catch (e) { console.error('hall draw pad error:', e); }
     }
     const watch = new ResizeObserver(() => layout());
