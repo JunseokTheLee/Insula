@@ -23,7 +23,9 @@
 .mst-news .h-btn.main{min-height:40px;padding-inline:14px;font-size:calc(15px * var(--tx));animation:none;transition:none;}
 .mst-x.h-round{--face:var(--h-oat);width:34px;height:34px;font-size:18px;box-shadow:none;transition:none;} .mst-x::after{content:'';position:absolute;inset:-5px;border-radius:50%;}
 /* (Nor over a water fight in the garden, or its little cards, which have the same place: it is told when that is over.) */
-.hall:is(.dressing,.changing,.arranging,.wtr-on,.wtr-asks) .mst-news{opacity:0;pointer-events:none;} .hall:is(.dressing,.changing,.arranging,.wtr-on,.wtr-asks) .mst-news *{pointer-events:none;}
+.hall:is(.dressing,.changing,.arranging) .mst-news,.hall:is(.wtr-on,.wtr-asks) .mst-news:not(.follow){opacity:0;pointer-events:none;} .hall:is(.dressing,.changing,.arranging) .mst-news *,.hall:is(.wtr-on,.wtr-asks) .mst-news:not(.follow) *{pointer-events:none;}
+/* It has gone into the hall and I stand outside with my pistol: below the blot, where the round's own words are, which give way to it. */
+.mst-news.follow{top:calc(var(--h-top) + 86px);} .mst-news.follow.on ~ .mst.wtr-news{opacity:0;}
 
 /* ================= a round ================= */
 /* (The way out too: the clock beside it grows narrower with the stains, and it must not get a layer then.) */
@@ -61,15 +63,15 @@
 /* A phone held upright: the blot has a row of its own, and the banner is below the name of the room. My cat's face, which is there on
    the right, gives way to it. */
 @media (max-width:760px) and (min-height:481px){
-  .mst-news.wtr{top:calc(var(--h-top) + 113px);} .hall.mst-told .hallct-face{opacity:0;pointer-events:none;}
+  .mst-news.wtr{top:calc(var(--h-top) + 113px);} .mst-news.wtr.follow{top:calc(var(--h-top) + 143px);} .hall.mst-told .hallct-face{opacity:0;pointer-events:none;}
   .mst-blob{top:calc(var(--h-top) + 55px);} .mst.wtr-news{top:calc(var(--h-top) + 143px);}
 }
 @media (max-width:350px){ .mst-news.wtr{gap:7px;padding-inline:8px 7px;} .mst-news > .hi{font-size:30px;} .mst-news b{font-size:15px;} .mst-news small{font-size:13px;} .mst-news .h-btn.main{padding-inline:11px;font-size:calc(14px * var(--tx));} .mst-x.h-round{width:30px;height:30px;font-size:16px;} .mst-two > :last-child{margin-left:2px;font-size:28px;} }
 /* A phone held sideways. */
 @media (max-height:480px){
-  .mst-news.wtr{top:calc(var(--h-top) + 54px);padding-block:4px 5px;} .mst-news > .hi{font-size:32px;}
+  .mst-news.wtr{top:calc(var(--h-top) + 54px);padding-block:4px 5px;} .mst-news.wtr.follow{top:calc(var(--h-top) + 68px);} .mst-news > .hi{font-size:32px;}
   .mst-blob{--d:64px;} .mst.wtr-news{top:calc(var(--h-top) + 68px);} .mst-two > :last-child{font-size:26px;}
   .mst-card .wtr-works{grid-template-columns:repeat(3,minmax(0,108px));justify-content:center;} .mst-pics{padding:2px 0 4px;} .mst-card .wtr-prize{min-height:44px;margin-top:8px;padding-block:5px;} .mst-card .wtr-prize .hi{font-size:31px;}
 }
-@media (min-width:1000px) and (min-height:600px){ .mst-blob{--d:96px;} .mst-crowd{min-height:31px;font-size:calc(18px * var(--tx));} .mst-crowd .hi{font-size:24px;} .mst.wtr-news{top:calc(var(--h-top) + 106px);} }
+@media (min-width:1000px) and (min-height:600px){ .mst-news.wtr.follow{top:calc(var(--h-top) + 106px);} .mst-blob{--d:96px;} .mst-crowd{min-height:31px;font-size:calc(18px * var(--tx));} .mst-crowd .hi{font-size:24px;} .mst.wtr-news{top:calc(var(--h-top) + 106px);} }
 @media (prefers-reduced-motion:reduce){ .mst-ink.on{opacity:.75;} }

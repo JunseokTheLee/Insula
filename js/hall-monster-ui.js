@@ -5,14 +5,17 @@
 //
 // What the agreement leaves open, and how it is here:
 //   create(h)            h.rules: monsterPlan.rules(settings), worked out here when left out
-//   ui.news({ kind, left, far, id })   may be called every frame. left: seconds till this is over ('come': till it lands, 'here': till it goes, 'grey':
+//   place                'village' (left out: that) | 'garden' | 'hall': where it is just now (js/hall-monster-plan.js, "in the garden, and from there into the hall"). In the garden and the hall nothing turns
+//                        grey: no word of it there, and getting away is no penalty
+//   ui.news({ kind, left, far, id, place })   may be called every frame. far: I am not where it is. left: seconds till this is over ('come': till it lands, 'here': till it goes, 'grey':
 //                        till the colours are back by themselves). id: the appearance's. With it what was put away stays away, also after a reload; without it till the next
-//                        appearance, as far as one can tell. Silent during a round: there the round has its own words
-//   ui.update({ left })  seconds till the end, as game.left; before it lands the clock shows how long till then. stains: how many, or the list of bools
+//                        appearance, as far as one can tell. Silent during a round: there the round has its own words, but for one thing:
+//                        it has gone into the hall and I, pistol in hand or not, am still outside ('here', place 'hall', far). That stays till I have followed (the button: on.go), or till news(null)
+//   ui.update({ place, left })  place: where I am at it (the hall has no easels: its hints speak of the walls). left: seconds till the end, as game.left; before it lands the clock shows how long till then. stains: how many, or the list of bools
 //                        total, gather: those of this one (an admin's call has its own), else those of the rules
 //                        way: where it is from where the camera looks: 0 ahead, π / 2 to the right; null while it can be seen. on.look() the picture has been tapped
-//   ui.card(rules, wash) once read: true at once, without a card
-//   ui.over(o)           how: also 'clean', the last stain is gone. prize: left out, or monsterFruits 0, or no picture fruits at all: no word of them
+//   ui.card(rules, wash, place) once read: true at once, without a card. That of the garden and the hall is another than that of a village
+//   ui.over(o)           o.place as above. how: also 'clean', the last stain is gone. prize: left out, or monsterFruits 0, or no picture fruits at all: no word of them
 //                        -> 'wash' (the button of the card after it got away) | 'close'
 //   ui.signUp(wash)      -> bool; on.join() has been called then
 //   ui.menu()            a switch for the menu (.hallp-doing). Shown only once ui.muted(bool) has said which way it stands
@@ -67,36 +70,38 @@
 
     // ==================== the banner, wherever I am ====================
     const ban = layer('section', 'mst-news h-card'), banPic = icon('monster'), banBox = make('div'), banText = make('b'), banSub = make('small'), banGo = button({ cls: 'h-btn small main', text: tr('monsterGo') }, () => { play_('pop', 0.8); if (up) { note(up.key); down_(); } (on.go || noop)(); });
-    banBox.append(banText, banSub); ban.append(banPic, banBox, banGo, button({ cls: 'h-round mst-x', icon: 'close', label: tr('hallClose') }, putAway)); ban.setAttribute('role', 'group'); ban.setAttribute('aria-label', tr('monsterName'));
+    banBox.append(banText, banSub); ban.append(banPic, banBox, banGo, button({ cls: 'h-round mst-x', icon: 'close', label: tr('hallClose') }, putAway)); const goText = banGo.lastElementChild || banGo; ban.setAttribute('role', 'group'); ban.setAttribute('aria-label', tr('monsterName'));
     let up = null, latest = null, heard = new Set(read(HEARD).map(String)), banTimer = 0, banLeft = 0; const spent = new Map();      // spent: seconds still left of what has been interrupted · up: the key of what is on the screen · latest: the kind last told of
-    const keyOf = v => `${v.id || ''}:${v.kind}:${v.far ? 'far' : 'near'}`, known = v => heard.has(keyOf(v)) || heard.has(`${v.id || ''}:${v.kind}`);
+    const inHall = v => v.place === 'hall' && v.kind === 'here', kindOf = v => (inHall(v) ? 'here-hall' : v.kind), keyOf = v => `${v.id || ''}:${kindOf(v)}:${v.far ? 'far' : 'near'}`, known = v => heard.has(keyOf(v)) || heard.has(`${v.id || ''}:${kindOf(v)}`);      // (that it has gone into the hall is a piece of news of its own)
     function note(key) { heard.add(key); const list = [...heard].filter(k => !k.startsWith(':')); while (list.length > 16) heard.delete(list.shift()); write(HEARD, list); }
     function banner(yes) {
       if (!yes && ban.contains(document.activeElement)) { const c = document.getElementById('hallCanvas'); if (c) c.focus({ preventScroll: true }); }
       flag(ban, 'on', yes); flag(stage, 'mst-told', yes); for (const n of ban.querySelectorAll('button')) n.tabIndex = yes ? 0 : -1; attr(ban, 'aria-hidden', !yes); clearInterval(banTimer); ban.inert = yes && covered(); if (yes) banTimer = setInterval(wait, 1000);
     }
     // Its seconds run only while it can be seen: not in a pocket, nor below a card or a large picture, nor during a water fight (css/hall-monster.css).
-    const covered = () => stage.matches('.wtr-on,.wtr-asks,.dressing,.changing,.arranging');
-    function wait() { if (!up) return; const c = covered(); if (ban.inert !== c) ban.inert = c; if (c || document.hidden || ban.parentElement.closest('[inert]') || stage.querySelector(':is(.hallp,.hallv,.hallc).on')) return; if (--banLeft <= 0) { const u = up; down_(); if (ORDER[u.kind] < 2) heard.add(u.key); else note(u.key); if (u.kind === 'lost') note(`${u.id}:grey:far`); } }      // (what goes on is told again after a reload, what is over is not)
-    function down_() { if (!up) return; spent.set(up.key, banLeft); up = null; banner(false); }
+    const covered = () => stage.matches(up && up.follow ? '.dressing,.changing,.arranging' : '.wtr-on,.wtr-asks,.dressing,.changing,.arranging');
+    function wait() { if (!up) return; const c = covered(); if (ban.inert !== c) ban.inert = c; if (c || document.hidden || ban.parentElement.closest('[inert]') || stage.querySelector(':is(.hallp,.hallv,.hallc).on') || up.follow) return; if (--banLeft <= 0) { const u = up; down_(); if (ORDER[u.kind] < 2) heard.add(u.key); else note(u.key); if (u.kind === 'lost') note(`${u.id}:grey:far`); } }      // (what goes on is told again after a reload, what is over is not)
+    function down_() { if (!up) return; spent.set(up.key, banLeft); up = null; flag(ban, 'follow', false); banner(false); }
     // Put away by hand: not again, neither here nor there. (Gone to: there it is told once more, with what can be done.)
-    function putAway() { if (!up) return; note(`${up.id}:${up.kind}`); if (up.kind === 'lost') note(`${up.id}:grey:far`); down_(); }
+    function putAway() { if (!up) return; note(`${up.id}:${up.what}`); if (up.far && up.what === 'here') note(`${up.id}:here-hall`); if (up.kind === 'lost') note(`${up.id}:grey:far`); down_(); }
     function news(v) {
-      if (!v || playing || open || !(v.kind in ORDER) || ((v.kind === 'grey') && !rules.greyHours)) { down_(); return; }
+      const follow = !!v && !!playing && inHall(v) && !!v.far; if (!v || (playing && !follow) || open || !(v.kind in ORDER) || ((v.kind === 'grey') && !rules.greyHours)) { down_(); return; }
       // Without an id: what comes before what was told of last is another appearance.
       if (latest !== v.kind) { if (latest && ORDER[v.kind] < ORDER[latest]) { for (const k of [...heard]) if (k.startsWith(':')) heard.delete(k); for (const k of [...spent.keys()]) if (k.startsWith(':')) spent.delete(k); } latest = v.kind; }
-      if (known(v)) { down_(); return; }
+      if (follow ? heard.has(`${v.id || ''}:here-hall`) : known(v)) { down_(); return; }      // (in a round only what I have put away myself stays away)
       const key = keyOf(v), fresh = !up || up.key !== key, [main, sub] = words(v); text(banText, main); text(banSub, sub);
-      if (!fresh) return;
-      up = { key, id: v.id || '', kind: v.kind }; pic_(banPic, v.kind === 'won' ? 'heart' : 'monster'); banGo.hidden = !v.far || (v.kind === 'lost' && !rules.greyHours); flag(ban, 'far', !banGo.hidden); ban.dataset.kind = v.kind;
+      if (!fresh && up.follow === follow) return;
+      up = { key, id: v.id || '', kind: v.kind, what: kindOf(v), far: !!v.far, follow }; flag(ban, 'follow', follow); pic_(banPic, v.kind === 'won' ? 'heart' : 'monster'); banGo.hidden = !v.far || (v.kind === 'lost' && !(greys(v.place) && rules.greyHours)); text(goText, tr(v.place === 'hall' ? 'monsterFollow' : v.place === 'garden' ? 'monsterGoGarden' : 'monsterGo')); flag(ban, 'far', !banGo.hidden); ban.dataset.kind = v.kind;
       const back = spent.get(key); banLeft = back || (banGo.hidden ? STAY.near : STAY.far); banner(true); if (!back) { tell(main); if (v.kind !== 'grey') play_('pop', 0.6); }
     }
+    // Where it is said in other words than in a village: first what the key ends in, then for which of them. The rest is the same.
+    const OTHER = { garden: ['Garden', 'comeFar', 'hereFar', 'wonFar', 'lostFar'], hall: ['Hall', 'hereFar', 'hereNear', 'wonFar', 'wonNear', 'lostFar', 'lostNear'] }, greys = place => place !== 'garden' && place !== 'hall';
     function words(v) {
-      const left = Number(v.left), min = Number.isFinite(left) && left > 0 ? Math.max(1, Math.ceil(left / 60)) : 0, place = v.far ? 'Far' : 'Near', k = `monsterNews_${v.kind}${place}`;
+      const left = Number(v.left), min = Number.isFinite(left) && left > 0 ? Math.max(1, Math.ceil(left / 60)) : 0, k0 = `monsterNews_${v.kind}${v.far ? 'Far' : 'Near'}`, k = OTHER[v.place] && OTHER[v.place].includes(k0.slice(12)) ? k0 + OTHER[v.place][0] : k0, bow = greys(v.place) ? 'monsterBow' : 'monsterBowGarden';
       if (v.kind === 'come') return [tr(k), min ? tr('monsterInMinutes', { n: min }) : ''];
       if (v.kind === 'here') return [tr(k), min ? tr('monsterMinutesLeft', { n: min }) : ''];
-      if (v.kind === 'won') return [tr(k), tr('monsterBow')];
-      if (v.kind === 'lost') return [tr(k), rules.greyHours ? tr('monsterWashBack') : tr('monsterNothingLost')];
+      if (v.kind === 'won') return [tr(k), tr(bow)];
+      if (v.kind === 'lost') return [tr(k), rules.greyHours && greys(v.place) ? tr('monsterWashBack') : tr('monsterNothingLost')];
       return [tr(k), tr('monsterWashBack')];
     }
 
@@ -187,11 +192,13 @@
         const n = Math.max(1, Math.round(s.fighters || 0)); text(crowdN, n); attr(crowd, 'aria-label', tr(n === 1 ? 'monsterCrowd1' : 'monsterCrowd', { n }));
       }
       flag(way, 'on', s.way != null); if (s.way != null) { const a = s.way.toFixed(2); if (way.mstA !== a) { way.mstA = a; way.style.transform = `translateZ(0) rotate(${a}rad)`; } }
+      // In the hall with it for the first time: how one fills up there.
+      const indoors = s.place === 'hall', dry = indoors ? 'monsterEmptyHall' : 'monsterEmpty'; if (indoors && !told.hall) { told.hall = true; since = now; tidings('picture', '', tr('monsterEmptyHall')); tell(tr('monsterEmptyHall')); }
       // The colours come as a new list every time: compared by what is in it.
       const shots = Math.max(0, Math.round(s.shots || 0)), sign = `${shots}/${s.tank}/${(s.colors || []).slice(0, shots).join()}`;
       if (fire.mstSign !== sign) { if (w.shots > shots) { kick(); const c = (w.colors || [])[0]; if (c && !mixed.includes(c)) { mixed.push(c); if (mixed.length > 8) mixed.shift(); } } fire.mstSign = sign; pour(tank, TANK, shots, s.tank, s.colors || []); text(left, shots); flag(fire, 'empty', !shots); }
       flag(fire, 'aim', s.aim && shots > 0); flag(fire, 'rest', coming);
-      if (!shots && !(s.soak > 0.02)) { if (!told.empty && w.shots > 0) { told.empty = true; tell(tr('monsterEmpty')); } } else if (shots) told.empty = false;
+      if (!shots && !(s.soak > 0.02)) { if (!told.empty && w.shots > 0) { told.empty = true; tell(tr(dry)); } } else if (shots) told.empty = false;
       if (shots >= s.tank) { if (!told.full) { told.full = true; if (w.shots != null) tell(tr(coming ? 'monsterFullSoon' : 'monsterFull')); } } else told.full = false;
       // Before an easel. What has just been filled, or brought, is read before that.
       const soak = Math.min(1, s.soak || 0);
@@ -213,8 +220,8 @@
 
     // The line at the lower edge (the hall's own), for whoever does not know what to do now.
     function hint() {
-      if (!playing || !was) return null; const s = was, shots = s.shots || 0, fresh = performance.now() - since < FRESH; if (s.phase === 'won' || s.phase === 'lost' || s.soak > 0.02) return null;
-      if (!shots) return tr('monsterEmpty'); if (early(s)) return tr(shots >= s.tank ? 'monsterFullSoon' : 'monsterFillUp');
+      if (!playing || !was) return null; const s = was, shots = s.shots || 0, fresh = performance.now() - since < FRESH; if (s.phase === 'won' || s.phase === 'lost' || s.soak > 0.02 || (up && up.follow)) return null;
+      if (!shots) return tr(s.place === 'hall' ? 'monsterEmptyHall' : 'monsterEmpty'); if (early(s)) return tr(shots >= s.tank ? 'monsterFullSoon' : 'monsterFillUp');
       return fresh ? tr(playing === 'wash' ? (keys ? 'monsterWashHowKeys' : 'monsterWashHow') : keys ? 'waterHowKeys' : 'waterHow') : null;
     }
 
@@ -234,16 +241,17 @@
     const line = (t, cls = 'wtr-note') => make('p', cls, t);
 
     // ---------- what it is about: once ----------
-    function card(r, wash) {
-      const name = wash ? 'wash' : 'fight', seen = read(KNOWN); if (Array.isArray(seen) && seen.includes(name)) return Promise.resolve(true);
+    function card(r, wash, place) {
+      const grey = greys(place), name = wash ? 'wash' : grey ? 'fight' : 'garden', seen = read(KNOWN); if (Array.isArray(seen) && seen.includes(name)) return Promise.resolve(true);
       r = { ...rules, ...(r || {}) }; const tiles = make('ul', 'wtr-how mst-how');
-      const tile = (tint, key, ...pics) => { const li = make('li'), p = make('span', `wtr-pic ${tint}`); p.append(...pics.map(k => (k === 'ink' ? make('i', 'mst-drop') : icon(k)))); if (pics.length > 1) p.classList.add('mst-two'); li.append(p, make('strong', '', tr(key)), make('span', '', tr(key + 'Text', { n: r.shots || 6 }))); tiles.append(li); };
+      const tile = (tint, key, ...pics) => { const li = make('li'), p = make('span', `wtr-pic ${tint}`); p.append(...pics.map(k => (k === 'ink' ? make('i', 'mst-drop') : icon(k)))); if (pics.length > 1) p.classList.add('mst-two'); li.append(p, make('strong', '', tr(key)), make('span', '', tr(key + 'Text' + (key === 'monsterHow1' && place === 'hall' ? 'Hall' : ''), { n: r.shots || 6 }))); tiles.append(li); };
       const body = [tiles];
       if (wash) { tile('pink', 'monsterHow1', 'picture', 'drop'); tile('blue', 'monsterWash1', 'squirt', 'ink'); tile('mint', 'monsterWash2', 'home', 'flower'); }
       else {
         tile('pink', 'monsterHow1', 'picture', 'drop'); tile('blue', 'monsterHow2', 'monster', 'squirt'); tile('butter', 'monsterHow3', 'walk', 'ink'); body.push(line(tr('monsterTogether')));
         if (r.fruits > 0 && fruity()) { const p = make('p', 'wtr-prize mst-gift'); p.append(icon('fruit'), make('span', '', tr('monsterGift', { n: r.fruits, least: P ? P.LEAST : 10 }))); body.splice(1, 0, p); }
-        if (r.greyHours > 0) body.push(line(tr('monsterRisk', { time: lasting(r.greyHours) }) + (fruity() ? ' ' + tr('monsterRiskFruits') : '')));
+        if (!grey) body.push(line((place === 'hall' ? '' : tr('monsterInto') + ' ') + tr('monsterNoRisk')));
+        else if (r.greyHours > 0) body.push(line(tr('monsterRisk', { time: lasting(r.greyHours) }) + (fruity() ? ' ' + tr('monsterRiskFruits') : '')));
       }
       if (keys) body.push(line(tr('waterKeys')));
       return show('card', tr(wash ? 'monsterWashTitle' : 'monsterTitle'), false, body, [['soft', 'waterLater', false], ['main', 'waterStart', true]], wash ? 'drop' : 'monster').then(yes => { if (yes) write(KNOWN, [...new Set([...(Array.isArray(seen) ? seen : []), name])]); return yes; });
@@ -264,10 +272,10 @@
       return ['letter', tr('waterPrizeLost')];
     }
     function over(o) {
-      const { how = 'won', fighters = 0, works = [], prize = null } = o || {}, grey = rules.greyHours > 0, body = [], won = how === 'won', clean = how === 'clean', n = Math.max(1, Math.round(fighters || 0));
-      if (won) body.push(line(tr(n > 1 ? 'monsterWonMany' : 'monsterWonOne', { n }), 'mst-lead'), line(tr('monsterBow')));
+      const { how = 'won', fighters = 0, works = [], prize = null, place } = o || {}, other = greys(place) ? '' : place === 'hall' ? 'Hall' : 'Garden', grey = rules.greyHours > 0 && !other, body = [], won = how === 'won', clean = how === 'clean', n = Math.max(1, Math.round(fighters || 0));
+      if (won) body.push(line(tr((n > 1 ? 'monsterWonMany' : 'monsterWonOne') + other, { n }), 'mst-lead'), line(tr(other ? 'monsterBowGarden' : 'monsterBow')));
       else if (clean) body.push(line(tr('monsterCleanText'), 'mst-lead'));
-      else { body.push(line(grey ? tr('monsterLostGrey', { time: lasting(rules.greyHours) }) : tr('monsterLostPlain'), 'mst-lead'), line(tr(!grey ? 'monsterNothingLost' : fruity() ? 'monsterAllSafe' : 'monsterAllSafePlain'))); }
+      else { body.push(line(grey ? tr('monsterLostGrey', { time: lasting(rules.greyHours) }) : tr('monsterLostPlain'), 'mst-lead'), line(tr(other ? 'monsterAllSafe' + other : !grey ? 'monsterNothingLost' : fruity() ? 'monsterAllSafe' : 'monsterAllSafePlain'))); }
       if (won && prize && rules.fruits > 0 && fruity()) {
         const box = make('p', 'wtr-prize waits'), pic = icon('fruit'), t = make('span', '', tr('waterPrizeWait')); box.setAttribute('role', 'status'); box.append(pic, t); body.push(box);
         Promise.resolve(prize).catch(() => null).then(p => { const [i, s] = prizeWords(p); pic.className = `hi hi-${i}`; t.textContent = s; box.classList.remove('waits'); box.classList.toggle('won', i === 'fruit'); if (i === 'fruit' && box.isConnected) play_('greet', 0.8); });
@@ -281,7 +289,7 @@
         }
         body.push(grid);
       }
-      const title = tr(won ? 'monsterWon' : clean ? 'monsterCleaned' : 'monsterLost'); play(null); tell(title);
+      const title = tr(won ? 'monsterWon' : clean ? 'monsterCleaned' : other === 'Hall' ? 'monsterLostHall' : 'monsterLost'); play(null); tell(title);
       return show('over', title, 'close', body, how === 'lost' && grey ? [['soft', 'hallClose', 'close'], ['main', 'monsterWash', 'wash', 'drop']] : [['main', 'monsterOk', 'close']], won ? 'sparkle' : clean ? 'flower' : 'monster');
     }
 

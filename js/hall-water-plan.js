@@ -4,8 +4,9 @@
 //
 // WHAT IT IS. By the paths of the garden's first zone stands a basket of water pistols. Whoever stops at it may begin a round:
 // some minutes long, everybody for themselves. A hit is a point, whoever has most at the end has won this round. The pistols do not
-// hold water but the COLOURS OF ARTWORKS: when one is empty its owner runs into the hall, stands before a picture for a second,
-// takes its colours in, and before another one, and runs out again. So a round leads past a dozen artworks.
+// hold water but the COLOURS OF ARTWORKS: as long as the round goes on three easels stand in the garden, each with a picture on either side
+// (EASELS, 2027-01-02, by the user's wish: till then one had to run into the hall). Whoever is near one of them takes its colours in, a second for so many shots, again and again.
+// The pictures on the walls of the hall fill a pistol as well, each of them once in a round.
 //   PRACTICE: the others are people of the village (js/hall-folk-plan.js), played by this browser alone. Nothing is sent, nothing is
 //   asked of the database, no prize. Whoever else is in the garden sees me run about as ever, and is no target. Guests may play too.
 //   AMONG MEMBERS (updates/0139_water_fight.sql switches it on, option waterMembers): two to six members who are in the garden's first zone, picture
@@ -27,7 +28,8 @@
 // waterPlan.on(settings) -> bool · waterPlan.rules(settings) -> { seconds, shots, tank, soak, folk, level, cat }
 //   seconds a round lasts · shots one picture gives · tank: so many fit in · soak: seconds before a picture · folk: how many of the village play ·
 //   level: 1 easy, 2, 3 how well they do · cat: whether a cat helps
-// Everybody begins with a full tank. A picture gives its shots once in a round (once all in that room are used, all of it may be used again).
+// Everybody begins with a full tank. An easel in the garden gives its shots every soak seconds to whoever is within FILL metres of its middle, from any side, whatever they look at, as often as they like.
+// A picture in the hall gives them once in a round (once all in that room are used, all of it may be used again).
 // GAP seconds between two shots. A shot flies FLY.base + FLY.per * metres seconds (slow enough to be seen coming, and to step aside) and lands where it was aimed: whoever then stands
 // within HIT metres of that place is hit, but for the one who shot. AIM: it is aimed at the nearest other player no farther than AIM.range and within
 // AIM.angle of where I look, at where they will be if they go on like that (AIM.lead of it); with nobody there straight ahead, AIM.blank metres.
@@ -43,22 +45,25 @@
 //        game.update(dt, me)      me: { x, z, yaw, vx, vz, here } here: I am in the garden's first zone. Everything of the last step is in game.events afterwards
 //        game.phase 'count' (COUNT seconds, nobody shoots) | 'play' | 'over' · game.left seconds
 //        game.players             [{ id, folk, x, z, yaw, vx, vz, here, shots, hits, got, slow, shield, safe, colors, doing }]      slow, shield: seconds left; here: to be seen in the garden;
-//                                 colors: ['#rrggbb', …] what is in the pistol, the next shot's first; doing: 'chase' | 'dodge' | 'off' (to the hall) | 'back' | 'idle' …
+//                                 colors: ['#rrggbb', …] what is in the pistol, the next shot's first; doing: 'chase' | 'dodge' | 'fill' (to an easel, and at it) | 'off' (to the hall: only where there are no easels) | 'back' | 'idle' …
 //        game.aim() -> { id, x, z } | null      whom I would hit now · game.fire() -> bool      false: empty, too soon, slowed is allowed, safe, not in play
 //        game.wants(work) -> bool · game.fill(work, colors) -> shots added (0: full, or used already) · game.give(n, colors) -> shots added (the cat)
+//        game.refill(work, colors) -> shots added       out of an easel's picture: as fill, as often as one likes, and the same picture in the hall is none the worse for it · game.full       nothing more fits in, or it is over
 //        game.mult                 how fast I may go just now, 0 … 1 (SLOW)
 //        game.events               { type: 'count', n } · 'start' · { type: 'shot', by, from: { x, z }, to: { x, z }, t, color, for: id | null } · { type: 'hit', by, on, color, colors, x, z, dx, dz }      dx, dz: the way
 //                                 it was flying · { type: 'miss', by, x, z, color, on } (on: among members, whose doll it seems to have reached: a 'hit' may follow when they say so) · { type: 'empty', by } · { type: 'filled', by } · { type: 'near', id }    one who comes at me from behind and has me in reach ·
 //                                 { type: 'off', id } · { type: 'back', id } · { type: 'last' } ten seconds left · { type: 'over' }
 //        game.result() -> { board: [{ id, hits, got, place }], works: [work, …] those I have used, fired, best: the most hits I had without being hit }
-//        The village plays like people: comes near, circles, dodges to the side, misses now and then, runs to the hall's gate when empty and is away about as long as I
-//        would be (three pictures), hunts everybody and not only me, never all at once at me, gives somebody who has just been hit a moment. Never through what cannot be walked through.
+//        The village plays like people: comes near, circles, dodges to the side, misses now and then, runs to an easel when empty, where nobody is yet rather, and fills up there about as quickly as I
+//        do, and can be hit meanwhile as well as I, hunts everybody and not only me, never all at once at me, gives somebody who has just been hit a moment. Never through what cannot be walked through.
 //        level 2: a grown-up who plays for the first time wins about as often as not (four players: first in 35 … 45 rounds of a hundred, last in fewer than 20)
 //   js/hall-water-show.js   (A)  Hall.waterShow.create({ THREE, world, actors, settings, reduced }) -> show        WHAT IS SEEN. No rules in here
 //        show.enter(zone) · show.leave()        the basket stands at BASKET in zone 1, round or no round; zone 0: anywhere else
 //        show.begin(players) -> Promise         the village's dolls (Hall.folkBody, one a frame so that nothing jerks), everybody's pistol, mine in the right hand of actors.me.doll
 //        show.update(dt, game | null)           moves the village's dolls after game.players, plays game.events (shot, hit, miss …), the falling drops, what is wet; also with no round
 //        show.end(result)                       everybody turns to the winner and is glad, the winner jumps; the paint runs off within a few seconds, pistols and dolls go
+//        (The easels are not the show's: Hall.monsterLand.easels of js/hall-monster-land.js, which js/hall-water.js puts up when a round begins, and takes down after it. The three works are chosen out of all
+//        that hang in the hall by the round's own name, so they are the same for all its players.)
 //        show.indoors(on)                       I am in the hall: my pistol is put away; what is on me stays to be seen
 //        show.kick()                            my pistol recoils · show.busy · show.keep: { x, y, z } the basket, when the buttons must not hide it, or null · show.ring(id | null)       round whom I would hit
 //        It puts Hall.waterPaint on every doll that plays, and tells it of the hits.
@@ -71,7 +76,7 @@
 //   js/hall-water-ui.js, css/hall-water.css, its words in js/i18n   (C)  Hall.waterUi.create({ stage, mount, row, hide, sure, sound, settings, reduced, onStart, onFire(down), onStop, onWork(work) }) -> ui        BUTTONS AND CARDS
 //        ui.offer(on) -> bool       the button at the basket (in the row, js/hall.js offers) · ui.card(rules, who) -> Promise<bool>      what it is about, three little pictures, "시작"; the long version only the first time in this browser
 //        ui.count(n)                3, 2, 1, 시작! (n 0) · ui.play(on)      the fight's own controls: time, the players with their hits, my shots, the large button, a way to stop
-//        ui.update({ left, shots, tank, colors, players: [{ id, name, color, hits, place }], where: 'garden' | 'hall' | 'safe', aim: bool, soak: 0 … 1, slow: bool, cat: { n, in } | null })      every frame, cheap: writes only what has changed
+//        ui.update({ left, shots, tank, colors, players: [{ id, name, color, hits, place }], where: 'garden' | 'hall' | 'safe', easel: bool (I am at one of them), aim: bool, soak: 0 … 1, slow: bool, cat: { n, in } | null })      every frame, cheap: writes only what has changed
 //        ui.filled(work, added, shots) · ui.behind(angle)   for a second: from there · ui.cat(n) · ui.hit(color)       I am hit: drops on the edge of the screen, never over the middle
 //        ui.over(result, names) -> Promise<'again' | 'close'>      this round's places, gentle and merry, and THE PICTURES I HAVE USED with title and artist, each can be opened (onWork)
 //        ui.over takes a third thing among members: prize, a Promise<Prize | null>: the card is there at once, the fruits come in when they are known; 'daily', 'same' and 'odds' are told kindly in one line
@@ -134,10 +139,15 @@
   // The signpost on the edge of the basket's stone, toward the way (on the other side the round buttons of an upright phone would hide it); yaw as three.js turns things: its board looks between the hall's door and
   // whoever stands at the basket. BLOCK: what nobody walks through, basket and post in one (two circles would leave a nook to be caught in).
   const SIGN = Object.freeze({ x: 1.72, z: 6.10, yaw: -0.28, tall: 1.4, half: 0.56, low: 0.68 }), BLOCK = Object.freeze({ x: 2.080, z: 6.288, r: 0.48 });
+  // Three easels round the middle of the garden, each ten metres and more from the others. In the same shape as those of js/hall-monster-plan.js, and the big blot fills pistols here as well when it comes to the garden.
+  // Measured against gardenPlan with every plot grown, both shops, the workshop and the tree of Christmas (scratch: 2027-01-02): from the edge of what one walks round (r) 1.1 m and more to anything solid, 1.0 to the nearest path, 1.1 to the
+  // earth of a bed, 1.8 to a pad, 4 to a seat; all of them outside the view kept free before the hall, and outside safe(). FILL: as there.
+  const easel = (x, z, yaw) => Object.freeze({ x, z, yaw, r: 0.5, stand: Object.freeze({ x: x + Math.sin(yaw) * 1.25, z: z + Math.cos(yaw) * 1.25, yaw }) });      // yaw: the way one looks who stands before it
+  const EASELS = Object.freeze([easel(-4.7, 5.85, 0.45), easel(6.9, 1.4, -0.5), easel(-1.1, -4.5, 0.2)]), FILL = 1.9;
   const GATE = G.GATES.hall, SAFE = 5.2;                // metres round the gate; and the paved place
   const safe = (x, z) => Math.hypot(x - GATE.x, z - GATE.z) < SAFE || G.offYard(x, z) < 0.3;
   H.waterPlan = Object.freeze({
-    on, rules, safe, BASKET, SIGN, BLOCK, GATE,
+    on, rules, safe, BASKET, SIGN, BLOCK, GATE, EASELS, FILL,
     // Among members: by the place the database gives them. The names of the colours are in js/i18n: waterTeam0 … waterTeam5.
     TEAM: Object.freeze(['#f08a6c', '#6aa9d8', '#6fb573', '#e9b23c', '#9d86cf', '#ea8fa8']), SEND: 4, LOBBY: 20, CALL: 4, GONE: 7,
     members: s => on(s) && s.waterMembers === true && s.hallShareEnabled !== false && s.gardenFruitEnabled === true,

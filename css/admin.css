@@ -333,7 +333,7 @@ a.admin-target-label:hover{text-decoration:underline;text-underline-offset:3px;}
 
 /* Picture fruits in and out: tables with one bar per row, in one colour. */
 .admin-flow-days{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 18px;}
-.admin-flow-days .h-tab[aria-pressed="true"]{--face:#ffe9ae;--lip:#edc668;}
+.admin-flow-days .h-tab[aria-pressed="true"]{--face:#ffe9ae;--lip:#edc668;} .admin-flow-days .h-tab:disabled{opacity:.5;cursor:default;}
 .admin-flow-say{--font:var(--h-cute);margin:0 0 12px;padding:13px 18px;border-radius:20px;background:var(--h-mint);color:var(--h-ink);font-size:18px;line-height:1.45;word-break:keep-all;}
 .admin-flow-say.many{background:var(--h-pink);}
 .admin-flow-h{margin:28px 0 0;font-size:20px;color:var(--h-ink);}
