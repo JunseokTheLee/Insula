@@ -13,6 +13,8 @@
 //   body.ready() its programs are made, those for stamping paint as well: to be called once, then wait until they are · body.visible = false: not drawn · body.cost { calls, triangles } · body.dispose()
 // Hall.monsterBody.prepare(THREE) -> Promise      what takes long of it, a little at a time and once only: before the first create
 // Hall.monsterBody.small({ THREE, many }) -> few        all the small ones, one draw call: few.mesh · few.set(i, { x, y, z, yaw, size, squash, cover 0 … 1, colors, look, fright }) · few.hide(i) · few.update(dt) · few.dispose()
+//        small({ …, tiny: true }) for the tiny blots of the garden (js/hall-blot-show.js): set() also takes gold 0 … 1 of golden ink, glad 0 … 1 its eyes shut with joy, its mouth open and its cheeks pink, tilt and roll (radians), and a third
+//        colour. It has a few triangles less. Without it the shader, the shape and every pixel are what they were
 //
 // HOW IT IS MADE. One mesh, one draw call: body, horns, arms, eyes, teeth and tongue know by `kind` what they are. Its whole surface bends in the vertex shader like a jelly (squash, sway,
 // a dent and a ring of waves where it has just been hit), the normals with it. The mouth is a place on that surface that opens and sinks in, its edge is drawn.
@@ -323,41 +325,47 @@
 
   // ==================== the small ones ====================
   // A drop of ink with two eyes. All of them in one mesh; what paint is on one is worked out from two colours and how much.
-  function smallGeometry(THREE) {
+  function smallGeometry(THREE, seg = 18, eye = [12, 8]) {
     const pos = [], nor = [], kind = [], index = []; let base = 0; const more = (g, k) => { const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); kind.push(k); } for (const i of g.index.array) index.push(base + i); base += p.count; g.dispose(); };
-    const s = H.sculpt(THREE); s.lathe([[0, 0.05], [0.72, 0.01], [1.0, 0.14], [1.04, 0.42], [0.93, 0.82], [0.70, 1.20], [0.40, 1.48], [0.18, 1.68], [0.13, 1.84], [0.17, 1.98], [0.10, 2.10], [0, 2.13]], 0xffffff, 0, 0, 0, { seg: 18 }); more(s.geometry(), 0);
-    for (const q of [-1, 1]) { const g = new THREE.SphereGeometry(0.30, 12, 8); g.translate(q * 0.34, 0.98, -0.66); more(g, 1 + (q > 0)); }
+    const s = H.sculpt(THREE); s.lathe([[0, 0.05], [0.72, 0.01], [1.0, 0.14], [1.04, 0.42], [0.93, 0.82], [0.70, 1.20], [0.40, 1.48], [0.18, 1.68], [0.13, 1.84], [0.17, 1.98], [0.10, 2.10], [0, 2.13]], 0xffffff, 0, 0, 0, { seg }); more(s.geometry(), 0);
+    for (const q of [-1, 1]) { const g = new THREE.SphereGeometry(0.30, ...eye); g.translate(q * 0.34, 0.98, -0.66); more(g, 1 + (q > 0)); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('kind', new THREE.Float32BufferAttribute(kind, 1)); g.setIndex(index); return g;
   }
-  function small({ THREE, many = 4 }) {
-    const geo = smallGeometry(THREE), at = {}; for (const [k, n] of [['one', 3], ['two', 3], ['how', 4]]) { at[k] = new THREE.InstancedBufferAttribute(new Float32Array(many * n), n); at[k].setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, at[k]); }      // how: how much paint, a number of its own, blinking, fright
-    const time = { value: 0 }, mat = new THREE.MeshLambertMaterial(), all = Array.from({ length: many }, () => null), X = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), z = new THREE.Vector3(), C = new THREE.Color();
+  function small({ THREE, many = 4, tiny = false }) {
+    const geo = tiny ? smallGeometry(THREE, 14, [10, 6]) : smallGeometry(THREE), at = {}; for (const [k, n] of [['one', 3], ['two', 3], ['how', 4], ...(tiny ? [['three', 3], ['more', 2]] : [])]) { at[k] = new THREE.InstancedBufferAttribute(new Float32Array(many * n), n); at[k].setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, at[k]); }      // how: how much paint, a number of its own, blinking, fright
+    const time = { value: 0 }, mat = new THREE.MeshLambertMaterial(), all = Array.from({ length: many }, () => null), X = new THREE.Matrix4(), q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), z = new THREE.Vector3(), C = new THREE.Color(), lean = new THREE.Quaternion(), E = new THREE.Euler();
+    const T = (a, b = '') => (tiny ? a : b);
     mat.onBeforeCompile = s => {
       s.uniforms.uT = time;
-      s.vertexShader = 'attribute float kind; attribute vec3 one, two; attribute vec4 how; uniform float uT; varying float vKind; varying vec3 vRest, vOne, vTwo; varying vec4 vHow;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-        vKind = kind; vRest = position; vOne = one; vTwo = two; vHow = how; { float h = position.y; transformed.x += .10 * h * h * .3 * sin(uT * 6. + how.y * 7. - h * 2.); transformed.z += .08 * h * h * .3 * cos(uT * 5. + how.y * 5. - h * 2.); transformed.xz *= 1. + .03 * sin(uT * 8. + how.y * 9. - h * 4.); if (kind > .5) transformed += (position - vec3(kind < 1.5 ? -.34 : .34, .98, -.66)) * .35 * how.w; }`);
-      s.fragmentShader = `uniform float uT; varying float vKind; varying vec3 vRest, vOne, vTwo; varying vec4 vHow;
+      s.vertexShader = T('attribute vec3 three; attribute vec2 more; varying vec3 vThree; varying vec2 vMore;\n') + 'attribute float kind; attribute vec3 one, two; attribute vec4 how; uniform float uT; varying float vKind; varying vec3 vRest, vOne, vTwo; varying vec4 vHow;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+        ${T('vThree = three; vMore = more; ')}vKind = kind; vRest = position; vOne = one; vTwo = two; vHow = how; { float h = position.y; transformed.x += .10 * h * h * .3 * sin(uT * 6. + how.y * 7. - h * 2.); transformed.z += .08 * h * h * .3 * cos(uT * 5. + how.y * 5. - h * 2.); transformed.xz *= 1. + .03 * sin(uT * 8. + how.y * 9. - h * 4.); if (kind > .5) transformed += (position - vec3(kind < 1.5 ? -.34 : .34, .98, -.66)) * .35 * how.w; }`);
+      s.fragmentShader = `${T('varying vec3 vThree; varying vec2 vMore;\n')}uniform float uT; varying float vKind; varying vec3 vRest, vOne, vTwo; varying vec4 vHow;
         vec3 pot(vec3 v) { return v * v * (v * .305 + .695); }\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         float shine = 1., lit1 = 0.;
         if (vKind > .5) {
           vec3 e = normalize(vRest - vec3(vKind < 1.5 ? -.34 : .34, .98, -.66)), to = normalize(vec3(.10 * sin(uT * 1.3 + vHow.y), .06 + .2 * vHow.w, -1.)); float d = length(e - to), w = fwidth(d) + .01, p = mix(.60, .34, vHow.w), lid = smoothstep(.55 - w, .55 + w, e.y * (1. - vHow.w) + vHow.z * 1.6);
-          diffuseColor.rgb = mix(pot(vec3(1., .985, .94)), pot(vec3(.16, .11, .20)), smoothstep(p + w, p - w, d)); lit1 = smoothstep(.17 + w, .17 - w, length(e - normalize(to + vec3(-.28, .32, 0.)))) * (1. - lid); diffuseColor.rgb = mix(diffuseColor.rgb, pot(vec3(.42, .40, .49)), lid); shine = .3;
+          diffuseColor.rgb = mix(pot(vec3(1., .985, .94)), pot(vec3(.16, .11, .20)), smoothstep(p + w, p - w, d)); lit1 = smoothstep(.17 + w, .17 - w, length(e - normalize(to + vec3(-.28, .32, 0.)))) * (1. - lid); diffuseColor.rgb = mix(diffuseColor.rgb, pot(vec3(.42, .40, .49)), lid); shine = .3;${T(`
+          // (its lids are of its own colour; shut with joy they are two bows)
+          { vec3 own = mix(mix(pot(vec3(.42, .40, .49)), pot(vec3(.86, .56, .14)), vMore.x), vOne * .92, smoothstep(.45, .8, vHow.x)); if (lid > 0.) diffuseColor.rgb = mix(diffuseColor.rgb, own, lid); float bow = abs(e.y - .34 + 1.15 * e.x * e.x), b1 = fwidth(bow) + .01; vec3 shut = mix(own, pot(vec3(.16, .11, .20)), smoothstep(.13 + b1, .13 - b1, bow) * step(abs(e.x), .66) * step(e.z, 0.)); float on1 = smoothstep(.4, .6, vMore.y); diffuseColor.rgb = mix(diffuseColor.rgb, shut, on1); lit1 *= 1. - on1; }`)}
         } else {
           vec3 p = vRest + vHow.y; float b = sin(p.y * 4.3 + 1.5 * sin(p.x * 3.1 + uT * .5) + 1.2 * sin(p.z * 3.7)), w = fwidth(b) + .05; diffuseColor.rgb = mix(pot(vec3(.42, .40, .49)), pot(vec3(.56, .54, .62)), smoothstep(.1 - w, .1 + w, b)) * mix(.8, 1.05, smoothstep(0., 1.2, vRest.y));
-          float n = .5 + .25 * sin(p.x * 3.9 + 2.1 * sin(p.y * 2.3 + vHow.y)) + .25 * sin(p.z * 4.3 - p.y * 2.9 + vHow.y * 3.), f = fwidth(n) + .02, on = vHow.x < .01 ? 0. : smoothstep(1. - vHow.x * 1.05 - f, 1. - vHow.x * 1.05 + f, n); diffuseColor.rgb = mix(diffuseColor.rgb, mix(vOne, vTwo, smoothstep(-.1, .1, sin(p.x * 5. + p.y * 6. + p.z * 4.))), on);
+          ${T(`{ vec3 gold = mix(pot(vec3(.93, .60, .13)), pot(vec3(1., .82, .30)), smoothstep(.1 - w, .1 + w, b)) * mix(.80, 1.08, smoothstep(0., 1.3, vRest.y)); gold = mix(gold, pot(vec3(1., .95, .68)), smoothstep(.86 - w, .86 + w, b)); diffuseColor.rgb = mix(diffuseColor.rgb, gold, vMore.x); shine = 1. + .5 * vMore.x; }
+          `)}float n = .5 + .25 * sin(p.x * 3.9 + 2.1 * sin(p.y * 2.3 + vHow.y)) + .25 * sin(p.z * 4.3 - p.y * 2.9 + vHow.y * 3.), f = fwidth(n) + .02, on = vHow.x < .01 ? 0. : smoothstep(1. - vHow.x * 1.05 - f, 1. - vHow.x * 1.05 + f, n); diffuseColor.rgb = mix(diffuseColor.rgb, ${T('mix(', '')}mix(vOne, vTwo, smoothstep(-.1, .1, sin(p.x * 5. + p.y * 6. + p.z * 4.)))${T(', vThree, smoothstep(.34, .50, sin(p.y * 5.3 - p.x * 4.1 + 1.3 * sin(p.z * 3.3))))', '')}, on);
           // a small round mouth
-          float m = length(vec2(vRest.x, (vRest.y - .56) * (1.15 - .5 * vHow.w))) / .17, g = fwidth(m); if (vRest.z < 0.) diffuseColor.rgb = mix(diffuseColor.rgb, pot(vec3(.24, .11, .22)), smoothstep(1. + g, 1. - g, m));
+          float m = length(vec2(vRest.x, (vRest.y - .56) * (1.15 - .5 * vHow.w))) / .17, g = fwidth(m); ${T(`float wide = length(vec2(vRest.x / .25, (vRest.y - .68) / .27)), g2 = fwidth(wide), blush = length(vec2(abs(vRest.x) - .60, (vRest.y - .70) * 1.25)) / .15; m = mix(m, max(wide, 1. + (vRest.y - .67) / .05), step(.5, vMore.y)); g = mix(g, max(g2, fwidth(vRest.y) / .05), step(.5, vMore.y)); if (vRest.z < 0.) diffuseColor.rgb = mix(diffuseColor.rgb, pot(vec3(1., .60, .60)), .75 * smoothstep(1.15, .75, blush) * smoothstep(.4, .7, vMore.y));
+          `)}if (vRest.z < 0.) diffuseColor.rgb = mix(diffuseColor.rgb, pot(vec3(.24, .11, .22)), smoothstep(1. + g, 1. - g, m));${T(`
+          if (vRest.z < 0. && vMore.y > .5) diffuseColor.rgb = mix(diffuseColor.rgb, pot(vec3(.95, .50, .55)), smoothstep(1. + g, 1. - g, m) * smoothstep(1.05, .95, length(vec2(vRest.x / .15, (vRest.y - .44) / .10))));`)}
         }`).replace('#include <opaque_fragment>', `{ vec3 n = normalize(normal), h1 = normalize(normalize(vec3(-.42, .78, .46)) + normalize(vViewPosition)); float s = max(dot(n, h1), 0.); outgoingLight += shine * vec3(1., .99, .97) * (.45 * smoothstep(.95, .98, s) + .14 * pow(s, 8.)) + lit1; }\n#include <opaque_fragment>`);
       if (H.sunShader) H.sunShader(s);
-    }; mat.customProgramCacheKey = () => 'monster-small';
+    }; mat.customProgramCacheKey = () => T('monster-tiny', 'monster-small');
     const mesh = new THREE.InstancedMesh(geo, mat, many); mesh.frustumCulled = false; mesh.name = 'monster-small'; mesh.count = 0; mesh.visible = false; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); let clock = 0;
     return {
       mesh, set(i, s) { if (i >= 0 && i < many) all[i] = { ...(all[i] || { cover: 0, colors: ['#8a8698', '#8a8698'] }), ...s }; }, hide(i) { all[i] = null; }, get: i => all[i],
       // warm: drawn once too small to be seen, so that its shader is there
       update(dt, warm = false) {
         clock += dt; time.value = clock % 3600; let n = 0; all.forEach((s, i) => {
-          if (!s || !(s.size > 0.001)) return; const k = clamp(1 - 0.4 * (s.squash || 0), 0.4, 1.7), f = 1 / sqrt(k); X.compose(v.set(s.x, s.y || 0, s.z), q.setFromAxisAngle(UP, s.yaw || 0), z.set(s.size * f, s.size * k, s.size * f)); mesh.setMatrixAt(n, X); C.set(s.colors[0]).toArray(at.one.array, n * 3); C.set(s.colors[1] || s.colors[0]).toArray(at.two.array, n * 3);
-          const b = (clock + i * 1.37) % 3.1; at.how.setXYZW(n, clamp(s.cover || 0, 0, 1), i * 2.3 + 0.7, b < 0.14 ? sin(b / 0.14 * PI) : 0, s.fright || 0); n++;
+          if (!s || !(s.size > 0.001)) return; const k = clamp(1 - 0.4 * (s.squash || 0), 0.4, 1.7), f = 1 / sqrt(k); X.compose(v.set(s.x, s.y || 0, s.z), q.setFromAxisAngle(UP, s.yaw || 0), z.set(s.size * f, s.size * k, s.size * f)); if (tiny && (s.tilt || s.roll)) X.compose(v, q.multiply(lean.setFromEuler(E.set(s.tilt || 0, 0, s.roll || 0))), z); mesh.setMatrixAt(n, X); C.set(s.colors[0]).toArray(at.one.array, n * 3); C.set(s.colors[1] || s.colors[0]).toArray(at.two.array, n * 3);
+          const b = (clock + i * 1.37) % 3.1; at.how.setXYZW(n, clamp(s.cover || 0, 0, 1), i * 2.3 + 0.7, b < 0.14 ? sin(b / 0.14 * PI) : 0, s.fright || 0); if (tiny) { C.set(s.colors[2] || s.colors[0]).toArray(at.three.array, n * 3); at.more.setXY(n, s.gold || 0, s.glad || 0); } n++;
         });
         if (warm && !n) { mesh.setMatrixAt(0, X.makeScale(0, 0, 0)); n = 1; } mesh.count = n; mesh.visible = n > 0; if (n) { mesh.instanceMatrix.needsUpdate = true; for (const k in at) at[k].needsUpdate = true; }
       },

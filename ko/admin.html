@@ -23,10 +23,10 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" id="juaFont" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
-<link rel="stylesheet" href="/css/hall-icons.css?v=20270102-004823">
-<link rel="stylesheet" href="/css/kit.css?v=20270102-004823">
-<link rel="stylesheet" href="/css/base.css?v=20270102-004823">
-<link rel="stylesheet" href="/css/admin.css?v=20270102-004823">
+<link rel="stylesheet" href="/css/hall-icons.css?v=20270102-010701">
+<link rel="stylesheet" href="/css/kit.css?v=20270102-010701">
+<link rel="stylesheet" href="/css/base.css?v=20270102-010701">
+<link rel="stylesheet" href="/css/admin.css?v=20270102-010701">
 </head>
 
 <body>
@@ -179,16 +179,21 @@
 
         <section class="admin-section" id="adminMonsterSection">
           <h2 class="play-kicker"><span class="hi hi-monster" aria-hidden="true"></span>마을 몬스터</h2>
-          <p class="admin-help">아뜰리에 마을에 나타나는 먹보&nbsp;얼룩의 최근 30일입니다. 누가 몇 번 맞혔는지는 여기에도 보이지 않습니다. 메시지는 함께 싸운 회원 수와 시간으로 어림한 값이며, 한도를 다 쓰면 다음 달까지 다른 회원의 물줄기만 보이지 않습니다("사이트 옵션 → 미니 게임").</p>
+          <p class="admin-help">아뜰리에 마을과 우리의 정원에 나타나는 먹보&nbsp;얼룩의 최근 30일입니다. 누가 몇 번 맞혔는지는 여기에도 보이지 않습니다. 메시지는 함께 싸운 회원 수와 시간으로 어림한 값이며, 한도를 다 쓰면 다음 달까지 다른 회원의 물줄기만 보이지 않습니다("사이트 옵션 → 미니 게임").</p>
           <p class="admin-help admin-settings-unavailable" id="adminMonsterUnavailable" style="display:none;">아직 사용할 수 없습니다 — "DB 업데이트" 탭에서 <code>0140 monster</code> 를 적용하세요.</p>
           <div id="adminMonsterBody" style="display:none;">
             <p class="admin-help admin-settings-unavailable" id="adminMonsterOff" style="display:none;">마을 몬스터가 꺼져 있어 지금은 나타나지 않습니다("사이트 옵션 → 미니 게임").</p>
+            <div class="admin-flow-days" id="adminMonsterWhere" role="group" aria-label="나타날 곳" style="display:none;">
+              <button type="button" class="h-tab" data-monster-where="any" aria-pressed="true"><span class="hi hi-sparkle" aria-hidden="true"></span>무작위</button>
+              <button type="button" class="h-tab" data-monster-where="village" aria-pressed="false"><span class="hi hi-village" aria-hidden="true"></span>마을</button>
+              <button type="button" class="h-tab" data-monster-where="garden" aria-pressed="false"><span class="hi hi-sprout" aria-hidden="true"></span>정원</button>
+            </div>
             <div class="admin-toolbar">
               <button type="button" class="h-btn small main" id="adminMonsterCall" disabled>3분 뒤에 나타나게 하기</button>
-              <a class="h-btn small" id="adminMonsterGo" href="/ko/hall?monster" style="display:none;">마을로 가기</a>
+              <a class="h-btn small" id="adminMonsterGo" href="/ko/hall?monster" style="display:none;">보러 가기</a>
               <span class="admin-help" id="adminMonsterNow"></span>
             </div>
-            <p class="admin-sub">누르면 바다에 그림자가 바로 나타나고, 3분 뒤 마을에 올라옵니다. 하루에 정해진 횟수와는 따로 셉니다.</p>
+            <p class="admin-sub">누르면 바다에 그림자가 바로 나타나고, 3분 뒤 올라옵니다. 하루에 정해진 횟수와는 따로 셉니다.</p>
             <div class="admin-usage" id="adminMonsterTiles"></div>
             <p class="admin-sub" id="adminMonsterMore"></p>
           </div>
@@ -1319,7 +1324,7 @@
             <div data-group="games" class="admin-option-card" id="adminMonsterCard" hidden>
               <h3><span class="hi hi-monster" aria-hidden="true"></span>마을 몬스터</h3>
               <div class="admin-setting">
-                <label><input type="checkbox" data-setting="monsterEnabled" disabled> <strong>마을 몬스터</strong> &mdash; 색을 먹는 얼룩이 가끔 바다에서 아뜰리에 마을로 올라옵니다. 회원들이 작품의 색을 채운 물총으로 함께 물리칩니다. 정원과 아뜰리에 마을이 켜져 있어야 하고, DB 업데이트 <code>0140</code> 이 필요합니다. <em>(기본: 꺼짐)</em></label>
+                <label><input type="checkbox" data-setting="monsterEnabled" disabled> <strong>마을 몬스터</strong> &mdash; 색을 먹는 얼룩이 가끔 바다에서 아뜰리에 마을이나 우리의 정원으로 올라옵니다. 회원들이 작품의 색을 채운 물총으로 함께 물리칩니다. 정원과 아뜰리에 마을이 켜져 있어야 하고, DB 업데이트 <code>0140</code> 이 필요합니다. <em>(기본: 꺼짐)</em></label>
               </div>
               <div class="admin-setting">
                 <label><input type="checkbox" data-setting="monsterPush" disabled> <strong>알림</strong> &mdash; 나타나면 회원 모두에게 알립니다. 회원은 전시장 메뉴에서 이 알림만 끌 수 있습니다. <em>(기본: 켜짐)</em></label>
@@ -1327,6 +1332,10 @@
               <div class="admin-setting admin-setting-range">
                 <label for="adminMonsterPerDay">하루에 나타나는 <strong>횟수</strong>: 2 는 낮과 저녁, 1 은 저녁에만, 0 은 저절로 나타나지 않음(대시보드의 단추로는 부를 수 있음). <em>(기본: 2)</em></label>
                 <div class="admin-range"><input id="adminMonsterPerDay" type="number" min="0" max="2" step="1" data-setting="monsterPerDay" disabled></div>
+              </div>
+              <div class="admin-setting admin-setting-range">
+                <label for="adminMonsterGarden"><strong>우리의 정원</strong>에 나타날 확률(%): 나머지는 집이 있는 아뜰리에 마을에 나타납니다. 정원에 나타나면 얼마 뒤 메인 전시실로 들어오고, 놓쳐도 잿빛이 되지 않습니다. 정원에서 회원들이 물총 싸움을 하고 있으면 마을로 갑니다. 0 이면 정원에는 저절로 나타나지 않습니다. DB 업데이트 <code>0147 monster_garden</code> 이 필요합니다. 0~100. <em>(기본: 50)</em></label>
+                <div class="admin-range"><input id="adminMonsterGarden" type="number" min="0" max="100" step="5" data-setting="monsterGarden" disabled></div>
               </div>
               <div class="admin-setting admin-setting-range">
                 <label for="adminMonsterNoon"><strong>낮</strong>에 나타날 수 있는 시간대가 시작되는 시각(한국, 0~23시). <em>(기본: 12)</em></label>
@@ -1791,27 +1800,27 @@
 
 <div id="toast"></div>
 
-<script src="/js/supabase-client.js?v=20270102-004823"></script>
-<script src="/js/i18n/ko.js?v=20270102-004823"></script>
-<script src="/js/common.js?v=20270102-004823"></script>
-<script src="/js/auth.js?v=20270102-004823"></script>
-<script src="/js/guest.js?v=20270102-004823"></script>
-<script src="/js/notifications.js?v=20270102-004823"></script>
-<script src="/js/push.js?v=20270102-004823"></script>
-<script src="/js/color-engine.js?v=20270102-004823"></script>
-<script src="/js/matching.js?v=20270102-004823"></script>
-<script src="/js/admin-roles.js?v=20270102-004823"></script>
-<script src="/js/admin-fruits.js?v=20270102-004823"></script>
-<script src="/js/admin-db.js?v=20270102-004823"></script>
-<script src="/js/admin-cats.js?v=20270102-004823"></script>
-<script src="/js/admin-recent.js?v=20270102-004823"></script>
-<script src="/js/admin-steps.js?v=20270102-004823"></script>
-<script src="/js/admin-monster.js?v=20270102-004823"></script>
-<script src="/js/hall-draw-plan.js?v=20270102-004823"></script>
-<script src="/js/hall-draw-ink.js?v=20270102-004823"></script>
-<script src="/js/admin-drawings.js?v=20270102-004823"></script>
-<script src="/js/admin-deploys.js?v=20270102-004823"></script>
-<script src="/js/admin.js?v=20270102-004823"></script>
+<script src="/js/supabase-client.js?v=20270102-010701"></script>
+<script src="/js/i18n/ko.js?v=20270102-010701"></script>
+<script src="/js/common.js?v=20270102-010701"></script>
+<script src="/js/auth.js?v=20270102-010701"></script>
+<script src="/js/guest.js?v=20270102-010701"></script>
+<script src="/js/notifications.js?v=20270102-010701"></script>
+<script src="/js/push.js?v=20270102-010701"></script>
+<script src="/js/color-engine.js?v=20270102-010701"></script>
+<script src="/js/matching.js?v=20270102-010701"></script>
+<script src="/js/admin-roles.js?v=20270102-010701"></script>
+<script src="/js/admin-fruits.js?v=20270102-010701"></script>
+<script src="/js/admin-db.js?v=20270102-010701"></script>
+<script src="/js/admin-cats.js?v=20270102-010701"></script>
+<script src="/js/admin-recent.js?v=20270102-010701"></script>
+<script src="/js/admin-steps.js?v=20270102-010701"></script>
+<script src="/js/admin-monster.js?v=20270102-010701"></script>
+<script src="/js/hall-draw-plan.js?v=20270102-010701"></script>
+<script src="/js/hall-draw-ink.js?v=20270102-010701"></script>
+<script src="/js/admin-drawings.js?v=20270102-010701"></script>
+<script src="/js/admin-deploys.js?v=20270102-010701"></script>
+<script src="/js/admin.js?v=20270102-010701"></script>
 
 </body>
 </html>

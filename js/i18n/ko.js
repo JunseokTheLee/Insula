@@ -321,6 +321,7 @@ const T = {
   notifDeploy: '배포 완료',
   // The same words are in supabase/functions/push/index.ts (TEXT, monster).
   notifMonster: '먹보\u00a0얼룩', notifMonsterHere: '아뜰리에 마을에 나타났어요. 지금 오면 함께 물총으로 물리칠 수 있어요!', notifMonsterOver: '아뜰리에 마을에 다녀갔어요. 마을이 어떤지 보러 갈까요?',
+  notifMonsterHereGarden: '우리의 정원에 나타났어요. 지금 오면 함께 물총으로 물리칠 수 있어요!', notifMonsterOverGarden: '우리의 정원에 다녀갔어요. 정원을 한 바퀴 둘러볼까요?',
   notifNewArtist: '님이 작가로 가입했어요',
   // The same words are in supabase/functions/push/index.ts (CHEER).
   notifCheer: '응원',
@@ -483,6 +484,12 @@ const T = {
   monsterPrize: '그림열매 {n}개를 받았어요!', monsterPrizeFew: '그림열매는 {n}번 이상 맞히면 받아요. 다음에 또 함께해요', monsterPrizeLate: '이번 열매를 받는 시간은 지났어요. 다음에 또 함께해요', monsterWorks: '함께 쓴 그림의 색', monsterSeeWork: '{title}, {name}. 크게 보기',
   monsterJoin: '함께 물리쳐 볼까요?', monsterJoinText: '로그인하면 물총을 들고 함께할 수 있어요. 구경은 지금처럼 계속할 수 있어요.', monsterJoinWash: '로그인하면 물총으로 얼룩을 씻어 마을의 색을 되찾을 수 있어요. 둘러보기는 지금처럼 계속할 수 있어요.', monsterJustLook: '더 구경할래요', monsterSignUp: '로그인하기',
   monsterBell: '먹보\u00a0얼룩 알림', monsterBellNote: '켜 두면 먹보\u00a0얼룩이 마을이나 정원에 올 때 알림을 보내요',
+  // the tiny blots (js/hall-blot-ui.js)
+  blotArm: '물총 들기', blotStop: '물총 내려놓기', blotSeek: '가까운 꼬마\u00a0얼룩 쪽 보기', blotTitle: '꼬마\u00a0얼룩을 물들여요', blotKind: '물감을 맞아도 아프지 않아요. 잃었던 색이 돌아와서 좋아해요.',
+  blotHow1: '물감 채우기', blotHow1Text: '떨어지면 그림 앞에 서요. 한 점에 {n}발씩 차요', blotHow2: '물감 쏘기', blotHow2Text: '가까이 가서 큰 단추를 눌러요. 두세 번이면 돼요', blotHow3: '그림열매 받기', blotHow3Text: '색이 돌아오면 기뻐하며 그림열매를 줘요', blotHow4: '색 되찾기', blotHow4Text: '알록달록 색이 돌아오면 폴짝 뛰며 기뻐해요',
+  blotEmpty: '그림 앞에 서면 물감이 채워져요', blotFull: '물감이 가득 찼어요', blotNone: '걷다 보면 꼬마\u00a0얼룩을 만날 수 있어요',
+  blotFruit: '꼬마\u00a0얼룩이 그림열매 {n}개를 주고 갔어요', blotFruits: '꼬마\u00a0얼룩이 그림열매 {n}개를 주고 갔어요', blotDaily: '꼬마\u00a0얼룩이 기뻐해요! 오늘 그림열매는 벌써 넉넉히 받았어요', blotLost: '꼬마\u00a0얼룩이 기뻐해요! 열매 소식은 아직 안 왔어요',
+  blotGlad1: '알록달록해진 꼬마\u00a0얼룩이 기뻐해요!', blotGlad2: '색을 되찾은 꼬마\u00a0얼룩이 폴짝 뛰어요', blotGlad3: '꼬마\u00a0얼룩이 고맙다고 깡충거려요',
   hallStoryName: '위보 이야기', hallStory1: '위보에 오신 것을 환영해요. 여기 걸린 그림은 모두 실제 작가들의 작품이에요', hallStory2: '장애가 있는 작가와 없는 작가가 구분 없이 나란히 함께해요',
   hallStory3: '그림 앞에 서면 그 색이 내게 스며들고, 그\u00a0색으로 정원에 꽃을 피워요', hallStory3Plain: '그림 앞에 서면 그 색이 내게 스며들어요', hallStoryLearn: '둘러보는 법 배우기', hallStoryAlone: '혼자 둘러볼게요', hallStoryMore: '소개 더 읽기',
   hallGuideYes: '배워 볼래요', hallGuideKnow: '이미 알아요', hallGuideSkip: '건너뛰기', hallGuideNext: '다음', hallGuideShow: '대신 보여 주기',
@@ -887,11 +894,11 @@ const T = {
   adminLogAction_drawing_back: '신고된 그림 되돌리기', adminLogAction_drawing_hide: '그림 숨기기', adminLogAction_drawing_removed: '신고된 그림을 작가가 삭제', adminLogDrawing: '{name}님의 그림 {n}번', adminLogDrawingMine: '그림 {n}번',
   // [/draw: notifications and the admin page]
   // [admin: the monster of the village, js/admin-monster.js]
-  adminMonsterComing: '{time} 뒤 {village}에 올라와요', adminMonsterFight: '{village}에서 싸우는 중 · 최대 {time} 남음',
-  adminMonsterAskTitle: '3분 뒤에 나타나게 할까요?', adminMonsterAskOk: '나타나게 하기', adminMonsterAsk: '지금 바다에 그림자가 나타나고 3분 뒤 마을에 올라옵니다. 알림을 끈 사람을 빼고 회원 모두에게 바로 알림이 가며, 되돌릴 수 없습니다.', adminMonsterAskQuiet: '지금 바다에 그림자가 나타나고 3분 뒤 마을에 올라옵니다. 몬스터 알림이 꺼져 있어 알림은 가지 않으며, 되돌릴 수 없습니다.',
-  adminMonsterCalled: '3분 뒤 마을에 올라와요', adminMonsterAlready: '이미 나타나 있어요', adminMonsterNobody: '집이 있는 마을이 아직 없어 나타날 수 없어요', adminMonsterCallOff: '마을 몬스터가 꺼져 있어요', adminMonsterCallLost: '답을 받지 못했어요. 상태를 다시 확인할게요. 나타나 있지 않으면 한 번 더 눌러 주세요',
+  adminMonsterComing: '{time} 뒤 {village}에 올라와요', adminMonsterFight: '{village}에서 싸우는 중 · 최대 {time} 남음', adminMonsterFightGarden: '우리의 정원에서 시작해 메인 전시실로 이어지는 싸움 중 · 최대 {time} 남음', adminMonsterGarden: '우리의 정원',
+  adminMonsterAskTitle: '3분 뒤에 나타나게 할까요?', adminMonsterAskOk: '나타나게 하기', adminMonsterAskWhere_any: '마을이나 우리의 정원 가운데 한 곳에', adminMonsterAskWhere_village: '마을에', adminMonsterAskWhere_garden: '우리의 정원에', adminMonsterAsk: '지금 바다에 그림자가 나타나고 3분 뒤 {where} 올라옵니다. 알림을 끈 사람을 빼고 회원 모두에게 바로 알림이 가며, 되돌릴 수 없습니다.', adminMonsterAskQuiet: '지금 바다에 그림자가 나타나고 3분 뒤 {where} 올라옵니다. 몬스터 알림이 꺼져 있어 알림은 가지 않으며, 되돌릴 수 없습니다.',
+  adminMonsterCalled: '3분 뒤 {village}에 올라와요', adminMonsterWater: '정원에서 회원들이 물총 싸움을 하고 있어요. 끝난 뒤에 다시 눌러 주세요', adminMonsterAlready: '이미 나타나 있어요', adminMonsterNobody: '집이 있는 마을이 아직 없어 나타날 수 없어요', adminMonsterCallOff: '마을 몬스터가 꺼져 있어요', adminMonsterCallLost: '답을 받지 못했어요. 상태를 다시 확인할게요. 나타나 있지 않으면 한 번 더 눌러 주세요',
   adminLogAction_monster_call: '마을 몬스터를 나타나게 함',
-  adminMonsterCame: '나타난 횟수', adminMonsterWon: '물리친 횟수', adminMonsterFighters: '평균 참여 인원', adminMonsterMessages: '이번 달 메시지', adminMonsterTimes: '{n}번', adminMonsterPeople: '{n}명', adminMonsterPeriod: '최근 30일', adminMonsterNone: '아직 끝난 것이 없어요', adminMonsterWonShare: '{n}% · 놓친 것 {lost}번', adminMonsterMembers: '한 번이라도 맞힌 회원 {n}명', adminMonsterShare: '한도 {most}건의 {n}%', adminMonsterFruits: '나눠 준 그림열매 {n}개', adminMonsterGrey: '지금 잿빛인 마을 {n}곳', adminMonsterMuted: '알림을 끈 회원 {n}명',
+  adminMonsterCame: '나타난 횟수', adminMonsterWon: '물리친 횟수', adminMonsterFighters: '평균 참여 인원', adminMonsterMessages: '이번 달 메시지', adminMonsterTimes: '{n}번', adminMonsterPeople: '{n}명', adminMonsterPeriod: '최근 30일', adminMonsterNone: '아직 끝난 것이 없어요', adminMonsterWonShare: '{n}% · 놓친 것 {lost}번', adminMonsterMembers: '한 번이라도 맞힌 회원 {n}명', adminMonsterShare: '한도 {most}건의 {n}%', adminMonsterFruits: '나눠 준 그림열매 {n}개', adminMonsterGrey: '지금 잿빛인 마을 {n}곳', adminMonsterPlaces: '마을 {village}번 · 우리의 정원 {garden}번', adminMonsterMuted: '알림을 끈 회원 {n}명',
   adminStepsStep: '단계', adminStepsPhone: '휴대폰', adminStepsPc: 'PC', adminStepsDid: '무엇을 했나', adminStepsStayed: '얼마나 머물렀나', adminStepsOfTip: '‘{step}’ 까지 온 방문의 {n}%', adminStepsFailed: '숫자를 불러오지 못했습니다. 잠시 뒤 다시 눌러 주세요.', adminStepsFew: '아직 방문이 적어 어디서 많이 나가는지 말하기 이릅니다.',
   adminStepsSay: '가장 많이 줄어드는 곳은 ‘{from}’ 다음입니다. {of}건 가운데 {n}건({part}%)이 ‘{to}’ 까지 가지 않았습니다.',
   adminStep_open: '전시장 열기', adminStep_ready: '문이 열림', adminStep_touch: '화면을 건드림', adminStep_walk: '첫걸음', adminStep_colour: '첫 그림의 색 담기', adminStep_stay30: '30초 머묾', adminStep_stay60: '60초 머묾', adminStep_auto: '스스로 걷기를 봄', adminStep_story: '이야기 카드를 봄', adminStep_storyEnd: '이야기를 끝까지 봄',
