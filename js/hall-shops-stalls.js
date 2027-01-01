@@ -1,4 +1,4 @@
-// Hall.shopStalls — how the two shops by the sea look (2026-12-31): small wooden houses like toys, a striped awning, a counter
+// Hall.shopStalls — how the two shops look (2026-12-31): small wooden houses like toys, a striped awning, a counter
 // with six real things on it, a hanging sign, a brass bell. The agreement is js/hall-shops-plan.js ("E", section 2). It says no
 // words but the sign's. Needs hall-core.js, hall-shops-plan.js, hall-workshop-tent.js (its kit); for the display hall-catalog.js,
 // hall-items.js, hall-atelier-catalog.js, hall-atelier-things.js and its models. A thing that cannot be made is left out, no more.

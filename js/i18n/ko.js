@@ -739,7 +739,7 @@ const T = {
   couldNotUpdateBlockUser: '차단 상태를 변경할 수 없습니다. 다시 시도해주세요.',
   blockedUsersTitle: '차단한 사용자',
   shopsEnter: '들어가기', shopsEnterLabel: '{name} 들어가기', shopsMenuBasket: '{name}, 장바구니에 {n}개', shopsMapGo: '{name}, 여기로 가기', shopsNoYard: '마당은 아뜰리에 마을에 집을 지으면 생겨요. 마음에 드는 빈터를 골라 보세요',
-  shopsJoin: '바닷가 상점에서 사고팔까요?', shopsJoinText: '로그인하면 그림열매로 마음에 드는 것을 사고, 가진 것을 열매로 바꿀 수 있어요. 구경하고 입어 보는 것은 지금도 할 수 있어요.',
+  shopsJoin: '상점에서 사고팔까요?', shopsJoinText: '로그인하면 그림열매로 마음에 드는 것을 사고, 가진 것을 열매로 바꿀 수 있어요. 구경하고 입어 보는 것은 지금도 할 수 있어요.',
   // shops: A (js/hall-shops-plan.js), above this line only
 
   // ----
@@ -755,6 +755,7 @@ const T = {
   goodsPays: '그림열매 {n}개를 드려요', goodsSell: '하나 팔기', goodsSellAsk: '그림열매 {n}개에 팔까요?', goodsSellWorn: '지금 입고 있어요. 벗고 팔까요?', goodsSellNote: '팔고 나면 내 옷장에서 사라져요', goodsSellYes: '네, 팔래요', goodsSellNo: '그대로 둘래요', goodsSellWait: '열매를 세고 있어요', goodsSellGone: '이제 남은 것이 없어요', goodsSellFailed: '지금은 팔지 못했어요. 잠시 뒤에 다시 해 주세요',
   goodsLater: '지금은 1개예요. 하루가 지나면 다시 {n}개를 드려요', goodsLaterAll: '오늘 제값으로 사는 만큼은 다 찼어요. 지금은 하나에 1개씩이고, 하루가 지나면 다시 제값이에요', goodsLess: '그사이 드리는 값이 달라졌어요. 다시 보고 정해 주세요',
   goodsSellNone: '여기에는 지금 팔 것이 없어요', goodsSellGuest: '로그인하면 내가 가진 것을 그림열매로 바꿀 수 있어요', goodsToday: '오늘은 여기까지만 받을 수 있어요. 다음에 또 가져와 주세요', goodsGift: '선물받은 것은 팔 수 없어요. 준 사람의 마음이 담겨 있으니까요', goodsGiftSome: '{n}개는 선물받은 것이라 팔 수 없어요',
+  goodsFar: '가구 상점은 아뜰리에 마을에 있어요',
   goodsCatNew: '새 옷은 우리의 정원 바닷가 소품 상점에 있어요', goodsCatTo: '소품 상점으로 가기', goodsCatNone: '여기에 입힐 옷은 아직 없어요',
   // shops: C, above this line only
 
@@ -774,6 +775,7 @@ const T = {
   furnLost: '답이 오지 않아 멈췄어요. 다시 눌러도 열매가 두 번 쓰이지 않아요', furnFailed: '지금은 더 사지 못했어요. 남은 것은 장바구니에 그대로 있어요', furnWait: '가구 상점을 열고 있어요', furnClosed: '지금은 가구 상점을 열 수 없어요. 조금 뒤에 다시 와 주세요',
   furnCame: '가구 {n}개를 데려왔어요!', furnCameSome: '{n}개를 데려왔어요.', furnCameText: '모두 보관함에 있어요. 이제 마음에 드는 자리에 놓아 보세요', furnGoRoom: '내 아뜰리에로 가서 놓기', furnGoYard: '내 마당으로 가서 놓기',
   furnTrayTry: '새 가구 놓아 보기', furnTrayTryYard: '새로 놓아 보기', furnTryingYard: '마당 소품 놓아 보기', furnTrying: '가구 놓아 보기', furnTry: '놓아 보기', furnTried: '놓아 보는 중', furnKeptOne: '놓아 본 것은 장바구니에 담아 두었어요', furnKept: '놓아 본 {n}가지는 장바구니에 담아 두었어요', furnKeptSome: '장바구니가 가득 찼어요. 놓아 본 것 가운데 {lost}개는 담지 못했어요',
+  furnGuideTown: '아뜰리에 마을 가운데, 바다로 내려가는 길 옆에 가구 상점이 있어요. 놓여 있는 가구도 거기서 바로 팔 수 있어요',
   furnGuide: '사고파는 일은 가구 상점에서 해요', furnGuideText: '우리의 정원 바닷가에 가구 상점이 있어요. 놓여 있는 가구도 거기서 바로 팔 수 있어요', furnGuideGo: '가구 상점으로 가기', furnGuideStay: '계속 꾸미기',
   furnTryingHere: '내 화면에만 보여요. 떠나면 장바구니로 가요', furnTryHere: '놓아 보는 중', furnTryingTitle: '{thing} · 놓아 보는 중', furnTryHereText: '아직 내 것이 아니라서 내 화면에만 보여요. 가구 상점에서 사면 마을에 놓을 수 있어요', furnTryOther: '다른 것 고르기', furnTryOff: '치우기',
   // shops: D, above this line only
@@ -909,7 +911,7 @@ const T = {
   adminUsageShare: '{limit} 중 {pct}%',
   adminSettingSaved: '옵션을 저장했습니다', adminSettingSaveFailed: '옵션을 저장할 수 없습니다',
   adminJoinShown: '본 횟수', adminJoinPressed: '누름', adminJoinJoined: '가입', adminJoinAll: '지금까지 가입', adminJoinKind: '권유', adminJoinRate: '누른 비율', adminJoinTileShown: '최근 30일에 본 권유', adminJoinTilePressed: '로그인 단추를 누름', adminJoinTileJoined: '권유를 보고 가입', adminJoinTileGifts: '맡아 둔 선물을 받은 회원', adminJoinSince: '{day}부터', adminJoinNone: '아직 센 것이 없습니다.',
-  adminJoin_top: '상단의 회원가입·로그인', adminJoin_other: '그 밖의 화면', adminJoin_game: '게임 선물 맡아 두기', adminJoin_inapp: '앱 안 브라우저 안내', adminJoin_hello: '전시장 메뉴·로그인 단추', adminJoin_flower: '꽃 놓기', adminJoin_view: '그림 크게 보기', adminJoin_garden: '새싹 심기', adminJoin_atelier: '내 아뜰리에', adminJoin_polaroid: '폴라로이드', adminJoin_letter: '초대장', adminJoin_look: '옷 색 간직하기', adminJoin_present: '선물하기', adminJoin_snack: '내 간식', adminJoin_cat: '고양이 간식', adminJoin_items: '꾸미기 아이템', adminJoin_photo: '프로필 사진', adminJoin_lot: '마을에 집 짓기', adminJoin_claim: '고양이 찜하기', adminJoin_make: '작은 공방에서 만들기', adminJoin_picnic: '피크닉에 함께 앉기', adminJoin_shop: '바닷가 상점', adminJoin_draw: '그림 그리기',
+  adminJoin_top: '상단의 회원가입·로그인', adminJoin_other: '그 밖의 화면', adminJoin_game: '게임 선물 맡아 두기', adminJoin_inapp: '앱 안 브라우저 안내', adminJoin_hello: '전시장 메뉴·로그인 단추', adminJoin_flower: '꽃 놓기', adminJoin_view: '그림 크게 보기', adminJoin_garden: '새싹 심기', adminJoin_atelier: '내 아뜰리에', adminJoin_polaroid: '폴라로이드', adminJoin_letter: '초대장', adminJoin_look: '옷 색 간직하기', adminJoin_present: '선물하기', adminJoin_snack: '내 간식', adminJoin_cat: '고양이 간식', adminJoin_items: '꾸미기 아이템', adminJoin_photo: '프로필 사진', adminJoin_lot: '마을에 집 짓기', adminJoin_claim: '고양이 찜하기', adminJoin_make: '작은 공방에서 만들기', adminJoin_picnic: '피크닉에 함께 앉기', adminJoin_shop: '소품·가구 상점', adminJoin_draw: '그림 그리기',
   adminMiniToday: '오늘', adminMiniTen: '최근 {n}일', adminMiniTenShort: '{n}일', adminMiniAll: '지금까지', adminMiniBest: '최근 {n}일에 가장 많이 한 게임', adminMiniRate: '끝까지 한 비율', adminMiniGame: '게임', adminMiniDays: '최근 {n}일',
   adminWaterStats: '이번 달 회원끼리의 물총 싸움: {rounds}판, 회원 {players}명. 실시간 메시지 약 {messages}건(한도 {most}건의 {part}%), 상금 그림열매 {fruits}개.', adminWaterMissing: '회원끼리 겨루려면 DB 업데이트 탭에서 0139 water_fight 를 적용하세요.', adminWaterFailed: '이번 달 숫자를 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.',
   adminFlowSay: '하루 60개 넘게 번 회원은 {people}명 중 {over}명입니다.', adminFlowNobody: '아직 놀이로 열매를 번 회원이 없습니다.', adminFlowFew: '아직 사람이 적어 판단하기 이릅니다.', adminFlowMany: '4명 중 1명을 넘었습니다. 게임 보상을 하루 30번으로 낮추는 것을 생각해 보세요.', adminFlowFine: '4명 중 1명을 넘지 않아 지금 그대로 두어도 됩니다.', adminFlowFailed: '이 기간은 읽지 못했습니다. 잠시 뒤에 다시 눌러 주세요.',

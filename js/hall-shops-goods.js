@@ -94,10 +94,12 @@
       const list = kind === 'catwear' ? [] : listOf(kind), rows = PLACES.filter(p => list.some(i => p[3].some(s => s[0] === i.slot))), split = kind === 'wear' && rows.length > 1 && (!sell || list.length > FEW);
       if (split && !rows.some(p => p[0] === place)) place = rows[0][0];
       tabsOf(places, kind === 'catwear' ? CAT_PLACES.map(([k, sign]) => [k, sign, `catLifePlace_${k}`, k]) : split ? rows.map(([k, sign, name]) => [k, sign, name, k]) : [], kind === 'catwear' ? catPlace : place, k => { if (kind === 'catwear') catPlace = k; else place = k; });
-      body.replaceChildren(...(sell && guest() ? [signIn()] : kind === 'catwear' ? wardrobe(cat) : !state() ? [line(tried ? 'goodsShut' : 'goodsOpening')] : sell ? forSale(list, split) : onOffer(list, split)));
+      body.replaceChildren(...(sell && guest() ? [signIn()] : kind === 'catwear' ? wardrobe(cat) : !state() ? [line(tried ? 'goodsShut' : 'goodsOpening')] : sell ? forSale(list, split) : onOffer(list, split)), ...elsewhere());
       body.scrollTop = top; const b = held && body.querySelector(`[data-key="${held}"]`); if (b) b.focus({ preventScroll: true }); else if (inside && !el.contains(document.activeElement)) el.focus({ preventScroll: true });        // (what I was on has gone: the keys stay in here)
     }
     const line = (key, cls = 'hallgd-none') => make('p', cls, tr(key)), hint = (key, sign) => { const p = make('p', 'hallgd-hint'); p.append(icon(sign), make('span', '', tr(key))); return p; };
+    // Furniture is sold elsewhere, in the ateliers' village (js/hall-shops-plan.js, THE PLACE): whoever looks for it here is told where, and can go there.
+    const elsewhere = () => { const G = H.gardenPlan; if (!G || !G.stalls || !G.stalls(101).length || !H.shops || !H.shops.go) return []; const box = make('div', 'hallgd-far'), go = button({ cls: 'h-btn mint', icon: 'shop-mint', text: tr('furnGuideGo') }, () => { pop(); close(); setTimeout(() => H.shops.go('furniture'), 60); }); go.dataset.key = 'far'; box.append(make('p', '', tr('goodsFar')), go); return [box]; };
     const grid = tiles => { const g = make('div', 'hallgd-grid'); g.append(...tiles); return g; };
     // Under one place there may be several kinds of things: bracelets, watches and gloves.
     function parts(list, split, tile) {

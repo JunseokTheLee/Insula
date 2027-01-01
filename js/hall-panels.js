@@ -9,7 +9,7 @@
 //        onCat: to the cat I have made friends with, or am going to (js/hall-cat-life.js); null while there are none. cat: that Cat, or null
 //        activity(chosen): the line about what I have done here (js/hall-activity.js), or null; chosen(go) => what a press on it does
 //        onPeople: for an admin, who is here; else null · onVillage: to other people's ateliers; null while there is no village
-//        onShop: to one of the shops by the sea, 'goods' | 'furniture' (js/hall-shops.js); null while there are none. On the second is written how much lies in the basket
+//        onShop: to one of the shops, 'goods' | 'furniture' (js/hall-shops.js); null while there are none. On the second is written how much lies in the basket
 //        onShown: on => Promise<{ ok, on }>, whether I am on other people's photos (js/hall-photo-data.js, shown); null while nobody is
 //        monster: a line of its own, ready made (js/hall-monster-ui.js), or null · onGuests: the same for whether guests see me, and I see them (js/hall-together.js, shown); null while there are none to see
 //        rooms: [Room]; current: id of the room we are in; count: people in it;

@@ -26,7 +26,7 @@
 //                                    .neighbourData, .taleData, .folkTales and .folkFavours
 //   Hall.workshopPlan hall-workshop-plan.js  the little workshop in the garden and Bopul: the agreement on .workshop,
 //                                    .workshopData, .workshopTent and .workshopTable
-//   Hall.shopsPlan    hall-shops-plan.js     the two shops by the sea: the agreement on .shops, .shopData, .basket,
+//   Hall.shopsPlan    hall-shops-plan.js     the two shops: the agreement on .shops, .shopData, .basket,
 //                     .shopStalls, .shopGoods and .shopFurniture
 //   Hall.picnicPlan   hall-picnic-plan.js    the picnic and the other four people of the village: the agreement on .picnic,
 //                     .picnicThings and .dori

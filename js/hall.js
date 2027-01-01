@@ -62,7 +62,7 @@
   let pals = { enter() {}, leave() {}, update() {} };             // cats that play with one another (js/hall-cat-pals.js)
   let neighbours = { here: [], busy: false, enter() {}, leave() {}, update() {}, tap: () => false, offer: () => 0, near: () => null, keep: () => null, still: () => [] };       // cats of members who are not here (js/hall-neighbours.js)
   let workshop = { busy: false, isOpen: false, enter() {}, leave() {}, update() {}, tap: () => false, resume() {}, wants: () => false, offer: () => 0, keep: () => null, close() {} };       // the little workshop in the garden (js/hall-workshop.js)
-  let shops = { busy: false, isOpen: false, enter() {}, leave() {}, update() {}, tap: () => false, resume() {}, wants: () => false, offer: () => 0, keep: () => null, close() {} };       // the two shops by the sea (js/hall-shops.js)
+  let shops = { busy: false, isOpen: false, enter() {}, leave() {}, update() {}, tap: () => false, resume() {}, wants: () => false, offer: () => 0, keep: () => null, close() {} };       // the two shops (js/hall-shops.js)
   let picnic = { here: [], busy: false, enter() {}, leave() {}, update() {}, open: () => false, wants: () => false, offer: () => 0, heard() {}, told() {}, wire: () => null, tells: () => false, on: () => false, along: null, keep: () => null };       // a mat on the grass, and who sits at it (js/hall-picnic.js)
   let favours = { on() {}, update() {} };                         // something small one of the village has asked me for: it notices by itself when it has been done (js/hall-folk-favours.js)
   let life = { on: false, isOpen: false, cat: null, load: async () => {}, enter() {}, leave() {}, tap: () => false, offer: () => 0, hint: () => null, chosen: null, by: null, called: '', unpick() {}, whom: () => null, bag() {}, resume() {}, update() {}, close() {} };
@@ -423,6 +423,7 @@
       ready: () => !guide.on && !eating && !moving && !anyOpen() && !arranging() && !atelier.covers && !garden.holding && !garden.pouring && !knocking && !(tray && tray.isOpen) && !(greet && greet.busy) && !life.waiting && $('hallAsk').hidden });
     const toLane = () => { if (H.gardenHomes && atelier.villageOn) lane = H.gardenHomes.create({ world, actors, row: can.pet.parentElement, hide, walk, anyOpen, say, held: () => !!garden.pouring, ready: () => !guide.on && !eating && !moving, village: () => atelier.village(), net: () => net, member, pass: () => { if (guide.pass) guide.pass(); } }); };
     const none = village, lots = !!H.villageLife && atelier.on && !!H.gardenData && !!H.gardenData.hasLots && H.gardenData.hasLots(settings);
+    if (H.gardenLand && H.gardenLand.stalls) H.gardenLand.stalls(settings, lots);      // (now it is known whether there are villages: in those the furniture shop stands)
     if (lots) village = H.villageLife.create({ THREE, world, actors, sound, settings, reduced, mount, row: can.pet.parentElement, hide, sure, walk, anyOpen, cover, uncover, say, ask, member, garden: () => garden, net: () => net, held: () => !!garden.pouring, ready: () => !guide.on && !eating && !moving && !myYard.arranging, draft: () => myYard.draft, toSeat, closeShop: () => atelier.close(), fruits: n => { if (H.fruits && H.fruits.set) H.fruits.set(n); }, changed: () => joinRooms({ rooms, byId, all }) });
     if (lots && H.yardLife) myYard = H.yardLife.create({ THREE, stage: root, mount, world, actors, sound, settings, reduced, row: can.pet.parentElement, say, hide, sure, walk, toSeat, anyOpen, cover, uncover, pushScreen, popScreen, moving: () => moving, ready: () => !guide.on && !eating && $('hallAsk').hidden,
       village: () => village, garden: () => garden, closeShop: () => atelier.close(), fruits: n => { if (H.fruits && H.fruits.set) H.fruits.set(n); } });
@@ -453,7 +454,7 @@
     if (H.activity && H.activityData) activity = H.activity.create({ mount, sound, settings, actors, anyOpen, cover, uncover, calm, member, arranging, gazing, doing: () => (garden.pouring ? 'can' : pads.isOpen ? 'game' : life.cat), ready: () => !guide.on && !eating && !moving && !garden.holding && !garden.pouring && !knocking && !(tray && tray.isOpen) && !(greet && greet.busy) && !life.waiting && $('hallAsk').hidden });
     await rest();
     await Promise.all([atOnce && garden.load(), village.load(), life.load()]);
-    if (lots && !H.gardenData.hasLots(settings)) { const no = r => !r.village; village = { ...none, withRooms: p => ({ ...p, rooms: p.rooms.filter(no), byId: new Map([...p.byId].filter(([, r]) => no(r))) }) }; toLane(); }       // (switched on, but the database does not know it yet: updates/0093_village.sql)
+    if (lots && !H.gardenData.hasLots(settings)) { if (H.gardenLand.stalls) H.gardenLand.stalls(settings, false); const no = r => !r.village; village = { ...none, withRooms: p => ({ ...p, rooms: p.rooms.filter(no), byId: new Map([...p.byId].filter(([, r]) => no(r))) }) }; toLane(); }       // (switched on, but the database does not know it yet: updates/0093_village.sql)
     // Where cats and people may walk out there takes a while to work out: one place after another, and kept (js/hall-garden-land.js). With that nothing below holds anybody up.
     if (!atOnce && H.gardenLand && H.gardenLand.catLand && H.gardenPlan && H.gardenPlan.zoneOf && garden.on) for (const r of village.withRooms(garden.withRooms({ rooms, byId, all })).rooms) if (r.kind === 'garden') { await breath(); H.gardenLand.catLand(H.gardenPlan.zoneOf(r.id)); }
     if (!atOnce) await breath();
@@ -683,9 +684,9 @@
     else syncUrl();
     return there;
   }
-  // Before one of the shops by the sea (js/hall-shops.js), at once: false if that cannot be now.
-  function toShop(to) {
-    const next = byId.get('garden'); if (!next || moving || knocking) return false;
+  // Before one of the shops (js/hall-shops.js), at once: false if that cannot be now.
+  function toShop(to, id) {
+    const next = byId.get(id); if (!next || moving || knocking) return false;
     if (room === next) { curtain(() => { putMe(to); world.turnTo(to.yaw); }); return true; }
     cross(next, null, false, to); return true;
   }
