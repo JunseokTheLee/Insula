@@ -151,7 +151,7 @@
     // had: the database has a draft · mineOnly: what lies here it does not have yet · copy: of a finished one, and none of it is mine to lose
     function begin(strokes, by, { had, mineOnly, copy }) {
       const one = session = { by, saving: Promise.resolve(true), draft: null, had, empty: !strokes.length || copy, ticket: null, done: null, over: false };
-      h.putAway(); if (nearEasel) m.face = H.util.heading(m.x, m.z, nearEasel.x, nearEasel.z);
+      h.putAway(); say('', 0); if (nearEasel) m.face = H.util.heading(m.x, m.z, nearEasel.x, nearEasel.z);
       h.cover(); if (card.open) closeCard(null); const was = view && view.isOpen;
       pad.open({ strokes, palette: palette(), title: tr(strokes.length ? 'drawSheetOld' : 'drawSheet'),
         onSave: (now, how = {}) => save(one, now, how), onDone: now => finish(one, now), onClose: () => closed(one) });
