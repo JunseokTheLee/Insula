@@ -114,7 +114,7 @@
     const safe = f => (...a) => { try { return f(...a); } catch (e) { failed(e); } };        // (the hall goes on, whatever is wrong here)
     return {
       enter: safe(enter), leave: safe(leave), drop, another, update, wants, offer, tap: safe(tap), start, hint: () => (mode ? ui.hint() : null), close: () => ui.close(),
-      keep: above => (mode && show.near ? { ...show.near, top: above } : null), get on() { return mode; }, get isOpen() { return !!ui.isOpen; }, get busy() { return mode || !!show.busy || !!near(14); }, get loft() { return mode ? 0.25 : 0; }, get game() { return game; }, show, ui, aide,
+      keep: above => (mode && show.near ? { ...show.near, top: above } : null), get on() { return mode; }, get isOpen() { return !!ui.isOpen; }, get busy() { return mode || !!show.busy || !!near(14); }, get loft() { return mode ? 0.55 : 0; }, get game() { return game; }, show, ui, aide,
     };
   }
 })(window.Hall);
