@@ -3,7 +3,7 @@
 // (pistols, squirts, drops, stains, the village's people who help: one of its own, "at home" in the village), hall-water-paint.js.
 //
 // Hall.monsterShow.create({ THREE, world, actors, settings, reduced }) -> show
-//   show.enter(village) · show.leave()     which village I am in; 0 or left: nothing is drawn. The fight goes on meanwhile, and is caught up with when I come back
+//   show.enter(village) · show.leave()     which village I am in; 0 or left: all of it is broken off at once, as with end(null), and my doll is as it was; an end() under way is over. The game goes on meanwhile: begin(game) when I come back
 //   show.begin(game) -> Promise            everything is made and the graphics card has its programs: nothing stops at the first shot. Also for washing a grey village: a game of phase 'wash', without a monster, with me alone and shot, miss, filled and empty for events; it is over with end(null)
 //   show.update(dt, game | null)           once a frame, after actors.update and after the one game.update of this frame (its events are played here once)
 //   show.end('won' | 'lost' | null) -> Promise       won: it hiccups for SWELL seconds and bursts, everybody cheers, a tiny blot runs to the sea; over about 5 s after the burst (the
@@ -65,6 +65,7 @@
     const water = H.waterShow.create({ THREE, world, actors, settings, reduced, home: { seats: 12, drops: 150, jets: 24, fat: 1.2, target } });
     let village = 0, turn = 0, on = false, gone = false, body = null, few = null, F = null, B = null, clock = 0, armed = false, last = null, warm = 0, quiet = 0;      // last: how it ends
     let inks = [], marks = [], bits = [], runner = null, shake = 0, seaTime = 0, sank = true;      // ink in the air · flat pictures that pass · round things that fly · the tiny one
+    let able = false;                                                                 // the graphics card has all it needs: nothing is drawn before, or the whole picture would wait for it
     const at = { x: 0, y: 0, z: 0, yaw: 0, known: false, here: false }, kids = [0, 1, 2].map(() => ({ size: 0, cover: 0, colors: INK, x: 0, y: 0, z: 0, yaw: 0, vy: 0 })), strangers = new Map(), known = new Set();      // known: whose pistols and bodies js/hall-water-show.js has been asked for
     const X = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), w = new THREE.Vector3(), way = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), C = new THREE.Color(), caster = new THREE.Raycaster(), ndc = new THREE.Vector2();
     const out = () => village > 0, rnd = (a, b) => a + (b - a) * Math.random(), wait = ms => new Promise(done => setTimeout(done, ms)), pick = l => l[Math.floor(Math.random() * l.length)];
@@ -72,8 +73,9 @@
     const floorAt = (x, z) => (hypot(x, z - 0.6) < 0.9 ? 0.62 : 0);                       // (the edge of the well)
 
     // ==================== where I am, beginning ====================
-    function enter(n) { village = Math.max(0, Number(n) || 0); root.visible = out(); water.enter(out() ? 1 : 0); if (!out()) still(); }
-    function leave() { village = 0; root.visible = false; water.leave(); still(); }
+    function enter(n) { if (!(Number(n) > 0)) { leave(); return; } village = Number(n); root.visible = able; water.enter(1); }
+    // Nobody calls update() while I am elsewhere: whatever is on my doll, and whoever waits for the end, would be left as they are.
+    function leave() { village = 0; root.visible = false; water.leave(); clear(); }
     function still() { shake = 0; world.scene.position.y = 0; inks = []; marks = []; bits = []; if (runner) { runner = null; few.hide(3); } }
     function tools(monster) {
       if (!F) { F = flats(THREE); B = balls(THREE); root.add(F.mesh, B); few = H.monsterBody.small({ THREE, many: 4 }); root.add(few.mesh); }
@@ -81,14 +83,17 @@
     }
     const playersOf = game => (game && Array.isArray(game.players) ? game.players : [{ id: 'me', folk: false }]).map(p => ({ id: p.id, folk: !!p.folk }));
     async function begin(game) {
-      clear(); const mine = ++turn; tools(!game || !/^(wash|won)$/.test(game.phase)); on = true; warm = 4; const made = water.begin(playersOf(game)); water.hold('me', armed);
-      safely(() => { if (body) { body.visible = true; body.mesh.visible = true; } few.update(0, true); R.compile(root, world.camera, world.scene); });
-      await made; if (mine !== turn || gone) return; const until = performance.now() + 4000; while (performance.now() < until && (R.info.programs || []).some(p => p.isReady && !p.isReady())) await wait(30);
+      clear(); const mine = ++turn, whole = !game || !/^(wash|won)$/.test(game.phase); tools(false); on = true; able = false; root.visible = false; const made = water.begin(playersOf(game)); water.hold('me', armed);
+      if (whole) { await H.monsterBody.prepare(THREE); if (mine !== turn || gone) return; safely(() => tools(true)); }
+      safely(() => { if (body) { body.visible = true; body.mesh.visible = true; } few.update(0, true); R.compile(root, world.camera, world.scene); if (body) body.ready(); });
+      const until = performance.now() + 4000; while (performance.now() < until && (R.info.programs || []).some(p => p.isReady && !p.isReady())) await wait(30);
+      if (mine !== turn || gone) return; able = true; warm = 4; root.visible = out(); await made;
     }
     function clear() {
-      turn++; on = false; if (last) { const l = last; last = null; l.done(); } still(); strangers.clear(); known.clear(); at.known = at.here = false; for (const k of kids) { k.size = 0; k.cover = 0; }
-      if (body) { body.dispose(); body = null; } if (few) for (let i = 0; i < 4; i++) few.hide(i); if (F) { F.mesh.count = 0; B.count = 0; }
+      turn++; on = false; if (last) { const l = last; last = null; l.done(); } still(); strangers.clear(); known.clear(); at.known = at.here = false; for (const k of kids) { k.size = 0; k.cover = 0; k.colors = INK; }
+      if (body) { body.dispose(); body = null; } if (few) for (let i = 0; i < 4; i++) few.hide(i); bare(); if (few) few.update(0);
     }
+    function bare() { if (F) { F.mesh.count = B.count = 0; F.mesh.visible = B.visible = false; } }
 
     // ==================== small things that fly and pass ====================
     function ball(b) { if (bits.length >= BALLS - 10) bits.shift(); bits.push({ t: 0, life: 0.8, r: 0.06, vx: 0, vy: 0, vz: 0, g: GRAVITY, floor: 0, ...b }); }
@@ -201,7 +206,7 @@
     }
     function update(dt, game = null) { safely(() => play(dt, game)); }      // (nothing in here is to stop the hall)
     function play(dt, game) {
-      if (gone) return; dt = clamp(dt || 0, 0, 0.1); clock += dt; drawn = 0; if (!on && !last && !runner && !bits.length && !marks.length) { if (water.busy) water.update(dt, null); return; }
+      if (gone) return; dt = clamp(dt || 0, 0, 0.1); clock += dt; drawn = 0; if (!on && !last && !runner && !bits.length && !marks.length) { if (F && F.mesh.visible) bare(); if (water.busy) water.update(dt, null); return; }
       if (game && !last) { company(game); heard(game); } else view.events = [];
       water.update(dt, game && !last ? view : null);
       if (!F) return; if (!out()) { if (last) ending(dt); return; } F.time.value = clock % 600; if (world.sky && world.sky.tint) F.tint.value.fromArray(world.sky.tint); else F.tint.value.set(1, 1, 1);
@@ -268,7 +273,7 @@
     }
 
     return {
-      enter, leave, begin, update, end, hit, vivid: water.vivid, ring: id => water.ring(id), kick: () => water.kick(), arm(is) { armed = !!is; water.hold('me', armed); },
+      enter, leave, begin, update, end, hit, vivid: water.vivid, ring: id => water.ring(id), kick: () => water.kick(), arm(is) { armed = !!is; water.hold('me', armed); if (!armed) water.wash('me'); },
       get near() { return out() && at.here && hypot(at.x - me.x, at.z - me.z) < NEAR ? { x: at.x, y: at.y + 0.95, z: at.z } : null; }, get body() { return body; }, get water() { return water; },
       get busy() { return on || !!last || !!runner || bits.length > 0 || marks.length > 0 || water.busy; },
       get cost() { const c = water.cost; if (!root.visible) return c; root.traverse(o => { if (!o.isMesh || !o.visible) return; const n = o.isInstancedMesh ? o.count : 1; if (n) { c.calls++; c.triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3 * n; } }); return c; },
