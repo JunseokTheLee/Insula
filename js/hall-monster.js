@@ -12,6 +12,9 @@
 //
 // WHO IS ASKED WHEN. The database is asked once when the hall is open, and then at the moment it names (`next`): that is how everybody in the hall comes to
 // know within seconds. While it is there: every TELL seconds by whoever has hit something, every IDLE seconds by whoever only stands in the village. A guest asks only in the village.
+//
+// HOW IT ENDS is the database's word. Without any answer the fight ends by itself as it looks (js/hall-monster-game.js) and is believed after UNSURE seconds. While it goes (closing)
+// nothing new is listened to: what has come meanwhile is asked for right after. The card waits till nothing else is open; the fruits are given once, and said once (owed).
 "use strict";
 (function (H) {
   const { heading, turnTo } = H.util, P = H.monsterPlan, W = H.waterPlan;
@@ -19,11 +22,14 @@
   H.monster = { on, create };
 
   const IDLE = 7, PAUSED = 0.05, NEAR = 3.4;          // s between two questions of whoever only looks on · the longest step · m from a stain: the button to wash comes up
+  const UNSURE = 10000, GOING = 12000, SOON = 2500, HOLD = 20000, LATE = 300000;      // ms: how long an end is asked for that nobody has confirmed · no end takes longer to look at · the card does not wait longer for an answer · so long all else waits for the card · then it does not come any more
+  const pause = ms => new Promise(ok => setTimeout(ok, ms));
 
   function create(h) {
     const { THREE, world, actors, sound, settings, reduced, say } = h, m = actors.me, rules = P.rules(settings), D = H.monsterData;
     let room = null, event = null, grey = null, bow = null, quiet = false, muted = false;              // what the database has said last
-    let game = null, mode = null, asked = 0, nextAt = 0, asking = false, told = 0, last = 0, turn = 0, fireOn = false, soak = 0, at = null, come = !!h.come, used = [], closing = false, ending = false, owed = null, bad = 0, works3 = null;
+    let game = null, mode = null, asked = 0, nextAt = 0, asking = null, after = null, told = 0, lost = false, heard = 0, account = 0, unsure = 0, of = 0, going = false, last = 0, fireOn = false, soak = 0, at = null, come = !!h.come, used = [], closing = null, ending = false, owed = null, bad = 0, works3 = null;
+    // asking: the question that is on its way · of: the village it was about · lost: the last telling has not arrived · heard: when the event was as it says · closing: it is going just now · going: on my way to it as soon as I can
     // mode: null | 'fight' | 'wash', what I have the pistol for · game: the fight as long as the thing is there, whether I am in it or not; or the little one of washing
     const show = H.monsterShow.create({ THREE, world, actors, settings, reduced }), land = H.monsterLand.create({ THREE, world, actors, settings, reduced, colorsOf: h.colorsOf });
     const ui = H.monsterUi.create({ stage: h.stage, mount: h.mount, row: h.row, hide: h.hide, sure: h.sure, sound, settings, reduced, rules,
@@ -34,101 +40,130 @@
     const village = () => (room && room.village) || 0, here = () => !!event && village() === event.village, greyHere = () => !!grey && village() === grey.village, alive = () => !!event && event.state === 'here';
 
     // ==================== what the database says ====================
-    async function ask(force) {
-      if (asking || (!force && !h.member() && !village())) return; asking = true; asked = performance.now(); const mark = actors.selfId;
-      try { const r = await D.look(village() || undefined); if (mark === actors.selfId) learn(r); } catch (e) { console.error('hall monster error:', e); } finally { asking = false; asked = performance.now(); }
+    // One question at a time. Whoever must have a fresh answer (force) gets the next one; of those that wait there is only one.
+    function one(f) { const p = asking = (async () => { const who = account, id = actors.selfId; try { await f(() => who === account && id === actors.selfId); } catch (e) { console.error('hall monster error:', e); } finally { if (asking === p) asking = null; asked = performance.now(); } })(); asked = performance.now(); return p; }
+    function ask(force) {
+      if (!h.known() || (!force && !h.member() && !village() && !come)) return Promise.resolve();
+      if (asking) return !force ? asking : after || (after = asking.then(() => { after = null; return ask(true); }));
+      of = village(); return one(async mine => { const r = await D.look(of || undefined); if (mine()) { lost = false; learn(r); } });
     }
-    async function tell() {
-      if (asking || !game || !event || mode === 'wash') return; asking = true; told = game.mine; asked = performance.now(); const id = event.id;
-      try { const r = await D.tell(id, told); if (r.ok && event && event.id === id) news(r.event, told); } catch (e) { console.error('hall monster error:', e); } finally { asking = false; asked = performance.now(); }
+    function tell() {
+      if (asking || closing || !game || !event || mode === 'wash' || !h.member()) return; const id = event.id, n = game.mine;
+      one(async mine => { const r = await D.tell(id, n); if (!mine()) return; lost = !r.ok; if (r.ok && r.event && event && event.id === id) news(r.event, n); });
     }
     function learn(r) {
-      if (!r || !r.ok) { nextAt = performance.now() + 60000; if (r && r.reason === 'off') nextAt = Infinity; return; }
-      quiet = !!r.quiet; muted = !!r.muted; bow = r.bow || null; nextAt = r.next == null ? performance.now() + 1800000 : performance.now() + Math.max(1, r.next) * 1000; ui.muted(muted);
-      const was = grey && grey.id; grey = r.grey || null; news(r.event || null); place();
-      if (grey && !was && !alive() && !ending) ui.news({ kind: 'grey', left: grey.left, far: !greyHere() }); if (!grey && was && mode === 'wash') clean();
-      if (r.owed && r.owed !== owed && !closing) { owed = r.owed; D.result(owed).then(q => { if (q && q.ok && q.fruits > 0) { if (q.have != null) h.fruits(q.have); say(tr('monsterOwed', { n: q.fruits }), 8); } }).catch(() => {}); }        // (I had gone before it was over)
-      if (come) { come = false; if (alive()) { if (!here()) toIt(); } else if (!grey) say(tr('monsterGone'), 7); else if (!greyHere()) toIt(); }
+      if (!r || !r.ok) {
+        const off = !!r && r.reason === 'off'; nextAt = off ? Infinity : performance.now() + 1000 * ((r && r.next) || 60);
+        if (off && !alive() && !closing) { if (mode) disarm(); event = grey = bow = null; place(); } return;        // (one that is there is seen to its end)
+      }
+      quiet = !!r.quiet; muted = !!r.muted; nextAt = r.next == null ? performance.now() + 1800000 : performance.now() + Math.max(1, r.next) * 1000; ui.muted(muted);
+      const was = grey && grey.id; bow = r.bow || null; grey = r.grey ? without(r.grey) : null; if (grey && grey.id === cleaned && !grey.stains.some(Boolean)) grey = null; news(r.event || null); place();
+      if (grey && !was && !alive() && !closing && !ending) ui.news({ kind: 'grey', left: grey.left, far: !greyHere() }); if (!grey && was && mode === 'wash') clean(was);
+      if (r.owed && r.owed !== owed && !closing) fruits(r.owed).then(q => { if (q && q.fruits > 0) say(tr('monsterOwed', { n: q.fruits }), 8); });        // (I had gone before it was over)
+      if (come) { come = false; if (alive()) { if (!here()) going = true; } else if (!grey) say(tr('monsterGone'), 7); else if (!greyHere()) going = true; }
     }
+    // What I am given for it. Asked for once; if the answer is lost, the database says at the next look that it still owes it to me.
+    async function fruits(id) { owed = id; const who = account; let r = null; try { r = await D.result(id); } catch (e) { /* later then */ } if (who !== account) return null; if (!r || !r.ok) { if (owed === id) owed = null; return r; } if (r.have != null) h.fruits(r.have); return r; }
+    // The game of one that is not there any more, without a word.
+    function away() { if (mode === 'wash') return; if (mode) disarm(); game = null; show.end(null); h.folkBack(); }
     // An appearance, as it is just now.
     function news(e, mine) {
-      const same = e && event && e.id === event.id;
-      if (!e) { if (game && mode !== 'wash' && !closing) { if (alive()) { end('lost'); } } if (!closing) event = null; return; }
-      const before = same ? event.state : null; event = e;
-      if (e.state !== 'here') { if (game && same && before === 'here' && mode !== 'wash') { game.sync(e, mine); end(e.state); } return; }
-      if (!same) begin(); else if (game && mode !== 'wash') game.sync(e, mine);
-      ui.news({ kind: e.age < rules.gather ? 'come' : 'here', left: Math.max(0, (e.age < rules.gather ? rules.gather : rules.total) - e.age), far: !here(), id: e.id });
+      if (closing) return; const same = e && event && e.id === event.id, before = same ? event.state : null;
+      if (!e) {        // Over for so long that it is not spoken of any more: I have been away.
+        if (!alive()) { event = null; return; } if (game && mode !== 'wash') { const how = grey && grey.id === event.id ? 'lost' : bow && bow.village === event.village ? 'won' : null; if (how) { end(how); return; } away(); }
+        event = null; ui.news(null); return;
+      }
+      if (!same && alive()) away(); event = e; heard = performance.now(); if (same) told = Math.max(told, e.mine || 0);
+      if (e.state !== 'here') { if (before !== 'here') return; if (game && mode !== 'wash') { game.sync(e, mine); end(e.state); } else if (!mode) ui.news({ kind: e.state, left: 0, far: !here(), id: e.id }); return; }
+      if (!same) begin(); else if (!game) ready(); else if (mode !== 'wash') game.sync(e, mine);
+      if (mode !== 'wash') ui.news({ kind: e.age < rules.gather ? 'come' : 'here', left: Math.max(0, (e.age < rules.gather ? rules.gather : rules.total) - e.age), far: !here(), id: e.id });
     }
 
     // ==================== it is there ====================
     const rng = () => H.util.rng(Math.floor(Math.random() * 2 ** 31));
-    function begin() {
-      if (mode === 'wash') disarm(); turn++; closing = false; used = []; told = event.mine || 0;
-      game = H.monsterGame.create({ rules, land: H.gardenLand.catLand(P.zone(event.village)), rng: rng(), event }); game.armed = false;
-      if (here()) appear();
+    function begin() { used = []; told = event.mine || 0; lost = false; if (mode === 'wash' && !here()) return; if (mode) disarm(); ready(); }        // (whoever washes another village goes on washing)
+    // As long as it is there, there is its game, as old as it is by now.
+    function ready() {
+      if (game || closing || mode || !alive()) return; const now = performance.now(); event = { ...event, age: event.age + (now - heard) / 1000 }; heard = now; unsure = 0;
+      game = H.monsterGame.create({ rules, land: H.gardenLand.catLand(P.zone(event.village)), rng: rng(), event }); game.armed = false; if (here()) appear();
     }
     function appear() { show.begin(game).catch(failed); if (line && h.member() && !quiet) line.join(event.id); h.folkBack(); place(); }
     // Three artworks for the easels, the same for everybody: by the appearance, or by the day while the village is grey.
     function easels() {
-      const id = event ? event.id : grey ? grey.id : null; if (!id) return null; if (works3 && works3.id === id) return works3.list;
+      const id = here() ? event.id : grey ? grey.id : null; if (!id) return null; if (works3 && works3.id === id) return works3.list;
       const all = h.works(); if (!all.length) return null; const r = H.util.rng(H.util.hash ? H.util.hash(id) : [...id].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7) >>> 0), pool = [...all].sort((a, b) => String(a.id).localeCompare(String(b.id), 'en', { numeric: true })), list = [];
       while (list.length < 3 && pool.length) list.push(pool.splice(Math.floor(r() * pool.length), 1)[0]); works3 = { id, list }; return list;
     }
-    function place() {
-      if (!village()) return; const up = (here() && (alive() || closing)) || greyHere();
-      land.easels(up ? easels() : null); land.grey(greyHere() ? 1 : 0, greyHere() ? grey.stains : null); land.bow(bow && bow.village === village() && bow.left > 0 ? 1 : 0);
+    function place(fresh) {
+      if (!village()) return; const up = (here() && (alive() || closing)) || greyHere(); land.easels(up ? easels() : null); if (closing && !fresh) return;        // (colours come or go when it has gone)
+      land.grey(greyHere() ? 1 : 0, greyHere() ? grey.stains : null); land.bow(bow && bow.village === village() && bow.left > 0 ? 1 : 0);
     }
 
     // ==================== with a pistol ====================
     const close = () => { if (!greyHere() || !grey.stains) return -1; let best = -1, d = NEAR; P.STAINS.forEach((q, i) => { const k = grey.stains[i] ? Math.hypot(q.x - m.x, q.z - m.z) - q.r : 99; if (k < d) { d = k; best = i; } }); return best; };
     const fight = () => here() && alive() && !closing && !!game && mode !== 'wash';
     let shown = false;
-    const wants = () => !mode && !m.seat && !m.hop && (fight() || (!alive() && close() >= 0));
+    const wants = () => !mode && !closing && !m.seat && !m.hop && (fight() || (!(here() && alive()) && close() >= 0));
     function offer(left) { shown = left > 0 && wants(); ui.offer(shown ? { wash: !fight() } : null); return shown ? 1 : 0; }
     let starting = false;
     async function start(wanted) {        // wanted: the card at the end has been answered with "wash", wherever I stand
-      if (mode || starting || h.moving() || h.anyOpen() || !(wants() || (wanted === 'wash' && greyHere() && !m.seat && !m.hop))) return; if (!h.member()) { ui.signUp(); return; }
-      starting = true; const mark = turn, wash = !fight();
-      try { h.cover(); const yes = await ui.card({ ...rules, cat: !!aide }, wash); h.uncover(); if (!yes || mark !== turn || !village()) return; if (wash ? !greyHere() : !fight()) return; arm(wash ? 'wash' : 'fight'); }
-      catch (e) { failed(e); } finally { starting = false; h.uncover(); }
+      if (mode || starting || closing || !h.known() || h.moving() || h.anyOpen() || !(wants() || (wanted === 'wash' && greyHere() && !m.hop)) || m.petting || (m.busy && /^(water|flower|pet|wand)$/.test(m.busy.name))) return;
+      starting = true; const who = account, wash = !fight(), id = (wash ? grey : event).id; let yes = false;
+      try { h.cover(); try { if (h.member()) yes = await ui.card({ ...rules, cat: !!aide }, wash); else await ui.signUp(wash); } finally { h.uncover(); }
+        if (!yes || who !== account || mode || h.moving() || !(wash ? greyHere() && grey.id === id && !fight() : fight() && event.id === id)) return; arm(wash ? 'wash' : 'fight'); }
+      catch (e) { failed(e); } finally { starting = false; }
     }
     function arm(as) {
       h.putAway(); say('', 0); mode = as; actors.brisk = true; fireOn = false; soak = 0; used = as === 'wash' ? [] : used;
-      if (as === 'wash') { turn++; game = H.monster.washing({ rules, stains: () => (grey && grey.stains) || [], rng: rng(), onHit: washed }); show.begin(game).catch(failed); }
+      if (as === 'wash') { game = H.monster.washing({ rules, stains: () => (grey && grey.stains) || [], rng: rng(), onHit: washed }); show.begin(game).catch(failed); }
       game.armed = true; show.arm(true); if (as === 'fight') look(); ui.play(as); ui.news(null); if (aide) aide.begin(calm(game)); h.folkBack();
     }
     // (The cat's part knows a round of the water fight: for it there is one as long as I have a pistol.)
     const views = new WeakMap(); function calm(g) { if (!views.has(g)) views.set(g, Object.create(g, { phase: { get: () => 'play' } })); return views.get(g); }
     function disarm() {
       if (!mode) return; const was = mode; mode = null; fireOn = false; actors.brisk = false; actors.pace = 1; show.arm(false); show.ring(null); ui.play(null); if (aide) aide.end();
-      if (game) game.armed = false; if (was === 'wash') { game = null; show.end(null); if (here() && alive()) begin(); } h.folkBack();
+      if (game) game.armed = false; if (was === 'wash') { game = null; show.end(null); ready(); } h.folkBack();
     }
     function stop() { if (mode) { const was = mode; if (was === 'fight') tell(); disarm(); say(tr(was === 'wash' ? 'monsterWashLater' : 'monsterStopped'), 4); } }
-    function drop() { come = false; if (mode) disarm(); if (ui.isOpen) { ui.close(); h.uncover(); } }
-    function another() { drop(); if (line) line.leave(); event = grey = bow = null; game = null; turn++; closing = false; show.end(null); nextAt = 0; asked = 0; ui.news(null); place(); }
+    function drop() { come = going = false; if (mode) disarm(); if (ui.isOpen) { ui.close(); h.uncover(); } }
+    function another() { const to = come; account++; event = null; drop(); come = to; if (line) line.leave(); event = grey = bow = game = closing = owed = cleaned = null; ending = lost = false; gone.clear(); show.end(null); nextAt = 0; asked = 0; ui.news(null); place(); }
 
     // Washing: a stain is gone when it has had its hits; the database hears of it then.
+    // gone: what I have washed off. It stays away whatever an older answer says, unless the database has not taken it.
+    const gone = new Map(), without = g => { const off = gone.get(g.id); return off ? { ...g, stains: g.stains.map((k, n) => k && !off.has(n)) } : g; };
     function washed(i, hits, color) {
-      land.splash(i, hits, color); if (hits < P.WASH || !grey) return; const id = grey.id; grey = { ...grey, stains: grey.stains.map((k, n) => k && n !== i) }; play('point', 1, 0.05); place();
-      D.wash(id, i).then(r => { if (!r.ok || !grey || grey.id !== id) return; const mine = grey.stains; grey = r.grey ? { ...r.grey, stains: r.grey.stains.map((k, n) => k && mine[n]) } : null; if (!grey) clean(); else place(); }).catch(() => {});
-      if (!grey.stains.some(Boolean)) clean();
+      land.splash(i, hits, color); if (hits < P.WASH || !grey || !grey.stains[i]) return; const id = grey.id, who = account; if (!gone.has(id)) gone.set(id, new Set()); gone.get(id).add(i); grey = without(grey); play('point', 1, 0.05); place();
+      D.wash(id, i).catch(() => ({ ok: false })).then(r => {
+        if (who !== account) return; if (!r.ok) { if (gone.has(id)) gone.get(id).delete(i); if (cleaned === id) cleaned = null; ask(true); return; } if (!grey || grey.id !== id || cleaned === id) return;
+        if (r.grey) { grey = without(r.grey); place(); } if (!r.grey || !grey.stains.some(Boolean)) clean(id);
+      });
+      if (!grey.stains.some(Boolean)) clean(id);
     }
     let cleaned = null;
-    function clean() { const id = grey && grey.id; if (id && cleaned === id) return; cleaned = id; if (grey) grey = { ...grey, stains: grey.stains.map(() => false) }; if (mode === 'wash') disarm(); play('horn'); say(tr('monsterClean'), 8); setTimeout(() => { if (grey && grey.id === id) grey = null; place(); ask(true); }, 2600); place(); }
+    function clean(id) {
+      if (cleaned === id) return; cleaned = id; const who = account; if (grey && grey.id === id) grey = { ...grey, stains: grey.stains.map(() => false) }; if (mode === 'wash') disarm(); play('horn'); say(tr('monsterClean'), 8); place();
+      setTimeout(() => { if (who !== account) return; if (grey && grey.id === id) grey = null; place(); ask(true); }, 2600);
+    }
 
     // ==================== the end ====================
-    async function end(how) { if (closing || !event || !game) return; ending = here(); try { await over(how); } finally { ending = false; } }
+    function end(how) { if (!closing && event && game && mode !== 'wash') over(how).catch(e => { console.error('hall monster error:', e); }); }
     async function over(how) {
-      closing = true; const mark = turn, id = event.id, mine = game.mine, took = mode === 'fight' || mine > 0, at3 = here(), fighters = Math.max(event.fighters || 0, mine ? 1 : 0), works = used.slice(); if (mode === 'fight') disarm(); if (line) line.leave();
-      const prize = how === 'won' && took && h.member() ? (told < mine ? D.tell(id, mine).catch(() => null) : Promise.resolve()).then(() => D.result(id)).then(r => { if (r && r.ok && r.have != null) h.fruits(r.have); return r; }) : Promise.resolve(null);
-      const q = game.monster; const c = world.camera.position; if (at3 && q && !h.anyOpen() && Math.abs(turnTo(heading(m.x, m.z, q.x, q.z), heading(c.x, c.z, m.x, m.z))) > 0.5) world.turnTo(heading(m.x, m.z, q.x, q.z), true);        // (nobody is to miss it)
-      if (at3) { play(how === 'won' ? 'blotburst' : 'blotcome'); await show.end(how).catch(() => {}); } if (mark !== turn) return;
-      game = null; closing = false; h.folkBack(); nextAt = 0; if (how === 'won' && at3) bow = { village: event.village, left: P.BOW }; await ask(true); place();
-      if (mark !== turn) return;
-      if (!took) { ui.news({ kind: how, left: 0, far: !at3, id }); return; }
-      for (let i = 0; i < 40 && (h.anyOpen() || h.moving() || !h.quiet()); i++) await new Promise(ok => setTimeout(ok, 500)); if (mark !== turn) return;
-      h.cover(); let then = null; try { then = await ui.over({ how, fighters, works, prize }); } catch (e) { console.error('hall monster error:', e); } h.uncover();
-      if (then === 'wash' && mark === turn) { ending = false; await start('wash'); if (mode === 'wash') look(); }
+      const it = closing = {}, who = account, mine = () => who === account, { id, village: where } = event, g = game, n = g.mine, took = mode === 'fight' || n > 0, at3 = here(), fighters = Math.max(event.fighters || 0, n ? 1 : 0), works = used.slice(); let prize = Promise.resolve(null);
+      event = { ...event, state: how }; ending = at3; unsure = 0;
+      try {
+        try {
+          if (mode) disarm(); if (line) line.leave(); if (at3) ui.news(null);
+          if (how === 'won' && took && h.member()) { owed = id; prize = (told < n ? D.tell(id, n).catch(() => null) : Promise.resolve()).then(() => (mine() ? fruits(id) : null)); }
+          const q = g.monster, c = world.camera.position; if (at3 && q && !h.anyOpen() && Math.abs(turnTo(heading(m.x, m.z, q.x, q.z), heading(c.x, c.z, m.x, m.z))) > 0.5) world.turnTo(heading(m.x, m.z, q.x, q.z), true);        // (nobody is to miss it)
+          if (!at3) show.end(null); else { play(how === 'won' ? 'blotburst' : 'blotcome'); await Promise.race([show.end(how), pause(GOING)]); }
+        } catch (e) { console.error('hall monster error:', e); }
+        if (!mine()) return;
+        closing = null; if (game === g) game = null; if (how === 'won') { bow = { village: where, left: P.BOW }; grey = null; } h.folkBack(); place(); await Promise.race([ask(true), pause(SOON)]);
+        if (!took) { if (mine() && !mode) ui.news({ kind: how, left: 0, far: village() !== where, id }); return; }
+        for (const from = performance.now(); mine() && (mode || h.anyOpen() || h.moving() || !h.quiet()); await pause(500)) { const t = performance.now() - from; if (t > HOLD) ending = false; if (t > LATE) { prize.then(r => { if (mine() && r && r.fruits > 0) say(tr('monsterOwed', { n: r.fruits }), 8); }); return; } }
+        if (!mine()) return; h.cover(); let then = null; try { then = await ui.over({ how, fighters, works, prize }); } finally { h.uncover(); }
+        if (then !== 'wash' || !mine()) return; ending = false; if (!grey) await ask(true); if (!mine() || !grey || mode) return; if (!greyHere()) { going = true; return; } await start('wash'); if (mode === 'wash') look();
+      } finally { if (closing === it) closing = null; if (mine()) ending = false; }
     }
 
     // ==================== every picture ====================
@@ -155,20 +190,23 @@
     }
     function update(now) { try { live(now); } catch (e) { failed(e); } }
     function live(now) {
-      const gap = Math.min(30, Math.max(0, (now - last) / 1000)); last = now; if (bow && bow.left > 0) { bow.left -= gap; if (bow.left <= 0) place(); } if (grey) { grey.left -= gap; if (grey.left <= 0) { grey = null; if (mode === 'wash') disarm(); place(); } }
+      const gap = last ? Math.max(0, (now - last) / 1000) : 0; last = now; if (bow && bow.left > 0) { bow.left -= gap; if (bow.left <= 0) place(); } if (grey) { grey.left -= gap; if (grey.left <= 0) { grey = null; if (mode === 'wash') disarm(); place(); } }
+      if (going && room && !h.moving()) { going = false; toIt(); }
       // ---- asking
+      const there = alive() && !closing && !!game && mode !== 'wash', open = there && !game.sure && (game.phase === 'won' || game.phase === 'lost'); unsure = open ? unsure || now : 0;
       if (!asking && !closing && h.known()) {
-        const since = (now - asked) / 1000;
-        if (alive() && game && mode !== 'wash' && ((game.mine > told && (since > P.TELL || (game.left < 1.6 && since > 0.8))) || (game.due && since > 1))) tell(); else if (alive() && here() && since > IDLE) ask(); else if (now >= nextAt && (since > 5 || !asked) && !document.hidden) ask();
+        const since = (now - asked) / 1000, unsaid = there && h.member() && game.mine > told, due = there && (game.due || open);
+        if (unsaid && !lost && (since > P.TELL || (since > 1 && due) || (since > 0.8 && game.left < 1.6))) tell(); else if (due && since > 1.5) ask(); else if (unsaid && since > P.TELL) ask();        // (what I have told was lost: is it still there?)
+        else if (alive() && here() && since > IDLE) ask(); else if (now >= nextAt && (since > 5 || !asked) && !document.hidden) ask();
       }
-      const events = []; if (game) {
-        // The time goes on whatever my phone is doing. A long sleep is not played back: the game is told how late it is.
-        let left = Math.min(gap, 2); if (gap > 2 && event && game.sync && mode !== 'wash') { event = { ...event, age: event.age + gap }; game.sync(event); left = PAUSED; }
+      if (unsure && now - unsure > UNSURE) end(game.phase);
+      const events = []; if (game && !closing) {
+        // The time goes on whatever my phone is doing. A long sleep is not played back: the game goes at once to where it is by now.
+        let left = Math.min(gap, 2); if (gap > 2 && mode !== 'wash') { game.update(gap, mineNow()); events.push(...game.events); left = 0; }
         while (left > 1e-4) { const dt = Math.min(PAUSED, left); const g = game; g.update(dt, mineNow()); for (const e of g.events) events.push(e); left -= dt; if (g !== game) break; }        // (the last stain is gone: there is no game any more)
         if (mode && game) { actors.pace = game.mult; fill(Math.min(gap, 0.1)); if (fireOn) fire(); for (const e of game.events) if (!events.includes(e)) events.push(e); if (mode === 'fight' && line && line.online) { const out = game.say(); if (out.length) line.say(out); } draw(); }
       }
       const inVillage = !!village(); if (inVillage) { const seen = game ? Object.create(game, { events: { get: () => events } }) : null; show.update(Math.min(gap, 0.12), here() || mode === 'wash' ? seen : null); land.update(Math.min(gap, 0.12)); if (here() || mode === 'wash') tellAll(events); if (aide && mode) { const v = calm(game); Object.defineProperty(v, 'events', { configurable: true, get: () => events }); aide.update(Math.min(gap, 0.12), v); } push(); }
-      if (game && game.age != null && alive() && game.age >= rules.total + 1.5 && !asking && !closing && now - asked > 2500) ask(true);       // it should be over by now
     }
     // Where it is: the thing, or while it is still in the sea the water it comes out of. off(): from where the camera looks, to the left is more.
     const mark = () => { if (!game || !mode) return null; if (mode === 'fight') return game.monster || P.SEA; let best = null, d = 1e9; if (grey) P.STAINS.forEach((q, i) => { const k = grey.stains[i] ? Math.hypot(q.x - m.x, q.z - m.z) : 1e9; if (k < d) { d = k; best = q; } }); return best; }, off = q => { const c = world.camera.position; return turnTo(heading(c.x, c.z, q.x, q.z), heading(c.x, c.z, m.x, m.z)); };
@@ -187,13 +225,13 @@
     function failed(e) { if (bad++ < 5) console.error('hall monster error:', e); try { if (mode) disarm(); } catch (e2) { mode = null; actors.brisk = false; actors.pace = 1; ui.play(null); } if (bad > 20) { game = null; event = null; nextAt = Infinity; } }
 
     // ==================== rooms, keys, taps ====================
-    function toIt() { const v = event ? event.village : grey ? grey.village : 0; if (v) h.toVillage(P.roomOf(v)); }
+    function toIt() { const v = alive() || !grey ? (event ? event.village : 0) : grey.village; if (v && v !== village()) h.toVillage(P.roomOf(v)); }
     async function mute(off) { const r = await D.mute(off); if (r.ok) { muted = r.muted; ui.muted(muted); } return r; }
     function enter(next) {
-      room = next; const v = village(); if (v) { land.enter(v); show.enter(v); } place();
-      if (here() && game && alive()) { appear(); const soon = game.phase === 'coming'; ui.news({ kind: soon ? 'come' : 'here', left: Math.max(0, (soon ? rules.gather : rules.total) - game.age), far: false, id: event.id }); } if (v && performance.now() - asked > 3000) ask(true);
+      room = next; const v = village(); if (v) { land.enter(v); show.enter(v); } place(true);
+      if (here() && alive() && !closing) { if (game) appear(); else ready(); const soon = game.phase === 'coming'; ui.news({ kind: soon ? 'come' : 'here', left: Math.max(0, (soon ? rules.gather : rules.total) - game.age), far: false, id: event.id }); } if (v && (of !== v || performance.now() - asked > 3000)) ask(true);        // (the grey village and the bow are told of the one I am in)
     }
-    function leave() { if (mode) { if (mode === 'fight') tell(); disarm(); } shown = false; ui.offer(null); if (village()) { show.leave(); land.leave(); if (line) line.leave(); } room = null; }
+    function leave() { const was = village(); if (mode === 'fight') tell(); room = null; if (mode) disarm(); shown = false; ui.offer(null); if (closing && ending) { ending = false; show.end(null); } if (was) { show.leave(); land.leave(); if (line) line.leave(); } }
     function tap(hit, ev) {
       if (!village() || h.anyOpen()) return false; if (!mode && fight() && show.hit && show.hit(hit, ev)) { start(); return true; } if (!hit) return !!mode;
       const e = land.pick(hit, ev); if (e) { const s = P.EASELS[e.i].stand; if (!mode && m.still > 0.2 && Math.hypot(m.x - s.x, m.z - s.z) < 0.5) h.showWork(e.work); else { h.walk({ x: s.x, z: s.z, yaw: s.yaw }); world.turnTo(s.yaw); } return true; }
@@ -206,10 +244,11 @@
     });
     addEventListener('keyup', e => { if (FIRE.test(e.code)) { if (fireOn && mode) e.preventDefault(); fireOn = false; } });
     for (const type of ['blur', 'pagehide']) addEventListener(type, () => { fireOn = false; }); addEventListener('pagehide', () => { if (line) line.leave(); }, { capture: true });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && (alive() || performance.now() >= nextAt)) ask(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !closing && (alive() || performance.now() >= nextAt)) ask(); });
 
+    const safe = f => (...a) => { try { return f(...a); } catch (e) { failed(e); } };        // (the hall goes on, whatever is wrong here)
     return {
-      enter, leave, drop, another, update, wants, offer, tap, ask, start, hint: () => (mode || (here() && alive()) ? ui.hint() : null), close: () => ui.close(), menu: () => (h.member() ? ui.menu() : null), greyFruit: zone => !!grey && P.zone(grey.village) === zone,
+      enter: safe(enter), leave: safe(leave), drop, another, update, wants, offer, tap, ask, start, hint: () => (mode || (here() && alive()) ? ui.hint() : null), close: () => ui.close(), menu: () => (h.member() ? ui.menu() : null), greyFruit: zone => !!grey && P.zone(grey.village) === zone,
       keep: above => (shown && show.near ? { ...show.near, top: above } : null), get on() { return !!mode || ending; }, get crowd() { return here() && alive() && !!game && game.players.length > 1; }, get busy() { return !!mode || (!!village() && (!!show.busy || !!land.busy || (here() && alive()))); }, get isOpen() { return !!ui.isOpen; },
       get loft() { return mode && !closing ? 0.45 : 0; }, get game() { return game; }, get event() { return event; }, get grey() { return grey; }, show, land, ui, aide, line,
     };
