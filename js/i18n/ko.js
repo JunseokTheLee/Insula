@@ -821,6 +821,17 @@ const T = {
   drawPadLeave: '그냥 나가기',
   // [/draw: the pad]
   // [draw: looking and the book, js/hall-draw-view.js]
+  drawViewAlt: '{name}님이 그린 그림', drawViewDraft: '그리던 그림', drawViewSaved: '{date}에 저장했어요', drawViewPrev: '앞 그림', drawViewNext: '다음 그림', drawViewNth: '{of}점 가운데 {n}번째',
+  drawViewPlay: '그려지는 과정 보기', drawViewPause: '멈추기', drawViewGo: '이어서 보기', drawViewAgain: '과정 다시 보기', drawViewSkip: '건너뛰기',
+  drawViewLost: '그림을 불러오지 못했어요', drawViewRetry: '다시 불러오기', drawViewCannot: '이 브라우저에서는 그림을 볼 수 없어요. 브라우저를 업데이트해 주세요.',
+  drawViewFlower: '꽃 놓기', drawViewFlowered: '꽃을 놓았어요', drawViewFlowerSaid: '{name}님에게 꽃을 전했어요', drawViewFlowerAlready: '오늘은 이 그림에 이미 꽃을 놓았어요', drawViewFlowerSignin: '로그인하면 꽃을 놓을 수 있어요', drawViewFlowerFailed: '꽃을 놓지 못했어요. 잠시 뒤 다시 해 주세요',
+  drawViewFlowers: '받은 꽃 {n}송이', drawViewHung: '아뜰리에에 걸림', drawViewShown: '전시관에 전시 중', drawViewHidden: '관리자가 확인하고 있어요. 지금은 나에게만 보여요',
+  drawViewReport: '신고하기', drawViewReportAsk: '이 그림에 어떤 문제가 있나요?', drawViewReportHow: '관리자가 그림을 확인해요. 누가 신고했는지는 그린 사람에게 알리지 않아요.', drawViewReportSend: '신고 보내기', drawViewReportBack: '그만두기',
+  drawWhySexual: '성적인 그림', drawWhyHate: '미움이나 차별', drawWhyViolence: '폭력적이거나 잔인함', drawWhyPrivate: '개인정보가 보임', drawWhyCopied: '남의 그림을 베낌', drawWhyOther: '그 밖의 문제',
+  drawViewStays: '관리자가 확인한 뒤 나에게만 보이기로 했어요', drawViewGone: '이제 볼 수 없는 그림이에요', drawViewReportMany: '오늘은 더 신고할 수 없어요. 내일 다시 알려 주세요',
+  drawViewReportDone: '알려 주셔서 고마워요. 이 그림은 이제 보이지 않아요', drawViewReportAlready: '이미 신고한 그림이에요', drawViewReportSignin: '로그인하면 신고할 수 있어요', drawViewReportFailed: '신고를 보내지 못했어요. 잠시 뒤 다시 해 주세요',
+  drawBook: '내 그림책', drawBookCount: '그림 {n}점, {of}점까지 담을 수 있어요', drawBookNew: '새 그림 그리기', drawBookOne: '{date}에 완성한 그림', drawBookShowing: '전시관에 {of}점 가운데 {n}점을 전시하고 있어요', drawBookFull: '그림책이 가득 찼어요. 한 점을 버리면 새 그림을 완성할 수 있어요.',
+  drawBookEmpty: '아직 그림이 없어요', drawBookHow: '이젤 앞에서 손가락으로 그려 보세요. 완성한 그림은 여기에 모여요.',
   // [/draw: looking and the book]
   // [draw: the gallery and walls, js/hall-draw-room.js]
   drawGallerySign: '마을 작은 전시장',
