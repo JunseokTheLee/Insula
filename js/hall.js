@@ -2,7 +2,7 @@
 // joins it up. What each part does, and the functions it offers, is written
 // at the top of its own file; the overview is in js/hall-core.js. Loaded last.
 //
-// Addresses: ?room=<artist id | main-2> opens that room, ?artwork=<id> starts
+// Addresses: ?drawings opens my own drawings; ?room=<artist id | main-2> opens that room, ?artwork=<id> starts
 // in front of that artwork (in whichever room it hangs), ?closet opens the
 // wardrobe on arrival (where a game's reward sends its winner), ?letters shows
 // the letters of invitation left in my atelier (where their notification leads).
@@ -127,7 +127,7 @@
     return named || (art ? rooms.find(r => r.works.some(w => String(w.id) === art)) : null);
   }
   function roomUrl(id, artwork) {
-    const q = new URLSearchParams(location.search), own = byId.get(id), away = !!artwork && !!own && !own.works.some(w => String(w.id) === String(artwork)); for (const k of ['artwork', 'room', 'closet', 'letters', ...(H.mock ? [] : ['monster'])]) q.delete(k);
+    const q = new URLSearchParams(location.search), own = byId.get(id), away = !!artwork && !!own && !own.works.some(w => String(w.id) === String(artwork)); for (const k of ['artwork', 'room', 'closet', 'letters', ...(H.mock ? [] : ['monster', 'drawings'])]) q.delete(k);
     if (artwork) q.set('artwork', artwork); if (id && (away || (!artwork && id !== 'main'))) q.set('room', id);
     return location.pathname + (String(q) ? '?' + q : '');
   }
@@ -356,18 +356,18 @@
     if (H.guide) guide = H.guide.create({ THREE, world, actors, sound, settings, stage: root, mount, viewer, garden, pads: new Proxy({}, { get: (_, k) => pads[k] }), guest, canView, goTo, among: () => room.kind === 'main', toSeat, openArt: openViewer, toArt: walkToArt, walk,
       busy: () => moving || !root.classList.contains('ready') || root.classList.contains('failed') || document.hidden || !!document.querySelector('.modal-overlay.open'),
       over: () => water.on || monster.on || [closet, panels, join, garden, pads, parcel, atelier, village, life, walks, activity, book, spot, talk, workshop, shops, water, monster, draw].some(p => p.isOpen),
-      sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || params.has('letters') || /^(atelier|village)/.test(params.get('room') || ''))),
+      sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || params.has('letters') || params.has('drawings') || /^(atelier|village|gallery)/.test(params.get('room') || ''))),
       fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : soakFor > 0 ? clamp(soakFor / lookFor(), 0, 1) : 0),
       near: () => (water.asks || water.on || monster.on ? '' : !can.pet.hidden || life.strokes ? 'cat' : beside && !can.snack.hidden && !actors.me.seat ? 'share' : '') });
     if (H.first) first = H.first.create({ world, actors, settings, stage: root, reduced, say, guest, blank, room: () => room, toArt: walkToArt, ...(guide.waits && { waits: () => guide.waits() }), stop: () => { bound = null; actors.stop(); },
-      sure: () => known, errand: () => returned || ['artwork', 'closet', 'letters', 'room'].some(k => params.has(k)), over: () => anyOpen() || arranging() || !$('hallAsk').hidden || !!document.querySelector('.modal-overlay.open'),
+      sure: () => known, errand: () => returned || ['artwork', 'closet', 'letters', 'drawings', 'room'].some(k => params.has(k)), over: () => anyOpen() || arranging() || !$('hallAsk').hidden || !!document.querySelector('.modal-overlay.open'),
       busy: () => moving || !root.classList.contains('ready') || root.classList.contains('failed') || document.hidden, story: () => guide.on, learning: () => !!guide.state && /^(do|good|leave)$/.test(guide.state.phase),
       fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : 0), most: () => (garden.on ? garden.paint.need - 1 : 9) });       // (the last drop into the can is their own: it is what one is asked to sign in after)
     if (H.seek) seeker = H.seek.create({ world, actors, reduced, net: () => net, room: () => room, rooms: () => rooms, moving: () => moving, open: () => anyOpen() || arranging(), busy: () => !!garden.pouring || (!!actors.me.busy && !actors.me.petting && !dance.on), go: id => goTo(id, true), put: putMe, curtain, say });
     H.ui.toPads = () => (garden.on && pads.any ? toPads : null);
     actors.paintOf = () => garden.of;
     // Somebody who comes for something out there, or back from signing in to go on with what they were at, waits for all of it.
-    const whole = !H.later || OUTSIDE.test(params.get('room') || '') || params.has('shop') || params.has('letters') || params.has('monster') || returned || (H.mock && !params.has('late')) || (!friends() && settings.hallCatEnabled !== false);
+    const whole = !H.later || OUTSIDE.test(params.get('room') || '') || params.has('shop') || params.has('letters') || params.has('monster') || params.has('drawings') || returned || (H.mock && !params.has('late')) || (!friends() && settings.hallCatEnabled !== false);
     if (whole) await others(true);
     else { H.later.due = true; let open; const opened = new Promise(r => { open = r; }); soon = opened.then(() => others(false)).catch(e => console.error('hall later error:', e)).then(() => { soon = null; }); doorsOpen = open; await garden.load(); garden.wear(); joinRooms({ rooms, byId, all }); }
     wire();
@@ -381,6 +381,8 @@
     window.signInReturn = comeBack; up = true; document.addEventListener('weavo:authchange', whoAmI); document.addEventListener('weavo:authchange', showPeople);
     Promise.resolve(window.authReady).catch(() => {}).then(() => { known = true; showLogin(); if (guest() && inCompany() && !moving) net.join(room, myState()); if (letters && guest() && atelier.letters) { letters = false; say(tr('letterSignIn'), 7); } });
     if (soon) { whoAmI(); doorsOpen(); await soon; }
+    // Somebody has left a flower for one of my drawings: that is where their notification leads.
+    if (params.has('drawings') && draw.book) Promise.resolve(window.authReady).catch(() => {}).then(() => pause(1200)).then(calm).then(() => draw.book());
     if (saved && !mine.ready) readMe(); else { whoAmI(); arrive(); }          // the news may have come while the room was being built
   }
   // For looking into it on this computer.
