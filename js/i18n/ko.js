@@ -863,7 +863,7 @@ const T = {
   notifDrawFlower: '그림에 꽃', notifDrawFlowerOne: '누군가 내 그림에 꽃을 놓았어요', notifDrawFlowers: '내 그림에 꽃 {n}송이가 놓였어요',
   notifDrawReport: '그림 신고', notifDrawReportSay: '회원이 그린 그림이 신고되었어요. 확인해 주세요',
   adminDrawBy: '{name}님의 그림', adminDrawNo: '{n}번 · {when}에 완성', adminDrawReports: '신고 {n}건', adminDrawWhy_sexual: '선정적', adminDrawWhy_hate: '혐오·괴롭힘', adminDrawWhy_violence: '폭력적', adminDrawWhy_private: '개인 정보', adminDrawWhy_copied: '남의 그림을 베낌', adminDrawWhy_other: '그 밖',
-  adminDrawLast: '마지막 신고 {when}', adminDrawHidden: '숨겨져 있음', adminDrawShown: '보이고 있음', adminDrawNowhere: '걸려 있지 않음', adminDrawStays: '계속 숨김', adminDrawBarred: '업로드 차단됨', adminDrawAgain: '되돌린 뒤 다시 신고됨',
+  adminDrawLast: '마지막 신고 {when}', adminDrawHidden: '숨겨져 있음', adminDrawShown: '보이고 있음', adminDrawNowhere: '걸려 있지 않음', adminDrawStays: '계속 숨김', adminDrawBarred: '업로드 차단됨', adminDrawShut: '차단되어 보이지 않음', adminDrawAgain: '되돌린 뒤 다시 신고됨',
   adminDrawGallery: '마을 전시장 {n}번 자리', adminDrawWall: '작가의 아뜰리에 벽', adminDrawJudged: '{when}에 처리',
   adminDrawBack: '되돌리기', adminDrawKeep: '문제없음', adminDrawStay: '계속 숨기기', adminDrawHide: '숨기기', adminDrawLarge: '그림 크게 보기', adminDrawSmall: '그림 작게 보기', adminDrawBroken: '그릴 수 없는 자료예요. 다른 회원에게도 보이지 않습니다.',
   adminDrawHideTitle: '이 그림을 숨길까요?', adminDrawHideAsk: '{name}님의 그림이 마을 전시장과 아뜰리에 벽에서 내려가고 작가에게만 보입니다. 나중에 되돌려도 작가가 다시 걸어야 합니다.',

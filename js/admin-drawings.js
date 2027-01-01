@@ -91,7 +91,8 @@ function adminDrawingEl(d) {
   add(meta, 'div', 'admin-sub', [tr('adminDrawReports', { n: adminNum(d.reports) }), d.last && tr('adminDrawLast', { when: adminDate(d.last) }), d.judged_at && tr('adminDrawJudged', { when: adminDate(d.judged_at) })].filter(Boolean).join(' · '));
   const places = [d.slot && tr('adminDrawGallery', { n: adminNum(d.slot) }), d.hung && tr('adminDrawWall')].filter(Boolean);
   const state = add(meta, 'div', 'admin-draw-state');
-  add(state, 'span', 'admin-badge ' + (d.hidden ? 'is-loss' : 'is-done'), tr(d.hidden ? (d.judged === 'hide' ? 'adminDrawStays' : 'adminDrawHidden') : places.length ? 'adminDrawShown' : 'adminDrawNowhere'));
+  // (Nobody sees the drawings of somebody who may not upload: drawing_seen.)
+  add(state, 'span', 'admin-badge ' + (d.hidden ? 'is-loss' : places.length && !by.upload_blocked ? 'is-done' : ''), tr(d.hidden ? (d.judged === 'hide' ? 'adminDrawStays' : 'adminDrawHidden') : !places.length ? 'adminDrawNowhere' : by.upload_blocked ? 'adminDrawShut' : 'adminDrawShown'));
   if (!adminDraw.done && d.judged === 'back') add(state, 'span', 'admin-badge', tr('adminDrawAgain'));
   if (places.length) add(state, 'span', 'admin-sub', places.join(' · '));
 
