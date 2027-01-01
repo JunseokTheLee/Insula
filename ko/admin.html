@@ -435,9 +435,22 @@
         </section>
         <section class="admin-section">
           <h2 class="play-kicker"><span class="hi hi-lock" aria-hidden="true"></span>관리자</h2>
+          <p class="admin-help">이 관리 화면을 쓸 수 있는 회원입니다. 관리자 권한을 주고 지우는 일은 <strong>최고관리자</strong>만 할 수 있고, 최고관리자의 권한은 누구도 지울 수 없습니다. 권한은 누르는 즉시 바뀌며(관리 메뉴는 그 회원이 페이지를 다시 열면 보입니다) 누가 누구에게 주고 지웠는지 "기록" 탭에 남습니다.</p>
           <div id="adminAdmins" class="admin-list"></div>
-          <p class="admin-help">관리자 지정·해제는 화면에서 할 수 없습니다(의도된 보호). Supabase SQL 에디터에서 실행합니다:</p>
-          <pre class="admin-code">update public.profiles set is_admin = true where lower(username) = lower('사용자이름');</pre>
+          <p class="admin-help admin-settings-unavailable" id="adminRolesUnavailable" style="display:none;">아직 화면에서 바꿀 수 없습니다 — "DB 업데이트" 탭에서 <code>0141 admin_roles</code> 를 적용하세요.</p>
+          <p class="admin-help" id="adminRolesOwnerOnly" style="display:none;"><strong>최고관리자만 바꿀 수 있어요.</strong></p>
+          <div class="admin-role-said"><span class="admin-help" id="adminRolesDone" role="status" tabindex="-1"></span><span id="adminRolesUndo"></span></div>
+          <div id="adminRolesFind" hidden>
+            <h3 class="admin-subhead">관리자 권한 주기</h3>
+            <div class="admin-toolbar">
+              <label class="admin-field admin-field-grow"><span class="sr-only">이름으로 회원 찾기</span>
+                <input type="search" class="hi-search" id="adminRolesSearch" placeholder="이름으로 회원 찾기" maxlength="60" autocomplete="off">
+              </label>
+            </div>
+            <div class="admin-list" id="adminRolesPick"></div>
+            <p class="empty-note admin-empty" id="adminRolesEmpty" style="display:none;">그런 이름의 회원이 없습니다. 이미 관리자이거나 가입을 마치지 않은 회원은 나오지 않습니다.</p>
+            <div class="admin-more"><button type="button" class="h-btn small admin-btn" id="adminRolesMoreBtn" style="display:none;">더 보기</button></div>
+          </div>
         </section>
 
         <section class="admin-section" id="adminFruitsSection">
@@ -1727,6 +1740,7 @@
 <script src="/js/push.js?v=20270101-151651"></script>
 <script src="/js/color-engine.js?v=20270101-151651"></script>
 <script src="/js/matching.js?v=20270101-151651"></script>
+<script src="/js/admin-roles.js?v=20270101-151651"></script>
 <script src="/js/admin-fruits.js?v=20270101-151651"></script>
 <script src="/js/admin-db.js?v=20270101-151651"></script>
 <script src="/js/admin-cats.js?v=20270101-151651"></script>
