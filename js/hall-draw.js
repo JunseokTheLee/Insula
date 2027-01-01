@@ -307,7 +307,7 @@
     async function once(f) { if (busy) return; busy = true; try { await f(); } catch (e) { console.error('hall draw error:', e); toast(tr('drawFailed')); } finally { busy = false; } }
     function look(d) {
       if (!d || !ready() || h.anyOpen() || !theView()) return; inBook = false; h.cover();
-      view.open(d, { list: list.slice().sort((a, b) => (a.slot || 0) - (b.slot || 0)), acts, onGone: off, onSignIn: (what, q) => allowed('drawFlower', (q || d).id), onClose: () => { unarm(); h.uncover(); } });
+      view.open(d, { list: list.slice().sort((a, b) => (a.slot || 0) - (b.slot || 0)), acts, onGone: off, onSignIn: (what, q = view.debug && view.debug.now && view.debug.now.d) => allowed('drawFlower', (q || d).id), onClose: () => { unarm(); h.uncover(); } });
       if (view.isOpen) arm(view);
     }
     async function book() {
