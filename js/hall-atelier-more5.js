@@ -103,7 +103,7 @@
     for (const q of [-1, 1]) { k.tube([[q * 0.94, 0.86, 0], [q * 0.93, 1.02, -0.02], [q * 0.99, 1.16, -0.05]], 0.016, C.fern, { along: 5, seg: 5 }); for (const z of [-0.3, 0.3]) k.tube([[q * 0.62, deep(0.646, 0.95), z * 1.1], [q * 0.57, 1.05, z * 0.7], [q * 0.53, 1.58, -0.05]], 0.009, C.moss, { along: 7, seg: 4 }); }
     // Leaves on the bough, a pillow with an acorn on it, a blanket of moss, and a ladybird that has come for a look.
     for (let i = 0; i < 9; i++) { const u = (i + 0.5) / 9 - 0.5, x = u * 1.9, y = 1.74 - 1.05 * abs(u * 1.9) ** 2.4 * 0.72; k.ball(x, y, -0.05 + (i % 2) * 0.06, 0.18, 0.12, 0.17, GREEN[i % 3], { seg: 7 }); }
-    k.puff(-0.5, 0.45, 0, 0.3, 0.13, 0.44, C.cream, { rz: -0.45, e: 0.6, seg: 12, rows: 6 }); k.sheet(8, 5, (u, v) => { const x = 0.08 + u * 0.6, z = (v * 2 - 1) * 0.96; return [x, deep(x / 0.96, z) + 0.022 + 0.03 * sin(u * PI) ** 0.5, z * wide(x / 0.96)]; }, null, { dye: (u, v) => (u < 0.2 ? C.cream : Math.round(v * 5) % 2 ? C.terra : 0xe9a07c) }); k.at(0.34, 0.455, 0.02, { rz: 0.13 }, () => k.flat(oak(0.27), 0, 0, 0.13, C.butter, { rx: -PI / 2, rz: -0.35, deep: 0.006 }));
+    k.puff(-0.51, 0.495, 0, 0.3, 0.12, 0.42, C.cream, { rz: -0.45, e: 0.6, seg: 12, rows: 6 }); k.sheet(8, 5, (u, v) => { const x = 0.08 + u * 0.6, z = (v * 2 - 1) * 0.96; return [x, deep(x / 0.96, z) + 0.022 + 0.03 * sin(u * PI) ** 0.5, z * wide(x / 0.96)]; }, null, { dye: (u, v) => (u < 0.2 ? C.cream : Math.round(v * 5) % 2 ? C.terra : 0xe9a07c) }); k.at(0.34, 0.455, 0.02, { rz: 0.13 }, () => k.flat(oak(0.27), 0, 0, 0.13, C.butter, { rx: -PI / 2, rz: -0.35, deep: 0.006 }));
     k.bead(-0.14, 0.452, 0.3, [0.036, 0.026, 0.031], C.berry); k.bead(-0.108, 0.452, 0.305, [0.015, 0.016, 0.017], C.ink); for (const [x, z] of [[-0.15, 0.284], [-0.148, 0.318]]) chip(k, x, 0.474, z, 0.007, C.ink); k.seat(0.05, 0.05);
   };
   M.forest_shelf = k => {
@@ -460,13 +460,14 @@
   // ---- for the yard ----
   M.cafe_bench = k => {
     // The front of a small café, and one sits down before its window.
-    k.box(0, 0, -0.28, 1.56, 0.1, 0.16, C.cocoa, { r: 0 }); k.box(0, 0.1, -0.28, 1.5, 0.62, 0.1, 0x8fc9b4, { r: 0 }); for (const q of [-1, 1]) { k.box(q * 0.72, 0.1, -0.27, 0.1, 1.68, 0.13, C.cream, { r: 0 }); k.box(q * 0.43, 0.16, -0.226, 0.42, 0.46, 0.012, 0x78b8a5, { r: 0 }); } k.box(0, 1.5, -0.28, 1.5, 0.28, 0.1, 0x8fc9b4, { r: 0 });
+    k.box(0, 0, -0.28, 1.56, 0.1, 0.16, C.cocoa, { r: 0 }); k.box(0, 0.1, -0.28, 1.5, 0.62, 0.1, 0x8fc9b4, { r: 0 }); for (const q of [-1, 1]) { k.box(q * 0.72, 0.1, -0.27, 0.1, 1.9, 0.13, C.cream, { r: 0 }); k.box(q * 0.43, 0.16, -0.226, 0.42, 0.46, 0.012, 0x78b8a5, { r: 0 }); } k.box(0, 1.62, -0.28, 1.5, 0.38, 0.1, 0x8fc9b4, { r: 0 });
     // The window with a light in it, cups and a cake on its sill.
-    k.box(0, 0.72, -0.3, 1.36, 0.8, 0.03, 0xffe3a6, { r: 0 }); k.box(0, 0.72, -0.25, 1.36, 0.035, 0.12, C.cream, { r: 0 }); for (const x of [-0.24, 0.24]) k.box(x, 0.75, -0.275, 0.026, 0.76, 0.03, C.cream, { r: 0 }); k.disc(0, 0.755, -0.205, 0.077, 0.075, C.pink, { seg: 9 }); k.disc(0, 0.83, -0.205, 0.08, 0.016, C.milk, { seg: 9 }); k.bead(0, 0.865, -0.205, 0.026, C.berry); for (const [x, c] of [[-0.44, RED], [0.44, C.butter]]) cup(k, x, 0.755, -0.22, 0.055, c, { seg: 7, ry: x });
-    awning(k, 1.62, 9, 1.74, -0.22, 1.47, 0.36, 0.13, RED, C.milk, 3); for (const q of [-1, 1]) k.rod([q * 0.74, 1.3, -0.2], [q * 0.74, 1.46, 0.33], 0.012, BRASS, { seg: 4, open: true }); coin(k, 0, 1.79, -0.24, 0.12, 0.03, C.cream, 12); k.at(0, 1.78, -0.208, {}, () => { k.flat([[-0.055, 0.03], [-0.04, -0.035], [0.04, -0.035], [0.055, 0.03]], 0, 0, 0, C.cocoa); k.ring(0.06, 0.0, 0, 0.022, 0.007, C.cocoa, { rx: PI / 2, seg: 6, tube: 3 }); });
-    // The bench itself.
-    k.box(0, 0.335, 0.02, 1.34, 0.045, 0.4, C.honey, { r: 0.014 }); k.puff(0, 0.36, 0.03, 1.28, 0.065, 0.37, RED, { e: 0.3, seg: 12, rows: 4 }); for (const q of [-1, 1]) for (const z of [-0.13, 0.17]) k.rod([q * 0.58, 0, z], [q * 0.56, 0.34, z], 0.024, C.cocoa, { seg: 5, open: true });
-    for (const q of [-1, 1]) { k.disc(q * 0.79, 0, 0.12, 0.075, 0.15, C.cream, { top: 0.095, seg: 8 }); k.bead(q * 0.79, 0.23, 0.12, [0.115, 0.12, 0.11], C.fern); for (const [x, y] of [[-0.04, 0.25], [0.05, 0.27], [0.01, 0.19]]) chip(k, q * 0.79 + x, y, 0.215, 0.026, C.milk); } for (const x of [-0.33, 0.33]) k.seat(x, 0.05);
+    k.box(0, 0.72, -0.3, 1.36, 0.92, 0.03, 0xffe3a6, { r: 0 }); k.box(0, 0.72, -0.25, 1.36, 0.035, 0.12, C.cream, { r: 0 }); for (const x of [-0.24, 0.24]) k.box(x, 0.75, -0.275, 0.026, 0.88, 0.03, C.cream, { r: 0 }); k.disc(0, 0.755, -0.205, 0.077, 0.075, C.pink, { seg: 9 }); k.disc(0, 0.83, -0.205, 0.08, 0.016, C.milk, { seg: 9 }); k.bead(0, 0.865, -0.205, 0.026, C.berry); for (const [x, c] of [[-0.44, RED], [0.44, C.butter]]) cup(k, x, 0.755, -0.22, 0.055, c, { seg: 7, ry: x });
+    // The awning hangs above the head of whoever sits there.
+    awning(k, 1.62, 9, 1.96, -0.22, 1.71, 0.38, 0.12, RED, C.milk, 3); for (const q of [-1, 1]) k.rod([q * 0.74, 1.52, -0.2], [q * 0.74, 1.7, 0.35], 0.012, BRASS, { seg: 4, open: true }); coin(k, 0, 2.01, -0.24, 0.12, 0.03, C.cream, 12); k.at(0, 2.0, -0.208, {}, () => { k.flat([[-0.055, 0.03], [-0.04, -0.035], [0.04, -0.035], [0.055, 0.03]], 0, 0, 0, C.cocoa); k.ring(0.06, 0.0, 0, 0.022, 0.007, C.cocoa, { rx: PI / 2, seg: 6, tube: 3 }); });
+    // The bench itself, far enough before the window for a head.
+    k.box(0, 0.335, 0.18, 1.34, 0.045, 0.4, C.honey, { r: 0.014 }); k.puff(0, 0.36, 0.19, 1.28, 0.065, 0.37, RED, { e: 0.3, seg: 12, rows: 4 }); for (const q of [-1, 1]) for (const z of [0.03, 0.33]) k.rod([q * 0.58, 0, z], [q * 0.56, 0.34, z], 0.024, C.cocoa, { seg: 5, open: true });
+    for (const q of [-1, 1]) { k.disc(q * 0.79, 0, 0.12, 0.075, 0.15, C.cream, { top: 0.095, seg: 8 }); k.bead(q * 0.79, 0.23, 0.12, [0.115, 0.12, 0.11], C.fern); for (const [x, y] of [[-0.04, 0.25], [0.05, 0.27], [0.01, 0.19]]) chip(k, q * 0.79 + x, y, 0.215, 0.026, C.milk); } for (const x of [-0.33, 0.33]) k.seat(x, 0.21);
   };
   M.cafe_cart = k => {
     // Two wheels, a counter, an urn, and a roof against the sun.
@@ -487,7 +488,7 @@
     for (const q of [-1, 1]) k.at(q * 0.58, 0, 0, { ry: -q * (PI / 2 - 0.35) }, () => {
       const c = q < 0 ? RED : 0x8fc9b4, f = 0x6fae9c; for (const x of [-0.17, 0.17]) { k.rod([x, 0, 0.19], [x, 0.4, -0.14], 0.014, f, { seg: 4, open: true }); k.rod([x, 0, -0.2], [x, 0.4, 0.15], 0.014, f, { seg: 4, open: true }); k.rod([x, 0.36, -0.14], [x, 0.84, -0.22], 0.014, f, { seg: 4, open: true }); } for (let i = 0; i < 4; i++) k.box(0, 0.392, -0.13 + i * 0.092, 0.39, 0.025, 0.076, c, { r: 0 }); for (const y of [0.56, 0.69, 0.79]) k.box(0, y, -0.165 - (y - 0.5) * 0.17, 0.39, 0.085, 0.02, c, { r: 0, rx: -0.16 });
     });
-    for (const q of [-1, 1]) k.seat(q * 0.58, 0, -q * (PI / 2 - 0.35));
+    for (const q of [-1, 1]) k.seat(q * 0.58, 0, PI - q * (PI / 2 - 0.35));
   };
   M.cafe_oven = k => {
     // An oven of clay, its fire at the back, and the first loaves are out already.

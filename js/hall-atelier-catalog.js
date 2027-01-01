@@ -257,7 +257,7 @@
     ['cafe_rug', 'rug', 'rug', 22, '체크 식탁보 러그', 'Checked tablecloth rug', 1.58, 1.58, 0.02, { theme: 'cafe' }],
     ['paper_brick', 'paper', 'surface', 28, '크림 벽돌 벽지', 'Cream brick wallpaper', 0, 0, 0, { theme: 'cafe' }],
     ['tiles_cafe', 'boards', 'surface', 30, '카페 모자이크 타일', 'Café mosaic tiles', 0, 0, 0, { theme: 'cafe' }],
-    ['cafe_bench', 'yard', 'yard', 60, '차양 벤치', 'Awning bench', 1.82, 0.74, 1.92, { theme: 'cafe', seats: 2 }],
+    ['cafe_bench', 'yard', 'yard', 60, '차양 벤치', 'Awning bench', 1.82, 0.75, 2.14, { theme: 'cafe', seats: 2 }],
     ['cafe_cart', 'yard', 'yard', 64, '커피 수레', 'Coffee cart', 1.36, 0.78, 1.76, { theme: 'cafe' }],
     ['cafe_terrace', 'yard', 'yard', 44, '야외 카페 테이블', 'Pavement café table', 1.74, 0.6, 0.9, { theme: 'cafe', seats: 2 }],
     ['cafe_oven', 'yard', 'yard', 66, '빵 굽는 화덕', 'Clay bread oven', 1.18, 1.04, 1.6, { theme: 'cafe' }],
