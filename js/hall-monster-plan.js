@@ -52,7 +52,7 @@
 //        game.monster { x, y, z, yaw, r, hop: 0…1 or null, squash: -1 flat (it lands) … 0 … 1 stretched upward (it leaps), mood ('throw' from half a second before the ink leaves it): 'coming' | 'rest' | 'hop' | 'throw' | 'hiccup' | 'gone' }      y: how high its foot is
 //        game.minions [{ id: 'm0'…'m2', x, y, z, r, on }]
 //        game.players [{ id, folk, x, z, yaw, vx, vz, here, shots, slow, colors, doing }]   me first as 'me', then the helpers by their key (waterPlan.WHO). Never through what cannot be walked through, never closer than they must
-//        game.aim() -> { id: 'monster' | 'm0'…, x, y, z } | null · game.fire() -> bool · game.wants(work, room) · game.fill(work, colors, room) -> shots added · game.give(n, colors) (the cat) · game.mult how fast I may go, 0…1
+//        game.aim() -> { id: 'monster' | 'm0'…, x, y, z } | null · game.fire() -> bool · game.wants(work) · game.fill(work, colors) -> shots added, as often as one likes · game.give(n, colors) (the cat) · game.mult how fast I may go, 0…1
 //        game.mine                how many of my shots have hit, all told: what the database is told · game.say() -> [shot, …] mine since last asked, for the others: [x, z, tx, ty, tz, seconds ago, '#rrggbb'] · game.heard(id, shots)   everything in it is checked
 //        game.solid(x, z, r) -> { x, z } | null     where somebody has to step aside to who stands in the monster
 //        events   { type: 'come' } · 'land' { x, z } (a hop ends: the ground shakes) · { type: 'shot', by, from: { x, z }, to: { x, y, z }, t, color, for } · { type: 'hit', by, on: 'monster' | 'm0'…, x, y, z, dx, dz, color, colors } ·
@@ -115,6 +115,7 @@
 
   // Three easels on the green. yaw: as one looks who stands before it; stand: where that is.
   const easel = (x, z, yaw) => Object.freeze({ x, z, yaw, r: 0.5, stand: Object.freeze({ x: x + Math.sin(yaw) * 1.25, z: z + Math.cos(yaw) * 1.25, yaw }) });      // (one looks the way (-sin, -cos): so one stands on the other side)
+  const FILL = 1.9;             // whoever stands so near the middle of an easel fills up there: from any side, whatever they look at, and as often as they like (told by the user 2027-01-01: before, only in front of the picture, facing it, and each picture once)
   const EASELS = Object.freeze([easel(-7.4, 2.5, 0), easel(7.4, 2.5, 0), easel(0, -2.9, 0)]);      // (the pictures to the houses: seen by whoever comes, and the thing and the sea are behind them while one fills up)
 
   // Where it comes down between two hops: each with room for R all round it. y: the edge of the well. Only what is within HOP metres of one another is one hop.
@@ -144,7 +145,7 @@
   const fake = (more = {}) => ({ id: '00000000-0000-4000-8000-000000000140', village: 1, seed: 140, age: 181, need: need(1), hits: 0, fighters: 0, state: 'here', ...more });
 
   H.monsterPlan = Object.freeze({
-    on, rules, need, way, at, fake, EASELS, STOPS, SEA, STAINS, R, LEAP, RAGE, TALL: 1.9, MINION: Object.freeze({ n: 3, r: 0.38, ring: 2, pops: 3 }), STAGES: Object.freeze([1 / 3, 2 / 3]),      // pops: hits after which a small one is gone for a while
+    on, rules, need, way, at, fake, EASELS, FILL, STOPS, SEA, STAINS, R, LEAP, RAGE, TALL: 1.9, MINION: Object.freeze({ n: 3, r: 0.38, ring: 2, pops: 3 }), STAGES: Object.freeze([1 / 3, 2 / 3]),      // pops: hits after which a small one is gone for a while
     INK: Object.freeze({ every: [3.6, 2.4], range: 9, t: 1.1, hit: 0.7, slow: 1, speed: 0.5, shield: 2.5 }),      // seconds between two throws (the second in stage 3), how far, in the air, how near is a hit, how long and how slow, then safe for
     LEAST: 10, WASH: 3, FADE: 1.8, BOW: 3600, TELL: 4, SEND: 1.5, HELP: 3, zone: v => V.zone(v), roomOf: v => G.roomId(V.zone(v)),
   });

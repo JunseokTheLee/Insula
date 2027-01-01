@@ -123,7 +123,7 @@
   // The room an address means: the one it names, or the one with that artwork in it. With both, the picture hangs (or,
   // in the garden, stands) somewhere besides its artist's room.
   function roomOf(q) {
-    const art = q.get('artwork'), id = q.get('room') || (art ? null : 'main'), named = id && (byId.get(id) || village.room(id) || (/^(village|gallery)/.test(id) ? null : garden && garden.room(id)) || atelier.room(id) || draw.room(id));
+    const art = q.get('artwork'), id = q.get('room') || (art ? null : q.get('monster') === '' ? 'village' : 'main'), named = id && (byId.get(id) || village.room(id) || (/^(village|gallery)/.test(id) ? null : garden && garden.room(id)) || atelier.room(id) || draw.room(id));
     return named || (art ? rooms.find(r => r.works.some(w => String(w.id) === art)) : null);
   }
   function roomUrl(id, artwork) {
@@ -358,11 +358,11 @@
     if (H.guide) guide = H.guide.create({ THREE, world, actors, sound, settings, stage: root, mount, viewer, garden, pads: new Proxy({}, { get: (_, k) => pads[k] }), guest, canView, goTo, among: () => room.kind === 'main', toSeat, openArt: openViewer, toArt: walkToArt, walk,
       busy: () => moving || !root.classList.contains('ready') || root.classList.contains('failed') || document.hidden || !!document.querySelector('.modal-overlay.open'),
       over: () => water.on || monster.on || [closet, panels, join, garden, pads, parcel, atelier, village, life, walks, activity, book, spot, talk, workshop, shops, water, monster, draw].some(p => p.isOpen),
-      sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || params.has('letters') || params.has('drawings') || /^(atelier|village|gallery)/.test(params.get('room') || ''))),
+      sure: () => known && (me.id ? mine.ready && me.id === actors.selfId : !mine.signedIn), blank, errand: kind => returned || (kind === 'hall' && (params.has('artwork') || params.has('closet') || params.has('letters') || params.has('drawings') || params.has('monster') || /^(atelier|village|gallery)/.test(params.get('room') || ''))),
       fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : soakFor > 0 ? clamp(soakFor / lookFor(), 0, 1) : 0),
       near: () => (water.asks || water.on || monster.on ? '' : !can.pet.hidden || life.strokes ? 'cat' : beside && !can.snack.hidden && !actors.me.seat ? 'share' : '') });
     if (H.first) first = H.first.create({ world, actors, settings, stage: root, reduced, say, guest, blank, room: () => room, toArt: walkToArt, ...(guide.waits && { waits: () => guide.waits() }), stop: () => { bound = null; actors.stop(); },
-      sure: () => known, errand: () => returned || ['artwork', 'closet', 'letters', 'drawings', 'room'].some(k => params.has(k)), over: () => anyOpen() || arranging() || !$('hallAsk').hidden || !!document.querySelector('.modal-overlay.open'),
+      sure: () => known, errand: () => returned || ['artwork', 'closet', 'letters', 'drawings', 'monster', 'room'].some(k => params.has(k)), over: () => anyOpen() || arranging() || !$('hallAsk').hidden || !!document.querySelector('.modal-overlay.open'),
       busy: () => moving || !root.classList.contains('ready') || root.classList.contains('failed') || document.hidden, story: () => guide.on, learning: () => !!guide.state && /^(do|good|leave)$/.test(guide.state.phase),
       fresh: art => art !== given && hasColors(art), soaking: () => (inFlight ? 1 : 0), most: () => (garden.on ? garden.paint.need - 1 : 9) });       // (the last drop into the can is their own: it is what one is asked to sign in after)
     if (H.seek) seeker = H.seek.create({ world, actors, reduced, net: () => net, room: () => room, rooms: () => rooms, moving: () => moving, open: () => anyOpen() || arranging(), busy: () => !!garden.pouring || (!!actors.me.busy && !actors.me.petting && !dance.on), go: id => goTo(id, true), put: putMe, curtain, say });
@@ -1445,6 +1445,9 @@
   let beside = null, friend = null, pal = null, cat = null, shown3 = '', shifted = 0, above = 0;      // above: where the buttons begin, and what is said over them, from the top
   function offers(m) {
     const near = (o, r) => !!o && Math.hypot(o.x - m.x, o.z - m.z) < r, rest = !m.hop && (!!m.seat || m.still > 0.25) && !craving && !wish && !m.petting && !guide.on && performance.now() > handing && $('hallAsk').hidden && !arranging() && !life.isOpen && !dance.on;
+    // While the blot that eats colours is in this village, taking up a pistol has its place before everything else, wherever I am and whatever I do: walking, sitting, dancing, with the can in my hand (told by the user 2027-01-01:
+    // it used to come last, and beside houses, plants, cats and shops there was no room left for it). Only what covers the screen hides it, and the few seconds in which my hands are busy.
+    const arms = !!monster.first && !moving && !guide.on && !arranging() && !anyOpen() && !garden.pouring && !m.petting && !(m.busy && /^(water|flower|pet|wand)$/.test(m.busy.name)) && !life.isOpen && $('hallAsk').hidden;
     const feast = picnic.on(null);      // (at a picnic cats are all round me: what can be done with them would cover them. They can still be pressed)
     const p = beside && actors.peers.get(beside.id); beside = !rest || m.seat || eating || feast ? null : near(p, SHARE_RANGE + 0.4) && !p.eat ? beside : actors.nearest(SHARE_RANGE, free);
     // Whom I could give something: also on a bench, and to somebody with a snack in their hands.
@@ -1454,7 +1457,7 @@
     // A hand that is held out to me comes right after hello, and so does letting go for whoever leads. So does dancing along with
     // somebody. (While I dance there is only the one that ends it, and waving back.) Two of the three at most: the hand waits for an answer.
     const calmly = rest && !eating && !moving && !anyOpen(), held = hands.wants(calmly), hold = feast && held === 'ask' ? null : held, step3 = dance.offer(calmly && !(hail && hold === 'yes')), prompt = hold === 'yes' || (hold === 'let' && hands.wire.lead && !!pal + step3 < 2);
-    if (prompt && step3 && !hail) pal = null; const first = !!pal + step3 + prompt;
+    if (((prompt && step3) || (arms && (prompt || step3))) && !hail) pal = null; const first = arms + !!pal + step3 + prompt, full = first > 2;
     cat = rest && !feast ? catNear() : null;
     const snacks = rest && ((m.seat && !eating) || beside) ? stock('snack') : { n: 0 }, treats = cat && !life.on && !cat.eating && !offered ? stock('cat') : { n: 0 };
     // (In an atelier one of the three places is kept for what can be done there: furnishing it, or a photograph, until the camera has a button of its own: js/hall-atelier-photo.js.)
@@ -1464,12 +1467,12 @@
     // Beside the cat of the house I visit, that comes first, after saying hello.
     // Mine, once I have pressed it, comes before everything but that: two at most, and in my own atelier one place stays free for furnishing it.
     const own = calmly && !!life.chosen, both = mates.held && !(atelier.photo && atelier.photo.always) ? 2 : 1, home1 = own && !!atelier.here && !!atelier.here.mine, tame = own || (calmly && !!life.host);
-    const paws = own ? life.offer(clamp(3 - first - (home1 ? both : 0), 1, 2)) || 0 : tame ? life.offer(clamp(3 - first, 0, 2)) || 0 : 0; if (tame && 3 - first - paws - home1 < 1) snacks.n = 0;
+    const paws = own ? life.offer(clamp(3 - first - (home1 ? both : 0), full ? 0 : 1, 2)) || 0 : tame ? life.offer(clamp(3 - first, 0, 2)) || 0 : 0; if (tame && 3 - first - paws - home1 < 1) snacks.n = 0;
     let place = own ? 3 - first - paws - home1 - !!snacks.n : 9; const fits = what => (!what || --place >= 0 ? what : null);       // (what finds no room beside mine waits until I leave it alone)
     // With somebody before the same picture that comes next: a present can wait, and if need be so can a snack.
     // (Where a third is sure to come, whoever dances near me goes first: that is over in a minute.)
-    const two = !!fits(spot.wants(calmly && !garden.holding && !(step3 && (tame || atelier.here || atBox() || leadTo())) && !(first > 1 && (atelier.here || atBox() || leadTo()))));
-    const lead = fits(rest && !eating && !moving && !m.seat ? leadTo() : null), artist = rest && !eating && atBox(), plot = !!fits(rest && !eating && !moving && !!village.wants && village.wants()), deco = !!fits(calmly && myYard.wants()), mat = !!fits(calmly && !garden.holding && !hands.with && picnic.wants()); if (mat) snacks.n = 0;       // (mat: sitting down at a picnic. There is something to eat already)
+    const two = !!fits(spot.wants(calmly && !full && !garden.holding && !(step3 && (tame || atelier.here || atBox() || leadTo())) && !(first > 1 && (atelier.here || atBox() || leadTo()))));
+    const lead = fits(rest && !eating && !moving && !m.seat ? leadTo() : null), artist = rest && !eating && atBox(), plot = !!fits(rest && !eating && !moving && !full && !!village.wants && village.wants()), deco = !!fits(calmly && !full && !(arms && plot && first > 1) && myYard.wants()), mat = !!fits(calmly && !full && !(arms && first + plot + deco > 2) && !garden.holding && !hands.with && picnic.wants()); if (mat) snacks.n = 0;       // (mat: sitting down at a picnic. There is something to eat already)
     if (first + two + !!lead + plot + deco > 2 || (first === 2 && (lead || artist || plot || deco || atelier.here)) || (two && first + !!lead + plot + deco > 1)) snacks.n = 0;       // (two of these leave room for one)
     const gives = two && first + two + !!lead + plot + deco + !!snacks.n > 2 ? false : tame && (own ? place : 3 - first - paws - !!snacks.n) < 1 ? false : artist || (!!friend && mine.ready && !((atelier.here || lead || plot || deco || step3) && pal && snacks.n) && !(step3 && (atelier.here || lead || plot || deco) && (pal || snacks.n)) && spare()), stray = !!cat && !life.on && !cat.eating && !eating;
     // There is room for three, saying hello first: that one is gone when it has been pressed. A cat can still be
@@ -1479,7 +1482,7 @@
     let left = most - !!give; const grip = prompt || (!!hold && left - (tame ? paws + home1 : atelier.here ? both : 0) > 0); if (grip && !prompt) left--; const pet = stray && left-- > 0; if (left <= 0) treats.n = 0;
     // (What can be done with a cat, js/hall-cat-life.js: two at most, three beside one that can be claimed, and in an atelier one place stays free for furnishing it.)
     // A neighbour's cat (js/hall-neighbours.js) as well: whichever of the two is nearer.
-    const desk = calmly && !hands.with && (workshop.wants() || shops.wants() || water.wants() || monster.wants() || !!draw.wants()), room4 = calmly && !feast ? clamp(left - desk - (!atelier.here ? 0 : atelier.here.mine ? both : 1), 0, 3) : 0, by = !tame && room4 && !garden.holding ? neighbours.near() : null, wild = by && cats ? cats.nearest(m.x, m.z) : null, closer = !!by && !(wild && wild.d < Math.hypot(by.x - m.x, by.z - m.z));
+    const desk = calmly && !hands.with && (workshop.wants() || shops.wants() || water.wants() || (!arms && monster.wants()) || !!draw.wants()), room4 = calmly && !feast ? clamp(left - desk - (!atelier.here ? 0 : atelier.here.mine ? both : 1), 0, 3) : 0, by = !tame && room4 && !garden.holding ? neighbours.near() : null, wild = by && cats ? cats.nearest(m.x, m.z) : null, closer = !!by && !(wild && wild.d < Math.hypot(by.x - m.x, by.z - m.z));
     let kin = tame ? paws : life.offer(closer ? 0 : room4) || 0; kin += neighbours.offer(kin ? 0 : by ? room4 : 0); left -= kin;
     hide(can.wave, !pal); can.wave.toggleAttribute('data-hail', hail); if (pal) setText(can.wave.lastElementChild, tr(hail ? 'hallGreetBack' : 'hallGreet'));
     hide(can.room, !lead); if (lead) { const n = lead.works.length, words = can.room.lastElementChild; if (words.children.length) { setText(words.firstElementChild, lead.title); setText(words.lastElementChild, tr(n === 1 ? 'hallIntoWork' : 'hallIntoWorks', { n })); } }
@@ -1488,11 +1491,12 @@
     myYard.offer(deco); const spare1 = rest && !eating && !moving && left - !!treats.n > 0, homes = lane.offer(spare1) || village.offer(plot || spare1), pick = !!garden.offer && garden.offer(rest && !eating && !moving && left - !!treats.n - (homes && !plot) > 0);
     // Out in the garden the corner where a flower is left is the watering can's: before a picture there it is one of
     // these. The large view has everything, so that one comes first. Not with the can in my hand.
-    const work = garden.zone && rest && !eating && !moving && !m.seat && !garden.holding ? gazing() : null, room3 = work ? 3 - step3 - two - grip - pick - homes - deco - mat - kin - Object.entries(can).filter(([k, b]) => k !== 'view' && k !== 'flower' && !b.hidden).length : 0;
+    const work = garden.zone && rest && !eating && !moving && !m.seat && !garden.holding ? gazing() : null, room3 = work ? 3 - arms - step3 - two - grip - pick - homes - deco - mat - kin - Object.entries(can).filter(([k, b]) => k !== 'view' && k !== 'flower' && !b.hidden).length : 0;
     hide(can.view, room3 < 1); hide(can.flower, room3 < 2 || !flowerState(work.work).can);
     // At the easel in my atelier, or before a drawing (js/hall-draw.js). In mine furnishing it and the photograph keep their places.
-    const sketch = draw.offer(calmly && !(hands.with && draw.wants() === 'draw') ? 3 - step3 - two - grip - pick - homes - deco - mat - kin - Object.values(can).filter(b => !b.hidden).length - (!atelier.here ? 0 : atelier.here.mine ? both : 1) : 0);
-    const more = atelier.offers(rest && !eating && !moving && !anyOpen(), 3 - sketch - step3 - two - grip - pick - homes - deco - mat - kin - Object.values(can).filter(b => !b.hidden).length);
+    const sketch = draw.offer(calmly && !(hands.with && draw.wants() === 'draw') ? 3 - arms - step3 - two - grip - pick - homes - deco - mat - kin - Object.values(can).filter(b => !b.hidden).length - (!atelier.here ? 0 : atelier.here.mine ? both : 1) : 0);
+    const more = atelier.offers(rest && !eating && !moving && !anyOpen(), 3 - arms - sketch - step3 - two - grip - pick - homes - deco - mat - kin - Object.values(can).filter(b => !b.hidden).length);
+    if (arms) monster.offer(1);         // (shown by now: those below count what is there)
     // The table of the workshop, if I stand at it. (Its screen puts nothing else out of my hands: the watering can may stay in them.)
     const craft = workshop.offer(calmly && !hands.with ? 3 - [...can.pet.parentElement.children].filter(b => !b.hidden && b.id !== 'hallFolk' && b.id !== 'hallWorkshop').length : 0);
     // The same before a shop by the sea.
@@ -1500,7 +1504,7 @@
     // And at the basket of water pistols (not on the pad of a game beside it).
     const splash = water.offer(calmly && !pads.at && !hands.with ? 3 - [...can.pet.parentElement.children].filter(b => !b.hidden && b.id !== 'hallFolk' && b.id !== 'hallWater').length : 0);
     // To drive off the blot that eats colours, or to wash off what it has left.
-    const brave = monster.offer(calmly && !hands.with ? 3 - [...can.pet.parentElement.children].filter(b => !b.hidden && b.id !== 'hallFolk' && b.id !== 'hallMonster').length : 0);
+    const brave = arms ? 1 : monster.offer(calmly && !hands.with && !monster.first ? 3 - [...can.pet.parentElement.children].filter(b => !b.hidden && b.id !== 'hallFolk' && b.id !== 'hallMonster').length : 0);
     // Sitting down at somebody's picnic, beside their mat.
     const lunch = picnic.offer(calmly && !garden.holding && !hands.with ? 3 - [...can.pet.parentElement.children].filter(b => !b.hidden && b.id !== 'hallFolk' && b.id !== 'hallPicnic').length : 0);
     // Talking to somebody of the village comes after all of these: only where there is room for one more. (They can be pressed as well.)

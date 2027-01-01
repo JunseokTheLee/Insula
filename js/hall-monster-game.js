@@ -380,14 +380,12 @@
     let was = null;
 
     // ==================== pictures, the cat, the end ====================
-    const works = new Map(), used = new Set(), key = w => (w && typeof w === 'object' ? w.id : w);
-    function wants(work, room) {
-      const k = key(work); if (k == null || !armed || ended() || mineOf.tank.length >= rules.tank) return false; if (!used.has(k)) return true;
-      return Array.isArray(room) && room.length > 0 && room.every(w => used.has(key(w)));
-    }
-    function fill(work, colors, room) {
-      if (!wants(work, room)) return 0; const k = key(work); if (used.has(k)) for (const w of room) used.delete(key(w));
-      const n = load(me, rules.shots, colors); used.add(k); if (!works.has(k)) works.set(k, work); if (n) queue.push({ type: 'filled', by: 'me' }); return n;
+    // Unlike in a round of the water fight the same picture fills as often as one likes: there are only three, and to be refused by one without knowing why spoils the fight.
+    const works = new Map(), key = w => (w && typeof w === 'object' ? w.id : w);
+    const wants = work => key(work) != null && armed && !ended() && mineOf.tank.length < rules.tank;
+    function fill(work, colors) {
+      if (!wants(work)) return 0; const k = key(work);
+      const n = load(me, rules.shots, colors); if (!works.has(k)) works.set(k, work); if (n) queue.push({ type: 'filled', by: 'me' }); return n;
     }
     function give(n, colors) { if (!armed || ended()) return 0; const add = load(me, n, colors); if (add) queue.push({ type: 'filled', by: 'me' }); return add; }
 

@@ -7,7 +7,7 @@
 //   update(now)                every frame, also while a room is being built
 //   on                         I have a pistol in my hand, or it is just ending before my eyes: nothing else in the hall begins by itself, and it takes nearly every tap
 //   crowd                      the village's people are out of the way: some of them fight beside me
-//   wants() · offer(left) -> 0 | 1      the button · tap(hit) -> bool · hint() · keep(above) · loft · busy · isOpen, close()
+//   wants() · offer(left) -> 0 | 1      the button · first: it is in this village and I have no pistol yet: the button comes before all others, and stays while I walk · tap(hit) -> bool · hint() · keep(above) · loft · busy · isOpen, close()
 //   greyFruit(zone)            fruits of this zone cannot be picked just now
 //
 // WHO IS ASKED WHEN. The database is asked once when the hall is open, and then at the moment it names (`next`): that is how everybody in the hall comes to
@@ -104,7 +104,8 @@
     const close = () => { if (!greyHere() || !grey.stains) return -1; let best = -1, d = NEAR; P.STAINS.forEach((q, i) => { const k = grey.stains[i] ? Math.hypot(q.x - m.x, q.z - m.z) - q.r : 99; if (k < d) { d = k; best = i; } }); return best; };
     const fight = () => here() && alive() && !closing && !!game && mode !== 'wash';
     let shown = false;
-    const wants = () => !mode && !closing && !m.seat && !m.hop && (fight() || (!(here() && alive()) && close() >= 0));
+    // While it is there from any place in the village, also from a bench (h.putAway stands me up); a stain is washed where it lies.
+    const wants = () => !mode && !closing && (fight() || (!m.seat && !m.hop && !(here() && alive()) && close() >= 0));
     function offer(left) { shown = left > 0 && wants(); ui.offer(shown ? { wash: !fight() } : null); return shown ? 1 : 0; }
     let starting = false;
     async function start(wanted) {        // wanted: the card at the end has been answered with "wash", wherever I stand
@@ -127,7 +128,7 @@
     }
     function stop() { if (mode) { const was = mode; if (was === 'fight') tell(); disarm(); say(tr(was === 'wash' ? 'monsterWashLater' : 'monsterStopped'), 4); } }
     function drop() { come = going = false; if (mode) disarm(); if (ui.isOpen) { ui.close(); h.uncover(); } }
-    function another() { const to = come; account++; event = null; drop(); come = to; if (line) line.leave(); event = grey = bow = game = closing = owed = cleaned = null; ending = lost = false; gone.clear(); show.end(null); nextAt = 0; asked = 0; ui.news(null); place(); }
+    function another() { const to = come || going; account++; event = null; drop(); come = to; if (line) line.leave(); event = grey = bow = game = closing = owed = cleaned = null; ending = lost = false; gone.clear(); show.end(null); nextAt = 0; asked = 0; ui.news(null); place(); }
 
     // Washing: a stain is gone when it has had its hits; the database hears of it then.
     // gone: what I have washed off. It stays away whatever an older answer says, unless the database has not taken it.
@@ -176,8 +177,9 @@
     }
     function fill(dt) {
       const e = mode && !h.moving() && !m.seat ? land.before(m.x, m.z, m.yaw) : null; if (!e) { soak = 0; at = null; return; } if (at !== e.i) { at = e.i; soak = 0; }
-      const all = (works3 && works3.list) || [e.work]; if (m.still < 0.05 || !e.colors || !e.colors.length || !game.wants(e.work, all)) { soak = 0; return; }
-      soak += dt / rules.soak; if (soak < 1) return; soak = 0; const got = game.fill(e.work, e.colors, all); if (!got) return;
+      if (!e.colors || !e.colors.length || !game.wants(e.work)) { soak = 0; return; }
+      if (m.still < 0.05) return;        // (a step aside, out of the way of the ink: what has come so far stays, as long as I am near)
+      soak += dt / rules.soak; if (soak < 1) return; soak = 0; const got = game.fill(e.work, e.colors); if (!got) return;
       play('filled'); if (!used.some(w => w.id === e.work.id)) used.push(e.work); actors.soak({ x: P.EASELS[e.i].x, z: P.EASELS[e.i].z, y: 1.1, work: e.work, ...(e.art || {}) }, e.colors); ui.filled(e.work, got, game.players[0].shots);
     }
     const loud = (x, z) => Math.max(0.12, 1 - Math.hypot(x - m.x, z - m.z) / 16);
@@ -250,14 +252,14 @@
     const safe = f => (...a) => { try { return f(...a); } catch (e) { failed(e); } };        // (the hall goes on, whatever is wrong here)
     return {
       enter: safe(enter), leave: safe(leave), drop, another, update, wants, offer, tap, ask, start, hint: () => (mode || (here() && alive()) ? ui.hint() : null), close: () => ui.close(), menu: () => (h.member() ? ui.menu() : null), greyFruit: zone => !!grey && P.zone(grey.village) === zone,
-      keep: above => (shown && show.near ? { ...show.near, top: above } : null), get on() { return !!mode || ending; }, get crowd() { return here() && alive() && !!game && game.players.length > 1; }, get busy() { return !!mode || (!!village() && (!!show.busy || !!land.busy || (here() && alive()))); }, get isOpen() { return !!ui.isOpen; },
+      keep: above => (shown && show.near ? { ...show.near, top: above } : null), get on() { return !!mode || ending; }, get first() { return !mode && !closing && !starting && h.known() && fight(); }, get crowd() { return here() && alive() && !!game && game.players.length > 1; }, get busy() { return !!mode || (!!village() && (!!show.busy || !!land.busy || (here() && alive()))); }, get isOpen() { return !!ui.isOpen; },
       get loft() { return mode && !closing ? 0.45 : 0; }, get game() { return game; }, get event() { return event; }, get grey() { return grey; }, show, land, ui, aide, line,
     };
   }
 
   // Washing a stain, as a game so small that it needs no file of its own: a pistol, and the ground. The same shape as Hall.monsterGame for js/hall-monster-show.js and the screen.
   H.monster.washing = ({ rules, stains, rng, onHit }) => {
-    const me = { id: 'me', folk: false, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, here: true, shots: rules.tank, slow: 0, colors: [] }, hits = new Map(), air = []; let clock = 0, next = 0, used = new Set(), events = []; const pick = () => W.TEAM[Math.floor(rng() * W.TEAM.length)]; while (me.colors.length < me.shots) me.colors.push(pick());
+    const me = { id: 'me', folk: false, x: 0, z: 0, yaw: 0, vx: 0, vz: 0, here: true, shots: rules.tank, slow: 0, colors: [] }, hits = new Map(), air = []; let clock = 0, next = 0, events = []; const pick = () => W.TEAM[Math.floor(rng() * W.TEAM.length)]; while (me.colors.length < me.shots) me.colors.push(pick());
     const aim = () => { let best = null, least = 1e9; const now = stains(); P.STAINS.forEach((q, i) => { if (!now[i]) return; const d = Math.hypot(q.x - me.x, q.z - me.z), a = Math.abs(turnTo(heading(me.x, me.z, q.x, q.z), me.yaw)); if (d - q.r > 5 || (a > 1.1 && d - q.r > 1.2)) return; const k = d + a * 2; if (k < least) { least = k; best = { id: 's' + i, i, x: q.x, y: 0, z: q.z }; } }); return best; };
     const add = (n, colors) => { const got = Math.min(n, rules.tank - me.shots); for (let i = 0; i < got; i++) me.colors.push(colors[i % colors.length]); me.shots += got; if (got) events.push({ type: 'filled', by: 'me' }); return got; };
     return {
@@ -267,7 +269,7 @@
         if (next > 0 || !me.here) return false; if (!me.shots) { events.push({ type: 'empty', by: 'me' }); return false; } next = W.GAP; me.shots--; const color = me.colors.shift() || pick(), to = aim(), f = H.util.forward(me.yaw), r = to ? P.STAINS[to.i].r * 0.5 * Math.sqrt(rng()) : 0, a = rng() * 6.283, x = to ? to.x + Math.cos(a) * r : me.x + f.x * 3, z = to ? to.z + Math.sin(a) * r : me.z + f.z * 3, t = W.FLY.base + W.FLY.per * Math.hypot(x - me.x, z - me.z);
         air.push({ at: clock + t, x, z, color, i: to ? to.i : -1 }); events.push({ type: 'shot', by: 'me', from: { x: me.x, z: me.z }, to: { x, y: 0, z }, t, color, for: null }); return true;
       },
-      wants: (work, all) => me.shots < rules.tank && (!used.has(work.id) || all.every(w => used.has(w.id))), fill(work, colors, all) { if (used.has(work.id) && all.every(w => used.has(w.id))) used = new Set(); used.add(work.id); return add(rules.shots, colors); }, give: (n, colors) => add(n, colors),
+      wants: () => me.shots < rules.tank, fill: (work, colors) => add(rules.shots, colors), give: (n, colors) => add(n, colors),
     };
   };
 })(window.Hall);
