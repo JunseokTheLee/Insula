@@ -339,7 +339,7 @@
       return z.value ? { ...z.value, plants: [...z.value.plants], ...(z.value.lots && { lots: z.value.lots.map(l => withYard(l, z)) }), ...(z.value.gifts && { gifts: H.commonsData.since(z.value.village, z.began) || z.value.gifts.map(g => ({ ...g })) }) } : none;       // (an older answer, if there is no new one)
     } catch (e) { console.error('garden zone error:', e); return none; }
   }
-  const withYard = (l, z) => { const own = l.state === 'mine' && H.yardData && H.yardData.since ? H.yardData.since({ village: z.value.village, lot: l.lot }, z.began) : undefined; return own !== undefined ? { ...l, yard: own } : l.yard ? { ...l, yard: { things: l.yard.things.map(t => ({ ...t })), house: { ...l.yard.house } } } : { ...l }; };
+  const withYard = (l, z) => { const own = l.state === 'mine' && H.yardData && H.yardData.since ? H.yardData.since({ village: z.value.village, lot: l.lot }, z.began) : undefined; return own !== undefined ? { ...l, yard: own } : l.yard ? { ...l, yard: { things: l.yard.things.map(t => ({ ...t })), house: { ...l.yard.house }, size: l.yard.size || 0 } } : { ...l }; };
   async function readZone(n, z) {
     const began = Date.now(), v = inVillage(n), by = me.id, turn = moves, { data } = await (v ? ask('village', { p_village: v }) : ask('garden_zone', { p_zone: n })); if (!data) return;
     if (by === me.id && turn === moves) learn(v ? data : data.village);
