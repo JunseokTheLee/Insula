@@ -1909,7 +1909,7 @@
       for (const k of p.homes || []) { if (veiled('home', k.i) || (p.lots && !built(p.lots[k.i]))) continue; const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, 2.5, k.z + k.r); if (t >= 0) take(t, k.door ? { kind: 'door', door: k.door } : { kind: 'home', home: k }); }
       for (const k of p.pots) if (k.kind !== 'xmas' && k.kind !== 'house') { const t = box(k.x - k.r, 0, k.z - k.r, k.x + k.r, k.tall || (k.kind === 'small' ? 0.5 : 1.15), k.z + k.r); if (t >= 0) take(t, null); }
       if (p.level) {
-        const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t; take(k.t, { kind: p.drawn && p.drawn.thing(k.index) ? 'easel' : 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
+        const k = p.land.thingAt(o, v), b = k && p.benches.find(q => q.thing === k.index); if (k) { const x = o.x + v.x * k.t, z = o.z + v.z * k.t, easel = p.drawn && p.drawn.thing(k.index); take(k.t, { ...easel, kind: easel ? 'easel' : 'thing', index: k.index, x, z, seat: b ? b.seats.reduce((a, q) => (Math.hypot(q.x - x, q.z - z) < Math.hypot(a.x - x, a.z - z) ? q : a)) : null }); }
       }
       // Something in a yard. x, z: its middle; seat: the place to sit on it that is nearest to the finger, or null.
       if (p.yards && !(v.y < -1e-4 && onRing(o.x - v.x * o.y / v.y, o.z - v.z * o.y / v.y))) {

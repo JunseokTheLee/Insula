@@ -788,9 +788,9 @@ const T = {
   // [draw: looking and the book, js/hall-draw-view.js]
   // [/draw: looking and the book]
   // [draw: the gallery and walls, js/hall-draw-room.js]
-  drawGallerySign: '마을 작은 전시장',
+  drawGallerySign: '마을 전시장',
   drawGalleryHead: '마을 사람들이 그린 그림이에요',
-  drawGalleryText: '내 아뜰리에의 이젤에서 직접 그려 보세요. 마음에 드는 그림은 여기에 걸 수 있어요.',
+  drawGalleryText: '내 아뜰리에의 이젤에서 그려 보세요.\n마음에 드는 그림은 여기에 걸 수 있어요.',
   // [/draw: the gallery and walls]
   // [draw: the visitor's side, js/hall-draw.js]
   // [/draw: the visitor's side]

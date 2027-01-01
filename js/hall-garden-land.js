@@ -437,7 +437,7 @@
     const shader = (kind, options) => { const m = ownMat(kind, new THREE.ShaderMaterial(options)); made.push(m); return m; };
     let gone = false; const fewer = [], xmas = p.pots.find(k => k.kind === 'xmas'), bed = p.pots.find(k => k.kind === 'bed'), zone = G.zoneOf(p.room.id) || 1, facade = frontOf(zone), trade = p.shops || [], { site, lines } = groundOf(zone, trade.length > 0), { lines: before, offPath, offBed } = groundOf(zone, false), solid = (p.fixed || p.blocks).filter(b => !b.shop);
     // (Where the workshop, the two shops and the gallery's house stand, and on the ways to those, the grass is drawn by lot like everywhere else and taken out afterwards: all the rest stays where it was.)
-    const under = [...(p.shop ? [p.shop] : []), ...trade, ...(p.gallery ? [p.gallery] : [])].map(shopBlock), wild1 = p.cleared ? [...solid, ...p.cleared] : solid, ahead = lines.slice(before.length), rounds = trade.length ? G.SEASIDE.ROUNDS : [];
+    const under = [...(p.shop ? [p.shop] : []), ...trade, ...(p.gallery ? [{ ...p.gallery, x: p.gallery.x + p.gallery.s * 1.35, z: p.gallery.z + p.gallery.c * 1.35, w: 0.66, d: 1 }, p.gallery] : [])].map(shopBlock), wild1 = p.cleared ? [...solid, ...p.cleared] : solid, ahead = lines.slice(before.length), rounds = trade.length ? G.SEASIDE.ROUNDS : [];
     const offNew = (x, z) => Math.min(99, ...rounds.map(q => Math.hypot(x - q.x, z - q.z) - q.r), ...ahead.flatMap(l => l.slice(1).map((b, i) => toLine(x, z, l[i], b) - G.WIDE / 2)));
     const kept = list => (under.length ? list.filter(k => k.stays || (under.every(b => gapTo(b, k.x, k.z) > 0.04) && offNew(k.x, k.z) > -0.02)) : list);
 
