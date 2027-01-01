@@ -169,19 +169,23 @@
     }
     async function made(k, size, signal) {
       const D = H.drawData, id = k.drawing.id; let c = D && D.kept ? await D.kept(id, size) : null; if (c) return c; const ink = await inkOf(k); if (!ink) { k.late = (k.late || 0) + 1; k.after = performance.now() + 4000 * k.late; return null; } if (!H.drawInk || signal.aborted) return null;
-      c = await H.drawInk.paint(ink, size, { signal }); if (c && D && D.keep) D.keep(id, size, c); return c;
+      c = await H.drawInk.paint(ink, size, { signal, budget: SHARE }); if (c && !c.later && D && D.keep) D.keep(id, size, c); return c;
     }
     let stop = null;
     // What has not arrived (the line was gone for a moment) is asked for again after a while; the third time it is taken for lost.
+    // One that takes longer than SHARE ms lets all the others go first, and then goes on from where it was (H.drawInk.LATER). Of several such the first is finished first.
+    const SHARE = 150;
     async function next() {
-      if (busy || gone) return; const now = performance.now(), due = q => !q.bad && !(q.after > now), k = places.find(q => due(q) && q.near && !q.near.mesh) || places.find(q => due(q) && !q.small); if (!k) return;
+      if (busy || gone) return; const now = performance.now(), due = q => !q.bad && !(q.after > now), large1 = q => due(q) && q.near && !q.near.mesh, small1 = q => due(q) && !q.small, quick = f => q => !q.slow && f(q);
+      const k = places.find(quick(large1)) || places.find(quick(small1)) || places.find(large1) || places.find(small1); if (!k) return;
       busy = true; const turn = order, big = !!k.near, a = stop = new AbortController(); let c = null, failed = false;
       try { c = await made(k, big ? LARGE : SMALL, a.signal); failed = !c && !a.signal.aborted; } catch (e) { failed = true; console.warn('hall drawing:', e); }
       busy = false; stop = null; if (gone) return;
       if (turn === order) {
         if (failed && k.after > now && k.late < 3) { setTimeout(next, 0); return; }
         if (failed) { k.bad = true; k.near = null; lose(); return; }
-        if (c) { if (!k.small) small(k, c); if (big && k.near) { const t = new THREE.CanvasTexture(copy(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; large(k, t); } }
+        k.slow = !!(c && c.later);
+        if (c && !c.later) { if (!k.small) small(k, c); if (big && k.near) { const t = new THREE.CanvasTexture(copy(c)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; large(k, t); } }
       }
       requestAnimationFrame(() => setTimeout(next, 0));                       // one a frame at most
     }
@@ -221,8 +225,8 @@
       easel: paintEasel,
       // What is under the finger on a wall: u from its middle, y up.
       at(w, u, y) { const k = places.find(q => q.wall === w && Math.abs(u - q.u) < q.size / 2 + 0.06 && y < q.y + q.size / 2 + 0.06 && y > q.y - q.size / 2 - (gallery ? 0.24 : 0.06)); if (!k) return null; const s = standBefore(k), q = on(w, k.u, 0.3); return { kind: 'drawing', slot: k.slot || null, drawing: k.drawing, x: q.x, z: q.z, ...(s ? { stand: s } : {}) }; },
-      // Thing i of my atelier, if it is an easel one can draw at: { stand }.
-      thing(i) { const t = !gallery && p.room.mine && p.land.state.things[i]; return t && mine.includes(t.key) ? { stand: easelAt(t).stand } : null; },
+      // Thing i of my atelier, if it is an easel one can draw at: { stand }. In a browser that cannot keep what is drawn it is a thing like any other.
+      thing(i) { const t = !gallery && p.room.mine && H.drawInk && H.drawInk.can && p.land.state.things[i]; return t && mine.includes(t.key) ? { stand: easelAt(t).stand } : null; },
       update(dt, cam) { if (gone) return; standEasel(); if (sheet && sheet.dirty && (since += dt) > 0.15) { sheet.dirty = false; sheet.t.needsUpdate = true; } if (!places.length) return; look -= dt; if (look < 0) { look = 0.3; choose(cam); } },
       dispose() { gone = true; if (stop) stop.abort(); clear(); paintEasel(null); for (const x of free) x.dispose(); if (drawn === self) { drawn = null; if (H.atelierPlace && H.atelierPlace.keepClear) H.atelierPlace.keepClear(null); } },
     };
@@ -269,7 +273,7 @@
   function standOf(slot) { const it = drawn, q = slot ? P.placeOf(slot) : null; if (!it || !it.gallery || !q || q.room !== it.p.n) return null; const s = spotOf(q.k), w = it.p.walls[s.wall]; return standBefore({ wall: w, u: s.u, y: s.y }); }
   const easelAt = t => { const S = A().size(drawn.p.level), q = { x: t.x - S.w / 2, z: t.z - S.d / 2 }; return { ...q, stand: before(q, t.yaw) }; };
   function easelNear(x, z) {
-    const it = drawn, L = it && !it.gallery && it.p.room.mine && it.p.land; if (!L) return null; let best = null, far = 1.5;
+    const it = drawn, L = it && !it.gallery && it.p.room.mine && it.p.land; if (!L || !H.drawInk || !H.drawInk.can) return null; let best = null, far = 1.5;
     L.state.things.forEach((t, index) => { if (!mine.includes(t.key) || t.wall) return; const q = easelAt(t), d = Math.hypot(q.x - x, q.z - z); if (d < far) { far = d; best = { index, ...q }; } }); return best;
   }
   // Before its front, looking at it. (A thing's front looks to +z, turned in quarters.)
