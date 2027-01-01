@@ -4,6 +4,7 @@
 // and clock. The sticker hi-monster is in css/hall-icons.css. Used by js/hall-monster.js only; knows no rules and asks nobody anything.
 //
 // What the agreement leaves open, and how it is here:
+//   create(h)            h.rules: monsterPlan.rules(settings), worked out here when left out
 //   ui.news({ kind, left, far, id })   may be called every frame. left: seconds till this is over ('come': till it lands, 'here': till it goes, 'grey':
 //                        till the colours are back by themselves). id: the appearance's. With it what was put away stays away, also after a reload; without it till the next
 //                        appearance, as far as one can tell. Silent during a round: there the round has its own words
@@ -34,7 +35,7 @@
 
   function create(h) {
     const P = H.monsterPlan, { make, icon, button, dialog, endDialog, still } = H.ui, { stage, mount, sound } = h, on = h.on || {}, noop = () => {};
-    const rules = P ? P.rules(h.settings || {}) : { total: 600, gather: 180, fruits: 0, greyHours: 0, shots: 6 };
+    const rules = h.rules || (P ? P.rules(h.settings || {}) : { total: 600, gather: 180, fruits: 0, greyHours: 0, shots: 6 });
     const play_ = (name, k) => { try { if (sound) sound.play(name, k); } catch (e) { /* no such sound */ } };
     const keys = matchMedia('(hover: hover) and (pointer: fine)').matches, calm = () => !!h.reduced || still();
     const layer = (tag, cls) => { const n = make(tag, `wtr mst ${cls}`); mount.append(n); return n; };
@@ -270,7 +271,7 @@
         }
         body.push(grid);
       }
-      const title = tr(won ? 'monsterWon' : clean ? 'monsterClean' : 'monsterLost'); play(null); tell(title);
+      const title = tr(won ? 'monsterWon' : clean ? 'monsterCleaned' : 'monsterLost'); play(null); tell(title);
       return show('over', title, 'close', body, how === 'lost' && grey ? [['soft', 'hallClose', 'close'], ['main', 'monsterWash', 'wash', 'drop']] : [['main', 'monsterOk', 'close']], won ? 'sparkle' : clean ? 'flower' : 'monster');
     }
 
