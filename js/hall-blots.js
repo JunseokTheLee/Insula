@@ -85,7 +85,7 @@
     const off = q => { const c = world.camera.position; return turnTo(heading(c.x, c.z, q.x, q.z), heading(c.x, c.z, m.x, m.z)); }, seen = a => Math.abs(a) < Math.atan(Math.tan(world.camera.fov * Math.PI / 360) * world.camera.aspect) * 0.9;
     function update(now) { try { live(now); } catch (e) { failed(e); } }
     function live(now) {
-      const gap = last ? Math.max(0, (now - last) / 1000) : 0; last = now; if (!room || h.moving()) return; if (rules.most) { if (idle()) over(); else begin(); } fill(Math.min(gap, 0.1)); if (!game) return;
+      const gap = last ? Math.max(0, (now - last) / 1000) : 0; last = now; if (!room || h.moving()) return; if (rules.most) { if (idle()) over(); else begin(); } fill(Math.min(gap, 0.1)); if (!game) { if (zone && rules.most) show.update(Math.min(gap, 0.12), null); return; }        // (what was made ready meanwhile is put out of sight)
       const events = []; let left = Math.min(gap, 0.5); do { const dt = Math.min(PAUSED, left); game.update(dt, mineNow(), Date.now() - (left - dt) * 1000); events.push(...game.events); left -= dt; } while (left > 1e-4);
       if (mode) {
         if (fireOn) fire(); const q = game.near, to = game.aim(), my = game.players[0], a = q ? off(q) : 0; show.ring(to ? to.id : null); empty = game.blots.length ? 0 : empty + gap; if (empty > ALONE) { disarm(); say(tr('blotNone'), 5); }
