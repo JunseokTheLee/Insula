@@ -56,7 +56,7 @@
 // Hall.drawPad.create({ mount, sound, say, reduced }) -> pad
 //   .open({ strokes, palette, title, onSave(strokes, { leaving }) -> Promise<bool>, onDone(strokes) -> Promise<bool>, onClose }) · .close() -> Promise · .isOpen
 //   · .back() -> true when Back was meant for something inside (a tray that is open)
-//     Tools: pencil, brush, water colour, crayon, eraser; widths; undo and redo (50 steps); two fingers move and enlarge (1 … 8 ×), one draws;
+//     Tools: pencil, brush, water colour, crayon, pastel, eraser; widths; undo and redo (50 steps); two fingers move and enlarge (1 … 8 ×), one draws;
 //     a second finger that comes within 80 ms turns the beginning of a stroke into a pinch, and nothing is drawn. A pen: its pressure, and
 //     then the palm is ignored. Finger: how fast it goes makes it thinner or thicker. Smoothed while drawing. A ring above the fingertip
 //     shows where and how wide one draws while zoomed in or with the eraser. pointer events, getCoalescedEvents, setPointerCapture,
@@ -116,12 +116,12 @@
 // SITE OPTIONS (off until 0142 has been applied, which switches the first two on; the database looks at all of them)
 //   drawEnabled · drawGallery (needs villageEnabled, atelierEnabled and the former) · drawKeep 100 · drawShow 3 · drawHideAt 2
 // Development: ?mock&garden&atelier=3&village=3&draw[=N]   N finished drawings of mine (made up, the same every time) · &draft · &gallery=N drawings
-//   there · &room=gallery · &nodraw · &drawlost answers get lost · &drawfull · &drawhidden one of mine is being looked at
+//   there · &room=gallery · &nodraw · &pastel[=N] N more in soft pastel, mine and in the gallery · &drawlost answers get lost · &drawfull · &drawhidden one of mine is being looked at
 "use strict";
 window.Hall = window.Hall || {};
 (function (H) {
-  const TOOLS = Object.freeze(['pencil', 'brush', 'water', 'crayon', 'eraser']);      // their number is stored: never reorder, only add
-  const WIDTHS = Object.freeze({ pencil: [3, 6, 11], brush: [10, 24, 56], water: [34, 80, 160], crayon: [14, 30, 60], eraser: [24, 64, 150] });
+  const TOOLS = Object.freeze(['pencil', 'brush', 'water', 'crayon', 'eraser', 'pastel']);      // their number is stored: never reorder, only add (at the end; the pad has its own order)
+  const WIDTHS = Object.freeze({ pencil: [3, 6, 11], brush: [10, 24, 56], water: [34, 80, 160], crayon: [14, 30, 60], eraser: [24, 64, 150], pastel: [24, 54, 110] });
   const BASE = Object.freeze(['#3f332c', '#8a6a52', '#c98d5e', '#f3c9a2', '#fff7ea', '#e9574f', '#f58a6b', '#ffb84d', '#ffdf6b', '#8cc26a', '#3f9468', '#8fd6cf', '#4f9fd8', '#3e5fae', '#9a7fd1', '#f29fc0']);
   const SIDE = 1024, PAPER = '#fffdf7';
   H.drawPlan = Object.freeze({
