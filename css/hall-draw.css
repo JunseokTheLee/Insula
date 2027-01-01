@@ -7,7 +7,7 @@
    is open and keeps it: shown and hidden by opacity alone, never by display. */
 html.drawing{overscroll-behavior:none;}
 .halldr{
-  position:absolute;inset:0;z-index:3;display:grid;grid-template:"top" auto "stage" minmax(0,1fr) "tools" auto / minmax(0,1fr);box-sizing:border-box;outline:none;
+  position:absolute;inset:0;z-index:5;display:grid;grid-template:"top" auto "stage" minmax(0,1fr) "tools" auto / minmax(0,1fr);box-sizing:border-box;outline:none;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   background:var(--h-oat);color:var(--h-ink);overflow:hidden;touch-action:none;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
@@ -79,7 +79,7 @@ html.drawing{overscroll-behavior:none;}
 .halldr .halldr-label{display:none;--font:var(--h-cute);margin:0 0 -6px 5px;font-size:calc(14px * var(--tx,1));line-height:1.2;color:var(--h-ink-2);}
 @media (max-aspect-ratio:1/1) and (min-height:800px){
   .halldr.has-mine .halldr-colors.mine,.halldr.has-mine .halldr-colors.base{display:grid;} .halldr .halldr-swap{display:none;}
-  .halldr.has-mine .halldr-label{display:block;border-top:2px dashed var(--h-stitch);margin-left:0;padding:8px 5px 0;}
+  .halldr.has-mine .halldr-label{display:block;} .halldr.has-mine .halldr-colors.base{border-top:2px dashed var(--h-stitch);padding-top:6px;}
 }
 /* A short phone, or one whose browser keeps its bars. */
 @media (max-aspect-ratio:1/1) and (max-height:650px){
@@ -105,7 +105,7 @@ html.drawing{overscroll-behavior:none;}
 @media (min-aspect-ratio:1/1) and (min-height:640px){
   .halldr{grid-template-columns:auto minmax(0,1fr) 300px;} .halldr-tools{gap:14px;padding:18px 16px;}
   .halldr.has-mine .halldr-colors.mine,.halldr.has-mine .halldr-colors.base{display:grid;} .halldr .halldr-swap{display:none;}
-  .halldr.has-mine .halldr-label{display:block;border-top:2px dashed var(--h-stitch);margin:0 0 -8px;padding:12px 5px 0;}
+  .halldr.has-mine .halldr-label{display:block;margin-bottom:-10px;} .halldr.has-mine .halldr-colors.base{border-top:2px dashed var(--h-stitch);padding-top:12px;}
 }
 
 /* ---- saving has failed ---- */
