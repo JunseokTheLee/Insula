@@ -49,7 +49,8 @@
 //        snapshot() / restore(x)                  for undoing without drawing everything again }
 //   .write(strokes) -> Promise<{ ink, bytes, points, full }>      full: 0 … 1, how much of the limits is used
 //   .read(ink) -> Promise<strokes | null>
-//   .paint(ink, size, { signal }) -> Promise<canvas | null>       all of it; gives way every 8 ms or so, a slow phone keeps moving
+//   .paint(ink, size, { signal, budget }) -> Promise<canvas | null | LATER>      budget: ms; LATER (truthy): not done yet, ask again to go on with it
+//       all of it; gives way every 8 ms or so, a slow phone keeps moving
 //   .play(canvas, strokes, { seconds, onEnd, onPart }) -> { pause(), go(), skip(), stop(), on }     the replay: 6 … 20 s by how much there
 //        is, pauses between strokes shortened; with reduced motion the finished drawing at once
 // Hall.drawPad.create({ mount, sound, say, reduced }) -> pad
