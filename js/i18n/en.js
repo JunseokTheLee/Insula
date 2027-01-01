@@ -799,6 +799,7 @@ const T = {
   drawPadTool_brush: 'Brush',
   drawPadTool_water: 'Wash',
   drawPadTool_crayon: 'Crayon',
+  drawPadTool_pastel: 'Pastel',
   drawPadTool_eraser: 'Eraser',
   drawPadWidths: 'How wide',
   drawPadWidth_0: 'Thin',

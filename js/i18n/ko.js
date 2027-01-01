@@ -794,6 +794,7 @@ const T = {
   drawPadTool_brush: '붓',
   drawPadTool_water: '물감',
   drawPadTool_crayon: '크레용',
+  drawPadTool_pastel: '파스텔',
   drawPadTool_eraser: '지우개',
   drawPadWidths: '굵기',
   drawPadWidth_0: '가늘게',

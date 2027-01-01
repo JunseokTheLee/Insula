@@ -65,7 +65,7 @@ html.drawing{overscroll-behavior:none;}
 
 /* ---- below: what one draws with ---- */
 .halldr-tools{grid-area:tools;display:grid;gap:8px;min-width:0;padding:10px 10px 12px;background:var(--h-cream);box-shadow:0 -3px 0 var(--h-stitch);}
-.halldr-kinds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;}
+.halldr-kinds{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;}
 .halldr .halldr-kind{
   display:grid;justify-items:center;align-content:center;gap:1px;min-width:0;min-height:60px;margin:0;padding:5px 2px 4px;box-sizing:border-box;border:0;border-radius:18px;background:transparent;color:var(--h-ink);cursor:pointer;
   --font:var(--h-cute);font-size:calc(14px * var(--tx,1));line-height:1.15;white-space:nowrap;
@@ -103,11 +103,11 @@ html.drawing{overscroll-behavior:none;}
 }
 /* Wider than high: the paper in the middle as high as the screen, tools at the right, the rest at the left. */
 @media (min-aspect-ratio:1/1){
-  .halldr{grid-template:"top stage tools" minmax(0,1fr) / auto minmax(0,1fr) 264px;}
+  .halldr{grid-template:"top stage tools" minmax(0,1fr) / auto minmax(0,1fr) 284px;}      /* (six tools in a row, 44 px each and more) */
   .halldr-top{flex-direction:column;justify-content:flex-start;gap:14px;width:104px;box-sizing:border-box;padding:10px 8px;}
   .halldr-steps{flex-direction:column;} .halldr-done.halldr-done{margin-top:auto;width:100%;padding-inline:4px;white-space:normal;word-break:keep-all;line-height:1.15;}
   .halldr-tools{align-content:start;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;box-shadow:-3px 0 0 var(--h-stitch);padding:10px;}
-  .halldr-tools button{touch-action:pan-y;} .halldr-kinds{gap:2px;} .halldr .halldr-kind{min-height:56px;}
+  .halldr-tools button{touch-action:pan-y;} .halldr-kinds{gap:0;} .halldr .halldr-kind{min-height:56px;}
   /* six in a row: none touches the next */
   .halldr-colors.base{grid-template-columns:repeat(6,minmax(0,1fr));} .halldr-colors.mine{grid-template:none / repeat(6,minmax(0,1fr));grid-auto-flow:row;overflow:visible;touch-action:pan-y;} .halldr .halldr-colors.mine .halldr-color{touch-action:pan-y;}
   .halldr-wide{flex-wrap:wrap;} .halldr-widths{gap:2px;}
@@ -118,7 +118,7 @@ html.drawing{overscroll-behavior:none;}
   .halldr .halldr-width{width:42px;} .halldr .halldr-swap{padding-inline:10px;}
 }
 @media (min-aspect-ratio:1/1) and (min-height:640px){
-  .halldr{grid-template-columns:auto minmax(0,1fr) 300px;} .halldr-tools{gap:14px;padding:18px 16px;}
+  .halldr{grid-template-columns:auto minmax(0,1fr) clamp(324px,28vw,356px);} .halldr-kinds{gap:2px;} .halldr-tools{gap:14px;padding:18px 16px;}
   .halldr.has-mine .halldr-colors.mine,.halldr.has-mine .halldr-colors.base{display:grid;} .halldr .halldr-swap{display:none;}
   .halldr.has-mine .halldr-label{display:block;margin-bottom:-10px;} .halldr.has-mine .halldr-colors.base{border-top:2px dashed var(--h-stitch);padding-top:12px;}
 }

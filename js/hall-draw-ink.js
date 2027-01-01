@@ -20,6 +20,7 @@
 //                                 paper, not to the canvas: enlarged it is the same picture
 //   paint(ink, size, { signal, budget }) -> canvas | null | LATER     budget: ms of work, no more in this call. LATER: not finished, but kept; ask again
 //                                 with the same ink and size, and it goes on from there. HALF unfinished ones are kept, for a minute after they were last asked for
+//   knows(tool) -> bool
 //   SPACE(tool, width) -> units   points closer together than this show nothing but the trembling of a finger
 "use strict";
 window.Hall = window.Hall || {};
@@ -75,6 +76,7 @@ window.Hall = window.Hall || {};
     water: { w: [0.82, 1.14], rim: w => 6 + w * 0.17, out: 0.34 },
     crayon: { w: [0.84, 1.14], rim: w => 2 + w * 0.2, out: 0.12 },
     eraser: { w: [0.92, 1.08], rim: () => 2, out: 0 },
+    pastel: { w: [0.78, 1.16], rim: w => 3 + w * 0.34, out: 0.2 },
   };
   const SPACE = (tool, width) => clamp(width * 0.06, 1.5, 5);
 
@@ -168,6 +170,27 @@ window.Hall = window.Hall || {};
         }
       };
     },
+    // Soft pastel: dust. A thin even film that fades towards the edge, and on it the grains the tooth of the paper has rubbed off: close together in the middle,
+    // fewer and fewer further out. It lies on top, a light colour on a dark one, too, but no stroke covers all: the next one over it makes it denser, and softer.
+    pastel(s, c, no) {
+      const { px32, base32, mask, side, size, half, halfH, paper } = s, two = s.grid === 2, { n, grain, fine, cloud } = paper, { cols, rows } = s, h = hash(no * 29 + 11), cols2 = s.lane(0, part(h), 1.31), rows2 = s.lane(1, part(h >>> 8), 1.31);      // (1.31: the dust repeats at another distance than the paper, so that a large patch in one go shows no pattern)
+      // much: how much dust there is, by how deep inside · hard: by how hard it is pressed, in 256ths · tone: by the tooth, a grain is a little lighter than what lies between
+      const much = new Int32Array(256), hard = new Int32Array(256), tone = new Uint32Array(256); for (let m = 0; m < 256; m++) { const q = m / 255; much[m] = q * q * (3 - 2 * q) * 214 + q * 34; hard[m] = 196 + m * 0.36; }
+      for (let g = 0; g < 256; g++) { const [r, gg, b] = c.map(v => clamp(v + (128 - g) * 0.11 + 2 | 0, 0, 255)); tone[g] = (0xff000000 | b << 16 | gg << 8 | r) >>> 0; }
+      return (x0, y0, x1, y1) => {
+        for (let y = y0; y < y1; y++) {
+          const row = rows[y] * n, row2 = rows2[y] * n, own = (y >> 1) * half, h0 = Math.max(0, y - 1 >> 1) * half, h1 = Math.min(halfH - 1, y + 1 >> 1) * half, fy = y & 1 ? 1 : 3;
+          for (let x = x0, i = y * size + x0; x < x1; x++, i++) {
+            let m = 0, p = i;
+            // (how hard it was pressed is known only where there is a mask)
+            if (!two) m = mask[i]; else { p = own + (x >> 1); if (mask[p] === 0) continue; const a = x > 0 ? x - 1 >> 1 : 0, b = x + 1 >> 1 < half ? x + 1 >> 1 : a, m0 = mask[h0 + a], m1 = mask[h0 + b], m2 = mask[h1 + a], m3 = mask[h1 + b], fx = x & 1 ? 1 : 3; m = m0 === m1 && m1 === m2 && m2 === m3 ? m0 : ((m0 * (4 - fx) + m1 * fx) * (4 - fy) + (m2 * (4 - fx) + m3 * fx) * fy) >> 4; }
+            if (m === 0) continue; const c1 = row + cols[x], c2 = row2 + cols2[x], g = grain[c1] + fine[c1] + fine[c2] * 2 >> 2, d = much[m] * (hard[side[p]] + (cloud[c2] - 128 >> 2)) >> 8;
+            let on = (d - g) * 3 + 62; on = on < 0 ? 0 : on > 255 ? 255 : on; const k = d * 58 + on * (d < 144 ? 24 + (d * 183 >> 8) : 127) >> 8; if (k <= 0) { px32[i] = base32[i]; continue; }      // (it may have been more a moment ago, pressed harder)
+            const w = tone[g], o = base32[i], r = o & 255, gg = o >> 8 & 255, b = o >> 16 & 255; px32[i] = 0xff000000 | b + (((w >> 16 & 255) - b) * k >> 8) << 16 | gg + (((w >> 8 & 255) - gg) * k >> 8) << 8 | r + (((w & 255) - r) * k >> 8);
+          }
+        }
+      };
+    },
     eraser({ px32, base32, mask, size }) {
       const [pr, pg, pb] = PAPER, all = (0xff000000 | pb << 16 | pg << 8 | pr) >>> 0;
       return (x0, y0, x1, y1) => {
@@ -198,7 +221,7 @@ window.Hall = window.Hall || {};
   function sheet(on, { view = null } = {}) {
     const canvas = typeof on === 'number' ? document.createElement('canvas') : on; if (typeof on === 'number') canvas.width = canvas.height = clamp(Math.round(on), 16, 2048); else if (!view && canvas.height !== canvas.width) canvas.height = canvas.width;
     const size = canvas.width, high = canvas.height, all = size * high, g = canvas.getContext('2d'), image = new ImageData(size, high), px = image.data, px32 = new Uint32Array(px.buffer), base32 = new Uint32Array(all), fine = new Uint8Array(all), side = new Uint8Array(all);
-    const f = view ? view.k : size / SIDE, left = view ? Math.round(view.x * f) : 0, top0 = view ? Math.round(view.y * f) : 0, T = Math.ceil(size / TILE), tiles = T * Math.ceil(high / TILE), dirty = new Uint8Array(tiles), used = new Uint8Array(tiles), s = { px32, base32, mask: fine, side, size, high, half: size + 1 >> 1, halfH: high + 1 >> 1, cols: null, rows: null, lane: (down, by) => lanes(down ? high : size, down ? top0 : left, f, s.paper.n, by), coarse: null, paper: null };      // coarse: the mask of a wide wash, one dot for four: its edge is as soft as that
+    const f = view ? view.k : size / SIDE, left = view ? Math.round(view.x * f) : 0, top0 = view ? Math.round(view.y * f) : 0, T = Math.ceil(size / TILE), tiles = T * Math.ceil(high / TILE), dirty = new Uint8Array(tiles), used = new Uint8Array(tiles), s = { px32, base32, mask: fine, side, size, high, half: size + 1 >> 1, halfH: high + 1 >> 1, cols: null, rows: null, lane: (down, by, wide = 1) => lanes(down ? high : size, down ? top0 : left, f * wide, s.paper.n, by), coarse: null, paper: null };      // coarse: the mask of a wide wash or a wide pastel, one dot for four: its edge is as soft as that
     // kept: of each tile the copy that is still what is on the sheet, for snapshots · blank: the same for an empty tile
     let kept = new Array(tiles).fill(null), now = null, held = 0, putX0 = size, putY0 = high, putX1 = 0, putY1 = 0;
     const word = (0xff000000 | PAPER[2] << 16 | PAPER[1] << 8 | PAPER[0]) >>> 0, blank = new Uint32Array(TILE * TILE).fill(word);
@@ -208,10 +231,10 @@ window.Hall = window.Hall || {};
     function put() { if (held || putX1 <= putX0) return; g.putImageData(image, 0, 0, putX0, putY0, putX1 - putX0, putY1 - putY0); putX0 = size; putY0 = high; putX1 = putY1 = 0; }
 
     // One joint: from (ax, ay) with radius ar to b. Deeper inside than any joint before: written down, with its side: for a brush where across
-    // it lies (which hair), else how hard it was pressed there; for a crayon a little of both.
+    // it lies (which hair), else how hard it was pressed there; for a crayon a little of both. (Of a mask that is one dot for four only for dust: a wash does not ask.)
     // on: the joint before it ended here; whatever lies behind a is as deep inside that one already.
     function joint(ax, ay, ar, ap, bx, by, br, bp, on) {
-      const { k, pad, across, mask, grid } = now, side2 = grid === 2, wide = side2 ? s.half : size, tall = side2 ? s.halfH : high, top = (ar > br ? ar : br) + pad, top2 = top * top, y0 = Math.max(0, Math.floor(Math.min(ay, by) - top)), y1 = Math.min(tall - 1, Math.ceil(Math.max(ay, by) + top)); if (y1 < y0 || (ax > bx ? ax : bx) + top < 0 || (ax < bx ? ax : bx) - top > wide) return;
+      const { k, pad, across, mask, grid, dust } = now, side2 = grid === 2, wide = side2 ? s.half : size, tall = side2 ? s.halfH : high, top = (ar > br ? ar : br) + pad, top2 = top * top, y0 = Math.max(0, Math.floor(Math.min(ay, by) - top)), y1 = Math.min(tall - 1, Math.ceil(Math.max(ay, by) + top)); if (y1 < y0 || (ax > bx ? ax : bx) + top < 0 || (ax < bx ? ax : bx) - top > wide) return;
       const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, il = l2 > 1e-9 ? 1 / Math.sqrt(l2) : 0, ux = il ? dx * il : 1, uy = il ? dy * il : 0, dr = br - ar, dp = bp - ap, len = l2 * il, rate = il ? 1 / len : 0;
       const ra = ar + pad, rb = br + pad, deep = 255 / k, hair = 254 / (ar + br), down = dy > 1e-6 || dy < -1e-6 ? 1 / dy : 0, deepA = ra > deep ? (ra - deep) * (ra - deep) : -1, deepB = rb > deep ? (rb - deep) * (rb - deep) : -1, sx = uy * top, sy = -ux * top;
       for (let y = y0; y <= y1; y++) {
@@ -233,7 +256,7 @@ window.Hall = window.Hall || {};
           else if (along > 0) { const a = along - len, d2 = a * a + off * off; if (d2 >= rb * rb) continue; t = 1; r = br; v = d2 <= deepB ? 255 : (rb - Math.sqrt(d2)) * k; }
           else { const d2 = along * along + off * off; if (d2 >= ra * ra) continue; v = d2 <= deepA ? 255 : (ra - Math.sqrt(d2)) * k; }
           if (v <= had + 1) { if (v <= had || (v | 0) <= had) continue; }
-          mask[i] = v >= 255 ? 255 : v; if (!across) { if (!side2) side[i] = ap + dp * t; } else { const q = off * hair + 128, u = q < 0 ? 0 : q > 255 ? 255 : q; side[i] = across === 1 ? u : u & 248 | ap + dp * t >> 5; }
+          mask[i] = v >= 255 ? 255 : v; if (!across) { if (!side2 || dust) side[i] = ap + dp * t; } else { const q = off * hair + 128, u = q < 0 ? 0 : q > 255 ? 255 : q; side[i] = across === 1 ? u : u & 248 | ap + dp * t >> 5; }
           if (first < 0) first = x; last = x;
         }
         if (first < 0) continue;
@@ -280,9 +303,9 @@ window.Hall = window.Hall || {};
       canvas, size, n: 0, view: { x: left / f, y: top0 / f, k: f },
       clear() { now = null; fine.fill(0); if (s.coarse) s.coarse.fill(0); dirty.fill(0); used.fill(0); px32.fill(word); base32.fill(word); kept = new Array(tiles).fill(blank); api.n = 0; shown(0, 0, size, high); put(); },
       begin(raw) {
-        if (now) api.end(); if (!s.paper) { s.paper = paperOf(view ? (f > 3.2 ? FINE : PART) : Math.max(16, Math.round(CELL * f))); s.cols = s.lane(0, 0); s.rows = s.lane(1, 0); } const { tool, color, width } = tidy({ ...raw, points: [] }), L = LOOK[tool], grid = tool === 'water' && L.rim(width) * f > 8 ? 2 : 1, q = f / grid, half = width / 2 * q, rim = Math.max(1, L.rim(width) * q);
+        if (now) api.end(); if (!s.paper) { s.paper = paperOf(view ? (f > 3.2 ? FINE : PART) : Math.max(16, Math.round(CELL * f))); s.cols = s.lane(0, 0); s.rows = s.lane(1, 0); } const { tool, color, width } = tidy({ ...raw, points: [] }), L = LOOK[tool], grid = (tool === 'water' || tool === 'pastel') && L.rim(width) * f > 8 ? 2 : 1, q = f / grid, half = width / 2 * q, rim = Math.max(1, L.rim(width) * q);
         if (grid === 2 && !s.coarse) s.coarse = new Uint8Array(s.half * s.halfH); s.mask = grid === 2 ? s.coarse : fine; s.grid = grid;
-        now = { s: { tool, color, width, points: [] }, go: walk(), f: q, grid, mask: s.mask, paint: PAINT[tool](s, color, api.n, width), half, w0: L.w[0], w1: L.w[1], k: 255 / rim, pad: 0.5 / grid + L.out * rim, across: tool === 'brush' ? 1 : tool === 'crayon' ? 2 : 0, ease: 6 * q + half * 0.5, least: Math.max(0.35 / grid, half * 0.3), cut: Math.max(6 / grid, half * 3), n: 0, any: false, dabbed: false, wait: false, press: 0 };
+        now = { s: { tool, color, width, points: [] }, go: walk(), f: q, grid, mask: s.mask, paint: PAINT[tool](s, color, api.n, width), half, w0: L.w[0], w1: L.w[1], k: 255 / rim, pad: 0.5 / grid + L.out * rim, across: tool === 'brush' ? 1 : tool === 'crayon' ? 2 : 0, dust: tool === 'pastel', ease: 6 * q + half * 0.5, least: Math.max(0.35 / grid, half * 0.3), cut: Math.max(6 / grid, half * 3), n: 0, any: false, dabbed: false, wait: false, press: 0 };
         if (half < 0.5) { now.k *= Math.max(0.35, half * 2); } if (raw.points && raw.points.length) api.more(raw.points);
       },
       more(points) {
@@ -415,5 +438,5 @@ window.Hall = window.Hall || {};
     } finally { if (later) keep(job); else { if (!out) { sh.cancel(); sh.free(); } spare.set(at, sh); if (spare.size > 1) spare.delete(spare.keys().next().value); } rest(); }
   }
 
-  H.drawInk = Object.freeze({ can, TOOLS, SPACE, sheet, write, read, paint, tidy, LATER });
+  H.drawInk = Object.freeze({ can, TOOLS, knows: tool => !!LOOK[tool], SPACE, sheet, write, read, paint, tidy, LATER });
 })(window.Hall);
