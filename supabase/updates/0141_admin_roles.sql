@@ -63,24 +63,34 @@ end;
 $do$;
 
 -- ── 2. No browser writes is_admin ───────────────────────────────────────
--- supabase_mosaic.sql §1 has seen to that for members; visitors who are not
--- signed in have no business writing profiles at all (RLS let none of them).
--- The rights to the other columns stay as they are. Should somebody have been
--- given the whole table again, a revoke of one column would do nothing: then
--- this file stops, rather than say that it is safe.
-revoke insert, update on public.profiles from public, anon;
-revoke insert (is_admin), update (is_admin) on public.profiles from authenticated;
+-- The rights of supabase_mosaic.sql §1, 0061 and supabase_member_type.sql in one
+-- place, and with the id: js/auth.js saves the profile with an upsert, and an
+-- upsert writes every column it is given.
+--
+-- First nothing of the table, and then exactly what the pages write (js/auth.js,
+-- js/hall-closet.js), with the id. That row level security lets nobody write
+-- another row, nor give their own another id, stays as it is. Not among them, for
+-- only the database's own functions write them: is_admin, upload_blocked,
+-- ranking_excluded, created_at, updated_at. A new column that members may write
+-- needs a grant of its own, for insert and for update.
+revoke insert, update on public.profiles from public, anon, authenticated;
+grant insert (id, name, avatar_url, username, bio, disabilities, links, country_id, city, member_type, name_en, bio_en),
+      update (id, name, avatar_url, username, bio, disabilities, links, country_id, city, member_type, name_en, bio_en)
+  on public.profiles to authenticated;
 
 do $do$
 declare
-  v_role text;
-  v_what text;
+  v_role   text;
+  v_what   text;
+  v_column text;
 begin
   foreach v_role in array array['anon', 'authenticated'] loop
     foreach v_what in array array['INSERT', 'UPDATE'] loop
-      if has_column_privilege(v_role, 'public.profiles', 'is_admin', v_what) then
-        raise exception '% may still % profiles.is_admin: the right to the whole table has to go first (supabase_mosaic.sql, 1)', v_role, lower(v_what);
-      end if;
+      foreach v_column in array array['is_admin', 'upload_blocked', 'ranking_excluded'] loop
+        if has_column_privilege(v_role, 'public.profiles', v_column, v_what) then
+          raise exception '% may still % profiles.%: somebody else than the owner of the table has granted it', v_role, lower(v_what), v_column;
+        end if;
+      end loop;
     end loop;
   end loop;
 end;
